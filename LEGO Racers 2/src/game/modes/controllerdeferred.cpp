@@ -182,11 +182,6 @@ void __cdecl ExplosionBoulderLifecycleSlot0x3c()
 
 
 
-// STUB: LEGORACERS2 0x0048ff80
-LegoU32 __fastcall WeaponsManagerUpdate(GameObject*, void*, LegoU32)
-{
-	UnfinishedControllerFunction(0x0048ff80);
-}
 // Retail 0x0048ffb0. Not annotated: the address is missing from the tracked function
 // inventory (see docs/fork-notes.md).
 void __fastcall WeaponsManagerSlot0x3c(GameObject*, void*, LegoU32, LegoU32)

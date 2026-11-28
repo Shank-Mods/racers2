@@ -23,7 +23,7 @@ static LegoFloat NextCharacterImpactRandom()
 	return GetFoyerSceneRandomUnit(stream, NULL);
 }
 
-static void __fastcall AddCharacterCollisionParticle(
+void __fastcall AddCharacterCollisionParticle(
 	CharacterCollisionParticleManager*,
 	void*,
 	const Vector3*,
@@ -91,8 +91,9 @@ void __fastcall ClearCharacterCollisionParticles(CharacterCollisionParticleManag
 	p_manager->m_nextIndex = 0;
 }
 
+// Also used by the geysers (0x00477830).
 // STUB: LEGORACERS2 0x00470ad0
-static void __fastcall AddCharacterCollisionParticle(
+void __fastcall AddCharacterCollisionParticle(
 	CharacterCollisionParticleManager* p_manager,
 	void*,
 	const Vector3* p_position,

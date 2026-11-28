@@ -226,21 +226,23 @@ struct EffectSystemObject {
 	const EffectSystemDispatch* m_vtable;
 };
 
-// A geyser (PS2 GeyserObject), table 0x00532f80. Only the constructor and the
-// setup routine are recovered.
+// A geyser (PS2 GeyserObject), table 0x00532f80. Its draw-list slot +0x0c is
+// not recovered.
 struct GeyserObject {
 	GeyserObject();
 	void Initialize();
+	LegoU32 Update();
 
 	const EffectSystemDispatch* m_vtable; // 0x00
-	LegoFloat m_unk0x04;                  // 0x04, 4.0f
-	LegoU32 m_unk0x08;                    // 0x08
-	Vector3 m_position;                   // 0x0c, used for the draw sort key
+	LegoFloat m_unk0x04;                  // 0x04, 4.0f: a droplet's lifetime in seconds
+	LegoU32 m_unk0x08;                    // 0x08, phase: 0 resting, 1 rising, 2 erupting, 3 dying down
+	Vector3 m_position;                   // 0x0c, the vent; also the draw sort key
 	undefined m_unk0x18[0x28 - 0x18];     // 0x18
-	LegoU32 m_unk0x28;                    // 0x28
-	LegoU32 m_unk0x2c;                    // 0x2c
-	undefined m_unk0x30[0x38 - 0x30];     // 0x30
-	LegoU32 m_unk0x38[0x80];              // 0x38, cleared by the setup routine
+	LegoFloat m_unk0x28;                  // 0x28, launch speed at full strength
+	LegoFloat m_unk0x2c;                  // 0x2c, strength, 0..1
+	LegoFloat m_unk0x30;                  // 0x30, eruption time left
+	LegoFloat m_unk0x34;                  // 0x34, rest time left
+	void* m_unk0x38[0x80];                // 0x38, particle pool records, cleared by the setup routine
 	EffectSpriteFrame m_frames[4];              // 0x238
 	LegoS32 m_textures[4];                // 0x288
 };

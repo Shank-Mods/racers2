@@ -18,6 +18,7 @@
 #include "render/resources/renderermaterialloading.h"
 #include "scene/scripts/foyerscenecirclepool.h"
 
+#include <math.h>
 #include <new.h>
 #include <string.h>
 
@@ -49,6 +50,8 @@ void __fastcall EffectFlaresDraw(void*, void*);
 void __fastcall EffectFlameTrailsDraw(void*, void*);
 LegoU32 __fastcall EffectFlameTrailsUpdate(void*, void*);
 void __fastcall GeyserObjectDraw(void*, void*);
+LegoU32 __fastcall GeyserObjectUpdate(void*, void*);
+void __fastcall GeyserObjectShutdown(void*, void*);
 void __fastcall FireWorkDraw(void*, void*);
 struct CharacterCollisionParticleManager;
 void __fastcall EffectSmokeRender(void*, void*, LegoU32);
@@ -88,10 +91,10 @@ extern const EffectSystemDispatch g_effectFlameTrailsDispatch = {
 // Retail tables 0x00532f80 and 0x00532ee4.
 extern const EffectSystemDispatch g_geyserObjectDispatch = {
 	&GeyserObjectInitialize,
-	&UnfinishedEffectSystemSlot,
+	EFFECT_SLOT(&GeyserObjectUpdate),
 	&GeyserObjectDraw,
 	&UnfinishedEffectSystemSlot,
-	&UnfinishedEffectSystemSlot
+	&GeyserObjectShutdown
 };
 extern const EffectSystemDispatch g_fireWorkDispatch = {
 	&FireWorkInitialize,
@@ -1066,6 +1069,204 @@ void GeyserObject::Initialize()
 	}
 	m_unk0x08 = 0;
 	g_foyerSceneCirclePool.AddObject(this);
+}
+
+// Returns every particle record, releases the four textures and leaves the
+// particle pool.
+// STUB: LEGORACERS2 0x004777a0
+void __fastcall GeyserObjectShutdown(void* p_object, void*)
+{
+	GeyserObject* geyser = (GeyserObject*) p_object;
+	for (LegoS32 index = 0; index < 0x80; index++) {
+		g_foyerSceneCirclePool.FreeRecord(geyser->m_unk0x38[index]);
+		geyser->m_unk0x38[index] = NULL;
+	}
+	for (LegoS32 frame = 3; frame >= 0; frame--) {
+		g_displayRenderer->ReleaseTextureResourceReference(geyser->m_textures[frame], 1);
+	}
+	g_foyerSceneCirclePool.RemoveObject(geyser);
+}
+
+// A geyser droplet: the shared particle record with the geyser's own fields
+// from +0x50.
+struct GeyserDroplet {
+	Vector3 m_velocity;            // 0x00
+	LegoU32 m_baseColor;           // 0x0c
+	Vector3 m_position;            // 0x10
+	LegoU32 m_color;               // 0x1c
+	EffectSpriteFrame m_frame;     // 0x20
+	LegoFloat m_unk0x34;           // 0x34
+	LegoFloat m_width;             // 0x38, shrinks with age
+	LegoFloat m_height;            // 0x3c, stretched by speed
+	undefined m_unk0x40[0x4c - 0x40];
+	LegoFloat m_age;               // 0x4c
+	LegoFloat m_spread;            // 0x50, 0 when free; grows to 1 while falling
+	LegoFloat m_spreadX;           // 0x54, sideways speed at full spread
+	LegoFloat m_spreadZ;           // 0x58
+	LegoFloat m_strength;          // 0x5c, the geyser's strength at launch
+};
+DECOMP_STATIC_ASSERT(offsetof(GeyserDroplet, m_age) == 0x4c);
+
+// The geyser's animation step, counted on every update of any geyser.
+// Retail 0x005726c4.
+static LegoU32 g_geyserUpdateCount;
+
+void __fastcall AddCharacterCollisionParticle(CharacterCollisionParticleManager*, void*, const Vector3*, const LegoU32*, LegoFloat, LegoU32); // 470ad0
+
+// Queues a grey dust puff (colour 0x00404040) of a random size in
+// [p_base + 0.5, p_base + 1).
+inline void AddGeyserSpray(const Vector3* p_position, LegoFloat p_base)
+{
+	LegoU32 color = 0x00404040;
+	LegoFloat random = (NextEffectRandom() - 1.0f) * 0.5f + 0.5f;
+	CharacterCollisionParticleManager* puffs =
+		*(CharacterCollisionParticleManager**) ((LegoU8*) g_gameController.m_effectsManager + 0x78);
+	AddCharacterCollisionParticle(puffs, NULL, p_position, &color, random + p_base, *(LegoU32*) &random);
+}
+
+LegoU32 __fastcall GeyserObjectUpdate(void* p_object, void*)
+{
+	return ((GeyserObject*) p_object)->Update();
+}
+
+// Runs the geyser's cycle (rest, rise, erupt, die down) and moves its 128
+// droplets. Live droplets fly under gravity and the wind and spray dust when
+// they rise fast; at most one free droplet is relaunched from the vent each
+// update while the geyser is not resting. Returns 0 when the geyser has no
+// records. Retail 0x00477830. Not annotated: the address is missing from the
+// tracked function inventory (see docs/fork-notes.md).
+LegoU32 GeyserObject::Update()
+{
+	GameRandomState* random = GetGameRandomState();
+	LegoFloat target = GetFoyerSceneRandomUnit(&random->m_floatStreams[1], NULL) * 0.3f + 0.7f;
+	GameIntegerRandom* integers = &GetGameRandomState()->m_integerStreams[1];
+	integers->m_state = integers->m_state * integers->m_multiplier + integers->m_increment;
+	LegoU32 roll = integers->m_state & 0x7f;
+	Vector3 launch;
+	launch.m_x = 0.0f;
+	launch.m_y = m_unk0x28 * m_unk0x2c;
+	launch.m_z = 0.0f;
+	if (m_unk0x38[0] == NULL) {
+		return 0;
+	}
+	g_geyserUpdateCount++;
+
+	switch (m_unk0x08) {
+	case 2:
+		m_unk0x30 -= g_simulationStepSeconds;
+		if (roll > 0x78) {
+			m_unk0x2c = m_unk0x2c > target ? target : m_unk0x2c;
+		}
+		if (m_unk0x30 <= 0.0f) {
+			m_unk0x30 = 30.0f;
+			m_unk0x34 = 10.0f;
+			m_unk0x08 = 3;
+			break;
+		}
+		// Still erupting: keep rising as in phase 1.
+	case 1:
+		if (m_unk0x2c < 1.0f) {
+			m_unk0x2c += 0.01f;
+		}
+		else {
+			m_unk0x08 = 2;
+			m_unk0x2c = 1.0f;
+		}
+		break;
+	case 3:
+		if (m_unk0x2c > 0.0f) {
+			m_unk0x2c -= 0.005f;
+		}
+		else {
+			m_unk0x08 = 0;
+			m_unk0x2c = 0.0f;
+		}
+		break;
+	default:
+		m_unk0x34 -= g_simulationStepSeconds;
+		if (m_unk0x34 <= 0.0f) {
+			m_unk0x08 = 1;
+		}
+		break;
+	}
+
+	LegoBool32 launched = FALSE;
+	for (LegoS32 index = 0; index < 0x80; index++) {
+		GeyserDroplet* droplet = (GeyserDroplet*) m_unk0x38[index];
+		if (droplet->m_spread > 0.0f) {
+			droplet->m_age += g_simulationStepSeconds;
+			if (!(droplet->m_age < m_unk0x04)) {
+				droplet->m_spread = 0.0f;
+				continue;
+			}
+			LegoU8* color = (LegoU8*) &droplet->m_color;
+			if (color[2] > 0) {
+				color[2]--;
+			}
+			if (color[1] > 0) {
+				color[1]--;
+			}
+			if (color[0] > 0) {
+				color[0]--;
+			}
+
+			Vector3 previous = droplet->m_position;
+			droplet->m_position.m_x += droplet->m_velocity.m_x;
+			droplet->m_position.m_y += droplet->m_velocity.m_y;
+			droplet->m_position.m_z += droplet->m_velocity.m_z;
+			Vector3 moved;
+			moved.m_x = droplet->m_position.m_x - previous.m_x;
+			moved.m_y = droplet->m_position.m_y - previous.m_y;
+			moved.m_z = droplet->m_position.m_z - previous.m_z;
+			LegoFloat distanceSquared = moved.Dot(&moved);
+			droplet->m_width = (4.0f - droplet->m_age) * 0.2857142984867096f;
+			droplet->m_height = (LegoFloat) sqrt(distanceSquared) * 3.0f;
+
+			EffectRandomVectors* wind = ((EffectsManager*) g_gameController.m_effectsManager)->m_randomVectors;
+			droplet->m_velocity.m_x = droplet->m_velocity.m_x - wind->m_previous.m_x * 30.0f + wind->m_current.m_x * 30.0f;
+			droplet->m_velocity.m_y = droplet->m_velocity.m_y - wind->m_previous.m_y * 30.0f + wind->m_current.m_y * 30.0f;
+			droplet->m_velocity.m_z = droplet->m_velocity.m_z - wind->m_previous.m_z * 30.0f + wind->m_current.m_z * 30.0f;
+			if (droplet->m_velocity.m_y > 0.5f) {
+				integers = &GetGameRandomState()->m_integerStreams[1];
+				integers->m_state = integers->m_state * integers->m_multiplier + integers->m_increment;
+				if ((LegoU8) (integers->m_state & 0x7f) > 0x78) {
+					AddGeyserSpray(&droplet->m_position, 1.0f);
+				}
+			}
+
+			LegoFloat strength = m_unk0x08 == 3 ? 1.0f : droplet->m_strength;
+			if (strength * 0.8f > droplet->m_velocity.m_y) {
+				if (droplet->m_spread <= 1.0f) {
+					droplet->m_spread += 0.05f;
+				}
+				droplet->m_velocity.m_x = droplet->m_spreadX * droplet->m_spread;
+				droplet->m_velocity.m_z = droplet->m_spreadZ * droplet->m_spread;
+			}
+			droplet->m_velocity.m_y -= 0.0165f;
+		}
+		else if (!launched && m_unk0x08 != 0) {
+			Vector3 vent = m_position;
+			vent.m_y -= droplet->m_spreadZ;
+			droplet->m_position = vent;
+			integers = &GetGameRandomState()->m_integerStreams[1];
+			integers->m_state = integers->m_state * integers->m_multiplier + integers->m_increment;
+			LegoU32 color = droplet->m_baseColor;
+			*(LegoU8*) &color = (LegoU8) ((integers->m_state & 0x7f) + 0x80);
+			droplet->m_color = color;
+			if ((index & 0xf) == 0) {
+				AddGeyserSpray(&vent, 2.0f);
+			}
+			droplet->m_velocity = launch;
+			droplet->m_frame = m_frames[g_geyserUpdateCount & 3];
+			droplet->m_age = 0.0f;
+			droplet->m_spread = 0.1f;
+			droplet->m_spreadX = (NextEffectRandom() - 1.0f) * 0.2f - 0.1f;
+			droplet->m_spreadZ = (NextEffectRandom() - 1.0f) * 0.2f - 0.1f;
+			launched = TRUE;
+			droplet->m_strength = m_unk0x2c;
+		}
+	}
+	return 1;
 }
 
 // STUB: LEGORACERS2 0x00477f20

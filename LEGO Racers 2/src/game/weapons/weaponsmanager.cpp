@@ -325,6 +325,17 @@ void WeaponsManager::Remove()
 	DecompThiscallVoid(&m_pickupBands.m_vtable[4], &m_pickupBands);
 }
 
+// Updates the two pickup renderers through their own tables (slot +0x04).
+// STUB: LEGORACERS2 0x0048ff80
+LegoU32 __fastcall WeaponsManagerUpdate(GameObject* p_object, void*, LegoU32)
+{
+	typedef LegoU32(__fastcall * PartUpdate)(void*, void*);
+	WeaponsManager* manager = (WeaponsManager*) p_object;
+	((PartUpdate) manager->m_pickupBands.m_vtable[1])(&manager->m_pickupBands, NULL);
+	((PartUpdate) manager->m_bonusPickup.m_vtable[1])(&manager->m_bonusPickup, NULL);
+	return 1;
+}
+
 // Appends p_count objects of one weapon class, each flagged 0x400000.
 #define CREATE_WEAPONS(p_count, p_size, p_construct, p_template)                                                       \
 	for (index = p_count; index != 0; index--) {                                                                       \

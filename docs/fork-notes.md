@@ -314,9 +314,19 @@ Roughly from smallest to largest:
 - Bug fixed: `BuildControllerModeTemplate` had single backslashes in its
   format string, so the path lost them and the world file never opened.
 - With the world loaded, the idle demo finishes loading and runs the
-  per-frame update for the first time. Next stop (2026-11-28): the particle
-  pool's update (`FoyerSceneCirclePool::UpdateRecords`) calls a slot of an
-  effect system that still has the abstract base table `0x00532a3c`.
+  per-frame update for the first time.
+- The guard reporting `0x00532a3c` was the shared stand-in for unrecovered
+  effect slots, not the abstract table itself: the particle pool updates
+  every registered system through slot +0x04, and the geysers register
+  themselves. Recovered the geyser update (`0x00477830`, a rest / rise /
+  erupt / die-down cycle over 128 droplets, returning 0 when the geyser has
+  no records) and its shutdown (`0x004777a0`); the draw-list slot
+  `0x00477f50` is still guarded. The dust puff adder `0x00470ad0` is now
+  shared with the geysers.
+- The weapons manager's update (`0x0048ff80`) only updates its two pickup
+  renderers. With it, the first frame's update completes. Next stop
+  (2026-11-28): `PrepareSelectedGameModeScene` constructs the race manager,
+  whose constructor `0x0040b9c0` is still guarded.
 - `tools/fork/catch_crash.py` attaches to the running game as a debugger and
   writes `%TEMP%\lr2-crash.log` (fault address, registers, stack) on the
   first access violation in the game's code; `resolve_stack.py` names it. Use
@@ -324,7 +334,7 @@ Roughly from smallest to largest:
 - Still guarded in weapons: every weapon class's update, draw, fire and
   remove slots (94 generated guards), the spinner's update (`0x004d7680`),
   the thunder ball vertex routine's second path, the pickup renderers'
-  draw/shutdown slots, the manager's update (`0x0048ff80`) and slot +0x3c
+  draw/shutdown slots and the manager's slot +0x3c
   (`0x0048ffb0`). The weapon setups are behavioural drafts: retail keeps the
   sound templates as function-local statics filled in line.
 - Process note: run `tools/compare.py` and check its exit code before every
