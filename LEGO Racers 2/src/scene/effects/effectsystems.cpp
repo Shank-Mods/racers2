@@ -1,0 +1,451 @@
+#include "scene/effects/effectsystems.h"
+
+#include "core/debug/diagnostics.h"
+#include "memory/memoryheap.h"
+#include "render/buffers/rendererbufferdispatch.h"
+#include "render/core/renderer.h"
+#include "render/core/rendererconstructiondispatch.h"
+#include "render/draw/rendererdrawpacketview.h"
+#include "render/resources/renderermaterialloading.h"
+#include "scene/scripts/foyerscenecirclepool.h"
+
+#include <new.h>
+
+extern FoyerSceneCirclePool g_foyerSceneCirclePool;
+
+void __fastcall EffectSmokeInitialize(void*, void*);
+void __fastcall EffectSmokeShutdown(void*, void*);
+void __fastcall EffectSparklesInitialize(void*, void*);
+void __fastcall EffectSkidmarksInitialize(void*, void*);
+void __fastcall EffectDustPuffsInitialize(void*, void*);
+// Unfinished boundaries; see controllerdeferred.cpp.
+void* __fastcall ConstructFireWork(void*, void*);         // 474330
+void __fastcall EffectUnk0x1818Initialize(void*, void*);  // 476f30
+void* __fastcall ConstructGeyserObject(void*, void*);     // 477550
+void __fastcall UnfinishedEffectSystemSlot(void*, void*); // any unrecovered slot
+
+// Retail tables 0x00532d28, 0x00532d14, 0x00533100, 0x00532d00, 0x00532cec,
+// 0x00532c68 and 0x00532cd8. None is labelled as data until its unfinished
+// slots hold recovered functions.
+extern const EffectSystemDispatch g_effectSmokeDispatch = {
+	&EffectSmokeInitialize,
+	&UnfinishedEffectSystemSlot,
+	&UnfinishedEffectSystemSlot,
+	&UnfinishedEffectSystemSlot,
+	&EffectSmokeShutdown
+};
+extern const EffectSystemDispatch g_effectSparklesDispatch = {
+	&EffectSparklesInitialize,
+	&UnfinishedEffectSystemSlot,
+	&UnfinishedEffectSystemSlot,
+	&UnfinishedEffectSystemSlot,
+	&UnfinishedEffectSystemSlot
+};
+extern const EffectSystemDispatch g_effectSkidmarksDispatch = {
+	&EffectSkidmarksInitialize,
+	&UnfinishedEffectSystemSlot,
+	&UnfinishedEffectSystemSlot,
+	&UnfinishedEffectSystemSlot,
+	&UnfinishedEffectSystemSlot
+};
+// Retail gives the two derived kinds their own tables with the same five
+// targets as the base table.
+extern const EffectSystemDispatch g_effectSkidmarks1Dispatch = {
+	&EffectSkidmarksInitialize,
+	&UnfinishedEffectSystemSlot,
+	&UnfinishedEffectSystemSlot,
+	&UnfinishedEffectSystemSlot,
+	&UnfinishedEffectSystemSlot
+};
+extern const EffectSystemDispatch g_effectSkidmarks2Dispatch = {
+	&EffectSkidmarksInitialize,
+	&UnfinishedEffectSystemSlot,
+	&UnfinishedEffectSystemSlot,
+	&UnfinishedEffectSystemSlot,
+	&UnfinishedEffectSystemSlot
+};
+extern const EffectSystemDispatch g_effectDustPuffsDispatch = {
+	&EffectDustPuffsInitialize,
+	&UnfinishedEffectSystemSlot,
+	&UnfinishedEffectSystemSlot,
+	&UnfinishedEffectSystemSlot,
+	&UnfinishedEffectSystemSlot
+};
+extern const EffectSystemDispatch g_effectUnk0x1818Dispatch = {
+	&EffectUnk0x1818Initialize,
+	&UnfinishedEffectSystemSlot,
+	&UnfinishedEffectSystemSlot,
+	&UnfinishedEffectSystemSlot,
+	&UnfinishedEffectSystemSlot
+};
+
+void __fastcall EffectSmokeInitialize(void* p_object, void*)
+{
+	((EffectSmoke*) p_object)->Initialize();
+}
+
+// STUB: LEGORACERS2 0x00470110
+void EffectSmoke::Initialize()
+{
+	m_texture = g_displayRenderer
+					->CreateTextureResource("game data\\common\\effects\\common\\textures\\smoke1.tga", 0, -1, 1, 1);
+	m_count = 0;
+}
+
+void __fastcall EffectSmokeShutdown(void* p_object, void*)
+{
+	((EffectSmoke*) p_object)->Shutdown();
+}
+
+// Retail 0x00470140. Not annotated: the address is missing from the tracked function
+// inventory (see docs/fork-notes.md).
+void EffectSmoke::Shutdown()
+{
+	void** record = m_records;
+	for (LegoS32 remaining = m_count; remaining > 0; remaining--) {
+		g_foyerSceneCirclePool.FreeRecord(*record);
+		*record = NULL;
+		record++;
+	}
+	LegoS32 texture = m_texture;
+	m_count = 0;
+	g_displayRenderer->ReleaseTextureResourceReference(texture, 1);
+}
+
+// STUB: LEGORACERS2 0x00470710
+EffectDustPuffs::EffectDustPuffs()
+{
+	m_removedCount = 0;
+	m_nextIndex = 0;
+	m_texture = -1;
+	m_vtable = &g_effectDustPuffsDispatch;
+}
+
+void __fastcall EffectDustPuffsInitialize(void* p_object, void*)
+{
+	((EffectDustPuffs*) p_object)->Initialize();
+}
+
+// Loads the smoke texture and registers the system with the particle pool,
+// which then calls its other dispatch slots. PS2 EffectDustPuffs::Initialise.
+// STUB: LEGORACERS2 0x00470740
+void EffectDustPuffs::Initialize()
+{
+	for (LegoS32 index = 0; index < 512; index++) {
+		m_records[index] = NULL;
+	}
+	if (IsInitialized()) {
+		ReportFatalError(
+			"Line : %d\nFile : \"%s\"\nERROR : \"%s\"\n\n",
+			0x2f,
+			"C:\\Dev\\Lego Racers 2\\Game Code\\Effects\\Dust Puffs.cpp",
+			"Object Already Initialised"
+		);
+	}
+	m_texture =
+		g_displayRenderer->CreateTextureResource("game data\\common\\textures\\Smoke\\smoke001.tga", 0, -1, 1, 1);
+	m_removedCount = 0;
+	m_nextIndex = 0;
+	g_foyerSceneCirclePool.AddObject(this);
+}
+
+// STUB: LEGORACERS2 0x004707b0
+LegoBool32 EffectDustPuffs::IsInitialized()
+{
+	return m_texture != -1;
+}
+
+// FUNCTION: LEGORACERS2 0x004731f0
+EffectExplosions::EffectExplosions()
+{
+	m_unk0x00 = 0;
+	m_entries[0].m_unk0x00 = 0;
+	m_entries[1].m_unk0x00 = 0;
+	m_entries[2].m_unk0x00 = 0;
+	m_entries[3].m_unk0x00 = 0;
+	m_entries[4].m_unk0x00 = 0;
+	m_entries[5].m_unk0x00 = 0;
+	m_entries[6].m_unk0x00 = 0;
+}
+
+// STUB: LEGORACERS2 0x00475a50
+EffectFireworks::EffectFireworks()
+{
+	for (LegoS32 index = 0; index < 4; index++) {
+		void* storage = AllocateHeapMemory(0x470);
+		m_fireworks[index] = (storage != NULL) ? (EffectSystemObject*) ConstructFireWork(storage, NULL) : NULL;
+	}
+}
+
+// STUB: LEGORACERS2 0x00475ab0
+void EffectFireworks::Initialize()
+{
+	m_enabled = 0;
+	for (LegoS32 index = 0; index < 4; index++) {
+		EffectSystemObject* firework = m_fireworks[index];
+		DecompThiscallVoid(&firework->m_vtable->m_initialize, firework);
+	}
+}
+
+// STUB: LEGORACERS2 0x00477fd0
+EffectGeysers::EffectGeysers()
+{
+	for (LegoS32 index = 0; index < 8; index++) {
+		void* storage = AllocateHeapMemory(0x298);
+		m_geysers[index] = (storage != NULL) ? (EffectSystemObject*) ConstructGeyserObject(storage, NULL) : NULL;
+	}
+}
+
+// STUB: LEGORACERS2 0x00478030
+void EffectGeysers::Initialize()
+{
+	m_unk0x00 = 0;
+	for (LegoS32 index = 0; index < 8; index++) {
+		EffectSystemObject* geyser = m_geysers[index];
+		DecompThiscallVoid(&geyser->m_vtable->m_initialize, geyser);
+	}
+}
+
+// STUB: LEGORACERS2 0x00479e80
+EffectSkidmarkQuad::EffectSkidmarkQuad()
+{
+	m_unk0x04.m_x = 0.0f;
+	m_unk0x04.m_y = 0.0f;
+	m_unk0x04.m_z = 0.0f;
+	m_unk0x10.m_x = 0.0f;
+	m_unk0x10.m_y = 0.0f;
+	m_unk0x10.m_z = 0.0f;
+	m_color = 0;
+	m_unk0x00 = 0;
+	m_unk0x20.m_x = 0.0f;
+	m_unk0x20.m_y = 0.0f;
+	m_unk0x20.m_z = 0.0f;
+	m_unk0x44 = 0;
+	m_unk0x48 = 0;
+	m_unk0x4c = 0;
+	m_unk0x2c.m_x = 0.0f;
+	m_unk0x2c.m_y = 0.0f;
+	m_unk0x2c.m_z = 0.0f;
+	m_unk0x38.m_x = 0.0f;
+	m_unk0x38.m_y = 0.0f;
+	m_unk0x38.m_z = 0.0f;
+}
+
+// FUNCTION: LEGORACERS2 0x0047a2b0
+LegoBool32 __cdecl IsEffectQuadCountPowerOfTwo(LegoS32 p_count)
+{
+	if (p_count == 0) {
+		return TRUE;
+	}
+	while ((p_count & 1) == 0) {
+		p_count >>= 1;
+	}
+	return (p_count & ~1) == 0;
+}
+
+// STUB: LEGORACERS2 0x0047a2d0
+EffectSkidmarks::EffectSkidmarks(LegoS32 p_kind, LegoS32 p_maxQuads, LegoS32 p_unk0x14)
+{
+	m_kind = p_kind;
+	m_unk0x14 = p_unk0x14;
+	m_vtable = &g_effectSkidmarksDispatch;
+	m_unk0x30 = 0;
+	m_unk0x08 = 0;
+	m_unk0x0c = 0;
+	m_maxQuads = p_maxQuads;
+	m_quadMask = p_maxQuads - 1;
+	m_quads = NULL;
+	m_batch = NULL;
+	if (!IsEffectQuadCountPowerOfTwo(p_maxQuads)) {
+		ReportFatalError("MaxQuads in Skidmark should be power of 2.");
+	}
+}
+
+// Zeroes every vertex of the system's quad buffer.
+// STUB: LEGORACERS2 0x0047a330
+void EffectSkidmarks::Reset()
+{
+	m_unk0x08 = 0;
+	m_unk0x0c = 0;
+	RendererVertexBuffer* vertices = m_batch->m_vertices;
+	const RendererVertexBufferDispatch* dispatch = (const RendererVertexBufferDispatch*) vertices->m_vtable;
+	LegoS32 count = m_maxQuads * 4;
+	if (DecompThiscall(&dispatch->m_lock, vertices, 0, count, 1, 0) == 1) {
+		dispatch = (const RendererVertexBufferDispatch*) vertices->m_vtable;
+		DecompThiscallVoid(&dispatch->m_setCursor, vertices, 0);
+		for (; count > 0; count--) {
+			Vector3 position;
+			position.m_x = 0.0f;
+			position.m_y = 0.0f;
+			position.m_z = 0.0f;
+			dispatch = (const RendererVertexBufferDispatch*) vertices->m_vtable;
+			DecompThiscallVoid(&dispatch->m_setCurrentPosition, vertices, &position);
+			LegoU32 color = 0;
+			dispatch = (const RendererVertexBufferDispatch*) vertices->m_vtable;
+			DecompThiscallVoid(&dispatch->m_setCurrentColor, vertices, &color);
+			RendererTextureCoordinate coordinate;
+			coordinate.m_u = 0.0f;
+			coordinate.m_v = 0.0f;
+			dispatch = (const RendererVertexBufferDispatch*) vertices->m_vtable;
+			DecompThiscallVoid(&dispatch->m_setCurrentTextureCoordinate, vertices, 0, &coordinate);
+			dispatch = (const RendererVertexBufferDispatch*) vertices->m_vtable;
+			DecompThiscallVoid(&dispatch->m_advanceCursor, vertices);
+		}
+		dispatch = (const RendererVertexBufferDispatch*) vertices->m_vtable;
+		DecompThiscallVoid(&dispatch->m_unlock, vertices, 1);
+	}
+}
+
+void __fastcall EffectSkidmarksInitialize(void* p_object, void*)
+{
+	((EffectSkidmarks*) p_object)->Initialize();
+}
+
+// Allocates the quad records, loads the material and the textures for the
+// system's kind, and builds a draw packet with four vertices and six indices
+// (two triangles: 0,1,2 and 2,1,3) per quad. PS2 EffectSkidmarks::Initialise.
+// STUB: LEGORACERS2 0x0047a3f0
+void EffectSkidmarks::Initialize()
+{
+	if (IsInitialized()) {
+		ReportFatalError("Skidmark Effects already initialised.");
+	}
+
+	LegoS32 quadCount = m_unk0x14;
+	EffectSkidmarkQuad* quads = (EffectSkidmarkQuad*) AllocateHeapMemory(quadCount * sizeof(EffectSkidmarkQuad));
+	if (quads != NULL) {
+		for (LegoS32 quad = 0; quad < quadCount; quad++) {
+			new (&quads[quad]) EffectSkidmarkQuad;
+		}
+	}
+	m_quads = quads;
+	m_unk0x0c = 0;
+	m_unk0x08 = 0;
+
+	RendererMaterialProperties material;
+	material.m_color0 = 0;
+	material.m_color1 = 0;
+	material.m_color2 = 0;
+	material.m_color1Scale = 0.0f;
+	material.m_modeFactor = 1.0f;
+	material.m_mode = 6;
+	material.m_powerScale = 0.0f;
+	m_material = LoadRendererMaterial(g_displayRenderer, NULL, &material, 0);
+
+	switch (m_kind) {
+	case 0:
+		m_texture = g_displayRenderer->CreateTextureResource(
+			"Game Data\\Common\\Effects\\Common\\Textures\\Roadmarks\\Skidmark1.tga",
+			0,
+			-1,
+			1,
+			1
+		);
+		break;
+	case 1:
+		m_texture = g_displayRenderer
+						->CreateTextureResource("Game Data\\Common\\Textures\\CorkScrew_Furrow_01.tga", 0, -1, 1, 1);
+		m_secondTexture = g_displayRenderer
+							  ->CreateTextureResource("Game Data\\Common\\Textures\\CorkScrew_Furrow_02.tga", 0, -1, 1, 1);
+		break;
+	case 2:
+		m_texture = g_displayRenderer
+						->CreateTextureResource("Game Data\\Common\\Textures\\Ice_Cracks\\IceCracks.tga", 0, -1, 1, 1);
+		break;
+	}
+
+	RendererDrawPacketView* packet = (RendererDrawPacketView*) AllocateHeapMemory(sizeof(RendererDrawPacketView));
+	if (packet != NULL) {
+		packet->m_primitiveCount = 0;
+		packet->m_vertexCount = 0;
+		packet->m_auxiliaryRecord = 0;
+		packet->m_flags = 0;
+		packet->m_payload = NULL;
+		packet->m_vertices = NULL;
+		packet->m_indices = NULL;
+		new (&packet->m_defaults) RendererDefaultRecord;
+	}
+	m_batch = packet;
+
+	const RendererMainDispatch* renderer = (const RendererMainDispatch*) g_displayRenderer->m_vtable;
+	LegoS32 indexCount = m_maxQuads * 6;
+	m_batch->m_vertices = DecompThiscall(&renderer->m_createVertexBuffer, g_displayRenderer, 0xd, m_maxQuads * 4, 1, 1);
+	renderer = (const RendererMainDispatch*) g_displayRenderer->m_vtable;
+	m_batch->m_indices = DecompThiscall(&renderer->m_createIndexBuffer, g_displayRenderer, 0, indexCount);
+	m_batch->m_auxiliaryRecord = (LegoS16) m_material;
+	m_batch->m_flags |= 0x40;
+	m_batch->m_flags |= 1;
+	RendererDefaultRecord* defaults = &m_batch->m_defaults;
+	defaults->m_unk0x00 = 0;
+	defaults->m_unk0x04 = 0;
+	defaults->m_unk0x07 = 1;
+
+	defaults = &m_batch->m_defaults;
+	LegoS32 texture = m_texture;
+	if ((LegoS16) defaults->m_unk0x04 < 4) {
+		RendererDefaultSlot* slot = &defaults->m_slots[(LegoS16) defaults->m_unk0x04];
+		defaults->m_unk0x04++;
+		slot->m_value = 0;
+		slot->m_mask = (LegoU16) texture;
+		slot->m_kind = 0;
+		slot->m_flags = 3;
+		defaults->m_unk0x00 |= 1;
+	}
+
+	LegoU16 pattern[6];
+	pattern[5] = 3;
+	RendererIndexBuffer* indices = m_batch->m_indices;
+	pattern[0] = 0;
+	pattern[1] = 1;
+	pattern[2] = 2;
+	pattern[3] = 2;
+	pattern[4] = 1;
+	const RendererIndexBufferDispatch* indexDispatch = (const RendererIndexBufferDispatch*) indices->m_vtable;
+	if (DecompThiscall(&indexDispatch->m_lock, indices, 0, 0, 1) == 1) {
+		LegoU16* output = (LegoU16*) indices->m_data;
+		for (LegoS32 quad = 0; quad < m_maxQuads; quad++) {
+			for (LegoS32 corner = 0; corner < 6; corner++) {
+				*output++ = (LegoU16) (quad * 4 + pattern[corner]);
+			}
+		}
+		indexDispatch = (const RendererIndexBufferDispatch*) indices->m_vtable;
+		DecompThiscallVoid(&indexDispatch->m_unlock, indices, 1, 1);
+	}
+
+	Reset();
+	renderer = (const RendererMainDispatch*) g_displayRenderer->m_vtable;
+	DecompThiscallVoid(&renderer->m_prepareDrawPlan, g_displayRenderer, (RendererStagePlanRequest*) m_batch);
+}
+
+// STUB: LEGORACERS2 0x0047a9b0
+LegoBool32 EffectSkidmarks::IsInitialized()
+{
+	return m_quads != NULL;
+}
+
+void __fastcall EffectSparklesInitialize(void* p_object, void*)
+{
+	((EffectSparkles*) p_object)->Initialize();
+}
+
+// STUB: LEGORACERS2 0x0047a9e0
+void EffectSparkles::Initialize()
+{
+	m_texture =
+		g_displayRenderer->CreateTextureResource("game data\\common\\effects\\common\\textures\\star.tga", 0, -1, 1, 1);
+	m_count = 0;
+}
+
+// FUNCTION: LEGORACERS2 0x0047b230
+EffectRandomVectors::EffectRandomVectors()
+{
+	m_unk0x00[0] = 0;
+	m_unk0x00[1] = 0;
+	m_unk0x00[2] = 0;
+	m_unk0x18[0] = 0;
+	m_unk0x18[1] = 0;
+	m_unk0x18[2] = 0;
+	m_unk0x30 = 5.0f;
+	m_unk0x34 = 0.5f;
+	m_unk0x38 = 0;
+}

@@ -24,8 +24,8 @@ fork's `master` is that commit plus the following, merged without conflicts:
 | PS2 name map | `research/ps2-symbols/`, `tools/ps2/`, `docs/ps2-symbols.md` |
 
 Result: 959 implemented, 911 exact, 48 reviewed near matches. Datacmp's
-baseline is **27** issues (18 before the nine callback tables were
-labelled). Treat any change from 27 as something to explain.
+baseline is **28** issues (18 before the nine callback tables were
+labelled, 27 before the collision sound table). Treat any change from 28 as something to explain.
 
 The branch `experimental-thiscall` was merged on 2026-11-27 and its
 convention adopted: **971 implemented, 923 exact, 48 near**, datacmp still 27.
@@ -177,6 +177,28 @@ Roughly from smallest to largest:
   entries of which 28 exist here. After it come `0x0048fea0` (weapons setup,
   calls `WeaponsManager::CreateAllWeaponsForThisGame` at `0x00490290`) and
   `0x00496760` (`BonusGameManager::InitialiseObject`, 1,712 bytes).
+- Effects setup (2026-11-28): `EffectsManager::Initialize` (`0x00470ce0`,
+  73%, unreviewed STUB) and the systems it allocates are in
+  `scene/effects/effectsystems.cpp`. Recovered and run: smoke and sparkle
+  setup (texture loads), the three skid mark systems (constructor, quad
+  record, reset and `EffectSkidmarks::Initialise` at `0x0047a3f0`, which
+  builds a vertex and index buffer through the renderer), the dust puff
+  setup, and `Renderer::LoadMaterial` (`0x004be050`,
+  `render/resources/renderermaterialloading.cpp`). Every other slot of the
+  five-slot effect tables is one shared guard that reports `0x00532a3c`. The
+  game now stops at `0x00477550`, the constructor of the 0x298-byte geyser
+  object. Still ahead inside the same routine: the firework constructor
+  (`0x00474330`), `0x00476f30` (calls `0x004770d0`), the flame trail
+  constructor (`0x00475c90`) and setup, and `ExplosionManager::Initialise`
+  (`0x00473250`, 2,128 bytes).
+- Datacmp is now **28**: `g_collisionSfxManagerDispatch` (`0x00531120`) is a
+  newly labelled dispatch table and differs the way every labelled dispatch
+  table does (the rebuild's slots are bridge functions).
+- A dozen unfinished drafts in untouched files (for example
+  `SecondaryManager::Initialize`, `DestroySecondarySelectionGrid`,
+  `ParseFoyerSceneMobileBlock`) flip between two scores from build to build as
+  code is added elsewhere. No verified function is affected; the cause is not
+  traced.
 - The idle demo reaches the same code. Left at the menu with no input for
   about 20 seconds of wall time, the rebuild starts attract mode and runs into
   the same guard, so the New Game path can be checked without key presses.

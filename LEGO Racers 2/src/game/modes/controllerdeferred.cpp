@@ -136,10 +136,11 @@ void __fastcall FUN_0044ad30(void* p_this, void*)
 
 // The in-game managers created at 0x00408bf0. Their constructors and tables are
 // in effectsmanager.cpp and weaponsmanager.cpp; these are the unrecovered slots.
-// STUB: LEGORACERS2 0x00470ce0
-void __fastcall EffectsManagerInitialize(GameObject*, void*)
+// Effect systems the effects manager sets up; see effectsystems.cpp.
+// Stand-in for every unrecovered slot of the five-slot effect tables.
+void __fastcall UnfinishedEffectSystemSlot(void*, void*)
 {
-	UnfinishedControllerFunction(0x00470ce0);
+	UnfinishedControllerFunction(0x00532a3c);
 }
 // STUB: LEGORACERS2 0x00470f50
 void __fastcall EffectsManagerRemove(GameObject*, void*)
@@ -155,6 +156,36 @@ LegoU32 __fastcall EffectsManagerUpdate(GameObject*, void*, LegoU32)
 void __fastcall EffectsManagerDraw(GameObject*, void*)
 {
 	UnfinishedControllerFunction(0x00471100);
+}
+// PS2 ExplosionManager::Initialise.
+// STUB: LEGORACERS2 0x00473250
+void __fastcall InitializeEffectExplosions(void*, void*)
+{
+	UnfinishedControllerFunction(0x00473250);
+}
+// PS2 FireWork::Initialise is mapped here, but the call site uses it as the
+// constructor of the 0x470-byte object.
+// STUB: LEGORACERS2 0x00474330
+void* __fastcall ConstructFireWork(void*, void*)
+{
+	UnfinishedControllerFunction(0x00474330);
+}
+// Constructor of the 0x4440-byte flame trail system (PS2 EffectFlameTrails).
+// STUB: LEGORACERS2 0x00475c90
+void* __fastcall ConstructEffectFlameTrails(void*, void*)
+{
+	UnfinishedControllerFunction(0x00475c90);
+}
+// STUB: LEGORACERS2 0x00476f30
+void __fastcall EffectUnk0x1818Initialize(void*, void*)
+{
+	UnfinishedControllerFunction(0x00476f30);
+}
+// Constructor of the 0x298-byte geyser object (PS2 GeyserObject).
+// STUB: LEGORACERS2 0x00477550
+void* __fastcall ConstructGeyserObject(void*, void*)
+{
+	UnfinishedControllerFunction(0x00477550);
 }
 // Retail 0x0048fea0. Not annotated: the address is missing from the tracked function
 // inventory (see docs/fork-notes.md).

@@ -78,7 +78,7 @@ static LegoU32 __fastcall RemoveCharacterCollisionParticle(CharacterCollisionPar
 static void* __fastcall AllocateCharacterCollisionParticle(CharacterCollisionParticleManager*, void*);
 
 // STUB: LEGORACERS2 0x004707c0
-static void __fastcall ClearCharacterCollisionParticles(CharacterCollisionParticleManager* p_manager, void*)
+void __fastcall ClearCharacterCollisionParticles(CharacterCollisionParticleManager* p_manager, void*)
 {
 	p_manager->m_removedCount = 0;
 	for (LegoU32 i = 0; i < 512; ++i) {

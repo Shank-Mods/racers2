@@ -274,7 +274,7 @@ void __fastcall PrepareFoyerControllerScene(GameController* p_controller, void*)
 	UpdateControllerSelectionProgress(selectionProgress, NULL, 0);
 
 	LegoU32 sceneInput = IsControllerBodyInputEnabled(p_controller->m_unk0x8c, NULL);
-	void* inputOwner = ((EffectsManager*) p_controller->m_effectsManager)->m_bodyInputGroup;
+	void* inputOwner = ((EffectsManager*) p_controller->m_effectsManager)->m_fireworks;
 	SetControllerBodyInputEnabled(inputOwner, NULL, sceneInput);
 	SetControllerSelectionProgressValue(selectionProgress, NULL, 1.0f);
 	UpdateControllerSelectionProgress(selectionProgress, NULL, 0);
@@ -417,7 +417,7 @@ void __fastcall PrepareSelectedGameModeScene(GameController* p_controller, void*
 		sceneObject->m_active = 0;
 	}
 	LegoU32 sceneInput = IsControllerBodyInputEnabled(p_controller->m_unk0x8c, NULL);
-	void* inputOwner = ((EffectsManager*) p_controller->m_effectsManager)->m_bodyInputGroup;
+	void* inputOwner = ((EffectsManager*) p_controller->m_effectsManager)->m_fireworks;
 	SetControllerBodyInputEnabled(inputOwner, NULL, sceneInput);
 	if (((ControllerNetworkStateView*) p_controller->m_networkApp)->m_state != 3) {
 		ConfigureNetworkGame((NetworkAppLayer*) p_controller->m_networkApp, NULL);

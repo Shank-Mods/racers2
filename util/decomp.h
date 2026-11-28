@@ -108,5 +108,31 @@ inline R DecompThiscall(R(__fastcall* const* p_slot)(O, void*, A1, A2, A3), void
 	typedef R (DecompThiscallTarget::*Method)(A1, A2, A3);
 	return (DECOMP_THISCALL_OBJECT(p_object)->*(*(const Method*) p_slot))((A1) p_a1, (A2) p_a2, (A3) p_a3);
 }
+template <class O, class A1, class A2, class A3, class A4, class B1, class B2, class B3, class B4>
+inline void DecompThiscallVoid(
+	void(__fastcall* const* p_slot)(O, void*, A1, A2, A3, A4),
+	void* p_object,
+	B1 p_a1,
+	B2 p_a2,
+	B3 p_a3,
+	B4 p_a4
+)
+{
+	typedef void (DecompThiscallTarget::*Method)(A1, A2, A3, A4);
+	(DECOMP_THISCALL_OBJECT(p_object)->*(*(const Method*) p_slot))((A1) p_a1, (A2) p_a2, (A3) p_a3, (A4) p_a4);
+}
+template <class R, class O, class A1, class A2, class A3, class A4, class B1, class B2, class B3, class B4>
+inline R DecompThiscall(
+	R(__fastcall* const* p_slot)(O, void*, A1, A2, A3, A4),
+	void* p_object,
+	B1 p_a1,
+	B2 p_a2,
+	B3 p_a3,
+	B4 p_a4
+)
+{
+	typedef R (DecompThiscallTarget::*Method)(A1, A2, A3, A4);
+	return (DECOMP_THISCALL_OBJECT(p_object)->*(*(const Method*) p_slot))((A1) p_a1, (A2) p_a2, (A3) p_a3, (A4) p_a4);
+}
 
 #endif // DECOMP_H

@@ -449,6 +449,8 @@ LEGO Racers 2/src/game/controller/gamecontrollerhelpers.cpp
 LEGO Racers 2/src/game/controller/gamecontrollercameras.cpp
 LEGO Racers 2/src/game/controller/gamecontrollermanagers.cpp
 LEGO Racers 2/src/scene/effects/effectsmanager.cpp
+LEGO Racers 2/src/scene/effects/effectsystems.cpp
+LEGO Racers 2/src/render/resources/renderermaterialloading.cpp
 LEGO Racers 2/src/game/weapons/weaponsmanager.cpp
 LEGO Racers 2/src/audio/sources/collisionsfxmanager.cpp
 LEGO Racers 2/src/game/controller/gamecontrollerresourcecallbacks.cpp

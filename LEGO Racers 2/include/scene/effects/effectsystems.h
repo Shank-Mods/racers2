@@ -1,0 +1,229 @@
+#ifndef LR2_EFFECTSYSTEMS_H
+#define LR2_EFFECTSYSTEMS_H
+
+#include "decomp.h"
+#include "math/vector3.h"
+#include "types.h"
+
+#include <stddef.h>
+
+// The effect systems EffectsManager owns. Most share a five-slot dispatch
+// table (base table 0x00532a3c is all pure-virtual stubs). Slot 0 sets a system
+// up and slot 4 shuts it down, per the PS2 names of the recovered ones; the
+// middle slots are not recovered and their roles are not established.
+// Class names follow the PS2 symbols where one is known for the table.
+typedef void(__fastcall* EffectSystemSlot)(void*, void*);
+
+struct EffectSystemDispatch {
+	EffectSystemSlot m_initialize; // 0x00
+	EffectSystemSlot m_slot0x04;   // 0x04
+	EffectSystemSlot m_slot0x08;   // 0x08
+	EffectSystemSlot m_slot0x0c;   // 0x0c
+	EffectSystemSlot m_shutdown;   // 0x10
+};
+DECOMP_SIZE_ASSERT(EffectSystemDispatch, 0x14);
+
+extern const EffectSystemDispatch g_effectSmokeDispatch;
+extern const EffectSystemDispatch g_effectSparklesDispatch;
+extern const EffectSystemDispatch g_effectSkidmarksDispatch;
+extern const EffectSystemDispatch g_effectSkidmarks1Dispatch;
+extern const EffectSystemDispatch g_effectSkidmarks2Dispatch;
+extern const EffectSystemDispatch g_effectDustPuffsDispatch;
+extern const EffectSystemDispatch g_effectUnk0x1818Dispatch;
+
+// EffectsManager +0x5c, built at 0x0047b230. Recovered readers treat it as a
+// source of random vectors; the field roles are unknown.
+struct EffectRandomVectors {
+	EffectRandomVectors();
+
+	LegoU32 m_unk0x00[3];             // 0x00
+	undefined m_unk0x0c[0x18 - 0x0c]; // 0x0c
+	LegoU32 m_unk0x18[3];             // 0x18
+	undefined m_unk0x24[0x30 - 0x24]; // 0x24
+	LegoFloat m_unk0x30;              // 0x30
+	LegoFloat m_unk0x34;              // 0x34
+	LegoU32 m_unk0x38;                // 0x38
+};
+DECOMP_SIZE_ASSERT(EffectRandomVectors, 0x3c);
+
+// EffectsManager +0x58, table 0x00532d28. Named for its texture (smoke1.tga);
+// no PS2 name is mapped to its functions.
+struct EffectSmoke {
+	EffectSmoke()
+	{
+		m_count = 0;
+		m_vtable = &g_effectSmokeDispatch;
+	}
+	void Initialize();
+	void Shutdown();
+
+	const EffectSystemDispatch* m_vtable; // 0x00
+	void* m_records[256];                 // 0x04, particle pool records
+	LegoS32 m_count;                      // 0x404
+	LegoS32 m_texture;                    // 0x408
+};
+DECOMP_SIZE_ASSERT(EffectSmoke, 0x40c);
+
+// EffectsManager +0x60, table 0x00532d14 (PS2 EffectSparkles).
+struct EffectSparkles {
+	EffectSparkles()
+	{
+		m_count = 0;
+		m_vtable = &g_effectSparklesDispatch;
+	}
+	void Initialize();
+
+	const EffectSystemDispatch* m_vtable; // 0x00
+	void* m_records[500];                 // 0x04, extent inferred from the count's offset
+	LegoS32 m_count;                      // 0x7d4
+	LegoS32 m_texture;                    // 0x7d8
+};
+DECOMP_SIZE_ASSERT(EffectSparkles, 0x7dc);
+
+// EffectsManager +0x68. It has no dispatch table and its setup call resolves
+// to an empty function.
+struct EffectUnk0x684 {
+	EffectUnk0x684() { m_count = 0; }
+
+	undefined m_unk0x00[0x680]; // 0x00
+	LegoU32 m_count;            // 0x680
+};
+DECOMP_SIZE_ASSERT(EffectUnk0x684, 0x684);
+
+// EffectsManager +0x6c, +0x70 and +0x74 (PS2 EffectSkidmarks). Kind 0 uses
+// table 0x00533100; kinds 1 and 2 are derived classes that add no code of
+// their own to the constructor (tables 0x00532d00 and 0x00532cec). The setup
+// routine picks textures by kind: 0 skid marks, 1 corkscrew furrows, 2 ice
+// cracks.
+struct RendererDrawPacketView;
+
+// One 0x50-byte record of a skid mark system; only the constructor (all zero)
+// is recovered, so the fields are unnamed.
+struct EffectSkidmarkQuad {
+	EffectSkidmarkQuad();
+
+	LegoU32 m_unk0x00; // 0x00
+	Vector3 m_unk0x04; // 0x04
+	Vector3 m_unk0x10; // 0x10
+	LegoU32 m_color;   // 0x1c, cleared byte by byte like the vertex colours
+	Vector3 m_unk0x20; // 0x20
+	Vector3 m_unk0x2c; // 0x2c
+	Vector3 m_unk0x38; // 0x38
+	LegoU32 m_unk0x44; // 0x44
+	LegoU32 m_unk0x48; // 0x48
+	LegoU32 m_unk0x4c; // 0x4c
+};
+DECOMP_SIZE_ASSERT(EffectSkidmarkQuad, 0x50);
+
+struct EffectSkidmarks {
+	EffectSkidmarks(LegoS32 p_kind, LegoS32 p_maxQuads, LegoS32 p_unk0x14);
+	void Reset();
+	void Initialize();
+	LegoBool32 IsInitialized();
+
+	const EffectSystemDispatch* m_vtable; // 0x00
+	EffectSkidmarkQuad* m_quads;          // 0x04, m_unk0x14 records
+	LegoU32 m_unk0x08;                    // 0x08
+	LegoU32 m_unk0x0c;                    // 0x0c
+	LegoS32 m_maxQuads;                   // 0x10
+	LegoS32 m_unk0x14;                    // 0x14
+	LegoS32 m_quadMask;                   // 0x18, m_maxQuads - 1
+	RendererDrawPacketView* m_batch;      // 0x1c
+	LegoS32 m_material;                   // 0x20
+	LegoS32 m_texture;                    // 0x24
+	LegoS32 m_secondTexture;              // 0x28
+	LegoS32 m_kind;                       // 0x2c
+	LegoU32 m_unk0x30;                    // 0x30
+};
+DECOMP_SIZE_ASSERT(EffectSkidmarks, 0x34);
+
+struct EffectSkidmarks1 : EffectSkidmarks {
+	EffectSkidmarks1(LegoS32 p_kind, LegoS32 p_maxQuads, LegoS32 p_unk0x14)
+		: EffectSkidmarks(p_kind, p_maxQuads, p_unk0x14)
+	{
+		m_vtable = &g_effectSkidmarks1Dispatch;
+	}
+};
+
+struct EffectSkidmarks2 : EffectSkidmarks {
+	EffectSkidmarks2(LegoS32 p_kind, LegoS32 p_maxQuads, LegoS32 p_unk0x14)
+		: EffectSkidmarks(p_kind, p_maxQuads, p_unk0x14)
+	{
+		m_vtable = &g_effectSkidmarks2Dispatch;
+	}
+};
+
+// EffectsManager +0x78, table 0x00532c68 (PS2 EffectDustPuffs). The layout is
+// the one charactercollisioneffects.cpp calls CharacterCollisionParticleManager.
+struct EffectDustPuffs {
+	EffectDustPuffs();
+	void Initialize();
+	LegoBool32 IsInitialized();
+
+	const EffectSystemDispatch* m_vtable; // 0x00
+	void* m_records[512];                 // 0x04
+	LegoU32 m_removedCount;               // 0x804
+	LegoU32 m_nextIndex;                  // 0x808
+	LegoS32 m_texture;                    // 0x80c
+};
+DECOMP_SIZE_ASSERT(EffectDustPuffs, 0x810);
+
+// Any object whose first word is an effect-system dispatch table.
+struct EffectSystemObject {
+	const EffectSystemDispatch* m_vtable;
+};
+
+// EffectsManager +0x7c: eight 0x298-byte objects (PS2 GeyserObject).
+struct EffectGeysers {
+	EffectGeysers();
+	void Initialize();
+
+	LegoU32 m_unk0x00;                // 0x00
+	EffectSystemObject* m_geysers[8]; // 0x04
+};
+DECOMP_SIZE_ASSERT(EffectGeysers, 0x24);
+
+// EffectsManager +0x80: four 0x470-byte objects (PS2 FireWork) and the flag
+// SetControllerBodyInputEnabled (0x00475b80) copies into each of them.
+struct EffectFireworks {
+	EffectFireworks();
+	void Initialize();
+
+	EffectSystemObject* m_fireworks[4]; // 0x00
+	LegoU32 m_enabled;                  // 0x10
+};
+DECOMP_SIZE_ASSERT(EffectFireworks, 0x14);
+
+// EffectsManager +0x84, table 0x00532cd8. Unidentified.
+struct EffectUnk0x1818 {
+	EffectUnk0x1818()
+	{
+		m_count = 0;
+		m_vtable = &g_effectUnk0x1818Dispatch;
+	}
+
+	const EffectSystemDispatch* m_vtable; // 0x00
+	undefined m_unk0x04[0x1804 - 0x04];   // 0x04
+	LegoU32 m_count;                      // 0x1804
+	undefined m_unk0x1808[0x1818 - 0x1808];
+};
+DECOMP_SIZE_ASSERT(EffectUnk0x1818, 0x1818);
+
+// EffectsManager +0x64 (PS2 ExplosionManager). Only the constructor's stores
+// are known.
+struct EffectExplosions {
+	EffectExplosions();
+
+	LegoU32 m_unk0x00;                // 0x00
+	undefined m_unk0x04[0x0c - 0x04]; // 0x04
+	struct Entry {
+		LegoU32 m_unk0x00;
+		undefined m_unk0x04[0x0c];
+	} m_entries[7];                   // 0x0c
+	undefined m_unk0x7c[0xd0 - 0x7c]; // 0x7c
+};
+DECOMP_SIZE_ASSERT(EffectExplosions, 0xd0);
+
+LegoBool32 __cdecl IsEffectQuadCountPowerOfTwo(LegoS32 p_count);
+
+#endif // LR2_EFFECTSYSTEMS_H
