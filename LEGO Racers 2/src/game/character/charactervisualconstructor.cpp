@@ -210,13 +210,13 @@ static void __fastcall ReleaseCharacterVisualResources(CharacterVisual*, void*);
 static void __fastcall InitializeCharacterVisualResources(CharacterVisual*, void*);
 static void __fastcall ResetCharacterVisualPreviewFrame(CharacterVisual*, void*);
 static void __fastcall ResetCharacterVisualAnimationState(CharacterVisual*, void*);
-static void __fastcall ConfigureCharacterShadowBounds(ModelShadowData*, void*, ModelBounds*, LegoFloat, LegoFloat);
+void __fastcall ConfigureCharacterShadowBounds(ModelShadowData*, void*, ModelBounds*, LegoFloat, LegoFloat);
 static void __fastcall UpdateCharacterVisualPreviewAnimation(CharacterVisual*, void*);
 static void __fastcall SetCharacterVisualBindingAssociationValue(GameController*, void*, void*, LegoFloat);
 static void __fastcall RegisterCharacterVisualBindingAssociation(GameController*, void*, void*, LegoFloat);
 static void InitializeCharacterVisualBindingAssociationStorage();
 static void __fastcall UpdateCharacterVisualBindingTransform(GameObjectModelBinding*, void*, const LegoS32*);
-static void __fastcall ReleaseCharacterVisualModelBinding(GameObjectModelBinding*, void*, LegoU32, LegoU32, LegoU32);
+void __fastcall ReleaseCharacterVisualModelBinding(GameObjectModelBinding*, void*, LegoU32, LegoU32, LegoU32);
 
 LegoU32 __fastcall IntegrateFoyerModelRenderMotion(GameObject*, void*);
 LegoU32 __fastcall ApplyFoyerModelRenderForces(GameObject*, void*);
@@ -1140,7 +1140,7 @@ GameObject* __fastcall DestroyCharacterVisualHeadLifecycle(PhysicalLifecycleStat
 }
 
 // STUB: LEGORACERS2 0x004aa260
-static void __fastcall ReleaseCharacterVisualModelBinding(
+void __fastcall ReleaseCharacterVisualModelBinding(
 	GameObjectModelBinding* p_binding,
 	void*,
 	LegoU32 p_option,
@@ -1196,7 +1196,7 @@ static void __fastcall SetCharacterVisualBodyPreviewAngle(GameObject* p_object, 
 }
 
 // STUB: LEGORACERS2 0x004c75d0
-static void __fastcall ConfigureCharacterShadowBounds(
+void __fastcall ConfigureCharacterShadowBounds(
 	ModelShadowData* p_shadow,
 	void*,
 	ModelBounds* p_bounds,

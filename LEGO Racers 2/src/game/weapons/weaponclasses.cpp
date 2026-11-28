@@ -15,6 +15,9 @@
 #include "game/weapons/weapontables.h"
 #include "scene/objects/foyermodelrender.h"
 
+#include "game/objects/gameobjectmodelbinding.h"
+#include "render/models/modelresource.h"
+
 #include <math.h>
 #include <new.h>
 
@@ -45,7 +48,11 @@ GameObject* __fastcall ConstructWeapon(GameObject* p_weapon, void*, GameObjectTe
 	return p_weapon;
 }
 
-// Kind 3. Eight 0x58-byte records at +0x1f8 (a zero word, a zero word at
+struct ModelShadowData;
+void __fastcall ConfigureCharacterShadowBounds(ModelShadowData*, void*, ModelBounds*, LegoFloat, LegoFloat);
+void __fastcall ReleaseCharacterVisualModelBinding(GameObjectModelBinding*, void*, LegoU32, LegoU32, LegoU32);
+
+// Kind 3: the bloodhound. Eight 0x58-byte records at +0x1f8 (a zero word, a zero word at
 // +0x08 and three 0x18-byte corners). Also fills four statics with the cosine
 // and sine of 4 and 8 degrees.
 // GLOBAL: LEGORACERS2 0x005737b8
@@ -133,7 +140,7 @@ GameObject* __fastcall ConstructWeapon0x4f0(void* p_storage, void*, GameObjectTe
 		WeaponField<LegoU32>(weapon, 0x1f8 + index * 0x58) = 0;
 		WeaponField<LegoU16>(weapon, 0x1f8 + index * 0x58 + 8) = 0;
 	}
-	SetWeaponTables(weapon, &g_weaponX4f0ObjectDispatch, &g_weaponX4f0LifecycleDispatch);
+	SetWeaponTables(weapon, &g_weaponBloodhoundObjectDispatch, &g_weaponBloodhoundLifecycleDispatch);
 	WeaponField<LegoU32>(weapon, 0x180) = 3;
 	LegoFloat degree = 3.14159274f * (1.0f / 180.0f);
 	g_weapon0x4f0Cosine4 = (LegoFloat) cos(degree * 4.0f);
@@ -141,6 +148,100 @@ GameObject* __fastcall ConstructWeapon0x4f0(void* p_storage, void*, GameObjectTe
 	g_weapon0x4f0Cosine8 = (LegoFloat) cos(degree * 8.0f);
 	g_weapon0x4f0Sine8 = (LegoFloat) sqrt(1.0f - g_weapon0x4f0Cosine8 * g_weapon0x4f0Cosine8);
 	return weapon;
+}
+
+// The bloodhound (kind 3, PS2 WeaponBloodhound): a homing missile with an
+// engine burst and a small shadow.
+//   +0x194, +0x1b4  eight floats each, both set to 0.28 cos(k / 8 turn)
+//   +0x1f8          eight engine records (three corners each)
+//   +0x4b8          bh_engburst_01..03 textures
+//   +0x4e4          the Launch, FlyLoop and Explode sound records
+// On the first setup the model's shadow is replaced (the same call the
+// character code makes) and sized 1.3 x 1.3. Retail keeps the sound paths and
+// templates as function-local statics (0x005731a8..0x00573787).
+// STUB: LEGORACERS2 0x004819f0
+void __fastcall InitializeWeaponBloodhound(GameObject* p_weapon, void*)
+{
+	LegoU32 created = 0;
+	if ((p_weapon->m_flags & 0x800000) == 0) {
+		created = 1;
+		LegoChar path[45] = "game data\\common\\textures\\bh_engburst_01.tga";
+		LegoS32* textures = &WeaponField<LegoS32>(p_weapon, 0x4b8);
+		for (LegoS32 index = 0; index < 3; index++) {
+			path[39] = (LegoChar) ('1' + index);
+			textures[index] = g_displayRenderer->CreateTextureResource(path, 0, -1, 1, 1);
+		}
+
+		AudioService* audio = GetAudioService(1);
+		AudioSourceRecord** sounds = &WeaponField<AudioSourceRecord*>(p_weapon, 0x4e4);
+		CharBuffer24 names[3];
+		names[0] = CharBuffer24("Launch");
+		names[1] = CharBuffer24("FlyLoop");
+		names[2] = CharBuffer24("Explode");
+		static CharBuffer128 launchPath("Game Data\\sounds\\weapons\\csfire.vag");
+		static CharBuffer128 flyPath("Game Data\\sounds\\weapons\\loops\\bhfirelp.vag");
+		static CharBuffer128 explodePath("Game Data\\sounds\\weapons\\bhhit.vag");
+		static AudioSourceTemplate launch = MakeAudioSourceTemplate(p_weapon->m_first, names[0], launchPath);
+		static AudioSourceTemplate fly = MakeAudioSourceTemplate(p_weapon->m_first, names[1], flyPath);
+		static AudioSourceTemplate explode = MakeAudioSourceTemplate(p_weapon->m_first, names[2], explodePath);
+		DecompThiscallVoid(&audio->m_vtable->m_addSource, audio, (const LegoU32*) &launch, (LegoU32) p_weapon, 0);
+		DecompThiscallVoid(&audio->m_vtable->m_addSource, audio, (const LegoU32*) &fly, (LegoU32) p_weapon, 0);
+		DecompThiscallVoid(&audio->m_vtable->m_addSource, audio, (const LegoU32*) &explode, (LegoU32) p_weapon, 0);
+		for (LegoS32 sound = 0; sound < 3; sound++) {
+			AudioSourceRecord* record =
+				DecompThiscall(&audio->m_vtable->m_findSource, audio, (LegoU32) p_weapon, (LPCSTR) names[sound].m_data);
+			sounds[sound] = record;
+			DecompThiscallVoid(&record->m_vtable->m_setPlaybackGains, record, 1.0f, 1.0f);
+			record = sounds[sound];
+			DecompThiscallVoid(&record->m_vtable->m_setMaximumGain, record, 1.0f);
+			record = sounds[sound];
+			DecompThiscallVoid(&record->m_vtable->m_setFlagsHigh, record, sound == 1 ? 0x5c0 : 0x1c0);
+			record = sounds[sound];
+			DecompThiscallVoid(&record->m_vtable->m_clearSourceFlag, record);
+		}
+	}
+
+	InitializeWeapon(p_weapon, NULL);
+	if (created == 1) {
+		GameObjectModelBinding* binding = (GameObjectModelBinding*) p_weapon->m_unk0x48;
+		ReleaseCharacterVisualModelBinding(binding, NULL, created, 0, 0);
+		ModelResource* model = (ModelResource*) ((GameObjectModelBinding*) p_weapon->m_unk0x48)->m_model;
+		ConfigureCharacterShadowBounds((ModelShadowData*) model->m_unk0x28, NULL, model->m_bounds, 1.3f, 1.3f);
+	}
+	if ((p_weapon->m_flags & 8) != 8) {
+		p_weapon->m_flags |= 8;
+	}
+	if ((p_weapon->m_flags & 4) != 4) {
+		p_weapon->m_flags |= 4;
+	}
+	if ((p_weapon->m_flags & 2) != 2) {
+		p_weapon->m_flags |= 2;
+	}
+
+	LegoFloat* first = &WeaponField<LegoFloat>(p_weapon, 0x194);
+	LegoFloat* second = &WeaponField<LegoFloat>(p_weapon, 0x1b4);
+	LegoFloat step = (3.14159274f + 3.14159274f) * 0.125f;
+	LegoFloat angle = 0.0f;
+	for (LegoS32 index = 0; index < 8; index++) {
+		LegoFloat value = (LegoFloat) cos(angle) * 0.28f;
+		second[index] = value;
+		first[index] = value;
+		angle += step;
+	}
+
+	for (LegoS32 record = 0; record < 8; record++) {
+		LegoU8* entry = &WeaponField<LegoU8>(p_weapon, 0x1f8 + record * 0x58);
+		*(LegoU32*) (entry + 0x04) = 2;
+		*(LegoU32*) (entry + 0x1c) = 0xffffffff;
+		*(LegoFloat*) (entry + 0x20) = 0.0f;
+		*(LegoFloat*) (entry + 0x24) = 1.0f;
+		*(LegoU32*) (entry + 0x34) = 0xffffffff;
+		*(LegoFloat*) (entry + 0x38) = 1.0f;
+		*(LegoFloat*) (entry + 0x3c) = 1.0f;
+		*(LegoU32*) (entry + 0x4c) = 0xffffffff;
+		*(LegoFloat*) (entry + 0x50) = 1.0f;
+		*(LegoFloat*) (entry + 0x54) = 0.0f;
+	}
 }
 
 // Kind 4: the corkscrew. Eight quads at +0x22c.

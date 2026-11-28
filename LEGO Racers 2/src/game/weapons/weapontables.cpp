@@ -23,6 +23,7 @@ void __fastcall InitializeWeaponShockwave(GameObject*, void*);
 void __fastcall InitializeWeaponThunderBall(GameObject*, void*);
 void __fastcall InitializeWeaponCorkscrew(GameObject*, void*);
 void __fastcall InitializeWeaponSlizer(GameObject*, void*);
+void __fastcall InitializeWeaponBloodhound(GameObject*, void*);
 void __fastcall InitializeDiskSensor(GameObject*, void*);
 
 // One stop marker per missing slot function; the number is its retail address.
@@ -34,7 +35,6 @@ void __fastcall InitializeDiskSensor(GameObject*, void*);
 WEAPON_GUARD(00451be0)
 WEAPON_GUARD(00473140)
 WEAPON_GUARD(004819e0)
-WEAPON_GUARD(004819f0)
 WEAPON_GUARD(00482100)
 WEAPON_GUARD(00482180)
 WEAPON_GUARD(004821d0)
@@ -323,9 +323,9 @@ static const WeaponSlotOverride g_weaponSlizerLifecycleOverrides[] = {
 WeaponObjectDispatch g_weaponSlizerObjectDispatch;
 PhysicalLifecycleDispatch g_weaponSlizerLifecycleDispatch;
 
-// Weapon class 0x4f0: object table 0x005335e0, physical-state table 0x00533590.
-static const WeaponSlotOverride g_weaponX4f0ObjectOverrides[] = {
-	{0x10, (void*) &WeaponGuard_004819f0}, // 0x004819f0
+// Weapon class Bloodhound: object table 0x005335e0, physical-state table 0x00533590.
+static const WeaponSlotOverride g_weaponBloodhoundObjectOverrides[] = {
+	{0x10, (void*) &InitializeWeaponBloodhound}, // 0x004819f0
 	{0x14, (void*) &GameObjectBaseZero}, // 0x00403910
 	{0x18, (void*) &WeaponGuard_00482400}, // 0x00482400
 	{0x1c, (void*) &WeaponGuard_00482100}, // 0x00482100
@@ -340,14 +340,14 @@ static const WeaponSlotOverride g_weaponX4f0ObjectOverrides[] = {
 	{0x64, (void*) &WeaponGuard_004834c0}, // 0x004834c0
 	{0xff, NULL}
 };
-static const WeaponSlotOverride g_weaponX4f0LifecycleOverrides[] = {
+static const WeaponSlotOverride g_weaponBloodhoundLifecycleOverrides[] = {
 	{0x2c, (void*) &WeaponGuard_00483510}, // 0x00483510
 	{0x30, (void*) &WeaponGuard_00483520}, // 0x00483520
 	{0x3c, (void*) &WeaponGuard_00483460}, // 0x00483460
 	{0xff, NULL}
 };
-WeaponObjectDispatch g_weaponX4f0ObjectDispatch;
-PhysicalLifecycleDispatch g_weaponX4f0LifecycleDispatch;
+WeaponObjectDispatch g_weaponBloodhoundObjectDispatch;
+PhysicalLifecycleDispatch g_weaponBloodhoundLifecycleDispatch;
 
 // Weapon class 0x1b0: object table 0x00533df0, physical-state table 0x00533da0.
 static const WeaponSlotOverride g_weaponX1b0ObjectOverrides[] = {
@@ -497,10 +497,10 @@ struct WeaponDispatchStartup {
 			g_weaponSlizerLifecycleOverrides
 		);
 		BuildWeaponDispatch(
-			&g_weaponX4f0ObjectDispatch,
-			g_weaponX4f0ObjectOverrides,
-			&g_weaponX4f0LifecycleDispatch,
-			g_weaponX4f0LifecycleOverrides
+			&g_weaponBloodhoundObjectDispatch,
+			g_weaponBloodhoundObjectOverrides,
+			&g_weaponBloodhoundLifecycleDispatch,
+			g_weaponBloodhoundLifecycleOverrides
 		);
 		BuildWeaponDispatch(
 			&g_weaponX1b0ObjectDispatch,

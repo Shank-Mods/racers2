@@ -36,7 +36,7 @@ CLASSES = [
     ("ThunderBall", 0x00533ED8, 0x00533E88),
     ("Corkscrew", 0x005336B4, 0x00533664),
     ("Slizer", 0x00533C34, 0x00533BE4),
-    ("0x4f0", 0x005335E0, 0x00533590),
+    ("Bloodhound", 0x005335E0, 0x00533590),
     ("0x1b0", 0x00533DF0, 0x00533DA0),
     ("0x220", 0x0053396C, 0x0053391C),
     ("0x9f8", 0x005337B4, 0x00533764),
@@ -74,6 +74,10 @@ RECOVERED = {
     ),
     0x0048d600: ("void __fastcall InitializeDiskSensor(GameObject*, void*);", "(void*) &InitializeDiskSensor"),
     0x0048b8d0: ("void __fastcall InitializeWeaponSlizer(GameObject*, void*);", "(void*) &InitializeWeaponSlizer"),
+    0x004819f0: (
+        "void __fastcall InitializeWeaponBloodhound(GameObject*, void*);",
+        "(void*) &InitializeWeaponBloodhound",
+    ),
     0x00489b60: ("void __fastcall InitializeWeaponShockwave(GameObject*, void*);", "(void*) &InitializeWeaponShockwave"),
 }
 
