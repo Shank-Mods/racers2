@@ -21,6 +21,8 @@ void __fastcall StopWeapon(GameObject*, void*);
 void __fastcall InitializeWeaponNemesis(GameObject*, void*);
 void __fastcall InitializeWeaponShockwave(GameObject*, void*);
 void __fastcall InitializeWeaponThunderBall(GameObject*, void*);
+void __fastcall InitializeWeaponCorkscrew(GameObject*, void*);
+void __fastcall InitializeDiskSensor(GameObject*, void*);
 
 // One stop marker per missing slot function; the number is its retail address.
 #define WEAPON_GUARD(p_address)                                                                                \
@@ -46,7 +48,6 @@ WEAPON_GUARD(00483510)
 WEAPON_GUARD(00483520)
 WEAPON_GUARD(00483ad0)
 WEAPON_GUARD(00483ae0)
-WEAPON_GUARD(00483b20)
 WEAPON_GUARD(004845b0)
 WEAPON_GUARD(004846c0)
 WEAPON_GUARD(00484750)
@@ -100,7 +101,11 @@ WEAPON_GUARD(0048c540)
 WEAPON_GUARD(0048c740)
 WEAPON_GUARD(0048c880)
 WEAPON_GUARD(0048c8f0)
+WEAPON_GUARD(0048d5c0)
+WEAPON_GUARD(0048d6c0)
 WEAPON_GUARD(0048d9f0)
+WEAPON_GUARD(0048da00)
+WEAPON_GUARD(0048da10)
 WEAPON_GUARD(0048da20)
 WEAPON_GUARD(0048da30)
 WEAPON_GUARD(0048db90)
@@ -266,7 +271,7 @@ PhysicalLifecycleDispatch g_weaponThunderBallLifecycleDispatch;
 // Weapon class Corkscrew: object table 0x005336b4, physical-state table 0x00533664.
 static const WeaponSlotOverride g_weaponCorkscrewObjectOverrides[] = {
 	{0x00, (void*) &WeaponGuard_00483ae0}, // 0x00483ae0
-	{0x10, (void*) &WeaponGuard_00483b20}, // 0x00483b20
+	{0x10, (void*) &InitializeWeaponCorkscrew}, // 0x00483b20
 	{0x18, (void*) &WeaponGuard_00484a60}, // 0x00484a60
 	{0x1c, (void*) &WeaponGuard_004845b0}, // 0x004845b0
 	{0x20, (void*) &WeaponGuard_004857b0}, // 0x004857b0
@@ -414,6 +419,26 @@ static const WeaponSlotOverride g_weaponX9f8LifecycleOverrides[] = {
 WeaponObjectDispatch g_weaponX9f8ObjectDispatch;
 PhysicalLifecycleDispatch g_weaponX9f8LifecycleDispatch;
 
+// Weapon class DiskSensor: object table 0x00533cf4, physical-state table 0x00533ca4.
+static const WeaponSlotOverride g_weaponDiskSensorObjectOverrides[] = {
+	{0x00, (void*) &WeaponGuard_0048d5c0}, // 0x0048d5c0
+	{0x10, (void*) &InitializeDiskSensor}, // 0x0048d600
+	{0x1c, (void*) &WeaponGuard_00451be0}, // 0x00451be0
+	{0x20, (void*) &WeaponGuard_00473140}, // 0x00473140
+	{0x24, (void*) &GameObjectBaseZero}, // 0x00403910
+	{0x30, (void*) &GameObjectBaseNoOp}, // 0x004038d0
+	{0xff, NULL}
+};
+static const WeaponSlotOverride g_weaponDiskSensorLifecycleOverrides[] = {
+	{0x2c, (void*) &WeaponGuard_0048d9f0}, // 0x0048d9f0
+	{0x30, (void*) &WeaponGuard_0048da00}, // 0x0048da00
+	{0x34, (void*) &WeaponGuard_0048d6c0}, // 0x0048d6c0
+	{0x48, (void*) &WeaponGuard_0048da10}, // 0x0048da10
+	{0xff, NULL}
+};
+WeaponObjectDispatch g_weaponDiskSensorObjectDispatch;
+PhysicalLifecycleDispatch g_weaponDiskSensorLifecycleDispatch;
+
 static void BuildWeaponDispatch(
 	WeaponObjectDispatch* p_object,
 	const WeaponSlotOverride* p_objectOverrides,
@@ -494,6 +519,12 @@ struct WeaponDispatchStartup {
 			g_weaponX9f8ObjectOverrides,
 			&g_weaponX9f8LifecycleDispatch,
 			g_weaponX9f8LifecycleOverrides
+		);
+		BuildWeaponDispatch(
+			&g_weaponDiskSensorObjectDispatch,
+			g_weaponDiskSensorObjectOverrides,
+			&g_weaponDiskSensorLifecycleDispatch,
+			g_weaponDiskSensorLifecycleOverrides
 		);
 	}
 };

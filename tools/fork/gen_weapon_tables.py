@@ -40,6 +40,9 @@ CLASSES = [
     ("0x1b0", 0x00533DF0, 0x00533DA0),
     ("0x220", 0x0053396C, 0x0053391C),
     ("0x9f8", 0x005337B4, 0x00533764),
+    # Not a weapon class: the sensor object the corkscrew creates. Its object
+    # table has only the twenty GameObject slots.
+    ("DiskSensor", 0x00533CF4, 0x00533CA4, 20),
 ]
 
 TRIVIAL = {
@@ -65,6 +68,11 @@ RECOVERED = {
         "void __fastcall InitializeWeaponThunderBall(GameObject*, void*);",
         "(void*) &InitializeWeaponThunderBall",
     ),
+    0x00483b20: (
+        "void __fastcall InitializeWeaponCorkscrew(GameObject*, void*);",
+        "(void*) &InitializeWeaponCorkscrew",
+    ),
+    0x0048d600: ("void __fastcall InitializeDiskSensor(GameObject*, void*);", "(void*) &InitializeDiskSensor"),
     0x00489b60: ("void __fastcall InitializeWeaponShockwave(GameObject*, void*);", "(void*) &InitializeWeaponShockwave"),
 }
 
@@ -104,11 +112,13 @@ def main():
         guards.add(target)
         return "(void*) &WeaponGuard_%08x" % target
 
-    for name, object_table, lifecycle_table in CLASSES:
+    for entry_class in CLASSES:
+        name, object_table, lifecycle_table = entry_class[:3]
+        object_slots = entry_class[3] if len(entry_class) > 3 else OBJECT_SLOTS
         ident = identifier(name)
         lines = ["// Weapon class %s: object table 0x%08x, physical-state table 0x%08x." % (name, object_table, lifecycle_table)]
         lines.append("static const WeaponSlotOverride g_weapon%sObjectOverrides[] = {" % ident)
-        for slot, target in enumerate(table(object_table, OBJECT_SLOTS)):
+        for slot, target in enumerate(table(object_table, object_slots)):
             expression = entry(target, slot, foyer_object)
             if expression is not None:
                 lines.append("\t{0x%02x, %s}, // 0x%08x" % (slot * 4, expression, target))
@@ -190,7 +200,8 @@ def main():
     out.append("struct WeaponDispatchStartup {")
     out.append("\tWeaponDispatchStartup()")
     out.append("\t{")
-    for name, _, _ in CLASSES:
+    for entry_class in CLASSES:
+        name = entry_class[0]
         ident = identifier(name)
         out.append("\t\tBuildWeaponDispatch(")
         out.append("\t\t\t&g_weapon%sObjectDispatch," % ident)
@@ -223,7 +234,8 @@ def main():
     header.append("};")
     header.append("DECOMP_SIZE_ASSERT(WeaponObjectDispatch, 0x%x);" % (OBJECT_SLOTS * 4))
     header.append("")
-    for name, _, _ in CLASSES:
+    for entry_class in CLASSES:
+        name = entry_class[0]
         ident = identifier(name)
         header.append("extern WeaponObjectDispatch g_weapon%sObjectDispatch;" % ident)
         header.append("extern PhysicalLifecycleDispatch g_weapon%sLifecycleDispatch;" % ident)

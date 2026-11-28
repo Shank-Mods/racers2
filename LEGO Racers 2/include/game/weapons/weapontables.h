@@ -33,5 +33,7 @@ extern WeaponObjectDispatch g_weaponX220ObjectDispatch;
 extern PhysicalLifecycleDispatch g_weaponX220LifecycleDispatch;
 extern WeaponObjectDispatch g_weaponX9f8ObjectDispatch;
 extern PhysicalLifecycleDispatch g_weaponX9f8LifecycleDispatch;
+extern WeaponObjectDispatch g_weaponDiskSensorObjectDispatch;
+extern PhysicalLifecycleDispatch g_weaponDiskSensorLifecycleDispatch;
 
 #endif // LR2_WEAPONTABLES_H
