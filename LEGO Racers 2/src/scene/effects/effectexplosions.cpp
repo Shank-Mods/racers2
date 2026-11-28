@@ -6,7 +6,9 @@
 #include "memory/memoryheap.h"
 #include "physics/collision/collisionservice.h"
 #include "physics/dynamics/physicallifecycle.h"
+#include "render/buffers/rendererbuffer.h"
 #include "render/core/renderer.h"
+#include "render/models/modelrendering.h"
 #include "scene/effects/effectsystems.h"
 #include "scene/objects/foyermodelrender.h"
 #include "scene/scripts/foyerscenecirclepool.h"
@@ -31,6 +33,7 @@ void __fastcall ExplosionBoulderShutdown(void*, void*);
 void __fastcall ExplosionFlashReset(void*, void*);
 void __fastcall ExplosionFlashShutdown(void*, void*);
 LegoU32 __fastcall ExplosionFlashUpdate(void*, void*);
+void __fastcall ExplosionElement0x30Draw(void*, void*);
 LegoU32 __fastcall ExplosionElement0x08UpdateResult(void*, void*);
 extern FoyerSceneCirclePool g_foyerSceneCirclePool;
 // Unfinished boundaries; see controllerdeferred.cpp.
@@ -63,7 +66,7 @@ static const ExplosionElementDispatch g_explosionElementBaseDispatch = {
 static const ExplosionElementDispatch g_explosionElement0x30Dispatch = {
 	&FUN_00471180,
 	&UnfinishedExplosionElementSlot,
-	&UnfinishedExplosionElementSlot,
+	&ExplosionElement0x30Draw,
 	EXPLOSION_ONE_ARGUMENT_NOOP,
 	&ExplosionElementShutdownByReset,
 	&ExplosionElement0x30Reset
@@ -143,6 +146,20 @@ void __fastcall ExplosionElement0x30Reset(void* p_object, void*)
 	ExplosionElement0x30* element = (ExplosionElement0x30*) p_object;
 	g_foyerSceneCirclePool.FreeRecord(element->m_record);
 	element->m_record = NULL;
+}
+
+// Queues the element's particle record on the renderer's first sorted draw
+// list with kind 2, sorted by the element's position.
+// STUB: LEGORACERS2 0x00471280
+void __fastcall ExplosionElement0x30Draw(void* p_object, void*)
+{
+	ExplosionElement0x30* element = (ExplosionElement0x30*) p_object;
+	if (element->m_record != NULL) {
+		LegoS32 sortKey = GetModelPointSortKey(g_displayRenderer, NULL, &element->m_position);
+		RendererLookupTableState* queue = g_displayRenderer->m_drawLookupTables[0];
+		typedef void(__fastcall* Insert)(RendererLookupTableState*, void*, LegoU32, LegoU32, LegoU32, LegoS32);
+		DecompThiscallVoid((const Insert*) queue->m_vtable, queue, 2, 0, (LegoU32) element->m_record, sortKey);
+	}
 }
 
 // STUB: LEGORACERS2 0x00471450
@@ -353,7 +370,9 @@ LegoU32 __fastcall ExplosionFlashUpdate(void* p_object, void*)
 // Update slot of pools 3 and 6: always reports the element as finished. The
 // table slot is typed without a result; callers read it through
 // EFFECT_UPDATE_SLOT.
-// STUB: LEGORACERS2 0x00473140
+// Retail 0x00473140. Not annotated: the linker folds this body with the shared
+// zero-returning function at 0x00403910, and an annotation here takes that
+// function's place in the report.
 LegoU32 __fastcall ExplosionElement0x08UpdateResult(void*, void*)
 {
 	return 0;

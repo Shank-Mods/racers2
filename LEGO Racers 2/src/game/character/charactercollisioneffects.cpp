@@ -124,11 +124,7 @@ static void __fastcall AddCharacterCollisionParticle(
 }
 
 // FUNCTION: LEGORACERS2 0x00470ba0
-static LegoBool32 __fastcall IsCharacterCollisionParticleActive(
-	CharacterCollisionParticleManager*,
-	void*,
-	void* p_record
-)
+LegoBool32 __fastcall IsCharacterCollisionParticleActive(CharacterCollisionParticleManager*, void*, void* p_record)
 {
 	return p_record != NULL;
 }

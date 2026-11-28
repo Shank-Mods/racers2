@@ -44,6 +44,11 @@ void __fastcall EffectFlameTrailsDraw(void*, void*);
 void __fastcall GeyserObjectDraw(void*, void*);
 void __fastcall FireWorkDraw(void*, void*);
 struct CharacterCollisionParticleManager;
+void __fastcall EffectSmokeRender(void*, void*, LegoU32);
+void __fastcall EffectDustPuffsRender(void*, void*, LegoU32);
+void __fastcall EffectSparklesRender(void*, void*, LegoU32);
+LegoBool32 __fastcall IsCharacterCollisionParticleActive(CharacterCollisionParticleManager*, void*, void*); // 470ba0
+struct CharacterCollisionParticleManager;
 void __fastcall ClearCharacterCollisionParticles(CharacterCollisionParticleManager*, void*); // 4707c0
 // Unfinished boundaries; see controllerdeferred.cpp.
 void __fastcall UnfinishedEffectSystemSlot(void*, void*); // any unrecovered slot
@@ -87,14 +92,14 @@ extern const EffectSystemDispatch g_effectSmokeDispatch = {
 	&EffectSmokeInitialize,
 	&UnfinishedEffectSystemSlot,
 	&EffectSmokeDraw,
-	&UnfinishedEffectSystemSlot,
+	EFFECT_SLOT(&EffectSmokeRender),
 	&EffectSmokeShutdown
 };
 extern const EffectSystemDispatch g_effectSparklesDispatch = {
 	&EffectSparklesInitialize,
 	&UnfinishedEffectSystemSlot,
 	&EffectSparklesDraw,
-	&UnfinishedEffectSystemSlot,
+	EFFECT_SLOT(&EffectSparklesRender),
 	&EffectSparklesShutdown
 };
 extern const EffectSystemDispatch g_effectSkidmarksDispatch = {
@@ -124,7 +129,7 @@ extern const EffectSystemDispatch g_effectDustPuffsDispatch = {
 	&EffectDustPuffsInitialize,
 	&UnfinishedEffectSystemSlot,
 	&EffectDustPuffsDraw,
-	&UnfinishedEffectSystemSlot,
+	EFFECT_SLOT(&EffectDustPuffsRender),
 	&EffectDustPuffsShutdown
 };
 extern const EffectSystemDispatch g_effectFlaresDispatch = {
@@ -152,6 +157,22 @@ inline void QueueEffectDraw(void* p_object, LegoS32 p_sortKey)
 		0,
 		(LegoU32) p_object,
 		p_sortKey
+	);
+}
+
+// Starts a sprite batch from a particle record's own settings: words +0x20
+// and +0x48 and the floats at +0x38 and +0x34. Their meaning belongs to the
+// particle pool, which is not recovered far enough to name them.
+inline void BeginEffectSpriteBatch(const RendererMainDispatch* p_renderer, void* p_record)
+{
+	LegoU8* record = (LegoU8*) p_record;
+	DecompThiscallVoid(
+		&p_renderer->m_beginSpriteBatch,
+		g_displayRenderer,
+		*(LegoS32*) (record + 0x20),
+		*(LegoU32*) (record + 0x48),
+		*(LegoFloat*) (record + 0x38),
+		*(LegoFloat*) (record + 0x34)
 	);
 }
 
@@ -195,6 +216,26 @@ void __fastcall EffectSmokeDraw(void* p_object, void*)
 	if (((EffectSmoke*) p_object)->m_count != 0) {
 		QueueEffectDraw(p_object, 0);
 	}
+}
+
+// Draws every particle record as one sprite batch between texture operations
+// 5 and 6, using the first record's batch settings.
+// STUB: LEGORACERS2 0x004703b0
+void __fastcall EffectSmokeRender(void* p_object, void*, LegoU32)
+{
+	EffectSmoke* system = (EffectSmoke*) p_object;
+	const RendererMainDispatch* renderer = (const RendererMainDispatch*) g_displayRenderer->m_vtable;
+	DecompThiscallVoid(&renderer->m_applyTextureOperation, g_displayRenderer, 5);
+	void** record = system->m_records;
+	renderer = (const RendererMainDispatch*) g_displayRenderer->m_vtable;
+	BeginEffectSpriteBatch(renderer, *record);
+	for (LegoS32 index = 0; index < system->m_count; index++) {
+		renderer = (const RendererMainDispatch*) g_displayRenderer->m_vtable;
+		DecompThiscallVoid(&renderer->m_drawSpriteGeometry, g_displayRenderer, (RendererSpriteRecord*) *record);
+		record++;
+	}
+	renderer = (const RendererMainDispatch*) g_displayRenderer->m_vtable;
+	DecompThiscallVoid(&renderer->m_applyTextureOperation, g_displayRenderer, 6);
 }
 
 // STUB: LEGORACERS2 0x00470710
@@ -258,6 +299,40 @@ void __fastcall EffectDustPuffsShutdown(void* p_object, void*)
 void __fastcall EffectDustPuffsDraw(void* p_object, void*)
 {
 	QueueEffectDraw(p_object, 0);
+}
+
+// Draws the live records of the ring buffer (at most the 512 before the next
+// free index) as one sprite batch, using the first live record's settings.
+// STUB: LEGORACERS2 0x00470a00
+void __fastcall EffectDustPuffsRender(void* p_object, void*, LegoU32)
+{
+	EffectDustPuffs* puffs = (EffectDustPuffs*) p_object;
+	CharacterCollisionParticleManager* manager = (CharacterCollisionParticleManager*) puffs;
+	const RendererMainDispatch* renderer = (const RendererMainDispatch*) g_displayRenderer->m_vtable;
+	DecompThiscallVoid(&renderer->m_applyTextureOperation, g_displayRenderer, 5);
+
+	LegoU32 index = puffs->m_removedCount;
+	LegoU32 end = puffs->m_nextIndex;
+	if (end - index >= 0x200) {
+		end = index + 0x200;
+	}
+	for (; index < end; index++) {
+		void* record = puffs->m_records[index & 0x1ff];
+		if (IsCharacterCollisionParticleActive(manager, NULL, record)) {
+			renderer = (const RendererMainDispatch*) g_displayRenderer->m_vtable;
+			BeginEffectSpriteBatch(renderer, record);
+			for (index = puffs->m_removedCount; index < end; index++) {
+				record = puffs->m_records[index & 0x1ff];
+				if (IsCharacterCollisionParticleActive(manager, NULL, record)) {
+					renderer = (const RendererMainDispatch*) g_displayRenderer->m_vtable;
+					DecompThiscallVoid(&renderer->m_drawSpriteGeometry, g_displayRenderer, (RendererSpriteRecord*) record);
+				}
+			}
+			break;
+		}
+	}
+	renderer = (const RendererMainDispatch*) g_displayRenderer->m_vtable;
+	DecompThiscallVoid(&renderer->m_applyTextureOperation, g_displayRenderer, 6);
 }
 
 // STUB: LEGORACERS2 0x00474330
@@ -1120,6 +1195,26 @@ void __fastcall EffectSparklesDraw(void* p_object, void*)
 	if (((EffectSparkles*) p_object)->m_count > 0) {
 		QueueEffectDraw(p_object, 0);
 	}
+}
+
+// Draws every particle record as one sprite batch between texture operations
+// 5 and 6, using the first record's batch settings.
+// STUB: LEGORACERS2 0x0047abc0
+void __fastcall EffectSparklesRender(void* p_object, void*, LegoU32)
+{
+	EffectSparkles* system = (EffectSparkles*) p_object;
+	const RendererMainDispatch* renderer = (const RendererMainDispatch*) g_displayRenderer->m_vtable;
+	DecompThiscallVoid(&renderer->m_applyTextureOperation, g_displayRenderer, 5);
+	void** record = system->m_records;
+	renderer = (const RendererMainDispatch*) g_displayRenderer->m_vtable;
+	BeginEffectSpriteBatch(renderer, *record);
+	for (LegoS32 index = 0; index < system->m_count; index++) {
+		renderer = (const RendererMainDispatch*) g_displayRenderer->m_vtable;
+		DecompThiscallVoid(&renderer->m_drawSpriteGeometry, g_displayRenderer, (RendererSpriteRecord*) *record);
+		record++;
+	}
+	renderer = (const RendererMainDispatch*) g_displayRenderer->m_vtable;
+	DecompThiscallVoid(&renderer->m_applyTextureOperation, g_displayRenderer, 6);
 }
 
 // FUNCTION: LEGORACERS2 0x0047b230

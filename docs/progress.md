@@ -4,8 +4,8 @@ Matching work is **paused at the user's request** on 2026-10-20. The latest batc
 promoted **213 STUBs** (195 exact, 18 reviewed near matches) and recovered one
 additional exact helper. No game runs were performed for these batches.
 
-Both 465-unit SP5 builds agree on all **2,849 measured scores and statuses**:
-**948 exact functions, 49 reviewed near matches and 1,852 STUB reconstructions**.
+Both 465-unit SP5 builds agree on all **2,853 measured scores and statuses**:
+**948 exact functions, 49 reviewed near matches and 1,856 STUB reconstructions**.
 All 619 previously implemented functions retain their raw accuracy or improve.
 Forty-eight complete folded aliases, twelve dispatch inventories per build
 (including 1,321 scene pointers), 307 input-format records and 29 tooling/library
@@ -63,9 +63,9 @@ measure runtime completeness.
 | `0x00403a30` | `CarDisplayNameRemove` | 92.31% | Work in progress |
 | `0x00403a50` | `CarDisplayNameUpdate` | 59.80% | Work in progress |
 | `0x00403bf0` | `CarDisplayNameDraw` | 19.91% | Work in progress |
-| `0x00403d10` | `?PrepareCarDisplayObject@?%C:\Users\lab2\Documents\Claude\LR2 Decomp\racers2\LEGO Racers 2\include\frontend/preview/cardisplay.h905118090@@YAXPAUGameObject@@@Z` | 48.65% | Work in progress |
-| `0x00403d50` | `?MarkCarDisplayObjectForRemoval@?%C:\Users\lab2\Documents\Claude\LR2 Decomp\racers2\LEGO Racers 2\include\frontend/preview/cardisplay.h905118090@@YAXPAUGameObject@@@Z` | 0.00% | Work in progress |
-| `0x00403db0` | `?UpdateCarDisplayRemovalState@?%C:\Users\lab2\Documents\Claude\LR2 Decomp\racers2\LEGO Racers 2\include\frontend/preview/cardisplay.h905118090@@YAXPAUGameObject@@@Z` | 40.91% | Work in progress |
+| `0x00403d10` | `?PrepareCarDisplayObject@?%C:\Users\lab2\Documents\Claude\LR2 Decomp\racers2\LEGO Racers 2\include\frontend/preview/cardisplay.h286010223@@YAXPAUGameObject@@@Z` | 48.65% | Work in progress |
+| `0x00403d50` | `?MarkCarDisplayObjectForRemoval@?%C:\Users\lab2\Documents\Claude\LR2 Decomp\racers2\LEGO Racers 2\include\frontend/preview/cardisplay.h286010223@@YAXPAUGameObject@@@Z` | 0.00% | Work in progress |
+| `0x00403db0` | `?UpdateCarDisplayRemovalState@?%C:\Users\lab2\Documents\Claude\LR2 Decomp\racers2\LEGO Racers 2\include\frontend/preview/cardisplay.h286010223@@YAXPAUGameObject@@@Z` | 40.91% | Work in progress |
 | `0x00403fa0` | `CarDisplayNameTargetDestroy` | 0.00% | Work in progress |
 | `0x00403fd0` | `CreateCarDisplayNameObject` | 21.25% | Work in progress |
 | `0x00404100` | `Vector3::SetValues` | 100.00% | Verified exact |
@@ -465,7 +465,6 @@ measure runtime completeness.
 | `0x004238e0` | `GetMenuManagerCarChoice` | 5.56% | Work in progress |
 | `0x00423940` | `GetMenuEnteredName` | 47.37% | Work in progress |
 | `0x00423980` | `CommitMenuInputBindings` | 33.33% | Work in progress |
-| `0x004239f0` | `RendererZeroPair::RendererZeroPair` | 40.00% | Work in progress |
 | `0x00423a00` | `ReleaseSecondaryObject8c` | 100.00% | Verified exact |
 | `0x00423a30` | `InitializeSecondaryMessage` | 22.17% | Work in progress |
 | `0x00423d00` | `MenuTextPair::SetClipRectangle` | 100.00% | Verified exact |
@@ -758,6 +757,7 @@ measure runtime completeness.
 | `0x00439b50` | `SetSecondaryObjectEnabled` | 62.07% | Work in progress |
 | `0x0043a2f0` | `FoyerManager::FoyerManager` | 27.91% | Work in progress |
 | `0x0043a390` | `FoyerManagerDestroy` | 72.00% | Work in progress |
+| `0x0043a3c0` | `GameObjectBaseInitialize` | 100.00% | Work in progress |
 | `0x0043a410` | `FUN_0043a410` | 100.00% | Verified exact |
 | `0x0043a420` | `FUN_0043a420` | 100.00% | Verified exact |
 | `0x0043a480` | `FoyerManagerUpdate` | 24.83% | Work in progress |
@@ -1120,6 +1120,7 @@ measure runtime completeness.
 | `0x0046fb50` | `UpdateEffectUnk0x684` | 0.00% | Work in progress |
 | `0x0046ff90` | `InitializeFoyerSceneSecondaryFxTransition` | 16.33% | Work in progress |
 | `0x00470110` | `EffectSmoke::Initialize` | 92.31% | Work in progress |
+| `0x004703b0` | `EffectSmokeRender` | 92.31% | Work in progress |
 | `0x00470430` | `AddFoyerSceneSecondaryFxCircle` | 18.57% | Work in progress |
 | `0x00470630` | `DrawFoyerSceneCircles` | 46.34% | Work in progress |
 | `0x00470710` | `EffectDustPuffs::EffectDustPuffs` | 85.71% | Work in progress |
@@ -1127,6 +1128,7 @@ measure runtime completeness.
 | `0x004707b0` | `EffectDustPuffs::IsInitialized` | 100.00% | Work in progress |
 | `0x004707c0` | `ClearCharacterCollisionParticles` | 74.51% | Work in progress |
 | `0x00470810` | `EffectDustPuffsShutdown` | 83.87% | Work in progress |
+| `0x00470a00` | `EffectDustPuffsRender` | 67.59% | Work in progress |
 | `0x00470ad0` | `AddCharacterCollisionParticle` | 33.33% | Work in progress |
 | `0x00470ba0` | `IsCharacterCollisionParticleActive` | 100.00% | Verified exact |
 | `0x00470bb0` | `RemoveCharacterCollisionParticle` | 97.96% | Reviewed near match |
@@ -1140,6 +1142,7 @@ measure runtime completeness.
 | `0x00471100` | `EffectsManager::Draw` | 100.00% | Verified exact |
 | `0x00471180` | `FUN_00471180` | 100.00% | Verified exact |
 | `0x00471190` | `ExplosionElement0x30Reset` | 100.00% | Verified exact |
+| `0x00471280` | `ExplosionElement0x30Draw` | 88.37% | Work in progress |
 | `0x00471450` | `ExplosionParticleBurst::Initialize` | 68.75% | Work in progress |
 | `0x00471480` | `ExplosionParticleBurstReset` | 36.92% | Work in progress |
 | `0x00472120` | `ExplosionBoulderReset` | 73.42% | Work in progress |
@@ -1209,6 +1212,7 @@ measure runtime completeness.
 | `0x0047a9b0` | `EffectSkidmarks::IsInitialized` | 100.00% | Work in progress |
 | `0x0047a9e0` | `EffectSparkles::Initialize` | 92.31% | Work in progress |
 | `0x0047aa10` | `EffectSparklesShutdown` | 100.00% | Verified exact |
+| `0x0047abc0` | `EffectSparklesRender` | 71.43% | Work in progress |
 | `0x0047b230` | `EffectRandomVectors::EffectRandomVectors` | 100.00% | Verified exact |
 | `0x0047b260` | `UpdateEffectRandomVectors` | 0.00% | Work in progress |
 | `0x0047b400` | `GenerateFoyerSceneRandomVector` | 9.17% | Work in progress |
@@ -1282,7 +1286,7 @@ measure runtime completeness.
 | `0x0047e770` | `SetFoyerSceneInputAnimationState` | 46.15% | Work in progress |
 | `0x0047efa0` | `FoyerSceneResource::FoyerSceneResource` | 21.37% | Work in progress |
 | `0x0047f080` | `FoyerSceneResourceDestroy` | 86.96% | Work in progress |
-| `0x0047f0b0` | `FoyerSceneResourceInitialize` | 34.73% | Work in progress |
+| `0x0047f0b0` | `FoyerSceneResourceInitialize` | 35.93% | Work in progress |
 | `0x0047f320` | `FoyerSceneResourceExitCallback` | 100.00% | Verified exact |
 | `0x0047f330` | `FoyerSceneResourceRemove` | 65.06% | Work in progress |
 | `0x0047f420` | `FoyerSceneResourceUpdate` | 18.18% | Work in progress |
@@ -2649,7 +2653,7 @@ measure runtime completeness.
 | `0x004f3100` | `ControllerRecordingService::HandleDirectPlayMessage` | 45.26% | Work in progress |
 | `0x004f3550` | `ControllerRecordingService::ProcessSpecialInputCommand` | 53.99% | Work in progress |
 | `0x004f3620` | `ControllerRecordingService::RecordPeerState` | 94.34% | Work in progress |
-| `0x004f3670` | `ControllerRecordingService::ProcessValue` | 49.65% | Work in progress |
+| `0x004f3670` | `ControllerRecordingService::ProcessValue` | 50.35% | Work in progress |
 | `0x004f37d0` | `ControllerRecordingService::GetProviderKeyValue` | 100.00% | Verified exact |
 | `0x004f37f0` | `ControllerRecordingService::RemoveProviderKey` | 100.00% | Verified exact |
 | `0x004f3820` | `ControllerRecordingObjectMap::Initialize` | 19.63% | Work in progress |
@@ -2702,7 +2706,7 @@ measure runtime completeness.
 | `0x004f4e40` | `CollisionServicePrepareQuery` | 100.00% | Verified exact |
 | `0x004f4e70` | `CollisionServiceQuerySphere` | 94.74% | Work in progress |
 | `0x004f4e90` | `CollisionServiceQuerySegment` | 94.74% | Work in progress |
-| `0x004f4eb0` | `CollisionServiceSweep` | 22.46% | Work in progress |
+| `0x004f4eb0` | `CollisionServiceSweep` | 24.60% | Work in progress |
 | `0x004f50e0` | `CollisionModelTransform::ResetIdentity` | 31.58% | Work in progress |
 | `0x004f5140` | `SpatialLinkRegistry::SpatialLinkRegistry` | 100.00% | Verified exact |
 | `0x004f5160` | `SpatialLinkRegistry::Insert` | 80.00% | Work in progress |

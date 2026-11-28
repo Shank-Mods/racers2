@@ -3,6 +3,7 @@
 
 #include "decomp.h"
 #include "game/objects/gamemanager.h"
+#include "math/vector3.h"
 #include "types.h"
 
 struct AudioSourceRecord;
@@ -39,7 +40,8 @@ DECOMP_SIZE_ASSERT(ExplosionElement, 0x08);
 // Pool 0: 0x20 elements, table 0x00532de0.
 struct ExplosionElement0x30 : ExplosionElement {
 	void* m_record;                   // 0x08, particle pool record; cleared by slot 0 (0x00471180)
-	undefined m_unk0x0c[0x30 - 0x0c]; // 0x0c
+	Vector3 m_position;               // 0x0c, used for the draw sort key
+	undefined m_unk0x18[0x30 - 0x18]; // 0x18
 };
 DECOMP_SIZE_ASSERT(ExplosionElement0x30, 0x30);
 
