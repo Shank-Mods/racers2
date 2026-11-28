@@ -343,11 +343,36 @@ Roughly from smallest to largest:
   layer while moving the loading bar. The layer manager's ten "paths" were
   these masks. The foyer code's `ControllerSceneStack` view
   (controllerfoyerlifecycle.cpp) is the same world object.
+- Sky box (`src/game/world/skybox.cpp`, class "cSkyBox", type 2, table
+  `0x00536dd8`): construction, destruction, setup (`0x004e8fc0`, inside the
+  `0x004e8f80` entry: scales the model so its largest coordinate is 3932.16,
+  then loads the cube texture named after the first "_RT/_LF/_DN/_UP/_BK/_FR"
+  face texture) and removal. `DisplayRenderer::SetSkyBoxTextures`
+  (`0x004c1540`) records the six face textures that the renderer's existing
+  sky code reads. Setup has not run yet in the rebuild.
+- Class lookup flaw (retail too): `GameObjectFactoryRegistry::Find`
+  (`0x004bd150`) searches with unsigned bounds, so a name that sorts before
+  every registered class wraps the upper bound and reads far outside the
+  table. Retail registers all 76 classes and never hits it. In the rebuild,
+  any unregistered class sorting before the lowest registered name
+  ("cLayerManager") crashes in `GameObjectFactoryEntry::GetClassName` instead
+  of showing "Unknown object class name". Read such a crash as "next class
+  missing".
+- The Xalax race track (the idle demo's track) asks for 36 classes and 318
+  objects. Count per class, from a one-off logging build: cAISection 62,
+  cGeneralStatic 52, cCinematicCamera 28, cGeneralMobile 21, cSpline 19,
+  cWeaponPickup 18, cSpinner 14, cSplineLinker 14, cThrusterMobile 14,
+  cKillBox 8, cRaceStartPos 8, cCheckPoint 6, cFoyerStartPos 5, cKillSphere 5,
+  cSpotLightLinker 5, cModelAndSpotLight 4, cThePits 4, Sound 4, cGoldenBrick 3,
+  cMapMarker 3, cBonusVortex 2, cDirectionalLight 2, cFlareCircle 2,
+  cScriptTrigger 2, cSteamPoint 2, and one each of cAISupervisor,
+  cAmbientLight, cCheckPointSupervisor, cLayerManager, cLegoTerrain,
+  cLightning, cPointLight, cSkyBox, cSurfaceManager, cWaterSheet,
+  cWorldProperties. Seven are registered (layer manager, race start position,
+  sky box, surface manager; the three reverb classes are not used here).
 - Next stop (2026-11-28): the idle demo reaches the race loading screen
-  (Xalax track) and the world loader reports "Unknown object class name
-  'cSkyBox'": the first of the 74 unregistered world object classes. No guard
-  is logged and no crash occurs; the message box waits, so look at the screen
-  (about 60-90 seconds after start).
+  (Xalax track) and crashes in the class lookup on the first unregistered
+  class that sorts low (probably cAISection, the first AI class).
 - `tools/fork/catch_crash.py` attaches to the running game as a debugger and
   writes `%TEMP%\lr2-crash.log` (fault address, registers, stack) on the
   first access violation in the game's code; `resolve_stack.py` names it. Use

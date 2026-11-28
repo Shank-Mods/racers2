@@ -15,6 +15,8 @@
 
 #include <stddef.h>
 
+struct ModelResourceReferences;
+
 struct RendererAdapterRecord {
 	LegoU32 m_adapterIndex;
 	LegoChar m_driverName[512];
@@ -156,6 +158,7 @@ public:
 	RendererResourceRef* FindTextureReferenceById(LegoS32 p_id, LegoU32 p_type);
 	void ReleaseTextureResourceReference(LegoS32 p_id, LegoU32 p_type);
 	void SetResourceLoadMode(LegoU32 p_mode);
+	void SetSkyBoxTextures(const ModelResourceReferences* p_resources, LegoS32 p_cubeTexture);
 	LegoBool32 InitializeResources();
 	void ShutdownResources();
 	void ReleaseAuxiliaryResource(LegoS32 p_index);
@@ -339,9 +342,9 @@ public:
 	LegoS32 m_unk0x4d0;
 	LegoS32 m_unk0x4d4;
 	LegoS32 m_unk0x4d8;
-	LegoU32 m_unk0x4dc;
-	LegoS32 m_cachedTextureRecordIds[6]; // 0x4e0
-	LegoU32 m_unk0x4f8;
+	LegoU32 m_unk0x4dc;                  // 0x4dc, 1 once a sky box's six faces are known
+	LegoS32 m_cachedTextureRecordIds[6]; // 0x4e0, the sky box faces (RT, LF, DN, UP, BK, FR)
+	LegoU32 m_unk0x4f8;                  // 0x4f8, the sky box's cube texture
 	LegoU32 m_textureAddressModes[16]; // 0x4fc
 	D3DMATRIX m_transform0x53c;        // 0x53c
 	D3DMATRIX m_worldTransform;        // 0x57c

@@ -415,6 +415,14 @@ void GameObject::UpdateRegion(void* p_region)
 	}
 }
 
+// Bit 4 of an object's flags marks it as present only in development builds
+// (NormalizeDevelopmentFlags clears it in retail play).
+// FUNCTION: LEGORACERS2 0x004a3140
+LegoU32 __fastcall IsGameObjectDevelopmentOnly(const LegoU32* p_flags, void*)
+{
+	return (*p_flags >> 4) & 1;
+}
+
 // STUB: LEGORACERS2 0x004a3150
 void GameObjectTemplate::NormalizeDevelopmentFlags()
 {
