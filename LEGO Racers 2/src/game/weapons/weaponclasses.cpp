@@ -439,7 +439,8 @@ GameObject* __fastcall ConstructWeaponShockwave(void* p_storage, void*, GameObje
 //   +0x6b0             the SWCharge, SWFire and SWRumble sound records
 // Retail keeps the sound names, paths and templates as function-local statics
 // (0x00575ab8..0x00575fff, guard byte 0x00575d08).
-// STUB: LEGORACERS2 0x00489b60
+// Retail 0x00489b60. Not annotated: the address is missing from the tracked function
+// inventory (see docs/fork-notes.md).
 void __fastcall InitializeWeaponShockwave(GameObject* p_weapon, void*)
 {
 	if ((p_weapon->m_flags & 0x800000) == 0) {

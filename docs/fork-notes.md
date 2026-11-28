@@ -254,13 +254,26 @@ Roughly from smallest to largest:
   address of the missing function). To replace a guard, add the recovered
   function to `RECOVERED` in the script and regenerate. The game now stops
   at `0x00486c60`, slot +0x10 (setup) of the first weapon class.
-- Before any weapon setup routine is trusted, recover the five start-up
-  initialisers that fill the weapon templates (`0x00481050`, `0x00481760`,
-  `0x00483880`, `0x00485ae0`, `0x0048b540`). The templates are zero
-  placeholders in `weaponsmanager.cpp`, so the weapon objects are currently
-  constructed from empty templates (no name, no model path). The pickup
+- Weapon templates and first two classes (2026-11-28): the five template
+  initialisers are recovered in `weaponsmanager.cpp` (all five are
+  `FoyerModelRenderTemplate`s named "Weapon slizer"). `weaponclasses.cpp`
+  has the shared weapon behaviour (setup `0x00481410`, collision sleep,
+  timed update, fire `0x004814b0`, stop `0x00481500`), the Nemesis setup
+  (`0x00486c60`, PS2 `WeaponNemesis::InitialiseObject`) and the shockwave
+  setup (`0x00489b60`) with its ring part (`0x0048a7a0`, `0x0048ab80`).
+  Both run. The game now stops at `0x0048e570`, PS2
+  `WeaponThunderBall::InitialiseObject` (640 lines; calls `0x0048f850`).
+  The manager's active-weapon list is at +0x19c (count) and +0x1a0 (sixteen
+  weapon/owner pairs).
+- Remaining weapon setup slots (+0x10) after ThunderBall: corkscrew, slizer,
+  and the classes of 0x4f0, 0x1b0, 0x220 and 0x9f8 bytes. The pickup
   renderers' remaining slots, the manager's update (`0x0048ff80`) and its
   slot +0x3c (`0x0048ffb0`) are guards.
+- Process note: run `tools/compare.py` and check its exit code before every
+  commit and before `sync_docs.py`. Twice a commit went in first and the
+  comparison then failed (a fold flip, and an annotation on an address
+  missing from the inventory); `sync_docs.py` run after a failed comparison
+  rewrites the tables from a partial report.
 - `KillSphereSupervisorAllocationSize` was claimed at `0x0048e510`, which is
   the ThunderBall weapon table's size slot (same bytes, 0x258). The rebuild
   folds the two, so the claim is now `FOLDED` and byte-verified; whether the
