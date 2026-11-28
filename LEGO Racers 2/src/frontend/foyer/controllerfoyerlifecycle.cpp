@@ -12,14 +12,17 @@
 #include <stdio.h>
 #include <string.h>
 
-namespace
-{
+// The world's layer manager (cLayerManager); the world loader also uses the
+// lookup below.
 struct ControllerSceneMaskService {
 	LegoU8 m_prefix[0x58];
 	LegoU32 m_masks[10][8];
 	CharBuffer24 m_names[10];
 };
 DECOMP_STATIC_ASSERT(offsetof(ControllerSceneMaskService, m_names) == 0x198);
+
+namespace
+{
 
 struct ControllerSceneStackFrame {
 	CharBuffer24 m_name;

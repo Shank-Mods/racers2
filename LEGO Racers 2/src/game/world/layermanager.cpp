@@ -6,19 +6,20 @@
 #include <string.h>
 
 // The world's layer list (class "cLayerManager"), the first object the world
-// creates from its saved file. It only holds ten layer file paths and names;
-// it has no setup of its own.
+// creates from its saved file. It holds ten named layers, each a 256-bit mask
+// of the object layers it loads (read by CopyControllerSceneTypeMask); it has
+// no setup of its own.
 struct LayerManager : public GameObject {
 	LayerManager(GameObjectTemplate* p_template);
 
-	LegoChar m_layerPaths[10][0x20];  // 0x58
+	LegoU32 m_layerMasks[10][8];      // 0x58
 	CharBuffer24 m_layerNames[10];    // 0x198
 };
 DECOMP_SIZE_ASSERT(LayerManager, 0x288);
 
-// The saved record: a GameObjectTemplate, then the paths at +0x2f8 and the
+// The saved record: a GameObjectTemplate, then the masks at +0x2f8 and the
 // names at +0x438.
-static const LegoU32 g_layerPathsOffset = 0x2f8;
+static const LegoU32 g_layerMasksOffset = 0x2f8;
 static const LegoU32 g_layerNamesOffset = 0x438;
 
 // Retail builds the type word (9 << 8) with the helper at 0x00401410. Its
@@ -27,11 +28,11 @@ static const LegoU32 g_layerNamesOffset = 0x438;
 // STUB: LEGORACERS2 0x004e6540
 LayerManager::LayerManager(GameObjectTemplate* p_template) : GameObject(0x900, p_template, NULL)
 {
-	memset(m_layerPaths, 0, sizeof(m_layerPaths));
+	memset(m_layerMasks, 0, sizeof(m_layerMasks));
 	m_vtable = &g_gameObjectBaseDispatch;
 	const LegoU8* source = (const LegoU8*) p_template;
 	for (LegoS32 layer = 0; layer < 10; layer++) {
-		memcpy(m_layerPaths[layer], source + g_layerPathsOffset + layer * 0x20, 0x20);
+		memcpy(m_layerMasks[layer], source + g_layerMasksOffset + layer * 0x20, 0x20);
 		m_layerNames[layer] = *(const CharBuffer24*) (source + g_layerNamesOffset + layer * sizeof(CharBuffer24));
 	}
 }

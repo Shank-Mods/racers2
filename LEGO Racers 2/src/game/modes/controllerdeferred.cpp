@@ -84,11 +84,6 @@ void __fastcall ResetControllerSelectionWidgets(GameController*, void*)
 {
 	UnfinishedControllerFunction(0x00409550);
 }
-// STUB: LEGORACERS2 0x0040b9c0
-GameObject* __fastcall ConstructRaceManager(void*, void*, GameObjectTemplate*)
-{
-	UnfinishedControllerFunction(0x0040b9c0);
-}
 // STUB: LEGORACERS2 0x0040e8e0
 void __fastcall FinishSecondaryRace(void*, void*, LegoU32)
 {
@@ -197,15 +192,5 @@ void __fastcall UnfinishedWeaponPickupBandSlot(void*, void*)
 void __fastcall UnfinishedWeaponsManagerPartSlot(void*, void*)
 {
 	UnfinishedControllerFunction(0x005341a4);
-}
-// STUB: LEGORACERS2 0x0049b190
-void __fastcall AddControllerSceneLabel(void*, void*, const CharBuffer24*, LegoU32)
-{
-	UnfinishedControllerFunction(0x0049b190);
-}
-// STUB: LEGORACERS2 0x0049b340
-void __fastcall SetControllerSceneProgressRange(void*, void*, LegoFloat, LegoFloat)
-{
-	UnfinishedControllerFunction(0x0049b340);
 }
 

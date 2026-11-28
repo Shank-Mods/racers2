@@ -28,6 +28,19 @@ struct GameDirectionalLight : GameObject {
 DECOMP_STATIC_ASSERT(offsetof(GameDirectionalLight, m_properties) == 0x58);
 DECOMP_STATIC_ASSERT(offsetof(GameDirectionalLight, m_direction) == 0x94);
 
+// A point light. Its range is also the radius passed to the renderer.
+struct GamePointLight : GameObject {
+	GameLightProperties m_properties; // 0x58
+	Vector3 m_position;               // 0x94
+	LegoFloat m_range;                // 0xa0
+	LegoU32 m_unk0xa4;                // 0xa4
+	LegoFloat m_attenuation;          // 0xa8, linear term
+	LegoU32 m_unk0xac;                // 0xac
+	void UpdateRendererLight();
+};
+DECOMP_SIZE_ASSERT(GamePointLight, 0xb0);
+DECOMP_STATIC_ASSERT(offsetof(GamePointLight, m_position) == 0x94);
+
 struct GameAmbientLight {
 	undefined m_prefix[0x8c];
 	LegoU8 m_color[4];

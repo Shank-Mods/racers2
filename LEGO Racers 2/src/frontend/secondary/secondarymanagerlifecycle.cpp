@@ -205,9 +205,9 @@ DECOMP_SIZE_ASSERT(SecondaryDirectionalLightTemplate, 0x70);
 DECOMP_SIZE_ASSERT(SecondaryCarResourceTemplate, 0x1d4);
 DECOMP_STATIC_ASSERT(offsetof(SecondaryCarResourceTemplate, m_defaultCars) == 0x1b4);
 static void __fastcall InitializeSecondaryDirectionalLight(GameObject*, void*);
-static GameObject* __fastcall DestroySecondaryDirectionalLight(GameObject*, void*, LegoU32);
+GameObject* __fastcall DestroySecondaryDirectionalLight(GameObject*, void*, LegoU32);
 static void __fastcall InitializeSecondaryAmbientLight(GameObject*, void*);
-static void __fastcall AllocateSecondaryLightProperties(GameLightProperties*, void*);
+void __fastcall AllocateSecondaryLightProperties(GameLightProperties*, void*);
 static void __fastcall ReleaseSecondaryLightProperties(GameLightProperties*, void*);
 static LegoS32 __fastcall AllocateSecondaryRendererLight(DisplayRenderer*, void*);
 static void __fastcall ReleaseSecondaryRendererLight(DisplayRenderer*, void*, LegoS32);
@@ -3870,7 +3870,7 @@ static void __fastcall InitializeSecondaryDirectionalLight(GameObject* p_object,
 }
 
 // STUB: LEGORACERS2 0x0042a330
-static GameObject* __fastcall DestroySecondaryDirectionalLight(GameObject* p_object, void*, LegoU32 p_flags)
+GameObject* __fastcall DestroySecondaryDirectionalLight(GameObject* p_object, void*, LegoU32 p_flags)
 {
 	GameDirectionalLight* light = (GameDirectionalLight*) p_object;
 	ReleaseSecondaryLightProperties(light == NULL ? NULL : &light->m_properties, NULL);
@@ -4730,7 +4730,7 @@ void __fastcall RequestSecondaryPauseLeave(GlobalPauseController* p_pause, void*
 }
 
 // STUB: LEGORACERS2 0x004bece0
-static void __fastcall AllocateSecondaryLightProperties(GameLightProperties* p_properties, void*)
+void __fastcall AllocateSecondaryLightProperties(GameLightProperties* p_properties, void*)
 {
 	p_properties->m_lightIndex = AllocateSecondaryRendererLight(GetStaticDisplayRenderer(), NULL);
 }

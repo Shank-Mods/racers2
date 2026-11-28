@@ -324,9 +324,30 @@ Roughly from smallest to largest:
   `0x00477f50` is still guarded. The dust puff adder `0x00470ad0` is now
   shared with the geysers.
 - The weapons manager's update (`0x0048ff80`) only updates its two pickup
-  renderers. With it, the first frame's update completes. Next stop
-  (2026-11-28): `PrepareSelectedGameModeScene` constructs the race manager,
-  whose constructor `0x0040b9c0` is still guarded.
+  renderers. With it, the first frame's update completes.
+- Race setup chain (`src/game/race/racemanager.cpp`): the race manager
+  (`0x0040b9c0`, table `0x0052f740`) creates "Start of Race Manager" (PS2
+  StartOfRace, `0x00410340`, table `0x0052f964`), which creates "Start Lights
+  Manager" (`0x0040f320`, table `0x0052f8ac`, a second base at +0x5c with
+  table `0x0052f900`), which creates its point light "Start Light Source"
+  (table `0x0052f914`; `GamePointLight::UpdateRendererLight`, `0x004bee30`).
+  Setups, removals and destruction are recovered; the per-frame updates
+  (`0x0040bb20` race, a thirteen-state machine; `0x004104a0` countdown;
+  `0x0040fdd0` lights), the lights' draw and removal, and the five listener
+  slots are guarded.
+- World layers: `LoadWorldLayer` (`0x0049b190`) adds a named layer ("Static",
+  then the mode's: "Race", "Battle", ...) and creates, by class name, every
+  kept record whose template layer (flags bits 5..12) is in the layer's
+  256-bit mask from the layer manager; `InitializeWorldObjects`
+  (`0x0049b340`) sorts the objects by type and runs their setups layer by
+  layer while moving the loading bar. The layer manager's ten "paths" were
+  these masks. The foyer code's `ControllerSceneStack` view
+  (controllerfoyerlifecycle.cpp) is the same world object.
+- Next stop (2026-11-28): the idle demo reaches the race loading screen
+  (Xalax track) and the world loader reports "Unknown object class name
+  'cSkyBox'": the first of the 74 unregistered world object classes. No guard
+  is logged and no crash occurs; the message box waits, so look at the screen
+  (about 60-90 seconds after start).
 - `tools/fork/catch_crash.py` attaches to the running game as a debugger and
   writes `%TEMP%\lr2-crash.log` (fault address, registers, stack) on the
   first access violation in the game's code; `resolve_stack.py` names it. Use

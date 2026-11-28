@@ -37,6 +37,23 @@ void GameAmbientLight::ApplyToRenderer()
 	GetStaticDisplayRenderer()->SetAmbientColorFloats(color);
 }
 
+// STUB: LEGORACERS2 0x004bee30
+void GamePointLight::UpdateRendererLight()
+{
+	DisplayRenderer* renderer = GetStaticDisplayRenderer();
+	D3DLIGHT8* light;
+	renderer->GetLightData(m_properties.m_lightIndex, &light);
+	CopyGameLightProperties(light, this == NULL ? NULL : &m_properties);
+	light->Type = D3DLIGHT_POINT;
+	light->Range = m_range;
+	light->Attenuation0 = 0.0f;
+	light->Attenuation1 = m_attenuation;
+	light->Attenuation2 = 0.0f;
+	light->Falloff = 1.0f;
+	Vector3 direction = {0, 0, 0};
+	renderer->UpdateLightPose(m_properties.m_lightIndex, &m_position, &direction, m_range);
+}
+
 // STUB: LEGORACERS2 0x004beef0
 void __cdecl CopyGameLightProperties(D3DLIGHT8* p_light, const GameLightProperties* p_properties)
 {

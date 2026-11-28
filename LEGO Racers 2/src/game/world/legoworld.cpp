@@ -2,6 +2,7 @@
 
 #include "core/application/application.h"
 #include "core/application/applicationdispatch.h"
+#include "game/controller/gamecontroller.h"
 #include "game/objects/gameobjectdispatch.h"
 #include "game/objects/gameobjectfactoryregistry.h"
 #include "io/files/winfile.h"
@@ -48,8 +49,8 @@ LegoWorld::LegoWorld(const CharBuffer128* p_path) : GameObject(0x100, NULL, NULL
 	m_path = *p_path;
 	m_recordCount = 0;
 	m_layerManager = NULL;
-	m_unk0x32e4 = 0;
-	m_unk0x32f0 = 0;
+	m_objectCount = 0;
+	m_labelCount = 0;
 	m_vtable = &g_legoWorldDispatch;
 }
 
@@ -152,4 +153,102 @@ void __fastcall RemoveLegoWorld(GameObject* p_object, void*)
 	world->GameObject::Remove();
 	GetMemoryHeap()->Free(world->m_sortedList);
 	GetMemoryHeap()->Free(world->m_objectList);
+}
+
+struct ControllerSceneMaskService;
+LegoBool32 __fastcall CopyControllerSceneTypeMask(ControllerSceneMaskService*, void*, const CharBuffer24*, LegoU32*); // 4e6610
+LegoBool32 __fastcall IsGameObjectFlagSelected(const LegoU32*, void*, LegoU32);                                       // 4a3a20
+void __fastcall ToggleGameObjectFlag(LegoU32*, void*, LegoU32);                                                       // 4a3a60
+void __fastcall SetControllerSelectionProgressValue(void*, void*, LegoFloat);                                         // 502a10
+void __fastcall UpdateControllerSelectionProgress(void*, void*, LegoU32);                                             // 4339e0
+
+// The 256-bit layer mask of a loaded layer, from the layer manager. Bit 0xfd
+// is then set or cleared to match the layer's selected flag.
+static void GetWorldLayerMask(LegoWorld* p_world, const LegoWorldLabel* p_layer, LegoU32* p_mask)
+{
+	for (LegoS32 word = 0; word < 8; word++) {
+		p_mask[word] = 0;
+	}
+	CopyControllerSceneTypeMask((ControllerSceneMaskService*) p_world->m_layerManager, NULL, &p_layer->m_name, p_mask);
+	if (IsGameObjectFlagSelected(p_mask, NULL, 0xfd) != p_layer->m_selected) {
+		ToggleGameObjectFlag(p_mask, NULL, 0xfd);
+	}
+}
+
+// Adds a layer and creates, by class name, every kept record whose layer
+// (bits 5..12 of its template flags) is in the layer's mask. The factory's
+// result 1 marks a record that made no object. PS2 LegoWorld::LoadLayer
+// (low confidence).
+// STUB: LEGORACERS2 0x0049b190
+void __fastcall LoadWorldLayer(LegoWorld* p_world, void*, const CharBuffer24* p_name, LegoU32 p_selected)
+{
+	LegoWorldLabel* layer = &p_world->m_labels[p_world->m_labelCount];
+	layer->m_name = *p_name;
+	layer->m_firstObject = p_world->m_objectCount;
+	layer->m_selected = p_selected;
+	LegoU32 mask[8];
+	GetWorldLayerMask(p_world, layer, mask);
+	for (LegoS32 index = 0; index < (LegoS32) p_world->m_recordCount; index++) {
+		LegoU8* record = p_world->m_recordTable[index];
+		GameObjectTemplate* data = (GameObjectTemplate*) (record + 0x24);
+		if (IsGameObjectFlagSelected(mask, NULL, (LegoU8) (data->m_flags >> 5))) {
+			GameObject* object = g_gameObjectFactoryRegistry.ConstructByClassName(
+				(const LegoChar*) record + 4,
+				*(LegoU32*) (record + 0x20),
+				data,
+				TRUE
+			);
+			p_world->m_objectList[p_world->m_objectCount] = object;
+			if (object != (GameObject*) 1) {
+				p_world->m_objectCount++;
+			}
+		}
+	}
+	layer->m_objectCount = p_world->m_objectCount - layer->m_firstObject;
+	p_world->m_labelCount++;
+}
+
+// Sorts the created objects by type (insertion sort on the type word's high
+// bits), then, layer by layer, runs the setup of every object on the layer
+// and moves the loading bar evenly from p_progressStart to p_progressEnd.
+// STUB: LEGORACERS2 0x0049b340
+void __fastcall InitializeWorldObjects(LegoWorld* p_world, void*, LegoFloat p_progressStart, LegoFloat p_progressEnd)
+{
+	LegoS32 index;
+	for (index = 0; index < (LegoS32) p_world->m_objectCount; index++) {
+		p_world->m_sortedList[index] = p_world->m_objectList[index];
+	}
+	for (index = 0; index < (LegoS32) p_world->m_objectCount; index++) {
+		GameObject** slot = &p_world->m_sortedList[index];
+		GameObject* object = *slot;
+		LegoS32 type = (LegoS32) object->m_type >> 8;
+		for (LegoS32 scan = index; scan > 0 && type < ((LegoS32) slot[-1]->m_type >> 8); scan--) {
+			*slot = slot[-1];
+			slot--;
+		}
+		*slot = object;
+	}
+
+	LegoFloat step = p_progressEnd - p_progressStart;
+	LegoU32 count = p_world->m_objectCount;
+	if (count != 0) {
+		step = step / (LegoS32) count;
+	}
+	LegoFloat progress = p_progressStart;
+	void* loadingBar = g_gameController.m_unk0xd4;
+	LegoWorldLabel* layer = p_world->m_labels;
+	for (LegoS32 remaining = p_world->m_labelCount; remaining > 0; remaining--, layer++) {
+		LegoU32 mask[8];
+		GetWorldLayerMask(p_world, layer, mask);
+		GameObject** sorted = p_world->m_sortedList;
+		for (LegoS32 left = p_world->m_objectCount; left > 0; left--, sorted++) {
+			GameObject* object = *sorted;
+			if (IsGameObjectFlagSelected(mask, NULL, object->m_flags >> 5)) {
+				DecompThiscallVoid(&object->m_vtable->m_initialize, object);
+				progress += step;
+				SetControllerSelectionProgressValue(loadingBar, NULL, progress);
+				UpdateControllerSelectionProgress(loadingBar, NULL, 0);
+			}
+		}
+	}
 }
