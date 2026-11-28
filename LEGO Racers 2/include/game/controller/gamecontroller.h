@@ -38,6 +38,7 @@ DECOMP_SIZE_ASSERT(GameControllerPairGroups, 0xac);
 
 struct GameControllerSelection {
 	void Initialize();
+	LegoS32 GetWorldUnlockOrder(LegoS32 p_world) const;
 	void UnlockWorld(LegoU32 p_world);
 	void UnlockTrack(LegoU32 p_world, LegoU32 p_track);
 	LegoBool32 IsTrackUnlocked(LegoU32 p_world, LegoU32 p_track) const;

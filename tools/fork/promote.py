@@ -20,5 +20,5 @@ for arg in sys.argv[1:]:
         sys.exit("%s: found in %d files" % (arg, len(hits)))
     s = open(hits[0]).read()
     assert s.count(tag) == 1, arg
-    open(hits[0], "w").write(s.replace(tag, tag.replace("STUB", "FUNCTION")))
+    open(hits[0], "w", newline="\n").write(s.replace(tag, tag.replace("STUB", "FUNCTION")))
     print("promoted", arg, os.path.basename(hits[0]))

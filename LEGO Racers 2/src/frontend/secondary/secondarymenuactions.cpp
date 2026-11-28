@@ -9,6 +9,7 @@
 #include "game/controller/gamecontrollerconfig.h"
 #include "game/recording/controllerrecordingservice.h"
 #include "game/session/gamecontrollersession.h"
+#include "game/session/storysession.h"
 #include "game/state/gamerandom.h"
 
 #include <string.h>
@@ -33,7 +34,6 @@ void __stdcall PlayMenuInteractionSound(LegoS32);
 void __fastcall HighlightMenuOption(MenuManager*, void*, LegoS32, LegoU32);
 LegoU32 __fastcall GetMenuManagerInitialValue(MenuManager*, void*, LegoU32);
 LegoBool32 __stdcall IsMenuPlayerAvailable(LegoU32);
-void __fastcall StartNewMenuSession(void*, void*);
 void __fastcall IncrementMenuModeProgress(void*, void*, LegoU32);
 void __fastcall SetMenuExitAction(void*, void*, LegoU32);
 void __fastcall BeginSecondarySave(void*, void*);
@@ -467,7 +467,7 @@ LegoBool32 __fastcall ApplyMenuConfirmAction(MenuManager* p_menu, void*)
 		break;
 	case 0x19:
 		if (selected == 0) {
-			StartNewMenuSession(g_gameController.m_unk0x8c, NULL);
+			((StorySession*) g_gameController.m_unk0x8c)->StartNewGame();
 			PushMenuManagerActionState(p_menu, NULL, 0x1f, 0xffffffff, 0);
 			return 1;
 		}

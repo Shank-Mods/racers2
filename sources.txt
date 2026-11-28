@@ -255,6 +255,7 @@ LEGO Racers 2/src/frontend/overlay/globaloverlayglyphmanager.cpp
 LEGO Racers 2/src/game/session/gamecontrollerplayernames.cpp
 LEGO Racers 2/src/game/controller/gamecontrollerstorage.cpp
 LEGO Racers 2/src/game/session/gamecontrollersession.cpp
+LEGO Racers 2/src/game/session/storysession.cpp
 LEGO Racers 2/src/game/controller/gamecontrollermusic.cpp
 LEGO Racers 2/src/game/controller/gamecontrollerdefaults.cpp
 LEGO Racers 2/src/game/state/gamepreferencesmedia.cpp

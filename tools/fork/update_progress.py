@@ -17,5 +17,5 @@ for i, line in enumerate(lines):
     if now != m.group(3):
         lines[i] = line.replace("| %s%% |" % m.group(3), "| %s%% |" % now, 1)
         changed += 1
-open(PROGRESS, "w").write("\n".join(lines))
+open(PROGRESS, "w", newline="\n").write("\n".join(lines))
 print("rows changed", changed)

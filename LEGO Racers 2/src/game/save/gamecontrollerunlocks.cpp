@@ -1,5 +1,17 @@
 #include "game/controller/gamecontroller.h"
 
+// Position of a world in the five ordered unlock slots, or -1.
+// FUNCTION: LEGORACERS2 0x0040b070
+LegoS32 GameControllerSelection::GetWorldUnlockOrder(LegoS32 p_world) const
+{
+	for (LegoS32 i = 0; i < 5; ++i) {
+		if (m_values[i + 2] == p_world) {
+			return i < 5 ? i : -1;
+		}
+	}
+	return -1;
+}
+
 // STUB: LEGORACERS2 0x0040b0a0
 void GameControllerSelection::UnlockWorld(LegoU32 p_world)
 {

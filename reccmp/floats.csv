@@ -27,6 +27,9 @@ address,type,size
 0052f8a8,float,4
 0052fa0c,float,4
 0052fa10,float,4
+0052fa14,float,4
+0052fa18,float,4
+0052fa1c,float,4
 0052fa40,float,4
 0052fa44,float,4
 0052fa48,float,4

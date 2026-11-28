@@ -133,6 +133,7 @@ address,type,size
 0040b000,function,29
 0040b020,function,30
 0040b040,function,48
+0040b070,function,39
 0040b0a0,function,47
 0040b0d0,function,29
 0040b0f0,function,35
@@ -163,11 +164,13 @@ address,type,size
 0040ed50,function,6
 00410380,function,6
 004109c0,function,106
+00410a30,function,295
 00410b60,function,29
 00410b80,function,53
 00410bc0,function,45
 00410bf0,function,30
 00410c10,function,27
+00410c30,function,8
 00410c40,function,53
 00410c80,function,47
 00410cb0,function,23
@@ -187,6 +190,7 @@ address,type,size
 00410f50,function,19
 00410f70,function,67
 00410fc0,function,288
+004110e0,function,36
 00411110,function,148
 004114f0,function,38
 00411520,function,332

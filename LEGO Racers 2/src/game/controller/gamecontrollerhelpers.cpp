@@ -16,6 +16,7 @@
 #include "network/networkdeferred.h"
 #include "render/core/renderer.h"
 #include "render/core/rendererconstructiondispatch.h"
+#include "game/session/storysession.h"
 #include "scene/effects/controllersceneobject.h"
 
 #include <new.h>
@@ -55,7 +56,6 @@ void __fastcall FinalizeControllerSelectionProgress(void*, void*);              
 void __fastcall UpdateControllerScene(GameController*, void*);                  // 409440
 GameObject* __fastcall ConstructRaceManager(void*, void*, GameObjectTemplate*); // 40b9c0
 GameObject* __cdecl FindGameObjectByName(const LegoChar*, LegoU32, const LegoU32*);
-void __fastcall FUN_00411110(void*, void*);
 void __fastcall FUN_0040eb40(GameObject*, void*);
 void RequestDeferredWindowDestruction();
 
@@ -379,7 +379,7 @@ void __fastcall PrepareSelectedGameModeScene(GameController* p_controller, void*
 		*(LegoU32*) ((LegoU8*) checkpointSupervisor + 0x60) = session->m_unk0x14;
 		*(LegoU32*) ((LegoU8*) checkpointSupervisor + 0x64) = (session->m_mode == 5);
 		if (session->m_mode == 6) {
-			FUN_00411110(p_controller->m_unk0x8c, NULL);
+			((StorySession*) p_controller->m_unk0x8c)->UpdateSessionScale();
 		}
 		else if (session->m_selectedMode == 0) {
 			session->m_unk0x20 = 0.35f;

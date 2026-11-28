@@ -3,15 +3,31 @@
 #include "core/debug/diagnostics.h"
 #include "game/controller/gamecontrollerinitialization.h"
 
+#include <stdio.h>
 #include <stdlib.h>
+#include <string.h>
+#include <windows.h>
 
 // Deliberately unfinished post-menu boundary. GameController::Initialize leaves
 // m_state=0. Its first-menu Update case0 calls only SecondaryManager::BeginStartup.
 // The functions below are used after a menu action requests a scene/race, or by
 // the battle state machine after its constructor's idle state8 is changed.
 // They must never be reported as recovered behavior or promoted to FUNCTION.
+// Project scaffolding with no retail counterpart: the address is also appended
+// to %TEMP%\lr2-unfinished.log, because the fullscreen game can hide or lose
+// the error dialog.
 static __declspec(noreturn) void UnfinishedControllerFunction(LegoU32 p_originalAddress)
 {
+	LegoChar path[MAX_PATH + 32];
+	DWORD length = GetTempPath(MAX_PATH, path);
+	if (length != 0 && length < MAX_PATH) {
+		strcat(path, "lr2-unfinished.log");
+		FILE* log = fopen(path, "a");
+		if (log != NULL) {
+			fprintf(log, "Unfinished post-menu controller function at original VA 0x%08x\n", p_originalAddress);
+			fclose(log);
+		}
+	}
 	ReportFatalError("Unfinished post-menu controller function at original VA 0x%08x", p_originalAddress);
 	abort();
 }
@@ -69,16 +85,6 @@ void __fastcall FinishSecondaryRace(void*, void*, LegoU32)
 void __fastcall FUN_0040eb40(GameObject*, void*)
 {
 	UnfinishedControllerFunction(0x0040eb40);
-}
-// STUB: LEGORACERS2 0x00411110
-void __fastcall FUN_00411110(void*, void*)
-{
-	UnfinishedControllerFunction(0x00411110);
-}
-// STUB: LEGORACERS2 0x00411670
-void __fastcall StartNewMenuSession(void*, void*)
-{
-	UnfinishedControllerFunction(0x00411670);
 }
 // STUB: LEGORACERS2 0x00432e40
 void* __fastcall ConstructControllerHudManager(void*, void*, GameObjectTemplate*)

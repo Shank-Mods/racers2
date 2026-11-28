@@ -1,0 +1,94 @@
+#include "game/session/storysession.h"
+
+#include "game/controller/gamecontrollerconfig.h"
+#include "game/session/gamecontrollersession.h"
+
+void __fastcall SetSecondarySessionName(void* p_object, void*, const GameControllerName* p_name, LegoS32 p_player);
+void __fastcall InitializeGameControllerWord(LegoU32* p_word, void*);
+
+// STUB: LEGORACERS2 0x00410a30
+void StorySession::Reset()
+{
+	m_active = 1;
+	m_magic = 0xb00bface;
+	m_playerCount = g_gameControllerSession->m_unk0x00 != 1 ? 1 : 2;
+
+	LegoS32 i;
+	for (i = 0; i < m_playerCount; ++i) {
+		SetSecondarySessionName(this, NULL, &g_gameControllerSettings->m_names[i], i);
+	}
+	for (i = 0; i < m_playerCount; ++i) {
+		m_characters[i][0] = 0;
+		m_characters[i][1] = 0;
+		m_characters[i][2] = 0;
+		m_characters[i][3] = 0;
+	}
+	for (i = 0; i < m_playerCount; ++i) {
+		m_characterKinds[i] = 1;
+	}
+	for (i = 0; i < m_playerCount * 5; ++i) {
+		*(LegoU32*) &m_cars[i] = 0;
+	}
+
+	m_unk0x1de0 = 0;
+	m_unk0x1de4 = -1;
+	m_mode = 1;
+	m_unk0x1dec = 10;
+	m_unk0x1df0 = 8;
+	m_unk0x1df4.Clear();
+	InitializeGameControllerWord(&m_unk0x1dfc, NULL);
+	m_unk0x1e00 = 0;
+	m_trackLocks.Initialize();
+	InitializeGameControllerWord(&m_unk0x1e24, NULL);
+	m_unk0x1e28 = 0.0f;
+}
+
+// STUB: LEGORACERS2 0x00410c30
+void StorySessionPair::Clear()
+{
+	m_first = 0;
+	m_second = 0;
+}
+
+// FUNCTION: LEGORACERS2 0x004110e0
+void StorySession::ResetForNewGame()
+{
+	Reset();
+	m_trackLocks.UnlockWorld(0);
+	m_trackLocks.UnlockTrack(0, 1);
+}
+
+// Derives GameControllerSession +0x20 from how early the selected world was
+// unlocked, clamped to [0.03, 1]. The meaning of the scale is not yet known.
+// FUNCTION: LEGORACERS2 0x00411110
+void StorySession::UpdateSessionScale()
+{
+	LegoS32 order = m_trackLocks.GetWorldUnlockOrder(g_gameControllerSession->m_selectedMode);
+	GameControllerSession* session = g_gameControllerSession;
+	LegoFloat scale = (LegoFloat) order * 0.14f + 0.3f;
+	if (order == 0 && session->m_track == 1) {
+		scale = 0.15f;
+	}
+	scale += m_unk0x1e28;
+	if (session->m_selectedMode == 2 && session->m_track == 5) {
+		scale -= 0.2f;
+	}
+
+	if (scale > 1.0f) {
+		session->m_unk0x20 = 1.0f;
+	}
+	else if (scale < 0.03f) {
+		session->m_unk0x20 = 0.03f;
+	}
+	else {
+		session->m_unk0x20 = scale;
+	}
+}
+
+// Menu action for New Game. Working name kept from the earlier placeholder.
+// FUNCTION: LEGORACERS2 0x00411670
+void StorySession::StartNewGame()
+{
+	ResetForNewGame();
+	g_gameControllerSession->m_selectedMode = 0;
+}

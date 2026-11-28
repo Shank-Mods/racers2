@@ -157,6 +157,14 @@ Roughly from smallest to largest:
 - About 500 dynamic initializers generated from header constants, plus about
   60 others.
 - Converting the remaining old-style dispatch calls to `DecompThiscall`.
+- New Game progress (2026-11-28): `StorySession` (`game/session/storysession.cpp`)
+  now covers the adventure reset and start (`0x00410a30`, `0x004110e0`,
+  `0x00411110`, `0x00411670`). Choosing 1 Player on Windows now stops at the
+  next guard, `0x004092d0` `BuildControllerSelectionWidgets`, which sets up
+  one to three viewports through the unrecovered `0x00408a10` and sits in the
+  PS2 `cGameManager` cluster (`CreateInGameManagers`, `DestroyCameras`). The
+  guards append their address to `%TEMP%\lr2-unfinished.log`.
+  `tools/fork/disasm.py` prints a named disassembly of any original function.
 - About 40 placeholders on the New Game path; the PS2 map identifies 28 of
   them (for example `RaceManager::RestartRace`, `NextRace`, `QuitRace`,
   `GameManager::CreateInGameManagers`).

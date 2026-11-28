@@ -27,4 +27,4 @@ def place(path, blocks):
             lines += [""] + blk[:-1]
         else:
             lines[pos:pos] = blk
-    open(path, "w").write("\n".join(lines) + "\n")
+    open(path, "w", newline="\n").write("\n".join(lines) + "\n")

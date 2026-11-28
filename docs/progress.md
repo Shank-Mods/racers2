@@ -5,7 +5,7 @@ promoted **213 STUBs** (195 exact, 18 reviewed near matches) and recovered one
 additional exact helper. No game runs were performed for these batches.
 
 Both 465-unit SP5 builds agree on all **2,752 measured scores and statuses**:
-**923 exact functions, 48 reviewed near matches and 1,800 STUB reconstructions**.
+**927 exact functions, 48 reviewed near matches and 1,800 STUB reconstructions**.
 All 619 previously implemented functions retain their raw accuracy or improve.
 Forty-seven complete folded aliases, twelve dispatch inventories per build
 (including 1,321 scene pointers), 307 input-format records and 29 tooling/library
@@ -15,9 +15,9 @@ tests pass. Source STUBs without a separate matched report row remain unimplemen
 and **5,647 bodies**, for console, JSON, HTML and SVG coverage:
 
 ```text
-Implemented:  14.69%  (971 / 6612)
+Implemented:  14.75%  (975 / 6612)
 Accuracy:     99.84%
-Progress:     14.66%
+Progress:     14.72%
 ```
 
 The inventory includes linked libraries and compiler helpers; external imports
@@ -147,7 +147,7 @@ measure runtime completeness.
 | `0x004095b0` | `PrepareControllerSceneChildren` | 82.76% | Work in progress |
 | `0x004095e0` | `PrepareFoyerControllerScene` | 40.61% | Work in progress |
 | `0x00409880` | `ResetFoyerGameControllerState` | 50.42% | Work in progress |
-| `0x00409950` | `PrepareSelectedGameModeScene` | 33.38% | Work in progress |
+| `0x00409950` | `PrepareSelectedGameModeScene` | 33.72% | Work in progress |
 | `0x0040a000` | `InitializeControllerBindingProfile` | 39.72% | Work in progress |
 | `0x0040a170` | `LoadControllerSceneResources` | 93.33% | Work in progress |
 | `0x0040a1d0` | `ReleaseControllerSceneResources` | 94.34% | Work in progress |
@@ -230,10 +230,10 @@ measure runtime completeness.
 | `0x00410f50` | `GetFoyerModeProgressValue` | 100.00% | Verified exact |
 | `0x00410f70` | `GetFoyerModeProgressFraction` | 55.32% | Work in progress |
 | `0x00410fc0` | `ConstructControllerSaveRecords` | 21.57% | Work in progress |
-| `0x00411110` | `FUN_00411110` | 0.00% | Work in progress |
+| `0x00411110` | `FUN_00411110` | 100.00% | Work in progress |
 | `0x004114f0` | `IncrementMenuModeProgress` | 87.50% | Work in progress |
 | `0x00411520` | `RefreshSecondaryProgressUnlocks` | 64.68% | Work in progress |
-| `0x00411670` | `StartNewMenuSession` | 0.00% | Work in progress |
+| `0x00411670` | `StartNewMenuSession` | 100.00% | Work in progress |
 | `0x00411690` | `ApplySecondarySessionData` | 100.00% | Verified exact |
 | `0x00411700` | `LoadSecondarySessionData` | 100.00% | Verified exact |
 | `0x00411740` | `CaptureSecondarySessionData` | 100.00% | Verified exact |
@@ -425,7 +425,7 @@ measure runtime completeness.
 | `0x00420bd0` | `ReleaseMenuResolutionNames` | 100.00% | Verified exact |
 | `0x00420be0` | `ClearMenuManagerDisplay` | 52.31% | Work in progress |
 | `0x00420c80` | `GetInactiveMenuWidget` | 55.67% | Work in progress |
-| `0x00420d30` | `ApplyMenuConfirmAction` | 25.60% | Work in progress |
+| `0x00420d30` | `ApplyMenuConfirmAction` | 25.61% | Work in progress |
 | `0x00422620` | `CompleteSecondaryMenuAction` | 51.06% | Work in progress |
 | `0x00422710` | `UpdateMenuManagerCurrentAction` | 29.81% | Work in progress |
 | `0x00422b30` | `ProcessMenuWidgetsInput` | 31.11% | Work in progress |
@@ -1041,7 +1041,7 @@ measure runtime completeness.
 | `0x004608d0` | `HideSecondarySpriteSet` | 100.00% | Verified exact |
 | `0x00460900` | `ReleaseSecondarySpriteSet` | 38.96% | Work in progress |
 | `0x00460970` | `FindSecondarySprite` | 100.00% | Verified exact |
-| `0x004609e0` | `ConstructSecondarySelectionGrid` | 87.27% | Work in progress |
+| `0x004609e0` | `ConstructSecondarySelectionGrid` | 83.64% | Work in progress |
 | `0x00460a50` | `DestroySecondarySelectionGrid` | 40.00% | Work in progress |
 | `0x00460a60` | `InitializeSecondarySelectionGrid` | 78.43% | Work in progress |
 | `0x00460b10` | `DefineSecondarySelectionCategory` | 86.21% | Work in progress |
@@ -1065,7 +1065,7 @@ measure runtime completeness.
 | `0x00463880` | `LoadSecondarySelectionLabel` | 28.57% | Work in progress |
 | `0x00463900` | `ReleaseSecondarySelectionLabel` | 100.00% | Verified exact |
 | `0x004639a0` | `SetSecondarySelectionLabelFont` | 100.00% | Verified exact |
-| `0x00463ec0` | `ConstructSecondaryCharacterSelection` | 88.00% | Work in progress |
+| `0x00463ec0` | `ConstructSecondaryCharacterSelection` | 84.00% | Work in progress |
 | `0x00463f20` | `ReleaseSecondaryObject70` | 70.59% | Work in progress |
 | `0x00463f40` | `LoadSecondaryCharacterSelector` | 50.15% | Work in progress |
 | `0x00464240` | `UpdateSecondaryCharacterSelection` | 0.95% | Work in progress |
@@ -1086,7 +1086,7 @@ measure runtime completeness.
 | `0x00467520` | `InitializeSecondaryBuilderGridDimensions` | 100.00% | Verified exact |
 | `0x00467550` | `InitializeSecondaryBuilderCellDimensions` | 100.00% | Verified exact |
 | `0x00467760` | `InitializeCharacterSelectionPositionOffset` | 100.00% | Verified exact |
-| `0x00467af0` | `ConstructSecondaryCarSelection` | 66.67% | Work in progress |
+| `0x00467af0` | `ConstructSecondaryCarSelection` | 63.49% | Work in progress |
 | `0x00467b80` | `ReleaseSecondaryObject6c` | 70.59% | Work in progress |
 | `0x00467ba0` | `LoadSecondaryCarSelector` | 42.47% | Work in progress |
 | `0x00467da0` | `GetSecondaryBrickBuilderSize` | 100.00% | Verified exact |
@@ -1207,7 +1207,7 @@ measure runtime completeness.
 | `0x0047e620` | `RemoveControllerSceneObject` | 92.31% | Work in progress |
 | `0x0047e680` | `UpdateControllerSceneObject` | 33.93% | Work in progress |
 | `0x0047e770` | `SetFoyerSceneInputAnimationState` | 46.15% | Work in progress |
-| `0x0047efa0` | `FoyerSceneResource::FoyerSceneResource` | 19.85% | Work in progress |
+| `0x0047efa0` | `FoyerSceneResource::FoyerSceneResource` | 21.37% | Work in progress |
 | `0x0047f080` | `FoyerSceneResourceDestroy` | 86.96% | Work in progress |
 | `0x0047f0b0` | `FoyerSceneResourceInitialize` | 35.93% | Work in progress |
 | `0x0047f320` | `FoyerSceneResourceExitCallback` | 100.00% | Verified exact |
@@ -1366,7 +1366,7 @@ measure runtime completeness.
 | `0x0049b340` | `SetControllerSceneProgressRange` | 0.00% | Work in progress |
 | `0x0049b4d0` | `?RemoveControllerSceneStackObjects@@YIXPAUControllerSceneStack@?%Z:\home\ilya\work\lr2_decomp\racers2\LEGO Racers 2\include\game/objects/gamemanager.h354913112@@PAX@Z` | 33.33% | Work in progress |
 | `0x0049b5d0` | `Application::LoadDisplayConfig` | 66.67% | Work in progress |
-| `0x0049b780` | `Application::SaveDisplayConfig` | 95.17% | Work in progress |
+| `0x0049b780` | `Application::SaveDisplayConfig` | 94.48% | Work in progress |
 | `0x0049b930` | `OnSavedDisplayConfigExit` | 100.00% | Verified exact |
 | `0x0049c460` | `FUN_0049c460` | 100.00% | Verified exact |
 | `0x004a2130` | `CharBuffer24::CharBuffer24(char const *)` | 100.00% | Verified exact |
@@ -1642,7 +1642,7 @@ measure runtime completeness.
 | `0x004ac100` | `DisplayRenderer::SetUnknownDrawPolicy` | 100.00% | Verified exact |
 | `0x004ac110` | `DisplayRenderer::GetTextureQuality` | 100.00% | Verified exact |
 | `0x004ac120` | `DisplayRenderer::UsesHardwareVertexProcessing` | 100.00% | Verified exact |
-| `0x004ac130` | `DisplayRenderer::Initialize` | 25.11% | Work in progress |
+| `0x004ac130` | `DisplayRenderer::Initialize` | 25.23% | Work in progress |
 | `0x004acd00` | `DisplayRenderer::ConfigureNvidiaWorkaround` | 12.61% | Work in progress |
 | `0x004acfb0` | `DisplayRenderer::CreateVertexBuffers` | 95.33% | Reviewed near match |
 | `0x004ad060` | `DisplayRenderer::Shutdown` | 87.41% | Work in progress |
@@ -2350,7 +2350,7 @@ measure runtime completeness.
 | `0x004e5ea0` | `LinkTextureStageRecord` | 100.00% | Verified exact |
 | `0x004e5eb0` | `AddTextureStageSubrecords` | 42.86% | Work in progress |
 | `0x004e5f30` | `ApplyTextureStagePlanForManager` | 100.00% | Verified exact |
-| `0x004e5f90` | `ApplyRendererTextureStagePlan` | 42.29% | Work in progress |
+| `0x004e5f90` | `ApplyRendererTextureStagePlan` | 41.52% | Work in progress |
 | `0x004e6360` | `RendererTextureStageManager::CopySubrecordGroupCacheEntry` | 100.00% | Verified exact |
 | `0x004e6380` | `DisplayRenderer::SupportsDotProduct3` | 22.22% | Work in progress |
 | `0x004e6610` | `?CopyControllerSceneTypeMask@@YIIPAUControllerSceneMaskService@?%Z:\home\ilya\work\lr2_decomp\racers2\LEGO Racers 2\include\game/objects/gamemanager.h354913112@@PAXPBUCharBuffer24@@PAI@Z` | 100.00% | Verified exact |
@@ -2711,7 +2711,7 @@ measure runtime completeness.
 | `0x004fbf90` | `ContactCacheController::UpdateContacts` | 100.00% | Verified exact |
 | `0x004fc050` | `ComputeSingleBodyContactImpulse` | 19.05% | Work in progress |
 | `0x004fc1f0` | `ComputeTwoBodyContactImpulse` | 12.16% | Work in progress |
-| `0x004fc4e0` | `ComputePenetrationCorrectionScale` | 48.89% | Work in progress |
+| `0x004fc4e0` | `ComputePenetrationCorrectionScale` | 53.33% | Work in progress |
 | `0x004fc530` | `ComputeContactSeparationWeights` | 100.00% | Verified exact |
 | `0x004fc580` | `SeparateContactBodies` | 71.08% | Work in progress |
 | `0x004fc680` | `SeparateContactFromStaticBody` | 32.81% | Work in progress |

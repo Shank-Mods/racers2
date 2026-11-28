@@ -426,7 +426,7 @@ static void __fastcall ReleaseSecondaryNpcPortraits(void*, void*, LegoS32);
 static const LegoS32* __stdcall GetSecondaryWorldSpeakers(LegoS32, LegoS32*);
 static LegoU32 __stdcall GetSecondaryVoiceMask(LegoS32);
 
-static void __fastcall SetSecondarySessionName(void*, void*, const GameControllerName*, LegoS32);
+void __fastcall SetSecondarySessionName(void*, void*, const GameControllerName*, LegoS32);
 static void __fastcall SetSecondarySessionCharacter(void*, void*, const LegoU32*, LegoU32, LegoS32);
 static void __fastcall SetSecondarySessionCar(void*, void*, const GameControllerItemBlock*, LegoS32, LegoS32);
 void __fastcall SetFoyerSceneTransition(GameObject*, void*, LegoU32);
@@ -1640,7 +1640,7 @@ static void __fastcall UnlockAllSecondaryBonusFlags(LegoU32* p_flags, void*)
 }
 
 // FUNCTION: LEGORACERS2 0x00410b60
-static void __fastcall SetSecondarySessionName(
+void __fastcall SetSecondarySessionName(
 	void* p_object,
 	void*,
 	const GameControllerName* p_name,

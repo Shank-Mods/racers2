@@ -24,5 +24,5 @@ def block(lines, tags):
 hi, hj = block(head, ["// STUB: LEGORACERS2 " + addr])
 ci, cj = block(cur, ["// STUB: LEGORACERS2 " + addr, "// FUNCTION: LEGORACERS2 " + addr])
 cur[ci:cj + 1] = head[hi:hj + 1]
-open(path, "w").write("\n".join(cur))
+open(path, "w", newline="\n").write("\n".join(cur))
 print("reverted", addr)
