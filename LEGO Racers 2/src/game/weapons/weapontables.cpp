@@ -22,6 +22,7 @@ void __fastcall InitializeWeaponNemesis(GameObject*, void*);
 void __fastcall InitializeWeaponShockwave(GameObject*, void*);
 void __fastcall InitializeWeaponThunderBall(GameObject*, void*);
 void __fastcall InitializeWeaponCorkscrew(GameObject*, void*);
+void __fastcall InitializeWeaponSlizer(GameObject*, void*);
 void __fastcall InitializeDiskSensor(GameObject*, void*);
 
 // One stop marker per missing slot function; the number is its retail address.
@@ -90,7 +91,6 @@ WEAPON_GUARD(0048a260)
 WEAPON_GUARD(0048a2b0)
 WEAPON_GUARD(0048a2f0)
 WEAPON_GUARD(0048a650)
-WEAPON_GUARD(0048b8d0)
 WEAPON_GUARD(0048ba20)
 WEAPON_GUARD(0048baa0)
 WEAPON_GUARD(0048bae0)
@@ -298,7 +298,7 @@ PhysicalLifecycleDispatch g_weaponCorkscrewLifecycleDispatch;
 
 // Weapon class Slizer: object table 0x00533c34, physical-state table 0x00533be4.
 static const WeaponSlotOverride g_weaponSlizerObjectOverrides[] = {
-	{0x10, (void*) &WeaponGuard_0048b8d0}, // 0x0048b8d0
+	{0x10, (void*) &InitializeWeaponSlizer}, // 0x0048b8d0
 	{0x14, (void*) &GameObjectBaseZero}, // 0x00403910
 	{0x18, (void*) &WeaponGuard_0048c060}, // 0x0048c060
 	{0x1c, (void*) &WeaponGuard_0048ba20}, // 0x0048ba20
