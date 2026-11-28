@@ -2,6 +2,7 @@
 #define LR2_EFFECTSYSTEMS_H
 
 #include "decomp.h"
+#include "game/objects/gamemanager.h"
 #include "math/vector3.h"
 #include "scene/effects/effectexplosions.h"
 #include "types.h"
@@ -59,7 +60,8 @@ struct EffectParticle {
 	LegoFloat m_unk0x34;              // 0x34, sprite batch argument
 	LegoFloat m_width;                // 0x38, sprite batch argument; smoke grows it
 	LegoFloat m_height;               // 0x3c, smoke grows it
-	undefined m_unk0x40[0x48 - 0x40]; // 0x40
+	LegoS32 m_rotationStep;           // 0x40, 0..255; flares set it from the screen position
+	undefined m_unk0x44[0x48 - 0x44]; // 0x44
 	LegoU32 m_unk0x48;                // 0x48, sprite batch argument
 	LegoFloat m_time;                 // 0x4c
 	LegoFloat m_duration;             // 0x50
@@ -301,9 +303,10 @@ DECOMP_SIZE_ASSERT(EffectFireworks, 0x14);
 // no PS2 name is mapped to its functions.
 struct EffectFlares {
 	struct Entry {
-		void* m_record;    // 0x00, particle pool record
-		LegoU32 m_unk0x04; // 0x04
-		undefined m_unk0x08[0x18 - 0x08];
+		void* m_record;       // 0x00, particle pool record
+		GameObject* m_object; // 0x04, object the flare follows, or NULL
+		Vector3 m_offset;     // 0x08, in the object's own axes
+		undefined m_unk0x14[0x18 - 0x14];
 	};
 
 	EffectFlares()
@@ -314,6 +317,7 @@ struct EffectFlares {
 	void Initialize();
 	void Shutdown();
 	void SetTextureLoaded(LegoS32 p_kind, LegoBool32 p_load);
+	void UpdateEntryPosition(Entry* p_entry);
 
 	const EffectSystemDispatch* m_vtable; // 0x00
 	Entry m_entries[0x100];               // 0x04
@@ -333,9 +337,16 @@ struct EffectFlameTrails {
 
 	const EffectSystemDispatch* m_vtable; // 0x00
 	LegoS32 m_trailCount;                 // 0x04
+	struct Point {
+		undefined m_unk0x00[0x1c]; // 0x00
+		LegoFloat m_life;          // 0x1c, seconds left; the update counts it down to zero
+	};
 	struct Trail {
-		undefined m_points[0x10][0x20]; // 0x00, sixteen 0x20-byte records with an empty constructor
-		undefined m_unk0x200[0x20];     // 0x200
+		Point m_points[0x10];             // 0x00, the constructor is empty
+		undefined4 m_unk0x200;            // 0x200
+		LegoS16 m_pointCount;             // 0x204
+		undefined m_unk0x206[0x218 - 0x206];
+		Trail* m_links[2];                // 0x218, other trails this one refers to
 	} m_trails[0x20];                     // 0x08
 	LegoS32 m_textures[8];                // 0x4408
 	RendererDrawPacketView* m_batch;      // 0x4428

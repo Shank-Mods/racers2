@@ -4,6 +4,7 @@
 #include "audio/sources/audiosourcetemplate.h"
 #include "core/debug/diagnostics.h"
 #include "memory/memoryheap.h"
+#include "math/matrix3.h"
 #include "physics/timing/simulationtiming.h"
 #include "render/buffers/rendererbufferdispatch.h"
 #include "render/core/renderer.h"
@@ -18,6 +19,7 @@
 #include "scene/scripts/foyerscenecirclepool.h"
 
 #include <new.h>
+#include <string.h>
 
 extern FoyerSceneCirclePool g_foyerSceneCirclePool;
 
@@ -43,7 +45,9 @@ LegoU32 __fastcall EffectSkidmarksUpdate(void*, void*);
 void __fastcall EffectSkidmarksDraw(void*, void*);
 void __fastcall EffectSkidmarksRender(void*, void*, LegoU32);
 LegoU32 __fastcall EffectFlaresUpdate(void*, void*);
+void __fastcall EffectFlaresDraw(void*, void*);
 void __fastcall EffectFlameTrailsDraw(void*, void*);
+LegoU32 __fastcall EffectFlameTrailsUpdate(void*, void*);
 void __fastcall GeyserObjectDraw(void*, void*);
 void __fastcall FireWorkDraw(void*, void*);
 struct CharacterCollisionParticleManager;
@@ -76,7 +80,7 @@ extern const EffectSystemDispatch g_effectSystemBaseDispatch = {
 // Retail table 0x00532f40.
 extern const EffectSystemDispatch g_effectFlameTrailsDispatch = {
 	&EffectFlameTrailsInitialize,
-	&UnfinishedEffectSystemSlot,
+	EFFECT_SLOT(&EffectFlameTrailsUpdate),
 	&EffectFlameTrailsDraw,
 	&UnfinishedEffectSystemSlot,
 	&EffectFlameTrailsShutdown
@@ -140,11 +144,14 @@ extern const EffectSystemDispatch g_effectDustPuffsDispatch = {
 	EFFECT_SLOT(&EffectDustPuffsRender),
 	&EffectDustPuffsShutdown
 };
+static void __fastcall EffectSystemNoOpOneArgument(void*, void*, LegoU32)
+{
+}
 extern const EffectSystemDispatch g_effectFlaresDispatch = {
 	&EffectFlaresInitialize,
 	EFFECT_SLOT(&EffectFlaresUpdate),
-	&UnfinishedEffectSystemSlot,
-	&UnfinishedEffectSystemSlot,
+	&EffectFlaresDraw,
+	EFFECT_SLOT(&EffectSystemNoOpOneArgument),
 	&EffectFlaresShutdown
 };
 
@@ -160,22 +167,28 @@ inline LegoFloat NextEffectRandom()
 
 // The draw slots do not draw: they queue the system on the renderer's first
 // sorted draw list (DisplayRenderer +0x7c) through that list's slot 0, with
-// kind 4 and a sort key. The list later calls the system's slot +0x0c.
+// kind 4 and a sort key. The list later calls the system's slot +0x0c. A
+// single particle record is queued with kind 2 instead.
 struct EffectDrawQueueDispatch {
 	void(__fastcall* m_insert)(RendererLookupTableState*, void*, LegoU32, LegoU32, LegoU32, LegoS32);
 };
 
-inline void QueueEffectDraw(void* p_object, LegoS32 p_sortKey)
+inline void QueueEffectDrawOfKind(LegoU32 p_kind, void* p_object, LegoS32 p_sortKey)
 {
 	RendererLookupTableState* queue = g_displayRenderer->m_drawLookupTables[0];
 	DecompThiscallVoid(
 		&((const EffectDrawQueueDispatch*) queue->m_vtable)->m_insert,
 		queue,
-		4,
+		p_kind,
 		0,
 		(LegoU32) p_object,
 		p_sortKey
 	);
+}
+
+inline void QueueEffectDraw(void* p_object, LegoS32 p_sortKey)
+{
+	QueueEffectDrawOfKind(4, p_object, p_sortKey);
 }
 
 // Starts a sprite batch from a particle record's own settings: words +0x20
@@ -804,6 +817,66 @@ void __fastcall EffectFlaresInitialize(void* p_object, void*)
 	((EffectFlares*) p_object)->Initialize();
 }
 
+// Advances the flame animation frame, ages every trail point, and removes
+// trails whose points have all expired. A removed trail is overwritten by
+// the last one; links to the removed trail are cleared and links to the
+// moved one are redirected.
+// Retail 0x00476090. Not annotated: the address is missing from the tracked function
+// inventory (see docs/fork-notes.md).
+LegoU32 __fastcall EffectFlameTrailsUpdate(void* p_object, void*)
+{
+	EffectFlameTrails* trails = (EffectFlameTrails*) p_object;
+	LegoFloat step = g_simulationStepSeconds;
+	trails->m_frame += trails->m_frameStep;
+	if (trails->m_frame >= trails->m_frameLimit) {
+		trails->m_frame -= trails->m_frameLimit;
+	}
+	trails->m_batch->m_defaults.m_slots[0].m_mask = (LegoU16) trails->m_textures[trails->m_frame >> 16];
+
+	EffectFlameTrails::Trail* trail = trails->m_trails;
+	for (LegoS32 index = 0; index < trails->m_trailCount; index++, trail++) {
+		LegoU32 alive = 0;
+		for (LegoS32 point = 0; point < trail->m_pointCount; point++) {
+			LegoFloat* life = &trail->m_points[point].m_life;
+			*life -= step;
+			if (*(LegoU32*) life & 0x80000000) {
+				*(LegoU32*) life = 0;
+			}
+			alive |= *(LegoU32*) life;
+		}
+		if (alive != 0) {
+			continue;
+		}
+		LegoS32 count = trails->m_trailCount;
+		if (count > 1) {
+			EffectFlameTrails::Trail* last = &trails->m_trails[count - 1];
+			EffectFlameTrails::Trail* other = trails->m_trails;
+			for (LegoS32 scan = 0; scan < trails->m_trailCount; scan++, other++) {
+				if (other == trail) {
+					continue;
+				}
+				if (other->m_links[0] == trail) {
+					other->m_links[0] = NULL;
+				}
+				else if (other->m_links[0] == last) {
+					other->m_links[0] = trail;
+				}
+				if (other->m_links[1] == trail) {
+					other->m_links[1] = NULL;
+				}
+				else if (other->m_links[1] == last) {
+					other->m_links[1] = trail;
+				}
+			}
+			memcpy(trail, last, sizeof(EffectFlameTrails::Trail));
+		}
+		trails->m_trailCount--;
+		index--;
+		trail--;
+	}
+	return 1;
+}
+
 // STUB: LEGORACERS2 0x004761e0
 void __fastcall EffectFlameTrailsDraw(void* p_object, void*)
 {
@@ -824,7 +897,7 @@ void EffectFlares::Initialize()
 	m_unk0x1814 = 0;
 	for (LegoS32 index = 0; index < 0x100; index++) {
 		m_entries[index].m_record = NULL;
-		m_entries[index].m_unk0x04 = 0;
+		m_entries[index].m_object = NULL;
 	}
 }
 
@@ -861,6 +934,36 @@ LegoU32 __fastcall EffectFlaresUpdate(void* p_object, void*)
 	return 1;
 }
 
+// Moves every attached flare to its object, gives each flare a rotation step
+// (0..255) from its projected position, and queues its particle record for
+// drawing (kind 2).
+// STUB: LEGORACERS2 0x00476ff0
+void __fastcall EffectFlaresDraw(void* p_object, void*)
+{
+	EffectFlares* flares = (EffectFlares*) p_object;
+	if (flares->m_count == 0) {
+		return;
+	}
+	EffectFlares::Entry* entry = flares->m_entries;
+	const RendererMainDispatch* renderer = (const RendererMainDispatch*) g_displayRenderer->m_vtable;
+	DecompThiscallVoid(&renderer->m_updateTransformCache, g_displayRenderer);
+	for (LegoS32 index = 0; index != flares->m_count; index++, entry++) {
+		EffectParticle* record = (EffectParticle*) entry->m_record;
+		if (record == NULL) {
+			continue;
+		}
+		if (entry->m_object != NULL) {
+			flares->UpdateEntryPosition(entry);
+		}
+		Vector3 projected;
+		renderer = (const RendererMainDispatch*) g_displayRenderer->m_vtable;
+		DecompThiscall(&renderer->m_transformProjectedPoint, g_displayRenderer, &record->m_position, &projected);
+		LegoFloat turn = (projected.m_y + projected.m_x) * 3.14159274f * 0.5f * (256.0f / (3.14159274f + 3.14159274f));
+		record->m_rotationStep = (LegoS32) turn & 0xff;
+		QueueEffectDrawOfKind(2, record, GetModelPointSortKey(g_displayRenderer, NULL, &record->m_position));
+	}
+}
+
 // Loads or releases one of the three flare textures.
 // STUB: LEGORACERS2 0x004770d0
 void EffectFlares::SetTextureLoaded(LegoS32 p_kind, LegoBool32 p_load)
@@ -894,6 +997,27 @@ void EffectFlares::SetTextureLoaded(LegoS32 p_kind, LegoBool32 p_load)
 	else {
 		g_displayRenderer->ReleaseTextureResourceReference(m_textures[p_kind], 1);
 	}
+}
+
+// Places a flare at its object's position plus the entry's offset turned by
+// the object's orientation. The orientation and position are read from the
+// object's +0x48 pointer at +0x8c and +0x9c.
+// STUB: LEGORACERS2 0x00477440
+void EffectFlares::UpdateEntryPosition(Entry* p_entry)
+{
+	Vector3 offset = p_entry->m_offset;
+	LegoU8* body = (LegoU8*) p_entry->m_object->m_unk0x48;
+	Matrix3 orientation;
+	orientation.FUN_004a4d30((const LegoFloat*) (body + 0x8c));
+	offset.FUN_004a4e00(&orientation);
+	body = (LegoU8*) p_entry->m_object->m_unk0x48;
+	const Vector3* origin = (const Vector3*) (body + 0x9c);
+	EffectParticle* record = (EffectParticle*) p_entry->m_record;
+	Vector3 position;
+	position.m_x = offset.m_x + origin->m_x;
+	position.m_y = offset.m_y + origin->m_y;
+	position.m_z = offset.m_z + origin->m_z;
+	record->m_position = position;
 }
 
 // Retail sets the abstract base table first and calls the compiler's array

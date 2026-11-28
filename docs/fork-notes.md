@@ -223,15 +223,18 @@ Roughly from smallest to largest:
   an update counter where smoke and sparkles use it as a float timer.
   `EffectRandomVectors` holds a shared wind (current at +0x00, previous at
   +0x0c) that the smoke update applies to every particle.
-- Effect slots still guarded (2026-11-28): flares draw (`0x00476ff0`) and
-  +0x0c; flame trail update (`0x00476090`) and render (`0x00476220`); geyser
-  update (`0x00477830`), +0x0c and shutdown (`0x004777a0`); firework update
-  (`0x00474e70`) and +0x0c; explosion pool 0 update (`0x004711b0`); burst
-  update, draw and +0x0c; quad set update and draw; boulder update, draw and
-  +0x0c; flash draw (`0x00472ff0`); the wind update (`0x0047b260`) and the
-  0x684-byte effect's update (`0x0046fb50`). The routines other code calls
-  to start an effect (add smoke, add a skid mark, start an explosion and so
-  on) are not table slots and none is recovered here.
+- Effect slots still guarded (2026-11-28): flame trail render
+  (`0x00476220`, 1,184 bytes); geyser update (`0x00477830`), +0x0c
+  (`0x00477f50`) and shutdown (`0x004777a0`); firework update (`0x00474e70`)
+  and +0x0c (`0x00475900`); burst update (`0x004714d0`), draw (`0x004715d0`)
+  and +0x0c (`0x004716e0`); quad set update (`0x00471bc0`) and draw
+  (`0x00471c30`); boulder update (`0x004721b0`), draw (`0x00472490`) and
+  +0x0c (`0x004724d0`); flash draw (`0x00472ff0`); the boulder model object's
+  three slots; and the 0x684-byte effect's update (`0x0046fb50`). Smoke,
+  sparkles, dust puffs, skid marks and flares have every table slot
+  recovered, and the flame trails lack only the render. The routines other
+  code calls to start an effect (add smoke, add a skid mark, start an
+  explosion and so on) are not table slots and none is recovered here.
 - Fold flips: `RendererZeroPair::RendererZeroPair` (`0x004abe90`) vanished
   from the report when unrelated code was added, because the linker folded it
   with an identical body in another file and kept the other symbol. It is now
