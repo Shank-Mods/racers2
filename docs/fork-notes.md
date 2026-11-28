@@ -1,0 +1,140 @@
+# Fork notes
+
+Working notes for this continuation of
+[leadpogrommer/racers2](https://github.com/leadpogrommer/racers2). They cover
+what the fork changed, how to set it up, and what was learned along the way.
+They do not replace `AGENTS.md`, `CONTRIBUTING.md` or `docs/compiler.md`; read
+those first.
+
+## History
+
+Upstream stopped at `b06809c` (2026-10-20): 833 implemented, 784 exact. The
+fork's `master` is that commit plus the following, merged without conflicts:
+
+| Work | Result |
+| --- | --- |
+| Two exact matches, then two near-match batches | Mechanical code-generation fixes (statement order, signedness, redundant masks) |
+| Overlay manager and game controller storage | The globals are now addressed directly, as the original does, instead of through a reference |
+| String and float sweep | 111 strings and 73 floats verified byte for byte in both executables |
+| Callback tables | Nine tables labelled, unlocking their constructors and destructors |
+| Brick entry layout | `m_nameId` (0x84) and `m_category` (0x88) were swapped |
+| 29 small helpers, 19 empty functions | Exact matches; empty bodies recorded as folded |
+| Draft fixes | `ResetTextureStageMipFilters` (was setting the wrong stage state), saved-game copy length, `AttachCollisionProxy`, `AllocateRecord` and others |
+| North American executable | `tools/originals.py`; see `docs/compiler.md#supported-executables` |
+| PS2 name map | `research/ps2-symbols/`, `tools/ps2/`, `docs/ps2-symbols.md` |
+
+Result: 959 implemented, 911 exact, 48 reviewed near matches. Datacmp's
+baseline is **27** issues (18 before the nine callback tables were
+labelled). Treat any change from 27 as something to explain.
+
+The branch `experimental-thiscall` is **not** merged. It adds
+`DecompThiscall` / `DecompThiscallVoid` to `util/decomp.h` and reaches 971
+implemented (923 exact), but it changes how dispatch-table calls are written,
+which is a project-wide convention decision. See "The extra `xor edx, edx`"
+below.
+
+## Setup on Linux (Wine)
+
+The README commands work, with these additions that were needed on a fresh
+Debian/Ubuntu machine:
+
+- Wine crashed with `free(): invalid pointer` until a runtime directory
+  existed: `mkdir -p /run/user/$(id -u)` and export `XDG_RUNTIME_DIR` to it.
+  `WINEDEBUG=-all` keeps the output readable.
+- DirectX 8 `--mode sdk` failed on Linux (case-sensitive `Include`/`Lib`
+  folders, then a missing `DIDFT_OPTIONAL`). `--mode wine` works. It needs
+  `libwine-dev` for **both** i386 and amd64:
+
+  ```sh
+  python tools/directx8.py --mode wine --output-dir build/config/directx8 \
+    --wine-include /usr/include/wine/wine/windows \
+    --wine-lib /usr/lib/i386-linux-gnu/wine/i386-windows \
+    --d3dx8-library <sdk>/lib/d3dx8.lib --directshow-sdk-root <sdk>
+  python tools/build.py --directx8-config build/config/directx8/directx8-config.json \
+    --shfolder-lib /usr/lib/i386-linux-gnu/wine/i386-windows/libshfolder.a
+  ```
+
+On Windows none of this applies; use the README's native CMake path.
+
+## Which executable
+
+Either release works; setup reports which one it found. The European build
+is upstream's reference and the one `function-inventory.csv` was generated
+from. The North American build has identical code except one function: the
+region flag at `0x00486a70` returns 1 (EU `0x00473140` returns 0). It is
+reached through application dispatch slot `+0x7c` (table `0x00534994`) and
+selects `BASLUS-20042` vs `BESLES-50443` and 1 vs 8 languages. Every
+documented score is the same against both.
+
+## Helper scripts (`tools/fork/`)
+
+Small, unpolished tools used for the batches above. They find the repository
+and the configured executable themselves, so run them from anywhere.
+
+| Script | Use |
+| --- | --- |
+| `compare_progress.py` | After `compare.py`: which documented functions dropped or rose, and whether all "Verified exact" rows are still 100%. Run before every commit. |
+| `update_progress.py` | Rewrite the score column of `docs/progress.md` from the last report. |
+| `promote.py 0x...` | `// STUB:` → `// FUNCTION:` by address. |
+| `edit_function.py file 0x... old new` | Replace text inside one STUB only, and promote it. |
+| `revert_function.py file 0x...` | Put one function back to its committed version. |
+| `place.py` | Library function: insert blocks in address order (decomplint requires it). |
+| `find_tiny.py [out.json]` | List unannotated getters, setters, bare `ret` and tail jumps, with the likely source file and PS2 name. |
+| `sweep_constants.py [out.json]` | Find unmapped strings and floats used by drafts, verified in both executables. |
+
+## Lessons learned
+
+**Check the whole report, not just your function.** The linker runs with
+`/opt:noref,icf`. Identical code folding means changing one function can make
+another one start or stop being merged with a neighbour, so unrelated scores
+move. `compare_progress.py` catches this. A function that only reaches 100%
+because the linker folded it into something else (for example
+`FoyerManagerInitialize`, `0x43a3c0`) is not a real match; leave it a STUB.
+
+**Folded functions.** When the original linker merged identical bodies, the
+match is recorded in `reccmp/folded-functions.csv` with a
+`// FUNCTION: ... FOLDED` annotation. The check requires the body length to
+equal the size in `function-sizes.csv` and the bytes to match exactly.
+
+**The extra `xor edx, edx`.** Drafts call dispatch-table slots through a
+fastcall bridge that stands in for `__thiscall`, passing `NULL` as the second
+argument. The original passes nothing, so the rebuild has one extra
+instruction per call. 836 drafts contain it; 97 differ *only* by it; 380
+drafts have 1,024 such calls. Forwarding EDX made eight functions worse, and
+leaving EDX uninitialised added stack use, so both were abandoned. The
+`experimental-thiscall` branch calls the slot through a pointer to member
+function instead, which VC6 compiles to a true thiscall. It works, but it
+should be adopted (or not) as a convention for the whole project.
+
+**Other recurring differences**, in rough order of how often they fixed a
+near match: statement order; signed vs unsigned comparisons; redundant `& 31`
+masks on shift counts; addressing a global directly vs through a reference;
+volatile reads; and constants at unmapped addresses (the sweep). Several
+attempts made things worse and were reverted; when that happens, revert and
+move on.
+
+**Data labels.** Adding a string that has a duplicate elsewhere in the
+executable can move a datacmp alias (`0x5446f8 blue_peg_tile` did). Check for
+duplicates before adding.
+
+**decomplint.** Comments must go *above* the annotation, not between it and
+the function, and functions in a file must be in ascending address order.
+
+**PS2 names are hints.** The map is graded high/medium/low. High means a
+shared constant or string ties the two functions together; low is call-graph
+voting only. Use the names to understand code, and check behaviour against the
+PC binary before renaming anything.
+
+## Open directions
+
+Roughly from smallest to largest:
+
+- Remaining near matches and drafts within a few instructions of exact.
+- About 500 dynamic initializers generated from header constants, plus about
+  60 others.
+- The thiscall convention (above).
+- About 40 placeholders on the New Game path; the PS2 map identifies 28 of
+  them (for example `RaceManager::RestartRace`, `NextRace`, `QuitRace`,
+  `GameManager::CreateInGameManagers`).
+- A playable race. This needs testing on a real machine with the game
+  installed.

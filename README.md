@@ -1,5 +1,32 @@
 # LEGO Racers 2 decompilation
 
+> **About this fork.** This is a continuation of
+> [leadpogrommer/racers2](https://github.com/leadpogrommer/racers2), whose
+> author did all of the original work: the toolchain identification, build
+> system, verification tools and the first 833 matched functions. Upstream has
+> been quiet since 2026-10-20 (`b06809c`), so work continues here. It is the
+> same project under the same license (LGPL-3.0, see `LICENSE`), and changes
+> are offered back upstream if it becomes active again.
+>
+> This fork adds, on top of upstream `b06809c`:
+>
+> - **959 implemented functions (911 exact, 48 reviewed near matches)**, up
+>   from 833 (784 exact). Every one passes the same reccmp guard as upstream.
+> - Fixes for several draft functions that behaved differently from the
+>   original (wrong texture-stage setting, saved-game copy length, brick entry
+>   field order and others).
+> - 111 strings, 73 float constants, nine callback tables and 19 empty
+>   functions recorded as verified data.
+> - Support for the **North American** executable alongside the European one
+>   ([details](docs/compiler.md#supported-executables)).
+> - A name map from the PS2 release's symbol table to 735 PC functions
+>   ([details](docs/ps2-symbols.md)).
+>
+> The status paragraphs below are upstream's text from the time of the fork.
+> Current figures are in [progress](docs/progress.md); notes for contributors
+> are in [fork notes](docs/fork-notes.md). As before, **no game files,
+> executables or disc contents are included**: you need your own copy.
+
 A matching decompilation of the 2001 Windows game, bootstrapped from
 [isledecomp/racers](https://github.com/isledecomp/racers) and
 [reccmp](https://github.com/isledecomp/reccmp). The original installation and
