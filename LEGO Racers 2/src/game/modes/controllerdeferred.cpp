@@ -56,11 +56,6 @@ void __fastcall RefreshControllerSelection(GameController*, void*)
 {
 	UnfinishedControllerFunction(0x004091e0);
 }
-// STUB: LEGORACERS2 0x004092d0
-void __fastcall BuildControllerSelectionWidgets(GameController*, void*)
-{
-	UnfinishedControllerFunction(0x004092d0);
-}
 // STUB: LEGORACERS2 0x00409440
 void __fastcall UpdateControllerScene(GameController*, void*)
 {

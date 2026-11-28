@@ -35,7 +35,7 @@ void __fastcall InitializeControllerSelectionProgress(void*, void*, LegoU32);   
 void __fastcall UpdateControllerSelectionProgress(void*, void*, LegoU32);                         // 4339e0
 void __fastcall SetControllerSelectionProgressValue(void*, void*, LegoFloat);                     // 502a10
 void __fastcall LoadControllerSceneResources(GameController*, void*, LegoU32);                    // 40a170
-void __fastcall BuildControllerSelectionWidgets(GameController*, void*);                          // 4092d0
+void __fastcall CreateControllerCameras(GameController*, void*);                                  // 4092d0
 void __fastcall ConfigureControllerSelectionLayout(GameController*, void*, LegoFloat, LegoFloat); // 408bf0
 void* __cdecl GetControllerTaskManager();                                                         // 45ba20
 void* __fastcall BuildControllerModeTemplate(GameController*, void*, LegoS32);                    // 408910
@@ -154,7 +154,7 @@ void __fastcall PrepareControllerSelection(GameController* p_controller, void*)
 	LoadControllerSceneResources(p_controller, NULL, 0);
 	SetControllerSelectionProgressValue(selectionProgress, NULL, 0.05f);
 	UpdateControllerSelectionProgress(selectionProgress, NULL, 0);
-	BuildControllerSelectionWidgets(p_controller, NULL);
+	CreateControllerCameras(p_controller, NULL);
 	SetControllerSelectionProgressValue(selectionProgress, NULL, 0.06f);
 	UpdateControllerSelectionProgress(selectionProgress, NULL, 0);
 	ConfigureControllerSelectionLayout(p_controller, NULL, 0.06f, 0.2f);
@@ -222,7 +222,7 @@ DECOMP_SIZE_ASSERT(GameControllerSceneChildrenView, 0x0c);
 // STUB: LEGORACERS2 0x004095b0
 void __fastcall PrepareControllerSceneChildren(GameController* p_controller, void*)
 {
-	GameControllerSceneChildrenView* view = (GameControllerSceneChildrenView*) &p_controller->m_unk0xe4;
+	GameControllerSceneChildrenView* view = (GameControllerSceneChildrenView*) p_controller->m_cameras;
 	for (LegoS32 index = 0; index < 3; ++index) {
 		GameObject* child = view->m_children[index];
 		if (child != NULL) {

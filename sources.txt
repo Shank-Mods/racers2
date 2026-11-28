@@ -446,6 +446,7 @@ LEGO Racers 2/src/game/controller/gamecontrollerupdate.cpp
 LEGO Racers 2/src/game/controller/gamecontrollerremove.cpp
 LEGO Racers 2/src/game/controller/gamecontrollersceneresources.cpp
 LEGO Racers 2/src/game/controller/gamecontrollerhelpers.cpp
+LEGO Racers 2/src/game/controller/gamecontrollercameras.cpp
 LEGO Racers 2/src/game/controller/gamecontrollerresourcecallbacks.cpp
 LEGO Racers 2/src/game/save/gamecontrollersaverecords.cpp
 LEGO Racers 2/src/frontend/menu/controllerstartupscene.cpp

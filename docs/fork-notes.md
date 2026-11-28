@@ -158,13 +158,20 @@ Roughly from smallest to largest:
   60 others.
 - Converting the remaining old-style dispatch calls to `DecompThiscall`.
 - New Game progress (2026-11-28): `StorySession` (`game/session/storysession.cpp`)
-  now covers the adventure reset and start (`0x00410a30`, `0x004110e0`,
-  `0x00411110`, `0x00411670`). Choosing 1 Player on Windows now stops at the
-  next guard, `0x004092d0` `BuildControllerSelectionWidgets`, which sets up
-  one to three viewports through the unrecovered `0x00408a10` and sits in the
-  PS2 `cGameManager` cluster (`CreateInGameManagers`, `DestroyCameras`). The
-  guards append their address to `%TEMP%\lr2-unfinished.log`.
-  `tools/fork/disasm.py` prints a named disassembly of any original function.
+  covers the adventure reset and start (`0x00410a30`, `0x004110e0`,
+  `0x00411110`, `0x00411670`), and `game/controller/gamecontrollercameras.cpp`
+  creates the in-game cameras (`0x00408a10`, `0x004092d0`: one full-screen
+  view, or two split views plus a full-screen one). Both camera functions run
+  but are unreviewed STUBs (43% and 66%). Choosing 1 Player on Windows now
+  stops at `0x00408bf0`, PS2 `cGameManager::CreateInGameManagers` (1,418
+  bytes). Its unrecovered callees are `0x00496760`
+  (`BonusGameManager::InitialiseObject`, 1,712 bytes), `0x0043c9d0`
+  (`CollisionSFXManager::InitialiseObject`, 688), `0x0048fdd0` (160),
+  `0x00470c80` (48), `0x00401020` (48) and `0x00401410` (16).
+  The guards append their address to `%TEMP%\lr2-unfinished.log`;
+  `tools/fork/run_game.ps1` launches the rebuild correctly and records its
+  exit code; `tools/fork/disasm.py` prints a named disassembly of any original
+  function.
 - About 40 placeholders on the New Game path; the PS2 map identifies 28 of
   them (for example `RaceManager::RestartRace`, `NextRace`, `QuitRace`,
   `GameManager::CreateInGameManagers`).

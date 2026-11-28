@@ -114,9 +114,7 @@ struct GameController : GameObject {
 	void* m_unk0xd8;
 	LegoU32 m_unk0xdc;
 	LegoS32 m_unk0xe0;
-	LegoU32 m_unk0xe4;
-	LegoU32 m_unk0xe8;
-	LegoU32 m_unk0xec;
+	GameObject* m_cameras[3]; // 0xe4, created at 0x00408a10
 	InputController* m_controllers[8]; // 0xf0
 	void* m_playerProfiles[8];         // 0x110
 	undefined m_unk0x130[4];

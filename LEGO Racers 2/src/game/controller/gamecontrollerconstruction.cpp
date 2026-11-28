@@ -107,9 +107,9 @@ GameController::GameController(GameObjectTemplate* p_template) : GameObject(0x90
 		}
 	}
 	m_vtable = &g_gameControllerDispatch.m_base;
-	m_unk0xe4 = 0;
-	m_unk0xe8 = 0;
-	m_unk0xec = 0;
+	m_cameras[0] = NULL;
+	m_cameras[1] = NULL;
+	m_cameras[2] = NULL;
 }
 
 // FUNCTION: LEGORACERS2 0x00407240
