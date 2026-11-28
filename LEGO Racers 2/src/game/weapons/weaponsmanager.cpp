@@ -32,6 +32,8 @@ void __fastcall WeaponsManagerInitialize(GameObject*, void*);
 void __fastcall WeaponsManagerRemove(GameObject*, void*);
 void __fastcall WeaponPickupBandRendererInitialize(void*, void*);
 LegoU32 __fastcall WeaponPickupBandRendererUpdate(void*, void*);
+void __fastcall BonusPickupRendererInitialize(void*, void*);
+LegoU32 __fastcall BonusPickupRendererUpdate(void*, void*);
 // Unfinished boundary; see controllerdeferred.cpp. Builds the shell's draw
 // packet: (packet out, material, texture, detail, two floats).
 void __fastcall BuildRendererShellPacket(
@@ -97,8 +99,8 @@ static const WeaponsManagerPartSlot g_weaponPickupBandDispatch[5] = {
 	&UnfinishedWeaponPickupBandSlot
 };
 static const WeaponsManagerPartSlot g_weaponsManagerPartDispatch[6] = {
-	&UnfinishedWeaponsManagerPartSlot,
-	&UnfinishedWeaponsManagerPartSlot,
+	&BonusPickupRendererInitialize,
+	(WeaponsManagerPartSlot) &BonusPickupRendererUpdate,
 	&UnfinishedWeaponsManagerPartSlot,
 	&UnfinishedWeaponsManagerPartSlot,
 	&UnfinishedWeaponsManagerPartSlot,
@@ -120,10 +122,10 @@ WeaponsManager::WeaponsManager(GameObjectTemplate* p_template) : GameObject(0x70
 	m_pickupBands.m_shellTexture = -1;
 	m_pickupBands.m_shellPacket = NULL;
 	m_pickupBands.m_vtable = g_weaponPickupBandDispatch;
-	m_unk0x2fc = -1;
-	m_unk0x300 = -1;
-	m_unk0x36c = 0;
-	m_unk0x2f8.m_vtable = g_weaponsManagerPartDispatch;
+	m_bonusPickup.m_material = -1;
+	m_bonusPickup.m_texture = -1;
+	m_bonusPickup.m_packet = NULL;
+	m_bonusPickup.m_vtable = g_weaponsManagerPartDispatch;
 	m_unk0x394 = 0;
 	m_vtable = &g_weaponsManagerDispatch;
 }
@@ -164,7 +166,7 @@ void WeaponsManager::Initialize()
 {
 	if ((m_flags & 0x800000) == 0) {
 		DecompThiscallVoid(&m_pickupBands.m_vtable[0], &m_pickupBands);
-		DecompThiscallVoid(&m_unk0x2f8.m_vtable[0], &m_unk0x2f8);
+		DecompThiscallVoid(&m_bonusPickup.m_vtable[0], &m_bonusPickup);
 		m_weaponCount = 0;
 		CreateAllWeapons();
 	}
@@ -196,7 +198,7 @@ void WeaponsManager::Remove()
 	}
 	GameObject::Remove();
 	DestroyAllWeapons();
-	DecompThiscallVoid(&m_unk0x2f8.m_vtable[4], &m_unk0x2f8);
+	DecompThiscallVoid(&m_bonusPickup.m_vtable[4], &m_bonusPickup);
 	DecompThiscallVoid(&m_pickupBands.m_vtable[4], &m_pickupBands);
 }
 
@@ -241,7 +243,7 @@ void WeaponsManager::CreateAllWeapons()
 #undef CREATE_WEAPONS
 
 // Destroys every weapon object, last first.
-// STUB: LEGORACERS2 0x00490570
+// FUNCTION: LEGORACERS2 0x00490570
 void WeaponsManager::DestroyAllWeapons()
 {
 	for (LegoS32 index = m_weaponCount - 1; index >= 0; index--) {
@@ -478,5 +480,120 @@ LegoU32 WeaponPickupBandRenderer::Update()
 	m_shellColor[3] = bytes[3] * (1.0f / 255.0f);
 	m_shellScaleA = (LegoFloat) sin(m_shellRotation.m_y) * 0.25f + 0.75f;
 	m_shellScaleB = (LegoFloat) cos(m_shellRotation.m_y) * 0.25f + 0.75f;
+	return 1;
+}
+
+void __fastcall BonusPickupRendererInitialize(void* p_object, void*)
+{
+	((BonusPickupRenderer*) p_object)->Initialize();
+}
+
+// Loads the material (mode 2, all colours zero, mode factor 0.5) and texture,
+// builds a sphere and stretches it to 1.5 x 0.8 x 1.5, then runs the update
+// once.
+// Retail 0x00491220. Not annotated: the address is missing from the tracked function
+// inventory (see docs/fork-notes.md).
+void BonusPickupRenderer::Initialize()
+{
+	m_hue = 0xb40000;
+	m_rotation.m_x = 0.0f;
+	m_rotation.m_y = 0.0f;
+	m_rotation.m_z = 0.0f;
+	m_hueStep = 0x1680000 / (LegoS32) (g_simulationFrameRate * 5);
+	LegoFloat perUpdate = 1.0f / (LegoFloat) (LegoS32) (g_simulationFrameRate + g_simulationFrameRate);
+	m_rotationStep.m_x = 0.0f * perUpdate;
+	m_rotationStep.m_y = (3.14159274f + 3.14159274f) * perUpdate;
+	m_rotationStep.m_z = 3.14159274f * perUpdate;
+
+	RendererAuxiliaryResourceRecord record;
+	for (LegoS32 component = 0; component < 4; component++) {
+		record.m_color0[component] = 0.0f;
+		record.m_color1[component] = 0.0f;
+		record.m_color2[component] = 0.0f;
+		record.m_scaledColor1[component] = 0.0f;
+	}
+	record.m_path[0] = 0;
+	record.m_callback = NULL;
+	record.m_power = 0.0f;
+	record.m_modeFactor = 0.5f;
+	record.m_mode = 2;
+	m_material = g_displayRenderer->AcquireAuxiliaryResource(&record, 0);
+	m_materialRecord = g_displayRenderer->GetAuxiliaryResource(m_material);
+	m_texture =
+		g_displayRenderer->CreateTextureResource("game data\\common\\textures\\bonus game pickup.tga", 0, -1, 1, 1);
+	BuildRendererShellPacket(
+		g_displayRenderer,
+		NULL,
+		&m_packet,
+		m_material,
+		m_texture,
+		g_displayRenderer->m_unk0x4d0 >= 5 ? 8 : 6,
+		1.34f,
+		2.5f
+	);
+
+	RendererVertexBuffer* vertices = m_packet->m_vertices;
+	const RendererVertexBufferDispatch* dispatch = (const RendererVertexBufferDispatch*) vertices->m_vtable;
+	if (DecompThiscall(&dispatch->m_lock, vertices, 0, 0, 0, 0) == 1) {
+		dispatch = (const RendererVertexBufferDispatch*) vertices->m_vtable;
+		DecompThiscallVoid(&dispatch->m_setCursor, vertices, 0);
+		dispatch = (const RendererVertexBufferDispatch*) vertices->m_vtable;
+		for (LegoS32 remaining = (LegoS32) DecompThiscall(&dispatch->m_getCount, vertices); remaining > 0; remaining--) {
+			dispatch = (const RendererVertexBufferDispatch*) vertices->m_vtable;
+			DecompThiscall(&dispatch->m_getCurrentPosition, vertices)->m_x *= 1.5f;
+			dispatch = (const RendererVertexBufferDispatch*) vertices->m_vtable;
+			DecompThiscall(&dispatch->m_getCurrentPosition, vertices)->m_y *= 0.8f;
+			dispatch = (const RendererVertexBufferDispatch*) vertices->m_vtable;
+			DecompThiscall(&dispatch->m_getCurrentPosition, vertices)->m_z *= 1.5f;
+			dispatch = (const RendererVertexBufferDispatch*) vertices->m_vtable;
+			DecompThiscallVoid(&dispatch->m_advanceCursor, vertices);
+		}
+		dispatch = (const RendererVertexBufferDispatch*) vertices->m_vtable;
+		DecompThiscallVoid(&dispatch->m_unlock, vertices, 1);
+	}
+	const RendererMainDispatch* renderer = (const RendererMainDispatch*) g_displayRenderer->m_vtable;
+	DecompThiscallVoid(&renderer->m_prepareDrawPlan, g_displayRenderer, (RendererStagePlanRequest*) m_packet);
+	DecompThiscall((LegoU32(__fastcall* const*)(void*, void*)) &m_vtable[1], this);
+}
+
+LegoU32 __fastcall BonusPickupRendererUpdate(void* p_object, void*)
+{
+	return ((BonusPickupRenderer*) p_object)->Update();
+}
+
+// Advances the hue and rotation, rebuilds both matrices and both colours.
+// Retail 0x004914b0. Not annotated: the address is missing from the tracked function
+// inventory (see docs/fork-notes.md).
+LegoU32 BonusPickupRenderer::Update()
+{
+	m_hue += m_hueStep;
+	if (m_hue >= 0x1680000) {
+		m_hue -= 0x1680000;
+	}
+	LegoS32 opposite = m_hue + 0xb40000;
+	if (opposite >= 0x1680000) {
+		opposite -= 0x1680000;
+	}
+	m_rotation.m_x += m_rotationStep.m_x;
+	m_rotation.m_y += m_rotationStep.m_y;
+	m_rotation.m_z += m_rotationStep.m_z;
+	m_matrix.FUN_004a4f60(&m_rotation.m_x);
+	LegoFloat mirrored[3];
+	mirrored[0] = m_rotation.m_x;
+	mirrored[1] = -m_rotation.m_y;
+	mirrored[2] = m_rotation.m_z;
+	m_mirroredMatrix.FUN_004a4f60(mirrored);
+
+	LegoU32 color;
+	LegoU8* bytes = (LegoU8*) BuildAnimationHueColor(&color, m_hue >> 16, 0x3ff, 0x3ff);
+	m_color[0] = bytes[2] * (1.0f / 255.0f);
+	m_color[1] = bytes[1] * (1.0f / 255.0f);
+	m_color[2] = bytes[0] * (1.0f / 255.0f);
+	m_color[3] = bytes[3] * (1.0f / 255.0f);
+	bytes = (LegoU8*) BuildAnimationHueColor(&color, opposite >> 16, 0x3ff, 0x3ff);
+	m_oppositeColor[0] = bytes[2] * (1.0f / 255.0f);
+	m_oppositeColor[1] = bytes[1] * (1.0f / 255.0f);
+	m_oppositeColor[2] = bytes[0] * (1.0f / 255.0f);
+	m_oppositeColor[3] = bytes[3] * (1.0f / 255.0f);
 	return 1;
 }

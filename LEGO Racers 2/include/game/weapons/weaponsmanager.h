@@ -51,6 +51,29 @@ struct WeaponPickupBandRenderer {
 };
 DECOMP_SIZE_ASSERT(WeaponPickupBandRenderer, 0xd8);
 
+// Draws the bonus game pickup: a flattened sphere ("bonus game pickup.tga")
+// that spins and cycles through two opposite hues. Table 0x005341a4; no PS2
+// name is mapped, so the name is a working one.
+struct BonusPickupRenderer {
+	void Initialize();
+	LegoU32 Update();
+
+	const WeaponsManagerPartSlot* m_vtable;            // 0x00
+	LegoS32 m_material;                                // 0x04
+	LegoS32 m_texture;                                 // 0x08
+	LegoS32 m_hue;                                     // 0x0c, degrees in 16.16 fixed point
+	LegoS32 m_hueStep;                                 // 0x10
+	Vector3 m_rotation;                                // 0x14
+	Vector3 m_rotationStep;                            // 0x20
+	Matrix3 m_matrix;                                  // 0x2c
+	Matrix3 m_mirroredMatrix;                          // 0x50, from the rotation with y negated
+	RendererDrawPacketView* m_packet;                  // 0x74
+	RendererAuxiliaryResourceRecord* m_materialRecord; // 0x78
+	LegoFloat m_color[4];                              // 0x7c
+	LegoFloat m_oppositeColor[4];                      // 0x8c, hue + 180 degrees
+};
+DECOMP_SIZE_ASSERT(BonusPickupRenderer, 0x9c);
+
 // In-game owner of the weapons. Created by CreateInGameManagers and stored in
 // GameController +0xac. The layout is known only as far as the constructor at
 // 0x0048fdd0 and the setup routine at 0x0048fea0 show it.
@@ -67,19 +90,14 @@ struct WeaponsManager : GameObject {
 	LegoU32 m_unk0x19c;                         // 0x19c
 	LegoU32 m_unk0x1a0[16][2];                  // 0x1a0, cleared by the setup routine
 	WeaponPickupBandRenderer m_pickupBands;     // 0x220
-	WeaponsManagerDispatchedPart m_unk0x2f8;    // 0x2f8
-	LegoS32 m_unk0x2fc;                         // 0x2fc
-	LegoS32 m_unk0x300;                         // 0x300
-	undefined m_unk0x304[0x36c - 0x304];        // 0x304
-	LegoU32 m_unk0x36c;                         // 0x36c
-	undefined m_unk0x370[0x394 - 0x370];        // 0x370
+	BonusPickupRenderer m_bonusPickup;          // 0x2f8
 	LegoU32 m_unk0x394;                         // 0x394
 	undefined m_unk0x398[0x498 - 0x398];        // 0x398
 };
 DECOMP_SIZE_ASSERT(WeaponsManager, 0x498);
 DECOMP_STATIC_ASSERT(offsetof(WeaponsManager, m_unk0x19c) == 0x19c);
 DECOMP_STATIC_ASSERT(offsetof(WeaponsManager, m_pickupBands) == 0x220);
-DECOMP_STATIC_ASSERT(offsetof(WeaponsManager, m_unk0x2f8) == 0x2f8);
+DECOMP_STATIC_ASSERT(offsetof(WeaponsManager, m_bonusPickup) == 0x2f8);
 DECOMP_STATIC_ASSERT(offsetof(WeaponsManager, m_unk0x394) == 0x394);
 
 extern const GameObjectDispatchView g_weaponsManagerDispatch;

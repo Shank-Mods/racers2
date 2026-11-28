@@ -235,6 +235,24 @@ Roughly from smallest to largest:
   recovered, and the flame trails lack only the render. The routines other
   code calls to start an effect (add smoke, add a skid mark, start an
   explosion and so on) are not table slots and none is recovered here.
+- Weapons manager (2026-11-28): `game/weapons/weaponsmanager.cpp` has the
+  setup (`0x0048fea0`), remove (`0x0048ff30`),
+  `CreateAllWeaponsForThisGame` (`0x00490290`) and the two embedded
+  renderers: `WeaponPickupBandRenderer` (+0x220, setup `0x00490830`, update
+  `0x00490e50`) and the bonus pickup renderer (+0x2f8, setup `0x00491220`,
+  update `0x004914b0`). Both renderers build their meshes at run time; the
+  sphere comes from the renderer routine at `0x004be8d0`
+  (`render/resources/rendererspherepacket.cpp`). All of this runs. The game
+  now stops at `0x00486b90`, the constructor of the first weapon class.
+- Weapon classes still to do: nine constructors (`0x00481910`, `0x00483a50`,
+  `0x00485c90`, `0x00486b90`, `0x00488970`, `0x00489ae0`, `0x0048b850`,
+  `0x0048db50`, `0x0048e4f0`), each class's own table, and the five start-up
+  initialisers that fill the weapon templates (`0x00481050`, `0x00481760`,
+  `0x00483880`, `0x00485ae0`, `0x0048b540`). The templates are zero
+  placeholders in `weaponsmanager.cpp` until then, so a recovered constructor
+  must not be trusted before its template initialiser exists. The renderers'
+  remaining slots (+0x08..+0x10, and +0x14 of the second table) and the
+  manager's update (`0x0048ff80`) and slot +0x3c (`0x0048ffb0`) are guards.
 - Fold flips: `RendererZeroPair::RendererZeroPair` (`0x004abe90`) vanished
   from the report when unrelated code was added, because the linker folded it
   with an identical body in another file and kept the other symbol. It is now
