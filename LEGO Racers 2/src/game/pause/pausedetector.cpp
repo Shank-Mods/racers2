@@ -94,7 +94,7 @@ LegoU32 __fastcall PauseDetectorUpdate(GameObject*, void*, LegoU32)
 		shouldRequestPause = ((PauseManagerStateView*) g_gameController.m_battleManager)->m_state == 3;
 		break;
 	case 6:
-		shouldRequestPause = *(LegoU32*) ((LegoU8*) g_gameController.m_unk0xbc + 0xf8) == 2;
+		shouldRequestPause = *(LegoU32*) ((LegoU8*) g_gameController.m_bonusGameManager + 0xf8) == 2;
 		break;
 	}
 

@@ -200,20 +200,6 @@ struct SecondaryDirectionalLightTemplate {
 	D3DCOLORVALUE m_specular;
 	Vector3 m_direction;
 };
-struct SecondaryCarResourceTemplate {
-	GameObjectTemplate m_base;
-	CharBuffer128 m_allBricksPath;
-	CharBuffer128 m_genericBricksPath;
-	CharBuffer128 m_worldBricksPath;
-	void** m_defaultCars;
-	LegoS32 m_defaultCarCount;
-	GameControllerItemBlock** m_savedCars;
-	LegoS32 m_savedCarCount;
-	LegoU32 m_loadMode;
-	LegoU32 m_createDisplay;
-	LegoFloat m_progressStart;
-	LegoFloat m_progressEnd;
-};
 DECOMP_SIZE_ASSERT(SecondaryAmbientLightTemplate, 0x38);
 DECOMP_SIZE_ASSERT(SecondaryDirectionalLightTemplate, 0x70);
 DECOMP_SIZE_ASSERT(SecondaryCarResourceTemplate, 0x1d4);
@@ -323,7 +309,7 @@ static GameObject* ConstructSecondaryDirectionalLight(SecondaryDirectionalLightT
 	light->m_direction.Normalize();
 	return object;
 }
-static GameObject* ConstructSecondaryCarResources(SecondaryCarResourceTemplate* p_template)
+GameObject* ConstructSecondaryCarResources(SecondaryCarResourceTemplate* p_template)
 {
 	void* storage = AllocateHeapMemory(0x27a10);
 	if (storage == NULL) {
@@ -347,7 +333,7 @@ static GameObject* ConstructSecondaryCarResources(SecondaryCarResourceTemplate* 
 	return object;
 }
 // GLOBAL: LEGORACERS2 0x005538c8
-static CharBuffer128 g_secondaryAllBrickPath("game data\\objects\\bricks\\UniqueBricks.txt");
+CharBuffer128 g_secondaryAllBrickPath("game data\\objects\\bricks\\UniqueBricks.txt");
 // GLOBAL: LEGORACERS2 0x005537e8
 CharBuffer128 g_secondaryGenericBrickPath("game data\\objects\\bricks\\UniqueBricksGeneric.txt");
 // GLOBAL: LEGORACERS2 0x00553140
@@ -3378,7 +3364,7 @@ void SecondaryManager::UpdateMenuMode(LegoU32 p_mode, LegoU32 p_frameParameter)
 				RestartSecondaryBattle(g_gameController.m_battleManager, NULL);
 			}
 			else if (g_gameControllerSession->m_mode == 4) {
-				GameObject* target = g_gameController.m_unk0xbc;
+				GameObject* target = g_gameController.m_bonusGameManager;
 				((const SecondaryNetworkDispatch*) target->m_vtable)->m_action0x58(target, NULL);
 			}
 			else {
@@ -3416,7 +3402,7 @@ void SecondaryManager::UpdateMenuMode(LegoU32 p_mode, LegoU32 p_frameParameter)
 			FinishSecondaryRace(g_gameController.m_raceManager, NULL, 0);
 		}
 		else if (g_gameController.m_state == 6) {
-			GameObject* target = g_gameController.m_unk0xbc;
+			GameObject* target = g_gameController.m_bonusGameManager;
 			((const SecondaryNetworkDispatch*) target->m_vtable)->m_action0x5c(target, NULL, 0);
 		}
 		finish = TRUE;
@@ -3430,13 +3416,13 @@ void SecondaryManager::UpdateMenuMode(LegoU32 p_mode, LegoU32 p_frameParameter)
 			FinishSecondaryRace(g_gameController.m_raceManager, NULL, 0);
 		}
 		else if (g_gameController.m_state == 6) {
-			GameObject* target = g_gameController.m_unk0xbc;
+			GameObject* target = g_gameController.m_bonusGameManager;
 			((const SecondaryNetworkDispatch*) target->m_vtable)->m_action0x5c(target, NULL, 0);
 		}
 		finish = TRUE;
 		break;
 	case 11:
-		RequestSecondaryNetworkExit(g_gameController.m_unk0xbc, NULL);
+		RequestSecondaryNetworkExit(g_gameController.m_bonusGameManager, NULL);
 		finish = TRUE;
 		break;
 	case 12:
@@ -3461,7 +3447,7 @@ void SecondaryManager::UpdateMenuMode(LegoU32 p_mode, LegoU32 p_frameParameter)
 				SetFoyerManagerMenuMode(g_gameController.m_foyerManager, NULL);
 			}
 			else if (g_gameController.m_state == 6) {
-				GameObject* target = g_gameController.m_unk0xbc;
+				GameObject* target = g_gameController.m_bonusGameManager;
 				((const SecondaryNetworkDispatch*) target->m_vtable)->m_action0x5c(target, NULL, 1);
 			}
 		}

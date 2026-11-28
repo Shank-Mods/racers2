@@ -140,7 +140,7 @@ LegoU32 __fastcall AddFoyerSceneSecondaryFxCircle(
 	record->m_unk0x20[2] = 0x3f800000;
 	record->m_unk0x20[3] = 0x3f800000;
 	record->m_unk0x20[4] = 0;
-	void* randomVectorObject = *(void**) ((LegoU8*) (size_t) g_gameController.m_unk0xa4 + 0x5c);
+	void* randomVectorObject = *(void**) ((LegoU8*) (size_t) g_gameController.m_effectsManager + 0x5c);
 	GenerateFoyerSceneRandomVector(randomVectorObject, NULL, 3.0f);
 	Vector3* randomOffset = (Vector3*) ((LegoU8*) randomVectorObject + 0x24);
 	record->m_randomVectorX = randomOffset->m_x;

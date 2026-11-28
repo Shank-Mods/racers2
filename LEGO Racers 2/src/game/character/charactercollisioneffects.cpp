@@ -69,7 +69,7 @@ void __fastcall EmitCharacterCollisionDust(
 	position.m_x = (NextCharacterImpactRandom() * 0.5f - 0.25f) + position.m_x;
 	position.m_z = (NextCharacterImpactRandom() * 0.5f - 0.25f) + position.m_z;
 	position.m_y = scale * 0.5f + position.m_y;
-	void* effects = (void*) g_gameController.m_unk0xa4;
+	void* effects = (void*) g_gameController.m_effectsManager;
 	CharacterCollisionParticleManager* manager = *(CharacterCollisionParticleManager**) ((LegoU8*) effects + 0x78);
 	AddCharacterCollisionParticle(manager, NULL, &position, &p_color, scale, 0);
 }

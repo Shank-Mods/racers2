@@ -218,8 +218,8 @@ LegoU32 GameController::Update(LegoU32 p_elapsed)
 		}
 		PrepareSelectedGameModeScene(this, NULL);
 		ResetControllerSimulationScheduler();
-		((ControllerTrackDispatch*) ((GameObject*) m_unk0xbc)->m_vtable)
-			->m_selectTrack((GameObject*) m_unk0xbc, NULL, GetGameControllerSession()->m_track - 1);
+		((ControllerTrackDispatch*) ((GameObject*) m_bonusGameManager)->m_vtable)
+			->m_selectTrack((GameObject*) m_bonusGameManager, NULL, GetGameControllerSession()->m_track - 1);
 		break;
 
 	default:

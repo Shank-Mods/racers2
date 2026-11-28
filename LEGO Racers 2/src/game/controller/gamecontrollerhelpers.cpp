@@ -18,6 +18,7 @@
 #include "render/core/rendererconstructiondispatch.h"
 #include "game/session/storysession.h"
 #include "scene/effects/controllersceneobject.h"
+#include "scene/effects/effectsmanager.h"
 
 #include <new.h>
 #include <stdio.h>
@@ -36,7 +37,7 @@ void __fastcall UpdateControllerSelectionProgress(void*, void*, LegoU32);       
 void __fastcall SetControllerSelectionProgressValue(void*, void*, LegoFloat);                     // 502a10
 void __fastcall LoadControllerSceneResources(GameController*, void*, LegoU32);                    // 40a170
 void __fastcall CreateControllerCameras(GameController*, void*);                                  // 4092d0
-void __fastcall ConfigureControllerSelectionLayout(GameController*, void*, LegoFloat, LegoFloat); // 408bf0
+void __fastcall CreateInGameManagers(GameController*, void*, LegoFloat, LegoFloat);               // 408bf0
 void* __cdecl GetControllerTaskManager();                                                         // 45ba20
 void* __fastcall BuildControllerModeTemplate(GameController*, void*, LegoS32);                    // 408910
 void* __fastcall ConstructControllerModeMenu(void*, void*, void*);                                // 49ae10
@@ -73,11 +74,6 @@ struct ControllerSceneObjectStateView {
 	undefined m_prefix[0x58];
 	LegoU32 m_active;
 	LegoU32 m_sceneToken;
-};
-
-struct ControllerSceneInputOwnerView {
-	undefined m_prefix[0x80];
-	void* m_inputOwner;
 };
 
 struct ControllerHudTemplateView {
@@ -157,7 +153,7 @@ void __fastcall PrepareControllerSelection(GameController* p_controller, void*)
 	CreateControllerCameras(p_controller, NULL);
 	SetControllerSelectionProgressValue(selectionProgress, NULL, 0.06f);
 	UpdateControllerSelectionProgress(selectionProgress, NULL, 0);
-	ConfigureControllerSelectionLayout(p_controller, NULL, 0.06f, 0.2f);
+	CreateInGameManagers(p_controller, NULL, 0.06f, 0.2f);
 	GetControllerTaskManager();
 	GetControllerSceneObject();
 	SetControllerSelectionProgressValue(selectionProgress, NULL, 0.21f);
@@ -278,7 +274,7 @@ void __fastcall PrepareFoyerControllerScene(GameController* p_controller, void*)
 	UpdateControllerSelectionProgress(selectionProgress, NULL, 0);
 
 	LegoU32 sceneInput = IsControllerBodyInputEnabled(p_controller->m_unk0x8c, NULL);
-	void* inputOwner = ((ControllerSceneInputOwnerView*) p_controller->m_unk0xa4)->m_inputOwner;
+	void* inputOwner = ((EffectsManager*) p_controller->m_effectsManager)->m_bodyInputGroup;
 	SetControllerBodyInputEnabled(inputOwner, NULL, sceneInput);
 	SetControllerSelectionProgressValue(selectionProgress, NULL, 1.0f);
 	UpdateControllerSelectionProgress(selectionProgress, NULL, 0);
@@ -421,7 +417,7 @@ void __fastcall PrepareSelectedGameModeScene(GameController* p_controller, void*
 		sceneObject->m_active = 0;
 	}
 	LegoU32 sceneInput = IsControllerBodyInputEnabled(p_controller->m_unk0x8c, NULL);
-	void* inputOwner = ((ControllerSceneInputOwnerView*) p_controller->m_unk0xa4)->m_inputOwner;
+	void* inputOwner = ((EffectsManager*) p_controller->m_effectsManager)->m_bodyInputGroup;
 	SetControllerBodyInputEnabled(inputOwner, NULL, sceneInput);
 	if (((ControllerNetworkStateView*) p_controller->m_networkApp)->m_state != 3) {
 		ConfigureNetworkGame((NetworkAppLayer*) p_controller->m_networkApp, NULL);

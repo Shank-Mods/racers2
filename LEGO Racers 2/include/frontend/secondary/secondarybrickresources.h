@@ -52,6 +52,23 @@ struct SecondaryCarResourcePool : GameObject {
 	LegoU32 m_unk0x27a08;
 	LegoS32 m_remainingEntries;
 };
+// Construction parameters for the brick pool (PS2 LegoUniqueBlocks). The menu
+// and the in-game manager setup at 0x00408bf0 both fill one on the stack.
+struct GameControllerItemBlock;
+struct SecondaryCarResourceTemplate {
+	GameObjectTemplate m_base;
+	CharBuffer128 m_allBricksPath;
+	CharBuffer128 m_genericBricksPath;
+	CharBuffer128 m_worldBricksPath;
+	void** m_defaultCars;
+	LegoS32 m_defaultCarCount;
+	GameControllerItemBlock** m_savedCars;
+	LegoS32 m_savedCarCount;
+	LegoU32 m_loadMode;
+	LegoU32 m_createDisplay;
+	LegoFloat m_progressStart;
+	LegoFloat m_progressEnd;
+};
 DECOMP_SIZE_ASSERT(SecondaryBrickParameters, 0x90);
 DECOMP_SIZE_ASSERT(SecondaryCarModel, 0x28);
 DECOMP_SIZE_ASSERT(SecondaryBrickResource, 0x13c);
@@ -60,7 +77,9 @@ DECOMP_SIZE_ASSERT(SecondaryCarResourcePool, 0x27a10);
 DECOMP_STATIC_ASSERT(offsetof(SecondaryCarResourcePool, m_entries) == 0x1fc);
 DECOMP_STATIC_ASSERT(offsetof(SecondaryCarResourcePool, m_collisionStore) == 0x27a04);
 
+extern CharBuffer128 g_secondaryAllBrickPath;
 extern CharBuffer128 g_secondaryGenericBrickPath;
+GameObject* ConstructSecondaryCarResources(SecondaryCarResourceTemplate* p_template);
 extern CharBuffer128 g_secondaryWorldBrickPaths[5];
 const LegoChar* __fastcall GetSecondaryBrickPath(SecondaryCarResourcePool*, void*, LegoS32, LegoS32*);
 LegoU32 __fastcall GetSecondaryBrickWorldMask(SecondaryCarResourcePool*, void*, LegoS32);

@@ -25,6 +25,27 @@ static __declspec(noreturn) void UnfinishedControllerFunction(LegoU32 p_original
 		FILE* log = fopen(path, "a");
 		if (log != NULL) {
 			fprintf(log, "Unfinished post-menu controller function at original VA 0x%08x\n", p_originalAddress);
+			// Stack words that point into this executable's code: mostly the
+			// return addresses of the callers (stale words can appear too).
+			// tools/fork/resolve_stack.py names them from the linker map.
+			IMAGE_DOS_HEADER* dos = (IMAGE_DOS_HEADER*) GetModuleHandle(NULL);
+			IMAGE_NT_HEADERS* nt = (IMAGE_NT_HEADERS*) ((LegoU8*) dos + dos->e_lfanew);
+			LegoU32 codeStart = (LegoU32) dos + nt->OptionalHeader.BaseOfCode;
+			LegoU32 codeEnd = codeStart + nt->OptionalHeader.SizeOfCode;
+			MEMORY_BASIC_INFORMATION region;
+			LegoU32* word = (LegoU32*) &region;
+			if (VirtualQuery(word, &region, sizeof(region)) != 0) {
+				LegoU32* end = (LegoU32*) ((LegoU8*) region.BaseAddress + region.RegionSize);
+				LegoS32 found = 0;
+				fprintf(log, "stack:");
+				for (; word < end && found < 48; ++word) {
+					if (*word >= codeStart && *word < codeEnd) {
+						fprintf(log, " %08x", *word);
+						++found;
+					}
+				}
+				fprintf(log, "\n");
+			}
 			fclose(log);
 		}
 	}
@@ -45,11 +66,6 @@ void __fastcall FinishSecondaryBattle(void*, void*)
 void* __fastcall BuildControllerModeTemplate(GameController*, void*, LegoS32)
 {
 	UnfinishedControllerFunction(0x00408910);
-}
-// STUB: LEGORACERS2 0x00408bf0
-void __fastcall ConfigureControllerSelectionLayout(GameController*, void*, LegoFloat, LegoFloat)
-{
-	UnfinishedControllerFunction(0x00408bf0);
 }
 // STUB: LEGORACERS2 0x004091e0
 void __fastcall RefreshControllerSelection(GameController*, void*)
@@ -118,6 +134,68 @@ void __fastcall FUN_0044ad30(void* p_this, void*)
 	*(LegoS32*) ((LegoU8*) p_this + 0x1cc) = -1;
 }
 
+// The in-game managers created at 0x00408bf0. Their constructors and tables are
+// in effectsmanager.cpp and weaponsmanager.cpp; these are the unrecovered slots.
+// STUB: LEGORACERS2 0x00470ce0
+void __fastcall EffectsManagerInitialize(GameObject*, void*)
+{
+	UnfinishedControllerFunction(0x00470ce0);
+}
+// STUB: LEGORACERS2 0x00470f50
+void __fastcall EffectsManagerRemove(GameObject*, void*)
+{
+	UnfinishedControllerFunction(0x00470f50);
+}
+// STUB: LEGORACERS2 0x00471080
+LegoU32 __fastcall EffectsManagerUpdate(GameObject*, void*, LegoU32)
+{
+	UnfinishedControllerFunction(0x00471080);
+}
+// STUB: LEGORACERS2 0x00471100
+void __fastcall EffectsManagerDraw(GameObject*, void*)
+{
+	UnfinishedControllerFunction(0x00471100);
+}
+// Retail 0x0048fea0. Not annotated: the address is missing from the tracked function
+// inventory (see docs/fork-notes.md).
+void __fastcall WeaponsManagerInitialize(GameObject*, void*)
+{
+	UnfinishedControllerFunction(0x0048fea0);
+}
+// Retail 0x0048ff30. Not annotated: the address is missing from the tracked function
+// inventory (see docs/fork-notes.md).
+void __fastcall WeaponsManagerRemove(GameObject*, void*)
+{
+	UnfinishedControllerFunction(0x0048ff30);
+}
+// STUB: LEGORACERS2 0x0048ff80
+LegoU32 __fastcall WeaponsManagerUpdate(GameObject*, void*, LegoU32)
+{
+	UnfinishedControllerFunction(0x0048ff80);
+}
+// Retail 0x0048ffb0. Not annotated: the address is missing from the tracked function
+// inventory (see docs/fork-notes.md).
+void __fastcall WeaponsManagerSlot0x3c(GameObject*, void*, LegoU32, LegoU32)
+{
+	UnfinishedControllerFunction(0x0048ffb0);
+}
+// Stand-ins for every slot of the two dispatch tables embedded in
+// WeaponsManager; they report the retail table address.
+void __fastcall UnfinishedWeaponPickupBandSlot(void*, void*)
+{
+	UnfinishedControllerFunction(0x005341b8);
+}
+void __fastcall UnfinishedWeaponsManagerPartSlot(void*, void*)
+{
+	UnfinishedControllerFunction(0x005341a4);
+}
+// PS2 BonusGameManager::InitialiseObject. Takes the session's selected mode and
+// returns the manager stored in GameController +0xbc.
+// STUB: LEGORACERS2 0x00496760
+GameObject* __cdecl CreateBonusGameManager(LegoS32)
+{
+	UnfinishedControllerFunction(0x00496760);
+}
 // STUB: LEGORACERS2 0x0049ae10
 void* __fastcall ConstructControllerModeMenu(void*, void*, void*)
 {

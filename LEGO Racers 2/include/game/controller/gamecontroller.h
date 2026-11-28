@@ -97,19 +97,19 @@ struct GameController : GameObject {
 	GameObject* m_textBoxManager;  // 0x94
 	GameObject* m_npcTextManager;  // 0x98
 	GameObject* m_bodypartManager; // 0x9c
-	LegoU32 m_unk0xa0;
-	LegoU32 m_unk0xa4;
+	GameObject* m_brickPool;      // 0xa0, in-game brick pool (PS2 LegoUniqueBlocks)
+	GameObject* m_effectsManager; // 0xa4
 	GameObject* m_secondaryFxManager; // 0xa8; deliberately not initialized here
-	LegoU32 m_unk0xac;
+	GameObject* m_weaponsManager; // 0xac
 	GameObject* m_menuManager; // 0xb0
 	void* m_unk0xb4;
 	GameObject* m_networkApp; // 0xb8
-	GameObject* m_unk0xbc;
+	GameObject* m_bonusGameManager; // 0xbc
 	GameObject* m_killSphereSupervisor; // 0xc0
 	GameObject* m_reverbManager;        // 0xc4
 	GameObject* m_unk0xc8;
 	BitmapFontSet* m_fontSet;
-	LegoU32 m_unk0xd0;
+	GameObject* m_collisionSfxManager; // 0xd0
 	void* m_unk0xd4;
 	void* m_unk0xd8;
 	LegoU32 m_unk0xdc;

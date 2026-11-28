@@ -162,16 +162,47 @@ Roughly from smallest to largest:
   `0x00411110`, `0x00411670`), and `game/controller/gamecontrollercameras.cpp`
   creates the in-game cameras (`0x00408a10`, `0x004092d0`: one full-screen
   view, or two split views plus a full-screen one). Both camera functions run
-  but are unreviewed STUBs (43% and 66%). Choosing 1 Player on Windows now
-  stops at `0x00408bf0`, PS2 `cGameManager::CreateInGameManagers` (1,418
-  bytes). Its unrecovered callees are `0x00496760`
-  (`BonusGameManager::InitialiseObject`, 1,712 bytes), `0x0043c9d0`
-  (`CollisionSFXManager::InitialiseObject`, 688), `0x0048fdd0` (160),
-  `0x00470c80` (48), `0x00401020` (48) and `0x00401410` (16).
+  but are unreviewed STUBs (43% and 66%).
+- In-game managers (2026-11-28): `game/controller/gamecontrollermanagers.cpp`
+  holds `CreateInGameManagers` (`0x00408bf0`, 42%, unreviewed STUB). It
+  creates the effects manager (`scene/effects/effectsmanager.cpp`), weapons
+  manager (`game/weapons/weaponsmanager.cpp`), the brick pool the menu already
+  uses, the bonus game manager and the collision sound manager
+  (`audio/sources/collisionsfxmanager.cpp`, complete apart from its
+  constructor's type-word helper). The effects and weapons managers are shells:
+  constructor, destructor and a dispatch table whose unrecovered slots are
+  guards. The game now stops at `0x00470ce0`, PS2
+  `EffectsManager::InitialiseObject` (624 bytes), which allocates thirteen
+  effect systems; the range `0x0046fb00`-`0x0047b400` holds 237 function
+  entries of which 28 exist here. After it come `0x0048fea0` (weapons setup,
+  calls `WeaponsManager::CreateAllWeaponsForThisGame` at `0x00490290`) and
+  `0x00496760` (`BonusGameManager::InitialiseObject`, 1,712 bytes).
+- The idle demo reaches the same code. Left at the menu with no input for
+  about 20 seconds of wall time, the rebuild starts attract mode and runs into
+  the same guard, so the New Game path can be checked without key presses.
+  The documented trigger is 45 simulated idle seconds; whether the rebuild's
+  clock runs fast or the menu takes that long to appear is not measured.
+- Function entries missing from `reccmp/function-inventory.csv`, found as
+  dispatch-table targets: `0x0043ca00`, `0x0043ca10`, `0x0048fe60`,
+  `0x0048fea0`, `0x0048ff30`, `0x0048ffb0`, and in the weapons part tables
+  `0x00490e50`, `0x00491040`, `0x00491220`, `0x004914b0`, `0x00491650`. Code
+  for them cannot carry a `FUNCTION`/`STUB` annotation until the inventory is
+  refreshed from a Ghidra export (`docs/research.md`); the recovered ones are
+  marked with a plain comment instead.
+- `0x00401410` builds a GameObject type word (`kind << 8`) into a by-value
+  argument; every retail GameObject-derived constructor calls it. The rebuild
+  passes the finished constant (`0x900`), which costs each such constructor a
+  few instructions. Changing `GameObject::GameObject` to take that small class
+  touches 41 call sites and three pass-through wrappers.
+- `0x00401020` is the compiler's vector constructor iterator. Retail calls it
+  for arrays of objects with constructors (the brick pool's 512 x 4 models);
+  the rebuild uses hand-written loops.
   The guards append their address to `%TEMP%\lr2-unfinished.log`;
   `tools/fork/run_game.ps1` launches the rebuild correctly and records its
   exit code; `tools/fork/disasm.py` prints a named disassembly of any original
-  function.
+  function; `tools/fork/vtable.py` lists a dispatch table's slots with their
+  recovery status; the guard also logs the stack's code addresses, which
+  `tools/fork/resolve_stack.py` names from the linker map.
 - About 40 placeholders on the New Game path; the PS2 map identifies 28 of
   them (for example `RaceManager::RestartRace`, `NextRace`, `QuitRace`,
   `GameManager::CreateInGameManagers`).

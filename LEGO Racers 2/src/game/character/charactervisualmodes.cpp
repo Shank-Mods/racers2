@@ -565,7 +565,7 @@ void __fastcall UpdateCharacterRunningAnimation(CharacterVisual* p_visual, void*
 				Vector3 position = CharacterField<Vector3>(p_visual, 0x18c);
 				position.m_y += 0.2f;
 				AddCharacterFootstepTrail(
-					CharacterField<void*>((void*) g_gameController.m_unk0xa4, 0x88),
+					CharacterField<void*>((void*) g_gameController.m_effectsManager, 0x88),
 					NULL,
 					&position,
 					&direction,
@@ -592,7 +592,7 @@ void __fastcall UpdateCharacterHiddenAnimation(CharacterVisual* p_visual, void*,
 	SynchronizeCharacterHead(p_visual, NULL);
 	if (g_gameController.m_state == 6 && g_gameControllerSession->m_selectedMode == 0 &&
 		CharacterField<void*>(p_visual, 0x5c) == NULL) {
-		LegoU32 state = CharacterField<LegoU32>(g_gameController.m_unk0xbc, 0xf8);
+		LegoU32 state = CharacterField<LegoU32>(g_gameController.m_bonusGameManager, 0xf8);
 		if (state == 1 || state == 2) {
 			ApplyCharacterBodyMotion(p_visual->m_body, NULL, 1.0f, 1);
 		}

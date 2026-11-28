@@ -4,8 +4,8 @@ Matching work is **paused at the user's request** on 2026-10-20. The latest batc
 promoted **213 STUBs** (195 exact, 18 reviewed near matches) and recovered one
 additional exact helper. No game runs were performed for these batches.
 
-Both 465-unit SP5 builds agree on all **2,752 measured scores and statuses**:
-**927 exact functions, 48 reviewed near matches and 1,800 STUB reconstructions**.
+Both 465-unit SP5 builds agree on all **2,788 measured scores and statuses**:
+**930 exact functions, 48 reviewed near matches and 1,810 STUB reconstructions**.
 All 619 previously implemented functions retain their raw accuracy or improve.
 Forty-seven complete folded aliases, twelve dispatch inventories per build
 (including 1,321 scene pointers), 307 input-format records and 29 tooling/library
@@ -15,9 +15,9 @@ tests pass. Source STUBs without a separate matched report row remain unimplemen
 and **5,647 bodies**, for console, JSON, HTML and SVG coverage:
 
 ```text
-Implemented:  14.75%  (975 / 6612)
+Implemented:  14.79%  (978 / 6612)
 Accuracy:     99.84%
-Progress:     14.72%
+Progress:     14.77%
 ```
 
 The inventory includes linked libraries and compiler helpers; external imports
@@ -138,10 +138,11 @@ measure runtime completeness.
 | `0x00408710` | `PrepareControllerSelection` | 67.00% | Work in progress |
 | `0x00408850` | `ResetControllerSelection` | 58.27% | Work in progress |
 | `0x00408910` | `BuildControllerModeTemplate` | 0.00% | Work in progress |
-| `0x00408bf0` | `ConfigureControllerSelectionLayout` | 0.00% | Work in progress |
+| `0x00408a10` | `CreateControllerCamera` | 43.06% | Work in progress |
+| `0x00408bf0` | `CreateInGameManagers` | 42.38% | Work in progress |
 | `0x00409190` | `GameControllerItem::Initialize` | 100.00% | Verified exact |
 | `0x004091e0` | `RefreshControllerSelection` | 0.00% | Work in progress |
-| `0x004092d0` | `BuildControllerSelectionWidgets` | 65.90% | Work in progress |
+| `0x004092d0` | `CreateControllerCameras` | 65.90% | Work in progress |
 | `0x00409440` | `UpdateControllerScene` | 0.00% | Work in progress |
 | `0x00409550` | `ResetControllerSelectionWidgets` | 0.00% | Work in progress |
 | `0x004095b0` | `PrepareControllerSceneChildren` | 82.76% | Work in progress |
@@ -175,6 +176,7 @@ measure runtime completeness.
 | `0x0040b000` | `GameControllerSelection::Initialize` | 9.09% | Work in progress |
 | `0x0040b020` | `UnlockAllSecondaryWorlds` | 100.00% | Verified exact |
 | `0x0040b040` | `UnlockAllSecondaryRewards` | 100.00% | Verified exact |
+| `0x0040b070` | `GameControllerSelection::GetWorldUnlockOrder` | 100.00% | Verified exact |
 | `0x0040b0a0` | `GameControllerSelection::UnlockWorld` | 50.00% | Work in progress |
 | `0x0040b0d0` | `GameControllerSelection::UnlockTrack` | 100.00% | Verified exact |
 | `0x0040b0f0` | `GameControllerSelection::IsTrackUnlocked` | 96.00% | Reviewed near match |
@@ -206,11 +208,13 @@ measure runtime completeness.
 | `0x0040ed50` | `GetRaceStartPositionSize` | 100.00% | Verified exact |
 | `0x00410380` | `GetScreenPrinterSize` | 100.00% | Verified exact |
 | `0x004109c0` | `InitializeFoyerSceneNames` | 23.08% | Work in progress |
+| `0x00410a30` | `StorySession::Reset` | 81.52% | Work in progress |
 | `0x00410b60` | `SetSecondarySessionName` | 100.00% | Verified exact |
 | `0x00410b80` | `SetSecondarySessionCharacter` | 100.00% | Verified exact |
 | `0x00410bc0` | `SetSecondarySessionCar` | 100.00% | Verified exact |
 | `0x00410bf0` | `GetSecondarySessionCar` | 100.00% | Verified exact |
 | `0x00410c10` | `GetSecondarySessionCharacter` | 100.00% | Verified exact |
+| `0x00410c30` | `StorySessionPair::Clear` | 28.57% | Work in progress |
 | `0x00410c40` | `UnlockSecondaryTrackProgress` | 80.00% | Work in progress |
 | `0x00410c80` | `UnlockSecondaryBonusProgress` | 85.19% | Work in progress |
 | `0x00410cb0` | `CountFoyerTrackAndBonusProgress` | 58.33% | Work in progress |
@@ -230,6 +234,7 @@ measure runtime completeness.
 | `0x00410f50` | `GetFoyerModeProgressValue` | 100.00% | Verified exact |
 | `0x00410f70` | `GetFoyerModeProgressFraction` | 55.32% | Work in progress |
 | `0x00410fc0` | `ConstructControllerSaveRecords` | 21.57% | Work in progress |
+| `0x004110e0` | `StorySession::ResetForNewGame` | 100.00% | Verified exact |
 | `0x00411110` | `FUN_00411110` | 100.00% | Work in progress |
 | `0x004114f0` | `IncrementMenuModeProgress` | 87.50% | Work in progress |
 | `0x00411520` | `RefreshSecondaryProgressUnlocks` | 64.68% | Work in progress |
@@ -522,8 +527,8 @@ measure runtime completeness.
 | `0x00427060` | `SecondaryManagerAllocationSizeBridge` | 100.00% | Verified exact |
 | `0x00427070` | `SecondaryManagerDestroyBridge` | 100.00% | Verified exact |
 | `0x00427090` | `SecondaryManager::~SecondaryManager` | 100.00% | Verified exact |
-| `0x004270a0` | `SecondaryManager::Initialize` | 35.63% | Work in progress |
-| `0x00427480` | `SecondaryManager::Remove` | 47.03% | Work in progress |
+| `0x004270a0` | `SecondaryManager::Initialize` | 37.55% | Work in progress |
+| `0x00427480` | `SecondaryManager::Remove` | 49.19% | Work in progress |
 | `0x004276e0` | `LoadSecondaryManagerAudioResources` | 22.33% | Work in progress |
 | `0x004278d0` | `ReleaseSecondaryManagerAudioResources` | 79.25% | Work in progress |
 | `0x00427910` | `ApplySavedAudioLevels` | 40.00% | Work in progress |
@@ -777,6 +782,8 @@ measure runtime completeness.
 | `0x0043c140` | `SetSecondaryBonusObjectState` | 90.32% | Work in progress |
 | `0x0043c190` | `RestoreSecondaryBonusObject` | 100.00% | Verified exact |
 | `0x0043c330` | `GetFoyerObjectSelection` | 68.75% | Work in progress |
+| `0x0043c9d0` | `CollisionSfxManager::CollisionSfxManager` | 71.43% | Work in progress |
+| `0x0043cc80` | `CollisionSfxManager::Remove` | 100.00% | Verified exact |
 | `0x0043ce00` | `ConstructReverbAreaObject` | 64.86% | Work in progress |
 | `0x0043ce60` | `DestroyReverbArea` | 51.85% | Work in progress |
 | `0x0043ced0` | `ConstructReverbArea` | 57.89% | Work in progress |
@@ -934,7 +941,7 @@ measure runtime completeness.
 | `0x0045b880` | `DestroyStaticFoyerSceneAudioTarget` | 100.00% | Verified exact |
 | `0x0045b920` | `ConstructControllerTaskManager` | 26.42% | Work in progress |
 | `0x0045b9b0` | `DestroyControllerTaskManager` | 100.00% | Verified exact |
-| `0x0045b9d0` | `ReleaseControllerTaskManagerState` | 74.07% | Work in progress |
+| `0x0045b9d0` | `ReleaseControllerTaskManagerState` | 77.78% | Work in progress |
 | `0x0045ba20` | `GetControllerTaskManager` | 47.62% | Work in progress |
 | `0x0045ba70` | `ResetControllerTaskOverlayState` | 64.29% | Work in progress |
 | `0x0045baa0` | `InitializeControllerTaskManager` | 25.29% | Work in progress |
@@ -1041,8 +1048,8 @@ measure runtime completeness.
 | `0x004608d0` | `HideSecondarySpriteSet` | 100.00% | Verified exact |
 | `0x00460900` | `ReleaseSecondarySpriteSet` | 38.96% | Work in progress |
 | `0x00460970` | `FindSecondarySprite` | 100.00% | Verified exact |
-| `0x004609e0` | `ConstructSecondarySelectionGrid` | 83.64% | Work in progress |
-| `0x00460a50` | `DestroySecondarySelectionGrid` | 40.00% | Work in progress |
+| `0x004609e0` | `ConstructSecondarySelectionGrid` | 87.27% | Work in progress |
+| `0x00460a50` | `DestroySecondarySelectionGrid` | 80.00% | Work in progress |
 | `0x00460a60` | `InitializeSecondarySelectionGrid` | 78.43% | Work in progress |
 | `0x00460b10` | `DefineSecondarySelectionCategory` | 86.21% | Work in progress |
 | `0x00460b60` | `AddSecondarySelectionItem` | 38.01% | Work in progress |
@@ -1065,7 +1072,7 @@ measure runtime completeness.
 | `0x00463880` | `LoadSecondarySelectionLabel` | 28.57% | Work in progress |
 | `0x00463900` | `ReleaseSecondarySelectionLabel` | 100.00% | Verified exact |
 | `0x004639a0` | `SetSecondarySelectionLabelFont` | 100.00% | Verified exact |
-| `0x00463ec0` | `ConstructSecondaryCharacterSelection` | 84.00% | Work in progress |
+| `0x00463ec0` | `ConstructSecondaryCharacterSelection` | 88.00% | Work in progress |
 | `0x00463f20` | `ReleaseSecondaryObject70` | 70.59% | Work in progress |
 | `0x00463f40` | `LoadSecondaryCharacterSelector` | 50.15% | Work in progress |
 | `0x00464240` | `UpdateSecondaryCharacterSelection` | 0.95% | Work in progress |
@@ -1086,7 +1093,7 @@ measure runtime completeness.
 | `0x00467520` | `InitializeSecondaryBuilderGridDimensions` | 100.00% | Verified exact |
 | `0x00467550` | `InitializeSecondaryBuilderCellDimensions` | 100.00% | Verified exact |
 | `0x00467760` | `InitializeCharacterSelectionPositionOffset` | 100.00% | Verified exact |
-| `0x00467af0` | `ConstructSecondaryCarSelection` | 63.49% | Work in progress |
+| `0x00467af0` | `ConstructSecondaryCarSelection` | 66.67% | Work in progress |
 | `0x00467b80` | `ReleaseSecondaryObject6c` | 70.59% | Work in progress |
 | `0x00467ba0` | `LoadSecondaryCarSelector` | 42.47% | Work in progress |
 | `0x00467da0` | `GetSecondaryBrickBuilderSize` | 100.00% | Verified exact |
@@ -1118,6 +1125,13 @@ measure runtime completeness.
 | `0x00470ba0` | `IsCharacterCollisionParticleActive` | 100.00% | Verified exact |
 | `0x00470bb0` | `RemoveCharacterCollisionParticle` | 97.96% | Reviewed near match |
 | `0x00470c00` | `AllocateCharacterCollisionParticle` | 88.00% | Work in progress |
+| `0x00470c80` | `EffectsManager::EffectsManager` | 61.54% | Work in progress |
+| `0x00470cb0` | `EffectsManagerDestroy` | 100.00% | Verified exact |
+| `0x00470cd0` | `EffectsManager::~EffectsManager` | 50.00% | Work in progress |
+| `0x00470ce0` | `EffectsManagerInitialize` | 0.00% | Work in progress |
+| `0x00470f50` | `EffectsManagerRemove` | 0.00% | Work in progress |
+| `0x00471080` | `EffectsManagerUpdate` | 0.00% | Work in progress |
+| `0x00471100` | `EffectsManagerDraw` | 0.00% | Work in progress |
 | `0x00471180` | `FUN_00471180` | 100.00% | Verified exact |
 | `0x00473b10` | `DestroyFoyerModelRenderObject` | 95.65% | Reviewed near match |
 | `0x00475b80` | `SetControllerBodyInputEnabled` | 48.28% | Work in progress |
@@ -1173,7 +1187,7 @@ measure runtime completeness.
 | `0x0047c9c0` | `AttachFoyerSceneEventTarget` | 43.48% | Work in progress |
 | `0x0047cb60` | `GetFoyerSceneTokenId` | 52.63% | Work in progress |
 | `0x0047ccd0` | `AppendFoyerSceneAction` | 100.00% | Verified exact |
-| `0x0047cd00` | `ParseFoyerSceneResourceEvents` | 35.37% | Work in progress |
+| `0x0047cd00` | `ParseFoyerSceneResourceEvents` | 36.05% | Work in progress |
 | `0x0047cee0` | `IsFoyerSceneParserAtEnd` | 85.71% | Work in progress |
 | `0x0047cf50` | `ParseFoyerSceneObjectReference` | 28.57% | Work in progress |
 | `0x0047cfa0` | `ParseFoyerSceneNumber` | 35.29% | Work in progress |
@@ -1183,15 +1197,15 @@ measure runtime completeness.
 | `0x0047d070` | `FindFoyerSceneEventIndex` | 55.81% | Work in progress |
 | `0x0047d0b0` | `FindNextFoyerActionTime` | 33.85% | Work in progress |
 | `0x0047d100` | `ParseFoyerSceneActorBlock` | 3.56% | Work in progress |
-| `0x0047d420` | `ParseFoyerSceneCinematicBlock` | 31.06% | Work in progress |
-| `0x0047d650` | `ParseFoyerSceneGlobalBlock` | 11.49% | Work in progress |
+| `0x0047d420` | `ParseFoyerSceneCinematicBlock` | 31.68% | Work in progress |
+| `0x0047d650` | `ParseFoyerSceneGlobalBlock` | 12.01% | Work in progress |
 | `0x0047db60` | `ParseFoyerSceneSoundBlock` | 33.78% | Work in progress |
 | `0x0047dc30` | `ParseFoyerSceneSubtitleBlock` | 18.80% | Work in progress |
 | `0x0047dce0` | `ParseFoyerSceneTimeBlock` | 100.00% | Verified exact |
 | `0x0047dcf0` | `ParseFoyerSceneYesNoBlock` | 25.00% | Work in progress |
 | `0x0047dd40` | `ParseFoyerSceneSavePositionsBlock` | 25.00% | Work in progress |
 | `0x0047de80` | `ParseFoyerSceneEffectBlock` | 36.92% | Work in progress |
-| `0x0047dee0` | `ParseFoyerSceneMobileBlock` | 25.49% | Work in progress |
+| `0x0047dee0` | `ParseFoyerSceneMobileBlock` | 17.65% | Work in progress |
 | `0x0047e020` | `ParseFoyerSceneJibberBlock` | 42.31% | Work in progress |
 | `0x0047e080` | `ParseFoyerSceneRenderSleepBlock` | 45.90% | Work in progress |
 | `0x0047e0e0` | `ParseFoyerSceneSparkyMenuBlock` | 25.00% | Work in progress |
@@ -1279,6 +1293,10 @@ measure runtime completeness.
 | `0x0048b0c0` | `FUN_0048b0c0` | 100.00% | Verified exact |
 | `0x0048da40` | `DestroyFoyerLifecycleOwner` | 0.00% | Work in progress |
 | `0x0048e510` | `KillSphereSupervisorAllocationSize` | 100.00% | Verified exact |
+| `0x0048fdd0` | `WeaponsManager::WeaponsManager` | 77.42% | Work in progress |
+| `0x0048fe70` | `WeaponsManagerDestroy` | 100.00% | Verified exact |
+| `0x0048fe90` | `WeaponsManager::~WeaponsManager` | 50.00% | Work in progress |
+| `0x0048ff80` | `WeaponsManagerUpdate` | 0.00% | Work in progress |
 | `0x00490130` | `FindActiveControllerTaskTarget` | 39.13% | Work in progress |
 | `0x00491830` | `InitializeCharacterSurfaceEventName` | 27.27% | Work in progress |
 | `0x00491850` | `InitializeCharacterPickupEventName` | 27.27% | Work in progress |
@@ -1336,6 +1354,7 @@ measure runtime completeness.
 | `0x004954a0` | `FoyerManagerGetObjectSize` | 100.00% | Verified exact |
 | `0x00496120` | `GetLifecycleParent` | 100.00% | Verified exact |
 | `0x00496130` | `FUN_00496130` | 100.00% | Verified exact |
+| `0x00496760` | `CreateBonusGameManager` | 0.00% | Work in progress |
 | `0x00497280` | `RequestSecondaryNetworkExit` | 0.00% | Work in progress |
 | `0x00498270` | `GetSecondaryWorldRacerCount` | 100.00% | Verified exact |
 | `0x00499500` | `PlayMpegMovie` | 35.04% | Work in progress |
@@ -2465,7 +2484,7 @@ measure runtime completeness.
 | `0x004ee0c0` | `JoystickInputDevice::Acquire` | 100.00% | Verified exact |
 | `0x004ee110` | `JoystickInputDevice::Unacquire` | 100.00% | Verified exact |
 | `0x004ee160` | `JoystickInputDevice::ResetForceFeedback` | 100.00% | Verified exact |
-| `0x004ee190` | `JoystickInputDevice::InitializeEffects` | 72.44% | Work in progress |
+| `0x004ee190` | `JoystickInputDevice::InitializeEffects` | 76.92% | Work in progress |
 | `0x004ee3d0` | `JoystickInputDevice::SetConstantForce` | 32.00% | Work in progress |
 | `0x004ee430` | `JoystickInputDevice::SetSpring` | 100.00% | Verified exact |
 | `0x004ee450` | `JoystickInputDevice::SetFriction` | 100.00% | Verified exact |
