@@ -1081,6 +1081,7 @@ address,type,size
 00474330,function,19
 00475b80,function,38
 00475c90,function,72
+00476040,function,73
 004766c0,function,252
 004767c0,function,712
 00476a90,function,686

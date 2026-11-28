@@ -4,6 +4,7 @@
 #include "audio/sources/audiosourcetemplate.h"
 #include "core/debug/diagnostics.h"
 #include "memory/memoryheap.h"
+#include "physics/timing/simulationtiming.h"
 #include "render/buffers/rendererbufferdispatch.h"
 #include "render/core/renderer.h"
 #include "render/core/rendererconstructiondispatch.h"
@@ -22,11 +23,11 @@ void __fastcall EffectSkidmarksInitialize(void*, void*);
 void __fastcall EffectDustPuffsInitialize(void*, void*);
 void __fastcall GeyserObjectInitialize(void*, void*);
 void __fastcall FireWorkInitialize(void*, void*);
+void __fastcall EffectFlameTrailsInitialize(void*, void*);
 void __fastcall EffectFlaresInitialize(void*, void*);
 void __fastcall EffectFlaresShutdown(void*, void*);
 // Unfinished boundaries; see controllerdeferred.cpp.
 void __fastcall UnfinishedEffectSystemSlot(void*, void*); // any unrecovered slot
-void __fastcall EffectFlameTrailsInitialize(void*, void*); // 475ce0
 
 // Retail tables 0x00532d28, 0x00532d14, 0x00533100, 0x00532d00, 0x00532cec,
 // 0x00532c68 and 0x00532cd8. None is labelled as data until its unfinished
@@ -326,9 +327,127 @@ void EffectFireworks::Initialize()
 EffectFlameTrails::EffectFlameTrails()
 {
 	m_vtable = &g_effectSystemBaseDispatch;
-	m_unk0x04 = 0;
+	m_trailCount = 0;
 	m_batch = NULL;
 	m_vtable = &g_effectFlameTrailsDispatch;
+}
+
+void __fastcall EffectFlameTrailsInitialize(void* p_object, void*)
+{
+	((EffectFlameTrails*) p_object)->Initialize();
+}
+
+// Loads the material and the eight flame frames, then builds a draw packet of
+// 0x30 vertices and 0xb4 indices: fifteen segments of three vertices, each
+// joined to the next segment by four triangles. PS2
+// EffectFlameTrails::Initialise.
+// Retail 0x00475ce0. Not annotated: the address is missing from the tracked function
+// inventory (see docs/fork-notes.md).
+void EffectFlameTrails::Initialize()
+{
+	LegoChar path[43] = "game data\\common\\textures\\rageflame_01.tga";
+
+	// Retail fills the record in line: zeroes through +0x2f, four 1.0f words
+	// at +0x30, mode 4, no path and no callback.
+	RendererAuxiliaryResourceRecord record;
+	LegoS32 component;
+	for (component = 0; component < 4; component++) {
+		record.m_color0[component] = 0.0f;
+		record.m_color1[component] = 0.0f;
+		record.m_color2[component] = 0.0f;
+		record.m_scaledColor1[component] = 1.0f;
+	}
+	record.m_mode = 4;
+	record.m_callback = NULL;
+	record.m_path[0] = 0;
+	record.m_power = 0.0f;
+	record.m_modeFactor = 0.0f;
+	m_material = g_displayRenderer->AcquireAuxiliaryResource(&record, 0);
+
+	for (LegoS32 frame = 0; frame < 8; frame++) {
+		path[37] = (LegoChar) (frame + '1');
+		m_textures[frame] = g_displayRenderer->CreateTextureResource(path, 0, -1, 1, 1);
+	}
+
+	RendererDrawPacketView* packet = (RendererDrawPacketView*) AllocateHeapMemory(sizeof(RendererDrawPacketView));
+	if (packet != NULL) {
+		packet->m_primitiveCount = 0;
+		packet->m_vertexCount = 0;
+		packet->m_auxiliaryRecord = 0;
+		packet->m_flags = 0;
+		packet->m_payload = NULL;
+		packet->m_vertices = NULL;
+		packet->m_indices = NULL;
+		new (&packet->m_defaults) RendererDefaultRecord;
+	}
+	m_batch = packet;
+	packet->m_vertexCount = 0x30;
+	m_batch->m_primitiveCount = 0x3c;
+	m_batch->m_auxiliaryRecord = (LegoS16) m_material;
+	m_batch->m_flags |= 0x20;
+	m_batch->m_flags |= 0x40;
+	RendererDefaultRecord* defaults = &m_batch->m_defaults;
+	defaults->m_unk0x00 = 0;
+	defaults->m_unk0x04 = 0;
+	defaults->m_unk0x07 = 1;
+
+	defaults = &m_batch->m_defaults;
+	LegoS32 texture = m_textures[0];
+	if ((LegoS16) defaults->m_unk0x04 < 4) {
+		RendererDefaultSlot* slot = &defaults->m_slots[(LegoS16) defaults->m_unk0x04];
+		defaults->m_unk0x04++;
+		slot->m_value = 0;
+		slot->m_mask = (LegoU16) texture;
+		slot->m_kind = 0;
+		slot->m_flags = 3;
+		defaults->m_unk0x00 |= 1;
+	}
+
+	const RendererMainDispatch* renderer = (const RendererMainDispatch*) g_displayRenderer->m_vtable;
+	m_batch->m_vertices = DecompThiscall(&renderer->m_createVertexBuffer, g_displayRenderer, 0xd, 0x30, 1, 1);
+	renderer = (const RendererMainDispatch*) g_displayRenderer->m_vtable;
+	m_batch->m_indices = DecompThiscall(&renderer->m_createIndexBuffer, g_displayRenderer, 0, 0xb4);
+
+	RendererIndexBuffer* indices = m_batch->m_indices;
+	const RendererIndexBufferDispatch* indexDispatch = (const RendererIndexBufferDispatch*) indices->m_vtable;
+	if (DecompThiscall(&indexDispatch->m_lock, indices, 0, 0, 1) == 1) {
+		LegoU16* output = (LegoU16*) m_batch->m_indices->m_data;
+		LegoS32 base = 0;
+		for (LegoS32 segment = 15; segment != 0; segment--) {
+			*output++ = (LegoU16) base;
+			*output++ = (LegoU16) (base + 2);
+			*output++ = (LegoU16) (base + 5);
+			*output++ = (LegoU16) base;
+			*output++ = (LegoU16) (base + 5);
+			*output++ = (LegoU16) (base + 3);
+			*output++ = (LegoU16) base;
+			*output++ = (LegoU16) (base + 1);
+			*output++ = (LegoU16) (base + 4);
+			*output++ = (LegoU16) base;
+			*output++ = (LegoU16) (base + 4);
+			*output++ = (LegoU16) (base + 3);
+			base += 3;
+		}
+		indices = m_batch->m_indices;
+		indexDispatch = (const RendererIndexBufferDispatch*) indices->m_vtable;
+		DecompThiscallVoid(&indexDispatch->m_unlock, indices, 1, 1);
+	}
+
+	renderer = (const RendererMainDispatch*) g_displayRenderer->m_vtable;
+	DecompThiscallVoid(&renderer->m_prepareDrawPlan, g_displayRenderer, (RendererStagePlanRequest*) m_batch);
+	Reset();
+}
+
+// PS2 EffectFlameTrails::Reset (low confidence).
+// STUB: LEGORACERS2 0x00476040
+void EffectFlameTrails::Reset()
+{
+	m_trailCount = 0;
+	m_frame = 0;
+	LegoFloat step = g_simulationStepMilliseconds * 0.0125f * 65536.0f;
+	m_frameLimit = 0x80000;
+	m_frameStep = (LegoS32) step;
+	m_unk0x443c = 0;
 }
 
 void __fastcall EffectFlaresInitialize(void* p_object, void*)

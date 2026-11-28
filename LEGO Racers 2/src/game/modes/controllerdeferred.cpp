@@ -163,12 +163,6 @@ void __fastcall InitializeEffectExplosions(void*, void*)
 {
 	UnfinishedControllerFunction(0x00473250);
 }
-// PS2 EffectFlameTrails::Initialise: slot 0 of table 0x00532f40. The address is
-// missing from the function inventory.
-void __fastcall EffectFlameTrailsInitialize(void*, void*)
-{
-	UnfinishedControllerFunction(0x00475ce0);
-}
 // Retail 0x0048fea0. Not annotated: the address is missing from the tracked function
 // inventory (see docs/fork-notes.md).
 void __fastcall WeaponsManagerInitialize(GameObject*, void*)

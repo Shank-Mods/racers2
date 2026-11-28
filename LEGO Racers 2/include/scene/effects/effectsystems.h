@@ -272,14 +272,16 @@ struct EffectFlares {
 };
 DECOMP_SIZE_ASSERT(EffectFlares, 0x1818);
 
-// EffectsManager +0x88, table 0x00532f40 (PS2 EffectFlameTrails). Only the
-// constructor is recovered. The setup routine at 0x00475ce0 loads
-// rageflame_01..08.tga into m_textures and builds m_batch.
+// EffectsManager +0x88, table 0x00532f40 (PS2 EffectFlameTrails). The eight
+// textures are animation frames: m_frame is a 16.16 fixed-point cursor that
+// wraps at m_frameLimit (eight frames).
 struct EffectFlameTrails {
 	EffectFlameTrails();
+	void Initialize();
+	void Reset();
 
 	const EffectSystemDispatch* m_vtable; // 0x00
-	LegoU32 m_unk0x04;                    // 0x04
+	LegoS32 m_trailCount;                 // 0x04
 	struct Trail {
 		undefined m_points[0x10][0x20]; // 0x00, sixteen 0x20-byte records with an empty constructor
 		undefined m_unk0x200[0x20];     // 0x200
@@ -287,7 +289,10 @@ struct EffectFlameTrails {
 	LegoS32 m_textures[8];                // 0x4408
 	RendererDrawPacketView* m_batch;      // 0x4428
 	LegoS32 m_material;                   // 0x442c
-	undefined m_unk0x4430[0x4440 - 0x4430];
+	LegoS32 m_frame;                      // 0x4430
+	LegoS32 m_frameStep;                  // 0x4434
+	LegoS32 m_frameLimit;                 // 0x4438
+	LegoU32 m_unk0x443c;                  // 0x443c
 };
 DECOMP_SIZE_ASSERT(EffectFlameTrails, 0x4440);
 extern const EffectSystemDispatch g_effectFlameTrailsDispatch;
