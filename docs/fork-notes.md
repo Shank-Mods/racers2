@@ -291,8 +291,16 @@ Roughly from smallest to largest:
   becomes 8). Their tables come from the same generator, which now also
   handles plain GameObject classes (`gen_weapon_tables.py`, entries with no
   physical-state table). With this, `CreateInGameManagers` runs to the end.
-  The game now stops back in `PrepareControllerSelection` at `0x00408910`
-  (`BuildControllerModeTemplate`).
+  `BuildControllerModeTemplate` (`0x00408910`, PS2 `GameManager::GetWorldName`)
+  then builds the saved world path (`Game Data\Saved Worlds\<world>.wrl`).
+- Next stop (2026-11-28): `0x0049ae10`, the constructor of the world object
+  (PS2 `LegoWorld`, 0x345c bytes, tables `0x00534ac8` and an embedded one
+  at `0x00534b18`). Its setup `0x0049ae80` (`LegoWorld::InitialiseObject`,
+  672 bytes) reads the .wrl file with `WinFile` and creates every object in
+  it through `GameObjectFactoryRegistry::ConstructByClassName`; the world's
+  removal is `0x0049b120`. This is where the race's objects come into
+  being, so the stops after it will be the constructors and setups of the
+  object classes the world file names.
 - Still guarded in weapons: every weapon class's update, draw, fire and
   remove slots (94 generated guards), the spinner's update (`0x004d7680`),
   the thunder ball vertex routine's second path, the pickup renderers'
