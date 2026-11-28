@@ -215,6 +215,23 @@ Roughly from smallest to largest:
   one argument, which does the drawing. Recovered so far: every system's draw
   slot except the explosion elements', the skid mark update and render
   (`0x0047a920`), the flare update and the explosion flash update.
+- Particle systems (smoke, sparkles, dust puffs) are complete as far as their
+  tables go: setup, update, draw, render and shutdown. Their records belong
+  to the particle pool (`FoyerSceneCirclePool`, PS2 ParticleManager);
+  `EffectParticle` in `effectsystems.h` names the fields the effect code
+  touches. The dust puff step (`0x004708c0`) uses the record's +0x4c word as
+  an update counter where smoke and sparkles use it as a float timer.
+  `EffectRandomVectors` holds a shared wind (current at +0x00, previous at
+  +0x0c) that the smoke update applies to every particle.
+- Effect slots still guarded (2026-11-28): flares draw (`0x00476ff0`) and
+  +0x0c; flame trail update (`0x00476090`) and render (`0x00476220`); geyser
+  update (`0x00477830`), +0x0c and shutdown (`0x004777a0`); firework update
+  (`0x00474e70`) and +0x0c; explosion pool 0 update (`0x004711b0`); burst
+  update, draw and +0x0c; quad set update and draw; boulder update, draw and
+  +0x0c; flash draw (`0x00472ff0`); the wind update (`0x0047b260`) and the
+  0x684-byte effect's update (`0x0046fb50`). The routines other code calls
+  to start an effect (add smoke, add a skid mark, start an explosion and so
+  on) are not table slots and none is recovered here.
 - Fold flips: `RendererZeroPair::RendererZeroPair` (`0x004abe90`) vanished
   from the report when unrelated code was added, because the linker folded it
   with an identical body in another file and kept the other symbol. It is now

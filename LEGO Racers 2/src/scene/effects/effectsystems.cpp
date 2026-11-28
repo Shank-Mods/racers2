@@ -49,6 +49,9 @@ struct CharacterCollisionParticleManager;
 void __fastcall EffectSmokeRender(void*, void*, LegoU32);
 LegoU32 __fastcall EffectSmokeUpdate(void*, void*);
 LegoU32 __fastcall EffectSparklesUpdate(void*, void*);
+LegoU32 __fastcall EffectDustPuffsUpdate(void*, void*);
+LegoU32 __fastcall StepEffectDustPuff(void*, void*, void*);
+LegoU32 __fastcall RemoveCharacterCollisionParticle(CharacterCollisionParticleManager*, void*, LegoU32); // 470bb0
 void __fastcall EffectDustPuffsRender(void*, void*, LegoU32);
 void __fastcall EffectSparklesRender(void*, void*, LegoU32);
 LegoBool32 __fastcall IsCharacterCollisionParticleActive(CharacterCollisionParticleManager*, void*, void*); // 470ba0
@@ -131,7 +134,7 @@ extern const EffectSystemDispatch g_effectSkidmarks2Dispatch = {
 };
 extern const EffectSystemDispatch g_effectDustPuffsDispatch = {
 	&EffectDustPuffsInitialize,
-	&UnfinishedEffectSystemSlot,
+	EFFECT_SLOT(&EffectDustPuffsUpdate),
 	&EffectDustPuffsDraw,
 	EFFECT_SLOT(&EffectDustPuffsRender),
 	&EffectDustPuffsShutdown
@@ -359,6 +362,64 @@ void __fastcall EffectDustPuffsShutdown(void* p_object, void*)
 void __fastcall EffectDustPuffsDraw(void* p_object, void*)
 {
 	QueueEffectDraw(p_object, 0);
+}
+
+// Steps every record of the ring buffer and removes the ones whose fade has
+// finished.
+// Retail 0x00470850. Not annotated: the address is missing from the tracked function
+// inventory (see docs/fork-notes.md).
+LegoU32 __fastcall EffectDustPuffsUpdate(void* p_object, void*)
+{
+	EffectDustPuffs* puffs = (EffectDustPuffs*) p_object;
+	LegoU32 index = puffs->m_removedCount;
+	LegoU32 end = puffs->m_nextIndex;
+	if (end - index >= 0x200) {
+		end = index + 0x200;
+	}
+	for (; index < end; index++) {
+		LegoU32 slot = index & 0x1ff;
+		if (StepEffectDustPuff(puffs, NULL, puffs->m_records[slot]) == 0) {
+			RemoveCharacterCollisionParticle((CharacterCollisionParticleManager*) puffs, NULL, slot);
+		}
+	}
+	return 1;
+}
+
+// One dust puff lives fifteen updates: it fades in over the first five and
+// out over the last ten. The record's +0x4c word is used as the update count
+// here. Returns 0 when the puff is absent or finished. Retail keeps the two
+// rates as function-local statics (0x00571c98 and 0x00571c90).
+// STUB: LEGORACERS2 0x004708c0
+LegoU32 __fastcall StepEffectDustPuff(void* p_object, void*, void* p_record)
+{
+	if (!IsCharacterCollisionParticleActive((CharacterCollisionParticleManager*) p_object, NULL, p_record)) {
+		return 0;
+	}
+	static LegoFloat fadeInRate = 0.2f;
+	static LegoFloat fadeOutRate = 0.1f;
+	EffectParticle* particle = (EffectParticle*) p_record;
+	LegoS32 count = *(LegoS32*) &particle->m_time;
+	if (count >= 0xf) {
+		return 0;
+	}
+	LegoFloat level;
+	if (count < 5) {
+		level = count * fadeInRate;
+	}
+	else {
+		level = 1.0f - (count - 5) * fadeOutRate;
+	}
+	LegoFloat scaled = level * 255.0f;
+	LegoS32 fade = (LegoS32) scaled;
+	if (fade < 0) {
+		fade = 0;
+	}
+	else if (fade > 0xff) {
+		fade = 0xff;
+	}
+	particle->m_color = ScaleEffectColor(particle->m_baseColor, fade);
+	*(LegoS32*) &particle->m_time = *(LegoS32*) &particle->m_time + 1;
+	return 1;
 }
 
 // Draws the live records of the ring buffer (at most the 512 before the next

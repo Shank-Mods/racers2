@@ -74,7 +74,7 @@ void __fastcall EmitCharacterCollisionDust(
 	AddCharacterCollisionParticle(manager, NULL, &position, &p_color, scale, 0);
 }
 
-static LegoU32 __fastcall RemoveCharacterCollisionParticle(CharacterCollisionParticleManager*, void*, LegoU32);
+LegoU32 __fastcall RemoveCharacterCollisionParticle(CharacterCollisionParticleManager*, void*, LegoU32);
 static void* __fastcall AllocateCharacterCollisionParticle(CharacterCollisionParticleManager*, void*);
 
 // STUB: LEGORACERS2 0x004707c0
@@ -130,7 +130,7 @@ LegoBool32 __fastcall IsCharacterCollisionParticleActive(CharacterCollisionParti
 }
 
 // FUNCTION: LEGORACERS2 0x00470bb0
-static LegoU32 __fastcall RemoveCharacterCollisionParticle(
+LegoU32 __fastcall RemoveCharacterCollisionParticle(
 	CharacterCollisionParticleManager* p_manager,
 	void*,
 	LegoU32 p_index
