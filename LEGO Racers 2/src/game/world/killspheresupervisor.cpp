@@ -36,7 +36,10 @@ const KillSphereSupervisorDispatch g_killSphereSupervisorDispatch = {
 	&KillSphereSupervisorAllocationSize,
 };
 
-// FUNCTION: LEGORACERS2 0x0048e510
+// Retail 0x0048e510 is slot +0x50 of the ThunderBall weapon table (object size
+// 0x258), which this body equals; the linker folds the two in the rebuild, so
+// the claim is verified by bytes (reccmp/folded-functions.csv).
+// FUNCTION: LEGORACERS2 0x0048e510 FOLDED
 static LegoU32 __fastcall KillSphereSupervisorAllocationSize(GameObject*, void*)
 {
 	return sizeof(KillSphereSupervisor);

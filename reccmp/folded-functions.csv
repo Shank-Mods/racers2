@@ -14,6 +14,7 @@ address,symbol,bytes,name
 0047f320,?FoyerSceneResourceExitCallback@@YAXXZ,c3,FoyerSceneResourceExitCallback
 00485ac0,?FUN_00485ac0@@YAXXZ,c3,FUN_00485ac0
 00489970,?IgnoreAIObjectSleeping@@YIXPAX0II@Z,c20800,IgnoreAIObjectSleeping
+0048e510,?KillSphereSupervisorAllocationSize@@YIIPAUGameObject@@PAX@Z,b858020000c3,KillSphereSupervisorAllocationSize
 0049a3d0,?MoviePlayerStaticDestructor@@YAXXZ,c3,MoviePlayerStaticDestructor
 0049a640,?AcceptFoyerSceneTargetPosition@@YIIPAUGameObject@@PAXPBVVector3@@@Z,b801000000c20400,AcceptFoyerSceneTargetPosition
 0049b930,?OnSavedDisplayConfigExit@@YAXXZ,c3,OnSavedDisplayConfigExit

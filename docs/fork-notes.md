@@ -244,15 +244,27 @@ Roughly from smallest to largest:
   sphere comes from the renderer routine at `0x004be8d0`
   (`render/resources/rendererspherepacket.cpp`). All of this runs. The game
   now stops at `0x00486b90`, the constructor of the first weapon class.
-- Weapon classes still to do: nine constructors (`0x00481910`, `0x00483a50`,
-  `0x00485c90`, `0x00486b90`, `0x00488970`, `0x00489ae0`, `0x0048b850`,
-  `0x0048db50`, `0x0048e4f0`), each class's own table, and the five start-up
+- Weapon classes (2026-11-28): `game/weapons/weaponclasses.cpp` has the base
+  weapon constructor (`0x004813c0`) and the nine class constructors; all 42
+  weapon objects are created at run time. Their tables are generated:
+  `tools/fork/gen_weapon_tables.py` reads each class's 26-slot object table
+  and 20-slot physical-state table from the original and writes
+  `weapontables.cpp`, which builds them at start-up as the foyer model
+  tables plus per-slot overrides (103 guards, each reporting the retail
+  address of the missing function). To replace a guard, add the recovered
+  function to `RECOVERED` in the script and regenerate. The game now stops
+  at `0x00486c60`, slot +0x10 (setup) of the first weapon class.
+- Before any weapon setup routine is trusted, recover the five start-up
   initialisers that fill the weapon templates (`0x00481050`, `0x00481760`,
   `0x00483880`, `0x00485ae0`, `0x0048b540`). The templates are zero
-  placeholders in `weaponsmanager.cpp` until then, so a recovered constructor
-  must not be trusted before its template initialiser exists. The renderers'
-  remaining slots (+0x08..+0x10, and +0x14 of the second table) and the
-  manager's update (`0x0048ff80`) and slot +0x3c (`0x0048ffb0`) are guards.
+  placeholders in `weaponsmanager.cpp`, so the weapon objects are currently
+  constructed from empty templates (no name, no model path). The pickup
+  renderers' remaining slots, the manager's update (`0x0048ff80`) and its
+  slot +0x3c (`0x0048ffb0`) are guards.
+- `KillSphereSupervisorAllocationSize` was claimed at `0x0048e510`, which is
+  the ThunderBall weapon table's size slot (same bytes, 0x258). The rebuild
+  folds the two, so the claim is now `FOLDED` and byte-verified; whether the
+  kill sphere supervisor has its own copy elsewhere in retail is not checked.
 - Fold flips: `RendererZeroPair::RendererZeroPair` (`0x004abe90`) vanished
   from the report when unrelated code was added, because the linker folded it
   with an identical body in another file and kept the other symbol. It is now
