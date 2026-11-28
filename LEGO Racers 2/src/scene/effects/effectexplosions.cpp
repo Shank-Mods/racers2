@@ -9,6 +9,7 @@
 #include "render/core/renderer.h"
 #include "scene/effects/effectsystems.h"
 #include "scene/objects/foyermodelrender.h"
+#include "scene/scripts/foyerscenecirclepool.h"
 
 #include <new.h>
 #include <stdio.h>
@@ -22,6 +23,15 @@ void __fastcall ExplosionParticleBurstInitialize(void*, void*);
 void __fastcall ExplosionQuadSetInitialize(void*, void*);
 void __fastcall ExplosionBoulderInitialize(void*, void*);
 void __fastcall ExplosionFlashInitialize(void*, void*);
+void __fastcall ExplosionElement0x30Reset(void*, void*);
+void __fastcall ExplosionParticleBurstReset(void*, void*);
+void __fastcall ExplosionElementShutdownByReset(void*, void*);
+void __fastcall ExplosionBoulderReset(void*, void*);
+void __fastcall ExplosionBoulderShutdown(void*, void*);
+void __fastcall ExplosionFlashReset(void*, void*);
+void __fastcall ExplosionFlashShutdown(void*, void*);
+LegoU32 __fastcall ExplosionElement0x08UpdateResult(void*, void*);
+extern FoyerSceneCirclePool g_foyerSceneCirclePool;
 // Unfinished boundaries; see controllerdeferred.cpp.
 void __fastcall UnfinishedExplosionElementSlot(void*, void*);           // any unrecovered element slot
 void __fastcall DrawExplosionBoulderObject(GameObject*, void*);         // 472d60
@@ -54,16 +64,16 @@ static const ExplosionElementDispatch g_explosionElement0x30Dispatch = {
 	&UnfinishedExplosionElementSlot,
 	&UnfinishedExplosionElementSlot,
 	EXPLOSION_ONE_ARGUMENT_NOOP,
-	&UnfinishedExplosionElementSlot,
-	&UnfinishedExplosionElementSlot
+	&ExplosionElementShutdownByReset,
+	&ExplosionElement0x30Reset
 };
 static const ExplosionElementDispatch g_explosionParticleBurstDispatch = {
 	&ExplosionParticleBurstInitialize,
 	&UnfinishedExplosionElementSlot,
 	&UnfinishedExplosionElementSlot,
 	&UnfinishedExplosionElementSlot,
-	&UnfinishedExplosionElementSlot,
-	&UnfinishedExplosionElementSlot
+	&ExplosionElementShutdownByReset,
+	&ExplosionParticleBurstReset
 };
 static const ExplosionElementDispatch g_explosionQuadSetDispatch = {
 	&ExplosionQuadSetInitialize,
@@ -76,7 +86,7 @@ static const ExplosionElementDispatch g_explosionQuadSetDispatch = {
 // Pools 3 and 6 share their five targets; only slot +0x04 has code.
 static const ExplosionElementDispatch g_explosionElement0x08Dispatch = {
 	&ExplosionElementNoOp,
-	&UnfinishedExplosionElementSlot,
+	(ExplosionElementSlot) &ExplosionElement0x08UpdateResult,
 	&ExplosionElementNoOp,
 	EXPLOSION_ONE_ARGUMENT_NOOP,
 	&ExplosionElementNoOp,
@@ -87,16 +97,16 @@ static const ExplosionElementDispatch g_explosionBoulderDispatch = {
 	&UnfinishedExplosionElementSlot,
 	&UnfinishedExplosionElementSlot,
 	&UnfinishedExplosionElementSlot,
-	&UnfinishedExplosionElementSlot,
-	&UnfinishedExplosionElementSlot
+	&ExplosionBoulderShutdown,
+	&ExplosionBoulderReset
 };
 static const ExplosionElementDispatch g_explosionFlashDispatch = {
 	&ExplosionFlashInitialize,
 	&UnfinishedExplosionElementSlot,
 	&UnfinishedExplosionElementSlot,
 	EXPLOSION_ONE_ARGUMENT_NOOP,
-	&UnfinishedExplosionElementSlot,
-	&UnfinishedExplosionElementSlot
+	&ExplosionFlashShutdown,
+	&ExplosionFlashReset
 };
 
 // The boulder model object uses retail tables 0x00532e48 (object) and
@@ -124,6 +134,14 @@ static ExplosionBoulderDispatchStartup g_explosionBoulderDispatchStartup;
 void __fastcall ExplosionParticleBurstInitialize(void* p_object, void*)
 {
 	((ExplosionParticleBurst*) p_object)->Initialize();
+}
+
+// FUNCTION: LEGORACERS2 0x00471190
+void __fastcall ExplosionElement0x30Reset(void* p_object, void*)
+{
+	ExplosionElement0x30* element = (ExplosionElement0x30*) p_object;
+	g_foyerSceneCirclePool.FreeRecord(element->m_record);
+	element->m_record = NULL;
 }
 
 // STUB: LEGORACERS2 0x00471450
@@ -170,7 +188,61 @@ void __fastcall ExplosionBoulderInitialize(void* p_object, void*)
 void ExplosionBoulder::Initialize()
 {
 	for (LegoS32 index = 0; index < 0x6e; index++) {
-		m_unk0x08[index] = 0;
+		m_records[index] = NULL;
+	}
+}
+
+// STUB: LEGORACERS2 0x00471480
+void __fastcall ExplosionParticleBurstReset(void* p_object, void*)
+{
+	ExplosionParticleBurst* burst = (ExplosionParticleBurst*) p_object;
+	for (LegoS32 index = 0; index < burst->m_count; index++) {
+		g_foyerSceneCirclePool.FreeRecord(burst->m_records[index]);
+		burst->m_records[index] = NULL;
+	}
+	burst->m_count = 0;
+}
+
+// Shutdown slot of pools 0 and 1: runs the element's reset slot.
+// Retail 0x004718c0. Not annotated: the address is missing from the tracked function
+// inventory (see docs/fork-notes.md).
+void __fastcall ExplosionElementShutdownByReset(void* p_object, void*)
+{
+	ExplosionElement* element = (ExplosionElement*) p_object;
+	DecompThiscallVoid(&element->m_vtable->m_reset, element);
+}
+
+// Frees the boulder's particle records, runs the model object's setup again
+// and hides it.
+// STUB: LEGORACERS2 0x00472120
+void __fastcall ExplosionBoulderReset(void* p_object, void*)
+{
+	ExplosionBoulder* boulder = (ExplosionBoulder*) p_object;
+	for (LegoS32 index = 0; index < 0x6e; index++) {
+		g_foyerSceneCirclePool.FreeRecord(boulder->m_records[index]);
+		boulder->m_records[index] = NULL;
+	}
+	GameObject* object = boulder->m_object;
+	if ((object->m_flags & 1) != 1) {
+		object->m_flags = (object->m_flags & ~1) ^ 1;
+	}
+	object = boulder->m_object;
+	DecompThiscallVoid(&object->m_vtable->m_initialize, object);
+	object = boulder->m_object;
+	*(LegoU32*) ((LegoU8*) object + 0x180) = 0;
+	*(LegoU32*) ((LegoU8*) object + 0x184) = 0;
+	boulder->m_object->m_flags |= 0x400000;
+	boulder->SetActive(0);
+}
+
+// Retail 0x004725a0. Not annotated: the address is missing from the tracked function
+// inventory (see docs/fork-notes.md).
+void __fastcall ExplosionBoulderShutdown(void* p_object, void*)
+{
+	ExplosionBoulder* boulder = (ExplosionBoulder*) p_object;
+	for (LegoS32 index = 0; index < 0x6e; index++) {
+		g_foyerSceneCirclePool.FreeRecord(boulder->m_records[index]);
+		boulder->m_records[index] = NULL;
 	}
 }
 
@@ -244,6 +316,29 @@ void ExplosionFlash::Initialize()
 	parameters[20] = 0;
 	m_sprite = g_globalOverlayManager.AllocateSprite(parameters);
 	m_sprite->SetVisible(0);
+}
+
+// Retail 0x00472f70. Not annotated: the address is missing from the tracked function
+// inventory (see docs/fork-notes.md).
+void __fastcall ExplosionFlashReset(void* p_object, void*)
+{
+	((ExplosionFlash*) p_object)->m_sprite->SetVisible(0);
+}
+
+// Retail 0x004730d0. Not annotated: the address is missing from the tracked function
+// inventory (see docs/fork-notes.md).
+void __fastcall ExplosionFlashShutdown(void* p_object, void*)
+{
+	((ExplosionFlash*) p_object)->m_sprite->Release();
+}
+
+// Update slot of pools 3 and 6: always reports the element as finished. The
+// table slot is typed without a result; callers read it through
+// EFFECT_UPDATE_SLOT.
+// STUB: LEGORACERS2 0x00473140
+LegoU32 __fastcall ExplosionElement0x08UpdateResult(void*, void*)
+{
+	return 0;
 }
 
 // FUNCTION: LEGORACERS2 0x004731f0

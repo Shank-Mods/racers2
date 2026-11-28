@@ -38,7 +38,7 @@ DECOMP_SIZE_ASSERT(ExplosionElement, 0x08);
 
 // Pool 0: 0x20 elements, table 0x00532de0.
 struct ExplosionElement0x30 : ExplosionElement {
-	LegoU32 m_unk0x08;                // 0x08, cleared by slot 0 (0x00471180)
+	void* m_record;                   // 0x08, particle pool record; cleared by slot 0 (0x00471180)
 	undefined m_unk0x0c[0x30 - 0x0c]; // 0x0c
 };
 DECOMP_SIZE_ASSERT(ExplosionElement0x30, 0x30);
@@ -87,7 +87,7 @@ struct ExplosionBoulder : ExplosionElement {
 	void Initialize();
 	void SetActive(LegoU32 p_active);
 
-	LegoU32 m_unk0x08[0x6e];            // 0x08, cleared by the setup routine
+	void* m_records[0x6e];              // 0x08, particle pool records
 	undefined m_unk0x1c0[0x1f4 - 0x1c0]; // 0x1c0
 	GameObject* m_object;               // 0x1f4, 0x188-byte model object
 	AudioSourceRecord* m_sound;         // 0x1f8

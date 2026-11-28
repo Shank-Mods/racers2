@@ -217,7 +217,7 @@ struct FireWork {
 	Vector3 m_unk0x04;                    // 0x04
 	undefined m_unk0x10[0x3c - 0x10];     // 0x10
 	AudioSourceRecord* m_sounds[5];       // 0x3c: launch, squeal, two explosions, crackle
-	LegoU32 m_unk0x50[0x100];             // 0x50, cleared by the setup routine
+	void* m_records[0x100];               // 0x50, particle pool records
 	GeyserFrame m_ember;                  // 0x450, ember texture and UV corners
 	LegoS32 m_emberTexture;               // 0x464
 	LegoU32 m_unk0x468;                   // 0x468
