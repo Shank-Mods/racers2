@@ -45,4 +45,10 @@
 #include <dinput.h>
 #include <dsound.h>
 
+// The DirectX 8.0 SDK's dinput.h predates this flag; 8.1 and Wine define it.
+// tools/check_input_formats.py verifies the emitted records against retail.
+#ifndef DIDFT_OPTIONAL
+#define DIDFT_OPTIONAL 0x80000000
+#endif
+
 #endif // LR2_DIRECTX8_H
