@@ -29,6 +29,15 @@ FOYER_LIFECYCLE = 0x00536264
 OBJECT_SLOTS = 26
 LIFECYCLE_SLOTS = 20
 
+# Retail targets of the plain GameObject table (GAME_OBJECT_BASE_DISPATCH_
+# INITIALIZER), the reference for classes that are not model objects. Slot
+# +0x10 is never shared, so its entry does not matter.
+GAMEOBJECT_OBJECT = [
+    0x004534E0, 0x004A3010, 0x004038D0, 0x004038D0, 0x00000000, 0x00403920, 0x00403900, 0x004BA270,
+    0x00403910, 0x00403910, 0x004038D0, 0x004038D0, 0x004AA790, 0x00403930, 0x00403910, 0x004038E0,
+    0x00403910, 0x004038F0, 0x004A30E0, 0x00403930,
+]
+
 CLASSES = [
     ("Base", 0x005334EC, 0x0053349C),
     ("Nemesis", 0x00533898, 0x00533848),
@@ -43,6 +52,14 @@ CLASSES = [
     # Not a weapon class: the sensor object the corkscrew creates. Its object
     # table has only the twenty GameObject slots.
     ("DiskSensor", 0x00533CF4, 0x00533CA4, 20),
+    # The bonus game managers (BonusGameManager, one class per world). Plain
+    # GameObjects: no physical state, so no second table.
+    ("BonusGame", 0x00534574, None, 26),
+    ("BonusSandy", 0x00534780, None, 26),
+    ("BonusDino", 0x00534334, None, 26),
+    ("BonusArctic", 0x005343DC, None, 26),
+    ("BonusMars", 0x005346AC, None, 26),
+    ("BonusXalax", 0x00534610, None, 26),
 ]
 
 TRIVIAL = {
@@ -59,6 +76,12 @@ TRIVIAL = {
 
 # Retail address -> (declaration, expression) for recovered slot functions.
 RECOVERED = {
+    0x004954A0: ("LegoU32 __fastcall FoyerManagerGetObjectSize(GameObject*, void*);", "(void*) &FoyerManagerGetObjectSize"),
+    0x004A3010: ("", "(void*) &GameObjectBaseApplyChildTransform"),
+    0x004A30E0: ("", "(void*) &GameObjectBaseUpdateRegion"),
+    0x004BA270: ("", "(void*) &GameObjectBaseRemove"),
+    0x004AA790: ("", "(void*) &GameObjectBaseDrawChild"),
+    0x004534E0: ("", "(void*) &GameObjectBaseDestroy"),
     0x00481410: ("void __fastcall InitializeWeapon(GameObject*, void*);", "(void*) &InitializeWeapon"),
     0x00481470: ("LegoU32 __fastcall UpdateWeapon(GameObject*, void*, LegoFloat);", "(void*) &UpdateWeapon"),
     0x004814b0: ("void __fastcall FireWeapon(GameObject*, void*, void*);", "(void*) &FireWeapon"),
@@ -83,6 +106,10 @@ RECOVERED = {
     0x00485d40: (
         "void __fastcall InitializeWeaponIcespikes(GameObject*, void*);",
         "(void*) &InitializeWeaponIcespikes",
+    ),
+    0x00496860: (
+        "void __fastcall InitializeBonusGameManager(GameObject*, void*);",
+        "(void*) &InitializeBonusGameManager",
     ),
     0x00489b60: ("void __fastcall InitializeWeaponShockwave(GameObject*, void*);", "(void*) &InitializeWeaponShockwave"),
 }
@@ -110,7 +137,7 @@ def main():
             return None
         if target in RECOVERED:
             declaration, expression = RECOVERED[target]
-            if declaration not in declarations:
+            if declaration and declaration not in declarations:
                 declarations.append(declaration)
             return expression
         if target in TRIVIAL:
@@ -127,23 +154,29 @@ def main():
         name, object_table, lifecycle_table = entry_class[:3]
         object_slots = entry_class[3] if len(entry_class) > 3 else OBJECT_SLOTS
         ident = identifier(name)
-        lines = ["// Weapon class %s: object table 0x%08x, physical-state table 0x%08x." % (name, object_table, lifecycle_table)]
+        if lifecycle_table is None:
+            lines = ["// Class %s: object table 0x%08x (plain GameObject)." % (name, object_table)]
+            reference = GAMEOBJECT_OBJECT
+        else:
+            lines = ["// Class %s: object table 0x%08x, physical-state table 0x%08x." % (name, object_table, lifecycle_table)]
+            reference = foyer_object
         lines.append("static const WeaponSlotOverride g_weapon%sObjectOverrides[] = {" % ident)
         for slot, target in enumerate(table(object_table, object_slots)):
-            expression = entry(target, slot, foyer_object)
-            if expression is not None:
-                lines.append("\t{0x%02x, %s}, // 0x%08x" % (slot * 4, expression, target))
-        lines.append("\t{0xff, NULL}")
-        lines.append("};")
-        lines.append("static const WeaponSlotOverride g_weapon%sLifecycleOverrides[] = {" % ident)
-        for slot, target in enumerate(table(lifecycle_table, LIFECYCLE_SLOTS)):
-            expression = entry(target, slot, foyer_lifecycle)
+            expression = entry(target, slot, reference)
             if expression is not None:
                 lines.append("\t{0x%02x, %s}, // 0x%08x" % (slot * 4, expression, target))
         lines.append("\t{0xff, NULL}")
         lines.append("};")
         lines.append("WeaponObjectDispatch g_weapon%sObjectDispatch;" % ident)
-        lines.append("PhysicalLifecycleDispatch g_weapon%sLifecycleDispatch;" % ident)
+        if lifecycle_table is not None:
+            lines.append("static const WeaponSlotOverride g_weapon%sLifecycleOverrides[] = {" % ident)
+            for slot, target in enumerate(table(lifecycle_table, LIFECYCLE_SLOTS)):
+                expression = entry(target, slot, foyer_lifecycle)
+                if expression is not None:
+                    lines.append("\t{0x%02x, %s}, // 0x%08x" % (slot * 4, expression, target))
+            lines.append("\t{0xff, NULL}")
+            lines.append("};")
+            lines.append("PhysicalLifecycleDispatch g_weapon%sLifecycleDispatch;" % ident)
         blocks.append("\n".join(lines))
 
     out = []
@@ -157,11 +190,13 @@ def main():
     out.append('#include "game/weapons/weapontables.h"')
     out.append("")
     out.append('#include "game/objects/gameobjectdispatch.h"')
+    out.append('#include "game/objects/gamemanager.h"')
     out.append('#include "scene/objects/foyermodelrender.h"')
     out.append("")
     out.append("#include <string.h>")
     out.append("")
     out.append("extern const PhysicalLifecycleDispatch g_foyerModelLifecycleDispatch;")
+    out.append("extern const GameObjectDispatchView g_gameObjectBaseDispatch;")
     out.append("__declspec(noreturn) void ReportUnfinishedFunction(LegoU32 p_originalAddress);")
     for declaration in declarations:
         out.append(declaration)
@@ -192,14 +227,18 @@ def main():
     out.append("")
     out.append("static void BuildWeaponDispatch(")
     out.append("\tWeaponObjectDispatch* p_object,")
+    out.append("\tconst void* p_base,")
     out.append("\tconst WeaponSlotOverride* p_objectOverrides,")
     out.append("\tPhysicalLifecycleDispatch* p_lifecycle,")
     out.append("\tconst WeaponSlotOverride* p_lifecycleOverrides")
     out.append(")")
     out.append("{")
-    out.append("\tmemcpy(p_object->m_slots, &g_foyerModelRenderDispatch, 20 * sizeof(void*));")
+    out.append("\tmemcpy(p_object->m_slots, p_base, 20 * sizeof(void*));")
     out.append("\tfor (; p_objectOverrides->m_offset != 0xff; p_objectOverrides++) {")
     out.append("\t\tp_object->m_slots[p_objectOverrides->m_offset / 4] = p_objectOverrides->m_function;")
+    out.append("\t}")
+    out.append("\tif (p_lifecycle == NULL) {")
+    out.append("\t\treturn;")
     out.append("\t}")
     out.append("\t*p_lifecycle = g_foyerModelLifecycleDispatch;")
     out.append("\tfor (; p_lifecycleOverrides->m_offset != 0xff; p_lifecycleOverrides++) {")
@@ -214,11 +253,13 @@ def main():
     for entry_class in CLASSES:
         name = entry_class[0]
         ident = identifier(name)
+        plain = entry_class[2] is None
         out.append("\t\tBuildWeaponDispatch(")
         out.append("\t\t\t&g_weapon%sObjectDispatch," % ident)
+        out.append("\t\t\t%s," % ("&g_gameObjectBaseDispatch" if plain else "&g_foyerModelRenderDispatch"))
         out.append("\t\t\tg_weapon%sObjectOverrides," % ident)
-        out.append("\t\t\t&g_weapon%sLifecycleDispatch," % ident)
-        out.append("\t\t\tg_weapon%sLifecycleOverrides" % ident)
+        out.append("\t\t\t%s," % ("NULL" if plain else "&g_weapon%sLifecycleDispatch" % ident))
+        out.append("\t\t\t%s" % ("NULL" if plain else "g_weapon%sLifecycleOverrides" % ident))
         out.append("\t\t);")
     out.append("\t}")
     out.append("};")
@@ -249,7 +290,8 @@ def main():
         name = entry_class[0]
         ident = identifier(name)
         header.append("extern WeaponObjectDispatch g_weapon%sObjectDispatch;" % ident)
-        header.append("extern PhysicalLifecycleDispatch g_weapon%sLifecycleDispatch;" % ident)
+        if entry_class[2] is not None:
+            header.append("extern PhysicalLifecycleDispatch g_weapon%sLifecycleDispatch;" % ident)
     header.append("")
     header.append("#endif // LR2_WEAPONTABLES_H")
     header.append("")

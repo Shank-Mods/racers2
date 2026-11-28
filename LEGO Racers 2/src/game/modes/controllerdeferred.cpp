@@ -208,13 +208,6 @@ void __fastcall UnfinishedWeaponsManagerPartSlot(void*, void*)
 {
 	UnfinishedControllerFunction(0x005341a4);
 }
-// PS2 BonusGameManager::InitialiseObject. Takes the session's selected mode and
-// returns the manager stored in GameController +0xbc.
-// STUB: LEGORACERS2 0x00496760
-GameObject* __cdecl CreateBonusGameManager(LegoS32)
-{
-	UnfinishedControllerFunction(0x00496760);
-}
 // STUB: LEGORACERS2 0x0049ae10
 void* __fastcall ConstructControllerModeMenu(void*, void*, void*)
 {

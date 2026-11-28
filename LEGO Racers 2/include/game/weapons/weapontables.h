@@ -35,5 +35,11 @@ extern WeaponObjectDispatch g_weaponIcespikesObjectDispatch;
 extern PhysicalLifecycleDispatch g_weaponIcespikesLifecycleDispatch;
 extern WeaponObjectDispatch g_weaponDiskSensorObjectDispatch;
 extern PhysicalLifecycleDispatch g_weaponDiskSensorLifecycleDispatch;
+extern WeaponObjectDispatch g_weaponBonusGameObjectDispatch;
+extern WeaponObjectDispatch g_weaponBonusSandyObjectDispatch;
+extern WeaponObjectDispatch g_weaponBonusDinoObjectDispatch;
+extern WeaponObjectDispatch g_weaponBonusArcticObjectDispatch;
+extern WeaponObjectDispatch g_weaponBonusMarsObjectDispatch;
+extern WeaponObjectDispatch g_weaponBonusXalaxObjectDispatch;
 
 #endif // LR2_WEAPONTABLES_H

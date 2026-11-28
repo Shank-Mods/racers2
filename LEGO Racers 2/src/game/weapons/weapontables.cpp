@@ -8,11 +8,13 @@
 #include "game/weapons/weapontables.h"
 
 #include "game/objects/gameobjectdispatch.h"
+#include "game/objects/gamemanager.h"
 #include "scene/objects/foyermodelrender.h"
 
 #include <string.h>
 
 extern const PhysicalLifecycleDispatch g_foyerModelLifecycleDispatch;
+extern const GameObjectDispatchView g_gameObjectBaseDispatch;
 __declspec(noreturn) void ReportUnfinishedFunction(LegoU32 p_originalAddress);
 void __fastcall InitializeWeapon(GameObject*, void*);
 LegoU32 __fastcall UpdateWeapon(GameObject*, void*, LegoFloat);
@@ -28,6 +30,8 @@ void __fastcall InitializeWeaponStealth(GameObject*, void*);
 void __fastcall InitializeWeaponOilslick(GameObject*, void*);
 void __fastcall InitializeWeaponIcespikes(GameObject*, void*);
 void __fastcall InitializeDiskSensor(GameObject*, void*);
+void __fastcall InitializeBonusGameManager(GameObject*, void*);
+LegoU32 __fastcall FoyerManagerGetObjectSize(GameObject*, void*);
 
 // One stop marker per missing slot function; the number is its retail address.
 #define WEAPON_GUARD(p_address)                                                                                \
@@ -128,6 +132,34 @@ WEAPON_GUARD(0048f1d0)
 WEAPON_GUARD(0048fbf0)
 WEAPON_GUARD(0048fc80)
 WEAPON_GUARD(0048fd20)
+WEAPON_GUARD(004954c0)
+WEAPON_GUARD(004954f0)
+WEAPON_GUARD(00495540)
+WEAPON_GUARD(00495590)
+WEAPON_GUARD(004956a0)
+WEAPON_GUARD(004956d0)
+WEAPON_GUARD(00495730)
+WEAPON_GUARD(00495780)
+WEAPON_GUARD(00496730)
+WEAPON_GUARD(00496e10)
+WEAPON_GUARD(00496e70)
+WEAPON_GUARD(00496f00)
+WEAPON_GUARD(00497090)
+WEAPON_GUARD(004971d0)
+WEAPON_GUARD(00497f50)
+WEAPON_GUARD(00498070)
+WEAPON_GUARD(004982e0)
+WEAPON_GUARD(00498310)
+WEAPON_GUARD(00498360)
+WEAPON_GUARD(004983b0)
+WEAPON_GUARD(00498440)
+WEAPON_GUARD(00498470)
+WEAPON_GUARD(004984c0)
+WEAPON_GUARD(00498610)
+WEAPON_GUARD(00498640)
+WEAPON_GUARD(004986b0)
+WEAPON_GUARD(00498720)
+WEAPON_GUARD(00499450)
 WEAPON_GUARD(004ba130)
 #undef WEAPON_GUARD
 
@@ -182,7 +214,7 @@ struct WeaponSlotOverride {
 	void* m_function;
 };
 
-// Weapon class Base: object table 0x005334ec, physical-state table 0x0053349c.
+// Class Base: object table 0x005334ec, physical-state table 0x0053349c.
 static const WeaponSlotOverride g_weaponBaseObjectOverrides[] = {
 	{0x10, (void*) &InitializeWeapon}, // 0x00481410
 	{0x18, (void*) &UpdateWeapon}, // 0x00481470
@@ -195,13 +227,13 @@ static const WeaponSlotOverride g_weaponBaseObjectOverrides[] = {
 	{0x64, (void*) &GameObjectBaseZeroOneArgument}, // 0x00403900
 	{0xff, NULL}
 };
+WeaponObjectDispatch g_weaponBaseObjectDispatch;
 static const WeaponSlotOverride g_weaponBaseLifecycleOverrides[] = {
 	{0xff, NULL}
 };
-WeaponObjectDispatch g_weaponBaseObjectDispatch;
 PhysicalLifecycleDispatch g_weaponBaseLifecycleDispatch;
 
-// Weapon class Nemesis: object table 0x00533898, physical-state table 0x00533848.
+// Class Nemesis: object table 0x00533898, physical-state table 0x00533848.
 static const WeaponSlotOverride g_weaponNemesisObjectOverrides[] = {
 	{0x10, (void*) &InitializeWeaponNemesis}, // 0x00486c60
 	{0x14, (void*) &GameObjectBaseZero}, // 0x00403910
@@ -217,14 +249,14 @@ static const WeaponSlotOverride g_weaponNemesisObjectOverrides[] = {
 	{0x64, (void*) &GameObjectBaseZeroOneArgument}, // 0x00403900
 	{0xff, NULL}
 };
+WeaponObjectDispatch g_weaponNemesisObjectDispatch;
 static const WeaponSlotOverride g_weaponNemesisLifecycleOverrides[] = {
 	{0x30, (void*) &WeaponGuard_00488890}, // 0x00488890
 	{0xff, NULL}
 };
-WeaponObjectDispatch g_weaponNemesisObjectDispatch;
 PhysicalLifecycleDispatch g_weaponNemesisLifecycleDispatch;
 
-// Weapon class Shockwave: object table 0x00533b08, physical-state table 0x00533ab8.
+// Class Shockwave: object table 0x00533b08, physical-state table 0x00533ab8.
 static const WeaponSlotOverride g_weaponShockwaveObjectOverrides[] = {
 	{0x10, (void*) &InitializeWeaponShockwave}, // 0x00489b60
 	{0x14, (void*) &GameObjectBaseZero}, // 0x00403910
@@ -239,13 +271,13 @@ static const WeaponSlotOverride g_weaponShockwaveObjectOverrides[] = {
 	{0x64, (void*) &GameObjectBaseZeroOneArgument}, // 0x00403900
 	{0xff, NULL}
 };
+WeaponObjectDispatch g_weaponShockwaveObjectDispatch;
 static const WeaponSlotOverride g_weaponShockwaveLifecycleOverrides[] = {
 	{0xff, NULL}
 };
-WeaponObjectDispatch g_weaponShockwaveObjectDispatch;
 PhysicalLifecycleDispatch g_weaponShockwaveLifecycleDispatch;
 
-// Weapon class ThunderBall: object table 0x00533ed8, physical-state table 0x00533e88.
+// Class ThunderBall: object table 0x00533ed8, physical-state table 0x00533e88.
 static const WeaponSlotOverride g_weaponThunderBallObjectOverrides[] = {
 	{0x00, (void*) &WeaponGuard_0048e530}, // 0x0048e530
 	{0x10, (void*) &InitializeWeaponThunderBall}, // 0x0048e570
@@ -261,14 +293,14 @@ static const WeaponSlotOverride g_weaponThunderBallObjectOverrides[] = {
 	{0x64, (void*) &GameObjectBaseZeroOneArgument}, // 0x00403900
 	{0xff, NULL}
 };
+WeaponObjectDispatch g_weaponThunderBallObjectDispatch;
 static const WeaponSlotOverride g_weaponThunderBallLifecycleOverrides[] = {
 	{0x48, (void*) &WeaponGuard_0048fd20}, // 0x0048fd20
 	{0xff, NULL}
 };
-WeaponObjectDispatch g_weaponThunderBallObjectDispatch;
 PhysicalLifecycleDispatch g_weaponThunderBallLifecycleDispatch;
 
-// Weapon class Corkscrew: object table 0x005336b4, physical-state table 0x00533664.
+// Class Corkscrew: object table 0x005336b4, physical-state table 0x00533664.
 static const WeaponSlotOverride g_weaponCorkscrewObjectOverrides[] = {
 	{0x00, (void*) &WeaponGuard_00483ae0}, // 0x00483ae0
 	{0x10, (void*) &InitializeWeaponCorkscrew}, // 0x00483b20
@@ -285,6 +317,7 @@ static const WeaponSlotOverride g_weaponCorkscrewObjectOverrides[] = {
 	{0x64, (void*) &GameObjectBaseZeroOneArgument}, // 0x00403900
 	{0xff, NULL}
 };
+WeaponObjectDispatch g_weaponCorkscrewObjectDispatch;
 static const WeaponSlotOverride g_weaponCorkscrewLifecycleOverrides[] = {
 	{0x2c, (void*) &WeaponGuard_004859e0}, // 0x004859e0
 	{0x30, (void*) &WeaponGuard_004859f0}, // 0x004859f0
@@ -293,10 +326,9 @@ static const WeaponSlotOverride g_weaponCorkscrewLifecycleOverrides[] = {
 	{0x48, (void*) &WeaponGuard_00485a00}, // 0x00485a00
 	{0xff, NULL}
 };
-WeaponObjectDispatch g_weaponCorkscrewObjectDispatch;
 PhysicalLifecycleDispatch g_weaponCorkscrewLifecycleDispatch;
 
-// Weapon class Slizer: object table 0x00533c34, physical-state table 0x00533be4.
+// Class Slizer: object table 0x00533c34, physical-state table 0x00533be4.
 static const WeaponSlotOverride g_weaponSlizerObjectOverrides[] = {
 	{0x10, (void*) &InitializeWeaponSlizer}, // 0x0048b8d0
 	{0x14, (void*) &GameObjectBaseZero}, // 0x00403910
@@ -313,6 +345,7 @@ static const WeaponSlotOverride g_weaponSlizerObjectOverrides[] = {
 	{0x64, (void*) &GameObjectBaseZeroOneArgument}, // 0x00403900
 	{0xff, NULL}
 };
+WeaponObjectDispatch g_weaponSlizerObjectDispatch;
 static const WeaponSlotOverride g_weaponSlizerLifecycleOverrides[] = {
 	{0x2c, (void*) &WeaponGuard_0048da20}, // 0x0048da20
 	{0x30, (void*) &WeaponGuard_0048da30}, // 0x0048da30
@@ -320,10 +353,9 @@ static const WeaponSlotOverride g_weaponSlizerLifecycleOverrides[] = {
 	{0x3c, (void*) &WeaponGuard_0048c880}, // 0x0048c880
 	{0xff, NULL}
 };
-WeaponObjectDispatch g_weaponSlizerObjectDispatch;
 PhysicalLifecycleDispatch g_weaponSlizerLifecycleDispatch;
 
-// Weapon class Bloodhound: object table 0x005335e0, physical-state table 0x00533590.
+// Class Bloodhound: object table 0x005335e0, physical-state table 0x00533590.
 static const WeaponSlotOverride g_weaponBloodhoundObjectOverrides[] = {
 	{0x10, (void*) &InitializeWeaponBloodhound}, // 0x004819f0
 	{0x14, (void*) &GameObjectBaseZero}, // 0x00403910
@@ -340,16 +372,16 @@ static const WeaponSlotOverride g_weaponBloodhoundObjectOverrides[] = {
 	{0x64, (void*) &WeaponGuard_004834c0}, // 0x004834c0
 	{0xff, NULL}
 };
+WeaponObjectDispatch g_weaponBloodhoundObjectDispatch;
 static const WeaponSlotOverride g_weaponBloodhoundLifecycleOverrides[] = {
 	{0x2c, (void*) &WeaponGuard_00483510}, // 0x00483510
 	{0x30, (void*) &WeaponGuard_00483520}, // 0x00483520
 	{0x3c, (void*) &WeaponGuard_00483460}, // 0x00483460
 	{0xff, NULL}
 };
-WeaponObjectDispatch g_weaponBloodhoundObjectDispatch;
 PhysicalLifecycleDispatch g_weaponBloodhoundLifecycleDispatch;
 
-// Weapon class Stealth: object table 0x00533df0, physical-state table 0x00533da0.
+// Class Stealth: object table 0x00533df0, physical-state table 0x00533da0.
 static const WeaponSlotOverride g_weaponStealthObjectOverrides[] = {
 	{0x00, (void*) &WeaponGuard_0048dbb0}, // 0x0048dbb0
 	{0x10, (void*) &InitializeWeaponStealth}, // 0x0048dbf0
@@ -365,14 +397,14 @@ static const WeaponSlotOverride g_weaponStealthObjectOverrides[] = {
 	{0x64, (void*) &GameObjectBaseZeroOneArgument}, // 0x00403900
 	{0xff, NULL}
 };
+WeaponObjectDispatch g_weaponStealthObjectDispatch;
 static const WeaponSlotOverride g_weaponStealthLifecycleOverrides[] = {
 	{0x48, (void*) &WeaponGuard_0048e460}, // 0x0048e460
 	{0xff, NULL}
 };
-WeaponObjectDispatch g_weaponStealthObjectDispatch;
 PhysicalLifecycleDispatch g_weaponStealthLifecycleDispatch;
 
-// Weapon class Oilslick: object table 0x0053396c, physical-state table 0x0053391c.
+// Class Oilslick: object table 0x0053396c, physical-state table 0x0053391c.
 static const WeaponSlotOverride g_weaponOilslickObjectOverrides[] = {
 	{0x10, (void*) &InitializeWeaponOilslick}, // 0x004889f0
 	{0x14, (void*) &GameObjectBaseZero}, // 0x00403910
@@ -387,13 +419,13 @@ static const WeaponSlotOverride g_weaponOilslickObjectOverrides[] = {
 	{0x64, (void*) &GameObjectBaseZeroOneArgument}, // 0x00403900
 	{0xff, NULL}
 };
+WeaponObjectDispatch g_weaponOilslickObjectDispatch;
 static const WeaponSlotOverride g_weaponOilslickLifecycleOverrides[] = {
 	{0xff, NULL}
 };
-WeaponObjectDispatch g_weaponOilslickObjectDispatch;
 PhysicalLifecycleDispatch g_weaponOilslickLifecycleDispatch;
 
-// Weapon class Icespikes: object table 0x005337b4, physical-state table 0x00533764.
+// Class Icespikes: object table 0x005337b4, physical-state table 0x00533764.
 static const WeaponSlotOverride g_weaponIcespikesObjectOverrides[] = {
 	{0x10, (void*) &InitializeWeaponIcespikes}, // 0x00485d40
 	{0x14, (void*) &GameObjectBaseZero}, // 0x00403910
@@ -410,16 +442,16 @@ static const WeaponSlotOverride g_weaponIcespikesObjectOverrides[] = {
 	{0x64, (void*) &GameObjectBaseZeroOneArgument}, // 0x00403900
 	{0xff, NULL}
 };
+WeaponObjectDispatch g_weaponIcespikesObjectDispatch;
 static const WeaponSlotOverride g_weaponIcespikesLifecycleOverrides[] = {
 	{0x2c, (void*) &WeaponGuard_00486a80}, // 0x00486a80
 	{0x30, (void*) &WeaponGuard_0048d9f0}, // 0x0048d9f0
 	{0x34, (void*) &WeaponGuard_00486a20}, // 0x00486a20
 	{0xff, NULL}
 };
-WeaponObjectDispatch g_weaponIcespikesObjectDispatch;
 PhysicalLifecycleDispatch g_weaponIcespikesLifecycleDispatch;
 
-// Weapon class DiskSensor: object table 0x00533cf4, physical-state table 0x00533ca4.
+// Class DiskSensor: object table 0x00533cf4, physical-state table 0x00533ca4.
 static const WeaponSlotOverride g_weaponDiskSensorObjectOverrides[] = {
 	{0x00, (void*) &WeaponGuard_0048d5c0}, // 0x0048d5c0
 	{0x10, (void*) &InitializeDiskSensor}, // 0x0048d600
@@ -429,6 +461,7 @@ static const WeaponSlotOverride g_weaponDiskSensorObjectOverrides[] = {
 	{0x30, (void*) &GameObjectBaseNoOp}, // 0x004038d0
 	{0xff, NULL}
 };
+WeaponObjectDispatch g_weaponDiskSensorObjectDispatch;
 static const WeaponSlotOverride g_weaponDiskSensorLifecycleOverrides[] = {
 	{0x2c, (void*) &WeaponGuard_0048d9f0}, // 0x0048d9f0
 	{0x30, (void*) &WeaponGuard_0048da00}, // 0x0048da00
@@ -436,19 +469,124 @@ static const WeaponSlotOverride g_weaponDiskSensorLifecycleOverrides[] = {
 	{0x48, (void*) &WeaponGuard_0048da10}, // 0x0048da10
 	{0xff, NULL}
 };
-WeaponObjectDispatch g_weaponDiskSensorObjectDispatch;
 PhysicalLifecycleDispatch g_weaponDiskSensorLifecycleDispatch;
+
+// Class BonusGame: object table 0x00534574 (plain GameObject).
+static const WeaponSlotOverride g_weaponBonusGameObjectOverrides[] = {
+	{0x00, (void*) &WeaponGuard_00496730}, // 0x00496730
+	{0x10, (void*) &InitializeBonusGameManager}, // 0x00496860
+	{0x18, (void*) &WeaponGuard_00496e70}, // 0x00496e70
+	{0x1c, (void*) &WeaponGuard_00496e10}, // 0x00496e10
+	{0x30, (void*) &GameObjectBaseNoOp}, // 0x004038d0
+	{0x50, (void*) &FoyerManagerGetObjectSize}, // 0x004954a0
+	{0x54, (void*) &WeaponGuard_00496f00}, // 0x00496f00
+	{0x58, (void*) &WeaponGuard_00497090}, // 0x00497090
+	{0x5c, (void*) &WeaponGuard_004971d0}, // 0x004971d0
+	{0x60, (void*) &WeaponGuard_00497f50}, // 0x00497f50
+	{0x64, (void*) &WeaponGuard_00498070}, // 0x00498070
+	{0xff, NULL}
+};
+WeaponObjectDispatch g_weaponBonusGameObjectDispatch;
+
+// Class BonusSandy: object table 0x00534780 (plain GameObject).
+static const WeaponSlotOverride g_weaponBonusSandyObjectOverrides[] = {
+	{0x00, (void*) &WeaponGuard_00498610}, // 0x00498610
+	{0x10, (void*) &InitializeBonusGameManager}, // 0x00496860
+	{0x18, (void*) &WeaponGuard_00496e70}, // 0x00496e70
+	{0x1c, (void*) &WeaponGuard_00496e10}, // 0x00496e10
+	{0x30, (void*) &WeaponGuard_00499450}, // 0x00499450
+	{0x50, (void*) &FoyerManagerGetObjectSize}, // 0x004954a0
+	{0x54, (void*) &WeaponGuard_00498640}, // 0x00498640
+	{0x58, (void*) &WeaponGuard_004986b0}, // 0x004986b0
+	{0x5c, (void*) &WeaponGuard_004971d0}, // 0x004971d0
+	{0x60, (void*) &WeaponGuard_00498720}, // 0x00498720
+	{0x64, (void*) &WeaponGuard_00498070}, // 0x00498070
+	{0xff, NULL}
+};
+WeaponObjectDispatch g_weaponBonusSandyObjectDispatch;
+
+// Class BonusDino: object table 0x00534334 (plain GameObject).
+static const WeaponSlotOverride g_weaponBonusDinoObjectOverrides[] = {
+	{0x00, (void*) &WeaponGuard_004954c0}, // 0x004954c0
+	{0x10, (void*) &InitializeBonusGameManager}, // 0x00496860
+	{0x18, (void*) &WeaponGuard_00496e70}, // 0x00496e70
+	{0x1c, (void*) &WeaponGuard_00496e10}, // 0x00496e10
+	{0x30, (void*) &GameObjectBaseNoOp}, // 0x004038d0
+	{0x50, (void*) &FoyerManagerGetObjectSize}, // 0x004954a0
+	{0x54, (void*) &WeaponGuard_004954f0}, // 0x004954f0
+	{0x58, (void*) &WeaponGuard_00495540}, // 0x00495540
+	{0x5c, (void*) &WeaponGuard_004971d0}, // 0x004971d0
+	{0x60, (void*) &WeaponGuard_00495590}, // 0x00495590
+	{0x64, (void*) &WeaponGuard_00498070}, // 0x00498070
+	{0xff, NULL}
+};
+WeaponObjectDispatch g_weaponBonusDinoObjectDispatch;
+
+// Class BonusArctic: object table 0x005343dc (plain GameObject).
+static const WeaponSlotOverride g_weaponBonusArcticObjectOverrides[] = {
+	{0x00, (void*) &WeaponGuard_004956a0}, // 0x004956a0
+	{0x10, (void*) &InitializeBonusGameManager}, // 0x00496860
+	{0x18, (void*) &WeaponGuard_00496e70}, // 0x00496e70
+	{0x1c, (void*) &WeaponGuard_00496e10}, // 0x00496e10
+	{0x30, (void*) &GameObjectBaseNoOp}, // 0x004038d0
+	{0x50, (void*) &FoyerManagerGetObjectSize}, // 0x004954a0
+	{0x54, (void*) &WeaponGuard_004956d0}, // 0x004956d0
+	{0x58, (void*) &WeaponGuard_00495730}, // 0x00495730
+	{0x5c, (void*) &WeaponGuard_004971d0}, // 0x004971d0
+	{0x60, (void*) &WeaponGuard_00495780}, // 0x00495780
+	{0x64, (void*) &WeaponGuard_00498070}, // 0x00498070
+	{0xff, NULL}
+};
+WeaponObjectDispatch g_weaponBonusArcticObjectDispatch;
+
+// Class BonusMars: object table 0x005346ac (plain GameObject).
+static const WeaponSlotOverride g_weaponBonusMarsObjectOverrides[] = {
+	{0x00, (void*) &WeaponGuard_00498440}, // 0x00498440
+	{0x10, (void*) &InitializeBonusGameManager}, // 0x00496860
+	{0x18, (void*) &WeaponGuard_00496e70}, // 0x00496e70
+	{0x1c, (void*) &WeaponGuard_00496e10}, // 0x00496e10
+	{0x30, (void*) &GameObjectBaseNoOp}, // 0x004038d0
+	{0x50, (void*) &FoyerManagerGetObjectSize}, // 0x004954a0
+	{0x54, (void*) &WeaponGuard_00498470}, // 0x00498470
+	{0x58, (void*) &WeaponGuard_004984c0}, // 0x004984c0
+	{0x5c, (void*) &WeaponGuard_004971d0}, // 0x004971d0
+	{0x60, (void*) &WeaponGuard_004983b0}, // 0x004983b0
+	{0x64, (void*) &WeaponGuard_00498070}, // 0x00498070
+	{0xff, NULL}
+};
+WeaponObjectDispatch g_weaponBonusMarsObjectDispatch;
+
+// Class BonusXalax: object table 0x00534610 (plain GameObject).
+static const WeaponSlotOverride g_weaponBonusXalaxObjectOverrides[] = {
+	{0x00, (void*) &WeaponGuard_004982e0}, // 0x004982e0
+	{0x10, (void*) &InitializeBonusGameManager}, // 0x00496860
+	{0x18, (void*) &WeaponGuard_00496e70}, // 0x00496e70
+	{0x1c, (void*) &WeaponGuard_00496e10}, // 0x00496e10
+	{0x30, (void*) &GameObjectBaseNoOp}, // 0x004038d0
+	{0x50, (void*) &FoyerManagerGetObjectSize}, // 0x004954a0
+	{0x54, (void*) &WeaponGuard_00498310}, // 0x00498310
+	{0x58, (void*) &WeaponGuard_00498360}, // 0x00498360
+	{0x5c, (void*) &WeaponGuard_004971d0}, // 0x004971d0
+	{0x60, (void*) &WeaponGuard_004983b0}, // 0x004983b0
+	{0x64, (void*) &WeaponGuard_00498070}, // 0x00498070
+	{0xff, NULL}
+};
+WeaponObjectDispatch g_weaponBonusXalaxObjectDispatch;
 
 static void BuildWeaponDispatch(
 	WeaponObjectDispatch* p_object,
+	const void* p_base,
 	const WeaponSlotOverride* p_objectOverrides,
 	PhysicalLifecycleDispatch* p_lifecycle,
 	const WeaponSlotOverride* p_lifecycleOverrides
 )
 {
-	memcpy(p_object->m_slots, &g_foyerModelRenderDispatch, 20 * sizeof(void*));
+	memcpy(p_object->m_slots, p_base, 20 * sizeof(void*));
 	for (; p_objectOverrides->m_offset != 0xff; p_objectOverrides++) {
 		p_object->m_slots[p_objectOverrides->m_offset / 4] = p_objectOverrides->m_function;
+	}
+	if (p_lifecycle == NULL) {
+		return;
 	}
 	*p_lifecycle = g_foyerModelLifecycleDispatch;
 	for (; p_lifecycleOverrides->m_offset != 0xff; p_lifecycleOverrides++) {
@@ -462,69 +600,122 @@ struct WeaponDispatchStartup {
 	{
 		BuildWeaponDispatch(
 			&g_weaponBaseObjectDispatch,
+			&g_foyerModelRenderDispatch,
 			g_weaponBaseObjectOverrides,
 			&g_weaponBaseLifecycleDispatch,
 			g_weaponBaseLifecycleOverrides
 		);
 		BuildWeaponDispatch(
 			&g_weaponNemesisObjectDispatch,
+			&g_foyerModelRenderDispatch,
 			g_weaponNemesisObjectOverrides,
 			&g_weaponNemesisLifecycleDispatch,
 			g_weaponNemesisLifecycleOverrides
 		);
 		BuildWeaponDispatch(
 			&g_weaponShockwaveObjectDispatch,
+			&g_foyerModelRenderDispatch,
 			g_weaponShockwaveObjectOverrides,
 			&g_weaponShockwaveLifecycleDispatch,
 			g_weaponShockwaveLifecycleOverrides
 		);
 		BuildWeaponDispatch(
 			&g_weaponThunderBallObjectDispatch,
+			&g_foyerModelRenderDispatch,
 			g_weaponThunderBallObjectOverrides,
 			&g_weaponThunderBallLifecycleDispatch,
 			g_weaponThunderBallLifecycleOverrides
 		);
 		BuildWeaponDispatch(
 			&g_weaponCorkscrewObjectDispatch,
+			&g_foyerModelRenderDispatch,
 			g_weaponCorkscrewObjectOverrides,
 			&g_weaponCorkscrewLifecycleDispatch,
 			g_weaponCorkscrewLifecycleOverrides
 		);
 		BuildWeaponDispatch(
 			&g_weaponSlizerObjectDispatch,
+			&g_foyerModelRenderDispatch,
 			g_weaponSlizerObjectOverrides,
 			&g_weaponSlizerLifecycleDispatch,
 			g_weaponSlizerLifecycleOverrides
 		);
 		BuildWeaponDispatch(
 			&g_weaponBloodhoundObjectDispatch,
+			&g_foyerModelRenderDispatch,
 			g_weaponBloodhoundObjectOverrides,
 			&g_weaponBloodhoundLifecycleDispatch,
 			g_weaponBloodhoundLifecycleOverrides
 		);
 		BuildWeaponDispatch(
 			&g_weaponStealthObjectDispatch,
+			&g_foyerModelRenderDispatch,
 			g_weaponStealthObjectOverrides,
 			&g_weaponStealthLifecycleDispatch,
 			g_weaponStealthLifecycleOverrides
 		);
 		BuildWeaponDispatch(
 			&g_weaponOilslickObjectDispatch,
+			&g_foyerModelRenderDispatch,
 			g_weaponOilslickObjectOverrides,
 			&g_weaponOilslickLifecycleDispatch,
 			g_weaponOilslickLifecycleOverrides
 		);
 		BuildWeaponDispatch(
 			&g_weaponIcespikesObjectDispatch,
+			&g_foyerModelRenderDispatch,
 			g_weaponIcespikesObjectOverrides,
 			&g_weaponIcespikesLifecycleDispatch,
 			g_weaponIcespikesLifecycleOverrides
 		);
 		BuildWeaponDispatch(
 			&g_weaponDiskSensorObjectDispatch,
+			&g_foyerModelRenderDispatch,
 			g_weaponDiskSensorObjectOverrides,
 			&g_weaponDiskSensorLifecycleDispatch,
 			g_weaponDiskSensorLifecycleOverrides
+		);
+		BuildWeaponDispatch(
+			&g_weaponBonusGameObjectDispatch,
+			&g_gameObjectBaseDispatch,
+			g_weaponBonusGameObjectOverrides,
+			NULL,
+			NULL
+		);
+		BuildWeaponDispatch(
+			&g_weaponBonusSandyObjectDispatch,
+			&g_gameObjectBaseDispatch,
+			g_weaponBonusSandyObjectOverrides,
+			NULL,
+			NULL
+		);
+		BuildWeaponDispatch(
+			&g_weaponBonusDinoObjectDispatch,
+			&g_gameObjectBaseDispatch,
+			g_weaponBonusDinoObjectOverrides,
+			NULL,
+			NULL
+		);
+		BuildWeaponDispatch(
+			&g_weaponBonusArcticObjectDispatch,
+			&g_gameObjectBaseDispatch,
+			g_weaponBonusArcticObjectOverrides,
+			NULL,
+			NULL
+		);
+		BuildWeaponDispatch(
+			&g_weaponBonusMarsObjectDispatch,
+			&g_gameObjectBaseDispatch,
+			g_weaponBonusMarsObjectOverrides,
+			NULL,
+			NULL
+		);
+		BuildWeaponDispatch(
+			&g_weaponBonusXalaxObjectDispatch,
+			&g_gameObjectBaseDispatch,
+			g_weaponBonusXalaxObjectOverrides,
+			NULL,
+			NULL
 		);
 	}
 };

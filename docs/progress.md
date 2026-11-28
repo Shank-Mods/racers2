@@ -4,8 +4,8 @@ Matching work is **paused at the user's request** on 2026-10-20. The latest batc
 promoted **213 STUBs** (195 exact, 18 reviewed near matches) and recovered one
 additional exact helper. No game runs were performed for these batches.
 
-Both 465-unit SP5 builds agree on all **2,913 measured scores and statuses**:
-**953 exact functions, 49 reviewed near matches and 1,911 STUB reconstructions**.
+Both 465-unit SP5 builds agree on all **2,919 measured scores and statuses**:
+**953 exact functions, 49 reviewed near matches and 1,917 STUB reconstructions**.
 All 619 previously implemented functions retain their raw accuracy or improve.
 Forty-nine complete folded aliases, twelve dispatch inventories per build
 (including 1,321 scene pointers), 307 input-format records and 29 tooling/library
@@ -63,9 +63,9 @@ measure runtime completeness.
 | `0x00403a30` | `CarDisplayNameRemove` | 92.31% | Work in progress |
 | `0x00403a50` | `CarDisplayNameUpdate` | 59.80% | Work in progress |
 | `0x00403bf0` | `CarDisplayNameDraw` | 19.91% | Work in progress |
-| `0x00403d10` | `?PrepareCarDisplayObject@?%C:\Users\lab2\Documents\Claude\LR2 Decomp\racers2\LEGO Racers 2\include\frontend/preview/cardisplay.h3131726902@@YAXPAUGameObject@@@Z` | 48.65% | Work in progress |
-| `0x00403d50` | `?MarkCarDisplayObjectForRemoval@?%C:\Users\lab2\Documents\Claude\LR2 Decomp\racers2\LEGO Racers 2\include\frontend/preview/cardisplay.h3131726902@@YAXPAUGameObject@@@Z` | 0.00% | Work in progress |
-| `0x00403db0` | `?UpdateCarDisplayRemovalState@?%C:\Users\lab2\Documents\Claude\LR2 Decomp\racers2\LEGO Racers 2\include\frontend/preview/cardisplay.h3131726902@@YAXPAUGameObject@@@Z` | 40.91% | Work in progress |
+| `0x00403d10` | `?PrepareCarDisplayObject@?%C:\Users\lab2\Documents\Claude\LR2 Decomp\racers2\LEGO Racers 2\include\frontend/preview/cardisplay.h2192823803@@YAXPAUGameObject@@@Z` | 48.65% | Work in progress |
+| `0x00403d50` | `?MarkCarDisplayObjectForRemoval@?%C:\Users\lab2\Documents\Claude\LR2 Decomp\racers2\LEGO Racers 2\include\frontend/preview/cardisplay.h2192823803@@YAXPAUGameObject@@@Z` | 0.00% | Work in progress |
+| `0x00403db0` | `?UpdateCarDisplayRemovalState@?%C:\Users\lab2\Documents\Claude\LR2 Decomp\racers2\LEGO Racers 2\include\frontend/preview/cardisplay.h2192823803@@YAXPAUGameObject@@@Z` | 40.91% | Work in progress |
 | `0x00403fa0` | `CarDisplayNameTargetDestroy` | 0.00% | Work in progress |
 | `0x00403fd0` | `CreateCarDisplayNameObject` | 21.25% | Work in progress |
 | `0x00404100` | `Vector3::SetValues` | 100.00% | Verified exact |
@@ -758,7 +758,6 @@ measure runtime completeness.
 | `0x00439b50` | `SetSecondaryObjectEnabled` | 62.07% | Work in progress |
 | `0x0043a2f0` | `FoyerManager::FoyerManager` | 27.91% | Work in progress |
 | `0x0043a390` | `FoyerManagerDestroy` | 72.00% | Work in progress |
-| `0x0043a3c0` | `GameObjectBaseInitialize` | 100.00% | Work in progress |
 | `0x0043a410` | `FUN_0043a410` | 100.00% | Verified exact |
 | `0x0043a420` | `FUN_0043a420` | 100.00% | Verified exact |
 | `0x0043a480` | `FoyerManagerUpdate` | 24.83% | Work in progress |
@@ -1223,7 +1222,7 @@ measure runtime completeness.
 | `0x0047b260` | `EffectRandomVectors::Update` | 39.81% | Work in progress |
 | `0x0047b400` | `GenerateFoyerSceneRandomVector` | 9.17% | Work in progress |
 | `0x0047b520` | `InitializeFoyerDefaultBodypartName` | 27.27% | Work in progress |
-| `0x0047b590` | `GetFoyerAssetCache` | 82.76% | Work in progress |
+| `0x0047b590` | `GetFoyerAssetCache` | 89.66% | Work in progress |
 | `0x0047b5d0` | `FoyerAssetCacheExitCallback` | 100.00% | Verified exact |
 | `0x0047b5e0` | `ResetFoyerAssetCache` | 9.09% | Work in progress |
 | `0x0047b610` | `AcquireFoyerAsset` | 55.56% | Work in progress |
@@ -1462,12 +1461,19 @@ measure runtime completeness.
 | `0x004952b0` | `UpdateNetworkChat` | 44.64% | Work in progress |
 | `0x00495360` | `AllocateNetworkPayloadKey` | 100.00% | Verified exact |
 | `0x00495390` | `PruneNetworkPayloadKeys` | 47.76% | Work in progress |
+| `0x00495480` | `ConstructDinoBonusGame` | 28.57% | Work in progress |
 | `0x004954a0` | `FoyerManagerGetObjectSize` | 100.00% | Verified exact |
+| `0x00495680` | `ConstructArcticBonusGame` | 28.57% | Work in progress |
 | `0x00496120` | `GetLifecycleParent` | 100.00% | Verified exact |
 | `0x00496130` | `FUN_00496130` | 100.00% | Verified exact |
-| `0x00496760` | `CreateBonusGameManager` | 0.00% | Work in progress |
+| `0x004966a0` | `InitializeBonusGameTemplate` | 57.78% | Work in progress |
+| `0x00496700` | `ConstructBonusGameManager` | 13.56% | Work in progress |
+| `0x00496760` | `CreateBonusGameManager` | 70.72% | Work in progress |
 | `0x00497280` | `RequestSecondaryNetworkExit` | 0.00% | Work in progress |
 | `0x00498270` | `GetSecondaryWorldRacerCount` | 100.00% | Verified exact |
+| `0x004982c0` | `ConstructXalaxBonusGame` | 28.57% | Work in progress |
+| `0x00498420` | `ConstructMarsBonusGame` | 28.57% | Work in progress |
+| `0x004985e0` | `ConstructSandyBonusGame` | 25.00% | Work in progress |
 | `0x00499500` | `PlayMpegMovie` | 35.04% | Work in progress |
 | `0x00499920` | `MovieTextureRenderer::MovieTextureRenderer` | 23.85% | Work in progress |
 | `0x00499a00` | `MovieTextureRenderer::~MovieTextureRenderer` | 31.11% | Work in progress |
@@ -1476,7 +1482,7 @@ measure runtime completeness.
 | `0x00499d30` | `MovieTextureRenderer::DoRenderSample` | 7.32% | Work in progress |
 | `0x0049a1e0` | `IsMoviePlaybackIncomplete` | 61.11% | Work in progress |
 | `0x0049a210` | `ClearMovieTextures` | 24.49% | Work in progress |
-| `0x0049a390` | `GetMoviePlayer` | 84.62% | Work in progress |
+| `0x0049a390` | `GetMoviePlayer` | 92.31% | Work in progress |
 | `0x0049a3d0` | `MoviePlayerStaticDestructor` | 100.00% | Verified exact |
 | `0x0049a3e0` | `MoviePlayerPlay` | 41.38% | Work in progress |
 | `0x0049a610` | `Application::Application` | 100.00% | Verified exact |
@@ -1558,7 +1564,7 @@ measure runtime completeness.
 | `0x004a3cd0` | `ConstructCarDisplayModelObject` | 23.03% | Work in progress |
 | `0x004a3db0` | `DestructCarDisplayModelObject` | 50.00% | Work in progress |
 | `0x004a3de0` | `CarDisplayModelInitialize` | 100.00% | Verified exact |
-| `0x004a3ed0` | `GetMemoryHeap` | 60.00% | Work in progress |
+| `0x004a3ed0` | `GetMemoryHeap` | 56.00% | Work in progress |
 | `0x004a3f20` | `DestroyMemoryHeapAtExit` | 100.00% | Verified exact |
 | `0x004a3f30` | `MemoryHeap::EnterOperation` | 100.00% | Verified exact |
 | `0x004a3f60` | `MemoryHeap::LeaveOperation` | 100.00% | Verified exact |

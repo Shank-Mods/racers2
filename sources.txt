@@ -466,6 +466,7 @@ LEGO Racers 2/src/game/save/gamecontrollersaverecords.cpp
 LEGO Racers 2/src/frontend/menu/controllerstartupscene.cpp
 LEGO Racers 2/src/game/pause/gamepauseobserver.cpp
 LEGO Racers 2/src/game/modes/battlemanager.cpp
+LEGO Racers 2/src/game/modes/bonusgamemanager.cpp
 LEGO Racers 2/src/game/modes/controllerdeferred.cpp
 LEGO Racers 2/src/scene/scripts/foyersceneeventlifecycle.cpp
 LEGO Racers 2/src/scene/scripts/foyersceneactionsecondaryfx.cpp

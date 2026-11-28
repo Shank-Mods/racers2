@@ -283,6 +283,16 @@ Roughly from smallest to largest:
   `CreateInGameManagers` moves on to the bonus game manager, `0x00496760`
   (PS2 `BonusGameManager::InitialiseObject`, 1,712 bytes), where the game
   stops.
+- Bonus game manager (2026-11-28): `game/modes/bonusgamemanager.cpp` has
+  `CreateBonusGameManager` (`0x00496760`, picks one of five world classes),
+  the base constructor (`0x00496700`), its template (`0x004966a0`), the five
+  world constructors and the shared setup (`0x00496860`: a centred score text
+  record and the BONUS_SCORE, BONUS_GUARD and TIMER_WARN sounds; state +0xf8
+  becomes 8). Their tables come from the same generator, which now also
+  handles plain GameObject classes (`gen_weapon_tables.py`, entries with no
+  physical-state table). With this, `CreateInGameManagers` runs to the end.
+  The game now stops back in `PrepareControllerSelection` at `0x00408910`
+  (`BuildControllerModeTemplate`).
 - Still guarded in weapons: every weapon class's update, draw, fire and
   remove slots (94 generated guards), the spinner's update (`0x004d7680`),
   the thunder ball vertex routine's second path, the pickup renderers'
