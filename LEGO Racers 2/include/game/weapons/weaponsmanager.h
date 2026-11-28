@@ -84,18 +84,23 @@ struct WeaponsManager : GameObject {
 	void Remove();
 	void CreateAllWeapons();
 	void DestroyAllWeapons();
+	void AddActiveWeapon(GameObject* p_weapon, void* p_owner);
+	void RemoveActiveWeapon(GameObject* p_weapon, void* p_owner);
 
 	LegoS32 m_weaponCount;                      // 0x58
 	GameObject* m_weapons[0x50];                // 0x5c, extent inferred from the next known field
-	LegoU32 m_unk0x19c;                         // 0x19c
-	LegoU32 m_unk0x1a0[16][2];                  // 0x1a0, cleared by the setup routine
+	LegoS32 m_activeCount;                      // 0x19c
+	struct ActiveWeapon {
+		GameObject* m_weapon; // 0x00
+		void* m_owner;        // 0x04, the argument the weapon was fired with
+	} m_active[16];                             // 0x1a0
 	WeaponPickupBandRenderer m_pickupBands;     // 0x220
 	BonusPickupRenderer m_bonusPickup;          // 0x2f8
 	LegoU32 m_unk0x394;                         // 0x394
 	undefined m_unk0x398[0x498 - 0x398];        // 0x398
 };
 DECOMP_SIZE_ASSERT(WeaponsManager, 0x498);
-DECOMP_STATIC_ASSERT(offsetof(WeaponsManager, m_unk0x19c) == 0x19c);
+DECOMP_STATIC_ASSERT(offsetof(WeaponsManager, m_activeCount) == 0x19c);
 DECOMP_STATIC_ASSERT(offsetof(WeaponsManager, m_pickupBands) == 0x220);
 DECOMP_STATIC_ASSERT(offsetof(WeaponsManager, m_bonusPickup) == 0x2f8);
 DECOMP_STATIC_ASSERT(offsetof(WeaponsManager, m_unk0x394) == 0x394);

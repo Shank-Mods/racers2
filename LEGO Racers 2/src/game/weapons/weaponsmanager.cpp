@@ -237,7 +237,7 @@ static const WeaponsManagerPartSlot g_weaponsManagerPartDispatch[6] = {
 WeaponsManager::WeaponsManager(GameObjectTemplate* p_template) : GameObject(0x700, p_template, NULL)
 {
 	m_weaponCount = 0;
-	m_unk0x19c = 0;
+	m_activeCount = 0;
 	m_pickupBands.m_bandMaterial = -1;
 	m_pickupBands.m_bandTexture = -1;
 	m_pickupBands.m_bandPacket = NULL;
@@ -282,7 +282,7 @@ void __fastcall WeaponsManagerInitialize(GameObject* p_object, void*)
 }
 
 // Sets the two embedded parts up, creates every weapon object, then runs each
-// weapon's own setup and clears the sixteen pairs at +0x1a0.
+// weapon's own setup and clears the active-weapon list.
 // Retail 0x0048fea0. Not annotated: the address is missing from the tracked function
 // inventory (see docs/fork-notes.md).
 void WeaponsManager::Initialize()
@@ -295,14 +295,14 @@ void WeaponsManager::Initialize()
 	}
 	GameObject::Initialize();
 	m_unk0x394 = 0;
-	m_unk0x19c = 0;
+	m_activeCount = 0;
 	for (LegoS32 index = 0; index < m_weaponCount; index++) {
 		GameObject* weapon = m_weapons[index];
 		DecompThiscallVoid(&weapon->m_vtable->m_initialize, weapon);
 	}
-	for (LegoS32 pair = 0; pair < 16; pair++) {
-		m_unk0x1a0[pair][1] = 0;
-		m_unk0x1a0[pair][0] = 0;
+	for (LegoS32 slot = 0; slot < 16; slot++) {
+		m_active[slot].m_owner = NULL;
+		m_active[slot].m_weapon = NULL;
 	}
 }
 
@@ -335,6 +335,31 @@ void WeaponsManager::Remove()
 		m_weapons[m_weaponCount] = weapon;                                                                             \
 		m_weaponCount++;                                                                                               \
 	}
+
+// FUNCTION: LEGORACERS2 0x00490170
+void WeaponsManager::AddActiveWeapon(GameObject* p_weapon, void* p_owner)
+{
+	m_active[m_activeCount].m_owner = p_owner;
+	m_active[m_activeCount].m_weapon = p_weapon;
+	m_activeCount++;
+}
+
+// Removes a weapon from the active list by moving the last entry into its
+// place. The second argument is not used.
+// STUB: LEGORACERS2 0x004901b0
+void WeaponsManager::RemoveActiveWeapon(GameObject* p_weapon, void*)
+{
+	for (LegoS32 index = 0; index < m_activeCount; index++) {
+		if (m_active[index].m_weapon == p_weapon) {
+			if (index != m_activeCount) {
+				m_active[index].m_weapon = m_active[m_activeCount - 1].m_weapon;
+				m_active[index].m_owner = m_active[m_activeCount - 1].m_owner;
+			}
+			m_activeCount--;
+			return;
+		}
+	}
+}
 
 // Creates the 42 weapon objects of the nine weapon classes. The two
 // corkscrews are named "CorkScrew1" and "CorkScrew2" in their template before

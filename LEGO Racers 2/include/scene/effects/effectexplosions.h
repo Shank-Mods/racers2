@@ -62,7 +62,8 @@ DECOMP_SIZE_ASSERT(ExplosionParticleBurst, 0xfcc);
 
 // Pool 2: 8 elements, table 0x00532e98. Twenty-four quads of four corners.
 struct ExplosionQuadCorner {
-	undefined m_unk0x00[0x10]; // 0x00
+	undefined m_unk0x00[0x0c]; // 0x00
+	LegoU32 m_color;           // 0x0c, four colour bytes
 	LegoFloat m_u;             // 0x10
 	LegoFloat m_v;             // 0x14
 };
@@ -73,7 +74,7 @@ struct ExplosionQuad {
 	LegoU32 m_unk0x04;                // 0x04, 4 from the setup routine
 	LegoU16 m_unk0x08;                // 0x08
 	undefined m_unk0x0a[2];           // 0x0a
-	LegoS32 m_unk0x0c;                // 0x0c, -1 from the setup routine
+	LegoS32 m_texture;                // 0x0c, -1 from the explosion setup; weapons store a texture
 	ExplosionQuadCorner m_corners[4]; // 0x10
 };
 DECOMP_SIZE_ASSERT(ExplosionQuad, 0x70);

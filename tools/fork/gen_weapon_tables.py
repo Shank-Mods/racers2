@@ -31,7 +31,7 @@ LIFECYCLE_SLOTS = 20
 
 CLASSES = [
     ("Base", 0x005334EC, 0x0053349C),
-    ("0x45a8", 0x00533898, 0x00533848),
+    ("Nemesis", 0x00533898, 0x00533848),
     ("Shockwave", 0x00533B08, 0x00533AB8),
     ("ThunderBall", 0x00533ED8, 0x00533E88),
     ("Corkscrew", 0x005336B4, 0x00533664),
@@ -55,7 +55,13 @@ TRIVIAL = {
 }
 
 # Retail address -> (declaration, expression) for recovered slot functions.
-RECOVERED = {}
+RECOVERED = {
+    0x00481410: ("void __fastcall InitializeWeapon(GameObject*, void*);", "(void*) &InitializeWeapon"),
+    0x00481470: ("LegoU32 __fastcall UpdateWeapon(GameObject*, void*, LegoFloat);", "(void*) &UpdateWeapon"),
+    0x004814b0: ("void __fastcall FireWeapon(GameObject*, void*, void*);", "(void*) &FireWeapon"),
+    0x00481500: ("void __fastcall StopWeapon(GameObject*, void*);", "(void*) &StopWeapon"),
+    0x00486c60: ("void __fastcall InitializeWeaponNemesis(GameObject*, void*);", "(void*) &InitializeWeaponNemesis"),
+}
 
 
 def identifier(name):

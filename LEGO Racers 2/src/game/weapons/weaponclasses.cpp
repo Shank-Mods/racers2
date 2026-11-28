@@ -1,4 +1,11 @@
+#include "audio/service/audioservice.h"
+#include "audio/sources/audiosourcetemplate.h"
+#include "game/controller/gamecontroller.h"
 #include "game/objects/gamemanager.h"
+#include "game/weapons/weaponsmanager.h"
+#include "physics/collision/collisionservice.h"
+#include "render/core/renderer.h"
+#include "scene/effects/effectexplosions.h"
 #include "game/weapons/weapontables.h"
 #include "scene/objects/foyermodelrender.h"
 
@@ -32,6 +39,9 @@ inline void SetWeaponTables(
 	WeaponField<const PhysicalLifecycleDispatch*>(p_weapon, 0x58) = p_lifecycle;
 }
 
+void __fastcall SleepWeaponCollision(GameObject*, void*);
+void __fastcall InitializeWeapon(GameObject*, void*);
+
 inline void ConstructWeaponQuads(GameObject* p_weapon, LegoU32 p_offset, LegoS32 p_count)
 {
 	for (LegoS32 index = 0; index < p_count; index++) {
@@ -39,6 +49,9 @@ inline void ConstructWeaponQuads(GameObject* p_weapon, LegoU32 p_offset, LegoS32
 		WeaponField<LegoU16>(p_weapon, p_offset + index * 0x70 + 8) = 0;
 	}
 }
+
+// Base weapon fields: +0x184 state (0 idle, 2 active, 3 expired), +0x18c
+// seconds left while active, +0x190 the argument it was fired with.
 
 // The base weapon constructor. Retail builds the type word with the
 // unrecovered helper at 0x00401410.
@@ -62,6 +75,73 @@ LegoFloat g_weapon0x4f0Sine4;
 LegoFloat g_weapon0x4f0Cosine8;
 // GLOBAL: LEGORACERS2 0x005737c4
 LegoFloat g_weapon0x4f0Sine8;
+
+// Shared weapon setup: the model object's setup, then idle state, flag 4 and
+// no collision. PS2 LegoWeapon::InitialiseObject.
+// STUB: LEGORACERS2 0x00481410
+void __fastcall InitializeWeapon(GameObject* p_weapon, void*)
+{
+	InitializeFoyerModelRenderObject(p_weapon, NULL);
+	WeaponField<LegoU32>(p_weapon, 0x184) = 0;
+	WeaponField<LegoU32>(p_weapon, 0x190) = 0;
+	if ((p_weapon->m_flags & 4) != 4) {
+		p_weapon->m_flags |= 4;
+	}
+	SleepWeaponCollision(p_weapon, NULL);
+}
+
+// PS2 LegoWeapon::SleepWeaponCollision.
+// FUNCTION: LEGORACERS2 0x00481450
+void __fastcall SleepWeaponCollision(GameObject* p_weapon, void*)
+{
+	CollisionProxy* proxy = WeaponField<CollisionProxy*>(p_weapon, 0x60);
+	if (proxy != NULL) {
+		DetachCollisionProxy(proxy);
+	}
+}
+
+// Base update slot (+0x18): counts an active weapon's time down and marks it
+// expired. Returns 1 only while active.
+// STUB: LEGORACERS2 0x00481470
+LegoU32 __fastcall UpdateWeapon(GameObject* p_weapon, void*, LegoFloat p_elapsed)
+{
+	if (WeaponField<LegoU32>(p_weapon, 0x184) != 2) {
+		return 0;
+	}
+	WeaponField<LegoFloat>(p_weapon, 0x18c) -= p_elapsed;
+	if (WeaponField<LegoFloat>(p_weapon, 0x18c) <= 0.0f) {
+		WeaponField<LegoU32>(p_weapon, 0x184) = 3;
+	}
+	return 1;
+}
+
+// Base slot +0x58: activates the weapon for five seconds, records it in the
+// manager's active list and clears flag 4.
+// STUB: LEGORACERS2 0x004814b0
+void __fastcall FireWeapon(GameObject* p_weapon, void*, void* p_owner)
+{
+	WeaponField<LegoU32>(p_weapon, 0x184) = 2;
+	WeaponField<LegoFloat>(p_weapon, 0x18c) = 5.0f;
+	WeaponField<void*>(p_weapon, 0x190) = p_owner;
+	((WeaponsManager*) g_gameController.m_weaponsManager)->AddActiveWeapon(p_weapon, p_owner);
+	if (p_weapon->m_flags & 4) {
+		p_weapon->m_flags &= ~4;
+	}
+}
+
+// Base slot +0x60: returns the weapon to idle, removes it from the active
+// list, sets flag 4 and removes its collision.
+// STUB: LEGORACERS2 0x00481500
+void __fastcall StopWeapon(GameObject* p_weapon, void*)
+{
+	void* owner = WeaponField<void*>(p_weapon, 0x190);
+	WeaponField<LegoU32>(p_weapon, 0x184) = 0;
+	((WeaponsManager*) g_gameController.m_weaponsManager)->RemoveActiveWeapon(p_weapon, owner);
+	if ((p_weapon->m_flags & 4) != 4) {
+		p_weapon->m_flags |= 4;
+	}
+	SleepWeaponCollision(p_weapon, NULL);
+}
 
 // STUB: LEGORACERS2 0x00481910
 GameObject* __fastcall ConstructWeapon0x4f0(void* p_storage, void*, GameObjectTemplate* p_template)
@@ -116,7 +196,7 @@ GameObject* __fastcall ConstructWeapon0x9f8(void* p_storage, void*, GameObjectTe
 	return weapon;
 }
 
-// Kind 1. 0x70 quads at +0x1dc and 0x2a quads at +0x331c.
+// Kind 1: the Nemesis weapon. 0x70 quads at +0x1dc and 0x2a quads at +0x331c.
 // STUB: LEGORACERS2 0x00486b90
 GameObject* __fastcall ConstructWeapon0x45a8(void* p_storage, void*, GameObjectTemplate* p_template)
 {
@@ -124,9 +204,145 @@ GameObject* __fastcall ConstructWeapon0x45a8(void* p_storage, void*, GameObjectT
 	ConstructWeapon(weapon, NULL, p_template);
 	ConstructWeaponQuads(weapon, 0x1dc, 0x70);
 	ConstructWeaponQuads(weapon, 0x331c, 0x2a);
-	SetWeaponTables(weapon, &g_weaponX45a8ObjectDispatch, &g_weaponX45a8LifecycleDispatch);
+	SetWeaponTables(weapon, &g_weaponNemesisObjectDispatch, &g_weaponNemesisLifecycleDispatch);
 	WeaponField<LegoU32>(weapon, 0x180) = 1;
 	return weapon;
+}
+
+// The Nemesis weapon (kind 1, PS2 WeaponNemesis): a tornado drawn as a grid
+// of 7 x 16 quads with sixteen "test" textures and a grid of 7 x 6 "whisp"
+// quads, with four sounds.
+//   +0x1dc   ExplosionQuad[7][16]      +0x32dc  sixteen textures
+//   +0x331c  ExplosionQuad[7][6]       +0x457c  six whisp textures
+//   +0x4598  the Grow, Loop, Fade and Drop sound records
+// Retail keeps the sound names, paths and templates as function-local statics
+// (0x00574978..0x005758d7, guard bytes 0x00575028 and 0x00575898) and fills
+// them in line.
+// STUB: LEGORACERS2 0x00486c60
+void __fastcall InitializeWeaponNemesis(GameObject* p_weapon, void*)
+{
+	LegoS32 index;
+	LegoS32* textures = &WeaponField<LegoS32>(p_weapon, 0x32dc);
+	LegoS32* whispTextures = &WeaponField<LegoS32>(p_weapon, 0x457c);
+	AudioSourceRecord** sounds = &WeaponField<AudioSourceRecord*>(p_weapon, 0x4598);
+
+	if ((p_weapon->m_flags & 0x800000) == 0) {
+		LegoChar path[60] = "game data\\common\\effects\\common\\textures\\tornado\\test01.tga";
+		for (index = 1; index - 1 < 0x10; index++) {
+			path[53] = (LegoChar) (index / 10 + '0');
+			path[54] = (LegoChar) (index % 10 + '0');
+			textures[index - 1] = g_displayRenderer->CreateTextureResource(path, 0, -1, 1, 1);
+		}
+		LegoChar whispPath[61] = "game data\\common\\effects\\common\\textures\\tornado\\whisp01.tga";
+		for (index = 1; index - 1 < 6; index++) {
+			whispPath[54] = (LegoChar) (index / 10 + '0');
+			whispPath[55] = (LegoChar) (index % 10 + '0');
+			whispTextures[index - 1] = g_displayRenderer->CreateTextureResource(whispPath, 0, -1, 1, 1);
+		}
+
+		AudioService* audio = GetAudioService(1);
+		static CharBuffer24 growName("Grow");
+		static CharBuffer24 loopName("Loop");
+		static CharBuffer24 fadeName("Fade");
+		static CharBuffer24 dropName("Drop");
+		static CharBuffer128 growPath("Game Data\\sounds\\weapons\\ncharge.vag");
+		static CharBuffer128 loopPath("Game Data\\sounds\\common\\looped\\cavewind.vag");
+		static CharBuffer128 fadePath("Game Data\\sounds\\weapons\\ndissap.vag");
+		static CharBuffer128 dropPath("Game Data\\sounds\\weapons\\ndrop.vag");
+		static AudioSourceTemplate grow = MakeAudioSourceTemplate(p_weapon->m_first, growName, growPath);
+		static AudioSourceTemplate loop = MakeAudioSourceTemplate(p_weapon->m_first, loopName, loopPath);
+		static AudioSourceTemplate fade = MakeAudioSourceTemplate(p_weapon->m_first, fadeName, fadePath);
+		static AudioSourceTemplate drop = MakeAudioSourceTemplate(p_weapon->m_first, dropName, dropPath);
+		DecompThiscallVoid(&audio->m_vtable->m_addSource, audio, (const LegoU32*) &grow, (LegoU32) p_weapon, 0);
+		DecompThiscallVoid(&audio->m_vtable->m_addSource, audio, (const LegoU32*) &loop, (LegoU32) p_weapon, 0);
+		DecompThiscallVoid(&audio->m_vtable->m_addSource, audio, (const LegoU32*) &fade, (LegoU32) p_weapon, 0);
+		DecompThiscallVoid(&audio->m_vtable->m_addSource, audio, (const LegoU32*) &drop, (LegoU32) p_weapon, 0);
+		sounds[0] = DecompThiscall(&audio->m_vtable->m_findSource, audio, (LegoU32) p_weapon, (LPCSTR) growName.m_data);
+		sounds[1] = DecompThiscall(&audio->m_vtable->m_findSource, audio, (LegoU32) p_weapon, (LPCSTR) loopName.m_data);
+		sounds[2] = DecompThiscall(&audio->m_vtable->m_findSource, audio, (LegoU32) p_weapon, (LPCSTR) fadeName.m_data);
+		sounds[3] = DecompThiscall(&audio->m_vtable->m_findSource, audio, (LegoU32) p_weapon, (LPCSTR) dropName.m_data);
+		for (index = 0; index < 4; index++) {
+			AudioSourceRecord* sound = sounds[index];
+			DecompThiscallVoid(&sound->m_vtable->m_setPlaybackGains, sound, 1.0f, 1.0f);
+			sound = sounds[index];
+			DecompThiscallVoid(&sound->m_vtable->m_setMaximumGain, sound, 1.0f);
+			sound = sounds[index];
+			DecompThiscallVoid(&sound->m_vtable->m_setFlagsHigh, sound, index == 1 ? 0x5c0 : 0x1c0);
+			sound = sounds[index];
+			DecompThiscallVoid(&sound->m_vtable->m_clearSourceFlag, sound);
+		}
+	}
+
+	InitializeWeapon(p_weapon, NULL);
+	if ((p_weapon->m_flags & 8) != 8) {
+		p_weapon->m_flags |= 8;
+	}
+	if ((p_weapon->m_flags & 4) != 4) {
+		p_weapon->m_flags |= 4;
+	}
+	if ((p_weapon->m_flags & 2) != 2) {
+		p_weapon->m_flags |= 2;
+	}
+
+	// Colour bytes 0x30, 0x90, 0xff, 0xff for the tornado, fully transparent
+	// along its last row's far edge.
+	const LegoU32 tornadoColor = 0xffff9030;
+	const LegoU32 clearColor = 0;
+	ExplosionQuad* quad = &WeaponField<ExplosionQuad>(p_weapon, 0x1dc);
+	LegoS32 corner;
+	for (LegoS32 row = 0; row < 7; row++) {
+		for (LegoS32 column = 0; column < 0x10; column++, quad++) {
+			quad->m_texture = textures[0];
+			quad->m_corners[0].m_u = 0.0f;
+			quad->m_corners[1].m_u = 1.0f;
+			quad->m_corners[2].m_u = 0.0f;
+			quad->m_corners[3].m_u = 1.0f;
+			quad->m_corners[0].m_v = 0.0f;
+			quad->m_corners[1].m_v = 0.0f;
+			quad->m_corners[2].m_v = 1.0f;
+			quad->m_corners[3].m_v = 1.0f;
+			quad->m_unk0x04 = 2;
+			for (corner = 0; corner < 4; corner++) {
+				quad->m_corners[corner].m_color = tornadoColor;
+			}
+		}
+	}
+	quad = &WeaponField<ExplosionQuad>(p_weapon, 0x1dc + 6 * 0x10 * sizeof(ExplosionQuad));
+	for (index = 0; index < 0x10; index++, quad++) {
+		quad->m_corners[2].m_color = clearColor;
+		quad->m_corners[3].m_color = clearColor;
+	}
+
+	// Colour bytes 0xff, 0x70, 0x70, 0xff for the whisps, transparent along
+	// the first column's near edge and the last column's far edge.
+	const LegoU32 whispColor = 0xff7070ff;
+	quad = &WeaponField<ExplosionQuad>(p_weapon, 0x331c);
+	for (LegoS32 whispRow = 0; whispRow < 7; whispRow++) {
+		for (LegoS32 whisp = 0; whisp < 6; whisp++, quad++) {
+			quad->m_texture = whispTextures[whisp];
+			quad->m_corners[0].m_u = 0.0f;
+			quad->m_corners[1].m_u = 1.0f;
+			quad->m_corners[2].m_u = 0.0f;
+			quad->m_corners[3].m_u = 1.0f;
+			quad->m_corners[0].m_v = 0.0f;
+			quad->m_corners[1].m_v = 0.0f;
+			quad->m_corners[2].m_v = 1.0f;
+			quad->m_corners[3].m_v = 1.0f;
+			quad->m_unk0x04 = 2;
+			for (corner = 0; corner < 4; corner++) {
+				quad->m_corners[corner].m_color = whispColor;
+			}
+			if (whisp == 0) {
+				quad->m_corners[0].m_color = clearColor;
+				quad->m_corners[2].m_color = clearColor;
+			}
+			else if (whisp == 5) {
+				quad->m_corners[1].m_color = clearColor;
+				quad->m_corners[3].m_color = clearColor;
+			}
+		}
+	}
+	p_weapon->m_flags = (p_weapon->m_flags & 0xffe09fff) | 0x8000;
 }
 
 // Kind 8. Four 0x18-byte records at +0x1b8 with an empty constructor.

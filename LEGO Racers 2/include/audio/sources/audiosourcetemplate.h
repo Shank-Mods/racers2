@@ -22,4 +22,32 @@ struct AudioSourceTemplate {
 };
 DECOMP_SIZE_ASSERT(AudioSourceTemplate, 0x118);
 
+// The settings every recovered in-game caller uses: unit gains, flags
+// {0, 1, 1, 5}, falloff 30, range 150, zeroed values and the name "Empty".
+inline AudioSourceTemplate MakeAudioSourceTemplate(
+	const CharBuffer24& p_ownerName,
+	const CharBuffer24& p_sourceName,
+	const CharBuffer128& p_path
+)
+{
+	AudioSourceTemplate source;
+	source.m_ownerName = p_ownerName;
+	source.m_sourceName = p_sourceName;
+	source.m_path = p_path;
+	source.m_flags[1] = 1;
+	source.m_flags[2] = 1;
+	source.m_gain[0] = 1.0f;
+	source.m_gain[1] = 1.0f;
+	source.m_gain[2] = 1.0f;
+	source.m_flags[0] = 0;
+	source.m_flags[3] = 5;
+	source.m_falloff = 30.0f;
+	source.m_range = 150.0f;
+	for (LegoS32 value = 0; value < 11; value++) {
+		source.m_values[value] = 0;
+	}
+	source.m_empty = CharBuffer24("Empty");
+	return source;
+}
+
 #endif // LR2_AUDIOSOURCETEMPLATE_H

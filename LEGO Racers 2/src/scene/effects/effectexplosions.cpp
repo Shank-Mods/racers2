@@ -218,7 +218,7 @@ void ExplosionQuadSet::Initialize()
 {
 	for (LegoS32 index = 0; index < 0x18; index++) {
 		ExplosionQuad* quad = &m_quads[index];
-		quad->m_unk0x0c = -1;
+		quad->m_texture = -1;
 		quad->m_corners[0].m_u = 0.0f;
 		quad->m_corners[1].m_u = 1.0f;
 		quad->m_corners[2].m_u = 0.0f;

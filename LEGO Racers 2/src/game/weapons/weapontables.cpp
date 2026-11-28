@@ -14,6 +14,11 @@
 
 extern const PhysicalLifecycleDispatch g_foyerModelLifecycleDispatch;
 __declspec(noreturn) void ReportUnfinishedFunction(LegoU32 p_originalAddress);
+void __fastcall InitializeWeapon(GameObject*, void*);
+LegoU32 __fastcall UpdateWeapon(GameObject*, void*, LegoFloat);
+void __fastcall FireWeapon(GameObject*, void*, void*);
+void __fastcall StopWeapon(GameObject*, void*);
+void __fastcall InitializeWeaponNemesis(GameObject*, void*);
 
 // One stop marker per missing slot function; the number is its retail address.
 #define WEAPON_GUARD(p_address)                                                                                \
@@ -23,10 +28,6 @@ __declspec(noreturn) void ReportUnfinishedFunction(LegoU32 p_originalAddress);
 	}
 WEAPON_GUARD(00451be0)
 WEAPON_GUARD(00473140)
-WEAPON_GUARD(00481410)
-WEAPON_GUARD(00481470)
-WEAPON_GUARD(004814b0)
-WEAPON_GUARD(00481500)
 WEAPON_GUARD(004819e0)
 WEAPON_GUARD(004819f0)
 WEAPON_GUARD(00482100)
@@ -67,7 +68,6 @@ WEAPON_GUARD(004864c0)
 WEAPON_GUARD(00486a20)
 WEAPON_GUARD(00486a80)
 WEAPON_GUARD(00486c40)
-WEAPON_GUARD(00486c60)
 WEAPON_GUARD(00487690)
 WEAPON_GUARD(00487730)
 WEAPON_GUARD(00487860)
@@ -179,14 +179,14 @@ struct WeaponSlotOverride {
 
 // Weapon class Base: object table 0x005334ec, physical-state table 0x0053349c.
 static const WeaponSlotOverride g_weaponBaseObjectOverrides[] = {
-	{0x10, (void*) &WeaponGuard_00481410}, // 0x00481410
-	{0x18, (void*) &WeaponGuard_00481470}, // 0x00481470
+	{0x10, (void*) &InitializeWeapon}, // 0x00481410
+	{0x18, (void*) &UpdateWeapon}, // 0x00481470
 	{0x1c, (void*) &WeaponGuard_00451be0}, // 0x00451be0
 	{0x50, (void*) &WeaponReturn_00481400}, // 0x00481400
 	{0x54, (void*) &WeaponGuard_004ba130}, // 0x004ba130
-	{0x58, (void*) &WeaponGuard_004814b0}, // 0x004814b0
+	{0x58, (void*) &FireWeapon}, // 0x004814b0
 	{0x5c, (void*) &GameObjectBaseNoOp}, // 0x00479030
-	{0x60, (void*) &WeaponGuard_00481500}, // 0x00481500
+	{0x60, (void*) &StopWeapon}, // 0x00481500
 	{0x64, (void*) &GameObjectBaseZeroOneArgument}, // 0x00403900
 	{0xff, NULL}
 };
@@ -196,9 +196,9 @@ static const WeaponSlotOverride g_weaponBaseLifecycleOverrides[] = {
 WeaponObjectDispatch g_weaponBaseObjectDispatch;
 PhysicalLifecycleDispatch g_weaponBaseLifecycleDispatch;
 
-// Weapon class 0x45a8: object table 0x00533898, physical-state table 0x00533848.
-static const WeaponSlotOverride g_weaponX45a8ObjectOverrides[] = {
-	{0x10, (void*) &WeaponGuard_00486c60}, // 0x00486c60
+// Weapon class Nemesis: object table 0x00533898, physical-state table 0x00533848.
+static const WeaponSlotOverride g_weaponNemesisObjectOverrides[] = {
+	{0x10, (void*) &InitializeWeaponNemesis}, // 0x00486c60
 	{0x14, (void*) &GameObjectBaseZero}, // 0x00403910
 	{0x18, (void*) &WeaponGuard_004878b0}, // 0x004878b0
 	{0x1c, (void*) &WeaponGuard_00487690}, // 0x00487690
@@ -212,12 +212,12 @@ static const WeaponSlotOverride g_weaponX45a8ObjectOverrides[] = {
 	{0x64, (void*) &GameObjectBaseZeroOneArgument}, // 0x00403900
 	{0xff, NULL}
 };
-static const WeaponSlotOverride g_weaponX45a8LifecycleOverrides[] = {
+static const WeaponSlotOverride g_weaponNemesisLifecycleOverrides[] = {
 	{0x30, (void*) &WeaponGuard_00488890}, // 0x00488890
 	{0xff, NULL}
 };
-WeaponObjectDispatch g_weaponX45a8ObjectDispatch;
-PhysicalLifecycleDispatch g_weaponX45a8LifecycleDispatch;
+WeaponObjectDispatch g_weaponNemesisObjectDispatch;
+PhysicalLifecycleDispatch g_weaponNemesisLifecycleDispatch;
 
 // Weapon class Shockwave: object table 0x00533b08, physical-state table 0x00533ab8.
 static const WeaponSlotOverride g_weaponShockwaveObjectOverrides[] = {
@@ -442,10 +442,10 @@ struct WeaponDispatchStartup {
 			g_weaponBaseLifecycleOverrides
 		);
 		BuildWeaponDispatch(
-			&g_weaponX45a8ObjectDispatch,
-			g_weaponX45a8ObjectOverrides,
-			&g_weaponX45a8LifecycleDispatch,
-			g_weaponX45a8LifecycleOverrides
+			&g_weaponNemesisObjectDispatch,
+			g_weaponNemesisObjectOverrides,
+			&g_weaponNemesisLifecycleDispatch,
+			g_weaponNemesisLifecycleOverrides
 		);
 		BuildWeaponDispatch(
 			&g_weaponShockwaveObjectDispatch,

@@ -15,8 +15,8 @@ DECOMP_SIZE_ASSERT(WeaponObjectDispatch, 0x68);
 
 extern WeaponObjectDispatch g_weaponBaseObjectDispatch;
 extern PhysicalLifecycleDispatch g_weaponBaseLifecycleDispatch;
-extern WeaponObjectDispatch g_weaponX45a8ObjectDispatch;
-extern PhysicalLifecycleDispatch g_weaponX45a8LifecycleDispatch;
+extern WeaponObjectDispatch g_weaponNemesisObjectDispatch;
+extern PhysicalLifecycleDispatch g_weaponNemesisLifecycleDispatch;
 extern WeaponObjectDispatch g_weaponShockwaveObjectDispatch;
 extern PhysicalLifecycleDispatch g_weaponShockwaveLifecycleDispatch;
 extern WeaponObjectDispatch g_weaponThunderBallObjectDispatch;
