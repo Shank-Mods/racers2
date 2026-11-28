@@ -261,12 +261,32 @@ Roughly from smallest to largest:
   timed update, fire `0x004814b0`, stop `0x00481500`), the Nemesis setup
   (`0x00486c60`, PS2 `WeaponNemesis::InitialiseObject`) and the shockwave
   setup (`0x00489b60`) with its ring part (`0x0048a7a0`, `0x0048ab80`).
-  Both run. The game now stops at `0x0048e570`, PS2
-  `WeaponThunderBall::InitialiseObject` (640 lines; calls `0x0048f850`).
+  Both run. The thunder ball setup (`0x0048e570`, PS2
+  `WeaponThunderBall::InitialiseObject`, in `weaponthunderball.cpp`) and the
+  default path of its sphere vertex routine (`0x0048f850`) are recovered and
+  run too; that routine's other path (from `0x0048fa92`) is a guard. The
+  game now stops at `0x00483b20`, the corkscrew setup.
   The manager's active-weapon list is at +0x19c (count) and +0x1a0 (sixteen
   weapon/owner pairs).
-- Remaining weapon setup slots (+0x10) after ThunderBall: corkscrew, slizer,
-  and the classes of 0x4f0, 0x1b0, 0x220 and 0x9f8 bytes. The pickup
+- Corkscrew setup (`0x00483b20`, 680 lines), surveyed but not written. It
+  builds four static names from the weapon's own name (at `0x00573ed4`,
+  `0x00573ebc` + "Drill", `0x00573a9c`, `0x00573a84` + "DrillSPN"),
+  registers four sounds (Launch `csfire.vag`, FlyLoop `loops\CSfly.vag`,
+  Explode `bhhit.vag`, Drill `loops\CSDrill.vag`; records at +0x5ac..+0x5b8,
+  the two loops with flag word 0x5c0), and creates three child objects, each
+  flagged 0x400000:
+  a drill model (+0x1f4, 0x180 bytes, a plain foyer model object of type
+  0xc00 from the template at `0x00573eb8`, filled by `0x004836e0`: position
+  (0, 0, 2.67), response 0.5, model `corkscrew_drill.md2`); a 0x90-byte
+  GameObject of type 0xd00 (+0x1f8, constructor `0x004d73f0`, table
+  `0x00536b2c`, template `0x00573a80` filled by `0x004835e0`); and a 0x1a0-byte
+  weapon-like object (+0x208, constructor `0x0048d590`, tables `0x00533cf4`
+  and `0x00533ca4`, template `0x00576000`). It also loads
+  `corkscrew_trail_01..04.tga` (+0x218..+0x224) and ends by calling
+  `0x00485270`. None of those four routines or the two unrecovered templates
+  exists yet.
+- Remaining weapon setup slots (+0x10) after the corkscrew: slizer, and the
+  classes of 0x4f0, 0x1b0, 0x220 and 0x9f8 bytes. The pickup
   renderers' remaining slots, the manager's update (`0x0048ff80`) and its
   slot +0x3c (`0x0048ffb0`) are guards.
 - Process note: run `tools/compare.py` and check its exit code before every
