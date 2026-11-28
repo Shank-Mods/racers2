@@ -41,7 +41,12 @@ DECOMP_SIZE_ASSERT(ExplosionElement, 0x08);
 struct ExplosionElement0x30 : ExplosionElement {
 	void* m_record;                   // 0x08, particle pool record; cleared by slot 0 (0x00471180)
 	Vector3 m_position;               // 0x0c, used for the draw sort key
-	undefined m_unk0x18[0x30 - 0x18]; // 0x18
+	LegoS32 m_age;                    // 0x18, updates so far
+	LegoS32 m_lifetime;               // 0x1c, updates until the record is freed
+	LegoS32 m_cursor;                 // 0x20, 16.16 fixed-point cell of a 4x4 texture sheet
+	LegoS32 m_cursorStep;             // 0x24
+	LegoS32 m_cursorLimit;            // 0x28
+	LegoS32 m_texture;                // 0x2c
 };
 DECOMP_SIZE_ASSERT(ExplosionElement0x30, 0x30);
 

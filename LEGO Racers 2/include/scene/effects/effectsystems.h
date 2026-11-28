@@ -38,6 +38,16 @@ extern const EffectSystemDispatch g_effectSkidmarks2Dispatch;
 extern const EffectSystemDispatch g_effectDustPuffsDispatch;
 extern const EffectSystemDispatch g_effectFlaresDispatch;
 
+// One textured sprite frame: a texture and two UV corners. Whole-texture
+// frames use (0,1) and (1,0).
+struct EffectSpriteFrame {
+	EffectSpriteFrame() { m_texture = 0; }
+
+	LegoS32 m_texture;    // 0x00
+	LegoFloat m_uv[2][2]; // 0x04
+};
+DECOMP_SIZE_ASSERT(EffectSpriteFrame, 0x14);
+
 // A record of the particle pool (FoyerSceneCirclePool), as far as the effect
 // update routines show it. The systems keep pointers to records the pool owns.
 struct EffectParticle {
@@ -45,8 +55,7 @@ struct EffectParticle {
 	LegoU32 m_baseColor;              // 0x0c, four colour bytes
 	Vector3 m_position;               // 0x10
 	LegoU32 m_color;                  // 0x1c, base colour scaled by the current fade
-	LegoS32 m_unk0x20;                // 0x20, sprite batch argument
-	undefined m_unk0x24[0x34 - 0x24]; // 0x24
+	EffectSpriteFrame m_frame;        // 0x20, its texture is a sprite batch argument
 	LegoFloat m_unk0x34;              // 0x34, sprite batch argument
 	LegoFloat m_width;                // 0x38, sprite batch argument; smoke grows it
 	LegoFloat m_height;               // 0x3c, smoke grows it
@@ -76,13 +85,15 @@ inline LegoU32 ScaleEffectColor(LegoU32 p_color, LegoU32 p_scale)
 struct EffectRandomVectors {
 	EffectRandomVectors();
 
+	void Update();
+
 	Vector3 m_current;                // 0x00
 	Vector3 m_previous;               // 0x0c
-	LegoU32 m_unk0x18[3];             // 0x18
+	Vector3 m_gust;                   // 0x18, a tenth of it is added to m_current every update
 	undefined m_unk0x24[0x30 - 0x24]; // 0x24
-	LegoFloat m_unk0x30;              // 0x30
-	LegoFloat m_unk0x34;              // 0x34
-	LegoU32 m_unk0x38;                // 0x38
+	LegoFloat m_strength;             // 0x30, 5.0f
+	LegoFloat m_intervalScale;        // 0x34, 0.5f
+	LegoFloat m_timer;                // 0x38, seconds until the next gust is chosen
 };
 DECOMP_SIZE_ASSERT(EffectRandomVectors, 0x3c);
 
@@ -213,15 +224,6 @@ struct EffectSystemObject {
 	const EffectSystemDispatch* m_vtable;
 };
 
-// One textured frame of a geyser: a texture and two UV corners.
-struct GeyserFrame {
-	GeyserFrame() { m_texture = 0; }
-
-	LegoS32 m_texture;     // 0x00
-	LegoFloat m_uv[2][2];  // 0x04, set to (0,1) and (1,0)
-};
-DECOMP_SIZE_ASSERT(GeyserFrame, 0x14);
-
 // A geyser (PS2 GeyserObject), table 0x00532f80. Only the constructor and the
 // setup routine are recovered.
 struct GeyserObject {
@@ -237,7 +239,7 @@ struct GeyserObject {
 	LegoU32 m_unk0x2c;                    // 0x2c
 	undefined m_unk0x30[0x38 - 0x30];     // 0x30
 	LegoU32 m_unk0x38[0x80];              // 0x38, cleared by the setup routine
-	GeyserFrame m_frames[4];              // 0x238
+	EffectSpriteFrame m_frames[4];              // 0x238
 	LegoS32 m_textures[4];                // 0x288
 };
 DECOMP_SIZE_ASSERT(GeyserObject, 0x298);
@@ -255,7 +257,7 @@ struct FireWork {
 	undefined m_unk0x10[0x3c - 0x10];     // 0x10
 	AudioSourceRecord* m_sounds[5];       // 0x3c: launch, squeal, two explosions, crackle
 	void* m_records[0x100];               // 0x50, particle pool records
-	GeyserFrame m_ember;                  // 0x450, ember texture and UV corners
+	EffectSpriteFrame m_ember;                  // 0x450, ember texture and UV corners
 	LegoS32 m_emberTexture;               // 0x464
 	LegoU32 m_unk0x468;                   // 0x468
 	undefined m_unk0x46c[0x470 - 0x46c];  // 0x46c

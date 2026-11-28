@@ -171,12 +171,6 @@ void __cdecl ExplosionBoulderLifecycleSlot0x3c()
 {
 	UnfinishedControllerFunction(0x00473ae0);
 }
-// Per-frame update of EffectRandomVectors.
-// STUB: LEGORACERS2 0x0047b260
-void __fastcall UpdateEffectRandomVectors(void*, void*)
-{
-	UnfinishedControllerFunction(0x0047b260);
-}
 // Retail 0x0048fea0. Not annotated: the address is missing from the tracked function
 // inventory (see docs/fork-notes.md).
 void __fastcall WeaponsManagerInitialize(GameObject*, void*)

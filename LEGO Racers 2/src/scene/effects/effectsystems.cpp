@@ -10,6 +10,7 @@
 #include "render/core/rendererconstructiondispatch.h"
 #include "render/buffers/rendererbuffer.h"
 #include "game/controller/gamecontroller.h"
+#include "game/state/gamerandom.h"
 #include "render/draw/rendererdrawpacketview.h"
 #include "scene/effects/effectsmanager.h"
 #include "render/models/modelrendering.h"
@@ -147,6 +148,16 @@ extern const EffectSystemDispatch g_effectFlaresDispatch = {
 	&EffectFlaresShutdown
 };
 
+// The next value of the second float stream of the game's random state, in
+// [1, 2). Retail writes this out in line at every use.
+inline LegoFloat NextEffectRandom()
+{
+	GameFloatRandom* stream = &GetGameRandomState()->m_floatStreams[1];
+	stream->m_frame = stream->m_frame * stream->m_multiplier + stream->m_increment;
+	LegoU32 bits = (stream->m_frame & stream->m_mantissaMask) | stream->m_state;
+	return *(LegoFloat*) &bits;
+}
+
 // The draw slots do not draw: they queue the system on the renderer's first
 // sorted draw list (DisplayRenderer +0x7c) through that list's slot 0, with
 // kind 4 and a sort key. The list later calls the system's slot +0x0c.
@@ -176,7 +187,7 @@ inline void BeginEffectSpriteBatch(const RendererMainDispatch* p_renderer, void*
 	DecompThiscallVoid(
 		&p_renderer->m_beginSpriteBatch,
 		g_displayRenderer,
-		*(LegoS32*) (record + 0x20),
+		*(LegoS32*) (record + 0x20), // m_frame.m_texture
 		*(LegoU32*) (record + 0x48),
 		*(LegoFloat*) (record + 0x38),
 		*(LegoFloat*) (record + 0x34)
@@ -893,7 +904,7 @@ GeyserObject::GeyserObject()
 	m_vtable = &g_effectSystemBaseDispatch;
 	m_unk0x04 = 4.0f;
 	for (LegoS32 frame = 0; frame < 4; frame++) {
-		new (&m_frames[frame]) GeyserFrame;
+		new (&m_frames[frame]) EffectSpriteFrame;
 	}
 	m_vtable = &g_geyserObjectDispatch;
 }
@@ -1386,10 +1397,36 @@ EffectRandomVectors::EffectRandomVectors()
 	m_current.m_x = 0.0f;
 	m_current.m_y = 0.0f;
 	m_current.m_z = 0.0f;
-	m_unk0x18[0] = 0;
-	m_unk0x18[1] = 0;
-	m_unk0x18[2] = 0;
-	m_unk0x30 = 5.0f;
-	m_unk0x34 = 0.5f;
-	m_unk0x38 = 0;
+	m_gust.m_x = 0.0f;
+	m_gust.m_y = 0.0f;
+	m_gust.m_z = 0.0f;
+	m_strength = 5.0f;
+	m_intervalScale = 0.5f;
+	m_timer = 0.0f;
+}
+
+// Remembers the current wind, then either picks a new random gust and the
+// time until the next one, or moves the wind a tenth of the way along the
+// current gust.
+// STUB: LEGORACERS2 0x0047b260
+void EffectRandomVectors::Update()
+{
+	m_previous = m_current;
+	m_timer -= g_simulationStepSeconds;
+	if (m_timer <= 0.0f) {
+		LegoFloat vertical = m_strength * 0.01f * g_simulationStepSeconds;
+		LegoFloat horizontal = vertical + vertical;
+		LegoFloat first = NextEffectRandom();
+		LegoFloat second = NextEffectRandom();
+		LegoFloat third = NextEffectRandom();
+		m_gust.m_x = (first - 1.0f) * horizontal * 2.0f - horizontal;
+		m_gust.m_y = (second - 1.0f) * vertical * 2.0f - vertical;
+		m_gust.m_z = (third - 1.0f) * horizontal * 2.0f - horizontal;
+		m_timer = (NextEffectRandom() - 1.0f) * m_intervalScale + 0.3f;
+	}
+	else {
+		m_current.m_x += m_gust.m_x * 0.1f;
+		m_current.m_y += m_gust.m_y * 0.1f;
+		m_current.m_z += m_gust.m_z * 0.1f;
+	}
 }

@@ -19,7 +19,6 @@ LegoU32 __fastcall EffectsManagerUpdate(GameObject*, void*, LegoU32);
 void __fastcall EffectsManagerDraw(GameObject*, void*);
 // Unfinished boundaries; see controllerdeferred.cpp.
 void __fastcall UpdateEffectUnk0x684(void*, void*, LegoU32); // 46fb50
-void __fastcall UpdateEffectRandomVectors(void*, void*);     // 47b260
 
 // GLOBAL: LEGORACERS2 0x00532c88
 extern const GameObjectDispatchView g_effectsManagerDispatch = {
@@ -169,7 +168,7 @@ LegoU32 __fastcall EffectsManagerUpdate(GameObject* p_object, void*, LegoU32 p_e
 // STUB: LEGORACERS2 0x00471080
 LegoU32 EffectsManager::Update(LegoU32 p_elapsed)
 {
-	UpdateEffectRandomVectors(m_randomVectors, NULL);
+	m_randomVectors->Update();
 	DecompThiscall(EFFECT_UPDATE_SLOT(&m_smoke->m_vtable->m_update), m_smoke);
 	DecompThiscall(EFFECT_UPDATE_SLOT(&m_sparkles->m_vtable->m_update), m_sparkles);
 	m_explosions->Update();

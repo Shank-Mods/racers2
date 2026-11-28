@@ -34,6 +34,7 @@ void __fastcall ExplosionFlashReset(void*, void*);
 void __fastcall ExplosionFlashShutdown(void*, void*);
 LegoU32 __fastcall ExplosionFlashUpdate(void*, void*);
 void __fastcall ExplosionElement0x30Draw(void*, void*);
+LegoU32 __fastcall ExplosionElement0x30Update(void*, void*);
 LegoU32 __fastcall ExplosionElement0x08UpdateResult(void*, void*);
 extern FoyerSceneCirclePool g_foyerSceneCirclePool;
 // Unfinished boundaries; see controllerdeferred.cpp.
@@ -65,7 +66,7 @@ static const ExplosionElementDispatch g_explosionElementBaseDispatch = {
 };
 static const ExplosionElementDispatch g_explosionElement0x30Dispatch = {
 	&FUN_00471180,
-	&UnfinishedExplosionElementSlot,
+	(ExplosionElementSlot) &ExplosionElement0x30Update,
 	&ExplosionElement0x30Draw,
 	EXPLOSION_ONE_ARGUMENT_NOOP,
 	&ExplosionElementShutdownByReset,
@@ -146,6 +147,40 @@ void __fastcall ExplosionElement0x30Reset(void* p_object, void*)
 	ExplosionElement0x30* element = (ExplosionElement0x30*) p_object;
 	g_foyerSceneCirclePool.FreeRecord(element->m_record);
 	element->m_record = NULL;
+}
+
+// Ages the sprite, frees its particle record when the lifetime is reached,
+// and otherwise advances the animation cursor and writes the matching cell of
+// the 4x4 texture sheet into the record's frame.
+// Retail 0x004711b0. Not annotated: the address is missing from the tracked function
+// inventory (see docs/fork-notes.md).
+LegoU32 __fastcall ExplosionElement0x30Update(void* p_object, void*)
+{
+	ExplosionElement0x30* element = (ExplosionElement0x30*) p_object;
+	EffectParticle* record = (EffectParticle*) element->m_record;
+	if (record == NULL) {
+		return 0;
+	}
+	element->m_age++;
+	if (element->m_age == element->m_lifetime) {
+		g_foyerSceneCirclePool.FreeRecord(record);
+		element->m_record = NULL;
+		return 0;
+	}
+	element->m_cursor += element->m_cursorStep;
+	if (element->m_cursor >= element->m_cursorLimit) {
+		element->m_cursor -= element->m_cursorLimit;
+	}
+	EffectSpriteFrame frame;
+	frame.m_texture = element->m_texture;
+	LegoS32 column = (element->m_cursor >> 16) & 3;
+	LegoS32 row = element->m_cursor >> 18;
+	frame.m_uv[0][0] = column * 0.25f;
+	frame.m_uv[0][1] = 1.0f - row * 0.25f;
+	frame.m_uv[1][0] = frame.m_uv[0][0] + 0.25f;
+	frame.m_uv[1][1] = frame.m_uv[0][1] - 0.25f;
+	record->m_frame = frame;
+	return 1;
 }
 
 // Queues the element's particle record on the renderer's first sorted draw
