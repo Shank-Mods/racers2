@@ -61,6 +61,7 @@ RECOVERED = {
     0x004814b0: ("void __fastcall FireWeapon(GameObject*, void*, void*);", "(void*) &FireWeapon"),
     0x00481500: ("void __fastcall StopWeapon(GameObject*, void*);", "(void*) &StopWeapon"),
     0x00486c60: ("void __fastcall InitializeWeaponNemesis(GameObject*, void*);", "(void*) &InitializeWeaponNemesis"),
+    0x00489b60: ("void __fastcall InitializeWeaponShockwave(GameObject*, void*);", "(void*) &InitializeWeaponShockwave"),
 }
 
 

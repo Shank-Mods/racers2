@@ -19,6 +19,7 @@ LegoU32 __fastcall UpdateWeapon(GameObject*, void*, LegoFloat);
 void __fastcall FireWeapon(GameObject*, void*, void*);
 void __fastcall StopWeapon(GameObject*, void*);
 void __fastcall InitializeWeaponNemesis(GameObject*, void*);
+void __fastcall InitializeWeaponShockwave(GameObject*, void*);
 
 // One stop marker per missing slot function; the number is its retail address.
 #define WEAPON_GUARD(p_address)                                                                                \
@@ -82,7 +83,6 @@ WEAPON_GUARD(00488b70)
 WEAPON_GUARD(00488bb0)
 WEAPON_GUARD(00488d60)
 WEAPON_GUARD(00489b50)
-WEAPON_GUARD(00489b60)
 WEAPON_GUARD(0048a1e0)
 WEAPON_GUARD(0048a260)
 WEAPON_GUARD(0048a2b0)
@@ -221,7 +221,7 @@ PhysicalLifecycleDispatch g_weaponNemesisLifecycleDispatch;
 
 // Weapon class Shockwave: object table 0x00533b08, physical-state table 0x00533ab8.
 static const WeaponSlotOverride g_weaponShockwaveObjectOverrides[] = {
-	{0x10, (void*) &WeaponGuard_00489b60}, // 0x00489b60
+	{0x10, (void*) &InitializeWeaponShockwave}, // 0x00489b60
 	{0x14, (void*) &GameObjectBaseZero}, // 0x00403910
 	{0x18, (void*) &WeaponGuard_0048a2f0}, // 0x0048a2f0
 	{0x1c, (void*) &WeaponGuard_0048a1e0}, // 0x0048a1e0

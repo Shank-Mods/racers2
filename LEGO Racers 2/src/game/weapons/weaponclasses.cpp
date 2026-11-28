@@ -4,12 +4,21 @@
 #include "game/objects/gamemanager.h"
 #include "game/weapons/weaponsmanager.h"
 #include "physics/collision/collisionservice.h"
+#include "math/scalarutil.h"
+#include "memory/memoryheap.h"
+#include "render/buffers/rendererbufferdispatch.h"
 #include "render/core/renderer.h"
+#include "render/core/rendererconstructiondispatch.h"
+#include "render/draw/rendererdrawpacketview.h"
 #include "scene/effects/effectexplosions.h"
 #include "game/weapons/weapontables.h"
 #include "scene/objects/foyermodelrender.h"
 
 #include <math.h>
+#include <new.h>
+
+extern LegoFloat g_spriteSineTable[256];
+extern LegoU32 g_spriteSineTableInitialized;
 
 __declspec(noreturn) void ReportUnfinishedFunction(LegoU32 p_originalAddress);
 
@@ -359,8 +368,27 @@ GameObject* __fastcall ConstructWeapon0x220(void* p_storage, void*, GameObjectTe
 }
 
 // The shockwave has two embedded parts with their own tables (retail
-// 0x00533b84 at +0x194 and 0x00533b70 at +0x5b4). None of their functions is
-// recovered, so every slot stops the game and reports the table.
+// 0x00533b84 at +0x194 and 0x00533b70 at +0x5b4). Only the second part's
+// setup is recovered; every other slot stops the game and reports the table.
+
+// The part at +0x5b4 draws the shockwave ring: 33 segments of three vertices
+// (99 in all) joined by four triangles per segment.
+struct ShockwaveRing {
+	void Initialize();
+	void FillVertices(
+		RendererVertexBuffer* p_vertices,
+		LegoFloat p_radius,
+		LegoFloat p_height,
+		LegoU32 p_bufferPolicy,
+		LegoU32 p_phase
+	);
+
+	const void* m_vtable;             // 0x00
+	RendererDrawPacketView* m_packet; // 0x04
+	LegoS32 m_texture;                // 0x08
+	LegoS32 m_material;               // 0x0c
+	LegoU32 m_unk0x10;                // 0x10
+};
 static void __fastcall UnfinishedShockwavePart0x194Slot(void*, void*)
 {
 	ReportUnfinishedFunction(0x00533b84);
@@ -377,8 +405,9 @@ static const ShockwavePartSlot g_shockwavePart0x194Dispatch[5] = {
 	&UnfinishedShockwavePart0x194Slot,
 	&UnfinishedShockwavePart0x194Slot
 };
+static void __fastcall ShockwaveRingInitialize(void*, void*);
 static const ShockwavePartSlot g_shockwavePart0x5b4Dispatch[6] = {
-	&UnfinishedShockwavePart0x5b4Slot,
+	&ShockwaveRingInitialize,
 	&UnfinishedShockwavePart0x5b4Slot,
 	&UnfinishedShockwavePart0x5b4Slot,
 	&UnfinishedShockwavePart0x5b4Slot,
@@ -401,6 +430,221 @@ GameObject* __fastcall ConstructWeaponShockwave(void* p_storage, void*, GameObje
 	SetWeaponTables(weapon, &g_weaponShockwaveObjectDispatch, &g_weaponShockwaveLifecycleDispatch);
 	WeaponField<LegoU32>(weapon, 0x180) = 2;
 	return weapon;
+}
+
+// Sets up the ring, the snowflake texture and the three sounds, then the
+// shared weapon state. PS2 WeaponShockwave::InitialiseObject.
+//   +0x584 and +0x5b0  the snowflake texture
+//   +0x6ac             cleared
+//   +0x6b0             the SWCharge, SWFire and SWRumble sound records
+// Retail keeps the sound names, paths and templates as function-local statics
+// (0x00575ab8..0x00575fff, guard byte 0x00575d08).
+// STUB: LEGORACERS2 0x00489b60
+void __fastcall InitializeWeaponShockwave(GameObject* p_weapon, void*)
+{
+	if ((p_weapon->m_flags & 0x800000) == 0) {
+		ShockwaveRing* ring = &WeaponField<ShockwaveRing>(p_weapon, 0x5b4);
+		DecompThiscallVoid((const ShockwavePartSlot*) ring->m_vtable, ring);
+		LegoS32 texture = g_displayRenderer
+							  ->CreateTextureResource("game data\\arctic\\textures\\snowflakes\\snowflake2.tga", 0, -1, 1, 1);
+		WeaponField<LegoS32>(p_weapon, 0x5b0) = texture;
+		WeaponField<LegoS32>(p_weapon, 0x584) = texture;
+
+		AudioService* audio = GetAudioService(1);
+		AudioSourceRecord** sounds = &WeaponField<AudioSourceRecord*>(p_weapon, 0x6b0);
+		static CharBuffer24 chargeName("SWCharge");
+		static CharBuffer24 fireName("SWFire");
+		static CharBuffer24 rumbleName("SWRumble");
+		static CharBuffer128 chargePath("Game Data\\sounds\\weapons\\swcharge.vag");
+		static CharBuffer128 firePath("Game Data\\sounds\\weapons\\swfire.vag");
+		static CharBuffer128 rumblePath("Game Data\\sounds\\weapons\\swrumble.vag");
+		static AudioSourceTemplate charge = MakeAudioSourceTemplate(p_weapon->m_first, chargeName, chargePath);
+		static AudioSourceTemplate fire = MakeAudioSourceTemplate(p_weapon->m_first, fireName, firePath);
+		static AudioSourceTemplate rumble = MakeAudioSourceTemplate(p_weapon->m_first, rumbleName, rumblePath);
+		DecompThiscallVoid(&audio->m_vtable->m_addSource, audio, (const LegoU32*) &charge, (LegoU32) p_weapon, 0);
+		DecompThiscallVoid(&audio->m_vtable->m_addSource, audio, (const LegoU32*) &fire, (LegoU32) p_weapon, 0);
+		DecompThiscallVoid(&audio->m_vtable->m_addSource, audio, (const LegoU32*) &rumble, (LegoU32) p_weapon, 0);
+		sounds[0] = DecompThiscall(&audio->m_vtable->m_findSource, audio, (LegoU32) p_weapon, (LPCSTR) chargeName.m_data);
+		sounds[1] = DecompThiscall(&audio->m_vtable->m_findSource, audio, (LegoU32) p_weapon, (LPCSTR) fireName.m_data);
+		sounds[2] = DecompThiscall(&audio->m_vtable->m_findSource, audio, (LegoU32) p_weapon, (LPCSTR) rumbleName.m_data);
+		for (LegoS32 index = 0; index < 3; index++) {
+			AudioSourceRecord* sound = sounds[index];
+			DecompThiscallVoid(&sound->m_vtable->m_setPlaybackGains, sound, 1.0f, 1.0f);
+			sound = sounds[index];
+			DecompThiscallVoid(&sound->m_vtable->m_setMaximumGain, sound, 1.0f);
+			sound = sounds[index];
+			DecompThiscallVoid(&sound->m_vtable->m_setFlagsHigh, sound, 0x140);
+			sound = sounds[index];
+			DecompThiscallVoid(&sound->m_vtable->m_clearSourceFlag, sound);
+		}
+	}
+	InitializeWeapon(p_weapon, NULL);
+	if ((p_weapon->m_flags & 8) != 8) {
+		p_weapon->m_flags |= 8;
+	}
+	if ((p_weapon->m_flags & 4) != 4) {
+		p_weapon->m_flags |= 4;
+	}
+	WeaponField<LegoU32>(p_weapon, 0x6ac) = 0;
+}
+
+static void __fastcall ShockwaveRingInitialize(void* p_object, void*)
+{
+	((ShockwaveRing*) p_object)->Initialize();
+}
+
+// Loads the ring's material (mode 4, as the flame trails use) and texture and
+// builds its draw packet: 0x63 vertices, 0x180 indices.
+// Retail 0x0048a7a0. Not annotated: the address is missing from the tracked function
+// inventory (see docs/fork-notes.md).
+void ShockwaveRing::Initialize()
+{
+	m_unk0x10 = 0;
+	RendererAuxiliaryResourceRecord record;
+	for (LegoS32 component = 0; component < 4; component++) {
+		record.m_color0[component] = 0.0f;
+		record.m_color1[component] = 0.0f;
+		record.m_color2[component] = 0.0f;
+		record.m_scaledColor1[component] = 1.0f;
+	}
+	record.m_callback = NULL;
+	record.m_path[0] = 0;
+	record.m_power = 0.0f;
+	record.m_modeFactor = 0.0f;
+	record.m_mode = 4;
+	m_material = g_displayRenderer->AcquireAuxiliaryResource(&record, 0);
+	m_texture = g_displayRenderer->CreateTextureResource(
+		"Game Data\\Common\\Effects\\Common\\Textures\\shockwave\\shock0001.tga",
+		0,
+		-1,
+		1,
+		1
+	);
+
+	RendererDrawPacketView* packet = (RendererDrawPacketView*) AllocateHeapMemory(sizeof(RendererDrawPacketView));
+	if (packet != NULL) {
+		packet->m_primitiveCount = 0;
+		packet->m_vertexCount = 0;
+		packet->m_auxiliaryRecord = 0;
+		packet->m_flags = 0;
+		packet->m_payload = NULL;
+		packet->m_vertices = NULL;
+		packet->m_indices = NULL;
+		new (&packet->m_defaults) RendererDefaultRecord;
+	}
+	m_packet = packet;
+	packet->m_vertexCount = 0x63;
+	m_packet->m_primitiveCount = 0x80;
+	m_packet->m_auxiliaryRecord = (LegoS16) m_material;
+	m_packet->m_flags |= 0x20;
+	RendererDefaultRecord* defaults = &m_packet->m_defaults;
+	defaults->m_unk0x00 = 0;
+	defaults->m_unk0x04 = 0;
+	defaults->m_unk0x07 = 1;
+	defaults = &m_packet->m_defaults;
+	LegoS32 texture = m_texture;
+	if ((LegoS16) defaults->m_unk0x04 < 4) {
+		RendererDefaultSlot* slot = &defaults->m_slots[(LegoS16) defaults->m_unk0x04];
+		defaults->m_unk0x04++;
+		slot->m_value = 0;
+		slot->m_mask = (LegoU16) texture;
+		slot->m_kind = 0;
+		slot->m_flags = 3;
+		defaults->m_unk0x00 |= 1;
+	}
+	const RendererMainDispatch* renderer = (const RendererMainDispatch*) g_displayRenderer->m_vtable;
+	m_packet->m_vertices = DecompThiscall(&renderer->m_createVertexBuffer, g_displayRenderer, 9, 0x63, 1, 1);
+	renderer = (const RendererMainDispatch*) g_displayRenderer->m_vtable;
+	m_packet->m_indices = DecompThiscall(&renderer->m_createIndexBuffer, g_displayRenderer, 0, 0x180);
+	FillVertices(m_packet->m_vertices, 1.0f, 1.0f, 0, 0);
+
+	RendererIndexBuffer* indices = m_packet->m_indices;
+	const RendererIndexBufferDispatch* indexDispatch = (const RendererIndexBufferDispatch*) indices->m_vtable;
+	if (DecompThiscall(&indexDispatch->m_lock, indices, 0, 0, 1) == 1) {
+		LegoU16* output = (LegoU16*) m_packet->m_indices->m_data;
+		LegoS32 base = 0;
+		for (LegoS32 segment = 0x20; segment != 0; segment--) {
+			for (LegoS32 strip = 2; strip != 0; strip--) {
+				*output++ = (LegoU16) base;
+				*output++ = (LegoU16) (base + 1);
+				*output++ = (LegoU16) (base + 3);
+				*output++ = (LegoU16) (base + 1);
+				*output++ = (LegoU16) (base + 4);
+				*output++ = (LegoU16) (base + 3);
+				base++;
+			}
+			base++;
+		}
+		indices = m_packet->m_indices;
+		indexDispatch = (const RendererIndexBufferDispatch*) indices->m_vtable;
+		DecompThiscallVoid(&indexDispatch->m_unlock, indices, 1, 1);
+	}
+	renderer = (const RendererMainDispatch*) g_displayRenderer->m_vtable;
+	DecompThiscallVoid(&renderer->m_prepareDrawPlan, g_displayRenderer, (RendererStagePlanRequest*) m_packet);
+}
+
+// Writes the ring's 99 vertices: 33 points around a circle of p_radius,
+// starting p_phase/256 of a turn round, each as three vertices from
+// +p_height/2 down to -p_height/2. u advances a quarter per segment and v a
+// half per vertex. The circle uses the renderer's 256-entry sine table. The
+// buffer policy is set to p_bufferPolicy for the write and back to 0 after.
+// STUB: LEGORACERS2 0x0048ab80
+void ShockwaveRing::FillVertices(
+	RendererVertexBuffer* p_vertices,
+	LegoFloat p_radius,
+	LegoFloat p_height,
+	LegoU32 p_bufferPolicy,
+	LegoU32 p_phase
+)
+{
+	LegoFloat halfHeight = p_height * 0.5f;
+	LegoFloat drop = -((halfHeight + halfHeight) * 0.5f);
+	LegoU32 phase = p_phase & 0xff;
+	const RendererVertexBufferDispatch* dispatch = (const RendererVertexBufferDispatch*) p_vertices->m_vtable;
+	DecompThiscallVoid(&dispatch->m_setBufferPolicy, p_vertices, p_bufferPolicy);
+	dispatch = (const RendererVertexBufferDispatch*) p_vertices->m_vtable;
+	if (DecompThiscall(&dispatch->m_lock, p_vertices, 0, 0, 1, 0) == 1) {
+		dispatch = (const RendererVertexBufferDispatch*) p_vertices->m_vtable;
+		DecompThiscallVoid(&dispatch->m_setCursor, p_vertices, 0);
+		RendererTextureCoordinate coordinate;
+		coordinate.m_u = 0.0f;
+		for (LegoS32 segment = 0x21; segment != 0; segment--) {
+			if (g_spriteSineTableInitialized == 0) {
+				BuildSineTable(g_spriteSineTable, 0x100);
+				g_spriteSineTableInitialized = 1;
+			}
+			Vector3 position;
+			position.m_x = g_spriteSineTable[phase] * p_radius;
+			LegoS32 quarter = phase + 0x40;
+			if (quarter > 0xff) {
+				quarter -= 0x100;
+			}
+			if (g_spriteSineTableInitialized == 0) {
+				BuildSineTable(g_spriteSineTable, 0x100);
+				g_spriteSineTableInitialized = 1;
+			}
+			position.m_z = g_spriteSineTable[quarter] * p_radius;
+			coordinate.m_v = 0.0f;
+			LegoFloat height = halfHeight;
+			for (LegoS32 vertex = 3; vertex != 0; vertex--) {
+				position.m_y = height;
+				dispatch = (const RendererVertexBufferDispatch*) p_vertices->m_vtable;
+				DecompThiscallVoid(&dispatch->m_setCurrentPosition, p_vertices, &position);
+				dispatch = (const RendererVertexBufferDispatch*) p_vertices->m_vtable;
+				DecompThiscallVoid(&dispatch->m_setCurrentTextureCoordinate, p_vertices, 0, &coordinate);
+				dispatch = (const RendererVertexBufferDispatch*) p_vertices->m_vtable;
+				DecompThiscallVoid(&dispatch->m_advanceCursor, p_vertices);
+				height += drop;
+				coordinate.m_v += 0.5f;
+			}
+			coordinate.m_u += 0.25f;
+			phase = (phase + 8) & 0xff;
+		}
+		dispatch = (const RendererVertexBufferDispatch*) p_vertices->m_vtable;
+		DecompThiscallVoid(&dispatch->m_unlock, p_vertices, 1);
+	}
+	dispatch = (const RendererVertexBufferDispatch*) p_vertices->m_vtable;
+	DecompThiscallVoid(&dispatch->m_setBufferPolicy, p_vertices, 0);
 }
 
 // Kind 5. PS2 WeaponSlizer. 0x40 quads at +0x10a4.
