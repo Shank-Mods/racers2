@@ -27,11 +27,35 @@ Result: 959 implemented, 911 exact, 48 reviewed near matches. Datacmp's
 baseline is **27** issues (18 before the nine callback tables were
 labelled). Treat any change from 27 as something to explain.
 
-The branch `experimental-thiscall` is **not** merged. It adds
-`DecompThiscall` / `DecompThiscallVoid` to `util/decomp.h` and reaches 971
-implemented (923 exact), but it changes how dispatch-table calls are written,
-which is a project-wide convention decision. See "The extra `xor edx, edx`"
-below.
+The branch `experimental-thiscall` was merged on 2026-11-27 and its
+convention adopted: **971 implemented, 923 exact, 48 near**, datacmp still 27.
+It adds `DecompThiscall` / `DecompThiscallVoid` to `util/decomp.h`. Only the
+calls needed for those twelve functions were converted; the remaining
+`(object, NULL, ...)` calls still build and are converted as functions are
+touched. See "The extra `xor edx, edx`" below.
+
+## Setup on Windows (native)
+
+Verified on Windows 10 with the North American executable:
+
+- Use Python 3.12 and clone with `git config core.autocrlf false`. CRLF
+  conversion changes `reccmp/function-inventory.csv` and fails its checksum.
+- `--mode sdk` works with the DirectX 8.0 SDK mirror named in
+  `docs/work-directshow.md`, used for both `--sdk-root` and
+  `--directshow-sdk-root`. `util/directx8.h` supplies `DIDFT_OPTIONAL`, which
+  the 8.0 `dinput.h` lacks.
+- Pass `--shfolder-lib` the x86 `ShFolder.Lib` from a Windows SDK
+  (`Windows Kits\10\Lib\<version>\um\x86`).
+- To run the rebuild, start `build\msvc\LEGO Racers 2.exe` with the
+  installation folder as the working directory and the disc mounted at the
+  registry's `CDpath`. The main menu rendered and took keyboard input on
+  2026-11-28. The CD gate opens its `HKLM` key with full access, which relies
+  on UAC registry virtualization: a process started from a restricted or
+  sandboxed shell gets access denied and shows "insert CD". Launch through
+  Explorer (a shortcut or `.cmd`) instead.
+- Scores of about a dozen unfinished drafts differ slightly from
+  `docs/progress.md`, which was generated from a Wine-header build. The cause
+  has not been traced. Implemented functions are unaffected.
 
 ## Setup on Linux (Wine)
 
@@ -103,8 +127,8 @@ instruction per call. 836 drafts contain it; 97 differ *only* by it; 380
 drafts have 1,024 such calls. Forwarding EDX made eight functions worse, and
 leaving EDX uninitialised added stack use, so both were abandoned. The
 `experimental-thiscall` branch calls the slot through a pointer to member
-function instead, which VC6 compiles to a true thiscall. It works, but it
-should be adopted (or not) as a convention for the whole project.
+function instead, which VC6 compiles to a true thiscall. This is now the
+project convention (see `AGENTS.md`).
 
 **Other recurring differences**, in rough order of how often they fixed a
 near match: statement order; signed vs unsigned comparisons; redundant `& 31`
@@ -132,7 +156,7 @@ Roughly from smallest to largest:
 - Remaining near matches and drafts within a few instructions of exact.
 - About 500 dynamic initializers generated from header constants, plus about
   60 others.
-- The thiscall convention (above).
+- Converting the remaining old-style dispatch calls to `DecompThiscall`.
 - About 40 placeholders on the New Game path; the PS2 map identifies 28 of
   them (for example `RaceManager::RestartRace`, `NextRace`, `QuitRace`,
   `GameManager::CreateInGameManagers`).

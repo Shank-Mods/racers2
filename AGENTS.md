@@ -72,6 +72,8 @@ checks read the original and emit PE/PDB/report files without running the game.
 
 ## Current matching goal
 
+**Resumed by the fork's owner on 2026-11-27**, including New Game recovery; the
+pause notes below and elsewhere in the docs are upstream history. Upstream's text:
 Paused at the user's request on 2026-10-20. Do not resume decompilation until
 the user resumes; a later explicit resume supersedes this pause. See
 `docs/work-small-core-matches.md` for the validated checkpoint and retained stubs.
@@ -175,7 +177,10 @@ perfect matching must not block progress toward a playable game.
   arithmetic when defining storage, overlaps or class bounds.
 - Derive each callback ABI from argument pushes, receiver setup and stack
   cleanup. Use fastcall bridges for evidenced thiscall methods, and retain
-  cdecl/stdcall for callbacks that actually use those conventions. Trace pushes
+  cdecl/stdcall for callbacks that actually use those conventions. Call
+  dispatch-table slots with `DecompThiscall` / `DecompThiscallVoid` from
+  `util/decomp.h` (adopted 2026-11-27) rather than passing `NULL` for EDX;
+  convert existing `(object, NULL, ...)` calls when touching a function. Trace pushes
   across intervening calls: an argument can be staged for a later call while
   a no-argument getter runs. A push immediately before a call does not by
   itself establish that callee takes an argument.
