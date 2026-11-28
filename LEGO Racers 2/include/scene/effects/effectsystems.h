@@ -38,13 +38,46 @@ extern const EffectSystemDispatch g_effectSkidmarks2Dispatch;
 extern const EffectSystemDispatch g_effectDustPuffsDispatch;
 extern const EffectSystemDispatch g_effectFlaresDispatch;
 
-// EffectsManager +0x5c, built at 0x0047b230. Recovered readers treat it as a
-// source of random vectors; the field roles are unknown.
+// A record of the particle pool (FoyerSceneCirclePool), as far as the effect
+// update routines show it. The systems keep pointers to records the pool owns.
+struct EffectParticle {
+	Vector3 m_velocity;               // 0x00, added to the position every update
+	LegoU32 m_baseColor;              // 0x0c, four colour bytes
+	Vector3 m_position;               // 0x10
+	LegoU32 m_color;                  // 0x1c, base colour scaled by the current fade
+	LegoS32 m_unk0x20;                // 0x20, sprite batch argument
+	undefined m_unk0x24[0x34 - 0x24]; // 0x24
+	LegoFloat m_unk0x34;              // 0x34, sprite batch argument
+	LegoFloat m_width;                // 0x38, sprite batch argument; smoke grows it
+	LegoFloat m_height;               // 0x3c, smoke grows it
+	undefined m_unk0x40[0x48 - 0x40]; // 0x40
+	LegoU32 m_unk0x48;                // 0x48, sprite batch argument
+	LegoFloat m_time;                 // 0x4c
+	LegoFloat m_duration;             // 0x50
+	LegoS32 m_state;                  // 0x54, smoke: 1 waiting, 2 fading
+};
+DECOMP_STATIC_ASSERT(offsetof(EffectParticle, m_time) == 0x4c);
+
+// Multiplies each of the four colour bytes by p_scale / 256, in the byte
+// order retail uses (2, 1, 0, 3).
+inline LegoU32 ScaleEffectColor(LegoU32 p_color, LegoU32 p_scale)
+{
+	LegoU8* bytes = (LegoU8*) &p_color;
+	bytes[2] = (LegoU8) ((bytes[2] * p_scale) >> 8);
+	bytes[1] = (LegoU8) ((bytes[1] * p_scale) >> 8);
+	bytes[0] = (LegoU8) ((bytes[0] * p_scale) >> 8);
+	bytes[3] = (LegoU8) ((bytes[3] * p_scale) >> 8);
+	return p_color;
+}
+
+// EffectsManager +0x5c, built at 0x0047b230. The smoke update reads +0x00 as
+// the current drift and +0x0c as the previous one and applies the difference
+// to every particle, so this is a shared wind; the rest is unknown.
 struct EffectRandomVectors {
 	EffectRandomVectors();
 
-	LegoU32 m_unk0x00[3];             // 0x00
-	undefined m_unk0x0c[0x18 - 0x0c]; // 0x0c
+	Vector3 m_current;                // 0x00
+	Vector3 m_previous;               // 0x0c
 	LegoU32 m_unk0x18[3];             // 0x18
 	undefined m_unk0x24[0x30 - 0x24]; // 0x24
 	LegoFloat m_unk0x30;              // 0x30

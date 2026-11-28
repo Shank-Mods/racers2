@@ -9,7 +9,9 @@
 #include "render/core/renderer.h"
 #include "render/core/rendererconstructiondispatch.h"
 #include "render/buffers/rendererbuffer.h"
+#include "game/controller/gamecontroller.h"
 #include "render/draw/rendererdrawpacketview.h"
+#include "scene/effects/effectsmanager.h"
 #include "render/models/modelrendering.h"
 #include "render/resources/renderermaterialloading.h"
 #include "scene/scripts/foyerscenecirclepool.h"
@@ -45,6 +47,8 @@ void __fastcall GeyserObjectDraw(void*, void*);
 void __fastcall FireWorkDraw(void*, void*);
 struct CharacterCollisionParticleManager;
 void __fastcall EffectSmokeRender(void*, void*, LegoU32);
+LegoU32 __fastcall EffectSmokeUpdate(void*, void*);
+LegoU32 __fastcall EffectSparklesUpdate(void*, void*);
 void __fastcall EffectDustPuffsRender(void*, void*, LegoU32);
 void __fastcall EffectSparklesRender(void*, void*, LegoU32);
 LegoBool32 __fastcall IsCharacterCollisionParticleActive(CharacterCollisionParticleManager*, void*, void*); // 470ba0
@@ -90,14 +94,14 @@ extern const EffectSystemDispatch g_fireWorkDispatch = {
 };
 extern const EffectSystemDispatch g_effectSmokeDispatch = {
 	&EffectSmokeInitialize,
-	&UnfinishedEffectSystemSlot,
+	EFFECT_SLOT(&EffectSmokeUpdate),
 	&EffectSmokeDraw,
 	EFFECT_SLOT(&EffectSmokeRender),
 	&EffectSmokeShutdown
 };
 extern const EffectSystemDispatch g_effectSparklesDispatch = {
 	&EffectSparklesInitialize,
-	&UnfinishedEffectSystemSlot,
+	EFFECT_SLOT(&EffectSparklesUpdate),
 	&EffectSparklesDraw,
 	EFFECT_SLOT(&EffectSparklesRender),
 	&EffectSparklesShutdown
@@ -216,6 +220,62 @@ void __fastcall EffectSmokeDraw(void* p_object, void*)
 	if (((EffectSmoke*) p_object)->m_count != 0) {
 		QueueEffectDraw(p_object, 0);
 	}
+}
+
+// Per particle: grow it, apply the change in wind to its velocity, run its
+// wait-then-fade timer (freeing it when the fade ends) and move it. A freed
+// particle is replaced by the last one, which this pass then skips; the loop
+// counter still advances, as in retail.
+// STUB: LEGORACERS2 0x00470190
+LegoU32 __fastcall EffectSmokeUpdate(void* p_object, void*)
+{
+	EffectSmoke* smoke = (EffectSmoke*) p_object;
+	EffectRandomVectors* wind = ((EffectsManager*) g_gameController.m_effectsManager)->m_randomVectors;
+	Vector3 previous = wind->m_previous;
+	Vector3 current = wind->m_current;
+	void** slot = smoke->m_records;
+	for (LegoS32 index = 0; index < smoke->m_count; index++) {
+		EffectParticle* particle = (EffectParticle*) *slot;
+		particle->m_width += 0.005f;
+		particle->m_height += 0.005f;
+		Vector3 velocity = particle->m_velocity;
+		velocity.m_x = velocity.m_x - previous.m_x + current.m_x;
+		velocity.m_y = velocity.m_y - previous.m_y + current.m_y;
+		velocity.m_z = velocity.m_z - previous.m_z + current.m_z;
+		particle->m_velocity = velocity;
+
+		if (particle->m_state == 1) {
+			particle->m_time -= g_simulationStepSeconds;
+			if (particle->m_time <= 0.0f) {
+				particle->m_state = 2;
+				particle->m_time = particle->m_duration;
+			}
+		}
+		else if (particle->m_state == 2) {
+			LegoFloat remaining = particle->m_time - g_simulationStepSeconds;
+			particle->m_time = remaining;
+			if (remaining <= 0.0f) {
+				smoke->m_count--;
+				*slot = smoke->m_records[smoke->m_count];
+				g_foyerSceneCirclePool.FreeRecord(particle);
+				continue;
+			}
+			LegoFloat scaled = remaining / particle->m_duration * 255.0f;
+			LegoS32 fade = (LegoS32) scaled;
+			if (fade < 0) {
+				fade = 0;
+			}
+			else if (fade > 0xff) {
+				fade = 0xff;
+			}
+			particle->m_color = ScaleEffectColor(particle->m_baseColor, fade);
+		}
+		slot++;
+		particle->m_position.m_x += particle->m_velocity.m_x;
+		particle->m_position.m_y += particle->m_velocity.m_y;
+		particle->m_position.m_z += particle->m_velocity.m_z;
+	}
+	return 1;
 }
 
 // Draws every particle record as one sprite batch between texture operations
@@ -1197,6 +1257,48 @@ void __fastcall EffectSparklesDraw(void* p_object, void*)
 	}
 }
 
+// Per sparkle: age it, free it after half a second, otherwise fade it in over
+// the first tenth of a second and out over the rest (base colour
+// 0xfffae01e) and move it. Freed sparkles are replaced as in the smoke update.
+// STUB: LEGORACERS2 0x0047aa60
+LegoU32 __fastcall EffectSparklesUpdate(void* p_object, void*)
+{
+	EffectSparkles* sparkles = (EffectSparkles*) p_object;
+	void** slot = sparkles->m_records;
+	for (LegoS32 index = 0; index < sparkles->m_count; index++) {
+		EffectParticle* particle = (EffectParticle*) *slot;
+		LegoFloat age = g_simulationStepSeconds + particle->m_time;
+		particle->m_time = age;
+		if (age > 0.5f) {
+			sparkles->m_count--;
+			*slot = sparkles->m_records[sparkles->m_count];
+			g_foyerSceneCirclePool.FreeRecord(particle);
+			continue;
+		}
+		LegoFloat level;
+		if (age < 0.1f) {
+			level = age * 10.0f;
+		}
+		else {
+			level = (0.4f - (age - 0.1f)) * 2.5f;
+		}
+		LegoFloat scaled = level * 255.0f;
+		LegoS32 fade = (LegoS32) scaled;
+		if (fade < 0) {
+			fade = 0;
+		}
+		else if (fade > 0xff) {
+			fade = 0xff;
+		}
+		particle->m_color = ScaleEffectColor(0xfffae01e, fade);
+		slot++;
+		particle->m_position.m_x += particle->m_velocity.m_x;
+		particle->m_position.m_y += particle->m_velocity.m_y;
+		particle->m_position.m_z += particle->m_velocity.m_z;
+	}
+	return 1;
+}
+
 // Draws every particle record as one sprite batch between texture operations
 // 5 and 6, using the first record's batch settings.
 // STUB: LEGORACERS2 0x0047abc0
@@ -1220,9 +1322,9 @@ void __fastcall EffectSparklesRender(void* p_object, void*, LegoU32)
 // FUNCTION: LEGORACERS2 0x0047b230
 EffectRandomVectors::EffectRandomVectors()
 {
-	m_unk0x00[0] = 0;
-	m_unk0x00[1] = 0;
-	m_unk0x00[2] = 0;
+	m_current.m_x = 0.0f;
+	m_current.m_y = 0.0f;
+	m_current.m_z = 0.0f;
 	m_unk0x18[0] = 0;
 	m_unk0x18[1] = 0;
 	m_unk0x18[2] = 0;
