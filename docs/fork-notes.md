@@ -370,9 +370,23 @@ Roughly from smallest to largest:
   cLightning, cPointLight, cSkyBox, cSurfaceManager, cWaterSheet,
   cWorldProperties. Seven are registered (layer manager, race start position,
   sky box, surface manager; the three reverb classes are not used here).
-- Next stop (2026-11-28): the idle demo reaches the race loading screen
-  (Xalax track) and crashes in the class lookup on the first unregistered
-  class that sorts low (probably cAISection, the first AI class).
+- AI route data (`src/game/ai/aisupervisor.cpp`): "cAISupervisor" (type 8,
+  0x90c bytes, table `0x00535e14`) and "cAISection" (type 9, 0x1c8 bytes,
+  table `0x00535d6c`). Both only load data; neither has its own update. A
+  section's setup finds its supervisor by name on its layer and stores itself
+  at the supervisor's slot for its index (`0x004b60c0`). The supervisor's
+  `0x004b60d0` (creates AI objects for cars) and `0x004b61b0` / `0x004b61f0`
+  are not recovered yet. cAIQuad (`0x004b57f0`) is registered in retail but
+  not used by Xalax or Sandy Bay.
+- `GetSecondaryRenderOwnerCategory` (`0x004ba110`, returns 3) is shared with
+  the AI supervisor's factory table and folds with `GetFileStorageMode`; it is
+  now a `FOLDED` claim.
+- The idle demo picks its track at random: Xalax and Sandy Bay have both
+  appeared.
+- Next stop (2026-11-28): with the AI classes registered, the Sandy Bay
+  loading screen shows "Unknown object class name 'cGeneralStatic'" (the
+  track's static scenery). Names sorting before "cAISection" would still crash
+  in the lookup instead.
 - `tools/fork/catch_crash.py` attaches to the running game as a debugger and
   writes `%TEMP%\lr2-crash.log` (fault address, registers, stack) on the
   first access violation in the game's code; `resolve_stack.py` names it. Use
