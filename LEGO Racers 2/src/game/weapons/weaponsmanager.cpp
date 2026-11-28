@@ -2,7 +2,9 @@
 
 #include "game/objects/gameobjectdispatch.h"
 #include "game/runtime/gamerender.h"
+#include "core/strings/charbuffer128.h"
 #include "memory/memoryheap.h"
+#include "scene/objects/foyermodelrender.h"
 #include "physics/timing/simulationtiming.h"
 #include "render/buffers/rendererbufferdispatch.h"
 #include "render/core/renderer.h"
@@ -14,18 +16,139 @@
 
 #include <string.h>
 
-// The weapon templates, retail 0x00572fc0 (shared by five classes), 0x00573580,
-// 0x00573fb0 (corkscrew), 0x005740a8 and 0x00576490 (PS2 WeaponSlizer). They
-// are zero in the executable image and filled by start-up initialisers at
-// 0x00481050, 0x00481760, 0x00483880, 0x00485ae0 and 0x0048b540, none of
-// which is recovered. Until they are, the rebuild's copies stay zero; that is
-// harmless only because every weapon constructor is still a guard.
-// The extents are the gaps to the next known global, not proven sizes.
-static LegoU32 g_weaponTemplate[0x5c0 / 4];
-static LegoU32 g_weaponTemplate0x4f0[0xa30 / 4];
-static LegoU32 g_weaponCorkscrewTemplate[0xf8 / 4];
-static LegoU32 g_weaponTemplate0x9f8[0x23e8 / 4];
-static LegoU32 g_weaponSlizerTemplate[0x400 / 4];
+// Retail passes the writable empty string at 0x00553888; its extent is unknown.
+static LegoChar g_weaponEmptyName[8] = "";
+
+// The weapon templates. Retail fills each one in its own start-up
+// initialiser; all are named "Weapon slizer" and differ in flags, model and
+// physical settings. Five weapon classes share the first.
+// GLOBAL: LEGORACERS2 0x00572fc0
+static FoyerModelRenderTemplate g_weaponTemplate;
+// GLOBAL: LEGORACERS2 0x00573580
+static FoyerModelRenderTemplate g_weaponTemplate0x4f0;
+// GLOBAL: LEGORACERS2 0x00573fb0
+static FoyerModelRenderTemplate g_weaponCorkscrewTemplate;
+// GLOBAL: LEGORACERS2 0x005740a8
+static FoyerModelRenderTemplate g_weaponTemplate0x9f8;
+// GLOBAL: LEGORACERS2 0x00576490
+static FoyerModelRenderTemplate g_weaponSlizerTemplate;
+
+inline void FillWeaponTemplate(
+	FoyerModelRenderTemplate* p_template,
+	LegoU32 p_flags,
+	LegoFloat p_friction,
+	LegoFloat p_response,
+	LegoFloat p_mass,
+	LegoFloat p_inertia,
+	const LegoChar* p_modelPath
+)
+{
+	p_template->m_base.m_flags = p_flags;
+	p_template->m_base.m_first = CharBuffer24("NoName");
+	p_template->m_base.m_second = CharBuffer24(g_weaponEmptyName);
+	p_template->m_physical.m_position.m_x = 0.0f;
+	p_template->m_physical.m_position.m_y = 0.0f;
+	p_template->m_physical.m_position.m_z = 0.0f;
+	p_template->m_physical.m_orientation.m_x = 0.0f;
+	p_template->m_physical.m_orientation.m_y = 0.0f;
+	p_template->m_physical.m_orientation.m_z = 0.0f;
+	p_template->m_physical.m_orientation.m_w = 1.0f;
+	p_template->m_physical.m_contactFriction = p_friction;
+	p_template->m_physical.m_contactResponse = p_response;
+	p_template->m_physical.m_propertyIndex = 0;
+	p_template->m_physical.m_mass = p_mass;
+	p_template->m_physical.m_inertia.m_x = p_inertia;
+	p_template->m_physical.m_inertia.m_y = p_inertia;
+	p_template->m_physical.m_inertia.m_z = p_inertia;
+	CharBuffer128 path(p_modelPath);
+	memcpy(p_template->m_path, path.m_data, sizeof(p_template->m_path));
+	p_template->m_childFlags = 0;
+	p_template->m_base.m_first = CharBuffer24("Weapon slizer");
+}
+
+// The five retail initialisers write every field in line; these drafts share
+// one helper.
+// STUB: LEGORACERS2 0x00481050
+static void InitializeWeaponTemplate()
+{
+	FillWeaponTemplate(
+		&g_weaponTemplate,
+		0xa,
+		0.5f,
+		0.5f,
+		1.0f,
+		1.0f,
+		"game data\\common\\models\\pickups\\pickup.md2"
+	);
+}
+
+// STUB: LEGORACERS2 0x00481760
+static void InitializeWeaponTemplate0x4f0()
+{
+	FillWeaponTemplate(
+		&g_weaponTemplate0x4f0,
+		0xa,
+		0.5f,
+		0.5f,
+		1.0f,
+		1.0f,
+		"game data\\common\\weapons\\bloodhound\\models\\bloodhound_weapon.md2"
+	);
+}
+
+// STUB: LEGORACERS2 0x00483880
+static void InitializeWeaponCorkscrewTemplate()
+{
+	FillWeaponTemplate(
+		&g_weaponCorkscrewTemplate,
+		0,
+		0.0f,
+		1.0f,
+		1.0f,
+		1.0f,
+		"game data\\common\\weapons\\corkscrew\\models\\corkscrew_rocket.md2"
+	);
+}
+
+// STUB: LEGORACERS2 0x00485ae0
+static void InitializeWeaponTemplate0x9f8()
+{
+	FillWeaponTemplate(
+		&g_weaponTemplate0x9f8,
+		0xa,
+		0.5f,
+		0.5f,
+		10.0f,
+		0.1f,
+		"game data\\arctic\\objects\\models\\bergs_icicle.md2"
+	);
+}
+
+// STUB: LEGORACERS2 0x0048b540
+static void InitializeWeaponSlizerTemplate()
+{
+	FillWeaponTemplate(
+		&g_weaponSlizerTemplate,
+		2,
+		0.0f,
+		1.0f,
+		1.0f,
+		1.0f,
+		"game data\\common\\weapons\\slizer disk\\slizer disk.md2"
+	);
+}
+
+struct WeaponTemplateStartup {
+	WeaponTemplateStartup()
+	{
+		InitializeWeaponTemplate();
+		InitializeWeaponTemplate0x4f0();
+		InitializeWeaponCorkscrewTemplate();
+		InitializeWeaponTemplate0x9f8();
+		InitializeWeaponSlizerTemplate();
+	}
+};
+static WeaponTemplateStartup g_weaponTemplateStartup;
 
 GameObject* __fastcall WeaponsManagerDestroy(GameObject*, void*, LegoU32);
 void __fastcall WeaponsManagerInitialize(GameObject*, void*);
@@ -207,7 +330,7 @@ void WeaponsManager::Remove()
 	for (index = p_count; index != 0; index--) {                                                                       \
 		void* storage = AllocateHeapMemory(p_size);                                                                    \
 		GameObject* weapon =                                                                                           \
-			(storage != NULL) ? p_construct(storage, NULL, (GameObjectTemplate*) (p_template)) : NULL;                 \
+			(storage != NULL) ? p_construct(storage, NULL, &(p_template).m_base) : NULL;                 \
 		weapon->m_flags |= 0x400000;                                                                                   \
 		m_weapons[m_weaponCount] = weapon;                                                                             \
 		m_weaponCount++;                                                                                               \
@@ -228,7 +351,7 @@ void WeaponsManager::CreateAllWeapons()
 	suffixes[0] = "1";
 	suffixes[1] = "2";
 	for (LegoS32 corkscrew = 0; corkscrew < 2; corkscrew++) {
-		LegoChar* name = (LegoChar*) &g_weaponCorkscrewTemplate[1];
+		LegoChar* name = g_weaponCorkscrewTemplate.m_base.m_first.m_data;
 		strcpy(name, "CorkScrew");
 		strcat(name, suffixes[corkscrew]);
 		CREATE_WEAPONS(1, 0x5bc, ConstructWeaponCorkscrew, g_weaponCorkscrewTemplate)
