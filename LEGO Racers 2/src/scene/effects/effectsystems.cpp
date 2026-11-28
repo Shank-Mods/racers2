@@ -1,5 +1,7 @@
 #include "scene/effects/effectsystems.h"
 
+#include "audio/service/audioservice.h"
+#include "audio/sources/audiosourcetemplate.h"
 #include "core/debug/diagnostics.h"
 #include "memory/memoryheap.h"
 #include "render/buffers/rendererbufferdispatch.h"
@@ -18,15 +20,49 @@ void __fastcall EffectSmokeShutdown(void*, void*);
 void __fastcall EffectSparklesInitialize(void*, void*);
 void __fastcall EffectSkidmarksInitialize(void*, void*);
 void __fastcall EffectDustPuffsInitialize(void*, void*);
+void __fastcall GeyserObjectInitialize(void*, void*);
+void __fastcall FireWorkInitialize(void*, void*);
+void __fastcall EffectFlaresInitialize(void*, void*);
+void __fastcall EffectFlaresShutdown(void*, void*);
 // Unfinished boundaries; see controllerdeferred.cpp.
-void* __fastcall ConstructFireWork(void*, void*);         // 474330
-void __fastcall EffectUnk0x1818Initialize(void*, void*);  // 476f30
-void* __fastcall ConstructGeyserObject(void*, void*);     // 477550
 void __fastcall UnfinishedEffectSystemSlot(void*, void*); // any unrecovered slot
+void __fastcall EffectFlameTrailsInitialize(void*, void*); // 475ce0
 
 // Retail tables 0x00532d28, 0x00532d14, 0x00533100, 0x00532d00, 0x00532cec,
 // 0x00532c68 and 0x00532cd8. None is labelled as data until its unfinished
 // slots hold recovered functions.
+// Retail table 0x00532a3c: the abstract base, every slot a pure-virtual stub
+// except +0x0c (the shared empty function).
+extern const EffectSystemDispatch g_effectSystemBaseDispatch = {
+	&UnfinishedEffectSystemSlot,
+	&UnfinishedEffectSystemSlot,
+	&UnfinishedEffectSystemSlot,
+	&UnfinishedEffectSystemSlot,
+	&UnfinishedEffectSystemSlot
+};
+// Retail table 0x00532f40.
+extern const EffectSystemDispatch g_effectFlameTrailsDispatch = {
+	&EffectFlameTrailsInitialize,
+	&UnfinishedEffectSystemSlot,
+	&UnfinishedEffectSystemSlot,
+	&UnfinishedEffectSystemSlot,
+	&UnfinishedEffectSystemSlot
+};
+// Retail tables 0x00532f80 and 0x00532ee4.
+extern const EffectSystemDispatch g_geyserObjectDispatch = {
+	&GeyserObjectInitialize,
+	&UnfinishedEffectSystemSlot,
+	&UnfinishedEffectSystemSlot,
+	&UnfinishedEffectSystemSlot,
+	&UnfinishedEffectSystemSlot
+};
+extern const EffectSystemDispatch g_fireWorkDispatch = {
+	&FireWorkInitialize,
+	&UnfinishedEffectSystemSlot,
+	&UnfinishedEffectSystemSlot,
+	&UnfinishedEffectSystemSlot,
+	&UnfinishedEffectSystemSlot
+};
 extern const EffectSystemDispatch g_effectSmokeDispatch = {
 	&EffectSmokeInitialize,
 	&UnfinishedEffectSystemSlot,
@@ -71,12 +107,12 @@ extern const EffectSystemDispatch g_effectDustPuffsDispatch = {
 	&UnfinishedEffectSystemSlot,
 	&UnfinishedEffectSystemSlot
 };
-extern const EffectSystemDispatch g_effectUnk0x1818Dispatch = {
-	&EffectUnk0x1818Initialize,
+extern const EffectSystemDispatch g_effectFlaresDispatch = {
+	&EffectFlaresInitialize,
 	&UnfinishedEffectSystemSlot,
 	&UnfinishedEffectSystemSlot,
 	&UnfinishedEffectSystemSlot,
-	&UnfinishedEffectSystemSlot
+	&EffectFlaresShutdown
 };
 
 void __fastcall EffectSmokeInitialize(void* p_object, void*)
@@ -168,12 +204,109 @@ EffectExplosions::EffectExplosions()
 	m_entries[6].m_unk0x00 = 0;
 }
 
-// STUB: LEGORACERS2 0x00475a50
+// STUB: LEGORACERS2 0x00474330
+FireWork::FireWork()
+{
+	m_ember.m_texture = 0;
+	m_vtable = &g_fireWorkDispatch;
+}
+
+static AudioSourceTemplate MakeFireworkSound(const CharBuffer24& p_name, const CharBuffer128& p_path)
+{
+	AudioSourceTemplate source;
+	source.m_ownerName = CharBuffer24("NON C OBJECT");
+	source.m_sourceName = p_name;
+	source.m_path = p_path;
+	source.m_flags[1] = 1;
+	source.m_flags[2] = 1;
+	source.m_gain[0] = 1.0f;
+	source.m_gain[1] = 1.0f;
+	source.m_gain[2] = 1.0f;
+	source.m_flags[0] = 0;
+	source.m_flags[3] = 5;
+	source.m_falloff = 30.0f;
+	source.m_range = 150.0f;
+	for (LegoS32 value = 0; value < 11; value++) {
+		source.m_values[value] = 0;
+	}
+	source.m_empty = CharBuffer24("Empty");
+	return source;
+}
+
+void __fastcall FireWorkInitialize(void* p_object, void*)
+{
+	((FireWork*) p_object)->Initialize();
+}
+
+// Registers the five firework sounds with the audio service, keeps their
+// source records, and loads the ember texture. PS2 FireWork::Initialise.
+//
+// Retail keeps the five paths and five sound templates as function-local
+// statics (0x00571e60..0x00572687, guard byte 0x00571ee1) and writes every
+// field in line; this draft builds them through one helper.
+// Retail 0x00474350. Not annotated: the address is missing from the tracked function
+// inventory (see docs/fork-notes.md).
+void FireWork::Initialize()
+{
+	AudioService* audio = GetAudioService(1);
+	CharBuffer24 names[5];
+	names[0] = CharBuffer24("Launch");
+	names[1] = CharBuffer24("Squeal");
+	names[2] = CharBuffer24("Explode1");
+	names[3] = CharBuffer24("Explode2");
+	names[4] = CharBuffer24("Crackle");
+	static CharBuffer128 launchPath("Game Data\\sounds\\Firework\\launch01.vag");
+	static CharBuffer128 squealPath("Game Data\\sounds\\Firework\\squeal01.vag");
+	static CharBuffer128 firstExplosionPath("Game Data\\sounds\\Firework\\bang04.vag");
+	static CharBuffer128 secondExplosionPath("Game Data\\sounds\\Firework\\bang03.vag");
+	static CharBuffer128 cracklePath("Game Data\\sounds\\Firework\\bang02.vag");
+	static AudioSourceTemplate launch = MakeFireworkSound(names[0], launchPath);
+	static AudioSourceTemplate squeal = MakeFireworkSound(names[1], squealPath);
+	static AudioSourceTemplate firstExplosion = MakeFireworkSound(names[2], firstExplosionPath);
+	static AudioSourceTemplate secondExplosion = MakeFireworkSound(names[3], secondExplosionPath);
+	static AudioSourceTemplate crackle = MakeFireworkSound(names[4], cracklePath);
+
+	DecompThiscallVoid(&audio->m_vtable->m_addSource, audio, (const LegoU32*) &launch, (LegoU32) this, 0);
+	DecompThiscallVoid(&audio->m_vtable->m_addSource, audio, (const LegoU32*) &squeal, (LegoU32) this, 0);
+	DecompThiscallVoid(&audio->m_vtable->m_addSource, audio, (const LegoU32*) &firstExplosion, (LegoU32) this, 0);
+	DecompThiscallVoid(&audio->m_vtable->m_addSource, audio, (const LegoU32*) &secondExplosion, (LegoU32) this, 0);
+	DecompThiscallVoid(&audio->m_vtable->m_addSource, audio, (const LegoU32*) &crackle, (LegoU32) this, 0);
+
+	for (LegoS32 index = 0; index < 5; index++) {
+		AudioSourceRecord* sound =
+			DecompThiscall(&audio->m_vtable->m_findSource, audio, (LegoU32) this, (LPCSTR) names[index].m_data);
+		m_sounds[index] = sound;
+		DecompThiscallVoid(&sound->m_vtable->m_setPlaybackGains, sound, 1.0f, 1.0f);
+		sound = m_sounds[index];
+		DecompThiscallVoid(&sound->m_vtable->m_setMaximumGain, sound, 1.0f);
+		sound = m_sounds[index];
+		DecompThiscallVoid(&sound->m_vtable->m_setFlagsHigh, sound, 0x80);
+		sound = m_sounds[index];
+		DecompThiscallVoid(&sound->m_vtable->m_setSourceBounds, sound, 0x3f800000, 0, 0);
+	}
+
+	LegoS32 texture =
+		g_displayRenderer->CreateTextureResource("game data\\common\\textures\\Firework_ember.tga", 0, -1, 1, 1);
+	m_emberTexture = texture;
+	m_ember.m_texture = texture;
+	m_ember.m_uv[0][0] = 0.0f;
+	m_ember.m_uv[0][1] = 1.0f;
+	m_ember.m_uv[1][0] = 1.0f;
+	m_ember.m_uv[1][1] = 0.0f;
+	m_unk0x04.m_x = 0.0f;
+	m_unk0x04.m_y = 0.0f;
+	m_unk0x04.m_z = 0.0f;
+	for (LegoS32 word = 0; word < 0x100; word++) {
+		m_unk0x50[word] = 0;
+	}
+	m_unk0x468 = 0;
+}
+
+// FUNCTION: LEGORACERS2 0x00475a50
 EffectFireworks::EffectFireworks()
 {
 	for (LegoS32 index = 0; index < 4; index++) {
-		void* storage = AllocateHeapMemory(0x470);
-		m_fireworks[index] = (storage != NULL) ? (EffectSystemObject*) ConstructFireWork(storage, NULL) : NULL;
+		m_fireworks[index] = (EffectSystemObject*) new (AllocateHeapMemory(sizeof(FireWork))) FireWork;
 	}
 }
 
@@ -187,12 +320,143 @@ void EffectFireworks::Initialize()
 	}
 }
 
-// STUB: LEGORACERS2 0x00477fd0
+// Retail also runs the empty constructor of the sixteen points of each trail
+// through the compiler's array constructor helper (0x00401020).
+// STUB: LEGORACERS2 0x00475c90
+EffectFlameTrails::EffectFlameTrails()
+{
+	m_vtable = &g_effectSystemBaseDispatch;
+	m_unk0x04 = 0;
+	m_batch = NULL;
+	m_vtable = &g_effectFlameTrailsDispatch;
+}
+
+void __fastcall EffectFlaresInitialize(void* p_object, void*)
+{
+	((EffectFlares*) p_object)->Initialize();
+}
+
+// STUB: LEGORACERS2 0x00476f30
+void EffectFlares::Initialize()
+{
+	for (LegoS32 kind = 0; kind < 3; kind++) {
+		SetTextureLoaded(kind, TRUE);
+	}
+	m_count = 0;
+	m_unk0x1814 = 0;
+	for (LegoS32 index = 0; index < 0x100; index++) {
+		m_entries[index].m_record = NULL;
+		m_entries[index].m_unk0x04 = 0;
+	}
+}
+
+void __fastcall EffectFlaresShutdown(void* p_object, void*)
+{
+	((EffectFlares*) p_object)->Shutdown();
+}
+
+// Retail 0x00476f70. Not annotated: the address is missing from the tracked function
+// inventory (see docs/fork-notes.md).
+void EffectFlares::Shutdown()
+{
+	for (LegoS32 index = 0; index < 0x100; index++) {
+		g_foyerSceneCirclePool.FreeRecord(m_entries[index].m_record);
+		m_entries[index].m_record = NULL;
+	}
+	m_count = 0;
+	for (LegoS32 kind = 2; kind >= 0; kind--) {
+		SetTextureLoaded(kind, FALSE);
+	}
+}
+
+// Loads or releases one of the three flare textures.
+// STUB: LEGORACERS2 0x004770d0
+void EffectFlares::SetTextureLoaded(LegoS32 p_kind, LegoBool32 p_load)
+{
+	if (p_load) {
+		switch (p_kind) {
+		case 0:
+			m_textures[0] =
+				g_displayRenderer->CreateTextureResource("game data\\common\\textures\\bh_flare.tga", 0, -1, 1, 1);
+			break;
+		case 1:
+			m_textures[1] = g_displayRenderer->CreateTextureResource(
+				"Game Data\\Common\\Effects\\Common\\Textures\\flares\\light_flare.tga",
+				0,
+				-1,
+				1,
+				1
+			);
+			break;
+		case 2:
+			m_textures[2] = g_displayRenderer->CreateTextureResource(
+				"Game Data\\Common\\Effects\\Common\\Textures\\flares\\floaty_flare.tga",
+				0,
+				-1,
+				1,
+				1
+			);
+			break;
+		}
+	}
+	else {
+		g_displayRenderer->ReleaseTextureResourceReference(m_textures[p_kind], 1);
+	}
+}
+
+// Retail sets the abstract base table first and calls the compiler's array
+// constructor helper (0x00401020) for the UV pairs of each frame.
+// STUB: LEGORACERS2 0x00477550
+GeyserObject::GeyserObject()
+{
+	m_vtable = &g_effectSystemBaseDispatch;
+	m_unk0x04 = 4.0f;
+	for (LegoS32 frame = 0; frame < 4; frame++) {
+		new (&m_frames[frame]) GeyserFrame;
+	}
+	m_vtable = &g_geyserObjectDispatch;
+}
+
+void __fastcall GeyserObjectInitialize(void* p_object, void*)
+{
+	((GeyserObject*) p_object)->Initialize();
+}
+
+// Loads the four geyser textures and registers the geyser with the particle
+// pool. PS2 GeyserObject::Initialise.
+// Retail 0x004775a0. Not annotated: the address is missing from the tracked function
+// inventory (see docs/fork-notes.md).
+void GeyserObject::Initialize()
+{
+	static const LegoChar* const paths[4] = {
+		"game data\\common\\textures\\geyser01.tga",
+		"game data\\common\\textures\\geyser02.tga",
+		"game data\\common\\textures\\geyser03.tga",
+		"game data\\common\\textures\\geyser04.tga"
+	};
+	m_unk0x28 = 0;
+	m_unk0x2c = 0;
+	for (LegoS32 frame = 0; frame < 4; frame++) {
+		LegoS32 texture = g_displayRenderer->CreateTextureResource(paths[frame], 0, -1, 1, 1);
+		m_textures[frame] = texture;
+		m_frames[frame].m_texture = texture;
+		m_frames[frame].m_uv[0][0] = 0.0f;
+		m_frames[frame].m_uv[0][1] = 1.0f;
+		m_frames[frame].m_uv[1][0] = 1.0f;
+		m_frames[frame].m_uv[1][1] = 0.0f;
+	}
+	for (LegoS32 index = 0; index < 0x80; index++) {
+		m_unk0x38[index] = 0;
+	}
+	m_unk0x08 = 0;
+	g_foyerSceneCirclePool.AddObject(this);
+}
+
+// FUNCTION: LEGORACERS2 0x00477fd0
 EffectGeysers::EffectGeysers()
 {
 	for (LegoS32 index = 0; index < 8; index++) {
-		void* storage = AllocateHeapMemory(0x298);
-		m_geysers[index] = (storage != NULL) ? (EffectSystemObject*) ConstructGeyserObject(storage, NULL) : NULL;
+		m_geysers[index] = (EffectSystemObject*) new (AllocateHeapMemory(sizeof(GeyserObject))) GeyserObject;
 	}
 }
 

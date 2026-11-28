@@ -29,7 +29,7 @@ extern const EffectSystemDispatch g_effectSkidmarksDispatch;
 extern const EffectSystemDispatch g_effectSkidmarks1Dispatch;
 extern const EffectSystemDispatch g_effectSkidmarks2Dispatch;
 extern const EffectSystemDispatch g_effectDustPuffsDispatch;
-extern const EffectSystemDispatch g_effectUnk0x1818Dispatch;
+extern const EffectSystemDispatch g_effectFlaresDispatch;
 
 // EffectsManager +0x5c, built at 0x0047b230. Recovered readers treat it as a
 // source of random vectors; the field roles are unknown.
@@ -173,6 +173,58 @@ struct EffectSystemObject {
 	const EffectSystemDispatch* m_vtable;
 };
 
+// One textured frame of a geyser: a texture and two UV corners.
+struct GeyserFrame {
+	GeyserFrame() { m_texture = 0; }
+
+	LegoS32 m_texture;     // 0x00
+	LegoFloat m_uv[2][2];  // 0x04, set to (0,1) and (1,0)
+};
+DECOMP_SIZE_ASSERT(GeyserFrame, 0x14);
+
+// A geyser (PS2 GeyserObject), table 0x00532f80. Only the constructor and the
+// setup routine are recovered.
+struct GeyserObject {
+	GeyserObject();
+	void Initialize();
+
+	const EffectSystemDispatch* m_vtable; // 0x00
+	LegoFloat m_unk0x04;                  // 0x04, 4.0f
+	LegoU32 m_unk0x08;                    // 0x08
+	undefined m_unk0x0c[0x28 - 0x0c];     // 0x0c
+	LegoU32 m_unk0x28;                    // 0x28
+	LegoU32 m_unk0x2c;                    // 0x2c
+	undefined m_unk0x30[0x38 - 0x30];     // 0x30
+	LegoU32 m_unk0x38[0x80];              // 0x38, cleared by the setup routine
+	GeyserFrame m_frames[4];              // 0x238
+	LegoS32 m_textures[4];                // 0x288
+};
+DECOMP_SIZE_ASSERT(GeyserObject, 0x298);
+
+struct AudioSourceRecord;
+
+// A firework (PS2 FireWork), table 0x00532ee4. Only the constructor and the
+// setup routine are recovered.
+struct FireWork {
+	FireWork();
+	void Initialize();
+
+	const EffectSystemDispatch* m_vtable; // 0x00
+	Vector3 m_unk0x04;                    // 0x04
+	undefined m_unk0x10[0x3c - 0x10];     // 0x10
+	AudioSourceRecord* m_sounds[5];       // 0x3c: launch, squeal, two explosions, crackle
+	LegoU32 m_unk0x50[0x100];             // 0x50, cleared by the setup routine
+	GeyserFrame m_ember;                  // 0x450, ember texture and UV corners
+	LegoS32 m_emberTexture;               // 0x464
+	LegoU32 m_unk0x468;                   // 0x468
+	undefined m_unk0x46c[0x470 - 0x46c];  // 0x46c
+};
+DECOMP_SIZE_ASSERT(FireWork, 0x470);
+
+extern const EffectSystemDispatch g_effectSystemBaseDispatch;
+extern const EffectSystemDispatch g_geyserObjectDispatch;
+extern const EffectSystemDispatch g_fireWorkDispatch;
+
 // EffectsManager +0x7c: eight 0x298-byte objects (PS2 GeyserObject).
 struct EffectGeysers {
 	EffectGeysers();
@@ -194,20 +246,51 @@ struct EffectFireworks {
 };
 DECOMP_SIZE_ASSERT(EffectFireworks, 0x14);
 
-// EffectsManager +0x84, table 0x00532cd8. Unidentified.
-struct EffectUnk0x1818 {
-	EffectUnk0x1818()
+// EffectsManager +0x84, table 0x00532cd8. Named for its three flare textures;
+// no PS2 name is mapped to its functions.
+struct EffectFlares {
+	struct Entry {
+		void* m_record;    // 0x00, particle pool record
+		LegoU32 m_unk0x04; // 0x04
+		undefined m_unk0x08[0x18 - 0x08];
+	};
+
+	EffectFlares()
 	{
 		m_count = 0;
-		m_vtable = &g_effectUnk0x1818Dispatch;
+		m_vtable = &g_effectFlaresDispatch;
 	}
+	void Initialize();
+	void Shutdown();
+	void SetTextureLoaded(LegoS32 p_kind, LegoBool32 p_load);
 
 	const EffectSystemDispatch* m_vtable; // 0x00
-	undefined m_unk0x04[0x1804 - 0x04];   // 0x04
-	LegoU32 m_count;                      // 0x1804
-	undefined m_unk0x1808[0x1818 - 0x1808];
+	Entry m_entries[0x100];               // 0x04
+	LegoS32 m_count;                      // 0x1804
+	LegoS32 m_textures[3];                // 0x1808: bh_flare, light_flare, floaty_flare
+	LegoU32 m_unk0x1814;                  // 0x1814
 };
-DECOMP_SIZE_ASSERT(EffectUnk0x1818, 0x1818);
+DECOMP_SIZE_ASSERT(EffectFlares, 0x1818);
+
+// EffectsManager +0x88, table 0x00532f40 (PS2 EffectFlameTrails). Only the
+// constructor is recovered. The setup routine at 0x00475ce0 loads
+// rageflame_01..08.tga into m_textures and builds m_batch.
+struct EffectFlameTrails {
+	EffectFlameTrails();
+
+	const EffectSystemDispatch* m_vtable; // 0x00
+	LegoU32 m_unk0x04;                    // 0x04
+	struct Trail {
+		undefined m_points[0x10][0x20]; // 0x00, sixteen 0x20-byte records with an empty constructor
+		undefined m_unk0x200[0x20];     // 0x200
+	} m_trails[0x20];                     // 0x08
+	LegoS32 m_textures[8];                // 0x4408
+	RendererDrawPacketView* m_batch;      // 0x4428
+	LegoS32 m_material;                   // 0x442c
+	undefined m_unk0x4430[0x4440 - 0x4430];
+};
+DECOMP_SIZE_ASSERT(EffectFlameTrails, 0x4440);
+extern const EffectSystemDispatch g_effectFlameTrailsDispatch;
 
 // EffectsManager +0x64 (PS2 ExplosionManager). Only the constructor's stores
 // are known.

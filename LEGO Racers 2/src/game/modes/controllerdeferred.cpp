@@ -163,29 +163,11 @@ void __fastcall InitializeEffectExplosions(void*, void*)
 {
 	UnfinishedControllerFunction(0x00473250);
 }
-// PS2 FireWork::Initialise is mapped here, but the call site uses it as the
-// constructor of the 0x470-byte object.
-// STUB: LEGORACERS2 0x00474330
-void* __fastcall ConstructFireWork(void*, void*)
+// PS2 EffectFlameTrails::Initialise: slot 0 of table 0x00532f40. The address is
+// missing from the function inventory.
+void __fastcall EffectFlameTrailsInitialize(void*, void*)
 {
-	UnfinishedControllerFunction(0x00474330);
-}
-// Constructor of the 0x4440-byte flame trail system (PS2 EffectFlameTrails).
-// STUB: LEGORACERS2 0x00475c90
-void* __fastcall ConstructEffectFlameTrails(void*, void*)
-{
-	UnfinishedControllerFunction(0x00475c90);
-}
-// STUB: LEGORACERS2 0x00476f30
-void __fastcall EffectUnk0x1818Initialize(void*, void*)
-{
-	UnfinishedControllerFunction(0x00476f30);
-}
-// Constructor of the 0x298-byte geyser object (PS2 GeyserObject).
-// STUB: LEGORACERS2 0x00477550
-void* __fastcall ConstructGeyserObject(void*, void*)
-{
-	UnfinishedControllerFunction(0x00477550);
+	UnfinishedControllerFunction(0x00475ce0);
 }
 // Retail 0x0048fea0. Not annotated: the address is missing from the tracked function
 // inventory (see docs/fork-notes.md).

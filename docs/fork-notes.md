@@ -185,12 +185,23 @@ Roughly from smallest to largest:
   builds a vertex and index buffer through the renderer), the dust puff
   setup, and `Renderer::LoadMaterial` (`0x004be050`,
   `render/resources/renderermaterialloading.cpp`). Every other slot of the
-  five-slot effect tables is one shared guard that reports `0x00532a3c`. The
-  game now stops at `0x00477550`, the constructor of the 0x298-byte geyser
-  object. Still ahead inside the same routine: the firework constructor
-  (`0x00474330`), `0x00476f30` (calls `0x004770d0`), the flame trail
-  constructor (`0x00475c90`) and setup, and `ExplosionManager::Initialise`
-  (`0x00473250`, 2,128 bytes).
+  five-slot effect tables is one shared guard that reports `0x00532a3c`.
+  Also recovered and run: the geyser objects (constructor and
+  `GeyserObject::Initialise`, four textures), the firework objects
+  (constructor and `FireWork::Initialise`, which registers five sounds and
+  loads the ember texture), the flare system (`0x00476f30`, `0x004770d0`,
+  three textures) and the flame trail constructor. The game now stops at
+  `0x00475ce0`, `EffectFlameTrails::Initialise` (about 770 bytes: a material
+  record built in line, eight `rageflame_0N.tga` textures and a draw packet
+  with 0x30 vertices and 0xb4 indices). After it only
+  `ExplosionManager::Initialise` (`0x00473250`, 2,128 bytes) remains in the
+  effects setup; then `0x0048fea0` (weapons setup).
+- `FireWork::Initialize` is a behavioural draft, not a match attempt: retail
+  keeps five paths and five sound templates as function-local statics
+  (`0x00571e60`-`0x00572687`) and fills them in line; the draft uses one
+  helper. More addresses missing from the inventory turned up as slot-0
+  targets: `0x00470140`, `0x00474350`, `0x00475ce0`, `0x00476f70`,
+  `0x004775a0`.
 - Datacmp is now **28**: `g_collisionSfxManagerDispatch` (`0x00531120`) is a
   newly labelled dispatch table and differs the way every labelled dispatch
   table does (the rebuild's slots are bridge functions).

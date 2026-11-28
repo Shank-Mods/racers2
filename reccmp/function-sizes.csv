@@ -1064,8 +1064,10 @@ address,type,size
 0046a880,function,93
 0046a8e0,function,51
 0046ff90,function,102
+00470110,function,45
 00470430,function,505
 00470630,function,148
+00470740,function,109
 004707c0,function,80
 00470ad0,function,206
 00470ba0,function,14
@@ -1076,12 +1078,17 @@ address,type,size
 00470cd0,function,11
 00473140,function,3
 00473b10,function,30
+00474330,function,19
 00475b80,function,38
+00475c90,function,72
 004766c0,function,252
 004767c0,function,712
 00476a90,function,686
 00476d40,function,134
 00476dd0,function,308
+00476f30,function,60
+004770d0,function,157
+00477550,function,78
 00478bf0,function,270
 00478d00,function,24
 00478d20,function,168
@@ -1094,6 +1101,7 @@ address,type,size
 00479010,function,21
 00479030,function,1
 00479490,function,52
+0047a9e0,function,45
 0047b400,function,230
 0047b520,function,16
 0047b590,function,51

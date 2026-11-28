@@ -24,8 +24,8 @@ struct EffectsManager : GameObject {
 	EffectDustPuffs* m_dustPuffs;         // 0x78
 	EffectGeysers* m_geysers;             // 0x7c
 	EffectFireworks* m_fireworks;         // 0x80
-	EffectUnk0x1818* m_unk0x84;           // 0x84
-	EffectSystemObject* m_flameTrails;    // 0x88, 0x4440 bytes, PS2 EffectFlameTrails
+	EffectFlares* m_flares;           // 0x84
+	EffectFlameTrails* m_flameTrails;     // 0x88
 };
 DECOMP_SIZE_ASSERT(EffectsManager, 0x8c);
 

@@ -12,7 +12,6 @@ struct CharacterCollisionParticleManager;
 void __fastcall ClearCharacterCollisionParticles(CharacterCollisionParticleManager*, void*); // 4707c0
 // Unfinished boundaries; see controllerdeferred.cpp.
 void __fastcall InitializeEffectExplosions(void*, void*);  // 473250
-void* __fastcall ConstructEffectFlameTrails(void*, void*); // 475c90
 
 GameObject* __fastcall EffectsManagerDestroy(GameObject*, void*, LegoU32);
 void __fastcall EffectsManagerInitialize(GameObject*, void*);
@@ -102,11 +101,9 @@ void EffectsManager::Initialize()
 		m_geysers->Initialize();
 		m_fireworks = new (AllocateHeapMemory(sizeof(EffectFireworks))) EffectFireworks;
 		m_fireworks->Initialize();
-		m_unk0x84 = new (AllocateHeapMemory(sizeof(EffectUnk0x1818))) EffectUnk0x1818;
-		DecompThiscallVoid(&m_unk0x84->m_vtable->m_initialize, m_unk0x84);
-		void* flameTrails = AllocateHeapMemory(0x4440);
-		m_flameTrails =
-			(flameTrails != NULL) ? (EffectSystemObject*) ConstructEffectFlameTrails(flameTrails, NULL) : NULL;
+		m_flares = new (AllocateHeapMemory(sizeof(EffectFlares))) EffectFlares;
+		DecompThiscallVoid(&m_flares->m_vtable->m_initialize, m_flares);
+		m_flameTrails = new (AllocateHeapMemory(sizeof(EffectFlameTrails))) EffectFlameTrails;
 		DecompThiscallVoid(&m_flameTrails->m_vtable->m_initialize, m_flameTrails);
 		m_explosions = new (AllocateHeapMemory(sizeof(EffectExplosions))) EffectExplosions;
 	}
