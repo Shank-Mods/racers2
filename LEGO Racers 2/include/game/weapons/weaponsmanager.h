@@ -2,6 +2,11 @@
 #define LR2_WEAPONSMANAGER_H
 
 #include "game/objects/gamemanager.h"
+#include "math/matrix3.h"
+#include "math/vector3.h"
+
+struct RendererDrawPacketView;
+struct RendererAuxiliaryResourceRecord;
 
 // An embedded helper of WeaponsManager with its own dispatch table. Two of
 // them sit at +0x220 (table 0x005341b8) and +0x2f8 (table 0x005341a4); the PS2
@@ -11,6 +16,40 @@ struct WeaponsManagerDispatchedPart {
 	// Slot 0 sets the part up and slot 4 (+0x10) shuts it down.
 	const WeaponsManagerPartSlot* m_vtable;
 };
+
+// Draws the two spinning, colour-cycling shapes around a weapon pickup: a
+// band (a ring of m_segments quads) and a shell built by the renderer. PS2
+// WeaponPickupBandRenderer; table 0x005341b8.
+struct WeaponPickupBandRenderer {
+	void Initialize();
+	LegoU32 Update();
+
+	const WeaponsManagerPartSlot* m_vtable;                // 0x00
+	LegoS32 m_segments;                                    // 0x04
+	LegoS32 m_bandMaterial;                                // 0x08
+	LegoS32 m_bandTexture;                                 // 0x0c
+	LegoS32 m_bandHue;                                     // 0x10, degrees in 16.16 fixed point
+	LegoS32 m_bandHueStep;                                 // 0x14
+	Vector3 m_bandRotation;                                // 0x18
+	Vector3 m_bandRotationStep;                            // 0x24
+	Matrix3 m_bandMatrix;                                  // 0x30
+	RendererDrawPacketView* m_bandPacket;                  // 0x54
+	RendererAuxiliaryResourceRecord* m_bandMaterialRecord; // 0x58
+	LegoFloat m_bandColor[4];                              // 0x5c
+	LegoFloat m_shellScaleB;                               // 0x6c
+	LegoS32 m_shellMaterial;                               // 0x70
+	LegoS32 m_shellTexture;                                // 0x74
+	LegoS32 m_shellHue;                                    // 0x78
+	LegoS32 m_shellHueStep;                                // 0x7c
+	Vector3 m_shellRotation;                               // 0x80
+	Vector3 m_shellRotationStep;                           // 0x8c
+	Matrix3 m_shellMatrix;                                 // 0x98
+	RendererDrawPacketView* m_shellPacket;                 // 0xbc
+	RendererAuxiliaryResourceRecord* m_shellMaterialRecord; // 0xc0
+	LegoFloat m_shellColor[4];                             // 0xc4
+	LegoFloat m_shellScaleA;                               // 0xd4
+};
+DECOMP_SIZE_ASSERT(WeaponPickupBandRenderer, 0xd8);
 
 // In-game owner of the weapons. Created by CreateInGameManagers and stored in
 // GameController +0xac. The layout is known only as far as the constructor at
@@ -27,18 +66,7 @@ struct WeaponsManager : GameObject {
 	GameObject* m_weapons[0x50];                // 0x5c, extent inferred from the next known field
 	LegoU32 m_unk0x19c;                         // 0x19c
 	LegoU32 m_unk0x1a0[16][2];                  // 0x1a0, cleared by the setup routine
-	WeaponsManagerDispatchedPart m_pickupBands; // 0x220
-	undefined4 m_unk0x224;                      // 0x224
-	LegoS32 m_unk0x228;                         // 0x228
-	LegoS32 m_unk0x22c;                         // 0x22c
-	undefined m_unk0x230[0x274 - 0x230];        // 0x230
-	LegoU32 m_unk0x274;                         // 0x274
-	undefined m_unk0x278[0x290 - 0x278];        // 0x278
-	LegoS32 m_unk0x290;                         // 0x290
-	LegoS32 m_unk0x294;                         // 0x294
-	undefined m_unk0x298[0x2dc - 0x298];        // 0x298
-	LegoU32 m_unk0x2dc;                         // 0x2dc
-	undefined m_unk0x2e0[0x2f8 - 0x2e0];        // 0x2e0
+	WeaponPickupBandRenderer m_pickupBands;     // 0x220
 	WeaponsManagerDispatchedPart m_unk0x2f8;    // 0x2f8
 	LegoS32 m_unk0x2fc;                         // 0x2fc
 	LegoS32 m_unk0x300;                         // 0x300
