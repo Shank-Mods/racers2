@@ -9,6 +9,7 @@
 #include "game/session/gamecontrollersession.h"
 #include "game/session/gamecontrollersessionqueries.h"
 #include "game/state/gamerandom.h"
+#include "game/world/legoworld.h"
 #include "input/controller/inputcontrollermanager.h"
 #include "input/service/inputdeviceservice.h"
 #include "memory/heapaddresswalk.h"
@@ -40,7 +41,6 @@ void __fastcall CreateControllerCameras(GameController*, void*);                
 void __fastcall CreateInGameManagers(GameController*, void*, LegoFloat, LegoFloat);               // 408bf0
 void* __cdecl GetControllerTaskManager();                                                         // 45ba20
 void* __fastcall BuildControllerModeTemplate(GameController*, void*, LegoS32);                    // 408910
-void* __fastcall ConstructControllerModeMenu(void*, void*, void*);                                // 49ae10
 void __fastcall ResetActiveTextBoxManager(GameObject*, void*);                                    // 439030
 void __fastcall ClearTextBoxManagerResources(GameObject*, void*);                                 // 438540
 void __cdecl ResetControllerInputState();                                                         // 47e3b0
@@ -164,7 +164,7 @@ void __fastcall PrepareControllerSelection(GameController* p_controller, void*)
 	if (storage != NULL) {
 		void* modeTemplate =
 			BuildControllerModeTemplate(p_controller, NULL, GetGameControllerSession()->m_selectedMode);
-		modeMenu = ConstructControllerModeMenu(storage, NULL, modeTemplate);
+		modeMenu = new (storage) LegoWorld((const CharBuffer128*) modeTemplate);
 	}
 	p_controller->m_unk0xdc = (LegoU32) modeMenu;
 	ControllerModeMenuDispatch* dispatch = (ControllerModeMenuDispatch*) *(void**) modeMenu;

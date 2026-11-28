@@ -203,11 +203,6 @@ void __fastcall UnfinishedWeaponsManagerPartSlot(void*, void*)
 {
 	UnfinishedControllerFunction(0x005341a4);
 }
-// STUB: LEGORACERS2 0x0049ae10
-void* __fastcall ConstructControllerModeMenu(void*, void*, void*)
-{
-	UnfinishedControllerFunction(0x0049ae10);
-}
 // STUB: LEGORACERS2 0x0049b190
 void __fastcall AddControllerSceneLabel(void*, void*, const CharBuffer24*, LegoU32)
 {

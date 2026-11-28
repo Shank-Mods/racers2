@@ -355,6 +355,8 @@ LEGO Racers 2/src/frontend/secondary/secondarymanagerbindings.cpp
 LEGO Racers 2/src/frontend/resources/controllerbackgroundtextures.cpp
 LEGO Racers 2/src/frontend/menu/menubackground.cpp
 LEGO Racers 2/src/game/world/killspheresupervisor.cpp
+LEGO Racers 2/src/game/world/layermanager.cpp
+LEGO Racers 2/src/game/world/legoworld.cpp
 LEGO Racers 2/src/frontend/preview/cardisplay.cpp
 LEGO Racers 2/src/game/objects/gameobjectmodelbinding.cpp
 LEGO Racers 2/src/frontend/preview/menucarpreviewselector.cpp

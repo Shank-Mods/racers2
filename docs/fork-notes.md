@@ -106,6 +106,7 @@ and the configured executable themselves, so run them from anywhere.
 | `place.py` | Library function: insert blocks in address order (decomplint requires it). |
 | `find_tiny.py [out.json]` | List unannotated getters, setters, bare `ret` and tail jumps, with the likely source file and PS2 name. |
 | `sweep_constants.py [out.json]` | Find unmapped strings and floats used by drafts, verified in both executables. |
+| `catch_crash.py [seconds]` | Attach to the running game and log the first access violation in its code (`%TEMP%\lr2-crash.log`, read with `resolve_stack.py`). |
 
 ## Lessons learned
 
@@ -293,14 +294,33 @@ Roughly from smallest to largest:
   physical-state table). With this, `CreateInGameManagers` runs to the end.
   `BuildControllerModeTemplate` (`0x00408910`, PS2 `GameManager::GetWorldName`)
   then builds the saved world path (`Game Data\Saved Worlds\<world>.wrl`).
-- Next stop (2026-11-28): `0x0049ae10`, the constructor of the world object
-  (PS2 `LegoWorld`, 0x345c bytes, tables `0x00534ac8` and an embedded one
-  at `0x00534b18`). Its setup `0x0049ae80` (`LegoWorld::InitialiseObject`,
-  672 bytes) reads the .wrl file with `WinFile` and creates every object in
-  it through `GameObjectFactoryRegistry::ConstructByClassName`; the world's
-  removal is `0x0049b120`. This is where the race's objects come into
-  being, so the stops after it will be the constructors and setups of the
-  object classes the world file names.
+- The world object is recovered: `LegoWorld` (`src/game/world/legoworld.cpp`,
+  constructor `0x0049ae10`, setup `0x0049ae80`, removal `0x0049b120`). Its
+  setup reads the saved world file, keeps its records (dropping AI quads, and
+  records flagged `0x0c000000` unless the renderer's +0x4d0 value is above
+  one) and creates only one object directly: the record named
+  `ceLayerManager`, class `cLayerManager` (`src/game/world/layermanager.cpp`,
+  constructor `0x004e6540`). The layer manager only holds ten layer paths and
+  names and has no setup of its own. The world's base class (table
+  `0x00534b18`, setup `0x004e63b0`, PS2 `World::InitialiseObject`) reads a
+  simpler layer file and is not used on this path.
+- Object classes are created by name through `GameObjectFactoryRegistry`:
+  retail registers 76 classes from static initializers (each calls
+  `0x004bd200` with the class name); the rebuild registers only
+  `cSurfaceManager` and `cLayerManager` so far. Retail's binary search has an
+  unsigned bound, so with a short list a name sorting before every entry reads
+  past the array and crashes instead of reporting an unknown class; the
+  rebuild keeps that.
+- Bug fixed: `BuildControllerModeTemplate` had single backslashes in its
+  format string, so the path lost them and the world file never opened.
+- With the world loaded, the idle demo finishes loading and runs the
+  per-frame update for the first time. Next stop (2026-11-28): the particle
+  pool's update (`FoyerSceneCirclePool::UpdateRecords`) calls a slot of an
+  effect system that still has the abstract base table `0x00532a3c`.
+- `tools/fork/catch_crash.py` attaches to the running game as a debugger and
+  writes `%TEMP%\lr2-crash.log` (fault address, registers, stack) on the
+  first access violation in the game's code; `resolve_stack.py` names it. Use
+  it when the game dies without reaching a guard.
 - Still guarded in weapons: every weapon class's update, draw, fire and
   remove slots (94 generated guards), the spinner's update (`0x004d7680`),
   the thunder ball vertex routine's second path, the pickup renderers'

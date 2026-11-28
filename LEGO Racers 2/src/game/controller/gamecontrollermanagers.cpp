@@ -57,7 +57,7 @@ void* __fastcall BuildControllerModeTemplate(GameController*, void*, LegoS32 p_w
 		strcpy(name, world);
 	}
 	static CharBuffer128 path;
-	sprintf(path.m_data, "Game Data\Saved Worlds\%s.wrl", name);
+	sprintf(path.m_data, "Game Data\\Saved Worlds\\%s.wrl", name);
 	return &path;
 }
 
