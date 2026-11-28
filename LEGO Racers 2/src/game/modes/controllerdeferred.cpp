@@ -54,6 +54,11 @@ static __declspec(noreturn) void UnfinishedControllerFunction(LegoU32 p_original
 	ReportFatalError("Unfinished post-menu controller function at original VA 0x%08x", p_originalAddress);
 	abort();
 }
+// The same stop for code outside this file (generated tables, class files).
+__declspec(noreturn) void ReportUnfinishedFunction(LegoU32 p_originalAddress)
+{
+	UnfinishedControllerFunction(p_originalAddress);
+}
 void __fastcall RunDeferredBattleState(GameObject*, void*, LegoU32)
 {
 	UnfinishedControllerFunction(0x004060b0);
@@ -173,68 +178,14 @@ void __cdecl ExplosionBoulderLifecycleSlot0x3c()
 {
 	UnfinishedControllerFunction(0x00473ae0);
 }
-// Weapon class of 0x4f0 bytes (four objects).
-// STUB: LEGORACERS2 0x00481910
-GameObject* __fastcall ConstructWeapon0x4f0(void*, void*, GameObjectTemplate*)
-{
-	UnfinishedControllerFunction(0x00481910);
-}
 
-// Corkscrew weapon, 0x5bc bytes (two objects).
-// STUB: LEGORACERS2 0x00483a50
-GameObject* __fastcall ConstructWeaponCorkscrew(void*, void*, GameObjectTemplate*)
-{
-	UnfinishedControllerFunction(0x00483a50);
-}
 
-// Weapon class of 0x9f8 bytes (eight objects).
-// STUB: LEGORACERS2 0x00485c90
-GameObject* __fastcall ConstructWeapon0x9f8(void*, void*, GameObjectTemplate*)
-{
-	UnfinishedControllerFunction(0x00485c90);
-}
 
-// Weapon class of 0x45a8 bytes (two objects).
-// STUB: LEGORACERS2 0x00486b90
-GameObject* __fastcall ConstructWeapon0x45a8(void*, void*, GameObjectTemplate*)
-{
-	UnfinishedControllerFunction(0x00486b90);
-}
 
-// Weapon class of 0x220 bytes (eight objects).
-// STUB: LEGORACERS2 0x00488970
-GameObject* __fastcall ConstructWeapon0x220(void*, void*, GameObjectTemplate*)
-{
-	UnfinishedControllerFunction(0x00488970);
-}
 
-// PS2 WeaponShockwave, 0x6bc bytes (two objects).
-// STUB: LEGORACERS2 0x00489ae0
-GameObject* __fastcall ConstructWeaponShockwave(void*, void*, GameObjectTemplate*)
-{
-	UnfinishedControllerFunction(0x00489ae0);
-}
 
-// PS2 WeaponSlizer, 0x2cb8 bytes (eight objects).
-// STUB: LEGORACERS2 0x0048b850
-GameObject* __fastcall ConstructWeaponSlizer(void*, void*, GameObjectTemplate*)
-{
-	UnfinishedControllerFunction(0x0048b850);
-}
 
-// Weapon class of 0x1b0 bytes (four objects).
-// STUB: LEGORACERS2 0x0048db50
-GameObject* __fastcall ConstructWeapon0x1b0(void*, void*, GameObjectTemplate*)
-{
-	UnfinishedControllerFunction(0x0048db50);
-}
 
-// Weapon class of 0x258 bytes (four objects).
-// STUB: LEGORACERS2 0x0048e4f0
-GameObject* __fastcall ConstructWeapon0x258(void*, void*, GameObjectTemplate*)
-{
-	UnfinishedControllerFunction(0x0048e4f0);
-}
 
 // STUB: LEGORACERS2 0x0048ff80
 LegoU32 __fastcall WeaponsManagerUpdate(GameObject*, void*, LegoU32)
