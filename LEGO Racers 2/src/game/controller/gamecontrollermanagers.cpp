@@ -9,7 +9,11 @@
 #include "memory/memoryheap.h"
 #include "scene/effects/effectsmanager.h"
 
+#include "core/application/commandline.h"
+
 #include <new.h>
+#include <stdio.h>
+#include <string.h>
 
 void __fastcall UpdateControllerSelectionProgress(void*, void*, LegoU32);     // 4339e0
 void __fastcall SetControllerSelectionProgressValue(void*, void*, LegoFloat); // 502a10
@@ -19,6 +23,43 @@ GameObject* __cdecl CreateBonusGameManager(LegoS32);                          //
 
 // Retail passes the writable empty string at 0x00553888; its extent is unknown.
 static LegoChar g_controllerManagerEmptyName[8] = "";
+
+// The saved world file for a world: "/levelname" on the command line wins,
+// otherwise 1 arctic, 2 dino, 3 mars, 4 carcraze and anything else sandy.
+// The result is a function-local static (retail 0x0055e060, guard byte
+// 0x0055e108). PS2 GameManager::GetWorldName.
+// STUB: LEGORACERS2 0x00408910
+void* __fastcall BuildControllerModeTemplate(GameController*, void*, LegoS32 p_world)
+{
+	LegoChar name[64];
+	if (FUN_004b4a60((LegoChar*) "/levelname")) {
+		FUN_004b4a80((LegoChar*) "/levelname", name, sizeof(name));
+	}
+	else {
+		const LegoChar* world;
+		switch (p_world) {
+		case 1:
+			world = "arctic";
+			break;
+		case 2:
+			world = "dino";
+			break;
+		case 3:
+			world = "mars";
+			break;
+		case 4:
+			world = "carcraze";
+			break;
+		default:
+			world = "sandy";
+			break;
+		}
+		strcpy(name, world);
+	}
+	static CharBuffer128 path;
+	sprintf(path.m_data, "Game Data\Saved Worlds\%s.wrl", name);
+	return &path;
+}
 
 // Creates the managers a race, battle or bonus game needs and advances the
 // loading bar from p_progressStart to p_progressEnd as it goes: the effects

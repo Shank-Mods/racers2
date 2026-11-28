@@ -69,11 +69,6 @@ void __fastcall FinishSecondaryBattle(void*, void*)
 {
 	UnfinishedControllerFunction(0x00406960);
 }
-// STUB: LEGORACERS2 0x00408910
-void* __fastcall BuildControllerModeTemplate(GameController*, void*, LegoS32)
-{
-	UnfinishedControllerFunction(0x00408910);
-}
 // STUB: LEGORACERS2 0x004091e0
 void __fastcall RefreshControllerSelection(GameController*, void*)
 {
