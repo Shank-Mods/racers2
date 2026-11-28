@@ -38,7 +38,7 @@ CLASSES = [
     ("Slizer", 0x00533C34, 0x00533BE4),
     ("Bloodhound", 0x005335E0, 0x00533590),
     ("Stealth", 0x00533DF0, 0x00533DA0),
-    ("0x220", 0x0053396C, 0x0053391C),
+    ("Oilslick", 0x0053396C, 0x0053391C),
     ("0x9f8", 0x005337B4, 0x00533764),
     # Not a weapon class: the sensor object the corkscrew creates. Its object
     # table has only the twenty GameObject slots.
@@ -79,6 +79,7 @@ RECOVERED = {
         "(void*) &InitializeWeaponBloodhound",
     ),
     0x0048dbf0: ("void __fastcall InitializeWeaponStealth(GameObject*, void*);", "(void*) &InitializeWeaponStealth"),
+    0x004889f0: ("void __fastcall InitializeWeaponOilslick(GameObject*, void*);", "(void*) &InitializeWeaponOilslick"),
     0x00489b60: ("void __fastcall InitializeWeaponShockwave(GameObject*, void*);", "(void*) &InitializeWeaponShockwave"),
 }
 

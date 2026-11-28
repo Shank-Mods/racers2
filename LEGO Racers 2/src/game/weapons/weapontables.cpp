@@ -25,6 +25,7 @@ void __fastcall InitializeWeaponCorkscrew(GameObject*, void*);
 void __fastcall InitializeWeaponSlizer(GameObject*, void*);
 void __fastcall InitializeWeaponBloodhound(GameObject*, void*);
 void __fastcall InitializeWeaponStealth(GameObject*, void*);
+void __fastcall InitializeWeaponOilslick(GameObject*, void*);
 void __fastcall InitializeDiskSensor(GameObject*, void*);
 
 // One stop marker per missing slot function; the number is its retail address.
@@ -80,7 +81,6 @@ WEAPON_GUARD(004878b0)
 WEAPON_GUARD(00487e20)
 WEAPON_GUARD(004882e0)
 WEAPON_GUARD(00488890)
-WEAPON_GUARD(004889f0)
 WEAPON_GUARD(00488b00)
 WEAPON_GUARD(00488b20)
 WEAPON_GUARD(00488b70)
@@ -372,9 +372,9 @@ static const WeaponSlotOverride g_weaponStealthLifecycleOverrides[] = {
 WeaponObjectDispatch g_weaponStealthObjectDispatch;
 PhysicalLifecycleDispatch g_weaponStealthLifecycleDispatch;
 
-// Weapon class 0x220: object table 0x0053396c, physical-state table 0x0053391c.
-static const WeaponSlotOverride g_weaponX220ObjectOverrides[] = {
-	{0x10, (void*) &WeaponGuard_004889f0}, // 0x004889f0
+// Weapon class Oilslick: object table 0x0053396c, physical-state table 0x0053391c.
+static const WeaponSlotOverride g_weaponOilslickObjectOverrides[] = {
+	{0x10, (void*) &InitializeWeaponOilslick}, // 0x004889f0
 	{0x14, (void*) &GameObjectBaseZero}, // 0x00403910
 	{0x18, (void*) &WeaponGuard_00488bb0}, // 0x00488bb0
 	{0x1c, (void*) &WeaponGuard_00485f90}, // 0x00485f90
@@ -387,11 +387,11 @@ static const WeaponSlotOverride g_weaponX220ObjectOverrides[] = {
 	{0x64, (void*) &GameObjectBaseZeroOneArgument}, // 0x00403900
 	{0xff, NULL}
 };
-static const WeaponSlotOverride g_weaponX220LifecycleOverrides[] = {
+static const WeaponSlotOverride g_weaponOilslickLifecycleOverrides[] = {
 	{0xff, NULL}
 };
-WeaponObjectDispatch g_weaponX220ObjectDispatch;
-PhysicalLifecycleDispatch g_weaponX220LifecycleDispatch;
+WeaponObjectDispatch g_weaponOilslickObjectDispatch;
+PhysicalLifecycleDispatch g_weaponOilslickLifecycleDispatch;
 
 // Weapon class 0x9f8: object table 0x005337b4, physical-state table 0x00533764.
 static const WeaponSlotOverride g_weaponX9f8ObjectOverrides[] = {
@@ -509,10 +509,10 @@ struct WeaponDispatchStartup {
 			g_weaponStealthLifecycleOverrides
 		);
 		BuildWeaponDispatch(
-			&g_weaponX220ObjectDispatch,
-			g_weaponX220ObjectOverrides,
-			&g_weaponX220LifecycleDispatch,
-			g_weaponX220LifecycleOverrides
+			&g_weaponOilslickObjectDispatch,
+			g_weaponOilslickObjectOverrides,
+			&g_weaponOilslickLifecycleDispatch,
+			g_weaponOilslickLifecycleOverrides
 		);
 		BuildWeaponDispatch(
 			&g_weaponX9f8ObjectDispatch,

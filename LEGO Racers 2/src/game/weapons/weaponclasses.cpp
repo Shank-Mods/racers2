@@ -427,7 +427,7 @@ void __fastcall InitializeWeaponNemesis(GameObject* p_weapon, void*)
 	p_weapon->m_flags = (p_weapon->m_flags & 0xffe09fff) | 0x8000;
 }
 
-// Kind 8. Four 0x18-byte records at +0x1b8 with an empty constructor.
+// Kind 8: the oil slick. One quad at +0x198.
 // STUB: LEGORACERS2 0x00488970
 GameObject* __fastcall ConstructWeapon0x220(void* p_storage, void*, GameObjectTemplate* p_template)
 {
@@ -435,7 +435,7 @@ GameObject* __fastcall ConstructWeapon0x220(void* p_storage, void*, GameObjectTe
 	ConstructWeapon(weapon, NULL, p_template);
 	WeaponField<LegoU32>(weapon, 0x198) = 2;
 	WeaponField<LegoU16>(weapon, 0x1a0) = 0;
-	SetWeaponTables(weapon, &g_weaponX220ObjectDispatch, &g_weaponX220LifecycleDispatch);
+	SetWeaponTables(weapon, &g_weaponOilslickObjectDispatch, &g_weaponOilslickLifecycleDispatch);
 	WeaponField<LegoU32>(weapon, 0x180) = 8;
 	return weapon;
 }
@@ -487,6 +487,48 @@ static const ShockwavePartSlot g_shockwavePart0x5b4Dispatch[6] = {
 	&UnfinishedShockwavePart0x5b4Slot,
 	&UnfinishedShockwavePart0x5b4Slot
 };
+
+// The oil slick (kind 8, PS2 WeaponOilslick): one white quad with the oil
+// slick texture.
+//   +0x194  texture    +0x198  the quad (its +0x04 word is 5 here)
+// STUB: LEGORACERS2 0x004889f0
+void __fastcall InitializeWeaponOilslick(GameObject* p_weapon, void*)
+{
+	if ((p_weapon->m_flags & 0x800000) == 0) {
+		WeaponField<LegoS32>(p_weapon, 0x194) = g_displayRenderer->CreateTextureResource(
+			"game data\\common\\effects\\common\\textures\\oilslick.tga",
+			0,
+			-1,
+			1,
+			1
+		);
+	}
+	InitializeWeapon(p_weapon, NULL);
+	ExplosionQuad* quad = &WeaponField<ExplosionQuad>(p_weapon, 0x198);
+	quad->m_corners[0].m_u = 0.0f;
+	quad->m_texture = WeaponField<LegoS32>(p_weapon, 0x194);
+	quad->m_corners[1].m_u = 1.0f;
+	quad->m_corners[3].m_u = 1.0f;
+	quad->m_corners[2].m_v = 1.0f;
+	quad->m_corners[3].m_v = 1.0f;
+	quad->m_corners[2].m_u = 0.0f;
+	quad->m_corners[0].m_v = 0.0f;
+	quad->m_corners[1].m_v = 0.0f;
+	quad->m_unk0x04 = 5;
+	quad->m_corners[0].m_color = 0xffffffff;
+	quad->m_corners[1].m_color = 0xffffffff;
+	quad->m_corners[2].m_color = 0xffffffff;
+	quad->m_corners[3].m_color = 0xffffffff;
+	if ((p_weapon->m_flags & 8) != 8) {
+		p_weapon->m_flags |= 8;
+	}
+	if ((p_weapon->m_flags & 4) != 4) {
+		p_weapon->m_flags |= 4;
+	}
+	if ((p_weapon->m_flags & 2) != 2) {
+		p_weapon->m_flags |= 2;
+	}
+}
 
 // Kind 2. PS2 WeaponShockwave.
 // STUB: LEGORACERS2 0x00489ae0
