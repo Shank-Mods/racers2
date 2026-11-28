@@ -24,6 +24,7 @@ void __fastcall InitializeWeaponThunderBall(GameObject*, void*);
 void __fastcall InitializeWeaponCorkscrew(GameObject*, void*);
 void __fastcall InitializeWeaponSlizer(GameObject*, void*);
 void __fastcall InitializeWeaponBloodhound(GameObject*, void*);
+void __fastcall InitializeWeaponStealth(GameObject*, void*);
 void __fastcall InitializeDiskSensor(GameObject*, void*);
 
 // One stop marker per missing slot function; the number is its retail address.
@@ -110,7 +111,6 @@ WEAPON_GUARD(0048da20)
 WEAPON_GUARD(0048da30)
 WEAPON_GUARD(0048db90)
 WEAPON_GUARD(0048dbb0)
-WEAPON_GUARD(0048dbf0)
 WEAPON_GUARD(0048dfe0)
 WEAPON_GUARD(0048e020)
 WEAPON_GUARD(0048e030)
@@ -349,10 +349,10 @@ static const WeaponSlotOverride g_weaponBloodhoundLifecycleOverrides[] = {
 WeaponObjectDispatch g_weaponBloodhoundObjectDispatch;
 PhysicalLifecycleDispatch g_weaponBloodhoundLifecycleDispatch;
 
-// Weapon class 0x1b0: object table 0x00533df0, physical-state table 0x00533da0.
-static const WeaponSlotOverride g_weaponX1b0ObjectOverrides[] = {
+// Weapon class Stealth: object table 0x00533df0, physical-state table 0x00533da0.
+static const WeaponSlotOverride g_weaponStealthObjectOverrides[] = {
 	{0x00, (void*) &WeaponGuard_0048dbb0}, // 0x0048dbb0
-	{0x10, (void*) &WeaponGuard_0048dbf0}, // 0x0048dbf0
+	{0x10, (void*) &InitializeWeaponStealth}, // 0x0048dbf0
 	{0x14, (void*) &GameObjectBaseZero}, // 0x00403910
 	{0x18, (void*) &WeaponGuard_0048e120}, // 0x0048e120
 	{0x1c, (void*) &WeaponGuard_0048dfe0}, // 0x0048dfe0
@@ -365,12 +365,12 @@ static const WeaponSlotOverride g_weaponX1b0ObjectOverrides[] = {
 	{0x64, (void*) &GameObjectBaseZeroOneArgument}, // 0x00403900
 	{0xff, NULL}
 };
-static const WeaponSlotOverride g_weaponX1b0LifecycleOverrides[] = {
+static const WeaponSlotOverride g_weaponStealthLifecycleOverrides[] = {
 	{0x48, (void*) &WeaponGuard_0048e460}, // 0x0048e460
 	{0xff, NULL}
 };
-WeaponObjectDispatch g_weaponX1b0ObjectDispatch;
-PhysicalLifecycleDispatch g_weaponX1b0LifecycleDispatch;
+WeaponObjectDispatch g_weaponStealthObjectDispatch;
+PhysicalLifecycleDispatch g_weaponStealthLifecycleDispatch;
 
 // Weapon class 0x220: object table 0x0053396c, physical-state table 0x0053391c.
 static const WeaponSlotOverride g_weaponX220ObjectOverrides[] = {
@@ -503,10 +503,10 @@ struct WeaponDispatchStartup {
 			g_weaponBloodhoundLifecycleOverrides
 		);
 		BuildWeaponDispatch(
-			&g_weaponX1b0ObjectDispatch,
-			g_weaponX1b0ObjectOverrides,
-			&g_weaponX1b0LifecycleDispatch,
-			g_weaponX1b0LifecycleOverrides
+			&g_weaponStealthObjectDispatch,
+			g_weaponStealthObjectOverrides,
+			&g_weaponStealthLifecycleDispatch,
+			g_weaponStealthLifecycleOverrides
 		);
 		BuildWeaponDispatch(
 			&g_weaponX220ObjectDispatch,

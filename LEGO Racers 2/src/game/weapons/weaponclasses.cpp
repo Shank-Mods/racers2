@@ -733,15 +733,65 @@ GameObject* __fastcall ConstructWeaponSlizer(void* p_storage, void*, GameObjectT
 	return weapon;
 }
 
-// Kind 7.
+// Kind 7: the stealth weapon.
 // STUB: LEGORACERS2 0x0048db50
 GameObject* __fastcall ConstructWeapon0x1b0(void* p_storage, void*, GameObjectTemplate* p_template)
 {
 	GameObject* weapon = (GameObject*) p_storage;
 	ConstructWeapon(weapon, NULL, p_template);
-	SetWeaponTables(weapon, &g_weaponX1b0ObjectDispatch, &g_weaponX1b0LifecycleDispatch);
+	SetWeaponTables(weapon, &g_weaponStealthObjectDispatch, &g_weaponStealthLifecycleDispatch);
 	WeaponField<LegoU32>(weapon, 0x180) = 7;
 	return weapon;
+}
+
+// The stealth weapon (kind 7): two sounds, the loop at 0.85 gain.
+//   +0x1a8  Stealth Loop    +0x1ac  Stealth Steal
+// Retail keeps the sound paths and templates as function-local statics
+// (0x005766e0..0x00576a47).
+// Retail 0x0048dbf0. Not annotated: the address is missing from the tracked function
+// inventory (see docs/fork-notes.md).
+void __fastcall InitializeWeaponStealth(GameObject* p_weapon, void*)
+{
+	if ((p_weapon->m_flags & 0x800000) == 0) {
+		AudioService* audio = GetAudioService(1);
+		CharBuffer24 loopName("Stealth Loop");
+		CharBuffer24 stealName("Stealth Steal");
+		static CharBuffer128 loopPath("Game Data\\sounds\\weapons\\loops\\Stealth.vag");
+		static CharBuffer128 stealPath("Game Data\\sounds\\weapons\\Ststeal.vag");
+		static AudioSourceTemplate loop = MakeAudioSourceTemplate(p_weapon->m_first, loopName, loopPath);
+		static AudioSourceTemplate steal = MakeAudioSourceTemplate(p_weapon->m_first, stealName, stealPath);
+		DecompThiscallVoid(&audio->m_vtable->m_addSource, audio, (const LegoU32*) &loop, (LegoU32) p_weapon, 0);
+		DecompThiscallVoid(&audio->m_vtable->m_addSource, audio, (const LegoU32*) &steal, (LegoU32) p_weapon, 0);
+		AudioSourceRecord** sounds = &WeaponField<AudioSourceRecord*>(p_weapon, 0x1a8);
+		sounds[0] = DecompThiscall(&audio->m_vtable->m_findSource, audio, (LegoU32) p_weapon, (LPCSTR) loopName.m_data);
+		sounds[1] = DecompThiscall(&audio->m_vtable->m_findSource, audio, (LegoU32) p_weapon, (LPCSTR) stealName.m_data);
+		AudioSourceRecord* sound = sounds[0];
+		DecompThiscallVoid(&sound->m_vtable->m_setPlaybackGains, sound, 0.85f, 0.85f);
+		sound = sounds[0];
+		DecompThiscallVoid(&sound->m_vtable->m_setMaximumGain, sound, 1.0f);
+		sound = sounds[0];
+		DecompThiscallVoid(&sound->m_vtable->m_setFlagsHigh, sound, 0x5c0);
+		sound = sounds[0];
+		DecompThiscallVoid(&sound->m_vtable->m_clearSourceFlag, sound);
+		sound = sounds[1];
+		DecompThiscallVoid(&sound->m_vtable->m_setPlaybackGains, sound, 1.0f, 1.0f);
+		sound = sounds[1];
+		DecompThiscallVoid(&sound->m_vtable->m_setMaximumGain, sound, 1.0f);
+		sound = sounds[1];
+		DecompThiscallVoid(&sound->m_vtable->m_setFlagsHigh, sound, 0x1c0);
+		sound = sounds[1];
+		DecompThiscallVoid(&sound->m_vtable->m_clearSourceFlag, sound);
+	}
+	InitializeWeapon(p_weapon, NULL);
+	if ((p_weapon->m_flags & 8) != 8) {
+		p_weapon->m_flags |= 8;
+	}
+	if ((p_weapon->m_flags & 4) != 4) {
+		p_weapon->m_flags |= 4;
+	}
+	if ((p_weapon->m_flags & 2) != 2) {
+		p_weapon->m_flags |= 2;
+	}
 }
 
 // The constructor sets no kind. The PS2 symbols name slot +0x10 of its table
