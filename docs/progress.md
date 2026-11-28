@@ -4,8 +4,8 @@ Matching work is **paused at the user's request** on 2026-10-20. The latest batc
 promoted **213 STUBs** (195 exact, 18 reviewed near matches) and recovered one
 additional exact helper. No game runs were performed for these batches.
 
-Both 465-unit SP5 builds agree on all **2,886 measured scores and statuses**:
-**951 exact functions, 49 reviewed near matches and 1,886 STUB reconstructions**.
+Both 465-unit SP5 builds agree on all **2,889 measured scores and statuses**:
+**951 exact functions, 49 reviewed near matches and 1,889 STUB reconstructions**.
 All 619 previously implemented functions retain their raw accuracy or improve.
 Forty-nine complete folded aliases, twelve dispatch inventories per build
 (including 1,321 scene pointers), 307 input-format records and 29 tooling/library
@@ -63,9 +63,9 @@ measure runtime completeness.
 | `0x00403a30` | `CarDisplayNameRemove` | 92.31% | Work in progress |
 | `0x00403a50` | `CarDisplayNameUpdate` | 59.80% | Work in progress |
 | `0x00403bf0` | `CarDisplayNameDraw` | 19.91% | Work in progress |
-| `0x00403d10` | `?PrepareCarDisplayObject@?%C:\Users\lab2\Documents\Claude\LR2 Decomp\racers2\LEGO Racers 2\include\frontend/preview/cardisplay.h660129821@@YAXPAUGameObject@@@Z` | 48.65% | Work in progress |
-| `0x00403d50` | `?MarkCarDisplayObjectForRemoval@?%C:\Users\lab2\Documents\Claude\LR2 Decomp\racers2\LEGO Racers 2\include\frontend/preview/cardisplay.h660129821@@YAXPAUGameObject@@@Z` | 0.00% | Work in progress |
-| `0x00403db0` | `?UpdateCarDisplayRemovalState@?%C:\Users\lab2\Documents\Claude\LR2 Decomp\racers2\LEGO Racers 2\include\frontend/preview/cardisplay.h660129821@@YAXPAUGameObject@@@Z` | 40.91% | Work in progress |
+| `0x00403d10` | `?PrepareCarDisplayObject@?%C:\Users\lab2\Documents\Claude\LR2 Decomp\racers2\LEGO Racers 2\include\frontend/preview/cardisplay.h2598528025@@YAXPAUGameObject@@@Z` | 48.65% | Work in progress |
+| `0x00403d50` | `?MarkCarDisplayObjectForRemoval@?%C:\Users\lab2\Documents\Claude\LR2 Decomp\racers2\LEGO Racers 2\include\frontend/preview/cardisplay.h2598528025@@YAXPAUGameObject@@@Z` | 0.00% | Work in progress |
+| `0x00403db0` | `?UpdateCarDisplayRemovalState@?%C:\Users\lab2\Documents\Claude\LR2 Decomp\racers2\LEGO Racers 2\include\frontend/preview/cardisplay.h2598528025@@YAXPAUGameObject@@@Z` | 40.91% | Work in progress |
 | `0x00403fa0` | `CarDisplayNameTargetDestroy` | 0.00% | Work in progress |
 | `0x00403fd0` | `CreateCarDisplayNameObject` | 21.25% | Work in progress |
 | `0x00404100` | `Vector3::SetValues` | 100.00% | Verified exact |
@@ -422,7 +422,8 @@ measure runtime completeness.
 | `0x0041dbf0` | `PushMenuManagerActionState` | 6.90% | Work in progress |
 | `0x0041dcc0` | `PopSecondaryMenuActions` | 59.38% | Work in progress |
 | `0x0041dd30` | `PopMenuManagerAction` | 40.00% | Work in progress |
-| `0x0041dd80` | `ResetSecondaryMenuAction` | 82.76% | Work in progress |
+| `0x0041dd50` | `BeginMenuManagerMode` | 84.21% | Work in progress |
+| `0x0041dd80` | `ResetSecondaryMenuAction` | 89.66% | Work in progress |
 | `0x0041ddb0` | `RestoreMenuManagerAction` | 27.03% | Work in progress |
 | `0x0041de40` | `CanMenuCancel` | 100.00% | Verified exact |
 | `0x0041de70` | `BeginMenuTransition` | 80.00% | Work in progress |
@@ -535,7 +536,7 @@ measure runtime completeness.
 | `0x00427970` | `ApplySavedAudioQuality` | 76.92% | Work in progress |
 | `0x004279b0` | `SecondaryManager::BeginStartup` | 69.57% | Work in progress |
 | `0x00427a00` | `SecondaryManager::Update` | 65.70% | Work in progress |
-| `0x00427d90` | `EnterSecondaryManagerMode` | 88.89% | Work in progress |
+| `0x00427d90` | `EnterSecondaryManagerMode` | 93.33% | Work in progress |
 | `0x00427df0` | `SecondaryManager::EnterMainMenu` | 94.74% | Work in progress |
 | `0x00427e40` | `SelectSecondaryManagerChoice` | 93.33% | Work in progress |
 | `0x00427eb0` | `SecondaryManager::UpdateMenuMode` | 42.25% | Work in progress |
@@ -1383,6 +1384,8 @@ measure runtime completeness.
 | `0x0048db50` | `ConstructWeapon0x1b0` | 72.00% | Work in progress |
 | `0x0048e4f0` | `ConstructWeapon0x258` | 76.19% | Work in progress |
 | `0x0048e510` | `KillSphereSupervisorAllocationSize` | 100.00% | Verified exact |
+| `0x0048e570` | `InitializeWeaponThunderBall` | 22.78% | Work in progress |
+| `0x0048f850` | `FillThunderBallVertices` | 23.02% | Work in progress |
 | `0x0048fdd0` | `WeaponsManager::WeaponsManager` | 77.42% | Work in progress |
 | `0x0048fe70` | `WeaponsManagerDestroy` | 100.00% | Verified exact |
 | `0x0048fe90` | `WeaponsManager::~WeaponsManager` | 50.00% | Work in progress |

@@ -20,6 +20,7 @@ void __fastcall FireWeapon(GameObject*, void*, void*);
 void __fastcall StopWeapon(GameObject*, void*);
 void __fastcall InitializeWeaponNemesis(GameObject*, void*);
 void __fastcall InitializeWeaponShockwave(GameObject*, void*);
+void __fastcall InitializeWeaponThunderBall(GameObject*, void*);
 
 // One stop marker per missing slot function; the number is its retail address.
 #define WEAPON_GUARD(p_address)                                                                                \
@@ -114,7 +115,6 @@ WEAPON_GUARD(0048e3a0)
 WEAPON_GUARD(0048e460)
 WEAPON_GUARD(0048e520)
 WEAPON_GUARD(0048e530)
-WEAPON_GUARD(0048e570)
 WEAPON_GUARD(0048efc0)
 WEAPON_GUARD(0048f060)
 WEAPON_GUARD(0048f0d0)
@@ -243,7 +243,7 @@ PhysicalLifecycleDispatch g_weaponShockwaveLifecycleDispatch;
 // Weapon class ThunderBall: object table 0x00533ed8, physical-state table 0x00533e88.
 static const WeaponSlotOverride g_weaponThunderBallObjectOverrides[] = {
 	{0x00, (void*) &WeaponGuard_0048e530}, // 0x0048e530
-	{0x10, (void*) &WeaponGuard_0048e570}, // 0x0048e570
+	{0x10, (void*) &InitializeWeaponThunderBall}, // 0x0048e570
 	{0x18, (void*) &WeaponGuard_0048f1d0}, // 0x0048f1d0
 	{0x1c, (void*) &WeaponGuard_0048efc0}, // 0x0048efc0
 	{0x30, (void*) &WeaponGuard_0048fbf0}, // 0x0048fbf0

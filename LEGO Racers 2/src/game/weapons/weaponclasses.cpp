@@ -11,6 +11,7 @@
 #include "render/core/rendererconstructiondispatch.h"
 #include "render/draw/rendererdrawpacketview.h"
 #include "scene/effects/effectexplosions.h"
+#include "game/weapons/weaponcommon.h"
 #include "game/weapons/weapontables.h"
 #include "scene/objects/foyermodelrender.h"
 
@@ -19,8 +20,6 @@
 
 extern LegoFloat g_spriteSineTable[256];
 extern LegoU32 g_spriteSineTableInitialized;
-
-__declspec(noreturn) void ReportUnfinishedFunction(LegoU32 p_originalAddress);
 
 // The weapon classes. Every weapon is a foyer model object (a GameObject with
 // a physical state at +0x58) of type 0xb00 with a weapon kind at +0x180; the
@@ -31,33 +30,6 @@ __declspec(noreturn) void ReportUnfinishedFunction(LegoU32 p_originalAddress);
 // Several classes hold arrays of quads (0x70 bytes: a word 2, a zero word at
 // +0x08 and four 0x18-byte corners whose constructor is empty), the same
 // record the explosion quad set uses.
-
-template <class T>
-inline T& WeaponField(GameObject* p_weapon, LegoU32 p_offset)
-{
-	return *(T*) ((LegoU8*) p_weapon + p_offset);
-}
-
-inline void SetWeaponTables(
-	GameObject* p_weapon,
-	const WeaponObjectDispatch* p_object,
-	const PhysicalLifecycleDispatch* p_lifecycle
-)
-{
-	p_weapon->m_vtable = (const GameObjectDispatchView*) p_object;
-	WeaponField<const PhysicalLifecycleDispatch*>(p_weapon, 0x58) = p_lifecycle;
-}
-
-void __fastcall SleepWeaponCollision(GameObject*, void*);
-void __fastcall InitializeWeapon(GameObject*, void*);
-
-inline void ConstructWeaponQuads(GameObject* p_weapon, LegoU32 p_offset, LegoS32 p_count)
-{
-	for (LegoS32 index = 0; index < p_count; index++) {
-		WeaponField<LegoU32>(p_weapon, p_offset + index * 0x70) = 2;
-		WeaponField<LegoU16>(p_weapon, p_offset + index * 0x70 + 8) = 0;
-	}
-}
 
 // Base weapon fields: +0x184 state (0 idle, 2 active, 3 expired), +0x18c
 // seconds left while active, +0x190 the argument it was fired with.
