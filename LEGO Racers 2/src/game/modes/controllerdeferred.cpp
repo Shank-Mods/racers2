@@ -157,11 +157,27 @@ void __fastcall EffectsManagerDraw(GameObject*, void*)
 {
 	UnfinishedControllerFunction(0x00471100);
 }
-// PS2 ExplosionManager::Initialise.
-// STUB: LEGORACERS2 0x00473250
-void __fastcall InitializeEffectExplosions(void*, void*)
+// Explosion elements and the boulder model object; see effectexplosions.cpp.
+// Stand-in for every unrecovered slot of the six-slot explosion element tables.
+void __fastcall UnfinishedExplosionElementSlot(void*, void*)
 {
-	UnfinishedControllerFunction(0x00473250);
+	UnfinishedControllerFunction(0x00532db0);
+}
+// Boulder model object slots +0x30 and +0x34 (table 0x00532e48). The addresses
+// are missing from the function inventory.
+void __fastcall DrawExplosionBoulderObject(GameObject*, void*)
+{
+	UnfinishedControllerFunction(0x00472d60);
+}
+void __fastcall ExplosionBoulderObjectSlot0x34(GameObject*, void*, LegoU32)
+{
+	UnfinishedControllerFunction(0x00472e20);
+}
+// Boulder physical-state slot +0x3c (table 0x00532df8).
+// STUB: LEGORACERS2 0x00473ae0
+void __cdecl ExplosionBoulderLifecycleSlot0x3c()
+{
+	UnfinishedControllerFunction(0x00473ae0);
 }
 // Retail 0x0048fea0. Not annotated: the address is missing from the tracked function
 // inventory (see docs/fork-notes.md).

@@ -1,0 +1,532 @@
+#include "scene/effects/effectexplosions.h"
+
+#include "audio/service/audioservice.h"
+#include "audio/sources/audiosourcetemplate.h"
+#include "frontend/overlay/globaloverlaymanager.h"
+#include "memory/memoryheap.h"
+#include "physics/collision/collisionservice.h"
+#include "physics/dynamics/physicallifecycle.h"
+#include "render/core/renderer.h"
+#include "scene/objects/foyermodelrender.h"
+
+#include <new.h>
+#include <stdio.h>
+#include <string.h>
+
+// Retail passes the writable empty string at 0x00553888; its extent is unknown.
+static LegoChar g_explosionEmptyName[8] = "";
+
+void __fastcall FUN_00471180(void*, void*); // pool 0 slot 0: clears +0x08
+void __fastcall ExplosionParticleBurstInitialize(void*, void*);
+void __fastcall ExplosionQuadSetInitialize(void*, void*);
+void __fastcall ExplosionBoulderInitialize(void*, void*);
+void __fastcall ExplosionFlashInitialize(void*, void*);
+// Unfinished boundaries; see controllerdeferred.cpp.
+void __fastcall UnfinishedExplosionElementSlot(void*, void*);           // any unrecovered element slot
+void __fastcall DrawExplosionBoulderObject(GameObject*, void*);         // 472d60
+void __fastcall ExplosionBoulderObjectSlot0x34(GameObject*, void*, LegoU32); // 472e20
+void __cdecl ExplosionBoulderLifecycleSlot0x3c();                       // 473ae0
+
+// Stand-ins for the shared retail empty functions 0x00479030 / 0x004038d0
+// (no arguments) and 0x00403930 (one stack argument).
+static void __fastcall ExplosionElementNoOp(void*, void*)
+{
+}
+static void __fastcall ExplosionElementNoOpOneArgument(void*, void*, LegoU32)
+{
+}
+#define EXPLOSION_ONE_ARGUMENT_NOOP ((ExplosionElementSlot) &ExplosionElementNoOpOneArgument)
+
+// Retail tables 0x00532db0 (abstract base), 0x00532de0, 0x00532dc8, 0x00532e98,
+// 0x00532d98, 0x00532eb0, 0x00532d80 and 0x00532d68. None is labelled as data
+// until its unfinished slots hold recovered functions.
+static const ExplosionElementDispatch g_explosionElementBaseDispatch = {
+	&UnfinishedExplosionElementSlot,
+	&UnfinishedExplosionElementSlot,
+	&UnfinishedExplosionElementSlot,
+	EXPLOSION_ONE_ARGUMENT_NOOP,
+	&UnfinishedExplosionElementSlot,
+	&ExplosionElementNoOp
+};
+static const ExplosionElementDispatch g_explosionElement0x30Dispatch = {
+	&FUN_00471180,
+	&UnfinishedExplosionElementSlot,
+	&UnfinishedExplosionElementSlot,
+	EXPLOSION_ONE_ARGUMENT_NOOP,
+	&UnfinishedExplosionElementSlot,
+	&UnfinishedExplosionElementSlot
+};
+static const ExplosionElementDispatch g_explosionParticleBurstDispatch = {
+	&ExplosionParticleBurstInitialize,
+	&UnfinishedExplosionElementSlot,
+	&UnfinishedExplosionElementSlot,
+	&UnfinishedExplosionElementSlot,
+	&UnfinishedExplosionElementSlot,
+	&UnfinishedExplosionElementSlot
+};
+static const ExplosionElementDispatch g_explosionQuadSetDispatch = {
+	&ExplosionQuadSetInitialize,
+	&UnfinishedExplosionElementSlot,
+	&UnfinishedExplosionElementSlot,
+	EXPLOSION_ONE_ARGUMENT_NOOP,
+	&ExplosionElementNoOp,
+	&ExplosionElementNoOp
+};
+// Pools 3 and 6 share their five targets; only slot +0x04 has code.
+static const ExplosionElementDispatch g_explosionElement0x08Dispatch = {
+	&ExplosionElementNoOp,
+	&UnfinishedExplosionElementSlot,
+	&ExplosionElementNoOp,
+	EXPLOSION_ONE_ARGUMENT_NOOP,
+	&ExplosionElementNoOp,
+	&ExplosionElementNoOp
+};
+static const ExplosionElementDispatch g_explosionBoulderDispatch = {
+	&ExplosionBoulderInitialize,
+	&UnfinishedExplosionElementSlot,
+	&UnfinishedExplosionElementSlot,
+	&UnfinishedExplosionElementSlot,
+	&UnfinishedExplosionElementSlot,
+	&UnfinishedExplosionElementSlot
+};
+static const ExplosionElementDispatch g_explosionFlashDispatch = {
+	&ExplosionFlashInitialize,
+	&UnfinishedExplosionElementSlot,
+	&UnfinishedExplosionElementSlot,
+	EXPLOSION_ONE_ARGUMENT_NOOP,
+	&UnfinishedExplosionElementSlot,
+	&UnfinishedExplosionElementSlot
+};
+
+// The boulder model object uses retail tables 0x00532e48 (object) and
+// 0x00532df8 (physical state at +0x58). They equal the foyer model tables
+// except object slots +0x30 and +0x34 and physical slot +0x3c, so the rebuild
+// copies those tables at start-up and replaces the three slots. Retail has
+// them as constant data. Retail also differs in object slot +0x18 and physical
+// slot +0x34 (0x00403900 where the foyer tables have 0x004047a0); the copies
+// keep the foyer targets there.
+extern const PhysicalLifecycleDispatch g_foyerModelLifecycleDispatch;
+static FoyerModelRenderDispatch g_explosionBoulderObjectDispatch;
+static PhysicalLifecycleDispatch g_explosionBoulderLifecycleDispatch;
+struct ExplosionBoulderDispatchStartup {
+	ExplosionBoulderDispatchStartup()
+	{
+		g_explosionBoulderObjectDispatch = g_foyerModelRenderDispatch;
+		g_explosionBoulderObjectDispatch.m_object.m_action0x30 = &DrawExplosionBoulderObject;
+		g_explosionBoulderObjectDispatch.m_object.m_action0x34 = &ExplosionBoulderObjectSlot0x34;
+		g_explosionBoulderLifecycleDispatch = g_foyerModelLifecycleDispatch;
+		g_explosionBoulderLifecycleDispatch.m_slots[0x3c / 4] = &ExplosionBoulderLifecycleSlot0x3c;
+	}
+};
+static ExplosionBoulderDispatchStartup g_explosionBoulderDispatchStartup;
+
+void __fastcall ExplosionParticleBurstInitialize(void* p_object, void*)
+{
+	((ExplosionParticleBurst*) p_object)->Initialize();
+}
+
+// STUB: LEGORACERS2 0x00471450
+void ExplosionParticleBurst::Initialize()
+{
+	for (LegoS32 index = 0; index < m_count; index++) {
+		m_records[index] = NULL;
+	}
+	m_count = 0;
+}
+
+void __fastcall ExplosionQuadSetInitialize(void* p_object, void*)
+{
+	((ExplosionQuadSet*) p_object)->Initialize();
+}
+
+// Gives every quad the corner coordinates (0,0), (1,0), (0,1), (1,1).
+// Retail 0x00471b80. Not annotated: the address is missing from the tracked function
+// inventory (see docs/fork-notes.md).
+void ExplosionQuadSet::Initialize()
+{
+	for (LegoS32 index = 0; index < 0x18; index++) {
+		ExplosionQuad* quad = &m_quads[index];
+		quad->m_unk0x0c = -1;
+		quad->m_corners[0].m_u = 0.0f;
+		quad->m_corners[1].m_u = 1.0f;
+		quad->m_corners[2].m_u = 0.0f;
+		quad->m_corners[3].m_u = 1.0f;
+		quad->m_corners[0].m_v = 0.0f;
+		quad->m_corners[1].m_v = 0.0f;
+		quad->m_corners[2].m_v = 1.0f;
+		quad->m_corners[3].m_v = 1.0f;
+		quad->m_unk0x04 = 4;
+	}
+}
+
+void __fastcall ExplosionBoulderInitialize(void* p_object, void*)
+{
+	((ExplosionBoulder*) p_object)->Initialize();
+}
+
+// Retail 0x00472110. Not annotated: the address is missing from the tracked function
+// inventory (see docs/fork-notes.md).
+void ExplosionBoulder::Initialize()
+{
+	for (LegoS32 index = 0; index < 0x6e; index++) {
+		m_unk0x08[index] = 0;
+	}
+}
+
+// Shows or hides the boulder: clears or sets object flags 8, 4 and 2 and
+// attaches or detaches its collision proxy. Clearing flag 8 also sets
+// 0x2000000.
+// STUB: LEGORACERS2 0x00472c80
+void ExplosionBoulder::SetActive(LegoU32 p_active)
+{
+	GameObject* object = m_object;
+	CollisionProxy* proxy = *(CollisionProxy**) ((LegoU8*) object + 0x60);
+	if (p_active == 1) {
+		if (object->m_flags & 8) {
+			object->m_flags &= ~8;
+			object->m_flags |= 0x2000000;
+		}
+		if (m_object->m_flags & 4) {
+			m_object->m_flags &= ~4;
+		}
+		if (m_object->m_flags & 2) {
+			m_object->m_flags &= ~2;
+		}
+		AttachCollisionProxy(proxy);
+		*(LegoU32*) ((LegoU8*) m_object + 0x180) = 0;
+		*(LegoU32*) ((LegoU8*) m_object + 0x184) = 0;
+	}
+	else {
+		if ((object->m_flags & 8) != 8) {
+			object->m_flags |= 8;
+		}
+		if ((m_object->m_flags & 4) != 4) {
+			m_object->m_flags |= 4;
+		}
+		if ((m_object->m_flags & 2) != 2) {
+			m_object->m_flags |= 2;
+		}
+		DetachCollisionProxy(proxy);
+	}
+}
+
+void __fastcall ExplosionFlashInitialize(void* p_object, void*)
+{
+	((ExplosionFlash*) p_object)->Initialize();
+}
+
+// Creates the hidden overlay sprite. Words 8 and 9 of the creation record are
+// left as they were on the stack, as in other sprite callers.
+// Retail 0x00472e30. Not annotated: the address is missing from the tracked function
+// inventory (see docs/fork-notes.md).
+void ExplosionFlash::Initialize()
+{
+	LegoU32 parameters[21];
+	parameters[0] = 0;
+	parameters[1] = 0;
+	parameters[2] = 0x3f800000;
+	parameters[3] = 0x3f800000;
+	parameters[4] = 0;
+	parameters[5] = 0;
+	parameters[6] = 0x3f800000;
+	parameters[7] = 0x3f800000;
+	parameters[10] = 0xffff8000;
+	parameters[11] = 0xffffffff;
+	parameters[12] = 0;
+	parameters[13] = 0x3f800000;
+	parameters[14] = 0x3f800000;
+	parameters[15] = 0;
+	parameters[16] = 0;
+	parameters[17] = 3;
+	parameters[18] = 0;
+	parameters[19] = 3;
+	parameters[20] = 0;
+	m_sprite = g_globalOverlayManager.AllocateSprite(parameters);
+	m_sprite->SetVisible(0);
+}
+
+// FUNCTION: LEGORACERS2 0x004731f0
+EffectExplosions::EffectExplosions()
+{
+	m_active = NULL;
+	m_pools[0].m_elements = NULL;
+	m_pools[1].m_elements = NULL;
+	m_pools[2].m_elements = NULL;
+	m_pools[3].m_elements = NULL;
+	m_pools[4].m_elements = NULL;
+	m_pools[5].m_elements = NULL;
+	m_pools[6].m_elements = NULL;
+}
+
+// Calls the reset slot of the first p_count elements of a pool.
+// STUB: LEGORACERS2 0x00473210
+void EffectExplosions::ResetPool(LegoS32 p_count, ExplosionPool* p_pool)
+{
+	for (LegoS32 index = 0; index < p_count; index++) {
+		ExplosionElement* element = p_pool->Get(index);
+		DecompThiscallVoid(&element->m_vtable->m_reset, element);
+	}
+}
+
+static void InitializeExplosionPool(ExplosionPool* p_pool, void* p_elements, LegoS32 p_stride, LegoS32 p_count)
+{
+	p_pool->m_elements = p_elements;
+	p_pool->m_stride = p_stride;
+	p_pool->m_count = p_count;
+	p_pool->m_used = 0;
+	for (LegoS32 index = 0; index < p_pool->m_count; index++) {
+		ExplosionElement* element = p_pool->Get(index);
+		DecompThiscallVoid(&element->m_vtable->m_initialize, element);
+	}
+}
+
+GameObject* __fastcall ConstructExplosionBoulderObject(GameObject*, void*, LegoU32, GameObjectTemplate*);
+
+// First call: allocates the seven pools and sets every element up, loads the
+// explosion textures, and creates the 32 boulder model objects with their
+// sounds. Later calls reset every element and empty the active list instead.
+// PS2 ExplosionManager::Initialise.
+//
+// Retail keeps the boulder template (0x00571d50), the sound name (0x00571cb8)
+// and the sound path (0x00571cd0) as function-local statics behind guard byte
+// 0x00571cac, and writes the pool set-up in line seven times. This draft is a
+// behavioural reconstruction, not a match attempt.
+// STUB: LEGORACERS2 0x00473250
+void EffectExplosions::Initialize()
+{
+	m_unk0xcc = 0;
+	if (m_active != NULL) {
+		ResetPool(0x20, &m_pools[0]);
+		ResetPool(8, &m_pools[1]);
+		ResetPool(8, &m_pools[2]);
+		ResetPool(0x10, &m_pools[3]);
+		ResetPool(0x20, &m_pools[4]);
+		ResetPool(1, &m_pools[5]);
+		ResetPool(8, &m_pools[6]);
+
+		// Release every active entry, each time moving the last one into the
+		// first position.
+		ExplosionActiveEntry* entry = m_active;
+		ExplosionActiveEntry* end = m_active + m_activeCount;
+		while (entry < end) {
+			entry->m_element->m_inUse = 0;
+			entry->m_pool->m_used--;
+			if (entry < end - 1) {
+				*entry = *(end - 1);
+			}
+			end--;
+			m_activeCount--;
+		}
+		return;
+	}
+
+	static FoyerModelRenderTemplate boulderTemplate;
+	static LegoBool32 boulderTemplateReady = FALSE;
+	if (!boulderTemplateReady) {
+		boulderTemplateReady = TRUE;
+		boulderTemplate.m_base.m_flags = 2;
+		boulderTemplate.m_base.m_first = CharBuffer24("Explosion Object");
+		boulderTemplate.m_base.m_second = CharBuffer24(g_explosionEmptyName);
+		boulderTemplate.m_physical.m_position.m_x = 0.0f;
+		boulderTemplate.m_physical.m_position.m_y = 0.0f;
+		boulderTemplate.m_physical.m_position.m_z = 0.0f;
+		boulderTemplate.m_physical.m_orientation.m_x = 0.0f;
+		boulderTemplate.m_physical.m_orientation.m_y = 0.0f;
+		boulderTemplate.m_physical.m_orientation.m_z = 0.0f;
+		boulderTemplate.m_physical.m_orientation.m_w = 1.0f;
+		boulderTemplate.m_physical.m_contactFriction = 2.0f;
+		boulderTemplate.m_physical.m_contactResponse = 0.8f;
+		boulderTemplate.m_physical.m_propertyIndex = 0;
+		boulderTemplate.m_physical.m_mass = 1000.0f;
+		boulderTemplate.m_physical.m_inertia.m_x = 1.0f;
+		boulderTemplate.m_physical.m_inertia.m_y = 1.0f;
+		boulderTemplate.m_physical.m_inertia.m_z = 1.0f;
+		CharBuffer128 modelPath("game data\\common\\effects\\explosions\\models\\rock.md2");
+		memcpy(boulderTemplate.m_path, modelPath.m_data, sizeof(boulderTemplate.m_path));
+		boulderTemplate.m_childFlags &= ~1;
+		boulderTemplate.m_childFlags &= ~2;
+		boulderTemplate.m_childFlags &= 3;
+	}
+
+	m_activeCount = 0;
+	m_activeCapacity = 0x69;
+	m_active = (ExplosionActiveEntry*) AllocateHeapMemory(0x69 * sizeof(ExplosionActiveEntry));
+
+	LegoS32 index;
+	ExplosionElement0x30* tiny = (ExplosionElement0x30*) AllocateHeapMemory(0x20 * sizeof(ExplosionElement0x30));
+	if (tiny != NULL) {
+		for (index = 0; index < 0x20; index++) {
+			new (&tiny[index]) ExplosionElement;
+			tiny[index].m_vtable = &g_explosionElement0x30Dispatch;
+		}
+	}
+	InitializeExplosionPool(&m_pools[0], tiny, sizeof(ExplosionElement0x30), 0x20);
+
+	ExplosionParticleBurst* bursts = (ExplosionParticleBurst*) AllocateHeapMemory(8 * sizeof(ExplosionParticleBurst));
+	if (bursts != NULL) {
+		for (index = 0; index < 8; index++) {
+			new (&bursts[index]) ExplosionElement;
+			bursts[index].m_vtable = &g_explosionParticleBurstDispatch;
+		}
+	}
+	InitializeExplosionPool(&m_pools[1], bursts, sizeof(ExplosionParticleBurst), 8);
+
+	ExplosionQuadSet* quadSets = (ExplosionQuadSet*) AllocateHeapMemory(8 * sizeof(ExplosionQuadSet));
+	if (quadSets != NULL) {
+		for (index = 0; index < 8; index++) {
+			new (&quadSets[index]) ExplosionQuadSet;
+		}
+	}
+	InitializeExplosionPool(&m_pools[2], quadSets, sizeof(ExplosionQuadSet), 8);
+
+	ExplosionElement* plain = (ExplosionElement*) AllocateHeapMemory(0x10 * sizeof(ExplosionElement));
+	if (plain != NULL) {
+		for (index = 0; index < 0x10; index++) {
+			new (&plain[index]) ExplosionElement;
+			plain[index].m_vtable = &g_explosionElement0x08Dispatch;
+		}
+	}
+	InitializeExplosionPool(&m_pools[3], plain, sizeof(ExplosionElement), 0x10);
+
+	ExplosionBoulder* boulders = (ExplosionBoulder*) AllocateHeapMemory(0x20 * sizeof(ExplosionBoulder));
+	if (boulders != NULL) {
+		for (index = 0; index < 0x20; index++) {
+			new (&boulders[index]) ExplosionBoulder;
+		}
+	}
+	InitializeExplosionPool(&m_pools[4], boulders, sizeof(ExplosionBoulder), 0x20);
+
+	ExplosionFlash* flash = (ExplosionFlash*) AllocateHeapMemory(sizeof(ExplosionFlash));
+	if (flash != NULL) {
+		new (flash) ExplosionElement;
+		flash->m_vtable = &g_explosionFlashDispatch;
+	}
+	InitializeExplosionPool(&m_pools[5], flash, sizeof(ExplosionFlash), 1);
+
+	plain = (ExplosionElement*) AllocateHeapMemory(8 * sizeof(ExplosionElement));
+	if (plain != NULL) {
+		for (index = 0; index < 8; index++) {
+			new (&plain[index]) ExplosionElement;
+			plain[index].m_vtable = &g_explosionElement0x08Dispatch;
+		}
+	}
+	InitializeExplosionPool(&m_pools[6], plain, sizeof(ExplosionElement), 8);
+
+	m_explosionTexture =
+		g_displayRenderer->CreateTextureResource("game data\\common\\textures\\explosion2\\combined.tga", 0, -1, 1, 1);
+	m_fireballTexture = g_displayRenderer->CreateTextureResource(
+		"game data\\common\\effects\\common\\textures\\fireball\\combined.tga",
+		0,
+		-1,
+		1,
+		1
+	);
+	m_snowflakeTexture =
+		g_displayRenderer->CreateTextureResource("game data\\arctic\\textures\\snowflakes\\snowflake2.tga", 0, -1, 1, 1);
+	for (LegoS32 ring = 1; ring < 0x10; ring++) {
+		LegoChar path[128];
+		sprintf(path, "game data\\common\\effects\\explosions\\textures\\ring%02d.tga", ring);
+		m_ringTextures[ring - 1] = g_displayRenderer->CreateTextureResource(path, 0, -1, 1, 1);
+	}
+
+	static CharBuffer24 soundName("Lava Fire");
+	static CharBuffer128 soundPath("Game Data\\sounds\\common\\lavashot.vag");
+	AudioService* audio = GetAudioService(1);
+	for (index = 0; index < 0x20; index++) {
+		ExplosionBoulder* boulder = (ExplosionBoulder*) m_pools[4].Get(index);
+		sprintf(boulderTemplate.m_base.m_first.m_data, "Explosion Boulder %d", index);
+		GameObject* object = (GameObject*) AllocateHeapMemory(0x188);
+		if (object != NULL) {
+			object = ConstructExplosionBoulderObject(object, NULL, 0x800, &boulderTemplate.m_base);
+		}
+		boulder->m_object = object;
+		DecompThiscallVoid(&object->m_vtable->m_initialize, object);
+		boulder->m_object->m_flags |= 0x400000;
+		boulder->SetActive(0);
+
+		AudioSourceTemplate source;
+		source.m_ownerName = boulderTemplate.m_base.m_first;
+		source.m_sourceName = soundName;
+		source.m_path = soundPath;
+		source.m_flags[1] = 1;
+		source.m_flags[2] = 1;
+		source.m_gain[0] = 1.0f;
+		source.m_gain[1] = 1.0f;
+		source.m_gain[2] = 1.0f;
+		source.m_flags[0] = 0;
+		source.m_flags[3] = 5;
+		source.m_falloff = 30.0f;
+		source.m_range = 150.0f;
+		for (LegoS32 value = 0; value < 11; value++) {
+			source.m_values[value] = 0;
+		}
+		source.m_empty = CharBuffer24("Empty");
+		DecompThiscallVoid(
+			&audio->m_vtable->m_addSource,
+			audio,
+			(const LegoU32*) &source,
+			(LegoU32) boulder->m_object,
+			0
+		);
+		AudioSourceRecord* sound =
+			DecompThiscall(&audio->m_vtable->m_findSource, audio, (LegoU32) boulder->m_object, (LPCSTR) soundName.m_data);
+		boulder->m_sound = sound;
+		DecompThiscallVoid(&sound->m_vtable->m_setFlagsHigh, sound, 0x180);
+		sound = boulder->m_sound;
+		DecompThiscallVoid(&sound->m_vtable->m_setFalloff, sound, 0x43160000, 250.0f);
+	}
+
+	GameObject* first = (m_pools[4].m_count > 0) ? ((ExplosionBoulder*) m_pools[4].m_elements)->m_object : NULL;
+	m_unk0xc8 = *(void**) ((LegoU8*) first->m_unk0x48 + 8);
+}
+
+// STUB: LEGORACERS2 0x00473aa0
+ExplosionElement::ExplosionElement()
+{
+	m_inUse = 0;
+	m_vtable = &g_explosionElementBaseDispatch;
+}
+
+// The boulder's 0x188-byte model object: a foyer model object with its own
+// two tables.
+// STUB: LEGORACERS2 0x00473ab0
+GameObject* __fastcall ConstructExplosionBoulderObject(
+	GameObject* p_object,
+	void*,
+	LegoU32 p_type,
+	GameObjectTemplate* p_template
+)
+{
+	ConstructFoyerModelRenderObject(p_object, NULL, p_type, p_template);
+	p_object->m_vtable = &g_explosionBoulderObjectDispatch.m_object;
+	*(const void**) ((LegoU8*) p_object + 0x58) = &g_explosionBoulderLifecycleDispatch;
+	return p_object;
+}
+
+// FUNCTION: LEGORACERS2 0x00473b30
+ExplosionElement* ExplosionPool::Get(LegoS32 p_index)
+{
+	if (p_index >= m_count) {
+		return NULL;
+	}
+	return (ExplosionElement*) ((LegoU8*) m_elements + m_stride * p_index);
+}
+
+// Retail also runs the corners' empty constructor through the compiler's array
+// constructor helper (0x00401020).
+// STUB: LEGORACERS2 0x00473b80
+ExplosionQuadSet::ExplosionQuadSet()
+{
+	for (LegoS32 index = 0; index < 0x18; index++) {
+		m_quads[index].m_unk0x00 = 2;
+		m_quads[index].m_unk0x08 = 0;
+	}
+	m_vtable = &g_explosionQuadSetDispatch;
+}
+
+// STUB: LEGORACERS2 0x00473be0
+ExplosionBoulder::ExplosionBoulder()
+{
+	m_inUse = 0;
+	m_vtable = &g_explosionBoulderDispatch;
+}

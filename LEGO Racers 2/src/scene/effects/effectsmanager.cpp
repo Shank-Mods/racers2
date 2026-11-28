@@ -11,7 +11,6 @@ void __fastcall SecondaryFxManagerDraw(GameObject*, void*);     // 479030, an em
 struct CharacterCollisionParticleManager;
 void __fastcall ClearCharacterCollisionParticles(CharacterCollisionParticleManager*, void*); // 4707c0
 // Unfinished boundaries; see controllerdeferred.cpp.
-void __fastcall InitializeEffectExplosions(void*, void*);  // 473250
 
 GameObject* __fastcall EffectsManagerDestroy(GameObject*, void*, LegoU32);
 void __fastcall EffectsManagerInitialize(GameObject*, void*);
@@ -108,7 +107,7 @@ void EffectsManager::Initialize()
 		m_explosions = new (AllocateHeapMemory(sizeof(EffectExplosions))) EffectExplosions;
 	}
 	GameObject::Initialize();
-	InitializeEffectExplosions(m_explosions, NULL);
+	m_explosions->Initialize();
 	m_skidmarks->Reset();
 	m_iceCracks->Reset();
 	m_furrows->Reset();

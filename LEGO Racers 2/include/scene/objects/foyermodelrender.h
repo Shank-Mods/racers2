@@ -2,8 +2,19 @@
 #define LR2_FOYERMODELRENDER_H
 
 #include "game/objects/gamemanager.h"
+#include "physics/dynamics/physicallifecycle.h"
 
-struct PhysicalLifecycleState;
+// Construction parameters of a physical model object.
+struct FoyerModelRenderTemplate {
+	GameObjectTemplate m_base;
+	PhysicalLifecycleParameters m_physical; // 0x34
+	LegoChar m_path[128];                   // 0x6c
+	LegoU32 m_childFlags;                   // 0xec
+};
+DECOMP_SIZE_ASSERT(FoyerModelRenderTemplate, 0xf0);
+DECOMP_STATIC_ASSERT(offsetof(FoyerModelRenderTemplate, m_physical) == 0x34);
+DECOMP_STATIC_ASSERT(offsetof(FoyerModelRenderTemplate, m_path) == 0x6c);
+DECOMP_STATIC_ASSERT(offsetof(FoyerModelRenderTemplate, m_childFlags) == 0xec);
 
 struct FoyerModelRenderDispatch {
 	GameObjectDispatchView m_object;

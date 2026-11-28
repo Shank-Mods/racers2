@@ -190,18 +190,33 @@ Roughly from smallest to largest:
   `GeyserObject::Initialise`, four textures), the firework objects
   (constructor and `FireWork::Initialise`, which registers five sounds and
   loads the ember texture), the flare system (`0x00476f30`, `0x004770d0`,
-  three textures) and the flame trail constructor. The game now stops at
-  `0x00475ce0`, `EffectFlameTrails::Initialise` (about 770 bytes: a material
-  record built in line, eight `rageflame_0N.tga` textures and a draw packet
-  with 0x30 vertices and 0xb4 indices). After it only
-  `ExplosionManager::Initialise` (`0x00473250`, 2,128 bytes) remains in the
-  effects setup; then `0x0048fea0` (weapons setup).
+  three textures), the flame trail system (constructor,
+  `EffectFlameTrails::Initialise` at `0x00475ce0` and `Reset`), and the
+  explosion manager (`scene/effects/effectexplosions.cpp`:
+  `ExplosionManager::Initialise` at `0x00473250`, its seven element pools, the
+  flash overlay sprite, fifteen ring textures and 32 boulder model objects
+  with their "Lava Fire" sound). The effects manager setup now runs to
+  completion and the game stops at `0x0048fea0`, the weapons manager setup
+  (calls `WeaponsManager::CreateAllWeaponsForThisGame` at `0x00490290`).
+- What "effects" still lacks: nothing beyond setup is recovered. The effects
+  manager's remove, update and draw slots (`0x00470f50`, `0x00471080`,
+  `0x00471100`) and slots +0x04..+0x10 of every effect system and explosion
+  element are guards, as are the boulder object's draw slot (`0x00472d60`),
+  its slot +0x34 (`0x00472e20`) and its physical-state slot +0x3c
+  (`0x00473ae0`). The boulder object's two tables are built at start-up by
+  copying the foyer model tables and replacing those three slots; retail has
+  them as constant data and also differs in two slots that hold `0x00403900`.
+- `EffectExplosions::Initialize` (26%) is a behavioural draft like
+  `FireWork::Initialize`: retail keeps the boulder template, sound name and
+  sound path as function-local statics (`0x00571cb8`-`0x00571e3f`, guard byte
+  `0x00571cac`) and writes the seven pool set-ups in line.
 - `FireWork::Initialize` is a behavioural draft, not a match attempt: retail
   keeps five paths and five sound templates as function-local statics
   (`0x00571e60`-`0x00572687`) and fills them in line; the draft uses one
   helper. More addresses missing from the inventory turned up as slot-0
   targets: `0x00470140`, `0x00474350`, `0x00475ce0`, `0x00476f70`,
-  `0x004775a0`.
+  `0x004775a0`, `0x00471b80`, `0x00472110`, `0x00472d60`, `0x00472e20`,
+  `0x00472e30`.
 - Datacmp is now **28**: `g_collisionSfxManagerDispatch` (`0x00531120`) is a
   newly labelled dispatch table and differs the way every labelled dispatch
   table does (the rebuild's slots are bridge functions).
@@ -233,7 +248,8 @@ Roughly from smallest to largest:
   The guards append their address to `%TEMP%\lr2-unfinished.log`;
   `tools/fork/run_game.ps1` launches the rebuild correctly and records its
   exit code; `tools/fork/disasm.py` prints a named disassembly of any original
-  function; `tools/fork/vtable.py` lists a dispatch table's slots with their
+  function; `tools/fork/sync_docs.py` rewrites the progress table and headline
+  counts from the last report; `tools/fork/vtable.py` lists a dispatch table's slots with their
   recovery status; the guard also logs the stack's code addresses, which
   `tools/fork/resolve_stack.py` names from the linker map.
 - About 40 placeholders on the New Game path; the PS2 map identifies 28 of

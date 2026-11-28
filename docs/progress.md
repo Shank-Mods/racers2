@@ -4,8 +4,8 @@ Matching work is **paused at the user's request** on 2026-10-20. The latest batc
 promoted **213 STUBs** (195 exact, 18 reviewed near matches) and recovered one
 additional exact helper. No game runs were performed for these batches.
 
-Both 465-unit SP5 builds agree on all **2,814 measured scores and statuses**:
-**935 exact functions, 48 reviewed near matches and 1,831 STUB reconstructions**.
+Both 465-unit SP5 builds agree on all **2,824 measured scores and statuses**:
+**936 exact functions, 48 reviewed near matches and 1,840 STUB reconstructions**.
 All 619 previously implemented functions retain their raw accuracy or improve.
 Forty-seven complete folded aliases, twelve dispatch inventories per build
 (including 1,321 scene pointers), 307 input-format records and 29 tooling/library
@@ -15,9 +15,9 @@ tests pass. Source STUBs without a separate matched report row remain unimplemen
 and **5,647 bodies**, for console, JSON, HTML and SVG coverage:
 
 ```text
-Implemented:  14.87%  (983 / 6612)
+Implemented:  14.88%  (984 / 6612)
 Accuracy:     99.84%
-Progress:     14.84%
+Progress:     14.86%
 ```
 
 The inventory includes linked libraries and compiler helpers; external imports
@@ -63,9 +63,9 @@ measure runtime completeness.
 | `0x00403a30` | `CarDisplayNameRemove` | 92.31% | Work in progress |
 | `0x00403a50` | `CarDisplayNameUpdate` | 59.80% | Work in progress |
 | `0x00403bf0` | `CarDisplayNameDraw` | 19.91% | Work in progress |
-| `0x00403d10` | `?PrepareCarDisplayObject@?%C:\Users\lab2\Documents\Claude\LR2 Decomp\racers2\LEGO Racers 2\include\frontend/preview/cardisplay.h1484316549@@YAXPAUGameObject@@@Z` | 48.65% | Work in progress |
-| `0x00403d50` | `?MarkCarDisplayObjectForRemoval@?%C:\Users\lab2\Documents\Claude\LR2 Decomp\racers2\LEGO Racers 2\include\frontend/preview/cardisplay.h1484316549@@YAXPAUGameObject@@@Z` | 0.00% | Work in progress |
-| `0x00403db0` | `?UpdateCarDisplayRemovalState@?%C:\Users\lab2\Documents\Claude\LR2 Decomp\racers2\LEGO Racers 2\include\frontend/preview/cardisplay.h1484316549@@YAXPAUGameObject@@@Z` | 40.91% | Work in progress |
+| `0x00403d10` | `?PrepareCarDisplayObject@?%C:\Users\lab2\Documents\Claude\LR2 Decomp\racers2\LEGO Racers 2\include\frontend/preview/cardisplay.h518215092@@YAXPAUGameObject@@@Z` | 48.65% | Work in progress |
+| `0x00403d50` | `?MarkCarDisplayObjectForRemoval@?%C:\Users\lab2\Documents\Claude\LR2 Decomp\racers2\LEGO Racers 2\include\frontend/preview/cardisplay.h518215092@@YAXPAUGameObject@@@Z` | 0.00% | Work in progress |
+| `0x00403db0` | `?UpdateCarDisplayRemovalState@?%C:\Users\lab2\Documents\Claude\LR2 Decomp\racers2\LEGO Racers 2\include\frontend/preview/cardisplay.h518215092@@YAXPAUGameObject@@@Z` | 40.91% | Work in progress |
 | `0x00403fa0` | `CarDisplayNameTargetDestroy` | 0.00% | Work in progress |
 | `0x00403fd0` | `CreateCarDisplayNameObject` | 21.25% | Work in progress |
 | `0x00404100` | `Vector3::SetValues` | 100.00% | Verified exact |
@@ -123,7 +123,7 @@ measure runtime completeness.
 | `0x00406f60` | `RegisterGameControllerExit` | 100.00% | Verified exact |
 | `0x00406f70` | `DestroyGameControllerAtExit` | 100.00% | Verified exact |
 | `0x00406f90` | `InitializeGameLocalizationPath` | 27.27% | Work in progress |
-| `0x00406fa0` | `GameController::GameController` | 21.43% | Work in progress |
+| `0x00406fa0` | `GameController::GameController` | 22.14% | Work in progress |
 | `0x004071a0` | `GameControllerScore::Initialize` | 100.00% | Verified exact |
 | `0x004071c0` | `GameControllerAllocationSize` | 100.00% | Verified exact |
 | `0x004071d0` | `DeleteGameController` | 100.00% | Verified exact |
@@ -208,7 +208,7 @@ measure runtime completeness.
 | `0x0040ed50` | `GetRaceStartPositionSize` | 100.00% | Verified exact |
 | `0x00410380` | `GetScreenPrinterSize` | 100.00% | Verified exact |
 | `0x004109c0` | `InitializeFoyerSceneNames` | 23.08% | Work in progress |
-| `0x00410a30` | `StorySession::Reset` | 79.35% | Work in progress |
+| `0x00410a30` | `StorySession::Reset` | 81.52% | Work in progress |
 | `0x00410b60` | `SetSecondarySessionName` | 100.00% | Verified exact |
 | `0x00410b80` | `SetSecondarySessionCharacter` | 100.00% | Verified exact |
 | `0x00410bc0` | `SetSecondarySessionCar` | 100.00% | Verified exact |
@@ -422,7 +422,8 @@ measure runtime completeness.
 | `0x0041dbf0` | `PushMenuManagerActionState` | 6.90% | Work in progress |
 | `0x0041dcc0` | `PopSecondaryMenuActions` | 59.38% | Work in progress |
 | `0x0041dd30` | `PopMenuManagerAction` | 40.00% | Work in progress |
-| `0x0041dd80` | `ResetSecondaryMenuAction` | 82.76% | Work in progress |
+| `0x0041dd50` | `BeginMenuManagerMode` | 84.21% | Work in progress |
+| `0x0041dd80` | `ResetSecondaryMenuAction` | 89.66% | Work in progress |
 | `0x0041ddb0` | `RestoreMenuManagerAction` | 27.03% | Work in progress |
 | `0x0041de40` | `CanMenuCancel` | 100.00% | Verified exact |
 | `0x0041de70` | `BeginMenuTransition` | 80.00% | Work in progress |
@@ -535,7 +536,7 @@ measure runtime completeness.
 | `0x00427970` | `ApplySavedAudioQuality` | 76.92% | Work in progress |
 | `0x004279b0` | `SecondaryManager::BeginStartup` | 69.57% | Work in progress |
 | `0x00427a00` | `SecondaryManager::Update` | 65.70% | Work in progress |
-| `0x00427d90` | `EnterSecondaryManagerMode` | 88.89% | Work in progress |
+| `0x00427d90` | `EnterSecondaryManagerMode` | 93.33% | Work in progress |
 | `0x00427df0` | `SecondaryManager::EnterMainMenu` | 94.74% | Work in progress |
 | `0x00427e40` | `SelectSecondaryManagerChoice` | 93.33% | Work in progress |
 | `0x00427eb0` | `SecondaryManager::UpdateMenuMode` | 42.25% | Work in progress |
@@ -757,6 +758,7 @@ measure runtime completeness.
 | `0x00439b50` | `SetSecondaryObjectEnabled` | 62.07% | Work in progress |
 | `0x0043a2f0` | `FoyerManager::FoyerManager` | 27.91% | Work in progress |
 | `0x0043a390` | `FoyerManagerDestroy` | 72.00% | Work in progress |
+| `0x0043a3c0` | `GameObjectBaseInitialize` | 100.00% | Work in progress |
 | `0x0043a410` | `FUN_0043a410` | 100.00% | Verified exact |
 | `0x0043a420` | `FUN_0043a420` | 100.00% | Verified exact |
 | `0x0043a480` | `FoyerManagerUpdate` | 24.83% | Work in progress |
@@ -1131,20 +1133,29 @@ measure runtime completeness.
 | `0x00470c80` | `EffectsManager::EffectsManager` | 61.54% | Work in progress |
 | `0x00470cb0` | `EffectsManagerDestroy` | 100.00% | Verified exact |
 | `0x00470cd0` | `EffectsManager::~EffectsManager` | 50.00% | Work in progress |
-| `0x00470ce0` | `EffectsManager::Initialize` | 72.84% | Work in progress |
+| `0x00470ce0` | `EffectsManager::Initialize` | 73.00% | Work in progress |
 | `0x00470f50` | `EffectsManagerRemove` | 0.00% | Work in progress |
 | `0x00471080` | `EffectsManagerUpdate` | 0.00% | Work in progress |
 | `0x00471100` | `EffectsManagerDraw` | 0.00% | Work in progress |
 | `0x00471180` | `FUN_00471180` | 100.00% | Verified exact |
+| `0x00471450` | `ExplosionParticleBurst::Initialize` | 59.46% | Work in progress |
+| `0x00472c80` | `ExplosionBoulder::SetActive` | 44.96% | Work in progress |
 | `0x004731f0` | `EffectExplosions::EffectExplosions` | 100.00% | Verified exact |
-| `0x00473250` | `InitializeEffectExplosions` | 0.00% | Work in progress |
+| `0x00473210` | `EffectExplosions::ResetPool` | 15.00% | Work in progress |
+| `0x00473250` | `EffectExplosions::Initialize` | 26.37% | Work in progress |
+| `0x00473aa0` | `ExplosionElement::ExplosionElement` | 75.00% | Work in progress |
+| `0x00473ab0` | `ConstructExplosionBoulderObject` | 75.86% | Work in progress |
+| `0x00473ae0` | `ExplosionBoulderLifecycleSlot0x3c` | 0.00% | Work in progress |
 | `0x00473b10` | `DestroyFoyerModelRenderObject` | 95.65% | Reviewed near match |
+| `0x00473b30` | `ExplosionPool::Get` | 100.00% | Verified exact |
+| `0x00473b80` | `ExplosionQuadSet::ExplosionQuadSet` | 7.14% | Work in progress |
+| `0x00473be0` | `ExplosionBoulder::ExplosionBoulder` | 11.76% | Work in progress |
 | `0x00474330` | `FireWork::FireWork` | 40.00% | Work in progress |
 | `0x00475a50` | `EffectFireworks::EffectFireworks` | 100.00% | Verified exact |
 | `0x00475ab0` | `EffectFireworks::Initialize` | 85.71% | Work in progress |
 | `0x00475b80` | `SetControllerBodyInputEnabled` | 48.28% | Work in progress |
 | `0x00475c90` | `EffectFlameTrails::EffectFlameTrails` | 6.90% | Work in progress |
-| `0x00476040` | `EffectFlameTrails::Reset` | 7.41% | Work in progress |
+| `0x00476040` | `EffectFlameTrails::Reset` | 12.90% | Work in progress |
 | `0x004766c0` | `AddCharacterFootstepTrail` | 15.48% | Work in progress |
 | `0x004767c0` | `StartCharacterFootstepTrail` | 36.32% | Work in progress |
 | `0x00476a90` | `ExtendCharacterFootstepTrail` | 29.67% | Work in progress |
@@ -1408,7 +1419,7 @@ measure runtime completeness.
 | `0x0049b340` | `SetControllerSceneProgressRange` | 0.00% | Work in progress |
 | `0x0049b4d0` | `RemoveControllerSceneStackObjects` | 33.33% | Work in progress |
 | `0x0049b5d0` | `Application::LoadDisplayConfig` | 66.67% | Work in progress |
-| `0x0049b780` | `Application::SaveDisplayConfig` | 95.17% | Work in progress |
+| `0x0049b780` | `Application::SaveDisplayConfig` | 94.48% | Work in progress |
 | `0x0049b930` | `OnSavedDisplayConfigExit` | 100.00% | Verified exact |
 | `0x0049c460` | `FUN_0049c460` | 100.00% | Verified exact |
 | `0x004a2130` | `CharBuffer24::CharBuffer24(char const *)` | 100.00% | Verified exact |
@@ -1561,7 +1572,7 @@ measure runtime completeness.
 | `0x004a6f00` | `PhysicalLifecycleState::GetParentVelocityAtOffset` | 84.62% | Work in progress |
 | `0x004a6ff0` | `PhysicalLifecycleState::GetWorldRotation` | 95.00% | Reviewed near match |
 | `0x004a7030` | `LifecycleWorldRotationExit` | 100.00% | Verified exact |
-| `0x004a7040` | `PhysicalLifecycleState::GetWorldOrientation` | 95.08% | Reviewed near match |
+| `0x004a7040` | `PhysicalLifecycleState::GetWorldOrientation` | 98.36% | Reviewed near match |
 | `0x004a70b0` | `LifecycleWorldOrientationExit` | 100.00% | Verified exact |
 | `0x004a70c0` | `PhysicalLifecycleState::SetWorldPosition` | 57.50% | Work in progress |
 | `0x004a7130` | `PhysicalLifecycleState::SetWorldOrientation` | 52.31% | Work in progress |
@@ -2825,12 +2836,11 @@ measure runtime completeness.
 | `0x00508290` | `CollectXAxisCandidates` | 8.33% | Work in progress |
 | `0x00508330` | `SpatialAxisIndex::InsertFirst` | 4.82% | Work in progress |
 | `0x005083e0` | `SpatialAxisIndex::InsertSecond` | 4.82% | Work in progress |
-| `0x005084b0` | `SpatialGridCell::Initialize` | 40.00% | Work in progress |
 | `0x005084c0` | `SpatialGridCell::Insert` | 100.00% | Verified exact |
 | `0x005084e0` | `SpatialGridCell::Remove` | 100.00% | Verified exact |
 | `0x00508500` | `StaticSpatialGrid::GetCell` | 100.00% | Verified exact |
 | `0x00508520` | `CollectGridCollisionCandidates` | 20.31% | Work in progress |
-| `0x00508690` | `StaticSpatialGrid::StaticSpatialGrid` | 71.07% | Work in progress |
+| `0x00508690` | `StaticSpatialGrid::StaticSpatialGrid` | 69.42% | Work in progress |
 | `0x00508740` | `StaticSpatialGrid::Insert` | 28.26% | Work in progress |
 | `0x00508840` | `StaticSpatialGrid::Remove` | 88.89% | Work in progress |
 | `0x00508890` | `StaticSpatialGrid::Update` | 100.00% | Verified exact |

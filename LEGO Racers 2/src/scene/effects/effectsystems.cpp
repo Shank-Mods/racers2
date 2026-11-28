@@ -192,19 +192,6 @@ LegoBool32 EffectDustPuffs::IsInitialized()
 	return m_texture != -1;
 }
 
-// FUNCTION: LEGORACERS2 0x004731f0
-EffectExplosions::EffectExplosions()
-{
-	m_unk0x00 = 0;
-	m_entries[0].m_unk0x00 = 0;
-	m_entries[1].m_unk0x00 = 0;
-	m_entries[2].m_unk0x00 = 0;
-	m_entries[3].m_unk0x00 = 0;
-	m_entries[4].m_unk0x00 = 0;
-	m_entries[5].m_unk0x00 = 0;
-	m_entries[6].m_unk0x00 = 0;
-}
-
 // STUB: LEGORACERS2 0x00474330
 FireWork::FireWork()
 {

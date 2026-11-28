@@ -3,6 +3,7 @@
 
 #include "decomp.h"
 #include "math/vector3.h"
+#include "scene/effects/effectexplosions.h"
 #include "types.h"
 
 #include <stddef.h>
@@ -296,21 +297,6 @@ struct EffectFlameTrails {
 };
 DECOMP_SIZE_ASSERT(EffectFlameTrails, 0x4440);
 extern const EffectSystemDispatch g_effectFlameTrailsDispatch;
-
-// EffectsManager +0x64 (PS2 ExplosionManager). Only the constructor's stores
-// are known.
-struct EffectExplosions {
-	EffectExplosions();
-
-	LegoU32 m_unk0x00;                // 0x00
-	undefined m_unk0x04[0x0c - 0x04]; // 0x04
-	struct Entry {
-		LegoU32 m_unk0x00;
-		undefined m_unk0x04[0x0c];
-	} m_entries[7];                   // 0x0c
-	undefined m_unk0x7c[0xd0 - 0x7c]; // 0x7c
-};
-DECOMP_SIZE_ASSERT(EffectExplosions, 0xd0);
 
 LegoBool32 __cdecl IsEffectQuadCountPowerOfTwo(LegoS32 p_count);
 
