@@ -1,0 +1,327 @@
+#include "core/debug/diagnostics.h"
+#include "math/matrix3.h"
+#include "math/quaternion.h"
+#include "math/vector3.h"
+#include "physics/collision/collisionproxy.h"
+
+#include <math.h>
+
+__declspec(noreturn) void ReportUnfinishedFunction(LegoU32 p_originalAddress);
+
+// The shapes of a collision model, as the bounds code reads them. This is the
+// part of CollisionModelView from +0x04 on.
+struct CollisionBox {
+	Vector3* GetMinimum(Vector3* p_result) const;
+	Vector3* GetMaximum(Vector3* p_result) const;
+
+	Vector3 m_center;      // 0x00
+	Vector3 m_axes[3];     // 0x0c, one axis per row
+	Vector3 m_halfExtents; // 0x30
+};
+DECOMP_SIZE_ASSERT(CollisionBox, 0x3c);
+
+struct CollisionSphere {
+	Vector3 m_center;  // 0x00
+	LegoFloat m_radius; // 0x0c
+	undefined4 m_unk0x10;
+};
+DECOMP_SIZE_ASSERT(CollisionSphere, 0x14);
+
+struct CollisionShapeSet {
+	Vector3* GetMinimum(Vector3* p_result);
+	Vector3* GetMaximum(Vector3* p_result);
+
+	void* m_unk0x00;            // 0x00, has a centre at +0x18 and half extents at +0x24
+	void* m_unk0x04;            // 0x04, queried through 0x004faf20 / 0x004faf40
+	CollisionSphere* m_spheres; // 0x08
+	CollisionBox* m_boxes;      // 0x0c
+	LegoS32 m_sphereCount;      // 0x10
+	LegoS32 m_boxCount;         // 0x14
+	LegoFloat m_radius;         // 0x18, bounding radius about the origin
+	Vector3 m_minimum;          // 0x1c
+	Vector3 m_maximum;          // 0x28
+};
+
+void __cdecl MinimizeCollisionVector(Vector3* p_result, const Vector3* p_other);
+void __cdecl MaximizeCollisionVector(Vector3* p_result, const Vector3* p_other);
+void __fastcall SetQuaternionFromTwoVectors(Quaternion*, void*, const Vector3*, const Vector3*);
+
+// STUB: LEGORACERS2 0x004a5290
+void __fastcall SetMatrixFromTwoVectors(Matrix3* p_result, void*, const Vector3* p_from, const Vector3* p_to)
+{
+	Quaternion rotation;
+	SetQuaternionFromTwoVectors(&rotation, NULL, p_from, p_to);
+	p_result->FUN_004a4d30(&rotation.m_x);
+}
+
+// Turns p_from onto p_to: half-angle quaternion about their cross product.
+// Opposite vectors use an axis perpendicular to p_from instead.
+// STUB: LEGORACERS2 0x004a5b90
+void __fastcall SetQuaternionFromTwoVectors(Quaternion* p_result, void*, const Vector3* p_from, const Vector3* p_to)
+{
+	LegoFloat cosine = p_from->m_x * p_to->m_x + p_to->m_z * p_from->m_z + p_to->m_y * p_from->m_y;
+	LegoFloat half = (cosine + 1.0f) * 0.5f;
+	LegoFloat w = (LegoFloat) sqrt(half);
+	LegoFloat scale = (LegoFloat) sqrt(1.0f - half);
+	Vector3 axis;
+	if (cosine < -0.999f) {
+		axis.m_z = 0.0f - p_from->m_x;
+		axis.m_x = p_from->m_z - 0.0f;
+		axis.m_y = 0.0f - 0.0f;
+		if (axis.m_z * axis.m_z + axis.m_y * axis.m_y + axis.m_x * axis.m_x < 0.001f) {
+			axis.m_z = p_from->m_y - 0.0f;
+			axis.m_x = 0.0f - 0.0f;
+			axis.m_y = 0.0f - p_from->m_z;
+		}
+	}
+	else {
+		axis.m_z = p_from->m_x * p_to->m_y - p_to->m_x * p_from->m_y;
+		axis.m_x = p_to->m_z * p_from->m_y - p_to->m_y * p_from->m_z;
+		axis.m_y = p_to->m_x * p_from->m_z - p_from->m_x * p_to->m_z;
+	}
+	if (scale < 0.00001f) {
+		axis.m_x = 0.0f;
+		axis.m_y = 0.0f;
+		axis.m_z = 0.0f;
+	}
+	else {
+		axis.Normalize();
+	}
+	p_result->m_w = w;
+	p_result->m_x = axis.m_x * scale;
+	p_result->m_y = axis.m_y * scale;
+	p_result->m_z = axis.m_z * scale;
+}
+
+// Reshapes the first box of the proxy's model into a beam: centred on
+// p_origin, its long axis along p_direction with half length p_length, and no
+// thickness. Then recomputes the proxy's complexity word, the model's bounds
+// (bounding radius about the origin, minimum, maximum) and re-indexes the
+// proxy. Sets the high bit of the transform index.
+// STUB: LEGORACERS2 0x004d8460
+void __fastcall SetCollisionProxyBeam(
+	CollisionProxy* p_proxy,
+	void*,
+	const Vector3* p_origin,
+	const Vector3* p_direction,
+	LegoFloat p_length
+)
+{
+	CollisionShapeSet* shapes = (CollisionShapeSet*) ((LegoU8*) p_proxy->m_model + 4);
+	CollisionBox* box = shapes->m_boxes;
+	Vector3 forward;
+	forward.m_x = 1.0f;
+	forward.m_y = 0.0f;
+	forward.m_z = 0.0f;
+	Matrix3 rotation;
+	SetMatrixFromTwoVectors(&rotation, NULL, &forward, p_direction);
+	box->m_axes[0].m_x = rotation.m_values[0][0];
+	box->m_axes[0].m_y = rotation.m_values[1][0];
+	box->m_axes[0].m_z = rotation.m_values[2][0];
+	box->m_axes[1].m_x = rotation.m_values[0][1];
+	box->m_axes[1].m_y = rotation.m_values[1][1];
+	box->m_axes[1].m_z = rotation.m_values[2][1];
+	box->m_axes[2].m_x = rotation.m_values[0][2];
+	box->m_axes[2].m_y = rotation.m_values[1][2];
+	box->m_axes[2].m_z = rotation.m_values[2][2];
+	box->m_center = *p_origin;
+	box->m_halfExtents.m_x = p_length;
+	box->m_halfExtents.m_y = 0.0f;
+	box->m_halfExtents.m_z = 0.0f;
+
+	LegoU32 complexity = 0;
+	p_proxy->m_complexity = 0;
+	if (p_proxy->m_model != NULL) {
+		if ((p_proxy->m_transformIndex & 0x80000000) == 0) {
+			if (shapes->m_unk0x04 != NULL) {
+				p_proxy->m_complexity = 100000000;
+			}
+			if (shapes->m_unk0x00 != NULL) {
+				p_proxy->m_complexity += 100000;
+			}
+			complexity = p_proxy->m_complexity + shapes->m_sphereCount;
+			p_proxy->m_complexity = complexity;
+			complexity += shapes->m_boxCount * 8;
+		}
+		p_proxy->m_complexity = complexity;
+	}
+
+	Vector3 scratch;
+	Vector3 maximum = *shapes->GetMaximum(&scratch);
+	Vector3 minimum = *((CollisionShapeSet*) ((LegoU8*) p_proxy->m_model + 4))->GetMinimum(&scratch);
+	Vector3 center;
+	center.m_x = maximum.m_x + minimum.m_x;
+	center.m_y = maximum.m_y + minimum.m_y;
+	center.m_z = maximum.m_z + minimum.m_z;
+	center.Scale(0.5f);
+	Vector3 half = maximum;
+	half.Subtract(&minimum);
+	half.Scale(0.5f);
+
+	// The bounding radius is the farthest of the box's eight corners from the
+	// origin.
+	Vector3 signs[8];
+	signs[0].SetValues(-1.0f, -1.0f, -1.0f);
+	signs[1].SetValues(1.0f, -1.0f, -1.0f);
+	signs[2].SetValues(-1.0f, 1.0f, -1.0f);
+	signs[3].SetValues(1.0f, 1.0f, -1.0f);
+	signs[4].SetValues(-1.0f, -1.0f, 1.0f);
+	signs[5].SetValues(1.0f, -1.0f, 1.0f);
+	signs[6].SetValues(-1.0f, 1.0f, 1.0f);
+	signs[7].SetValues(1.0f, 1.0f, 1.0f);
+	LegoFloat radiusSquared = -1000000.0f;
+	for (LegoS32 index = 0; index < 8; index++) {
+		Vector3 corner = center;
+		corner.m_x = half.m_x * signs[index].m_x + corner.m_x;
+		corner.m_y = half.m_y * signs[index].m_y + corner.m_y;
+		corner.m_z = half.m_z * signs[index].m_z + corner.m_z;
+		LegoFloat distanceSquared = corner.Dot(&corner);
+		if (distanceSquared > radiusSquared) {
+			radiusSquared = distanceSquared;
+		}
+	}
+	shapes = (CollisionShapeSet*) ((LegoU8*) p_proxy->m_model + 4);
+	shapes->m_radius = (LegoFloat) sqrt(radiusSquared);
+	shapes->m_minimum = minimum;
+	shapes->m_maximum = maximum;
+
+	// The word at proxy +0x44 is -1 while the proxy is not in the spatial index.
+	if (*(LegoS32*) ((LegoU8*) p_proxy + 0x44) != -1) {
+		p_proxy->DetachFromIndex();
+		p_proxy->AttachToIndex();
+	}
+	p_proxy->m_transformIndex |= 0x80000000;
+}
+
+// Keeps the smaller of each component in p_result.
+// FUNCTION: LEGORACERS2 0x004f9170
+void __cdecl MinimizeCollisionVector(Vector3* p_result, const Vector3* p_other)
+{
+	if (p_other->m_x < p_result->m_x) {
+		p_result->m_x = p_other->m_x;
+	}
+	if (p_other->m_y < p_result->m_y) {
+		p_result->m_y = p_other->m_y;
+	}
+	if (p_other->m_z < p_result->m_z) {
+		p_result->m_z = p_other->m_z;
+	}
+}
+
+// Keeps the larger of each component in p_result.
+// FUNCTION: LEGORACERS2 0x004f91b0
+void __cdecl MaximizeCollisionVector(Vector3* p_result, const Vector3* p_other)
+{
+	if (p_other->m_x > p_result->m_x) {
+		p_result->m_x = p_other->m_x;
+	}
+	if (p_other->m_y > p_result->m_y) {
+		p_result->m_y = p_other->m_y;
+	}
+	if (p_other->m_z > p_result->m_z) {
+		p_result->m_z = p_other->m_z;
+	}
+}
+
+// The lowest corner of the axis-aligned box around every shape. The object at
+// +0x04 contributes through 0x004faf20, which is not recovered: a model that
+// has one stops the game.
+// STUB: LEGORACERS2 0x004f91f0
+Vector3* CollisionShapeSet::GetMinimum(Vector3* p_result)
+{
+	Vector3 minimum;
+	minimum.m_x = 100000000.0f;
+	minimum.m_y = 100000000.0f;
+	minimum.m_z = 100000000.0f;
+	Vector3 corner;
+	LegoS32 index;
+	for (index = 0; index < m_sphereCount; index++) {
+		const CollisionSphere* sphere = &m_spheres[index];
+		corner.m_x = sphere->m_center.m_x - sphere->m_radius;
+		corner.m_y = sphere->m_center.m_y - sphere->m_radius;
+		corner.m_z = sphere->m_center.m_z - sphere->m_radius;
+		MinimizeCollisionVector(&minimum, &corner);
+	}
+	for (index = 0; index < m_boxCount; index++) {
+		MinimizeCollisionVector(&minimum, m_boxes[index].GetMinimum(&corner));
+	}
+	if (m_unk0x00 != NULL) {
+		const Vector3* center = (const Vector3*) ((LegoU8*) m_unk0x00 + 0x18);
+		const Vector3* extents = (const Vector3*) ((LegoU8*) m_unk0x00 + 0x24);
+		corner.m_x = center->m_x - extents->m_x;
+		corner.m_y = center->m_y - extents->m_y;
+		corner.m_z = center->m_z - extents->m_z;
+		MinimizeCollisionVector(&minimum, &corner);
+	}
+	if (m_unk0x04 != NULL) {
+		ReportUnfinishedFunction(0x004faf20);
+	}
+	*p_result = minimum;
+	return p_result;
+}
+
+// The highest corner; see GetMinimum. The object at +0x04 contributes through
+// 0x004faf40.
+// STUB: LEGORACERS2 0x004f9340
+Vector3* CollisionShapeSet::GetMaximum(Vector3* p_result)
+{
+	Vector3 maximum;
+	maximum.m_x = -100000000.0f;
+	maximum.m_y = -100000000.0f;
+	maximum.m_z = -100000000.0f;
+	Vector3 corner;
+	LegoS32 index;
+	for (index = 0; index < m_sphereCount; index++) {
+		const CollisionSphere* sphere = &m_spheres[index];
+		corner.m_x = sphere->m_center.m_x + sphere->m_radius;
+		corner.m_y = sphere->m_center.m_y + sphere->m_radius;
+		corner.m_z = sphere->m_center.m_z + sphere->m_radius;
+		MaximizeCollisionVector(&maximum, &corner);
+	}
+	for (index = 0; index < m_boxCount; index++) {
+		MaximizeCollisionVector(&maximum, m_boxes[index].GetMaximum(&corner));
+	}
+	if (m_unk0x00 != NULL) {
+		const Vector3* center = (const Vector3*) ((LegoU8*) m_unk0x00 + 0x18);
+		const Vector3* extents = (const Vector3*) ((LegoU8*) m_unk0x00 + 0x24);
+		corner.m_x = center->m_x + extents->m_x;
+		corner.m_y = center->m_y + extents->m_y;
+		corner.m_z = center->m_z + extents->m_z;
+		MaximizeCollisionVector(&maximum, &corner);
+	}
+	if (m_unk0x04 != NULL) {
+		ReportUnfinishedFunction(0x004faf40);
+	}
+	*p_result = maximum;
+	return p_result;
+}
+
+// STUB: LEGORACERS2 0x00506a30
+Vector3* CollisionBox::GetMinimum(Vector3* p_result) const
+{
+	LegoFloat x = (LegoFloat) fabs(m_axes[0].m_x) * m_halfExtents.m_x + (LegoFloat) fabs(m_axes[2].m_x) * m_halfExtents.m_z +
+				  (LegoFloat) fabs(m_axes[1].m_x) * m_halfExtents.m_y;
+	LegoFloat y = (LegoFloat) fabs(m_axes[0].m_y) * m_halfExtents.m_x + (LegoFloat) fabs(m_axes[2].m_y) * m_halfExtents.m_z +
+				  (LegoFloat) fabs(m_axes[1].m_y) * m_halfExtents.m_y;
+	LegoFloat z = (LegoFloat) fabs(m_axes[0].m_z) * m_halfExtents.m_x + (LegoFloat) fabs(m_axes[2].m_z) * m_halfExtents.m_z +
+				  (LegoFloat) fabs(m_axes[1].m_z) * m_halfExtents.m_y;
+	p_result->m_x = m_center.m_x - x;
+	p_result->m_y = m_center.m_y - y;
+	p_result->m_z = m_center.m_z - z;
+	return p_result;
+}
+
+// STUB: LEGORACERS2 0x00506b90
+Vector3* CollisionBox::GetMaximum(Vector3* p_result) const
+{
+	LegoFloat x = (LegoFloat) fabs(m_axes[0].m_x) * m_halfExtents.m_x + (LegoFloat) fabs(m_axes[2].m_x) * m_halfExtents.m_z +
+				  (LegoFloat) fabs(m_axes[1].m_x) * m_halfExtents.m_y;
+	LegoFloat y = (LegoFloat) fabs(m_axes[0].m_y) * m_halfExtents.m_x + (LegoFloat) fabs(m_axes[2].m_y) * m_halfExtents.m_z +
+				  (LegoFloat) fabs(m_axes[1].m_y) * m_halfExtents.m_y;
+	LegoFloat z = (LegoFloat) fabs(m_axes[0].m_z) * m_halfExtents.m_x + (LegoFloat) fabs(m_axes[2].m_z) * m_halfExtents.m_z +
+				  (LegoFloat) fabs(m_axes[1].m_z) * m_halfExtents.m_y;
+	p_result->m_x = m_center.m_x + x;
+	p_result->m_y = m_center.m_y + y;
+	p_result->m_z = m_center.m_z + z;
+	return p_result;
+}

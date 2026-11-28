@@ -339,12 +339,11 @@ GameObject* __fastcall ConstructDiskSensor(void* p_storage, void*)
 	return sensor;
 }
 
-// The collision routine the sensor setup ends with (CollisionProxy method
-// taking two vectors and a length); see controllerdeferred.cpp.
-void __fastcall SetCollisionProxyUnk0x4d8460(CollisionProxy*, void*, const Vector3*, const Vector3*, LegoFloat);
+// Reshapes the sensor's collision box into a beam; see collisionshapes.cpp.
+void __fastcall SetCollisionProxyBeam(CollisionProxy*, void*, const Vector3*, const Vector3*, LegoFloat);
 
-// Sets the sensor up as a model object, hides it and gives its collision
-// proxy the vectors (0, 0, 0) and (0, -1, 0) with length 10.
+// Sets the sensor up as a model object, hides it and makes its collision
+// shape a beam from its origin pointing down with half length 10.
 // Retail 0x0048d600. Not annotated: the address is missing from the tracked function
 // inventory (see docs/fork-notes.md).
 void __fastcall InitializeDiskSensor(GameObject* p_sensor, void*)
@@ -368,7 +367,7 @@ void __fastcall InitializeDiskSensor(GameObject* p_sensor, void*)
 	origin.m_x = 0.0f;
 	origin.m_y = 0.0f;
 	origin.m_z = 0.0f;
-	SetCollisionProxyUnk0x4d8460(WeaponField<CollisionProxy*>(p_sensor, 0x60), NULL, &origin, &down, 10.0f);
+	SetCollisionProxyBeam(WeaponField<CollisionProxy*>(p_sensor, 0x60), NULL, &origin, &down, 10.0f);
 	p_sensor->m_flags = (p_sensor->m_flags & 0xffe03fff) | 0x2000;
 }
 

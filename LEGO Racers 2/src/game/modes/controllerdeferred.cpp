@@ -231,10 +231,3 @@ void __fastcall SetControllerSceneProgressRange(void*, void*, LegoFloat, LegoFlo
 	UnfinishedControllerFunction(0x0049b340);
 }
 
-// CollisionProxy method the disk sensor setup calls with two vectors and a
-// length (896 bytes).
-// STUB: LEGORACERS2 0x004d8460
-void __fastcall SetCollisionProxyUnk0x4d8460(CollisionProxy*, void*, const Vector3*, const Vector3*, LegoFloat)
-{
-	UnfinishedControllerFunction(0x004d8460);
-}
