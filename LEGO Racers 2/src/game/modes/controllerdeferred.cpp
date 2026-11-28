@@ -280,18 +280,3 @@ void __fastcall SetControllerSceneProgressRange(void*, void*, LegoFloat, LegoFlo
 	UnfinishedControllerFunction(0x0049b340);
 }
 
-// Renderer routine that builds the weapon pickup shell's draw packet.
-// STUB: LEGORACERS2 0x004be8d0
-void __fastcall BuildRendererShellPacket(
-	DisplayRenderer*,
-	void*,
-	RendererDrawPacketView**,
-	LegoS32,
-	LegoS32,
-	LegoS32,
-	LegoFloat,
-	LegoFloat
-)
-{
-	UnfinishedControllerFunction(0x004be8d0);
-}
