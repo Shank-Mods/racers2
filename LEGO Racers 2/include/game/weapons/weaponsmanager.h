@@ -6,8 +6,10 @@
 // An embedded helper of WeaponsManager with its own dispatch table. Two of
 // them sit at +0x220 (table 0x005341b8) and +0x2f8 (table 0x005341a4); the PS2
 // symbols name slot 0 of the first WeaponPickupBandRenderer::Initialise.
+typedef void(__fastcall* WeaponsManagerPartSlot)(void*, void*);
 struct WeaponsManagerDispatchedPart {
-	const void* m_vtable;
+	// Slot 0 sets the part up and slot 4 (+0x10) shuts it down.
+	const WeaponsManagerPartSlot* m_vtable;
 };
 
 // In-game owner of the weapons. Created by CreateInGameManagers and stored in
@@ -16,6 +18,10 @@ struct WeaponsManagerDispatchedPart {
 struct WeaponsManager : GameObject {
 	WeaponsManager(GameObjectTemplate* p_template);
 	~WeaponsManager();
+	void Initialize();
+	void Remove();
+	void CreateAllWeapons();
+	void DestroyAllWeapons();
 
 	LegoS32 m_weaponCount;                      // 0x58
 	GameObject* m_weapons[0x50];                // 0x5c, extent inferred from the next known field
