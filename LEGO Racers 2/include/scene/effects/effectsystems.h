@@ -26,6 +26,9 @@ struct EffectSystemDispatch {
 DECOMP_SIZE_ASSERT(EffectSystemDispatch, 0x14);
 typedef LegoU32(__fastcall* EffectUpdateSlot)(void*, void*);
 #define EFFECT_UPDATE_SLOT(p_slot) ((const EffectUpdateSlot*) (p_slot))
+// Table initialisers store update functions (which return a value) and the
+// one-argument slot +0x0c through these casts.
+#define EFFECT_SLOT(p_function) ((EffectSystemSlot) (p_function))
 
 extern const EffectSystemDispatch g_effectSmokeDispatch;
 extern const EffectSystemDispatch g_effectSparklesDispatch;
@@ -195,7 +198,8 @@ struct GeyserObject {
 	const EffectSystemDispatch* m_vtable; // 0x00
 	LegoFloat m_unk0x04;                  // 0x04, 4.0f
 	LegoU32 m_unk0x08;                    // 0x08
-	undefined m_unk0x0c[0x28 - 0x0c];     // 0x0c
+	Vector3 m_position;                   // 0x0c, used for the draw sort key
+	undefined m_unk0x18[0x28 - 0x18];     // 0x18
 	LegoU32 m_unk0x28;                    // 0x28
 	LegoU32 m_unk0x2c;                    // 0x2c
 	undefined m_unk0x30[0x38 - 0x30];     // 0x30

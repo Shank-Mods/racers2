@@ -30,6 +30,7 @@ void __fastcall ExplosionBoulderReset(void*, void*);
 void __fastcall ExplosionBoulderShutdown(void*, void*);
 void __fastcall ExplosionFlashReset(void*, void*);
 void __fastcall ExplosionFlashShutdown(void*, void*);
+LegoU32 __fastcall ExplosionFlashUpdate(void*, void*);
 LegoU32 __fastcall ExplosionElement0x08UpdateResult(void*, void*);
 extern FoyerSceneCirclePool g_foyerSceneCirclePool;
 // Unfinished boundaries; see controllerdeferred.cpp.
@@ -102,7 +103,7 @@ static const ExplosionElementDispatch g_explosionBoulderDispatch = {
 };
 static const ExplosionElementDispatch g_explosionFlashDispatch = {
 	&ExplosionFlashInitialize,
-	&UnfinishedExplosionElementSlot,
+	(ExplosionElementSlot) &ExplosionFlashUpdate,
 	&UnfinishedExplosionElementSlot,
 	EXPLOSION_ONE_ARGUMENT_NOOP,
 	&ExplosionFlashShutdown,
@@ -330,6 +331,23 @@ void __fastcall ExplosionFlashReset(void* p_object, void*)
 void __fastcall ExplosionFlashShutdown(void* p_object, void*)
 {
 	((ExplosionFlash*) p_object)->m_sprite->Release();
+}
+
+// Fades the overlay: shows it at the current alpha and lowers the alpha by
+// the step, or hides it and reports the element as finished.
+// STUB: LEGORACERS2 0x00472f80
+LegoU32 __fastcall ExplosionFlashUpdate(void* p_object, void*)
+{
+	ExplosionFlash* flash = (ExplosionFlash*) p_object;
+	if (flash->m_alpha > 0.0f) {
+		LegoFloat scaled = flash->m_alpha * 255.0f;
+		flash->m_sprite->SetAlpha((LegoU8) (LegoS32) scaled);
+		flash->m_sprite->SetVisible(1);
+		flash->m_alpha -= flash->m_alphaStep;
+		return 1;
+	}
+	flash->m_sprite->SetVisible(0);
+	return 0;
 }
 
 // Update slot of pools 3 and 6: always reports the element as finished. The

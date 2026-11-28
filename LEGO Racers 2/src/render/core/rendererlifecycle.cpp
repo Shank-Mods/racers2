@@ -3,7 +3,9 @@
 
 #include <string.h>
 
-// FUNCTION: LEGORACERS2 0x004abe90
+// The linker can fold this body with an identical one elsewhere, so it is
+// verified by bytes (reccmp/folded-functions.csv), not by symbol.
+// FUNCTION: LEGORACERS2 0x004abe90 FOLDED
 RendererZeroPair::RendererZeroPair()
 {
 	m_first = 0;

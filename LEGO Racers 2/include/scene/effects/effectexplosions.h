@@ -99,7 +99,9 @@ struct ExplosionFlash : ExplosionElement {
 	void Initialize();
 
 	GlobalOverlaySprite* m_sprite;    // 0x08
-	undefined m_unk0x0c[0x28 - 0x0c]; // 0x0c
+	LegoFloat m_alpha;                // 0x0c, 0..1
+	LegoFloat m_alphaStep;            // 0x10, subtracted every update
+	undefined m_unk0x14[0x28 - 0x14]; // 0x14
 };
 DECOMP_SIZE_ASSERT(ExplosionFlash, 0x28);
 

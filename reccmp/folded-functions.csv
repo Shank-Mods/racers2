@@ -24,6 +24,7 @@ address,symbol,bytes,name
 004a70b0,?LifecycleWorldOrientationExit@@YAXXZ,c3,LifecycleWorldOrientationExit
 004ab5e0,?GetPositionOffset@RendererVertexBuffer@@QAEIXZ,8b4108c3,RendererVertexBuffer::GetPositionOffset
 004ab600,?GetTextureOffset@RendererVertexBuffer@@QAEIXZ,8b4114c3,RendererVertexBuffer::GetTextureOffset
+004abe90,??0RendererZeroPair@@QAE@XZ,8bc1c70000000000c7400400000000c3,RendererZeroPair::RendererZeroPair
 004b13d0,?GetAudioServiceShutdownStatus@@YIIPAVAudioService@@PAX@Z,8b4108c3,GetAudioServiceShutdownStatus
 004bd0c0,?FUN_004bd0c0@@YAXXZ,c3,FUN_004bd0c0
 004c1d20,?SecondaryContentArchiveThreeArguments@@YIXPAUSecondaryContentArchiveManager@@PAXIII@Z,c20c00,SecondaryContentArchiveThreeArguments

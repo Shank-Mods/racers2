@@ -4,10 +4,10 @@ Matching work is **paused at the user's request** on 2026-10-20. The latest batc
 promoted **213 STUBs** (195 exact, 18 reviewed near matches) and recovered one
 additional exact helper. No game runs were performed for these batches.
 
-Both 465-unit SP5 builds agree on all **2,836 measured scores and statuses**:
-**946 exact functions, 49 reviewed near matches and 1,841 STUB reconstructions**.
+Both 465-unit SP5 builds agree on all **2,849 measured scores and statuses**:
+**948 exact functions, 49 reviewed near matches and 1,852 STUB reconstructions**.
 All 619 previously implemented functions retain their raw accuracy or improve.
-Forty-seven complete folded aliases, twelve dispatch inventories per build
+Forty-eight complete folded aliases, twelve dispatch inventories per build
 (including 1,321 scene pointers), 307 input-format records and 29 tooling/library
 tests pass. Source STUBs without a separate matched report row remain unimplemented.
 
@@ -15,9 +15,9 @@ tests pass. Source STUBs without a separate matched report row remain unimplemen
 and **5,647 bodies**, for console, JSON, HTML and SVG coverage:
 
 ```text
-Implemented:  15.05%  (995 / 6612)
+Implemented:  15.08%  (997 / 6612)
 Accuracy:     99.84%
-Progress:     15.02%
+Progress:     15.05%
 ```
 
 The inventory includes linked libraries and compiler helpers; external imports
@@ -63,9 +63,9 @@ measure runtime completeness.
 | `0x00403a30` | `CarDisplayNameRemove` | 92.31% | Work in progress |
 | `0x00403a50` | `CarDisplayNameUpdate` | 59.80% | Work in progress |
 | `0x00403bf0` | `CarDisplayNameDraw` | 19.91% | Work in progress |
-| `0x00403d10` | `?PrepareCarDisplayObject@?%C:\Users\lab2\Documents\Claude\LR2 Decomp\racers2\LEGO Racers 2\include\frontend/preview/cardisplay.h756620370@@YAXPAUGameObject@@@Z` | 48.65% | Work in progress |
-| `0x00403d50` | `?MarkCarDisplayObjectForRemoval@?%C:\Users\lab2\Documents\Claude\LR2 Decomp\racers2\LEGO Racers 2\include\frontend/preview/cardisplay.h756620370@@YAXPAUGameObject@@@Z` | 0.00% | Work in progress |
-| `0x00403db0` | `?UpdateCarDisplayRemovalState@?%C:\Users\lab2\Documents\Claude\LR2 Decomp\racers2\LEGO Racers 2\include\frontend/preview/cardisplay.h756620370@@YAXPAUGameObject@@@Z` | 40.91% | Work in progress |
+| `0x00403d10` | `?PrepareCarDisplayObject@?%C:\Users\lab2\Documents\Claude\LR2 Decomp\racers2\LEGO Racers 2\include\frontend/preview/cardisplay.h905118090@@YAXPAUGameObject@@@Z` | 48.65% | Work in progress |
+| `0x00403d50` | `?MarkCarDisplayObjectForRemoval@?%C:\Users\lab2\Documents\Claude\LR2 Decomp\racers2\LEGO Racers 2\include\frontend/preview/cardisplay.h905118090@@YAXPAUGameObject@@@Z` | 0.00% | Work in progress |
+| `0x00403db0` | `?UpdateCarDisplayRemovalState@?%C:\Users\lab2\Documents\Claude\LR2 Decomp\racers2\LEGO Racers 2\include\frontend/preview/cardisplay.h905118090@@YAXPAUGameObject@@@Z` | 40.91% | Work in progress |
 | `0x00403fa0` | `CarDisplayNameTargetDestroy` | 0.00% | Work in progress |
 | `0x00403fd0` | `CreateCarDisplayNameObject` | 21.25% | Work in progress |
 | `0x00404100` | `Vector3::SetValues` | 100.00% | Verified exact |
@@ -465,6 +465,7 @@ measure runtime completeness.
 | `0x004238e0` | `GetMenuManagerCarChoice` | 5.56% | Work in progress |
 | `0x00423940` | `GetMenuEnteredName` | 47.37% | Work in progress |
 | `0x00423980` | `CommitMenuInputBindings` | 33.33% | Work in progress |
+| `0x004239f0` | `RendererZeroPair::RendererZeroPair` | 40.00% | Work in progress |
 | `0x00423a00` | `ReleaseSecondaryObject8c` | 100.00% | Verified exact |
 | `0x00423a30` | `InitializeSecondaryMessage` | 22.17% | Work in progress |
 | `0x00423d00` | `MenuTextPair::SetClipRectangle` | 100.00% | Verified exact |
@@ -1047,7 +1048,7 @@ measure runtime completeness.
 | `0x004608d0` | `HideSecondarySpriteSet` | 100.00% | Verified exact |
 | `0x00460900` | `ReleaseSecondarySpriteSet` | 38.96% | Work in progress |
 | `0x00460970` | `FindSecondarySprite` | 100.00% | Verified exact |
-| `0x004609e0` | `ConstructSecondarySelectionGrid` | 83.64% | Work in progress |
+| `0x004609e0` | `ConstructSecondarySelectionGrid` | 87.27% | Work in progress |
 | `0x00460a50` | `DestroySecondarySelectionGrid` | 40.00% | Work in progress |
 | `0x00460a60` | `InitializeSecondarySelectionGrid` | 78.43% | Work in progress |
 | `0x00460b10` | `DefineSecondarySelectionCategory` | 86.21% | Work in progress |
@@ -1071,7 +1072,7 @@ measure runtime completeness.
 | `0x00463880` | `LoadSecondarySelectionLabel` | 28.57% | Work in progress |
 | `0x00463900` | `ReleaseSecondarySelectionLabel` | 100.00% | Verified exact |
 | `0x004639a0` | `SetSecondarySelectionLabelFont` | 100.00% | Verified exact |
-| `0x00463ec0` | `ConstructSecondaryCharacterSelection` | 84.00% | Work in progress |
+| `0x00463ec0` | `ConstructSecondaryCharacterSelection` | 88.00% | Work in progress |
 | `0x00463f20` | `ReleaseSecondaryObject70` | 70.59% | Work in progress |
 | `0x00463f40` | `LoadSecondaryCharacterSelector` | 50.15% | Work in progress |
 | `0x00464240` | `UpdateSecondaryCharacterSelection` | 0.95% | Work in progress |
@@ -1092,7 +1093,7 @@ measure runtime completeness.
 | `0x00467520` | `InitializeSecondaryBuilderGridDimensions` | 100.00% | Verified exact |
 | `0x00467550` | `InitializeSecondaryBuilderCellDimensions` | 100.00% | Verified exact |
 | `0x00467760` | `InitializeCharacterSelectionPositionOffset` | 100.00% | Verified exact |
-| `0x00467af0` | `ConstructSecondaryCarSelection` | 63.49% | Work in progress |
+| `0x00467af0` | `ConstructSecondaryCarSelection` | 66.67% | Work in progress |
 | `0x00467b80` | `ReleaseSecondaryObject6c` | 70.59% | Work in progress |
 | `0x00467ba0` | `LoadSecondaryCarSelector` | 42.47% | Work in progress |
 | `0x00467da0` | `GetSecondaryBrickBuilderSize` | 100.00% | Verified exact |
@@ -1125,6 +1126,7 @@ measure runtime completeness.
 | `0x00470740` | `EffectDustPuffs::Initialize` | 88.24% | Work in progress |
 | `0x004707b0` | `EffectDustPuffs::IsInitialized` | 100.00% | Work in progress |
 | `0x004707c0` | `ClearCharacterCollisionParticles` | 74.51% | Work in progress |
+| `0x00470810` | `EffectDustPuffsShutdown` | 83.87% | Work in progress |
 | `0x00470ad0` | `AddCharacterCollisionParticle` | 33.33% | Work in progress |
 | `0x00470ba0` | `IsCharacterCollisionParticleActive` | 100.00% | Verified exact |
 | `0x00470bb0` | `RemoveCharacterCollisionParticle` | 97.96% | Reviewed near match |
@@ -1137,8 +1139,12 @@ measure runtime completeness.
 | `0x00471080` | `EffectsManager::Update` | 92.68% | Work in progress |
 | `0x00471100` | `EffectsManager::Draw` | 100.00% | Verified exact |
 | `0x00471180` | `FUN_00471180` | 100.00% | Verified exact |
-| `0x00471450` | `ExplosionParticleBurst::Initialize` | 59.46% | Work in progress |
+| `0x00471190` | `ExplosionElement0x30Reset` | 100.00% | Verified exact |
+| `0x00471450` | `ExplosionParticleBurst::Initialize` | 68.75% | Work in progress |
+| `0x00471480` | `ExplosionParticleBurstReset` | 36.92% | Work in progress |
+| `0x00472120` | `ExplosionBoulderReset` | 73.42% | Work in progress |
 | `0x00472c80` | `ExplosionBoulder::SetActive` | 44.96% | Work in progress |
+| `0x00472f80` | `ExplosionFlashUpdate` | 67.86% | Work in progress |
 | `0x004731f0` | `EffectExplosions::EffectExplosions` | 100.00% | Verified exact |
 | `0x00473210` | `EffectExplosions::ResetPool` | 15.00% | Work in progress |
 | `0x00473250` | `EffectExplosions::Initialize` | 26.37% | Work in progress |
@@ -1154,6 +1160,7 @@ measure runtime completeness.
 | `0x00473c80` | `EffectExplosions::Shutdown` | 51.53% | Work in progress |
 | `0x00473ec0` | `ExplosionPool::Shutdown` | 12.50% | Work in progress |
 | `0x00474330` | `FireWork::FireWork` | 40.00% | Work in progress |
+| `0x004758d0` | `FireWorkDraw` | 82.93% | Work in progress |
 | `0x00475a50` | `EffectFireworks::EffectFireworks` | 100.00% | Verified exact |
 | `0x00475a90` | `EffectFireworks::Free` | 100.00% | Verified exact |
 | `0x00475ab0` | `EffectFireworks::Initialize` | 85.71% | Work in progress |
@@ -1163,6 +1170,7 @@ measure runtime completeness.
 | `0x00475b80` | `SetControllerBodyInputEnabled` | 48.28% | Work in progress |
 | `0x00475c90` | `EffectFlameTrails::EffectFlameTrails` | 6.90% | Work in progress |
 | `0x00476040` | `EffectFlameTrails::Reset` | 12.90% | Work in progress |
+| `0x004761e0` | `EffectFlameTrailsDraw` | 22.73% | Work in progress |
 | `0x004766c0` | `AddCharacterFootstepTrail` | 15.48% | Work in progress |
 | `0x004767c0` | `StartCharacterFootstepTrail` | 36.32% | Work in progress |
 | `0x00476a90` | `ExtendCharacterFootstepTrail` | 29.67% | Work in progress |
@@ -1171,6 +1179,7 @@ measure runtime completeness.
 | `0x00476f30` | `EffectFlares::Initialize` | 92.31% | Work in progress |
 | `0x004770d0` | `EffectFlares::SetTextureLoaded` | 94.00% | Work in progress |
 | `0x00477550` | `GeyserObject::GeyserObject` | 12.24% | Work in progress |
+| `0x00477f20` | `GeyserObjectDraw` | 82.93% | Work in progress |
 | `0x00477fd0` | `EffectGeysers::EffectGeysers` | 100.00% | Verified exact |
 | `0x00478010` | `EffectGeysers::Free` | 100.00% | Verified exact |
 | `0x00478030` | `EffectGeysers::Initialize` | 92.86% | Work in progress |
@@ -1194,8 +1203,12 @@ measure runtime completeness.
 | `0x0047a2d0` | `EffectSkidmarks::EffectSkidmarks` | 78.57% | Work in progress |
 | `0x0047a330` | `EffectSkidmarks::Reset` | 69.49% | Work in progress |
 | `0x0047a3f0` | `EffectSkidmarks::Initialize` | 67.27% | Work in progress |
+| `0x0047a6d0` | `EffectSkidmarksShutdown` | 57.41% | Work in progress |
+| `0x0047a8e0` | `EffectSkidmarksDraw` | 27.91% | Work in progress |
+| `0x0047a920` | `EffectSkidmarksRender` | 78.87% | Work in progress |
 | `0x0047a9b0` | `EffectSkidmarks::IsInitialized` | 100.00% | Work in progress |
 | `0x0047a9e0` | `EffectSparkles::Initialize` | 92.31% | Work in progress |
+| `0x0047aa10` | `EffectSparklesShutdown` | 100.00% | Verified exact |
 | `0x0047b230` | `EffectRandomVectors::EffectRandomVectors` | 100.00% | Verified exact |
 | `0x0047b260` | `UpdateEffectRandomVectors` | 0.00% | Work in progress |
 | `0x0047b400` | `GenerateFoyerSceneRandomVector` | 9.17% | Work in progress |
@@ -1269,7 +1282,7 @@ measure runtime completeness.
 | `0x0047e770` | `SetFoyerSceneInputAnimationState` | 46.15% | Work in progress |
 | `0x0047efa0` | `FoyerSceneResource::FoyerSceneResource` | 21.37% | Work in progress |
 | `0x0047f080` | `FoyerSceneResourceDestroy` | 86.96% | Work in progress |
-| `0x0047f0b0` | `FoyerSceneResourceInitialize` | 35.93% | Work in progress |
+| `0x0047f0b0` | `FoyerSceneResourceInitialize` | 34.73% | Work in progress |
 | `0x0047f320` | `FoyerSceneResourceExitCallback` | 100.00% | Verified exact |
 | `0x0047f330` | `FoyerSceneResourceRemove` | 65.06% | Work in progress |
 | `0x0047f420` | `FoyerSceneResourceUpdate` | 18.18% | Work in progress |
@@ -2553,7 +2566,7 @@ measure runtime completeness.
 | `0x004ee7e0` | `SetAudioCommentaryGain` | 21.05% | Work in progress |
 | `0x004ee800` | `QueueAudioCommentary` | 23.08% | Work in progress |
 | `0x004ee820` | `StopAudioCommentary` | 35.71% | Work in progress |
-| `0x004ee880` | `EnqueueAudioCommentary` | 40.54% | Work in progress |
+| `0x004ee880` | `EnqueueAudioCommentary` | 43.24% | Work in progress |
 | `0x004ee900` | `PlayNextAudioCommentary` | 12.05% | Work in progress |
 | `0x004ee9b0` | `InitializeAudioPcmBuffer` | 72.62% | Work in progress |
 | `0x004eeaa0` | `ShutdownAudioPcmBuffer` | 60.61% | Work in progress |

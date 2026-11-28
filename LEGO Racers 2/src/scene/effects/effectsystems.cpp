@@ -8,7 +8,9 @@
 #include "render/buffers/rendererbufferdispatch.h"
 #include "render/core/renderer.h"
 #include "render/core/rendererconstructiondispatch.h"
+#include "render/buffers/rendererbuffer.h"
 #include "render/draw/rendererdrawpacketview.h"
+#include "render/models/modelrendering.h"
 #include "render/resources/renderermaterialloading.h"
 #include "scene/scripts/foyerscenecirclepool.h"
 
@@ -31,6 +33,16 @@ void __fastcall EffectSparklesShutdown(void*, void*);
 void __fastcall EffectSkidmarksShutdown(void*, void*);
 void __fastcall EffectFlameTrailsShutdown(void*, void*);
 void __fastcall FireWorkShutdown(void*, void*);
+void __fastcall EffectSmokeDraw(void*, void*);
+void __fastcall EffectDustPuffsDraw(void*, void*);
+void __fastcall EffectSparklesDraw(void*, void*);
+LegoU32 __fastcall EffectSkidmarksUpdate(void*, void*);
+void __fastcall EffectSkidmarksDraw(void*, void*);
+void __fastcall EffectSkidmarksRender(void*, void*, LegoU32);
+LegoU32 __fastcall EffectFlaresUpdate(void*, void*);
+void __fastcall EffectFlameTrailsDraw(void*, void*);
+void __fastcall GeyserObjectDraw(void*, void*);
+void __fastcall FireWorkDraw(void*, void*);
 struct CharacterCollisionParticleManager;
 void __fastcall ClearCharacterCollisionParticles(CharacterCollisionParticleManager*, void*); // 4707c0
 // Unfinished boundaries; see controllerdeferred.cpp.
@@ -52,7 +64,7 @@ extern const EffectSystemDispatch g_effectSystemBaseDispatch = {
 extern const EffectSystemDispatch g_effectFlameTrailsDispatch = {
 	&EffectFlameTrailsInitialize,
 	&UnfinishedEffectSystemSlot,
-	&UnfinishedEffectSystemSlot,
+	&EffectFlameTrailsDraw,
 	&UnfinishedEffectSystemSlot,
 	&EffectFlameTrailsShutdown
 };
@@ -60,68 +72,88 @@ extern const EffectSystemDispatch g_effectFlameTrailsDispatch = {
 extern const EffectSystemDispatch g_geyserObjectDispatch = {
 	&GeyserObjectInitialize,
 	&UnfinishedEffectSystemSlot,
-	&UnfinishedEffectSystemSlot,
+	&GeyserObjectDraw,
 	&UnfinishedEffectSystemSlot,
 	&UnfinishedEffectSystemSlot
 };
 extern const EffectSystemDispatch g_fireWorkDispatch = {
 	&FireWorkInitialize,
 	&UnfinishedEffectSystemSlot,
-	&UnfinishedEffectSystemSlot,
+	&FireWorkDraw,
 	&UnfinishedEffectSystemSlot,
 	&FireWorkShutdown
 };
 extern const EffectSystemDispatch g_effectSmokeDispatch = {
 	&EffectSmokeInitialize,
 	&UnfinishedEffectSystemSlot,
-	&UnfinishedEffectSystemSlot,
+	&EffectSmokeDraw,
 	&UnfinishedEffectSystemSlot,
 	&EffectSmokeShutdown
 };
 extern const EffectSystemDispatch g_effectSparklesDispatch = {
 	&EffectSparklesInitialize,
 	&UnfinishedEffectSystemSlot,
-	&UnfinishedEffectSystemSlot,
+	&EffectSparklesDraw,
 	&UnfinishedEffectSystemSlot,
 	&EffectSparklesShutdown
 };
 extern const EffectSystemDispatch g_effectSkidmarksDispatch = {
 	&EffectSkidmarksInitialize,
-	&UnfinishedEffectSystemSlot,
-	&UnfinishedEffectSystemSlot,
-	&UnfinishedEffectSystemSlot,
+	EFFECT_SLOT(&EffectSkidmarksUpdate),
+	&EffectSkidmarksDraw,
+	EFFECT_SLOT(&EffectSkidmarksRender),
 	&EffectSkidmarksShutdown
 };
 // Retail gives the two derived kinds their own tables with the same five
 // targets as the base table.
 extern const EffectSystemDispatch g_effectSkidmarks1Dispatch = {
 	&EffectSkidmarksInitialize,
-	&UnfinishedEffectSystemSlot,
-	&UnfinishedEffectSystemSlot,
-	&UnfinishedEffectSystemSlot,
+	EFFECT_SLOT(&EffectSkidmarksUpdate),
+	&EffectSkidmarksDraw,
+	EFFECT_SLOT(&EffectSkidmarksRender),
 	&EffectSkidmarksShutdown
 };
 extern const EffectSystemDispatch g_effectSkidmarks2Dispatch = {
 	&EffectSkidmarksInitialize,
-	&UnfinishedEffectSystemSlot,
-	&UnfinishedEffectSystemSlot,
-	&UnfinishedEffectSystemSlot,
+	EFFECT_SLOT(&EffectSkidmarksUpdate),
+	&EffectSkidmarksDraw,
+	EFFECT_SLOT(&EffectSkidmarksRender),
 	&EffectSkidmarksShutdown
 };
 extern const EffectSystemDispatch g_effectDustPuffsDispatch = {
 	&EffectDustPuffsInitialize,
 	&UnfinishedEffectSystemSlot,
-	&UnfinishedEffectSystemSlot,
+	&EffectDustPuffsDraw,
 	&UnfinishedEffectSystemSlot,
 	&EffectDustPuffsShutdown
 };
 extern const EffectSystemDispatch g_effectFlaresDispatch = {
 	&EffectFlaresInitialize,
-	&UnfinishedEffectSystemSlot,
+	EFFECT_SLOT(&EffectFlaresUpdate),
 	&UnfinishedEffectSystemSlot,
 	&UnfinishedEffectSystemSlot,
 	&EffectFlaresShutdown
 };
+
+// The draw slots do not draw: they queue the system on the renderer's first
+// sorted draw list (DisplayRenderer +0x7c) through that list's slot 0, with
+// kind 4 and a sort key. The list later calls the system's slot +0x0c.
+struct EffectDrawQueueDispatch {
+	void(__fastcall* m_insert)(RendererLookupTableState*, void*, LegoU32, LegoU32, LegoU32, LegoS32);
+};
+
+inline void QueueEffectDraw(void* p_object, LegoS32 p_sortKey)
+{
+	RendererLookupTableState* queue = g_displayRenderer->m_drawLookupTables[0];
+	DecompThiscallVoid(
+		&((const EffectDrawQueueDispatch*) queue->m_vtable)->m_insert,
+		queue,
+		4,
+		0,
+		(LegoU32) p_object,
+		p_sortKey
+	);
+}
 
 void __fastcall EffectSmokeInitialize(void* p_object, void*)
 {
@@ -154,6 +186,15 @@ void EffectSmoke::Shutdown()
 	LegoS32 texture = m_texture;
 	m_count = 0;
 	g_displayRenderer->ReleaseTextureResourceReference(texture, 1);
+}
+
+// Retail 0x00470390. Not annotated: the address is missing from the tracked function
+// inventory (see docs/fork-notes.md).
+void __fastcall EffectSmokeDraw(void* p_object, void*)
+{
+	if (((EffectSmoke*) p_object)->m_count != 0) {
+		QueueEffectDraw(p_object, 0);
+	}
 }
 
 // STUB: LEGORACERS2 0x00470710
@@ -210,6 +251,13 @@ void __fastcall EffectDustPuffsShutdown(void* p_object, void*)
 	g_foyerSceneCirclePool.RemoveObject(puffs);
 	g_displayRenderer->ReleaseTextureResourceReference(puffs->m_texture, 1);
 	puffs->m_texture = -1;
+}
+
+// Retail 0x004709e0. Not annotated: the address is missing from the tracked function
+// inventory (see docs/fork-notes.md).
+void __fastcall EffectDustPuffsDraw(void* p_object, void*)
+{
+	QueueEffectDraw(p_object, 0);
 }
 
 // STUB: LEGORACERS2 0x00474330
@@ -326,6 +374,15 @@ void __fastcall FireWorkShutdown(void* p_object, void*)
 		firework->m_records[index] = NULL;
 	}
 	g_displayRenderer->ReleaseTextureResourceReference(firework->m_emberTexture, 1);
+}
+
+// STUB: LEGORACERS2 0x004758d0
+void __fastcall FireWorkDraw(void* p_object, void*)
+{
+	FireWork* firework = (FireWork*) p_object;
+	if (firework->m_records[0] != NULL) {
+		QueueEffectDraw(firework, GetModelPointSortKey(g_displayRenderer, NULL, &firework->m_unk0x04));
+	}
 }
 
 // FUNCTION: LEGORACERS2 0x00475a50
@@ -540,6 +597,16 @@ void __fastcall EffectFlaresInitialize(void* p_object, void*)
 	((EffectFlares*) p_object)->Initialize();
 }
 
+// STUB: LEGORACERS2 0x004761e0
+void __fastcall EffectFlameTrailsDraw(void* p_object, void*)
+{
+	EffectFlameTrails* trails = (EffectFlameTrails*) p_object;
+	if (trails->m_trailCount > 0) {
+		RendererLookupTableState* queue = g_displayRenderer->m_drawLookupTables[0];
+		QueueEffectDraw(trails, ((queue->m_bucketCount - 1) << queue->m_bucketShift) - 1);
+	}
+}
+
 // STUB: LEGORACERS2 0x00476f30
 void EffectFlares::Initialize()
 {
@@ -571,6 +638,20 @@ void EffectFlares::Shutdown()
 	for (LegoS32 kind = 2; kind >= 0; kind--) {
 		SetTextureLoaded(kind, FALSE);
 	}
+}
+
+// Counts the entries that hold a record and discards the count.
+// Retail 0x00476fc0. Not annotated: the address is missing from the tracked function
+// inventory (see docs/fork-notes.md).
+LegoU32 __fastcall EffectFlaresUpdate(void* p_object, void*)
+{
+	EffectFlares* flares = (EffectFlares*) p_object;
+	for (LegoS32 index = 0; index < flares->m_count; index++) {
+		if (flares->m_entries[index].m_record == NULL) {
+			break;
+		}
+	}
+	return 1;
 }
 
 // Loads or releases one of the three flare textures.
@@ -654,6 +735,15 @@ void GeyserObject::Initialize()
 	}
 	m_unk0x08 = 0;
 	g_foyerSceneCirclePool.AddObject(this);
+}
+
+// STUB: LEGORACERS2 0x00477f20
+void __fastcall GeyserObjectDraw(void* p_object, void*)
+{
+	GeyserObject* geyser = (GeyserObject*) p_object;
+	if (geyser->m_unk0x38[0] != 0) {
+		QueueEffectDraw(geyser, GetModelPointSortKey(g_displayRenderer, NULL, &geyser->m_position));
+	}
 }
 
 // FUNCTION: LEGORACERS2 0x00477fd0
@@ -950,6 +1040,46 @@ void __fastcall EffectSkidmarksShutdown(void* p_object, void*)
 	marks->m_quads = NULL;
 }
 
+// Retail 0x0047a8d0. Not annotated: the address is missing from the tracked function
+// inventory (see docs/fork-notes.md).
+LegoU32 __fastcall EffectSkidmarksUpdate(void* p_object, void*)
+{
+	((EffectSkidmarks*) p_object)->m_unk0x30++;
+	return 1;
+}
+
+// STUB: LEGORACERS2 0x0047a8e0
+void __fastcall EffectSkidmarksDraw(void* p_object, void*)
+{
+	EffectSkidmarks* marks = (EffectSkidmarks*) p_object;
+	if (marks->m_batch->m_primitiveCount > 0) {
+		RendererLookupTableState* queue = g_displayRenderer->m_drawLookupTables[0];
+		QueueEffectDraw(marks, (queue->m_bucketCount - 1) << queue->m_bucketShift);
+	}
+}
+
+// Draws the quad packet. Furrows (kind 1) are drawn a second time with the
+// second texture and material mode 2, then restored to mode 6.
+// STUB: LEGORACERS2 0x0047a920
+void __fastcall EffectSkidmarksRender(void* p_object, void*, LegoU32)
+{
+	EffectSkidmarks* marks = (EffectSkidmarks*) p_object;
+	const RendererMainDispatch* renderer = (const RendererMainDispatch*) g_displayRenderer->m_vtable;
+	DecompThiscallVoid(&renderer->m_applyDefaultWorldTransform, g_displayRenderer);
+	renderer = (const RendererMainDispatch*) g_displayRenderer->m_vtable;
+	DecompThiscallVoid(&renderer->m_drawRendererPacket, g_displayRenderer, marks->m_batch);
+	if (marks->m_kind == 1) {
+		RendererAuxiliaryResourceRecord* material =
+			g_displayRenderer->GetAuxiliaryResource(marks->m_batch->m_auxiliaryRecord);
+		material->m_mode = 2;
+		marks->m_batch->m_defaults.m_slots[0].m_mask = (LegoU16) marks->m_secondTexture;
+		renderer = (const RendererMainDispatch*) g_displayRenderer->m_vtable;
+		DecompThiscallVoid(&renderer->m_drawRendererPacket, g_displayRenderer, marks->m_batch);
+		material->m_mode = 6;
+		marks->m_batch->m_defaults.m_slots[0].m_mask = (LegoU16) marks->m_texture;
+	}
+}
+
 // STUB: LEGORACERS2 0x0047a9b0
 LegoBool32 EffectSkidmarks::IsInitialized()
 {
@@ -981,6 +1111,15 @@ void __fastcall EffectSparklesShutdown(void* p_object, void*)
 	LegoS32 texture = sparkles->m_texture;
 	sparkles->m_count = 0;
 	g_displayRenderer->ReleaseTextureResourceReference(texture, 1);
+}
+
+// Retail 0x0047aba0. Not annotated: the address is missing from the tracked function
+// inventory (see docs/fork-notes.md).
+void __fastcall EffectSparklesDraw(void* p_object, void*)
+{
+	if (((EffectSparkles*) p_object)->m_count > 0) {
+		QueueEffectDraw(p_object, 0);
+	}
 }
 
 // FUNCTION: LEGORACERS2 0x0047b230

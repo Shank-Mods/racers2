@@ -209,6 +209,18 @@ Roughly from smallest to largest:
   `EffectsManager::Remove` is a reviewed near match (98%): the one difference
   is the extra `xor edx, edx` before the call to the shared empty function,
   which the rebuild reaches through a bridge.
+- Effect draw path: a system's draw slot (+0x08) only queues it on the
+  renderer's first sorted draw list (`DisplayRenderer` +0x7c, list slot 0,
+  kind 4, with a sort key); the list later calls the system's slot +0x0c with
+  one argument, which does the drawing. Recovered so far: every system's draw
+  slot except the explosion elements', the skid mark update and render
+  (`0x0047a920`), the flare update and the explosion flash update.
+- Fold flips: `RendererZeroPair::RendererZeroPair` (`0x004abe90`) vanished
+  from the report when unrelated code was added, because the linker folded it
+  with an identical body in another file and kept the other symbol. It is now
+  a `FOLDED` claim verified by bytes. Expect the same for any small
+  relocation-free exact match; the fix is a row in
+  `reccmp/folded-functions.csv`.
 - What "effects" still lacks: the update, draw and shutdown slots of each
   effect system and explosion element are guards, and so are the per-frame
   updates at `0x0046fb50` and `0x0047b260`, as are the boulder object's draw slot (`0x00472d60`),

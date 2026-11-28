@@ -10,7 +10,7 @@
 >
 > This fork adds, on top of upstream `b06809c`:
 >
-> - **995 implemented functions (946 exact, 49 reviewed near matches)**, up
+> - **997 implemented functions (948 exact, 49 reviewed near matches)**, up
 >   from 833 (784 exact). Every one passes the same reccmp guard as upstream.
 > - Fixes for several draft functions that behaved differently from the
 >   original (wrong texture-stage setting, saved-game copy length, brick entry
@@ -153,7 +153,7 @@ check requires 100% raw matches.
 The console, JSON, HTML and SVG use the tracked
 [`reccmp/function-inventory.csv`](reccmp/function-inventory.csv) for their total,
 including original functions with no source annotation. The current summary is
-**995 / 6,612 implemented (15.05%)**, **99.84% accuracy**, **15.02% progress**.
+**997 / 6,612 implemented (15.08%)**, **99.84% accuracy**, **15.05% progress**.
 Verified folded bodies contribute before the summary is printed. Known libraries
 are excluded from implemented comparisons with `--nolib`; they remain in the
 whole-binary denominator and can be compared explicitly. This inventory includes
