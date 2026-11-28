@@ -257,11 +257,17 @@ GameObject* __fastcall ConstructWeaponCorkscrew(void* p_storage, void*, GameObje
 	return weapon;
 }
 
-// Kind 9. Sixteen 0x84-byte records at +0x198, each built by the small
+// Kind 9: the ice spikes. Sixteen 0x84-byte records at +0x198, each built by the small
 // constructor at 0x00485d00 with a zero argument (the argument, then a zero
 // word at +0x08) followed by three 0x18-byte corners.
+// Set once the shared spike shape below has been built.
 // GLOBAL: LEGORACERS2 0x005740a0
-LegoU32 g_weapon0x9f8Unk0x5740a0;
+LegoU32 g_icespikeShapeReady;
+
+// One spike per sixteenth of a turn: the tip (0, 5, 0), two base points on a
+// circle of radius 2.4 and a midpoint at height 2.5 on a circle of radius 1.2.
+// GLOBAL: LEGORACERS2 0x005741c0
+Vector3 g_icespikeShape[16][4];
 
 // STUB: LEGORACERS2 0x00485c90
 GameObject* __fastcall ConstructWeapon0x9f8(void* p_storage, void*, GameObjectTemplate* p_template)
@@ -272,10 +278,72 @@ GameObject* __fastcall ConstructWeapon0x9f8(void* p_storage, void*, GameObjectTe
 		WeaponField<LegoU32>(weapon, 0x198 + index * 0x84) = 0;
 		WeaponField<LegoU16>(weapon, 0x198 + index * 0x84 + 8) = 0;
 	}
-	SetWeaponTables(weapon, &g_weaponX9f8ObjectDispatch, &g_weaponX9f8LifecycleDispatch);
+	SetWeaponTables(weapon, &g_weaponIcespikesObjectDispatch, &g_weaponIcespikesLifecycleDispatch);
 	WeaponField<LegoU32>(weapon, 0x180) = 9;
-	g_weapon0x9f8Unk0x5740a0 = 0;
+	g_icespikeShapeReady = 0;
 	return weapon;
+}
+
+// The ice spikes (kind 9, PS2 WeaponIcespikes): sixteen white quads with the
+// ice crystal texture, and the shared spike shape built on first use.
+//   +0x194  texture    +0x198  sixteen records (three corners each)
+// STUB: LEGORACERS2 0x00485d40
+void __fastcall InitializeWeaponIcespikes(GameObject* p_weapon, void*)
+{
+	if ((p_weapon->m_flags & 0x800000) == 0) {
+		LegoS32 texture =
+			g_displayRenderer->CreateTextureResource("game data\\arctic\\textures\\icecrystal.tga", 0, -1, 1, 1);
+		WeaponField<LegoS32>(p_weapon, 0x194) = texture;
+		for (LegoS32 record = 0; record < 0x10; record++) {
+			LegoU8* entry = &WeaponField<LegoU8>(p_weapon, 0x198 + record * 0x84);
+			*(LegoU32*) (entry + 0x04) = 2;
+			*(LegoFloat*) (entry + 0x20) = 0.0f;
+			*(LegoFloat*) (entry + 0x38) = 1.0f;
+			*(LegoFloat*) (entry + 0x3c) = 1.0f;
+			*(LegoFloat*) (entry + 0x50) = 1.0f;
+			*(LegoFloat*) (entry + 0x24) = 1.0f;
+			*(LegoFloat*) (entry + 0x54) = 0.0f;
+			*(LegoU32*) (entry + 0x1c) = 0xffffffff;
+			*(LegoU32*) (entry + 0x34) = 0xffffffff;
+			*(LegoU32*) (entry + 0x4c) = 0xffffffff;
+			*(LegoS32*) (entry + 0x0c) = WeaponField<LegoS32>(p_weapon, 0x194);
+		}
+		if (g_icespikeShapeReady == 0) {
+			g_icespikeShapeReady = 1;
+			LegoFloat step = (3.14159274f + 3.14159274f) * 0.0625f;
+			LegoFloat halfStep = step * 0.5f;
+			LegoFloat innerRadius = 2.4f * 0.5f;
+			LegoFloat angle = 0.0f;
+			for (LegoS32 spike = 0; spike < 0x10; spike++) {
+				Vector3* shape = g_icespikeShape[spike];
+				shape[0].m_x = 0.0f;
+				shape[0].m_y = 5.0f;
+				shape[0].m_z = 0.0f;
+				LegoFloat next = angle + step;
+				shape[1].m_x = (LegoFloat) cos(angle) * 2.4f;
+				shape[1].m_y = 0.0f;
+				shape[1].m_z = (LegoFloat) sin(angle) * 2.4f;
+				shape[2].m_x = (LegoFloat) cos(next) * 2.4f;
+				shape[2].m_y = 0.0f;
+				shape[2].m_z = (LegoFloat) sin(next) * 2.4f;
+				LegoFloat middle = halfStep + angle;
+				shape[3].m_x = (LegoFloat) cos(middle) * innerRadius;
+				shape[3].m_y = 5.0f * 0.5f;
+				shape[3].m_z = (LegoFloat) sin(middle) * innerRadius;
+				angle = next;
+			}
+		}
+	}
+	InitializeWeapon(p_weapon, NULL);
+	if ((p_weapon->m_flags & 8) != 8) {
+		p_weapon->m_flags |= 8;
+	}
+	if ((p_weapon->m_flags & 4) != 4) {
+		p_weapon->m_flags |= 4;
+	}
+	if ((p_weapon->m_flags & 2) != 2) {
+		p_weapon->m_flags |= 2;
+	}
 }
 
 // Kind 1: the Nemesis weapon. 0x70 quads at +0x1dc and 0x2a quads at +0x331c.

@@ -26,6 +26,7 @@ void __fastcall InitializeWeaponSlizer(GameObject*, void*);
 void __fastcall InitializeWeaponBloodhound(GameObject*, void*);
 void __fastcall InitializeWeaponStealth(GameObject*, void*);
 void __fastcall InitializeWeaponOilslick(GameObject*, void*);
+void __fastcall InitializeWeaponIcespikes(GameObject*, void*);
 void __fastcall InitializeDiskSensor(GameObject*, void*);
 
 // One stop marker per missing slot function; the number is its retail address.
@@ -65,7 +66,6 @@ WEAPON_GUARD(004859e0)
 WEAPON_GUARD(004859f0)
 WEAPON_GUARD(00485a00)
 WEAPON_GUARD(00485d30)
-WEAPON_GUARD(00485d40)
 WEAPON_GUARD(00485f90)
 WEAPON_GUARD(00485fb0)
 WEAPON_GUARD(00486030)
@@ -393,9 +393,9 @@ static const WeaponSlotOverride g_weaponOilslickLifecycleOverrides[] = {
 WeaponObjectDispatch g_weaponOilslickObjectDispatch;
 PhysicalLifecycleDispatch g_weaponOilslickLifecycleDispatch;
 
-// Weapon class 0x9f8: object table 0x005337b4, physical-state table 0x00533764.
-static const WeaponSlotOverride g_weaponX9f8ObjectOverrides[] = {
-	{0x10, (void*) &WeaponGuard_00485d40}, // 0x00485d40
+// Weapon class Icespikes: object table 0x005337b4, physical-state table 0x00533764.
+static const WeaponSlotOverride g_weaponIcespikesObjectOverrides[] = {
+	{0x10, (void*) &InitializeWeaponIcespikes}, // 0x00485d40
 	{0x14, (void*) &GameObjectBaseZero}, // 0x00403910
 	{0x18, (void*) &WeaponGuard_00486080}, // 0x00486080
 	{0x1c, (void*) &WeaponGuard_00485f90}, // 0x00485f90
@@ -410,14 +410,14 @@ static const WeaponSlotOverride g_weaponX9f8ObjectOverrides[] = {
 	{0x64, (void*) &GameObjectBaseZeroOneArgument}, // 0x00403900
 	{0xff, NULL}
 };
-static const WeaponSlotOverride g_weaponX9f8LifecycleOverrides[] = {
+static const WeaponSlotOverride g_weaponIcespikesLifecycleOverrides[] = {
 	{0x2c, (void*) &WeaponGuard_00486a80}, // 0x00486a80
 	{0x30, (void*) &WeaponGuard_0048d9f0}, // 0x0048d9f0
 	{0x34, (void*) &WeaponGuard_00486a20}, // 0x00486a20
 	{0xff, NULL}
 };
-WeaponObjectDispatch g_weaponX9f8ObjectDispatch;
-PhysicalLifecycleDispatch g_weaponX9f8LifecycleDispatch;
+WeaponObjectDispatch g_weaponIcespikesObjectDispatch;
+PhysicalLifecycleDispatch g_weaponIcespikesLifecycleDispatch;
 
 // Weapon class DiskSensor: object table 0x00533cf4, physical-state table 0x00533ca4.
 static const WeaponSlotOverride g_weaponDiskSensorObjectOverrides[] = {
@@ -515,10 +515,10 @@ struct WeaponDispatchStartup {
 			g_weaponOilslickLifecycleOverrides
 		);
 		BuildWeaponDispatch(
-			&g_weaponX9f8ObjectDispatch,
-			g_weaponX9f8ObjectOverrides,
-			&g_weaponX9f8LifecycleDispatch,
-			g_weaponX9f8LifecycleOverrides
+			&g_weaponIcespikesObjectDispatch,
+			g_weaponIcespikesObjectOverrides,
+			&g_weaponIcespikesLifecycleDispatch,
+			g_weaponIcespikesLifecycleOverrides
 		);
 		BuildWeaponDispatch(
 			&g_weaponDiskSensorObjectDispatch,

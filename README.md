@@ -153,7 +153,7 @@ check requires 100% raw matches.
 The console, JSON, HTML and SVG use the tracked
 [`reccmp/function-inventory.csv`](reccmp/function-inventory.csv) for their total,
 including original functions with no source annotation. The current summary is
-**1002 / 6,612 implemented (15.15%)**, **99.84% accuracy**, **15.10% progress**.
+**1002 / 6,612 implemented (15.15%)**, **99.84% accuracy**, **15.13% progress**.
 Verified folded bodies contribute before the summary is printed. Known libraries
 are excluded from implemented comparisons with `--nolib`; they remain in the
 whole-binary denominator and can be compared explicitly. This inventory includes

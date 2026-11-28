@@ -268,27 +268,27 @@ Roughly from smallest to largest:
   game now stops at `0x00483b20`, the corkscrew setup.
   The manager's active-weapon list is at +0x19c (count) and +0x1a0 (sixteen
   weapon/owner pairs).
-- Corkscrew (2026-11-28): `game/weapons/weaponcorkscrew.cpp` has the setup
-  (`0x00483b20`), the trail reset (`0x00485270`), the three templates it
-  needs (`0x004835e0`, `0x004836e0`, `0x0048d410`), the scene spinner
-  (constructor `0x004d73f0`, setup `0x004d7510`; a 0x90-byte GameObject of
-  type 0xd00, table `0x00536b2c`, whose helper the foyer code already calls
-  "target oscillation") and the disk sensor object (constructor
-  `0x0048d590`, setup `0x0048d600`; tables generated with the weapon
-  classes). The spinner's update (`0x004d7680`) is a guard. The setup runs
-  until the sensor's setup calls `0x004d8460`, where the game now stops.
-- `0x004d8460` is a `CollisionProxy` method (896 bytes) taking two vectors
-  and a length. It writes a primitive record of the proxy's model (through
-  `0x004a5290`, which builds a matrix via `0x004a5b90`), recomputes the
-  model's complexity word (+0x94) and its bounds from `0x004f9340`
-  (maximum) and `0x004f91f0` (minimum), each 336 bytes and calling
-  `0x004f91b0` / `0x004f9170` and `0x00506b90` / `0x00506a30`, then
-  re-indexes the proxy. None of those helpers is recovered; this is the
-  collision shape code and the next thing in the way.
-- Remaining weapon setup slots (+0x10) after the corkscrew: slizer, and the
-  classes of 0x4f0, 0x1b0, 0x220 and 0x9f8 bytes. The pickup
-  renderers' remaining slots, the manager's update (`0x0048ff80`) and its
-  slot +0x3c (`0x0048ffb0`) are guards.
+- Weapons setup complete (2026-11-28): every weapon class's setup (+0x10)
+  is recovered and runs: Nemesis (`0x00486c60`), shockwave (`0x00489b60`),
+  thunder ball (`0x0048e570`), corkscrew (`0x00483b20`), slizer
+  (`0x0048b8d0`), bloodhound (`0x004819f0`), stealth (`0x0048dbf0`), oil
+  slick (`0x004889f0`) and ice spikes (`0x00485d40`). Files:
+  `weaponclasses.cpp` (shared behaviour, Nemesis, shockwave, bloodhound,
+  stealth, oil slick, ice spikes), `weaponthunderball.cpp`,
+  `weaponcorkscrew.cpp` (with the scene spinner and the disk sensor),
+  `weaponslizer.cpp`. The corkscrew needed the collision beam routine
+  `0x004d8460` and its bounds helpers (`physics/collision/collisionshapes.cpp`);
+  the shape set's +0x04 object (bounds through `0x004faf20`/`0x004faf40`) is a
+  guard there. The weapons manager setup now finishes and
+  `CreateInGameManagers` moves on to the bonus game manager, `0x00496760`
+  (PS2 `BonusGameManager::InitialiseObject`, 1,712 bytes), where the game
+  stops.
+- Still guarded in weapons: every weapon class's update, draw, fire and
+  remove slots (94 generated guards), the spinner's update (`0x004d7680`),
+  the thunder ball vertex routine's second path, the pickup renderers'
+  draw/shutdown slots, the manager's update (`0x0048ff80`) and slot +0x3c
+  (`0x0048ffb0`). The weapon setups are behavioural drafts: retail keeps the
+  sound templates as function-local statics filled in line.
 - Process note: run `tools/compare.py` and check its exit code before every
   commit and before `sync_docs.py`. Twice a commit went in first and the
   comparison then failed (a fold flip, and an annotation on an address
