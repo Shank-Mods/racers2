@@ -7,6 +7,7 @@
 #include "physics/collision/collisionservice.h"
 #include "physics/dynamics/physicallifecycle.h"
 #include "render/core/renderer.h"
+#include "scene/effects/effectsystems.h"
 #include "scene/objects/foyermodelrender.h"
 
 #include <new.h>
@@ -423,7 +424,7 @@ void EffectExplosions::Initialize()
 	);
 	m_snowflakeTexture =
 		g_displayRenderer->CreateTextureResource("game data\\arctic\\textures\\snowflakes\\snowflake2.tga", 0, -1, 1, 1);
-	for (LegoS32 ring = 1; ring < 0x10; ring++) {
+	for (LegoS32 ring = 1; ring <= 0x10; ring++) {
 		LegoChar path[128];
 		sprintf(path, "game data\\common\\effects\\explosions\\textures\\ring%02d.tga", ring);
 		m_ringTextures[ring - 1] = g_displayRenderer->CreateTextureResource(path, 0, -1, 1, 1);
@@ -529,4 +530,89 @@ ExplosionBoulder::ExplosionBoulder()
 {
 	m_inUse = 0;
 	m_vtable = &g_explosionBoulderDispatch;
+}
+
+// Updates every active element and releases the ones that report they are
+// finished, each time moving the last entry into the freed position.
+// STUB: LEGORACERS2 0x00473bf0
+LegoU32 EffectExplosions::Update()
+{
+	ExplosionActiveEntry* entry = m_active;
+	ExplosionActiveEntry* end = m_active + m_activeCount;
+	while (entry < end) {
+		ExplosionElement* element = entry->m_element;
+		if (DecompThiscall(EFFECT_UPDATE_SLOT(&element->m_vtable->m_update), element) == 0) {
+			entry->m_element->m_inUse = 0;
+			entry->m_pool->m_used--;
+			if (entry < end - 1) {
+				*entry = *(end - 1);
+			}
+			end--;
+			m_activeCount--;
+		}
+		else {
+			entry++;
+		}
+	}
+	return 0;
+}
+
+// FUNCTION: LEGORACERS2 0x00473c60
+void EffectExplosions::Draw()
+{
+	ExplosionActiveEntry* entry = m_active;
+	ExplosionActiveEntry* end = m_active + m_activeCount;
+	for (; entry < end; entry++) {
+		ExplosionElement* element = entry->m_element;
+		DecompThiscallVoid(&element->m_vtable->m_draw, element);
+	}
+}
+
+// Releases the boulder sounds and model objects, the textures, every pool and
+// the active list.
+// STUB: LEGORACERS2 0x00473c80
+void EffectExplosions::Shutdown()
+{
+	AudioService* audio = GetAudioService(1);
+	LegoS32 index;
+	for (index = 0x1f; index >= 0; index--) {
+		ExplosionBoulder* boulder = (ExplosionBoulder*) m_pools[4].Get(index);
+		DecompThiscallVoid(&audio->m_vtable->m_releaseSource, audio, boulder->m_sound);
+		*(void**) ((LegoU8*) boulder->m_object->m_unk0x48 + 8) = m_unk0xc8;
+		GameObject* object = boulder->m_object;
+		DecompThiscallVoid(&object->m_vtable->m_remove, object);
+		object = boulder->m_object;
+		if (object != NULL) {
+			DecompThiscall(&object->m_vtable->m_destroy, object, 1);
+		}
+		boulder->m_object = NULL;
+	}
+	for (index = 0xf; index >= 0; index--) {
+		g_displayRenderer->ReleaseTextureResourceReference(m_ringTextures[index], 1);
+	}
+	g_displayRenderer->ReleaseTextureResourceReference(m_snowflakeTexture, 1);
+	g_displayRenderer->ReleaseTextureResourceReference(m_fireballTexture, 1);
+	g_displayRenderer->ReleaseTextureResourceReference(m_explosionTexture, 1);
+	for (index = 6; index >= 0; index--) {
+		m_pools[index].Shutdown();
+	}
+	if (m_active != NULL) {
+		FreeHeapMemory(m_active);
+		m_active = NULL;
+	}
+	m_unk0xcc = 0;
+}
+
+// Shuts every element down, last first, and frees the pool's storage.
+// STUB: LEGORACERS2 0x00473ec0
+void ExplosionPool::Shutdown()
+{
+	if (m_elements != NULL) {
+		for (LegoS32 index = m_count - 1; index >= 0; index--) {
+			ExplosionElement* element = Get(index);
+			DecompThiscallVoid(&element->m_vtable->m_shutdown, element);
+		}
+		FreeHeapMemory(m_elements);
+		m_elements = NULL;
+	}
 }

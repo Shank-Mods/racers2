@@ -9,20 +9,23 @@
 #include <stddef.h>
 
 // The effect systems EffectsManager owns. Most share a five-slot dispatch
-// table (base table 0x00532a3c is all pure-virtual stubs). Slot 0 sets a system
-// up and slot 4 shuts it down, per the PS2 names of the recovered ones; the
-// middle slots are not recovered and their roles are not established.
+// table (base table 0x00532a3c is all pure-virtual stubs). The effects
+// manager calls slot 0 to set a system up, +0x04 every update, +0x08 every
+// draw and +0x10 to shut it down. Slot +0x0c is not called from recovered code.
+// The update slot returns a value; call it through EffectUpdateSlot.
 // Class names follow the PS2 symbols where one is known for the table.
 typedef void(__fastcall* EffectSystemSlot)(void*, void*);
 
 struct EffectSystemDispatch {
 	EffectSystemSlot m_initialize; // 0x00
-	EffectSystemSlot m_slot0x04;   // 0x04
-	EffectSystemSlot m_slot0x08;   // 0x08
+	EffectSystemSlot m_update;     // 0x04
+	EffectSystemSlot m_draw;       // 0x08
 	EffectSystemSlot m_slot0x0c;   // 0x0c
 	EffectSystemSlot m_shutdown;   // 0x10
 };
 DECOMP_SIZE_ASSERT(EffectSystemDispatch, 0x14);
+typedef LegoU32(__fastcall* EffectUpdateSlot)(void*, void*);
+#define EFFECT_UPDATE_SLOT(p_slot) ((const EffectUpdateSlot*) (p_slot))
 
 extern const EffectSystemDispatch g_effectSmokeDispatch;
 extern const EffectSystemDispatch g_effectSparklesDispatch;
@@ -229,7 +232,11 @@ extern const EffectSystemDispatch g_fireWorkDispatch;
 // EffectsManager +0x7c: eight 0x298-byte objects (PS2 GeyserObject).
 struct EffectGeysers {
 	EffectGeysers();
+	void Free();
 	void Initialize();
+	void Shutdown();
+	LegoU32 Update();
+	void Draw();
 
 	LegoU32 m_unk0x00;                // 0x00
 	EffectSystemObject* m_geysers[8]; // 0x04
@@ -240,7 +247,11 @@ DECOMP_SIZE_ASSERT(EffectGeysers, 0x24);
 // SetControllerBodyInputEnabled (0x00475b80) copies into each of them.
 struct EffectFireworks {
 	EffectFireworks();
+	void Free();
 	void Initialize();
+	void Shutdown();
+	LegoU32 Update();
+	void Draw();
 
 	EffectSystemObject* m_fireworks[4]; // 0x00
 	LegoU32 m_enabled;                  // 0x10

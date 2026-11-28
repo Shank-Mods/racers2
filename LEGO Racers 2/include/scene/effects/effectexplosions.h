@@ -10,18 +10,20 @@ struct GlobalOverlaySprite;
 
 // The explosion manager (PS2 ExplosionManager, EffectsManager +0x64) owns seven
 // pools of small effect elements. Every element starts with a six-slot
-// dispatch table (abstract base 0x00532db0) and an in-use flag. Slot 0 sets an
-// element up and slot 5 (+0x14) resets it; the middle slots are not recovered
-// and their roles are not established. Element names are working names taken
+// dispatch table (abstract base 0x00532db0) and an in-use flag. The manager
+// calls slot 0 to set an element up, +0x04 every update (a zero result
+// releases the element), +0x08 every draw, +0x10 to shut it down and +0x14 to
+// reset it. Slot +0x0c takes one stack argument and is not called from
+// recovered code. Element names are working names taken
 // from what the recovered setup code touches.
 typedef void(__fastcall* ExplosionElementSlot)(void*, void*);
 
 struct ExplosionElementDispatch {
 	ExplosionElementSlot m_initialize; // 0x00
-	ExplosionElementSlot m_slot0x04;   // 0x04
-	ExplosionElementSlot m_slot0x08;   // 0x08
+	ExplosionElementSlot m_update;     // 0x04, returns a value; see EFFECT_UPDATE_SLOT
+	ExplosionElementSlot m_draw;       // 0x08
 	ExplosionElementSlot m_slot0x0c;   // 0x0c, takes one stack argument
-	ExplosionElementSlot m_slot0x10;   // 0x10
+	ExplosionElementSlot m_shutdown;   // 0x10
 	ExplosionElementSlot m_reset;      // 0x14
 };
 DECOMP_SIZE_ASSERT(ExplosionElementDispatch, 0x18);
@@ -103,6 +105,7 @@ DECOMP_SIZE_ASSERT(ExplosionFlash, 0x28);
 
 struct ExplosionPool {
 	ExplosionElement* Get(LegoS32 p_index);
+	void Shutdown();
 
 	void* m_elements; // 0x00
 	LegoS32 m_stride; // 0x04
@@ -121,13 +124,15 @@ struct EffectExplosions {
 	EffectExplosions();
 	void ResetPool(LegoS32 p_count, ExplosionPool* p_pool);
 	void Initialize();
+	LegoU32 Update();
+	void Draw();
+	void Shutdown();
 
 	ExplosionActiveEntry* m_active; // 0x00, room for m_activeCapacity entries
 	LegoS32 m_activeCapacity;       // 0x04
 	LegoS32 m_activeCount;          // 0x08
 	ExplosionPool m_pools[7];       // 0x0c
-	LegoS32 m_ringTextures[15];     // 0x7c, ring01..ring15
-	undefined4 m_unk0xb8;           // 0xb8
+	LegoS32 m_ringTextures[16];     // 0x7c, ring01..ring16
 	LegoS32 m_explosionTexture;     // 0xbc
 	LegoS32 m_fireballTexture;      // 0xc0
 	LegoS32 m_snowflakeTexture;     // 0xc4

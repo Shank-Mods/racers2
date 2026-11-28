@@ -14,13 +14,14 @@ void __fastcall ClearCharacterCollisionParticles(CharacterCollisionParticleManag
 
 GameObject* __fastcall EffectsManagerDestroy(GameObject*, void*, LegoU32);
 void __fastcall EffectsManagerInitialize(GameObject*, void*);
+void __fastcall EffectsManagerRemove(GameObject*, void*);
+LegoU32 __fastcall EffectsManagerUpdate(GameObject*, void*, LegoU32);
+void __fastcall EffectsManagerDraw(GameObject*, void*);
 // Unfinished boundaries; see controllerdeferred.cpp.
-void __fastcall EffectsManagerRemove(GameObject*, void*);             // 470f50
-LegoU32 __fastcall EffectsManagerUpdate(GameObject*, void*, LegoU32); // 471080
-void __fastcall EffectsManagerDraw(GameObject*, void*);               // 471100
+void __fastcall UpdateEffectUnk0x684(void*, void*, LegoU32); // 46fb50
+void __fastcall UpdateEffectRandomVectors(void*, void*);     // 47b260
 
-// Retail table 0x00532c88. It is not labelled as data until the four
-// unfinished slots hold recovered functions.
+// GLOBAL: LEGORACERS2 0x00532c88
 extern const GameObjectDispatchView g_effectsManagerDispatch = {
 	&EffectsManagerDestroy,
 	&GameObjectBaseApplyChildTransform,
@@ -61,7 +62,7 @@ GameObject* __fastcall EffectsManagerDestroy(GameObject* p_object, void*, LegoU3
 	return p_object;
 }
 
-// STUB: LEGORACERS2 0x00470cd0
+// FUNCTION: LEGORACERS2 0x00470cd0
 EffectsManager::~EffectsManager()
 {
 	m_vtable = &g_effectsManagerDispatch;
@@ -112,4 +113,93 @@ void EffectsManager::Initialize()
 	m_iceCracks->Reset();
 	m_furrows->Reset();
 	ClearCharacterCollisionParticles((CharacterCollisionParticleManager*) m_dustPuffs, NULL);
+}
+
+void __fastcall EffectsManagerRemove(GameObject* p_object, void*)
+{
+	((EffectsManager*) p_object)->Remove();
+}
+
+// Shuts every effect system down and frees it, roughly in reverse order of
+// creation.
+// FUNCTION: LEGORACERS2 0x00470f50
+void EffectsManager::Remove()
+{
+	m_explosions->Shutdown();
+	FreeHeapMemory(m_explosions);
+	DecompThiscallVoid(&m_flameTrails->m_vtable->m_shutdown, m_flameTrails);
+	FreeHeapMemory(m_flameTrails);
+	DecompThiscallVoid(&m_flares->m_vtable->m_shutdown, m_flares);
+	FreeHeapMemory(m_flares);
+	m_fireworks->Shutdown();
+	EffectFireworks* fireworks = m_fireworks;
+	if (fireworks != NULL) {
+		fireworks->Free();
+		FreeHeapMemory(fireworks);
+	}
+	m_geysers->Shutdown();
+	EffectGeysers* geysers = m_geysers;
+	if (geysers != NULL) {
+		geysers->Free();
+		FreeHeapMemory(geysers);
+	}
+	DecompThiscallVoid(&m_dustPuffs->m_vtable->m_shutdown, m_dustPuffs);
+	FreeHeapMemory(m_dustPuffs);
+	DecompThiscallVoid(&m_iceCracks->m_vtable->m_shutdown, m_iceCracks);
+	FreeHeapMemory(m_iceCracks);
+	DecompThiscallVoid(&m_furrows->m_vtable->m_shutdown, m_furrows);
+	FreeHeapMemory(m_furrows);
+	DecompThiscallVoid(&m_skidmarks->m_vtable->m_shutdown, m_skidmarks);
+	FreeHeapMemory(m_skidmarks);
+	SecondaryFxManagerDraw((GameObject*) m_unk0x68, NULL);
+	FreeHeapMemory(m_unk0x68);
+	DecompThiscallVoid(&m_sparkles->m_vtable->m_shutdown, m_sparkles);
+	FreeHeapMemory(m_sparkles);
+	DecompThiscallVoid(&m_smoke->m_vtable->m_shutdown, m_smoke);
+	FreeHeapMemory(m_smoke);
+	FreeHeapMemory(m_randomVectors);
+	GameObject::Remove();
+}
+
+LegoU32 __fastcall EffectsManagerUpdate(GameObject* p_object, void*, LegoU32 p_elapsed)
+{
+	return ((EffectsManager*) p_object)->Update(p_elapsed);
+}
+
+// STUB: LEGORACERS2 0x00471080
+LegoU32 EffectsManager::Update(LegoU32 p_elapsed)
+{
+	UpdateEffectRandomVectors(m_randomVectors, NULL);
+	DecompThiscall(EFFECT_UPDATE_SLOT(&m_smoke->m_vtable->m_update), m_smoke);
+	DecompThiscall(EFFECT_UPDATE_SLOT(&m_sparkles->m_vtable->m_update), m_sparkles);
+	m_explosions->Update();
+	UpdateEffectUnk0x684(m_unk0x68, NULL, p_elapsed);
+	DecompThiscall(EFFECT_UPDATE_SLOT(&m_skidmarks->m_vtable->m_update), m_skidmarks);
+	DecompThiscall(EFFECT_UPDATE_SLOT(&m_furrows->m_vtable->m_update), m_furrows);
+	DecompThiscall(EFFECT_UPDATE_SLOT(&m_iceCracks->m_vtable->m_update), m_iceCracks);
+	DecompThiscall(EFFECT_UPDATE_SLOT(&m_flares->m_vtable->m_update), m_flares);
+	m_geysers->Update();
+	m_fireworks->Update();
+	DecompThiscall(EFFECT_UPDATE_SLOT(&m_flameTrails->m_vtable->m_update), m_flameTrails);
+	return 1;
+}
+
+void __fastcall EffectsManagerDraw(GameObject* p_object, void*)
+{
+	((EffectsManager*) p_object)->Draw();
+}
+
+// FUNCTION: LEGORACERS2 0x00471100
+void EffectsManager::Draw()
+{
+	DecompThiscallVoid(&m_smoke->m_vtable->m_draw, m_smoke);
+	DecompThiscallVoid(&m_sparkles->m_vtable->m_draw, m_sparkles);
+	m_explosions->Draw();
+	DecompThiscallVoid(&m_skidmarks->m_vtable->m_draw, m_skidmarks);
+	DecompThiscallVoid(&m_furrows->m_vtable->m_draw, m_furrows);
+	DecompThiscallVoid(&m_iceCracks->m_vtable->m_draw, m_iceCracks);
+	DecompThiscallVoid(&m_flares->m_vtable->m_draw, m_flares);
+	m_geysers->Draw();
+	m_fireworks->Draw();
+	DecompThiscallVoid(&m_flameTrails->m_vtable->m_draw, m_flameTrails);
 }

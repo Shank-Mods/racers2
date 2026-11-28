@@ -136,26 +136,18 @@ void __fastcall FUN_0044ad30(void* p_this, void*)
 
 // The in-game managers created at 0x00408bf0. Their constructors and tables are
 // in effectsmanager.cpp and weaponsmanager.cpp; these are the unrecovered slots.
+// Per-frame update of the 0x684-byte effect at EffectsManager +0x68; takes the
+// update argument.
+// STUB: LEGORACERS2 0x0046fb50
+void __fastcall UpdateEffectUnk0x684(void*, void*, LegoU32)
+{
+	UnfinishedControllerFunction(0x0046fb50);
+}
 // Effect systems the effects manager sets up; see effectsystems.cpp.
 // Stand-in for every unrecovered slot of the five-slot effect tables.
 void __fastcall UnfinishedEffectSystemSlot(void*, void*)
 {
 	UnfinishedControllerFunction(0x00532a3c);
-}
-// STUB: LEGORACERS2 0x00470f50
-void __fastcall EffectsManagerRemove(GameObject*, void*)
-{
-	UnfinishedControllerFunction(0x00470f50);
-}
-// STUB: LEGORACERS2 0x00471080
-LegoU32 __fastcall EffectsManagerUpdate(GameObject*, void*, LegoU32)
-{
-	UnfinishedControllerFunction(0x00471080);
-}
-// STUB: LEGORACERS2 0x00471100
-void __fastcall EffectsManagerDraw(GameObject*, void*)
-{
-	UnfinishedControllerFunction(0x00471100);
 }
 // Explosion elements and the boulder model object; see effectexplosions.cpp.
 // Stand-in for every unrecovered slot of the six-slot explosion element tables.
@@ -178,6 +170,12 @@ void __fastcall ExplosionBoulderObjectSlot0x34(GameObject*, void*, LegoU32)
 void __cdecl ExplosionBoulderLifecycleSlot0x3c()
 {
 	UnfinishedControllerFunction(0x00473ae0);
+}
+// Per-frame update of EffectRandomVectors.
+// STUB: LEGORACERS2 0x0047b260
+void __fastcall UpdateEffectRandomVectors(void*, void*)
+{
+	UnfinishedControllerFunction(0x0047b260);
 }
 // Retail 0x0048fea0. Not annotated: the address is missing from the tracked function
 // inventory (see docs/fork-notes.md).

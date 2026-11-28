@@ -298,6 +298,14 @@ EffectFireworks::EffectFireworks()
 	}
 }
 
+// FUNCTION: LEGORACERS2 0x00475a90
+void EffectFireworks::Free()
+{
+	for (LegoS32 index = 3; index >= 0; index--) {
+		FreeHeapMemory(m_fireworks[index]);
+	}
+}
+
 // STUB: LEGORACERS2 0x00475ab0
 void EffectFireworks::Initialize()
 {
@@ -305,6 +313,40 @@ void EffectFireworks::Initialize()
 	for (LegoS32 index = 0; index < 4; index++) {
 		EffectSystemObject* firework = m_fireworks[index];
 		DecompThiscallVoid(&firework->m_vtable->m_initialize, firework);
+	}
+}
+
+// FUNCTION: LEGORACERS2 0x00475ad0
+void EffectFireworks::Shutdown()
+{
+	for (LegoS32 index = 0; index < 4; index++) {
+		EffectSystemObject* firework = m_fireworks[index];
+		DecompThiscallVoid(&firework->m_vtable->m_shutdown, firework);
+	}
+}
+
+// Retail splits off the loop at 0x00475afd, which the function inventory
+// lists as its own entry.
+// STUB: LEGORACERS2 0x00475af0
+LegoU32 EffectFireworks::Update()
+{
+	if (m_enabled != 0) {
+		for (LegoS32 index = 0; index < 4; index++) {
+			EffectSystemObject* firework = m_fireworks[index];
+			DecompThiscall(EFFECT_UPDATE_SLOT(&firework->m_vtable->m_update), firework);
+		}
+	}
+	return 1;
+}
+
+// FUNCTION: LEGORACERS2 0x00475b20
+void EffectFireworks::Draw()
+{
+	if (m_enabled != 0) {
+		for (LegoS32 index = 0; index < 4; index++) {
+			EffectSystemObject* firework = m_fireworks[index];
+			DecompThiscallVoid(&firework->m_vtable->m_draw, firework);
+		}
 	}
 }
 
@@ -566,6 +608,14 @@ EffectGeysers::EffectGeysers()
 	}
 }
 
+// FUNCTION: LEGORACERS2 0x00478010
+void EffectGeysers::Free()
+{
+	for (LegoS32 index = 7; index >= 0; index--) {
+		FreeHeapMemory(m_geysers[index]);
+	}
+}
+
 // STUB: LEGORACERS2 0x00478030
 void EffectGeysers::Initialize()
 {
@@ -573,6 +623,34 @@ void EffectGeysers::Initialize()
 	for (LegoS32 index = 0; index < 8; index++) {
 		EffectSystemObject* geyser = m_geysers[index];
 		DecompThiscallVoid(&geyser->m_vtable->m_initialize, geyser);
+	}
+}
+
+// FUNCTION: LEGORACERS2 0x00478050
+void EffectGeysers::Shutdown()
+{
+	for (LegoS32 index = 7; index >= 0; index--) {
+		EffectSystemObject* geyser = m_geysers[index];
+		DecompThiscallVoid(&geyser->m_vtable->m_shutdown, geyser);
+	}
+}
+
+// FUNCTION: LEGORACERS2 0x00478070
+LegoU32 EffectGeysers::Update()
+{
+	for (LegoS32 index = 0; index < 8; index++) {
+		EffectSystemObject* geyser = m_geysers[index];
+		DecompThiscall(EFFECT_UPDATE_SLOT(&geyser->m_vtable->m_update), geyser);
+	}
+	return 1;
+}
+
+// FUNCTION: LEGORACERS2 0x00478090
+void EffectGeysers::Draw()
+{
+	for (LegoS32 index = 0; index < 8; index++) {
+		EffectSystemObject* geyser = m_geysers[index];
+		DecompThiscallVoid(&geyser->m_vtable->m_draw, geyser);
 	}
 }
 

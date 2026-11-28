@@ -12,6 +12,9 @@ struct EffectsManager : GameObject {
 	EffectsManager(GameObjectTemplate* p_template);
 	~EffectsManager();
 	void Initialize();
+	void Remove();
+	LegoU32 Update(LegoU32 p_elapsed);
+	void Draw();
 
 	EffectSmoke* m_smoke;                 // 0x58
 	EffectRandomVectors* m_randomVectors; // 0x5c

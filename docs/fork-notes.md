@@ -24,8 +24,9 @@ fork's `master` is that commit plus the following, merged without conflicts:
 | PS2 name map | `research/ps2-symbols/`, `tools/ps2/`, `docs/ps2-symbols.md` |
 
 Result: 959 implemented, 911 exact, 48 reviewed near matches. Datacmp's
-baseline is **28** issues (18 before the nine callback tables were
-labelled, 27 before the collision sound table). Treat any change from 28 as something to explain.
+baseline is **29** issues (18 before the nine callback tables were
+labelled; the collision sound and effects manager tables added one each).
+Treat any change from 29 as something to explain.
 
 The branch `experimental-thiscall` was merged on 2026-11-27 and its
 convention adopted: **971 implemented, 923 exact, 48 near**, datacmp still 27.
@@ -198,10 +199,19 @@ Roughly from smallest to largest:
   with their "Lava Fire" sound). The effects manager setup now runs to
   completion and the game stops at `0x0048fea0`, the weapons manager setup
   (calls `WeaponsManager::CreateAllWeaponsForThisGame` at `0x00490290`).
-- What "effects" still lacks: nothing beyond setup is recovered. The effects
-  manager's remove, update and draw slots (`0x00470f50`, `0x00471080`,
-  `0x00471100`) and slots +0x04..+0x10 of every effect system and explosion
-  element are guards, as are the boulder object's draw slot (`0x00472d60`),
+- Effects per-frame layer (2026-11-28): the effects manager's remove, update
+  and draw (`0x00470f50`, `0x00471080`, `0x00471100`), the geyser and firework
+  group helpers (free, shutdown, update, draw) and the explosion manager's
+  update, draw and shutdown (`0x00473bf0`, `0x00473c60`, `0x00473c80`,
+  `0x00473ec0`) are recovered; eleven of them are exact. None has been run:
+  the game stops at the weapons setup before the first frame. In the effect
+  tables slot +0x04 is update, +0x08 draw and +0x10 shutdown.
+  `EffectsManager::Remove` is a reviewed near match (98%): the one difference
+  is the extra `xor edx, edx` before the call to the shared empty function,
+  which the rebuild reaches through a bridge.
+- What "effects" still lacks: the update, draw and shutdown slots of each
+  effect system and explosion element are guards, and so are the per-frame
+  updates at `0x0046fb50` and `0x0047b260`, as are the boulder object's draw slot (`0x00472d60`),
   its slot +0x34 (`0x00472e20`) and its physical-state slot +0x3c
   (`0x00473ae0`). The boulder object's two tables are built at start-up by
   copying the foyer model tables and replacing those three slots; retail has
@@ -217,9 +227,10 @@ Roughly from smallest to largest:
   targets: `0x00470140`, `0x00474350`, `0x00475ce0`, `0x00476f70`,
   `0x004775a0`, `0x00471b80`, `0x00472110`, `0x00472d60`, `0x00472e20`,
   `0x00472e30`.
-- Datacmp is now **28**: `g_collisionSfxManagerDispatch` (`0x00531120`) is a
-  newly labelled dispatch table and differs the way every labelled dispatch
-  table does (the rebuild's slots are bridge functions).
+- Datacmp is now **29**: `g_collisionSfxManagerDispatch` (`0x00531120`) and
+  `g_effectsManagerDispatch` (`0x00532c88`) are newly labelled dispatch tables
+  and differ the way every labelled dispatch table does (the rebuild's slots
+  are bridge functions).
 - A dozen unfinished drafts in untouched files (for example
   `SecondaryManager::Initialize`, `DestroySecondarySelectionGrid`,
   `ParseFoyerSceneMobileBlock`) flip between two scores from build to build as
