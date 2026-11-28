@@ -268,23 +268,23 @@ Roughly from smallest to largest:
   game now stops at `0x00483b20`, the corkscrew setup.
   The manager's active-weapon list is at +0x19c (count) and +0x1a0 (sixteen
   weapon/owner pairs).
-- Corkscrew setup (`0x00483b20`, 680 lines), surveyed but not written. It
-  builds four static names from the weapon's own name (at `0x00573ed4`,
-  `0x00573ebc` + "Drill", `0x00573a9c`, `0x00573a84` + "DrillSPN"),
-  registers four sounds (Launch `csfire.vag`, FlyLoop `loops\CSfly.vag`,
-  Explode `bhhit.vag`, Drill `loops\CSDrill.vag`; records at +0x5ac..+0x5b8,
-  the two loops with flag word 0x5c0), and creates three child objects, each
-  flagged 0x400000:
-  a drill model (+0x1f4, 0x180 bytes, a plain foyer model object of type
-  0xc00 from the template at `0x00573eb8`, filled by `0x004836e0`: position
-  (0, 0, 2.67), response 0.5, model `corkscrew_drill.md2`); a 0x90-byte
-  GameObject of type 0xd00 (+0x1f8, constructor `0x004d73f0`, table
-  `0x00536b2c`, template `0x00573a80` filled by `0x004835e0`); and a 0x1a0-byte
-  weapon-like object (+0x208, constructor `0x0048d590`, tables `0x00533cf4`
-  and `0x00533ca4`, template `0x00576000`). It also loads
-  `corkscrew_trail_01..04.tga` (+0x218..+0x224) and ends by calling
-  `0x00485270`. None of those four routines or the two unrecovered templates
-  exists yet.
+- Corkscrew (2026-11-28): `game/weapons/weaponcorkscrew.cpp` has the setup
+  (`0x00483b20`), the trail reset (`0x00485270`), the three templates it
+  needs (`0x004835e0`, `0x004836e0`, `0x0048d410`), the scene spinner
+  (constructor `0x004d73f0`, setup `0x004d7510`; a 0x90-byte GameObject of
+  type 0xd00, table `0x00536b2c`, whose helper the foyer code already calls
+  "target oscillation") and the disk sensor object (constructor
+  `0x0048d590`, setup `0x0048d600`; tables generated with the weapon
+  classes). The spinner's update (`0x004d7680`) is a guard. The setup runs
+  until the sensor's setup calls `0x004d8460`, where the game now stops.
+- `0x004d8460` is a `CollisionProxy` method (896 bytes) taking two vectors
+  and a length. It writes a primitive record of the proxy's model (through
+  `0x004a5290`, which builds a matrix via `0x004a5b90`), recomputes the
+  model's complexity word (+0x94) and its bounds from `0x004f9340`
+  (maximum) and `0x004f91f0` (minimum), each 336 bytes and calling
+  `0x004f91b0` / `0x004f9170` and `0x00506b90` / `0x00506a30`, then
+  re-indexes the proxy. None of those helpers is recovered; this is the
+  collision shape code and the next thing in the way.
 - Remaining weapon setup slots (+0x10) after the corkscrew: slizer, and the
   classes of 0x4f0, 0x1b0, 0x220 and 0x9f8 bytes. The pickup
   renderers' remaining slots, the manager's update (`0x0048ff80`) and its
