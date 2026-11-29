@@ -123,7 +123,10 @@ unchanged:
 `--jobs 0` compiles one unit per CPU at once; `--incremental` recompiles only
 units whose source or any project header they include changed (it tracks
 quoted and angled includes that resolve inside the project), and skips the
-link when nothing changed. A change in the compiler flags or toolchain forces
+link when nothing changed. It compares file contents, not timestamps
+(`build/msvc/incremental-signatures.json`), so a file restored from an old
+copy or edited during a build is still recompiled; a plain build clears the
+record. A change in the compiler flags or toolchain forces
 a full rebuild. Run a plain full build (no `--incremental`) before compare.py
 when in doubt. Only one copy of the game can run at a time: it holds the
 "Saracen II" mutex (`gameentry.cpp`), and quick_test refuses to start while one

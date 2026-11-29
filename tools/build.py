@@ -2,6 +2,7 @@
 """Build the matching x86 PE + PDB natively on Windows or using Wine on Linux."""
 
 import argparse
+import hashlib
 import json
 import os
 from pathlib import Path
@@ -57,28 +58,17 @@ _INCLUDE_PATTERN = re.compile(r'^\s*#\s*include\s*[<"]([^">]+)[">]', re.M)
 _dependency_cache = {}
 
 
-def newest_dependency(source, include_dirs):
-    """Newest modification time of a source file and every project header it
-    reaches through #include. Names that do not resolve inside the source's
-    directory or the project include directories (system and SDK headers) are
-    ignored."""
-    seen = set()
-    pending = [Path(source)]
-    newest = 0.0
-    while pending:
-        path = pending.pop()
-        key = str(path).lower()
-        if key in seen:
-            continue
-        seen.add(key)
-        cached = _dependency_cache.get(key)
-        if cached is None:
-            try:
-                text = path.read_text(encoding="utf-8", errors="replace")
-                mtime = path.stat().st_mtime
-            except OSError:
-                _dependency_cache[key] = (0.0, [])
-                continue
+def _scan(path, include_dirs):
+    """(content hash, resolved project includes) of one file, cached."""
+    key = str(path).lower()
+    cached = _dependency_cache.get(key)
+    if cached is None:
+        try:
+            data = path.read_bytes()
+        except OSError:
+            cached = ("missing", [])
+        else:
+            text = data.decode("utf-8", errors="replace")
             includes = []
             for name in _INCLUDE_PATTERN.findall(text):
                 for directory in [path.parent] + list(include_dirs):
@@ -86,11 +76,31 @@ def newest_dependency(source, include_dirs):
                     if candidate.is_file():
                         includes.append(candidate.resolve())
                         break
-            cached = (mtime, includes)
-            _dependency_cache[key] = cached
-        newest = max(newest, cached[0])
-        pending.extend(cached[1])
-    return newest
+            cached = (hashlib.sha1(data).hexdigest(), includes)
+        _dependency_cache[key] = cached
+    return cached
+
+
+def dependency_signature(source, include_dirs):
+    """Hash over the contents of a source file and every project header it
+    reaches through #include. Names that do not resolve inside the source's
+    directory or the project include directories (system and SDK headers) are
+    ignored. Content-based, so restoring an old copy of a file (with an old
+    timestamp) or editing it during a build is still noticed."""
+    seen = {}
+    pending = [Path(source)]
+    while pending:
+        path = pending.pop()
+        key = str(path).lower()
+        if key in seen:
+            continue
+        digest, includes = _scan(path, include_dirs)
+        seen[key] = digest
+        pending.extend(includes)
+    combined = hashlib.sha1()
+    for key in sorted(seen):
+        combined.update((key + "|" + seen[key] + ";").encode("utf-8"))
+    return combined.hexdigest()
 
 
 def build(build_dir, toolchain, source_list=None, shfolder_lib=None, directx8_config=None, resources=None,
@@ -168,10 +178,19 @@ def build(build_dir, toolchain, source_list=None, shfolder_lib=None, directx8_co
     objects_record = build_dir / "incremental-objects.txt"
     flags_text = "\n".join(compile_flags + [str(toolchain)]) + "\n"
     objects_text = "\n".join(objects) + "\n"
+    signatures_record = build_dir / "incremental-signatures.json"
+    signatures = {}
+    if not incremental and signatures_record.is_file():
+        # A full build replaces every object, so the old record no longer describes them.
+        signatures_record.unlink()
+    if incremental:
+        current = {source: dependency_signature(ROOT / source, project_include_dirs) for source, _ in units}
     stale = units
     if incremental and flags_record.is_file() and flags_record.read_text(encoding="utf-8") == flags_text:
+        if signatures_record.is_file():
+            signatures = json.loads(signatures_record.read_text(encoding="utf-8"))
         stale = [(source, obj) for source, obj in units
-                 if not obj.is_file() or obj.stat().st_mtime < newest_dependency(ROOT / source, project_include_dirs)]
+                 if not obj.is_file() or signatures.get(source) != current[source]]
     if incremental:
         print(f"Incremental build: {len(stale)} of {len(units)} units out of date")
 
@@ -204,6 +223,12 @@ def build(build_dir, toolchain, source_list=None, shfolder_lib=None, directx8_co
             raise failure
     if incremental:
         flags_record.write_text(flags_text, encoding="utf-8")
+        # Record what each compiled object was built from. A file edited while
+        # this build ran gets the pre-build signature, so it is rebuilt next time.
+        for source, obj in stale:
+            if obj.is_file():
+                signatures[source] = current[source]
+        signatures_record.write_text(json.dumps(signatures, indent=0, sort_keys=True), encoding="utf-8")
     exe = build_dir / "LEGO Racers 2.exe"
     link_needed = not (
         incremental and not stale and exe.is_file() and objects_record.is_file()
