@@ -4,8 +4,8 @@ Matching work is **paused at the user's request** on 2026-10-20. The latest batc
 promoted **213 STUBs** (195 exact, 18 reviewed near matches) and recovered one
 additional exact helper. No game runs were performed for these batches.
 
-Both 465-unit SP5 builds agree on all **3,406 measured scores and statuses**:
-**963 exact functions, 49 reviewed near matches and 2,394 STUB reconstructions**.
+Both 465-unit SP5 builds agree on all **3,437 measured scores and statuses**:
+**963 exact functions, 49 reviewed near matches and 2,425 STUB reconstructions**.
 All 619 previously implemented functions retain their raw accuracy or improve.
 Forty-nine complete folded aliases, twelve dispatch inventories per build
 (including 1,321 scene pointers), 307 input-format records and 29 tooling/library
@@ -63,9 +63,9 @@ measure runtime completeness.
 | `0x00403a30` | `CarDisplayNameRemove` | 92.31% | Work in progress |
 | `0x00403a50` | `CarDisplayNameUpdate` | 59.80% | Work in progress |
 | `0x00403bf0` | `CarDisplayNameDraw` | 19.91% | Work in progress |
-| `0x00403d10` | `?PrepareCarDisplayObject@?%C:\Users\lab2\Documents\Claude\LR2 Decomp\racers2\LEGO Racers 2\include\frontend/preview/cardisplay.h2561428363@@YAXPAUGameObject@@@Z` | 48.65% | Work in progress |
-| `0x00403d50` | `?MarkCarDisplayObjectForRemoval@?%C:\Users\lab2\Documents\Claude\LR2 Decomp\racers2\LEGO Racers 2\include\frontend/preview/cardisplay.h2561428363@@YAXPAUGameObject@@@Z` | 0.00% | Work in progress |
-| `0x00403db0` | `?UpdateCarDisplayRemovalState@?%C:\Users\lab2\Documents\Claude\LR2 Decomp\racers2\LEGO Racers 2\include\frontend/preview/cardisplay.h2561428363@@YAXPAUGameObject@@@Z` | 40.91% | Work in progress |
+| `0x00403d10` | `?PrepareCarDisplayObject@?%C:\Users\lab2\Documents\Claude\LR2 Decomp\racers2\LEGO Racers 2\include\frontend/preview/cardisplay.h227048274@@YAXPAUGameObject@@@Z` | 48.65% | Work in progress |
+| `0x00403d50` | `?MarkCarDisplayObjectForRemoval@?%C:\Users\lab2\Documents\Claude\LR2 Decomp\racers2\LEGO Racers 2\include\frontend/preview/cardisplay.h227048274@@YAXPAUGameObject@@@Z` | 0.00% | Work in progress |
+| `0x00403db0` | `?UpdateCarDisplayRemovalState@?%C:\Users\lab2\Documents\Claude\LR2 Decomp\racers2\LEGO Racers 2\include\frontend/preview/cardisplay.h227048274@@YAXPAUGameObject@@@Z` | 40.91% | Work in progress |
 | `0x00403fa0` | `CarDisplayNameTargetDestroy` | 0.00% | Work in progress |
 | `0x00403fd0` | `CreateCarDisplayNameObject` | 21.25% | Work in progress |
 | `0x00404100` | `Vector3::SetValues` | 100.00% | Verified exact |
@@ -126,7 +126,7 @@ measure runtime completeness.
 | `0x00406f60` | `RegisterGameControllerExit` | 100.00% | Verified exact |
 | `0x00406f70` | `DestroyGameControllerAtExit` | 100.00% | Verified exact |
 | `0x00406f90` | `InitializeGameLocalizationPath` | 27.27% | Work in progress |
-| `0x00406fa0` | `GameController::GameController` | 21.43% | Work in progress |
+| `0x00406fa0` | `GameController::GameController` | 22.14% | Work in progress |
 | `0x004071a0` | `GameControllerScore::Initialize` | 100.00% | Verified exact |
 | `0x004071c0` | `GameControllerAllocationSize` | 100.00% | Verified exact |
 | `0x004071d0` | `DeleteGameController` | 100.00% | Verified exact |
@@ -247,7 +247,7 @@ measure runtime completeness.
 | `0x004107c0` | `StartOfRace::RestartTimersAndObjects` | 30.00% | Work in progress |
 | `0x00410810` | `StartOfRace::GetStartScript` | 59.81% | Work in progress |
 | `0x004109c0` | `InitializeFoyerSceneNames` | 23.08% | Work in progress |
-| `0x00410a30` | `StorySession::Reset` | 79.35% | Work in progress |
+| `0x00410a30` | `StorySession::Reset` | 81.52% | Work in progress |
 | `0x00410b60` | `SetSecondarySessionName` | 100.00% | Verified exact |
 | `0x00410b80` | `SetSecondarySessionCharacter` | 100.00% | Verified exact |
 | `0x00410bc0` | `SetSecondarySessionCar` | 100.00% | Verified exact |
@@ -470,7 +470,7 @@ measure runtime completeness.
 | `0x0041ddb0` | `RestoreMenuManagerAction` | 27.03% | Work in progress |
 | `0x0041de40` | `CanMenuCancel` | 100.00% | Verified exact |
 | `0x0041de70` | `BeginMenuTransition` | 80.00% | Work in progress |
-| `0x0041dec0` | `BuildMenuManagerAction` | 15.03% | Work in progress |
+| `0x0041dec0` | `BuildMenuManagerAction` | 15.06% | Work in progress |
 | `0x00420bd0` | `ReleaseMenuResolutionNames` | 100.00% | Verified exact |
 | `0x00420be0` | `ClearMenuManagerDisplay` | 52.31% | Work in progress |
 | `0x00420c80` | `GetInactiveMenuWidget` | 55.67% | Work in progress |
@@ -1215,9 +1215,10 @@ measure runtime completeness.
 | `0x0045c340` | `DestroyControllerTaskSource` | 40.00% | Work in progress |
 | `0x0045c360` | `GetControllerTaskSourceCount` | 15.38% | Work in progress |
 | `0x0045c370` | `GetControllerTaskSceneChild` | 100.00% | Verified exact |
-| `0x0045c380` | `PrepareControllerTaskSource` | 31.52% | Work in progress |
+| `0x0045c380` | `PrepareControllerTaskSource` | 30.67% | Work in progress |
 | `0x0045c620` | `InitializeFoyerSceneActionDefaultsAtStartup` | 100.00% | Verified exact |
 | `0x0045c630` | `InitializeFoyerSceneActionDefaults` | 100.00% | Verified exact |
+| `0x0045c650` | `InitializeFoyerSceneDefaultTarget` | 100.00% | Work in progress |
 | `0x0045c660` | `InitializeFoyerSceneActionDefaultRecord` | 4.65% | Work in progress |
 | `0x0045c6b0` | `InitializeControllerTaskInputRecord` | 70.00% | Work in progress |
 | `0x0045ca30` | `InitializeFoyerSceneScheduledActionRecord` | 75.76% | Work in progress |
@@ -1242,7 +1243,7 @@ measure runtime completeness.
 | `0x0045d3b0` | `ComposeSceneTargetRotation` | 49.44% | Work in progress |
 | `0x0045d480` | `UpdateScheduledActionTarget` | 24.47% | Work in progress |
 | `0x0045d690` | `UpdateScheduledActionRotation` | 20.36% | Work in progress |
-| `0x0045d920` | `UpdateScheduledActionFinalCamera` | 21.18% | Work in progress |
+| `0x0045d920` | `UpdateScheduledActionFinalCamera` | 26.74% | Work in progress |
 | `0x0045da90` | `IsScheduledActionOccluded` | 41.18% | Work in progress |
 | `0x0045db10` | `UpdateScheduledPathPoint` | 73.91% | Work in progress |
 | `0x0045db50` | `UpdateScheduledPathControl` | 24.81% | Work in progress |
@@ -2017,7 +2018,7 @@ measure runtime completeness.
 | `0x004aa3c0` | `SetRenderProjectionRatio` | 100.00% | Verified exact |
 | `0x004aa410` | `ConstructGameObjectModelBinding` | 24.32% | Work in progress |
 | `0x004aa530` | `DestroyGameObjectModelBindingForOwner` | 100.00% | Verified exact |
-| `0x004aa540` | `GameObject::IsVisible` | 42.36% | Work in progress |
+| `0x004aa540` | `GameObject::IsVisible` | 45.78% | Work in progress |
 | `0x004aa730` | `IsPointWithinGameObjectView` | 37.84% | Work in progress |
 | `0x004aa790` | `GameObject::DrawChild` | 46.15% | Work in progress |
 | `0x004aa7b0` | `GameManager::UpdateComponents` | 21.52% | Work in progress |
@@ -2425,7 +2426,7 @@ measure runtime completeness.
 | `0x004bac80` | `ChaseSecondaryRenderOwner` | 17.39% | Work in progress |
 | `0x004bade0` | `FlySecondaryRenderOwner` | 23.64% | Work in progress |
 | `0x004baf90` | `TrackSecondaryRenderOwner` | 24.90% | Work in progress |
-| `0x004bb120` | `SetGameObjectLookAt` | 70.89% | Work in progress |
+| `0x004bb120` | `SetGameObjectLookAt` | 73.42% | Work in progress |
 | `0x004bb190` | `UpdateSecondaryRenderLifecycle` | 40.00% | Work in progress |
 | `0x004bb1a0` | `DestroySecondaryRenderLifecycle` | 0.00% | Work in progress |
 | `0x004bb1f0` | `SetScreenshotDirectory` | 100.00% | Verified exact |
@@ -2615,6 +2616,10 @@ measure runtime completeness.
 | `0x004c4140` | `Terrain::GetMinimumBounds` | 100.00% | Verified exact |
 | `0x004c41a0` | `Terrain::GetMaximumBounds` | 100.00% | Verified exact |
 | `0x004c4200` | `Terrain::ProjectToSurface` | 16.79% | Work in progress |
+| `0x004c46e0` | `Terrain::FillCollisionVertices` | 33.60% | Work in progress |
+| `0x004c4970` | `Terrain::FillCollisionTriangles` | 53.91% | Work in progress |
+| `0x004c4bf0` | `Terrain::FillCollisionCells` | 89.47% | Work in progress |
+| `0x004c4cb0` | `Terrain::FillCollisionMesh` | 100.00% | Work in progress |
 | `0x004c4d30` | `Terrain::GetCellRange` | 15.32% | Work in progress |
 | `0x004c4eb0` | `GlobalOverlayGlyphReplacementManagerView::RegisterIcon` | 100.00% | Verified exact |
 | `0x004c4ed0` | `GlobalOverlayGlyphReplacementManagerView::SetIconTexture` | 100.00% | Verified exact |
@@ -2916,7 +2921,7 @@ measure runtime completeness.
 | `0x004e5ea0` | `LinkTextureStageRecord` | 100.00% | Verified exact |
 | `0x004e5eb0` | `AddTextureStageSubrecords` | 42.86% | Work in progress |
 | `0x004e5f30` | `ApplyTextureStagePlanForManager` | 100.00% | Verified exact |
-| `0x004e5f90` | `ApplyRendererTextureStagePlan` | 42.29% | Work in progress |
+| `0x004e5f90` | `ApplyRendererTextureStagePlan` | 41.52% | Work in progress |
 | `0x004e6360` | `RendererTextureStageManager::CopySubrecordGroupCacheEntry` | 100.00% | Verified exact |
 | `0x004e6380` | `DisplayRenderer::SupportsDotProduct3` | 22.22% | Work in progress |
 | `0x004e6540` | `LayerManager::LayerManager` | 50.77% | Work in progress |
@@ -3141,7 +3146,7 @@ measure runtime completeness.
 | `0x004f3100` | `ControllerRecordingService::HandleDirectPlayMessage` | 45.26% | Work in progress |
 | `0x004f3550` | `ControllerRecordingService::ProcessSpecialInputCommand` | 53.99% | Work in progress |
 | `0x004f3620` | `ControllerRecordingService::RecordPeerState` | 94.34% | Work in progress |
-| `0x004f3670` | `ControllerRecordingService::ProcessValue` | 50.35% | Work in progress |
+| `0x004f3670` | `ControllerRecordingService::ProcessValue` | 49.65% | Work in progress |
 | `0x004f37d0` | `ControllerRecordingService::GetProviderKeyValue` | 100.00% | Verified exact |
 | `0x004f37f0` | `ControllerRecordingService::RemoveProviderKey` | 100.00% | Verified exact |
 | `0x004f3820` | `ControllerRecordingObjectMap::Initialize` | 19.63% | Work in progress |
@@ -3195,7 +3200,7 @@ measure runtime completeness.
 | `0x004f4e40` | `CollisionServicePrepareQuery` | 100.00% | Verified exact |
 | `0x004f4e70` | `CollisionServiceQuerySphere` | 94.74% | Work in progress |
 | `0x004f4e90` | `CollisionServiceQuerySegment` | 94.74% | Work in progress |
-| `0x004f4eb0` | `CollisionServiceSweep` | 24.60% | Work in progress |
+| `0x004f4eb0` | `CollisionServiceSweep` | 22.46% | Work in progress |
 | `0x004f4ff0` | `GenerateCollisionBoundingBoxInternal` | 46.67% | Work in progress |
 | `0x004f50e0` | `CollisionModelTransform::ResetIdentity` | 31.58% | Work in progress |
 | `0x004f5140` | `SpatialLinkRegistry::SpatialLinkRegistry` | 100.00% | Verified exact |
@@ -3264,7 +3269,8 @@ measure runtime completeness.
 | `0x004f9490` | `CollisionGeometryStorage::Allocate` | 27.89% | Work in progress |
 | `0x004f9640` | `CollisionGeometryStorage::Release` | 100.00% | Work in progress |
 | `0x004f96a0` | `TestCollisionGeometryPair` | 20.66% | Work in progress |
-| `0x004f97f0` | `TestCollisionGeometryAgainstSphere` | 13.30% | Work in progress |
+| `0x004f97f0` | `TestCollisionGeometryAgainstSphere` | 13.33% | Work in progress |
+| `0x004f9cb0` | `RemoveOpposedMeshContacts` | 78.20% | Work in progress |
 | `0x004f9d50` | `TestCollisionGeometryAgainstBox` | 12.81% | Work in progress |
 | `0x004fa210` | `IntersectCollisionGeometrySegment` | 63.08% | Work in progress |
 | `0x004fa2b0` | `TestGeometryBoxContact` | 10.27% | Work in progress |
@@ -3286,6 +3292,8 @@ measure runtime completeness.
 | `0x004fad40` | `CollisionTriangleMesh::Serialize` | 25.58% | Work in progress |
 | `0x004fade0` | `CollisionSimpleTriangles::Serialize` | 100.00% | Work in progress |
 | `0x004fae20` | `CollisionSimpleTriangles::Release` | 100.00% | Work in progress |
+| `0x004fae40` | `FillTerrainSphereTriangles` | 100.00% | Work in progress |
+| `0x004fae70` | `CollectTerrainSphereContacts` | 81.82% | Work in progress |
 | `0x004faef0` | `CollisionSimpleTriangles::InitializeTerrain` | 100.00% | Work in progress |
 | `0x004faf20` | `CollisionSimpleTriangles::GetMinimum` | 100.00% | Work in progress |
 | `0x004faf40` | `CollisionSimpleTriangles::GetMaximum` | 100.00% | Work in progress |
@@ -3293,6 +3301,8 @@ measure runtime completeness.
 | `0x004fb040` | `CollisionTriangleMesh::Clear` | 100.00% | Work in progress |
 | `0x004fb050` | `CollisionTriangleMesh::Free` | 100.00% | Work in progress |
 | `0x004fb080` | `CollisionTriangleMesh::Allocate` | 14.29% | Work in progress |
+| `0x004fb180` | `CollectIndexedTriangleSphereContacts` | 63.33% | Work in progress |
+| `0x004fb2c0` | `CollectTriangleArraySphereContacts` | 37.25% | Work in progress |
 | `0x004fb3e0` | `TestIndexedCollisionTriangles` | 46.94% | Work in progress |
 | `0x004fb460` | `TestCollisionTriangleArray` | 70.73% | Work in progress |
 | `0x004fb4f0` | `SpatialIndexLink::Initialize` | 17.02% | Work in progress |
@@ -3367,7 +3377,9 @@ measure runtime completeness.
 | `0x005069e0` | `BuildBoxBoundingSphere` | 59.26% | Work in progress |
 | `0x00506a30` | `CollisionBox::GetMinimum` | 12.37% | Work in progress |
 | `0x00506b90` | `CollisionBox::GetMaximum` | 2.13% | Work in progress |
+| `0x00506cf0` | `GetBoxRayDepth` | 35.60% | Work in progress |
 | `0x00506e60` | `CollisionBox::SetFromProxies` | 40.49% | Work in progress |
+| `0x005071c0` | `FinishMeshEdgeContact` | 54.08% | Work in progress |
 | `0x00507310` | `SpatialSlotNode::Initialize` | 18.18% | Work in progress |
 | `0x00507320` | `SpatialSlotNode::InsertBefore` | 80.00% | Work in progress |
 | `0x00507350` | `SpatialSlotNode::InsertAfter` | 45.71% | Work in progress |
@@ -3413,19 +3425,18 @@ measure runtime completeness.
 | `0x00508290` | `CollectXAxisCandidates` | 8.33% | Work in progress |
 | `0x00508330` | `SpatialAxisIndex::InsertFirst` | 4.82% | Work in progress |
 | `0x005083e0` | `SpatialAxisIndex::InsertSecond` | 4.82% | Work in progress |
-| `0x005084b0` | `SpatialGridCell::Initialize` | 40.00% | Work in progress |
 | `0x005084c0` | `SpatialGridCell::Insert` | 100.00% | Verified exact |
 | `0x005084e0` | `SpatialGridCell::Remove` | 100.00% | Verified exact |
 | `0x00508500` | `StaticSpatialGrid::GetCell` | 100.00% | Verified exact |
-| `0x00508520` | `CollectGridCollisionCandidates` | 20.31% | Work in progress |
-| `0x00508690` | `StaticSpatialGrid::StaticSpatialGrid` | 71.07% | Work in progress |
+| `0x00508520` | `CollectGridCollisionCandidates` | 23.94% | Work in progress |
+| `0x00508690` | `StaticSpatialGrid::StaticSpatialGrid` | 69.42% | Work in progress |
 | `0x00508740` | `StaticSpatialGrid::Insert` | 28.26% | Work in progress |
 | `0x00508840` | `StaticSpatialGrid::Remove` | 88.89% | Work in progress |
 | `0x00508890` | `StaticSpatialGrid::Update` | 100.00% | Verified exact |
 | `0x005088b0` | `StaticSpatialGrid::PrepareQuery` | 77.55% | Work in progress |
 | `0x005088f0` | `StaticSpatialGrid::IntersectSegment` | 97.44% | Reviewed near match |
 | `0x00508970` | `VisitCollisionSegmentCell` | 98.00% | Reviewed near match |
-| `0x00508a10` | `TryRecordCollisionPair` | 25.08% | Work in progress |
+| `0x00508a10` | `TryRecordCollisionPair` | 25.69% | Work in progress |
 | `0x00508ca0` | `TryAppendBoxContact` | 56.69% | Work in progress |
 | `0x00508da0` | `CollisionTriangleCandidates::CollisionTriangleCandidates` | 31.25% | Work in progress |
 | `0x00508e10` | `ReleaseTriangleCandidates` | 60.00% | Work in progress |
@@ -3433,14 +3444,34 @@ measure runtime completeness.
 | `0x00508ec0` | `CollisionCompoundTriangles::Release` | 100.00% | Work in progress |
 | `0x00508ee0` | `CollisionCompoundTriangles::RebuildBounds` | 18.48% | Work in progress |
 | `0x00509600` | `AppendSphereSphereContact` | 19.18% | Work in progress |
-| `0x00509760` | `IntersectRayWithCollisionSphere` | 61.18% | Work in progress |
+| `0x00509760` | `IntersectRayWithCollisionSphere` | 62.42% | Work in progress |
+| `0x00509920` | `GetSphereRayDepth` | 63.22% | Work in progress |
 | `0x00509a40` | `TransformCollisionSphereRecord` | 89.47% | Work in progress |
+| `0x00509c40` | `CollectCompoundSphereContacts` | 95.16% | Work in progress |
+| `0x00509d00` | `CollectCompoundBoxTriangles` | 23.06% | Work in progress |
 | `0x0050a110` | `CollisionTriangleCandidates::AddRange` | 5.78% | Work in progress |
+| `0x0050a280` | `CollisionTreeQueue::Reset` | 80.00% | Work in progress |
+| `0x0050a2e0` | `CollisionTreeQueue::AdvanceRead` | 100.00% | Work in progress |
+| `0x0050a300` | `AddLeafTriangles` | 10.14% | Work in progress |
+| `0x0050a470` | `CollectCompoundAreaTriangles` | 14.13% | Work in progress |
 | `0x0050a710` | `CollisionTriangleCandidates::Insert` | 19.54% | Work in progress |
 | `0x0050a810` | `CollisionTriangleCandidates::AppendRange` | 63.16% | Work in progress |
 | `0x0050a890` | `CollisionTreeQueue::AdvanceWrite` | 100.00% | Verified exact |
+| `0x0050a8b0` | `CollectCompoundVolumeTriangles` | 14.65% | Work in progress |
+| `0x0050ab60` | `GetCompoundVolumeSides` | 94.25% | Work in progress |
+| `0x0050abf0` | `SplitCompoundLine` | 22.38% | Work in progress |
 | `0x0050ad20` | `IntersectCollisionTreeSegment` | 91.67% | Work in progress |
 | `0x0050ad60` | `IntersectSegmentBounds` | 18.08% | Work in progress |
 | `0x0050b090` | `CollectCollisionSegmentTriangles` | 30.55% | Work in progress |
 | `0x0050b380` | `GetCollisionChildHalfExtent` | 12.77% | Work in progress |
+| `0x0050b4a0` | `AddTriangleSphereContact` | 59.23% | Work in progress |
+| `0x0050b910` | `CollisionSphereContactSet::AddVertexContact` | 28.03% | Work in progress |
+| `0x0050ba00` | `AddTriangleFaceContact` | 32.03% | Work in progress |
+| `0x0050bbd0` | `CollisionSphereContactSet::FindEdgeWithVertex` | 58.82% | Work in progress |
+| `0x0050bc00` | `CollisionSphereContactSet::FindVertex` | 31.25% | Work in progress |
+| `0x0050bc30` | `CollisionSphereContactSet::RemoveEdge` | 100.00% | Work in progress |
+| `0x0050bc70` | `AddTriangleEdgeContact` | 19.61% | Work in progress |
+| `0x0050bea0` | `CollisionSphereContactSet::FindFaceWithVertex` | 35.48% | Work in progress |
+| `0x0050bef0` | `CollisionSphereContactSet::FindEdge` | 65.00% | Work in progress |
+| `0x0050bf30` | `CollisionSphereContactSet::RemoveVertices` | 11.76% | Work in progress |
 | `0x0050bfd0` | `IntersectRayWithCollisionTriangle` | 7.14% | Work in progress |

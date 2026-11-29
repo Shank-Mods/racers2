@@ -545,8 +545,10 @@ LegoBool32 GameObject::IsVisible()
 		return FALSE;
 	}
 
+	// Beyond the object's far distance (scaled by the projection ratio) it
+	// is not drawn.
 	LegoFloat depthFromCamera = depth - m_unk0x50;
-	if (!(depthFromCamera >= g_renderProjectionRatio * child->m_visibilityRadius)) {
+	if (depthFromCamera >= g_renderProjectionRatio * child->m_visibilityRadius) {
 		return FALSE;
 	}
 
@@ -579,10 +581,13 @@ LegoBool32 GameObject::IsVisible()
 		}
 
 		if (transformed->m_usable == 0) {
+			// Each of the eight box corners names the first view plane it is
+			// behind (0 when inside all of them); the box is hidden when every
+			// corner names the same plane.
 			LegoU32 commonPlanes = 0xffffffff;
 			const LegoFloat* point = (const LegoFloat*) transformed;
 			for (LegoU32 vertexIndex = 0; vertexIndex < 8; vertexIndex++) {
-				LegoU32 behindPlanes = 0;
+				LegoU32 behindPlane = 0;
 				LegoS32 planeCount = *(LegoS32*) ((LegoU8*) camera + 0x304);
 				for (LegoS32 planeIndex = 0; planeIndex < planeCount; planeIndex++) {
 					const LegoFloat* normal = (const LegoFloat*) ((LegoU8*) camera + 0x270 + planeIndex * 0x0c);
@@ -591,13 +596,14 @@ LegoBool32 GameObject::IsVisible()
 					side += (point[1] - planePoint[1]) * normal[1];
 					side += (point[0] - planePoint[0]) * normal[0];
 					if ((*(LegoU32*) &side & 0x80000000) != 0) {
-						behindPlanes |= (LegoU32) 1 << (planeIndex & 0x1f);
+						behindPlane = (LegoU32) 1 << (planeIndex & 0x1f);
+						break;
 					}
 				}
-				commonPlanes &= behindPlanes;
+				commonPlanes &= behindPlane;
 				point += 3;
 			}
-			if (commonPlanes == 0) {
+			if (commonPlanes != 0) {
 				return FALSE;
 			}
 		}

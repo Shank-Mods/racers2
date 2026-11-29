@@ -4,9 +4,11 @@
 #include "game/objects/gameobjectrenderprep.h"
 #include "math/matrix3.h"
 #include "math/spline.h"
+#include "physics/collision/collisiongeometry.h"
 #include "physics/collision/collisionqueries.h"
 #include "physics/collision/collisionservice.h"
 #include "scene/scripts/foyersceneactionsbase.h"
+#include "scene/scripts/foyersceneaudiotarget.h"
 #include "scene/scripts/foyerscenescheduledaction.h"
 
 #include <math.h>
@@ -124,6 +126,19 @@ LegoFloat __fastcall GetSceneTargetProgress(void* p_sceneTarget, void*, const Ve
 	}
 	return dot;
 }
+
+// A scheduled action starts with the static default scene target (the
+// audio target built at start-up). Run by the CRT through 0x0045c640.
+// STUB: LEGORACERS2 0x0045c650
+static void InitializeFoyerSceneDefaultTarget()
+{
+	g_foyerSceneDefaultTarget = g_foyerSceneAudioTarget;
+}
+
+struct FoyerSceneDefaultTargetStartup {
+	FoyerSceneDefaultTargetStartup() { InitializeFoyerSceneDefaultTarget(); }
+};
+static FoyerSceneDefaultTargetStartup g_foyerSceneDefaultTargetStartup;
 
 // STUB: LEGORACERS2 0x0045ca30
 void __fastcall InitializeFoyerSceneScheduledActionRecord(FoyerSceneScheduledAction* p_action, void*)
@@ -254,11 +269,14 @@ void __fastcall UpdateScheduledActionRotation(
 // STUB: LEGORACERS2 0x0045d920
 void __fastcall UpdateScheduledActionFinalCamera(FoyerSceneScheduledAction* p_action, void*)
 {
-	LegoU8* originRecord = (LegoU8*) p_action->m_origin;
-	LegoU8* cameraControl = *(LegoU8**) (originRecord + 8);
+	// The height above the followed body: its first collision box's third
+	// half extent when its collision model has boxes, else 2.
+	const GameLifecycleComponent* body = (const GameLifecycleComponent*) p_action->m_origin;
+	const CollisionGeometryView* geometry =
+		(const CollisionGeometryView*) ((const LegoU8*) body->m_collisionProxy->m_model + sizeof(LegoU32));
 	LegoFloat lookDistance = 2.0f;
-	if (*(LegoU32*) (cameraControl + 0x18) != 0) {
-		lookDistance = *(LegoFloat*) (*(LegoU8**) (cameraControl + 0x10) + 0x38);
+	if (geometry->m_boxCount != 0) {
+		lookDistance = ((const CollisionBoxRecord*) geometry->m_boxRecords)->m_values[14];
 	}
 	void* originTransform = p_action->m_origin;
 	void** originVtable = *(void***) originTransform;

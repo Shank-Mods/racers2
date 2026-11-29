@@ -20,7 +20,7 @@ DECOMP_STATIC_ASSERT(offsetof(CollisionGeometryView, m_boxCount) == 0x14);
 struct CollisionSphereRecord {
 	Vector3 m_center;
 	LegoFloat m_radius;
-	LegoU32 m_unk0x10;
+	LegoFloat m_radiusSquared; // 0x10
 };
 DECOMP_SIZE_ASSERT(CollisionSphereRecord, 0x14);
 
@@ -35,6 +35,13 @@ struct CollisionTriangleRecord {
 	LegoFloat m_planeDistance;
 };
 DECOMP_SIZE_ASSERT(CollisionTriangleRecord, 0x1c);
+
+// A mesh vertex: the triangles point at these 0x18-byte records.
+struct CollisionVertex {
+	Vector3 m_position;
+	Vector3 m_normal; // 0x0c
+};
+DECOMP_SIZE_ASSERT(CollisionVertex, 0x18);
 
 struct CollisionTriangleIndexNode {
 	LegoU16 m_triangleIndex;
@@ -62,6 +69,89 @@ struct CollisionTriangleArrayView {
 	LegoU32 m_count;
 };
 DECOMP_SIZE_ASSERT(CollisionTriangleArrayView, 0x10);
+
+// The contacts one sphere makes with a triangle mesh, gathered before they
+// are copied into the pair query's list (retail keeps this 0x1a9c-byte block
+// on the stack of TestCollisionGeometryAgainstSphere). A contact is filed by
+// what the sphere touched: a triangle's face, an edge (its two vertices) or a
+// single vertex, so that one feature shared by several triangles gives one
+// contact. Each table threads a free list through its keys: a freed slot's
+// key holds the next free slot (a small number, which is how the copy loops
+// tell free slots from vertex and triangle pointers).
+struct CollisionSphereEdgeKey {
+	const Vector3* m_first;                          // 0x00, vertex
+	const Vector3* m_second;                         // 0x04, vertex
+	const CollisionTriangleRecord* m_firstTriangle;  // 0x08, never set by the sphere tests
+	const CollisionTriangleRecord* m_secondTriangle; // 0x0c
+};
+DECOMP_SIZE_ASSERT(CollisionSphereEdgeKey, 0x10);
+
+struct CollisionSphereContactSet {
+	CollisionContact* AddVertexContact(const Vector3* p_vertex);   // 0x0050b910
+	LegoS32 FindEdgeWithVertex(const Vector3* p_vertex);           // 0x0050bbd0
+	LegoS32 FindVertex(const Vector3* p_vertex);                   // 0x0050bc00
+	void RemoveEdge(LegoS32 p_slot);                               // 0x0050bc30
+	LegoS32 FindFaceWithVertex(const Vector3* p_first, const Vector3* p_second); // 0x0050bea0
+	LegoS32 FindEdge(const Vector3* p_first, const Vector3* p_second);           // 0x0050bef0
+	void RemoveVertices(const Vector3* p_first, const Vector3* p_second);         // 0x0050bf30
+
+	CollisionSphereEdgeKey m_edges[32];          // 0x000
+	const Vector3* m_vertices[32];               // 0x200
+	const CollisionTriangleRecord* m_faces[16];  // 0x280
+	LegoS32 m_freeEdge;                          // 0x2c0
+	LegoS32 m_freeVertex;                        // 0x2c4
+	LegoS32 m_freeFace;                          // 0x2c8
+	const CollisionBoxRecord* m_box;             // 0x2cc, null for a sphere
+	CollisionContact m_edgeContacts[32];         // 0x2d0
+	CollisionContact m_faceContacts[16];         // 0xc50
+	CollisionContact m_vertexContacts[32];       // 0x1110
+	LegoS32 m_faceCount;                         // 0x1a90
+	LegoS32 m_edgeCount;                         // 0x1a94
+	LegoS32 m_vertexCount;                       // 0x1a98
+};
+DECOMP_SIZE_ASSERT(CollisionSphereContactSet, 0x1a9c);
+DECOMP_STATIC_ASSERT(offsetof(CollisionSphereContactSet, m_freeEdge) == 0x2c0);
+DECOMP_STATIC_ASSERT(offsetof(CollisionSphereContactSet, m_faceContacts) == 0xc50);
+DECOMP_STATIC_ASSERT(offsetof(CollisionSphereContactSet, m_faceCount) == 0x1a90);
+
+// The triangle array the last mesh test walked; contacts record their
+// triangle's index in it.
+extern const CollisionTriangleRecord* g_collisionTriangleArrayBase;
+
+struct CollisionCompoundTriangles;
+struct CollisionTriangleCandidates;
+LegoBool32 __fastcall CollectCompoundSphereContacts(
+	CollisionCompoundTriangles* p_tree,
+	void*,
+	const CollisionSphereRecord* p_sphere,
+	CollisionSphereContactSet* p_contacts
+); // 0x00509c40
+LegoBool32 __fastcall CollectIndexedTriangleSphereContacts(
+	const CollisionTriangleRecordBase* p_geometry,
+	void*,
+	const CollisionSphereRecord* p_sphere,
+	const CollisionTriangleIndexList* p_indices,
+	CollisionSphereContactSet* p_contacts
+); // 0x004fb180
+LegoBool32 __fastcall CollectTriangleArraySphereContacts(
+	const CollisionTriangleArrayView* p_mesh,
+	void*,
+	const CollisionSphereRecord* p_sphere,
+	CollisionSphereContactSet* p_contacts
+); // 0x004fb2c0
+LegoBool32 __fastcall AddTriangleSphereContact(
+	const CollisionTriangleRecord* p_triangle,
+	void*,
+	const CollisionSphereRecord* p_sphere,
+	LegoFloat p_distance,
+	CollisionSphereContactSet* p_contacts
+); // 0x0050b4a0
+LegoFloat __fastcall GetSphereRayDepth(
+	const CollisionSphereRecord* p_sphere,
+	void*,
+	const Vector3* p_point,
+	const Vector3* p_direction
+); // 0x00509920
 
 LegoBool32 __fastcall TestIndexedCollisionTriangles(
 	const CollisionTriangleRecordBase*,

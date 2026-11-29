@@ -3,6 +3,8 @@
 
 #include "physics/collision/collisionproxy.h"
 
+LegoS32 RoundGridCoordinate(LegoFloat p_value);
+
 struct SpatialSlotNode {
 	void Initialize();
 	void InsertBefore(void* p_value, SpatialSlotNode* p_next);

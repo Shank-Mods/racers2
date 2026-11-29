@@ -523,7 +523,9 @@ static LegoU32 __fastcall PrepareControllerTaskSource(
 		GameObject* target = (GameObject*) session->m_unk0x28[i];
 		LegoU8* task = (LegoU8*) p_records + 4 + i * 0x5c;
 		LegoU32 type = GetControllerTaskTypeForTarget(target, NULL);
-		memcpy(task, g_foyerSceneActionDefaults, 23 * sizeof(LegoU32));
+		// The defaults fill the whole 0x5c-byte record, which starts one word
+		// before the fields written below.
+		memcpy(task - 4, g_foyerSceneActionDefaults, 23 * sizeof(LegoU32));
 		if (*(LegoU32*) &p_parameter == *(LegoU32*) ((LegoU8*) target + 0x58) && type < 8) {
 			type = 8;
 		}

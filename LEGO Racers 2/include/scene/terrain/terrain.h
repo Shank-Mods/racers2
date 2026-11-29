@@ -5,6 +5,8 @@
 #include "scene/terrain/terrainvertexgrid.h"
 #include "types.h"
 
+struct CollisionSimpleTriangles;
+
 struct TerrainTile {
 	LegoU8 m_unk0x00[0x0c];
 	LegoS16 m_column; // 0x0c
@@ -32,6 +34,24 @@ public:
 		LegoS32* p_maxColumn,
 		LegoS32* p_maxRow
 	) const;
+	LegoBool32 FillCollisionVertices(
+		CollisionSimpleTriangles* p_shape,
+		LegoS32 p_minColumn,
+		LegoS32 p_minRow,
+		LegoS32 p_maxColumn,
+		LegoS32 p_maxRow,
+		LegoFloat p_bottom
+	); // 0x004c46e0
+	void FillCollisionTriangles(CollisionSimpleTriangles* p_shape, LegoS32 p_columns, LegoS32 p_rows, LegoFloat p_bottom);
+	void FillCollisionCells(
+		CollisionSimpleTriangles* p_shape,
+		LegoS32 p_minColumn,
+		LegoS32 p_minRow,
+		LegoS32 p_maxColumn,
+		LegoS32 p_maxRow,
+		LegoFloat p_bottom
+	); // 0x004c4bf0
+	void FillCollisionMesh(CollisionSimpleTriangles* p_shape, const Vector3* p_center, LegoFloat p_radius);
 	LegoBool32 ProjectToSurface(
 		const Vector3* p_worldPosition,
 		Vector3* p_surfacePosition,

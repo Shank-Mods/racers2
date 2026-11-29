@@ -53,12 +53,12 @@ Quaternion* Quaternion::FromMatrix(const Matrix3* p_matrix)
 }
 
 // STUB: LEGORACERS2 0x004a5850
-void Quaternion::LookAt(const Vector3* p_position, const Vector3* p_target, const Vector3* p_up, LegoU32 p_preserveSide)
+void Quaternion::LookAt(const Vector3* p_target, const Vector3* p_origin, const Vector3* p_up, LegoU32 p_preserveSide)
 {
 	Vector3 direction;
-	direction.m_x = p_position->m_x - p_target->m_x;
-	direction.m_y = p_position->m_y - p_target->m_y;
-	direction.m_z = p_position->m_z - p_target->m_z;
+	direction.m_x = p_target->m_x - p_origin->m_x;
+	direction.m_y = p_target->m_y - p_origin->m_y;
+	direction.m_z = p_target->m_z - p_origin->m_z;
 	if (direction.Normalize() != 0.0f) {
 		Vector3 up = *p_up;
 		FromDirection(&direction, &up, p_preserveSide);

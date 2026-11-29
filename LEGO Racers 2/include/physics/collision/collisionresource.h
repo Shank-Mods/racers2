@@ -34,8 +34,9 @@ struct CollisionCompoundTriangles {
 	LegoU32 m_axisCount;
 	Vector3 m_minimum;
 	Vector3 m_maximum;
-	LegoFloat m_projectionCorners[4][2];
-	undefined m_unk0xd4[0x100 - 0xd4];
+	LegoFloat m_projectionCorners[4][2]; // 0xb4, child offsets of a two-axis tree
+	LegoFloat m_lineOffsets[2];          // 0xd4, child offsets of a one-axis tree
+	undefined m_unk0xdc[0x100 - 0xdc];
 	LegoU8* Relocate(LegoU8* p_cursor);
 	LegoU8* Serialize(LegoU8* p_cursor, LegoU32* p_size, LegoU32 p_limit);
 	void Clear();

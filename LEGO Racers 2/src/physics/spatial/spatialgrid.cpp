@@ -1,7 +1,9 @@
 #include "memory/memoryheap.h"
 #include "physics/collision/collisionspatialindex.h"
 
-static LegoS32 RoundGridCoordinate(LegoFloat p_value)
+// Retail rounds grid coordinates with an inline FISTP (the current rounding
+// mode, round to nearest), not the truncating __ftol of a C cast.
+LegoS32 RoundGridCoordinate(LegoFloat p_value)
 {
 	volatile LegoFloat storedValue = p_value;
 	LegoS32 result;
