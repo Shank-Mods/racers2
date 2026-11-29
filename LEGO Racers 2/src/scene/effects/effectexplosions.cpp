@@ -3,16 +3,24 @@
 #include "audio/service/audioservice.h"
 #include "audio/sources/audiosourcetemplate.h"
 #include "frontend/overlay/globaloverlaymanager.h"
+#include "game/objects/gameobjectmodelbinding.h"
+#include "game/state/gamerandom.h"
+#include "math/matrix3.h"
 #include "memory/memoryheap.h"
+#include "physics/collision/collisioncontacts.h"
 #include "physics/collision/collisionservice.h"
 #include "physics/dynamics/physicallifecycle.h"
+#include "physics/timing/simulationtiming.h"
 #include "render/buffers/rendererbuffer.h"
 #include "render/core/renderer.h"
+#include "render/core/rendererconstructiondispatch.h"
 #include "render/models/modelrendering.h"
+#include "render/models/modelresource.h"
 #include "scene/effects/effectsystems.h"
 #include "scene/objects/foyermodelrender.h"
 #include "scene/scripts/foyerscenecirclepool.h"
 
+#include <math.h>
 #include <new.h>
 #include <stdio.h>
 #include <string.h>
@@ -37,11 +45,15 @@ void __fastcall ExplosionElement0x30Draw(void*, void*);
 LegoU32 __fastcall ExplosionElement0x30Update(void*, void*);
 LegoU32 __fastcall ExplosionElement0x08UpdateResult(void*, void*);
 extern FoyerSceneCirclePool g_foyerSceneCirclePool;
-// Unfinished boundaries; see controllerdeferred.cpp.
-void __fastcall UnfinishedExplosionElementSlot(void*, void*);           // any unrecovered element slot
-void __fastcall DrawExplosionBoulderObject(GameObject*, void*);         // 472d60
-void __fastcall ExplosionBoulderObjectSlot0x34(GameObject*, void*, LegoU32); // 472e20
-void __cdecl ExplosionBoulderLifecycleSlot0x3c();                       // 473ae0
+LegoU32 __fastcall ExplosionBoulderUpdate(void*, void*);
+void __fastcall ExplosionBoulderDraw(void*, void*);
+void __fastcall ExplosionBoulderRender(void*, void*, LegoU32);
+void __fastcall DrawExplosionBoulderObject(GameObject*, void*);
+void __fastcall RefreshExplosionBoulderObjectModel(GameObject*, void*, LegoU32);
+void __fastcall OnExplosionBoulderContact(PhysicalLifecycleState*, void*, CollisionContact*, LegoU32);
+void __fastcall ApplyLookupResourceState(void*, void*, void*); // 4a7510
+// Unfinished boundary; see controllerdeferred.cpp.
+void __fastcall UnfinishedExplosionElementSlot(void*, void*); // any unrecovered element slot
 
 // Stand-ins for the shared retail empty functions 0x00479030 / 0x004038d0
 // (no arguments) and 0x00403930 (one stack argument).
@@ -99,9 +111,9 @@ static const ExplosionElementDispatch g_explosionElement0x08Dispatch = {
 };
 static const ExplosionElementDispatch g_explosionBoulderDispatch = {
 	&ExplosionBoulderInitialize,
-	&UnfinishedExplosionElementSlot,
-	&UnfinishedExplosionElementSlot,
-	&UnfinishedExplosionElementSlot,
+	(ExplosionElementSlot) &ExplosionBoulderUpdate,
+	&ExplosionBoulderDraw,
+	(ExplosionElementSlot) &ExplosionBoulderRender,
 	&ExplosionBoulderShutdown,
 	&ExplosionBoulderReset
 };
@@ -129,12 +141,98 @@ struct ExplosionBoulderDispatchStartup {
 	{
 		g_explosionBoulderObjectDispatch = g_foyerModelRenderDispatch;
 		g_explosionBoulderObjectDispatch.m_object.m_action0x30 = &DrawExplosionBoulderObject;
-		g_explosionBoulderObjectDispatch.m_object.m_action0x34 = &ExplosionBoulderObjectSlot0x34;
+		g_explosionBoulderObjectDispatch.m_object.m_action0x34 = &RefreshExplosionBoulderObjectModel;
 		g_explosionBoulderLifecycleDispatch = g_foyerModelLifecycleDispatch;
-		g_explosionBoulderLifecycleDispatch.m_slots[0x3c / 4] = &ExplosionBoulderLifecycleSlot0x3c;
+		g_explosionBoulderLifecycleDispatch.m_slots[0x3c / 4] = (void(__cdecl*)()) & OnExplosionBoulderContact;
 	}
 };
 static ExplosionBoulderDispatchStartup g_explosionBoulderDispatchStartup;
+
+// A particle pool record as the boulder trail uses it. The words up to +0x48
+// follow EffectParticle; the trail keeps its own counters after them.
+struct ExplosionBoulderParticle {
+	Vector3 m_velocity;                // 0x00, added every update (falling trail only)
+	LegoU32 m_baseColor;               // 0x0c
+	Vector3 m_position;                // 0x10
+	LegoU32 m_color;                   // 0x1c, the boulder's colour scaled by the fade
+	EffectSpriteFrame m_frame;         // 0x20
+	LegoFloat m_unk0x34;               // 0x34, sprite batch argument, 0.5
+	LegoFloat m_width;                 // 0x38
+	LegoFloat m_height;                // 0x3c
+	undefined m_unk0x40[0x48 - 0x40];  // 0x40
+	LegoU32 m_unk0x48;                 // 0x48, sprite batch argument, 4
+	LegoS32 m_age;                     // 0x4c, updates; freed at 30
+	LegoS32 m_alpha;                   // 0x50, 128..255
+	LegoS32 m_frameCursor;             // 0x54, 16.16 cell of the texture sheet
+	LegoS32 m_frameStep;               // 0x58
+};
+DECOMP_SIZE_ASSERT(ExplosionBoulderParticle, 0x5c);
+DECOMP_STATIC_ASSERT(offsetof(ExplosionBoulderParticle, m_frame) == 0x20);
+DECOMP_STATIC_ASSERT(offsetof(ExplosionBoulderParticle, m_age) == 0x4c);
+
+// The boulder model object (0x188 bytes) is a physical model object (0x180
+// bytes) with two words of its own.
+static inline PhysicalLifecycleState* ExplosionBoulderState(GameObject* p_object)
+{
+	return (PhysicalLifecycleState*) ((LegoU8*) p_object + 0x58);
+}
+
+// +0x180: set when the boulder hits something that does not move; the trail
+// stops then.
+static inline LegoU32& ExplosionBoulderLanded(GameObject* p_object)
+{
+	return *(LegoU32*) ((LegoU8*) p_object + 0x180);
+}
+
+// +0x184: how far the model has faded out, 0 (solid) to 1.
+static inline LegoFloat& ExplosionBoulderFade(GameObject* p_object)
+{
+	return *(LegoFloat*) ((LegoU8*) p_object + 0x184);
+}
+
+static inline const Vector3* GetExplosionBoulderPosition(GameObject* p_object)
+{
+	PhysicalLifecycleState* state = ExplosionBoulderState(p_object);
+	return state->GetTransformDispatch()->m_position(state, NULL);
+}
+
+// Retail converts through the x87 FPU in its current rounding mode.
+static LegoS32 RoundExplosionValue(LegoFloat p_value)
+{
+	LegoS32 result;
+	__asm {
+		fld p_value
+		fistp result
+	}
+	return result;
+}
+
+// A value in [0, 1) from the second float stream; retail writes it in line.
+static inline LegoFloat NextExplosionRandom()
+{
+	GameFloatRandom* stream = &GetGameRandomState()->m_floatStreams[1];
+	stream->m_frame = stream->m_multiplier * stream->m_frame + stream->m_increment;
+	LegoU32 bits = (stream->m_mantissaMask & stream->m_frame) | stream->m_state;
+	return *(LegoFloat*) &bits - 1.0f;
+}
+
+// A value in [0, 1) from the first float stream, or 0 while the game's
+// random state is switched off.
+static inline LegoFloat NextExplosionGatedRandom()
+{
+	GameRandomState* random = GetGameRandomState();
+	if (random->m_unk0x48 == 0) {
+		return 0.0f;
+	}
+	return GetFoyerSceneRandomUnit(&random->m_floatStreams[0], NULL);
+}
+
+static inline void QueueExplosionDraw(LegoU32 p_kind, void* p_object, LegoS32 p_sortKey)
+{
+	RendererLookupTableState* queue = g_displayRenderer->m_drawLookupTables[0];
+	typedef void(__fastcall * Insert)(RendererLookupTableState*, void*, LegoU32, LegoU32, LegoU32, LegoS32);
+	DecompThiscallVoid((const Insert*) queue->m_vtable, queue, p_kind, 0, (LegoU32) p_object, p_sortKey);
+}
 
 void __fastcall ExplosionParticleBurstInitialize(void* p_object, void*)
 {
@@ -288,6 +386,151 @@ void __fastcall ExplosionBoulderReset(void* p_object, void*)
 	boulder->SetActive(0);
 }
 
+// Lays trail sprites while the boulder is in the air (by distance for a
+// burning trail, by time for a falling one), ages the boulder and fades the
+// model over its last 60 updates, then ages the sprites: each lives 30
+// updates, fading in over 3 and out from the 15th. Returns 0 (finished) when
+// the lifetime ends, after freeing the sprites and hiding the model.
+// Retail 0x004721b0 (slot +0x04; inside the inventory entry at 0x00472120).
+LegoU32 __fastcall ExplosionBoulderUpdate(void* p_object, void*)
+{
+	ExplosionBoulder* boulder = (ExplosionBoulder*) p_object;
+	if (ExplosionBoulderLanded(boulder->m_object) == 0) {
+		if (boulder->m_frameStep != 0) {
+			const Vector3* position = GetExplosionBoulderPosition(boulder->m_object);
+			LegoFloat dx = position->m_x - boulder->m_lastEmit.m_x;
+			LegoFloat dy = position->m_y - boulder->m_lastEmit.m_y;
+			LegoFloat dz = position->m_z - boulder->m_lastEmit.m_z;
+			if (dz * dz + dy * dy + dx * dx > 0.25f) {
+				boulder->EmitParticle();
+				boulder->m_lastEmit = *GetExplosionBoulderPosition(boulder->m_object);
+			}
+		}
+		else {
+			boulder->m_elapsed = g_simulationStepMilliseconds + boulder->m_elapsed;
+			if (boulder->m_elapsed > boulder->m_nextEmit) {
+				do {
+					boulder->EmitParticle();
+					boulder->m_nextEmit = boulder->m_emitInterval + boulder->m_nextEmit;
+				} while (boulder->m_nextEmit < boulder->m_elapsed);
+			}
+		}
+	}
+
+	LegoFloat age = boulder->m_age + 1.0f;
+	boulder->m_age = age;
+	LegoS32 index;
+	if (!(age < boulder->m_lifetime)) {
+		for (index = 0; index < 0x6e; index++) {
+			if (boulder->m_records[index] != NULL) {
+				g_foyerSceneCirclePool.FreeRecord(boulder->m_records[index]);
+				boulder->m_records[index] = NULL;
+			}
+		}
+		boulder->SetActive(0);
+		return 0;
+	}
+	LegoFloat fadeStart = boulder->m_lifetime - 60.0f;
+	if (age > fadeStart) {
+		ExplosionBoulderFade(boulder->m_object) = (age - fadeStart) * (1.0f / 60.0f);
+	}
+
+	for (index = 0; index < 0x6e; index++) {
+		ExplosionBoulderParticle* particle = (ExplosionBoulderParticle*) boulder->m_records[index];
+		if (particle == NULL) {
+			continue;
+		}
+		particle->m_age++;
+		if (particle->m_age >= 30) {
+			g_foyerSceneCirclePool.FreeRecord(boulder->m_records[index]);
+			boulder->m_records[index] = NULL;
+			continue;
+		}
+		if (boulder->m_frameStep == 0) {
+			particle->m_position.m_x = particle->m_velocity.m_x + particle->m_position.m_x;
+			particle->m_position.m_y = particle->m_velocity.m_y + particle->m_position.m_y;
+			particle->m_position.m_z = particle->m_velocity.m_z + particle->m_position.m_z;
+			particle->m_velocity.m_y = particle->m_velocity.m_y - 0.001f;
+		}
+		else {
+			particle->m_frameCursor = (particle->m_frameStep + particle->m_frameCursor) & boulder->m_frameMask;
+		}
+		LegoS32 particleAge = particle->m_age;
+		LegoS32 level;
+		if (particleAge < 3) {
+			level = (particleAge * 0x5500) >> 8;
+		}
+		else if (particleAge < 15) {
+			level = 0x100;
+		}
+		else {
+			level = 0x100 - (((particleAge - 15) * 0x1100) >> 8);
+		}
+		LegoS32 scale = (particle->m_alpha * level) >> 8;
+		particle->m_color = ScaleEffectColor(boulder->m_color, (LegoU32) scale);
+	}
+	return 1;
+}
+
+// Queues the boulder's trail on the renderer's first sorted draw list (kind
+// 4), sorted by the model's position. The list later calls slot +0x0c.
+// STUB: LEGORACERS2 0x00472490
+void __fastcall ExplosionBoulderDraw(void* p_object, void*)
+{
+	ExplosionBoulder* boulder = (ExplosionBoulder*) p_object;
+	LegoS32 sortKey =
+		GetModelPointSortKey(g_displayRenderer, NULL, GetExplosionBoulderPosition(boulder->m_object));
+	QueueExplosionDraw(4, boulder, sortKey);
+}
+
+// Draws the trail sprites as one sprite batch between texture operations 5
+// and 6, using the first live sprite's settings and the boulder's texture. A
+// burning trail picks each sprite's texture-sheet cell first.
+// Retail 0x004724d0 (slot +0x0c; inside the inventory entry at 0x00472490).
+void __fastcall ExplosionBoulderRender(void* p_object, void*, LegoU32)
+{
+	ExplosionBoulder* boulder = (ExplosionBoulder*) p_object;
+	const RendererMainDispatch* renderer = (const RendererMainDispatch*) g_displayRenderer->m_vtable;
+	DecompThiscallVoid(&renderer->m_applyTextureOperation, g_displayRenderer, 5);
+	LegoS32 index = 0;
+	void** record = boulder->m_records;
+	while (index < 0x6e && *record == NULL) {
+		index++;
+		record++;
+	}
+	if (index < 0x6e) {
+		ExplosionBoulderParticle* first = (ExplosionBoulderParticle*) *record;
+		renderer = (const RendererMainDispatch*) g_displayRenderer->m_vtable;
+		DecompThiscallVoid(
+			&renderer->m_beginSpriteBatch,
+			g_displayRenderer,
+			boulder->m_texture,
+			first->m_unk0x48,
+			first->m_width,
+			first->m_unk0x34
+		);
+	}
+	if (boulder->m_frameStep == 0) {
+		for (; index < 0x6e; index++, record++) {
+			if (*record != NULL) {
+				renderer = (const RendererMainDispatch*) g_displayRenderer->m_vtable;
+				DecompThiscallVoid(&renderer->m_drawSpriteGeometry, g_displayRenderer, (RendererSpriteRecord*) *record);
+			}
+		}
+	}
+	else {
+		for (; index < 0x6e; index++, record++) {
+			if (*record != NULL) {
+				boulder->SetParticleFrame(*record);
+				renderer = (const RendererMainDispatch*) g_displayRenderer->m_vtable;
+				DecompThiscallVoid(&renderer->m_drawSpriteGeometry, g_displayRenderer, (RendererSpriteRecord*) *record);
+			}
+		}
+	}
+	renderer = (const RendererMainDispatch*) g_displayRenderer->m_vtable;
+	DecompThiscallVoid(&renderer->m_applyTextureOperation, g_displayRenderer, 6);
+}
+
 // Retail 0x004725a0. Not annotated: the address is missing from the tracked function
 // inventory (see docs/fork-notes.md).
 void __fastcall ExplosionBoulderShutdown(void* p_object, void*)
@@ -296,6 +539,182 @@ void __fastcall ExplosionBoulderShutdown(void* p_object, void*)
 	for (LegoS32 index = 0; index < 0x6e; index++) {
 		g_foyerSceneCirclePool.FreeRecord(boulder->m_records[index]);
 		boulder->m_records[index] = NULL;
+	}
+}
+
+// Throws the boulder from p_position with model p_model. A positive
+// p_frameTime (milliseconds per texture-sheet cell, p_frameRows rows) makes a
+// burning trail that lives 20 seconds and starts the boulder's sound;
+// otherwise the trail falls and the boulder lives 10 seconds. The direction
+// is a random heading with the pitch pi plus up to p_pitchSpread, at speed
+// p_speed plus a random push of up to a fifth of it on each axis, with a
+// random spin. Then the boulder is shown and updated once.
+// STUB: LEGORACERS2 0x004725d0
+void ExplosionBoulder::Launch(
+	const Vector3* p_position,
+	void* p_model,
+	LegoFloat p_frameTime,
+	LegoS32 p_frameRows,
+	LegoS32 p_texture,
+	LegoFloat p_speed,
+	LegoFloat p_pitchSpread
+)
+{
+	LegoFloat jitter = p_speed * 0.2f;
+	m_unk0x1d8 = 0;
+	LegoS32 frameStep;
+	if (p_frameTime > 0.0f) {
+		frameStep = RoundExplosionValue(g_simulationStepMilliseconds / p_frameTime * 65536.0f);
+	}
+	else {
+		frameStep = 0;
+	}
+	m_frameStep = frameStep;
+	m_frameMask = (p_frameRows << 16) - 1;
+	m_texture = p_texture;
+	m_age = 0.0f;
+	m_nextEmit = 0.0f;
+	m_elapsed = 0.0f;
+	if (frameStep != 0) {
+		m_emitInterval = 50.0f;
+		m_color = 0xffffffff;
+		m_lifetime = (LegoS32) g_simulationFrameRate * 20.0f;
+		DecompThiscallVoid(&m_sound->m_vtable->m_resetPlaybackState, m_sound);
+	}
+	else {
+		m_emitInterval = 10.0f;
+		m_color = 0xffff8000;
+		m_lifetime = (LegoS32) g_simulationFrameRate * 10.0f;
+	}
+
+	LegoFloat heading = NextExplosionGatedRandom() * (3.14159274f + 3.14159274f);
+	LegoFloat pitch = NextExplosionGatedRandom() * p_pitchSpread + 3.14159274f;
+	LegoFloat jitterZ = NextExplosionGatedRandom() * jitter;
+	LegoFloat jitterY = NextExplosionGatedRandom() * jitter;
+	LegoFloat jitterX = NextExplosionGatedRandom() * jitter;
+	PhysicalLifecycleState* state = ExplosionBoulderState(m_object);
+	LegoFloat sinPitch = (LegoFloat) sin(pitch);
+	Vector3 direction;
+	direction.m_x = (LegoFloat) sin(heading) * sinPitch * p_speed;
+	direction.m_y = -((LegoFloat) cos(pitch) * p_speed);
+	direction.m_z = (LegoFloat) cos(heading) * sinPitch * p_speed;
+	state->m_linearMomentum.m_x = jitterX + direction.m_x;
+	state->m_linearMomentum.m_y = jitterY + direction.m_y;
+	state->m_linearMomentum.m_z = jitterZ + direction.m_z;
+	state->m_linearMomentum.Scale(state->m_mass);
+	state->UpdateAndClampVelocities();
+
+	LegoFloat spinZ = NextExplosionGatedRandom() * 10.0f;
+	LegoFloat spinY = NextExplosionGatedRandom() * 10.0f;
+	LegoFloat spinX = NextExplosionGatedRandom() * 10.0f;
+	state = ExplosionBoulderState(m_object);
+	state->m_angularMomentum.m_x = spinX;
+	state->m_angularMomentum.m_y = spinY;
+	state->m_angularMomentum.m_z = spinZ;
+	Matrix3 inverseInertia;
+	inverseInertia.FUN_004a5150(&state->m_inverseInertiaTensor);
+	state->m_angularMomentum.FUN_004a4e00(&inverseInertia);
+	state->UpdateAndClampVelocities();
+
+	state = ExplosionBoulderState(m_object);
+	state->GetTransformDispatch()->m_setPosition(state, NULL, p_position);
+	((GameObjectModelBinding*) m_object->m_unk0x48)->m_model = p_model;
+	ModelResource* model = (ModelResource*) ((GameObjectModelBinding*) m_object->m_unk0x48)->m_model;
+	m_object->m_unk0x50 = *(LegoFloat*) &model->m_unk0x08;
+	SetActive(1);
+	memset(m_records, 0, sizeof(m_records));
+	m_lastEmit = *p_position;
+	DecompThiscallVoid(&m_vtable->m_update, this);
+}
+
+// Adds a trail sprite in the first free record slot, near the model: within
+// 0.4 units for a burning trail (size 1) or 0.3 for a falling one (size
+// 0.25), sinking at up to 0.03 per update with a random brightness of
+// 128..255. Returns the record, or NULL when the slots or the pool are full.
+// STUB: LEGORACERS2 0x00472900
+void* ExplosionBoulder::EmitParticle()
+{
+	LegoS32 index;
+	for (index = 0; index < 0x6e; index++) {
+		if (m_records[index] == NULL) {
+			break;
+		}
+	}
+	if (index == 0x6e) {
+		return NULL;
+	}
+	ExplosionBoulderParticle* particle = (ExplosionBoulderParticle*) g_foyerSceneCirclePool.AllocateRecord();
+	if (particle == NULL) {
+		return NULL;
+	}
+	m_records[index] = particle;
+
+	Vector3 offset;
+	LegoFloat size;
+	if (m_frameStep != 0) {
+		GameRandomState* random = GetGameRandomState();
+		LegoFloat first = GetFoyerSceneRandomUnit(&GetGameRandomState()->m_floatStreams[1], NULL) * 0.8f - 0.4f;
+		LegoFloat second = GetFoyerSceneRandomUnit(&GetGameRandomState()->m_floatStreams[1], NULL) * 0.8f - 0.4f;
+		offset.m_z = GetFoyerSceneRandomUnit(&random->m_floatStreams[1], NULL) * 0.8f - 0.4f;
+		offset.m_x = second;
+		offset.m_y = first;
+		size = 1.0f;
+	}
+	else {
+		GameRandomState* random = GetGameRandomState();
+		LegoFloat first = GetFoyerSceneRandomUnit(&GetGameRandomState()->m_floatStreams[1], NULL) * 0.6f - 0.3f;
+		LegoFloat second = GetFoyerSceneRandomUnit(&GetGameRandomState()->m_floatStreams[1], NULL) * 0.6f - 0.3f;
+		offset.m_z = GetFoyerSceneRandomUnit(&random->m_floatStreams[1], NULL) * 0.6f - 0.3f;
+		offset.m_x = second;
+		offset.m_y = first;
+		size = 0.25f;
+	}
+	particle->m_width = size;
+	particle->m_height = size;
+	const Vector3* position = GetExplosionBoulderPosition(m_object);
+	particle->m_position.m_x = offset.m_x + position->m_x;
+	particle->m_position.m_y = offset.m_y + position->m_y;
+	particle->m_position.m_z = offset.m_z + position->m_z;
+	particle->m_color = 0;
+	particle->m_unk0x34 = 0.5f;
+	particle->m_unk0x48 = 4;
+	particle->m_velocity.m_x = 0.0f;
+	particle->m_age = 0;
+	particle->m_velocity.m_y = -(NextExplosionRandom() * 0.03f);
+	particle->m_velocity.m_z = 0.0f;
+	particle->m_alpha = RoundExplosionValue(NextExplosionRandom() * 127.0f + 128.0f);
+	particle->m_frameCursor = 0;
+	particle->m_frameStep = m_frameStep;
+	SetParticleFrame(particle);
+	return particle;
+}
+
+// Gives a trail sprite its texture frame: the whole texture for a falling
+// trail; for a burning trail the cell of the 4x2 sheet under the sprite's
+// cursor, shrinking the sprite from 1.5 by a sixtieth per update of age.
+// STUB: LEGORACERS2 0x00472b70
+void ExplosionBoulder::SetParticleFrame(void* p_record)
+{
+	ExplosionBoulderParticle* particle = (ExplosionBoulderParticle*) p_record;
+	EffectSpriteFrame frame;
+	frame.m_texture = m_texture;
+	if (m_frameStep != 0) {
+		LegoS32 cursor = particle->m_frameCursor;
+		frame.m_uv[0][0] = ((cursor >> 16) & 3) * 0.25f;
+		frame.m_uv[0][1] = 1.0f - (cursor >> 18) * 0.5f;
+		frame.m_uv[1][0] = frame.m_uv[0][0] + 0.25f;
+		frame.m_uv[1][1] = frame.m_uv[0][1] - 0.5f;
+		particle->m_frame = frame;
+		LegoFloat size = 1.5f - particle->m_age * (1.0f / 60.0f);
+		particle->m_width = size;
+		particle->m_height = size;
+	}
+	else {
+		frame.m_uv[0][0] = 0.0f;
+		frame.m_uv[0][1] = 1.0f;
+		frame.m_uv[1][0] = 1.0f;
+		frame.m_uv[1][1] = 0.0f;
+		particle->m_frame = frame;
 	}
 }
 
@@ -334,6 +753,40 @@ void ExplosionBoulder::SetActive(LegoU32 p_active)
 		}
 		DetachCollisionProxy(proxy);
 	}
+}
+
+// The boulder model object's draw slot. Passes the fade to the model binding
+// and scales its projection size; a solid model is drawn at once (slot
+// +0x34), a fading one is queued on the first sorted draw list with kind 5.
+// Retail 0x00472d60 (object slot +0x30; inside the inventory entry at 0x00472c80).
+void __fastcall DrawExplosionBoulderObject(GameObject* p_object, void*)
+{
+	if (p_object->IsVisible() != 1) {
+		return;
+	}
+	GameObjectModelBinding* binding = (GameObjectModelBinding*) p_object->m_unk0x48;
+	*(LegoFloat*) &binding->m_unk0xC0 = ExplosionBoulderFade(p_object);
+	binding = (GameObjectModelBinding*) p_object->m_unk0x48;
+	LegoFloat projectedSize = binding->m_unk0xB8;
+	LegoFloat radius = *(LegoFloat*) &((ModelResource*) binding->m_model)->m_unk0x08;
+	const RendererMainDispatch* renderer = (const RendererMainDispatch*) g_displayRenderer->m_vtable;
+	binding->m_unk0xBC =
+		DecompThiscall(&renderer->m_scaleProjectionCoordinate, g_displayRenderer, radius, projectedSize);
+	((GameObjectModelBinding*) p_object->m_unk0x48)->m_unk0xD4 = 0xffffffff;
+	if (ExplosionBoulderFade(p_object) == 0.0f) {
+		DecompThiscallVoid(&p_object->m_vtable->m_action0x34, p_object, 0);
+		return;
+	}
+	LegoS32 sortKey = GetModelPointSortKey(g_displayRenderer, NULL, GetExplosionBoulderPosition(p_object));
+	QueueExplosionDraw(5, p_object, sortKey);
+}
+
+// Object slot +0x34: draws the model through its binding.
+// Retail 0x00472e20 (inside the inventory entry at 0x00472c80).
+void __fastcall RefreshExplosionBoulderObjectModel(GameObject* p_object, void*, LegoU32)
+{
+	GameObjectModelBinding* binding = (GameObjectModelBinding*) p_object->m_unk0x48;
+	ApplyLookupResourceState(binding->m_model, NULL, binding);
 }
 
 void __fastcall ExplosionFlashInitialize(void* p_object, void*)
@@ -671,6 +1124,21 @@ GameObject* __fastcall ConstructExplosionBoulderObject(
 	return p_object;
 }
 
+// Physical-state slot +0x3c, called for each contact: when the other body is
+// not active (it does not move), marks the boulder as landed.
+// STUB: LEGORACERS2 0x00473ae0
+void __fastcall OnExplosionBoulderContact(PhysicalLifecycleState* p_state, void*, CollisionContact* p_contact, LegoU32)
+{
+	GameObject* object = (GameObject*) ((LegoU8*) p_state - 0x58);
+	GameLifecycleComponent* other = p_contact->m_first;
+	if (other == object->m_lifecycle0x54) {
+		other = p_contact->m_second;
+	}
+	if (!DecompThiscall(&other->m_vtable->m_isActive, other, 0)) {
+		ExplosionBoulderLanded(object) = 1;
+	}
+}
+
 // FUNCTION: LEGORACERS2 0x00473b30
 ExplosionElement* ExplosionPool::Get(LegoS32 p_index)
 {
@@ -781,5 +1249,57 @@ void ExplosionPool::Shutdown()
 		}
 		FreeHeapMemory(m_elements);
 		m_elements = NULL;
+	}
+}
+
+// Takes the first free element of a pool and adds it to the active list.
+// Returns NULL when the active list or the pool is full. Retail does not
+// count the element as used in the pool (m_used), although releasing one
+// lowers that count. The inventory lists the part after the first test as
+// its own entry (0x00473f0f).
+// STUB: LEGORACERS2 0x00473f00
+ExplosionElement* EffectExplosions::AcquireElement(ExplosionPool* p_pool)
+{
+	if (m_activeCount == m_activeCapacity) {
+		return NULL;
+	}
+	if (p_pool->m_used == p_pool->m_count) {
+		return NULL;
+	}
+	ExplosionElement* element = (ExplosionElement*) p_pool->m_elements;
+	LegoS32 index;
+	for (index = 0; index < p_pool->m_count; index++) {
+		if (element->m_inUse == 0) {
+			break;
+		}
+		element = (ExplosionElement*) ((LegoU8*) element + p_pool->m_stride);
+	}
+	if (index >= p_pool->m_count) {
+		return NULL;
+	}
+	element->m_inUse = 1;
+	if (element != NULL) {
+		m_active[m_activeCount].m_pool = p_pool;
+		m_active[m_activeCount].m_element = element;
+		m_activeCount++;
+	}
+	return element;
+}
+
+// Throws a burning boulder (fireball texture sheet of eight rows at 100 ms
+// per cell) from p_position. p_model replaces the boulder's model; NULL uses
+// the default rock. Nothing happens while the game's random state is off.
+// STUB: LEGORACERS2 0x00474170
+void EffectExplosions::LaunchBoulder(const Vector3* p_position, LegoFloat p_speed, LegoFloat p_pitchSpread, void* p_model)
+{
+	if (GetGameRandomState()->m_unk0x48 == 0) {
+		return;
+	}
+	if (p_model == NULL) {
+		p_model = m_unk0xc8;
+	}
+	ExplosionBoulder* boulder = (ExplosionBoulder*) AcquireElement(&m_pools[4]);
+	if (boulder != NULL) {
+		boulder->Launch(p_position, p_model, 100.0f, 8, m_fireballTexture, p_speed, p_pitchSpread);
 	}
 }
