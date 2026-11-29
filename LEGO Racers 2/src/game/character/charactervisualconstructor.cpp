@@ -1235,7 +1235,7 @@ void __fastcall ConfigureCharacterShadowBounds(
 	center.m_x = halfX + minimum.m_x;
 	center.m_y = 0.0f;
 	center.m_z = halfZ + minimum.m_z;
-	memcpy(p_shadow->m_unk0x1c, &center, sizeof(center));
+	p_shadow->m_center = center;
 	p_shadow->m_scaleX = halfX * p_scaleX;
 	p_shadow->m_scaleY = halfZ * p_scaleZ;
 }

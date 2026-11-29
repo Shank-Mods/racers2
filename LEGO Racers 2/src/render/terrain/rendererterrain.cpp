@@ -977,8 +977,9 @@ void __stdcall BuildTerrainGeometry(
 	LegoS32 tileRows = *(LegoS32*) (terrainBytes + 0x1c0);
 	LegoS32 tileMinColumn = GetTerrainGridCoordinate(minimum.m_x, xScale);
 	LegoS32 tileMinRow = GetTerrainGridCoordinate(minimum.m_z, zScale);
-	LegoS32 tileMaxColumn = RoundToNearestEven(maximum.m_x * xScale + 0.5f);
-	LegoS32 tileMaxRow = RoundToNearestEven(maximum.m_z * zScale + 0.5f);
+	// Retail subtracts 0.5 for the maximum too (0x004ebc2d, 0x004ebc4b).
+	LegoS32 tileMaxColumn = GetTerrainGridCoordinate(maximum.m_x, xScale);
+	LegoS32 tileMaxRow = GetTerrainGridCoordinate(maximum.m_z, zScale);
 	LegoBool32 minimumInside =
 		tileMinColumn >= 0 && tileMinColumn < tileColumns && tileMinRow >= 0 && tileMinRow < tileRows;
 	LegoBool32 maximumInside =
@@ -1056,34 +1057,41 @@ void __stdcall BuildTerrainGeometry(
 					}
 				}
 
+				// Two triangles per cell, split along the same diagonal as the
+				// drawn terrain so the shadow lies on the surface. Tiles with
+				// topology 0x0e/0x0f alternate the diagonal on odd grid rows
+				// and have no holes; other tiles always use a-c-b / c-d-b and
+				// skip cells whose lower-right vertex is flagged as a hole.
 				LegoS32 baseVertex = emittedVertices;
-				LegoU8 tileTopology = *((LegoU8*) tile + 0x11e);
-				for (LegoS32 topologyRow = 0; topologyRow + 1 < patchRows; topologyRow++) {
+				LegoBool32 alternating = (*((LegoU8*) tile + 0x11e) & 0xfe) == 0x0e;
+				for (LegoS32 gridRow = firstGridRow; gridRow < lastGridRow; gridRow++) {
+					LegoS32 rowStart = baseVertex + (gridRow - firstGridRow) * patchColumns;
 					for (LegoS32 column = 0; column + 1 < patchColumns; column++) {
-						TerrainVertex* lower =
-							&grid->m_vertices
-								 [grid->m_columns * (firstGridRow + topologyRow + 1) + firstGridColumn + column];
-						if ((tileTopology & 0xfe) != 0x0e && (lower->m_flags & 0x80) != 0) {
-							continue;
+						if (!alternating) {
+							const TerrainVertex* lowerRight =
+								&grid->m_vertices[grid->m_columns * (gridRow + 1) + firstGridColumn + column + 1];
+							if ((lowerRight->m_flags & 0x80) != 0) {
+								continue;
+							}
 						}
-						LegoS16 a = (LegoS16) (baseVertex + topologyRow * patchColumns + column);
+						LegoS16 a = (LegoS16) (rowStart + column);
 						LegoS16 b = (LegoS16) (a + 1);
 						LegoS16 c = (LegoS16) (a + patchColumns);
 						LegoS16 d = (LegoS16) (c + 1);
 						LegoS16* indices = (LegoS16*) indexOutput + emittedIndices;
-						if ((topologyRow & 1) == 0) {
-							indices[0] = a;
-							indices[1] = c;
-							indices[2] = b;
-							indices[3] = b;
-							indices[4] = c;
-							indices[5] = d;
-						}
-						else {
+						if (alternating && (gridRow & 1) != 0) {
 							indices[0] = a;
 							indices[1] = c;
 							indices[2] = d;
 							indices[3] = a;
+							indices[4] = d;
+							indices[5] = b;
+						}
+						else {
+							indices[0] = a;
+							indices[1] = c;
+							indices[2] = b;
+							indices[3] = c;
 							indices[4] = d;
 							indices[5] = b;
 						}

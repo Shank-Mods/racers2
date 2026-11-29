@@ -33,15 +33,6 @@ DECOMP_SIZE_ASSERT(ShadowTemporaryEdge, 0x3c);
 DECOMP_STATIC_ASSERT(offsetof(ShadowTemporaryEdge, m_directions) == 0x24);
 DECOMP_STATIC_ASSERT(offsetof(ShadowTemporaryEdge, m_count) == 0x38);
 
-struct ShadowGeneratedEdge {
-	Vector3 m_vertices[2];
-	LegoU16 m_directions[2];
-	LegoS16 m_faces[2];
-	LegoU32 m_count;
-};
-DECOMP_SIZE_ASSERT(ShadowGeneratedEdge, 0x24);
-DECOMP_STATIC_ASSERT(offsetof(ShadowGeneratedEdge, m_faces) == 0x1c);
-
 ModelTextureGroup* FindShadowGeometryGroup(ModelResource* p_model, LegoU32 p_type)
 {
 	for (LegoS32 index = 0; index < p_model->m_groupCount; ++index) {
@@ -310,7 +301,7 @@ void __fastcall GenerateModelShadowData(ModelResource* p_model, void*, LegoU32 p
 		ModelShadowData* storage = (ModelShadowData*) AllocateHeapMemory(sizeof(ModelShadowData));
 		if (storage != NULL) {
 			memset(storage, 0, sizeof(*storage));
-			storage->m_unk0x10 = 1;
+			storage->m_enabled = 1;
 			storage->m_scaleX = storage->m_scaleY = 1.0f;
 			storage->m_textureId = -1;
 		}
@@ -377,22 +368,22 @@ void __fastcall GenerateModelShadowData(ModelResource* p_model, void*, LegoU32 p
 		for (edge = 0; edge < edgeCount; ++edge) {
 			outputCount += edges[edge].m_count < 3 ? 1 : edges[edge].m_count;
 		}
-		shadow->m_faceRecords = GetMemoryHeap()->Allocate(normalCount * 0x0c, "Shadow face info");
-		shadow->m_edgeRecords = GetMemoryHeap()->Allocate(outputCount * 0x24, "Shadow edge info");
+		shadow->m_faceRecords = (Vector3*) GetMemoryHeap()->Allocate(normalCount * 0x0c, "Shadow face info");
+		shadow->m_edgeRecords = (ModelShadowEdge*) GetMemoryHeap()->Allocate(outputCount * 0x24, "Shadow edge info");
 		shadow->m_edgeRecordCount = outputCount;
 		shadow->m_faceRecordCount = normalCount;
 		for (LegoS32 normal = 0; normal < normalCount; ++normal) {
-			((Vector3*) shadow->m_faceRecords)[normal] = faces[normal].m_normal;
+			shadow->m_faceRecords[normal] = faces[normal].m_normal;
 		}
-		ShadowGeneratedEdge* output = (ShadowGeneratedEdge*) shadow->m_edgeRecords;
+		ModelShadowEdge* output = shadow->m_edgeRecords;
 		for (edge = 0; edge < edgeCount; ++edge) {
 			ShadowTemporaryEdge* input = &edges[edge];
 			LegoS32 records = input->m_count < 3 ? 1 : input->m_count;
 			for (LegoS32 record = 0; record < records; ++record) {
 				output->m_vertices[0] = vertices[input->m_vertices[0]];
 				output->m_vertices[1] = vertices[input->m_vertices[1]];
-				output->m_count = input->m_count < 3 ? input->m_count : 1;
-				for (LegoU32 face = 0; face < output->m_count; ++face) {
+				output->m_faceCount = input->m_count < 3 ? input->m_count : 1;
+				for (LegoU32 face = 0; face < output->m_faceCount; ++face) {
 					LegoS32 source = input->m_count < 3 ? face : record;
 					output->m_directions[face] = input->m_directions[source];
 					output->m_faces[face] = input->m_faces[source];

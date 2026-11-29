@@ -68,18 +68,18 @@ void __fastcall ReadModelShadowChunk(
 	EnsureSharedShadowGeometry(renderer, NULL);
 	ModelShadowData* shadow = (ModelShadowData*) AllocateHeapMemory(sizeof(ModelShadowData));
 	memset(shadow, 0, sizeof(*shadow));
-	shadow->m_unk0x10 = 1;
+	shadow->m_enabled = 1;
 	shadow->m_scaleX = 1.0f;
 	shadow->m_scaleY = 1.0f;
 	shadow->m_textureId = -1;
 	p_model->m_unk0x28 = shadow;
 
 	p_file->Read(&shadow->m_faceRecordCount, sizeof(shadow->m_faceRecordCount), 1);
-	shadow->m_faceRecords = GetMemoryHeap()->Allocate(shadow->m_faceRecordCount * 0x0c, "Shadow face info");
+	shadow->m_faceRecords = (Vector3*) GetMemoryHeap()->Allocate(shadow->m_faceRecordCount * 0x0c, "Shadow face info");
 	p_file->Read(shadow->m_faceRecords, shadow->m_faceRecordCount * 0x0c, 1);
 
 	p_file->Read(&shadow->m_edgeRecordCount, sizeof(shadow->m_edgeRecordCount), 1);
-	shadow->m_edgeRecords = GetMemoryHeap()->Allocate(shadow->m_edgeRecordCount * 0x24, "Shadow edge info");
+	shadow->m_edgeRecords = (ModelShadowEdge*) GetMemoryHeap()->Allocate(shadow->m_edgeRecordCount * 0x24, "Shadow edge info");
 	p_file->Read(shadow->m_edgeRecords, shadow->m_edgeRecordCount * 0x24, 1);
 
 	shadow->m_geometryReferenceMask |= 1u << (shadow->m_referenceCount & 0x1f);
