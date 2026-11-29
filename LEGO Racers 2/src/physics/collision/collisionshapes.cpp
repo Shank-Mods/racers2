@@ -2,15 +2,17 @@
 #include "math/matrix3.h"
 #include "math/quaternion.h"
 #include "math/vector3.h"
+#include "memory/memoryheap.h"
 #include "physics/collision/collisionproxy.h"
+#include "physics/collision/collisionresource.h"
 
 #include <math.h>
-
-__declspec(noreturn) void ReportUnfinishedFunction(LegoU32 p_originalAddress);
+#include <new.h>
 
 // The shapes of a collision model, as the bounds code reads them. This is the
 // part of CollisionModelView from +0x04 on.
 struct CollisionBox {
+	CollisionBox();
 	Vector3* GetMinimum(Vector3* p_result) const;
 	Vector3* GetMaximum(Vector3* p_result) const;
 
@@ -32,7 +34,7 @@ struct CollisionShapeSet {
 	Vector3* GetMaximum(Vector3* p_result);
 
 	void* m_unk0x00;            // 0x00, has a centre at +0x18 and half extents at +0x24
-	void* m_unk0x04;            // 0x04, queried through 0x004faf20 / 0x004faf40
+	CollisionSimpleTriangles* m_unk0x04; // 0x04, the terrain shape
 	CollisionSphere* m_spheres; // 0x08
 	CollisionBox* m_boxes;      // 0x0c
 	LegoS32 m_sphereCount;      // 0x10
@@ -91,6 +93,71 @@ void __fastcall SetQuaternionFromTwoVectors(Quaternion* p_result, void*, const V
 	p_result->m_x = axis.m_x * scale;
 	p_result->m_y = axis.m_y * scale;
 	p_result->m_z = axis.m_z * scale;
+}
+
+// Frees the children, then the shapes.
+// STUB: LEGORACERS2 0x004d7bc0
+CollisionResource::~CollisionResource()
+{
+	m_children.Release();
+	m_geometry.Release();
+}
+
+// A collision model for a terrain: the terrain shape alone, with bounds
+// (bounding radius about the origin, minimum, maximum) from the ground's
+// extent.
+// STUB: LEGORACERS2 0x004d7be0
+CollisionResource::CollisionResource(Terrain* p_terrain)
+{
+	m_signature = 0x82;
+	m_geometry.InitializeTerrain(p_terrain);
+	m_geometry.m_radius = 0.0f;
+	m_geometry.m_maximum.m_z = 0.0f;
+	m_geometry.m_minimum.m_z = 0.0f;
+	m_geometry.m_maximum.m_y = 0.0f;
+	m_geometry.m_minimum.m_y = 0.0f;
+	m_geometry.m_maximum.m_x = 0.0f;
+	m_geometry.m_minimum.m_x = 0.0f;
+	m_children.Clear();
+	m_runtimeState = 0;
+
+	CollisionShapeSet* shapes = (CollisionShapeSet*) &m_geometry;
+	Vector3 scratch;
+	Vector3 maximum = *shapes->GetMaximum(&scratch);
+	Vector3 minimum = *shapes->GetMinimum(&scratch);
+	Vector3 center;
+	center.m_x = maximum.m_x + minimum.m_x;
+	center.m_y = maximum.m_y + minimum.m_y;
+	center.m_z = maximum.m_z + minimum.m_z;
+	center.Scale(0.5f);
+	Vector3 half = maximum;
+	half.Subtract(&minimum);
+	half.Scale(0.5f);
+
+	// The bounding radius is the farthest corner of the box from the origin.
+	Vector3 signs[8];
+	signs[0].SetValues(-1.0f, -1.0f, -1.0f);
+	signs[1].SetValues(1.0f, -1.0f, -1.0f);
+	signs[2].SetValues(-1.0f, 1.0f, -1.0f);
+	signs[3].SetValues(1.0f, 1.0f, -1.0f);
+	signs[4].SetValues(-1.0f, -1.0f, 1.0f);
+	signs[5].SetValues(1.0f, -1.0f, 1.0f);
+	signs[6].SetValues(-1.0f, 1.0f, 1.0f);
+	signs[7].SetValues(1.0f, 1.0f, 1.0f);
+	LegoFloat radiusSquared = -1000000.0f;
+	for (LegoS32 index = 0; index < 8; index++) {
+		Vector3 corner = center;
+		corner.m_x = half.m_x * signs[index].m_x + corner.m_x;
+		corner.m_y = half.m_y * signs[index].m_y + corner.m_y;
+		corner.m_z = half.m_z * signs[index].m_z + corner.m_z;
+		LegoFloat distanceSquared = corner.Dot(&corner);
+		if (distanceSquared > radiusSquared) {
+			radiusSquared = distanceSquared;
+		}
+	}
+	m_geometry.m_radius = (LegoFloat) sqrt(radiusSquared);
+	m_geometry.m_minimum = minimum;
+	m_geometry.m_maximum = maximum;
 }
 
 // Reshapes the first box of the proxy's model into a beam: centred on
@@ -193,6 +260,30 @@ void __fastcall SetCollisionProxyBeam(
 	p_proxy->m_transformIndex |= 0x80000000;
 }
 
+// Holds only the terrain shape for p_terrain.
+// STUB: LEGORACERS2 0x004f9110
+CollisionGeometryStorage* CollisionGeometryStorage::InitializeTerrain(Terrain* p_terrain)
+{
+	Clear();
+	Allocate(0, 0, FALSE, TRUE);
+	CollisionSimpleTriangles* shape = m_simple;
+	shape->m_mesh.Clear();
+	shape->m_terrain = NULL;
+	m_simple->InitializeTerrain(p_terrain);
+	return this;
+}
+
+// STUB: LEGORACERS2 0x004f9150
+void CollisionGeometryStorage::Clear()
+{
+	m_compound = NULL;
+	m_simple = NULL;
+	m_spheres = NULL;
+	m_boxes = NULL;
+	m_boxCount = 0;
+	m_sphereCount = 0;
+}
+
 // Keeps the smaller of each component in p_result.
 // FUNCTION: LEGORACERS2 0x004f9170
 void __cdecl MinimizeCollisionVector(Vector3* p_result, const Vector3* p_other)
@@ -223,9 +314,8 @@ void __cdecl MaximizeCollisionVector(Vector3* p_result, const Vector3* p_other)
 	}
 }
 
-// The lowest corner of the axis-aligned box around every shape. The object at
-// +0x04 contributes through 0x004faf20, which is not recovered: a model that
-// has one stops the game.
+// The lowest corner of the axis-aligned box around every shape, including
+// the terrain shape's ground bounds.
 // STUB: LEGORACERS2 0x004f91f0
 Vector3* CollisionShapeSet::GetMinimum(Vector3* p_result)
 {
@@ -254,14 +344,13 @@ Vector3* CollisionShapeSet::GetMinimum(Vector3* p_result)
 		MinimizeCollisionVector(&minimum, &corner);
 	}
 	if (m_unk0x04 != NULL) {
-		ReportUnfinishedFunction(0x004faf20);
+		MinimizeCollisionVector(&minimum, m_unk0x04->GetMinimum(&corner));
 	}
 	*p_result = minimum;
 	return p_result;
 }
 
-// The highest corner; see GetMinimum. The object at +0x04 contributes through
-// 0x004faf40.
+// The highest corner; see GetMinimum.
 // STUB: LEGORACERS2 0x004f9340
 Vector3* CollisionShapeSet::GetMaximum(Vector3* p_result)
 {
@@ -290,10 +379,115 @@ Vector3* CollisionShapeSet::GetMaximum(Vector3* p_result)
 		MaximizeCollisionVector(&maximum, &corner);
 	}
 	if (m_unk0x04 != NULL) {
-		ReportUnfinishedFunction(0x004faf40);
+		MaximizeCollisionVector(&maximum, m_unk0x04->GetMaximum(&corner));
 	}
 	*p_result = maximum;
 	return p_result;
+}
+
+// Replaces the shapes with empty ones: p_sphereCount spheres, p_boxCount
+// boxes, and optionally a compound triangle shape and a terrain shape. The
+// counts themselves are left to the caller.
+// STUB: LEGORACERS2 0x004f9490
+void CollisionGeometryStorage::Allocate(
+	LegoS32 p_sphereCount,
+	LegoS32 p_boxCount,
+	LegoBool32 p_compound,
+	LegoBool32 p_simple
+)
+{
+	Release();
+	if (p_sphereCount > 0) {
+		m_spheres = (CollisionSphereRecord*) AllocateHeapMemory(p_sphereCount * sizeof(CollisionSphereRecord));
+	}
+	else {
+		m_spheres = NULL;
+	}
+	if (p_boxCount > 0) {
+		CollisionBox* boxes = (CollisionBox*) AllocateHeapMemory(p_boxCount * sizeof(CollisionBox));
+		if (boxes != NULL) {
+			for (LegoS32 index = 0; index < p_boxCount; index++) {
+				new (&boxes[index]) CollisionBox();
+			}
+		}
+		m_boxes = (CollisionBoxRecord*) boxes;
+	}
+	else {
+		m_boxes = NULL;
+	}
+	if (p_compound != FALSE) {
+		CollisionCompoundTriangles* compound =
+			(CollisionCompoundTriangles*) AllocateHeapMemory(sizeof(CollisionCompoundTriangles));
+		if (compound != NULL) {
+			compound->m_mesh.Clear();
+			compound->m_center.m_x = 0.0f;
+			compound->m_center.m_y = 0.0f;
+			compound->m_center.m_z = 0.0f;
+			compound->m_halfExtents.m_x = 0.0f;
+			compound->m_halfExtents.m_y = 0.0f;
+			compound->m_halfExtents.m_z = 0.0f;
+			for (LegoS32 corner = 0; corner < 4; corner++) {
+				compound->m_projectionCorners[corner][0] = 0.0f;
+				compound->m_projectionCorners[corner][1] = 0.0f;
+			}
+			compound->m_indices = NULL;
+			compound->m_indexCount = 0;
+			compound->m_mesh.Clear();
+			compound->ClearBounds();
+		}
+		m_compound = compound;
+	}
+	else {
+		m_compound = NULL;
+	}
+	if (p_simple != FALSE) {
+		CollisionSimpleTriangles* shape =
+			(CollisionSimpleTriangles*) AllocateHeapMemory(sizeof(CollisionSimpleTriangles));
+		if (shape != NULL) {
+			shape->m_mesh.Clear();
+			shape->m_mesh.Clear();
+			shape->m_terrain = NULL;
+		}
+		m_simple = shape;
+	}
+	else {
+		m_simple = NULL;
+	}
+}
+
+// Frees every shape and clears the storage.
+// STUB: LEGORACERS2 0x004f9640
+void CollisionGeometryStorage::Release()
+{
+	CollisionSimpleTriangles* shape = m_simple;
+	if (shape != NULL) {
+		shape->Release();
+		FreeHeapMemory(shape);
+	}
+	CollisionCompoundTriangles* compound = m_compound;
+	if (compound != NULL) {
+		compound->Release();
+		FreeHeapMemory(compound);
+	}
+	if (m_spheres != NULL) {
+		FreeHeapMemory(m_spheres);
+	}
+	if (m_boxes != NULL) {
+		FreeHeapMemory(m_boxes);
+	}
+	Clear();
+}
+
+// A box at the origin with no extent; the axes are left as they are.
+// STUB: LEGORACERS2 0x00505300
+CollisionBox::CollisionBox()
+{
+	m_center.m_x = 0.0f;
+	m_center.m_y = 0.0f;
+	m_center.m_z = 0.0f;
+	m_halfExtents.m_x = 0.0f;
+	m_halfExtents.m_y = 0.0f;
+	m_halfExtents.m_z = 0.0f;
 }
 
 // STUB: LEGORACERS2 0x00506a30

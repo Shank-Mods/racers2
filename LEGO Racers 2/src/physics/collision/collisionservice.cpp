@@ -2,6 +2,7 @@
 
 #include "memory/memoryheap.h"
 #include "physics/collision/collisionqueries.h"
+#include "physics/collision/collisionresource.h"
 
 #include <new.h>
 
@@ -241,6 +242,28 @@ CollisionProxy* __fastcall CollisionProxyFromService(
 		return NULL;
 	}
 	return new (storage) CollisionProxy(p_model, p_tag);
+}
+
+// Builds the collision resource for a terrain: a terrain model is
+// assembled, written into one 0x1894-byte block (header, terrain shape and
+// its scratch mesh) and relocated there, and the model is freed again.
+// STUB: LEGORACERS2 0x004f4d30
+CollisionResource* __fastcall AddTerrainToCollisionService(CollisionServiceObject*, void*, Terrain* p_terrain)
+{
+	if (p_terrain == NULL) {
+		return NULL;
+	}
+	CollisionResource* resource = (CollisionResource*) GetMemoryHeap()->Allocate(0x1894, "Creating a new terrain.");
+	void* storage = AllocateHeapMemory(sizeof(CollisionResource));
+	CollisionResource* model = storage != NULL ? new (storage) CollisionResource(p_terrain) : NULL;
+	LegoU32 size = 0;
+	model->Serialize(resource, &size, 0x1894);
+	resource->Relocate(resource);
+	if (model != NULL) {
+		model->~CollisionResource();
+		FreeHeapMemory(model);
+	}
+	return resource;
 }
 
 // FUNCTION: LEGORACERS2 0x004f4dc0

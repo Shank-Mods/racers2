@@ -4,6 +4,8 @@
 #include "physics/collision/collisiongeometry.h"
 
 struct CollisionResource;
+struct CollisionServiceObject;
+class Terrain;
 
 struct CollisionTriangleMesh {
 	CollisionTriangleRecord* m_triangles;
@@ -12,6 +14,10 @@ struct CollisionTriangleMesh {
 	LegoS32 m_triangleCount;
 	void RemapVertices(const LegoU8* p_oldVertices);
 	LegoU8* Relocate(LegoU8* p_cursor);
+	LegoU8* Serialize(LegoU8* p_cursor, LegoU32* p_size, LegoU32 p_limit);
+	void Clear();
+	void Free();
+	void Allocate(LegoS32 p_vertexCount, LegoS32 p_triangleCount);
 };
 DECOMP_SIZE_ASSERT(CollisionTriangleMesh, 0x10);
 
@@ -30,6 +36,20 @@ struct CollisionCompoundTriangles {
 	LegoFloat m_projectionCorners[4][2];
 	undefined m_unk0xd4[0x100 - 0xd4];
 	LegoU8* Relocate(LegoU8* p_cursor);
+	LegoU8* Serialize(LegoU8* p_cursor, LegoU32* p_size, LegoU32 p_limit);
+	void Clear();
+	void ClearBounds()
+	{
+		m_axisMask = 0;
+		m_axisCount = 0;
+		m_minimum.m_x = 0.0f;
+		m_minimum.m_y = 0.0f;
+		m_minimum.m_z = 0.0f;
+		m_maximum.m_x = 0.0f;
+		m_maximum.m_y = 0.0f;
+		m_maximum.m_z = 0.0f;
+	}
+	void Release();
 	void RebuildBounds();
 };
 DECOMP_SIZE_ASSERT(CollisionCompoundTriangles, 0x100);
@@ -37,10 +57,17 @@ DECOMP_STATIC_ASSERT(offsetof(CollisionCompoundTriangles, m_center) == 0x18);
 DECOMP_STATIC_ASSERT(offsetof(CollisionCompoundTriangles, m_cornerCount) == 0x90);
 DECOMP_STATIC_ASSERT(offsetof(CollisionCompoundTriangles, m_projectionCorners) == 0xb4);
 
+// The terrain shape: the ground it collides against, plus a scratch mesh of
+// 90 vertices and 144 triangles the queries fill with nearby ground.
 struct CollisionSimpleTriangles {
-	LegoU32 m_unk0x00;
+	Terrain* m_terrain; // 0x00
 	CollisionTriangleMesh m_mesh;
 	LegoU8* Relocate(LegoU8* p_cursor);
+	LegoU8* Serialize(LegoU8* p_cursor, LegoU32* p_size, LegoU32 p_limit);
+	void Release();
+	void InitializeTerrain(Terrain* p_terrain);
+	Vector3* GetMinimum(Vector3* p_result);
+	Vector3* GetMaximum(Vector3* p_result);
 };
 DECOMP_SIZE_ASSERT(CollisionSimpleTriangles, 0x14);
 
@@ -51,8 +78,15 @@ struct CollisionGeometryStorage {
 	CollisionBoxRecord* m_boxes;
 	LegoS32 m_sphereCount;
 	LegoS32 m_boxCount;
-	undefined m_unk0x18[0x34 - 0x18];
+	LegoFloat m_radius; // 0x18, bounding radius about the origin
+	Vector3 m_minimum;  // 0x1c
+	Vector3 m_maximum;  // 0x28
 	LegoU8* Relocate(LegoU8* p_cursor);
+	LegoU8* Serialize(LegoU8* p_cursor, LegoU32* p_size, LegoU32 p_limit);
+	CollisionGeometryStorage* InitializeTerrain(Terrain* p_terrain);
+	void Clear();
+	void Allocate(LegoS32 p_sphereCount, LegoS32 p_boxCount, LegoBool32 p_compound, LegoBool32 p_simple);
+	void Release();
 };
 DECOMP_SIZE_ASSERT(CollisionGeometryStorage, 0x34);
 DECOMP_STATIC_ASSERT(offsetof(CollisionGeometryStorage, m_spheres) == 8);
@@ -65,6 +99,9 @@ struct CollisionResourceChildren {
 	CollisionResource** m_children;
 	LegoS32 m_childCount;
 	LegoU8* Relocate(LegoU8* p_cursor);
+	LegoU8* Serialize(LegoU8* p_cursor, LegoU32* p_size, LegoU32 p_limit);
+	void Clear();
+	void Release();
 };
 DECOMP_SIZE_ASSERT(CollisionResourceChildren, 0x14);
 
@@ -73,11 +110,16 @@ struct CollisionResource {
 	CollisionGeometryStorage m_geometry;
 	CollisionResourceChildren m_children;
 	LegoU32 m_runtimeState;
+	CollisionResource(Terrain* p_terrain);
+	~CollisionResource();
 	LegoU8* Relocate(CollisionResource* p_target);
+	LegoU8* Serialize(CollisionResource* p_target, LegoU32* p_size, LegoU32 p_limit);
 };
 DECOMP_SIZE_ASSERT(CollisionResource, 0x50);
 DECOMP_STATIC_ASSERT(offsetof(CollisionResource, m_geometry) == 4);
 DECOMP_STATIC_ASSERT(offsetof(CollisionResource, m_children) == 0x38);
 DECOMP_STATIC_ASSERT(offsetof(CollisionResource, m_runtimeState) == 0x4c);
+
+CollisionResource* __fastcall AddTerrainToCollisionService(CollisionServiceObject*, void*, Terrain* p_terrain);
 
 #endif

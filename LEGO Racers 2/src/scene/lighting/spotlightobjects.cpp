@@ -78,7 +78,9 @@ DECOMP_SIZE_ASSERT(SpotLightLinkerDispatch, 0x54);
 
 void __fastcall SetModelAndSpotLightDirection(GameObject* p_object, void*, const Vector3* p_direction);
 static void __fastcall InitializeModelAndSpotLight(GameObject* p_object, void*);
-void __fastcall RemoveModelAndSpotLight(GameObject* p_object, void*);
+// Shutdown is retail 0x005000c0, byte-identical to CarDisplayModelRemove
+// (0x004bcef0); the linker folds the two, so the table uses that one.
+void __fastcall CarDisplayModelRemove(GameObject*, void*);
 GameObject* __fastcall DestroyModelAndSpotLight(GameObject* p_object, void*, LegoU32 p_flags);
 
 // Retail table 0x005373c8.
@@ -90,7 +92,7 @@ static const SpotLightDispatch g_modelAndSpotLightDispatch = {
 	 &InitializeModelAndSpotLight,
 	 &GameObjectBaseTrue,
 	 &GameObjectBaseZeroOneArgument,
-	 &RemoveModelAndSpotLight,
+	 &CarDisplayModelRemove,
 	 &GameObjectBaseZero,
 	 &GameObjectBaseZero,
 	 &GameObjectBaseNoOp,
@@ -233,12 +235,6 @@ static void __fastcall InitializeModelAndSpotLight(GameObject* p_object, void*)
 	light->m_properties.SetEnabled((light->m_flags & 0x18) == 0);
 }
 
-// STUB: LEGORACERS2 0x005000c0
-void __fastcall RemoveModelAndSpotLight(GameObject* p_object, void*)
-{
-	p_object->Remove();
-	ReleaseGameObjectModelBindingResources((GameObjectModelBinding*) p_object->m_unk0x48, NULL);
-}
 
 // Retail frees the model binding, then (inline) releases the renderer light,
 // runs ~GameObject and frees the object: the body of the shared light

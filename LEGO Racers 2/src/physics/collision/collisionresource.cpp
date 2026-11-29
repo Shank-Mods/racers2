@@ -3,6 +3,9 @@
 #include "memory/memoryheap.h"
 #include "physics/collision/collisionservice.h"
 #include "render/models/modelresourcechunks.h"
+#include "scene/terrain/terrain.h"
+
+#include <string.h>
 
 void* __fastcall RelocateCollisionResourceData(CollisionServiceObject*, void*, void* p_data);
 LegoU32 __fastcall FreeCollisionResourceData(CollisionServiceObject*, void*, void** p_data);
@@ -39,6 +42,64 @@ LegoU32 __fastcall FreeCollisionResourceData(CollisionServiceObject*, void*, voi
 	}
 	*p_data = NULL;
 	return 0;
+}
+
+// STUB: LEGORACERS2 0x004fa5e0
+void CollisionResourceChildren::Clear()
+{
+	m_transformRecords = NULL;
+	m_indices = NULL;
+	m_transformCount = 0;
+	m_children = NULL;
+	m_childCount = 0;
+}
+
+// Frees the child transforms, indices and child resources.
+// STUB: LEGORACERS2 0x004fa600
+void CollisionResourceChildren::Release()
+{
+	if (m_children != NULL) {
+		for (LegoS32 index = 0; index < m_childCount; index++) {
+			ReleaseCollisionResource((void**) &m_children[index]);
+		}
+		FreeHeapMemory(m_children);
+	}
+	if (m_transformRecords != NULL) {
+		FreeHeapMemory(m_transformRecords);
+	}
+	if (m_indices != NULL) {
+		FreeHeapMemory(m_indices);
+	}
+	m_transformCount = 0;
+	m_childCount = 0;
+}
+
+// Copies the children into one block after their parent (the inverse of
+// Relocate), adding the bytes written to p_size.
+// STUB: LEGORACERS2 0x004fa670
+LegoU8* CollisionResourceChildren::Serialize(LegoU8* p_cursor, LegoU32* p_size, LegoU32 p_limit)
+{
+	if (m_childCount == 0) {
+		return p_cursor;
+	}
+	LegoU32 bytes = m_transformCount * 0x30;
+	memcpy(p_cursor, m_transformRecords, bytes);
+	p_cursor += bytes;
+	*p_size += bytes;
+	bytes = m_transformCount * 4;
+	memcpy(p_cursor, m_indices, bytes);
+	*p_size += bytes;
+	p_cursor += bytes;
+	bytes = m_childCount * 4;
+	memcpy(p_cursor, m_children, bytes);
+	*p_size += bytes;
+	p_cursor += bytes;
+	for (LegoS32 index = 0; index < m_childCount; index++) {
+		LegoU32 childSize;
+		p_cursor = m_children[index]->Serialize((CollisionResource*) p_cursor, &childSize, p_limit);
+		*p_size += childSize;
+	}
+	return p_cursor;
 }
 
 // STUB: LEGORACERS2 0x004fa790
@@ -140,10 +201,180 @@ LegoU8* CollisionTriangleMesh::Relocate(LegoU8* p_cursor)
 	return end;
 }
 
+// Writes the resource, then its geometry and children, as one block at
+// p_target (the inverse of Relocate). p_size receives the bytes written;
+// p_limit is passed down but not checked.
+// STUB: LEGORACERS2 0x004fab00
+LegoU8* CollisionResource::Serialize(CollisionResource* p_target, LegoU32* p_size, LegoU32 p_limit)
+{
+	*p_size = 0;
+	memcpy(p_target, this, sizeof(CollisionResource));
+	p_target->m_runtimeState = 0;
+	*p_size += sizeof(CollisionResource);
+	LegoU8* cursor = m_geometry.Serialize((LegoU8*) p_target + sizeof(CollisionResource), p_size, p_limit);
+	return m_children.Serialize(cursor, p_size, p_limit);
+}
+
+// STUB: LEGORACERS2 0x004fab80
+LegoU8* CollisionGeometryStorage::Serialize(LegoU8* p_cursor, LegoU32* p_size, LegoU32 p_limit)
+{
+	if (m_compound != NULL) {
+		memcpy(p_cursor, m_compound, sizeof(CollisionCompoundTriangles));
+		p_cursor += sizeof(CollisionCompoundTriangles);
+		*p_size += sizeof(CollisionCompoundTriangles);
+	}
+	if (m_simple != NULL) {
+		memcpy(p_cursor, m_simple, sizeof(CollisionSimpleTriangles));
+		p_cursor += sizeof(CollisionSimpleTriangles);
+		*p_size += sizeof(CollisionSimpleTriangles);
+	}
+	LegoU32 bytes = m_sphereCount * sizeof(CollisionSphereRecord);
+	memcpy(p_cursor, m_spheres, bytes);
+	*p_size += bytes;
+	p_cursor += bytes;
+	bytes = m_boxCount * sizeof(CollisionBoxRecord);
+	memcpy(p_cursor, m_boxes, bytes);
+	*p_size += bytes;
+	p_cursor += bytes;
+	if (m_compound != NULL) {
+		p_cursor = m_compound->Serialize(p_cursor, p_size, p_limit);
+	}
+	if (m_simple != NULL) {
+		p_cursor = m_simple->Serialize(p_cursor, p_size, p_limit);
+	}
+	return p_cursor;
+}
+
+// STUB: LEGORACERS2 0x004facd0
+LegoU8* CollisionCompoundTriangles::Serialize(LegoU8* p_cursor, LegoU32* p_size, LegoU32 p_limit)
+{
+	LegoU32 bytes = m_indexCount * 2;
+	memcpy(p_cursor, m_indices, bytes);
+	*p_size += bytes;
+	return m_mesh.Serialize(p_cursor + bytes, p_size, p_limit);
+}
+
 // FUNCTION: LEGORACERS2 0x004fad30
 LegoU8* CollisionSimpleTriangles::Relocate(LegoU8* p_cursor)
 {
 	return m_mesh.Relocate(p_cursor);
+}
+
+// Copies the triangles, then the vertices.
+// STUB: LEGORACERS2 0x004fad40
+LegoU8* CollisionTriangleMesh::Serialize(LegoU8* p_cursor, LegoU32* p_size, LegoU32)
+{
+	LegoU32 bytes = m_triangleCount * sizeof(CollisionTriangleRecord);
+	memcpy(p_cursor, m_triangles, bytes);
+	p_cursor += bytes;
+	*p_size += bytes;
+	bytes = m_vertexCount * 0x18;
+	memcpy(p_cursor, m_vertices, bytes);
+	*p_size += bytes;
+	return p_cursor + bytes;
+}
+
+// STUB: LEGORACERS2 0x004fade0
+LegoU8* CollisionSimpleTriangles::Serialize(LegoU8* p_cursor, LegoU32* p_size, LegoU32 p_limit)
+{
+	return m_mesh.Serialize(p_cursor, p_size, p_limit);
+}
+
+// STUB: LEGORACERS2 0x004fae20
+void CollisionSimpleTriangles::Release()
+{
+	m_mesh.Free();
+	m_mesh.Free();
+}
+
+// The terrain shape keeps the ground and a scratch mesh of 90 vertices and
+// 144 triangles.
+// STUB: LEGORACERS2 0x004faef0
+void CollisionSimpleTriangles::InitializeTerrain(Terrain* p_terrain)
+{
+	m_mesh.Allocate(0x5a, 0x90);
+	m_mesh.m_vertexCount = 0x5a;
+	m_terrain = p_terrain;
+	m_mesh.m_triangleCount = 0x90;
+}
+
+// STUB: LEGORACERS2 0x004faf20
+Vector3* CollisionSimpleTriangles::GetMinimum(Vector3* p_result)
+{
+	m_terrain->GetMinimumBounds(p_result);
+	return p_result;
+}
+
+// STUB: LEGORACERS2 0x004faf40
+Vector3* CollisionSimpleTriangles::GetMaximum(Vector3* p_result)
+{
+	m_terrain->GetMaximumBounds(p_result);
+	return p_result;
+}
+
+// STUB: LEGORACERS2 0x004fb040
+void CollisionTriangleMesh::Clear()
+{
+	m_triangles = NULL;
+	m_vertices = NULL;
+	m_triangleCount = 0;
+	m_vertexCount = 0;
+}
+
+// STUB: LEGORACERS2 0x004fb050
+void CollisionTriangleMesh::Free()
+{
+	if (m_vertices != NULL) {
+		FreeHeapMemory(m_vertices);
+	}
+	if (m_triangles != NULL) {
+		FreeHeapMemory(m_triangles);
+	}
+	Clear();
+}
+
+// Allocates the triangles and zeroed 0x18-byte vertices; the counts are
+// left to the caller.
+// STUB: LEGORACERS2 0x004fb080
+void CollisionTriangleMesh::Allocate(LegoS32 p_vertexCount, LegoS32 p_triangleCount)
+{
+	Free();
+	m_triangles = (CollisionTriangleRecord*) AllocateHeapMemory(p_triangleCount * sizeof(CollisionTriangleRecord));
+	LegoU8* vertices = (LegoU8*) AllocateHeapMemory(p_vertexCount * 0x18);
+	if (vertices != NULL) {
+		Vector3* vertex = (Vector3*) vertices;
+		for (LegoS32 index = p_vertexCount - 1; index >= 0; index--) {
+			vertex[0].m_x = 0.0f;
+			vertex[0].m_y = 0.0f;
+			vertex[0].m_z = 0.0f;
+			vertex[1].m_x = 0.0f;
+			vertex[1].m_y = 0.0f;
+			vertex[1].m_z = 0.0f;
+			vertex += 2;
+		}
+	}
+	m_vertices = vertices;
+}
+
+// Frees the index list and the mesh and clears the bounds.
+// STUB: LEGORACERS2 0x00508e50
+void CollisionCompoundTriangles::Clear()
+{
+	if (m_indices != NULL) {
+		GetMemoryHeap()->Free(m_indices);
+	}
+	m_mesh.Free();
+	m_indices = NULL;
+	m_indexCount = 0;
+	m_mesh.Clear();
+	ClearBounds();
+}
+
+// STUB: LEGORACERS2 0x00508ec0
+void CollisionCompoundTriangles::Release()
+{
+	Clear();
+	m_mesh.Free();
 }
 
 // STUB: LEGORACERS2 0x00508ee0

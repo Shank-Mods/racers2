@@ -539,10 +539,31 @@ Roughly from smallest to largest:
   "cFireWork" (4), "cSunFlare" (1) and "cSea" (1). Counted with a one-off
   logging build. The demo scenes are 0 Sandy Bay ... 4 Xalax
   (`controllerstartupscene.cpp`, `m_demoIndex`).
-- Next stop (2026-11-29): with every Xalax class registered, loading stops
-  in the terrain reader at the guard for CreateMip4Accels (`0x004c9fa0`).
-  Names sorting before "cAISection" would still crash in the lookup
-  instead.
+- Sandy Bay classes: `src/scene/effects/fireworks.cpp` ("cFireWork": no
+  object, it places one of the effects manager's fireworks and returns 1),
+  `sunflare.cpp` ("cSunFlare", type 0xd00) and `sea.cpp` ("cSea", type 9,
+  with the grid builder CreateRequiredGrids `0x004fed90`, which runs at load).
+  The firework update and render slots are still guards, reached only when
+  fireworks are switched on.
+- Terrain (2026-11-29): the shipped-data path of setup now runs through.
+  CreateMip4Accels (`0x004c9fa0`) reads the distant-view vertices that end
+  TerrData.tdf (256 regions of `(columns/128+1)*(rows/128+1)` vertices,
+  0x20 bytes each: position, normal, uv) and builds the strip index buffer.
+  The collision shell (`0x004f4d30` and the collision resource routines it
+  needs), shutdown (`0x004c8fe0`) and the destructor (`0x004c9210`) are
+  recovered. Transform slot +0x0c (`0x004cb6d0`) is a surface-material
+  lookup (blends the layer records by each point's 4-bit weights), not a
+  height query. Still guarded: the occlusion data constructor
+  (`0x004d2cb0`, ~2 KB plus several 1 KB helpers; the renderer's terrain pass
+  reads it, so it cannot stay NULL), its destructor (`0x004d34d0`) and the
+  editor path.
+- cModelAndSpotLight's shutdown (`0x005000c0`) is byte-identical to
+  CarDisplayModelRemove and uses it, for the same linker-fold reason.
+- Next stop (2026-11-29): Xalax loads the whole ground and stops at the
+  occlusion constructor guard (`0x004d2cb0`). After that the race itself
+  needs the race manager update (`0x0040bb20`, ~2.4 KB, still a guard) and
+  the weapon pickup band renderer slot (`0x00491040`). Names sorting before
+  "cAISection" would still crash in the lookup instead.
 - `tools/fork/catch_crash.py` attaches to the running game as a debugger and
   writes `%TEMP%\lr2-crash.log` (fault address, registers, stack) on the
   first access violation in the game's code; `resolve_stack.py` names it. Use

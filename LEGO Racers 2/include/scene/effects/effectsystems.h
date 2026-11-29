@@ -250,21 +250,27 @@ DECOMP_SIZE_ASSERT(GeyserObject, 0x298);
 
 struct AudioSourceRecord;
 
-// A firework (PS2 FireWork), table 0x00532ee4. Only the constructor and the
-// setup routine are recovered.
+// A firework (PS2 FireWork), table 0x00532ee4. The constructor, the setup
+// routine and the placement (fireworks.cpp) are recovered; the update and
+// the render slot are not.
 struct FireWork {
 	FireWork();
 	void Initialize();
+	void Place(const Vector3* p_position);
 
 	const EffectSystemDispatch* m_vtable; // 0x00
-	Vector3 m_unk0x04;                    // 0x04
-	undefined m_unk0x10[0x3c - 0x10];     // 0x10
+	Vector3 m_unk0x04;                    // 0x04, the launch point
+	undefined m_unk0x10[0x2c - 0x10];     // 0x10
+	LegoU32 m_unk0x2c;                    // 0x2c, cleared by Place
+	LegoU32 m_unk0x30;                    // 0x30, cleared by Place
+	undefined m_unk0x34[0x38 - 0x34];     // 0x34
+	LegoU32 m_unk0x38;                    // 0x38, cleared by Place
 	AudioSourceRecord* m_sounds[5];       // 0x3c: launch, squeal, two explosions, crackle
 	void* m_records[0x100];               // 0x50, particle pool records
 	EffectSpriteFrame m_ember;                  // 0x450, ember texture and UV corners
 	LegoS32 m_emberTexture;               // 0x464
-	LegoU32 m_unk0x468;                   // 0x468
-	undefined m_unk0x46c[0x470 - 0x46c];  // 0x46c
+	LegoU32 m_unk0x468;                   // 0x468, 0 when EffectFireworks::Add may use it
+	LegoU32 m_unk0x46c;                   // 0x46c, the record's word at +0x40
 };
 DECOMP_SIZE_ASSERT(FireWork, 0x470);
 
@@ -295,6 +301,7 @@ struct EffectFireworks {
 	void Shutdown();
 	LegoU32 Update();
 	void Draw();
+	void Add(const Vector3* p_position, LegoU32 p_parameter);
 
 	EffectSystemObject* m_fireworks[4]; // 0x00
 	LegoU32 m_enabled;                  // 0x10
