@@ -510,6 +510,7 @@ LEGO Racers 2/src/scene/lighting/spotlightobjects.cpp
 LEGO Racers 2/src/game/world/trackpickups.cpp
 LEGO Racers 2/src/scene/effects/fireworks.cpp
 LEGO Racers 2/src/scene/effects/sunflare.cpp
+LEGO Racers 2/src/scene/effects/clouds.cpp
 LEGO Racers 2/src/scene/effects/sea.cpp
 LEGO Racers 2/src/scene/terrain/terrainocclusion.cpp
 LEGO Racers 2/src/game/race/racesupport.cpp
