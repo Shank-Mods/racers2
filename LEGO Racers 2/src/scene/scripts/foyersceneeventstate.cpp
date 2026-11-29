@@ -1,6 +1,7 @@
 #include "scene/scripts/foyersceneeventstate.h"
 
 #include "game/objects/gameobjectdispatch.h"
+#include "game/objects/gameobjectfactoryregistry.h"
 #include "game/objects/gametemplateinstance.h"
 #include "math/matrix3.h"
 #include "math/quaternion.h"
@@ -273,3 +274,30 @@ void __fastcall SetFoyerSceneEventStateOffset(FoyerSceneEventStateObject* p_stat
 	targetState->m_unk0x8c = *(LegoFloat*) &p_state->m_templateValues[3];
 	p_state->m_unk0xbc = 0;
 }
+
+// The track's skeleton splines ("cSplineSkeleton") are these event-state
+// objects; the factory table's construct and record slots are the two
+// functions above.
+static const LegoChar* __fastcall GetSplineSkeletonFactoryClassName(GameObjectFactoryEntry* p_factory, void*)
+{
+	return p_factory->m_className.m_data;
+}
+
+// Retail table 0x00536aa4.
+static const GameObjectFactoryDispatch g_splineSkeletonFactoryDispatch = {
+	&GetSplineSkeletonFactoryClassName,
+	(GameObject*(__fastcall*)(GameObjectFactoryEntry*, void*, LegoU32, GameObjectTemplate*)) &CreateFoyerSceneEventStateObject,
+	(LegoU32(__fastcall*)(GameObjectFactoryEntry*, void*)) &GameObjectBaseZero,
+	(LegoU32(__fastcall*)(GameObjectFactoryEntry*, void*, LegoU32, LegoU32, LegoU32, LegoU32)) &PrepareFoyerSceneEventStateRecord
+};
+
+struct SplineSkeletonFactoryRegistration : GameObjectFactoryEntry {
+	SplineSkeletonFactoryRegistration() : GameObjectFactoryEntry("cSplineSkeleton")
+	{
+		m_vtable = &g_splineSkeletonFactoryDispatch;
+	}
+};
+
+// Registered by the static initializer at 0x004d69e0.
+// GLOBAL: LEGORACERS2 0x0067bb00
+static SplineSkeletonFactoryRegistration g_splineSkeletonFactoryRegistration;

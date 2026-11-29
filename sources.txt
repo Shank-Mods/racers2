@@ -494,6 +494,7 @@ LEGO Racers 2/src/scene/scripts/foyersceneactionsecondaryfx.cpp
 LEGO Racers 2/src/scene/animation/foyeranimationcontroller.cpp
 LEGO Racers 2/src/scene/animation/foyeranimationmaster.cpp
 LEGO Racers 2/src/scene/animation/foyeranimationplayer.cpp
+LEGO Racers 2/src/scene/scripts/cinematictarget.cpp
 LEGO Racers 2/src/scene/scripts/foyersceneaudiotarget.cpp
 LEGO Racers 2/src/frontend/preview/secondarycarselector.cpp
 LEGO Racers 2/src/frontend/preview/secondaryselectionwidgets.cpp

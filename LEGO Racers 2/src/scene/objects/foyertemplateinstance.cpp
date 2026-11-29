@@ -3,6 +3,7 @@
 #include "core/strings/charbuffer24.h"
 #include "game/character/charactervisual.h"
 #include "game/objects/gameobjectdispatch.h"
+#include "game/objects/gameobjectfactoryregistry.h"
 #include "game/objects/gameobjectmodelbinding.h"
 #include "io/files/winfile.h"
 #include "math/matrix3.h"
@@ -152,3 +153,55 @@ FoyerTemplateInstance::~FoyerTemplateInstance()
 {
 	ReleaseFoyerModelRenderBase(this);
 }
+
+// A track's animated skeleton model ("cSkeleton") is this template instance.
+static const LegoChar* __fastcall GetSkeletonFactoryClassName(GameObjectFactoryEntry* p_factory, void*)
+{
+	return p_factory->m_className.m_data;
+}
+
+// Retail 0x004c2d90 (inside the inventory entry at 0x004c2d70).
+static GameObject* __fastcall ConstructSkeleton(GameObjectFactoryEntry*, void*, LegoU32, GameObjectTemplate* p_template)
+{
+	void* storage = AllocateHeapMemory(sizeof(FoyerTemplateInstance));
+	if (storage == NULL) {
+		return NULL;
+	}
+	return new (storage) FoyerTemplateInstance(p_template);
+}
+
+// The factory's record slot: an editor-format record (type 0) of 0x1f8 bytes
+// is shortened to the 0x1f0-byte game record; one already 0x1f0 bytes is
+// accepted as it is.
+// Retail 0x004c2dc0 (inside the inventory entry at 0x004c2d70).
+static LegoU32 __fastcall PrepareSkeletonRecord(GameObjectFactoryEntry*, void*, LegoU32, LegoU32 p_recordSize, LegoU32 p_type, LegoU32)
+{
+	if (p_type != 0) {
+		return 0;
+	}
+	LegoU32* size = (LegoU32*) p_recordSize;
+	if (*size == 0x1f8) {
+		*size = 0x1f0;
+		return 1;
+	}
+	if (*size == 0x1f0) {
+		return 1;
+	}
+	return 0;
+}
+
+// Retail table 0x005365a4.
+static const GameObjectFactoryDispatch g_skeletonFactoryDispatch = {
+	&GetSkeletonFactoryClassName,
+	&ConstructSkeleton,
+	(LegoU32(__fastcall*)(GameObjectFactoryEntry*, void*)) &GameObjectBaseTrue,
+	&PrepareSkeletonRecord
+};
+
+struct SkeletonFactoryRegistration : GameObjectFactoryEntry {
+	SkeletonFactoryRegistration() : GameObjectFactoryEntry("cSkeleton") { m_vtable = &g_skeletonFactoryDispatch; }
+};
+
+// Registered by the static initializer at 0x004c2d70.
+// GLOBAL: LEGORACERS2 0x0067a3f8
+static SkeletonFactoryRegistration g_skeletonFactoryRegistration;
