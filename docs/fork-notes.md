@@ -468,9 +468,16 @@ Roughly from smallest to largest:
   setup outlines and leave the heavy internals as guards. All objects are
   created before any is set up, so the guards only stop the game once every
   class on the track is registered; then they come up one at a time.
-- Next stop (2026-11-28): the idle demo picked the Arctic track; it stops
-  at "Unknown object class name 'cPatch'". Names sorting before
-  "cAISection" would still crash in the lookup instead.
+- "cPatch" (factory `0x004c2f80`, table `0x005365c0`) is the car-display
+  model object with type 9 again, without the keep flag.
+- "cMiniFig" (`src/game/character/minifigobject.cpp`, `0x0043c470`): fills a
+  shared CharacterVisualTemplate (retail `0x0056cc30`, mode 6) with the head,
+  torso and legs of one of 23 named characters (table `0x00541f10`) and
+  builds a CharacterVisual at the record's position and orientation. Not
+  exercised yet (the Adventurers track was not picked after the change).
+- Next stop (2026-11-28): Arctic stops at "Unknown object class name
+  'cSpline'". Names sorting before "cAISection" would still crash in the
+  lookup instead.
 - `tools/fork/catch_crash.py` attaches to the running game as a debugger and
   writes `%TEMP%\lr2-crash.log` (fault address, registers, stack) on the
   first access violation in the game's code; `resolve_stack.py` names it. Use

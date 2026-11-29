@@ -1206,6 +1206,33 @@ static GeneralStaticFactoryRegistration g_generalStaticFactoryRegistration("cGen
 // GLOBAL: LEGORACERS2 0x00578c38
 static GeneralStaticFactoryRegistration g_mergedGeneralStaticFactoryRegistration("cMergedGeneralStatic");
 
+// A ground patch ("cPatch") is the same model object with type 9, without
+// the keep flag. Retail 0x004c2f80 (inside the inventory entry at
+// 0x004c2f60), table 0x005365c0.
+static GameObject* __fastcall ConstructPatch(GameObjectFactoryEntry*, void*, LegoU32, GameObjectTemplate* p_template)
+{
+	void* storage = AllocateHeapMemory(sizeof(CarDisplayModelObject));
+	if (storage == NULL) {
+		return NULL;
+	}
+	return ConstructCarDisplayModelObject((CarDisplayModelObject*) storage, NULL, 0x900, p_template);
+}
+
+static const GameObjectFactoryDispatch g_patchFactoryDispatch = {
+	&GetGeneralStaticFactoryClassName,
+	&ConstructPatch,
+	(LegoU32(__fastcall*)(GameObjectFactoryEntry*, void*)) &GameObjectBaseZero,
+	&GameObjectFactoryReturnZeroForFourArguments
+};
+
+struct PatchFactoryRegistration : GameObjectFactoryEntry {
+	PatchFactoryRegistration() : GameObjectFactoryEntry("cPatch") { m_vtable = &g_patchFactoryDispatch; }
+};
+
+// Registered by the static initializer at 0x004c2f60.
+// GLOBAL: LEGORACERS2 0x0067a480
+static PatchFactoryRegistration g_patchFactoryRegistration;
+
 // The owner's child transform runs only once it has a model binding.
 // STUB: LEGORACERS2 0x004a63b0
 void __fastcall CarDisplayLifecycleSetPosition(void* p_target, void*, const Vector3* p_position)

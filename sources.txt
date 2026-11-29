@@ -427,6 +427,7 @@ LEGO Racers 2/src/game/character/bodypartresources.cpp
 LEGO Racers 2/src/game/character/charactervisualaudio.cpp
 LEGO Racers 2/src/game/character/charactervisualbodylifecycle.cpp
 LEGO Racers 2/src/game/character/charactercollisioneffects.cpp
+LEGO Racers 2/src/game/character/minifigobject.cpp
 LEGO Racers 2/src/game/controller/gamecontrollerrendercallbacks.cpp
 LEGO Racers 2/src/scene/objects/foyertemplateinstance.cpp
 LEGO Racers 2/src/game/objects/gametemplateinstance.cpp
