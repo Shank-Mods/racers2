@@ -1,3 +1,4 @@
+#include "core/application/commandline.h"
 #include "frontend/foyer/foyermanager.h"
 #include "frontend/overlay/globaloverlaymanager.h"
 #include "frontend/secondary/secondarymanager.h"
@@ -30,6 +31,26 @@ static LegoU32 __fastcall CountDownControllerAttractMode(ControllerStartupScene*
 static LegoU32 __fastcall UpdateControllerAttractNotice(ControllerStartupScene*, void*, LegoU32);
 LegoBool32 __stdcall IsMenuPlayerAvailable(LegoU32);
 static LegoS32 __fastcall AdvanceControllerAttractMode(ControllerStartupScene*, void*);
+
+// Fork test option, not in retail: "/demo" starts the attract demo after
+// about a second on the main menu instead of 45, and "/demo N" also picks
+// attract scene N (0 Sandy Bay, 1 Arctic, 2 Adventurers, 3 Mars, 4 Xalax)
+// instead of a random one. Without "/demo" nothing changes.
+static LegoBool32 g_testDemoImmediate = FALSE;
+static const LegoFloat g_testDemoDelaySeconds = 1.0f;
+
+static void ApplyTestDemoOption(ControllerStartupScene* p_scene)
+{
+	if (FUN_004b4a60((LegoChar*) "/demo") == FALSE) {
+		return;
+	}
+	g_testDemoImmediate = TRUE;
+	LegoChar value[16];
+	if (FUN_004b4a80((LegoChar*) "/demo", value, sizeof(value)) != FALSE && value[0] >= '0' && value[0] <= '4' &&
+		value[1] == '\0') {
+		p_scene->m_demoIndex = value[0] - '0';
+	}
+}
 // Retail52f4c0, all20objectslots; thereisnoallocation-sizecallback.
 extern const GameObjectDispatchView g_controllerStartupSceneDispatch = {
 	&DestroyControllerStartupScene,
@@ -78,6 +99,7 @@ ControllerStartupScene::ControllerStartupScene() : GameObject(0x900, &g_controll
 	m_vtable = &g_controllerStartupSceneDispatch;
 	SystemClock* clock = GetSystemClock();
 	m_demoIndex = (LegoS32) clock->m_vtable->m_readMilliseconds() % 5;
+	ApplyTestDemoOption(this);
 }
 GameObject* __fastcall ConstructControllerStartupScene(void* p_storage, void*)
 {
@@ -119,6 +141,9 @@ static LegoU32 __fastcall UpdateControllerStartupScene(GameObject* p_object, voi
 // STUB: LEGORACERS2 0x00406b80
 static LegoU32 __fastcall CountDownControllerAttractMode(ControllerStartupScene* p_scene, void*, LegoFloat p_delta)
 {
+	if (g_testDemoImmediate != FALSE && p_scene->m_countdown > g_testDemoDelaySeconds) {
+		p_scene->m_countdown = g_testDemoDelaySeconds; // fork test option "/demo", see ApplyTestDemoOption
+	}
 	p_scene->m_countdown -= p_delta;
 	if (!(p_scene->m_countdown >= 0.0f)) {
 		AdvanceControllerAttractMode(p_scene, NULL);

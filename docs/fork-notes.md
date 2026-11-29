@@ -128,7 +128,16 @@ a full rebuild. Run a plain full build (no `--incremental`) before compare.py
 when in doubt. Only one copy of the game can run at a time: it holds the
 "Saracen II" mutex (`gameentry.cpp`), and quick_test refuses to start while one
 is running. The attract demo only starts after about 45 s idle on the main
-menu, so give quick_test at least `--seconds 70` to see a race.
+menu, so give quick_test at least `--seconds 70` to see a race, or use the
+fork test option below.
+
+The rebuild accepts `/demo` on its command line (fork scaffolding in
+`controllerstartupscene.cpp`, not retail): the attract demo starts after about
+1 s on the main menu, and `/demo N` picks attract scene N (0 Sandy Bay,
+1 Arctic, 2 Adventurers, 3 Mars, 4 Xalax). `quick_test.py --demo 4` passes it;
+the Xalax race is on screen about 15 s after launch. Without `/demo` the game
+behaves as retail (random scene, 45 s idle). The hook in
+CountDownControllerAttractMode (`0x00406b80`) costs that draft some similarity.
 
 ## Lessons learned
 

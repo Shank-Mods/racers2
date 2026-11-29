@@ -1,7 +1,7 @@
 """Run the rebuilt game once and report how the run ended, as fast as possible.
 
     python tools/fork/quick_test.py [--seconds 85] [--shots 10,30,60] [--name run]
-                                    [--isolate DIR] [--keep]
+                                    [--isolate DIR] [--keep] [--demo N] [--game-args ARGS]
 
 Launches the rebuilt game the way tools/fork/run_game.ps1 does (through
 Explorer, from the installation folder), attaches as a debugger and watches,
@@ -84,13 +84,13 @@ def find_game_pid():
     return None
 
 
-def launch(temp_dir):
+def launch(temp_dir, game_args=""):
     """Start the game through Explorer (needed for the CD check's registry
     virtualization) from the installation folder, with the given TMP/TEMP."""
     wrapper = os.path.join(temp_dir, "lr2-quick-run.cmd")
     exit_file = os.path.join(temp_dir, "lr2-exit.txt")
     lines = ["@echo off", 'set "TMP=%s"' % temp_dir, 'set "TEMP=%s"' % temp_dir,
-             'cd /d "%s"' % install_folder(), 'start /wait "" "%s"' % REBUILT_EXE,
+             'cd /d "%s"' % install_folder(), ('start /wait "" "%s" %s' % (REBUILT_EXE, game_args)).rstrip(),
              'echo %%errorlevel%% > "%s"' % exit_file]
     with open(wrapper, "w", encoding="ascii") as f:
         f.write("\r\n".join(lines) + "\r\n")
@@ -247,6 +247,10 @@ def main():
                         help="folder for screenshots and the crash log (default %%TEMP%%\\lr2-test)")
     parser.add_argument("--isolate", help="use this folder as the game's TMP/TEMP (default: the normal TEMP)")
     parser.add_argument("--keep", action="store_true", help="leave the game running at the end")
+    parser.add_argument("--game-args", default="",
+                        help='command line for the game, e.g. "/demo 4" (attract demo on Xalax after ~1 s)')
+    parser.add_argument("--demo", type=int, choices=range(5), metavar="N",
+                        help="shortcut for --game-args '/demo N' (0 Sandy Bay, 1 Arctic, 2 Adventurers, 3 Mars, 4 Xalax)")
     args = parser.parse_args()
     try:
         ctypes.windll.shcore.SetProcessDpiAwareness(2)
@@ -267,7 +271,10 @@ def main():
     shot_times = sorted(float(t) for t in args.shots.split(",") if t.strip())
 
     started = time.time()
-    launch(temp_dir)
+    game_args = args.game_args
+    if args.demo is not None:
+        game_args = (game_args + " /demo %d" % args.demo).strip()
+    launch(temp_dir, game_args)
     pid = None
     while pid is None and time.time() - started < 30:
         time.sleep(0.2)
