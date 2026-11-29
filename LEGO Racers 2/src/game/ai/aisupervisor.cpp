@@ -80,9 +80,11 @@ static LegoU32 __fastcall GetAISupervisorAllocationSize(GameObject*, void*);
 static void __fastcall InitializeAISupervisor(GameObject* p_object, void*);
 
 // Shared retail bodies reused by these tables: 0x004047a0 (xor eax, eax;
-// ret 4) and 0x004ba110 (returns 3).
+// ret 4) and 0x004ba110 (mov eax, 3; ret). The rebuild points the latter at
+// GetFileStorageMode, which has the same bytes; the linker folds the two, and
+// a second copy here would flip which name the report keeps.
 LegoBool32 __stdcall IsCollisionSweepPositionClear(CollisionProxy* p_proxy);
-LegoU32 __fastcall GetSecondaryRenderOwnerCategory(GameObject*, void*);
+LegoS32 GetFileStorageMode();
 
 #define AI_OBJECT_DISPATCH(p_initialize, p_isActive, p_update, p_size)                                             \
 	{{&GameObjectBaseDestroy,                                                                                        \
@@ -243,7 +245,7 @@ static LegoU32 __fastcall NameAISupervisor(
 static const GameObjectFactoryDispatch g_aiSupervisorFactoryDispatch = {
 	&GetAIFactoryClassName,
 	&ConstructAISupervisor,
-	(LegoU32(__fastcall*)(GameObjectFactoryEntry*, void*)) &GetSecondaryRenderOwnerCategory,
+	(LegoU32(__fastcall*)(GameObjectFactoryEntry*, void*)) &GetFileStorageMode,
 	&NameAISupervisor
 };
 

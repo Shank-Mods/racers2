@@ -5,6 +5,7 @@
 #include "game/character/characterpartpreset.h"
 #include "game/objects/gamemanager.h"
 #include "game/objects/gameobjectdispatch.h"
+#include "game/objects/gameobjectfactoryregistry.h"
 #include "game/objects/gameobjectgeometry.h"
 #include "game/objects/gameobjectmodelbinding.h"
 #include "game/objects/gametemplateinstance.h"
@@ -1159,6 +1160,51 @@ static void __fastcall CarDisplayModelInitialize(GameObject* p_object, void* p_e
 	InitializeGameObjectModelBinding((GameObjectModelBinding*) p_object->m_unk0x48, p_edx);
 	p_object->Initialize();
 }
+
+// The track's plain scenery ("cGeneralStatic", and "cMergedGeneralStatic" for
+// scenery merged into one model) is this model object with type 9. The saved
+// record is always kept (flag 4) first.
+// STUB: LEGORACERS2 0x004a3e60
+static GameObject* __fastcall ConstructGeneralStatic(GameObjectFactoryEntry*, void*, LegoU32, GameObjectTemplate* p_template)
+{
+	if ((p_template->m_flags & 4) != 4) {
+		p_template->m_flags |= 4;
+	}
+	void* storage = AllocateHeapMemory(sizeof(CarDisplayModelObject));
+	if (storage == NULL) {
+		return NULL;
+	}
+	return ConstructCarDisplayModelObject((CarDisplayModelObject*) storage, NULL, 0x900, p_template);
+}
+
+static const LegoChar* __fastcall GetGeneralStaticFactoryClassName(GameObjectFactoryEntry* p_factory, void*)
+{
+	return p_factory->m_className.m_data;
+}
+
+// Retail tables 0x0053533c (cGeneralStatic) and 0x0053534c
+// (cMergedGeneralStatic) hold the same four slots.
+static const GameObjectFactoryDispatch g_generalStaticFactoryDispatch = {
+	&GetGeneralStaticFactoryClassName,
+	&ConstructGeneralStatic,
+	(LegoU32(__fastcall*)(GameObjectFactoryEntry*, void*)) &GameObjectBaseZero,
+	&GameObjectFactoryReturnZeroForFourArguments
+};
+
+struct GeneralStaticFactoryRegistration : GameObjectFactoryEntry {
+	GeneralStaticFactoryRegistration(const LegoChar* p_className) : GameObjectFactoryEntry(p_className)
+	{
+		m_vtable = &g_generalStaticFactoryDispatch;
+	}
+};
+
+// Registered by the static initializer at 0x004a3e10.
+// GLOBAL: LEGORACERS2 0x00578c18
+static GeneralStaticFactoryRegistration g_generalStaticFactoryRegistration("cGeneralStatic");
+
+// Registered by the static initializer at 0x004a3e40.
+// GLOBAL: LEGORACERS2 0x00578c38
+static GeneralStaticFactoryRegistration g_mergedGeneralStaticFactoryRegistration("cMergedGeneralStatic");
 
 // STUB: LEGORACERS2 0x004a63b0
 static void __fastcall CarDisplayLifecycleSetPosition(void* p_target, void*, const Vector3* p_position)

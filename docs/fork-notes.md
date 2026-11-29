@@ -378,15 +378,23 @@ Roughly from smallest to largest:
   `0x004b60d0` (creates AI objects for cars) and `0x004b61b0` / `0x004b61f0`
   are not recovered yet. cAIQuad (`0x004b57f0`) is registered in retail but
   not used by Xalax or Sandy Bay.
-- `GetSecondaryRenderOwnerCategory` (`0x004ba110`, returns 3) is shared with
-  the AI supervisor's factory table and folds with `GetFileStorageMode`; it is
-  now a `FOLDED` claim.
+- The AI supervisor's factory table uses the shared "returns 3" body at
+  `0x004ba110`. Its rebuild twin `GetSecondaryRenderOwnerCategory` and
+  `GetFileStorageMode` (`0x0049ada0`) fold into one body, and the report keeps
+  only one of the two names. Any change in who references them flips which
+  name survives; marking `GetFileStorageMode` as `FOLDED` cost
+  `FileManager::FileManager` its exact match (its call target lost the name).
+  The table therefore points at `GetFileStorageMode`, with the
+  secondary-render-owner routine left static, as before.
+- Track scenery: "cGeneralStatic" and "cMergedGeneralStatic" share one
+  factory (`0x004a3e60`, tables `0x0053533c` / `0x0053534c`) that builds the
+  existing car-display model object (`0x004a3cd0`) with type 9, so the plain
+  scenery reuses that code.
 - The idle demo picks its track at random: Xalax and Sandy Bay have both
   appeared.
-- Next stop (2026-11-28): with the AI classes registered, the Sandy Bay
-  loading screen shows "Unknown object class name 'cGeneralStatic'" (the
-  track's static scenery). Names sorting before "cAISection" would still crash
-  in the lookup instead.
+- Next stop (2026-11-28): with the scenery registered, the Sandy Bay loading
+  screen shows "Unknown object class name 'cWaterSheet'". Names sorting
+  before "cAISection" would still crash in the lookup instead.
 - `tools/fork/catch_crash.py` attaches to the running game as a debugger and
   writes `%TEMP%\lr2-crash.log` (fault address, registers, stack) on the
   first access violation in the game's code; `resolve_stack.py` names it. Use

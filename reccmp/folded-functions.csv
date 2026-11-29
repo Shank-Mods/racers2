@@ -48,4 +48,3 @@ address,symbol,bytes,name
 00501e20,?FUN_00501e20@@YAXXZ,c3,FUN_00501e20
 00501e40,?FUN_00501e40@@YAXXZ,c3,FUN_00501e40
 00501e60,?FUN_00501e60@@YAXXZ,c3,FUN_00501e60
-004ba110,?GetSecondaryRenderOwnerCategory@@YIIPAUGameObject@@PAX@Z,b803000000c3,GetSecondaryRenderOwnerCategory

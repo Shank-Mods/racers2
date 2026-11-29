@@ -30,7 +30,7 @@ void __fastcall ReleaseSecondaryRenderOwner(GameObject*, void*);
 static void __fastcall ApplySecondaryRenderOwnerTransform(GameObject*, void*, LegoU32, LegoU32);
 static LegoU32 __fastcall UpdateSecondaryRenderOwner(GameObject*, void*);
 static LegoU32 __fastcall GetSecondaryRenderOwnerSize(GameObject*, void*);
-LegoU32 __fastcall GetSecondaryRenderOwnerCategory(GameObject*, void*);
+static LegoU32 __fastcall GetSecondaryRenderOwnerCategory(GameObject*, void*);
 static LegoU32 __fastcall GetSecondaryRenderFollowMode(GameObject*, void*);
 static LegoFloat __fastcall GetSecondaryRenderZero(GameObject*, void*);
 static void __stdcall GetSecondaryFollowOffsets(LegoFloat*, LegoFloat*);
@@ -203,9 +203,8 @@ static LegoU32 __fastcall GetSecondaryRenderOwnerSize(GameObject*, void*)
 {
 	return 0x350;
 }
-// Shared with the AI supervisor factory; folds with GetFileStorageMode.
-// FUNCTION: LEGORACERS2 0x004ba110 FOLDED
-LegoU32 __fastcall GetSecondaryRenderOwnerCategory(GameObject*, void*)
+// FUNCTION: LEGORACERS2 0x004ba110
+static LegoU32 __fastcall GetSecondaryRenderOwnerCategory(GameObject*, void*)
 {
 	return 3;
 }
