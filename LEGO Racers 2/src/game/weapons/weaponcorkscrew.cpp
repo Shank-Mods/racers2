@@ -264,8 +264,8 @@ void __fastcall DestructWeaponCorkscrew(GameObject* p_weapon, void*)
 void __fastcall UpdateCorkscrewFurrow(WeaponCorkscrew*, void*, const Vector3*, LegoU32);
 void __fastcall EndCorkscrewFurrow(WeaponCorkscrew*, void*);
 void __fastcall UpdateCorkscrewTrail(WeaponCorkscrew*, void*);
-void __fastcall PlaceDiskSensor(DiskSensor*, void*, const Vector3*, const Vector3*, const Vector3*);
-LegoU32 __fastcall GetDiskSensorHit(DiskSensor*, void*, CollisionContact*);
+void __fastcall PlaceDiskSensor(GameObject*, void*, const Vector3*, const Vector3*, const Vector3*);
+LegoU32 __fastcall GetDiskSensorHit(GameObject*, void*, CollisionContact*);
 
 inline void PlayCorkscrewSound(AudioSourceRecord* p_sound)
 {
@@ -1083,7 +1083,7 @@ void __fastcall InitializeDiskSensor(GameObject* p_sensor, void*)
 	p_sensor->m_flags = (p_sensor->m_flags & 0xffe03fff) | 0x2000;
 }
 
-void __fastcall ResetDiskSensorHit(DiskSensor*, void*);
+void __fastcall ResetDiskSensorHit(GameObject*, void*);
 
 // Physical slot +0x34. Only contacts where the sensor is the first object
 // and the other is static (inactive) count, and only if the other object's

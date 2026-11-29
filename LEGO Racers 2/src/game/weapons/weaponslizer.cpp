@@ -1,6 +1,7 @@
 #include "audio/service/audioservice.h"
 #include "audio/sources/audiosourcetemplate.h"
 #include "game/weapons/weaponcommon.h"
+#include "game/weapons/weaponcorkscrew.h"
 #include "memory/memoryheap.h"
 #include "render/core/renderer.h"
 #include "scene/effects/effectexplosions.h"
@@ -76,17 +77,7 @@ DECOMP_STATIC_ASSERT(offsetof(WeaponSlizer, m_trail) == 0x2a4);
 DECOMP_STATIC_ASSERT(offsetof(WeaponSlizer, m_trailQuads) == 0x10a4);
 DECOMP_STATIC_ASSERT(offsetof(WeaponSlizer, m_explodeSound) == 0x2cb4);
 
-// The disk sensor (0x1a0 bytes, tables 0x00533cf4 / 0x00533ca4): a beam
-// collision shape under the disk. Its contact callback (0x0048d6c0) counts
-// hits and keeps the nearest one.
-struct DiskSensor : GameObject {
-	PhysicalLifecycleState m_body; // 0x58
-	LegoS32 m_hitCount;            // 0x180
-	Vector3 m_hitNormal;           // 0x184
-	LegoFloat m_hitDistance;       // 0x190, FLT_MAX when there is none
-	Vector3 m_beamDirection;       // 0x194, set by PlaceDiskSensor
-};
-DECOMP_SIZE_ASSERT(DiskSensor, 0x1a0);
+// DiskSensor is declared in game/weapons/weaponcorkscrew.h.
 
 extern LegoFloat g_currentSimulationStep; // 0x005790d4, game/runtime/gamemovement.cpp
 void __fastcall SetQuaternionFromTwoVectors(Quaternion*, void*, const Vector3*, const Vector3*); // 4a5b90
@@ -597,10 +588,10 @@ LegoU32 __fastcall ApplyWeaponSlizerForces(GameObject* p_weapon, void*)
 	slizer->m_targetUp = hit.m_normal;
 	LegoFloat depth = hit.m_penetration - 1.2f;
 	DiskSensor* sensor = (DiskSensor*) slizer->m_sensor;
-	Vector3 target = *BodyPosition(&sensor->m_body);
-	target.m_x += -depth * sensor->m_beamDirection.m_x;
-	target.m_y += -depth * sensor->m_beamDirection.m_y;
-	target.m_z += -depth * sensor->m_beamDirection.m_z;
+	Vector3 target = *BodyPosition(&sensor->m_physical);
+	target.m_x += -depth * sensor->m_direction.m_x;
+	target.m_y += -depth * sensor->m_direction.m_y;
+	target.m_z += -depth * sensor->m_direction.m_z;
 	target.m_x -= slizer->m_body.m_position.m_x;
 	target.m_y -= slizer->m_body.m_position.m_y;
 	target.m_z -= slizer->m_body.m_position.m_z;
@@ -980,18 +971,18 @@ void __fastcall PlaceDiskSensor(
 	yAxis.m_y = 1.0f;
 	yAxis.m_z = 0.0f;
 	LegoFloat along = side.m_z * p_up->m_z + side.m_y * p_up->m_y + side.m_x * p_up->m_x;
-	Vector3* direction = &sensor->m_beamDirection;
+	Vector3* direction = &sensor->m_direction;
 	*direction = *p_up;
 	direction->m_x -= side.m_x * along;
 	direction->m_y -= side.m_y * along;
 	direction->m_z -= along * side.m_z;
 	direction->Normalize();
-	Vector3* position = &sensor->m_body.m_position;
+	Vector3* position = &sensor->m_physical.m_position;
 	*position = *p_position;
 	position->m_x += direction->m_x + direction->m_x;
 	position->m_y += direction->m_y + direction->m_y;
 	position->m_z += direction->m_z + direction->m_z;
-	SetQuaternionFromTwoVectors(&sensor->m_body.m_orientation, NULL, &yAxis, direction);
+	SetQuaternionFromTwoVectors(&sensor->m_physical.m_orientation, NULL, &yAxis, direction);
 	ResetDiskSensorHit(p_sensor, NULL);
 }
 
