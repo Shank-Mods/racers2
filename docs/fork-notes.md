@@ -408,10 +408,13 @@ Roughly from smallest to largest:
   record converter (`0x004f82c0`, editor path) is a guard. Everything is a
   behavioural draft (20-87%); none of it has been seen on screen yet.
 - `IsPointWithinGameObjectView` (`0x004aa730`) is no longer static.
-- Next stop (2026-11-28): with the water registered, the Sandy Bay loading
-  screen shows "Unknown object class name 'cGeneralMobile'" (moving
-  scenery). Names sorting before "cAISection" would still crash in the
-  lookup instead.
+- Moving scenery: "cGeneralMobile" (factory `0x004bd040`, table
+  `0x00536304`) builds the existing physical foyer model object
+  (`0x004bce10`, 0x180 bytes) with type 9.
+- Next stop (2026-11-28): the idle demo picked the Adventurers island track
+  this time; its loading screen shows "Unknown object class name
+  'cAmbientLight'". Names sorting before "cAISection" would still crash in
+  the lookup instead.
 - `tools/fork/catch_crash.py` attaches to the running game as a debugger and
   writes `%TEMP%\lr2-crash.log` (fault address, registers, stack) on the
   first access violation in the game's code; `resolve_stack.py` names it. Use

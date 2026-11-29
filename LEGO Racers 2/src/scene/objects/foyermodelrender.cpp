@@ -2,6 +2,7 @@
 
 #include "frontend/preview/cardisplay.h"
 #include "game/objects/gameobjectdispatch.h"
+#include "game/objects/gameobjectfactoryregistry.h"
 #include "game/objects/gameobjectmodelbinding.h"
 #include "game/objects/gameobjectrenderprep.h"
 #include "memory/memoryheap.h"
@@ -229,3 +230,39 @@ void __fastcall DrawFoyerModelRenderObject(GameObject* p_object, void*)
 		}
 	}
 }
+
+// The track's moving scenery ("cGeneralMobile") is this physical model object
+// with type 9. The saved record is always kept (flag 4) first.
+// STUB: LEGORACERS2 0x004bd040
+static GameObject* __fastcall ConstructGeneralMobile(GameObjectFactoryEntry*, void*, LegoU32, GameObjectTemplate* p_template)
+{
+	if ((p_template->m_flags & 4) != 4) {
+		p_template->m_flags |= 4;
+	}
+	void* storage = AllocateHeapMemory(0x180);
+	if (storage == NULL) {
+		return NULL;
+	}
+	return ConstructFoyerModelRenderObject((GameObject*) storage, NULL, 0x900, p_template);
+}
+
+static const LegoChar* __fastcall GetGeneralMobileFactoryClassName(GameObjectFactoryEntry* p_factory, void*)
+{
+	return p_factory->m_className.m_data;
+}
+
+// Retail table 0x00536304.
+static const GameObjectFactoryDispatch g_generalMobileFactoryDispatch = {
+	&GetGeneralMobileFactoryClassName,
+	&ConstructGeneralMobile,
+	(LegoU32(__fastcall*)(GameObjectFactoryEntry*, void*)) &GameObjectBaseZero,
+	&GameObjectFactoryReturnZeroForFourArguments
+};
+
+struct GeneralMobileFactoryRegistration : GameObjectFactoryEntry {
+	GeneralMobileFactoryRegistration() : GameObjectFactoryEntry("cGeneralMobile") { m_vtable = &g_generalMobileFactoryDispatch; }
+};
+
+// Registered by the static initializer at 0x004bd020.
+// GLOBAL: LEGORACERS2 0x0067a070
+static GeneralMobileFactoryRegistration g_generalMobileFactoryRegistration;
