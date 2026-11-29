@@ -418,9 +418,29 @@ Roughly from smallest to largest:
   `GameSpotLight::UpdateRendererLight` (`0x004befe0`). The ambient light
   factory's record converter (`0x005001a0`, editor path) is a guard.
   cModelAndSpotLight and cSpotLightLinker are not done.
-- Next stop (2026-11-28): the Adventurers island loading screen shows
-  "Unknown object class name 'cLegoTerrain'" (the track's ground). Names
-  sorting before "cAISection" would still crash in the lookup instead.
+- Track ground, stage one (`src/scene/terrain/terrainobject.cpp`,
+  "cLegoTerrain" over "cTerrain2", 0x4af0 bytes, tables `0x005319c0` and
+  `0x00531970` at +0x58): construction, the cached-data check and reader
+  ("TerrData.tdf": header, height points per tile and detail level, edge
+  data, tiles, texture order, offsets turned into pointers), the setup's
+  shipped path (renderable binding whose update calls
+  `DisplayRenderer::DrawTerrain`, material, draw packet, rock and layer
+  textures), tile bounds (`0x004cb470`) and the renderer's terrain list
+  (`0x004be5b0`, exact). Guards: the reader's last step `CreateMip4Accels`
+  (`0x004c9fa0`), collision (`0x004f4d30` via `0x004b98b0`), occlusion data
+  (`0x004d2cb0`, 2 KB) and the rest of setup, the editor height-map path,
+  the height query (`0x004cb6d0`), shutdown (`0x004c8fe0`) and destruction
+  (`0x004c9210`). The ground is created during loading but its setup has not
+  run yet: objects are all created before any is set up.
+- The car display's five transform routines (`0x00403940`-`0x00403960`,
+  `0x004a63b0`, `0x004a63f0`) are no longer static; the ground's transform
+  table uses them.
+- `UpdateControllerStartupScene` (`0x00406b30`, an unfinished draft) dropped
+  from 41% to 15% with no change to its file: the compiler laid out its
+  switch differently. Another build-to-build flip.
+- Next stop (2026-11-28): the idle demo (Sandy Bay) creates the ground and
+  stops at "Unknown object class name 'Sound'". Names sorting before
+  "cAISection" would still crash in the lookup instead.
 - `tools/fork/catch_crash.py` attaches to the running game as a debugger and
   writes `%TEMP%\lr2-crash.log` (fault address, registers, stack) on the
   first access violation in the game's code; `resolve_stack.py` names it. Use

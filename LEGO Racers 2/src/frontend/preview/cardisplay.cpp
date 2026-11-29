@@ -175,11 +175,11 @@ DECOMP_SIZE_ASSERT(CarDisplayIndexedRecordOwnerDispatch, 0x5c);
 // GLOBAL: LEGORACERS2 0x006843dc
 CarDisplayIndexedRecordOwner* g_carDisplayIndexedRecordOwner;
 
-static const Vector3* __fastcall CarDisplayLifecycleGetPosition(void*, void*);
-static const LegoFloat* __fastcall CarDisplayLifecycleGetAuxiliaryVector(void*, void*);
-static const LegoFloat* __fastcall CarDisplayLifecycleGetRotation(void*, void*);
-static void __fastcall CarDisplayLifecycleSetPosition(void*, void*, const Vector3*);
-static void __fastcall CarDisplayLifecycleSetRotation(void*, void*, const LegoFloat*);
+const Vector3* __fastcall CarDisplayLifecycleGetPosition(void*, void*);
+const LegoFloat* __fastcall CarDisplayLifecycleGetAuxiliaryVector(void*, void*);
+const LegoFloat* __fastcall CarDisplayLifecycleGetRotation(void*, void*);
+void __fastcall CarDisplayLifecycleSetPosition(void*, void*, const Vector3*);
+void __fastcall CarDisplayLifecycleSetRotation(void*, void*, const LegoFloat*);
 void __fastcall CarDisplayLifecycleCopyTargetData(void*, void*, LegoU32*, LegoU32, LegoU32);
 static const LegoU32* __fastcall GetCarDisplayIndexedRecord(CarDisplayIndexedRecordOwner*, void*, LegoU32);
 GameObject* __fastcall ConstructCarDisplayIndexedRecordOwner(void*, void*, LegoU32, GameObjectTemplate*);
@@ -441,19 +441,19 @@ static CarDisplayNameObject* __fastcall ConstructCarDisplayNameObject(
 }
 
 // FUNCTION: LEGORACERS2 0x00403940
-static const Vector3* __fastcall CarDisplayLifecycleGetPosition(void* p_target, void*)
+const Vector3* __fastcall CarDisplayLifecycleGetPosition(void* p_target, void*)
 {
 	return (const Vector3*) ((LegoU8*) p_target + 0x20);
 }
 
 // FUNCTION: LEGORACERS2 0x00403950
-static const LegoFloat* __fastcall CarDisplayLifecycleGetAuxiliaryVector(void* p_target, void*)
+const LegoFloat* __fastcall CarDisplayLifecycleGetAuxiliaryVector(void* p_target, void*)
 {
 	return (const LegoFloat*) ((LegoU8*) p_target + 0x2c);
 }
 
 // FUNCTION: LEGORACERS2 0x00403960
-static const LegoFloat* __fastcall CarDisplayLifecycleGetRotation(void* p_target, void*)
+const LegoFloat* __fastcall CarDisplayLifecycleGetRotation(void* p_target, void*)
 {
 	return (const LegoFloat*) ((LegoU8*) p_target + 0x10);
 }
@@ -1207,7 +1207,7 @@ static GeneralStaticFactoryRegistration g_generalStaticFactoryRegistration("cGen
 static GeneralStaticFactoryRegistration g_mergedGeneralStaticFactoryRegistration("cMergedGeneralStatic");
 
 // STUB: LEGORACERS2 0x004a63b0
-static void __fastcall CarDisplayLifecycleSetPosition(void* p_target, void*, const Vector3* p_position)
+void __fastcall CarDisplayLifecycleSetPosition(void* p_target, void*, const Vector3* p_position)
 {
 	CarDisplayTransformTarget* target = (CarDisplayTransformTarget*) p_target;
 	memcpy(target->m_position, p_position, sizeof(target->m_position));
@@ -1216,7 +1216,7 @@ static void __fastcall CarDisplayLifecycleSetPosition(void* p_target, void*, con
 }
 
 // STUB: LEGORACERS2 0x004a63f0
-static void __fastcall CarDisplayLifecycleSetRotation(void* p_target, void*, const LegoFloat* p_rotation)
+void __fastcall CarDisplayLifecycleSetRotation(void* p_target, void*, const LegoFloat* p_rotation)
 {
 	CarDisplayTransformTarget* target = (CarDisplayTransformTarget*) p_target;
 	memcpy(target->m_rotation, p_rotation, sizeof(target->m_rotation));

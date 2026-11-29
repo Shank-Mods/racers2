@@ -22,6 +22,7 @@ LEGO Racers 2/src/render/bitmap/bitmapimage.cpp
 LEGO Racers 2/src/math/packedquaternion.cpp
 LEGO Racers 2/src/scene/terrain/terrain.cpp
 LEGO Racers 2/src/scene/terrain/terrainvertexgrid.cpp
+LEGO Racers 2/src/scene/terrain/terrainobject.cpp
 LEGO Racers 2/src/core/application/applicationpolicy.cpp
 LEGO Racers 2/src/platform/system/platformmemory.cpp
 LEGO Racers 2/src/core/debug/diagnostics.cpp
