@@ -302,10 +302,13 @@ static LegoU32 __fastcall GetSecondaryRenderFollowMode(GameObject* p_object, voi
 	return owner->m_target->m_vtable->m_value0x40(owner->m_target, p_edx);
 }
 // FUNCTION: LEGORACERS2 0x004ba130
-LegoFloat __fastcall GetSecondaryRenderZero(GameObject*, void*)
+static LegoFloat __fastcall GetSecondaryRenderZero(GameObject*, void*)
 {
 	return 0.0f;
 }
+// The base weapon table (weapontables.cpp) uses this slot too. Kept static so
+// the linker does not fold it into another zero-returning function.
+extern void* const g_getSecondaryRenderZero = (void*) &GetSecondaryRenderZero;
 // FUNCTION: LEGORACERS2 0x004ba140
 static GameObject* __fastcall DestroySecondaryRenderOwner(GameObject* p_object, void*, LegoU32 p_flags)
 {

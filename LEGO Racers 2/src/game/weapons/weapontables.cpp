@@ -19,7 +19,7 @@ __declspec(noreturn) void ReportUnfinishedFunction(LegoU32 p_originalAddress);
 void __fastcall InitializeWeapon(GameObject*, void*);
 LegoU32 __fastcall UpdateWeapon(GameObject*, void*, LegoFloat);
 void __fastcall CarDisplayModelRemove(GameObject*, void*);
-LegoFloat __fastcall GetSecondaryRenderZero(GameObject*, void*);
+extern void* const g_getSecondaryRenderZero;
 void __fastcall FireWeapon(GameObject*, void*, void*);
 void __fastcall StopWeapon(GameObject*, void*);
 void __fastcall InitializeWeaponNemesis(GameObject*, void*);
@@ -216,7 +216,7 @@ static const WeaponSlotOverride g_weaponBaseObjectOverrides[] = {
 	{0x18, (void*) &UpdateWeapon}, // 0x00481470
 	{0x1c, (void*) &CarDisplayModelRemove}, // 0x00451be0
 	{0x50, (void*) &WeaponReturn_00481400}, // 0x00481400
-	{0x54, (void*) &GetSecondaryRenderZero}, // 0x004ba130
+	{0x54, g_getSecondaryRenderZero}, // 0x004ba130
 	{0x58, (void*) &FireWeapon}, // 0x004814b0
 	{0x5c, (void*) &GameObjectBaseNoOp}, // 0x00479030
 	{0x60, (void*) &StopWeapon}, // 0x00481500

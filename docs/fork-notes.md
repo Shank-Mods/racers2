@@ -654,13 +654,20 @@ Roughly from smallest to largest:
   branch with the box-triangle routines (`0x00509a90`, `0x0050c390`-
   `0x0050d770`, `0x004faea0`, `0x004fb240`, `0x004fb380`); a car body hitting
   a wall has not been confirmed on screen.
-- Next stop (2026-11-29): about 33 s into the attract race a racer picks up a
-  weapon and the game stops at the weapon guard `0x004846c0` (via
-  PickRandomWeaponForRacer; later `0x0048e020`). Also open: the TV cameras
-  often frame the blue ramp, and some textures and obstacles are missing
-  (collision for the big static models is present, so it is likely a drawing
-  problem). Names sorting before "cAISection" would still crash in the lookup
-  instead.
+- Weapons (2026-11-29): every race weapon slot is drafted (base, Corkscrew
+  and its DiskSensor, Bloodhound, Nemesis, Shockwave, Stealth, ThunderBall,
+  Slizer, Oilslick, Icespikes) in `src/game/weapons/weapon*.cpp`, and
+  `gen_weapon_tables.py` maps them; only the bonus-game managers keep guards.
+  Explosion visuals (0x474010, 0x474120, 0x473f80, 0x4741d0, 0x4706d0) are
+  skipped because their effect pools are not recovered; sounds and hits work.
+  The terrain draw (`DrawTerrain` 0x004ea690) now binds its own texture
+  layers; before, Xalax's floor showed the sky texture.
+- Next stop (2026-11-29): the attract race runs about 80 s, then on the way
+  back to the menu the game stops at `0x004091e0` (ResetControllerSelection
+  -> DestroyControllerTaskManager -> texture release). Also open: the TV
+  cameras often frame the blue ramp; the road strip looks very bright
+  (unconfirmed against retail). Names sorting before "cAISection" would
+  still crash in the lookup instead.
 - `tools/fork/catch_crash.py` attaches to the running game as a debugger and
   writes `%TEMP%\lr2-crash.log` (fault address, registers, stack) on the
   first access violation in the game's code; `resolve_stack.py` names it. Use

@@ -115,7 +115,7 @@ RECOVERED = {
     0x00496E70: ("LegoU32 __fastcall UpdateBonusGameManager(GameObject*, void*, LegoU32);", "(void*) &UpdateBonusGameManager"),
     # Weapon drafts, 2026-11-29: base, slizer, oilslick, icespikes.
     0x00451BE0: ("void __fastcall CarDisplayModelRemove(GameObject*, void*);", "(void*) &CarDisplayModelRemove"),
-    0x004BA130: ("LegoFloat __fastcall GetSecondaryRenderZero(GameObject*, void*);", "(void*) &GetSecondaryRenderZero"),
+    0x004BA130: ("extern void* const g_getSecondaryRenderZero;", "g_getSecondaryRenderZero"),
     0x00473140: ("", "(void*) &GameObjectBaseZero"),
     0x0048D9F0: ("", "(void*) &GameObjectBaseZero"),
     0x0048DA00: ("", "(void*) &GameObjectBaseZero"),
