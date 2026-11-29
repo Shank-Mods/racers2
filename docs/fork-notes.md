@@ -475,9 +475,16 @@ Roughly from smallest to largest:
   torso and legs of one of 23 named characters (table `0x00541f10`) and
   builds a CharacterVisual at the record's position and orientation. Not
   exercised yet (the Adventurers track was not picked after the change).
-- Next stop (2026-11-28): Arctic stops at "Unknown object class name
-  'cSpline'". Names sorting before "cAISection" would still crash in the
-  lookup instead.
+- "cSpline" (`src/game/world/splineobject.cpp`, type 7, 0x17c bytes, table
+  `0x005369e8`): the object behind the existing `SplinePath` math. Built
+  from the record's control points (0x20 bytes each from +0x44), a
+  `SplineBasis` and the total length; setup copies the points again. The
+  development-mode control point diamonds are guards.
+- The Xalax ground constructor now runs without crashing (the transform
+  child check fix, confirmed).
+- Next stop (2026-11-28): Xalax stops at "Unknown object class name
+  'cFoyerStartPos'". Names sorting before "cAISection" would still crash in
+  the lookup instead.
 - `tools/fork/catch_crash.py` attaches to the running game as a debugger and
   writes `%TEMP%\lr2-crash.log` (fault address, registers, stack) on the
   first access violation in the game's code; `resolve_stack.py` names it. Use

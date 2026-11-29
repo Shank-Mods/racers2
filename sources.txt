@@ -374,6 +374,7 @@ LEGO Racers 2/src/scene/terrain/terrainsurface.cpp
 LEGO Racers 2/src/game/objects/gameobjectfactoryregistry.cpp
 LEGO Racers 2/src/game/world/racestartposition.cpp
 LEGO Racers 2/src/game/world/skybox.cpp
+LEGO Racers 2/src/game/world/splineobject.cpp
 LEGO Racers 2/src/game/ai/aisupervisor.cpp
 LEGO Racers 2/src/audio/reverb/reverbobjects.cpp
 LEGO Racers 2/src/frontend/foyer/foyerselectionquery.cpp
