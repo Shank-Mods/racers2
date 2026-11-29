@@ -97,35 +97,39 @@ void DisplayRenderer::ApplyTextureOperation(LegoU32 p_operation)
 		m_vtable->m_setDepthState(this, NULL, 1);
 		break;
 	case 3: {
+		// Begin stencil shadow volumes: quad buffers bound, no colour or
+		// depth writes (blend ZERO/ONE), z-pass counting (INCR on pass;
+		// DrawStencilVolumes switches to DECR for back faces).
 		LegoU32 vertexFormat = m_quadVertexBuffer->m_storage->m_format;
 		SetVertexStream(m_quadVertexBuffer->GetDeviceBuffer(), m_quadVertexBuffer->GetStride(), vertexFormat);
 		m_device->SetIndices(m_quadIndexBuffer->GetDeviceBuffer(), 0);
 		BindMappedTexture(-1);
-		SetCachedRenderState((D3DRENDERSTATETYPE) 0x1d, 0);
-		SetCachedRenderState((D3DRENDERSTATETYPE) 0x89, 0);
-		SetCachedRenderState((D3DRENDERSTATETYPE) 0x0e, 0);
+		SetCachedRenderState(D3DRS_SPECULARENABLE, FALSE);
+		SetCachedRenderState(D3DRS_LIGHTING, FALSE);
+		SetCachedRenderState(D3DRS_ZWRITEENABLE, FALSE);
 		if (m_unk0xc7ec8 == 0) {
-			SetCachedRenderState((D3DRENDERSTATETYPE) 0x34, 1);
-			SetCachedRenderState((D3DRENDERSTATETYPE) 0x38, 8);
-			SetCachedRenderState((D3DRENDERSTATETYPE) 0x36, 1);
-			SetCachedRenderState((D3DRENDERSTATETYPE) 0x35, 1);
-			SetCachedRenderState((D3DRENDERSTATETYPE) 0x37, 7);
+			SetCachedRenderState(D3DRS_STENCILENABLE, TRUE);
+			SetCachedRenderState(D3DRS_STENCILFUNC, D3DCMP_ALWAYS);
+			SetCachedRenderState(D3DRS_STENCILZFAIL, D3DSTENCILOP_KEEP);
+			SetCachedRenderState(D3DRS_STENCILFAIL, D3DSTENCILOP_KEEP);
+			SetCachedRenderState(D3DRS_STENCILPASS, D3DSTENCILOP_INCR);
 		}
-		SetCachedRenderState((D3DRENDERSTATETYPE) 0x1b, 1);
-		SetCachedRenderState((D3DRENDERSTATETYPE) 0x0f, 0);
-		SetCachedRenderState((D3DRENDERSTATETYPE) 0x13, 1);
-		SetCachedRenderState((D3DRENDERSTATETYPE) 0x14, 2);
+		SetCachedRenderState(D3DRS_ALPHABLENDENABLE, TRUE);
+		SetCachedRenderState(D3DRS_ALPHATESTENABLE, FALSE);
+		SetCachedRenderState(D3DRS_SRCBLEND, D3DBLEND_ZERO);
+		SetCachedRenderState(D3DRS_DESTBLEND, D3DBLEND_ONE);
 		break;
 	}
 	case 4:
+		// End stencil shadows (after DrawStencilOverlay).
 		if (m_unk0xc7ec8 == 0) {
-			SetCachedRenderState((D3DRENDERSTATETYPE) 0x34, 0);
-			SetCachedRenderState((D3DRENDERSTATETYPE) 0x38, 8);
-			SetCachedRenderState((D3DRENDERSTATETYPE) 0x36, 1);
-			SetCachedRenderState((D3DRENDERSTATETYPE) 0x35, 1);
-			SetCachedRenderState((D3DRENDERSTATETYPE) 0x37, 1);
+			SetCachedRenderState(D3DRS_STENCILENABLE, FALSE);
+			SetCachedRenderState(D3DRS_STENCILFUNC, D3DCMP_ALWAYS);
+			SetCachedRenderState(D3DRS_STENCILZFAIL, D3DSTENCILOP_KEEP);
+			SetCachedRenderState(D3DRS_STENCILFAIL, D3DSTENCILOP_KEEP);
+			SetCachedRenderState(D3DRS_STENCILPASS, D3DSTENCILOP_KEEP);
 		}
-		SetCachedRenderState((D3DRENDERSTATETYPE) 0x89, 1);
+		SetCachedRenderState(D3DRS_LIGHTING, TRUE);
 		break;
 	case 5: {
 		m_vtable->m_uploadDefaultVertexConstants(this, NULL);

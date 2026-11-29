@@ -66,10 +66,13 @@ void DisplayRenderer::SetTextureRenderTarget(RendererTextureRecord* p_record)
 // STUB: LEGORACERS2 0x004dffb0
 void DisplayRenderer::DrawStencilVolumes(LegoS32 p_vertexCount)
 {
+	// Z-pass volumes without caps: front faces (normal culling) increment,
+	// then back faces (culling flipped) decrement; culling and the INCR pass
+	// operation are restored afterwards. Each quad is two triangles.
 	if (m_foundPreferredDepthFormat == 1) {
 		g_clearBuffersResult =
 			m_device->DrawIndexedPrimitive(D3DPT_TRIANGLELIST, 0, p_vertexCount, 0, p_vertexCount >> 1);
-		SetCachedRenderState(D3DRS_CULLMODE, (m_clockwiseCulling != 0) + 2);
+		SetCachedRenderState(D3DRS_CULLMODE, (m_clockwiseCulling != 0) + D3DCULL_CW);
 		if (m_unk0xc7ec8 == 0) {
 			SetCachedRenderState(D3DRS_STENCILPASS, D3DSTENCILOP_DECR);
 		}

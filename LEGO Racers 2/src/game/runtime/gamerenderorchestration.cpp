@@ -270,8 +270,11 @@ void GameManager::RenderFrame(LegoFloat p_frameDelta)
 		dispatch->m_endScene(renderer, NULL);
 	}
 	dispatch->m_present(renderer, NULL);
+	// Clear colour, depth and stencil (slot 0x20, flags 7) for the next frame
+	// unless a solid pass draws over the whole screen instead. The stencil
+	// clear is what resets the shadow-volume counts between frames.
 	if (dispatch->m_isSolidPassOverrideActive(renderer, NULL) == 0) {
-		dispatch->m_setDeviceResourceMode(renderer, NULL, 7);
+		dispatch->m_clearBuffers(renderer, NULL, 7);
 	}
 	EndProfileRange(finishRenderingRange);
 	FinishFrameAudioState();

@@ -4604,9 +4604,9 @@ ModelResource* __fastcall CopySecondaryModelResource(ModelResource* p_destinatio
 			shadow->m_faceRecords = NULL;
 			shadow->m_edgeRecordCount = 0;
 			shadow->m_faceRecordCount = 0;
-			shadow->m_unk0x10 = 1;
+			shadow->m_enabled = 1;
 			shadow->m_scaleX = shadow->m_scaleY = 1.0f;
-			memset(shadow->m_unk0x1c, 0, sizeof(shadow->m_unk0x1c));
+			memset(&shadow->m_center, 0, sizeof(shadow->m_center));
 			shadow->m_textureId = -1;
 			shadow->m_textureReferenceMask = 0;
 			shadow->m_geometryReferenceMask = 0;
@@ -4885,7 +4885,7 @@ static ModelShadowData* __fastcall CopySecondaryModelShadow(
 {
 	p_destination->m_edgeRecordCount = p_source->m_edgeRecordCount;
 	p_destination->m_faceRecordCount = p_source->m_faceRecordCount;
-	p_destination->m_unk0x10 = p_source->m_unk0x10;
+	p_destination->m_enabled = p_source->m_enabled;
 	p_destination->m_textureId = p_source->m_textureId;
 	p_destination->m_textureReferenceMask = 0;
 	p_destination->m_geometryReferenceMask = 0;
@@ -4896,9 +4896,9 @@ static ModelShadowData* __fastcall CopySecondaryModelShadow(
 	}
 	if (p_source->m_faceRecords != NULL) {
 		p_destination->m_faceRecords =
-			GetMemoryHeap()->Allocate(p_destination->m_faceRecordCount * 12, "Shadow face info");
+			(Vector3*) GetMemoryHeap()->Allocate(p_destination->m_faceRecordCount * 12, "Shadow face info");
 		p_destination->m_edgeRecords =
-			GetMemoryHeap()->Allocate(p_destination->m_edgeRecordCount * 36, "Shadow edge info");
+			(ModelShadowEdge*) GetMemoryHeap()->Allocate(p_destination->m_edgeRecordCount * 36, "Shadow edge info");
 		memcpy(p_destination->m_edgeRecords, p_source->m_edgeRecords, p_destination->m_edgeRecordCount * 36);
 		memcpy(p_destination->m_faceRecords, p_source->m_faceRecords, p_destination->m_faceRecordCount * 12);
 		p_destination->m_geometryReferenceMask |= 1 << (p_destination->m_referenceCount & 31);
