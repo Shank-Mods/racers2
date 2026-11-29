@@ -121,6 +121,7 @@ public:
 	void RegisterObject(GameObject* p_object);
 	void UnregisterObject(GameObject* p_object);
 	void InitializeRegisteredObjects();
+	void ReinitializeAllObjects();
 	void UpdateObjects(LegoU32 p_frameParameter);
 	void PrepareComponents();
 	void SetControllerFrame(const LegoU32* p_frame);

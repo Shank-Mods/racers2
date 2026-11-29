@@ -24,6 +24,7 @@
 #include "render/terrain/rendererterrain.h"
 #include "game/session/gamecontrollersession.h"
 #include "scene/terrain/terrain.h"
+#include "scene/terrain/terrainocclusion.h"
 
 #include <math.h>
 #include <new.h>
@@ -52,9 +53,8 @@ extern LegoFloat g_modelClipFar;
 //
 // Recovered: construction, setup on the cached path (data file, the 256
 // distant-view draw records, textures, collision, placement), the surface
-// lookup, shutdown and destruction. Still guarded: the editor path, and the
-// occlusion determiner's constructor (0x004d2cb0) and destructor
-// (0x004d34d0).
+// lookup, shutdown and destruction. The occlusion determiner is in
+// terrainocclusion.cpp. Still guarded: the editor path.
 
 struct TerrainTransform {
 	const void* m_dispatch;      // 0x00
@@ -134,7 +134,7 @@ struct TerrainObject : GameObject {
 	void* m_heightData;                 // 0x4a78
 	TerrainTile** m_tileOrder;          // 0x4a7c
 	void* m_collisionModel;             // 0x4a80
-	void* m_occlusion;                  // 0x4a84
+	TerrainOcclusion* m_occlusion;      // 0x4a84
 	LegoU32 m_unk0x4a88;                // 0x4a88
 	LegoU32 m_unk0x4a8c;                // 0x4a8c
 	LegoU32 m_surfaceTypes[16];         // 0x4a90, surface record index of each texture layer
@@ -160,7 +160,6 @@ struct TerrainObject : GameObject {
 	const LifecycleTransformDispatch* LifecycleDispatch() { return Lifecycle()->GetTransformDispatch(); }
 	void CreateMip4Accels(WinFile* p_file);
 	void GetVertexPosition(LegoS32 p_column, LegoS32 p_row, LegoU16 p_height, Vector3* p_result);
-	TerrainTile* GetGridTile(LegoS32 p_tileColumn, LegoS32 p_tileRow);
 	void BlendSurfaceMaterials(
 		LegoS32 p_minColumn,
 		LegoS32 p_minRow,
@@ -196,8 +195,6 @@ void __fastcall UnregisterRendererTerrain(DisplayRenderer* p_renderer, void*, vo
 void __fastcall ConstructTerrainModelBinding(GameObjectModelBinding*, void*, GameObject*, const LegoChar*, const LegoFloat*, const LegoFloat*, LegoU32);
 void ComputeTerrainTileBounds(TerrainObject* p_terrain);
 static void AddTerrainTextureSlot(ModelPrimitiveTextureRecord* p_packet, LegoS32 p_texture);
-static void* __fastcall ConstructTerrainOcclusion(void*, void*, const LegoChar*, TerrainObject*, LegoS32, LegoS32);
-static void DestroyTerrainOcclusion(void* p_occlusion);
 
 GameObject* __fastcall DestroyLegoTerrain(GameObject* p_object, void*, LegoU32 p_flags);
 void __fastcall InitializeLegoTerrain(GameObject* p_object, void*);
@@ -539,15 +536,10 @@ void __fastcall InitializeTerrain(GameObject* p_object, void*)
 		CharBuffer128 occlusionPath;
 		p_terrain->m_directory.CopyPathWithSeparatorTo(occlusionPath.m_data, "Occlusion Data");
 		void* occlusionStorage = AllocateHeapMemory(0x1b4);
-		p_terrain->m_occlusion = occlusionStorage != NULL ? ConstructTerrainOcclusion(
-																 occlusionStorage,
-																 NULL,
-																 occlusionPath.m_data,
-																 p_terrain,
-																 0x20,
-																 0
-															 )
-														   : NULL;
+		p_terrain->m_occlusion =
+			occlusionStorage != NULL
+				? new (occlusionStorage) TerrainOcclusion(occlusionPath.m_data, p_terrain->AsTerrain(), 0x20, 0)
+				: NULL;
 		ComputeTerrainTileBounds(p_terrain);
 
 		// Placement: the tile spans, the world rotation, and the offset that
@@ -638,9 +630,9 @@ void __fastcall ShutDownTerrain(GameObject* p_object, void*)
 	terrain->Remove();
 	if ((terrain->m_flags & 1) == 0) {
 		UnregisterRendererTerrain(g_displayRenderer, NULL, terrain);
-		void* occlusion = terrain->m_occlusion;
+		TerrainOcclusion* occlusion = terrain->m_occlusion;
 		if (occlusion != NULL) {
-			DestroyTerrainOcclusion(occlusion);
+			occlusion->~TerrainOcclusion();
 			FreeHeapMemory(occlusion);
 			terrain->m_occlusion = NULL;
 		}
@@ -843,7 +835,7 @@ void TerrainObject::CreateMip4Accels(WinFile* p_file)
 					TerrainTile* tile;
 					TerrainVertexGrid* grid;
 					for (;;) {
-						tile = GetGridTile(tileColumn, tileRow);
+						tile = AsTerrain()->GetGridTile(tileColumn, tileRow);
 						grid = &(&tile->m_vertexGrid)[3];
 						LegoBool32 settled = TRUE;
 						if (localColumn >= grid->m_columns) {
@@ -914,7 +906,7 @@ void TerrainObject::GetVertexPosition(LegoS32 p_column, LegoS32 p_row, LegoU16 p
 
 // The tile at a tile position (PS2 Terrain2::GetGridInfo).
 // STUB: LEGORACERS2 0x004ca850
-TerrainTile* TerrainObject::GetGridTile(LegoS32 p_tileColumn, LegoS32 p_tileRow)
+TerrainTile* Terrain::GetGridTile(LegoS32 p_tileColumn, LegoS32 p_tileRow) const
 {
 	return &m_tiles[m_tileRows * p_tileColumn + p_tileRow];
 }
@@ -1201,22 +1193,6 @@ static void AddTerrainTextureSlot(ModelPrimitiveTextureRecord* p_packet, LegoS32
 		slot->m_flags = 0;
 		defaults->m_unk0x00 |= 1;
 	}
-}
-
-// The occlusion determiner (retail constructor 0x004d2cb0, 0x1b4 bytes:
-// reads "Occlusion Data" through 0x004d5f30, or builds it via 0x004d3590,
-// 0x004d4a50 and 0x004d5e50, then makes its draw packet) is not recovered.
-// The renderer's terrain pass reads its visibility cells, so a terrain
-// cannot be drawn without it.
-static void* __fastcall ConstructTerrainOcclusion(void*, void*, const LegoChar*, TerrainObject*, LegoS32, LegoS32)
-{
-	ReportUnfinishedFunction(0x004d2cb0);
-}
-
-// The occlusion determiner's destructor (retail 0x004d34d0).
-static void DestroyTerrainOcclusion(void*)
-{
-	ReportUnfinishedFunction(0x004d34d0);
 }
 
 // Retail 0x004cc7f0: destruction through the transform (this - 0x58).

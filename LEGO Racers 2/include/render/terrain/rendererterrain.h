@@ -9,8 +9,8 @@
 #include <stddef.h>
 
 // Receiver view for the terrain visibility/culling data passed through the
-// renderer. Only the member ABI is claimed; its owning allocation is not yet
-// reconstructed.
+// renderer. Only the member ABI is claimed; the object itself is the
+// TerrainOcclusion of "scene/terrain/terrainocclusion.h".
 class TerrainVisibilityContext {
 public:
 	LegoU32 GetCellState(LegoU32 p_column, LegoS32 p_row);

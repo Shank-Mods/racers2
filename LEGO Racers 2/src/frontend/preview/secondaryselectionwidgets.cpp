@@ -74,7 +74,7 @@ static void __fastcall RegisterSelectionGridEntry(SelectionGrid*, void*, LegoU32
 void __cdecl MeasureSelectionGridModel(ModelResource*, SelectionGridEntry*);
 
 static void __fastcall ReleaseSelectionGridCamera(SelectionGrid*, void*);
-static void __fastcall SetSelectionGridTextVisible(GlobalOverlayRecord*, void*, LegoU32);
+void __fastcall SetSelectionGridTextVisible(GlobalOverlayRecord*, void*, LegoU32);
 // GLOBAL: LEGORACERS2 0x005447f8
 static const SecondarySelectionSpriteDefinition g_selectionGridSpriteDefinitions[3] = {
 	{"icon_background",
@@ -485,7 +485,7 @@ void __cdecl MeasureSelectionGridModel(ModelResource* p_model, SelectionGridEntr
 	p_entry->m_offset.m_z = (minimum.m_z + maximum.m_z) * -0.5f;
 }
 // FUNCTION: LEGORACERS2 0x004b3950
-static void __fastcall SetSelectionGridTextVisible(GlobalOverlayRecord* p_record, void*, LegoU32 p_visible)
+void __fastcall SetSelectionGridTextVisible(GlobalOverlayRecord* p_record, void*, LegoU32 p_visible)
 {
 	if (p_visible == 1) {
 		p_record->m_flags |= 2;

@@ -1,6 +1,7 @@
 #include "core/application/application.h"
 #include "game/objects/gameobjectdispatch.h"
 #include "game/objects/gameobjectfactoryregistry.h"
+#include "game/race/racesupport.h"
 #include "memory/memoryheap.h"
 
 #include <new.h>
@@ -206,6 +207,43 @@ static void __fastcall InitializeAISupervisor(GameObject* p_object, void*)
 	CopyAISupervisorData(supervisor, (const AISupervisorTemplate*) supervisor->m_template);
 	memset(supervisor->m_objects, 0, sizeof(supervisor->m_objects));
 	memset(supervisor->m_sections, 0, sizeof(supervisor->m_sections));
+}
+
+// Hands the AI object driving p_old to p_new and clears its 32 route
+// records. PS2 AISupervisor::ChangeRegisteredObject.
+// STUB: LEGORACERS2 0x004b61b0
+void __fastcall ChangeAISupervisorObject(void* p_supervisor, void*, GameObject* p_old, GameObject* p_new)
+{
+	GameObject* object = GetAISupervisorObject(p_supervisor, NULL, p_old);
+	if (object != NULL) {
+		LegoU8* bytes = (LegoU8*) object;
+		*(GameObject**) (bytes + 0x58) = p_new;
+		LegoU32* record = (LegoU32*) (bytes + 0x74);
+		LegoU32* end = (LegoU32*) (bytes + 0x1f4);
+		while (record != end) {
+			record[0] = 0;
+			record[1] = 0;
+			record[2] = 0;
+			record += 3;
+		}
+		*end = 0;
+	}
+}
+
+// The AI object whose mobile (+0x58) is p_mobile, or NULL. PS2
+// AISupervisor::GetAIObject.
+// STUB: LEGORACERS2 0x004b61f0
+GameObject* __fastcall GetAISupervisorObject(void* p_supervisor, void*, GameObject* p_mobile)
+{
+	AISupervisor* supervisor = (AISupervisor*) p_supervisor;
+	LegoS32 index;
+	for (index = 0; index < 32; index++) {
+		GameObject* object = supervisor->m_objects[index];
+		if (object != NULL && *(GameObject**) ((LegoU8*) object + 0x58) == p_mobile) {
+			return supervisor->m_objects[index];
+		}
+	}
+	return NULL;
 }
 
 static const LegoChar* __fastcall GetAIFactoryClassName(GameObjectFactoryEntry* p_factory, void*)

@@ -52,8 +52,8 @@
 //
 // All three derive from the placed model object (0xb4 bytes) whose transform
 // target sits at 0x58. Every slot of the three classes is recovered. The
-// weapon pickup's draw queues the weapons manager's pickup band renderer,
-// whose draw slot (0x00491040) is still a guard in weaponsmanager.cpp.
+// weapon pickup's draw queues the weapons manager's pickup band renderer
+// (draw slot 0x00491040 in weaponsmanager.cpp).
 
 void __fastcall SetSecondaryObjectEnabled(GameObject* p_object, void*, LegoU32 p_enabled);
 void __fastcall SetSecondaryBonusObjectState(GameObject* p_object, void*, LegoU32 p_show);
@@ -1531,7 +1531,19 @@ void __fastcall SetWeaponPickupState(WeaponPickup* p_pickup, void*, LegoU32 p_st
 	}
 }
 
-// Retail 0x00489860 (transform slot +0x34): tells what touched it.
+// Restarts the pickup sound; the weapons manager calls it when a racer takes
+// a weapon from the pickup.
+// STUB: LEGORACERS2 0x00489850
+void __fastcall PlayWeaponPickupSound(WeaponPickup* p_pickup, void*)
+{
+	p_pickup->m_sound->m_vtable->m_resetPlaybackState(p_pickup->m_sound, NULL);
+}
+
+// Retail 0x00489860 (transform slot +0x34; inside the inventory entry at
+// 0x00489850): tells what touched it. A racer passes "HIT A PICKUP" on to the
+// weapons manager as "PLAYER WANTS WEAPON" (LegoRacer::ProcessMessage, inside
+// the inventory entry at 0x0044a1b0, not recovered); the minifigure body
+// ignores it, as in retail.
 static LegoU32 __fastcall TouchWeaponPickup(void* p_target, void*, CollisionContact* p_contact)
 {
 	WeaponPickup* pickup = (WeaponPickup*) ((LegoU8*) p_target - 0x58);

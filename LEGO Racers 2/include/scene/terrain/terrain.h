@@ -9,7 +9,7 @@ struct TerrainTile {
 	LegoU8 m_unk0x00[0x0c];
 	LegoS16 m_column; // 0x0c
 	LegoS16 m_row;    // 0x0e
-	LegoU8 m_unk0x10[0x90 - 0x10];
+	LegoFloat m_corners[8][4]; // 0x10, bounding box corners (x, y, z, unused)
 	TerrainVertexGrid m_vertexGrid; // 0x90
 	LegoU8 m_unk0xb0[0x120 - 0xb0];
 };
@@ -23,6 +23,7 @@ public:
 	Vector3* GetMaximumBounds(Vector3* p_result) const;
 	TerrainVertex* GetVertex(LegoS32 p_column, LegoS32 p_row) const;
 	TerrainTile* GetTile(LegoS32 p_column, LegoS32 p_row) const;
+	TerrainTile* GetGridTile(LegoS32 p_tileColumn, LegoS32 p_tileRow) const;
 	LegoBool32 GetCellRange(
 		const Vector3* p_position,
 		LegoFloat p_radius,
@@ -52,7 +53,7 @@ public:
 	LegoU8 m_unk0x174[0x1bc - 0x174];
 	LegoS32 m_tileColumns; // 0x1bc
 	LegoS32 m_tileRows;    // 0x1c0
-	LegoU8 m_unk0x1c4[4];
+	LegoS32 m_tileCount;  // 0x1c4
 	LegoS32 m_tileColumnSpan; // 0x1c8
 	LegoS32 m_tileRowSpan;    // 0x1cc
 	TerrainTile* m_tiles;     // 0x1d0

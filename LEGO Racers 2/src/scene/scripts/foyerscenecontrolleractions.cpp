@@ -4,6 +4,9 @@
 #include "game/character/charactervisualbehavior.h"
 #include "game/controller/gamecontroller.h"
 #include "game/objects/gameanimatedobject.h"
+#include "game/race/racemanager.h"
+#include "game/race/racesupport.h"
+#include "game/world/checkpoints.h"
 #include "physics/collision/collisionservice.h"
 #include "scene/animation/foyeranimation.h"
 
@@ -95,50 +98,20 @@ void __fastcall FUN_00447c50(void* p_this, void*, LegoU32 p_value)
 	*(LegoU32*) ((LegoU8*) p_this + 0x1fc) = p_value;
 }
 
+// Switches the racer to another mobile (car or on foot): outside the foyer
+// the AI supervisor's object and, in a race, the checkpoint record follow it.
+// PS2 LegoRacer::ChangeCurrentMobile.
 // STUB: LEGORACERS2 0x004496d0
-void __fastcall ApplyFoyerControllerSceneAction(
-	GameObject* p_controller,
-	void*,
-	GameObject* p_sceneState,
-	GameObject* p_target
-)
+void __fastcall ApplyFoyerControllerSceneAction(GameObject* p_controller, void*, GameObject* p_old, GameObject* p_new)
 {
+	RaceRacer* racer = (RaceRacer*) p_controller;
 	if (g_gameController.m_state != 3) {
-		GameObject* match = NULL;
-		GameObject** entries = (GameObject**) ((LegoU8*) p_sceneState + 0x88c);
-		for (LegoU32 i = 0; i < 32; ++i) {
-			if (entries[i] != NULL && *(GameObject**) ((LegoU8*) entries[i] + 0x58) == p_target) {
-				match = entries[i];
-				break;
-			}
-		}
-		if (match != NULL) {
-			*(GameObject**) ((LegoU8*) match + 0x58) = p_target;
-			for (LegoU32 offset = 0x74; offset < 0x1f4; offset += 12) {
-				LegoU32* values = (LegoU32*) ((LegoU8*) match + offset);
-				values[0] = values[1] = values[2] = 0;
-			}
-			*(LegoU32*) ((LegoU8*) match + 0x1f4) = 0;
-		}
-		if (g_gameController.m_state == 4 && p_target != NULL) {
-			LegoU32 count = *(LegoU32*) ((LegoU8*) p_sceneState + 0x138);
-			for (LegoU32 i = 0; i < count; ++i) {
-				LegoU8* record = (LegoU8*) p_sceneState + 0x140 + i * 0x44;
-				if (*(GameObject**) record != p_target) {
-					continue;
-				}
-				*(GameObject**) record = p_target;
-				void** objectVtable = *(void***) p_target;
-				LegoFloat* position =
-					((LegoFloat * (__fastcall*) (GameObject*, void*) ) objectVtable[0x14 / 4])(p_target, NULL);
-				((LegoFloat*) (record + 4))[0] = position[0];
-				((LegoFloat*) (record + 4))[1] = position[1];
-				((LegoFloat*) (record + 4))[2] = position[2];
-				break;
-			}
+		ChangeAISupervisorObject(racer->m_aiSupervisor, NULL, p_old, p_new);
+		if (g_gameController.m_state == 4) {
+			((RaceManager*) g_gameController.m_raceManager)->m_checkPoints->ChangeRacer(p_old, p_new);
 		}
 	}
-	*(GameObject**) ((LegoU8*) p_controller + 0x1e8) = p_target;
+	racer->m_mobile = p_new;
 }
 
 // FUNCTION: LEGORACERS2 0x0044a4c0

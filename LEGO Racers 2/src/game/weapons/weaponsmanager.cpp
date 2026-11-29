@@ -1,7 +1,11 @@
 #include "game/weapons/weaponsmanager.h"
 
 #include "game/objects/gameobjectdispatch.h"
+#include "game/objects/gameobjectmodelbinding.h"
 #include "game/runtime/gamerender.h"
+#include "game/session/gamecontrollersession.h"
+#include "game/state/gamerandom.h"
+#include "game/weapons/weaponcommon.h"
 #include "core/strings/charbuffer128.h"
 #include "memory/memoryheap.h"
 #include "scene/objects/foyermodelrender.h"
@@ -155,8 +159,12 @@ void __fastcall WeaponsManagerInitialize(GameObject*, void*);
 void __fastcall WeaponsManagerRemove(GameObject*, void*);
 void __fastcall WeaponPickupBandRendererInitialize(void*, void*);
 LegoU32 __fastcall WeaponPickupBandRendererUpdate(void*, void*);
+void __fastcall WeaponPickupBandRendererDraw(void*, void*, GameObject*);
+void __fastcall WeaponPickupBandRendererShutdown(void*, void*);
 void __fastcall BonusPickupRendererInitialize(void*, void*);
 LegoU32 __fastcall BonusPickupRendererUpdate(void*, void*);
+void __fastcall BonusPickupRendererDraw(void*, void*, GameObject*);
+void __fastcall BonusPickupRendererShutdown(void*, void*);
 // Unfinished boundary; see controllerdeferred.cpp. Builds the shell's draw
 // packet: (packet out, material, texture, detail, two floats).
 void __fastcall BuildRendererShellPacket(
@@ -182,12 +190,26 @@ GameObject* __fastcall ConstructWeaponSlizer(void*, void*, GameObjectTemplate*);
 GameObject* __fastcall ConstructWeapon0x1b0(void*, void*, GameObjectTemplate*);   // 48db50
 GameObject* __fastcall ConstructWeapon0x258(void*, void*, GameObjectTemplate*);   // 48e4f0
 LegoU32 __fastcall WeaponsManagerUpdate(GameObject*, void*, LegoU32);         // 48ff80
-void __fastcall WeaponsManagerSlot0x3c(GameObject*, void*, LegoU32, LegoU32); // 48ffb0
-void __fastcall UnfinishedWeaponPickupBandSlot(void*, void*);                 // table 5341b8
-void __fastcall UnfinishedWeaponsManagerPartSlot(void*, void*);               // table 5341a4
+void __fastcall WeaponsManagerProcessMessage(GameObject*, void*, LegoU32, LegoU32);
 
-// Retail table 0x00534150. It is not labelled as data until the four
-// unfinished slots hold recovered functions.
+void __fastcall FUN_004814f0(void* p_this, void*); // sets a weapon's state to 3
+
+// The weapon pickup's own routines (trackpickups.cpp).
+struct WeaponPickup;
+void __fastcall SetWeaponPickupState(WeaponPickup* p_pickup, void*, LegoU32 p_state);
+void __fastcall PlayWeaponPickupSound(WeaponPickup* p_pickup, void*);
+
+// The two weapon slots the manager calls: +0x58 hands an idle weapon to a
+// racer (the base version marks it held, state 2, and records it in the
+// active list) and +0x5c fires it.
+struct WeaponRacerDispatch {
+	void* m_gameObjectSlots[22];
+	void(__fastcall* m_giveToRacer)(GameObject*, void*, void*); // 0x58
+	void(__fastcall* m_fire)(GameObject*, void*);               // 0x5c
+};
+
+// Retail table 0x00534150. It is not labelled as data: the rebuild's slots
+// are fastcall bridges.
 extern const GameObjectDispatchView g_weaponsManagerDispatch = {
 	&WeaponsManagerDestroy,
 	&GameObjectBaseApplyChildTransform,
@@ -204,30 +226,29 @@ extern const GameObjectDispatchView g_weaponsManagerDispatch = {
 	&GameObjectBaseDrawChild,
 	&GameObjectBaseNoOpOneArgument,
 	&GameObjectBaseZero,
-	&WeaponsManagerSlot0x3c,
+	&WeaponsManagerProcessMessage,
 	&GameObjectBaseZero,
 	&GameObjectBaseZeroTwoArguments,
 	&GameObjectBaseUpdateRegion,
 	&GameObjectBaseNoOpOneArgument
 };
 
-// Stand-ins for retail tables 0x005341b8 (five slots) and 0x005341a4 (six
-// slots). None of their functions is recovered, so every slot stops the game
-// and reports the table.
+// Retail tables 0x005341b8 and 0x005341a4, five slots each (the second ends
+// where the first begins). The rebuild's slots are fastcall bridges, so the
+// tables are not labelled as data.
 static const WeaponsManagerPartSlot g_weaponPickupBandDispatch[5] = {
 	&WeaponPickupBandRendererInitialize,
 	(WeaponsManagerPartSlot) &WeaponPickupBandRendererUpdate,
-	&UnfinishedWeaponPickupBandSlot,
-	&UnfinishedWeaponPickupBandSlot,
-	&UnfinishedWeaponPickupBandSlot
+	(WeaponsManagerPartSlot) &GameObjectBaseNoOp,
+	(WeaponsManagerPartSlot) &WeaponPickupBandRendererDraw,
+	&WeaponPickupBandRendererShutdown
 };
-static const WeaponsManagerPartSlot g_weaponsManagerPartDispatch[6] = {
+static const WeaponsManagerPartSlot g_weaponsManagerPartDispatch[5] = {
 	&BonusPickupRendererInitialize,
 	(WeaponsManagerPartSlot) &BonusPickupRendererUpdate,
-	&UnfinishedWeaponsManagerPartSlot,
-	&UnfinishedWeaponsManagerPartSlot,
-	&UnfinishedWeaponsManagerPartSlot,
-	&UnfinishedWeaponsManagerPartSlot
+	(WeaponsManagerPartSlot) &GameObjectBaseNoOp,
+	(WeaponsManagerPartSlot) &BonusPickupRendererDraw,
+	&BonusPickupRendererShutdown
 };
 
 // The stores follow retail order. Retail builds the type word with the
@@ -336,6 +357,107 @@ LegoU32 __fastcall WeaponsManagerUpdate(GameObject* p_object, void*, LegoU32)
 	return 1;
 }
 
+// The three messages the manager handles. Retail compares with its own
+// buffers at 0x00576f80, 0x00576ff8 and 0x00577010, filled by the static
+// initialisers at 0x004918b0, 0x004918d0 and 0x004918f0.
+static const CharBuffer24* GetPlayerWantsWeaponName()
+{
+	static CharBuffer24 name("PLAYER WANTS WEAPON");
+	return &name;
+}
+
+static const CharBuffer24* GetPlayerDemandsWeaponName()
+{
+	static CharBuffer24 name("PLAYER DEMANDS WEAPON");
+	return &name;
+}
+
+static const CharBuffer24* GetPlayerFiresWeaponName()
+{
+	static CharBuffer24 name("PLAYER FIRES WEAPON");
+	return &name;
+}
+
+void __fastcall WeaponsManagerProcessMessage(GameObject* p_object, void*, LegoU32 p_name, LegoU32 p_value)
+{
+	((WeaponsManager*) p_object)->ProcessMessage((const CharBuffer24*) p_name, (void*) p_value);
+}
+
+// Slot +0x3c. "PLAYER WANTS WEAPON" comes from a racer that touched a weapon
+// pickup (the racer's own handler turns "HIT A PICKUP" into it) with the
+// racer and the pickup: a racer without a weapon gets a random one, and the
+// pickup plays its sound and is taken (state 3). "PLAYER DEMANDS WEAPON"
+// carries a racer and a weapon kind and gives that kind; "PLAYER FIRES
+// WEAPON" carries the racer: a held weapon (state 2) is marked to fire
+// (state 3), and one already marked fires through its slot +0x5c.
+// Retail 0x0048ffb0 (slot +0x3c). Not annotated: the address is missing from
+// the tracked function inventory (see docs/fork-notes.md).
+void WeaponsManager::ProcessMessage(const CharBuffer24* p_name, void* p_value)
+{
+	if (strncmp(p_name->m_data, GetPlayerWantsWeaponName()->m_data, 24) == 0) {
+		WeaponRequest* request = (WeaponRequest*) p_value;
+		if (GiveRacerRandomWeapon(request->m_racer) == 1 && request->m_pickup != NULL) {
+			PlayWeaponPickupSound((WeaponPickup*) request->m_pickup, NULL);
+			SetWeaponPickupState((WeaponPickup*) request->m_pickup, NULL, 3);
+		}
+		return;
+	}
+	if (strncmp(p_name->m_data, GetPlayerDemandsWeaponName()->m_data, 24) == 0) {
+		WeaponRequest* request = (WeaponRequest*) p_value;
+		GiveRacerWeapon(request->m_racer, (LegoS32) request->m_pickup);
+		return;
+	}
+	if (strncmp(p_name->m_data, GetPlayerFiresWeaponName()->m_data, 24) == 0) {
+		GameObject* weapon = FindRacerWeapon(p_value);
+		if (weapon == NULL) {
+			return;
+		}
+		LegoU32 state = WeaponField<LegoU32>(weapon, 0x184);
+		if (state == 2) {
+			FUN_004814f0(weapon, NULL);
+		}
+		else if (state == 3) {
+			DecompThiscallVoid(&((const WeaponRacerDispatch*) weapon->m_vtable)->m_fire, weapon);
+		}
+	}
+}
+
+// Gives a racer that holds no weapon a random one; returns 1 when it did.
+// STUB: LEGORACERS2 0x004900d0
+LegoU32 WeaponsManager::GiveRacerRandomWeapon(void* p_racer)
+{
+	if (FindRacerWeapon(p_racer) != NULL) {
+		return 0;
+	}
+	return PickRandomWeaponForRacer(p_racer) == 1;
+}
+
+// Gives a racer that holds no weapon one of the given kind; returns 1 unless
+// the racer already had one (whether a weapon of the kind was free is not
+// reported).
+// STUB: LEGORACERS2 0x00490100
+LegoU32 WeaponsManager::GiveRacerWeapon(void* p_racer, LegoS32 p_kind)
+{
+	if (FindRacerWeapon(p_racer) != NULL) {
+		return 0;
+	}
+	GiveWeaponOfKind(p_racer, p_kind);
+	return 1;
+}
+
+// The weapon a racer holds or has fired: the active entry with that owner
+// whose state is not 4. PS2 WeaponsManager::DoesRacerHaveAWeapon.
+// STUB: LEGORACERS2 0x00490130
+GameObject* WeaponsManager::FindRacerWeapon(void* p_racer)
+{
+	for (LegoS32 index = 0; index < m_activeCount; index++) {
+		if (WeaponField<LegoU32>(m_active[index].m_weapon, 0x184) != 4 && m_active[index].m_owner == p_racer) {
+			return m_active[index].m_weapon;
+		}
+	}
+	return NULL;
+}
+
 // Appends p_count objects of one weapon class, each flagged 0x400000.
 #define CREATE_WEAPONS(p_count, p_size, p_construct, p_template)                                                       \
 	for (index = p_count; index != 0; index--) {                                                                       \
@@ -410,6 +532,144 @@ void WeaponsManager::DestroyAllWeapons()
 		if (weapon != NULL) {
 			DecompThiscall(&weapon->m_vtable->m_destroy, weapon, 1);
 		}
+	}
+}
+
+// Rolls 0 to 100 against the racer's seven weapon chances (see
+// GetWeaponChances): starting from kind 1, the roll is compared with each
+// chance and reduced by it, wrapping round, for up to 21 steps. The first
+// kind it falls in that has an idle weapon (state 0) gives that weapon to the
+// racer. Returns 1 when a weapon was given. With the random generator off
+// (+0x48 clear) the roll is 0.
+// STUB: LEGORACERS2 0x004905a0
+LegoU32 WeaponsManager::PickRandomWeaponForRacer(void* p_racer)
+{
+	LegoFloat chances[7];
+	GetWeaponChances(chances, p_racer);
+	GameRandomState* random = GetGameRandomState();
+	LegoFloat roll;
+	if (random->m_unk0x48 == 0) {
+		roll = 0.0f;
+	}
+	else {
+		GameFloatRandom* stream = &random->m_floatStreams[0];
+		stream->m_frame = stream->m_frame * stream->m_multiplier + stream->m_increment;
+		LegoU32 bits = (stream->m_frame & stream->m_mantissaMask) | stream->m_state;
+		roll = (*(LegoFloat*) &bits - 1.0f) * 100.0f;
+	}
+	GameObject* found = NULL;
+	LegoS32 kind = 0;
+	for (LegoS32 step = 0; step <= 20; step++) {
+		if (roll < chances[kind] && chances[kind] != 0.0f) {
+			for (LegoS32 index = 0; index < m_weaponCount; index++) {
+				GameObject* weapon = m_weapons[index];
+				if (WeaponField<LegoS32>(weapon, 0x180) == kind + 1 && WeaponField<LegoU32>(weapon, 0x184) == 0) {
+					found = weapon;
+					break;
+				}
+			}
+		}
+		roll -= chances[kind];
+		if (found != NULL) {
+			DecompThiscallVoid(&((const WeaponRacerDispatch*) found->m_vtable)->m_giveToRacer, found, p_racer);
+			return 1;
+		}
+		kind++;
+		if (kind >= 7) {
+			kind = 0;
+		}
+	}
+	return 0;
+}
+
+// Gives the racer the first idle weapon (state 0) of the kind, if any.
+// STUB: LEGORACERS2 0x004906a0
+void WeaponsManager::GiveWeaponOfKind(void* p_racer, LegoS32 p_kind)
+{
+	for (LegoS32 index = 0; index < m_weaponCount; index++) {
+		GameObject* weapon = m_weapons[index];
+		if (WeaponField<LegoS32>(weapon, 0x180) == p_kind && WeaponField<LegoU32>(weapon, 0x184) == 0) {
+			DecompThiscallVoid(&((const WeaponRacerDispatch*) weapon->m_vtable)->m_giveToRacer, weapon, p_racer);
+			return;
+		}
+	}
+}
+
+// Percent chances of the seven weapon kinds by race position (rows) for
+// races of up to four, up to six and more racers.
+// GLOBAL: LEGORACERS2 0x00533f58
+static const LegoFloat g_weaponChancesEightRacers[8][7] = {
+	{0.0f, 0.0f, 20.0f, 7.0f, 45.0f, 5.0f, 23.0f},
+	{0.0f, 0.0f, 20.0f, 10.0f, 40.0f, 5.0f, 25.0f},
+	{18.0f, 6.0f, 11.0f, 11.0f, 26.0f, 22.0f, 6.0f},
+	{17.0f, 11.0f, 11.0f, 11.0f, 22.0f, 17.0f, 11.0f},
+	{10.0f, 15.0f, 15.0f, 15.0f, 20.0f, 15.0f, 10.0f},
+	{5.0f, 18.0f, 18.0f, 15.0f, 15.0f, 15.0f, 14.0f},
+	{4.0f, 22.0f, 22.0f, 17.0f, 13.0f, 9.0f, 13.0f},
+	{0.0f, 27.0f, 24.0f, 18.0f, 13.0f, 5.0f, 13.0f}
+};
+// GLOBAL: LEGORACERS2 0x00534038
+static const LegoFloat g_weaponChancesSixRacers[6][7] = {
+	{0.0f, 0.0f, 20.0f, 7.0f, 45.0f, 5.0f, 23.0f},
+	{0.0f, 0.0f, 20.0f, 10.0f, 40.0f, 5.0f, 25.0f},
+	{18.0f, 6.0f, 11.0f, 11.0f, 26.0f, 22.0f, 6.0f},
+	{10.0f, 15.0f, 15.0f, 15.0f, 20.0f, 15.0f, 10.0f},
+	{5.0f, 18.0f, 18.0f, 15.0f, 15.0f, 15.0f, 14.0f},
+	{0.0f, 27.0f, 24.0f, 18.0f, 13.0f, 5.0f, 13.0f}
+};
+// GLOBAL: LEGORACERS2 0x005340e0
+static const LegoFloat g_weaponChancesFourRacers[4][7] = {
+	{0.0f, 0.0f, 20.0f, 7.0f, 45.0f, 5.0f, 23.0f},
+	{18.0f, 6.0f, 11.0f, 11.0f, 26.0f, 22.0f, 6.0f},
+	{10.0f, 15.0f, 15.0f, 15.0f, 20.0f, 15.0f, 10.0f},
+	{4.0f, 20.0f, 25.0f, 20.0f, 13.0f, 5.0f, 13.0f}
+};
+
+// Fills the seven chances (percent) of the weapon kinds 1 to 7 for a racer.
+// Session mode 3 and mode 5 use fixed sets (mode 5 only kind 4); otherwise
+// the row comes from the racer's race position (racer +0x120, +0x3c, 1 =
+// leading) in the table for the session's racer count (+0x18). A racer
+// whose +0x68 is 2 gets kind 2's chance added to kind 4's.
+// STUB: LEGORACERS2 0x004906f0
+void WeaponsManager::GetWeaponChances(LegoFloat* p_chances, void* p_racer)
+{
+	memset(p_chances, 0, 7 * sizeof(LegoFloat));
+	switch (g_gameControllerSession->m_mode) {
+	case 3:
+		p_chances[0] = 20.0f;
+		p_chances[1] = 0.0f;
+		p_chances[4] = 30.0f;
+		p_chances[5] = 15.0f;
+		p_chances[3] = 25.0f;
+		p_chances[2] = 0.0f;
+		p_chances[6] = 10.0f;
+		return;
+	case 5:
+		p_chances[3] = 100.0f;
+		p_chances[0] = 0.0f;
+		p_chances[1] = 0.0f;
+		p_chances[4] = 0.0f;
+		p_chances[5] = 0.0f;
+		p_chances[2] = 0.0f;
+		p_chances[6] = 0.0f;
+		return;
+	}
+	LegoS32 row = *(LegoS32*) (*(LegoU8**) ((LegoU8*) p_racer + 0x120) + 0x3c) - 1;
+	for (LegoS32 kind = 0; kind < 7; kind++) {
+		LegoS32 racers = (LegoS32) g_gameControllerSession->m_unk0x18;
+		if (racers <= 4) {
+			p_chances[kind] = g_weaponChancesFourRacers[row][kind];
+		}
+		else if (racers <= 6) {
+			p_chances[kind] = g_weaponChancesSixRacers[row][kind];
+		}
+		else {
+			p_chances[kind] = g_weaponChancesEightRacers[row][kind];
+		}
+	}
+	if (*(LegoS32*) ((LegoU8*) p_racer + 0x68) == 2) {
+		p_chances[3] += p_chances[1];
+		p_chances[1] = 0.0f;
 	}
 }
 
@@ -591,6 +851,33 @@ void WeaponPickupBandRenderer::Initialize()
 	DecompThiscall((LegoU32(__fastcall* const*)(void*, void*)) &m_vtable[1], this);
 }
 
+void __fastcall WeaponPickupBandRendererShutdown(void* p_object, void*)
+{
+	((WeaponPickupBandRenderer*) p_object)->Shutdown();
+}
+
+// Frees the shell packet, both textures and materials, then the band packet.
+// STUB: LEGORACERS2 0x00490dc0
+void WeaponPickupBandRenderer::Shutdown()
+{
+	RendererDrawPacketView* packet = m_shellPacket;
+	if (packet != NULL) {
+		ReleaseRendererDrawPacket(packet, NULL);
+		FreeHeapMemory(packet);
+		m_shellPacket = NULL;
+	}
+	g_displayRenderer->ReleaseTextureResourceReference(m_shellTexture, 1);
+	g_displayRenderer->ReleaseAuxiliaryResource(m_shellMaterial);
+	g_displayRenderer->ReleaseTextureResourceReference(m_bandTexture, 1);
+	g_displayRenderer->ReleaseAuxiliaryResource(m_bandMaterial);
+	packet = m_bandPacket;
+	if (packet != NULL) {
+		ReleaseRendererDrawPacket(packet, NULL);
+		FreeHeapMemory(packet);
+		m_bandPacket = NULL;
+	}
+}
+
 LegoU32 __fastcall WeaponPickupBandRendererUpdate(void* p_object, void*)
 {
 	return ((WeaponPickupBandRenderer*) p_object)->Update();
@@ -640,6 +927,71 @@ LegoU32 WeaponPickupBandRenderer::Update()
 	m_shellScaleA = (LegoFloat) sin(m_shellRotation.m_y) * 0.25f + 0.75f;
 	m_shellScaleB = (LegoFloat) cos(m_shellRotation.m_y) * 0.25f + 0.75f;
 	return 1;
+}
+
+// The pickup's model binding fade (+0xc0, a float: 0 opaque).
+inline LegoFloat GetPickupFade(GameObject* p_pickup)
+{
+	return *(const LegoFloat*) &((GameObjectModelBinding*) p_pickup->m_unk0x48)->m_unk0xC0;
+}
+
+// Transform slot +0x14 of the pickup's target at +0x58: its position.
+inline const Vector3* GetPickupDrawPosition(GameObject* p_pickup)
+{
+	typedef const Vector3*(__fastcall * GetPosition)(void*, void*);
+	void* target = (LegoU8*) p_pickup + 0x58;
+	return (*(const GetPosition*) (*(const LegoU8**) target + 0x14))(target, NULL);
+}
+
+inline void SetPickupMaterialColor(
+	RendererAuxiliaryResourceRecord* p_record,
+	const LegoFloat* p_color,
+	LegoFloat p_scale
+)
+{
+	LegoFloat color[4];
+	color[0] = p_color[0] * p_scale;
+	color[1] = p_color[1] * p_scale;
+	color[2] = p_color[2] * p_scale;
+	color[3] = p_color[3] * p_scale;
+	p_record->m_scaledColor1[0] = color[0];
+	p_record->m_scaledColor1[1] = color[1];
+	p_record->m_scaledColor1[2] = color[2];
+	p_record->m_scaledColor1[3] = color[3];
+}
+
+// Sets the world transform to a rotation at the pickup's position and draws
+// a packet with it.
+inline void DrawPickupPacket(const Matrix3* p_rotation, GameObject* p_pickup, RendererDrawPacketView* p_packet)
+{
+	const RendererMainDispatch* renderer = (const RendererMainDispatch*) g_displayRenderer->m_vtable;
+	DecompThiscallVoid(&renderer->m_setWorldMatrix, g_displayRenderer, p_rotation, GetPickupDrawPosition(p_pickup));
+	renderer = (const RendererMainDispatch*) g_displayRenderer->m_vtable;
+	DecompThiscallVoid(&renderer->m_drawRendererPacket, g_displayRenderer, p_packet);
+}
+
+void __fastcall WeaponPickupBandRendererDraw(void* p_object, void*, GameObject* p_pickup)
+{
+	((WeaponPickupBandRenderer*) p_object)->Draw(p_pickup);
+}
+
+// Draws one weapon pickup at its position: the shell with the shell's
+// rotation and colour, the shell again with the band's rotation and colour
+// (each faded by the pickup's model binding and scaled by one of the shell's
+// two pulse factors), then the band in the band's rotation, whose material
+// takes the raw fade as its mode factor.
+// Retail 0x00491040 (slot +0x0c; inside the inventory entry at 0x00490dc0).
+void WeaponPickupBandRenderer::Draw(GameObject* p_pickup)
+{
+	LegoFloat fade = GetPickupFade(p_pickup);
+	LegoFloat opacity = 1.0f - fade;
+	SetPickupMaterialColor(m_shellMaterialRecord, m_shellColor, opacity * m_shellScaleA);
+	DrawPickupPacket(&m_shellMatrix, p_pickup, m_shellPacket);
+	SetPickupMaterialColor(m_shellMaterialRecord, m_bandColor, opacity * m_shellScaleB);
+	DrawPickupPacket(&m_bandMatrix, p_pickup, m_shellPacket);
+	m_bandMaterialRecord->m_modeFactor = fade;
+	const RendererMainDispatch* renderer = (const RendererMainDispatch*) g_displayRenderer->m_vtable;
+	DecompThiscallVoid(&renderer->m_drawRendererPacket, g_displayRenderer, m_bandPacket);
 }
 
 void __fastcall BonusPickupRendererInitialize(void* p_object, void*)
@@ -715,6 +1067,25 @@ void BonusPickupRenderer::Initialize()
 	DecompThiscall((LegoU32(__fastcall* const*)(void*, void*)) &m_vtable[1], this);
 }
 
+void __fastcall BonusPickupRendererShutdown(void* p_object, void*)
+{
+	((BonusPickupRenderer*) p_object)->Shutdown();
+}
+
+// Frees the packet, the texture and the material.
+// STUB: LEGORACERS2 0x00491460
+void BonusPickupRenderer::Shutdown()
+{
+	RendererDrawPacketView* packet = m_packet;
+	if (packet != NULL) {
+		ReleaseRendererDrawPacket(packet, NULL);
+		FreeHeapMemory(packet);
+		m_packet = NULL;
+	}
+	g_displayRenderer->ReleaseTextureResourceReference(m_texture, 1);
+	g_displayRenderer->ReleaseAuxiliaryResource(m_material);
+}
+
 LegoU32 __fastcall BonusPickupRendererUpdate(void* p_object, void*)
 {
 	return ((BonusPickupRenderer*) p_object)->Update();
@@ -755,4 +1126,22 @@ LegoU32 BonusPickupRenderer::Update()
 	m_oppositeColor[2] = bytes[0] * (1.0f / 255.0f);
 	m_oppositeColor[3] = bytes[3] * (1.0f / 255.0f);
 	return 1;
+}
+
+void __fastcall BonusPickupRendererDraw(void* p_object, void*, GameObject* p_pickup)
+{
+	((BonusPickupRenderer*) p_object)->Draw(p_pickup);
+}
+
+// Draws the sphere twice at the object's position: with the rotation and
+// colour, then with the mirrored rotation and the opposite colour, both
+// faded by the object's model binding.
+// Retail 0x00491650 (slot +0x0c; inside the inventory entry at 0x00491460).
+void BonusPickupRenderer::Draw(GameObject* p_pickup)
+{
+	LegoFloat opacity = 1.0f - GetPickupFade(p_pickup);
+	SetPickupMaterialColor(m_materialRecord, m_color, opacity);
+	DrawPickupPacket(&m_matrix, p_pickup, m_packet);
+	SetPickupMaterialColor(m_materialRecord, m_oppositeColor, opacity);
+	DrawPickupPacket(&m_mirroredMatrix, p_pickup, m_packet);
 }

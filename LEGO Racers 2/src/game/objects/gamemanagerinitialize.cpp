@@ -2,6 +2,7 @@
 #include "core/debug/diagnostics.h"
 #include "game/objects/gamemanager.h"
 #include "memory/memoryheap.h"
+#include "physics/collision/collisionservice.h"
 
 // GLOBAL: LEGORACERS2 0x00549bb0
 LegoU32 g_gameObjectInitializationValue = 100;
@@ -127,6 +128,48 @@ void GameManager::InitializeRegisteredObjects()
 	m_unk0x00 = 1;
 	InitializeSecondaryStaticSubsystems();
 	InitializeRegisteredStaticSubsystems();
+}
+
+// Sets the objects up again for a race restart: every active object that
+// was set up from saved data (0x800000) and is not owned by another object
+// (0x400000) is marked for setup (flag 1), then every marked active object
+// is set up as in InitializeRegisteredObjects. PS2
+// ObjectList::ReInitialiseAllObjects.
+// STUB: LEGORACERS2 0x004a35f0
+void GameManager::ReinitializeAllObjects()
+{
+	ResizeObjectRegistry(0);
+	SortObjectsByParent();
+	g_collisionProxyService->m_vtable->m_detachAll(g_collisionProxyService, NULL);
+	ResetGameObjectInitializationValue();
+	LegoS32 index;
+	for (index = 0; index < g_gameObjectCount; index++) {
+		GameObject* object = g_gameObjects[index];
+		if (object->m_vtable->m_isActive(object, NULL) != 0) {
+			LegoU32 flags = object->m_flags;
+			LegoBool32 mark = TRUE;
+			if ((flags & 1) != 0) {
+				mark = FALSE;
+			}
+			if ((flags & 0x800000) == 0) {
+				mark = FALSE;
+			}
+			if ((flags & 0x400000) == 0 && mark && (object->m_flags & 1) != 1) {
+				object->m_flags = (object->m_flags & ~1u) ^ 1;
+			}
+		}
+	}
+	LegoS32 setup;
+	for (setup = 0; setup < g_gameObjectCount; setup++) {
+		GameObject* object = g_gameObjects[setup];
+		if ((object->m_flags & 1) != 0 && object->m_vtable->m_isActive(object, NULL) != 0) {
+			Application* application = GetApplication();
+			typedef void(__cdecl * ApplicationInitializeCallback)(Application*, void*);
+			ApplicationInitializeCallback callback = (ApplicationInitializeCallback) application->m_vtable->m_action0x10;
+			callback(application, (LegoU8*) object + 0x10);
+			object->m_vtable->m_initialize(object, NULL);
+		}
+	}
 }
 
 // STUB: LEGORACERS2 0x004a6190

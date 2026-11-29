@@ -21,9 +21,7 @@ struct ControllerSceneMaskService {
 };
 DECOMP_STATIC_ASSERT(offsetof(ControllerSceneMaskService, m_names) == 0x198);
 
-namespace
-{
-
+// Not in an anonymous namespace: racesupport.cpp calls the stack routines below.
 struct ControllerSceneStackFrame {
 	CharBuffer24 m_name;
 	LegoU32 m_unk0x18;
@@ -43,7 +41,6 @@ struct ControllerSceneStack {
 };
 DECOMP_STATIC_ASSERT(offsetof(ControllerSceneStack, m_frameCount) == 0x32f0);
 DECOMP_STATIC_ASSERT(offsetof(ControllerSceneStack, m_frames) == 0x32f4);
-} // namespace
 
 LegoBool32 __fastcall CopyControllerSceneTypeMask(ControllerSceneMaskService*, void*, const CharBuffer24*, LegoU32*);
 void __fastcall PopControllerSceneStack(ControllerSceneStack*, void*, const CharBuffer24*);

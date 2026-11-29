@@ -1,6 +1,7 @@
 #include "input/controller/inputcontrollermanager.h"
 
 #include "input/service/inputdeviceservice.h"
+#include "io/files/winfile.h"
 #include "memory/memoryheap.h"
 #include "platform/timing/systemclock.h"
 
@@ -213,6 +214,72 @@ LegoBool32 InputControllerManager::PollInput(LegoBool32 p_force)
 	}
 	m_vtable->m_release(this, NULL, mutex);
 	return changed;
+}
+
+// Command line "/savecontroldata": writes the recorded input of every
+// recording controller (64 KB each) after a 16-byte header.
+// STUB: LEGORACERS2 0x004b90b0
+void InputControllerManager::SaveControlData(LegoU32 p_unused, const CharBuffer128* p_path)
+{
+	BOOL opened;
+	WinFile file((LPCSTR) p_path, 1, &opened);
+	if (opened) {
+		LegoU32 header[4];
+		header[0] = 0x12344321;
+		header[1] = 1;
+		if (m_currentFrame == -1) {
+			header[2] = 0;
+			header[3] = 0;
+		}
+		else {
+			header[2] = m_controllerCount;
+			header[3] = m_currentFrame + 1;
+		}
+		file.WriteExact(header, 0x10);
+		LegoS32 index;
+		for (index = 0; index < m_controllerCount; index++) {
+			InputController* controller = m_controllers[index];
+			if (controller->m_state == 1 && controller->m_recordedInput != NULL) {
+				p_unused = 1;
+				file.WriteExact(&p_unused, 4);
+				file.WriteExact(m_controllers[index]->m_recordedInput, 0x10000);
+			}
+			else {
+				p_unused = 0;
+				file.WriteExact(&p_unused, 4);
+			}
+		}
+	}
+}
+
+// Command line "/loadcontroldata": reads a file written by SaveControlData
+// back into the recording controllers (when the controller count matches)
+// and resumes at its frame.
+// STUB: LEGORACERS2 0x004b9190
+void InputControllerManager::LoadControlData(LegoU32 p_unused, const CharBuffer128* p_path)
+{
+	WinFile file((LPCSTR) p_path, 0, (BOOL*) &p_unused);
+	if (p_unused != 0) {
+		LegoU32 header[4];
+		file.Read(header, 0x10, 1);
+		if (header[0] == 0x12344321 && header[1] == 1 && (LegoS32) header[2] == m_controllerCount) {
+			ResetRecording(0);
+			LegoS32 index;
+			for (index = 0; index < m_controllerCount; index++) {
+				file.Read(header, 4, 1);
+				if (header[0] == 1) {
+					m_controllers[index]->m_recordInput = 0;
+					file.Read(m_controllers[index]->m_recordedInput, 0x10000, 1);
+				}
+			}
+		}
+		if (header[3] == 0) {
+			m_currentFrame = -1;
+		}
+		else {
+			m_currentFrame = header[3] - 1;
+		}
+	}
 }
 
 // STUB: LEGORACERS2 0x004b93e0

@@ -15,6 +15,7 @@
 #include "render/resources/rendererrecords.h"
 #include "render/terrain/rendererterrain.h"
 #include "scene/terrain/terrain.h"
+#include "scene/terrain/terrainocclusion.h"
 
 #include <math.h>
 #include <new.h>
@@ -202,10 +203,10 @@ static const RendererVertexBufferDispatch* SeaVertexDispatch(RendererVertexBuffe
 	return (const RendererVertexBufferDispatch*) p_buffer->m_vtable;
 }
 
-// Retail 0x004ca850 (PS2 Terrain2::GetGridInfo), not recovered on its own.
-static const SeaTerrainTile* GetSeaTerrainTile(const Terrain* p_terrain, LegoS32 p_column, LegoS32 p_row)
+// Terrain::GetGridTile (0x004ca850) seen through the sea's tile view.
+inline const SeaTerrainTile* GetSeaTerrainTile(const Terrain* p_terrain, LegoS32 p_column, LegoS32 p_row)
 {
-	return (const SeaTerrainTile*) p_terrain->m_tiles + (p_column * p_terrain->m_tileRows + p_row);
+	return (const SeaTerrainTile*) p_terrain->GetGridTile(p_column, p_row);
 }
 
 // The terrain object's own transform (its +0x58 member) and its lifecycle.
@@ -226,45 +227,6 @@ static const Matrix3* GetSeaTerrainRotation(Terrain* p_terrain)
 static TerrainVisibilityContext* GetSeaTerrainVisibility(Terrain* p_terrain)
 {
 	return *(TerrainVisibilityContext**) ((LegoU8*) p_terrain + 0x4a84);
-}
-
-// Retail 0x004d5da0 (ret 8): the eight corners of a visibility node's box,
-// a centre (+0x00) and half extents (+0x10), with p_raise added to the top.
-static void GetSeaVisibilityNodeCorners(const LegoFloat* p_node, Vector3* p_corners, LegoFloat p_raise)
-{
-	LegoFloat minimumX = p_node[0] - p_node[4];
-	LegoFloat minimumY = p_node[1] - p_node[5];
-	LegoFloat minimumZ = p_node[2] - p_node[6];
-	LegoFloat maximumX = p_node[4] + p_node[0];
-	LegoFloat maximumY = p_node[1] + p_node[5] + p_raise;
-	LegoFloat maximumZ = p_node[2] + p_node[6];
-	LegoS32 index;
-	for (index = 0; index < 8; index++) {
-		p_corners[index].m_x = (index & 1) != 0 ? maximumX : minimumX;
-		p_corners[index].m_y = (index & 4) != 0 ? maximumY : minimumY;
-		p_corners[index].m_z = (index & 2) != 0 ? minimumZ : maximumZ;
-	}
-}
-
-// Retail 0x004d5c30 (ret 0xc): the corners of the level-0 visibility node
-// over a terrain tile, turned and moved into the world.
-static void GetSeaVisibilityCellCorners(TerrainVisibilityContext* p_context, LegoS32 p_column, LegoS32 p_row, Vector3* p_corners)
-{
-	LegoU8* context = (LegoU8*) p_context;
-	LegoS32 shift = *(LegoS32*) (context + 0xf4);
-	LegoS32 index = ((p_row >> shift) << *(LegoS32*) (context + 0xa8)) + (p_column >> shift);
-	const LegoFloat* node = (const LegoFloat*) (*(LegoU8**) (context + 0x68) + index * 0x20);
-	GetSeaVisibilityNodeCorners(node, p_corners, *(LegoFloat*) (context + 0xcc));
-	const LegoFloat* orientation = (const LegoFloat*) (context + 0x34);
-	const LegoFloat* origin = (const LegoFloat*) (context + 0x10);
-	for (LegoS32 corner = 0; corner < 8; corner++) {
-		Matrix3 matrix;
-		matrix.FUN_004a4d30(orientation);
-		p_corners[corner].FUN_004a4e00(&matrix);
-		p_corners[corner].m_x += origin[0];
-		p_corners[corner].m_y += origin[1];
-		p_corners[corner].m_z += origin[2];
-	}
 }
 
 static void AddSeaTextureSlot(ModelPrimitiveTextureRecord* p_packet, LegoU32 p_kind, LegoS32 p_texture, LegoU32 p_stageFlag)
@@ -793,7 +755,7 @@ void Sea::CreateGrids()
 			static Vector3 s_corners[8];
 			LegoFloat highest = -2147483648.0f;
 			for (cell = 0; cell < 4; cell++) {
-				GetSeaVisibilityCellCorners(visibility, (cell & 1) + column, (cell >> 1) + row, s_corners);
+				((TerrainOcclusion*) visibility)->GetCellCorners((cell & 1) + column, (cell >> 1) + row, s_corners);
 				for (LegoS32 corner = 0; corner < 8; corner++) {
 					if (highest < s_corners[corner].m_y) {
 						highest = s_corners[corner].m_y;

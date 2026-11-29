@@ -1,10 +1,13 @@
 #include "game/session/storysession.h"
 
 #include "game/controller/gamecontrollerconfig.h"
+#include "game/race/racemanager.h"
+#include "game/race/racesupport.h"
 #include "game/session/gamecontrollersession.h"
 
 void __fastcall SetSecondarySessionName(void* p_object, void*, const GameControllerName* p_name, LegoS32 p_player);
 void __fastcall InitializeGameControllerWord(LegoU32* p_word, void*);
+__declspec(noreturn) void ReportUnfinishedFunction(LegoU32 p_originalAddress);
 
 // STUB: LEGORACERS2 0x00410a30
 void StorySession::Reset()
@@ -91,4 +94,38 @@ void StorySession::StartNewGame()
 {
 	ResetForNewGame();
 	g_gameControllerSession->m_selectedMode = 0;
+}
+
+// The credits follow a won race on world 4's fifth track in the story. PS2
+// StoryManager::DoINeedToPlayTheCredits.
+// STUB: LEGORACERS2 0x004117a0
+LegoBool32 StorySession::IsCreditsDue()
+{
+	GameControllerSession* session = g_gameControllerSession;
+	if (session->m_unk0x04 == 0) {
+		return FALSE;
+	}
+	if (session->m_selectedMode != 4) {
+		return FALSE;
+	}
+	if (session->m_track != 5) {
+		return FALSE;
+	}
+	if (g_gameController.m_state != 4) {
+		return FALSE;
+	}
+	GameObject* winner = ((RaceManager*) g_gameController.m_raceManager)->m_winner;
+	if (winner == NULL) {
+		return FALSE;
+	}
+	return ((RaceRacer*) winner)->m_player == 1;
+}
+
+// Story mode: records a player's win (track and world progress, boss and
+// reward unlocks). Only story races (session mode 6) reach it; not
+// recovered yet.
+// STUB: LEGORACERS2 0x00411b10
+void StorySession::RecordRaceResult(GameObject*)
+{
+	ReportUnfinishedFunction(0x00411b10);
 }

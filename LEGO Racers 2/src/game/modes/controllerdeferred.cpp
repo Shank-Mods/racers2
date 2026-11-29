@@ -84,11 +84,6 @@ void __fastcall ResetControllerSelectionWidgets(GameController*, void*)
 {
 	UnfinishedControllerFunction(0x00409550);
 }
-// STUB: LEGORACERS2 0x0040e8e0
-void __fastcall FinishSecondaryRace(void*, void*, LegoU32)
-{
-	UnfinishedControllerFunction(0x0040e8e0);
-}
 // STUB: LEGORACERS2 0x0040eb40
 void __fastcall FUN_0040eb40(GameObject*, void*)
 {
@@ -177,20 +172,4 @@ void __cdecl ExplosionBoulderLifecycleSlot0x3c()
 
 
 
-// Retail 0x0048ffb0. Not annotated: the address is missing from the tracked function
-// inventory (see docs/fork-notes.md).
-void __fastcall WeaponsManagerSlot0x3c(GameObject*, void*, LegoU32, LegoU32)
-{
-	UnfinishedControllerFunction(0x0048ffb0);
-}
-// Stand-ins for every slot of the two dispatch tables embedded in
-// WeaponsManager; they report the retail table address.
-void __fastcall UnfinishedWeaponPickupBandSlot(void*, void*)
-{
-	UnfinishedControllerFunction(0x005341b8);
-}
-void __fastcall UnfinishedWeaponsManagerPartSlot(void*, void*)
-{
-	UnfinishedControllerFunction(0x005341a4);
-}
 

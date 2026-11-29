@@ -11,6 +11,9 @@ struct RendererAuxiliaryResourceRecord;
 // An embedded helper of WeaponsManager with its own dispatch table. Two of
 // them sit at +0x220 (table 0x005341b8) and +0x2f8 (table 0x005341a4); the PS2
 // symbols name slot 0 of the first WeaponPickupBandRenderer::Initialise.
+// Both tables have five slots: +0x00 set up, +0x04 update, +0x08 no-op
+// (0x004038d0), +0x0c draw one pickup (queued as sorted draw kind 4 with the
+// pickup) and +0x10 shut down.
 typedef void(__fastcall* WeaponsManagerPartSlot)(void*, void*);
 struct WeaponsManagerDispatchedPart {
 	// Slot 0 sets the part up and slot 4 (+0x10) shuts it down.
@@ -22,7 +25,9 @@ struct WeaponsManagerDispatchedPart {
 // WeaponPickupBandRenderer; table 0x005341b8.
 struct WeaponPickupBandRenderer {
 	void Initialize();
+	void Shutdown();
 	LegoU32 Update();
+	void Draw(GameObject* p_pickup);
 
 	const WeaponsManagerPartSlot* m_vtable;                // 0x00
 	LegoS32 m_segments;                                    // 0x04
@@ -56,7 +61,9 @@ DECOMP_SIZE_ASSERT(WeaponPickupBandRenderer, 0xd8);
 // name is mapped, so the name is a working one.
 struct BonusPickupRenderer {
 	void Initialize();
+	void Shutdown();
 	LegoU32 Update();
+	void Draw(GameObject* p_pickup);
 
 	const WeaponsManagerPartSlot* m_vtable;            // 0x00
 	LegoS32 m_material;                                // 0x04
@@ -86,8 +93,22 @@ struct WeaponsManager : GameObject {
 	void DestroyAllWeapons();
 	void AddActiveWeapon(GameObject* p_weapon, void* p_owner);
 	void RemoveActiveWeapon(GameObject* p_weapon, void* p_owner);
+	void ProcessMessage(const CharBuffer24* p_name, void* p_value);
+	LegoU32 GiveRacerRandomWeapon(void* p_racer);
+	LegoU32 GiveRacerWeapon(void* p_racer, LegoS32 p_kind);
+	GameObject* FindRacerWeapon(void* p_racer);
+	LegoU32 PickRandomWeaponForRacer(void* p_racer);
+	void GiveWeaponOfKind(void* p_racer, LegoS32 p_kind);
+	void GetWeaponChances(LegoFloat* p_chances, void* p_racer);
 
-	LegoS32 m_weaponCount;                      // 0x58
+	// The value of "PLAYER WANTS WEAPON" (racer, pickup) and of "PLAYER
+	// DEMANDS WEAPON" (racer, weapon kind in the second word).
+	struct WeaponRequest {
+		void* m_racer;        // 0x00
+		GameObject* m_pickup; // 0x04
+	};
+
+	LegoS32 m_weaponCount;                     // 0x58
 	GameObject* m_weapons[0x50];                // 0x5c, extent inferred from the next known field
 	LegoS32 m_activeCount;                      // 0x19c
 	struct ActiveWeapon {

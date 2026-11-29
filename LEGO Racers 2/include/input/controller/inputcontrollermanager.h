@@ -8,6 +8,7 @@
 #include <stddef.h>
 
 class InputControllerManager;
+struct CharBuffer128;
 
 struct ControllerManagerDispatch {
 	typedef LegoBool32(__fastcall* Initialize)(InputControllerManager*, void*);
@@ -62,6 +63,8 @@ public:
 	void StopPolling();
 	HANDLE AcquirePollMutex();
 	void ReleasePollMutex(HANDLE p_mutex);
+	void SaveControlData(LegoU32 p_unused, const CharBuffer128* p_path);
+	void LoadControlData(LegoU32 p_unused, const CharBuffer128* p_path);
 
 	const ControllerManagerDispatch* m_vtable; // 0x00
 	LegoS32 m_currentFrame;                    // 0x04

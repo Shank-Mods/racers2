@@ -19,12 +19,6 @@ void __fastcall RestartSecondaryBattle(void*, void*)
 	FailDeferredSecondaryPath("RestartSecondaryBattle (original 00406930)");
 }
 
-// STUB: LEGORACERS2 0x0040e830
-void __fastcall RestartSecondaryRace(void*, void*, LegoU32)
-{
-	FailDeferredSecondaryPath("RestartSecondaryRace (original 0040e830)");
-}
-
 // STUB: LEGORACERS2 0x0040e870
 void __fastcall StartSecondarySessionRace(void*, void*, LegoU32, LegoU32, LegoU32)
 {

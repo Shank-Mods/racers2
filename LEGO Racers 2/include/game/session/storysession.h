@@ -27,6 +27,8 @@ struct StorySession {
 	void ResetForNewGame();
 	void UpdateSessionScale();
 	void StartNewGame();
+	LegoBool32 IsCreditsDue();
+	void RecordRaceResult(GameObject* p_winner);
 
 	LegoU32 m_active;                   // +0x0000, Reset sets 1
 	LegoS32 m_playerCount;              // +0x0004

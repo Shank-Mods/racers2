@@ -13,12 +13,6 @@ static void FailDeferredNetworkPath(const LegoChar* p_name)
 	ExitProcess(1);
 }
 
-// STUB: LEGORACERS2 0x00449640
-void __fastcall SetNetworkRacerState(void*, void*, LegoU32)
-{
-	FailDeferredNetworkPath("SetNetworkRacerState (original 00449640)");
-}
-
 // STUB: LEGORACERS2 0x004940c0
 void __fastcall SendNetworkPlayerCar(NetworkAppLayer*, void*, LegoS32)
 {
