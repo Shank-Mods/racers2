@@ -457,9 +457,20 @@ Roughly from smallest to largest:
   transform only when the owner has a model binding (`+0x48`), as retail
   does. Without the check the Xalax ground crashed in its constructor. The
   fix was checked on Sandy Bay only (the demo picks its track at random).
-- Next stop (2026-11-28): Sandy Bay stops at "Unknown object class name
-  'cWaterFall'". Names sorting before "cAISection" would still crash in the
-  lookup instead.
+- Waterfall, stage one (`src/scene/effects/waterfall.cpp`, "cWaterFall",
+  0x4dc bytes, table `0x005368fc`, PS2 WaterFall): construction, setup
+  (smoke and droplet textures, the named model and edge objects), shutdown,
+  `FreeParticles` (`0x004ce640`, exact) and the update's outline. Guards:
+  `FindWaterfallEdges` (`0x004ce7a0`, 2 KB, called by setup), the model
+  update and particle routines (`0x004cef80`-`0x004cfb80`) and the draw
+  slots (`0x004cfc00`, `0x004cfcf0`).
+- Approach for big track classes: register them with construction and
+  setup outlines and leave the heavy internals as guards. All objects are
+  created before any is set up, so the guards only stop the game once every
+  class on the track is registered; then they come up one at a time.
+- Next stop (2026-11-28): the idle demo picked the Arctic track; it stops
+  at "Unknown object class name 'cPatch'". Names sorting before
+  "cAISection" would still crash in the lookup instead.
 - `tools/fork/catch_crash.py` attaches to the running game as a debugger and
   writes `%TEMP%\lr2-crash.log` (fault address, registers, stack) on the
   first access violation in the game's code; `resolve_stack.py` names it. Use
