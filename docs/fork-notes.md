@@ -508,10 +508,41 @@ Roughly from smallest to largest:
   Construction, setup (loads both scripts) and shutdown are drafted; the
   update only goes past its outer checks in the foyer, where it is a guard,
   as are Activate (`0x0047ec70`) and the prompt drawing (`0x0047ed20`).
-- Next stop (2026-11-28): Adventurers stops at "Unknown object class name
-  'cGoldenBrick'". Xalax, Mars and Arctic were each seen getting further
-  than before but have not all been rerun after the last type. Names sorting
-  before "cAISection" would still crash in the lookup instead.
+- The rest of the Xalax track types (2026-11-29), drafted from the
+  disassembly:
+  - `src/game/world/trackpickups.cpp`: "cGoldenBrick", "cBonusVortex",
+    "cWeaponPickup", plus the story-manager and weapons-manager helpers they
+    call (`0x004111b0`, `0x00411230`, `0x004112b0`, `0x004900a0`,
+    `0x004911e0`). A drawn weapon pickup still reaches the pickup band
+    renderer slot `0x00491040`, which is a guard. "HIT A PICKUP" has no
+    receiver yet, so pickups are never taken.
+  - `src/game/world/checkpoints.cpp`: "cCheckPoint", "cCheckPointSupervisor"
+    (with the lap timer manager and timers it creates), "cMapMarker",
+    "cThePits". Only the supervisor's debug draw (`0x004bc860`) is a guard.
+    Laps only count once the race manager adds racers (`0x004bc5a0`, called
+    from `0x00448e14`) and runs its update (`0x0040bb20`, still a guard).
+    Factory slot +0x08 (`0x004ba110`) uses GetFileStorageMode: identical
+    bytes, and pointing at the other copy makes the linker fold away
+    `0x0049ada0`'s symbol.
+  - `src/scene/scripts/foyersceneaudiotarget.cpp`: "cCinematicCamera" is the
+    existing FoyerSceneAudioTarget; only the registration was missing.
+  - `src/scene/objects/thrustermobile.cpp` ("cThrusterMobile", plus
+    EffectFlares add `0x00477170`) and `src/scene/effects/steampoint.cpp`
+    ("cSteamPoint").
+  - `src/scene/effects/lightning.cpp` ("cLightning"),
+    `src/scene/effects/flarecircle.cpp` ("cFlareCircle", plus EffectFlares
+    remove `0x00477350`), `src/scene/lighting/spotlightobjects.cpp`
+    ("cModelAndSpotLight", "cSpotLightLinker"). The plain spot light's table
+    gained its 21st slot (`0x004ffd40`, set direction), which the linker
+    calls.
+- Sandy Bay (demo scene 0) asks for 37 classes; beyond Xalax's it needs
+  "cFireWork" (4), "cSunFlare" (1) and "cSea" (1). Counted with a one-off
+  logging build. The demo scenes are 0 Sandy Bay ... 4 Xalax
+  (`controllerstartupscene.cpp`, `m_demoIndex`).
+- Next stop (2026-11-29): with every Xalax class registered, loading stops
+  in the terrain reader at the guard for CreateMip4Accels (`0x004c9fa0`).
+  Names sorting before "cAISection" would still crash in the lookup
+  instead.
 - `tools/fork/catch_crash.py` attaches to the running game as a debugger and
   writes `%TEMP%\lr2-crash.log` (fault address, registers, stack) on the
   first access violation in the game's code; `resolve_stack.py` names it. Use

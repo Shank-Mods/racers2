@@ -56,9 +56,21 @@ static void CopyLightColors(GameLightProperties* p_properties, const GameLightTe
 
 static void __fastcall InitializeSpotLight(GameObject* p_object, void*);
 
+// Retail 0x004ffd40 (slot +0x50; inside the inventory entry at 0x004ffc10):
+// sets the direction. The spot light linker turns a light through it.
+static void __fastcall SetSpotLightDirection(GameObject* p_object, void*, const Vector3* p_direction)
+{
+	((GameSpotLight*) p_object)->m_direction = *p_direction;
+}
+
+struct SpotLightDispatch {
+	GameObjectDispatchView m_base;
+	void(__fastcall* m_setDirection)(GameObject*, void*, const Vector3*);
+};
+
 // Retail table 0x00537364.
-static const GameObjectDispatchView g_spotLightDispatch = {
-	&DestroySecondaryDirectionalLight,
+static const SpotLightDispatch g_spotLightDispatch = {
+	{&DestroySecondaryDirectionalLight,
 	&GameObjectBaseApplyChildTransform,
 	&GameObjectBaseNoOp,
 	&GameObjectBaseNoOp,
@@ -77,7 +89,8 @@ static const GameObjectDispatchView g_spotLightDispatch = {
 	&GameObjectBaseZero,
 	&GameObjectBaseZeroTwoArguments,
 	&GameObjectBaseUpdateRegion,
-	&GameObjectBaseNoOpOneArgument
+	&GameObjectBaseNoOpOneArgument},
+	&SetSpotLightDirection
 };
 
 static const LegoChar* __fastcall GetLightFactoryClassName(GameObjectFactoryEntry* p_factory, void*)
@@ -150,7 +163,7 @@ static GameObject* __fastcall ConstructSpotLight(GameObjectFactoryEntry*, void*,
 	light->m_theta = source->m_theta;
 	light->m_phi = source->m_phi;
 	light->m_falloff = source->m_falloff;
-	light->m_vtable = &g_spotLightDispatch;
+	light->m_vtable = &g_spotLightDispatch.m_base;
 	light->m_direction.Normalize();
 	return light;
 }

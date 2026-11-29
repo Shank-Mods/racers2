@@ -2,6 +2,7 @@
 
 #include "frontend/foyer/controllerfoyertaskmanager.h"
 #include "game/objects/gameobjectdispatch.h"
+#include "game/objects/gameobjectfactoryregistry.h"
 #include "math/matrix3.h"
 #include "math/quaternion.h"
 #include "math/spline.h"
@@ -269,3 +270,43 @@ struct FoyerSceneAudioTargetStartup {
 	FoyerSceneAudioTargetStartup() { InitializeStaticFoyerSceneAudioTarget(); }
 };
 static FoyerSceneAudioTargetStartup g_foyerSceneAudioTargetStartup;
+
+// The track's cinematic camera points ("cCinematicCamera"; PS2 CinematicCamera)
+// are this object. The setup registers the point with the cinematic director
+// (GetControllerTaskManager) unless the record says otherwise, and binds the
+// optional "cine_spline<n>" / "cine_track<n>" splines.
+static const LegoChar* __fastcall GetCinematicCameraFactoryClassName(GameObjectFactoryEntry* p_factory, void*)
+{
+	return p_factory->m_className.m_data;
+}
+
+// Retail 0x0045b220 (factory slot +0x04; inside the inventory entry at 0x0045b200).
+static GameObject* __fastcall ConstructCinematicCamera(
+	GameObjectFactoryEntry*,
+	void*,
+	LegoU32,
+	GameObjectTemplate* p_template
+)
+{
+	void* storage = AllocateHeapMemory(sizeof(FoyerSceneAudioTarget));
+	if (storage == NULL) {
+		return NULL;
+	}
+	return new (storage) FoyerSceneAudioTarget((FoyerSceneTargetTemplate*) p_template);
+}
+
+// Retail table 0x005322f0.
+static const GameObjectFactoryDispatch g_cinematicCameraFactoryDispatch = {
+	&GetCinematicCameraFactoryClassName,
+	&ConstructCinematicCamera,
+	(LegoU32(__fastcall*)(GameObjectFactoryEntry*, void*)) &GameObjectBaseZero,
+	&GameObjectFactoryReturnZeroForFourArguments
+};
+
+struct CinematicCameraFactoryRegistration : GameObjectFactoryEntry {
+	CinematicCameraFactoryRegistration() : GameObjectFactoryEntry("cCinematicCamera") { m_vtable = &g_cinematicCameraFactoryDispatch; }
+};
+
+// Registered by the static initializer at 0x0045b200.
+// GLOBAL: LEGORACERS2 0x0056f868
+static CinematicCameraFactoryRegistration g_cinematicCameraFactoryRegistration;

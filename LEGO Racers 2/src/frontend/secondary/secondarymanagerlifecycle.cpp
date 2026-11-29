@@ -4338,7 +4338,7 @@ void __fastcall ReleaseSecondaryModelResources(void* p_object, void*)
 }
 
 // STUB: LEGORACERS2 0x00439b50
-static void __fastcall SetSecondaryObjectEnabled(GameObject* p_object, void*, LegoU32 p_enabled)
+void __fastcall SetSecondaryObjectEnabled(GameObject* p_object, void*, LegoU32 p_enabled)
 {
 	LegoU32 disabled = p_enabled == 0;
 	if (((p_object->m_flags >> 1) & 1) != disabled) {
@@ -4356,7 +4356,7 @@ static void __fastcall SetSecondaryObjectEnabled(GameObject* p_object, void*, Le
 }
 
 // STUB: LEGORACERS2 0x0043c140
-static void __fastcall SetSecondaryBonusObjectState(GameObject* p_object, void*, LegoU32 p_show)
+void __fastcall SetSecondaryBonusObjectState(GameObject* p_object, void*, LegoU32 p_show)
 {
 	LegoU8* object = (LegoU8*) p_object;
 	if (p_show != 0) {

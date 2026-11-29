@@ -14,6 +14,19 @@ void __fastcall CarDisplayLifecycleCopyTargetData(void*, void*, LegoU32*, LegoU3
 void* __fastcall DestroyCarDisplayBaseTransform(void*, void*, LegoU32);
 void __fastcall CarDisplayModelRemove(GameObject*, void*);
 
+// The placed model object (0xb4 bytes: GameObject plus its transform target at
+// 0x58) that track objects such as checkpoints and the pits derive from.
+struct CarDisplayModelObject;
+CarDisplayModelObject* __fastcall ConstructCarDisplayModelObject(
+	CarDisplayModelObject*,
+	void*,
+	LegoU32,
+	GameObjectTemplate*
+);
+void __fastcall DestructCarDisplayModelObject(GameObject*, void*);
+GameObject* __fastcall CarDisplayModelDestroy(GameObject*, void*, LegoU32);
+void __fastcall CarDisplayModelInitialize(GameObject*, void*);
+
 GameObject* __fastcall ConstructCarDisplayIndexedRecordOwner(void*, void*, LegoU32, GameObjectTemplate*);
 
 // Observed storage used by the menu preview. The nine groups each hold four

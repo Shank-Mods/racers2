@@ -195,16 +195,16 @@ static void __fastcall CarDisplayNameInitialize(GameObject*, void*);
 static LegoU32 __fastcall CarDisplayNameUpdate(GameObject*, void*, LegoU32);
 static void __fastcall CarDisplayNameRemove(GameObject*, void*);
 static void __fastcall CarDisplayNameDraw(GameObject*, void*);
-static GameObject* __fastcall CarDisplayModelDestroy(GameObject*, void*, LegoU32);
-static void __fastcall CarDisplayModelInitialize(GameObject*, void*);
+GameObject* __fastcall CarDisplayModelDestroy(GameObject*, void*, LegoU32);
+void __fastcall CarDisplayModelInitialize(GameObject*, void*);
 void __fastcall CarDisplayModelRemove(GameObject*, void*);
-static CarDisplayModelObject* __fastcall ConstructCarDisplayModelObject(
+CarDisplayModelObject* __fastcall ConstructCarDisplayModelObject(
 	CarDisplayModelObject*,
 	void*,
 	LegoU32,
 	GameObjectTemplate*
 );
-static void __fastcall DestructCarDisplayModelObject(GameObject*, void*);
+void __fastcall DestructCarDisplayModelObject(GameObject*, void*);
 void* __fastcall DestroyCarDisplayBaseTransform(void*, void*, LegoU32);
 namespace
 {
@@ -821,7 +821,7 @@ static void* __fastcall FindCarDisplayModelResource(
 }
 
 // FUNCTION: LEGORACERS2 0x004391c0
-static GameObject* __fastcall CarDisplayModelDestroy(GameObject* p_object, void*, LegoU32 p_flags)
+GameObject* __fastcall CarDisplayModelDestroy(GameObject* p_object, void*, LegoU32 p_flags)
 {
 	DestructCarDisplayModelObject(p_object, NULL);
 	if ((p_flags & 1) != 0) {
@@ -1112,7 +1112,7 @@ void __fastcall ApplyCarDisplayChoice(
 }
 
 // STUB: LEGORACERS2 0x004a3cd0
-static CarDisplayModelObject* __fastcall ConstructCarDisplayModelObject(
+CarDisplayModelObject* __fastcall ConstructCarDisplayModelObject(
 	CarDisplayModelObject* p_object,
 	void*,
 	LegoU32 p_type,
@@ -1144,7 +1144,7 @@ static CarDisplayModelObject* __fastcall ConstructCarDisplayModelObject(
 }
 
 // STUB: LEGORACERS2 0x004a3db0
-static void __fastcall DestructCarDisplayModelObject(GameObject* p_object, void*)
+void __fastcall DestructCarDisplayModelObject(GameObject* p_object, void*)
 {
 	p_object->m_vtable = &g_carDisplayModelObjectDispatch;
 	CarDisplayTransformTarget* target = &((CarDisplayModelObject*) p_object)->m_transform;
@@ -1155,7 +1155,7 @@ static void __fastcall DestructCarDisplayModelObject(GameObject* p_object, void*
 }
 
 // FUNCTION: LEGORACERS2 0x004a3de0
-static void __fastcall CarDisplayModelInitialize(GameObject* p_object, void* p_edx)
+void __fastcall CarDisplayModelInitialize(GameObject* p_object, void* p_edx)
 {
 	InitializeGameObjectModelBinding((GameObjectModelBinding*) p_object->m_unk0x48, p_edx);
 	p_object->Initialize();
