@@ -125,6 +125,7 @@ LegoU32 __fastcall UpdateBonusGameManager(GameObject*, void*, LegoU32);
 void __fastcall RemoveBonusGameManager(GameObject*, void*);
 LegoU32 __fastcall FoyerManagerGetObjectSize(GameObject*, void*);
 void __fastcall ReleaseBonusGameTextures(GameObject*, void*);
+void __fastcall DrawSandyBonusGame(GameObject*, void*);
 
 // One stop marker per missing slot function; the number is its retail address.
 #define WEAPON_GUARD(p_address)                                                                                \
@@ -150,7 +151,6 @@ WEAPON_GUARD(004984c0)
 WEAPON_GUARD(00498640)
 WEAPON_GUARD(004986b0)
 WEAPON_GUARD(00498720)
-WEAPON_GUARD(00499450)
 #undef WEAPON_GUARD
 
 // Slot +0x50 of each object table returns the class's size in bytes.
@@ -484,7 +484,7 @@ static const WeaponSlotOverride g_weaponBonusSandyObjectOverrides[] = {
 	{0x10, (void*) &InitializeBonusGameManager}, // 0x00496860
 	{0x18, (void*) &UpdateBonusGameManager}, // 0x00496e70
 	{0x1c, (void*) &RemoveBonusGameManager}, // 0x00496e10
-	{0x30, (void*) &WeaponGuard_00499450}, // 0x00499450
+	{0x30, (void*) &DrawSandyBonusGame}, // 0x00499450
 	{0x50, (void*) &FoyerManagerGetObjectSize}, // 0x004954a0
 	{0x54, (void*) &WeaponGuard_00498640}, // 0x00498640
 	{0x58, (void*) &WeaponGuard_004986b0}, // 0x004986b0

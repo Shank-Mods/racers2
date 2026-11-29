@@ -339,8 +339,9 @@ void __fastcall RenderDeferredResource(DisplayRenderer* p_renderer, void*, void*
 	((RendererIndexBufferDispatch*) indexBuffer->m_vtable)->m_setBufferPolicy(indexBuffer, NULL, 1);
 
 	for (LegoS32 itemIndex = 0; itemIndex < (LegoS32) p_renderer->m_resourceWorkList->m_count; ++itemIndex) {
-		LegoU8* item =
-			(LegoU8*) p_renderer->m_resourceWorkList->m_elements + p_renderer->m_resourceWorkList->m_stride * itemIndex;
+		// The list holds pointers to the shadow-receiving objects (the ground).
+		LegoU8* item = *(LegoU8**) ((LegoU8*) p_renderer->m_resourceWorkList->m_elements +
+									 p_renderer->m_resourceWorkList->m_stride * itemIndex);
 		void* itemGeometry = *(void**) (item + 0x54);
 		typedef Vector3*(__fastcall * GetItemVector)(void*, void*);
 		typedef LegoFloat*(__fastcall * GetItemMatrix)(void*, void*);

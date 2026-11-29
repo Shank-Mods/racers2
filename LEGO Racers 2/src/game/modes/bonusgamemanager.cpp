@@ -6,10 +6,14 @@
 #include "game/weapons/weaponcommon.h"
 #include "game/weapons/weapontables.h"
 #include "memory/memoryheap.h"
+#include "physics/dynamics/physicallifecycle.h"
 #include "render/core/renderer.h"
 #include "render/fonts/bitmapfontset.h"
+#include "scene/effects/controllersceneobject.h"
 
 #include <new.h>
+
+LegoS32 __fastcall GetModelPointSortKey(DisplayRenderer*, void*, const Vector3*); // 4bdf00
 
 // The bonus game manager (PS2 BonusGameManager), stored in GameController
 // +0xbc. One class per world; they share the base setup below and differ in
@@ -288,4 +292,25 @@ GameObject* ConstructSandyBonusGame(void* p_storage, void*)
 	BonusField<const LegoChar*>(manager, 0xdc) = NULL;
 	BonusField<LegoS32>(manager, 0x204) = -1;
 	return manager;
+}
+// The sandy bonus game's draw slot (+0x30): while a target is marked (+0x204,
+// an index into the targets from +0x98), the controller scene's marker is
+// placed 3 units above it and queued in the ordered draw list.
+// Retail 0x00499450 (not in the function inventory).
+void __fastcall DrawSandyBonusGame(GameObject* p_manager, void*)
+{
+	LegoS32 target = BonusField<LegoS32>(p_manager, 0x204);
+	if (target == -1) {
+		return;
+	}
+	GameObject* object = BonusField<GameObject*>(p_manager, 0x98 + target * 4);
+	PhysicalLifecycleState* state = (PhysicalLifecycleState*) object->m_lifecycle0x54;
+	Vector3 position = *state->GetTransformDispatch()->m_position(state, NULL);
+	position.m_y = 3.0f + position.m_y;
+	LegoU8* marker = (LegoU8*) ((ControllerSceneObject*) GetControllerSceneObject())->m_secondaryObject;
+	*(Vector3*) (marker + 0x10) = position;
+	LegoS32 sortKey = GetModelPointSortKey(g_displayRenderer, NULL, &position);
+	typedef void(__fastcall * Insert)(RendererLookupTableState*, void*, LegoU32, LegoU32, void*, LegoS32);
+	RendererLookupTableState* queue = g_displayRenderer->m_drawLookupTables[1];
+	DecompThiscallVoid((const Insert*) queue->m_vtable, queue, 2, 0, (void*) marker, sortKey);
 }

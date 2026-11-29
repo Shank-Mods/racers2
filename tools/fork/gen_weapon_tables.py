@@ -117,6 +117,7 @@ RECOVERED = {
     # world) only restore their class's table before ~GameObject, so they map to
     # the shared GameObjectBaseDestroy.
     0x00496E10: ("void __fastcall RemoveBonusGameManager(GameObject*, void*);", "(void*) &RemoveBonusGameManager"),
+    0x00499450: ("void __fastcall DrawSandyBonusGame(GameObject*, void*);", "(void*) &DrawSandyBonusGame"),
     0x00498070: ("void __fastcall ReleaseBonusGameTextures(GameObject*, void*);", "(void*) &ReleaseBonusGameTextures"),
     0x00496730: ("", "(void*) &GameObjectBaseDestroy"),
     0x004954C0: ("", "(void*) &GameObjectBaseDestroy"),
