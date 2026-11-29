@@ -472,6 +472,7 @@ LEGO Racers 2/src/game/weapons/weapontables.cpp
 LEGO Racers 2/src/game/weapons/weaponclasses.cpp
 LEGO Racers 2/src/game/weapons/weaponthunderball.cpp
 LEGO Racers 2/src/game/weapons/weaponcorkscrew.cpp
+LEGO Racers 2/src/game/weapons/weaponbloodhound.cpp
 LEGO Racers 2/src/game/weapons/weaponslizer.cpp
 LEGO Racers 2/src/physics/collision/collisionshapes.cpp
 LEGO Racers 2/src/audio/sources/collisionsfxmanager.cpp
