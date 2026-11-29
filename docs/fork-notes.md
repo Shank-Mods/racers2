@@ -392,9 +392,26 @@ Roughly from smallest to largest:
   scenery reuses that code.
 - The idle demo picks its track at random: Xalax and Sandy Bay have both
   appeared.
-- Next stop (2026-11-28): with the scenery registered, the Sandy Bay loading
-  screen shows "Unknown object class name 'cWaterSheet'". Names sorting
-  before "cAISection" would still crash in the lookup instead.
+- Water surface (`src/scene/effects/watersheet.cpp`, "cWaterSheet", type 9,
+  0x3a8 bytes, table `0x005370f4`): a grid of cells (height, speed) that wraps
+  at its edges. Columns and rows are saved as exponents (2^(n+3), rows + 1),
+  moved one step by the renderer's texture quality (`+0x4d0`: 3 or less
+  smaller, above 9 larger). The update (`0x004f78b0`) pulls each cell's speed
+  toward its four neighbours, damps it, and moves all heights by speed less
+  the mean; a ripple (`0x004f7690`) pushes a 3 x 3 patch down near one edge
+  every `m_rippleInterval` frames. Setup builds strip index buffers for four
+  detail levels (`0x004bdf80`), the vertex buffer and draw packet, the
+  textures (an optional cube texture for reflections), then runs the update
+  once per simulation frame for one second. Draw (`0x004f8050`) picks the
+  detail level by camera distance in radii and draws now or queues on the
+  sorted list (translucent material); `0x004f81d0` renders. The factory's
+  record converter (`0x004f82c0`, editor path) is a guard. Everything is a
+  behavioural draft (20-87%); none of it has been seen on screen yet.
+- `IsPointWithinGameObjectView` (`0x004aa730`) is no longer static.
+- Next stop (2026-11-28): with the water registered, the Sandy Bay loading
+  screen shows "Unknown object class name 'cGeneralMobile'" (moving
+  scenery). Names sorting before "cAISection" would still crash in the
+  lookup instead.
 - `tools/fork/catch_crash.py` attaches to the running game as a debugger and
   writes `%TEMP%\lr2-crash.log` (fault address, registers, stack) on the
   first access violation in the game's code; `resolve_stack.py` names it. Use

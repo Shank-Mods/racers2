@@ -146,7 +146,7 @@ struct GameObjectRenderPlane {
 DECOMP_SIZE_ASSERT(GameObjectRenderPlane, 0x18);
 
 LegoFloat __fastcall GetGameObjectViewDepth(void* p_camera, void*, const Vector3* p_point);
-static LegoBool32 __fastcall IsPointWithinGameObjectView(
+LegoBool32 __fastcall IsPointWithinGameObjectView(
 	void* p_volume,
 	void*,
 	const Vector3* p_point,
@@ -615,7 +615,7 @@ LegoBool32 GameObject::IsVisible()
 }
 
 // STUB: LEGORACERS2 0x004aa730
-static LegoBool32 __fastcall IsPointWithinGameObjectView(
+LegoBool32 __fastcall IsPointWithinGameObjectView(
 	void* p_volume,
 	void*,
 	const Vector3* p_point,
