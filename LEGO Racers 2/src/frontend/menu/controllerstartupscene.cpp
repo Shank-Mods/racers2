@@ -1,7 +1,9 @@
 #include "core/application/commandline.h"
+#include "core/runtime/startup.h"
 #include "frontend/foyer/foyermanager.h"
 #include "frontend/overlay/globaloverlaymanager.h"
 #include "frontend/secondary/secondarymanager.h"
+#include "frontend/secondary/secondarymenuactions.h"
 #include "game/controller/gamecontrollerconfig.h"
 #include "game/controller/gamecontrollerinitialization.h"
 #include "game/objects/gameobjectdispatch.h"
@@ -50,6 +52,68 @@ static void ApplyTestDemoOption(ControllerStartupScene* p_scene)
 		value[1] == '\0') {
 		p_scene->m_demoIndex = value[0] - '0';
 	}
+}
+
+// Fork test option, not in retail: "/race" starts a one-player single race
+// for the keyboard player about a second after the main menu appears, and
+// "/race N" picks world N (numbered as for "/demo"; default 0, Sandy Bay).
+// Retail's own "/track T", "/racers N" and "/cars N" options still apply.
+// It fires once: back on the main menu the game behaves as retail. Without
+// "/race" nothing changes.
+static LegoBool32 g_testRacePending = FALSE;
+static LegoS32 g_testRaceWorld = 0;
+
+// The command line search matches substrings, so skip retail's "/racers".
+static LegoChar* FindTestRaceOption()
+{
+	LegoChar* text = g_commandLine;
+	for (;;) {
+		LegoChar* found = FUN_004b49e0(text, (LegoChar*) "/race");
+		if (found == NULL) {
+			return NULL;
+		}
+		if (found[5] == '\0' || found[5] == ' ') {
+			return found;
+		}
+		text = found + 5;
+	}
+}
+
+static void ApplyTestRaceOption()
+{
+	LegoChar* option = FindTestRaceOption();
+	if (option == NULL) {
+		return;
+	}
+	g_testRacePending = TRUE;
+	if (option[5] == ' ' && option[6] >= '0' && option[6] <= '4' && (option[7] == '\0' || option[7] == ' ')) {
+		g_testRaceWorld = option[6] - '0';
+	}
+}
+
+// What the menus leave in the session for 1 Player > Single Race > world >
+// first track > go (ApplyMenuConfirmAction 0x00420d30, menu actions 2, 0x1b
+// and 0x1c). The racer count, laps, the human player's slot and keyboard
+// bindings, the computer racers, their characters and cars are then filled
+// in by PrepareSecondarySessionPlayers (0x00428650), as for a menu race; the
+// player keeps the default driver and car set up at start-up (0x0040ac30).
+// The hand-over to the race is the attract demo's (0x00406ce0).
+static LegoBool32 StartTestRaceOption(ControllerStartupScene* p_scene)
+{
+	if (g_testRacePending == FALSE) {
+		return FALSE;
+	}
+	g_testRacePending = FALSE;
+	DisableSecondaryInactivityTimer(p_scene, NULL); // as when a menu key is pressed: no attract demo
+	GameControllerSession* session = GetGameControllerSession();
+	session->m_unk0x04 = 0;                    // not Adventure
+	session->m_unk0x00 = 0;                    // one player (menu action 2)
+	session->m_mode = 0;                       // single race (1 Player menu, option 1)
+	session->m_selectedMode = g_testRaceWorld; // world (menu action 0x1b)
+	session->m_track = 1;                      // first track (menu action 0x1c stores choice + 1)
+	((SecondaryManager*) g_gameController.m_secondaryManager)->ReturnToController(1);
+	BeginMenuTransition(g_gameController.m_menuManager, NULL, 1);
+	return TRUE;
 }
 // Retail52f4c0, all20objectslots; thereisnoallocation-sizecallback.
 extern const GameObjectDispatchView g_controllerStartupSceneDispatch = {
@@ -100,6 +164,7 @@ ControllerStartupScene::ControllerStartupScene() : GameObject(0x900, &g_controll
 	SystemClock* clock = GetSystemClock();
 	m_demoIndex = (LegoS32) clock->m_vtable->m_readMilliseconds() % 5;
 	ApplyTestDemoOption(this);
+	ApplyTestRaceOption();
 }
 GameObject* __fastcall ConstructControllerStartupScene(void* p_storage, void*)
 {
@@ -141,11 +206,11 @@ static LegoU32 __fastcall UpdateControllerStartupScene(GameObject* p_object, voi
 // STUB: LEGORACERS2 0x00406b80
 static LegoU32 __fastcall CountDownControllerAttractMode(ControllerStartupScene* p_scene, void*, LegoFloat p_delta)
 {
-	if (g_testDemoImmediate != FALSE && p_scene->m_countdown > g_testDemoDelaySeconds) {
-		p_scene->m_countdown = g_testDemoDelaySeconds; // fork test option "/demo", see ApplyTestDemoOption
+	if ((g_testDemoImmediate != FALSE || g_testRacePending != FALSE) && p_scene->m_countdown > g_testDemoDelaySeconds) {
+		p_scene->m_countdown = g_testDemoDelaySeconds; // fork test options "/demo" and "/race", see above
 	}
 	p_scene->m_countdown -= p_delta;
-	if (!(p_scene->m_countdown >= 0.0f)) {
+	if (!(p_scene->m_countdown >= 0.0f) && StartTestRaceOption(p_scene) == FALSE) {
 		AdvanceControllerAttractMode(p_scene, NULL);
 	}
 	return 1;

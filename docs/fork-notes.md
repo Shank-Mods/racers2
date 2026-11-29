@@ -139,6 +139,44 @@ the Xalax race is on screen about 15 s after launch. Without `/demo` the game
 behaves as retail (random scene, 45 s idle). The hook in
 CountDownControllerAttractMode (`0x00406b80`) costs that draft some similarity.
 
+`/race` (same file, also fork scaffolding) skips the menus and starts a
+1-player single race for the keyboard player about 1 s after the main menu
+appears; `/race N` picks world N, numbered as for `/demo` (default 0, Sandy
+Bay), and the race is on the world's first track. `quick_test.py --race 4`
+passes it. It fires once: after the race the menus behave as retail. Retail's
+own options still apply: `/track T` (track 1-5; Sandy Bay has 4), `/racers N`
+(any count) and `/cars N` (4, 6 or 8). The option finds `/race` followed by
+a space or the end of the line, so retail's `/racers` does not trigger it.
+
+It leaves the session as the menus do for 1 Player > Single Race > world >
+first track (`ApplyMenuConfirmAction` `0x00420d30`; the 1 Player menu's
+options are 0 Adventure, 1 mode 0, 2 mode -1, 3 mode 5, 4 mode 4):
+`m_unk0x04` 0 (not Adventure), `m_unk0x00` 0 (one player), `m_mode` 0,
+`m_selectedMode` the world, `m_track` 1. Then it hands over exactly as the
+attract demo does (`ReturnToController(1)`, `BeginMenuTransition(1)`). The
+menus' own route ends with menu result 1, which calls `ReturnToController(0)`
+(menu background left on). The attract demo differs only in `m_mode` 8:
+PrepareSecondarySessionPlayers (`0x00428650`) then makes 8 racers and no
+human, one lap; the race manager turns the cinematic cameras on and runs its
+attract state (3) instead of the race (2); the pause detector ignores it.
+For mode 0 the same routine makes player 0 the human (`m_unk0x0c` 1, binds the
+first saved control set to controller 0), takes the racer count from the
+settings (4/6/8) and the laps from the settings' per-track table. The player
+keeps the start-up default (`0x0040ac30`): police car, character parts
+0/0/0/0, camera 0; the menus' driver and car screens are skipped.
+
+Code only a human race reaches, all drafted (STUB with bodies) but never run:
+the racer's controller hand-over and input (`0x00409fc0`, `0x00448fc0`,
+`0x0044a4f0`), the race HUD attached to the player (`0x00433050`,
+`0x0042f490`, the `racehud.cpp` updates), the car's follow camera
+(`0x00449750` through LegoCar slot +0x44) with cinematics off, the pause
+detector (`0x0040b4e0`) and pause controller, and the end of race (states
+4, 6, 8; results menu 0x29; `FinishSecondaryRace` `0x0040e8e0`). No
+unfinished-function guard sits on it: the golden brick and bonus vortex
+guards in `LegoRacer::ProcessMessage` are story only (those objects do not
+register outside Adventure), as are the Mech/Berg racer types and the
+credits roll.
+
 ## Lessons learned
 
 **Check the whole report, not just your function.** The linker runs with

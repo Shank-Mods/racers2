@@ -1,7 +1,7 @@
 """Run the rebuilt game once and report how the run ended, as fast as possible.
 
     python tools/fork/quick_test.py [--seconds 85] [--shots 10,30,60] [--name run]
-                                    [--isolate DIR] [--keep] [--demo N] [--game-args ARGS]
+                                    [--isolate DIR] [--keep] [--demo N | --race N] [--game-args ARGS]
 
 Launches the rebuilt game the way tools/fork/run_game.ps1 does (through
 Explorer, from the installation folder), attaches as a debugger and watches,
@@ -251,7 +251,12 @@ def main():
                         help='command line for the game, e.g. "/demo 4" (attract demo on Xalax after ~1 s)')
     parser.add_argument("--demo", type=int, choices=range(5), metavar="N",
                         help="shortcut for --game-args '/demo N' (0 Sandy Bay, 1 Arctic, 2 Adventurers, 3 Mars, 4 Xalax)")
+    parser.add_argument("--race", type=int, choices=range(5), metavar="N",
+                        help="shortcut for --game-args '/race N': a 1-player single race on world N, "
+                             "track 1, for the keyboard player (numbered as --demo)")
     args = parser.parse_args()
+    if args.demo is not None and args.race is not None:
+        parser.error("--demo and --race cannot be combined")
     try:
         ctypes.windll.shcore.SetProcessDpiAwareness(2)
     except OSError:
@@ -274,6 +279,8 @@ def main():
     game_args = args.game_args
     if args.demo is not None:
         game_args = (game_args + " /demo %d" % args.demo).strip()
+    if args.race is not None:
+        game_args = (game_args + " /race %d" % args.race).strip()
     launch(temp_dir, game_args)
     pid = None
     while pid is None and time.time() - started < 30:
