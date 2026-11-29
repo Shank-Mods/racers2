@@ -469,6 +469,7 @@ LEGO Racers 2/src/game/weapons/weaponcorkscrew.cpp
 LEGO Racers 2/src/game/weapons/weaponslizer.cpp
 LEGO Racers 2/src/physics/collision/collisionshapes.cpp
 LEGO Racers 2/src/audio/sources/collisionsfxmanager.cpp
+LEGO Racers 2/src/audio/sources/worldsound.cpp
 LEGO Racers 2/src/game/controller/gamecontrollerresourcecallbacks.cpp
 LEGO Racers 2/src/game/save/gamecontrollersaverecords.cpp
 LEGO Racers 2/src/frontend/menu/controllerstartupscene.cpp

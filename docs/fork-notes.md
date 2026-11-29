@@ -438,9 +438,16 @@ Roughly from smallest to largest:
 - `UpdateControllerStartupScene` (`0x00406b30`, an unfinished draft) dropped
   from 41% to 15% with no change to its file: the compiler laid out its
   switch differently. Another build-to-build flip.
-- Next stop (2026-11-28): the idle demo (Sandy Bay) creates the ground and
-  stops at "Unknown object class name 'Sound'". Names sorting before
-  "cAISection" would still crash in the lookup instead.
+- "Sound" (`src/audio/sources/worldsound.cpp`, factory `0x004ff930`, table
+  `0x00537320`) creates no object: the record after the GameObjectTemplate is
+  an AudioSourceTemplate handed to the audio service's add-source slot with
+  no owner, and the factory returns 1, which `LoadWorldLayer` skips.
+- "cWorldProperties" (`0x004a7190`, appended to
+  physicallifecycletransforms.cpp) is a plain object whose construction sets
+  the physics time step from its record (+0x34).
+- Next stop (2026-11-28): Sandy Bay stops at "Unknown object class name
+  'cKillBox'". Names sorting before "cAISection" would still crash in the
+  lookup instead.
 - `tools/fork/catch_crash.py` attaches to the running game as a debugger and
   writes `%TEMP%\lr2-crash.log` (fault address, registers, stack) on the
   first access violation in the game's code; `resolve_stack.py` names it. Use

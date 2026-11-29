@@ -1,5 +1,10 @@
 #include "physics/dynamics/physicallifecycle.h"
 
+#include "game/objects/gameobjectdispatch.h"
+#include "game/objects/gameobjectfactoryregistry.h"
+#include "memory/memoryheap.h"
+
+#include <new.h>
 #include <stdlib.h>
 
 // Keep the retail division; VC6 otherwise replaces /331 with a rounded reciprocal.
@@ -214,3 +219,49 @@ void PhysicalLifecycleState::SetWorldOrientation(const Quaternion* p_orientation
 	m_parentOrientation.m_z = -m_parentOrientation.m_z;
 	m_parentOrientation.MultiplyRight(p_orientation);
 }
+
+// A track's world settings ("cWorldProperties", type 9): a plain object whose
+// construction sets the physics time step from its record (+0x34). Retail
+// table 0x005353ec has the plain table's slots.
+// STUB: LEGORACERS2 0x004a7190
+static GameObject* ConstructWorldProperties(void* p_storage, GameObjectTemplate* p_template)
+{
+	GameObject* object = new (p_storage) GameObject(0x900, p_template, NULL);
+	object->m_vtable = &g_gameObjectBaseDispatch;
+	SetPhysicalLifecycleStep(*(const LegoFloat*) ((const LegoU8*) p_template + 0x34));
+	return object;
+}
+
+static const LegoChar* __fastcall GetWorldPropertiesFactoryClassName(GameObjectFactoryEntry* p_factory, void*)
+{
+	return p_factory->m_className.m_data;
+}
+
+// Retail 0x004a7200 (inside the inventory entry at 0x004a71e0).
+static GameObject* __fastcall ConstructWorldPropertiesFromFactory(GameObjectFactoryEntry*, void*, LegoU32, GameObjectTemplate* p_template)
+{
+	void* storage = AllocateHeapMemory(sizeof(GameObject));
+	if (storage == NULL) {
+		return NULL;
+	}
+	return ConstructWorldProperties(storage, p_template);
+}
+
+// Retail table 0x0053543c.
+static const GameObjectFactoryDispatch g_worldPropertiesFactoryDispatch = {
+	&GetWorldPropertiesFactoryClassName,
+	&ConstructWorldPropertiesFromFactory,
+	(LegoU32(__fastcall*)(GameObjectFactoryEntry*, void*)) &GameObjectBaseZero,
+	&GameObjectFactoryReturnZeroForFourArguments
+};
+
+struct WorldPropertiesFactoryRegistration : GameObjectFactoryEntry {
+	WorldPropertiesFactoryRegistration() : GameObjectFactoryEntry("cWorldProperties")
+	{
+		m_vtable = &g_worldPropertiesFactoryDispatch;
+	}
+};
+
+// Registered by the static initializer at 0x004a71e0.
+// GLOBAL: LEGORACERS2 0x00579148
+static WorldPropertiesFactoryRegistration g_worldPropertiesFactoryRegistration;
