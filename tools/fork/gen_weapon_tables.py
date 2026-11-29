@@ -113,6 +113,17 @@ RECOVERED = {
     ),
     0x00489b60: ("void __fastcall InitializeWeaponShockwave(GameObject*, void*);", "(void*) &InitializeWeaponShockwave"),
     0x00496E70: ("LegoU32 __fastcall UpdateBonusGameManager(GameObject*, void*, LegoU32);", "(void*) &UpdateBonusGameManager"),
+    # Bonus game manager teardown. The six deleting destructors (base and one per
+    # world) only restore their class's table before ~GameObject, so they map to
+    # the shared GameObjectBaseDestroy.
+    0x00496E10: ("void __fastcall RemoveBonusGameManager(GameObject*, void*);", "(void*) &RemoveBonusGameManager"),
+    0x00498070: ("void __fastcall ReleaseBonusGameTextures(GameObject*, void*);", "(void*) &ReleaseBonusGameTextures"),
+    0x00496730: ("", "(void*) &GameObjectBaseDestroy"),
+    0x004954C0: ("", "(void*) &GameObjectBaseDestroy"),
+    0x004956A0: ("", "(void*) &GameObjectBaseDestroy"),
+    0x00498440: ("", "(void*) &GameObjectBaseDestroy"),
+    0x004982E0: ("", "(void*) &GameObjectBaseDestroy"),
+    0x00498610: ("", "(void*) &GameObjectBaseDestroy"),
     # Weapon drafts, 2026-11-29: base, slizer, oilslick, icespikes.
     0x00451BE0: ("void __fastcall CarDisplayModelRemove(GameObject*, void*);", "(void*) &CarDisplayModelRemove"),
     0x004BA130: ("extern void* const g_getSecondaryRenderZero;", "g_getSecondaryRenderZero"),

@@ -6,6 +6,7 @@
 #include "game/weapons/weaponcommon.h"
 #include "game/weapons/weapontables.h"
 #include "memory/memoryheap.h"
+#include "render/core/renderer.h"
 #include "render/fonts/bitmapfontset.h"
 
 #include <new.h>
@@ -185,6 +186,21 @@ void __fastcall InitializeBonusGameManager(GameObject* p_manager, void*)
 	BonusField<LegoU32>(p_manager, 0xf8) = 8;
 }
 
+// PS2 BonusGameManager::ShutDownObject (slot +0x1c): stops the three sounds,
+// frees the score text and the class's textures (slot +0x64).
+// STUB: LEGORACERS2 0x00496e10
+void __fastcall RemoveBonusGameManager(GameObject* p_manager, void*)
+{
+	p_manager->GameObject::Remove();
+	AudioService* audio = GetAudioService(1);
+	audio->m_vtable->m_releaseSource(audio, NULL, BonusField<AudioSourceRecord*>(p_manager, 0xec));
+	audio->m_vtable->m_releaseSource(audio, NULL, BonusField<AudioSourceRecord*>(p_manager, 0xe8));
+	audio->m_vtable->m_releaseSource(audio, NULL, BonusField<AudioSourceRecord*>(p_manager, 0xe4));
+	BonusField<GlobalOverlayRecord*>(p_manager, 0x100)->Release();
+	typedef void(__fastcall * ReleaseTextures)(GameObject*, void*);
+	((ReleaseTextures) ((void* const*) p_manager->m_vtable)[0x64 / 4])(p_manager, NULL);
+}
+
 // The bonus game manager's update slot: runs the current state. Setup leaves
 // the state at 8, so outside a bonus game (every race) it does nothing. The
 // state routines (0 intro 0x004972a0, 1 0x00497300, 2 the manager's slot
@@ -219,6 +235,22 @@ LegoU32 __fastcall UpdateBonusGameManager(GameObject* p_manager, void*, LegoU32)
 void __fastcall SetBonusGameHudObjects(GameObject*, void*, const void*)
 {
 	ReportUnfinishedFunction(0x00497a90);
+}
+
+// Frees the bonus HUD's textures (slot +0x64) once SetBonusGameHudObjects
+// has taken them (+0x128 set).
+// STUB: LEGORACERS2 0x00498070
+void __fastcall ReleaseBonusGameTextures(GameObject* p_manager, void*)
+{
+	if (BonusField<LegoU32>(p_manager, 0x128) == 0) {
+		return;
+	}
+	g_displayRenderer->ReleaseTextureResourceReference(BonusField<LegoS32>(p_manager, 0x14c), 1);
+	g_displayRenderer->ReleaseTextureResourceReference(BonusField<LegoS32>(p_manager, 0x150), 1);
+	g_displayRenderer->ReleaseTextureResourceReference(BonusField<LegoS32>(p_manager, 0x154), 1);
+	g_displayRenderer->ReleaseTextureResourceReference(BonusField<LegoS32>(p_manager, 0x84), 1);
+	g_displayRenderer->ReleaseTextureResourceReference(BonusField<LegoS32>(p_manager, 0x80), 1);
+	g_displayRenderer->ReleaseTextureResourceReference(BonusField<LegoS32>(p_manager, 0x124), 1);
 }
 
 // The bonus HUD's per-frame update (0x00497d20 and the manager's slots

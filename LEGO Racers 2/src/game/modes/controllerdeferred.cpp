@@ -1,5 +1,6 @@
 #include "game/modes/controllerdeferred.h"
 
+#include "audio/service/audioservice.h"
 #include "core/debug/diagnostics.h"
 #include "game/controller/gamecontroller.h"
 #include "game/controller/gamecontrollerinitialization.h"
@@ -8,6 +9,7 @@
 #include "render/device/displayconfig.h"
 #include "render/core/renderer.h"
 #include "render/draw/rendererdrawpacketview.h"
+#include "scene/camera/secondaryrenderowner.h"
 
 #include <stdio.h>
 #include <stdlib.h>
@@ -73,10 +75,39 @@ void __fastcall FinishSecondaryBattle(void*, void*)
 {
 	UnfinishedControllerFunction(0x00406960);
 }
-// STUB: LEGORACERS2 0x004091e0
-void __fastcall RefreshControllerSelection(GameController*, void*)
+// Removes and deletes one of the controller's in-game objects and clears its
+// slot (retail writes this out at each use).
+static void DestroyControllerObject(GameObject** p_slot)
 {
-	UnfinishedControllerFunction(0x004091e0);
+	if (*p_slot == NULL) {
+		return;
+	}
+	(*p_slot)->m_vtable->m_remove(*p_slot, NULL);
+	if (*p_slot != NULL) {
+		(*p_slot)->m_vtable->m_destroy(*p_slot, NULL, 1);
+	}
+	*p_slot = NULL;
+}
+
+void __fastcall ReleaseSecondaryControllerPreview(void*, void*, LegoU32);
+void __fastcall ReleaseSecondaryVoiceResources(void*, void*, LegoS32);
+
+// PS2 GameManager::DestroyInGameManagers: the managers CreateInGameManagers
+// (0x00408bf0) made, the players' face textures and the session's NPCs.
+// STUB: LEGORACERS2 0x004091e0
+void __fastcall RefreshControllerSelection(GameController* p_controller, void*)
+{
+	DestroyControllerObject(&p_controller->m_collisionSfxManager);
+	DestroyControllerObject(&p_controller->m_bonusGameManager);
+	ReleaseSecondaryControllerPreview(
+		g_gameController.m_unk0x90,
+		NULL,
+		(LegoU32) ((LegoU8*) g_gameControllerSession + 0x370)
+	);
+	ReleaseSecondaryVoiceResources(p_controller->m_npcTextManager, NULL, p_controller->m_unk0xe0);
+	DestroyControllerObject(&p_controller->m_brickPool);
+	DestroyControllerObject(&p_controller->m_weaponsManager);
+	DestroyControllerObject(&p_controller->m_effectsManager);
 }
 // Lays the race cameras out for the session's screen split (session +0x1c):
 // 0 one full-screen camera; 1 two cameras one above the other; 2 two cameras
@@ -111,10 +142,23 @@ void __fastcall UpdateControllerScene(GameController* p_controller, void*)
 		(LegoS32) g_displayConfiguration->m_height
 	);
 }
+// PS2 GameManager::DestroyCameras: the three in-game cameras, last first; a
+// camera that is an audio listener is taken off the listener list.
 // STUB: LEGORACERS2 0x00409550
-void __fastcall ResetControllerSelectionWidgets(GameController*, void*)
+void __fastcall ResetControllerSelectionWidgets(GameController* p_controller, void*)
 {
-	UnfinishedControllerFunction(0x00409550);
+	for (LegoS32 index = 2; index >= 0; index--) {
+		SecondaryRenderOwner* camera = (SecondaryRenderOwner*) p_controller->m_cameras[index];
+		if (camera == NULL) {
+			continue;
+		}
+		if (camera->m_unk0x34c != 0) {
+			AudioService* audio = GetAudioService(1);
+			audio->m_vtable->m_removeListener(audio, NULL, (LegoU32) p_controller->m_cameras[index]);
+			camera->m_unk0x34c = 0;
+		}
+		DestroyControllerObject(&p_controller->m_cameras[index]);
+	}
 }
 // The in-game managers created at 0x00408bf0. Their constructors and tables are
 // in effectsmanager.cpp and weaponsmanager.cpp; these are the unrecovered slots.

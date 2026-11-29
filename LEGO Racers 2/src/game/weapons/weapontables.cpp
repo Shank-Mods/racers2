@@ -122,7 +122,9 @@ LegoU32 __fastcall DiskSensorLifecycleCollide(PhysicalLifecycleState*, void*, st
 GameObject* __fastcall DiskSensorLifecycleDestroy(PhysicalLifecycleState*, void*, LegoU32);
 void __fastcall InitializeBonusGameManager(GameObject*, void*);
 LegoU32 __fastcall UpdateBonusGameManager(GameObject*, void*, LegoU32);
+void __fastcall RemoveBonusGameManager(GameObject*, void*);
 LegoU32 __fastcall FoyerManagerGetObjectSize(GameObject*, void*);
+void __fastcall ReleaseBonusGameTextures(GameObject*, void*);
 
 // One stop marker per missing slot function; the number is its retail address.
 #define WEAPON_GUARD(p_address)                                                                                \
@@ -130,29 +132,21 @@ LegoU32 __fastcall FoyerManagerGetObjectSize(GameObject*, void*);
 	{                                                                                                          \
 		ReportUnfinishedFunction(0x##p_address);                                                                 \
 	}
-WEAPON_GUARD(004954c0)
 WEAPON_GUARD(004954f0)
 WEAPON_GUARD(00495540)
 WEAPON_GUARD(00495590)
-WEAPON_GUARD(004956a0)
 WEAPON_GUARD(004956d0)
 WEAPON_GUARD(00495730)
 WEAPON_GUARD(00495780)
-WEAPON_GUARD(00496730)
-WEAPON_GUARD(00496e10)
 WEAPON_GUARD(00496f00)
 WEAPON_GUARD(00497090)
 WEAPON_GUARD(004971d0)
 WEAPON_GUARD(00497f50)
-WEAPON_GUARD(00498070)
-WEAPON_GUARD(004982e0)
 WEAPON_GUARD(00498310)
 WEAPON_GUARD(00498360)
 WEAPON_GUARD(004983b0)
-WEAPON_GUARD(00498440)
 WEAPON_GUARD(00498470)
 WEAPON_GUARD(004984c0)
-WEAPON_GUARD(00498610)
 WEAPON_GUARD(00498640)
 WEAPON_GUARD(004986b0)
 WEAPON_GUARD(00498720)
@@ -469,102 +463,102 @@ PhysicalLifecycleDispatch g_weaponDiskSensorLifecycleDispatch;
 
 // Class BonusGame: object table 0x00534574 (plain GameObject).
 static const WeaponSlotOverride g_weaponBonusGameObjectOverrides[] = {
-	{0x00, (void*) &WeaponGuard_00496730}, // 0x00496730
+	{0x00, (void*) &GameObjectBaseDestroy}, // 0x00496730
 	{0x10, (void*) &InitializeBonusGameManager}, // 0x00496860
 	{0x18, (void*) &UpdateBonusGameManager}, // 0x00496e70
-	{0x1c, (void*) &WeaponGuard_00496e10}, // 0x00496e10
+	{0x1c, (void*) &RemoveBonusGameManager}, // 0x00496e10
 	{0x30, (void*) &GameObjectBaseNoOp}, // 0x004038d0
 	{0x50, (void*) &FoyerManagerGetObjectSize}, // 0x004954a0
 	{0x54, (void*) &WeaponGuard_00496f00}, // 0x00496f00
 	{0x58, (void*) &WeaponGuard_00497090}, // 0x00497090
 	{0x5c, (void*) &WeaponGuard_004971d0}, // 0x004971d0
 	{0x60, (void*) &WeaponGuard_00497f50}, // 0x00497f50
-	{0x64, (void*) &WeaponGuard_00498070}, // 0x00498070
+	{0x64, (void*) &ReleaseBonusGameTextures}, // 0x00498070
 	{0xff, NULL}
 };
 WeaponObjectDispatch g_weaponBonusGameObjectDispatch;
 
 // Class BonusSandy: object table 0x00534780 (plain GameObject).
 static const WeaponSlotOverride g_weaponBonusSandyObjectOverrides[] = {
-	{0x00, (void*) &WeaponGuard_00498610}, // 0x00498610
+	{0x00, (void*) &GameObjectBaseDestroy}, // 0x00498610
 	{0x10, (void*) &InitializeBonusGameManager}, // 0x00496860
 	{0x18, (void*) &UpdateBonusGameManager}, // 0x00496e70
-	{0x1c, (void*) &WeaponGuard_00496e10}, // 0x00496e10
+	{0x1c, (void*) &RemoveBonusGameManager}, // 0x00496e10
 	{0x30, (void*) &WeaponGuard_00499450}, // 0x00499450
 	{0x50, (void*) &FoyerManagerGetObjectSize}, // 0x004954a0
 	{0x54, (void*) &WeaponGuard_00498640}, // 0x00498640
 	{0x58, (void*) &WeaponGuard_004986b0}, // 0x004986b0
 	{0x5c, (void*) &WeaponGuard_004971d0}, // 0x004971d0
 	{0x60, (void*) &WeaponGuard_00498720}, // 0x00498720
-	{0x64, (void*) &WeaponGuard_00498070}, // 0x00498070
+	{0x64, (void*) &ReleaseBonusGameTextures}, // 0x00498070
 	{0xff, NULL}
 };
 WeaponObjectDispatch g_weaponBonusSandyObjectDispatch;
 
 // Class BonusDino: object table 0x00534334 (plain GameObject).
 static const WeaponSlotOverride g_weaponBonusDinoObjectOverrides[] = {
-	{0x00, (void*) &WeaponGuard_004954c0}, // 0x004954c0
+	{0x00, (void*) &GameObjectBaseDestroy}, // 0x004954c0
 	{0x10, (void*) &InitializeBonusGameManager}, // 0x00496860
 	{0x18, (void*) &UpdateBonusGameManager}, // 0x00496e70
-	{0x1c, (void*) &WeaponGuard_00496e10}, // 0x00496e10
+	{0x1c, (void*) &RemoveBonusGameManager}, // 0x00496e10
 	{0x30, (void*) &GameObjectBaseNoOp}, // 0x004038d0
 	{0x50, (void*) &FoyerManagerGetObjectSize}, // 0x004954a0
 	{0x54, (void*) &WeaponGuard_004954f0}, // 0x004954f0
 	{0x58, (void*) &WeaponGuard_00495540}, // 0x00495540
 	{0x5c, (void*) &WeaponGuard_004971d0}, // 0x004971d0
 	{0x60, (void*) &WeaponGuard_00495590}, // 0x00495590
-	{0x64, (void*) &WeaponGuard_00498070}, // 0x00498070
+	{0x64, (void*) &ReleaseBonusGameTextures}, // 0x00498070
 	{0xff, NULL}
 };
 WeaponObjectDispatch g_weaponBonusDinoObjectDispatch;
 
 // Class BonusArctic: object table 0x005343dc (plain GameObject).
 static const WeaponSlotOverride g_weaponBonusArcticObjectOverrides[] = {
-	{0x00, (void*) &WeaponGuard_004956a0}, // 0x004956a0
+	{0x00, (void*) &GameObjectBaseDestroy}, // 0x004956a0
 	{0x10, (void*) &InitializeBonusGameManager}, // 0x00496860
 	{0x18, (void*) &UpdateBonusGameManager}, // 0x00496e70
-	{0x1c, (void*) &WeaponGuard_00496e10}, // 0x00496e10
+	{0x1c, (void*) &RemoveBonusGameManager}, // 0x00496e10
 	{0x30, (void*) &GameObjectBaseNoOp}, // 0x004038d0
 	{0x50, (void*) &FoyerManagerGetObjectSize}, // 0x004954a0
 	{0x54, (void*) &WeaponGuard_004956d0}, // 0x004956d0
 	{0x58, (void*) &WeaponGuard_00495730}, // 0x00495730
 	{0x5c, (void*) &WeaponGuard_004971d0}, // 0x004971d0
 	{0x60, (void*) &WeaponGuard_00495780}, // 0x00495780
-	{0x64, (void*) &WeaponGuard_00498070}, // 0x00498070
+	{0x64, (void*) &ReleaseBonusGameTextures}, // 0x00498070
 	{0xff, NULL}
 };
 WeaponObjectDispatch g_weaponBonusArcticObjectDispatch;
 
 // Class BonusMars: object table 0x005346ac (plain GameObject).
 static const WeaponSlotOverride g_weaponBonusMarsObjectOverrides[] = {
-	{0x00, (void*) &WeaponGuard_00498440}, // 0x00498440
+	{0x00, (void*) &GameObjectBaseDestroy}, // 0x00498440
 	{0x10, (void*) &InitializeBonusGameManager}, // 0x00496860
 	{0x18, (void*) &UpdateBonusGameManager}, // 0x00496e70
-	{0x1c, (void*) &WeaponGuard_00496e10}, // 0x00496e10
+	{0x1c, (void*) &RemoveBonusGameManager}, // 0x00496e10
 	{0x30, (void*) &GameObjectBaseNoOp}, // 0x004038d0
 	{0x50, (void*) &FoyerManagerGetObjectSize}, // 0x004954a0
 	{0x54, (void*) &WeaponGuard_00498470}, // 0x00498470
 	{0x58, (void*) &WeaponGuard_004984c0}, // 0x004984c0
 	{0x5c, (void*) &WeaponGuard_004971d0}, // 0x004971d0
 	{0x60, (void*) &WeaponGuard_004983b0}, // 0x004983b0
-	{0x64, (void*) &WeaponGuard_00498070}, // 0x00498070
+	{0x64, (void*) &ReleaseBonusGameTextures}, // 0x00498070
 	{0xff, NULL}
 };
 WeaponObjectDispatch g_weaponBonusMarsObjectDispatch;
 
 // Class BonusXalax: object table 0x00534610 (plain GameObject).
 static const WeaponSlotOverride g_weaponBonusXalaxObjectOverrides[] = {
-	{0x00, (void*) &WeaponGuard_004982e0}, // 0x004982e0
+	{0x00, (void*) &GameObjectBaseDestroy}, // 0x004982e0
 	{0x10, (void*) &InitializeBonusGameManager}, // 0x00496860
 	{0x18, (void*) &UpdateBonusGameManager}, // 0x00496e70
-	{0x1c, (void*) &WeaponGuard_00496e10}, // 0x00496e10
+	{0x1c, (void*) &RemoveBonusGameManager}, // 0x00496e10
 	{0x30, (void*) &GameObjectBaseNoOp}, // 0x004038d0
 	{0x50, (void*) &FoyerManagerGetObjectSize}, // 0x004954a0
 	{0x54, (void*) &WeaponGuard_00498310}, // 0x00498310
 	{0x58, (void*) &WeaponGuard_00498360}, // 0x00498360
 	{0x5c, (void*) &WeaponGuard_004971d0}, // 0x004971d0
 	{0x60, (void*) &WeaponGuard_004983b0}, // 0x004983b0
-	{0x64, (void*) &WeaponGuard_00498070}, // 0x00498070
+	{0x64, (void*) &ReleaseBonusGameTextures}, // 0x00498070
 	{0xff, NULL}
 };
 WeaponObjectDispatch g_weaponBonusXalaxObjectDispatch;
