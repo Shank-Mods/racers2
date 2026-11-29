@@ -85,8 +85,14 @@ void GameManager::SortObjectsByParent()
 			continue;
 		}
 
+		// Walk a pointer rather than index the list: VC6 strength-reduces
+		// g_gameObjects[parentIndex] from childIndex + 1 to a pointer one
+		// byte (not one entry) past the child, so the indexed loop never
+		// finds the parent.
+		GameObject** candidate = &g_gameObjects[childIndex];
 		for (parentIndex = childIndex + 1; parentIndex < g_gameObjectCount; parentIndex++) {
-			if (g_gameObjects[parentIndex] == parent) {
+			candidate++;
+			if (*candidate == parent) {
 				break;
 			}
 		}

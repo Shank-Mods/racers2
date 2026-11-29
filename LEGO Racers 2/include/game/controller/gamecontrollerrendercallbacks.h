@@ -3,7 +3,7 @@
 
 #include "types.h"
 
-class GameController;
+struct GameController;
 struct GameObjectModelBinding;
 struct PhysicalLifecycleState;
 struct RendererAuxiliaryResourceRecord;

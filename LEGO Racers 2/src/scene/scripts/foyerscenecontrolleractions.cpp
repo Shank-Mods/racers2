@@ -4,6 +4,7 @@
 #include "game/character/charactervisualbehavior.h"
 #include "game/controller/gamecontroller.h"
 #include "game/objects/gameanimatedobject.h"
+#include "game/race/legocar.h"
 #include "game/race/racemanager.h"
 #include "game/race/racesupport.h"
 #include "game/world/checkpoints.h"
@@ -11,12 +12,6 @@
 #include "scene/animation/foyeranimation.h"
 
 void __fastcall ApplyFoyerControllerSceneAction(GameObject*, void*, GameObject*, GameObject*);
-
-// Retail helpers called from the recovered controller actions (44e00/44e40).
-void __fastcall AddFoyerControllerPreviewAngle(GameObject* p_object, void*, LegoFloat p_angle)
-{
-	((GameAnimatedObject*) p_object)->m_facing.m_y += p_angle;
-}
 
 // Retail helper called from the recovered controller actions (44e40).
 void __fastcall ResetFoyerControllerPreviewObject(GameObject* p_object, void*)
@@ -61,7 +56,7 @@ void __fastcall SetFoyerControllerRunMenu(GameObject* p_controller)
 {
 	GameObject* previewObject = *(GameObject**) ((LegoU8*) p_controller + 0x1f8);
 	CharacterVisual* visual = (CharacterVisual*) *(LegoU32*) ((LegoU8*) p_controller + 0x1f4);
-	AddFoyerControllerPreviewAngle(previewObject, NULL, 1.0f);
+	((LegoCar*) previewObject)->AddHealth(1.0f); // 0x00444580
 	ResetFoyerControllerPreviewObject(previewObject, NULL);
 	SetCharacterVisualMode(visual, NULL, 1);
 	ApplyFoyerControllerSceneAction(

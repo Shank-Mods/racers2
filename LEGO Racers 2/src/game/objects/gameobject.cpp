@@ -171,7 +171,6 @@ void __fastcall GameObjectBaseNoOpTwoArguments(GameObject*, void*, LegoU32, Lego
 LegoU32 __fastcall GameObjectBaseZeroTwoArguments(GameObject*, void*, LegoU32, LegoU32);
 void __fastcall GameObjectBaseDrawChild(GameObject*, void*);
 void __fastcall GameObjectBaseUpdateRegion(GameObject*, void*, LegoU32);
-void __fastcall GameObjectBaseInitialize(GameObject*, void*);
 void __fastcall GameObjectBaseRemove(GameObject*, void*);
 
 // These entries mirror the base object's actual 20-slot table. The functions
@@ -797,9 +796,4 @@ void __fastcall GameObjectBaseDrawChild(GameObject* p_object, void*)
 void __fastcall GameObjectBaseUpdateRegion(GameObject* p_object, void*, LegoU32 p_region)
 {
 	p_object->UpdateRegion((void*) p_region);
-}
-
-void __fastcall GameObjectBaseInitialize(GameObject* p_object, void*)
-{
-	p_object->Initialize();
 }

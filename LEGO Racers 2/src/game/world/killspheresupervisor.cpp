@@ -10,6 +10,25 @@
 #include <new.h>
 #include <string.h>
 
+struct KillSphere : GameObject {
+	Vector3 m_position;        // 0x58
+	LegoFloat m_radius;        // 0x64
+	LegoFloat m_radiusSquared; // 0x68
+	LegoU8 m_layer;            // 0x6c
+};
+DECOMP_SIZE_ASSERT(KillSphere, 0x70);
+
+struct KillBox : GameObject {
+	Vector3 m_position; // 0x58
+	Vector3 m_size;     // 0x64
+	Vector3 m_halfSize; // 0x70
+	LegoU8 m_layer;     // 0x7c
+	void* m_debugMesh;  // 0x80, development mode only
+
+	LegoBool32 Contains(const Vector3* p_position) const;
+};
+DECOMP_SIZE_ASSERT(KillBox, 0x84);
+
 static LegoU32 __fastcall KillSphereSupervisorAllocationSize(GameObject*, void*);
 static void __fastcall InitializeKillSphereSupervisor(GameObject*, void*);
 static void __fastcall RemoveKillSphereSupervisor(GameObject*, void*);
@@ -48,6 +67,29 @@ const KillSphereSupervisorDispatch g_killSphereSupervisorDispatch = {
 static LegoU32 __fastcall KillSphereSupervisorAllocationSize(GameObject*, void*)
 {
 	return sizeof(KillSphereSupervisor);
+}
+
+// True when the point is strictly inside the box on all three axes.
+// STUB: LEGORACERS2 0x004b53a0
+LegoBool32 KillBox::Contains(const Vector3* p_position) const
+{
+	Vector3 offset = *p_position;
+	offset.m_x -= m_position.m_x;
+	offset.m_y -= m_position.m_y;
+	offset.m_z -= m_position.m_z;
+	if (offset.m_x < 0.0f) {
+		offset.m_x = -offset.m_x;
+	}
+	if (offset.m_y < 0.0f) {
+		offset.m_y = -offset.m_y;
+	}
+	if (offset.m_z < 0.0f) {
+		offset.m_z = -offset.m_z;
+	}
+	if (offset.m_x < m_halfSize.m_x && offset.m_y < m_halfSize.m_y && offset.m_z < m_halfSize.m_z) {
+		return TRUE;
+	}
+	return FALSE;
 }
 
 // STUB: LEGORACERS2 0x004b5460
@@ -124,6 +166,33 @@ void KillSphereSupervisor::RemoveBox(GameObject* p_box)
 	}
 }
 
+// True when the point is inside any registered kill sphere (closer to its
+// centre than the radius) or kill box. A racer's update hands its AI object
+// back to the track (slot +0x60) when its mobile is in one.
+// STUB: LEGORACERS2 0x004b55c0
+LegoBool32 KillSphereSupervisor::Contains(const Vector3* p_position)
+{
+	LegoBool32 inside = FALSE;
+	for (LegoS32 index = 0; index < 64 && inside == FALSE; index++) {
+		KillSphere* sphere = (KillSphere*) m_firstObjects[index];
+		if (sphere != NULL) {
+			LegoFloat x = p_position->m_x - sphere->m_position.m_x;
+			LegoFloat y = p_position->m_y - sphere->m_position.m_y;
+			LegoFloat z = p_position->m_z - sphere->m_position.m_z;
+			if (z * z + y * y + x * x < sphere->m_radiusSquared) {
+				inside = TRUE;
+			}
+		}
+	}
+	for (LegoS32 second = 0; second < 64 && inside == FALSE; second++) {
+		KillBox* box = (KillBox*) m_secondObjects[second];
+		if (box != NULL && box->Contains(p_position)) {
+			inside = TRUE;
+		}
+	}
+	return inside;
+}
+
 GameObject* __fastcall ConstructKillSphereSupervisor(void* p_storage, void*, GameObjectTemplate* p_template)
 {
 	return new (p_storage) KillSphereSupervisor(p_template);
@@ -156,23 +225,6 @@ __declspec(noreturn) void ReportUnfinishedFunction(LegoU32 p_address);
 GameObject* __cdecl FindGameObjectByName(const LegoChar* p_name, LegoU32 p_unused, const LegoU32* p_typeMask);
 LegoU32 __fastcall IsGameObjectDevelopmentOnly(const LegoU32* p_flags, void*);
 LegoU32 __fastcall GetNpcTextManagerSize(GameObject*, void*);
-
-struct KillSphere : GameObject {
-	Vector3 m_position;        // 0x58
-	LegoFloat m_radius;        // 0x64
-	LegoFloat m_radiusSquared; // 0x68
-	LegoU8 m_layer;            // 0x6c
-};
-DECOMP_SIZE_ASSERT(KillSphere, 0x70);
-
-struct KillBox : GameObject {
-	Vector3 m_position; // 0x58
-	Vector3 m_size;     // 0x64
-	Vector3 m_halfSize; // 0x70
-	LegoU8 m_layer;     // 0x7c
-	void* m_debugMesh;  // 0x80, development mode only
-};
-DECOMP_SIZE_ASSERT(KillBox, 0x84);
 
 static KillSphereSupervisor* FindKillSphereSupervisor()
 {

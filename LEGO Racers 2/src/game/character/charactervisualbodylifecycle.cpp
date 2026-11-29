@@ -30,14 +30,6 @@ static T& CharacterBodyField(void* p_object, LegoU32 p_offset)
 	return *(T*) ((LegoU8*) p_object + p_offset);
 }
 
-struct CharacterContactMaterial {
-	Vector3 m_values;
-	LegoU32 m_color;
-	LegoU16 m_kind;
-	LegoU16 m_flags;
-};
-DECOMP_SIZE_ASSERT(CharacterContactMaterial, 0x14);
-
 static void __fastcall UpdateCharacterBodyMotion(GameObject*, void*);
 static LegoU32 __fastcall ApplyCharacterBodyForces(GameObject*, void*);
 static void __fastcall HandleCharacterBodyImpact(PhysicalLifecycleState*, void*, CollisionContact*);
@@ -120,13 +112,13 @@ static LegoU32 __fastcall ApplyCharacterBodyLifecycleForces(PhysicalLifecycleSta
 }
 
 // STUB: LEGORACERS2 0x004403a0
-static LegoFloat __fastcall GetCharacterCollisionSpeed(const Vector3* p_velocity, void*)
+LegoFloat __fastcall GetCharacterCollisionSpeed(const Vector3* p_velocity, void*)
 {
 	return (LegoFloat) sqrt(p_velocity->Dot(p_velocity));
 }
 
 // FUNCTION: LEGORACERS2 0x004403d0
-static LegoU32* __fastcall ReorderCharacterCollisionColor(LegoU32* p_output, void*, const LegoU32* p_input)
+LegoU32* __fastcall ReorderCharacterCollisionColor(LegoU32* p_output, void*, const LegoU32* p_input)
 {
 	LegoU8* output = (LegoU8*) p_output;
 	const LegoU8* input = (const LegoU8*) p_input;
@@ -316,7 +308,6 @@ static void __fastcall UpdateCharacterBodyLifecycleMotion(PhysicalLifecycleState
 	UpdateCharacterBodyMotion((GameObject*) ((LegoU8*) p_state - 0x58), NULL);
 }
 
-static const CharacterContactMaterial* __fastcall GetCharacterContactMaterial(PhysicalLifecycleState*, void*);
 static void __cdecl PrintCharacterContactStatus(ScreenPrinter*, LegoU32, const LegoChar*, ...);
 
 // STUB: LEGORACERS2 0x00452b30
@@ -579,7 +570,7 @@ static const CharBuffer24* GetCharacterBodyEventName(LegoU32 p_index)
 }
 
 // STUB: LEGORACERS2 0x004a6440
-static const CharacterContactMaterial* __fastcall GetCharacterContactMaterial(PhysicalLifecycleState* p_state, void*)
+const CharacterContactMaterial* __fastcall GetCharacterContactMaterial(PhysicalLifecycleState* p_state, void*)
 {
 	typedef const CharacterContactMaterial*(__fastcall * GetMaterial)(CarDisplayIndexedRecordOwner*, void*, LegoU32);
 	GetMaterial getMaterial = *(GetMaterial*) ((const LegoU8*) *(void**) g_carDisplayIndexedRecordOwner + 0x50);

@@ -7,6 +7,7 @@
 #include <stddef.h>
 
 class CollisionProxy;
+struct CollisionBox;
 struct CollisionModelView;
 struct CollisionQueryResult;
 
@@ -81,6 +82,7 @@ public:
 	CollisionProxy(CollisionModelView* p_model, LegoU32 p_tag);
 	~CollisionProxy();
 	LegoBool32 IntersectSegment(const Vector3*, const Vector3*, CollisionQueryResult*);
+	void GetWorldBox(CollisionBox* p_box);
 	void DetachFromIndex();
 	void AttachToIndex();
 	void SetPrimitivePosition(LegoS32 p_index, const Vector3* p_position, LegoU32 p_unused);

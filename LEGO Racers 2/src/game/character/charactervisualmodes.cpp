@@ -89,6 +89,25 @@ void __fastcall SetCharacterVisualMode(CharacterVisual* p_visual, void*, LegoU32
 	}
 }
 
+static void __fastcall SynchronizeCharacterBody(CharacterVisual*, void*, const Vector3*);
+static void __fastcall SynchronizeCharacterHead(CharacterVisual*, void*);
+
+// Moves the minifigure: while driving (mode 1) the body follows its racer's
+// seat at the new place, otherwise the body is put there directly; the head
+// follows the body either way. PS2 LegoMiniFig::SetPosition.
+// STUB: LEGORACERS2 0x0044f7c0
+void __fastcall SetCharacterVisualPosition(CharacterVisual* p_visual, void*, const Vector3* p_position)
+{
+	Vector3 position = *p_position;
+	if (p_visual->m_mode == 1) {
+		SynchronizeCharacterBody(p_visual, NULL, &position);
+		SynchronizeCharacterHead(p_visual, NULL);
+		return;
+	}
+	SetCharacterPosition(p_visual->m_body, p_position);
+	SynchronizeCharacterHead(p_visual, NULL);
+}
+
 // STUB: LEGORACERS2 0x0044f820
 static void __fastcall SynchronizeCharacterBody(CharacterVisual* p_visual, void*, const Vector3* p_position)
 {
@@ -255,6 +274,23 @@ void __fastcall UpdateCharacterDrivingAnimation(CharacterVisual* p_visual, void*
 		SetFoyerAnimationLayerValueReordered(animation, NULL, CharacterFloatBits(second * (1.0f - amount)), 1);
 	}
 	SetFoyerAnimationLayerValueReordered(animation, NULL, CharacterFloatBits(amount), 2);
+}
+
+// Starts the driving minifigure's collision lean (consumed by the driving
+// animation above): it leans one way for a hit with a positive z and the
+// other way otherwise, for 0.2 seconds.
+// STUB: LEGORACERS2 0x0044fe60
+void __fastcall StartCharacterCollisionLean(CharacterVisual* p_visual, void*, const Vector3* p_direction)
+{
+	Vector3 direction = *p_direction;
+	if (direction.m_z > 0.0f) {
+		CharacterField<LegoFloat>(p_visual, 0x108) = 0.2f;
+		CharacterField<LegoFloat>(p_visual, 0x10c) = 0.2f;
+	}
+	else {
+		CharacterField<LegoFloat>(p_visual, 0x108) = -0.2f;
+		CharacterField<LegoFloat>(p_visual, 0x10c) = 0.2f;
+	}
 }
 
 // STUB: LEGORACERS2 0x0044fec0

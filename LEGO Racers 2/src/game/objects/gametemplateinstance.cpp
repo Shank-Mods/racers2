@@ -250,7 +250,7 @@ void __fastcall UpdateGameTemplateInstancePath(
 	GameTemplateInstanceTargetView* targetView = (GameTemplateInstanceTargetView*) p_target;
 	const GameTemplateInstanceTargetDispatch* dispatch = targetView->m_dispatch;
 	void* targetInterface = (LegoU8*) p_target + 0x58;
-	if (dispatch->m_isActive(targetInterface, NULL) != 0) {
+	if (dispatch->m_isActive(targetInterface, NULL, 0) != 0) {
 		const Vector3* current = dispatch->m_getPosition(targetInterface, NULL);
 		LegoFloat inverseElapsed = 1.0f / p_elapsedSeconds;
 		LegoFloat* targetVelocity = (LegoFloat*) ((LegoU8*) p_target + 0x118);

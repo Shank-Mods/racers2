@@ -208,7 +208,7 @@ LegoU32 __fastcall UpdateFoyerSceneEventStateObject(GameObject* p_object, void*,
 	GameTemplateInstanceTargetView* targetView = (GameTemplateInstanceTargetView*) target;
 	const GameTemplateInstanceTargetDispatch* dispatch = targetView->m_dispatch;
 	void* targetInterface = (LegoU8*) target + 0x58;
-	if (dispatch->m_isActive(targetInterface, NULL) != 0) {
+	if (dispatch->m_isActive(targetInterface, NULL, 0) != 0) {
 		const Vector3* current = dispatch->m_getPosition(targetInterface, NULL);
 		LegoFloat inverseElapsed = 1.0f / p_elapsedSeconds;
 		targetVelocity.m_x = (position.m_x - current->m_x) * inverseElapsed;

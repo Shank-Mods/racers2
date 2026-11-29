@@ -12,6 +12,7 @@ struct ControllerEventRecord {
 	LegoFloat m_v;
 	LegoFloat m_uEnd;
 	LegoFloat m_vEnd;
+	void SetFullRegion();
 };
 DECOMP_SIZE_ASSERT(ControllerEventRecord, 0x14);
 
@@ -30,5 +31,7 @@ DECOMP_SIZE_ASSERT(ControllerEventRecordTable, 0x15ec);
 
 void __fastcall LoadControllerHudTextures(void*, void*);
 void __fastcall ReleaseControllerHudTextures(void*, void*);
+void __fastcall LoadRaceHudTextures(ControllerEventRecordTable*, void*, LegoU32);
+void __fastcall ReleaseRaceHudTextures(ControllerEventRecordTable*, void*, LegoU32);
 
 #endif

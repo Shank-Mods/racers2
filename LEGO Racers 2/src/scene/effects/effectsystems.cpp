@@ -12,6 +12,12 @@
 #include "render/buffers/rendererbuffer.h"
 #include "game/controller/gamecontroller.h"
 #include "game/state/gamerandom.h"
+#include "game/race/legoracer.h"
+#include "game/session/gamecontrollersession.h"
+#include "input/controller/inputcontrollermanager.h"
+#include "input/devices/inputdevice.h"
+#include "input/service/inputdispatch.h"
+#include "physics/dynamics/physicallifecycle.h"
 #include "render/draw/rendererdrawpacketview.h"
 #include "scene/effects/effectsmanager.h"
 #include "render/models/modelrendering.h"
@@ -208,6 +214,138 @@ inline void BeginEffectSpriteBatch(const RendererMainDispatch* p_renderer, void*
 		*(LegoFloat*) (record + 0x38),
 		*(LegoFloat*) (record + 0x34)
 	);
+}
+
+void __fastcall RemoveEffectCameraShake(EffectUnk0x684* p_shakes, void*, LegoS32 p_index);
+
+// Random offset in -p_range..p_range from the game's second float stream.
+static LegoFloat EffectCameraShakeJitter(LegoFloat p_range)
+{
+	return GetFoyerSceneRandomUnit(&GetGameRandomState()->m_floatStreams[1], NULL) * p_range * 2.0f - p_range;
+}
+
+// Ages the shakes (dropping finished ones), moves each shake's random offset,
+// then gives every racer's camera the summed offset of the shakes that reach
+// it. A shake that starts this frame also starts the player's force feedback,
+// scaled by how hard it shakes that racer.
+// STUB: LEGORACERS2 0x0046fb50
+void __fastcall UpdateEffectUnk0x684(void* p_object, void*, LegoU32 p_elapsed)
+{
+	typedef void(__fastcall * StartForceFeedback)(void*, void*, LegoFloat, LegoFloat, LegoFloat);
+	EffectUnk0x684* shakes = (EffectUnk0x684*) p_object;
+	LegoFloat elapsed = *(LegoFloat*) &p_elapsed;
+	LegoS32 index;
+	for (index = 0; index < shakes->m_count; index++) {
+		shakes->m_shakes[index].m_timeLeft -= elapsed;
+		if (shakes->m_shakes[index].m_timeLeft < 0.0f) {
+			RemoveEffectCameraShake(shakes, NULL, index);
+			index--;
+		}
+	}
+
+	LegoS32 shakeIndex;
+	for (shakeIndex = 0; shakeIndex < shakes->m_count; shakeIndex++) {
+		EffectCameraShake* shake = &shakes->m_shakes[shakeIndex];
+		if (shake->m_kind == 2 || shake->m_kind == 4) {
+			shake->m_current = shake->m_strength;
+		}
+		else {
+			shake->m_current = shake->m_timeLeft / shake->m_duration * shake->m_strength;
+		}
+		LegoFloat range = shake->m_current * 0.01f;
+		shake->m_offset.m_x += EffectCameraShakeJitter(range);
+		shake->m_offset.m_y += EffectCameraShakeJitter(range);
+		shake->m_offset.m_z += EffectCameraShakeJitter(range);
+		shake->m_offset.m_x *= 0.8f;
+		shake->m_offset.m_y *= 0.8f;
+		shake->m_offset.m_z *= 0.8f;
+	}
+
+	GameControllerSession* session = g_gameControllerSession;
+	for (LegoS32 racerIndex = 0; racerIndex < (LegoS32) session->m_unk0x18; racerIndex++) {
+		LegoRacer* racer = (LegoRacer*) session->m_unk0x28[racerIndex];
+		if (racer == NULL || racer->m_camera == NULL) {
+			continue;
+		}
+		GameObject* camera = racer->m_camera;
+		Vector3 sum;
+		sum.m_x = 0.0f;
+		sum.m_y = 0.0f;
+		sum.m_z = 0.0f;
+		for (LegoS32 k = 0; k < shakes->m_count; k++) {
+			EffectCameraShake* shake = &shakes->m_shakes[k];
+			Vector3 contribution;
+			if (shake->m_kind >= 3 && shake->m_kind <= 4) {
+				PhysicalLifecycleState* state = (PhysicalLifecycleState*) ((LegoU8*) camera + 0x58);
+				typedef const Vector3*(__fastcall * PositionSlot)(PhysicalLifecycleState*, void*);
+				const Vector3* cameraPosition = (*(PositionSlot*) ((LegoU8*) *(void**) state + 0x14))(state, NULL);
+				Vector3 delta;
+				delta.m_x = shake->m_position.m_x - cameraPosition->m_x;
+				delta.m_y = shake->m_position.m_y - cameraPosition->m_y;
+				delta.m_z = shake->m_position.m_z - cameraPosition->m_z;
+				LegoFloat distance =
+					(LegoFloat) sqrt(delta.m_x * delta.m_x + delta.m_y * delta.m_y + delta.m_z * delta.m_z);
+				if (!(distance < shake->m_radius)) {
+					continue;
+				}
+				LegoFloat falloff = (shake->m_radius - distance) / shake->m_radius;
+				contribution.m_x = shake->m_offset.m_x * shake->m_current * falloff;
+				contribution.m_y = shake->m_offset.m_y * shake->m_current * falloff;
+				contribution.m_z = shake->m_offset.m_z * shake->m_current * falloff;
+			}
+			else {
+				contribution.m_x = shake->m_offset.m_x * shake->m_current;
+				contribution.m_y = shake->m_offset.m_y * shake->m_current;
+				contribution.m_z = shake->m_offset.m_z * shake->m_current;
+			}
+			sum.m_x += contribution.m_x;
+			sum.m_y += contribution.m_y;
+			sum.m_z += contribution.m_z;
+			if (racer->m_control != 1) {
+				continue;
+			}
+			InputController* controller = g_inputControllerManager->FindOrCreateController((LegoU32) racer, 0, 0, 1);
+			if (controller == NULL) {
+				continue;
+			}
+			InputDeviceRecord* device = GetControllerInputDevice(controller, NULL);
+			if (device == NULL || !device->m_vtable->isActive(device, NULL)) {
+				continue;
+			}
+			if (!(elapsed + shake->m_timeLeft == shake->m_duration)) {
+				continue;
+			}
+			InputDeviceRecord* feedback = racer->m_forceFeedback;
+			LegoFloat duration = shake->m_duration;
+			if (feedback == NULL) {
+				continue;
+			}
+			LegoFloat magnitude = (LegoFloat) sqrt(
+				contribution.m_z * contribution.m_z + contribution.m_y * contribution.m_y +
+				contribution.m_x * contribution.m_x
+			);
+			if (magnitude < 0.05f) {
+				continue;
+			}
+			LegoFloat strength = (magnitude - 0.05f) * 1.0526316f;
+			if (strength < 0.3f) {
+				strength = 0.3f;
+			}
+			else if (strength > 1.0f) {
+				strength = 1.0f;
+			}
+			(*(StartForceFeedback*) &feedback->m_vtable->VTable0x40)(feedback, NULL, 80.0f - strength * 40.0f, strength, duration);
+		}
+		*(Vector3*) ((LegoU8*) camera + 0x330) = sum;
+	}
+}
+
+// Removes shake p_index by moving the last shake into its place.
+// STUB: LEGORACERS2 0x004700b0
+void __fastcall RemoveEffectCameraShake(EffectUnk0x684* p_shakes, void*, LegoS32 p_index)
+{
+	p_shakes->m_count--;
+	p_shakes->m_shakes[p_index] = p_shakes->m_shakes[p_shakes->m_count];
 }
 
 void __fastcall EffectSmokeInitialize(void* p_object, void*)
@@ -1335,26 +1473,26 @@ void EffectGeysers::Draw()
 // STUB: LEGORACERS2 0x00479e80
 EffectSkidmarkQuad::EffectSkidmarkQuad()
 {
-	m_unk0x04.m_x = 0.0f;
-	m_unk0x04.m_y = 0.0f;
-	m_unk0x04.m_z = 0.0f;
-	m_unk0x10.m_x = 0.0f;
-	m_unk0x10.m_y = 0.0f;
-	m_unk0x10.m_z = 0.0f;
+	m_left.m_x = 0.0f;
+	m_left.m_y = 0.0f;
+	m_left.m_z = 0.0f;
+	m_right.m_x = 0.0f;
+	m_right.m_y = 0.0f;
+	m_right.m_z = 0.0f;
 	m_color = 0;
-	m_unk0x00 = 0;
-	m_unk0x20.m_x = 0.0f;
-	m_unk0x20.m_y = 0.0f;
-	m_unk0x20.m_z = 0.0f;
-	m_unk0x44 = 0;
-	m_unk0x48 = 0;
-	m_unk0x4c = 0;
-	m_unk0x2c.m_x = 0.0f;
-	m_unk0x2c.m_y = 0.0f;
-	m_unk0x2c.m_z = 0.0f;
-	m_unk0x38.m_x = 0.0f;
-	m_unk0x38.m_y = 0.0f;
-	m_unk0x38.m_z = 0.0f;
+	m_width = 0.0f;
+	m_center.m_x = 0.0f;
+	m_center.m_y = 0.0f;
+	m_center.m_z = 0.0f;
+	m_active = 0;
+	m_quad = 0;
+	m_textureV = 0.0f;
+	m_side.m_x = 0.0f;
+	m_side.m_y = 0.0f;
+	m_side.m_z = 0.0f;
+	m_step.m_x = 0.0f;
+	m_step.m_y = 0.0f;
+	m_step.m_z = 0.0f;
 }
 
 // FUNCTION: LEGORACERS2 0x0047a2b0
@@ -1714,6 +1852,38 @@ void __fastcall EffectSparklesRender(void* p_object, void*, LegoU32)
 	}
 	renderer = (const RendererMainDispatch*) g_displayRenderer->m_vtable;
 	DecompThiscallVoid(&renderer->m_applyTextureOperation, g_displayRenderer, 6);
+}
+
+// Adds one sparkle where a car loses a brick: a small rising whole-texture
+// sprite, skipped below detail level 4 or when all 500 slots are in use.
+// STUB: LEGORACERS2 0x0047ac40
+void __fastcall AddEffectsBrickSparkle(void* p_object, void*, const Vector3* p_position)
+{
+	EffectSparkles* system = (EffectSparkles*) p_object;
+	if (g_displayRenderer->m_unk0x4d0 <= 3 || system->m_count == 500) {
+		return;
+	}
+	EffectParticle* particle = (EffectParticle*) g_foyerSceneCirclePool.AllocateRecord();
+	if (particle == NULL) {
+		return;
+	}
+	system->m_records[system->m_count] = particle;
+	system->m_count++;
+	particle->m_color = 0xfffae01e;
+	particle->m_unk0x48 = 2;
+	particle->m_position = *p_position;
+	particle->m_unk0x34 = 0.1f;
+	particle->m_velocity.m_x = 0.0f;
+	particle->m_velocity.m_y = 0.01f;
+	particle->m_velocity.m_z = 0.0f;
+	particle->m_width = 0.2f;
+	particle->m_height = 0.2f;
+	particle->m_frame.m_texture = system->m_texture;
+	particle->m_frame.m_uv[0][0] = 0.0f;
+	particle->m_frame.m_uv[0][1] = 1.0f;
+	particle->m_frame.m_uv[1][0] = 1.0f;
+	particle->m_frame.m_uv[1][1] = 0.0f;
+	particle->m_time = 0.0f;
 }
 
 // FUNCTION: LEGORACERS2 0x0047b230

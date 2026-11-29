@@ -1,5 +1,6 @@
 #include "frontend/overlay/globaloverlayglyph.h"
 #include "frontend/overlay/globaloverlaymanager.h"
+#include "io/localization/localizedstringtable.h"
 
 // These are separate shared scratch areas, not aliases of the narrow-text
 // initialization scratch at 654e20. Retail copies without a bound; the original
@@ -41,6 +42,20 @@ void GlobalOverlayRecord::AppendText(const LegoU16* p_text, LegoU32 p_addSpace)
 		*destination++ = *p_text;
 	} while (*p_text++ != 0);
 	InitializeText(g_overlayAppendBuffer, m_animationFlags, m_elapsed);
+}
+
+// Appends a localized string; -1 appends nothing. Used by the race HUD's
+// target text.
+// STUB: LEGORACERS2 0x004b3cc0
+void GlobalOverlayRecord::AppendTextByIndex(LegoS32 p_stringIndex, LegoU32 p_addSpace)
+{
+	if (p_stringIndex == -1) {
+		return;
+	}
+	const LegoU16* text;
+	if (GetLocalizedStringTable()->GetString(p_stringIndex, &text)) {
+		AppendText(text, p_addSpace);
+	}
 }
 
 // FUNCTION: LEGORACERS2 0x004b3d00

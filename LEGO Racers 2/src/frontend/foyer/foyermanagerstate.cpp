@@ -62,7 +62,7 @@ static LegoFloat FoyerProjectionScale(LegoFloat p_angle)
 	return result;
 }
 
-static void ClearFoyerSceneObjectOverlays(GameObject*);
+void ClearFoyerSceneObjectOverlays(GameObject*);
 void __fastcall ApplyFoyerSceneStateMode(GameObject*, void*, LegoU32);
 void __fastcall SetSecondaryManagerMoviePath(SecondaryManager*, void*, const LegoChar*);
 void __fastcall StopControllerCdTrack(GameController*, void*);
@@ -203,7 +203,7 @@ static void __fastcall SetFoyerSceneObjectLayer(GameObject* p_object, void*, Leg
 }
 
 // STUB: LEGORACERS2 0x00432d90
-static void ClearFoyerSceneObjectOverlays(GameObject* p_object)
+void ClearFoyerSceneObjectOverlays(GameObject* p_object)
 {
 	LegoU8* bytes = (LegoU8*) p_object;
 	for (LegoU32 i = 0; i < 17; ++i) {

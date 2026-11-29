@@ -31,6 +31,7 @@ void __fastcall InitializeWeaponOilslick(GameObject*, void*);
 void __fastcall InitializeWeaponIcespikes(GameObject*, void*);
 void __fastcall InitializeDiskSensor(GameObject*, void*);
 void __fastcall InitializeBonusGameManager(GameObject*, void*);
+LegoU32 __fastcall UpdateBonusGameManager(GameObject*, void*, LegoU32); // 496e70
 LegoU32 __fastcall FoyerManagerGetObjectSize(GameObject*, void*);
 
 // One stop marker per missing slot function; the number is its retail address.
@@ -142,7 +143,6 @@ WEAPON_GUARD(00495730)
 WEAPON_GUARD(00495780)
 WEAPON_GUARD(00496730)
 WEAPON_GUARD(00496e10)
-WEAPON_GUARD(00496e70)
 WEAPON_GUARD(00496f00)
 WEAPON_GUARD(00497090)
 WEAPON_GUARD(004971d0)
@@ -475,7 +475,7 @@ PhysicalLifecycleDispatch g_weaponDiskSensorLifecycleDispatch;
 static const WeaponSlotOverride g_weaponBonusGameObjectOverrides[] = {
 	{0x00, (void*) &WeaponGuard_00496730}, // 0x00496730
 	{0x10, (void*) &InitializeBonusGameManager}, // 0x00496860
-	{0x18, (void*) &WeaponGuard_00496e70}, // 0x00496e70
+	{0x18, (void*) &UpdateBonusGameManager}, // 0x00496e70
 	{0x1c, (void*) &WeaponGuard_00496e10}, // 0x00496e10
 	{0x30, (void*) &GameObjectBaseNoOp}, // 0x004038d0
 	{0x50, (void*) &FoyerManagerGetObjectSize}, // 0x004954a0
@@ -492,7 +492,7 @@ WeaponObjectDispatch g_weaponBonusGameObjectDispatch;
 static const WeaponSlotOverride g_weaponBonusSandyObjectOverrides[] = {
 	{0x00, (void*) &WeaponGuard_00498610}, // 0x00498610
 	{0x10, (void*) &InitializeBonusGameManager}, // 0x00496860
-	{0x18, (void*) &WeaponGuard_00496e70}, // 0x00496e70
+	{0x18, (void*) &UpdateBonusGameManager}, // 0x00496e70
 	{0x1c, (void*) &WeaponGuard_00496e10}, // 0x00496e10
 	{0x30, (void*) &WeaponGuard_00499450}, // 0x00499450
 	{0x50, (void*) &FoyerManagerGetObjectSize}, // 0x004954a0
@@ -509,7 +509,7 @@ WeaponObjectDispatch g_weaponBonusSandyObjectDispatch;
 static const WeaponSlotOverride g_weaponBonusDinoObjectOverrides[] = {
 	{0x00, (void*) &WeaponGuard_004954c0}, // 0x004954c0
 	{0x10, (void*) &InitializeBonusGameManager}, // 0x00496860
-	{0x18, (void*) &WeaponGuard_00496e70}, // 0x00496e70
+	{0x18, (void*) &UpdateBonusGameManager}, // 0x00496e70
 	{0x1c, (void*) &WeaponGuard_00496e10}, // 0x00496e10
 	{0x30, (void*) &GameObjectBaseNoOp}, // 0x004038d0
 	{0x50, (void*) &FoyerManagerGetObjectSize}, // 0x004954a0
@@ -526,7 +526,7 @@ WeaponObjectDispatch g_weaponBonusDinoObjectDispatch;
 static const WeaponSlotOverride g_weaponBonusArcticObjectOverrides[] = {
 	{0x00, (void*) &WeaponGuard_004956a0}, // 0x004956a0
 	{0x10, (void*) &InitializeBonusGameManager}, // 0x00496860
-	{0x18, (void*) &WeaponGuard_00496e70}, // 0x00496e70
+	{0x18, (void*) &UpdateBonusGameManager}, // 0x00496e70
 	{0x1c, (void*) &WeaponGuard_00496e10}, // 0x00496e10
 	{0x30, (void*) &GameObjectBaseNoOp}, // 0x004038d0
 	{0x50, (void*) &FoyerManagerGetObjectSize}, // 0x004954a0
@@ -543,7 +543,7 @@ WeaponObjectDispatch g_weaponBonusArcticObjectDispatch;
 static const WeaponSlotOverride g_weaponBonusMarsObjectOverrides[] = {
 	{0x00, (void*) &WeaponGuard_00498440}, // 0x00498440
 	{0x10, (void*) &InitializeBonusGameManager}, // 0x00496860
-	{0x18, (void*) &WeaponGuard_00496e70}, // 0x00496e70
+	{0x18, (void*) &UpdateBonusGameManager}, // 0x00496e70
 	{0x1c, (void*) &WeaponGuard_00496e10}, // 0x00496e10
 	{0x30, (void*) &GameObjectBaseNoOp}, // 0x004038d0
 	{0x50, (void*) &FoyerManagerGetObjectSize}, // 0x004954a0
@@ -560,7 +560,7 @@ WeaponObjectDispatch g_weaponBonusMarsObjectDispatch;
 static const WeaponSlotOverride g_weaponBonusXalaxObjectOverrides[] = {
 	{0x00, (void*) &WeaponGuard_004982e0}, // 0x004982e0
 	{0x10, (void*) &InitializeBonusGameManager}, // 0x00496860
-	{0x18, (void*) &WeaponGuard_00496e70}, // 0x00496e70
+	{0x18, (void*) &UpdateBonusGameManager}, // 0x00496e70
 	{0x1c, (void*) &WeaponGuard_00496e10}, // 0x00496e10
 	{0x30, (void*) &GameObjectBaseNoOp}, // 0x004038d0
 	{0x50, (void*) &FoyerManagerGetObjectSize}, // 0x004954a0

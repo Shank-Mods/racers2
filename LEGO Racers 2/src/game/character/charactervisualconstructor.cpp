@@ -202,20 +202,20 @@ struct CharacterVisualHeadInstance : GameObject {
 DECOMP_SIZE_ASSERT(CharacterVisualHeadInstance, 0x18c);
 
 GameObject* __fastcall DestroyCharacterVisualHead(GameObject*, void*, LegoU32);
-static void __fastcall RefreshCharacterVisualModelFlags(GameObjectModelBinding*, void*);
+void __fastcall RefreshCharacterVisualModelFlags(GameObjectModelBinding*, void*);
 static void __fastcall BindCharacterVisualBodyTemplate(GameObject*, void*, GameObjectTemplate*, LegoU32);
 static void __fastcall ReleaseCharacterVisualAudioSources(CharacterVisual*, void*);
-static void __fastcall UnregisterCharacterVisualBindingAssociation(GameController*, void*, void*);
+void __fastcall UnregisterCharacterVisualBindingAssociation(GameController*, void*, void*);
 static void __fastcall ReleaseCharacterVisualResources(CharacterVisual*, void*);
 static void __fastcall InitializeCharacterVisualResources(CharacterVisual*, void*);
 static void __fastcall ResetCharacterVisualPreviewFrame(CharacterVisual*, void*);
 static void __fastcall ResetCharacterVisualAnimationState(CharacterVisual*, void*);
 void __fastcall ConfigureCharacterShadowBounds(ModelShadowData*, void*, ModelBounds*, LegoFloat, LegoFloat);
 static void __fastcall UpdateCharacterVisualPreviewAnimation(CharacterVisual*, void*);
-static void __fastcall SetCharacterVisualBindingAssociationValue(GameController*, void*, void*, LegoFloat);
-static void __fastcall RegisterCharacterVisualBindingAssociation(GameController*, void*, void*, LegoFloat);
+void __fastcall SetCharacterVisualBindingAssociationValue(GameController*, void*, void*, LegoFloat);
+void __fastcall RegisterCharacterVisualBindingAssociation(GameController*, void*, void*, LegoFloat);
 static void InitializeCharacterVisualBindingAssociationStorage();
-static void __fastcall UpdateCharacterVisualBindingTransform(GameObjectModelBinding*, void*, const LegoS32*);
+void __fastcall UpdateCharacterVisualBindingTransform(GameObjectModelBinding*, void*, const LegoS32*);
 void __fastcall ReleaseCharacterVisualModelBinding(GameObjectModelBinding*, void*, LegoU32, LegoU32, LegoU32);
 
 LegoU32 __fastcall IntegrateFoyerModelRenderMotion(GameObject*, void*);
@@ -310,7 +310,7 @@ CharacterVisualHeadInstance::~CharacterVisualHeadInstance()
 }
 
 // FUNCTION: LEGORACERS2 0x0043ff70
-static void __fastcall RefreshCharacterVisualModelFlags(GameObjectModelBinding* p_binding, void*)
+void __fastcall RefreshCharacterVisualModelFlags(GameObjectModelBinding* p_binding, void*)
 {
 	if (p_binding->m_boundMinimumX == -1 && p_binding->m_boundMinimumY == -1) {
 		p_binding->m_flags &= ~0x10;
@@ -1048,7 +1048,7 @@ LegoU32 __cdecl CharacterSheenResourceCallback(RendererAuxiliaryResourceRecord* 
 }
 
 // STUB: LEGORACERS2 0x0045e930
-static void __fastcall RegisterCharacterVisualBindingAssociation(
+void __fastcall RegisterCharacterVisualBindingAssociation(
 	GameController*,
 	void*,
 	void* p_binding,
@@ -1069,7 +1069,7 @@ static void __fastcall RegisterCharacterVisualBindingAssociation(
 }
 
 // STUB: LEGORACERS2 0x0045e960
-static void __fastcall UnregisterCharacterVisualBindingAssociation(GameController*, void*, void* p_binding)
+void __fastcall UnregisterCharacterVisualBindingAssociation(GameController*, void*, void* p_binding)
 {
 	LegoS32 count = g_characterVisualBindingAssociationCount;
 	LegoS32 index = 0;
@@ -1084,7 +1084,7 @@ static void __fastcall UnregisterCharacterVisualBindingAssociation(GameControlle
 }
 
 // FUNCTION: LEGORACERS2 0x0045e9b0
-static void __fastcall SetCharacterVisualBindingAssociationValue(
+void __fastcall SetCharacterVisualBindingAssociationValue(
 	GameController*,
 	void*,
 	void* p_binding,
@@ -1161,7 +1161,7 @@ void __fastcall ReleaseCharacterVisualModelBinding(
 }
 
 // STUB: LEGORACERS2 0x004aa2a0
-static void __fastcall UpdateCharacterVisualBindingTransform(
+void __fastcall UpdateCharacterVisualBindingTransform(
 	GameObjectModelBinding* p_binding,
 	void*,
 	const LegoS32* p_values

@@ -2,51 +2,16 @@
 #define LR2_RACESUPPORT_H
 
 #include "game/controller/gamecontroller.h"
+#include "game/race/legoracer.h"
 #include "math/vector3.h"
 
 struct CheckPointRacer;
 struct GameControllerSession;
 struct NetworkAppLayer;
 
-// The racer fields read by the race code (PS2 LegoRacer; the racer class
-// itself is not recovered). The session lists the racers at +0x28.
-struct RaceRacer : GameObject {
-	LegoS32 m_controllerIndex;      // 0x058, GameController::m_controllers index (< 8)
-	LegoU32 m_networkId;            // 0x05c
-	undefined m_unk0x60[0x68 - 0x60];
-	LegoS32 m_control;              // 0x068, 1 player, 2 computer; 3 is also counted as a player
-	LegoS32 m_player;               // 0x06c, 1 for a player's racer
-	undefined m_unk0x70[0x88 - 0x70];
-	void* m_aiSupervisor;           // 0x088
-	undefined m_unk0x8c[0xdc - 0x8c];
-	LegoS32 m_action;               // 0x0dc, 5 while suspended (0x0044a4c0)
-	undefined m_unk0xe0[0x11c - 0xe0];
-	void* m_unk0x11c;               // 0x11c, heap block freed with the track
-	CheckPointRacer* m_progress;    // 0x120, its checkpoint supervisor record
-	undefined m_unk0x124[0x128 - 0x124];
-	LegoFloat m_catchUp;            // 0x128, speed scale set by the catch-up rule
-	undefined m_unk0x12c[0x1e8 - 0x12c];
-	GameObject* m_mobile;           // 0x1e8, the object the AI supervisor drives
-};
-DECOMP_STATIC_ASSERT(offsetof(RaceRacer, m_control) == 0x68);
-DECOMP_STATIC_ASSERT(offsetof(RaceRacer, m_aiSupervisor) == 0x88);
-DECOMP_STATIC_ASSERT(offsetof(RaceRacer, m_action) == 0xdc);
-DECOMP_STATIC_ASSERT(offsetof(RaceRacer, m_progress) == 0x120);
-DECOMP_STATIC_ASSERT(offsetof(RaceRacer, m_catchUp) == 0x128);
-DECOMP_STATIC_ASSERT(offsetof(RaceRacer, m_mobile) == 0x1e8);
-
-// The racer table's slots past the game object base that the race code uses.
-struct RaceRacerDispatch {
-	GameObjectDispatchView m_base;
-	void* m_unk0x50[3];
-	void(__fastcall* m_setVelocity)(GameObject*, void*, const Vector3*, LegoU32); // 0x5c
-	void* m_unk0x60;
-	void(__fastcall* m_stop)(GameObject*, void*);                                 // 0x64
-	void* m_unk0x68[2];
-	void(__fastcall* m_unk0x70)(GameObject*, void*);                              // 0x70, at the end of a race
-};
-DECOMP_STATIC_ASSERT(offsetof(RaceRacerDispatch, m_setVelocity) == 0x5c);
-DECOMP_STATIC_ASSERT(offsetof(RaceRacerDispatch, m_unk0x70) == 0x70);
+// The racers the session lists at +0x28 are LegoRacers (game/race/legoracer.h).
+typedef LegoRacer RaceRacer;
+typedef LegoRacerDispatch RaceRacerDispatch;
 
 // The session's per-player kind (1 = a person), 0x344 bytes apart from +0x58.
 inline LegoS32 GetSessionPlayerKind(GameControllerSession* p_session, LegoS32 p_index)

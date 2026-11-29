@@ -24,7 +24,7 @@ static const ContactCacheDispatch g_contactCacheDispatch = {
 	 GameObjectBaseApplyChildTransform,
 	 GameObjectBaseNoOp,
 	 GameObjectBaseNoOp,
-	 GameObjectBaseInitialize,
+	 FoyerManagerInitialize,
 	 GameObjectBaseTrue,
 	 GameObjectBaseZeroOneArgument,
 	 GameObjectBaseRemove,

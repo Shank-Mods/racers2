@@ -33,6 +33,9 @@ void __cdecl StripBodypartPathAndExtension(LegoChar* p_destination, const LegoCh
 	}
 }
 
+// Human head models are named after the character ("sparky.MD2"); alien and
+// rama head models add " head" ("vega head.MD2"), so retail compares the
+// first list with the bare name.
 // STUB: LEGORACERS2 0x0044db00
 LegoS32 BodypartManager::FindHeadModel(const LegoChar* p_name, LegoU32* p_species)
 {
@@ -42,7 +45,7 @@ LegoS32 BodypartManager::FindHeadModel(const LegoChar* p_name, LegoU32* p_specie
 	sprintf(wanted, "%s head", p_name);
 	for (i = 0; i < m_headModelCount; ++i) {
 		StripBodypartPathAndExtension(found, ((BodypartLookupHeadEntry*) m_headModels)[i].m_path.m_data);
-		if (strcmp(found, wanted) == 0) {
+		if (strcmp(found, p_name) == 0) {
 			*p_species = 0;
 			return i;
 		}

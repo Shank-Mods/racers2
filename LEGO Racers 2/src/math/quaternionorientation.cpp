@@ -102,3 +102,24 @@ void Quaternion::FromDirection(const Vector3* p_direction, Vector3* p_up, LegoU3
 	basis.m_values[2][2] = p_direction->m_z;
 	FromMatrix(&basis);
 }
+
+// Builds the rotation quaternion (axis * sin(angle / 2), cos(angle / 2)),
+// turns it into a matrix and applies that to the vector.
+// STUB: LEGORACERS2 0x004a5d20
+void __cdecl RotateVectorAboutAxis(Vector3* p_vector, const Vector3* p_axis, LegoFloat p_angle, LegoU32 p_normalizeAxis)
+{
+	Vector3 axis = *p_axis;
+	if (p_normalizeAxis != 0) {
+		axis.Normalize();
+	}
+	LegoFloat half = p_angle * 0.5f;
+	LegoFloat sine = (LegoFloat) sin(half);
+	LegoFloat quaternion[4];
+	quaternion[0] = axis.m_x * sine;
+	quaternion[1] = axis.m_y * sine;
+	quaternion[2] = axis.m_z * sine;
+	quaternion[3] = (LegoFloat) cos(half);
+	Matrix3 rotation;
+	rotation.FUN_004a4d30(quaternion);
+	p_vector->FUN_004a4e00(&rotation);
+}

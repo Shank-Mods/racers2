@@ -47,7 +47,7 @@ const GlobalOverlayRecordDispatch g_globalOverlayRecordDispatch = {
 	{
 		&GlobalOverlayManagerDestroy,       &GameObjectBaseApplyChildTransform,
 		&GlobalOverlayManagerNoOp,          &GlobalOverlayManagerNoOp,
-		&GameObjectBaseInitialize,          &GlobalOverlayManagerTrue,
+		&FoyerManagerInitialize,          &GlobalOverlayManagerTrue,
 		&GlobalOverlayManagerUpdateRecords, &GameObjectBaseRemove,
 		&GlobalOverlayManagerZero,          &GlobalOverlayManagerZero,
 		&GlobalOverlayManagerNoOp,          &GlobalOverlayManagerNoOp,

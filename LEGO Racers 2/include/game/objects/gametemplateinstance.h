@@ -8,7 +8,7 @@ class Vector3;
 class GameTemplateInstance;
 
 struct GameTemplateInstanceTargetDispatch {
-	LegoU32(__fastcall* m_isActive)(void*, void*); // 0x00
+	LegoU32(__fastcall* m_isActive)(void*, void*, LegoU32 p_checkState); // 0x00
 	undefined m_unk0x04[0x10];
 	const Vector3*(__fastcall* m_getPosition)(void*, void*); // 0x14
 	undefined m_unk0x18[0x08];

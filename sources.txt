@@ -507,3 +507,12 @@ LEGO Racers 2/src/scene/effects/sunflare.cpp
 LEGO Racers 2/src/scene/effects/sea.cpp
 LEGO Racers 2/src/scene/terrain/terrainocclusion.cpp
 LEGO Racers 2/src/game/race/racesupport.cpp
+LEGO Racers 2/src/game/race/legonormalracer.cpp
+LEGO Racers 2/src/game/race/legoracer.cpp
+LEGO Racers 2/src/game/race/racehud.cpp
+LEGO Racers 2/src/game/race/legocar.cpp
+LEGO Racers 2/src/game/race/carbrickmanager.cpp
+LEGO Racers 2/src/game/race/carbase.cpp
+LEGO Racers 2/src/game/race/carwheel.cpp
+LEGO Racers 2/src/scene/effects/skideffects.cpp
+LEGO Racers 2/src/game/ai/caraiobject.cpp

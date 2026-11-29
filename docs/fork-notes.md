@@ -578,12 +578,30 @@ Roughly from smallest to largest:
   (`0x00411b10`) and four start-light listener slots. Adding racers to the
   supervisor (`0x00448e14`) sits inside LegoRacer::InitialiseObject
   (`0x00448980`), not recovered.
-- Next stop (2026-11-29): Xalax gets through the ground and stops at the
-  race HUD manager's constructor guard (`0x00432e40`, table `0x00530940`).
-  `controllerdeferred.cpp` still holds 17 guards on this path, among them
-  the racer builder (`0x004487b0`) and the start sounds (`0x0040eb40`,
-  LoadStartSounds `0x0040f7e0`). Names sorting before "cAISection" would
-  still crash in the lookup instead.
+- Race code (2026-11-29), drafted in parallel and integrated:
+  start lights and countdown (`racemanager.cpp`), the race HUD
+  (`src/game/race/racehud.cpp`, manager `0x00432e40` and per-screen HUD
+  `0x0042dfa0`), LegoRacer (`legoracer.cpp`, CreateARacer `0x004487b0`,
+  0x1f4 bytes), LegoNormalRacer (`legonormalracer.cpp`, 0x208), LegoCar and
+  the car brick and shell managers (`legocar.cpp`, `carbrickmanager.cpp`),
+  the cCar base and car wheels with suspension (`carbase.cpp`,
+  `carwheel.cpp`; WheelObject's move and forces are no longer guards), skid
+  marks (`skideffects.cpp`), the AI supervisor's route routines and the
+  computer driver "cCarAIObject" (`src/game/ai/caraiobject.cpp`; it writes
+  the racer control word at AI object +0x5c). "cCamera" is registered; the
+  race camera itself comes from CreateControllerCamera.
+- Fixes found at runtime: BodypartManager::FindHeadModel compares human
+  heads with the bare name ("%s head" is only for aliens and ramas);
+  SortObjectsByParent's forward search was miscompiled (now a pointer walk);
+  UpdateGameTemplateInstancePath must pass the target's m_isActive argument
+  (`ret 4`). GameObjectBaseInitialize was byte-identical to
+  FoyerManagerInitialize (`0x0043a3c0`), which the base tables now use.
+- Next stop (2026-11-29): the Xalax attract race gets past loading and runs
+  85 s with no crash and no guard, but the screen shows only oversized white
+  flares and "PRESS (enter) TO CONTINUE"; the track is not visible and the
+  frame may not be advancing (two runs gave identical screenshots). Check the
+  race camera placement, flare sizing and whether the race ticks. Names
+  sorting before "cAISection" would still crash in the lookup instead.
 - `tools/fork/catch_crash.py` attaches to the running game as a debugger and
   writes `%TEMP%\lr2-crash.log` (fault address, registers, stack) on the
   first access violation in the game's code; `resolve_stack.py` names it. Use

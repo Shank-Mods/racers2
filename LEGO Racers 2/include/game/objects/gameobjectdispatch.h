@@ -17,7 +17,9 @@ void __fastcall GameObjectBaseNoOpTwoArguments(GameObject*, void*, LegoU32, Lego
 LegoU32 __fastcall GameObjectBaseZeroTwoArguments(GameObject*, void*, LegoU32, LegoU32);
 void __fastcall GameObjectBaseDrawChild(GameObject*, void*);
 void __fastcall GameObjectBaseUpdateRegion(GameObject*, void*, LegoU32);
-void __fastcall GameObjectBaseInitialize(GameObject*, void*);
+// The base Initialize slot (0x0043a3c0, a jump to GameObject::Initialize);
+// defined in frontend/foyer/foyermanager.cpp.
+void __fastcall FoyerManagerInitialize(GameObject*, void*);
 void __fastcall GameObjectBaseRemove(GameObject*, void*);
 
 #define GAME_OBJECT_BASE_DISPATCH_INITIALIZER                                                                          \
@@ -25,7 +27,7 @@ void __fastcall GameObjectBaseRemove(GameObject*, void*);
 	 &GameObjectBaseApplyChildTransform,                                                                               \
 	 &GameObjectBaseNoOp,                                                                                              \
 	 &GameObjectBaseNoOp,                                                                                              \
-	 &GameObjectBaseInitialize,                                                                                        \
+	 &FoyerManagerInitialize,                                                                                        \
 	 &GameObjectBaseTrue,                                                                                              \
 	 &GameObjectBaseZeroOneArgument,                                                                                   \
 	 &GameObjectBaseRemove,                                                                                            \

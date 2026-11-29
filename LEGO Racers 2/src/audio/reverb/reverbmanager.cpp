@@ -31,7 +31,7 @@ const Vector3* GetCameraPosition(GameObject* p_camera)
 // Retail ABI function-pointer table: 0x00531248, twenty slots.
 const GameObjectDispatchView g_reverbManagerDispatch = {&GameObjectBaseDestroy,      &GameObjectBaseApplyChildTransform,
 														&GameObjectBaseNoOp,         &GameObjectBaseNoOp,
-														&GameObjectBaseInitialize,   &GameObjectBaseTrue,
+														&FoyerManagerInitialize,   &GameObjectBaseTrue,
 														&UpdateReverbManager,        &GameObjectBaseRemove,
 														&GameObjectBaseZero,         &GameObjectBaseZero,
 														&GameObjectBaseNoOp,         &GameObjectBaseNoOp,

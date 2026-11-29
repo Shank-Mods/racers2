@@ -50,12 +50,12 @@ void __fastcall RefreshControllerSelection(GameController*, void*);             
 void __fastcall ResetControllerSelectionWidgets(GameController*, void*);                          // 409550
 void __fastcall ReleaseControllerSceneResources(GameController*, void*, LegoU32);                 // 40a1d0
 void* __fastcall ConstructControllerHudManager(void*, void*, GameObjectTemplate*);                // 432e40
-LegoU32 __cdecl SelectControllerSceneRecord(LegoU32);                                             // 4487b0
+#include "game/race/legoracer.h"
 void __fastcall SetControllerBodyInputEnabled(void*, void*, LegoU32);
 void __fastcall FinalizeControllerSelectionProgress(void*, void*);              // 4339a0
 void __fastcall UpdateControllerScene(GameController*, void*);                  // 409440
 GameObject* __cdecl FindGameObjectByName(const LegoChar*, LegoU32, const LegoU32*);
-void __fastcall FUN_0040eb40(GameObject*, void*);
+void __fastcall LoadRaceStartSounds(GameObject*, void*);              // 40eb40
 void RequestDeferredWindowDestruction();
 
 struct ControllerFoyerModeView : GameObject {
@@ -253,7 +253,7 @@ void __fastcall PrepareFoyerControllerScene(GameController* p_controller, void*)
 	GameControllerSession* session = GetGameControllerSession();
 	StartupPlayerSettings* playerSettings = (StartupPlayerSettings*) ((LegoU8*) session + 0x4c);
 	playerSettings[0].m_unk0x10 = 0;
-	session->m_unk0x28[0] = SelectControllerSceneRecord(0);
+	session->m_unk0x28[0] = (LegoU32) CreateARacer(0);
 	((ControllerManagerSceneStateView*) p_controller->m_foyerManager)->m_currentOverlay = session->m_unk0x28[0];
 
 	SetControllerSelectionProgressValue(selectionProgress, NULL, 0.95f);
@@ -396,7 +396,7 @@ void __fastcall PrepareSelectedGameModeScene(GameController* p_controller, void*
 			else {
 				playerSettings[player].m_unk0x10 = -1;
 			}
-			session->m_unk0x28[player] = SelectControllerSceneRecord(0);
+			session->m_unk0x28[player] = (LegoU32) CreateARacer(player);
 		}
 	}
 
@@ -431,7 +431,7 @@ void __fastcall PrepareSelectedGameModeScene(GameController* p_controller, void*
 	UpdateControllerScene(p_controller, NULL);
 	g_gameController.m_unk0x348 = g_displayRenderer->m_vtable->m_textureQuality(g_displayRenderer, NULL);
 	if (p_controller->m_state == 4) {
-		FUN_0040eb40(p_controller->m_raceManager, NULL);
+		LoadRaceStartSounds(p_controller->m_raceManager, NULL);
 	}
 	AudioService* audio = GetAudioService(TRUE);
 	audio->m_vtable->m_unk0x38(audio, NULL);

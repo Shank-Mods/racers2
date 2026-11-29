@@ -4024,13 +4024,13 @@ void __fastcall RefreshSecondaryResolution(SecondaryManager* p_manager, void*)
 }
 
 // FUNCTION: LEGORACERS2 0x0042dd40
-static const LegoFloat* __fastcall GetSecondaryProgressLayoutPosition(const void* p_array, void*, LegoU32 p_index)
+const LegoFloat* __fastcall GetSecondaryProgressLayoutPosition(const void* p_array, void*, LegoU32 p_index)
 {
 	return (const LegoFloat*) ((const LegoU8*) p_array + p_index * 8);
 }
 
 // STUB: LEGORACERS2 0x00430090
-static void __fastcall RefreshSecondaryProgressWidget(void* p_object, void*)
+void __fastcall RefreshSecondaryProgressWidget(void* p_object, void*)
 {
 	if (g_gameControllerSession->m_unk0x04 == 0) {
 		return;

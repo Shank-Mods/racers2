@@ -133,15 +133,39 @@ struct EffectSparkles {
 };
 DECOMP_SIZE_ASSERT(EffectSparkles, 0x7dc);
 
-// EffectsManager +0x68. It has no dispatch table and its setup call resolves
-// to an empty function.
+// Adds a brick-loss sparkle at p_position (p_object is the EffectSparkles).
+void __fastcall AddEffectsBrickSparkle(void* p_object, void*, const Vector3* p_position); // 47ac40
+
+// One camera shake of EffectUnk0x684: a strength that fades over its time
+// (kinds 2 and 4 keep it constant) and a damped random offset. Kinds 3 and 4
+// are local: they weaken with distance from m_position and vanish past
+// m_radius.
+struct EffectCameraShake {
+	LegoS32 m_kind;            // 0x00
+	Vector3 m_position;        // 0x04
+	LegoFloat m_duration;      // 0x10
+	LegoFloat m_timeLeft;      // 0x14, removed when it drops below zero
+	LegoFloat m_radius;        // 0x18
+	LegoFloat m_strength;      // 0x1c
+	LegoFloat m_current;       // 0x20, the strength this frame
+	Vector3 m_offset;          // 0x24, random walk, damped by 0.8 every frame
+	undefined m_unk0x30[0x34 - 0x30];
+};
+DECOMP_SIZE_ASSERT(EffectCameraShake, 0x34);
+
+// EffectsManager +0x68: the camera shakes. Every update moves each racer's
+// camera (racer +0xa8, offset at camera +0x330) by the sum of the shakes and
+// starts a player's force feedback when a shake begins. It has no dispatch
+// table and its setup call resolves to an empty function.
 struct EffectUnk0x684 {
 	EffectUnk0x684() { m_count = 0; }
 
-	undefined m_unk0x00[0x680]; // 0x00
-	LegoU32 m_count;            // 0x680
+	EffectCameraShake m_shakes[32]; // 0x00
+	LegoS32 m_count;                // 0x680
 };
 DECOMP_SIZE_ASSERT(EffectUnk0x684, 0x684);
+
+void __fastcall UpdateEffectUnk0x684(void* p_object, void*, LegoU32 p_elapsed); // 46fb50
 
 // EffectsManager +0x6c, +0x70 and +0x74 (PS2 EffectSkidmarks). Kind 0 uses
 // table 0x00533100; kinds 1 and 2 are derived classes that add no code of
@@ -150,21 +174,22 @@ DECOMP_SIZE_ASSERT(EffectUnk0x684, 0x684);
 // cracks.
 struct RendererDrawPacketView;
 
-// One 0x50-byte record of a skid mark system; only the constructor (all zero)
-// is recovered, so the fields are unnamed.
+// One 0x50-byte trail of a skid mark system (see scene/effects/skideffects.h):
+// the last edge drawn, the trail's half-width side vector and the quad it is
+// writing.
 struct EffectSkidmarkQuad {
 	EffectSkidmarkQuad();
 
-	LegoU32 m_unk0x00; // 0x00
-	Vector3 m_unk0x04; // 0x04
-	Vector3 m_unk0x10; // 0x10
-	LegoU32 m_color;   // 0x1c, cleared byte by byte like the vertex colours
-	Vector3 m_unk0x20; // 0x20
-	Vector3 m_unk0x2c; // 0x2c
-	Vector3 m_unk0x38; // 0x38
-	LegoU32 m_unk0x44; // 0x44
-	LegoU32 m_unk0x48; // 0x48
-	LegoU32 m_unk0x4c; // 0x4c
+	LegoFloat m_width;    // 0x00
+	Vector3 m_left;       // 0x04, the last edge's left end
+	Vector3 m_right;      // 0x10, the last edge's right end
+	LegoU32 m_color;      // 0x1c, cleared byte by byte like the vertex colours
+	Vector3 m_center;     // 0x20, the last point added
+	Vector3 m_side;       // 0x2c, half the width across the trail
+	Vector3 m_step;       // 0x38, the last point's distance from the one before
+	LegoU32 m_active;     // 0x44
+	LegoS32 m_quad;       // 0x48, the quad being written
+	LegoFloat m_textureV; // 0x4c, texture distance at the last edge
 };
 DECOMP_SIZE_ASSERT(EffectSkidmarkQuad, 0x50);
 
@@ -175,7 +200,7 @@ struct EffectSkidmarks {
 	LegoBool32 IsInitialized();
 
 	const EffectSystemDispatch* m_vtable; // 0x00
-	EffectSkidmarkQuad* m_quads;          // 0x04, m_unk0x14 records
+	EffectSkidmarkQuad* m_quads;          // 0x04, m_unk0x14 trails
 	LegoU32 m_unk0x08;                    // 0x08
 	LegoU32 m_unk0x0c;                    // 0x0c
 	LegoS32 m_maxQuads;                   // 0x10

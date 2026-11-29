@@ -3,6 +3,7 @@
 #include "frontend/overlay/globaloverlaymanager.h"
 #include "game/controller/gamecontroller.h"
 #include "game/objects/gamemanager.h"
+#include "game/weapons/weaponcommon.h"
 #include "game/weapons/weapontables.h"
 #include "memory/memoryheap.h"
 #include "render/fonts/bitmapfontset.h"
@@ -182,6 +183,50 @@ void __fastcall InitializeBonusGameManager(GameObject* p_manager, void*)
 	}
 	p_manager->GameObject::Initialize();
 	BonusField<LegoU32>(p_manager, 0xf8) = 8;
+}
+
+// The bonus game manager's update slot: runs the current state. Setup leaves
+// the state at 8, so outside a bonus game (every race) it does nothing. The
+// state routines (0 intro 0x004972a0, 1 0x00497300, 2 the manager's slot
+// +0x7c, 3 end pause 0x004978b0, 4 outro 0x004979d0, 6 post-award menu
+// 0x00497a50) are bonus-game only and not recovered.
+// Retail 0x00496e70 (inside the inventory entry at 0x00496e10).
+LegoU32 __fastcall UpdateBonusGameManager(GameObject* p_manager, void*, LegoU32)
+{
+	switch (BonusField<LegoU32>(p_manager, 0xf8)) {
+	case 0:
+		ReportUnfinishedFunction(0x004972a0);
+	case 1:
+		ReportUnfinishedFunction(0x00497300);
+	case 2:
+		ReportUnfinishedFunction(0x00496e70);
+	case 3:
+		ReportUnfinishedFunction(0x004978b0);
+	case 4:
+		ReportUnfinishedFunction(0x004979d0);
+	case 6:
+		ReportUnfinishedFunction(0x00497a50);
+	default:
+		return 0;
+	}
+}
+
+// Takes the bonus HUD's map, marker and score objects from the race HUD
+// (eight words: two sprite arrays, five sprites/texts and the map texture)
+// and calls three of the bonus manager's own setup slots. Bonus games only;
+// not recovered yet.
+// STUB: LEGORACERS2 0x00497a90
+void __fastcall SetBonusGameHudObjects(GameObject*, void*, const void*)
+{
+	ReportUnfinishedFunction(0x00497a90);
+}
+
+// The bonus HUD's per-frame update (0x00497d20 and the manager's slots
+// +0x84 and +0x88). Bonus games only; not recovered yet.
+// STUB: LEGORACERS2 0x00498100
+void __fastcall UpdateBonusGameHud(GameObject*, void*)
+{
+	ReportUnfinishedFunction(0x00498100);
 }
 
 // STUB: LEGORACERS2 0x004982c0

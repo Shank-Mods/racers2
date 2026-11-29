@@ -39,7 +39,7 @@ void __fastcall SetMenuExitAction(void*, void*, LegoU32);
 void __fastcall BeginSecondarySave(void*, void*);
 void __fastcall BeginSecondaryLoad(void*, void*);
 void __fastcall SetSecondarySaveSlot(void*, void*, LegoU32);
-void __fastcall SetControllerMenuMode(void*, void*, LegoU32);
+#include "game/race/legoracer.h"
 LegoBool32 __fastcall HostMenuNetworkSession(void*, void*);
 void __fastcall LeaveMenuNetworkHost(void*, void*);
 void __fastcall LeaveMenuNetworkBrowser(void*, void*);
@@ -1075,7 +1075,7 @@ LegoBool32 __fastcall ApplyMenuConfirmAction(MenuManager* p_menu, void*)
 		if ((-1 < selected) && (selected < 3)) {
 			IncrementMenuModeProgress(g_gameController.m_unk0x8c, NULL, selected);
 			if (*(LegoS32*) (sessionAddress + 0x28) != 0) {
-				SetControllerMenuMode((void*) *(LegoU32*) (sessionAddress + 0x28), NULL, 5);
+				PlayRacerSound((void*) *(LegoU32*) (sessionAddress + 0x28), 5);
 			}
 			BeginMenuTransition(p_menu, NULL, 1);
 			*(LegoU32*) (menuAddress + 0x1d8) = 0xb;

@@ -64,7 +64,7 @@ const GameObjectDispatchView g_reverbAreaObjectDispatch = {
 	&GameObjectBaseApplyChildTransform,
 	&GameObjectBaseNoOp,
 	&GameObjectBaseNoOp,
-	&GameObjectBaseInitialize,
+	&FoyerManagerInitialize,
 	&GameObjectBaseTrue,
 	&GameObjectBaseZeroOneArgument,
 	&GameObjectBaseRemove,
@@ -87,7 +87,7 @@ extern const GameObjectDispatchView g_reverbGatewayObjectDispatch;
 const GameObjectDispatchView g_reverbGatewayObjectDispatch = {
 	&DestroyReverbGateway,       &GameObjectBaseApplyChildTransform,
 	&GameObjectBaseNoOp,         &GameObjectBaseNoOp,
-	&GameObjectBaseInitialize,   &GameObjectBaseTrue,
+	&FoyerManagerInitialize,   &GameObjectBaseTrue,
 	&ReverbGatewayIsActive,      &GameObjectBaseRemove,
 	&GameObjectBaseZero,         &GameObjectBaseZero,
 	&GameObjectBaseNoOp,         &GameObjectBaseNoOp,

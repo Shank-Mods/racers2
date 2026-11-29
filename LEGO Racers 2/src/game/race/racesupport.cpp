@@ -93,7 +93,7 @@ void __fastcall DestroyTrack(GameController* p_controller, void*)
 		GameObject* racer = (GameObject*) g_gameControllerSession->m_unk0x28[index];
 		if (racer != NULL) {
 			DecompThiscallVoid(&racer->m_vtable->m_remove, racer);
-			void* block = ((RaceRacer*) g_gameControllerSession->m_unk0x28[index])->m_unk0x11c;
+			void* block = ((RaceRacer*) g_gameControllerSession->m_unk0x28[index])->m_ghost;
 			if (block != NULL) {
 				FreeHeapMemory(block);
 			}

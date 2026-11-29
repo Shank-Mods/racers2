@@ -189,7 +189,7 @@ static LegoU32 __fastcall GetCarDisplayIndexedRecordOwnerSize(GameObject*, void*
 static GameObject* __fastcall CarDisplayModelTargetDestroy(void*, void*, LegoU32);
 static GameObject* __fastcall CarDisplayNameTargetDestroy(void*, void*, LegoU32);
 static void __fastcall AssignCarDisplayModelResource(GameObject*, void*, LegoU32, LegoU32, void*);
-static void* __fastcall FindCarDisplayModelResource(const LegoU8*, void*, LegoU32, LegoU32);
+void* __fastcall FindCarDisplayModelResource(const LegoU8*, void*, LegoU32, LegoU32);
 static GameObject* __fastcall CarDisplayNameDestroy(GameObject*, void*, LegoU32);
 static void __fastcall CarDisplayNameInitialize(GameObject*, void*);
 static LegoU32 __fastcall CarDisplayNameUpdate(GameObject*, void*, LegoU32);
@@ -229,7 +229,7 @@ const CarDisplayIndexedRecordOwnerDispatch g_carDisplayIndexedRecordOwnerDispatc
 	 CAR_DISPLAY_CALLBACK(&GameObjectBaseApplyChildTransform),
 	 CAR_DISPLAY_CALLBACK(&GameObjectBaseNoOp),
 	 CAR_DISPLAY_CALLBACK(&GameObjectBaseNoOp),
-	 CAR_DISPLAY_CALLBACK(&GameObjectBaseInitialize),
+	 CAR_DISPLAY_CALLBACK(&FoyerManagerInitialize),
 	 CAR_DISPLAY_CALLBACK(&GameObjectBaseTrue),
 	 CAR_DISPLAY_CALLBACK(&GameObjectBaseZeroOneArgument),
 	 CAR_DISPLAY_CALLBACK(&GameObjectBaseRemove),
@@ -258,7 +258,7 @@ const CarDisplayIndexedRecordOwnerBaseDispatch g_carDisplayIndexedRecordOwnerBas
 	 CAR_DISPLAY_CALLBACK(&GameObjectBaseApplyChildTransform),
 	 CAR_DISPLAY_CALLBACK(&GameObjectBaseNoOp),
 	 CAR_DISPLAY_CALLBACK(&GameObjectBaseNoOp),
-	 CAR_DISPLAY_CALLBACK(&GameObjectBaseInitialize),
+	 CAR_DISPLAY_CALLBACK(&FoyerManagerInitialize),
 	 CAR_DISPLAY_CALLBACK(&GameObjectBaseTrue),
 	 CAR_DISPLAY_CALLBACK(&GameObjectBaseZeroOneArgument),
 	 CAR_DISPLAY_CALLBACK(&GameObjectBaseRemove),
@@ -810,7 +810,7 @@ CarDisplayPartTemplate* CarDisplayPartTemplate::Assemble(
 }
 
 // FUNCTION: LEGORACERS2 0x00404fd0
-static void* __fastcall FindCarDisplayModelResource(
+void* __fastcall FindCarDisplayModelResource(
 	const LegoU8* p_resourceTable,
 	void*,
 	LegoU32 p_group,

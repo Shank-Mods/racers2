@@ -5,6 +5,7 @@
 
 struct CollisionResource;
 struct CollisionServiceObject;
+class CollisionProxy;
 class Terrain;
 
 struct CollisionTriangleMesh {
@@ -105,12 +106,33 @@ struct CollisionResourceChildren {
 };
 DECOMP_SIZE_ASSERT(CollisionResourceChildren, 0x14);
 
+// An oriented box: the shape the bounds code reads from a collision model
+// (CollisionModelView from +0x04), and a proxy's or a set of proxies' bounds.
+struct CollisionBox {
+	CollisionBox();
+	Vector3* GetMinimum(Vector3* p_result) const;
+	Vector3* GetMaximum(Vector3* p_result) const;
+	void SetFromProxies(
+		CollisionProxy** p_proxies,
+		LegoS32 p_count,
+		const Vector3* p_minimum,
+		const Vector3* p_maximum
+	);
+
+	Vector3 m_center;      // 0x00
+	Vector3 m_axes[3];     // 0x0c, one axis per row
+	Vector3 m_halfExtents; // 0x30
+};
+DECOMP_SIZE_ASSERT(CollisionBox, 0x3c);
+
 struct CollisionResource {
 	LegoU32 m_signature;
 	CollisionGeometryStorage m_geometry;
 	CollisionResourceChildren m_children;
 	LegoU32 m_runtimeState;
 	CollisionResource(Terrain* p_terrain);
+	CollisionResource(const CollisionBox* p_box);
+	void SetBox(const CollisionBox* p_box);
 	~CollisionResource();
 	LegoU8* Relocate(CollisionResource* p_target);
 	LegoU8* Serialize(CollisionResource* p_target, LegoU32* p_size, LegoU32 p_limit);

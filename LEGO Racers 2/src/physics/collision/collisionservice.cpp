@@ -178,6 +178,39 @@ LegoU32 __cdecl DestroyCollisionProxy(CollisionProxy** p_proxy)
 	return DestroyCollisionProxyFromService(g_collisionProxyService, NULL, p_proxy);
 }
 
+// PS2 ciCollisionSystem::GenerateBoundingBox: InitializeCollisionServices,
+// then GenerateBoundingBoxInternal on the proxy service.
+// STUB: LEGORACERS2 0x004b98d0
+void __cdecl GenerateCollisionBoundingBox(
+	void** p_resource,
+	CollisionProxy** p_proxies,
+	LegoS32 p_count,
+	const Vector3* p_minimum,
+	const Vector3* p_maximum
+)
+{
+	InitializeCollisionServices();
+	GenerateCollisionBoundingBoxInternal(
+		g_collisionProxyService,
+		NULL,
+		(CollisionResource**) p_resource,
+		p_proxies,
+		p_count,
+		p_minimum,
+		p_maximum
+	);
+}
+
+// Gives a proxy another collision model (the car shell swaps the chassis's
+// model for the merged one and back).
+// STUB: LEGORACERS2 0x004b9900
+void __fastcall SetCollisionProxyModel(CollisionServiceObject*, void*, CollisionProxy* p_proxy, void* p_model)
+{
+	if (p_proxy != NULL) {
+		p_proxy->m_model = (CollisionModelView*) p_model;
+	}
+}
+
 // FUNCTION: LEGORACERS2 0x004f4c50
 void __fastcall CollisionServiceDetachAll(void*, void*)
 {
@@ -367,6 +400,43 @@ LegoFloat __fastcall CollisionServiceSweep(
 	position->m_y = oldY;
 	position->m_z = oldZ;
 	return distance;
+}
+
+// Builds one box around the proxies (CollisionBox::SetFromProxies). The first
+// time, a box model is written into its own 0x8c-byte block and relocated
+// there, and *p_resource receives the block; afterwards the existing model's
+// box is replaced. PS2 ciCollisionSystem::GenerateBoundingBoxInternal.
+// STUB: LEGORACERS2 0x004f4ff0
+void __fastcall GenerateCollisionBoundingBoxInternal(
+	CollisionServiceObject*,
+	void*,
+	CollisionResource** p_resource,
+	CollisionProxy** p_proxies,
+	LegoS32 p_count,
+	const Vector3* p_minimum,
+	const Vector3* p_maximum
+)
+{
+	CollisionBox box;
+	box.SetFromProxies(p_proxies, p_count, p_minimum, p_maximum);
+	if (*p_resource != NULL) {
+		(*p_resource)->SetBox(&box);
+		return;
+	}
+	CollisionResource* resource =
+		(CollisionResource*) GetMemoryHeap()->Allocate(0x8c, "Creating a new Bounding box shell.");
+	void* storage = AllocateHeapMemory(sizeof(CollisionResource));
+	CollisionResource* model = storage != NULL ? new (storage) CollisionResource(&box) : NULL;
+	*p_resource = model;
+	LegoU32 size = 0;
+	model->Serialize(resource, &size, 0x8c);
+	resource->Relocate(resource);
+	model = *p_resource;
+	if (model != NULL) {
+		model->~CollisionResource();
+		FreeHeapMemory(model);
+	}
+	*p_resource = resource;
 }
 
 // FUNCTION: LEGORACERS2 0x004f5370

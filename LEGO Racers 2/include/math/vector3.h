@@ -27,4 +27,8 @@ public:
 
 DECOMP_SIZE_ASSERT(Vector3, 0x0c);
 
+// Rotates p_vector in place by p_angle radians about p_axis (normalized first
+// when p_normalizeAxis is set). Retail 0x004a5d20.
+void __cdecl RotateVectorAboutAxis(Vector3* p_vector, const Vector3* p_axis, LegoFloat p_angle, LegoU32 p_normalizeAxis);
+
 #endif // LEGORACERS2_VECTOR3_H

@@ -57,6 +57,19 @@ LegoBool32 RendererAuxiliaryResourceRecord::SetCallback(RendererAuxiliaryResourc
 	return TRUE;
 }
 
+// The in-use auxiliary resource (material) whose name is p_name, or NULL.
+// STUB: LEGORACERS2 0x004c06f0
+RendererAuxiliaryResourceRecord* DisplayRenderer::FindAuxiliaryResource(const LegoChar* p_name)
+{
+	RendererAuxiliaryResourceRecord* records = m_auxiliaryResources;
+	for (LegoS32 i = 0; i < 125; i++) {
+		if (records[i].m_inUse != 0 && strcmp(records[i].m_path, p_name) == 0) {
+			return &records[i];
+		}
+	}
+	return NULL;
+}
+
 // STUB: LEGORACERS2 0x004c0770
 LegoS32 DisplayRenderer::AcquireAuxiliaryResource(RendererAuxiliaryResourceRecord* p_record, LegoU32 p_resourceType)
 {

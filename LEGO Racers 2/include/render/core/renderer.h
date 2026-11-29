@@ -251,6 +251,7 @@ public:
 	void SetViewTransform(const Matrix3* p_rotation, const Vector3* p_position);
 	void SetWorldTransform(const Matrix3* p_rotation, const Vector3* p_position);
 	void SetWorldTransform(const Quaternion* p_rotation, const Vector3* p_position);
+	RendererAuxiliaryResourceRecord* FindAuxiliaryResource(const LegoChar* p_name);
 	LegoS32 AcquireAuxiliaryResource(RendererAuxiliaryResourceRecord* p_record, LegoU32 p_resourceType);
 	RendererTextureRecord* FindOrCreateTextureRecord(
 		const LegoChar* p_path,

@@ -1,7 +1,11 @@
 #include "game/modes/controllerdeferred.h"
 
 #include "core/debug/diagnostics.h"
+#include "game/controller/gamecontroller.h"
 #include "game/controller/gamecontrollerinitialization.h"
+#include "game/objects/gameobjectrenderprep.h"
+#include "game/session/gamecontrollersession.h"
+#include "render/device/displayconfig.h"
 #include "render/core/renderer.h"
 #include "render/draw/rendererdrawpacketview.h"
 
@@ -74,67 +78,46 @@ void __fastcall RefreshControllerSelection(GameController*, void*)
 {
 	UnfinishedControllerFunction(0x004091e0);
 }
+// Lays the race cameras out for the session's screen split (session +0x1c):
+// 0 one full-screen camera; 1 two cameras one above the other; 2 two cameras
+// side by side. In both split layouts the third camera covers the whole
+// screen. Other values leave the cameras alone.
 // STUB: LEGORACERS2 0x00409440
-void __fastcall UpdateControllerScene(GameController*, void*)
+void __fastcall UpdateControllerScene(GameController* p_controller, void*)
 {
-	UnfinishedControllerFunction(0x00409440);
+	LegoS32 width = (LegoS32) g_displayConfiguration->m_width;
+	LegoS32 height = (LegoS32) g_displayConfiguration->m_height;
+	switch (GetGameControllerSession()->m_unk0x1c) {
+	case 0:
+		SetGameObjectViewport(p_controller->m_cameras[0], NULL, 0, 0, width, height);
+		return;
+	case 1:
+		SetGameObjectViewport(p_controller->m_cameras[0], NULL, 0, 0, width, height >> 1);
+		SetGameObjectViewport(p_controller->m_cameras[1], NULL, 0, height >> 1, width, height >> 1);
+		break;
+	case 2:
+		SetGameObjectViewport(p_controller->m_cameras[0], NULL, 0, 0, width >> 1, height);
+		SetGameObjectViewport(p_controller->m_cameras[1], NULL, width >> 1, 0, width >> 1, height);
+		break;
+	default:
+		return;
+	}
+	SetGameObjectViewport(
+		p_controller->m_cameras[2],
+		NULL,
+		0,
+		0,
+		(LegoS32) g_displayConfiguration->m_width,
+		(LegoS32) g_displayConfiguration->m_height
+	);
 }
 // STUB: LEGORACERS2 0x00409550
 void __fastcall ResetControllerSelectionWidgets(GameController*, void*)
 {
 	UnfinishedControllerFunction(0x00409550);
 }
-// STUB: LEGORACERS2 0x0040eb40
-void __fastcall FUN_0040eb40(GameObject*, void*)
-{
-	UnfinishedControllerFunction(0x0040eb40);
-}
-// STUB: LEGORACERS2 0x00432e40
-void* __fastcall ConstructControllerHudManager(void*, void*, GameObjectTemplate*)
-{
-	UnfinishedControllerFunction(0x00432e40);
-}
-// STUB: LEGORACERS2 0x004487b0
-LegoU32 __cdecl SelectControllerSceneRecord(LegoU32)
-{
-	UnfinishedControllerFunction(0x004487b0);
-}
-// STUB: LEGORACERS2 0x0044abd0
-void __fastcall SetControllerMenuMode(void*, void*, LegoU32)
-{
-	UnfinishedControllerFunction(0x0044abd0);
-}
-// Retail: mov eax, dword ptr [esp + 4] ; mov edx, dword ptr [eax] ; mov dword ptr [ecx + 0x1c4], edx ; mov eax, dword ptr [eax + 4] ; mov dword ptr [ecx + 0x1c8], eax ; ret 4
-// FUNCTION: LEGORACERS2 0x0044ace0
-void __fastcall FUN_0044ace0(void* p_this, void*, const LegoU32* p_pair)
-{
-	*(LegoU32*) ((LegoU8*) p_this + 0x1c4) = p_pair[0];
-	*(LegoU32*) ((LegoU8*) p_this + 0x1c8) = p_pair[1];
-}
-
-// Retail: mov eax, dword ptr [esp + 4] ; mov dword ptr [ecx + 0x1cc], eax ; ret 4
-// FUNCTION: LEGORACERS2 0x0044ad00
-void __fastcall FUN_0044ad00(void* p_this, void*, LegoS32 p_value)
-{
-	*(LegoS32*) ((LegoU8*) p_this + 0x1cc) = p_value;
-}
-
-// Retail: mov dword ptr [ecx + 0x1cc], 0xffffffff ; ret
-// FUNCTION: LEGORACERS2 0x0044ad30
-void __fastcall FUN_0044ad30(void* p_this, void*)
-{
-	*(LegoS32*) ((LegoU8*) p_this + 0x1cc) = -1;
-}
-
 // The in-game managers created at 0x00408bf0. Their constructors and tables are
 // in effectsmanager.cpp and weaponsmanager.cpp; these are the unrecovered slots.
-// Per-frame update of the 0x684-byte effect at EffectsManager +0x68; takes the
-// update argument.
-// STUB: LEGORACERS2 0x0046fb50
-void __fastcall UpdateEffectUnk0x684(void*, void*, LegoU32)
-{
-	UnfinishedControllerFunction(0x0046fb50);
-}
 // Effect systems the effects manager sets up; see effectsystems.cpp.
 // Stand-in for every unrecovered slot of the five-slot effect tables.
 void __fastcall UnfinishedEffectSystemSlot(void*, void*)

@@ -1,6 +1,10 @@
+#include "physics/dynamics/wheelobject.h"
+
 #include "frontend/preview/cardisplay.h"
+#include "game/character/charactervisual.h"
 #include "game/objects/gameobjectdispatch.h"
 #include "game/objects/gameobjectfactoryregistry.h"
+#include "game/race/carbase.h"
 #include "math/vector3.h"
 #include "memory/memoryheap.h"
 #include "physics/collision/collisioncontacts.h"
@@ -8,88 +12,30 @@
 #include "physics/dynamics/physicallifecycle.h"
 #include "scene/objects/foyermodelrender.h"
 
+#include <math.h>
 #include <new.h>
 
-__declspec(noreturn) void ReportUnfinishedFunction(LegoU32 p_address);
-void InitializeCharacterVisualHeadBase(GameObject* p_object, GameObjectTemplate* p_template);
 void ReleaseFoyerModelRenderBase(GameObject* p_object);
-GameObject* __fastcall DestroyCharacterVisualHead(GameObject* p_object, void*, LegoU32 p_flags);
 extern const GameObjectDispatchView g_characterVisualHeadDispatch;
 extern const PhysicalLifecycleDispatch g_characterVisualHeadLifecycleDispatch;
+extern LegoFloat g_currentSimulationStep;
 
-// A wheel placed on a track ("cWheel", type 9; PS2 Wheel): a physical model
-// object (the same base as a character head) with a contact constraint at
-// 0x18c. It spins around an axis and, once a contact pushes it high enough,
-// drives against what it touches. Stage one: construction, setup, the
-// parent and contact callbacks and destruction. Moving the wheel (0x004ccc40)
-// and its forces (0x004ccb10) are guards.
+// A wheel placed on a car ("cWheel", type 9; PS2 Wheel). Each frame (slot
+// +0x20) the wheel measures how far its anchor on the parent is from the
+// point it touches along the suspension axis, turns that into a spring and
+// damper force (at most 20000), adds the sideways grip force that cancels the
+// contact point's slip, and applies both through its constraint; then it
+// spins up from the car's drive and brake (UpdateWheelSpin) and places
+// itself below the anchor. Slot +0x24 re-attaches a wheel knocked off its
+// car and counts the frames the wheel has (not) been driving, keeping the
+// car's contact mask current. The debug cCar's horn button knocks the wheel
+// off its car.
 
-struct WheelObject : GameObject {
-	PhysicalLifecycleState m_physical;  // 0x058
-	undefined m_unk0x180[0x18c - 0x180]; // 0x180, the model base
-	LegoU8 m_constraint[0x68];           // 0x18c, CachedConstraint base part
-	GameObject* m_attachedParent;        // 0x1f4
-	LegoFloat m_unk0x1f8;                // 0x1f8, record +0xf0
-	LegoFloat m_unk0x1fc;                // 0x1fc, record +0xf4
-	LegoFloat m_unk0x200;                // 0x200, record +0xf8
-	Vector3 m_unk0x204;                  // 0x204, record +0xfc
-	Vector3 m_unk0x210;                  // 0x210, record +0x108
-	LegoFloat m_unk0x21c;                // 0x21c, record +0x114
-	LegoFloat m_unk0x220;                // 0x220, negated record +0x118
-	LegoFloat m_unk0x224;                // 0x224, negated record +0x11c
-	LegoFloat m_unk0x228;                // 0x228, record +0x120
-	LegoU32 m_unk0x22c;                  // 0x22c, record +0x128
-	LegoU32 m_unk0x230;                  // 0x230, record +0x12c
-	LegoU32 m_unk0x234;                  // 0x234, record +0x124
-	LegoU32 m_axisFlags;                 // 0x238, record +0x130
-	LegoFloat m_contactState;            // 0x23c, 2.0 once driving
-	Vector3 m_contactNormal;             // 0x240
-	undefined m_unk0x24c[0x258 - 0x24c];
-	LegoFloat m_contactPenetration; // 0x258
-	LegoU32 m_unk0x25c;             // 0x25c
-	LegoFloat m_unk0x260;           // 0x260
-	LegoFloat m_unk0x264;           // 0x264
-	Vector3 m_attachedOffset;       // 0x268
-	LegoU32 m_unk0x274;             // 0x274
-	LegoU32 m_unk0x278;             // 0x278
-	LegoU32 m_unk0x27c;             // 0x27c
-	LegoU32 m_unk0x280;             // 0x280
-	LegoU32 m_unk0x284;             // 0x284
-	undefined m_unk0x288[0x294 - 0x288];
-
-	WheelObject(GameObjectTemplate* p_template);
-	~WheelObject();
-	CachedConstraint* GetConstraint() { return (CachedConstraint*) m_constraint; }
-};
-DECOMP_SIZE_ASSERT(WheelObject, 0x294);
-DECOMP_STATIC_ASSERT(offsetof(WheelObject, m_physical) == 0x58);
-DECOMP_STATIC_ASSERT(offsetof(WheelObject, m_attachedParent) == 0x1f4);
-DECOMP_STATIC_ASSERT(offsetof(WheelObject, m_contactState) == 0x23c);
-
-struct WheelDispatch {
-	GameObjectDispatchView m_base;
-	LegoU32(__fastcall* m_getAllocationSize)(GameObject*, void*);
-};
-
-static inline WheelObject* WheelFromPhysical(PhysicalLifecycleState* p_state)
-{
-	return (WheelObject*) ((LegoU8*) p_state - offsetof(WheelObject, m_physical));
-}
-
-GameObject* __fastcall DestroyWheel(GameObject* p_object, void*, LegoU32 p_flags);
 static LegoU32 __fastcall GetWheelSize(GameObject*, void*);
-void __fastcall InitializeWheel(GameObject* p_object, void*);
-static void __fastcall AttachWheel(GameObject* p_object, void*);
-static void __fastcall DetachWheel(GameObject* p_object, void*);
-LegoU32 __fastcall MoveWheel(GameObject* p_object, void*);
-LegoU32 __fastcall ApplyWheelForces(GameObject* p_object, void*);
+static void __fastcall UpdateWheelSpin(WheelObject* p_wheel, void*, LegoFloat p_length, LegoFloat p_torque);
 static LegoU32 __fastcall MarkWheelContact(PhysicalLifecycleState* p_state, void*, CollisionContact* p_contact);
-LegoU32 __fastcall TakeWheelContact(PhysicalLifecycleState* p_state, void*, CollisionContact* p_contact);
 static LegoU32 __fastcall MoveWheelLifecycle(PhysicalLifecycleState* p_state, void*);
 static LegoU32 __fastcall ApplyWheelLifecycleForces(PhysicalLifecycleState* p_state, void*);
-static GameObject* __fastcall DestroyWheelLifecycle(PhysicalLifecycleState* p_state, void*, LegoU32 p_flags);
-static void __fastcall ClearWheelMotion(PhysicalLifecycleState* p_state, void*);
-static CachedConstraint* __fastcall DestroyWheelConstraint(CachedConstraint* p_constraint, void*, LegoU32 p_flags);
 
 // Retail table 0x00536864.
 static const WheelDispatch g_wheelDispatch = {
@@ -118,7 +64,7 @@ static const WheelDispatch g_wheelDispatch = {
 
 #define WHEEL_CALLBACK(p_function) ((void(__cdecl*)())(p_function))
 // Retail table 0x00536814.
-static const PhysicalLifecycleDispatch g_wheelLifecycleDispatch = {
+extern const PhysicalLifecycleDispatch g_wheelLifecycleDispatch = {
 	{WHEEL_CALLBACK(&IsLifecycleActive),
 	 WHEEL_CALLBACK(&GetLifecycleParentValue),
 	 WHEEL_CALLBACK(&GameObjectBaseTrue),
@@ -143,11 +89,12 @@ static const PhysicalLifecycleDispatch g_wheelLifecycleDispatch = {
 #undef WHEEL_CALLBACK
 
 // Retail table 0x00536810.
-static const ConstraintBaseDispatch g_wheelConstraintDispatch = {&DestroyWheelConstraint};
+extern const ConstraintBaseDispatch g_wheelConstraintDispatch = {&DestroyWheelConstraint};
 
 // Retail 0x0067b6ac, set at start-up by 0x004cc810.
 LegoFloat g_wheelFullTurn = 3.14159265f + 3.14159265f;
 
+// Also the car wheel's slot +0x00 (the two destructors are identical).
 // STUB: LEGORACERS2 0x0044b360
 GameObject* __fastcall DestroyWheel(GameObject* p_object, void*, LegoU32 p_flags)
 {
@@ -158,25 +105,42 @@ GameObject* __fastcall DestroyWheel(GameObject* p_object, void*, LegoU32 p_flags
 	return p_object;
 }
 
+// Retail 0x0044ca30 (lifecycle slot +0x48; inside the inventory entry at
+// 0x0044c750), shared with the car wheel.
+GameObject* __fastcall DestroyWheelLifecycle(PhysicalLifecycleState* p_state, void*, LegoU32 p_flags)
+{
+	return DestroyWheel(WheelFromPhysical(p_state), NULL, p_flags);
+}
+
+// Retail 0x0044ca40 (constraint slot +0x00), shared with the car wheel.
+CachedConstraint* __fastcall DestroyWheelConstraint(CachedConstraint* p_constraint, void*, LegoU32 p_flags)
+{
+	return (CachedConstraint*) DestroyWheel(
+		(GameObject*) ((LegoU8*) p_constraint - offsetof(WheelObject, m_constraint)),
+		NULL,
+		p_flags
+	);
+}
+
 // STUB: LEGORACERS2 0x004cc820
 WheelObject::WheelObject(GameObjectTemplate* p_template) : GameObject(0x900, p_template, (LegoU8*) this + 0x58)
 {
 	InitializeCharacterVisualHeadBase(this, p_template);
 	new (m_constraint) CachedConstraint();
-	const LegoU8* record = (const LegoU8*) p_template;
-	m_unk0x1f8 = *(const LegoFloat*) (record + 0xf0);
-	m_unk0x1fc = *(const LegoFloat*) (record + 0xf4);
-	m_unk0x200 = *(const LegoFloat*) (record + 0xf8);
-	m_unk0x204 = *(const Vector3*) (record + 0xfc);
-	m_unk0x210 = *(const Vector3*) (record + 0x108);
-	m_unk0x21c = *(const LegoFloat*) (record + 0x114);
-	m_unk0x220 = -*(const LegoFloat*) (record + 0x118);
-	m_unk0x224 = -*(const LegoFloat*) (record + 0x11c);
-	m_unk0x228 = *(const LegoFloat*) (record + 0x120);
-	m_unk0x22c = *(const LegoU32*) (record + 0x128);
-	m_unk0x230 = *(const LegoU32*) (record + 0x12c);
-	m_unk0x234 = *(const LegoU32*) (record + 0x124);
-	m_axisFlags = *(const LegoU32*) (record + 0x130);
+	const WheelObjectTemplate* record = (const WheelObjectTemplate*) p_template;
+	m_steeringScale = record->m_steeringScale;
+	m_brakeScale = record->m_brakeScale;
+	m_driveScale = record->m_driveScale;
+	m_suspensionAxis = record->m_suspensionAxis;
+	m_axle = record->m_axle;
+	m_radius = record->m_radius;
+	m_springRate = -record->m_springRate;
+	m_damping = -record->m_damping;
+	m_restLength = record->m_restLength;
+	m_grip = record->m_grip;
+	m_spinResponse = record->m_spinResponse;
+	m_contactHeightScale = record->m_contactHeightScale;
+	m_axisFlags = record->m_axisFlags;
 	m_vtable = &g_wheelDispatch.m_base;
 	*(const PhysicalLifecycleDispatch**) &m_physical = &g_wheelLifecycleDispatch;
 	*(const ConstraintBaseDispatch**) m_constraint = &g_wheelConstraintDispatch;
@@ -208,15 +172,15 @@ void __fastcall InitializeWheel(GameObject* p_object, void*)
 	wheel->m_contactNormal.m_z = 0.0f;
 	wheel->m_contactState = 0.0f;
 	wheel->m_contactPenetration = 0.0f;
-	wheel->m_unk0x25c = 0;
-	wheel->m_unk0x260 = 0.0f;
-	wheel->m_unk0x280 = 0;
+	wheel->m_spinAngle = 0.0f;
+	wheel->m_spinSpeed = 0.0f;
+	wheel->m_groundObject = NULL;
 	wheel->m_attachedParent = NULL;
-	wheel->m_unk0x27c = 0;
-	wheel->m_unk0x278 = 0;
-	wheel->m_unk0x274 = 0;
-	wheel->m_unk0x284 = 0;
-	wheel->m_unk0x264 = wheel->m_unk0x228;
+	wheel->m_partner = NULL;
+	wheel->m_contactFrames = 0;
+	wheel->m_inContact = 0;
+	wheel->m_slipSpeed = 0.0f;
+	wheel->m_suspensionLength = wheel->m_restLength;
 	wheel->m_attachedOffset.m_x = -99999.0f;
 	wheel->m_attachedOffset.m_y = -99999.0f;
 	wheel->m_attachedOffset.m_z = -99999.0f;
@@ -224,17 +188,24 @@ void __fastcall InitializeWheel(GameObject* p_object, void*)
 
 // Retail 0x004cca10 (slot +0x08; inside the inventory entry at 0x004cc940):
 // remembers the parent and the offset it was attached at.
-static void __fastcall AttachWheel(GameObject* p_object, void*)
+void __fastcall AttachWheel(GameObject* p_object, void*)
 {
 	WheelObject* wheel = (WheelObject*) p_object;
 	wheel->m_attachedParent = wheel->m_parent;
-	wheel->m_attachedOffset = *(const Vector3*) ((LegoU8*) wheel + 0xd4);
+	wheel->m_attachedOffset = wheel->m_physical.m_parentOffset;
 }
 
 // Retail 0x004cca40 (slot +0x0c).
-static void __fastcall DetachWheel(GameObject* p_object, void*)
+void __fastcall DetachWheel(GameObject* p_object, void*)
 {
 	((WheelObject*) p_object)->m_attachedParent = NULL;
+}
+
+// The car the wheel is fitted to.
+// STUB: LEGORACERS2 0x004cca50
+GameObject* __fastcall GetWheelParent(GameObject* p_object, void*)
+{
+	return p_object->m_parent;
 }
 
 // Retail 0x004cca60 (lifecycle slot +0x34; inside the inventory entry at
@@ -278,54 +249,340 @@ LegoU32 __fastcall TakeWheelContact(PhysicalLifecycleState* p_state, void*, Coll
 	return 0;
 }
 
-// PS2 Wheel::ApplyForces (slot +0x24).
+// PS2 Wheel::ApplyForces (slot +0x24). A wheel knocked off is put back on
+// the car it was attached to, at the same offset. The contact state is
+// counted in frames: m_inContact flips (and the car's contact mask with it)
+// on the first frame the wheel starts or stops driving.
 // STUB: LEGORACERS2 0x004ccb10
-LegoU32 __fastcall ApplyWheelForces(GameObject*, void*)
+LegoU32 __fastcall ApplyWheelForces(GameObject* p_object, void*)
 {
-	ReportUnfinishedFunction(0x004ccb10);
+	WheelObject* wheel = (WheelObject*) p_object;
+	if (wheel->m_parent != wheel->m_attachedParent) {
+		Vector3 offset = wheel->m_attachedOffset;
+		if (wheel->m_parent != NULL) {
+			wheel->ClearParent(1);
+		}
+		wheel->SetParent(wheel->m_attachedParent, 1);
+		wheel->m_attachedOffset = offset;
+	}
+	GetWheelParent(wheel, NULL);
+	CarBase* car = (CarBase*) wheel->m_parent;
+	if (car == NULL) {
+		return ApplyPhysicalLifecycleDampingAndGravity(&wheel->m_physical, NULL);
+	}
+	if (wheel->m_contactState != 2.0f) {
+		if (wheel->m_inContact == 0) {
+			wheel->m_contactFrames++;
+			return 0;
+		}
+		wheel->m_inContact = 0;
+		wheel->m_contactFrames = 0;
+		if (car != NULL) {
+			car->m_wheelContacts &= ~wheel->m_axisFlags;
+		}
+		return 0;
+	}
+	if (wheel->m_inContact != 0) {
+		wheel->m_contactFrames++;
+	}
+	else {
+		wheel->m_inContact = 1;
+		wheel->m_contactFrames = 0;
+		if (car != NULL) {
+			car->m_wheelContacts |= wheel->m_axisFlags;
+		}
+	}
+	wheel->GetEndpoint(0)->UpdateWorldOffset();
+	wheel->GetEndpoint(1)->UpdateWorldOffset();
+	return 0;
 }
 
 // PS2 Wheel::Move (slot +0x20).
 // STUB: LEGORACERS2 0x004ccc40
-LegoU32 __fastcall MoveWheel(GameObject*, void*)
+LegoU32 __fastcall MoveWheel(GameObject* p_object, void*)
 {
-	ReportUnfinishedFunction(0x004ccc40);
+	WheelObject* wheel = (WheelObject*) p_object;
+	if (wheel->m_parent == NULL) {
+		return IntegratePhysicalLifecycleMotion(&wheel->m_physical, NULL);
+	}
+	CarBase* car = (CarBase*) GetWheelParent(wheel, NULL);
+	if (car->m_stallTime > 0.0f) {
+		typedef void(__fastcall * ClearMotion)(PhysicalLifecycleState*, void*);
+		((ClearMotion) ((const PhysicalLifecycleDispatch*) wheel->m_physical.m_base.m_vtable)->m_slots[19])(
+			&wheel->m_physical,
+			NULL
+		);
+	}
+	if ((car->m_wheelContacts & wheel->m_axisFlags) == 0) {
+		UpdateWheelSpin(wheel, NULL, wheel->m_restLength, 0.0f);
+		wheel->m_groundObject = NULL;
+		wheel->m_slipSpeed = 0.0f;
+		if (PollCarHornButton(car, NULL)) {
+			wheel->ClearParent(0);
+		}
+		return 1;
+	}
+
+	PhysicalLifecycleState* body = (PhysicalLifecycleState*) wheel->m_parent->m_lifecycle0x54;
+	Vector3 axis = wheel->m_suspensionAxis;
+	axis.FUN_004a4e00(body->GetTransformDispatch()->m_rotation(body, NULL));
+	LegoU32 groundIndex = wheel->GetEndpoint(0)->m_body == body ? 1 : 0;
+	ConstraintEndpoint* ground = wheel->GetEndpoint(groundIndex);
+	wheel->m_groundObject = ground->m_body->m_base.m_owner;
+	Vector3 groundPosition;
+	ground->GetWorldPosition(&groundPosition);
+
+	// Suspension length: the anchor's distance from the contact point along
+	// the axis, at most twice the rest length.
+	Vector3 delta = wheel->m_attachedOffset;
+	delta.FUN_004a4e00(body->GetTransformDispatch()->m_rotation(body, NULL));
+	const Vector3* origin = body->GetTransformDispatch()->m_position(body, NULL);
+	delta.m_x += origin->m_x;
+	delta.m_y += origin->m_y;
+	delta.m_z += origin->m_z;
+	delta.m_x -= groundPosition.m_x;
+	delta.m_y -= groundPosition.m_y;
+	delta.m_z -= groundPosition.m_z;
+	LegoFloat length = delta.m_z * axis.m_z + delta.m_y * axis.m_y + axis.m_x * delta.m_x;
+	if (length > wheel->m_restLength + wheel->m_restLength) {
+		length = wheel->m_restLength + wheel->m_restLength;
+	}
+	if (length < 0.0f) {
+		length = 0.0f;
+	}
+
+	Vector3 groundVelocity;
+	ground->GetPointVelocity(&groundVelocity);
+	Vector3 anchorVelocity;
+	wheel->m_physical.GetParentVelocityAtOffset(&wheel->m_attachedOffset, &anchorVelocity);
+	LegoFloat closing = (anchorVelocity.m_z - groundVelocity.m_z) * axis.m_z +
+						(anchorVelocity.m_y - groundVelocity.m_y) * axis.m_y +
+						(anchorVelocity.m_x - groundVelocity.m_x) * axis.m_x;
+	LegoFloat force = closing * wheel->m_damping + (length - wheel->m_restLength) * wheel->m_springRate;
+	if (force < 0.0f) {
+		force = 0.0f;
+	}
+	else if (force > 20000.0f) {
+		force = 20000.0f;
+	}
+	Vector3 suspensionForce;
+	suspensionForce.m_x = axis.m_x * force;
+	suspensionForce.m_y = axis.m_y * force;
+	suspensionForce.m_z = axis.m_z * force;
+	if (suspensionForce.m_z * wheel->m_contactNormal.m_z + suspensionForce.m_y * wheel->m_contactNormal.m_y +
+			suspensionForce.m_x * wheel->m_contactNormal.m_x <=
+		0.0f) {
+		suspensionForce.m_x = 0.0f;
+		suspensionForce.m_y = 0.0f;
+		suspensionForce.m_z = 0.0f;
+		force = 0.0f;
+		length = wheel->m_restLength;
+	}
+	LegoFloat grip = wheel->m_grip;
+
+	// The contact point's slip: its velocity relative to the ground plus the
+	// rolling speed, in the contact plane.
+	Quaternion orientation;
+	GetWheelSteeringRotation(wheel, NULL, &orientation, FALSE);
+	orientation.MultiplyRight(body->GetTransformDispatch()->m_orientation(body, NULL));
+	Matrix3 rotation;
+	rotation.FUN_004a4d30(&orientation.m_x);
+	CachedConstraint* constraint = wheel->GetConstraint();
+	Vector3 slip;
+	constraint->GetVelocityDifference(&slip);
+	slip.m_x *= -1.0f;
+	slip.m_y *= -1.0f;
+	slip.m_z *= -1.0f;
+	Vector3 rolling;
+	rolling.m_z = wheel->m_axle.m_x * wheel->m_suspensionAxis.m_y - wheel->m_suspensionAxis.m_x * wheel->m_axle.m_y;
+	rolling.m_x = wheel->m_suspensionAxis.m_z * wheel->m_axle.m_y - wheel->m_axle.m_z * wheel->m_suspensionAxis.m_y;
+	rolling.m_y = wheel->m_axle.m_z * wheel->m_suspensionAxis.m_x - wheel->m_suspensionAxis.m_z * wheel->m_axle.m_x;
+	rolling.FUN_004a4e00(&rotation);
+	wheel->m_rollingVelocity = rolling;
+	LegoFloat rollingSpeed = wheel->m_spinSpeed * wheel->m_radius;
+	wheel->m_rollingVelocity.m_x *= rollingSpeed;
+	wheel->m_rollingVelocity.m_y *= rollingSpeed;
+	wheel->m_rollingVelocity.m_z *= rollingSpeed;
+	slip.m_x += wheel->m_rollingVelocity.m_x;
+	slip.m_y += wheel->m_rollingVelocity.m_y;
+	slip.m_z += wheel->m_rollingVelocity.m_z;
+	Vector3 sideForce;
+	sideForce.m_x = 0.0f;
+	sideForce.m_y = 0.0f;
+	sideForce.m_z = 0.0f;
+	LegoFloat torque = 0.0f;
+	LegoFloat normalPart = -(slip.m_z * wheel->m_contactNormal.m_z + slip.m_y * wheel->m_contactNormal.m_y +
+							 slip.m_x * wheel->m_contactNormal.m_x);
+	slip.m_x = normalPart * wheel->m_contactNormal.m_x + slip.m_x;
+	slip.m_y = normalPart * wheel->m_contactNormal.m_y + slip.m_y;
+	slip.m_z = normalPart * wheel->m_contactNormal.m_z + slip.m_z;
+	LegoFloat slipSpeed = (LegoFloat) sqrt(slip.m_y * slip.m_y + slip.m_z * slip.m_z + slip.m_x * slip.m_x);
+	wheel->m_slipSpeed = slipSpeed;
+
+	// Grip: a force against the slip, up to grip * load (ramped in below a
+	// slip of 0.25), whose turning moment drives the wheel's spin.
+	if (slipSpeed > 0.0001f) {
+		LegoFloat traction = grip * force;
+		if (slipSpeed < 0.25f) {
+			traction *= slipSpeed * 4.0f;
+		}
+		traction /= slipSpeed;
+		sideForce.m_x = traction * slip.m_x;
+		sideForce.m_y = slip.m_y * traction;
+		sideForce.m_z = slip.m_z * traction;
+		torque = -((sideForce.m_z * rolling.m_z + sideForce.m_y * rolling.m_y + sideForce.m_x * rolling.m_x) *
+				   wheel->m_radius);
+	}
+
+	ConstraintEndpoint* anchor = wheel->GetEndpoint(1 - groundIndex);
+	Vector3 anchorPosition = anchor->m_localPosition;
+	anchorPosition.m_y *= wheel->m_contactHeightScale;
+	anchor->m_localPosition = anchorPosition;
+	anchor->UpdateWorldOffset();
+
+	// The grip comes in over the first ten frames of driving (averaged with
+	// the partner wheel on the axle).
+	LegoS32 frames = wheel->m_contactFrames;
+	WheelObject* partner = wheel->m_partner;
+	if (partner != NULL && partner->m_inContact != 0) {
+		frames = (partner->m_contactFrames + frames) >> 1;
+	}
+	LegoFloat ramp = (LegoFloat) frames * 0.1f;
+	if (ramp > 1.0f) {
+		ramp = 1.0f;
+	}
+	sideForce.m_x *= ramp;
+	sideForce.m_y *= ramp;
+	sideForce.m_z *= ramp;
+	if (wheel->m_inContact != 0) {
+		constraint->m_force = suspensionForce;
+		constraint->m_force.m_x += sideForce.m_x;
+		constraint->m_force.m_y += sideForce.m_y;
+		constraint->m_force.m_z += sideForce.m_z;
+		constraint->ApplyForces(0);
+	}
+	UpdateWheelSpin(wheel, NULL, length, torque);
+	if (car != NULL && PollCarHornButton(car, NULL)) {
+		wheel->ClearParent(0);
+	}
+	return 1;
+}
+
+// The wheel's steering turn: half the parent's steering angle (scaled by the
+// wheel's share) around the parent's up axis, or for p_local around the
+// wheel's own Y axis, half a turn more for the wheels mirrored on the other
+// side (axis bits 0x10 and 0x40).
+// STUB: LEGORACERS2 0x004cd2d0
+void __fastcall GetWheelSteeringRotation(WheelObject* p_wheel, void*, Quaternion* p_result, LegoBool32 p_local)
+{
+	CarBase* car = (CarBase*) GetWheelParent(p_wheel, NULL);
+	LegoFloat angle;
+	if (car != NULL) {
+		angle = GetCarSteering(car, NULL, p_wheel->m_steeringScale);
+	}
+	else {
+		angle = 0.0f;
+	}
+	if (p_local) {
+		if ((p_wheel->m_axisFlags & 0x50) != 0) {
+			angle += 3.14159265f;
+		}
+		LegoFloat half = angle * 0.5f;
+		p_result->m_x = 0.0f;
+		p_result->m_y = (LegoFloat) sin(half);
+		p_result->m_z = 0.0f;
+		p_result->m_w = (LegoFloat) cos(half);
+		return;
+	}
+	LegoFloat half = angle * 0.5f;
+	LegoFloat sine = (LegoFloat) sin(half);
+	const Matrix3* rotation = car->m_physical.GetTransformDispatch()->m_rotation(&car->m_physical, NULL);
+	p_result->m_x = rotation->m_values[0][1] * sine;
+	p_result->m_y = rotation->m_values[1][1] * sine;
+	p_result->m_z = rotation->m_values[2][1] * sine;
+	p_result->m_w = (LegoFloat) cos(half);
+}
+
+// The wheel's spin: friction (100 plus the speed plus the car's brake)
+// against the turning moment from the ground, plus the car's drive; a spin
+// that would cross zero is left just past it. Then the wheel is placed on its
+// suspension (smoothed over eight frames) below the anchor, turned by the
+// steering and the spin angle.
+// STUB: LEGORACERS2 0x004cd3e0
+static void __fastcall UpdateWheelSpin(WheelObject* p_wheel, void*, LegoFloat p_length, LegoFloat p_torque)
+{
+	const LegoFloat pi = 3.14159265f;
+	LegoFloat drive = 0.0f;
+	CarBase* car = (CarBase*) GetWheelParent(p_wheel, NULL);
+	LegoFloat friction;
+	if (car != NULL) {
+		friction = GetCarBrake(car, NULL, p_wheel->m_brakeScale);
+	}
+	else {
+		friction = 0.0f;
+	}
+	LegoFloat spin = p_wheel->m_spinSpeed;
+	friction = friction + (LegoFloat) fabs(spin) + 100.0f;
+	if (spin < 0.0f) {
+		friction = -friction;
+	}
+	LegoFloat net = p_torque - friction;
+	if (car != NULL) {
+		drive = -GetCarDrive(car, NULL, p_wheel->m_driveScale, spin);
+	}
+	spin = g_currentSimulationStep * p_wheel->m_spinResponse * drive + p_wheel->m_spinSpeed;
+	p_wheel->m_spinSpeed = spin;
+	LegoFloat next = g_currentSimulationStep * p_wheel->m_spinResponse * net + spin;
+	if (!(spin < 0.001f) && next < 0.001f) {
+		next = -0.001f;
+	}
+	if (!(spin > -0.001f) && next > -0.001f) {
+		next = 0.001f;
+	}
+	p_wheel->m_spinSpeed = next;
+	LegoFloat turn = next * g_currentSimulationStep + p_wheel->m_spinAngle;
+	p_wheel->m_spinAngle = turn;
+	if (turn > pi + pi) {
+		p_wheel->m_spinAngle = turn - (pi + pi);
+	}
+	if (p_wheel->m_spinAngle < 0.0f) {
+		p_wheel->m_spinAngle = pi + pi + p_wheel->m_spinAngle;
+	}
+	LegoFloat drawnAngle = p_wheel->m_spinAngle;
+	if ((p_wheel->m_axisFlags & 0x50) != 0) {
+		drawnAngle = pi + pi - p_wheel->m_spinAngle;
+	}
+
+	LegoFloat length = (p_length - p_wheel->m_suspensionLength) * 0.125f + p_wheel->m_suspensionLength;
+	p_wheel->m_suspensionLength = length;
+	LegoFloat drop = -(length - p_wheel->m_radius);
+	Vector3 offset = p_wheel->m_suspensionAxis;
+	offset.m_x *= drop;
+	offset.m_y *= drop;
+	offset.m_z *= drop;
+	offset.m_x += p_wheel->m_attachedOffset.m_x;
+	offset.m_y += p_wheel->m_attachedOffset.m_y;
+	offset.m_z += p_wheel->m_attachedOffset.m_z;
+	p_wheel->m_physical.m_parentOffset = offset;
+
+	LegoFloat half = drawnAngle * 0.5f;
+	Quaternion spinRotation;
+	spinRotation.m_y = 0.0f;
+	spinRotation.m_z = 0.0f;
+	spinRotation.m_x = (LegoFloat) sin(half);
+	spinRotation.m_w = (LegoFloat) cos(half);
+	Quaternion orientation;
+	GetWheelSteeringRotation(p_wheel, NULL, &orientation, TRUE);
+	orientation.MultiplyRight(&spinRotation);
+	p_wheel->m_physical.m_parentOrientation = orientation;
 }
 
 // Retail 0x004cd6a0 (lifecycle slot +0x4c; inside the inventory entry at
 // 0x004cd3e0): stops the body and the wheel's spin.
-static void __fastcall ClearWheelMotion(PhysicalLifecycleState* p_state, void*)
+void __fastcall ClearWheelMotion(PhysicalLifecycleState* p_state, void*)
 {
 	ClearLifecycleMotion(p_state, NULL);
-	WheelFromPhysical(p_state)->m_unk0x260 = 0.0f;
-}
-
-// Retail 0x004cd780 (lifecycle slot +0x2c).
-static LegoU32 __fastcall MoveWheelLifecycle(PhysicalLifecycleState* p_state, void*)
-{
-	return MoveWheel(WheelFromPhysical(p_state), NULL);
-}
-
-// Retail 0x004cd790 (lifecycle slot +0x30).
-static LegoU32 __fastcall ApplyWheelLifecycleForces(PhysicalLifecycleState* p_state, void*)
-{
-	return ApplyWheelForces(WheelFromPhysical(p_state), NULL);
-}
-
-// Retail 0x0044ca30 (lifecycle slot +0x48).
-static GameObject* __fastcall DestroyWheelLifecycle(PhysicalLifecycleState* p_state, void*, LegoU32 p_flags)
-{
-	return DestroyWheel(WheelFromPhysical(p_state), NULL, p_flags);
-}
-
-// Retail 0x0044ca40 (constraint slot +0x00).
-static CachedConstraint* __fastcall DestroyWheelConstraint(CachedConstraint* p_constraint, void*, LegoU32 p_flags)
-{
-	return (CachedConstraint*) DestroyWheel(
-		(GameObject*) ((LegoU8*) p_constraint - offsetof(WheelObject, m_constraint)),
-		NULL,
-		p_flags
-	);
+	WheelFromPhysical(p_state)->m_spinSpeed = 0.0f;
 }
 
 static const LegoChar* __fastcall GetWheelFactoryClassName(GameObjectFactoryEntry* p_factory, void*)
@@ -341,6 +598,18 @@ static GameObject* __fastcall ConstructWheel(GameObjectFactoryEntry*, void*, Leg
 		return NULL;
 	}
 	return new (storage) WheelObject(p_template);
+}
+
+// Retail 0x004cd780 (lifecycle slot +0x2c).
+static LegoU32 __fastcall MoveWheelLifecycle(PhysicalLifecycleState* p_state, void*)
+{
+	return MoveWheel(WheelFromPhysical(p_state), NULL);
+}
+
+// Retail 0x004cd790 (lifecycle slot +0x30).
+static LegoU32 __fastcall ApplyWheelLifecycleForces(PhysicalLifecycleState* p_state, void*)
+{
+	return ApplyWheelForces(WheelFromPhysical(p_state), NULL);
 }
 
 // Retail table 0x005368bc.

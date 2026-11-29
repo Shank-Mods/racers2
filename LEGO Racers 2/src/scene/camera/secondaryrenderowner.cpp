@@ -1,7 +1,10 @@
 #include "scene/camera/secondaryrenderowner.h"
 
+#include "core/application/application.h"
+#include "core/strings/charbuffer24.h"
 #include "frontend/preview/cardisplay.h"
 #include "game/objects/gameobjectdispatch.h"
+#include "game/objects/gameobjectfactoryregistry.h"
 #include "game/objects/gameobjectrenderprep.h"
 #include "input/controller/inputcontrollermanager.h"
 #include "memory/memoryheap.h"
@@ -10,6 +13,7 @@
 #include "render/device/displayconfig.h"
 
 #include <new>
+#include <string.h>
 
 struct SecondaryRenderOwnerDispatch {
 	GameObjectDispatchView m_object;
@@ -130,6 +134,87 @@ static void SetRenderPhysicalOrientation(SecondaryRenderOwner* p_owner, const Qu
 	SetOrientation setOrientation = *(SetOrientation*) ((const LegoU8*) physical->m_base.m_vtable + 0x24);
 	setOrientation(physical, NULL, p_orientation);
 }
+
+// "cCamera": a camera placed in a world file. The race and menu cameras are
+// built directly by their owners (CreateControllerCamera and the secondary
+// manager); Xalax and Sandy Bay have no cCamera objects.
+
+static const LegoChar* __fastcall GetCameraFactoryClassName(GameObjectFactoryEntry* p_factory, void*)
+{
+	return p_factory->m_className.m_data;
+}
+
+// GLOBAL: LEGORACERS2 0x00679ef4
+static LegoU32 g_cameraFactoryConstructed;
+
+// Retail 0x004b9a70 (slot +0x04; inside the inventory entry at 0x004b9a50).
+// Outside development mode only the first saved camera of the session is
+// built, full screen (viewport cleared) and with the flag word's low five
+// bits cleared; later ones make no object. The flag is never reset.
+static GameObject* __fastcall ConstructCamera(GameObjectFactoryEntry*, void*, LegoU32, GameObjectTemplate* p_template)
+{
+	SecondaryRenderOwnerTemplate* cameraTemplate = (SecondaryRenderOwnerTemplate*) p_template;
+	if (GetApplication()->IsDevelopmentMode() == FALSE) {
+		if (g_cameraFactoryConstructed != 0) {
+			return NULL;
+		}
+		g_cameraFactoryConstructed = 1;
+		cameraTemplate->m_modelIds[0] = 0;
+		cameraTemplate->m_modelIds[1] = 0;
+		cameraTemplate->m_modelIds[2] = 0;
+		cameraTemplate->m_flags &= ~0x1fU;
+		cameraTemplate->m_modelIds[3] = 0;
+	}
+	GameObject* storage = (GameObject*) AllocateHeapMemory(sizeof(SecondaryRenderOwner));
+	if (storage == NULL) {
+		return NULL;
+	}
+	return ConstructSecondaryRenderOwner(storage, NULL, cameraTemplate);
+}
+
+static const LegoChar* const g_oldCameraNames[4] = {"Camera", "Camera (2)", "Camera (3)", "Camera (4)"};
+static const LegoChar* const g_cameraNames[4] = {"Camera 1", "Camera 2", "Camera 3", "Camera 4"};
+
+// Retail 0x004b9ae0 (slot +0x0c; inside the inventory entry at 0x004b9a50).
+// Saved-name check: the old names "Camera" and "Camera (n)" become
+// "Camera n"; otherwise the name must already be one of "Camera 1".."4".
+// Any mode but 0 is refused.
+static LegoU32 __fastcall NameCamera(GameObjectFactoryEntry*, void*, LegoU32 p_template, LegoU32, LegoU32 p_mode, LegoU32)
+{
+	if (p_mode != 0) {
+		return 0;
+	}
+	GameObjectTemplate* source = (GameObjectTemplate*) p_template;
+	LegoS32 index;
+	for (index = 0; index < 4; index++) {
+		if (strcmp(source->m_first.m_data, g_oldCameraNames[index]) == 0) {
+			source->m_first = CharBuffer24(g_cameraNames[index]);
+			return 1;
+		}
+	}
+	for (index = 0; index < 4; index++) {
+		if (strcmp(source->m_first.m_data, g_cameraNames[index]) == 0) {
+			return 1;
+		}
+	}
+	return 0;
+}
+
+// Retail table 0x00535ff0.
+static const GameObjectFactoryDispatch g_cameraFactoryDispatch = {
+	&GetCameraFactoryClassName,
+	&ConstructCamera,
+	(LegoU32(__fastcall*)(GameObjectFactoryEntry*, void*)) &GameObjectBaseZero,
+	&NameCamera
+};
+
+struct CameraFactoryRegistration : GameObjectFactoryEntry {
+	CameraFactoryRegistration() : GameObjectFactoryEntry("cCamera") { m_vtable = &g_cameraFactoryDispatch; }
+};
+
+// Registered by the static initializer at 0x004b9a50.
+// GLOBAL: LEGORACERS2 0x00679e98
+static CameraFactoryRegistration g_cameraFactoryRegistration;
 
 // STUB: LEGORACERS2 0x004b9d50
 static void InitializeSecondaryRenderParameters()

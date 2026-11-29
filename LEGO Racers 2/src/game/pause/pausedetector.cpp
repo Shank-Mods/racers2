@@ -44,7 +44,7 @@ extern const GameObjectDispatchView g_pauseDetectorInitialDispatch = GAME_OBJECT
 extern const GameObjectDispatchView g_pauseDetectorDispatch = {
 	&GameObjectBaseDestroy,      &GameObjectBaseApplyChildTransform,
 	&GameObjectBaseNoOp,         &GameObjectBaseNoOp,
-	&GameObjectBaseInitialize,   &GameObjectBaseTrue,
+	&FoyerManagerInitialize,   &GameObjectBaseTrue,
 	&PauseDetectorUpdate,        &GameObjectBaseRemove,
 	&GameObjectBaseZero,         &GameObjectBaseZero,
 	&GameObjectBaseNoOp,         &GameObjectBaseNoOp,

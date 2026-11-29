@@ -2,6 +2,7 @@
 
 #include "audio/sources/audiosourcetemplate.h"
 #include "game/objects/gameobjectdispatch.h"
+#include "math/vector3.h"
 
 #include <stdio.h>
 
@@ -114,4 +115,42 @@ void CollisionSfxManager::Remove()
 	for (LegoS32 index = m_soundCount - 1; index >= 0; index--) {
 		DecompThiscallVoid(&audio->m_vtable->m_releaseSource, audio, m_sounds[index]);
 	}
+}
+
+// Plays impact sound p_sound (1..14) at p_position, louder for harder hits;
+// LegoCar's effects update calls it with the surface's sound.
+// STUB: LEGORACERS2 0x0043ccc0
+void CollisionSfxManager::PlayImpact(LegoS32 p_sound, const Vector3* p_position, LegoFloat p_speed)
+{
+	if (p_sound <= 0 || p_sound > m_soundCount) {
+		return;
+	}
+	LegoFloat volume = GetImpactVolume(p_speed);
+	if (volume < 0.001f) {
+		return;
+	}
+	GetAudioService(1);
+	AudioSourceRecord* sound = m_sounds[p_sound - 1];
+	DecompThiscallVoid(
+		&sound->m_vtable->m_setSourceVector,
+		sound,
+		*(const LegoU32*) &p_position->m_x,
+		*(const LegoU32*) &p_position->m_y,
+		*(const LegoU32*) &p_position->m_z
+	);
+	sound = m_sounds[p_sound - 1];
+	DecompThiscallVoid(&sound->m_vtable->m_setPlaybackGains, sound, volume, volume);
+	sound = m_sounds[p_sound - 1];
+	DecompThiscallVoid(&sound->m_vtable->m_resetPlaybackState, sound);
+}
+
+// Impact speeds from 5 to 40 give volumes 0 to 1 (not clamped below).
+// STUB: LEGORACERS2 0x0043cd30
+LegoFloat CollisionSfxManager::GetImpactVolume(LegoFloat p_speed)
+{
+	LegoFloat volume = (p_speed - 5.0f) / (40.0f - 5.0f);
+	if (volume > 1.0f) {
+		volume = 1.0f;
+	}
+	return volume;
 }

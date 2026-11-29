@@ -1,6 +1,7 @@
 #include "game/race/racemanager.h"
 
 #include "audio/service/audioservice.h"
+#include "audio/sources/audiosourcetemplate.h"
 #include "core/application/commandline.h"
 #include "core/strings/charbuffer128.h"
 #include "frontend/foyer/controllerfoyertaskmanager.h"
@@ -15,6 +16,7 @@
 #include "game/controller/gamecontrollerinitialization.h"
 #include "game/modes/controllerdeferred.h"
 #include "game/objects/gameobjectdispatch.h"
+#include "game/objects/gameobjectrenderprep.h"
 #include "game/race/racesupport.h"
 #include "game/recording/controllerrecordingservice.h"
 #include "game/runtime/gameframe.h"
@@ -27,22 +29,29 @@
 #include "input/service/inputdeviceservice.h"
 #include "memory/memoryheap.h"
 #include "network/networkdeferred.h"
+#include "physics/dynamics/physicallifecycle.h"
 #include "render/core/renderer.h"
+#include "render/core/rendererconstructiondispatch.h"
+#include "render/models/modelrendering.h"
+#include "render/resources/rendererrecords.h"
+#include "scene/camera/controllercamera.h"
+#include "scene/effects/effectsystems.h"
 #include "scene/effects/secondaryfxmanager.h"
 #include "scene/lighting/gamelight.h"
 #include "scene/scripts/foyerscene.h"
 #include "scene/scripts/foyerscenecirclepool.h"
 #include "scene/scripts/foyerscenecontrolleractions.h"
 
+#include <math.h>
 #include <new.h>
 
 // The race manager's setup chain: the race manager creates "Start of Race
 // Manager" (PS2 StartOfRace), which creates "Start Lights Manager" (PS2
 // StartLightsManager), which creates its point light "Start Light Source".
-// Retail builds each type word (9 << 8) with the helper at 0x00401410. Their
-// per-frame routines are not recovered yet and stop the game when reached.
+// Retail builds each type word (9 << 8) with the helper at 0x00401410.
 
 __declspec(noreturn) void ReportUnfinishedFunction(LegoU32 p_originalAddress);
+void __fastcall PrepareControllerSceneChildren(GameController*, void*);               // 4095b0
 GameObject* __fastcall DestroySecondaryDirectionalLight(GameObject*, void*, LegoU32); // 42a330
 void __fastcall AllocateSecondaryLightProperties(GameLightProperties*, void*);        // 4bece0
 void __fastcall PrepareFoyerSceneSelection(void*, void*, GameObject*);                // 433050
@@ -147,70 +156,85 @@ void __fastcall InitializeStartLight(GameObject* p_object, void*)
 // ---------------------------------------------------------------------------
 // Start Lights Manager: the countdown lights before a race.
 
+// The second base (+0x5c, table 0x0052f900) owns the six countdown particles
+// (two per light) from the shared particle pool. Its slots receive the
+// address of that base, 0x5c bytes into the manager.
+struct StartLightsListenerDispatch {
+	void(__fastcall* m_allocateParticles)(void*, void*);              // 0x00
+	LegoU32(__fastcall* m_updateParticles)(void*, void*);             // 0x04
+	void(__fastcall* m_queueParticles)(void*, void*);                 // 0x08
+	void(__fastcall* m_drawParticles)(void*, void*, LegoU32);         // 0x0c, called by the draw list
+	void(__fastcall* m_freeParticles)(void*, void*);                  // 0x10
+};
+
 struct StartLightsManager : GameObject {
 	StartLightsManager(GameObjectTemplate* p_template);
 
+	void LoadSounds();
 	void FreeSounds();
+	void Begin(LegoU32 p_countdown);
 	void Reset();
 	void SetLight(LegoS32 p_index, LegoS32 p_colour);
+	LegoFloat GetStartPower();
 
-	LegoU32 m_unk0x58;               // 0x58
-	const void* m_listenerVtable;    // 0x5c, second base, table 0x0052f900
-	void* m_particles[6];            // 0x60, particle pool records
-	LegoS32 m_particleCount;         // 0x78
-	LegoU32 m_unk0x7c;               // 0x7c
-	LegoU32 m_unk0x80;               // 0x80
-	LegoU32 m_unk0x84;               // 0x84
-	StartLightsManager* m_owner;     // 0x88, this object
-	LegoU8* m_flares[3];             // 0x8c, colour (4 floats) at +0x30
-	LegoS32 m_currentLight;          // 0x98, -1 when all are off
-	LegoU32 m_unk0x9c;               // 0x9c
-	AudioSourceRecord* m_soundA0;    // 0xa0
-	AudioSourceRecord* m_soundA4;    // 0xa4
-	LegoU32 m_unk0xa8;               // 0xa8
-	GamePointLight* m_light;         // 0xac, "Start Light Source"
-	LegoS32 m_flareTexture;          // 0xb0
-	LegoFloat m_flareBrightness;     // 0xb4, 1.0f after setup
+	GameObject* m_startCheckPoint;                  // 0x58, the race's start gate
+	const StartLightsListenerDispatch* m_listenerVtable; // 0x5c, second base
+	EffectParticle* m_particles[6];                 // 0x60, particle pool records
+	LegoS32 m_particleCount;                        // 0x78
+	LegoU32 m_unk0x7c;                              // 0x7c
+	LegoU32 m_particlesPlaced;                      // 0x80, 1 once placed at the start gate
+	LegoFloat m_particleFade;                       // 0x84, the particles' colour scale
+	StartLightsManager* m_owner;                    // 0x88, this object
+	LegoU8* m_flares[3];                            // 0x8c, materials "LIGHT1".."LIGHT3"; colour at +0x30
+	LegoS32 m_currentLight;                         // 0x98, -1 off, 1-3 red, 4 green, 6 done
+	LegoFloat m_lightTimer;                         // 0x9c, seconds until the next step
+	AudioSourceRecord* m_countSound;                // 0xa0, "321"
+	AudioSourceRecord* m_goSound;                   // 0xa4, "Go"
+	LegoU32 m_ready;                                // 0xa8, set by the first update
+	GamePointLight* m_light;                        // 0xac, "Start Light Source"
+	LegoS32 m_flareTexture;                         // 0xb0
+	LegoFloat m_flareBrightness;                    // 0xb4, 1.0f after setup
 };
 DECOMP_SIZE_ASSERT(StartLightsManager, 0xb8);
 
-// The second base's five slots and the three table slots that repeat them.
-static void __fastcall UnfinishedStartLightsListenerSlot(void*, void*)
+static inline StartLightsManager* GetStartLightsFromListener(void* p_listener)
 {
-	ReportUnfinishedFunction(0x0052f900);
+	return (StartLightsManager*) ((LegoU8*) p_listener - 0x5c);
 }
+
+void __fastcall AllocateStartLightParticles(void* p_listener, void*);
+LegoU32 __fastcall UpdateStartLightParticles(void* p_listener, void*);
+void __fastcall QueueStartLightParticles(void* p_listener, void*);
+void __fastcall DrawStartLightParticles(void* p_listener, void*, LegoU32);
 void __fastcall FreeStartLightParticles(void* p_listener, void*);
-static const void* const g_startLightsListenerDispatch[5] = {
-	(const void*) &UnfinishedStartLightsListenerSlot, // 0x0040ed60
-	(const void*) &UnfinishedStartLightsListenerSlot, // 0x0040edb0
-	(const void*) &UnfinishedStartLightsListenerSlot, // 0x0040ef50
-	(const void*) &UnfinishedStartLightsListenerSlot, // 0x0040f010
-	(const void*) &FreeStartLightParticles            // 0x0040f0a0
+void __fastcall PlaceStartLightParticles(void* p_listener, void*);
+
+// Retail table 0x0052f900.
+static const StartLightsListenerDispatch g_startLightsListenerDispatch = {
+	&AllocateStartLightParticles, // 0x0040ed60
+	&UpdateStartLightParticles,   // 0x0040edb0
+	&QueueStartLightParticles,    // 0x0040ef50
+	&DrawStartLightParticles,     // 0x0040f010
+	&FreeStartLightParticles      // 0x0040f0a0
 };
 
 GameObject* __fastcall DestroyStartLightsManager(GameObject*, void*, LegoU32);
 void __fastcall InitializeStartLightsManager(GameObject*, void*);
-static LegoU32 __fastcall UpdateStartLightsManager(GameObject*, void*, LegoU32)
-{
-	ReportUnfinishedFunction(0x0040fdd0);
-}
-static void __fastcall RemoveStartLightsManager(GameObject*, void*)
-{
-	ReportUnfinishedFunction(0x0040f790);
-}
-static void __fastcall DrawStartLightsManager(GameObject*, void*)
-{
-	ReportUnfinishedFunction(0x00410330);
-}
+LegoU32 __fastcall UpdateStartLightsManager(GameObject*, void*, LegoU32);
+void __fastcall RemoveStartLightsManager(GameObject*, void*);
+void __fastcall DrawStartLightsManager(GameObject*, void*);
 static LegoU32 __fastcall GetStartLightsManagerSize(GameObject*, void*)
 {
 	return sizeof(StartLightsManager);
 }
 
+// The table repeats the second base's first three slots after the size slot.
 struct StartLightsManagerDispatch {
 	GameObjectDispatchView m_base;
 	LegoU32(__fastcall* m_getAllocationSize)(GameObject*, void*);
-	void(__fastcall* m_listener[3])(void*, void*);
+	void(__fastcall* m_allocateParticles)(void*, void*);
+	LegoU32(__fastcall* m_updateParticles)(void*, void*);
+	void(__fastcall* m_queueParticles)(void*, void*);
 };
 
 // Retail table 0x0052f8ac.
@@ -236,30 +260,39 @@ static const StartLightsManagerDispatch g_startLightsManagerDispatch = {
 	 &GameObjectBaseUpdateRegion,
 	 &GameObjectBaseNoOpOneArgument},
 	&GetStartLightsManagerSize,
-	{&UnfinishedStartLightsListenerSlot, &UnfinishedStartLightsListenerSlot, &UnfinishedStartLightsListenerSlot}
+	&AllocateStartLightParticles,
+	&UpdateStartLightParticles,
+	&QueueStartLightParticles
 };
 
 // ---------------------------------------------------------------------------
-// Start of Race Manager: runs the countdown before a race.
+// Start of Race Manager: runs the countdown before a race. Its update is a
+// seven-state machine:
+//    0 set the racers up and prepare the lights
+//    1 cameras on, then play the intro scene (2) or go straight to 3
+//    2 wait for the intro scene to finish
+//    3 wait 5 s, then start the lights
+//    4 countdown: record each player's start power, until green
+//    5 racing, for 2 s; 6 idle (6 after construction and after a reset)
+// The race manager waits for state 5.
 
 struct StartOfRace : GameObject {
 	StartOfRace(GameObjectTemplate* p_template);
 
+	void RestartTimersAndObjects();
+	FoyerSceneResourceView* GetStartScript();
+
 	LegoU32 m_state;                    // 0x58, 6 after construction
 	LegoFloat m_timer;                  // 0x5c
 	StartLightsManager* m_startLights;  // 0x60
-	void* m_script;                     // 0x64, the start-of-race scene script
+	FoyerSceneResourceView* m_script;   // 0x64, the start-of-race scene script
 };
 DECOMP_SIZE_ASSERT(StartOfRace, 0x68);
 
 GameObject* __fastcall DestroyStartOfRace(GameObject*, void*, LegoU32);
 void __fastcall InitializeStartOfRace(GameObject*, void*);
 void __fastcall RemoveStartOfRace(GameObject*, void*);
-// Per-frame countdown: a seven-state machine.
-static LegoU32 __fastcall UpdateStartOfRace(GameObject*, void*, LegoU32)
-{
-	ReportUnfinishedFunction(0x004104a0);
-}
+LegoU32 __fastcall UpdateStartOfRace(GameObject*, void*, LegoU32);
 static LegoU32 __fastcall GetStartOfRaceSize(GameObject*, void*)
 {
 	return sizeof(StartOfRace);
@@ -845,7 +878,7 @@ void RaceManager::EndRace(LegoU32 p_destroyTrack)
 	LegoS32 index;
 	for (index = 0; index < GetRaceRacerCount(); index++) {
 		RaceRacer* racer = GetRaceRacer(index);
-		DecompThiscallVoid(&((const RaceRacerDispatch*) racer->m_vtable)->m_unk0x70, racer);
+		DecompThiscallVoid(&((const RaceRacerDispatch*) racer->m_vtable)->m_enterCar, racer);
 		ApplyFoyerSceneStateMode(GetRaceRacer(index), NULL, 1);
 	}
 	m_state = 10;
@@ -947,13 +980,13 @@ void RaceManager::StopRacersAndWeapons()
 	LegoS32 index;
 	for (index = 0; index < GetRaceRacerCount(); index++) {
 		RaceRacer* racer = GetRaceRacer(index);
-		DecompThiscallVoid(&((const RaceRacerDispatch*) racer->m_vtable)->m_stop, racer);
+		DecompThiscallVoid(&((const RaceRacerDispatch*) racer->m_vtable)->m_repair, racer);
 		ApplyFoyerSceneStateMode(racer, NULL, 1);
 		Vector3 zero;
 		zero.m_x = 0.0f;
 		zero.m_y = 0.0f;
 		zero.m_z = 0.0f;
-		DecompThiscallVoid(&((const RaceRacerDispatch*) racer->m_vtable)->m_setVelocity, racer, &zero, 1);
+		DecompThiscallVoid(&((const RaceRacerDispatch*) racer->m_vtable)->m_setPosition, racer, &zero, 1);
 	}
 }
 
@@ -970,11 +1003,167 @@ void RaceManager::SetCinematicsEnabled(LegoU32 p_enabled)
 	}
 }
 
+// PS2 StartLightsManager::LoadStartSounds through the race manager; the game
+// controller calls it while a race is loading.
+// STUB: LEGORACERS2 0x0040eb40
+void __fastcall LoadRaceStartSounds(GameObject* p_race, void*)
+{
+	((StartOfRace*) ((RaceManager*) p_race)->m_startOfRace)->m_startLights->LoadSounds();
+}
+
 // PS2 StartLightsManager::FreeSounds through the race manager.
 // STUB: LEGORACERS2 0x0040eb50
 void __fastcall StopRaceStartSounds(GameObject* p_race, void*)
 {
 	((StartOfRace*) ((RaceManager*) p_race)->m_startOfRace)->m_startLights->FreeSounds();
+}
+
+// The start lights' second base, slot 0: takes up to six records from the
+// particle pool and clears the rest of the list.
+// Retail 0x0040ed60 (inside the inventory entry at 0x0040ed50).
+void __fastcall AllocateStartLightParticles(void* p_listener, void*)
+{
+	StartLightsManager* lights = GetStartLightsFromListener(p_listener);
+	LegoS32 count = 0;
+	EffectParticle** particle = lights->m_particles;
+	for (; count < 6; count++, particle++) {
+		if (*particle == NULL) {
+			*particle = (EffectParticle*) g_foyerSceneCirclePool.AllocateRecord();
+			if (*particle == NULL) {
+				break;
+			}
+		}
+	}
+	lights->m_particleCount = count;
+	for (; count < 6; count++) {
+		lights->m_particles[count] = NULL;
+	}
+	lights->m_particlesPlaced = 0;
+}
+
+// Converts with the current FPU rounding mode, as retail does, and clamps to
+// a colour byte.
+static inline LegoU32 GetStartLightColorLevel(LegoFloat p_value)
+{
+	LegoS32 level;
+	__asm {
+		fld p_value
+		fistp level
+	}
+	if ((level & 0x80000000) != 0) {
+		return 0;
+	}
+	if ((LegoU32) level > 0xff) {
+		return 0xff;
+	}
+	return (LegoU32) level;
+}
+
+// Slot +0x04: colours the particles of the lit lights by the fade, red for
+// the three red steps (two particles each) and green for all six afterwards.
+// STUB: LEGORACERS2 0x0040edb0
+LegoU32 __fastcall UpdateStartLightParticles(void* p_listener, void*)
+{
+	StartLightsManager* lights = GetStartLightsFromListener(p_listener);
+	if (lights->m_particleCount < 6) {
+		return 1;
+	}
+	LegoU32 red = ScaleEffectColor(0xffff0000, GetStartLightColorLevel(lights->m_particleFade * 255.0f));
+	LegoU32 green = ScaleEffectColor(0xff00ff00, GetStartLightColorLevel(lights->m_particleFade * 255.0f));
+	EffectParticle** particles = lights->m_particles;
+	switch (lights->m_owner->m_currentLight) {
+	case 1:
+		particles[0]->m_color = red;
+		particles[1]->m_color = red;
+		return 1;
+	case 2:
+		particles[2]->m_color = red;
+		particles[3]->m_color = red;
+		return 1;
+	case 3:
+		particles[4]->m_color = red;
+		particles[5]->m_color = red;
+		return 1;
+	case 4:
+	case 5:
+	case 6:
+		particles[0]->m_color = green;
+		particles[1]->m_color = green;
+		particles[2]->m_color = green;
+		particles[3]->m_color = green;
+		particles[4]->m_color = green;
+		particles[5]->m_color = green;
+		break;
+	}
+	return 1;
+}
+
+// Slot +0x08: once placed, queues the particles on the renderer's first
+// sorted draw list (kind 4: the list calls slot +0x0c) when the first one is
+// in front of the camera and within 10 units of every view plane.
+// Retail 0x0040ef50 (inside the inventory entry at 0x0040edb0).
+void __fastcall QueueStartLightParticles(void* p_listener, void*)
+{
+	StartLightsManager* lights = GetStartLightsFromListener(p_listener);
+	if (lights->m_particlesPlaced != 1 || lights->m_particles[0] == NULL) {
+		return;
+	}
+	const Vector3* position = &lights->m_particles[0]->m_position;
+	LegoS32 sortKey = GetModelPointSortKey(g_displayRenderer, NULL, position);
+	if (lights->m_particleCount != 6) {
+		return;
+	}
+	if (!((LegoFloat) sortKey + 10.0f > 0.1f)) {
+		return;
+	}
+	LegoU8* camera = (LegoU8*) g_unk0x00679ef0;
+	LegoU8* end = *(LegoU8**) (camera + 0x300);
+	for (LegoU8* normal = camera + 0x270; normal < end; normal += 0x0c) {
+		const LegoFloat* direction = (const LegoFloat*) normal;
+		const LegoFloat* point = (const LegoFloat*) (normal + 0x48);
+		LegoFloat distance = (position->m_x - point[0]) * direction[0];
+		distance += (position->m_y - point[1]) * direction[1];
+		distance += (position->m_z - point[2]) * direction[2];
+		if (!(distance > -10.0f)) {
+			return;
+		}
+	}
+	RendererLookupTableState* queue = g_displayRenderer->m_drawLookupTables[0];
+	typedef void(__fastcall * Insert)(RendererLookupTableState*, void*, LegoU32, LegoU32, LegoU32, LegoS32);
+	DecompThiscallVoid((const Insert*) queue->m_vtable, queue, 4, 0, (LegoU32) p_listener, sortKey);
+}
+
+// Slot +0x0c, called back by the draw list: the particles as one sprite
+// batch between texture operations 5 and 6.
+// Retail 0x0040f010 (inside the inventory entry at 0x0040edb0).
+void __fastcall DrawStartLightParticles(void* p_listener, void*, LegoU32)
+{
+	StartLightsManager* lights = GetStartLightsFromListener(p_listener);
+	EffectParticle** particle = lights->m_particles;
+	if (*particle == NULL) {
+		return;
+	}
+	const RendererMainDispatch* renderer = (const RendererMainDispatch*) g_displayRenderer->m_vtable;
+	DecompThiscallVoid(&renderer->m_applyTextureOperation, g_displayRenderer, 5);
+	EffectParticle* first = *particle;
+	renderer = (const RendererMainDispatch*) g_displayRenderer->m_vtable;
+	DecompThiscallVoid(
+		&renderer->m_beginSpriteBatch,
+		g_displayRenderer,
+		first->m_frame.m_texture,
+		first->m_unk0x48,
+		first->m_width,
+		first->m_unk0x34
+	);
+	LegoS32 index;
+	for (index = 0; index < lights->m_particleCount; index++, particle++) {
+		if (*particle != NULL) {
+			renderer = (const RendererMainDispatch*) g_displayRenderer->m_vtable;
+			DecompThiscallVoid(&renderer->m_drawSpriteGeometry, g_displayRenderer, (RendererSpriteRecord*) *particle);
+		}
+	}
+	renderer = (const RendererMainDispatch*) g_displayRenderer->m_vtable;
+	DecompThiscallVoid(&renderer->m_applyTextureOperation, g_displayRenderer, 6);
 }
 
 // The start lights' second base, slot +0x10: returns the countdown particles
@@ -991,22 +1180,82 @@ void __fastcall FreeStartLightParticles(void* p_listener, void*)
 	lights->m_particleCount = 0;
 }
 
+// Places the particles in two rows of three pairs above and behind the start
+// gate (higher and nearer on the fifth track of world 3) and gives them the
+// flare texture, unlit.
+// STUB: LEGORACERS2 0x0040f0e0
+void __fastcall PlaceStartLightParticles(void* p_listener, void*)
+{
+	StartLightsManager* lights = GetStartLightsFromListener(p_listener);
+	Vector3 base;
+	base.m_x = 0.0f;
+	base.m_y = 0.3f;
+	base.m_z = -2.6f;
+	LegoS32 texture = lights->m_owner->m_flareTexture;
+	if (g_gameControllerSession->m_selectedMode == 3 && g_gameControllerSession->m_track == 5) {
+		base.m_x = 0.0f;
+		base.m_y = 2.4f;
+		base.m_z = -1.3f;
+	}
+	GameObject* gate = lights->m_owner->m_startCheckPoint;
+	Vector3 centre = *(const Vector3*) ((LegoU8*) gate + 0x168);
+	PhysicalLifecycleState* body = (PhysicalLifecycleState*) gate->m_lifecycle0x54;
+	Matrix3 rotation = *DecompThiscall(&body->GetTransformDispatch()->m_rotation, body);
+	LegoS32 index;
+	for (index = 0; index < lights->m_particleCount; index++) {
+		Vector3 offset = base;
+		if ((index & 1) != 0) {
+			offset.m_y = base.m_y - 0.6f;
+		}
+		else {
+			offset.m_y = base.m_y + 0.6f;
+		}
+		if (index < 2) {
+			offset.m_x -= 2.0f;
+		}
+		if (index > 3) {
+			offset.m_x += 2.0f;
+		}
+		offset.FUN_004a4e00(&rotation);
+		offset.m_x = centre.m_x + offset.m_x;
+		offset.m_y = centre.m_y + offset.m_y;
+		offset.m_z = offset.m_z + centre.m_z;
+		EffectParticle* particle = lights->m_particles[index];
+		if (particle != NULL) {
+			particle->m_color = 0;
+			particle->m_position = offset;
+			particle->m_width = 1.2f;
+			particle->m_height = 1.2f;
+			EffectSpriteFrame frame;
+			frame.m_texture = texture;
+			frame.m_uv[0][0] = 0.0f;
+			frame.m_uv[0][1] = 1.0f;
+			frame.m_uv[1][0] = 1.0f;
+			frame.m_uv[1][1] = 0.0f;
+			particle->m_frame = frame;
+			particle->m_unk0x48 = 4;
+			*(LegoFloat*) particle->m_unk0x44 = -0.001f;
+		}
+	}
+	lights->m_particlesPlaced = 1;
+}
+
 // STUB: LEGORACERS2 0x0040f320
 StartLightsManager::StartLightsManager(GameObjectTemplate* p_template) : GameObject(0x900, p_template, NULL)
 {
-	m_unk0x58 = 0;
+	m_startCheckPoint = NULL;
 	m_particleCount = 0;
 	m_unk0x7c = 0;
-	m_unk0x80 = 0;
+	m_particlesPlaced = 0;
 	m_owner = this;
-	m_listenerVtable = g_startLightsListenerDispatch;
+	m_listenerVtable = &g_startLightsListenerDispatch;
 	for (LegoS32 index = 0; index < 6; index++) {
 		m_particles[index] = NULL;
 	}
 	m_currentLight = -1;
-	m_soundA0 = NULL;
-	m_soundA4 = NULL;
-	m_unk0xa8 = 0;
+	m_countSound = NULL;
+	m_goSound = NULL;
+	m_ready = 0;
 	m_vtable = &g_startLightsManagerDispatch.m_base;
 }
 
@@ -1064,19 +1313,219 @@ void __fastcall InitializeStartLightsManager(GameObject* p_object, void*)
 	lights->m_flareBrightness = 1.0f;
 }
 
+// Destroys the start light and releases the flare texture. PS2
+// StartLightsManager::ShutDownObject.
+// STUB: LEGORACERS2 0x0040f790
+void __fastcall RemoveStartLightsManager(GameObject* p_object, void*)
+{
+	StartLightsManager* lights = (StartLightsManager*) p_object;
+	lights->GameObject::Remove();
+	GamePointLight* light = lights->m_light;
+	if (light != NULL) {
+		DecompThiscallVoid(&light->m_vtable->m_remove, light);
+		light = lights->m_light;
+		if (light != NULL) {
+			DecompThiscall(&light->m_vtable->m_destroy, light, (LegoU32) 1);
+		}
+		lights->m_light = NULL;
+	}
+	g_displayRenderer->ReleaseTextureResourceReference(lights->m_flareTexture, 1);
+}
+
+// Registers the countdown sounds ("321" and "Go") once and keeps their
+// source records. PS2 StartLightsManager::LoadStartSounds. Retail keeps the
+// paths and templates as function-local statics (guard byte 0x0055e400).
+// STUB: LEGORACERS2 0x0040f7e0
+void StartLightsManager::LoadSounds()
+{
+	if (m_countSound != NULL || m_goSound != NULL) {
+		return;
+	}
+	AudioService* audio = GetAudioService(1);
+	CharBuffer24 countName("321");
+	CharBuffer24 goName("Go");
+	static CharBuffer128 countPath("Game Data\\sounds\\common\\321.vag");
+	static CharBuffer128 goPath("Game Data\\sounds\\common\\Go.vag");
+	static AudioSourceTemplate count = MakeAudioSourceTemplate(m_first, countName, countPath);
+	static AudioSourceTemplate go = MakeAudioSourceTemplate(m_first, goName, goPath);
+	DecompThiscallVoid(&audio->m_vtable->m_addSource, audio, (const LegoU32*) &count, (LegoU32) this, 0);
+	DecompThiscallVoid(&audio->m_vtable->m_addSource, audio, (const LegoU32*) &go, (LegoU32) this, 0);
+	m_countSound = DecompThiscall(&audio->m_vtable->m_findSource, audio, (LegoU32) this, (LPCSTR) countName.m_data);
+	m_goSound = DecompThiscall(&audio->m_vtable->m_findSource, audio, (LegoU32) this, (LPCSTR) goName.m_data);
+}
+
 // Releases the two countdown sounds.
 // STUB: LEGORACERS2 0x0040fb70
 void StartLightsManager::FreeSounds()
 {
 	AudioService* audio = GetAudioService(TRUE);
-	if (m_soundA4 != NULL) {
-		audio->m_vtable->m_releaseSource(audio, NULL, m_soundA4);
-		m_soundA4 = NULL;
+	if (m_goSound != NULL) {
+		audio->m_vtable->m_releaseSource(audio, NULL, m_goSound);
+		m_goSound = NULL;
 	}
-	if (m_soundA0 != NULL) {
-		audio->m_vtable->m_releaseSource(audio, NULL, m_soundA0);
-		m_soundA0 = NULL;
+	if (m_countSound != NULL) {
+		audio->m_vtable->m_releaseSource(audio, NULL, m_countSound);
+		m_countSound = NULL;
 	}
+}
+
+static inline GameObject* GetRaceStartCheckPoint(CheckPointSupervisor* p_checkPoints)
+{
+	return (GameObject*) p_checkPoints->GetCheckPoint(p_checkPoints->m_startCheckPoint);
+}
+
+// p_countdown 0 finds the three light materials of the start-line model and
+// dims them. Otherwise places the start light above the start gate, starts
+// the countdown (the first red light after 0.8 s) and places the particles.
+// PS2 StartLightsManager::Begin.
+// STUB: LEGORACERS2 0x0040fbc0
+void StartLightsManager::Begin(LegoU32 p_countdown)
+{
+	if (p_countdown == 0) {
+		m_flares[0] = (LegoU8*) g_displayRenderer->FindAuxiliaryResource("LIGHT1");
+		m_flares[1] = (LegoU8*) g_displayRenderer->FindAuxiliaryResource("LIGHT2");
+		m_flares[2] = (LegoU8*) g_displayRenderer->FindAuxiliaryResource("LIGHT3");
+		LegoU8** flare = m_flares;
+		for (LegoS32 count = 3; count != 0; count--, flare++) {
+			RendererAuxiliaryResourceRecord* material = (RendererAuxiliaryResourceRecord*) *flare;
+			if (material == NULL) {
+				continue;
+			}
+			D3DCOLORVALUE black;
+			black.r = 0.0f;
+			black.g = 0.0f;
+			black.b = 0.0f;
+			black.a = 0.0f;
+			*(D3DCOLORVALUE*) material->m_color0 = black;
+			D3DCOLORVALUE none;
+			none.r = 0.0f;
+			none.g = 0.0f;
+			none.b = 0.0f;
+			none.a = 0.0f;
+			*(D3DCOLORVALUE*) material->m_color1 = none;
+			D3DCOLORVALUE dim;
+			dim.r = 0.1f;
+			dim.g = 0.1f;
+			dim.b = 0.1f;
+			dim.a = 0.0f;
+			*(D3DCOLORVALUE*) material->m_scaledColor1 = dim;
+		}
+		return;
+	}
+	RaceManager* race = (RaceManager*) g_gameController.m_raceManager;
+	m_startCheckPoint = GetRaceStartCheckPoint(race->m_checkPoints);
+	PhysicalLifecycleState* body = (PhysicalLifecycleState*) m_startCheckPoint->m_lifecycle0x54;
+	Matrix3 rotation = *DecompThiscall(&body->GetTransformDispatch()->m_rotation, body);
+	Vector3 offset;
+	offset.m_x = 0.0f;
+	offset.m_y = 0.1f;
+	offset.m_z = -2.0f;
+	offset.FUN_004a4e00(&rotation);
+	const Vector3* centre = (const Vector3*) ((LegoU8*) m_startCheckPoint + 0x168);
+	offset.m_x = offset.m_x + centre->m_x;
+	offset.m_y = offset.m_y + centre->m_y;
+	offset.m_z = offset.m_z + centre->m_z;
+	m_light->m_position = offset;
+	m_light->UpdateRendererLight();
+	m_currentLight = 0;
+	m_lightTimer = 0.8f;
+	DecompThiscallVoid(&m_listenerVtable->m_allocateParticles, &m_listenerVtable);
+	PlaceStartLightParticles(&m_listenerVtable, NULL);
+}
+
+// Plays a countdown sound from the start.
+static inline void PlayStartLightSound(AudioSourceRecord* p_sound)
+{
+	if (p_sound != NULL) {
+		DecompThiscallVoid(&p_sound->m_vtable->m_resetPlaybackState, p_sound);
+	}
+}
+
+// Slot +0x18; the argument is the frame time in seconds. Steps the lights
+// every 0.8 s: three red lights with the "321" sound, then all three green
+// with "Go" for 4 s, then a 2 s fade, then off. Returns 0 while idle.
+// PS2 StartLightsManager::UpdateObject.
+// Retail 0x0040fdd0 (slot +0x18; inside the inventory entry at 0x0040fbc0).
+LegoU32 __fastcall UpdateStartLightsManager(GameObject* p_object, void*, LegoU32 p_frame)
+{
+	StartLightsManager* lights = (StartLightsManager*) p_object;
+	lights->m_flareBrightness = 1.0f;
+	if (lights->m_ready == 0) {
+		CheckPointSupervisor* checkPoints = ((RaceManager*) g_gameController.m_raceManager)->m_checkPoints;
+		if (checkPoints == NULL) {
+			return 0;
+		}
+		lights->m_startCheckPoint = GetRaceStartCheckPoint(checkPoints);
+		lights->SetLight(0, 0);
+		lights->SetLight(1, 0);
+		lights->SetLight(2, 0);
+		lights->m_ready = 1;
+	}
+	LegoS32 current = lights->m_currentLight;
+	if (current == -1 || current == 6) {
+		lights->m_flareBrightness = 0.0f;
+		lights->m_particleFade = 0.0f;
+		DecompThiscall(&lights->m_listenerVtable->m_updateParticles, &lights->m_listenerVtable);
+		return 0;
+	}
+	LegoFloat timer = lights->m_lightTimer - *(LegoFloat*) &p_frame;
+	lights->m_lightTimer = timer;
+	if (timer <= 0.0f) {
+		lights->m_currentLight = current + 1;
+		lights->m_lightTimer = 0.8f;
+		AudioSourceRecord* sound;
+		switch (current + 1) {
+		case 1:
+			sound = lights->m_countSound;
+			lights->SetLight(0, 1);
+			PlayStartLightSound(sound);
+			break;
+		case 2:
+			sound = lights->m_countSound;
+			lights->SetLight(1, 1);
+			PlayStartLightSound(sound);
+			break;
+		case 3:
+			sound = lights->m_countSound;
+			lights->SetLight(2, 1);
+			PlayStartLightSound(sound);
+			break;
+		case 4:
+			sound = lights->m_goSound;
+			lights->SetLight(0, 2);
+			lights->SetLight(1, 2);
+			lights->SetLight(2, 2);
+			lights->m_lightTimer = 4.0f;
+			PlayStartLightSound(sound);
+			break;
+		case 5:
+			lights->m_lightTimer = 2.0f;
+			break;
+		case 6:
+			lights->m_flareBrightness = 0.0f;
+			lights->m_light->m_properties.SetEnabled(0);
+			break;
+		}
+	}
+	else if (current == 5) {
+		// Fade the green out over the last two seconds.
+		LegoFloat brightness = 1.0f / 2.0f * timer * 5.0f;
+		lights->m_flareBrightness = brightness;
+		D3DCOLORVALUE green;
+		green.r = 0.0f;
+		green.g = brightness;
+		green.b = 0.0f;
+		green.a = 0.0f;
+		lights->m_light->m_properties.m_diffuse = green;
+		lights->m_light->UpdateRendererLight();
+		lights->m_flareBrightness = lights->m_flareBrightness / 5.0f;
+		lights->SetLight(0, 2);
+		lights->SetLight(1, 2);
+		lights->SetLight(2, 2);
+	}
+	lights->m_particleFade = lights->m_flareBrightness;
+	DecompThiscall(&lights->m_listenerVtable->m_updateParticles, &lights->m_listenerVtable);
+	return 1;
 }
 
 // Switches the three lights off, frees the countdown particles and clears
@@ -1088,10 +1537,9 @@ void StartLightsManager::Reset()
 	SetLight(0, 0);
 	SetLight(1, 0);
 	SetLight(2, 0);
-	typedef void(__fastcall * ListenerAction)(void*, void*);
-	((ListenerAction)((const void* const*) m_listenerVtable)[4])(&m_listenerVtable, NULL);
-	m_soundA0->m_vtable->m_clearSourceFlag(m_soundA0, NULL);
-	m_soundA4->m_vtable->m_clearSourceFlag(m_soundA4, NULL);
+	DecompThiscallVoid(&m_listenerVtable->m_freeParticles, &m_listenerVtable);
+	m_countSound->m_vtable->m_clearSourceFlag(m_countSound, NULL);
+	m_goSound->m_vtable->m_clearSourceFlag(m_goSound, NULL);
 }
 
 // Colours light p_index: 0 off (dim grey flare), 2 green, otherwise red. A
@@ -1147,6 +1595,47 @@ void StartLightsManager::SetLight(LegoS32 p_index, LegoS32 p_colour)
 	}
 }
 
+// The ideal moment to press accelerate: 1.6 s after the first red light.
+// Retail 0x0055e240, computed by the static initializer at 0x0040eb90.
+static LegoFloat g_startLightBestTime = 0.8f * 3.0f - 0.8f;
+// Retail 0x0055e1b8, computed by the static initializer at 0x0040ebc0.
+static LegoFloat g_startPowerScale = 1.0f / 0.25f;
+
+// The start boost for pressing accelerate now: -1 before the lights or more
+// than 0.25 s early, 0 once green or more than 0.25 s late, else from 1.0 at
+// the ideal moment down to 0.25 at either end of the window. PS2
+// StartLightsManager::CalcCurrPossStartLinePower.
+// STUB: LEGORACERS2 0x00410280
+LegoFloat StartLightsManager::GetStartPower()
+{
+	LegoS32 current = m_currentLight;
+	if (current == -1) {
+		return -1.0f;
+	}
+	if (current >= 4) {
+		return 0.0f;
+	}
+	if (current == 0) {
+		return -1.0f;
+	}
+	LegoFloat offset = (0.8f - m_lightTimer) + (LegoFloat) (current - 1) * 0.8f - g_startLightBestTime;
+	if (!(-0.25f <= offset)) {
+		return -1.0f;
+	}
+	if (!(offset <= 0.25f)) {
+		return 0.0f;
+	}
+	return (0.25f - (LegoFloat) fabs(offset)) * (1.0f - 0.25f) * g_startPowerScale + 0.25f;
+}
+
+// Slot +0x30: queues the countdown particles.
+// Retail 0x00410330 (slot +0x30; inside the inventory entry at 0x00410280).
+void __fastcall DrawStartLightsManager(GameObject* p_object, void*)
+{
+	StartLightsManager* lights = (StartLightsManager*) p_object;
+	DecompThiscallVoid(&lights->m_listenerVtable->m_queueParticles, &lights->m_listenerVtable);
+}
+
 // STUB: LEGORACERS2 0x00410340
 StartOfRace::StartOfRace(GameObjectTemplate* p_template) : GameObject(0x900, p_template, NULL)
 {
@@ -1197,6 +1686,144 @@ void __fastcall RemoveStartOfRace(GameObject* p_object, void*)
 	start->GameObject::Remove();
 }
 
+// The racer fields and table slots the countdown uses (the racer class is
+// not recovered).
+struct StartRacerDispatch {
+	GameObjectDispatchView m_base;
+	void* m_unk0x50[7];
+	void(__fastcall* m_applyStartPower)(GameObject*, void*, LegoFloat); // 0x6c
+	void* m_unk0x70;
+	void(__fastcall* m_unk0x74)(GameObject*, void*, LegoU32);           // 0x74, 1 before the countdown
+	void* m_unk0x78;
+	void(__fastcall* m_unk0x7c)(GameObject*, void*, LegoU32);           // 0x7c, 0 before the countdown
+};
+DECOMP_STATIC_ASSERT(offsetof(StartRacerDispatch, m_applyStartPower) == 0x6c);
+DECOMP_STATIC_ASSERT(offsetof(StartRacerDispatch, m_unk0x7c) == 0x7c);
+
+static inline const StartRacerDispatch* GetStartRacerDispatch(RaceRacer* p_racer)
+{
+	return (const StartRacerDispatch*) p_racer->m_vtable;
+}
+
+// The start power recorded while accelerate is held (0 when released).
+static inline LegoFloat* GetRacerStartPower(RaceRacer* p_racer)
+{
+	return (LegoFloat*) ((LegoU8*) p_racer + 0x124);
+}
+
+void __fastcall NotifyRacerStartSequence(GameObject* p_racer, void*);
+
+// Slot +0x18; the argument is the frame time in seconds. Returns 0 when idle
+// (state 6). PS2 StartOfRace::UpdateObject.
+// Retail 0x004104a0 (slot +0x18; inside the inventory entry at 0x00410470).
+LegoU32 __fastcall UpdateStartOfRace(GameObject* p_object, void*, LegoU32 p_frame)
+{
+	StartOfRace* start = (StartOfRace*) p_object;
+	LegoFloat frame = *(LegoFloat*) &p_frame;
+	switch (start->m_state) {
+	case 0: {
+		LegoS32 index;
+		for (index = 0; index < GetRaceRacerCount(); index++) {
+			RaceRacer* racer = GetRaceRacer(index);
+			DecompThiscallVoid(&GetStartRacerDispatch(racer)->m_unk0x7c, racer, 0);
+			DecompThiscallVoid(&GetStartRacerDispatch(racer)->m_unk0x74, racer, 1);
+		}
+		start->m_startLights->Begin(0);
+		start->m_state = 1;
+		start->m_timer = 0.0f;
+		return 1;
+	}
+	case 1:
+		start->m_timer = frame + start->m_timer;
+		if (start->m_timer < 0.0f) {
+			break;
+		}
+		PrepareControllerSceneChildren(&g_gameController, NULL);
+		start->m_timer = 0.0f;
+		if (((RaceManager*) g_gameController.m_raceManager)->m_replay == 0) {
+			start->m_script = start->GetStartScript();
+			if (start->m_script != NULL) {
+				LoadFoyerScene(start->m_script, NULL, GetRaceRacer(0), 1);
+				start->m_state = 2;
+				return 1;
+			}
+		}
+		start->m_state = 3;
+		start->RestartTimersAndObjects();
+		return 1;
+	case 2: {
+		if (IsFoyerSceneTransitionComplete(start->m_script, NULL) != 0) {
+			break;
+		}
+		LegoS32 index;
+		for (index = 0; index < GetRaceRacerCount(); index++) {
+			LegoU8* racer = (LegoU8*) GetRaceRacer(index);
+			if (*(void**) (racer + 0xa8) != NULL) {
+				*(LegoU32*) (racer + 0xac) = 1;
+			}
+		}
+		start->m_state = 3;
+		start->RestartTimersAndObjects();
+		return 1;
+	}
+	case 3: {
+		start->m_timer = frame + start->m_timer;
+		if (start->m_timer < 5.0f) {
+			break;
+		}
+		start->m_startLights->Begin(1);
+		start->m_state = 4;
+		start->m_timer = 0.0f;
+		LegoS32 index;
+		for (index = 0; index < GetRaceRacerCount(); index++) {
+			NotifyRacerStartSequence(GetRaceRacer(index), NULL);
+		}
+		return 1;
+	}
+	case 4: {
+		// Accelerate (input bit 0x100) records the power of the moment it was
+		// pressed; releasing it forfeits the boost.
+		LegoS32 index;
+		for (index = 0; index < GetRaceRacerCount(); index++) {
+			RaceRacer* racer = GetRaceRacer(index);
+			if (*GetRacerStartPower(racer) == 0.0f) {
+				if ((*GetCharacterControllerInput(racer, NULL, 0) & 0x100) != 0) {
+					*GetRacerStartPower(racer) = start->m_startLights->GetStartPower();
+				}
+			}
+			else if ((*GetCharacterControllerInput(racer, NULL, 0) & 0x100) == 0) {
+				*GetRacerStartPower(racer) = 0.0f;
+			}
+		}
+		if (start->m_startLights->m_currentLight < 4) {
+			break;
+		}
+		LegoS32 racer;
+		for (racer = 0; racer < GetRaceRacerCount(); racer++) {
+			ApplyFoyerSceneStateMode(GetRaceRacer(racer), NULL, 0);
+			RaceRacer* object = GetRaceRacer(racer);
+			LegoFloat power = *GetRacerStartPower(object);
+			if (power > 0.0f) {
+				DecompThiscallVoid(&GetStartRacerDispatch(object)->m_applyStartPower, object, power);
+			}
+		}
+		start->m_timer = 0.0f;
+		start->m_state = 5;
+		return 1;
+	}
+	case 5:
+		start->m_timer = frame + start->m_timer;
+		if (start->m_timer <= 2.0f) {
+			break;
+		}
+		start->m_state = 6;
+		return 1;
+	case 6:
+		return 0;
+	}
+	return 1;
+}
+
 // Back to the pre-countdown state (6), with the lights reset.
 // STUB: LEGORACERS2 0x004107b0
 void __fastcall ResetStartOfRace(GameObject* p_start, void*)
@@ -1204,4 +1831,53 @@ void __fastcall ResetStartOfRace(GameObject* p_start, void*)
 	StartOfRace* start = (StartOfRace*) p_start;
 	start->m_state = 6;
 	start->m_startLights->Reset();
+}
+
+// Resets the race objects and the simulation clock for the countdown. PS2
+// StartOfRace::RestartTimersAndObjects.
+// STUB: LEGORACERS2 0x004107c0
+void StartOfRace::RestartTimersAndObjects()
+{
+	ReinitializeRaceObjects(&g_gameController, NULL);
+	LegoU32 replay = ((RaceManager*) g_gameController.m_raceManager)->m_replay;
+	GetInitializedSimulationScheduler()->Reset(replay);
+}
+
+// The intro scene: the one named by "/script" on the command line, else
+// "demo_intro" in attract mode, and in the story "standard_intro", or
+// "boss_intro" on a world's fifth track whose mode is not yet selected.
+// PS2 StartOfRace::GetStartOfRaceScript.
+// STUB: LEGORACERS2 0x00410810
+FoyerSceneResourceView* StartOfRace::GetStartScript()
+{
+	if (FUN_004b4a60("/script")) {
+		LegoChar name[16];
+		FUN_004b4a80("/script", name, 15);
+		return FindFoyerSceneResource(name);
+	}
+	GameControllerSession* session = g_gameControllerSession;
+	switch (session->m_mode) {
+	case 6:
+		if (session->m_track != 5) {
+			return FindFoyerSceneResource("standard_intro");
+		}
+		if (IsFoyerModeSelected(g_gameController.m_unk0x8c, NULL, session->m_selectedMode) != 0) {
+			return NULL;
+		}
+		return FindFoyerSceneResource("boss_intro");
+	case 8:
+		return FindFoyerSceneResource("demo_intro");
+	}
+	return NULL;
+}
+
+// Wakes the racer's AI object for the countdown (its slot +0x5c). PS2
+// LegoRacer::StartSequenceInitiated.
+// STUB: LEGORACERS2 0x00449730
+void __fastcall NotifyRacerStartSequence(GameObject* p_racer, void*)
+{
+	RaceRacer* racer = (RaceRacer*) p_racer;
+	GameObject* ai = GetAISupervisorObject(racer->m_aiSupervisor, NULL, racer->m_mobile);
+	typedef void(__fastcall * Action)(GameObject*, void*);
+	DecompThiscallVoid((const Action*) ((const LegoU8*) ai->m_vtable + 0x5c), ai);
 }

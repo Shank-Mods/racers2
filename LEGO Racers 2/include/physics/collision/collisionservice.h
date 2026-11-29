@@ -34,6 +34,26 @@ struct CollisionServiceObject {
 	const CollisionServiceDispatch* m_vtable;
 };
 
+void __fastcall SetCollisionProxyModel(CollisionServiceObject*, void*, CollisionProxy* p_proxy, void* p_model);
+
+struct CollisionResource;
+void __fastcall GenerateCollisionBoundingBoxInternal(
+	CollisionServiceObject*,
+	void*,
+	CollisionResource** p_resource,
+	CollisionProxy** p_proxies,
+	LegoS32 p_count,
+	const Vector3* p_minimum,
+	const Vector3* p_maximum
+); // 4f4ff0
+void __cdecl GenerateCollisionBoundingBox(
+	void** p_resource,
+	CollisionProxy** p_proxies,
+	LegoS32 p_count,
+	const Vector3* p_minimum,
+	const Vector3* p_maximum
+); // 4b98d0
+
 extern CollisionServiceObject* g_collisionProxyService;
 extern CollisionSpatialIndex* g_collisionSpatialIndex;
 
