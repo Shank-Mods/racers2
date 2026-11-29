@@ -1,13 +1,17 @@
+#include "frontend/foyer/controllertaskstate.h"
 #include "game/controller/gamecontroller.h"
 #include "game/objects/gamemanager.h"
 #include "game/objects/gameobjectdispatch.h"
+#include "game/race/legoracer.h"
 #include "game/session/gamecontrollersession.h"
 #include "game/state/gamerandom.h"
 #include "memory/memoryheap.h"
 #include "scene/scripts/foyersceneactionhelpers.h"
 #include "scene/scripts/foyersceneactionsbase.h"
+#include "scene/scripts/foyersceneaudiotarget.h"
 #include "scene/scripts/foyerscenescheduledaction.h"
 
+#include <float.h>
 #include <new>
 #include <string.h>
 
@@ -17,7 +21,8 @@ struct ControllerTaskSourceDispatch {
 	void(__fastcall* m_unknown0x08)(GameObject*, void*);
 	LegoU32(__fastcall* m_getCount)(GameObject*, void*);
 	GameObject*(__fastcall* m_getSceneChild)(GameObject*, void*, LegoU32);
-	LegoU32(__fastcall* m_prepare)(GameObject*, void*, LegoFloat, LegoU32, void*);
+	// Fills up to p_capacity candidate shots for viewport p_viewport; returns the count.
+	LegoU32(__fastcall* m_prepare)(GameObject*, void*, LegoU32 p_viewport, LegoU32 p_capacity, ControllerTaskShot*);
 };
 
 struct ControllerTaskManagerView {
@@ -43,35 +48,22 @@ static void __fastcall DestroyControllerTaskSource(void*, void*, LegoU32);
 static void __fastcall ControllerTaskSourceNoOp(void*, void*);
 static LegoU32 __fastcall GetControllerTaskSourceCount(GameObject*, void*);
 static GameObject* __fastcall GetControllerTaskSceneChild(GameObject*, void*, LegoU32);
-static LegoU32 __fastcall PrepareControllerTaskSource(GameObject*, void*, LegoFloat, LegoU32, void*);
+static LegoU32 __fastcall PrepareControllerTaskSource(GameObject*, void*, LegoU32, LegoU32, ControllerTaskShot*);
 static void* __fastcall InitializeControllerTaskSource(void*, void*);
 static void InitializeControllerTaskRecord(LegoU32*);
-static void InitializeControllerTaskInputRecord(LegoU8*);
+static FoyerSceneScheduledAction* __fastcall InitializeControllerTaskInputRecord(FoyerSceneScheduledAction*, void*);
 static void InitializeControllerTaskManagerSourceRecords(LegoU8*);
-static void SortControllerTaskSources(LegoU8*);
-static void InitializeIdleControllerTaskAction(LegoU8*, LegoU32);
-static void SelectControllerTaskAction(LegoU8*, LegoU32, LegoU32);
-static void RefreshControllerTaskRecord(LegoU8*, LegoU8*);
-static LegoU32 IsControllerTaskSourceCompatible(LegoU8*, LegoU32, LegoU8*);
+static void __fastcall SortControllerTaskSources(ControllerTaskState*, void*);
+static void __fastcall InitializeIdleControllerTaskAction(ControllerTaskState*, void*, LegoU32);
+static void __fastcall SelectControllerTaskAction(ControllerTaskState*, void*, LegoU32);
+static void __fastcall RefreshControllerTaskRecord(ControllerTaskState*, void*, ControllerTaskShot*);
+static LegoBool32 __fastcall IsControllerTaskSourceCompatible(ControllerTaskState*, void*, LegoU32, const ControllerTaskShot*);
 LegoU32 __fastcall GetControllerTaskTypeForTarget(GameObject*, void*);
-LegoU8* __fastcall FindControllerTaskCandidateTarget(LegoU8*, void*, LegoU8*);
 static GameObject* __fastcall DestroyControllerTaskManager(GameObject*, void*, LegoU32);
 static void __fastcall InitializeControllerTaskManager(GameObject*, void*);
 static void __fastcall RemoveControllerTaskManager(GameObject*, void*);
 static LegoU32 __fastcall UpdateControllerTaskManager(GameObject*, void*, LegoU32);
 static void __fastcall ReleaseControllerTaskManagerState(ControllerTaskManagerView*);
-
-// UpdateControllerTaskManager passes the active record at state + 4 + n*0x100;
-// that is the FoyerSceneScheduledAction object itself.
-static LegoU32 __fastcall UpdateFoyerSceneTaskAction(void* p_record, void*, LegoFloat p_elapsed)
-{
-	return ((FoyerSceneScheduledAction*) p_record)->Dispatch(p_elapsed);
-}
-
-static void __fastcall RecomputeControllerTaskAction(LegoU8* p_payload, void*)
-{
-	InitializeFoyerSceneScheduledActionRecord((FoyerSceneScheduledAction*) (p_payload - 0x1c), NULL);
-}
 
 // Retail dispatch table at 0x00532488.
 // GLOBAL: LEGORACERS2 0x00532488
@@ -145,7 +137,7 @@ static ControllerTaskManagerView* ConstructControllerTaskManager(ControllerTaskM
 	state = (LegoU8*) AllocateHeapMemory(0xc20);
 	if (state != NULL) {
 		for (i = 0; i < 4; ++i) {
-			InitializeControllerTaskInputRecord(state + 4 + i * 0x100);
+			InitializeControllerTaskInputRecord((FoyerSceneScheduledAction*) (state + 4 + i * 0x100), NULL);
 		}
 		for (i = 0; i < 16; ++i) {
 			InitializeControllerTaskRecord((LegoU32*) (state + 0x610 + i * 0x5c));
@@ -314,124 +306,128 @@ void __fastcall SetControllerTaskActionRecord(void* p_manager, void*, LegoU32 p_
 	InitializeFoyerSceneScheduledActionRecord((FoyerSceneScheduledAction*) (inputRecord + 4), NULL);
 }
 
+// Runs each viewport's shot. Status 1 is the automatic director: when the
+// shot passes its start time (1) or ends (2) a new shot is chosen. Status 2
+// plays a shot set from outside without choosing.
 // STUB: LEGORACERS2 0x0045bcf0
 static LegoU32 __fastcall UpdateControllerTaskManager(GameObject* p_object, void*, LegoU32 p_delta)
 {
-	LegoU8* state = (LegoU8*) ((ControllerTaskManagerView*) p_object)->m_taskState;
-	LegoU32 count;
-	LegoU32 index;
+	ControllerTaskState* state = (ControllerTaskState*) ((ControllerTaskManagerView*) p_object)->m_taskState;
+	LegoFloat elapsed = *(LegoFloat*) &p_delta;
 	LegoU32 changed = 0;
-	if (state == NULL) {
-		return 0;
-	}
-	count = *(LegoU32*) (state + 0x404);
-	for (index = 0; index < count; ++index) {
-		LegoU8* sourceRecord = state + 4 + index * 0x100;
-		LegoU32 status = *(LegoU32*) sourceRecord;
+	LegoS32 index;
+	for (index = 0; index < state->m_viewportCount; ++index) {
+		FoyerSceneScheduledAction* viewport = &state->m_viewports[index];
+		LegoU32 status = *(LegoU32*) viewport->m_opaque0x00;
 		if (status == 1) {
-			*(LegoU32*) (state + 0xc14) = 0;
+			state->m_shotRunning = 0;
 			changed = 1;
-			LegoU32 result = UpdateFoyerSceneTaskAction(sourceRecord, NULL, *(LegoFloat*) &p_delta);
+			LegoU32 result = viewport->Dispatch(elapsed);
 			if (result == 1) {
-				*(LegoU32*) (state + 0xc14) = 1;
+				state->m_shotRunning = 1;
 			}
 			else if (result != 2) {
 				continue;
 			}
-			SelectControllerTaskAction(state, index, p_delta);
+			SelectControllerTaskAction(state, NULL, index);
 		}
 		else if (status == 2) {
 			changed = 1;
-			UpdateFoyerSceneTaskAction(sourceRecord, NULL, *(LegoFloat*) &p_delta);
+			viewport->Dispatch(elapsed);
 		}
 	}
 	return changed;
 }
 
+// A shot may replace the viewport's running shot unless it uses the same
+// cinematic camera.
 // STUB: LEGORACERS2 0x0045bda0
-static LegoU32 IsControllerTaskSourceCompatible(LegoU8* p_state, LegoU32 p_index, LegoU8* p_task)
+static LegoBool32 __fastcall IsControllerTaskSourceCompatible(
+	ControllerTaskState* p_state,
+	void*,
+	LegoU32 p_index,
+	const ControllerTaskShot* p_shot
+)
 {
-	LegoU32 current = *(LegoU32*) (p_state + p_index * 0x100 + 0x70);
-	return current == 0 || current != *(LegoU32*) (p_task + 0x50);
+	GameObject* current = GetViewportShot(&p_state->m_viewports[p_index])->m_camera;
+	return current == NULL || current != p_shot->m_camera;
 }
 
+// Insertion sort of the candidate shots, highest priority first.
 // STUB: LEGORACERS2 0x0045bfb0
-static void SortControllerTaskSources(LegoU8* p_state)
+static void __fastcall SortControllerTaskSources(ControllerTaskState* p_state, void*)
 {
-	LegoU32 count = *(LegoU32*) (p_state + 0xc10);
-	LegoU32 i;
-	for (i = 1; i < count; ++i) {
-		LegoU32 record = *(LegoU32*) (p_state + 0xbd0 + i * 4);
-		LegoS32 j = (LegoS32) i;
-		while (j > 0) {
-			LegoU32 previous = *(LegoU32*) (p_state + 0xbd0 + (j - 1) * 4);
-			if (*(LegoS32*) (previous + 4) <= *(LegoS32*) (record + 4)) {
-				break;
-			}
-			*(LegoU32*) (p_state + 0xbd0 + j * 4) = previous;
+	LegoS32 i;
+	for (i = 1; i < p_state->m_shotCount; ++i) {
+		ControllerTaskShot* shot = p_state->m_sortedShots[i];
+		LegoS32 j = i;
+		while (j > 0 && shot->m_priority > p_state->m_sortedShots[j - 1]->m_priority) {
+			p_state->m_sortedShots[j] = p_state->m_sortedShots[j - 1];
 			--j;
 		}
-		*(LegoU32*) (p_state + 0xbd0 + j * 4) = record;
+		p_state->m_sortedShots[j] = shot;
 	}
 }
 
+// Picks the viewport's next shot: the highest-priority racer that a
+// cinematic camera other than the current one can see. While the current
+// shot is still running only higher-priority racers may interrupt it. The
+// search stops at the first priority 10 or 8 racer; with nothing chosen the
+// director falls back to the chase camera.
 // STUB: LEGORACERS2 0x0045c010
-static void SelectControllerTaskAction(LegoU8* p_state, LegoU32 p_index, LegoU32 p_elapsed)
+static void __fastcall SelectControllerTaskAction(ControllerTaskState* p_state, void*, LegoU32 p_index)
 {
-	LegoU8* source = (LegoU8*) *(LegoU32*) p_state;
-	ControllerTaskSourceDispatch* dispatch;
-	LegoU8* output = p_state + 0x610;
-	LegoU32 count;
-	LegoU32 i;
-	LegoU32* vtable;
+	FoyerSceneScheduledAction* viewport = &p_state->m_viewports[p_index];
+	ControllerTaskSource* source = p_state->m_source;
+	LegoS32 i;
 	if (source == NULL) {
-		return;
+		return; // not in retail; the source only goes away in RemoveControllerTaskManager
 	}
-	dispatch = (ControllerTaskSourceDispatch*) *(LegoU32*) source;
-	vtable = (LegoU32*) dispatch;
-	count = ((LegoU32(__fastcall*)(GameObject*, void*, LegoU32, LegoU32, void*))
-				 vtable[5])((GameObject*) source, NULL, p_elapsed, 0x10, output);
-	*(LegoU32*) (p_state + 0xc10) = count;
-	SortControllerTaskSources(p_state);
-	for (i = 0; i < count; ++i) {
-		LegoU8* task = (LegoU8*) *(LegoU32*) (p_state + 0xbd0 + i * 4);
-		if (*(LegoU32*) (p_state + 0xc14) == 1 &&
-			(LegoS32) * (LegoU32*) (task + 4) <= *(LegoS32*) (p_state + p_index * 0x100 + 0x24)) {
+	const ControllerTaskSourceDispatch* dispatch = *(const ControllerTaskSourceDispatch**) source;
+	p_state->m_shotCount = dispatch->m_prepare((GameObject*) source, NULL, p_index, 16, p_state->m_shots);
+	SortControllerTaskSources(p_state, NULL);
+	for (i = 0; i < p_state->m_shotCount; ++i) {
+		ControllerTaskShot* shot = p_state->m_sortedShots[i];
+		if (p_state->m_shotRunning == 1 && shot->m_priority <= GetViewportShot(viewport)->m_priority) {
 			return;
 		}
-		if (*(LegoU32*) (task + 0x50) == 0) {
-			*(LegoU32*) (task + 0x50) = (LegoU32) FindControllerTaskCandidateTarget(p_state, NULL, task);
+		GameObject* camera = shot->m_camera;
+		if (camera == NULL) {
+			camera = FindControllerTaskCandidateTarget(p_state, NULL, shot);
 		}
-		if (*(LegoU32*) (task + 0x50) != 0) {
-			RefreshControllerTaskRecord(p_state, task);
+		if (camera != NULL) {
+			shot->m_camera = camera;
+			RefreshControllerTaskRecord(p_state, NULL, shot);
+			if (IsControllerTaskSourceCompatible(p_state, NULL, p_index, shot)) {
+				*GetViewportShot(viewport) = *shot;
+				InitializeFoyerSceneScheduledActionRecord(viewport, NULL);
+				return;
+			}
 		}
-		if (IsControllerTaskSourceCompatible(p_state, p_index, task) != 0) {
-			memcpy(p_state + p_index * 0x100 + 0x20, task, 23 * sizeof(LegoU32));
-			RecomputeControllerTaskAction(p_state + p_index * 0x100 + 0x20, NULL);
-			return;
-		}
-		if (*(LegoU32*) (task + 4) == 10 || *(LegoU32*) (task + 4) == 8) {
+		if (shot->m_priority == 10 || shot->m_priority == 8) {
 			break;
 		}
 	}
-	if (*(LegoU32*) (p_state + 0xc14) == 0 || (count != 0 && *(LegoU32*) (*(LegoU32*) (p_state + 0xbd0) + 4) == 10)) {
-		InitializeIdleControllerTaskAction(p_state, p_index);
+	if (p_state->m_shotRunning == 0 || p_state->m_sortedShots[0]->m_priority == 10) {
+		InitializeIdleControllerTaskAction(p_state, NULL, p_index);
 	}
 }
 
+// The fallback shot: the chase camera on the top candidate's racer, held
+// until another shot takes over.
 // STUB: LEGORACERS2 0x0045c100
-static void InitializeIdleControllerTaskAction(LegoU8* p_state, LegoU32 p_index)
+static void __fastcall InitializeIdleControllerTaskAction(ControllerTaskState* p_state, void*, LegoU32 p_index)
 {
-	LegoU8* sourceRecord = p_state + p_index * 0x100;
-	LegoU8* action = sourceRecord + 0x20;
-	if (*(LegoU32*) action != 4) {
-		memcpy(action, g_foyerSceneActionDefaults, 23 * sizeof(LegoU32));
-		*(LegoU32*) (action + 0x14) = *(LegoU32*) (*(LegoU32*) (p_state + 0xbd0) + 0x34);
-		*(LegoU32*) action = 4;
-		*(LegoU32*) (action + 8) = 1;
-		*(LegoU32*) (action + 0x54) = 0x3fc00000;
-		*(LegoU32*) (action + 0x58) = 0x7f7fffff;
-		RecomputeControllerTaskAction(action, NULL);
+	FoyerSceneScheduledAction* viewport = &p_state->m_viewports[p_index];
+	ControllerTaskShot* shot = GetViewportShot(viewport);
+	if (shot->m_kind != c_shotChaseCamera) {
+		memcpy(shot, g_foyerSceneActionDefaults, sizeof(ControllerTaskShot));
+		shot->m_rotationSource = p_state->m_sortedShots[0]->m_subject;
+		shot->m_kind = c_shotChaseCamera;
+		shot->m_zoomCurve = 1;
+		shot->m_startTime = 1.5f;
+		shot->m_endTime = FLT_MAX;
+		InitializeFoyerSceneScheduledActionRecord(viewport, NULL);
 	}
 }
 
@@ -440,27 +436,29 @@ static void InitializeIdleControllerTaskAction(LegoU8* p_state, LegoU32 p_index)
 // 3). Retail 0x00543610: every entry is 7, the angle curve.
 static const LegoU32 g_controllerTaskZoomCurves[9] = {7, 7, 7, 7, 7, 7, 7, 7, 7};
 
+// Classifies a new shot once its camera is known: a camera with a spline
+// rides it, any other stands still. Spline shots and shots of other kinds
+// keep their zoom curve; a fixed camera without one gets it from the
+// distance classes.
 // STUB: LEGORACERS2 0x0045c160
-static void RefreshControllerTaskRecord(LegoU8* p_state, LegoU8* action)
+static void __fastcall RefreshControllerTaskRecord(ControllerTaskState* p_state, void*, ControllerTaskShot* p_shot)
 {
-	if (*(LegoU32*) action == 8) {
-		*(LegoU32*) (action + 8) = 1;
-		return;
-	}
-	if (*(LegoU32*) action == 0) {
-		LegoU32 target = *(LegoU32*) (action + 0x50);
-		LegoU32 selected = target != 0 ? *(LegoU32*) (target + 0x7c) : 0;
-		if (selected != 0) {
-			*(LegoU32*) (action + 0x48) = selected;
-			*(LegoU32*) action = 8;
-			*(LegoU32*) (action + 8) = 1;
+	if (p_shot->m_kind == c_shotUndecided) {
+		void* spline = GetFoyerSceneTargetSpline(p_shot->m_camera, NULL);
+		if (spline != NULL) {
+			p_shot->m_cameraPath = spline;
+			p_shot->m_kind = c_shotSplineCamera;
+			p_shot->m_zoomCurve = 1;
 			return;
 		}
-		*(LegoU32*) action = 2;
-		if (*(LegoU32*) (action + 8) == 0) {
-			LegoU32 offset = *(LegoU32*) (p_state + 0xc18) * 3 + *(LegoU32*) (p_state + 0xc1c);
-			*(LegoU32*) (action + 8) = g_controllerTaskZoomCurves[offset];
+		p_shot->m_kind = c_shotFixedCamera;
+		if (p_shot->m_zoomCurve == 0) {
+			p_shot->m_zoomCurve =
+				g_controllerTaskZoomCurves[p_state->m_cameraDistanceClass * 3 + p_state->m_predictedDistanceClass];
 		}
+	}
+	else if (p_shot->m_kind == c_shotSplineCamera) {
+		p_shot->m_zoomCurve = 1;
 	}
 }
 
@@ -495,10 +493,11 @@ static void __fastcall DestroyControllerTaskSource(void* p_source, void*, LegoU3
 	}
 }
 
+// Two viewports when the session's mode word is 1 (split screen), else one.
 // STUB: LEGORACERS2 0x0045c360
 static LegoU32 __fastcall GetControllerTaskSourceCount(GameObject*, void*)
 {
-	return GetGameControllerSession()->m_unk0x00 == 0 ? 1 : 2;
+	return GetGameControllerSession()->m_unk0x00 == 1 ? 2 : 1;
 }
 
 // FUNCTION: LEGORACERS2 0x0045c370
@@ -508,45 +507,44 @@ static GameObject* __fastcall GetControllerTaskSceneChild(GameObject*, void*, Le
 	return (GameObject*) children[p_index];
 }
 
+// One candidate shot per racer in the session. A racer driven from the
+// viewport's own controller is raised to priority 8. Shots of priority 9 may
+// switch away after 1.5 s; the others after 1.5 to 4.5 s (one random draw
+// per call), and all end after 7.5 s.
 // STUB: LEGORACERS2 0x0045c380
 static LegoU32 __fastcall PrepareControllerTaskSource(
 	GameObject*,
 	void*,
-	LegoFloat p_parameter,
+	LegoU32 p_viewport,
 	LegoU32,
-	void* p_records
+	ControllerTaskShot* p_shots
 )
 {
-	GameRandomState* randomState = GetGameRandomState();
-	GameFloatRandom* random = &randomState->m_floatStreams[1];
+	GameFloatRandom* random = &GetGameRandomState()->m_floatStreams[1];
 	GameControllerSession* session = GetGameControllerSession();
-	LegoU32 frame = randomState->m_integerStreams[0].m_multiplier * random->m_frame + random->m_increment;
 	LegoU32 randomBits;
-	LegoFloat randomValue;
-	LegoU32 count = session->m_unk0x18;
-	LegoU32 i;
-	random->m_frame = frame;
-	randomBits = (random->m_mantissaMask & frame) | random->m_state;
-	randomValue = (*(LegoFloat*) &randomBits - 1.0f) * 3.0f;
+	LegoFloat randomDelay;
+	LegoS32 count = (LegoS32) session->m_unk0x18;
+	LegoS32 i;
+	random->m_frame = random->m_multiplier * random->m_frame + random->m_increment;
+	randomBits = (random->m_mantissaMask & random->m_frame) | random->m_state;
+	randomDelay = (*(LegoFloat*) &randomBits - 1.0f) * 3.0f;
 	for (i = 0; i < count; ++i) {
-		GameObject* target = (GameObject*) session->m_unk0x28[i];
-		LegoU8* task = (LegoU8*) p_records + 4 + i * 0x5c;
-		LegoU32 type = GetControllerTaskTypeForTarget(target, NULL);
-		// The defaults fill the whole 0x5c-byte record, which starts one word
-		// before the fields written below.
-		memcpy(task - 4, g_foyerSceneActionDefaults, 23 * sizeof(LegoU32));
-		if (*(LegoU32*) &p_parameter == *(LegoU32*) ((LegoU8*) target + 0x58) && type < 8) {
-			type = 8;
+		LegoRacer* racer = (LegoRacer*) session->m_unk0x28[i];
+		ControllerTaskShot* shot = &p_shots[i];
+		LegoS32 priority;
+		memcpy(shot, g_foyerSceneActionDefaults, sizeof(ControllerTaskShot));
+		priority = (LegoS32) GetControllerTaskTypeForTarget((GameObject*) racer, NULL);
+		if ((LegoU32) racer->m_controllerIndex == p_viewport && priority < 8) {
+			priority = 8;
 		}
-		*(LegoU32*) task = type;
-		*(LegoU32*) (task + 0x30) = *(LegoU32*) ((LegoU8*) target + 0x1e8);
-		if (*(LegoU32*) (task + 0x30) != 0) {
-			*(LegoU32*) (task + 0x30) += 0x58;
-		}
-		*(LegoU32*) (task + 0x54) = 0x40f00000;
-		*(LegoFloat*) (task + 0x50) = type == 9 ? 1.5f : randomValue + 1.5f;
+		shot->m_subject =
+			racer->m_mobile != NULL ? (PhysicalLifecycleState*) ((LegoU8*) racer->m_mobile + 0x58) : NULL;
+		shot->m_priority = priority;
+		shot->m_endTime = 7.5f;
+		shot->m_startTime = priority == 9 ? 1.5f : randomDelay + 1.5f;
 	}
-	return count;
+	return (LegoU32) count;
 }
 
 static void InitializeControllerTaskRecord(LegoU32* p_record)
@@ -555,17 +553,18 @@ static void InitializeControllerTaskRecord(LegoU32* p_record)
 }
 
 // STUB: LEGORACERS2 0x0045c6b0
-static void InitializeControllerTaskInputRecord(LegoU8* p_record)
+static FoyerSceneScheduledAction* __fastcall InitializeControllerTaskInputRecord(
+	FoyerSceneScheduledAction* p_record,
+	void*
+)
 {
-	LegoU32* words = (LegoU32*) p_record;
-	words[1] = 0;
-	words[2] = 0;
-	InitializeControllerTaskRecord(words);
-	*(LegoU32*) (p_record + 0x8c) = 0x3f800000;
-	*(LegoU32*) (p_record + 0xdc) = 0;
-	*(LegoU32*) (p_record + 0xe0) = 0;
-	*(LegoU32*) (p_record + 0xe4) = 0x3f800000;
-	*(LegoU32*) (p_record + 0xe8) = 0;
-	*(LegoU32*) (p_record + 0xec) = 0;
-	*(LegoU32*) (p_record + 0xf0) = 0x3f800000;
+	LegoU8* bytes = (LegoU8*) p_record;
+	p_record->m_owner = NULL;
+	p_record->m_unk0x08 = 0;
+	InitializeControllerTaskRecord((LegoU32*) GetViewportShot(p_record));
+	p_record->m_callbackScale = 1.0f;
+	// The chase camera's current and wanted directions (+0xdc, +0xe8).
+	((Vector3*) (bytes + 0xdc))->SetValues(0.0f, 0.0f, 1.0f);
+	((Vector3*) (bytes + 0xe8))->SetValues(0.0f, 0.0f, 1.0f);
+	return p_record;
 }

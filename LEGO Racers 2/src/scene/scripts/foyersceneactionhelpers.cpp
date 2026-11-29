@@ -7,6 +7,7 @@
 #include "physics/collision/collisiongeometry.h"
 #include "physics/collision/collisionqueries.h"
 #include "physics/collision/collisionservice.h"
+#include "physics/dynamics/physicallifecycle.h"
 #include "scene/scripts/foyersceneactionsbase.h"
 #include "scene/scripts/foyersceneaudiotarget.h"
 #include "scene/scripts/foyerscenescheduledaction.h"
@@ -20,79 +21,28 @@ void* g_foyerSceneDefaultTarget;
 
 typedef void(__fastcall* ScheduledActionSetup)(FoyerSceneScheduledAction*, void*);
 
+// A spline context (0x30 bytes): the path, the last evaluated point, and an
+// optional object whose position drags the path's last control point.
+struct ScheduledPathView {
+	SplinePath* m_path;
+	Vector3 m_position;
+	LegoU32 m_hasDynamicControl;
+	LegoU8 m_padding0x14[0x0c];
+	void* m_controlObject;
+};
+
+void __fastcall InitializeScheduledActionPosition(FoyerSceneScheduledAction*, void*);
+void __fastcall InitializeScheduledActionRotation(FoyerSceneScheduledAction*, void*);
+void __fastcall InitializeScheduledActionPathProgress(FoyerSceneScheduledAction*, void*);
+void __fastcall InitializeScheduledActionPathControl(FoyerSceneScheduledAction*, void*);
+LegoFloat __fastcall GetScheduledActionContextValue(FoyerSceneScheduledAction*, void*, void*);
+
+// Retail slots 0-3, 6, 7 and 9 hold an empty routine (0x00479030).
 void __fastcall NoScheduledActionSetup(FoyerSceneScheduledAction*, void*)
 {
 }
 
-void __fastcall InitializeScheduledActionPosition(FoyerSceneScheduledAction* p_action, void*)
-{
-	p_action->m_sceneTarget = g_foyerSceneDefaultTarget;
-	p_action->m_origin = *(void**) ((LegoU8*) p_action + 0x30);
-	if (p_action->m_state == 10) {
-		p_action->m_state = 8;
-	}
-	else if (p_action->m_state == 9) {
-		*(Vector3*) ((LegoU8*) p_action + 0xc0) = *(Vector3*) ((LegoU8*) p_action + 0x38);
-		*(Vector3*) ((LegoU8*) p_action + 0xcc) = *(Vector3*) ((LegoU8*) p_action + 0x44);
-	}
-	*(LegoFloat*) ((LegoU8*) p_action + 0xd8) = 0.25f;
-}
-
-void __fastcall InitializeScheduledActionRotation(FoyerSceneScheduledAction* p_action, void*)
-{
-	p_action->m_sceneTarget = g_foyerSceneDefaultTarget;
-	*(Vector3*) ((LegoU8*) p_action + 0xc0) = *(Vector3*) ((LegoU8*) p_action + 0x38);
-	*(Vector3*) ((LegoU8*) p_action + 0xcc) = *(Vector3*) ((LegoU8*) p_action + 0x44);
-	*(LegoFloat*) ((LegoU8*) p_action + 0xd8) = 0.25f;
-}
-
-void __fastcall InitializeScheduledActionPathProgress(FoyerSceneScheduledAction* p_action, void*)
-{
-	LegoU8* target = (LegoU8*) p_action->m_sceneTarget;
-	void** targetVtable = *(void***) target;
-	if (((LegoBool32(__fastcall*)(void*, void*)) targetVtable[0x54 / 4])(target, NULL) != 0) {
-		void* transform = p_action->m_origin;
-		void** transformVtable = *(void***) transform;
-		const Vector3* position =
-			((const Vector3*(__fastcall*) (void*, void*) ) transformVtable[0x14 / 4])(transform, NULL);
-		LegoFloat progress = GetSceneTargetProgress(target, NULL, position);
-		void* pathContext = (void*) *(LegoU32*) ((LegoU8*) p_action + 0x64);
-		LegoFloat length = *(LegoFloat*) (*(LegoU8**) pathContext + 0x68);
-		*(LegoFloat*) ((LegoU8*) p_action + 0xfc) = length;
-		LegoFloat scaledProgress = length * progress;
-		*(LegoFloat*) ((LegoU8*) p_action + 0xf8) = scaledProgress;
-		*(LegoFloat*) ((LegoU8*) p_action + 0xf4) = scaledProgress;
-	}
-}
-
-LegoFloat GetScheduledActionContextValue(void* p_context)
-{
-	if (p_context == NULL) {
-		return 0.0f;
-	}
-	return *(LegoFloat*) (*(LegoU8**) ((LegoU8*) p_context + 4) + 0x50);
-}
-
-void __fastcall InitializeScheduledActionPathControl(FoyerSceneScheduledAction* p_action, void*)
-{
-	void* context = (void*) *(LegoU32*) ((LegoU8*) p_action + 0x50);
-	if (context == NULL) {
-		return;
-	}
-	void** vtable = *(void***) context;
-	const Vector3* position = ((const Vector3*(__fastcall*) (void*, void*) ) vtable[0x14 / 4])(context, NULL);
-	*(Vector3*) ((LegoU8*) p_action + 0xa0) = *position;
-	*(LegoFloat*) ((LegoU8*) p_action + 0xb8) = *(LegoFloat*) ((LegoU8*) p_action + 0x54);
-	LegoU32 varying = 0;
-	for (LegoU32 i = 0; i < 3; ++i) {
-		LegoFloat value = *(LegoFloat*) ((LegoU8*) p_action + 0x58 + i * 4);
-		if (fabsf(value) > 0.0001f) {
-			varying = 1;
-		}
-	}
-	*(LegoU32*) ((LegoU8*) p_action + 0xbc) = varying;
-}
-
+// Retail table 0x005324e0, indexed by the callback index.
 extern const ScheduledActionSetup g_scheduledActionSetupCallbacks[10] = {
 	&NoScheduledActionSetup,
 	&NoScheduledActionSetup,
@@ -140,12 +90,61 @@ struct FoyerSceneDefaultTargetStartup {
 };
 static FoyerSceneDefaultTargetStartup g_foyerSceneDefaultTargetStartup;
 
+// Setup for callback 4 (the chase camera): follow the rotation source, and
+// start a shot in state 10 straight in state 8 (the bumper view). State 9
+// starts the camera offset at its target values.
+// STUB: LEGORACERS2 0x0045c920
+void __fastcall InitializeScheduledActionPosition(FoyerSceneScheduledAction* p_action, void*)
+{
+	p_action->m_sceneTarget = g_foyerSceneDefaultTarget;
+	p_action->m_origin = *(void**) ((LegoU8*) p_action + 0x30);
+	if (p_action->m_state == 10) {
+		p_action->m_state = 8;
+	}
+	else if (p_action->m_state == 9) {
+		*(Vector3*) ((LegoU8*) p_action + 0xc0) = *(Vector3*) ((LegoU8*) p_action + 0x38);
+		*(Vector3*) ((LegoU8*) p_action + 0xcc) = *(Vector3*) ((LegoU8*) p_action + 0x44);
+	}
+	*(LegoFloat*) ((LegoU8*) p_action + 0xd8) = 0.25f;
+}
+
+// STUB: LEGORACERS2 0x0045c990
+void __fastcall InitializeScheduledActionRotation(FoyerSceneScheduledAction* p_action, void*)
+{
+	p_action->m_sceneTarget = g_foyerSceneDefaultTarget;
+	*(Vector3*) ((LegoU8*) p_action + 0xc0) = *(Vector3*) ((LegoU8*) p_action + 0x38);
+	*(Vector3*) ((LegoU8*) p_action + 0xcc) = *(Vector3*) ((LegoU8*) p_action + 0x44);
+	*(LegoFloat*) ((LegoU8*) p_action + 0xd8) = 0.25f;
+}
+
+// Setup for callback 8 (the spline camera): when the cinematic camera has a
+// "cine_track", start the camera at the distance along its spline that
+// matches the car's progress along the track.
+// STUB: LEGORACERS2 0x0045c9e0
+void __fastcall InitializeScheduledActionPathProgress(FoyerSceneScheduledAction* p_action, void*)
+{
+	LegoU8* target = (LegoU8*) p_action->m_sceneTarget;
+	void** targetVtable = *(void***) target;
+	if (((LegoBool32(__fastcall*)(void*, void*)) targetVtable[0x54 / 4])(target, NULL) != 0) {
+		PhysicalLifecycleState* subject = (PhysicalLifecycleState*) p_action->m_origin;
+		const Vector3* position = subject->GetTransformDispatch()->m_position(subject, NULL);
+		LegoFloat* trackProgress = (LegoFloat*) ((LegoU8*) p_action + 0xf8);
+		LegoFloat* splineLength = (LegoFloat*) ((LegoU8*) p_action + 0xfc);
+		LegoFloat* wantedDistance = (LegoFloat*) ((LegoU8*) p_action + 0xf4);
+		*trackProgress = GetSceneTargetProgress(target, NULL, position);
+		// Retail reads the length through a getter (0x0045dc60).
+		*splineLength = ((ScheduledPathView*) p_action->m_target)->m_path->m_totalLength;
+		*trackProgress = *splineLength * *trackProgress;
+		*wantedDistance = *trackProgress;
+	}
+}
+
 // STUB: LEGORACERS2 0x0045ca30
 void __fastcall InitializeFoyerSceneScheduledActionRecord(FoyerSceneScheduledAction* p_action, void*)
 {
 	g_scheduledActionSetupCallbacks[p_action->m_callbackIndex](p_action, NULL);
-	p_action->m_referenceDistance = GetScheduledActionContextValue(p_action->m_origin);
-	p_action->m_progress = GetScheduledActionContextValue((void*) *(LegoU32*) ((LegoU8*) p_action + 0x30));
+	p_action->m_referenceDistance = GetScheduledActionContextValue(p_action, NULL, p_action->m_origin);
+	p_action->m_progress = GetScheduledActionContextValue(p_action, NULL, *(void**) ((LegoU8*) p_action + 0x30));
 	p_action->m_elapsed = 0.0f;
 	p_action->m_firstUpdate = 1;
 	p_action->m_endThreshold = p_action->m_startTime * 0.5f;
@@ -188,6 +187,17 @@ LegoU32 __fastcall UpdateScheduledActionState(FoyerSceneScheduledAction* p_actio
 	return 2;
 }
 
+// The owning object's size (GameObject +0x50) of a body, or 0 without one;
+// the angle zoom curve frames it.
+// STUB: LEGORACERS2 0x0045d460
+LegoFloat __fastcall GetScheduledActionContextValue(FoyerSceneScheduledAction*, void*, void* p_context)
+{
+	if (p_context == NULL) {
+		return 0.0f;
+	}
+	return ((GameLifecycleComponent*) p_context)->m_owner->m_unk0x50;
+}
+
 // STUB: LEGORACERS2 0x0045d480
 void __fastcall UpdateScheduledActionTarget(FoyerSceneScheduledAction* p_action, void*, LegoFloat p_elapsed)
 {
@@ -213,6 +223,22 @@ void __fastcall UpdateScheduledActionTarget(FoyerSceneScheduledAction* p_action,
 	else {
 		*result = *target;
 	}
+}
+
+// Starts the look point at the followed body, with its follow rate (+0x54)
+// and whether the look offset (+0x58) is used at all.
+// STUB: LEGORACERS2 0x0045d5c0
+void __fastcall InitializeScheduledActionPathControl(FoyerSceneScheduledAction* p_action, void*)
+{
+	PhysicalLifecycleState* subject = (PhysicalLifecycleState*) p_action->m_origin;
+	if (subject == NULL) {
+		return;
+	}
+	*(Vector3*) ((LegoU8*) p_action + 0xa0) = *subject->GetTransformDispatch()->m_position(subject, NULL);
+	*(LegoFloat*) ((LegoU8*) p_action + 0xb8) = *(LegoFloat*) ((LegoU8*) p_action + 0x54);
+	const Vector3* offset = (const Vector3*) ((LegoU8*) p_action + 0x58);
+	*(LegoU32*) ((LegoU8*) p_action + 0xbc) =
+		fabsf(offset->m_x) > 0.0001f || fabsf(offset->m_y) > 0.0001f || fabsf(offset->m_z) > 0.0001f;
 }
 
 // STUB: LEGORACERS2 0x0045d690
@@ -289,10 +315,12 @@ void __fastcall UpdateScheduledActionFinalCamera(FoyerSceneScheduledAction* p_ac
 	Vector3 position;
 	Vector3 target;
 	Vector3 up = {0.0f, 1.0f, 0.0f};
+	// The bumper view: 3 units up the body's Y axis and 1.25 half-lengths
+	// along its Z (forward) axis, looking 10 units ahead.
 	LegoFloat distance = lookDistance * 1.25f;
-	position.m_x = originPosition->m_x + matrix->m_values[0][2] * 3.0f + matrix->m_values[0][1] * distance;
-	position.m_y = originPosition->m_y + matrix->m_values[1][2] * 3.0f + matrix->m_values[1][1] * distance;
-	position.m_z = originPosition->m_z + matrix->m_values[2][2] * 3.0f + matrix->m_values[2][1] * distance;
+	position.m_x = originPosition->m_x + matrix->m_values[0][1] * 3.0f + matrix->m_values[0][2] * distance;
+	position.m_y = originPosition->m_y + matrix->m_values[1][1] * 3.0f + matrix->m_values[1][2] * distance;
+	position.m_z = originPosition->m_z + matrix->m_values[2][1] * 3.0f + matrix->m_values[2][2] * distance;
 	target.m_x = position.m_x + matrix->m_values[0][2] * 10.0f;
 	target.m_y = position.m_y + matrix->m_values[1][2] * 10.0f;
 	target.m_z = position.m_z + matrix->m_values[2][2] * 10.0f;
@@ -317,14 +345,6 @@ LegoBool32 __fastcall IsScheduledActionOccluded(
 	return hits != 0 && queryResult.m_first != p_action->m_origin;
 }
 
-struct ScheduledPathView {
-	SplinePath* m_path;
-	Vector3 m_position;
-	LegoU32 m_hasDynamicControl;
-	LegoU8 m_padding0x14[0x0c];
-	void* m_controlObject;
-};
-
 void __fastcall UpdateScheduledPathControl(struct ScheduledPathView* p_path, void*);
 
 // STUB: LEGORACERS2 0x0045db10
@@ -334,7 +354,7 @@ Vector3* __fastcall UpdateScheduledPathPoint(void* p_context, void*, LegoFloat p
 	if (p_path->m_hasDynamicControl != 0) {
 		UpdateScheduledPathControl(p_path, NULL);
 	}
-	LegoS32 segmentIndex = (LegoS32) p_path;
+	LegoS32 segmentIndex; // output only
 	p_path->m_path->FUN_004d1d90(&p_path->m_position, p_path->m_path->m_totalLength * p_fraction, &segmentIndex);
 	return &p_path->m_position;
 }
@@ -354,6 +374,20 @@ void __fastcall UpdateScheduledPathControl(ScheduledPathView* p_path, void*)
 	endpoint->m_z = position->m_z + matrix->m_values[2][2] * -7.0f;
 	path->FUN_004d1aa0(segmentCount - 2, 1.0f, 0.0f, 1);
 	path->FUN_004d1a70();
+}
+
+// The point at a distance (not a fraction) along the path, without moving
+// its dynamic end point.
+// STUB: LEGORACERS2 0x0045dc70
+void __fastcall EvaluateScheduledPathAtDistance(
+	void* p_context,
+	void*,
+	Vector3* p_result,
+	LegoFloat p_distance,
+	LegoS32* p_segmentIndex
+)
+{
+	((ScheduledPathView*) p_context)->m_path->FUN_004d1d90(p_result, p_distance, p_segmentIndex);
 }
 
 // STUB: LEGORACERS2 0x004ba9f0

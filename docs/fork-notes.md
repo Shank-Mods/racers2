@@ -668,6 +668,20 @@ Roughly from smallest to largest:
   cameras often frame the blue ramp; the road strip looks very bright
   (unconfirmed against retail). Names sorting before "cAISection" would
   still crash in the lookup instead.
+- TV cameras (2026-11-29, not yet run): the cinematic director
+  (`controllerfoyertaskmanager.cpp`, `controllertasktargetselection.cpp`,
+  state typed in `frontend/foyer/controllertaskstate.h`) was checked against
+  retail. Fixed: shots sorted lowest priority first (retail: highest first);
+  SelectControllerTaskAction passed the frame time where retail passes the
+  viewport index, so no racer got priority 8, and it accepted a shot with no
+  camera at all; FindControllerTaskCandidateTarget predicted the car's
+  position from body +0x30 instead of its velocity (+0xc0); the random shot
+  length used the wrong stream's multiplier; the viewport count was 2 for any
+  non-zero mode (retail: only mode 1). Camera placement: the bumper view
+  (`0x0045d920`) had the up and forward axes swapped; the cine_track spline
+  shot (`0x0045d280`) passed a distance as a fraction (camera parked at the
+  spline's end) and eased the wrong way; `0x0045d160` moved the look point
+  instead of the camera. `0x0045c6b0` initialised the shot one word early.
 - `tools/fork/catch_crash.py` attaches to the running game as a debugger and
   writes `%TEMP%\lr2-crash.log` (fault address, registers, stack) on the
   first access violation in the game's code; `resolve_stack.py` names it. Use
