@@ -95,36 +95,6 @@ struct TerrainStreamVertex {
 
 DECOMP_SIZE_ASSERT(TerrainStreamVertex, 0x24);
 
-// The vertex count of the terrain stream buffers (ConfigureStreamResources
-// sets m_vertexBufferCapacity to this).
-#define TERRAIN_STREAM_CAPACITY 0x2420
-
-// FORK DEVIATION (not in retail): a CPU copy of the batch being drawn.
-// Retail streams a batch straight into the dynamic, write-only vertex buffer
-// with D3DLOCK_DISCARD, then for each further layer locks the same buffer
-// again with no DISCARD/NOOVERWRITE flag, rewrites only the colours (or, in
-// software vertex processing, the alphas of the transformed buffer) and draws.
-// That second lock relies on the driver handing back the memory the previous
-// draw read. Current Direct3D 8 runtimes do not: the layer draws read the
-// base pass's colours, so layers without base weight (Sandy Bay's sand path)
-// come out black and layers sharing weight with the base (Xalax's road)
-// over-bright. The fork keeps the batch here and uploads all of it with
-// DISCARD for every pass, which writes the same data retail meant to.
-static TerrainStreamVertex g_terrainStreamCopy[TERRAIN_STREAM_CAPACITY];
-
-// Replaces the contents of a terrain stream buffer (fork deviation, see
-// g_terrainStreamCopy).
-static LegoBool32 UploadTerrainStream(IDirect3DVertexBuffer8* p_buffer, const void* p_vertices, LegoU32 p_size)
-{
-	BYTE* mapped;
-	if (p_buffer->Lock(0, p_size, &mapped, D3DLOCK_DISCARD | D3DLOCK_NOSYSLOCK) != D3D_OK) {
-		return FALSE;
-	}
-	memcpy(mapped, p_vertices, p_size);
-	p_buffer->Unlock();
-	return TRUE;
-}
-
 static TerrainVertexGrid* GetTerrainGrid(TerrainTile* p_tile, LegoS32 p_level)
 {
 	return (TerrainVertexGrid*) ((LegoU8*) p_tile + 0x90 + p_level * 0x20);
@@ -696,8 +666,7 @@ void DisplayRenderer::DrawTerrain(Terrain* p_terrain)
 }
 
 // One batch of DrawTerrain (written out in line in retail): streams the
-// tiles, then draws each texture layer. All tiles of a batch share the first
-// tile's layer list (the draw order groups tiles with the same textures).
+// tiles, then draws each texture layer.
 // Retail 0x004eacec (inside the inventory entry at 0x004ea690).
 void DisplayRenderer::DrawTerrainBatch(
 	TerrainTile** p_batch,
@@ -719,13 +688,10 @@ void DisplayRenderer::DrawTerrainBatch(
 		return;
 	}
 	BindTerrainLayerTexture(this, p_textures[p_batch[0]->m_layerTextures[0]]);
-	// Retail: the batch is streamed into m_normalVertexBuffer locked with
-	// DISCARD | NOSYSLOCK for p_vertices vertices. The fork streams it into
-	// g_terrainStreamCopy and uploads that (see the deviation note there).
 	LegoU32 normalSize = p_vertices * sizeof(TerrainStreamVertex);
-	LegoBool32 streamed = FALSE;
-	if (p_vertices <= TERRAIN_STREAM_CAPACITY) {
-		LegoU8* cursor = (LegoU8*) g_terrainStreamCopy;
+	LegoU8* vertices;
+	if (m_normalVertexBuffer->Lock(0, normalSize, &vertices, D3DLOCK_DISCARD | D3DLOCK_NOSYSLOCK) == D3D_OK) {
+		LegoU8* cursor = vertices;
 		for (entry = p_batch; entry < end; entry++) {
 			TerrainTile* tile = *entry;
 			g_terrainStreamScaleState.m_vertexOffsetX = (LegoFloat) (tile->m_column - p_halfColumns);
@@ -739,29 +705,27 @@ void DisplayRenderer::DrawTerrainBatch(
 				tile->m_topology >> 1
 			);
 		}
-		streamed = UploadTerrainStream(m_normalVertexBuffer, g_terrainStreamCopy, normalSize);
+		m_normalVertexBuffer->Unlock();
 	}
 	m_streamingIndexBuffer->Unlock(1, 1);
 	LegoS32 primitives = (LegoS32) *p_indexCount - 3;
-	// Retail draws even when the vertex lock failed; without the stream the
-	// fork skips the batch.
-	if (primitives <= 0 || streamed == FALSE) {
+	if (primitives <= 0) {
 		return;
 	}
 
 	LegoS32 layer;
 	if (dispatch->m_usesHardwareVertexProcessing(this, NULL) == TRUE) {
-		// The first layer opaque, its colours already the grey of each
-		// vertex's layer-0 weight; each further layer added on top with the
-		// grey of its own weight (blend mode 4: ONE, ONE).
 		SetCachedRenderState(D3DRS_ALPHABLENDENABLE, FALSE);
 		m_device->DrawIndexedPrimitive(D3DPT_TRIANGLESTRIP, 0, *p_vertexCount, 0, primitives);
 		SetCachedRenderState(D3DRS_ALPHABLENDENABLE, TRUE);
 		for (layer = 1; layer < layerCount; layer++) {
 			BindTerrainLayerTexture(this, p_textures[p_batch[0]->m_layerTextures[layer]]);
+			if (m_normalVertexBuffer->Lock(0, normalSize, &vertices, D3DLOCK_NOSYSLOCK) != D3D_OK) {
+				continue;
+			}
 			// Retail keeps the layer's nibble shift (layer * 4) in a local.
 			LegoU32 shift = layer * 4;
-			TerrainStreamVertex* vertex = g_terrainStreamCopy;
+			TerrainStreamVertex* vertex = (TerrainStreamVertex*) vertices;
 			for (entry = p_batch; entry < end; entry++) {
 				TerrainVertexGrid* grid = &(*entry)->m_vertexGrids[(*entry)->m_level];
 				const TerrainVertex* source = grid->m_vertices;
@@ -771,18 +735,13 @@ void DisplayRenderer::DrawTerrainBatch(
 						g_terrainLayerColors[(*(const LegoU16*) source->m_unk0x06 >> shift) & 0x0f];
 				}
 			}
-			// Retail: Lock(0, normalSize, NOSYSLOCK) and rewrite the colours
-			// in place.
-			if (UploadTerrainStream(m_normalVertexBuffer, g_terrainStreamCopy, normalSize) == FALSE) {
-				continue;
-			}
+			m_normalVertexBuffer->Unlock();
 			m_device->DrawIndexedPrimitive(D3DPT_TRIANGLESTRIP, 0, *p_vertexCount, 0, primitives);
 		}
 	}
 	else {
-		// Software vertex processing: the batch is lit into the transformed
-		// buffer, each layer weighted by its vertex alphas (blend mode 3:
-		// SRCALPHA, with the first layer's destination factor ZERO).
+		// Software vertex processing: light the batch into the transformed
+		// buffer once, then rewrite only its alphas per layer.
 		m_device->ProcessVertices(0, 0, *p_vertexCount, m_transformedVertexBuffer, 0);
 		SelectTerrainStream(this, m_transformedVertexBuffer, 0x1c, 0x144);
 		SetCachedRenderState(D3DRS_DESTBLEND, D3DBLEND_ZERO);
@@ -790,30 +749,21 @@ void DisplayRenderer::DrawTerrainBatch(
 		SetCachedRenderState(D3DRS_DESTBLEND, D3DBLEND_ONE);
 		for (layer = 1; layer < layerCount; layer++) {
 			BindTerrainLayerTexture(this, p_textures[p_batch[0]->m_layerTextures[layer]]);
-			// Retail locks the transformed buffer without DISCARD and sets
-			// byte 0x13 (the lit colour's alpha) of each vertex to the layer
-			// weight << 4. The fork puts the weight in the source alpha
-			// instead (lighting copies it: the diffuse material source is
-			// the vertex colour), uploads the source with DISCARD and lights
-			// the batch again.
+			if (m_transformedVertexBuffer->Lock(0, p_vertices * 0x1c, &vertices, D3DLOCK_NOSYSLOCK) != D3D_OK) {
+				continue;
+			}
 			// Retail keeps the layer's nibble shift (layer * 4) in a local.
 			LegoU32 shift = layer * 4;
-			TerrainStreamVertex* vertex = g_terrainStreamCopy;
+			LegoU8* vertex = vertices;
 			for (entry = p_batch; entry < end; entry++) {
 				TerrainVertexGrid* grid = &(*entry)->m_vertexGrids[(*entry)->m_level];
 				const TerrainVertex* source = grid->m_vertices;
-				TerrainStreamVertex* gridEnd = vertex + grid->m_rows * grid->m_columns;
-				for (; vertex < gridEnd; vertex++, source++) {
-					LegoU32 weight = (*(const LegoU16*) source->m_unk0x06 >> shift) & 0x0f;
-					vertex->m_diffuse = (weight << 28) | 0x00ffffff;
+				LegoU8* gridEnd = vertex + grid->m_rows * grid->m_columns * 0x1c;
+				for (; vertex < gridEnd; vertex += 0x1c, source++) {
+					vertex[0x13] = (LegoU8) ((*(const LegoU16*) source->m_unk0x06 >> shift) << 4);
 				}
 			}
-			SelectTerrainStream(this, m_normalVertexBuffer, sizeof(TerrainStreamVertex), 0x152);
-			if (UploadTerrainStream(m_normalVertexBuffer, g_terrainStreamCopy, normalSize) == FALSE) {
-				continue;
-			}
-			m_device->ProcessVertices(0, 0, *p_vertexCount, m_transformedVertexBuffer, 0);
-			SelectTerrainStream(this, m_transformedVertexBuffer, 0x1c, 0x144);
+			m_transformedVertexBuffer->Unlock();
 			m_device->DrawIndexedPrimitive(D3DPT_TRIANGLESTRIP, 0, *p_vertexCount, 0, primitives);
 		}
 		SelectTerrainStream(this, m_normalVertexBuffer, sizeof(TerrainStreamVertex), 0x152);
@@ -927,8 +877,7 @@ void DisplayRenderer::BuildTerrainGridStream(
 		return;
 	}
 
-	// The joining index that repeats this grid's first vertex, if any.
-	LegoU16* segmentStart = prefixCount != 0 ? indices - 1 : indices;
+	LegoU16* segmentStart = indices - prefixCount;
 	LegoU16* generatedStart = indices;
 	LegoU32 nextTop = firstVertex;
 	LegoU32 nextBottom = (LegoU16) (firstVertex + columns);
