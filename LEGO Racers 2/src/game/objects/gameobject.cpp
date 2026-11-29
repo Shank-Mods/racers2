@@ -619,7 +619,7 @@ LegoBool32 GameObject::IsVisible()
 	return TRUE;
 }
 
-// STUB: LEGORACERS2 0x004aa730
+// FUNCTION: LEGORACERS2 0x004aa730
 LegoBool32 __fastcall IsPointWithinGameObjectView(
 	void* p_volume,
 	void*,
@@ -627,15 +627,18 @@ LegoBool32 __fastcall IsPointWithinGameObjectView(
 	LegoFloat p_radius
 )
 {
+	// p_volume is a view's world culling planes: normals from +0x00, a point
+	// on each plane 0x48 bytes further on, and at +0x90 the end of the
+	// normals in use.
 	LegoU8* volume = (LegoU8*) p_volume;
 	const LegoU8* end = *(const LegoU8**) (volume + 0x90);
 	const LegoFloat negativeRadius = -p_radius;
-	for (const LegoU8* pointPlane = volume + 0x14; pointPlane - 0x44 < end; pointPlane += 0x0c) {
-		const LegoFloat* normal = (const LegoFloat*) (pointPlane - 0x48);
-		const LegoFloat* planePoint = (const LegoFloat*) pointPlane;
-		LegoFloat side = (p_point->m_z - planePoint[2]) * normal[2];
+	for (const LegoU8* plane = volume; plane < end; plane += 0x0c) {
+		const LegoFloat* normal = (const LegoFloat*) plane;
+		const LegoFloat* planePoint = (const LegoFloat*) (plane + 0x48);
+		LegoFloat side = (p_point->m_x - planePoint[0]) * normal[0];
 		side += (p_point->m_y - planePoint[1]) * normal[1];
-		side += (p_point->m_x - planePoint[0]) * normal[0];
+		side += (p_point->m_z - planePoint[2]) * normal[2];
 		if (!(side > negativeRadius)) {
 			return FALSE;
 		}

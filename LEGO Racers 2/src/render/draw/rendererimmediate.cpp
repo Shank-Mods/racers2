@@ -38,7 +38,7 @@ void DisplayRenderer::DrawStencilOverlay()
 		SetCachedRenderState(D3DRS_STENCILFUNC, D3DCMP_LESSEQUAL);
 		SetCachedRenderState(D3DRS_STENCILPASS, D3DSTENCILOP_KEEP);
 	}
-	SetCachedRenderState(D3DRS_DESTBLEND, D3DBLEND_INVSRCCOLOR);
+	SetCachedRenderState(D3DRS_DESTBLEND, D3DBLEND_INVSRCALPHA);
 	SelectImmediateVertexShader(this, 0x1c4);
 	g_clearBuffersResult = m_device->DrawPrimitiveUP(D3DPT_TRIANGLESTRIP, 2, vertices, sizeof(RendererSpriteVertex));
 	m_vtable->m_setDepthState(this, NULL, 1);

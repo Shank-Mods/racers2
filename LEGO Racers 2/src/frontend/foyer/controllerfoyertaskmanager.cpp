@@ -435,9 +435,18 @@ static void InitializeIdleControllerTaskAction(LegoU8* p_state, LegoU32 p_index)
 	}
 }
 
+// The camera zoom curve (FoyerSceneScheduledAction::m_interpolationIndex) by
+// distance class of the chosen camera to the car and to its look point (3 x
+// 3). Retail 0x00543610: every entry is 7, the angle curve.
+static const LegoU32 g_controllerTaskZoomCurves[9] = {7, 7, 7, 7, 7, 7, 7, 7, 7};
+
 // STUB: LEGORACERS2 0x0045c160
 static void RefreshControllerTaskRecord(LegoU8* p_state, LegoU8* action)
 {
+	if (*(LegoU32*) action == 8) {
+		*(LegoU32*) (action + 8) = 1;
+		return;
+	}
 	if (*(LegoU32*) action == 0) {
 		LegoU32 target = *(LegoU32*) (action + 0x50);
 		LegoU32 selected = target != 0 ? *(LegoU32*) (target + 0x7c) : 0;
@@ -450,7 +459,7 @@ static void RefreshControllerTaskRecord(LegoU8* p_state, LegoU8* action)
 		*(LegoU32*) action = 2;
 		if (*(LegoU32*) (action + 8) == 0) {
 			LegoU32 offset = *(LegoU32*) (p_state + 0xc18) * 3 + *(LegoU32*) (p_state + 0xc1c);
-			*(LegoU32*) (action + 8) = *(LegoU32*) (0x543610 + offset * 4);
+			*(LegoU32*) (action + 8) = g_controllerTaskZoomCurves[offset];
 		}
 	}
 }

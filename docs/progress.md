@@ -5,7 +5,7 @@ promoted **213 STUBs** (195 exact, 18 reviewed near matches) and recovered one
 additional exact helper. No game runs were performed for these batches.
 
 Both 465-unit SP5 builds agree on all **3,437 measured scores and statuses**:
-**963 exact functions, 49 reviewed near matches and 2,425 STUB reconstructions**.
+**964 exact functions, 49 reviewed near matches and 2,424 STUB reconstructions**.
 All 619 previously implemented functions retain their raw accuracy or improve.
 Forty-nine complete folded aliases, twelve dispatch inventories per build
 (including 1,321 scene pointers), 307 input-format records and 29 tooling/library
@@ -15,7 +15,7 @@ tests pass. Source STUBs without a separate matched report row remain unimplemen
 and **5,647 bodies**, for console, JSON, HTML and SVG coverage:
 
 ```text
-Implemented:  15.31%  (1012 / 6612)
+Implemented:  15.32%  (1013 / 6612)
 Accuracy:     99.84%
 Progress:     15.13%
 ```
@@ -63,9 +63,9 @@ measure runtime completeness.
 | `0x00403a30` | `CarDisplayNameRemove` | 92.31% | Work in progress |
 | `0x00403a50` | `CarDisplayNameUpdate` | 59.80% | Work in progress |
 | `0x00403bf0` | `CarDisplayNameDraw` | 19.91% | Work in progress |
-| `0x00403d10` | `?PrepareCarDisplayObject@?%C:\Users\lab2\Documents\Claude\LR2 Decomp\racers2\LEGO Racers 2\include\frontend/preview/cardisplay.h183337128@@YAXPAUGameObject@@@Z` | 48.65% | Work in progress |
-| `0x00403d50` | `?MarkCarDisplayObjectForRemoval@?%C:\Users\lab2\Documents\Claude\LR2 Decomp\racers2\LEGO Racers 2\include\frontend/preview/cardisplay.h183337128@@YAXPAUGameObject@@@Z` | 0.00% | Work in progress |
-| `0x00403db0` | `?UpdateCarDisplayRemovalState@?%C:\Users\lab2\Documents\Claude\LR2 Decomp\racers2\LEGO Racers 2\include\frontend/preview/cardisplay.h183337128@@YAXPAUGameObject@@@Z` | 40.91% | Work in progress |
+| `0x00403d10` | `?PrepareCarDisplayObject@?%C:\Users\lab2\Documents\Claude\LR2 Decomp\racers2\LEGO Racers 2\include\frontend/preview/cardisplay.h42802684@@YAXPAUGameObject@@@Z` | 48.65% | Work in progress |
+| `0x00403d50` | `?MarkCarDisplayObjectForRemoval@?%C:\Users\lab2\Documents\Claude\LR2 Decomp\racers2\LEGO Racers 2\include\frontend/preview/cardisplay.h42802684@@YAXPAUGameObject@@@Z` | 0.00% | Work in progress |
+| `0x00403db0` | `?UpdateCarDisplayRemovalState@?%C:\Users\lab2\Documents\Claude\LR2 Decomp\racers2\LEGO Racers 2\include\frontend/preview/cardisplay.h42802684@@YAXPAUGameObject@@@Z` | 40.91% | Work in progress |
 | `0x00403fa0` | `CarDisplayNameTargetDestroy` | 0.00% | Work in progress |
 | `0x00403fd0` | `CreateCarDisplayNameObject` | 21.25% | Work in progress |
 | `0x00404100` | `Vector3::SetValues` | 100.00% | Verified exact |
@@ -1208,7 +1208,7 @@ measure runtime completeness.
 | `0x0045bfb0` | `SortControllerTaskSources` | 18.18% | Work in progress |
 | `0x0045c010` | `SelectControllerTaskAction` | 44.09% | Work in progress |
 | `0x0045c100` | `InitializeIdleControllerTaskAction` | 62.96% | Work in progress |
-| `0x0045c160` | `RefreshControllerTaskRecord` | 6.35% | Work in progress |
+| `0x0045c160` | `RefreshControllerTaskRecord` | 5.88% | Work in progress |
 | `0x0045c1d0` | `ClassifyControllerTaskTargetDistance` | 25.00% | Work in progress |
 | `0x0045c210` | `GetControllerTaskActionStatus` | 100.00% | Verified exact |
 | `0x0045c330` | `InitializeControllerTaskSource` | 100.00% | Verified exact |
@@ -2019,7 +2019,7 @@ measure runtime completeness.
 | `0x004aa410` | `ConstructGameObjectModelBinding` | 24.32% | Work in progress |
 | `0x004aa530` | `DestroyGameObjectModelBindingForOwner` | 100.00% | Verified exact |
 | `0x004aa540` | `GameObject::IsVisible` | 45.78% | Work in progress |
-| `0x004aa730` | `IsPointWithinGameObjectView` | 37.84% | Work in progress |
+| `0x004aa730` | `IsPointWithinGameObjectView` | 100.00% | Verified exact |
 | `0x004aa790` | `GameObject::DrawChild` | 46.15% | Work in progress |
 | `0x004aa7b0` | `GameManager::UpdateComponents` | 21.52% | Work in progress |
 | `0x004aa8e0` | `GameManager::RenderFrame` | 20.50% | Work in progress |

@@ -635,14 +635,22 @@ Roughly from smallest to largest:
   rounding; SetGameObjectLookAt's LookAt arguments swapped; the camera
   director's default action record copied one word off and its default
   scene target missing; the two sorted draw lists' insert/flush swapped.
-- Next stop (2026-11-29): in faithful attract mode the director's TV cameras
-  often frame a wall or the track surface, and black elongated boxes appear
-  where the cars are once the race moves (suspected: stencil shadow volumes
-  drawn with colour writes on; check GameManager::RenderFrame's stencil pass
-  against `0x004aa8e0`). Car-body boxes against the track still lack the
-  mesh/terrain branch in TestCollisionGeometryAgainstBox (`0x004f9d50`,
-  needs `0x00509a90`, `0x004faea0` and the box-triangle routines). Names
-  sorting before "cAISection" would still crash in the lookup instead.
+- Cars draw while racing (2026-11-29): IsPointWithinGameObjectView
+  (`0x004aa730`, now an exact match) read the plane normals 0x34 bytes early
+  and stopped at the wrong end, so moving cars were culled by whatever bytes
+  lay there (they flickered). The black boxes were the stencil shadow
+  overlay: DrawStencilOverlay (`0x004e00d0`) used INVSRCCOLOR where retail
+  uses INVSRCALPHA. RefreshControllerTaskRecord (`0x0045c160`) read its zoom
+  curve from an absolute retail address; it now has the table
+  (`g_controllerTaskZoomCurves`) and retail's type-8 branch.
+- Next stop (2026-11-29): the attract demo's TV cameras often frame the blue
+  ramp instead of a car (check the occlusion path, callback 4:
+  UpdateSceneTargetDistance / IsScheduledActionOccluded, and
+  FindControllerTaskCandidateTarget `0x0045bdd0`). Car bodies against walls
+  need the box branch of TestCollisionGeometryAgainstBox (`0x004f9d50`, about
+  7 KB with 0x509a90, 0x4fb240, 0x4faea0, 0x4fb380 and the box-triangle
+  routines 0x50c390-0x50d780). Names sorting before "cAISection" would still
+  crash in the lookup instead.
 - `tools/fork/catch_crash.py` attaches to the running game as a debugger and
   writes `%TEMP%\lr2-crash.log` (fault address, registers, stack) on the
   first access violation in the game's code; `resolve_stack.py` names it. Use
