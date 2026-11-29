@@ -10,6 +10,10 @@ struct KillSphereSupervisor : GameObject {
 	KillSphereSupervisor(GameObjectTemplate* p_template);
 	void Initialize();
 	void Remove();
+	void AddSphere(GameObject* p_sphere);
+	void AddBox(GameObject* p_box);
+	void RemoveSphere(GameObject* p_sphere);
+	void RemoveBox(GameObject* p_box);
 };
 DECOMP_SIZE_ASSERT(KillSphereSupervisor, 0x258);
 DECOMP_STATIC_ASSERT(offsetof(KillSphereSupervisor, m_firstObjects) == 0x58);

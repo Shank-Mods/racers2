@@ -78,7 +78,7 @@ struct NpcTextManagerDispatch {
 	GameObjectDispatchView::Value m_size;
 };
 static GameObject* __fastcall DestroyNpcTextManager(GameObject*, void*, LegoU32);
-static LegoU32 __fastcall GetNpcTextManagerSize(GameObject*, void*);
+LegoU32 __fastcall GetNpcTextManagerSize(GameObject*, void*);
 static void __fastcall InitializeNpcTextManager(GameObject*, void*);
 static LegoU32 __fastcall UpdateNpcTextManager(GameObject*, void*, LegoU32);
 // Retail object table0x00532628, complete21slotinventory.
@@ -105,7 +105,7 @@ NpcTextManager::NpcTextManager(GameObjectTemplate* p_template) : GameObject(0x90
 	m_vtable = &g_npcTextManagerDispatch.m_object;
 }
 // FUNCTION: LEGORACERS2 0x0045fa20
-static LegoU32 __fastcall GetNpcTextManagerSize(GameObject*, void*)
+LegoU32 __fastcall GetNpcTextManagerSize(GameObject*, void*)
 {
 	return 0x70;
 }

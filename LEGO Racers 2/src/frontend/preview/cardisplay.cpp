@@ -1206,13 +1206,16 @@ static GeneralStaticFactoryRegistration g_generalStaticFactoryRegistration("cGen
 // GLOBAL: LEGORACERS2 0x00578c38
 static GeneralStaticFactoryRegistration g_mergedGeneralStaticFactoryRegistration("cMergedGeneralStatic");
 
+// The owner's child transform runs only once it has a model binding.
 // STUB: LEGORACERS2 0x004a63b0
 void __fastcall CarDisplayLifecycleSetPosition(void* p_target, void*, const Vector3* p_position)
 {
 	CarDisplayTransformTarget* target = (CarDisplayTransformTarget*) p_target;
 	memcpy(target->m_position, p_position, sizeof(target->m_position));
-	GameObjectDispatchView* ownerDispatch = (GameObjectDispatchView*) target->m_owner->m_vtable;
-	ownerDispatch->m_action0x04(target->m_owner, NULL, (LegoU32) target->m_position, (LegoU32) target->m_rotation);
+	if (target->m_owner->m_unk0x48 != NULL) {
+		GameObjectDispatchView* ownerDispatch = (GameObjectDispatchView*) target->m_owner->m_vtable;
+		ownerDispatch->m_action0x04(target->m_owner, NULL, (LegoU32) target->m_position, (LegoU32) target->m_rotation);
+	}
 }
 
 // STUB: LEGORACERS2 0x004a63f0
@@ -1223,8 +1226,10 @@ void __fastcall CarDisplayLifecycleSetRotation(void* p_target, void*, const Lego
 	Matrix3 matrix;
 	matrix.FUN_004a4d30(target->m_rotation);
 	memcpy(target->m_rotationMatrix, matrix.m_values, sizeof(target->m_rotationMatrix));
-	GameObjectDispatchView* ownerDispatch = (GameObjectDispatchView*) target->m_owner->m_vtable;
-	ownerDispatch->m_action0x04(target->m_owner, NULL, (LegoU32) target->m_position, (LegoU32) target->m_rotation);
+	if (target->m_owner->m_unk0x48 != NULL) {
+		GameObjectDispatchView* ownerDispatch = (GameObjectDispatchView*) target->m_owner->m_vtable;
+		ownerDispatch->m_action0x04(target->m_owner, NULL, (LegoU32) target->m_position, (LegoU32) target->m_rotation);
+	}
 }
 
 // STUB: LEGORACERS2 0x004a6460

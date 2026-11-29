@@ -445,8 +445,20 @@ Roughly from smallest to largest:
 - "cWorldProperties" (`0x004a7190`, appended to
   physicallifecycletransforms.cpp) is a plain object whose construction sets
   the physics time step from its record (+0x34).
+- Kill zones (appended to `killspheresupervisor.cpp`): "cKillSphere"
+  (0x70 bytes, table `0x00535ea8`) and "cKillBox" (0x84, table
+  `0x00535f0c`) register with the "KillSphereSupervisor" the game controller
+  creates (`AddSphere` / `AddBox` / `RemoveSphere` / `RemoveBox`,
+  `0x004b5510`-`0x004b5590`, all exact). "cKillSphereSupervisor" is also
+  registered. Their per-frame slots draw debug shapes only in development
+  mode (guards there).
+- Bug fixed in earlier work: `CarDisplayLifecycleSetPosition` /
+  `SetRotation` (`0x004a63b0` / `0x004a63f0`) call the owner's child
+  transform only when the owner has a model binding (`+0x48`), as retail
+  does. Without the check the Xalax ground crashed in its constructor. The
+  fix was checked on Sandy Bay only (the demo picks its track at random).
 - Next stop (2026-11-28): Sandy Bay stops at "Unknown object class name
-  'cKillBox'". Names sorting before "cAISection" would still crash in the
+  'cWaterFall'". Names sorting before "cAISection" would still crash in the
   lookup instead.
 - `tools/fork/catch_crash.py` attaches to the running game as a debugger and
   writes `%TEMP%\lr2-crash.log` (fault address, registers, stack) on the

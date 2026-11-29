@@ -1,6 +1,11 @@
 #include "game/world/killspheresupervisor.h"
 
+#include "core/application/application.h"
+#include "core/strings/charbuffer24.h"
 #include "game/objects/gameobjectdispatch.h"
+#include "game/objects/gameobjectfactoryregistry.h"
+#include "math/vector3.h"
+#include "memory/memoryheap.h"
 
 #include <new.h>
 #include <string.h>
@@ -75,6 +80,50 @@ void KillSphereSupervisor::Remove()
 	GameObject::Remove();
 }
 
+// Spheres register in the first list and boxes in the second, each in the
+// first free slot; removal clears every slot holding the object.
+// FUNCTION: LEGORACERS2 0x004b5510
+void KillSphereSupervisor::AddSphere(GameObject* p_sphere)
+{
+	for (LegoS32 index = 0; index < 64; index++) {
+		if (m_firstObjects[index] == NULL) {
+			m_firstObjects[index] = p_sphere;
+			index = 64;
+		}
+	}
+}
+
+// FUNCTION: LEGORACERS2 0x004b5540
+void KillSphereSupervisor::AddBox(GameObject* p_box)
+{
+	for (LegoS32 index = 0; index < 64; index++) {
+		if (m_secondObjects[index] == NULL) {
+			m_secondObjects[index] = p_box;
+			index = 64;
+		}
+	}
+}
+
+// FUNCTION: LEGORACERS2 0x004b5570
+void KillSphereSupervisor::RemoveSphere(GameObject* p_sphere)
+{
+	for (LegoS32 index = 0; index < 64; index++) {
+		if (m_firstObjects[index] == p_sphere) {
+			m_firstObjects[index] = NULL;
+		}
+	}
+}
+
+// FUNCTION: LEGORACERS2 0x004b5590
+void KillSphereSupervisor::RemoveBox(GameObject* p_box)
+{
+	for (LegoS32 index = 0; index < 64; index++) {
+		if (m_secondObjects[index] == p_box) {
+			m_secondObjects[index] = NULL;
+		}
+	}
+}
+
 GameObject* __fastcall ConstructKillSphereSupervisor(void* p_storage, void*, GameObjectTemplate* p_template)
 {
 	return new (p_storage) KillSphereSupervisor(p_template);
@@ -96,3 +145,247 @@ void __fastcall FUN_004b60c0(void* p_this, void*, void* p_entry)
 {
 	*(void**) ((LegoU8*) p_this + *(LegoS32*) ((LegoU8*) p_entry + 0x5c) * 4 + 0x58) = p_entry;
 }
+
+// ---------------------------------------------------------------------------
+// Kill zones: a car entering one is put back on the track. Spheres
+// ("cKillSphere") and boxes ("cKillBox") register with the
+// "KillSphereSupervisor" the game controller creates. Their per-frame slot
+// only draws debug shapes in development mode.
+
+__declspec(noreturn) void ReportUnfinishedFunction(LegoU32 p_address);
+GameObject* __cdecl FindGameObjectByName(const LegoChar* p_name, LegoU32 p_unused, const LegoU32* p_typeMask);
+LegoU32 __fastcall IsGameObjectDevelopmentOnly(const LegoU32* p_flags, void*);
+LegoU32 __fastcall GetNpcTextManagerSize(GameObject*, void*);
+
+struct KillSphere : GameObject {
+	Vector3 m_position;        // 0x58
+	LegoFloat m_radius;        // 0x64
+	LegoFloat m_radiusSquared; // 0x68
+	LegoU8 m_layer;            // 0x6c
+};
+DECOMP_SIZE_ASSERT(KillSphere, 0x70);
+
+struct KillBox : GameObject {
+	Vector3 m_position; // 0x58
+	Vector3 m_size;     // 0x64
+	Vector3 m_halfSize; // 0x70
+	LegoU8 m_layer;     // 0x7c
+	void* m_debugMesh;  // 0x80, development mode only
+};
+DECOMP_SIZE_ASSERT(KillBox, 0x84);
+
+static KillSphereSupervisor* FindKillSphereSupervisor()
+{
+	CharBuffer24 name("KillSphereSupervisor");
+	return (KillSphereSupervisor*) FindGameObjectByName(name.m_data, 0, NULL);
+}
+
+// Retail 0x004b5020 (slot +0x10; inside the inventory entry at 0x004b4f20).
+static void __fastcall InitializeKillSphere(GameObject* p_object, void*)
+{
+	if ((p_object->m_flags & 0x800000) == 0) {
+		if (GetApplication()->IsDevelopmentMode() == FALSE) {
+			p_object->m_flags |= 4;
+			FindKillSphereSupervisor()->AddSphere(p_object);
+		}
+		else {
+			p_object->m_flags &= ~4u;
+		}
+	}
+	p_object->Initialize();
+}
+
+// Retail 0x004b50a0 (slot +0x1c).
+static void __fastcall RemoveKillSphere(GameObject* p_object, void*)
+{
+	p_object->Remove();
+	if (GetApplication()->IsDevelopmentMode() == FALSE) {
+		KillSphereSupervisor* supervisor = FindKillSphereSupervisor();
+		if (supervisor != NULL) {
+			supervisor->RemoveSphere(p_object);
+		}
+	}
+}
+
+// Retail 0x004b50f0 (slot +0x18): draws the sphere in development mode.
+static LegoU32 __fastcall UpdateKillSphere(GameObject* p_object, void*, LegoU32)
+{
+	if (GetApplication()->IsDevelopmentMode() != FALSE && IsGameObjectDevelopmentOnly(&p_object->m_flags, NULL) == 0) {
+		ReportUnfinishedFunction(0x004b50f0);
+	}
+	return 0;
+}
+
+// Retail 0x004b5150 (slot +0x10). Development mode also builds a debug mesh.
+static void __fastcall InitializeKillBox(GameObject* p_object, void*)
+{
+	KillBox* box = (KillBox*) p_object;
+	if ((box->m_flags & 0x800000) == 0) {
+		if (GetApplication()->IsDevelopmentMode() != FALSE) {
+			ReportUnfinishedFunction(0x004b5150);
+		}
+		box->m_flags |= 4;
+		FindKillSphereSupervisor()->AddBox(box);
+	}
+	box->Initialize();
+	box->m_halfSize = box->m_size;
+	box->m_halfSize.m_x *= 0.5f;
+	box->m_halfSize.m_y *= 0.5f;
+	box->m_halfSize.m_z *= 0.5f;
+}
+
+// Retail 0x004b52b0 (slot +0x1c).
+static void __fastcall RemoveKillBox(GameObject* p_object, void*)
+{
+	KillBox* box = (KillBox*) p_object;
+	box->Remove();
+	if (GetApplication()->IsDevelopmentMode() == FALSE) {
+		KillSphereSupervisor* supervisor = FindKillSphereSupervisor();
+		if (supervisor != NULL) {
+			supervisor->RemoveBox(box);
+		}
+	}
+	else if (box->m_debugMesh != NULL) {
+		GetMemoryHeap()->Free(box->m_debugMesh);
+	}
+}
+
+// Retail 0x004b5330 (slot +0x18): draws the box in development mode.
+static LegoU32 __fastcall UpdateKillBox(GameObject* p_object, void*, LegoU32)
+{
+	if (GetApplication()->IsDevelopmentMode() != FALSE && IsGameObjectDevelopmentOnly(&p_object->m_flags, NULL) == 0) {
+		ReportUnfinishedFunction(0x004b5330);
+	}
+	return 0;
+}
+
+// Retail 0x004b6f30.
+static LegoU32 __fastcall GetKillBoxSize(GameObject*, void*)
+{
+	return sizeof(KillBox);
+}
+
+#define KILL_ZONE_DISPATCH(p_initialize, p_update, p_remove, p_size)                                                \
+	{{&GameObjectBaseDestroy,                                                                                        \
+	  &GameObjectBaseApplyChildTransform,                                                                            \
+	  &GameObjectBaseNoOp,                                                                                           \
+	  &GameObjectBaseNoOp,                                                                                           \
+	  (p_initialize),                                                                                                \
+	  &GameObjectBaseTrue,                                                                                           \
+	  (p_update),                                                                                                    \
+	  (p_remove),                                                                                                    \
+	  &GameObjectBaseZero,                                                                                           \
+	  &GameObjectBaseZero,                                                                                           \
+	  &GameObjectBaseNoOp,                                                                                           \
+	  &GameObjectBaseNoOp,                                                                                           \
+	  &GameObjectBaseDrawChild,                                                                                      \
+	  &GameObjectBaseNoOpOneArgument,                                                                                \
+	  &GameObjectBaseZero,                                                                                           \
+	  &GameObjectBaseNoOpTwoArguments,                                                                               \
+	  &GameObjectBaseZero,                                                                                           \
+	  &GameObjectBaseZeroTwoArguments,                                                                               \
+	  &GameObjectBaseUpdateRegion,                                                                                   \
+	  &GameObjectBaseNoOpOneArgument},                                                                               \
+	 (p_size)}
+
+// Retail tables 0x00535ea8 (sphere) and 0x00535f0c (box).
+static const KillSphereSupervisorDispatch g_killSphereDispatch =
+	KILL_ZONE_DISPATCH(&InitializeKillSphere, &UpdateKillSphere, &RemoveKillSphere, &GetNpcTextManagerSize);
+static const KillSphereSupervisorDispatch g_killBoxDispatch =
+	KILL_ZONE_DISPATCH(&InitializeKillBox, &UpdateKillBox, &RemoveKillBox, &GetKillBoxSize);
+
+#undef KILL_ZONE_DISPATCH
+
+static const LegoChar* __fastcall GetKillZoneFactoryClassName(GameObjectFactoryEntry* p_factory, void*)
+{
+	return p_factory->m_className.m_data;
+}
+
+// Retail 0x004b6df0 (inside the inventory entry at 0x004b6dd0).
+static GameObject* __fastcall ConstructKillSphere(GameObjectFactoryEntry*, void*, LegoU32, GameObjectTemplate* p_template)
+{
+	if ((p_template->m_flags & 4) != 4) {
+		p_template->m_flags |= 4;
+	}
+	KillSphere* sphere = (KillSphere*) AllocateHeapMemory(sizeof(KillSphere));
+	if (sphere == NULL) {
+		return NULL;
+	}
+	new (sphere) GameObject(0x900, p_template, NULL);
+	sphere->m_vtable = &g_killSphereDispatch.m_base;
+	const LegoU8* source = (const LegoU8*) p_template;
+	sphere->m_position = *(const Vector3*) (source + 0x34);
+	sphere->m_radius = *(const LegoFloat*) (source + 0x40);
+	sphere->m_radiusSquared = sphere->m_radius * sphere->m_radius;
+	sphere->m_layer = (LegoU8) (p_template->m_flags >> 5);
+	return sphere;
+}
+
+// Retail 0x004b6ea0 (inside the inventory entry at 0x004b6e80).
+static GameObject* __fastcall ConstructKillBox(GameObjectFactoryEntry*, void*, LegoU32, GameObjectTemplate* p_template)
+{
+	if ((p_template->m_flags & 4) != 4) {
+		p_template->m_flags |= 4;
+	}
+	KillBox* box = (KillBox*) AllocateHeapMemory(sizeof(KillBox));
+	if (box == NULL) {
+		return NULL;
+	}
+	new (box) GameObject(0x900, p_template, NULL);
+	box->m_debugMesh = NULL;
+	box->m_vtable = &g_killBoxDispatch.m_base;
+	const LegoU8* source = (const LegoU8*) p_template;
+	box->m_position = *(const Vector3*) (source + 0x34);
+	box->m_size = *(const Vector3*) (source + 0x40);
+	box->m_layer = (LegoU8) (p_template->m_flags >> 5);
+	return box;
+}
+
+// Retail 0x004b6f70 (inside the inventory entry at 0x004b6f50).
+static GameObject* __fastcall ConstructKillSphereSupervisorFromFactory(
+	GameObjectFactoryEntry*,
+	void*,
+	LegoU32,
+	GameObjectTemplate* p_template
+)
+{
+	void* storage = AllocateHeapMemory(sizeof(KillSphereSupervisor));
+	if (storage == NULL) {
+		return NULL;
+	}
+	return new (storage) KillSphereSupervisor(p_template);
+}
+
+#define KILL_ZONE_FACTORY(p_construct)                                                                               \
+	{&GetKillZoneFactoryClassName,                                                                                   \
+	 (p_construct),                                                                                                  \
+	 (LegoU32(__fastcall*)(GameObjectFactoryEntry*, void*)) &GameObjectBaseZero,                                     \
+	 &GameObjectFactoryReturnZeroForFourArguments}
+
+// Retail tables 0x00535e98, 0x00535efc and 0x00535f60.
+static const GameObjectFactoryDispatch g_killSphereFactoryDispatch = KILL_ZONE_FACTORY(&ConstructKillSphere);
+static const GameObjectFactoryDispatch g_killBoxFactoryDispatch = KILL_ZONE_FACTORY(&ConstructKillBox);
+static const GameObjectFactoryDispatch g_killSphereSupervisorFactoryDispatch =
+	KILL_ZONE_FACTORY(&ConstructKillSphereSupervisorFromFactory);
+
+#undef KILL_ZONE_FACTORY
+
+struct KillZoneFactoryRegistration : GameObjectFactoryEntry {
+	KillZoneFactoryRegistration(const LegoChar* p_className, const GameObjectFactoryDispatch* p_dispatch)
+		: GameObjectFactoryEntry(p_className)
+	{
+		m_vtable = p_dispatch;
+	}
+};
+
+// Registered by the static initializer at 0x004b6dd0.
+// GLOBAL: LEGORACERS2 0x00679bc8
+static KillZoneFactoryRegistration g_killSphereFactoryRegistration("cKillSphere", &g_killSphereFactoryDispatch);
+
+// Registered by the static initializer at 0x004b6e80.
+// GLOBAL: LEGORACERS2 0x00679b88
+static KillZoneFactoryRegistration g_killBoxFactoryRegistration("cKillBox", &g_killBoxFactoryDispatch);
+
+// Registered by the static initializer at 0x004b6f50.
+// GLOBAL: LEGORACERS2 0x00679be8
+static KillZoneFactoryRegistration g_killSphereSupervisorFactoryRegistration("cKillSphereSupervisor", &g_killSphereSupervisorFactoryDispatch);
