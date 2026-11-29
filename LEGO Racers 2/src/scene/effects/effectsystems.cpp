@@ -340,6 +340,51 @@ void __fastcall UpdateEffectUnk0x684(void* p_object, void*, LegoU32 p_elapsed)
 	}
 }
 
+EffectCameraShake* __fastcall AllocateEffectCameraShake(EffectUnk0x684* p_shakes, void*);
+
+// Fills a new shake: the strength starts at p_strength and the time left at
+// p_duration, with no offset yet.
+// STUB: LEGORACERS2 0x00470000
+void __fastcall AddEffectCameraShake(
+	EffectUnk0x684* p_shakes,
+	void*,
+	LegoS32 p_kind,
+	const Vector3* p_position,
+	LegoFloat p_duration,
+	LegoFloat p_radius,
+	LegoFloat p_strength,
+	LegoU32 p_unk0x30
+)
+{
+	EffectCameraShake* shake = AllocateEffectCameraShake(p_shakes, NULL);
+	if (shake == NULL) {
+		return;
+	}
+	Vector3 zero;
+	zero.m_x = 0.0f;
+	zero.m_y = 0.0f;
+	zero.m_z = 0.0f;
+	shake->m_kind = p_kind;
+	shake->m_position = *p_position;
+	shake->m_duration = p_duration;
+	shake->m_timeLeft = p_duration;
+	shake->m_radius = p_radius;
+	shake->m_strength = p_strength;
+	shake->m_current = p_strength;
+	shake->m_offset = zero;
+	shake->m_unk0x30 = p_unk0x30;
+}
+
+// The next free shake, or NULL when all 32 are in use.
+// STUB: LEGORACERS2 0x00470090
+EffectCameraShake* __fastcall AllocateEffectCameraShake(EffectUnk0x684* p_shakes, void*)
+{
+	if (p_shakes->m_count == 32) {
+		return NULL;
+	}
+	return &p_shakes->m_shakes[p_shakes->m_count++];
+}
+
 // Removes shake p_index by moving the last shake into its place.
 // STUB: LEGORACERS2 0x004700b0
 void __fastcall RemoveEffectCameraShake(EffectUnk0x684* p_shakes, void*, LegoS32 p_index)

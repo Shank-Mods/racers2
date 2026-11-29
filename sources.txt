@@ -436,6 +436,7 @@ LEGO Racers 2/src/game/controller/gamecontrollerrendercallbacks.cpp
 LEGO Racers 2/src/scene/objects/foyertemplateinstance.cpp
 LEGO Racers 2/src/game/objects/gametemplateinstance.cpp
 LEGO Racers 2/src/scene/objects/foyertemplatecallbacks.cpp
+LEGO Racers 2/src/scene/objects/legostompermech.cpp
 LEGO Racers 2/src/scene/objects/foyermesh.cpp
 LEGO Racers 2/src/frontend/secondary/secondarymenuinteraction.cpp
 LEGO Racers 2/src/frontend/secondary/secondarymenugeometry.cpp
@@ -464,6 +465,7 @@ LEGO Racers 2/src/scene/effects/effectsmanager.cpp
 LEGO Racers 2/src/scene/effects/effectsystems.cpp
 LEGO Racers 2/src/scene/effects/effectexplosions.cpp
 LEGO Racers 2/src/scene/effects/watersheet.cpp
+LEGO Racers 2/src/scene/effects/watercourse.cpp
 LEGO Racers 2/src/scene/effects/waterfall.cpp
 LEGO Racers 2/src/render/resources/renderermaterialloading.cpp
 LEGO Racers 2/src/render/resources/rendererspherepacket.cpp

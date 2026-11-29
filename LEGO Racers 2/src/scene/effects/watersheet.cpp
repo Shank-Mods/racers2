@@ -137,8 +137,9 @@ static const RendererVertexBufferDispatch* VertexDispatch(RendererVertexBuffer* 
 
 // Writes a triangle strip over a grid p_columns wide and p_rows tall: down
 // one row pair, back along the next, with a repeated index at each turn.
+// Also used by the water course (watercourse.cpp).
 // STUB: LEGORACERS2 0x004bdf80
-static void __fastcall FillGridStripIndices(RendererIndexBuffer* p_buffer, void*, LegoS32 p_columns, LegoS32 p_rows)
+void __fastcall FillGridStripIndices(RendererIndexBuffer* p_buffer, void*, LegoS32 p_columns, LegoS32 p_rows)
 {
 	LegoS32 needed = (p_columns * 2 + 1) * (p_rows - 1);
 	LegoU16* write = (LegoU16*) p_buffer->m_data;

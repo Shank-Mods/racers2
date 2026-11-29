@@ -149,7 +149,7 @@ struct EffectCameraShake {
 	LegoFloat m_strength;      // 0x1c
 	LegoFloat m_current;       // 0x20, the strength this frame
 	Vector3 m_offset;          // 0x24, random walk, damped by 0.8 every frame
-	undefined m_unk0x30[0x34 - 0x30];
+	LegoU32 m_unk0x30;         // 0x30, the last argument of AddEffectCameraShake
 };
 DECOMP_SIZE_ASSERT(EffectCameraShake, 0x34);
 
@@ -166,6 +166,18 @@ struct EffectUnk0x684 {
 DECOMP_SIZE_ASSERT(EffectUnk0x684, 0x684);
 
 void __fastcall UpdateEffectUnk0x684(void* p_object, void*, LegoU32 p_elapsed); // 46fb50
+// Starts a shake of the given kind at p_position (0x00470000); nothing
+// happens when all 32 shakes are in use.
+void __fastcall AddEffectCameraShake(
+	EffectUnk0x684* p_shakes,
+	void*,
+	LegoS32 p_kind,
+	const Vector3* p_position,
+	LegoFloat p_duration,
+	LegoFloat p_radius,
+	LegoFloat p_strength,
+	LegoU32 p_unk0x30
+);
 
 // EffectsManager +0x6c, +0x70 and +0x74 (PS2 EffectSkidmarks). Kind 0 uses
 // table 0x00533100; kinds 1 and 2 are derived classes that add no code of

@@ -152,7 +152,8 @@ LegoBool32 __fastcall IsPointWithinGameObjectView(
 	const Vector3* p_point,
 	LegoFloat p_radius
 );
-static LegoBool32 __fastcall TestGameObjectRegion(
+// Also called by the water course (scene/effects/watercourse.cpp).
+LegoBool32 __fastcall TestGameObjectRegion(
 	GameObjectRegion* p_region,
 	void*,
 	const Vector3* p_position,
@@ -688,7 +689,7 @@ LegoBool32 __fastcall UpdateFoyerModelRenderRegion(GameObject* p_object, void*, 
 }
 
 // STUB: LEGORACERS2 0x004d40a0
-static LegoBool32 __fastcall TestGameObjectRegion(
+LegoBool32 __fastcall TestGameObjectRegion(
 	GameObjectRegion* p_region,
 	void*,
 	const Vector3* p_position,
