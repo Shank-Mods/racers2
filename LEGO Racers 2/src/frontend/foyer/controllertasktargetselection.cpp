@@ -1,75 +1,84 @@
 #include "decomp.h"
+#include "frontend/foyer/controllertaskstate.h"
+#include "game/objects/gamemanager.h"
+#include "math/vector3.h"
+#include "physics/dynamics/physicallifecycle.h"
 #include "types.h"
 
-struct ControllerTaskPoint {
-	LegoFloat x;
-	LegoFloat y;
-	LegoFloat z;
+// A cinematic camera (FoyerSceneAudioTarget). Its dispatch table extends the
+// GameObject table by slot +0x50, which tests whether the camera can see a
+// point (TestFoyerSceneTargetPosition: within sqrt(12000) units, at least
+// sqrt(40) away, and in front of the camera).
+struct CinematicCameraDispatch {
+	GameObjectDispatchView m_object;
+	LegoBool32(__fastcall* m_canSee)(GameObject*, void*, const Vector3*); // 0x50
 };
 
-typedef const ControllerTaskPoint*(__fastcall* GetControllerTaskPoint)(void*, void*);
-typedef LegoBool32(__fastcall* TestControllerTaskPoint)(void*, void*, const ControllerTaskPoint*);
-typedef LegoBool32(__fastcall* HasControllerTaskOffset)(void*, void*, LegoU32);
-
-struct ControllerTaskCandidateView {
-	void** m_vtable;
-	undefined m_gap0x04[0x2c];
-	ControllerTaskPoint m_positionOffset; // +0x30
+struct CinematicCameraView : GameObject {
+	Vector3 m_position; // 0x58
 };
+DECOMP_STATIC_ASSERT(offsetof(CinematicCameraView, m_position) == 0x58);
 
-struct ControllerTaskTargetView {
-	void** m_vtable;
-	undefined m_gap0x04[0x54];
-	ControllerTaskPoint m_position; // +0x58
-};
-
-static LegoFloat MeasureControllerTaskTargetDistance(const ControllerTaskPoint&, const ControllerTaskPoint&);
-static LegoU32 ClassifyControllerTaskTargetDistance(LegoFloat);
-
-// STUB: LEGORACERS2 0x0045bdd0
-LegoU8* __fastcall FindControllerTaskCandidateTarget(LegoU8* p_state, void*, LegoU8* p_task)
+static LegoBool32 CinematicCameraCanSee(GameObject* p_camera, const Vector3* p_point)
 {
-	LegoU32 targetCount = *(LegoU32*) (p_state + 0x508);
-	ControllerTaskCandidateView* candidate = *(ControllerTaskCandidateView**) (p_task + 0x34);
-	GetControllerTaskPoint getPoint = (GetControllerTaskPoint) candidate->m_vtable[0x14 / 4];
-	HasControllerTaskOffset hasOffset = (HasControllerTaskOffset) candidate->m_vtable[0];
-	const ControllerTaskPoint* candidatePosition = getPoint(candidate, NULL);
+	return ((const CinematicCameraDispatch*) p_camera->m_vtable)->m_canSee(p_camera, NULL, p_point);
+}
+
+static LegoFloat DistanceSquared(const Vector3& p_first, const Vector3& p_second)
+{
+	LegoFloat x = p_first.m_x - p_second.m_x;
+	LegoFloat y = p_first.m_y - p_second.m_y;
+	LegoFloat z = p_first.m_z - p_second.m_z;
+	return x * x + y * y + z * z;
+}
+
+static LegoU32 __fastcall ClassifyControllerTaskTargetDistance(ControllerTaskState*, void*, LegoFloat);
+
+// The nearest registered cinematic camera that can see the shot's racer now
+// and, while the racer's body is active, where it will be in 1.5 seconds at
+// its current velocity. Records the distance classes of both positions for
+// the zoom curve. Distances are squared; 12000 is the cameras' squared range.
+// STUB: LEGORACERS2 0x0045bdd0
+GameObject* __fastcall FindControllerTaskCandidateTarget(ControllerTaskState* p_state, void*, ControllerTaskShot* p_shot)
+{
+	PhysicalLifecycleState* subject = p_shot->m_subject;
 	LegoFloat bestDistance = 12000.0f;
-	LegoFloat bestOffsetDistance = bestDistance;
-	LegoU8* bestTarget = NULL;
-	LegoU32 i;
-	for (i = 0; i < targetCount; ++i) {
-		ControllerTaskTargetView* target = *(ControllerTaskTargetView**) (p_state + 0x408 + i * 4);
-		TestControllerTaskPoint testPoint = (TestControllerTaskPoint) target->m_vtable[0x50 / 4];
-		ControllerTaskPoint adjusted = *candidatePosition;
+	LegoFloat bestPredictedDistance = 12000.0f;
+	GameObject* bestCamera = NULL;
+	LegoS32 i;
+	for (i = 0; i < p_state->m_cameraCount; ++i) {
+		Vector3 position = *subject->GetTransformDispatch()->m_position(subject, NULL);
+		GameObject* camera = p_state->m_cameras[i];
+		Vector3 predicted;
 		LegoFloat distance;
-		LegoFloat offsetDistance;
-		if (!testPoint(target, NULL, candidatePosition)) {
+		if (!CinematicCameraCanSee(camera, &position)) {
 			continue;
 		}
-		if (hasOffset(candidate, NULL, 0)) {
-			adjusted.x += candidate->m_positionOffset.x * 1.5f;
-			adjusted.y += candidate->m_positionOffset.y * 1.5f;
-			adjusted.z += candidate->m_positionOffset.z * 1.5f;
-			if (!testPoint(target, NULL, &adjusted)) {
+		predicted = position;
+		if (subject->GetTransformDispatch()->m_isActive(subject, NULL, 0)) {
+			predicted.m_x += subject->m_linearVelocity.m_x * 1.5f;
+			predicted.m_y += subject->m_linearVelocity.m_y * 1.5f;
+			predicted.m_z += subject->m_linearVelocity.m_z * 1.5f;
+			if (!CinematicCameraCanSee(camera, &predicted)) {
 				continue;
 			}
 		}
-		distance = MeasureControllerTaskTargetDistance(target->m_position, *candidatePosition);
+		const Vector3& cameraPosition = ((CinematicCameraView*) camera)->m_position;
+		distance = DistanceSquared(cameraPosition, position);
 		if (distance < bestDistance) {
-			offsetDistance = MeasureControllerTaskTargetDistance(target->m_position, adjusted);
 			bestDistance = distance;
-			bestOffsetDistance = offsetDistance;
-			bestTarget = (LegoU8*) target;
+			bestPredictedDistance = DistanceSquared(cameraPosition, predicted);
+			bestCamera = camera;
 		}
 	}
-	*(LegoU32*) (p_state + 0xc18) = ClassifyControllerTaskTargetDistance(bestDistance);
-	*(LegoU32*) (p_state + 0xc1c) = ClassifyControllerTaskTargetDistance(bestOffsetDistance);
-	return bestTarget;
+	p_state->m_cameraDistanceClass = ClassifyControllerTaskTargetDistance(p_state, NULL, bestDistance);
+	p_state->m_predictedDistanceClass = ClassifyControllerTaskTargetDistance(p_state, NULL, bestPredictedDistance);
+	return bestCamera;
 }
 
+// 0 below 60% of the squared camera range, 1 below 85%, else 2.
 // STUB: LEGORACERS2 0x0045c1d0
-static LegoU32 ClassifyControllerTaskTargetDistance(LegoFloat p_distanceSquared)
+static LegoU32 __fastcall ClassifyControllerTaskTargetDistance(ControllerTaskState*, void*, LegoFloat p_distanceSquared)
 {
 	LegoFloat limit = 12000.0f;
 	if (p_distanceSquared < limit * 0.6f) {
@@ -78,22 +87,4 @@ static LegoU32 ClassifyControllerTaskTargetDistance(LegoFloat p_distanceSquared)
 	return p_distanceSquared >= limit * 0.85f ? 2 : 1;
 }
 
-// STUB: LEGORACERS2 0x0045d460
-static LegoFloat __stdcall GetControllerTaskTargetMetric(LegoU32 p_target)
-{
-	if (p_target == 0) {
-		return 0.0f;
-	}
-	return *(LegoFloat*) (*(LegoU32*) (p_target + 4) + 0x50);
-}
-
-static LegoFloat MeasureControllerTaskTargetDistance(
-	const ControllerTaskPoint& p_first,
-	const ControllerTaskPoint& p_second
-)
-{
-	LegoFloat x = p_first.x - p_second.x;
-	LegoFloat y = p_first.y - p_second.y;
-	LegoFloat z = p_first.z - p_second.z;
-	return x * x + y * y + z * z;
-}
+// 0x0045d460 is GetScheduledActionContextValue (foyersceneactionhelpers.cpp).

@@ -268,18 +268,20 @@ LegoU32 __fastcall InterpolateSceneTargetPosition(FoyerSceneScheduledAction* p_a
 	void** targetVtable = *(void***) targetTransform;
 	Vector3 origin =
 		*(Vector3*) ((const Vector3*(__fastcall*) (void*, void*) ) targetVtable[0x14 / 4])(targetTransform, NULL);
-	Vector3* pointOnPath =
-		UpdateScheduledPathPoint(p_action->m_source, NULL, p_action->m_phaseScale * p_action->m_elapsed);
-	Vector3 direction = *pointOnPath;
+	Vector3 pointOnPath =
+		*UpdateScheduledPathPoint(p_action->m_source, NULL, p_action->m_phaseScale * p_action->m_elapsed);
+	// The camera stands m_progress units from the origin towards the path
+	// point and looks at that point.
+	Vector3 direction = pointOnPath;
 	direction.m_x -= origin.m_x;
 	direction.m_y -= origin.m_y;
 	direction.m_z -= origin.m_z;
-	LegoFloat distance = direction.Normalize();
-	direction.m_x = pointOnPath->m_x + direction.m_x * (p_action->m_progress * distance);
-	direction.m_y = pointOnPath->m_y + direction.m_y * (p_action->m_progress * distance);
-	direction.m_z = pointOnPath->m_z + direction.m_z * (p_action->m_progress * distance);
+	direction.Normalize();
+	origin.m_x += direction.m_x * p_action->m_progress;
+	origin.m_y += direction.m_y * p_action->m_progress;
+	origin.m_z += direction.m_z * p_action->m_progress;
 	Vector3 up = {0.0f, 1.0f, 0.0f};
-	SetGameObjectLookAt(p_action->m_owner, NULL, &origin, &direction, &up);
+	SetGameObjectLookAt(p_action->m_owner, NULL, &origin, &pointOnPath, &up);
 	*(LegoFloat*) ((LegoU8*) p_action->m_owner + 0x1a4) = p_action->m_output;
 	return UpdateScheduledActionState(p_action, NULL, p_elapsed);
 }
@@ -298,12 +300,16 @@ LegoU32 __fastcall ApplyTimedSceneTargetPosition(FoyerSceneScheduledAction* p_ac
 	void** vtable = *(void***) target;
 	Vector3 targetPosition;
 	if (((LegoU32(__fastcall*)(void*, void*)) vtable[0x54 / 4])(target, NULL) != 0) {
-		LegoFloat amount = GetSceneTargetProgress(target, NULL, (const Vector3*) ((LegoU8*) p_action + 0x94));
-		LegoFloat blend = *(LegoFloat*) ((LegoU8*) p_action + 0xfc) * amount;
-		*(LegoFloat*) ((LegoU8*) p_action + 0xf4) = blend;
+		// With a "cine_track" the camera keeps level with the car: the wanted
+		// distance along the spline is the car's progress along the track
+		// times the spline length, and the camera eases towards it.
+		LegoFloat trackProgress = GetSceneTargetProgress(target, NULL, (const Vector3*) ((LegoU8*) p_action + 0x94));
+		LegoFloat wanted = trackProgress * *(LegoFloat*) ((LegoU8*) p_action + 0xfc);
+		*(LegoFloat*) ((LegoU8*) p_action + 0xf4) = wanted;
 		LegoFloat* current = (LegoFloat*) ((LegoU8*) p_action + 0xf8);
-		*current = (*current - blend) * p_elapsed * 2.0f + blend;
-		targetPosition = *UpdateScheduledPathPoint(p_action->m_target, NULL, *current);
+		*current = (wanted - *current) * p_elapsed * 2.0f + *current;
+		LegoS32 segmentIndex; // output only
+		EvaluateScheduledPathAtDistance(p_action->m_target, NULL, &targetPosition, *current, &segmentIndex);
 	}
 	else {
 		targetPosition =
@@ -326,10 +332,10 @@ LegoU32 __fastcall ApplyTimedSceneTargetPosition(FoyerSceneScheduledAction* p_ac
 // STUB: LEGORACERS2 0x0045d3b0
 LegoU32 __fastcall ComposeSceneTargetRotation(FoyerSceneScheduledAction* p_action, void*, LegoFloat p_elapsed)
 {
-	Vector3* first = UpdateScheduledPathPoint(p_action->m_target, NULL, p_action->m_elapsed * p_action->m_phaseScale);
-	Vector3* second = UpdateScheduledPathPoint(p_action->m_source, NULL, p_action->m_elapsed * p_action->m_phaseScale);
+	Vector3 first = *UpdateScheduledPathPoint(p_action->m_target, NULL, p_action->m_elapsed * p_action->m_phaseScale);
+	Vector3 second = *UpdateScheduledPathPoint(p_action->m_source, NULL, p_action->m_elapsed * p_action->m_phaseScale);
 	Vector3 up = {0.0f, 1.0f, 0.0f};
-	SetGameObjectLookAt(p_action->m_owner, NULL, first, second, &up);
+	SetGameObjectLookAt(p_action->m_owner, NULL, &first, &second, &up);
 	*(LegoFloat*) ((LegoU8*) p_action->m_owner + 0x1a4) = p_action->m_output;
 	return UpdateScheduledActionState(p_action, NULL, p_elapsed);
 }

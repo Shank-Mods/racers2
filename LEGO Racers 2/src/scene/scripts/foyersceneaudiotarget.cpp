@@ -1,6 +1,7 @@
 #include "scene/scripts/foyersceneaudiotarget.h"
 
 #include "frontend/foyer/controllerfoyertaskmanager.h"
+#include "frontend/foyer/controllertaskstate.h"
 #include "game/objects/gameobjectdispatch.h"
 #include "game/objects/gameobjectfactoryregistry.h"
 #include "math/matrix3.h"
@@ -249,14 +250,10 @@ static void DestroyStaticFoyerSceneAudioTarget()
 // STUB: LEGORACERS2 0x0045bb60
 static void __fastcall RegisterControllerFoyerSceneTarget(void* p_manager, void*, GameObject* p_target)
 {
-	struct TargetRecords {
-		LegoU8 m_prefix[0x408];
-		GameObject* m_targets[64];
-		LegoS32 m_count;
-	};
-	TargetRecords* records = *(TargetRecords**) ((LegoU8*) p_manager + 0x58);
-	if (records->m_count < 64) {
-		records->m_targets[records->m_count++] = p_target;
+	// The director's state is the manager's word at +0x58.
+	ControllerTaskState* state = *(ControllerTaskState**) ((LegoU8*) p_manager + 0x58);
+	if (state->m_cameraCount < 64) {
+		state->m_cameras[state->m_cameraCount++] = p_target;
 	}
 }
 
