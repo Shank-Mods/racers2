@@ -88,6 +88,17 @@ void __fastcall SleepWeaponCollision(GameObject* p_weapon, void*)
 	}
 }
 
+// The reverse of SleepWeaponCollision: puts the weapon's collision proxy back
+// into the collision service. Used by fired weapons that hit things.
+// STUB: LEGORACERS2 0x00481460
+void __fastcall WakeWeaponCollision(GameObject* p_weapon, void*)
+{
+	CollisionProxy* proxy = WeaponField<CollisionProxy*>(p_weapon, 0x60);
+	if (proxy != NULL) {
+		AttachCollisionProxy(proxy);
+	}
+}
+
 // Base update slot (+0x18): counts an active weapon's time down and marks it
 // expired. Returns 1 only while active.
 // STUB: LEGORACERS2 0x00481470
