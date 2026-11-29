@@ -559,11 +559,31 @@ Roughly from smallest to largest:
   editor path.
 - cModelAndSpotLight's shutdown (`0x005000c0`) is byte-identical to
   CarDisplayModelRemove and uses it, for the same linker-fold reason.
-- Next stop (2026-11-29): Xalax loads the whole ground and stops at the
-  occlusion constructor guard (`0x004d2cb0`). After that the race itself
-  needs the race manager update (`0x0040bb20`, ~2.4 KB, still a guard) and
-  the weapon pickup band renderer slot (`0x00491040`). Names sorting before
-  "cAISection" would still crash in the lookup instead.
+- Terrain occlusion (`src/scene/terrain/terrainocclusion.cpp`,
+  `TerrainOcclusion`, 0x1b4 bytes): constructor `0x004d2cb0` loads
+  "Occlusion Data" (version 3: width and depth in cells, `w*d+1` visibility
+  maps of 2 bits per cell per level, then 0x20-byte nodes per level) and
+  builds its draw packet; destructor `0x004d34d0`. Only the editor's
+  generator (`0x004d4a50`) is a guard. BuildTerrainCellCorners (`0x004d5cd0`)
+  had wrong corners (max Z where min X belongs); fixed against retail.
+- Weapon pickups: the pickup band and bonus pickup renderers (`0x00491040`,
+  `0x00491650`) and the weapons manager's message handler (`0x0048ffb0`:
+  "PLAYER WANTS / DEMANDS / FIRES WEAPON") with the random-weapon tables are
+  recovered. Pickups are still never taken: the car forwards "HIT A PICKUP"
+  (`0x004439f0`) to the racer (`0x0044a280`), and neither is recovered.
+- Race manager update (`0x0040bb20`, all 13 states) and its callees are
+  recovered (`src/game/race/racemanager.cpp`, `racesupport.cpp`); it stops
+  and starts the lap timers and restarts the checkpoint supervisor. Still
+  guarded: the credits roll (`0x0040c460`), story result recording
+  (`0x00411b10`) and four start-light listener slots. Adding racers to the
+  supervisor (`0x00448e14`) sits inside LegoRacer::InitialiseObject
+  (`0x00448980`), not recovered.
+- Next stop (2026-11-29): Xalax gets through the ground and stops at the
+  race HUD manager's constructor guard (`0x00432e40`, table `0x00530940`).
+  `controllerdeferred.cpp` still holds 17 guards on this path, among them
+  the racer builder (`0x004487b0`) and the start sounds (`0x0040eb40`,
+  LoadStartSounds `0x0040f7e0`). Names sorting before "cAISection" would
+  still crash in the lookup instead.
 - `tools/fork/catch_crash.py` attaches to the running game as a debugger and
   writes `%TEMP%\lr2-crash.log` (fault address, registers, stack) on the
   first access violation in the game's code; `resolve_stack.py` names it. Use
