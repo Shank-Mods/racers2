@@ -759,6 +759,8 @@ void DisplayRenderer::DrawTerrainBatch(
 		SetCachedRenderState(D3DRS_ALPHABLENDENABLE, TRUE);
 		for (layer = 1; layer < layerCount; layer++) {
 			BindTerrainLayerTexture(this, p_textures[p_batch[0]->m_layerTextures[layer]]);
+			// Retail keeps the layer's nibble shift (layer * 4) in a local.
+			LegoU32 shift = layer * 4;
 			TerrainStreamVertex* vertex = g_terrainStreamCopy;
 			for (entry = p_batch; entry < end; entry++) {
 				TerrainVertexGrid* grid = &(*entry)->m_vertexGrids[(*entry)->m_level];
@@ -766,7 +768,7 @@ void DisplayRenderer::DrawTerrainBatch(
 				TerrainStreamVertex* gridEnd = vertex + grid->m_rows * grid->m_columns;
 				for (; vertex < gridEnd; vertex++, source++) {
 					vertex->m_diffuse =
-						g_terrainLayerColors[(*(const LegoU16*) source->m_unk0x06 >> (layer * 4)) & 0x0f];
+						g_terrainLayerColors[(*(const LegoU16*) source->m_unk0x06 >> shift) & 0x0f];
 				}
 			}
 			// Retail: Lock(0, normalSize, NOSYSLOCK) and rewrite the colours
@@ -794,13 +796,15 @@ void DisplayRenderer::DrawTerrainBatch(
 			// instead (lighting copies it: the diffuse material source is
 			// the vertex colour), uploads the source with DISCARD and lights
 			// the batch again.
+			// Retail keeps the layer's nibble shift (layer * 4) in a local.
+			LegoU32 shift = layer * 4;
 			TerrainStreamVertex* vertex = g_terrainStreamCopy;
 			for (entry = p_batch; entry < end; entry++) {
 				TerrainVertexGrid* grid = &(*entry)->m_vertexGrids[(*entry)->m_level];
 				const TerrainVertex* source = grid->m_vertices;
 				TerrainStreamVertex* gridEnd = vertex + grid->m_rows * grid->m_columns;
 				for (; vertex < gridEnd; vertex++, source++) {
-					LegoU32 weight = (*(const LegoU16*) source->m_unk0x06 >> (layer * 4)) & 0x0f;
+					LegoU32 weight = (*(const LegoU16*) source->m_unk0x06 >> shift) & 0x0f;
 					vertex->m_diffuse = (weight << 28) | 0x00ffffff;
 				}
 			}
