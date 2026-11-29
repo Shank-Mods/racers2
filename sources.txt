@@ -305,6 +305,7 @@ LEGO Racers 2/src/render/models/modeltextureindices.cpp
 LEGO Racers 2/src/game/character/charactervisual.cpp
 LEGO Racers 2/src/frontend/preview/menucharacterpreviewtuning.cpp
 LEGO Racers 2/src/scene/lighting/gamelight.cpp
+LEGO Racers 2/src/scene/lighting/gamelightobjects.cpp
 LEGO Racers 2/src/render/pipeline/rendererlightrecords.cpp
 LEGO Racers 2/src/frontend/secondary/secondarymanagerleasecleanup.cpp
 LEGO Racers 2/src/game/objects/gameanimatedobject.cpp

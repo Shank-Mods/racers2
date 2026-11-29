@@ -80,3 +80,21 @@ void GameDirectionalLight::UpdateRendererLight()
 	Vector3 position = {0, 0, 0};
 	renderer->UpdateLightPose(m_properties.m_lightIndex, &position, &m_direction, 2147483648.0f);
 }
+
+// STUB: LEGORACERS2 0x004befe0
+void GameSpotLight::UpdateRendererLight()
+{
+	DisplayRenderer* renderer = GetStaticDisplayRenderer();
+	D3DLIGHT8* light;
+	renderer->GetLightData(m_properties.m_lightIndex, &light);
+	CopyGameLightProperties(light, this == NULL ? NULL : &m_properties);
+	light->Type = D3DLIGHT_SPOT;
+	light->Range = m_range;
+	light->Attenuation0 = 0.0f;
+	light->Attenuation1 = m_attenuation;
+	light->Attenuation2 = 0.0f;
+	light->Theta = m_theta;
+	light->Phi = m_phi;
+	light->Falloff = m_falloff;
+	renderer->UpdateLightPose(m_properties.m_lightIndex, &m_position, &m_direction, m_range);
+}

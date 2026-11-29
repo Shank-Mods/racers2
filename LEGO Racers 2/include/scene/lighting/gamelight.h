@@ -41,6 +41,23 @@ struct GamePointLight : GameObject {
 DECOMP_SIZE_ASSERT(GamePointLight, 0xb0);
 DECOMP_STATIC_ASSERT(offsetof(GamePointLight, m_position) == 0x94);
 
+// A spot light ("cSpotLight"): a point light with a direction and a cone.
+struct GameSpotLight : GameObject {
+	GameLightProperties m_properties; // 0x58
+	Vector3 m_position;               // 0x94
+	Vector3 m_direction;              // 0xa0, normalized at construction
+	LegoFloat m_range;                // 0xac
+	LegoU32 m_unk0xb0;                // 0xb0
+	LegoFloat m_attenuation;          // 0xb4, linear term
+	LegoU32 m_unk0xb8;                // 0xb8
+	LegoFloat m_theta;                // 0xbc, inner cone angle
+	LegoFloat m_phi;                  // 0xc0, outer cone angle
+	LegoFloat m_falloff;              // 0xc4
+	void UpdateRendererLight();
+};
+DECOMP_SIZE_ASSERT(GameSpotLight, 0xc8);
+DECOMP_STATIC_ASSERT(offsetof(GameSpotLight, m_direction) == 0xa0);
+
 struct GameAmbientLight {
 	undefined m_prefix[0x8c];
 	LegoU8 m_color[4];

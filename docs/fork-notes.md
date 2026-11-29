@@ -411,10 +411,16 @@ Roughly from smallest to largest:
 - Moving scenery: "cGeneralMobile" (factory `0x004bd040`, table
   `0x00536304`) builds the existing physical foyer model object
   (`0x004bce10`, 0x180 bytes) with type 9.
-- Next stop (2026-11-28): the idle demo picked the Adventurers island track
-  this time; its loading screen shows "Unknown object class name
-  'cAmbientLight'". Names sorting before "cAISection" would still crash in
-  the lookup instead.
+- Track lights (`src/scene/lighting/gamelightobjects.cpp`): cAmbientLight,
+  cDirectionalLight and cPointLight reuse the menu ambient and directional
+  light tables and the start light table (`0x00530584`, `0x00530534`,
+  `0x0052f914`); cSpotLight has table `0x00537364`, setup `0x004ffd60` and
+  `GameSpotLight::UpdateRendererLight` (`0x004befe0`). The ambient light
+  factory's record converter (`0x005001a0`, editor path) is a guard.
+  cModelAndSpotLight and cSpotLightLinker are not done.
+- Next stop (2026-11-28): the Adventurers island loading screen shows
+  "Unknown object class name 'cLegoTerrain'" (the track's ground). Names
+  sorting before "cAISection" would still crash in the lookup instead.
 - `tools/fork/catch_crash.py` attaches to the running game as a debugger and
   writes `%TEMP%\lr2-crash.log` (fault address, registers, stack) on the
   first access violation in the game's code; `resolve_stack.py` names it. Use

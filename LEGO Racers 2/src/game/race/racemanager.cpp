@@ -51,7 +51,8 @@ void __fastcall InitializeStartLight(GameObject*, void*);
 
 // Retail table 0x0052f914: the plain table apart from destruction (shared with
 // the menu's directional light) and setup.
-static const GameObjectDispatchView g_startLightDispatch = {
+extern const GameObjectDispatchView g_startLightDispatch;
+const GameObjectDispatchView g_startLightDispatch = {
 	&DestroySecondaryDirectionalLight,
 	&GameObjectBaseApplyChildTransform,
 	&GameObjectBaseNoOp,
