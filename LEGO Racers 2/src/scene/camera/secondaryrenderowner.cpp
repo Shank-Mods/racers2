@@ -36,7 +36,7 @@ static LegoU32 __fastcall UpdateSecondaryRenderOwner(GameObject*, void*);
 static LegoU32 __fastcall GetSecondaryRenderOwnerSize(GameObject*, void*);
 static LegoU32 __fastcall GetSecondaryRenderOwnerCategory(GameObject*, void*);
 static LegoU32 __fastcall GetSecondaryRenderFollowMode(GameObject*, void*);
-static LegoFloat __fastcall GetSecondaryRenderZero(GameObject*, void*);
+LegoFloat __fastcall GetSecondaryRenderZero(GameObject*, void*);
 static void __stdcall GetSecondaryFollowOffsets(LegoFloat*, LegoFloat*);
 static void __stdcall GetSecondaryChaseOffsets(LegoFloat*, LegoFloat*);
 static LegoU32 __fastcall AttachSecondaryRenderOwner(SecondaryRenderOwner*, void*, PhysicalLifecycleState*);
@@ -302,7 +302,7 @@ static LegoU32 __fastcall GetSecondaryRenderFollowMode(GameObject* p_object, voi
 	return owner->m_target->m_vtable->m_value0x40(owner->m_target, p_edx);
 }
 // FUNCTION: LEGORACERS2 0x004ba130
-static LegoFloat __fastcall GetSecondaryRenderZero(GameObject*, void*)
+LegoFloat __fastcall GetSecondaryRenderZero(GameObject*, void*)
 {
 	return 0.0f;
 }
