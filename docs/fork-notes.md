@@ -472,9 +472,10 @@ Roughly from smallest to largest:
   model object with type 9 again, without the keep flag.
 - "cMiniFig" (`src/game/character/minifigobject.cpp`, `0x0043c470`): fills a
   shared CharacterVisualTemplate (retail `0x0056cc30`, mode 6) with the head,
-  torso and legs of one of 23 named characters (table `0x00541f10`) and
-  builds a CharacterVisual at the record's position and orientation. Not
-  exercised yet (the Adventurers track was not picked after the change).
+  torso and legs of one of 55 named characters (table `0x00541f10`) and
+  builds a CharacterVisual at the record's position and orientation. The
+  table first had only 23 names; a Mars minifigure past the end crashed in
+  `FindHeadModel` (the 56th word is the next global). Mars now loads past it.
 - "cSpline" (`src/game/world/splineobject.cpp`, type 7, 0x17c bytes, table
   `0x005369e8`): the object behind the existing `SplinePath` math. Built
   from the record's control points (0x20 bytes each from +0x44), a
@@ -482,9 +483,35 @@ Roughly from smallest to largest:
   development-mode control point diamonds are guards.
 - The Xalax ground constructor now runs without crashing (the transform
   child check fix, confirmed).
-- Next stop (2026-11-28): Xalax stops at "Unknown object class name
-  'cFoyerStartPos'". Names sorting before "cAISection" would still crash in
-  the lookup instead.
+- "cFoyerStartPos" (`src/frontend/foyer/foyerstartposition.cpp`, type 9,
+  0x78 bytes, table `0x00530dac`): the race start position plus a slot
+  number; setup and shutdown put it in and take it out of the foyer
+  manager's `m_sceneObjects` (FoyerManager helpers `0x0043a440` /
+  `0x0043a460`). `0x0055447c` is `g_gameController.m_foyerManager`.
+- "cWheel" (`src/physics/dynamics/wheelobject.cpp`, type 9, 0x294 bytes,
+  tables `0x00536864` / lifecycle `0x00536814` / constraint `0x00536810`):
+  the character-head model base with a contact constraint at 0x18c (only the
+  0x68-byte base part of CachedConstraint fits there). Construction, setup,
+  the parent and contact callbacks and destruction (`0x0044b360`) are
+  drafted; moving the wheel (`0x004ccc40`) and its forces (`0x004ccb10`) are
+  guards, so they will stop the first race that has wheels.
+- "cSplineLinker": the existing GameTemplateInstance; its create and record
+  routines were already drafted, only the registration (`0x0067bb20`, table
+  `0x00536b10`) was missing. They are `__stdcall`, which takes the same
+  stack arguments as the factory's thiscall slots.
+- "cSpinner": the corkscrew's SceneSpinner. Its update (`0x004d7680`, was a
+  guard) is now recovered: it turns the parent by the step rotation, slides
+  it between 0 and the record limit, and gives an active body the matching
+  spin and slide velocities. Registration `0x0067bb40`.
+- "cScriptTrigger" (`src/scene/scripts/scripttrigger.cpp`, type 0xb, 0x188
+  bytes, table `0x00533260`): a foyer button-prompt sphere with two scripts.
+  Construction, setup (loads both scripts) and shutdown are drafted; the
+  update only goes past its outer checks in the foyer, where it is a guard,
+  as are Activate (`0x0047ec70`) and the prompt drawing (`0x0047ed20`).
+- Next stop (2026-11-28): Adventurers stops at "Unknown object class name
+  'cGoldenBrick'". Xalax, Mars and Arctic were each seen getting further
+  than before but have not all been rerun after the last type. Names sorting
+  before "cAISection" would still crash in the lookup instead.
 - `tools/fork/catch_crash.py` attaches to the running game as a debugger and
   writes `%TEMP%\lr2-crash.log` (fault address, registers, stack) on the
   first access violation in the game's code; `resolve_stack.py` names it. Use

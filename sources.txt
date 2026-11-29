@@ -180,6 +180,7 @@ LEGO Racers 2/src/physics/collision/collisionservicestorage.cpp
 LEGO Racers 2/src/physics/dynamics/physicalconstraints.cpp
 LEGO Racers 2/src/physics/dynamics/contactsolver.cpp
 LEGO Racers 2/src/physics/dynamics/cachedconstraint.cpp
+LEGO Racers 2/src/physics/dynamics/wheelobject.cpp
 LEGO Racers 2/src/physics/dynamics/constraintendpoint.cpp
 LEGO Racers 2/src/physics/dynamics/contactconstraint.cpp
 LEGO Racers 2/src/game/controller/gamecontrollerrecords.cpp
@@ -391,8 +392,10 @@ LEGO Racers 2/src/physics/dynamics/physicallifecycleintegration.cpp
 LEGO Racers 2/src/scene/objects/foyermodelrender.cpp
 LEGO Racers 2/src/scene/camera/secondaryrenderowner.cpp
 LEGO Racers 2/src/frontend/foyer/foyermanager.cpp
+LEGO Racers 2/src/frontend/foyer/foyerstartposition.cpp
 LEGO Racers 2/src/frontend/foyer/foyermanagerstate.cpp
 LEGO Racers 2/src/scene/scripts/foyerscene.cpp
+LEGO Racers 2/src/scene/scripts/scripttrigger.cpp
 LEGO Racers 2/src/scene/scripts/foyerscenemodes.cpp
 LEGO Racers 2/src/scene/scripts/foyersceneruntime.cpp
 LEGO Racers 2/src/frontend/foyer/foyerassetcache.cpp

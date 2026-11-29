@@ -2,7 +2,9 @@
 #include "audio/sources/audiosourcetemplate.h"
 #include "core/strings/charbuffer128.h"
 #include "game/objects/gameobjectdispatch.h"
+#include "game/objects/gameobjectfactoryregistry.h"
 #include "game/weapons/weaponcommon.h"
+#include "math/quaternion.h"
 #include "memory/memoryheap.h"
 #include "physics/collision/collisionservice.h"
 #include "render/core/renderer.h"
@@ -36,20 +38,76 @@ DECOMP_SIZE_ASSERT(SceneSpinnerTemplate, 0x5c);
 struct SceneSpinner : GameObject {
 	Vector3 m_axis;                   // 0x58
 	LegoFloat m_speed;                // 0x64
-	undefined m_unk0x68[0x7c - 0x68]; // 0x68, written by 0x004d7460
-	LegoU32 m_unk0x7c;                // 0x7c
+	LegoFloat m_stepAngle;            // 0x68, written by 0x004d7460
+	Quaternion m_step;                // 0x6c, the turn per step
+	LegoS32 m_unk0x7c;                // 0x7c, slide direction (+1 / -1, 0 = none)
 	LegoFloat m_unk0x80;              // 0x80
 	Vector3 m_unk0x84;                // 0x84
 };
 DECOMP_SIZE_ASSERT(SceneSpinner, 0x90);
 
 void __fastcall SceneSpinnerInitialize(GameObject*, void*);
-static LegoU32 __fastcall SceneSpinnerUpdate(GameObject*, void*, LegoU32)
+// Retail 0x004d7680 (slot +0x18; inside the inventory entry at 0x004d7460).
+// Turns the parent by the step rotation, slides it back and forth along the
+// record's vector between 0 and the limit, and gives an active parent body
+// the matching spin and slide velocities.
+static LegoU32 __fastcall SceneSpinnerUpdate(GameObject* p_object, void*, LegoFloat p_elapsed)
 {
-	ReportUnfinishedFunction(0x004d7680);
+	typedef const Quaternion*(__fastcall * GetOrientation)(GameLifecycleComponent*, void*);
+	typedef void(__fastcall * SetOrientation)(GameLifecycleComponent*, void*, const Quaternion*);
+	typedef void(__fastcall * SetPosition)(GameLifecycleComponent*, void*, const Vector3*);
+	typedef LegoBool32(__fastcall * IsActive)(GameLifecycleComponent*, void*, LegoU32);
+
+	SceneSpinner* spinner = (SceneSpinner*) p_object;
+	if (spinner->m_parent == NULL) {
+		return 1;
+	}
+	GameLifecycleComponent* physical = spinner->m_parent->m_lifecycle0x54;
+	if (physical == NULL) {
+		return 1;
+	}
+	const void* const* slots = (const void* const*) physical->m_vtable;
+	Quaternion orientation = *((GetOrientation) slots[0x1c / 4])(physical, NULL);
+	orientation.MultiplyRight(&spinner->m_step);
+	orientation.Normalize();
+	((SetOrientation) slots[0x24 / 4])(physical, NULL, &orientation);
+
+	const SceneSpinnerTemplate* settings = (const SceneSpinnerTemplate*) spinner->m_template;
+	LegoS32 direction = spinner->m_unk0x7c;
+	if (direction != 0) {
+		LegoFloat delta = (LegoFloat) direction * settings->m_unk0x54 * p_elapsed;
+		LegoFloat offset = spinner->m_unk0x80 + delta;
+		spinner->m_unk0x80 = offset;
+		if (offset < 0.0f || offset > settings->m_unk0x50) {
+			spinner->m_unk0x7c = -direction;
+			spinner->m_unk0x80 = offset - delta;
+		}
+		Vector3 position;
+		position.m_x = spinner->m_unk0x84.m_x + spinner->m_unk0x80 * settings->m_unk0x44.m_x;
+		position.m_y = spinner->m_unk0x84.m_y + spinner->m_unk0x80 * settings->m_unk0x44.m_y;
+		position.m_z = spinner->m_unk0x84.m_z + spinner->m_unk0x80 * settings->m_unk0x44.m_z;
+		((SetPosition) slots[0x20 / 4])(physical, NULL, &position);
+	}
+
+	GameLifecycleComponent* parentPhysical = spinner->m_parent->m_lifecycle0x54;
+	if (((IsActive) ((const void* const*) parentPhysical->m_vtable)[0])(parentPhysical, NULL, 0) != FALSE) {
+		Vector3* linearVelocity = (Vector3*) ((LegoU8*) physical + 0xc0);
+		Vector3* angularVelocity = (Vector3*) ((LegoU8*) physical + 0xcc);
+		LegoFloat spin = 3.14159265f * 2.0f * (1.0f / 60.0f) * settings->m_speed;
+		*angularVelocity = settings->m_axis;
+		angularVelocity->m_x *= spin;
+		angularVelocity->m_y *= spin;
+		angularVelocity->m_z *= spin;
+		*linearVelocity = settings->m_unk0x44;
+		LegoFloat slide = (LegoFloat) spinner->m_unk0x7c * settings->m_unk0x54;
+		linearVelocity->m_x *= slide;
+		linearVelocity->m_y *= slide;
+		linearVelocity->m_z *= slide;
+	}
+	return 1;
 }
 
-// Retail table 0x00536b2c. Not labelled until the update slot is recovered.
+// Retail table 0x00536b2c.
 static const GameObjectDispatchView g_sceneSpinnerDispatch = {
 	&GameObjectBaseDestroy,
 	&GameObjectBaseApplyChildTransform,
@@ -57,7 +115,7 @@ static const GameObjectDispatchView g_sceneSpinnerDispatch = {
 	&GameObjectBaseNoOp,
 	&SceneSpinnerInitialize,
 	&GameObjectBaseTrue,
-	&SceneSpinnerUpdate,
+	(GameObjectDispatchView::ValueArgument) &SceneSpinnerUpdate,
 	&GameObjectBaseRemove,
 	&GameObjectBaseZero,
 	&GameObjectBaseZero,
@@ -448,3 +506,35 @@ void __fastcall SceneSpinnerInitialize(GameObject* p_object, void*)
 	slots = (const void* const*) physical->m_vtable;
 	DecompThiscallVoid((const SetPosition*) &slots[0x20 / 4], physical, &moved);
 }
+
+static const LegoChar* __fastcall GetSpinnerFactoryClassName(GameObjectFactoryEntry* p_factory, void*)
+{
+	return p_factory->m_className.m_data;
+}
+
+// Retail 0x004d7860 (inside the inventory entry at 0x004d7840): a spinner
+// placed on a track ("cSpinner").
+static GameObject* __fastcall ConstructSpinner(GameObjectFactoryEntry*, void*, LegoU32, GameObjectTemplate* p_template)
+{
+	void* storage = AllocateHeapMemory(sizeof(SceneSpinner));
+	if (storage == NULL) {
+		return NULL;
+	}
+	return ConstructSceneSpinner(storage, NULL, (SceneSpinnerTemplate*) p_template);
+}
+
+// Retail table 0x00536b84.
+static const GameObjectFactoryDispatch g_spinnerFactoryDispatch = {
+	&GetSpinnerFactoryClassName,
+	&ConstructSpinner,
+	(LegoU32(__fastcall*)(GameObjectFactoryEntry*, void*)) &GameObjectBaseZero,
+	&GameObjectFactoryReturnZeroForFourArguments
+};
+
+struct SpinnerFactoryRegistration : GameObjectFactoryEntry {
+	SpinnerFactoryRegistration() : GameObjectFactoryEntry("cSpinner") { m_vtable = &g_spinnerFactoryDispatch; }
+};
+
+// Registered by the static initializer at 0x004d7840.
+// GLOBAL: LEGORACERS2 0x0067bb40
+static SpinnerFactoryRegistration g_spinnerFactoryRegistration;

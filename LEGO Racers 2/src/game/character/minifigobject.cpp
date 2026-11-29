@@ -8,7 +8,7 @@
 #include <new.h>
 
 // A standing minifigure placed on a track ("cMiniFig"; PS2
-// RegisterMiniFig::MakeGameObj). The record names one of 23 characters by
+// RegisterMiniFig::MakeGameObj). The record names one of 55 characters by
 // index; the factory fills a shared character template with that
 // character's head, torso and legs and builds a CharacterVisual at the
 // record's position and orientation.
@@ -18,7 +18,13 @@ static const LegoChar* const g_miniFigCharacterNames[] = {
 	"alexis sanister", "rocket racer",    "postman",       "fireman",       "policeman",       "doctor",
 	"nurse",           "fisherman",       "workman1",      "workman2",      "workman3",        "lighthouse keeper",
 	"Jan",             "Gillian",         "Suzie",         "Steve",         "generic male1",   "generic male2",
-	"generic male3",   "generic female1", "generic female2", "generic female3", "coastguard"
+	"generic male3",   "generic female1", "generic female2", "generic female3", "coastguard",      "bb",
+	"doc",             "foreman",         "eskimo1",       "eskimo2",       "ross",            "crystal",
+	"arctic doc",      "cosmo",           "sparky",        "slyboots",      "achu",            "tribesman1",
+	"tribesman2",      "alexis sanister", "mike",          "professor",     "johnny thunder",  "pippin",
+	"altair",          "antares",         "cassiopeia",    "rigel",         "scientist",       "vega",
+	"beige racer",     "green racer",     "halloween",     "lightor",       "warrior",         "xmas1",
+	"xmas2"
 };
 
 struct MiniFigTemplate {

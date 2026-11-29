@@ -1,6 +1,7 @@
 #include "game/objects/gametemplateinstance.h"
 
 #include "game/objects/gameobjectdispatch.h"
+#include "game/objects/gameobjectfactoryregistry.h"
 #include "math/matrix3.h"
 #include "math/quaternion.h"
 #include "math/spline.h"
@@ -301,3 +302,26 @@ LegoU32 __stdcall PrepareGameTemplateInstanceRecord(
 	memset((LegoU8*) p_destination + 0x74, 0, 0x0c);
 	return 1;
 }
+
+static const LegoChar* __fastcall GetSplineLinkerFactoryClassName(GameObjectFactoryEntry* p_factory, void*)
+{
+	return p_factory->m_className.m_data;
+}
+
+// A spline linker ("cSplineLinker"; PS2 cSplineLinker) is this object: it
+// moves a named object along a named spline. Retail table 0x00536b10; the
+// create and record routines above are its slots +0x04 and +0x0c.
+static const GameObjectFactoryDispatch g_splineLinkerFactoryDispatch = {
+	&GetSplineLinkerFactoryClassName,
+	(GameObject * (__fastcall*) (GameObjectFactoryEntry*, void*, LegoU32, GameObjectTemplate*) ) &CreateGameTemplateInstance,
+	(LegoU32(__fastcall*)(GameObjectFactoryEntry*, void*)) &GameObjectBaseZero,
+	(LegoU32(__fastcall*)(GameObjectFactoryEntry*, void*, LegoU32, LegoU32, LegoU32, LegoU32)) &PrepareGameTemplateInstanceRecord
+};
+
+struct SplineLinkerFactoryRegistration : GameObjectFactoryEntry {
+	SplineLinkerFactoryRegistration() : GameObjectFactoryEntry("cSplineLinker") { m_vtable = &g_splineLinkerFactoryDispatch; }
+};
+
+// Registered by the static initializer at 0x004d7340.
+// GLOBAL: LEGORACERS2 0x0067bb20
+static SplineLinkerFactoryRegistration g_splineLinkerFactoryRegistration;
