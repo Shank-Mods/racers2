@@ -107,6 +107,28 @@ and the configured executable themselves, so run them from anywhere.
 | `find_tiny.py [out.json]` | List unannotated getters, setters, bare `ret` and tail jumps, with the likely source file and PS2 name. |
 | `sweep_constants.py [out.json]` | Find unmapped strings and floats used by drafts, verified in both executables. |
 | `catch_crash.py [seconds]` | Attach to the running game and log the first access violation in its code (`%TEMP%\lr2-crash.log`, read with `resolve_stack.py`). |
+| `quick_test.py [--seconds 85] [--shots 10,30,60]` | One test run in one command: launches the game, stops at the first guard, crash, error dialog or exit (no fixed wait), prints the outcome with the named stack or the dialog's text, screenshots the game window at the given times and says whether the picture changed between shots. `--isolate DIR` gives the run its own TMP/TEMP for logs. |
+
+### Fast test loop
+
+A full `tools/build.py` compiles all ~518 units one after another (about 80 s
+plus the link). For iteration use the opt-in options; the defaults are
+unchanged:
+
+```powershell
+.venv\Scripts\python.exe tools\build.py --jobs 0 --incremental --directx8-config build\config\directx8\directx8-config.json --shfolder-lib "C:\Program Files (x86)\Windows Kits\10\Lib\10.0.26100.0\um\x86\ShFolder.Lib"
+.venv\Scripts\python.exe tools\fork\quick_test.py --name xalax
+```
+
+`--jobs 0` compiles one unit per CPU at once; `--incremental` recompiles only
+units whose source or any project header they include changed (it tracks
+quoted and angled includes that resolve inside the project), and skips the
+link when nothing changed. A change in the compiler flags or toolchain forces
+a full rebuild. Run a plain full build (no `--incremental`) before compare.py
+when in doubt. Only one copy of the game can run at a time: it holds the
+"Saracen II" mutex (`gameentry.cpp`), and quick_test refuses to start while one
+is running. The attract demo only starts after about 45 s idle on the main
+menu, so give quick_test at least `--seconds 70` to see a race.
 
 ## Lessons learned
 
@@ -596,11 +618,21 @@ Roughly from smallest to largest:
   UpdateGameTemplateInstancePath must pass the target's m_isActive argument
   (`ret 4`). GameObjectBaseInitialize was byte-identical to
   FoyerManagerInitialize (`0x0043a3c0`), which the base tables now use.
-- Next stop (2026-11-29): the Xalax attract race gets past loading and runs
-  85 s with no crash and no guard, but the screen shows only oversized white
-  flares and "PRESS (enter) TO CONTINUE"; the track is not visible and the
-  frame may not be advancing (two runs gave identical screenshots). Check the
-  race camera placement, flare sizing and whether the race ticks. Names
+- Race now renders and runs (2026-11-29): the cars sit on the grid, start
+  and race around Xalax, and the scene draws (track, stadium, gantry, cars).
+  Root causes: GameObject::IsVisible's inverted far cull and wrong frustum
+  test; sphere collision lacked the triangle-tree and terrain-mesh branch
+  (cars fell through the track); grid candidates truncated instead of
+  rounding; SetGameObjectLookAt's LookAt arguments swapped; the camera
+  director's default action record copied one word off and its default
+  scene target missing; the two sorted draw lists' insert/flush swapped.
+- Next stop (2026-11-29): in faithful attract mode the director's TV cameras
+  often frame a wall or the track surface, and black elongated boxes appear
+  where the cars are once the race moves (suspected: stencil shadow volumes
+  drawn with colour writes on; check GameManager::RenderFrame's stencil pass
+  against `0x004aa8e0`). Car-body boxes against the track still lack the
+  mesh/terrain branch in TestCollisionGeometryAgainstBox (`0x004f9d50`,
+  needs `0x00509a90`, `0x004faea0` and the box-triangle routines). Names
   sorting before "cAISection" would still crash in the lookup instead.
 - `tools/fork/catch_crash.py` attaches to the running game as a debugger and
   writes `%TEMP%\lr2-crash.log` (fault address, registers, stack) on the

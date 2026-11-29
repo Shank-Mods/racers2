@@ -5,6 +5,7 @@ import argparse
 import json
 import os
 from pathlib import Path
+import re
 import shutil
 import subprocess
 
@@ -52,7 +53,52 @@ def reccmp_project_dir(build_dir):
     return project
 
 
-def build(build_dir, toolchain, source_list=None, shfolder_lib=None, directx8_config=None, resources=None):
+_INCLUDE_PATTERN = re.compile(r'^\s*#\s*include\s*[<"]([^">]+)[">]', re.M)
+_dependency_cache = {}
+
+
+def newest_dependency(source, include_dirs):
+    """Newest modification time of a source file and every project header it
+    reaches through #include. Names that do not resolve inside the source's
+    directory or the project include directories (system and SDK headers) are
+    ignored."""
+    seen = set()
+    pending = [Path(source)]
+    newest = 0.0
+    while pending:
+        path = pending.pop()
+        key = str(path).lower()
+        if key in seen:
+            continue
+        seen.add(key)
+        cached = _dependency_cache.get(key)
+        if cached is None:
+            try:
+                text = path.read_text(encoding="utf-8", errors="replace")
+                mtime = path.stat().st_mtime
+            except OSError:
+                _dependency_cache[key] = (0.0, [])
+                continue
+            includes = []
+            for name in _INCLUDE_PATTERN.findall(text):
+                for directory in [path.parent] + list(include_dirs):
+                    candidate = directory / name
+                    if candidate.is_file():
+                        includes.append(candidate.resolve())
+                        break
+            cached = (mtime, includes)
+            _dependency_cache[key] = cached
+        newest = max(newest, cached[0])
+        pending.extend(cached[1])
+    return newest
+
+
+def build(build_dir, toolchain, source_list=None, shfolder_lib=None, directx8_config=None, resources=None,
+          jobs=1, incremental=False):
+    """Compile and link. jobs > 1 compiles that many units at once; incremental
+    recompiles only units whose source or included project headers are newer
+    than their object (and skips the link when nothing changed). The defaults
+    reproduce the original one-at-a-time full build."""
     validate(toolchain)
     build_dir.mkdir(parents=True, exist_ok=True)
     wine = []
@@ -94,26 +140,76 @@ def build(build_dir, toolchain, source_list=None, shfolder_lib=None, directx8_co
     sources = source_list.read_text(encoding="utf-8").splitlines()
     if not directx8_config and any(Path(source).name == "renderer.cpp" for source in sources):
         raise ValueError("Renderer sources require DX8 setup: run tools/directx8.py --mode wine or --mode sdk")
-    objects = []
+    project_include_dirs = [
+        ROOT / "LEGO Racers 2" / "include",
+        ROOT / "util",
+        ROOT / "3rdparty/libogg/include",
+        ROOT / "3rdparty/libvorbis/include",
+    ]
+    compile_flags = [
+        "/nologo", "/c", "/W3", "/GX", "/O2", "/Ob1", "/MT", "/Z7", "/DNDEBUG",
+        "/DWIN32", "/D_WINDOWS", "/DENABLE_DECOMP_ASSERTS",
+        *dx_defines,
+        *["/I" + windows_path(directory) for directory in project_include_dirs],
+    ]
+    units = []
     for source in sources:
         if not source.strip():
             continue
         # Include the relative source path to prevent collisions between equal basenames.
         obj = build_dir / "obj" / Path(source).with_suffix(".obj")
         obj.parent.mkdir(parents=True, exist_ok=True)
-        run("CL.EXE", [
-            "/nologo", "/c", "/W3", "/GX", "/O2", "/Ob1", "/MT", "/Z7", "/DNDEBUG",
-            "/DWIN32", "/D_WINDOWS", "/DENABLE_DECOMP_ASSERTS",
-            *dx_defines,
-            "/I" + windows_path(ROOT / "LEGO Racers 2" / "include"),
-            "/I" + windows_path(ROOT / "util"),
-            "/I" + windows_path(ROOT / "3rdparty/libogg/include"),
-            "/I" + windows_path(ROOT / "3rdparty/libvorbis/include"),
-            "/Fo" + windows_path(obj),
-            windows_path(ROOT / source),
-        ])
-        objects.append(windows_path(obj))
+        units.append((source, obj))
+    objects = [windows_path(obj) for _, obj in units]
+
+    # Incremental state: the compile flags and object list of the last
+    # incremental build. A change in either forces a full rebuild / relink.
+    flags_record = build_dir / "incremental-flags.txt"
+    objects_record = build_dir / "incremental-objects.txt"
+    flags_text = "\n".join(compile_flags + [str(toolchain)]) + "\n"
+    objects_text = "\n".join(objects) + "\n"
+    stale = units
+    if incremental and flags_record.is_file() and flags_record.read_text(encoding="utf-8") == flags_text:
+        stale = [(source, obj) for source, obj in units
+                 if not obj.is_file() or obj.stat().st_mtime < newest_dependency(ROOT / source, project_include_dirs)]
+    if incremental:
+        print(f"Incremental build: {len(stale)} of {len(units)} units out of date")
+
+    def compile_command(source, obj):
+        return wine + [str(bin_dir / "CL.EXE")] + compile_flags + ["/Fo" + windows_path(obj), windows_path(ROOT / source)]
+
+    if jobs <= 1:
+        for source, obj in stale:
+            subprocess.run(compile_command(source, obj), cwd=build_dir, env=env, check=True)
+    else:
+        from concurrent.futures import ThreadPoolExecutor
+
+        def compile_one(unit):
+            source, obj = unit
+            return subprocess.run(compile_command(source, obj), cwd=build_dir, env=env,
+                                  capture_output=True, text=True, errors="replace")
+
+        failure = None
+        with ThreadPoolExecutor(max_workers=jobs) as pool:
+            # map() yields in submission order, so output stays in source order.
+            for (source, obj), result in zip(stale, pool.map(compile_one, stale)):
+                output = (result.stdout + result.stderr).strip()
+                if output and output != Path(source).name:
+                    print(output)
+                if result.returncode != 0:
+                    if obj.is_file():
+                        obj.unlink()
+                    failure = failure or subprocess.CalledProcessError(result.returncode, result.args)
+        if failure:
+            raise failure
+    if incremental:
+        flags_record.write_text(flags_text, encoding="utf-8")
     exe = build_dir / "LEGO Racers 2.exe"
+    link_needed = not (
+        incremental and not stale and exe.is_file() and objects_record.is_file()
+        and objects_record.read_text(encoding="utf-8") == objects_text
+        and exe.stat().st_mtime >= max(obj.stat().st_mtime for _, obj in units)
+    )
     pdb = build_dir / "LEGO Racers 2.pdb"
     resource_args = []
     if resources:
@@ -138,7 +234,12 @@ def build(build_dir, toolchain, source_list=None, shfolder_lib=None, directx8_co
     response = build_dir / "link.rsp"
     response.write_text("\n".join(subprocess.list2cmdline([argument]) for argument in link_arguments) + "\n",
                         encoding="mbcs" if os.name == "nt" else "utf-8")
-    run("LINK.EXE", ["@" + windows_path(response)])
+    if link_needed:
+        run("LINK.EXE", ["@" + windows_path(response)])
+        if incremental:
+            objects_record.write_text(objects_text, encoding="utf-8")
+    else:
+        print("Incremental build: executable is up to date; link skipped")
     # Host paths allow Linux reccmp to read Wine-generated artifacts directly.
     config = ("project: " + json.dumps(str(reccmp_project_dir(build_dir))) + "\ntargets:\n  LEGORACERS2:\n    path: "
               + json.dumps(str(exe)) + "\n    pdb: " + json.dumps(str(pdb)) + "\n")
@@ -158,10 +259,15 @@ def main():
                         (DEFAULT_RESOURCES if DEFAULT_RESOURCES.is_file() else None),
                         help="Compiled .res generated by tools/extract_resources.py")
     parser.add_argument("--toolchain", type=Path, default=Path(os.environ.get("MSVC6_ROOT", DEFAULT_TOOLCHAIN)))
+    parser.add_argument("--jobs", "-j", type=int, default=1,
+                        help="Compile this many units at once (0 = one per CPU). Default 1")
+    parser.add_argument("--incremental", action="store_true",
+                        help="Recompile only units whose source or included project headers changed")
     args = parser.parse_args()
+    jobs = args.jobs if args.jobs > 0 else (os.cpu_count() or 1)
     try:
         build(args.build_dir.resolve(), args.toolchain.resolve(), args.source_list, args.shfolder_lib,
-              args.directx8_config, args.resources)
+              args.directx8_config, args.resources, jobs, args.incremental)
     except (OSError, ValueError, KeyError, subprocess.CalledProcessError) as error:
         parser.exit(1, f"Build failed: {error}\n")
 

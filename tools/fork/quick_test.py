@@ -1,0 +1,365 @@
+"""Run the rebuilt game once and report how the run ended, as fast as possible.
+
+    python tools/fork/quick_test.py [--seconds 85] [--shots 10,30,60] [--name run]
+                                    [--isolate DIR] [--keep]
+
+Launches the rebuilt game the way tools/fork/run_game.ps1 does (through
+Explorer, from the installation folder), attaches as a debugger and watches,
+stopping at the FIRST of:
+
+  guard    an unfinished-function guard wrote its log (address + named stack)
+  crash    an access violation in the game's code (registers + named stack)
+  dialog   an error message box (its text is printed, e.g. "Unknown object
+           class name 'cFoo'")
+  exit     the game exited (exit code)
+  timeout  --seconds passed with none of the above
+
+Screenshots of the game window are taken at the --shots times (seconds after
+launch) and when the run ends, saved as PNG under the output folder, and
+compared: the summary says whether the picture changed between shots (a frozen
+frame shows as "no"). The game is closed at the end unless --keep is given.
+
+--isolate DIR points the game's TMP/TEMP at DIR, so its logs
+(lr2-unfinished.log, lr2-debug.log) do not collide with another run. Only one
+copy of the game can run at a time (it holds the "Saracen II" mutex), so this is
+for keeping results apart, not for running copies side by side.
+
+Exit status: 0 for timeout or exit 0 (ran without stopping), 1 otherwise.
+Needs a 64-bit Python; the game runs under WOW64. Windows only.
+"""
+import argparse
+import ctypes
+import os
+import re
+import struct
+import subprocess
+import sys
+import time
+import zlib
+from ctypes import wintypes
+
+import _common
+
+kernel32 = ctypes.WinDLL("kernel32", use_last_error=True)
+user32 = ctypes.WinDLL("user32", use_last_error=True)
+gdi32 = ctypes.WinDLL("gdi32", use_last_error=True)
+kernel32.OpenThread.restype = wintypes.HANDLE
+kernel32.OpenProcess.restype = wintypes.HANDLE
+user32.GetDC.restype = wintypes.HDC
+gdi32.CreateCompatibleDC.restype = wintypes.HDC
+gdi32.CreateCompatibleBitmap.restype = wintypes.HBITMAP
+gdi32.SelectObject.restype = wintypes.HGDIOBJ
+
+EXCEPTION_DEBUG_EVENT = 1
+EXIT_PROCESS_DEBUG_EVENT = 5
+DBG_CONTINUE = 0x00010002
+DBG_EXCEPTION_NOT_HANDLED = 0x80010001
+ACCESS_VIOLATION = 0xC0000005
+CODE_START, CODE_END = 0x00401000, 0x00600000
+WOW64_CONTEXT_FULL = 0x10003
+WOW64_CONTEXT_SIZE = 0x2CC
+REGISTERS_OFFSET = 0x9C  # Edi, Esi, Ebx, Edx, Ecx, Eax, Ebp, Eip, SegCs, EFlags, Esp
+
+REBUILT_EXE = os.path.join(_common.ROOT, "build", "msvc", "LEGO Racers 2.exe")
+WNDENUMPROC = ctypes.WINFUNCTYPE(wintypes.BOOL, wintypes.HWND, wintypes.LPARAM)
+
+
+def install_folder():
+    with open(os.path.join(_common.ROOT, "reccmp-user.yml"), encoding="utf-8") as f:
+        match = re.search(r'path:\s*"([^"]+)"', f.read())
+    if not match:
+        raise SystemExit("reccmp-user.yml has no original path; run tools/setup.py")
+    return os.path.dirname(match.group(1).replace("\\\\", "\\"))
+
+
+def find_game_pid():
+    output = subprocess.run(
+        ["tasklist", "/FI", "IMAGENAME eq LEGO Racers 2.exe", "/FO", "CSV", "/NH"],
+        capture_output=True, text=True,
+    ).stdout
+    for line in output.splitlines():
+        fields = [field.strip('"') for field in line.split('","')]
+        if len(fields) > 1 and fields[1].isdigit():
+            return int(fields[1])
+    return None
+
+
+def launch(temp_dir):
+    """Start the game through Explorer (needed for the CD check's registry
+    virtualization) from the installation folder, with the given TMP/TEMP."""
+    wrapper = os.path.join(temp_dir, "lr2-quick-run.cmd")
+    exit_file = os.path.join(temp_dir, "lr2-exit.txt")
+    lines = ["@echo off", 'set "TMP=%s"' % temp_dir, 'set "TEMP=%s"' % temp_dir,
+             'cd /d "%s"' % install_folder(), 'start /wait "" "%s"' % REBUILT_EXE,
+             'echo %%errorlevel%% > "%s"' % exit_file]
+    with open(wrapper, "w", encoding="ascii") as f:
+        f.write("\r\n".join(lines) + "\r\n")
+    subprocess.Popen(["explorer.exe", wrapper])
+
+
+def windows_of(pid):
+    found = []
+
+    def callback(hwnd, _):
+        owner = wintypes.DWORD()
+        user32.GetWindowThreadProcessId(hwnd, ctypes.byref(owner))
+        if owner.value == pid and user32.IsWindowVisible(hwnd):
+            found.append(hwnd)
+        return True
+
+    user32.EnumWindows(WNDENUMPROC(callback), 0)
+    return found
+
+
+def class_name(hwnd):
+    buffer = ctypes.create_unicode_buffer(256)
+    user32.GetClassNameW(hwnd, buffer, 256)
+    return buffer.value
+
+
+def window_text(hwnd):
+    length = user32.GetWindowTextLengthW(hwnd)
+    buffer = ctypes.create_unicode_buffer(length + 1)
+    user32.GetWindowTextW(hwnd, buffer, length + 1)
+    return buffer.value
+
+
+def dialog_text(pid):
+    """Title and message of a visible message box owned by the game, if any."""
+    for hwnd in windows_of(pid):
+        if class_name(hwnd) != "#32770":
+            continue
+        texts = []
+
+        def child(child_hwnd, _):
+            if class_name(child_hwnd).lower() == "static":
+                text = window_text(child_hwnd).strip()
+                if text:
+                    texts.append(text)
+            return True
+
+        user32.EnumChildWindows(hwnd, WNDENUMPROC(child), 0)
+        return "%s: %s" % (window_text(hwnd), " | ".join(texts))
+    return None
+
+
+def main_window(pid):
+    best, area = None, 0
+    for hwnd in windows_of(pid):
+        if class_name(hwnd) == "#32770":
+            continue
+        rect = wintypes.RECT()
+        user32.GetWindowRect(hwnd, ctypes.byref(rect))
+        size = (rect.right - rect.left) * (rect.bottom - rect.top)
+        if size > area:
+            best, area = hwnd, size
+    return best
+
+
+def capture(hwnd, path):
+    """Copy the window's screen area into a PNG. Returns a coarse fingerprint
+    (a downsampled grey image) for motion checks, or None."""
+    rect = wintypes.RECT()
+    if hwnd is None or not user32.GetWindowRect(hwnd, ctypes.byref(rect)):
+        return None
+    x, y = rect.left, rect.top
+    width, height = rect.right - rect.left, rect.bottom - rect.top
+    if width <= 0 or height <= 0:
+        return None
+    screen = user32.GetDC(None)
+    memory = gdi32.CreateCompatibleDC(screen)
+    bitmap = gdi32.CreateCompatibleBitmap(screen, width, height)
+    old = gdi32.SelectObject(memory, bitmap)
+    gdi32.BitBlt(memory, 0, 0, width, height, screen, x, y, 0x00CC0020 | 0x40000000)  # SRCCOPY | CAPTUREBLT
+    header = struct.pack("<IiiHHIIiiII", 40, width, -height, 1, 32, 0, 0, 0, 0, 0, 0)
+    info = ctypes.create_string_buffer(header + b"\0" * 16)
+    pixels = ctypes.create_string_buffer(width * height * 4)
+    gdi32.GetDIBits(memory, bitmap, 0, height, pixels, info, 0)
+    gdi32.SelectObject(memory, old)
+    gdi32.DeleteObject(bitmap)
+    gdi32.DeleteDC(memory)
+    user32.ReleaseDC(None, screen)
+    raw = pixels.raw
+    rows = []
+    for row in range(height):
+        line = raw[row * width * 4:(row + 1) * width * 4]
+        rgb = bytearray(width * 3)
+        rgb[0::3] = line[2::4]
+        rgb[1::3] = line[1::4]
+        rgb[2::3] = line[0::4]
+        rows.append(b"\0" + bytes(rgb))
+
+    def chunk(kind, data):
+        body = kind + data
+        return struct.pack(">I", len(data)) + body + struct.pack(">I", zlib.crc32(body) & 0xFFFFFFFF)
+
+    with open(path, "wb") as f:
+        f.write(b"\x89PNG\r\n\x1a\n")
+        f.write(chunk(b"IHDR", struct.pack(">IIBBBBB", width, height, 8, 2, 0, 0, 0)))
+        f.write(chunk(b"IDAT", zlib.compress(b"".join(rows), 6)))
+        f.write(chunk(b"IEND", b""))
+    fingerprint = []
+    for gy in range(16):
+        for gx in range(16):
+            offset = ((gy * height // 16) * width + gx * width // 16) * 4
+            fingerprint.append(sum(raw[offset:offset + 3]) // 3)
+    return fingerprint
+
+
+def name_stack(log_path):
+    """Run resolve_stack.py on a log file and return its lines."""
+    result = subprocess.run([sys.executable, os.path.join(os.path.dirname(__file__), "resolve_stack.py"), log_path],
+                            capture_output=True, text=True, errors="replace")
+    return result.stdout.rstrip().splitlines()
+
+
+def read(process, address, size):
+    buffer = ctypes.create_string_buffer(size)
+    done = ctypes.c_size_t()
+    if not kernel32.ReadProcessMemory(process, ctypes.c_void_p(address), buffer, size, ctypes.byref(done)):
+        return b""
+    return buffer.raw[:done.value]
+
+
+def record_crash(process, tid, info, first_chance, address, log):
+    thread = kernel32.OpenThread(0x1FFFFF, False, tid)
+    context = ctypes.create_string_buffer(WOW64_CONTEXT_SIZE)
+    struct.pack_into("<I", context, 0, WOW64_CONTEXT_FULL)
+    kernel32.Wow64GetThreadContext(thread, context)
+    names = ["edi", "esi", "ebx", "edx", "ecx", "eax", "ebp", "eip", "cs", "eflags", "esp"]
+    registers = dict(zip(names, struct.unpack_from("<11I", context, REGISTERS_OFFSET)))
+    stack = read(process, registers["esp"], 0x400)
+    words = [struct.unpack_from("<I", stack, i)[0] for i in range(0, len(stack) - 3, 4)]
+    trail = [registers["eip"]] + [w for w in words if CODE_START <= w < CODE_END]
+    with open(log, "w") as f:
+        f.write("Access violation (%s 0x%08x, first chance %d) at 0x%08x\n"
+                % ("write" if info[0] else "read", info[1], first_chance, address))
+        f.write(" ".join("%s=%08x" % (n, registers[n]) for n in names if n not in ("cs", "eflags")) + "\n")
+        f.write("stack: " + " ".join("%08x" % w for w in trail[:40]) + "\n")
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument("--seconds", type=float, default=85.0, help="give up after this long (default 85)")
+    parser.add_argument("--shots", default="10,30,60", help="screenshot times in seconds, comma separated")
+    parser.add_argument("--name", default="run", help="prefix for screenshot files")
+    parser.add_argument("--out", default=os.path.join(os.environ.get("TEMP", "."), "lr2-test"),
+                        help="folder for screenshots and the crash log (default %%TEMP%%\\lr2-test)")
+    parser.add_argument("--isolate", help="use this folder as the game's TMP/TEMP (default: the normal TEMP)")
+    parser.add_argument("--keep", action="store_true", help="leave the game running at the end")
+    args = parser.parse_args()
+    try:
+        ctypes.windll.shcore.SetProcessDpiAwareness(2)
+    except OSError:
+        pass
+
+    if find_game_pid() is not None:
+        print("outcome: refused (the game is already running; only one copy can run)")
+        return 1
+    temp_dir = os.path.abspath(args.isolate) if args.isolate else os.environ.get("TEMP", ".")
+    os.makedirs(temp_dir, exist_ok=True)
+    os.makedirs(args.out, exist_ok=True)
+    guard_log = os.path.join(temp_dir, "lr2-unfinished.log")
+    crash_log = os.path.join(args.out, "lr2-crash.log")
+    for stale in (guard_log, crash_log, os.path.join(temp_dir, "lr2-exit.txt")):
+        if os.path.exists(stale):
+            os.remove(stale)
+    shot_times = sorted(float(t) for t in args.shots.split(",") if t.strip())
+
+    started = time.time()
+    launch(temp_dir)
+    pid = None
+    while pid is None and time.time() - started < 30:
+        time.sleep(0.2)
+        pid = find_game_pid()
+    if pid is None:
+        print("outcome: no-start (the game process did not appear within 30 s)")
+        return 1
+    if not kernel32.DebugActiveProcess(pid):
+        print("outcome: no-attach (debugger attach failed: %d)" % ctypes.get_last_error())
+        return 1
+    kernel32.DebugSetProcessKillOnExit(False)
+    process = kernel32.OpenProcess(0x1F0FFF, False, pid)
+
+    outcome, detail = "timeout", ""
+    shots, fingerprints = [], []
+    focused = False
+    event = ctypes.create_string_buffer(256)
+    attached = True
+    while True:
+        elapsed = time.time() - started
+        if elapsed >= args.seconds:
+            break
+        if not focused:
+            hwnd = main_window(pid)
+            if hwnd:
+                user32.ShowWindow(hwnd, 9)
+                focused = bool(user32.SetForegroundWindow(hwnd))
+        while shot_times and elapsed >= shot_times[0]:
+            when = shot_times.pop(0)
+            path = os.path.join(args.out, "%s-%03ds.png" % (args.name, when))
+            fingerprints.append(capture(main_window(pid), path))
+            shots.append(path)
+        if os.path.exists(guard_log) and os.path.getsize(guard_log) > 0:
+            time.sleep(0.3)  # let the guard finish writing its stack line
+            outcome = "guard"
+            break
+        text = dialog_text(pid)
+        if text:
+            outcome, detail = "dialog", text
+            break
+        if kernel32.WaitForDebugEvent(event, 250):
+            code, event_pid, tid = struct.unpack_from("<III", event, 0)
+            status = DBG_CONTINUE
+            if code == EXCEPTION_DEBUG_EVENT:
+                exception, _, _, address = struct.unpack_from("<IIQQ", event, 16)
+                first_chance = struct.unpack_from("<I", event, 168)[0]
+                info = struct.unpack_from("<QQ", event, 48)
+                if exception == ACCESS_VIOLATION and CODE_START <= address < CODE_END:
+                    record_crash(process, tid, info, first_chance, address, crash_log)
+                    outcome = "crash"
+                    kernel32.ContinueDebugEvent(event_pid, tid, DBG_CONTINUE)
+                    break
+                if exception not in (0x80000003, 0x4000001F):
+                    status = DBG_EXCEPTION_NOT_HANDLED
+            elif code == EXIT_PROCESS_DEBUG_EVENT:
+                outcome = "exit"
+                detail = "code %d" % struct.unpack_from("<I", event, 16)[0]
+                kernel32.ContinueDebugEvent(event_pid, tid, status)
+                attached = False
+                break
+            kernel32.ContinueDebugEvent(event_pid, tid, status)
+
+    elapsed = time.time() - started
+    if outcome != "exit":
+        path = os.path.join(args.out, "%s-end.png" % args.name)
+        fingerprints.append(capture(main_window(pid), path))
+        shots.append(path)
+    if attached:
+        if args.keep and outcome not in ("crash",):
+            kernel32.DebugActiveProcessStop(pid)
+        else:
+            kernel32.TerminateProcess(process, 1)
+            kernel32.DebugActiveProcessStop(pid)
+
+    print("outcome: %s after %.0f s%s" % (outcome, elapsed, (" (" + detail + ")") if detail else ""))
+    if outcome == "guard":
+        with open(guard_log, errors="replace") as f:
+            print("  " + f.readline().strip())
+        for line in name_stack(guard_log)[:12]:
+            print("  " + line)
+    elif outcome == "crash":
+        for line in name_stack(crash_log)[:14]:
+            print("  " + line)
+    valid = [f for f in fingerprints if f]
+    if len(valid) >= 2:
+        moving = any(sum(abs(a - b) for a, b in zip(valid[i], valid[i + 1])) > 256 for i in range(len(valid) - 1))
+        print("picture changing between shots: %s" % ("yes" if moving else "no (possibly frozen)"))
+    for path in shots:
+        if os.path.exists(path):
+            print("screenshot: " + path)
+    return 0 if outcome in ("timeout",) or (outcome == "exit" and detail == "code 0") else 1
+
+
+if __name__ == "__main__":
+    sys.exit(main())
