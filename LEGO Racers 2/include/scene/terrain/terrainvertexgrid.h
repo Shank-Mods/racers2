@@ -7,8 +7,8 @@
 struct TerrainVertex {
 	LegoU16 m_height; // 0x00
 	LegoU8 m_unk0x02[5 - 2];
-	LegoU8 m_flags; // 0x05
-	LegoU8 m_unk0x06[8 - 6];
+	LegoU8 m_flags;         // 0x05
+	LegoU8 m_unk0x06[8 - 6]; // 0x06, as a word: 4 bits of weight per texture layer (layer 0 lowest)
 };
 
 DECOMP_SIZE_ASSERT(TerrainVertex, 8);

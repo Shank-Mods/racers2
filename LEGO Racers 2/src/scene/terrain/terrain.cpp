@@ -45,7 +45,7 @@ LegoBool32 Terrain::GetCellVertices(LegoS32 p_column, LegoS32 p_row, Vector3* p_
 	else {
 		p_column -= tile->m_column;
 		p_row -= tile->m_row;
-		TerrainVertexGrid* grid = &tile->m_vertexGrid;
+		TerrainVertexGrid* grid = &tile->m_vertexGrids[0];
 		grid->SelectEdges(&g_terrainCellEdges);
 		vertex00 = &grid->m_vertices[grid->m_columns * p_row + p_column];
 		vertex10 = vertex00 + 1;
@@ -96,7 +96,7 @@ Vector3* Terrain::GetMaximumBounds(Vector3* p_result) const
 TerrainVertex* Terrain::GetVertex(LegoS32 p_column, LegoS32 p_row) const
 {
 	TerrainTile* tile = GetTile(p_column, p_row);
-	TerrainVertexGrid* grid = &tile->m_vertexGrid;
+	TerrainVertexGrid* grid = &tile->m_vertexGrids[0];
 	LegoS32 column = p_column - tile->m_column;
 	LegoS32 row = p_row - tile->m_row;
 	grid->SelectEdges(&g_terrainLookupEdges);

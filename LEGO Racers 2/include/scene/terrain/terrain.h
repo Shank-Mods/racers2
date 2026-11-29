@@ -5,18 +5,27 @@
 #include "scene/terrain/terrainvertexgrid.h"
 #include "types.h"
 
+#include <stddef.h>
+
 struct CollisionSimpleTriangles;
+class TerrainVisibilityContext;
 
 struct TerrainTile {
-	LegoU8 m_unk0x00[0x0c];
-	LegoS16 m_column; // 0x0c
-	LegoS16 m_row;    // 0x0e
-	LegoFloat m_corners[8][4]; // 0x10, bounding box corners (x, y, z, unused)
-	TerrainVertexGrid m_vertexGrid; // 0x90
-	LegoU8 m_unk0xb0[0x120 - 0xb0];
+	Vector3 m_center;                  // 0x00
+	LegoS16 m_column;                  // 0x0c
+	LegoS16 m_row;                     // 0x0e
+	LegoFloat m_corners[8][4];         // 0x10, bounding box corners (x, y, z, unused)
+	TerrainVertexGrid m_vertexGrids[4]; // 0x90, one per detail level
+	LegoU8 m_unk0x110[0x118 - 0x110];
+	LegoS8 m_layerTextures[4]; // 0x118, indexes into the terrain's layer textures
+	LegoS8 m_level;            // 0x11c, detail level drawn this frame (-1: hidden)
+	LegoU8 m_unk0x11d;
+	LegoS8 m_topology; // 0x11e, bit 0: same textures as the tile before it in the draw order; the rest: the finest level
+	LegoS8 m_layerCount; // 0x11f
 };
 
 DECOMP_SIZE_ASSERT(TerrainTile, 0x120);
+DECOMP_STATIC_ASSERT(offsetof(TerrainTile, m_layerTextures) == 0x118);
 
 class Terrain {
 public:
@@ -58,8 +67,9 @@ public:
 		Vector3* p_worldNormal
 	) const;
 
-	LegoU8 m_unk0x00[0x138];
-	Vector3 m_scale;           // 0x138
+	LegoU8 m_unk0x00[0x134];
+	LegoS32 m_textureLayerCount; // 0x134
+	Vector3 m_scale;             // 0x138
 	LegoFloat m_inverseScaleX; // 0x144
 	LegoFloat m_unk0x148;
 	LegoFloat m_inverseScaleZ; // 0x14c
@@ -77,8 +87,27 @@ public:
 	LegoS32 m_tileColumnSpan; // 0x1c8
 	LegoS32 m_tileRowSpan;    // 0x1cc
 	TerrainTile* m_tiles;     // 0x1d0
+	LegoS32 m_detailLevels;   // 0x1d4
+	LegoFloat m_detailDistances[5]; // 0x1d8, squared view distance below which a tile drops to the next finer level
+	LegoFloat m_boundsBottom;       // 0x1ec, -half the largest tile size
+	LegoU8 m_unk0x1f0[0x49f8 - 0x1f0];
+	LegoFloat m_textureBounds[4]; // 0x49f8, x and z minimum, then maximum
+	LegoU8 m_unk0x4a08[0x4a18 - 0x4a08];
+	LegoS32 m_layerTextures[16]; // 0x4a18
+	LegoS32 m_rockTexture;       // 0x4a58
+	LegoU8 m_unk0x4a5c[4];
+	LegoU8 m_ambientColor[4]; // 0x4a60, red, green, blue
+	LegoU8 m_unk0x4a64[0x4a7c - 0x4a64];
+	TerrainTile** m_tileOrder; // 0x4a7c, the tiles in draw order
+	void* m_collisionModel;    // 0x4a80
+	TerrainVisibilityContext* m_occlusion;      // 0x4a84
 
-	// Partial layout; no complete object size is claimed.
+	// Partial layout; no complete object size is claimed (see TerrainObject).
 };
+
+DECOMP_STATIC_ASSERT(offsetof(Terrain, m_detailLevels) == 0x1d4);
+DECOMP_STATIC_ASSERT(offsetof(Terrain, m_textureBounds) == 0x49f8);
+DECOMP_STATIC_ASSERT(offsetof(Terrain, m_ambientColor) == 0x4a60);
+DECOMP_STATIC_ASSERT(offsetof(Terrain, m_occlusion) == 0x4a84);
 
 #endif // LR2_TERRAIN_H

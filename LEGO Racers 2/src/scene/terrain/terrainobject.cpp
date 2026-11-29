@@ -658,7 +658,7 @@ void __fastcall ShutDownTerrain(GameObject* p_object, void*)
 		terrain->DrawRecord(0)->m_indexBuffer = NULL;
 
 		// The first tile's pointers are the starts of the shared blocks.
-		TerrainVertexGrid* grids = &terrain->m_tiles->m_vertexGrid;
+		TerrainVertexGrid* grids = terrain->m_tiles->m_vertexGrids;
 		for (LegoS32 edgeLevel = terrain->m_edgeLevels - 1; edgeLevel >= 0; edgeLevel--) {
 			GetMemoryHeap()->Free((void*) grids[edgeLevel].m_edgeHeights);
 		}
@@ -836,7 +836,7 @@ void TerrainObject::CreateMip4Accels(WinFile* p_file)
 					TerrainVertexGrid* grid;
 					for (;;) {
 						tile = AsTerrain()->GetGridTile(tileColumn, tileRow);
-						grid = &(&tile->m_vertexGrid)[3];
+						grid = &tile->m_vertexGrids[3];
 						LegoBool32 settled = TRUE;
 						if (localColumn >= grid->m_columns) {
 							localColumn += 1 - grid->m_columns;

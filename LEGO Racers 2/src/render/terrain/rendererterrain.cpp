@@ -1,5 +1,9 @@
 #include "render/terrain/rendererterrain.h"
 
+#include "core/application/application.h"
+#include "game/objects/gameobjectrenderprep.h"
+#include "render/core/rendererconstructiondispatch.h"
+#include "scene/terrain/terrain.h"
 #include "math/matrix3.h"
 #include "render/core/renderer.h"
 #include "scene/terrain/terrainvertexgrid.h"
@@ -33,6 +37,28 @@ DECOMP_SIZE_ASSERT(TerrainStreamScaleState, 0x38);
 // streams a grid. Retail stores these as a zero-initialized BSS block.
 // GLOBAL: LEGORACERS2 0x006e4518
 static TerrainStreamScaleState g_terrainStreamScaleState;
+
+// The vertex colour of each 4-bit layer weight, for the layers after the
+// first (the same values as g_terrainColorByFlags).
+// GLOBAL: LEGORACERS2 0x0054b07c
+static const LegoU32 g_terrainLayerColors[16] = {
+	0xff000000,
+	0xff101010,
+	0xff202020,
+	0xff303030,
+	0xff404040,
+	0xff505050,
+	0xff606060,
+	0xff707070,
+	0xff808080,
+	0xff909090,
+	0xffa0a0a0,
+	0xffb0b0b0,
+	0xffc0c0c0,
+	0xffd0d0d0,
+	0xffe0e0e0,
+	0xfff0f0f0
+};
 
 // Sixteen grayscale terrain colors selected by the low four flag bits.
 // GLOBAL: LEGORACERS2 0x0054b0bc
@@ -394,169 +420,372 @@ void UpdateTerrainGridEdgeSelections(Terrain* p_terrain)
 	}
 }
 
+// Selects a terrain vertex stream and its vertex shader (retail writes this
+// out at each use; the shader is only checked when the stream changes).
+static void SelectTerrainStream(
+	DisplayRenderer* p_renderer,
+	IDirect3DVertexBuffer8* p_buffer,
+	LegoU32 p_stride,
+	LegoU32 p_shader
+)
+{
+	if (p_buffer == NULL) {
+		p_renderer->m_cachedStreamBuffer = NULL;
+	}
+	else if (p_renderer->m_cachedStreamBuffer != p_buffer) {
+		p_renderer->m_cachedStreamBuffer = p_buffer;
+		p_renderer->m_device->SetStreamSource(0, p_buffer, p_stride);
+	}
+	else {
+		return;
+	}
+	if (p_renderer->m_cachedVertexShader != p_shader) {
+		p_renderer->m_cachedVertexShader = p_shader;
+		p_renderer->m_device->SetVertexShader(p_shader);
+	}
+}
+
+// Sets texture stage 0 to a terrain layer's texture (retail writes this out
+// at each use).
+static void BindTerrainLayerTexture(DisplayRenderer* p_renderer, LegoS32 p_texture)
+{
+	LegoU32 textureIndex = p_renderer->m_textureIndexMap[p_texture];
+	if (p_renderer->m_cachedTextureHandles[0] != textureIndex) {
+		p_renderer->m_cachedTextureHandles[0] = textureIndex;
+		p_renderer->m_device->SetTexture(0, p_renderer->m_textureRecords[textureIndex].m_texture);
+	}
+}
+
+// Draws the ground. Each visible tile gets a detail level from its view
+// distance; then the tiles are taken in the terrain's draw order and batched
+// (up to 32 tiles that share their texture layers). A batch is streamed once
+// and drawn once per texture layer: the first layer opaque, each further
+// layer blended over it, its vertex colours (or, without hardware vertex
+// processing, alphas) set from that layer's 4-bit weights.
 // STUB: LEGORACERS2 0x004ea690
 void DisplayRenderer::DrawTerrain(Terrain* p_terrain)
 {
-	LegoU8* terrainBytes = (LegoU8*) p_terrain;
+	const RendererMainDispatch* dispatch = (const RendererMainDispatch*) m_vtable;
+	LegoU32 lights[4];
+	lights[0] = 0xffffffff;
+	lights[1] = 0;
+	lights[2] = 0;
+	lights[3] = 0;
 	LegoFloat savedAmbient[4];
 	memcpy(savedAmbient, m_ambientColorFloats, sizeof(savedAmbient));
+	LegoFloat terrainColor[4];
+	terrainColor[0] = p_terrain->m_ambientColor[0] * (1.0f / 255.0f);
+	terrainColor[1] = p_terrain->m_ambientColor[1] * (1.0f / 255.0f);
+	terrainColor[2] = p_terrain->m_ambientColor[2] * (1.0f / 255.0f);
+	terrainColor[3] = 1.0f;
 
-	LegoU32* transformObject = *(LegoU32**) (terrainBytes + 0x54);
-	void** transformVtable = *(void***) transformObject;
+	// The terrain's own transform (its lifecycle's slots +0x14 and +0x18).
+	LegoU8* terrainBytes = (LegoU8*) p_terrain;
 	typedef void*(__fastcall * GetTransformValue)(void*, void*);
-	void* firstTransform = ((GetTransformValue) transformVtable[0x14 / 4])(transformObject, NULL);
-	transformObject = *(LegoU32**) (terrainBytes + 0x54);
-	transformVtable = *(void***) transformObject;
-	void* secondTransform = ((GetTransformValue) transformVtable[0x18 / 4])(transformObject, NULL);
-	typedef void(__fastcall * SetTerrainTransform)(DisplayRenderer*, void*, void*, void*);
-	((SetTerrainTransform) * (void**) ((LegoU8*) m_vtable + 0x30))(this, NULL, secondTransform, firstTransform);
-	typedef void(__fastcall * RendererAction)(DisplayRenderer*, void*);
-	((RendererAction) * (void**) ((LegoU8*) m_vtable + 0x68))(this, NULL);
+	void* transformObject = *(void**) (terrainBytes + 0x54);
+	const Vector3* position = (const Vector3*) ((GetTransformValue) (*(void***) transformObject)[0x14 / 4])(transformObject, NULL);
+	transformObject = *(void**) (terrainBytes + 0x54);
+	const Matrix3* rotation = (const Matrix3*) ((GetTransformValue) (*(void***) transformObject)[0x18 / 4])(transformObject, NULL);
+	dispatch->m_setWorldMatrix(this, NULL, rotation, position);
+	dispatch->m_updateTransformCache(this, NULL);
 
 	ApplyAuxiliaryMaterial(m_streamResourceId);
-	LegoFloat terrainColor[4];
-	const LegoU8* colorSource = terrainBytes + 0x4a60;
-	for (LegoS32 channel = 0; channel < 3; channel++) {
-		terrainColor[channel] = colorSource[channel] * (1.0f / 255.0f);
-	}
-	terrainColor[3] = 1.0f;
 	SetAmbientColorFloats(terrainColor);
-	m_vtable->m_setDepthState(this, NULL, 1);
+	dispatch->m_setDepthState(this, NULL, 1);
 	SetCachedRenderState((D3DRENDERSTATETYPE) 0x93, 1);
 	SetCachedRenderState((D3DRENDERSTATETYPE) 0x91, 1);
 	SetCachedRenderState((D3DRENDERSTATETYPE) 0x8d, 1);
 
-	if (m_normalVertexBuffer == NULL) {
-		m_cachedStreamBuffer = NULL;
-		if (m_cachedVertexShader != 0x152) {
-			m_cachedVertexShader = 0x152;
-			m_device->SetVertexShader(0x152);
-		}
-	}
-	else if (m_cachedStreamBuffer != m_normalVertexBuffer) {
-		m_cachedStreamBuffer = m_normalVertexBuffer;
-		m_device->SetStreamSource(0, m_normalVertexBuffer, 0x24);
-		if (m_cachedVertexShader != 0x152) {
-			m_cachedVertexShader = 0x152;
-			m_device->SetVertexShader(0x152);
-		}
-	}
+	SelectTerrainStream(this, m_normalVertexBuffer, sizeof(TerrainStreamVertex), 0x152);
+	m_device->SetIndices(m_streamingIndexBuffer->GetDeviceBuffer(), 0);
+	BindMappedTexture(-1);
 	for (LegoU32 stage = 0; stage < 8; stage++) {
-		SetCachedTextureStageState(stage, (D3DTEXTURESTAGESTATETYPE) 0x0d, 1);
-		SetCachedTextureStageState(stage, (D3DTEXTURESTAGESTATETYPE) 0x0e, 1);
+		SetCachedTextureStageState(stage, D3DTSS_ADDRESSU, D3DTADDRESS_WRAP);
+		SetCachedTextureStageState(stage, D3DTSS_ADDRESSV, D3DTADDRESS_WRAP);
 	}
 
-	LegoBool32 hardwareVertexProcessing = m_vtable->m_usesHardwareVertexProcessing(this, NULL) == 1;
-	if (!hardwareVertexProcessing) {
+	// Lights within 1000 units of the camera.
+	LegoU8* camera = (LegoU8*) g_unk0x00679ef0;
+	void* cameraPosition = camera + 0x58;
+	const Vector3* eye = (const Vector3*) ((GetTransformValue) (*(void***) cameraPosition)[0x14 / 4])(cameraPosition, NULL);
+	dispatch->m_selectLights(this, NULL, eye, 1000.0f, 0, lights);
+
+	if (dispatch->m_usesHardwareVertexProcessing(this, NULL) == FALSE) {
 		LegoFloat intensity = GetMaximumDirectionalLightIntensity();
+		LegoFloat color[4];
+		color[0] = 1.0f;
+		color[1] = 1.0f;
+		color[2] = 1.0f;
+		color[3] = 1.0f;
 		RendererAuxiliaryResourceRecord* auxiliary = GetAuxiliaryResource(m_streamResourceId);
-		LegoFloat scale = intensity > 1.0f ? intensity : 1.0f;
-		auxiliary->m_color1[0] = scale;
-		auxiliary->m_color1[1] = scale;
-		auxiliary->m_color1[2] = scale;
-		auxiliary->m_color1[3] = scale;
+		if (intensity > 1.0f) {
+			color[0] = intensity;
+			color[1] = intensity;
+			color[2] = intensity;
+			color[3] = intensity;
+		}
+		auxiliary->m_color1[0] = color[0];
+		auxiliary->m_color1[1] = color[1];
+		auxiliary->m_color1[2] = color[2];
+		auxiliary->m_color1[3] = color[3];
 	}
 
 	TerrainStreamScaleState& stream = g_terrainStreamScaleState;
 	stream.m_worldScaleX = p_terrain->m_scale.m_x;
+	stream.m_unk0x0c = 0.0f;
 	stream.m_worldScaleY = p_terrain->m_scale.m_y;
 	stream.m_worldScaleZ = p_terrain->m_scale.m_z;
-	stream.m_unk0x0c = 0.0f;
-	stream.m_textureScaleX = 1.0f / (LegoFloat) (p_terrain->m_columns - 1);
-	stream.m_textureScaleZ = 1.0f / (LegoFloat) (p_terrain->m_rows - 1);
 	stream.m_unk0x18 = 0.0f;
 	stream.m_unk0x1c = 0.0f;
+	stream.m_textureScaleX = 1.0f / (LegoFloat) (p_terrain->m_tileColumnSpan - 1);
+	stream.m_textureScaleZ = 1.0f / (LegoFloat) (p_terrain->m_tileRowSpan - 1);
+	stream.m_textureScaleX = (p_terrain->m_textureBounds[2] - p_terrain->m_textureBounds[0]) * stream.m_textureScaleX;
 	stream.m_normalScaleX = 1.0f / 127.0f;
 	stream.m_normalScaleY = 1.0f / 127.0f;
 	stream.m_normalScaleZ = 1.0f / 127.0f;
 	stream.m_unk0x2c = 0.0f;
+	stream.m_textureScaleZ = (p_terrain->m_textureBounds[3] - p_terrain->m_textureBounds[1]) * stream.m_textureScaleZ;
 
+	// Pick each tile's detail level. Tiles behind the camera or hidden by
+	// the occlusion data are not drawn (level -1).
+	LegoS32 indexCapacity = m_streamingIndexBuffer->m_count;
+	TerrainTile* tile = p_terrain->m_tiles;
+	LegoFloat depthBias = m_transform0x67c._43 - p_terrain->m_boundsBottom;
+	LegoS32 topLevel = p_terrain->m_detailLevels - 1;
+	TerrainVisibilityContext* visibility = p_terrain->m_occlusion;
+	LegoS32 levelBias = 0;
+	LegoS32 visibleTiles = 0;
 	UpdateTerrainLodMetrics(p_terrain);
-	TerrainVisibilityContext* visibility = *(TerrainVisibilityContext**) (terrainBytes + 0x4a84);
-	LegoS32 visibilityShift = *(LegoS32*) ((LegoU8*) visibility + 0xf0);
-	LegoS32 visibilityMask = *(LegoS32*) ((LegoU8*) visibility + 0xec);
-	LegoS32 maximumLevel = *(LegoS32*) (terrainBytes + 0x1d4);
-	LegoS32 tileCount = *(LegoS32*) (terrainBytes + 0x1c4);
-	LegoFloat* lodThresholds = (LegoFloat*) (terrainBytes + 0x1dc);
-	TerrainTile* tiles = p_terrain->m_tiles;
-	typedef void(__fastcall * ProjectTerrainTile)(DisplayRenderer*, void*, TerrainTile*, Vector3*);
-	ProjectTerrainTile projectTile = *(ProjectTerrainTile*) ((LegoU8*) m_vtable + 0x5c);
-	LegoS32 activeTileCount = 0;
-	for (LegoS32 tileIndex = 0; tileIndex < tileCount; tileIndex++) {
-		TerrainTile* tile = &tiles[tileIndex];
-		LegoU32 cellState = visibility->GetCellState(tileIndex >> (visibilityShift & 0x1f), tileIndex & visibilityMask);
-		Vector3 projected;
-		projectTile(this, NULL, tile, &projected);
-		LegoFloat distanceSquared =
-			projected.m_x * projected.m_x + projected.m_y * projected.m_y + projected.m_z * projected.m_z;
-		LegoS32 level = maximumLevel - 1;
-		while (level > 0 && distanceSquared < lodThresholds[level]) {
-			level--;
-		}
-		LegoS32 topologyLimit = (LegoS8) * ((LegoU8*) tile + 0x11e) >> 1;
-		if (topologyLimit < level) {
-			level = topologyLimit;
-		}
-		if ((cellState & 7) != 0 || projected.m_z < 0.0f || level < 0) {
-			*((LegoS8*) ((LegoU8*) tile + 0x11c)) = -1;
-		}
-		else {
-			*((LegoS8*) ((LegoU8*) tile + 0x11c)) = (LegoS8) level;
-			activeTileCount++;
-		}
+	if (m_unk0x4d0 <= 3) {
+		// Low detail: one level coarser, and smaller index batches.
+		topLevel--;
+		indexCapacity >>= 3;
+		levelBias = 1;
 	}
-	if (activeTileCount > 0) {
+	LegoS32 tileIndex;
+	for (tileIndex = 0; tileIndex < p_terrain->m_tileCount; tileIndex++, tile++) {
+		LegoFloat depth = tile->m_center.m_x * m_transform0x67c._13 + tile->m_center.m_y * m_transform0x67c._23 +
+						  tile->m_center.m_z * m_transform0x67c._33 + depthBias;
+		if ((*(LegoU32*) &depth & 0x80000000) != 0 ||
+			(visibility->GetCellState(
+				 tileIndex >> (*(LegoS32*) ((LegoU8*) visibility + 0xf0) & 0x1f),
+				 tileIndex & *(LegoS32*) ((LegoU8*) visibility + 0xec)
+			 ) &
+			 7) != 0) {
+			tile->m_level = -1;
+			continue;
+		}
+		LegoS32 level = topLevel;
+		const LegoFloat* distance = &p_terrain->m_detailDistances[topLevel];
+		Vector3 projected;
+		dispatch->m_transformStaticWorldView(&tile->m_center, &projected);
+		LegoFloat distanceSquared =
+			projected.m_y * projected.m_y + projected.m_z * projected.m_z + projected.m_x * projected.m_x;
+		if (distanceSquared < *distance) {
+			do {
+				level--;
+				distance--;
+			} while (level > 0 && distanceSquared < *distance);
+		}
+		LegoS8 chosen = (LegoS8) (levelBias + level);
+		LegoS8 finest = tile->m_topology >> 1;
+		if (chosen >= finest) {
+			chosen = finest;
+		}
+		tile->m_level = chosen;
+		visibleTiles++;
+	}
+	if (visibleTiles > 0) {
 		UpdateTerrainGridEdgeSelections(p_terrain);
+		LegoS32 tileCount = p_terrain->m_tileCount;
 		LegoS32 halfColumns = p_terrain->m_columns >> 1;
 		LegoS32 halfRows = p_terrain->m_rows >> 1;
-		for (LegoS32 tileIndex = 0; tileIndex < tileCount; tileIndex++) {
-			TerrainTile* tile = &tiles[tileIndex];
-			LegoS32 level = (LegoS8) * ((LegoU8*) tile + 0x11c);
-			if (level < 0) {
-				continue;
+		LegoS32 vertexLimit = m_vertexBufferCapacity - 17 * 17;
+		TerrainTile** order = p_terrain->m_tileOrder;
+		LegoS32 textures[16];
+		if (p_terrain->m_textureLayerCount > 0) {
+			memcpy(textures, p_terrain->m_layerTextures, p_terrain->m_textureLayerCount * sizeof(LegoS32));
+		}
+
+		TerrainTile* batch[32];
+		LegoS32 batchCount = 0;
+		LegoS32 batchVertices = 0;
+		LegoU32 indexCount = 0;
+		LegoU32 vertexCount = 0;
+		LegoS32 run = -1; // -1: open; 0: the next visible tile starts a new batch
+		for (tileIndex = 0; tileIndex <= tileCount; tileIndex++, order++) {
+			TerrainTile* current = NULL;
+			if (tileIndex < tileCount) {
+				current = *order;
+				if (current->m_level < 0) {
+					run &= (current->m_topology & 1) != 0 ? -1 : 0;
+					continue;
+				}
+				if (run == -1) {
+					run = (current->m_topology & 1) != 0 ? -1 : 0;
+				}
+				if (run != 0 && batchCount != 32 && batchVertices <= vertexLimit) {
+					batch[batchCount++] = current;
+					batchVertices += current->m_vertexGrids[current->m_level].m_rows *
+									 current->m_vertexGrids[current->m_level].m_columns;
+					continue;
+				}
 			}
-			TerrainVertexGrid* grid = GetTerrainGrid(tile, level);
-			LegoS32 vertexCount = grid->m_columns * grid->m_rows;
-			LegoS32 indexCapacity = (grid->m_rows - 1) * (grid->m_columns * 2 + 1) + 8;
-			LegoU8* vertexData = NULL;
-			IDirect3DVertexBuffer8* vertexBuffer =
-				hardwareVertexProcessing ? m_normalVertexBuffer : m_transformedVertexBuffer;
-			if (vertexBuffer->Lock(0, vertexCount * sizeof(TerrainStreamVertex), &vertexData, 0x2000) != D3D_OK) {
-				continue;
+
+			if (batchCount > 0) {
+				DrawTerrainBatch(
+					batch,
+					batchCount,
+					batchVertices,
+					textures,
+					indexCapacity,
+					halfColumns,
+					halfRows,
+					&indexCount,
+					&vertexCount
+				);
+				batchCount = 0;
+				batchVertices = 0;
+				vertexCount = 0;
+				indexCount = 0;
 			}
-			if (!m_streamingIndexBuffer->Lock(0, indexCapacity, 1)) {
-				vertexBuffer->Unlock();
-				continue;
+			run = -1;
+			if (current != NULL) {
+				batch[batchCount++] = current;
+				batchVertices +=
+					current->m_vertexGrids[current->m_level].m_rows * current->m_vertexGrids[current->m_level].m_columns;
 			}
-			LegoS32 halfTileColumns = *(LegoS16*) ((LegoU8*) tile + 0x0c) - halfColumns;
-			LegoS32 halfTileRows = *(LegoS16*) ((LegoU8*) tile + 0x0e) - halfRows;
-			stream.m_vertexOffsetX = (LegoFloat) halfTileColumns;
-			stream.m_vertexOffsetZ = (LegoFloat) halfTileRows;
-			LegoU8* vertexCursor = vertexData;
-			LegoU32 indexOffset = 0;
-			LegoU32 vertexBase = 0;
-			BuildTerrainGridStream(
-				&vertexCursor,
-				grid,
-				level,
-				&indexOffset,
-				&vertexBase,
-				(LegoS8) * ((LegoU8*) tile + 0x11e) >> 1
-			);
-			m_streamingIndexBuffer->Unlock(1, 1);
-			vertexBuffer->Unlock();
-			m_device->SetStreamSource(0, vertexBuffer, sizeof(TerrainStreamVertex));
-			m_device->SetIndices(m_streamingIndexBuffer->GetDeviceBuffer(), 0);
-			m_device
-				->DrawIndexedPrimitive(D3DPT_TRIANGLESTRIP, 0, vertexBase, 0, indexOffset > 2 ? indexOffset - 2 : 0);
 		}
 	}
 
-	m_vtable->m_action0xc8(this, NULL, 0);
+	dispatch->m_setAlphaBlendMode(this, NULL, 0);
 	SetCachedRenderState((D3DRENDERSTATETYPE) 0x93, 0);
 	SetCachedRenderState((D3DRENDERSTATETYPE) 0x91, 0);
 	SetCachedRenderState((D3DRENDERSTATETYPE) 0x8d, 0);
 	SetAmbientColorFloats(savedAmbient);
+}
+
+// One batch of DrawTerrain (written out in line in retail): streams the
+// tiles, then draws each texture layer.
+// Retail 0x004eacec (inside the inventory entry at 0x004ea690).
+void DisplayRenderer::DrawTerrainBatch(
+	TerrainTile** p_batch,
+	LegoS32 p_count,
+	LegoS32 p_vertices,
+	const LegoS32* p_textures,
+	LegoS32 p_indexCapacity,
+	LegoS32 p_halfColumns,
+	LegoS32 p_halfRows,
+	LegoU32* p_indexCount,
+	LegoU32* p_vertexCount
+)
+{
+	const RendererMainDispatch* dispatch = (const RendererMainDispatch*) m_vtable;
+	TerrainTile** end = p_batch + p_count;
+	TerrainTile** entry;
+	LegoS32 layerCount = p_batch[0]->m_layerCount;
+	if (m_streamingIndexBuffer->Lock(0, p_indexCapacity, 1) != 1) {
+		return;
+	}
+	BindTerrainLayerTexture(this, p_textures[p_batch[0]->m_layerTextures[0]]);
+	LegoU32 normalSize = p_vertices * sizeof(TerrainStreamVertex);
+	LegoU8* vertices;
+	if (m_normalVertexBuffer->Lock(0, normalSize, &vertices, D3DLOCK_DISCARD | D3DLOCK_NOSYSLOCK) == D3D_OK) {
+		LegoU8* cursor = vertices;
+		for (entry = p_batch; entry < end; entry++) {
+			TerrainTile* tile = *entry;
+			g_terrainStreamScaleState.m_vertexOffsetX = (LegoFloat) (tile->m_column - p_halfColumns);
+			g_terrainStreamScaleState.m_vertexOffsetZ = (LegoFloat) (tile->m_row - p_halfRows);
+			BuildTerrainGridStream(
+				&cursor,
+				&tile->m_vertexGrids[tile->m_level],
+				tile->m_level,
+				p_indexCount,
+				p_vertexCount,
+				tile->m_topology >> 1
+			);
+		}
+		m_normalVertexBuffer->Unlock();
+	}
+	m_streamingIndexBuffer->Unlock(1, 1);
+	LegoS32 primitives = (LegoS32) *p_indexCount - 3;
+	if (primitives <= 0) {
+		return;
+	}
+
+	LegoS32 layer;
+	if (dispatch->m_usesHardwareVertexProcessing(this, NULL) == TRUE) {
+		SetCachedRenderState(D3DRS_ALPHABLENDENABLE, FALSE);
+		m_device->DrawIndexedPrimitive(D3DPT_TRIANGLESTRIP, 0, *p_vertexCount, 0, primitives);
+		SetCachedRenderState(D3DRS_ALPHABLENDENABLE, TRUE);
+		for (layer = 1; layer < layerCount; layer++) {
+			BindTerrainLayerTexture(this, p_textures[p_batch[0]->m_layerTextures[layer]]);
+			if (m_normalVertexBuffer->Lock(0, normalSize, &vertices, D3DLOCK_NOSYSLOCK) != D3D_OK) {
+				continue;
+			}
+			TerrainStreamVertex* vertex = (TerrainStreamVertex*) vertices;
+			for (entry = p_batch; entry < end; entry++) {
+				TerrainVertexGrid* grid = &(*entry)->m_vertexGrids[(*entry)->m_level];
+				const TerrainVertex* source = grid->m_vertices;
+				TerrainStreamVertex* gridEnd = vertex + grid->m_rows * grid->m_columns;
+				for (; vertex < gridEnd; vertex++, source++) {
+					vertex->m_diffuse =
+						g_terrainLayerColors[(*(const LegoU16*) source->m_unk0x06 >> (layer * 4)) & 0x0f];
+				}
+			}
+			m_normalVertexBuffer->Unlock();
+			m_device->DrawIndexedPrimitive(D3DPT_TRIANGLESTRIP, 0, *p_vertexCount, 0, primitives);
+		}
+	}
+	else {
+		// Software vertex processing: light the batch into the transformed
+		// buffer once, then rewrite only its alphas per layer.
+		m_device->ProcessVertices(0, 0, *p_vertexCount, m_transformedVertexBuffer, 0);
+		SelectTerrainStream(this, m_transformedVertexBuffer, 0x1c, 0x144);
+		SetCachedRenderState(D3DRS_DESTBLEND, D3DBLEND_ZERO);
+		m_device->DrawIndexedPrimitive(D3DPT_TRIANGLESTRIP, 0, *p_vertexCount, 0, primitives);
+		SetCachedRenderState(D3DRS_DESTBLEND, D3DBLEND_ONE);
+		for (layer = 1; layer < layerCount; layer++) {
+			BindTerrainLayerTexture(this, p_textures[p_batch[0]->m_layerTextures[layer]]);
+			if (m_transformedVertexBuffer->Lock(0, p_vertices * 0x1c, &vertices, D3DLOCK_NOSYSLOCK) != D3D_OK) {
+				continue;
+			}
+			LegoU8* vertex = vertices;
+			for (entry = p_batch; entry < end; entry++) {
+				TerrainVertexGrid* grid = &(*entry)->m_vertexGrids[(*entry)->m_level];
+				const TerrainVertex* source = grid->m_vertices;
+				LegoU8* gridEnd = vertex + grid->m_rows * grid->m_columns * 0x1c;
+				for (; vertex < gridEnd; vertex += 0x1c, source++) {
+					vertex[0x13] = (LegoU8) ((*(const LegoU16*) source->m_unk0x06 >> (layer * 4)) << 4);
+				}
+			}
+			m_transformedVertexBuffer->Unlock();
+			m_device->DrawIndexedPrimitive(D3DPT_TRIANGLESTRIP, 0, *p_vertexCount, 0, primitives);
+		}
+		SelectTerrainStream(this, m_normalVertexBuffer, sizeof(TerrainStreamVertex), 0x152);
+	}
+
+	// The development build's wireframe overlay.
+	Application* application = GetApplication();
+	if (application->m_vtable->m_value0x30(application, NULL) == 0) {
+		return;
+	}
+	SetCachedRenderState(D3DRS_FILLMODE, D3DFILL_WIREFRAME);
+	dispatch->m_setColorOverride(this, NULL, 0xff00ffff);
+	ApplyAuxiliaryMaterial(m_streamResourceId);
+	SetCachedRenderState(D3DRS_ALPHABLENDENABLE, FALSE);
+	if (m_cachedTextureHandles[0] != m_defaultTextureIndex) {
+		m_cachedTextureHandles[0] = m_defaultTextureIndex;
+		m_device->SetTexture(0, m_textureRecords[m_defaultTextureIndex].m_texture);
+	}
+	dispatch->m_setAlphaTestReference(this, NULL, 2);
+	m_device->DrawIndexedPrimitive(D3DPT_TRIANGLESTRIP, 0, *p_vertexCount, 0, primitives);
+	dispatch->m_setAlphaTestReference(this, NULL, 0);
+	dispatch->m_disableColorOverride(this, NULL);
+	ApplyAuxiliaryMaterial(m_streamResourceId);
+	SetCachedRenderState((D3DRENDERSTATETYPE) 0x8d, 1);
+	dispatch->m_setDepthState(this, NULL, 1);
+	SetCachedRenderState(D3DRS_FILLMODE, m_fillMode);
 }
 
 // STUB: LEGORACERS2 0x004eb530
@@ -589,13 +818,14 @@ void DisplayRenderer::BuildTerrainGridStream(
 			LegoS32 normalZ = (LegoS8) sourceVertex->m_unk0x02[2];
 			LegoU16 colorFlags = *(LegoU16*) ((LegoU8*) sourceVertex + 6);
 			TerrainStreamVertex* output = (TerrainStreamVertex*) vertexCursor;
+			// Retail scales x by the z scale as well.
 			output->m_x =
-				(streamColumn + g_terrainStreamScaleState.m_vertexOffsetX) * g_terrainStreamScaleState.m_worldScaleX;
+				(streamColumn + g_terrainStreamScaleState.m_vertexOffsetX) * g_terrainStreamScaleState.m_worldScaleZ;
 			output->m_y = sourceVertex->m_height * g_terrainStreamScaleState.m_worldScaleY;
 			output->m_z = worldZ;
-			output->m_normalX = normalZ * g_terrainStreamScaleState.m_normalScaleZ;
+			output->m_normalX = normalX * g_terrainStreamScaleState.m_normalScaleX;
 			output->m_normalY = normalY * g_terrainStreamScaleState.m_normalScaleY;
-			output->m_normalZ = normalX * g_terrainStreamScaleState.m_normalScaleX;
+			output->m_normalZ = normalZ * g_terrainStreamScaleState.m_normalScaleZ;
 			if (hardwareVertexProcessing) {
 				output->m_diffuse = g_terrainColorByFlags[colorFlags & 0x0f];
 			}
@@ -663,7 +893,7 @@ void DisplayRenderer::BuildTerrainGridStream(
 					*indices++ = previous;
 					*indices++ = (LegoU16) nextTop;
 					*indices++ = (LegoU16) nextTop;
-					*indices++ = (LegoU16) nextBottom;
+					*indices++ = (LegoU16) nextTop;
 				}
 			}
 			if (!inHole) {

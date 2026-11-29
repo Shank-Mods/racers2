@@ -219,7 +219,7 @@ LegoBool32 Terrain::FillCollisionVertices(
 			}
 			if (tile == NULL) {
 				tile = GetTile(column, row);
-				grid = &tile->m_vertexGrid;
+				grid = &tile->m_vertexGrids[0];
 				grid->SelectEdges(&g_terrainCollisionEdges);
 			}
 			const TerrainVertex* source =

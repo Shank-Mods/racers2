@@ -77,6 +77,17 @@ public:
 	DisplayRenderer();
 	void PrepareDrawPacketState(struct RendererDrawPacketView* p_packet);
 	void DrawTerrain(Terrain* p_terrain);
+	void DrawTerrainBatch(
+		struct TerrainTile** p_batch,
+		LegoS32 p_count,
+		LegoS32 p_vertices,
+		const LegoS32* p_textures,
+		LegoS32 p_indexCapacity,
+		LegoS32 p_halfColumns,
+		LegoS32 p_halfRows,
+		LegoU32* p_indexCount,
+		LegoU32* p_vertexCount
+	);
 	void BuildTerrainGridStream(
 		LegoU8** p_vertexCursor,
 		TerrainVertexGrid* p_grid,
