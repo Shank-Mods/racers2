@@ -468,7 +468,7 @@ static LegoU32 __fastcall TakeCarWheelContact(PhysicalLifecycleState* p_state, v
 		second->GetTransformDispatch()->m_isActive(second, NULL, 1)) {
 		return 0;
 	}
-	if (wheel->m_contactState == 2.0f) {
+	if (wheel->m_contactSequence == g_gameMovementSequence) {
 		return 0;
 	}
 	wheel->GetConstraint()->CopyContact(p_contact);
@@ -486,7 +486,7 @@ static LegoU32 __fastcall TakeCarWheelContact(PhysicalLifecycleState* p_state, v
 	}
 	wheel->m_contactNormal = p_contact->m_normal;
 	wheel->m_contactPenetration = p_contact->m_penetration;
-	wheel->m_contactState = 2.0f;
+	wheel->m_contactSequence = g_gameMovementSequence;
 	return 0;
 }
 
@@ -503,7 +503,7 @@ LegoU32 __fastcall ApplyCarWheelForces(GameObject* p_object, void*)
 {
 	CarWheel* wheel = (CarWheel*) p_object;
 	CarBase* car = (CarBase*) wheel->m_parent;
-	if (wheel->m_contactState != 2.0f) {
+	if (wheel->m_contactSequence != g_gameMovementSequence) {
 		if (wheel->m_inContact == 0) {
 			wheel->m_contactFrames++;
 			return 0;

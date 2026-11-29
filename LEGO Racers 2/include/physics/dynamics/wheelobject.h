@@ -53,7 +53,7 @@ struct WheelObject : GameObject {
 	LegoFloat m_spinResponse;            // 0x230, template +0x12c
 	LegoFloat m_contactHeightScale;      // 0x234, template +0x124
 	LegoU32 m_axisFlags;                 // 0x238, template +0x130
-	LegoFloat m_contactState;            // 0x23c, 2.0 once driving
+	LegoU32 m_contactSequence;           // 0x23c, g_gameMovementSequence when the wheel last took a contact
 	Vector3 m_contactNormal;             // 0x240
 	undefined m_unk0x24c[0x258 - 0x24c];
 	LegoFloat m_contactPenetration; // 0x258
@@ -76,7 +76,11 @@ struct WheelObject : GameObject {
 DECOMP_SIZE_ASSERT(WheelObject, 0x294);
 DECOMP_STATIC_ASSERT(offsetof(WheelObject, m_physical) == 0x58);
 DECOMP_STATIC_ASSERT(offsetof(WheelObject, m_attachedParent) == 0x1f4);
-DECOMP_STATIC_ASSERT(offsetof(WheelObject, m_contactState) == 0x23c);
+DECOMP_STATIC_ASSERT(offsetof(WheelObject, m_contactSequence) == 0x23c);
+
+// The number of the current movement step (GameManager::MoveObjects). A wheel
+// takes at most one contact per step.
+extern LegoU32 g_gameMovementSequence;
 DECOMP_STATIC_ASSERT(offsetof(WheelObject, m_spinAngle) == 0x25c);
 DECOMP_STATIC_ASSERT(offsetof(WheelObject, m_rollingVelocity) == 0x288);
 

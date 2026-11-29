@@ -94,6 +94,9 @@ struct CollisionSphereContactSet {
 	LegoS32 FindFaceWithVertex(const Vector3* p_first, const Vector3* p_second); // 0x0050bea0
 	LegoS32 FindEdge(const Vector3* p_first, const Vector3* p_second);           // 0x0050bef0
 	void RemoveVertices(const Vector3* p_first, const Vector3* p_second);         // 0x0050bf30
+	LegoS32 FindFaceWithCorner(const Vector3* p_vertex);                         // 0x0050ca30
+	LegoS32 FindFaceInPlane(const Vector3* p_normal);                            // 0x0050ca70
+	void RemoveTriangleFeatures(const CollisionTriangleRecord* p_triangle);      // 0x0050cad0
 
 	CollisionSphereEdgeKey m_edges[32];          // 0x000
 	const Vector3* m_vertices[32];               // 0x200
@@ -146,6 +149,43 @@ LegoBool32 __fastcall AddTriangleSphereContact(
 	LegoFloat p_distance,
 	CollisionSphereContactSet* p_contacts
 ); // 0x0050b4a0
+LegoBool32 __fastcall CollectCompoundBoxContacts(
+	CollisionCompoundTriangles* p_tree,
+	void*,
+	const CollisionBoxRecord* p_box,
+	CollisionSphereContactSet* p_contacts
+); // 0x00509a90
+LegoBool32 __fastcall CollectIndexedTriangleBoxContacts(
+	const CollisionTriangleRecordBase* p_geometry,
+	void*,
+	const CollisionBoxRecord* p_box,
+	const CollisionTriangleIndexList* p_indices,
+	CollisionSphereContactSet* p_contacts
+); // 0x004fb240
+LegoBool32 __fastcall CollectTriangleArrayBoxContacts(
+	const CollisionTriangleArrayView* p_mesh,
+	void*,
+	const CollisionBoxRecord* p_box,
+	CollisionSphereContactSet* p_contacts
+); // 0x004fb380
+LegoBool32 __fastcall AddTriangleBoxContact(
+	const CollisionTriangleRecord* p_triangle,
+	void*,
+	const CollisionBoxRecord* p_box,
+	CollisionSphereContactSet* p_contacts
+); // 0x0050c410
+void __fastcall GetOpposingBoxSupportPoint(
+	const CollisionBoxRecord* p_box,
+	void*,
+	const Vector3* p_direction,
+	Vector3* p_point
+); // 0x005054d0
+LegoFloat __fastcall GetBoxRayDepth(
+	const CollisionBoxRecord* p_box,
+	void*,
+	const Vector3* p_point,
+	const Vector3* p_direction
+); // 0x00506cf0
 LegoFloat __fastcall GetSphereRayDepth(
 	const CollisionSphereRecord* p_sphere,
 	void*,

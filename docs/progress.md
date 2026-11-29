@@ -4,8 +4,8 @@ Matching work is **paused at the user's request** on 2026-10-20. The latest batc
 promoted **213 STUBs** (195 exact, 18 reviewed near matches) and recovered one
 additional exact helper. No game runs were performed for these batches.
 
-Both 465-unit SP5 builds agree on all **3,437 measured scores and statuses**:
-**964 exact functions, 49 reviewed near matches and 2,424 STUB reconstructions**.
+Both 465-unit SP5 builds agree on all **3,450 measured scores and statuses**:
+**964 exact functions, 49 reviewed near matches and 2,437 STUB reconstructions**.
 All 619 previously implemented functions retain their raw accuracy or improve.
 Forty-nine complete folded aliases, twelve dispatch inventories per build
 (including 1,321 scene pointers), 307 input-format records and 29 tooling/library
@@ -63,9 +63,9 @@ measure runtime completeness.
 | `0x00403a30` | `CarDisplayNameRemove` | 92.31% | Work in progress |
 | `0x00403a50` | `CarDisplayNameUpdate` | 59.80% | Work in progress |
 | `0x00403bf0` | `CarDisplayNameDraw` | 19.91% | Work in progress |
-| `0x00403d10` | `?PrepareCarDisplayObject@?%C:\Users\lab2\Documents\Claude\LR2 Decomp\racers2\LEGO Racers 2\include\frontend/preview/cardisplay.h42802684@@YAXPAUGameObject@@@Z` | 48.65% | Work in progress |
-| `0x00403d50` | `?MarkCarDisplayObjectForRemoval@?%C:\Users\lab2\Documents\Claude\LR2 Decomp\racers2\LEGO Racers 2\include\frontend/preview/cardisplay.h42802684@@YAXPAUGameObject@@@Z` | 0.00% | Work in progress |
-| `0x00403db0` | `?UpdateCarDisplayRemovalState@?%C:\Users\lab2\Documents\Claude\LR2 Decomp\racers2\LEGO Racers 2\include\frontend/preview/cardisplay.h42802684@@YAXPAUGameObject@@@Z` | 40.91% | Work in progress |
+| `0x00403d10` | `?PrepareCarDisplayObject@?%C:\Users\lab2\Documents\Claude\LR2 Decomp\racers2\LEGO Racers 2\include\frontend/preview/cardisplay.h2343428747@@YAXPAUGameObject@@@Z` | 48.65% | Work in progress |
+| `0x00403d50` | `?MarkCarDisplayObjectForRemoval@?%C:\Users\lab2\Documents\Claude\LR2 Decomp\racers2\LEGO Racers 2\include\frontend/preview/cardisplay.h2343428747@@YAXPAUGameObject@@@Z` | 0.00% | Work in progress |
+| `0x00403db0` | `?UpdateCarDisplayRemovalState@?%C:\Users\lab2\Documents\Claude\LR2 Decomp\racers2\LEGO Racers 2\include\frontend/preview/cardisplay.h2343428747@@YAXPAUGameObject@@@Z` | 40.91% | Work in progress |
 | `0x00403fa0` | `CarDisplayNameTargetDestroy` | 0.00% | Work in progress |
 | `0x00403fd0` | `CreateCarDisplayNameObject` | 21.25% | Work in progress |
 | `0x00404100` | `Vector3::SetValues` | 100.00% | Verified exact |
@@ -470,7 +470,7 @@ measure runtime completeness.
 | `0x0041ddb0` | `RestoreMenuManagerAction` | 27.03% | Work in progress |
 | `0x0041de40` | `CanMenuCancel` | 100.00% | Verified exact |
 | `0x0041de70` | `BeginMenuTransition` | 80.00% | Work in progress |
-| `0x0041dec0` | `BuildMenuManagerAction` | 15.06% | Work in progress |
+| `0x0041dec0` | `BuildMenuManagerAction` | 15.03% | Work in progress |
 | `0x00420bd0` | `ReleaseMenuResolutionNames` | 100.00% | Verified exact |
 | `0x00420be0` | `ClearMenuManagerDisplay` | 52.31% | Work in progress |
 | `0x00420c80` | `GetInactiveMenuWidget` | 55.67% | Work in progress |
@@ -1048,7 +1048,7 @@ measure runtime completeness.
 | `0x0044b3d0` | `MoveCarWheel` | 44.86% | Work in progress |
 | `0x0044bda0` | `CarWheelColor::CarWheelColor` | 100.00% | Work in progress |
 | `0x0044bdc0` | `InitializeCarWheel` | 80.00% | Work in progress |
-| `0x0044c050` | `ApplyCarWheelForces` | 74.16% | Work in progress |
+| `0x0044c050` | `ApplyCarWheelForces` | 100.00% | Work in progress |
 | `0x0044c2d0` | `CarWheelSkid::CarWheelSkid` | 100.00% | Work in progress |
 | `0x0044c300` | `CarWheelSkid::GetSlipIntensity` | 94.44% | Work in progress |
 | `0x0044c340` | `CarWheelSkid::UpdateSkidMark` | 29.29% | Work in progress |
@@ -1300,7 +1300,7 @@ measure runtime completeness.
 | `0x004608d0` | `HideSecondarySpriteSet` | 100.00% | Verified exact |
 | `0x00460900` | `ReleaseSecondarySpriteSet` | 38.96% | Work in progress |
 | `0x00460970` | `FindSecondarySprite` | 100.00% | Verified exact |
-| `0x004609e0` | `ConstructSecondarySelectionGrid` | 87.27% | Work in progress |
+| `0x004609e0` | `ConstructSecondarySelectionGrid` | 83.64% | Work in progress |
 | `0x00460a50` | `DestroySecondarySelectionGrid` | 40.00% | Work in progress |
 | `0x00460a60` | `InitializeSecondarySelectionGrid` | 78.43% | Work in progress |
 | `0x00460b10` | `DefineSecondarySelectionCategory` | 86.21% | Work in progress |
@@ -1324,7 +1324,7 @@ measure runtime completeness.
 | `0x00463880` | `LoadSecondarySelectionLabel` | 28.57% | Work in progress |
 | `0x00463900` | `ReleaseSecondarySelectionLabel` | 100.00% | Verified exact |
 | `0x004639a0` | `SetSecondarySelectionLabelFont` | 100.00% | Verified exact |
-| `0x00463ec0` | `ConstructSecondaryCharacterSelection` | 88.00% | Work in progress |
+| `0x00463ec0` | `ConstructSecondaryCharacterSelection` | 84.00% | Work in progress |
 | `0x00463f20` | `ReleaseSecondaryObject70` | 70.59% | Work in progress |
 | `0x00463f40` | `LoadSecondaryCharacterSelector` | 50.15% | Work in progress |
 | `0x00464240` | `UpdateSecondaryCharacterSelection` | 0.95% | Work in progress |
@@ -1345,7 +1345,7 @@ measure runtime completeness.
 | `0x00467520` | `InitializeSecondaryBuilderGridDimensions` | 100.00% | Verified exact |
 | `0x00467550` | `InitializeSecondaryBuilderCellDimensions` | 100.00% | Verified exact |
 | `0x00467760` | `InitializeCharacterSelectionPositionOffset` | 100.00% | Verified exact |
-| `0x00467af0` | `ConstructSecondaryCarSelection` | 66.67% | Work in progress |
+| `0x00467af0` | `ConstructSecondaryCarSelection` | 63.49% | Work in progress |
 | `0x00467b80` | `ReleaseSecondaryObject6c` | 70.59% | Work in progress |
 | `0x00467ba0` | `LoadSecondaryCarSelector` | 42.47% | Work in progress |
 | `0x00467da0` | `GetSecondaryBrickBuilderSize` | 100.00% | Verified exact |
@@ -1566,7 +1566,7 @@ measure runtime completeness.
 | `0x0047ea80` | `RemoveScriptTrigger` | 100.00% | Work in progress |
 | `0x0047efa0` | `FoyerSceneResource::FoyerSceneResource` | 21.37% | Work in progress |
 | `0x0047f080` | `FoyerSceneResourceDestroy` | 86.96% | Work in progress |
-| `0x0047f0b0` | `FoyerSceneResourceInitialize` | 35.93% | Work in progress |
+| `0x0047f0b0` | `FoyerSceneResourceInitialize` | 34.73% | Work in progress |
 | `0x0047f320` | `FoyerSceneResourceExitCallback` | 100.00% | Verified exact |
 | `0x0047f330` | `FoyerSceneResourceRemove` | 65.06% | Work in progress |
 | `0x0047f420` | `FoyerSceneResourceUpdate` | 18.18% | Work in progress |
@@ -1869,7 +1869,7 @@ measure runtime completeness.
 | `0x004a3db0` | `DestructCarDisplayModelObject` | 50.00% | Work in progress |
 | `0x004a3de0` | `CarDisplayModelInitialize` | 100.00% | Verified exact |
 | `0x004a3e60` | `ConstructGeneralStatic` | 62.50% | Work in progress |
-| `0x004a3ed0` | `GetMemoryHeap` | 56.00% | Work in progress |
+| `0x004a3ed0` | `GetMemoryHeap` | 60.00% | Work in progress |
 | `0x004a3f20` | `DestroyMemoryHeapAtExit` | 100.00% | Verified exact |
 | `0x004a3f30` | `MemoryHeap::EnterOperation` | 100.00% | Verified exact |
 | `0x004a3f60` | `MemoryHeap::LeaveOperation` | 100.00% | Verified exact |
@@ -2468,7 +2468,6 @@ measure runtime completeness.
 | `0x004bca80` | `CheckPointRacer::GetDirectionToNext` | 66.67% | Work in progress |
 | `0x004bcb10` | `CheckPointRacer::Reset` | 61.76% | Work in progress |
 | `0x004bcba0` | `CheckPointRacer::CompleteLap` | 100.00% | Work in progress |
-| `0x004bcd80` | `DestroyPickupFromTransform` | 0.00% | Work in progress |
 | `0x004bce10` | `ConstructFoyerModelRenderObject` | 17.98% | Work in progress |
 | `0x004bcea0` | `DestructFoyerModelRenderObject` | 46.15% | Work in progress |
 | `0x004bced0` | `InitializeFoyerModelRenderObject` | 83.33% | Work in progress |
@@ -2693,8 +2692,8 @@ measure runtime completeness.
 | `0x004cc820` | `WheelObject::WheelObject` | 60.24% | Work in progress |
 | `0x004cc940` | `InitializeWheel` | 61.02% | Work in progress |
 | `0x004cca50` | `GetWheelParent` | 100.00% | Work in progress |
-| `0x004cca80` | `TakeWheelContact` | 23.91% | Work in progress |
-| `0x004ccb10` | `ApplyWheelForces` | 64.77% | Work in progress |
+| `0x004cca80` | `TakeWheelContact` | 26.53% | Work in progress |
+| `0x004ccb10` | `ApplyWheelForces` | 86.96% | Work in progress |
 | `0x004ccc40` | `MoveWheel` | 52.75% | Work in progress |
 | `0x004cd2d0` | `GetWheelSteeringRotation` | 37.50% | Work in progress |
 | `0x004cd3e0` | `UpdateWheelSpin` | 50.00% | Work in progress |
@@ -3269,9 +3268,9 @@ measure runtime completeness.
 | `0x004f9490` | `CollisionGeometryStorage::Allocate` | 27.89% | Work in progress |
 | `0x004f9640` | `CollisionGeometryStorage::Release` | 100.00% | Work in progress |
 | `0x004f96a0` | `TestCollisionGeometryPair` | 20.66% | Work in progress |
-| `0x004f97f0` | `TestCollisionGeometryAgainstSphere` | 13.33% | Work in progress |
+| `0x004f97f0` | `TestCollisionGeometryAgainstSphere` | 16.67% | Work in progress |
 | `0x004f9cb0` | `RemoveOpposedMeshContacts` | 78.20% | Work in progress |
-| `0x004f9d50` | `TestCollisionGeometryAgainstBox` | 12.81% | Work in progress |
+| `0x004f9d50` | `TestCollisionGeometryAgainstBox` | 16.99% | Work in progress |
 | `0x004fa210` | `IntersectCollisionGeometrySegment` | 63.08% | Work in progress |
 | `0x004fa2b0` | `TestGeometryBoxContact` | 10.27% | Work in progress |
 | `0x004fa5e0` | `CollisionResourceChildren::Clear` | 0.00% | Work in progress |
@@ -3294,6 +3293,7 @@ measure runtime completeness.
 | `0x004fae20` | `CollisionSimpleTriangles::Release` | 100.00% | Work in progress |
 | `0x004fae40` | `FillTerrainSphereTriangles` | 100.00% | Work in progress |
 | `0x004fae70` | `CollectTerrainSphereContacts` | 81.82% | Work in progress |
+| `0x004faea0` | `CollectTerrainBoxContacts` | 86.15% | Work in progress |
 | `0x004faef0` | `CollisionSimpleTriangles::InitializeTerrain` | 100.00% | Work in progress |
 | `0x004faf20` | `CollisionSimpleTriangles::GetMinimum` | 100.00% | Work in progress |
 | `0x004faf40` | `CollisionSimpleTriangles::GetMaximum` | 100.00% | Work in progress |
@@ -3302,7 +3302,9 @@ measure runtime completeness.
 | `0x004fb050` | `CollisionTriangleMesh::Free` | 100.00% | Work in progress |
 | `0x004fb080` | `CollisionTriangleMesh::Allocate` | 14.29% | Work in progress |
 | `0x004fb180` | `CollectIndexedTriangleSphereContacts` | 63.33% | Work in progress |
+| `0x004fb240` | `CollectIndexedTriangleBoxContacts` | 80.00% | Work in progress |
 | `0x004fb2c0` | `CollectTriangleArraySphereContacts` | 37.25% | Work in progress |
+| `0x004fb380` | `CollectTriangleArrayBoxContacts` | 90.91% | Work in progress |
 | `0x004fb3e0` | `TestIndexedCollisionTriangles` | 46.94% | Work in progress |
 | `0x004fb460` | `TestCollisionTriangleArray` | 70.73% | Work in progress |
 | `0x004fb4f0` | `SpatialIndexLink::Initialize` | 17.02% | Work in progress |
@@ -3447,6 +3449,7 @@ measure runtime completeness.
 | `0x00509760` | `IntersectRayWithCollisionSphere` | 62.42% | Work in progress |
 | `0x00509920` | `GetSphereRayDepth` | 63.22% | Work in progress |
 | `0x00509a40` | `TransformCollisionSphereRecord` | 89.47% | Work in progress |
+| `0x00509a90` | `CollectCompoundBoxContacts` | 10.31% | Work in progress |
 | `0x00509c40` | `CollectCompoundSphereContacts` | 95.16% | Work in progress |
 | `0x00509d00` | `CollectCompoundBoxTriangles` | 23.06% | Work in progress |
 | `0x0050a110` | `CollisionTriangleCandidates::AddRange` | 5.78% | Work in progress |

@@ -643,14 +643,24 @@ Roughly from smallest to largest:
   uses INVSRCALPHA. RefreshControllerTaskRecord (`0x0045c160`) read its zoom
   curve from an absolute retail address; it now has the table
   (`g_controllerTaskZoomCurves`) and retail's type-8 branch.
-- Next stop (2026-11-29): the attract demo's TV cameras often frame the blue
-  ramp instead of a car (check the occlusion path, callback 4:
-  UpdateSceneTargetDistance / IsScheduledActionOccluded, and
-  FindControllerTaskCandidateTarget `0x0045bdd0`). Car bodies against walls
-  need the box branch of TestCollisionGeometryAgainstBox (`0x004f9d50`, about
-  7 KB with 0x509a90, 0x4fb240, 0x4faea0, 0x4fb380 and the box-triangle
-  routines 0x50c390-0x50d780). Names sorting before "cAISection" would still
-  crash in the lookup instead.
+- Loop and box collision (2026-11-29): wheel +0x23c holds the movement-step
+  counter `g_gameMovementSequence` (`0x00549bb8`, starts at 0x40000000, which
+  the disassembler prints as "float 2"); the drafts compared it with a fixed
+  2.0f, so after the first frame every wheel kept its start-line ground and
+  cars drove through the Xalax loop. Now `m_contactSequence` is compared with
+  the counter (wheel and car wheel contact/force routines); cars go round the
+  loop (material kind 100 sets the racer's sticking flag 4).
+  TestCollisionGeometryAgainstBox (`0x004f9d50`) has its tree and terrain
+  branch with the box-triangle routines (`0x00509a90`, `0x0050c390`-
+  `0x0050d770`, `0x004faea0`, `0x004fb240`, `0x004fb380`); a car body hitting
+  a wall has not been confirmed on screen.
+- Next stop (2026-11-29): about 33 s into the attract race a racer picks up a
+  weapon and the game stops at the weapon guard `0x004846c0` (via
+  PickRandomWeaponForRacer; later `0x0048e020`). Also open: the TV cameras
+  often frame the blue ramp, and some textures and obstacles are missing
+  (collision for the big static models is present, so it is likely a drawing
+  problem). Names sorting before "cAISection" would still crash in the lookup
+  instead.
 - `tools/fork/catch_crash.py` attaches to the running game as a debugger and
   writes `%TEMP%\lr2-crash.log` (fault address, registers, stack) on the
   first access violation in the game's code; `resolve_stack.py` names it. Use

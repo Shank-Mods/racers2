@@ -170,7 +170,7 @@ void __fastcall InitializeWheel(GameObject* p_object, void*)
 	wheel->m_contactNormal.m_x = 0.0f;
 	wheel->m_contactNormal.m_y = 0.0f;
 	wheel->m_contactNormal.m_z = 0.0f;
-	wheel->m_contactState = 0.0f;
+	wheel->m_contactSequence = 0;
 	wheel->m_contactPenetration = 0.0f;
 	wheel->m_spinAngle = 0.0f;
 	wheel->m_spinSpeed = 0.0f;
@@ -224,9 +224,9 @@ static LegoBool32 IsContactBodyActive(GameLifecycleComponent* p_body)
 	return body->GetTransformDispatch()->m_isActive(body, NULL, 0);
 }
 
-// Lifecycle slot +0x38. Until the wheel is driving, a contact with a body
-// that is not moving is kept in the constraint; one pushed up far enough
-// starts the wheel driving.
+// Lifecycle slot +0x38. Until the wheel has taken a contact this movement
+// step, a contact with a body that is not moving is kept in the constraint;
+// one pushed up far enough is the step's contact.
 // STUB: LEGORACERS2 0x004cca80
 LegoU32 __fastcall TakeWheelContact(PhysicalLifecycleState* p_state, void*, CollisionContact* p_contact)
 {
@@ -237,22 +237,22 @@ LegoU32 __fastcall TakeWheelContact(PhysicalLifecycleState* p_state, void*, Coll
 	if (IsContactBodyActive(p_contact->m_first) && IsContactBodyActive(p_contact->m_second)) {
 		return 0;
 	}
-	if (wheel->m_contactState == 2.0f) {
+	if (wheel->m_contactSequence == g_gameMovementSequence) {
 		return 0;
 	}
 	wheel->GetConstraint()->CopyContact(p_contact);
 	wheel->m_contactNormal = p_contact->m_normal;
 	wheel->m_contactPenetration = p_contact->m_penetration;
 	if (!(wheel->m_contactNormal.m_y < 0.25f)) {
-		wheel->m_contactState = 2.0f;
+		wheel->m_contactSequence = g_gameMovementSequence;
 	}
 	return 0;
 }
 
 // PS2 Wheel::ApplyForces (slot +0x24). A wheel knocked off is put back on
-// the car it was attached to, at the same offset. The contact state is
-// counted in frames: m_inContact flips (and the car's contact mask with it)
-// on the first frame the wheel starts or stops driving.
+// the car it was attached to, at the same offset. The wheel is in contact
+// when it took one this movement step; m_inContact flips (and the car's
+// contact mask with it) on the first frame the wheel starts or stops driving.
 // STUB: LEGORACERS2 0x004ccb10
 LegoU32 __fastcall ApplyWheelForces(GameObject* p_object, void*)
 {
@@ -270,7 +270,7 @@ LegoU32 __fastcall ApplyWheelForces(GameObject* p_object, void*)
 	if (car == NULL) {
 		return ApplyPhysicalLifecycleDampingAndGravity(&wheel->m_physical, NULL);
 	}
-	if (wheel->m_contactState != 2.0f) {
+	if (wheel->m_contactSequence != g_gameMovementSequence) {
 		if (wheel->m_inContact == 0) {
 			wheel->m_contactFrames++;
 			return 0;
