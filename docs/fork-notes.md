@@ -805,6 +805,21 @@ Roughly from smallest to largest:
   light, with no height, upside-down or distance limit (only the blob shadow
   `0x004c6fe0` fades with tilt and height). Stretched shadows on the Xalax
   loop and flicker when the camera is inside a volume are retail behaviour.
+- Adventure start (2026-11-30, drafted, not yet run): menu result 2 opens the
+  character builder (secondary manager state 6), then the car builder (state
+  7), then `FinishSecondarySessionSelection` sets session mode 7 and the
+  controller loads the foyer (state 3, `PrepareFoyerControllerScene`,
+  "Foyer" or "Explore" layer). Drafted: the builders' scrolling picker
+  (`frontend/preview/selectiongrid.h`, `selectiongridmenu.cpp`, PS2
+  cScrollingMenu), the character builder (`secondarycharacterselector.cpp`),
+  the car builder's ready-made-car path (`secondarycarselector.cpp`) and the
+  builders' NPC help line (`ShowNpcHelpText` `0x0045faf0`). Building a car
+  from bricks stops at the brick builder guards (`0x00401490`-`0x004033c0`).
+  Character builder rows: 0 face, 1 hat, 2 torso, 3 legs, 4 tick/cross; the
+  finished figure is written to session player record +0x324 and to the
+  settings' saved figure (+0x7f6c). Car builder rows: 0 top choices, 1
+  ready-made cars, 2 brick categories, 3 chassis, 4-8 bricks, 9 tick/cross,
+  10 keep in garage, 11 garage slots.
 - `tools/fork/catch_crash.py` attaches to the running game as a debugger and
   writes `%TEMP%\lr2-crash.log` (fault address, registers, stack) on the
   first access violation in the game's code; `resolve_stack.py` names it. Use
