@@ -2,6 +2,7 @@
 #define LR2_SECONDARYCHARACTERSELECTOR_H
 
 #include "decomp.h"
+#include "frontend/preview/selectiongrid.h"
 #include "types.h"
 
 #include <stddef.h>
@@ -9,14 +10,18 @@
 class BitmapFont;
 struct GlobalOverlayRecord;
 struct GlobalOverlaySprite;
+struct SecondaryManagerMediaState;
 
+// The character builder (PS2 cCharacterBuilderManager), owned by the
+// secondary manager (+0x70). Stages 0-3 pick the face, hat, torso and legs,
+// stage 4 asks for confirmation, stage 5 is the finished pose.
 struct SecondaryCharacterSelector {
-	LegoS32 m_state;
+	LegoS32 m_state; // 0x00, the stage; -1 when closed
 	LegoS32 m_player;
 	BitmapFont* m_font;
-	LegoU8 m_spriteSet[0x404];
-	LegoU8 m_selectionGrid[0x230c];
-	void* m_previewCharacter; // 0x271c
+	LegoU8 m_spriteSet[0x404]; // 0x0c, SecondarySpriteSet
+	SelectionGrid m_grid;      // 0x410
+	void* m_previewCharacter;  // 0x271c, CharacterVisual
 	LegoS32 m_characterLease;
 	void* m_previewCamera;
 	LegoS32 m_cameraLease;
@@ -24,22 +29,38 @@ struct SecondaryCharacterSelector {
 	LegoS32 m_ambientLease;
 	void* m_previewLights[2];
 	LegoS32 m_lightLeases[2];
-	LegoU8 m_animationState[0x18];
-	GlobalOverlaySprite* m_sprites[2]; // 0x275c
-	LegoU32 m_unk0x2764[2];
-	LegoS32 m_backgroundTexture;
+	// The two part pictures beside the figure slide when the part changes.
+	LegoU32 m_slideDirection;        // 0x2744, 1-4 (right, left, up, down)
+	LegoU32 m_pendingSlideDirection; // 0x2748
+	LegoFloat m_slideTime;           // 0x274c, counts down
+	LegoFloat m_slideDuration;       // 0x2750
+	LegoFloat m_slideRate;           // 0x2754
+	LegoFloat m_slideDelay;          // 0x2758, before the slide starts
+	GlobalOverlaySprite* m_sprites[2]; // 0x275c, incoming and outgoing picture
+	LegoS32 m_partTextures[2];         // 0x2764
+	LegoS32 m_backgroundTexture;       // 0x276c
 	BitmapFont* m_overlayFont;
-	GlobalOverlayRecord* m_textRecords[5];
-	LegoS32 m_bodypartIndices[4];
-	LegoU32 m_unk0x2798[4];
+	GlobalOverlayRecord* m_textRecords[5]; // 0x2774: title, its shadow, two more, player name
+	// The builder offers the last eight parts of each bodypart list; these are
+	// the indices of the first of them (torso, legs, head, face).
+	LegoS32 m_partBases[4]; // 0x2788
+	LegoS32 m_parts[4];     // 0x2798: head, face, torso, legs (bodypart indices)
+	LegoU32 m_faceFlag;     // 0x27a8, set for the first five faces
+	LegoU32 m_partPending;  // 0x27ac, apply the selected part on the next update
+	LegoFloat m_finishTime; // 0x27b0
 };
-DECOMP_SIZE_ASSERT(SecondaryCharacterSelector, 0x27a8);
-DECOMP_STATIC_ASSERT(offsetof(SecondaryCharacterSelector, m_selectionGrid) == 0x410);
+DECOMP_SIZE_ASSERT(SecondaryCharacterSelector, 0x27b4);
+DECOMP_STATIC_ASSERT(offsetof(SecondaryCharacterSelector, m_grid) == 0x410);
 DECOMP_STATIC_ASSERT(offsetof(SecondaryCharacterSelector, m_previewCharacter) == 0x271c);
+DECOMP_STATIC_ASSERT(offsetof(SecondaryCharacterSelector, m_slideDirection) == 0x2744);
 DECOMP_STATIC_ASSERT(offsetof(SecondaryCharacterSelector, m_sprites) == 0x275c);
 DECOMP_STATIC_ASSERT(offsetof(SecondaryCharacterSelector, m_textRecords) == 0x2774);
+DECOMP_STATIC_ASSERT(offsetof(SecondaryCharacterSelector, m_parts) == 0x2798);
+DECOMP_STATIC_ASSERT(offsetof(SecondaryCharacterSelector, m_finishTime) == 0x27b0);
 
 void __fastcall LoadSecondaryCharacterSelector(void*, void*, BitmapFont*);
+LegoS32 __fastcall UpdateSecondaryCharacterSelection(void*, void*, LegoU32, SecondaryManagerMediaState*);
+void __fastcall BeginSecondaryCharacterSelection(void*, void*, LegoU32);
 void __fastcall ReleaseSecondaryCharacterSelector(void*, void*);
 void __fastcall FinishSecondaryCharacterSelection(void*, void*);
 

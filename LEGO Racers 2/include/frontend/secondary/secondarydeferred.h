@@ -2,8 +2,6 @@
 #define LR2_SECONDARYDEFERRED_H
 #include "frontend/secondary/secondarymanager.h"
 // Explicit unfinished post-menu operations. See secondarydeferred.cpp.
-LegoS32 __fastcall UpdateSecondaryCharacterSelection(void*, void*, LegoU32, SecondaryManagerMediaState*);
-void __fastcall BeginSecondaryCharacterSelection(void*, void*, LegoU32);
 LegoS32 __fastcall UpdateSecondaryCarSelection(void*, void*, LegoU32, SecondaryManagerMediaState*);
 void __fastcall FinishSecondaryCarSelection(void*, void*);
 void __fastcall BeginSecondaryCarSelection(void*, void*, LegoU32, LegoS32, LegoU32);

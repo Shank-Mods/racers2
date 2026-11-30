@@ -25,19 +25,6 @@ void __fastcall StartSecondarySessionRace(void*, void*, LegoU32, LegoU32, LegoU3
 	FailDeferredSecondaryPath("StartSecondarySessionRace (original 0040e870)");
 }
 
-// STUB: LEGORACERS2 0x00464240
-LegoS32 __fastcall UpdateSecondaryCharacterSelection(void*, void*, LegoU32, SecondaryManagerMediaState*)
-{
-	FailDeferredSecondaryPath("UpdateSecondaryCharacterSelection (original 00464240)");
-	return 0;
-}
-
-// STUB: LEGORACERS2 0x004644d0
-void __fastcall BeginSecondaryCharacterSelection(void*, void*, LegoU32)
-{
-	FailDeferredSecondaryPath("BeginSecondaryCharacterSelection (original 004644d0)");
-}
-
 // STUB: LEGORACERS2 0x00467ff0
 void __fastcall BeginSecondaryCarSelection(void*, void*, LegoU32, LegoS32, LegoU32)
 {

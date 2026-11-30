@@ -3,6 +3,7 @@
 #include "frontend/preview/cardisplay.h"
 #include "frontend/preview/characterselectionposition.h"
 #include "frontend/preview/secondaryselectionwidgets.h"
+#include "frontend/preview/selectiongrid.h"
 #include "frontend/secondary/secondarybrickresources.h"
 #include "frontend/secondary/secondarymanager.h"
 #include "game/controller/gamecontroller.h"
@@ -649,6 +650,7 @@ static void __cdecl DefineSecondaryBrickSelectionItem(
 	SecondarySelectionItemDefinition*
 );
 static LegoS32 __stdcall FindSecondaryChassisTag(const CharBuffer128*);
+static LegoS32 __fastcall GetSecondaryCarPickerHelpStep(SecondaryCarSelector*, void*);
 
 // GLOBAL: LEGORACERS2 0x005327d0
 static const LegoU32 g_secondaryCarItemScales[38][2] = {
@@ -1240,6 +1242,57 @@ static void __cdecl DefineSecondaryBrickSelectionItem(
 	for (LegoS32 index = 12; index < 17; ++index) {
 		values[index] = -1;
 	}
+}
+
+// Which help text the car builder shows (NPC text 0x0045faf0, screen 3):
+// p_flags receives the builder's flags (+0x10). In the picker (stage 1) the
+// step follows the picker row; stage 0 is 0, stage 2 is 6 and stage 3 is 10.
+// STUB: LEGORACERS2 0x0046a000
+LegoS32 __fastcall GetSecondaryCarBuilderHelpStep(void* p_object, void*, LegoU32* p_flags)
+{
+	SecondaryCarSelector* selector = (SecondaryCarSelector*) p_object;
+	*p_flags = selector->m_flags;
+	switch (selector->m_unk0x08) {
+	case 1:
+		return GetSecondaryCarPickerHelpStep(selector, NULL);
+	case 0:
+		return 0;
+	case 2:
+		return 6;
+	case 3:
+		return 10;
+	}
+	return -1;
+}
+
+// STUB: LEGORACERS2 0x0046a040
+static LegoS32 __fastcall GetSecondaryCarPickerHelpStep(SecondaryCarSelector* p_selector, void*)
+{
+	SelectionGridChoice choice;
+	GetSelectionGridChoice(p_selector->m_grid, NULL, (LegoU32*) &choice);
+	switch (choice.m_category) {
+	case 0:
+		return 1;
+	case 1:
+		return 2;
+	case 2:
+		return 3;
+	case 3:
+		return 4;
+	case 4:
+	case 5:
+	case 6:
+	case 7:
+	case 8:
+		return 5;
+	case 9:
+		return 7;
+	case 10:
+		return 8;
+	case 11:
+		return 9;
+	}
+	return -1;
 }
 
 // FUNCTION: LEGORACERS2 0x0046a200

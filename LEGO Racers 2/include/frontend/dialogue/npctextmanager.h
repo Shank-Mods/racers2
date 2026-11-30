@@ -40,6 +40,7 @@ void __fastcall SetNpcTextManagerText(
 	LegoFloat p_value,
 	LegoU32 p_style
 );
+void __fastcall ShowNpcHelpText(GameObject*, void*, LegoU32 p_mode, LegoU32 p_screen, LegoFloat p_duration, LegoU32 p_player);
 void __fastcall SetNpcTextManagerTextByName(GameObject*, void*, LegoU32, const LegoChar*, LegoFloat, LegoU32);
 LegoU32 __cdecl CountNpcTextDisplayCharacters(const LegoU16*);
 LegoFloat __fastcall GetNpcTextCharacterInterval(GameObject*, void*);

@@ -3,8 +3,11 @@
 #include "frontend/foyer/foyerselectionhelpers.h"
 #include "frontend/overlay/globaloverlaymanager.h"
 #include "frontend/overlay/textboxmanager.h"
+#include "frontend/preview/secondarycarselector.h"
+#include "frontend/secondary/secondarymanager.h"
 #include "game/controller/gamecontroller.h"
 #include "game/objects/gameobjectdispatch.h"
+#include "game/session/gamecontrollersession.h"
 #include "io/localization/localizedstringtable.h"
 #include "memory/memoryheap.h"
 
@@ -14,6 +17,7 @@
 static LegoFloat g_npcTextCharacterInterval = 0.1f;
 
 LegoBool32 __fastcall FindNpcTextStringByName(LocalizedStringTable*, void*, const LegoChar*, const LegoU16**);
+const LegoFloat* __fastcall GetSecondaryProgressLayoutPosition(const void* p_array, void*, LegoU32 p_index);
 
 void __fastcall InitializeNestedNpcTextBox(
 	NestedTextBoxManagerPrefix*,
@@ -146,6 +150,148 @@ static LegoU32 __fastcall UpdateNpcTextManager(GameObject* p_object, void*, Lego
 		ClearSecondaryNpcTextMode(p_object, NULL, manager->m_selectedIndex);
 	}
 	return 1;
+}
+
+// Shows the help line of a front-end screen in the NPC text box, positioned
+// and worded for that screen: 0 and 1 and 4 fixed texts, 2 the character
+// builder (by its stage), 3 the car builder (by its step and flags). A
+// non-zero p_mode does nothing. p_duration -1 keeps the text up.
+// STUB: LEGORACERS2 0x0045faf0
+void __fastcall ShowNpcHelpText(
+	GameObject* p_object,
+	void*,
+	LegoU32 p_mode,
+	LegoU32 p_screen,
+	LegoFloat p_duration,
+	LegoU32 p_player
+)
+{
+	if (p_mode != 0) {
+		return;
+	}
+	NpcTextManager* manager = (NpcTextManager*) p_object;
+	LegoFloat position[2] = {0.0f, 0.0f};
+	LegoFloat size[2] = {0.0f, 0.0f};
+	LegoU32 fixedPosition = 0;
+	LegoS32 stringIndex;
+	switch (p_screen) {
+	case 0:
+		stringIndex = 0x35;
+		position[0] = 0.2f;
+		position[1] = 0.2f;
+		size[0] = 0.6f;
+		size[1] = 0.0f;
+		break;
+	case 1:
+	case 4: {
+		stringIndex = p_screen == 1 ? 0x34 : 0x8a;
+		const void* layout = (LegoU8*) g_gameController.m_unk0x88 + 0x64;
+		const LegoFloat* first = GetSecondaryProgressLayoutPosition(layout, NULL, 10);
+		position[0] = first[0];
+		position[1] = first[1];
+		const LegoFloat* second = GetSecondaryProgressLayoutPosition(layout, NULL, 11);
+		size[0] = second[0];
+		size[1] = second[1];
+		break;
+	}
+	case 2: {
+		LegoS32 stage = *(LegoS32*) ((SecondaryManager*) g_gameController.m_secondaryManager)->m_characterSelection;
+		if ((LegoU32) stage > 5) {
+			return;
+		}
+		stringIndex = 0x36 + stage;
+		position[0] = 0.45f;
+		position[1] = 0.8f;
+		size[0] = 0.5f;
+		size[1] = 0.0f;
+		fixedPosition = 1;
+		break;
+	}
+	case 3: {
+		LegoU32 flags;
+		switch (GetSecondaryCarBuilderHelpStep(
+			((SecondaryManager*) g_gameController.m_secondaryManager)->m_carSelection,
+			NULL,
+			&flags
+		)) {
+		case 0:
+			stringIndex = 0x3c;
+			if (g_gameControllerSession->m_unk0x04 != 0) {
+				switch (g_gameControllerSession->m_selectedMode) {
+				case 1:
+					stringIndex = 0x214;
+					break;
+				case 2:
+					stringIndex = 0x212;
+					break;
+				case 3:
+					stringIndex = 0x213;
+					break;
+				case 4:
+					stringIndex = 0x215;
+					break;
+				}
+			}
+			break;
+		case 1:
+			stringIndex = (flags & 0x10) != 0 ? 0x3e : 0x3d;
+			break;
+		case 2:
+			stringIndex = (flags & 0x20) != 0 ? 0x40 : 0x3f;
+			break;
+		case 3:
+			stringIndex = (flags & 0x80) != 0 ? 0x44 : 0x43;
+			break;
+		case 4:
+			stringIndex = (flags & 0x400) != 0 ? 0x46 : 0x45;
+			break;
+		case 5:
+			stringIndex = (flags & 0x800) != 0 ? 0x48 : 0x47;
+			break;
+		case 6:
+			stringIndex = (flags & 0x800) != 0 ? 0x4a : 0x49;
+			break;
+		case 7:
+			stringIndex = (flags & 4) != 0 ? 0x4b : 0x41;
+			break;
+		case 8:
+			stringIndex = 0x219;
+			break;
+		case 9:
+			stringIndex = 0x21a;
+			break;
+		case 10:
+			stringIndex = (flags & 4) != 0 ? 0x4c : 0x42;
+			break;
+		default:
+			return;
+		}
+		position[0] = 0.15f;
+		position[1] = 0.8275f;
+		size[0] = 0.7f;
+		size[1] = 0.0f;
+		fixedPosition = 1;
+		break;
+	}
+	default:
+		return;
+	}
+	ClearFoyerNpcText(p_object, NULL);
+	const LegoU16* text = NULL;
+	g_gameController.m_localizedStrings->GetString(stringIndex, &text);
+	manager->m_value = p_duration;
+	manager->m_selectedIndex = 0;
+	manager->m_textObject = ConfigureNpcTextBox(
+		manager->m_nestedTextManager,
+		NULL,
+		text,
+		(const LegoU32*) position,
+		(const LegoU32*) size,
+		0,
+		fixedPosition,
+		2,
+		p_player
+	);
 }
 
 // STUB: LEGORACERS2 0x0045fe80

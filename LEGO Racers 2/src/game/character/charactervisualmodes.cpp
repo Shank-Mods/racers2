@@ -142,7 +142,6 @@ static void __fastcall SynchronizeCharacterHead(CharacterVisual* p_visual, void*
 }
 
 static void __fastcall UpdateCharacterLookTarget(CharacterVisual*, void*);
-static void __fastcall StartCharacterIdleAnimation(CharacterVisual*, void*, const LegoChar*, LegoFloat, LegoU32);
 
 // STUB: LEGORACERS2 0x0044f960
 static void __fastcall EnterCharacterDrivingMode(CharacterVisual* p_visual, void*)
@@ -381,7 +380,7 @@ void __fastcall UpdateCharacterIdleAnimation(CharacterVisual* p_visual, void*, L
 }
 
 // STUB: LEGORACERS2 0x00450300
-static void __fastcall StartCharacterIdleAnimation(
+void __fastcall StartCharacterIdleAnimation(
 	CharacterVisual* p_visual,
 	void*,
 	const LegoChar* p_name,
