@@ -393,6 +393,7 @@ LEGO Racers 2/src/scene/objects/foyermodelrender.cpp
 LEGO Racers 2/src/scene/camera/secondaryrenderowner.cpp
 LEGO Racers 2/src/frontend/foyer/foyermanager.cpp
 LEGO Racers 2/src/frontend/foyer/foyerstartposition.cpp
+LEGO Racers 2/src/frontend/foyer/foyerhotspot.cpp
 LEGO Racers 2/src/frontend/foyer/foyermanagerstate.cpp
 LEGO Racers 2/src/scene/scripts/foyerscene.cpp
 LEGO Racers 2/src/scene/scripts/scripttrigger.cpp
