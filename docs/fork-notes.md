@@ -108,6 +108,7 @@ and the configured executable themselves, so run them from anywhere.
 | `sweep_constants.py [out.json]` | Find unmapped strings and floats used by drafts, verified in both executables. |
 | `catch_crash.py [seconds]` | Attach to the running game and log the first access violation in its code (`%TEMP%\lr2-crash.log`, read with `resolve_stack.py`). |
 | `quick_test.py [--seconds 85] [--shots 10,30,60]` | One test run in one command: launches the game, stops at the first guard, crash, error dialog or exit (no fixed wait), prints the outcome with the named stack or the dialog's text, screenshots the game window at the given times and says whether the picture changed between shots. `--isolate DIR` gives the run its own TMP/TEMP for logs. |
+| `d3dlog/` | Proxy `d3d8.dll` (VC6, `build.cmd`) that logs whole frames of Direct3D 8 calls with the back buffer, per-draw pixel probes and vertex/index dumps, for the rebuild or an unchanged copy of the original in `buildetail-copy`. `d3dlog_state.py` summarises each draw's state. See `tools/fork/d3dlog/README.md`. |
 
 ### Fast test loop
 
@@ -927,18 +928,16 @@ Roughly from smallest to largest:
     The player's car itself was always placed correctly on "Track N Pos 1".
   - Choose Car (`MenuCarPreviewSelector::ConfigureViewport`) and EnableCollisions came from review branches.
   - Dust puffs now show, after the effects branch.
-- Still open:
-  - **Thin dark streaks under cars on Xalax's loop.** They come from the stencil shadow volumes:
-    skipping the volumes removes them. The original's same shot has none.
-    - Checked against retail, all the same:
-      - the volume build (`0x004c6980`) and DrawStencilVolumes;
-      - the start-of-volumes render states (ApplyTextureOperation case 3) and the quad index buffer;
-      - the quaternion-to-matrix helpers;
-      - SelectLights;
-      - the draw-list flush order (opaque, shadows, sorted);
-      - the extended-stages and D24S8 checks.
-    - Read from both running games: hardware vertex processing, D24S8 and detail levels 10/10, so
-      retail draws volumes too.
-    - At runtime the volumes get light directions of mostly (0, -1, 0) and always inherit cull mode 3.
-  - **Flat dark-navy areas on Xalax where the original shows rock.** Neither the terrain occlusion
-    test nor the "tile behind camera" test causes them; the next step is to find the object being drawn.
+- Resolved with `tools/fork/d3dlog` (a proxy d3d8.dll call logger; see its README):
+  - **Thin dark streaks under cars on Xalax's loop: fixed.** The shared quad index buffer
+    (`DisplayRenderer::Initialize` `0x004ac130`, renderer +0xc7ef0) held 0,1,2,1,3,2 for every
+    quad: VC6 miscompiled the old fill loop (a `vertex` local plus indexed stores) into constants.
+    Each shadow volume therefore drew only its first side quad, a long thin strip. Written like
+    retail (`*indices++ = quadIndex * 4 + k`) it is correct; the stream index buffer (+0xc7efc)
+    had the same fault. Flat-ground shadows now have the car's outline too. The earlier review's
+    "stretched loop shadows are retail behaviour" was wrong.
+  - **Flat dark-navy areas on Xalax: retail behaviour.** They are the loop/ramp model (484-vertex
+    part at (115.2, 132.4, 43.7)). The original draws the same part with the same world matrix,
+    render and stage states, and its captured frames show the same navy (0x16293b vs 0x162939)
+    in the same kinds of TV shots (a close-up on the snow, a full-screen ramp). The old
+    side-by-side compared different moments of the two demos.

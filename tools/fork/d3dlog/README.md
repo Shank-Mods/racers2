@@ -33,7 +33,13 @@ out=C:\...\build\d3dlog\out-rebuild   ; output folder (default: the dll's folder
 at=22,32                              ; capture the frame after these times (s since process start)
 probe=900,250;512,300                 ; optional: pixels to read back after every draw
 max=16                                ; at most this many captures per run
+dumpvs=0x2                            ; dump vertices and triangles of indexed triangle-list draws with these FVFs
+dumpnv=484                            ; ...only draws with this vertex count
+dumpib=1                              ; print the first 24 indices of every index buffer set
 ```
+
+Index and vertex buffers are created write-only; the dumps lock them anyway
+(read-only, else NOOVERWRITE), which worked on this PC's driver.
 
 A capture also starts at the next Present while a file `capture.now` exists in
 the output folder (the logger deletes it).
@@ -58,9 +64,20 @@ values the game set), then every hooked call of one frame:
 | `MAT`, `LIGHT`, `LIGHTON` | material, lights |
 | `DRAW n DP/DIP/DPUP/DIPUP ...` | draw calls, numbered; DPUP also prints its first vertex |
 | `PROBE i (x,y) old -> new` | a probe pixel changed in the draw just above |
+| `  V i x y z ...`, `  I a b c`, `  IBDATA ...` | vertex/index dumps (`dumpvs`, `dumpib`) |
 | `CLEAR`, `BEGINSCENE`, `ENDSCENE`, `RT`, `CREATETEX`, `PRESENT` | |
 
 `d3dlog_state.py FRAME.txt` prints one line per draw with the states that
 decide visibility (Z, stencil, blend, cull, alpha test, lighting, stage ops,
 textures, FVF, world translation), showing only what changed since the last
 draw (`--all` for everything).
+
+## Notes from use (2026-11-29)
+
+- The original's attract demo is not reproducible by time: with no keys its
+  demos ran Dino Island (~162 s), Mars (~282 s), Xalax (~396 s) in one run and
+  Arctic first in another. Capture a series (`at=360,363,...`) and pick frames.
+- Tapping ESC to skip the original's intro can land on the main menu and move
+  it to EXIT, which stops the demos; with no keys the menu appears at ~120 s.
+- The two games' draw lists line up closely (same draw order and states for
+  the same objects); texture serials differ because loading differs.

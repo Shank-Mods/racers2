@@ -26,7 +26,7 @@ typedef IDirect3D8 *(WINAPI *Direct3DCreate8Fn)(UINT);
 
 /* ---- configuration ---------------------------------------------------- */
 static char g_outDir[MAX_PATH];
-static double g_atTimes[32];
+static double g_atTimes[256];
 static int g_atCount;
 static int g_atNext;
 static POINT g_probes[16];
@@ -35,6 +35,7 @@ static int g_maxCaptures = 16;
 static DWORD g_dumpVs[8];
 static int g_dumpVsCount;
 static int g_dumpIb;
+static int g_dumpNv;
 static DWORD g_startTick;
 
 /* Seconds since the process was created (the "at" times use this clock). */
@@ -124,7 +125,7 @@ static HRESULT(STDMETHODCALLTYPE *o_SetRenderTarget)(IDirect3DDevice8 *, IDirect
 /* ---- helpers ---------------------------------------------------------- */
 static void LoadConfig(void)
 {
-	char ini[MAX_PATH], buf[1024], *p, *slash;
+	char ini[MAX_PATH], buf[4096], *p, *slash;
 
 	GetModuleFileNameA(g_self, ini, sizeof(ini));
 	slash = strrchr(ini, '\\');
@@ -141,7 +142,7 @@ static void LoadConfig(void)
 	CreateDirectoryA(g_outDir, NULL);
 
 	GetPrivateProfileStringA("d3dlog", "at", "", buf, sizeof(buf), ini);
-	for (p = strtok(buf, ", "); p && g_atCount < 32; p = strtok(NULL, ", ")) {
+	for (p = strtok(buf, ", "); p && g_atCount < 256; p = strtok(NULL, ", ")) {
 		g_atTimes[g_atCount++] = atof(p);
 	}
 	GetPrivateProfileStringA("d3dlog", "probe", "", buf, sizeof(buf), ini);
@@ -155,6 +156,7 @@ static void LoadConfig(void)
 	}
 	g_maxCaptures = GetPrivateProfileIntA("d3dlog", "max", 16, ini);
 	g_dumpIb = GetPrivateProfileIntA("d3dlog", "dumpib", 0, ini);
+	g_dumpNv = GetPrivateProfileIntA("d3dlog", "dumpnv", 0, ini);
 	GetPrivateProfileStringA("d3dlog", "dumpvs", "", buf, sizeof(buf), ini);
 	for (p = strtok(buf, ", "); p && g_dumpVsCount < 8; p = strtok(NULL, ", ")) {
 		g_dumpVs[g_dumpVsCount++] = strtoul(p, NULL, 0);
@@ -377,6 +379,9 @@ static void DumpIndexed(D3DPRIMITIVETYPE t, UINT minIdx, UINT nv, UINT start, UI
 			want = 1;
 		}
 	}
+	if (g_dumpNv && nv != (UINT)g_dumpNv) {
+		want = 0;
+	}
 	if (!want || t != D3DPT_TRIANGLELIST || !g_ib || !g_vb || g_vbStride < 12) {
 		return;
 	}
@@ -395,7 +400,13 @@ static void DumpIndexed(D3DPRIMITIVETYPE t, UINT minIdx, UINT nv, UINT start, UI
 	}
 	for (k = 0; k < nv; k++) {
 		const float *v = (const float *)(vb + (g_ibBase + minIdx + k) * g_vbStride);
-		fprintf(g_log, "  V %u %.9g %.9g %.9g\n",minIdx + k, v[0], v[1], v[2]);
+		UINT f;
+		/* position first; then every further dword of the vertex as a float (normal, uv) */
+		fprintf(g_log, "  V %u %.9g %.9g %.9g", minIdx + k, v[0], v[1], v[2]);
+		for (f = 3; f < g_vbStride / 4; f++) {
+			fprintf(g_log, " %.6g", v[f]);
+		}
+		fprintf(g_log, "\n");
 	}
 	for (k = 0; k < count; k++) {
 		UINT a, b, c, n = start + k * 3;
