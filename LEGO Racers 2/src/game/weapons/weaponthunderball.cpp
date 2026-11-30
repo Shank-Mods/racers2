@@ -1,5 +1,6 @@
 #include "audio/service/audioservice.h"
 #include "audio/sources/audiosourcetemplate.h"
+#include "game/controller/gamecontroller.h"
 #include "game/objects/gameobjectmodelbinding.h"
 #include "game/objects/gameobjectrenderprep.h"
 #include "game/state/gamerandom.h"
@@ -10,6 +11,7 @@
 #include "physics/timing/simulationtiming.h"
 #include "render/models/modelrendering.h"
 #include "scene/camera/controllercamera.h"
+#include "scene/effects/effectsmanager.h"
 #include "scene/objects/foyermodelrender.h"
 #include "render/buffers/rendererbufferdispatch.h"
 #include "render/core/renderer.h"
@@ -470,9 +472,18 @@ LegoU32 __fastcall UpdateWeaponThunderBall(GameObject* p_weapon, void*, LegoFloa
 		return result;
 	}
 	case 3:
-		// Retail also starts an explosion ring here (EffectsManager +0x64,
-		// 0x00474010 with the position, 1, 15, 2.65 and the two colours);
-		// the effect pools are not recovered, so it is left out.
+		// A ring in the ball's two explosion colours.
+		((EffectsManager*) g_gameController.m_effectsManager)
+			->m_explosions->AddRing(
+				&WeaponField<Vector3>(p_weapon, 0x218),
+				1.0f,
+				15.0f,
+				2.65f,
+				0.0f,
+				WeaponField<LegoU32>(p_weapon, 0x210),
+				WeaponField<LegoU32>(p_weapon, 0x214),
+				NULL
+			);
 		if (device != NULL) {
 			JoltDevice(device, 1.0f);
 		}

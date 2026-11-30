@@ -277,15 +277,22 @@ inline void StopCorkscrewSound(AudioSourceRecord* p_sound)
 	DecompThiscallVoid(&p_sound->m_vtable->m_clearSourceFlag, p_sound);
 }
 
-// Retail calls the explosion manager (EffectsManager +0x64) here: 0x00474010
-// (a burst of quads at the position, scale 1, 15 and 2.65, with the trail
-// and flash colours), 0x00473f80 (a ring, scale 1) and, after a contact on a
-// renderer of detail 4 or more, 0x004741d0 (kind 0x10, one unit higher).
-// Those spawners and the element pools they fill are not recovered (pool 1
-// and 2 update and draw slots still stop the game), so the draft leaves the
-// explosion's visuals out; the sound still plays.
-static void SpawnCorkscrewExplosion(WeaponCorkscrew*)
+// The explosion (retail writes these calls in line): a ring in the trail and
+// flash colours and a fireball at the corkscrew and, after a contact on a
+// renderer of detail 4 or more, boulders thrown from one unit higher.
+static void SpawnCorkscrewExplosion(WeaponCorkscrew* p_weapon)
 {
+	const Vector3* position = &p_weapon->m_physical.m_position;
+	EffectExplosions* explosions = ((EffectsManager*) g_gameController.m_effectsManager)->m_explosions;
+	explosions->AddRing(position, 1.0f, 15.0f, 2.65f, 0.0f, p_weapon->m_trailColor, p_weapon->m_flashColor, NULL);
+	explosions->AddFireball(position, 1.0f);
+	if (p_weapon->m_exploded != 0 && g_displayRenderer->m_unk0x4d0 >= 4) {
+		Vector3 above;
+		above.m_x = position->m_x;
+		above.m_y = position->m_y + 1.0f;
+		above.m_z = position->m_z;
+		explosions->Spawn(&above, 1.0f, e_explosionBoulders);
+	}
 }
 
 // Slot +0x1c: removes the children and the collision, releases the trail

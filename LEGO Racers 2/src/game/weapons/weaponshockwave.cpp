@@ -340,10 +340,28 @@ LegoU32 __fastcall UpdateWeaponShockwave(GameObject* p_weapon, void*, LegoFloat 
 				ShockwaveFloatBits(10.0f),
 				0
 			);
-			// Retail also starts two explosion effects at the car
-			// (EffectsManager +0x64: 0x00474010, a ring of radius 2.5 / 15
-			// in colours 0xffffff00 and 0xffff4000, and 0x00474120). The
-			// effect pools are not recovered, so they are left out.
+			// A yellow and orange ring that follows the car (its
+			// position argument, one unit up from the origin, is not used
+			// then) and a yellow flash that dims with the camera's distance
+			// from where the car is now.
+			GameObjectModelBinding* binding =
+				(GameObjectModelBinding*) GetWeaponOwner(p_weapon)->m_mobile->m_unk0x48;
+			Vector3 ringPosition;
+			ringPosition.m_x = 0.0f;
+			ringPosition.m_y = 1.0f;
+			ringPosition.m_z = 0.0f;
+			effects->m_explosions->AddRing(
+				&ringPosition,
+				2.5f,
+				15.0f,
+				3.0f,
+				0.01f,
+				0xffffff00,
+				0xffff4000,
+				(const Vector3*) binding->m_position
+			);
+			Vector3 carPosition = GetShockwaveCarPosition(p_weapon);
+			effects->m_explosions->AddFlash(0xffffff00, &carPosition, 2.0f, 500.0f);
 			ShutdownShockwaveSnowCloud(cloud, NULL);
 			PlayWeaponSound(ShockwaveSound(p_weapon, e_shockwaveFireSound));
 		}

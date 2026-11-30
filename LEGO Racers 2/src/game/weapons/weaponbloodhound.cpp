@@ -73,13 +73,12 @@ static void PlayBloodhoundSound(AudioSourceRecord* p_sound)
 	DecompThiscallVoid(&p_sound->m_vtable->m_resetPlaybackState, p_sound);
 }
 
-// Retail calls the explosion manager's spawner 0x004741d0 here with the
-// position, scale 1.5 and kinds 1 and 2 (a ring through 0x00473f80 and a
-// particle burst through 0x00473fb0). Those spawners and the particle burst
-// pool are not recovered (its update and draw slots still stop the game), so
-// the draft leaves the explosion's visuals out; the sound still plays.
-static void SpawnBloodhoundExplosion(WeaponBloodhound*)
+// The explosion at the bloodhound: a fireball and sparks, scale 1.5 (retail
+// calls the explosion spawner 0x004741d0 in line here).
+static void SpawnBloodhoundExplosion(WeaponBloodhound* p_weapon)
 {
+	EffectExplosions* explosions = ((EffectsManager*) g_gameController.m_effectsManager)->m_explosions;
+	explosions->Spawn(&p_weapon->m_physical.m_position, 1.5f, e_explosionFireball | e_explosionSparks);
 }
 
 // Sets a flare's colour to its original colour scaled by p_brightness

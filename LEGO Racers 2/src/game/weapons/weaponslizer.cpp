@@ -1,10 +1,12 @@
 #include "audio/service/audioservice.h"
 #include "audio/sources/audiosourcetemplate.h"
+#include "game/controller/gamecontroller.h"
 #include "game/weapons/weaponcommon.h"
 #include "game/weapons/weaponcorkscrew.h"
 #include "memory/memoryheap.h"
 #include "render/core/renderer.h"
 #include "scene/effects/effectexplosions.h"
+#include "scene/effects/effectsmanager.h"
 
 #include "frontend/preview/cardisplay.h"
 #include "game/race/legonormalracer.h"
@@ -412,10 +414,11 @@ void __fastcall StopWeaponSlizer(GameObject* p_weapon, void*)
 	offset.m_y -= ownerPosition->m_y;
 	offset.m_z -= ownerPosition->m_z;
 	if (offset.Dot(&offset) < 1000000.0f) {
-		// Retail first adds two explosion effects at the disk's position
-		// through EffectsManager +0x64 (0x00473f80 with size 1.0, and
-		// 0x00473fb0 with 1.5, 3.0, 0x100, colour 0x00ff4040, 1.0). Those
-		// explosion routines are not recovered yet, so only the sound plays.
+		// A fireball and 256 red sparks at the disk.
+		const Vector3* position = &slizer->m_body.m_position;
+		EffectExplosions* explosions = ((EffectsManager*) g_gameController.m_effectsManager)->m_explosions;
+		explosions->AddFireball(position, 1.0f);
+		explosions->AddSparks(position, 1.5f, 3.0f, 0x100, 0x00ff4040, 1.0f);
 		PlaySlizerSound(slizer->m_explodeSound);
 	}
 	if ((p_weapon->m_flags & 8) != 8) {
