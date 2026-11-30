@@ -2,7 +2,7 @@
 
     python tools/fork/quick_test.py [--seconds 85] [--shots 10,30,60] [--name run]
                                     [--isolate DIR] [--keep] [--demo N | --race N] [--game-args ARGS]
-                                    [--keys SCRIPT | --keys-file FILE]
+                                    [--keys SCRIPT | --keys-file FILE] [--exe rebuild|retail|PATH] [--no-attach]
 
 Launches the rebuilt game the way tools/fork/run_game.ps1 does (through
 Explorer, from the installation folder), attaches as a debugger and watches,
@@ -24,6 +24,12 @@ frame shows as "no"). The game is closed at the end unless --keep is given.
 "5:hold UP 20; 8:tap SPACE; 30:tap ESCAPE" (see keyscript.py for the format
 and key names); --keys-file reads the same script from a file. Keys still held
 when the run ends are released.
+
+--exe retail starts the original game from the installation folder instead of
+the rebuild (--exe PATH starts any executable). The original is never
+modified; it has no /demo, /race or /autodrive and no guard log. --no-attach
+skips the debugger (no crash detection; the exit is still seen) for a program
+that should not be debugged; screenshots, keys and dialogs work as before.
 
 --isolate DIR points the game's TMP/TEMP at DIR, so its logs
 (lr2-unfinished.log, lr2-debug.log) do not collide with another run. Only one
@@ -91,13 +97,22 @@ def find_game_pid():
     return None
 
 
-def launch(temp_dir, game_args=""):
+def resolve_exe(choice):
+    """'rebuild' (default), 'retail' (the installed original) or a path."""
+    if choice in (None, "", "rebuild"):
+        return REBUILT_EXE
+    if choice == "retail":
+        return os.path.join(install_folder(), "LEGO Racers 2.exe")
+    return os.path.abspath(choice)
+
+
+def launch(temp_dir, game_args="", exe=REBUILT_EXE):
     """Start the game through Explorer (needed for the CD check's registry
     virtualization) from the installation folder, with the given TMP/TEMP."""
     wrapper = os.path.join(temp_dir, "lr2-quick-run.cmd")
     exit_file = os.path.join(temp_dir, "lr2-exit.txt")
     lines = ["@echo off", 'set "TMP=%s"' % temp_dir, 'set "TEMP=%s"' % temp_dir,
-             'cd /d "%s"' % install_folder(), ('start /wait "" "%s" %s' % (REBUILT_EXE, game_args)).rstrip(),
+             'cd /d "%s"' % install_folder(), ('start /wait "" "%s" %s' % (exe, game_args)).rstrip(),
              'echo %%errorlevel%% > "%s"' % exit_file]
     with open(wrapper, "w", encoding="ascii") as f:
         f.write("\r\n".join(lines) + "\r\n")
@@ -263,6 +278,10 @@ def main():
                              "track 1, for the keyboard player (numbered as --demo)")
     parser.add_argument("--keys", default="", help='timed key presses, e.g. "5:hold UP 20; 30:tap ESCAPE"')
     parser.add_argument("--keys-file", help="read the key script from this file")
+    parser.add_argument("--exe", default="rebuild",
+                        help="'rebuild' (default), 'retail' (the installed original) or a path to an executable")
+    parser.add_argument("--no-attach", action="store_true",
+                        help="do not attach as a debugger (no crash detection); for the original game")
     args = parser.parse_args()
     script = args.keys
     if args.keys_file:
@@ -298,7 +317,10 @@ def main():
         game_args = (game_args + " /demo %d" % args.demo).strip()
     if args.race is not None:
         game_args = (game_args + " /race %d" % args.race).strip()
-    launch(temp_dir, game_args)
+    exe = resolve_exe(args.exe)
+    if not os.path.exists(exe):
+        parser.error("no such executable: %s" % exe)
+    launch(temp_dir, game_args, exe)
     pid = None
     while pid is None and time.time() - started < 30:
         time.sleep(0.2)
@@ -306,10 +328,12 @@ def main():
     if pid is None:
         print("outcome: no-start (the game process did not appear within 30 s)")
         return 1
-    if not kernel32.DebugActiveProcess(pid):
-        print("outcome: no-attach (debugger attach failed: %d)" % ctypes.get_last_error())
-        return 1
-    kernel32.DebugSetProcessKillOnExit(False)
+    attach = not args.no_attach
+    if attach:
+        if not kernel32.DebugActiveProcess(pid):
+            print("outcome: no-attach (debugger attach failed: %d)" % ctypes.get_last_error())
+            return 1
+        kernel32.DebugSetProcessKillOnExit(False)
     process = kernel32.OpenProcess(0x1F0FFF, False, pid)
 
     outcome, detail = "timeout", ""
@@ -317,7 +341,7 @@ def main():
     focused = False
     held = set()
     event = ctypes.create_string_buffer(256)
-    attached = True
+    attached = attach
     while True:
         elapsed = time.time() - started
         if elapsed >= args.seconds:
@@ -349,6 +373,13 @@ def main():
         if text:
             outcome, detail = "dialog", text
             break
+        if not attach:
+            if kernel32.WaitForSingleObject(process, 50 if key_events else 250) == 0:
+                exit_code = wintypes.DWORD()
+                kernel32.GetExitCodeProcess(process, ctypes.byref(exit_code))
+                outcome, detail = "exit", "code %d" % exit_code.value
+                break
+            continue
         if kernel32.WaitForDebugEvent(event, 50 if key_events else 250):
             code, event_pid, tid = struct.unpack_from("<III", event, 0)
             status = DBG_CONTINUE
@@ -378,6 +409,8 @@ def main():
         path = os.path.join(args.out, "%s-end.png" % args.name)
         fingerprints.append(capture(main_window(pid), path))
         shots.append(path)
+    if not attach and outcome != "exit" and not args.keep:
+        kernel32.TerminateProcess(process, 1)
     if attached:
         if args.keep and outcome not in ("crash",):
             kernel32.DebugActiveProcessStop(pid)
