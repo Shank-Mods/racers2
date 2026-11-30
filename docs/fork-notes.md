@@ -921,3 +921,24 @@ Roughly from smallest to largest:
   (burst update/draw/render `0x004714d0`/`0x004715d0`/`0x004716e0`, quad
   set update/draw `0x00471bc0`/`0x00471c30`, flash draw `0x00472ff0`).
   Only the boulder pool (flag 0x10) is complete; `0x00474070` is 176 bytes.
+- Original vs rebuild (2026-11-29, `quick_test.py --exe retail`). Fixed:
+  - The start camera: `UpdateControllerFollowCamera` fell back to looking along world -z unless the
+    car's forward axis equalled the up vector. Retail uses that fallback only when they are equal.
+    The player's car itself was always placed correctly on "Track N Pos 1".
+  - Choose Car (`MenuCarPreviewSelector::ConfigureViewport`) and EnableCollisions came from review branches.
+  - Dust puffs now show, after the effects branch.
+- Still open:
+  - **Thin dark streaks under cars on Xalax's loop.** They come from the stencil shadow volumes:
+    skipping the volumes removes them. The original's same shot has none.
+    - Checked against retail, all the same:
+      - the volume build (`0x004c6980`) and DrawStencilVolumes;
+      - the start-of-volumes render states (ApplyTextureOperation case 3) and the quad index buffer;
+      - the quaternion-to-matrix helpers;
+      - SelectLights;
+      - the draw-list flush order (opaque, shadows, sorted);
+      - the extended-stages and D24S8 checks.
+    - Read from both running games: hardware vertex processing, D24S8 and detail levels 10/10, so
+      retail draws volumes too.
+    - At runtime the volumes get light directions of mostly (0, -1, 0) and always inherit cull mode 3.
+  - **Flat dark-navy areas on Xalax where the original shows rock.** Neither the terrain occlusion
+    test nor the "tile behind camera" test causes them; the next step is to find the object being drawn.
