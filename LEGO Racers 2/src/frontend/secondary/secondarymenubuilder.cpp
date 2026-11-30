@@ -628,8 +628,9 @@ void __fastcall BuildMenuManagerAction(MenuManager* p_menu, void*, LegoU32 p_act
 		const LegoS32 text[] = {6, 0x6b, 0, 0x84, 1, 0x86, 2, 0x87, 3, 0x85, 4, 0x88, 5, 6, 8, 0xa8};
 		SetMenuActionTextList(p_menu, text, 8);
 		const LegoU32 order[5] = {0, 3, 1, 2, 4};
-		SecondaryManagerMediaState* unlocks =
-			(SecondaryManagerMediaState*) ((LegoU8*) g_gameController.m_unk0x8c + 0x1e04);
+		// Retail reads the settings' unlock record (settings +0x220, the game
+		// controller's m_selection), not the story session's.
+		SecondaryManagerMediaState* unlocks = (SecondaryManagerMediaState*) &g_gameController.m_selection;
 		for (LegoU32 world = 0; world < 5; ++world) {
 			if (!unlocks->IsSlotEnabled(world)) {
 				MenuActionField<LegoU32>(p_menu, 0x1f0 + order[world] * 4) = 1;
@@ -676,7 +677,7 @@ void __fastcall BuildMenuManagerAction(MenuManager* p_menu, void*, LegoU32 p_act
 		}
 		SetMenuActionText(p_menu, 5, 6);
 		SetMenuActionText(p_menu, 8, 0xa8);
-		GameControllerSelection* selection = (GameControllerSelection*) ((LegoU8*) g_gameController.m_unk0x8c + 0x1e04);
+		GameControllerSelection* selection = &g_gameController.m_selection; // retail: settings +0x220
 		for (LegoS32 choice = 0; choice < count; ++choice) {
 			if (!selection->IsTrackUnlocked(world, choice + 1)) {
 				MenuActionField<LegoU32>(p_menu, 0x1f0 + choice * 4) = 1;
@@ -712,7 +713,7 @@ void __fastcall BuildMenuManagerAction(MenuManager* p_menu, void*, LegoU32 p_act
 		headerColor = 0;
 		const LegoS32 text[] = {6, 0xb0, 0, 0xad, 1, 0xae, 5, 6, 8, 0xa8};
 		SetMenuActionTextList(p_menu, text, 5);
-		GameControllerSelection* selection = (GameControllerSelection*) ((LegoU8*) g_gameController.m_unk0x8c + 0x1e04);
+		GameControllerSelection* selection = &g_gameController.m_selection; // retail: settings +0x220
 		for (LegoU32 reward = 0; reward < 2; ++reward) {
 			if (!selection->HasReward(g_gameControllerSession->m_selectedMode, reward)) {
 				MenuActionField<LegoU32>(p_menu, 0x1f0 + reward * 4) = 1;
