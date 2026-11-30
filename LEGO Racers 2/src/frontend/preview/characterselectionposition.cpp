@@ -1,5 +1,6 @@
 #include "frontend/preview/characterselectionposition.h"
 
+#include "frontend/preview/selectiongrid.h"
 #include "game/character/charactervisualbehavior.h"
 #include "render/buffers/rendererbufferdispatch.h"
 #include "render/core/renderer.h"
@@ -147,7 +148,7 @@ static LegoU32 __cdecl GetSeatPositionVertexCount(void* p_primitive)
 }
 
 // STUB: LEGORACERS2 0x00461b10
-static LegoU32 __fastcall GetBuilderSelectedAction(void* p_builder, void*, LegoU32* p_result)
+LegoU32 __fastcall GetSelectionGridChoice(void* p_builder, void*, LegoU32* p_result)
 {
 	void* selection = SelectionField<void*>(p_builder, 0x1ec8);
 	if (selection == NULL) {
@@ -206,7 +207,7 @@ void __fastcall GetCharacterSelectionPosition(void* p_selection, void*, Vector3*
 	LegoBool32 found;
 	if ((SelectionField<LegoU32>(p_selection, 0x10) & 4) != 0) {
 		LegoU32 action[7];
-		GetBuilderSelectedAction((LegoU8*) p_selection + 0x490, NULL, action);
+		GetSelectionGridChoice((LegoU8*) p_selection + 0x490, NULL, action);
 		void* item = (void*) action[5];
 		if (action[0] == 0x0b && item != NULL) {
 			LegoU32 index = SelectionField<LegoU32>(item, 0);

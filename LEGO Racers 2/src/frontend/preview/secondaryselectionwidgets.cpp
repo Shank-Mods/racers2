@@ -4,6 +4,7 @@
 #include "frontend/preview/cardisplay.h"
 #include "frontend/preview/secondaryselectionlabel.h"
 #include "frontend/preview/secondaryselectionvisuals.h"
+#include "frontend/preview/selectiongrid.h"
 #include "frontend/secondary/secondarymanagerleases.h"
 #include "game/controller/gamecontroller.h"
 #include "math/vector3.h"
@@ -16,59 +17,6 @@
 #include <float.h>
 #include <string.h>
 
-struct SecondarySpriteSet {
-	GlobalOverlaySprite* m_sprites[128];
-	const LegoChar* m_names[128];
-	LegoS32 m_count;
-};
-DECOMP_SIZE_ASSERT(SecondarySpriteSet, 0x404);
-
-struct SelectionGridEntry {
-	SelectionGridEntry* m_previous[5];
-	SelectionGridEntry* m_next[5];
-	LegoS32 m_texture;
-	ModelResource* m_model;
-	const void* m_visualData;
-	LegoU32 m_unk0x34, m_unk0x38, m_type, m_id, m_worldMask, m_unk0x48;
-	LegoFloat m_scale;
-	LegoU32 m_unk0x50;
-	Vector3 m_offset;
-	LegoU32 m_values[5];
-};
-DECOMP_SIZE_ASSERT(SelectionGridEntry, 0x74);
-struct SelectionGridCategory {
-	LegoU32 m_type;
-	LegoS32 m_counts[5], m_totalCounts[5];
-	LegoU32 m_unk0x2c;
-	SelectionGridEntry* m_selected[5];
-	SelectionGridEntry* m_first[5];
-	SelectionGridEntry* m_last[5];
-	LegoU32 m_unk0x6c, m_wrap;
-};
-DECOMP_SIZE_ASSERT(SelectionGridCategory, 0x74);
-struct SelectionGrid {
-	SelectionGridCategory m_categories[64];
-	SelectionGridEntry* m_entries;
-	LegoS32 m_entryCount;
-	LegoU32 m_capacity;
-	GlobalOverlaySprite* m_sprites[32];
-	LegoU32 m_unk0x1d8c;
-	GameObject* m_models[50];
-	LegoU32 m_unk0x1e58;
-	LegoU32 m_hasModels;
-	void* m_displays[8];
-	LegoU32 m_unk0x1e80, m_hasCarDisplays;
-	void* m_moreDisplays[8];
-	undefined m_unk0x1ea8[0x1eec - 0x1ea8];
-	SecondarySelectionLabel* m_labels[2];
-	LegoU32 m_unk0x1ef4;
-	SecondarySpriteSet m_spriteSet;
-	LegoU32 m_unk0x22fc;
-	LegoS32 m_texture, m_oldTexture;
-	LegoU32 m_unk0x2308;
-};
-DECOMP_SIZE_ASSERT(SelectionGrid, 0x230c);
-DECOMP_STATIC_ASSERT(offsetof(SelectionGrid, m_spriteSet) == 0x1ef8);
 static SelectionGridEntry* __fastcall AllocateSelectionGridEntry(SelectionGrid*, void*);
 static void __fastcall RegisterSelectionGridEntry(SelectionGrid*, void*, LegoU32, SelectionGridEntry*, LegoU32);
 void __cdecl MeasureSelectionGridModel(ModelResource*, SelectionGridEntry*);
@@ -261,14 +209,14 @@ void __fastcall AddSecondarySelectionItem(
 	else {
 		entry->m_visualData = NULL;
 	}
-	entry->m_unk0x48 = values[8];
-	entry->m_unk0x50 = values[10];
-	entry->m_unk0x34 = values[6];
-	entry->m_unk0x38 = values[7];
+	entry->m_wheelPreset = values[8];
+	entry->m_angle = values[10];
+	entry->m_displayKind = values[6];
+	entry->m_labelString = values[7];
 	entry->m_type = values[2];
-	entry->m_id = values[1];
+	entry->m_nextCategory = values[1];
 	entry->m_worldMask = p_worldMask;
-	memcpy(entry->m_values, values + 12, 5 * 4);
+	memcpy(entry->m_lockValues, values + 12, 5 * 4);
 }
 
 // STUB: LEGORACERS2 0x00460cd0
