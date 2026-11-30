@@ -21,9 +21,11 @@ extern void __fastcall RenderInitializedResource(void* p_object, void*, void* p_
 // GLOBAL: LEGORACERS2 0x0067a698
 LegoFloat g_rendererPointDepthScratch[1000] = {0.0f};
 
-// Retail tests only the sign bit of the stored dot product, so -0.0f counts as
-// facing away and +0.0f as facing the light.
-static LegoBool32 IsShadowFaceLit(LegoS16 p_faceIndex)
+// The light vector points the way the light travels (SelectLights), so a
+// non-negative dot product means the face looks away from the light. Retail
+// tests only the sign bit of the stored product: +0.0f counts as facing away,
+// -0.0f as facing the light.
+static LegoBool32 IsShadowFaceAwayFromLight(LegoS16 p_faceIndex)
 {
 	const LegoU8* depth = (const LegoU8*) &g_rendererPointDepthScratch[p_faceIndex];
 	return (depth[3] & 0x80) == 0;
@@ -142,8 +144,15 @@ void __fastcall RenderInitializedResource(void* p_object, void*, void* p_resourc
 		return;
 	}
 
-	// The light direction (+0xd8, world space) in model space; volumes are
-	// extruded 50 units along it.
+	// The light direction (+0xd8) is the world-space direction of travel that
+	// SelectLights computes per model each frame at the model's centre
+	// (directional lights plus point lights in range). It is taken into model
+	// space with the transposed rotation, and the sides are extruded a fixed
+	// 50 units along it. Checked against retail on 2026-11-29: like retail,
+	// the volumes have no caps and no length, height or orientation limit,
+	// so a car on a loop wall (light grazing the track) casts a 50-unit streak
+	// and an upside-down car's volume ends in mid-air, where its open end and
+	// a camera inside it upset the z-pass counts.
 	Matrix3 rotation;
 	rotation.FUN_004a4d30((const LegoFloat*) (resource + 0x8c));
 	Matrix3 inverseRotation;
@@ -181,15 +190,17 @@ void __fastcall RenderInitializedResource(void* p_object, void*, void* p_resourc
 	LegoS32 direction = 0;
 	const ModelShadowEdge* edge = shadow->m_edgeRecords;
 	const ModelShadowEdge* edgeEnd = edge + shadow->m_edgeRecordCount;
+	// An edge is a silhouette edge when exactly one of its faces looks away
+	// from the light; the edge is taken in that face's vertex order.
 	for (; edge < edgeEnd; ++edge) {
-		LegoBool32 firstLit = IsShadowFaceLit(edge->m_faces[0]);
-		LegoBool32 emit = firstLit;
-		if (firstLit) {
+		LegoBool32 firstAway = IsShadowFaceAwayFromLight(edge->m_faces[0]);
+		LegoBool32 emit = firstAway;
+		if (firstAway) {
 			direction = edge->m_directions[0];
 		}
-		if (edge->m_faceCount == 2 && IsShadowFaceLit(edge->m_faces[1])) {
-			// Both faces lit: not a silhouette edge.
-			emit = !firstLit;
+		if (edge->m_faceCount == 2 && IsShadowFaceAwayFromLight(edge->m_faces[1])) {
+			// Both faces look away: not a silhouette edge.
+			emit = !firstAway;
 			if (emit) {
 				direction = edge->m_directions[1];
 			}
