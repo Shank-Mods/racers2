@@ -153,10 +153,12 @@ LegoU32 __fastcall UpdateControllerFollowCamera(
 			up.Normalize();
 		}
 	}
-	// Retail chooses its fallback only when all three component differences
-	// exceed the tolerance; this is deliberately not a usual parallel test.
-	if ((LegoFloat) fabs(up.m_x - forward.m_x) > 0.0001f && (LegoFloat) fabs(up.m_y - forward.m_y) > 0.0001f &&
-		(LegoFloat) fabs(up.m_z - forward.m_z) > 0.0001f) {
+	// The fallback (look along -z) is only for a forward axis equal to the up
+	// vector, within 0.0001 in every component; any larger difference keeps
+	// the car's forward axis (retail 0x00449c3a-0x00449c9e jumps to the keep
+	// branch as soon as one difference is above the tolerance).
+	if (!((LegoFloat) fabs(up.m_x - forward.m_x) > 0.0001f) && !((LegoFloat) fabs(up.m_y - forward.m_y) > 0.0001f) &&
+		!((LegoFloat) fabs(up.m_z - forward.m_z) > 0.0001f)) {
 		forward.m_x = forward.m_y = 0.0f;
 		forward.m_z = -1.0f;
 	}
