@@ -912,3 +912,12 @@ Roughly from smallest to largest:
   pool update/draw, render `0x00470a00`) matches retail; it only fires when
   the racer's surface (+0xe4) has m_values.z >= 0.1 and the car moves at 10
   or more. The dust fade now rounds like retail (fistp).
+- The Nemesis tornado's smoke puff is on: `AddEffectSmokePuff` (`0x004706d0`)
+  forwards to the smoke add `0x00470430`. Still skipped in the weapons: the
+  explosion spawners `0x004741d0` (by flag bits: 1 burst `0x00473f80` ->
+  `0x004712c0`, 2 quad set `0x00473fb0` -> `0x004718d0`, 4 ring
+  `0x00474010` -> `0x00471f40`, 0x10 debris boulders `0x00474070`, 0x20
+  flash `0x00474120` -> `0x004730e0`) and the element slots they need
+  (burst update/draw/render `0x004714d0`/`0x004715d0`/`0x004716e0`, quad
+  set update/draw `0x00471bc0`/`0x00471c30`, flash draw `0x00472ff0`).
+  Only the boulder pool (flag 0x10) is complete; `0x00474070` is 176 bytes.
