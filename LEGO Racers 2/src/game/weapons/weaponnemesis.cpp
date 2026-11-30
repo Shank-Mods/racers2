@@ -13,6 +13,8 @@
 #include "render/core/renderer.h"
 #include "scene/camera/controllercamera.h"
 #include "scene/effects/effectexplosions.h"
+#include "scene/effects/effectsmanager.h"
+#include "scene/effects/effectsystems.h"
 
 #include <math.h>
 #include <string.h>
@@ -298,14 +300,17 @@ LegoU32 __fastcall UpdateWeaponNemesis(GameObject* p_weapon, void*, LegoFloat p_
 	DecompThiscallVoid(&loop->m_vtable->m_setMaximumGain, loop, scale * 1.5f + 0.5f);
 	DecompThiscallVoid(&loop->m_vtable->m_setPlaybackGains, loop, gain, gain);
 
-	// Retail also emits a smoke puff of colour 0xffff9030 and size 1.5 x
-	// size at a random point in the tornado's base (EffectsManager +0x58,
-	// 0x004706d0). The smoke system's routine is not recovered, so it is
-	// left out; the random draws are kept so the game's random sequence is
-	// unchanged.
-	WeaponRandomUnit();
-	WeaponRandomUnit();
-	WeaponRandomUnit();
+	// A smoke puff (orange-brown 0xffff9030, fading over 1.5 x size seconds)
+	// at a random point of the box around the tornado's base: size across,
+	// 1.5 x size high.
+	LegoFloat high = size * 0.5f;
+	LegoFloat low = -high;
+	Vector3 puff = NemesisCentre(p_weapon);
+	puff.m_x += (high - low) * WeaponRandomUnit() + low;
+	puff.m_y += WeaponRandomUnit() * (size * 1.5f);
+	puff.m_z += (high - low) * WeaponRandomUnit() + low;
+	EffectsManager* effects = (EffectsManager*) g_gameController.m_effectsManager;
+	AddEffectSmokePuff(effects->m_smoke, NULL, &puff, size * 1.5f, 0xffff9030);
 
 	SetObjectPhysicalPosition(p_weapon, &NemesisCentre(p_weapon));
 	return 1;

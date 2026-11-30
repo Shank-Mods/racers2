@@ -897,3 +897,27 @@ Roughly from smallest to largest:
   Arctic 2 and 4; its update and draw slots are cWorldRain's bodies) and
   "cShootingStars" (`scene/effects/shootingstars.cpp`, Mars 2). With them all
   24 real tracks run 70 s as a 1-player race.
+- Wheel effects (2026-11-29): a racer's rear wheels leave white speed
+  streaks through the "flame trail" system (EffectsManager +0x88; carwheel's
+  MoveCarWheel -> AddCharacterFootstepTrail `0x004766c0`). Its draw-list
+  render (slot +0x0c, `0x00476220`) was the shared guard, so any streak would
+  have stopped the game; it is now drafted (`EffectFlameTrailsRender` in
+  `effectsystems.cpp`): three vertices per point, white, faded by the
+  point's life (last 0.9 s, retail `0x0057268c`) and by the distance from
+  either end of the chain. The rebuild never reached that guard in 70-80 s
+  races, so no streak is being added either: check the add condition
+  (rear wheel; car +0x218 non-zero and faster than 50 mph, or racer +0x194
+  non-zero; then the mobile rotation's [1][0] above 0.25). The dust puff path
+  (wheel lifecycle slot +0x10 `0x0044c630` -> `0x004403f0` -> `0x00470ad0`,
+  pool update/draw, render `0x00470a00`) matches retail; it only fires when
+  the racer's surface (+0xe4) has m_values.z >= 0.1 and the car moves at 10
+  or more. The dust fade now rounds like retail (fistp).
+- The Nemesis tornado's smoke puff is on: `AddEffectSmokePuff` (`0x004706d0`)
+  forwards to the smoke add `0x00470430`. Still skipped in the weapons: the
+  explosion spawners `0x004741d0` (by flag bits: 1 burst `0x00473f80` ->
+  `0x004712c0`, 2 quad set `0x00473fb0` -> `0x004718d0`, 4 ring
+  `0x00474010` -> `0x00471f40`, 0x10 debris boulders `0x00474070`, 0x20
+  flash `0x00474120` -> `0x004730e0`) and the element slots they need
+  (burst update/draw/render `0x004714d0`/`0x004715d0`/`0x004716e0`, quad
+  set update/draw `0x00471bc0`/`0x00471c30`, flash draw `0x00472ff0`).
+  Only the boulder pool (flag 0x10) is complete; `0x00474070` is 176 bytes.

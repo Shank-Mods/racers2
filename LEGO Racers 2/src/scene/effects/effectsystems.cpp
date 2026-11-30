@@ -55,6 +55,7 @@ LegoU32 __fastcall EffectFlaresUpdate(void*, void*);
 void __fastcall EffectFlaresDraw(void*, void*);
 void __fastcall EffectFlameTrailsDraw(void*, void*);
 LegoU32 __fastcall EffectFlameTrailsUpdate(void*, void*);
+void __fastcall EffectFlameTrailsRender(void*, void*, LegoU32);
 void __fastcall GeyserObjectDraw(void*, void*);
 LegoU32 __fastcall GeyserObjectUpdate(void*, void*);
 void __fastcall GeyserObjectShutdown(void*, void*);
@@ -91,7 +92,7 @@ extern const EffectSystemDispatch g_effectFlameTrailsDispatch = {
 	&EffectFlameTrailsInitialize,
 	EFFECT_SLOT(&EffectFlameTrailsUpdate),
 	&EffectFlameTrailsDraw,
-	&UnfinishedEffectSystemSlot,
+	EFFECT_SLOT(&EffectFlameTrailsRender),
 	&EffectFlameTrailsShutdown
 };
 // Retail tables 0x00532f80 and 0x00532ee4.
@@ -511,6 +512,19 @@ void __fastcall EffectSmokeRender(void* p_object, void*, LegoU32)
 	DecompThiscallVoid(&renderer->m_applyTextureOperation, g_displayRenderer, 6);
 }
 
+// Used by the Nemesis tornado. Retail keeps the add's result in eax.
+// STUB: LEGORACERS2 0x004706d0
+LegoU32 __fastcall AddEffectSmokePuff(
+	EffectSmoke* p_smoke,
+	void*,
+	const Vector3* p_position,
+	LegoFloat p_duration,
+	LegoU32 p_color
+)
+{
+	return AddFoyerSceneSecondaryFxCircle(p_smoke, NULL, p_position, p_duration, p_color);
+}
+
 // STUB: LEGORACERS2 0x00470710
 EffectDustPuffs::EffectDustPuffs()
 {
@@ -619,8 +633,13 @@ LegoU32 __fastcall StepEffectDustPuff(void* p_object, void*, void* p_record)
 	else {
 		level = 1.0f - (count - 5) * fadeOutRate;
 	}
+	// Retail rounds with fistp (round to nearest), not truncation.
 	LegoFloat scaled = level * 255.0f;
-	LegoS32 fade = (LegoS32) scaled;
+	LegoS32 fade;
+	__asm {
+		fld scaled
+		fistp fade
+	}
 	if (fade < 0) {
 		fade = 0;
 	}
@@ -995,7 +1014,7 @@ void EffectFlameTrails::Reset()
 	LegoFloat step = g_simulationStepMilliseconds * 0.0125f * 65536.0f;
 	m_frameLimit = 0x80000;
 	m_frameStep = (LegoS32) step;
-	m_unk0x443c = 0;
+	m_fadesDirty = 0;
 }
 
 void __fastcall EffectFlaresInitialize(void* p_object, void*)
@@ -1070,6 +1089,160 @@ void __fastcall EffectFlameTrailsDraw(void* p_object, void*)
 	if (trails->m_trailCount > 0) {
 		RendererLookupTableState* queue = g_displayRenderer->m_drawLookupTables[0];
 		QueueEffectDraw(trails, ((queue->m_bucketCount - 1) << queue->m_bucketShift) - 1);
+	}
+}
+
+// A trail point fades out over the last 0.9 s of its life (3 s, or 1.5 s for
+// a fast car's streak). Retail keeps the value in 0x0057268c, set to
+// 3.0f * 0.3f by the static initialiser 0x00475c10 (thunk 0x00475c00).
+static const LegoFloat g_flameTrailFadeTime = 3.0f * 0.3f;
+
+static LegoFloat MinimumEffectValue(LegoFloat p_first, LegoFloat p_second)
+{
+	return p_first < p_second ? p_first : p_second;
+}
+
+// Rounds like retail's fistp (round to nearest) and clamps to a colour level.
+static LegoU32 RoundEffectLevel(LegoFloat p_value)
+{
+	LegoS32 level;
+	__asm {
+		fld p_value
+		fistp level
+	}
+	if (level < 0) {
+		return 0;
+	}
+	if (level > 0xff) {
+		return 0xff;
+	}
+	return (LegoU32) level;
+}
+
+// Writes one vertex at the buffer's cursor and moves the cursor on.
+static void WriteFlameTrailVertex(
+	RendererVertexBuffer* p_vertices,
+	const Vector3* p_position,
+	LegoU32 p_color,
+	const RendererTextureCoordinate* p_uv
+)
+{
+	const RendererVertexBufferDispatch* buffer = (const RendererVertexBufferDispatch*) p_vertices->m_vtable;
+	DecompThiscallVoid(&buffer->m_setCurrentPosition, p_vertices, p_position);
+	DecompThiscallVoid(&buffer->m_setCurrentColor, p_vertices, (const LegoU32*) &p_color);
+	DecompThiscallVoid(&buffer->m_setCurrentTextureCoordinate, p_vertices, 0, p_uv);
+	DecompThiscallVoid(&buffer->m_advanceCursor, p_vertices);
+}
+
+// Slot +0x0c, called back by the draw list: draws every trail of two or more
+// points as a white ribbon. Each point gives three vertices: the point itself
+// on the ground (texture v 0) and two raised by the trail's height (style *
+// 0.75) and pushed out sideways by the point's edge (v 0.9). The brightness
+// fades with the point's remaining life and with the distance from either
+// end of the trail chain (the start fade, and the head fade recomputed here
+// when a point was added); the raised edge is lowered towards the ends the
+// same way, but only down to half height at the head.
+// STUB: LEGORACERS2 0x00476220
+void __fastcall EffectFlameTrailsRender(void* p_object, void*, LegoU32)
+{
+	EffectFlameTrails* trails = (EffectFlameTrails*) p_object;
+	RendererVertexBuffer* vertices = trails->m_batch->m_vertices;
+	RendererTextureCoordinate groundUv;
+	groundUv.m_u = 0.0f;
+	groundUv.m_v = 0.0f;
+	RendererTextureCoordinate edgeUv;
+	edgeUv.m_u = 0.0f;
+	edgeUv.m_v = 0.9f;
+
+	// Head fades: walk each chain from its newest trail back to its oldest,
+	// adding 0.2 a unit of length.
+	if (trails->m_fadesDirty == 1) {
+		trails->m_fadesDirty = 0;
+		EffectFlameTrails::Trail* newest = trails->m_trails;
+		for (LegoS32 index = 0; index < trails->m_trailCount; index++, newest++) {
+			if (newest->m_links[1] != NULL) {
+				continue;
+			}
+			LegoFloat fade = 0.0f;
+			for (EffectFlameTrails::Trail* trail = newest; trail != NULL; trail = trail->m_links[0]) {
+				for (LegoS32 point = trail->m_pointCount - 1; point > 0; point--) {
+					fade += 0.2f * trail->m_points[point].m_length;
+				}
+				trail->m_headFade = fade;
+			}
+		}
+	}
+
+	const RendererMainDispatch* renderer = (const RendererMainDispatch*) g_displayRenderer->m_vtable;
+	Vector3 noLight;
+	noLight.m_x = 0.0f;
+	noLight.m_y = 0.0f;
+	noLight.m_z = 0.0f;
+	LegoU32 lights[4] = {0, 0, 0, 0};
+	DecompThiscallVoid(
+		&renderer->m_selectLights,
+		g_displayRenderer,
+		(const Vector3*) &noLight,
+		0.0f,
+		(LegoU32) 0,
+		lights
+	);
+	renderer = (const RendererMainDispatch*) g_displayRenderer->m_vtable;
+	DecompThiscallVoid(&renderer->m_applyDefaultWorldTransform, g_displayRenderer);
+
+	EffectFlameTrails::Trail* trail = trails->m_trails;
+	for (LegoS32 index = 0; index < trails->m_trailCount; index++, trail++) {
+		LegoS32 count = trail->m_pointCount;
+		if (count < 2) {
+			continue;
+		}
+		const RendererVertexBufferDispatch* buffer = (const RendererVertexBufferDispatch*) vertices->m_vtable;
+		if (DecompThiscall(&buffer->m_lock, vertices, 0, count * 3, (LegoU32) 1, (LegoU32) 1) != 1) {
+			continue;
+		}
+		groundUv.m_u = trail->m_textureOffset;
+		edgeUv.m_u = trail->m_textureOffset;
+		LegoFloat startFade = trail->m_startFade;
+		LegoFloat headFade = trail->m_headFade;
+		LegoFloat height = (LegoFloat) trail->m_style * 0.75f;
+		DecompThiscallVoid(&buffer->m_setCursor, vertices, 0);
+
+		const EffectFlameTrails::Point* point = trail->m_points;
+		for (LegoS32 remaining = count - 1; remaining >= 0; remaining--, point++) {
+			LegoFloat brightness = 1.0f;
+			if (point->m_life < g_flameTrailFadeTime) {
+				brightness = 1.0f / g_flameTrailFadeTime * point->m_life;
+			}
+			brightness *= MinimumEffectValue(MinimumEffectValue(startFade, headFade), 1.0f);
+			LegoFloat headLift = headFade > 0.5f ? headFade : 0.5f;
+			LegoFloat lift = MinimumEffectValue(MinimumEffectValue(startFade, headLift), 1.0f) * height;
+			LegoU32 color = ScaleEffectColor(0xffffffff, RoundEffectLevel(brightness * 255.0f));
+
+			WriteFlameTrailVertex(vertices, &point->m_position, color, &groundUv);
+			Vector3 edge;
+			edge.m_x = point->m_edge.m_x + point->m_position.m_x;
+			edge.m_y = lift + point->m_position.m_y;
+			edge.m_z = point->m_edge.m_z + point->m_position.m_z;
+			WriteFlameTrailVertex(vertices, &edge, color, &edgeUv);
+			edge.m_x = point->m_position.m_x - point->m_edge.m_x;
+			edge.m_z = point->m_position.m_z - point->m_edge.m_z;
+			WriteFlameTrailVertex(vertices, &edge, color, &edgeUv);
+
+			// Step to the next point. Retail also advances the texture u after
+			// the last point, reading one record past it; the value is unused.
+			if (remaining > 0) {
+				LegoFloat nextLength = point[1].m_length;
+				groundUv.m_u += 0.25f * nextLength;
+				edgeUv.m_u = groundUv.m_u;
+				startFade += 0.05f * nextLength;
+				headFade -= 0.2f * nextLength;
+			}
+		}
+		DecompThiscallVoid(&buffer->m_unlock, vertices, (LegoU32) 1);
+		trails->m_batch->m_vertexCount = (LegoU16) (count * 3);
+		trails->m_batch->m_primitiveCount = (LegoU16) ((count - 1) * 4);
+		renderer = (const RendererMainDispatch*) g_displayRenderer->m_vtable;
+		DecompThiscallVoid(&renderer->m_drawRendererPacket, g_displayRenderer, trails->m_batch);
 	}
 }
 
