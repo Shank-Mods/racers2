@@ -512,6 +512,19 @@ void __fastcall EffectSmokeRender(void* p_object, void*, LegoU32)
 	DecompThiscallVoid(&renderer->m_applyTextureOperation, g_displayRenderer, 6);
 }
 
+// Used by the Nemesis tornado. Retail keeps the add's result in eax.
+// STUB: LEGORACERS2 0x004706d0
+LegoU32 __fastcall AddEffectSmokePuff(
+	EffectSmoke* p_smoke,
+	void*,
+	const Vector3* p_position,
+	LegoFloat p_duration,
+	LegoU32 p_color
+)
+{
+	return AddFoyerSceneSecondaryFxCircle(p_smoke, NULL, p_position, p_duration, p_color);
+}
+
 // STUB: LEGORACERS2 0x00470710
 EffectDustPuffs::EffectDustPuffs()
 {

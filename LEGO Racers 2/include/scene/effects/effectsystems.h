@@ -117,6 +117,18 @@ struct EffectSmoke {
 };
 DECOMP_SIZE_ASSERT(EffectSmoke, 0x40c);
 
+// Adds one smoke puff (0x004706d0, which forwards to the smoke add
+// 0x00470430, named AddFoyerSceneSecondaryFxCircle). p_duration is the fade
+// time in seconds (0: 3 s, starting 2-6 s in). Returns 0 when the system or
+// the particle pool is full.
+LegoU32 __fastcall AddEffectSmokePuff(
+	EffectSmoke* p_smoke,
+	void*,
+	const Vector3* p_position,
+	LegoFloat p_duration,
+	LegoU32 p_color
+);
+
 // EffectsManager +0x60, table 0x00532d14 (PS2 EffectSparkles).
 struct EffectSparkles {
 	EffectSparkles()
