@@ -778,6 +778,19 @@ Roughly from smallest to largest:
   shot (`0x0045d280`) passed a distance as a fraction (camera parked at the
   spline's end) and eased the wrong way; `0x0045d160` moved the look point
   instead of the camera. `0x0045c6b0` initialised the shot one word early.
+- Car shadow volumes (2026-11-29): checked line by line against retail and
+  found no behavioural difference in GenerateModelShadowData (`0x004c5bb0`:
+  read, weld, duplicate faces, edges, retry, coplanar edges, normals, output),
+  ConfigureModelShadow, RenderInitializedResource (`0x004c6980`),
+  FlushDeferredDrawResources, DrawStencilVolumes, DrawStencilOverlay,
+  ApplyTextureOperation 3/4, the quad index buffer (0,1,2 1,3,2), the
+  quaternion matrices (`0x004a4d30`, `0x004ddf30`), the quad buffer lock
+  (DISCARD) and the per-model light direction (SelectLights `0x004bf150`,
+  reset each frame by UpdateGameObjectModelBinding `0x004a9bd0`). Retail's
+  volumes are uncapped z-pass volumes extruded a fixed 50 units along the
+  light, with no height, upside-down or distance limit (only the blob shadow
+  `0x004c6fe0` fades with tilt and height). Stretched shadows on the Xalax
+  loop and flicker when the camera is inside a volume are retail behaviour.
 - `tools/fork/catch_crash.py` attaches to the running game as a debugger and
   writes `%TEMP%\lr2-crash.log` (fault address, registers, stack) on the
   first access violation in the game's code; `resolve_stack.py` names it. Use
