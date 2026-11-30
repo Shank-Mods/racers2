@@ -13,18 +13,6 @@
 
 void __fastcall ApplyFoyerControllerSceneAction(GameObject*, void*, GameObject*, GameObject*);
 
-// Retail helper called from the recovered controller actions (44e40).
-void __fastcall ResetFoyerControllerPreviewObject(GameObject* p_object, void*)
-{
-	LegoU8* bytes = (LegoU8*) p_object;
-	LegoU32* flags = (LegoU32*) (bytes + 8);
-	if ((*flags & 8) != 0) {
-		*flags = (*flags & ~8u) | 0x02000000;
-	}
-	*flags &= ~6u;
-	DetachCollisionProxy(*(CollisionProxy**) (bytes + 0x60));
-}
-
 // STUB: LEGORACERS2 0x004330c0
 void __fastcall SetFoyerMenuSceneActive(GameObject* p_menu, void*, GameObject* p_target, LegoU32 p_enabled)
 {
@@ -51,13 +39,17 @@ void __fastcall SetFoyerMenuSceneActive(GameObject* p_menu, void*, GameObject* p
 	}
 }
 
+// Gets the racer into its car (LegoNormalRacer slot +0x70; PS2
+// LegoNormalRacer::GetInCar): one point of health, the car shown and put back
+// in the collision world at the racer's place and orientation, the
+// minifigure seated and the car made the racer's mobile and camera subject.
 // STUB: LEGORACERS2 0x00447990
 void __fastcall SetFoyerControllerRunMenu(GameObject* p_controller)
 {
 	GameObject* previewObject = *(GameObject**) ((LegoU8*) p_controller + 0x1f8);
 	CharacterVisual* visual = (CharacterVisual*) *(LegoU32*) ((LegoU8*) p_controller + 0x1f4);
-	((LegoCar*) previewObject)->AddHealth(1.0f); // 0x00444580
-	ResetFoyerControllerPreviewObject(previewObject, NULL);
+	((LegoCar*) previewObject)->AddHealth(1.0f);    // 0x00444580
+	((LegoCar*) previewObject)->EnableCollisions(); // 0x00444440
 	SetCharacterVisualMode(visual, NULL, 1);
 	ApplyFoyerControllerSceneAction(
 		p_controller,
