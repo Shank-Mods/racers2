@@ -50,15 +50,20 @@ LegoU32 GetBodypartRecordCount(const LegoChar* p_fileData, LegoU32 p_size)
 	return count;
 }
 
+// A head name ending in "store" (for example "Head12 store") is one the game
+// keeps loaded: the suffix and the separator before it are cut off, keeping
+// everything up to the last letter or digit before it. Retail (inside
+// 0x0044cd00) compares the last five characters with "store".
 LegoBool32 IsStoreRecord(LegoChar* p_text)
 {
-	if (strcmp(p_text, "store") != 0) {
+	size_t length = strlen(p_text);
+	if (length < 5 || strcmp(p_text + length - 5, "store") != 0) {
 		return FALSE;
 	}
 
-	LegoChar* cursor = p_text + strlen(p_text) - 1;
-	while (cursor != p_text) {
-		if (*cursor > '/' && *cursor < '{') {
+	LegoChar* cursor = p_text + length - 6;
+	while (cursor > p_text) {
+		if (*cursor >= '0' && *cursor <= 'z') {
 			cursor[1] = '\0';
 			break;
 		}
