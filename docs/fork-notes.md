@@ -858,6 +858,14 @@ Roughly from smallest to largest:
   (`0x004801e0`), `StorySession::PlayStoryContinuationScript` (`0x004119b0`)
   and `NotifyFoyerStorySceneStarted` (`0x0043afb0`). The trigger update was
   the next guard once the intro cutscene ends and the foyer is free to roam.
+- Run after merging (2026-11-30, Adventure key path, 160 s and 260 s): no crash,
+  no guard, no error box. "Loading Sandy Bay" appears at about 90 s, but the
+  foyer never settles: the game alternates between the Loading screen and a
+  few seconds of the foyer world (the player's car sitting out on the sea,
+  island and distant land visible; once a camera inside some geometry) for
+  the whole run. No Sparky cutscene, subtitles or NPC prompt were seen. Not
+  traced yet; next step is to log what restarts the foyer load (story session
+  / foyer manager state changes) during one cycle.
 - `tools/fork/catch_crash.py` attaches to the running game as a debugger and
   writes `%TEMP%\lr2-crash.log` (fault address, registers, stack) on the
   first access violation in the game's code; `resolve_stack.py` names it. Use
