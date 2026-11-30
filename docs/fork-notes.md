@@ -1019,3 +1019,18 @@ Roughly from smallest to largest:
     The rebuild set the material's factor only when the material was already translucent;
     retail sets it to the fade (or combines the two) in all three draw paths of
     `rendererlookupdraw.cpp` (`0x004a7510`, `0x004bda20`).
+- Second static review (2026-11-30), source and the rebuild's generated code against retail:
+  - **Black start lights: no difference found.** Begin(0) (`0x0040fbc0`) sets the gantry
+    materials "LIGHT1".."LIGHT3" to ambient 0, diffuse 0, emissive 0.1 grey; SetLight
+    (`0x00410090`) only writes the emissive colour times the flare brightness. So the lamps are
+    near black before the countdown, red/green while lit, and after the 2 s green fade (state 6)
+    stay pure black for the rest of the race: retail never restores them. The lights update,
+    FindAuxiliaryResource, material match/copy (`0x004c05e0`, `0x004fb7f0`), the draw-packet
+    material upload (`0x004dcf30`), the flare sprites (additive blend mode 4, `0x004dccc0`
+    table) and the point light all match. Not yet compared on screen with the original.
+  - **Shadow volumes on steep ramps: no difference found.** SelectLights (`0x004bf150`),
+    UpdateGameObjectModelBinding (`0x004a9bd0`), the quaternion matrices, FlushDeferredDrawResources,
+    RenderInitializedResource and DrawStencilVolumes match retail, including the rebuild's
+    compiled code for the last two (no VC6 miscompile like the quad index buffer's). With the
+    light running nearly parallel to a vertical wall, the 50-unit uncapped extrusion lies along
+    the wall, so a car's shadow there is drawn as a long streak in retail too.
