@@ -294,6 +294,9 @@ LegoU32 __fastcall UpdateLegoRacer(GameObject* p_object, void*, LegoFloat p_elap
 void __fastcall AddLegoRacerPower(GameObject* p_object, void*, LegoFloat p_amount);                  // 44a160
 void __fastcall LegoRacerProcessMessage(GameObject* p_object, void*, LegoU32 p_name, LegoU32 p_value); // 44a280
 void __fastcall ActivateLegoRacerShield(GameObject* p_object, void*, LegoFloat p_unused);            // 44afb0
+
+// Fork test option "/autodrive" (not in retail); see legoracer.cpp.
+LegoBool32 IsTestAutoDriveEnabled();
 LegoU32 __fastcall GetLegoRacerSize(GameObject* p_object, void*);                                    // 4487a0
 const Vector3* __fastcall GetLegoRacerPosition(GameObject* p_object, void*);                         // 445f10
 const Quaternion* __fastcall GetLegoRacerOrientation(GameObject* p_object, void*);                   // 445f20

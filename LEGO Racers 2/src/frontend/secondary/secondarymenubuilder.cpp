@@ -1,4 +1,5 @@
 #include "frontend/secondary/secondarymenubuilder.h"
+#include "game/pause/globalpause.h"
 
 #include "core/application/application.h"
 #include "core/strings/charbuffer24.h"
@@ -932,7 +933,7 @@ void __fastcall BuildMenuManagerAction(MenuManager* p_menu, void*, LegoU32 p_act
 	}
 	case 0x28: {
 		LegoS32 label = 0x239;
-		if (g_unk0x00679fe0 == 0) {
+		if (g_globalPauseController.m_paused == 0) {
 			if (g_gameControllerSession->m_unk0x04 != 0) {
 				label = 0x23a;
 			}

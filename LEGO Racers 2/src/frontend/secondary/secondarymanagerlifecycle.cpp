@@ -3315,7 +3315,7 @@ void SecondaryManager::UpdateMenuMode(LegoU32 p_mode, LegoU32 p_frameParameter)
 {
 	SecondaryManagerMediaState* input = NULL;
 	if (p_mode == 0) {
-		if (g_unk0x00679fe0 != 0) {
+		if (g_globalPauseController.m_paused != 0) {
 			m_unk0x78->Refresh(0xffffffff);
 		}
 		input = m_unk0x78;
@@ -3350,13 +3350,13 @@ void SecondaryManager::UpdateMenuMode(LegoU32 p_mode, LegoU32 p_frameParameter)
 		EnterSpecialMode();
 		break;
 	case 7:
-		if (g_unk0x00679fe0 != 0) {
+		if (g_globalPauseController.m_paused != 0) {
 			RequestSecondaryPauseLeave(&g_globalPauseController, NULL, 1);
 		}
 		finish = TRUE;
 		break;
 	case 8:
-		if (g_unk0x00679fe0 != 0) {
+		if (g_globalPauseController.m_paused != 0) {
 			RequestSecondaryPauseLeave(&g_globalPauseController, NULL, 0);
 		}
 		if (*(LegoU32*) ((LegoU8*) g_gameController.m_networkApp + 0x5c) == 3) {
@@ -3377,7 +3377,7 @@ void SecondaryManager::UpdateMenuMode(LegoU32 p_mode, LegoU32 p_frameParameter)
 		finish = TRUE;
 		break;
 	case 9:
-		if (g_unk0x00679fe0 != 0) {
+		if (g_globalPauseController.m_paused != 0) {
 			RequestSecondaryPauseLeave(&g_globalPauseController, NULL, 0);
 		}
 		if (g_gameControllerSession->m_unk0x04 == 0) {
@@ -3426,14 +3426,14 @@ void SecondaryManager::UpdateMenuMode(LegoU32 p_mode, LegoU32 p_frameParameter)
 		finish = TRUE;
 		break;
 	case 12:
-		if (g_unk0x00679fe0 != 0) {
+		if (g_globalPauseController.m_paused != 0) {
 			RequestSecondaryPauseLeave(&g_globalPauseController, NULL, 0);
 		}
 		RestartSecondaryRace(g_gameController.m_raceManager, NULL, 1);
 		finish = TRUE;
 		break;
 	case 13:
-		if (g_unk0x00679fe0 != 0) {
+		if (g_globalPauseController.m_paused != 0) {
 			RequestSecondaryPauseLeave(&g_globalPauseController, NULL, 0);
 		}
 		if (*(LegoU32*) ((LegoU8*) g_gameController.m_networkApp + 0x5c) == 3) {
@@ -3519,7 +3519,7 @@ void SecondaryManager::UpdateSpecialMode(LegoU32 p_frameParameter)
 			EnterSecondaryManagerMode(this, NULL, 1);
 		}
 		else {
-			if (g_unk0x00679fe0 != 0) {
+			if (g_globalPauseController.m_paused != 0) {
 				m_unk0x78->Refresh(0xffffffff);
 			}
 			if (m_unk0x23c == 0 && !m_unk0x78->HasActiveSlot()) {

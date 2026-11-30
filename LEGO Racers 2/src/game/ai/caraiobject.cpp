@@ -4,6 +4,7 @@
 #include "game/objects/gameobjectdispatch.h"
 #include "game/objects/gameobjectfactoryregistry.h"
 #include "game/race/legocar.h"
+#include "game/race/legoracer.h"
 #include "game/race/racemanager.h"
 #include "game/session/gamecontrollersession.h"
 #include "game/state/gamerandom.h"
@@ -426,7 +427,8 @@ LegoU32 CarAIObject::Update(LegoFloat p_elapsed)
 	control->m_buttons[1] = 0;
 	control->m_buttons[0] = 0;
 
-	LegoBool32 notComputer = GetMobileRacer(m_mobile)->m_control != 2;
+	// Fork test option "/autodrive" (legoracer.cpp): steer for the human too.
+	LegoBool32 notComputer = GetMobileRacer(m_mobile)->m_control != 2 && IsTestAutoDriveEnabled() == FALSE;
 
 	if (m_isBonusRacer != 0) {
 		m_bonusTime += p_elapsed;

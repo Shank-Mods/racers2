@@ -2,6 +2,7 @@
 
     python tools/fork/quick_test.py [--seconds 85] [--shots 10,30,60] [--name run]
                                     [--isolate DIR] [--keep] [--demo N | --race N] [--game-args ARGS]
+                                    [--keys SCRIPT | --keys-file FILE]
 
 Launches the rebuilt game the way tools/fork/run_game.ps1 does (through
 Explorer, from the installation folder), attaches as a debugger and watches,
@@ -18,6 +19,11 @@ Screenshots of the game window are taken at the --shots times (seconds after
 launch) and when the run ends, saved as PNG under the output folder, and
 compared: the summary says whether the picture changed between shots (a frozen
 frame shows as "no"). The game is closed at the end unless --keep is given.
+
+--keys plays timed key presses into the game window, e.g.
+"5:hold UP 20; 8:tap SPACE; 30:tap ESCAPE" (see keyscript.py for the format
+and key names); --keys-file reads the same script from a file. Keys still held
+when the run ends are released.
 
 --isolate DIR points the game's TMP/TEMP at DIR, so its logs
 (lr2-unfinished.log, lr2-debug.log) do not collide with another run. Only one
@@ -39,6 +45,7 @@ import zlib
 from ctypes import wintypes
 
 import _common
+import keyscript
 
 kernel32 = ctypes.WinDLL("kernel32", use_last_error=True)
 user32 = ctypes.WinDLL("user32", use_last_error=True)
@@ -254,7 +261,17 @@ def main():
     parser.add_argument("--race", type=int, choices=range(5), metavar="N",
                         help="shortcut for --game-args '/race N': a 1-player single race on world N, "
                              "track 1, for the keyboard player (numbered as --demo)")
+    parser.add_argument("--keys", default="", help='timed key presses, e.g. "5:hold UP 20; 30:tap ESCAPE"')
+    parser.add_argument("--keys-file", help="read the key script from this file")
     args = parser.parse_args()
+    script = args.keys
+    if args.keys_file:
+        with open(args.keys_file, encoding="utf-8") as f:
+            script = (script + "\n" + f.read()).strip()
+    try:
+        key_events = keyscript.parse(script)
+    except ValueError as error:
+        parser.error(str(error))
     if args.demo is not None and args.race is not None:
         parser.error("--demo and --race cannot be combined")
     try:
@@ -298,6 +315,7 @@ def main():
     outcome, detail = "timeout", ""
     shots, fingerprints = [], []
     focused = False
+    held = set()
     event = ctypes.create_string_buffer(256)
     attached = True
     while True:
@@ -309,6 +327,15 @@ def main():
             if hwnd:
                 user32.ShowWindow(hwnd, 9)
                 focused = bool(user32.SetForegroundWindow(hwnd))
+        if key_events and elapsed >= key_events[0][0]:
+            hwnd = main_window(pid)
+            if hwnd and user32.GetForegroundWindow() != hwnd:
+                user32.ShowWindow(hwnd, 9)
+                user32.SetForegroundWindow(hwnd)
+            while key_events and elapsed >= key_events[0][0]:
+                _, code, is_down = key_events.pop(0)
+                keyscript.send(code, is_down)
+                (held.add if is_down else held.discard)(code)
         while shot_times and elapsed >= shot_times[0]:
             when = shot_times.pop(0)
             path = os.path.join(args.out, "%s-%03ds.png" % (args.name, when))
@@ -322,7 +349,7 @@ def main():
         if text:
             outcome, detail = "dialog", text
             break
-        if kernel32.WaitForDebugEvent(event, 250):
+        if kernel32.WaitForDebugEvent(event, 50 if key_events else 250):
             code, event_pid, tid = struct.unpack_from("<III", event, 0)
             status = DBG_CONTINUE
             if code == EXCEPTION_DEBUG_EVENT:
@@ -344,6 +371,8 @@ def main():
                 break
             kernel32.ContinueDebugEvent(event_pid, tid, status)
 
+    for code in held:
+        keyscript.send(code, False)
     elapsed = time.time() - started
     if outcome != "exit":
         path = os.path.join(args.out, "%s-end.png" % args.name)

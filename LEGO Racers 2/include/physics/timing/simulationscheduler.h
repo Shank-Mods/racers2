@@ -20,7 +20,6 @@ public:
 DECOMP_SIZE_ASSERT(SimulationScheduler, 0x14);
 
 extern SimulationScheduler g_simulationScheduler;
-extern LegoU32 g_unk0x00679fe0;
 extern LegoU32 g_forceInitialSimulationStep;
 
 #endif // LR2_SIMULATIONSCHEDULER_H

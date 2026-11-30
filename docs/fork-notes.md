@@ -180,6 +180,51 @@ guards in `LegoRacer::ProcessMessage` are story only (those objects do not
 register outside Adventure), as are the Mech/Berg racer types and the
 credits roll.
 
+### Scripted keys and the keyboard bindings
+
+`quick_test.py --keys "18:hold W 30; 25:hold A 1; 40:tap ESCAPE"` (or
+`--keys-file FILE`) presses keys at given times after launch: `tap KEY [s]`,
+`hold KEY s`, `press KEY`, `release KEY`, steps separated by `;` or new lines
+(`tools/fork/keyscript.py`, tested by `tests/test_keyscript.py`). It brings the
+game window to the front and sends hardware scan codes with SendInput
+(`KEYEVENTF_SCANCODE`, extended flag for the arrow keys), which DirectInput
+sees. Keys still held at the end are released.
+
+The race reads player 1's keys from the first saved control set
+(`GameControllerPairGroups` at settings +0xb4, bound to the input controller
+by `ConfigureControllerInputBindings` `0x0040ad60` and handed to the racer by
+`GiveControllerToRacer` `0x00409fc0`). A fresh profile
+(`InitializeControllerBindingProfile` `0x0040a000`, keyboard set 0) is:
+
+| Action (bit) | Fresh default | This PC's saved set | Used for |
+| --- | --- | --- | --- |
+| steer left / right | LEFT / RIGHT | A / D | axis 0 |
+| 0 | UP | W | accelerate (LegoCar pedal, bit 0) |
+| 1 | SPACE | S | not traced |
+| 2 | DOWN | X | brake / reverse (pedal, bit 2) |
+| 3 | 1 | SPACE | fire weapon (LegoNormalRacer, pressed bit 3) |
+| 4 | 2 | LSHIFT | power / turbo (raw input bit 0x1000) |
+| 5, 6 | 3, 4 | E, Q | not traced (the slizer reads bit 6) |
+| 7, 8 | 5, 6 | UP, DOWN | weapon targeting (bloodhound pressed 0x80 / 0x100) |
+| 9 | ESCAPE (always) | ESCAPE | pause (PauseDetectorUpdate, pressed 0x200) |
+
+The saved set comes from `Documents\Games\LEGO Racers 2\Saved Games\GameSave`;
+on this PC it is a WASD layout, so scripts must use W/A/D/SPACE here. F10 saves a
+photo to `Documents\Games\LEGO Racers 2\Photos`.
+
+`/autodrive` (fork scaffolding in `LegoRacer::Update`, `legoracer.cpp`): while
+the human player presses nothing, the racer drives with its own AI object's
+control word (every racer gets a cCarAIObject in its setup). Any key takes over.
+It lets a scripted test finish a race.
+
+Driven on Xalax (2026-11-29): the car accelerates and steers, weapons are
+picked up and fired (held, armed, fired: weapon state 2, 3, 5), ESC opens the
+pause menu, and the race ends with the results screen, then the End of Race
+menu (Play Again restarts; Quit returns to the main menu). Bug fixed on the
+way: `0x00679fe0` is `g_globalPauseController.m_paused` (the controller is at
+`0x00679f88`, flag at +0x58), not a separate variable. The rebuild had a
+stand-in that was always 0, so the pause menu could never resume or quit.
+
 ## Lessons learned
 
 **Check the whole report, not just your function.** The linker runs with

@@ -1,4 +1,5 @@
 #include "physics/timing/simulationscheduler.h"
+#include "game/pause/globalpause.h"
 
 #include "core/application/application.h"
 #include "input/controller/inputcontrollermanager.h"
@@ -7,11 +8,6 @@
 
 // GLOBAL: LEGORACERS2 0x006ff520
 SimulationScheduler g_simulationScheduler;
-
-// This gate is shared with unrecovered game-state code; its purpose is not
-// established sufficiently to name it as a general simulation pause flag.
-// GLOBAL: LEGORACERS2 0x00679fe0
-LegoU32 g_unk0x00679fe0;
 
 // GLOBAL: LEGORACERS2 0x005499bc
 LegoU32 g_forceInitialSimulationStep = 1;
@@ -35,7 +31,7 @@ void SimulationScheduler::Reset(LegoU32 p_recordingMode)
 // STUB: LEGORACERS2 0x004a3840
 LegoBool32 SimulationScheduler::NeedsSimulationStep(LegoFloat* p_interpolation)
 {
-	if (g_unk0x00679fe0 != 0) {
+	if (g_globalPauseController.m_paused != 0) {
 		*p_interpolation = 0.0f;
 		return FALSE;
 	}

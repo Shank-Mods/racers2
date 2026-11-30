@@ -604,6 +604,32 @@ LegoU32 __fastcall UpdateLegoRacer(GameObject* p_object, void*, LegoFloat p_elap
 	return ((LegoRacer*) p_object)->Update(p_elapsed);
 }
 
+// Fork test option, not in retail: with "/autodrive" on the command line a
+// human racer whose player presses nothing drives with its own AI object's
+// control word (every racer gets one in LegoRacer::Initialize), so scripted
+// tests can finish a race. Any key or axis input takes over again.
+// CarAIObject::Update asks the same question to steer for the human too.
+LegoBool32 IsTestAutoDriveEnabled()
+{
+	static LegoS32 g_testAutoDrive = -1;
+	if (g_testAutoDrive < 0) {
+		g_testAutoDrive = FUN_004b4a60((LegoChar*) "/autodrive") != FALSE ? 1 : 0;
+	}
+	return g_testAutoDrive;
+}
+
+static void ApplyTestAutoDrive(LegoRacer* p_racer, RacerControlData* p_input)
+{
+	RacerAIObjectView* ai = (RacerAIObjectView*) p_racer->m_aiObject;
+	if (IsTestAutoDriveEnabled() == FALSE || ai == NULL) {
+		return;
+	}
+	if (p_input->m_buttons[0] != 0 || p_input->m_buttons[1] != 0 || p_input->m_axes[0] != 0 || p_input->m_axes[1] != 0) {
+		return;
+	}
+	memcpy(p_input, &ai->m_control, sizeof(*p_input));
+}
+
 // Slot +0x18. Reads the controls (the player's controller for people, the AI
 // object's control word for the computer), records or replays the ghost,
 // runs the shield, rage, power and the timers, restores the music after a
@@ -616,6 +642,7 @@ LegoU32 LegoRacer::Update(LegoFloat p_elapsed)
 	if (m_control == 1 || m_control == 3) {
 		RacerControlData input;
 		g_inputControllerManager->GetControllerInputForOwner((LegoU32) this, (LegoU32*) &input, 0, 0);
+		ApplyTestAutoDrive(this, &input);
 		DecodeSecondaryManagerMediaSlot((SecondaryManagerMediaSlot*) &m_playerEdges, (const LegoU8*) &input);
 		m_playerControl = input;
 	}
