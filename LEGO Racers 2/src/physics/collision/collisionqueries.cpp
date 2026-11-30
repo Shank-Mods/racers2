@@ -405,6 +405,33 @@ LegoBool32 __fastcall TestCollisionGeometryAgainstBox(
 	return CopyMeshContacts(&contacts, (const Vector3*) p_box->m_values);
 }
 
+LegoBool32 __fastcall FillTerrainSphereTriangles(
+	CollisionSimpleTriangles* p_shape,
+	void*,
+	const CollisionSphereRecord* p_sphere
+);
+LegoBool32 __fastcall CollectCompoundBoxTriangles(
+	CollisionCompoundTriangles* p_tree,
+	void*,
+	const Vector3* p_minimum,
+	const Vector3* p_maximum
+);
+LegoBool32 __fastcall TestCollisionTriangleArray(
+	const CollisionTriangleArrayView* p_geometry,
+	void*,
+	const Vector3* p_origin,
+	const Vector3* p_direction,
+	CollisionContact* p_contact
+);
+// The triangles CollectCompoundBoxTriangles found (collisionmodelsegment.cpp).
+extern CollisionTriangleCandidates g_collisionTriangleCandidates;
+
+// A box used as a beam (the weapon disk sensor; see SetCollisionProxyBeam):
+// casts a ray from the box centre along its first axis, as long as its first
+// half extent, at the geometry's spheres, its compound triangle tree and the
+// ground, keeping the nearest hit in p_contact (m_penetration is the hit's
+// fraction of the ray). Retail computes the end of the box records but never
+// tests them.
 // STUB: LEGORACERS2 0x004fa2b0
 LegoBool32 __fastcall TestGeometryBoxContact(
 	CollisionGeometryView* p_geometry,
@@ -416,6 +443,7 @@ LegoBool32 __fastcall TestGeometryBoxContact(
 	LegoBool32 intersects = FALSE;
 	Vector3 sweepDirection;
 	const LegoFloat* values = p_box->m_values;
+	const Vector3* origin = (const Vector3*) values;
 	LegoS32 i;
 	p_contact->m_penetration = 1.0f;
 	sweepDirection.m_x = values[3] * values[12];
@@ -423,14 +451,65 @@ LegoBool32 __fastcall TestGeometryBoxContact(
 	sweepDirection.m_z = values[5] * values[12];
 	for (i = 0; i < p_geometry->m_sphereCount; ++i) {
 		const CollisionSphereRecord* sphere = (const CollisionSphereRecord*) p_geometry->m_sphereRecords + i;
-		if (IntersectRayWithCollisionSphere(
-				sphere,
+		if (IntersectRayWithCollisionSphere(sphere, NULL, origin, &sweepDirection, p_contact) != FALSE) {
+			intersects = TRUE;
+		}
+	}
+	if (p_geometry->m_unk0x00 == 0 && p_geometry->m_unk0x04 == NULL) {
+		return intersects;
+	}
+
+	if (p_geometry->m_unk0x00 != 0) {
+		// The tree's triangles inside the box's world-axis bounds.
+		LegoFloat halfX = (LegoFloat) fabs(values[3]) * values[12] + (LegoFloat) fabs(values[9]) * values[14] +
+						  (LegoFloat) fabs(values[6]) * values[13];
+		LegoFloat halfY = (LegoFloat) fabs(values[4]) * values[12] + (LegoFloat) fabs(values[10]) * values[14] +
+						  (LegoFloat) fabs(values[7]) * values[13];
+		LegoFloat halfZ = (LegoFloat) fabs(values[5]) * values[12] + (LegoFloat) fabs(values[11]) * values[14] +
+						  (LegoFloat) fabs(values[8]) * values[13];
+		Vector3 maximum = *origin;
+		Vector3 minimum = *origin;
+		minimum.m_x -= halfX;
+		minimum.m_y -= halfY;
+		minimum.m_z -= halfZ;
+		maximum.m_x += halfX;
+		maximum.m_y += halfY;
+		maximum.m_z += halfZ;
+		CollisionCompoundTriangles* tree = (CollisionCompoundTriangles*) p_geometry->m_unk0x00;
+		if (CollectCompoundBoxTriangles(tree, NULL, &minimum, &maximum) != FALSE &&
+			TestIndexedCollisionTriangles(
+				(const CollisionTriangleRecordBase*) &tree->m_mesh,
 				NULL,
-				(const Vector3*) p_box->m_values,
+				origin,
+				&sweepDirection,
+				p_contact,
+				(const CollisionTriangleIndexList*) (const void*) &g_collisionTriangleCandidates
+			) != FALSE) {
+			intersects = TRUE;
+		}
+	}
+
+	if (p_geometry->m_unk0x04 != NULL) {
+		// The ground around the ray: a sphere centred halfway along it. Retail
+		// stores the full length squared as the radius squared; only the
+		// centre and radius are read.
+		CollisionSimpleTriangles* ground = (CollisionSimpleTriangles*) p_geometry->m_unk0x04;
+		CollisionSphereRecord bounds;
+		LegoFloat half = values[12] * 0.5f;
+		bounds.m_center.m_x = origin->m_x + half * values[3];
+		bounds.m_center.m_y = origin->m_y + half * values[4];
+		bounds.m_center.m_z = origin->m_z + half * values[5];
+		bounds.m_radius = half;
+		bounds.m_radiusSquared = values[12] * values[12];
+		if (FillTerrainSphereTriangles(ground, NULL, &bounds) != FALSE &&
+			TestCollisionTriangleArray(
+				(const CollisionTriangleArrayView*) &ground->m_mesh,
+				NULL,
+				origin,
 				&sweepDirection,
 				p_contact
 			) != FALSE) {
-			intersects = TRUE;
+			return TRUE;
 		}
 	}
 	return intersects;

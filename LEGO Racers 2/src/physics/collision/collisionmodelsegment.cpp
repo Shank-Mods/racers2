@@ -30,8 +30,9 @@ struct CollisionTriangleCandidates : CollisionTriangleIndexList {
 };
 DECOMP_SIZE_ASSERT(CollisionTriangleCandidates, 0x18);
 
+// Also read by the beam test in collisionqueries.cpp.
 // GLOBAL: LEGORACERS2 0x006fdfd8
-static CollisionTriangleCandidates g_collisionTriangleCandidates;
+CollisionTriangleCandidates g_collisionTriangleCandidates;
 // GLOBAL: LEGORACERS2 0x006fdff4
 static LegoU8 g_collisionTriangleCandidatesReleased;
 
