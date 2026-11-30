@@ -53,6 +53,19 @@ static void LookupNoOpCleanup()
 
 const LegoFloat* __fastcall GetLookupResourceOrigin(LegoU8* p_resource, void*);
 
+// A faded model (binding +0xc0 > 0, for example a stealthed car) is drawn with
+// its material switched to translucent (mode 1). The material's factor
+// becomes the fade itself, or, when the material was already translucent,
+// the two combined: 1 - (1 - material) * (1 - fade). Retail writes the factor
+// in both cases.
+static inline LegoFloat BlendLookupFadeFactor(LegoU32 p_oldMode, LegoFloat p_oldFactor, LegoFloat p_fade)
+{
+	if (p_oldMode == 1) {
+		return 1.0f - (1.0f - p_oldFactor) * (1.0f - p_fade);
+	}
+	return p_fade;
+}
+
 // STUB: LEGORACERS2 0x004a7510
 void __fastcall ApplyLookupResourceState(void* p_owner, void*, void* p_resource)
 {
@@ -132,9 +145,7 @@ void __fastcall ApplyLookupResourceState(void* p_owner, void*, void* p_resource)
 				oldMode = auxiliary->m_mode;
 				oldFactor = auxiliary->m_modeFactor;
 				auxiliary->m_mode = 1;
-				if (oldMode == 1) {
-					auxiliary->m_modeFactor = 1.0f - (1.0f - oldFactor) * (1.0f - *(LegoFloat*) (resource + 0xc0));
-				}
+				auxiliary->m_modeFactor = BlendLookupFadeFactor(oldMode, oldFactor, *(LegoFloat*) (resource + 0xc0));
 			}
 			LegoU32 resourceFlags = *(LegoU32*) (resource + 0xb4);
 			if ((resourceFlags & 0x10) == 0) {
@@ -247,9 +258,8 @@ void DisplayRenderer::DrawLookupEntry(RendererLookupTableState::Entry* p_entry)
 				oldMode = auxiliary->m_mode;
 				oldFactor = auxiliary->m_modeFactor;
 				auxiliary->m_mode = 1;
-				if (oldMode == 1) {
-					auxiliary->m_modeFactor = 1.0f - (1.0f - oldFactor) * (1.0f - *(LegoFloat*) (resourceBytes + 0xc0));
-				}
+				auxiliary->m_modeFactor =
+					BlendLookupFadeFactor(oldMode, oldFactor, *(LegoFloat*) (resourceBytes + 0xc0));
 			}
 			if ((resourceBytes[0xb4] & 0x20) != 0) {
 				dispatch->m_drawRendererPacket(this, NULL, (RendererDrawPacketView*) target);
@@ -296,9 +306,7 @@ void DisplayRenderer::DrawLookupEntry(RendererLookupTableState::Entry* p_entry)
 		LegoU32 oldMode = auxiliary->m_mode;
 		LegoFloat oldFactor = auxiliary->m_modeFactor;
 		auxiliary->m_mode = 1;
-		if (oldMode == 1) {
-			auxiliary->m_modeFactor = 1.0f - (1.0f - oldFactor) * (1.0f - factor);
-		}
+		auxiliary->m_modeFactor = BlendLookupFadeFactor(oldMode, oldFactor, factor);
 		dispatch->m_drawRendererPacket(this, NULL, (RendererDrawPacketView*) target);
 		auxiliary->m_mode = oldMode;
 		auxiliary->m_modeFactor = oldFactor;
