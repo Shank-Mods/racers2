@@ -37,7 +37,7 @@ void __fastcall ResetFoyerSceneState(void*, void*, LegoU32 p_mode);             
 void __fastcall PrepareSecondarySessionPlayers(GameObject*, void*);                   // 428650
 LegoU32 __fastcall IsFoyerSceneTransitionComplete(FoyerSceneResourceView*, void*);    // 4801c0
 LegoS32 __fastcall GetFoyerSelectedObjectIndex(void*, void*, LegoU32 p_mode);         // 411cb0
-LegoS32 __fastcall GetFoyerObjectSelection(void*, void*, const LegoFloat* p_state);   // 43c330
+LegoS32 __fastcall CheckFoyerHotSpotActivation(void*, void*, const LegoFloat* p_state); // 43c330
 void __stdcall SetFoyerSceneParameter(LegoU32 p_value);                               // 43b1f0
 void __fastcall StartFoyerSceneSelectionTransition(FoyerManager*, LegoU32 p_state);
 void __fastcall StartControllerMusic(GameController*, void*, LegoS32, LegoS32); // 40a290
@@ -231,7 +231,7 @@ LegoU32 __fastcall FoyerManagerUpdate(GameObject* p_object, void*, LegoFloat p_e
 				FoyerSceneManagerDispatchView* stateDispatch =
 					(FoyerSceneManagerDispatchView*) *(void**) manager->m_sceneState;
 				void* currentState = stateDispatch->m_getCurrentState(manager->m_sceneState, NULL);
-				if (GetFoyerObjectSelection(manager->m_objectStates[i], NULL, (const LegoFloat*) currentState) != 0) {
+				if (CheckFoyerHotSpotActivation(manager->m_objectStates[i], NULL, (const LegoFloat*) currentState) != 0) {
 					selectedObject = *(LegoS32*) ((LegoU8*) manager->m_objectStates[i] + 0x68);
 					break;
 				}

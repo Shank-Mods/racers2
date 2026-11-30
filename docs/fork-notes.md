@@ -898,6 +898,23 @@ Roughly from smallest to largest:
   Arctic 2 and 4; its update and draw slots are cWorldRain's bodies) and
   "cShootingStars" (`scene/effects/shootingstars.cpp`, Mars 2). With them all
   24 real tracks run 70 s as a 1-player race.
+- Class registration sweep (2026-11-29): the retail exe registers 76 classes
+  (every `call 0x004bd200`, GameObjectFactoryEntry's constructor, in a static
+  initializer; the pushed string is the name). Added: "cFoyerHotSpot"
+  (`frontend/foyer/foyerhotspot.cpp`, factory `0x0043c260`; the activation
+  test `0x0043c330` moved there), "cAwardDisplay"
+  (`frontend/foyer/awarddisplay.cpp`, `0x00439100`), "cFlare"
+  (`scene/effects/flarecircle.cpp`, `0x0043c5e0`), "cTerrain2"
+  (`scene/terrain/terrainobject.cpp`, `0x004c8190`), "cGeyser"
+  (`scene/effects/geyser.cpp`, `0x00477500`; also the geyser render slot
+  `0x00477f50`), and "cForceSpring" / "cForceUniJoint"
+  (`physics/dynamics/forcejoints.cpp`; retail's construct slot returns 0).
+  Still missing: "cAIQuad" (editor-only route display; LegoWorld drops its
+  records), "cBonusAIObject" (bonus-game racers, type 3; `0x00454c90`),
+  "cBergAIObject" (`0x00453430`) and "cMechAIObject" (`0x004598c0`) (boss
+  AI), "cBonusPickup" (`0x00496450` construct) and "cLaser" (`0x00478b60`
+  construct, table `0x00532fa8`). The AI classes are each several kB of
+  route-following code on top of the cCarAIObject layout.
 - Wheel effects (2026-11-29): a racer's rear wheels leave white speed
   streaks through the "flame trail" system (EffectsManager +0x88; carwheel's
   MoveCarWheel -> AddCharacterFootstepTrail `0x004766c0`). Its draw-list

@@ -286,7 +286,8 @@ struct GeyserObject {
 	LegoFloat m_unk0x04;                  // 0x04, 4.0f: a droplet's lifetime in seconds
 	LegoU32 m_unk0x08;                    // 0x08, phase: 0 resting, 1 rising, 2 erupting, 3 dying down
 	Vector3 m_position;                   // 0x0c, the vent; also the draw sort key
-	undefined m_unk0x18[0x28 - 0x18];     // 0x18
+	undefined m_unk0x18[0x24 - 0x18];     // 0x18
+	LegoU32 m_dropletColor;               // 0x24, every droplet's base colour (the cGeyser record's)
 	LegoFloat m_unk0x28;                  // 0x28, launch speed at full strength
 	LegoFloat m_unk0x2c;                  // 0x2c, strength, 0..1
 	LegoFloat m_unk0x30;                  // 0x30, eruption time left

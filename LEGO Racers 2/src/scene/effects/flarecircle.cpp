@@ -16,6 +16,7 @@
 // setup it hands one flare per point of the ring to the effects manager's
 // flare system (EffectFlares, which draws them); at shutdown it takes them
 // back. Lower detail levels (renderer +0x4d0 below 7) use fewer flares.
+// The single flare ("cFlare", just before it in retail) is here too.
 
 struct FlareCircleTemplate {
 	GameObjectTemplate m_base; // 0x00
@@ -79,6 +80,127 @@ static EffectFlares* GetTrackFlares()
 {
 	return ((EffectsManager*) g_gameController.m_effectsManager)->m_flares;
 }
+
+// ---------------------------------------------------------------------------
+// cFlare: one light flare placed on a track ("cFlare", type 9). Setup hands
+// it to the effects manager's flare system and shutdown takes it back.
+
+struct FlareTemplate {
+	GameObjectTemplate m_base; // 0x00
+	Vector3 m_position;        // 0x34
+	LegoFloat m_size;          // 0x40, flare width and height
+	LegoU8 m_color[4];         // 0x44, R, G, B, A
+	LegoS32 m_kind;            // 0x48, flare texture: bh_flare, light_flare, floaty_flare
+};
+DECOMP_SIZE_ASSERT(FlareTemplate, 0x4c);
+
+struct Flare : GameObject {
+	LegoS32 m_flare; // 0x58, EffectFlares entry index, -1 when not placed
+};
+DECOMP_SIZE_ASSERT(Flare, 0x5c);
+
+static void __fastcall InitializeFlare(GameObject* p_object, void*);
+void __fastcall RemoveFlare(GameObject* p_object, void*);
+
+// Retail table 0x00531054.
+static const GameObjectDispatchView g_flareDispatch = {
+	&GameObjectBaseDestroy,
+	&GameObjectBaseApplyChildTransform,
+	&GameObjectBaseNoOp,
+	&GameObjectBaseNoOp,
+	&InitializeFlare,
+	&GameObjectBaseTrue,
+	&GameObjectBaseZeroOneArgument,
+	&RemoveFlare,
+	&GameObjectBaseZero,
+	&GameObjectBaseZero,
+	&GameObjectBaseNoOp,
+	&GameObjectBaseNoOp,
+	&GameObjectBaseDrawChild,
+	&GameObjectBaseNoOpOneArgument,
+	&GameObjectBaseZero,
+	&GameObjectBaseNoOpTwoArguments,
+	&GameObjectBaseZero,
+	&GameObjectBaseZeroTwoArguments,
+	&GameObjectBaseUpdateRegion,
+	&GameObjectBaseNoOpOneArgument
+};
+
+static const LegoChar* __fastcall GetFlareFactoryClassName(GameObjectFactoryEntry* p_factory, void*)
+{
+	return p_factory->m_className.m_data;
+}
+
+// Retail 0x0043c600 (factory slot +0x04; inside the inventory entry at 0x0043c5e0).
+static GameObject* __fastcall ConstructFlare(GameObjectFactoryEntry*, void*, LegoU32, GameObjectTemplate* p_template)
+{
+	Flare* flare = (Flare*) AllocateHeapMemory(sizeof(Flare));
+	if (flare == NULL) {
+		return NULL;
+	}
+	new (flare) GameObject(0x900, p_template, NULL);
+	flare->m_flare = -1;
+	flare->m_vtable = &g_flareDispatch;
+	return flare;
+}
+
+// Places the flare once. Retail first fills the request with an object of
+// NULL, colour 0xffffffff, size 0.5 and kind 0, then overwrites all but the
+// object from the record.
+// Retail 0x0043c650 (slot +0x10; inside the inventory entry at 0x0043c5e0).
+static void __fastcall InitializeFlare(GameObject* p_object, void*)
+{
+	Flare* flare = (Flare*) p_object;
+	if (flare->m_flare == -1) {
+		const FlareTemplate* data = (const FlareTemplate*) flare->m_template;
+		EffectFlareRequest description;
+		LegoU8* color = (LegoU8*) &description.m_color;
+		description.m_object = NULL;
+		description.m_position = data->m_position;
+		description.m_size = data->m_size;
+		color[2] = data->m_color[0];
+		color[1] = data->m_color[1];
+		color[0] = data->m_color[2];
+		color[3] = data->m_color[3];
+		description.m_kind = data->m_kind;
+		flare->m_flare = AddEffectFlare(GetTrackFlares(), NULL, &description);
+	}
+	flare->Initialize();
+}
+
+// STUB: LEGORACERS2 0x0043c6e0
+void __fastcall RemoveFlare(GameObject* p_object, void*)
+{
+	Flare* flare = (Flare*) p_object;
+	flare->Remove();
+	if (flare->m_flare == -1) {
+		return;
+	}
+	EffectsManager* effects = (EffectsManager*) g_gameController.m_effectsManager;
+	if (effects != NULL && effects->m_flares != NULL) {
+		RemoveEffectFlare(effects->m_flares, NULL, flare->m_flare);
+	}
+	flare->m_flare = -1;
+}
+
+// Retail table 0x00531044.
+static const GameObjectFactoryDispatch g_flareFactoryDispatch = {
+	&GetFlareFactoryClassName,
+	&ConstructFlare,
+	(LegoU32(__fastcall*)(GameObjectFactoryEntry*, void*)) &GameObjectBaseZero,
+	&GameObjectFactoryReturnZeroForFourArguments
+};
+
+struct FlareFactoryRegistration : GameObjectFactoryEntry {
+	FlareFactoryRegistration() : GameObjectFactoryEntry("cFlare") { m_vtable = &g_flareFactoryDispatch; }
+};
+
+// Registered by the static initializer at 0x0043c5e0.
+// GLOBAL: LEGORACERS2 0x0056ccf0
+static FlareFactoryRegistration g_flareFactoryRegistration;
+
+// ---------------------------------------------------------------------------
+// cFlareCircle
 
 // Retail rounds with the current FPU rounding mode.
 static LegoS32 RoundFlareCount(LegoFloat p_value)
