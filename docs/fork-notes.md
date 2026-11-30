@@ -108,7 +108,8 @@ and the configured executable themselves, so run them from anywhere.
 | `sweep_constants.py [out.json]` | Find unmapped strings and floats used by drafts, verified in both executables. |
 | `catch_crash.py [seconds]` | Attach to the running game and log the first access violation in its code (`%TEMP%\lr2-crash.log`, read with `resolve_stack.py`). |
 | `quick_test.py [--seconds 85] [--shots 10,30,60]` | One test run in one command: launches the game, stops at the first guard, crash, error dialog or exit (no fixed wait), prints the outcome with the named stack or the dialog's text, screenshots the game window at the given times and says whether the picture changed between shots. `--isolate DIR` gives the run its own TMP/TEMP for logs. |
-| `d3dlog/` | Proxy `d3d8.dll` (VC6, `build.cmd`) that logs whole frames of Direct3D 8 calls with the back buffer, per-draw pixel probes and vertex/index dumps, for the rebuild or an unchanged copy of the original in `buildetail-copy`. `d3dlog_state.py` summarises each draw's state. See `tools/fork/d3dlog/README.md`. |
+| `d3dlog/` | Proxy `d3d8.dll` (VC6, `build.cmd`) that logs whole frames of Direct3D 8 calls with the back buffer, per-draw pixel probes and vertex/index dumps, for the rebuild or an unchanged copy of the original in `build
+etail-copy`. `d3dlog_state.py` summarises each draw's state. See `tools/fork/d3dlog/README.md`. |
 
 ### Fast test loop
 
@@ -367,6 +368,8 @@ Roughly from smallest to largest:
   recovered, and the flame trails lack only the render. The routines other
   code calls to start an effect (add smoke, add a skid mark, start an
   explosion and so on) are not table slots and none is recovered here.
+  (2026-11-29: every explosion element slot listed here is now drafted, and
+  so are the explosion spawners; see "Weapon explosions" below.)
 - Weapons manager (2026-11-28): `game/weapons/weaponsmanager.cpp` has the
   setup (`0x0048fea0`), remove (`0x0048ff30`),
   `CreateAllWeaponsForThisGame` (`0x00490290`) and the two embedded
@@ -768,8 +771,7 @@ Roughly from smallest to largest:
   and its DiskSensor, Bloodhound, Nemesis, Shockwave, Stealth, ThunderBall,
   Slizer, Oilslick, Icespikes) in `src/game/weapons/weapon*.cpp`, and
   `gen_weapon_tables.py` maps them; only the bonus-game managers keep guards.
-  Explosion visuals (0x474010, 0x474120, 0x473f80, 0x4741d0, 0x4706d0) are
-  skipped because their effect pools are not recovered; sounds and hits work.
+  Explosion visuals were skipped here at first; see "Weapon explosions" below.
   The terrain draw (`DrawTerrain` 0x004ea690) now binds its own texture
   layers; before, Xalax's floor showed the sky texture.
 - Next stop (2026-11-29): the attract race runs about 80 s, then on the way
@@ -914,14 +916,22 @@ Roughly from smallest to largest:
   the racer's surface (+0xe4) has m_values.z >= 0.1 and the car moves at 10
   or more. The dust fade now rounds like retail (fistp).
 - The Nemesis tornado's smoke puff is on: `AddEffectSmokePuff` (`0x004706d0`)
-  forwards to the smoke add `0x00470430`. Still skipped in the weapons: the
-  explosion spawners `0x004741d0` (by flag bits: 1 burst `0x00473f80` ->
-  `0x004712c0`, 2 quad set `0x00473fb0` -> `0x004718d0`, 4 ring
-  `0x00474010` -> `0x00471f40`, 0x10 debris boulders `0x00474070`, 0x20
-  flash `0x00474120` -> `0x004730e0`) and the element slots they need
-  (burst update/draw/render `0x004714d0`/`0x004715d0`/`0x004716e0`, quad
-  set update/draw `0x00471bc0`/`0x00471c30`, flash draw `0x00472ff0`).
-  Only the boulder pool (flag 0x10) is complete; `0x00474070` is 176 bytes.
+  forwards to the smoke add `0x00470430`.
+- Weapon explosions (2026-11-29, drafted, not yet run): `EffectExplosions::Spawn`
+  (`0x004741d0`) and its parts are in `effectexplosions.cpp`. By flag bit:
+  1 fireball `AddFireball` `0x00473f80` -> `ExplosionSprite::Start`
+  `0x004712c0` (pool 0, explosion sheet, 16 cells at 80 ms); 2 sparks
+  `AddSparks` `0x00473fb0` -> `ExplosionParticleBurst::Start` `0x004718d0`
+  (pool 1, snowflake texture; update/draw/render `0x004714d0`/`0x004715d0`/
+  `0x004716e0`); 4 ring `AddRing` `0x00474010` -> `ExplosionRing::Start`
+  `0x00471f40` (pool 2, 24 quads queued as draw kind 3; update/draw
+  `0x00471bc0`/`0x00471c30`); 0x10 boulders `AddBoulders` `0x00474070`;
+  0x20 flash `AddFlash` `0x00474120` -> `ExplosionFlash::Start` `0x004730e0`
+  (draw `0x00472ff0`). The earlier notes had pools 0-2 shifted: pool 0 is
+  the fireball sprite, pool 1 the sparks, pool 2 the ring. Bloodhound,
+  Corkscrew, Shockwave, Slizer and ThunderBall now start their explosions;
+  the firework update (`0x004750eb`) and the bonus-game caller
+  (`0x00496062`) of `AddSparks` are not recovered.
 - Original vs rebuild (2026-11-29, `quick_test.py --exe retail`). Fixed:
   - The start camera: `UpdateControllerFollowCamera` fell back to looking along world -z unless the
     car's forward axis equalled the up vector. Retail uses that fallback only when they are equal.

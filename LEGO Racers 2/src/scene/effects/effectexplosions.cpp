@@ -4,6 +4,8 @@
 #include "audio/sources/audiosourcetemplate.h"
 #include "frontend/overlay/globaloverlaymanager.h"
 #include "game/objects/gameobjectmodelbinding.h"
+#include "game/objects/gameobjectrenderprep.h"
+#include "game/session/gamecontrollersession.h"
 #include "game/state/gamerandom.h"
 #include "math/matrix3.h"
 #include "memory/memoryheap.h"
@@ -19,6 +21,7 @@
 #include "scene/effects/effectsystems.h"
 #include "scene/objects/foyermodelrender.h"
 #include "scene/scripts/foyerscenecirclepool.h"
+#include "scene/terrain/terrain.h"
 
 #include <math.h>
 #include <new.h>
@@ -30,19 +33,25 @@ static LegoChar g_explosionEmptyName[8] = "";
 
 void __fastcall FUN_00471180(void*, void*); // pool 0 slot 0: clears +0x08
 void __fastcall ExplosionParticleBurstInitialize(void*, void*);
-void __fastcall ExplosionQuadSetInitialize(void*, void*);
+void __fastcall ExplosionRingInitialize(void*, void*);
 void __fastcall ExplosionBoulderInitialize(void*, void*);
 void __fastcall ExplosionFlashInitialize(void*, void*);
-void __fastcall ExplosionElement0x30Reset(void*, void*);
+void __fastcall ExplosionSpriteReset(void*, void*);
 void __fastcall ExplosionParticleBurstReset(void*, void*);
+LegoU32 __fastcall ExplosionParticleBurstUpdate(void*, void*);
+void __fastcall ExplosionParticleBurstDraw(void*, void*);
+void __fastcall ExplosionParticleBurstRender(void*, void*, LegoU32);
 void __fastcall ExplosionElementShutdownByReset(void*, void*);
+LegoU32 __fastcall ExplosionRingUpdate(void*, void*);
+void __fastcall ExplosionRingDraw(void*, void*);
 void __fastcall ExplosionBoulderReset(void*, void*);
 void __fastcall ExplosionBoulderShutdown(void*, void*);
 void __fastcall ExplosionFlashReset(void*, void*);
 void __fastcall ExplosionFlashShutdown(void*, void*);
 LegoU32 __fastcall ExplosionFlashUpdate(void*, void*);
-void __fastcall ExplosionElement0x30Draw(void*, void*);
-LegoU32 __fastcall ExplosionElement0x30Update(void*, void*);
+void __fastcall ExplosionFlashDraw(void*, void*);
+void __fastcall ExplosionSpriteDraw(void*, void*);
+LegoU32 __fastcall ExplosionSpriteUpdate(void*, void*);
 LegoU32 __fastcall ExplosionElement0x08UpdateResult(void*, void*);
 extern FoyerSceneCirclePool g_foyerSceneCirclePool;
 LegoU32 __fastcall ExplosionBoulderUpdate(void*, void*);
@@ -76,26 +85,26 @@ static const ExplosionElementDispatch g_explosionElementBaseDispatch = {
 	&UnfinishedExplosionElementSlot,
 	&ExplosionElementNoOp
 };
-static const ExplosionElementDispatch g_explosionElement0x30Dispatch = {
+static const ExplosionElementDispatch g_explosionSpriteDispatch = {
 	&FUN_00471180,
-	(ExplosionElementSlot) &ExplosionElement0x30Update,
-	&ExplosionElement0x30Draw,
+	(ExplosionElementSlot) &ExplosionSpriteUpdate,
+	&ExplosionSpriteDraw,
 	EXPLOSION_ONE_ARGUMENT_NOOP,
 	&ExplosionElementShutdownByReset,
-	&ExplosionElement0x30Reset
+	&ExplosionSpriteReset
 };
 static const ExplosionElementDispatch g_explosionParticleBurstDispatch = {
 	&ExplosionParticleBurstInitialize,
-	&UnfinishedExplosionElementSlot,
-	&UnfinishedExplosionElementSlot,
-	&UnfinishedExplosionElementSlot,
+	(ExplosionElementSlot) &ExplosionParticleBurstUpdate,
+	&ExplosionParticleBurstDraw,
+	(ExplosionElementSlot) &ExplosionParticleBurstRender,
 	&ExplosionElementShutdownByReset,
 	&ExplosionParticleBurstReset
 };
-static const ExplosionElementDispatch g_explosionQuadSetDispatch = {
-	&ExplosionQuadSetInitialize,
-	&UnfinishedExplosionElementSlot,
-	&UnfinishedExplosionElementSlot,
+static const ExplosionElementDispatch g_explosionRingDispatch = {
+	&ExplosionRingInitialize,
+	(ExplosionElementSlot) &ExplosionRingUpdate,
+	&ExplosionRingDraw,
 	EXPLOSION_ONE_ARGUMENT_NOOP,
 	&ExplosionElementNoOp,
 	&ExplosionElementNoOp
@@ -120,7 +129,7 @@ static const ExplosionElementDispatch g_explosionBoulderDispatch = {
 static const ExplosionElementDispatch g_explosionFlashDispatch = {
 	&ExplosionFlashInitialize,
 	(ExplosionElementSlot) &ExplosionFlashUpdate,
-	&UnfinishedExplosionElementSlot,
+	&ExplosionFlashDraw,
 	EXPLOSION_ONE_ARGUMENT_NOOP,
 	&ExplosionFlashShutdown,
 	&ExplosionFlashReset
@@ -234,15 +243,72 @@ static inline void QueueExplosionDraw(LegoU32 p_kind, void* p_object, LegoS32 p_
 	DecompThiscallVoid((const Insert*) queue->m_vtable, queue, p_kind, 0, (LegoU32) p_object, p_sortKey);
 }
 
+// A colour level as retail clamps it after rounding: negative values become
+// 0 and values above 255 become 255.
+static inline LegoU32 ClampExplosionLevel(LegoS32 p_level)
+{
+	if ((p_level & 0x80000000) != 0) {
+		return 0;
+	}
+	if ((LegoU32) p_level > 0xff) {
+		return 0xff;
+	}
+	return (LegoU32) p_level;
+}
+
+// Whether a sphere around p_center is inside every view plane of the current
+// camera. p_limit is minus the sphere's radius.
+static inline LegoBool32 IsExplosionSphereInView(const Vector3* p_center, LegoFloat p_limit)
+{
+	LegoU8* camera = (LegoU8*) g_unk0x00679ef0;
+	LegoU8* end = *(LegoU8**) (camera + 0x300);
+	for (LegoU8* normal = camera + 0x270; normal < end; normal += 0x0c) {
+		const LegoFloat* direction = (const LegoFloat*) normal;
+		const LegoFloat* point = (const LegoFloat*) (normal + 0x48);
+		LegoFloat distance = (p_center->m_x - point[0]) * direction[0];
+		distance += (p_center->m_y - point[1]) * direction[1];
+		distance += (p_center->m_z - point[2]) * direction[2];
+		if (!(distance > p_limit)) {
+			return FALSE;
+		}
+	}
+	return TRUE;
+}
+
+// The current camera's position (its transform's slot +0x14).
+static inline const Vector3* GetExplosionCameraPosition()
+{
+	void* transform = (LegoU8*) g_unk0x00679ef0 + 0x58;
+	typedef const Vector3*(__fastcall * GetPosition)(void*, void*);
+	return (*(GetPosition**) transform)[0x14 / 4](transform, NULL);
+}
+
+// A whole-texture sprite frame.
+static inline EffectSpriteFrame WholeExplosionFrame(LegoS32 p_texture)
+{
+	EffectSpriteFrame frame;
+	frame.m_texture = p_texture;
+	frame.m_uv[0][0] = 0.0f;
+	frame.m_uv[0][1] = 1.0f;
+	frame.m_uv[1][0] = 1.0f;
+	frame.m_uv[1][1] = 0.0f;
+	return frame;
+}
+
+static inline Vector3* ExplosionCornerPosition(ExplosionQuadCorner* p_corner)
+{
+	return (Vector3*) p_corner->m_unk0x00;
+}
+
 void __fastcall ExplosionParticleBurstInitialize(void* p_object, void*)
 {
 	((ExplosionParticleBurst*) p_object)->Initialize();
 }
 
 // FUNCTION: LEGORACERS2 0x00471190
-void __fastcall ExplosionElement0x30Reset(void* p_object, void*)
+void __fastcall ExplosionSpriteReset(void* p_object, void*)
 {
-	ExplosionElement0x30* element = (ExplosionElement0x30*) p_object;
+	ExplosionSprite* element = (ExplosionSprite*) p_object;
 	g_foyerSceneCirclePool.FreeRecord(element->m_record);
 	element->m_record = NULL;
 }
@@ -252,9 +318,9 @@ void __fastcall ExplosionElement0x30Reset(void* p_object, void*)
 // the 4x4 texture sheet into the record's frame.
 // Retail 0x004711b0. Not annotated: the address is missing from the tracked function
 // inventory (see docs/fork-notes.md).
-LegoU32 __fastcall ExplosionElement0x30Update(void* p_object, void*)
+LegoU32 __fastcall ExplosionSpriteUpdate(void* p_object, void*)
 {
-	ExplosionElement0x30* element = (ExplosionElement0x30*) p_object;
+	ExplosionSprite* element = (ExplosionSprite*) p_object;
 	EffectParticle* record = (EffectParticle*) element->m_record;
 	if (record == NULL) {
 		return 0;
@@ -284,15 +350,56 @@ LegoU32 __fastcall ExplosionElement0x30Update(void* p_object, void*)
 // Queues the element's particle record on the renderer's first sorted draw
 // list with kind 2, sorted by the element's position.
 // STUB: LEGORACERS2 0x00471280
-void __fastcall ExplosionElement0x30Draw(void* p_object, void*)
+void __fastcall ExplosionSpriteDraw(void* p_object, void*)
 {
-	ExplosionElement0x30* element = (ExplosionElement0x30*) p_object;
+	ExplosionSprite* element = (ExplosionSprite*) p_object;
 	if (element->m_record != NULL) {
 		LegoS32 sortKey = GetModelPointSortKey(g_displayRenderer, NULL, &element->m_position);
 		RendererLookupTableState* queue = g_displayRenderer->m_drawLookupTables[0];
 		typedef void(__fastcall* Insert)(RendererLookupTableState*, void*, LegoU32, LegoU32, LegoU32, LegoS32);
 		DecompThiscallVoid((const Insert*) queue->m_vtable, queue, 2, 0, (LegoU32) element->m_record, sortKey);
 	}
+}
+
+// Starts the sprite at p_position: p_frameCount cells of the texture sheet,
+// p_frameTime milliseconds each, played once at size 5. The record starts
+// white with the whole texture; the update run at the end picks the first
+// cell.
+// STUB: LEGORACERS2 0x004712c0
+void ExplosionSprite::Start(const Vector3* p_position, LegoFloat p_frameTime, LegoS32 p_frameCount, LegoS32 p_texture)
+{
+	m_age = 0;
+	m_position = *p_position;
+	m_lifetime = RoundExplosionValue(
+		(LegoFloat) p_frameCount * p_frameTime * 0.001f * (LegoFloat) (LegoS32) g_simulationFrameRate
+	);
+	m_cursor = 0;
+	if (p_frameTime > 0.0f) {
+		m_cursorStep = RoundExplosionValue(g_simulationStepMilliseconds / p_frameTime * 65536.0f);
+	}
+	else {
+		m_cursorStep = 0;
+	}
+	m_cursorLimit = p_frameCount << 16;
+	m_texture = p_texture;
+	EffectParticle* record = (EffectParticle*) g_foyerSceneCirclePool.AllocateRecord();
+	m_record = record;
+	if (record == NULL) {
+		return;
+	}
+	record->m_width = 5.0f;
+	record->m_height = 5.0f;
+	record->m_unk0x34 = 2.0f;
+	// Retail rounds 255.0 and stores the result in all four colour bytes.
+	record->m_color = 0xffffffff;
+	record->m_position = m_position;
+	record->m_frame = WholeExplosionFrame(-1);
+	record->m_unk0x48 = 4;
+	record->m_velocity.m_x = 0.0f;
+	record->m_velocity.m_y = 0.0f;
+	record->m_velocity.m_z = 0.0f;
+	*(LegoFloat*) record->m_unk0x44 = -0.005f;
+	DecompThiscall(EFFECT_UPDATE_SLOT(&m_vtable->m_update), this);
 }
 
 // STUB: LEGORACERS2 0x00471450
@@ -304,15 +411,216 @@ void ExplosionParticleBurst::Initialize()
 	m_count = 0;
 }
 
-void __fastcall ExplosionQuadSetInitialize(void* p_object, void*)
+// STUB: LEGORACERS2 0x00471480
+void __fastcall ExplosionParticleBurstReset(void* p_object, void*)
 {
-	((ExplosionQuadSet*) p_object)->Initialize();
+	ExplosionParticleBurst* burst = (ExplosionParticleBurst*) p_object;
+	for (LegoS32 index = 0; index < burst->m_count; index++) {
+		g_foyerSceneCirclePool.FreeRecord(burst->m_records[index]);
+		burst->m_records[index] = NULL;
+	}
+	burst->m_count = 0;
+}
+
+// Ages the burst. At its lifetime it frees every spark and reports itself
+// finished; otherwise each spark moves by its velocity, which then loses 1%
+// and is pulled down by 0.0005, and the twinkle advances.
+// STUB: LEGORACERS2 0x004714d0
+LegoU32 __fastcall ExplosionParticleBurstUpdate(void* p_object, void*)
+{
+	ExplosionParticleBurst* burst = (ExplosionParticleBurst*) p_object;
+	burst->m_age = burst->m_age + 1.0f;
+	void** record = burst->m_records;
+	LegoS32 index;
+	if (!(burst->m_age < burst->m_lifetime)) {
+		for (index = 0; index < burst->m_count; index++, record++) {
+			g_foyerSceneCirclePool.FreeRecord(*record);
+			*record = NULL;
+		}
+		burst->m_count = 0;
+		return 0;
+	}
+	for (index = 0; index < burst->m_count; index++, record++) {
+		EffectParticle* spark = (EffectParticle*) *record;
+		spark->m_position.m_x = spark->m_position.m_x + spark->m_velocity.m_x;
+		spark->m_position.m_y = spark->m_velocity.m_y + spark->m_position.m_y;
+		spark->m_position.m_z = spark->m_velocity.m_z + spark->m_position.m_z;
+		spark->m_velocity.m_x *= 0.99f;
+		spark->m_velocity.m_y *= 0.99f;
+		spark->m_velocity.m_z *= 0.99f;
+		spark->m_velocity.m_y -= 0.0005f;
+	}
+	burst->m_phase = burst->m_phaseStep + burst->m_phase;
+	return 1;
+}
+
+// Queues the burst on the first sorted draw list (kind 4, keyed by its
+// centre) when a sphere round the centre reaching past the first spark by
+// that spark's size is inside every view plane. The list later calls slot
+// +0x0c.
+// Retail 0x004715d0 (slot +0x08; inside the inventory entry at 0x004714d0).
+void __fastcall ExplosionParticleBurstDraw(void* p_object, void*)
+{
+	ExplosionParticleBurst* burst = (ExplosionParticleBurst*) p_object;
+	if (burst->m_count <= 0) {
+		return;
+	}
+	const Vector3* center = &burst->m_center;
+	const EffectParticle* first = (const EffectParticle*) burst->m_records[0];
+	LegoFloat dx = center->m_x - first->m_position.m_x;
+	LegoFloat dy = center->m_y - first->m_position.m_y;
+	LegoFloat dz = center->m_z - first->m_position.m_z;
+	LegoFloat size = first->m_height < first->m_width ? first->m_width : first->m_height;
+	LegoFloat limit = -((LegoFloat) sqrt(dz * dz + dy * dy + dx * dx) + size);
+	if (!IsExplosionSphereInView(center, limit)) {
+		return;
+	}
+	LegoS32 sortKey = GetModelPointSortKey(g_displayRenderer, NULL, center);
+	QueueExplosionDraw(4, burst, sortKey);
+}
+
+// Draws the sparks as one sprite batch between texture operations 5 and 6,
+// using the first spark's settings. Spark i takes the colour of twinkle phase
+// i & 15: the sixteen phases are spread evenly round a sine wave. The twinkle
+// fades in over the first quarter of the burst's life (from a steady full
+// brightness) and out over the last 35%.
+// STUB: LEGORACERS2 0x004716e0
+void __fastcall ExplosionParticleBurstRender(void* p_object, void*, LegoU32)
+{
+	ExplosionParticleBurst* burst = (ExplosionParticleBurst*) p_object;
+	LegoFloat twinkle;
+	LegoFloat steady;
+	LegoFloat phase = burst->m_phase;
+	LegoFloat fadeInEnd = burst->m_lifetime * 0.25f;
+	if (burst->m_age < fadeInEnd) {
+		twinkle = burst->m_age / fadeInEnd;
+		steady = 1.0f - twinkle;
+	}
+	else {
+		LegoFloat fadeOutStart = burst->m_lifetime * 0.65f;
+		if (burst->m_age < fadeOutStart) {
+			// Retail multiplies 0 by a local it never set here.
+			twinkle = 1.0f;
+			steady = 0.0f;
+		}
+		else {
+			twinkle = 1.0f - (burst->m_age - fadeOutStart) / (burst->m_lifetime * 0.35f);
+			steady = 0.0f;
+		}
+	}
+
+	LegoU32 colors[16];
+	LegoU32* color = colors;
+	for (LegoS32 count = 16; count != 0; count--, color++) {
+		LegoFloat level = (((LegoFloat) sin(phase) * 0.5f + 0.5f) * twinkle + steady) * 255.0f;
+		*color = ScaleEffectColor(burst->m_color, ClampExplosionLevel(RoundExplosionValue(level)));
+		phase += (3.14159274f + 3.14159274f) * 0.0625f;
+	}
+
+	const RendererMainDispatch* renderer = (const RendererMainDispatch*) g_displayRenderer->m_vtable;
+	DecompThiscallVoid(&renderer->m_applyTextureOperation, g_displayRenderer, 5);
+	// Retail reads the first spark without checking the count; the draw slot
+	// only queues a burst that has sparks.
+	EffectParticle* first = (EffectParticle*) burst->m_records[0];
+	renderer = (const RendererMainDispatch*) g_displayRenderer->m_vtable;
+	DecompThiscallVoid(
+		&renderer->m_beginSpriteBatch,
+		g_displayRenderer,
+		first->m_frame.m_texture,
+		first->m_unk0x48,
+		first->m_width,
+		first->m_unk0x34
+	);
+	void** record = burst->m_records;
+	for (LegoS32 index = 0; index < burst->m_count; index++, record++) {
+		EffectParticle* spark = (EffectParticle*) *record;
+		spark->m_color = colors[index & 0xf];
+		renderer = (const RendererMainDispatch*) g_displayRenderer->m_vtable;
+		DecompThiscallVoid(&renderer->m_drawSpriteGeometry, g_displayRenderer, (RendererSpriteRecord*) *record);
+	}
+	renderer = (const RendererMainDispatch*) g_displayRenderer->m_vtable;
+	DecompThiscallVoid(&renderer->m_applyTextureOperation, g_displayRenderer, 6);
+}
+
+// Shutdown slot of pools 0 and 1: runs the element's reset slot.
+// Retail 0x004718c0. Not annotated: the address is missing from the tracked function
+// inventory (see docs/fork-notes.md).
+void __fastcall ExplosionElementShutdownByReset(void* p_object, void*)
+{
+	ExplosionElement* element = (ExplosionElement*) p_object;
+	DecompThiscallVoid(&element->m_vtable->m_reset, element);
+}
+
+// Throws p_count sparks (fewer below render detail 8, at most 1000) from
+// p_position, each in a random direction at p_speed plus a random push of up
+// to a fifth of p_speed on each axis, sized p_size / 4. The burst lives
+// p_lifetime updates; the update runs once at the end.
+// STUB: LEGORACERS2 0x004718d0
+void ExplosionParticleBurst::Start(
+	const Vector3* p_position,
+	LegoFloat p_speed,
+	LegoFloat p_lifetime,
+	LegoS32 p_texture,
+	LegoS32 p_count,
+	LegoU32 p_color,
+	LegoFloat p_size
+)
+{
+	LegoFloat jitter = p_speed * 0.2f;
+	m_center = *p_position;
+	LegoFloat size = p_size * 0.25f;
+	m_color = p_color;
+	m_lifetime = p_lifetime;
+	((LegoU8*) &m_color)[3] = 0xff;
+	m_age = 0.0f;
+	m_phase = 0.0f;
+	m_phaseStep = 3.14159274f * 4.0f * g_simulationStepSeconds;
+	LegoS32 detail = g_displayRenderer->m_unk0x4d0;
+	if (detail < 8) {
+		p_count = RoundExplosionValue((1.0f - (LegoFloat) (8 - detail) * 0.09f) * (LegoFloat) p_count);
+	}
+	if (p_count > 1000) {
+		p_count = 1000;
+	}
+
+	LegoS32 index = 0;
+	void** slot = m_records;
+	for (; index < p_count; index++, slot++) {
+		EffectParticle* spark = (EffectParticle*) g_foyerSceneCirclePool.AllocateRecord();
+		*slot = spark;
+		if (spark == NULL) {
+			break;
+		}
+		GameRandomState* random = GetGameRandomState();
+		LegoFloat pushY = GetFoyerSceneRandomUnit(&GetGameRandomState()->m_floatStreams[1], NULL) * jitter;
+		LegoFloat pushX = GetFoyerSceneRandomUnit(&GetGameRandomState()->m_floatStreams[1], NULL) * jitter;
+		LegoFloat pushZ = GetFoyerSceneRandomUnit(&random->m_floatStreams[1], NULL) * jitter;
+		spark->m_width = size;
+		spark->m_height = size;
+		spark->m_unk0x34 = 0.05f;
+		spark->m_position = m_center;
+		spark->m_frame = WholeExplosionFrame(p_texture);
+		spark->m_unk0x48 = 4;
+		LegoFloat heading = NextExplosionRandom() * (3.14159274f + 3.14159274f);
+		LegoFloat pitch = NextExplosionRandom() * (3.14159274f + 3.14159274f);
+		LegoFloat sinPitch = (LegoFloat) sin(pitch);
+		spark->m_velocity.m_x = pushX + (LegoFloat) sin(heading) * sinPitch * p_speed;
+		spark->m_velocity.m_y = pushY + -((LegoFloat) cos(pitch) * p_speed);
+		spark->m_velocity.m_z = pushZ + (LegoFloat) cos(heading) * sinPitch * p_speed;
+	}
+	m_count = index;
+	DecompThiscall(EFFECT_UPDATE_SLOT(&m_vtable->m_update), this);
+}
+
+void __fastcall ExplosionRingInitialize(void* p_object, void*)
+{
+	((ExplosionRing*) p_object)->Initialize();
 }
 
 // Gives every quad the corner coordinates (0,0), (1,0), (0,1), (1,1).
 // Retail 0x00471b80. Not annotated: the address is missing from the tracked function
 // inventory (see docs/fork-notes.md).
-void ExplosionQuadSet::Initialize()
+void ExplosionRing::Initialize()
 {
 	for (LegoS32 index = 0; index < 0x18; index++) {
 		ExplosionQuad* quad = &m_quads[index];
@@ -329,6 +637,148 @@ void ExplosionQuadSet::Initialize()
 	}
 }
 
+// Grows the ring and advances its texture animation. Returns 0 (finished)
+// once the inner edge reaches the maximum radius.
+// Retail 0x00471bc0 (slot +0x04; inside the inventory entry at 0x004718d0).
+LegoU32 __fastcall ExplosionRingUpdate(void* p_object, void*)
+{
+	ExplosionRing* ring = (ExplosionRing*) p_object;
+	ring->m_radius = ring->m_growth + ring->m_radius;
+	ring->m_cursor += ring->m_cursorStep;
+	ring->m_time = ring->m_timeStep + ring->m_time;
+	if (ring->m_cursor >= ring->m_cursorLimit) {
+		ring->m_cursor -= ring->m_cursorLimit;
+	}
+	return ring->m_radius < ring->m_maxRadius ? 1 : 0;
+}
+
+// Lays 25 spokes round the centre in the horizontal plane (an inner and an
+// outer point each; the last spoke repeats the first) and queues the 24 quads
+// between them one by one (kind 3), each keyed by its first corner. Outer
+// corners take the outer colour and inner corners the inner one, both faded
+// once the ring has passed half its maximum radius.
+// STUB: LEGORACERS2 0x00471c30
+void __fastcall ExplosionRingDraw(void* p_object, void*)
+{
+	ExplosionRing* ring = (ExplosionRing*) p_object;
+	LegoFloat angleStep = (3.14159274f + 3.14159274f) * (1.0f / 24.0f);
+	LegoS32 texture = ring->m_textures[ring->m_cursor >> 16];
+	LegoFloat outerRadius = ring->m_width + ring->m_radius;
+	LegoFloat fadeStart = ring->m_maxRadius * 0.5f;
+	if (ring->m_follow != NULL) {
+		ring->m_center = *ring->m_follow;
+	}
+
+	Vector3 points[25 * 2]; // inner and outer point of each spoke
+	Vector3* point = points;
+	LegoFloat angle = 0.0f;
+	for (LegoS32 spoke = 25; spoke != 0; spoke--) {
+		LegoFloat sine = (LegoFloat) sin(angle);
+		LegoFloat cosine = (LegoFloat) cos(angle);
+		point[0] = ring->m_center;
+		point[1] = ring->m_center;
+		point[0].m_x += sine * ring->m_radius;
+		point[0].m_z += cosine * ring->m_radius;
+		point[1].m_x += sine * outerRadius;
+		point[1].m_z += cosine * outerRadius;
+		point += 2;
+		angle += angleStep;
+	}
+
+	LegoFloat level;
+	if (ring->m_radius < fadeStart) {
+		level = 1.0f;
+	}
+	else {
+		level = 1.0f - (ring->m_radius - fadeStart) / fadeStart;
+	}
+	LegoU32 scale = ClampExplosionLevel(RoundExplosionValue(level * 255.0f));
+	LegoU32 innerColor = ScaleEffectColor(ring->m_innerColor, scale);
+	LegoU32 outerColor = ScaleEffectColor(ring->m_outerColor, scale);
+
+	ExplosionQuad* quad = ring->m_quads;
+	point = points;
+	for (LegoS32 count = 0x18; count != 0; count--, quad++, point += 2) {
+		*ExplosionCornerPosition(&quad->m_corners[0]) = point[1];
+		*ExplosionCornerPosition(&quad->m_corners[1]) = point[3];
+		*ExplosionCornerPosition(&quad->m_corners[2]) = point[0];
+		*ExplosionCornerPosition(&quad->m_corners[3]) = point[2];
+		quad->m_texture = texture;
+		ExplosionQuadCorner* corner = quad->m_corners;
+		for (LegoS32 index = 0; index < 4; index++, corner++) {
+			corner->m_color = (index & 2) != 0 ? innerColor : outerColor;
+		}
+		LegoS32 sortKey =
+			GetModelPointSortKey(g_displayRenderer, NULL, ExplosionCornerPosition(&quad->m_corners[0]));
+		QueueExplosionDraw(3, quad, sortKey);
+	}
+}
+
+// Starts the ring at p_follow (or p_position when that is NULL) with an inner
+// radius of p_width / 10, growing to p_maxRadius over p_updates updates and
+// animated through p_frameCount textures at p_frameTime milliseconds each.
+// When both colours are zero it picks one of four colour pairs at random.
+// The update runs once at the end.
+// STUB: LEGORACERS2 0x00471f40
+void ExplosionRing::Start(
+	const Vector3* p_position,
+	LegoFloat p_maxRadius,
+	LegoFloat p_width,
+	LegoFloat p_updates,
+	LegoFloat p_timeStep,
+	LegoFloat p_frameTime,
+	LegoS32 p_frameCount,
+	const LegoS32* p_textures,
+	LegoU32 p_innerColor,
+	LegoU32 p_outerColor,
+	const Vector3* p_follow
+)
+{
+	m_follow = p_follow;
+	m_center = *(p_follow != NULL ? p_follow : p_position);
+	m_growth = p_maxRadius / p_updates;
+	m_time = 0.0f;
+	m_timeStep = p_timeStep;
+	m_maxRadius = p_maxRadius;
+	m_width = p_width;
+	m_cursor = 0;
+	m_radius = p_width * 0.1f;
+	if (p_frameTime > 0.0f) {
+		m_cursorStep = RoundExplosionValue(g_simulationStepMilliseconds / p_frameTime * 65536.0f);
+	}
+	else {
+		m_cursorStep = 0;
+	}
+	m_cursorLimit = p_frameCount << 16;
+	m_textures = p_textures;
+	if (p_innerColor == 0 && p_outerColor == 0) {
+		// The rounded value is 0..4; 3 and 4 share the last pair.
+		switch (RoundExplosionValue(NextExplosionRandom() * 4.0f)) {
+		case 0:
+			m_innerColor = 0xffff0000;
+			m_outerColor = 0xffffff00;
+			break;
+		case 1:
+			m_innerColor = 0xff00ff00;
+			m_outerColor = 0xffffff00;
+			break;
+		case 2:
+			m_innerColor = 0xff0000ff;
+			m_outerColor = 0xffff00ff;
+			break;
+		default:
+			m_innerColor = 0xff0000ff;
+			m_outerColor = 0xffffff00;
+			break;
+		}
+	}
+	else {
+		m_innerColor = p_innerColor;
+		m_outerColor = p_outerColor;
+	}
+	DecompThiscall(EFFECT_UPDATE_SLOT(&m_vtable->m_update), this);
+}
+
 void __fastcall ExplosionBoulderInitialize(void* p_object, void*)
 {
 	((ExplosionBoulder*) p_object)->Initialize();
@@ -341,26 +791,6 @@ void ExplosionBoulder::Initialize()
 	for (LegoS32 index = 0; index < 0x6e; index++) {
 		m_records[index] = NULL;
 	}
-}
-
-// STUB: LEGORACERS2 0x00471480
-void __fastcall ExplosionParticleBurstReset(void* p_object, void*)
-{
-	ExplosionParticleBurst* burst = (ExplosionParticleBurst*) p_object;
-	for (LegoS32 index = 0; index < burst->m_count; index++) {
-		g_foyerSceneCirclePool.FreeRecord(burst->m_records[index]);
-		burst->m_records[index] = NULL;
-	}
-	burst->m_count = 0;
-}
-
-// Shutdown slot of pools 0 and 1: runs the element's reset slot.
-// Retail 0x004718c0. Not annotated: the address is missing from the tracked function
-// inventory (see docs/fork-notes.md).
-void __fastcall ExplosionElementShutdownByReset(void* p_object, void*)
-{
-	ExplosionElement* element = (ExplosionElement*) p_object;
-	DecompThiscallVoid(&element->m_vtable->m_reset, element);
 }
 
 // Frees the boulder's particle records, runs the model object's setup again
@@ -831,13 +1261,6 @@ void __fastcall ExplosionFlashReset(void* p_object, void*)
 	((ExplosionFlash*) p_object)->m_sprite->SetVisible(0);
 }
 
-// Retail 0x004730d0. Not annotated: the address is missing from the tracked function
-// inventory (see docs/fork-notes.md).
-void __fastcall ExplosionFlashShutdown(void* p_object, void*)
-{
-	((ExplosionFlash*) p_object)->m_sprite->Release();
-}
-
 // Fades the overlay: shows it at the current alpha and lowers the alpha by
 // the step, or hides it and reports the element as finished.
 // STUB: LEGORACERS2 0x00472f80
@@ -853,6 +1276,67 @@ LegoU32 __fastcall ExplosionFlashUpdate(void* p_object, void*)
 	}
 	flash->m_sprite->SetVisible(0);
 	return 0;
+}
+
+// Hides the flash when the current camera's word +0x1cc is clear. A flash
+// with a position is then dimmed by the camera's distance from it (to
+// nothing at m_radius), overriding the alpha the update set; one without a
+// position is left as the update set it.
+// STUB: LEGORACERS2 0x00472ff0
+void __fastcall ExplosionFlashDraw(void* p_object, void*)
+{
+	ExplosionFlash* flash = (ExplosionFlash*) p_object;
+	if (*(LegoU32*) ((LegoU8*) g_unk0x00679ef0 + 0x1cc) == 0) {
+		flash->m_sprite->SetVisible(0);
+		return;
+	}
+	if (flash->m_hasPosition != 1) {
+		return;
+	}
+	Vector3 eye = *GetExplosionCameraPosition();
+	LegoFloat dx = eye.m_x - flash->m_position.m_x;
+	LegoFloat dy = eye.m_y - flash->m_position.m_y;
+	LegoFloat dz = eye.m_z - flash->m_position.m_z;
+	LegoFloat distanceSquared = dz * dz + dy * dy + dx * dx;
+	LegoFloat distance = distanceSquared > 0.01f ? (LegoFloat) sqrt(distanceSquared) : 0.0f;
+	LegoFloat level = (1.0f - distance / flash->m_radius) * flash->m_alpha;
+	if (level > 0.0f) {
+		flash->m_sprite->SetAlpha((LegoU8) RoundExplosionValue(level * 255.0f));
+		flash->m_sprite->SetVisible(1);
+		return;
+	}
+	flash->m_sprite->SetVisible(0);
+}
+
+// Retail 0x004730d0. Not annotated: the address is missing from the tracked function
+// inventory (see docs/fork-notes.md).
+void __fastcall ExplosionFlashShutdown(void* p_object, void*)
+{
+	((ExplosionFlash*) p_object)->m_sprite->Release();
+}
+
+// Sets the overlay's colour and the fade (starting alpha, and the amount
+// taken off every update). p_position may be NULL; see ExplosionFlashDraw.
+// STUB: LEGORACERS2 0x004730e0
+void ExplosionFlash::Start(
+	LegoU32 p_color,
+	LegoFloat p_alpha,
+	LegoFloat p_alphaStep,
+	const Vector3* p_position,
+	LegoFloat p_radius
+)
+{
+	m_sprite->SetColor(&p_color);
+	m_radius = p_radius;
+	m_alpha = p_alpha;
+	m_alphaStep = p_alphaStep;
+	if (p_position != NULL) {
+		m_position = *p_position;
+		m_hasPosition = 1;
+	}
+	else {
+		m_hasPosition = 0;
+	}
 }
 
 // Update slot of pools 3 and 6: always reports the element as finished. The
@@ -915,7 +1399,7 @@ GameObject* __fastcall ConstructExplosionBoulderObject(GameObject*, void*, LegoU
 // STUB: LEGORACERS2 0x00473250
 void EffectExplosions::Initialize()
 {
-	m_unk0xcc = 0;
+	m_rockTextureApplied = 0;
 	if (m_active != NULL) {
 		ResetPool(0x20, &m_pools[0]);
 		ResetPool(8, &m_pools[1]);
@@ -974,14 +1458,14 @@ void EffectExplosions::Initialize()
 	m_active = (ExplosionActiveEntry*) AllocateHeapMemory(0x69 * sizeof(ExplosionActiveEntry));
 
 	LegoS32 index;
-	ExplosionElement0x30* tiny = (ExplosionElement0x30*) AllocateHeapMemory(0x20 * sizeof(ExplosionElement0x30));
-	if (tiny != NULL) {
+	ExplosionSprite* sprites = (ExplosionSprite*) AllocateHeapMemory(0x20 * sizeof(ExplosionSprite));
+	if (sprites != NULL) {
 		for (index = 0; index < 0x20; index++) {
-			new (&tiny[index]) ExplosionElement;
-			tiny[index].m_vtable = &g_explosionElement0x30Dispatch;
+			new (&sprites[index]) ExplosionElement;
+			sprites[index].m_vtable = &g_explosionSpriteDispatch;
 		}
 	}
-	InitializeExplosionPool(&m_pools[0], tiny, sizeof(ExplosionElement0x30), 0x20);
+	InitializeExplosionPool(&m_pools[0], sprites, sizeof(ExplosionSprite), 0x20);
 
 	ExplosionParticleBurst* bursts = (ExplosionParticleBurst*) AllocateHeapMemory(8 * sizeof(ExplosionParticleBurst));
 	if (bursts != NULL) {
@@ -992,13 +1476,13 @@ void EffectExplosions::Initialize()
 	}
 	InitializeExplosionPool(&m_pools[1], bursts, sizeof(ExplosionParticleBurst), 8);
 
-	ExplosionQuadSet* quadSets = (ExplosionQuadSet*) AllocateHeapMemory(8 * sizeof(ExplosionQuadSet));
-	if (quadSets != NULL) {
+	ExplosionRing* rings = (ExplosionRing*) AllocateHeapMemory(8 * sizeof(ExplosionRing));
+	if (rings != NULL) {
 		for (index = 0; index < 8; index++) {
-			new (&quadSets[index]) ExplosionQuadSet;
+			new (&rings[index]) ExplosionRing;
 		}
 	}
-	InitializeExplosionPool(&m_pools[2], quadSets, sizeof(ExplosionQuadSet), 8);
+	InitializeExplosionPool(&m_pools[2], rings, sizeof(ExplosionRing), 8);
 
 	ExplosionElement* plain = (ExplosionElement*) AllocateHeapMemory(0x10 * sizeof(ExplosionElement));
 	if (plain != NULL) {
@@ -1098,7 +1582,7 @@ void EffectExplosions::Initialize()
 	}
 
 	GameObject* first = (m_pools[4].m_count > 0) ? ((ExplosionBoulder*) m_pools[4].m_elements)->m_object : NULL;
-	m_unk0xc8 = *(void**) ((LegoU8*) first->m_unk0x48 + 8);
+	m_rockModel = *(void**) ((LegoU8*) first->m_unk0x48 + 8);
 }
 
 // STUB: LEGORACERS2 0x00473aa0
@@ -1151,13 +1635,13 @@ ExplosionElement* ExplosionPool::Get(LegoS32 p_index)
 // Retail also runs the corners' empty constructor through the compiler's array
 // constructor helper (0x00401020).
 // STUB: LEGORACERS2 0x00473b80
-ExplosionQuadSet::ExplosionQuadSet()
+ExplosionRing::ExplosionRing()
 {
 	for (LegoS32 index = 0; index < 0x18; index++) {
 		m_quads[index].m_unk0x00 = 2;
 		m_quads[index].m_unk0x08 = 0;
 	}
-	m_vtable = &g_explosionQuadSetDispatch;
+	m_vtable = &g_explosionRingDispatch;
 }
 
 // STUB: LEGORACERS2 0x00473be0
@@ -1213,7 +1697,7 @@ void EffectExplosions::Shutdown()
 	for (index = 0x1f; index >= 0; index--) {
 		ExplosionBoulder* boulder = (ExplosionBoulder*) m_pools[4].Get(index);
 		DecompThiscallVoid(&audio->m_vtable->m_releaseSource, audio, boulder->m_sound);
-		*(void**) ((LegoU8*) boulder->m_object->m_unk0x48 + 8) = m_unk0xc8;
+		*(void**) ((LegoU8*) boulder->m_object->m_unk0x48 + 8) = m_rockModel;
 		GameObject* object = boulder->m_object;
 		DecompThiscallVoid(&object->m_vtable->m_remove, object);
 		object = boulder->m_object;
@@ -1235,7 +1719,7 @@ void EffectExplosions::Shutdown()
 		FreeHeapMemory(m_active);
 		m_active = NULL;
 	}
-	m_unk0xcc = 0;
+	m_rockTextureApplied = 0;
 }
 
 // Shuts every element down, last first, and frees the pool's storage.
@@ -1286,6 +1770,121 @@ ExplosionElement* EffectExplosions::AcquireElement(ExplosionPool* p_pool)
 	return element;
 }
 
+// The explosion texture's 16 cells at 80 ms each. Retail ignores p_scale.
+// STUB: LEGORACERS2 0x00473f80
+void EffectExplosions::AddFireball(const Vector3* p_position, LegoFloat)
+{
+	ExplosionSprite* sprite = (ExplosionSprite*) AcquireElement(&m_pools[0]);
+	if (sprite != NULL) {
+		sprite->Start(p_position, 80.0f, 16, m_explosionTexture);
+	}
+}
+
+// p_count snowflake-textured sparks at speed p_scale * 0.15, living
+// p_seconds.
+// STUB: LEGORACERS2 0x00473fb0
+void EffectExplosions::AddSparks(
+	const Vector3* p_position,
+	LegoFloat p_scale,
+	LegoFloat p_seconds,
+	LegoS32 p_count,
+	LegoU32 p_color,
+	LegoFloat p_size
+)
+{
+	ExplosionParticleBurst* burst = (ExplosionParticleBurst*) AcquireElement(&m_pools[1]);
+	if (burst != NULL) {
+		burst->Start(
+			p_position,
+			p_scale * 0.15f,
+			(LegoFloat) (LegoS32) g_simulationFrameRate * p_seconds,
+			m_snowflakeTexture,
+			p_count,
+			p_color,
+			p_size
+		);
+	}
+}
+
+// A ring reaching radius p_scale * 50 after p_seconds, animated through the
+// sixteen ring textures at 60 ms each. Zero colours pick a random pair.
+// STUB: LEGORACERS2 0x00474010
+void EffectExplosions::AddRing(
+	const Vector3* p_position,
+	LegoFloat p_scale,
+	LegoFloat p_width,
+	LegoFloat p_seconds,
+	LegoFloat p_timeStep,
+	LegoU32 p_innerColor,
+	LegoU32 p_outerColor,
+	const Vector3* p_follow
+)
+{
+	ExplosionRing* ring = (ExplosionRing*) AcquireElement(&m_pools[2]);
+	if (ring != NULL) {
+		ring->Start(
+			p_position,
+			p_scale * 50.0f,
+			p_width,
+			(LegoFloat) (LegoS32) g_simulationFrameRate * p_seconds,
+			p_timeStep,
+			60.0f,
+			16,
+			m_ringTextures,
+			p_innerColor,
+			p_outerColor,
+			p_follow
+		);
+	}
+}
+
+// Throws p_count boulders from p_position with falling trails (snowflake
+// texture, speed 20), using p_model or the default rock. The first call after
+// set-up gives the default rock the terrain's rock texture. Nothing happens
+// while the game's random state is off. Retail ignores p_scale.
+// STUB: LEGORACERS2 0x00474070
+void EffectExplosions::AddBoulders(const Vector3* p_position, LegoFloat, LegoS32 p_count, void* p_model)
+{
+	if (p_model == NULL) {
+		p_model = m_rockModel;
+	}
+	if (GetGameRandomState()->m_unk0x48 == 0) {
+		return;
+	}
+	if (m_rockTextureApplied == 0) {
+		Terrain* terrain = (Terrain*) g_gameControllerSession->m_unk0x48;
+		m_rockTextureApplied = 1;
+		if (terrain != NULL && terrain->m_rockTexture != -1) {
+			((ModelResource*) m_rockModel)->RemapTextureIndices(-1, (LegoS16) terrain->m_rockTexture);
+		}
+	}
+	for (LegoS32 count = p_count; count > 0; count--) {
+		ExplosionBoulder* boulder = (ExplosionBoulder*) AcquireElement(&m_pools[4]);
+		if (boulder != NULL) {
+			boulder->Launch(p_position, p_model, 0.0f, 1, m_snowflakeTexture, 20.0f, 1.0f);
+		}
+	}
+}
+
+// Shows the flash in p_color, fading out over p_seconds. When the flash is
+// already in use it is restarted.
+// STUB: LEGORACERS2 0x00474120
+void EffectExplosions::AddFlash(LegoU32 p_color, const Vector3* p_position, LegoFloat p_seconds, LegoFloat p_radius)
+{
+	ExplosionFlash* flash = (ExplosionFlash*) AcquireElement(&m_pools[5]);
+	if (flash == NULL) {
+		// Retail reads the pool's only element in line, without a NULL check.
+		flash = (ExplosionFlash*) m_pools[5].Get(0);
+	}
+	flash->Start(
+		p_color,
+		1.0f,
+		1.0f / ((LegoFloat) (LegoS32) g_simulationFrameRate * p_seconds),
+		p_position,
+		p_radius
+	);
+}
+
 // Throws a burning boulder (fireball texture sheet of eight rows at 100 ms
 // per cell) from p_position. p_model replaces the boulder's model; NULL uses
 // the default rock. Nothing happens while the game's random state is off.
@@ -1296,10 +1895,33 @@ void EffectExplosions::LaunchBoulder(const Vector3* p_position, LegoFloat p_spee
 		return;
 	}
 	if (p_model == NULL) {
-		p_model = m_unk0xc8;
+		p_model = m_rockModel;
 	}
 	ExplosionBoulder* boulder = (ExplosionBoulder*) AcquireElement(&m_pools[4]);
 	if (boulder != NULL) {
 		boulder->Launch(p_position, p_model, 100.0f, 8, m_fireballTexture, p_speed, p_pitchSpread);
+	}
+}
+
+// Starts an explosion at p_position made of the parts whose e_explosion* bits
+// are set in p_kinds (retail tests only the low byte). p_scale sizes the
+// sparks' speed and the ring's radius.
+// STUB: LEGORACERS2 0x004741d0
+void EffectExplosions::Spawn(const Vector3* p_position, LegoFloat p_scale, LegoU32 p_kinds)
+{
+	if ((p_kinds & e_explosionFireball) != 0) {
+		AddFireball(p_position, p_scale);
+	}
+	if ((p_kinds & e_explosionSparks) != 0) {
+		AddSparks(p_position, p_scale, 3.0f, 1000, 0x00ffff00, 1.0f);
+	}
+	if ((p_kinds & e_explosionRing) != 0) {
+		AddRing(p_position, p_scale, 15.0f, 2.0f, 0.0f, 0, 0, NULL);
+	}
+	if ((p_kinds & e_explosionBoulders) != 0) {
+		AddBoulders(p_position, p_scale, 5, NULL);
+	}
+	if ((p_kinds & e_explosionFlash) != 0) {
+		AddFlash(0xffff8000, NULL, 1.0f, 1.0f);
 	}
 }
