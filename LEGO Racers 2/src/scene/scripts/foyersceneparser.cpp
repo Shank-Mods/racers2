@@ -187,8 +187,10 @@ void __fastcall SkipFoyerSceneDirective(FoyerSceneResource* p_resource, void*)
 	(void) p_resource;
 }
 
+// 0x5c bytes, up to the buffer pointer at 0x00572f84: "$global" lines hold
+// long file paths, which overran the earlier 24-byte declaration.
 // GLOBAL: LEGORACERS2 0x00572f28
-LegoChar g_foyerSceneParserToken[24];
+LegoChar g_foyerSceneParserToken[0x5c];
 
 // GLOBAL: LEGORACERS2 0x00572f84
 LegoChar* g_foyerSceneParserBuffer;
@@ -337,7 +339,10 @@ LegoBool32 __fastcall IsFoyerSceneParserAtEnd(FoyerSceneResource*, void*)
 GameObject* __fastcall ParseFoyerSceneObjectReference(FoyerSceneResource*, void*, LegoU32 p_mode)
 {
 	ReadFoyerSceneParserToken();
-	return FindGameObjectByName(g_foyerSceneParserToken, p_mode, NULL);
+	// Retail looks the name up through a CharBuffer24 copy, so a token longer
+	// than 23 characters matches an object name cut to the same length.
+	CharBuffer24 name(g_foyerSceneParserToken);
+	return FindGameObjectByName(name.m_data, p_mode, NULL);
 }
 
 // STUB: LEGORACERS2 0x0047cfa0

@@ -206,10 +206,7 @@ CarDisplayModelObject* __fastcall ConstructCarDisplayModelObject(
 );
 void __fastcall DestructCarDisplayModelObject(GameObject*, void*);
 void* __fastcall DestroyCarDisplayBaseTransform(void*, void*, LegoU32);
-namespace
-{
-void MarkCarDisplayObjectForRemoval(GameObject* p_object);
-}
+void MarkCarDisplayObjectForRemoval(GameObject* p_object); // also used by secondarycarselector.cpp
 
 extern const GameObjectDispatchView g_carDisplayModelObjectDispatch;
 extern const GameObjectDispatchView g_carDisplayNameObjectDispatch;
@@ -602,6 +599,7 @@ void PrepareCarDisplayObject(GameObject* p_object)
 	}
 	p_object->m_flags &= ~4;
 }
+} // namespace
 
 // STUB: LEGORACERS2 0x00403d50
 void MarkCarDisplayObjectForRemoval(GameObject* p_object)
@@ -618,6 +616,8 @@ void MarkCarDisplayObjectForRemoval(GameObject* p_object)
 	UpdateCarDisplayRemovalState(p_object);
 }
 
+namespace
+{
 // STUB: LEGORACERS2 0x00403db0
 void UpdateCarDisplayRemovalState(GameObject* p_object)
 {

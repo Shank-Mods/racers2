@@ -5,7 +5,7 @@
 
 struct GameObject;
 
-extern LegoChar g_foyerSceneParserToken[24];
+extern LegoChar g_foyerSceneParserToken[0x5c];
 extern LegoChar* g_foyerSceneParserBuffer;
 extern LegoChar* g_foyerSceneParserCursor;
 extern LegoChar* g_foyerSceneParserEnd;
