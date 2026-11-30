@@ -22,7 +22,8 @@ struct FoyerSceneEventPrefix {
 	LegoU32 m_animationLayer;
 	LegoFloat m_layerWeight0;
 	LegoFloat m_layerWeight1;
-	LegoU8 m_opaque0x60[8];
+	LegoFloat m_layerDefault0; // 0x60, layer 0 value of the idle animation
+	LegoFloat m_layerDefault1; // 0x64
 	LegoU32 m_faceState;
 	LegoFloat m_faceElapsed;
 	LegoFloat m_faceDuration;
@@ -53,6 +54,7 @@ DECOMP_STATIC_ASSERT(offsetof(FoyerSceneEventPrefix, m_attachedTarget) == 0x84);
 FoyerSceneEventPrefix* __fastcall InitializeFoyerSceneEvent(FoyerSceneEventPrefix*, void*);
 void __fastcall SetFoyerSceneEventTarget(FoyerSceneEventPrefix*, void*, void* p_target);
 void __fastcall SetFoyerSceneEventReady(FoyerSceneEventPrefix*, void*);
+void __fastcall StartFoyerSceneActor(FoyerSceneEventPrefix*, void*);
 void __fastcall SetFoyerSceneEventAnimation(FoyerSceneEventPrefix*, void*, const LegoChar*, LegoFloat, LegoFloat);
 void __fastcall UpdateFoyerSceneEntry(FoyerSceneEventPrefix*, void*, LegoFloat p_elapsedSeconds);
 void __fastcall UpdateFoyerSceneEvents(FoyerSceneResourceView*, void*, LegoFloat p_elapsedSeconds);

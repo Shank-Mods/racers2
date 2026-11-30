@@ -18,7 +18,7 @@ void __fastcall ClearFoyerNpcText(GameObject* p_textState, void*)
 }
 
 // STUB: LEGORACERS2 0x004801c0
-LegoU32 __fastcall IsFoyerSceneTransitionComplete(FoyerSceneResourceView* p_resource, void*)
+LegoU32 __fastcall IsFoyerSceneRunning(FoyerSceneResourceView* p_resource, void*)
 {
 	LegoS32 state = *(LegoS32*) ((LegoU8*) p_resource + 0x58);
 	return state >= 1 && state <= 4;

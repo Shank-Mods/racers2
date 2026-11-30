@@ -210,7 +210,7 @@ static LegoU32 __fastcall UpdateScriptTrigger(GameObject* p_object, void*, LegoF
 		return 0;
 	}
 	case 1:
-		if (IsFoyerSceneTransitionComplete(trigger->m_running, NULL)) {
+		if (IsFoyerSceneRunning(trigger->m_running, NULL)) {
 			return 0;
 		}
 		trigger->m_state = 2;

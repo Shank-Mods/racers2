@@ -175,16 +175,17 @@ AudioSourceRecord* __fastcall FindAudioSource(AudioService* p_service, void*, Le
 	return NULL;
 }
 
+// Whether a source's buffer is still playing (DSBSTATUS_PLAYING); only a
+// failed status query is fatal.
 // STUB: LEGORACERS2 0x004b0290
-LegoU32 __fastcall ValidateAudioSource(AudioService* p_service, void*, LegoU32 p_sourceIndex)
+LegoU32 __fastcall IsAudioSourcePlaying(AudioService* p_service, void*, LegoU32 p_sourceIndex)
 {
 	AudioSourceRecord* source = &p_service->m_sources[p_sourceIndex];
-	DWORD status = 0;
-	source->m_playbackBuffer->GetStatus(&status);
-	if (status != 0) {
+	DWORD status;
+	if (source->m_playbackBuffer->GetStatus(&status) != DS_OK) {
 		ReportFatalError("Invalid Parameter");
 	}
-	return FALSE;
+	return status & DSBSTATUS_PLAYING;
 }
 
 // FUNCTION: LEGORACERS2 0x004b0320

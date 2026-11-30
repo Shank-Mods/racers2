@@ -2,11 +2,14 @@
 
 #include "game/character/charactervisual.h"
 #include "game/controller/gamecontroller.h"
+#include "game/objects/gameanimatedobject.h"
+#include "game/session/gamecontrollersession.h"
 #include "game/objects/gameobjectgeometry.h"
 #include "game/state/gamerandom.h"
 #include "math/matrix3.h"
 #include "math/vector3.h"
 #include "scene/animation/foyeranimation.h"
+#include "scene/scripts/foyerscenecontrolleractions.h"
 
 #include <new>
 
@@ -66,6 +69,47 @@ void __fastcall SetFoyerSceneEventReady(FoyerSceneEventPrefix* p_event, void*)
 }
 
 void __fastcall UpdateFoyerSceneEvents(FoyerSceneResourceView*, void*, LegoFloat);
+static void __fastcall BindFoyerScenePodiumActor(FoyerSceneEventPrefix*, void*);
+
+// PS2 ScriptActor::StartScript: called for every actor when a scene starts
+// (ActivateFoyerSceneEvents). It puts the actor's idle animation on both
+// layers, stops any face animation (state 10: a face is only changed by a
+// later "$expression") and shows the actor's shadow object.
+// STUB: LEGORACERS2 0x0047c280
+void __fastcall StartFoyerSceneActor(FoyerSceneEventPrefix* p_event, void*)
+{
+	if (p_event->m_unk0x04 == 7 || p_event->m_unk0x04 == 8) {
+		BindFoyerScenePodiumActor(p_event, NULL);
+	}
+	p_event->m_hasPendingAnimation = 0;
+	p_event->m_animationLayer = 0;
+	p_event->m_animationElapsed = 0.0f;
+	p_event->m_faceState = 10;
+
+	FoyerAnimationControllerView* controller = *(FoyerAnimationControllerView**) ((LegoU8*) p_event->m_unk0x00 + 0x1e4);
+	controller->m_enabled = 1;
+	StartFoyerAnimation(controller, NULL, p_event->m_firstBuffer.m_data, 0);
+	p_event->m_layerDefault0 = controller->m_layers[0]->m_unk0x0c;
+	p_event->m_layerWeight0 = 1.0f;
+	StartFoyerAnimation(controller, NULL, p_event->m_firstBuffer.m_data, 1);
+	p_event->m_layerDefault1 = controller->m_layers[1]->m_unk0x0c;
+	p_event->m_layerWeight1 = 1.0f;
+	p_event->m_animationDuration = *(const LegoFloat*) ((const LegoU8*) controller->m_layers[0]->m_track + 0x144);
+
+	const LegoFloat one = 1.0f;
+	SetFoyerAnimationLayerValues(controller, NULL, 0, *(const LegoU32*) &one, 0, 0);
+	SetFoyerAnimationLayerValues(controller, NULL, 1, *(const LegoU32*) &one, *(const LegoU32*) &one, 0);
+	SetFoyerAnimationBlend(controller, NULL, 0.0f);
+	SetFoyerAnimationLayerValueReordered(controller, NULL, 0, 2);
+	SetFoyerAnimationLayerValueReordered(controller, NULL, 0, 3);
+	((GameAnimatedObject*) p_event->m_unk0x00)->SetAnimationTransformEnabled(0);
+	p_event->m_hasAttachedTarget = 0;
+
+	GameObject* shadow = (GameObject*) p_event->m_unk0x7c;
+	if ((shadow->m_flags & 4) != 0) {
+		shadow->m_flags &= ~4u;
+	}
+}
 
 // STUB: LEGORACERS2 0x0047c3d0
 void __fastcall UpdateFoyerSceneEntry(FoyerSceneEventPrefix* p_event, void*, LegoFloat p_elapsedSeconds)
@@ -207,6 +251,24 @@ void __fastcall SetFoyerSceneEventAnimation(
 	SetFoyerAnimationLayerValue(controller, NULL, p_event->m_animationLayer, *(LegoU32*) &p_weight);
 	*(LegoFloat*) ((LegoU8*) p_event + 0x58 + p_event->m_animationLayer * sizeof(LegoFloat)) = p_weight;
 	p_event->m_animationLayer = (p_event->m_animationLayer == 0) ? 1 : 0;
+}
+
+// PS2 ScriptActor::SetupPodiumActor (name from call-graph voting only): the
+// podium actor types 7 and 8 take the figure of the racer whose finishing
+// record (+0x120, word +0x3c) is 2 or 3, and that racer stands on foot.
+// STUB: LEGORACERS2 0x0047ca00
+static void __fastcall BindFoyerScenePodiumActor(FoyerSceneEventPrefix* p_event, void*)
+{
+	GameControllerSession* session = g_gameControllerSession;
+	LegoS32 place = (p_event->m_unk0x04 != 7) + 2;
+	for (LegoS32 i = 0; i < (LegoS32) session->m_unk0x18; ++i) {
+		LegoU8* racer = (LegoU8*) session->m_unk0x28[i];
+		if (*(LegoS32*) (*(LegoU8**) (racer + 0x120) + 0x3c) == place) {
+			p_event->m_unk0x00 = *(LegoU32*) (*(LegoU8**) (racer + 0x1f4) + 0x64);
+			SetFoyerControllerMenuLoop((GameObject*) racer, NULL);
+			return;
+		}
+	}
 }
 
 // STUB: LEGORACERS2 0x0047f6a0

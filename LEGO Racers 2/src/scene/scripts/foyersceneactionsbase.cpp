@@ -467,6 +467,7 @@ void __fastcall InitializeFoyerSceneAction2(void* p_action, void*, const LegoU32
 {
 	LegoU32* words = (LegoU32*) p_action;
 	InitializeFoyerSceneActionHeader(p_action, p_words, 2, &g_foyerSceneActionDispatch2);
+	words[4] = p_words[2];
 	memcpy(words + 5, p_words + 3, 6 * sizeof(LegoU32));
 	words[11] = p_words[9];
 }
@@ -520,6 +521,7 @@ void __fastcall InitializeFoyerSceneAction3(void* p_action, void*, const LegoU32
 {
 	LegoU32* words = (LegoU32*) p_action;
 	InitializeFoyerSceneActionHeader(p_action, p_words, 3, &g_foyerSceneActionDispatch3);
+	words[4] = p_words[2];
 	memcpy(words + 5, p_words + 3, 6 * sizeof(LegoU32));
 	words[11] = p_words[9];
 	words[12] = p_words[10];
@@ -607,7 +609,8 @@ void __fastcall InitializeFoyerSceneAction7(void* p_action, void*, const LegoU32
 {
 	LegoU32* words = (LegoU32*) p_action;
 	InitializeFoyerSceneActionHeader(p_action, p_words, 7, &g_foyerSceneActionDispatch7);
-	memcpy(words + 4, p_words + 2, 4 * sizeof(LegoU32));
+	// Actor, target and the three-float offset.
+	memcpy(words + 4, p_words + 2, 5 * sizeof(LegoU32));
 }
 
 // STUB: LEGORACERS2 0x00480bf0

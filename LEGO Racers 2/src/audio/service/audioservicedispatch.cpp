@@ -17,7 +17,7 @@ void __fastcall AddAudioSource(
 );
 void __fastcall RemoveAudioSource(AudioService* p_service, void*, LegoU32 p_sourceId);
 AudioSourceRecord* __fastcall FindAudioSource(AudioService* p_service, void*, LegoU32 p_sourceId, LPCSTR p_name);
-LegoU32 __fastcall ValidateAudioSource(AudioService* p_service, void*, LegoU32 p_sourceIndex);
+LegoU32 __fastcall IsAudioSourcePlaying(AudioService* p_service, void*, LegoU32 p_sourceIndex);
 void __fastcall ReleaseAudioSourceRecord(AudioService* p_service, void*, AudioSourceRecord* p_source);
 
 static AudioService* __fastcall DeleteBaseAudioService(AudioService* p_service, void*, LegoU32 p_delete)
@@ -226,7 +226,7 @@ const AudioServiceDispatch g_audioServiceOperationalDispatch = {
 	ReleaseAudioSourceRecord,
 	RemoveAudioSource,
 	FindAudioSource,
-	ValidateAudioSource,
+	IsAudioSourcePlaying,
 	NoAudioServiceThreeWords,
 	NoAudioServiceOneWord,
 	NoAudioServiceOneWord,
@@ -273,7 +273,7 @@ const AudioServiceDispatch g_audioServiceBaseDispatch = {
 	(AudioServiceDispatch::ReleaseSourceRecord) _purecall,
 	(AudioServiceDispatch::SetValue) _purecall,
 	(AudioServiceDispatch::FindAudioSource) _purecall,
-	(AudioServiceDispatch::ValidateAudioSource) _purecall,
+	(AudioServiceDispatch::IsAudioSourcePlaying) _purecall,
 	(AudioServiceDispatch::SetThreeWords) _purecall,
 	(AudioServiceDispatch::SetValue) _purecall,
 	(AudioServiceDispatch::SetValue) _purecall,

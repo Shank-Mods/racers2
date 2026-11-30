@@ -690,7 +690,7 @@ static LegoU32 __fastcall UpdateRaceManager(GameObject* p_object, void*, LegoU32
 		ShowRaceResults(race);
 		return 1;
 	case 7: {
-		if (IsFoyerSceneTransitionComplete(race->m_endScript, NULL) != 0) {
+		if (IsFoyerSceneRunning(race->m_endScript, NULL) != 0) {
 			break;
 		}
 		ResetFoyerSceneStateObjects((GameObject*) g_gameController.m_unk0x88, NULL);
@@ -1752,7 +1752,7 @@ LegoU32 __fastcall UpdateStartOfRace(GameObject* p_object, void*, LegoU32 p_fram
 		start->RestartTimersAndObjects();
 		return 1;
 	case 2: {
-		if (IsFoyerSceneTransitionComplete(start->m_script, NULL) != 0) {
+		if (IsFoyerSceneRunning(start->m_script, NULL) != 0) {
 			break;
 		}
 		LegoS32 index;

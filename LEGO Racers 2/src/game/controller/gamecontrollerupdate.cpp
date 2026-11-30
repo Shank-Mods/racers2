@@ -169,7 +169,7 @@ LegoU32 GameController::Update(LegoU32 p_elapsed)
 		PrepareFoyerControllerScene(this, NULL);
 		ResetControllerSimulationScheduler();
 		PrepareControllerSceneChildren(&g_gameController, NULL);
-		SetFoyerManagerMenuMode(m_foyerManager, NULL);
+		StartFoyerManager(m_foyerManager, NULL);
 		break;
 
 	case 4: {

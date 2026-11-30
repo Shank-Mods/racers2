@@ -286,20 +286,26 @@ void __fastcall FoyerSceneResourceRemove(GameObject* p_object, void*)
 	FreeHeapMemory((LegoU8*) resource->m_eventStorage - 4);
 }
 
+void __fastcall ActivateFoyerSceneEvents(FoyerSceneResource*, void*); // 47fd10
+
 // STUB: LEGORACERS2 0x0047f420
 LegoU32 __fastcall FoyerSceneResourceUpdate(GameObject* p_object, void*, LegoFloat p_elapsedSeconds)
 {
+	// States (PS2 EventList): 1 start, 2 play the script, 3 yes/no question,
+	// 4 Sparky's menu.
 	FoyerSceneResource* resource = (FoyerSceneResource*) p_object;
 	switch (resource->m_unk0x58) {
 	case 1:
-		UpdateFoyerSceneTransition((FoyerSceneResourceView*) resource, NULL, p_elapsedSeconds);
+		ActivateFoyerSceneEvents(resource, NULL);
+		resource->m_unk0x58 = 2;
+		((SecondaryFxManager*) g_gameController.m_secondaryFxManager)->m_state->SetMode(2, 0.0f);
 		return 1;
 	case 2:
-		UpdateFoyerSceneFade((FoyerSceneResourceView*) resource, NULL, p_elapsedSeconds);
-		return 1;
+		return UpdateFoyerSceneTransition((FoyerSceneResourceView*) resource, NULL, p_elapsedSeconds);
 	case 3:
-		UpdateFoyerSceneHold((FoyerSceneResourceView*) resource, NULL, p_elapsedSeconds);
-		return 1;
+		return UpdateFoyerSceneFade((FoyerSceneResourceView*) resource, NULL, p_elapsedSeconds);
+	case 4:
+		return UpdateFoyerSceneHold((FoyerSceneResourceView*) resource, NULL, p_elapsedSeconds);
 	default:
 		return 0;
 	}

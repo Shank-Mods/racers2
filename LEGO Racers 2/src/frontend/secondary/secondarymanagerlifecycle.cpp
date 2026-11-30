@@ -3300,7 +3300,7 @@ void SecondaryManager::EnterMainMenu()
 void __fastcall MergeSecondaryModeInput(void*, void*, SecondaryManagerMediaState*);
 void __fastcall UpdateSecondaryPanels(MenuPanelSet*, void*, LegoU32);
 void __fastcall UpdateSecondaryAuxiliary(void*, void*, LegoU32);
-void __fastcall SetFoyerManagerMenuMode(GameObject*, void*);
+void __fastcall QuitFoyerManager(GameObject*, void*);
 void RequestDeferredWindowDestruction();
 void __fastcall RequestSecondaryPauseLeave(GlobalPauseController*, void*, LegoU32);
 struct SecondaryNetworkDispatch {
@@ -3410,7 +3410,7 @@ void SecondaryManager::UpdateMenuMode(LegoU32 p_mode, LegoU32 p_frameParameter)
 	case 10:
 		*(LegoU32*) ((LegoU8*) g_gameController.m_foyerManager + 0xe8) = 1;
 		if (g_gameController.m_state == 3) {
-			SetFoyerManagerMenuMode(g_gameController.m_foyerManager, NULL);
+			QuitFoyerManager(g_gameController.m_foyerManager, NULL);
 		}
 		else if (g_gameController.m_state == 4) {
 			FinishSecondaryRace(g_gameController.m_raceManager, NULL, 0);
@@ -3444,7 +3444,7 @@ void SecondaryManager::UpdateMenuMode(LegoU32 p_mode, LegoU32 p_frameParameter)
 				FinishSecondaryRace(g_gameController.m_raceManager, NULL, 1);
 			}
 			else if (g_gameController.m_state == 3) {
-				SetFoyerManagerMenuMode(g_gameController.m_foyerManager, NULL);
+				QuitFoyerManager(g_gameController.m_foyerManager, NULL);
 			}
 			else if (g_gameController.m_state == 6) {
 				GameObject* target = g_gameController.m_bonusGameManager;

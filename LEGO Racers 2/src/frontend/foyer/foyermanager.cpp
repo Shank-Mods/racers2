@@ -35,7 +35,7 @@ void __fastcall SetFoyerSceneTransition(GameObject*, void*, LegoU32 p_mode);    
 void __fastcall CompleteFoyerSessionTransition(void*, void*);                         // 411e50
 void __fastcall ResetFoyerSceneState(void*, void*, LegoU32 p_mode);                   // 411db0
 void __fastcall PrepareSecondarySessionPlayers(GameObject*, void*);                   // 428650
-LegoU32 __fastcall IsFoyerSceneTransitionComplete(FoyerSceneResourceView*, void*);    // 4801c0
+LegoU32 __fastcall IsFoyerSceneRunning(FoyerSceneResourceView*, void*);    // 4801c0
 LegoS32 __fastcall GetFoyerSelectedObjectIndex(void*, void*, LegoU32 p_mode);         // 411cb0
 LegoS32 __fastcall CheckFoyerHotSpotActivation(void*, void*, const LegoFloat* p_state); // 43c330
 void __stdcall SetFoyerSceneParameter(LegoU32 p_value);                               // 43b1f0
@@ -136,6 +136,20 @@ GameObject* __fastcall FoyerManagerDestroy(GameObject* p_object, void*, LegoU32 
 void __fastcall FoyerManagerInitialize(GameObject* p_object, void*)
 {
 	p_object->GameObject::Initialize();
+}
+
+// PS2 FoyerManager::StartFoyer: the game controller's foyer state (3) calls
+// this once the foyer world is loaded. The manager enters its set-up state (0),
+// takes the pending return flag and fades the screen in.
+// STUB: LEGORACERS2 0x0043a3d0
+void __fastcall StartFoyerManager(GameObject* p_manager, void*)
+{
+	FoyerManager* manager = (FoyerManager*) p_manager;
+	manager->m_state = 0;
+	manager->m_unk0xe4[0] = manager->m_unk0xe4[1];
+	manager->m_unk0xe4[1] = 0;
+	SecondaryFxManager* fx = (SecondaryFxManager*) g_gameController.m_secondaryFxManager;
+	fx->m_state->SetMode(2, 0.7f);
 }
 
 // Retail: mov eax, dword ptr [esp + 4] ; mov edx, dword ptr [eax + 0x68] ; mov dword ptr [ecx + edx*4 + 0x68], eax ; ret 4
@@ -283,51 +297,52 @@ LegoU32 __fastcall FoyerManagerUpdate(GameObject* p_object, void*, LegoFloat p_e
 		return 1;
 	}
 	case 2:
-		if (IsFoyerSceneTransitionComplete((FoyerSceneResourceView*) manager->m_menuResource, NULL) != 0) {
-			resource = (FoyerSceneResourceView*) manager->m_menuResource;
-			manager->m_menuResource = NULL;
-			switch (manager->m_menuResourceType) {
-			case 3:
-			case 4:
-			case 5:
-			case 6:
-				ApplyFoyerSceneSelection(p_object, NULL, manager->m_menuResourceType - 2);
-				break;
-			case 7:
-			case 8:
-				sceneIndex = *(LegoS32*) ((LegoU8*) resource + 0xa3c);
-				if (sceneIndex == 2) {
-					ApplyFoyerSceneOverlay(p_object, NULL, manager->m_previousSelection - 8);
-				}
-				else if (sceneIndex == 3) {
-					CompleteFoyerSessionTransition(g_gameController.m_unk0x8c, NULL);
-					manager->m_state = 1;
-				}
-				else {
-					ResetFoyerInputMode(p_object, NULL, 1);
-					manager->m_state = 1;
-				}
-				break;
-			case 9:
-			case 10:
-			case 11:
+		// Wait for the scene (an intro or a world's cutscene) to finish.
+		if (IsFoyerSceneRunning((FoyerSceneResourceView*) manager->m_menuResource, NULL) != 0) {
+			return 1;
+		}
+		resource = (FoyerSceneResourceView*) manager->m_menuResource;
+		manager->m_menuResource = NULL;
+		switch (manager->m_menuResourceType) {
+		case 3:
+		case 4:
+		case 5:
+		case 6:
+			ApplyFoyerSceneSelection(p_object, NULL, manager->m_menuResourceType - 2);
+			break;
+		case 7:
+		case 8:
+			sceneIndex = *(LegoS32*) ((LegoU8*) resource + 0xa3c);
+			if (sceneIndex == 2) {
+				ApplyFoyerSceneOverlay(p_object, NULL, manager->m_previousSelection - 8);
+			}
+			else if (sceneIndex == 3) {
 				CompleteFoyerSessionTransition(g_gameController.m_unk0x8c, NULL);
 				manager->m_state = 1;
-				break;
-			default:
-				manager->m_state = 1;
-				ResetFoyerInputMode(p_object, NULL, 1);
-				if (session->m_selectedMode == 0) {
-					SetFoyerSceneParameter(manager->m_menuResourceType + 1);
-				}
-				break;
 			}
-			if (manager->m_menuResource == NULL) {
-				manager->m_menuResourceType = -1;
-				return 1;
+			else {
+				ResetFoyerInputMode(p_object, NULL, 1);
+				manager->m_state = 1;
+			}
+			break;
+		case 9:
+		case 10:
+		case 11:
+			CompleteFoyerSessionTransition(g_gameController.m_unk0x8c, NULL);
+			manager->m_state = 1;
+			break;
+		default:
+			manager->m_state = 1;
+			ResetFoyerInputMode(p_object, NULL, 1);
+			if (session->m_selectedMode == 0) {
+				SetFoyerSceneParameter(manager->m_menuResourceType + 1);
 			}
 			break;
 		}
+		if (manager->m_menuResource == NULL) {
+			manager->m_menuResourceType = -1;
+		}
+		return 1;
 	case 3:
 		if (**(LegoU32**) ((LegoU8*) g_gameController.m_secondaryFxManager + 0x58) == 0) {
 			manager->m_state = manager->m_previousState;
@@ -381,8 +396,9 @@ LegoU32 __fastcall FoyerManagerUpdate(GameObject* p_object, void*, LegoFloat p_e
 	return 1;
 }
 
+// PS2 FoyerManager::QuitFoyer: fades out, then state 8 leaves the foyer.
 // STUB: LEGORACERS2 0x0043aab0
-void __fastcall SetFoyerManagerMenuMode(GameObject* p_manager, void*)
+void __fastcall QuitFoyerManager(GameObject* p_manager, void*)
 {
 	StartFoyerSceneSelectionTransition((FoyerManager*) p_manager, 8);
 }

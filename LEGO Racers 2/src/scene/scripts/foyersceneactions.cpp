@@ -15,7 +15,6 @@
 
 extern void __fastcall GameObjectBaseNoOp(GameObject*, void*);
 extern void __fastcall GameObjectBaseNoOpOneArgument(GameObject*, void*, LegoU32);
-extern void __fastcall ResetFoyerSceneSelection(GameObject*, void*);
 extern void __fastcall InitializeFoyerSceneSecondaryFxTransition(void*, void*, LegoU32, LegoU32, LegoU32);
 extern void __fastcall DrawFoyerSceneCircles(void*, void*, const Vector3*);
 extern void __fastcall ApplyFoyerSceneActionParameters(
@@ -33,6 +32,8 @@ extern void __fastcall SetFoyerSceneAnimationMode(FoyerSceneResource*, void*, Le
 extern void __fastcall SetNpcTextManagerFade(GameObject*, void*, LegoFloat);
 extern void __fastcall EnterSecondaryManagerMode(GameObject*, void*, LegoU32);
 void __fastcall SetSparkyMenuMode(FoyerSceneResource*, void*);
+void __fastcall StartFoyerSceneQuestion(FoyerSceneResource*, void*);
+void __fastcall SelectSecondaryManagerChoice(GameObject*, void*, const LegoFloat*, LegoU32, LegoU32, LegoU32, LegoU32, LegoU32);
 void __fastcall UpdateFoyerSceneTargetOscillation(void*, void*);
 
 void __fastcall FoyerSceneActionScaleNoOp(void*, void*, LegoFloat)
@@ -42,7 +43,7 @@ void __fastcall FoyerSceneActionScaleNoOp(void*, void*, LegoFloat)
 void __fastcall UpdateAction8(void* p_action, void*)
 {
 	LegoU32* words = (LegoU32*) p_action;
-	ResetFoyerSceneSelection((GameObject*) words[3], NULL);
+	StartFoyerSceneQuestion((FoyerSceneResource*) words[3], NULL);
 }
 
 void __fastcall UpdateAction9(void* p_action, void*)
@@ -177,6 +178,26 @@ ACTION_DISPATCH(g_foyerSceneActionDispatch18, UpdateAction18);
 ACTION_DISPATCH(g_foyerSceneActionDispatch19, UpdateAction19);
 
 #undef ACTION_DISPATCH
+
+// PS2 EventList: a script's yes/no question ("$question"-style action 8). It
+// opens the secondary manager's yes/no choice and holds the scene in state 3
+// (UpdateFoyerSceneFade) until the player answers.
+// STUB: LEGORACERS2 0x00480060
+void __fastcall StartFoyerSceneQuestion(FoyerSceneResource* p_resource, void*)
+{
+	const LegoFloat position[2] = {0.5f, 0.65f};
+	SelectSecondaryManagerChoice(g_gameController.m_secondaryManager, NULL, position, 0, -1, -1, -1, -1);
+	p_resource->m_unk0x58 = 3;
+	LegoU32* answers = (LegoU32*) ((LegoU8*) p_resource + 0xa2c);
+	answers[3] = 0;
+	answers[2] = 0;
+	answers[1] = 0;
+	answers[0] = 0;
+	SetFoyerSceneInputAnimationState(GetControllerSceneObject(), NULL, 0);
+	*(LegoU32*) ((LegoU8*) p_resource + 0xa10) = 0;
+	SetFoyerSceneAnimationMode(p_resource, NULL, 0x3f800000);
+	SetNpcTextManagerFade(g_gameController.m_npcTextManager, NULL, 0.0f);
+}
 
 // STUB: LEGORACERS2 0x004800f0
 void __fastcall SetSparkyMenuMode(FoyerSceneResource* p_resource, void*)

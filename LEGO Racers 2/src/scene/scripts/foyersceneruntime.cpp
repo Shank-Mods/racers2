@@ -15,6 +15,7 @@
 
 LegoU32 __fastcall GetFoyerInputMask(SecondaryManagerMediaState* p_mediaState, void* p_unusedEdx);
 void __fastcall ResetFoyerSceneSelection(GameObject*, void*);
+void __fastcall CompleteFoyerSceneTransition(FoyerSceneResource*, void*); // 47fb70
 void __fastcall ResetFoyerSceneEventResetObject(GameObject*);
 void __fastcall ResetFoyerSceneEventResetTarget(void*, void*);
 
@@ -62,7 +63,8 @@ struct FoyerSceneActionView {
 
 void __fastcall UpdateFoyerSceneAction(FoyerSceneActionView* p_action, void*)
 {
-	((void(__fastcall*)(FoyerSceneActionView*, void*)) * (void**) p_action)(p_action, NULL);
+	// The action's first dispatch slot is its update.
+	(**(void(__fastcall**)(FoyerSceneActionView*, void*)) p_action->m_vtable)(p_action, NULL);
 }
 
 } // namespace
@@ -112,7 +114,7 @@ LegoU32 __fastcall UpdateFoyerSceneFade(FoyerSceneResourceView* p_view, void*, L
 	if (menu->m_unk0x208 == 0) {
 		if (menu->m_unk0x210 == 0) {
 			*(LegoU32*) ((LegoU8*) resource + 0xa3c) = 3;
-			ResetFoyerSceneSelection((GameObject*) resource, NULL);
+			CompleteFoyerSceneTransition(resource, NULL);
 		}
 		else {
 			resource->m_unk0x58 = 2;
@@ -141,7 +143,7 @@ void __fastcall DispatchDueFoyerSceneActions(FoyerSceneResource* p_resource, voi
 			FoyerSceneActionView* action = (FoyerSceneActionView*) p_resource->m_objects[p_resource->m_unk0x9bc++];
 			UpdateFoyerSceneAction(action, NULL);
 		}
-		ResetFoyerSceneSelection((GameObject*) p_resource, NULL);
+		CompleteFoyerSceneTransition(p_resource, NULL);
 		return;
 	}
 
@@ -155,10 +157,12 @@ void __fastcall DispatchDueFoyerSceneActions(FoyerSceneResource* p_resource, voi
 				*inputLatch = 1;
 			}
 		}
-		else if (*inputLatch != 0 && mode == 0) {
-			*(LegoU32*) ((LegoU8*) p_resource + 0xa3c) = 1;
-			ResetFoyerSceneSelection((GameObject*) p_resource, NULL);
-			return;
+		else if (*inputLatch != 0) {
+			// Skipping the scene: a first skip marks it skipped (1).
+			if (mode == 0) {
+				*(LegoU32*) ((LegoU8*) p_resource + 0xa3c) = 1;
+			}
+			CompleteFoyerSceneTransition(p_resource, NULL);
 		}
 	}
 }
@@ -212,7 +216,7 @@ void __fastcall ActivateFoyerSceneEvents(FoyerSceneResource* p_scene, void*)
 {
 	FoyerSceneEventPrefix* events = (FoyerSceneEventPrefix*) p_scene->m_eventStorage;
 	for (LegoS32 i = 0; i < p_scene->m_eventCount; ++i) {
-		SetFoyerSceneEventReady(&events[i], NULL);
+		StartFoyerSceneActor(&events[i], NULL);
 	}
 	LegoU8* controller = *(LegoU8**) ((LegoU8*) p_scene + 0x60);
 	LegoU32 task = *(LegoU32*) ((LegoU8*) GetGameControllerSession() + *(LegoU32*) (controller + 0x58) * 0x344 + 0x5c);

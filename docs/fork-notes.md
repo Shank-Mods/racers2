@@ -866,6 +866,40 @@ Roughly from smallest to largest:
   the whole run. No Sparky cutscene, subtitles or NPC prompt were seen. Not
   traced yet; next step is to log what restarts the foyer load (story session
   / foyer manager state changes) during one cycle.
+- Foyer load loop fixed (2026-11-30, traced with temporary state logging):
+  the game controller's foyer state (3) called `0x0043aab0` (PS2
+  FoyerManager::QuitFoyer, now `QuitFoyerManager`) where retail calls
+  `0x0043a3d0` (StartFoyer, now `StartFoyerManager`: manager state 0, takes
+  the pending flag +0xe8 into +0xe4, fades in). The manager faded out, its
+  state 8 sent the controller back to 2, and the foyer reloaded every ~1.7 s.
+  Fixed after it, all from the disassembly:
+  - `FoyerSceneResourceUpdate` (`0x0047f420`) was one state off: state 1
+    starts the script (`ActivateFoyerSceneEvents`, state 2, fade in), 2 plays
+    it, 3 is a yes/no question, 4 Sparky's menu.
+  - `ActivateFoyerSceneEvents` calls `StartFoyerSceneActor` (`0x0047c280`, PS2
+    ScriptActor::StartScript; new) per actor, not `SetFoyerSceneEventReady`.
+    It sets the idle animation and face state 10; without it the actor
+    update called `SetFaceVariant` on a NULL figure. Its podium helper
+    `0x0047ca00` is drafted too.
+  - `DispatchDueFoyerSceneActions` called each action's dispatch table as a
+    function instead of the table's first slot. The end of a script, a
+    skip and a "no" answer call `CompleteFoyerSceneTransition` (`0x0047fb70`,
+    PS2 EventList::DeActivate), not `ResetFoyerSceneSelection`.
+  - Action 8's update is `StartFoyerSceneQuestion` (`0x00480060`, opens the
+    yes/no choice, scene state 3); action inits 2 and 3 lost the actor
+    pointer (+0x10) and 7 lost the offset's z.
+  - `IsFoyerSceneRunning` (`0x004801c0`, was IsFoyerSceneTransitionComplete)
+    returns 1 while a scene runs; the foyer manager's state 2 had the test
+    inverted and left before the intro finished.
+  - `IsAudioSourcePlaying` (`0x004b0290`, was ValidateAudioSource) is fatal
+    only when the status query fails; it returns the playing bit. The
+    rebuild raised "Invalid Parameter" whenever a subtitle's speech played.
+  Run (Adventure key path, then W/A/D from 150 s): "Loading Sandy Bay", the
+  Sparky intro with subtitles (about 75-105 s), then free roaming in Sandy
+  Bay: the car drives, leaves the road and smashes brick piles, the HUD
+  arrow points to the next goal. No crash or guard to 195 s. Not reached yet:
+  an NPC prompt or challenge, entering a race from the foyer (needs a key
+  script that drives to a hot spot), Sparky's menu and the yes/no question.
 - `tools/fork/catch_crash.py` attaches to the running game as a debugger and
   writes `%TEMP%\lr2-crash.log` (fault address, registers, stack) on the
   first access violation in the game's code; `resolve_stack.py` names it. Use

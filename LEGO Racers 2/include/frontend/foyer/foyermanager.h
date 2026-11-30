@@ -61,7 +61,8 @@ GameObject* __fastcall FoyerManagerDestroy(GameObject*, void*, LegoU32 p_flags);
 LegoU32 __fastcall FoyerManagerGetObjectSize(GameObject*, void*);
 LegoU32 __fastcall FoyerManagerUpdate(GameObject*, void*, LegoFloat p_elapsedSeconds);
 void __fastcall FoyerManagerInitialize(GameObject*, void*);
-void __fastcall SetFoyerManagerMenuMode(GameObject*, void*);
+void __fastcall StartFoyerManager(GameObject*, void*);
+void __fastcall QuitFoyerManager(GameObject*, void*);
 void __fastcall NotifyFoyerStorySceneStarted(GameObject*, void*, LegoS32 p_scene);
 
 #endif // LR2_FOYERMANAGER_H

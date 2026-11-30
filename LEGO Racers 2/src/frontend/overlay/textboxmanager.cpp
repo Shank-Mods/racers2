@@ -333,7 +333,7 @@ void __fastcall UpdateTextBoxVoiceResource(GameObject* p_object, void*, LegoFloa
 
 		const LegoU32 sourceId = resource->m_vtable->m_getIndex(resource, NULL);
 		AudioService* audio = GetAudioService(1);
-		if (audio->m_vtable->m_validateSource(audio, NULL, sourceId) != 0) {
+		if (audio->m_vtable->m_isSourcePlaying(audio, NULL, sourceId) != 0) {
 			return;
 		}
 		ReleaseTextBoxManagerResource(p_object, NULL);

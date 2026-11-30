@@ -147,7 +147,7 @@ struct AudioServiceDispatch {
 	typedef void(__fastcall* AddAudioSource)(AudioService*, void*, const LegoU32*, LegoU32, LegoU32);
 	typedef void(__fastcall* ReleaseSourceRecord)(AudioService*, void*, AudioSourceRecord*);
 	typedef AudioSourceRecord*(__fastcall* FindAudioSource)(AudioService*, void*, LegoU32, LPCSTR);
-	typedef LegoU32(__fastcall* ValidateAudioSource)(AudioService*, void*, LegoU32);
+	typedef LegoU32(__fastcall* IsAudioSourcePlaying)(AudioService*, void*, LegoU32);
 	typedef void(__fastcall* SetMixerVolume)(AudioService*, void*, LegoFloat, LegoU32);
 	typedef void(__fastcall* AddListener)(AudioService*, void*, const LegoU32*, LegoU32);
 	typedef void(__fastcall* SetListenerGains)(AudioService*, void*, LegoU32, LegoFloat, LegoFloat);
@@ -170,7 +170,7 @@ struct AudioServiceDispatch {
 	ReleaseSourceRecord m_releaseSource;    // 0x3c
 	SetValue m_removeSource;                // 0x40
 	FindAudioSource m_findSource;           // 0x44
-	ValidateAudioSource m_validateSource;   // 0x48
+	IsAudioSourcePlaying m_isSourcePlaying; // 0x48
 	SetThreeWords m_unk0x4c;                // 0x4c, ret 0xc
 	SetValue m_unk0x50;                     // 0x50
 	SetValue m_unk0x54;                     // 0x54
