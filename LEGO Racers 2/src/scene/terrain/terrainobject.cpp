@@ -415,6 +415,18 @@ void __fastcall UnregisterRendererTerrain(DisplayRenderer* p_renderer, void*, vo
 	}
 }
 
+// The general terrain ("cTerrain2", type 9; PS2 Terrain2), without the
+// cLegoTerrain session hookup. Retail 0x004c81b0 (factory slot +0x04; inside
+// the inventory entry at 0x004c8190).
+static GameObject* __fastcall ConstructTerrainFromFactory(GameObjectFactoryEntry*, void*, LegoU32, GameObjectTemplate* p_template)
+{
+	void* storage = AllocateHeapMemory(sizeof(TerrainObject));
+	if (storage == NULL) {
+		return NULL;
+	}
+	return new (storage) TerrainObject(p_template);
+}
+
 // The cTerrain2 base constructor: the transform from the record, 256 empty
 // draw records, and the grid scale, tile layout, material and flags.
 // STUB: LEGORACERS2 0x004c81e0
@@ -1231,3 +1243,20 @@ struct LegoTerrainFactoryRegistration : GameObjectFactoryEntry {
 // Registered by the static initializer at 0x0044b200.
 // GLOBAL: LEGORACERS2 0x0056ec50
 static LegoTerrainFactoryRegistration g_legoTerrainFactoryRegistration;
+
+// Retail table 0x00536734. Every factory's class name slot is the same
+// folded body (0x0040ec90), so the cLegoTerrain one serves.
+static const GameObjectFactoryDispatch g_terrainFactoryDispatch = {
+	&GetLegoTerrainFactoryClassName,
+	&ConstructTerrainFromFactory,
+	(LegoU32(__fastcall*)(GameObjectFactoryEntry*, void*)) &GameObjectBaseZero,
+	&GameObjectFactoryReturnZeroForFourArguments
+};
+
+struct TerrainFactoryRegistration : GameObjectFactoryEntry {
+	TerrainFactoryRegistration() : GameObjectFactoryEntry("cTerrain2") { m_vtable = &g_terrainFactoryDispatch; }
+};
+
+// Registered by the static initializer at 0x004c8190.
+// GLOBAL: LEGORACERS2 0x0067b670
+static TerrainFactoryRegistration g_terrainFactoryRegistration;

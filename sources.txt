@@ -212,6 +212,7 @@ LEGO Racers 2/src/physics/collision/collisionqueries.cpp
 LEGO Racers 2/src/physics/collision/collisionservice.cpp
 LEGO Racers 2/src/physics/collision/collisionspatialindex.cpp
 LEGO Racers 2/src/physics/dynamics/contactcache.cpp
+LEGO Racers 2/src/physics/dynamics/forcejoints.cpp
 LEGO Racers 2/src/core/runtime/gameentry.cpp
 LEGO Racers 2/src/game/runtime/gameframe.cpp
 LEGO Racers 2/src/game/runtime/gamemovement.cpp
