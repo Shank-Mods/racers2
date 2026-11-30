@@ -11,13 +11,23 @@
 #include "render/device/displayconfig.h"
 #include "scene/lighting/gamelight.h"
 
+#include <stddef.h>
+
+// The preview camera's viewport rectangle in pixels, as SetGameObjectViewport
+// stores it, and the projection fields ConfigureViewport writes.
 struct PreviewCameraRectangle {
-	undefined m_prefix[0x1b0];
-	LegoS32 m_left;
-	LegoS32 m_top;
-	LegoS32 m_width;
-	LegoS32 m_height;
+	undefined m_prefix[0x1a4];
+	LegoFloat m_viewScale; // 0x1a4, field of view in degrees
+	undefined m_gap0x1a8[0x1b0 - 0x1a8];
+	LegoS32 m_left;    // 0x1b0
+	LegoS32 m_top;     // 0x1b4
+	LegoS32 m_width;   // 0x1b8
+	LegoS32 m_height;  // 0x1bc
+	LegoU32 m_enabled; // 0x1c0
 };
+DECOMP_STATIC_ASSERT(offsetof(PreviewCameraRectangle, m_viewScale) == 0x1a4);
+DECOMP_STATIC_ASSERT(offsetof(PreviewCameraRectangle, m_left) == 0x1b0);
+DECOMP_STATIC_ASSERT(offsetof(PreviewCameraRectangle, m_enabled) == 0x1c0);
 
 static LegoS32 RoundPreviewPixel(LegoFloat p_value)
 {
@@ -321,33 +331,37 @@ void MenuCarPreviewSelector::ReleaseLighting()
 void MenuCarPreviewSelector::ConfigureViewport(const LegoFloat* p_position, const LegoFloat* p_size)
 {
 	if (m_camera != NULL) {
+		PreviewCameraRectangle* camera = (PreviewCameraRectangle*) m_camera;
 		if (0.01f <= p_size[0] && 0.01f <= p_size[1]) {
-			// Retail's viewport origin is the supplied position plus half-size.
-			// Initialize stores the vertically centered selector position here.
-			LegoFloat centerX = p_position[0] + p_size[0] * 0.5f;
-			LegoFloat centerY = p_position[1] + p_size[1] * 0.5f;
-			LegoFloat width = (LegoFloat) g_displayConfiguration->m_width;
-			LegoFloat height = (LegoFloat) g_displayConfiguration->m_height;
+			// p_position is the centre of the preview (Initialize stores the
+			// vertically centred selector position), so the viewport's top-left
+			// corner is the centre minus half the size: retail multiplies the
+			// size by -0.5 and adds the position (0x0042bf4e..0x0042bf6e), the
+			// same as the character preview at 0x0042cca0.
+			LegoFloat left = p_size[0] * -0.5f + p_position[0];
+			LegoFloat top = p_size[1] * -0.5f + p_position[1];
+			LegoFloat width = (LegoFloat) (LegoS32) g_displayConfiguration->m_width;
+			LegoFloat height = (LegoFloat) (LegoS32) g_displayConfiguration->m_height;
 			SetGameObjectViewport(
-				m_camera,
+				camera,
 				NULL,
-				RoundPreviewPixel(centerX * width),
-				RoundPreviewPixel(centerY * height),
+				RoundPreviewPixel(left * width),
+				RoundPreviewPixel(top * height),
 				RoundPreviewPixel(p_size[0] * width),
 				RoundPreviewPixel(p_size[1] * height)
 			);
-			((LegoFloat*) m_camera)[0x69] = 25.0f;
-			UpdateGameObjectRenderGeometry(m_camera, NULL);
+			camera->m_viewScale = 25.0f;
+			UpdateGameObjectRenderGeometry(camera, NULL);
 			Vector3 target = {
 				g_menuCarPreviewTuning.m_cameraPosition.m_x + g_menuCarPreviewTuning.m_targetOffset.m_x,
 				g_menuCarPreviewTuning.m_cameraPosition.m_y + g_menuCarPreviewTuning.m_targetOffset.m_y,
 				g_menuCarPreviewTuning.m_cameraPosition.m_z + g_menuCarPreviewTuning.m_targetOffset.m_z
 			};
 			Vector3 up = {0.0f, 1.0f, 0.0f};
-			SetGameObjectLookAt(m_camera, NULL, &g_menuCarPreviewTuning.m_cameraPosition, &target, &up);
+			SetGameObjectLookAt(camera, NULL, &g_menuCarPreviewTuning.m_cameraPosition, &target, &up);
 		}
 		else {
-			((LegoU32*) m_camera)[0x70] = 0;
+			camera->m_enabled = 0;
 		}
 	}
 }
