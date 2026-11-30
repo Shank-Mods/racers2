@@ -493,6 +493,7 @@ LEGO Racers 2/src/frontend/menu/controllerstartupscene.cpp
 LEGO Racers 2/src/game/pause/gamepauseobserver.cpp
 LEGO Racers 2/src/game/modes/battlemanager.cpp
 LEGO Racers 2/src/game/modes/bonusgamemanager.cpp
+LEGO Racers 2/src/game/modes/bonuspickup.cpp
 LEGO Racers 2/src/game/modes/controllerdeferred.cpp
 LEGO Racers 2/src/scene/scripts/foyersceneeventlifecycle.cpp
 LEGO Racers 2/src/scene/scripts/foyersceneactionsecondaryfx.cpp
@@ -513,6 +514,8 @@ LEGO Racers 2/src/scene/objects/thrustermobile.cpp
 LEGO Racers 2/src/scene/effects/lightning.cpp
 LEGO Racers 2/src/scene/effects/flarecircle.cpp
 LEGO Racers 2/src/scene/effects/geyser.cpp
+LEGO Racers 2/src/scene/effects/laser.cpp
+LEGO Racers 2/src/scene/effects/waveform.cpp
 LEGO Racers 2/src/scene/lighting/spotlightobjects.cpp
 LEGO Racers 2/src/game/world/trackpickups.cpp
 LEGO Racers 2/src/scene/effects/fireworks.cpp
@@ -534,3 +537,4 @@ LEGO Racers 2/src/game/race/carbase.cpp
 LEGO Racers 2/src/game/race/carwheel.cpp
 LEGO Racers 2/src/scene/effects/skideffects.cpp
 LEGO Racers 2/src/game/ai/caraiobject.cpp
+LEGO Racers 2/src/game/ai/bonusaiobject.cpp

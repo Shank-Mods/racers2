@@ -911,12 +911,25 @@ Roughly from smallest to largest:
   (`scene/effects/geyser.cpp`, `0x00477500`; also the geyser render slot
   `0x00477f50`), and "cForceSpring" / "cForceUniJoint"
   (`physics/dynamics/forcejoints.cpp`; retail's construct slot returns 0).
-  Still missing: "cAIQuad" (editor-only route display; LegoWorld drops its
-  records), "cBonusAIObject" (bonus-game racers, type 3; `0x00454c90`),
-  "cBergAIObject" (`0x00453430`) and "cMechAIObject" (`0x004598c0`) (boss
-  AI), "cBonusPickup" (`0x00496450` construct) and "cLaser" (`0x00478b60`
-  construct, table `0x00532fa8`). The AI classes are each several kB of
-  route-following code on top of the cCarAIObject layout.
+  Then added (drafts, compile-checked only, not run): "cBonusAIObject"
+  (`game/ai/bonusaiobject.cpp`, registration `0x00454c90`, table
+  `0x00531fd4`; 0x2b4 bytes sharing the start of the cCarAIObject layout:
+  follows the route, chases the player for up to 20 s when within 40 units
+  in front, then returns to the route); "cBonusPickup"
+  (`game/modes/bonuspickup.cpp`, constructor `0x00495b10`; drawn by the
+  weapons manager's BonusPickupRenderer, sends "HIT A BONUS PICKUP"; the
+  bonus game manager drives it through `SetBonusPickupState` `0x00496250`;
+  the quad-set explosion `0x00473fb0` at the end of the collected flight is
+  left out); "cLaser" (`scene/effects/laser.cpp`, constructor `0x00478110`)
+  and the waveform family it uses (`scene/effects/waveform.cpp`,
+  `CreateWaveform` `0x0047ad80`). Still missing: "cAIQuad" (editor-only
+  route display; LegoWorld drops its records), "cBergAIObject"
+  (`0x00453430`, table `0x00531f30`, code `0x00453500`-`0x00454c80`) and
+  "cMechAIObject" (`0x004598c0`, code `0x00459950`-`0x0045b060`), the boss
+  AI, each about 6 kB. Bonus games themselves still stop in the bonus game
+  manager: its state routines (intro `0x004972a0` onwards) are guards.
+  Retail starts a bonus game from the Adventure foyer (foyer manager state
+  6 sets session mode 4 and the world in m_selectedMode).
 - Wheel effects (2026-11-29): a racer's rear wheels leave white speed
   streaks through the "flame trail" system (EffectsManager +0x88; carwheel's
   MoveCarWheel -> AddCharacterFootstepTrail `0x004766c0`). Its draw-list
