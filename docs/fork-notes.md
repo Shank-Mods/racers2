@@ -1056,6 +1056,19 @@ Roughly from smallest to largest:
     FindAuxiliaryResource, material match/copy (`0x004c05e0`, `0x004fb7f0`), the draw-packet
     material upload (`0x004dcf30`), the flare sprites (additive blend mode 4, `0x004dccc0`
     table) and the point light all match. Not yet compared on screen with the original.
+    **The user means the housing, not the lamps** (2026-11-30): the plate behind the three
+    lamp spheres (seen dark olive-grey before, during and after the countdown). d3dlog of
+    `/race 0` at 11 s with probe (643,291): it is painted by a 12-vertex, 6-triangle box at
+    world (179.08, 91.59, -5.68) (the gantry), material d 0.94 a 0.38 e 0.47, stage 0
+    MODULATE (texture x diffuse), lit. It issues **no SetTexture of its own** and inherits
+    tex#2608 (32x32, set by the 4-vertex quads drawn just before it at about (190, 86, -5)),
+    giving 0x57603e. The lamp spheres (64 vertices, material d 0 a 0 e 0.1, tex#3469) are
+    near black as designed. Untextured slots read `m_textureIndexMap[-1]`, which is
+    `m_defaultTextureIndex` (+0x22cd8), so a missing SetTexture means the plate's stage 0
+    was skipped (`m_unk0x00[stage] == 0xffffffff` in `ExecuteTextureStageSubrecord`) or its
+    texture maps to the cached handle. Next: dump that primitive's slots from
+    start_lights.MD2 (or the gantry model) and capture the original at its race start (its
+    menu route reaches the grid at about 160 s; the capture at 170 s was already past it).
   - **Shadow volumes on steep ramps: no difference found.** SelectLights (`0x004bf150`),
     UpdateGameObjectModelBinding (`0x004a9bd0`), the quaternion matrices, FlushDeferredDrawResources,
     RenderInitializedResource and DrawStencilVolumes match retail, including the rebuild's
