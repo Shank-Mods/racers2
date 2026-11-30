@@ -61,14 +61,13 @@ LegoU32 __fastcall IsFoyerBonusProgressSet(const LegoU32* p_progress, void*, Leg
 LegoU32 __fastcall IsFoyerModeProgressMapped(const LegoU32* p_flags, void*, LegoU32 p_mode);
 
 static LegoU32 __fastcall GetAwardDisplaySize(GameObject*, void*);
-GameObject* __fastcall DestroyAwardDisplay(GameObject* p_object, void*, LegoU32 p_flags);
 void __fastcall InitializeAwardDisplay(GameObject* p_object, void*);
 void __fastcall RemoveAwardDisplay(GameObject* p_object, void*);
 LegoU32 __fastcall UpdateAwardDisplay(GameObject* p_object, void*, LegoU32);
 
 // Retail table 0x00530b30.
 static const AwardDisplayDispatch g_awardDisplayDispatch = {
-	{&DestroyAwardDisplay,
+	{&CarDisplayModelDestroy, // 0x004391c0, shared with the static model object
 	 &GameObjectBaseApplyChildTransform,
 	 &GameObjectBaseNoOp,
 	 &GameObjectBaseNoOp,
@@ -120,16 +119,6 @@ static GameObject* __fastcall ConstructAwardDisplay(GameObjectFactoryEntry*, voi
 static LegoU32 __fastcall GetAwardDisplaySize(GameObject*, void*)
 {
 	return sizeof(AwardDisplay);
-}
-
-// STUB: LEGORACERS2 0x004391c0
-GameObject* __fastcall DestroyAwardDisplay(GameObject* p_object, void*, LegoU32 p_flags)
-{
-	DestructCarDisplayModelObject(p_object, NULL);
-	if ((p_flags & 1) != 0) {
-		FreeHeapMemory(p_object);
-	}
-	return p_object;
 }
 
 // Loads both models (unless the object came from saved data), sets the

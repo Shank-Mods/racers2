@@ -14,6 +14,8 @@
 #include "physics/dynamics/physicallifecycle.h"
 #include "render/core/renderer.h"
 #include "render/models/modelrendering.h"
+#include "scene/effects/effectexplosions.h"
+#include "scene/effects/effectsmanager.h"
 #include "scene/objects/foyermodelrender.h"
 #include "scene/terrain/terrain.h"
 
@@ -342,10 +344,12 @@ void __fastcall FlyBonusPickupModel(BonusPickup* p_pickup, void*, LegoFloat p_el
 	p_pickup->m_timer += p_elapsed;
 	if (p_pickup->m_timer > 1.0f) {
 		SetBonusPickupState(p_pickup, NULL, BonusPickup::e_stateOff, NULL, NULL);
-		// Retail then adds a yellow quad-set explosion at the model's
-		// position through EffectsManager +0x64 (0x00473fb0 with 0.75, 3.0,
-		// 0x50, colour 0x00ffff00, 1.0). That explosion routine is not
-		// recovered yet.
+		// Then 80 yellow sparks at the model's position (its lifecycle's
+		// position slot +0x14), through the effects manager's explosions.
+		PhysicalLifecycleState* model = (PhysicalLifecycleState*) ((LegoU8*) p_pickup->m_bonusModel + 0x58);
+		const LifecycleTransformDispatch* dispatch = *(const LifecycleTransformDispatch**) model;
+		EffectExplosions* explosions = ((EffectsManager*) g_gameController.m_effectsManager)->m_explosions;
+		explosions->AddSparks(dispatch->m_position(model, NULL), 0.75f, 3.0f, 0x50, 0x00ffff00, 1.0f);
 		return;
 	}
 	LegoFloat t = p_pickup->m_timer * g_bonusPickupFlightRate;

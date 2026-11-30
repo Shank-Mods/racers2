@@ -42,7 +42,9 @@ GameObject* __fastcall DestroyBonusAIObject(GameObject* p_object, void*, LegoU32
 static void __fastcall InitializeBonusAIObject(GameObject* p_object, void*);
 static LegoU32 __fastcall UpdateBonusAIObject(GameObject* p_object, void*, LegoFloat p_elapsed);
 static void __fastcall ResetBonusAIObject(GameObject* p_object, void*);
-static LegoU32 __fastcall GetBonusAIObjectSize(GameObject*, void*);
+// Slot +0x54 is the menu manager's shared "return 0x2b4" (0x0041c3f0),
+// which is also sizeof(BonusAIObject).
+LegoU32 __fastcall MenuManagerAllocationSizeBridge(GameObject*, void*);
 static void __fastcall RestartBonusAIObject(GameObject* p_object, void*);
 static LegoU32 __fastcall HasBonusAIObjectArrived(GameObject* p_object, void*);
 
@@ -69,7 +71,7 @@ static const BonusAIObjectDispatch g_bonusAIObjectDispatch = {
 	 &GameObjectBaseUpdateRegion,
 	 &GameObjectBaseNoOpOneArgument},
 	&ResetBonusAIObject,
-	&GetBonusAIObjectSize,
+	&MenuManagerAllocationSizeBridge,
 	&GameObjectBaseNoOp,
 	&GameObjectBaseNoOp,
 	&RestartBonusAIObject,
@@ -172,12 +174,6 @@ BonusAIObject::BonusAIObject(GameObjectTemplate* p_template) : AIObject(0x900, p
 	control->m_buttons[1] = 0;
 	m_vtable = &g_bonusAIObjectDispatch.m_base;
 	m_instance = ++g_bonusAIObjectCount;
-}
-
-// Slot +0x54. Retail's slot is the shared 0x0041c3f0 (any "return 0x2b4").
-static LegoU32 __fastcall GetBonusAIObjectSize(GameObject*, void*)
-{
-	return sizeof(BonusAIObject);
 }
 
 // Slot +0x10: retail's slot is cCarAIObject's Initialize (0x00455d60), which

@@ -7,7 +7,7 @@
 static GameObject* __fastcall MenuManagerDestroyBridge(GameObject* p_object, void*, LegoU32 p_flags);
 static void __fastcall MenuManagerInitializeBridge(GameObject* p_object, void*);
 static void __fastcall MenuManagerRemoveBridge(GameObject* p_object, void*);
-static LegoU32 __fastcall MenuManagerAllocationSizeBridge(GameObject*, void*);
+LegoU32 __fastcall MenuManagerAllocationSizeBridge(GameObject*, void*);
 
 // GLOBAL: LEGORACERS2 0x005302fc
 const MenuManagerDispatchView g_menuManagerDispatch = {
@@ -53,8 +53,9 @@ MenuManager::MenuManager(GameObjectTemplate* p_template)
 	m_vtable = (const GameObjectDispatchView*) &g_menuManagerDispatch;
 }
 
+// Also the bonus AI object's slot +0x54 (bonusaiobject.cpp).
 // FUNCTION: LEGORACERS2 0x0041c3f0
-static LegoU32 __fastcall MenuManagerAllocationSizeBridge(GameObject*, void*)
+LegoU32 __fastcall MenuManagerAllocationSizeBridge(GameObject*, void*)
 {
 	return 0x2b4;
 }

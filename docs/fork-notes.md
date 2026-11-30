@@ -896,6 +896,15 @@ Roughly from smallest to largest:
   overwrites `m_track` after the players are prepared). Sandy Bay has four
   tracks; worlds 1-4 have five (track 5 is the boss track). Sandy Bay's data
   still has a "Track 5" layer, which asks for "cFoyerHotSpot" (not a race).
+  With cFoyerHotSpot added (2026-11-30) that layer gets further and then runs
+  the game's 25 MB heap (`GetApplicationHeapReserve`) out of memory: it holds
+  14 water sheets, each a 4160-vertex dynamic buffer (64 x 65 grid at detail
+  10) that needs its own 256 kB vertex store, and the 33rd store's
+  "Local copy of vertex buffer" allocation returns NULL, so
+  `RendererVertexBuffer::CopyFromVertexData` writes through NULL while loading
+  Dumper.MD2. The original does the same: driven through the menus to a Sandy
+  Bay race with `/track 5`, it exits with an access violation as the race
+  loads. Not a rebuild bug; the layer is unused data.
   Missing classes found and added: "cWorldSnow" (`scene/effects/worldsnow.cpp`,
   Arctic 2 and 4; its update and draw slots are cWorldRain's bodies) and
   "cShootingStars" (`scene/effects/shootingstars.cpp`, Mars 2). With them all
@@ -919,8 +928,8 @@ Roughly from smallest to largest:
   (`game/modes/bonuspickup.cpp`, constructor `0x00495b10`; drawn by the
   weapons manager's BonusPickupRenderer, sends "HIT A BONUS PICKUP"; the
   bonus game manager drives it through `SetBonusPickupState` `0x00496250`;
-  the quad-set explosion `0x00473fb0` at the end of the collected flight is
-  left out); "cLaser" (`scene/effects/laser.cpp`, constructor `0x00478110`)
+  the end of the collected flight adds 80 yellow sparks through
+  `AddSparks` `0x00473fb0` at the model's position, as retail); "cLaser" (`scene/effects/laser.cpp`, constructor `0x00478110`)
   and the waveform family it uses (`scene/effects/waveform.cpp`,
   `CreateWaveform` `0x0047ad80`). Still missing: "cAIQuad" (editor-only
   route display; LegoWorld drops its records), "cBergAIObject"
@@ -960,8 +969,8 @@ Roughly from smallest to largest:
   (draw `0x00472ff0`). The earlier notes had pools 0-2 shifted: pool 0 is
   the fireball sprite, pool 1 the sparks, pool 2 the ring. Bloodhound,
   Corkscrew, Shockwave, Slizer and ThunderBall now start their explosions;
-  the firework update (`0x004750eb`) and the bonus-game caller
-  (`0x00496062`) of `AddSparks` are not recovered.
+  the firework update (`0x004750eb`) is the one `AddSparks` caller not yet
+  recovered (the bonus pickup's, `0x00496062`, is in `bonuspickup.cpp`).
 - Original vs rebuild (2026-11-29, `quick_test.py --exe retail`). Fixed:
   - The start camera: `UpdateControllerFollowCamera` fell back to looking along world -z unless the
     car's forward axis equalled the up vector. Retail uses that fallback only when they are equal.
