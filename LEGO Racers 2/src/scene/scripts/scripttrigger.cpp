@@ -1,25 +1,26 @@
 #include "core/strings/charbuffer128.h"
+#include "frontend/foyer/foyerselectionhelpers.h"
 #include "game/controller/gamecontroller.h"
 #include "game/objects/gameobjectdispatch.h"
 #include "game/objects/gameobjectfactoryregistry.h"
+#include "game/session/storysession.h"
+#include "input/controller/inputcontrollermanager.h"
 #include "math/vector3.h"
 #include "memory/memoryheap.h"
+#include "render/core/renderer.h"
 #include "scene/effects/controllersceneobject.h"
 #include "scene/scripts/foyerscene.h"
 
 #include <new.h>
 #include <string.h>
 
-__declspec(noreturn) void ReportUnfinishedFunction(LegoU32 p_address);
-LegoU32 __fastcall IsFoyerSceneTransitionComplete(FoyerSceneResourceView*, void*);
+void __fastcall LoadFoyerScene(FoyerSceneResourceView*, void*, GameObject*, LegoU32); // 47fa00
+LegoS32 __fastcall GetModelPointSortKey(DisplayRenderer*, void*, const Vector3*);    // 4bdf00
 
 // A script trigger ("cScriptTrigger", type 0xb; PS2 ScriptTrigger): a sphere
 // in the foyer. While the player stands inside it a button prompt shows, and
-// pressing the button runs the first script. The second script is loaded
-// alongside it. Stage one: construction, setup, shutdown and the update's
-// outer checks. Everything that only runs in the foyer with the trigger
-// manager active (the update's body 0x0047eb13, Activate 0x0047ec70 and the
-// prompt drawing 0x0047ed20) is a guard.
+// pressing the button runs the first script (or, when the story does not
+// allow it yet, the second).
 
 struct ScriptTriggerTemplate {
 	GameObjectTemplate m_base;   // 0x000
@@ -33,6 +34,7 @@ struct ScriptTriggerTemplate {
 struct ScriptTrigger : GameObject {
 	ScriptTrigger(ScriptTriggerTemplate* p_template);
 	void RefreshFlags();
+	void Activate();
 
 	Vector3 m_position;                   // 0x058
 	LegoFloat m_radiusSquared;            // 0x064
@@ -153,11 +155,24 @@ void __fastcall RemoveScriptTrigger(GameObject* p_object, void*)
 
 extern LegoU32 g_unk0x00572f94;
 
+typedef const LegoFloat*(__fastcall* ScriptTriggerGetVector)(void*, void*);
+
+// Position of an object through its transform's slot +0x14.
+static const LegoFloat* GetScriptTriggerPosition(void* p_transform)
+{
+	return (*(ScriptTriggerGetVector*) (*(LegoU8**) p_transform + 0x14))(p_transform, NULL);
+}
+
 // Retail 0x0047eab0 (slot +0x18; inside the inventory entry at 0x0047ea80).
 // Nothing happens unless the trigger manager is on, nothing blocks the
-// triggers (0x00572f94) and the secondary manager is in the foyer (state 9).
-static LegoU32 __fastcall UpdateScriptTrigger(GameObject*, void*, LegoFloat)
+// triggers (0x00572f94), the secondary manager is in the foyer (state 9) and
+// the player can move. Waiting (state 0): with the player inside the sphere
+// and the trigger's object shown, button 0x2000 starts the script, otherwise
+// the prompt shows. Running (1): wait for the script to end. Cooling down (2):
+// 3 seconds before the trigger works again. Returns 1 while it is busy.
+static LegoU32 __fastcall UpdateScriptTrigger(GameObject* p_object, void*, LegoFloat p_elapsed)
 {
+	ScriptTrigger* trigger = (ScriptTrigger*) p_object;
 	GameObject* manager = GetControllerSceneObject();
 	if (*(LegoU32*) ((LegoU8*) manager + 0x58) == 0 || g_unk0x00572f94 != 0) {
 		return 0;
@@ -165,15 +180,100 @@ static LegoU32 __fastcall UpdateScriptTrigger(GameObject*, void*, LegoFloat)
 	if (*(LegoU32*) ((LegoU8*) g_gameController.m_secondaryManager + 0x58) != 9) {
 		return 0;
 	}
-	ReportUnfinishedFunction(0x0047eab0);
+	LegoU8* player = *(LegoU8**) ((LegoU8*) manager + 0x5c);
+	if (*(LegoU32*) (player + 0x68) != 1 || *(LegoU32*) (player + 0x64) != 1) {
+		return 0;
+	}
+
+	// Inside the sphere: the player's figure (+0x1e8) is within the radius.
+	LegoU8* figure = *(LegoU8**) (player + 0x1e8);
+	const LegoFloat* position = GetScriptTriggerPosition(figure + 0x58);
+	LegoFloat dx = trigger->m_position.m_x - position[0];
+	LegoFloat dy = trigger->m_position.m_y - position[1];
+	LegoFloat dz = trigger->m_position.m_z - position[2];
+	LegoBool32 inside = dx * dx + dy * dy + dz * dz < trigger->m_radiusSquared;
+
+	switch (trigger->m_state) {
+	case 0: {
+		trigger->m_showPrompt = 0;
+		GameObject* object = GetFoyerSceneTriggerObject((FoyerSceneResource*) trigger->m_scriptResource, NULL);
+		if (!inside || !object->IsVisible()) {
+			return 0;
+		}
+		LegoU32 input = 0;
+		g_inputControllerManager->GetControllerInputForOwner((LegoU32) player, &input, 0, 1);
+		if ((input & 0x2000) != 0) {
+			trigger->Activate();
+			return 1;
+		}
+		trigger->m_showPrompt = 1;
+		return 0;
+	}
+	case 1:
+		if (IsFoyerSceneTransitionComplete(trigger->m_running, NULL)) {
+			return 0;
+		}
+		trigger->m_state = 2;
+		trigger->m_cooldown = 0.0f;
+		return 1;
+	case 2:
+		trigger->m_cooldown += p_elapsed;
+		if (trigger->m_cooldown > 3.0f) {
+			trigger->m_state = 0;
+		}
+		return 1;
+	default:
+		return 0;
+	}
 }
 
-// Retail 0x0047ed20 (slot +0x30): draws the button prompt above the player.
+// Runs the trigger's script. A script tied to the story ("$story") plays only
+// when the story allows it; otherwise the second script plays instead.
+// PS2 ScriptTrigger::Activate.
+// STUB: LEGORACERS2 0x0047ec70
+void ScriptTrigger::Activate()
+{
+	StorySession* story = (StorySession*) g_gameController.m_unk0x8c;
+	FoyerSceneResourceView* script = m_scriptResource;
+	LegoS32 storyValue = script->m_unk0xad8;
+	GameObject* player = *(GameObject**) ((LegoU8*) GetControllerSceneObject() + 0x5c);
+	if (storyValue != 0 && !story->PlayStoryContinuationScript(storyValue)) {
+		script = m_secondResource;
+		if (script == NULL) {
+			return;
+		}
+	}
+	LoadFoyerScene(script, NULL, player, 1);
+	m_state = 1;
+	m_running = script;
+}
+
+// Retail 0x0047ed20 (slot +0x30; inside the inventory entry at 0x0047ec70):
+// queues the trigger manager's button prompt 3 units above the trigger's
+// object, unless the manager is hidden (flags 8 or 0x10).
 static void __fastcall DrawScriptTrigger(GameObject* p_object, void*)
 {
-	if (((ScriptTrigger*) p_object)->m_showPrompt != 0) {
-		ReportUnfinishedFunction(0x0047ed20);
+	ScriptTrigger* trigger = (ScriptTrigger*) p_object;
+	if (trigger->m_showPrompt == 0) {
+		return;
 	}
+	GameObject* manager = GetControllerSceneObject();
+	if ((manager->m_flags & 0x18) != 0) {
+		return;
+	}
+	GameObject* object = GetFoyerSceneTriggerObject((FoyerSceneResource*) trigger->m_scriptResource, NULL);
+	const LegoFloat* objectPosition = GetScriptTriggerPosition(object->m_lifecycle0x54);
+	Vector3 position;
+	position.m_x = objectPosition[0];
+	position.m_y = objectPosition[1] + 3.0f;
+	position.m_z = objectPosition[2];
+
+	LegoU8* prompt = *(LegoU8**) ((LegoU8*) GetControllerSceneObject() + 0x7c);
+	*(Vector3*) (prompt + 0x10) = position;
+	LegoS32 sortKey = GetModelPointSortKey(g_displayRenderer, NULL, &position);
+	RendererLookupTableState* queue = g_displayRenderer->m_drawLookupTables[1];
+	typedef void(__fastcall * Insert)(RendererLookupTableState*, void*, LegoU32, LegoU32, LegoU32, LegoS32);
+	(*(const Insert*) queue->m_vtable)(queue, NULL, 2, 0, (LegoU32) prompt, sortKey);
 }
 
 static const LegoChar* __fastcall GetScriptTriggerFactoryClassName(GameObjectFactoryEntry* p_factory, void*)

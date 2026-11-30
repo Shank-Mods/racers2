@@ -478,6 +478,24 @@ void __fastcall ResetFoyerInputMode(GameObject* p_object, void*, LegoU32 p_mode)
 	}
 }
 
+// A script trigger has started story scene p_scene (an index into the story
+// scene names): the manager follows that scene like one it started itself.
+// PS2 FoyerManager::NotifyScriptHasStarted.
+// STUB: LEGORACERS2 0x0043afb0
+void __fastcall NotifyFoyerStorySceneStarted(GameObject* p_object, void*, LegoS32 p_scene)
+{
+	FoyerManager* manager = (FoyerManager*) p_object;
+	if (p_scene == -1) {
+		return;
+	}
+	manager->m_menuResource = FindFoyerSceneResource(g_foyerSceneNames[p_scene].m_data);
+	if (manager->m_menuResource != NULL) {
+		manager->m_menuResourceType = p_scene;
+		manager->m_state = 2;
+		ResetFoyerInputMode(p_object, NULL, 0);
+	}
+}
+
 // STUB: LEGORACERS2 0x0043b000
 void __fastcall RedirectFoyerSceneMode(GameObject* p_object, void*, LegoU32 p_mode)
 {

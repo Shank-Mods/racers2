@@ -46,8 +46,10 @@ struct FoyerSceneEventResetView {
 	LegoFloat m_layerValue1;
 	LegoU8 m_opaque0x68[0x14];
 	GameObject* m_resetObject;
+	LegoU8 m_opaque0x80[0x94 - 0x80]; // actors are 0x94 bytes apart
 };
 
+DECOMP_SIZE_ASSERT(FoyerSceneEventResetView, 0x94);
 DECOMP_STATIC_ASSERT(offsetof(FoyerSceneEventResetView, m_animationName) == 0x0c);
 DECOMP_STATIC_ASSERT(offsetof(FoyerSceneEventResetView, m_layerValue0) == 0x60);
 DECOMP_STATIC_ASSERT(offsetof(FoyerSceneEventResetView, m_resetObject) == 0x7c);

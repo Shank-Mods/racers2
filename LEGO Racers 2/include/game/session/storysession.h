@@ -28,6 +28,7 @@ struct StorySession {
 	void UpdateSessionScale();
 	void StartNewGame();
 	LegoBool32 IsCreditsDue();
+	LegoBool32 PlayStoryContinuationScript(LegoS32 p_story);
 	void RecordRaceResult(GameObject* p_winner);
 
 	LegoU32 m_active;                   // +0x0000, Reset sets 1
