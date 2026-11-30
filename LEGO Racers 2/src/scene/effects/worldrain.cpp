@@ -145,8 +145,9 @@ LegoU32 __fastcall UpdateWorldRain(GameObject* p_object, void*, LegoU32);
 void __fastcall RemoveWorldRain(GameObject* p_object, void*);
 void __fastcall DrawWorldRain(GameObject* p_object, void*);
 
-// Retail table 0x00532a6c. Its draw slot points at 0x0046ead0, a body the
-// linker shares with cWorldSnow (registered at 0x0046eb50, not recovered).
+// Retail table 0x00532a6c. cWorldSnow (worldsnow.cpp) reuses this object's
+// update (0x0046d6f0) and draw (0x0046ead0) bodies in its own table, so both
+// stay non-static.
 static const GameObjectDispatchView g_worldRainDispatch = {
 	&GameObjectBaseDestroy,
 	&GameObjectBaseApplyChildTransform,

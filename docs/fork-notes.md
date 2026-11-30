@@ -807,3 +807,12 @@ Roughly from smallest to largest:
   `GameManager::CreateInGameManagers`).
 - A playable race. This needs testing on a real machine with the game
   installed.
+- Track sweep (2026-11-29): `/race N /track T` over every world and track.
+  `/track` really selects the track (state 1 of the game controller update
+  overwrites `m_track` after the players are prepared). Sandy Bay has four
+  tracks; worlds 1-4 have five (track 5 is the boss track). Sandy Bay's data
+  still has a "Track 5" layer, which asks for "cFoyerHotSpot" (not a race).
+  Missing classes found and added: "cWorldSnow" (`scene/effects/worldsnow.cpp`,
+  Arctic 2 and 4; its update and draw slots are cWorldRain's bodies) and
+  "cShootingStars" (`scene/effects/shootingstars.cpp`, Mars 2). With them all
+  24 real tracks run 70 s as a 1-player race.
