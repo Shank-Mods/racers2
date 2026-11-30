@@ -508,6 +508,7 @@ LEGO Racers 2/src/frontend/secondary/secondarydeferred.cpp
 LEGO Racers 2/src/frontend/preview/secondarycharacterselector.cpp
 LEGO Racers 2/src/frontend/preview/secondaryselectionlabel.cpp
 LEGO Racers 2/src/frontend/preview/secondaryselectionvisuals.cpp
+LEGO Racers 2/src/frontend/preview/selectiongridmenu.cpp
 LEGO Racers 2/src/game/world/checkpoints.cpp
 LEGO Racers 2/src/scene/effects/steampoint.cpp
 LEGO Racers 2/src/scene/objects/thrustermobile.cpp
