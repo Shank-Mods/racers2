@@ -236,11 +236,17 @@ void __fastcall UpdateGameTemplateInstancePath(
 		orientation.LookAt(&lookAtPosition, &origin, &tangent, 0);
 	}
 
+	// The record's side and up offset is turned with the path orientation and
+	// then added to the point on the path (retail 0x004d6ff0-0x004d704f).
 	rotation.FUN_004a4d30(&orientation.m_x);
-	position.m_x += *(LegoFloat*) &p_instance->m_templateValues[2];
-	position.m_y += *(LegoFloat*) &p_instance->m_templateValues[3];
-	position.m_z = 0.0f;
-	position.FUN_004a4e00(&rotation);
+	Vector3 offset;
+	offset.m_x = *(LegoFloat*) &p_instance->m_templateValues[2];
+	offset.m_y = *(LegoFloat*) &p_instance->m_templateValues[3];
+	offset.m_z = 0.0f;
+	offset.FUN_004a4e00(&rotation);
+	position.m_x = offset.m_x + position.m_x;
+	position.m_y = offset.m_y + position.m_y;
+	position.m_z = offset.m_z + position.m_z;
 	if ((p_instance->m_templateFlags & 0x10) != 0) {
 		position.m_x += *(LegoFloat*) &p_instance->m_unk0xb4[0];
 		position.m_y += *(LegoFloat*) &p_instance->m_unk0xb4[4];
