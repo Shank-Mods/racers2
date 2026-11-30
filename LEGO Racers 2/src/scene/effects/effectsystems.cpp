@@ -59,6 +59,7 @@ void __fastcall EffectFlameTrailsRender(void*, void*, LegoU32);
 void __fastcall GeyserObjectDraw(void*, void*);
 LegoU32 __fastcall GeyserObjectUpdate(void*, void*);
 void __fastcall GeyserObjectShutdown(void*, void*);
+void __fastcall RenderGeyserObject(void*, void*, LegoU32); // geyser.cpp
 void __fastcall FireWorkDraw(void*, void*);
 struct CharacterCollisionParticleManager;
 void __fastcall EffectSmokeRender(void*, void*, LegoU32);
@@ -100,7 +101,7 @@ extern const EffectSystemDispatch g_geyserObjectDispatch = {
 	&GeyserObjectInitialize,
 	EFFECT_SLOT(&GeyserObjectUpdate),
 	&GeyserObjectDraw,
-	&UnfinishedEffectSystemSlot,
+	EFFECT_SLOT(&RenderGeyserObject),
 	&GeyserObjectShutdown
 };
 extern const EffectSystemDispatch g_fireWorkDispatch = {
