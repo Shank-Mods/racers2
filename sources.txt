@@ -534,3 +534,4 @@ LEGO Racers 2/src/game/race/carbase.cpp
 LEGO Racers 2/src/game/race/carwheel.cpp
 LEGO Racers 2/src/scene/effects/skideffects.cpp
 LEGO Racers 2/src/game/ai/caraiobject.cpp
+LEGO Racers 2/src/game/ai/bonusaiobject.cpp
