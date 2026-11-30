@@ -149,7 +149,7 @@ LegoU32 __fastcall UpdateFoyerSceneEventStateObject(GameObject* p_object, void*,
 
 	Vector3 position;
 	Vector3 lookAtPosition;
-	Vector3 tangent;
+	Vector3 up;
 	Vector3 origin;
 	Vector3 targetVelocity;
 	Quaternion orientation;
@@ -185,17 +185,20 @@ LegoU32 __fastcall UpdateFoyerSceneEventStateObject(GameObject* p_object, void*,
 	orientation.m_y = 0.0f;
 	orientation.m_z = 0.0f;
 	orientation.m_w = 1.0f;
-	tangent.m_x = 0.0f;
-	tangent.m_y = 0.0f;
-	tangent.m_z = 0.0f;
+	// The up vector defaults to world up (retail 0x004d6713); flag 4 takes the
+	// spline's own up instead. A zero vector here makes LookAt do nothing, so
+	// the target never turned to face along its path.
+	up.m_x = 0.0f;
+	up.m_y = 1.0f;
+	up.m_z = 0.0f;
 	origin.m_x = 0.0f;
 	origin.m_y = 0.0f;
 	origin.m_z = 0.0f;
 	if ((state->m_stateFlags & 4) != 0) {
-		path->FUN_004d1390(&tangent, segmentIndex, t);
+		path->FUN_004d1390(&up, segmentIndex, t);
 	}
 	path->FUN_004d11c0(&lookAtPosition, segmentIndex, t);
-	orientation.LookAt(&lookAtPosition, &origin, &tangent, 0);
+	orientation.LookAt(&lookAtPosition, &origin, &up, 0);
 	rotation.FUN_004a4d30(&orientation.m_x);
 	Vector3 offset;
 	offset.m_x = *(LegoFloat*) &state->m_unk0xa0 + *(LegoFloat*) &state->m_templateValues[0];
