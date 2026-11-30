@@ -897,3 +897,18 @@ Roughly from smallest to largest:
   Arctic 2 and 4; its update and draw slots are cWorldRain's bodies) and
   "cShootingStars" (`scene/effects/shootingstars.cpp`, Mars 2). With them all
   24 real tracks run 70 s as a 1-player race.
+- Wheel effects (2026-11-29): a racer's rear wheels leave white speed
+  streaks through the "flame trail" system (EffectsManager +0x88; carwheel's
+  MoveCarWheel -> AddCharacterFootstepTrail `0x004766c0`). Its draw-list
+  render (slot +0x0c, `0x00476220`) was the shared guard, so any streak would
+  have stopped the game; it is now drafted (`EffectFlameTrailsRender` in
+  `effectsystems.cpp`): three vertices per point, white, faded by the
+  point's life (last 0.9 s, retail `0x0057268c`) and by the distance from
+  either end of the chain. The rebuild never reached that guard in 70-80 s
+  races, so no streak is being added either: check the add condition
+  (rear wheel; car +0x218 non-zero and faster than 50 mph, or racer +0x194
+  non-zero; then the mobile rotation's [1][0] above 0.25). The dust puff path
+  (wheel lifecycle slot +0x10 `0x0044c630` -> `0x004403f0` -> `0x00470ad0`,
+  pool update/draw, render `0x00470a00`) matches retail; it only fires when
+  the racer's surface (+0xe4) has m_values.z >= 0.1 and the car moves at 10
+  or more. The dust fade now rounds like retail (fistp).

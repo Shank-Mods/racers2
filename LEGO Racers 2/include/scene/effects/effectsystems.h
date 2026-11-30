@@ -376,6 +376,11 @@ DECOMP_SIZE_ASSERT(EffectFlares, 0x1818);
 // EffectsManager +0x88, table 0x00532f40 (PS2 EffectFlameTrails). The eight
 // textures are animation frames: m_frame is a 16.16 fixed-point cursor that
 // wraps at m_frameLimit (eight frames).
+// Despite the PS2 name, in a race these are the white speed streaks behind
+// the rear wheels (carwheel.cpp adds them through AddCharacterFootstepTrail,
+// characterfootsteptrail.cpp, which sees the same layout as CharacterTrail).
+// A trail that fills up continues in a new one: m_links[0] is the trail it
+// continues, m_links[1] the trail that continues it.
 struct EffectFlameTrails {
 	EffectFlameTrails();
 	void Initialize();
@@ -384,23 +389,29 @@ struct EffectFlameTrails {
 	const EffectSystemDispatch* m_vtable; // 0x00
 	LegoS32 m_trailCount;                 // 0x04
 	struct Point {
-		undefined m_unk0x00[0x1c]; // 0x00
-		LegoFloat m_life;          // 0x1c, seconds left; the update counts it down to zero
+		Vector3 m_position; // 0x00
+		LegoFloat m_length; // 0x0c, distance from the previous point
+		Vector3 m_edge;     // 0x10, half the ribbon's width, sideways (y unused)
+		LegoFloat m_life;   // 0x1c, seconds left; the update counts it down to zero
 	};
 	struct Trail {
-		Point m_points[0x10];             // 0x00, the constructor is empty
-		undefined4 m_unk0x200;            // 0x200
-		LegoS16 m_pointCount;             // 0x204
-		undefined m_unk0x206[0x218 - 0x206];
-		Trail* m_links[2];                // 0x218, other trails this one refers to
-	} m_trails[0x20];                     // 0x08
-	LegoS32 m_textures[8];                // 0x4408
-	RendererDrawPacketView* m_batch;      // 0x4428
-	LegoS32 m_material;                   // 0x442c
-	LegoS32 m_frame;                      // 0x4430
-	LegoS32 m_frameStep;                  // 0x4434
-	LegoS32 m_frameLimit;                 // 0x4438
-	LegoU32 m_unk0x443c;                  // 0x443c
+		Point m_points[0x10];       // 0x00, the constructor is empty
+		undefined4 m_unk0x200;      // 0x200, 1 while growing, 2 once closed
+		LegoS16 m_pointCount;       // 0x204
+		LegoS16 m_style;            // 0x206, 1 or 2: the ribbon's height in 0.75 units
+		LegoFloat m_textureOffset;  // 0x208, texture u at the first point
+		LegoFloat m_startFade;      // 0x20c, 0.05 a unit of distance from the oldest point
+		LegoFloat m_headFade;       // 0x210, 0.2 a unit of distance to the newest point; set by the render
+		void* m_owner;              // 0x214
+		Trail* m_links[2];          // 0x218, see above
+	} m_trails[0x20];               // 0x08
+	LegoS32 m_textures[8];           // 0x4408
+	RendererDrawPacketView* m_batch; // 0x4428
+	LegoS32 m_material;              // 0x442c
+	LegoS32 m_frame;                 // 0x4430
+	LegoS32 m_frameStep;             // 0x4434
+	LegoS32 m_frameLimit;            // 0x4438
+	LegoU32 m_fadesDirty;            // 0x443c, set when a point is added; the render recomputes m_endFade
 };
 DECOMP_SIZE_ASSERT(EffectFlameTrails, 0x4440);
 extern const EffectSystemDispatch g_effectFlameTrailsDispatch;
