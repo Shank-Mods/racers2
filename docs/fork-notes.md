@@ -822,6 +822,20 @@ Roughly from smallest to largest:
   settings' saved figure (+0x7f6c). Car builder rows: 0 top choices, 1
   ready-made cars, 2 brick categories, 3 chassis, 4-8 bricks, 9 tick/cross,
   10 keep in garage, 11 garage slots.
+  Run in game (2026-11-30, keys from the main menu at 14 s: RETURN, RETURN
+  (Adventure), RETURN (New Game), RETURN (name), then RIGHT+RETURN for each of
+  the four builder rows, RETURN on the tick; car builder: RETURN past the
+  help, RIGHT to the garage icon, RETURN, RIGHT twice, RETURN, RETURN): both
+  builders work, and "Loading Sandy Bay" follows. Fixed on the way:
+  `g_foyerSceneParserToken` is 0x5c bytes (a "$global" path in
+  `scripts\sandy island\doctor.txt` overran the old 24 and overwrote the
+  parser's end pointer), and object references go through a CharBuffer24 like
+  retail. The Sandy Bay foyer load still crashes in
+  `PrepareFoyerSceneTaskSourceAction` (`0x004805d0`): a cinematic block aims a
+  camera (type 4) at "SPARKY", which is neither a world object nor a scene
+  event, so its first target is -1 and the `> 12` test reads -1 + 0x54.
+  Retail parses and tests the same way, so retail must have an object named
+  SPARKY in the world by then; find where it is created and named.
 - `tools/fork/catch_crash.py` attaches to the running game as a debugger and
   writes `%TEMP%\lr2-crash.log` (fault address, registers, stack) on the
   first access violation in the game's code; `resolve_stack.py` names it. Use
@@ -1014,11 +1028,25 @@ Roughly from smallest to largest:
     ground (`FillTerrainSphereTriangles` + `TestCollisionTriangleArray`). With no hit the
     corkscrew marks itself exploded on its first drilling step, and the slizer keeps its
     velocity, so it leaves the ground at a crest.
+    **Checked in game (2026-11-30): not fixed yet.** With the beam tests above, all 26
+    corkscrews in a 29-run sweep still exploded at 0.53 s of flight (the first drilling step),
+    every time through `GetDiskSensorHit` finding no hit, never through the body's contact
+    slot. The sensor's contact slot (`DiskSensorLifecycleCollide`, retail `0x0048d6c0`) is
+    never called at all, so no sensor/static pair reaches the contact stage. Retail's force
+    step (`0x00485520`) has the same no-hit test, so the sensor must already have a contact
+    there. Next suspects: the sensor never enters the collision broad phase (its flags
+    `0xffe03fff | 0x2000`, set in its initialize), or the pair is filtered before the beam test.
   - **Stealth car too opaque.** A faded model (binding +0xc0; a car brick copies the racer's
     stealth alpha, racer +0x70, into its +0x180) is drawn with its material forced translucent.
     The rebuild set the material's factor only when the material was already translucent;
     retail sets it to the fade (or combines the two) in all three draw paths of
-    `rendererlookupdraw.cpp` (`0x004a7510`, `0x004bda20`).
+    `rendererlookupdraw.cpp` (`0x004a7510`, `0x004bda20`). In game: computer racers reach
+    full stealth many times per sweep (38 times in 29 runs) without stops; not yet caught on
+    screen.
+- Mars spline mechs (2026-11-30, after `UpdateFoyerSceneEventStateObject`'s world-up fix):
+  logged once a second on Mars track 2, the mech moves 7.8 units/s along its 289.6-unit
+  looping spline (wrapping at the end), the position read back equals the one set, and its
+  yaw follows the path. Not yet seen on screen (it is off the racing line).
 - Second static review (2026-11-30), source and the rebuild's generated code against retail:
   - **Black start lights: no difference found.** Begin(0) (`0x0040fbc0`) sets the gantry
     materials "LIGHT1".."LIGHT3" to ambient 0, diffuse 0, emissive 0.1 grey; SetLight
