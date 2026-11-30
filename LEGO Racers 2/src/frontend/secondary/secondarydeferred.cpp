@@ -25,25 +25,6 @@ void __fastcall StartSecondarySessionRace(void*, void*, LegoU32, LegoU32, LegoU3
 	FailDeferredSecondaryPath("StartSecondarySessionRace (original 0040e870)");
 }
 
-// STUB: LEGORACERS2 0x00467ff0
-void __fastcall BeginSecondaryCarSelection(void*, void*, LegoU32, LegoS32, LegoU32)
-{
-	FailDeferredSecondaryPath("BeginSecondaryCarSelection (original 00467ff0)");
-}
-
-// STUB: LEGORACERS2 0x00468350
-LegoS32 __fastcall UpdateSecondaryCarSelection(void*, void*, LegoU32, SecondaryManagerMediaState*)
-{
-	FailDeferredSecondaryPath("UpdateSecondaryCarSelection (original 00468350)");
-	return 0;
-}
-
-// STUB: LEGORACERS2 0x00468e30
-void __fastcall FinishSecondaryCarSelection(void*, void*)
-{
-	FailDeferredSecondaryPath("FinishSecondaryCarSelection (original 00468e30)");
-}
-
 // STUB: LEGORACERS2 0x00494de0
 void __fastcall SendSecondaryNetworkRestart(void*, void*)
 {

@@ -143,6 +143,7 @@ LegoBool32 __fastcall SelectPreviousGridEntry(SelectionGrid*, void*);
 LegoBool32 __fastcall SelectNextGridEntry(SelectionGrid*, void*);
 void __fastcall SelectParentGridCategory(SelectionGrid*, void*);
 void __fastcall SelectChildGridCategory(SelectionGrid*, void*, LegoS32 p_category);
+void __fastcall EnsureSelectionGridEntryEnabled(SelectionGrid*, void*);
 LegoU32 __fastcall GetSelectionGridChoice(void* p_grid, void*, LegoU32* p_choice);
 void __fastcall SetSelectionGridDefault(SelectionGrid*, void*, LegoS32 p_category, LegoS32 p_type, LegoU32 p_list);
 void __fastcall SetSelectionGridList(SelectionGrid*, void*, LegoS32 p_category, LegoU32 p_list);

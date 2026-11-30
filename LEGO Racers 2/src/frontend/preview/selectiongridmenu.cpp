@@ -97,7 +97,6 @@ static void HideGridObject(GameObject* p_object)
 }
 
 static void __fastcall SetUpSelectionGridCamera(SelectionGrid*, void*);
-static void __fastcall EnsureSelectionGridEntryEnabled(SelectionGrid*, void*);
 static SelectionGridEntry* __fastcall FindSelectionGridEntry(SelectionGrid*, void*, LegoS32, LegoU32, LegoU32);
 static void __fastcall DrawSelectionGridRow(SelectionGrid*, void*, LegoS32, SelectionGridEntry*, LegoFloat, LegoFloat);
 static void __fastcall AnimateSelectionGridPrevious(SelectionGrid*, void*);
@@ -359,7 +358,7 @@ void __fastcall SelectChildGridCategory(SelectionGrid* p_grid, void*, LegoS32 p_
 // If the selected entry is locked or not in the current list, takes the
 // next usable one after it, else the nearest one before it.
 // STUB: LEGORACERS2 0x00461aa0
-static void __fastcall EnsureSelectionGridEntryEnabled(SelectionGrid* p_grid, void*)
+void __fastcall EnsureSelectionGridEntryEnabled(SelectionGrid* p_grid, void*)
 {
 	LegoU32 list = p_grid->m_categories[p_grid->m_currentCategory].m_currentList;
 	LegoU32 bit = 1 << list;
