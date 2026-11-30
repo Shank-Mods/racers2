@@ -1005,3 +1005,17 @@ Roughly from smallest to largest:
     render and stage states, and its captured frames show the same navy (0x16293b vs 0x162939)
     in the same kinds of TV shots (a close-up on the snow, a full-screen ramp). The old
     side-by-side compared different moments of the two demos.
+- Weapon bugs from play testing (2026-11-30, not yet checked in game):
+  - **Drill (Corkscrew) exploding at once, Slizer disc flying off hills: the disk sensor never
+    hit the ground.** Both steer by the disk sensor, a box collision proxy turned into a beam
+    (`SetCollisionProxyBeam`). Beams are tested by `TestGeometryBoxContact` (`0x004fa2b0`), which
+    in the rebuild cast the ray only at collision spheres; retail also casts it at the compound
+    triangle tree (`CollectCompoundBoxTriangles` + `TestIndexedCollisionTriangles`) and at the
+    ground (`FillTerrainSphereTriangles` + `TestCollisionTriangleArray`). With no hit the
+    corkscrew marks itself exploded on its first drilling step, and the slizer keeps its
+    velocity, so it leaves the ground at a crest.
+  - **Stealth car too opaque.** A faded model (binding +0xc0; a car brick copies the racer's
+    stealth alpha, racer +0x70, into its +0x180) is drawn with its material forced translucent.
+    The rebuild set the material's factor only when the material was already translucent;
+    retail sets it to the fade (or combines the two) in all three draw paths of
+    `rendererlookupdraw.cpp` (`0x004a7510`, `0x004bda20`).
