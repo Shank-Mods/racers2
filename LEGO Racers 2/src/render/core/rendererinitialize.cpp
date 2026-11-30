@@ -390,14 +390,17 @@ LegoBool32 DisplayRenderer::Initialize()
 	m_quadIndexBuffer = m_vtable->m_createIndexBuffer(this, NULL, 0, 18000);
 	if (m_quadIndexBuffer->Lock(0, 18000, 1) == TRUE) {
 		LegoU16* indices = (LegoU16*) m_quadIndexBuffer->m_data;
+		// Written like retail (each index from quadIndex * 4). The earlier form,
+		// a "vertex" local plus indexed stores, was compiled by VC6 (wrongly)
+		// as the constant pattern 0,1,2,1,3,2 for every quad, so each shadow
+		// volume drew only its first side quad: thin dark lines under the cars.
 		for (LegoS32 quadIndex = 0; quadIndex < 3000; ++quadIndex) {
-			LegoS32 vertex = quadIndex * 4;
-			indices[quadIndex * 6 + 0] = (LegoU16) vertex;
-			indices[quadIndex * 6 + 1] = (LegoU16) (vertex + 1);
-			indices[quadIndex * 6 + 2] = (LegoU16) (vertex + 2);
-			indices[quadIndex * 6 + 3] = (LegoU16) (vertex + 1);
-			indices[quadIndex * 6 + 4] = (LegoU16) (vertex + 3);
-			indices[quadIndex * 6 + 5] = (LegoU16) (vertex + 2);
+			*indices++ = (LegoU16) (quadIndex * 4);
+			*indices++ = (LegoU16) (quadIndex * 4 + 1);
+			*indices++ = (LegoU16) (quadIndex * 4 + 2);
+			*indices++ = (LegoU16) (quadIndex * 4 + 1);
+			*indices++ = (LegoU16) (quadIndex * 4 + 3);
+			*indices++ = (LegoU16) (quadIndex * 4 + 2);
 		}
 		m_quadIndexBuffer->Unlock(1, 1);
 	}
@@ -406,13 +409,12 @@ LegoBool32 DisplayRenderer::Initialize()
 	if (m_streamIndexBuffer->Lock(0, 0xc00, 1) == TRUE) {
 		LegoU16* indices = (LegoU16*) m_streamIndexBuffer->m_data;
 		for (LegoS32 quadIndex = 0; quadIndex < 0x200; ++quadIndex) {
-			LegoS32 vertex = quadIndex * 4;
-			indices[quadIndex * 6 + 0] = (LegoU16) vertex;
-			indices[quadIndex * 6 + 1] = (LegoU16) (vertex + 1);
-			indices[quadIndex * 6 + 2] = (LegoU16) (vertex + 2);
-			indices[quadIndex * 6 + 3] = (LegoU16) (vertex + 1);
-			indices[quadIndex * 6 + 4] = (LegoU16) (vertex + 3);
-			indices[quadIndex * 6 + 5] = (LegoU16) (vertex + 2);
+			*indices++ = (LegoU16) (quadIndex * 4);
+			*indices++ = (LegoU16) (quadIndex * 4 + 1);
+			*indices++ = (LegoU16) (quadIndex * 4 + 2);
+			*indices++ = (LegoU16) (quadIndex * 4 + 1);
+			*indices++ = (LegoU16) (quadIndex * 4 + 3);
+			*indices++ = (LegoU16) (quadIndex * 4 + 2);
 		}
 		m_streamIndexBuffer->Unlock(1, 1);
 	}
