@@ -15,7 +15,7 @@ struct RegionRecordView {
 	LegoFloat m_centerX;
 	LegoFloat m_centerY;
 	LegoFloat m_centerZ;
-	LegoFloat m_halfHeight;
+	LegoFloat m_unk0x0c;
 	LegoFloat m_halfExtentX;
 	LegoFloat m_halfExtentY;
 	LegoFloat m_halfExtentZ;
@@ -137,12 +137,14 @@ LegoBool32 __fastcall UpdateTerrainRegionVisibility(void* p_owner, void*, void* 
 	localPosition.m_z += owner->m_gridOrigin.m_z;
 	cellIndex = GetRegionCellIndex(column, row, owner->m_gridShift);
 	record = owner->m_levelRecords[0] + cellIndex;
-	if (owner->m_verticalOffset + record->m_halfHeight + record->m_halfExtentY < localPosition.m_y) {
+	// The camera must lie within the cell's vertical extent (centre Y at
+	// +0x04, half height at +0x14; retail 0x004d3b72..0x004d3bab).
+	if (owner->m_verticalOffset + record->m_centerY + record->m_halfExtentY < localPosition.m_y) {
 		RebuildTerrainRegionVisibility(p_owner, NULL, p_view);
 		return FALSE;
 	}
 
-	if (record->m_halfHeight - record->m_halfExtentY <= localPosition.m_y) {
+	if (record->m_centerY - record->m_halfExtentY <= localPosition.m_y) {
 		void* firstState = *(void**) ((LegoU8*) owner->m_geometryPacket + 0x0c);
 		void* secondState = *(void**) ((LegoU8*) owner->m_geometryPacket + 0x10);
 		void** firstVtable = *(void***) firstState;
@@ -251,9 +253,11 @@ LegoU32 __fastcall RebuildTerrainRegionVisibility(void* p_owner, void*, void* p_
 		Vector3 point = view->m_frustumPoints[i];
 		normal.FUN_004a4e00(&combinedOrientation);
 		point.FUN_004a4e00(&combinedOrientation);
-		point.m_x += view->m_position.m_x - owner->m_transformOrigin.m_x;
-		point.m_y += view->m_position.m_y - owner->m_transformOrigin.m_y;
-		point.m_z += view->m_position.m_z - owner->m_transformOrigin.m_z;
+		// The plane point is moved by the camera position in the region's
+		// own space (cameraOffset has already been rotated by m_transform).
+		point.m_x += cameraOffset.m_x;
+		point.m_y += cameraOffset.m_y;
+		point.m_z += cameraOffset.m_z;
 		((Vector3*) ((LegoU8*) owner + 0x108))[i] = normal;
 		((Vector3*) ((LegoU8*) owner + 0x144))[i] = point;
 	}

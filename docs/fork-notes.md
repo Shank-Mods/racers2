@@ -729,6 +729,16 @@ Roughly from smallest to largest:
   uses INVSRCALPHA. RefreshControllerTaskRecord (`0x0045c160`) read its zoom
   curve from an absolute retail address; it now has the table
   (`g_controllerTaskZoomCurves`) and retail's type-8 branch.
+- Edge culling (2026-11-29): UpdateGameObjectRenderGeometry (`0x004ba3b0`)
+  built the left/right view planes from half the vertical field of view and
+  the top/bottom planes from half the horizontal one (retail is the other way
+  round), so on a wide screen objects near the left and right edges were
+  culled while still visible. Also against retail: TestGameObjectRegion
+  (`0x004d40a0`) truncated the cell instead of rounding (fistp) and read every
+  level from the level-0 record grid; UpdateTerrainRegionVisibility
+  (`0x004d3a60`) used record +0x0c for the cell's centre Y (retail +0x04);
+  RebuildTerrainRegionVisibility (`0x004d46a0`) moved the region's plane
+  points by the unrotated camera offset.
 - Loop and box collision (2026-11-29): wheel +0x23c holds the movement-step
   counter `g_gameMovementSequence` (`0x00549bb8`, starts at 0x40000000, which
   the disassembler prints as "float 2"); the drafts compared it with a fixed
