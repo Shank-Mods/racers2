@@ -101,12 +101,16 @@ void __fastcall UpdateGameObjectRenderGeometry(void* p_object, void*)
 	view->m_backPlanePoint.m_z = view->m_farPlane;
 
 	if (view->m_projectionMode != 0) {
-		LegoFloat h = view->m_verticalFov * 0.5f;
-		LegoFloat v = view->m_horizontalFov * 0.5f;
-		LegoFloat cosH = (LegoFloat) cos(h);
-		LegoFloat sinH = (LegoFloat) sin(h);
-		LegoFloat cosV = (LegoFloat) cos(v);
-		LegoFloat sinV = (LegoFloat) sin(v);
+		// Inward normals of the four side planes in view space: the left and
+		// right planes lean by half the horizontal field of view, the top and
+		// bottom planes by half the vertical one (retail 0x004ba457..0x004ba482
+		// stores half of +0x1d0 for the X planes and half of +0x1d4 for Y).
+		LegoFloat halfHorizontal = view->m_horizontalFov * 0.5f;
+		LegoFloat halfVertical = view->m_verticalFov * 0.5f;
+		LegoFloat cosH = (LegoFloat) cos(halfHorizontal);
+		LegoFloat sinH = (LegoFloat) sin(halfHorizontal);
+		LegoFloat cosV = (LegoFloat) cos(halfVertical);
+		LegoFloat sinV = (LegoFloat) sin(halfVertical);
 
 		view->m_frustumNormals[0].m_x = cosH;
 		view->m_frustumNormals[0].m_y = 0.0f;

@@ -84,8 +84,7 @@ struct GameObjectRegion {
 	Vector3 m_gridCenter;      // 0x28
 	undefined m_unk0x34[0x10];
 	Matrix3 m_transform;               // 0x44
-	GameObjectRegionRecord* m_records; // 0x68
-	undefined m_unk0x6c[0x3c];
+	GameObjectRegionRecord* m_records[16]; // 0x68, one record grid per level
 	LegoU32 m_gridShift;    // 0xa8
 	LegoU8* m_levelEntries; // 0xac
 	undefined m_unk0xb0[0x10];
@@ -715,8 +714,19 @@ LegoBool32 __fastcall TestGameObjectRegion(
 	position.m_y -= p_region->m_gridOrigin.m_y;
 	position.m_z -= p_region->m_gridOrigin.m_z;
 
-	LegoS32 cellX = (LegoS32) (position.m_x * p_region->m_inverseCellWidth - 0.5f);
-	LegoS32 cellZ = (LegoS32) (position.m_z * p_region->m_inverseCellDepth - 0.5f);
+	// Retail rounds with fistp in the default round-to-nearest mode, so the
+	// cell is floor(position / cell size); a C cast would truncate the
+	// half-cell-shifted value and pick the previous cell half the time.
+	LegoFloat scaledX = position.m_x * p_region->m_inverseCellWidth - 0.5f;
+	LegoFloat scaledZ = position.m_z * p_region->m_inverseCellDepth - 0.5f;
+	LegoS32 cellX;
+	LegoS32 cellZ;
+	__asm {
+		fld scaledX
+		fistp cellX
+		fld scaledZ
+		fistp cellZ
+	}
 	if (cellX < 0 || cellZ < 0 || cellX >= p_region->m_gridWidth || cellZ >= p_region->m_gridDepth) {
 		return FALSE;
 	}
@@ -737,8 +747,9 @@ LegoBool32 __fastcall TestGameObjectRegion(
 	LegoS32 levelZ = cellZ;
 	for (LegoS32 level = 0; level < p_region->m_levelCount; level++) {
 		LegoS32 recordIndex = (levelZ << (indexShift & 31)) + levelX;
-		GameObjectRegionRecord* record =
-			(GameObjectRegionRecord*) ((LegoU8*) p_region->m_records + recordIndex * sizeof(GameObjectRegionRecord));
+		// Each level has its own record grid (retail steps through the
+		// pointers at +0x68 one per level).
+		GameObjectRegionRecord* record = p_region->m_records[level] + recordIndex;
 		LegoFloat left = record->m_center[0] - record->m_halfExtent[0];
 		LegoFloat right = record->m_center[0] + record->m_halfExtent[0];
 		LegoFloat back = record->m_center[2] - record->m_halfExtent[2];
