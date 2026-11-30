@@ -1036,6 +1036,21 @@ Roughly from smallest to largest:
     step (`0x00485520`) has the same no-hit test, so the sensor must already have a contact
     there. Next suspects: the sensor never enters the collision broad phase (its flags
     `0xffe03fff | 0x2000`, set in its initialize), or the pair is filtered before the beam test.
+    **Fixed (2026-11-30): the ray/triangle test rejected every hit.** Logging the sensor through
+    the pipeline showed the broad phase was fine: the sensor's link is refreshed each frame
+    (filter = the owner's group), paired with the terrain and static meshes, and the beam goes
+    down the box path (`TryAppendBoxContact` -> `TestGeometryBoxContact`), which filled 72
+    ground triangles per test, yet never reported a hit. `IntersectRayWithCollisionTriangle`
+    (`0x0050bfd0`) computed its inside-the-edge cross product as edge x offset; retail computes
+    offset x edge (`0x0050c117`-`0x0050c14d`), so with the same `< -1e-7` test the rebuild
+    rejected every point inside a triangle and accepted only points outside. Swapped. After it,
+    sensor contacts reach `DiskSensorLifecycleCollide` and in a 5-world `/race N /autodrive`
+    sweep the 10 corkscrews drilled for 1.8 to 5.0 s (one ran the full 5 s) instead of 0.53 s.
+    The same function serves segment queries against triangle trees
+    (`IntersectCollisionTreeSegment` `0x0050ad20`), which were equally blind. The slizer's
+    sensor now also reports ground hits (seen in the log); not watched on screen over a crest.
+    With the fix all 24 tracks (`/race N /track T /autodrive`) and the 5 demos ran 65 s each
+    with the picture moving and no stop.
   - **Stealth car too opaque.** A faded model (binding +0xc0; a car brick copies the racer's
     stealth alpha, racer +0x70, into its +0x180) is drawn with its material forced translucent.
     The rebuild set the material's factor only when the material was already translucent;
@@ -1069,6 +1084,15 @@ Roughly from smallest to largest:
     texture maps to the cached handle. Next: dump that primitive's slots from
     start_lights.MD2 (or the gantry model) and capture the original at its race start (its
     menu route reaches the grid at about 160 s; the capture at 170 s was already past it).
+    **Retail behaviour, nothing to fix (2026-11-30).** Captured the original on the Sandy Bay
+    grid (no ESC taps: the menu comes up by itself at about 120 s, then RETURN at 125 s, DOWN,
+    RETURN and RETURN every 6 s; race at about 185 s; `at=175..250`). Its draw list there is
+    the rebuild's, draw for draw: the same 4-vertex quads set tex#2618 (the original's serials
+    run 10 above the rebuild's: 2608/2618, 3469/3479, ...), and the 12-vertex plate at
+    (179.08, 91.59, -5.68) with material d 0.94 e 0.47 sets no texture either and draws with
+    that 32x32 texture under MODULATE. Cropped side by side, the plate is the same dark olive
+    in both. (The tapped-ESC menu route is unreliable: depending on when the menu appears, ESC
+    moves it to EXIT, and the 1 Player menu may land on Adventure.)
   - **Shadow volumes on steep ramps: no difference found.** SelectLights (`0x004bf150`),
     UpdateGameObjectModelBinding (`0x004a9bd0`), the quaternion matrices, FlushDeferredDrawResources,
     RenderInitializedResource and DrawStencilVolumes match retail, including the rebuild's

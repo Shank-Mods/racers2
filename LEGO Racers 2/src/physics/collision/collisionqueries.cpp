@@ -1583,9 +1583,12 @@ LegoBool32 __fastcall IntersectRayWithCollisionTriangle(
 		const LegoFloat offsetX = first->m_x - point.m_x;
 		const LegoFloat offsetY = first->m_y - point.m_y;
 		const LegoFloat offsetZ = first->m_z - point.m_z;
-		const LegoFloat crossX = edgeY * offsetZ - edgeZ * offsetY;
-		const LegoFloat crossY = edgeZ * offsetX - edgeX * offsetZ;
-		const LegoFloat crossZ = edgeX * offsetY - edgeY * offsetX;
+		// offset x edge, as retail computes it. With the triangles' winding
+		// this is along the normal while the point is inside the edge; the
+		// reverse (edge x offset) rejected every point inside a triangle.
+		const LegoFloat crossX = edgeZ * offsetY - edgeY * offsetZ;
+		const LegoFloat crossY = edgeX * offsetZ - edgeZ * offsetX;
+		const LegoFloat crossZ = edgeY * offsetX - edgeX * offsetY;
 		const LegoFloat side =
 			crossX * p_triangle->m_normal.m_x + crossY * p_triangle->m_normal.m_y + crossZ * p_triangle->m_normal.m_z;
 		if (side < -0.0000001f) {
