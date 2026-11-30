@@ -225,6 +225,19 @@ way: `0x00679fe0` is `g_globalPauseController.m_paused` (the controller is at
 `0x00679f88`, flag at +0x58), not a separate variable. The rebuild had a
 stand-in that was always 0, so the pause menu could never resume or quit.
 
+The real menu path (no `/race`) also runs end to end. The keys are RETURN
+(1 Player), DOWN and RETURN (Arcade), then RETURN through world, track,
+laps, name, racer, car and "happy with your choices". After the race come the
+results, End of Race and Quit, which returns to the main menu. Two fixes made
+it work:
+- The world, track and reward menus read the settings' unlock record
+  (settings +0x220, the game controller's `m_selection`), not the story
+  session's.
+- `IsStoreRecord` (inside `0x0044cd00`) tests for a trailing "store" on a head
+  name. Without the fix no head model was loaded and Choose Racer crashed.
+On this PC's save, Arcade offers Sandy Bay, Dino Island, Mars and Arctic.
+Xalax is locked by the save, not by a bug.
+
 ## Lessons learned
 
 **Check the whole report, not just your function.** The linker runs with
