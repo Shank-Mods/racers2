@@ -66,17 +66,19 @@ DECOMP_SIZE_ASSERT(FoyerSceneResourceDispatchView, 0x50);
 
 struct AudioSourceRecord;
 
+// One "$setsound" sample of a scene script (ParseFoyerSceneSetSoundBlock).
 struct FoyerSceneInputState {
-	CharBuffer24 m_text;
-	CharBuffer128 m_path;
-	LegoU8 m_opaque0x98[0x08];
-	AudioSourceRecord* m_audioSourceRecord; // 0xa0, released through AudioService on removal
-	void* m_animationTarget;                // 0xa4, called through slot +0x1c by animation-mode updates
+	CharBuffer24 m_text;                    // 0x00, sound name used by "$sound"
+	CharBuffer128 m_path;                   // 0x18, "$sample" file
+	void* m_boundObject;                    // 0x98, "$bindto" object, else the scene
+	LegoU32 m_isBound;                      // 0x9c
+	LegoU32 m_looped;                       // 0xa0, "$looped"
+	AudioSourceRecord* m_audioSourceRecord; // 0xa4, played by "$sound", released on removal
 };
 
 DECOMP_SIZE_ASSERT(FoyerSceneInputState, 0xa8);
-DECOMP_STATIC_ASSERT(offsetof(FoyerSceneInputState, m_audioSourceRecord) == 0xa0);
-DECOMP_STATIC_ASSERT(offsetof(FoyerSceneInputState, m_animationTarget) == 0xa4);
+DECOMP_STATIC_ASSERT(offsetof(FoyerSceneInputState, m_looped) == 0xa0);
+DECOMP_STATIC_ASSERT(offsetof(FoyerSceneInputState, m_audioSourceRecord) == 0xa4);
 
 class FoyerSceneResource : public GameObject {
 public:

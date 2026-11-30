@@ -31,9 +31,14 @@ struct FoyerSceneEventPrefix {
 	LegoU32 m_unk0x7c;
 	LegoU32 m_hasAttachedTarget;
 	void* m_attachedTarget;
-	LegoFloat m_attachedOffset[3];
-	LegoU32 m_unk0x90;
+	LegoFloat m_attachedOffset[3]; // 0x88, copied in by AttachFoyerSceneEventTarget
 };
+
+// One scene actor ("$setactor"): scenes keep 12 of them 0x94 bytes apart. A
+// stray extra word here once made the struct 0x98, so FindFoyerSceneEventIndex
+// only ever matched actor 0 and "SPARKY" (actor 1 in Sandy Bay's intro) came
+// back as -1.
+DECOMP_SIZE_ASSERT(FoyerSceneEventPrefix, 0x94);
 
 struct FoyerSceneResourceView;
 

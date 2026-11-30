@@ -25,6 +25,7 @@ void __fastcall ClearFoyerSceneEventAttachment(void* p_event, void*, const void*
 void __fastcall AttachFoyerSceneEventTarget(void* p_event, void*, void* p_target, const LegoFloat* p_offset);
 void __fastcall InvokeFoyerSceneInputAction(void* p_resource, void*, LegoU32 p_index);
 void __fastcall InitializeFoyerSceneAction0(void* p_action, void*, const LegoU32* p_words);
+LegoU32* __fastcall InitializeFoyerCinematicRecord(LegoU32* p_words, void*);
 void __fastcall InitializeFoyerSceneAction1(void* p_action, void*, const LegoU32* p_words);
 void __fastcall InitializeFoyerSceneAction2(void* p_action, void*, const LegoU32* p_words);
 void __fastcall InitializeFoyerSceneAction3(void* p_action, void*, const LegoU32* p_words);

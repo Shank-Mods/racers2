@@ -143,7 +143,7 @@ FoyerSceneResource::FoyerSceneResource(const CharBuffer128* p_resourcePath)
 	m_unk0x68 = 0;
 	m_eventCount = 0;
 	for (i = 0; i < 8; ++i) {
-		m_inputStates[i].m_audioSourceRecord = NULL;
+		m_inputStates[i].m_looped = 0;
 	}
 	m_unk0x5b4 = 0;
 	m_unk0x9b8 = 0;

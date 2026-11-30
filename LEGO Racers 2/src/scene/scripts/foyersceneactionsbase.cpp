@@ -177,10 +177,13 @@ void __fastcall SetFoyerSceneEventOrientation(void* p_event, void*, const LegoFl
 // STUB: LEGORACERS2 0x0047c9c0
 void __fastcall AttachFoyerSceneEventTarget(void* p_event, void*, void* p_target, const LegoFloat* p_offset)
 {
-	LegoU8* event = (LegoU8*) p_event;
-	*(void**) (event + 0x84) = p_target;
-	*(const LegoFloat**) (event + 0x88) = p_offset;
-	*(LegoU32*) (event + 0x80) = 1;
+	FoyerSceneEventPrefix* event = (FoyerSceneEventPrefix*) p_event;
+	event->m_attachedTarget = p_target;
+	// Retail copies the offset by value; the actor update reads the 3 floats.
+	event->m_attachedOffset[0] = p_offset[0];
+	event->m_attachedOffset[1] = p_offset[1];
+	event->m_hasAttachedTarget = 1;
+	event->m_attachedOffset[2] = p_offset[2];
 	ResetFoyerSceneEventResetTarget(p_event, NULL);
 }
 
@@ -275,6 +278,23 @@ void __fastcall UpdateFoyerSceneInputAction(void* p_action, void* p_edx)
 {
 	LegoU32* words = (LegoU32*) p_action;
 	InvokeFoyerSceneInputAction((void*) words[3], p_edx, words[4]);
+}
+
+// Defaults of the "$cinematic" record the parser fills (thiscall, returns
+// this): zoom mode 1, no targets or offsets, tracking 16.
+// STUB: LEGORACERS2 0x00480440
+LegoU32* __fastcall InitializeFoyerCinematicRecord(LegoU32* p_words, void*)
+{
+	p_words[2] = 0;
+	p_words[3] = 1;
+	p_words[5] = 0;
+	p_words[6] = 0;
+	p_words[7] = 0;
+	for (LegoU32 i = 9; i < 18; ++i) {
+		p_words[i] = 0;
+	}
+	*(LegoFloat*) &p_words[18] = 16.0f;
+	return p_words;
 }
 
 // STUB: LEGORACERS2 0x00480480

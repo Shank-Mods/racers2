@@ -640,8 +640,8 @@ Roughly from smallest to largest:
 - "cScriptTrigger" (`src/scene/scripts/scripttrigger.cpp`, type 0xb, 0x188
   bytes, table `0x00533260`): a foyer button-prompt sphere with two scripts.
   Construction, setup (loads both scripts) and shutdown are drafted; the
-  update only goes past its outer checks in the foyer, where it is a guard,
-  as are Activate (`0x0047ec70`) and the prompt drawing (`0x0047ed20`).
+  update, Activate (`0x0047ec70`) and the prompt drawing (`0x0047ed20`)
+  were guards; drafted 2026-11-30 (see the SPARKY entry below).
 - The rest of the Xalax track types (2026-11-29), drafted from the
   disassembly:
   - `src/game/world/trackpickups.cpp`: "cGoldenBrick", "cBonusVortex",
@@ -830,12 +830,34 @@ Roughly from smallest to largest:
   `g_foyerSceneParserToken` is 0x5c bytes (a "$global" path in
   `scripts\sandy island\doctor.txt` overran the old 24 and overwrote the
   parser's end pointer), and object references go through a CharBuffer24 like
-  retail. The Sandy Bay foyer load still crashes in
-  `PrepareFoyerSceneTaskSourceAction` (`0x004805d0`): a cinematic block aims a
-  camera (type 4) at "SPARKY", which is neither a world object nor a scene
-  event, so its first target is -1 and the `> 12` test reads -1 + 0x54.
-  Retail parses and tests the same way, so retail must have an object named
-  SPARKY in the world by then; find where it is created and named.
+  retail. The Sandy Bay foyer load then crashed in
+  `PrepareFoyerSceneTaskSourceAction` (`0x004805d0`): a cinematic block in
+  `scripts\sandy island\intro1.txt` aims a camera at "SPARKY" and got -1.
+- SPARKY (2026-11-30, static fix, not yet run): there is no world object of
+  that name. `$setactor SPARKY CB_IDLE` makes scene actor 1 with type 1
+  (table `0x00547ea8`: PLAYER 0, SPARKY 1, ...), and
+  `InitializeFoyerSceneEventState` (`0x0047c090`, PS2 ScriptActor::Initialise)
+  gives every actor with a non-zero type its character from the foyer asset
+  cache (`AcquireFoyerAsset` `0x0047b610`, PS2 ActorFactory::NewActor; type 1
+  builds the "sparky" minifig). `$shot OBJECT_STATIC SPARKY` stores the actor
+  index (1). The rebuild's `FoyerSceneEventPrefix` had a stray last word
+  (0x98 bytes, actors are 0x94 apart), so `FindFoyerSceneEventIndex` only
+  ever matched actor 0: PLAYER resolved, SPARKY gave -1. Same stride bug in
+  `ResetFoyerSceneSelection`'s view (0x80). Both now have size asserts.
+  Fixed with it, from the disassembly: the cinematic block's record
+  (`$zoom` value into word 4, `$length` 7, start marker 8, defaults from
+  `0x00480440`, end position falls back to the start), `$setsound`
+  (`0x0047d8e0`; the global block skipped it and ended at its `$end`, losing
+  the rest of the block), the input state layout (+0xa4 is the sound,
+  +0xa0 "looped"), "CB_IDLE" read as "IDLE_LOOP" in `$setactor`/`$animation`,
+  `$expression` marking non-player actors ready, `$carposition` keeping the
+  rotation's first column, and `AttachFoyerSceneEventTarget` copying the
+  offset by value.
+- cScriptTrigger's update (`0x0047eab0`), Activate (`0x0047ec70`) and prompt
+  drawing (`0x0047ed20`) are drafted, with `GetFoyerSceneTriggerObject`
+  (`0x004801e0`), `StorySession::PlayStoryContinuationScript` (`0x004119b0`)
+  and `NotifyFoyerStorySceneStarted` (`0x0043afb0`). The trigger update was
+  the next guard once the intro cutscene ends and the foyer is free to roam.
 - `tools/fork/catch_crash.py` attaches to the running game as a debugger and
   writes `%TEMP%\lr2-crash.log` (fault address, registers, stack) on the
   first access violation in the game's code; `resolve_stack.py` names it. Use

@@ -1,5 +1,6 @@
 #include "game/session/storysession.h"
 
+#include "frontend/foyer/foyermanager.h"
 #include "game/controller/gamecontrollerconfig.h"
 #include "game/race/racemanager.h"
 #include "game/race/racesupport.h"
@@ -119,6 +120,39 @@ LegoBool32 StorySession::IsCreditsDue()
 		return FALSE;
 	}
 	return ((RaceRacer*) winner)->m_player == 1;
+}
+
+// A script trigger whose script carries a "$story" value asks whether that
+// story scene may play now: values 1 and 2 only as the next step of the
+// story (which they then advance), 3 to 6 once the story has reached them.
+// Playing it tells the foyer manager. PS2 StoryManager::PlayStoryContinuationScript.
+// STUB: LEGORACERS2 0x004119b0
+LegoBool32 StorySession::PlayStoryContinuationScript(LegoS32 p_story)
+{
+	if (g_gameControllerSession->m_unk0x04 == 0) {
+		return FALSE;
+	}
+	switch (p_story) {
+	case 1:
+	case 2:
+		if (p_story != m_unk0x1de4) {
+			return FALSE;
+		}
+		m_unk0x1de4 = p_story + 1;
+		break;
+	case 3:
+	case 4:
+	case 5:
+	case 6:
+		if (p_story > m_unk0x1de4) {
+			return FALSE;
+		}
+		break;
+	default:
+		return FALSE;
+	}
+	NotifyFoyerStorySceneStarted(g_gameController.m_foyerManager, NULL, p_story);
+	return TRUE;
 }
 
 // Story mode: records a player's win (track and world progress, boss and
