@@ -1,12 +1,29 @@
 #include "math/spline.h"
 
+#include "core/strings/charbuffer128.h"
+#include "game/world/editormodels.h"
+#include "memory/memoryblock.h"
+#include "memory/memoryheap.h"
+#include "render/buffers/rendererbufferdispatch.h"
+#include "render/buffers/rendererbufferobjects.h"
+#include "render/core/renderer.h"
+#include "render/core/rendererconstructiondispatch.h"
+#include "render/resources/renderermaterialloading.h"
+
 #include <math.h>
+#include <new.h>
 
 // GLOBAL: LEGORACERS2 0x0067b6f8
 LegoU8 g_splineCacheInitialized = 0;
 
+// GLOBAL: LEGORACERS2 0x0067b798
+LegoS16 g_splineArrowMaterial;
+
 // GLOBAL: LEGORACERS2 0x0067b79c
 LegoFloat g_splineSampleInterval = 0.0f;
+
+// GLOBAL: LEGORACERS2 0x0067b7c4
+LegoS16 g_splineArrowTexture;
 
 // FUNCTION length: 0x25f bytes (0x004d0f60-0x004d11be).
 // STUB: LEGORACERS2 0x004d0f60
@@ -240,6 +257,44 @@ void FUN_004d1800(const Vector3* p_reference, Vector3* p_adjustable)
 	}
 }
 
+// The spline editor model's material (grey ambient, white diffuse and
+// specular) and texture "Arrow.tga". The PS2 symbols name this address
+// Spline::MakeModel; the model itself is built by SplinePath::MakeModel.
+// STUB: LEGORACERS2 0x004d18c0
+void LoadSplineArrowMaterial(LegoS16* p_material, LegoS16* p_texture)
+{
+	RendererMaterialProperties material;
+	material.m_color0 = MakeEditorModelColor(0x2e, 0x2e, 0x2e, 0x2e);
+	material.m_color1Scale = 1.0f;
+	material.m_color1 = MakeEditorModelColor(0xff, 0xff, 0xff, 0xff);
+	material.m_color2 = MakeEditorModelColor(0xff, 0xff, 0xff, 0xff);
+	material.m_powerScale = 0.2f;
+	material.m_modeFactor = 0.0f;
+	material.m_mode = 0;
+	*p_material = (LegoS16) LoadRendererMaterial(g_displayRenderer, NULL, &material, 1);
+	CharBuffer128 unusedPath; // retail builds an empty path buffer it never uses
+	*p_texture =
+		(LegoS16) g_displayRenderer->CreateTextureResource("Game Data\\Editor Only\\Common\\Textures\\Arrow.tga", 0, -1, 1, 1);
+}
+
+// Eight arrows along one segment, at t = 1/8 .. 8/8, each pointing along the
+// curve with its flat side facing the curve's (straightened) up vector.
+// STUB: LEGORACERS2 0x004d1980
+void SplinePath::AddSegmentArrows(LegoS32* p_vertex, LegoS32 p_segmentIndex)
+{
+	for (LegoS32 step = 1; step <= 8; step++) {
+		LegoFloat t = (LegoFloat) step * 0.125f;
+		Vector3 position;
+		Vector3 up;
+		Vector3 direction;
+		FUN_004d0f60(&position, p_segmentIndex, t);
+		FUN_004d1390(&up, p_segmentIndex, t);
+		FUN_004d11c0(&direction, p_segmentIndex, t);
+		FUN_004d1800(&direction, &up);
+		AddArrow(p_vertex, &position, &direction, &up);
+	}
+}
+
 // FUNCTION length: 0x4d bytes (0x004d1a20-0x004d1a6c).
 // FUNCTION: LEGORACERS2 0x004d1a20
 LegoFloat SplinePath::FUN_004d1a20()
@@ -463,4 +518,342 @@ LegoFloat SplinePath::FUN_004d1d90(Vector3* p_result, LegoFloat p_distance, Lego
 	FUN_004d0f60(p_result, segmentIndex, t);
 	*p_segmentIndex = segmentIndex;
 	return t;
+}
+
+// The arrow at the start of an open spline (segment 0, t = 0), facing the
+// first control point's tangent.
+// STUB: LEGORACERS2 0x004d1f70
+void SplinePath::AddStartArrow(LegoS32* p_vertex)
+{
+	Vector3 position;
+	Vector3 direction;
+	FUN_004d0f60(&position, 0, 0.0f);
+	FUN_004d11c0(&direction, 0, 0.0f);
+	AddArrow(p_vertex, &position, &direction, &m_segments[0].m_vector0x0c);
+}
+
+// One vertex of an arrow: on the + or - side of the position, facing p_up or
+// away from it.
+inline void SetArrowVertex(
+	SourceVertexBuffer* p_vertices,
+	LegoS32 p_vertex,
+	const Vector3* p_position,
+	const Vector3* p_side,
+	LegoBool32 p_positiveSide,
+	const Vector3* p_up,
+	LegoBool32 p_facingUp,
+	LegoFloat p_u,
+	LegoFloat p_v
+)
+{
+	Vector3 value;
+	if (p_positiveSide != FALSE) {
+		value.m_x = p_side->m_x + p_position->m_x;
+		value.m_y = p_side->m_y + p_position->m_y;
+		value.m_z = p_side->m_z + p_position->m_z;
+	}
+	else {
+		value.m_x = p_position->m_x - p_side->m_x;
+		value.m_y = p_position->m_y - p_side->m_y;
+		value.m_z = p_position->m_z - p_side->m_z;
+	}
+	*p_vertices->Position(p_vertex) = value;
+	if (p_facingUp != FALSE) {
+		*p_vertices->Normal(p_vertex) = *p_up;
+	}
+	else {
+		value.m_x = -p_up->m_x;
+		value.m_y = -p_up->m_y;
+		value.m_z = -p_up->m_z;
+		*p_vertices->Normal(p_vertex) = value;
+	}
+	p_vertices->TexCoord(p_vertex)[0] = p_u;
+	p_vertices->TexCoord(p_vertex)[1] = p_v;
+}
+
+// One arrow: eight vertices at p_position, half a unit to each side across
+// p_direction (the cross product with p_up; straight up when they are
+// parallel). Vertices 0-3 are on the +side, 4-7 on the -side; even ones face
+// p_up, odd ones face away (two sheets). The texture coordinates pick the
+// arrow shape out of "Arrow.tga" (corners 0/1 for the top sheet, about 0.88
+// for the bottom). Written at *p_vertex into the first draw packet's vertex
+// buffer, which then advances by 8.
+// STUB: LEGORACERS2 0x004d1fc0
+void SplinePath::AddArrow(LegoS32* p_vertex, const Vector3* p_position, const Vector3* p_direction, const Vector3* p_up)
+{
+	Vector3 side;
+	side.m_z = p_direction->m_x * p_up->m_y - p_direction->m_y * p_up->m_x;
+	side.m_x = p_direction->m_y * p_up->m_z - p_direction->m_z * p_up->m_y;
+	side.m_y = p_direction->m_z * p_up->m_x - p_direction->m_x * p_up->m_z;
+	if (side.Dot(&side) == 0.0f) {
+		side.m_x = 0.0f;
+		side.m_y = 1.0f;
+		side.m_z = 0.0f;
+	}
+	else {
+		side.Normalize();
+	}
+	side.m_x *= 0.5f;
+	side.m_y *= 0.5f;
+	side.m_z *= 0.5f;
+
+	// Position, normal and two sets of texture coordinates (the second unused).
+	SourceVertexBuffer vertices;
+	vertices.m_layout.Initialize(0xb, 8, 2, 4);
+	vertices.m_data = (LegoU8*) GetMemoryHeap()->Allocate(
+		vertices.m_layout.m_unk0x1a * vertices.m_layout.m_stride,
+		"cSourceVertexBuffer"
+	);
+	vertices.m_ownsData = 1;
+
+	SetArrowVertex(&vertices, 0, p_position, &side, TRUE, p_up, TRUE, 0.0f, 1.0f);
+	SetArrowVertex(&vertices, 1, p_position, &side, TRUE, p_up, FALSE, 0.89f, 0.88f);
+	SetArrowVertex(&vertices, 2, p_position, &side, TRUE, p_up, TRUE, 0.0f, 0.0f);
+	SetArrowVertex(&vertices, 3, p_position, &side, TRUE, p_up, FALSE, 0.88f, 0.88f);
+	SetArrowVertex(&vertices, 4, p_position, &side, FALSE, p_up, TRUE, 1.0f, 1.0f);
+	SetArrowVertex(&vertices, 5, p_position, &side, FALSE, p_up, FALSE, 0.89f, 0.89f);
+	SetArrowVertex(&vertices, 6, p_position, &side, FALSE, p_up, TRUE, 1.0f, 0.0f);
+	SetArrowVertex(&vertices, 7, p_position, &side, FALSE, p_up, FALSE, 0.88f, 0.89f);
+
+	RendererVertexBuffer* buffer = m_editorModel->m_groups->m_primitives->m_vertexBuffer;
+	DecompThiscallVoid(
+		&((const RendererVertexBufferDispatch*) buffer->m_vtable)->m_copyFromVertexData,
+		buffer,
+		(RendererVertexDataView*) &vertices,
+		*p_vertex
+	);
+	*p_vertex += 8;
+	if (vertices.m_ownsData != 0 && vertices.m_data != NULL) {
+		GetMemoryHeap()->Free(vertices.m_data);
+	}
+}
+
+inline void AppendSplineModelIndices(RendererIndexBuffer* p_indices, const LegoU16* p_values, LegoS32 p_bytes)
+{
+	CopyMemoryBlock(p_indices->m_writtenEnd, p_values, p_bytes);
+	p_indices->m_writtenEnd += p_bytes;
+}
+
+// Builds the spline's editor model into p_model (an empty MDL2 header): an
+// MDL1 model with one group of two draw packets.
+// - Packet 0: the arrows (AddStartArrow for an open spline, then eight per
+//   segment), joined by a ribbon of four triangles from each arrow to the
+//   next (back to the first on a closed spline).
+// - Packet 1: a line list, from each control point along its tangent.
+// Both use LoadSplineArrowMaterial's material; only packet 0 is textured.
+// Called by the SplineObject constructor in development mode.
+// STUB: LEGORACERS2 0x004d2670
+void SplinePath::MakeModel(ModelResource* p_model)
+{
+	if (m_segmentCount < 2) {
+		return;
+	}
+	LoadSplineArrowMaterial(&g_splineArrowMaterial, &g_splineArrowTexture);
+	p_model->m_signature = 0x314c444d;
+	p_model->m_groupCount = 1;
+	void* groupStorage = AllocateHeapMemory(sizeof(ModelTextureGroup));
+	p_model->m_groups = groupStorage != NULL ? new (groupStorage) ModelTextureGroup() : NULL;
+	p_model->m_groups->m_type = 1;
+	p_model->m_groups->m_primitiveCount = 2;
+	LegoU32* block = (LegoU32*) AllocateHeapMemory(sizeof(LegoU32) + 2 * sizeof(ModelPrimitiveTextureRecord));
+	ModelPrimitiveTextureRecord* records;
+	if (block != NULL) {
+		*block = 2; // the array cookie ModelTextureGroup::ReleaseStorage reads
+		records = (ModelPrimitiveTextureRecord*) (block + 1);
+		ModelPrimitiveTextureRecord* record = records;
+		for (LegoS32 count = 2; count != 0; count--) {
+			new (record) ModelPrimitiveTextureRecord();
+			record++;
+		}
+	}
+	else {
+		records = NULL;
+	}
+	p_model->m_groups->m_primitives = records;
+
+	// Packet 0: the arrows.
+	p_model->m_groups->m_primitives->m_material = g_splineArrowMaterial;
+	ModelPrimitiveTextureRecord* packet = p_model->m_groups->m_primitives;
+	packet->m_unk0x14 = 0;
+	packet->m_slotCount = 0;
+	packet->m_coordinateSetCount = 1;
+	packet = p_model->m_groups->m_primitives;
+	LegoS16 slot = packet->m_slotCount;
+	if (slot < 4) {
+		packet->m_slotCount = slot + 1;
+		((EditorModelTextureSlot*) &packet->m_slots[slot])->Set(0, g_splineArrowTexture, 0, 3);
+		packet->m_unk0x14 |= 1;
+	}
+	LegoS32 arrowSegments = m_closed != FALSE ? m_segmentCount : m_segmentCount - 1;
+	p_model->m_groups->m_primitives->m_primitiveCount = (LegoU16) (arrowSegments * 32);
+	p_model->m_groups->m_primitives->m_vertexCount = (LegoU16) (arrowSegments * 64);
+	if (m_closed == FALSE) {
+		p_model->m_groups->m_primitives->m_vertexCount += 8;
+	}
+	packet = p_model->m_groups->m_primitives;
+	packet->m_vertexBuffer = DecompThiscall(
+		&((const RendererMainDispatch*) g_displayRenderer->m_vtable)->m_createVertexBuffer,
+		g_displayRenderer,
+		0xb,
+		packet->m_vertexCount,
+		1,
+		1
+	);
+	LegoS32 vertex = 0;
+	if (m_closed == FALSE) {
+		AddStartArrow(&vertex);
+	}
+	LegoS32 segment;
+	for (segment = 0; segment < m_segmentCount - 1; segment++) {
+		AddSegmentArrows(&vertex, segment);
+	}
+	if (m_closed != FALSE) {
+		AddSegmentArrows(&vertex, m_segmentCount - 1);
+	}
+
+	packet = p_model->m_groups->m_primitives;
+	packet->m_indexBuffer = DecompThiscall(
+		&((const RendererMainDispatch*) g_displayRenderer->m_vtable)->m_createIndexBuffer,
+		g_displayRenderer,
+		0,
+		packet->m_primitiveCount * 3
+	);
+	packet = p_model->m_groups->m_primitives;
+	RendererIndexBuffer* indices = packet->m_indexBuffer;
+	if (DecompThiscall(
+			&((const RendererIndexBufferDispatch*) indices->m_vtable)->m_lock,
+			indices,
+			0,
+			packet->m_primitiveCount * 3,
+			1
+		) == 1) {
+		LegoS32 ribbons = arrowSegments * 8;
+		if (m_closed != FALSE) {
+			ribbons--;
+		}
+		LegoU16 triangles[12];
+		LegoU16 arrow = 0;
+		for (; arrow < ribbons; arrow++) {
+			LegoU16 first = arrow * 8;
+			triangles[0] = first + 2;
+			triangles[1] = first + 8;
+			triangles[2] = first + 6;
+			triangles[3] = first + 6;
+			triangles[4] = first + 8;
+			triangles[5] = first + 12;
+			triangles[6] = first + 3;
+			triangles[7] = first + 7;
+			triangles[8] = first + 9;
+			triangles[9] = first + 9;
+			triangles[10] = first + 7;
+			triangles[11] = first + 13;
+			AppendSplineModelIndices(p_model->m_groups->m_primitives->m_indexBuffer, triangles, sizeof(triangles));
+		}
+		if (m_closed != FALSE) {
+			LegoU16 last = arrow * 8;
+			triangles[0] = last + 2;
+			triangles[1] = 0;
+			triangles[2] = last + 6;
+			triangles[3] = last + 6;
+			triangles[4] = 0;
+			triangles[5] = 4;
+			triangles[6] = last + 3;
+			triangles[7] = last + 7;
+			triangles[8] = 1;
+			triangles[9] = 1;
+			triangles[10] = last + 7;
+			triangles[11] = 5;
+			AppendSplineModelIndices(p_model->m_groups->m_primitives->m_indexBuffer, triangles, sizeof(triangles));
+		}
+		indices = p_model->m_groups->m_primitives->m_indexBuffer;
+		DecompThiscallVoid(&((const RendererIndexBufferDispatch*) indices->m_vtable)->m_unlock, indices, 1, 1);
+	}
+
+	// Packet 1: the control point tangents. The slot has no texture (-1).
+	packet = &p_model->m_groups->m_primitives[1];
+	packet->m_material = g_splineArrowMaterial;
+	packet->m_unk0x14 = 0;
+	packet->m_slotCount = 0;
+	packet->m_coordinateSetCount = 1;
+	slot = packet->m_slotCount;
+	if (slot < 4) {
+		packet->m_slotCount = slot + 1;
+		ModelPrimitiveTextureSlot* stage = &packet->m_slots[slot];
+		stage->m_unk0x00 = 0;
+		stage->m_texture = -1;
+		stage->m_coordinateSet = 0;
+		stage->m_flags = 3;
+		packet->m_unk0x14 |= 1;
+	}
+	packet->m_primitiveCount = (LegoU16) m_segmentCount;
+	packet->m_vertexCount = (LegoU16) (m_segmentCount * 2);
+	RendererVertexBuffer* vertices = DecompThiscall(
+		&((const RendererMainDispatch*) g_displayRenderer->m_vtable)->m_createVertexBuffer,
+		g_displayRenderer,
+		0xb,
+		packet->m_vertexCount,
+		1,
+		0
+	);
+	packet->m_vertexBuffer = vertices;
+	const RendererVertexBufferDispatch* vertexDispatch = (const RendererVertexBufferDispatch*) vertices->m_vtable;
+	if (DecompThiscall(&vertexDispatch->m_lock, vertices, 0, 0, 1, 0) == 1) {
+		vertices = packet->m_vertexBuffer;
+		DecompThiscallVoid(&((const RendererVertexBufferDispatch*) vertices->m_vtable)->m_setCursor, vertices, 0);
+		for (LegoU16 point = 0; point < m_segmentCount; point++) {
+			const SplineSegment* controlPoint = &m_segments[point];
+			vertices = packet->m_vertexBuffer;
+			vertexDispatch = (const RendererVertexBufferDispatch*) vertices->m_vtable;
+			DecompThiscallVoid(&vertexDispatch->m_setCurrentPosition, vertices, &controlPoint->m_vector0x00);
+			Vector3 normal;
+			normal.m_x = 0.0f;
+			normal.m_y = 0.0f;
+			normal.m_z = 1.0f;
+			DecompThiscallVoid(&vertexDispatch->m_setCurrentNormal, vertices, &normal);
+			RendererTextureCoordinate coordinate;
+			coordinate.m_u = 0.0f;
+			coordinate.m_v = 0.0f;
+			DecompThiscallVoid(&vertexDispatch->m_setCurrentTextureCoordinate, vertices, 0, &coordinate);
+			DecompThiscallVoid(&vertexDispatch->m_advanceCursor, vertices);
+
+			controlPoint = &m_segments[point];
+			Vector3 tip;
+			tip.m_x = controlPoint->m_vector0x0c.m_x + controlPoint->m_vector0x00.m_x;
+			tip.m_y = controlPoint->m_vector0x0c.m_y + controlPoint->m_vector0x00.m_y;
+			tip.m_z = controlPoint->m_vector0x0c.m_z + controlPoint->m_vector0x00.m_z;
+			DecompThiscallVoid(&vertexDispatch->m_setCurrentPosition, vertices, &tip);
+			Vector3 tipNormal;
+			tipNormal.m_x = 0.0f;
+			tipNormal.m_y = 0.0f;
+			tipNormal.m_z = 1.0f;
+			DecompThiscallVoid(&vertexDispatch->m_setCurrentNormal, vertices, &tipNormal);
+			RendererTextureCoordinate tipCoordinate;
+			tipCoordinate.m_u = 0.0f;
+			tipCoordinate.m_v = 0.0f;
+			DecompThiscallVoid(&vertexDispatch->m_setCurrentTextureCoordinate, vertices, 0, &tipCoordinate);
+			DecompThiscallVoid(&vertexDispatch->m_advanceCursor, vertices);
+		}
+		vertices = packet->m_vertexBuffer;
+		DecompThiscallVoid(&((const RendererVertexBufferDispatch*) vertices->m_vtable)->m_unlock, vertices, 1);
+	}
+	indices = DecompThiscall(
+		&((const RendererMainDispatch*) g_displayRenderer->m_vtable)->m_createIndexBuffer,
+		g_displayRenderer,
+		3,
+		packet->m_primitiveCount * 2
+	);
+	packet->m_indexBuffer = indices;
+	if (DecompThiscall(&((const RendererIndexBufferDispatch*) indices->m_vtable)->m_lock, indices, 0, 0, 1) == 1) {
+		LegoU16 line[2];
+		LegoU16 first = 0;
+		for (LegoU16 point = 0; point < m_segmentCount; point++) {
+			line[0] = first;
+			line[1] = first + 1;
+			AppendSplineModelIndices(packet->m_indexBuffer, line, sizeof(line));
+			first += 2;
+		}
+		indices = packet->m_indexBuffer;
+		DecompThiscallVoid(&((const RendererIndexBufferDispatch*) indices->m_vtable)->m_unlock, indices, 1, 1);
+	}
+	*(LegoFloat*) &p_model->m_unk0x08 = 10000.0f;
 }

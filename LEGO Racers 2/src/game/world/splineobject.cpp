@@ -1,19 +1,32 @@
 #include "core/application/application.h"
+#include "core/debug/diagnostics.h"
+#include "core/strings/charbuffer128.h"
 #include "game/objects/gameobjectdispatch.h"
 #include "game/objects/gameobjectfactoryregistry.h"
-#include "math/mathhelpers.h"
+#include "game/objects/gameobjectmodelbinding.h"
 #include "game/world/editormodels.h"
+#include "math/mathhelpers.h"
 #include "math/spline.h"
 #include "memory/memoryheap.h"
+#include "render/core/renderer.h"
 
 #include <new.h>
 #include <string.h>
 
-__declspec(noreturn) void ReportUnfinishedFunction(LegoU32 p_address);
-
 // A curved path placed on a track ("cSpline", type 7): the object behind
 // SplinePath. Cameras, AI and moving scenery follow it by name. In
-// development mode it also shows its control points as diamond models.
+// development mode it also shows an editor model: arrows along the curve and
+// a line along each control point's tangent (SplinePath::MakeModel).
+
+// Filled by the static initialiser at 0x004d0c70 (not annotated: compiler
+// generated; roadmap step 4).
+// GLOBAL: LEGORACERS2 0x0067b7c8
+static CharBuffer128 g_splineControlPointModelPath(EDITOR_CONTROL_POINT_MODEL_PATH);
+
+// Retail reads these from 0x006e4e20 and 0x006e4e58, filled by static
+// initialisers of an unrecovered unit (0x004f4940, 0x004f4970).
+static const Vector3 g_splineDefaultPoint = {0.0f, 0.0f, 7.0f};
+static const Vector3 g_splineDefaultTangent = {0.0f, 1.0f, 0.0f};
 
 struct SplineTemplate {
 	GameObjectTemplate m_base; // 0x00
@@ -37,7 +50,7 @@ struct SplineObject : GameObject {
 	LegoS32 m_cachedSampleIndex;   // 0x70
 	undefined m_unk0x74[0x174 - 0x74];
 	SplineBasis* m_basis;          // 0x174
-	void* m_debugModel;            // 0x178, development mode only
+	ModelResource* m_editorModel;  // 0x178, development mode only
 
 	SplinePath* AsPath() { return (SplinePath*) this; }
 	void CopySegments(const SplineTemplate* p_template);
@@ -106,11 +119,19 @@ SplineObject::SplineObject(SplineTemplate* p_template) : GameObject(0x700, &p_te
 	m_cachedSampleIndex = -1;
 	m_cachedSegmentIndex = -1;
 	m_basisParameter = p_template->m_basisParameter;
-	m_debugModel = NULL;
+	m_editorModel = NULL;
 	m_vtable = &g_splineObjectDispatch;
 	SplineSegment* segments = (SplineSegment*) AllocateHeapMemory(m_segmentCount * sizeof(SplineSegment));
 	if (segments != NULL) {
-		memset(segments, 0, m_segmentCount * sizeof(SplineSegment));
+		// Each control point starts at retail's vectors 0x006e4e20 (0, 0, 7)
+		// and 0x006e4e58 (0, 1, 0); the template's points replace them below.
+		SplineSegment* segment = segments;
+		for (LegoS32 remaining = m_segmentCount - 1; remaining >= 0; remaining--) {
+			segment->m_vector0x00 = g_splineDefaultPoint;
+			segment->m_vector0x0c = g_splineDefaultTangent;
+			segment->m_flags = 0;
+			segment++;
+		}
 	}
 	m_segments = segments;
 	void* basisStorage = AllocateHeapMemory(0x88);
@@ -118,8 +139,27 @@ SplineObject::SplineObject(SplineTemplate* p_template) : GameObject(0x700, &p_te
 	CopySegments(p_template);
 	AsPath()->FUN_004d1a20();
 	if (GetApplication()->IsDevelopmentMode() != FALSE) {
-		// The control point diamonds ("1 meter white diamond.MD2") are editor-only.
-		ReportUnfinishedFunction(0x004d0c80);
+		// Editor model: bind the control point model, then replace it with
+		// the arrows and tangent lines built by SplinePath::MakeModel.
+		if (m_segmentCount < 2) {
+			ReportFatalError("Not enough control points");
+		}
+		LegoFloat position[3];
+		position[0] = 0.0f;
+		position[1] = 0.0f;
+		position[2] = 0.0f;
+		ConstructGameObjectModelBinding(
+			this,
+			NULL,
+			(const LegoU8*) g_splineControlPointModelPath.m_data,
+			position,
+			g_editorModelRotation,
+			1
+		);
+		void* storage = AllocateHeapMemory(sizeof(ModelResource));
+		m_editorModel = storage != NULL ? InitializeEditorModel((ModelResource*) storage) : NULL;
+		AsPath()->MakeModel(m_editorModel);
+		((GameObjectModelBinding*) m_unk0x48)->m_model = m_editorModel;
 	}
 }
 
@@ -150,7 +190,10 @@ SplineObject::~SplineObject()
 {
 	m_vtable = &g_splineObjectDispatch;
 	if (GetApplication()->IsDevelopmentMode() != FALSE && m_unk0x48 != NULL) {
-		ReportUnfinishedFunction(0x004d0ee0);
+		ReleaseGameObjectModelBindingResources((GameObjectModelBinding*) m_unk0x48, NULL);
+		DestroyGameObjectModelBindingForOwner(this, NULL);
+		g_displayRenderer->ReleaseAuxiliaryResource(g_splineArrowMaterial);
+		g_displayRenderer->ReleaseTextureResourceReference(g_splineArrowTexture, 1);
 	}
 	FreeHeapMemory(m_basis);
 	FreeHeapMemory(m_segments);
