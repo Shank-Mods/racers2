@@ -226,19 +226,32 @@ GameObject* __cdecl FindGameObjectByName(const LegoChar* p_name, LegoU32 p_unuse
 LegoU32 __fastcall IsGameObjectDevelopmentOnly(const LegoU32* p_flags, void*);
 LegoU32 __fastcall GetNpcTextManagerSize(GameObject*, void*);
 
-// Unit cube corners for the kill box debug mesh, filled by the static
-// initialiser at the start of the inventory entry 0x004b4f20.
+// Unit cube corners for the kill box debug mesh.
 // GLOBAL: LEGORACERS2 0x00679cc8
-Vector3 g_killBoxCorners[8] = {
-	{-1.0f, -1.0f, -1.0f},
-	{1.0f, -1.0f, -1.0f},
-	{1.0f, -1.0f, 1.0f},
-	{-1.0f, -1.0f, 1.0f},
-	{-1.0f, 1.0f, -1.0f},
-	{1.0f, 1.0f, -1.0f},
-	{1.0f, 1.0f, 1.0f},
-	{-1.0f, 1.0f, 1.0f},
+Vector3 g_killBoxCorners[8];
+
+// Retail 0x004b4f20 (a static initialiser, the start of that inventory entry).
+struct KillBoxCornersInitializer {
+	KillBoxCornersInitializer()
+	{
+		static const LegoFloat c_corners[8][3] = {
+			{-1.0f, -1.0f, -1.0f},
+			{1.0f, -1.0f, -1.0f},
+			{1.0f, -1.0f, 1.0f},
+			{-1.0f, -1.0f, 1.0f},
+			{-1.0f, 1.0f, -1.0f},
+			{1.0f, 1.0f, -1.0f},
+			{1.0f, 1.0f, 1.0f},
+			{-1.0f, 1.0f, 1.0f},
+		};
+		for (LegoS32 corner = 0; corner < 8; corner++) {
+			g_killBoxCorners[corner].m_x = c_corners[corner][0];
+			g_killBoxCorners[corner].m_y = c_corners[corner][1];
+			g_killBoxCorners[corner].m_z = c_corners[corner][2];
+		}
+	}
 };
+static KillBoxCornersInitializer g_killBoxCornersInitializer;
 
 // Two triangles per face of the corners above.
 // GLOBAL: LEGORACERS2 0x0054a14c

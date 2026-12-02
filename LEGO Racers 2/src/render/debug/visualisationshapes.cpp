@@ -12,6 +12,7 @@
 // transform helpers. Retail 0x00502d00 (2*pi static initialiser, stored at
 // 0x006fc188 and never read) is left out.
 
+// GLOBAL: LEGORACERS2 0x00537508
 static const LegoFloat c_vizPi = 3.14159274f;
 
 // Direct3D colour byte order.
