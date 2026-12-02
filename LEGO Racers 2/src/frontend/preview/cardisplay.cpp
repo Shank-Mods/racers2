@@ -566,15 +566,14 @@ static void __fastcall CarDisplayNameDraw(GameObject* p_object, void*)
 	binding->m_vtable->m_update(binding, NULL);
 }
 
-// Puts the brick back on show (PS2 cLegoBrickObject::Activate).
+// Puts the brick back on show (PS2 cLegoBrickObject::Activate): marks it in
+// use and picked out (state 0x30), with no bricks on top of it.
 // STUB: LEGORACERS2 0x00403d10
 void PrepareCarDisplayObject(GameObject* p_object)
 {
-	GameObjectModelBinding* binding = *(GameObjectModelBinding**) ((LegoU8*) p_object + 0x48);
-	if (binding != NULL) {
-		binding->m_unk0xDC = 0;
-		binding->m_flags |= 0x30;
-	}
+	CarDisplayNameObject* brick = (CarDisplayNameObject*) p_object;
+	brick->m_state |= 0x30;
+	brick->m_bricksAbove = 0;
 	if ((p_object->m_flags & 8) != 0) {
 		p_object->m_flags = (p_object->m_flags & ~8) | 0x02000000;
 	}

@@ -83,3 +83,18 @@ store into the session), then you are asked whether to keep it in the garage.
 What to look for: bricks land on studs and not inside each other, a brick that would
 float or stick out cannot be placed (error sound), wheels sit at the chassis corners,
 and the finished car shows complete (all bricks, chassis last) on the turntable.
+
+## Run in game (2026-12-02, main checkout after the merge)
+Key script `tools/fork/keys/brick-builder.keys` (no game args, 76 s): main menu BUILDER >
+CAR > world > help > chassis row (RETURN places the first chassis with its four wheels at
+the corners) > brick row > take a 2x4 plate > LEFT x3 > RETURN places it (fit 4) and the
+next plate of the same type follows (count x20 -> x18). Arrows move and numpad 4 turns
+the held brick (seen on screen), it is drawn see-through while held.
+- Fixed: `PrepareCarDisplayObject` (`0x00403d10`) wrote to a model binding at +0x48;
+  retail sets the brick's own state |= 0x30 and m_bricksAbove (+0xdc) = 0. Without the
+  "in use" bit `TakeSecondaryBrick` took the chassis again for every new brick, so the
+  count went down but no brick appeared.
+- Not checked yet: finishing the car (tick, garage question) because saving writes
+  `Game Data\Car Builder\saved.ccd` relative to the install folder (the working
+  directory), which must not be modified; ESC removal; numpad 2/8 picking; whether a
+  held brick dips to its landing height (it seems to hover at the top of the grid).
