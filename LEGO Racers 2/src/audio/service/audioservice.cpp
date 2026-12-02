@@ -386,6 +386,12 @@ AudioDeviceRecord* AudioService::FindListenerById(LegoU32 p_listenerId)
 	return NULL;
 }
 
+// STUB: LEGORACERS2 0x004b0f90
+LegoBool32 __fastcall HasAudioListeners(AudioService* p_service, void*)
+{
+	return p_service->m_listenerCount > 0;
+}
+
 // STUB: LEGORACERS2 0x004b0fa0
 AudioDeviceRecord* __fastcall ConstructAudioDeviceRecord(AudioDeviceRecord* p_record, void*)
 {

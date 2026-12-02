@@ -38,6 +38,7 @@ LegoBool32 __stdcall IsAudioPlaybackObjectActive(AudioPlaybackObjectView* p_obje
 LegoBool32 __stdcall StartAudioPlaybackObject(AudioPlaybackObjectView* p_object, LegoU32 p_loop);
 LegoBool32 __stdcall StopAudioPlaybackObject(AudioPlaybackObjectView* p_object);
 LegoBool32 __stdcall SetAudioPlaybackFrequency(AudioPlaybackObjectView* p_object, LegoS32 p_frequency);
+LegoBool32 __stdcall SetThreeDimensionalPlaybackFrequency(AudioPlaybackObjectView* p_object, LegoS32 p_frequency);
 LegoBool32 __stdcall ResetAudioPlaybackPosition(AudioPlaybackObjectView* p_object);
 
 struct AudioBackendStateView;
@@ -62,5 +63,9 @@ LegoBool32 InitializeDirectSoundOutput(
 	HWND p_window,
 	LegoBool32 p_mono
 );
+
+// DirectSound error reporting (directsounderror.cpp).
+const LegoChar* __cdecl GetDirectSoundErrorText(HRESULT p_result);
+void __cdecl ReportDirectSoundError(HRESULT p_result, const LegoChar* p_format, ...);
 
 #endif // LR2_AUDIOPROVIDER_H

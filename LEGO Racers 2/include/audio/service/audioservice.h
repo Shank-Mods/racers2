@@ -328,6 +328,7 @@ DECOMP_STATIC_ASSERT(offsetof(AudioService, m_mciOpenParameters) == 0x2484c);
 DECOMP_STATIC_ASSERT(offsetof(AudioService, m_usesDigitalAudio) == 0x2486c);
 
 AudioService* GetAudioService(LegoBool32 p_create);
+LegoBool32 __fastcall HasAudioListeners(AudioService* p_service, void* p_edx);
 void DestroyAudioService();
 LegoU32 __fastcall GetAudioServiceShutdownStatus(AudioService* p_service, void* p_edx);
 AudioSourceRecord* __fastcall ConstructAudioSourceRecord(AudioSourceRecord* p_record, void* p_edx);

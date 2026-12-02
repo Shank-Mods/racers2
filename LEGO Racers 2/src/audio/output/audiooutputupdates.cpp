@@ -1,4 +1,5 @@
 #include "audio/output/audioprovider.h"
+#include "audio/output/threedimensionalaudioprovider.h"
 #include "audio/service/audioservice.h"
 #include "audio/sources/audiochannelreload.h"
 #include "audio/streaming/audioframes.h"
@@ -9,6 +10,9 @@
 
 // GLOBAL: LEGORACERS2 0x006e47e8
 AudioService* g_threeDimensionalUpdateService;
+
+// GLOBAL: LEGORACERS2 0x006e47ec
+AudioService* g_listenerUpdateService;
 
 // GLOBAL: LEGORACERS2 0x006e47f4
 AudioService* g_stereoUpdateService;
@@ -228,6 +232,47 @@ static void __fastcall EnsureThreeDimensionalBuffer(AudioBackendStateView*, void
 			buffer->SetMinDistance(p_source->m_defaultFalloff, DS3D_IMMEDIATE);
 			buffer->SetMaxDistance(p_source->m_defaultRange, DS3D_IMMEDIATE);
 		}
+	}
+}
+
+// 3D provider slot 0x1c, called once per audio frame by AudioService::Update:
+// moves the DirectSound listener to the first audio listener's game object
+// (position, velocity and orientation) and commits the deferred 3D settings.
+// STUB: LEGORACERS2 0x004f03b0
+void __fastcall UpdateThreeDimensionalListener(AudioBackendStateView* p_provider, void*)
+{
+	if (g_listenerUpdateService == NULL) {
+		g_listenerUpdateService = GetAudioService(TRUE);
+	}
+	if (!HasAudioListeners(g_listenerUpdateService, NULL)) {
+		return;
+	}
+
+	AudioDeviceRecord* listener = &g_listenerUpdateService->m_devices[0];
+	Vector3 front;
+	GetAudioGameObjectPosition((GameObject*) listener->m_listenerId, &front);
+	IDirectSound3DListener* soundListener = ((ThreeDimensionalDirectSoundProvider*) p_provider)->m_listener;
+	if (soundListener == NULL) {
+		return;
+	}
+
+	soundListener->SetPosition(front.m_x, front.m_y, front.m_z, DS3D_DEFERRED);
+	CopyAudioSpatialWorldPosition((void*) listener->m_listenerId, &front);
+	soundListener = ((ThreeDimensionalDirectSoundProvider*) p_provider)->m_listener;
+	soundListener->SetVelocity(front.m_x, front.m_y, front.m_z, DS3D_DEFERRED);
+
+	// The basis columns are (right, up, forward); DirectSound takes forward then up.
+	Vector3 top;
+	Vector3 right;
+	CopyAudioSpatialBasis((void*) listener->m_listenerId, &right, &top, &front);
+	soundListener = ((ThreeDimensionalDirectSoundProvider*) p_provider)->m_listener;
+	soundListener->SetOrientation(front.m_x, front.m_y, front.m_z, top.m_x, top.m_y, top.m_z, DS3D_DEFERRED);
+
+	soundListener = ((ThreeDimensionalDirectSoundProvider*) p_provider)->m_listener;
+	HRESULT result = soundListener->CommitDeferredSettings();
+	if (result != DS_OK) {
+		ReportDirectSoundError(result, "DS3D Get3dbufint failed");
+		ReportFatalError("commit deferred failed");
 	}
 }
 
