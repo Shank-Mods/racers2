@@ -59,9 +59,11 @@ Status file for the Adventure-mode effort; update with every commit.
   goes on. Answering YES (LEFT, RETURN; key script
   `tools/fork/keys/adventure-sandy-yes.keys`, about 4000 s because
   `/autodrive` sometimes loses a race and it is replayed) fades out and
-  unloads the island. The first try then crashed in the fork's `/warp`
-  hook (stale player pointer, fixed in 7951ca91); what loads next is being
-  checked.
+  unloads the island. Twice the fork's `/warp` hook then read the freed
+  player and crashed (fixed in 9fcf72ce: the hook now only reads the player
+  in foyer states 1 and 9). What loads after YES is NOT seen yet: the third
+  run (16:00) lost the fireman race to `/autodrive` four times in a row and
+  was stopped before story 7.
 
 ## Fork test option `/warp` (not retail)
 
@@ -91,20 +93,21 @@ reaches `StorySession::RecordRaceResult` (`0x00411b10`), still a guard.
 
 ## Current step / next steps
 
-1. Confirm the policeman's scene and race (story 6 -> 7) with the
-   `adventure-sandy.keys` run (long; `/autodrive` sometimes loses). Then see
-   where the arrow points at story 7 (SelectFoyerInputTarget gives object
-   state `m_unk0x1dec` = 10 after the policeman) and what happens there
-   (Sparky's menu? the boss race on Sandy Bay track 5? the next world).
-2. Sparky's menu (`SPARKY FOYER.TXT`, `$sparkymenu`), yes/no (`0x00480060`),
-   bonus vortex on the island (drafted, untested), other worlds (starting a
-   race in another world now loads that world), boss races (`/race W
-   /track 5` works), credits (`/credits` works), saving. Saves go to
+1. See what happens after YES at Sparky (story 7): rerun
+   `adventure-sandy-yes.keys` (`--game-args "/warp /autodrive"`,
+   `--seconds 4000`; it takes 35-65 min because `/autodrive` often loses the
+   fireman race, which is then replayed). A faster route would help: make
+   `/autodrive` win more reliably in story races, or a faithful skip that
+   plays each challenge's win scene (F7 skips without them, so the next
+   challenger is not in place).
+2. Then: the Sandy Bay boss race / next world, Sparky's menu
+   (`SPARKY FOYER.TXT`, `$sparkymenu`), the bonus vortex on the island
+   (drafted, untested), saving. Saves go to
    `Documents\Games\LEGO Racers 2\Saved Games`: back up GameSave and LR2.cfg
    first (unchanged so far; backup in
    `C:\Users\lab2\Documents\Claude\LR2 Decomp\save-backup-adventure`).
-3. Speed-up idea: a `/adventure` option that skips the menus and builders,
-   or a faithful story skip that also plays the win scenes.
+3. The held brick in the brick builder still hovers at the top of the grid in
+   the 3D view (check against the original).
 
 ## Open problems
 
