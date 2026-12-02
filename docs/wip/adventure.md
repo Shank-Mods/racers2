@@ -48,7 +48,10 @@ Status file for the Adventure-mode effort; update with every commit.
   (`0x00480140`) passed the mobile and the spline to the spline linker in
   the wrong order, and `SetFoyerSceneActionParameters` (`0x004d7270`) set the
   target's flag bit 0 to the old bit XOR the result instead of the result.
-  Both fixed; rerun pending.
+  Both fixed (7bb8806). The rerun did not reach the policeman: `/autodrive`
+  lost the fireman race three times in a row (the lose scene plays and the
+  island comes back with story 5, so losing works). Next run: same script,
+  longer (`--seconds 2400`), or steer better.
 
 ## Fork test option `/warp` (not retail)
 
@@ -78,21 +81,20 @@ reaches `StorySession::RecordRaceResult` (`0x00411b10`), still a guard.
 
 ## Current step / next steps
 
-1. Win the postman race (story 4 -> 5), then fireman (5 -> 6) and
-   policeman (6 -> 7): extend `adventure-postrace.keys` with RETURN after each
-   race and F8/E pairs. A run takes over 10 minutes; check where the story
-   goes after step 7 (Sparky's menu, the boss race, the next world).
+1. Confirm the policeman's scene and race (story 6 -> 7) with the
+   `adventure-sandy.keys` run (long; `/autodrive` sometimes loses). Then see
+   where the arrow points at story 7 (SelectFoyerInputTarget gives object
+   state `m_unk0x1dec` = 10 after the policeman) and what happens there
+   (Sparky's menu? the boss race on Sandy Bay track 5? the next world).
 2. Sparky's menu (`SPARKY FOYER.TXT`, `$sparkymenu`), yes/no (`0x00480060`),
-   bonus vortex on the island (exits drafted by another agent, untested),
-   other worlds (starting a race in a world other than the first now loads
-   that world: FoyerManagerUpdate fix merged), boss races (drafted and run
-   with `/race W /track 5`), credits (drafted, `/credits` works), saving.
-   Saves go to `Documents\Games\LEGO Racers 2\Saved Games`: back up GameSave
-   and LR2.cfg first (unchanged so far; a backup is in
+   bonus vortex on the island (drafted, untested), other worlds (starting a
+   race in another world now loads that world), boss races (`/race W
+   /track 5` works), credits (`/credits` works), saving. Saves go to
+   `Documents\Games\LEGO Racers 2\Saved Games`: back up GameSave and LR2.cfg
+   first (unchanged so far; backup in
    `C:\Users\lab2\Documents\Claude\LR2 Decomp\save-backup-adventure`).
-3. Idea: a `/adventure` option that skips the menus and builders (saves
-   ~70 s per run), or a `/story N` option that sets the story step after the
-   island loads (saves the 100 s town hall scene and each race).
+3. Speed-up idea: a `/adventure` option that skips the menus and builders,
+   or a faithful story skip that also plays the win scenes.
 
 ## Open problems
 
