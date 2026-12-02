@@ -63,7 +63,6 @@ struct EffectFlareRequest {
 
 LegoS32 __fastcall AddEffectFlare(EffectFlares* p_flares, void*, const EffectFlareRequest* p_request); // 477170
                     // 477350
-void __fastcall WakeWeaponCollision(GameObject*, void*); // 481460, weaponclasses.cpp: attaches the collision proxy
 void* __fastcall SelectPauseTargetData(GameObject*, void*, LegoU32 p_mode); // 44a520, the racer's control edges
 
 void __fastcall SelectBloodhoundTarget(WeaponBloodhound*, void*, LegoU32);
@@ -272,7 +271,7 @@ LegoU32 __fastcall UpdateWeaponBloodhound(GameObject* p_object, void*, LegoFloat
 		state->m_rotation.FUN_004a4d30(&state->m_orientation.m_x);
 		weapon->m_phaseTime += p_elapsed;
 		if (weapon->m_phaseTime > g_bloodhoundLiftTime) {
-			WakeWeaponCollision(weapon, NULL);
+			((LegoWeapon*) weapon)->WakeWeaponCollision();
 			Vector3 zero;
 			zero.m_x = 0.0f;
 			zero.m_y = 0.0f;

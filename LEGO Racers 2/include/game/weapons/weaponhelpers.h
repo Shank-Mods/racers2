@@ -10,25 +10,6 @@
 
 #include <math.h>
 
-struct LegoRacer;
-
-// The fields every weapon class shares (PS2 LegoWeapon). A weapon is a foyer
-// model object: a GameObject with its physical state at +0x58.
-//   m_state  0 idle, 2 held by a racer, 3 asked to fire, 4 and above fired
-//            (classes use their own values from 4 on)
-//   m_owner  the racer the weapon was given to (slot +0x58's argument)
-struct LegoWeapon : GameObject {
-	PhysicalLifecycleState m_body; // 0x058
-	LegoS32 m_kind;                // 0x180
-	LegoS32 m_state;               // 0x184
-	LegoS32 m_phase;               // 0x188, per-class sub-state once fired
-	LegoFloat m_timer;             // 0x18c
-	LegoRacer* m_owner;            // 0x190
-};
-DECOMP_SIZE_ASSERT(LegoWeapon, 0x194);
-DECOMP_STATIC_ASSERT(offsetof(LegoWeapon, m_body) == 0x58);
-DECOMP_STATIC_ASSERT(offsetof(LegoWeapon, m_state) == 0x184);
-DECOMP_STATIC_ASSERT(offsetof(LegoWeapon, m_owner) == 0x190);
 
 // The weapon slots past the twenty GameObject slots (WeaponObjectDispatch).
 struct LegoWeaponDispatch {
@@ -57,7 +38,6 @@ inline void StopWeaponThroughTable(GameObject* p_weapon)
 LegoU32 __fastcall UpdateWeapon(GameObject*, void*, LegoFloat);   // 481470
 void __fastcall FireWeapon(GameObject*, void*, void*);            // 4814b0
 void __fastcall StopWeapon(GameObject*, void*);                   // 481500
-void __fastcall WakeWeaponCollision(GameObject*, void*);          // 481460
 void __fastcall CarDisplayModelRemove(GameObject*, void*);        // 4bcef0
 LegoFloat __fastcall GetFoyerSceneRandomUnit(GameFloatRandom*, void*); // 43bcb0
 

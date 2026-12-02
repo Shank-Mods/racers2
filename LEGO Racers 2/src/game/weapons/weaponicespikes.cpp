@@ -110,7 +110,7 @@ void __fastcall FireIceSpikes(GameObject* p_weapon, void*)
 		p_weapon->m_flags &= ~2;
 	}
 	spikes->m_body.m_parentValue = spikes->m_owner->m_unk0x60;
-	WakeWeaponCollision(p_weapon, NULL);
+	spikes->WakeWeaponCollision();
 }
 
 // Slot +0x60: the base stop, then flags 4, 8 (hidden) and 2.
@@ -316,7 +316,7 @@ void __fastcall ShatterIceSpikes(GameObject* p_weapon, void*)
 	WeaponIcespikes* spikes = (WeaponIcespikes*) p_weapon;
 	spikes->m_phase = e_icespikesShattered;
 	spikes->m_timer = 0.0f;
-	SleepWeaponCollision(p_weapon, NULL);
+	spikes->SleepWeaponCollision();
 	for (LegoS32 index = 0; index < 16; index++) {
 		IceSpikeShard* shard = &spikes->m_shards[index];
 		const Vector3* shape = g_icespikeShape[index];

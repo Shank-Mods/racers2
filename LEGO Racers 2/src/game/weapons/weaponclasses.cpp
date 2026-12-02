@@ -40,12 +40,12 @@ extern LegoU32 g_spriteSineTableInitialized;
 // The base weapon constructor. Retail builds the type word with the
 // constructor (0x00401410).
 // STUB: LEGORACERS2 0x004813c0
-GameObject* __fastcall ConstructWeapon(GameObject* p_weapon, void*, GameObjectTemplate* p_template)
+LegoWeapon* LegoWeapon::ConstructWeapon(GameObjectTemplate* p_template)
 {
-	ConstructFoyerModelRenderObject(p_weapon, NULL, e_gameObjectClass11, p_template);
-	WeaponField<LegoU32>(p_weapon, 0x184) = 0;
-	SetWeaponTables(p_weapon, &g_weaponBaseObjectDispatch, &g_weaponBaseLifecycleDispatch);
-	return p_weapon;
+	ConstructFoyerModelRenderObject(this, NULL, e_gameObjectClass11, p_template);
+	m_state = 0;
+	SetWeaponTables(this, &g_weaponBaseObjectDispatch, &g_weaponBaseLifecycleDispatch);
+	return this;
 }
 
 struct ModelShadowData;
@@ -74,14 +74,14 @@ void __fastcall InitializeWeapon(GameObject* p_weapon, void*)
 	if ((p_weapon->m_flags & 4) != 4) {
 		p_weapon->m_flags |= 4;
 	}
-	SleepWeaponCollision(p_weapon, NULL);
+	((LegoWeapon*) p_weapon)->SleepWeaponCollision();
 }
 
 // PS2 LegoWeapon::SleepWeaponCollision.
 // FUNCTION: LEGORACERS2 0x00481450
-void __fastcall SleepWeaponCollision(GameObject* p_weapon, void*)
+void LegoWeapon::SleepWeaponCollision()
 {
-	CollisionProxy* proxy = WeaponField<CollisionProxy*>(p_weapon, 0x60);
+	CollisionProxy* proxy = WeaponField<CollisionProxy*>(this, 0x60);
 	if (proxy != NULL) {
 		DetachCollisionProxy(proxy);
 	}
@@ -90,9 +90,9 @@ void __fastcall SleepWeaponCollision(GameObject* p_weapon, void*)
 // The reverse of SleepWeaponCollision: puts the weapon's collision proxy back
 // into the collision service. Used by fired weapons that hit things.
 // FUNCTION: LEGORACERS2 0x00481460
-void __fastcall WakeWeaponCollision(GameObject* p_weapon, void*)
+void LegoWeapon::WakeWeaponCollision()
 {
-	CollisionProxy* proxy = WeaponField<CollisionProxy*>(p_weapon, 0x60);
+	CollisionProxy* proxy = WeaponField<CollisionProxy*>(this, 0x60);
 	if (proxy != NULL) {
 		AttachCollisionProxy(proxy);
 	}
@@ -129,7 +129,7 @@ void __fastcall FireWeapon(GameObject* p_weapon, void*, void* p_owner)
 
 // Base slot +0x60: returns the weapon to idle, removes it from the active
 // list, sets flag 4 and removes its collision.
-// STUB: LEGORACERS2 0x00481500
+// FUNCTION: LEGORACERS2 0x00481500
 void __fastcall StopWeapon(GameObject* p_weapon, void*)
 {
 	void* owner = WeaponField<void*>(p_weapon, 0x190);
@@ -138,14 +138,14 @@ void __fastcall StopWeapon(GameObject* p_weapon, void*)
 	if ((p_weapon->m_flags & 4) != 4) {
 		p_weapon->m_flags |= 4;
 	}
-	SleepWeaponCollision(p_weapon, NULL);
+	((LegoWeapon*) p_weapon)->SleepWeaponCollision();
 }
 
 // STUB: LEGORACERS2 0x00481910
 GameObject* __fastcall ConstructWeapon0x4f0(void* p_storage, void*, GameObjectTemplate* p_template)
 {
 	GameObject* weapon = (GameObject*) p_storage;
-	ConstructWeapon(weapon, NULL, p_template);
+	((LegoWeapon*) weapon)->ConstructWeapon(p_template);
 	for (LegoS32 index = 0; index < 8; index++) {
 		WeaponField<LegoU32>(weapon, 0x1f8 + index * 0x58) = 0;
 		WeaponField<LegoU16>(weapon, 0x1f8 + index * 0x58 + 8) = 0;
@@ -259,7 +259,7 @@ void __fastcall InitializeWeaponBloodhound(GameObject* p_weapon, void*)
 GameObject* __fastcall ConstructWeaponCorkscrew(void* p_storage, void*, GameObjectTemplate* p_template)
 {
 	GameObject* weapon = (GameObject*) p_storage;
-	ConstructWeapon(weapon, NULL, p_template);
+	((LegoWeapon*) weapon)->ConstructWeapon(p_template);
 	ConstructWeaponQuads(weapon, 0x22c, 8);
 	SetWeaponTables(weapon, &g_weaponCorkscrewObjectDispatch, &g_weaponCorkscrewLifecycleDispatch);
 	WeaponField<LegoU32>(weapon, 0x180) = 4;
@@ -283,7 +283,7 @@ Vector3 g_icespikeShape[16][4];
 GameObject* __fastcall ConstructWeapon0x9f8(void* p_storage, void*, GameObjectTemplate* p_template)
 {
 	GameObject* weapon = (GameObject*) p_storage;
-	ConstructWeapon(weapon, NULL, p_template);
+	((LegoWeapon*) weapon)->ConstructWeapon(p_template);
 	for (LegoS32 index = 0; index < 0x10; index++) {
 		WeaponField<LegoU32>(weapon, 0x198 + index * 0x84) = 0;
 		WeaponField<LegoU16>(weapon, 0x198 + index * 0x84 + 8) = 0;
@@ -363,7 +363,7 @@ void __fastcall InitializeWeaponIcespikes(GameObject* p_weapon, void*)
 GameObject* __fastcall ConstructWeapon0x45a8(void* p_storage, void*, GameObjectTemplate* p_template)
 {
 	GameObject* weapon = (GameObject*) p_storage;
-	ConstructWeapon(weapon, NULL, p_template);
+	((LegoWeapon*) weapon)->ConstructWeapon(p_template);
 	ConstructWeaponQuads(weapon, 0x1dc, 0x70);
 	ConstructWeaponQuads(weapon, 0x331c, 0x2a);
 	SetWeaponTables(weapon, &g_weaponNemesisObjectDispatch, &g_weaponNemesisLifecycleDispatch);
@@ -512,7 +512,7 @@ void __fastcall InitializeWeaponNemesis(GameObject* p_weapon, void*)
 GameObject* __fastcall ConstructWeapon0x220(void* p_storage, void*, GameObjectTemplate* p_template)
 {
 	GameObject* weapon = (GameObject*) p_storage;
-	ConstructWeapon(weapon, NULL, p_template);
+	((LegoWeapon*) weapon)->ConstructWeapon(p_template);
 	WeaponField<LegoU32>(weapon, 0x198) = 2;
 	WeaponField<LegoU16>(weapon, 0x1a0) = 0;
 	SetWeaponTables(weapon, &g_weaponOilslickObjectDispatch, &g_weaponOilslickLifecycleDispatch);
@@ -595,7 +595,7 @@ void __fastcall InitializeWeaponOilslick(GameObject* p_weapon, void*)
 GameObject* __fastcall ConstructWeaponShockwave(void* p_storage, void*, GameObjectTemplate* p_template)
 {
 	GameObject* weapon = (GameObject*) p_storage;
-	ConstructWeapon(weapon, NULL, p_template);
+	((LegoWeapon*) weapon)->ConstructWeapon(p_template);
 	WeaponField<LegoS32>(weapon, 0x584) = -1;
 	WeaponField<LegoU32>(weapon, 0x580) = 0;
 	WeaponField<const void*>(weapon, 0x194) = &g_shockwaveSnowCloudDispatch;
@@ -823,7 +823,7 @@ void ShockwaveRing::FillVertices(
 GameObject* __fastcall ConstructWeaponSlizer(void* p_storage, void*, GameObjectTemplate* p_template)
 {
 	GameObject* weapon = (GameObject*) p_storage;
-	ConstructWeapon(weapon, NULL, p_template);
+	((LegoWeapon*) weapon)->ConstructWeapon(p_template);
 	ConstructWeaponQuads(weapon, 0x10a4, 0x40);
 	SetWeaponTables(weapon, &g_weaponSlizerObjectDispatch, &g_weaponSlizerLifecycleDispatch);
 	WeaponField<LegoU32>(weapon, 0x180) = 5;
@@ -835,7 +835,7 @@ GameObject* __fastcall ConstructWeaponSlizer(void* p_storage, void*, GameObjectT
 GameObject* __fastcall ConstructWeapon0x1b0(void* p_storage, void*, GameObjectTemplate* p_template)
 {
 	GameObject* weapon = (GameObject*) p_storage;
-	ConstructWeapon(weapon, NULL, p_template);
+	((LegoWeapon*) weapon)->ConstructWeapon(p_template);
 	SetWeaponTables(weapon, &g_weaponStealthObjectDispatch, &g_weaponStealthLifecycleDispatch);
 	WeaponField<LegoU32>(weapon, 0x180) = 7;
 	return weapon;
@@ -897,7 +897,7 @@ void __fastcall InitializeWeaponStealth(GameObject* p_weapon, void*)
 GameObject* __fastcall ConstructWeapon0x258(void* p_storage, void*, GameObjectTemplate* p_template)
 {
 	GameObject* weapon = (GameObject*) p_storage;
-	ConstructWeapon(weapon, NULL, p_template);
+	((LegoWeapon*) weapon)->ConstructWeapon(p_template);
 	SetWeaponTables(weapon, &g_weaponThunderBallObjectDispatch, &g_weaponThunderBallLifecycleDispatch);
 	return weapon;
 }
