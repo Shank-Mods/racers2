@@ -100,7 +100,7 @@ void GameManager::RenderFrame(LegoFloat p_frameDelta)
 				firstRenderableType3 = (LegoU32) index;
 			}
 
-			PrepareGameObjectForRendering(object, NULL);
+			DecompThiscallFunctionVoid(&PrepareGameObjectForRendering, object);
 			if (*(LegoU32*) ((LegoU8*) object + 0x1cc) != 0) {
 				ClearRendererLookupTables(renderer);
 				for (LegoS32 objectIndex = 0; objectIndex < g_gameObjectCount; ++objectIndex) {
@@ -110,7 +110,7 @@ void GameManager::RenderFrame(LegoFloat p_frameDelta)
 						break;
 					}
 					if (type == 2) {
-						ForwardPositionToChildGeometry(secondary, NULL, (const LegoFloat*) ((LegoU8*) object + 0x188));
+						DecompThiscallFunctionVoid(&ForwardPositionToChildGeometry, secondary, (const LegoFloat*) ((LegoU8*) object + 0x188));
 					}
 				}
 				LegoS32 secondaryPassStart = 0;
@@ -257,7 +257,7 @@ void GameManager::RenderFrame(LegoFloat p_frameDelta)
 					break;
 				}
 				if (*(LegoU32*) ((LegoU8*) object + 0x1c0) != 0 && (object->m_flags & 1) == 0) {
-					PrepareGameObjectForRendering(object, NULL);
+					DecompThiscallFunctionVoid(&PrepareGameObjectForRendering, object);
 					if (*(LegoS32*) ((LegoU8*) object + 0x1c8) != -1) {
 						g_globalOverlayManager.RenderGlobalOverlayPass(1);
 					}

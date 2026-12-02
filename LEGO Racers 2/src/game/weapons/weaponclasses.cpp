@@ -67,10 +67,10 @@ LegoFloat g_weapon0x4f0Sine8;
 
 // Shared weapon setup: the model object's setup, then idle state, flag 4 and
 // no collision. PS2 LegoWeapon::InitialiseObject.
-// STUB: LEGORACERS2 0x00481410
+// FUNCTION: LEGORACERS2 0x00481410
 void __fastcall InitializeWeapon(GameObject* p_weapon, void*)
 {
-	InitializeFoyerModelRenderObject(p_weapon, NULL);
+	DecompThiscallFunctionVoid(&InitializeFoyerModelRenderObject, p_weapon);
 	WeaponField<LegoU32>(p_weapon, 0x184) = 0;
 	WeaponField<LegoU32>(p_weapon, 0x190) = 0;
 	if ((p_weapon->m_flags & 4) != 4) {
@@ -213,12 +213,12 @@ void __fastcall InitializeWeaponBloodhound(GameObject* p_weapon, void*)
 		}
 	}
 
-	InitializeWeapon(p_weapon, NULL);
+	DecompThiscallFunctionVoid(&InitializeWeapon, p_weapon);
 	if (created == 1) {
 		GameObjectModelBinding* binding = (GameObjectModelBinding*) p_weapon->m_unk0x48;
 		binding->ReleaseCharacterVisualModelBinding(created, 0, 0);
 		ModelResource* model = (ModelResource*) ((GameObjectModelBinding*) p_weapon->m_unk0x48)->m_model;
-		ConfigureCharacterShadowBounds((ModelShadowData*) model->m_unk0x28, NULL, model->m_bounds, 1.3f, 1.3f);
+		DecompThiscallFunctionVoid(&ConfigureCharacterShadowBounds, (ModelShadowData*) model->m_unk0x28, model->m_bounds, 1.3f, 1.3f);
 	}
 	if ((p_weapon->m_flags & 8) != 8) {
 		p_weapon->m_flags |= 8;
@@ -355,7 +355,7 @@ void __fastcall InitializeWeaponIcespikes(GameObject* p_weapon, void*)
 			}
 		}
 	}
-	InitializeWeapon(p_weapon, NULL);
+	DecompThiscallFunctionVoid(&InitializeWeapon, p_weapon);
 	if ((p_weapon->m_flags & 8) != 8) {
 		p_weapon->m_flags |= 8;
 	}
@@ -468,7 +468,7 @@ void __fastcall InitializeWeaponNemesis(GameObject* p_weapon, void*)
 		}
 	}
 
-	InitializeWeapon(p_weapon, NULL);
+	DecompThiscallFunctionVoid(&InitializeWeapon, p_weapon);
 	if ((p_weapon->m_flags & 8) != 8) {
 		p_weapon->m_flags |= 8;
 	}
@@ -596,7 +596,7 @@ void __fastcall InitializeWeaponOilslick(GameObject* p_weapon, void*)
 			1
 		);
 	}
-	InitializeWeapon(p_weapon, NULL);
+	DecompThiscallFunctionVoid(&InitializeWeapon, p_weapon);
 	ExplosionQuad* quad = &WeaponField<ExplosionQuad>(p_weapon, 0x198);
 	quad->m_corners[0].m_u = 0.0f;
 	quad->m_texture = WeaponField<LegoS32>(p_weapon, 0x194);

@@ -1275,9 +1275,9 @@ void RaceManager::EndRace(LegoU32 p_destroyTrack)
 		credits->m_count = 0;
 	}
 	GetGameRandomState()->m_unk0x48 = 0;
-	ResetFoyerSceneStateObjects((GameObject*) g_gameController.m_unk0x88, NULL);
+	DecompThiscallFunctionVoid(&ResetFoyerSceneStateObjects, (GameObject*) g_gameController.m_unk0x88);
 	m_checkPoints->Restart();
-	ResetStartOfRace(m_startOfRace, NULL);
+	DecompThiscallFunctionVoid(&ResetStartOfRace, m_startOfRace);
 	if (g_gameControllerSession->m_unk0x00 == 2) {
 		g_controllerRecordingService->m_vtable->m_clearOrSetMode(g_controllerRecordingService, NULL, 0);
 	}
@@ -1285,7 +1285,7 @@ void RaceManager::EndRace(LegoU32 p_destroyTrack)
 	for (index = 0; index < GetRaceRacerCount(); index++) {
 		RaceRacer* racer = GetRaceRacer(index);
 		DecompThiscallVoid(&((const RaceRacerDispatch*) racer->m_vtable)->m_enterCar, racer);
-		ApplyFoyerSceneStateMode(GetRaceRacer(index), NULL, 1);
+		DecompThiscallFunctionVoid(&ApplyFoyerSceneStateMode, GetRaceRacer(index), 1);
 	}
 	m_state = 10;
 	((WeaponsManager*) g_gameController.m_weaponsManager)->DeactivateAllWeapons();
@@ -1294,7 +1294,7 @@ void RaceManager::EndRace(LegoU32 p_destroyTrack)
 	if (p_destroyTrack != 0) {
 		g_gameController.DestroyTrack();
 	}
-	StopControllerCdTrack(&g_gameController, NULL);
+	DecompThiscallFunctionVoid(&StopControllerCdTrack, &g_gameController);
 }
 
 // PS2 RaceManager::RestartRace. p_replay replays the recorded controls.
@@ -1313,7 +1313,7 @@ void __fastcall RestartSecondaryRace(void* p_race, void*, LegoU32 p_replay)
 // count unless it is -1; the same mode and track only restart the race,
 // otherwise the race ends, the track is unloaded and the game controller
 // goes back to state 2 to load the new one.
-// STUB: LEGORACERS2 0x0040e870
+// FUNCTION: LEGORACERS2 0x0040e870
 void __fastcall StartSecondarySessionRace(void* p_race, void*, LegoU32 p_mode, LegoU32 p_track, LegoU32 p_laps)
 {
 	if (p_laps != 0xffffffff) {
@@ -1321,7 +1321,7 @@ void __fastcall StartSecondarySessionRace(void* p_race, void*, LegoU32 p_mode, L
 	}
 	if ((LegoS32) p_mode == g_gameControllerSession->m_selectedMode &&
 		(LegoS32) p_track == g_gameControllerSession->m_track) {
-		RestartSecondaryRace(p_race, NULL, 0);
+		DecompThiscallFunctionVoid(&RestartSecondaryRace, p_race, 0);
 		return;
 	}
 	((RaceManager*) p_race)->EndRace(1);
@@ -1397,7 +1397,7 @@ FoyerSceneResourceView* RaceManager::GetEndOfRaceScript(LegoU32 p_won)
 // Whether the boss scene may play: always outside the story; in world 0 only
 // until the track is completed; elsewhere not for a fifth track whose mode
 // is already selected (world 4 excepted).
-// STUB: LEGORACERS2 0x0040ea20
+// FUNCTION: LEGORACERS2 0x0040ea20
 LegoU32 RaceManager::IsBossSceneAllowed()
 {
 	GameControllerSession* session = g_gameControllerSession;
@@ -1408,7 +1408,7 @@ LegoU32 RaceManager::IsBossSceneAllowed()
 	if (session->m_selectedMode == 0) {
 		return IsFoyerTrackProgressSet((const LegoU32*) &story->m_unk0x1df4, NULL, 0, session->m_track) == 0;
 	}
-	if (session->m_track == 5 && IsFoyerModeSelected(story, NULL, session->m_selectedMode) != 0 &&
+	if (session->m_track == 5 && DecompThiscallFunction(&IsFoyerModeSelected, story, session->m_selectedMode) != 0 &&
 		g_gameControllerSession->m_selectedMode != 4) {
 		return 0;
 	}
@@ -1424,7 +1424,7 @@ void RaceManager::StopRacersAndWeapons()
 	for (index = 0; index < GetRaceRacerCount(); index++) {
 		RaceRacer* racer = GetRaceRacer(index);
 		DecompThiscallVoid(&((const RaceRacerDispatch*) racer->m_vtable)->m_repair, racer);
-		ApplyFoyerSceneStateMode(racer, NULL, 1);
+		DecompThiscallFunctionVoid(&ApplyFoyerSceneStateMode, racer, 1);
 		Vector3 zero;
 		zero.m_x = 0.0f;
 		zero.m_y = 0.0f;
@@ -1435,14 +1435,14 @@ void RaceManager::StopRacersAndWeapons()
 
 // PS2 RaceManager::SetCinematicsEnabled: the camera director's first
 // viewport, and the second in a two-player session.
-// STUB: LEGORACERS2 0x0040eb00
+// FUNCTION: LEGORACERS2 0x0040eb00
 void RaceManager::SetCinematicsEnabled(LegoU32 p_enabled)
 {
 	LegoU32 enabled = p_enabled != 0;
 	void* director = GetControllerTaskManager();
-	SetControllerTaskActionStatus(director, NULL, 0, enabled);
+	DecompThiscallFunctionVoid(&SetControllerTaskActionStatus, director, 0, enabled);
 	if (g_gameControllerSession->m_unk0x00 == 1) {
-		SetControllerTaskActionStatus(director, NULL, 1, enabled);
+		DecompThiscallFunctionVoid(&SetControllerTaskActionStatus, director, 1, enabled);
 	}
 }
 
@@ -1874,7 +1874,7 @@ void StartLightsManager::Begin(LegoU32 p_countdown)
 	m_currentLight = 0;
 	m_lightTimer = 0.8f;
 	DecompThiscallVoid(&m_listenerVtable->m_allocateParticles, &m_listenerVtable);
-	PlaceStartLightParticles(&m_listenerVtable, NULL);
+	DecompThiscallFunctionVoid(&PlaceStartLightParticles, &m_listenerVtable);
 }
 
 // Plays a countdown sound from the start.
@@ -2338,11 +2338,11 @@ FoyerSceneResourceView* StartOfRace::GetStartScript()
 
 // Wakes the racer's AI object for the countdown (its slot +0x5c). PS2
 // LegoRacer::StartSequenceInitiated.
-// STUB: LEGORACERS2 0x00449730
+// FUNCTION: LEGORACERS2 0x00449730
 void __fastcall NotifyRacerStartSequence(GameObject* p_racer, void*)
 {
 	RaceRacer* racer = (RaceRacer*) p_racer;
-	GameObject* ai = GetAISupervisorObject(racer->m_aiSupervisor, NULL, racer->m_mobile);
+	GameObject* ai = DecompThiscallFunction(&GetAISupervisorObject, racer->m_aiSupervisor, racer->m_mobile);
 	typedef void(__fastcall * Action)(GameObject*, void*);
 	DecompThiscallVoid((const Action*) ((const LegoU8*) ai->m_vtable + 0x5c), ai);
 }

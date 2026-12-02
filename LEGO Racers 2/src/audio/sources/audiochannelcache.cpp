@@ -50,7 +50,7 @@ AudioChannelRecord* AudioService::FindOrCreateAudioChannel(const LegoChar* p_pat
 		return NULL;
 	}
 	// LoadAudioChannelFile copies the name into the record.
-	if (!LoadAudioChannelFile(channel, NULL, normalizedPath)) {
+	if (!DecompThiscallFunction(&LoadAudioChannelFile, channel, normalizedPath)) {
 		channel->DestroyAudioChannelRecordResources();
 		return NULL;
 	}

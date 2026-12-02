@@ -153,7 +153,7 @@ static LegoU32 __fastcall UpdateBattleManager(GameObject* p_object, void*, LegoU
 		LegoS32 index;
 		for (index = 0; index < GetBattleRacerCount(); index++, record++) {
 			g_gameController.SetRacerInputRecorded(GetBattleRacer(index), 1);
-			ApplyFoyerSceneStateMode(GetBattleRacer(index), NULL, 1);
+			DecompThiscallFunctionVoid(&ApplyFoyerSceneStateMode, GetBattleRacer(index), 1);
 			record->m_score = 100.0f;
 			record->m_knockedOut = 0;
 			record->m_place = 1;
@@ -162,7 +162,7 @@ static LegoU32 __fastcall UpdateBattleManager(GameObject* p_object, void*, LegoU
 		for (index = 0; index < GetBattleRacerCount(); index++) {
 			RaceRacer* racer = GetBattleRacer(index);
 			if (racer->m_control == 1) {
-				PrepareFoyerSceneSelection(g_gameController.m_unk0x88, NULL, racer);
+				DecompThiscallFunctionVoid(&PrepareFoyerSceneSelection, g_gameController.m_unk0x88, racer);
 			}
 		}
 		AudioService* audio = GetAudioService(TRUE);
@@ -171,7 +171,7 @@ static LegoU32 __fastcall UpdateBattleManager(GameObject* p_object, void*, LegoU
 		manager->m_state = 1;
 		manager->m_elapsed = 0.0f;
 		ShowBattleMessage(0x153, 0.5f);
-		StartControllerMusic(&g_gameController, NULL, 1, 1);
+		DecompThiscallFunctionVoid(&StartControllerMusic, &g_gameController, 1, 1);
 		GetInitializedSimulationScheduler()->Reset(0);
 		return 1;
 	}
@@ -186,10 +186,10 @@ static LegoU32 __fastcall UpdateBattleManager(GameObject* p_object, void*, LegoU
 		manager->m_state = 2;
 		LegoS32 index;
 		for (index = 0; index < GetBattleRacerCount(); index++) {
-			ApplyFoyerSceneStateMode(GetBattleRacer(index), NULL, 0);
+			DecompThiscallFunctionVoid(&ApplyFoyerSceneStateMode, GetBattleRacer(index), 0);
 			ShowBattleMessage(0x154, 0.5f);
 		}
-		StartControllerMusic(&g_gameController, NULL, 1, 2);
+		DecompThiscallFunctionVoid(&StartControllerMusic, &g_gameController, 1, 2);
 		g_inputService->m_vtable->poll(g_inputService, NULL, 1);
 		return 1;
 	}
@@ -198,7 +198,7 @@ static LegoU32 __fastcall UpdateBattleManager(GameObject* p_object, void*, LegoU
 		if (elapsed >= 1.0f) {
 			manager->m_elapsed = 0.0f;
 			manager->m_state = 3;
-			ReleaseSecondaryObject8c(GetBattleMessageBox(), NULL);
+			DecompThiscallFunctionVoid(&ReleaseSecondaryObject8c, GetBattleMessageBox());
 		}
 		// fall through
 	case 3: {
@@ -215,7 +215,7 @@ static LegoU32 __fastcall UpdateBattleManager(GameObject* p_object, void*, LegoU
 				record->m_knockedOut = 1;
 				record->m_score = manager->m_nextKnockoutScore;
 				manager->m_nextKnockoutScore += 100.0f;
-				SetNetworkRacerState(GetBattleRacer(index), NULL, 2);
+				DecompThiscallFunctionVoid(&SetNetworkRacerState, GetBattleRacer(index), 2);
 				g_gameController.SetRacerInputRecorded(GetBattleRacer(index), 0);
 				NetworkAppLayer* network = GetBattleNetwork();
 				if ((network->m_sessionState >= 7 && network->m_sessionState < 10) ||
@@ -235,7 +235,7 @@ static LegoU32 __fastcall UpdateBattleManager(GameObject* p_object, void*, LegoU
 		record = manager->m_racers;
 		for (index = 0; index < GetBattleRacerCount(); index++, record++) {
 			if (record->m_knockedOut == 0) {
-				SetNetworkRacerState(GetBattleRacer(index), NULL, 2);
+				DecompThiscallFunctionVoid(&SetNetworkRacerState, GetBattleRacer(index), 2);
 				g_gameController.SetRacerInputRecorded(GetBattleRacer(index), 0);
 			}
 		}
@@ -290,16 +290,16 @@ static LegoU32 __fastcall UpdateBattleManager(GameObject* p_object, void*, LegoU
 		return 1;
 	case 6: {
 		// Any button: the results menu.
-		if (IsAnyPlayerButtonPressed(manager, NULL, 0xffffffff) == 0) {
+		if (DecompThiscallFunction(&IsAnyPlayerButtonPressed, manager, 0xffffffff) == 0) {
 			break;
 		}
-		ReleaseSecondaryObject8c(GetBattleMessageBox(), NULL);
-		ResetFoyerSceneStateObjects((GameObject*) g_gameController.m_unk0x88, NULL);
-		EnterSecondaryManagerMode(g_gameController.m_secondaryManager, NULL, 0x29);
+		DecompThiscallFunctionVoid(&ReleaseSecondaryObject8c, GetBattleMessageBox());
+		DecompThiscallFunctionVoid(&ResetFoyerSceneStateObjects, (GameObject*) g_gameController.m_unk0x88);
+		DecompThiscallFunctionVoid(&EnterSecondaryManagerMode, g_gameController.m_secondaryManager, 0x29);
 		manager->m_state = 7;
 		LegoS32 index;
 		for (index = 0; index < GetBattleRacerCount(); index++) {
-			ApplyFoyerSceneStateMode(GetBattleRacer(index), NULL, 1);
+			DecompThiscallFunctionVoid(&ApplyFoyerSceneStateMode, GetBattleRacer(index), 1);
 		}
 		break;
 	}
@@ -366,8 +366,8 @@ GameObject* __fastcall FindBattleOpponent(GameObject*, void*, GameObject* p_race
 // STUB: LEGORACERS2 0x00406880
 void BattleManager::EndBattle(LegoU32 p_destroyTrack)
 {
-	ReleaseSecondaryObject8c(GetBattleMessageBox(), NULL);
-	ResetFoyerSceneStateObjects((GameObject*) g_gameController.m_unk0x88, NULL);
+	DecompThiscallFunctionVoid(&ReleaseSecondaryObject8c, GetBattleMessageBox());
+	DecompThiscallFunctionVoid(&ResetFoyerSceneStateObjects, (GameObject*) g_gameController.m_unk0x88);
 	if (g_gameControllerSession->m_unk0x00 == 2) {
 		g_controllerRecordingService->m_vtable->m_clearOrSetMode(g_controllerRecordingService, NULL, 0);
 	}
@@ -375,14 +375,14 @@ void BattleManager::EndBattle(LegoU32 p_destroyTrack)
 	for (index = 0; index < GetBattleRacerCount(); index++) {
 		RaceRacer* racer = GetBattleRacer(index);
 		DecompThiscallVoid(&((const RaceRacerDispatch*) racer->m_vtable)->m_enterCar, racer);
-		ApplyFoyerSceneStateMode(GetBattleRacer(index), NULL, 1);
+		DecompThiscallFunctionVoid(&ApplyFoyerSceneStateMode, GetBattleRacer(index), 1);
 	}
 	m_state = 8;
 	((WeaponsManager*) g_gameController.m_weaponsManager)->DeactivateAllWeapons();
 	if (p_destroyTrack != 0) {
 		g_gameController.DestroyTrack();
 	}
-	StopControllerCdTrack(&g_gameController, NULL);
+	DecompThiscallFunctionVoid(&StopControllerCdTrack, &g_gameController);
 }
 
 // The menu's "restart": end the battle, keep the track, set up again, and

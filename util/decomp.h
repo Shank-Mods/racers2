@@ -178,4 +178,111 @@ inline R DecompThiscallTable(
 	return (DECOMP_THISCALL_OBJECT(p_object)->*(*(const Method*) &(p_table->*p_slot)))((A1) p_a1, (A2) p_a2, (A3) p_a3);
 }
 
+// Call a dispatch-table function directly with thiscall semantics: the object
+// travels in ECX and EDX is left untouched. Retail calls such functions as
+// members, while the project's tables need them as __fastcall bridges, and a
+// direct call of the bridge emits an "xor edx, edx" for the unused parameter.
+// VC6 resolves the constant pointer to a plain "call function". Usage:
+// DecompThiscallFunction(&Function, object, args...), or
+// DecompThiscallFunctionVoid(...) for functions that return void. The object
+// converts implicitly to the function's first parameter type.
+template <class O, class P>
+inline void DecompThiscallFunctionVoid(void(__fastcall* p_function)(O, void*), P p_object)
+{
+	O object = p_object;
+	typedef void (DecompThiscallTarget::*Method)();
+	(DECOMP_THISCALL_OBJECT(object)->*(*(const Method*) &p_function))();
+}
+template <class R, class O, class P>
+inline R DecompThiscallFunction(R(__fastcall* p_function)(O, void*), P p_object)
+{
+	O object = p_object;
+	typedef R (DecompThiscallTarget::*Method)();
+	return (DECOMP_THISCALL_OBJECT(object)->*(*(const Method*) &p_function))();
+}
+template <class O, class P, class A1, class B1>
+inline void DecompThiscallFunctionVoid(void(__fastcall* p_function)(O, void*, A1), P p_object, B1 p_a1)
+{
+	O object = p_object;
+	typedef void (DecompThiscallTarget::*Method)(A1);
+	(DECOMP_THISCALL_OBJECT(object)->*(*(const Method*) &p_function))((A1) p_a1);
+}
+template <class R, class O, class P, class A1, class B1>
+inline R DecompThiscallFunction(R(__fastcall* p_function)(O, void*, A1), P p_object, B1 p_a1)
+{
+	O object = p_object;
+	typedef R (DecompThiscallTarget::*Method)(A1);
+	return (DECOMP_THISCALL_OBJECT(object)->*(*(const Method*) &p_function))((A1) p_a1);
+}
+template <class O, class P, class A1, class A2, class B1, class B2>
+inline void DecompThiscallFunctionVoid(void(__fastcall* p_function)(O, void*, A1, A2), P p_object, B1 p_a1, B2 p_a2)
+{
+	O object = p_object;
+	typedef void (DecompThiscallTarget::*Method)(A1, A2);
+	(DECOMP_THISCALL_OBJECT(object)->*(*(const Method*) &p_function))((A1) p_a1, (A2) p_a2);
+}
+template <class R, class O, class P, class A1, class A2, class B1, class B2>
+inline R DecompThiscallFunction(R(__fastcall* p_function)(O, void*, A1, A2), P p_object, B1 p_a1, B2 p_a2)
+{
+	O object = p_object;
+	typedef R (DecompThiscallTarget::*Method)(A1, A2);
+	return (DECOMP_THISCALL_OBJECT(object)->*(*(const Method*) &p_function))((A1) p_a1, (A2) p_a2);
+}
+template <class O, class P, class A1, class A2, class A3, class B1, class B2, class B3>
+inline void DecompThiscallFunctionVoid(void(__fastcall* p_function)(O, void*, A1, A2, A3), P p_object, B1 p_a1, B2 p_a2, B3 p_a3)
+{
+	O object = p_object;
+	typedef void (DecompThiscallTarget::*Method)(A1, A2, A3);
+	(DECOMP_THISCALL_OBJECT(object)->*(*(const Method*) &p_function))((A1) p_a1, (A2) p_a2, (A3) p_a3);
+}
+template <class R, class O, class P, class A1, class A2, class A3, class B1, class B2, class B3>
+inline R DecompThiscallFunction(R(__fastcall* p_function)(O, void*, A1, A2, A3), P p_object, B1 p_a1, B2 p_a2, B3 p_a3)
+{
+	O object = p_object;
+	typedef R (DecompThiscallTarget::*Method)(A1, A2, A3);
+	return (DECOMP_THISCALL_OBJECT(object)->*(*(const Method*) &p_function))((A1) p_a1, (A2) p_a2, (A3) p_a3);
+}
+template <class O, class P, class A1, class A2, class A3, class A4, class B1, class B2, class B3, class B4>
+inline void DecompThiscallFunctionVoid(void(__fastcall* p_function)(O, void*, A1, A2, A3, A4), P p_object, B1 p_a1, B2 p_a2, B3 p_a3, B4 p_a4)
+{
+	O object = p_object;
+	typedef void (DecompThiscallTarget::*Method)(A1, A2, A3, A4);
+	(DECOMP_THISCALL_OBJECT(object)->*(*(const Method*) &p_function))((A1) p_a1, (A2) p_a2, (A3) p_a3, (A4) p_a4);
+}
+template <class R, class O, class P, class A1, class A2, class A3, class A4, class B1, class B2, class B3, class B4>
+inline R DecompThiscallFunction(R(__fastcall* p_function)(O, void*, A1, A2, A3, A4), P p_object, B1 p_a1, B2 p_a2, B3 p_a3, B4 p_a4)
+{
+	O object = p_object;
+	typedef R (DecompThiscallTarget::*Method)(A1, A2, A3, A4);
+	return (DECOMP_THISCALL_OBJECT(object)->*(*(const Method*) &p_function))((A1) p_a1, (A2) p_a2, (A3) p_a3, (A4) p_a4);
+}
+template <class O, class P, class A1, class A2, class A3, class A4, class A5, class B1, class B2, class B3, class B4, class B5>
+inline void DecompThiscallFunctionVoid(void(__fastcall* p_function)(O, void*, A1, A2, A3, A4, A5), P p_object, B1 p_a1, B2 p_a2, B3 p_a3, B4 p_a4, B5 p_a5)
+{
+	O object = p_object;
+	typedef void (DecompThiscallTarget::*Method)(A1, A2, A3, A4, A5);
+	(DECOMP_THISCALL_OBJECT(object)->*(*(const Method*) &p_function))((A1) p_a1, (A2) p_a2, (A3) p_a3, (A4) p_a4, (A5) p_a5);
+}
+template <class R, class O, class P, class A1, class A2, class A3, class A4, class A5, class B1, class B2, class B3, class B4, class B5>
+inline R DecompThiscallFunction(R(__fastcall* p_function)(O, void*, A1, A2, A3, A4, A5), P p_object, B1 p_a1, B2 p_a2, B3 p_a3, B4 p_a4, B5 p_a5)
+{
+	O object = p_object;
+	typedef R (DecompThiscallTarget::*Method)(A1, A2, A3, A4, A5);
+	return (DECOMP_THISCALL_OBJECT(object)->*(*(const Method*) &p_function))((A1) p_a1, (A2) p_a2, (A3) p_a3, (A4) p_a4, (A5) p_a5);
+}
+template <class O, class P, class A1, class A2, class A3, class A4, class A5, class A6, class B1, class B2, class B3, class B4, class B5, class B6>
+inline void DecompThiscallFunctionVoid(void(__fastcall* p_function)(O, void*, A1, A2, A3, A4, A5, A6), P p_object, B1 p_a1, B2 p_a2, B3 p_a3, B4 p_a4, B5 p_a5, B6 p_a6)
+{
+	O object = p_object;
+	typedef void (DecompThiscallTarget::*Method)(A1, A2, A3, A4, A5, A6);
+	(DECOMP_THISCALL_OBJECT(object)->*(*(const Method*) &p_function))((A1) p_a1, (A2) p_a2, (A3) p_a3, (A4) p_a4, (A5) p_a5, (A6) p_a6);
+}
+template <class R, class O, class P, class A1, class A2, class A3, class A4, class A5, class A6, class B1, class B2, class B3, class B4, class B5, class B6>
+inline R DecompThiscallFunction(R(__fastcall* p_function)(O, void*, A1, A2, A3, A4, A5, A6), P p_object, B1 p_a1, B2 p_a2, B3 p_a3, B4 p_a4, B5 p_a5, B6 p_a6)
+{
+	O object = p_object;
+	typedef R (DecompThiscallTarget::*Method)(A1, A2, A3, A4, A5, A6);
+	return (DECOMP_THISCALL_OBJECT(object)->*(*(const Method*) &p_function))((A1) p_a1, (A2) p_a2, (A3) p_a3, (A4) p_a4, (A5) p_a5, (A6) p_a6);
+}
+
 #endif // DECOMP_H

@@ -137,7 +137,7 @@ LegoBool32 CollisionGeometryView::IntersectSegment(
 		}
 	}
 	else if (m_unk0x04 != NULL) {
-		if (IntersectTerrainCollisionSegment(m_unk0x04, NULL, p_start, p_delta, p_result)) {
+		if (DecompThiscallFunction(&IntersectTerrainCollisionSegment, m_unk0x04, p_start, p_delta, p_result)) {
 			return TRUE;
 		}
 	}
@@ -724,7 +724,7 @@ void __fastcall SplitCompoundLine(
 	}
 }
 
-// STUB: LEGORACERS2 0x0050ad20
+// FUNCTION: LEGORACERS2 0x0050ad20
 LegoBool32 CollisionTriangleTree::IntersectCollisionTreeSegment(
 	const Vector3* p_start,
 	const Vector3* p_delta,
@@ -732,14 +732,7 @@ LegoBool32 CollisionTriangleTree::IntersectCollisionTreeSegment(
 )
 {
 	CollectCollisionSegmentTriangles(p_start, p_delta, p_result);
-	return TestIndexedCollisionTriangles(
-		(const CollisionTriangleRecordBase*) &m_records,
-		NULL,
-		p_start,
-		p_delta,
-		p_result,
-		&g_collisionTriangleCandidates
-	);
+	return DecompThiscallFunction(&TestIndexedCollisionTriangles, (const CollisionTriangleRecordBase*) &m_records, p_start, p_delta, p_result, &g_collisionTriangleCandidates);
 }
 
 // STUB: LEGORACERS2 0x0050ad60

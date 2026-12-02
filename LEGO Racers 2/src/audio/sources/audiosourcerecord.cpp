@@ -76,7 +76,7 @@ AudioSourceRecord* __fastcall DeleteBaseAudioSourceRecord(AudioSourceRecord* p_r
 // FUNCTION: LEGORACERS2 0x004b0390
 AudioSourceRecord* __fastcall DeleteAudioSourceRecord(AudioSourceRecord* p_record, void*, LegoU32 p_delete)
 {
-	DisposeAudioSourceRecord(p_record, NULL);
+	DecompThiscallFunctionVoid(&DisposeAudioSourceRecord, p_record);
 	if ((p_delete & 1) != 0) {
 		FreeHeapMemory(p_record);
 	}

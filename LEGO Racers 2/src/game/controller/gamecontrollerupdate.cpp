@@ -104,7 +104,7 @@ LegoU32 GameController::Update(LegoU32 p_elapsed)
 			}
 			secondary->ReleaseMenuResources(1);
 		}
-		PrepareSecondarySessionPlayers(secondary, NULL);
+		DecompThiscallFunctionVoid(&PrepareSecondarySessionPlayers, secondary);
 
 		if (FUN_004b4a60((LegoChar*) "/foyer") != FALSE) {
 			m_state = 3;
@@ -164,7 +164,7 @@ LegoU32 GameController::Update(LegoU32 p_elapsed)
 		this->PrepareFoyerControllerScene();
 		ResetControllerSimulationScheduler();
 		g_gameController.PrepareControllerSceneChildren();
-		StartFoyerManager(m_foyerManager, NULL);
+		DecompThiscallFunctionVoid(&StartFoyerManager, m_foyerManager);
 		break;
 
 	case 4: {

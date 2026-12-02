@@ -513,7 +513,7 @@ static inline void HideUnusedSelectionGridParts(SelectionGrid* p_grid)
 LegoBool32 SelectionGrid::UpdateSelectionGrid(LegoFloat p_elapsed)
 {
 	for (LegoS32 label = 0; label < 2; ++label) {
-		UpdateSecondarySelectionLabel(m_labels[label], NULL, p_elapsed);
+		DecompThiscallFunctionVoid(&UpdateSecondarySelectionLabel, m_labels[label], p_elapsed);
 	}
 	m_spritesUsed = 0;
 	m_modelsUsed = 0;
@@ -535,7 +535,7 @@ LegoBool32 SelectionGrid::UpdateSelectionGrid(LegoFloat p_elapsed)
 			this->AnimateSelectionGridChild();
 			break;
 		case e_selectionGridLabelFade:
-			AnimateSelectionGridLabelFade(this, NULL);
+			DecompThiscallFunctionVoid(&AnimateSelectionGridLabelFade, this);
 			break;
 		}
 		// A label fade leaves the row as it was drawn last.

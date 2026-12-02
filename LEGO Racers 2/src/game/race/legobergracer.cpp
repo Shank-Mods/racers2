@@ -260,8 +260,8 @@ static LegoU32 __fastcall UpdateLegoBergRacer(GameObject* p_object, void*, LegoF
 	else if (steering < -0.1f) {
 		turn = -100.0f;
 	}
-	TurnCharacterBody(racer->m_body, NULL, turn);
-	ApplyCharacterBodyMotion(racer->m_body, NULL, 3.5f, 0);
+	DecompThiscallFunctionVoid(&TurnCharacterBody, racer->m_body, turn);
+	DecompThiscallFunctionVoid(&ApplyCharacterBodyMotion, racer->m_body, 3.5f, 0);
 
 	const LegoRacerDispatch* slots = (const LegoRacerDispatch*) racer->m_vtable;
 	BossWalkerBody* body = racer->m_body;
@@ -336,15 +336,8 @@ static void UpdateLegoBergRacerStanding(LegoBergRacer* p_racer, LegoFloat p_elap
 			p_racer->m_runBlend = 0.0f;
 		}
 	}
-	SetFoyerAnimationLayerValues(p_racer->m_animation, NULL, 0, FloatWord(1.0f), FloatWord(1.0f - p_racer->m_runBlend), 0);
-	SetFoyerAnimationLayerValues(
-		p_racer->m_animation,
-		NULL,
-		1,
-		FloatWord(p_racer->m_runSpeed),
-		FloatWord(p_racer->m_runBlend),
-		0
-	);
+	DecompThiscallFunctionVoid(&SetFoyerAnimationLayerValues, p_racer->m_animation, 0, FloatWord(1.0f), FloatWord(1.0f - p_racer->m_runBlend), 0);
+	DecompThiscallFunctionVoid(&SetFoyerAnimationLayerValues, p_racer->m_animation, 1, FloatWord(p_racer->m_runSpeed), FloatWord(p_racer->m_runBlend), 0);
 }
 
 extern const LegoFloat g_bergRacerMaximumRunSpeed;
@@ -361,7 +354,7 @@ static void UpdateLegoBergRacerWalking(LegoBergRacer* p_racer, LegoFloat p_elaps
 		if (p_racer->m_runBlend > 1.0f) {
 			p_racer->m_runBlend = 1.0f;
 		}
-		SetFoyerAnimationLayerValues(p_racer->m_animation, NULL, 0, FloatWord(1.0f), FloatWord(1.0f - p_racer->m_runBlend), 0);
+		DecompThiscallFunctionVoid(&SetFoyerAnimationLayerValues, p_racer->m_animation, 0, FloatWord(1.0f), FloatWord(1.0f - p_racer->m_runBlend), 0);
 	}
 
 	LegoU32 input = *((LegoRacer*) p_racer)->GetCharacterControllerInput(0);
@@ -383,16 +376,9 @@ static void UpdateLegoBergRacerWalking(LegoBergRacer* p_racer, LegoFloat p_elaps
 		p_racer->m_runSpeed = g_bergRacerMinimumRunSpeed;
 		SetLegoBergRacerAction(p_racer, 9);
 	}
-	SetFoyerAnimationLayerValues(
-		p_racer->m_animation,
-		NULL,
-		1,
-		FloatWord(p_racer->m_runSpeed),
-		FloatWord(p_racer->m_runBlend),
-		0
-	);
+	DecompThiscallFunctionVoid(&SetFoyerAnimationLayerValues, p_racer->m_animation, 1, FloatWord(p_racer->m_runSpeed), FloatWord(p_racer->m_runBlend), 0);
 	if (p_racer->m_runSpeed > 0.1f) {
-		UpdateCharacterFootstepAudio(p_racer->m_body, NULL, 1);
+		DecompThiscallFunctionVoid(&UpdateCharacterFootstepAudio, p_racer->m_body, 1);
 	}
 }
 

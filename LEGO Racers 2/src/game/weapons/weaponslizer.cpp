@@ -285,15 +285,15 @@ void __fastcall RemoveWeaponSlizer(GameObject* p_weapon, void*)
 	WeaponSlizer* slizer = AsSlizer(p_weapon);
 	GameObject* sensor = slizer->m_sensor;
 	DecompThiscallVoid(&sensor->m_vtable->m_remove, sensor);
-	RemoveWeaponSlizerSounds(p_weapon, NULL);
-	FreeWeaponSlizerParticles(p_weapon, NULL);
+	DecompThiscallFunctionVoid(&RemoveWeaponSlizerSounds, p_weapon);
+	DecompThiscallFunctionVoid(&FreeWeaponSlizerParticles, p_weapon);
 	for (LegoS32 index = 0; index < 2; index++) {
 		if (g_slizerTextures.m_textures[index] != -1) {
 			g_displayRenderer->ReleaseTextureResourceReference(g_slizerTextures.m_textures[index], 1);
 			g_slizerTextures.m_textures[index] = -1;
 		}
 	}
-	CarDisplayModelRemove(p_weapon, NULL);
+	DecompThiscallFunctionVoid(&CarDisplayModelRemove, p_weapon);
 	sensor = slizer->m_sensor;
 	if (sensor != NULL) {
 		sensor->m_vtable->m_destroy(sensor, NULL, 1);
@@ -342,7 +342,7 @@ void __fastcall LaunchWeaponSlizer(GameObject* p_weapon, void*)
 	slizer->m_up.m_y = carRotation->m_values[1][1];
 	slizer->m_up.m_z = carRotation->m_values[2][1];
 	slizer->m_body.m_linearVelocity = slizer->m_launchDirection;
-	LegoFloat angle = GetWeaponSlizerLaunchAngle(p_weapon, NULL);
+	LegoFloat angle = DecompThiscallFunction(&GetWeaponSlizerLaunchAngle, p_weapon);
 	if (angle != 0.0f) {
 		RotateVectorAboutAxis(&slizer->m_launchDirection, &slizer->m_up, angle, 0);
 	}

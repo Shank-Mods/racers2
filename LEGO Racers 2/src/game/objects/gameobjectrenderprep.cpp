@@ -92,7 +92,7 @@ void __fastcall PrepareGameObjectForRendering(void* p_object, void*)
 
 	if (object->m_updateProjectionRatio != 0) {
 		if (g_unk0x0067bafc != 0) {
-			UpdateTerrainRegionVisibility(g_unk0x0067bafc, NULL, p_object);
+			DecompThiscallFunction(&UpdateTerrainRegionVisibility, g_unk0x0067bafc, p_object);
 		}
 		if (object->m_projectionMode == 1) {
 			SetRenderProjectionRatio(90.0f, 90.0f);

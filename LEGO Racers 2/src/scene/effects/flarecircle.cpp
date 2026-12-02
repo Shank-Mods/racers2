@@ -240,7 +240,7 @@ void __fastcall InitializeFlareCircle(GameObject* p_object, void*)
 			description.m_position = data->m_center;
 			description.m_position.m_x = (LegoFloat) cos(angle) * data->m_radius + description.m_position.m_x;
 			description.m_position.m_z = (LegoFloat) sin(angle) * data->m_radius + description.m_position.m_z;
-			circle->m_flares[index] = AddEffectFlare(GetTrackFlares(), NULL, &description);
+			circle->m_flares[index] = DecompThiscallFunction(&AddEffectFlare, GetTrackFlares(), &description);
 			angle += step;
 		}
 	}

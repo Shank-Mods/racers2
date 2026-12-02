@@ -121,7 +121,7 @@ void AudioService::Restart()
 		if (channel->m_unk0x84 != 0 && channel != NULL) {
 			CharBuffer128 path;
 			memcpy(path.m_data, channel->m_fileName, sizeof(path.m_data));
-			LoadAudioChannelFile(channel, NULL, path);
+			DecompThiscallFunction(&LoadAudioChannelFile, channel, path);
 			channel->m_playbackBuffer =
 				g_audioBackend->m_vtable
 					->m_createSourceBuffer(g_audioBackend, NULL, channel->m_cachedBuffer, channel->m_unk0x88);
@@ -143,10 +143,10 @@ void AudioService::Restart()
 	}
 	AudioCommentaryState& commentary = *(AudioCommentaryState*) &m_unk0x24ba0;
 	if (commentary.m_active != 0 && commentary.m_stream != NULL) {
-		RestoreCommentaryPlaybackBuffer(commentary.m_stream, NULL, g_audioBackend->m_device, 0x5622, 1);
+		DecompThiscallFunctionVoid(&RestoreCommentaryPlaybackBuffer, commentary.m_stream, g_audioBackend->m_device, 0x5622, 1);
 	}
 	if (m_usesDigitalAudio != 0 && m_unk0x249f4 != NULL) {
-		RestoreDigitalMusicOutput((DigitalMusicController*) m_unk0x249f4, NULL, g_audioBackend->m_device, 0x5622, 2);
+		DecompThiscallFunctionVoid(&RestoreDigitalMusicOutput, (DigitalMusicController*) m_unk0x249f4, g_audioBackend->m_device, 0x5622, 2);
 	}
 	m_shutdown = 0;
 }

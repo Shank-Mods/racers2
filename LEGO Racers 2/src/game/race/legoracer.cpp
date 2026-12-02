@@ -342,7 +342,7 @@ LegoRacer* __cdecl CreateARacer(LegoS32 p_player)
 		// The Arctic boss (story boss race only).
 		storage = AllocateHeapMemory(sizeof(LegoBergRacer));
 		racer = storage != NULL
-					? (LegoRacer*) ConstructLegoBergRacer((LegoBergRacer*) storage, NULL, &description->m_base)
+					? (LegoRacer*) DecompThiscallFunction(&ConstructLegoBergRacer, (LegoBergRacer*) storage, &description->m_base)
 					: NULL;
 		break;
 	default:
@@ -421,7 +421,7 @@ void LegoRacer::Initialize()
 			DecompThiscallVoid(&service->m_assignRecordOwner, g_controllerRecordingService, m_networkId, recorded);
 		}
 		if (m_aiSupervisor != NULL) {
-			m_aiObject = AddAISupervisorObject((AISupervisor*) m_aiSupervisor, NULL, m_mobile, m_aiClassName, 1);
+			m_aiObject = DecompThiscallFunction(&AddAISupervisorObject, (AISupervisor*) m_aiSupervisor, m_mobile, m_aiClassName, 1);
 		}
 		LoadSounds();
 		LoadShield();
@@ -445,7 +445,7 @@ void LegoRacer::Initialize()
 	m_unk0x124 = 0;
 	StartupPlayerSettings* record = GetPlayerRecord(m_controllerIndex);
 	m_type = record->m_unk0x08;
-	SetNetworkRacerState(this, NULL, record->m_unk0x0c);
+	DecompThiscallFunctionVoid(&SetNetworkRacerState, this, record->m_unk0x0c);
 	m_unk0xe4 = 1.0f;
 	m_player = record->m_unk0x0c;
 	m_unk0xe8 = 0;
@@ -492,7 +492,7 @@ void LegoRacer::Initialize()
 
 	LegoU32 mode = g_gameController.m_state;
 	if (mode == 4) {
-		ApplyFoyerSceneStateMode(this, NULL, 1);
+		DecompThiscallFunctionVoid(&ApplyFoyerSceneStateMode, this, 1);
 		mode = g_gameController.m_state;
 	}
 	if (mode != 3) {
@@ -531,24 +531,17 @@ void LegoRacer::Initialize()
 		}
 	}
 	else {
-		SetNetworkRacerState(this, NULL, 1);
+		DecompThiscallFunctionVoid(&SetNetworkRacerState, this, 1);
 		if (m_camera != NULL) {
 			m_unk0xac = 1;
 		}
-		ApplyFoyerSceneStateMode(this, NULL, 0);
+		DecompThiscallFunctionVoid(&ApplyFoyerSceneStateMode, this, 0);
 	}
 
 	// The seat position of the selected minifigure in the car.
 	LegoU8* configuration = (LegoU8*) &record->m_carConfiguration;
 	LegoS32 seat = *(LegoS32*) configuration;
-	FindBuilderSeatPosition(
-		g_gameController.m_brickPool,
-		NULL,
-		*(LegoS32*) (configuration + seat * 0x14 + 0x1c),
-		*(LegoS32*) (configuration + seat * 0x14 + 0x20),
-		&record->m_unk0x314,
-		0
-	);
+	DecompThiscallFunction(&FindBuilderSeatPosition, g_gameController.m_brickPool, *(LegoS32*) (configuration + seat * 0x14 + 0x1c), *(LegoS32*) (configuration + seat * 0x14 + 0x20), &record->m_unk0x314, 0);
 	m_unk0x180.m_x = 0.0f;
 	m_unk0x180.m_y = 200.0f;
 	m_unk0x180.m_z = 0.0f;
@@ -667,7 +660,7 @@ LegoU32 LegoRacer::Update(LegoFloat p_elapsed)
 
 	if (m_control != 1 && m_control != 3 && m_control != 4) {
 		RacerControlData input;
-		RacerAIObjectView* ai = (RacerAIObjectView*) GetAISupervisorObject(m_aiSupervisor, NULL, m_mobile);
+		RacerAIObjectView* ai = (RacerAIObjectView*) DecompThiscallFunction(&GetAISupervisorObject, m_aiSupervisor, m_mobile);
 		*(LegoU32*) &input = ai->m_control;
 		((SecondaryManagerMediaSlot*) &m_aiEdges)->Decode((const LegoU8*) &input);
 		m_aiControl = input;
@@ -756,7 +749,7 @@ LegoU32 LegoRacer::Update(LegoFloat p_elapsed)
 		return 1;
 	}
 	LegoU32 lapDone = (m_progress->m_events & 4) >> 2;
-	RacerAIObjectView* ai = (RacerAIObjectView*) GetAISupervisorObject(m_aiSupervisor, NULL, m_mobile);
+	RacerAIObjectView* ai = (RacerAIObjectView*) DecompThiscallFunction(&GetAISupervisorObject, m_aiSupervisor, m_mobile);
 	PhysicalLifecycleState* body = GetMobileBody(m_mobile);
 	const Quaternion* orientation = DecompThiscall(&body->GetTransformDispatch()->m_orientation, body);
 	const Vector3* position = DecompThiscall(&body->GetTransformDispatch()->m_position, body);
@@ -1261,7 +1254,7 @@ void LegoRacer::ActivateShield(LegoFloat)
 		return;
 	}
 	if (m_type != 2 &&
-		!IsFoyerModeProgressSet((const LegoU32*) ((LegoU8*) g_gameController.m_unk0x8c + 0x1dfc), NULL, 1)) {
+		!DecompThiscallFunction(&IsFoyerModeProgressSet, (const LegoU32*) ((LegoU8*) g_gameController.m_unk0x8c + 0x1dfc), 1)) {
 		return;
 	}
 	if (m_shieldTime > 0.0f) {

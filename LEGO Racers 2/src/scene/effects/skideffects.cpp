@@ -233,7 +233,7 @@ LegoS32 EffectSkidmarks::NextSkidQuad()
 	return quad;
 }
 
-// STUB: LEGORACERS2 0x0047a780
+// FUNCTION: LEGORACERS2 0x0047a780
 LegoS32 EffectSkidmarks::StartSkidmark(
 	LegoFloat p_width,
 	const Vector3* p_position,
@@ -245,14 +245,14 @@ LegoS32 EffectSkidmarks::StartSkidmark(
 	LegoS32 index;
 	for (index = 0; index < count; index++) {
 		if (m_quads[index].m_active == 0) {
-			StartSkidTrail(&m_quads[index], NULL, p_width, p_position, p_normal, p_color, this);
+			DecompThiscallFunctionVoid(&StartSkidTrail, &m_quads[index], p_width, p_position, p_normal, p_color, this);
 			return index;
 		}
 	}
 	if (count >= m_unk0x14) {
 		return -1;
 	}
-	StartSkidTrail(&m_quads[count], NULL, p_width, p_position, p_normal, p_color, this);
+	DecompThiscallFunctionVoid(&StartSkidTrail, &m_quads[count], p_width, p_position, p_normal, p_color, this);
 	m_unk0x08++;
 	return count;
 }

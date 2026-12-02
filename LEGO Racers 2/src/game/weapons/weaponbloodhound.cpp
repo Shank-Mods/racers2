@@ -435,7 +435,7 @@ LegoU32 __fastcall IntegrateWeaponBloodhoundMotion(GameObject* p_object, void*)
 		state->m_angularMomentum = zero;
 		state->m_worldAngularVelocity = zero;
 	}
-	return IntegrateFoyerModelRenderMotion(weapon, NULL);
+	return DecompThiscallFunction(&IntegrateFoyerModelRenderMotion, weapon);
 }
 
 // Slot +0x30: once fired and lifting, draws the model, sets the flare's

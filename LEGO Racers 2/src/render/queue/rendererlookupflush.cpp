@@ -120,7 +120,7 @@ void RendererLookupTableState::FlushDeferredDrawResources()
 			void* object = *(void**) ((LegoU8*) resource + 8);
 			ModelShadowData* shadow = *(ModelShadowData**) ((LegoU8*) object + 0x28);
 			if (shadow != NULL && shadow->m_faceRecords != NULL) {
-				RenderInitializedResource(object, NULL, resource);
+				DecompThiscallFunctionVoid(&RenderInitializedResource, object, resource);
 			}
 			entry = entry->m_next;
 		}

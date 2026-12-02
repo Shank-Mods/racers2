@@ -124,7 +124,7 @@ LegoBool32 __cdecl IsTerrainRegionRayCell(LegoS32 p_column, LegoS32 p_row)
 		return TRUE;
 	}
 
-	if (FindTerrainRegionCellData(owner, NULL, p_column, p_row) != g_activeTerrainCellCode) {
+	if (DecompThiscallFunction(&FindTerrainRegionCellData, owner, p_column, p_row) != g_activeTerrainCellCode) {
 		g_activeTerrainMinimumSample = 2147483648.0f;
 		return FALSE;
 	}
@@ -152,7 +152,7 @@ void __fastcall CollectTerrainRegionCandidates(void* p_owner, void*, const LegoF
 		if ((((TerrainVisibilityContext*) owner)->GetCellState(column, row) & 4) != 0) {
 			continue;
 		}
-		g_activeTerrainCellCode = FindTerrainRegionCellData(owner, NULL, column, row);
+		g_activeTerrainCellCode = DecompThiscallFunction(&FindTerrainRegionCellData, owner, column, row);
 		for (LegoS32 corner = 0; corner < 4; ++corner) {
 			g_activeTerrainMinimumSample = -2147483648.0f;
 			TraverseTerrainGridRay(

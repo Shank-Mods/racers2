@@ -557,7 +557,7 @@ LegoU32 __fastcall UpdateCarBrickManager(GameObject* p_object, void*, LegoU32 p_
 			brick->m_attachTime -= delta;
 			if (brick->m_attachTime < 0.0f) {
 				brick->m_state = (brick->m_state & ~c_carBrickFlyingIn) | c_carBrickAttached;
-				FUN_004447d0(manager->m_car, NULL);
+				DecompThiscallFunction(&FUN_004447d0, manager->m_car);
 			}
 		}
 	}
@@ -762,7 +762,7 @@ static inline GameObject* CarBrickRacer(CarBrick* p_brick)
 void __fastcall InitializeCarBrick(GameObject* p_object, void*)
 {
 	CarBrick* brick = (CarBrick*) p_object;
-	InitializeFoyerModelRenderObject(brick);
+	DecompThiscallFunctionVoid(&InitializeFoyerModelRenderObject, brick);
 	brick->m_flags = (brick->m_flags & 0xffe03fff) | 0x2000;
 	if ((brick->m_flags & 0x800000) == 0 && ((LegoRacer*) CarBrickRacer(brick))->CanUseShield() == 1) {
 		g_gameController.RegisterCharacterVisualBindingAssociation(brick->m_unk0x48, 0.0f);
@@ -992,7 +992,7 @@ LegoU32 __fastcall MoveCarBrick(GameObject* p_object, void*)
 		}
 		brick->m_pendingFlags = 0;
 	}
-	return IntegrateFoyerModelRenderMotion(p_object, NULL);
+	return DecompThiscallFunction(&IntegrateFoyerModelRenderMotion, p_object);
 }
 
 // Physical-state slot +0x10: dust where a brick hits something, in the

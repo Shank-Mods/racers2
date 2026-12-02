@@ -147,7 +147,7 @@ LegoU32 __cdecl PlayMpegMovie(const LegoChar* p_path, LegoBool32 p_allowSkip)
 			goto cleanup;
 		}
 
-		ClearMovieTextures(video, NULL);
+		DecompThiscallFunctionVoid(&ClearMovieTextures, video);
 		control->Run();
 		GetAsyncKeyState(VK_ESCAPE);
 		while (IsMoviePlaybackIncomplete(events)) {

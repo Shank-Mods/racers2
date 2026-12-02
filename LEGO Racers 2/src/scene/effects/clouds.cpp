@@ -409,7 +409,7 @@ void __fastcall DrawClouds(GameObject* p_object, void*)
 			position->m_y = cornerZ * cornerZ * curve + cornerX * cornerX * curve + cloud->m_position.m_y;
 		}
 
-		LegoS32 sortKey = GetModelPointSortKey(g_displayRenderer, NULL, &cloud->m_position);
+		LegoS32 sortKey = DecompThiscallFunction(&GetModelPointSortKey, g_displayRenderer, &cloud->m_position);
 		typedef void(__fastcall * Insert)(RendererLookupTableState*, void*, LegoU32, LegoU32, void*, LegoS32);
 		RendererLookupTableState* queue = g_displayRenderer->m_drawLookupTables[0];
 		DecompThiscallVoid((const Insert*) queue->m_vtable, queue, 3, 0, (void*) quad, sortKey);

@@ -158,14 +158,7 @@ void __fastcall DrawGlobalOverlayText(GlobalOverlayRecord* p_record, void*, Rend
 				GlobalOverlayGlyphReplacementManagerView* replacements =
 					(GlobalOverlayGlyphReplacementManagerView*) g_globalOverlayManager.m_unk0x2494c;
 				if (replacements != NULL) {
-					ApplyGlobalOverlayGlyphReplacement(
-						replacements,
-						NULL,
-						(LegoU32) character - 0xd903,
-						p_record,
-						&glyph,
-						&advance
-					);
+					DecompThiscallFunctionVoid(&ApplyGlobalOverlayGlyphReplacement, replacements, (LegoU32) character - 0xd903, p_record, &glyph, &advance);
 					hasReplacement = TRUE;
 				}
 			}

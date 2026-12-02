@@ -83,9 +83,9 @@ void GameController::InitializeGameControllerDefaults()
 			m_blockState[block][word] = (LegoU32) -1;
 		}
 	}
-	StartControllerMusic(this, NULL, 0, -1);
-	ApplySavedAudioLevels(this, NULL);
-	ApplySavedAudioQuality(this, NULL);
+	DecompThiscallFunctionVoid(&StartControllerMusic, this, 0, -1);
+	DecompThiscallFunctionVoid(&ApplySavedAudioLevels, this);
+	DecompThiscallFunctionVoid(&ApplySavedAudioQuality, this);
 	AudioService* audio = GetAudioService(TRUE);
 	audio->m_vtable->m_setParameters(audio, NULL, 0.0f, 0.0f);
 }

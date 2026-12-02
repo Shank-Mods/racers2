@@ -251,13 +251,15 @@ void WorldRainLensDrop::Start(LegoFloat p_aspect)
 	m_targetSize = 0;
 }
 
-// STUB: LEGORACERS2 0x0046b470
+// FUNCTION: LEGORACERS2 0x0046b470
 WorldRainSystem::WorldRainSystem(WorldRainTemplate* p_template, GameObject* p_camera)
 {
 	m_vtable = &g_effectSystemBaseDispatch;
-	for (LegoS32 index = 0; index < c_worldRainLensDrops; index++) {
-		m_lensDrops[index].m_sprites[0] = NULL;
-		m_lensDrops[index].m_sprites[1] = NULL;
+	WorldRainLensDrop* lens = m_lensDrops;
+	for (LegoS32 count = c_worldRainLensDrops; count != 0; count--) {
+		lens->m_sprites[0] = NULL;
+		lens->m_sprites[1] = NULL;
+		lens++;
 	}
 	m_drops = NULL;
 	m_flash = NULL;

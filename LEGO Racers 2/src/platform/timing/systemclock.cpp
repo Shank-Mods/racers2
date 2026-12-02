@@ -71,7 +71,7 @@ void SystemClock::Initialize()
 			now = timeGetTime();
 		} while (now == start);
 
-		PushCycleCounter(this, NULL);
+		DecompThiscallFunctionVoid(&PushCycleCounter, this);
 		DWORD deadline = now + 250;
 		while (timeGetTime() < deadline) {
 		}
@@ -84,7 +84,7 @@ void SystemClock::Initialize()
 			QueryPerformanceCounter(&current);
 		} while (current.QuadPart == initial.QuadPart);
 
-		PushCycleCounter(this, NULL);
+		DecompThiscallFunctionVoid(&PushCycleCounter, this);
 		LARGE_INTEGER deadline;
 		deadline.QuadPart = current.QuadPart + frequency.QuadPart / 4;
 		do {
@@ -92,18 +92,18 @@ void SystemClock::Initialize()
 		} while (current.QuadPart < deadline.QuadPart);
 	}
 
-	m_cyclesPerSecond = PopCycleCounter(this, NULL) * 4;
+	m_cyclesPerSecond = DecompThiscallFunction(&PopCycleCounter, this) * 4;
 
 	volatile LegoFloat benchmarkResult = 0.0f;
 	volatile LegoFloat one = 1.0f;
 	volatile LegoFloat two = 2.0f;
 	volatile LegoFloat three = 3.0f;
 	volatile LegoFloat four = 4.0f;
-	PushCycleCounter(this, NULL);
+	DecompThiscallFunctionVoid(&PushCycleCounter, this);
 	for (LegoS32 i = 0; i < 100000; ++i) {
 		benchmarkResult = one * two + three - four;
 	}
-	SystemClockU64 benchmarkCycles = PopCycleCounter(this, NULL);
+	SystemClockU64 benchmarkCycles = DecompThiscallFunction(&PopCycleCounter, this);
 	if ((SystemClockS64) benchmarkCycles <= 1000) {
 		m_calibrationRate = 10000;
 	}
@@ -112,7 +112,7 @@ void SystemClock::Initialize()
 	}
 
 	SetPriorityClass(process, NORMAL_PRIORITY_CLASS);
-	ResetClock(this, NULL);
+	DecompThiscallFunctionVoid(&ResetClock, this);
 }
 
 // FUNCTION: LEGORACERS2 0x004b2b50

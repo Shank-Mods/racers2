@@ -397,14 +397,7 @@ LegoU32 __fastcall MoveCarWheel(GameObject* p_object, void*)
 			direction.m_y = mobileRotation.m_values[1][0];
 			direction.m_z = mobileRotation.m_values[2][0];
 			if (direction.m_y > 0.25f) {
-				AddCharacterFootstepTrail(
-					((EffectsManager*) g_gameController.m_effectsManager)->m_flameTrails,
-					NULL,
-					&groundPosition,
-					&direction,
-					wheel != NULL ? (GameLifecycleComponent*) &wheel->m_physical : NULL,
-					style
-				);
+				DecompThiscallFunctionVoid(&AddCharacterFootstepTrail, ((EffectsManager*) g_gameController.m_effectsManager)->m_flameTrails, &groundPosition, &direction, wheel != NULL ? (GameLifecycleComponent*) &wheel->m_physical : NULL, style);
 			}
 		}
 	}
@@ -422,10 +415,10 @@ CarWheelColor::CarWheelColor(LegoU8 p_first, LegoU8 p_second, LegoU8 p_third, Le
 }
 
 // Slot +0x10.
-// STUB: LEGORACERS2 0x0044bdc0
+// FUNCTION: LEGORACERS2 0x0044bdc0
 void __fastcall InitializeCarWheel(GameObject* p_object, void*)
 {
-	InitializeWheel(p_object, NULL);
+	DecompThiscallFunctionVoid(&InitializeWheel, p_object);
 	((CarWheel*) p_object)->m_surfaceFrames = 0;
 }
 
@@ -674,7 +667,7 @@ void CarWheelSkid::UpdateIceCrack(const Vector3* p_position, const Vector3* p_no
 	color[1] = 0x14;
 	color[2] = 0x32;
 	color[3] = 0xff;
-	LegoFloat level = GetFoyerSceneRandomUnit(&GetGameRandomState()->m_floatStreams[1], NULL) * 255.0f;
+	LegoFloat level = DecompThiscallFunction(&GetFoyerSceneRandomUnit, &GetGameRandomState()->m_floatStreams[1]) * 255.0f;
 	LegoS32 brightness;
 	__asm {
 		fld level
@@ -690,7 +683,7 @@ void CarWheelSkid::UpdateIceCrack(const Vector3* p_position, const Vector3* p_no
 	color[1] = (LegoU8) (color[1] + ((LegoU32) (brightness * 100) >> 8));
 	color[0] = (LegoU8) (color[0] + ((LegoU32) (brightness * 100) >> 8));
 	color[3] = (LegoU8) (color[3] + ((LegoU32) (brightness * 255) >> 8));
-	LegoFloat random = GetFoyerSceneRandomUnit(&GetGameRandomState()->m_floatStreams[1], NULL);
+	LegoFloat random = DecompThiscallFunction(&GetFoyerSceneRandomUnit, &GetGameRandomState()->m_floatStreams[1]);
 	LegoFloat width = m_crackWidth - (random - 0.5f) * m_crackWidth * 0.4f;
 	EffectSkidmarks* cracks = ((EffectsManager*) g_gameController.m_effectsManager)->m_iceCracks;
 	if (m_iceCrack == -1) {

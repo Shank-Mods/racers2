@@ -295,10 +295,10 @@ void FoyerAnimationController::EnsureRunLoop()
 {
 	if (m_defaultAnimationBound != 1) {
 		FoyerAnimationControllerView* view = (FoyerAnimationControllerView*) this;
-		StartFoyerAnimation(view, NULL, "RUN_LOOP", 0);
+		DecompThiscallFunctionVoid(&StartFoyerAnimation, view, "RUN_LOOP", 0);
 		LegoU32 rate;
 		memcpy(&rate, &m_rate, sizeof(rate));
-		SetFoyerAnimationLayerValue(view, NULL, 0, rate);
+		DecompThiscallFunctionVoid(&SetFoyerAnimationLayerValue, view, 0, rate);
 		m_defaultAnimationBound = 1;
 	}
 }

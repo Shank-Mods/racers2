@@ -357,12 +357,12 @@ LegoU32 __fastcall ExplosionSpriteUpdate(void* p_object, void*)
 
 // Queues the element's particle record on the renderer's first sorted draw
 // list with kind 2, sorted by the element's position.
-// STUB: LEGORACERS2 0x00471280
+// FUNCTION: LEGORACERS2 0x00471280
 void __fastcall ExplosionSpriteDraw(void* p_object, void*)
 {
 	ExplosionSprite* element = (ExplosionSprite*) p_object;
 	if (element->m_record != NULL) {
-		LegoS32 sortKey = GetModelPointSortKey(g_displayRenderer, NULL, &element->m_position);
+		LegoS32 sortKey = DecompThiscallFunction(&GetModelPointSortKey, g_displayRenderer, &element->m_position);
 		RendererLookupTableState* queue = g_displayRenderer->m_drawLookupTables[0];
 		typedef void(__fastcall* Insert)(RendererLookupTableState*, void*, LegoU32, LegoU32, LegoU32, LegoS32);
 		DecompThiscallVoid((const Insert*) queue->m_vtable, queue, 2, 0, (LegoU32) element->m_record, sortKey);
@@ -600,9 +600,9 @@ void ExplosionParticleBurst::Start(
 			break;
 		}
 		GameRandomState* random = GetGameRandomState();
-		LegoFloat pushY = GetFoyerSceneRandomUnit(&GetGameRandomState()->m_floatStreams[1], NULL) * jitter;
-		LegoFloat pushX = GetFoyerSceneRandomUnit(&GetGameRandomState()->m_floatStreams[1], NULL) * jitter;
-		LegoFloat pushZ = GetFoyerSceneRandomUnit(&random->m_floatStreams[1], NULL) * jitter;
+		LegoFloat pushY = DecompThiscallFunction(&GetFoyerSceneRandomUnit, &GetGameRandomState()->m_floatStreams[1]) * jitter;
+		LegoFloat pushX = DecompThiscallFunction(&GetFoyerSceneRandomUnit, &GetGameRandomState()->m_floatStreams[1]) * jitter;
+		LegoFloat pushZ = DecompThiscallFunction(&GetFoyerSceneRandomUnit, &random->m_floatStreams[1]) * jitter;
 		spark->m_width = size;
 		spark->m_height = size;
 		spark->m_unk0x34 = 0.05f;
@@ -717,7 +717,7 @@ void __fastcall ExplosionRingDraw(void* p_object, void*)
 			corner->m_color = (index & 2) != 0 ? innerColor : outerColor;
 		}
 		LegoS32 sortKey =
-			GetModelPointSortKey(g_displayRenderer, NULL, ExplosionCornerPosition(&quad->m_corners[0]));
+			DecompThiscallFunction(&GetModelPointSortKey, g_displayRenderer, ExplosionCornerPosition(&quad->m_corners[0]));
 		QueueExplosionDraw(3, quad, sortKey);
 	}
 }
@@ -917,7 +917,7 @@ void __fastcall ExplosionBoulderDraw(void* p_object, void*)
 {
 	ExplosionBoulder* boulder = (ExplosionBoulder*) p_object;
 	LegoS32 sortKey =
-		GetModelPointSortKey(g_displayRenderer, NULL, GetExplosionBoulderPosition(boulder->m_object));
+		DecompThiscallFunction(&GetModelPointSortKey, g_displayRenderer, GetExplosionBoulderPosition(boulder->m_object));
 	QueueExplosionDraw(4, boulder, sortKey);
 }
 
@@ -1091,18 +1091,18 @@ void* ExplosionBoulder::EmitParticle()
 	LegoFloat size;
 	if (m_frameStep != 0) {
 		GameRandomState* random = GetGameRandomState();
-		LegoFloat first = GetFoyerSceneRandomUnit(&GetGameRandomState()->m_floatStreams[1], NULL) * 0.8f - 0.4f;
-		LegoFloat second = GetFoyerSceneRandomUnit(&GetGameRandomState()->m_floatStreams[1], NULL) * 0.8f - 0.4f;
-		offset.m_z = GetFoyerSceneRandomUnit(&random->m_floatStreams[1], NULL) * 0.8f - 0.4f;
+		LegoFloat first = DecompThiscallFunction(&GetFoyerSceneRandomUnit, &GetGameRandomState()->m_floatStreams[1]) * 0.8f - 0.4f;
+		LegoFloat second = DecompThiscallFunction(&GetFoyerSceneRandomUnit, &GetGameRandomState()->m_floatStreams[1]) * 0.8f - 0.4f;
+		offset.m_z = DecompThiscallFunction(&GetFoyerSceneRandomUnit, &random->m_floatStreams[1]) * 0.8f - 0.4f;
 		offset.m_x = second;
 		offset.m_y = first;
 		size = 1.0f;
 	}
 	else {
 		GameRandomState* random = GetGameRandomState();
-		LegoFloat first = GetFoyerSceneRandomUnit(&GetGameRandomState()->m_floatStreams[1], NULL) * 0.6f - 0.3f;
-		LegoFloat second = GetFoyerSceneRandomUnit(&GetGameRandomState()->m_floatStreams[1], NULL) * 0.6f - 0.3f;
-		offset.m_z = GetFoyerSceneRandomUnit(&random->m_floatStreams[1], NULL) * 0.6f - 0.3f;
+		LegoFloat first = DecompThiscallFunction(&GetFoyerSceneRandomUnit, &GetGameRandomState()->m_floatStreams[1]) * 0.6f - 0.3f;
+		LegoFloat second = DecompThiscallFunction(&GetFoyerSceneRandomUnit, &GetGameRandomState()->m_floatStreams[1]) * 0.6f - 0.3f;
+		offset.m_z = DecompThiscallFunction(&GetFoyerSceneRandomUnit, &random->m_floatStreams[1]) * 0.6f - 0.3f;
 		offset.m_x = second;
 		offset.m_y = first;
 		size = 0.25f;
@@ -1610,7 +1610,7 @@ GameObject* __fastcall ConstructExplosionBoulderObject(
 	GameObjectTemplate* p_template
 )
 {
-	ConstructFoyerModelRenderObject(p_object, NULL, p_type, p_template);
+	DecompThiscallFunction(&ConstructFoyerModelRenderObject, p_object, p_type, p_template);
 	p_object->m_vtable = &g_explosionBoulderObjectDispatch.m_object;
 	*(const void**) ((LegoU8*) p_object + 0x58) = &g_explosionBoulderLifecycleDispatch;
 	return p_object;

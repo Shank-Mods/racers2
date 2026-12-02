@@ -48,14 +48,14 @@ static LegoU32 __fastcall ApplyFoyerTemplateLifecycleForces(PhysicalLifecycleSta
 	return ApplyFoyerTemplateForces((GameObject*) ((LegoU8*) p_state - 0x58), NULL);
 }
 
-// STUB: LEGORACERS2 0x004c1da0
+// FUNCTION: LEGORACERS2 0x004c1da0
 LegoU32 __fastcall UpdateFoyerTemplateInstance(GameObject* p_object, void*, LegoFloat p_step)
 {
 	FoyerTemplateInstance* object = (FoyerTemplateInstance*) p_object;
 	if ((object->m_state & 1) == 0) {
 		return 0;
 	}
-	RebuildFoyerSkeletonTransforms(object, NULL);
+	DecompThiscallFunctionVoid(&RebuildFoyerSkeletonTransforms, object);
 	if (object->m_lookEnabled == 1) {
 		object->UpdateFoyerTemplateLookOrientation(p_step);
 	}
@@ -77,8 +77,8 @@ void __fastcall UpdateFoyerTemplateAttachment(GameObject* p_object, void*)
 	if ((state & 0x2000) != 0 && (state & 0x1000) != 0) {
 		if (object->m_attachment != NULL &&
 			TryUpdateFoyerMeshWithRenderer((FoyerMeshAttachment*) object->m_attachment) == FALSE) {
-			UpdateFoyerMeshVertices((FoyerMeshAttachment*) object->m_attachment, NULL);
-			UploadFoyerMeshVertices((FoyerMeshAttachment*) object->m_attachment, NULL);
+			DecompThiscallFunctionVoid(&UpdateFoyerMeshVertices, (FoyerMeshAttachment*) object->m_attachment);
+			DecompThiscallFunctionVoid(&UploadFoyerMeshVertices, (FoyerMeshAttachment*) object->m_attachment);
 		}
 		object->m_state &= ~0x2000u;
 	}
@@ -100,7 +100,7 @@ LegoU32 __fastcall IntegrateFoyerTemplateMotion(GameObject* p_object, void*)
 			object->m_physical.m_force.m_z += object->m_impulse.m_z;
 			object->m_state &= ~0x20000u;
 		}
-		return IntegratePhysicalLifecycleMotion(&object->m_physical, NULL);
+		return DecompThiscallFunction(&IntegratePhysicalLifecycleMotion, &object->m_physical);
 	}
 	if ((object->m_state & 0x10000) == 0) {
 		object->m_state |= 0x10000;

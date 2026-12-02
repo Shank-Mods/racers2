@@ -168,7 +168,7 @@ LegoBool32 NetworkAppLayer::HostMenuNetworkSession()
 		m_sessionState = 1;
 		service->m_vtable->m_setCurrentRecordName(service, NULL, "TESTNAME");
 		m_chat.ClearNetworkChatHistory();
-		ClearNetworkChatInput(&m_chat, NULL);
+		DecompThiscallFunctionVoid(&ClearNetworkChatInput, &m_chat);
 		service->m_vtable->m_setUnknownWord0x2c(service, NULL, (LegoU32) &OnNetworkPeerDeparture);
 	}
 	return result;
@@ -209,13 +209,7 @@ LegoBool32 NetworkAppLayer::JoinMenuNetworkSession(LegoS32 p_selected)
 	service->m_vtable->m_connectToSession(service, NULL, p_selected);
 	m_discoveryState = 2;
 	LegoFloat center[2] = {0.5f, 0.5f};
-	InitializeSecondaryMessage(
-		((SecondaryManager*) g_gameController.m_secondaryManager)->m_unk0x8c,
-		NULL,
-		0x10e,
-		center,
-		0.8f
-	);
+	DecompThiscallFunctionVoid(&InitializeSecondaryMessage, ((SecondaryManager*) g_gameController.m_secondaryManager)->m_unk0x8c, 0x10e, center, 0.8f);
 	m_messageTime = 10000.0f;
 	return TRUE;
 }
@@ -232,7 +226,7 @@ static LegoU32 __fastcall UpdateNetworkAppLayer(GameObject* p_object, void*, Leg
 	if (network->m_messageTime >= 0.0f) {
 		network->m_messageTime -= p_elapsed;
 		if (network->m_messageTime <= 0.0f) {
-			ReleaseSecondaryObject8c(((SecondaryManager*) g_gameController.m_secondaryManager)->m_unk0x8c, NULL);
+			DecompThiscallFunctionVoid(&ReleaseSecondaryObject8c, ((SecondaryManager*) g_gameController.m_secondaryManager)->m_unk0x8c);
 		}
 	}
 	if (((LegoS32) network->m_sessionState >= 7 && (LegoS32) network->m_sessionState < 10) ||
@@ -250,7 +244,7 @@ static LegoU32 __fastcall UpdateNetworkAppLayer(GameObject* p_object, void*, Leg
 			if (deadline != (LegoU32) -1) {
 				LegoU32 offset = g_inputControllerManager->m_unk0x1c;
 				if (deadline <= g_inputControllerManager->GetCurrentFrame() - offset) {
-					SetNetworkRacerState(racer, NULL, 2);
+					DecompThiscallFunctionVoid(&SetNetworkRacerState, racer, 2);
 					deadline = -1;
 					memset(&record, 0, sizeof(record));
 					record.m_key = -1;
@@ -291,7 +285,7 @@ void NetworkAppLayer::UpdateNetworkHost(LegoFloat p_elapsed)
 		if (index == 8) {
 			return;
 		}
-		InitializeNetworkLocalPlayer(this, NULL);
+		DecompThiscallFunctionVoid(&InitializeNetworkLocalPlayer, this);
 		service->m_vtable->m_setUnknownWord0xd8(service, NULL, 1);
 		m_sessionState = 2;
 		m_chat.m_sender = service->m_vtable->m_getCurrentRecordValue(service, NULL);
@@ -302,7 +296,7 @@ void NetworkAppLayer::UpdateNetworkHost(LegoFloat p_elapsed)
 		return;
 	case 3:
 		if (this->PrepareNetworkGame(p_elapsed) != 0) {
-			CompleteNetworkLoading(this, NULL);
+			DecompThiscallFunctionVoid(&CompleteNetworkLoading, this);
 			m_sessionState = 4;
 			m_discoveryTime = 0.0f;
 		}
@@ -349,7 +343,7 @@ void NetworkAppLayer::UpdateNetworkClient(LegoFloat p_elapsed)
 			service->m_vtable->m_enumerateHosts(service, NULL);
 			m_discoveryTime = 5.0f;
 		}
-		RefreshMenuDiscoveredNetworkSessions(this, NULL);
+		DecompThiscallFunctionVoid(&RefreshMenuDiscoveredNetworkSessions, this);
 		return;
 	case 2: {
 		LegoU32 state = service->m_vtable->m_getUnknownWord0x20(service, NULL);
@@ -357,17 +351,11 @@ void NetworkAppLayer::UpdateNetworkClient(LegoFloat p_elapsed)
 			m_discoveryState = 3;
 			m_discoveryTime = 0.0f;
 			m_chat.ClearNetworkChatHistory();
-			ClearNetworkChatInput(&m_chat, NULL);
+			DecompThiscallFunctionVoid(&ClearNetworkChatInput, &m_chat);
 		}
 		else if (state == 0) {
 			LegoFloat center[2] = {0.5f, 0.5f};
-			InitializeSecondaryMessage(
-				((SecondaryManager*) g_gameController.m_secondaryManager)->m_unk0x8c,
-				NULL,
-				0x10d,
-				center,
-				0.8f
-			);
+			DecompThiscallFunctionVoid(&InitializeSecondaryMessage, ((SecondaryManager*) g_gameController.m_secondaryManager)->m_unk0x8c, 0x10d, center, 0.8f);
 			m_messageTime = 5.0f;
 			this->LeaveMenuNetworkBrowser();
 			((MenuManager*) g_gameController.m_menuManager)->PopSecondaryMenuActions(1, 1);
@@ -385,7 +373,7 @@ void NetworkAppLayer::UpdateNetworkClient(LegoFloat p_elapsed)
 				return;
 			}
 			m_discoveryTime = 0.0f;
-			InitializeNetworkLocalPlayer(this, NULL);
+			DecompThiscallFunctionVoid(&InitializeNetworkLocalPlayer, this);
 			this->SendNetworkPlayerName(-1);
 			this->SendNetworkPlayerCar(-1);
 			this->SendNetworkPlayerCharacter(-1);
@@ -399,14 +387,14 @@ void NetworkAppLayer::UpdateNetworkClient(LegoFloat p_elapsed)
 		return;
 	case 5:
 		if (this->PrepareNetworkGame(p_elapsed) != 0) {
-			CompleteNetworkLoading(this, NULL);
+			DecompThiscallFunctionVoid(&CompleteNetworkLoading, this);
 			m_discoveryState = 6;
 		}
 		return;
 	case 10: {
 		if (m_hostLost != 0) {
 			if (g_gameControllerSession->m_mode == 3) {
-				FinishSecondaryBattle(g_gameController.m_battleManager, NULL);
+				DecompThiscallFunctionVoid(&FinishSecondaryBattle, g_gameController.m_battleManager);
 			}
 			else {
 				((RaceManager*) g_gameController.m_raceManager)->FinishSecondaryRace(1);
@@ -769,7 +757,7 @@ void NetworkAppLayer::MaintainNetworkPlayers(LegoFloat p_elapsed)
 					for (LegoS32 racer = 0; racer < (LegoS32) g_gameControllerSession->m_unk0x18; ++racer) {
 						LegoRacer* object = (LegoRacer*) g_gameControllerSession->m_unk0x28[racer];
 						if (object->m_control == 3) {
-							SetNetworkRacerState(object, NULL, 2);
+							DecompThiscallFunctionVoid(&SetNetworkRacerState, object, 2);
 						}
 					}
 					m_hostLost = 1;
@@ -994,7 +982,7 @@ void NetworkAppLayer::SendSecondaryNetworkContinue()
 static NetworkTextInputQueue* __fastcall InitializeNetworkTextQueue(NetworkTextInputQueue* p_queue, void*)
 {
 	p_queue->m_writeIndex = p_queue->m_readIndex = p_queue->m_busy = 0;
-	ClearNetworkTextQueue(p_queue, NULL);
+	DecompThiscallFunctionVoid(&ClearNetworkTextQueue, p_queue);
 	return p_queue;
 }
 
@@ -1019,13 +1007,13 @@ static void __fastcall ClearNetworkTextQueue(NetworkTextInputQueue* p_queue, voi
 	memset(p_queue->m_characters, 0, sizeof(p_queue->m_characters));
 }
 
-// STUB: LEGORACERS2 0x00495020
+// FUNCTION: LEGORACERS2 0x00495020
 NetworkChatState* NetworkChatState::InitializeNetworkChat()
 {
 	m_historyIndex = 0;
 	m_changed = 1;
-	InitializeNetworkTextQueue(&m_queue, NULL);
-	ClearNetworkChatInput(this, NULL);
+	DecompThiscallFunction(&InitializeNetworkTextQueue, &m_queue);
+	DecompThiscallFunctionVoid(&ClearNetworkChatInput, this);
 	ClearNetworkChatHistory();
 	return this;
 }
@@ -1096,7 +1084,7 @@ void NetworkChatState::SendNetworkChatInput()
 			m_sender,
 			&payloadKey
 		);
-		ClearNetworkChatInput(this, NULL);
+		DecompThiscallFunctionVoid(&ClearNetworkChatInput, this);
 		m_changed = 1;
 	}
 }
@@ -1105,7 +1093,7 @@ void NetworkChatState::SendNetworkChatInput()
 void NetworkChatState::UpdateNetworkChat()
 {
 	while (m_queue.m_writeIndex != m_queue.m_readIndex) {
-		LegoU16 character = DequeueNetworkTextCharacter(&m_queue, NULL);
+		LegoU16 character = DecompThiscallFunction(&DequeueNetworkTextCharacter, &m_queue);
 		switch (character) {
 		case 0:
 			break;

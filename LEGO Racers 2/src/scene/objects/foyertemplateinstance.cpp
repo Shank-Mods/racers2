@@ -89,12 +89,12 @@ void FoyerTemplateInstance::Initialize()
 		m_animationChild->m_flags |= 0x400000;
 		heap->Free(parsed);
 	}
-	InitializeFoyerModelRenderObject(this);
+	DecompThiscallFunctionVoid(&InitializeFoyerModelRenderObject, this);
 	m_state &= ~1u;
 	Vector3 zero = {0.0f, 0.0f, 0.0f};
 	m_skeletonOffset = zero;
 	m_localVelocity = zero;
-	RebuildFoyerSkeletonTransforms(this, NULL);
+	DecompThiscallFunctionVoid(&RebuildFoyerSkeletonTransforms, this);
 	GameObject* model = *(GameObject**) ((LegoU8*) m_unk0x48 + 8);
 	m_attachment = *(void**) ((LegoU8*) model + 0x18);
 	if (m_attachment != NULL) {

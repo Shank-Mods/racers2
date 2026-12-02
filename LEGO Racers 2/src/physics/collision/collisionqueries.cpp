@@ -441,7 +441,7 @@ LegoBool32 CollisionSimpleTriangles::CollectTerrainBoxContacts(
 }
 
 // Tests the sphere against each listed triangle whose plane it reaches.
-// STUB: LEGORACERS2 0x004fb180
+// FUNCTION: LEGORACERS2 0x004fb180
 LegoBool32 CollisionTriangleRecordBase::CollectIndexedTriangleSphereContacts(
 	const CollisionSphereRecord* p_sphere,
 	const CollisionTriangleIndexList* p_indices,
@@ -457,7 +457,7 @@ LegoBool32 CollisionTriangleRecordBase::CollectIndexedTriangleSphereContacts(
 							 triangle->m_normal.m_y * p_sphere->m_center.m_y +
 							 triangle->m_normal.m_x * p_sphere->m_center.m_x - triangle->m_planeDistance;
 		if (AbsoluteFloat(distance) < p_sphere->m_radius &&
-			AddTriangleSphereContact(triangle, NULL, p_sphere, distance, p_contacts) != FALSE) {
+			DecompThiscallFunction(&AddTriangleSphereContact, triangle, p_sphere, distance, p_contacts) != FALSE) {
 			touched = TRUE;
 		}
 		node = p_indices->m_nodes + node->m_nextIndex;

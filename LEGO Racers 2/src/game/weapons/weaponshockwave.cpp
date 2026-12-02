@@ -252,13 +252,13 @@ LegoFloat __fastcall GetWeaponShockwaveDuration(GameObject*, void*)
 // STUB: LEGORACERS2 0x0048a1e0
 void __fastcall RemoveWeaponShockwave(GameObject* p_weapon, void*)
 {
-	CarDisplayModelRemove(p_weapon, NULL);
+	DecompThiscallFunctionVoid(&CarDisplayModelRemove, p_weapon);
 	AudioService* audio = GetAudioService(1);
 	ReleaseWeaponSound(audio, ShockwaveSound(p_weapon, e_shockwaveRumbleSound));
 	ReleaseWeaponSound(audio, ShockwaveSound(p_weapon, e_shockwaveFireSound));
 	ReleaseWeaponSound(audio, ShockwaveSound(p_weapon, e_shockwaveChargeSound));
 	g_displayRenderer->ReleaseTextureResourceReference(WeaponField<LegoS32>(p_weapon, 0x5b0), 1);
-	ShutdownShockwaveRing(GetShockwaveRing(p_weapon), NULL);
+	DecompThiscallFunctionVoid(&ShutdownShockwaveRing, GetShockwaveRing(p_weapon));
 	ShutdownShockwaveSnowCloud(GetShockwaveSnowCloud(p_weapon), NULL);
 }
 
@@ -281,7 +281,7 @@ void __fastcall DeployWeaponShockwave(GameObject* p_weapon, void*)
 void __fastcall StopWeaponShockwave(GameObject* p_weapon, void*)
 {
 	HideWeaponObject(p_weapon);
-	StopWeapon(p_weapon, NULL);
+	DecompThiscallFunctionVoid(&StopWeapon, p_weapon);
 	ShutdownShockwaveSnowCloud(GetShockwaveSnowCloud(p_weapon), NULL);
 }
 
@@ -517,7 +517,7 @@ void __fastcall QueueShockwaveRingDraw(
 	draw->m_phase = p_phase;
 	draw->m_position = *p_position;
 	draw->m_height = p_height;
-	LegoS32 sortKey = GetModelPointSortKey(g_displayRenderer, NULL, p_position);
+	LegoS32 sortKey = DecompThiscallFunction(&GetModelPointSortKey, g_displayRenderer, p_position);
 	QueueSortedDraw(4, draw, p_part, sortKey);
 	p_part->m_ring.m_unk0x10++;
 }
@@ -567,11 +567,11 @@ void __fastcall StartShockwaveSnowCloud(ShockwaveSnowCloud* p_cloud, void*, Lego
 		if (flake == NULL) {
 			break;
 		}
-		LegoFloat around = GetFoyerSceneRandomUnit(&GetGameRandomState()->m_floatStreams[1], NULL) *
+		LegoFloat around = DecompThiscallFunction(&GetFoyerSceneRandomUnit, &GetGameRandomState()->m_floatStreams[1]) *
 						   (3.14159274f + 3.14159274f);
-		LegoFloat down = GetFoyerSceneRandomUnit(&GetGameRandomState()->m_floatStreams[1], NULL) *
+		LegoFloat down = DecompThiscallFunction(&GetFoyerSceneRandomUnit, &GetGameRandomState()->m_floatStreams[1]) *
 						 (3.14159274f + 3.14159274f);
-		LegoFloat distance = GetFoyerSceneRandomUnit(&GetGameRandomState()->m_floatStreams[1], NULL) * 5.0f + 10.0f;
+		LegoFloat distance = DecompThiscallFunction(&GetFoyerSceneRandomUnit, &GetGameRandomState()->m_floatStreams[1]) * 5.0f + 10.0f;
 		Vector3 offset;
 		offset.m_x = (LegoFloat) sin(around) * (LegoFloat) sin(down) * distance;
 		offset.m_y = -((LegoFloat) cos(down) * distance);
@@ -655,7 +655,7 @@ LegoU32 __fastcall UpdateShockwaveSnowCloud(ShockwaveSnowCloud* p_cloud, void*, 
 void __fastcall QueueShockwaveSnowCloudDraw(ShockwaveSnowCloud* p_cloud, void*, const Vector3* p_position)
 {
 	p_cloud->m_position = *p_position;
-	LegoS32 sortKey = GetModelPointSortKey(g_displayRenderer, NULL, &p_cloud->m_position);
+	LegoS32 sortKey = DecompThiscallFunction(&GetModelPointSortKey, g_displayRenderer, &p_cloud->m_position);
 	QueueSortedDraw(4, NULL, p_cloud, sortKey);
 }
 

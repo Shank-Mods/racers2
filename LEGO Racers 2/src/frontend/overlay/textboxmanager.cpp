@@ -127,7 +127,7 @@ LegoU32 __fastcall NestedTextBoxManagerGetObjectSize(GameObject*, void*)
 // FUNCTION: LEGORACERS2 0x00437a00
 GameObject* __fastcall NestedTextBoxManagerDestroy(GameObject* p_object, void*, LegoU32 p_flags)
 {
-	NestedTextBoxManagerDestructor(p_object, NULL);
+	DecompThiscallFunctionVoid(&NestedTextBoxManagerDestructor, p_object);
 	if ((p_flags & 1) != 0) {
 		FreeHeapMemory(p_object);
 	}
@@ -150,7 +150,7 @@ void __fastcall NestedTextBoxManagerInitialize(GameObject* p_object, void*)
 // STUB: LEGORACERS2 0x00437a50
 void __fastcall NestedTextBoxManagerRemove(GameObject* p_object, void*)
 {
-	ClearTextBoxManagerResources(p_object, NULL);
+	DecompThiscallFunctionVoid(&ClearTextBoxManagerResources, p_object);
 	p_object->GameObject::Remove();
 }
 
@@ -162,7 +162,7 @@ LegoU32 __fastcall NestedTextBoxManagerUpdate(GameObject* p_object, void*, LegoF
 		return 0;
 	}
 
-	UpdateTextBoxVoiceResource(p_object, NULL, p_elapsedSeconds);
+	DecompThiscallFunctionVoid(&UpdateTextBoxVoiceResource, p_object, p_elapsedSeconds);
 	if (*(LegoU32*) (bytes + 0x60) != 0) {
 		return 0;
 	}
@@ -170,7 +170,7 @@ LegoU32 __fastcall NestedTextBoxManagerUpdate(GameObject* p_object, void*, LegoF
 	LegoFloat* accumulatedTime = (LegoFloat*) (bytes + 0x18d4);
 	LegoFloat* duration = (LegoFloat*) (bytes + 0x18d8);
 	*accumulatedTime = p_elapsedSeconds * *(LegoFloat*) (bytes + 0x6c) + *accumulatedTime;
-	if (*accumulatedTime >= 0.6f && HasActiveTextBoxPauseTarget(p_object, NULL)) {
+	if (*accumulatedTime >= 0.6f && DecompThiscallFunction(&HasActiveTextBoxPauseTarget, p_object)) {
 		*accumulatedTime = 0.0f;
 		*duration = 0.0f;
 	}
@@ -258,7 +258,7 @@ void __fastcall ClearTextBoxManagerResources(GameObject* p_object, void*)
 	LegoU8* bytes = (LegoU8*) p_object;
 	LegoS32 offset;
 	*(GameObject**) (bytes + 0x58) = NULL;
-	ReleaseTextBoxManagerResource(p_object, NULL);
+	DecompThiscallFunctionVoid(&ReleaseTextBoxManagerResource, p_object);
 
 	for (offset = 0xb8; offset >= 0xac; offset -= 4) {
 		GlobalOverlayRecord** record = (GlobalOverlayRecord**) (bytes + offset);
@@ -293,7 +293,7 @@ LegoBool32 __fastcall HasActiveTextBoxPauseTarget(GameObject*, void*)
 	for (LegoS32 i = 0; i < playerCount; ++i) {
 		if (*(LegoU32*) (session + 0x58 + i * 0x344) == 1) {
 			GameObject* object = *(GameObject**) (session + 0x28 + i * sizeof(GameObject*));
-			const LegoU8* pauseData = (const LegoU8*) SelectPauseTargetData(object, NULL, 0);
+			const LegoU8* pauseData = (const LegoU8*) DecompThiscallFunction(&SelectPauseTargetData, object, 0);
 			if ((*(const LegoU32*) (pauseData + 8) & 8) != 0) {
 				return TRUE;
 			}
@@ -320,7 +320,7 @@ void __fastcall UpdateTextBoxVoiceResource(GameObject* p_object, void*, LegoFloa
 	LegoU8* bytes = (LegoU8*) p_object;
 	const LegoS32 voiceIndex = *(LegoS32*) (bytes + 0x5c);
 	if (*(LegoU32*) (bytes + 0x64) == 1 || voiceIndex < 0 || g_textBoxVoiceCategories[voiceIndex] == -1) {
-		ReleaseTextBoxManagerResource(p_object, NULL);
+		DecompThiscallFunctionVoid(&ReleaseTextBoxManagerResource, p_object);
 		return;
 	}
 
@@ -337,7 +337,7 @@ void __fastcall UpdateTextBoxVoiceResource(GameObject* p_object, void*, LegoFloa
 		if (audio->m_vtable->m_isSourcePlaying(audio, NULL, sourceId) != 0) {
 			return;
 		}
-		ReleaseTextBoxManagerResource(p_object, NULL);
+		DecompThiscallFunctionVoid(&ReleaseTextBoxManagerResource, p_object);
 	}
 
 	if (*(LegoU32*) (bytes + 0x60) != 0) {
@@ -345,7 +345,7 @@ void __fastcall UpdateTextBoxVoiceResource(GameObject* p_object, void*, LegoFloa
 	}
 
 	AudioSourceRecord* selected =
-		SelectTextBoxVoice((NestedTextBoxManagerPrefix*) p_object, NULL, voiceIndex, (LegoS32*) (bytes + 0x74));
+		DecompThiscallFunction(&SelectTextBoxVoice, (NestedTextBoxManagerPrefix*) p_object, voiceIndex, (LegoS32*) (bytes + 0x74));
 	*(AudioSourceRecord**) (bytes + 0x70) = selected;
 	selected->m_vtable->m_setMaximumGain(selected, NULL, *(LegoFloat*) (bytes + 0x6c));
 	selected->m_vtable->m_resetPlaybackState(selected, NULL);

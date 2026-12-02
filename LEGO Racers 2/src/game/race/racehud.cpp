@@ -989,7 +989,7 @@ GameObject* __fastcall ConstructRaceHudArrow(
 	GameObjectTemplate* p_template
 )
 {
-	GameObject* arrow = ConstructFoyerModelRenderObject((GameObject*) p_storage, NULL, p_type, p_template);
+	GameObject* arrow = DecompThiscallFunction(&ConstructFoyerModelRenderObject, (GameObject*) p_storage, p_type, p_template);
 	LegoU8* bytes = (LegoU8*) arrow;
 	*(LegoU32*) (bytes + 0x184) = 1;
 	*(LegoU32*) (bytes + 0x180) = 0;
@@ -1675,7 +1675,7 @@ void RaceHud::UpdateRaceHudPlace()
 	}
 	LegoS32 place;
 	if (session->m_mode == 3) {
-		place = GetBattleRacerPlace(g_gameController.m_battleManager, NULL, m_racer);
+		place = DecompThiscallFunction(&GetBattleRacerPlace, g_gameController.m_battleManager, m_racer);
 	}
 	else {
 		place = m_progress->m_place;
@@ -2123,7 +2123,7 @@ void RaceHud::UpdateRaceHudPowerBar(LegoFloat p_elapsed)
 }
 
 // Story mode: the gold bricks found, "n/35" (text 16).
-// STUB: LEGORACERS2 0x004321f0
+// FUNCTION: LEGORACERS2 0x004321f0
 void RaceHud::UpdateRaceHudBrickCount()
 {
 	if (GetGameControllerSession()->m_unk0x04 == 0) {
@@ -2133,7 +2133,7 @@ void RaceHud::UpdateRaceHudBrickCount()
 	LegoU32 progress[2];
 	progress[0] = *(LegoU32*) (foyer + 0x1df4);
 	progress[1] = *(LegoU32*) (foyer + 0x1df8);
-	LegoU32 found = CountFoyerTrackAndBonusProgress(progress, NULL);
+	LegoU32 found = DecompThiscallFunction(&CountFoyerTrackAndBonusProgress, progress);
 	CharBuffer24 text;
 	sprintf(text.m_data, "%d/%d", found, 0x23);
 	m_texts[16]->InitializeNarrowText(text.m_data, 0xc, 0.0f);
@@ -2495,7 +2495,7 @@ void RaceHud::UpdateRaceHudTarget()
 // STUB: LEGORACERS2 0x00432c30
 LegoU32 RaceHud::ProjectRaceHudPoint(GameObject* p_object, LegoFloat* p_screen, LegoFloat* p_depth)
 {
-	PrepareGameObjectForRendering(m_camera, NULL);
+	DecompThiscallFunctionVoid(&PrepareGameObjectForRendering, m_camera);
 	if (!p_object->IsVisible()) {
 		return 0;
 	}

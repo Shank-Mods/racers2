@@ -42,7 +42,7 @@ RendererStageRecordLink* __fastcall InitializeAndLinkTextureStageRecord(
 	p_entry->m_values[1] = p_value1;
 	p_entry->m_values[2] = p_value2;
 	p_entry->m_values[3] = p_value0;
-	LinkTextureStageRecord(p_group, NULL, p_entry);
+	DecompThiscallFunctionVoid(&LinkTextureStageRecord, p_group, p_entry);
 	return p_entry;
 }
 
@@ -84,7 +84,7 @@ void __fastcall AddTextureStageSubrecords(
 		recordIndex = p_manager->m_unk0x3484;
 		p_manager->m_unk0x3484 = recordIndex + 1;
 		entry = (RendererStageRecordLink*) &p_manager->m_stageRecords[recordIndex];
-		LinkTextureStageRecord(group, NULL, entry);
+		DecompThiscallFunctionVoid(&LinkTextureStageRecord, group, entry);
 		source += 4;
 	}
 }
@@ -199,7 +199,7 @@ LegoU32 __fastcall ApplyRendererTextureStagePlan(
 		result = PassThroughStageValidationResult(result);
 		if (result != D3D_OK) {
 			for (LegoS32 subrecord = 0; subrecord < (LegoS32) p_group->m_unk0xc0; subrecord++) {
-				ResetTextureStageMipFilters(&p_group->m_records[subrecord], NULL);
+				DecompThiscallFunctionVoid(&ResetTextureStageMipFilters, &p_group->m_records[subrecord]);
 			}
 			result = p_renderer->m_device->ValidateDevice(&passCount);
 			result = PassThroughStageValidationResult(result);

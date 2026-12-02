@@ -6,8 +6,8 @@
 // STUB: LEGORACERS2 0x004bdf00
 LegoS32 __fastcall GetModelPointSortKey(DisplayRenderer* p_renderer, void*, const Vector3* p_point)
 {
-	LegoFloat depth = GetGameObjectViewDepth(g_unk0x00679ef0, NULL, p_point);
-	return GetModelDepthSortKey(p_renderer, NULL, depth);
+	LegoFloat depth = DecompThiscallFunction(&GetGameObjectViewDepth, g_unk0x00679ef0, p_point);
+	return DecompThiscallFunction(&GetModelDepthSortKey, p_renderer, depth);
 }
 
 // STUB: LEGORACERS2 0x004bdf30

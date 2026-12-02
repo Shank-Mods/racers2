@@ -203,7 +203,7 @@ GameObject* __fastcall DestroyReverbArea(GameObject* p_object, void*, LegoU32 p_
 {
 	p_object->m_vtable = &g_reverbAreaObjectDispatch;
 	((ReverbManager*) g_gameController.m_reverbManager)->Reset();
-	return GameObjectBaseDestroy(p_object, NULL, p_freeMemory);
+	return DecompThiscallFunction(&GameObjectBaseDestroy, p_object, p_freeMemory);
 }
 
 // STUB: LEGORACERS2 0x0043ced0
@@ -290,7 +290,7 @@ GameObject* __fastcall DestroyReverbGateway(GameObject* p_object, void*, LegoU32
 {
 	p_object->m_vtable = &g_reverbGatewayObjectDispatch;
 	((ReverbManager*) g_gameController.m_reverbManager)->Reset();
-	return GameObjectBaseDestroy(p_object, NULL, p_freeMemory);
+	return DecompThiscallFunction(&GameObjectBaseDestroy, p_object, p_freeMemory);
 }
 
 // STUB: LEGORACERS2 0x0043dd20

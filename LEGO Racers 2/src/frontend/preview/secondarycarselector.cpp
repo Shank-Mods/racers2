@@ -939,7 +939,7 @@ static void __fastcall ReleaseSecondaryBrickBuilder(GameObject* p_object, void*)
 {
 	SecondaryBrickBuilder* builder = (SecondaryBrickBuilder*) p_object;
 	builder->GameObject::Remove();
-	FreeSecondaryBuilderGrid(builder, NULL);
+	DecompThiscallFunctionVoid(&FreeSecondaryBuilderGrid, builder);
 	for (LegoS32 part = 35; part >= 0; --part) {
 		DestroyCarDisplayModelObject(builder->m_wheels[part]);
 	}
@@ -1081,7 +1081,7 @@ LegoBool32 SecondaryBrickBuilder::SetSecondaryHeldBrickType(LegoS32 p_type, Lego
 		return FALSE;
 	}
 	CarDisplayNameObject* brick = m_heldBrick;
-	void* model = FindCarDisplayModelResource((const LegoU8*) m_pool, NULL, p_type, p_rotation);
+	void* model = DecompThiscallFunction(&FindCarDisplayModelResource, (const LegoU8*) m_pool, p_type, p_rotation);
 	const SecondaryBrickResource* entry = &m_pool->m_entries[p_type];
 	if (brick == m_chassisBrick) {
 		if (entry->m_category != 0) {
@@ -1091,7 +1091,7 @@ LegoBool32 SecondaryBrickBuilder::SetSecondaryHeldBrickType(LegoS32 p_type, Lego
 	else if (entry->m_category == 0) {
 		return FALSE;
 	}
-	AssignCarDisplayModelResource(brick, NULL, p_type, p_rotation, model);
+	DecompThiscallFunctionVoid(&AssignCarDisplayModelResource, brick, p_type, p_rotation, model);
 
 	Vector3 back;
 	back.m_x = brick->m_modelOrigin.m_x * -1.0f;
@@ -1394,7 +1394,7 @@ void SecondaryBrickBuilder::ClearSecondaryBrickBuilder()
 			object->m_flags |= 8;
 		}
 	}
-	ClearSecondaryBuilderGrid(this, NULL);
+	DecompThiscallFunctionVoid(&ClearSecondaryBuilderGrid, this);
 	m_heldIndex = -1;
 	m_heldBrick = NULL;
 	m_chassisIndex = -1;
@@ -1581,7 +1581,7 @@ LegoBool32 SecondaryBrickBuilder::DoSecondaryBricksOverlap(
 	for (local.m_y = 0; local.m_y < sizeY; ++local.m_y) {
 		for (local.m_z = 0; local.m_z < sizeZ; ++local.m_z) {
 			for (local.m_x = 0; local.m_x < sizeX; ++local.m_x) {
-				if (GetSecondaryBrickVoxelBits(store, NULL, p_type, p_rotation, &local) != 0) {
+				if (DecompThiscallFunction(&GetSecondaryBrickVoxelBits, store, p_type, p_rotation, &local) != 0) {
 					g_secondaryBrickFootprint[box.m_minZ + local.m_z][box.m_minX + local.m_x] = 1;
 				}
 			}
@@ -1595,7 +1595,7 @@ LegoBool32 SecondaryBrickBuilder::DoSecondaryBricksOverlap(
 	for (local.m_y = 0; local.m_y < sizeY; ++local.m_y) {
 		for (local.m_z = 0; local.m_z < sizeZ; ++local.m_z) {
 			for (local.m_x = 0; local.m_x < sizeX; ++local.m_x) {
-				if (GetSecondaryBrickVoxelBits(store, NULL, p_otherType, p_otherRotation, &local) != 0 &&
+				if (DecompThiscallFunction(&GetSecondaryBrickVoxelBits, store, p_otherType, p_otherRotation, &local) != 0 &&
 					g_secondaryBrickFootprint[box.m_minZ + local.m_z][box.m_minX + local.m_x] != 0) {
 					return TRUE;
 				}
@@ -1710,7 +1710,7 @@ void SecondaryBrickBuilder::MarkSecondaryBrickInGrid(
 	for (local.m_y = 0; local.m_y < sizeY; ++local.m_y) {
 		for (local.m_z = 0; local.m_z < sizeZ; ++local.m_z) {
 			for (local.m_x = 0; local.m_x < sizeX; ++local.m_x) {
-				*grid |= GetSecondaryBrickVoxelBits(store, NULL, p_type, p_rotation, &local);
+				*grid |= DecompThiscallFunction(&GetSecondaryBrickVoxelBits, store, p_type, p_rotation, &local);
 				++grid;
 			}
 			grid += dimensions->m_x - sizeX;
@@ -1739,7 +1739,7 @@ void SecondaryBrickBuilder::ClearSecondaryBrickFromGrid(
 	for (local.m_y = 0; local.m_y < sizeY; ++local.m_y) {
 		for (local.m_z = 0; local.m_z < sizeZ; ++local.m_z) {
 			for (local.m_x = 0; local.m_x < sizeX; ++local.m_x) {
-				if (GetSecondaryBrickVoxelBits(store, NULL, p_type, p_rotation, &local) != 0) {
+				if (DecompThiscallFunction(&GetSecondaryBrickVoxelBits, store, p_type, p_rotation, &local) != 0) {
 					*grid = 0;
 				}
 				++grid;
@@ -1904,7 +1904,7 @@ static LegoBool32 __fastcall IsSecondaryBrickSupported(
 		for (local.m_x = 0; local.m_x < size.m_x; ++local.m_x, ++column) {
 			LegoU8* below = column;
 			for (local.m_y = startY; local.m_y < size.m_y; ++local.m_y, below += layer) {
-				LegoU8 bits = GetSecondaryBrickVoxelBits(store, NULL, p_type, p_rotation, &local);
+				LegoU8 bits = DecompThiscallFunction(&GetSecondaryBrickVoxelBits, store, p_type, p_rotation, &local);
 				if ((bits & 1) != 0) {
 					if ((bits & 4) != 0 && (*below & 2) != 0) {
 						++supports;
@@ -2559,7 +2559,7 @@ LegoS32 __fastcall UpdateSecondaryCarSelection(
 		LegoBool32 showSaved = FALSE;
 		LegoBool32 refresh = FALSE; // redraw the display now, whatever the flags
 		SelectionGridChoice choice;
-		GetSelectionGridChoice(grid, NULL, (LegoU32*) &choice);
+		DecompThiscallFunction(&GetSelectionGridChoice, grid, (LegoU32*) &choice);
 		if (choice.m_category == 3 && builder->m_placedCount == 0) {
 			showChassis = TRUE;
 		}
@@ -2634,7 +2634,7 @@ LegoS32 __fastcall UpdateSecondaryCarSelection(
 					GameControllerItemBlock* car = GetSessionPlayerCar(selector->m_player);
 					if ((selector->m_flags & 4) != 0) {
 						selector->m_flags |= 8;
-						SettleSecondaryBuiltCar(builder, NULL);
+						DecompThiscallFunctionVoid(&SettleSecondaryBuiltCar, builder);
 						builder->StoreSecondaryBuiltCar(0);
 						memcpy(car, &builder->m_car, sizeof(GameControllerItemBlock));
 						ShowSecondaryCarOnDisplay(selector, car, &g_characterBuilderPositionOffset);
@@ -2649,14 +2649,7 @@ LegoS32 __fastcall UpdateSecondaryCarSelection(
 					LegoU8* player = GetSessionPlayerRecord(selector->m_player);
 					const LegoS32* words = (const LegoS32*) car;
 					LegoS32 seat = words[0];
-					FindBuilderSeatPosition(
-						builder->m_pool,
-						NULL,
-						*(LegoS32*) ((LegoU8*) car + 0x1c + seat * 0x14),
-						*(LegoS32*) ((LegoU8*) car + 0x20 + seat * 0x14),
-						(Vector3*) (player + 0x314),
-						0
-					);
+					DecompThiscallFunction(&FindBuilderSeatPosition, builder->m_pool, *(LegoS32*) ((LegoU8*) car + 0x1c + seat * 0x14), *(LegoS32*) ((LegoU8*) car + 0x20 + seat * 0x14), (Vector3*) (player + 0x314), 0);
 					*(CharacterPartPreset**) (player + 0x320) = &g_characterPartPresets[words[2]];
 					ShowSecondaryCarHelp(selector);
 				}
@@ -2776,7 +2769,7 @@ LegoS32 __fastcall UpdateSecondaryCarSelection(
 
 		if (refresh || showChassis || showSaved) {
 			SelectionGridChoice current;
-			GetSelectionGridChoice(grid, NULL, (LegoU32*) &current);
+			DecompThiscallFunction(&GetSelectionGridChoice, grid, (LegoU32*) &current);
 			if (showCar) {
 				selector->m_selectedCar = current.m_type;
 				ShowSecondaryCarOnDisplay(selector, selector->m_cars[current.m_type], &g_characterSelectionPositionOffset);
@@ -2871,7 +2864,7 @@ void __fastcall FinishSecondaryCarSelection(void* p_object, void*)
 	SecondaryCarSelector* selector = (SecondaryCarSelector*) p_object;
 	selector->m_unk0x08 = -1;
 	if (((NpcTextManager*) g_gameController.m_npcTextManager)->m_selectedIndex == 0) {
-		ClearSecondaryNpcTextMode(g_gameController.m_npcTextManager, NULL, 0);
+		DecompThiscallFunctionVoid(&ClearSecondaryNpcTextMode, g_gameController.m_npcTextManager, 0);
 	}
 	selector->m_builder->ClearSecondaryBrickBuilder();
 	ResetCarDisplay(selector->m_display);
@@ -2919,7 +2912,7 @@ void SecondaryCarSelector::BuildSecondaryCarSelectorGrid()
 	void* grid = &m_grid;
 	((SelectionGrid*) grid)->InitializeSecondarySelectionGrid();
 	for (LegoS32 categoryIndex = 0; categoryIndex < 12; ++categoryIndex) {
-		DefineSecondarySelectionCategory(grid, NULL, &g_carSelectorCategories[categoryIndex]);
+		DecompThiscallFunctionVoid(&DefineSecondarySelectionCategory, grid, &g_carSelectorCategories[categoryIndex]);
 	}
 	const SecondarySelectionItemDefinition* initialItems =
 		(const SecondarySelectionItemDefinition*) &g_carSelectorItems;
@@ -3133,7 +3126,7 @@ void SecondaryCarSelector::ReturnToSecondaryCarPicker()
 {
 	SelectionGrid* grid = &m_grid;
 	SelectionGridChoice choice;
-	GetSelectionGridChoice(grid, NULL, (LegoU32*) &choice);
+	DecompThiscallFunction(&GetSelectionGridChoice, grid, (LegoU32*) &choice);
 	UpdateBrickItems();
 	LegoS32 placed = m_builder->m_placedCount;
 	LegoBool32 toParent;
@@ -3223,7 +3216,7 @@ void SecondaryCarSelector::SetUpSecondaryCarFigure()
 	figure->SetFaceVariant(0);
 	figure->SetTorsoTexture(torso, 0);
 	figure->SetLegTexture(legs);
-	SetCharacterVisualMode(figure, NULL, 4);
+	DecompThiscallFunctionVoid(&SetCharacterVisualMode, figure, 4);
 }
 
 // FUNCTION: LEGORACERS2 0x004698e0
@@ -3502,7 +3495,7 @@ LegoS32 __fastcall GetSecondaryCarBuilderHelpStep(void* p_object, void*, LegoU32
 LegoS32 SecondaryCarSelector::GetSecondaryCarPickerHelpStep()
 {
 	SelectionGridChoice choice;
-	GetSelectionGridChoice(&m_grid, NULL, (LegoU32*) &choice);
+	DecompThiscallFunction(&GetSelectionGridChoice, &m_grid, (LegoU32*) &choice);
 	switch (choice.m_category) {
 	case 0:
 		return 1;

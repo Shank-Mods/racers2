@@ -339,15 +339,8 @@ static void UpdateLegoMechRacerStanding(LegoMechRacer* p_racer, LegoFloat p_elap
 			p_racer->m_runBlend = 0.0f;
 		}
 	}
-	SetFoyerAnimationLayerValues(p_racer->m_animation, NULL, 0, FloatWord(1.0f), FloatWord(1.0f - p_racer->m_runBlend), 0);
-	SetFoyerAnimationLayerValues(
-		p_racer->m_animation,
-		NULL,
-		1,
-		FloatWord(p_racer->m_runSpeed),
-		FloatWord(p_racer->m_runBlend),
-		0
-	);
+	DecompThiscallFunctionVoid(&SetFoyerAnimationLayerValues, p_racer->m_animation, 0, FloatWord(1.0f), FloatWord(1.0f - p_racer->m_runBlend), 0);
+	DecompThiscallFunctionVoid(&SetFoyerAnimationLayerValues, p_racer->m_animation, 1, FloatWord(p_racer->m_runSpeed), FloatWord(p_racer->m_runBlend), 0);
 }
 
 extern const LegoFloat g_mechRacerMaximumRunSpeed;
@@ -365,7 +358,7 @@ static void UpdateLegoMechRacerWalking(LegoMechRacer* p_racer, LegoFloat p_elaps
 		if (p_racer->m_runBlend > 1.0f) {
 			p_racer->m_runBlend = 1.0f;
 		}
-		SetFoyerAnimationLayerValues(p_racer->m_animation, NULL, 0, FloatWord(1.0f), FloatWord(1.0f - p_racer->m_runBlend), 0);
+		DecompThiscallFunctionVoid(&SetFoyerAnimationLayerValues, p_racer->m_animation, 0, FloatWord(1.0f), FloatWord(1.0f - p_racer->m_runBlend), 0);
 	}
 
 	LegoU32 input = *((LegoRacer*) p_racer)->GetCharacterControllerInput(0);
@@ -387,16 +380,9 @@ static void UpdateLegoMechRacerWalking(LegoMechRacer* p_racer, LegoFloat p_elaps
 		p_racer->m_runSpeed = g_mechRacerMinimumRunSpeed;
 		SetLegoMechRacerAction(p_racer, 6);
 	}
-	SetFoyerAnimationLayerValues(
-		p_racer->m_animation,
-		NULL,
-		1,
-		FloatWord(p_racer->m_runSpeed),
-		FloatWord(p_racer->m_runBlend),
-		0
-	);
+	DecompThiscallFunctionVoid(&SetFoyerAnimationLayerValues, p_racer->m_animation, 1, FloatWord(p_racer->m_runSpeed), FloatWord(p_racer->m_runBlend), 0);
 	if (p_racer->m_runSpeed > 0.0f) {
-		UpdateCharacterFootstepAudio(p_racer->m_body, NULL, 1);
+		DecompThiscallFunctionVoid(&UpdateCharacterFootstepAudio, p_racer->m_body, 1);
 	}
 }
 

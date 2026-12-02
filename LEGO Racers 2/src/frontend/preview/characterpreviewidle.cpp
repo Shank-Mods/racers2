@@ -23,12 +23,12 @@ void CharacterVisual::EnterIdlePreviewMode()
 	m_mode = 6;
 	FoyerAnimationControllerView* animation = ((GameAnimatedObject*) m_body)->m_animation;
 	animation->m_enabled = 1;
-	StartFoyerAnimation(animation, NULL, "IDLE_LOOP", 0);
-	StartFoyerAnimation(animation, NULL, "IDLE_LOOP", 1);
-	StartFoyerAnimation(animation, NULL, "IDLE_LOOP", 2);
-	SetFoyerAnimationLayerValues(animation, NULL, 0, 0x3f800000, 0, 0);
-	SetFoyerAnimationLayerValues(animation, NULL, 1, 0x3f800000, 0x3f800000, 0);
-	SetFoyerAnimationBlend(animation, NULL, 1.0f);
+	DecompThiscallFunctionVoid(&StartFoyerAnimation, animation, "IDLE_LOOP", 0);
+	DecompThiscallFunctionVoid(&StartFoyerAnimation, animation, "IDLE_LOOP", 1);
+	DecompThiscallFunctionVoid(&StartFoyerAnimation, animation, "IDLE_LOOP", 2);
+	DecompThiscallFunctionVoid(&SetFoyerAnimationLayerValues, animation, 0, 0x3f800000, 0, 0);
+	DecompThiscallFunctionVoid(&SetFoyerAnimationLayerValues, animation, 1, 0x3f800000, 0x3f800000, 0);
+	DecompThiscallFunctionVoid(&SetFoyerAnimationBlend, animation, 1.0f);
 	AttachCollisionProxy(((GameAnimatedObject*) m_body)->m_transform.m_collisionProxy);
 	GameAnimatedObject* body = (GameAnimatedObject*) m_body;
 	GameLifecycleComponent* transform = &body->m_transform;

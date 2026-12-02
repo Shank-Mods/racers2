@@ -93,11 +93,11 @@ static void __fastcall UpdateGamePauseObserver(GamePauseObserver*, void*, LegoFl
 // STUB: LEGORACERS2 0x0040b6f0
 static void __fastcall EnterGamePauseObserver(GamePauseObserver* p_observer, void*, LegoU32 p_mode)
 {
-	SetGamePauseObserverMode(p_observer, NULL, p_mode);
+	DecompThiscallFunctionVoid(&SetGamePauseObserverMode, p_observer, p_mode);
 	for (LegoU32 i = 0; i < 4; ++i) {
 		p_observer->m_inputLatch[i] = 0;
 	}
-	EnterSecondaryManagerMode(g_gameController.m_secondaryManager, NULL, g_gameController.m_state == 3 ? 36 : 35);
+	DecompThiscallFunctionVoid(&EnterSecondaryManagerMode, g_gameController.m_secondaryManager, g_gameController.m_state == 3 ? 36 : 35);
 	if (p_observer->m_cover == NULL) {
 		// Retail leaves tile-dimension words8/9 untouched in this creation record.
 		LegoU32 parameters[21];
@@ -165,9 +165,9 @@ static void __fastcall SetGamePauseObserverMode(GamePauseObserver* p_observer, v
 {
 	p_observer->m_mode = p_mode;
 }
-// STUB: LEGORACERS2 0x004bb9b0
+// FUNCTION: LEGORACERS2 0x004bb9b0
 static void __stdcall AdvancePauseOverlays(LegoFloat p_elapsed)
 {
 	// The overlay update slot takes the time's bits as a word.
-	GlobalOverlayManagerUpdateRecords(&g_globalOverlayManager, NULL, *(LegoU32*) &p_elapsed);
+	DecompThiscallFunction(&GlobalOverlayManagerUpdateRecords, &g_globalOverlayManager, *(LegoU32*) &p_elapsed);
 }

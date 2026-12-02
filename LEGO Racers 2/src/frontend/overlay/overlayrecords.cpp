@@ -97,12 +97,12 @@ void GlobalOverlayRecord::InitializeText(const LegoU16* p_text, LegoU32 p_flags,
 
 	while (!finished) {
 		sourceStep = 1;
-		if (glyphManager != NULL && ExpandOverlayGlyphSequence(glyphManager, NULL, p_text, &sourceStep, &destination)) {
+		if (glyphManager != NULL && DecompThiscallFunction(&ExpandOverlayGlyphSequence, glyphManager, p_text, &sourceStep, &destination)) {
 		}
 		else {
 			LegoS32 glyphIndex = -1;
 			if (glyphManager != NULL) {
-				glyphIndex = FindOverlayGlyphSequence(glyphManager, NULL, p_text, &sourceStep);
+				glyphIndex = DecompThiscallFunction(&FindOverlayGlyphSequence, glyphManager, p_text, &sourceStep);
 			}
 
 			if (glyphIndex < 0) {
@@ -200,7 +200,7 @@ LegoS32 __fastcall FindOverlayGlyphSequence(void* p_glyphManager, void*, const L
 	LegoS32 count = *(const LegoS32*) (manager + 0x54);
 	const LegoU32* patterns = (const LegoU32*) (manager + 4);
 	for (LegoS32 i = 0; i < count; ++i) {
-		if (CompareOverlayTextPrefix(p_glyphManager, NULL, (const LegoU16*) patterns[i], p_key, p_matchedLength)) {
+		if (DecompThiscallFunction(&CompareOverlayTextPrefix, p_glyphManager, (const LegoU16*) patterns[i], p_key, p_matchedLength)) {
 			return i;
 		}
 	}
@@ -221,13 +221,7 @@ LegoBool32 __fastcall ExpandOverlayGlyphSequence(
 	const LegoU32* patterns = (const LegoU32*) (manager + 0x58);
 	for (LegoS32 i = 0; i < count; ++i) {
 		const LegoU8* entry = (const LegoU8*) patterns[i];
-		if (CompareOverlayTextPrefix(
-				p_glyphManager,
-				NULL,
-				(const LegoU16*) patterns[i],
-				p_key,
-				p_unusedMatchedLength
-			)) {
+		if (DecompThiscallFunction(&CompareOverlayTextPrefix, p_glyphManager, (const LegoU16*) patterns[i], p_key, p_unusedMatchedLength)) {
 			const LegoU16* replacement = (const LegoU16*) (entry + 0x20);
 			while (*replacement != 0) {
 				*(*p_output)++ = *replacement++;

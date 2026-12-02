@@ -124,7 +124,7 @@ void MenuTrackSelector::Initialize(LegoS32 p_initialValue, const LegoFloat* p_po
 		// The original helper at 0x00423100 checks localized labels for all five
 		// modes when p_mode is -1, retaining the maximum measured width.
 		LegoFloat maximumWidth =
-			MeasureLocalizedTrackLabelWidth(g_gameController.m_menuManager, NULL, -1, m_layoutProbe);
+			DecompThiscallFunction(&MeasureLocalizedTrackLabelWidth, g_gameController.m_menuManager, -1, m_layoutProbe);
 		m_leftLabelExtent = maximumWidth * 0.4f;
 		m_layoutProbe->InitializeNarrowText(" 99", 4, 0.0f);
 		m_numberLabelExtent = m_layoutProbe->m_measuredWidth * 0.4f;

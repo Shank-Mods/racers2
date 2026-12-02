@@ -35,7 +35,7 @@ const LegoU32* __fastcall GetSecondarySessionCharacter(void* p_state, void*, Leg
 // STUB: LEGORACERS2 0x00410f10
 void __fastcall IncrementSecondaryModeProgress(LegoU32* p_progress, void*, LegoU32 p_mode)
 {
-	LegoU32 value = GetFoyerModeProgressValue(p_progress, NULL, p_mode);
+	LegoU32 value = DecompThiscallFunction(&GetFoyerModeProgressValue, p_progress, p_mode);
 	if ((LegoS32) value < 10) {
 		LegoU32 shift = (p_mode * 5) & 31;
 		p_progress[0] = (p_progress[0] & ~(0xf << shift)) | (((value + 1) & 0xf) << shift);
@@ -62,5 +62,5 @@ LegoBool32 __fastcall IsControllerBodyInputEnabled(void* p_state, void*)
 	if (session->m_unk0x04 == 0 || session->m_selectedMode != 0 || *(LegoU32*) ((LegoU8*) p_state + 0x1e00) == 0) {
 		return FALSE;
 	}
-	return (LegoS32) CountFoyerTrackAndBonusProgress((const LegoU32*) ((LegoU8*) p_state + 0x1df4), NULL) >= 35;
+	return (LegoS32) DecompThiscallFunction(&CountFoyerTrackAndBonusProgress, (const LegoU32*) ((LegoU8*) p_state + 0x1df4)) >= 35;
 }

@@ -89,7 +89,7 @@ void ControllerLoadingProgress::UpdateControllerSelectionProgress(LegoU32 p_forc
 		UpdateControllerLoadingSprites();
 		const RendererMainDispatch* dispatch = (const RendererMainDispatch*) g_displayRenderer->m_vtable;
 		if (dispatch->m_beginScene(g_displayRenderer, NULL) == 1) {
-			PrepareGameObjectForRendering(((SecondaryManager*) g_gameController.m_secondaryManager)->m_unk0x110, NULL);
+			DecompThiscallFunctionVoid(&PrepareGameObjectForRendering, ((SecondaryManager*) g_gameController.m_secondaryManager)->m_unk0x110);
 			g_globalOverlayManager.RenderGlobalOverlayPass(0);
 			dispatch = (const RendererMainDispatch*) g_displayRenderer->m_vtable;
 			dispatch->m_endScene(g_displayRenderer, NULL);

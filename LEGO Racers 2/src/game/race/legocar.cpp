@@ -825,7 +825,7 @@ void __fastcall RemoveLegoCar(GameObject* p_object, void*)
 	if (((LegoRacer*) car->m_racer)->CanUseShield() == 1) {
 		g_gameController.UnregisterCharacterVisualBindingAssociation(car->m_unk0x48);
 	}
-	CarDisplayModelRemove(car, NULL);
+	DecompThiscallFunctionVoid(&CarDisplayModelRemove, car);
 	AudioService* audio = GetAudioService(1);
 	for (index = 8; index >= 0; index--) {
 		AudioSourceRecord* sound = (&car->m_idleSound)[index];
@@ -1734,7 +1734,7 @@ void LegoCar::RepairChassisDamage()
 // STUB: LEGORACERS2 0x004449a0
 void __fastcall ClearLegoCarMotion(PhysicalLifecycleState* p_state, void*)
 {
-	ClearCarMotion(p_state, NULL);
+	DecompThiscallFunctionVoid(&ClearCarMotion, p_state);
 	LegoCar* car = CarFromState(p_state);
 	for (LegoS32 index = 0; index < 4; index++) {
 		ClearStateMotion(ObjectState(car->m_wheels[index]));
@@ -2150,16 +2150,10 @@ void LegoCar::RegisterTrackTextures(LegoU32 p_register, GameObjectModelBinding* 
 				continue;
 			}
 			if (p_register == 1) {
-				RegisterTrackTextureAnimation(
-					&g_gameController,
-					NULL,
-					p_binding,
-					this != NULL ? &m_physical : NULL,
-					*(const LegoS16*) (record + 0x20)
-				);
+				DecompThiscallFunctionVoid(&RegisterTrackTextureAnimation, &g_gameController, p_binding, this != NULL ? &m_physical : NULL, *(const LegoS16*) (record + 0x20));
 			}
 			else {
-				UnregisterTrackTextureAnimation(&g_gameController, NULL, p_binding);
+				DecompThiscallFunctionVoid(&UnregisterTrackTextureAnimation, &g_gameController, p_binding);
 			}
 			return;
 		}

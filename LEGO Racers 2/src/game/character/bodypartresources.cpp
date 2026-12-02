@@ -97,7 +97,7 @@ void BodypartManager::SetBodypartTorsoTextureLoaded(LegoS32 p_index, LegoU32 p_s
 	}
 }
 
-// STUB: LEGORACERS2 0x0044e210
+// FUNCTION: LEGORACERS2 0x0044e210
 void BodypartManager::InitializeSecondaryCharacterResources()
 {
 	LoadCharacterVisualHeadModels();
@@ -112,9 +112,9 @@ void BodypartManager::InitializeSecondaryCharacterResources()
 	}
 	count = m_faceTextureCount;
 	for (i = count - 9; i < count; ++i) {
-		SetBodypartFaceTextureLoaded(this, NULL, i, 0, 1);
-		SetBodypartFaceTextureLoaded(this, NULL, i, 1, 1);
-		SetBodypartFaceTextureLoaded(this, NULL, i, 6, 1);
+		DecompThiscallFunctionVoid(&SetBodypartFaceTextureLoaded, this, i, 0, 1);
+		DecompThiscallFunctionVoid(&SetBodypartFaceTextureLoaded, this, i, 1, 1);
+		DecompThiscallFunctionVoid(&SetBodypartFaceTextureLoaded, this, i, 6, 1);
 	}
 }
 
@@ -124,9 +124,9 @@ void BodypartManager::ReleaseSecondaryCharacterResources()
 	LegoS32 count = m_faceTextureCount;
 	LegoS32 i;
 	for (i = count - 1; i >= count - 9; --i) {
-		SetBodypartFaceTextureLoaded(this, NULL, i, 6, 0);
-		SetBodypartFaceTextureLoaded(this, NULL, i, 1, 0);
-		SetBodypartFaceTextureLoaded(this, NULL, i, 0, 0);
+		DecompThiscallFunctionVoid(&SetBodypartFaceTextureLoaded, this, i, 6, 0);
+		DecompThiscallFunctionVoid(&SetBodypartFaceTextureLoaded, this, i, 1, 0);
+		DecompThiscallFunctionVoid(&SetBodypartFaceTextureLoaded, this, i, 0, 0);
 	}
 	count = m_legTextureCount;
 	for (i = count - 1; i >= count - 9; --i) {

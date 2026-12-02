@@ -474,7 +474,7 @@ void BonusAIObject::ChasePlayer(LegoFloat p_elapsed)
 
 	Vector3 up;
 	SetVector(&up, 0.0f, 1.0f, 0.0f);
-	LegoS32 side = ClassifyAIObjectDirection(this, NULL, &forward, &m_steerDirection, &up);
+	LegoS32 side = DecompThiscallFunction(&ClassifyAIObjectDirection, this, &forward, &m_steerDirection, &up);
 	if (m_timer < 0.0f || side != 0) {
 		m_recoverTime = 0.0f;
 		m_chaseCooldown = 10.0f;

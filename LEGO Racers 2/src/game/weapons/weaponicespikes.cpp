@@ -85,7 +85,7 @@ LegoFloat __fastcall GetWeaponFlashTimeOne(GameObject*, void*)
 // STUB: LEGORACERS2 0x00485f90
 void __fastcall RemoveWeaponWithTexture(GameObject* p_weapon, void*)
 {
-	CarDisplayModelRemove(p_weapon, NULL);
+	DecompThiscallFunctionVoid(&CarDisplayModelRemove, p_weapon);
 	g_displayRenderer->ReleaseTextureResourceReference(WeaponField<LegoS32>(p_weapon, 0x194), 1);
 }
 
@@ -115,10 +115,10 @@ void __fastcall FireIceSpikes(GameObject* p_weapon, void*)
 }
 
 // Slot +0x60: the base stop, then flags 4, 8 (hidden) and 2.
-// STUB: LEGORACERS2 0x00486030
+// FUNCTION: LEGORACERS2 0x00486030
 void __fastcall StopIceSpikes(GameObject* p_weapon, void*)
 {
-	StopWeapon(p_weapon, NULL);
+	DecompThiscallFunctionVoid(&StopWeapon, p_weapon);
 	if ((p_weapon->m_flags & 4) != 4) {
 		p_weapon->m_flags |= 4;
 	}
@@ -150,7 +150,7 @@ extern const LegoFloat g_iceSpikesShardSpin;
 LegoU32 __fastcall UpdateIceSpikes(GameObject* p_weapon, void*, LegoFloat p_elapsed)
 {
 	WeaponIcespikes* spikes = (WeaponIcespikes*) p_weapon;
-	LegoU32 result = UpdateWeapon(p_weapon, NULL, p_elapsed);
+	LegoU32 result = DecompThiscallFunction(&UpdateWeapon, p_weapon, p_elapsed);
 	if (spikes->m_state < 4) {
 		return result;
 	}

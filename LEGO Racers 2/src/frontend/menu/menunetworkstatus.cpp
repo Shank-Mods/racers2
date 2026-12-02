@@ -351,7 +351,7 @@ void MenuNetworkStatusWidget::UpdateProviderBounds(LegoFloat* p_topLeft, LegoFlo
 		p_bottomRight[1] = labelBottomRight[1];
 	}
 
-	LegoFloat labelWidth = MeasureLocalizedTrackLabelWidth(g_gameController.m_menuManager, NULL, -1, label);
+	LegoFloat labelWidth = DecompThiscallFunction(&MeasureLocalizedTrackLabelWidth, g_gameController.m_menuManager, -1, label);
 	LegoFloat labelHalfExtent = labelWidth * 0.5f;
 	LegoFloat labelLeft = label->m_positionX - labelHalfExtent * 0.5f;
 	LegoFloat labelRight = labelLeft + labelHalfExtent;

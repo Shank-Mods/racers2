@@ -254,7 +254,7 @@ static void __fastcall RemoveAIQuad(GameObject* p_object, void*)
 {
 	if (ShouldBuildEditorModels() != FALSE && p_object->m_unk0x48 != NULL) {
 		((GameObjectModelBinding*) p_object->m_unk0x48)->ReleaseGameObjectModelBindingResources();
-		DestroyGameObjectModelBindingForOwner(p_object, NULL);
+		DecompThiscallFunctionVoid(&DestroyGameObjectModelBindingForOwner, p_object);
 		g_displayRenderer->ReleaseAuxiliaryResource(g_aiQuadMaterial);
 		g_displayRenderer->ReleaseTextureResourceReference(g_aiQuadTexture, 1);
 	}
@@ -523,10 +523,10 @@ GameObject* __fastcall AddAISupervisorObject(
 
 // Hands the AI object driving p_old to p_new and clears its 32 route
 // records. PS2 AISupervisor::ChangeRegisteredObject.
-// STUB: LEGORACERS2 0x004b61b0
+// FUNCTION: LEGORACERS2 0x004b61b0
 void __fastcall ChangeAISupervisorObject(void* p_supervisor, void*, GameObject* p_old, GameObject* p_new)
 {
-	GameObject* object = GetAISupervisorObject(p_supervisor, NULL, p_old);
+	GameObject* object = DecompThiscallFunction(&GetAISupervisorObject, p_supervisor, p_old);
 	if (object != NULL) {
 		LegoU8* bytes = (LegoU8*) object;
 		*(GameObject**) (bytes + 0x58) = p_new;
@@ -708,7 +708,7 @@ void AISupervisor::ChooseNextAISection(
 		}
 	}
 	else {
-		AIObject* object = (AIObject*) GetAISupervisorObject(this, NULL, p_mobile);
+		AIObject* object = (AIObject*) DecompThiscallFunction(&GetAISupervisorObject, this, p_mobile);
 		if (object != NULL) {
 			AISection* target = object->m_section;
 			LegoS32 branch;

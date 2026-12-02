@@ -178,9 +178,9 @@ void __fastcall PrepareSecondarySessionPlayers(GameObject* p_object, void*)
 			else {
 				LegoFloat* gains = (LegoFloat*) &player->m_unk0x338;
 				const LegoU32* progress = (const LegoU32*) ((LegoU8*) g_gameController.m_unk0x8c + 0x1dfc);
-				gains[0] = GetFoyerModeProgressFraction(progress, NULL, 0);
-				gains[1] = GetFoyerModeProgressFraction(progress, NULL, 1);
-				gains[2] = GetFoyerModeProgressFraction(progress, NULL, 2);
+				gains[0] = DecompThiscallFunction(&GetFoyerModeProgressFraction, progress, 0);
+				gains[1] = DecompThiscallFunction(&GetFoyerModeProgressFraction, progress, 1);
+				gains[2] = DecompThiscallFunction(&GetFoyerModeProgressFraction, progress, 2);
 			}
 			if ((*(LegoU32*) ((LegoU8*) manager->m_unk0x17c + 0x178) & 0x2000) != 0) {
 				player->m_unk0x338 = player->m_unk0x340 = 0x3f800000;
@@ -245,7 +245,7 @@ void SecondaryManager::AssignSecondarySessionPlayers()
 				}
 				else {
 					car =
-						GetSecondarySessionCar(g_gameController.m_unk0x8c, NULL, secondPlayer, session->m_selectedMode);
+						DecompThiscallFunction(&GetSecondarySessionCar, g_gameController.m_unk0x8c, secondPlayer, session->m_selectedMode);
 				}
 				memcpy(&player->m_carConfiguration, car, 0x2f4);
 			}

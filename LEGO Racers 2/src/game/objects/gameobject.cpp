@@ -410,7 +410,7 @@ void GameObject::UpdateRegion(void* p_region)
 	if (child != NULL && child->m_mesh != NULL) {
 		GameObjectRegionKey* key = (GameObjectRegionKey*) &m_unk0x4c;
 		m_unk0x50 = child->m_mesh->m_radius;
-		TestGameObjectRegion((GameObjectRegion*) p_region, NULL, &child->m_position, m_unk0x50, key);
+		DecompThiscallFunction(&TestGameObjectRegion, (GameObjectRegion*) p_region, &child->m_position, m_unk0x50, key);
 	}
 }
 
@@ -532,7 +532,7 @@ LegoBool32 GameObject::IsVisible()
 {
 	GameObjectChildBuffer* child = (GameObjectChildBuffer*) m_unk0x48;
 	void* camera = g_unk0x00679ef0;
-	LegoFloat depth = GetGameObjectViewDepth(camera, NULL, &child->m_position);
+	LegoFloat depth = DecompThiscallFunction(&GetGameObjectViewDepth, camera, &child->m_position);
 	child->m_projectedDepth = depth;
 	if (!(m_unk0x50 + depth > 0.1f)) {
 		return FALSE;
@@ -545,7 +545,7 @@ LegoBool32 GameObject::IsVisible()
 		return FALSE;
 	}
 
-	if (IsPointWithinGameObjectView((LegoU8*) camera + 0x270, NULL, &child->m_position, m_unk0x50) == FALSE) {
+	if (DecompThiscallFunction(&IsPointWithinGameObjectView, (LegoU8*) camera + 0x270, &child->m_position, m_unk0x50) == FALSE) {
 		return FALSE;
 	}
 
@@ -564,12 +564,7 @@ LegoBool32 GameObject::IsVisible()
 
 	GameObjectTransformedBuffer* transformed = (GameObjectTransformedBuffer*) child->m_transformedVertices;
 	if (transformed != NULL) {
-		if (IsPointWithinGameObjectView(
-				(LegoU8*) camera + 0x270,
-				NULL,
-				&transformed->m_center,
-				transformed->m_unk0x70
-			) == FALSE) {
+		if (DecompThiscallFunction(&IsPointWithinGameObjectView, (LegoU8*) camera + 0x270, &transformed->m_center, transformed->m_unk0x70) == FALSE) {
 			return FALSE;
 		}
 
@@ -671,13 +666,7 @@ LegoFloat __fastcall GetGameObjectViewDepth(void* p_camera, void*, const Vector3
 LegoBool32 __fastcall UpdateFoyerModelRenderRegion(GameObject* p_object, void*, void* p_region)
 {
 	GameObjectChildBuffer* child = (GameObjectChildBuffer*) p_object->m_unk0x48;
-	return TestGameObjectRegion(
-		(GameObjectRegion*) p_region,
-		NULL,
-		&child->m_position,
-		p_object->m_unk0x50,
-		(GameObjectRegionKey*) &p_object->m_unk0x4c
-	);
+	return DecompThiscallFunction(&TestGameObjectRegion, (GameObjectRegion*) p_region, &child->m_position, p_object->m_unk0x50, (GameObjectRegionKey*) &p_object->m_unk0x4c);
 }
 
 // STUB: LEGORACERS2 0x004d40a0

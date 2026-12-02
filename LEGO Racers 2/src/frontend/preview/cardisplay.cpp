@@ -441,7 +441,7 @@ static GameObject* __fastcall CarDisplayNameDestroy(GameObject* p_object, void*,
 	p_object->m_vtable = &g_carDisplayNameObjectDispatch;
 	((CarDisplayNameObject*) p_object)->m_transform.m_dispatch =
 		(const GameTemplateInstanceTargetDispatch*) &g_carDisplayNameTransformDispatch;
-	DestructCarDisplayModelObject(p_object, NULL);
+	DecompThiscallFunctionVoid(&DestructCarDisplayModelObject, p_object);
 	if ((p_flags & 1) != 0) {
 		FreeHeapMemory(p_object);
 	}
@@ -451,7 +451,7 @@ static GameObject* __fastcall CarDisplayNameDestroy(GameObject* p_object, void*,
 // STUB: LEGORACERS2 0x004039c0
 static void __fastcall CarDisplayNameInitialize(GameObject* p_object, void*)
 {
-	CarDisplayModelInitialize(p_object, NULL);
+	DecompThiscallFunctionVoid(&CarDisplayModelInitialize, p_object);
 	*(LegoU32*) ((LegoU8*) p_object + 0xb4) = 1;
 	*(LegoU32*) ((LegoU8*) p_object + 0xc8) = 0;
 	*(LegoU32*) ((LegoU8*) p_object + 0xdc) = 0;
@@ -546,7 +546,7 @@ static void __fastcall CarDisplayNameDraw(GameObject* p_object, void*)
 		}
 		binding->m_unk0xC0 = 0;
 		((GameObjectChildGeometry*) binding)->SetPosition(&name->m_basePosition.m_x);
-		ApplyLookupResourceState(model, NULL, binding);
+		DecompThiscallFunctionVoid(&ApplyLookupResourceState, model, binding);
 		Vector3 position = name->m_basePosition;
 		position.m_y = name->m_height;
 		for (LegoS32 nextGroup = 0; nextGroup < model->m_groupCount; ++nextGroup) {
@@ -679,7 +679,7 @@ void CarDisplayNameObject::StopBrickDrop()
 static GameObject* __fastcall CarDisplayNameTargetDestroy(void* p_target, void*, LegoU32 p_flags)
 {
 	GameObject* owner = (GameObject*) ((LegoU8*) p_target - 0x58);
-	return CarDisplayNameDestroy(owner, NULL, p_flags);
+	return DecompThiscallFunction(&CarDisplayNameDestroy, owner, p_flags);
 }
 
 // STUB: LEGORACERS2 0x00403fd0
@@ -865,7 +865,7 @@ void* __fastcall FindCarDisplayModelResource(
 // FUNCTION: LEGORACERS2 0x004391c0
 GameObject* __fastcall CarDisplayModelDestroy(GameObject* p_object, void*, LegoU32 p_flags)
 {
-	DestructCarDisplayModelObject(p_object, NULL);
+	DecompThiscallFunctionVoid(&DestructCarDisplayModelObject, p_object);
 	if ((p_flags & 1) != 0) {
 		FreeHeapMemory(p_object);
 	}
@@ -1039,14 +1039,9 @@ void CarDisplay::UpdateCarDisplayChoice(
 	const LegoFloat* record = (const LegoFloat*) (p_choiceRecord + 9);
 	const LegoU32* recordWords = p_choiceRecord + 9;
 	for (LegoS32 nameIndex = 0; nameIndex < count; ++nameIndex, record += 5, recordWords += 5) {
-		void* resource = FindCarDisplayModelResource(
-			(const LegoU8*) m_resourceTable,
-			NULL,
-			recordWords[3],
-			recordWords[4]
-		);
+		void* resource = DecompThiscallFunction(&FindCarDisplayModelResource, (const LegoU8*) m_resourceTable, recordWords[3], recordWords[4]);
 		GameObject* name = (GameObject*) m_nameObjects[nameIndex];
-		AssignCarDisplayModelResource(name, NULL, recordWords[3], recordWords[4], resource);
+		DecompThiscallFunctionVoid(&AssignCarDisplayModelResource, name, recordWords[3], recordWords[4], resource);
 		Matrix3 rotation;
 		rotation.FUN_004a4d30(p_rotation);
 		Vector3 position = {record[0], record[1], record[2]};
@@ -1170,14 +1165,7 @@ CarDisplayModelObject* __fastcall ConstructCarDisplayModelObject(
 	memcpy(p_object->m_transform.m_scale, (LegoU8*) p_template + 0x50, 0x0c);
 	p_object->m_vtable = &g_carDisplayModelObjectDispatch;
 	p_object->m_transform.m_dispatch = (const GameTemplateInstanceTargetDispatch*) &g_carDisplayTransformDispatch;
-	ConstructGameObjectModelBinding(
-		p_object,
-		NULL,
-		(LegoU8*) p_template + 0x5c,
-		p_object->m_transform.m_position,
-		p_object->m_transform.m_rotation,
-		0
-	);
+	DecompThiscallFunctionVoid(&ConstructGameObjectModelBinding, p_object, (LegoU8*) p_template + 0x5c, p_object->m_transform.m_position, p_object->m_transform.m_rotation, 0);
 	return p_object;
 }
 
@@ -1187,7 +1175,7 @@ void __fastcall DestructCarDisplayModelObject(GameObject* p_object, void*)
 	p_object->m_vtable = &g_carDisplayModelObjectDispatch;
 	CarDisplayTransformTarget* target = &((CarDisplayModelObject*) p_object)->m_transform;
 	target->m_dispatch = (const GameTemplateInstanceTargetDispatch*) &g_carDisplayTransformDispatch;
-	DestroyGameObjectModelBindingForOwner(p_object, NULL);
+	DecompThiscallFunctionVoid(&DestroyGameObjectModelBindingForOwner, p_object);
 	target->m_dispatch = (const GameTemplateInstanceTargetDispatch*) &g_carDisplayBaseTransformDispatch;
 	p_object->~GameObject();
 }
@@ -1334,7 +1322,7 @@ void __fastcall FUN_004bc580(void* p_this, void*, void* p_entry)
 static GameObject* __fastcall CarDisplayModelTargetDestroy(void* p_target, void*, LegoU32 p_flags)
 {
 	GameObject* owner = (GameObject*) ((LegoU8*) p_target - 0x58);
-	return CarDisplayModelDestroy(owner, NULL, p_flags);
+	return DecompThiscallFunction(&CarDisplayModelDestroy, owner, p_flags);
 }
 
 // FUNCTION: LEGORACERS2 0x004bcef0

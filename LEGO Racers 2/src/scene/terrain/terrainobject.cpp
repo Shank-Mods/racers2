@@ -264,10 +264,10 @@ GameObject* __fastcall DestroyLegoTerrain(GameObject* p_object, void*, LegoU32 p
 	return terrain;
 }
 
-// STUB: LEGORACERS2 0x0044b1b0
+// FUNCTION: LEGORACERS2 0x0044b1b0
 void __fastcall InitializeLegoTerrain(GameObject* p_object, void*)
 {
-	InitializeTerrain(p_object, NULL);
+	DecompThiscallFunctionVoid(&InitializeTerrain, p_object);
 	*(GameObject**) ((LegoU8*) g_gameControllerSession + 0x48) = p_object;
 }
 
@@ -370,8 +370,8 @@ TerrainObject::TerrainObject(GameObjectTemplate* p_template) : GameObject(0x900,
 	m_offsetHeightsChanged = 0;
 	m_vtable = &g_terrainDispatch.m_base;
 	m_transform.m_dispatch = g_terrainTransformDispatch;
-	CarDisplayLifecycleSetPosition(&m_transform, NULL, (const Vector3*) (source + 0x34));
-	CarDisplayLifecycleSetRotation(&m_transform, NULL, (const LegoFloat*) (source + 0x40));
+	DecompThiscallFunctionVoid(&CarDisplayLifecycleSetPosition, &m_transform, (const Vector3*) (source + 0x34));
+	DecompThiscallFunctionVoid(&CarDisplayLifecycleSetRotation, &m_transform, (const LegoFloat*) (source + 0x40));
 
 	m_scale = *(const Vector3*) (source + g_terrainGridScaleOffset);
 	m_inverseScale.m_x = 1.0f / m_scale.m_x;

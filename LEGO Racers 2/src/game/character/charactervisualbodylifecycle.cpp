@@ -265,7 +265,7 @@ static void __fastcall HandleCharacterBodyImpact(PhysicalLifecycleState* p_state
 	GetMaterial getMaterial = *(GetMaterial*) ((const LegoU8*) second->m_base.m_vtable + 0x0c);
 	getMaterial(second, NULL, &material, &position, 1.0f);
 	LegoU32 color;
-	ReorderCharacterCollisionColor(&color, NULL, &material.m_color);
+	DecompThiscallFunction(&ReorderCharacterCollisionColor, &color, &material.m_color);
 	EmitCharacterCollisionDust(
 		NULL,
 		NULL,
@@ -506,7 +506,7 @@ static LegoU32 __fastcall ApplyCharacterBodyForces(GameObject* p_body, void*)
 		state->m_force.m_y = (1.0f - blend) * gravity + state->m_force.m_y;
 		return 0;
 	}
-	ApplyPhysicalLifecycleDampingAndGravity(state, NULL);
+	DecompThiscallFunction(&ApplyPhysicalLifecycleDampingAndGravity, state);
 	return 0;
 }
 
@@ -549,7 +549,7 @@ static void __fastcall FinishCharacterBodyMotion(GameObject* p_body, void*)
 		elapsed = 0.0f;
 		contact = 0;
 		startUp = up;
-		IntegratePhysicalLifecycleMotion((PhysicalLifecycleState*) ((LegoU8*) p_body + 0x58), NULL);
+		DecompThiscallFunction(&IntegratePhysicalLifecycleMotion, (PhysicalLifecycleState*) ((LegoU8*) p_body + 0x58));
 		return;
 	}
 	elapsed += g_currentSimulationStep;
@@ -562,7 +562,7 @@ static void __fastcall FinishCharacterBodyMotion(GameObject* p_body, void*)
 	vertical.m_y = 1.0f;
 	up.FUN_004a4ce0(&vertical, &startUp, blend);
 	contact = 0;
-	IntegratePhysicalLifecycleMotion((PhysicalLifecycleState*) ((LegoU8*) p_body + 0x58), NULL);
+	DecompThiscallFunction(&IntegratePhysicalLifecycleMotion, (PhysicalLifecycleState*) ((LegoU8*) p_body + 0x58));
 }
 
 // FUNCTION: LEGORACERS2 0x0045f950

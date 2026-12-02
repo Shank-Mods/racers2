@@ -164,7 +164,7 @@ void __fastcall DefineSecondarySelectionCategory(
 void SelectionGrid::AddSecondarySelectionItem(const SecondarySelectionItemDefinition* p_definition, LegoU32 p_worldMask)
 {
 	const LegoU32* values = p_definition->m_values;
-	SelectionGridEntry* entry = AllocateSelectionGridEntry(this, NULL);
+	SelectionGridEntry* entry = DecompThiscallFunction(&AllocateSelectionGridEntry, this);
 	RegisterSelectionGridEntry(values[0], entry, p_worldMask);
 	entry->m_texture =
 		values[3] == 0 ? -1 : g_displayRenderer->CreateTextureResource((const LegoChar*) values[3], 0, -1, 1, 1);
@@ -210,10 +210,10 @@ void SelectionGrid::FinalizeSecondarySelectionGrid()
 	}
 	m_texture =
 		g_displayRenderer->CreateTextureResource("Game Data\\Frontend\\Ch Builder Bits\\cross2.tga", 0, -1, 1, 1);
-	InitializeSelectionGridSprites(this, NULL);
-	InitializeSelectionGridModels(this, NULL);
-	InitializeSelectionGridCarDisplays(this, NULL);
-	InitializeSelectionGridNavigationArrows(this, NULL);
+	DecompThiscallFunctionVoid(&InitializeSelectionGridSprites, this);
+	DecompThiscallFunctionVoid(&InitializeSelectionGridModels, this);
+	DecompThiscallFunctionVoid(&InitializeSelectionGridCarDisplays, this);
+	DecompThiscallFunctionVoid(&InitializeSelectionGridNavigationArrows, this);
 	m_spriteSet.InitializeSecondarySpriteSet(g_selectionGridSpriteDefinitions, 3);
 	m_oldTexture = m_spriteSet.FindSecondarySprite("icon_background")->m_texture;
 	LegoU32 white = -1;
@@ -279,7 +279,7 @@ void SelectionGrid::ReleaseSecondarySelectionGrid()
 {
 	m_spriteSet.FindSecondarySprite("icon_background")->SetTexture(m_oldTexture);
 	m_spriteSet.ReleaseSecondarySpriteSet();
-	ReleaseSelectionGridNavigationArrows(this, NULL);
+	DecompThiscallFunctionVoid(&ReleaseSelectionGridNavigationArrows, this);
 	for (LegoS32 display = 7; display >= 0; --display) {
 		if (m_displays[display] != NULL) {
 			ReleaseCarDisplay((CarDisplay*) m_displays[display]);

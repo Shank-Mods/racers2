@@ -166,7 +166,7 @@ static LegoU32 __fastcall GetWheelSize(GameObject*, void*)
 void __fastcall InitializeWheel(GameObject* p_object, void*)
 {
 	WheelObject* wheel = (WheelObject*) p_object;
-	InitializeFoyerModelRenderObject(wheel);
+	DecompThiscallFunctionVoid(&InitializeFoyerModelRenderObject, wheel);
 	wheel->m_flags = (wheel->m_flags & 0xffe03fff) | 0x2000;
 	wheel->m_contactNormal.m_x = 0.0f;
 	wheel->m_contactNormal.m_y = 0.0f;
@@ -266,10 +266,10 @@ LegoU32 __fastcall ApplyWheelForces(GameObject* p_object, void*)
 		wheel->SetParent(wheel->m_attachedParent, 1);
 		wheel->m_attachedOffset = offset;
 	}
-	GetWheelParent(wheel, NULL);
+	DecompThiscallFunction(&GetWheelParent, wheel);
 	CarBase* car = (CarBase*) wheel->m_parent;
 	if (car == NULL) {
-		return ApplyPhysicalLifecycleDampingAndGravity(&wheel->m_physical, NULL);
+		return DecompThiscallFunction(&ApplyPhysicalLifecycleDampingAndGravity, &wheel->m_physical);
 	}
 	if (wheel->m_contactSequence != g_gameMovementSequence) {
 		if (wheel->m_inContact == 0) {
@@ -304,9 +304,9 @@ LegoU32 __fastcall MoveWheel(GameObject* p_object, void*)
 {
 	WheelObject* wheel = (WheelObject*) p_object;
 	if (wheel->m_parent == NULL) {
-		return IntegratePhysicalLifecycleMotion(&wheel->m_physical, NULL);
+		return DecompThiscallFunction(&IntegratePhysicalLifecycleMotion, &wheel->m_physical);
 	}
-	CarBase* car = (CarBase*) GetWheelParent(wheel, NULL);
+	CarBase* car = (CarBase*) DecompThiscallFunction(&GetWheelParent, wheel);
 	if (car->m_stallTime > 0.0f) {
 		typedef void(__fastcall * ClearMotion)(PhysicalLifecycleState*, void*);
 		((ClearMotion) ((const PhysicalLifecycleDispatch*) wheel->m_physical.m_base.m_vtable)->m_slots[19])(
@@ -476,7 +476,7 @@ LegoU32 __fastcall MoveWheel(GameObject* p_object, void*)
 // STUB: LEGORACERS2 0x004cd2d0
 void WheelObject::GetWheelSteeringRotation(Quaternion* p_result, LegoBool32 p_local)
 {
-	CarBase* car = (CarBase*) GetWheelParent(this, NULL);
+	CarBase* car = (CarBase*) DecompThiscallFunction(&GetWheelParent, this);
 	LegoFloat angle;
 	if (car != NULL) {
 		angle = car->GetCarSteering(m_steeringScale);
@@ -514,7 +514,7 @@ void WheelObject::UpdateSpin(LegoFloat p_length, LegoFloat p_torque)
 {
 	const LegoFloat pi = 3.14159265f;
 	LegoFloat drive = 0.0f;
-	CarBase* car = (CarBase*) GetWheelParent(this, NULL);
+	CarBase* car = (CarBase*) DecompThiscallFunction(&GetWheelParent, this);
 	LegoFloat friction;
 	if (car != NULL) {
 		friction = car->GetCarBrake(m_brakeScale);

@@ -264,7 +264,7 @@ static void __fastcall InitializeThrusterMobile(GameObject* p_object, void*)
 void __fastcall RemoveThrusterMobile(GameObject* p_object, void*)
 {
 	ThrusterMobile* thruster = (ThrusterMobile*) p_object;
-	CarDisplayModelRemove(thruster, NULL);
+	DecompThiscallFunctionVoid(&CarDisplayModelRemove, thruster);
 	// Retail shuts each point down before its NULL check and keeps the
 	// pointers; the checks here only cover a failed allocation.
 	GameObject* steam = thruster->m_secondSteam;

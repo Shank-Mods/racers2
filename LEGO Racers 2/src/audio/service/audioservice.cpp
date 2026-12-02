@@ -109,7 +109,7 @@ void AudioService::DestructAudioService()
 	AudioSourceRecord* source = m_sources + 512;
 	for (count = 512; count != 0; --count) {
 		--source;
-		DisposeAudioSourceRecord(source, NULL);
+		DecompThiscallFunctionVoid(&DisposeAudioSourceRecord, source);
 	}
 	m_vtable = &g_audioServiceBaseDispatch;
 }

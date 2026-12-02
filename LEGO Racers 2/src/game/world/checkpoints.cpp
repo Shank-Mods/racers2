@@ -265,7 +265,7 @@ void ThePits::Destruct()
 // STUB: LEGORACERS2 0x00451bb0
 void __fastcall InitializeThePits(GameObject* p_object, void*)
 {
-	CarDisplayModelInitialize(p_object, NULL);
+	DecompThiscallFunctionVoid(&CarDisplayModelInitialize, p_object);
 	if ((p_object->m_flags & 8) != 8) {
 		p_object->m_flags |= 8;
 	}
@@ -443,7 +443,7 @@ CheckPoint* CheckPoint::Construct(CheckPointTemplate* p_template)
 	LegoU32 mask[8];
 	memset(mask, layer == 0xfc ? 0xff : 0, sizeof(mask));
 	if (layer != 0xfc) {
-		ToggleGameObjectFlag(mask, NULL, layer);
+		DecompThiscallFunctionVoid(&ToggleGameObjectFlag, mask, layer);
 	}
 	m_supervisor = (CheckPointSupervisor*) FindGameObjectByName(p_template->m_base.m_second.m_data, 1, mask);
 	m_supervisor->RegisterCheckPoint(this);
@@ -460,7 +460,7 @@ static LegoU32 __fastcall GetCheckPointSize(GameObject*, void*)
 void __fastcall InitializeCheckPoint(GameObject* p_object, void*)
 {
 	CheckPoint* gate = (CheckPoint*) p_object;
-	CarDisplayModelInitialize(gate, NULL);
+	DecompThiscallFunctionVoid(&CarDisplayModelInitialize, gate);
 	gate->m_flags = (gate->m_flags & 0xffe0bfff) | 0xa000;
 	gate->m_model = gate->GetBinding()->m_model;
 	gate->m_highlightModel = gate->m_model;

@@ -111,13 +111,13 @@ ModelResource* __cdecl LoadModelResource(
 		return NULL;
 	}
 	g_displayRenderer->SetResourceLoadMode(1);
-	ReadModelResourceGeometry(model, NULL, p_path, &file, p_uncached, p_flags);
+	DecompThiscallFunctionVoid(&ReadModelResourceGeometry, model, p_path, &file, p_uncached, p_flags);
 	LegoBool32 regenerateCollision = FALSE;
 	LegoU32 tag;
 	LegoU32 bytes;
 	while (file.Read(&tag, 4, 1) != FALSE && tag != 0 && file.Read(&bytes, 4, 1) != FALSE) {
 		if (tag == 0x30414853) {
-			ReadModelShadowChunk(model, NULL, &file, tag, bytes);
+			DecompThiscallFunctionVoid(&ReadModelShadowChunk, model, &file, tag, bytes);
 		}
 		else if (tag == 0x304e4b53) {
 			void* storage = AllocateHeapMemory(sizeof(ModelSkin));

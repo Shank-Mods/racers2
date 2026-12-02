@@ -1231,7 +1231,7 @@ LegoU32 __fastcall BeginMenuNetworkDiscovery(GameObject* p_object, void*)
 	g_controllerRecordingService->m_vtable->m_enumerateHosts(g_controllerRecordingService, NULL);
 	*(LegoU32*) ((LegoU8*) p_object + 0x64) = 1;
 	*(LegoFloat*) ((LegoU8*) p_object + 0xe4c) = 5.0f;
-	RefreshMenuDiscoveredNetworkSessions(p_object, NULL);
+	DecompThiscallFunctionVoid(&RefreshMenuDiscoveredNetworkSessions, p_object);
 	g_controllerRecordingService->m_vtable->m_setUnknownWord0x2c(g_controllerRecordingService, NULL, 0);
 	return 1;
 }

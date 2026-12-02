@@ -1308,7 +1308,7 @@ LegoBool32 CarAIObject::PassTarget()
 	toTarget.m_x -= position->m_x;
 	toTarget.m_y -= position->m_y;
 	toTarget.m_z -= position->m_z;
-	if (ClassifyAIObjectDirection(this, NULL, &forward, &toTarget, &up) != 0) {
+	if (DecompThiscallFunction(&ClassifyAIObjectDirection, this, &forward, &toTarget, &up) != 0) {
 		return result;
 	}
 
@@ -1324,7 +1324,7 @@ LegoBool32 CarAIObject::PassTarget()
 	back.m_x = -toTarget.m_x;
 	back.m_y = -toTarget.m_y;
 	back.m_z = -toTarget.m_z;
-	if (ClassifyAIObjectDirection(this, NULL, &targetForward, &back, &up) != 0) {
+	if (DecompThiscallFunction(&ClassifyAIObjectDirection, this, &targetForward, &back, &up) != 0) {
 		return result;
 	}
 

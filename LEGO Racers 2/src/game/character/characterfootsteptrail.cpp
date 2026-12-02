@@ -130,7 +130,7 @@ void CharacterTrailManager::StartCharacterFootstepTrail(
 		trail->m_points[0] = *last;
 		Vector3 delta = *p_position;
 		delta.Subtract(&last->m_position);
-		if (IsCharacterTrailDirectionTooSteep(this, NULL, delta) == 1) {
+		if (DecompThiscallFunction(&IsCharacterTrailDirectionTooSteep, this, delta) == 1) {
 			--m_count;
 			return;
 		}
@@ -141,7 +141,7 @@ void CharacterTrailManager::StartCharacterFootstepTrail(
 			point->m_position.Add(&last->m_position);
 			point->m_distance = g_characterTrailSegmentLength;
 			UpdateCharacterTrailEdge(p_direction, trail);
-			AddCharacterFootstepTrail(this, NULL, p_position, p_direction, p_owner, p_style);
+			DecompThiscallFunctionVoid(&AddCharacterFootstepTrail, this, p_position, p_direction, p_owner, p_style);
 			return;
 		}
 		point->m_distance = length;
@@ -168,7 +168,7 @@ void CharacterTrailManager::ExtendCharacterFootstepTrail(
 		delta.Subtract(&previous->m_position);
 		LegoFloat length = (LegoFloat) sqrt(delta.Dot(&delta));
 		if (length > 0.01f && length < g_characterTrailSegmentLength) {
-			if (IsCharacterTrailDirectionTooSteep(this, NULL, delta) != 0) {
+			if (DecompThiscallFunction(&IsCharacterTrailDirectionTooSteep, this, delta) != 0) {
 				return;
 			}
 			CharacterTrailPoint* last = previous + 1;
@@ -185,7 +185,7 @@ void CharacterTrailManager::ExtendCharacterFootstepTrail(
 	CharacterTrailPoint* point = &p_trail->m_points[count];
 	Vector3 delta = *p_position;
 	delta.Subtract(&point[-1].m_position);
-	if (IsCharacterTrailDirectionTooSteep(this, NULL, delta) == 1) {
+	if (DecompThiscallFunction(&IsCharacterTrailDirectionTooSteep, this, delta) == 1) {
 		return;
 	}
 	point->m_position = *p_position;
@@ -202,7 +202,7 @@ void CharacterTrailManager::ExtendCharacterFootstepTrail(
 			point->m_position.Add(&point[-1].m_position);
 			point->m_distance = g_characterTrailSegmentLength;
 			UpdateCharacterTrailEdge(p_direction, p_trail);
-			AddCharacterFootstepTrail(this, NULL, p_position, p_direction, p_trail->m_owner, p_style);
+			DecompThiscallFunctionVoid(&AddCharacterFootstepTrail, this, p_position, p_direction, p_trail->m_owner, p_style);
 			return;
 		}
 		point->m_distance = length;

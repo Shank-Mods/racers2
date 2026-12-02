@@ -666,7 +666,7 @@ void WaterFall::CreateWaterSplashes()
 				position.m_z = (position.m_z - from->m_z) * fraction + from->m_z;
 				particle->m_frame = frame;
 				particle->m_position = position;
-				FUN_0048b0c0(particle, NULL, 0);
+				DecompThiscallFunctionVoid(&FUN_0048b0c0, particle, 0);
 				particle->m_age = 0;
 				LegoFloat step = 1000.0f / g_simulationStepMilliseconds * 0.001f;
 				particle->m_ageStep = RoundWaterFallValue((NextWaterFallRandomUnit() * step * 0.5f + step) * 65536.0f);

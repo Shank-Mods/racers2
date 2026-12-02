@@ -40,7 +40,7 @@ void __fastcall ReleaseModelShadowData(ModelResource* p_model, void* p_unusedEdx
 			FreeHeapMemory(shadow);
 			p_model->m_unk0x28 = NULL;
 		}
-		ReleaseSharedShadowGeometry(g_displayRenderer, NULL);
+		DecompThiscallFunctionVoid(&ReleaseSharedShadowGeometry, g_displayRenderer);
 	}
 }
 
@@ -65,7 +65,7 @@ void __fastcall ReadModelShadowChunk(
 		return;
 	}
 
-	EnsureSharedShadowGeometry(renderer, NULL);
+	DecompThiscallFunctionVoid(&EnsureSharedShadowGeometry, renderer);
 	ModelShadowData* shadow = (ModelShadowData*) AllocateHeapMemory(sizeof(ModelShadowData));
 	memset(shadow, 0, sizeof(*shadow));
 	shadow->m_enabled = 1;

@@ -259,7 +259,7 @@ GameObject* __fastcall ConstructSecondaryRenderOwner(
 	owner->m_viewportTop = p_template->m_modelIds[1];
 	owner->m_viewportWidth = p_template->m_modelIds[2];
 	owner->m_viewportHeight = p_template->m_modelIds[3];
-	SetLifecyclePosition(physical, NULL, &p_template->m_position);
+	DecompThiscallFunctionVoid(&SetLifecyclePosition, physical, &p_template->m_position);
 	SetLifecycleOrientation(physical, NULL, &p_template->m_orientation);
 	physical->m_savedPosition = *physical->GetTransformDispatch()->m_position(physical, NULL);
 	physical->m_savedOrientation = *physical->GetTransformDispatch()->m_orientation(physical, NULL);
@@ -544,5 +544,5 @@ static LegoU32 __fastcall UpdateSecondaryRenderLifecycle(PhysicalLifecycleState*
 // STUB: LEGORACERS2 0x004bb1a0
 static GameObject* __fastcall DestroySecondaryRenderLifecycle(PhysicalLifecycleState* p_state, void*, LegoU32 p_flags)
 {
-	return DestroySecondaryRenderOwner((GameObject*) ((LegoU8*) p_state - 0x58), NULL, p_flags);
+	return DecompThiscallFunction(&DestroySecondaryRenderOwner, (GameObject*) ((LegoU8*) p_state - 0x58), p_flags);
 }
