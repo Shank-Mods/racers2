@@ -8,6 +8,15 @@
 
 class Terrain;
 struct ModelPrimitiveTextureRecord;
+struct SourceVertexBuffer;
+
+// The visibility states the generator stores per cell (two bits).
+enum TerrainOcclusionState {
+	e_occlusionVisible = 0,       // the cell's ground can be seen
+	e_occlusionGroundHidden = 1,  // only things standing on it can be seen
+	e_occlusionHidden = 2,        // nothing on it can be seen
+	e_occlusionMixed = 3          // coarser level: the four finer cells differ
+};
 
 // One box of the occlusion quad tree (0x20 bytes). While the bounds are being
 // built the first vector holds the minimum and the second the maximum.
@@ -25,6 +34,20 @@ DECOMP_SIZE_ASSERT(TerrainOcclusionNode, 0x20);
 // The precomputed visibility of one quad tree level as seen from one cell:
 // two bits per cell, rows of (1 << m_rowShift) cells.
 struct TerrainOcclusionMap {
+	LegoU32 GetState(LegoS32 p_column, LegoS32 p_row) const
+	{
+		LegoS32 index = (p_row << (LegoS8) m_rowShift) + p_column;
+		return (m_bits[index >> 2] >> ((index & 3) * 2)) & 3;
+	}
+
+	void SetState(LegoS32 p_column, LegoS32 p_row, LegoU8 p_state)
+	{
+		LegoU32 index = (p_row << m_rowShift) + p_column;
+		LegoU8* bits = &m_bits[index >> 2];
+		LegoS32 shift = (index & 3) * 2;
+		*bits = (*bits & ~(3 << shift)) | ((p_state & 3) << shift);
+	}
+
 	LegoU8* m_bits;   // 0x00
 	LegoU8 m_level;    // 0x04
 	LegoU8 m_rowShift; // 0x05
@@ -54,6 +77,10 @@ public:
 	~TerrainOcclusion();
 	void ComputeNodeBounds(Terrain* p_terrain);
 	void CreateStaticInformation(Terrain* p_terrain);
+	void DetermineCellVisibility(Terrain* p_terrain, LegoS32 p_column, LegoS32 p_row, LegoS32 p_viewColumn, LegoS32 p_viewRow);
+	LegoS32 TestCellVisibility(Terrain* p_terrain, LegoS32 p_column, LegoS32 p_row, LegoS32 p_viewColumn, LegoS32 p_viewRow);
+	void BuildCellQuads(Terrain* p_terrain, LegoS32 p_column, LegoS32 p_row, LegoS32* p_quadCount);
+	LegoBool32 IsPointBehindQuad(LegoS32 p_quad, const Vector3* p_point);
 	LegoBool32 GetCellCorners(LegoS32 p_column, LegoS32 p_row, Vector3* p_corners);
 	void Save(const LegoChar* p_path);
 	LegoBool32 Load(const LegoChar* p_path);
@@ -77,7 +104,7 @@ public:
 	LegoS32 m_mapCount;                   // 0x0bc, one per cell plus a last empty one
 	LegoS32 m_levelCount;                 // 0x0c0
 	LegoS32 m_visibilityBytes;            // 0x0c4
-	LegoFloat m_unk0xc8;                  // 0x0c8
+	LegoFloat m_viewerRaise;              // 0x0c8, added to the top of the viewing box (generation)
 	LegoFloat m_raise;                    // 0x0cc, added to the top of each box
 	LegoS32 m_width;                      // 0x0d0, cells
 	LegoS32 m_depth;                      // 0x0d4
@@ -99,8 +126,8 @@ public:
 	ModelPrimitiveTextureRecord* m_packet; // 0x1a0
 	LegoU32 m_unk0x1a4;                   // 0x1a4
 	LegoU32 m_unk0x1a8;                   // 0x1a8
-	LegoU32 m_unk0x1ac;                   // 0x1ac
-	LegoU32 m_unk0x1b0;                   // 0x1b0
+	SourceVertexBuffer* m_tileVertices;   // 0x1ac, generation only: one tile's height samples
+	SourceVertexBuffer* m_quadVertices;   // 0x1b0, generation only: one cell's ground quads
 };
 
 DECOMP_SIZE_ASSERT(TerrainOcclusion, 0x1b4);

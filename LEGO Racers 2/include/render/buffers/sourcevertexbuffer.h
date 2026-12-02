@@ -1,0 +1,51 @@
+#ifndef LR2_SOURCEVERTEXBUFFER_H
+#define LR2_SOURCEVERTEXBUFFER_H
+
+#include "decomp.h"
+#include "math/vector3.h"
+#include "memory/memoryheap.h"
+#include "render/buffers/sourcevertexlayout.h"
+#include "types.h"
+
+// A "cSourceVertexBuffer" (0x28 bytes): a vertex layout plus heap storage for
+// m_unk0x1a vertices and a write cursor. Retail inlines the constructor,
+// destructor and the cursor helpers at each use (occlusion generation,
+// editor models).
+struct SourceVertexBuffer : public SourceVertexLayout {
+	SourceVertexBuffer(LegoU32 p_flags, LegoU16 p_capacity, LegoS32 p_texCoordCount, LegoU32 p_alignment)
+	{
+		Initialize(p_flags, p_capacity, p_texCoordCount, p_alignment);
+		m_data = (LegoU8*) GetMemoryHeap()->Allocate(m_unk0x1a * m_stride, "cSourceVertexBuffer");
+		m_ownsData = 1;
+	}
+
+	~SourceVertexBuffer()
+	{
+		if (m_ownsData != 0 && m_data != NULL) {
+			GetMemoryHeap()->Free(m_data);
+		}
+	}
+
+	void Rewind() { m_cursor = m_data; }
+
+	// Writes the next vertex's position and moves the cursor on.
+	void AddPosition(const Vector3* p_position)
+	{
+		*(Vector3*) (m_cursor + m_positionOffset) = *p_position;
+		m_cursor += m_stride;
+	}
+
+	const Vector3* GetPosition(LegoS32 p_index) const
+	{
+		return (const Vector3*) (p_index * m_stride + m_data + m_positionOffset);
+	}
+
+	LegoU16 m_ownsData;  // 0x1c
+	LegoU8 m_unk0x1e[2]; // 0x1e
+	LegoU8* m_data;      // 0x20
+	LegoU8* m_cursor;    // 0x24
+};
+
+DECOMP_SIZE_ASSERT(SourceVertexBuffer, 0x28);
+
+#endif // LR2_SOURCEVERTEXBUFFER_H
