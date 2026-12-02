@@ -41,10 +41,10 @@ extern const GameObjectDispatchView g_legoWorldDispatch = {
 	&GameObjectBaseNoOpOneArgument
 };
 
-// Retail builds the type word (1 << 8) with the helper at 0x00401410 and
+// Retail builds the type word (1 << 8) with GameObjectType's constructor (0x00401410) and
 // passes through an intermediate table at 0x00534b18 before the final one.
 // STUB: LEGORACERS2 0x0049ae10
-LegoWorld::LegoWorld(const CharBuffer128* p_path) : GameObject(0x100, NULL, NULL)
+LegoWorld::LegoWorld(const CharBuffer128* p_path) : GameObject(e_gameObjectClass1, NULL, NULL)
 {
 	m_path = *p_path;
 	m_recordCount = 0;

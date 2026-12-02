@@ -751,10 +751,10 @@ void WorldSnowSystem::ScatterFlakes()
 }
 
 // Retail first default-constructs the record copy (flags 0, the empty name
-// and "NoName"), then overwrites all of it. It builds the type word with the
-// helper at 0x00401410.
+// and "NoName"), then overwrites all of it. It builds the type word with
+// GameObjectType's constructor (0x00401410).
 // STUB: LEGORACERS2 0x0046e920
-WorldSnow::WorldSnow(WorldSnowTemplate* p_template) : GameObject(0x900, &p_template->m_base, NULL)
+WorldSnow::WorldSnow(WorldSnowTemplate* p_template) : GameObject(e_gameObjectClass9, &p_template->m_base, NULL)
 {
 	m_count = 0;
 	m_vtable = &g_worldSnowDispatch;

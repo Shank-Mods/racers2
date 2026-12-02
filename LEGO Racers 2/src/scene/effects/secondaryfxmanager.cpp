@@ -125,7 +125,8 @@ GameObject* __fastcall ConstructSecondaryFxManager(void* p_storage, void*, GameO
 }
 
 // STUB: LEGORACERS2 0x00478f30
-SecondaryFxManager::SecondaryFxManager(GameObjectTemplate* p_template) : GameObject(0x900, p_template, NULL)
+SecondaryFxManager::SecondaryFxManager(GameObjectTemplate* p_template)
+	: GameObject(e_gameObjectClass9, p_template, NULL)
 {
 	m_vtable = &g_secondaryFxManagerDispatch;
 }

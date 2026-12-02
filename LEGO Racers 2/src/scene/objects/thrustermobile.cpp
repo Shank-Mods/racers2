@@ -132,7 +132,7 @@ static const FoyerModelRenderDispatch g_thrusterMobileDispatch = {
 // STUB: LEGORACERS2 0x00451cd0
 ThrusterMobile* __fastcall ConstructThrusterMobile(ThrusterMobile* p_object, void*, ThrusterMobileTemplate* p_template)
 {
-	ConstructFoyerModelRenderObject(p_object, NULL, 0x900, &p_template->m_base.m_base);
+	ConstructFoyerModelRenderObject(p_object, NULL, e_gameObjectClass9, &p_template->m_base.m_base);
 	p_object->m_markersPlaced = 0;
 	memcpy(p_object->m_thrusterFlareColor, p_template->m_thrusterFlareColor, 4);
 	memcpy(p_object->m_steamColor, p_template->m_steamColor, 4);

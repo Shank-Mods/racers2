@@ -145,7 +145,7 @@ static LegoU32 SunFlareGrey(LegoU8 p_value)
 }
 
 // STUB: LEGORACERS2 0x0046ebc0
-SunFlare::SunFlare(SunFlareTemplate* p_template) : GameObject(0xd00, &p_template->m_base, NULL)
+SunFlare::SunFlare(SunFlareTemplate* p_template) : GameObject(e_gameObjectClass13, &p_template->m_base, NULL)
 {
 	m_vtable = &g_sunFlareDispatch.m_base;
 	m_direction = p_template->m_direction;

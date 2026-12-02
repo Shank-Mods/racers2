@@ -3,7 +3,8 @@
 #include <string.h>
 
 // STUB: LEGORACERS2 0x004b30c0
-GlobalOverlayManager::GlobalOverlayManager(GameObjectTemplate* p_template) : GameObject(0x900, p_template, NULL)
+GlobalOverlayManager::GlobalOverlayManager(GameObjectTemplate* p_template)
+	: GameObject(e_gameObjectClass9, p_template, NULL)
 {
 	LegoU8* pool = (LegoU8*) this + 0x58;
 	LegoU32 index;

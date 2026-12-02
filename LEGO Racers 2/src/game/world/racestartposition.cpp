@@ -94,7 +94,7 @@ GameObject* __fastcall ConstructRaceStartPosition(void*, void*, LegoU32, GameObj
 		return NULL;
 	}
 
-	GameObject* object = new (storage) GameObject(0x900, p_template, NULL);
+	GameObject* object = new (storage) GameObject(e_gameObjectClass9, p_template, NULL);
 	object->m_vtable = &g_raceStartPositionBaseObjectDispatch.m_base;
 	memcpy((LegoU8*) object + 0x58, (LegoU8*) p_template + 0x34, 0x0c);
 	object->m_vtable = &g_raceStartPositionObjectDispatch.m_base;

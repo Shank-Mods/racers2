@@ -43,7 +43,7 @@ const FoyerTemplateInstanceDispatch g_foyerTemplateInstanceDispatch = {
 
 // STUB: LEGORACERS2 0x004c1ee0
 FoyerTemplateInstance::FoyerTemplateInstance(GameObjectTemplate* p_template)
-	: GameObject(0x900, p_template, (LegoU8*) this + 0x58)
+	: GameObject(e_gameObjectClass9, p_template, (LegoU8*) this + 0x58)
 {
 	InitializeCharacterVisualHeadBase(this, p_template);
 	m_animationChild = NULL;

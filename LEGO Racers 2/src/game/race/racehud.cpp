@@ -588,7 +588,7 @@ DECOMP_SIZE_ASSERT(RaceHudTemplate, 0x38);
 // STUB: LEGORACERS2 0x0042dfa0
 RaceHud* __fastcall ConstructRaceHud(void* p_storage, void*, GameObjectTemplate* p_template)
 {
-	RaceHud* hud = (RaceHud*) new (p_storage) GameObject(0x900, p_template, NULL);
+	RaceHud* hud = (RaceHud*) new (p_storage) GameObject(e_gameObjectClass9, p_template, NULL);
 	hud->m_state = 7;
 	*(LegoU32*) &hud->m_time = 0;
 	hud->m_racer = NULL;
@@ -628,7 +628,7 @@ void RaceHud::Destruct()
 	GameObject::~GameObject();
 }
 
-GameObject* __fastcall ConstructRaceHudArrow(void*, void*, LegoU32, GameObjectTemplate*);
+GameObject* __fastcall ConstructRaceHudArrow(void*, void*, GameObjectType, GameObjectTemplate*);
 
 // Creates the checkpoint arrow (race and foyer HUDs), the 17 text records,
 // the HUD sprites and the "Power spin" sound. PS2 HUD::InitialiseObject.
@@ -665,7 +665,8 @@ void __fastcall InitializeRaceHud(GameObject* p_object, void*)
 		memcpy(arrowTemplate.m_path, arrowPath.m_data, sizeof(arrowTemplate.m_path));
 		arrowTemplate.m_childFlags = 0;
 		void* storage = AllocateHeapMemory(0x194);
-		hud->m_arrow = storage != NULL ? ConstructRaceHudArrow(storage, NULL, 0x900, &arrowTemplate.m_base) : NULL;
+		hud->m_arrow =
+			storage != NULL ? ConstructRaceHudArrow(storage, NULL, e_gameObjectClass9, &arrowTemplate.m_base) : NULL;
 		hud->m_arrow->m_vtable->m_initialize(hud->m_arrow, NULL);
 		hud->m_arrow->m_flags |= 0x400000;
 	}
@@ -957,7 +958,12 @@ static const PhysicalLifecycleDispatch g_raceHudArrowLifecycleDispatch = {
 // plus its overlay material (+0x18c, -1 until set up) and a flag (+0x190) that
 // draws it at the camera.
 // STUB: LEGORACERS2 0x0042f140
-GameObject* __fastcall ConstructRaceHudArrow(void* p_storage, void*, LegoU32 p_type, GameObjectTemplate* p_template)
+GameObject* __fastcall ConstructRaceHudArrow(
+	void* p_storage,
+	void*,
+	GameObjectType p_type,
+	GameObjectTemplate* p_template
+)
 {
 	GameObject* arrow = ConstructFoyerModelRenderObject((GameObject*) p_storage, NULL, p_type, p_template);
 	LegoU8* bytes = (LegoU8*) arrow;
@@ -2511,7 +2517,7 @@ static const RaceHudManagerDispatch g_raceHudManagerDispatch = {
 // STUB: LEGORACERS2 0x00432e40
 void* __fastcall ConstructControllerHudManager(void* p_storage, void*, GameObjectTemplate* p_template)
 {
-	RaceHudManager* manager = (RaceHudManager*) new (p_storage) GameObject(0x900, p_template, NULL);
+	RaceHudManager* manager = (RaceHudManager*) new (p_storage) GameObject(e_gameObjectClass9, p_template, NULL);
 	manager->m_mode = *(LegoU32*) ((LegoU8*) p_template + 0x34);
 	manager->m_vtable = &g_raceHudManagerDispatch.m_object;
 	manager->m_huds[0] = NULL;

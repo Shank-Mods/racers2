@@ -90,10 +90,10 @@ static void SetSkyBoxSolidPassScope(LegoU32 p_value)
 	((const RendererMainDispatch*) g_displayRenderer->m_vtable)->m_adjustSolidPassScope(g_displayRenderer, NULL, p_value);
 }
 
-// Retail builds the type word (2 << 8) with the helper at 0x00401410. The box
+// Retail builds the type word (2 << 8) with GameObjectType's constructor (0x00401410). The box
 // sits at the origin with no rotation until the frame draw moves it.
 // STUB: LEGORACERS2 0x004e8ea0
-SkyBox::SkyBox(GameObjectTemplate* p_template) : GameObject(0x200, p_template, NULL)
+SkyBox::SkyBox(GameObjectTemplate* p_template) : GameObject(e_gameObjectClass2, p_template, NULL)
 {
 	m_cubeTexture = -1;
 	m_vtable = &g_skyBoxDispatch;

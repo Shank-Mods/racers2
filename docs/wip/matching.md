@@ -212,6 +212,61 @@ call; a reference checker against the avoid-list; a converter that rewrites
 `R __fastcall F(C* p, void*, args)` to `R C::M(args)` (body `p->` -> member
 access), removes forward declarations and rewrites `F(obj, NULL, ...)` calls.
 
+## Fourth pass (GameObject type, /GX, remaining thiscall callees)
+
+Branch `worktree-agent-ae03a898fef9b86a7`, based on work/thiscall-windows at
+2257e60 (1188 implemented, 1150 exact). Avoid-list: `src/frontend/foyer`,
+`src/scene/scripts`, `storysession.cpp`, `src/frontend/dialogue` (Adventure
+agent); `src/scene/terrain` terrainobject/terrainocclusion,
+`src/game/world` checkpoints/killspheresupervisor/splineobject, AI quad and
+spline editor models, profiler and viz code (developer-tools agent).
+
+**GameObject type argument: done.** Retail's GameObject constructor takes a
+4-byte class by value (`GameObjectType`, constructor at 0x00401410:
+`m_word = class << 8`). Derived constructors pass the bare class number and
+let the *implicit* conversion build it in the argument slot
+(`push ecx; mov ecx, esp; push 9; call 0x00401410`). Tested with VC6: an
+explicit `GameObjectType(9)` builds a temporary and copies it
+(`lea ecx, [esp+N]; ...; mov ecx, [eax]; push ecx`); a user copy constructor
+makes the pass-through constructors (ConstructFoyerModelRenderObject,
+ConstructExplosionBoulderObject, ...) call it out of line; a destructor makes
+it worse everywhere. So: `GameObjectType(GameObjectClass)` non-explicit, no
+copy constructor or destructor, callers write `e_gameObjectClass9`. The enum
+(`include/game/objects/gamemanager.h`) only names the values (1, 2, 3, 7..14)
+and lists their users; LegoWorld sorts its objects by it.
+The files on the avoid-list still pass `0x900`; a transitional
+`GameObjectType(LegoU32 word)` constructor keeps them compiling with the
+right value (an int cannot convert to the enum, so there is no ambiguity).
+Convert them and delete that constructor when their branches land.
+Result: 101 constructors up (e.g. PauseDetector 61->90, BattleManager,
+CollisionSfxManager, EffectsManager, SecondaryFxManager ~70->97,
+ConstructDiskSensor 29->77, CarBase 15->27), 0x00401410 itself exact and
+promoted; 1150 -> 1151 exact. The remaining difference in the small ones is the
+lead below.
+
+**New lead: retail game code is compiled without `/GX`.** In all constructors
+above, ours adds `mov [esp+N], esp` after building the argument: VC6 with
+`/GX` records the argument's address for unwinding whenever the base class
+(GameObject) has a destructor. Retail never does this, and a byte scan of the
+original for `mov eax, fs:[0]` finds only about 45 exception frames in one
+module (0x0049c460..0x004a1c00, plus FileManager 0x004a2597..0x004a28c7) and
+the CRT. Every other game function has none, while ours gets frames wherever
+a reconstructed class has a destructor. Experiment (build.py without `/GX`,
+everything else unchanged): 202 functions up, 34 down, 9 new exact
+(BattleManager, CollisionSfxManager, EffectsManager, SecondaryFxManager,
+ControllerSceneObject constructors, LoadDefaultPlayerCar, TerrainOcclusion
+Save/Load, CollisionServiceObject::AddTerrain). The downs are mostly identical
+code folding (ICF) differences: without exception code more small functions
+become byte-identical and fold, so reccmp resolves call targets to other names
+(one exact loss: DestroyFoyerModelRenderObject, whose callee
+FoyerModelRenderObject::Destruct folds with a copy in
+foyertemplateinstance.cpp; the five `X::Destruct` tail-jump drafts drop to 0%
+for the same reason). Not applied: it changes the build for every file
+(tools/build.py and CMakeLists.txt) and needs per-file flags for the module
+that does use exceptions (and for DirectShow helpers, if any). Worth one
+integration step: drop `/GX` globally, add per-source flags for the exception
+module, then fix the duplicate bodies that start folding.
+
 ## Patterns found (apply them to other drafts)
 
 - **Render-state cache inlined.** Most retail callers test

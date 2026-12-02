@@ -167,7 +167,7 @@ static GameObject* __fastcall ConstructModelAndSpotLight(
 		return NULL;
 	}
 	const LegoU8* source = (const LegoU8*) p_template;
-	new (light) GameObject(0x900, p_template, NULL);
+	new (light) GameObject(e_gameObjectClass9, p_template, NULL);
 	CopyModelAndSpotLightColors(&light->m_properties, source);
 	light->m_position = *(const Vector3*) (source + 0x64);
 	light->m_direction = *(const Vector3*) (source + 0x80);
@@ -249,7 +249,7 @@ GameObject* __fastcall DestroyModelAndSpotLight(GameObject* p_object, void*, Leg
 
 // STUB: LEGORACERS2 0x00501b40
 SpotLightLinker::SpotLightLinker(SpotLightLinkerTemplate* p_template)
-	: GameObject(0x900, &p_template->m_base, NULL), m_lightName("")
+	: GameObject(e_gameObjectClass9, &p_template->m_base, NULL), m_lightName("")
 {
 	m_speed = p_template->m_speed;
 	m_distance = 0.0f;

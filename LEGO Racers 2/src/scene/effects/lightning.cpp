@@ -573,7 +573,7 @@ void LightningBolt::Release()
 // Retail first fills a default record (flags 0, names "NoName" and "") and
 // then copies the whole 0x70-byte record over it.
 // STUB: LEGORACERS2 0x004fd630
-Lightning::Lightning(GameObjectTemplate* p_template) : GameObject(0x900, p_template, NULL)
+Lightning::Lightning(GameObjectTemplate* p_template) : GameObject(e_gameObjectClass9, p_template, NULL)
 {
 	for (LegoS32 bolt = 0; bolt < 4; bolt++) {
 		m_bolts[bolt].m_packet = NULL;

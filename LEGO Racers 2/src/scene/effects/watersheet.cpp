@@ -172,7 +172,7 @@ void RendererIndexBuffer::FillGridStripIndices(LegoS32 p_columns, LegoS32 p_rows
 // The renderer's texture quality setting (0x4d0) moves the grid one size step
 // down (at 3 or less) or up (above 9), with the wave stiffness to match.
 // STUB: LEGORACERS2 0x004f6f70
-WaterSheet::WaterSheet(WaterSheetTemplate* p_template) : GameObject(0x900, &p_template->m_base, NULL)
+WaterSheet::WaterSheet(WaterSheetTemplate* p_template) : GameObject(e_gameObjectClass9, &p_template->m_base, NULL)
 {
 	m_vtable = &g_waterSheetDispatch;
 	memcpy(&m_data, p_template, sizeof(m_data));

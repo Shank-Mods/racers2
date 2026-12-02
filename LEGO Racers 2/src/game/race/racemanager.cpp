@@ -51,7 +51,7 @@
 // The race manager's setup chain: the race manager creates "Start of Race
 // Manager" (PS2 StartOfRace), which creates "Start Lights Manager" (PS2
 // StartLightsManager), which creates its point light "Start Light Source".
-// Retail builds each type word (9 << 8) with the helper at 0x00401410.
+// Retail builds each type word (9 << 8) with GameObjectType's constructor (0x00401410).
 
 __declspec(noreturn) void ReportUnfinishedFunction(LegoU32 p_originalAddress);
 void __fastcall PrepareControllerSceneChildren(GameController*, void*);               // 4095b0
@@ -127,7 +127,7 @@ const GameObjectDispatchView g_startLightDispatch = {
 static GamePointLight* ConstructStartLight(void* p_storage, const StartLightTemplate* p_template)
 {
 	GamePointLight* light = (GamePointLight*) p_storage;
-	new (light) GameObject(0x900, (GameObjectTemplate*) &p_template->m_base, NULL);
+	new (light) GameObject(e_gameObjectClass9, (GameObjectTemplate*) &p_template->m_base, NULL);
 	light->m_properties.m_ambient = p_template->m_colors[0];
 	light->m_properties.m_diffuse = p_template->m_colors[1];
 	light->m_properties.m_specular = p_template->m_colors[2];
@@ -364,7 +364,7 @@ static const SizedGameObjectDispatch g_raceManagerDispatch = {
 };
 
 // STUB: LEGORACERS2 0x0040b9c0
-RaceManager::RaceManager(GameObjectTemplate* p_template) : GameObject(0x900, p_template, NULL)
+RaceManager::RaceManager(GameObjectTemplate* p_template) : GameObject(e_gameObjectClass9, p_template, NULL)
 {
 	m_time = 0.0f;
 	m_replay = 0;
@@ -1681,7 +1681,8 @@ void __fastcall PlaceStartLightParticles(void* p_listener, void*)
 }
 
 // STUB: LEGORACERS2 0x0040f320
-StartLightsManager::StartLightsManager(GameObjectTemplate* p_template) : GameObject(0x900, p_template, NULL)
+StartLightsManager::StartLightsManager(GameObjectTemplate* p_template)
+	: GameObject(e_gameObjectClass9, p_template, NULL)
 {
 	m_startCheckPoint = NULL;
 	m_particleCount = 0;
@@ -2077,7 +2078,7 @@ void __fastcall DrawStartLightsManager(GameObject* p_object, void*)
 }
 
 // STUB: LEGORACERS2 0x00410340
-StartOfRace::StartOfRace(GameObjectTemplate* p_template) : GameObject(0x900, p_template, NULL)
+StartOfRace::StartOfRace(GameObjectTemplate* p_template) : GameObject(e_gameObjectClass9, p_template, NULL)
 {
 	m_state = 6;
 	m_timer = 0.0f;

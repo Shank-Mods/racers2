@@ -187,7 +187,7 @@ struct ControllerSceneTemplateStartup {
 static ControllerSceneTemplateStartup g_controllerSceneTemplateStartup;
 
 // STUB: LEGORACERS2 0x0047e2f0
-ControllerSceneObject::ControllerSceneObject() : GameObject(0x900, &g_controllerSceneObjectTemplate, NULL)
+ControllerSceneObject::ControllerSceneObject() : GameObject(e_gameObjectClass9, &g_controllerSceneObjectTemplate, NULL)
 {
 	m_active = 0;
 	m_elapsed = 0.0f;

@@ -33,9 +33,10 @@ extern const GameObjectDispatchView g_collisionSfxManagerDispatch = {
 	&GameObjectBaseNoOpOneArgument
 };
 
-// Retail builds the type word with the unrecovered helper at 0x00401410.
+// Retail builds the type word with GameObjectType's constructor (0x00401410).
 // STUB: LEGORACERS2 0x0043c9d0
-CollisionSfxManager::CollisionSfxManager(GameObjectTemplate* p_template) : GameObject(0x900, p_template, NULL)
+CollisionSfxManager::CollisionSfxManager(GameObjectTemplate* p_template)
+	: GameObject(e_gameObjectClass9, p_template, NULL)
 {
 	m_soundCount = 0;
 	m_vtable = &g_collisionSfxManagerDispatch;

@@ -122,7 +122,8 @@ CachedConstraint* __fastcall DestroyWheelConstraint(CachedConstraint* p_constrai
 }
 
 // STUB: LEGORACERS2 0x004cc820
-WheelObject::WheelObject(GameObjectTemplate* p_template) : GameObject(0x900, p_template, (LegoU8*) this + 0x58)
+WheelObject::WheelObject(GameObjectTemplate* p_template)
+	: GameObject(e_gameObjectClass9, p_template, (LegoU8*) this + 0x58)
 {
 	InitializeCharacterVisualHeadBase(this, p_template);
 	new (m_constraint) CachedConstraint();

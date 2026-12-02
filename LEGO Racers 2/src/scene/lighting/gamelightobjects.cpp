@@ -106,7 +106,7 @@ static GameObject* __fastcall ConstructDirectionalLight(GameObjectFactoryEntry*,
 		return NULL;
 	}
 	const DirectionalLightTemplate* source = (const DirectionalLightTemplate*) p_template;
-	new (light) GameObject(0x900, p_template, NULL);
+	new (light) GameObject(e_gameObjectClass9, p_template, NULL);
 	CopyLightColors(&light->m_properties, source);
 	light->m_direction = source->m_direction;
 	light->m_vtable = &g_secondaryDirectionalLightDispatch;
@@ -133,7 +133,7 @@ static GameObject* __fastcall ConstructPointLight(GameObjectFactoryEntry*, void*
 		return NULL;
 	}
 	const PointLightTemplate* source = (const PointLightTemplate*) p_template;
-	new (light) GameObject(0x900, p_template, NULL);
+	new (light) GameObject(e_gameObjectClass9, p_template, NULL);
 	CopyLightColors(&light->m_properties, source);
 	light->m_position = source->m_position;
 	light->m_range = source->m_range;
@@ -152,7 +152,7 @@ static GameObject* __fastcall ConstructSpotLight(GameObjectFactoryEntry*, void*,
 		return NULL;
 	}
 	const SpotLightTemplate* source = (const SpotLightTemplate*) p_template;
-	new (light) GameObject(0x900, p_template, NULL);
+	new (light) GameObject(e_gameObjectClass9, p_template, NULL);
 	CopyLightColors(&light->m_properties, source);
 	light->m_position = source->m_position;
 	light->m_direction = source->m_direction;
@@ -190,7 +190,7 @@ static GameObject* __fastcall ConstructAmbientLight(GameObjectFactoryEntry*, voi
 	if (light == NULL) {
 		return NULL;
 	}
-	new (light) GameObject(0x900, p_template, NULL);
+	new (light) GameObject(e_gameObjectClass9, p_template, NULL);
 	memcpy((LegoU8*) light + 0x58, p_template, 0x38);
 	light->m_vtable = &g_secondaryAmbientLightDispatch;
 	return light;

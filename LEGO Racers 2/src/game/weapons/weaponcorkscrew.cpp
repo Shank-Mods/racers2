@@ -952,10 +952,10 @@ void __fastcall InitializeWeaponCorkscrew(GameObject* p_weapon, void*)
 			DecompThiscallVoid(&sound->m_vtable->m_clearSourceFlag, sound);
 		}
 
-		// Retail builds the drill's type word with the helper at 0x00401410.
 		GameObject* object = (GameObject*) AllocateHeapMemory(0x180);
 		if (object != NULL) {
-			object = ConstructFoyerModelRenderObject(object, NULL, 0xc00, &g_corkscrewDrillTemplate.m_base);
+			object =
+				ConstructFoyerModelRenderObject(object, NULL, e_gameObjectClass12, &g_corkscrewDrillTemplate.m_base);
 		}
 		*drill = object;
 		object->m_flags |= 0x400000;
@@ -1027,12 +1027,12 @@ void __fastcall InitializeWeaponCorkscrew(GameObject* p_weapon, void*)
 
 // The sensor object: a 0x1a0-byte foyer model object of type 0xb00 built from
 // the disk sensor template (tables 0x00533cf4 and 0x00533ca4). Retail builds
-// the type word with the helper at 0x00401410.
+// the type word with GameObjectType's constructor (0x00401410).
 // STUB: LEGORACERS2 0x0048d590
 GameObject* __fastcall ConstructDiskSensor(void* p_storage, void*)
 {
 	GameObject* sensor = (GameObject*) p_storage;
-	ConstructFoyerModelRenderObject(sensor, NULL, 0xb00, &g_diskSensorTemplate.m_base);
+	ConstructFoyerModelRenderObject(sensor, NULL, e_gameObjectClass11, &g_diskSensorTemplate.m_base);
 	SetWeaponTables(sensor, &g_weaponDiskSensorObjectDispatch, &g_weaponDiskSensorLifecycleDispatch);
 	return sensor;
 }
@@ -1156,7 +1156,7 @@ GameObject* __fastcall DiskSensorLifecycleDestroy(PhysicalLifecycleState* p_stat
 GameObject* __fastcall ConstructSceneSpinner(void* p_storage, void*, SceneSpinnerTemplate* p_template)
 {
 	SceneSpinner* spinner = (SceneSpinner*) p_storage;
-	new (spinner) GameObject(0xd00, &p_template->m_base, NULL);
+	new (spinner) GameObject(e_gameObjectClass13, &p_template->m_base, NULL);
 	spinner->m_axis = p_template->m_axis;
 	spinner->m_speed = p_template->m_speed;
 	spinner->m_unk0x7c = 1;

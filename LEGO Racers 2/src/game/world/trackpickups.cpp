@@ -467,7 +467,7 @@ static void InitializeBonusVortexQuad(BonusVortexQuad* p_quad, LegoU32 p_blendMo
 // STUB: LEGORACERS2 0x004395b0
 GameObject* __fastcall ConstructBonusVortexObject(BonusVortex* p_object, void*, GameObjectTemplate* p_template)
 {
-	ConstructCarDisplayModelObject((CarDisplayModelObject*) p_object, NULL, 0x900, p_template);
+	ConstructCarDisplayModelObject((CarDisplayModelObject*) p_object, NULL, e_gameObjectClass9, p_template);
 	p_object->m_bonusIndex = *(const LegoU32*) ((const LegoU8*) p_template + 0xdc);
 	p_object->m_storyState = -2;
 	p_object->m_active = 0;
@@ -854,7 +854,7 @@ static const TrackPickupTransformDispatch g_goldenBrickTransformDispatch = {
 // STUB: LEGORACERS2 0x0043b4e0
 GameObject* __fastcall ConstructGoldenBrickObject(GoldenBrick* p_object, void*, GameObjectTemplate* p_template)
 {
-	ConstructCarDisplayModelObject((CarDisplayModelObject*) p_object, NULL, 0x900, p_template);
+	ConstructCarDisplayModelObject((CarDisplayModelObject*) p_object, NULL, e_gameObjectClass9, p_template);
 	p_object->m_state = 0;
 	p_object->m_fade = 0.0f;
 	p_object->m_shardBinding = NULL;
@@ -1417,7 +1417,7 @@ static PowerupBrickTemplateStartup g_powerupBrickTemplateStartup;
 // STUB: LEGORACERS2 0x00489220
 GameObject* __fastcall ConstructWeaponPickupObject(WeaponPickup* p_object, void*, GameObjectTemplate* p_template)
 {
-	ConstructCarDisplayModelObject((CarDisplayModelObject*) p_object, NULL, 0x900, p_template);
+	ConstructCarDisplayModelObject((CarDisplayModelObject*) p_object, NULL, e_gameObjectClass9, p_template);
 	p_object->m_vtable = &g_weaponPickupDispatch.m_base;
 	SetTransformDispatch(p_object, &g_weaponPickupTransformDispatch);
 	return p_object;
@@ -1456,9 +1456,13 @@ static void __fastcall InitializeWeaponPickup(GameObject* p_object, void*)
 	WeaponPickup* pickup = (WeaponPickup*) p_object;
 	if ((pickup->m_flags & 0x800000) == 0) {
 		void* storage = AllocateHeapMemory(0x180);
-		pickup->m_brick = storage != NULL
-							  ? ConstructFoyerModelRenderObject((GameObject*) storage, NULL, 0x800, &g_powerupBrickTemplate.m_base)
-							  : NULL;
+		pickup->m_brick = storage != NULL ? ConstructFoyerModelRenderObject(
+												(GameObject*) storage,
+												NULL,
+												e_gameObjectClass8,
+												&g_powerupBrickTemplate.m_base
+											)
+										  : NULL;
 		pickup->m_brick->m_flags |= 0x400000;
 
 		AudioService* audio = GetAudioService(1);

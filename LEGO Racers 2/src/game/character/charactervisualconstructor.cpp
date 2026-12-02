@@ -197,7 +197,7 @@ DECOMP_SIZE_ASSERT(CharacterVisualDispatch, 0x54);
 struct CharacterVisualHeadInstance : GameObject {
 	undefined m_tail[0x18c - 0x58];
 
-	CharacterVisualHeadInstance(LegoU32 p_type, GameObjectTemplate* p_template);
+	CharacterVisualHeadInstance(GameObjectType p_type, GameObjectTemplate* p_template);
 	~CharacterVisualHeadInstance();
 };
 DECOMP_SIZE_ASSERT(CharacterVisualHeadInstance, 0x18c);
@@ -286,7 +286,7 @@ GameObject* __fastcall DestroyCharacterVisualHead(GameObject* p_object, void*, L
 }
 
 // STUB: LEGORACERS2 0x0043f8d0
-CharacterVisualHeadInstance::CharacterVisualHeadInstance(LegoU32 p_type, GameObjectTemplate* p_template)
+CharacterVisualHeadInstance::CharacterVisualHeadInstance(GameObjectType p_type, GameObjectTemplate* p_template)
 	: GameObject(p_type, p_template, (LegoU8*) this + 0x58)
 {
 	InitializeCharacterVisualHeadBase(this, p_template);
@@ -490,9 +490,10 @@ static void __fastcall InitializeCharacterVisual(GameObject* p_object, void*)
 		const CharBuffer128* head = manager->GetHeadModelPath(*(LegoS32*) (bytes + 0x84), species);
 		memcpy(g_characterVisualHeadTemplate.m_modelPath.m_data, head, 0x80);
 		void* headStorage = AllocateHeapMemory(0x18c);
-		visual->m_head = headStorage == NULL ? NULL
-											 : new (headStorage)
-												   CharacterVisualHeadInstance(0x800, &g_characterVisualHeadTemplate);
+		visual->m_head =
+			headStorage == NULL
+				? NULL
+				: new (headStorage) CharacterVisualHeadInstance(e_gameObjectClass8, &g_characterVisualHeadTemplate);
 		visual->m_head->m_flags |= 0x400000;
 		SetCharacterVisualBodyPreviewAngle(visual->m_body, NULL, 70.0f);
 		LegoS32* textures = (LegoS32*) (bytes + 0xd8);

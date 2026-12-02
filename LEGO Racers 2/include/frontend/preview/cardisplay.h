@@ -2,6 +2,7 @@
 #define LR2_CAR_DISPLAY_H
 
 #include "decomp.h"
+#include "game/objects/gamemanager.h"
 #include "types.h"
 
 #include <stddef.h>
@@ -20,7 +21,7 @@ struct CarDisplayModelObject;
 CarDisplayModelObject* __fastcall ConstructCarDisplayModelObject(
 	CarDisplayModelObject*,
 	void*,
-	LegoU32,
+	GameObjectType,
 	GameObjectTemplate*
 );
 void __fastcall DestructCarDisplayModelObject(GameObject*, void*);

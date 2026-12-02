@@ -101,7 +101,7 @@ static inline NetworkAppLayer* GetBattleNetwork()
 }
 
 // STUB: LEGORACERS2 0x00406040
-BattleManager::BattleManager(GameObjectTemplate* p_template) : GameObject(0x900, p_template, NULL)
+BattleManager::BattleManager(GameObjectTemplate* p_template) : GameObject(e_gameObjectClass9, p_template, NULL)
 {
 	m_state = 8;
 	m_vtable = &g_battleManagerDispatch.m_object;

@@ -38,11 +38,11 @@ extern LegoU32 g_spriteSineTableInitialized;
 // seconds left while active, +0x190 the argument it was fired with.
 
 // The base weapon constructor. Retail builds the type word with the
-// unrecovered helper at 0x00401410.
+// constructor (0x00401410).
 // STUB: LEGORACERS2 0x004813c0
 GameObject* __fastcall ConstructWeapon(GameObject* p_weapon, void*, GameObjectTemplate* p_template)
 {
-	ConstructFoyerModelRenderObject(p_weapon, NULL, 0xb00, p_template);
+	ConstructFoyerModelRenderObject(p_weapon, NULL, e_gameObjectClass11, p_template);
 	WeaponField<LegoU32>(p_weapon, 0x184) = 0;
 	SetWeaponTables(p_weapon, &g_weaponBaseObjectDispatch, &g_weaponBaseLifecycleDispatch);
 	return p_weapon;

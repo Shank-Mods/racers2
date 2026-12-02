@@ -85,7 +85,7 @@ GameObject* __fastcall ConstructNetworkAppLayer(void* p_storage, void*, GameObje
 
 // STUB: LEGORACERS2 0x004935b0
 NetworkAppLayer::NetworkAppLayer(GameObjectTemplate* p_template)
-	: GameObject(0x900, p_template, NULL), m_serverName("TEST SERVER")
+	: GameObject(e_gameObjectClass9, p_template, NULL), m_serverName("TEST SERVER")
 {
 	m_state = 0;
 	m_menuState = 3;

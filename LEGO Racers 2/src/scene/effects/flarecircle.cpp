@@ -138,7 +138,7 @@ static GameObject* __fastcall ConstructFlare(GameObjectFactoryEntry*, void*, Leg
 	if (flare == NULL) {
 		return NULL;
 	}
-	new (flare) GameObject(0x900, p_template, NULL);
+	new (flare) GameObject(e_gameObjectClass9, p_template, NULL);
 	flare->m_flare = -1;
 	flare->m_vtable = &g_flareDispatch;
 	return flare;
@@ -289,7 +289,7 @@ static GameObject* __fastcall ConstructFlareCircle(GameObjectFactoryEntry*, void
 	if (circle == NULL) {
 		return NULL;
 	}
-	new (circle) GameObject(0x900, p_template, NULL);
+	new (circle) GameObject(e_gameObjectClass9, p_template, NULL);
 	circle->m_vtable = &g_flareCircleDispatch;
 	memset(circle->m_flares, 0xff, sizeof(circle->m_flares));
 	return circle;

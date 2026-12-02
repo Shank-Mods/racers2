@@ -30,7 +30,7 @@ struct FoyerModelRenderObject : GameObject {
 	void Destruct();
 };
 
-GameObject* __fastcall ConstructFoyerModelRenderObject(GameObject*, void*, LegoU32, GameObjectTemplate*);
+GameObject* __fastcall ConstructFoyerModelRenderObject(GameObject*, void*, GameObjectType, GameObjectTemplate*);
 GameObject* __fastcall DestroyFoyerModelRenderObject(GameObject*, void*, LegoU32);
 void InitializeFoyerModelRenderBase(GameObject*, GameObjectTemplate*);
 void ReleaseFoyerModelRenderBase(GameObject*);

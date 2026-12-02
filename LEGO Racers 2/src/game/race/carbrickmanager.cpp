@@ -228,9 +228,9 @@ static const CarBrickManagerDispatch g_carBrickManagerDispatch = {
 };
 
 // PS2 CarBrickManager::CarBrickManager. Type 0xa00 (retail builds the type
-// word with 0x00401410).
+// word with GameObjectType's constructor).
 // STUB: LEGORACERS2 0x0043eb40
-CarBrickManager::CarBrickManager(GameObjectTemplate* p_template) : GameObject(0xa00, p_template, NULL)
+CarBrickManager::CarBrickManager(GameObjectTemplate* p_template) : GameObject(e_gameObjectClass10, p_template, NULL)
 {
 	CarBrickManagerTemplate* source = (CarBrickManagerTemplate*) p_template;
 	m_car = source->m_car;
@@ -732,7 +732,7 @@ static const PhysicalLifecycleDispatch g_carBrickLifecycleDispatch = {
 // Type 0xb00; the base part is the character head's constructor
 // (0x0043f8d0, CharacterVisualHeadInstance).
 // STUB: LEGORACERS2 0x0043f870
-CarBrick::CarBrick(GameObjectTemplate* p_template) : GameObject(0xb00, p_template, (LegoU8*) this + 0x58)
+CarBrick::CarBrick(GameObjectTemplate* p_template) : GameObject(e_gameObjectClass11, p_template, (LegoU8*) this + 0x58)
 {
 	InitializeCharacterVisualHeadBase(this, p_template);
 	CarBrickTemplate* source = (CarBrickTemplate*) p_template;

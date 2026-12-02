@@ -1,5 +1,6 @@
 address,type,size
 004011b0,function,594
+00401410,function,14
 00401420,function,108
 00401f80,function,194
 00402070,function,78

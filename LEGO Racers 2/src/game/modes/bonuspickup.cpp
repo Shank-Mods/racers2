@@ -173,11 +173,11 @@ void WeaponsManager::QueueBonusPickupDraw(GameObject* p_pickup)
 	(*(const Insert*) queue->m_vtable)(queue, NULL, 4, (LegoU32) p_pickup, (LegoU32) &m_bonusPickup, sortKey);
 }
 
-// Retail builds the type word with the unrecovered helper at 0x00401410.
+// Retail builds the type word with GameObjectType's constructor (0x00401410).
 // STUB: LEGORACERS2 0x00495b10
 BonusPickup* __fastcall ConstructBonusPickup(BonusPickup* p_object, void*, GameObjectTemplate* p_template)
 {
-	ConstructFoyerModelRenderObject(p_object, NULL, 0xa00, p_template);
+	ConstructFoyerModelRenderObject(p_object, NULL, e_gameObjectClass10, p_template);
 	p_object->m_vtable = &g_bonusPickupDispatch.m_object;
 	p_object->m_state = BonusPickup::e_stateOff;
 	p_object->m_bonusModel = NULL;
@@ -252,7 +252,7 @@ static void __fastcall InitializeBonusPickup(GameObject* p_object, void*)
 		pickup->m_bonusModel = storage != NULL ? ConstructFoyerModelRenderObject(
 													 (GameObject*) storage,
 													 NULL,
-													 0x800,
+													 e_gameObjectClass8,
 													 &g_bonusPickupModelTemplate.m_base
 												 )
 											   : NULL;

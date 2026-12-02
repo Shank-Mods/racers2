@@ -226,7 +226,7 @@ void PhysicalLifecycleState::SetWorldOrientation(const Quaternion* p_orientation
 // STUB: LEGORACERS2 0x004a7190
 static GameObject* ConstructWorldProperties(void* p_storage, GameObjectTemplate* p_template)
 {
-	GameObject* object = new (p_storage) GameObject(0x900, p_template, NULL);
+	GameObject* object = new (p_storage) GameObject(e_gameObjectClass9, p_template, NULL);
 	object->m_vtable = &g_gameObjectBaseDispatch;
 	SetPhysicalLifecycleStep(*(const LegoFloat*) ((const LegoU8*) p_template + 0x34));
 	return object;

@@ -410,11 +410,11 @@ struct BonusGameTemplateStartup {
 };
 static BonusGameTemplateStartup g_bonusGameTemplateStartup;
 
-// Retail builds the type word with the unrecovered helper at 0x00401410.
+// Retail builds the type word with GameObjectType's constructor (0x00401410).
 // STUB: LEGORACERS2 0x00496700
 GameObject* __fastcall ConstructBonusGameManager(void* p_storage, void*)
 {
-	GameObject* manager = new (p_storage) GameObject(0x900, &g_bonusGameTemplate, NULL);
+	GameObject* manager = new (p_storage) GameObject(e_gameObjectClass9, &g_bonusGameTemplate, NULL);
 	((BonusGameManager*) manager)->m_texturesLoaded = 0;
 	SetBonusTable(manager, &g_bonusGameDispatch);
 	return manager;

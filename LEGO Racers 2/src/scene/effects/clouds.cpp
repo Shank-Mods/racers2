@@ -165,7 +165,7 @@ static inline const Vector3* GetCloudsEyePosition()
 // Retail first default-constructs the record copy (flags 0, "NoName", and the
 // two empty texture names), then overwrites all of it.
 // STUB: LEGORACERS2 0x0046a940
-Clouds::Clouds(CloudsTemplate* p_template) : GameObject(0x900, &p_template->m_base, NULL)
+Clouds::Clouds(CloudsTemplate* p_template) : GameObject(e_gameObjectClass9, &p_template->m_base, NULL)
 {
 	m_clouds = NULL;
 	m_textures[0] = -1;

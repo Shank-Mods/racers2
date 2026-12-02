@@ -44,9 +44,9 @@ extern const GameObjectDispatchView g_effectsManagerDispatch = {
 	&GameObjectBaseNoOpOneArgument
 };
 
-// Retail builds the type word with the unrecovered helper at 0x00401410.
+// Retail builds the type word with GameObjectType's constructor (0x00401410).
 // STUB: LEGORACERS2 0x00470c80
-EffectsManager::EffectsManager(GameObjectTemplate* p_template) : GameObject(0x900, p_template, NULL)
+EffectsManager::EffectsManager(GameObjectTemplate* p_template) : GameObject(e_gameObjectClass9, p_template, NULL)
 {
 	m_vtable = &g_effectsManagerDispatch;
 }

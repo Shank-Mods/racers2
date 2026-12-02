@@ -129,7 +129,7 @@ struct AIObject : GameObject {
 	LegoFloat GetAIObjectPathOffset(const Vector3* p_point, LegoFloat p_radius);
 	// Derived constructors (cCarAIObject 0x00455ca0) build the GameObject
 	// base directly; the base fills no AI fields.
-	AIObject(LegoU32 p_type, GameObjectTemplate* p_template) : GameObject(p_type, p_template, NULL) {}
+	AIObject(GameObjectType p_type, GameObjectTemplate* p_template) : GameObject(p_type, p_template, NULL) {}
 
 	GameObject* m_mobile;                  // 0x58, the driven car
 	LegoU32 m_unk0x5c;                     // 0x5c

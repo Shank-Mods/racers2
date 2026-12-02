@@ -287,7 +287,7 @@ static GameObject* ConstructSecondaryAmbientLight(SecondaryAmbientLightTemplate*
 	if (storage == NULL) {
 		return NULL;
 	}
-	GameObject* object = new (storage) GameObject(0x900, &p_template->m_base, NULL);
+	GameObject* object = new (storage) GameObject(e_gameObjectClass9, &p_template->m_base, NULL);
 	memcpy((LegoU8*) object + 0x58, p_template, sizeof(*p_template));
 	object->m_vtable = &g_secondaryAmbientLightDispatch;
 	return object;
@@ -298,7 +298,7 @@ static GameObject* ConstructSecondaryDirectionalLight(SecondaryDirectionalLightT
 	if (storage == NULL) {
 		return NULL;
 	}
-	GameObject* object = new (storage) GameObject(0x900, &p_template->m_base, NULL);
+	GameObject* object = new (storage) GameObject(e_gameObjectClass9, &p_template->m_base, NULL);
 	GameDirectionalLight* light = (GameDirectionalLight*) object;
 	light->m_properties.m_ambient = p_template->m_ambient;
 	light->m_properties.m_diffuse = p_template->m_diffuse;
@@ -316,7 +316,7 @@ GameObject* ConstructSecondaryCarResources(SecondaryCarResourceTemplate* p_templ
 	if (storage == NULL) {
 		return NULL;
 	}
-	GameObject* object = new (storage) GameObject(0x900, &p_template->m_base, NULL);
+	GameObject* object = new (storage) GameObject(e_gameObjectClass9, &p_template->m_base, NULL);
 	LegoU8* bytes = (LegoU8*) object;
 	*(LegoFloat*) (bytes + 0x58) = 0.4f;
 	*(LegoFloat*) (bytes + 0x5c) = 0.16f;

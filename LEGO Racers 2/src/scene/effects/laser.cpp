@@ -156,7 +156,7 @@ void __fastcall BuildLaserRing(Vector3* p_ring, void*, const Vector3* p_center, 
 // STUB: LEGORACERS2 0x00478110
 Laser* __fastcall ConstructLaser(Laser* p_object, void*, LaserTemplate* p_template)
 {
-	new (p_object) GameObject(0x900, &p_template->m_base, NULL);
+	new (p_object) GameObject(e_gameObjectClass9, &p_template->m_base, NULL);
 	p_object->m_start = p_template->m_start;
 	p_object->m_end = p_template->m_end;
 	p_object->m_waveType = p_template->m_waveType;

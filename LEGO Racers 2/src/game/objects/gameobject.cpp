@@ -11,6 +11,7 @@
 #include "physics/collision/collisionservice.h"
 #include "physics/dynamics/physicallifecycle.h"
 
+
 GameObject* __cdecl FindGameObjectByName(const LegoChar* p_name, LegoU32 p_unused, const LegoU32* p_typeMask);
 void __fastcall SetLifecycleParent(
 	GameLifecycleComponent* p_lifecycle,
@@ -264,6 +265,11 @@ static void RefreshChildGeometry(GameObjectChildBuffer* p_child)
 	}
 }
 
+// FUNCTION: LEGORACERS2 0x00401410
+GameObjectType::GameObjectType(GameObjectClass p_class) : m_word(p_class << 8)
+{
+}
+
 // FUNCTION: LEGORACERS2 0x004534e0
 GameObject* __fastcall GameObjectBaseDestroy(GameObject* p_object, void*, LegoU32 p_flags)
 {
@@ -275,8 +281,8 @@ GameObject* __fastcall GameObjectBaseDestroy(GameObject* p_object, void*, LegoU3
 }
 
 // STUB: LEGORACERS2 0x004a2e20
-GameObject::GameObject(LegoU32 p_type, GameObjectTemplate* p_template, void* p_lifecycle)
-	: m_vtable(&g_gameObjectBaseDispatch), m_type(p_type), m_flags(0), m_unk0x0c(0), m_first(), m_second(),
+GameObject::GameObject(GameObjectType p_type, GameObjectTemplate* p_template, void* p_lifecycle)
+	: m_vtable(&g_gameObjectBaseDispatch), m_type(p_type.m_word), m_flags(0), m_unk0x0c(0), m_first(), m_second(),
 	  m_parent(NULL), m_template(NULL), m_unk0x48(NULL), m_unk0x4c(0xff), m_unk0x4d(0), m_unk0x4e(0),
 	  m_unk0x50(2147483648.0f), m_lifecycle0x54((GameLifecycleComponent*) p_lifecycle)
 {

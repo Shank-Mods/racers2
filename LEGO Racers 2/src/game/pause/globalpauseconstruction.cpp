@@ -40,7 +40,8 @@ static void DestroyGlobalPauseController()
 }
 
 // STUB: LEGORACERS2 0x004bb6f0
-GlobalPauseController::GlobalPauseController(GameObjectTemplate* p_template) : GameObject(0x900, p_template, NULL)
+GlobalPauseController::GlobalPauseController(GameObjectTemplate* p_template)
+	: GameObject(e_gameObjectClass9, p_template, NULL)
 {
 	m_paused = 0;
 	m_enterRequested = 0;

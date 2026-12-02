@@ -150,10 +150,11 @@ static inline const Vector3* GetShootingStarsCameraPosition()
 }
 
 // Retail first default-constructs the record copy (flags 0, the empty name
-// and "NoName"), then overwrites all of it. It builds the type word with the
-// helper at 0x00401410.
+// and "NoName"), then overwrites all of it. It builds the type word with
+// GameObjectType's constructor (0x00401410).
 // STUB: LEGORACERS2 0x00479060
-ShootingStars::ShootingStars(ShootingStarsTemplate* p_template) : GameObject(0x900, &p_template->m_base, NULL)
+ShootingStars::ShootingStars(ShootingStarsTemplate* p_template)
+	: GameObject(e_gameObjectClass9, &p_template->m_base, NULL)
 {
 	m_vtable = &g_shootingStarsDispatch;
 	memcpy(&m_data, p_template, sizeof(m_data));

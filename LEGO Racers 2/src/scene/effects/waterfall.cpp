@@ -197,7 +197,7 @@ static const GameObjectDispatchView g_waterFallDispatch = {
 };
 
 // STUB: LEGORACERS2 0x004ce3c0
-WaterFall::WaterFall(WaterFallTemplate* p_template) : GameObject(0x900, &p_template->m_base, NULL)
+WaterFall::WaterFall(WaterFallTemplate* p_template) : GameObject(e_gameObjectClass9, &p_template->m_base, NULL)
 {
 	m_vtable = &g_waterFallDispatch;
 	memcpy(&m_data, p_template, sizeof(m_data));

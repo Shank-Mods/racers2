@@ -87,7 +87,7 @@ extern const NestedTextBoxManagerDispatch g_nestedTextBoxManagerDispatch = {
 
 // STUB: LEGORACERS2 0x00437970
 NestedTextBoxManagerPrefix::NestedTextBoxManagerPrefix(GameObjectTemplate* p_template)
-	: GameObject(0x900, p_template, NULL)
+	: GameObject(e_gameObjectClass9, p_template, NULL)
 {
 	m_active = 0;
 	m_selected = -1;
@@ -428,7 +428,7 @@ void PrepareTextBoxManagerForDestruction(GameObject* p_object)
 } // namespace
 
 // STUB: LEGORACERS2 0x00438e50
-TextBoxManager::TextBoxManager(GameObjectTemplate* p_template) : GameObject(0x900, p_template, NULL)
+TextBoxManager::TextBoxManager(GameObjectTemplate* p_template) : GameObject(e_gameObjectClass9, p_template, NULL)
 {
 	m_nestedManager = NULL;
 	m_vtable = (const GameObjectDispatchView*) &g_textBoxManagerDispatch;

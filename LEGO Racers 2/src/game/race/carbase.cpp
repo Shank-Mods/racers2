@@ -177,7 +177,7 @@ static GameObject* __fastcall ConstructCarBase(GameObjectFactoryEntry*, void*, L
 
 // Called by LegoCar's constructor.
 // STUB: LEGORACERS2 0x004c7c60
-CarBase::CarBase(GameObjectTemplate* p_template) : GameObject(0x900, p_template, (LegoU8*) this + 0x58)
+CarBase::CarBase(GameObjectTemplate* p_template) : GameObject(e_gameObjectClass9, p_template, (LegoU8*) this + 0x58)
 {
 	InitializeCharacterVisualHeadBase(this, p_template);
 	m_vtable = &g_carBaseDispatch.m_base;

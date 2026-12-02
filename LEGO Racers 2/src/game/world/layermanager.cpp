@@ -22,11 +22,11 @@ DECOMP_SIZE_ASSERT(LayerManager, 0x288);
 static const LegoU32 g_layerMasksOffset = 0x2f8;
 static const LegoU32 g_layerNamesOffset = 0x438;
 
-// Retail builds the type word (9 << 8) with the helper at 0x00401410. Its
+// Retail builds the type word (9 << 8) with GameObjectType's constructor (0x00401410). Its
 // table 0x00536bf0 matches the plain GameObject table apart from a size slot
 // at +0x50 (0x004e6600, returning 0x288).
 // STUB: LEGORACERS2 0x004e6540
-LayerManager::LayerManager(GameObjectTemplate* p_template) : GameObject(0x900, p_template, NULL)
+LayerManager::LayerManager(GameObjectTemplate* p_template) : GameObject(e_gameObjectClass9, p_template, NULL)
 {
 	memset(m_layerMasks, 0, sizeof(m_layerMasks));
 	m_vtable = &g_gameObjectBaseDispatch;

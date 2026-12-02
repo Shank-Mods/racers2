@@ -109,7 +109,7 @@ static void CopyAISectionData(AISection* p_section, const AISectionTemplate* p_t
 }
 
 // STUB: LEGORACERS2 0x004b5680
-AISection::AISection(AISectionTemplate* p_template) : GameObject(0x900, &p_template->m_base, NULL)
+AISection::AISection(AISectionTemplate* p_template) : GameObject(e_gameObjectClass9, &p_template->m_base, NULL)
 {
 	CopyAISectionData(this, p_template);
 	m_vtable = &g_aiSectionDispatch.m_base;
@@ -465,7 +465,7 @@ static void CopyAISupervisorData(AISupervisor* p_supervisor, const AISupervisorT
 }
 
 // STUB: LEGORACERS2 0x004b5ff0
-AISupervisor::AISupervisor(AISupervisorTemplate* p_template) : GameObject(0x800, &p_template->m_base, NULL)
+AISupervisor::AISupervisor(AISupervisorTemplate* p_template) : GameObject(e_gameObjectClass8, &p_template->m_base, NULL)
 {
 	CopyAISupervisorData(this, p_template);
 	m_vtable = &g_aiSupervisorDispatch.m_base;

@@ -164,7 +164,7 @@ static GameObject* __fastcall DestroyFoyerLifecycleOwner(PhysicalLifecycleState*
 GameObject* __fastcall ConstructFoyerModelRenderObject(
 	GameObject* p_object,
 	void*,
-	LegoU32 p_type,
+	GameObjectType p_type,
 	GameObjectTemplate* p_template
 )
 {
@@ -243,7 +243,7 @@ static GameObject* __fastcall ConstructGeneralMobile(GameObjectFactoryEntry*, vo
 	if (storage == NULL) {
 		return NULL;
 	}
-	return ConstructFoyerModelRenderObject((GameObject*) storage, NULL, 0x900, p_template);
+	return ConstructFoyerModelRenderObject((GameObject*) storage, NULL, e_gameObjectClass9, p_template);
 }
 
 static const LegoChar* __fastcall GetGeneralMobileFactoryClassName(GameObjectFactoryEntry* p_factory, void*)

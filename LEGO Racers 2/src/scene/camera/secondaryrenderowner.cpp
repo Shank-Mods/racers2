@@ -241,7 +241,7 @@ GameObject* __fastcall ConstructSecondaryRenderOwner(
 {
 	SecondaryRenderOwner* owner = (SecondaryRenderOwner*) p_object;
 	PhysicalLifecycleState* physical = owner != NULL ? &owner->m_physical : NULL;
-	new (p_object) GameObject(0x300, (GameObjectTemplate*) &p_template->m_base, physical);
+	new (p_object) GameObject(e_gameObjectClass3, (GameObjectTemplate*) &p_template->m_base, physical);
 	physical->ConstructPhysicalLifecycleState(p_object, &g_secondaryRenderPhysicalParameters);
 	owner->m_target = NULL;
 	owner->m_position = p_template->m_position;

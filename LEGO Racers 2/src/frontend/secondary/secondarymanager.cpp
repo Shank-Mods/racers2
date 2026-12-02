@@ -38,7 +38,7 @@ const SecondaryManagerDispatchView g_secondaryManagerDispatch = {
 
 // STUB: LEGORACERS2 0x00426f20
 SecondaryManager::SecondaryManager(GameObjectTemplate* p_template)
-	: GameObject(0x900, p_template, NULL), m_state(9), m_unk0x5c(0), m_requestedState(-1), m_unk0x64(0),
+	: GameObject(e_gameObjectClass9, p_template, NULL), m_state(9), m_unk0x5c(0), m_requestedState(-1), m_unk0x64(0),
 	  m_unk0x74(NULL), m_unk0x78(NULL), m_unk0x7c(NULL), m_startupPath(), m_unk0x12c(0), m_unk0x130(-1),
 	  m_unk0x134(NULL), m_unk0x138(-1), m_unk0x154(), m_unk0x17c(NULL), m_unk0x23c(0), m_unk0x240(1), m_unk0x244(0),
 	  m_unk0x248(0), m_unk0x24c(0), m_unk0x250(0), m_unk0x258(0), m_unk0x25c(0), m_unk0x260(0), m_unk0x4bc(0),

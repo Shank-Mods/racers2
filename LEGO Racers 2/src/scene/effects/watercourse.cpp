@@ -280,11 +280,11 @@ WaterCourseTemplate::WaterCourseTemplate()
 	p_template->m_reverse = 0;
 }
 
-// Retail builds the type word with the helper at 0x00401410 and
+// Retail builds the type word with GameObjectType's constructor (0x00401410) and
 // default-constructs the record copy before overwriting it. At the lowest
 // renderer levels (4 or less) the grids are one size step smaller.
 // STUB: LEGORACERS2 0x005004e0
-WaterCourse::WaterCourse(WaterCourseTemplate* p_template) : GameObject(0x900, &p_template->m_base, NULL)
+WaterCourse::WaterCourse(WaterCourseTemplate* p_template) : GameObject(e_gameObjectClass9, &p_template->m_base, NULL)
 {
 	m_vtable = &g_waterCourseDispatch;
 	memcpy(&m_data, p_template, sizeof(m_data));

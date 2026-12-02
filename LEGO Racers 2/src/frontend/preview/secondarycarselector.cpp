@@ -2235,7 +2235,7 @@ void __fastcall LoadSecondaryCarSelector(void* p_object, void*, BitmapFont* p_fo
 	void* storage = AllocateHeapMemory(sizeof(SecondaryBrickBuilder));
 	SecondaryBrickBuilder* builder = NULL;
 	if (storage != NULL) {
-		builder = (SecondaryBrickBuilder*) new (storage) GameObject(0x900, &data.m_base, NULL);
+		builder = (SecondaryBrickBuilder*) new (storage) GameObject(e_gameObjectClass9, &data.m_base, NULL);
 		builder->m_cellWidth = 0.4f;
 		builder->m_cellHeight = 0.16f;
 		builder->m_worldMask = data.m_worldMask;

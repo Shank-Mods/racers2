@@ -94,7 +94,7 @@ static const GameObjectDispatchView g_steamPointDispatch = {
 // and orientation give the drift. Retail first default-constructs the copy
 // of the record (flags 0, "NoName", ""), then overwrites all of it.
 // STUB: LEGORACERS2 0x004cfe60
-SteamPoint::SteamPoint(SteamPointTemplate* p_template) : GameObject(0x900, &p_template->m_base, NULL)
+SteamPoint::SteamPoint(SteamPointTemplate* p_template) : GameObject(e_gameObjectClass9, &p_template->m_base, NULL)
 {
 	memcpy(&m_data, p_template, sizeof(m_data));
 	m_vtable = &g_steamPointDispatch;
