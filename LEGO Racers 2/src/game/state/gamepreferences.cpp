@@ -7,7 +7,7 @@
 #include <string.h>
 
 // STUB: LEGORACERS2 0x0040a540
-LegoBool32 __stdcall AccessGameLanguagePreference(LegoU32 p_write, LegoS32* p_language)
+LegoBool32 GameController::AccessGameLanguagePreference(LegoU32 p_write, LegoS32* p_language)
 {
 	LegoBool32 result = FALSE;
 	HKEY key = NULL;

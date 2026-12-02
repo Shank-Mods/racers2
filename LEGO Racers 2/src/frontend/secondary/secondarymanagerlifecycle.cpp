@@ -3015,7 +3015,7 @@ LegoU32 SecondaryManager::Update(LegoFloat p_elapsed)
 					Application* application = GetApplication();
 					LegoS32 language;
 					if (DecompThiscall(&application->m_vtable->m_value0x7c, application) == 0 &&
-						!AccessGameLanguagePreference(0, &language)) {
+						!g_gameController.AccessGameLanguagePreference(0, &language)) {
 						mode = 0x0b;
 					}
 					m_requestedState = 1;
@@ -3369,7 +3369,7 @@ void SecondaryManager::UpdateSpecialMode(LegoFloat p_elapsed)
 				}
 				else {
 					LegoS32 language = g_gameControllerSettings->m_language;
-					AccessGameLanguagePreference(1, &language);
+					g_gameController.AccessGameLanguagePreference(1, &language);
 				}
 			}
 			((MenuManager*) g_gameController.m_menuManager)->CompleteSecondaryMenuAction(m_saveLoadResult);
@@ -3467,7 +3467,7 @@ void SecondaryManager::ApplySavedSettings()
 	LegoU32* settings = (LegoU32*) g_gameControllerSettings;
 	g_displayRenderer->ApplyMenuGraphicsQuality(settings[0x20c / 4], settings[0x210 / 4], settings[0x214 / 4]);
 	LegoS32 language;
-	if (AccessGameLanguagePreference(0, &language)) {
+	if (g_gameController.AccessGameLanguagePreference(0, &language)) {
 		g_gameControllerSettings->m_language = language;
 	}
 	this->ApplyMenuLanguage(g_gameControllerSettings->m_language);

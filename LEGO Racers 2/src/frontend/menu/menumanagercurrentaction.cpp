@@ -504,7 +504,7 @@ void SecondaryManager::ApplyMenuLanguage(LegoU32 p_mode)
 	LegoU32 languageValue = m_unk0x64 == 0 ? 0 : m_unk0x4d4[p_mode];
 	if (m_unk0x64 == 0 || languageValue != 0) {
 		GetLocalizedStringTable()->SelectLanguage((LegoS32) p_mode, (const void*) languageValue, 0x10);
-		InitializeLocalizedPlayerNames();
+		g_gameController.InitializeLocalizedPlayerNames();
 	}
 }
 

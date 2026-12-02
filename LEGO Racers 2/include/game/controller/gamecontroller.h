@@ -94,9 +94,13 @@ struct GameController : GameObject {
 	void ResetControllerSelection();
 	void PrepareControllerSelection();
 	void InitializeGameControllerDefaults();
-	// Retail members that never read the controller (game/state/gamepreferences.cpp,
+	// Retail members that never read the controller (game/state/gamepreferences*.cpp,
 	// io/files/userdatapath.cpp): callers pass the controller in ECX.
 	void ConfigureGameScreenshotDirectory();
+	LegoBool32 AccessGameLanguagePreference(LegoU32 p_write, LegoS32* p_language);
+	LegoBool32 GetRegistryMediaPath(const LegoChar** p_path, LegoU32 p_useCdPath);
+	LegoBool32 HasCdLanguageExport();
+	void InitializeLocalizedPlayerNames(); // game/session/gamecontrollerplayernames.cpp
 	void BuildUserDataPath(LegoChar* p_path, LegoBool32 p_createDirectories);
 	void UpdateControllerScene();
 	void ReleaseControllerSceneResources(LegoU32 p_mode);

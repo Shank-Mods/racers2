@@ -9,7 +9,7 @@
 #include <stdio.h>
 
 // STUB: LEGORACERS2 0x0040a290
-void __fastcall StartControllerMusic(GameController*, void*, LegoS32 p_mode, LegoS32 p_track)
+void __fastcall StartControllerMusic(GameController* p_controller, void*, LegoS32 p_mode, LegoS32 p_track)
 {
 	if (FUN_004b4a60("_nomusic")) {
 		return;
@@ -17,7 +17,7 @@ void __fastcall StartControllerMusic(GameController*, void*, LegoS32 p_mode, Leg
 	AudioService* audio = GetAudioService(TRUE);
 	CharBuffer128 path;
 	const LegoChar* mediaPath = "";
-	GetRegistryMediaPath(&mediaPath, 0);
+	p_controller->GetRegistryMediaPath(&mediaPath, 0);
 	const LegoChar* music;
 	if (p_mode == 1 || p_mode == 4) {
 		switch (g_gameControllerSession->m_selectedMode) {
