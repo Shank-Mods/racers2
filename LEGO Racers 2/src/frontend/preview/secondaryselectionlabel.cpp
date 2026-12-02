@@ -18,7 +18,7 @@ void SecondarySelectionLabel::LoadSecondarySelectionLabel()
 	LegoU32 parameters[13];
 	parameters[0] = 0;
 	parameters[1] = 0xffffffff;
-	// Position is filled when the this receives its text; retail leaves these
+	// Position is filled when the label receives its text; retail leaves these
 	// two initial parameter words untouched.
 	parameters[4] = 0;
 	parameters[5] = 0;

@@ -42,7 +42,6 @@ void __fastcall IgnoreAIObjectSleeping(void*, void*, LegoU32, LegoU32);         
 LegoU32 __fastcall IsFoyerModeProgressSet(const LegoU32* p_flags, void*, LegoU32 p_mode); // 410e70
 void __fastcall CollectStoryGoldenBrick(LegoU8* p_story, void*, GameObject* p_brick);    // 411260
 void __fastcall ActivateStoryBonusVortex(LegoU8* p_story, void*, GameObject* p_vortex);  // 4113e0
- // 45e9b0
 
 // The edge record shared with the menu controls (0x004b92b0).
 struct SecondaryManagerMediaSlot;

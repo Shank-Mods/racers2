@@ -168,7 +168,6 @@ void __fastcall BonusPickupRendererDraw(void*, void*, GameObject*);
 void __fastcall BonusPickupRendererShutdown(void*, void*);
 // Unfinished boundary; see controllerdeferred.cpp. Builds the shell's draw
 // packet: (packet out, material, texture, detail, two floats).
- // 4be8d0
 // Unfinished boundaries; see controllerdeferred.cpp.
 // Constructors of the nine weapon classes. Each takes the object's storage
 // and its template and returns the object.

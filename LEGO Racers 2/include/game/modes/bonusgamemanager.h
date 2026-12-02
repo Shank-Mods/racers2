@@ -213,8 +213,6 @@ inline const BonusGameDispatch* GetBonusGameDispatch(const BonusGameManager* p_m
 }
 
 GameObject* __cdecl CreateBonusGameManager(LegoS32 p_world);                                  // 496760
-                         // 497280
 void __fastcall SetBonusGameHudObjects(GameObject* p_manager, void*, const void* p_objects); // 497a90
-                             // 498100
 
 #endif // LR2_BONUSGAMEMANAGER_H

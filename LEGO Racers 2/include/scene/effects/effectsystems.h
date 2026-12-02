@@ -188,7 +188,6 @@ struct EffectUnk0x684 {
 };
 DECOMP_SIZE_ASSERT(EffectUnk0x684, 0x684);
 
- // 46fb50
 // Starts a shake of the given kind at p_position (0x00470000); nothing
 // happens when all 32 shakes are in use.
 

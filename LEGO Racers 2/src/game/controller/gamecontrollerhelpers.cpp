@@ -34,7 +34,6 @@ struct ControllerModeMenuDispatch {
 };
 DECOMP_STATIC_ASSERT(offsetof(ControllerModeMenuDispatch, m_update) == 0x1c);
 
-                     // 4338f0
 void __fastcall UpdateControllerSelectionProgress(void*, void*, LegoU32);                         // 4339e0
 void __fastcall SetControllerSelectionProgressValue(void*, void*, LegoFloat);                     // 502a10
                     // 40a170
@@ -51,10 +50,8 @@ void* __fastcall ConstructControllerHudManager(void*, void*, GameObjectTemplate*
 #include "game/race/legoracer.h"
 #include "frontend/resources/controllerloadingprogress.h"
 void __fastcall SetControllerBodyInputEnabled(void*, void*, LegoU32);
-              // 4339a0
                   // 409440
 GameObject* __cdecl FindGameObjectByName(const LegoChar*, LegoU32, const LegoU32*);
-              // 40eb40
 void RequestDeferredWindowDestruction();
 
 struct ControllerFoyerModeView : GameObject {

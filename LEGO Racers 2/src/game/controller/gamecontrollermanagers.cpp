@@ -19,7 +19,6 @@
 void __fastcall UpdateControllerSelectionProgress(void*, void*, LegoU32);     // 4339e0
 void __fastcall SetControllerSelectionProgressValue(void*, void*, LegoFloat); // 502a10
 void __fastcall InitializeSecondaryVoiceResources(void*, void*, LegoS32);     // 460190
-        // 435b40
 GameObject* __cdecl CreateBonusGameManager(LegoS32);                          // 496760
 
 // Retail passes the writable empty string at 0x00553888; its extent is unknown.

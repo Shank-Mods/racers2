@@ -70,7 +70,6 @@ GameObject* __fastcall FindBattleOpponent(GameObject*, void*, GameObject*); // 4
 LegoS32 __fastcall GetBattleRacerPlace(GameObject*, void*, GameObject*);    // 406980
 // In game/modes/bonusgamemanager.cpp.
 void __fastcall SetBonusGameHudObjects(GameObject*, void*, const void*); // 497a90
-                  // 498100
 // In frontend/resources/controllerhudtextures.cpp.
 void __fastcall LoadRaceHudTextures(ControllerEventRecordTable*, void*, LegoU32);    // 4342a0
 void __fastcall ReleaseRaceHudTextures(ControllerEventRecordTable*, void*, LegoU32); // 434b20

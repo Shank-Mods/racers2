@@ -19,7 +19,6 @@ void __fastcall EffectsManagerRemove(GameObject*, void*);
 LegoU32 __fastcall EffectsManagerUpdate(GameObject*, void*, LegoU32);
 void __fastcall EffectsManagerDraw(GameObject*, void*);
 // Unfinished boundaries; see controllerdeferred.cpp.
- // 46fb50
 
 // GLOBAL: LEGORACERS2 0x00532c88
 extern const GameObjectDispatchView g_effectsManagerDispatch = {
