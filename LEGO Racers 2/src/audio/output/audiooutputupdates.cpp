@@ -340,7 +340,10 @@ void __fastcall UpdateStereoAudioSource(AudioBackendStateView*, void*, AudioSour
 			panY *= inverseDistance;
 			panZ *= inverseDistance;
 		}
-		playbackBuffer->SetPan((LONG) panX);
+		// Squared (sign kept) and scaled to DirectSound's -10000..10000 range;
+		// the draft passed the -1..1 value straight through, which centred
+		// every sound.
+		playbackBuffer->SetPan((LONG) (fabs(panX) * panX * 10000.0f));
 
 		LegoFloat distanceFade =
 			(p_source->m_defaultFalloff + p_source->m_defaultRange - GetAudioVectorLength(&relative, NULL)) /

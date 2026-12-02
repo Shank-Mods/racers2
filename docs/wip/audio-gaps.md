@@ -66,3 +66,24 @@ Drafted from the retail disassembly; compile-checked only, not run.
   fatal placeholder). The rest of the network game path
   (`SendNetworkPlayer*`, `BeginNetworkGame`, `ProcessNetworkMessages`, ...)
   is still placeholders that stop the game, so this is not reachable in play.
+- **3D sound buffers failed to create** (`0x004efb20`): the draft asked for
+  `DS3DALG_HRTF_FULL`; retail asks for `DS3DALG_NO_VIRTUALIZATION`. Without
+  HRTF support DirectSound answers HRTF requests with the success code
+  `DS_NO_VIRTUALIZATION`, which the draft's `!= DS_OK` check treated as a
+  failure, so in 3D mode sounds had no buffer. 3D buffer position, velocity
+  and distance updates now use `DS3D_DEFERRED` like retail (committed by the
+  listener update each frame).
+- **Stereo panning was centred** (`0x004f0730`): the draft passed the -1..1
+  pan value to `SetPan`; retail uses `x * |x| * 10000`.
+
+## Left / not checked
+
+- Other low-scoring audio drafts were not compared in full:
+  `ProcessAudioSourceFrames` 0x004af980, `AddAudioSource` 0x004aff40,
+  `FindAudioSource` 0x004b0220, `InitializeAudioSourceRecordFields`
+  0x004b03b0, the commentary functions 0x004ee700-0x004eead0,
+  `CheckAudioMediaResult` 0x004ef630, `PlayCdTrack`'s CD branch.
+- The 3D buffer copy always goes through `ConvertBigEndianPcm` in retail;
+  the draft branches on the AIFF format instead (same result as long as the
+  parser reports 0 bits for WAV data).
+- Nothing here has been built in full, linked or run.
