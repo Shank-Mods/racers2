@@ -10,6 +10,7 @@
 #include "memory/memoryheap.h"
 #include "physics/collision/collisioncontacts.h"
 #include "physics/collision/collisionservice.h"
+#include "render/debug/editorview.h"
 #include "render/debug/visualisation.h"
 
 #include <math.h>
@@ -361,7 +362,9 @@ DECOMP_STATIC_ASSERT(offsetof(CheckPoint, m_center) == 0x168);
 // GLOBAL: LEGORACERS2 0x0067a048
 LegoS32 g_checkPointRacerOrder[8];
 
-// Debug gate arrows (development mode only).
+// Debug gate links (CheckPointSupervisor::DrawDebug). Nothing in retail sets
+// it; the fork's "/showcheckpoints" and "/editorview" options do
+// (render/debug/editorview.cpp).
 // GLOBAL: LEGORACERS2 0x0067a068
 LegoU32 g_checkPointDebugDraw;
 
@@ -963,10 +966,12 @@ LegoFloat CheckPointSupervisor::ComputeProgress(
 
 // Development mode: a yellow rod (debug visualisation cylinder of radius
 // 0.2) from each gate to each of its following gates, 3 units above them.
+// Fork change: retail tests development mode only; ShouldDrawDebugShapes
+// also lets the fork's "/showcheckpoints" and "/editorview" draw the links.
 // STUB: LEGORACERS2 0x004bc860
 void CheckPointSupervisor::DrawDebug()
 {
-	if (m_checkPointCount == 0 || GetApplication()->IsDevelopmentMode() == FALSE) {
+	if (m_checkPointCount == 0 || ShouldDrawDebugShapes() == FALSE) {
 		return;
 	}
 

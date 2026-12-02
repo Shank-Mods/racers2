@@ -9,6 +9,7 @@
 #include "render/buffers/rendererbuffer.h"
 #include "render/core/renderer.h"
 #include "render/core/rendererconstructiondispatch.h"
+#include "render/debug/editorview.h"
 #include "render/draw/rendererquaddraw.h"
 #include "render/resources/rendererrecords.h"
 
@@ -79,6 +80,7 @@ void GameManager::RenderFrame(LegoFloat p_frameDelta)
 	CharBuffer24 renderingTimeName("Rendering Time");
 	void* renderingTimeRange = BeginProfileRange(&renderingTimeName);
 	UpdateComponents(p_frameDelta);
+	PrepareDebugVisualisationFrame(); // fork code, not in retail (render/debug/editorview.h)
 
 	if (beganScene == 1) {
 		LegoU32 firstRenderableType3 = 0xffffffff;
@@ -176,6 +178,7 @@ void GameManager::RenderFrame(LegoFloat p_frameDelta)
 				if (renderer->m_unk0x4c8 != 0) {
 					dispatch->m_applyTextureOperation(renderer, NULL, 0x0e);
 				}
+				DrawDebugVisualisation(); // fork code, not in retail (render/debug/editorview.h)
 			}
 			else if (GetApplication()->GetUnknownFlag() != 0) {
 				ConfigureSecondaryStencil(renderer);

@@ -8,6 +8,7 @@
 #include "render/buffers/rendererbufferobjects.h"
 #include "render/core/renderer.h"
 #include "render/core/rendererconstructiondispatch.h"
+#include "render/debug/editorview.h"
 #include "render/resources/renderermaterialloading.h"
 
 #include <math.h>
@@ -273,8 +274,10 @@ void LoadSplineArrowMaterial(LegoS16* p_material, LegoS16* p_texture)
 	material.m_mode = 0;
 	*p_material = (LegoS16) LoadRendererMaterial(g_displayRenderer, NULL, &material, 1);
 	CharBuffer128 unusedPath; // retail builds an empty path buffer it never uses
-	*p_texture =
-		(LegoS16) g_displayRenderer->CreateTextureResource("Game Data\\Editor Only\\Common\\Textures\\Arrow.tga", 0, -1, 1, 1);
+	// Fork change: retail calls CreateTextureResource directly; the fork's
+	// helper answers -1 (untextured arrows) when Arrow.tga is missing, as in
+	// the retail install.
+	*p_texture = (LegoS16) CreateEditorModelTexture("Game Data\\Editor Only\\Common\\Textures\\Arrow.tga");
 }
 
 // Eight arrows along one segment, at t = 1/8 .. 8/8, each pointing along the

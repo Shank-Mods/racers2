@@ -197,7 +197,7 @@ the race is on world N instead. `quick_test.py --game-args "/credits /autodrive"
 lets the race run on its own while the credits scroll. See `docs/wip/credits.md`.
 
 Developer tools (roadmap step 2, drafted but not yet run; user guide in
-`docs/modding-tools.md`, status in `docs/wip/dev-tools.md`). Three fork
+`docs/modding-tools.md`, status in `docs/wip/dev-tools.md`). Six fork
 options switch them on; without them nothing differs from retail:
 
 - `/devmode` (`controllerstartupscene.cpp`): from the first main menu on,
@@ -205,9 +205,35 @@ options switch them on; without them nothing differs from retail:
   slot (+0x14, retail `0x00403910` = return 0) is `ApplicationTruePolicy`.
   Every `IsDevelopmentMode()` check then takes the original editor build's
   path: terrains rebuilt from `HeightMap.tga` (shipped tracks then stop
-  with "NumTexLayers < 1"), AI quad and spline editor models, kill-zone and
-  checkpoint debug shapes (which still draw nothing: retail never creates
-  the viz model), and cars without wheels, no lap timers.
+  with "NumTexLayers < 1"), AI quad and spline editor models, kill-zone
+  debug shapes, and cars without wheels, no lap timers.
+- `/editorview` (`render/debug/editorview.cpp`, fork-only unit): only the
+  viewing part of development mode, for retail tracks. The AI quad and
+  spline editor models are built (their gates in `InitializeAIQuad`,
+  `RemoveAIQuad`, the `SplineObject` constructor/destructor call
+  `ShouldBuildEditorModels` instead of `IsDevelopmentMode`), and kill
+  zones and checkpoint links are drawn. Everything else stays retail
+  (terrain, wheels, lap timers, kill zones still reset cars). Splines with
+  fewer than 2 control points get no model instead of the fatal "Not
+  enough control points". Missing `AI.tga`/`Arrow.tga` (and `.MIP`) give
+  texture -1 (`CreateEditorModelTexture`), an untextured model.
+- `/showkillzones`, `/showcheckpoints` (same unit): only the kill zone
+  shapes or only the checkpoint links (`g_checkPointDebugDraw` 0x0067a068,
+  which nothing in retail sets; `CheckPointSupervisor::DrawDebug` now
+  accepts these options as well as development mode).
+
+The visualisation model (`g_vizModel` 0x006844d4) is never created by
+retail. With `/devmode` or any of the three options above, the fork creates
+it on the first rendered frame (`PrepareDebugVisualisationFrame`, called
+from `GameManager::RenderFrame` after `UpdateComponents`): one draw packet
+with a 16384-vertex buffer (format 0xd) and a 16384-triangle index buffer,
+untextured, unlit and not culled (packet flags 0x20 and 0x40, as the
+shooting stars), alpha-blended material (mode 1). `DrawDebugVisualisation`
+draws it with an identity world transform for every camera that draws the
+world, after its last lookup-table flush; retail's `VizFinishFrame` empties
+it after the frame is presented. Outside development mode kill zones carry
+flag 4 (never updated), so `AddKillZoneShapes` (killspheresupervisor.cpp)
+adds them once per frame from the object list.
 - `/generateocclusion` (`terrainocclusion.cpp`): every terrain that loads
   regenerates and overwrites its "Occlusion Data".
 - `/profiler` (`profiler.cpp`): the on-screen time bars, read once on the

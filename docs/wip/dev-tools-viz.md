@@ -16,8 +16,49 @@ gamerenderorchestration.cpp).
 `g_vizModel` (0x006844d4) is only read (by 0x004e86b0, 0x004e8720,
 0x004e8830), never written, so every visualisation call returns at once,
 even in development mode. The PC port of the PS2 `vizInit` was left out.
-The drafted code therefore changes nothing in the game, with or without
-`/devmode`, until something creates the model (see "Left").
+The fork now creates and draws it (next section); retail behaviour without
+the fork options is unchanged.
+
+## Fork: creating and drawing the model
+
+Branch `worktree-agent-a0a3c91427490b311` (on top of the developer-tools
+branch at 035813c). Fork-only unit `src/render/debug/editorview.cpp`
+(header `include/render/debug/editorview.h`), no markers:
+
+- Options, read once: `/editorview` (editor models + kill zones +
+  checkpoint links), `/showkillzones`, `/showcheckpoints`. `/devmode` also
+  creates the model, so development mode's own kill-zone drawing shows.
+- `PrepareDebugVisualisationFrame`, called once per frame by
+  `GameManager::RenderFrame` right after `UpdateComponents`: creates
+  `g_vizModel` on first use (heap `ModelResource` "MDL1" with one
+  `ModelTextureGroup` and one `ModelPrimitiveTextureRecord`, set up as the
+  shooting stars' packet: vertex buffer format 0xd, 16384 vertices, dynamic
+  (mode 1); index buffer of 16384 triangles; one "none" texture slot;
+  flags 0x20 (no culling) and 0x40 (no lighting, so the vertex colours
+  show); material mode 1 (blend by source alpha, no depth writes), white;
+  `m_prepareDrawPlan`). A failed creation is not retried. Then sets
+  `g_checkPointDebugDraw` for the checkpoint option and, outside
+  development mode, calls `AddKillZoneShapes` (killspheresupervisor.cpp):
+  kill zones carry flag 4 in normal play, so their update slot (retail's
+  drawing) never runs; the fork walks `g_gameObjects`, finds kill
+  spheres/boxes by dispatch table and adds them with retail's style
+  (boxes: corners computed on the fly, as development mode's setup does).
+- `DrawDebugVisualisation`, called by `RenderFrame` for every camera that
+  draws the world, after the last lookup-table flush (table 0) and its
+  texture-operation reset: identity `m_setWorldQuaternion`, then
+  `m_drawRendererPacket` on the mesh when it has triangles.
+  `VizFinishFrame` empties it after `m_present`, as before.
+- `CheckPointSupervisor::DrawDebug` tests `ShouldDrawDebugShapes()`
+  (development mode or any option) instead of development mode only.
+
+Mode 1 blending makes the kill zones (alpha 0x80) half see-through and the
+checkpoint links (alpha 0xff) solid. `VizSetTransparent(1)` (flags 0x6)
+would draw a white wireframe instead (packet flag 2 draws with fill mode
+wireframe in the material colour, flag 4 skips the solid draw); no caller
+uses it.
+
+Match cost of the hooks (all STUB): RenderFrame 20.9 -> 21.6 (alignment),
+DrawDebug 48.8 -> 51.0. Exact matches unchanged.
 
 ## Done
 
@@ -129,33 +170,26 @@ No files are read.
 
 ## How to test
 
-1. Build; run with `/devmode` (fork option) on a track with kill zones.
-2. Today nothing appears, because `g_vizModel` is NULL (as in retail). Check
-   only that nothing crashes: kill sphere/box per-frame slots and
-   `KillBox` setup/removal run in development mode now (they used to stop
-   the game with "unfinished function" guards).
-3. Once the model exists (below), kill zones should show as light blue
-   spheres/boxes. Checkpoint links additionally need
-   `g_checkPointDebugDraw` set to 1.
+1. `/race 0 /track 1 /showkillzones /showcheckpoints` (or `/editorview`):
+   yellow rods should link the checkpoints along the route, 3 units above
+   the gates, and every kill zone should show as a half see-through light
+   blue sphere or box. The race should otherwise play normally (kill zones
+   still reset the car, lap counter works).
+2. With `/devmode` on a terrain of your own: kill zones as above (drawn by
+   retail's update slots now that the model exists).
+3. Things to look for: the shapes in the wrong place (world transform),
+   black or white shapes instead of yellow/blue (vertex colour or lighting
+   state), shapes hidden behind or drawn over everything (depth state),
+   flickering checkpoint links (added in the simulation step, see
+   modding-tools.md), "visualisation ... buffer full" in the diagnostics.
 
 ## Left
 
-- **Creating and drawing the shared model (fork-only work, not in retail).**
-  Needed for anything to appear. Suggested shape, following
-  `WeaponPickupBandRenderer`'s packet setup (weaponsmanager.cpp): one
-  `RendererDrawPacketView` with a vertex buffer of format 0xd (position,
-  colour, one texture set) from `m_createVertexBuffer` and an index buffer
-  from `m_createIndexBuffer` (a few thousand vertices/triangles), an
-  untextured material from `AcquireAuxiliaryResource`, `m_prepareDrawPlan`;
-  a `ModelResource` whose `m_groups[0].m_primitives` points at it, stored
-  in `g_vizModel` when development mode is on. Draw it once per camera in
-  the frame render (gamerenderorchestration.cpp) after the sorted list is
-  flushed, with an identity world matrix (`m_setWorldMatrix`) and
-  `m_drawRendererPacket`, before `VizFinishFrame` empties it. Untested
-  questions: whether the material/lighting keeps the vertex colours, and
-  depth/transparency state. Not done here because it cannot be checked
-  without running the game.
-- A way to set `g_checkPointDebugDraw` (e.g. a fork command-line option).
+- **Run it in the game** (the fork's model creation and drawing above is
+  untested). Open questions: the vertex colours with lighting off, depth
+  and blend state after the lookup-table flush, a device reset (the
+  buffers are ordinary renderer buffers, restored like the shooting stars').
+- The model is never released (it lives as long as the renderer).
 - Static initialisers left out (never read): 0x004e83c0 and 0x004e8e90
   (2*pi), 0x004e8500/0x004e8530 (application slots +0x5c/+0x60 into
   0x006843e8/0x006844a8), 0x00502d00 (2*pi).

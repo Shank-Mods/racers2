@@ -9,6 +9,7 @@
 #include "math/spline.h"
 #include "memory/memoryheap.h"
 #include "render/core/renderer.h"
+#include "render/debug/editorview.h"
 
 #include <new.h>
 #include <string.h>
@@ -138,7 +139,9 @@ SplineObject::SplineObject(SplineTemplate* p_template) : GameObject(0x700, &p_te
 	m_basis = basisStorage != NULL ? new (basisStorage) SplineBasis(3, m_basisParameter) : NULL;
 	CopySegments(p_template);
 	AsPath()->FUN_004d1a20();
-	if (GetApplication()->IsDevelopmentMode() != FALSE) {
+	// Fork change: retail tests development mode only; the fork's
+	// "/editorview" builds the model too (for splines with 2 or more points).
+	if (ShouldBuildSplineEditorModel(m_segmentCount) != FALSE) {
 		// Editor model: bind the control point model, then replace it with
 		// the arrows and tangent lines built by SplinePath::MakeModel.
 		if (m_segmentCount < 2) {
@@ -189,7 +192,8 @@ static void __fastcall InitializeSplineObject(GameObject* p_object, void*)
 SplineObject::~SplineObject()
 {
 	m_vtable = &g_splineObjectDispatch;
-	if (GetApplication()->IsDevelopmentMode() != FALSE && m_unk0x48 != NULL) {
+	// Fork change: ShouldBuildEditorModels in place of development mode.
+	if (ShouldBuildEditorModels() != FALSE && m_unk0x48 != NULL) {
 		ReleaseGameObjectModelBindingResources((GameObjectModelBinding*) m_unk0x48, NULL);
 		DestroyGameObjectModelBindingForOwner(this, NULL);
 		g_displayRenderer->ReleaseAuxiliaryResource(g_splineArrowMaterial);

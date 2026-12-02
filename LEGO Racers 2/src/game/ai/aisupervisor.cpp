@@ -16,6 +16,7 @@
 #include "render/buffers/sourcevertexlayout.h"
 #include "render/core/renderer.h"
 #include "render/core/rendererconstructiondispatch.h"
+#include "render/debug/editorview.h"
 #include "render/resources/renderermaterialloading.h"
 
 #include <math.h>
@@ -208,11 +209,12 @@ static void CopyAIQuadCorners(AIQuad* p_quad, const AIQuadTemplate* p_template)
 // Retail 0x004b5880 (slot +0x10; inside the inventory entry at 0x004b5860).
 // PS2 AIQuad::InitialiseObject. In development mode the quad binds the
 // control point model, replaces it with an empty model and builds the quad
-// into it (MakeModel).
+// into it (MakeModel). Fork change: retail tests development mode only;
+// ShouldBuildEditorModels also builds the model for "/editorview".
 static void __fastcall InitializeAIQuad(GameObject* p_object, void*)
 {
 	AIQuad* quad = (AIQuad*) p_object;
-	if (GetApplication()->IsDevelopmentMode() != FALSE) {
+	if (ShouldBuildEditorModels() != FALSE) {
 		CopyAIQuadCorners(quad, (const AIQuadTemplate*) quad->m_template);
 		LegoFloat position[3];
 		position[0] = 0.0f;
@@ -241,10 +243,11 @@ static void __fastcall InitializeAIQuad(GameObject* p_object, void*)
 }
 
 // Releases the editor model and the shared material and texture.
+// Fork change: ShouldBuildEditorModels in place of development mode, as above.
 // STUB: LEGORACERS2 0x004b59f0
 static void __fastcall RemoveAIQuad(GameObject* p_object, void*)
 {
-	if (GetApplication()->IsDevelopmentMode() != FALSE && p_object->m_unk0x48 != NULL) {
+	if (ShouldBuildEditorModels() != FALSE && p_object->m_unk0x48 != NULL) {
 		ReleaseGameObjectModelBindingResources((GameObjectModelBinding*) p_object->m_unk0x48, NULL);
 		DestroyGameObjectModelBindingForOwner(p_object, NULL);
 		g_displayRenderer->ReleaseAuxiliaryResource(g_aiQuadMaterial);
@@ -274,8 +277,10 @@ void AIQuad::MakeModel()
 	material.m_modeFactor = 0.0f;
 	material.m_mode = 0;
 	g_aiQuadMaterial = (LegoS16) LoadRendererMaterial(g_displayRenderer, NULL, &material, 1);
-	g_aiQuadTexture =
-		(LegoS16) g_displayRenderer->CreateTextureResource("Game Data\\Editor Only\\Common\\Textures\\AI.tga", 0, -1, 1, 1);
+	// Fork change: retail calls CreateTextureResource directly; the fork's
+	// helper answers -1 (an untextured white quad) when AI.tga is missing, as
+	// in the retail install.
+	g_aiQuadTexture = (LegoS16) CreateEditorModelTexture("Game Data\\Editor Only\\Common\\Textures\\AI.tga");
 
 	m_model->m_signature = 0x314c444d;
 	ModelResource* model = m_model;
