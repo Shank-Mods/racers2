@@ -214,7 +214,7 @@ access), removes forward declarations and rewrites `F(obj, NULL, ...)` calls.
 
 ## Fourth pass (GameObject type, /GX, remaining thiscall callees)
 
-Branch `worktree-agent-ae03a898fef9b86a7`, based on work/thiscall-windows at
+Branch `worktree-agent-ae03a898fef9b86a7`, rebased onto work/thiscall-windows 4c276af (1188 implemented, 1150 exact); first based on
 2257e60 (1188 implemented, 1150 exact). Avoid-list: `src/frontend/foyer`,
 `src/scene/scripts`, `storysession.cpp`, `src/frontend/dialogue` (Adventure
 agent); `src/scene/terrain` terrainobject/terrainocclusion,
@@ -266,6 +266,49 @@ for the same reason). Not applied: it changes the build for every file
 that does use exceptions (and for DirectShow helpers, if any). Worth one
 integration step: drop `/GX` globally, add per-source flags for the exception
 module, then fix the duplicate bodies that start folding.
+
+**Thiscall bridges: 186 more converted** (285 drafts up, about 20 down by
+1-12 points from register allocation, no exact change). A scanner over the
+report lists every direct call preceded by a recomp-only `xor edx, edx`:
+about 950 distinct callees remain, plus many dispatch-table slot calls
+(`call [eax + N]`, which need `DecompThiscall` or typed member tables). A
+script converted the safe ones: first parameter a typed class pointer (not
+`void*`/`GameObject*`), address never taken, unnamed or unused EDX
+parameter, every other parameter type already named in the class's header
+(otherwise the header needs new forward declarations), no default arguments,
+and no definition or caller in an avoid-list file. Excluded after compile
+errors (callers see only a forward declaration of the class):
+ReleaseDirectSoundOutputInterfaces, Clear/RemoveCharacterCollisionParticle(s),
+Update/UploadFoyerMeshVertices, TestGameObjectRegion, SetWeaponPickupState,
+GetSecondaryBrickPath, IntegratePhysicalLifecycleMotion,
+ApplyPhysicalLifecycleDampingAndGravity. Still open: the ~180 bridges taking
+`void*`/`GameObject*` (need the real class chosen by hand), ~100 `static`
+ones (making them members changes linkage; check folding first), the ones
+in avoid-list files (GetFoyerSceneRandomUnit, ApplyFoyerSceneStateMode,
+StartFoyerAnimation, ... the largest counts), and slot calls.
+No clang-format was available in this environment; long call lines produced
+by the conversion were left as they are (signatures were wrapped).
+
+**Named float constants (lead 2 of round 3) applied further.** VC6 merges
+equal float literals across the whole program (one `__real@` per value), so
+a second .rdata address holding the same value is a named constant.
+Check: read the value and count the code references
+to the address. Done: GetImpactVolume (5, 40), StartLightsManager
+GetStartPower (0.8, 0.25 window, 1.0 and 0.25 power range; also the two
+static initializers), CarAIObject straight-time unit (0x00532084), physics
+limits (pi 0x00535370 shared with an unrecovered initializer at 0x004a5e70;
+the 331 limit already defined as `g_physicalLifecycleStepDivisor`), oil
+slick lifetime/fade/radius, selection grid layout (0x005326a4..0x005326bc,
+also read by secondaryselectionvisuals.cpp, not converted there). Remove a
+constant's line from reccmp/floats.csv when it gets a GLOBAL marker, or
+reccmp labels the original side FLOAT and ours DATA (counts as a mismatch).
+Static variables computed by start-up initializers need their GLOBAL marker
+too. Result 1150 -> 1156 exact (GetStartPower, GetImpactVolume, three
+start-up initializers, plus GameObjectType). The scanner output (orig-only
+pairs of constant operations) still lists ~100 drafts; candidates with
+`<OFFSETn>` operands are the named-constant ones.
+
+Not reached this pass: lowest-scoring drafts / behaviour differences (goal 4).
 
 ## Patterns found (apply them to other drafts)
 
