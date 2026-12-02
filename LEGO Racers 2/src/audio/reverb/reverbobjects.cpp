@@ -122,6 +122,7 @@ const GameObjectDispatchView g_reverbInitObjectDispatch = {
 };
 
 extern const ReverbFactoryDispatch g_reverbAreaFactoryDispatch;
+// GLOBAL: LEGORACERS2 0x005311d8
 const ReverbFactoryDispatch g_reverbAreaFactoryDispatch = {
 	&GetReverbFactoryClassName,
 	&ConstructReverbArea,
@@ -129,6 +130,7 @@ const ReverbFactoryDispatch g_reverbAreaFactoryDispatch = {
 	(FactoryFourArgumentZero) &GameObjectFactoryReturnZeroForFourArguments
 };
 extern const ReverbFactoryDispatch g_reverbGatewayFactoryDispatch;
+// GLOBAL: LEGORACERS2 0x005311e8
 const ReverbFactoryDispatch g_reverbGatewayFactoryDispatch = {
 	&GetReverbFactoryClassName,
 	&ConstructReverbGateway,
@@ -136,6 +138,7 @@ const ReverbFactoryDispatch g_reverbGatewayFactoryDispatch = {
 	(FactoryFourArgumentZero) &GameObjectFactoryReturnZeroForFourArguments
 };
 extern const ReverbFactoryDispatch g_reverbInitFactoryDispatch;
+// GLOBAL: LEGORACERS2 0x00531298
 const ReverbFactoryDispatch g_reverbInitFactoryDispatch = {
 	&GetReverbFactoryClassName,
 	&ConstructReverbInit,

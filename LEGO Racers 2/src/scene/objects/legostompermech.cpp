@@ -485,6 +485,7 @@ static GameObject* __fastcall ConstructLegoStomperMech(
 }
 
 // Retail table 0x00534290.
+// GLOBAL: LEGORACERS2 0x00534290
 static const GameObjectFactoryDispatch g_legoStomperMechFactoryDispatch = {
 	&GetLegoStomperMechFactoryClassName,
 	&ConstructLegoStomperMech,

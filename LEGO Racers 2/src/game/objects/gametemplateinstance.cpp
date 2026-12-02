@@ -309,6 +309,7 @@ static const LegoChar* __fastcall GetSplineLinkerFactoryClassName(GameObjectFact
 // A spline linker ("cSplineLinker"; PS2 cSplineLinker) is this object: it
 // moves a named object along a named spline. Retail table 0x00536b10; the
 // create and record routines above are its slots +0x04 and +0x0c.
+// GLOBAL: LEGORACERS2 0x00536b10
 static const GameObjectFactoryDispatch g_splineLinkerFactoryDispatch = {
 	&GetSplineLinkerFactoryClassName,
 	(GameObject * (__fastcall*) (GameObjectFactoryEntry*, void*, LegoU32, GameObjectTemplate*) ) &CreateGameTemplateInstance,

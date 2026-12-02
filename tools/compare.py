@@ -9,6 +9,7 @@ import sys
 
 from folded_functions import supplement_report
 from function_inventory import load_inventory
+from report_names import restore_initializer_names
 from toolchain import DEFAULT_BUILD_DIR, ROOT
 
 
@@ -19,7 +20,7 @@ def is_upstream_summary(line):
 
 
 def run_comparison(arguments, build_dir):
-    command = [sys.executable, "-m", "reccmp.tools.asmcmp", *arguments]
+    command = [sys.executable, str(ROOT / "tools" / "reccmp_asmcmp.py"), *arguments]
     # Upstream prints before complete folded-body verification. Keep per-function
     # output and errors, then print one summary from the final verified report.
     with subprocess.Popen(command, cwd=build_dir, stdout=subprocess.PIPE, text=True, bufsize=1) as process:
@@ -57,7 +58,8 @@ def main():
 
     run("reccmp.tools.decomplint", ["--target", "LEGORACERS2", "--warnfail", str(ROOT / "LEGO Racers 2")])
     if args.address:
-        run("reccmp.tools.asmcmp", ["--target", "LEGORACERS2", "--verbose", args.address, "--print-rec-addr"])
+        subprocess.run([sys.executable, str(ROOT / "tools" / "reccmp_asmcmp.py"), "--target", "LEGORACERS2",
+                        "--verbose", args.address, "--print-rec-addr"], cwd=build_dir, check=True)
         return
 
     inventory = load_inventory()
@@ -71,6 +73,7 @@ def main():
         "--html", str(prefix.with_suffix(".html")),
         "--svg", str(prefix.with_suffix(".svg")),
     ], build_dir)
+    restore_initializer_names(ROOT / "LEGO Racers 2", prefix.with_suffix(".json"))
     report = supplement_report(ROOT, build_dir, inventory)
     summary = summary_lines(report, inventory)
     subprocess.run([sys.executable, str(ROOT / "tools" / "check_matches.py"),

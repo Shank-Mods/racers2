@@ -231,24 +231,28 @@ static LegoU32 __fastcall ConvertAmbientLightRecord(GameObjectFactoryEntry*, voi
 
 // Retail tables 0x00537334 (directional), 0x00537344 (point), 0x00537354
 // (spot) and 0x0053741c (ambient).
+// GLOBAL: LEGORACERS2 0x00537334
 static const GameObjectFactoryDispatch g_directionalLightFactoryDispatch = {
 	&GetLightFactoryClassName,
 	&ConstructDirectionalLight,
 	(LegoU32(__fastcall*)(GameObjectFactoryEntry*, void*)) &GameObjectBaseZero,
 	&ConvertDirectionalLightRecord
 };
+// GLOBAL: LEGORACERS2 0x00537344
 static const GameObjectFactoryDispatch g_pointLightFactoryDispatch = {
 	&GetLightFactoryClassName,
 	&ConstructPointLight,
 	(LegoU32(__fastcall*)(GameObjectFactoryEntry*, void*)) &GameObjectBaseZero,
 	&GameObjectFactoryReturnZeroForFourArguments
 };
+// GLOBAL: LEGORACERS2 0x00537354
 static const GameObjectFactoryDispatch g_spotLightFactoryDispatch = {
 	&GetLightFactoryClassName,
 	&ConstructSpotLight,
 	(LegoU32(__fastcall*)(GameObjectFactoryEntry*, void*)) &GameObjectBaseZero,
 	&GameObjectFactoryReturnZeroForFourArguments
 };
+// GLOBAL: LEGORACERS2 0x0053741c
 static const GameObjectFactoryDispatch g_ambientLightFactoryDispatch = {
 	&GetLightFactoryClassName,
 	&ConstructAmbientLight,
@@ -266,16 +270,16 @@ struct LightFactoryRegistration : GameObjectFactoryEntry {
 
 // Registered by the static initializer at 0x004ff9a0.
 // GLOBAL: LEGORACERS2 0x006f9b60
-static LightFactoryRegistration g_directionalLightFactoryRegistration("cDirectionalLight", &g_directionalLightFactoryDispatch);
+static LightFactoryRegistration g_directionalLightFactoryRegistration = LightFactoryRegistration("cDirectionalLight", &g_directionalLightFactoryDispatch);
 
 // Registered by the static initializer at 0x004ffad0.
 // GLOBAL: LEGORACERS2 0x006f9b00
-static LightFactoryRegistration g_pointLightFactoryRegistration("cPointLight", &g_pointLightFactoryDispatch);
+static LightFactoryRegistration g_pointLightFactoryRegistration = LightFactoryRegistration("cPointLight", &g_pointLightFactoryDispatch);
 
 // Registered by the static initializer at 0x004ffbf0.
 // GLOBAL: LEGORACERS2 0x006f9b80
-static LightFactoryRegistration g_spotLightFactoryRegistration("cSpotLight", &g_spotLightFactoryDispatch);
+static LightFactoryRegistration g_spotLightFactoryRegistration = LightFactoryRegistration("cSpotLight", &g_spotLightFactoryDispatch);
 
 // Registered by the static initializer at 0x00500130.
 // GLOBAL: LEGORACERS2 0x006f9b20
-static LightFactoryRegistration g_ambientLightFactoryRegistration("cAmbientLight", &g_ambientLightFactoryDispatch);
+static LightFactoryRegistration g_ambientLightFactoryRegistration = LightFactoryRegistration("cAmbientLight", &g_ambientLightFactoryDispatch);

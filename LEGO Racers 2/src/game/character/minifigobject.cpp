@@ -81,6 +81,7 @@ static const LegoChar* __fastcall GetMiniFigFactoryClassName(GameObjectFactoryEn
 }
 
 // Retail table 0x00531028.
+// GLOBAL: LEGORACERS2 0x00531028
 static const GameObjectFactoryDispatch g_miniFigFactoryDispatch = {
 	&GetMiniFigFactoryClassName,
 	&ConstructMiniFig,

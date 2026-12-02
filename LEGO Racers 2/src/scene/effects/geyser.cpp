@@ -140,6 +140,7 @@ void __fastcall AddEffectGeyser(
 }
 
 // Retail table 0x00532f70.
+// GLOBAL: LEGORACERS2 0x00532f70
 static const GameObjectFactoryDispatch g_geyserFactoryDispatch = {
 	&GetGeyserFactoryClassName,
 	&ConstructGeyser,

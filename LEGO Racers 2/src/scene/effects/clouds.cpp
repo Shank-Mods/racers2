@@ -440,6 +440,7 @@ static GameObject* __fastcall ConstructClouds(GameObjectFactoryEntry*, void*, Le
 }
 
 // Retail table 0x00532a08.
+// GLOBAL: LEGORACERS2 0x00532a08
 static const GameObjectFactoryDispatch g_cloudsFactoryDispatch = {
 	&GetCloudsFactoryClassName,
 	&ConstructClouds,

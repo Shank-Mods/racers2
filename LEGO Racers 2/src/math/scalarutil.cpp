@@ -33,7 +33,7 @@ void BuildSineTable(LegoFloat* p_output, LegoS32 p_count)
 {
 	LegoFloat reciprocal = 1.0f / p_count;
 	for (LegoS32 index = 0; index < p_count; ++index) {
-		LegoFloat angle = index * 3.1415927f;
+		LegoFloat angle = index * g_pi;
 		angle *= reciprocal;
 		p_output[index] = (LegoFloat) sin(angle + angle);
 	}

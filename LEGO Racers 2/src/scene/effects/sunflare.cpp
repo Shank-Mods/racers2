@@ -416,6 +416,7 @@ static GameObject* __fastcall ConstructSunFlare(GameObjectFactoryEntry*, void*, 
 }
 
 // Retail table 0x00532bb0.
+// GLOBAL: LEGORACERS2 0x00532bb0
 static const GameObjectFactoryDispatch g_sunFlareFactoryDispatch = {
 	&GetSunFlareFactoryClassName,
 	&ConstructSunFlare,

@@ -385,6 +385,7 @@ static const LegoChar* __fastcall GetCarBaseFactoryClassName(GameObjectFactoryEn
 }
 
 // Retail table 0x00536670.
+// GLOBAL: LEGORACERS2 0x00536670
 static const GameObjectFactoryDispatch g_carBaseFactoryDispatch = {
 	&GetCarBaseFactoryClassName,
 	&ConstructCarBase,

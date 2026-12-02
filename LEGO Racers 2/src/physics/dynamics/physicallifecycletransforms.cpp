@@ -248,6 +248,7 @@ static GameObject* __fastcall ConstructWorldPropertiesFromFactory(GameObjectFact
 }
 
 // Retail table 0x0053543c.
+// GLOBAL: LEGORACERS2 0x0053543c
 static const GameObjectFactoryDispatch g_worldPropertiesFactoryDispatch = {
 	&GetWorldPropertiesFactoryClassName,
 	&ConstructWorldPropertiesFromFactory,

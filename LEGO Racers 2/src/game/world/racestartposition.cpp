@@ -63,8 +63,8 @@ const RaceStartPositionObjectDispatch g_raceStartPositionObjectDispatch = {
 	&GetRaceStartPositionSize
 };
 
-// Retail factory table VA: 0x0052f7e4.
 extern const RaceStartPositionFactoryDispatch g_raceStartPositionFactoryDispatch;
+// GLOBAL: LEGORACERS2 0x0052f7e4
 const RaceStartPositionFactoryDispatch g_raceStartPositionFactoryDispatch = {
 	&GetRaceStartPositionFactoryClassName,
 	(FactoryConstruct) &ConstructRaceStartPosition,

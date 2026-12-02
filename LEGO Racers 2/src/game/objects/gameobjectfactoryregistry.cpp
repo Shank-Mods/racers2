@@ -38,6 +38,7 @@ const GameObjectFactoryDispatch g_gameObjectFactoryEntryDispatch = {
 
 // Retail dispatch table VA: 0x00536cf8
 extern const GameObjectFactoryDispatch g_surfaceManagerFactoryDispatch;
+// GLOBAL: LEGORACERS2 0x00536cf8
 const GameObjectFactoryDispatch g_surfaceManagerFactoryDispatch = {
 	&GetRegisteredGameObjectFactoryClassName,
 	(FactoryConstruct) &ConstructCarDisplayIndexedRecordOwner,

@@ -837,6 +837,7 @@ static GameObject* __fastcall ConstructWorldSnow(GameObjectFactoryEntry*, void*,
 }
 
 // Retail table 0x00532b44.
+// GLOBAL: LEGORACERS2 0x00532b44
 static const GameObjectFactoryDispatch g_worldSnowFactoryDispatch = {
 	&GetWorldSnowFactoryClassName,
 	&ConstructWorldSnow,

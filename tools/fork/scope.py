@@ -16,6 +16,18 @@ A group is a run of untouched entries; runs separated by at most N touched
 entries (--gap, default 2) are merged. Each function shows its PS2 name map
 suggestion, the strings it references, the dispatch tables holding it, and its
 touched callers, to say what the group is.
+
+    python tools/fork/scope.py <repo root> <report.json> --initialisers [--max-size N]
+
+With --initialisers: the C++ static initialiser bodies (the targets of the
+jump thunks in the CRT table 0x0053d004-0x0053dee4, called by _initterm at
+start-up) of at most N bytes (default 32), in table order. Each line gives the
+body, its size, its scope class, the report score (or "-" when reccmp has not
+paired it), the addresses it writes, the file that owns it (the GLOBAL marker of
+a written address, else the next marked function) and its instructions. A
+"shared" tag marks the per-file copies of header constants (2 pi, 1 / 0.25,
+1 / 0.5, the start-light timing and the "noname" CharBuffer24) that every
+retail file including the header computed for itself.
 """
 import bisect, csv, glob, json, os, re, struct, sys
 
@@ -77,6 +89,76 @@ for i, (a, th) in enumerate(inv):
     sizes[a] = size
 all_ = sum(tot.values())
 for k in tot: print("%-10s %7.1f KB %5.1f%%" % (k, tot[k] / 1024, 100.0 * tot[k] / all_))
+
+
+def list_initialisers():
+    sys.path.insert(0, os.path.join(root, "tools", "fork"))
+    import capstone
+    import _common, disasm
+
+    limit = int(sys.argv[sys.argv.index("--max-size") + 1]) if "--max-size" in sys.argv else 32
+    image = disasm.Image(_common.original_exe())
+    engine = capstone.Cs(capstone.CS_ARCH_X86, capstone.CS_MODE_32)
+    owners = {}; global_files = {}
+    any_marker = re.compile(r"//\s*(FUNCTION|STUB|SYNTHETIC|LIBRARY|GLOBAL):\s*LEGORACERS2\s+0x([0-9a-fA-F]+)")
+    for p in glob.glob(root + "/LEGO Racers 2/**/*.cpp", recursive=True) + glob.glob(root + "/LEGO Racers 2/**/*.h", recursive=True):
+        rel = os.path.relpath(p, root + "/LEGO Racers 2").replace("\\", "/")
+        if rel.endswith("staticinitializers.h"): continue  # markers only, no owner
+        for m in any_marker.finditer(open(p, encoding="utf-8", errors="replace").read()):
+            (global_files if m.group(1) == "GLOBAL" else owners)[int(m.group(2), 16)] = rel
+    owner_addrs = sorted(owners)
+
+    def owner(body, writes):
+        for w in writes:
+            if w in global_files: return global_files[w]
+        i = bisect.bisect_right(owner_addrs, body)
+        return owners[owner_addrs[i]] + "?" if i < len(owner_addrs) else "?"
+
+    def value(address):
+        return round(struct.unpack("<f", image.read(address, 4))[0], 5)
+
+    def shared(shape, reads, text):
+        values = tuple(value(r) for r in reads)
+        if shape == "fld [X] ; fadd st(0), st(0) ; fstp [X]" and values == (3.14159,): return True
+        if shape == "fld [X] ; fdiv [X] ; fstp [X]" and values in ((1.0, 0.25), (1.0, 0.5)): return True
+        if shape == "fld [X] ; fmul [X] ; fsub [X] ; fstp [X]" and values == (0.8, 3.0, 0.8): return True
+        return shape == "push X ; mov ecx, X ; call X" and image.cstring(int(text.split()[1], 16), 16) == "noname"
+
+    total = count = 0
+    table = 0x0053D004
+    while table < 0x0053DEE8:
+        entry = struct.unpack("<I", image.read(table, 4))[0]
+        table += 4
+        head = image.read(entry, 5) if entry else b""
+        if not head or head[0] != 0xE9: continue
+        body = (entry + 5 + struct.unpack_from("<i", head, 1)[0]) & 0xFFFFFFFF
+        size = sizes.get(body)
+        if size is None or size > limit: continue
+        lines, writes, reads = [], [], []
+        for ins in engine.disasm(image.read(body, size), body):
+            if ins.mnemonic == "nop": continue
+            text = "%s %s" % (ins.mnemonic, ins.op_str)
+            lines.append(text.strip())
+            m = re.match(r"(mov|fstp)\s+\w+ ptr \[(0x[0-9a-f]+)\]", text)
+            if m: writes.append(int(m.group(2), 16))
+            m = re.match(r"mov ecx, (0x[0-9a-f]+)$", text)
+            if m: writes.append(int(m.group(1), 16))
+            reads += [int(x, 16) for x in re.findall(r"^f\w+ dword ptr \[(0x[0-9a-f]+)\]", text) if not text.startswith("fstp")]
+            if ins.mnemonic in ("ret", "jmp"): break
+        text = " ; ".join(l for l in lines if l != "ret")
+        shape = re.sub(r"\w+ ptr ", "", re.sub(r"0x[0-9a-f]+", "X", text))
+        e = report.get(body)
+        score = "-" if e is None else ("stub" if e.get("stub") else "%.0f%%" % (100 * e.get("matching", 0)))
+        tag = " shared" if shared(shape, reads, text) else ""
+        print("%08x %3d %-9s %-5s %s%s | %s | %s" % (body, size, kind.get(body, "?"), score, owner(body, writes), tag,
+                                               ",".join("%08x" % w for w in writes), text))
+        total += size; count += 1
+    print("\n%d initialisers of at most %d bytes, %.1f KB" % (count, limit, total / 1024.0))
+
+
+if "--initialisers" in sys.argv:
+    list_initialisers()
+    sys.exit(0)
 
 if "--list" not in sys.argv:
     sys.exit(0)
