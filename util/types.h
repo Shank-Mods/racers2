@@ -25,4 +25,14 @@ typedef char LegoChar;
 typedef LegoU8 LegoBool;
 typedef LegoU32 LegoBool32;
 
+#ifdef __cplusplus
+// Retail's common header defined pi and two pi as const objects, so every
+// source file has its own copy, and each file computes g_twoPi in its own
+// start-up code (VC6 does not fold const float objects into constants): about
+// 270 of the original's static initialisers. See
+// docs/wip/static-initialisers.md.
+const LegoFloat g_pi = 3.14159265f;
+const LegoFloat g_twoPi = g_pi * 2.0f;
+#endif
+
 #endif // TYPES_H

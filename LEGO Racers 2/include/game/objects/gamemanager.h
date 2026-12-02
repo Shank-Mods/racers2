@@ -10,6 +10,23 @@
 struct GameObject;
 struct CollisionContact;
 
+// Constants of retail's game-object header. Like g_pi, every file including
+// it has its own copy, and its start-up code builds the name and computes the
+// derived values (see docs/wip/static-initialisers.md). Working names: the
+// name is the default bodypart name of the character templates; the 0.5 and
+// 0.25 periods are read as rates (1 / period) by racer lean, character idle
+// animation and weapon fade code; the start-light timing is
+// StartLightsManager's (racemanager.cpp still has its own copy).
+static const CharBuffer24 g_defaultBodypartName = CharBuffer24("noname");
+const LegoFloat g_animationBlendTime = 0.5f;
+const LegoFloat g_animationBlendRate = 1.0f / g_animationBlendTime;
+const LegoFloat g_animationShortBlendTime = 0.25f;
+const LegoFloat g_animationShortBlendRate = 1.0f / g_animationShortBlendTime;
+const LegoFloat g_raceStartLightInterval = 0.8f;
+const LegoFloat g_raceStartLightBestTime = g_raceStartLightInterval * 3.0f - g_raceStartLightInterval;
+const LegoFloat g_raceStartPowerWindow = 0.25f;
+const LegoFloat g_raceStartPowerScale = 1.0f / g_raceStartPowerWindow;
+
 struct GameObjectTemplate {
 	void NormalizeDevelopmentFlags();
 	LegoU32 m_flags;

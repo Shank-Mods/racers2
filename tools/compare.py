@@ -20,7 +20,7 @@ def is_upstream_summary(line):
 
 
 def run_comparison(arguments, build_dir):
-    command = [sys.executable, "-m", "reccmp.tools.asmcmp", *arguments]
+    command = [sys.executable, str(ROOT / "tools" / "reccmp_asmcmp.py"), *arguments]
     # Upstream prints before complete folded-body verification. Keep per-function
     # output and errors, then print one summary from the final verified report.
     with subprocess.Popen(command, cwd=build_dir, stdout=subprocess.PIPE, text=True, bufsize=1) as process:
@@ -58,7 +58,8 @@ def main():
 
     run("reccmp.tools.decomplint", ["--target", "LEGORACERS2", "--warnfail", str(ROOT / "LEGO Racers 2")])
     if args.address:
-        run("reccmp.tools.asmcmp", ["--target", "LEGORACERS2", "--verbose", args.address, "--print-rec-addr"])
+        subprocess.run([sys.executable, str(ROOT / "tools" / "reccmp_asmcmp.py"), "--target", "LEGORACERS2",
+                        "--verbose", args.address, "--print-rec-addr"], cwd=build_dir, check=True)
         return
 
     inventory = load_inventory()

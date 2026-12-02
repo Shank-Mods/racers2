@@ -1,4 +1,4 @@
 address,type,size,name
-00578b5c,global,1,?$S1@?4??GetFileManager@@YAPAVFileManager@@XZ@4EA
+00578b5c,global,1,?$S4@?4??GetFileManager@@YAPAVFileManager@@XZ@4EA
 0053d000,global,4,___xc_a
 0053dee8,global,4,___xc_z

@@ -102,7 +102,6 @@ address,type,size
 00531ae0,float,4
 00531ae4,float,4
 00531ae8,float,4
-00531b24,float,4
 00531c38,float,4
 00531c8c,float,4
 0053205c,float,4
@@ -166,14 +165,12 @@ address,type,size
 00533b9c,float,4
 00533bc8,float,4
 00533c9c,float,4
-00533d48,float,4
 00533f40,float,4
 00534480,float,4
 00534484,float,4
 00534560,float,4
 0053474c,float,4
 00534750,float,4
-00535360,float,4
 00535364,float,4
 00535368,float,4
 00535384,float,4
@@ -188,9 +185,7 @@ address,type,size
 00535b48,float,4
 00535f7c,float,4
 005360bc,float,4
-00536380,float,4
 00536390,float,4
-00536804,float,4
 005368b8,float,4
 0053694c,float,4
 00536950,float,4
@@ -201,5 +196,4 @@ address,type,size
 00536f44,float,4
 00536f48,float,4
 00537048,float,4
-00537238,float,4
 00537520,float,4
