@@ -22,50 +22,40 @@ void DisplayRenderer::SetAlphaBlendMode(LegoU32 p_mode)
 	}
 
 	if (p_mode == 0) {
-		SetCachedRenderState(D3DRS_ALPHABLENDENABLE, 0);
-		SetCachedRenderState(D3DRS_ALPHATESTENABLE, 1);
-		SetCachedRenderState(D3DRS_ZWRITEENABLE, 1);
+		ApplyCachedRenderState(D3DRS_ALPHABLENDENABLE, 0);
+		ApplyCachedRenderState(D3DRS_ALPHATESTENABLE, 1);
+		ApplyCachedRenderState(D3DRS_ZWRITEENABLE, 1);
 		return;
 	}
 
-	LegoU32 sourceBlend;
-	LegoU32 destinationBlend;
-	LegoBool32 hasBlendPair = TRUE;
-
+	// Retail writes the blend pair in place except for mode 5, and the
+	// closing states through the out-of-line cache call.
 	switch (p_mode) {
 	case 1:
 	case 7:
-		sourceBlend = D3DBLEND_SRCALPHA;
-		destinationBlend = D3DBLEND_INVSRCALPHA;
+		ApplyCachedRenderState(D3DRS_SRCBLEND, D3DBLEND_SRCALPHA);
+		ApplyCachedRenderState(D3DRS_DESTBLEND, D3DBLEND_INVSRCALPHA);
 		break;
 	case 2:
-		sourceBlend = D3DBLEND_ONE;
-		destinationBlend = D3DBLEND_INVSRCCOLOR;
+		ApplyCachedRenderState(D3DRS_SRCBLEND, D3DBLEND_ONE);
+		ApplyCachedRenderState(D3DRS_DESTBLEND, D3DBLEND_INVSRCCOLOR);
 		break;
 	case 3:
-		sourceBlend = D3DBLEND_SRCALPHA;
-		destinationBlend = D3DBLEND_ONE;
+		ApplyCachedRenderState(D3DRS_SRCBLEND, D3DBLEND_SRCALPHA);
+		ApplyCachedRenderState(D3DRS_DESTBLEND, D3DBLEND_ONE);
 		break;
 	case 4:
-		sourceBlend = D3DBLEND_ONE;
-		destinationBlend = D3DBLEND_ONE;
+		ApplyCachedRenderState(D3DRS_SRCBLEND, D3DBLEND_ONE);
+		ApplyCachedRenderState(D3DRS_DESTBLEND, D3DBLEND_ONE);
 		break;
 	case 5:
-		sourceBlend = D3DBLEND_ZERO;
-		destinationBlend = D3DBLEND_INVSRCALPHA;
+		SetCachedRenderState(D3DRS_SRCBLEND, D3DBLEND_ZERO);
+		SetCachedRenderState(D3DRS_DESTBLEND, D3DBLEND_INVSRCALPHA);
 		break;
 	case 6:
-		sourceBlend = D3DBLEND_ZERO;
-		destinationBlend = D3DBLEND_INVSRCCOLOR;
+		ApplyCachedRenderState(D3DRS_SRCBLEND, D3DBLEND_ZERO);
+		ApplyCachedRenderState(D3DRS_DESTBLEND, D3DBLEND_INVSRCCOLOR);
 		break;
-	default:
-		hasBlendPair = FALSE;
-		break;
-	}
-
-	if (hasBlendPair) {
-		SetCachedRenderState(D3DRS_SRCBLEND, sourceBlend);
-		SetCachedRenderState(D3DRS_DESTBLEND, destinationBlend);
 	}
 
 	SetCachedRenderState(D3DRS_ALPHABLENDENABLE, 1);
