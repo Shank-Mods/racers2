@@ -300,27 +300,32 @@ DECOMP_SIZE_ASSERT(GeyserObject, 0x298);
 
 struct AudioSourceRecord;
 
-// A firework (PS2 FireWork), table 0x00532ee4. The constructor, the setup
-// routine and the placement (fireworks.cpp) are recovered; the update and
-// the render slot are not.
+// A firework (PS2 FireWork), table 0x00532ee4. The constructor, setup,
+// placement, update and render are in fireworks.cpp and effectsystems.cpp.
+// After its launch delay a rocket climbs from the launch point leaving a
+// trail of sparks, then bursts into 256 coloured stars; the bursts cycle
+// through three kinds (stars, stars with sparks, stars that crackle).
 struct FireWork {
 	FireWork();
 	void Initialize();
+	void SpawnTrailSpark(Vector3 p_position);
 	void Place(const Vector3* p_position);
 
 	const EffectSystemDispatch* m_vtable; // 0x00
 	Vector3 m_unk0x04;                    // 0x04, the launch point
-	undefined m_unk0x10[0x2c - 0x10];     // 0x10
-	LegoU32 m_unk0x2c;                    // 0x2c, cleared by Place
-	LegoU32 m_unk0x30;                    // 0x30, cleared by Place
+	Vector3 m_position;                   // 0x10, the rocket
+	Vector3 m_velocity;                   // 0x1c, the rocket's, per update
+	LegoU32 m_color;                      // 0x28, colour bytes of the next burst
+	LegoU32 m_unk0x2c;                    // 0x2c, burst kind 0..2, cleared by Place
+	LegoU32 m_unk0x30;                    // 0x30, 1 when the burst's stars may crackle
 	undefined m_unk0x34[0x38 - 0x34];     // 0x34
-	LegoU32 m_unk0x38;                    // 0x38, cleared by Place
+	LegoU32 m_unk0x38;                    // 0x38, next record for a trail spark
 	AudioSourceRecord* m_sounds[5];       // 0x3c: launch, squeal, two explosions, crackle
 	void* m_records[0x100];               // 0x50, particle pool records
 	EffectSpriteFrame m_ember;                  // 0x450, ember texture and UV corners
 	LegoS32 m_emberTexture;               // 0x464
-	LegoU32 m_unk0x468;                   // 0x468, 0 when EffectFireworks::Add may use it
-	LegoU32 m_unk0x46c;                   // 0x46c, the record's word at +0x40
+	LegoU32 m_unk0x468;                   // 0x468, state: 0 free, 1 waiting, 2 climbing, 3 coasting, 4 burst, 5 burning out
+	LegoU32 m_unk0x46c;                   // 0x46c, the record's word at +0x40: the launch delay (float bits)
 };
 DECOMP_SIZE_ASSERT(FireWork, 0x470);
 

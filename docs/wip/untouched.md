@@ -22,11 +22,11 @@ its own address only on one path (for example the terrain editor path in
 | Area | Bytes | Status |
 | --- | ---: | --- |
 | DirectShow base classes `0x0049b940`-`0x004a21b0` ("AMUnblock", "LoadRegTypeLib", called from `MovieTextureRenderer`) | 26,528 | **Not game code.** This is `STRMBASE.LIB`, which the rebuild links (`docs/work-directshow.md`). Nothing to draft. |
-| Boss racers: `LegoBergRacer` / `cBergAIObject` (`0x0043dde0`-`0x0043e9b0`, `0x00453330`-`0x00454c80`), `LegoMechRacer` / `cMechAIObject` (`0x00445be0`-`0x00447290`, `0x004597c0`-`0x0045b1f0`), walker helper `0x00452460` | 19,264 | **Skipped: owned by another agent** (boss races). |
+| Boss racers: `LegoBergRacer` / `cBergAIObject` (`0x0043dde0`-`0x0043e9b0`, `0x00453330`-`0x00454c80`), `LegoMechRacer` / `cMechAIObject` (`0x00445be0`-`0x00447290`, `0x004597c0`-`0x0045b1f0`), walker helper `0x00452460` | 19,264 | **Skipped: owned by another agent** (boss races; drafted on another branch, being merged). |
 | Static initialisers of header constants and factory names (16-32 byte functions writing one float or "noname"; about 450 of them) | 12,976 | Not needed: the rebuild's own static initialisation produces the values. Matching work only. |
-| Bonus games: `BonusGameManager` states, Sandy taxi game, Arctic balloon/barrel game (`0x004954e0`-`0x00499a00`) | 9,664 | **Skipped: owned by another agent** (bonus games). |
+| Bonus games: `BonusGameManager` states, Sandy taxi game, Arctic balloon/barrel game (`0x004954e0`-`0x00499a00`) | 9,664 | **Skipped: owned by another agent** (bonus games; drafted on another branch, being merged). |
 | Terrain editor path: `Terrain2::CreateGridInfo`, `CreateMipLevels`, `CreateMipEdges`, `ApplyOffsetHeights`, `GetTerrainHoles`, the `TerrData.tdf` writer, `eInitEditorData` (`0x004c9260`-`0x004cc300`, `0x004f6de0`-`0x004f71f0`, `0x004f5c40`) | 9,408 | Not needed to play: the shipped tracks have `TerrData.tdf`, which `ReadTerrainData` loads. Only the development mode rebuilds the ground from `HeightMap.tga`. |
-| Brick builder `0x00401000`-`0x00404000` (`BrickManager`, saved car `saved.ccd`, unique bricks) and `0x00404e8e` | 8,864 | **Skipped: owned by another agent** (brick builder). |
+| Brick builder `0x00401000`-`0x00404000` (`BrickManager`, saved car `saved.ccd`, unique bricks) and `0x00404e8e` | 8,864 | **Skipped: owned by another agent** (brick builder; drafted on another branch, being merged). |
 | Credits roll `0x0040c460` (7,936 bytes, "Too Many Strings in credits.") and its three helpers | 8,240 | Story ending only. Candidate after the in-race work (see below). |
 | Debug visualisation (`vizAddMesh`, `VizCube/Cone/Sphere/Arrow/CylinderGeneric`, checkpoint debug arrows `0x004bc860`) | 6,560 | Development mode only. |
 | Editor-only models: `AIQuad::MakeModel`, `Spline::MakeModel`, control point diamonds (`0x004b57e0`-`0x004b5ff0`, `0x004d0b50`-`0x004d2cb0`) | 5,936 | Development mode only (the spline and AI quad constructors already skip them). |
@@ -35,7 +35,7 @@ its own address only on one path (for example the terrain editor path in
 | Foyer / trigger helpers (`0x0043acb0`, `0x0043ad10`, `0x0047dd70`-`0x0047f0b0`) | 1,184 | **Skipped: owned by another agent** (Adventure/foyer). |
 | Story manager hooks (`StoryManager::GoldenBrickCollected` `0x00411260`, `BonusVortexActivated` `0x004113e0`, `NotifyBonusGameWon` `0x004114a0`, `RecordRaceResult` `0x00411b10`, `TrackLockData` helpers `0x0040b360`-`0x0040b4e0`) | 944 | **Skipped: owned by another agent** (story session). |
 | Profiler `0x004e74c0` | 864 | Development only. |
-| Other small pieces (about 10 KB; see the listing) | 10,259 | Mostly helpers whose drafted callers already do the work in line (renderer `0x004dddc0`, `0x004e9560`, `0x004e1c80`, `0x004ea130`; collision pair list `0x005077a0`-`0x00507d00`; texture lock `0x004aeac0`). Real gaps among them: battle mode `BattleManager::UpdateBattleInfo` `0x00406710` and `EndBattle` `0x00406880`; DirectSound 3D `0x004f03b0`, `0x004f1310`-`0x004f1860`; audio channel helpers `0x004b07e0`-`0x004b0a20`; DirectSound error text `0x00503180`; ogg stream helpers `0x00503580`, `0x00504aa0`, `0x00505010` (probably library code missing from the xiph list); `World::InitialiseObject` `0x004e63a0`; network `0x004942f0`-`0x004943b0`. |
+| Other small pieces (about 10 KB; see the listing) | 10,259 | Mostly helpers whose drafted callers already do the work in line (renderer `0x004dddc0`, `0x004e9560`, `0x004e1c80`, `0x004ea130`; collision pair list `0x005077a0`-`0x00507d00`; texture lock `0x004aeac0`). Real gaps among them: battle mode (this branch) `BattleManager::UpdateBattleInfo` `0x00406710` and `EndBattle` `0x00406880`; DirectSound 3D `0x004f03b0`, `0x004f1310`-`0x004f1860`; audio channel helpers `0x004b07e0`-`0x004b0a20`; DirectSound error text `0x00503180`; ogg stream helpers `0x00503580`, `0x00504aa0`, `0x00505010` (probably library code missing from the xiph list); `World::InitialiseObject` `0x004e63a0`; network `0x004942f0`-`0x004943b0`. **Taken by a second drafter** (not this branch): the DirectSound 3D, audio channel, DirectSound error text, ogg, `World::InitialiseObject` and network items. |
 
 ## Drafting plan and progress
 
@@ -43,8 +43,8 @@ Order: what a normal race (or battle) reaches first, then size.
 
 | Step | Target | State |
 | --- | --- | --- |
-| 1 | Fireworks update and render (`0x00474db0` entry, `0x00474280`, `0x00475900`) | next |
-| 2 | Battle mode `0x00406710`, `0x00406880`, then `FinishSecondaryBattle` `0x00406960` | next |
+| 1 | Fireworks: trail spark `0x00474db0`, update `0x00474e70` and render `0x00475900` in `scene/effects/fireworks.cpp`, wired into `g_fireWorkDispatch` | **done** (compiles; unrun). `0x00474280` (48 bytes) is a shared helper whose callers already work; left. |
+| 2 | Battle mode `0x00406710`, `0x00406880`, then `FinishSecondaryBattle` `0x00406960` | in progress |
 | 3 | Credits roll `0x0040c460` | next |
 
 ## Full listing
