@@ -91,6 +91,22 @@ static void ApplyTestRaceOption()
 	}
 }
 
+// Fork test option, not in retail: "/race W /track 5" with world W 1-4 runs
+// that world's boss race (docs/wip/boss-races.md): session mode 6 (as the
+// foyer manager's state 4 sets it) and track 5, so that
+// PrepareSecondarySessionPlayers (0x00428650) makes it a two-racer race
+// against the world's boss (Arctic: the Berg, Adventurers: a bonus car, Mars:
+// the mech, Xalax: a car). Retail's later "/track" override comes after the
+// players are prepared, too late for that choice.
+static void ApplyTestBossRaceOption(GameControllerSession* p_session)
+{
+	if (g_testRaceWorld >= 1 && g_testRaceWorld <= 4 && FUN_004b4a60((LegoChar*) "/track") != FALSE &&
+		FUN_004b4b30((LegoChar*) "/track") == 5) {
+		p_session->m_mode = 6;
+		p_session->m_track = 5;
+	}
+}
+
 // What the menus leave in the session for 1 Player > Single Race > world >
 // first track > go (ApplyMenuConfirmAction 0x00420d30, menu actions 2, 0x1b
 // and 0x1c). The racer count, laps, the human player's slot and keyboard
@@ -111,6 +127,7 @@ static LegoBool32 StartTestRaceOption(ControllerStartupScene* p_scene)
 	session->m_mode = 0;                       // single race (1 Player menu, option 1)
 	session->m_selectedMode = g_testRaceWorld; // world (menu action 0x1b)
 	session->m_track = 1;                      // first track (menu action 0x1c stores choice + 1)
+	ApplyTestBossRaceOption(session);
 	((SecondaryManager*) g_gameController.m_secondaryManager)->ReturnToController(1);
 	BeginMenuTransition(g_gameController.m_menuManager, NULL, 1);
 	return TRUE;

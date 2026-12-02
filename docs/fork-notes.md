@@ -153,6 +153,15 @@ own options still apply: `/track T` (track 1-5; Sandy Bay has 4), `/racers N`
 (any count) and `/cars N` (4, 6 or 8). The option finds `/race` followed by
 a space or the end of the line, so retail's `/racers` does not trigger it.
 
+`/race W /track 5` with W = 1-4 runs that world's boss race instead
+(`ApplyTestBossRaceOption`): the session gets `m_mode` 6, as the foyer
+manager's state 4 sets it for a boss race, and `m_track` 5 before the players
+are prepared, so PrepareSecondarySessionPlayers gives the one computer racer
+the world's boss type (1 Arctic: 4, LegoBergRacer; 2 Adventurers: 5, a car
+that fires weapon kind 8; 3 Mars: 2, LegoMechRacer; 4 Xalax: 6, a car). Test
+with `toolsork\quick_test.py --race W --game-args "/track 5"`. See
+`docs/wip/boss-races.md`.
+
 It leaves the session as the menus do for 1 Player > Single Race > world >
 first track (`ApplyMenuConfirmAction` `0x00420d30`; the 1 Player menu's
 options are 0 Adventure, 1 mode 0, 2 mode -1, 3 mode 5, 4 mode 4):

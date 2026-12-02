@@ -68,7 +68,8 @@ Drafted and compile-checked (nothing linked or run yet):
   GetMechRacerBodyTemplate); the Berg's is 0x0056cdb8 ("BIG BERG RACER",
   filled on first use). FoyerCacheModelTemplate moved to
   frontend/foyer/foyercachemodeltemplate.h.
-- [ ] `/race W /track 5`.
+- [x] `/race W /track 5` (ApplyTestBossRaceOption, controllerstartupscene.cpp;
+  documented in docs/fork-notes.md).
 - [ ] Story pickups 0x00411260 / 0x004113e0, mode 6 end of race.
 
 Constants that differ between the two (the code is otherwise the same):
