@@ -577,33 +577,46 @@ CollisionBox::CollisionBox()
 	m_halfExtents.m_z = 0.0f;
 }
 
+// Retail clears the sign bit through memory.
+inline LegoFloat AbsoluteBoxValue(LegoFloat p_value)
+{
+	LegoU32 bits = *(LegoU32*) &p_value & 0x7fffffff;
+	return *(LegoFloat*) &bits;
+}
+
 // STUB: LEGORACERS2 0x00506a30
 Vector3* CollisionBox::GetMinimum(Vector3* p_result) const
 {
-	LegoFloat x = (LegoFloat) fabs(m_axes[0].m_x) * m_halfExtents.m_x + (LegoFloat) fabs(m_axes[2].m_x) * m_halfExtents.m_z +
-				  (LegoFloat) fabs(m_axes[1].m_x) * m_halfExtents.m_y;
-	LegoFloat y = (LegoFloat) fabs(m_axes[0].m_y) * m_halfExtents.m_x + (LegoFloat) fabs(m_axes[2].m_y) * m_halfExtents.m_z +
-				  (LegoFloat) fabs(m_axes[1].m_y) * m_halfExtents.m_y;
-	LegoFloat z = (LegoFloat) fabs(m_axes[0].m_z) * m_halfExtents.m_x + (LegoFloat) fabs(m_axes[2].m_z) * m_halfExtents.m_z +
-				  (LegoFloat) fabs(m_axes[1].m_z) * m_halfExtents.m_y;
-	p_result->m_x = m_center.m_x - x;
-	p_result->m_y = m_center.m_y - y;
-	p_result->m_z = m_center.m_z - z;
+	Vector3 extent;
+	extent.m_x = AbsoluteBoxValue(m_axes[0].m_x) * m_halfExtents.m_x + AbsoluteBoxValue(m_axes[2].m_x) * m_halfExtents.m_z +
+				 AbsoluteBoxValue(m_axes[1].m_x) * m_halfExtents.m_y;
+	extent.m_y = AbsoluteBoxValue(m_axes[0].m_y) * m_halfExtents.m_x + AbsoluteBoxValue(m_axes[2].m_y) * m_halfExtents.m_z +
+				 AbsoluteBoxValue(m_axes[1].m_y) * m_halfExtents.m_y;
+	extent.m_z = AbsoluteBoxValue(m_axes[0].m_z) * m_halfExtents.m_x + AbsoluteBoxValue(m_axes[2].m_z) * m_halfExtents.m_z +
+				 AbsoluteBoxValue(m_axes[1].m_z) * m_halfExtents.m_y;
+	Vector3 result = m_center;
+	result.m_x -= extent.m_x;
+	result.m_y -= extent.m_y;
+	result.m_z -= extent.m_z;
+	*p_result = result;
 	return p_result;
 }
 
 // STUB: LEGORACERS2 0x00506b90
 Vector3* CollisionBox::GetMaximum(Vector3* p_result) const
 {
-	LegoFloat x = (LegoFloat) fabs(m_axes[0].m_x) * m_halfExtents.m_x + (LegoFloat) fabs(m_axes[2].m_x) * m_halfExtents.m_z +
-				  (LegoFloat) fabs(m_axes[1].m_x) * m_halfExtents.m_y;
-	LegoFloat y = (LegoFloat) fabs(m_axes[0].m_y) * m_halfExtents.m_x + (LegoFloat) fabs(m_axes[2].m_y) * m_halfExtents.m_z +
-				  (LegoFloat) fabs(m_axes[1].m_y) * m_halfExtents.m_y;
-	LegoFloat z = (LegoFloat) fabs(m_axes[0].m_z) * m_halfExtents.m_x + (LegoFloat) fabs(m_axes[2].m_z) * m_halfExtents.m_z +
-				  (LegoFloat) fabs(m_axes[1].m_z) * m_halfExtents.m_y;
-	p_result->m_x = m_center.m_x + x;
-	p_result->m_y = m_center.m_y + y;
-	p_result->m_z = m_center.m_z + z;
+	Vector3 extent;
+	extent.m_x = AbsoluteBoxValue(m_axes[0].m_x) * m_halfExtents.m_x + AbsoluteBoxValue(m_axes[2].m_x) * m_halfExtents.m_z +
+				 AbsoluteBoxValue(m_axes[1].m_x) * m_halfExtents.m_y;
+	extent.m_y = AbsoluteBoxValue(m_axes[0].m_y) * m_halfExtents.m_x + AbsoluteBoxValue(m_axes[2].m_y) * m_halfExtents.m_z +
+				 AbsoluteBoxValue(m_axes[1].m_y) * m_halfExtents.m_y;
+	extent.m_z = AbsoluteBoxValue(m_axes[0].m_z) * m_halfExtents.m_x + AbsoluteBoxValue(m_axes[2].m_z) * m_halfExtents.m_z +
+				 AbsoluteBoxValue(m_axes[1].m_z) * m_halfExtents.m_y;
+	Vector3 result = m_center;
+	result.m_x += extent.m_x;
+	result.m_y += extent.m_y;
+	result.m_z += extent.m_z;
+	*p_result = result;
 	return p_result;
 }
 
