@@ -36,7 +36,6 @@ struct BonusAIObject : AIObject {
 
 	BonusAIObject(GameObjectTemplate* p_template);
 
-	void ResumeDriving();
 	void Reset();
 	LegoU32 Update(LegoFloat p_elapsed);
 	void Steer(LegoFloat p_elapsed);
@@ -60,7 +59,7 @@ struct BonusAIObject : AIObject {
 	LegoS32 m_state;                 // 0x260
 	LegoFloat m_speed;               // 0x264
 	LegoFloat m_airTime;             // 0x268, with no wheel on the ground
-	LegoU32 m_unk0x26c;              // 0x26c, cleared by Restart and ResumeDriving only
+	LegoU32 m_unk0x26c;              // 0x26c, cleared by Restart and slot +0x68 only
 	undefined m_unk0x270[0x278 - 0x270];
 	Vector3 m_steerDirection;        // 0x278
 	PhysicalLifecycleState* m_target; // 0x284, the player's mobile's body

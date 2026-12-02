@@ -44,10 +44,26 @@ create them by name in their own setup (racer +0x90 before
 `LegoRacer::Initialize`). The track sweep of 2026-11-29 already ran all four
 track 5 layers as normal races, so the world classes are all present.
 
-## Status (paused 2026-12-02 at the user's request)
+## Status (resumed 2026-12-02)
 
-No code written yet; analysis only. Everything below comes from the
-original's disassembly and is ready to be drafted.
+Drafted and compile-checked (nothing linked or run yet):
+
+- [x] cMechAIObject: `game/ai/mechaiobject.{h,cpp}`, every function of the
+  table and the inventory entries 0x004598c0-0x0045b060.
+- [x] cBergAIObject: `game/ai/bergaiobject.{h,cpp}` (derives from
+  MechAIObject; own Reset, ResetStartTimer, Update, Steer, ChooseTarget,
+  Swerve, PassTarget, Restart, CheckDirection, ThrowIcicles). The shared slot
+  +0x68 (`ResumeAIObjectDriving`, 0x004534b0) moved here from
+  bonusaiobject.cpp. Slot +0x6c of both boss tables is one shared bridge
+  (`HasBossAIObjectArrived`, mechaiobject.cpp) to CarAIObject::HasArrived.
+- [ ] LegoMechRacer, LegoBergRacer, walker constructor 0x00452460.
+- [ ] CreateARacer guards, `/race W /track 5`.
+- [ ] Story pickups 0x00411260 / 0x004113e0, mode 6 end of race.
+
+Constants that differ between the two (the code is otherwise the same):
+Mech top speed base 45 (22.5 + 22.5 x difficulty), edge-brake share 0.7,
+start delay 3.2 s, route restart +10; Berg base 42, share 0.6, start 0.8 s
+(first throw after 2 s), restart +2.
 
 ### cMechAIObject (0x2e0 bytes) and cBergAIObject (0x2e8 bytes)
 
