@@ -125,6 +125,14 @@
 // game/world/racestartposition.cpp
 // FUNCTION: LEGORACERS2 0x0040eb70
 // Static initializer for g_twoPi
+
+// game/race/racemanager.cpp
+// FUNCTION: LEGORACERS2 0x0040eb90
+// Static initializer for g_startLightBestTime
+// FUNCTION: LEGORACERS2 0x0040ebc0
+// Static initializer for g_startPowerScale
+
+// game/world/racestartposition.cpp
 // FUNCTION: LEGORACERS2 0x0040ebf0
 // Static initializer for g_defaultBodypartName
 // FUNCTION: LEGORACERS2 0x0040ec10
@@ -940,6 +948,10 @@
 // FUNCTION: LEGORACERS2 0x00491810
 // Static initializer for g_twoPi
 
+// game/modes/bonuspickup.cpp
+// FUNCTION: LEGORACERS2 0x00491970
+// Static initializer for g_bonusPickupEventName
+
 // scene/objects/legostompermech.cpp
 // FUNCTION: LEGORACERS2 0x004919d0
 // Static initializer for g_twoPi
@@ -995,6 +1007,10 @@
 // Static initializer for g_animationBlendRate
 // FUNCTION: LEGORACERS2 0x00495a90
 // Static initializer for g_animationShortBlendRate
+// FUNCTION: LEGORACERS2 0x00495ac0
+// Static initializer for g_bonusPickupBobRate
+// FUNCTION: LEGORACERS2 0x00495af0
+// Static initializer for g_bonusPickupFlightRate
 // FUNCTION: LEGORACERS2 0x00496490
 // Static initializer for g_bonusPickupFactoryRegistration
 
@@ -1131,6 +1147,8 @@
 // render/capture/screenshot.cpp
 // FUNCTION: LEGORACERS2 0x004bb1c0
 // Static initializer for g_twoPi
+// FUNCTION: LEGORACERS2 0x004bb1e0
+// Static initializer for g_screenshotDirectory
 
 // game/pause/globalpause.cpp
 // FUNCTION: LEGORACERS2 0x004bb650
@@ -1285,6 +1303,10 @@
 // render/debug/visualisation.cpp
 // FUNCTION: LEGORACERS2 0x004e83c0
 // Static initializer for g_twoPi
+// FUNCTION: LEGORACERS2 0x004e8560
+// Static initializer for g_vizVertexSource
+// FUNCTION: LEGORACERS2 0x004e8580
+// Static initializer for g_vizTriangleSource
 
 // game/world/skybox.cpp
 // FUNCTION: LEGORACERS2 0x004e8e90

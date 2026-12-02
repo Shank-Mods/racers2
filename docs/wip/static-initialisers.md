@@ -143,6 +143,7 @@ Exact FUNCTION claims at the start: 1156 (work/thiscall-windows 8f4bb546).
 | 0 | CRT table labels; reccmp pairs 183 more functions (96 exact, unclaimed) | 1156 |
 | 1 | 44 factory registrations outside the avoid-list files | 1200 |
 | 2 | 455 shared header-constant copies (473 paired, 18 skipped) | 1655 |
+| 3 | bonuspickup.cpp (bob/flight rates from named constants, event-name string); markers for 5 already-exact ones (racemanager, screenshot, visualisation) | 1663 |
 
 ## Left
 

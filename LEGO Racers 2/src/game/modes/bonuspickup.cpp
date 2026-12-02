@@ -23,18 +23,18 @@
 #include <new.h>
 #include <string.h>
 
-// Retail .rdata 0x00534470.
-static const LegoFloat c_bonusPickupPi = 3.14159274f;
-
-// The bob of the model: one cycle every 0.75 s. Retail computes the rate in
-// the static initializer at 0x00495ac0.
+// The bob of the model: one cycle every 0.75 s. The rate is computed at
+// start-up (static initializer 0x00495ac0).
+// GLOBAL: LEGORACERS2 0x00534480
+static const LegoFloat g_bonusPickupBobPeriod = 0.75f;
 // GLOBAL: LEGORACERS2 0x005781f0
-LegoFloat g_bonusPickupBobRate = 1.0f / 0.75f;
+LegoFloat g_bonusPickupBobRate = 1.0f / g_bonusPickupBobPeriod;
 
-// The collected model's flight takes 1 s. Retail computes the rate in the
-// static initializer at 0x00495af0.
+// The collected model's flight takes 1 s (static initializer 0x00495af0).
+// GLOBAL: LEGORACERS2 0x00534488
+static const LegoFloat g_bonusPickupFlightTime = 1.0f;
 // GLOBAL: LEGORACERS2 0x005780d0
-LegoFloat g_bonusPickupFlightRate = 1.0f / 1.0f;
+LegoFloat g_bonusPickupFlightRate = 1.0f / g_bonusPickupFlightTime;
 
 // The record the bobbing model is built from; its path is set from the bonus
 // game manager (+0xdc) before each build.
@@ -325,12 +325,12 @@ void __fastcall BobBonusPickupModel(BonusPickup* p_pickup, void*, LegoFloat p_el
 		p_pickup->m_timer -= 0.05f;
 	}
 	p_pickup->m_bobTime += p_elapsed;
-	if (p_pickup->m_bobTime > 0.75f) {
-		p_pickup->m_bobTime -= 0.75f;
+	if (p_pickup->m_bobTime > g_bonusPickupBobPeriod) {
+		p_pickup->m_bobTime -= g_bonusPickupBobPeriod;
 	}
 
 	Vector3 position = GetObjectLifecycle(p_pickup)->m_position;
-	LegoFloat phase = c_bonusPickupPi * g_bonusPickupBobRate * p_pickup->m_bobTime;
+	LegoFloat phase = g_pi * g_bonusPickupBobRate * p_pickup->m_bobTime;
 	position.m_y = (LegoFloat) sin(phase + phase) * 0.2f + position.m_y;
 	SetObjectPosition(p_pickup->m_bonusModel, &position);
 }
@@ -354,7 +354,7 @@ void __fastcall FlyBonusPickupModel(BonusPickup* p_pickup, void*, LegoFloat p_el
 	LegoFloat t = p_pickup->m_timer * g_bonusPickupFlightRate;
 	Vector3 position = p_pickup->m_flightStart;
 	position.m_x += p_pickup->m_flightOffset.m_x * t;
-	position.m_y += p_pickup->m_flightOffset.m_y * t + (LegoFloat) sin(t * c_bonusPickupPi) * 3.0f;
+	position.m_y += p_pickup->m_flightOffset.m_y * t + (LegoFloat) sin(t * g_pi) * 3.0f;
 	position.m_z += p_pickup->m_flightOffset.m_z * t;
 	SetObjectPosition(p_pickup->m_bonusModel, &position);
 }

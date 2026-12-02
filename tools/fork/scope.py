@@ -103,6 +103,7 @@ def list_initialisers():
     any_marker = re.compile(r"//\s*(FUNCTION|STUB|SYNTHETIC|LIBRARY|GLOBAL):\s*LEGORACERS2\s+0x([0-9a-fA-F]+)")
     for p in glob.glob(root + "/LEGO Racers 2/**/*.cpp", recursive=True) + glob.glob(root + "/LEGO Racers 2/**/*.h", recursive=True):
         rel = os.path.relpath(p, root + "/LEGO Racers 2").replace("\\", "/")
+        if rel.endswith("staticinitializers.h"): continue  # markers only, no owner
         for m in any_marker.finditer(open(p, encoding="utf-8", errors="replace").read()):
             (global_files if m.group(1) == "GLOBAL" else owners)[int(m.group(2), 16)] = rel
     owner_addrs = sorted(owners)
