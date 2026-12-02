@@ -9,6 +9,7 @@ import sys
 
 from folded_functions import supplement_report
 from function_inventory import load_inventory
+from report_names import restore_initializer_names
 from toolchain import DEFAULT_BUILD_DIR, ROOT
 
 
@@ -71,6 +72,7 @@ def main():
         "--html", str(prefix.with_suffix(".html")),
         "--svg", str(prefix.with_suffix(".svg")),
     ], build_dir)
+    restore_initializer_names(ROOT / "LEGO Racers 2", prefix.with_suffix(".json"))
     report = supplement_report(ROOT, build_dir, inventory)
     summary = summary_lines(report, inventory)
     subprocess.run([sys.executable, str(ROOT / "tools" / "check_matches.py"),
