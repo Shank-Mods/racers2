@@ -30,10 +30,15 @@ The PC executable carries most of the network game, but it is dead code:
   for every state change after "start pressed": host states 5, 7, 9 and
   client states 6-9, 11 are only ever *read* in the PC code.
 
-So "finishing" network play needs (a) the retail functions drafted from the
-disassembly and (b) new code for the parts the PC build never had. The new
-code is fork code, marked as such, and only runs with the `/lan` command-line
-option, so the default game still behaves as retail (option greyed).
+Confirmed in the running original (coordinator, 2026-12-02): 2 PLAYER goes
+straight to the split-screen menu (ARCADE / LEAGUE / BATTLE / EXIT); no
+Network / Host / Join entry is shown, although the strings and code exist.
+It is a cut feature.
+
+So finishing network play needs (a) the retail functions drafted from the
+disassembly and (b) new code for the parts the PC build never had. Work was
+stopped at the coordinator's request before (a) and (b) were written: the
+feature is unreachable in retail, so it is not needed for a playable port.
 
 ## DirectPlay boundary (for a port)
 
@@ -158,4 +163,74 @@ race count, +0x3c / +0x64 / +0x8c circuit worlds / tracks / laps (10 each),
 
 ## Progress
 
-(updated with each commit)
+Stopped 2026-12-02 (feature unreachable in retail). Done on this branch:
+
+- The inventory and message table above.
+- Cherry-picked `16d8386` (audio drafter): the three part requests
+  `0x004942f0`-`0x00494370` and `PrepareNetworkGame` `0x004949a0`.
+
+Nothing else changed; every guard in the "Placeholders found" table is still a
+guard. None of them can be reached in a retail-equivalent game, because the
+menu entry leading to them is never offered.
+
+Naming notes for whoever continues (from the disassembly, not yet applied):
+
+- `0x004940c0` sends the player's *name* (message 4, record +0x04),
+  `0x00494170` the *car* (message 2, record +0x40, 0x2f4 bytes from session
+  player +0x20), `0x00494220` the *character parts* (message 3, record +0x30,
+  from session player +0x324). The current names (Car / Character / State)
+  are off by one. Requests part 1 / 2 / 4 match name / car / character.
+- `0x00494670` (`ProcessNetworkMessages`) does not read messages; it is PS2
+  `MaintainPlayerData`: copies the service's player id list (into +0x2800 /
+  local array), adds new ids to free records, and after 2 s of absence drops
+  a player, or, if it was the host, leaves the lobby / hands remote racers to
+  the computer and sets +0x2a88 ("host lost").
+- `0x00494a50` (`ConfigureNetworkGame`, PS2 `LoadingComplete`): seeds the
+  random generator checkpoints (+0x40, +0x44) from +0x2b08, sends 0x0c to the
+  host, host state 6 / client state 8, timer 5 s. Called after a track loads.
+- `0x00494b20` (`InitializeNetworkLocalPlayer`): copies session player 0's
+  parts, car and settings name 0 into my record, received bits = 7; the host
+  also stores mode / world / track / laps (+0x27f0..+0x27fc; prints "Server
+  thinks there are %d laps") and, for mode 2, the circuit lists from session
+  +0x1a6c..+0x1ac8 into +0x2a8c..+0x2b04.
+- `0x00494420` (`BeginNetworkGame`, PS2 `ServerStartingRace`): shuffles the
+  player ids with up to ten random neighbour-swap passes (float stream 1),
+  derives the input delay from the slowest record +0x24 wait time and
+  `InputControllerManager` +0x08 / +0x0c, and broadcasts message 0x16 with
+  the host's millisecond clock as seed.
+- Record layout: +0x18 absent time, +0x1c ready / finished, +0x20 received
+  bits, +0x24 wait time since start, +0x28 waiting flag, +0x2c departure
+  frame. App layer: +0x27f0 mode, +0x27f4 world, +0x27f8 track, +0x27fc laps,
+  +0x2800 player count, +0x2a88 host lost, +0x2a8c circuit count, +0x2a90 /
+  +0x2ab8 / +0x2ae0 circuit worlds / tracks / laps, +0x2b08 seed.
+
+## How a port or mod could re-enable it
+
+1. Draft the eleven guards above (straight transcriptions, all small).
+2. At start-up (for example in the network object's setup slot, dispatch
+   +0x10, today `FoyerManagerInitialize` = `GameObject::Initialize`), call the
+   service's `Initialize` with settings (8 players, 5 sessions, packet pool
+   large enough for the 0x2fc-byte car message) and a receive callback,
+   select the TCP/IP provider (slot +0x18), and set `NetworkAppLayer::m_state`
+   (+0x58) to 7. That alone makes menu 3 ("2 PLAYER") offer its option 1,
+   text 0x77, which pushes menu 0x14 (host / join) in
+   `ApplyMenuConfirmAction`. Keep it behind a command-line option so the
+   default stays retail.
+3. Write the receive callback (not in the PC executable): store chat, name,
+   car and character into the sender's record and set its received bit;
+   answer 0x29 requests; on 0x15 move host to state 3 / client to 5; on 0x16
+   fill the session (`m_unk0x00` 2, mode, world, track, laps `m_unk0x14`,
+   racer count `m_unk0x18`, each player: kind 1 for me, 3 for the others,
+   `m_unk0x04` = id, car and parts from the record), set the input delay and
+   seed, and start loading as the `/race` option does; on 0x0c / 0x0e mark the
+   sender ready; on 0x17 start the client's race; on 0x19 schedule the
+   departure; on 0x1b / 0x1c / 0x1e do what the local branches of
+   `SecondaryManager::UpdateMenuMode` (results 13 / 9 / 8) do.
+4. Something must move the host from state 4 to 5 after `BeginNetworkGame`
+   and from 6 to 7 after `FinishNetworkGame` (0x17 is sent without loopback);
+   retail has no code for either.
+
+Two instances on one PC should work with DirectPlay's TCP/IP provider (the
+host and the client get different ports), but the game holds the "Saracen II"
+mutex, so a second copy refuses to start; a test would need two PCs on a LAN
+or a build without the mutex check.

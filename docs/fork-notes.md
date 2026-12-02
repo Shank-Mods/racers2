@@ -296,6 +296,14 @@ PC binary before renaming anything.
 
 Roughly from smallest to largest:
 
+- LAN network play (2026-12-02) is a cut feature of the PC release: the
+  DirectPlay service is never initialised (nothing calls slot +0x00,
+  `0x004b1550`), the network object's `m_state` never becomes 7 so the
+  2 PLAYER menu never offers its network entry, and the handler for the
+  game's own messages is not in the executable. Eleven network guards
+  remain (`0x004940c0`-`0x00494b20`, `0x00494de0`-`0x00494e60`); none is
+  reachable. Inventory, message formats and how a port could re-enable it:
+  `docs/wip/network.md`.
 - Remaining near matches and drafts within a few instructions of exact.
 - About 500 dynamic initializers generated from header constants, plus about
   60 others.
