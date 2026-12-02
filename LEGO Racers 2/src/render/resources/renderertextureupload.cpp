@@ -236,16 +236,15 @@ LegoBool32 DisplayRenderer::SetTextureRecordDimensions(
 	if (requestedMipLevels == 0) {
 		requestedMipLevels = 100;
 	}
-	const LegoS32 maximumMipLevels = GetTextureMipLevelCount((LegoS32) p_width, (LegoS32) p_height);
-	if (requestedMipLevels > (LegoU32) maximumMipLevels) {
-		requestedMipLevels = (LegoU32) maximumMipLevels;
+	// Retail evaluates the mip count again for the clamp (a min() macro).
+	if (requestedMipLevels >= (LegoU32) GetTextureMipLevelCount((LegoS32) p_width, (LegoS32) p_height)) {
+		requestedMipLevels = (LegoU32) GetTextureMipLevelCount((LegoS32) p_width, (LegoS32) p_height);
 	}
 
 	LegoBool32 reduced = FALSE;
-	if ((m_vtable->m_textureQuality(this, NULL) >= 7 || *(LegoU32*) ((LegoU8*) this + 0x4d8) > 7) &&
-		requestedMipLevels > 4) {
-		p_width >>= 1;
-		p_height >>= 1;
+	if ((DecompThiscall(&m_vtable->m_textureQuality, this) >= 7 || m_unk0x4d8 >= 8) && requestedMipLevels > 4) {
+		p_width = (LegoS32) p_width >> 1;
+		p_height = (LegoS32) p_height >> 1;
 		requestedMipLevels--;
 		reduced = TRUE;
 	}
