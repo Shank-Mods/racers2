@@ -1024,6 +1024,9 @@ LegoS32 __fastcall UpdateSecondaryCharacterSelection(
 	return result;
 }
 
+extern const LegoFloat g_secondaryCharacterLabelGap;
+extern const LegoFloat g_secondaryCharacterLabelMargin;
+
 // Opens the builder for p_player on the face row, with the player's saved
 // custom figure preselected.
 // STUB: LEGORACERS2 0x004644d0
@@ -1059,21 +1062,21 @@ void __fastcall BeginSecondaryCharacterSelection(void* p_object, void*, LegoU32 
 	if (x > 0.85f) { // retail 0x570d80, 0.9 - 0.05
 		x = 0.85f;
 	}
-	if (x < firstWidth + 0.5f) {
-		x = firstWidth + 0.5f;
+	if (x < firstWidth + g_secondaryCharacterLabelGap) {
+		x = firstWidth + g_secondaryCharacterLabelGap;
 	}
 	LegoFloat position[2];
 	position[0] = x;
 	position[1] = 0.009f;
 	selector->m_textRecords[0]->SetPosition(position, 0xffffffff);
-	position[0] = 0.005f + x;
-	position[1] = 0.005f + 0.009f;
+	position[0] = g_secondaryCharacterLabelMargin + x;
+	position[1] = g_secondaryCharacterLabelMargin + 0.009f;
 	selector->m_textRecords[1]->SetPosition(position, 0xffffffff);
 	position[0] = 0.9f;
 	position[1] = 0.055f;
 	selector->m_textRecords[2]->SetPosition(position, 0xffffffff);
-	position[0] = 0.005f + 0.9f;
-	position[1] = 0.055f + 0.005f;
+	position[0] = g_secondaryCharacterLabelMargin + 0.9f;
+	position[1] = 0.055f + g_secondaryCharacterLabelMargin;
 	selector->m_textRecords[3]->SetPosition(position, 0xffffffff);
 	selector->m_textRecords[4]->InitializeText(g_gameControllerSettings->m_names[p_player].m_text, 9, 0.0f);
 	selector->m_partPending = 1;
@@ -1513,3 +1516,11 @@ void SecondaryCharacterSelector::ApplySecondaryCharacterPart(const SelectionGrid
 	}
 	}
 }
+
+// Smallest gap between the two selection labels.
+// GLOBAL: LEGORACERS2 0x00532734
+extern const LegoFloat g_secondaryCharacterLabelGap = 0.5f;
+// Margin around the selection labels.
+// Defined after its users so the compiler reads it from memory, as retail does.
+// GLOBAL: LEGORACERS2 0x00532738
+extern const LegoFloat g_secondaryCharacterLabelMargin = 0.005f;

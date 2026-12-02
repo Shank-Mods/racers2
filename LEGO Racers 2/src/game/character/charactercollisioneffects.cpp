@@ -33,6 +33,9 @@ void __fastcall AddCharacterCollisionParticle(
 	LegoU32
 );
 
+extern const LegoFloat g_characterDustSpeedScale;
+extern const LegoFloat g_characterDustScaleShare;
+
 // STUB: LEGORACERS2 0x004403f0
 void __fastcall EmitCharacterCollisionDust(
 	void*,
@@ -49,7 +52,8 @@ void __fastcall EmitCharacterCollisionDust(
 	if (p_speed > 30.0f) {
 		p_speed = 30.0f;
 	}
-	LegoFloat scale = (p_speed - 10.0f) * 0.05f * (NextCharacterImpactRandom() * 0.8f + 0.6f) * 0.6f + 0.4f;
+	LegoFloat scale =
+		(p_speed - 10.0f) * g_characterDustSpeedScale * (NextCharacterImpactRandom() * 0.8f + 0.6f) * g_characterDustScaleShare + 0.4f;
 	if (p_brightness > 0.5f) {
 		p_brightness = 0.5f;
 	}
@@ -171,3 +175,10 @@ void __fastcall FUN_00471180(void* p_this, void*)
 {
 	*(LegoU32*) ((LegoU8*) p_this + 8) = 0;
 }
+
+// Dust size per unit of impact speed above 10, and the random part's share.
+// Defined after their users so the compiler reads them from memory, as retail does.
+// GLOBAL: LEGORACERS2 0x00531174
+extern const LegoFloat g_characterDustSpeedScale = 0.05f;
+// GLOBAL: LEGORACERS2 0x00531568
+extern const LegoFloat g_characterDustScaleShare = 0.6f;

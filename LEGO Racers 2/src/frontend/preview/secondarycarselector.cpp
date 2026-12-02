@@ -2353,6 +2353,9 @@ void SecondaryCarSelector::SaveSecondaryBuiltCar(LegoS32 p_slot)
 	memcpy(GetSavedCar(m_carSet, p_slot), &m_builder->m_car, sizeof(GameControllerItemBlock));
 }
 
+extern const LegoFloat g_secondaryCarLabelGap;
+extern const LegoFloat g_secondaryCarLabelMargin;
+
 // Opens the car builder for p_player and world p_carSet. p_canGoBack lets the
 // player back out to the character builder.
 // STUB: LEGORACERS2 0x00467ff0
@@ -2428,21 +2431,21 @@ void __fastcall BeginSecondaryCarSelection(
 	if (x > 0.85f) { // retail 0x571480, 0.9 - 0.05
 		x = 0.85f;
 	}
-	if (x < firstWidth + 0.5f) {
-		x = firstWidth + 0.5f;
+	if (x < firstWidth + g_secondaryCarLabelGap) {
+		x = firstWidth + g_secondaryCarLabelGap;
 	}
 	LegoFloat position[2];
 	position[0] = x;
 	position[1] = 0.009f;
 	selector->m_headings[0]->SetPosition(position, 0xffffffff);
-	position[0] = 0.005f + x;
-	position[1] = 0.005f + 0.009f;
+	position[0] = g_secondaryCarLabelMargin + x;
+	position[1] = g_secondaryCarLabelMargin + 0.009f;
 	selector->m_headings[1]->SetPosition(position, 0xffffffff);
 	position[0] = 0.9f;
 	position[1] = 0.055f;
 	selector->m_headings[2]->SetPosition(position, 0xffffffff);
-	position[0] = 0.005f + 0.9f;
-	position[1] = 0.055f + 0.005f;
+	position[0] = g_secondaryCarLabelMargin + 0.9f;
+	position[1] = 0.055f + g_secondaryCarLabelMargin;
 	selector->m_headings[3]->SetPosition(position, 0xffffffff);
 
 	parameters[10] = 0x3f800000;
@@ -3503,3 +3506,11 @@ static LegoS32 __stdcall FindSecondaryChassisTag(const CharBuffer128* p_path)
 	}
 	return -1;
 }
+
+// Smallest gap between the two selection labels.
+// GLOBAL: LEGORACERS2 0x0053290c
+extern const LegoFloat g_secondaryCarLabelGap = 0.5f;
+// Margin around the selection labels.
+// Defined after its users so the compiler reads it from memory, as retail does.
+// GLOBAL: LEGORACERS2 0x00532910
+extern const LegoFloat g_secondaryCarLabelMargin = 0.005f;

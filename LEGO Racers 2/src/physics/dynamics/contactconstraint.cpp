@@ -61,6 +61,8 @@ LegoU32 CachedCollisionContact::PrepareContact()
 	return 0;
 }
 
+extern const LegoFloat g_contactSlop;
+
 // STUB: LEGORACERS2 0x004fbab0
 LegoU32 CachedCollisionContact::UpdateContact()
 {
@@ -102,7 +104,7 @@ LegoU32 CachedCollisionContact::UpdateContact()
 				correction.m_z = m_normal.m_z * normalAcceleration;
 			}
 		}
-		LegoFloat correctionScale = (0.03f * 0.5f - separation) * -16.0f;
+		LegoFloat correctionScale = (g_contactSlop * 0.5f - separation) * -16.0f;
 		Vector3 damping;
 		if (normalSpeed >= g_contactResponseThreshold) {
 			LegoFloat dampingScale = g_contactResponseThreshold * -7.0f;
@@ -145,3 +147,8 @@ LegoU32 CachedCollisionContact::UpdateContact()
 	}
 	return 0;
 }
+
+// Contact separation tolerance.
+// Defined after its users so the compiler reads it from memory, as retail does.
+// GLOBAL: LEGORACERS2 0x005368d8
+extern const LegoFloat g_contactSlop = 0.03f;

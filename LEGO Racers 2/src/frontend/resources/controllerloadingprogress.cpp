@@ -103,6 +103,8 @@ void __fastcall UpdateControllerSelectionProgress(void* p_storage, void*, LegoU3
 	}
 }
 
+extern const LegoFloat g_loadingEqualizerSpread;
+
 // STUB: LEGORACERS2 0x00433aa0
 void ControllerLoadingProgress::AdvanceControllerLoadingEqualizer(LegoFloat p_delta)
 {
@@ -110,7 +112,7 @@ void ControllerLoadingProgress::AdvanceControllerLoadingEqualizer(LegoFloat p_de
 		LegoFloat* target = &m_targets[index];
 		LegoFloat* value = &m_values[index];
 		if (*value == *target) {
-			LegoFloat distance = NextLoadingRandom() * 0.15f + 0.05f;
+			LegoFloat distance = NextLoadingRandom() * g_loadingEqualizerSpread + 0.05f;
 			LegoFloat direction;
 			if (*target > 0.99f) {
 				direction = -1.0f;
@@ -134,7 +136,7 @@ void ControllerLoadingProgress::AdvanceControllerLoadingEqualizer(LegoFloat p_de
 				distance -= candidate;
 				*target = 0.0f;
 			}
-			m_velocities[index] = distance / (NextLoadingRandom() * 0.15f + 0.05f);
+			m_velocities[index] = distance / (NextLoadingRandom() * g_loadingEqualizerSpread + 0.05f);
 		}
 		LegoFloat step = p_delta * m_velocities[index];
 		if (fabs(*target - *value) < fabs(step)) {
@@ -278,3 +280,8 @@ void __fastcall SetControllerSelectionProgressValue(void* p_storage, void*, Lego
 {
 	((ControllerLoadingProgress*) p_storage)->m_progress = p_value;
 }
+
+// Random spread of the equalizer bar travel and timing.
+// Defined after its users so the compiler reads it from memory, as retail does.
+// GLOBAL: LEGORACERS2 0x005309d8
+extern const LegoFloat g_loadingEqualizerSpread = 0.15f;

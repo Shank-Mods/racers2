@@ -2293,6 +2293,8 @@ void __fastcall UpdateSecondaryAuxiliary(void* p_object, void*, LegoU32 p_frameP
 	wheel->m_shadows[6]->SetAlpha(128);
 }
 
+extern const LegoFloat g_secondaryWheelIconDepth;
+
 // STUB: LEGORACERS2 0x00412ca0
 static void __stdcall ProjectSecondaryWheelIcon(LegoFloat p_angle, LegoFloat* p_position, LegoFloat* p_scale)
 {
@@ -2309,10 +2311,10 @@ static void __stdcall ProjectSecondaryWheelIcon(LegoFloat p_angle, LegoFloat* p_
 	double second = -sin(angle + g_secondaryCategoryWheelTuning.m_phase) * 0.6896551251411438f;
 	p_position[0] = (LegoFloat) ((g_secondaryCategoryWheelTuning.m_firstBasis[0] * first +
 								  g_secondaryCategoryWheelTuning.m_secondBasis[0] * second) *
-								 0.35f);
+								 g_secondaryWheelIconDepth);
 	p_position[1] = (LegoFloat) ((g_secondaryCategoryWheelTuning.m_firstBasis[1] * first +
 								  g_secondaryCategoryWheelTuning.m_secondBasis[1] * second) *
-								 0.35f);
+								 g_secondaryWheelIconDepth);
 	p_position[0] = g_secondaryCategoryWheelTuning.m_position[0] + p_position[0];
 	p_position[1] = g_secondaryCategoryWheelTuning.m_position[1] + p_position[1];
 	p_position[0] = g_secondaryCategoryWheelTuning.m_centerOffset[0] + p_position[0];
@@ -2861,6 +2863,8 @@ void __fastcall ReleaseSecondaryPointer(void* p_object, void*)
 	words[0] = 0;
 }
 
+extern const LegoFloat g_secondaryPointerSpeed;
+
 // STUB: LEGORACERS2 0x00423ff0
 void __fastcall UpdateSecondaryPointer(void* p_object, void*, const LegoU8* p_input)
 {
@@ -2872,14 +2876,14 @@ void __fastcall UpdateSecondaryPointer(void* p_object, void*, const LegoU8* p_in
 	LegoFloat position[2];
 	position[0] = pointer->m_left + g_menuPointerOffsetX;
 	position[1] = pointer->m_top + g_menuPointerOffsetY;
-	position[0] += (LegoS8) p_input[2] * 0.25f * 0.007874015718698502f;
+	position[0] += (LegoS8) p_input[2] * g_secondaryPointerSpeed * 0.007874015718698502f;
 	if (position[0] < 0.0f) {
 		position[0] = 0.0f;
 	}
 	else if (position[0] > 1.0f) {
 		position[0] = 1.0f;
 	}
-	position[1] += (LegoS8) p_input[3] * 0.25f * 0.007874015718698502f;
+	position[1] += (LegoS8) p_input[3] * g_secondaryPointerSpeed * 0.007874015718698502f;
 	if (position[1] < 0.0f) {
 		position[1] = 0.0f;
 	}
@@ -4848,3 +4852,13 @@ ModelShadowData* ModelShadowData::CopySecondaryModelShadow(const ModelShadowData
 	++m_referenceCount;
 	return this;
 }
+
+// Pointer movement per update at full stick deflection.
+// Defined after its users so the compiler reads it from memory, as retail does.
+// GLOBAL: LEGORACERS2 0x005303cc
+extern const LegoFloat g_secondaryPointerSpeed = 0.25f;
+
+// Depth scale of the wheel icons.
+// Defined after its users so the compiler reads it from memory, as retail does.
+// GLOBAL: LEGORACERS2 0x0052fa38
+extern const LegoFloat g_secondaryWheelIconDepth = 0.35f;
