@@ -493,7 +493,6 @@ static LegoS32 g_secondaryDefaultSpeakers[1];
 
 const LegoChar* __fastcall GetSecondaryBrickPath(SecondaryCarResourcePool*, void*, LegoS32, LegoS32*);
 static LegoS32 __fastcall FindSecondaryBrickPath(SecondaryCarResourcePool*, void*, const LegoChar*);
-static LegoU32 __fastcall IsSecondaryBrickLoaded(SecondaryCarResourcePool*, void*, LegoS32);
 static LegoU32 __fastcall LoadSecondaryBrickMask(SecondaryCarResourcePool*, void*, const LegoChar*, LegoU32*, LegoS32);
 static void __fastcall LoadSecondaryCarCollisionStore(SecondaryCarCollisionStore*, void*);
 static void __stdcall CalculateSecondaryBrickBounds(SecondaryBrickResource*);
@@ -975,7 +974,7 @@ static LegoS32 __fastcall FindSecondaryBrickPath(SecondaryCarResourcePool* p_poo
 }
 
 // FUNCTION: LEGORACERS2 0x004048e0
-static LegoU32 __fastcall IsSecondaryBrickLoaded(SecondaryCarResourcePool* p_pool, void*, LegoS32 p_index)
+LegoU32 __fastcall IsSecondaryBrickLoaded(SecondaryCarResourcePool* p_pool, void*, LegoS32 p_index)
 {
 	if (p_index >= p_pool->m_entryCount) {
 		ReportFatalError("invalid name ID in uniqueblocknames");
