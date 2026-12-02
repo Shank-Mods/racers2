@@ -231,5 +231,6 @@ extern ControllerRecordingService* g_controllerRecordingService;
 extern const ControllerRecordingServiceDispatchView g_controllerRecordingServiceDispatch;
 void InitializeControllerRecordingServiceStorage();
 LegoU32 __stdcall GetDirectPlayMessagePayloadSize(LegoU32 p_messageId, LegoU32 p_flags);
+LegoS32 FindControllerRecordingTcpProvider(); // fork, see controllerrecordingservice.cpp
 
 #endif // LR2_CONTROLLERRECORDINGSERVICE_H

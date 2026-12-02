@@ -20,10 +20,28 @@
 void AdvanceGameFrame(); // retail 0x004a3aa0
 extern LegoBool32 g_heapInitializationSucceeded;
 
+// Fork test option, not in retail: "/allowmultiple" lets a second copy of
+// the game start while one is running (retail's "Saracen II" mutex sends it
+// to the first window instead), e.g. to try "/network" host and join on one
+// PC. The command line is not parsed yet at this point, so the raw text is
+// searched. With the option each copy names its mutex after its process id,
+// so none finds another's. Both copies share the same save and settings
+// files. Without "/allowmultiple" nothing changes.
+static const LegoChar* GetInstanceMutexName(LPSTR p_commandLine)
+{
+	static LegoChar name[32];
+	if (p_commandLine == NULL || FUN_004b49e0(p_commandLine, (LegoChar*) "/allowmultiple") == NULL) {
+		return "Saracen II";
+	}
+	wsprintf(name, "Saracen II %lu", GetCurrentProcessId());
+	return name;
+}
+
 // STUB: LEGORACERS2 0x004c3040
 int WINAPI RunGameInstance(HINSTANCE p_instance, HINSTANCE p_previous, LPSTR p_commandLine, int p_showCommand)
 {
-	HANDLE instanceMutex = CreateMutex(NULL, FALSE, "Saracen II");
+	// Retail names the mutex "Saracen II"; fork test option "/allowmultiple", see above.
+	HANDLE instanceMutex = CreateMutex(NULL, FALSE, GetInstanceMutexName(p_commandLine));
 	if (instanceMutex == NULL || GetLastError() == ERROR_ALREADY_EXISTS) {
 		Application* application = GetApplication();
 		const LegoChar* title = application->m_vtable->m_title(application, NULL);
