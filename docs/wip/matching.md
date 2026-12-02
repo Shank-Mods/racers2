@@ -371,11 +371,37 @@ their old signatures, so after reverting a failed edit do a full build.
 that address and of other .rdata addresses holding the same value) lists
 ~140 candidate constants; a value stored at several addresses means all but
 the heavily-referenced literal-pool copy are named constants. Done: the
-display-name brick phase time, the Berg/Mech walking limits, the bonus game
-fade and end-pause times.
+display-name brick phase time (StartCarDisplayBrickDrop 68->85,
+UpdateCarDisplayBrickDrop 76->93), the Berg/Mech walking limits, the bonus
+game fade and end-pause times, the Berg/Mech AI steering constants (Steer
+48->54; their swerve routines stopped folding), the secondary wheel icon
+depth and pointer speed, the loading equalizer spread, the contact slop, the
+selection label gap/margin and the collision dust factors. Left: racehud.cpp
+(0x00530738..0x00530784 is a run of per-file constants with repeated values,
+in large low-scoring drafts), menunetworkstatus/menutextentry/
+menutrackselector, the secondary wheel initializers (a named 1.0 at
+0x0052fa30 times named factors), constants shared across files (0x00533838 =
+6, read by CarAIObject::UseWeaponKind1 and two weapon routines), and the
+foyer/scripts ones (avoid-list). Helpers: namec.py replaces a literal by an
+`extern const` declared before the first user and defined at the end with
+its GLOBAL marker; nc.sh limits it to a range of functions by address.
+
+Behaviour scan (bugscan.py: paired original/rebuild instructions differing
+only in a literal) found no new bug: the float pairs checked
+(UpdateRaceHudOpponentWeapons 200/20, UpdateScheduledPathControl 2/4) are
+unfolded constant products (`2 * 10`), i.e. more named constants. The rest
+of its ~440 hits are folding and register noise.
+
+Score drops left (none exact): CreateFrontendMenuWidgets 32->14,
+TerrainObject::TerrainObject 26->15 and similar long drafts are diff
+alignment changes after /GX removal; ResetSecondaryMenuAction 96->89 and
+EnterSecondaryManagerMode 93->89 call BeginMenuManagerMode, which now folds
+with an identical static PushMenuManagerMode in foyerscenemenuactions.cpp
+(avoid-list file; fix there by removing the duplicate).
 
 Results: work/thiscall-windows 8f4bb546 measures 1194 implemented, 1156
-exact; this branch rebased onto it: 1221 implemented, **1184 exact**, 37 near.
+exact; this branch rebased onto it: 1221 implemented, **1184 exact**, 37 near
+(350 drafts up, 47 down, no exact lost).
 
 
 ## Patterns found (apply them to other drafts)
