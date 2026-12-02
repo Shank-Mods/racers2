@@ -8,6 +8,8 @@
 #include "game/ai/aisupervisor.h"
 #include "game/controller/gamecontroller.h"
 #include "game/objects/gameobjectdispatch.h"
+#include "game/race/legobergracer.h"
+#include "game/race/legomechracer.h"
 #include "game/race/legonormalracer.h"
 #include "game/race/racemanager.h"
 #include "game/recording/controllerrecordingservice.h"
@@ -331,11 +333,19 @@ LegoRacer* __cdecl CreateARacer(LegoS32 p_player)
 					: NULL;
 		break;
 	case 2:
-		// LegoMechRacer (0x228 bytes, constructor 0x00445ef0): story only.
-		ReportUnfinishedFunction(0x00445ef0);
+		// The Mars boss (story boss race only).
+		storage = AllocateHeapMemory(sizeof(LegoMechRacer));
+		racer = storage != NULL
+					? (LegoRacer*) ConstructLegoMechRacer((LegoMechRacer*) storage, NULL, &description->m_base)
+					: NULL;
+		break;
 	case 4:
-		// LegoBergRacer (0x228 bytes, constructor 0x0043e0e0): story only.
-		ReportUnfinishedFunction(0x0043e0e0);
+		// The Arctic boss (story boss race only).
+		storage = AllocateHeapMemory(sizeof(LegoBergRacer));
+		racer = storage != NULL
+					? (LegoRacer*) ConstructLegoBergRacer((LegoBergRacer*) storage, NULL, &description->m_base)
+					: NULL;
+		break;
 	default:
 		racer = NULL;
 		break;

@@ -529,6 +529,8 @@ LEGO Racers 2/src/scene/effects/boulderspitter.cpp
 LEGO Racers 2/src/scene/effects/sea.cpp
 LEGO Racers 2/src/scene/terrain/terrainocclusion.cpp
 LEGO Racers 2/src/game/race/racesupport.cpp
+LEGO Racers 2/src/game/race/legobergracer.cpp
+LEGO Racers 2/src/game/race/legomechracer.cpp
 LEGO Racers 2/src/game/race/legonormalracer.cpp
 LEGO Racers 2/src/game/race/legoracer.cpp
 LEGO Racers 2/src/game/race/racehud.cpp

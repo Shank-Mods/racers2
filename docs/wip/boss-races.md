@@ -56,8 +56,19 @@ Drafted and compile-checked (nothing linked or run yet):
   +0x68 (`ResumeAIObjectDriving`, 0x004534b0) moved here from
   bonusaiobject.cpp. Slot +0x6c of both boss tables is one shared bridge
   (`HasBossAIObjectArrived`, mechaiobject.cpp) to CarAIObject::HasArrived.
-- [ ] LegoMechRacer, LegoBergRacer, walker constructor 0x00452460.
-- [ ] CreateARacer guards, `/race W /track 5`.
+- [x] Walker constructor 0x00452460 (`CharacterWalker`,
+  game/character/characterwalker.h; CharacterVisualBodyInstance now derives
+  from it) and the walker / boss body tables (charactervisualbodylifecycle.cpp).
+  Fixed BindCharacterVisualBodyTemplate (0x004524c0), which stored its two
+  arguments the wrong way round: retail keeps the racer at body +0x2a4.
+- [x] LegoMechRacer (`game/race/legomechracer.{h,cpp}`) and LegoBergRacer
+  (`game/race/legobergracer.{h,cpp}`, derives from it); CreateARacer builds
+  them for racer types 2 and 4. The mech's body template is the foyer asset
+  cache's 0x0056e2a0 ("BIG STOMPY MECH RACER", new accessor
+  GetMechRacerBodyTemplate); the Berg's is 0x0056cdb8 ("BIG BERG RACER",
+  filled on first use). FoyerCacheModelTemplate moved to
+  frontend/foyer/foyercachemodeltemplate.h.
+- [ ] `/race W /track 5`.
 - [ ] Story pickups 0x00411260 / 0x004113e0, mode 6 end of race.
 
 Constants that differ between the two (the code is otherwise the same):

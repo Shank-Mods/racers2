@@ -1,6 +1,8 @@
 #ifndef LR2_CHARACTERWALKER_H
 #define LR2_CHARACTERWALKER_H
 
+#include "core/strings/charbuffer128.h"
+#include "core/strings/charbuffer24.h"
 #include "scene/objects/foyertemplateinstance.h"
 
 struct LegoRacer;
@@ -37,6 +39,34 @@ extern const FoyerTemplateInstanceDispatch g_mechWalkerBodyDispatch;           /
 extern const PhysicalLifecycleDispatch g_mechWalkerBodyLifecycleDispatch;      // 0x005316b8
 extern const FoyerTemplateInstanceDispatch g_bergWalkerBodyDispatch;           // 0x00531370
 extern const PhysicalLifecycleDispatch g_bergWalkerBodyLifecycleDispatch;      // 0x00531320
+
+// The description of a walker's footstep sound handed to the audio service's
+// AddSource (slot +0x34); the owner name is the body's.
+struct CharacterFootstepAudioDefinition {
+	CharBuffer24 m_ownerName;
+	CharBuffer24 m_name;
+	CharBuffer128 m_path;
+	CharBuffer24 m_secondaryName;
+	LegoFloat m_gainA;
+	LegoFloat m_gainB;
+	LegoFloat m_maximumGain;
+	LegoU32 m_musicFlag;
+	LegoU32 m_spatialFlag;
+	LegoU32 m_distanceFlag;
+	LegoU32 m_lowFlags;
+	LegoFloat m_falloff;
+	LegoFloat m_range;
+	LegoU32 m_values[11];
+};
+DECOMP_SIZE_ASSERT(CharacterFootstepAudioDefinition, 0x118);
+
+// A footstep cue of the walker (+0x33c, +0x338 of them): at the animation
+// frame m_frame the source m_source plays.
+struct CharacterFootstepCue {
+	LegoFloat m_frame;  // 0x00
+	LegoFloat m_value;  // 0x04
+	LegoU32 m_source;   // 0x08
+};
 
 // The walker set-up (retail thiscall 0x004524c0): p_racer goes to +0x2a4,
 // p_value to +0x2ec.
