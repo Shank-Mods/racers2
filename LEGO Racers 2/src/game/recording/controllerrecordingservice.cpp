@@ -3,6 +3,7 @@
 #include "core/debug/diagnostics.h"
 #include "directplay8.h"
 #include "input/controller/inputcontrollermanager.h"
+#include "memory/memoryblock.h"
 #include "memory/memoryheap.h"
 #include "physics/collision/collisionqueries.h"
 
@@ -772,7 +773,7 @@ LegoBool32 ControllerRecordingService::EnumerateDevicesForProvider(LegoS32 p_pro
 	LegoU8* outputRecords = *(LegoU8**) ((LegoU8*) this + 0x60);
 	for (LegoU32 index = 0; index < deviceCount; ++index) {
 		LegoU8* output = outputRecords + index * 0x90;
-		memcpy(output, &providers[index].guid, sizeof(GUID));
+		CopyMemoryBlock(output, &providers[index].guid, sizeof(GUID));
 		WideCharToMultiByte(CP_ACP, 0, providers[index].pwszName, -1, (LPSTR) (output + 0x10), 0x7f, NULL, NULL);
 	}
 
@@ -786,7 +787,7 @@ void ControllerRecordingService::EnumerateHosts()
 	m_vtable->m_cancelPeerOperation(this, NULL);
 
 	DPN_APPLICATION_DESC application;
-	memset(&application, 0, sizeof(application));
+	FillMemoryBlock(&application, 0, sizeof(application));
 	application.dwSize = sizeof(application);
 	*(LegoU32*) ((LegoU8*) &application + 0x10) = (LegoU32) m_serviceProviderAddress;
 	application.guidApplication = g_controllerRecordingApplicationGuid;
@@ -886,7 +887,7 @@ LegoBool32 ControllerRecordingService::HostSession(const LegoChar* p_sessionName
 
 	WCHAR playerName[24];
 	DPN_PLAYER_INFO playerInfo;
-	memset(&playerInfo, 0, sizeof(playerInfo));
+	FillMemoryBlock(&playerInfo, 0, sizeof(playerInfo));
 	playerInfo.dwSize = sizeof(playerInfo);
 	playerInfo.dwInfoFlags = DPNINFO_NAME;
 	MultiByteToWideChar(CP_ACP, 0, "UNINITIALISED", -1, playerName, 0x2f);
@@ -897,7 +898,7 @@ LegoBool32 ControllerRecordingService::HostSession(const LegoChar* p_sessionName
 	}
 
 	DPN_APPLICATION_DESC application;
-	memset(&application, 0, sizeof(application));
+	FillMemoryBlock(&application, 0, sizeof(application));
 	application.dwSize = sizeof(application);
 	application.guidApplication = g_controllerRecordingApplicationGuid;
 	application.dwMaxPlayers = m_recordCapacity;
@@ -1278,7 +1279,7 @@ LegoU32 ControllerRecordingService::HandleDirectPlayMessage(void* p_messageRecor
 
 		const LegoChar allocationTag[] = "DirectPlay peer info";
 		DPN_PLAYER_INFO* info = (DPN_PLAYER_INFO*) GetMemoryHeap()->AllocateFromEnd(infoSize, allocationTag);
-		memset(info, 0, infoSize);
+		FillMemoryBlock(info, 0, infoSize);
 		info->dwSize = 0x18;
 		result = peer->GetPeerInfo(create->dpnidPlayer, info, &infoSize, 0);
 		if (result == DPN_OK) {
@@ -1633,7 +1634,7 @@ void* ControllerRecordingObjectMap::CreatePacket(const LegoU8* p_data, LegoU32 p
 	*(LegoU32*) packet = p_size + 8;
 	*(LegoU16*) (packet + 4) = 0;
 	*(LegoU16*) (packet + 6) = id;
-	memcpy(packet + 8, p_data, p_size);
+	CopyMemoryBlock(packet + 8, p_data, p_size);
 	LegoU16 checksum = 0;
 	for (LegoU32 index = 0; index < p_size + 8; ++index) {
 		checksum = (LegoU16) (checksum + packet[index]);
@@ -1934,10 +1935,10 @@ LegoBool32 ControllerRecordingMessageQueue::Enqueue(ControllerRecordingMessageRe
 
 	LegoU8* queuedPayload = write + sizeof(ControllerRecordingMessageRecord);
 	p_message->m_message = queuedPayload;
-	memcpy(write, p_message, sizeof(ControllerRecordingMessageRecord));
-	memcpy(queuedPayload, payload, payloadSize);
+	CopyMemoryBlock(write, p_message, sizeof(ControllerRecordingMessageRecord));
+	CopyMemoryBlock(queuedPayload, payload, payloadSize);
 	if (extensionSize > 0) {
-		memcpy(queuedPayload + payloadSize, extension, extensionSize);
+		CopyMemoryBlock(queuedPayload + payloadSize, extension, extensionSize);
 		write = queuedPayload + payloadSize + extensionSize;
 	}
 	else {

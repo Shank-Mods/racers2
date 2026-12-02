@@ -1,4 +1,5 @@
 #include "render/core/renderer.h"
+#include "memory/memoryblock.h"
 #include "render/resources/rendererrecords.h"
 
 #include <string.h>
@@ -20,7 +21,7 @@ void CopySurfaceRows(IDirect3DSurface8* p_source, IDirect3DSurface8* p_destinati
 	for (LegoS32 row = p_height - 1; row >= 0; row--) {
 		const LegoU8* sourceBytes = (const LegoU8*) sourceLock.pBits + sourceLock.Pitch * row;
 		LegoU8* destinationBytes = (LegoU8*) destinationLock.pBits + destinationLock.Pitch * row;
-		memcpy(destinationBytes, sourceBytes, (LegoU32) sourceLock.Pitch);
+		CopyMemoryBlock(destinationBytes, sourceBytes, (LegoU32) sourceLock.Pitch);
 	}
 	p_destination->UnlockRect();
 	p_source->UnlockRect();
@@ -82,7 +83,7 @@ void CopyFormatRefreshMip(
 	g_lastDirect3DResult = source->GetDesc(&sourceDescription);
 	g_lastDirect3DResult = destination->GetDesc(&destinationDescription);
 	if (sourceDescription.Size == destinationDescription.Size) {
-		memcpy(destinationLock.pBits, sourceLock.pBits, sourceDescription.Size);
+		CopyMemoryBlock(destinationLock.pBits, sourceLock.pBits, sourceDescription.Size);
 	}
 	destination->UnlockRect();
 	source->UnlockRect();

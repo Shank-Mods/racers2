@@ -59,6 +59,26 @@ inline void FillMemoryBlock(void* p_destination, int p_value, int p_size)
 	}
 }
 
+// A zero-only variant that loads EAX directly (force-feedback descriptors).
+inline void ZeroMemoryBlock(void* p_destination, int p_size)
+{
+	__asm {
+		mov edx, p_size
+		mov eax, 0
+		mov ecx, edx
+		mov edi, p_destination
+		shr ecx, 2
+		jecxz zero_bytes
+		rep stosd
+	zero_bytes:
+		mov ecx, edx
+		and ecx, 3
+		je zero_done
+		rep stosb
+	zero_done:
+	}
+}
+
 #pragma warning(pop)
 
 #endif // LEGORACERS2_MEMORYBLOCK_H

@@ -1404,7 +1404,7 @@ static void __fastcall ClearSecondaryBrickBuilder(SecondaryBrickBuilder* p_build
 }
 
 // The type of the brick being held, -1 for none.
-// STUB: LEGORACERS2 0x00402050
+// FUNCTION: LEGORACERS2 0x00402050
 static LegoS32 __fastcall GetSecondaryHeldBrickType(SecondaryBrickBuilder* p_builder, void*)
 {
 	if (p_builder->m_heldIndex < 0) {
@@ -1696,7 +1696,7 @@ static void __fastcall WorldToSecondaryBuilderCell(
 }
 
 // The point at a grid cell.
-// STUB: LEGORACERS2 0x00402820
+// FUNCTION: LEGORACERS2 0x00402820
 static void __fastcall SecondaryBuilderCellToWorld(
 	SecondaryBrickBuilder* p_builder,
 	void*,
@@ -2045,7 +2045,7 @@ static void __fastcall SettleSecondaryBuiltCar(SecondaryBrickBuilder* p_builder,
 }
 
 // Turns a voxel cell p_turns quarter turns inside a box of p_size.
-// STUB: LEGORACERS2 0x00403530
+// FUNCTION: LEGORACERS2 0x00403530
 static void __cdecl TurnSecondaryBrickVoxelCell(
 	const SecondaryBuilderCell* p_size,
 	SecondaryBuilderCell* p_out,
@@ -3476,7 +3476,7 @@ static void __fastcall UpdateSecondaryCarCameras(SecondaryCarSelector* p_selecto
 	p_selector->m_cameraAngle += p_elapsed * p_selector->m_cameraSpeed;
 }
 
-// STUB: LEGORACERS2 0x00469fc0
+// FUNCTION: LEGORACERS2 0x00469fc0
 static void __fastcall SetSecondaryBricksLeftText(SecondaryCarSelector* p_selector, void*)
 {
 	LegoChar text[12];

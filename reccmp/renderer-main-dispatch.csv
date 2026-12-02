@@ -141,7 +141,7 @@ derived,8c,004dee90,RendererDispatchResetStencilOperations
 derived,90,004deed0,RendererDispatchSetStencilFunction
 derived,94,004deff0,RendererDispatchSetStencilOperation
 derived,98,004dc7f0,RendererDispatchSetDepthState
-derived,9c,004dc8c0,RendererDispatchSetAlphaTestReference
+derived,9c,004dc8c0,RendererDispatchSetDepthBias
 derived,a0,004dc900,RendererDispatchSetDepthAlwaysWrite
 derived,a4,004dc960,RendererDispatchAdjustSolidPassScope
 derived,a8,004dc990,RendererDispatchIsSolidPassOverrideActive

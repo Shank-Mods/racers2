@@ -2,6 +2,7 @@
 
 #include "input/service/inputdeviceservice.h"
 #include "input/service/inputsetup.h"
+#include "memory/memoryblock.h"
 #include "memory/memoryheap.h"
 #include "platform/window/nativewindow.h"
 
@@ -74,7 +75,7 @@ LegoBool32 JoystickInputDevice::Initialize(LPCDIDEVICEINSTANCEA p_instance)
 	CheckDirectInputResult(m_device, g_lastJoystickInputResult, "IDirectInputDevice8_SetDataFormat");
 	g_lastJoystickInputResult = m_device->SetCooperativeLevel(g_mainWindow, DISCL_FOREGROUND | DISCL_EXCLUSIVE);
 	CheckDirectInputResult(m_device, g_lastJoystickInputResult, "IDirectInputDevice8_SetCooperativeLevel");
-	memset(&m_capabilities, 0, sizeof(m_capabilities));
+	FillMemoryBlock(&m_capabilities, 0, sizeof(m_capabilities));
 	m_capabilities.dwSize = sizeof(m_capabilities);
 	g_lastJoystickInputResult = m_device->GetCapabilities(&m_capabilities);
 	CheckDirectInputResult(m_device, g_lastJoystickInputResult, "IDirectInputDevice8_GetCapabilities");

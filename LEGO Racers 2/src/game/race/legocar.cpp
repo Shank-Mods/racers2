@@ -451,7 +451,7 @@ static LegoU32 __fastcall GetLegoCarSize(GameObject*, void*)
 	return sizeof(LegoCar);
 }
 
-// STUB: LEGORACERS2 0x00440960
+// FUNCTION: LEGORACERS2 0x00440960
 GameObject* __fastcall DestroyLegoCar(GameObject* p_object, void*, LegoU32 p_flags)
 {
 	((LegoCar*) p_object)->~LegoCar();
@@ -1572,7 +1572,7 @@ void LegoCar::UpdateMaxWheelSpin()
 }
 
 // The larger slip of the two rear wheels (drives the skid sound).
-// STUB: LEGORACERS2 0x00444310
+// FUNCTION: LEGORACERS2 0x00444310
 void LegoCar::UpdateMaxRearSlip()
 {
 	if (m_unk0x204 != 0) {
@@ -1661,14 +1661,14 @@ void LegoCar::DamageChassis(LegoFloat p_amount)
 	}
 }
 
-// STUB: LEGORACERS2 0x00444580
+// FUNCTION: LEGORACERS2 0x00444580
 void LegoCar::AddHealth(LegoFloat p_amount)
 {
 	m_health += p_amount;
 }
 
 // Full health; every loose brick flies back in, 0.3 s apart.
-// STUB: LEGORACERS2 0x004445a0
+// FUNCTION: LEGORACERS2 0x004445a0
 void LegoCar::RestoreAllBricks()
 {
 	LegoFloat time = 3.0f;
@@ -1781,7 +1781,7 @@ void LegoCar::Damage(LegoFloat p_amount)
 }
 
 // Knocks the bricks off and lets them fly back in.
-// STUB: LEGORACERS2 0x00444960
+// FUNCTION: LEGORACERS2 0x00444960
 void LegoCar::RepairChassisDamage()
 {
 	if (m_health < m_chassisHealth) {

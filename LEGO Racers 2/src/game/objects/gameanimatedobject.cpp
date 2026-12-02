@@ -32,7 +32,7 @@ void GameAnimatedObject::SetFrozen(LegoBool32 p_frozen)
 
 // Sets the velocity the object is launched with and flags it (0x20000).
 // The Sandy bonus game throws its passengers out of the taxi with it.
-// STUB: LEGORACERS2 0x004c24b0
+// FUNCTION: LEGORACERS2 0x004c24b0
 void GameAnimatedObject::SetLaunchVelocity(const Vector3* p_velocity)
 {
 	m_launchVelocity = *p_velocity;

@@ -1,6 +1,7 @@
 #include "video/moviefilter.h"
 
 #include "decomp.h"
+#include "memory/memoryblock.h"
 #include "render/core/renderer.h"
 
 #include <math.h>
@@ -346,7 +347,7 @@ void __fastcall ClearMovieTextures(MovieTextureRenderer* p_renderer, void* p_edx
 		}
 		LegoU8* destination = (LegoU8*) locked.pBits;
 		for (LegoS32 row = 0; row < (LegoS32) MovieDword(p_renderer, 0x1ac); ++row) {
-			memset(destination, 0, bytesPerRow);
+			FillMemoryBlock(destination, 0, bytesPerRow);
 			destination += locked.Pitch;
 		}
 		if (textures[i]->UnlockRect(0) != D3D_OK) {

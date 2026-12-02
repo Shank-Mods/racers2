@@ -204,7 +204,7 @@ struct RendererMainDispatch {
 	SetU32 m_setStencilFunction;                                              // 0x090
 	Set3U32 m_setStencilOperation;                                            // 0x094
 	SetU32 m_setDepthState;                                                   // 0x098
-	SetU32 m_setAlphaTestReference;                                           // 0x09c
+	SetU32 m_setDepthBias;                                                    // 0x09c
 	Action m_setDepthAlwaysWrite;                                             // 0x0a0
 	SetU32 m_adjustSolidPassScope;                                            // 0x0a4
 	Predicate m_isSolidPassOverrideActive;                                    // 0x0a8
@@ -318,7 +318,7 @@ struct RendererBaseDispatch {
 	RendererMainDispatch::SetU32 m_setStencilFunction;                                                                 \
 	RendererMainDispatch::Set3U32 m_setStencilOperation;                                                               \
 	RendererMainDispatch::SetU32 m_setDepthState;                                                                      \
-	RendererMainDispatch::SetU32 m_setAlphaTestReference;                                                              \
+	RendererMainDispatch::SetU32 m_setDepthBias;                                                                       \
 	RendererMainDispatch::Action m_setDepthAlwaysWrite;                                                                \
 	RendererMainDispatch::SetU32 m_adjustSolidPassScope;                                                               \
 	RendererMainDispatch::Predicate m_isSolidPassOverrideActive;                                                       \

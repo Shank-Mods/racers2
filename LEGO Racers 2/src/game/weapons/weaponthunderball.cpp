@@ -7,6 +7,7 @@
 #include "game/weapons/weaponcommon.h"
 #include "game/weapons/weaponslothelpers.h"
 #include "math/matrix3.h"
+#include "memory/memoryblock.h"
 #include "memory/memoryheap.h"
 #include "physics/timing/simulationtiming.h"
 #include "render/models/modelrendering.h"
@@ -251,7 +252,7 @@ void __fastcall InitializeWeaponThunderBall(GameObject* p_weapon, void*)
 					scratch[count++] = (LegoU16) (column + row + 0x12);
 				}
 			}
-			memcpy(indices->m_writtenEnd, scratch, 0xc00);
+			CopyMemoryBlock(indices->m_writtenEnd, scratch, 0xc00);
 			indices->m_writtenEnd += 0xc00;
 			GetMemoryHeap()->Free(scratch);
 			indexDispatch = (const RendererIndexBufferDispatch*) indices->m_vtable;

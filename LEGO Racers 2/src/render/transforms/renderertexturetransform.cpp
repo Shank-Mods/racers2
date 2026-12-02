@@ -1,3 +1,4 @@
+#include "memory/memoryblock.h"
 #include "render/core/renderer.h"
 
 // GLOBAL: LEGORACERS2 0x0054ae10
@@ -32,10 +33,10 @@ void MultiplyTextureMatrixInPlace(D3DMATRIX* p_left, const D3DMATRIX* p_right)
 				p_right->m[2][column] * p_left->m[row][2];
 		}
 	}
-	*p_left = result;
+	CopyMemoryBlock(p_left, &result, sizeof(result));
 }
 
-// STUB: LEGORACERS2 0x004dfb60
+// FUNCTION: LEGORACERS2 0x004dfb60
 void DisplayRenderer::ApplyTextureTransform(const RendererDefaultSlot* p_slot, LegoU32 p_stage)
 {
 	RendererTextureTransform* transform = NULL;
@@ -50,17 +51,24 @@ void DisplayRenderer::ApplyTextureTransform(const RendererDefaultSlot* p_slot, L
 		return;
 	}
 
-	const LegoBool32 cube = (m_textureRecords[(LegoS16) p_slot->m_mask].m_flags0x9c & 8) == 8;
-	if (transform != NULL) {
-		D3DMATRIX matrix = cube ? m_transform0x53c : g_scaledTextureTransform;
+	D3DMATRIX matrix;
+	if ((m_textureRecords[(LegoS16) p_slot->m_mask].m_flags0x9c & 8) == 8) {
+		if (transform != NULL) {
+			CopyMemoryBlock(&matrix, &m_transform0x53c, sizeof(matrix));
+			MultiplyTextureMatrixInPlace(&matrix, &transform->m_matrix);
+			m_device->SetTransform(g_textureTransformStates[p_stage], &matrix);
+		}
+		else {
+			m_device->SetTransform(g_textureTransformStates[p_stage], &m_transform0x53c);
+		}
+	}
+	else if (transform != NULL) {
+		CopyMemoryBlock(&matrix, &g_scaledTextureTransform, sizeof(matrix));
 		MultiplyTextureMatrixInPlace(&matrix, &transform->m_matrix);
 		m_device->SetTransform(g_textureTransformStates[p_stage], &matrix);
 	}
 	else {
-		m_device->SetTransform(
-			g_textureTransformStates[p_stage],
-			cube ? &m_transform0x53c : &g_defaultTextureTransform
-		);
+		m_device->SetTransform(g_textureTransformStates[p_stage], &g_defaultTextureTransform);
 	}
 }
 

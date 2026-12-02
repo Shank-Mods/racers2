@@ -1,10 +1,10 @@
 #include "input/feedback/joystickparams.h"
 
 #include "decomp.h"
+#include "memory/memoryblock.h"
 
 #include <math.h>
 #include <stddef.h>
-#include <string.h>
 
 DECOMP_SIZE_ASSERT(DIEFFECT, 0x38);
 DECOMP_SIZE_ASSERT(DICONDITION, 0x18);
@@ -37,8 +37,10 @@ DECOMP_STATIC_ASSERT(offsetof(EnvelopedConstantDescription, force) == 0x38);
 DECOMP_STATIC_ASSERT(offsetof(EnvelopedConstantDescription, envelope) == 0x3c);
 DECOMP_STATIC_ASSERT(offsetof(EnvelopedConstantDescription, direction) == 0x50);
 
-// Persistent retail workspaces. The descriptor is cleared only on first use;
-// callers and the DirectInput API receive pointers to this stable storage.
+// Persistent retail workspaces. Each builder reaches its storage through a
+// pointer global (followed by its first-use flag); the descriptor is cleared
+// only on first use, and callers and DirectInput receive pointers into this
+// stable storage.
 // GLOBAL: LEGORACERS2 0x006e45e0
 static ConstantForceDescription g_constantDescription;
 // GLOBAL: LEGORACERS2 0x006e46b8
@@ -48,30 +50,26 @@ static ConditionDescription g_frictionDescription;
 // GLOBAL: LEGORACERS2 0x006e4714
 static EnvelopedConstantDescription g_envelopedConstantDescription;
 
+// GLOBAL: LEGORACERS2 0x0054b104
+static DIEFFECT* g_constantEffect = &g_constantDescription.effect;
 // GLOBAL: LEGORACERS2 0x0054b108
 static LegoU32 g_constantDescriptionNeedsInit = TRUE;
+// GLOBAL: LEGORACERS2 0x0054b10c
+static DIEFFECT* g_springEffect = &g_springDescription.effect;
 // GLOBAL: LEGORACERS2 0x0054b110
 static LegoU32 g_springDescriptionNeedsInit = TRUE;
+// GLOBAL: LEGORACERS2 0x0054b114
+static DIEFFECT* g_frictionEffect = &g_frictionDescription.effect;
 // GLOBAL: LEGORACERS2 0x0054b118
 static LegoU32 g_frictionDescriptionNeedsInit = TRUE;
+// GLOBAL: LEGORACERS2 0x0054b11c
+static DIEFFECT* g_envelopedConstantEffect = &g_envelopedConstantDescription.effect;
 // GLOBAL: LEGORACERS2 0x0054b120
 static LegoU32 g_envelopedConstantDescriptionNeedsInit = TRUE;
 
-static void InitializeEffectDescription(DIEFFECT& p_effect, DWORD p_axes, DWORD p_duration)
-{
-	memset(&p_effect, 0, sizeof(p_effect));
-	p_effect.dwSize = sizeof(p_effect);
-	p_effect.dwFlags = DIEFF_CARTESIAN | DIEFF_OBJECTOFFSETS;
-	p_effect.dwDuration = p_duration;
-	p_effect.dwGain = DI_FFNOMINALMAX;
-	p_effect.dwTriggerButton = DIEB_NOTRIGGER;
-	p_effect.cAxes = p_axes;
-	p_effect.rgdwAxes = g_forceFeedbackAxisOffsets;
-}
-
 // The argument enforces the original float store/reload before FISTP. A C++
 // integer cast would truncate regardless of the active x87 rounding mode.
-static LONG RoundEffectFloat(LegoFloat p_value)
+static inline LONG RoundEffectFloat(LegoFloat p_value)
 {
 	LONG result;
 	__asm {
@@ -81,7 +79,7 @@ static LONG RoundEffectFloat(LegoFloat p_value)
 	return result;
 }
 
-static void ClampForcePair(LegoFloat& p_x, LegoFloat& p_y)
+static inline void ClampForcePair(LegoFloat& p_x, LegoFloat& p_y)
 {
 	if (!(p_x >= -0.99f)) {
 		p_x = -0.99f;
@@ -98,26 +96,6 @@ static void ClampForcePair(LegoFloat& p_x, LegoFloat& p_y)
 	}
 }
 
-static void UpdateConstantForce(
-	DIEFFECT& p_effect,
-	DICONSTANTFORCE& p_force,
-	LegoU32 p_axes,
-	LegoFloat p_x,
-	LegoFloat p_y
-)
-{
-	p_effect.cAxes = p_axes;
-	if (p_axes == 1) {
-		p_effect.rglDirection[0] = 0;
-		p_force.lMagnitude = RoundEffectFloat(p_x * 10000.0f);
-	}
-	else {
-		p_force.lMagnitude = RoundEffectFloat((LegoFloat) (sqrt(p_x * p_x + p_y * p_y) * 10000.0f));
-		p_effect.rglDirection[0] = RoundEffectFloat(p_x * 10000.0f);
-		p_effect.rglDirection[1] = RoundEffectFloat(p_y * 10000.0f);
-	}
-}
-
 // The linker folds this genuine NULL-return body with the existing zero leaf.
 // Its original extent stays inventory-only; see joystickparams.h.
 // The source helper retains the original caller-cleaned argument layout.
@@ -130,72 +108,151 @@ DIEFFECT* BuildSquareDescription(LegoU32, LegoFloat, LegoFloat, LegoFloat)
 // STUB: LEGORACERS2 0x004ec820
 DIEFFECT* BuildConstantForceDescription(LegoU32 p_axes, LegoFloat p_x, LegoFloat p_y)
 {
+	static DICONSTANTFORCE* force = (DICONSTANTFORCE*) (g_constantEffect + 1);
+	static LONG* direction = (LONG*) (force + 1);
 	ClampForcePair(p_x, p_y);
 	if (g_constantDescriptionNeedsInit) {
 		g_constantDescriptionNeedsInit = FALSE;
-		InitializeEffectDescription(g_constantDescription.effect, 0, INFINITE);
-		g_constantDescription.effect.cbTypeSpecificParams = sizeof(DICONSTANTFORCE);
-		g_constantDescription.effect.lpvTypeSpecificParams = &g_constantDescription.force;
-		g_constantDescription.effect.rglDirection = g_constantDescription.direction;
+		ZeroMemoryBlock(g_constantEffect, sizeof(DIEFFECT));
+		g_constantEffect->dwSize = sizeof(DIEFFECT);
+		g_constantEffect->dwFlags = DIEFF_CARTESIAN | DIEFF_OBJECTOFFSETS;
+		g_constantEffect->dwDuration = INFINITE;
+		g_constantEffect->dwSamplePeriod = 0;
+		g_constantEffect->dwGain = DI_FFNOMINALMAX;
+		g_constantEffect->dwTriggerButton = DIEB_NOTRIGGER;
+		g_constantEffect->dwTriggerRepeatInterval = 0;
+		g_constantEffect->lpEnvelope = NULL;
+		g_constantEffect->dwStartDelay = 0;
+		g_constantEffect->lpvTypeSpecificParams = force;
+		g_constantEffect->cbTypeSpecificParams = sizeof(DICONSTANTFORCE);
+		g_constantEffect->rgdwAxes = g_forceFeedbackAxisOffsets;
+		g_constantEffect->cAxes = 0;
+		g_constantEffect->rglDirection = direction;
 	}
-	UpdateConstantForce(g_constantDescription.effect, g_constantDescription.force, p_axes, p_x, p_y);
-	return &g_constantDescription.effect;
+	g_constantEffect->cAxes = p_axes;
+	if (p_axes == 1) {
+		g_constantEffect->rglDirection[0] = 0;
+		force->lMagnitude = RoundEffectFloat(p_x * 10000.0f);
+	}
+	else {
+		force->lMagnitude = RoundEffectFloat((LegoFloat) (sqrt(p_x * p_x + p_y * p_y) * 10000.0f));
+		g_constantEffect->rglDirection[0] = RoundEffectFloat(p_x * 10000.0f);
+		g_constantEffect->rglDirection[1] = RoundEffectFloat(p_y * 10000.0f);
+	}
+	return g_constantEffect;
 }
 
 // STUB: LEGORACERS2 0x004eca50
 DIEFFECT* BuildSpringDescription(LegoU32 p_axes, LegoFloat p_coefficient)
 {
+	static DICONDITION* condition = (DICONDITION*) (g_springEffect + 1);
+	static LONG* direction = (LONG*) (condition + 1);
 	if (g_springDescriptionNeedsInit) {
 		g_springDescriptionNeedsInit = FALSE;
-		InitializeEffectDescription(g_springDescription.effect, p_axes, INFINITE);
-		g_springDescription.effect.cbTypeSpecificParams = sizeof(DICONDITION);
-		g_springDescription.effect.lpvTypeSpecificParams = &g_springDescription.condition;
-		g_springDescription.effect.rglDirection = g_springDescription.direction;
-		memset(&g_springDescription.condition, 0, sizeof(g_springDescription.condition));
-		g_springDescription.condition.dwPositiveSaturation = DI_FFNOMINALMAX;
-		g_springDescription.condition.dwNegativeSaturation = DI_FFNOMINALMAX;
+		ZeroMemoryBlock(g_springEffect, sizeof(DIEFFECT));
+		g_springEffect->dwSize = sizeof(DIEFFECT);
+		g_springEffect->dwFlags = DIEFF_CARTESIAN | DIEFF_OBJECTOFFSETS;
+		g_springEffect->dwDuration = INFINITE;
+		g_springEffect->dwSamplePeriod = 0;
+		g_springEffect->dwGain = DI_FFNOMINALMAX;
+		g_springEffect->dwTriggerButton = DIEB_NOTRIGGER;
+		g_springEffect->dwTriggerRepeatInterval = 0;
+		g_springEffect->rglDirection = direction;
+		g_springEffect->rgdwAxes = g_forceFeedbackAxisOffsets;
+		g_springEffect->cAxes = p_axes;
+		g_springEffect->lpEnvelope = NULL;
+		g_springEffect->dwStartDelay = 0;
+		g_springEffect->lpvTypeSpecificParams = condition;
+		g_springEffect->cbTypeSpecificParams = sizeof(DICONDITION);
+		condition->lOffset = 0;
+		condition->lDeadBand = 0;
+		condition->lPositiveCoefficient = 0;
+		condition->lNegativeCoefficient = 0;
+		condition->dwPositiveSaturation = DI_FFNOMINALMAX;
+		condition->dwNegativeSaturation = DI_FFNOMINALMAX;
 	}
-	g_springDescription.condition.lPositiveCoefficient = RoundEffectFloat(p_coefficient * 10000.0f);
-	g_springDescription.condition.lNegativeCoefficient = RoundEffectFloat(p_coefficient * 10000.0f);
-	return &g_springDescription.effect;
+	const LegoFloat coefficient = p_coefficient * 10000.0f;
+	condition->lPositiveCoefficient = RoundEffectFloat(coefficient);
+	condition->lNegativeCoefficient = RoundEffectFloat(coefficient);
+	return g_springEffect;
 }
 
 // STUB: LEGORACERS2 0x004ecbe0
 DIEFFECT* BuildFrictionDescription(LegoU32 p_axes, LegoFloat p_coefficient)
 {
+	static DICONDITION* condition = (DICONDITION*) (g_frictionEffect + 1);
+	static LONG* direction = (LONG*) (condition + 1);
 	if (g_frictionDescriptionNeedsInit) {
 		g_frictionDescriptionNeedsInit = FALSE;
-		InitializeEffectDescription(g_frictionDescription.effect, p_axes, INFINITE);
-		g_frictionDescription.effect.cbTypeSpecificParams = sizeof(DICONDITION);
-		g_frictionDescription.effect.lpvTypeSpecificParams = &g_frictionDescription.condition;
-		g_frictionDescription.effect.rglDirection = g_frictionDescription.direction;
-		memset(&g_frictionDescription.condition, 0, sizeof(g_frictionDescription.condition));
-		g_frictionDescription.condition.dwPositiveSaturation = DI_FFNOMINALMAX;
-		g_frictionDescription.condition.dwNegativeSaturation = DI_FFNOMINALMAX;
+		ZeroMemoryBlock(g_frictionEffect, sizeof(DIEFFECT));
+		g_frictionEffect->dwSize = sizeof(DIEFFECT);
+		g_frictionEffect->dwFlags = DIEFF_CARTESIAN | DIEFF_OBJECTOFFSETS;
+		g_frictionEffect->dwDuration = INFINITE;
+		g_frictionEffect->dwSamplePeriod = 0;
+		g_frictionEffect->dwGain = DI_FFNOMINALMAX;
+		g_frictionEffect->dwTriggerButton = DIEB_NOTRIGGER;
+		g_frictionEffect->dwTriggerRepeatInterval = 0;
+		g_frictionEffect->rglDirection = direction;
+		g_frictionEffect->rgdwAxes = g_forceFeedbackAxisOffsets;
+		g_frictionEffect->cAxes = p_axes;
+		g_frictionEffect->lpEnvelope = NULL;
+		g_frictionEffect->dwStartDelay = 0;
+		g_frictionEffect->lpvTypeSpecificParams = condition;
+		g_frictionEffect->cbTypeSpecificParams = sizeof(DICONDITION);
+		condition->lOffset = 0;
+		condition->lDeadBand = 0;
+		condition->lPositiveCoefficient = 0;
+		condition->lNegativeCoefficient = 0;
+		condition->dwPositiveSaturation = DI_FFNOMINALMAX;
+		condition->dwNegativeSaturation = DI_FFNOMINALMAX;
 	}
-	g_frictionDescription.condition.lPositiveCoefficient = RoundEffectFloat(p_coefficient * 10000.0f);
-	g_frictionDescription.condition.lNegativeCoefficient = RoundEffectFloat(p_coefficient * 10000.0f);
-	return &g_frictionDescription.effect;
+	const LegoFloat coefficient = p_coefficient * 10000.0f;
+	condition->lPositiveCoefficient = RoundEffectFloat(coefficient);
+	condition->lNegativeCoefficient = RoundEffectFloat(coefficient);
+	return g_frictionEffect;
 }
 
 // STUB: LEGORACERS2 0x004ecd70
 DIEFFECT* BuildEnvelopedConstantDescription(LegoU32 p_axes, LegoFloat p_x, LegoFloat p_y)
 {
+	static DICONSTANTFORCE* force = (DICONSTANTFORCE*) (g_envelopedConstantEffect + 1);
+	static DIENVELOPE* envelope = (DIENVELOPE*) (force + 1);
+	static LONG* direction = (LONG*) (envelope + 1);
 	ClampForcePair(p_x, p_y);
 	if (g_envelopedConstantDescriptionNeedsInit) {
 		g_envelopedConstantDescriptionNeedsInit = FALSE;
-		InitializeEffectDescription(g_envelopedConstantDescription.effect, 0, 100000);
-		g_envelopedConstantDescription.effect.cbTypeSpecificParams = sizeof(DICONSTANTFORCE);
-		g_envelopedConstantDescription.effect.lpvTypeSpecificParams = &g_envelopedConstantDescription.force;
-		g_envelopedConstantDescription.effect.rglDirection = g_envelopedConstantDescription.direction;
-		memset(&g_envelopedConstantDescription.envelope, 0, sizeof(g_envelopedConstantDescription.envelope));
-		g_envelopedConstantDescription.envelope.dwSize = sizeof(DIENVELOPE);
-		g_envelopedConstantDescription.envelope.dwAttackLevel = 10000;
-		g_envelopedConstantDescription.envelope.dwAttackTime = 100000;
-		g_envelopedConstantDescription.envelope.dwFadeTime = 300000;
-		g_envelopedConstantDescription.envelope.dwFadeLevel = 100;
-		// Retail prepares the envelope but leaves effect.lpEnvelope NULL.
+		ZeroMemoryBlock(g_envelopedConstantEffect, sizeof(DIEFFECT));
+		g_envelopedConstantEffect->dwSize = sizeof(DIEFFECT);
+		g_envelopedConstantEffect->dwFlags = DIEFF_CARTESIAN | DIEFF_OBJECTOFFSETS;
+		g_envelopedConstantEffect->dwDuration = 100000;
+		g_envelopedConstantEffect->dwSamplePeriod = 0;
+		g_envelopedConstantEffect->dwGain = DI_FFNOMINALMAX;
+		g_envelopedConstantEffect->dwTriggerButton = DIEB_NOTRIGGER;
+		g_envelopedConstantEffect->dwTriggerRepeatInterval = 0;
+		// Retail prepares the envelope below but leaves lpEnvelope NULL.
+		g_envelopedConstantEffect->lpEnvelope = NULL;
+		g_envelopedConstantEffect->dwStartDelay = 0;
+		g_envelopedConstantEffect->lpvTypeSpecificParams = force;
+		g_envelopedConstantEffect->cbTypeSpecificParams = sizeof(DICONSTANTFORCE);
+		g_envelopedConstantEffect->rgdwAxes = g_forceFeedbackAxisOffsets;
+		g_envelopedConstantEffect->cAxes = 0;
+		g_envelopedConstantEffect->rglDirection = direction;
+		ZeroMemoryBlock(envelope, sizeof(DIENVELOPE));
+		envelope->dwSize = sizeof(DIENVELOPE);
+		envelope->dwAttackLevel = 10000;
+		envelope->dwAttackTime = 100000;
+		envelope->dwFadeTime = 300000;
+		envelope->dwFadeLevel = 100;
 	}
-	UpdateConstantForce(g_envelopedConstantDescription.effect, g_envelopedConstantDescription.force, p_axes, p_x, p_y);
-	return &g_envelopedConstantDescription.effect;
+	g_envelopedConstantEffect->cAxes = p_axes;
+	if (p_axes == 1) {
+		g_envelopedConstantEffect->rglDirection[0] = 0;
+		force->lMagnitude = RoundEffectFloat(p_x * 10000.0f);
+	}
+	else {
+		force->lMagnitude = RoundEffectFloat((LegoFloat) (sqrt(p_x * p_x + p_y * p_y) * 10000.0f));
+		g_envelopedConstantEffect->rglDirection[0] = RoundEffectFloat(p_x * 10000.0f);
+		g_envelopedConstantEffect->rglDirection[1] = RoundEffectFloat(p_y * 10000.0f);
+	}
+	return g_envelopedConstantEffect;
 }

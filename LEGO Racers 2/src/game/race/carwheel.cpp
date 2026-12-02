@@ -408,7 +408,7 @@ LegoU32 __fastcall MoveCarWheel(GameObject* p_object, void*)
 	return 1;
 }
 
-// STUB: LEGORACERS2 0x0044bda0
+// FUNCTION: LEGORACERS2 0x0044bda0
 CarWheelColor::CarWheelColor(LegoU8 p_first, LegoU8 p_second, LegoU8 p_third, LegoU8 p_fourth)
 {
 	m_bytes[0] = p_first;
@@ -498,7 +498,7 @@ static LegoU32 __fastcall MarkCarWheelContact(PhysicalLifecycleState*, void*, Co
 }
 
 // Slot +0x24 (see ApplyWheelForces; the car wheel is never knocked off).
-// STUB: LEGORACERS2 0x0044c050
+// FUNCTION: LEGORACERS2 0x0044c050
 LegoU32 __fastcall ApplyCarWheelForces(GameObject* p_object, void*)
 {
 	CarWheel* wheel = (CarWheel*) p_object;
@@ -580,7 +580,7 @@ static void __fastcall ForwardCarWheelEvent(GameObject* p_object, void*, LegoU32
 	}
 }
 
-// STUB: LEGORACERS2 0x0044c2d0
+// FUNCTION: LEGORACERS2 0x0044c2d0
 CarWheelSkid::CarWheelSkid(LegoFloat p_width, LegoFloat p_crackWidth, LegoFloat p_minimumSlip, LegoFloat p_fullSlip)
 {
 	m_width = p_width;
@@ -593,7 +593,7 @@ CarWheelSkid::CarWheelSkid(LegoFloat p_width, LegoFloat p_crackWidth, LegoFloat 
 
 // 0 at the minimum slip, rising to 1 at the full slip (and on, capped at
 // the full slip speed itself); just below zero under the minimum.
-// STUB: LEGORACERS2 0x0044c300
+// FUNCTION: LEGORACERS2 0x0044c300
 LegoFloat CarWheelSkid::GetSlipIntensity(LegoFloat p_slip)
 {
 	LegoFloat intensity = (p_slip - m_minimumSlip) / (m_fullSlip - m_minimumSlip);

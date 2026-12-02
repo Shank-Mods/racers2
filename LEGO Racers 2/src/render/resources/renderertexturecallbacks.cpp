@@ -1,4 +1,5 @@
 #include "core/application/applicationpolicy.h"
+#include "memory/memoryblock.h"
 #include "render/bitmap/bitmapimage.h"
 #include "render/core/renderer.h"
 #include "render/resources/rendererrecords.h"
@@ -110,15 +111,6 @@ void __fastcall TextureRecordUploadImage(RendererTextureRecord* p_record, void*,
 	p_record->UploadBitmapImage(p_image);
 }
 
-namespace
-{
-void SetMipSuffix(LegoChar* p_path, const LegoChar* p_replacement)
-{
-	strcpy(p_path + strlen(p_path) - 4, p_replacement);
-}
-
-} // namespace
-
 // Retail explicit dispatch table: 0x005358e4 (not a native C++ vftable).
 // GLOBAL: LEGORACERS2 0x005358e4
 extern const RendererTextureRecordDispatchTable g_rendererTextureRecordDispatchTable = {
@@ -153,45 +145,56 @@ LegoBool32 __fastcall LoadMipSidecar(
 )
 {
 	LegoChar mipPath[136];
-	strcpy(mipPath, p_path);
-	LegoChar* const originalSuffix = mipPath + strlen(mipPath) - 4;
+	const LegoS32 length = strlen(p_path);
+	CopyMemoryBlock(mipPath, p_path, length + 1);
+	LegoChar* const originalSuffix = mipPath + length - 4;
 	strcpy(originalSuffix, "_NM");
 	strcat(mipPath, ".MIP");
 
-	if (p_image->LoadTga(mipPath, 0) != FALSE) {
-		return TRUE;
+	if (p_image->LoadTga(mipPath, 0) == FALSE) {
+		if (p_image->LoadTga(p_path, 0) == FALSE) {
+			return FALSE;
+		}
+		strcpy(originalSuffix, "_NM.TGA");
+		DisplayRenderer* renderer = g_displayRenderer;
+		DecompThiscallVoid(
+			&((DisplayRendererTextureLoadDispatch*) renderer->m_vtable)->m_prepareTexturePath,
+			renderer,
+			mipPath,
+			p_image
+		);
+		p_image->ReleaseStorage();
+		return EnsureMipSidecar(p_record, NULL, mipPath, p_image);
 	}
-	if (p_image->LoadTga(p_path, 0) == FALSE) {
-		return FALSE;
-	}
-
-	strcpy(originalSuffix, "_NM.TGA");
-	DisplayRenderer* renderer = GetStaticDisplayRenderer();
-	DisplayRendererTextureLoadDispatch* dispatch = (DisplayRendererTextureLoadDispatch*) renderer->m_vtable;
-	dispatch->m_prepareTexturePath(renderer, NULL, mipPath, p_image);
-	p_image->ReleaseStorage();
-	return EnsureMipSidecar(p_record, NULL, mipPath, p_image);
+	return TRUE;
 }
 
 // STUB: LEGORACERS2 0x004bfa60
 LegoBool32 __fastcall EnsureMipSidecar(RendererTextureRecord*, void*, const LegoChar* p_path, BitmapImage* p_image)
 {
 	LegoChar mipPath[132];
-	strcpy(mipPath, p_path);
-	SetMipSuffix(mipPath, ".MIP");
+	const LegoS32 length = strlen(p_path);
+	CopyMemoryBlock(mipPath, p_path, length + 1);
+	strcpy(mipPath + length - 4, ".MIP");
 
-	if (p_image->LoadTga(mipPath, 0) != FALSE) {
-		return TRUE;
+	if (p_image->LoadTga(mipPath, 0) == FALSE) {
+		if (p_image->LoadTga(p_path, 0) == FALSE) {
+			return FALSE;
+		}
+		DisplayRenderer* renderer = g_displayRenderer;
+		DecompThiscallVoid(
+			&((DisplayRendererTextureLoadDispatch*) renderer->m_vtable)->m_buildMipImage,
+			renderer,
+			p_path,
+			".MIP",
+			p_image
+		);
+		p_image->ReleaseStorage();
+		if (p_image->LoadTga(mipPath, 0) == FALSE) {
+			return FALSE;
+		}
 	}
-	if (p_image->LoadTga(p_path, 0) == FALSE) {
-		return FALSE;
-	}
-
-	DisplayRenderer* renderer = GetStaticDisplayRenderer();
-	DisplayRendererTextureLoadDispatch* dispatch = (DisplayRendererTextureLoadDispatch*) renderer->m_vtable;
-	dispatch->m_buildMipImage(renderer, NULL, p_path, ".MIP", p_image);
-	p_image->ReleaseStorage();
-	return p_image->LoadTga(mipPath, 0);
+	return TRUE;
 }
 
 // STUB: LEGORACERS2 0x004bfd70
@@ -214,8 +217,9 @@ LegoBool32 RendererTextureRecord::Load()
 	if (m_resourceType == 9 && dispatch->m_supportsCubeTextures(renderer, NULL) == TRUE) {
 		static const LegoChar* const faces[6] = {"_RT.TGA", "_LF.TGA", "_DN.TGA", "_UP.TGA", "_BK.TGA", "_FR.TGA"};
 		LegoChar facePath[132];
-		strcpy(facePath, m_resourcePath);
-		LegoChar* const faceSuffix = facePath + strlen(m_resourcePath) - 4;
+		const LegoS32 length = strlen(m_resourcePath);
+		CopyMemoryBlock(facePath, m_resourcePath, length + 1);
+		LegoChar* const faceSuffix = facePath + length - 4;
 		LegoS32 faceIndex;
 		for (faceIndex = 0; faceIndex < 6; faceIndex++) {
 			strcpy(faceSuffix, faces[faceIndex]);

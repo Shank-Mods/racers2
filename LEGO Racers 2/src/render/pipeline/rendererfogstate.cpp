@@ -40,13 +40,14 @@ void DisplayRenderer::SetFogRange(LegoFloat p_start, LegoFloat p_end)
 	ApplyCachedRenderState(D3DRS_FOGEND, end.m_bits);
 }
 
-// STUB: LEGORACERS2 0x004dc8c0
-void DisplayRenderer::SetAlphaTestReference(LegoU32 p_reference)
+// Depth bias for coplanar geometry, clamped to Direct3D 8's 0..16 range.
+// FUNCTION: LEGORACERS2 0x004dc8c0
+void DisplayRenderer::SetDepthBias(LegoU32 p_bias)
 {
-	if (p_reference > 16) {
-		p_reference = 16;
+	if (p_bias > 16) {
+		p_bias = 16;
 	}
-	ApplyCachedRenderState(D3DRS_ALPHAREF, p_reference);
+	ApplyCachedRenderState(D3DRS_ZBIAS, p_bias);
 }
 
 // FUNCTION: LEGORACERS2 0x004dc900

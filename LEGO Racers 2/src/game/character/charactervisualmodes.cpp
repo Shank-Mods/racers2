@@ -278,7 +278,7 @@ void __fastcall UpdateCharacterDrivingAnimation(CharacterVisual* p_visual, void*
 // Starts the driving minifigure's collision lean (consumed by the driving
 // animation above): it leans one way for a hit with a positive z and the
 // other way otherwise, for 0.2 seconds.
-// STUB: LEGORACERS2 0x0044fe60
+// FUNCTION: LEGORACERS2 0x0044fe60
 void __fastcall StartCharacterCollisionLean(CharacterVisual* p_visual, void*, const Vector3* p_direction)
 {
 	Vector3 direction = *p_direction;

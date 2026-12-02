@@ -54,14 +54,14 @@ LegoBool32 GameControllerSelection::HasReward(LegoU32 p_world, LegoU32 p_reward)
 
 // The story's record of a won bonus game: bit world * 2 + variant + 15 of
 // the reward word. PS2 TrackLockData::SetBonusCompleted.
-// STUB: LEGORACERS2 0x0040b200
+// FUNCTION: LEGORACERS2 0x0040b200
 void GameControllerSelection::SetBonusCompleted(LegoU32 p_world, LegoU32 p_variant)
 {
 	m_values[1] |= 1 << (p_variant + p_world * 2 + 15);
 }
 
 // PS2 TrackLockData::IsBonusCompleted.
-// STUB: LEGORACERS2 0x0040b220
+// FUNCTION: LEGORACERS2 0x0040b220
 LegoBool32 GameControllerSelection::IsBonusCompleted(LegoU32 p_world, LegoU32 p_variant) const
 {
 	return ((1 << (p_variant + p_world * 2 + 15)) & m_values[1]) != 0;

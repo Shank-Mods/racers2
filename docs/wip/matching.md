@@ -57,6 +57,95 @@ fireworks). About 80 more such 100% STUBs remain in other agents' areas
 (game/race, game/world, frontend, ...); promote them with
 `tools/fork/promote.py` once their owners agree.
 
+## Second pass (race, world, frontend, input, recording, ...)
+
+Branch `worktree-agent-aa3923ce8708b07cb`, based on the first pass
+(d89214f). Baseline there: 1075 implemented, 1026 exact (1110 functions
+at 100% including STUBs). Builds use a private `TMP`/`TEMP` folder:
+parallel agents sharing the system temp folder made CL.EXE fail with
+"Cannot open compiler intermediate file" and C1001.
+
+Files left alone because other branches are changing them (the Adventure
+agent, and work merged into work/thiscall-windows since 5aaf435 by others;
+`git diff --name-only 5aaf435 72ee438`), plus everything under
+`src/frontend/foyer`, `src/scene/scripts` and `storysession.cpp`. The six
+listed worktree-agent branches had no changes left beyond their merge-base.
+
+- audio: music/audiomusiccontroller, output/audiooutputcallbacks,
+  audiooutputdispatch, audiooutputproviders, audiooutputupdates,
+  audioprovider, directsounderror, service/audioservice,
+  audioservicedispatch, audioservicemedia, sources/audiochannelcache,
+  audiosourceservice (and their headers)
+- frontend: foyer/foyerassetcache, menu/controllerstartupscene,
+  secondary/secondarydeferred, secondary/secondarymanagerlifecycle,
+  include/frontend/foyer/foyercachemodeltemplate.h
+- game: ai/bergaiobject, bonusaiobject, mechaiobject,
+  character/charactervisualaudio, charactervisualbodylifecycle,
+  charactervisualconstructor, include/game/character/characterwalker.h,
+  modes/battlemanager, controllerdeferred, race/legobergracer,
+  legomechracer, legoracer, racemanager, world/legoworld, trackpickups
+- network: networkapplayer, networkdeferred
+- scene/effects: effectsystems, fireworks
+- docs/fork-notes.md, docs/wip/{audio-gaps,boss-races,credits,network,
+  untouched}.md, docs/work-xiph-decoder.md, reccmp/audio-dispatch.csv,
+  reccmp/xiph-library-candidates.csv, sources.txt, tools/fork/scope.py
+
+Results so far:
+
+- 55 drafts already at 100% promoted (race, world, AI, frontend preview,
+  checkpoints, car bricks/wheels).
+- Asm block helpers in input, recording, movie and texture-transform drafts:
+  InputDeviceRecord::LoadDeviceInfo 57->100 and
+  DisplayRenderer::ApplyTextureTransform 25->100 (promoted; the latter now
+  copies inside each cube/plain branch as retail does), RegisterDevice
+  41->88, JoystickInputDevice::Initialize 68->92, ReadState 55->83,
+  KeyboardInputDevice::ReadState 73->88, MessageQueue::Enqueue 30->64,
+  EnumerateHosts 37->62, HostSession 43->62, MultiplyTextureMatrixInPlace
+  48->86. A `strcpy` of a measured string is the copy helper with
+  `strlen + 1` bytes (mip-sidecar loaders: EnsureMipSidecar 48->99,
+  LoadMipSidecar 46->87).
+- 104 strings and 95 floats recorded in reccmp/strings.csv and floats.csv
+  (tools/fork/sweep_constants.py): 12 drafts became exact, 7 promoted.
+  Leave 0x005446f8 (blue_peg_tile.tga) out: it has two retail copies and
+  mapping it breaks datacmp for g_carSelectorSpriteDefinitions.
+- Bugs fixed (see below): SetDepthBias (was SetAlphaTestReference) 79->100,
+  SetPixelTextureRegion 83->100, CarBrick::GetOrientation constant;
+  SupportsSharedMemoryMultitexturing 83->100. All three exact ones promoted.
+- Force-feedback builders (input/feedback/joystickparams.cpp,
+  joystickperiodic.cpp) rebuilt on retail's pointer globals
+  (0x0054b104..0x0054b130, each followed by its first-use flag) with
+  function-local static pointers and the new zero-only `ZeroMemoryBlock`
+  helper: constant 3->63, spring/friction 6->92, enveloped constant 3->81,
+  sine 10->87, enveloped sine 10->83. Datacmp: the 12 new globals match.
+- InputControllerManager::SetPaused 37->80 (sign-bit loop; VC6 turns a
+  signed `< 0` loop into a division), MenuPanel::QuerySelection 89->96.
+
+End of this pass: 1142 implemented, **1093 exact** (was 1026), 49 near;
+1125 functions at 100% including STUBs (was 1110). Datacmp 34 issues
+(unchanged). No exact function got worse; six non-exact drafts moved down
+by 1-4 points from alignment/folding noise (e.g. SetNetworkRacerState,
+whose call to a folded no-op now resolves to a different symbol).
+
+Tools used (kept in the agent's scratch folder, simple to recreate):
+a report differ (per-function before/after), a STUB lister filtered by the
+avoid-list, and two scanners over the report diff: paired instructions that
+differ only in a numeric literal, and float constants loaded on one side
+only. Both scanners are mostly noise (switch layouts, stack slots, constant
+folding), but found the two constant bugs above.
+
+Observations for later:
+- Retail does not fold float constant expressions: `1.0f / 0.3f` is an
+  `fld 1; fdiv 0.3` and `x * a * b` keeps both multiplies
+  (ComputePenetrationCorrectionScale, CarDisplayNameUpdate,
+  InitializeMenuRangeControl). Our VC6 build folds them. The source may have
+  used named constants or different flags in those units; unresolved.
+- Many 95-99% drafts differ only by an `xor edx, edx` before a direct call
+  to a `__fastcall (object, void*)` bridge (ReinitializeRaceObjects,
+  BeginSpriteBatch, EffectsManager::Update, InitializeCarBase, StopIceSpikes,
+  CarShellManager::ShutDown). Retail calls a thiscall method there; fixing
+  it means turning the callee into a member function.
+- BodypartManager::FindHeadModel needed only its "%s head" string mapped.
+
 ## Patterns found (apply them to other drafts)
 
 - **Render-state cache inlined.** Most retail callers test
@@ -106,3 +195,19 @@ version test (`> 'LDL1'` vs `>= 'MDL1'`), ContactCacheController's
   500 ms while `GetLastError()` is `ERROR_LOCK_VIOLATION` (33); the draft
   tested `ERROR_SHARING_VIOLATION` (32). Only matters when another process
   has the file locked. Fixed.
+- `DisplayRenderer::SetDepthBias` (0x004dc8c0, was named
+  SetAlphaTestReference): retail sets `D3DRS_ZBIAS` (47), clamped to 0..16;
+  the draft set `D3DRS_ALPHAREF` (24). The terrain decal pass calls it with
+  2 and then 0, so the draft changed alpha testing instead of pulling the
+  decals towards the camera (possible z-fighting on terrain decals). Fixed
+  and renamed with its dispatch slot (+0x9c) and bridge. **Needs an
+  in-game check** of terrain decals/shadows.
+- `ControllerEventRecordTable::SetPixelTextureRegion` (0x00434d90): retail
+  insets HUD texture regions by 0.49 texel, the draft by 0.5. Fixed; can
+  affect HUD sprite edge sampling very slightly.
+- `CarBrick::GetOrientation` (0x00440070): retail's quarter-turn
+  quaternions use 0.70711f (0x3f350529), not sqrt(0.5) (0x3f3504f3).
+  Negligible numeric difference in brick orientation. Fixed. (Retail builds
+  the table as a function-local static array of a class with constructors
+  and an empty destructor, registered with atexit; the draft's shape still
+  differs.)

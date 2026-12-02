@@ -118,7 +118,7 @@ SplineObject::SplineObject(SplineTemplate* p_template) : GameObject(0x700, &p_te
 	}
 }
 
-// STUB: LEGORACERS2 0x004d0e70
+// FUNCTION: LEGORACERS2 0x004d0e70
 GameObject* __fastcall DestroySplineObject(GameObject* p_object, void*, LegoU32 p_flags)
 {
 	((SplineObject*) p_object)->~SplineObject();

@@ -237,7 +237,7 @@ static LegoU32 __fastcall GetThePitsSize(GameObject*, void*)
 	return sizeof(ThePits);
 }
 
-// STUB: LEGORACERS2 0x00451b70
+// FUNCTION: LEGORACERS2 0x00451b70
 GameObject* __fastcall DestroyThePits(GameObject* p_object, void*, LegoU32 p_flags)
 {
 	((ThePits*) p_object)->Destruct();
@@ -607,7 +607,7 @@ static LegoU32 __fastcall GetCheckPointSupervisorSize(GameObject*, void*)
 	return sizeof(CheckPointSupervisor);
 }
 
-// STUB: LEGORACERS2 0x004bc000
+// FUNCTION: LEGORACERS2 0x004bc000
 GameObject* __fastcall DestroyCheckPointSupervisor(GameObject* p_object, void*, LegoU32 p_flags)
 {
 	((CheckPointSupervisor*) p_object)->~CheckPointSupervisor();
@@ -661,7 +661,7 @@ void __fastcall RemoveCheckPointSupervisor(GameObject* p_object, void*)
 }
 
 // Clears every racer's progress; the next update only records positions.
-// STUB: LEGORACERS2 0x004bc160
+// FUNCTION: LEGORACERS2 0x004bc160
 void CheckPointSupervisor::Restart()
 {
 	for (LegoS32 racer = 0; racer < m_racerCount; racer++) {
@@ -906,7 +906,7 @@ void CheckPointSupervisor::StopTimers()
 	}
 }
 
-// STUB: LEGORACERS2 0x004bc760
+// FUNCTION: LEGORACERS2 0x004bc760
 void CheckPointSupervisor::StartTimers()
 {
 	for (LegoS32 index = 0; index < m_racerCount; index++) {
@@ -1040,7 +1040,7 @@ void CheckPointRacer::Reset()
 // The first crossing of the start line starts the race (event 2); later ones
 // complete a lap (4, and 8 for a best lap). Past the last lap an endless race
 // restarts at lap 1; otherwise the timer stops.
-// STUB: LEGORACERS2 0x004bcba0
+// FUNCTION: LEGORACERS2 0x004bcba0
 void CheckPointRacer::CompleteLap(LegoS32 p_lapCount, LegoBool32 p_endless)
 {
 	if (m_lap > 0) {
@@ -1227,7 +1227,7 @@ static LegoU32 __fastcall UpdateLapTimer(GameObject* p_object, void*, LegoU32 p_
 	return 1;
 }
 
-// STUB: LEGORACERS2 0x004c18c0
+// FUNCTION: LEGORACERS2 0x004c18c0
 GameObject* __fastcall DestroyLapTimer(GameObject* p_object, void*, LegoU32 p_flags)
 {
 	((LapTimer*) p_object)->~LapTimer();
@@ -1239,7 +1239,7 @@ GameObject* __fastcall DestroyLapTimer(GameObject* p_object, void*, LegoU32 p_fl
 
 // The capacities are read again from the record (the manager's stack
 // template, still live when the manager sets its timers up).
-// STUB: LEGORACERS2 0x004c18e0
+// FUNCTION: LEGORACERS2 0x004c18e0
 void __fastcall InitializeLapTimer(GameObject* p_object, void*)
 {
 	LapTimer* timer = (LapTimer*) p_object;
@@ -1415,7 +1415,7 @@ LapTimer* LapTimerManager::Allocate(LegoS32 p_lapCapacity, LegoS32 p_bestCapacit
 	return NULL;
 }
 
-// STUB: LEGORACERS2 0x004c1c50
+// FUNCTION: LEGORACERS2 0x004c1c50
 void LapTimerManager::AssignStorage(LapTimer* p_timer, LegoS32 p_lapCapacity, LegoS32 p_bestCapacity)
 {
 	if (p_lapCapacity > 0) {

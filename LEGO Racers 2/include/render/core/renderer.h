@@ -139,7 +139,7 @@ public:
 	void SetFogEnabled(LegoU32 p_enabled);
 	void SetFogColor(LegoU32 p_color);
 	void SetFogRange(LegoFloat p_start, LegoFloat p_end);
-	void SetAlphaTestReference(LegoU32 p_reference);
+	void SetDepthBias(LegoU32 p_bias);
 	void SetDepthAlwaysWrite();
 	void AdjustSolidPassScope(LegoU32 p_enter);
 	LegoBool32 IsSolidPassOverrideActive();
