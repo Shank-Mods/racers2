@@ -41,3 +41,10 @@ Drafted from the retail disassembly; compile-checked only, not run.
   free), `0x004b09b0` (build ".aif" name). Retail **lowercases** the name
   (`_strlwr`); the rebuild uppercased it. A failed load now frees the
   channel as retail does.
+- The music ADPCM decoder (`0x004f1d70`) was wrong: it scaled each code by
+  the *adapted* step and rotated the two history samples the wrong way, which
+  would have produced noise once music streamed. Rewritten from the retail
+  code (spread nibbles into the PCM buffer, decode in place, standard MS-ADPCM
+  with the old step). `UpdatePlaybackBuffer` now ignores the Unlock result as
+  retail does. Checked against `game data\music\menu.1` (stereo 22050 Hz,
+  block 1024, 1012 samples per block).

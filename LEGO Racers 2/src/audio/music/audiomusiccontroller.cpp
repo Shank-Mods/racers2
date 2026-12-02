@@ -16,17 +16,6 @@ const LegoS32 g_msAdpcmCoefficient1[7] = {256, 512, 0, 192, 240, 460, 392};
 // GLOBAL: LEGORACERS2 0x0054b70c
 const LegoS32 g_msAdpcmCoefficient2[7] = {0, -256, 0, 64, 0, -208, -232};
 
-static LegoS32 ClampAdpcmSample(LegoS32 p_sample)
-{
-	if (p_sample > 32767) {
-		return 32767;
-	}
-	if (p_sample < -32768) {
-		return -32768;
-	}
-	return p_sample;
-}
-
 // Streaming thread: refills the next chunk of the looping buffer each time
 // DirectSound signals a notification position, until WM_QUIT is posted.
 // STUB: LEGORACERS2 0x004f1340
@@ -388,8 +377,9 @@ LegoU32 DigitalMusicController::UpdatePlaybackBuffer(LegoU32 p_mode)
 				if (secondRegion != NULL) {
 					CopyDecodedSamples((LegoS16*) secondRegion, secondBytes >> 1);
 				}
-				HRESULT unlockResult = m_playbackBuffer->Unlock(firstRegion, firstBytes, secondRegion, secondBytes);
-				if (p_mode == 0 && unlockResult == DS_OK) {
+				// Retail ignores the Unlock result.
+				m_playbackBuffer->Unlock(firstRegion, firstBytes, secondRegion, secondBytes);
+				if (p_mode == 0) {
 					m_playbackCursor = playCursor;
 					InterlockedExchange(state, 0);
 					return 1;
@@ -429,75 +419,95 @@ void DigitalMusicController::Reopen(const LegoChar* p_path)
 	OpenWaveFile(p_path, m_loopEnabled, m_device);
 }
 
+// Decodes the next MS-ADPCM block into the PCM ring. The block header gives
+// each channel's predictor, step (delta) and first two samples; the packed
+// nibbles are first spread into the PCM buffer, then decoded in place.
 // STUB: LEGORACERS2 0x004f1d70
 void DigitalMusicController::DecodeAdpcmBlock()
 {
-	const LegoS32 channels = m_waveFormat.nChannels;
+	LegoS32 channels = m_waveFormat.nChannels;
+	LegoS32 channelMask = channels - 1;
+	LegoS32 twoFramesBack = -2 * channels;
 	DigitalMusicPcmRing* ring = m_streamHeader;
-	LegoS32 sampleCount = (LegoS32) (m_decodedSampleLimit - ring->m_fileSamplePosition);
-	if (sampleCount > (LegoS32) m_samplesPerBlockTwice) {
-		sampleCount = m_samplesPerBlockTwice;
+	LegoS32 sampleCount = m_samplesPerBlockTwice;
+	LegoS32 remaining = (LegoS32) (m_decodedSampleLimit - ring->m_fileSamplePosition);
+	if (sampleCount >= remaining) {
+		sampleCount = remaining;
 	}
+	LegoS32 blockBytes = sampleCount / channels + (LegoS32) m_blockHeaderBytes;
+	ReadFileBytes(ring->m_adpcmBlock, blockBytes);
 
-	ReadFileBytes(ring->m_adpcmBlock, (LegoU32) (sampleCount / channels + m_blockHeaderBytes));
-
-	LegoU8* block = ring->m_adpcmBlock;
-	LegoS16* output = ring->m_pcmSamples;
-	LegoS32 predictor[2] = {0, 0};
-	LegoS32 delta[2] = {0, 0};
-	LegoS32 sample1[2] = {0, 0};
-	LegoS32 sample2[2] = {0, 0};
-	if (channels == 1) {
+	LegoS32 predictor[2];
+	LegoS32 delta[2];
+	LegoU8* block = m_streamHeader->m_adpcmBlock;
+	LegoS16* pcm = m_streamHeader->m_pcmSamples;
+	LegoS32 headerBytes;
+	if (m_waveFormat.nChannels == 1) {
 		predictor[0] = block[0];
+		delta[1] = 0;
 		delta[0] = *(LegoS16*) (block + 1);
-		sample1[0] = *(LegoS16*) (block + 3);
-		sample2[0] = *(LegoS16*) (block + 5);
-		output[0] = (LegoS16) sample2[0];
-		output[1] = (LegoS16) sample1[0];
+		pcm[1] = *(LegoS16*) (block + 3); // newer sample
+		pcm[0] = *(LegoS16*) (block + 5); // older sample
+		headerBytes = 7;
 	}
 	else {
 		predictor[0] = block[0];
+		delta[1] = *(LegoS16*) (block + 4);
 		predictor[1] = block[1];
 		delta[0] = *(LegoS16*) (block + 2);
-		delta[1] = *(LegoS16*) (block + 4);
-		sample1[0] = *(LegoS16*) (block + 6);
-		sample1[1] = *(LegoS16*) (block + 8);
-		sample2[0] = *(LegoS16*) (block + 10);
-		sample2[1] = *(LegoS16*) (block + 12);
-		output[0] = (LegoS16) sample2[0];
-		output[1] = (LegoS16) sample2[1];
-		output[2] = (LegoS16) sample1[0];
-		output[3] = (LegoS16) sample1[1];
+		pcm[2] = *(LegoS16*) (block + 6);
+		pcm[3] = *(LegoS16*) (block + 8);
+		pcm[0] = *(LegoS16*) (block + 10);
+		pcm[1] = *(LegoS16*) (block + 12);
+		headerBytes = 14;
+	}
+	// Retail sign-extends the already signed steps a second time.
+	if ((delta[0] & 0x8000) != 0) {
+		delta[0] -= 0x10000;
+	}
+	if ((delta[1] & 0x8000) != 0) {
+		delta[1] -= 0x10000;
 	}
 
-	LegoS32 sampleIndex = channels * 2;
-	LegoU8* compressed = block + m_blockHeaderBytes;
-	for (; sampleIndex < sampleCount; ++sampleIndex) {
-		LegoS32 channel = sampleIndex & (channels - 1);
-		LegoS32 nibbleIndex = sampleIndex - channels * 2;
-		LegoU8 packed = compressed[nibbleIndex >> 1];
-		LegoS32 nibble = (nibbleIndex & 1) == 0 ? (packed >> 4) : (packed & 0x0f);
-		if (nibble >= 8) {
-			nibble -= 16;
-		}
-
-		LegoS32 adaptedDelta = (g_msAdpcmAdaptation[nibble & 0x0f] * delta[channel]) >> 8;
-		if (adaptedDelta < 16) {
-			adaptedDelta = 16;
-		}
-		LegoS32 prediction = (sample1[channel] * g_msAdpcmCoefficient1[predictor[channel]] +
-							  sample2[channel] * g_msAdpcmCoefficient2[predictor[channel]]) >>
-							 8;
-		LegoS32 sample = ClampAdpcmSample(prediction + adaptedDelta * nibble);
-		output[sampleIndex] = (LegoS16) sample;
-		sample1[channel] = sample2[channel];
-		sample2[channel] = sample;
-		delta[channel] = adaptedDelta;
+	// Each byte holds two 4-bit codes, high nibble first.
+	const LegoU8* packed = m_streamHeader->m_adpcmBlock + headerBytes;
+	LegoU32* expanded = (LegoU32*) (m_streamHeader->m_pcmSamples + channels * 2);
+	for (LegoS32 count = blockBytes - headerBytes; count != 0; --count) {
+		LegoU32 value = *packed++;
+		*expanded++ = (value >> 4) | ((value & 0x0f) << 16);
 	}
 
-	ring->m_blockCount++;
-	ring->m_fileSamplePosition += sampleCount;
-	ring->m_pcmCapacity = sampleCount;
+	LegoS16* sample = m_streamHeader->m_pcmSamples + channels * 2;
+	for (LegoS32 i = channels * 2; i < sampleCount; ++i, ++sample) {
+		LegoS32 channel = i & channelMask;
+		LegoS32 code = *sample;
+		LegoS32 step = delta[channel];
+		delta[channel] = (g_msAdpcmAdaptation[code] * step) >> 8;
+		if (delta[channel] < 16) {
+			delta[channel] = 16;
+		}
+		if ((code & 8) != 0) {
+			code -= 16;
+		}
+
+		// Predict from the previous two samples of this channel, then add the
+		// signed code scaled by the step from before the adaptation.
+		LegoS32 value = ((sample[twoFramesBack] * g_msAdpcmCoefficient2[predictor[channel]] +
+						  sample[-channels] * g_msAdpcmCoefficient1[predictor[channel]]) >>
+						 8) +
+						step * code;
+		if (value > 32767) {
+			value = 32767;
+		}
+		else if (value < -32768) {
+			value = -32768;
+		}
+		*sample = (LegoS16) value;
+	}
+
+	m_streamHeader->m_blockCount++;
+	m_streamHeader->m_fileSamplePosition += sampleCount;
+	m_streamHeader->m_pcmCapacity = sampleCount;
 }
 
 // STUB: LEGORACERS2 0x004f1fa0
