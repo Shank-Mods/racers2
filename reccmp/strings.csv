@@ -945,3 +945,5 @@ address,type,size
 0054b9c4,string,5
 0054ba7c,string,13
 0054bb7c,string,33
+0054be10,string,35
+0054bd68,string,82

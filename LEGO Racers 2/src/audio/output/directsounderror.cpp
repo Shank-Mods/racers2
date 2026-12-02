@@ -4,7 +4,7 @@
 #include <stdarg.h>
 #include <stdio.h>
 
-// STUB: LEGORACERS2 0x00503180
+// FUNCTION: LEGORACERS2 0x00503180
 const LegoChar* __cdecl GetDirectSoundErrorText(HRESULT p_result)
 {
 	switch (p_result) {
@@ -29,14 +29,14 @@ const LegoChar* __cdecl GetDirectSoundErrorText(HRESULT p_result)
 		return "The control (volume, pan, and so forth) requested by the caller is not available.";
 	case (HRESULT) 0x88780032: // DSERR_INVALIDCALL
 		return "This function is not valid for the current state of this object.";
-	case (HRESULT) 0x88780046: // DSERR_PRIOLEVELNEEDED
-		return "The caller does not have the priority level required for the function to succeed.";
+	case (HRESULT) 0x88780082: // DSERR_ALREADYINITIALIZED
+		return "The object is already initialized.";
 	case (HRESULT) 0x88780064: // DSERR_BADFORMAT
 		return "The specified wave format is not supported.";
 	case (HRESULT) 0x88780078: // DSERR_NODRIVER
 		return "No sound driver is available for use.";
-	case (HRESULT) 0x88780082: // DSERR_ALREADYINITIALIZED
-		return "The object is already initialized.";
+	case (HRESULT) 0x88780046: // DSERR_PRIOLEVELNEEDED
+		return "The caller does not have the priority level required for the function to succeed.";
 	case (HRESULT) 0x88780096: // DSERR_BUFFERLOST
 		return "The buffer memory has been lost and must be restored.";
 	case (HRESULT) 0x887800a0: // DSERR_OTHERAPPHASPRIO
