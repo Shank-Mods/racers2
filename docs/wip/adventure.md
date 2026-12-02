@@ -29,6 +29,16 @@ Status file for the Adventure-mode effort; update with every commit.
   190 to 303 s, because the town hall scene's end varies by 20 s; F8 only
   acts in foyer state 1 and E does not skip a scene). No save written.
 
+- Back to the island and the second story race (story 4): RETURN on the
+  results screen returns to Sandy Bay (foyer state 1, story 4, arrow to the
+  postman at -170.0 91.9 75.7). F8 + E there plays the postman scene ("MIKE
+  THE POSTMAN", helper-75) and loads the postman challenge race (track 2,
+  3 laps, helper-76). Key script `tools/fork/keys/adventure-postrace.keys`,
+  `--game-args "/warp /autodrive"`, 640 s (RETURN at 450-495 s, F8/E pairs
+  520-583 s). No save written (GameSave and LR2.cfg unchanged).
+- Subtitle / NPC text box fixed (2026-12-02, helper-74): box, portrait, name
+  and typed text. The text was always there; the box layout was wrong.
+
 ## Fork test option `/warp` (not retail)
 
 `src/frontend/foyer/foyerdebugwarp.cpp`, called at the top of
@@ -52,25 +62,21 @@ reaches `StorySession::RecordRaceResult` (`0x00411b10`), still a guard.
 
 ## Current step / next steps
 
-1. After the story race: press RETURN on the results screen and check the
-   return to the Sandy Bay foyer (story 4, arrow to the postman), then the
-   postman/fireman/policeman challenges (story 4..6 -> 7).
-2. Subtitle box in the foyer scenes (helper-63, helper-65): the speaker's
-   name draws but the text does not, and the box looks broken (a solid blue
-   block from x 15 to 495 overlapping a frame from 220 to 745). The builders'
-   help text (same text box, fixed position) draws. Compare with the
-   original's intro1 (reachable on retail with adventure-start.keys and
-   `--exe retail --no-attach`, shots at 80-110 s);
-   `InitializeNestedNpcTextBox` (`0x00437dc0`) lays out the 9-slice.
-3. Sparky's menu (`SPARKY FOYER.TXT`, `$sparkymenu`), yes/no (`0x00480060`),
-   bonus games (merged from another agent), other worlds, boss races (other
-   agent), saving. Saves go to `Documents\Games\LEGO Racers 2\Saved Games`:
-   back up GameSave and LR2.cfg first (unchanged so far; a backup is in
+1. Win the postman race (story 4 -> 5), then fireman (5 -> 6) and
+   policeman (6 -> 7): extend `adventure-postrace.keys` with RETURN after each
+   race and F8/E pairs. A run takes over 10 minutes; check where the story
+   goes after step 7 (Sparky's menu, the boss race, the next world).
+2. Sparky's menu (`SPARKY FOYER.TXT`, `$sparkymenu`), yes/no (`0x00480060`),
+   bonus vortex on the island (exits drafted by another agent, untested),
+   other worlds (starting a race in a world other than the first now loads
+   that world: FoyerManagerUpdate fix merged), boss races (drafted and run
+   with `/race W /track 5`), credits (drafted, `/credits` works), saving.
+   Saves go to `Documents\Games\LEGO Racers 2\Saved Games`: back up GameSave
+   and LR2.cfg first (unchanged so far; a backup is in
    `C:\Users\lab2\Documents\Claude\LR2 Decomp\save-backup-adventure`).
-   Remaining story-path guards named by the coordinator: bonus vortex exits
-   `0x0043ab40`, `0x0040e970`; credits `0x0040c460` (after the Xalax boss).
-4. Idea: a `/adventure` option that skips the menus and builders (saves
-   ~70 s per run).
+3. Idea: a `/adventure` option that skips the menus and builders (saves
+   ~70 s per run), or a `/story N` option that sets the story step after the
+   island loads (saves the 100 s town hall scene and each race).
 
 ## Open problems
 

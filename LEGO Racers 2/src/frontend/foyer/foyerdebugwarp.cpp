@@ -5,6 +5,9 @@
 //   HUD arrow points at (FoyerManager +0xd0, valid while +0xdc is set; see
 //   GetCharacterRaceLookTarget 0x0043abf0), facing it. Only while the foyer
 //   is free to roam (manager state 1).
+// - F7 (rising edge, manager state 1) skips the current Sandy Bay challenge:
+//   for story steps 3-6 it marks that challenge's track (step - 2) won, as
+//   StorySession::RecordRaceResult does, and advances the step by one.
 // - Every 2 seconds, and on each warp, a line with the car's position, the
 //   goal and the story step goes to %TEMP%\lr2-foyer.log.
 
@@ -23,7 +26,10 @@
 
 static LegoS32 g_foyerWarpEnabled = -1;
 static LegoBool32 g_foyerWarpKeyDown = FALSE;
+static LegoBool32 g_foyerSkipKeyDown = FALSE;
 static DWORD g_foyerWarpLastLog = 0;
+
+void __fastcall SetSecondaryTrackProgress(LegoU32* p_progress, void*, LegoU32 p_world, LegoU32 p_track);
 
 static void AppendFoyerWarpLog(const LegoChar* p_line)
 {
@@ -75,8 +81,20 @@ void ForkFoyerDebugUpdate(FoyerManager* p_manager)
 	LegoBool32 pressed = keyDown && !g_foyerWarpKeyDown;
 	g_foyerWarpKeyDown = keyDown;
 
+	LegoBool32 skipDown = (GetAsyncKeyState(VK_F7) & 0x8000) != 0;
+	LegoBool32 skipPressed = skipDown && !g_foyerSkipKeyDown;
+	g_foyerSkipKeyDown = skipDown;
+
 	DWORD now = GetTickCount();
 	LegoChar line[256];
+	if (skipPressed && p_manager->m_state == 1 && story >= 3 && story <= 6) {
+		LegoU8* storySession = (LegoU8*) g_gameController.m_unk0x8c;
+		SetSecondaryTrackProgress((LegoU32*) (storySession + 0x1df4), NULL, 0, story - 2);
+		*(LegoS32*) (storySession + 0x1de4) = story + 1;
+		sprintf(line, "skip challenge: story %ld -> %ld\n", story, story + 1);
+		AppendFoyerWarpLog(line);
+		story = story + 1;
+	}
 	if (pressed && hasGoal && p_manager->m_state == 1) {
 		Vector3 direction;
 		direction.m_x = goal.m_x - position->m_x;
