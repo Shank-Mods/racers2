@@ -39,6 +39,13 @@ GameObject* __fastcall DestroyCharacterVisualHead(GameObject*, void*, LegoU32);
 GameObject* __fastcall DestroyCharacterVisualHeadLifecycle(PhysicalLifecycleState*, void*, LegoU32);
 
 struct CharacterVisual {
+	void BeginCharacterShieldEffect(LegoFloat p_duration);
+	void UpdateCharacterHiddenAnimation(LegoFloat);
+	void UpdateCharacterSelectionAnimation(LegoFloat);
+	void UpdateCharacterIdleAnimation(LegoFloat p_elapsed);
+	void UpdateCharacterRunningAnimation(LegoFloat p_elapsed);
+	void UpdateCharacterDrivingAnimation(LegoFloat p_elapsed);
+	void InitializeCharacterVisualFootstepAudio();
 	void SynchronizeCharacterBody(const Vector3*);
 	void StartCharacterIdleAnimation(const LegoChar* p_name, LegoFloat p_speed, LegoU32 p_enableTransform);
 	void EnterCharacterSelectionMode();

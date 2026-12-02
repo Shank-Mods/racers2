@@ -38,7 +38,7 @@ void __fastcall AddCharacterCollisionParticle(
 	LegoU32
 );                                                                                                 // 470ad0
 LegoS32 __fastcall GetModelPointSortKey(DisplayRenderer*, void*, const Vector3*);                  // 4bdf00
-void __fastcall SetQuaternionFromTwoVectors(Quaternion*, void*, const Vector3*, const Vector3*); // 4a5b90
+ // 4a5b90
 
 // Retail passes the writable empty string at 0x00553888; its extent is unknown.
 static LegoChar g_corkscrewEmptyName[8] = "";
@@ -623,11 +623,11 @@ void __fastcall UpdateCorkscrewFurrow(WeaponCorkscrew* p_weapon, void*, const Ve
 	LegoU32 color;
 	if (p_weapon->m_skidMark == -1) {
 		color = 0x20101010;
-		p_weapon->m_skidMark = StartSkidmark(furrows, NULL, 1.5f, &position, &p_weapon->m_skidNormal, &color);
+		p_weapon->m_skidMark = furrows->StartSkidmark(1.5f, &position, &p_weapon->m_skidNormal, &color);
 	}
 	else {
 		color = p_faint != 0 ? 0x20101010 : 0xff808080;
-		ContinueSkidmark(furrows, NULL, p_weapon->m_skidMark, &position, &p_weapon->m_skidNormal, &color);
+		furrows->ContinueSkidmark(p_weapon->m_skidMark, &position, &p_weapon->m_skidNormal, &color);
 	}
 	PlayCorkscrewSound(p_weapon->m_sounds[3]);
 }
@@ -638,7 +638,7 @@ void __fastcall EndCorkscrewFurrow(WeaponCorkscrew* p_weapon, void*)
 	if (p_weapon->m_skidMark == -1) {
 		return;
 	}
-	EndSkidmark(((EffectsManager*) g_gameController.m_effectsManager)->m_furrows, NULL, &p_weapon->m_skidMark);
+	(((EffectsManager*) g_gameController.m_effectsManager)->m_furrows)->EndSkidmark(&p_weapon->m_skidMark);
 	StopCorkscrewSound(p_weapon->m_sounds[3]);
 }
 

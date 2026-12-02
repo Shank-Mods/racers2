@@ -36,7 +36,6 @@ DECOMP_STATIC_ASSERT(offsetof(AudioSourceDefinition, m_audioPath) == 0x30);
 DECOMP_STATIC_ASSERT(offsetof(AudioSourceDefinition, m_gainA) == 0xc8);
 DECOMP_STATIC_ASSERT(offsetof(AudioSourceDefinition, m_disableFalloff) == 0x114);
 
-AudioSourceRecord* __fastcall FindAvailableAudioSourceRecord(AudioService* p_service, void* p_edx);
 
 static LegoU32 IsSameSourceName(const LegoChar* p_first, const LegoChar* p_second)
 {
@@ -52,18 +51,12 @@ static LegoU32 IsSameSourceName(const LegoChar* p_first, const LegoChar* p_secon
 }
 
 // The channel cache is implemented in the adjacent source-file helper unit.
-extern void __fastcall ReleaseAudioChannelRecordBuffer(AudioChannelRecord* p_channel, void* p_edx);
-extern AudioChannelRecord* __fastcall FindOrCreateAudioChannel(
-	AudioService* p_service,
-	void* p_edx,
-	const LegoChar* p_path
-);
 
 // STUB: LEGORACERS2 0x004aff40
 void __fastcall AddAudioSource(AudioService* p_service, void*, const LegoU32* p_parameters, LegoU32 p_sourceId, LegoU32)
 {
 	const AudioSourceDefinition* definition = (const AudioSourceDefinition*) p_parameters;
-	AudioSourceRecord* source = FindAvailableAudioSourceRecord(p_service, NULL);
+	AudioSourceRecord* source = p_service->FindAvailableAudioSourceRecord();
 	if (source == NULL) {
 		return;
 	}
@@ -127,7 +120,7 @@ void __fastcall AddAudioSource(AudioService* p_service, void*, const LegoU32* p_
 	source->m_unk0x34 = 0;
 	source->m_unk0x3c = 0;
 
-	AudioChannelRecord* channel = FindOrCreateAudioChannel(p_service, NULL, definition->m_audioPath);
+	AudioChannelRecord* channel = p_service->FindOrCreateAudioChannel(definition->m_audioPath);
 	if (channel != NULL) {
 		IDirectSoundBuffer* buffer =
 			g_audioBackend->m_vtable->m_duplicatePlaybackBuffer(g_audioBackend, NULL, channel->m_playbackBuffer);
@@ -189,19 +182,19 @@ LegoU32 __fastcall IsAudioSourcePlaying(AudioService* p_service, void*, LegoU32 
 }
 
 // STUB: LEGORACERS2 0x004b0300
-void __fastcall ReleaseAudioSources(AudioService* p_service, void*)
+void AudioService::ReleaseAudioSources()
 {
-	AudioSourceRecord* source = p_service->m_sources;
+	AudioSourceRecord* source = m_sources;
 	for (LegoS32 i = 512; i != 0; --i, ++source) {
 		ReleaseAudioSourceRecordResources(source, NULL);
 	}
 }
 
 // FUNCTION: LEGORACERS2 0x004b0320
-AudioSourceRecord* __fastcall FindAvailableAudioSourceRecord(AudioService* p_service, void*)
+AudioSourceRecord* AudioService::FindAvailableAudioSourceRecord()
 {
 	for (LegoS32 i = 0; i < 512; ++i) {
-		AudioSourceRecord* source = &p_service->m_sources[i];
+		AudioSourceRecord* source = &m_sources[i];
 		if (source->m_unk0x2c == 0) {
 			return source;
 		}

@@ -8,36 +8,35 @@ extern LegoU32 g_menuChoiceColorA;
 extern LegoU32 g_menuChoiceColorB;
 void __fastcall ApplySavedAudioLevels(void*, void*);
 void __fastcall BeginMenuManagerMode(MenuManager*, void*, LegoU32, LegoU32);
-void __fastcall PopMenuManagerAction(MenuManager*, void*);
 static void __fastcall ClearGlobalPauseEnterRequest(GlobalPauseController*, void*);
 
 // STUB: LEGORACERS2 0x0041dcc0
-void __fastcall PopSecondaryMenuActions(MenuManager* p_menu, void*, LegoU32 p_update, LegoS32 p_count)
+void MenuManager::PopSecondaryMenuActions(LegoU32 p_update, LegoS32 p_count)
 {
-	LegoS32 depth = p_menu->m_unk0x198;
+	LegoS32 depth = m_unk0x198;
 	if (depth < (LegoS32) p_count) {
 		return;
 	}
 	if (p_update != 0) {
-		UpdateMenuManagerCurrentAction(p_menu, NULL);
+		UpdateMenuManagerCurrentAction(this, NULL);
 	}
-	p_menu->m_unk0x1a8 = 1;
-	*(LegoU32*) p_menu->m_unk0x1ac = 0;
-	depth = (LegoS32) p_menu->m_unk0x198 - p_count;
-	p_menu->m_unk0x198 = depth;
-	LegoU8* frame = (LegoU8*) p_menu + depth * 0x14;
+	m_unk0x1a8 = 1;
+	*(LegoU32*) m_unk0x1ac = 0;
+	depth = (LegoS32) m_unk0x198 - p_count;
+	m_unk0x198 = depth;
+	LegoU8* frame = (LegoU8*) this + depth * 0x14;
 	if (depth > 0 && *(LegoU32*) (frame + 0x60) == 0) {
-		p_menu->m_unk0x1a0 = *(LegoU32*) (frame + 0x44);
+		m_unk0x1a0 = *(LegoU32*) (frame + 0x44);
 	}
 	else {
-		p_menu->m_unk0x1a0 = -1;
+		m_unk0x1a0 = -1;
 	}
 }
 
 // STUB: LEGORACERS2 0x0041dd30
-void __fastcall PopMenuManagerAction(MenuManager* p_menu, void*)
+void MenuManager::PopMenuManagerAction()
 {
-	LegoU8* menu = (LegoU8*) p_menu;
+	LegoU8* menu = (LegoU8*) this;
 	LegoS32* depth = (LegoS32*) (menu + 0x198);
 	do {
 		if (*depth < 1) {
@@ -48,11 +47,11 @@ void __fastcall PopMenuManagerAction(MenuManager* p_menu, void*)
 }
 
 // STUB: LEGORACERS2 0x0041dd80
-void __fastcall ResetSecondaryMenuAction(MenuManager* p_menu, void*, LegoU32 p_action)
+void MenuManager::ResetSecondaryMenuAction(LegoU32 p_action)
 {
-	p_menu->ClearDisplay(1);
-	PopMenuManagerAction(p_menu, NULL);
-	BeginMenuManagerMode(p_menu, NULL, p_action, 0);
+	ClearDisplay(1);
+	PopMenuManagerAction();
+	BeginMenuManagerMode(this, NULL, p_action, 0);
 }
 
 // STUB: LEGORACERS2 0x0041de70
@@ -61,7 +60,7 @@ void __fastcall BeginMenuTransition(GameObject* p_object, void*, LegoU32 p_pop)
 	MenuManager* menu = (MenuManager*) p_object;
 	menu->ClearDisplay(1);
 	if (p_pop != 0) {
-		PopMenuManagerAction(menu, NULL);
+		menu->PopMenuManagerAction();
 	}
 	menu->m_unk0x1a8 = 1;
 	*(LegoU32*) menu->m_unk0x1ac = 0;

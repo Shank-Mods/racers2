@@ -12,7 +12,7 @@ void AudioService::SetMixerVolume(LegoFloat p_volume, LegoU32 p_unused)
 		ReportFatalError("FPU precision prob %f", (double) p_volume);
 	}
 	if (m_usesDigitalAudio != 0) {
-		SetDigitalMusicGain(this, NULL, p_volume, p_unused);
+		this->SetDigitalMusicGain(p_volume, p_unused);
 		return;
 	}
 	HMIXER mixer = NULL;
@@ -76,7 +76,7 @@ void AudioService::GetMixerVolume(LegoFloat* p_volumeA, LegoFloat* p_volumeB)
 		return;
 	}
 	if (m_usesDigitalAudio != 0) {
-		GetDigitalMusicGain(this, NULL, p_volumeA, p_volumeB);
+		this->GetDigitalMusicGain(p_volumeA, p_volumeB);
 		return;
 	}
 	HMIXER mixer = NULL;

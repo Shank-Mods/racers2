@@ -6,6 +6,7 @@
 #include "math/vector3.h"
 
 struct GameLightProperties {
+	void AllocateSecondaryLightProperties();
 	D3DCOLORVALUE m_ambient;
 	D3DCOLORVALUE m_diffuse;
 	D3DCOLORVALUE m_specular;

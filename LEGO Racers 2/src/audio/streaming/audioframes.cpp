@@ -108,18 +108,18 @@ LegoFloat GetSourcePriority(AudioSourceRecord* p_source)
 } // namespace
 
 // STUB: LEGORACERS2 0x004af980
-void __fastcall ProcessAudioSourceFrames(AudioService* p_service, void*)
+void AudioService::ProcessAudioSourceFrames()
 {
-	p_service->m_unk0x20 = 0;
+	m_unk0x20 = 0;
 	for (LegoU32 i = 0; i < 512; ++i) {
-		AudioSourceRecord* source = &p_service->m_sources[i];
+		AudioSourceRecord* source = &m_sources[i];
 		source->m_unk0xd0 = 0;
 		source->m_unk0x38 = 0;
-		UpdateSourceFade(source, p_service->m_elapsedTime);
+		UpdateSourceFade(source, m_elapsedTime);
 		g_audioBackend->m_vtable->m_updateSource(g_audioBackend, NULL, source);
 		LegoU32 flags = source->m_unk0xb8;
 		if (source->m_unk0x2c == 0 || source->m_unk0x34 != 0 || (flags & 0x10) == 0 ||
-			(p_service->m_musicEnabled != 0 && (flags & 0x4000) == 0)) {
+			(m_musicEnabled != 0 && (flags & 0x4000) == 0)) {
 			continue;
 		}
 		if (source->m_unk0x40 != 0) {
@@ -147,18 +147,18 @@ void __fastcall ProcessAudioSourceFrames(AudioService* p_service, void*)
 				position = *(Vector3*) &source->m_unk0x10;
 			}
 			Vector3 listener;
-			FindNearestAudioListener(p_service, NULL, &position, &listener);
+			FindNearestAudioListener(this, NULL, &position, &listener);
 			position.m_x -= listener.m_x;
 			position.m_y -= listener.m_y;
 			position.m_z -= listener.m_z;
-			LegoFloat distance = GetAudioVectorLength(&position, NULL);
+			LegoFloat distance = position.GetAudioVectorLength();
 			*(LegoFloat*) &source->m_unk0xd4 = distance;
 			if (source->m_defaultRange + 50.0f < distance) {
 				continue;
 			}
 		}
-		AudioSourceRecord** link = (AudioSourceRecord**) &p_service->m_unk0x20;
-		for (LegoS32 rank = 0; rank < (LegoS32) p_service->m_unk0x1c; ++rank) {
+		AudioSourceRecord** link = (AudioSourceRecord**) &m_unk0x20;
+		for (LegoS32 rank = 0; rank < (LegoS32) m_unk0x1c; ++rank) {
 			AudioSourceRecord* current = *link;
 			if (current == NULL || GetSourcePriority(source) < GetSourcePriority(current) || (flags & 0x80) == 0) {
 				source->m_unk0xd0 = (LegoU32) current;
@@ -168,8 +168,8 @@ void __fastcall ProcessAudioSourceFrames(AudioService* p_service, void*)
 			link = (AudioSourceRecord**) &current->m_unk0xd0;
 		}
 	}
-	AudioSourceRecord* source = (AudioSourceRecord*) p_service->m_unk0x20;
-	for (LegoS32 rank = 0; rank < (LegoS32) p_service->m_unk0x1c; ++rank) {
+	AudioSourceRecord* source = (AudioSourceRecord*) m_unk0x20;
+	for (LegoS32 rank = 0; rank < (LegoS32) m_unk0x1c; ++rank) {
 		if (source == NULL) {
 			return;
 		}

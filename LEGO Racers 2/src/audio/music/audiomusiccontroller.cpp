@@ -567,7 +567,7 @@ void DigitalMusicController::SkipFileBytes(LegoU32 p_bytes)
 	m_filePosition += p_bytes;
 }
 
-void __fastcall SetDigitalMusicControllerEnabled(DigitalMusicController* p_controller, void*, LegoU32 p_enabled)
+void DigitalMusicController::SetDigitalMusicControllerEnabled(LegoU32 p_enabled)
 {
-	p_controller->SetEnabled(p_enabled);
+	SetEnabled(p_enabled);
 }

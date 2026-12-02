@@ -52,7 +52,7 @@ void __fastcall StopControllerCdTrack(GameController*, void*);                  
 void __fastcall PrepareSecondarySessionPlayers(GameObject*, void*);                                 // 428650
 void __fastcall EnterSecondaryManagerMode(GameObject*, void*, LegoU32);                             // 427d90
 const LegoFloat* __fastcall GetSecondaryProgressLayoutPosition(const void*, void*, LegoU32);         // 42dd40
-void __fastcall SetSelectionGridTextVisible(GlobalOverlayRecord*, void*, LegoU32);                  // 4b3950
+                  // 4b3950
 GameObject* __cdecl FindGameObjectByName(const LegoChar*, LegoU32, const LegoU32*);                // 4a37f0
 LegoU32 __fastcall FoyerManagerGetObjectSize(GameObject*, void*);                                   // 4954a0
 GameControllerScore* __fastcall GetControllerWorldScore(void*, void*, LegoU32, LegoU32);            // 40afe0
@@ -635,7 +635,7 @@ void __fastcall RestartBonusGame(BonusGameManager* p_manager, void*)
 	UpdateGameObjectRenderGeometry(p_manager->m_racer->m_camera, NULL);
 	FreezeRacer(p_manager->m_racer, 1);
 	GetInitializedSimulationScheduler()->Reset(0);
-	ReinitializeRaceObjects(&g_gameController, NULL);
+	g_gameController.ReinitializeRaceObjects();
 	p_manager->SetUpMap();
 	p_manager->SetUpCounter();
 	DecompThiscallVoid(&GetBonusGameDispatch(p_manager)->m_setUpCarriedIcons, p_manager);
@@ -656,7 +656,7 @@ void __fastcall QuitBonusGame(BonusGameManager* p_manager, void*, LegoU32 p_from
 {
 	StopControllerCdTrack(&g_gameController, NULL);
 	ResetFoyerSceneStateObjects((GameObject*) g_gameController.m_unk0x88, NULL);
-	DestroyTrack(&g_gameController, NULL);
+	g_gameController.DestroyTrack();
 	GameControllerSession* session = g_gameControllerSession;
 	if (session->m_unk0x04 != 0 &&
 		(p_fromResults == 0 || p_manager->m_state != BonusGameManager::e_stateResults)) {
@@ -836,18 +836,18 @@ void __fastcall DropCarriedBonusPickups(BonusGameManager* p_manager, void*)
 // A won game records the time taken as the world's best bonus time when it
 // beats the stored one (or none is stored).
 // STUB: LEGORACERS2 0x00497780
-LegoU32 __fastcall RecordBonusBestTime(BonusGameManager* p_manager, void*)
+LegoU32 BonusGameManager::RecordBonusBestTime()
 {
 	GameControllerSettings* settings = GetGameControllerSettings();
 	void* scores = (LegoU8*) settings + 0x244;
-	LegoFloat best = GetControllerWorldScore(scores, NULL, g_gameControllerSession->m_selectedMode, p_manager->m_variant)
+	LegoFloat best = GetControllerWorldScore(scores, NULL, g_gameControllerSession->m_selectedMode, m_variant)
 						 ->m_value;
-	LegoFloat time = p_manager->m_timeLimit - p_manager->m_timeLeft;
+	LegoFloat time = m_timeLimit - m_timeLeft;
 	if (best < 0.0f || time < best) {
 		GameControllerScore score;
 		score.m_name = settings->m_names[0];
 		score.m_value = time;
-		SetControllerWorldScore(scores, NULL, g_gameControllerSession->m_selectedMode, p_manager->m_variant, &score);
+		SetControllerWorldScore(scores, NULL, g_gameControllerSession->m_selectedMode, m_variant, &score);
 		return 1;
 	}
 	return 0;
@@ -859,7 +859,7 @@ LegoU32 __fastcall RecordBonusBestTime(BonusGameManager* p_manager, void*)
 void __fastcall EndBonusGame(BonusGameManager* p_manager, void*, LegoS32 p_message)
 {
 	if (p_manager->m_won == 1) {
-		RecordBonusBestTime(p_manager, NULL);
+		p_manager->RecordBonusBestTime();
 	}
 	p_manager->m_state = BonusGameManager::e_stateEndPause;
 	p_manager->m_message->InitializeTextByIndex(p_message, 1, 0.0f);
@@ -880,7 +880,7 @@ LegoU32 __fastcall UpdateBonusEndPause(BonusGameManager* p_manager, void*, LegoF
 {
 	p_manager->m_timer = p_elapsed + p_manager->m_timer;
 	if (p_manager->m_timer < 5.0f) {
-		SetSelectionGridTextVisible(p_manager->m_message, NULL, (LegoS32) (p_manager->m_timer * 3.0f) & 1);
+		p_manager->m_message->SetSelectionGridTextVisible((LegoS32) (p_manager->m_timer * 3.0f) & 1);
 		return 1;
 	}
 	p_manager->m_eventList = NULL;
@@ -908,7 +908,7 @@ LegoU32 __fastcall UpdateBonusEndPause(BonusGameManager* p_manager, void*, LegoF
 		EnterSecondaryManagerMode(g_gameController.m_secondaryManager, NULL, 0x29);
 		p_manager->m_state = BonusGameManager::e_stateResults;
 	}
-	SetSelectionGridTextVisible(p_manager->m_message, NULL, 0);
+	p_manager->m_message->SetSelectionGridTextVisible(0);
 	return 1;
 }
 

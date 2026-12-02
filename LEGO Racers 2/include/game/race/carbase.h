@@ -26,6 +26,9 @@ DECOMP_SIZE_ASSERT(CarBaseTemplate, 0x104);
 // GetCarSteering, GetCarDrive and GetCarBrake, and report their ground
 // contact in m_wheelContacts. LegoCar derives from it.
 struct CarBase : GameObject {
+	LegoFloat GetCarSteering(LegoFloat p_scale);
+	LegoFloat GetCarDrive(LegoFloat p_scale, LegoFloat p_wheelSpin);
+	LegoFloat GetCarBrake(LegoFloat p_scale);
 	LegoBool32 PollCarHornButton();
 	PhysicalLifecycleState m_physical;   // 0x058
 	undefined m_unk0x180[0x18c - 0x180]; // 0x180, the model base
@@ -63,9 +66,6 @@ extern const PhysicalLifecycleDispatch g_carBaseLifecycleDispatch;
 
 void __fastcall InitializeCarBase(GameObject* p_object, void*);
 LegoU32 __fastcall UpdateCarBaseControls(GameObject* p_object, void*, LegoFloat p_step);
-LegoFloat __fastcall GetCarDrive(CarBase* p_car, void*, LegoFloat p_scale, LegoFloat p_wheelSpin);
-LegoFloat __fastcall GetCarSteering(CarBase* p_car, void*, LegoFloat p_scale);
-LegoFloat __fastcall GetCarBrake(CarBase* p_car, void*, LegoFloat p_scale);
 void __fastcall ClearCarMotion(PhysicalLifecycleState* p_state, void*);
 
 #endif // LR2_CARBASE_H

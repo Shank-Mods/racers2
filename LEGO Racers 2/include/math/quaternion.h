@@ -10,6 +10,7 @@ class Vector3;
 
 class Quaternion {
 public:
+	void SetQuaternionFromTwoVectors(const Vector3* p_from, const Vector3* p_to);
 	LegoFloat m_x; // 0x00
 	LegoFloat m_y; // 0x04
 	LegoFloat m_z; // 0x08

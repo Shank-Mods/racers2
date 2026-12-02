@@ -16,11 +16,6 @@
 
 // These controller startup routines are recovered at their callers and remain
 // separate helpers until their full bodies and dependencies are closed.
-void __fastcall PrepareControllerSelection(GameController*, void*);
-void __fastcall ResetControllerSelection(GameController*, void*);
-void __fastcall PrepareFoyerControllerScene(GameController*, void*);
-void __fastcall PrepareControllerSceneChildren(GameController*, void*);
-void __fastcall PrepareSelectedGameModeScene(GameController*, void*);
 void __fastcall PrepareSecondarySessionPlayers(GameObject*, void*);
 void ApplicationNoOp();
 
@@ -135,7 +130,7 @@ LegoU32 GameController::Update(LegoU32 p_elapsed)
 		}
 
 		m_stateStarted = 0;
-		PrepareControllerSelection(this, NULL);
+		this->PrepareControllerSelection();
 		SecondaryManagerModeState* modeState = (SecondaryManagerModeState*) secondary->m_unk0x17c;
 		LegoU32 culling = (modeState->m_flags >> 11) & 1;
 		const RendererMainDispatch* rendererDispatch = (const RendererMainDispatch*) g_displayRenderer->m_vtable;
@@ -148,7 +143,7 @@ LegoU32 GameController::Update(LegoU32 p_elapsed)
 		if (((SecondaryManager*) m_secondaryManager)->PrepareSplash(1) == FALSE) {
 			return 1;
 		}
-		ResetControllerSelection(this, NULL);
+		this->ResetControllerSelection();
 		if (m_requestedState >= 0 && m_requestedState < 5) {
 			GetGameControllerSession()->m_selectedMode = m_requestedState;
 			m_requestedState = -1;
@@ -166,9 +161,9 @@ LegoU32 GameController::Update(LegoU32 p_elapsed)
 		if (m_stateStarted != 0) {
 			return 1;
 		}
-		PrepareFoyerControllerScene(this, NULL);
+		this->PrepareFoyerControllerScene();
 		ResetControllerSimulationScheduler();
-		PrepareControllerSceneChildren(&g_gameController, NULL);
+		g_gameController.PrepareControllerSceneChildren();
 		StartFoyerManager(m_foyerManager, NULL);
 		break;
 
@@ -194,7 +189,7 @@ LegoU32 GameController::Update(LegoU32 p_elapsed)
 		if (m_stateStarted != 0) {
 			return 1;
 		}
-		PrepareSelectedGameModeScene(this, NULL);
+		this->PrepareSelectedGameModeScene();
 		if (*(LegoU32*) ((LegoU8*) m_networkApp + 0x5c) == 3) {
 			((ControllerStateObject*) m_raceManager)->m_state = 0;
 		}
@@ -205,7 +200,7 @@ LegoU32 GameController::Update(LegoU32 p_elapsed)
 		if (m_stateStarted != 0) {
 			return 1;
 		}
-		PrepareSelectedGameModeScene(this, NULL);
+		this->PrepareSelectedGameModeScene();
 		ResetControllerSimulationScheduler();
 		if (*(LegoU32*) ((LegoU8*) m_networkApp + 0x5c) == 3) {
 			((ControllerStateObject*) m_battleManager)->m_state = 0;
@@ -216,7 +211,7 @@ LegoU32 GameController::Update(LegoU32 p_elapsed)
 		if (m_stateStarted != 0) {
 			return 1;
 		}
-		PrepareSelectedGameModeScene(this, NULL);
+		this->PrepareSelectedGameModeScene();
 		ResetControllerSimulationScheduler();
 		((ControllerTrackDispatch*) ((GameObject*) m_bonusGameManager)->m_vtable)
 			->m_selectTrack((GameObject*) m_bonusGameManager, NULL, GetGameControllerSession()->m_track - 1);

@@ -53,8 +53,7 @@ struct EffectFlareRequest {
 };
 
 LegoS32 __fastcall AddEffectFlare(EffectFlares* p_flares, void*, const EffectFlareRequest* p_request); // 477170
-void __fastcall RemoveEffectFlare(EffectFlares* p_flares, void*, LegoS32 p_index);                    // 477350
-void __fastcall ReleaseCharacterVisualModelBinding(GameObjectModelBinding*, void*, LegoU32, LegoU32, LegoU32);
+                    // 477350
 void __fastcall WakeWeaponCollision(GameObject*, void*); // 481460, weaponclasses.cpp: attaches the collision proxy
 void* __fastcall SelectPauseTargetData(GameObject*, void*, LegoU32 p_mode); // 44a520, the racer's control edges
 
@@ -85,9 +84,9 @@ static void SpawnBloodhoundExplosion(WeaponBloodhound* p_weapon)
 // (0..1): every colour byte is multiplied by the rounded brightness * 255
 // and divided by 256. The original colour is the word at entry +0x14.
 // STUB: LEGORACERS2 0x004773a0
-void __fastcall SetEffectFlareBrightness(EffectFlares* p_flares, void*, LegoS32 p_index, LegoFloat p_brightness)
+void EffectFlares::SetEffectFlareBrightness(LegoS32 p_index, LegoFloat p_brightness)
 {
-	EffectFlares::Entry* entry = &p_flares->m_entries[p_index];
+	EffectFlares::Entry* entry = &m_entries[p_index];
 	LegoU32 color;
 	memcpy(&color, entry->m_unk0x14, sizeof(color));
 	LegoS32 level = RoundWeaponFloat(p_brightness * 255.0f);
@@ -109,7 +108,7 @@ LegoFloat __fastcall GetWeaponBloodhoundSlot0x54Value(GameObject*, void*)
 void __fastcall RemoveWeaponBloodhound(GameObject* p_object, void*)
 {
 	WeaponBloodhound* weapon = (WeaponBloodhound*) p_object;
-	ReleaseCharacterVisualModelBinding((GameObjectModelBinding*) weapon->m_unk0x48, NULL, 0, 0, 1);
+	((GameObjectModelBinding*) weapon->m_unk0x48)->ReleaseCharacterVisualModelBinding(0, 0, 1);
 	CarDisplayModelRemove(weapon, NULL);
 	AudioService* audio = GetAudioService(1);
 	for (LegoS32 sound = 2; sound >= 0; sound--) {
@@ -178,7 +177,7 @@ void __fastcall FireWeaponBloodhound(GameObject* p_object, void*)
 	request.m_kind = 0;
 	weapon->m_flare = AddEffectFlare(flares, NULL, &request);
 	if (weapon->m_flare != -1) {
-		SetEffectFlareBrightness(flares, NULL, weapon->m_flare, 0.0f);
+		flares->SetEffectFlareBrightness(weapon->m_flare, 0.0f);
 	}
 	PlayBloodhoundSound(weapon->m_sounds[0]);
 	PlayBloodhoundSound(weapon->m_sounds[1]);
@@ -197,7 +196,7 @@ void __fastcall StopWeaponBloodhound(GameObject* p_object, void*)
 	AudioSourceRecord* fly = weapon->m_sounds[1];
 	DecompThiscallVoid(&fly->m_vtable->m_clearSourceFlag, fly);
 	if (weapon->m_flare != -1) {
-		RemoveEffectFlare(GetBloodhoundFlares(), NULL, weapon->m_flare);
+		(GetBloodhoundFlares())->RemoveEffectFlare(weapon->m_flare);
 		weapon->m_flare = -1;
 	}
 	weapon->m_target = NULL;
@@ -454,7 +453,7 @@ void __fastcall DrawWeaponBloodhound(GameObject* p_object, void*)
 	memcpy(orientation, binding->m_rotation, sizeof(orientation));
 	LegoU32 color = ScaleWeaponColor(g_bloodhoundBurstColor, RoundWeaponFloat(weapon->m_burstLevel * 255.0f));
 	if (weapon->m_flare != -1) {
-		SetEffectFlareBrightness(GetBloodhoundFlares(), NULL, weapon->m_flare, weapon->m_burstLevel);
+		(GetBloodhoundFlares())->SetEffectFlareBrightness(weapon->m_flare, weapon->m_burstLevel);
 	}
 
 	if (weapon->m_volume > 0.0f) {
@@ -692,7 +691,12 @@ void __fastcall SteerBloodhound(WeaponBloodhound* p_weapon, void*, const Vector3
 // BLOODHOUND". Contacts with groups 1..0x3ff are ignored.
 // Retail 0x00483460. Not annotated: the address is missing from the tracked function
 // inventory (see docs/fork-notes.md).
-void __fastcall WeaponBloodhoundLifecycleContact(PhysicalLifecycleState* p_state, void*, CollisionContact* p_contact, LegoU32)
+void __fastcall WeaponBloodhoundLifecycleContact(
+	PhysicalLifecycleState* p_state,
+	void*,
+	CollisionContact* p_contact,
+	LegoU32
+)
 {
 	typedef LegoU32(__fastcall * GetGroup)(GameLifecycleComponent*, void*);
 	WeaponBloodhound* weapon = (WeaponBloodhound*) GetStateObject(p_state);

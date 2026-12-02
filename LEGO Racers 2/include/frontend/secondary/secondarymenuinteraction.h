@@ -11,6 +11,4 @@ LegoU32 __fastcall UpdateSecondaryMenuManager(
 	SecondaryManagerMediaState*
 );
 void __fastcall ReleaseSecondaryObject8c(void*, void*);
-void __fastcall MergeSecondaryMediaSlot(SecondaryManagerMediaSlot*, void*, const SecondaryManagerMediaSlot*);
-void __fastcall ResetMenuSelectionWidgets(MenuManager*, void*, LegoU32);
 #endif

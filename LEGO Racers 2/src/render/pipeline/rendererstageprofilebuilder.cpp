@@ -142,8 +142,8 @@ LegoU32 BuildThreeStageProfile(RendererTextureStageManager* p_manager, RendererS
 	AddStageRecords(p_manager, group, 0, g_profile3Primary, 9);
 	AddStageRecords(p_manager, group, 1, g_profile3Secondary, 5);
 	AddStageRecords(p_manager, group, 2, g_profile3Tertiary, 1);
-	SetTextureStageProfileValue((TextureStageProfileIndexMapView*) &group->m_records[0], NULL, 0, 0);
-	SetTextureStageProfileValue((TextureStageProfileIndexMapView*) &group->m_records[1], NULL, 1, 0);
+	((TextureStageProfileIndexMapView*) &group->m_records[0])->SetTextureStageProfileValue(0, 0);
+	((TextureStageProfileIndexMapView*) &group->m_records[1])->SetTextureStageProfileValue(1, 0);
 	group->m_records[2].m_unk0x2c = 0;
 	return ApplyBuiltStagePlan(p_manager, group, p_request, 1);
 }

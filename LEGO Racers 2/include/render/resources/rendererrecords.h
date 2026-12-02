@@ -10,6 +10,7 @@
 class BitmapImage;
 
 struct RendererTextureRecord {
+	LegoBool32 LoadMipSidecar(const LegoChar* p_path, BitmapImage* p_image);
 	void UpdateFormat(BitmapImage* p_image, LegoU32 p_deviceMemory);
 	void* m_vtable;
 	LegoS16 m_resourceId;
@@ -67,6 +68,7 @@ struct RendererAuxiliaryResourceRecord;
 typedef void(__cdecl* RendererAuxiliaryResourceCallback)(RendererAuxiliaryResourceRecord*, LegoU32);
 
 struct RendererAuxiliaryResourceRecord {
+	LegoBool32 ClearAuxiliaryResourceCallback(RendererAuxiliaryResourceCallback p_callback);
 	RendererAuxiliaryResourceRecord* InitializeHeader();
 	void CopyToDeviceMaterial(D3DMATERIAL8* p_material) const;
 	LegoFloat m_color0[4];
@@ -148,6 +150,7 @@ DECOMP_STATIC_ASSERT(offsetof(RendererResourceCacheEntry, m_elapsedTicks) == 0x1
 DECOMP_STATIC_ASSERT(offsetof(RendererResourceCacheEntry, m_totalDuration) == 0x190);
 
 struct RendererDefaultSlot {
+	RendererDefaultSlot* CopyTextureStageDefaultSlot(const RendererDefaultSlot* p_source);
 	LegoU32 m_value;
 	LegoU16 m_mask;
 	LegoU8 m_kind;
@@ -159,6 +162,7 @@ DECOMP_SIZE_ASSERT(RendererDefaultSlot, 0x08);
 // A plain defaults record initialized by the renderer constructor at +0x28740.
 // Only its written fields and the four 8-byte default slots are modeled.
 struct RendererDefaultRecord {
+	void RemoveStageFromOperationPlan(LegoU32 p_stage);
 	LegoU32 m_unk0x00;
 	LegoU16 m_unk0x04;
 	LegoU8 m_unk0x06;

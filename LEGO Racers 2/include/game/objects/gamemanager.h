@@ -32,6 +32,8 @@ struct GameLifecycleDispatchView {
 extern LegoU32 g_gameObjectInitializationValue;
 
 struct GameLifecycleComponent {
+	void ClearLifecycleParent(LegoU32 p_flag);
+	void SetLifecycleParent(GameLifecycleComponent* p_parent, LegoU32 p_flag);
 	const GameLifecycleDispatchView* m_vtable;
 	GameObject* m_owner;              // 0x04
 	CollisionProxy* m_collisionProxy; // 0x08

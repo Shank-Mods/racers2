@@ -220,7 +220,6 @@ inline void BeginEffectSpriteBatch(const RendererMainDispatch* p_renderer, void*
 	);
 }
 
-void __fastcall RemoveEffectCameraShake(EffectUnk0x684* p_shakes, void*, LegoS32 p_index);
 
 // Random offset in -p_range..p_range from the game's second float stream.
 static LegoFloat EffectCameraShakeJitter(LegoFloat p_range)
@@ -242,7 +241,7 @@ void __fastcall UpdateEffectUnk0x684(void* p_object, void*, LegoU32 p_elapsed)
 	for (index = 0; index < shakes->m_count; index++) {
 		shakes->m_shakes[index].m_timeLeft -= elapsed;
 		if (shakes->m_shakes[index].m_timeLeft < 0.0f) {
-			RemoveEffectCameraShake(shakes, NULL, index);
+			shakes->RemoveEffectCameraShake(index);
 			index--;
 		}
 	}
@@ -344,14 +343,11 @@ void __fastcall UpdateEffectUnk0x684(void* p_object, void*, LegoU32 p_elapsed)
 	}
 }
 
-EffectCameraShake* __fastcall AllocateEffectCameraShake(EffectUnk0x684* p_shakes, void*);
 
 // Fills a new shake: the strength starts at p_strength and the time left at
 // p_duration, with no offset yet.
 // STUB: LEGORACERS2 0x00470000
-void __fastcall AddEffectCameraShake(
-	EffectUnk0x684* p_shakes,
-	void*,
+void EffectUnk0x684::AddEffectCameraShake(
 	LegoS32 p_kind,
 	const Vector3* p_position,
 	LegoFloat p_duration,
@@ -360,7 +356,7 @@ void __fastcall AddEffectCameraShake(
 	LegoU32 p_unk0x30
 )
 {
-	EffectCameraShake* shake = AllocateEffectCameraShake(p_shakes, NULL);
+	EffectCameraShake* shake = AllocateEffectCameraShake();
 	if (shake == NULL) {
 		return;
 	}
@@ -381,20 +377,20 @@ void __fastcall AddEffectCameraShake(
 
 // The next free shake, or NULL when all 32 are in use.
 // FUNCTION: LEGORACERS2 0x00470090
-EffectCameraShake* __fastcall AllocateEffectCameraShake(EffectUnk0x684* p_shakes, void*)
+EffectCameraShake* EffectUnk0x684::AllocateEffectCameraShake()
 {
-	if (p_shakes->m_count == 32) {
+	if (m_count == 32) {
 		return NULL;
 	}
-	return &p_shakes->m_shakes[p_shakes->m_count++];
+	return &m_shakes[m_count++];
 }
 
 // Removes shake p_index by moving the last shake into its place.
 // FUNCTION: LEGORACERS2 0x004700b0
-void __fastcall RemoveEffectCameraShake(EffectUnk0x684* p_shakes, void*, LegoS32 p_index)
+void EffectUnk0x684::RemoveEffectCameraShake(LegoS32 p_index)
 {
-	p_shakes->m_count--;
-	p_shakes->m_shakes[p_index] = p_shakes->m_shakes[p_shakes->m_count];
+	m_count--;
+	m_shakes[p_index] = m_shakes[m_count];
 }
 
 void __fastcall EffectSmokeInitialize(void* p_object, void*)

@@ -14,15 +14,6 @@
 // the system's vertex buffer at the trail's quad. The texture runs along the
 // trail at four repeats per width for skid marks and furrows, one for ice.
 
-LegoBool32 __fastcall WriteSkidQuad(SkidQuadVertices* p_quad, void*, RendererDrawPacketView* p_batch);
-LegoBool32 __fastcall ComputeSkidSegment(
-	EffectSkidmarkQuad* p_trail,
-	void*,
-	const Vector3* p_position,
-	const Vector3* p_normal,
-	Vector3* p_side,
-	Vector3* p_step
-);
 LegoBool32 __fastcall ExtendSkidTrail(
 	EffectSkidmarkQuad* p_trail,
 	void*,
@@ -32,23 +23,20 @@ LegoBool32 __fastcall ExtendSkidTrail(
 	const LegoU32* p_color,
 	EffectSkidmarks* p_marks
 );
-void __fastcall ResetSkidTrail(EffectSkidmarkQuad* p_trail, void*);
-LegoS32 __fastcall GetSkidQuadCount(EffectSkidmarks* p_marks, void*);
-LegoFloat __fastcall GetSkidTextureScale(EffectSkidmarks* p_marks, void*);
 static LegoS32 __fastcall NextSkidQuad(EffectSkidmarks* p_marks, void*);
 
 // Writes one quad's four vertices; a quad without length is skipped.
 // STUB: LEGORACERS2 0x00479bc0
-LegoBool32 __fastcall WriteSkidQuad(SkidQuadVertices* p_quad, void*, RendererDrawPacketView* p_batch)
+LegoBool32 SkidQuadVertices::WriteSkidQuad(RendererDrawPacketView* p_batch)
 {
-	LegoFloat dx = p_quad->m_positions[3].m_x - p_quad->m_positions[0].m_x;
-	LegoFloat dy = p_quad->m_positions[3].m_y - p_quad->m_positions[0].m_y;
-	LegoFloat dz = p_quad->m_positions[3].m_z - p_quad->m_positions[0].m_z;
+	LegoFloat dx = m_positions[3].m_x - m_positions[0].m_x;
+	LegoFloat dy = m_positions[3].m_y - m_positions[0].m_y;
+	LegoFloat dz = m_positions[3].m_z - m_positions[0].m_z;
 	if (dz * dz + dy * dy + dx * dx < 0.0001f) {
 		return FALSE;
 	}
 	RendererVertexBuffer* vertices = p_batch->m_vertices;
-	LegoS32 first = p_quad->m_quad << 2;
+	LegoS32 first = m_quad << 2;
 	const RendererVertexBufferDispatch* dispatch = (const RendererVertexBufferDispatch*) vertices->m_vtable;
 	if (DecompThiscall(&dispatch->m_lock, vertices, first, 4, 1, 0) == 0) {
 		return FALSE;
@@ -57,15 +45,15 @@ LegoBool32 __fastcall WriteSkidQuad(SkidQuadVertices* p_quad, void*, RendererDra
 	DecompThiscallVoid(&dispatch->m_setCursor, vertices, first);
 	for (LegoS32 corner = 0; corner < 4; corner++) {
 		dispatch = (const RendererVertexBufferDispatch*) vertices->m_vtable;
-		DecompThiscallVoid(&dispatch->m_setCurrentPosition, vertices, &p_quad->m_positions[corner]);
+		DecompThiscallVoid(&dispatch->m_setCurrentPosition, vertices, &m_positions[corner]);
 		dispatch = (const RendererVertexBufferDispatch*) vertices->m_vtable;
-		DecompThiscallVoid(&dispatch->m_setCurrentColor, vertices, &p_quad->m_colors[corner]);
+		DecompThiscallVoid(&dispatch->m_setCurrentColor, vertices, &m_colors[corner]);
 		dispatch = (const RendererVertexBufferDispatch*) vertices->m_vtable;
 		DecompThiscallVoid(
 			&dispatch->m_setCurrentTextureCoordinate,
 			vertices,
 			0,
-			(RendererTextureCoordinate*) p_quad->m_uv[corner]
+			(RendererTextureCoordinate*) m_uv[corner]
 		);
 		dispatch = (const RendererVertexBufferDispatch*) vertices->m_vtable;
 		DecompThiscallVoid(&dispatch->m_advanceCursor, vertices);
@@ -79,9 +67,7 @@ LegoBool32 __fastcall WriteSkidQuad(SkidQuadVertices* p_quad, void*, RendererDra
 // vector across it; fails on a step parallel to the normal. A trail's first
 // segment also sets its first edge.
 // STUB: LEGORACERS2 0x00479ca0
-LegoBool32 __fastcall ComputeSkidSegment(
-	EffectSkidmarkQuad* p_trail,
-	void*,
+LegoBool32 EffectSkidmarkQuad::ComputeSkidSegment(
 	const Vector3* p_position,
 	const Vector3* p_normal,
 	Vector3* p_side,
@@ -89,9 +75,9 @@ LegoBool32 __fastcall ComputeSkidSegment(
 )
 {
 	*p_step = *p_position;
-	p_step->m_x -= p_trail->m_center.m_x;
-	p_step->m_y -= p_trail->m_center.m_y;
-	p_step->m_z -= p_trail->m_center.m_z;
+	p_step->m_x -= m_center.m_x;
+	p_step->m_y -= m_center.m_y;
+	p_step->m_z -= m_center.m_z;
 	LegoFloat sideX = p_normal->m_z * p_step->m_y - p_step->m_z * p_normal->m_y;
 	LegoFloat sideY = p_step->m_z * p_normal->m_x - p_normal->m_z * p_step->m_x;
 	p_side->m_x = sideX;
@@ -107,25 +93,25 @@ LegoBool32 __fastcall ComputeSkidSegment(
 	sideY = inverse * sideY;
 	p_side->m_y = sideY;
 	p_side->m_z = inverse * p_side->m_z;
-	LegoFloat half = p_trail->m_width * 0.5f;
+	LegoFloat half = m_width * 0.5f;
 	p_side->m_x = sideX * half;
 	p_side->m_y = sideY * half;
 	p_side->m_z = p_side->m_z * half;
-	if (p_trail->m_side.m_x * p_trail->m_side.m_x + p_trail->m_side.m_y * p_trail->m_side.m_y +
-			p_trail->m_side.m_z * p_trail->m_side.m_z <
+	if (m_side.m_x * m_side.m_x + m_side.m_y * m_side.m_y +
+			m_side.m_z * m_side.m_z <
 		0.00001f) {
-		p_trail->m_left = p_trail->m_center;
-		p_trail->m_right = p_trail->m_center;
-		p_trail->m_left.m_x -= p_side->m_x;
-		p_trail->m_left.m_y -= p_side->m_y;
-		p_trail->m_left.m_z -= p_side->m_z;
-		p_trail->m_right.m_x += p_side->m_x;
-		p_trail->m_right.m_y += p_side->m_y;
-		p_trail->m_right.m_z += p_side->m_z;
+		m_left = m_center;
+		m_right = m_center;
+		m_left.m_x -= p_side->m_x;
+		m_left.m_y -= p_side->m_y;
+		m_left.m_z -= p_side->m_z;
+		m_right.m_x += p_side->m_x;
+		m_right.m_y += p_side->m_y;
+		m_right.m_z += p_side->m_z;
 	}
-	p_trail->m_center = *p_position;
-	p_trail->m_side = *p_side;
-	p_trail->m_step = *p_step;
+	m_center = *p_position;
+	m_side = *p_side;
+	m_step = *p_step;
 	return TRUE;
 }
 
@@ -173,11 +159,11 @@ LegoBool32 __fastcall ExtendSkidTrail(
 	Vector3 step;
 	Vector3 side;
 	p_quad->m_quad = p_trail->m_quad;
-	if (!ComputeSkidSegment(p_trail, NULL, p_position, p_normal, &side, &step)) {
+	if (!p_trail->ComputeSkidSegment(p_position, p_normal, &side, &step)) {
 		return FALSE;
 	}
 	LegoFloat distanceSquared = step.m_y * step.m_y + step.m_z * step.m_z + step.m_x * step.m_x;
-	LegoFloat scale = GetSkidTextureScale(p_marks, NULL);
+	LegoFloat scale = p_marks->GetSkidTextureScale();
 	LegoFloat distance = (LegoFloat) sqrt(distanceSquared);
 	LegoFloat textureV = scale * (distance / p_trail->m_width) + p_trail->m_textureV;
 	p_quad->m_positions[0] = p_trail->m_left;
@@ -215,27 +201,27 @@ LegoBool32 __fastcall ExtendSkidTrail(
 }
 
 // STUB: LEGORACERS2 0x0047a200
-void __fastcall ResetSkidTrail(EffectSkidmarkQuad* p_trail, void*)
+void EffectSkidmarkQuad::ResetSkidTrail()
 {
-	p_trail->m_left.m_x = 0.0f;
-	p_trail->m_left.m_y = 0.0f;
-	p_trail->m_left.m_z = 0.0f;
-	p_trail->m_right.m_x = 0.0f;
-	p_trail->m_right.m_y = 0.0f;
-	p_trail->m_right.m_z = 0.0f;
-	p_trail->m_width = 0.0f;
-	p_trail->m_center.m_x = 0.0f;
-	p_trail->m_center.m_y = 0.0f;
-	p_trail->m_center.m_z = 0.0f;
-	p_trail->m_active = 0;
-	p_trail->m_quad = 0;
-	p_trail->m_side.m_x = 0.0f;
-	p_trail->m_side.m_y = 0.0f;
-	p_trail->m_side.m_z = 0.0f;
-	p_trail->m_step.m_x = 0.0f;
-	p_trail->m_step.m_y = 0.0f;
-	p_trail->m_step.m_z = 0.0f;
-	p_trail->m_color = 0;
+	m_left.m_x = 0.0f;
+	m_left.m_y = 0.0f;
+	m_left.m_z = 0.0f;
+	m_right.m_x = 0.0f;
+	m_right.m_y = 0.0f;
+	m_right.m_z = 0.0f;
+	m_width = 0.0f;
+	m_center.m_x = 0.0f;
+	m_center.m_y = 0.0f;
+	m_center.m_z = 0.0f;
+	m_active = 0;
+	m_quad = 0;
+	m_side.m_x = 0.0f;
+	m_side.m_y = 0.0f;
+	m_side.m_z = 0.0f;
+	m_step.m_x = 0.0f;
+	m_step.m_y = 0.0f;
+	m_step.m_z = 0.0f;
+	m_color = 0;
 }
 
 // The quads wrap around the system's buffer (m_quadMask + 1 quads).
@@ -249,47 +235,43 @@ static LegoS32 __fastcall NextSkidQuad(EffectSkidmarks* p_marks, void*)
 }
 
 // STUB: LEGORACERS2 0x0047a780
-LegoS32 __fastcall StartSkidmark(
-	EffectSkidmarks* p_marks,
-	void*,
+LegoS32 EffectSkidmarks::StartSkidmark(
 	LegoFloat p_width,
 	const Vector3* p_position,
 	const Vector3* p_normal,
 	const LegoU32* p_color
 )
 {
-	LegoS32 count = p_marks->m_unk0x08;
+	LegoS32 count = m_unk0x08;
 	LegoS32 index;
 	for (index = 0; index < count; index++) {
-		if (p_marks->m_quads[index].m_active == 0) {
-			StartSkidTrail(&p_marks->m_quads[index], NULL, p_width, p_position, p_normal, p_color, p_marks);
+		if (m_quads[index].m_active == 0) {
+			StartSkidTrail(&m_quads[index], NULL, p_width, p_position, p_normal, p_color, this);
 			return index;
 		}
 	}
-	if (count >= p_marks->m_unk0x14) {
+	if (count >= m_unk0x14) {
 		return -1;
 	}
-	StartSkidTrail(&p_marks->m_quads[count], NULL, p_width, p_position, p_normal, p_color, p_marks);
-	p_marks->m_unk0x08++;
+	StartSkidTrail(&m_quads[count], NULL, p_width, p_position, p_normal, p_color, this);
+	m_unk0x08++;
 	return count;
 }
 
 // The number of quads written so far, at most the buffer's size.
 // FUNCTION: LEGORACERS2 0x0047a810
-LegoS32 __fastcall GetSkidQuadCount(EffectSkidmarks* p_marks, void*)
+LegoS32 EffectSkidmarks::GetSkidQuadCount()
 {
-	LegoS32 count = (LegoS32) p_marks->m_unk0x0c;
-	if (count > p_marks->m_maxQuads) {
-		count = p_marks->m_maxQuads;
+	LegoS32 count = (LegoS32) m_unk0x0c;
+	if (count > m_maxQuads) {
+		count = m_maxQuads;
 	}
 	return count;
 }
 
 // Skipped below renderer detail level 6.
 // STUB: LEGORACERS2 0x0047a820
-void __fastcall ContinueSkidmark(
-	EffectSkidmarks* p_marks,
-	void*,
+void EffectSkidmarks::ContinueSkidmark(
 	LegoS32 p_handle,
 	const Vector3* p_position,
 	const Vector3* p_normal,
@@ -303,30 +285,30 @@ void __fastcall ContinueSkidmark(
 		return;
 	}
 	SkidQuadVertices quad;
-	if (!ExtendSkidTrail(&p_marks->m_quads[p_handle], NULL, &quad, p_position, p_normal, p_color, p_marks)) {
+	if (!ExtendSkidTrail(&m_quads[p_handle], NULL, &quad, p_position, p_normal, p_color, this)) {
 		return;
 	}
-	if (!WriteSkidQuad(&quad, NULL, p_marks->m_batch)) {
+	if (!quad.WriteSkidQuad(m_batch)) {
 		return;
 	}
-	LegoS32 count = GetSkidQuadCount(p_marks, NULL);
-	p_marks->m_batch->m_primitiveCount = (LegoU16) (count * 2);
-	p_marks->m_batch->m_vertexCount = (LegoU16) (count * 4);
+	LegoS32 count = this->GetSkidQuadCount();
+	m_batch->m_primitiveCount = (LegoU16) (count * 2);
+	m_batch->m_vertexCount = (LegoU16) (count * 4);
 }
 
 // STUB: LEGORACERS2 0x0047a8a0
-void __fastcall EndSkidmark(EffectSkidmarks* p_marks, void*, LegoS32* p_handle)
+void EffectSkidmarks::EndSkidmark(LegoS32* p_handle)
 {
 	if (*p_handle >= 0) {
-		ResetSkidTrail(&p_marks->m_quads[*p_handle], NULL);
+		(&m_quads[*p_handle])->ResetSkidTrail();
 		*p_handle = -1;
 	}
 }
 
 // STUB: LEGORACERS2 0x0047a990
-LegoFloat __fastcall GetSkidTextureScale(EffectSkidmarks* p_marks, void*)
+LegoFloat EffectSkidmarks::GetSkidTextureScale()
 {
-	switch (p_marks->m_kind) {
+	switch (m_kind) {
 	case 0:
 	case 1:
 		return 4.0f;

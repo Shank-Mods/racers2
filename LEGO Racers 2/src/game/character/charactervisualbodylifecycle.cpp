@@ -40,7 +40,6 @@ static LegoU32 __fastcall RegisterCharacterBodyContact(PhysicalLifecycleState*, 
 static void __fastcall ForwardCharacterBodyEvent(GameObject*, void*, const CharBuffer24*, LegoU32*);
 static LegoU32 __fastcall GetCharacterVisualBodyObjectSize(GameObject*, void*);
 static LegoU32 __fastcall ApplyCharacterBodyLifecycleForces(PhysicalLifecycleState*, void*);
-void __fastcall BeginCharacterShieldEffect(CharacterVisual*, void*, LegoFloat);
 
 // Retail ABI function-pointer table: 0x00531b40.
 #define CHARACTER_BODY_CALLBACK(p_function) ((void(__cdecl*)())(p_function))
@@ -165,9 +164,9 @@ static LegoU32 __fastcall ApplyCharacterBodyLifecycleForces(PhysicalLifecycleSta
 }
 
 // STUB: LEGORACERS2 0x004403a0
-LegoFloat __fastcall GetCharacterCollisionSpeed(const Vector3* p_velocity, void*)
+LegoFloat Vector3::GetCharacterCollisionSpeed() const
 {
-	return (LegoFloat) sqrt(p_velocity->Dot(p_velocity));
+	return (LegoFloat) sqrt(Dot(this));
 }
 
 // FUNCTION: LEGORACERS2 0x004403d0
@@ -238,7 +237,7 @@ static void __fastcall HandleCharacterBodyImpact(PhysicalLifecycleState* p_state
 		NULL,
 		NULL,
 		&position,
-		GetCharacterCollisionSpeed(&p_contact->m_relativeVelocity, NULL),
+		p_contact->m_relativeVelocity.GetCharacterCollisionSpeed(),
 		color,
 		material.m_values.m_z
 	);
@@ -246,7 +245,7 @@ static void __fastcall HandleCharacterBodyImpact(PhysicalLifecycleState* p_state
 	if (visual != NULL) {
 		if (second->GetTransformDispatch()->m_isActive(second, NULL, 0) &&
 			p_contact->m_normal.Dot(&p_contact->m_relativeVelocity) < -10.0f) {
-			BeginCharacterShieldEffect(visual, NULL, 5.0f);
+			visual->BeginCharacterShieldEffect(5.0f);
 		}
 		if (p_contact->m_point.m_y < -0.4f) {
 			position = p_contact->m_point;

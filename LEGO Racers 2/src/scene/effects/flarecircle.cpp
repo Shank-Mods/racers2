@@ -47,7 +47,6 @@ struct EffectFlareRequest {
 DECOMP_SIZE_ASSERT(EffectFlareRequest, 0x1c);
 
 LegoS32 __fastcall AddEffectFlare(EffectFlares* p_flares, void*, const EffectFlareRequest* p_request);
-void __fastcall RemoveEffectFlare(EffectFlares* p_flares, void*, LegoS32 p_index);
 
 void __fastcall InitializeFlareCircle(GameObject* p_object, void*);
 void __fastcall RemoveFlareCircle(GameObject* p_object, void*);
@@ -178,7 +177,7 @@ void __fastcall RemoveFlare(GameObject* p_object, void*)
 	}
 	EffectsManager* effects = (EffectsManager*) g_gameController.m_effectsManager;
 	if (effects != NULL && effects->m_flares != NULL) {
-		RemoveEffectFlare(effects->m_flares, NULL, flare->m_flare);
+		effects->m_flares->RemoveEffectFlare(flare->m_flare);
 	}
 	flare->m_flare = -1;
 }
@@ -260,20 +259,20 @@ void __fastcall RemoveFlareCircle(GameObject* p_object, void*)
 		return;
 	}
 	for (LegoS32 index = 0; index < circle->m_count; index++) {
-		RemoveEffectFlare(((EffectsManager*) g_gameController.m_effectsManager)->m_flares, NULL, circle->m_flares[index]);
+		(((EffectsManager*) g_gameController.m_effectsManager)->m_flares)->RemoveEffectFlare(circle->m_flares[index]);
 		circle->m_flares[index] = -1;
 	}
 }
 
 // EffectFlares::RemoveFlare.
 // FUNCTION: LEGORACERS2 0x00477350
-void __fastcall RemoveEffectFlare(EffectFlares* p_flares, void*, LegoS32 p_index)
+void EffectFlares::RemoveEffectFlare(LegoS32 p_index)
 {
 	if (p_index >= 0 && p_index < 0x100) {
-		EffectFlares::Entry* entry = &p_flares->m_entries[p_index];
+		EffectFlares::Entry* entry = &m_entries[p_index];
 		g_foyerSceneCirclePool.FreeRecord(entry->m_record);
 		entry->m_record = NULL;
-		p_flares->m_count--;
+		m_count--;
 	}
 }
 
@@ -283,7 +282,12 @@ static const LegoChar* __fastcall GetFlareCircleFactoryClassName(GameObjectFacto
 }
 
 // Retail 0x0043c750 (inside the inventory entry at 0x0043c730).
-static GameObject* __fastcall ConstructFlareCircle(GameObjectFactoryEntry*, void*, LegoU32, GameObjectTemplate* p_template)
+static GameObject* __fastcall ConstructFlareCircle(
+	GameObjectFactoryEntry*,
+	void*,
+	LegoU32,
+	GameObjectTemplate* p_template
+)
 {
 	FlareCircle* circle = (FlareCircle*) AllocateHeapMemory(sizeof(FlareCircle));
 	if (circle == NULL) {

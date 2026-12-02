@@ -52,7 +52,7 @@ void __fastcall InitializeControllerSelectionProgress(void* p_storage, void*, Le
 		state->m_velocities[index] = 0.0f;
 	}
 	((ControllerEventRecordTable*) g_gameController.m_unk0x90)->LoadLoadingTextures(state->m_mode);
-	CreateControllerLoadingSprites(state, NULL);
+	state->CreateControllerLoadingSprites();
 }
 
 // FUNCTION: LEGORACERS2 0x004339a0
@@ -87,7 +87,7 @@ void __fastcall UpdateControllerSelectionProgress(void* p_storage, void*, LegoU3
 		}
 		state->m_lastUpdate = time;
 		state->m_elapsed += delta;
-		AdvanceControllerLoadingEqualizer(state, NULL, delta);
+		state->AdvanceControllerLoadingEqualizer(delta);
 		state->UpdateControllerLoadingSprites();
 		const RendererMainDispatch* dispatch = (const RendererMainDispatch*) g_displayRenderer->m_vtable;
 		if (dispatch->m_beginScene(g_displayRenderer, NULL) == 1) {
@@ -104,11 +104,11 @@ void __fastcall UpdateControllerSelectionProgress(void* p_storage, void*, LegoU3
 }
 
 // STUB: LEGORACERS2 0x00433aa0
-void __fastcall AdvanceControllerLoadingEqualizer(ControllerLoadingProgress* p_state, void*, LegoFloat p_delta)
+void ControllerLoadingProgress::AdvanceControllerLoadingEqualizer(LegoFloat p_delta)
 {
 	for (LegoS32 index = 0; index < 5; ++index) {
-		LegoFloat* target = &p_state->m_targets[index];
-		LegoFloat* value = &p_state->m_values[index];
+		LegoFloat* target = &m_targets[index];
+		LegoFloat* value = &m_values[index];
 		if (*value == *target) {
 			LegoFloat distance = NextLoadingRandom() * 0.15f + 0.05f;
 			LegoFloat direction;
@@ -134,9 +134,9 @@ void __fastcall AdvanceControllerLoadingEqualizer(ControllerLoadingProgress* p_s
 				distance -= candidate;
 				*target = 0.0f;
 			}
-			p_state->m_velocities[index] = distance / (NextLoadingRandom() * 0.15f + 0.05f);
+			m_velocities[index] = distance / (NextLoadingRandom() * 0.15f + 0.05f);
 		}
-		LegoFloat step = p_delta * p_state->m_velocities[index];
+		LegoFloat step = p_delta * m_velocities[index];
 		if (fabs(*target - *value) < fabs(step)) {
 			*value = *target;
 		}
@@ -147,7 +147,7 @@ void __fastcall AdvanceControllerLoadingEqualizer(ControllerLoadingProgress* p_s
 }
 
 // STUB: LEGORACERS2 0x00433c50
-void __fastcall CreateControllerLoadingSprites(ControllerLoadingProgress* p_state, void*)
+void ControllerLoadingProgress::CreateControllerLoadingSprites()
 {
 	ControllerEventRecordTable* records = (ControllerEventRecordTable*) g_gameController.m_unk0x90;
 	LegoU32 parameters[21];
@@ -163,7 +163,7 @@ void __fastcall CreateControllerLoadingSprites(ControllerLoadingProgress* p_stat
 	LegoS32 index;
 	for (index = 0; index < 4; ++index) {
 		GlobalOverlaySprite* sprite = g_globalOverlayManager.AllocateSprite(parameters);
-		p_state->m_sprites[index] = sprite;
+		m_sprites[index] = sprite;
 		CopyLoadingTexture(sprite, &records->m_records[270 + index]);
 		LegoFloat position[2] = {(index & 1) * halfSize[0], ((index >> 1) & 1) * halfSize[1]};
 		sprite->SetPosition(position);
@@ -174,7 +174,7 @@ void __fastcall CreateControllerLoadingSprites(ControllerLoadingProgress* p_stat
 	LegoFloat origin[2] = {0.0f, 0.0f};
 	for (index = 0; index < 3; ++index) {
 		GlobalOverlaySprite* sprite = g_globalOverlayManager.AllocateSprite(parameters);
-		p_state->m_sprites[4 + index] = sprite;
+		m_sprites[4 + index] = sprite;
 		CopyLoadingTexture(sprite, &records->m_records[274 + index]);
 		sprite->SetPosition(origin);
 		sprite->SetSize(g_controllerLoadingTuning.m_progressSize);
@@ -182,7 +182,7 @@ void __fastcall CreateControllerLoadingSprites(ControllerLoadingProgress* p_stat
 	}
 	parameters[20] = 8;
 	GlobalOverlaySprite* word = g_globalOverlayManager.AllocateSprite(parameters);
-	p_state->m_sprites[7] = word;
+	m_sprites[7] = word;
 	CopyLoadingTexture(word, &records->m_records[277]);
 	LegoFloat position[2];
 	position[0] =
@@ -197,11 +197,11 @@ void __fastcall CreateControllerLoadingSprites(ControllerLoadingProgress* p_stat
 	for (index = 0; index < 5; ++index) {
 		for (LegoS32 part = 0; part < 2; ++part) {
 			GlobalOverlaySprite* sprite = g_globalOverlayManager.AllocateSprite(parameters);
-			p_state->m_sprites[8 + index * 2 + part] = sprite;
+			m_sprites[8 + index * 2 + part] = sprite;
 			CopyLoadingTexture(sprite, &records->m_records[278 + part]);
 			sprite->SetVisible(1);
 		}
-		UpdateControllerLoadingEqualizerBar(p_state, NULL, index, p_state->m_values[index]);
+		this->UpdateControllerLoadingEqualizerBar(index, m_values[index]);
 	}
 }
 
@@ -219,17 +219,12 @@ void ControllerLoadingProgress::UpdateControllerLoadingSprites()
 	position[0] += size[0];
 	m_sprites[6]->SetPosition(position);
 	for (LegoS32 index = 0; index < 5; ++index) {
-		UpdateControllerLoadingEqualizerBar(this, NULL, index, m_values[index]);
+		this->UpdateControllerLoadingEqualizerBar(index, m_values[index]);
 	}
 }
 
 // STUB: LEGORACERS2 0x00434060
-void __fastcall UpdateControllerLoadingEqualizerBar(
-	ControllerLoadingProgress* p_state,
-	void*,
-	LegoS32 p_index,
-	LegoFloat p_value
-)
+void ControllerLoadingProgress::UpdateControllerLoadingEqualizerBar(LegoS32 p_index, LegoFloat p_value)
 {
 	LegoFloat size[2];
 	size[0] = g_controllerLoadingTuning.m_equalizerSize[0];
@@ -238,12 +233,12 @@ void __fastcall UpdateControllerLoadingEqualizerBar(
 	position[0] = (g_controllerLoadingTuning.m_equalizerSize[0] + 0.01171875f) * p_index +
 				  g_controllerLoadingTuning.m_equalizerOrigin[0];
 	position[1] = g_controllerLoadingTuning.m_equalizerOrigin[1] - size[1];
-	GlobalOverlaySprite* body = p_state->m_sprites[9 + p_index * 2];
+	GlobalOverlaySprite* body = m_sprites[9 + p_index * 2];
 	body->SetPosition(position);
 	body->SetSize(size);
 	LegoFloat capSize[2] = {g_controllerLoadingTuning.m_equalizerSize[0], 0.015625f};
 	position[1] -= capSize[1];
-	GlobalOverlaySprite* cap = p_state->m_sprites[8 + p_index * 2];
+	GlobalOverlaySprite* cap = m_sprites[8 + p_index * 2];
 	cap->SetPosition(position);
 	cap->SetSize(capSize);
 }

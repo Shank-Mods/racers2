@@ -43,7 +43,7 @@ DECOMP_SIZE_ASSERT(BattleManager, 0xc4);
 static LegoU32 __fastcall GetBattleManagerSize(GameObject*, void*);
 static GameObject* __fastcall DestroyBattleManager(GameObject*, void*, LegoU32);
 static LegoU32 __fastcall UpdateBattleManager(GameObject*, void*, LegoU32);
-void __fastcall PrepareControllerSceneChildren(GameController*, void*);                       // 4095b0
+                       // 4095b0
 void __fastcall StopControllerCdTrack(GameController*, void*);                                // 40a3b0
 void __fastcall ReleaseSecondaryObject8c(void*, void*);                                       // 423a00
 void __fastcall InitializeSecondaryMessage(void*, void*, LegoU32, const LegoFloat*, LegoFloat); // 423a30
@@ -144,7 +144,7 @@ static LegoU32 __fastcall UpdateBattleManager(GameObject* p_object, void*, LegoU
 		// Set up: reset the world, freeze the racers at full health, show
 		// "get ready" (0x153) and start the music.
 		GetInitializedSimulationScheduler()->Reset(0);
-		ReinitializeRaceObjects(&g_gameController, NULL);
+		g_gameController.ReinitializeRaceObjects();
 		if (g_gameControllerSession->m_unk0x00 == 2) {
 			g_controllerRecordingService->m_vtable->m_clearOrSetMode(g_controllerRecordingService, NULL, 1);
 		}
@@ -166,7 +166,7 @@ static LegoU32 __fastcall UpdateBattleManager(GameObject* p_object, void*, LegoU
 		}
 		AudioService* audio = GetAudioService(TRUE);
 		audio->m_vtable->m_setMusicEnabled(audio, NULL, 0);
-		PrepareControllerSceneChildren(&g_gameController, NULL);
+		g_gameController.PrepareControllerSceneChildren();
 		manager->m_state = 1;
 		manager->m_elapsed = 0.0f;
 		ShowBattleMessage(0x153, 0.5f);
@@ -219,7 +219,7 @@ static LegoU32 __fastcall UpdateBattleManager(GameObject* p_object, void*, LegoU
 				NetworkAppLayer* network = GetBattleNetwork();
 				if ((network->m_sessionState >= 7 && network->m_sessionState < 10) ||
 					(network->m_discoveryState >= 9 && network->m_discoveryState < 12)) {
-					MarkNetworkRacerFinished(network, NULL, GetBattleRacer(index)->m_networkId);
+					network->MarkNetworkRacerFinished(GetBattleRacer(index)->m_networkId);
 				}
 			}
 			out++;
@@ -252,7 +252,7 @@ static LegoU32 __fastcall UpdateBattleManager(GameObject* p_object, void*, LegoU
 				local = index;
 			}
 		}
-		MarkNetworkRacerFinished(GetBattleNetwork(), NULL, GetBattleRacer(local)->m_networkId);
+		(GetBattleNetwork())->MarkNetworkRacerFinished(GetBattleRacer(local)->m_networkId);
 		if (manager->m_racers[local].m_knockedOut != 0) {
 			ShowBattleMessage(0x211, 0.5f);
 		}
@@ -280,7 +280,7 @@ static LegoU32 __fastcall UpdateBattleManager(GameObject* p_object, void*, LegoU
 		return 1;
 	case 5:
 		// Network: wait until every machine has finished.
-		if (CanEndNetworkRace(GetBattleNetwork(), NULL) == 0) {
+		if ((GetBattleNetwork())->CanEndNetworkRace() == 0) {
 			break;
 		}
 		manager->m_elapsed = 0.0f;
@@ -379,7 +379,7 @@ void BattleManager::EndBattle(LegoU32 p_destroyTrack)
 	m_state = 8;
 	DeactivateAllWeapons(g_gameController.m_weaponsManager, NULL);
 	if (p_destroyTrack != 0) {
-		DestroyTrack(&g_gameController, NULL);
+		g_gameController.DestroyTrack();
 	}
 	StopControllerCdTrack(&g_gameController, NULL);
 }

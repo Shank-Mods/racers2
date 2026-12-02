@@ -7,7 +7,6 @@
 // completion claims; the separate implementation unit fails immediately.
 void __fastcall ProcessNetworkMessages(NetworkAppLayer*, void*, LegoFloat);
 void __fastcall InitializeNetworkLocalPlayer(NetworkAppLayer*, void*);
-LegoBool32 __fastcall PrepareNetworkGame(NetworkAppLayer*, void*, LegoFloat);
 void __fastcall ConfigureNetworkGame(NetworkAppLayer*, void*);
 void __fastcall FinishNetworkGame(NetworkAppLayer*, void*);
 void __fastcall BeginNetworkGame(NetworkAppLayer*, void*);

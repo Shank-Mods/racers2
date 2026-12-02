@@ -14,12 +14,10 @@
 
 LegoU32 __cdecl GetSecondaryWorldRacerCount(LegoU32);
 void __fastcall ConfigureControllerInputBindings(GameControllerPairGroups*, void*, InputController*);
-void __fastcall AssignSecondarySessionPlayers(SecondaryManager*, void*);
 LegoFloat __fastcall GetFoyerModeProgressFraction(const LegoU32*, void*, LegoU32);
 static LegoU32 GetSecondaryDefaultRacerCount();
 
 static LegoBool32 __fastcall ChooseSecondarySessionCharacters(SecondaryManager*, void*, LegoU32[8][4], LegoU32*);
-void __fastcall FindNamedCharacterBodyparts(BodypartManager*, void*, const LegoChar*, LegoU32*);
 
 // GLOBAL: LEGORACERS2 0x0053ee34
 extern const LegoS32 g_secondaryWorldCarCounts[5] = {7, 8, 7, 8, 6};
@@ -162,7 +160,7 @@ void __fastcall PrepareSecondarySessionPlayers(GameObject* p_object, void*)
 		}
 	}
 	session->m_unk0x1c = session->m_unk0x00 == 1 ? settings->m_unk0x94 : 0;
-	AssignSecondarySessionPlayers(manager, NULL);
+	manager->AssignSecondarySessionPlayers();
 	for (LegoS32 j = 0; j < (LegoS32) session->m_unk0x18; ++j) {
 		StartupPlayerSettings* player = GetSecondarySessionPlayer(j);
 		LegoU32 preset;
@@ -224,16 +222,16 @@ static LegoU32 GetSecondaryDefaultRacerCount()
 }
 
 // STUB: LEGORACERS2 0x00428c50
-void __fastcall AssignSecondarySessionPlayers(SecondaryManager* p_manager, void*)
+void SecondaryManager::AssignSecondarySessionPlayers()
 {
 	LegoU32 parts[8][4] = {{0}};
 	LegoU32 cars[8];
-	LegoBool32 overrideHumans = ChooseSecondarySessionCharacters(p_manager, NULL, parts, cars);
+	LegoBool32 overrideHumans = ChooseSecondarySessionCharacters(this, NULL, parts, cars);
 	GameControllerSession* session = GetGameControllerSession();
 	for (LegoS32 i = 0; i < (LegoS32) session->m_unk0x18; ++i) {
 		StartupPlayerSettings* player = GetSecondarySessionPlayer(i);
 		if ((player->m_unk0x0c == 1 && overrideHumans) || player->m_unk0x0c == 2) {
-			memcpy(&player->m_carConfiguration, p_manager->m_secondaryData[cars[i]], 0x2f4);
+			memcpy(&player->m_carConfiguration, m_secondaryData[cars[i]], 0x2f4);
 			memcpy(player->m_unk0x324, parts[i], 0x10);
 		}
 		else if (player->m_unk0x0c == 1) {
@@ -244,7 +242,7 @@ void __fastcall AssignSecondarySessionPlayers(SecondaryManager* p_manager, void*
 				memcpy(player->m_unk0x324, savedParts, 0x10);
 				const void* car;
 				if (session->m_mode == 4 && session->m_selectedMode == 0) {
-					car = p_manager->m_secondaryData[(0x234 - 0x180) / 4];
+					car = m_secondaryData[(0x234 - 0x180) / 4];
 				}
 				else {
 					car =
@@ -314,12 +312,7 @@ static LegoBool32 __fastcall ChooseSecondarySessionCharacters(
 			}
 		}
 		const NpcTextSpeaker* speaker = &g_npcTextSpeakers[character];
-		FindNamedCharacterBodyparts(
-			(BodypartManager*) g_gameController.m_bodypartManager,
-			NULL,
-			speaker->m_name,
-			p_parts[i]
-		);
+		((BodypartManager*) g_gameController.m_bodypartManager)->FindNamedCharacterBodyparts(speaker->m_name, p_parts[i]);
 		p_cars[i] = speaker->m_characterIndex;
 		if ((LegoS32) p_cars[i] == -2) {
 			p_cars[i] = i % carCount + firstCar;
@@ -327,12 +320,7 @@ static LegoBool32 __fastcall ChooseSecondarySessionCharacters(
 	}
 	if (session->m_selectedMode == 3 && (*(LegoU32*) ((LegoU8*) p_manager->m_unk0x17c + 0x178) & 0x200) != 0) {
 		LegoU32 cassiopeia[4] = {0};
-		FindNamedCharacterBodyparts(
-			(BodypartManager*) g_gameController.m_bodypartManager,
-			NULL,
-			g_npcTextSpeakers[5].m_name,
-			cassiopeia
-		);
+		((BodypartManager*) g_gameController.m_bodypartManager)->FindNamedCharacterBodyparts(g_npcTextSpeakers[5].m_name, cassiopeia);
 		for (LegoS32 j = 0; j < (LegoS32) session->m_unk0x18; ++j) {
 			if (GetSecondarySessionPlayer(j)->m_unk0x0c == 1) {
 				memcpy(p_parts[j], cassiopeia, 0x10);

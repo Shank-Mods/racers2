@@ -48,16 +48,16 @@ void __fastcall ProcessNetworkMessages(NetworkAppLayer*, void*, LegoFloat)
 // 2 character, 4 state of the record's word +0x20) not yet received.
 // Returns TRUE once a check finds nothing missing.
 // STUB: LEGORACERS2 0x004949a0
-LegoBool32 __fastcall PrepareNetworkGame(NetworkAppLayer* p_network, void*, LegoFloat p_elapsed)
+LegoBool32 NetworkAppLayer::PrepareNetworkGame(LegoFloat p_elapsed)
 {
-	p_network->m_discoveryTime -= p_elapsed;
-	if (!(p_network->m_discoveryTime < 0.0f)) {
+	m_discoveryTime -= p_elapsed;
+	if (!(m_discoveryTime < 0.0f)) {
 		return FALSE;
 	}
 
-	p_network->m_discoveryTime = 2.0f;
+	m_discoveryTime = 2.0f;
 	LegoBool32 ready = TRUE;
-	NetworkPlayerRecord* player = p_network->m_players;
+	NetworkPlayerRecord* player = m_players;
 	for (LegoS32 count = 8; count != 0; --count, ++player) {
 		LegoS32 key = player->m_key;
 		if (key == -1 ||
@@ -69,15 +69,15 @@ LegoBool32 __fastcall PrepareNetworkGame(NetworkAppLayer* p_network, void*, Lego
 		}
 		LegoU32 received = *(LegoU32*) ((LegoU8*) player + 0x20);
 		if ((received & 1) == 0) {
-			RequestNetworkPlayerCar(p_network, NULL, key);
+			RequestNetworkPlayerCar(this, NULL, key);
 			ready = FALSE;
 		}
 		if ((received & 2) == 0) {
-			RequestNetworkPlayerCharacter(p_network, NULL, key);
+			RequestNetworkPlayerCharacter(this, NULL, key);
 			ready = FALSE;
 		}
 		if ((received & 4) == 0) {
-			RequestNetworkPlayerState(p_network, NULL, key);
+			RequestNetworkPlayerState(this, NULL, key);
 			ready = FALSE;
 		}
 	}

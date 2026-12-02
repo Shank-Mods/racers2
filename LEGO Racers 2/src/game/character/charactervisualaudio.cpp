@@ -34,16 +34,16 @@ static void InitializeCharacterFootstepAudioDefinition(
 }
 
 // STUB: LEGORACERS2 0x00450e70
-void __fastcall InitializeCharacterVisualFootstepAudio(CharacterVisual* p_visual, void*)
+void CharacterVisual::InitializeCharacterVisualFootstepAudio()
 {
-	LegoU8* body = (LegoU8*) p_visual->m_body;
+	LegoU8* body = (LegoU8*) m_body;
 	*(LegoU32*) (body + 0x304) = 1;
 	AudioService* audio = GetAudioService(1);
 	if ((g_characterFootstepAudioInitialized & 1) == 0) {
 		g_characterFootstepAudioInitialized |= 1;
 		InitializeCharacterFootstepAudioDefinition(
 			&g_characterFirstFootstepAudio,
-			p_visual->m_body,
+			m_body,
 			"MFStep1",
 			"game data\\sounds\\footstep\\grass04.vag"
 		);
@@ -52,18 +52,18 @@ void __fastcall InitializeCharacterVisualFootstepAudio(CharacterVisual* p_visual
 		g_characterFootstepAudioInitialized |= 2;
 		InitializeCharacterFootstepAudioDefinition(
 			&g_characterSecondFootstepAudio,
-			p_visual->m_body,
+			m_body,
 			"MFStep2",
 			"game data\\sounds\\footstep\\grass05.vag"
 		);
 	}
 	audio->m_vtable
-		->m_addSource(audio, NULL, (const LegoU32*) &g_characterFirstFootstepAudio, (LegoU32) p_visual->m_body, 0);
+		->m_addSource(audio, NULL, (const LegoU32*) &g_characterFirstFootstepAudio, (LegoU32) m_body, 0);
 	audio->m_vtable
-		->m_addSource(audio, NULL, (const LegoU32*) &g_characterSecondFootstepAudio, (LegoU32) p_visual->m_body, 0);
-	AudioSourceRecord* first = audio->m_vtable->m_findSource(audio, NULL, (LegoU32) p_visual->m_body, "MFStep1");
+		->m_addSource(audio, NULL, (const LegoU32*) &g_characterSecondFootstepAudio, (LegoU32) m_body, 0);
+	AudioSourceRecord* first = audio->m_vtable->m_findSource(audio, NULL, (LegoU32) m_body, "MFStep1");
 	*(AudioSourceRecord**) (body + 0x30c) = first;
-	AudioSourceRecord* second = audio->m_vtable->m_findSource(audio, NULL, (LegoU32) p_visual->m_body, "MFStep2");
+	AudioSourceRecord* second = audio->m_vtable->m_findSource(audio, NULL, (LegoU32) m_body, "MFStep2");
 	*(AudioSourceRecord**) (body + 0x310) = second;
 	first->m_vtable->m_setPlaybackGains(first, NULL, 0.5f, 0.5f);
 	first->m_vtable->m_setMaximumGain(first, NULL, 1.0f);

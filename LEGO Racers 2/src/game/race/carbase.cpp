@@ -322,25 +322,25 @@ LegoU32 __fastcall UpdateCarBaseControls(GameObject* p_object, void*, LegoFloat 
 // The drive torque for a wheel spinning at p_wheelSpin: the drive divided by
 // the spin speed (at least 12), times the wheel's share.
 // STUB: LEGORACERS2 0x004c7fd0
-LegoFloat __fastcall GetCarDrive(CarBase* p_car, void*, LegoFloat p_scale, LegoFloat p_wheelSpin)
+LegoFloat CarBase::GetCarDrive(LegoFloat p_scale, LegoFloat p_wheelSpin)
 {
 	LegoFloat speed = (LegoFloat) fabs(p_wheelSpin);
 	if (speed < 12.0f) {
 		speed = 12.0f;
 	}
-	return p_car->m_drive / speed * p_scale;
+	return m_drive / speed * p_scale;
 }
 
 // FUNCTION: LEGORACERS2 0x004c8010
-LegoFloat __fastcall GetCarSteering(CarBase* p_car, void*, LegoFloat p_scale)
+LegoFloat CarBase::GetCarSteering(LegoFloat p_scale)
 {
-	return p_scale * p_car->m_steering;
+	return p_scale * m_steering;
 }
 
 // FUNCTION: LEGORACERS2 0x004c8020
-LegoFloat __fastcall GetCarBrake(CarBase* p_car, void*, LegoFloat p_scale)
+LegoFloat CarBase::GetCarBrake(LegoFloat p_scale)
 {
-	return p_scale * p_car->m_brake;
+	return p_scale * m_brake;
 }
 
 // The debug horn (controller byte 1, bit 3) plays the car's "Bill" and

@@ -25,6 +25,7 @@ DECOMP_SIZE_ASSERT(CarDisplayTransformTarget, 0x5c);
 // builder, 0x80 hidden, 0x100 held (bobs between its hover height and where
 // it would land).
 struct CarDisplayNameObject : GameObject {
+	void HighlightCarDisplayBrick();
 	void StartCarDisplayBrickDrop(const Vector3*, const Vector3*, LegoU32);
 	void SetCarDisplayBrickPosition(const Vector3*);
 	void TranslateBrick(const Vector3*);
@@ -56,7 +57,6 @@ DECOMP_STATIC_ASSERT(offsetof(CarDisplayNameObject, m_phaseRemaining) == 0x100);
 
 void PrepareCarDisplayObject(GameObject* p_object);
 void MarkCarDisplayObjectForRemoval(GameObject* p_object);
-void __fastcall HighlightCarDisplayBrick(CarDisplayNameObject*, void*);
 void UpdateCarDisplayRemovalState(GameObject* p_object);
 void __fastcall UpdateCarDisplayBrickDrop(CarDisplayNameObject*, void*, const Vector3*, const Vector3*, LegoU32);
 void __fastcall AssignCarDisplayModelResource(GameObject*, void*, LegoU32, LegoU32, void*);

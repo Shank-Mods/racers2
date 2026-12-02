@@ -53,11 +53,11 @@ void __fastcall RestoreDigitalMusicOutput(
 }
 
 // FUNCTION: LEGORACERS2 0x004f1d40
-void __fastcall SetDigitalMusicBufferGain(DigitalMusicController* p_music, void*, LegoFloat p_gain)
+void DigitalMusicController::SetDigitalMusicBufferGain(LegoFloat p_gain)
 {
-	if (p_music->m_playbackBuffer != NULL) {
+	if (m_playbackBuffer != NULL) {
 		LegoS32 volume = (LegoS32) ((p_gain * 4.0f - 4.0f) * 1000.0f);
-		p_music->m_playbackBuffer->SetVolume(volume);
+		m_playbackBuffer->SetVolume(volume);
 	}
 }
 

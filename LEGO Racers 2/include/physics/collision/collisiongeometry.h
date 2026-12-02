@@ -4,6 +4,7 @@
 #include "physics/collision/collisionqueries.h"
 
 struct CollisionGeometryView {
+	LegoBool32 TestCollisionGeometryPair(const CollisionGeometryView* p_other);
 	LegoBool32 IntersectSegment(const Vector3*, const Vector3*, CollisionQueryResult*);
 	LegoU32 m_unk0x00;
 	void* m_unk0x04;
@@ -19,6 +20,8 @@ DECOMP_STATIC_ASSERT(offsetof(CollisionGeometryView, m_sphereCount) == 0x10);
 DECOMP_STATIC_ASSERT(offsetof(CollisionGeometryView, m_boxCount) == 0x14);
 
 struct CollisionSphereRecord {
+	LegoBool32 AppendSphereSphereContact(const CollisionSphereRecord* p_second) const;
+	LegoFloat GetSphereRayDepth(const Vector3* p_point, const Vector3* p_direction) const;
 	Vector3 m_center;
 	LegoFloat m_radius;
 	LegoFloat m_radiusSquared; // 0x10
@@ -26,6 +29,24 @@ struct CollisionSphereRecord {
 DECOMP_SIZE_ASSERT(CollisionSphereRecord, 0x14);
 
 struct CollisionBoxRecord {
+	LegoBool32 SelectMinimumBoxAxis(
+		const CollisionBoxRecord* p_second,
+		Vector3* p_centerDelta,
+		Vector3* p_axis,
+		LegoFloat* p_penetration,
+		LegoS32* p_axisIndex
+	) const;
+	LegoBool32 TestOrientedBoxAxes(
+		const CollisionBoxRecord* p_second,
+		Vector3* p_centerDelta,
+		Vector3* p_axes,
+		LegoFloat* p_overlaps
+	) const;
+	void BuildBoxBoundingSphere(CollisionSphereRecord* p_sphere) const;
+	LegoBool32 TestBoxAgainstBoxRecord(const CollisionBoxRecord* p_other) const;
+	LegoFloat GetBoxRayDepth(const Vector3* p_point, const Vector3* p_direction) const;
+	LegoBool32 TestBoxAgainstSphereRecord(const CollisionSphereRecord* p_sphere, LegoU32 p_side) const;
+	void GetOpposingBoxSupportPoint(const Vector3* p_direction, Vector3* p_point) const;
 	LegoFloat m_values[15];
 };
 DECOMP_SIZE_ASSERT(CollisionBoxRecord, 0x3c);
@@ -40,6 +61,11 @@ DECOMP_SIZE_ASSERT(CollisionTriangleRecord, 0x1c);
 
 // A mesh vertex: the triangles point at these 0x18-byte records.
 struct CollisionVertex {
+	LegoBool32 InterpolateCollisionVertex(
+		const CollisionVertex* p_first,
+		const CollisionVertex* p_second,
+		LegoFloat p_fraction
+	);
 	Vector3 m_position;
 	Vector3 m_normal; // 0x0c
 };
@@ -176,24 +202,9 @@ LegoBool32 __fastcall AddTriangleBoxContact(
 	const CollisionBoxRecord* p_box,
 	CollisionSphereContactSet* p_contacts
 ); // 0x0050c410
-void __fastcall GetOpposingBoxSupportPoint(
-	const CollisionBoxRecord* p_box,
-	void*,
-	const Vector3* p_direction,
-	Vector3* p_point
-); // 0x005054d0
-LegoFloat __fastcall GetBoxRayDepth(
-	const CollisionBoxRecord* p_box,
-	void*,
-	const Vector3* p_point,
-	const Vector3* p_direction
-); // 0x00506cf0
-LegoFloat __fastcall GetSphereRayDepth(
-	const CollisionSphereRecord* p_sphere,
-	void*,
-	const Vector3* p_point,
-	const Vector3* p_direction
-); // 0x00509920
+ // 0x005054d0
+ // 0x00506cf0
+ // 0x00509920
 
 LegoBool32 __fastcall TestIndexedCollisionTriangles(
 	const CollisionTriangleRecordBase*,

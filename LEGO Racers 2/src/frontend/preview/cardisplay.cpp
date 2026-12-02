@@ -597,9 +597,9 @@ void MarkCarDisplayObjectForRemoval(GameObject* p_object)
 
 // Picks the brick out in the builder (state 0x20).
 // FUNCTION: LEGORACERS2 0x00403da0
-void __fastcall HighlightCarDisplayBrick(CarDisplayNameObject* p_brick, void*)
+void CarDisplayNameObject::HighlightCarDisplayBrick()
 {
-	p_brick->m_state |= 0x20;
+	m_state |= 0x20;
 }
 
 // Clears the builder's pick-out and shows the brick only while in use.
@@ -1207,7 +1207,12 @@ void __fastcall CarDisplayModelInitialize(GameObject* p_object, void* p_edx)
 // scenery merged into one model) is this model object with type 9. The saved
 // record is always kept (flag 4) first.
 // STUB: LEGORACERS2 0x004a3e60
-static GameObject* __fastcall ConstructGeneralStatic(GameObjectFactoryEntry*, void*, LegoU32, GameObjectTemplate* p_template)
+static GameObject* __fastcall ConstructGeneralStatic(
+	GameObjectFactoryEntry*,
+	void*,
+	LegoU32,
+	GameObjectTemplate* p_template
+)
 {
 	if ((p_template->m_flags & 4) != 4) {
 		p_template->m_flags |= 4;

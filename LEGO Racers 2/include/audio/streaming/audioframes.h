@@ -6,8 +6,6 @@
 #include "game/objects/gamemanager.h"
 #include "math/vector3.h"
 
-LegoFloat __fastcall GetAudioVectorLength(const Vector3*, void*);
-void __fastcall ProcessAudioSourceFrames(AudioService*, void*);
 void __fastcall FindNearestAudioListener(AudioService*, void*, const Vector3*, Vector3*);
 GameObject* __cdecl FindAudioGameObject(CharBuffer24 p_name);
 LegoBool32 __cdecl HasAudioGameObjectPosition(GameObject*);

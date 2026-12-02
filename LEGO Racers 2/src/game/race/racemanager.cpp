@@ -54,16 +54,16 @@
 // Retail builds each type word (9 << 8) with GameObjectType's constructor (0x00401410).
 
 __declspec(noreturn) void ReportUnfinishedFunction(LegoU32 p_originalAddress);
-void __fastcall PrepareControllerSceneChildren(GameController*, void*);               // 4095b0
+               // 4095b0
 GameObject* __fastcall DestroySecondaryDirectionalLight(GameObject*, void*, LegoU32); // 42a330
-void __fastcall AllocateSecondaryLightProperties(GameLightProperties*, void*);        // 4bece0
+        // 4bece0
 void __fastcall PrepareFoyerSceneSelection(void*, void*, GameObject*);                // 433050
 void __fastcall ResetFoyerSceneStateObjects(GameObject*, void*);                      // 433090
 void __fastcall EnterSecondaryManagerMode(GameObject*, void*, LegoU32);               // 427d90
 void __fastcall ApplyFoyerSceneStateMode(GameObject*, void*, LegoU32);                // 4496a0
 void __fastcall LoadFoyerScene(FoyerSceneResourceView*, void*, GameObject*, LegoU32); // 47fa00
 LegoU32 __fastcall IsFoyerTrackProgressSet(const LegoU32*, void*, LegoU32, LegoU32);  // 410d70
-void __fastcall SetSelectionGridTextVisible(GlobalOverlayRecord*, void*, LegoU32);    // 4b3950
+    // 4b3950
 void __fastcall StopControllerCdTrack(GameController*, void*);                        // 40a3b0
 
 // A game object table with the size slot (+0x50) that retail appends.
@@ -149,7 +149,7 @@ void __fastcall InitializeStartLight(GameObject* p_object, void*)
 {
 	GamePointLight* light = (GamePointLight*) p_object;
 	if ((light->m_flags & 0x800000) == 0) {
-		AllocateSecondaryLightProperties(&light->m_properties, NULL);
+		light->m_properties.AllocateSecondaryLightProperties();
 	}
 	light->GameObject::Initialize();
 	light->UpdateRendererLight();
@@ -542,7 +542,7 @@ static LegoU32 __fastcall UpdateRaceManager(GameObject* p_object, void*, LegoU32
 			((StorySession*) g_gameController.m_unk0x8c)->UpdateSessionScale();
 		}
 		GetInitializedSimulationScheduler()->Reset(race->m_replay);
-		ReinitializeRaceObjects(&g_gameController, NULL);
+		g_gameController.ReinitializeRaceObjects();
 		race->SetCinematicsEnabled(race->m_replay != 0 || g_gameControllerSession->m_mode == 8);
 		if (g_gameControllerSession->m_unk0x00 == 2) {
 			g_controllerRecordingService->m_vtable->m_clearOrSetMode(g_controllerRecordingService, NULL, 1);
@@ -625,7 +625,7 @@ static LegoU32 __fastcall UpdateRaceManager(GameObject* p_object, void*, LegoU32
 					NetworkAppLayer* network = (NetworkAppLayer*) g_gameController.m_networkApp;
 					if ((network->m_sessionState >= 7 && network->m_sessionState < 10) ||
 						(network->m_discoveryState >= 9 && network->m_discoveryState < 12)) {
-						MarkNetworkRacerFinished(network, NULL, racer->m_networkId);
+						network->MarkNetworkRacerFinished(racer->m_networkId);
 					}
 					else {
 						SetRacerInputRecorded(&g_gameController, NULL, racer, 0);
@@ -718,7 +718,7 @@ static LegoU32 __fastcall UpdateRaceManager(GameObject* p_object, void*, LegoU32
 		return 1;
 	case 5:
 		race->UpdateCatchUp();
-		if (CanEndNetworkRace((NetworkAppLayer*) g_gameController.m_networkApp, NULL) != 0) {
+		if (((NetworkAppLayer*) g_gameController.m_networkApp)->CanEndNetworkRace() != 0) {
 			race->m_time = 0.0f;
 			race->m_state = 4;
 			return 1;
@@ -786,7 +786,7 @@ static LegoU32 __fastcall UpdateRaceManager(GameObject* p_object, void*, LegoU32
 				offset[1] = start;
 				offset[0] = 0.0f;
 				credits->m_lines[line].m_record->Translate(offset);
-				SetSelectionGridTextVisible(credits->m_lines[line].m_record, NULL, 0);
+				(credits->m_lines[line].m_record)->SetSelectionGridTextVisible(0);
 			}
 		}
 		race->m_state = 0;
@@ -1122,7 +1122,7 @@ void CreditsLine::Create(LegoS32 p_string, const CreditsTextStyle* p_style, Lego
 	FitWidth();
 	m_record->InitializeTextByIndex(p_string, 9, 0.0f);
 	if (m_record != NULL) {
-		SetSelectionGridTextVisible(m_record, NULL, 0);
+		m_record->SetSelectionGridTextVisible(0);
 		m_record->SetPosition(position, (LegoU32) -1);
 	}
 }
@@ -1288,7 +1288,7 @@ void RaceManager::EndRace(LegoU32 p_destroyTrack)
 	GameObject* effects = g_gameController.m_effectsManager;
 	DecompThiscallVoid(&effects->m_vtable->m_initialize, effects);
 	if (p_destroyTrack != 0) {
-		DestroyTrack(&g_gameController, NULL);
+		g_gameController.DestroyTrack();
 	}
 	StopControllerCdTrack(&g_gameController, NULL);
 }
@@ -2200,7 +2200,7 @@ LegoU32 __fastcall UpdateStartOfRace(GameObject* p_object, void*, LegoU32 p_fram
 		if (start->m_timer < 0.0f) {
 			break;
 		}
-		PrepareControllerSceneChildren(&g_gameController, NULL);
+		g_gameController.PrepareControllerSceneChildren();
 		start->m_timer = 0.0f;
 		if (((RaceManager*) g_gameController.m_raceManager)->m_replay == 0) {
 			start->m_script = start->GetStartScript();
@@ -2300,7 +2300,7 @@ void __fastcall ResetStartOfRace(GameObject* p_start, void*)
 // STUB: LEGORACERS2 0x004107c0
 void StartOfRace::RestartTimersAndObjects()
 {
-	ReinitializeRaceObjects(&g_gameController, NULL);
+	g_gameController.ReinitializeRaceObjects();
 	LegoU32 replay = ((RaceManager*) g_gameController.m_raceManager)->m_replay;
 	GetInitializedSimulationScheduler()->Reset(replay);
 }

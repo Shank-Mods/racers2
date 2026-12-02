@@ -70,12 +70,7 @@ void* GameController::BuildControllerModeTemplate(LegoS32 p_world)
 // Retail inlines the brick pool's constructor; this draft calls the copy the
 // menu already uses. It also builds each template through a temporary copy.
 // STUB: LEGORACERS2 0x00408bf0
-void __fastcall CreateInGameManagers(
-	GameController* p_controller,
-	void*,
-	LegoFloat p_progressStart,
-	LegoFloat p_progressEnd
-)
+void GameController::CreateInGameManagers(LegoFloat p_progressStart, LegoFloat p_progressEnd)
 {
 	LegoFloat range = p_progressEnd - p_progressStart;
 
@@ -87,12 +82,12 @@ void __fastcall CreateInGameManagers(
 	if (effects != NULL) {
 		effects = new (effects) EffectsManager(&effectsTemplate);
 	}
-	p_controller->m_effectsManager = effects;
+	m_effectsManager = effects;
 	effects->m_flags |= 0x400000;
-	GameObject* object = p_controller->m_effectsManager;
+	GameObject* object = m_effectsManager;
 	DecompThiscallVoid(&object->m_vtable->m_initialize, object);
-	SetControllerSelectionProgressValue(p_controller->m_unk0xd4, NULL, range * 0.1f + p_progressStart);
-	UpdateControllerSelectionProgress(p_controller->m_unk0xd4, NULL, 0);
+	SetControllerSelectionProgressValue(m_unk0xd4, NULL, range * 0.1f + p_progressStart);
+	UpdateControllerSelectionProgress(m_unk0xd4, NULL, 0);
 
 	GameObjectTemplate weaponsTemplate;
 	weaponsTemplate.m_flags = 2;
@@ -102,13 +97,13 @@ void __fastcall CreateInGameManagers(
 	if (weapons != NULL) {
 		weapons = new (weapons) WeaponsManager(&weaponsTemplate);
 	}
-	p_controller->m_weaponsManager = weapons;
+	m_weaponsManager = weapons;
 	weapons->m_flags |= 0x400000;
-	object = p_controller->m_weaponsManager;
+	object = m_weaponsManager;
 	DecompThiscallVoid(&object->m_vtable->m_initialize, object);
 	LegoFloat poolProgressStart = range * 0.2f + p_progressStart;
-	SetControllerSelectionProgressValue(p_controller->m_unk0xd4, NULL, poolProgressStart);
-	UpdateControllerSelectionProgress(p_controller->m_unk0xd4, NULL, 0);
+	SetControllerSelectionProgressValue(m_unk0xd4, NULL, poolProgressStart);
+	UpdateControllerSelectionProgress(m_unk0xd4, NULL, 0);
 
 	// One car configuration per player slot; the pool loads only the bricks
 	// those cars use.
@@ -134,12 +129,12 @@ void __fastcall CreateInGameManagers(
 	poolTemplate.m_progressStart = poolProgressStart;
 	poolTemplate.m_progressEnd = range * 0.7f + p_progressStart;
 	GameObject* pool = ConstructSecondaryCarResources(&poolTemplate);
-	p_controller->m_brickPool = pool;
+	m_brickPool = pool;
 	DecompThiscallVoid(&pool->m_vtable->m_initialize, pool);
 
-	InitializeSecondaryVoiceResources(p_controller->m_npcTextManager, NULL, g_gameControllerSession->m_selectedMode);
-	SetControllerSelectionProgressValue(p_controller->m_unk0xd4, NULL, range * 0.75f + p_progressStart);
-	UpdateControllerSelectionProgress(p_controller->m_unk0xd4, NULL, 0);
+	InitializeSecondaryVoiceResources(m_npcTextManager, NULL, g_gameControllerSession->m_selectedMode);
+	SetControllerSelectionProgressValue(m_unk0xd4, NULL, range * 0.75f + p_progressStart);
+	UpdateControllerSelectionProgress(m_unk0xd4, NULL, 0);
 
 	void* portraits = g_gameController.m_unk0x90;
 	for (player = 0; player < (LegoS32) g_gameControllerSession->m_unk0x18; player++) {
@@ -148,12 +143,12 @@ void __fastcall CreateInGameManagers(
 			LoadSecondaryControllerPreview(portraits, NULL, (LegoU32) players[player].m_unk0x324);
 		}
 	}
-	SetControllerSelectionProgressValue(p_controller->m_unk0xd4, NULL, range * 0.8f + p_progressStart);
-	UpdateControllerSelectionProgress(p_controller->m_unk0xd4, NULL, 0);
+	SetControllerSelectionProgressValue(m_unk0xd4, NULL, range * 0.8f + p_progressStart);
+	UpdateControllerSelectionProgress(m_unk0xd4, NULL, 0);
 
-	p_controller->m_bonusGameManager = CreateBonusGameManager(g_gameControllerSession->m_selectedMode);
-	SetControllerSelectionProgressValue(p_controller->m_unk0xd4, NULL, range * 0.9f + p_progressStart);
-	UpdateControllerSelectionProgress(p_controller->m_unk0xd4, NULL, 0);
+	m_bonusGameManager = CreateBonusGameManager(g_gameControllerSession->m_selectedMode);
+	SetControllerSelectionProgressValue(m_unk0xd4, NULL, range * 0.9f + p_progressStart);
+	UpdateControllerSelectionProgress(m_unk0xd4, NULL, 0);
 
 	GameObjectTemplate collisionTemplate;
 	collisionTemplate.m_flags = 2;
@@ -163,8 +158,8 @@ void __fastcall CreateInGameManagers(
 	if (collisionSounds != NULL) {
 		collisionSounds = new (collisionSounds) CollisionSfxManager(&collisionTemplate);
 	}
-	p_controller->m_collisionSfxManager = collisionSounds;
+	m_collisionSfxManager = collisionSounds;
 	DecompThiscallVoid(&collisionSounds->m_vtable->m_initialize, collisionSounds);
-	SetControllerSelectionProgressValue(p_controller->m_unk0xd4, NULL, range + p_progressStart);
-	UpdateControllerSelectionProgress(p_controller->m_unk0xd4, NULL, 0);
+	SetControllerSelectionProgressValue(m_unk0xd4, NULL, range + p_progressStart);
+	UpdateControllerSelectionProgress(m_unk0xd4, NULL, 0);
 }

@@ -5,9 +5,9 @@
 GameObject* __cdecl FindGameObjectByName(const LegoChar*, LegoU32, const LegoU32*);
 
 // FUNCTION: LEGORACERS2 0x004af2b0
-LegoFloat __fastcall GetAudioVectorLength(const Vector3* p_vector, void*)
+LegoFloat Vector3::GetAudioVectorLength() const
 {
-	return sqrt(p_vector->m_z * p_vector->m_z + p_vector->m_y * p_vector->m_y + p_vector->m_x * p_vector->m_x);
+	return sqrt(m_z * m_z + m_y * m_y + m_x * m_x);
 }
 
 // STUB: LEGORACERS2 0x004b0df0

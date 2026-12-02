@@ -50,7 +50,6 @@ GameObject* __fastcall ConstructWeapon(GameObject* p_weapon, void*, GameObjectTe
 
 struct ModelShadowData;
 void __fastcall ConfigureCharacterShadowBounds(ModelShadowData*, void*, ModelBounds*, LegoFloat, LegoFloat);
-void __fastcall ReleaseCharacterVisualModelBinding(GameObjectModelBinding*, void*, LegoU32, LegoU32, LegoU32);
 
 // Kind 3: the bloodhound. Eight 0x58-byte records at +0x1f8 (a zero word, a zero word at
 // +0x08 and three 0x18-byte corners). Also fills four statics with the cosine
@@ -215,7 +214,7 @@ void __fastcall InitializeWeaponBloodhound(GameObject* p_weapon, void*)
 	InitializeWeapon(p_weapon, NULL);
 	if (created == 1) {
 		GameObjectModelBinding* binding = (GameObjectModelBinding*) p_weapon->m_unk0x48;
-		ReleaseCharacterVisualModelBinding(binding, NULL, created, 0, 0);
+		binding->ReleaseCharacterVisualModelBinding(created, 0, 0);
 		ModelResource* model = (ModelResource*) ((GameObjectModelBinding*) p_weapon->m_unk0x48)->m_model;
 		ConfigureCharacterShadowBounds((ModelShadowData*) model->m_unk0x28, NULL, model->m_bounds, 1.3f, 1.3f);
 	}

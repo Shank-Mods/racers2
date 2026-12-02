@@ -4,6 +4,13 @@
 #include "frontend/widgets/menuwidget.h"
 
 struct MenuVolumeSlider : MenuWidgetBase {
+	void InitializeMenuVolumeControl(
+		LegoS32 p_initial,
+		const LegoFloat* p_position,
+		LegoFloat p_value,
+		LegoU32 p_audioTargets,
+		LegoFloat p_step
+	);
 	undefined m_unk0x38[0x10];
 	LegoFloat m_value;                 // +0x48
 	LegoFloat m_step;                  // +0x4c

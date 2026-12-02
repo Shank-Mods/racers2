@@ -4,6 +4,13 @@
 #include "frontend/widgets/menuwidget.h"
 
 struct MenuToggle : MenuWidgetBase {
+	void InitializeMenuToggleControl(
+		LegoS32 p_initial,
+		const LegoFloat* p_position,
+		LegoS32 p_value,
+		LegoU32 p_alignLeft,
+		LegoU32 p_wrap
+	);
 	LegoFloat m_secondaryBounds[4];
 	LegoU32 m_value;
 	GlobalOverlayRecord* m_label;

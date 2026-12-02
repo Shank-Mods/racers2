@@ -82,7 +82,7 @@ DECOMP_STATIC_ASSERT(offsetof(WeaponSlizer, m_explodeSound) == 0x2cb4);
 // DiskSensor is declared in game/weapons/weaponcorkscrew.h.
 
 extern LegoFloat g_currentSimulationStep; // 0x005790d4, game/runtime/gamemovement.cpp
-void __fastcall SetQuaternionFromTwoVectors(Quaternion*, void*, const Vector3*, const Vector3*); // 4a5b90
+ // 4a5b90
 LegoU32 __fastcall UpdateWeapon(GameObject*, void*, LegoFloat); // 481470
 void __fastcall FireWeapon(GameObject*, void*, void*);           // 4814b0
 void __fastcall StopWeapon(GameObject*, void*);                  // 481500
@@ -985,7 +985,7 @@ void __fastcall PlaceDiskSensor(
 	position->m_x += direction->m_x + direction->m_x;
 	position->m_y += direction->m_y + direction->m_y;
 	position->m_z += direction->m_z + direction->m_z;
-	SetQuaternionFromTwoVectors(&sensor->m_physical.m_orientation, NULL, &yAxis, direction);
+	sensor->m_physical.m_orientation.SetQuaternionFromTwoVectors(&yAxis, direction);
 	ResetDiskSensorHit(p_sensor, NULL);
 }
 

@@ -44,6 +44,9 @@ struct AudioSourceRecordDispatch {
 };
 
 struct AudioSourceRecord {
+	void ReleaseAudioSourcePlayback();
+	AudioSourceRecord* ConstructAudioSourceRecord();
+	void InitializeAudioSourceRecordFields();
 	const AudioSourceRecordDispatch* m_vtable;
 	LegoU32 m_unk0x04;
 	LegoU32 m_unk0x08;
@@ -89,6 +92,10 @@ struct AudioSourceRecord {
 };
 
 struct AudioChannelRecord {
+	void InitializeAudioChannelRecord();
+	AudioChannelRecord* ConstructAudioChannelRecord();
+	void ReleaseAudioChannelRecordBuffer();
+	void DestroyAudioChannelRecordResources();
 	LegoU32 m_referenceCount;  // 0x00
 	LegoChar m_fileName[0x80]; // 0x04, canonical lowercase .aif path
 	LegoU32 m_unk0x84;
@@ -99,6 +106,8 @@ struct AudioChannelRecord {
 };
 
 struct AudioDeviceRecord {
+	AudioDeviceRecord* ConstructAudioDeviceRecord();
+	void InitializeAudioDeviceRecord();
 	LegoU32 m_active;     // 0x00
 	LegoU32 m_unk0x04;    // 0x04
 	LegoU32 m_unk0x08;    // 0x08
@@ -208,6 +217,8 @@ extern const AudioSourceRecordDispatch g_audioSourceRecordOperationalDispatch;
 struct AudioBackendStateDispatch;
 
 struct AudioBackendStateView {
+	void DestroyStereoDirectSoundProvider();
+	void DestroyThreeDimensionalDirectSoundProvider();
 	const AudioBackendStateDispatch* m_vtable; // 0x00
 	IDirectSound8* m_device;                   // 0x04
 	IDirectSoundBuffer* m_primaryBuffer;       // 0x08; temporary during initialization
@@ -256,6 +267,25 @@ extern const AudioBackendStateDispatch g_audioBackendBaseDispatch;
 
 class AudioService {
 public:
+	LegoBool32 HasAudioListeners();
+	void StopDigitalMusic();
+	void GetDigitalMusicGain(LegoFloat* p_first, LegoFloat* p_second);
+	void StartDigitalMusicTrack(LegoS32 p_track);
+	LegoBool32 EnqueueAudioCommentary(LONG p_offset, DWORD p_bytes);
+	AudioChannelRecord* FindOrCreateAudioChannel(const LegoChar* p_path);
+	AudioSourceRecord* FindAvailableAudioSourceRecord();
+	void UpdateAudioSourceOutputs();
+	void UpdateAudioDeviceBuffers();
+	void ProcessAudioSourceFrames();
+	void InitializeAudioDevices();
+	void InitializeAudioChannels();
+	void InitializeAudioSources();
+	void StopAndReleaseAudioMusic();
+	void DestroyAudioChannels();
+	void ReleaseAudioSources();
+	void DestructAudioService();
+	void SetDigitalMusicGain(LegoFloat p_gain, LegoU32);
+	LegoBool32 PlayNextAudioCommentary();
 	AudioService(LegoU32 p_initialMode);
 	void Initialize();
 	void Shutdown();
@@ -329,28 +359,12 @@ DECOMP_STATIC_ASSERT(offsetof(AudioService, m_mciOpenParameters) == 0x2484c);
 DECOMP_STATIC_ASSERT(offsetof(AudioService, m_usesDigitalAudio) == 0x2486c);
 
 AudioService* GetAudioService(LegoBool32 p_create);
-LegoBool32 __fastcall HasAudioListeners(AudioService* p_service, void* p_edx);
 void DestroyAudioService();
 LegoU32 __fastcall GetAudioServiceShutdownStatus(AudioService* p_service, void* p_edx);
-AudioSourceRecord* __fastcall ConstructAudioSourceRecord(AudioSourceRecord* p_record, void* p_edx);
-void __fastcall InitializeAudioSourceRecordFields(AudioSourceRecord* p_record, void* p_edx);
 void __fastcall ReleaseAudioSourceRecordResources(AudioSourceRecord* p_record, void* p_edx);
-void __fastcall DestroyAudioChannelRecordResources(AudioChannelRecord* p_record, void* p_edx);
-void __fastcall DestroyAudioChannels(AudioService* p_service, void* p_edx);
-void __fastcall ReleaseAudioSources(AudioService* p_service, void* p_edx);
 void __fastcall DisposeAudioSourceRecord(AudioSourceRecord* p_record, void* p_edx);
 AudioService* __fastcall DeleteAudioService(AudioService* p_service, void* p_edx, LegoU32 p_flags);
-void __fastcall DestructAudioService(AudioService* p_service, void* p_edx);
-void __fastcall StopAndReleaseAudioMusic(AudioService* p_service, void* p_edx);
-void __fastcall StartDigitalMusicTrack(AudioService* p_service, void* p_edx, LegoS32 p_track);
-void __fastcall StopDigitalMusic(AudioService* p_service, void* p_edx);
 void __fastcall ReleaseDigitalMusic(AudioService* p_service, void* p_edx);
-AudioChannelRecord* __fastcall ConstructAudioChannelRecord(AudioChannelRecord* p_record, void* p_edx);
-AudioDeviceRecord* __fastcall ConstructAudioDeviceRecord(AudioDeviceRecord* p_record, void* p_edx);
-void __fastcall InitializeAudioDeviceRecord(AudioDeviceRecord* p_record, void* p_edx);
-void __fastcall InitializeAudioSources(AudioService* p_service, void* p_edx);
-void __fastcall InitializeAudioChannels(AudioService* p_service, void* p_edx);
-void __fastcall InitializeAudioDevices(AudioService* p_service, void* p_edx);
 extern AudioService* g_audioService;
 extern AudioBackendStateView* g_audioBackend;
 extern HWND g_audioWindow;

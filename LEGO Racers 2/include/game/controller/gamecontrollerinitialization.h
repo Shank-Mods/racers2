@@ -8,11 +8,11 @@
 // tables must be recovered before gamecontrollerinitialization.cpp is linked.
 // These declarations supply no fallback implementation.
 LegoBool32 IsRunningFromOpticalMedia();                                           // 42af30
-void __fastcall InitializeGameControllerDefaults(GameController*, void*);         // 40a970
+         // 40a970
 void InitializeGameControllerPlayers();                                           // 40ac30
 void InitializeLocalizedPlayerNames();                                            // 40a3d0
-void __fastcall LoadControllerSceneResources(GameController*, void*, LegoU32);    // 40a170
-void __fastcall ReleaseControllerSceneResources(GameController*, void*, LegoU32); // 40a1d0
+    // 40a170
+ // 40a1d0
 void __fastcall StartControllerMusic(GameController*, void*, LegoS32 p_mode, LegoS32 p_track);
 
 struct BodypartManagerTemplate {

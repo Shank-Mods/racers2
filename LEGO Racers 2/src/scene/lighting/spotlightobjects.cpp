@@ -10,7 +10,7 @@
 #include <new.h>
 #include <string.h>
 
-void __fastcall AllocateSecondaryLightProperties(GameLightProperties*, void*);            // 4bece0
+            // 4bece0
 GameObject* __fastcall DestroySecondaryDirectionalLight(GameObject*, void*, LegoU32);     // 42a330
 GameObject* __cdecl FindGameObjectByName(const LegoChar* p_name, LegoU32 p_unused, const LegoU32* p_typeMask);
 
@@ -228,7 +228,7 @@ static void __fastcall InitializeModelAndSpotLight(GameObject* p_object, void*)
 	((GameObjectChildGeometry*) light->m_unk0x48)->SetRotation(&light->m_rotation.m_x);
 	((GameObjectModelBinding*) light->m_unk0x48)->InitializeGameObjectModelBinding();
 	if ((light->m_flags & 0x800000) == 0) {
-		AllocateSecondaryLightProperties(&light->m_properties, NULL);
+		light->m_properties.AllocateSecondaryLightProperties();
 	}
 	light->GameObject::Initialize();
 	light->UpdateRendererLight();

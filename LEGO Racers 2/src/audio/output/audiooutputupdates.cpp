@@ -150,7 +150,7 @@ void __fastcall UpdateThreeDimensionalAudioSource(AudioBackendStateView* p_provi
 				relative.m_x = sourcePosition.m_x - listenerPosition.m_x;
 				relative.m_y = sourcePosition.m_y - listenerPosition.m_y;
 				relative.m_z = sourcePosition.m_z - listenerPosition.m_z;
-				LegoFloat fade = (GetAudioVectorLength(&relative, NULL) - p_source->m_defaultRange) * 0.02f;
+				LegoFloat fade = (relative.GetAudioVectorLength() - p_source->m_defaultRange) * 0.02f;
 				if (!(fade <= 1.0f)) {
 					fade = 1.0f;
 				}
@@ -175,7 +175,7 @@ void __fastcall UpdateThreeDimensionalAudioSource(AudioBackendStateView* p_provi
 				transformed.m_z = primaryPosition.m_z + relative.m_z;
 				spatialBuffer->SetPosition(transformed.m_x, transformed.m_y, transformed.m_z, DS3D_DEFERRED);
 				LegoFloat span = p_source->m_defaultFalloff + p_source->m_defaultRange;
-				LegoFloat fade = (span - GetAudioVectorLength(&relative, NULL)) / span;
+				LegoFloat fade = (span - relative.GetAudioVectorLength()) / span;
 				if (!(fade <= 1.0f)) {
 					fade = 1.0f;
 				}
@@ -244,7 +244,7 @@ void __fastcall UpdateThreeDimensionalListener(AudioBackendStateView* p_provider
 	if (g_listenerUpdateService == NULL) {
 		g_listenerUpdateService = GetAudioService(TRUE);
 	}
-	if (!HasAudioListeners(g_listenerUpdateService, NULL)) {
+	if (!g_listenerUpdateService->HasAudioListeners()) {
 		return;
 	}
 
@@ -333,7 +333,7 @@ void __fastcall UpdateStereoAudioSource(AudioBackendStateView*, void*, AudioSour
 		pan.m_x = panX;
 		pan.m_y = panY;
 		pan.m_z = panZ;
-		LegoFloat distance = GetAudioVectorLength(&pan, NULL);
+		LegoFloat distance = pan.GetAudioVectorLength();
 		if (panX != 0.0f && distance != 0.0f) {
 			LegoFloat inverseDistance = 1.0f / distance;
 			panX *= inverseDistance;
@@ -346,7 +346,7 @@ void __fastcall UpdateStereoAudioSource(AudioBackendStateView*, void*, AudioSour
 		playbackBuffer->SetPan((LONG) (fabs(panX) * panX * 10000.0f));
 
 		LegoFloat distanceFade =
-			(p_source->m_defaultFalloff + p_source->m_defaultRange - GetAudioVectorLength(&relative, NULL)) /
+			(p_source->m_defaultFalloff + p_source->m_defaultRange - relative.GetAudioVectorLength()) /
 			(p_source->m_defaultFalloff + p_source->m_defaultRange);
 		if (!(distanceFade <= 1.0f)) {
 			distanceFade = 1.0f;
@@ -402,7 +402,7 @@ void __fastcall UpdateMonoAudioSource(AudioBackendStateView*, void*, AudioSource
 		relative.m_x = sourcePosition.m_x - listenerPosition.m_x;
 		relative.m_y = sourcePosition.m_y - listenerPosition.m_y;
 		relative.m_z = sourcePosition.m_z - listenerPosition.m_z;
-		LegoFloat fade = (200.0f - GetAudioVectorLength(&relative, NULL)) * 0.005f;
+		LegoFloat fade = (200.0f - relative.GetAudioVectorLength()) * 0.005f;
 		if (!(fade <= 1.0f)) {
 			fade = 1.0f;
 		}

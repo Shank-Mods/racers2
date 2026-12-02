@@ -87,8 +87,6 @@ void __fastcall ShutdownAudioCommentary(AudioService*, void*);
 void __fastcall SetAudioCommentaryGain(AudioService*, void*, LegoFloat p_gain);
 void __fastcall QueueAudioCommentary(AudioService*, void*, LONG p_offset, DWORD p_bytes);
 void __fastcall StopAudioCommentary(AudioService*, void*, LegoU32 p_clearQueue);
-LegoBool32 __fastcall EnqueueAudioCommentary(AudioService*, void*, LONG p_offset, DWORD p_bytes);
-LegoBool32 __fastcall PlayNextAudioCommentary(AudioService*, void*);
 void __fastcall InitializeAudioPcmBuffer(AudioService*, void*, WAVEFORMATEX* p_format);
 void __fastcall ShutdownAudioPcmBuffer(AudioService*, void*);
 void __fastcall AppendAudioPcmData(AudioService*, void*, const void* p_data, LegoS32 p_bytes);

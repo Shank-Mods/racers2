@@ -48,6 +48,10 @@ struct ModelTextureGroup {
 
 // Retail loader 4a7d40 allocates 0x48 bytes and initializes these fields.
 struct ModelResource {
+	void GenerateModelShadowData(LegoU32 p_generate, const LegoChar* p_texture);
+	void FinalizeModelDrawPlans();
+	ModelResource* CopySecondaryModelResource(const ModelResource* p_source);
+	void ConfigureModelShadow(LegoU32 p_enable, const LegoChar* p_texture, LegoU32 p_generate);
 	LegoU32 m_signature;
 	LegoU32 m_hasSpecialPrimitives;
 	LegoU32 m_unk0x08;

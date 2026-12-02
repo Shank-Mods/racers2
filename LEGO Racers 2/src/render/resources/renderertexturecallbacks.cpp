@@ -137,12 +137,7 @@ RendererTextureRecord::RendererTextureRecord()
 }
 
 // STUB: LEGORACERS2 0x004bf920
-LegoBool32 __fastcall LoadMipSidecar(
-	RendererTextureRecord* p_record,
-	void*,
-	const LegoChar* p_path,
-	BitmapImage* p_image
-)
+LegoBool32 RendererTextureRecord::LoadMipSidecar(const LegoChar* p_path, BitmapImage* p_image)
 {
 	LegoChar mipPath[136];
 	const LegoS32 length = strlen(p_path);
@@ -164,7 +159,7 @@ LegoBool32 __fastcall LoadMipSidecar(
 			p_image
 		);
 		p_image->ReleaseStorage();
-		return EnsureMipSidecar(p_record, NULL, mipPath, p_image);
+		return EnsureMipSidecar(this, NULL, mipPath, p_image);
 	}
 	return TRUE;
 }
@@ -234,7 +229,7 @@ LegoBool32 RendererTextureRecord::Load()
 	else {
 		LegoBool32 loaded;
 		if (m_resourceType == 3) {
-			loaded = LoadMipSidecar(this, NULL, m_resourcePath, &image);
+			loaded = this->LoadMipSidecar(m_resourcePath, &image);
 		}
 		else {
 			loaded = EnsureMipSidecar(this, NULL, m_resourcePath, &image);
