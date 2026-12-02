@@ -411,6 +411,12 @@
 // Static initializer for g_raceStartPowerScale
 
 // game/world/trackpickups.cpp
+// FUNCTION: LEGORACERS2 0x0043b400
+// Static initializer for g_goldenBrickFadeRate
+// FUNCTION: LEGORACERS2 0x0043b430
+// Static initializer for g_goldenBrickShardTilt
+// FUNCTION: LEGORACERS2 0x0043b460
+// Static initializer for g_goldenBrickBobRate
 // FUNCTION: LEGORACERS2 0x0043b490
 // Static initializer for g_goldenBrickFactoryRegistration
 

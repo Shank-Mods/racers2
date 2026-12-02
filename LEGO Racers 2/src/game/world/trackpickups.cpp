@@ -803,10 +803,19 @@ DECOMP_STATIC_ASSERT(offsetof(GoldenBrick, m_state) == 0xb4);
 DECOMP_STATIC_ASSERT(offsetof(GoldenBrick, m_shardBinding) == 0xc4);
 DECOMP_STATIC_ASSERT(offsetof(GoldenBrick, m_bobPhase) == 0x108);
 
-// Retail start-up values (0x0043b400 to 0x0043b460).
-static const LegoFloat g_goldenBrickFadeRate = 1.0f / 0.2f;                           // 0x0056cbf8
-static const LegoFloat g_goldenBrickBobRate = (3.1415927f + 3.1415927f) * 2.0f;       // 0x0056cbf0
-static const LegoFloat g_goldenBrickShardTilt = (3.1415927f + 3.1415927f) / 12.0f;   // 0x0056cc00
+// The golden brick fades in and out over 0.2 s; its shards tilt by a twelfth
+// of a turn. Defined at the end of the file, read from memory.
+extern const LegoFloat g_goldenBrickFadeTime;
+extern const LegoFloat g_goldenBrickShardTiltTurns;
+
+// Start-up values (markers in core/runtime/staticinitializers.h). Retail's
+// golden brick unit has its own pi copy; ours shares this file's.
+// GLOBAL: LEGORACERS2 0x0056cbf8
+static LegoFloat g_goldenBrickFadeRate = 1.0f / g_goldenBrickFadeTime;
+// GLOBAL: LEGORACERS2 0x0056cc00
+static LegoFloat g_goldenBrickShardTilt = (g_pi + g_pi) * g_goldenBrickShardTiltTurns;
+// GLOBAL: LEGORACERS2 0x0056cbf0
+static LegoFloat g_goldenBrickBobRate = (g_pi + g_pi) + (g_pi + g_pi);
 
 GameObject* __fastcall ConstructGoldenBrickObject(GoldenBrick* p_object, void*, GameObjectTemplate* p_template);
 static void __fastcall InitializeGoldenBrick(GameObject* p_object, void*);
@@ -1753,3 +1762,9 @@ void WeaponsManager::QueueWeaponPickupDraw(GameObject* p_pickup)
 	LegoS32 sortKey = GetModelPointSortKey(g_displayRenderer, NULL, GetPickupPosition(p_pickup));
 	QueuePickupDraw(4, p_pickup, &m_pickupBands, sortKey);
 }
+
+// GLOBAL: LEGORACERS2 0x00530ebc
+extern const LegoFloat g_goldenBrickFadeTime = 0.2f;
+
+// GLOBAL: LEGORACERS2 0x00530ed8
+extern const LegoFloat g_goldenBrickShardTiltTurns = 1.0f / 12.0f;
