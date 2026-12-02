@@ -439,7 +439,7 @@ GameObject* GameManager::FindRegisteredGameObjectByName(
 	for (LegoS32 objectIndex = 0; objectIndex < g_gameObjectCount; objectIndex++) {
 		GameObject* object = g_gameObjects[objectIndex];
 		LegoBool32 nameMatches = TRUE;
-		for (LegoU32 characterIndex = 0; characterIndex < sizeof(object->m_first.m_data); characterIndex++) {
+		for (LegoS32 characterIndex = 0; characterIndex < sizeof(object->m_first.m_data); characterIndex++) {
 			LegoChar character = object->m_first.m_data[characterIndex];
 			if (p_name[characterIndex] != character) {
 				nameMatches = FALSE;

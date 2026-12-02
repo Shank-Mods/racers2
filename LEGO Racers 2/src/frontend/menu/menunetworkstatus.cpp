@@ -314,7 +314,7 @@ void MenuNetworkStatusWidget::UpdateProviderBounds(LegoFloat* p_topLeft, LegoFlo
 	m_statusSprite->GetRectangle(p_topLeft, p_bottomRight);
 
 	GlobalOverlayRecord* label = m_records[8];
-	for (LegoU32 index = 0; index < 3; ++index) {
+	for (LegoS32 index = 0; index < 3; ++index) {
 		label->InitializeTextByIndex(s_networkStatusProviderLabelIds[index], 9, 0.0f);
 		LegoFloat labelTopLeft[2];
 		LegoFloat labelBottomRight[2];

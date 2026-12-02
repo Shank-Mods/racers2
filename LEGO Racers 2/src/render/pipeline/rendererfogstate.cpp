@@ -4,7 +4,7 @@
 void DisplayRenderer::SetTextureQuality(LegoU32 p_quality)
 {
 	m_textureQuality = p_quality;
-	for (LegoU32 kind = 0; kind < 8; kind++) {
+	for (LegoS32 kind = 0; kind < 8; kind++) {
 		RendererTextureFormat* compressed = &m_textureFormats[SelectTextureFormat(kind, 1, 0)];
 		m_selectedCompressedTextureFormats[kind] = compressed;
 		m_selectedTextureFormats[kind] =

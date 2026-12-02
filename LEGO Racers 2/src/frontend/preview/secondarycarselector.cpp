@@ -2512,7 +2512,7 @@ LegoS32 __fastcall UpdateSecondaryCarSelection(
 	SecondaryBrickBuilder* builder = selector->m_builder;
 	SecondaryManagerMediaSlot input = {0, 0, 0, 0};
 	if (p_input != NULL) {
-		for (LegoU32 slot = 0; slot <= 2; ++slot) {
+		for (LegoS32 slot = 0; slot <= 2; ++slot) {
 			if (p_input->IsSlotEnabled(slot)) {
 				input.MergeSecondaryMediaSlot(p_input->GetSlot(slot));
 			}

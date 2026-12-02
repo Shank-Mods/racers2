@@ -157,7 +157,7 @@ void __fastcall RemoveAudioSource(AudioService* p_service, void*, LegoU32 p_sour
 AudioSourceRecord* __fastcall FindAudioSource(AudioService* p_service, void*, LegoU32 p_sourceId, LPCSTR p_name)
 {
 	if (p_sourceId != 0) {
-		for (LegoU32 i = 0; i < 512; ++i) {
+		for (LegoS32 i = 0; i < 512; ++i) {
 			AudioSourceRecord* source = &p_service->m_sources[i];
 			if (source->m_unk0x2c != 0 && source->m_unk0x44 == p_sourceId &&
 				IsSameSourceName(source->m_unkName0x64, p_name) == TRUE) {

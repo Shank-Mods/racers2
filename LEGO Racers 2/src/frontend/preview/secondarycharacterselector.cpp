@@ -904,7 +904,7 @@ LegoS32 SecondaryCharacterSelector::UpdateSecondaryCharacterSelection(LegoFloat 
 	SecondaryManager* secondary = (SecondaryManager*) g_gameController.m_secondaryManager;
 	SecondaryManagerMediaSlot input = {0, 0, 0, 0};
 	if (p_input != NULL) {
-		for (LegoU32 slot = 0; slot <= 2; ++slot) {
+		for (LegoS32 slot = 0; slot <= 2; ++slot) {
 			if (p_input->IsSlotEnabled(slot)) {
 				input.MergeSecondaryMediaSlot(p_input->GetSlot(slot));
 			}

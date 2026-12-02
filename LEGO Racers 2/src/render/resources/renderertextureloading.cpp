@@ -211,7 +211,7 @@ LegoBool32 DisplayRenderer::UploadBitmapMipChain(
 	const LegoU32 encodedMipCount = p_record->m_flags0x90 >> 9;
 	if ((p_record->m_flags0x9c & 8) != 0) {
 		const LegoU32 face = p_cubeFace <= 5 ? p_cubeFace : 0;
-		for (LegoU32 level = 0; level < encodedMipCount; level++) {
+		for (LegoS32 level = 0; level < encodedMipCount; level++) {
 			IDirect3DSurface8* surface;
 			((IDirect3DCubeTexture8*) p_record->m_primaryTexture)
 				->GetCubeMapSurface((D3DCUBEMAP_FACES) face, level, &surface);
@@ -229,7 +229,7 @@ LegoBool32 DisplayRenderer::UploadBitmapMipChain(
 		}
 	}
 	else {
-		for (LegoU32 level = 0; level < encodedMipCount; level++) {
+		for (LegoS32 level = 0; level < encodedMipCount; level++) {
 			IDirect3DSurface8* surface;
 			((IDirect3DTexture8*) p_record->m_primaryTexture)->GetSurfaceLevel(level, &surface);
 			D3DLOCKED_RECT locked;
@@ -772,7 +772,7 @@ LegoBool32 BitmapImage::WriteBitmapTgaFile(const LegoChar* p_path)
 		const LegoU32 paletteEntries = *(LegoU16*) ((LegoU8*) this + 0x0e) & 0x1ff;
 		const LegoU32 colorMapEntryBytes = header[7] >> 3;
 		const LegoU8* palette = (const LegoU8*) m_palette;
-		for (LegoU32 i = 0; i < paletteEntries; i++) {
+		for (LegoS32 i = 0; i < paletteEntries; i++) {
 			file.WriteExact(palette + i * 4, colorMapEntryBytes);
 		}
 	}

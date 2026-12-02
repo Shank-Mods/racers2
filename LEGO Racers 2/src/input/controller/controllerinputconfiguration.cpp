@@ -30,7 +30,7 @@ void GameControllerPairGroups::ConfigureControllerInputBindings(InputController*
 		p_controller->AppendBinding(&binding);
 	}
 	else {
-		for (LegoU32 i = 0; i < 2; ++i) {
+		for (LegoS32 i = 0; i < 2; ++i) {
 			binding.m_unk0x00 = (i & 1) + 1;
 			binding.m_unk0x04 = (i >> 1) & 1;
 			binding.m_controlKind =
@@ -42,7 +42,7 @@ void GameControllerPairGroups::ConfigureControllerInputBindings(InputController*
 	const GameControllerPair* actions =
 		m_enabled == 1 ? m_firstGroups : m_secondGroups;
 	binding.m_unk0x00 = 3;
-	for (LegoU32 j = 0; j < 9; ++j) {
+	for (LegoS32 j = 0; j < 9; ++j) {
 		binding.m_unk0x04 = j;
 		binding.m_controlIndex = actions[j].m_second;
 		binding.m_controlKind = GetControllerBindingControlKind(actions[j].m_first, m_unk0x08);

@@ -820,7 +820,7 @@ static bool ParseSecondaryBrickLine(
 	g_secondaryBrickCategoryScratch[categoryLength] = 0;
 	_strupr(g_secondaryBrickCategoryScratch);
 	p_result->m_category = -1;
-	for (LegoU32 category = 0; category < 6; ++category) {
+	for (LegoS32 category = 0; category < 6; ++category) {
 		if (strcmp(g_secondaryBrickCategoryScratch, g_secondaryBrickCategoryNames[category]) == 0) {
 			p_result->m_category = category;
 			break;
@@ -1608,8 +1608,8 @@ static void __fastcall SetSecondarySessionCar(
 // STUB: LEGORACERS2 0x00410c40
 static void __fastcall UnlockSecondaryTrackProgress(LegoU32* p_progress, void*)
 {
-	for (LegoU32 world = 0; world < 5; ++world) {
-		for (LegoU32 track = 1; track <= 4; ++track) {
+	for (LegoS32 world = 0; world < 5; ++world) {
+		for (LegoS32 track = 1; track <= 4; ++track) {
 			if (!IsFoyerTrackProgressSet(p_progress, NULL, world, track)) {
 				SetSecondaryTrackProgress(p_progress, NULL, world, track);
 			}
@@ -1620,8 +1620,8 @@ static void __fastcall UnlockSecondaryTrackProgress(LegoU32* p_progress, void*)
 // STUB: LEGORACERS2 0x00410c80
 static void __fastcall UnlockSecondaryBonusProgress(LegoU32* p_progress, void*)
 {
-	for (LegoU32 world = 0; world < 5; ++world) {
-		for (LegoU32 bonus = 0; bonus < 3; ++bonus) {
+	for (LegoS32 world = 0; world < 5; ++world) {
+		for (LegoS32 bonus = 0; bonus < 3; ++bonus) {
 			if (!IsFoyerBonusProgressSet(p_progress, NULL, world, bonus)) {
 				SetSecondaryBonusProgress(p_progress, NULL, world, bonus);
 			}
@@ -1646,9 +1646,9 @@ void __fastcall SetSecondaryBonusProgress(LegoU32* p_progress, void*, LegoU32 p_
 // STUB: LEGORACERS2 0x00410e10
 static void __fastcall UnlockSecondaryModeProgress(LegoU32* p_progress, void*)
 {
-	for (LegoU32 mode = 0; mode < 3; ++mode) {
+	for (LegoS32 mode = 0; mode < 3; ++mode) {
 		SetSecondaryModeProgress(p_progress, NULL, mode);
-		for (LegoU32 index = 0; index < 10; ++index) {
+		for (LegoS32 index = 0; index < 10; ++index) {
 			IncrementSecondaryModeProgress(p_progress, NULL, mode);
 		}
 	}
@@ -1681,7 +1681,7 @@ static void __fastcall RefreshSecondaryProgressUnlocks(void* p_object, void*)
 	LegoU32 totalCount = CountFoyerTrackAndBonusProgress(progress, NULL);
 	LegoU32 modeCount = CountFoyerModeProgress((LegoU32*) (state + 0x1dfc), NULL);
 	GameControllerSelection* selection = (GameControllerSelection*) (state + 0x1e04);
-	for (LegoU32 world = 0; world < 5; ++world) {
+	for (LegoS32 world = 0; world < 5; ++world) {
 		const FoyerProgressThreshold& threshold = g_foyerProgressThresholds[world];
 		if (!((SecondaryManagerMediaState*) selection)->IsSlotEnabled(world) &&
 			(LegoS32) trackCount >= (LegoS32) threshold.m_tracks &&
@@ -1689,7 +1689,7 @@ static void __fastcall RefreshSecondaryProgressUnlocks(void* p_object, void*)
 			(LegoS32) modeCount >= (LegoS32) threshold.m_modes) {
 			selection->UnlockWorld(world);
 		}
-		for (LegoU32 track = 1; track <= 5; ++track) {
+		for (LegoS32 track = 1; track <= 5; ++track) {
 			if ((world != 0 || track != 5) && !selection->IsTrackUnlocked(world, track) &&
 				((SecondaryManagerMediaState*) selection)->IsSlotEnabled(world)) {
 				if (world == 0 && track != 1 && !IsFoyerTrackProgressSet(progress, NULL, 0, track - 1)) {
@@ -1697,7 +1697,7 @@ static void __fastcall RefreshSecondaryProgressUnlocks(void* p_object, void*)
 				}
 				if (world != 0 && track > 4) {
 					LegoBool32 complete = TRUE;
-					for (LegoU32 previous = 1; previous < 5; ++previous) {
+					for (LegoS32 previous = 1; previous < 5; ++previous) {
 						if (!IsFoyerTrackProgressSet(progress, NULL, world, previous)) {
 							complete = FALSE;
 						}
@@ -1829,7 +1829,7 @@ LegoBool32 __fastcall ApplySecondarySessionCheat(void* p_object, void*, LegoU32 
 	GameControllerSelection* selection = (GameControllerSelection*) (state + 0x1e04);
 	LegoU32* progress = (LegoU32*) (state + 0x1df4);
 	if (worlds) {
-		for (LegoU32 world = 0; world < 5; ++world) {
+		for (LegoS32 world = 0; world < 5; ++world) {
 			if (!((SecondaryManagerMediaState*) selection)->IsSlotEnabled(world)) {
 				selection->UnlockWorld(world);
 			}
@@ -1864,14 +1864,14 @@ LegoBool32 __fastcall ApplySecondarySessionCheat(void* p_object, void*, LegoU32 
 		*(LegoU32*) (state + 0x1e00) = 1;
 	}
 	if (starter) {
-		for (LegoU32 track = 1; track < 5; ++track) {
+		for (LegoS32 track = 1; track < 5; ++track) {
 			SetSecondaryTrackProgress(progress, NULL, 0, track);
 		}
 		*(LegoU32*) (state + 0x1de4) = 7;
 	}
 	if (targetWorld != -1) {
-		for (LegoU32 world = 1; world < 4; ++world) {
-			for (LegoU32 track = 1; track < 5; ++track) {
+		for (LegoS32 world = 1; world < 4; ++world) {
+			for (LegoS32 track = 1; track < 5; ++track) {
 				if ((LegoS32) CountFoyerTrackAndBonusProgress(progress, NULL) <
 					(LegoS32) g_foyerProgressThresholds[targetWorld].m_tracksAndBonuses) {
 					SetSecondaryTrackProgress(progress, NULL, world, track);
@@ -2108,7 +2108,7 @@ void SecondaryCategoryWheel::UpdateSecondaryAuxiliary(LegoFloat p_elapsed)
 			ClearSecondaryManagerAuxiliaryResources(this, NULL, m_count == 0, 0, 1);
 		}
 		previousAlpha = RoundSecondaryWheelAlpha((1.0f / g_secondaryWheelTransitionTime) * m_transitionTime * 255.0f);
-		for (LegoU32 index = 0; index < 6; ++index) {
+		for (LegoS32 index = 0; index < 6; ++index) {
 			if (m_previousIcons[index] != NULL) {
 				m_previousIcons[index]->SetAlpha(previousAlpha);
 			}
@@ -2179,7 +2179,7 @@ void SecondaryCategoryWheel::UpdateSecondaryAuxiliary(LegoFloat p_elapsed)
 			m_highlightTime = 0.3f + 0.3f;
 		}
 	}
-	for (LegoU32 index = 0; index < 6; ++index) {
+	for (LegoS32 index = 0; index < 6; ++index) {
 		if (m_angles[index] >= 0.0f) {
 			LegoFloat position[2];
 			LegoFloat scale;
@@ -2312,7 +2312,7 @@ LegoS32 SecondaryCategoryWheel::CreateSecondaryWheelIcons(LegoS32 p_mode)
 		break;
 	}
 	LegoS32 skipped = 0;
-	for (LegoU32 icon = 0; icon < 6; ++icon) {
+	for (LegoS32 icon = 0; icon < 6; ++icon) {
 		if (textures[icon] == -1) {
 			++skipped;
 			m_angles[icon] = -1.0f;
@@ -2347,7 +2347,7 @@ LegoS32 SecondaryCategoryWheel::CreateSecondaryWheelIcons(LegoS32 p_mode)
 void __fastcall InitializeSecondaryModeState(void* p_object, void*)
 {
 	const LegoS32** ranges = (const LegoS32**) ((LegoU8*) p_object + 0xf8);
-	for (LegoU32 index = 0; index < 16; ++index) {
+	for (LegoS32 index = 0; index < 16; ++index) {
 		const LegoS32* current = g_secondaryModeRecordTables[index];
 		ranges[index * 2] = current;
 		while (*current >= 0) {
@@ -2364,13 +2364,13 @@ void SecondaryInputSequenceState::MergeSecondaryModeInput(SecondaryManagerMediaS
 	if (p_input == NULL) {
 		return;
 	}
-	for (LegoU32 slot = 0; slot < 3; ++slot) {
+	for (LegoS32 slot = 0; slot < 3; ++slot) {
 		if (p_input->IsSlotEnabled(slot)) {
 			combined.MergeSecondaryMediaSlot(p_input->GetSlot(slot));
 		}
 	}
 	if (combined.m_stateChangeMask != 0) {
-		for (LegoU32 control = 0; control < 4; ++control) {
+		for (LegoS32 control = 0; control < 4; ++control) {
 			if ((combined.m_stateChangeMask & (1u << control)) != 0) {
 				AddSecondaryModeInput(control, 1);
 				return;
@@ -2378,7 +2378,7 @@ void SecondaryInputSequenceState::MergeSecondaryModeInput(SecondaryManagerMediaS
 		}
 	}
 	else if (combined.m_resourceChangeMask != 0) {
-		for (LegoU32 control = 0; control < 16; ++control) {
+		for (LegoS32 control = 0; control < 16; ++control) {
 			if ((combined.m_resourceChangeMask & (1u << control)) != 0) {
 				AddSecondaryModeInput(control, 0);
 				return;
@@ -2420,7 +2420,7 @@ void SecondaryInputSequenceState::CheckSecondaryInputSequences()
 		return;
 	}
 	LegoFloat now = ReadSignedClockSeconds();
-	for (LegoU32 sequence = 0; sequence < 16; ++sequence) {
+	for (LegoS32 sequence = 0; sequence < 16; ++sequence) {
 		const LegoS32* begin = m_sequences[sequence][0];
 		if (begin == NULL) {
 			continue;
@@ -2846,7 +2846,7 @@ void SecondaryManager::Initialize()
 	m_unk0x78 = (SecondaryManagerMediaState*) AllocateHeapMemory(sizeof(SecondaryManagerMediaState));
 	if (m_unk0x78 != NULL) {
 		m_unk0x78->m_enabledSlots = 0;
-		for (LegoU32 i = 0; i < 4; ++i) {
+		for (LegoS32 i = 0; i < 4; ++i) {
 			SecondaryManagerMediaSlot* slot = &m_unk0x78->m_slots[i];
 			slot->m_stateChangeMask = 0;
 			slot->m_state = 0;
@@ -2866,7 +2866,7 @@ void SecondaryManager::Initialize()
 	ownerTemplate.m_base.m_flags = 0;
 	ownerTemplate.m_base.m_first = CharBuffer24("NoName");
 	ownerTemplate.m_base.m_second = CharBuffer24("");
-	for (LegoU32 model = 0; model < 4; ++model) {
+	for (LegoS32 model = 0; model < 4; ++model) {
 		ownerTemplate.m_modelIds[model] = 0;
 	}
 	ownerTemplate.m_orientation.m_x = 0.0f;
@@ -2887,7 +2887,7 @@ void SecondaryManager::Initialize()
 	owner->m_flags |= 0x400000;
 	*(LegoU32*) ((LegoU8*) owner + 0x1cc) = 0;
 
-	for (LegoU32 car = 0; car < 0x2e; ++car) {
+	for (LegoS32 car = 0; car < 0x2e; ++car) {
 		GameControllerItemBlock* configuration =
 			(GameControllerItemBlock*) GetMemoryHeap()->Allocate(0x2f4, "Secondaries CCD Store");
 		m_secondaryData[car] = configuration;
@@ -3820,7 +3820,7 @@ void SecondaryManager::LoadLocalizedMenuResources()
 		languages = ~8;
 	}
 	LegoU8* cursor = (LegoU8*) m_unk0x4d0;
-	for (LegoU32 index = 0; index < 9; ++index) {
+	for (LegoS32 index = 0; index < 9; ++index) {
 		if ((languages & (1 << index)) == 0) {
 			m_unk0x4d4[index] = 0;
 		}

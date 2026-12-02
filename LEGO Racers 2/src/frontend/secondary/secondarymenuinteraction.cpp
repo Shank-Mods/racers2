@@ -58,7 +58,7 @@ LegoU32 MenuManager::UpdateSecondaryMenuManager(
 	}
 	SecondaryManagerMediaSlot input = {0, 0, 0, 0};
 	if (p_mediaInput != NULL) {
-		for (LegoU32 i = 0; i < 3; ++i) {
+		for (LegoS32 i = 0; i < 3; ++i) {
 			if (p_mediaInput->IsSlotEnabled(i)) {
 				input.MergeSecondaryMediaSlot(p_mediaInput->GetSlot(i));
 			}

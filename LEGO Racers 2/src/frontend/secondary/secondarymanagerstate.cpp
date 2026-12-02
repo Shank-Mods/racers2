@@ -12,7 +12,7 @@ LegoBool32 SecondaryManagerMediaState::IsSlotEnabled(LegoU32 p_index)
 void SecondaryManagerMediaState::Refresh(LegoU32 p_mask)
 {
 	LegoU32 ownerKey = (LegoU32) g_gameController.m_secondaryManager;
-	for (LegoU32 index = 0; index < 4; ++index) {
+	for (LegoS32 index = 0; index < 4; ++index) {
 		if ((p_mask & (1u << (index & 0x1f))) != 0 && IsSlotEnabled(index) != FALSE) {
 			LegoU32 input = 0;
 			g_inputControllerManager->GetControllerInputForOwner(ownerKey, &input, index, index != 3);

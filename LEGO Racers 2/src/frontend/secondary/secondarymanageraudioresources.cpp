@@ -49,7 +49,7 @@ void SecondaryManager::LoadAudioResources(LegoU32 p_loadMode)
 {
 	AudioService* audio = GetAudioService(TRUE);
 	LegoU32* resourceIds = m_unk0x154;
-	for (LegoU32 index = 0; index < 10; ++index) {
+	for (LegoS32 index = 0; index < 10; ++index) {
 		if (p_loadMode == 0 && index >= 5) {
 			resourceIds[index] = 0;
 		}

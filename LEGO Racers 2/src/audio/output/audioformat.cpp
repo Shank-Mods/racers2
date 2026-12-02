@@ -141,26 +141,26 @@ void ConvertBigEndianPcm(LegoU8* p_destination, const LegoU8* p_source, LegoU32 
 {
 	if (p_bitsPerSample == 8) {
 		if ((LegoS32) p_byteCount > 0) {
-			for (LegoU32 i = 0; i < p_byteCount; ++i) {
+			for (LegoS32 i = 0; i < p_byteCount; ++i) {
 				p_destination[i] = p_source[i] ^ 0x80;
 			}
 		}
 	}
 	else if (p_bitsPerSample == 16) {
 		if ((LegoS32) p_byteCount > 0) {
-			for (LegoU32 i = 0; i < p_byteCount; ++i) {
+			for (LegoS32 i = 0; i < p_byteCount; ++i) {
 				p_destination[i] = p_source[i ^ 1];
 			}
 		}
 	}
 	else {
 		// Retail copies forward in DWORD groups, then the remaining bytes.
-		for (LegoU32 count = p_byteCount >> 2; count != 0; --count) {
+		for (LegoS32 count = p_byteCount >> 2; count != 0; --count) {
 			*(LegoU32*) p_destination = *(const LegoU32*) p_source;
 			p_destination += 4;
 			p_source += 4;
 		}
-		for (LegoU32 remaining = p_byteCount & 3; remaining != 0; --remaining) {
+		for (LegoS32 remaining = p_byteCount & 3; remaining != 0; --remaining) {
 			*p_destination++ = *p_source++;
 		}
 	}

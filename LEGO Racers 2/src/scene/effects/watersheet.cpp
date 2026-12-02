@@ -329,7 +329,7 @@ void __fastcall InitializeWaterSheet(GameObject* p_object, void*)
 	}
 
 	// Settle the waves with one second of updates.
-	for (LegoU32 frame = 0; frame < g_simulationFrameRate; frame++) {
+	for (LegoS32 frame = 0; frame < g_simulationFrameRate; frame++) {
 		water->m_needsUpdate = 1;
 		water->m_vtable->m_update(water, NULL, 0);
 	}

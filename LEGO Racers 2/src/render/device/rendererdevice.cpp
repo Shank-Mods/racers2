@@ -25,7 +25,7 @@ LegoBool32 DisplayRenderer::SelectDepthStencilFormat()
 	m_foundPreferredDepthFormat = FALSE;
 	m_unk0x24574 = FALSE;
 
-	for (LegoU32 index = 0; index < formatCount; index++) {
+	for (LegoS32 index = 0; index < formatCount; index++) {
 		D3DFORMAT format = formats[index];
 		HRESULT result = m_direct3D->CheckDeviceFormat(
 			m_selectedAdapter->m_adapterIndex,

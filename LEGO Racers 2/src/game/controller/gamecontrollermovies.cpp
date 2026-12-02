@@ -24,7 +24,7 @@ void GameController::PlayStartupMovies()
 	}
 	MoviePlayer* player = GetMoviePlayer();
 	CharBuffer128 path;
-	for (LegoU32 i = 0; i < 3; ++i) {
+	for (LegoS32 i = 0; i < 3; ++i) {
 		sprintf(path.m_data, "%s%s", prefix, movies[i]);
 		player->m_vtable->m_play(player, NULL, path.m_data, i != 0);
 	}

@@ -153,7 +153,7 @@ void __fastcall CollectTerrainRegionCandidates(void* p_owner, void*, const LegoF
 			continue;
 		}
 		g_activeTerrainCellCode = FindTerrainRegionCellData(owner, NULL, column, row);
-		for (LegoU32 corner = 0; corner < 4; ++corner) {
+		for (LegoS32 corner = 0; corner < 4; ++corner) {
 			g_activeTerrainMinimumSample = -2147483648.0f;
 			TraverseTerrainGridRay(
 				scaledX,

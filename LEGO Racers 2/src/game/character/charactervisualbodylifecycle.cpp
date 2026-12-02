@@ -367,7 +367,7 @@ static void __fastcall ForwardCharacterBodyEvent(
 	if (strncmp(p_name->m_data, GetCharacterBodyEventName(1)->m_data, 24) == 0) {
 		return;
 	}
-	for (LegoU32 i = 2; i < 5; ++i) {
+	for (LegoS32 i = 2; i < 5; ++i) {
 		const CharBuffer24* name = GetCharacterBodyEventName(i);
 		if (strncmp(p_name->m_data, name->m_data, 24) == 0) {
 			GameObject* controller =

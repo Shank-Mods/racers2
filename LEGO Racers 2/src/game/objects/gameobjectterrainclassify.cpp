@@ -76,7 +76,7 @@ LegoU32 __fastcall ClassifyTerrainRegionCell(void* p_owner, void*, void* p_cell)
 	TerrainCellRecordView* cell = (TerrainCellRecordView*) p_cell;
 	LegoFloat negativeRadius = -cell->m_cullingRadius;
 
-	for (LegoU32 plane = 0; (const LegoU8*) owner + 0x108 + plane * sizeof(Vector3) < (const LegoU8*) owner->m_planeEnd;
+	for (LegoS32 plane = 0; (const LegoU8*) owner + 0x108 + plane * sizeof(Vector3) < (const LegoU8*) owner->m_planeEnd;
 		 ++plane) {
 		if (DotFromPlanePoint(cell->m_center, owner->m_planeNormals[plane], owner->m_planePoints[plane]) <=
 			negativeRadius) {
@@ -93,10 +93,10 @@ LegoU32 __fastcall ClassifyTerrainRegionCell(void* p_owner, void*, void* p_cell)
 	g_terrainVisibilityCommonPlaneMask = 0xffffffff;
 	BuildTerrainCellCorners(cell, NULL, g_terrainCellCornerSamples);
 
-	for (LegoU32 sample = 0; sample < 8; ++sample) {
+	for (LegoS32 sample = 0; sample < 8; ++sample) {
 		Vector3* point = &g_terrainCellCornerSamples[sample];
 		LegoU32 planeMask = 0;
-		for (LegoU32 plane = 0; plane < owner->m_planeCount; ++plane) {
+		for (LegoS32 plane = 0; plane < owner->m_planeCount; ++plane) {
 			if (DotFromPlanePoint(*point, owner->m_planeNormals[plane], owner->m_planePoints[plane]) < 0.0f) {
 				planeMask = 1 << (plane & 0x1f);
 				break;
