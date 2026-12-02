@@ -404,7 +404,7 @@ LegoS32 g_vizConeBuilt =
 LegoS32 g_vizArrowBuilt =
 	VizArrowGeneric(g_vizArrowVertices, &g_vizArrowVertexCount, g_vizArrowIndices, &g_vizArrowIndexCount);
 
-// STUB: LEGORACERS2 0x005028d0
+// FUNCTION: LEGORACERS2 0x005028d0
 void VizSource::Set(LegoS32 p_count, const void* p_data, LegoS32 p_stride)
 {
 	m_count = p_count;
@@ -415,7 +415,7 @@ void VizSource::Set(LegoS32 p_count, const void* p_data, LegoS32 p_stride)
 // Writes m_count positions, each through p_local (if any) and p_world, into
 // the vertex buffer from vertex p_start on, with p_colour and texture
 // coordinates (0, 0).
-// STUB: LEGORACERS2 0x005028f0
+// FUNCTION: LEGORACERS2 0x005028f0
 void VizSource::WriteVertices(
 	LegoS32 p_start,
 	VizColour p_colour,
@@ -473,7 +473,7 @@ void VizSource::WriteVertices(
 	DecompThiscallVoid(&((const RendererVertexBufferDispatch*) buffer->m_vtable)->m_unlock, buffer, 1);
 }
 
-// STUB: LEGORACERS2 0x005029f0
+// FUNCTION: LEGORACERS2 0x005029f0
 VizSource::VizSource()
 {
 	Set(0, NULL, 0);
@@ -532,7 +532,7 @@ void RendererIndexBuffer::AppendTriangles(
 	}
 }
 
-// STUB: LEGORACERS2 0x00502b30
+// FUNCTION: LEGORACERS2 0x00502b30
 VizTransform::VizTransform(const Vector3* p_translation, const Matrix3* p_rotation, const Vector3* p_scale)
 {
 	m_translation = *p_translation;
@@ -541,7 +541,7 @@ VizTransform::VizTransform(const Vector3* p_translation, const Matrix3* p_rotati
 }
 
 // Moves a frame (position and orientation) by the transform.
-// STUB: LEGORACERS2 0x00502b80
+// FUNCTION: LEGORACERS2 0x00502b80
 void VizTransform::ApplyToFrame(Vector3* p_position, Matrix3* p_rotation) const
 {
 	p_position->m_x = m_scale.m_x * p_position->m_x;
@@ -555,7 +555,7 @@ void VizTransform::ApplyToFrame(Vector3* p_position, Matrix3* p_rotation) const
 	p_rotation->FUN_004a4ea0(&m_rotation, &rotation);
 }
 
-// STUB: LEGORACERS2 0x00502bf0
+// FUNCTION: LEGORACERS2 0x00502bf0
 void VizTransform::ApplyInverse(Vector3* p_position) const
 {
 	p_position->m_x = p_position->m_x - m_translation.m_x;
@@ -567,7 +567,7 @@ void VizTransform::ApplyInverse(Vector3* p_position) const
 	p_position->m_z = p_position->m_z / m_scale.m_z;
 }
 
-// STUB: LEGORACERS2 0x00502c40
+// FUNCTION: LEGORACERS2 0x00502c40
 void VizTransform::Apply(Vector3* p_position) const
 {
 	p_position->m_x = m_scale.m_x * p_position->m_x;
@@ -587,7 +587,7 @@ LegoBool32 VizSource::WouldOverflowVertices(LegoS32 p_used)
 	return m_count + p_used > capacity;
 }
 
-// STUB: LEGORACERS2 0x00502cc0
+// FUNCTION: LEGORACERS2 0x00502cc0
 LegoBool32 VizSource::WouldOverflowTriangles(LegoS32 p_used)
 {
 	return m_count + p_used > ((RendererIndexBuffer*) m_buffer)->m_count / 3;

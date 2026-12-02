@@ -69,19 +69,19 @@ void __fastcall SelectBloodhoundTarget(WeaponBloodhound*, void*, LegoU32);
 LegoU32 __fastcall FollowBloodhoundRoute(WeaponBloodhound*, void*);
 LegoU32 __fastcall HomeBloodhound(WeaponBloodhound*, void*);
 
-static EffectFlares* GetBloodhoundFlares()
+static inline EffectFlares* GetBloodhoundFlares()
 {
 	return ((EffectsManager*) g_gameController.m_effectsManager)->m_flares;
 }
 
-static void PlayBloodhoundSound(AudioSourceRecord* p_sound)
+static inline void PlayBloodhoundSound(AudioSourceRecord* p_sound)
 {
 	DecompThiscallVoid(&p_sound->m_vtable->m_resetPlaybackState, p_sound);
 }
 
 // The explosion at the bloodhound: a fireball and sparks, scale 1.5 (retail
 // calls the explosion spawner 0x004741d0 in line here).
-static void SpawnBloodhoundExplosion(WeaponBloodhound* p_weapon)
+static inline void SpawnBloodhoundExplosion(WeaponBloodhound* p_weapon)
 {
 	EffectExplosions* explosions = ((EffectsManager*) g_gameController.m_effectsManager)->m_explosions;
 	explosions->Spawn(&p_weapon->m_physical.m_position, 1.5f, e_explosionFireball | e_explosionSparks);

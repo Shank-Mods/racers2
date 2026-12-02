@@ -29,7 +29,7 @@ DECOMP_STATIC_ASSERT(offsetof(PreviewCameraRectangle, m_viewScale) == 0x1a4);
 DECOMP_STATIC_ASSERT(offsetof(PreviewCameraRectangle, m_left) == 0x1b0);
 DECOMP_STATIC_ASSERT(offsetof(PreviewCameraRectangle, m_enabled) == 0x1c0);
 
-static LegoS32 RoundPreviewPixel(LegoFloat p_value)
+static inline LegoS32 RoundPreviewPixel(LegoFloat p_value)
 {
 	LegoS32 result;
 	__asm {

@@ -436,7 +436,7 @@ static void __cdecl CopyAudioSpatialBasis(const void* p_object, Vector3* p_xAxis
 	}
 }
 
-static LegoS32 ConvertAudioVolume(LegoFloat p_value, LegoFloat p_scale)
+static inline LegoS32 ConvertAudioVolume(LegoFloat p_value, LegoFloat p_scale)
 {
 	LegoFloat gain = MapGameAudioGain(p_value);
 	return (LegoS32) ((gain * p_scale - p_scale) * 1000.0f);

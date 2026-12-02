@@ -272,7 +272,7 @@ inline static void SetKillZoneVizStyle()
 	VizSetColour(&colour);
 }
 
-static KillSphereSupervisor* FindKillSphereSupervisor()
+static inline KillSphereSupervisor* FindKillSphereSupervisor()
 {
 	CharBuffer24 name("KillSphereSupervisor");
 	return (KillSphereSupervisor*) FindGameObjectByName(name.m_data, 0, NULL);

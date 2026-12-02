@@ -70,32 +70,32 @@ static T& CarField(void* p_object, LegoU32 p_offset)
 	return *(T*) ((LegoU8*) p_object + p_offset);
 }
 
-static PhysicalLifecycleState* ObjectState(GameObject* p_object)
+static inline PhysicalLifecycleState* ObjectState(GameObject* p_object)
 {
 	return (PhysicalLifecycleState*) ((LegoU8*) p_object + 0x58);
 }
 
-static LegoCar* CarFromState(PhysicalLifecycleState* p_state)
+static inline LegoCar* CarFromState(PhysicalLifecycleState* p_state)
 {
 	return (LegoCar*) ((LegoU8*) p_state - offsetof(LegoCar, m_physical));
 }
 
-static GameObjectModelBinding* ObjectBinding(GameObject* p_object)
+static inline GameObjectModelBinding* ObjectBinding(GameObject* p_object)
 {
 	return (GameObjectModelBinding*) p_object->m_unk0x48;
 }
 
-static CollisionProxy* ObjectCollisionProxy(GameObject* p_object)
+static inline CollisionProxy* ObjectCollisionProxy(GameObject* p_object)
 {
 	return CarField<CollisionProxy*>(p_object, 0x60);
 }
 
-static const Vector3* StatePosition(PhysicalLifecycleState* p_state)
+static inline const Vector3* StatePosition(PhysicalLifecycleState* p_state)
 {
 	return p_state->GetTransformDispatch()->m_position(p_state, NULL);
 }
 
-static const Matrix3* StateRotation(PhysicalLifecycleState* p_state)
+static inline const Matrix3* StateRotation(PhysicalLifecycleState* p_state)
 {
 	return p_state->GetTransformDispatch()->m_rotation(p_state, NULL);
 }
@@ -105,18 +105,18 @@ static const Quaternion* StateOrientation(PhysicalLifecycleState* p_state)
 	return p_state->GetTransformDispatch()->m_orientation(p_state, NULL);
 }
 
-static void SetStatePosition(PhysicalLifecycleState* p_state, const Vector3* p_position)
+static inline void SetStatePosition(PhysicalLifecycleState* p_state, const Vector3* p_position)
 {
 	p_state->GetTransformDispatch()->m_setPosition(p_state, NULL, p_position);
 }
 
-static void SetStateOrientation(PhysicalLifecycleState* p_state, const Quaternion* p_orientation)
+static inline void SetStateOrientation(PhysicalLifecycleState* p_state, const Quaternion* p_orientation)
 {
 	typedef void(__fastcall * SetOrientation)(PhysicalLifecycleState*, void*, const Quaternion*);
 	(*(SetOrientation*) ((const LegoU8*) p_state->m_base.m_vtable + 0x24))(p_state, NULL, p_orientation);
 }
 
-static void ClearStateMotion(PhysicalLifecycleState* p_state)
+static inline void ClearStateMotion(PhysicalLifecycleState* p_state)
 {
 	typedef void(__fastcall * Clear)(PhysicalLifecycleState*, void*);
 	(*(Clear*) ((const LegoU8*) p_state->m_base.m_vtable + 0x4c))(p_state, NULL);
@@ -127,22 +127,22 @@ static LegoBool32 IsStateActive(PhysicalLifecycleState* p_state)
 	return p_state->GetTransformDispatch()->m_isActive(p_state, NULL, 0);
 }
 
-static void PlaySound(AudioSourceRecord* p_sound)
+static inline void PlaySound(AudioSourceRecord* p_sound)
 {
 	DecompThiscallVoid(&p_sound->m_vtable->m_resetPlaybackState, p_sound);
 }
 
-static void StopSound(AudioSourceRecord* p_sound)
+static inline void StopSound(AudioSourceRecord* p_sound)
 {
 	DecompThiscallVoid(&p_sound->m_vtable->m_clearSourceFlag, p_sound);
 }
 
-static void SetSoundGains(AudioSourceRecord* p_sound, LegoFloat p_gain)
+static inline void SetSoundGains(AudioSourceRecord* p_sound, LegoFloat p_gain)
 {
 	DecompThiscallVoid(&p_sound->m_vtable->m_setPlaybackGains, p_sound, p_gain, p_gain);
 }
 
-static void SetSoundPitch(AudioSourceRecord* p_sound, LegoFloat p_pitch)
+static inline void SetSoundPitch(AudioSourceRecord* p_sound, LegoFloat p_pitch)
 {
 	DecompThiscallVoid(&p_sound->m_vtable->m_setMaximumGain, p_sound, p_pitch);
 }
@@ -153,18 +153,18 @@ static LegoBool32 SupportsExtendedTextureStages()
 		->m_supportsExtendedTextureStages(g_displayRenderer, NULL);
 }
 
-static void SendRacerMessage(GameObject* p_racer, const CharBuffer24* p_name, LegoU32 p_value)
+static inline void SendRacerMessage(GameObject* p_racer, const CharBuffer24* p_name, LegoU32 p_value)
 {
 	DecompThiscallVoid(&p_racer->m_vtable->m_action0x3c, p_racer, (LegoU32) p_name, p_value);
 }
 
-static LegoBool32 SameMessage(const LegoChar* p_name, const CharBuffer24* p_other)
+static inline LegoBool32 SameMessage(const LegoChar* p_name, const CharBuffer24* p_other)
 {
 	return strncmp(p_name, p_other->m_data, 24) == 0;
 }
 
 // Flag 8 hides an object; clearing it also raises flag 0x2000000.
-static void ShowGameObject(GameObject* p_object)
+static inline void ShowGameObject(GameObject* p_object)
 {
 	if ((p_object->m_flags & 8) != 0) {
 		p_object->m_flags &= ~8;
@@ -174,7 +174,7 @@ static void ShowGameObject(GameObject* p_object)
 	}
 }
 
-static void HideGameObject(GameObject* p_object)
+static inline void HideGameObject(GameObject* p_object)
 {
 	if ((p_object->m_flags & 8) != 8) {
 		p_object->m_flags |= 8;
@@ -207,7 +207,7 @@ static void CopyRacerModelValues(GameObject* p_racer, GameObject* p_object)
 	}
 }
 
-static CharacterPartPreset* GetRacerLayout(GameObject* p_racer)
+static inline CharacterPartPreset* GetRacerLayout(GameObject* p_racer)
 {
 	LegoS32 player = CarField<LegoS32>(p_racer, 0x58);
 	return *(CharacterPartPreset**) ((LegoU8*) g_gameControllerSession + player * 0x344 + 0x36c);
@@ -215,61 +215,61 @@ static CharacterPartPreset* GetRacerLayout(GameObject* p_racer)
 
 // The messages the car hands on to its racer. Retail compares with buffers
 // filled by the static initialisers at 0x00491830-0x004919b0.
-static const CharBuffer24* GetPickupMessage()
+static inline const CharBuffer24* GetPickupMessage()
 {
 	static CharBuffer24 name("HIT A PICKUP"); // 0x00577078
 	return &name;
 }
 
-static const CharBuffer24* GetRacerMessage()
+static inline const CharBuffer24* GetRacerMessage()
 {
 	static CharBuffer24 name("HIT A RACER"); // 0x00577030
 	return &name;
 }
 
-static const CharBuffer24* GetGoldenBrickMessage()
+static inline const CharBuffer24* GetGoldenBrickMessage()
 {
 	static CharBuffer24 name("HIT A GOLDEN BRICK"); // 0x00577060
 	return &name;
 }
 
-static const CharBuffer24* GetBonusVortexMessage()
+static inline const CharBuffer24* GetBonusVortexMessage()
 {
 	static CharBuffer24 name("HIT A BONUS VORTEX"); // 0x00576f50
 	return &name;
 }
 
-static const CharBuffer24* GetCorkScrewMessage()
+static inline const CharBuffer24* GetCorkScrewMessage()
 {
 	static CharBuffer24 name("HIT BY CORK SCREW"); // 0x00576fc8
 	return &name;
 }
 
-static const CharBuffer24* GetSlizerMessage()
+static inline const CharBuffer24* GetSlizerMessage()
 {
 	static CharBuffer24 name("HIT BY SLIZER"); // 0x00577048
 	return &name;
 }
 
-static const CharBuffer24* GetBloodhoundMessage()
+static inline const CharBuffer24* GetBloodhoundMessage()
 {
 	static CharBuffer24 name("HIT BY BLOODHOUND"); // 0x00576fe0
 	return &name;
 }
 
-static const CharBuffer24* GetBonusPickupMessage()
+static inline const CharBuffer24* GetBonusPickupMessage()
 {
 	static CharBuffer24 name("HIT A BONUS PICKUP"); // 0x00576f68
 	return &name;
 }
 
-static const CharBuffer24* GetIceSpikeMessage()
+static inline const CharBuffer24* GetIceSpikeMessage()
 {
 	static CharBuffer24 name("HIT AN ICE SPIKE"); // 0x00576f98
 	return &name;
 }
 
-static const CharBuffer24* GetPitSurfaceMessage()
+static inline const CharBuffer24* GetPitSurfaceMessage()
 {
 	static CharBuffer24 name("PIT SURFACE CONTACT"); // 0x00576fb0
 	return &name;
@@ -1640,7 +1640,7 @@ void LegoCar::EnableCollisions()
 
 // Takes damage off the chassis itself; at zero every brick falls off with
 // the "ChassisBroken" sound.
-// STUB: LEGORACERS2 0x00444530
+// FUNCTION: LEGORACERS2 0x00444530
 void LegoCar::DamageChassis(LegoFloat p_amount)
 {
 	m_health -= p_amount;
@@ -2019,7 +2019,7 @@ void LegoCar::UpdateEngineSounds()
 	}
 }
 
-// STUB: LEGORACERS2 0x00445160
+// FUNCTION: LEGORACERS2 0x00445160
 void LegoCar::StopSounds()
 {
 	StopSound(m_idleSound);

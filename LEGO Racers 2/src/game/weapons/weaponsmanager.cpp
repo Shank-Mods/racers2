@@ -351,19 +351,19 @@ LegoU32 __fastcall WeaponsManagerUpdate(GameObject* p_object, void*, LegoU32)
 // The three messages the manager handles. Retail compares with its own
 // buffers at 0x00576f80, 0x00576ff8 and 0x00577010, filled by the static
 // initialisers at 0x004918b0, 0x004918d0 and 0x004918f0.
-static const CharBuffer24* GetPlayerWantsWeaponName()
+static inline const CharBuffer24* GetPlayerWantsWeaponName()
 {
 	static CharBuffer24 name("PLAYER WANTS WEAPON");
 	return &name;
 }
 
-static const CharBuffer24* GetPlayerDemandsWeaponName()
+static inline const CharBuffer24* GetPlayerDemandsWeaponName()
 {
 	static CharBuffer24 name("PLAYER DEMANDS WEAPON");
 	return &name;
 }
 
-static const CharBuffer24* GetPlayerFiresWeaponName()
+static inline const CharBuffer24* GetPlayerFiresWeaponName()
 {
 	static CharBuffer24 name("PLAYER FIRES WEAPON");
 	return &name;

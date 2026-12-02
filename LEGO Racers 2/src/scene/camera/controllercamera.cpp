@@ -17,18 +17,18 @@ static T& CameraField(void* p_object, LegoU32 p_offset)
 	return *(T*) ((LegoU8*) p_object + p_offset);
 }
 
-static PhysicalLifecycleState* CameraTransform(GameObject* p_object)
+static inline PhysicalLifecycleState* CameraTransform(GameObject* p_object)
 {
 	return (PhysicalLifecycleState*) ((LegoU8*) p_object + 0x58);
 }
 
-static const Vector3* CameraObjectPosition(GameObject* p_object)
+static inline const Vector3* CameraObjectPosition(GameObject* p_object)
 {
 	PhysicalLifecycleState* transform = CameraTransform(p_object);
 	return transform->GetTransformDispatch()->m_position(transform, NULL);
 }
 
-static const Matrix3* CameraObjectRotation(GameObject* p_object)
+static inline const Matrix3* CameraObjectRotation(GameObject* p_object)
 {
 	PhysicalLifecycleState* transform = CameraTransform(p_object);
 	return transform->GetTransformDispatch()->m_rotation(transform, NULL);

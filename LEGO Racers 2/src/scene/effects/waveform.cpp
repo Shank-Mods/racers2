@@ -61,7 +61,7 @@ static const WaveformDispatch g_noisySineWaveformDispatch = {
 };
 
 // Retail converts through the x87 FPU in its current rounding mode.
-static LegoS32 RoundWaveformValue(LegoFloat p_value)
+static inline LegoS32 RoundWaveformValue(LegoFloat p_value)
 {
 	LegoS32 result;
 	__asm {

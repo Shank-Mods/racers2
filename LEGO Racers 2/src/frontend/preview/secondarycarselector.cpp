@@ -827,19 +827,19 @@ void __stdcall PlayMenuInteractionSound(LegoS32);
 extern Vector3 g_characterSelectionPositionOffset;
 
 // Where a player's state sits in the session (+0x4c, 0x344 bytes each).
-static LegoU8* GetSessionPlayerRecord(LegoU32 p_player)
+static inline LegoU8* GetSessionPlayerRecord(LegoU32 p_player)
 {
 	return (LegoU8*) g_gameControllerSession + 0x4c + p_player * 0x344;
 }
 
 // The player's car for the session (player record +0x20).
-static GameControllerItemBlock* GetSessionPlayerCar(LegoU32 p_player)
+static inline GameControllerItemBlock* GetSessionPlayerCar(LegoU32 p_player)
 {
 	return (GameControllerItemBlock*) (GetSessionPlayerRecord(p_player) + 0x20);
 }
 
 // The eight garage slots of each world in the saved settings.
-static GameControllerItemBlock* GetSavedCar(LegoS32 p_carSet, LegoS32 p_slot)
+static inline GameControllerItemBlock* GetSavedCar(LegoS32 p_carSet, LegoS32 p_slot)
 {
 	return (GameControllerItemBlock*) ((LegoU8*) g_gameControllerSettings + 0x94c +
 									   (p_slot + p_carSet * 8) * sizeof(GameControllerItemBlock));
@@ -2479,12 +2479,12 @@ void __fastcall BeginSecondaryCarSelection(
 	selector->SetSecondaryBricksLeftText();
 }
 
-static void ShowSecondaryCarHelp(SecondaryCarSelector* p_selector)
+static inline void ShowSecondaryCarHelp(SecondaryCarSelector* p_selector)
 {
 	ShowNpcHelpText(g_gameController.m_npcTextManager, NULL, 0, 3, -1.0f, p_selector->m_player);
 }
 
-static void ShowSecondaryCarOnDisplay(SecondaryCarSelector* p_selector, const void* p_car, const Vector3* p_position)
+static inline void ShowSecondaryCarOnDisplay(SecondaryCarSelector* p_selector, const void* p_car, const Vector3* p_position)
 {
 	LegoFloat identity[4] = {0.0f, 0.0f, 0.0f, 1.0f};
 	p_selector->m_display->ApplyCarDisplayChoice((const LegoU32*) p_car, &p_position->m_x, identity, 0);
@@ -3304,7 +3304,7 @@ void SecondaryCarSelector::ReleaseSecondaryCarLighting()
 }
 
 // fistp in the default round-to-nearest mode; only exact halves can differ.
-static LegoS32 RoundCarBuilderPixel(LegoFloat p_value)
+static inline LegoS32 RoundCarBuilderPixel(LegoFloat p_value)
 {
 	return (LegoS32) (p_value < 0.0f ? p_value - 0.5f : p_value + 0.5f);
 }

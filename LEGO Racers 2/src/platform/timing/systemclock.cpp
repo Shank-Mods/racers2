@@ -14,7 +14,7 @@ static void __cdecl SystemClockProcessExit();
 
 // Keep the dispatch table statically initialized under VC6. An imported
 // function address in its initializer otherwise produces CRT-time writes.
-static DWORD WINAPI ReadClockMilliseconds()
+static inline DWORD WINAPI ReadClockMilliseconds()
 {
 	return timeGetTime();
 }

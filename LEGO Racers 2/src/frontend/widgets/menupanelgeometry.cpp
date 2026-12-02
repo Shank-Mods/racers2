@@ -7,7 +7,7 @@
 
 #include <string.h>
 
-static void GetPanelPadding(LegoS32 p_style, LegoFloat* p_padding)
+static inline void GetPanelPadding(LegoS32 p_style, LegoFloat* p_padding)
 {
 	const LegoFloat* padding = p_style == 2   ? g_menuPanelTuning.m_largePadding
 							   : p_style == 3 ? g_menuPanelTuning.m_smallPadding

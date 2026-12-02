@@ -102,7 +102,7 @@ LegoBool32 __cdecl AddTriangleEdgeContact(
 
 // A mesh contact's flags: bit 1 marks it as made against a triangle, and
 // bits 2 and up hold that triangle's index in the array last walked.
-static LegoU16 GetTriangleContactFlags(LegoU16 p_flags, const CollisionTriangleRecord* p_triangle)
+static inline LegoU16 GetTriangleContactFlags(LegoU16 p_flags, const CollisionTriangleRecord* p_triangle)
 {
 	p_flags |= 2;
 	return (LegoU16) (((p_triangle - g_collisionTriangleArrayBase) << 2) | (p_flags & 3));

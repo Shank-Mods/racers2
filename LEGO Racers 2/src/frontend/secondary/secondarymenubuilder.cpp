@@ -42,7 +42,7 @@ static T& MenuActionField(MenuManager* p_menu, LegoU32 p_offset)
 {
 	return *(T*) ((LegoU8*) p_menu + p_offset);
 }
-static GlobalOverlayRecord* MenuActionRecord(MenuManager* p_menu, LegoU32 p_index)
+static inline GlobalOverlayRecord* MenuActionRecord(MenuManager* p_menu, LegoU32 p_index)
 {
 	return (GlobalOverlayRecord*) p_menu->m_overlayRecords[p_index];
 }
@@ -100,21 +100,21 @@ static LegoU32 g_menuResolutionNamesInitialized;
 // GLOBAL: LEGORACERS2 0x00561250
 static LegoU8 g_menuResolutionNameStorage[50 * sizeof(CharBuffer24)];
 static void ReleaseMenuResolutionNames();
-static void SetMenuActionText(MenuManager* p_menu, LegoS32 p_record, LegoS32 p_string)
+static inline void SetMenuActionText(MenuManager* p_menu, LegoS32 p_record, LegoS32 p_string)
 {
 	MenuActionRecord(p_menu, p_record)->InitializeTextByIndex(p_string, 0, 0.0f);
 }
-static void SetMenuActionCenter(MenuManager* p_menu, LegoFloat p_x, LegoFloat p_y)
+static inline void SetMenuActionCenter(MenuManager* p_menu, LegoFloat p_x, LegoFloat p_y)
 {
 	MenuActionField<LegoFloat>(p_menu, 0x1b0) = p_x;
 	MenuActionField<LegoFloat>(p_menu, 0x1b4) = p_y;
 }
-static void ReadMenuActionCenter(MenuManager* p_menu, LegoFloat* p_position)
+static inline void ReadMenuActionCenter(MenuManager* p_menu, LegoFloat* p_position)
 {
 	p_position[0] = MenuActionField<LegoFloat>(p_menu, 0x1b0);
 	p_position[1] = MenuActionField<LegoFloat>(p_menu, 0x1b4);
 }
-static void SetMenuActionTextList(MenuManager* p_menu, const LegoS32* p_pairs, LegoS32 p_count)
+static inline void SetMenuActionTextList(MenuManager* p_menu, const LegoS32* p_pairs, LegoS32 p_count)
 {
 	for (LegoS32 index = 0; index < p_count; ++index) {
 		SetMenuActionText(p_menu, p_pairs[index * 2], p_pairs[index * 2 + 1]);
@@ -1137,7 +1137,7 @@ void MenuManager::SetMenuActionInputMask(LegoU32 p_mask)
 	m_unk0x218 = p_mask;
 }
 
-// STUB: LEGORACERS2 0x00423060
+// FUNCTION: LEGORACERS2 0x00423060
 void MenuManager::CountMenuActionOptions()
 {
 	m_unk0x22c = 0;

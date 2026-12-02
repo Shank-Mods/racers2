@@ -92,13 +92,13 @@ DECOMP_SIZE_ASSERT(TrackPickupTransformDispatch, 0x50);
 
 #define PICKUP_CALLBACK(p_function) ((void(__cdecl*)())(p_function))
 
-static void SetTransformDispatch(GameObject* p_object, const TrackPickupTransformDispatch* p_dispatch)
+static inline void SetTransformDispatch(GameObject* p_object, const TrackPickupTransformDispatch* p_dispatch)
 {
 	*(const TrackPickupTransformDispatch**) ((LegoU8*) p_object + 0x58) = p_dispatch;
 }
 
 // Transform slot +0x14.
-static const Vector3* GetPickupPosition(GameObject* p_object)
+static inline const Vector3* GetPickupPosition(GameObject* p_object)
 {
 	void* target = (LegoU8*) p_object + 0x58;
 	typedef const Vector3*(__fastcall * GetPosition)(void*, void*);
@@ -106,7 +106,7 @@ static const Vector3* GetPickupPosition(GameObject* p_object)
 }
 
 // Transform slot +0x20.
-static void SetPickupPosition(GameObject* p_object, const Vector3* p_position)
+static inline void SetPickupPosition(GameObject* p_object, const Vector3* p_position)
 {
 	void* target = (LegoU8*) p_object + 0x58;
 	typedef void(__fastcall * SetPosition)(void*, void*, const Vector3*);
@@ -115,13 +115,13 @@ static void SetPickupPosition(GameObject* p_object, const Vector3* p_position)
 
 // The collision proxy of a transform target or physical lifecycle (+0x08 of
 // the part at 0x58).
-static CollisionProxy* GetPickupCollisionProxy(GameObject* p_object)
+static inline CollisionProxy* GetPickupCollisionProxy(GameObject* p_object)
 {
 	return *(CollisionProxy**) ((LegoU8*) p_object + 0x60);
 }
 
 // The object touched in a contact that is not this one.
-static GameObject* GetContactOther(GameObject* p_object, const CollisionContact* p_contact)
+static inline GameObject* GetContactOther(GameObject* p_object, const CollisionContact* p_contact)
 {
 	GameObject* other = p_contact->m_first->m_owner;
 	if (other == p_object) {
@@ -133,7 +133,7 @@ static GameObject* GetContactOther(GameObject* p_object, const CollisionContact*
 // Queues a draw on the renderer's first sorted list (DisplayRenderer +0x7c):
 // kind 3 draws a quad packet, kind 4 calls the target's slot +0x0c with the
 // resource, kind 5 its slot +0x34.
-static void QueuePickupDraw(LegoU32 p_kind, void* p_resource, void* p_target, LegoS32 p_sortKey)
+static inline void QueuePickupDraw(LegoU32 p_kind, void* p_resource, void* p_target, LegoS32 p_sortKey)
 {
 	RendererLookupTableState* queue = g_displayRenderer->m_drawLookupTables[0];
 	typedef void(__fastcall * Insert)(RendererLookupTableState*, void*, LegoU32, LegoU32, LegoU32, LegoS32);
@@ -141,7 +141,7 @@ static void QueuePickupDraw(LegoU32 p_kind, void* p_resource, void* p_target, Le
 }
 
 // Converts with the current FPU rounding mode, as retail does.
-static LegoS32 RoundPickupFloat(LegoFloat p_value)
+static inline LegoS32 RoundPickupFloat(LegoFloat p_value)
 {
 	LegoS32 result;
 	__asm {
@@ -154,19 +154,19 @@ static LegoS32 RoundPickupFloat(LegoFloat p_value)
 // The event names the touched object compares by content (see
 // ForwardCharacterBodyEvent); retail passes its own buffers at 0x00577060,
 // 0x00576f50 and 0x00577078.
-static const CharBuffer24* GetGoldenBrickEventName()
+static inline const CharBuffer24* GetGoldenBrickEventName()
 {
 	static CharBuffer24 name("HIT A GOLDEN BRICK");
 	return &name;
 }
 
-static const CharBuffer24* GetBonusVortexEventName()
+static inline const CharBuffer24* GetBonusVortexEventName()
 {
 	static CharBuffer24 name("HIT A BONUS VORTEX");
 	return &name;
 }
 
-static const CharBuffer24* GetPickupEventName()
+static inline const CharBuffer24* GetPickupEventName()
 {
 	static CharBuffer24 name("HIT A PICKUP");
 	return &name;
@@ -180,7 +180,7 @@ static GameObject* __fastcall DestroyPickupFromTransform(void* p_target, void*, 
 // ---------------------------------------------------------------------------
 // Story manager (GameController +0x8c) helpers used by the bonus objects.
 
-static LegoU8* GetStoryManager()
+static inline LegoU8* GetStoryManager()
 {
 	return (LegoU8*) g_gameController.m_unk0x8c;
 }
@@ -777,7 +777,7 @@ struct GoldenBrickDust {
 };
 DECOMP_STATIC_ASSERT(offsetof(GoldenBrickDust, m_life) == 0x4c);
 
-static LegoU32* GetDustBaseColor(GoldenBrickDust* p_dust)
+static inline LegoU32* GetDustBaseColor(GoldenBrickDust* p_dust)
 {
 	return (LegoU32*) ((LegoU8*) p_dust + 0x0c);
 }
@@ -1585,14 +1585,14 @@ LegoU32 __fastcall UpdateWeaponPickup(GameObject* p_object, void*, LegoFloat p_e
 }
 
 // Flag 8 hides an object; clearing it also raises flag 0x2000000.
-static void HideWeaponPickupObject(GameObject* p_object)
+static inline void HideWeaponPickupObject(GameObject* p_object)
 {
 	if ((p_object->m_flags & 8) != 8) {
 		p_object->m_flags |= 8;
 	}
 }
 
-static void ShowWeaponPickupObject(GameObject* p_object)
+static inline void ShowWeaponPickupObject(GameObject* p_object)
 {
 	if ((p_object->m_flags & 8) != 0) {
 		p_object->m_flags &= ~8u;

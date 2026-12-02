@@ -3,7 +3,7 @@
 
 extern HRESULT g_clearBuffersResult;
 
-static void SelectImmediateVertexShader(DisplayRenderer* p_renderer, LegoU32 p_shader)
+static inline void SelectImmediateVertexShader(DisplayRenderer* p_renderer, LegoU32 p_shader)
 {
 	p_renderer->m_cachedStreamBuffer = NULL;
 	if (p_renderer->m_cachedVertexShader != p_shader) {

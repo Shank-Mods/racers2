@@ -7,7 +7,7 @@
 // Deliberate first-menu milestone boundaries. These entries do not implement
 // retail behavior. Startup loads and cleanup live in the actual selector units;
 // these branches require a later user choice, race/session action or disconnect.
-static void FailDeferredSecondaryPath(const LegoChar* p_name)
+static inline void FailDeferredSecondaryPath(const LegoChar* p_name)
 {
 	ReportFatalError("Unfinished post-menu operation: %s", p_name);
 	ExitProcess(1);

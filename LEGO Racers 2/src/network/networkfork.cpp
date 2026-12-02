@@ -87,12 +87,12 @@ struct NetworkStateObject : GameObject {
 	LegoU32 m_state;
 };
 
-static NetworkAppLayer* GetNetwork()
+static inline NetworkAppLayer* GetNetwork()
 {
 	return (NetworkAppLayer*) g_gameController.m_networkApp;
 }
 
-static LegoS32 FindPlayerRecord(NetworkAppLayer* p_network, LegoS32 p_key)
+static inline LegoS32 FindPlayerRecord(NetworkAppLayer* p_network, LegoS32 p_key)
 {
 	for (LegoS32 index = 0; index < 8; ++index) {
 		if (p_network->m_players[index].m_key == p_key) {
@@ -102,7 +102,7 @@ static LegoS32 FindPlayerRecord(NetworkAppLayer* p_network, LegoS32 p_key)
 	return -1;
 }
 
-static LegoU32 GetMyPlayerId()
+static inline LegoU32 GetMyPlayerId()
 {
 	ControllerRecordingService* service = g_controllerRecordingService;
 	return service->m_vtable->m_getCurrentRecordValue(service, NULL);
@@ -115,7 +115,7 @@ static LegoBool32 IsMyDataReady(NetworkAppLayer* p_network)
 	return index >= 0 && p_network->m_players[index].m_received == 7;
 }
 
-static void ClearPlayerReadyFlags(NetworkAppLayer* p_network)
+static inline void ClearPlayerReadyFlags(NetworkAppLayer* p_network)
 {
 	for (LegoS32 index = 0; index < 8; ++index) {
 		p_network->m_players[index].m_ready = 0;
@@ -125,7 +125,7 @@ static void ClearPlayerReadyFlags(NetworkAppLayer* p_network)
 // Starts the loaded race or battle: what GameController's update does for
 // a local game (race / battle manager state 0), which it skips in network
 // play so that every machine starts on "go".
-static void StartNetworkRace()
+static inline void StartNetworkRace()
 {
 	GameObject* manager =
 		g_gameControllerSession->m_mode == 3 ? g_gameController.m_battleManager : g_gameController.m_raceManager;

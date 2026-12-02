@@ -183,7 +183,7 @@ static const GameObjectDispatchView g_seaDispatch = {
 };
 
 // Retail converts through the x87 FPU in its current rounding mode.
-static LegoS32 RoundSeaValue(LegoFloat p_value)
+static inline LegoS32 RoundSeaValue(LegoFloat p_value)
 {
 	LegoS32 result;
 	__asm {
@@ -210,21 +210,21 @@ inline const SeaTerrainTile* GetSeaTerrainTile(const Terrain* p_terrain, LegoS32
 }
 
 // The terrain object's own transform (its +0x58 member) and its lifecycle.
-static const Vector3* GetSeaTerrainPosition(Terrain* p_terrain)
+static inline const Vector3* GetSeaTerrainPosition(Terrain* p_terrain)
 {
 	PhysicalLifecycleState* transform = (PhysicalLifecycleState*) ((LegoU8*) p_terrain + 0x58);
 	const LifecycleTransformDispatch* dispatch = *(const LifecycleTransformDispatch**) transform;
 	return DecompThiscall(&dispatch->m_position, transform);
 }
 
-static const Matrix3* GetSeaTerrainRotation(Terrain* p_terrain)
+static inline const Matrix3* GetSeaTerrainRotation(Terrain* p_terrain)
 {
 	PhysicalLifecycleState* lifecycle = *(PhysicalLifecycleState**) ((LegoU8*) p_terrain + 0x54);
 	const LifecycleTransformDispatch* dispatch = *(const LifecycleTransformDispatch**) lifecycle;
 	return DecompThiscall(&dispatch->m_rotation, lifecycle);
 }
 
-static TerrainVisibilityContext* GetSeaTerrainVisibility(Terrain* p_terrain)
+static inline TerrainVisibilityContext* GetSeaTerrainVisibility(Terrain* p_terrain)
 {
 	return *(TerrainVisibilityContext**) ((LegoU8*) p_terrain + 0x4a84);
 }

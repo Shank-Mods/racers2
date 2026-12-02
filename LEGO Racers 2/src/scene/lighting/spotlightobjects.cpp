@@ -142,7 +142,7 @@ static const SpotLightLinkerDispatch g_spotLightLinkerDispatch = {
 	&GetSpotLightLinkerTypeAddress
 };
 
-static void CopyModelAndSpotLightColors(GameLightProperties* p_properties, const LegoU8* p_template)
+static inline void CopyModelAndSpotLightColors(GameLightProperties* p_properties, const LegoU8* p_template)
 {
 	const D3DCOLORVALUE* colors = (const D3DCOLORVALUE*) (p_template + 0x34);
 	p_properties->m_ambient = colors[0];

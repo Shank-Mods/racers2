@@ -18,7 +18,7 @@ void __stdcall PlayMenuInteractionSound(LegoS32);
 LegoBool32 __fastcall ApplyMenuConfirmAction(MenuManager*, void*);
 LegoBool32 __fastcall CanMenuCancel(MenuManager*, void*);
 
-static LegoS32 GetMenuSelectedOption(MenuManager* p_menu)
+static inline LegoS32 GetMenuSelectedOption(MenuManager* p_menu)
 {
 	if (p_menu->m_unk0x198 == 0) {
 		return -1;
@@ -26,7 +26,7 @@ static LegoS32 GetMenuSelectedOption(MenuManager* p_menu)
 	return *(LegoS32*) ((LegoU8*) p_menu + (p_menu->m_unk0x198 * 5 + 0x14) * 4);
 }
 
-static void SetMenuSelectedOption(MenuManager* p_menu, LegoS32 p_option)
+static inline void SetMenuSelectedOption(MenuManager* p_menu, LegoS32 p_option)
 {
 	*(LegoS32*) ((LegoU8*) p_menu + (p_menu->m_unk0x198 + 4) * 0x14) = p_option;
 }
@@ -401,7 +401,7 @@ void MenuManager::UpdateMenuInteractionWidgets(const SecondaryManagerMediaSlot* 
 	}
 }
 
-// STUB: LEGORACERS2 0x00422f50
+// FUNCTION: LEGORACERS2 0x00422f50
 void MenuManager::SetInputEnabled(LegoU32 p_enabled)
 {
 	if (p_enabled != 0) {

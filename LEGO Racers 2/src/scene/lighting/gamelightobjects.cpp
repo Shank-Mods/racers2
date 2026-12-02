@@ -44,7 +44,7 @@ struct SpotLightTemplate : PointLightTemplate {
 };
 DECOMP_SIZE_ASSERT(SpotLightTemplate, 0x98);
 
-static void CopyLightColors(GameLightProperties* p_properties, const GameLightTemplate* p_template)
+static inline void CopyLightColors(GameLightProperties* p_properties, const GameLightTemplate* p_template)
 {
 	p_properties->m_ambient = p_template->m_colors[0];
 	p_properties->m_diffuse = p_template->m_colors[1];

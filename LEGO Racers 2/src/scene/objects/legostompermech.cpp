@@ -142,12 +142,12 @@ static void PrepareLegoStomperSound(
 	*p_sound = MakeAudioSourceTemplate(p_owner->m_first, CharBuffer24(p_name), CharBuffer128(p_path));
 }
 
-static void AddLegoStomperSound(AudioService* p_audio, AudioSourceTemplate* p_sound, GameObject* p_owner)
+static inline void AddLegoStomperSound(AudioService* p_audio, AudioSourceTemplate* p_sound, GameObject* p_owner)
 {
 	DecompThiscallVoid(&p_audio->m_vtable->m_addSource, p_audio, (const LegoU32*) p_sound, (LegoU32) p_owner, 0);
 }
 
-static AudioSourceRecord* FindLegoStomperSound(AudioService* p_audio, GameObject* p_owner, const LegoChar* p_name)
+static inline AudioSourceRecord* FindLegoStomperSound(AudioService* p_audio, GameObject* p_owner, const LegoChar* p_name)
 {
 	CharBuffer24 name(p_name);
 	return DecompThiscall(&p_audio->m_vtable->m_findSource, p_audio, (LegoU32) p_owner, (LPCSTR) name.m_data);

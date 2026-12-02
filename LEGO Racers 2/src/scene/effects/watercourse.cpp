@@ -173,17 +173,17 @@ static const GameObjectDispatchView g_waterCourseDispatch = {
 	&GameObjectBaseNoOpOneArgument
 };
 
-static const RendererMainDispatch* WaterCourseRenderer()
+static inline const RendererMainDispatch* WaterCourseRenderer()
 {
 	return (const RendererMainDispatch*) g_displayRenderer->m_vtable;
 }
 
-static const RendererVertexBufferDispatch* WaterCourseVertices(RendererVertexBuffer* p_buffer)
+static inline const RendererVertexBufferDispatch* WaterCourseVertices(RendererVertexBuffer* p_buffer)
 {
 	return (const RendererVertexBufferDispatch*) p_buffer->m_vtable;
 }
 
-static const RendererIndexBufferDispatch* WaterCourseIndices(RendererIndexBuffer* p_buffer)
+static inline const RendererIndexBufferDispatch* WaterCourseIndices(RendererIndexBuffer* p_buffer)
 {
 	return (const RendererIndexBufferDispatch*) p_buffer->m_vtable;
 }

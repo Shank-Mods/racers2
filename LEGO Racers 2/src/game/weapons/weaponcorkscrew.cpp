@@ -434,7 +434,7 @@ static InputDeviceRecord* FindCorkscrewRumbleDevice(LegoRacer* p_racer)
 	return DecompThiscall(&device->m_vtable->isActive, device) ? device : NULL;
 }
 
-static void SetCorkscrewRumble(InputDeviceRecord* p_device, LegoFloat p_strength)
+static inline void SetCorkscrewRumble(InputDeviceRecord* p_device, LegoFloat p_strength)
 {
 	typedef void(__fastcall * SetRumble)(InputDeviceRecord*, void*, LegoFloat);
 	DecompThiscallVoid((const SetRumble*) &p_device->m_vtable->VTable0x34, p_device, p_strength);

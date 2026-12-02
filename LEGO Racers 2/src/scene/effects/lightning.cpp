@@ -151,7 +151,7 @@ static const LightningDispatch g_lightningDispatch = {
 };
 
 // A value in [0, 1) from the shared float stream.
-static LegoFloat NextLightningRandom()
+static inline LegoFloat NextLightningRandom()
 {
 	GameFloatRandom* stream = &GetGameRandomState()->m_floatStreams[1];
 	stream->m_frame = stream->m_multiplier * stream->m_frame + stream->m_increment;
@@ -160,7 +160,7 @@ static LegoFloat NextLightningRandom()
 }
 
 // Retail rounds with the current FPU rounding mode.
-static LegoS32 RoundLightningValue(LegoFloat p_value)
+static inline LegoS32 RoundLightningValue(LegoFloat p_value)
 {
 	LegoS32 result;
 	__asm {
@@ -170,7 +170,7 @@ static LegoS32 RoundLightningValue(LegoFloat p_value)
 	return result;
 }
 
-static LegoFloat GetLightningSine(LegoS32 p_index)
+static inline LegoFloat GetLightningSine(LegoS32 p_index)
 {
 	if (g_spriteSineTableInitialized == 0) {
 		BuildSineTable(g_spriteSineTable, 0x100);

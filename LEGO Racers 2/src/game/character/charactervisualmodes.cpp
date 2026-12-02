@@ -16,23 +16,23 @@ static T& CharacterField(void* p_object, LegoU32 p_offset)
 	return *(T*) ((LegoU8*) p_object + p_offset);
 }
 
-static LegoU32 CharacterFloatBits(LegoFloat p_value)
+static inline LegoU32 CharacterFloatBits(LegoFloat p_value)
 {
 	return *(LegoU32*) &p_value;
 }
 
-static FoyerAnimationControllerView* CharacterAnimation(CharacterVisual* p_visual)
+static inline FoyerAnimationControllerView* CharacterAnimation(CharacterVisual* p_visual)
 {
 	return ((GameAnimatedObject*) p_visual->m_body)->m_animation;
 }
 
-static void SetCharacterPosition(GameObject* p_object, const Vector3* p_position)
+static inline void SetCharacterPosition(GameObject* p_object, const Vector3* p_position)
 {
 	PhysicalLifecycleState* transform = (PhysicalLifecycleState*) ((LegoU8*) p_object + 0x58);
 	transform->GetTransformDispatch()->m_setPosition(transform, NULL, p_position);
 }
 
-static void SetCharacterOrientation(GameObject* p_object, const Quaternion* p_orientation)
+static inline void SetCharacterOrientation(GameObject* p_object, const Quaternion* p_orientation)
 {
 	PhysicalLifecycleState* transform = (PhysicalLifecycleState*) ((LegoU8*) p_object + 0x58);
 	typedef void(__fastcall * SetOrientation)(PhysicalLifecycleState*, void*, const Quaternion*);
@@ -40,7 +40,7 @@ static void SetCharacterOrientation(GameObject* p_object, const Quaternion* p_or
 	dispatch[9](transform, NULL, p_orientation);
 }
 
-static LegoFloat CharacterRandom()
+static inline LegoFloat CharacterRandom()
 {
 	GameFloatRandom* stream = &GetGameRandomState()->m_floatStreams[1];
 	stream->m_frame = stream->m_frame * stream->m_multiplier + stream->m_increment;

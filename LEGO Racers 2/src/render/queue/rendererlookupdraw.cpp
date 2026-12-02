@@ -47,7 +47,7 @@ LegoBool32 __fastcall IsLookupPointWithinRadius(void* p_context, void*, const Le
 	return FALSE;
 }
 
-static void LookupNoOpCleanup()
+static inline void LookupNoOpCleanup()
 {
 }
 

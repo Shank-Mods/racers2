@@ -57,7 +57,7 @@ DECOMP_STATIC_ASSERT(offsetof(VertexBufferCopyDispatch, m_advanceCursor) == 0x50
 DECOMP_STATIC_ASSERT(offsetof(VertexBufferCopyDispatch, m_setCurrentTexture) == 0x90);
 DECOMP_STATIC_ASSERT(offsetof(VertexBufferCopyDispatch, m_setCursor) == 0x4c);
 
-static const VertexBufferCopyDispatch* GetVertexBufferDispatch(const RendererVertexBuffer* p_buffer)
+static inline const VertexBufferCopyDispatch* GetVertexBufferDispatch(const RendererVertexBuffer* p_buffer)
 {
 	return (const VertexBufferCopyDispatch*) p_buffer->m_vtable;
 }

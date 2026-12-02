@@ -9,7 +9,7 @@ static LegoU32 g_defaultControllerInput;
 // GLOBAL: LEGORACERS2 0x00679d3c
 static LegoU8 g_controllerInputGlobalsInitialized;
 
-static void DestroyControllerInputGlobals()
+static inline void DestroyControllerInputGlobals()
 {
 }
 

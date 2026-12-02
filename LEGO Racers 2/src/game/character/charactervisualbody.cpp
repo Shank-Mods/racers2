@@ -16,12 +16,12 @@ static T& BodyField(void* p_object, LegoU32 p_offset)
 	return *(T*) ((LegoU8*) p_object + p_offset);
 }
 
-static PhysicalLifecycleState* BodyTransform(GameObject* p_body)
+static inline PhysicalLifecycleState* BodyTransform(GameObject* p_body)
 {
 	return (PhysicalLifecycleState*) ((LegoU8*) p_body + 0x58);
 }
 
-static void SetBodyOrientation(GameObject* p_body, const Quaternion* p_orientation)
+static inline void SetBodyOrientation(GameObject* p_body, const Quaternion* p_orientation)
 {
 	PhysicalLifecycleState* transform = BodyTransform(p_body);
 	typedef void(__fastcall * SetOrientation)(PhysicalLifecycleState*, void*, const Quaternion*);

@@ -13,11 +13,11 @@ static LegoU8 g_emptyCurrentControllerInputInitialized;
 // GLOBAL: LEGORACERS2 0x00679d40
 static LegoU32 g_emptyCurrentControllerInput;
 
-static void DestroyMissingRecordedControllerInput()
+static inline void DestroyMissingRecordedControllerInput()
 {
 }
 
-static void DestroyEmptyCurrentControllerInput()
+static inline void DestroyEmptyCurrentControllerInput()
 {
 }
 

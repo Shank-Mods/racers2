@@ -206,7 +206,7 @@ static inline const Vector3* GetExplosionBoulderPosition(GameObject* p_object)
 }
 
 // Retail converts through the x87 FPU in its current rounding mode.
-static LegoS32 RoundExplosionValue(LegoFloat p_value)
+static inline LegoS32 RoundExplosionValue(LegoFloat p_value)
 {
 	LegoS32 result;
 	__asm {

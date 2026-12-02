@@ -191,7 +191,7 @@ static inline LegoFloat BonusDistanceSquared(const Vector3* p_from, const Vector
 // The player arrow points the way the racer faces: the angle of the
 // orientation's forward column, a quarter turn back. Retail stores the float
 // in the sprite's type word.
-static void PointBonusArrow(GlobalOverlaySprite* p_arrow, LegoNormalRacer* p_racer)
+static inline void PointBonusArrow(GlobalOverlaySprite* p_arrow, LegoNormalRacer* p_racer)
 {
 	Matrix3 matrix;
 	matrix.FUN_004a4d30(
@@ -477,7 +477,7 @@ GameObject* __cdecl CreateBonusGameManager(LegoS32 p_world)
 // Retail keeps the three sound templates as function-local statics
 // (0x00578260, 0x00578380, 0x005784d0, guard byte 0x00578258) and clears
 // their second flag word every time.
-static AudioSourceTemplate MakeBonusSound(const LegoChar* p_name, const LegoChar* p_path)
+static inline AudioSourceTemplate MakeBonusSound(const LegoChar* p_name, const LegoChar* p_path)
 {
 	AudioSourceTemplate source = MakeAudioSourceTemplate(CharBuffer24("noname"), CharBuffer24(p_name), CharBuffer128(p_path));
 	return source;

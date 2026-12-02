@@ -134,7 +134,7 @@ static const GameObjectDispatchView g_cloudsDispatch = {
 };
 
 // Retail converts through the x87 FPU in its current rounding mode.
-static LegoS32 RoundCloudsValue(LegoFloat p_value)
+static inline LegoS32 RoundCloudsValue(LegoFloat p_value)
 {
 	LegoS32 result;
 	__asm {

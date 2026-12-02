@@ -282,7 +282,7 @@ void LoadSplineArrowMaterial(LegoS16* p_material, LegoS16* p_texture)
 
 // Eight arrows along one segment, at t = 1/8 .. 8/8, each pointing along the
 // curve with its flat side facing the curve's (straightened) up vector.
-// STUB: LEGORACERS2 0x004d1980
+// FUNCTION: LEGORACERS2 0x004d1980
 void SplinePath::AddSegmentArrows(LegoS32* p_vertex, LegoS32 p_segmentIndex)
 {
 	for (LegoS32 step = 1; step <= 8; step++) {
@@ -525,7 +525,7 @@ LegoFloat SplinePath::FUN_004d1d90(Vector3* p_result, LegoFloat p_distance, Lego
 
 // The arrow at the start of an open spline (segment 0, t = 0), facing the
 // first control point's tangent.
-// STUB: LEGORACERS2 0x004d1f70
+// FUNCTION: LEGORACERS2 0x004d1f70
 void SplinePath::AddStartArrow(LegoS32* p_vertex)
 {
 	Vector3 position;

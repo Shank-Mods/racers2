@@ -102,7 +102,7 @@ const PhysicalLifecycleDispatch g_secondaryRenderPhysicalDispatch = {
 // GLOBAL: LEGORACERS2 0x00679eb8
 static PhysicalLifecycleParameters g_secondaryRenderPhysicalParameters;
 
-static const SecondaryRenderOwnerDispatch* RenderDispatch(SecondaryRenderOwner* p_owner)
+static inline const SecondaryRenderOwnerDispatch* RenderDispatch(SecondaryRenderOwner* p_owner)
 {
 	return (const SecondaryRenderOwnerDispatch*) p_owner->m_object.m_vtable;
 }
@@ -111,12 +111,12 @@ static const LifecycleTransformDispatch* TransformDispatch(PhysicalLifecycleStat
 	return p_state->GetTransformDispatch();
 }
 
-static void SetRenderPhysicalPosition(SecondaryRenderOwner* p_owner, const Vector3* p_position)
+static inline void SetRenderPhysicalPosition(SecondaryRenderOwner* p_owner, const Vector3* p_position)
 {
 	PhysicalLifecycleState* physical = &p_owner->m_physical;
 	physical->GetTransformDispatch()->m_setPosition(physical, NULL, p_position);
 }
-static void SetRenderPhysicalOrientation(SecondaryRenderOwner* p_owner, const Quaternion* p_orientation)
+static inline void SetRenderPhysicalOrientation(SecondaryRenderOwner* p_owner, const Quaternion* p_orientation)
 {
 	PhysicalLifecycleState* physical = &p_owner->m_physical;
 	typedef void(__fastcall * SetOrientation)(PhysicalLifecycleState*, void*, const Quaternion*);

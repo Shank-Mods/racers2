@@ -100,7 +100,7 @@ static const AIObjectDispatch g_aiSupervisorDispatch = AI_OBJECT_DISPATCH(
 #undef AI_OBJECT_DISPATCH
 #undef AI_OBJECT_DISPATCH_FULL
 
-static void CopyAISectionData(AISection* p_section, const AISectionTemplate* p_template)
+static inline void CopyAISectionData(AISection* p_section, const AISectionTemplate* p_template)
 {
 	p_section->m_index = p_template->m_index;
 	p_section->m_marked = p_template->m_marked;
@@ -188,7 +188,7 @@ static LegoU32 __fastcall GetAIQuadAllocationSize(GameObject*, void*)
 	return sizeof(AIQuad);
 }
 
-// STUB: LEGORACERS2 0x004b5860
+// FUNCTION: LEGORACERS2 0x004b5860
 static GameObject* __fastcall DestroyAIQuad(GameObject* p_object, void*, LegoU32 p_flags)
 {
 	((AIQuad*) p_object)->~AIQuad();
@@ -198,7 +198,7 @@ static GameObject* __fastcall DestroyAIQuad(GameObject* p_object, void*, LegoU32
 	return p_object;
 }
 
-static void CopyAIQuadCorners(AIQuad* p_quad, const AIQuadTemplate* p_template)
+static inline void CopyAIQuadCorners(AIQuad* p_quad, const AIQuadTemplate* p_template)
 {
 	for (LegoS32 corner = 0; corner < 4; corner++) {
 		p_quad->m_corners[corner] = p_template->m_corners[corner];
@@ -413,7 +413,7 @@ void AIQuad::MakeModel()
 }
 
 // Development tools only (editor models, occlusion generation).
-// STUB: LEGORACERS2 0x004b5f10
+// FUNCTION: LEGORACERS2 0x004b5f10
 void SourceVertexLayout::Initialize(LegoU32 p_flags, LegoU16 p_unk0x1a, LegoS32 p_texCoordCount, LegoU32 p_alignment)
 {
 	m_stride = 0;
@@ -452,7 +452,7 @@ void SourceVertexLayout::Initialize(LegoU32 p_flags, LegoU16 p_unk0x1a, LegoS32 
 
 // Fills one texture stage of a draw packet. Also used by the spline's
 // editor model (0x004d2670).
-// STUB: LEGORACERS2 0x004b5fd0
+// FUNCTION: LEGORACERS2 0x004b5fd0
 void EditorModelTextureSlot::Set(LegoS32 p_value, LegoS16 p_texture, LegoU8 p_coordinateSet, LegoU8 p_flags)
 {
 	m_unk0x00 = p_value;
@@ -461,7 +461,7 @@ void EditorModelTextureSlot::Set(LegoS32 p_value, LegoS16 p_texture, LegoU8 p_co
 	m_flags = p_flags;
 }
 
-static void CopyAISupervisorData(AISupervisor* p_supervisor, const AISupervisorTemplate* p_template)
+static inline void CopyAISupervisorData(AISupervisor* p_supervisor, const AISupervisorTemplate* p_template)
 {
 	p_supervisor->m_sectionCount = p_template->m_sectionCount;
 	p_supervisor->m_unk0x45c = p_template->m_unk0x3c;

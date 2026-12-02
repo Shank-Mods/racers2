@@ -75,7 +75,7 @@ static const GameObjectDispatchView g_flareCircleDispatch = {
 	&GameObjectBaseNoOpOneArgument
 };
 
-static EffectFlares* GetTrackFlares()
+static inline EffectFlares* GetTrackFlares()
 {
 	return ((EffectsManager*) g_gameController.m_effectsManager)->m_flares;
 }
@@ -203,7 +203,7 @@ static FlareFactoryRegistration g_flareFactoryRegistration;
 // cFlareCircle
 
 // Retail rounds with the current FPU rounding mode.
-static LegoS32 RoundFlareCount(LegoFloat p_value)
+static inline LegoS32 RoundFlareCount(LegoFloat p_value)
 {
 	LegoS32 result;
 	__asm {

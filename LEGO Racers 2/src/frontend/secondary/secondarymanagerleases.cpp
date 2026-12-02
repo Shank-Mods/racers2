@@ -8,7 +8,7 @@ struct MenuPreviewCameraLeaseView {
 };
 DECOMP_STATIC_ASSERT(offsetof(MenuPreviewCameraLeaseView, m_enabled) == 0x1c0);
 
-static LegoS32 GenerateMenuPreviewLeaseKey()
+static inline LegoS32 GenerateMenuPreviewLeaseKey()
 {
 	GameIntegerRandom& stream = GetGameRandomState()->m_integerStreams[1];
 	stream.m_state = stream.m_multiplier * stream.m_state + stream.m_increment;

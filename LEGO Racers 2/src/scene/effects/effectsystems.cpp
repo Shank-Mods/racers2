@@ -222,7 +222,7 @@ inline void BeginEffectSpriteBatch(const RendererMainDispatch* p_renderer, void*
 
 
 // Random offset in -p_range..p_range from the game's second float stream.
-static LegoFloat EffectCameraShakeJitter(LegoFloat p_range)
+static inline LegoFloat EffectCameraShakeJitter(LegoFloat p_range)
 {
 	return GetFoyerSceneRandomUnit(&GetGameRandomState()->m_floatStreams[1], NULL) * p_range * 2.0f - p_range;
 }
@@ -1095,7 +1095,7 @@ void __fastcall EffectFlameTrailsDraw(void* p_object, void*)
 // 3.0f * 0.3f by the static initialiser 0x00475c10 (thunk 0x00475c00).
 static const LegoFloat g_flameTrailFadeTime = 3.0f * 0.3f;
 
-static LegoFloat MinimumEffectValue(LegoFloat p_first, LegoFloat p_second)
+static inline LegoFloat MinimumEffectValue(LegoFloat p_first, LegoFloat p_second)
 {
 	return p_first < p_second ? p_first : p_second;
 }

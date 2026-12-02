@@ -1085,7 +1085,7 @@ static void InitializeFoyerDefaultBodypartName()
 	new (g_foyerDefaultBodypartNameStorage) CharBuffer24("noname");
 }
 
-static CharBuffer24* GetFoyerDefaultBodypartName()
+static inline CharBuffer24* GetFoyerDefaultBodypartName()
 {
 	return (CharBuffer24*) g_foyerDefaultBodypartNameStorage;
 }

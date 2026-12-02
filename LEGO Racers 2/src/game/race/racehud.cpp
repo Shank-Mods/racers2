@@ -232,7 +232,7 @@ static void SetRaceHudSpriteRectangle(
 	p_parameters->m_bottom = p_position[1] + p_size[1];
 }
 
-static GlobalOverlaySprite* AllocateRaceHudSprite(const RaceHudSpriteParameters* p_parameters, LegoS32 p_listId)
+static inline GlobalOverlaySprite* AllocateRaceHudSprite(const RaceHudSpriteParameters* p_parameters, LegoS32 p_listId)
 {
 	GlobalOverlaySprite* sprite = g_globalOverlayManager.AllocateSprite((const LegoU32*) p_parameters);
 	sprite->SetVisible(0);

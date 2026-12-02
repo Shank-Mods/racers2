@@ -488,7 +488,7 @@ static LegoBool32 __fastcall FindSecondaryPinAnchor(
 	ModelPrimitiveTextureRecord*,
 	Vector3*
 );
-static LegoS32 RoundSecondaryGridValue(LegoFloat p_value)
+static inline LegoS32 RoundSecondaryGridValue(LegoFloat p_value)
 {
 	LegoS32 result;
 	__asm { fld p_value
@@ -570,7 +570,7 @@ static LegoFloat g_secondaryWheelAngularSpeed = g_secondaryCategoryWheelPi * 1.5
 static FloatPair g_secondaryWheelShadowOffset(0.015f, 0.04f);
 
 static void __stdcall ProjectSecondaryWheelIcon(LegoFloat, LegoFloat*, LegoFloat*);
-static LegoU8 RoundSecondaryWheelAlpha(LegoFloat p_alpha)
+static inline LegoU8 RoundSecondaryWheelAlpha(LegoFloat p_alpha)
 {
 	LegoS32 alpha;
 	__asm {

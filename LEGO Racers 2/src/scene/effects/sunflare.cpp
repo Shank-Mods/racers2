@@ -116,7 +116,7 @@ static const SunFlareDispatch g_sunFlareDispatch = {
 };
 
 // Retail converts through the x87 FPU in its current rounding mode.
-static LegoS32 RoundSunFlareValue(LegoFloat p_value)
+static inline LegoS32 RoundSunFlareValue(LegoFloat p_value)
 {
 	LegoS32 result;
 	__asm {
@@ -126,7 +126,7 @@ static LegoS32 RoundSunFlareValue(LegoFloat p_value)
 	return result;
 }
 
-static LegoFloat SunFlareAbs(LegoFloat p_value)
+static inline LegoFloat SunFlareAbs(LegoFloat p_value)
 {
 	LegoU32 bits = *(LegoU32*) &p_value & 0x7fffffff;
 	return *(LegoFloat*) &bits;

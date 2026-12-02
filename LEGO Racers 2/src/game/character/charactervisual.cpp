@@ -9,7 +9,7 @@ struct CharacterModelBinding {
 };
 DECOMP_STATIC_ASSERT(offsetof(CharacterModelBinding, m_model) == 8);
 
-static ModelResource* GetCharacterObjectModel(GameObject* p_object)
+static inline ModelResource* GetCharacterObjectModel(GameObject* p_object)
 {
 	return ((CharacterModelBinding*) p_object->m_unk0x48)->m_model;
 }
@@ -34,7 +34,7 @@ void CharacterVisual::SetTorsoTexture(LegoS32 p_index, LegoU32 p_species)
 	m_torsoTexture = texture;
 }
 
-// STUB: LEGORACERS2 0x0044f610
+// FUNCTION: LEGORACERS2 0x0044f610
 void CharacterVisual::SetLegTexture(LegoS32 p_index)
 {
 	LegoS32 texture = ((BodypartManager*) g_gameController.m_bodypartManager)->GetLegTexture(p_index);

@@ -15,7 +15,7 @@ GameRandomState g_gameRandomStateStorage;
 GameRandomState* g_gameRandomState;
 
 // Retail4b9a10 is one of the identical bare-RET exit callbacks.
-static void GameRandomExit()
+static inline void GameRandomExit()
 {
 }
 

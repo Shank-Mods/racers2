@@ -63,7 +63,7 @@ static const GameObjectDispatchView g_skyBoxDispatch = {
 	&GameObjectBaseNoOpOneArgument
 };
 
-static ModelTextureGroup* FindSkyBoxMeshGroup(ModelResource* p_model)
+static inline ModelTextureGroup* FindSkyBoxMeshGroup(ModelResource* p_model)
 {
 	for (LegoS32 index = 0; index < p_model->m_groupCount; index++) {
 		if (p_model->m_groups[index].m_type == 1) {
@@ -73,19 +73,19 @@ static ModelTextureGroup* FindSkyBoxMeshGroup(ModelResource* p_model)
 	return NULL;
 }
 
-static ModelPrimitiveTextureRecord* GetSkyBoxPrimitives(ModelResource* p_model)
+static inline ModelPrimitiveTextureRecord* GetSkyBoxPrimitives(ModelResource* p_model)
 {
 	ModelTextureGroup* group = FindSkyBoxMeshGroup(p_model);
 	return group != NULL ? group->m_primitives : NULL;
 }
 
-static LegoS32 GetSkyBoxPrimitiveCount(ModelResource* p_model)
+static inline LegoS32 GetSkyBoxPrimitiveCount(ModelResource* p_model)
 {
 	ModelTextureGroup* group = FindSkyBoxMeshGroup(p_model);
 	return group != NULL ? group->m_primitiveCount : 0;
 }
 
-static void SetSkyBoxSolidPassScope(LegoU32 p_value)
+static inline void SetSkyBoxSolidPassScope(LegoU32 p_value)
 {
 	((const RendererMainDispatch*) g_displayRenderer->m_vtable)->m_adjustSolidPassScope(g_displayRenderer, NULL, p_value);
 }

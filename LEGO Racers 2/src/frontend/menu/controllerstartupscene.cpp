@@ -105,7 +105,7 @@ static void ApplyTestRaceOption()
 // against the world's boss (Arctic: the Berg, Adventurers: a bonus car, Mars:
 // the mech, Xalax: a car). Retail's later "/track" override comes after the
 // players are prepared, too late for that choice.
-static void ApplyTestBossRaceOption(GameControllerSession* p_session)
+static inline void ApplyTestBossRaceOption(GameControllerSession* p_session)
 {
 	if (g_testRaceWorld >= 1 && g_testRaceWorld <= 4 && FUN_004b4a60((LegoChar*) "/track") != FALSE &&
 		FUN_004b4b30((LegoChar*) "/track") == 5) {

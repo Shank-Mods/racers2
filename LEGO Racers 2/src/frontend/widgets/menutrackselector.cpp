@@ -25,7 +25,7 @@ DECOMP_STATIC_ASSERT(offsetof(MenuTrackCatalogView, m_trackIndices) == 0x1aa0);
 DECOMP_STATIC_ASSERT(offsetof(MenuTrackCatalogView, m_displayNumbers) == 0x1ac8);
 DECOMP_SIZE_ASSERT(MenuTrackCatalogView, 0x1af0);
 
-static LegoS32 GetTrackNameStringIndex(LegoS32 p_mode, LegoS32 p_trackIndex)
+static inline LegoS32 GetTrackNameStringIndex(LegoS32 p_mode, LegoS32 p_trackIndex)
 {
 	static const LegoS32 kModeStringOffsets[5] = {0x91, 0x8c, 0x96, 0x9b, 0xa0};
 	if (p_mode < 0 || p_mode >= 5) {

@@ -107,13 +107,13 @@ struct VizStateInitializer {
 };
 static VizStateInitializer g_vizStateInitializer;
 
-// STUB: LEGORACERS2 0x004e86b0
+// FUNCTION: LEGORACERS2 0x004e86b0
 LegoBool32 IsVizActive()
 {
 	return g_vizModel != NULL;
 }
 
-// STUB: LEGORACERS2 0x004e86c0
+// FUNCTION: LEGORACERS2 0x004e86c0
 void SetVizVertices(const void* p_vertices, LegoS32 p_count, LegoS32 p_stride)
 {
 	if (IsVizActive()) {
@@ -121,7 +121,7 @@ void SetVizVertices(const void* p_vertices, LegoS32 p_count, LegoS32 p_stride)
 	}
 }
 
-// STUB: LEGORACERS2 0x004e86f0
+// FUNCTION: LEGORACERS2 0x004e86f0
 void SetVizTriangles(const void* p_indices, LegoS32 p_count, LegoS32 p_stride)
 {
 	if (IsVizActive()) {
@@ -174,7 +174,7 @@ void VizAddMesh(const Vector3* p_position, const Matrix3* p_rotation, const Vect
 // Retail 0x004e8830 (VizFinishFrame) is in game/runtime/gamerenderaudio.cpp.
 
 // One of the unit shapes (positions and index triples).
-// STUB: LEGORACERS2 0x004e8890
+// FUNCTION: LEGORACERS2 0x004e8890
 void VizAddShape(
 	const Vector3* p_position,
 	const Matrix3* p_rotation,
@@ -272,7 +272,7 @@ void VizDrawSphere(const Vector3* p_position, LegoFloat p_radius)
 	}
 }
 
-// STUB: LEGORACERS2 0x004e8b40
+// FUNCTION: LEGORACERS2 0x004e8b40
 void VizSetColour(const VizColour* p_colour)
 {
 	if (IsVizActive()) {
@@ -280,7 +280,7 @@ void VizSetColour(const VizColour* p_colour)
 	}
 }
 
-// STUB: LEGORACERS2 0x004e8b60
+// FUNCTION: LEGORACERS2 0x004e8b60
 void VizSetTransparent(LegoU32 p_transparent)
 {
 	if (IsVizActive()) {

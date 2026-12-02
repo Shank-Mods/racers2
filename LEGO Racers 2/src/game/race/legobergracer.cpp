@@ -132,7 +132,7 @@ static void InitializeBergRacerBodyTemplate()
 	);
 }
 
-static GameObjectTemplate* GetBergRacerBodyTemplate()
+static inline GameObjectTemplate* GetBergRacerBodyTemplate()
 {
 	static LegoBool32 initialized;
 	if (!initialized) {

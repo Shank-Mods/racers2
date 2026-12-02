@@ -17,7 +17,7 @@ struct MenuTimeText {
 };
 DECOMP_SIZE_ASSERT(MenuTimeText, 9);
 
-static LegoS32 RoundMenuClockValue(LegoFloat p_value)
+static inline LegoS32 RoundMenuClockValue(LegoFloat p_value)
 {
 	LegoS32 result;
 	__asm {
@@ -27,7 +27,7 @@ static LegoS32 RoundMenuClockValue(LegoFloat p_value)
 	return result;
 }
 
-static GlobalOverlayRecord* GetMenuDetailRecord(MenuManager* p_menu, LegoU32 p_index)
+static inline GlobalOverlayRecord* GetMenuDetailRecord(MenuManager* p_menu, LegoU32 p_index)
 {
 	return (GlobalOverlayRecord*) p_menu->m_overlayRecords[p_index];
 }
@@ -274,7 +274,7 @@ void MenuTimeText::FillDigits(LegoChar p_value)
 	m_text[0] = m_text[1] = m_text[3] = m_text[4] = m_text[6] = m_text[7] = p_value;
 }
 
-// STUB: LEGORACERS2 0x004c16a0
+// FUNCTION: LEGORACERS2 0x004c16a0
 void MenuTimeText::SetSeconds(LegoFloat p_seconds)
 {
 	if (p_seconds < 0.0f) {

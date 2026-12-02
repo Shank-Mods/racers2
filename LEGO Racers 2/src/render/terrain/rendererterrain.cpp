@@ -95,12 +95,12 @@ struct TerrainStreamVertex {
 
 DECOMP_SIZE_ASSERT(TerrainStreamVertex, 0x24);
 
-static TerrainVertexGrid* GetTerrainGrid(TerrainTile* p_tile, LegoS32 p_level)
+static inline TerrainVertexGrid* GetTerrainGrid(TerrainTile* p_tile, LegoS32 p_level)
 {
 	return (TerrainVertexGrid*) ((LegoU8*) p_tile + 0x90 + p_level * 0x20);
 }
 
-static TerrainTile* GetTerrainTileByGridIndex(Terrain* p_terrain, LegoS32 p_column, LegoS32 p_row)
+static inline TerrainTile* GetTerrainTileByGridIndex(Terrain* p_terrain, LegoS32 p_column, LegoS32 p_row)
 {
 	LegoU8* bytes = (LegoU8*) p_terrain;
 	LegoS32 tileRows = *(LegoS32*) (bytes + 0x1c0);
@@ -149,23 +149,23 @@ static void TransformTerrainPoint(Terrain* p_terrain, Vector3* p_point)
 	p_point->m_z -= terrainOrigin->m_z;
 }
 
-static LegoS32 GetTerrainGridCoordinate(LegoFloat p_value, LegoFloat p_scale)
+static inline LegoS32 GetTerrainGridCoordinate(LegoFloat p_value, LegoFloat p_scale)
 {
 	return RoundToNearestEven(p_value * p_scale - 0.5f);
 }
 
-static LegoS32 ShiftTerrainCoordinate(LegoS32 p_coordinate, LegoS32 p_shift)
+static inline LegoS32 ShiftTerrainCoordinate(LegoS32 p_coordinate, LegoS32 p_shift)
 {
 	return p_coordinate >> (p_shift & 0x1f);
 }
 
-static LegoS32 ComposeTerrainGridIndex(LegoS32 p_row, LegoS32 p_column, LegoS32 p_shift, LegoS32 p_rowShift)
+static inline LegoS32 ComposeTerrainGridIndex(LegoS32 p_row, LegoS32 p_column, LegoS32 p_shift, LegoS32 p_rowShift)
 {
 	LegoU32 shiftedRow = (LegoU32) ShiftTerrainCoordinate(p_row, p_shift) << (p_rowShift & 0x1f);
 	return (LegoS32) shiftedRow + ShiftTerrainCoordinate(p_column, p_shift);
 }
 
-static LegoU32 ReadTerrainCellCode(const LegoU8* p_descriptor, LegoS32 p_row, LegoS32 p_column, LegoS32 p_level)
+static inline LegoU32 ReadTerrainCellCode(const LegoU8* p_descriptor, LegoS32 p_row, LegoS32 p_column, LegoS32 p_level)
 {
 	const LegoU8* data = *(const LegoU8**) p_descriptor;
 	LegoS32 index = ComposeTerrainGridIndex(p_row, p_column, p_level, p_descriptor[5]);
@@ -447,7 +447,7 @@ static void SelectTerrainStream(
 
 // Sets texture stage 0 to a terrain layer's texture (retail writes this out
 // at each use).
-static void BindTerrainLayerTexture(DisplayRenderer* p_renderer, LegoS32 p_texture)
+static inline void BindTerrainLayerTexture(DisplayRenderer* p_renderer, LegoS32 p_texture)
 {
 	LegoU32 textureIndex = p_renderer->m_textureIndexMap[p_texture];
 	if (p_renderer->m_cachedTextureHandles[0] != textureIndex) {

@@ -74,7 +74,7 @@ static LegoU8 g_foyerMeshUpdateServiceInitialized;
 // GLOBAL: LEGORACERS2 0x006e4e88
 static FoyerMeshUpdateService g_foyerMeshUpdateService;
 
-static void GetFoyerMeshBoneTransforms(FoyerMeshAttachment* p_mesh, Matrix3* p_rotations, Vector3* p_positions)
+static inline void GetFoyerMeshBoneTransforms(FoyerMeshAttachment* p_mesh, Matrix3* p_rotations, Vector3* p_positions)
 {
 	for (LegoS32 i = 0; i < p_mesh->m_owner->m_skeletonCount; ++i) {
 		const FoyerSkeletonRecord* record = p_mesh->m_owner->m_skeletons + i;

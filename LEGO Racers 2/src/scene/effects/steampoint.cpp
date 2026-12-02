@@ -45,7 +45,7 @@ struct SteamPointParticle {
 DECOMP_STATIC_ASSERT(offsetof(SteamPointParticle, m_age) == 0x4c);
 
 // Retail converts through the x87 FPU in its current rounding mode.
-static LegoS32 RoundSteamPointValue(LegoFloat p_value)
+static inline LegoS32 RoundSteamPointValue(LegoFloat p_value)
 {
 	LegoS32 result;
 	__asm {
@@ -55,7 +55,7 @@ static LegoS32 RoundSteamPointValue(LegoFloat p_value)
 	return result;
 }
 
-static LegoFloat NextSteamPointRandomUnit()
+static inline LegoFloat NextSteamPointRandomUnit()
 {
 	return GetFoyerSceneRandomUnit(&GetGameRandomState()->m_floatStreams[1], NULL);
 }

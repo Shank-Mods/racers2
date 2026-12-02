@@ -25,29 +25,29 @@ struct TerrainLifecycleOwner {
 	PhysicalLifecycleState* m_lifecycle;
 };
 
-static PhysicalLifecycleState* GetTerrainLifecycle(const Terrain* p_terrain)
+static inline PhysicalLifecycleState* GetTerrainLifecycle(const Terrain* p_terrain)
 {
 	return ((const TerrainLifecycleOwner*) p_terrain)->m_lifecycle;
 }
 
-static const LifecycleTransformDispatch* GetTerrainDispatch(const Terrain* p_terrain)
+static inline const LifecycleTransformDispatch* GetTerrainDispatch(const Terrain* p_terrain)
 {
 	return GetTerrainLifecycle(p_terrain)->GetTransformDispatch();
 }
 
-static Vector3 GetTerrainWorldPosition(const Terrain* p_terrain)
+static inline Vector3 GetTerrainWorldPosition(const Terrain* p_terrain)
 {
 	const LifecycleTransformDispatch* dispatch = GetTerrainDispatch(p_terrain);
 	return *dispatch->m_position(GetTerrainLifecycle(p_terrain), NULL);
 }
 
-static const Matrix3* GetTerrainWorldRotation(const Terrain* p_terrain)
+static inline const Matrix3* GetTerrainWorldRotation(const Terrain* p_terrain)
 {
 	const LifecycleTransformDispatch* dispatch = GetTerrainDispatch(p_terrain);
 	return dispatch->m_rotation(GetTerrainLifecycle(p_terrain), NULL);
 }
 
-static Vector3 MakeTerrainVertex(const Terrain* p_terrain, LegoS32 p_column, LegoS32 p_row)
+static inline Vector3 MakeTerrainVertex(const Terrain* p_terrain, LegoS32 p_column, LegoS32 p_row)
 {
 	TerrainVertex* vertex = p_terrain->GetVertex(p_column, p_row);
 	Vector3 result;

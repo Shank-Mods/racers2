@@ -18,7 +18,7 @@ struct CharacterCollisionParticleManager {
 DECOMP_STATIC_ASSERT(offsetof(CharacterCollisionParticleManager, m_removedCount) == 0x804);
 DECOMP_STATIC_ASSERT(offsetof(CharacterCollisionParticleManager, m_texture) == 0x80c);
 
-static LegoFloat NextCharacterImpactRandom()
+static inline LegoFloat NextCharacterImpactRandom()
 {
 	GameFloatRandom* stream = &GetGameRandomState()->m_floatStreams[1];
 	return GetFoyerSceneRandomUnit(stream, NULL);

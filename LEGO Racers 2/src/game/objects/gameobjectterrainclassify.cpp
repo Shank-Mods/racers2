@@ -39,7 +39,7 @@ DECOMP_STATIC_ASSERT(offsetof(TerrainCellOwnerView, m_planeEnd) == 0x198);
 DECOMP_STATIC_ASSERT(offsetof(TerrainCellOwnerView, m_planeCount) == 0x19c);
 DECOMP_STATIC_ASSERT(offsetof(TerrainCellGridView, m_gridShift) == 0xa8);
 
-static LegoFloat DotFromPlanePoint(const Vector3& p_point, const Vector3& p_normal, const Vector3& p_planePoint)
+static inline LegoFloat DotFromPlanePoint(const Vector3& p_point, const Vector3& p_normal, const Vector3& p_planePoint)
 {
 	return (p_point.m_x - p_planePoint.m_x) * p_normal.m_x + (p_point.m_y - p_planePoint.m_y) * p_normal.m_y +
 		   (p_point.m_z - p_planePoint.m_z) * p_normal.m_z;

@@ -63,18 +63,18 @@ static T& BrickField(void* p_object, LegoU32 p_offset)
 	return *(T*) ((LegoU8*) p_object + p_offset);
 }
 
-static GameObjectModelBinding* ObjectBinding(GameObject* p_object)
+static inline GameObjectModelBinding* ObjectBinding(GameObject* p_object)
 {
 	return (GameObjectModelBinding*) p_object->m_unk0x48;
 }
 
-static CollisionProxy* ObjectCollisionProxy(GameObject* p_object)
+static inline CollisionProxy* ObjectCollisionProxy(GameObject* p_object)
 {
 	return BrickField<CollisionProxy*>(p_object, 0x60);
 }
 
 // Flag 8 hides an object; clearing it also raises flag 0x2000000.
-static void ShowGameObject(GameObject* p_object)
+static inline void ShowGameObject(GameObject* p_object)
 {
 	if ((p_object->m_flags & 8) != 0) {
 		p_object->m_flags &= ~8;
@@ -84,14 +84,14 @@ static void ShowGameObject(GameObject* p_object)
 	}
 }
 
-static void HideGameObject(GameObject* p_object)
+static inline void HideGameObject(GameObject* p_object)
 {
 	if ((p_object->m_flags & 8) != 8) {
 		p_object->m_flags |= 8;
 	}
 }
 
-static LegoFloat NextBrickRandom()
+static inline LegoFloat NextBrickRandom()
 {
 	GameRandomState* random = GetGameRandomState();
 	if (random->m_unk0x48 == 0) {
@@ -100,28 +100,28 @@ static LegoFloat NextBrickRandom()
 	return GetFoyerSceneRandomUnit(&random->m_floatStreams[0], NULL);
 }
 
-static LegoBool32 SupportsExtendedTextureStages()
+static inline LegoBool32 SupportsExtendedTextureStages()
 {
 	return ((const RendererMainDispatch*) g_displayRenderer->m_vtable)
 		->m_supportsExtendedTextureStages(g_displayRenderer, NULL);
 }
 
-static PhysicalLifecycleState* ObjectState(GameObject* p_object)
+static inline PhysicalLifecycleState* ObjectState(GameObject* p_object)
 {
 	return (PhysicalLifecycleState*) ((LegoU8*) p_object + 0x58);
 }
 
-static const Quaternion* StateOrientation(PhysicalLifecycleState* p_state)
+static inline const Quaternion* StateOrientation(PhysicalLifecycleState* p_state)
 {
 	return p_state->GetTransformDispatch()->m_orientation(p_state, NULL);
 }
 
-static void SetStatePosition(PhysicalLifecycleState* p_state, const Vector3* p_position)
+static inline void SetStatePosition(PhysicalLifecycleState* p_state, const Vector3* p_position)
 {
 	p_state->GetTransformDispatch()->m_setPosition(p_state, NULL, p_position);
 }
 
-static void SetStateOrientation(PhysicalLifecycleState* p_state, const Quaternion* p_orientation)
+static inline void SetStateOrientation(PhysicalLifecycleState* p_state, const Quaternion* p_orientation)
 {
 	typedef void(__fastcall * SetOrientation)(PhysicalLifecycleState*, void*, const Quaternion*);
 	(*(SetOrientation*) ((const LegoU8*) p_state->m_base.m_vtable + 0x24))(p_state, NULL, p_orientation);
@@ -232,12 +232,12 @@ CarBrickManager::CarBrickManager(GameObjectTemplate* p_template) : GameObject(e_
 	m_vtable = &g_carBrickManagerDispatch.m_base;
 }
 
-static const CarBrickRecord* GetBrickRecord(const CarBrickConfiguration* p_configuration, LegoS32 p_index)
+static inline const CarBrickRecord* GetBrickRecord(const CarBrickConfiguration* p_configuration, LegoS32 p_index)
 {
 	return &p_configuration->m_records[p_index];
 }
 
-static LegoBool32 IsChassisRecord(const CarBrickConfiguration* p_configuration, LegoS32 p_index)
+static inline LegoBool32 IsChassisRecord(const CarBrickConfiguration* p_configuration, LegoS32 p_index)
 {
 	return p_index == p_configuration->m_count - 1;
 }
@@ -742,7 +742,7 @@ static LegoU32 __fastcall GetCarBrickSize(GameObject*, void*)
 	return sizeof(CarBrick);
 }
 
-static GameObject* CarBrickRacer(CarBrick* p_brick)
+static inline GameObject* CarBrickRacer(CarBrick* p_brick)
 {
 	return p_brick->m_manager->m_car->m_racer;
 }
@@ -1024,7 +1024,7 @@ static void __fastcall EmitCarBrickContactDust(PhysicalLifecycleState* p_state, 
 }
 
 // Registers or removes the brick's track-texture animation with its car.
-// STUB: LEGORACERS2 0x004405d0
+// FUNCTION: LEGORACERS2 0x004405d0
 void __fastcall RegisterCarBrickTextures(CarBrick* p_brick, void*, LegoU32 p_register, LegoCar* p_car)
 {
 	p_car->RegisterTrackTextures(p_register, ObjectBinding(p_brick));
@@ -1045,7 +1045,7 @@ static LegoU32 __fastcall ApplyCarBrickLifecycleForces(PhysicalLifecycleState* p
 // ---------------------------------------------------------------------------
 // CarShellManager
 
-static CollisionProxy* BrickProxy(CarBrick* p_brick)
+static inline CollisionProxy* BrickProxy(CarBrick* p_brick)
 {
 	return ObjectCollisionProxy(p_brick);
 }
@@ -1066,7 +1066,7 @@ static void PlaceBrickProxy(CollisionProxy* p_proxy, CarBrick* p_brick)
 	);
 }
 
-static LegoBool32 IsShellEmpty(const CarShellManager* p_shell)
+static inline LegoBool32 IsShellEmpty(const CarShellManager* p_shell)
 {
 	return p_shell->m_proxies == NULL && p_shell->m_count == 0 && p_shell->m_resource == NULL &&
 		   p_shell->m_chassisCollision == NULL;

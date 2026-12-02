@@ -87,7 +87,7 @@ static LegoFloat g_portalTextureOffsetV;
 
 static const LegoFloat g_materialPi = 3.1415927410125732f;
 
-static void ApplyMaterialTextureTransform(const Matrix3* p_rotation, const Vector3* p_position)
+static inline void ApplyMaterialTextureTransform(const Matrix3* p_rotation, const Vector3* p_position)
 {
 	const RendererMainDispatch* dispatch = (const RendererMainDispatch*) g_displayRenderer->m_vtable;
 	dispatch->m_setTextureTransform(g_displayRenderer, NULL, 1, p_rotation, p_position);
@@ -132,7 +132,7 @@ static void AdvanceCrystalMaterial(
 	}
 }
 
-static LegoFloat NextMaterialRandom()
+static inline LegoFloat NextMaterialRandom()
 {
 	GameFloatRandom* stream = &GetGameRandomState()->m_floatStreams[1];
 	stream->m_frame = stream->m_frame * stream->m_multiplier + stream->m_increment;

@@ -87,7 +87,7 @@ static void InterpolateHMapPoints(
 
 // fistp in the current rounding mode (round to nearest). Retail has it
 // inline in each caller.
-static LegoS32 RoundToNearest(LegoFloat p_value)
+static inline LegoS32 RoundToNearest(LegoFloat p_value)
 {
 	LegoS32 result;
 	__asm {

@@ -183,7 +183,7 @@ static void EnsureDebugVisualisationDeviceBuffers(
 	}
 }
 
-static LegoBool32 HasDebugVisualisationDeviceBuffers()
+static inline LegoBool32 HasDebugVisualisationDeviceBuffers()
 {
 	if (g_vizModel == NULL) {
 		return FALSE;
@@ -267,7 +267,7 @@ static ModelResource* CreateDebugVisualisationModel()
 	return model;
 }
 
-static LegoS32 GetDebugVisualisationTriangles()
+static inline LegoS32 GetDebugVisualisationTriangles()
 {
 	return g_vizModel != NULL ? g_vizModel->m_groups->m_primitives->m_primitiveCount : 0;
 }

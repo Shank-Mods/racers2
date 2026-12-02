@@ -30,7 +30,7 @@ static LegoBool32 IsShadowFaceAwayFromLight(LegoS16 p_faceIndex)
 	return (depth[3] & 0x80) == 0;
 }
 
-static void CopyShadowPoint(LegoU8* p_destination, const Vector3* p_point)
+static inline void CopyShadowPoint(LegoU8* p_destination, const Vector3* p_point)
 {
 	memcpy(p_destination, p_point, sizeof(Vector3));
 }
@@ -241,12 +241,12 @@ void __fastcall RenderInitializedResource(void* p_object, void*, void* p_resourc
 	}
 }
 
-static LegoU32 ScaleShadowChannel(LegoU32 p_channel, LegoU32 p_factor)
+static inline LegoU32 ScaleShadowChannel(LegoU32 p_channel, LegoU32 p_factor)
 {
 	return ((p_channel & 0xff) * p_factor) >> 8;
 }
 
-static LegoU32 ScaleShadowColor(LegoU32 p_color, LegoU32 p_factor)
+static inline LegoU32 ScaleShadowColor(LegoU32 p_color, LegoU32 p_factor)
 {
 	return ScaleShadowChannel(p_color, p_factor) | (ScaleShadowChannel(p_color >> 8, p_factor) << 8) |
 		   (ScaleShadowChannel(p_color >> 16, p_factor) << 16) | (ScaleShadowChannel(p_color >> 24, p_factor) << 24);

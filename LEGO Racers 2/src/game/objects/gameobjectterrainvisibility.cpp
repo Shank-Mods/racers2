@@ -90,7 +90,7 @@ static LegoS32 RoundFloatUsingCurrentFpuMode(LegoFloat p_value)
 	return result;
 }
 
-static LegoS32 GetRegionCellIndex(LegoS32 p_column, LegoS32 p_row, LegoU32 p_shift)
+static inline LegoS32 GetRegionCellIndex(LegoS32 p_column, LegoS32 p_row, LegoU32 p_shift)
 {
 	return (p_row << (p_shift & 0x1f)) + p_column;
 }

@@ -140,7 +140,7 @@ static const GameObjectDispatchView g_laserDispatch = {
 };
 
 // Retail converts through the x87 FPU in its current rounding mode.
-static LegoS32 RoundLaserValue(LegoFloat p_value)
+static inline LegoS32 RoundLaserValue(LegoFloat p_value)
 {
 	LegoS32 result;
 	__asm {

@@ -5,7 +5,7 @@
 extern LegoFloat g_maximumLinearSpeedSquared;
 extern LegoFloat g_maximumAngularSpeedSquared;
 
-static void ScalePhysicsVector(Vector3* p_vector, LegoFloat p_scale)
+static inline void ScalePhysicsVector(Vector3* p_vector, LegoFloat p_scale)
 {
 	p_vector->m_x *= p_scale;
 	p_vector->m_y *= p_scale;

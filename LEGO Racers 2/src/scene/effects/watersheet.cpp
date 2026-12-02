@@ -127,12 +127,12 @@ static const GameObjectDispatchView g_waterSheetDispatch = {
 	&GameObjectBaseNoOpOneArgument
 };
 
-static const RendererMainDispatch* RendererDispatch()
+static inline const RendererMainDispatch* RendererDispatch()
 {
 	return (const RendererMainDispatch*) g_displayRenderer->m_vtable;
 }
 
-static const RendererVertexBufferDispatch* VertexDispatch(RendererVertexBuffer* p_buffer)
+static inline const RendererVertexBufferDispatch* VertexDispatch(RendererVertexBuffer* p_buffer)
 {
 	return (const RendererVertexBufferDispatch*) p_buffer->m_vtable;
 }

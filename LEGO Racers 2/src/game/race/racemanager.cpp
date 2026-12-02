@@ -74,7 +74,7 @@ struct SizedGameObjectDispatch {
 	LegoU32(__fastcall* m_getAllocationSize)(GameObject*, void*);
 };
 
-static GameObjectTemplate MakeRaceTemplate(LegoU32 p_flags, const LegoChar* p_name)
+static inline GameObjectTemplate MakeRaceTemplate(LegoU32 p_flags, const LegoChar* p_name)
 {
 	GameObjectTemplate result;
 	result.m_flags = p_flags;
@@ -831,7 +831,7 @@ static void InitializeCreditsStyle(
 }
 
 // Retail inline code (inside the inventory entry at 0x0040c460).
-static void InitializeCreditsStyles(CreditsStyles* p_styles)
+static inline void InitializeCreditsStyles(CreditsStyles* p_styles)
 {
 	BitmapFont* font = g_gameController.m_fontSet->m_fonts[3];
 	InitializeCreditsStyle(&p_styles->m_title, font, 0xffff5a5a, 1.3f, 1.0f);
@@ -897,7 +897,7 @@ static CreditsLine* AddAttentionToDetailCredits(CreditsLine* p_line, const Credi
 }
 
 // Kaboom. Retail inline code (inside the inventory entry at 0x0040c460).
-static CreditsLine* AddKaboomCredits(CreditsLine* p_line, const CreditsStyles* p_styles)
+static inline CreditsLine* AddKaboomCredits(CreditsLine* p_line, const CreditsStyles* p_styles)
 {
 	(++p_line)->Create(0x374, &p_styles->m_title, 0.1f, FALSE); // CRDH_KABOOM: KABOOM
 	(++p_line)->Create(0x25d, &p_styles->m_role, 0.1f, FALSE); // CRDH_TDIR: Technical Director
@@ -1000,7 +1000,7 @@ static CreditsLine* AddLegoLocalisationCredits(CreditsLine* p_line, const Credit
 }
 
 // LEGO logistics. Retail inline code (inside the inventory entry at 0x0040c460).
-static CreditsLine* AddLegoLogisticsCredits(CreditsLine* p_line, const CreditsStyles* p_styles)
+static inline CreditsLine* AddLegoLogisticsCredits(CreditsLine* p_line, const CreditsStyles* p_styles)
 {
 	(++p_line)->Create(0x269, &p_styles->m_title, 0.1f, FALSE); // CRDH_LOGICS: LEGO LOGISTICS
 	(++p_line)->Create(0x377, &p_styles->m_role, 0.1f, FALSE); // CRDH_HLOG: Head of Logistics
@@ -1028,7 +1028,7 @@ static CreditsLine* AddLegoMarketingCredits(CreditsLine* p_line, const CreditsSt
 }
 
 // LEGO international sales. Retail inline code (inside the inventory entry at 0x0040c460).
-static CreditsLine* AddLegoSalesCredits(CreditsLine* p_line, const CreditsStyles* p_styles)
+static inline CreditsLine* AddLegoSalesCredits(CreditsLine* p_line, const CreditsStyles* p_styles)
 {
 	(++p_line)->Create(0x26b, &p_styles->m_title, 0.1f, FALSE); // CRDH_INTSAL: LEGO INTERNATIONAL SALES
 	(++p_line)->Create(0x37d, &p_styles->m_role, 0.1f, FALSE); // CRDH_GLOSAL: Global Sales Director
@@ -1060,7 +1060,7 @@ static CreditsLine* AddAdditionalThanksCredits(CreditsLine* p_line, const Credit
 }
 
 // Two empty lines, then the fictional-work disclaimer. Retail inline code (inside the inventory entry at 0x0040c460).
-static CreditsLine* AddDisclaimerCredits(CreditsLine* p_line, const CreditsStyles* p_styles)
+static inline CreditsLine* AddDisclaimerCredits(CreditsLine* p_line, const CreditsStyles* p_styles)
 {
 	(++p_line)->Create(0x3c0, &p_styles->m_name, 0.0f, FALSE); // CRD_DISC4 (empty)
 	(++p_line)->Create(0x3c1, &p_styles->m_name, 0.0f, FALSE); // CRD_DISC5 (empty)

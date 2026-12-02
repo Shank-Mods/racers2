@@ -49,29 +49,29 @@ struct SelectionGridCameraView {
 };
 
 // fistp in the default round-to-nearest mode; only exact halves can differ.
-static LegoS32 RoundGridPixel(LegoFloat p_value)
+static inline LegoS32 RoundGridPixel(LegoFloat p_value)
 {
 	return (LegoS32) (p_value < 0.0f ? p_value - 0.5f : p_value + 0.5f);
 }
 
-static PhysicalLifecycleState* GetGridObjectState(GameObject* p_object)
+static inline PhysicalLifecycleState* GetGridObjectState(GameObject* p_object)
 {
 	return (PhysicalLifecycleState*) ((LegoU8*) p_object + 0x58);
 }
 
-static const Vector3* GetGridObjectPosition(GameObject* p_object)
+static inline const Vector3* GetGridObjectPosition(GameObject* p_object)
 {
 	PhysicalLifecycleState* state = GetGridObjectState(p_object);
 	return DecompThiscall(&state->GetTransformDispatch()->m_position, state);
 }
 
-static void SetGridObjectPosition(GameObject* p_object, const Vector3* p_position)
+static inline void SetGridObjectPosition(GameObject* p_object, const Vector3* p_position)
 {
 	PhysicalLifecycleState* state = GetGridObjectState(p_object);
 	DecompThiscallVoid(&state->GetTransformDispatch()->m_setPosition, state, p_position);
 }
 
-static void SetGridObjectOrientation(GameObject* p_object, const Quaternion* p_orientation)
+static inline void SetGridObjectOrientation(GameObject* p_object, const Quaternion* p_orientation)
 {
 	typedef void(__fastcall * SetOrientation)(PhysicalLifecycleState*, void*, const Quaternion*);
 	PhysicalLifecycleState* state = GetGridObjectState(p_object);
@@ -80,7 +80,7 @@ static void SetGridObjectOrientation(GameObject* p_object, const Quaternion* p_o
 }
 
 // Flag 8 hides a game object; 0x2000000 marks it as just shown.
-static void ShowGridObject(GameObject* p_object)
+static inline void ShowGridObject(GameObject* p_object)
 {
 	if ((p_object->m_flags & 8) != 0) {
 		p_object->m_flags &= ~8;
@@ -88,7 +88,7 @@ static void ShowGridObject(GameObject* p_object)
 	}
 }
 
-static void HideGridObject(GameObject* p_object)
+static inline void HideGridObject(GameObject* p_object)
 {
 	if ((p_object->m_flags & 8) != 8) {
 		p_object->m_flags |= 8;
@@ -111,7 +111,7 @@ static void ShowSelectionGridEntryLabel(SelectionGrid* p_grid)
 	label->m_record->SetSelectionGridTextVisible(1);
 }
 
-static void StartSelectionGridScroll(SelectionGrid* p_grid, LegoU32 p_state, LegoFloat p_duration)
+static inline void StartSelectionGridScroll(SelectionGrid* p_grid, LegoU32 p_state, LegoFloat p_duration)
 {
 	p_grid->m_scrollState = p_state;
 	p_grid->m_scrollTime = p_duration;
