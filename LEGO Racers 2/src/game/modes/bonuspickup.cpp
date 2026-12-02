@@ -478,7 +478,7 @@ void __fastcall SetBonusPickupState(
 }
 
 // Whether the pickup is still waiting to be shown again (state 4).
-// STUB: LEGORACERS2 0x00496430
+// FUNCTION: LEGORACERS2 0x00496430
 LegoBool32 __fastcall IsBonusPickupReturning(BonusPickup* p_pickup, void*)
 {
 	return p_pickup->m_returnTime > 0.0f;

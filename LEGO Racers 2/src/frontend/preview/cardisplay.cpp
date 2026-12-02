@@ -596,7 +596,7 @@ void MarkCarDisplayObjectForRemoval(GameObject* p_object)
 }
 
 // Picks the brick out in the builder (state 0x20).
-// STUB: LEGORACERS2 0x00403da0
+// FUNCTION: LEGORACERS2 0x00403da0
 void __fastcall HighlightCarDisplayBrick(CarDisplayNameObject* p_brick, void*)
 {
 	p_brick->m_state |= 0x20;
@@ -675,7 +675,7 @@ void __fastcall UpdateCarDisplayBrickDrop(
 	}
 }
 
-// STUB: LEGORACERS2 0x00403f90
+// FUNCTION: LEGORACERS2 0x00403f90
 void __fastcall StopCarDisplayBrickDrop(CarDisplayNameObject* p_brick, void*)
 {
 	p_brick->m_state &= ~0x100;

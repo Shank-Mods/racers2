@@ -65,7 +65,7 @@ void __fastcall ReinitializeRaceObjects(GameController* p_controller, void*)
 }
 
 // PS2 GameManager::ResetInGameManagers.
-// STUB: LEGORACERS2 0x004091a0
+// FUNCTION: LEGORACERS2 0x004091a0
 void __fastcall ResetInGameManagers(GameController* p_controller, void*)
 {
 	GameObject* weapons = p_controller->m_weaponsManager;
@@ -141,7 +141,7 @@ void __fastcall DestroyTrack(GameController* p_controller, void*)
 
 // Whether the racer's controller records its input (for the replay). PS2
 // GameManager::SetHumanInputRecorded.
-// STUB: LEGORACERS2 0x0040a150
+// FUNCTION: LEGORACERS2 0x0040a150
 void __fastcall SetRacerInputRecorded(GameController* p_controller, void*, GameObject* p_racer, LegoU32 p_record)
 {
 	LegoS32 index = ((RaceRacer*) p_racer)->m_controllerIndex;
@@ -151,7 +151,7 @@ void __fastcall SetRacerInputRecorded(GameController* p_controller, void*, GameO
 }
 
 // The store matching GetControllerTrackScore (0x0040afc0).
-// STUB: LEGORACERS2 0x0040af60
+// FUNCTION: LEGORACERS2 0x0040af60
 void __fastcall SetControllerTrackScore(
 	void* p_scores,
 	void*,
@@ -165,7 +165,7 @@ void __fastcall SetControllerTrackScore(
 
 // The store matching GetControllerWorldScore (0x0040afe0): the best bonus
 // game times, two per world.
-// STUB: LEGORACERS2 0x0040af90
+// FUNCTION: LEGORACERS2 0x0040af90
 void __fastcall SetControllerWorldScore(
 	void* p_scores,
 	void*,
@@ -244,7 +244,7 @@ void __fastcall SetNetworkRacerState(void* p_racer, void*, LegoU32 p_control)
 
 // Calls slot +0x60 of every weapon whose state is not 0. PS2
 // WeaponsManager::DeActivateAllWeapons.
-// STUB: LEGORACERS2 0x004907f0
+// FUNCTION: LEGORACERS2 0x004907f0
 void __fastcall DeactivateAllWeapons(GameObject* p_manager, void*)
 {
 	WeaponsManager* manager = (WeaponsManager*) p_manager;
@@ -287,7 +287,7 @@ void __fastcall MarkNetworkRacerFinished(NetworkAppLayer* p_network, void*, Lego
 
 // Whether every other network racer has finished (or the session ended);
 // clears the finished marks when it returns 1. PS2 NetworkControl::CanEndRace.
-// STUB: LEGORACERS2 0x00494d80
+// FUNCTION: LEGORACERS2 0x00494d80
 LegoU32 __fastcall CanEndNetworkRace(NetworkAppLayer* p_network, void*)
 {
 	LegoS32 finished = 0;

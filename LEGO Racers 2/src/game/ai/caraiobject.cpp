@@ -300,7 +300,7 @@ GameObject* __fastcall DestroyCarAIObject(GameObject* p_object, void*, LegoU32 p
 }
 
 // Slot +0x10.
-// STUB: LEGORACERS2 0x00455d60
+// FUNCTION: LEGORACERS2 0x00455d60
 void CarAIObject::Initialize()
 {
 	GameObject::Initialize();
@@ -1405,7 +1405,7 @@ LegoBool32 CarAIObject::CollectTarget()
 // In a race between start and finish (race manager states 2 to 6), moves the
 // restart point to the current route point (2 up, facing along the route)
 // and restarts there.
-// STUB: LEGORACERS2 0x00458540
+// FUNCTION: LEGORACERS2 0x00458540
 void CarAIObject::ResetToRoute()
 {
 	LegoU32 raceState = ((RaceManager*) g_gameController.m_raceManager)->m_state;
@@ -1437,7 +1437,7 @@ void CarAIObject::ResetToRoute()
 
 // True in session mode 6 (selected modes 2 and 4) on track 5, where a car
 // that has backed out is put back on the route instead.
-// STUB: LEGORACERS2 0x00458680
+// FUNCTION: LEGORACERS2 0x00458680
 LegoBool32 CarAIObject::IsResetAfterReversingTrack()
 {
 	GameControllerSession* session = GetGameControllerSession();
@@ -1733,7 +1733,7 @@ void CarAIObject::UseWeapon(GameObject* p_weapon)
 }
 
 // Weapon kind 5: fire at a racer ahead.
-// STUB: LEGORACERS2 0x00458e60
+// FUNCTION: LEGORACERS2 0x00458e60
 void CarAIObject::UseWeaponKind5(LegoBool32)
 {
 	FireAtRacerAhead();

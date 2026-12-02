@@ -331,13 +331,13 @@ LegoFloat __fastcall GetCarDrive(CarBase* p_car, void*, LegoFloat p_scale, LegoF
 	return p_car->m_drive / speed * p_scale;
 }
 
-// STUB: LEGORACERS2 0x004c8010
+// FUNCTION: LEGORACERS2 0x004c8010
 LegoFloat __fastcall GetCarSteering(CarBase* p_car, void*, LegoFloat p_scale)
 {
 	return p_scale * p_car->m_steering;
 }
 
-// STUB: LEGORACERS2 0x004c8020
+// FUNCTION: LEGORACERS2 0x004c8020
 LegoFloat __fastcall GetCarBrake(CarBase* p_car, void*, LegoFloat p_scale)
 {
 	return p_scale * p_car->m_brake;

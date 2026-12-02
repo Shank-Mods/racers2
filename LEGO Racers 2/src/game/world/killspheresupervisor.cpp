@@ -70,7 +70,7 @@ static LegoU32 __fastcall KillSphereSupervisorAllocationSize(GameObject*, void*)
 }
 
 // True when the point is strictly inside the box on all three axes.
-// STUB: LEGORACERS2 0x004b53a0
+// FUNCTION: LEGORACERS2 0x004b53a0
 LegoBool32 KillBox::Contains(const Vector3* p_position) const
 {
 	Vector3 offset = *p_position;

@@ -502,7 +502,7 @@ static LegoStomperMechFactoryRegistration g_legoStomperMechFactoryRegistration;
 
 // Clears the shadow's projected centre. Only the stomper calls it; it sits
 // with the model shadow code in retail.
-// STUB: LEGORACERS2 0x004c7700
+// FUNCTION: LEGORACERS2 0x004c7700
 void __fastcall ResetModelShadowCenter(ModelShadowData* p_shadow, void*)
 {
 	Vector3 zero;

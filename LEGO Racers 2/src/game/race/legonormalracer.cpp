@@ -471,7 +471,7 @@ void __fastcall FUN_00447b70(GameObject* p_object, void*)
 }
 
 // Gets back in the car if needed and repairs it fully.
-// STUB: LEGORACERS2 0x00447b90
+// FUNCTION: LEGORACERS2 0x00447b90
 void __fastcall RepairLegoNormalRacer(GameObject* p_object, void*)
 {
 	LegoNormalRacer* racer = (LegoNormalRacer*) p_object;
@@ -508,7 +508,7 @@ void __fastcall FUN_00447c10(GameObject* p_object, void*, LegoU32 p_value)
 	}
 }
 
-// STUB: LEGORACERS2 0x00447c60
+// FUNCTION: LEGORACERS2 0x00447c60
 void __fastcall AddNormalRacerLeanTime(LegoNormalRacer* p_racer, void*, LegoFloat p_seconds)
 {
 	p_racer->m_leanTime += p_seconds;
@@ -669,7 +669,7 @@ void __fastcall HitLegoNormalRacer(
 // After firing, the racer waits by weapon kind (+0x180 of the held weapon):
 // 5 seconds for kind 2, 1 for kind 5, 7 for kind 6, none for kind 7 or
 // without a weapon, otherwise 3.
-// STUB: LEGORACERS2 0x00448330
+// FUNCTION: LEGORACERS2 0x00448330
 void __fastcall SetRacerWeaponDelay(LegoNormalRacer* p_racer, void*)
 {
 	GameObject* weapon = ((WeaponsManager*) g_gameController.m_weaponsManager)->FindRacerWeapon(p_racer);

@@ -215,7 +215,7 @@ void __fastcall ClearSelectionGridLabel(SelectionGrid* p_grid, void*)
 	StartSelectionGridScroll(p_grid, e_selectionGridLabelFade, 0.2f);
 }
 
-// STUB: LEGORACERS2 0x00461230
+// FUNCTION: LEGORACERS2 0x00461230
 void __fastcall HideSelectionGridArrows(SelectionGrid* p_grid, void*)
 {
 	for (LegoS32 arrow = 0; arrow < 2; ++arrow) {

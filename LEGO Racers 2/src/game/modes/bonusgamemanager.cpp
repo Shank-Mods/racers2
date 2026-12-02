@@ -1081,7 +1081,7 @@ void __fastcall UpdateBonusMap(BonusGameManager* p_manager, void*)
 
 // Slot +0x88: full icons for the carried pickups, grey ones for the room
 // left.
-// STUB: LEGORACERS2 0x00497ee0
+// FUNCTION: LEGORACERS2 0x00497ee0
 void __fastcall UpdateBonusCarriedIcons(BonusGameManager* p_manager, void*)
 {
 	LegoS32 i;
@@ -1126,7 +1126,7 @@ void __fastcall LoadBonusGameTextures(BonusGameManager* p_manager, void*)
 
 // Frees the bonus HUD's textures (slot +0x64) once SetBonusGameHudObjects
 // has loaded them.
-// STUB: LEGORACERS2 0x00498070
+// FUNCTION: LEGORACERS2 0x00498070
 void __fastcall ReleaseBonusGameTextures(BonusGameManager* p_manager, void*)
 {
 	if (p_manager->m_texturesLoaded == 0) {

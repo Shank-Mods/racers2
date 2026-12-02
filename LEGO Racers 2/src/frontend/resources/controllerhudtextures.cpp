@@ -147,7 +147,7 @@ void __fastcall LoadRaceHudTextures(ControllerEventRecordTable* p_records, void*
 	p_records->m_records[28].SetFullRegion();
 }
 
-// STUB: LEGORACERS2 0x00434b00
+// FUNCTION: LEGORACERS2 0x00434b00
 void ControllerEventRecord::SetFullRegion()
 {
 	m_u = 0.0f;
@@ -156,7 +156,7 @@ void ControllerEventRecord::SetFullRegion()
 	m_vEnd = 0.0f;
 }
 
-// STUB: LEGORACERS2 0x00434b20
+// FUNCTION: LEGORACERS2 0x00434b20
 void __fastcall ReleaseRaceHudTextures(ControllerEventRecordTable* p_records, void*, LegoU32)
 {
 	if ((p_records->m_flags & 1) == 0) {

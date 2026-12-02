@@ -152,7 +152,7 @@ DECOMP_SIZE_ASSERT(LooseBrickRing, 0x44);
 // GLOBAL: LEGORACERS2 0x0056d100
 static LooseBrickRing g_looseBricks;
 
-// STUB: LEGORACERS2 0x0043eac0
+// FUNCTION: LEGORACERS2 0x0043eac0
 void LooseBrickRing::Reset()
 {
 	m_next = 0;
@@ -161,7 +161,7 @@ void LooseBrickRing::Reset()
 	}
 }
 
-// STUB: LEGORACERS2 0x0043eae0
+// FUNCTION: LEGORACERS2 0x0043eae0
 void LooseBrickRing::Add(CarBrick* p_brick)
 {
 	if (m_bricks[m_next] != NULL) {
@@ -574,7 +574,7 @@ void CarBrickManager::DetachAllBricks(LegoFloat p_unused)
 }
 
 // Knocks off the first attached brick; 0 when none is left.
-// STUB: LEGORACERS2 0x0043f4e0
+// FUNCTION: LEGORACERS2 0x0043f4e0
 LegoBool32 CarBrickManager::DetachFirstBrick(LegoFloat p_unused)
 {
 	for (LegoS32 index = 0; index < m_brickCount; index++) {
@@ -587,7 +587,7 @@ LegoBool32 CarBrickManager::DetachFirstBrick(LegoFloat p_unused)
 }
 
 // Brings back the last loose brick, flying in over p_time seconds.
-// STUB: LEGORACERS2 0x0043f520
+// FUNCTION: LEGORACERS2 0x0043f520
 LegoBool32 CarBrickManager::ReattachLastBrick(LegoFloat p_time)
 {
 	for (LegoS32 index = m_brickCount; index > 0; index--) {
@@ -1085,7 +1085,7 @@ static LegoBool32 IsShellEmpty(const CarShellManager* p_shell)
 		   p_shell->m_chassisCollision == NULL;
 }
 
-// STUB: LEGORACERS2 0x004451b0
+// FUNCTION: LEGORACERS2 0x004451b0
 CarShellManager::CarShellManager()
 {
 	m_count = 0;
@@ -1127,7 +1127,7 @@ void CarShellManager::CreateBrickProxies(CarBrick** p_bricks, LegoS32 p_count)
 	}
 }
 
-// STUB: LEGORACERS2 0x004452e0
+// FUNCTION: LEGORACERS2 0x004452e0
 void CarShellManager::FreeBrickProxies()
 {
 	FreeHeapMemory(m_proxies);
