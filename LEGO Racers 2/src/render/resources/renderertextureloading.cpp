@@ -77,7 +77,7 @@ struct BitmapInfoSettings {
 	LegoU32 m_alphaChannel;
 };
 
-LegoBool32 ReadBitmapInfoFile(const LegoChar* p_sourcePath, BitmapInfoSettings* p_settings)
+inline LegoBool32 ReadBitmapInfoFile(const LegoChar* p_sourcePath, BitmapInfoSettings* p_settings)
 {
 	LegoChar path[260];
 	strcpy(path, p_sourcePath);
@@ -125,7 +125,7 @@ LegoBool32 ReadBitmapInfoFile(const LegoChar* p_sourcePath, BitmapInfoSettings* 
 	return TRUE;
 }
 
-void PrepareBitmapImageForTexture(BitmapImage* p_image)
+inline void PrepareBitmapImageForTexture(BitmapImage* p_image)
 {
 	if (p_image->m_bitsPerPixel == 24) {
 		const LegoS32 pixelCount = GetMipPixelCount(p_image);
@@ -647,7 +647,7 @@ LegoBool32 __stdcall GenerateNormalMap(const LegoChar* p_outputPath, BitmapImage
 
 namespace
 {
-void UpdateTextureRecordFormatImpl(RendererTextureRecord* p_record, BitmapImage* p_image, LegoU32 p_deviceMemory)
+inline void UpdateTextureRecordFormatImpl(RendererTextureRecord* p_record, BitmapImage* p_image, LegoU32 p_deviceMemory)
 {
 	LegoU32 flags = p_record->m_flags0x9c;
 	switch (p_image->m_bitsPerPixel) {
@@ -683,7 +683,7 @@ inline void UnlockTextureSurface(DisplayRenderer*, void*, IDirect3DSurface8* p_s
 	p_surface->UnlockRect();
 }
 
-void ResampleBitmapImageImpl(const BitmapImage* p_source, BitmapImage* p_destination)
+inline void ResampleBitmapImageImpl(const BitmapImage* p_source, BitmapImage* p_destination)
 {
 	LegoU32 levelCount =
 		p_source->m_mipLevels < p_destination->m_mipLevels ? p_source->m_mipLevels : p_destination->m_mipLevels;

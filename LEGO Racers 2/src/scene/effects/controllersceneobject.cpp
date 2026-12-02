@@ -67,7 +67,7 @@ void __fastcall SetControllerSceneSpriteOffset(GlobalOverlaySprite* p_sprite, vo
 	p_sprite->SetPosition(p_position);
 }
 
-LegoFloat AdvanceControllerScenePulse(ControllerSceneObject* p_object, LegoFloat p_elapsedSeconds)
+inline LegoFloat AdvanceControllerScenePulse(ControllerSceneObject* p_object, LegoFloat p_elapsedSeconds)
 {
 	LegoFloat sineValue;
 	LegoFloat* elapsed = &p_object->m_elapsed;

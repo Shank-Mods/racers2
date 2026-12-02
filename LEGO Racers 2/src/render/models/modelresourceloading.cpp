@@ -35,7 +35,7 @@ inline void InitializeLoadedModel(ModelResource* p_model)
 	p_model->m_collisionDataSize = 0;
 }
 
-void CenterSkinnedModelBounds(ModelBounds* p_bounds)
+inline void CenterSkinnedModelBounds(ModelBounds* p_bounds)
 {
 	Vector3 minimum;
 	Vector3 maximum;

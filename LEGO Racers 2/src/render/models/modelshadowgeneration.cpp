@@ -140,7 +140,7 @@ inline void WeldShadowVertices(ShadowTemporaryFace* p_faces, LegoS32 p_faceCount
 	}
 }
 
-void RemoveDuplicateShadowFaces(ShadowTemporaryFace* p_faces, LegoS32 p_faceCount)
+inline void RemoveDuplicateShadowFaces(ShadowTemporaryFace* p_faces, LegoS32 p_faceCount)
 {
 	for (LegoS32 first = 0; first < p_faceCount; ++first) {
 		if (p_faces[first].m_used == 0) {
@@ -171,7 +171,7 @@ void RemoveDuplicateShadowFaces(ShadowTemporaryFace* p_faces, LegoS32 p_faceCoun
 	}
 }
 
-LegoS32 BuildShadowEdges(ShadowTemporaryFace* p_faces, LegoS32 p_faceCount, ShadowTemporaryEdge* p_edges)
+inline LegoS32 BuildShadowEdges(ShadowTemporaryFace* p_faces, LegoS32 p_faceCount, ShadowTemporaryEdge* p_edges)
 {
 	LegoS32 count = 0;
 	for (LegoS32 face = 0; face < p_faceCount; ++face) {

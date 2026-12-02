@@ -42,7 +42,7 @@ inline void SetAudioWait(SourceFadeState& p_fade, LegoFloat p_min, LegoFloat p_m
 	p_fade.m_duration = ChooseAudioWait(p_min, p_max);
 }
 
-void UpdateSourceFade(AudioSourceRecord* p_source, LegoFloat p_elapsed)
+inline void UpdateSourceFade(AudioSourceRecord* p_source, LegoFloat p_elapsed)
 {
 	SourceFadeState& fade = *(SourceFadeState*) p_source->m_unk0x90;
 	if ((p_source->m_unk0xb8 & 0x200) == 0 || fade.m_inactiveWaitMax == 0.0f) {

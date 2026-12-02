@@ -48,7 +48,7 @@ inline void DrawOverlayRectangle(const LegoFloat* p_rectangle, RendererDefaultRe
 		->m_drawGuiRectangle(g_displayRenderer, NULL, rectangle, p_defaults);
 }
 
-void DrawOverlayObject(void* p_record, LegoS32 p_currentType, RendererDefaultRecord* p_defaults)
+inline void DrawOverlayObject(void* p_record, LegoS32 p_currentType, RendererDefaultRecord* p_defaults)
 {
 	if (MatchesOverlayType(p_record, p_currentType) == FALSE) {
 		return;
