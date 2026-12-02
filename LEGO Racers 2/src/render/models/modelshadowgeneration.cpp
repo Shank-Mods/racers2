@@ -33,7 +33,7 @@ DECOMP_SIZE_ASSERT(ShadowTemporaryEdge, 0x3c);
 DECOMP_STATIC_ASSERT(offsetof(ShadowTemporaryEdge, m_directions) == 0x24);
 DECOMP_STATIC_ASSERT(offsetof(ShadowTemporaryEdge, m_count) == 0x38);
 
-ModelTextureGroup* FindShadowGeometryGroup(ModelResource* p_model, LegoU32 p_type)
+inline ModelTextureGroup* FindShadowGeometryGroup(ModelResource* p_model, LegoU32 p_type)
 {
 	for (LegoS32 index = 0; index < p_model->m_groupCount; ++index) {
 		if (p_model->m_groups[index].m_type == p_type) {
@@ -123,7 +123,7 @@ void ReadShadowGeometry(
 	}
 }
 
-void WeldShadowVertices(ShadowTemporaryFace* p_faces, LegoS32 p_faceCount, Vector3* p_vertices, LegoS32 p_vertexCount)
+inline void WeldShadowVertices(ShadowTemporaryFace* p_faces, LegoS32 p_faceCount, Vector3* p_vertices, LegoS32 p_vertexCount)
 {
 	for (LegoS32 first = 0; first < p_vertexCount; ++first) {
 		for (LegoS32 second = first + 1; second < p_vertexCount; ++second) {
@@ -205,7 +205,7 @@ LegoS32 BuildShadowEdges(ShadowTemporaryFace* p_faces, LegoS32 p_faceCount, Shad
 	return count;
 }
 
-void RemoveCoplanarShadowEdges(ShadowTemporaryFace* p_faces, ShadowTemporaryEdge* p_edges, LegoS32* p_edgeCount)
+inline void RemoveCoplanarShadowEdges(ShadowTemporaryFace* p_faces, ShadowTemporaryEdge* p_edges, LegoS32* p_edgeCount)
 {
 	for (LegoS32 edge = 0; edge < *p_edgeCount; ++edge) {
 		ShadowTemporaryEdge* record = &p_edges[edge];

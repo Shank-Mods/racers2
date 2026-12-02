@@ -45,7 +45,7 @@ LegoBool32 UploadFontPage(
 	return TRUE;
 }
 
-LegoS32 GetRoundedAtlasRoot(LegoS32 p_width, LegoS32 p_height)
+inline LegoS32 GetRoundedAtlasRoot(LegoS32 p_width, LegoS32 p_height)
 {
 	LegoFloat root;
 	LegoS32 roundedRoot;

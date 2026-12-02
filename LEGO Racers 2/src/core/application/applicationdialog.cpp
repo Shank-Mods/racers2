@@ -29,7 +29,7 @@ const DisplaySetting k_displaySettings[] = {
 
 const char k_registryPath[] = "Software\\Attention To Detail\\Rendering Options";
 
-HKEY OpenDisplaySettingsKey(HKEY p_initialKey)
+inline HKEY OpenDisplaySettingsKey(HKEY p_initialKey)
 {
 	// Retail reuses the wParam slot for the output and ignores API failure.
 	HKEY key = p_initialKey;

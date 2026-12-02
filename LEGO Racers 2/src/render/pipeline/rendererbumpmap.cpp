@@ -11,7 +11,7 @@ namespace
 const LegoU32 k_textureOperationDotProduct3Bit = 0x00800000;
 const LegoFloat k_bumpVectorLengthThreshold = 0.0001f;
 
-void NormalizeBumpVector(Vector3* p_vector)
+inline void NormalizeBumpVector(Vector3* p_vector)
 {
 	const LegoFloat magnitude =
 		(LegoFloat) sqrt(p_vector->m_x * p_vector->m_x + p_vector->m_y * p_vector->m_y + p_vector->m_z * p_vector->m_z);

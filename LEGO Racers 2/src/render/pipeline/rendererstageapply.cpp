@@ -3,7 +3,7 @@
 
 namespace
 {
-LegoU32 MakeStageAlphaColor(LegoFloat p_scaled)
+inline LegoU32 MakeStageAlphaColor(LegoFloat p_scaled)
 {
 	volatile LegoFloat stored = p_scaled;
 	LegoS32 rounded;

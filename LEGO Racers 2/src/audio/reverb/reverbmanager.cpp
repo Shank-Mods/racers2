@@ -19,7 +19,7 @@ static LegoU32 __fastcall UpdateReverbManager(GameObject* p_manager, void*, Lego
 
 namespace
 {
-const Vector3* GetCameraPosition(GameObject* p_camera)
+inline const Vector3* GetCameraPosition(GameObject* p_camera)
 {
 	void* component = (LegoU8*) p_camera + 0x58;
 	const void* const* table = *(const void* const**) component;

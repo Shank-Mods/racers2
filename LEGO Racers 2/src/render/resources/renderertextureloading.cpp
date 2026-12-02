@@ -48,7 +48,7 @@ LegoBool32 LockTextureSurface(
 );
 void UnlockTextureSurface(DisplayRenderer* p_renderer, void*, IDirect3DSurface8* p_surface);
 
-LegoS32 GetMipPixelCount(const BitmapImage* p_image)
+inline LegoS32 GetMipPixelCount(const BitmapImage* p_image)
 {
 	LegoS32 pixels = 0;
 	for (LegoS32 level = 0; level < p_image->m_mipLevels; level++) {
@@ -58,7 +58,7 @@ LegoS32 GetMipPixelCount(const BitmapImage* p_image)
 	return pixels;
 }
 
-LegoS32 GetMipByteCount(const BitmapImage* p_image, LegoU32 p_bytesPerPixel)
+inline LegoS32 GetMipByteCount(const BitmapImage* p_image, LegoU32 p_bytesPerPixel)
 {
 	LegoS32 bytes = 0;
 	for (LegoS32 level = 0; level < p_image->m_mipLevels; level++) {
@@ -673,12 +673,12 @@ void UpdateTextureRecordFormatImpl(RendererTextureRecord* p_record, BitmapImage*
 	p_record->m_flags0x9c = flags;
 }
 
-LegoBool32 LockTextureSurface(DisplayRenderer*, void*, IDirect3DSurface8* p_surface, D3DLOCKED_RECT* p_locked)
+inline LegoBool32 LockTextureSurface(DisplayRenderer*, void*, IDirect3DSurface8* p_surface, D3DLOCKED_RECT* p_locked)
 {
 	return p_surface != NULL && p_surface->LockRect(p_locked, NULL, 0) == D3D_OK ? TRUE : FALSE;
 }
 
-void UnlockTextureSurface(DisplayRenderer*, void*, IDirect3DSurface8* p_surface)
+inline void UnlockTextureSurface(DisplayRenderer*, void*, IDirect3DSurface8* p_surface)
 {
 	p_surface->UnlockRect();
 }

@@ -2,19 +2,19 @@
 
 namespace
 {
-LegoFloat DotContactVectors(const Vector3& p_first, const Vector3& p_second)
+inline LegoFloat DotContactVectors(const Vector3& p_first, const Vector3& p_second)
 {
 	return p_first.m_z * p_second.m_z + p_first.m_y * p_second.m_y + p_first.m_x * p_second.m_x;
 }
 
-void ClearContactImpulses(ContactImpulseBody* p_body)
+inline void ClearContactImpulses(ContactImpulseBody* p_body)
 {
 	Vector3 zero = {0, 0, 0};
 	p_body->m_linearImpulse = zero;
 	p_body->m_angularImpulse = zero;
 }
 
-LegoFloat ComputeContactAngularDenominator(const Vector3* p_offset, const Vector3* p_normal, const Matrix3* p_inertia)
+inline LegoFloat ComputeContactAngularDenominator(const Vector3* p_offset, const Vector3* p_normal, const Matrix3* p_inertia)
 {
 	Vector3 cross;
 	cross.Cross(p_offset, p_normal);

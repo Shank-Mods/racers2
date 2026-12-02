@@ -25,12 +25,12 @@ struct ContactLifecycleDispatch {
 DECOMP_SIZE_ASSERT(ContactLifecycleDispatch, 0x40);
 DECOMP_STATIC_ASSERT(offsetof(ContactLifecycleDispatch, m_filter) == 0x34);
 
-const ContactLifecycleDispatch* ContactDispatch(PhysicalLifecycleState* p_body)
+inline const ContactLifecycleDispatch* ContactDispatch(PhysicalLifecycleState* p_body)
 {
 	return (const ContactLifecycleDispatch*) p_body->m_base.m_vtable;
 }
 
-void SnapshotImpulseBody(ContactImpulseBody& p_snapshot, PhysicalLifecycleState* p_body)
+inline void SnapshotImpulseBody(ContactImpulseBody& p_snapshot, PhysicalLifecycleState* p_body)
 {
 	p_snapshot.m_linearMomentum = &p_body->m_linearMomentum;
 	p_snapshot.m_angularMomentum = &p_body->m_angularMomentum;
@@ -39,7 +39,7 @@ void SnapshotImpulseBody(ContactImpulseBody& p_snapshot, PhysicalLifecycleState*
 	p_snapshot.m_restitution = p_body->m_contactResponse;
 }
 
-void ApplyImpulseBody(PhysicalLifecycleState* p_body, const ContactImpulseBody& p_snapshot)
+inline void ApplyImpulseBody(PhysicalLifecycleState* p_body, const ContactImpulseBody& p_snapshot)
 {
 	p_body->m_linearMomentum.m_x += p_snapshot.m_linearImpulse.m_x;
 	p_body->m_linearMomentum.m_y += p_snapshot.m_linearImpulse.m_y;

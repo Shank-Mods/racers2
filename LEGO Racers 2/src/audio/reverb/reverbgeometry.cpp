@@ -2,14 +2,14 @@
 
 namespace
 {
-LegoFloat PlaneDistance(const ReverbBoundaryPlane* p_plane, const Vector3* p_point)
+inline LegoFloat PlaneDistance(const ReverbBoundaryPlane* p_plane, const Vector3* p_point)
 {
 	return (p_plane->m_reference.m_y - p_point->m_y) * p_plane->m_normal.m_y +
 		   (p_plane->m_reference.m_z - p_point->m_z) * p_plane->m_normal.m_z +
 		   (p_plane->m_reference.m_x - p_point->m_x) * p_plane->m_normal.m_x;
 }
 
-LegoBool32 ZeroOrUnordered(LegoFloat p_value)
+inline LegoBool32 ZeroOrUnordered(LegoFloat p_value)
 {
 	return !(p_value < 0.0f || p_value > 0.0f);
 }

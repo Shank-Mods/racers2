@@ -36,26 +36,26 @@ void __cdecl QuadPacketExitCallback()
 {
 }
 
-LegoU32 ReadPacketWord(const BYTE* p_packet, LegoU32 p_offset)
+inline LegoU32 ReadPacketWord(const BYTE* p_packet, LegoU32 p_offset)
 {
 	LegoU32 value;
 	memcpy(&value, p_packet + p_offset, sizeof(value));
 	return value;
 }
 
-LegoS16 ReadPacketSignedWord(const BYTE* p_packet, LegoU32 p_offset)
+inline LegoS16 ReadPacketSignedWord(const BYTE* p_packet, LegoU32 p_offset)
 {
 	LegoS16 value;
 	memcpy(&value, p_packet + p_offset, sizeof(value));
 	return value;
 }
 
-void StoreFloatWord(LegoU32* p_destination, LegoFloat p_value)
+inline void StoreFloatWord(LegoU32* p_destination, LegoFloat p_value)
 {
 	memcpy(p_destination, &p_value, sizeof(p_value));
 }
 
-void SelectPacketTexture(DisplayRenderer* p_renderer, LegoS32 p_index, LegoU32 p_stage)
+inline void SelectPacketTexture(DisplayRenderer* p_renderer, LegoS32 p_index, LegoU32 p_stage)
 {
 	const LegoU32 textureRecordIndex = p_renderer->m_textureIndexMap[p_index];
 	if (p_renderer->m_cachedTextureHandles[p_stage] != textureRecordIndex) {
@@ -64,13 +64,13 @@ void SelectPacketTexture(DisplayRenderer* p_renderer, LegoS32 p_index, LegoU32 p
 	}
 }
 
-void SelectPacketTexturePair(DisplayRenderer* p_renderer, const BYTE* p_packet)
+inline void SelectPacketTexturePair(DisplayRenderer* p_renderer, const BYTE* p_packet)
 {
 	SelectPacketTexture(p_renderer, ReadPacketSignedWord(p_packet, 0x0c), 0);
 	SelectPacketTexture(p_renderer, ReadPacketSignedWord(p_packet, 0x0e), 1);
 }
 
-void EnterQuadVertexMode(DisplayRenderer* p_renderer, LegoU32 p_mode, LegoU32 p_fvf)
+inline void EnterQuadVertexMode(DisplayRenderer* p_renderer, LegoU32 p_mode, LegoU32 p_fvf)
 {
 	if (p_renderer->m_unk0xc7a24 != p_mode) {
 		p_renderer->m_unk0xc7a24 = p_mode;
@@ -82,7 +82,7 @@ void EnterQuadVertexMode(DisplayRenderer* p_renderer, LegoU32 p_mode, LegoU32 p_
 	}
 }
 
-void InitializeDrawDefaults(DisplayRenderer* p_renderer, const BYTE* p_packet)
+inline void InitializeDrawDefaults(DisplayRenderer* p_renderer, const BYTE* p_packet)
 {
 	p_renderer->m_vtable->m_action0xc8(p_renderer, NULL, ReadPacketWord(p_packet, 4));
 	p_renderer->m_drawDefaults.m_slots[0].m_mask = ReadPacketSignedWord(p_packet, 0x0c);
@@ -155,7 +155,7 @@ void DrawGeneratedTextureVertices(
 	}
 }
 
-void RegisterGeneratedVertexCleanup(LegoU32 p_flag)
+inline void RegisterGeneratedVertexCleanup(LegoU32 p_flag)
 {
 	if ((g_quadPacketCleanupFlags & p_flag) == 0) {
 		g_quadPacketCleanupFlags |= p_flag;

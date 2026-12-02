@@ -44,7 +44,7 @@ const D3DPRIMITIVETYPE k_drawPacketPrimitiveTypes[6] = {
 	D3DPT_POINTLIST,
 };
 
-LegoU8 ScaleMaterialChannel(LegoFloat p_value)
+inline LegoU8 ScaleMaterialChannel(LegoFloat p_value)
 {
 	volatile LegoFloat stored = p_value * 255.0f;
 	LegoS32 rounded;
@@ -58,7 +58,7 @@ LegoU8 ScaleMaterialChannel(LegoFloat p_value)
 	return (LegoU8) rounded;
 }
 
-LegoU8 PackSignedDirectionChannel(LegoFloat p_value)
+inline LegoU8 PackSignedDirectionChannel(LegoFloat p_value)
 {
 	volatile LegoFloat stored = p_value * 127.0f + 128.0f;
 	LegoS32 rounded;
@@ -72,7 +72,7 @@ LegoU8 PackSignedDirectionChannel(LegoFloat p_value)
 	return (LegoU8) rounded;
 }
 
-RendererDefaultSlot* FindPacketDefaultSlot(RendererDefaultRecord* p_defaults, LegoS32 p_value)
+inline RendererDefaultSlot* FindPacketDefaultSlot(RendererDefaultRecord* p_defaults, LegoS32 p_value)
 {
 	for (LegoS16 index = 0; index < (LegoS16) p_defaults->m_unk0x04; index++) {
 		if ((LegoS32) p_defaults->m_slots[index].m_value == p_value) {
@@ -82,7 +82,7 @@ RendererDefaultSlot* FindPacketDefaultSlot(RendererDefaultRecord* p_defaults, Le
 	return NULL;
 }
 
-void MakeQuaternionFromUp(const Vector3* p_direction, Quaternion* p_result)
+inline void MakeQuaternionFromUp(const Vector3* p_direction, Quaternion* p_result)
 {
 	// 0x004de990 supplies (sin(angle), 1, cos(angle)) after normalization,
 	// then calls the quaternion-between-vectors helper with up=(0, 1, 0).

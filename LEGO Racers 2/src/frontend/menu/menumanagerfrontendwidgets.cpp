@@ -17,7 +17,7 @@
 
 namespace
 {
-void AssignFrontendWidget(MenuManager* p_manager, LegoS32 p_index, MenuWidgetBase* p_widget, BitmapFont* p_font)
+inline void AssignFrontendWidget(MenuManager* p_manager, LegoS32 p_index, MenuWidgetBase* p_widget, BitmapFont* p_font)
 {
 	p_manager->m_widgets[p_index] = p_widget;
 	p_widget->m_vtable->m_setFont(p_widget, NULL, p_font);

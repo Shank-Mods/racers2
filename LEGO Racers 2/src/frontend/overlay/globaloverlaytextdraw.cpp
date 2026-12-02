@@ -10,7 +10,7 @@
 namespace
 {
 
-LegoFloat EvaluateFpuSine(LegoFloat p_angle)
+inline LegoFloat EvaluateFpuSine(LegoFloat p_angle)
 {
 	LegoFloat result;
 	__asm {
@@ -21,7 +21,7 @@ LegoFloat EvaluateFpuSine(LegoFloat p_angle)
 	return result;
 }
 
-LegoS32 ConvertFpuRounded(LegoFloat p_value)
+inline LegoS32 ConvertFpuRounded(LegoFloat p_value)
 {
 	LegoS32 result;
 	__asm {

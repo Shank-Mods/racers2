@@ -32,7 +32,7 @@ const BodypartCategory g_bodypartCategories[8] = {
 	{"game data\\Ramas\\Rama Bodies\\textures\\", "Ramatorso names", " torso.TGA", 0x84, 0x494, 0x498, FALSE},
 };
 
-LegoU32 GetBodypartRecordCount(const LegoChar* p_fileData, LegoU32 p_size)
+inline LegoU32 GetBodypartRecordCount(const LegoChar* p_fileData, LegoU32 p_size)
 {
 	LegoChar* cursor = (LegoChar*) p_fileData;
 	LegoChar* end = cursor + p_size - 1;
@@ -54,7 +54,7 @@ LegoU32 GetBodypartRecordCount(const LegoChar* p_fileData, LegoU32 p_size)
 // keeps loaded: the suffix and the separator before it are cut off, keeping
 // everything up to the last letter or digit before it. Retail (inside
 // 0x0044cd00) compares the last five characters with "store".
-LegoBool32 IsStoreRecord(LegoChar* p_text)
+inline LegoBool32 IsStoreRecord(LegoChar* p_text)
 {
 	size_t length = strlen(p_text);
 	if (length < 5 || strcmp(p_text + length - 5, "store") != 0) {

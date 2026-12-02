@@ -17,7 +17,7 @@
 
 namespace
 {
-LegoFloat NextLoadingRandom()
+inline LegoFloat NextLoadingRandom()
 {
 	GameFloatRandom* stream = &GetGameRandomState()->m_floatStreams[1];
 	stream->m_frame = stream->m_multiplier * stream->m_frame + stream->m_increment;
@@ -29,7 +29,7 @@ LegoFloat NextLoadingRandom()
 	return value.m_float - 1.0f;
 }
 
-void CopyLoadingTexture(GlobalOverlaySprite* p_sprite, const ControllerEventRecord* p_record)
+inline void CopyLoadingTexture(GlobalOverlaySprite* p_sprite, const ControllerEventRecord* p_record)
 {
 	memcpy(&p_sprite->m_texture, p_record, sizeof(ControllerEventRecord));
 }

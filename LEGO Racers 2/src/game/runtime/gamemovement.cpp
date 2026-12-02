@@ -15,7 +15,7 @@ LegoFloat g_currentSimulationStep = 1.0f / (LegoS32) g_simulationFrameRate;
 namespace
 {
 
-LegoBool32 CanMove(const GameObject* p_object)
+inline LegoBool32 CanMove(const GameObject* p_object)
 {
 	LegoU32 flags = p_object->m_flags;
 	return (flags & 2) == 0 && ((flags >> 3) & 2) == 0;

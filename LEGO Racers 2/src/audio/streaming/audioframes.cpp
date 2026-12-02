@@ -19,7 +19,7 @@ struct SourceFadeState {
 };
 DECOMP_SIZE_ASSERT(SourceFadeState, 0x28);
 
-LegoFloat ChooseAudioWait(LegoFloat p_min, LegoFloat p_max)
+inline LegoFloat ChooseAudioWait(LegoFloat p_min, LegoFloat p_max)
 {
 	LegoFloat range = p_max - p_min;
 	if (range == 0.0f) {
@@ -35,7 +35,7 @@ LegoFloat ChooseAudioWait(LegoFloat p_min, LegoFloat p_max)
 	return (LegoFloat) (LegoS32) remainder + p_min + 1.0f;
 }
 
-void SetAudioWait(SourceFadeState& p_fade, LegoFloat p_min, LegoFloat p_max)
+inline void SetAudioWait(SourceFadeState& p_fade, LegoFloat p_min, LegoFloat p_max)
 {
 	p_fade.m_phase = 0;
 	p_fade.m_elapsed = 0.0f;
@@ -101,7 +101,7 @@ void UpdateSourceFade(AudioSourceRecord* p_source, LegoFloat p_elapsed)
 	}
 }
 
-LegoFloat GetSourcePriority(AudioSourceRecord* p_source)
+inline LegoFloat GetSourcePriority(AudioSourceRecord* p_source)
 {
 	return (10.0f - (LegoFloat) (p_source->m_unk0xb8 & 0xf)) * 50.0f + *(LegoFloat*) &p_source->m_unk0xd4;
 }

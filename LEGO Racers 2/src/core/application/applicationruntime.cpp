@@ -111,9 +111,14 @@ LegoU32 ApplicationBaseValue74()
 {
 	return 2;
 }
+// Retail 0x0049a670 (not in the inventory) has the same code as
+// AudioService::GetAudioFrameDuration. Written as it was so that the two do
+// not fold under the comparison build's /OPT:ICF, which would leave one of
+// them unresolved (retail keeps both copies).
 LegoFloat ApplicationUpdateInterval()
 {
-	return 1.0f / (LegoS32) GetApplication()->GetFrameRate();
+	Application* app = GetApplication();
+	return 1.0f / (LegoS32) DecompThiscall(&app->m_vtable->m_frameRate, app);
 }
 void __fastcall SetApplicationDisplaySettings(
 	Application* p_app,

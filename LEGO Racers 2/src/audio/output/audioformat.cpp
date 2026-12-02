@@ -3,7 +3,7 @@
 namespace
 {
 
-LegoU32 ReadLittleEndianDword(const LegoU8* p_bytes)
+inline LegoU32 ReadLittleEndianDword(const LegoU8* p_bytes)
 {
 	return (LegoU32) p_bytes[0] | ((LegoU32) p_bytes[1] << 8) | ((LegoU32) p_bytes[2] << 16) |
 		   ((LegoU32) p_bytes[3] << 24);
@@ -14,7 +14,7 @@ LegoU16 ReadBigEndianWord(const LegoU8* p_bytes)
 	return (LegoU16) (((LegoU16) p_bytes[0] << 8) | p_bytes[1]);
 }
 
-LegoU32 MakeFourCC(LegoU8 p_a, LegoU8 p_b, LegoU8 p_c, LegoU8 p_d)
+inline LegoU32 MakeFourCC(LegoU8 p_a, LegoU8 p_b, LegoU8 p_c, LegoU8 p_d)
 {
 	return (LegoU32) p_a | ((LegoU32) p_b << 8) | ((LegoU32) p_c << 16) | ((LegoU32) p_d << 24);
 }

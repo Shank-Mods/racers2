@@ -5,7 +5,7 @@
 
 namespace
 {
-void SetNestedTextBoxFadeImpl(NestedTextBoxManagerPrefix* p_nested, LegoFloat p_fade)
+inline void SetNestedTextBoxFadeImpl(NestedTextBoxManagerPrefix* p_nested, LegoFloat p_fade)
 {
 	p_nested->m_scale = p_fade;
 	if (p_nested->m_unk0x70 != 0) {

@@ -6,7 +6,7 @@
 
 namespace
 {
-void CopySurfaceRows(IDirect3DSurface8* p_source, IDirect3DSurface8* p_destination, LegoS32 p_height)
+inline void CopySurfaceRows(IDirect3DSurface8* p_source, IDirect3DSurface8* p_destination, LegoS32 p_height)
 {
 	D3DLOCKED_RECT sourceLock;
 	D3DLOCKED_RECT destinationLock;

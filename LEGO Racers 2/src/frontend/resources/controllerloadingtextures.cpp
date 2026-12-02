@@ -9,7 +9,7 @@
 
 namespace
 {
-void SetLoadingTextureRegion(ControllerEventRecord* p_record, const LegoU32* p_words)
+inline void SetLoadingTextureRegion(ControllerEventRecord* p_record, const LegoU32* p_words)
 {
 	memcpy(&p_record->m_u, p_words, 4 * sizeof(LegoU32));
 }

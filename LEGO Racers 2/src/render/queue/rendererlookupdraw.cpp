@@ -201,7 +201,7 @@ namespace
 
 typedef void(__fastcall* LookupObjectAction)(void*, void*, void*);
 
-void InvokeLookupObjectAction(void* p_object, LegoU32 p_slot, void* p_argument)
+inline void InvokeLookupObjectAction(void* p_object, LegoU32 p_slot, void* p_argument)
 {
 	void** vtable = *(void***) p_object;
 	LookupObjectAction action = (LookupObjectAction) vtable[p_slot];

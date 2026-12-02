@@ -3,7 +3,7 @@
 
 namespace
 {
-LegoU32 GetControllerBindingControlKind(LegoU32 p_kind, LegoU32 p_alternate)
+inline LegoU32 GetControllerBindingControlKind(LegoU32 p_kind, LegoU32 p_alternate)
 {
 	if (p_kind == 1) {
 		return (p_alternate != 0 ? 3 : 0) + 2;

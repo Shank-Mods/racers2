@@ -17,7 +17,7 @@
 
 namespace
 {
-void InitializeLoadedModel(ModelResource* p_model)
+inline void InitializeLoadedModel(ModelResource* p_model)
 {
 	p_model->m_signature = 0x324c444d;
 	p_model->m_hasSpecialPrimitives = 0;

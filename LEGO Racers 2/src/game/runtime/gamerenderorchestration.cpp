@@ -18,21 +18,21 @@
 namespace
 {
 
-void ClearRendererLookupTables(DisplayRenderer* p_renderer)
+inline void ClearRendererLookupTables(DisplayRenderer* p_renderer)
 {
 	for (LegoU32 index = 0; index < 3; ++index) {
 		p_renderer->m_drawLookupTables[index]->Clear();
 	}
 }
 
-void FlushRendererLookupTable(DisplayRenderer* p_renderer, LegoU32 p_index)
+inline void FlushRendererLookupTable(DisplayRenderer* p_renderer, LegoU32 p_index)
 {
 	RendererLookupTableState* table = p_renderer->m_drawLookupTables[p_index];
 	const RendererLookupDispatch* dispatch = (const RendererLookupDispatch*) table->m_vtable;
 	dispatch->m_flush(table, NULL);
 }
 
-void ConfigureObjectStencil(DisplayRenderer* p_renderer, LegoU32 p_function, LegoU32 p_operation)
+inline void ConfigureObjectStencil(DisplayRenderer* p_renderer, LegoU32 p_function, LegoU32 p_operation)
 {
 	const RendererMainDispatch* dispatch = (const RendererMainDispatch*) p_renderer->m_vtable;
 	dispatch->m_setStencilBufferEnabled(p_renderer, NULL, 1);
@@ -40,7 +40,7 @@ void ConfigureObjectStencil(DisplayRenderer* p_renderer, LegoU32 p_function, Leg
 	dispatch->m_setStencilOperation(p_renderer, NULL, 2, p_operation, 0);
 }
 
-void ConfigureSecondaryStencil(DisplayRenderer* p_renderer)
+inline void ConfigureSecondaryStencil(DisplayRenderer* p_renderer)
 {
 	const RendererMainDispatch* dispatch = (const RendererMainDispatch*) p_renderer->m_vtable;
 	dispatch->m_setStencilBufferEnabled(p_renderer, NULL, 1);
@@ -49,7 +49,7 @@ void ConfigureSecondaryStencil(DisplayRenderer* p_renderer)
 	dispatch->m_setStencilOperation(p_renderer, NULL, 1, 6, 0);
 }
 
-void DrawGameObject(GameObject* p_object)
+inline void DrawGameObject(GameObject* p_object)
 {
 	p_object->m_vtable->m_action0x30(p_object, NULL);
 }

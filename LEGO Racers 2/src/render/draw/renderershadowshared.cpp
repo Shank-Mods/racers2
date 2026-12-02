@@ -24,7 +24,7 @@ DECOMP_STATIC_ASSERT(offsetof(RendererShadowSharedState, m_materialId) == 0x04);
 DECOMP_STATIC_ASSERT(offsetof(RendererShadowSharedState, m_textureId) == 0x08);
 DECOMP_STATIC_ASSERT(offsetof(RendererShadowSharedState, m_referenceCount) == 0x0c);
 
-RendererShadowSharedState* GetShadowState(DisplayRenderer* p_renderer)
+inline RendererShadowSharedState* GetShadowState(DisplayRenderer* p_renderer)
 {
 	return (RendererShadowSharedState*) ((LegoU8*) p_renderer + 0x4b4);
 }

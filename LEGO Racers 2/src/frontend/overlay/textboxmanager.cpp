@@ -110,7 +110,7 @@ NestedTextBoxManagerPrefix::NestedTextBoxManagerPrefix(GameObjectTemplate* p_tem
 
 namespace
 {
-void PrepareNestedTextBoxManagerForDestruction(GameObject* p_object)
+inline void PrepareNestedTextBoxManagerForDestruction(GameObject* p_object)
 {
 	p_object->m_vtable = (const GameObjectDispatchView*) &g_nestedTextBoxManagerDispatch;
 	p_object->GameObject::~GameObject();
@@ -420,7 +420,7 @@ AudioSourceRecord* __fastcall SelectTextBoxVoice(
 
 namespace
 {
-void PrepareTextBoxManagerForDestruction(GameObject* p_object)
+inline void PrepareTextBoxManagerForDestruction(GameObject* p_object)
 {
 	p_object->m_vtable = (const GameObjectDispatchView*) &g_textBoxManagerDispatch;
 	p_object->GameObject::~GameObject();

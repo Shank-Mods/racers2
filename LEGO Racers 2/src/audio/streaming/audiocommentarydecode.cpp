@@ -5,7 +5,7 @@
 
 namespace
 {
-LegoS32 RoundPcmSample(LegoFloat p_sample)
+inline LegoS32 RoundPcmSample(LegoFloat p_sample)
 {
 	double scaled = p_sample * 32767.0f;
 	LegoS32 value;

@@ -6,7 +6,7 @@
 namespace
 {
 
-void SetMappedButton(InputController* p_controller, LegoS32 p_index, LegoBool32 p_pressed)
+inline void SetMappedButton(InputController* p_controller, LegoS32 p_index, LegoBool32 p_pressed)
 {
 	LegoU8* buttons;
 	LegoU32 shift;
@@ -27,7 +27,7 @@ void SetMappedButton(InputController* p_controller, LegoS32 p_index, LegoBool32 
 	}
 }
 
-void SetMappedAxis(InputController* p_controller, LegoS32 p_index, LegoFloat p_value)
+inline void SetMappedAxis(InputController* p_controller, LegoS32 p_index, LegoFloat p_value)
 {
 	// Retail clamps unordered comparisons at the lower limit, then uses FTOL
 	// (truncation) before storing the low byte of the scaled signed value.

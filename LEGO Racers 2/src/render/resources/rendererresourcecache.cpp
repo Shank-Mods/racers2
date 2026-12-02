@@ -81,7 +81,7 @@ extern const RendererResourceCacheAbstractDispatch g_rendererResourceCacheAbstra
 
 namespace
 {
-LegoS32 RoundFloatWithCurrentFpuMode(LegoFloat p_value)
+inline LegoS32 RoundFloatWithCurrentFpuMode(LegoFloat p_value)
 {
 	LegoS32 result;
 	// Retail uses FISTP with the process's current x87 rounding mode.

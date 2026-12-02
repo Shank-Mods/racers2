@@ -16,7 +16,7 @@ AudioCommentaryState& CommentaryState(AudioService* p_service)
 	return *(AudioCommentaryState*) ((LegoU8*) p_service + 0x24ba0);
 }
 
-void ClearCommentaryQueue(AudioCommentaryState& p_state)
+inline void ClearCommentaryQueue(AudioCommentaryState& p_state)
 {
 	p_state.m_head = 0;
 	p_state.m_count = 0;

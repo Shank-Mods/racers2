@@ -32,7 +32,7 @@ typedef void(__fastcall* InitializeTexture)(
 	LegoU32 p_ignored
 );
 
-void InitializeRendererTexture(DisplayRenderer* p_renderer, LegoU32 p_record)
+inline void InitializeRendererTexture(DisplayRenderer* p_renderer, LegoU32 p_record)
 {
 	void** table = (void**) p_renderer->m_vtable;
 	InitializeTexture initialize = (InitializeTexture) table[0xd4 / sizeof(void*)];

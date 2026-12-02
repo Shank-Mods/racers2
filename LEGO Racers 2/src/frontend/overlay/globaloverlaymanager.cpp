@@ -13,7 +13,7 @@ namespace
 
 typedef void(__fastcall* DrawOverlayRecord)(void*, void*, RendererDefaultRecord*);
 
-void InitializeOverlayDefaults(RendererDefaultRecord* p_defaults)
+inline void InitializeOverlayDefaults(RendererDefaultRecord* p_defaults)
 {
 	p_defaults->m_unk0x00 = 1;
 	p_defaults->m_unk0x04 = 1;
@@ -32,7 +32,7 @@ void InitializeOverlayDefaults(RendererDefaultRecord* p_defaults)
 	}
 }
 
-LegoBool32 MatchesOverlayType(void* p_record, LegoS32 p_currentType)
+inline LegoBool32 MatchesOverlayType(void* p_record, LegoS32 p_currentType)
 {
 	LegoS32 recordType = *(LegoS32*) ((LegoU8*) p_record + 0x50);
 	if (recordType == 3) {
@@ -41,7 +41,7 @@ LegoBool32 MatchesOverlayType(void* p_record, LegoS32 p_currentType)
 	return recordType == p_currentType ? TRUE : FALSE;
 }
 
-void DrawOverlayRectangle(const LegoFloat* p_rectangle, RendererDefaultRecord* p_defaults)
+inline void DrawOverlayRectangle(const LegoFloat* p_rectangle, RendererDefaultRecord* p_defaults)
 {
 	RendererGuiRectangle* rectangle = (RendererGuiRectangle*) p_rectangle;
 	((const RendererMainDispatch*) g_displayRenderer->m_vtable)
@@ -88,7 +88,7 @@ void DrawOverlayObject(void* p_record, LegoS32 p_currentType, RendererDefaultRec
 	}
 }
 
-void DrawOverlayEntry(void* p_record, LegoS32 p_currentType, RendererDefaultRecord* p_defaults)
+inline void DrawOverlayEntry(void* p_record, LegoS32 p_currentType, RendererDefaultRecord* p_defaults)
 {
 	LegoU8* record = (LegoU8*) p_record;
 	LegoS32 recordType = *(LegoS32*) (record + 0x238);

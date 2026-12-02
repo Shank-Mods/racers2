@@ -135,7 +135,7 @@ LegoU32 ApplyBuiltStagePlan(
 	return ApplyTextureStagePlanForManager(p_manager, NULL, p_group, p_request, p_mode);
 }
 
-LegoU32 BuildThreeStageProfile(RendererTextureStageManager* p_manager, RendererStagePlanRequest* p_request)
+inline LegoU32 BuildThreeStageProfile(RendererTextureStageManager* p_manager, RendererStagePlanRequest* p_request)
 {
 	RendererSubrecordGroup* group = p_manager->CreateSubrecordGroup(p_request->m_defaults.m_unk0x00);
 	group->m_unk0xc0 = 3;

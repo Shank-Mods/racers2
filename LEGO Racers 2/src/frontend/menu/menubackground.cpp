@@ -13,7 +13,7 @@ LegoFloat g_menuBackgroundFadeDuration = 0.5f;
 
 namespace
 {
-LegoU8 GetBackgroundAlpha(LegoFloat p_value)
+inline LegoU8 GetBackgroundAlpha(LegoFloat p_value)
 {
 	LegoFloat value = p_value * 255.0f;
 	LegoS32 result;
