@@ -532,43 +532,50 @@ void SplinePath::AddStartArrow(LegoS32* p_vertex)
 	AddArrow(p_vertex, &position, &direction, &m_segments[0].m_vector0x0c);
 }
 
-// One vertex of an arrow: on the + or - side of the position, facing p_up or
-// away from it.
-inline void SetArrowVertex(
-	SourceVertexBuffer* p_vertices,
-	LegoS32 p_vertex,
-	const Vector3* p_position,
-	const Vector3* p_side,
-	LegoBool32 p_positiveSide,
-	const Vector3* p_up,
-	LegoBool32 p_facingUp,
-	LegoFloat p_u,
-	LegoFloat p_v
-)
+// Value helpers for AddArrow (retail builds each value in one stack
+// temporary and copies it into the vertex).
+inline Vector3 MakeArrowVector(LegoFloat p_x, LegoFloat p_y, LegoFloat p_z)
 {
-	Vector3 value;
-	if (p_positiveSide != FALSE) {
-		value.m_x = p_side->m_x + p_position->m_x;
-		value.m_y = p_side->m_y + p_position->m_y;
-		value.m_z = p_side->m_z + p_position->m_z;
-	}
-	else {
-		value.m_x = p_position->m_x - p_side->m_x;
-		value.m_y = p_position->m_y - p_side->m_y;
-		value.m_z = p_position->m_z - p_side->m_z;
-	}
-	*p_vertices->Position(p_vertex) = value;
-	if (p_facingUp != FALSE) {
-		*p_vertices->Normal(p_vertex) = *p_up;
-	}
-	else {
-		value.m_x = -p_up->m_x;
-		value.m_y = -p_up->m_y;
-		value.m_z = -p_up->m_z;
-		*p_vertices->Normal(p_vertex) = value;
-	}
-	p_vertices->TexCoord(p_vertex)[0] = p_u;
-	p_vertices->TexCoord(p_vertex)[1] = p_v;
+	Vector3 result;
+	result.m_x = p_x;
+	result.m_y = p_y;
+	result.m_z = p_z;
+	return result;
+}
+
+inline Vector3 AddArrowVectors(const Vector3* p_first, const Vector3* p_second)
+{
+	Vector3 result;
+	result.m_x = p_first->m_x + p_second->m_x;
+	result.m_y = p_first->m_y + p_second->m_y;
+	result.m_z = p_first->m_z + p_second->m_z;
+	return result;
+}
+
+inline Vector3 SubtractArrowVectors(const Vector3* p_first, const Vector3* p_second)
+{
+	Vector3 result;
+	result.m_x = p_first->m_x - p_second->m_x;
+	result.m_y = p_first->m_y - p_second->m_y;
+	result.m_z = p_first->m_z - p_second->m_z;
+	return result;
+}
+
+inline Vector3 NegateArrowVector(const Vector3* p_vector)
+{
+	Vector3 result;
+	result.m_x = -p_vector->m_x;
+	result.m_y = -p_vector->m_y;
+	result.m_z = -p_vector->m_z;
+	return result;
+}
+
+inline RendererTextureCoordinate MakeArrowCoordinate(LegoFloat p_u, LegoFloat p_v)
+{
+	RendererTextureCoordinate result;
+	result.m_u = p_u;
+	result.m_v = p_v;
+	return result;
 }
 
 // One arrow: eight vertices at p_position, half a unit to each side across
@@ -586,9 +593,7 @@ void SplinePath::AddArrow(LegoS32* p_vertex, const Vector3* p_position, const Ve
 	side.m_x = p_direction->m_y * p_up->m_z - p_direction->m_z * p_up->m_y;
 	side.m_y = p_direction->m_z * p_up->m_x - p_direction->m_x * p_up->m_z;
 	if (side.Dot(&side) == 0.0f) {
-		side.m_x = 0.0f;
-		side.m_y = 1.0f;
-		side.m_z = 0.0f;
+		side = MakeArrowVector(0.0f, 1.0f, 0.0f);
 	}
 	else {
 		side.Normalize();
@@ -606,14 +611,30 @@ void SplinePath::AddArrow(LegoS32* p_vertex, const Vector3* p_position, const Ve
 	);
 	vertices.m_ownsData = 1;
 
-	SetArrowVertex(&vertices, 0, p_position, &side, TRUE, p_up, TRUE, 0.0f, 1.0f);
-	SetArrowVertex(&vertices, 1, p_position, &side, TRUE, p_up, FALSE, 0.89f, 0.88f);
-	SetArrowVertex(&vertices, 2, p_position, &side, TRUE, p_up, TRUE, 0.0f, 0.0f);
-	SetArrowVertex(&vertices, 3, p_position, &side, TRUE, p_up, FALSE, 0.88f, 0.88f);
-	SetArrowVertex(&vertices, 4, p_position, &side, FALSE, p_up, TRUE, 1.0f, 1.0f);
-	SetArrowVertex(&vertices, 5, p_position, &side, FALSE, p_up, FALSE, 0.89f, 0.89f);
-	SetArrowVertex(&vertices, 6, p_position, &side, FALSE, p_up, TRUE, 1.0f, 0.0f);
-	SetArrowVertex(&vertices, 7, p_position, &side, FALSE, p_up, FALSE, 0.88f, 0.89f);
+	*vertices.Position(0) = AddArrowVectors(&side, p_position);
+	*vertices.Normal(0) = *p_up;
+	*vertices.TexCoord(0) = MakeArrowCoordinate(0.0f, 1.0f);
+	*vertices.Position(1) = AddArrowVectors(&side, p_position);
+	*vertices.Normal(1) = NegateArrowVector(p_up);
+	*vertices.TexCoord(1) = MakeArrowCoordinate(0.89f, 0.88f);
+	*vertices.Position(2) = AddArrowVectors(&side, p_position);
+	*vertices.Normal(2) = *p_up;
+	*vertices.TexCoord(2) = MakeArrowCoordinate(0.0f, 0.0f);
+	*vertices.Position(3) = AddArrowVectors(&side, p_position);
+	*vertices.Normal(3) = NegateArrowVector(p_up);
+	*vertices.TexCoord(3) = MakeArrowCoordinate(0.88f, 0.88f);
+	*vertices.Position(4) = SubtractArrowVectors(p_position, &side);
+	*vertices.Normal(4) = *p_up;
+	*vertices.TexCoord(4) = MakeArrowCoordinate(1.0f, 1.0f);
+	*vertices.Position(5) = SubtractArrowVectors(p_position, &side);
+	*vertices.Normal(5) = NegateArrowVector(p_up);
+	*vertices.TexCoord(5) = MakeArrowCoordinate(0.89f, 0.89f);
+	*vertices.Position(6) = SubtractArrowVectors(p_position, &side);
+	*vertices.Normal(6) = *p_up;
+	*vertices.TexCoord(6) = MakeArrowCoordinate(1.0f, 0.0f);
+	*vertices.Position(7) = SubtractArrowVectors(p_position, &side);
+	*vertices.Normal(7) = NegateArrowVector(p_up);
+	*vertices.TexCoord(7) = MakeArrowCoordinate(0.88f, 0.89f);
 
 	RendererVertexBuffer* buffer = m_editorModel->m_groups->m_primitives->m_vertexBuffer;
 	DecompThiscallVoid(

@@ -2,6 +2,7 @@
 #define LR2_EDITORMODELS_H
 
 #include "decomp.h"
+#include "render/buffers/rendererbufferobjects.h"
 #include "render/buffers/sourcevertexlayout.h"
 #include "render/models/modelresource.h"
 #include "types.h"
@@ -25,9 +26,9 @@ struct SourceVertexBuffer {
 
 	Vector3* Position(LegoS32 p_vertex) { return (Vector3*) (m_data + p_vertex * m_layout.m_stride + m_layout.m_positionOffset); }
 	Vector3* Normal(LegoS32 p_vertex) { return (Vector3*) (m_data + p_vertex * m_layout.m_stride + m_layout.m_normalOffset); }
-	LegoFloat* TexCoord(LegoS32 p_vertex)
+	RendererTextureCoordinate* TexCoord(LegoS32 p_vertex)
 	{
-		return (LegoFloat*) (m_data + p_vertex * m_layout.m_stride + m_layout.m_texCoordOffset);
+		return (RendererTextureCoordinate*) (m_data + p_vertex * m_layout.m_stride + m_layout.m_texCoordOffset);
 	}
 };
 DECOMP_SIZE_ASSERT(SourceVertexBuffer, 0x28);
