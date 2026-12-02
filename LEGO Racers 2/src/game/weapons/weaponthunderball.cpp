@@ -285,7 +285,13 @@ void __fastcall InitializeWeaponThunderBall(GameObject* p_weapon, void*)
 		names[2] = &chargeName;
 		for (LegoS32 index = 0; index < 3; index++) {
 			AudioSourceRecord* sound =
-				DecompThiscall(&audio->m_vtable->m_findSource, audio, (LegoU32) p_weapon, (LPCSTR) names[index]->m_data);
+				DecompThiscallTable(
+					audio->m_vtable,
+					&AudioServiceDispatch::m_findSource,
+					audio,
+					(LegoU32) p_weapon,
+					(LPCSTR) names[index]->m_data
+				);
 			sounds[index] = sound;
 			DecompThiscallVoid(&sound->m_vtable->m_setPlaybackGains, sound, 1.0f, 1.0f);
 			sound = sounds[index];

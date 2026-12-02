@@ -824,8 +824,9 @@ LegoBool32 NetworkAppLayer::PrepareNetworkGame(LegoFloat p_elapsed)
 	for (LegoS32 count = 8; count != 0; --count, ++player) {
 		LegoS32 key = player->m_key;
 		if (key == -1 ||
-			key == (LegoS32) DecompThiscall(
-					   &g_controllerRecordingService->m_vtable->m_getCurrentRecordValue,
+			key == (LegoS32) DecompThiscallTable(
+					   g_controllerRecordingService->m_vtable,
+					   &ControllerRecordingServiceDispatchView::m_getCurrentRecordValue,
 					   g_controllerRecordingService
 				   )) {
 			continue;

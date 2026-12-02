@@ -580,7 +580,7 @@ void LegoRacer::Initialize()
 		m_forceFeedback = NULL;
 		return;
 	}
-	m_forceFeedback = DecompThiscall(&device->m_vtable->isActive, device) ? device : NULL;
+	m_forceFeedback = DecompThiscallTable(device->m_vtable, &InputDeviceDispatch::isActive, device) ? device : NULL;
 }
 
 void __fastcall RemoveLegoRacer(GameObject* p_object, void*)

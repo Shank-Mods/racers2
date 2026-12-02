@@ -135,4 +135,47 @@ inline R DecompThiscall(
 	return (DECOMP_THISCALL_OBJECT(p_object)->*(*(const Method*) p_slot))((A1) p_a1, (A2) p_a2, (A3) p_a3, (A4) p_a4);
 }
 
+// The same for slots that return a value, given the table and the slot as a
+// member pointer: DecompThiscallTable(m_vtable, &Dispatch::m_slot, this, ...).
+// When VC6 loads the table into EAX for a call whose result also lands in
+// EAX, DecompThiscall emits "add eax, offset; call [eax]"; this form keeps
+// retail's "call [eax + offset]".
+template <class T, class R, class O>
+inline R DecompThiscallTable(const T* p_table, R(__fastcall* T::*p_slot)(O, void*), void* p_object)
+{
+	typedef R (DecompThiscallTarget::*Method)();
+	return (DECOMP_THISCALL_OBJECT(p_object)->*(*(const Method*) &(p_table->*p_slot)))();
+}
+template <class T, class R, class O, class A1, class B1>
+inline R DecompThiscallTable(const T* p_table, R(__fastcall* T::*p_slot)(O, void*, A1), void* p_object, B1 p_a1)
+{
+	typedef R (DecompThiscallTarget::*Method)(A1);
+	return (DECOMP_THISCALL_OBJECT(p_object)->*(*(const Method*) &(p_table->*p_slot)))((A1) p_a1);
+}
+template <class T, class R, class O, class A1, class A2, class B1, class B2>
+inline R DecompThiscallTable(
+	const T* p_table,
+	R(__fastcall* T::*p_slot)(O, void*, A1, A2),
+	void* p_object,
+	B1 p_a1,
+	B2 p_a2
+)
+{
+	typedef R (DecompThiscallTarget::*Method)(A1, A2);
+	return (DECOMP_THISCALL_OBJECT(p_object)->*(*(const Method*) &(p_table->*p_slot)))((A1) p_a1, (A2) p_a2);
+}
+template <class T, class R, class O, class A1, class A2, class A3, class B1, class B2, class B3>
+inline R DecompThiscallTable(
+	const T* p_table,
+	R(__fastcall* T::*p_slot)(O, void*, A1, A2, A3),
+	void* p_object,
+	B1 p_a1,
+	B2 p_a2,
+	B3 p_a3
+)
+{
+	typedef R (DecompThiscallTarget::*Method)(A1, A2, A3);
+	return (DECOMP_THISCALL_OBJECT(p_object)->*(*(const Method*) &(p_table->*p_slot)))((A1) p_a1, (A2) p_a2, (A3) p_a3);
+}
+
 #endif // DECOMP_H

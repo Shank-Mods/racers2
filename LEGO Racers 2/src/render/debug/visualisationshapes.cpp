@@ -586,11 +586,12 @@ void VizTransform::Apply(Vector3* p_position) const
 	p_position->m_z = m_translation.m_z + p_position->m_z;
 }
 
-// STUB: LEGORACERS2 0x00502c90
+// FUNCTION: LEGORACERS2 0x00502c90
 LegoBool32 VizSource::WouldOverflowVertices(LegoS32 p_used)
 {
 	RendererVertexBuffer* buffer = (RendererVertexBuffer*) m_buffer;
-	LegoS32 capacity = DecompThiscall(&((const RendererVertexBufferDispatch*) buffer->m_vtable)->m_getCount, buffer);
+	const RendererVertexBufferDispatch* table = (const RendererVertexBufferDispatch*) buffer->m_vtable;
+	LegoS32 capacity = DecompThiscall(&table->m_getCount, buffer);
 	return m_count + p_used > capacity;
 }
 

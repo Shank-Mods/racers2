@@ -419,10 +419,34 @@ void __fastcall InitializeWeaponNemesis(GameObject* p_weapon, void*)
 		DecompThiscallVoid(&audio->m_vtable->m_addSource, audio, (const LegoU32*) &loop, (LegoU32) p_weapon, 0);
 		DecompThiscallVoid(&audio->m_vtable->m_addSource, audio, (const LegoU32*) &fade, (LegoU32) p_weapon, 0);
 		DecompThiscallVoid(&audio->m_vtable->m_addSource, audio, (const LegoU32*) &drop, (LegoU32) p_weapon, 0);
-		sounds[0] = DecompThiscall(&audio->m_vtable->m_findSource, audio, (LegoU32) p_weapon, (LPCSTR) growName.m_data);
-		sounds[1] = DecompThiscall(&audio->m_vtable->m_findSource, audio, (LegoU32) p_weapon, (LPCSTR) loopName.m_data);
-		sounds[2] = DecompThiscall(&audio->m_vtable->m_findSource, audio, (LegoU32) p_weapon, (LPCSTR) fadeName.m_data);
-		sounds[3] = DecompThiscall(&audio->m_vtable->m_findSource, audio, (LegoU32) p_weapon, (LPCSTR) dropName.m_data);
+		sounds[0] = DecompThiscallTable(
+			audio->m_vtable,
+			&AudioServiceDispatch::m_findSource,
+			audio,
+			(LegoU32) p_weapon,
+			(LPCSTR) growName.m_data
+		);
+		sounds[1] = DecompThiscallTable(
+			audio->m_vtable,
+			&AudioServiceDispatch::m_findSource,
+			audio,
+			(LegoU32) p_weapon,
+			(LPCSTR) loopName.m_data
+		);
+		sounds[2] = DecompThiscallTable(
+			audio->m_vtable,
+			&AudioServiceDispatch::m_findSource,
+			audio,
+			(LegoU32) p_weapon,
+			(LPCSTR) fadeName.m_data
+		);
+		sounds[3] = DecompThiscallTable(
+			audio->m_vtable,
+			&AudioServiceDispatch::m_findSource,
+			audio,
+			(LegoU32) p_weapon,
+			(LPCSTR) dropName.m_data
+		);
 		for (index = 0; index < 4; index++) {
 			AudioSourceRecord* sound = sounds[index];
 			DecompThiscallVoid(&sound->m_vtable->m_setPlaybackGains, sound, 1.0f, 1.0f);
@@ -860,7 +884,13 @@ void __fastcall InitializeWeaponStealth(GameObject* p_weapon, void*)
 		DecompThiscallVoid(&audio->m_vtable->m_addSource, audio, (const LegoU32*) &loop, (LegoU32) p_weapon, 0);
 		DecompThiscallVoid(&audio->m_vtable->m_addSource, audio, (const LegoU32*) &steal, (LegoU32) p_weapon, 0);
 		AudioSourceRecord** sounds = &WeaponField<AudioSourceRecord*>(p_weapon, 0x1a8);
-		sounds[0] = DecompThiscall(&audio->m_vtable->m_findSource, audio, (LegoU32) p_weapon, (LPCSTR) loopName.m_data);
+		sounds[0] = DecompThiscallTable(
+			audio->m_vtable,
+			&AudioServiceDispatch::m_findSource,
+			audio,
+			(LegoU32) p_weapon,
+			(LPCSTR) loopName.m_data
+		);
 		sounds[1] = DecompThiscall(&audio->m_vtable->m_findSource, audio, (LegoU32) p_weapon, (LPCSTR) stealName.m_data);
 		AudioSourceRecord* sound = sounds[0];
 		DecompThiscallVoid(&sound->m_vtable->m_setPlaybackGains, sound, 0.85f, 0.85f);
