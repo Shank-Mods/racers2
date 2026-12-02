@@ -200,22 +200,22 @@ void __fastcall StartSelectionGridLabelFade(SelectionGrid* p_grid, void*)
 
 // Fades the label out to an empty one over 0.2 s.
 // STUB: LEGORACERS2 0x004611c0
-void __fastcall ClearSelectionGridLabel(SelectionGrid* p_grid, void*)
+void SelectionGrid::ClearSelectionGridLabel()
 {
-	p_grid->m_activeLabel = p_grid->m_activeLabel == 0;
-	SecondarySelectionLabel* label = p_grid->m_labels[p_grid->m_activeLabel];
+	m_activeLabel = m_activeLabel == 0;
+	SecondarySelectionLabel* label = m_labels[m_activeLabel];
 	SetSecondarySelectionLabelText(label, NULL, -1, 0, 0.0f);
 	SetSelectionGridTextVisible(label->m_record, NULL, 1);
-	StartSelectionGridScroll(p_grid, e_selectionGridLabelFade, 0.2f);
+	StartSelectionGridScroll(this, e_selectionGridLabelFade, 0.2f);
 }
 
 // FUNCTION: LEGORACERS2 0x00461230
-void __fastcall HideSelectionGridArrows(SelectionGrid* p_grid, void*)
+void SelectionGrid::HideSelectionGridArrows()
 {
 	for (LegoS32 arrow = 0; arrow < 2; ++arrow) {
-		p_grid->m_arrows[arrow]->SetVisible(0);
+		m_arrows[arrow]->SetVisible(0);
 	}
-	p_grid->m_rowHidden = 1;
+	m_rowHidden = 1;
 }
 
 // Moves to the previous selectable entry of the row, skipping locked ones
@@ -374,9 +374,13 @@ void SelectionGrid::EnsureEntryEnabled()
 // Selects the entry of type p_type (-1: the one after the current selection)
 // in a row's list, and makes it current when that row is showing.
 // STUB: LEGORACERS2 0x00461b80
-void __fastcall SetSelectionGridDefault(SelectionGrid* p_grid, void*, LegoS32 p_category, LegoS32 p_type, LegoU32 p_list)
+void SelectionGrid::SetSelectionGridDefault(
+	LegoS32 p_category,
+	LegoS32 p_type,
+	LegoU32 p_list
+)
 {
-	SelectionGridCategory& category = p_grid->m_categories[p_category];
+	SelectionGridCategory& category = m_categories[p_category];
 	if (category.m_counts[p_list] == 0) {
 		return;
 	}
@@ -385,11 +389,11 @@ void __fastcall SetSelectionGridDefault(SelectionGrid* p_grid, void*, LegoS32 p_
 		entry = category.m_selected[p_list]->m_next[p_list];
 	}
 	else {
-		entry = FindSelectionGridEntry(p_grid, NULL, p_category, p_type, p_list);
+		entry = FindSelectionGridEntry(this, NULL, p_category, p_type, p_list);
 	}
 	category.m_selected[p_list] = entry;
-	if (p_grid->m_currentCategory == p_category) {
-		p_grid->m_currentEntry = entry;
+	if (m_currentCategory == p_category) {
+		m_currentEntry = entry;
 	}
 }
 
@@ -764,14 +768,7 @@ void SelectionGrid::DrawRow(
 				position.m_z += centre.m_z + entry->m_offset.m_z;
 				Quaternion orientation;
 				MakeSelectionGridYaw(this, NULL, &orientation, entry->m_angle);
-				ApplyCarDisplayChoice(
-					display,
-					NULL,
-					(const LegoU32*) entry->m_visualData,
-					&position.m_x,
-					&orientation.m_x,
-					0
-				);
+				display->ApplyCarDisplayChoice((const LegoU32*) entry->m_visualData, &position.m_x, &orientation.m_x, 0);
 				break;
 			}
 			}

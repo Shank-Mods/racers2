@@ -165,12 +165,12 @@ static inline void ShowBonusPickupObject(GameObject* p_object)
 // pickup), sorted by the pickup's position. The weapon pickups' version is
 // QueueWeaponPickupDraw (0x004911e0).
 // STUB: LEGORACERS2 0x004917c0
-void __fastcall QueueBonusPickupDraw(WeaponsManager* p_manager, void*, GameObject* p_pickup)
+void WeaponsManager::QueueBonusPickupDraw(GameObject* p_pickup)
 {
 	LegoS32 sortKey = GetModelPointSortKey(g_displayRenderer, NULL, GetObjectPosition(p_pickup));
 	RendererLookupTableState* queue = g_displayRenderer->m_drawLookupTables[0];
 	typedef void(__fastcall * Insert)(RendererLookupTableState*, void*, LegoU32, LegoU32, LegoU32, LegoS32);
-	(*(const Insert*) queue->m_vtable)(queue, NULL, 4, (LegoU32) p_pickup, (LegoU32) &p_manager->m_bonusPickup, sortKey);
+	(*(const Insert*) queue->m_vtable)(queue, NULL, 4, (LegoU32) p_pickup, (LegoU32) &m_bonusPickup, sortKey);
 }
 
 // Retail builds the type word with the unrecovered helper at 0x00401410.
@@ -361,11 +361,11 @@ void __fastcall FlyBonusPickupModel(BonusPickup* p_pickup, void*, LegoFloat p_el
 
 // Slot +0x30: a visible pickup is drawn by the weapons manager's bonus pickup
 // renderer.
-// STUB: LEGORACERS2 0x00496140
+// FUNCTION: LEGORACERS2 0x00496140
 void __fastcall DrawBonusPickup(GameObject* p_object, void*)
 {
 	if (p_object->IsVisible()) {
-		QueueBonusPickupDraw((WeaponsManager*) g_gameController.m_weaponsManager, NULL, p_object);
+		((WeaponsManager*) g_gameController.m_weaponsManager)->QueueBonusPickupDraw(p_object);
 	}
 }
 

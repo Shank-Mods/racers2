@@ -9,18 +9,10 @@
 // These declarations supply no fallback implementation.
 LegoBool32 IsRunningFromOpticalMedia();                                           // 42af30
 void __fastcall InitializeGameControllerDefaults(GameController*, void*);         // 40a970
-void __fastcall ResetGameControllerSession(GameController*, void*);               // 40abc0
 void InitializeGameControllerPlayers();                                           // 40ac30
 void InitializeLocalizedPlayerNames();                                            // 40a3d0
 void __fastcall LoadControllerSceneResources(GameController*, void*, LegoU32);    // 40a170
 void __fastcall ReleaseControllerSceneResources(GameController*, void*, LegoU32); // 40a1d0
-void __fastcall InitializeControllerBindingProfile(
-	GameController*,
-	void*,
-	GameControllerPairGroups*,
-	LegoU32 p_enabled,
-	LegoU32 p_index
-);
 void __fastcall StartControllerMusic(GameController*, void*, LegoS32 p_mode, LegoS32 p_track);
 
 struct BodypartManagerTemplate {

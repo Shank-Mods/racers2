@@ -316,7 +316,7 @@ LegoU32 __fastcall MoveWheel(GameObject* p_object, void*)
 		wheel->UpdateSpin(wheel->m_restLength, 0.0f);
 		wheel->m_groundObject = NULL;
 		wheel->m_slipSpeed = 0.0f;
-		if (PollCarHornButton(car, NULL)) {
+		if (car->PollCarHornButton()) {
 			wheel->ClearParent(0);
 		}
 		return 1;
@@ -461,7 +461,7 @@ LegoU32 __fastcall MoveWheel(GameObject* p_object, void*)
 		constraint->ApplyForces(0);
 	}
 	wheel->UpdateSpin(length, torque);
-	if (car != NULL && PollCarHornButton(car, NULL)) {
+	if (car != NULL && car->PollCarHornButton()) {
 		wheel->ClearParent(0);
 	}
 	return 1;

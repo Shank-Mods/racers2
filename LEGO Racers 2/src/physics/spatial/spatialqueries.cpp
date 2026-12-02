@@ -89,7 +89,7 @@ void SpatialPairList::ProcessCommonPairs(const SpatialPairList* p_other)
 		if (key == p_other->m_nodes[second].m_value) {
 			SpatialIndexLink* firstLink = (SpatialIndexLink*) m_registry->GetNodeValue(key & 0xffff);
 			SpatialIndexLink* secondLink = (SpatialIndexLink*) m_registry->GetNodeValue(key >> 16);
-			TryRecordCollisionPair(g_collisionServiceState, NULL, firstLink->m_proxy, secondLink->m_proxy);
+			g_collisionServiceState->TryRecordCollisionPair(firstLink->m_proxy, secondLink->m_proxy);
 		}
 	}
 }

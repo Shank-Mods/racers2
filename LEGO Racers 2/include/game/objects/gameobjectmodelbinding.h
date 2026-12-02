@@ -16,6 +16,8 @@ struct GameObjectModelBindingDispatch {
 DECOMP_SIZE_ASSERT(GameObjectModelBindingDispatch, 8);
 
 struct GameObjectModelBinding {
+	void InitializeGameObjectModelBinding();
+	void ConstructTerrainModelBinding(GameObject*, const LegoChar*, const LegoFloat*, const LegoFloat*, LegoU32);
 	void ResetDispatch();
 
 	const GameObjectModelBindingDispatch* m_vtable; // +0x00
@@ -51,7 +53,6 @@ DECOMP_STATIC_ASSERT(offsetof(GameObjectModelBinding, m_clipScale) == 0xc4);
 DECOMP_STATIC_ASSERT(offsetof(GameObjectModelBinding, m_bounds) == 0xd0);
 
 extern const GameObjectModelBindingDispatch g_gameObjectModelBindingDispatch;
-void __fastcall InitializeGameObjectModelBinding(GameObjectModelBinding*, void*);
 void __fastcall ReleaseGameObjectModelBindingResources(GameObjectModelBinding*, void*);
 void __fastcall DestroyGameObjectModelBindingForOwner(GameObject*, void*);
 void __fastcall UpdateGameObjectModelBinding(GameObjectModelBinding*, void*);

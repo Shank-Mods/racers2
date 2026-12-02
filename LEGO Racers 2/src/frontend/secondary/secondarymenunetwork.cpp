@@ -2,7 +2,6 @@
 #include "frontend/secondary/secondarymenuinteraction.h"
 #include "game/controller/gamecontroller.h"
 
-void __fastcall HighlightMenuOption(MenuManager*, void*, LegoS32, LegoU32);
 
 // GLOBAL: LEGORACERS2 0x00561700
 LegoU32 g_menuDisabledColor;
@@ -91,6 +90,6 @@ void __fastcall RefreshMenuNetworkList(MenuManager* p_menu, void*)
 		}
 	}
 	*(LegoS32*) ((LegoU8*) p_menu + (p_menu->m_unk0x198 + 4) * 0x14) = selected;
-	HighlightMenuOption(p_menu, NULL, previous, 0);
-	HighlightMenuOption(p_menu, NULL, selected, 1);
+	p_menu->HighlightMenuOption(previous, 0);
+	p_menu->HighlightMenuOption(selected, 1);
 }

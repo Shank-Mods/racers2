@@ -53,9 +53,7 @@ static LegoS32 GetMenuRaceModeString(LegoS32 p_mode, LegoBool32 p_raceSummary)
 }
 
 // STUB: LEGORACERS2 0x0041d360
-void __fastcall LayoutMenuOptionWidgets(
-	MenuManager* p_menu,
-	void*,
+void MenuManager::LayoutMenuOptionWidgets(
 	LegoU32 p_apply,
 	LegoU32,
 	LegoS32 p_option,
@@ -63,7 +61,7 @@ void __fastcall LayoutMenuOptionWidgets(
 	LegoFloat* p_size
 )
 {
-	if (p_menu->m_unk0x1dc == 0) {
+	if (m_unk0x1dc == 0) {
 		return;
 	}
 	ControllerEventRecordTable* resources = (ControllerEventRecordTable*) g_gameController.m_unk0x90;
@@ -80,7 +78,7 @@ void __fastcall LayoutMenuOptionWidgets(
 	ControllerEventRecord texture;
 	GameControllerSession* session = GetGameControllerSession();
 	GameControllerSettings* settings = GetGameControllerSettings();
-	switch (p_menu->m_unk0x19c) {
+	switch (m_unk0x19c) {
 	case 13:
 	case 14:
 		rectangleBottom[0] = spriteSize[0] = 0.125f;
@@ -88,7 +86,7 @@ void __fastcall LayoutMenuOptionWidgets(
 		texture = resources->m_records[(0xd4c - 4) / 0x14];
 		break;
 	case 26: {
-		MenuTrackSelector* tracks = (MenuTrackSelector*) p_menu->m_widgets[17];
+		MenuTrackSelector* tracks = (MenuTrackSelector*) m_widgets[17];
 		rectangleBottom[0] = tracks->m_bounds[0];
 		rectangleBottom[1] = tracks->m_bounds[1];
 		p_size[0] = tracks->m_bounds[2] - rectangleBottom[0];
@@ -103,7 +101,7 @@ void __fastcall LayoutMenuOptionWidgets(
 		position[0] = p_size[0] * 0.5f + p_origin[0];
 		position[1] = p_origin[1];
 		recordEnd = 10;
-		GlobalOverlayRecord* title = GetMenuDetailRecord(p_menu, 9);
+		GlobalOverlayRecord* title = GetMenuDetailRecord(this, 9);
 		title->InitializeTextByIndex(GetMenuRaceModeString(session->m_mode, FALSE), 9, 0.0f);
 		title->SetScale(0.5f);
 		title->SetPosition(position, -1);
@@ -118,7 +116,7 @@ void __fastcall LayoutMenuOptionWidgets(
 		if ((session->m_mode == 5 || session->m_mode == -1) && p_option >= 0 && p_option < 5) {
 			position[0] = p_size[0] * 0.5f + p_origin[0];
 			position[1] = p_origin[1] + 0.186666667f;
-			GlobalOverlayRecord* label = GetMenuDetailRecord(p_menu, 10);
+			GlobalOverlayRecord* label = GetMenuDetailRecord(this, 10);
 			label->InitializeTextByIndex(0xa6, 5, 0.0f);
 			label->SetScale(0.5f);
 			label->SetPosition(position, -1);
@@ -126,12 +124,12 @@ void __fastcall LayoutMenuOptionWidgets(
 			GameControllerScore score =
 				*GetControllerTrackScore((LegoU8*) settings + 0x244, NULL, session->m_selectedMode, p_option + 1);
 			MenuTimeText time(score.m_value, ':');
-			GlobalOverlayRecord* value = GetMenuDetailRecord(p_menu, 11);
+			GlobalOverlayRecord* value = GetMenuDetailRecord(this, 11);
 			value->InitializeNarrowText(time.m_text, 5, 0.0f);
 			value->SetScale(0.5f);
 			value->SetPosition(position, -1);
 			position[1] += 0.03f;
-			GlobalOverlayRecord* name = GetMenuDetailRecord(p_menu, 12);
+			GlobalOverlayRecord* name = GetMenuDetailRecord(this, 12);
 			name->InitializeText(score.m_name.m_text, 1, 0.0f);
 			name->SetScale(0.5f);
 			name->SetPosition(position, -1);
@@ -139,7 +137,7 @@ void __fastcall LayoutMenuOptionWidgets(
 		}
 		else {
 			for (LegoS32 i = 10; i < 14; ++i) {
-				GetMenuDetailRecord(p_menu, i)->InitializeTextByIndex(-1, 0, 0.0f);
+				GetMenuDetailRecord(this, i)->InitializeTextByIndex(-1, 0, 0.0f);
 			}
 		}
 		break;
@@ -154,7 +152,7 @@ void __fastcall LayoutMenuOptionWidgets(
 			GameControllerScore score =
 				*GetControllerWorldScore((LegoU8*) settings + 0x244, NULL, session->m_selectedMode, p_option);
 			MenuTimeText time(score.m_value, ':');
-			GlobalOverlayRecord* label = GetMenuDetailRecord(p_menu, 9);
+			GlobalOverlayRecord* label = GetMenuDetailRecord(this, 9);
 			label->InitializeTextByIndex(0xaf, 5, 0.0f);
 			label->AppendNarrowText(time.m_text, 1);
 			label->SetScale(0.5f);
@@ -162,7 +160,7 @@ void __fastcall LayoutMenuOptionWidgets(
 			recordEnd = 10;
 		}
 		else {
-			GetMenuDetailRecord(p_menu, 9)->InitializeTextByIndex(-1, 0, 0.0f);
+			GetMenuDetailRecord(this, 9)->InitializeTextByIndex(-1, 0, 0.0f);
 		}
 		break;
 	}
@@ -170,7 +168,7 @@ void __fastcall LayoutMenuOptionWidgets(
 		position[0] = p_size[0] * 0.5f + p_origin[0];
 		position[1] = p_origin[1];
 		recordEnd = 10;
-		GlobalOverlayRecord* title = GetMenuDetailRecord(p_menu, 9);
+		GlobalOverlayRecord* title = GetMenuDetailRecord(this, 9);
 		title->InitializeTextByIndex(GetMenuRaceModeString(session->m_mode, TRUE), 9, 0.0f);
 		title->SetScale(0.5f);
 		title->SetPosition(position, -1);
@@ -211,7 +209,7 @@ void __fastcall LayoutMenuOptionWidgets(
 					count[1] = value % 10 + '0';
 				}
 			}
-			GlobalOverlayRecord* detail = GetMenuDetailRecord(p_menu, 10);
+			GlobalOverlayRecord* detail = GetMenuDetailRecord(this, 10);
 			detail->InitializeTextByIndex(stringIndex, 5, 0.0f);
 			if (count[0] != 0) {
 				detail->AppendNarrowText(count, 1);
@@ -240,15 +238,15 @@ void __fastcall LayoutMenuOptionWidgets(
 		else {
 			position[0] += p_size[0] * 0.5f;
 			position[1] = spriteSize[1] * 0.5f + position[1] + topOffset;
-			p_menu->m_transitionCover->SetPosition(position);
-			p_menu->m_transitionCover->SetSize(spriteSize);
-			memcpy(&p_menu->m_transitionCover->m_texture, &texture, sizeof(texture));
-			p_menu->m_transitionCover->SetVisible(1);
+			m_transitionCover->SetPosition(position);
+			m_transitionCover->SetSize(spriteSize);
+			memcpy(&m_transitionCover->m_texture, &texture, sizeof(texture));
+			m_transitionCover->SetVisible(1);
 		}
 	}
 measure_records:
 	for (LegoU32 index = 9; index < recordEnd; ++index) {
-		GlobalOverlayRecord* record = GetMenuDetailRecord(p_menu, index);
+		GlobalOverlayRecord* record = GetMenuDetailRecord(this, index);
 		if (record->m_text[0] != 0) {
 			record->GetRectangle(rectangleTop, rectangleBottom);
 			if (p_size[0] < rectangleBottom[0] - rectangleTop[0]) {

@@ -16,7 +16,6 @@ extern LegoU32 g_menuChoiceColorB;
 extern LegoFloat g_menuInputRowSpacing;
 
 static LegoFloat __fastcall GetMenuActionHeadingTextWidth(MenuInputBindingWidget* p_widget, void*);
-static LegoFloat __fastcall GetMenuInputLabelTextWidth(MenuInputBindingWidget* p_widget, void*);
 static LegoBool32 __fastcall HasDuplicateMenuInputBinding(
 	const MenuInputBindingWidget* p_widget,
 	void*,
@@ -503,7 +502,7 @@ void MenuInputBindingWidget::UpdateBounds()
 	m_bounds[2] = 0.0f;
 	m_bounds[3] = 0.0f;
 	actionWidth = GetMenuActionHeadingTextWidth(this, NULL);
-	inputWidth = GetMenuInputLabelTextWidth(this, NULL);
+	inputWidth = GetMenuInputLabelTextWidth();
 	halfDifference = (actionWidth - inputWidth) * 0.5f;
 	m_unk0x50 = actionWidth * 0.5f + halfGap - halfDifference;
 	m_unk0x54 = inputWidth * 0.5f + halfGap + halfDifference;
@@ -680,14 +679,14 @@ static const LegoU16* GetMenuInputEntryNameForSizing(const MenuInputNameEntry* p
 }
 
 // STUB: LEGORACERS2 0x004167e0
-static LegoFloat __fastcall GetMenuInputLabelTextWidth(MenuInputBindingWidget* p_widget, void*)
+LegoFloat MenuInputBindingWidget::GetMenuInputLabelTextWidth()
 {
 	static const LegoS32 extraStringIds[4] = {0xe5, 0xe4, 0xe6, 0xe7};
 	static const LegoU16 oneSuffix[2] = {'1', 0};
 	LegoFloat width = 0.0f;
 	LegoFloat extraWidth = 0.0f;
 	LegoU32 index;
-	GlobalOverlayRecord* probe = p_widget->m_inputRows[10];
+	GlobalOverlayRecord* probe = m_inputRows[10];
 	if (probe == NULL) {
 		return width;
 	}
@@ -721,14 +720,14 @@ static LegoFloat __fastcall GetMenuInputLabelTextWidth(MenuInputBindingWidget* p
 			}
 		}
 	}
-	p_widget->m_unk0x184 = 0.0f;
+	m_unk0x184 = 0.0f;
 	for (index = 0; index < 4; ++index) {
 		probe->InitializeTextByIndex(extraStringIds[index], 0xc, 0.0f);
 		if (index == 1) {
 			probe->AppendText(oneSuffix, 1);
 		}
-		if (probe->m_measuredWidth > p_widget->m_unk0x184) {
-			p_widget->m_unk0x184 = probe->m_measuredWidth;
+		if (probe->m_measuredWidth > m_unk0x184) {
+			m_unk0x184 = probe->m_measuredWidth;
 		}
 		if (probe->m_measuredWidth > extraWidth) {
 			extraWidth = probe->m_measuredWidth;

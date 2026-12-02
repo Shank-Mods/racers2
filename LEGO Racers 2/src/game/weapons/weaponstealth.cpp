@@ -66,8 +66,6 @@ static inline WeaponsManager* GetStealthWeaponsManager()
 	return (WeaponsManager*) g_gameController.m_weaponsManager;
 }
 
-void __fastcall SetWeaponOwnerEntry(WeaponsManager* p_manager, void*, GameObject* p_weapon, void* p_owner);
-void __fastcall ClearWeaponOwnerEntry(WeaponsManager* p_manager, void*, GameObject* p_weapon);
 void __fastcall DestructWeaponStealth(GameObject* p_weapon, void*);
 LegoFloat __fastcall BlendStealthAlpha(GameObject*, void*, LegoFloat p_from, LegoFloat p_to, LegoFloat p_fraction);
 
@@ -80,12 +78,12 @@ LegoU32 __fastcall TakeWeaponFromOwner(GameObject* p_weapon, void*)
 		return 0;
 	}
 	WeaponField<LegoU32>(p_weapon, 0x184) = 1;
-	ClearWeaponOwnerEntry(GetStealthWeaponsManager(), NULL, p_weapon);
+	(GetStealthWeaponsManager())->ClearWeaponOwnerEntry(p_weapon);
 	return 1;
 }
 
 // Hands a taken weapon (state 1) to p_owner: it becomes held (state 3) again.
-// STUB: LEGORACERS2 0x00481570
+// FUNCTION: LEGORACERS2 0x00481570
 void __fastcall GiveWeaponToOwner(GameObject* p_weapon, void*, void* p_owner)
 {
 	if (WeaponField<LegoU32>(p_weapon, 0x184) != 1) {
@@ -93,7 +91,7 @@ void __fastcall GiveWeaponToOwner(GameObject* p_weapon, void*, void* p_owner)
 	}
 	WeaponField<LegoU32>(p_weapon, 0x184) = 3;
 	WeaponField<void*>(p_weapon, 0x190) = p_owner;
-	SetWeaponOwnerEntry(GetStealthWeaponsManager(), NULL, p_weapon, p_owner);
+	(GetStealthWeaponsManager())->SetWeaponOwnerEntry(p_weapon, p_owner);
 }
 
 // Slot +0x54: the weapon's full duration, 0.5 + 5 + 3 seconds.
@@ -301,11 +299,11 @@ GameObject* __fastcall DestroyWeaponStealthLifecycle(PhysicalLifecycleState* p_s
 
 // Clears the owner of p_weapon's entry in the active list.
 // STUB: LEGORACERS2 0x00490210
-void __fastcall ClearWeaponOwnerEntry(WeaponsManager* p_manager, void*, GameObject* p_weapon)
+void WeaponsManager::ClearWeaponOwnerEntry(GameObject* p_weapon)
 {
-	for (LegoS32 index = 0; index < p_manager->m_activeCount; index++) {
-		if (p_manager->m_active[index].m_weapon == p_weapon) {
-			p_manager->m_active[index].m_owner = NULL;
+	for (LegoS32 index = 0; index < m_activeCount; index++) {
+		if (m_active[index].m_weapon == p_weapon) {
+			m_active[index].m_owner = NULL;
 			return;
 		}
 	}
@@ -313,11 +311,11 @@ void __fastcall ClearWeaponOwnerEntry(WeaponsManager* p_manager, void*, GameObje
 
 // Sets the owner of p_weapon's entry in the active list.
 // FUNCTION: LEGORACERS2 0x00490250
-void __fastcall SetWeaponOwnerEntry(WeaponsManager* p_manager, void*, GameObject* p_weapon, void* p_owner)
+void WeaponsManager::SetWeaponOwnerEntry(GameObject* p_weapon, void* p_owner)
 {
-	for (LegoS32 index = 0; index < p_manager->m_activeCount; index++) {
-		if (p_manager->m_active[index].m_weapon == p_weapon) {
-			p_manager->m_active[index].m_owner = p_owner;
+	for (LegoS32 index = 0; index < m_activeCount; index++) {
+		if (m_active[index].m_weapon == p_weapon) {
+			m_active[index].m_owner = p_owner;
 			return;
 		}
 	}

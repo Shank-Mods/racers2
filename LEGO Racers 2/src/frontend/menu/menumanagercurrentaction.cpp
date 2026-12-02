@@ -53,7 +53,6 @@ static LegoS32 RoundMenuFloatToInt(LegoFloat p_value)
 	return result;
 }
 
-void __fastcall UpdateMenuChoiceSelectorHover(MenuChoiceSelector*, void*, LegoS32*, MenuNavigationState*);
 
 namespace
 {
@@ -270,24 +269,19 @@ void __fastcall InitializeMenuChoiceSelectorFromMode(
 	MenuSelectorNavigationView* owner = (MenuSelectorNavigationView*) g_gameController.m_secondaryManager;
 	if (owner->m_navigation != NULL && owner->m_navigation->m_active != 0) {
 		owner->m_navigation->GetPointerPosition(&p_selector->m_positionX);
-		UpdateMenuChoiceSelectorHover(p_selector, NULL, &p_selector->m_selectedOption, owner->m_navigation);
+		p_selector->UpdateMenuChoiceSelectorHover(&p_selector->m_selectedOption, owner->m_navigation);
 	}
 	p_selector->m_vtable->m_updateBounds(p_selector, NULL);
 }
 
 // FUNCTION: LEGORACERS2 0x0041b6f0
-void __fastcall UpdateMenuChoiceSelectorHover(
-	MenuChoiceSelector* p_selector,
-	void*,
-	LegoS32* p_output,
-	MenuNavigationState* p_navigation
-)
+void MenuChoiceSelector::UpdateMenuChoiceSelectorHover(LegoS32* p_output, MenuNavigationState* p_navigation)
 {
 	*p_output = -1;
-	if (p_navigation->IsRecordUnderPointer(p_selector->m_optionLabels[0])) {
+	if (p_navigation->IsRecordUnderPointer(m_optionLabels[0])) {
 		*p_output = 1;
 	}
-	else if (p_navigation->IsRecordUnderPointer(p_selector->m_optionLabels[2])) {
+	else if (p_navigation->IsRecordUnderPointer(m_optionLabels[2])) {
 		*p_output = 0;
 	}
 }
@@ -335,7 +329,7 @@ void __fastcall UpdateMenuManagerCurrentAction(MenuManager* p_manager, void*)
 		Application* app = GetApplication();
 		LegoU32 development = app->m_vtable->m_value0x7c(app, NULL);
 		const MenuLanguageChoice* modeList = development != 0 ? g_menuDevelopmentLanguages : g_menuStandardLanguages;
-		LegoU32 mode = modeList[GetMenuManagerWordAtNine(p_manager, NULL, 0)].m_language;
+		LegoU32 mode = modeList[p_manager->GetMenuManagerWordAtNine(0)].m_language;
 		if ((LegoS32) mode != settings->m_language) {
 			settings->m_language = mode;
 			ApplyMenuLanguage((SecondaryManager*) g_gameController.m_secondaryManager, NULL, mode);
@@ -348,13 +342,13 @@ void __fastcall UpdateMenuManagerCurrentAction(MenuManager* p_manager, void*)
 		return;
 	case 0x0d:
 	case 0x27:
-		settings->m_effectGain = GetMenuManagerFloatValue(p_manager, NULL, 0);
+		settings->m_effectGain = p_manager->GetMenuManagerFloatValue(0);
 		break;
 	case 0x0e:
-		settings->m_musicGain = GetMenuManagerFloatValue(p_manager, NULL, 0);
+		settings->m_musicGain = p_manager->GetMenuManagerFloatValue(0);
 		return;
 	case 0x0f: {
-		LegoU32 mode = GetMenuManagerWordAtNine(p_manager, NULL, 0);
+		LegoU32 mode = p_manager->GetMenuManagerWordAtNine(0);
 		if (mode != settings->m_audioQuality) {
 			settings->m_audioQuality = mode;
 			ApplySavedAudioQuality(NULL, NULL);
@@ -370,7 +364,7 @@ void __fastcall UpdateMenuManagerCurrentAction(MenuManager* p_manager, void*)
 		return;
 	}
 	case 0x1d: {
-		LegoU32 value = GetMenuManagerWordAtEight(p_manager, NULL, 0);
+		LegoU32 value = p_manager->GetMenuManagerWordAtEight(0);
 		LegoS32 gameMode = *(LegoS32*) ((LegoU8*) g_gameControllerSession + 8);
 		if (gameMode == 2) {
 			*(LegoU32*) ((LegoU8*) g_gameControllerSession +
@@ -410,15 +404,15 @@ void __fastcall UpdateMenuManagerCurrentAction(MenuManager* p_manager, void*)
 		break;
 	}
 	case 0x26:
-		settings->m_musicGain = GetMenuManagerFloatValue(p_manager, NULL, 0);
+		settings->m_musicGain = p_manager->GetMenuManagerFloatValue(0);
 		return;
 	}
 }
 
 // STUB: LEGORACERS2 0x00423770
-LegoFloat __fastcall GetMenuManagerFloatValue(MenuManager* p_manager, void*, LegoU32 p_id)
+LegoFloat MenuManager::GetMenuManagerFloatValue(LegoU32 p_id)
 {
-	return MenuManagerGetFloatAtZero(p_manager, NULL, p_id);
+	return MenuManagerGetFloatAtZero(this, NULL, p_id);
 }
 
 // STUB: LEGORACERS2 0x004237a0
@@ -440,15 +434,15 @@ LegoU32 __fastcall GetMenuManagerInitialValue(MenuManager* p_manager, void*, Leg
 }
 
 // STUB: LEGORACERS2 0x00423840
-LegoU32 __fastcall GetMenuManagerWordAtEight(MenuManager* p_manager, void*, LegoU32 p_id)
+LegoU32 MenuManager::GetMenuManagerWordAtEight(LegoU32 p_id)
 {
-	return MenuManagerGetWordAtEight(p_manager, NULL, p_id);
+	return MenuManagerGetWordAtEight(this, NULL, p_id);
 }
 
 // STUB: LEGORACERS2 0x00423870
-LegoU32 __fastcall GetMenuManagerWordAtNine(MenuManager* p_manager, void*, LegoU32 p_id)
+LegoU32 MenuManager::GetMenuManagerWordAtNine(LegoU32 p_id)
 {
-	return MenuManagerGetWordAtNine(p_manager, NULL, p_id);
+	return MenuManagerGetWordAtNine(this, NULL, p_id);
 }
 
 // STUB: LEGORACERS2 0x004238a0

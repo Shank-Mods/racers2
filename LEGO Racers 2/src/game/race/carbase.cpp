@@ -346,7 +346,7 @@ LegoFloat __fastcall GetCarBrake(CarBase* p_car, void*, LegoFloat p_scale)
 // The debug horn (controller byte 1, bit 3) plays the car's "Bill" and
 // "Frank" sounds; WheelObject knocks itself off the car when it is pressed.
 // STUB: LEGORACERS2 0x004c8030
-LegoBool32 __fastcall PollCarHornButton(CarBase* p_car, void*)
+LegoBool32 CarBase::PollCarHornButton()
 {
 	union {
 		LegoU32 m_word;
@@ -356,17 +356,17 @@ LegoBool32 __fastcall PollCarHornButton(CarBase* p_car, void*)
 	input.m_bytes[3] = 0;
 	input.m_bytes[0] = 0;
 	input.m_bytes[1] = 0;
-	g_inputControllerManager->GetControllerInputForOwner((LegoU32) p_car, &input.m_word, 0, 0);
+	g_inputControllerManager->GetControllerInputForOwner((LegoU32) this, &input.m_word, 0, 0);
 	if ((input.m_bytes[1] & 8) == 0) {
 		return FALSE;
 	}
 	AudioService* audio = GetAudioService(1);
 	CharBuffer24 first("Bill");
-	AudioSourceRecord* source = audio->m_vtable->m_findSource(audio, NULL, (LegoU32) p_car, first.m_data);
+	AudioSourceRecord* source = audio->m_vtable->m_findSource(audio, NULL, (LegoU32) this, first.m_data);
 	source->m_vtable->m_clearSourceFlag(source, NULL);
 	audio = GetAudioService(1);
 	CharBuffer24 second("Frank");
-	source = audio->m_vtable->m_findSource(audio, NULL, (LegoU32) p_car, second.m_data);
+	source = audio->m_vtable->m_findSource(audio, NULL, (LegoU32) this, second.m_data);
 	source->m_vtable->m_clearSourceFlag(source, NULL);
 	return TRUE;
 }

@@ -21,6 +21,7 @@ struct LegoRacer;
 // (PS2 HUDPositions). A line whose word is "POS" is a position; other lines
 // are sizes.
 struct RaceHudPositions {
+	void ReadRaceHudPositions(const LegoChar*);
 	LegoFloat m_values[73][2]; // 0x000
 	LegoU32 m_isPosition[73];  // 0x248
 };
@@ -50,6 +51,14 @@ DECOMP_STATIC_ASSERT(offsetof(RaceHudManager, m_mapSize) == 0x3e4);
 // 5 results text shown, 6 replay, 7 idle (no racer yet).
 // ConfigureFoyerSceneObjectForController (0x0042f490) attaches the racer.
 struct RaceHud : GameObject {
+	void UpdateRaceHudSpeed();
+	void UpdateRaceHudPowerBar(LegoFloat);
+	void UpdateRaceHudPlace();
+	LegoS32 UpdateRaceHudLapText();
+	void UpdateRaceHudBrickCount();
+	void ShowRaceHudDisplay();
+	LegoFloat GetRaceHudWeaponFlashPeriod(GameObject* p_weapon);
+	LegoS32 GetRaceHudPlaceStringIndex(LegoS32);
 	void UpdateMapDots();
 	void UpdateRecordText();
 	void Destruct();

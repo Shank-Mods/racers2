@@ -14,11 +14,9 @@
 void __fastcall BeginMenuTransition(GameObject*, void*, LegoU32);
 void __fastcall PopSecondaryMenuActions(MenuManager*, void*, LegoU32, LegoS32);
 void __fastcall BuildMenuManagerAction(MenuManager*, void*, LegoU32, LegoS32);
-void __fastcall LayoutMenuOptionWidgets(MenuManager*, void*, LegoU32, LegoU32, LegoS32, LegoFloat*, LegoFloat*);
 void __fastcall RefreshMenuNetworkList(MenuManager*, void*);
 extern LegoU32 g_menuChoiceColorA;
 extern LegoU32 g_menuChoiceColorB;
-void __fastcall SetMenuManagerWaitForInput(MenuManager*, void*, LegoU32);
 void __stdcall PlayMenuInteractionSound(LegoS32);
 LegoBool32 __fastcall ProcessMenuWidgetsInput(
 	MenuManager*,
@@ -27,7 +25,6 @@ LegoBool32 __fastcall ProcessMenuWidgetsInput(
 	LegoS32*,
 	LegoS32*
 );
-void __fastcall HighlightMenuOption(MenuManager*, void*, LegoS32, LegoU32);
 void __fastcall ResetMenuSelectionWidgets(MenuManager*, void*, LegoU32);
 LegoBool32 __fastcall ApplyMenuConfirmAction(MenuManager*, void*);
 LegoBool32 __fastcall CanMenuCancel(MenuManager*, void*);
@@ -93,7 +90,7 @@ LegoU32 __fastcall UpdateSecondaryMenuManager(
 	if ((p_menu->m_unk0x1e0 & 2) != 0 &&
 		(input.m_resourceChangeMask != 0 ||
 		 (navigation != NULL && navigation->m_active != 0 && navigation->m_verticalFlags != 0))) {
-		SetMenuManagerWaitForInput(p_menu, NULL, 0);
+		p_menu->SetMenuManagerWaitForInput(0);
 		ReleaseSecondaryObject8c(((SecondaryManager*) g_gameController.m_secondaryManager)->m_unk0x8c, NULL);
 		return 0;
 	}
@@ -213,8 +210,8 @@ LegoU32 __fastcall UpdateSecondaryMenuManager(
 			} while (!p_menu->IsOptionEnabled(selected));
 		}
 		if (selected != previous) {
-			HighlightMenuOption(p_menu, NULL, previous, 0);
-			HighlightMenuOption(p_menu, NULL, selected, 1);
+			p_menu->HighlightMenuOption(previous, 0);
+			p_menu->HighlightMenuOption(selected, 1);
 			SetMenuSelectedOption(p_menu, selected);
 			PlayMenuInteractionSound(3);
 			ResetMenuSelectionWidgets(p_menu, NULL, 0);
@@ -244,8 +241,8 @@ LegoU32 __fastcall UpdateSecondaryMenuManager(
 				}
 			}
 			else if (p_menu->m_unk0x19c == 1 && (input.m_resourceChangeMask & 0x42) != 0) {
-				HighlightMenuOption(p_menu, NULL, GetMenuSelectedOption(p_menu), 0);
-				HighlightMenuOption(p_menu, NULL, 5, 1);
+				p_menu->HighlightMenuOption(GetMenuSelectedOption(p_menu), 0);
+				p_menu->HighlightMenuOption(5, 1);
 				SetMenuSelectedOption(p_menu, 5);
 				if (ApplyMenuConfirmAction(p_menu, NULL)) {
 					PlayMenuInteractionSound(0);
@@ -310,7 +307,7 @@ void __fastcall ResetMenuSelectionWidgets(MenuManager* p_menu, void*, LegoU32 p_
 		LegoFloat maximum[2] = {0.0f, 0.0f};
 		for (LegoS32 i = 0; i < 6; ++i) {
 			if (((GlobalOverlayRecord*) p_menu->m_overlayRecords[i])->m_text[0] != 0) {
-				LayoutMenuOptionWidgets(p_menu, NULL, 0, p_menu->m_unk0x19c, i, origin, size);
+				p_menu->LayoutMenuOptionWidgets(0, p_menu->m_unk0x19c, i, origin, size);
 				if (maximum[0] < size[0]) {
 					maximum[0] = size[0];
 				}
@@ -326,7 +323,7 @@ void __fastcall ResetMenuSelectionWidgets(MenuManager* p_menu, void*, LegoU32 p_
 		p_menu->m_secondaryBottomRight[0] += maximum[0];
 		p_menu->m_secondaryBottomRight[1] += maximum[1];
 	}
-	LayoutMenuOptionWidgets(p_menu, NULL, 1, p_menu->m_unk0x19c, GetMenuSelectedOption(p_menu), origin, size);
+	p_menu->LayoutMenuOptionWidgets(1, p_menu->m_unk0x19c, GetMenuSelectedOption(p_menu), origin, size);
 }
 
 // FUNCTION: LEGORACERS2 0x0041de40
@@ -431,19 +428,19 @@ void MenuManager::SetInputEnabled(LegoU32 p_enabled)
 	else {
 		m_unk0x1e0 |= 1;
 	}
-	HighlightMenuOption(this, NULL, GetMenuSelectedOption(this), 1);
+	HighlightMenuOption(GetMenuSelectedOption(this), 1);
 }
 
 // STUB: LEGORACERS2 0x00422fa0
-void __fastcall SetMenuManagerWaitForInput(MenuManager* p_menu, void*, LegoU32 p_wait)
+void MenuManager::SetMenuManagerWaitForInput(LegoU32 p_wait)
 {
 	if (p_wait == 0) {
-		p_menu->m_unk0x1e0 &= ~2u;
+		m_unk0x1e0 &= ~2u;
 	}
 	else {
-		p_menu->m_unk0x1e0 |= 2;
+		m_unk0x1e0 |= 2;
 	}
-	p_menu->SetInputEnabled(p_wait == 0);
+	SetInputEnabled(p_wait == 0);
 }
 
 // STUB: LEGORACERS2 0x00423000
@@ -465,18 +462,18 @@ LegoBool32 MenuManager::IsOptionEnabled(LegoS32 p_option)
 }
 
 // STUB: LEGORACERS2 0x004235a0
-void __fastcall HighlightMenuOption(MenuManager* p_menu, void*, LegoS32 p_option, LegoU32 p_selected)
+void MenuManager::HighlightMenuOption(LegoS32 p_option, LegoU32 p_selected)
 {
-	GlobalOverlayRecord* record = ((GlobalOverlayRecord**) p_menu->m_overlayRecords)[p_option];
+	GlobalOverlayRecord* record = ((GlobalOverlayRecord**) m_overlayRecords)[p_option];
 	LegoU32 color;
 	if (p_selected == 0) {
 		color = -1;
 	}
 	else {
-		color = (~p_menu->m_unk0x218 & 1) == 0 ? g_menuChoiceColorA : g_menuChoiceColorB;
+		color = (~m_unk0x218 & 1) == 0 ? g_menuChoiceColorA : g_menuChoiceColorB;
 	}
 	record->SetColor(&color);
-	if (p_selected != 0 && (LegoS32) p_menu->m_unk0x22c > 1 && (p_menu->m_unk0x1e0 & 1) == 0) {
+	if (p_selected != 0 && (LegoS32) m_unk0x22c > 1 && (m_unk0x1e0 & 1) == 0) {
 		record->m_animationFlags |= 0x40;
 	}
 	else {

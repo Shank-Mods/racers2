@@ -109,6 +109,8 @@ DECOMP_SIZE_ASSERT(ArcticBonusGame, 0x168);
 // own drop-off ("target%i") and event lists "pickup%i" / "dropoff%i".
 class SandyBonusGame : public BonusGameManager {
 public:
+	void StandSandyPassengerUp();
+	void EjectSandyPassenger();
 	void FinishDelivery();
 	void PlacePassengerAtTarget();
 	void PlayPassengerRide();

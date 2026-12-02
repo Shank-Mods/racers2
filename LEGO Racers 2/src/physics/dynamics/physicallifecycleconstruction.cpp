@@ -33,39 +33,34 @@ const PhysicalLifecycleDispatch g_physicalLifecycleDispatch = {
 #undef PHYSICAL_CALLBACK
 
 // STUB: LEGORACERS2 0x004a6070
-PhysicalLifecycleState* __fastcall ConstructPhysicalLifecycleState(
-	PhysicalLifecycleState* p_state,
-	void*,
-	GameObject* p_owner,
-	const PhysicalLifecycleParameters* p_parameters
-)
+PhysicalLifecycleState* PhysicalLifecycleState::ConstructPhysicalLifecycleState(GameObject* p_owner, const PhysicalLifecycleParameters* p_parameters)
 {
-	p_state->m_base.m_owner = p_owner;
-	p_state->m_base.m_stateFlags &= ~1u;
-	p_state->m_base.m_collisionProxy = NULL;
-	p_state->m_orientation = p_parameters->m_orientation;
-	p_state->m_position = p_parameters->m_position;
-	p_state->m_contactFriction = p_parameters->m_contactFriction;
-	p_state->m_contactResponse = p_parameters->m_contactResponse;
-	p_state->m_unk0x58 = p_parameters->m_propertyIndex;
-	p_state->m_base.m_vtable = (const GameLifecycleDispatchView*) &g_carDisplayBaseTransformDispatch;
-	p_state->m_base.m_stateFlags &= ~2u;
-	p_state->m_orientation.Normalize();
-	p_state->m_rotation.FUN_004a4d30(&p_state->m_orientation.m_x);
-	p_state->m_base.m_vtable = (const GameLifecycleDispatchView*) &g_physicalLifecycleDispatch;
-	((LegoU8*) &p_state->m_unk0xa0)[0] = 0;
-	((LegoU8*) &p_state->m_unk0xa0)[1] = 0;
-	p_state->m_parentValue = g_nextPhysicalLifecycleId++;
-	p_state->m_mass = p_parameters->m_mass;
-	p_state->m_inverseMass = 1.0f / p_state->m_mass;
-	p_state->m_inverseInertia = p_parameters->m_inertia;
-	LegoFloat inverseMass = p_state->m_inverseMass;
-	p_state->m_inverseInertia.m_x *= inverseMass;
-	p_state->m_inverseInertia.m_y *= inverseMass;
-	p_state->m_inverseInertia.m_z *= inverseMass;
-	p_state->m_parameters = p_parameters;
-	ResetPhysicalLifecycleState(p_state, NULL, p_owner);
-	return p_state;
+	m_base.m_owner = p_owner;
+	m_base.m_stateFlags &= ~1u;
+	m_base.m_collisionProxy = NULL;
+	m_orientation = p_parameters->m_orientation;
+	m_position = p_parameters->m_position;
+	m_contactFriction = p_parameters->m_contactFriction;
+	m_contactResponse = p_parameters->m_contactResponse;
+	m_unk0x58 = p_parameters->m_propertyIndex;
+	m_base.m_vtable = (const GameLifecycleDispatchView*) &g_carDisplayBaseTransformDispatch;
+	m_base.m_stateFlags &= ~2u;
+	m_orientation.Normalize();
+	m_rotation.FUN_004a4d30(&m_orientation.m_x);
+	m_base.m_vtable = (const GameLifecycleDispatchView*) &g_physicalLifecycleDispatch;
+	((LegoU8*) &m_unk0xa0)[0] = 0;
+	((LegoU8*) &m_unk0xa0)[1] = 0;
+	m_parentValue = g_nextPhysicalLifecycleId++;
+	m_mass = p_parameters->m_mass;
+	m_inverseMass = 1.0f / m_mass;
+	m_inverseInertia = p_parameters->m_inertia;
+	LegoFloat inverseMass = m_inverseMass;
+	m_inverseInertia.m_x *= inverseMass;
+	m_inverseInertia.m_y *= inverseMass;
+	m_inverseInertia.m_z *= inverseMass;
+	m_parameters = p_parameters;
+	ResetPhysicalLifecycleState(p_owner);
+	return this;
 }
 
 // FUNCTION: LEGORACERS2 0x004a61b0
@@ -78,35 +73,35 @@ void AdvancePhysicalLifecycleParentValue()
 }
 
 // STUB: LEGORACERS2 0x004a61d0
-void __fastcall ResetPhysicalLifecycleState(PhysicalLifecycleState* p_state, void*, GameObject*)
+void PhysicalLifecycleState::ResetPhysicalLifecycleState(GameObject*)
 {
 	Vector3 zero = {0.0f, 0.0f, 0.0f};
-	p_state->m_base.m_stateFlags &= ~2u;
-	p_state->m_linearMomentum = zero;
-	p_state->m_angularMomentum = zero;
-	p_state->m_linearVelocity = zero;
-	p_state->m_worldAngularVelocity = zero;
-	p_state->m_force = zero;
-	p_state->m_torque = zero;
-	p_state->RebuildInverseInertiaTensor();
-	p_state->UpdateAndClampVelocities();
-	p_state->m_parentOffset = zero;
+	m_base.m_stateFlags &= ~2u;
+	m_linearMomentum = zero;
+	m_angularMomentum = zero;
+	m_linearVelocity = zero;
+	m_worldAngularVelocity = zero;
+	m_force = zero;
+	m_torque = zero;
+	RebuildInverseInertiaTensor();
+	UpdateAndClampVelocities();
+	m_parentOffset = zero;
 	Quaternion identity = {0.0f, 0.0f, 0.0f, 1.0f};
-	p_state->m_parentOrientation = identity;
-	p_state->m_parentValue = g_gameObjectInitializationValue;
-	p_state->m_savedParentValue = g_gameObjectInitializationValue;
-	p_state->m_parent = NULL;
+	m_parentOrientation = identity;
+	m_parentValue = g_gameObjectInitializationValue;
+	m_savedParentValue = g_gameObjectInitializationValue;
+	m_parent = NULL;
 	AdvancePhysicalLifecycleParentValue();
-	if (p_state->m_parameters != NULL) {
-		if (p_state->m_parameters->m_mass > 999999.875f) {
-			LegoU32 active = p_state->GetTransformDispatch()->m_isActive(p_state, NULL, 0) != 0;
-			p_state->m_base.m_stateFlags =
-				((p_state->m_base.m_stateFlags ^ active) & 1u) ^ p_state->m_base.m_stateFlags;
+	if (m_parameters != NULL) {
+		if (m_parameters->m_mass > 999999.875f) {
+			LegoU32 active = GetTransformDispatch()->m_isActive(this, NULL, 0) != 0;
+			m_base.m_stateFlags =
+				((m_base.m_stateFlags ^ active) & 1u) ^ m_base.m_stateFlags;
 		}
-		p_state->m_position = p_state->m_parameters->m_position;
-		p_state->m_orientation = p_state->m_parameters->m_orientation;
-		p_state->m_rotation.FUN_004a4d30(&p_state->m_orientation.m_x);
-		((LegoU8*) &p_state->m_unk0xa0)[0] = 0;
-		p_state->RebuildInverseInertiaTensor();
+		m_position = m_parameters->m_position;
+		m_orientation = m_parameters->m_orientation;
+		m_rotation.FUN_004a4d30(&m_orientation.m_x);
+		((LegoU8*) &m_unk0xa0)[0] = 0;
+		RebuildInverseInertiaTensor();
 	}
 }

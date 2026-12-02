@@ -4,6 +4,7 @@
 #include "frontend/widgets/menuwidget.h"
 
 struct MenuChoiceSelector : MenuWidgetBase {
+	void UpdateMenuChoiceSelectorHover(LegoS32*, MenuNavigationState*);
 	undefined m_unk0x38[0x10];
 	LegoS32 m_selection;                    // +0x48
 	GlobalOverlayRecord* m_optionLabels[5]; // +0x4c

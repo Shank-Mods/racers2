@@ -81,6 +81,13 @@ DECOMP_SIZE_ASSERT(SecondaryBuiltCar, 0x2f4);
 
 // The brick-by-brick car builder (PS2 BrickManager).
 struct SecondaryBrickBuilder : GameObject {
+	void TurnSecondaryHeldBrick(LegoS32);
+	void ShiftSecondaryHeldBrick(LegoS32, LegoS32, LegoS32);
+	void SetSecondaryHeldBrickPosition(const Vector3*, LegoU32);
+	void SelectSecondaryPlacedBrick(LegoS32);
+	LegoBool32 RemoveSecondaryHeldBrick();
+	void LiftSecondaryHeldBrick();
+	void DropSecondaryHeldBrick();
 	LegoS32 FindBrickLanding(LegoU32, LegoU32, SecondaryBuilderCell*, LegoU32);
 	void WorldToCell(const Vector3*, SecondaryBuilderCell*);
 	void CellToWorld(Vector3*, const SecondaryBuilderCell*);
@@ -121,6 +128,11 @@ DECOMP_STATIC_ASSERT(offsetof(SecondaryBrickBuilder, m_grid) == 0x54c);
 // (+0x6c). Stages: 0 the opening help text, 1 the picker, 2 placing a brick,
 // 3 the finished car on show; -1 when closed.
 struct SecondaryCarSelector {
+	void SetUpSecondaryCarLighting();
+	void SetUpSecondaryCarFigure();
+	void SetUpSecondaryCarCameras();
+	void SetSecondaryBricksLeftText();
+	void BuildSecondaryCarSelectorGrid();
 	void UpdateBrickItems();
 	LegoU32 m_worldMask; // 0x00, -1 for every world, else one world bit
 	LegoS32 m_carSet;
@@ -171,7 +183,6 @@ static GameObject* __fastcall DestroySecondaryBrickBuilder(GameObject*, void*, L
 static LegoU32 __fastcall GetSecondaryBrickBuilderSize(GameObject*, void*);
 static void __fastcall LoadSecondaryWheelModels(SecondaryCarSelector*, void*);
 static void __fastcall ReleaseSecondaryWheelModels(SecondaryCarSelector*, void*);
-void __fastcall BuildSecondaryCarSelectorGrid(SecondaryCarSelector*, void*);
 static void InitializeSecondaryCarMenuItems();
 static void InitializeSecondaryCarPanelSprites();
 static void InitializeSecondaryBuilderGridDimensions();
@@ -756,16 +767,9 @@ static LegoS32 __fastcall GetSecondaryCarPickerHelpStep(SecondaryCarSelector*, v
 static void __fastcall UpdateSecondaryBrickPlacement(SecondaryBrickBuilder*, void*, LegoFloat, const SecondaryManagerMediaSlot*);
 static LegoBool32 __fastcall SetSecondaryHeldBrickType(SecondaryBrickBuilder*, void*, LegoS32, LegoU32);
 static LegoBool32 __fastcall TakeSecondaryBrick(SecondaryBrickBuilder*, void*, LegoS32, LegoU32);
-static void __fastcall DropSecondaryHeldBrick(SecondaryBrickBuilder*, void*);
-static LegoBool32 __fastcall RemoveSecondaryHeldBrick(SecondaryBrickBuilder*, void*);
-static void __fastcall SelectSecondaryPlacedBrick(SecondaryBrickBuilder*, void*, LegoS32);
-static void __fastcall SetSecondaryHeldBrickPosition(SecondaryBrickBuilder*, void*, const Vector3*, LegoU32);
-static void __fastcall ShiftSecondaryHeldBrick(SecondaryBrickBuilder*, void*, LegoS32, LegoS32, LegoS32);
-static void __fastcall TurnSecondaryHeldBrick(SecondaryBrickBuilder*, void*, LegoS32);
 static void __fastcall ClearSecondaryBrickBuilder(SecondaryBrickBuilder*, void*);
 static LegoS32 __fastcall GetSecondaryHeldBrickType(SecondaryBrickBuilder*, void*);
 static LegoBool32 __fastcall PlaceSecondaryHeldBrick(SecondaryBrickBuilder*, void*);
-static void __fastcall LiftSecondaryHeldBrick(SecondaryBrickBuilder*, void*);
 static void __fastcall MoveSecondaryHeldBrick(SecondaryBrickBuilder*, void*, const Vector3*, LegoU32);
 static void __fastcall UpdateSecondaryBricksBelow(SecondaryBrickBuilder*, void*, LegoU32, LegoU32, const SecondaryBuilderCell*, LegoU32);
 static LegoBool32 __fastcall DoSecondaryBricksOverlap(
@@ -793,14 +797,10 @@ static void __fastcall LoadSecondaryPrebuiltCars(SecondaryCarSelector*, void*);
 static void __fastcall ClearSecondaryPrebuiltCars(SecondaryCarSelector*, void*);
 static void __fastcall SaveSecondaryBuiltCar(SecondaryCarSelector*, void*, LegoS32);
 static void __fastcall ReturnToSecondaryCarPicker(SecondaryCarSelector*, void*);
-static void __fastcall SetUpSecondaryCarFigure(SecondaryCarSelector*, void*);
 static void __fastcall ReleaseSecondaryCarFigure(SecondaryCarSelector*, void*);
-static void __fastcall SetUpSecondaryCarLighting(SecondaryCarSelector*, void*);
 static void __fastcall ReleaseSecondaryCarLighting(SecondaryCarSelector*, void*);
-static void __fastcall SetUpSecondaryCarCameras(SecondaryCarSelector*, void*);
 static void __fastcall ReleaseSecondaryCarCameras(SecondaryCarSelector*, void*);
 static void __fastcall UpdateSecondaryCarCameras(SecondaryCarSelector*, void*, LegoFloat);
-static void __fastcall SetSecondaryBricksLeftText(SecondaryCarSelector*, void*);
 void __stdcall PlayMenuInteractionSound(LegoS32);
 extern Vector3 g_characterSelectionPositionOffset;
 
@@ -1034,9 +1034,9 @@ static void __fastcall UpdateSecondaryBrickPlacement(
 		LegoS32 shiftX = to.m_x - from.m_x;
 		LegoS32 shiftY = to.m_y - from.m_y;
 		LegoS32 shiftZ = to.m_z - from.m_z;
-		ShiftSecondaryHeldBrick(p_builder, NULL, shiftX, shiftY, shiftZ);
+		p_builder->ShiftSecondaryHeldBrick(shiftX, shiftY, shiftZ);
 		if (turn != 0) {
-			TurnSecondaryHeldBrick(p_builder, NULL, turn);
+			p_builder->TurnSecondaryHeldBrick(turn);
 			sound = 1;
 		}
 		if ((shiftZ | shiftX) != 0) {
@@ -1227,39 +1227,39 @@ static LegoBool32 __fastcall TakeSecondaryBrick(SecondaryBrickBuilder* p_builder
 // Lets go of the held brick, leaving it where it is (PS2
 // BrickManager::DeselectBrick).
 // STUB: LEGORACERS2 0x00401b80
-static void __fastcall DropSecondaryHeldBrick(SecondaryBrickBuilder* p_builder, void*)
+void SecondaryBrickBuilder::DropSecondaryHeldBrick()
 {
-	LegoS32 held = p_builder->m_heldIndex;
+	LegoS32 held = m_heldIndex;
 	if (held < 0) {
 		return;
 	}
-	if (held != p_builder->m_chassisIndex) {
-		p_builder->m_heldBrick->StopBrickDrop();
+	if (held != m_chassisIndex) {
+		m_heldBrick->StopBrickDrop();
 	}
-	UpdateCarDisplayRemovalState(p_builder->m_heldBrick);
-	p_builder->m_heldIndex = -1;
-	p_builder->m_heldBrick = NULL;
+	UpdateCarDisplayRemovalState(m_heldBrick);
+	m_heldIndex = -1;
+	m_heldBrick = NULL;
 }
 
 // Takes the held brick off the car (PS2 BrickManager::RemoveBrick) and picks
 // another placed one. The chassis can only go once it is the last brick.
 // STUB: LEGORACERS2 0x00401bd0
-static LegoBool32 __fastcall RemoveSecondaryHeldBrick(SecondaryBrickBuilder* p_builder, void*)
+LegoBool32 SecondaryBrickBuilder::RemoveSecondaryHeldBrick()
 {
-	LegoS32 held = p_builder->m_heldIndex;
+	LegoS32 held = m_heldIndex;
 	if (held < 0) {
 		return FALSE;
 	}
-	if (held != p_builder->m_chassisIndex) {
-		p_builder->m_heldBrick->StopBrickDrop();
+	if (held != m_chassisIndex) {
+		m_heldBrick->StopBrickDrop();
 	}
 	else {
-		if (p_builder->m_placedCount != 1) {
+		if (m_placedCount != 1) {
 			return FALSE;
 		}
-		p_builder->m_chassisIndex = -1;
-		p_builder->m_chassisBrick = NULL;
-		GameObject** wheels = p_builder->m_wheels;
+		m_chassisIndex = -1;
+		m_chassisBrick = NULL;
+		GameObject** wheels = m_wheels;
 		for (LegoS32 kind = 9; kind != 0; --kind) {
 			for (LegoS32 count = 4; count != 0; --count) {
 				HideSecondaryBuilderObject(*wheels);
@@ -1267,13 +1267,13 @@ static LegoBool32 __fastcall RemoveSecondaryHeldBrick(SecondaryBrickBuilder* p_b
 			}
 		}
 	}
-	MarkCarDisplayObjectForRemoval(p_builder->m_bricks[held]);
-	if (--p_builder->m_placedCount == 0) {
-		p_builder->m_heldIndex = -1;
-		p_builder->m_heldBrick = NULL;
+	MarkCarDisplayObjectForRemoval(m_bricks[held]);
+	if (--m_placedCount == 0) {
+		m_heldIndex = -1;
+		m_heldBrick = NULL;
 	}
 	else {
-		SelectSecondaryPlacedBrick(p_builder, NULL, -1);
+		SelectSecondaryPlacedBrick(-1);
 	}
 	return TRUE;
 }
@@ -1283,90 +1283,89 @@ static LegoBool32 __fastcall RemoveSecondaryHeldBrick(SecondaryBrickBuilder* p_b
 // BrickManager::SelectNextBrick). A chassis is only picked out; another
 // brick starts to bob where it is.
 // STUB: LEGORACERS2 0x00401cb0
-static void __fastcall SelectSecondaryPlacedBrick(SecondaryBrickBuilder* p_builder, void*, LegoS32 p_step)
+void SecondaryBrickBuilder::SelectSecondaryPlacedBrick(LegoS32 p_step)
 {
-	if (p_builder->m_placedCount == 0) {
+	if (m_placedCount == 0) {
 		return;
 	}
-	LegoS32 index = p_builder->m_heldIndex;
+	LegoS32 index = m_heldIndex;
 	if (index > -1) {
-		UpdateCarDisplayRemovalState(p_builder->m_heldBrick);
-		if (index != p_builder->m_chassisIndex) {
-			p_builder->m_heldBrick->StopBrickDrop();
+		UpdateCarDisplayRemovalState(m_heldBrick);
+		if (index != m_chassisIndex) {
+			m_heldBrick->StopBrickDrop();
 		}
 	}
 	CarDisplayNameObject* brick;
 	do {
 		index += p_step;
-		if (index >= p_builder->m_brickCount) {
+		if (index >= m_brickCount) {
 			index = 0;
 		}
 		else if (index < 0) {
-			index = p_builder->m_brickCount - 1;
+			index = m_brickCount - 1;
 		}
-		brick = p_builder->m_bricks[index];
-		p_builder->m_heldBrick = brick;
+		brick = m_bricks[index];
+		m_heldBrick = brick;
 	} while ((brick->m_state & 0x10) == 0 || brick->m_bricksAbove > 0);
-	p_builder->m_heldIndex = index;
+	m_heldIndex = index;
 
-	if (p_builder->m_pool->m_entries[brick->m_brickType].m_category == 0) {
-		p_builder->m_chassisIndex = index;
-		p_builder->m_chassisBrick = brick;
+	if (m_pool->m_entries[brick->m_brickType].m_category == 0) {
+		m_chassisIndex = index;
+		m_chassisBrick = brick;
 		HighlightCarDisplayBrick(brick, NULL);
 		return;
 	}
 	Vector3 position = *GetSecondaryBrickPosition(brick);
-	StartCarDisplayBrickDrop(p_builder->m_heldBrick, NULL, &position, &position, TRUE);
-	HighlightCarDisplayBrick(p_builder->m_heldBrick, NULL);
+	m_heldBrick->StartCarDisplayBrickDrop(&position, &position, TRUE);
+	HighlightCarDisplayBrick(m_heldBrick, NULL);
 }
 
 // Puts the held brick at p_position (raised by its model origin when
 // p_addOrigin is set) and records its cell (PS2 BrickManager::SetBrickPosition).
-// STUB: LEGORACERS2 0x00401db0
-static void __fastcall SetSecondaryHeldBrickPosition(
-	SecondaryBrickBuilder* p_builder,
-	void*,
-	const Vector3* p_position,
-	LegoU32 p_addOrigin
-)
+// FUNCTION: LEGORACERS2 0x00401db0
+void SecondaryBrickBuilder::SetSecondaryHeldBrickPosition(const Vector3* p_position, LegoU32 p_addOrigin)
 {
-	if (p_builder->m_heldIndex < 0) {
+	if (m_heldIndex < 0) {
 		return;
 	}
-	SetCarDisplayBrickPosition(p_builder->m_heldBrick, NULL, p_position);
+	m_heldBrick->SetCarDisplayBrickPosition(p_position);
 	if (p_addOrigin != 0) {
-		p_builder->m_heldBrick->TranslateBrick(&p_builder->m_heldBrick->m_modelOrigin);
+		m_heldBrick->TranslateBrick(&m_heldBrick->m_modelOrigin);
 	}
-	p_builder->WorldToCell(p_position, &p_builder->m_cells[p_builder->m_heldIndex]);
+	WorldToCell(p_position, &m_cells[m_heldIndex]);
 }
 
 // Moves the held brick by whole cells (not the chassis).
 // STUB: LEGORACERS2 0x00401e00
-static void __fastcall ShiftSecondaryHeldBrick(SecondaryBrickBuilder* p_builder, void*, LegoS32 p_x, LegoS32 p_y, LegoS32 p_z)
+void SecondaryBrickBuilder::ShiftSecondaryHeldBrick(
+	LegoS32 p_x,
+	LegoS32 p_y,
+	LegoS32 p_z
+)
 {
-	LegoS32 held = p_builder->m_heldIndex;
-	if (held < 0 || held == p_builder->m_chassisIndex) {
+	LegoS32 held = m_heldIndex;
+	if (held < 0 || held == m_chassisIndex) {
 		return;
 	}
 	Vector3 delta;
-	delta.m_x = p_x * p_builder->m_cellWidth;
-	delta.m_y = p_y * p_builder->m_cellHeight;
-	delta.m_z = p_z * p_builder->m_cellWidth;
-	p_builder->m_heldBrick->TranslateBrick(&delta);
-	p_builder->m_cells[p_builder->m_heldIndex].m_x += (LegoU8) p_x;
-	p_builder->m_cells[p_builder->m_heldIndex].m_y += (LegoU8) p_y;
-	p_builder->m_cells[p_builder->m_heldIndex].m_z += (LegoU8) p_z;
+	delta.m_x = p_x * m_cellWidth;
+	delta.m_y = p_y * m_cellHeight;
+	delta.m_z = p_z * m_cellWidth;
+	m_heldBrick->TranslateBrick(&delta);
+	m_cells[m_heldIndex].m_x += (LegoU8) p_x;
+	m_cells[m_heldIndex].m_y += (LegoU8) p_y;
+	m_cells[m_heldIndex].m_z += (LegoU8) p_z;
 }
 
 // Turns the held brick by p_turns quarter turns (not the chassis).
 // STUB: LEGORACERS2 0x00401e90
-static void __fastcall TurnSecondaryHeldBrick(SecondaryBrickBuilder* p_builder, void*, LegoS32 p_turns)
+void SecondaryBrickBuilder::TurnSecondaryHeldBrick(LegoS32 p_turns)
 {
-	LegoS32 held = p_builder->m_heldIndex;
-	if (held < 0 || held == p_builder->m_chassisIndex) {
+	LegoS32 held = m_heldIndex;
+	if (held < 0 || held == m_chassisIndex) {
 		return;
 	}
-	CarDisplayNameObject* brick = p_builder->m_heldBrick;
+	CarDisplayNameObject* brick = m_heldBrick;
 	LegoS32 rotation = brick->m_rotation + p_turns;
 	if (rotation < 0) {
 		rotation += 4;
@@ -1374,7 +1373,7 @@ static void __fastcall TurnSecondaryHeldBrick(SecondaryBrickBuilder* p_builder, 
 	if (rotation > 3) {
 		rotation -= 4;
 	}
-	SetSecondaryHeldBrickType(p_builder, NULL, brick->m_brickType, rotation);
+	SetSecondaryHeldBrickType(this, NULL, brick->m_brickType, rotation);
 }
 
 // Takes every placed brick off the car and empties the builder (PS2
@@ -1468,17 +1467,17 @@ static LegoBool32 __fastcall PlaceSecondaryHeldBrick(SecondaryBrickBuilder* p_bu
 // Lifts the held brick off the car again: takes it out of the collision grid
 // and off the count of the bricks underneath (PS2 BrickManager::LiftBrick).
 // STUB: LEGORACERS2 0x004021d0
-static void __fastcall LiftSecondaryHeldBrick(SecondaryBrickBuilder* p_builder, void*)
+void SecondaryBrickBuilder::LiftSecondaryHeldBrick()
 {
-	LegoS32 held = p_builder->m_heldIndex;
+	LegoS32 held = m_heldIndex;
 	if (held < 0) {
 		return;
 	}
-	LegoU32 type = p_builder->m_heldBrick->m_brickType;
-	LegoU32 rotation = p_builder->m_heldBrick->m_rotation;
-	SecondaryBuilderCell cell = p_builder->m_cells[held];
-	ClearSecondaryBrickFromGrid(p_builder, NULL, type, rotation, &cell);
-	UpdateSecondaryBricksBelow(p_builder, NULL, type, rotation, &cell, FALSE);
+	LegoU32 type = m_heldBrick->m_brickType;
+	LegoU32 rotation = m_heldBrick->m_rotation;
+	SecondaryBuilderCell cell = m_cells[held];
+	ClearSecondaryBrickFromGrid(this, NULL, type, rotation, &cell);
+	UpdateSecondaryBricksBelow(this, NULL, type, rotation, &cell, FALSE);
 }
 
 // Moves the held brick over p_position (PS2 BrickManager::MoveBrick). Other
@@ -1503,7 +1502,7 @@ static void __fastcall MoveSecondaryHeldBrick(SecondaryBrickBuilder* p_builder, 
 		p_builder->FindBrickLanding(brick->m_brickType, brick->m_rotation, &cell, p_commit);
 		p_builder->CellToWorld(&position, &cell);
 	}
-	SetSecondaryHeldBrickPosition(p_builder, NULL, &position, TRUE);
+	p_builder->SetSecondaryHeldBrickPosition(&position, TRUE);
 	if (p_builder->m_heldBrick == p_builder->m_chassisBrick) {
 		return;
 	}
@@ -1515,13 +1514,7 @@ static void __fastcall MoveSecondaryHeldBrick(SecondaryBrickBuilder* p_builder, 
 	LegoS32 fit = p_builder->FindBrickLanding(brick->m_brickType, brick->m_rotation, &landing, TRUE);
 	Vector3 target;
 	p_builder->CellToWorld(&target, &landing);
-	StartCarDisplayBrickDrop(
-		p_builder->m_heldBrick,
-		NULL,
-		GetSecondaryBrickPosition(p_builder->m_heldBrick),
-		&target,
-		fit == 4
-	);
+	p_builder->m_heldBrick->StartCarDisplayBrickDrop(GetSecondaryBrickPosition(p_builder->m_heldBrick), &target, fit == 4);
 }
 
 // Adds one (p_add) or takes one away from the m_bricksAbove count of each
@@ -2022,10 +2015,10 @@ static void __fastcall SettleSecondaryBuiltCar(SecondaryBrickBuilder* p_builder,
 	p_builder->m_settledCount = p_builder->m_placedCount;
 	CarDisplayNameObject** out = p_builder->m_settledBricks;
 	for (LegoS32 index = 0; index < p_builder->m_settledCount; ++index, ++out) {
-		SelectSecondaryPlacedBrick(p_builder, NULL, -1);
+		p_builder->SelectSecondaryPlacedBrick(-1);
 		*out = p_builder->m_heldBrick;
-		LiftSecondaryHeldBrick(p_builder, NULL);
-		RemoveSecondaryHeldBrick(p_builder, NULL);
+		p_builder->LiftSecondaryHeldBrick();
+		p_builder->RemoveSecondaryHeldBrick();
 	}
 	p_builder->m_settled = 1;
 }
@@ -2269,7 +2262,7 @@ void __fastcall LoadSecondaryCarSelector(void* p_object, void*, BitmapFont* p_fo
 	}
 	InitializeCarDisplay(selector->m_display);
 	InitializeSecondarySpriteSet(selector->m_spriteSet, NULL, g_carSelectorSpriteDefinitions, 26);
-	BuildSecondaryCarSelectorGrid(selector, NULL);
+	selector->BuildSecondaryCarSelectorGrid();
 	selector->m_texture =
 		g_displayRenderer
 			->CreateTextureResource("Game Data\\Frontend\\Ch Builder Bits\\blue_peg_tile.tga", 0, -1, 1, 1);
@@ -2405,12 +2398,12 @@ void __fastcall BeginSecondaryCarSelection(void* p_object, void*, LegoU32 p_play
 	SetSelectionGridList(grid, NULL, 11, list);
 	ShowSecondarySpriteSet(selector->m_spriteSet, NULL);
 	ShowSelectionGrid(grid, NULL, selector->m_texture, 1);
-	ClearSelectionGridLabel(grid, NULL);
-	HideSelectionGridArrows(grid, NULL);
+	grid->ClearSelectionGridLabel();
+	grid->HideSelectionGridArrows();
 	selector->UpdateBrickItems();
-	SetUpSecondaryCarCameras(selector, NULL);
-	SetUpSecondaryCarLighting(selector, NULL);
-	SetUpSecondaryCarFigure(selector, NULL);
+	selector->SetUpSecondaryCarCameras();
+	selector->SetUpSecondaryCarLighting();
+	selector->SetUpSecondaryCarFigure();
 
 	// Retail leaves words 2 and 3 (the position) unset; it is set below.
 	LegoU32 parameters[13];
@@ -2474,7 +2467,7 @@ void __fastcall BeginSecondaryCarSelection(void* p_object, void*, LegoU32 p_play
 	selector->m_bricksLeftText->SetPosition(countPosition, 0xffffffff);
 	selector->m_bricksLeftText->SetList(6);
 	selector->m_bricksLeftText->SetScale(0.3f);
-	SetSecondaryBricksLeftText(selector, NULL);
+	selector->SetSecondaryBricksLeftText();
 }
 
 static void ShowSecondaryCarHelp(SecondaryCarSelector* p_selector)
@@ -2485,7 +2478,7 @@ static void ShowSecondaryCarHelp(SecondaryCarSelector* p_selector)
 static void ShowSecondaryCarOnDisplay(SecondaryCarSelector* p_selector, const void* p_car, const Vector3* p_position)
 {
 	LegoFloat identity[4] = {0.0f, 0.0f, 0.0f, 1.0f};
-	ApplyCarDisplayChoice(p_selector->m_display, NULL, (const LegoU32*) p_car, &p_position->m_x, identity, 0);
+	p_selector->m_display->ApplyCarDisplayChoice((const LegoU32*) p_car, &p_position->m_x, identity, 0);
 }
 
 // Called every frame while the car builder is open (secondary manager state
@@ -2667,10 +2660,10 @@ LegoS32 __fastcall UpdateSecondaryCarSelection(
 					sound = 2;
 					SelectParentGridCategory(grid, NULL);
 					if ((selector->m_flags & 4) != 0 && builder->m_placedCount == 20) {
-						SelectSecondaryPlacedBrick(builder, NULL, -1);
-						LiftSecondaryHeldBrick(builder, NULL);
+						builder->SelectSecondaryPlacedBrick(-1);
+						builder->LiftSecondaryHeldBrick();
 						selector->m_unk0x08 = 2;
-						ClearSelectionGridLabel(grid, NULL);
+						grid->ClearSelectionGridLabel();
 					}
 					ShowSecondaryCarHelp(selector);
 				}
@@ -2720,7 +2713,7 @@ LegoS32 __fastcall UpdateSecondaryCarSelection(
 					PlaceSecondaryHeldBrick(builder, NULL);
 					selector->UpdateBrickItems();
 					SelectParentGridCategory(grid, NULL);
-					DropSecondaryHeldBrick(builder, NULL);
+					builder->DropSecondaryHeldBrick();
 					ShowSecondaryCarHelp(selector);
 				}
 				else {
@@ -2730,7 +2723,7 @@ LegoS32 __fastcall UpdateSecondaryCarSelection(
 					Vector3 offset = g_characterBuilderPositionOffset;
 					MoveSecondaryHeldBrick(builder, NULL, &offset, 0);
 					selector->m_unk0x08 = 2;
-					ClearSelectionGridLabel(grid, NULL);
+					grid->ClearSelectionGridLabel();
 				}
 				ShowSecondaryCarHelp(selector);
 				LegoU32 placed = builder->m_placedCount;
@@ -2746,17 +2739,17 @@ LegoS32 __fastcall UpdateSecondaryCarSelection(
 			}
 			else {
 				if (choice.m_category == 3) {
-					RemoveSecondaryHeldBrick(builder, NULL);
+					builder->RemoveSecondaryHeldBrick();
 					showChassis = FALSE;
 					selector->UpdateBrickItems();
 				}
 				SelectParentGridCategory(grid, NULL);
 				ShowSecondaryCarHelp(selector);
 				if (choice.m_category == 9 && (selector->m_flags & 4) != 0 && builder->m_placedCount == 20) {
-					SelectSecondaryPlacedBrick(builder, NULL, -1);
-					LiftSecondaryHeldBrick(builder, NULL);
+					builder->SelectSecondaryPlacedBrick(-1);
+					builder->LiftSecondaryHeldBrick();
 					selector->m_unk0x08 = 2;
-					ClearSelectionGridLabel(grid, NULL);
+					grid->ClearSelectionGridLabel();
 				}
 			}
 		}
@@ -2764,14 +2757,14 @@ LegoS32 __fastcall UpdateSecondaryCarSelection(
 				 (LegoS32) builder->m_placedCount > 0 && choice.m_category != 3 && choice.m_category != 9) {
 			// The shoulder buttons pick up another placed brick to move.
 			sound = 9;
-			SelectSecondaryPlacedBrick(builder, NULL, (input.m_resourceChangeMask & 8) != 0 ? 1 : -1);
-			LiftSecondaryHeldBrick(builder, NULL);
+			builder->SelectSecondaryPlacedBrick((input.m_resourceChangeMask & 8) != 0 ? 1 : -1);
+			builder->LiftSecondaryHeldBrick();
 			if (builder->m_placedCount == 1) {
 				grid->SelectChildCategory(3);
 			}
 			else {
 				selector->m_unk0x08 = 2;
-				ClearSelectionGridLabel(grid, NULL);
+				grid->ClearSelectionGridLabel();
 			}
 			ShowSecondaryCarHelp(selector);
 		}
@@ -2792,7 +2785,7 @@ LegoS32 __fastcall UpdateSecondaryCarSelection(
 			}
 			else {
 				if (builder->m_placedCount != 0) {
-					RemoveSecondaryHeldBrick(builder, NULL);
+					builder->RemoveSecondaryHeldBrick();
 				}
 				TakeSecondaryBrick(builder, NULL, current.m_type, 0);
 				Vector3 offset = g_characterBuilderPositionOffset;
@@ -2825,7 +2818,7 @@ LegoS32 __fastcall UpdateSecondaryCarSelection(
 		}
 		else if ((input.m_resourceChangeMask & 0x202) != 0) {
 			sound = 8;
-			RemoveSecondaryHeldBrick(builder, NULL);
+			builder->RemoveSecondaryHeldBrick();
 			ReturnToSecondaryCarPicker(selector, NULL);
 		}
 		else if ((input.m_resourceChangeMask & 0xc) != 0) {
@@ -2834,8 +2827,8 @@ LegoS32 __fastcall UpdateSecondaryCarSelection(
 			}
 			else {
 				sound = 9;
-				SelectSecondaryPlacedBrick(builder, NULL, (input.m_resourceChangeMask & 8) != 0 ? 1 : -1);
-				LiftSecondaryHeldBrick(builder, NULL);
+				builder->SelectSecondaryPlacedBrick((input.m_resourceChangeMask & 8) != 0 ? 1 : -1);
+				builder->LiftSecondaryHeldBrick();
 			}
 		}
 		break;
@@ -2846,7 +2839,7 @@ LegoS32 __fastcall UpdateSecondaryCarSelection(
 		if ((selector->m_flags & 2) == 0) {
 			selector->m_flags |= 2;
 			ShowSecondaryCarHelp(selector);
-			ClearSelectionGridLabel(grid, NULL);
+			grid->ClearSelectionGridLabel();
 			selector->m_timer = 0.0f;
 			break;
 		}
@@ -2862,7 +2855,7 @@ LegoS32 __fastcall UpdateSecondaryCarSelection(
 	}
 	UpdateSecondaryCarCameras(selector, NULL, elapsed.m_float);
 	if ((selector->m_flags & 8) == 0) {
-		SetSecondaryBricksLeftText(selector, NULL);
+		selector->SetSecondaryBricksLeftText();
 	}
 	return result;
 }
@@ -2916,9 +2909,9 @@ void __fastcall ReleaseSecondaryCarSelector(void* p_object, void*)
 }
 
 // STUB: LEGORACERS2 0x00468f40
-void __fastcall BuildSecondaryCarSelectorGrid(SecondaryCarSelector* p_selector, void*)
+void SecondaryCarSelector::BuildSecondaryCarSelectorGrid()
 {
-	void* grid = &p_selector->m_grid;
+	void* grid = &m_grid;
 	InitializeSecondarySelectionGrid(grid, NULL);
 	for (LegoS32 categoryIndex = 0; categoryIndex < 12; ++categoryIndex) {
 		DefineSecondarySelectionCategory(grid, NULL, &g_carSelectorCategories[categoryIndex]);
@@ -2932,10 +2925,10 @@ void __fastcall BuildSecondaryCarSelectorGrid(SecondaryCarSelector* p_selector, 
 	SecondarySelectionItemDefinition definition;
 	for (LegoS32 world = 0; world < 5; ++world) {
 		LegoU32 mask = 1 << world;
-		if ((mask & p_selector->m_worldMask) == 0) {
+		if ((mask & m_worldMask) == 0) {
 			continue;
 		}
-		if (p_selector->m_worldMask != (LegoU32) -1) {
+		if (m_worldMask != (LegoU32) -1) {
 			mask = 1;
 			selectedWorld = world;
 		}
@@ -2954,7 +2947,7 @@ void __fastcall BuildSecondaryCarSelectorGrid(SecondaryCarSelector* p_selector, 
 			AddSecondarySelectionItem(grid, NULL, &definition, mask);
 		}
 	}
-	SecondaryCarResourcePool* pool = p_selector->m_builder->m_pool;
+	SecondaryCarResourcePool* pool = m_builder->m_pool;
 	LegoS32 brickCount = pool->m_entryCount;
 	CharBuffer128 path;
 	for (LegoS32 category = 0; category < 6; ++category) {
@@ -2962,12 +2955,12 @@ void __fastcall BuildSecondaryCarSelectorGrid(SecondaryCarSelector* p_selector, 
 		LegoS32 pages[5] = {0, 0, 0, 0, 0}, perRow[5], remainder[5], remaining[5], distribution[5];
 		for (LegoS32 countBrick = 0; countBrick < brickCount; ++countBrick) {
 			LegoU32 mask = GetSecondaryBrickWorldMask(pool, NULL, countBrick);
-			if ((mask & p_selector->m_worldMask) != 0) {
+			if ((mask & m_worldMask) != 0) {
 				LegoS32 brickCategory;
 				memcpy(path.m_data, GetSecondaryBrickPath(pool, NULL, countBrick, &brickCategory), sizeof(path.m_data));
 				if (brickCategory == category) {
 					for (LegoS32 world = 0; world < 5; ++world) {
-						if ((mask & p_selector->m_worldMask & (1 << world)) != 0) {
+						if ((mask & m_worldMask & (1 << world)) != 0) {
 							++count[world];
 						}
 					}
@@ -2989,7 +2982,7 @@ void __fastcall BuildSecondaryCarSelectorGrid(SecondaryCarSelector* p_selector, 
 		}
 		LegoS32 unusedPageNumbers[5];
 		for (LegoS32 brick = 0; brick < brickCount; ++brick) {
-			LegoU32 mask = GetSecondaryBrickWorldMask(pool, NULL, brick) & p_selector->m_worldMask;
+			LegoU32 mask = GetSecondaryBrickWorldMask(pool, NULL, brick) & m_worldMask;
 			if (mask == 0) {
 				continue;
 			}
@@ -2999,11 +2992,11 @@ void __fastcall BuildSecondaryCarSelectorGrid(SecondaryCarSelector* p_selector, 
 				continue;
 			}
 			DefineSecondaryBrickSelectionItem(pool, &path, brickCategory, brick, &definition);
-			AddSecondarySelectionItem(grid, NULL, &definition, p_selector->m_worldMask == (LegoU32) -1 ? mask : 1);
+			AddSecondarySelectionItem(grid, NULL, &definition, m_worldMask == (LegoU32) -1 ? mask : 1);
 			LegoU32 nextRowMask = 0;
 			for (LegoS32 world = 0; world < 5; ++world) {
 				if ((mask & (1 << world)) != 0 && --remaining[world] == 0) {
-					nextRowMask |= p_selector->m_worldMask == (LegoU32) -1 ? 1 << world : 1;
+					nextRowMask |= m_worldMask == (LegoU32) -1 ? 1 << world : 1;
 					distribution[world] += remainder[world];
 					remaining[world] = perRow[world];
 					if (rows[world] <= distribution[world]) {
@@ -3027,7 +3020,7 @@ void __fastcall BuildSecondaryCarSelectorGrid(SecondaryCarSelector* p_selector, 
 			}
 		}
 	}
-	SetSecondarySelectionGridFont(grid, NULL, p_selector->m_font);
+	SetSecondarySelectionGridFont(grid, NULL, m_font);
 	FinalizeSecondarySelectionGrid(grid, NULL);
 }
 
@@ -3155,7 +3148,7 @@ static void __fastcall ReturnToSecondaryCarPicker(SecondaryCarSelector* p_select
 		StartSelectionGridLabelFade(grid, NULL);
 	}
 	grid->EnsureEntryEnabled();
-	DropSecondaryHeldBrick(p_selector->m_builder, NULL);
+	p_selector->m_builder->DropSecondaryHeldBrick();
 	p_selector->m_unk0x08 = 1;
 	ShowSecondaryCarHelp(p_selector);
 }
@@ -3179,7 +3172,7 @@ void SecondaryCarSelector::UpdateBrickItems()
 	for (LegoS32 item = 0; item < 6; ++item) {
 		grid->SetItemEnabled(2, item, item == 0 ? empty : hasRoom, 0);
 	}
-	SetSelectionGridDefault(grid, NULL, 2, empty != 0 ? 0 : 1, 0);
+	grid->SetSelectionGridDefault(2, empty != 0 ? 0 : 1, 0);
 	LegoU32 canFinish = placed >= 2;
 	for (LegoS32 category = 2; category < 9; ++category) {
 		if (category == 3) {
@@ -3196,16 +3189,12 @@ void SecondaryCarSelector::UpdateBrickItems()
 // Dresses the preview figure as the player's figure for the session, falling
 // back to the first builder part where a part is outside the builder's range.
 // STUB: LEGORACERS2 0x004697a0
-static void __fastcall SetUpSecondaryCarFigure(SecondaryCarSelector* p_selector, void*)
+void SecondaryCarSelector::SetUpSecondaryCarFigure()
 {
-	if (p_selector->m_characterLease == -1) {
-		p_selector->m_characterLease = AcquireMenuPreviewCharacter(
-			(SecondaryManager*) g_gameController.m_secondaryManager,
-			NULL,
-			&p_selector->m_character
-		);
+	if (m_characterLease == -1) {
+		m_characterLease = ((SecondaryManager*) g_gameController.m_secondaryManager)->AcquireMenuPreviewCharacter(&m_character);
 	}
-	const LegoS32* parts = (const LegoS32*) (GetSessionPlayerRecord(p_selector->m_player) + 0x324);
+	const LegoS32* parts = (const LegoS32*) (GetSessionPlayerRecord(m_player) + 0x324);
 	BodypartManager* bodyparts = (BodypartManager*) g_gameController.m_bodypartManager;
 	LegoS32 head = parts[0];
 	LegoS32 face = parts[1];
@@ -3223,7 +3212,7 @@ static void __fastcall SetUpSecondaryCarFigure(SecondaryCarSelector* p_selector,
 	if (legs < bodyparts->m_legTextureCount - 8 || legs >= bodyparts->m_legTextureCount) {
 		legs = bodyparts->m_legTextureCount - 8;
 	}
-	CharacterVisual* figure = (CharacterVisual*) p_selector->m_character;
+	CharacterVisual* figure = (CharacterVisual*) m_character;
 	figure->SetHeadModel(head);
 	figure->SetFaceGroup(face);
 	figure->SetFaceVariant(0);
@@ -3260,24 +3249,24 @@ static const LegoU8 g_secondaryCarAmbient[4] = {0x64, 0x64, 0x64, 0xff};
 
 // The ambient colour is set every time; the lights only when first taken.
 // STUB: LEGORACERS2 0x00469920
-static void __fastcall SetUpSecondaryCarLighting(SecondaryCarSelector* p_selector, void*)
+void SecondaryCarSelector::SetUpSecondaryCarLighting()
 {
 	SecondaryManager* secondary = (SecondaryManager*) g_gameController.m_secondaryManager;
-	if (p_selector->m_ambientLease == -1) {
-		p_selector->m_ambientLease = AcquireMenuPreviewAmbient(secondary, NULL, &p_selector->m_ambient);
+	if (m_ambientLease == -1) {
+		m_ambientLease = secondary->AcquireMenuPreviewAmbient(&m_ambient);
 	}
-	GameAmbientLight* ambient = (GameAmbientLight*) p_selector->m_ambient;
+	GameAmbientLight* ambient = (GameAmbientLight*) m_ambient;
 	memcpy(ambient->m_color, g_secondaryCarAmbient, sizeof(ambient->m_color));
 	ambient->ApplyToRenderer();
 	for (LegoS32 index = 0; index < 3; ++index) {
-		if (p_selector->m_lightLeases[index] != -1) {
+		if (m_lightLeases[index] != -1) {
 			continue;
 		}
-		p_selector->m_lightLeases[index] = AcquireMenuPreviewLight(secondary, NULL, &p_selector->m_lights[index]);
+		m_lightLeases[index] = AcquireMenuPreviewLight(secondary, NULL, &m_lights[index]);
 		const SecondaryCarLightSetup& setup = g_secondaryCarLights[index];
 		Vector3 direction = setup.m_direction;
 		direction.Normalize();
-		GameDirectionalLight* light = (GameDirectionalLight*) p_selector->m_lights[index];
+		GameDirectionalLight* light = (GameDirectionalLight*) m_lights[index];
 		memcpy(&light->m_properties.m_ambient, setup.m_ambient, sizeof(D3DCOLORVALUE));
 		memcpy(&light->m_properties.m_diffuse, setup.m_diffuse, sizeof(D3DCOLORVALUE));
 		memcpy(&light->m_properties.m_specular, setup.m_specular, sizeof(D3DCOLORVALUE));
@@ -3293,13 +3282,13 @@ static void __fastcall ReleaseSecondaryCarLighting(SecondaryCarSelector* p_selec
 	SecondaryManager* secondary = (SecondaryManager*) g_gameController.m_secondaryManager;
 	for (LegoS32 index = 2; index >= 0; --index) {
 		if (p_selector->m_lightLeases[index] != -1) {
-			ReleaseMenuPreviewLight(secondary, NULL, &p_selector->m_lights[index], p_selector->m_lightLeases[index]);
+			secondary->ReleaseMenuPreviewLight(&p_selector->m_lights[index], p_selector->m_lightLeases[index]);
 			p_selector->m_lightLeases[index] = -1;
 			p_selector->m_lights[index] = NULL;
 		}
 	}
 	if (p_selector->m_ambientLease != -1) {
-		ReleaseMenuPreviewAmbient(secondary, NULL, &p_selector->m_ambient, p_selector->m_ambientLease);
+		secondary->ReleaseMenuPreviewAmbient(&p_selector->m_ambient, p_selector->m_ambientLease);
 		p_selector->m_ambientLease = -1;
 		p_selector->m_ambient = NULL;
 	}
@@ -3319,14 +3308,14 @@ struct SecondaryCarCameraView {
 // Two views of the car: from above on the left, turning on the right.
 // Retail takes new camera leases here without checking for held ones.
 // STUB: LEGORACERS2 0x00469aa0
-static void __fastcall SetUpSecondaryCarCameras(SecondaryCarSelector* p_selector, void*)
+void SecondaryCarSelector::SetUpSecondaryCarCameras()
 {
 	for (LegoS32 index = 0; index < 2; ++index) {
-		p_selector->m_cameraLeases[index] = ((SecondaryManager*) g_gameController.m_secondaryManager)->AcquirePreviewCamera((void**) &p_selector->m_cameras[index]);
+		m_cameraLeases[index] = ((SecondaryManager*) g_gameController.m_secondaryManager)->AcquirePreviewCamera((void**) &m_cameras[index]);
 	}
 	LegoFloat width = (LegoFloat) (LegoS32) g_displayConfiguration->m_width;
 	LegoFloat height = (LegoFloat) (LegoS32) g_displayConfiguration->m_height;
-	GameObject* top = p_selector->m_cameras[0];
+	GameObject* top = m_cameras[0];
 	LegoS32 topHeight = RoundCarBuilderPixel(0.5f * height);
 	LegoS32 topWidth = RoundCarBuilderPixel(0.585f * width);
 	LegoS32 topTop = RoundCarBuilderPixel(0.315f * height);
@@ -3334,7 +3323,7 @@ static void __fastcall SetUpSecondaryCarCameras(SecondaryCarSelector* p_selector
 	SetGameObjectViewport(top, NULL, topLeft, topTop, topWidth, topHeight);
 	((SecondaryCarCameraView*) top)->m_fieldOfView = 15.0f;
 	UpdateGameObjectRenderGeometry(top, NULL);
-	GameObject* turning = p_selector->m_cameras[1];
+	GameObject* turning = m_cameras[1];
 	LegoS32 turningHeight = RoundCarBuilderPixel(0.455f * height);
 	LegoS32 turningWidth = RoundCarBuilderPixel(0.365f * width);
 	LegoS32 turningTop = RoundCarBuilderPixel(0.36f * height);
@@ -3342,9 +3331,9 @@ static void __fastcall SetUpSecondaryCarCameras(SecondaryCarSelector* p_selector
 	SetGameObjectViewport(turning, NULL, turningLeft, turningTop, turningWidth, turningHeight);
 	((SecondaryCarCameraView*) turning)->m_fieldOfView = 15.0f;
 	UpdateGameObjectRenderGeometry(turning, NULL);
-	p_selector->m_cameraAngle = 0.0f;
-	p_selector->m_cameraSpeed = 3.14159274f * 0.2f; // retail 0x5715b8
-	UpdateSecondaryCarCameras(p_selector, NULL, 0.0f);
+	m_cameraAngle = 0.0f;
+	m_cameraSpeed = 3.14159274f * 0.2f; // retail 0x5715b8
+	UpdateSecondaryCarCameras(this, NULL, 0.0f);
 }
 
 // FUNCTION: LEGORACERS2 0x00469c10
@@ -3449,11 +3438,11 @@ static void __fastcall UpdateSecondaryCarCameras(SecondaryCarSelector* p_selecto
 }
 
 // FUNCTION: LEGORACERS2 0x00469fc0
-static void __fastcall SetSecondaryBricksLeftText(SecondaryCarSelector* p_selector, void*)
+void SecondaryCarSelector::SetSecondaryBricksLeftText()
 {
 	LegoChar text[12];
-	sprintf(text, "x%d", 20 - (LegoS32) p_selector->m_builder->m_placedCount);
-	p_selector->m_bricksLeftText->InitializeNarrowText(text, 8, 0.0f);
+	sprintf(text, "x%d", 20 - (LegoS32) m_builder->m_placedCount);
+	m_bricksLeftText->InitializeNarrowText(text, 8, 0.0f);
 }
 
 // Which help text the car builder shows (NPC text 0x0045faf0, screen 3):

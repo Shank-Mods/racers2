@@ -121,6 +121,7 @@ DECOMP_SIZE_ASSERT(RendererIndexStorage, 0x14);
 
 class RendererIndexBuffer {
 public:
+	void FillGridStripIndices(LegoS32 p_columns, LegoS32 p_rows);
 	RendererIndexBuffer();
 	void SetBufferPolicy(LegoU32 p_enabled);
 	void Release();

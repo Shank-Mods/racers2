@@ -75,6 +75,7 @@ DECOMP_SIZE_ASSERT(SpatialGridCell, 4);
 
 class StaticSpatialGrid {
 public:
+	void CollectGridCollisionCandidates(SpatialIndexLink* p_link);
 	StaticSpatialGrid(
 		LegoU32 p_size,
 		const Vector3* p_origin,

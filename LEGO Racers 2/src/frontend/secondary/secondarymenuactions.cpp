@@ -30,7 +30,6 @@ void __fastcall ResetSecondaryMenuAction(MenuManager*, void*, LegoU32);
 void __fastcall BeginMenuTransition(GameObject*, void*, LegoU32);
 void __fastcall UpdateMenuManagerCurrentAction(MenuManager*, void*);
 void __stdcall PlayMenuInteractionSound(LegoS32);
-void __fastcall HighlightMenuOption(MenuManager*, void*, LegoS32, LegoU32);
 LegoU32 __fastcall GetMenuManagerInitialValue(MenuManager*, void*, LegoU32);
 LegoBool32 __stdcall IsMenuPlayerAvailable(LegoU32);
 void __fastcall IncrementMenuModeProgress(void*, void*, LegoU32);
@@ -566,8 +565,8 @@ LegoBool32 __fastcall ApplyMenuConfirmAction(MenuManager* p_menu, void*)
 				return 1;
 			}
 			*(LegoU32*) (menuAddress + (*(LegoS32*) (menuAddress + 0x198) + 4) * 0x14) = 1;
-			HighlightMenuOption(p_menu, NULL, 2, 0);
-			HighlightMenuOption(p_menu, NULL, 1, 1);
+			p_menu->HighlightMenuOption(2, 0);
+			p_menu->HighlightMenuOption(1, 1);
 			*(LegoU32*) (menuAddress + 0x1f0) = 1;
 			((GlobalOverlayRecord*) p_menu->m_overlayRecords[0])->SetColor((const LegoU32*) &g_menuDisabledColor);
 			*(LegoU32*) (menuAddress + 0x1f8) = 1;
@@ -652,8 +651,8 @@ LegoBool32 __fastcall ApplyMenuConfirmAction(MenuManager* p_menu, void*)
 				}
 			}
 			*(LegoU32*) (menuAddress + (*(LegoS32*) (menuAddress + 0x198) + 4) * 0x14) = 0;
-			HighlightMenuOption(p_menu, NULL, 4, 0);
-			HighlightMenuOption(p_menu, NULL, 0, 1);
+			p_menu->HighlightMenuOption(4, 0);
+			p_menu->HighlightMenuOption(0, 1);
 			*(LegoU32*) (menuAddress + 0x200) = 1;
 			((GlobalOverlayRecord*) p_menu->m_overlayRecords[4])->SetColor((const LegoU32*) &g_menuDisabledColor);
 			*(LegoU32*) (menuAddress + 500) = 1;

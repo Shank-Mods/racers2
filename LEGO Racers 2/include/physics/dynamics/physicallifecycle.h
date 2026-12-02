@@ -27,13 +27,6 @@ struct PhysicalLifecycleDispatch {
 DECOMP_SIZE_ASSERT(PhysicalLifecycleDispatch, 0x50);
 extern const PhysicalLifecycleDispatch g_physicalLifecycleDispatch;
 
-PhysicalLifecycleState* __fastcall ConstructPhysicalLifecycleState(
-	PhysicalLifecycleState*,
-	void*,
-	GameObject*,
-	const PhysicalLifecycleParameters*
-);
-void __fastcall ResetPhysicalLifecycleState(PhysicalLifecycleState*, void*, GameObject*);
 void AdvancePhysicalLifecycleParentValue();
 extern LegoFloat g_physicalLifecycleStep;
 extern LegoFloat g_physicalLifecycleNormalizedStep;
@@ -63,6 +56,8 @@ DECOMP_SIZE_ASSERT(LifecycleTransformDispatch, 0x2c);
 
 // Evidenced state prefix; this is not a claim about the complete derived object.
 struct PhysicalLifecycleState {
+	void ResetPhysicalLifecycleState(GameObject*);
+	PhysicalLifecycleState* ConstructPhysicalLifecycleState(GameObject*, const PhysicalLifecycleParameters*);
 	void RebuildInverseInertiaTensor();
 	void UpdateSleepState();
 	void GetWorldParentOffset(Vector3* p_result);

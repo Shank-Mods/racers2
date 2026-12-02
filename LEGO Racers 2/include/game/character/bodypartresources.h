@@ -3,7 +3,6 @@
 
 #include "game/character/bodypartmanager.h"
 
-void __fastcall LoadCharacterVisualHeadModels(BodypartManager*, void*);
 void __fastcall ReleaseCharacterVisualHeadModels(BodypartManager*, void*);
 void __fastcall SetBodypartLegTextureLoaded(BodypartManager*, void*, LegoS32, LegoU32);
 void __fastcall SetBodypartTorsoTextureLoaded(BodypartManager*, void*, LegoS32, LegoU32, LegoU32);

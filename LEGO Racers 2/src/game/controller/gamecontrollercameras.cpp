@@ -87,7 +87,7 @@ void GameController::CreateCamera(
 // two half-width views side by side. Both split layouts add a third,
 // full-screen camera without an audio listener.
 // STUB: LEGORACERS2 0x004092d0
-void __fastcall CreateControllerCameras(GameController* p_controller, void*)
+void GameController::CreateControllerCameras()
 {
 	switch (g_gameControllerSession->m_unk0x1c) {
 	case 0: {
@@ -96,7 +96,7 @@ void __fastcall CreateControllerCameras(GameController* p_controller, void*)
 		full.m_top = 0;
 		full.m_width = g_displayConfiguration->m_width;
 		full.m_height = g_displayConfiguration->m_height;
-		p_controller->CreateCamera(0, &full, 0, 1);
+		CreateCamera(0, &full, 0, 1);
 		break;
 	}
 	case 1: {
@@ -107,19 +107,19 @@ void __fastcall CreateControllerCameras(GameController* p_controller, void*)
 		top.m_top = 0;
 		top.m_width = width;
 		top.m_height = halfHeight;
-		p_controller->CreateCamera(0, &top, 1, 1);
+		CreateCamera(0, &top, 1, 1);
 		ControllerViewport bottom;
 		bottom.m_left = 0;
 		bottom.m_top = halfHeight;
 		bottom.m_width = width;
 		bottom.m_height = halfHeight;
-		p_controller->CreateCamera(1, &bottom, 2, 1);
+		CreateCamera(1, &bottom, 2, 1);
 		ControllerViewport full;
 		full.m_left = 0;
 		full.m_top = 0;
 		full.m_width = g_displayConfiguration->m_width;
 		full.m_height = g_displayConfiguration->m_height;
-		p_controller->CreateCamera(2, &full, 0, 0);
+		CreateCamera(2, &full, 0, 0);
 		break;
 	}
 	case 2: {
@@ -130,19 +130,19 @@ void __fastcall CreateControllerCameras(GameController* p_controller, void*)
 		left.m_top = 0;
 		left.m_width = halfWidth;
 		left.m_height = height;
-		p_controller->CreateCamera(0, &left, 1, 1);
+		CreateCamera(0, &left, 1, 1);
 		ControllerViewport right;
 		right.m_left = halfWidth;
 		right.m_top = 0;
 		right.m_width = halfWidth;
 		right.m_height = height;
-		p_controller->CreateCamera(1, &right, 2, 1);
+		CreateCamera(1, &right, 2, 1);
 		ControllerViewport full;
 		full.m_left = 0;
 		full.m_top = 0;
 		full.m_width = g_displayConfiguration->m_width;
 		full.m_height = g_displayConfiguration->m_height;
-		p_controller->CreateCamera(2, &full, 0, 0);
+		CreateCamera(2, &full, 0, 0);
 		break;
 	}
 	}

@@ -420,13 +420,12 @@ void RaceHud::UpdateMapDots()
 // Reads the positions file for the current split mode and language.
 // PS2 HUDPositions::InitialiseHUDPositions.
 void __fastcall GetRaceHudPositionsFileName(RaceHudPositions*, void*, LegoChar*);
-void __fastcall ReadRaceHudPositions(RaceHudPositions*, void*, const LegoChar*);
 // STUB: LEGORACERS2 0x0042d9c0
 void __fastcall InitializeRaceHudPositions(RaceHudPositions* p_positions, void*)
 {
 	CharBuffer128 path;
 	GetRaceHudPositionsFileName(p_positions, NULL, path.m_data);
-	ReadRaceHudPositions(p_positions, NULL, path.m_data);
+	p_positions->ReadRaceHudPositions(path.m_data);
 }
 
 // "game data\HUD\Positions\HUD Positions[ SplitH][ <language>].txt".
@@ -474,7 +473,7 @@ LegoFloat __fastcall ParseRaceHudPositionNumber(RaceHudPositions*, void*, const 
 // One entry per line with at least one number: up to two numbers, then an
 // optional "POS" word. "//" ends a line. PS2 HUDPositions::ReadHUDPositionsFromFile.
 // STUB: LEGORACERS2 0x0042db40
-void __fastcall ReadRaceHudPositions(RaceHudPositions* p_positions, void*, const LegoChar* p_path)
+void RaceHudPositions::ReadRaceHudPositions(const LegoChar* p_path)
 {
 	WinFile file(p_path, 0, NULL);
 	DWORD size = file.GetManagedSize();
@@ -483,8 +482,8 @@ void __fastcall ReadRaceHudPositions(RaceHudPositions* p_positions, void*, const
 	LegoChar* end = data + size - 1;
 	LegoChar* cursor = data;
 	LegoS32 entry = 0;
-	LegoFloat* value = p_positions->m_values[0];
-	LegoU32* flag = p_positions->m_isPosition;
+	LegoFloat* value = m_values[0];
+	LegoU32* flag = m_isPosition;
 	while (cursor < end) {
 		if (FUN_0045dcb0(&cursor, end) != 0) {
 			continue;
@@ -504,7 +503,7 @@ void __fastcall ReadRaceHudPositions(RaceHudPositions* p_positions, void*, const
 				}
 			}
 			else if (first >= '0' && first <= '9') {
-				LegoFloat number = ParseRaceHudPositionNumber(p_positions, NULL, token);
+				LegoFloat number = ParseRaceHudPositionNumber(this, NULL, token);
 				if (numbers == 0) {
 					value[0] = number;
 				}
@@ -1002,19 +1001,13 @@ void __fastcall RemoveRaceHud(GameObject* p_object, void*)
 }
 
 void __fastcall ShowRaceHudNetworkResults(RaceHud*, void*);
-LegoS32 __fastcall UpdateRaceHudLapText(RaceHud*, void*);
 void __fastcall UpdateRaceHudTimes(RaceHud*, void*);
 void __fastcall UpdateRaceHudBonusTime(RaceHud*, void*);
 void __fastcall UpdateRaceHudBestLapMessage(RaceHud*, void*, LegoFloat);
-void __fastcall UpdateRaceHudPlace(RaceHud*, void*);
-void __fastcall UpdateRaceHudSpeed(RaceHud*, void*);
 void __fastcall UpdateRaceHudArrow(RaceHud*, void*, LegoFloat);
-void __fastcall UpdateRaceHudPowerBar(RaceHud*, void*, LegoFloat);
-void __fastcall UpdateRaceHudBrickCount(RaceHud*, void*);
 void __fastcall UpdateRaceHudWeapon(RaceHud*, void*, LegoFloat);
 void __fastcall UpdateRaceHudOpponentWeapons(RaceHud*, void*);
 void __fastcall UpdateRaceHudTarget(RaceHud*, void*);
-LegoS32 __fastcall GetRaceHudPlaceStringIndex(RaceHud*, void*, LegoS32);
 
 static void SetRaceHudText(GlobalOverlayRecord* p_text, BitmapFont* p_font, LegoS32 p_string, const LegoFloat* p_position)
 {
@@ -1027,15 +1020,15 @@ static void SetRaceHudText(GlobalOverlayRecord* p_text, BitmapFont* p_font, Lego
 // Sets the texts and sprites for the state just entered: 1 (the HUD fades
 // in) or 4 (the race is over: the place, the race time and the lap times).
 // STUB: LEGORACERS2 0x0042f620
-void __fastcall ShowRaceHudDisplay(RaceHud* p_hud, void*)
+void RaceHud::ShowRaceHudDisplay()
 {
 	GameControllerSession* session = GetGameControllerSession();
-	RaceHudManager* manager = p_hud->m_manager;
-	if (p_hud->m_state == 4) {
+	RaceHudManager* manager = m_manager;
+	if (m_state == 4) {
 		if (manager->m_mode != 0 || g_gameController.m_state != 4 || GetRaceHudRaceManager()->m_replay != 0) {
 			return;
 		}
-		LegoS32 place = p_hud->m_progress->m_place;
+		LegoS32 place = m_progress->m_place;
 		BitmapFont* font = GetRaceHudFont();
 		LegoS32 placeString = place + 0x2b;
 		LegoS32 message = -1;
@@ -1052,41 +1045,41 @@ void __fastcall ShowRaceHudDisplay(RaceHud* p_hud, void*)
 			message = 0x23;
 		}
 		if (message != -1) {
-			p_hud->m_texts[0]->SetFont(font);
-			p_hud->m_texts[0]->InitializeTextByIndex(message, 1, 0.0f);
-			p_hud->m_texts[0]->SetScale(GetRaceHudPosition(p_hud, 0x32)[0]);
-			p_hud->m_texts[0]->SetPosition(GetRaceHudPosition(p_hud, 0x31), 0xffffffff);
-			p_hud->m_texts[0]->SetList(4);
+			m_texts[0]->SetFont(font);
+			m_texts[0]->InitializeTextByIndex(message, 1, 0.0f);
+			m_texts[0]->SetScale(GetRaceHudPosition(this, 0x32)[0]);
+			m_texts[0]->SetPosition(GetRaceHudPosition(this, 0x31), 0xffffffff);
+			m_texts[0]->SetList(4);
 		}
 		if (placeString != -1) {
-			SetRaceHudText(p_hud->m_texts[1], font, placeString, GetRaceHudPosition(p_hud, 0x33));
+			SetRaceHudText(m_texts[1], font, placeString, GetRaceHudPosition(this, 0x33));
 		}
 		if (session->m_unk0x00 == 2) {
-			ShowRaceHudNetworkResults(p_hud, NULL);
+			ShowRaceHudNetworkResults(this, NULL);
 			return;
 		}
-		SetRaceHudText(p_hud->m_texts[3], font, 0x25, GetRaceHudPosition(p_hud, 0x34));
-		SetRaceHudText(p_hud->m_texts[4], font, 0x26, GetRaceHudPosition(p_hud, 0x36));
+		SetRaceHudText(m_texts[3], font, 0x25, GetRaceHudPosition(this, 0x34));
+		SetRaceHudText(m_texts[4], font, 0x26, GetRaceHudPosition(this, 0x36));
 		LegoFloat scale = session->m_unk0x00 == 1 ? 0.8f : 1.0f;
-		LapTimer* timer = p_hud->m_progress->m_timer;
+		LapTimer* timer = m_progress->m_timer;
 		MenuTimeText time(timer->m_raceFraction + timer->m_raceSeconds, ':');
-		p_hud->m_texts[5]->SetFont(font);
-		p_hud->m_texts[5]->SetScale(scale);
-		p_hud->m_texts[5]->InitializeNarrowText(time.m_text, 0xd, 0.0f);
-		p_hud->m_texts[5]->SetPosition(GetRaceHudPosition(p_hud, 0x35), 0xffffffff);
-		p_hud->m_texts[5]->SetList(4);
+		m_texts[5]->SetFont(font);
+		m_texts[5]->SetScale(scale);
+		m_texts[5]->InitializeNarrowText(time.m_text, 0xd, 0.0f);
+		m_texts[5]->SetPosition(GetRaceHudPosition(this, 0x35), 0xffffffff);
+		m_texts[5]->SetList(4);
 		const LegoFloat* laps = timer->m_lapTimes;
 		LegoS32 lapCount = timer->m_lapTimeCount;
 		if (lapCount > 9) {
 			lapCount = 9;
 		}
-		const LegoFloat* first = GetRaceHudPosition(p_hud, 0x37);
+		const LegoFloat* first = GetRaceHudPosition(this, 0x37);
 		LegoFloat position[2];
 		position[0] = first[0];
 		position[1] = first[1];
 		LegoFloat spacing = session->m_unk0x00 == 1 ? 0.055f : 0.04f;
 		for (LegoS32 lap = 0; lap < lapCount; ++lap) {
-			GlobalOverlayRecord* text = p_hud->m_texts[6 + lap];
+			GlobalOverlayRecord* text = m_texts[6 + lap];
 			time.SetSeconds(laps[lap]);
 			text->SetFont(font);
 			text->SetScale(scale);
@@ -1097,136 +1090,136 @@ void __fastcall ShowRaceHudDisplay(RaceHud* p_hud, void*)
 		}
 		return;
 	}
-	if (p_hud->m_state != 1) {
+	if (m_state != 1) {
 		return;
 	}
 
 	BitmapFont* font = GetRaceHudFont();
-	p_hud->m_texts[0]->SetFont(font);
-	p_hud->m_texts[0]->SetList(4);
-	p_hud->m_texts[0]->InitializeTextByIndex(0x20, 0, 0.0f);
-	p_hud->m_texts[0]->SetPosition(GetRaceHudPosition(p_hud, 0x27), 0xffffffff);
-	p_hud->m_texts[0]->SetScale(GetRaceHudPosition(p_hud, 0x28)[0]);
-	UpdateRaceHudSpeed(p_hud, NULL);
-	LegoFloat scale = GetRaceHudPosition(p_hud, 0x2c)[0];
-	p_hud->m_texts[1]->SetScale(scale);
-	p_hud->m_texts[2]->SetScale(scale);
-	p_hud->m_texts[3]->SetScale(scale);
-	RefreshSecondaryProgressWidget(p_hud, NULL);
+	m_texts[0]->SetFont(font);
+	m_texts[0]->SetList(4);
+	m_texts[0]->InitializeTextByIndex(0x20, 0, 0.0f);
+	m_texts[0]->SetPosition(GetRaceHudPosition(this, 0x27), 0xffffffff);
+	m_texts[0]->SetScale(GetRaceHudPosition(this, 0x28)[0]);
+	UpdateRaceHudSpeed();
+	LegoFloat scale = GetRaceHudPosition(this, 0x2c)[0];
+	m_texts[1]->SetScale(scale);
+	m_texts[2]->SetScale(scale);
+	m_texts[3]->SetScale(scale);
+	RefreshSecondaryProgressWidget(this, NULL);
 	if (manager->m_mode != 1 && session->m_mode != 5) {
 		for (LegoS32 cell = 0; cell < 5; ++cell) {
-			p_hud->m_sprites[3 + cell]->SetVisible(1);
+			m_sprites[3 + cell]->SetVisible(1);
 		}
-		UpdateRaceHudPowerBar(p_hud, NULL, 0.0f);
+		UpdateRaceHudPowerBar(0.0f);
 	}
 	if (session->m_unk0x04 != 0) {
-		p_hud->m_sprites[9]->SetVisible(1);
-		p_hud->m_texts[16]->SetFont(font);
-		p_hud->m_texts[16]->SetList(4);
-		const LegoFloat* brick = GetRaceHudPosition(p_hud, 8);
+		m_sprites[9]->SetVisible(1);
+		m_texts[16]->SetFont(font);
+		m_texts[16]->SetList(4);
+		const LegoFloat* brick = GetRaceHudPosition(this, 8);
 		LegoFloat position[2];
 		position[0] = brick[0];
 		position[1] = brick[1];
-		const LegoFloat* offset = GetRaceHudPosition(p_hud, 0x2d);
+		const LegoFloat* offset = GetRaceHudPosition(this, 0x2d);
 		position[0] = position[0] + offset[0];
 		position[1] = position[1] + offset[1];
-		p_hud->m_texts[16]->SetPosition(position, 0xffffffff);
-		p_hud->m_texts[16]->SetScale(GetRaceHudPosition(p_hud, 0x2e)[0]);
-		UpdateRaceHudBrickCount(p_hud, NULL);
+		m_texts[16]->SetPosition(position, 0xffffffff);
+		m_texts[16]->SetScale(GetRaceHudPosition(this, 0x2e)[0]);
+		UpdateRaceHudBrickCount();
 	}
 
 	ControllerEventRecordTable* records = GetRaceHudRecords();
 	if (manager->m_mode == 0 && g_gameController.m_state == 4) {
 		LegoS32 index;
 		for (index = 4; index < 10; ++index) {
-			p_hud->m_texts[index]->SetFont(font);
+			m_texts[index]->SetFont(font);
 		}
 		for (index = 4; index < 10; ++index) {
-			p_hud->m_texts[index]->SetList(4);
+			m_texts[index]->SetList(4);
 		}
-		p_hud->m_texts[4]->InitializeTextByIndex(0x1d, 0, 0.0f);
-		p_hud->m_texts[6]->InitializeTextByIndex(0x1e, 0, 0.0f);
-		p_hud->m_texts[8]->InitializeTextByIndex(0x1f, 0, 0.0f);
+		m_texts[4]->InitializeTextByIndex(0x1d, 0, 0.0f);
+		m_texts[6]->InitializeTextByIndex(0x1e, 0, 0.0f);
+		m_texts[8]->InitializeTextByIndex(0x1f, 0, 0.0f);
 		for (index = 4; index < 10; ++index) {
-			p_hud->m_texts[index]->SetPosition(GetRaceHudPosition(p_hud, 0x14 + index), 0xffffffff);
+			m_texts[index]->SetPosition(GetRaceHudPosition(this, 0x14 + index), 0xffffffff);
 		}
-		LegoFloat timeScale = GetRaceHudPosition(p_hud, 0x1e)[0];
+		LegoFloat timeScale = GetRaceHudPosition(this, 0x1e)[0];
 		for (index = 4; index < 10; ++index) {
-			p_hud->m_texts[index]->SetScale(timeScale);
+			m_texts[index]->SetScale(timeScale);
 		}
-		UpdateRaceHudTimes(p_hud, NULL);
-		p_hud->UpdateRecordText();
+		UpdateRaceHudTimes(this, NULL);
+		UpdateRecordText();
 
-		LegoFloat lapScale = GetRaceHudPosition(p_hud, 0x20)[0];
-		GlobalOverlayRecord* lapLabel = p_hud->m_texts[6];
+		LegoFloat lapScale = GetRaceHudPosition(this, 0x20)[0];
+		GlobalOverlayRecord* lapLabel = m_texts[6];
 		LegoFloat lapPosition[2];
 		lapPosition[0] = lapLabel->m_positionX;
 		lapPosition[1] = lapLabel->m_positionY;
 		LegoFloat gap = font->m_unk0x28 * font->m_scaleX * lapScale;
 		lapPosition[0] = lapLabel->m_measuredWidth + lapPosition[0] + (gap + gap);
-		p_hud->m_texts[10]->SetFont(font);
-		p_hud->m_texts[10]->SetList(4);
-		p_hud->m_texts[10]->SetPosition(lapPosition, 0xffffffff);
-		p_hud->m_texts[10]->SetScale(lapScale);
-		UpdateRaceHudLapText(p_hud, NULL);
+		m_texts[10]->SetFont(font);
+		m_texts[10]->SetList(4);
+		m_texts[10]->SetPosition(lapPosition, 0xffffffff);
+		m_texts[10]->SetScale(lapScale);
+		UpdateRaceHudLapText();
 
-		p_hud->m_texts[11]->SetFont(font);
-		p_hud->m_texts[11]->SetList(4);
-		p_hud->m_texts[11]->SetPosition(GetRaceHudPosition(p_hud, 0x21), 0xffffffff);
-		p_hud->m_texts[11]->SetScale(GetRaceHudPosition(p_hud, 0x22)[0]);
-		UpdateRaceHudPlace(p_hud, NULL);
+		m_texts[11]->SetFont(font);
+		m_texts[11]->SetList(4);
+		m_texts[11]->SetPosition(GetRaceHudPosition(this, 0x21), 0xffffffff);
+		m_texts[11]->SetScale(GetRaceHudPosition(this, 0x22)[0]);
+		UpdateRaceHudPlace();
 
-		p_hud->m_sprites[17]->SetPosition(GetRaceHudPosition(p_hud, 0xe));
-		p_hud->m_sprites[17]->SetSize(manager->m_mapSize);
-		p_hud->m_sprites[17]->SetVisible(1);
-		p_hud->UpdateMapDots();
+		m_sprites[17]->SetPosition(GetRaceHudPosition(this, 0xe));
+		m_sprites[17]->SetSize(manager->m_mapSize);
+		m_sprites[17]->SetVisible(1);
+		UpdateMapDots();
 		for (LegoS32 dot = 0; dot < session->m_unk0x18; ++dot) {
-			p_hud->m_sprites[18 + dot]->SetAlpha(0);
+			m_sprites[18 + dot]->SetAlpha(0);
 		}
 		if (session->m_mode == 5) {
 			return;
 		}
-		p_hud->m_sprites[14]->SetVisible(1);
-		SetRaceHudSpriteTexture(p_hud->m_sprites[14], &records->m_records[7]);
-		p_hud->m_sprites[14]->SetAlpha(0xff);
-		p_hud->m_sprites[15]->SetVisible(1);
-		SetRaceHudSpriteTexture(p_hud->m_sprites[15], &records->m_records[7]);
-		p_hud->m_sprites[15]->SetAlpha(0);
+		m_sprites[14]->SetVisible(1);
+		SetRaceHudSpriteTexture(m_sprites[14], &records->m_records[7]);
+		m_sprites[14]->SetAlpha(0xff);
+		m_sprites[15]->SetVisible(1);
+		SetRaceHudSpriteTexture(m_sprites[15], &records->m_records[7]);
+		m_sprites[15]->SetAlpha(0);
 		return;
 	}
 	if (g_gameController.m_state == 5) {
-		p_hud->m_sprites[17]->SetPosition(GetRaceHudPosition(p_hud, 0x3a));
-		p_hud->m_sprites[17]->SetSize(manager->m_mapSize);
-		p_hud->m_sprites[17]->SetVisible(1);
-		p_hud->UpdateMapDots();
+		m_sprites[17]->SetPosition(GetRaceHudPosition(this, 0x3a));
+		m_sprites[17]->SetSize(manager->m_mapSize);
+		m_sprites[17]->SetVisible(1);
+		UpdateMapDots();
 		for (LegoS32 battleDot = 0; battleDot < session->m_unk0x18; ++battleDot) {
-			p_hud->m_sprites[18 + battleDot]->SetVisible(1);
-			p_hud->m_sprites[18 + battleDot]->SetAlpha(0);
+			m_sprites[18 + battleDot]->SetVisible(1);
+			m_sprites[18 + battleDot]->SetAlpha(0);
 		}
-		p_hud->m_sprites[14]->SetVisible(1);
-		SetRaceHudSpriteTexture(p_hud->m_sprites[14], &records->m_records[7]);
-		p_hud->m_sprites[14]->SetAlpha(0xff);
-		p_hud->m_sprites[15]->SetVisible(1);
-		SetRaceHudSpriteTexture(p_hud->m_sprites[15], &records->m_records[7]);
-		p_hud->m_sprites[15]->SetAlpha(0);
-		p_hud->m_texts[11]->SetFont(font);
-		p_hud->m_texts[11]->SetList(4);
-		p_hud->m_texts[11]->SetPosition(GetRaceHudPosition(p_hud, 0x3c), 0xffffffff);
-		p_hud->m_texts[11]->SetScale(GetRaceHudPosition(p_hud, 0x22)[0]);
-		UpdateRaceHudPlace(p_hud, NULL);
+		m_sprites[14]->SetVisible(1);
+		SetRaceHudSpriteTexture(m_sprites[14], &records->m_records[7]);
+		m_sprites[14]->SetAlpha(0xff);
+		m_sprites[15]->SetVisible(1);
+		SetRaceHudSpriteTexture(m_sprites[15], &records->m_records[7]);
+		m_sprites[15]->SetAlpha(0);
+		m_texts[11]->SetFont(font);
+		m_texts[11]->SetList(4);
+		m_texts[11]->SetPosition(GetRaceHudPosition(this, 0x3c), 0xffffffff);
+		m_texts[11]->SetScale(GetRaceHudPosition(this, 0x22)[0]);
+		UpdateRaceHudPlace();
 		return;
 	}
 	if (g_gameController.m_state == 6) {
-		p_hud->m_texts[4]->SetFont(font);
-		p_hud->m_texts[5]->SetFont(font);
-		p_hud->m_texts[4]->SetList(4);
-		p_hud->m_texts[5]->SetList(4);
-		p_hud->m_texts[4]->InitializeTextByIndex(0x89, 0, 0.0f);
-		p_hud->m_texts[4]->SetPosition(GetRaceHudPosition(p_hud, 0x3f), 0xffffffff);
-		p_hud->m_texts[5]->SetPosition(GetRaceHudPosition(p_hud, 0x3d), 0xffffffff);
-		p_hud->m_texts[4]->SetScale(GetRaceHudPosition(p_hud, 0x40)[0]);
-		p_hud->m_texts[5]->SetScale(GetRaceHudPosition(p_hud, 0x3e)[0]);
-		UpdateRaceHudBonusTime(p_hud, NULL);
+		m_texts[4]->SetFont(font);
+		m_texts[5]->SetFont(font);
+		m_texts[4]->SetList(4);
+		m_texts[5]->SetList(4);
+		m_texts[4]->InitializeTextByIndex(0x89, 0, 0.0f);
+		m_texts[4]->SetPosition(GetRaceHudPosition(this, 0x3f), 0xffffffff);
+		m_texts[5]->SetPosition(GetRaceHudPosition(this, 0x3d), 0xffffffff);
+		m_texts[4]->SetScale(GetRaceHudPosition(this, 0x40)[0]);
+		m_texts[5]->SetScale(GetRaceHudPosition(this, 0x3e)[0]);
+		UpdateRaceHudBonusTime(this, NULL);
 	}
 }
 
@@ -1264,7 +1257,7 @@ LegoU32 __fastcall UpdateRaceHud(GameObject* p_object, void*, LegoU32 p_elapsed)
 		else {
 			hud->m_state = 1;
 		}
-		ShowRaceHudDisplay(hud, NULL);
+		hud->ShowRaceHudDisplay();
 		return 0;
 
 	case 1: {
@@ -1317,21 +1310,21 @@ LegoU32 __fastcall UpdateRaceHud(GameObject* p_object, void*, LegoU32 p_elapsed)
 	case 3:
 		hud->m_time = delta + hud->m_time;
 		if (manager->m_mode == 0 && g_gameController.m_state == 4) {
-			LegoS32 lap = UpdateRaceHudLapText(hud, NULL);
+			LegoS32 lap = hud->UpdateRaceHudLapText();
 			if (lap > session->m_unk0x14) {
 				ClearFoyerSceneObjectOverlays(hud);
 				hud->m_state = 4;
 				*(LegoU32*) &hud->m_time = 0;
-				ShowRaceHudDisplay(hud, NULL);
+				hud->ShowRaceHudDisplay();
 				return 1;
 			}
 			UpdateRaceHudTimes(hud, NULL);
-			UpdateRaceHudPlace(hud, NULL);
-			UpdateRaceHudSpeed(hud, NULL);
+			hud->UpdateRaceHudPlace();
+			hud->UpdateRaceHudSpeed();
 			UpdateRaceHudArrow(hud, NULL, delta);
 			hud->UpdateMapDots();
-			UpdateRaceHudPowerBar(hud, NULL, delta);
-			UpdateRaceHudBrickCount(hud, NULL);
+			hud->UpdateRaceHudPowerBar(delta);
+			hud->UpdateRaceHudBrickCount();
 			UpdateRaceHudWeapon(hud, NULL, delta);
 			UpdateRaceHudOpponentWeapons(hud, NULL);
 			UpdateRaceHudTarget(hud, NULL);
@@ -1344,10 +1337,10 @@ LegoU32 __fastcall UpdateRaceHud(GameObject* p_object, void*, LegoU32 p_elapsed)
 					UpdateRaceHudArrow(hud, NULL, delta);
 				}
 				hud->UpdateMapDots();
-				UpdateRaceHudSpeed(hud, NULL);
-				UpdateRaceHudPowerBar(hud, NULL, delta);
+				hud->UpdateRaceHudSpeed();
+				hud->UpdateRaceHudPowerBar(delta);
 				UpdateRaceHudWeapon(hud, NULL, delta);
-				UpdateRaceHudPlace(hud, NULL);
+				hud->UpdateRaceHudPlace();
 			}
 			else {
 				ClearFoyerSceneObjectOverlays(hud);
@@ -1356,15 +1349,15 @@ LegoU32 __fastcall UpdateRaceHud(GameObject* p_object, void*, LegoU32 p_elapsed)
 			return 1;
 		}
 		if (g_gameController.m_state == 6) {
-			UpdateRaceHudSpeed(hud, NULL);
+			hud->UpdateRaceHudSpeed();
 			UpdateRaceHudBonusTime(hud, NULL);
-			UpdateRaceHudBrickCount(hud, NULL);
+			hud->UpdateRaceHudBrickCount();
 			UpdateBonusGameHud(g_gameController.m_bonusGameManager, NULL);
 			return 1;
 		}
-		UpdateRaceHudSpeed(hud, NULL);
-		UpdateRaceHudPowerBar(hud, NULL, delta);
-		UpdateRaceHudBrickCount(hud, NULL);
+		hud->UpdateRaceHudSpeed();
+		hud->UpdateRaceHudPowerBar(delta);
+		hud->UpdateRaceHudBrickCount();
 		UpdateRaceHudArrow(hud, NULL, delta);
 		return 1;
 
@@ -1412,7 +1405,7 @@ LegoU32 __fastcall UpdateRaceHud(GameObject* p_object, void*, LegoU32 p_elapsed)
 		ClearFoyerSceneObjectOverlays(hud);
 		hud->m_state = 4;
 		*(LegoU32*) &hud->m_time = 0;
-		ShowRaceHudDisplay(hud, NULL);
+		hud->ShowRaceHudDisplay();
 		for (LegoS32 replayText = 0; replayText < 17; ++replayText) {
 			if (hud->m_texts[replayText] != NULL) {
 				hud->m_texts[replayText]->SetAlpha(0xff);
@@ -1484,11 +1477,11 @@ void __fastcall ShowRaceHudNetworkResults(RaceHud* p_hud, void*)
 
 // "lap/laps" (the lap alone in mode 5); returns the lap.
 // STUB: LEGORACERS2 0x004309c0
-LegoS32 __fastcall UpdateRaceHudLapText(RaceHud* p_hud, void*)
+LegoS32 RaceHud::UpdateRaceHudLapText()
 {
 	// Retail 0x0056bd24.
 	static LegoChar lapText[12];
-	LegoS32 lap = p_hud->m_progress->m_lap;
+	LegoS32 lap = m_progress->m_lap;
 	GameControllerSession* session = GetGameControllerSession();
 	LegoS32 numbers = session->m_mode == 5 ? 1 : 2;
 	LegoChar* out = lapText;
@@ -1521,7 +1514,7 @@ LegoS32 __fastcall UpdateRaceHudLapText(RaceHud* p_hud, void*)
 		}
 	}
 	*out = 0;
-	p_hud->m_texts[10]->InitializeNarrowText(lapText, 0xc, 0.0f);
+	m_texts[10]->InitializeNarrowText(lapText, 0xc, 0.0f);
 	return lap;
 }
 
@@ -1648,7 +1641,7 @@ void RaceHud::UpdateRecordText()
 
 // The place digit (sprite 13) and its suffix (text 11).
 // STUB: LEGORACERS2 0x00430ee0
-void __fastcall UpdateRaceHudPlace(RaceHud* p_hud, void*)
+void RaceHud::UpdateRaceHudPlace()
 {
 	GameControllerSession* session = GetGameControllerSession();
 	if (session->m_mode == 5) {
@@ -1656,38 +1649,38 @@ void __fastcall UpdateRaceHudPlace(RaceHud* p_hud, void*)
 	}
 	LegoS32 place;
 	if (session->m_mode == 3) {
-		place = GetBattleRacerPlace(g_gameController.m_battleManager, NULL, p_hud->m_racer);
+		place = GetBattleRacerPlace(g_gameController.m_battleManager, NULL, m_racer);
 	}
 	else {
-		place = p_hud->m_progress->m_place;
+		place = m_progress->m_place;
 	}
-	SetRaceHudSpriteTexture(p_hud->m_sprites[13], &GetRaceHudRecords()->m_records[30 + place]);
-	p_hud->m_sprites[13]->SetVisible(1);
-	p_hud->m_texts[11]->InitializeTextByIndex(GetRaceHudPlaceStringIndex(p_hud, NULL, place), 8, 0.0f);
+	SetRaceHudSpriteTexture(m_sprites[13], &GetRaceHudRecords()->m_records[30 + place]);
+	m_sprites[13]->SetVisible(1);
+	m_texts[11]->InitializeTextByIndex(GetRaceHudPlaceStringIndex(place), 8, 0.0f);
 }
 
 // The speedometer: the racer's speed in miles per hour, updated once it has
 // changed for 0.15 seconds, as three digits (sprites 10..12).
 // STUB: LEGORACERS2 0x00430f60
-void __fastcall UpdateRaceHudSpeed(RaceHud* p_hud, void*)
+void RaceHud::UpdateRaceHudSpeed()
 {
-	RaceRacer* racer = p_hud->m_racer;
+	RaceRacer* racer = m_racer;
 	const Vector3* velocity = (const Vector3*) ((LegoU8*) racer->m_mobile + 0x118);
 	LegoFloat speed = (LegoFloat) sqrt(velocity->m_x * velocity->m_x + velocity->m_y * velocity->m_y + velocity->m_z * velocity->m_z) * 2.23741460f;
-	if (speed < p_hud->m_shownSpeed || speed > p_hud->m_shownSpeed) {
-		p_hud->m_speedHoldTime = g_currentSimulationStep + p_hud->m_speedHoldTime;
+	if (speed < m_shownSpeed || speed > m_shownSpeed) {
+		m_speedHoldTime = g_currentSimulationStep + m_speedHoldTime;
 	}
 	else {
-		*(LegoU32*) &p_hud->m_speedHoldTime = 0;
+		*(LegoU32*) &m_speedHoldTime = 0;
 	}
-	if (p_hud->m_speedHoldTime > 0.15f) {
-		p_hud->m_shownSpeed = speed;
-		*(LegoU32*) &p_hud->m_speedHoldTime = 0;
+	if (m_speedHoldTime > 0.15f) {
+		m_shownSpeed = speed;
+		*(LegoU32*) &m_speedHoldTime = 0;
 	}
-	LegoS32 value = racer->m_action < 4 ? RoundRaceHudValue(p_hud->m_shownSpeed) : 0;
+	LegoS32 value = racer->m_action < 4 ? RoundRaceHudValue(m_shownSpeed) : 0;
 	ControllerEventRecordTable* records = GetRaceHudRecords();
 	for (LegoS32 digit = 2; digit >= 0; --digit) {
-		GlobalOverlaySprite* sprite = p_hud->m_sprites[10 + digit];
+		GlobalOverlaySprite* sprite = m_sprites[10 + digit];
 		SetRaceHudSpriteTexture(sprite, &records->m_records[30 + value % 10]);
 		sprite->SetVisible(1);
 		value = value / 10;
@@ -2021,38 +2014,38 @@ void __fastcall UpdateRaceHudArrow(RaceHud* p_hud, void*, LegoFloat p_elapsed)
 // which the bar follows at one unit per second; sprite 8 is the empty rest of
 // the partly filled cell.
 // STUB: LEGORACERS2 0x00431f10
-void __fastcall UpdateRaceHudPowerBar(RaceHud* p_hud, void*, LegoFloat p_elapsed)
+void RaceHud::UpdateRaceHudPowerBar(LegoFloat p_elapsed)
 {
 	if (GetGameControllerSession()->m_mode == 5) {
 		return;
 	}
-	LegoFloat target = *(LegoFloat*) ((LegoU8*) p_hud->m_racer + 0x190);
-	if (target > p_hud->m_power) {
-		p_hud->m_power = 1.0f * p_elapsed + p_hud->m_power;
-		if (p_hud->m_power > target) {
-			p_hud->m_power = target;
+	LegoFloat target = *(LegoFloat*) ((LegoU8*) m_racer + 0x190);
+	if (target > m_power) {
+		m_power = 1.0f * p_elapsed + m_power;
+		if (m_power > target) {
+			m_power = target;
 		}
 	}
-	else if (target < p_hud->m_power) {
-		p_hud->m_power = p_hud->m_power - 1.0f * p_elapsed;
-		if (p_hud->m_power < target) {
-			p_hud->m_power = target;
+	else if (target < m_power) {
+		m_power = m_power - 1.0f * p_elapsed;
+		if (m_power < target) {
+			m_power = target;
 		}
 	}
-	LegoFloat remaining = p_hud->m_power;
-	const LegoFloat* origin = GetRaceHudPosition(p_hud, 6);
+	LegoFloat remaining = m_power;
+	const LegoFloat* origin = GetRaceHudPosition(this, 6);
 	LegoFloat position[2];
 	position[0] = origin[0];
 	position[1] = origin[1];
-	const LegoFloat* cell = GetRaceHudPosition(p_hud, 7);
+	const LegoFloat* cell = GetRaceHudPosition(this, 7);
 	LegoFloat size[2];
 	size[0] = cell[0] * 0.2f;
 	size[1] = cell[1];
-	GlobalOverlaySprite* rest = p_hud->m_sprites[8];
+	GlobalOverlaySprite* rest = m_sprites[8];
 	rest->SetVisible(0);
 	ControllerEventRecordTable* records = GetRaceHudRecords();
 	for (LegoS32 index = 0; index < 5; ++index) {
-		GlobalOverlaySprite* sprite = p_hud->m_sprites[3 + index];
+		GlobalOverlaySprite* sprite = m_sprites[3 + index];
 		if (!(remaining < 0.2f)) {
 			sprite->SetSize(size);
 			SetRaceHudSpriteTexture(sprite, &records->m_records[22 + index]);
@@ -2091,7 +2084,7 @@ void __fastcall UpdateRaceHudPowerBar(RaceHud* p_hud, void*, LegoFloat p_elapsed
 
 // Story mode: the gold bricks found, "n/35" (text 16).
 // STUB: LEGORACERS2 0x004321f0
-void __fastcall UpdateRaceHudBrickCount(RaceHud* p_hud, void*)
+void RaceHud::UpdateRaceHudBrickCount()
 {
 	if (GetGameControllerSession()->m_unk0x04 == 0) {
 		return;
@@ -2103,7 +2096,7 @@ void __fastcall UpdateRaceHudBrickCount(RaceHud* p_hud, void*)
 	LegoU32 found = CountFoyerTrackAndBonusProgress(progress, NULL);
 	CharBuffer24 text;
 	sprintf(text.m_data, "%d/%d", found, 0x23);
-	p_hud->m_texts[16]->InitializeNarrowText(text.m_data, 0xc, 0.0f);
+	m_texts[16]->InitializeNarrowText(text.m_data, 0xc, 0.0f);
 }
 
 static inline LegoU32& GetRaceHudWeaponField(GameObject* p_weapon, LegoU32 p_offset)
@@ -2128,10 +2121,10 @@ LegoFloat __fastcall GetRaceHudWeaponFlashInterval(RaceHud*, void*, GameObject* 
 }
 
 // STUB: LEGORACERS2 0x004322a0
-LegoFloat __fastcall GetRaceHudWeaponFlashPeriod(RaceHud* p_hud, void*, GameObject* p_weapon)
+LegoFloat RaceHud::GetRaceHudWeaponFlashPeriod(GameObject* p_weapon)
 {
 	LegoFloat period = 0.3f + 0.3f;
-	LegoFloat interval = GetRaceHudWeaponFlashInterval(p_hud, NULL, p_weapon);
+	LegoFloat interval = GetRaceHudWeaponFlashInterval(this, NULL, p_weapon);
 	LegoFloat count = (LegoFloat) RoundRaceHudValue(1.0f / period * interval);
 	if (count < 1e-05f) {
 		return 0.0f;
@@ -2238,7 +2231,7 @@ void __fastcall UpdateRaceHudWeapon(RaceHud* p_hud, void*, LegoFloat p_elapsed)
 			p_hud->m_weaponFlashCount = 0;
 			*(LegoU32*) &p_hud->m_weaponFlashTime = 0;
 			p_hud->m_weaponFlashInterval = GetRaceHudWeaponFlashInterval(p_hud, NULL, weapon);
-			p_hud->m_weaponFlashPeriod = GetRaceHudWeaponFlashPeriod(p_hud, NULL, weapon);
+			p_hud->m_weaponFlashPeriod = p_hud->GetRaceHudWeaponFlashPeriod(weapon);
 			if (p_hud->m_weaponFlashPeriod > 0.0f) {
 				p_hud->m_weaponFlashRate = 1.0f / p_hud->m_weaponFlashPeriod;
 			}
@@ -2420,7 +2413,7 @@ void __fastcall UpdateRaceHudTarget(RaceHud* p_hud, void*)
 			if (place >= 1 && place <= 8) {
 				LegoChar number[16];
 				sprintf(number, ": %d", place);
-				LegoS32 suffix = GetRaceHudPlaceStringIndex(p_hud, NULL, place);
+				LegoS32 suffix = p_hud->GetRaceHudPlaceStringIndex(place);
 				GlobalOverlayRecord* text = p_hud->m_texts[15];
 				text->SetFont(GetRaceHudFont());
 				text->SetList(4);
@@ -2474,7 +2467,7 @@ LegoU32 __fastcall ProjectRaceHudPoint(RaceHud* p_hud, void*, GameObject* p_obje
 
 // The suffix string of a place ("st", "nd", "rd", "th").
 // STUB: LEGORACERS2 0x00432e00
-LegoS32 __fastcall GetRaceHudPlaceStringIndex(RaceHud*, void*, LegoS32 p_place)
+LegoS32 RaceHud::GetRaceHudPlaceStringIndex(LegoS32 p_place)
 {
 	if (p_place > 3) {
 		return 0x27;

@@ -232,7 +232,7 @@ void MenuCharacterPreviewSelector::InitializeLighting()
 {
 	SecondaryManager* manager = (SecondaryManager*) g_gameController.m_secondaryManager;
 	if (m_ambientLease == -1) {
-		m_ambientLease = AcquireMenuPreviewAmbient(manager, NULL, &m_ambient);
+		m_ambientLease = manager->AcquireMenuPreviewAmbient(&m_ambient);
 	}
 	for (LegoS32 index = 0; index < 2; ++index) {
 		if (m_lightLeases[index] == -1) {
@@ -263,12 +263,12 @@ void MenuCharacterPreviewSelector::ReleaseLighting()
 {
 	SecondaryManager* manager = (SecondaryManager*) g_gameController.m_secondaryManager;
 	if (m_ambientLease != -1) {
-		ReleaseMenuPreviewAmbient(manager, NULL, &m_ambient, m_ambientLease);
+		manager->ReleaseMenuPreviewAmbient(&m_ambient, m_ambientLease);
 		m_ambientLease = -1;
 	}
 	for (LegoS32 index = 0; index < 2; ++index) {
 		if (m_lightLeases[index] != -1) {
-			ReleaseMenuPreviewLight(manager, NULL, &m_lights[index], m_lightLeases[index]);
+			manager->ReleaseMenuPreviewLight(&m_lights[index], m_lightLeases[index]);
 			m_lightLeases[index] = -1;
 		}
 	}

@@ -141,7 +141,7 @@ void __fastcall InitializeSkyBox(GameObject* p_object, void*)
 	LegoFloat maxZ = 0.0f;
 	LegoFloat maxY = 0.0f;
 	LegoFloat maxX = 0.0f;
-	InitializeGameObjectModelBinding((GameObjectModelBinding*) skyBox->m_unk0x48, NULL);
+	((GameObjectModelBinding*) skyBox->m_unk0x48)->InitializeGameObjectModelBinding();
 	skyBox->Initialize();
 	ModelResource* model = (ModelResource*) ((GameObjectModelBinding*) skyBox->m_unk0x48)->m_model;
 

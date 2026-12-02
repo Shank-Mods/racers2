@@ -14,13 +14,13 @@ void SecondaryManager::ReleasePreviewCharacter(void** p_output, LegoS32)
 }
 
 // FUNCTION: LEGORACERS2 0x00429320
-void __fastcall ReleaseMenuPreviewLight(SecondaryManager* p_manager, void*, void** p_output, LegoS32 p_key)
+void SecondaryManager::ReleaseMenuPreviewLight(void** p_output, LegoS32 p_key)
 {
 	for (LegoS32 index = 0; index < 3; ++index) {
-		if (p_manager->m_moreResourceIds[index] == p_key) {
-			p_manager->m_moreResourceIds[index] = -1;
+		if (m_moreResourceIds[index] == p_key) {
+			m_moreResourceIds[index] = -1;
 			*p_output = NULL;
-			((GameDirectionalLight*) p_manager->m_moreResourcePointers[index])->m_properties.SetEnabled(0);
+			((GameDirectionalLight*) m_moreResourcePointers[index])->m_properties.SetEnabled(0);
 			return;
 		}
 	}

@@ -1373,8 +1373,6 @@ void __fastcall UpdateSandyTaxiEmpty(SandyBonusGame*, void*, LegoFloat);
 void __fastcall UpdateSandyTaxiCarrying(SandyBonusGame*, void*, LegoFloat);
 void __fastcall UpdateSandyPickupScene(SandyBonusGame*, void*, LegoFloat);
 void __fastcall UpdateSandyDropOffScene(SandyBonusGame*, void*, LegoFloat);
-void __fastcall StandSandyPassengerUp(SandyBonusGame*, void*);
-void __fastcall EjectSandyPassenger(SandyBonusGame*, void*);
 
 // Slot +0x7c (Sandy): the target marker blinks twice a second; the clock
 // and its end as in the base game; then the taxi's state. The clock stops
@@ -1434,7 +1432,7 @@ void __fastcall UpdateSandyTaxiEmpty(SandyBonusGame* p_sandy, void*, LegoFloat p
 	if (p_sandy->m_ejectTimer > 0.0f) {
 		p_sandy->m_ejectTimer = p_sandy->m_ejectTimer - p_elapsed;
 		if (p_sandy->m_ejectTimer < 0.0f) {
-			StandSandyPassengerUp(p_sandy, NULL);
+			p_sandy->StandSandyPassengerUp();
 			p_sandy->m_passengerStates[p_sandy->m_passenger] = 1;
 		}
 		return;
@@ -1551,7 +1549,7 @@ void __fastcall UpdateSandyDropOffScene(SandyBonusGame* p_sandy, void*, LegoFloa
 					4.0f,
 					0
 				);
-				StandSandyPassengerUp(p_sandy, NULL);
+				p_sandy->StandSandyPassengerUp();
 				p_sandy->PlacePassengerAtTarget();
 				FreezeRacer(p_sandy->m_racer, 1);
 				p_sandy->m_sceneStep = 1;
@@ -1676,9 +1674,9 @@ void SandyBonusGame::PlayPassengerRide()
 // The passenger is a walking character again: back in collisions, idle.
 // PS2 SandyBonusGame::MakeThePassengerStandUpAgain.
 // STUB: LEGORACERS2 0x00499140
-void __fastcall StandSandyPassengerUp(SandyBonusGame* p_sandy, void*)
+void SandyBonusGame::StandSandyPassengerUp()
 {
-	GameAnimatedObject* passenger = (GameAnimatedObject*) p_sandy->m_pickups[p_sandy->m_passenger];
+	GameAnimatedObject* passenger = (GameAnimatedObject*) m_pickups[m_passenger];
 	PhysicalLifecycleState* state = GetObjectLifecycle(passenger);
 	*(LegoU32*) ((LegoU8*) passenger + 0x2e8) = 1;
 	LegoU32 active = 1;
@@ -1734,9 +1732,9 @@ void SandyBonusGame::FinishDelivery()
 // The passenger is thrown out of the taxi: back in collisions, placed two
 // units along the car's up axis and launched upwards, in the air animation.
 // STUB: LEGORACERS2 0x004992e0
-void __fastcall EjectSandyPassenger(SandyBonusGame* p_sandy, void*)
+void SandyBonusGame::EjectSandyPassenger()
 {
-	GameAnimatedObject* passenger = (GameAnimatedObject*) p_sandy->m_pickups[p_sandy->m_passenger];
+	GameAnimatedObject* passenger = (GameAnimatedObject*) m_pickups[m_passenger];
 	FoyerAnimationControllerView* animation = passenger->m_animation;
 	AttachCollisionProxy(passenger->m_transform.m_collisionProxy);
 	if ((passenger->m_flags & 2) != 0) {
@@ -1745,7 +1743,7 @@ void __fastcall EjectSandyPassenger(SandyBonusGame* p_sandy, void*)
 	PhysicalLifecycleState* state = GetObjectLifecycle(passenger);
 	*(LegoU32*) ((LegoU8*) passenger + 0x2e8) = 1;
 	state->m_base.m_stateFlags &= ~1;
-	PhysicalLifecycleState* carState = GetObjectLifecycle(p_sandy->m_racer->m_car);
+	PhysicalLifecycleState* carState = GetObjectLifecycle(m_racer->m_car);
 	const Matrix3* rotation = DecompThiscall(&carState->GetTransformDispatch()->m_rotation, carState);
 	Vector3 up;
 	up.m_x = rotation->m_values[0][1];
@@ -1771,13 +1769,13 @@ void __fastcall EjectSandyPassenger(SandyBonusGame* p_sandy, void*)
 
 // Slot +0x6c (Sandy): a racer hit the taxi; a riding passenger is thrown
 // out and stands up again 3 s later.
-// STUB: LEGORACERS2 0x00499410
+// FUNCTION: LEGORACERS2 0x00499410
 void __fastcall HitSandyTaxi(BonusGameManager* p_manager, void*)
 {
 	SandyBonusGame* sandy = (SandyBonusGame*) p_manager;
 	if (sandy->m_taxiState == SandyBonusGame::e_taxiCarrying) {
 		PlayBonusSound(sandy->m_guardSound);
-		EjectSandyPassenger(sandy, NULL);
+		sandy->EjectSandyPassenger();
 		sandy->m_ejectTimer = 3.0f;
 		sandy->m_taxiState = SandyBonusGame::e_taxiEmpty;
 		sandy->m_carried = 0;

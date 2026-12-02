@@ -6,6 +6,7 @@
 #include <string.h>
 
 struct CollisionTriangleTree {
+	void CollectCollisionSegmentTriangles(const Vector3*, const Vector3*, CollisionQueryResult*);
 	const LegoU16* m_words;
 	LegoU32 m_unk0x04;
 	const CollisionTriangleRecord* m_records;
@@ -656,13 +657,6 @@ void CollisionTreeQueue::AdvanceWrite()
 	m_write = &m_entries[m_writeCount & 0xff];
 }
 
-static void __fastcall CollectCollisionSegmentTriangles(
-	CollisionTriangleTree*,
-	void*,
-	const Vector3*,
-	const Vector3*,
-	CollisionQueryResult*
-);
 
 // Walks a tree split on all three axes from its centre, keeping the
 // children the box reaches. Always true.
@@ -825,7 +819,7 @@ static LegoBool32 __fastcall IntersectCollisionTreeSegment(
 	CollisionQueryResult* p_result
 )
 {
-	CollectCollisionSegmentTriangles(p_tree, NULL, p_start, p_delta, p_result);
+	p_tree->CollectCollisionSegmentTriangles(p_start, p_delta, p_result);
 	return TestIndexedCollisionTriangles(
 		(const CollisionTriangleRecordBase*) &p_tree->m_records,
 		NULL,
@@ -880,9 +874,7 @@ static LegoBool32 __cdecl IntersectSegmentBounds(
 static void __fastcall GetCollisionChildHalfExtent(CollisionTriangleTree*, void*, LegoFloat, Vector3*);
 
 // STUB: LEGORACERS2 0x0050b090
-static void __fastcall CollectCollisionSegmentTriangles(
-	CollisionTriangleTree* p_tree,
-	void*,
+void CollisionTriangleTree::CollectCollisionSegmentTriangles(
 	const Vector3* p_start,
 	const Vector3* p_delta,
 	CollisionQueryResult* p_result
@@ -892,8 +884,8 @@ static void __fastcall CollectCollisionSegmentTriangles(
 	candidates.m_count = 0;
 	candidates.m_firstNodeIndex = 0xffff;
 	LegoFloat distance = p_result->m_penetration;
-	if (p_tree->m_words[0] == 0) {
-		candidates.AddRange(p_tree->m_words + 2, p_tree->m_words[1]);
+	if (m_words[0] == 0) {
+		candidates.AddRange(m_words + 2, m_words[1]);
 		return;
 	}
 	CollisionTreeQueue& queue = g_collisionTreeQueue;
@@ -901,11 +893,11 @@ static void __fastcall CollectCollisionSegmentTriangles(
 	queue.m_read = queue.m_write = queue.m_entries;
 	queue.m_entries[0].m_wordIndex = 0;
 	queue.m_entries[0].m_scale = 1;
-	queue.m_entries[0].m_center = p_tree->m_center;
+	queue.m_entries[0].m_center = m_center;
 	queue.AdvanceWrite();
 	while (queue.m_readCount != queue.m_writeCount) {
 		CollisionTreeQueueEntry* current = queue.m_read;
-		const LegoU16* words = p_tree->m_words + current->m_wordIndex;
+		const LegoU16* words = m_words + current->m_wordIndex;
 		if (*words == 0) {
 			LegoS32 count = words[1];
 			if (candidates.m_count + count > candidates.m_capacity) {
@@ -931,15 +923,15 @@ static void __fastcall CollectCollisionSegmentTriangles(
 			Vector3 halfExtent;
 			// The original helper leaves unsplit components untouched. This
 			// remains unresolved; retain its writes rather than invent defaults.
-			GetCollisionChildHalfExtent(p_tree, NULL, scale, &halfExtent);
+			GetCollisionChildHalfExtent(this, NULL, scale, &halfExtent);
 			const LegoU16* child = words + 1;
-			for (LegoS32 i = 0; i < p_tree->m_childCount; ++i) {
+			for (LegoS32 i = 0; i < m_childCount; ++i) {
 				if (((1u << i) & *words) != 0) {
 					CollisionTreeQueueEntry* output = queue.m_write;
 					output->m_center = current->m_center;
-					output->m_center.m_x += scale * p_tree->m_childOffsets[i].m_x;
-					output->m_center.m_y += scale * p_tree->m_childOffsets[i].m_y;
-					output->m_center.m_z += scale * p_tree->m_childOffsets[i].m_z;
+					output->m_center.m_x += scale * m_childOffsets[i].m_x;
+					output->m_center.m_y += scale * m_childOffsets[i].m_y;
+					output->m_center.m_z += scale * m_childOffsets[i].m_z;
 					if (IntersectSegmentBounds(p_start, p_delta, &distance, &output->m_center, &halfExtent)) {
 						output->m_scale = (LegoU16) ((LegoU32) current->m_scale << 1);
 						output->m_wordIndex = (LegoU16) (*child + current->m_wordIndex);

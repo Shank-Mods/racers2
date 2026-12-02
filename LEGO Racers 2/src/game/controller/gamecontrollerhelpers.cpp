@@ -38,10 +38,8 @@ void __fastcall InitializeControllerSelectionProgress(void*, void*, LegoU32);   
 void __fastcall UpdateControllerSelectionProgress(void*, void*, LegoU32);                         // 4339e0
 void __fastcall SetControllerSelectionProgressValue(void*, void*, LegoFloat);                     // 502a10
 void __fastcall LoadControllerSceneResources(GameController*, void*, LegoU32);                    // 40a170
-void __fastcall CreateControllerCameras(GameController*, void*);                                  // 4092d0
 void __fastcall CreateInGameManagers(GameController*, void*, LegoFloat, LegoFloat);               // 408bf0
 void* __cdecl GetControllerTaskManager();                                                         // 45ba20
-void* __fastcall BuildControllerModeTemplate(GameController*, void*, LegoS32);                    // 408910
 void __fastcall ResetActiveTextBoxManager(GameObject*, void*);                                    // 439030
 void __fastcall ClearTextBoxManagerResources(GameObject*, void*);                                 // 438540
 void __cdecl ResetControllerInputState();                                                         // 47e3b0
@@ -148,7 +146,7 @@ void __fastcall PrepareControllerSelection(GameController* p_controller, void*)
 	LoadControllerSceneResources(p_controller, NULL, 0);
 	SetControllerSelectionProgressValue(selectionProgress, NULL, 0.05f);
 	UpdateControllerSelectionProgress(selectionProgress, NULL, 0);
-	CreateControllerCameras(p_controller, NULL);
+	p_controller->CreateControllerCameras();
 	SetControllerSelectionProgressValue(selectionProgress, NULL, 0.06f);
 	UpdateControllerSelectionProgress(selectionProgress, NULL, 0);
 	CreateInGameManagers(p_controller, NULL, 0.06f, 0.2f);
@@ -161,7 +159,7 @@ void __fastcall PrepareControllerSelection(GameController* p_controller, void*)
 	void* modeMenu = NULL;
 	if (storage != NULL) {
 		void* modeTemplate =
-			BuildControllerModeTemplate(p_controller, NULL, GetGameControllerSession()->m_selectedMode);
+			p_controller->BuildControllerModeTemplate(GetGameControllerSession()->m_selectedMode);
 		modeMenu = new (storage) LegoWorld((const CharBuffer128*) modeTemplate);
 	}
 	p_controller->m_unk0xdc = (LegoU32) modeMenu;

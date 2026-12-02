@@ -140,12 +140,12 @@ static const RendererVertexBufferDispatch* VertexDispatch(RendererVertexBuffer* 
 // one row pair, back along the next, with a repeated index at each turn.
 // Also used by the water course (watercourse.cpp).
 // STUB: LEGORACERS2 0x004bdf80
-void __fastcall FillGridStripIndices(RendererIndexBuffer* p_buffer, void*, LegoS32 p_columns, LegoS32 p_rows)
+void RendererIndexBuffer::FillGridStripIndices(LegoS32 p_columns, LegoS32 p_rows)
 {
 	LegoS32 needed = (p_columns * 2 + 1) * (p_rows - 1);
-	LegoU16* write = (LegoU16*) p_buffer->m_data;
-	if ((p_buffer->m_writtenEnd - p_buffer->m_data) / 2 < needed) {
-		p_buffer->m_writtenEnd = p_buffer->m_data + needed * 2;
+	LegoU16* write = (LegoU16*) m_data;
+	if ((m_writtenEnd - m_data) / 2 < needed) {
+		m_writtenEnd = m_data + needed * 2;
 	}
 	LegoU16 top = 0;
 	LegoU16 bottom = (LegoU16) p_columns;
@@ -266,7 +266,7 @@ void __fastcall InitializeWaterSheet(GameObject* p_object, void*)
 			RendererDispatch()->m_createIndexBuffer(g_displayRenderer, NULL, 1, water->m_indexCounts[level]);
 		water->m_indexBuffers[level] = indices;
 		if (indices != NULL && indices->Lock(0, 0, 1) == 1) {
-			FillGridStripIndices(indices, NULL, water->m_data.m_columns >> level, ((water->m_data.m_rows - 1) >> level) + 1);
+			indices->FillGridStripIndices(water->m_data.m_columns >> level, ((water->m_data.m_rows - 1) >> level) + 1);
 			indices->Unlock(1, 1);
 		}
 	}

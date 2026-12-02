@@ -1158,7 +1158,7 @@ LegoBool32 CarAIObject::SwerveAroundTarget()
 	}
 	Vector3 targetPosition = *GetBodyPosition(m_target);
 	LegoFloat offset =
-		GetAIObjectPathOffset(this, NULL, &targetPosition, m_target->m_base.m_owner->m_unk0x50);
+		GetAIObjectPathOffset(&targetPosition, m_target->m_base.m_owner->m_unk0x50);
 	if (offset > 1.0f) {
 		return FALSE;
 	}
@@ -1245,12 +1245,7 @@ LegoBool32 CarAIObject::OvertakeTarget()
 	}
 
 	Vector3 targetPosition = *GetBodyPosition(m_target);
-	LegoFloat offset = GetAIObjectPathOffset(
-		this,
-		NULL,
-		&targetPosition,
-		GetOwnerCollisionRadius(m_target->m_base.m_owner)
-	);
+	LegoFloat offset = GetAIObjectPathOffset(&targetPosition, GetOwnerCollisionRadius(m_target->m_base.m_owner));
 	m_velocityDirection = GetObjectBody(m_mobile)->m_linearVelocity;
 	Vector3 velocity = GetObjectBody(m_mobile)->m_linearVelocity;
 	if (LengthSquared(&velocity) > 0.001f) {
@@ -1337,12 +1332,7 @@ LegoBool32 CarAIObject::PassTarget()
 	}
 
 	Vector3 targetPosition = *GetBodyPosition(m_target);
-	LegoFloat offset = GetAIObjectPathOffset(
-		this,
-		NULL,
-		&targetPosition,
-		GetOwnerCollisionRadius(m_target->m_base.m_owner)
-	);
+	LegoFloat offset = GetAIObjectPathOffset(&targetPosition, GetOwnerCollisionRadius(m_target->m_base.m_owner));
 	if (offset <= 1.0f && offset < 0.8f) {
 		return FALSE;
 	}

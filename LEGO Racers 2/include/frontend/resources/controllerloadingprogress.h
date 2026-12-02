@@ -8,6 +8,7 @@
 
 struct GlobalOverlaySprite;
 struct ControllerLoadingProgress {
+	void UpdateControllerLoadingSprites();
 	LegoU32 m_active;
 	LegoS32 m_mode;
 	LegoFloat m_progress;
@@ -30,7 +31,6 @@ void __fastcall UpdateControllerSelectionProgress(void*, void*, LegoU32);
 void __fastcall SetControllerSelectionProgressValue(void*, void*, LegoFloat);
 void __fastcall AdvanceControllerLoadingEqualizer(ControllerLoadingProgress*, void*, LegoFloat);
 void __fastcall CreateControllerLoadingSprites(ControllerLoadingProgress*, void*);
-void __fastcall UpdateControllerLoadingSprites(ControllerLoadingProgress*, void*);
 void __fastcall UpdateControllerLoadingEqualizerBar(ControllerLoadingProgress*, void*, LegoS32, LegoFloat);
 
 struct ControllerLoadingTuning {

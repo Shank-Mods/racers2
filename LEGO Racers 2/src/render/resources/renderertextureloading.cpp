@@ -171,9 +171,7 @@ void __fastcall ResampleBitmapImage(DisplayRenderer*, void*, const BitmapImage* 
 }
 
 // STUB: LEGORACERS2 0x004d92a0
-LegoBool32 __fastcall UploadBitmapMipChain(
-	DisplayRenderer* p_renderer,
-	void*,
+LegoBool32 DisplayRenderer::UploadBitmapMipChain(
 	RendererTextureRecord* p_record,
 	BitmapImage* p_image,
 	LegoU32 p_cubeFace
@@ -210,7 +208,7 @@ LegoBool32 __fastcall UploadBitmapMipChain(
 			}
 			const LegoU32 bytes = (LegoU32) GetMipByteCount(&source, source.m_bitsPerPixel >> 3);
 			source.m_pixels = (LegoU8*) GetMemoryHeap()->AllocateFromEnd(bytes, "Temporary scaled bitmap");
-			ResampleBitmapImage(p_renderer, NULL, p_image, &source);
+			ResampleBitmapImage(this, NULL, p_image, &source);
 		}
 	}
 
@@ -222,14 +220,14 @@ LegoBool32 __fastcall UploadBitmapMipChain(
 			((IDirect3DCubeTexture8*) p_record->m_primaryTexture)
 				->GetCubeMapSurface((D3DCUBEMAP_FACES) face, level, &surface);
 			D3DLOCKED_RECT locked;
-			if (LockTextureSurface(p_renderer, NULL, surface, &locked)) {
-				p_renderer->CopyBitmapMipToLockedSurface(
+			if (LockTextureSurface(this, NULL, surface, &locked)) {
+				CopyBitmapMipToLockedSurface(
 					sourceLevel + level,
 					&source,
-					p_renderer->m_selectedTextureFormats[(p_record->m_flags0x9c >> 6) & 0xffff],
+					m_selectedTextureFormats[(p_record->m_flags0x9c >> 6) & 0xffff],
 					&locked
 				);
-				UnlockTextureSurface(p_renderer, NULL, surface);
+				UnlockTextureSurface(this, NULL, surface);
 			}
 			surface->Release();
 		}
@@ -239,14 +237,14 @@ LegoBool32 __fastcall UploadBitmapMipChain(
 			IDirect3DSurface8* surface;
 			((IDirect3DTexture8*) p_record->m_primaryTexture)->GetSurfaceLevel(level, &surface);
 			D3DLOCKED_RECT locked;
-			if (LockTextureSurface(p_renderer, NULL, surface, &locked)) {
-				p_renderer->CopyBitmapMipToLockedSurface(
+			if (LockTextureSurface(this, NULL, surface, &locked)) {
+				CopyBitmapMipToLockedSurface(
 					sourceLevel + level,
 					&source,
-					p_renderer->m_selectedTextureFormats[(p_record->m_flags0x9c >> 6) & 0xffff],
+					m_selectedTextureFormats[(p_record->m_flags0x9c >> 6) & 0xffff],
 					&locked
 				);
-				UnlockTextureSurface(p_renderer, NULL, surface);
+				UnlockTextureSurface(this, NULL, surface);
 			}
 			surface->Release();
 		}
@@ -306,7 +304,7 @@ LegoBool32 DisplayRenderer::LoadTextureImage(
 		CreateSecondaryTexture(record);
 	}
 	PrepareBitmapForTexture(p_image);
-	if (!UploadBitmapMipChain(this, NULL, record, p_image, 0)) {
+	if (!UploadBitmapMipChain(record, p_image, 0)) {
 		return FALSE;
 	}
 	record->UpdateGpuTexture();
@@ -364,7 +362,7 @@ LegoBool32 DisplayRenderer::LoadCubeTextureFace(
 		}
 	}
 	PrepareBitmapForTexture(p_image);
-	if (!UploadBitmapMipChain(this, NULL, record, p_image, (LegoU32) p_faceIndex)) {
+	if (!UploadBitmapMipChain(record, p_image, (LegoU32) p_faceIndex)) {
 		return FALSE;
 	}
 	record->UpdateGpuTexture();

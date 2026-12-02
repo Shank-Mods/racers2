@@ -165,25 +165,20 @@ LegoU8* CollisionCompoundTriangles::Relocate(LegoU8* p_cursor)
 }
 
 // STUB: LEGORACERS2 0x004fa9e0
-void __fastcall RemapCollisionTriangleVertices(
-	CollisionTriangleRecord* p_triangle,
-	void*,
-	const LegoU8* p_newVertices,
-	const LegoU8* p_oldVertices
-)
+void CollisionTriangleRecord::RemapCollisionTriangleVertices(const LegoU8* p_newVertices, const LegoU8* p_oldVertices)
 {
 	for (LegoS32 index = 0; index < 3; ++index) {
-		LegoS32 displacement = (LegoS32) p_triangle->m_vertices[index] - (LegoS32) p_oldVertices;
+		LegoS32 displacement = (LegoS32) m_vertices[index] - (LegoS32) p_oldVertices;
 		LegoS32 vertex = displacement / 0x18;
-		p_triangle->m_vertices[index] = (const Vector3*) (p_newVertices + vertex * 0x18);
+		m_vertices[index] = (const Vector3*) (p_newVertices + vertex * 0x18);
 	}
 }
 
-// STUB: LEGORACERS2 0x004faa50
+// FUNCTION: LEGORACERS2 0x004faa50
 void CollisionTriangleMesh::RemapVertices(const LegoU8* p_oldVertices)
 {
 	for (LegoS32 index = 0; index < m_triangleCount; ++index) {
-		RemapCollisionTriangleVertices(&m_triangles[index], NULL, m_vertices, p_oldVertices);
+		m_triangles[index].RemapCollisionTriangleVertices(m_vertices, p_oldVertices);
 	}
 }
 

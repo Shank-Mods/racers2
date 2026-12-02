@@ -33,13 +33,13 @@ const CharBuffer128* BodypartManager::GetHeadModelPath(LegoS32 p_index, LegoU32 
 }
 
 // STUB: LEGORACERS2 0x0044d970
-void __fastcall LoadCharacterVisualHeadModels(BodypartManager* p_manager, void*)
+void BodypartManager::LoadCharacterVisualHeadModels()
 {
-	for (LegoS32 i = 0; i < p_manager->m_headModelCount; ++i) {
-		CharacterHeadResourceEntry* entry = (CharacterHeadResourceEntry*) p_manager->m_headModels + i;
+	for (LegoS32 i = 0; i < m_headModelCount; ++i) {
+		CharacterHeadResourceEntry* entry = (CharacterHeadResourceEntry*) m_headModels + i;
 		if ((entry->m_flags & 1) != 0) {
 			ModelResource* model = LoadModelResource(entry->m_path.m_data, 0, 1, 0);
-			entry = (CharacterHeadResourceEntry*) p_manager->m_headModels + i;
+			entry = (CharacterHeadResourceEntry*) m_headModels + i;
 			entry->m_model = model;
 			entry->m_flags |= 2;
 		}
@@ -107,7 +107,7 @@ void __fastcall SetBodypartTorsoTextureLoaded(
 void __fastcall InitializeSecondaryCharacterResources(void* p_object, void*)
 {
 	BodypartManager* manager = (BodypartManager*) p_object;
-	LoadCharacterVisualHeadModels(manager, NULL);
+	manager->LoadCharacterVisualHeadModels();
 	LegoS32 count = manager->m_torsoTextureCount;
 	LegoS32 i;
 	for (i = count - 9; i < count; ++i) {

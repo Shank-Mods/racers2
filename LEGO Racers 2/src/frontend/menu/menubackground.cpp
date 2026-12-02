@@ -114,7 +114,7 @@ void MenuBackground::Load()
 {
 	if (m_loaded == 0) {
 		m_loaded = 1;
-		LoadControllerBackgroundTextures((ControllerEventRecordTable*) g_gameController.m_unk0x90, NULL);
+		((ControllerEventRecordTable*) g_gameController.m_unk0x90)->LoadControllerBackgroundTextures();
 		LegoU32 parameters[21];
 		parameters[0] = parameters[1] = 0;
 		parameters[2] = parameters[3] = 0x3f000000;

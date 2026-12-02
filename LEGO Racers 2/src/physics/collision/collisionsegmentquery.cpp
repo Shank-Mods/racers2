@@ -55,7 +55,7 @@ LegoU32 CollisionSpatialIndex::QuerySegment(
 )
 {
 	CollisionQueryBounds bounds;
-	InitializeCollisionQueryBoundsFromEndpoints(&bounds, NULL, p_start, p_end);
+	bounds.InitializeCollisionQueryBoundsFromEndpoints(p_start, p_end);
 	Vector3 delta = *p_end;
 	delta.m_x -= p_start->m_x;
 	delta.m_y -= p_start->m_y;

@@ -87,7 +87,7 @@ void GameController::Initialize()
 			m_controllers[i] = g_inputControllerManager->FindOrCreateController((LegoU32) this, i, FALSE, TRUE);
 		}
 		InitializeGameControllerDefaults(this, NULL);
-		ResetGameControllerSession(this, NULL);
+		ResetGameControllerSession();
 		InitializeGameControllerPlayers();
 
 		void* storage = AllocateHeapMemory(0xd4);

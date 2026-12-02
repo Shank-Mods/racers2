@@ -31,6 +31,7 @@ struct CollisionBoxRecord {
 DECOMP_SIZE_ASSERT(CollisionBoxRecord, 0x3c);
 
 struct CollisionTriangleRecord {
+	void RemapCollisionTriangleVertices(const LegoU8* p_newVertices, const LegoU8* p_oldVertices);
 	const Vector3* m_vertices[3];
 	Vector3 m_normal;
 	LegoFloat m_planeDistance;

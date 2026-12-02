@@ -29,7 +29,7 @@ LegoS32 CountActiveGameCameras()
 }
 
 // STUB: LEGORACERS2 0x004ab220
-GameObject* __fastcall FindActiveGameCamera(GameManager*, void*, LegoS32 p_index)
+GameObject* GameManager::FindActiveGameCamera(LegoS32 p_index)
 {
 	LegoS32 count = 0;
 	for (LegoU32 index = 0; index < (LegoU32) g_gameObjectCount; ++index) {

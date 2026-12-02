@@ -239,7 +239,7 @@ void __fastcall BuildMenuManagerAction(MenuManager* p_menu, void*, LegoU32 p_act
 		g_gameControllerSession->m_unk0x04 = 0;
 		g_gameControllerSession->m_unk0x00 = -1;
 		g_gameControllerSession->m_mode = -1;
-		SetMenuActionInputMask(p_menu, NULL, 3);
+		p_menu->SetMenuActionInputMask(3);
 		break;
 	}
 	case 1: {
@@ -250,7 +250,7 @@ void __fastcall BuildMenuManagerAction(MenuManager* p_menu, void*, LegoU32 p_act
 		g_gameControllerSession->m_unk0x04 = 0;
 		g_gameControllerSession->m_unk0x00 = -1;
 		g_gameControllerSession->m_mode = -1;
-		SetMenuActionInputMask(p_menu, NULL, 3);
+		p_menu->SetMenuActionInputMask(3);
 		EnableSecondaryInactivityTimer(g_gameController.m_unk0xc8, NULL);
 		break;
 	}
@@ -273,7 +273,7 @@ void __fastcall BuildMenuManagerAction(MenuManager* p_menu, void*, LegoU32 p_act
 		g_gameControllerSession->m_unk0x00 = p_action == 2 ? 0 : (p_action == 0x13 ? 1 : 2);
 		g_gameControllerSession->m_mode = -1;
 		if (p_action != 0x15) {
-			SetMenuActionInputMask(p_menu, NULL, p_action == 2 ? 1 : 3);
+			p_menu->SetMenuActionInputMask(p_action == 2 ? 1 : 3);
 		}
 		break;
 	}
@@ -287,7 +287,7 @@ void __fastcall BuildMenuManagerAction(MenuManager* p_menu, void*, LegoU32 p_act
 		}
 		g_gameControllerSession->m_unk0x00 = -1;
 		g_gameControllerSession->m_mode = -1;
-		SetMenuActionInputMask(p_menu, NULL, 3);
+		p_menu->SetMenuActionInputMask(3);
 		break;
 	}
 	case 4:
@@ -352,7 +352,7 @@ void __fastcall BuildMenuManagerAction(MenuManager* p_menu, void*, LegoU32 p_act
 		}
 		else {
 			SetMenuActionText(p_menu, 8, 0xa8);
-			SetMenuActionInputMask(p_menu, NULL, 3);
+			p_menu->SetMenuActionInputMask(3);
 		}
 		break;
 	}
@@ -376,18 +376,7 @@ void __fastcall BuildMenuManagerAction(MenuManager* p_menu, void*, LegoU32 p_act
 			MenuRangeSlider* slider = (MenuRangeSlider*) p_menu->GetInactiveWidget(3);
 			if (slider != NULL) {
 				LegoS32 value = *(LegoS32*) ((LegoU8*) g_gameControllerSettings + 0x20c + setting * 4) - 1;
-				InitializeMenuRangeControl(
-					slider,
-					NULL,
-					setting,
-					position,
-					value * (setting == 2 ? 0.25f : 0.1111111119f),
-					setting == 2 ? 0.25f : 0.1111111119f,
-					NULL,
-					setting == 0 ? 0x398 : 0x20d,
-					setting == 0 ? 0x399 : 0x20f,
-					0.3f
-				);
+				slider->InitializeMenuRangeControl(setting, position, value * (setting == 2 ? 0.25f : 0.1111111119f), setting == 2 ? 0.25f : 0.1111111119f, NULL, setting == 0 ? 0x398 : 0x20d, setting == 0 ? 0x399 : 0x20f, 0.3f);
 			}
 			position[1] += 0.12f;
 		}
@@ -430,7 +419,7 @@ void __fastcall BuildMenuManagerAction(MenuManager* p_menu, void*, LegoU32 p_act
 				selected = count - 1;
 			}
 			LegoFloat step = 1.0f / (count - 1);
-			InitializeMenuRangeControl(slider, NULL, 3, position, selected * step, step, names, 0x20d, 0x20f, 0.3f);
+			slider->InitializeMenuRangeControl(3, position, selected * step, step, names, 0x20d, 0x20f, 0.3f);
 		}
 		else {
 			SetMenuActionText(p_menu, 8, -1);
@@ -542,7 +531,7 @@ void __fastcall BuildMenuManagerAction(MenuManager* p_menu, void*, LegoU32 p_act
 		SetMenuActionTextList(p_menu, text, 5);
 		g_gameControllerSession->m_unk0x00 = 2;
 		g_gameControllerSession->m_mode = -1;
-		SetMenuActionInputMask(p_menu, NULL, 1);
+		p_menu->SetMenuActionInputMask(1);
 		BeginMenuNetworkHostSetup(g_gameController.m_networkApp, NULL);
 		break;
 	}
@@ -1090,7 +1079,7 @@ void __fastcall BuildMenuManagerAction(MenuManager* p_menu, void*, LegoU32 p_act
 		}
 	}
 	MenuActionField<LegoS32>(p_menu, (p_menu->m_unk0x198 + 4) * 0x14) = selected;
-	HighlightMenuOption(p_menu, NULL, selected, 1);
+	p_menu->HighlightMenuOption(selected, 1);
 	ReadMenuActionCenter(p_menu, position);
 	position[1] += headerOffset;
 	MenuActionRecord(p_menu, 6)->SetScale(headerScale);
@@ -1158,10 +1147,10 @@ MenuWidgetBase* MenuManager::GetInactiveWidget(LegoU32 p_type)
 }
 
 // FUNCTION: LEGORACERS2 0x00422fd0
-void __fastcall SetMenuActionInputMask(MenuManager* p_menu, void*, LegoU32 p_mask)
+void MenuManager::SetMenuActionInputMask(LegoU32 p_mask)
 {
-	MenuActionField<LegoU32>(p_menu, 0x54 + p_menu->m_unk0x198 * 0x14) = p_mask;
-	p_menu->m_unk0x218 = p_mask;
+	MenuActionField<LegoU32>(this, 0x54 + m_unk0x198 * 0x14) = p_mask;
+	m_unk0x218 = p_mask;
 }
 
 // STUB: LEGORACERS2 0x00423060

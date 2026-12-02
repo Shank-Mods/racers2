@@ -48,7 +48,7 @@ void MenuManager::ReleaseResources(LegoU32 p_mode)
 // STUB: LEGORACERS2 0x0041c710
 void __fastcall CreateMenuManagerWidgets(MenuManager* p_manager, void*, LegoU32 p_mode)
 {
-	CreateCommonMenuWidgets(p_manager, NULL);
+	p_manager->CreateCommonMenuWidgets();
 	if (p_mode == 0) {
 		CreateFrontendMenuWidgets(p_manager, NULL);
 	}
@@ -60,5 +60,5 @@ void __fastcall DestroyMenuManagerWidgets(MenuManager* p_manager, void*, LegoU32
 	if (p_mode == 0) {
 		DestroyFrontendMenuWidgets(p_manager, NULL);
 	}
-	DestroyCommonMenuWidgets(p_manager, NULL);
+	p_manager->DestroyCommonMenuWidgets();
 }

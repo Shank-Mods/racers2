@@ -16,6 +16,13 @@ struct SecondaryManagerMediaState;
 // secondary manager (+0x70). Stages 0-3 pick the face, hat, torso and legs,
 // stage 4 asks for confirmation, stage 5 is the finished pose.
 struct SecondaryCharacterSelector {
+	void SetUpSecondaryCharacterLighting();
+	void SetUpSecondaryCharacterFigure();
+	void SetUpSecondaryCharacterCamera();
+	void ReleaseSecondaryCharacterPreview();
+	void ReleaseSecondaryCharacterLighting();
+	void ReleaseSecondaryCharacterCamera();
+	void InitializeSecondaryCharacterSelectorGrid();
 	LegoS32 m_state; // 0x00, the stage; -1 when closed
 	LegoS32 m_player;
 	BitmapFont* m_font;
