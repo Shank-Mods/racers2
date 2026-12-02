@@ -92,14 +92,6 @@ void __fastcall PushMenuManagerAction(MenuManager* p_manager, void*, LegoU32 p_a
 	*(LegoU32*) (manager + 0x21c) = 0;
 }
 
-void __fastcall PushMenuManagerMode(MenuManager* p_manager, void*, LegoU32 p_mode, LegoU32 p_selection)
-{
-	LegoU8* manager = (LegoU8*) p_manager;
-	*(LegoS32*) (manager + 0x19c) = -1;
-	*(LegoU32*) (manager + 0x1a4) = 0;
-	PushMenuManagerAction(p_manager, NULL, p_mode, p_selection, 1);
-}
-
 } // namespace
 
 // STUB: LEGORACERS2 0x004126e0

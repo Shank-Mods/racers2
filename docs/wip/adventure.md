@@ -48,10 +48,16 @@ Status file for the Adventure-mode effort; update with every commit.
   (`0x00480140`) passed the mobile and the spline to the spline linker in
   the wrong order, and `SetFoyerSceneActionParameters` (`0x004d7270`) set the
   target's flag bit 0 to the old bit XOR the result instead of the result.
-  Both fixed (7bb8806). The rerun did not reach the policeman: `/autodrive`
-  lost the fireman race three times in a row (the lose scene plays and the
-  island comes back with story 5, so losing works). Next run: same script,
-  longer (`--seconds 2400`), or steer better.
+  Both fixed (7bb8806). Confirmed in a 2400 s run: the policeman's scene
+  plays, his race loads and is won (story 6 -> 7). Losing also works (the
+  lose scene plays and the island comes back with the same step; the
+  fireman race was lost three times in one run).
+- Story 7 (all four challenges won): the arrow points at Sparky's jetty by
+  the airship (goal 68.7 59.7 -497.6). F8 + E plays a scene that asks a
+  yes/no question with NO preselected (helper-77, the yes/no box and
+  Sparky's subtitle). Answering NO (RETURN) ends the scene and the island
+  goes on. Next: answer YES (LEFT, RETURN) - key script
+  `tools/fork/keys/adventure-sandy-yes.keys` (about 3000 s).
 
 ## Fork test option `/warp` (not retail)
 
