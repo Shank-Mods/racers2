@@ -1729,18 +1729,15 @@ extern const LegoFloat g_raceHudArrowBobInFront;
 // STUB: LEGORACERS2 0x004310a0
 void RaceHud::UpdateRaceHudArrow(LegoFloat p_elapsed)
 {
-	GameControllerSession* session = GetGameControllerSession();
 	Matrix3 view;
 	Vector3 eye;
 	if ((GetRaceHudViewFlags() & 0x400) != 0) {
-		void* racerState = GetRaceHudObjectState(m_racer->m_mobile);
-		view = *GetRaceHudStateRotation(racerState);
-		eye = *GetRaceHudStatePosition(racerState);
+		view = *GetRaceHudStateRotation(GetRaceHudObjectState(m_racer->m_mobile));
+		eye = *GetRaceHudObjectPosition(m_racer->m_mobile);
 	}
 	else {
-		void* cameraState = GetRaceHudObjectState(m_camera);
-		view = *GetRaceHudStateRotation(cameraState);
-		eye = *GetRaceHudStatePosition(cameraState);
+		view = *GetRaceHudStateRotation(GetRaceHudObjectState(m_camera));
+		eye = *GetRaceHudObjectPosition(m_camera);
 	}
 
 	Vector3 direction;
@@ -1750,7 +1747,8 @@ void RaceHud::UpdateRaceHudArrow(LegoFloat p_elapsed)
 	Matrix3 targetRotation;
 	LegoFloat reach;
 	GameObject* arrow = m_arrow;
-	if (session->m_mode == 3) {
+	switch (GetGameControllerSession()->m_mode) {
+	case 3: {
 		RaceRacer* opponent = (RaceRacer*) FindBattleOpponent(g_gameController.m_battleManager, NULL, m_racer);
 		direction = *GetRaceHudObjectPosition(opponent->m_mobile);
 		const Vector3* own = GetRaceHudObjectPosition(m_racer->m_mobile);
@@ -1764,8 +1762,9 @@ void RaceHud::UpdateRaceHudArrow(LegoFloat p_elapsed)
 		targetRotation = *GetRaceHudStateRotation(GetRaceHudLifecycle(opponent->m_mobile));
 		LegoU8* model = *(LegoU8**) ((LegoU8*) opponent->m_mobile->m_unk0x48 + 8);
 		reach = *(LegoFloat*) (model + 8);
+		break;
 	}
-	else if (session->m_mode == 7) {
+	case 7: {
 		if (!GetCharacterRaceLookTarget(g_gameController.m_foyerManager, NULL, &targetPosition)) {
 			if ((arrow->m_flags & 8) == 0) {
 				arrow->m_flags |= 8;
@@ -1784,8 +1783,9 @@ void RaceHud::UpdateRaceHudArrow(LegoFloat p_elapsed)
 		if ((arrow->m_flags & 8) != 0) {
 			arrow->m_flags = (arrow->m_flags & ~8u) | 0x2000000;
 		}
+		break;
 	}
-	else {
+	default: {
 		direction = *m_progress->GetDirectionToNext();
 		distance = m_progress->m_nextDistance;
 		target = m_progress->m_nextCheckPoint;
@@ -1793,6 +1793,8 @@ void RaceHud::UpdateRaceHudArrow(LegoFloat p_elapsed)
 		targetRotation = *GetRaceHudStateRotation(GetRaceHudObjectState(checkPoint));
 		targetPosition = *(const Vector3*) ((LegoU8*) checkPoint + 0x168);
 		reach = *(LegoFloat*) ((LegoU8*) checkPoint + 0x174);
+		break;
+	}
 	}
 
 	LegoS32 mode;
@@ -1854,12 +1856,12 @@ void RaceHud::UpdateRaceHudArrow(LegoFloat p_elapsed)
 	if (m_arrowMode == 0) {
 		amplitude = g_raceHudArrowBobInFront;
 		Vector3 none = {0.0f, 0.0f, 0.0f}; // retail leaves the offset unset for other split modes
-		position = *GetRaceHudSplitArrowOffset(session, &none);
+		position = *GetRaceHudSplitArrowOffset(GetGameControllerSession(), &none);
 		if ((GetRaceHudViewFlags() & 0x400) != 0) {
 			position.m_x = view.m_values[0][2];
 			position.m_z = view.m_values[2][2];
 			position.m_y = 0.0f;
-			LegoFloat reachOut = session->m_unk0x00 == 1 ? 12.0f : 25.0f;
+			LegoFloat reachOut = GetGameControllerSession()->m_unk0x00 == 1 ? 12.0f : 25.0f;
 			position.m_z = position.m_z * reachOut;
 			position.m_x = eye.m_x + position.m_x * reachOut;
 			position.m_y = eye.m_y;
@@ -1938,7 +1940,7 @@ void RaceHud::UpdateRaceHudArrow(LegoFloat p_elapsed)
 		}
 		else {
 			Vector3 none = {0.0f, 0.0f, 0.0f}; // retail leaves the offset unset for other split modes
-			destination = *GetRaceHudSplitArrowOffset(session, &none);
+			destination = *GetRaceHudSplitArrowOffset(GetGameControllerSession(), &none);
 			destination.FUN_004a4e00(&view);
 			destination.m_x = destination.m_x + eye.m_x;
 			destination.m_y = eye.m_y + destination.m_y;
