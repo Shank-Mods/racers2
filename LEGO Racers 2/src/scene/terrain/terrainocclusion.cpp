@@ -102,17 +102,15 @@ void Terrain::AddTileVertexPositions(
 
 	Vector3 position;
 	if (p_level == -1) {
-		LegoFloat left = (LegoFloat) originColumn;
-		LegoFloat top = (LegoFloat) originRow;
-		position.m_x = left * m_scale.m_x;
+		position.m_x = (LegoFloat) originColumn * m_scale.m_x;
 		position.m_y = (LegoFloat) grid->m_vertices[0].m_height * m_scale.m_y;
-		position.m_z = top * m_scale.m_z;
+		position.m_z = (LegoFloat) originRow * m_scale.m_z;
 		p_buffer->AddPosition(&position);
 		position.m_x = (LegoFloat) (originColumn + *p_columns - 1) * m_scale.m_x;
 		position.m_y = (LegoFloat) grid->m_vertices[*p_columns - 1].m_height * m_scale.m_y;
-		position.m_z = top * m_scale.m_z;
+		position.m_z = (LegoFloat) originRow * m_scale.m_z;
 		p_buffer->AddPosition(&position);
-		position.m_x = left * m_scale.m_x;
+		position.m_x = (LegoFloat) originColumn * m_scale.m_x;
 		position.m_y = (LegoFloat) grid->m_vertices[(*p_rows - 1) * *p_columns].m_height * m_scale.m_y;
 		position.m_z = (LegoFloat) (*p_rows + originRow - 1) * m_scale.m_z;
 		p_buffer->AddPosition(&position);
@@ -124,12 +122,11 @@ void Terrain::AddTileVertexPositions(
 	}
 
 	for (LegoS32 row = 0; row < *p_rows; row++) {
-		LegoFloat z = (LegoFloat) ((row << level) + originRow);
 		for (LegoS32 column = 0; column < *p_columns; column++) {
 			position.m_x = (LegoFloat) ((column << level) + originColumn) * m_scale.m_x;
 			position.m_y = (LegoFloat) vertex->m_height * m_scale.m_y;
 			vertex++;
-			position.m_z = z * m_scale.m_z;
+			position.m_z = (LegoFloat) ((row << level) + originRow) * m_scale.m_z;
 			p_buffer->AddPosition(&position);
 		}
 	}
@@ -527,10 +524,10 @@ void TerrainOcclusion::CreateStaticInformation(Terrain* p_terrain)
 	SystemClock* clock = GetSystemClock();
 	LegoFloat startTime = (LegoFloat) (LegoS32) clock->m_vtable->m_readMilliseconds();
 
-	void* storage = AllocateHeapMemory(sizeof(SourceVertexBuffer));
-	m_quadVertices = storage != NULL ? new (storage) SourceVertexBuffer(1, 0x1000, 0, 4) : NULL;
-	storage = AllocateHeapMemory(sizeof(SourceVertexBuffer));
-	m_tileVertices = storage != NULL ? new (storage) SourceVertexBuffer(1, 0x121, 0, 4) : NULL;
+	SourceVertexBuffer* buffer = (SourceVertexBuffer*) AllocateHeapMemory(sizeof(SourceVertexBuffer));
+	m_quadVertices = buffer != NULL ? buffer->Create(1, 0x1000, 0, 4) : NULL;
+	buffer = (SourceVertexBuffer*) AllocateHeapMemory(sizeof(SourceVertexBuffer));
+	m_tileVertices = buffer != NULL ? buffer->Create(1, 0x121, 0, 4) : NULL;
 
 	LegoS32 cellCount = m_width * m_depth;
 	LegoS32 cellsDone = 0;
@@ -542,8 +539,8 @@ void TerrainOcclusion::CreateStaticInformation(Terrain* p_terrain)
 				}
 			}
 
-			LegoFloat fraction = (LegoFloat) cellsDone / cellCount;
 			clock = GetSystemClock();
+			LegoFloat fraction = (LegoFloat) cellsDone / cellCount;
 			LegoFloat minutes = ((LegoFloat) (LegoS32) clock->m_vtable->m_readMilliseconds() - startTime) *
 								(1.0f / 60000.0f);
 			if (minutes > 5.0f && fraction > 0.0f) {
@@ -592,15 +589,13 @@ void TerrainOcclusion::CreateStaticInformation(Terrain* p_terrain)
 		}
 	}
 
-	SourceVertexBuffer* buffer = m_tileVertices;
+	buffer = m_tileVertices;
 	if (buffer != NULL) {
-		buffer->~SourceVertexBuffer();
-		FreeHeapMemory(buffer);
+		buffer->Destroy();
 	}
 	buffer = m_quadVertices;
 	if (buffer != NULL) {
-		buffer->~SourceVertexBuffer();
-		FreeHeapMemory(buffer);
+		buffer->Destroy();
 	}
 }
 
@@ -641,88 +636,89 @@ void TerrainOcclusion::DetermineCellVisibility(
 )
 {
 	TerrainOcclusionMap* map = &m_maps[(m_width * p_viewRow + p_viewColumn) * m_levelCount];
+	LegoS32 state;
 	if (p_viewColumn == p_column && p_viewRow == p_row) {
-		map->SetState(p_column, p_row, e_occlusionVisible);
-		return;
+		state = e_occlusionVisible;
 	}
-
-	g_activeTerrainObject = p_terrain;
-	LegoS32 state = TestCellVisibility(p_terrain, p_column, p_row, p_viewColumn, p_viewRow);
-	if (state != e_occlusionVisible) {
-		g_occlusionRayHoleCount = 0;
-		for (LegoS32 startCorner = 0; startCorner < 4; startCorner++) {
-			for (LegoS32 endCorner = 0; endCorner < 4; endCorner++) {
-				LegoFloat startX = (LegoFloat) ((p_viewColumn + (startCorner & 1)) << m_tileShift);
-				LegoFloat startY = (LegoFloat) ((p_viewRow + (endCorner & 1)) << m_tileShift);
-				LegoFloat endX = (LegoFloat) ((p_column + (startCorner >> 1)) << m_tileShift);
-				LegoFloat endY = (LegoFloat) ((p_row + (endCorner >> 1)) << m_tileShift);
-				TraverseTerrainGridRay(
-					startX,
-					startY,
-					endX - startX,
-					endY - startY,
-					p_terrain->m_tileColumns,
-					p_terrain->m_tileRows,
-					CollectOcclusionRayHole
-				);
-			}
-		}
-
-		// Holes with no earlier hole next to them.
-		LegoS32 firstCount = 0;
-		for (LegoS32 hole = 0; hole < g_occlusionRayHoleCount; hole++) {
-			LegoS32 earlier;
-			for (earlier = 0; earlier < hole; earlier++) {
-				if (abs(g_occlusionRayHoles[earlier].m_column - g_occlusionRayHoles[hole].m_column) < 2 &&
-					abs(g_occlusionRayHoles[earlier].m_row - g_occlusionRayHoles[hole].m_row) < 2) {
-					break;
+	else {
+		g_activeTerrainObject = p_terrain;
+		state = TestCellVisibility(p_terrain, p_column, p_row, p_viewColumn, p_viewRow);
+		if (state != e_occlusionVisible) {
+			g_occlusionRayHoleCount = 0;
+			for (LegoS32 startCorner = 0; startCorner < 4; startCorner++) {
+				for (LegoS32 endCorner = 0; endCorner < 4; endCorner++) {
+					LegoFloat startX = (LegoFloat) ((p_viewColumn + (startCorner & 1)) << m_tileShift);
+					LegoFloat startY = (LegoFloat) ((p_viewRow + (endCorner & 1)) << m_tileShift);
+					LegoFloat endX = (LegoFloat) ((p_column + (startCorner >> 1)) << m_tileShift);
+					LegoFloat endY = (LegoFloat) ((p_row + (endCorner >> 1)) << m_tileShift);
+					TraverseTerrainGridRay(
+						startX,
+						startY,
+						endX - startX,
+						endY - startY,
+						p_terrain->m_tileColumns,
+						p_terrain->m_tileRows,
+						CollectOcclusionRayHole
+					);
 				}
 			}
-			if (earlier == hole) {
-				g_occlusionRayHoles[hole].m_isFirst = TRUE;
-				firstCount++;
-			}
-		}
 
-		if (firstCount > 0) {
-			TerrainOcclusionNode* viewer = &m_levelNodes[0][(p_viewRow << m_gridShift) + p_viewColumn];
-			for (LegoS32 index = 0; index < g_occlusionRayHoleCount; index++) {
-				LegoS32 holeColumn = g_occlusionRayHoles[index].m_column >> m_tileShift;
-				LegoS32 holeRow = g_occlusionRayHoles[index].m_row >> m_tileShift;
-				TerrainOcclusionNode* holeNode = &m_levelNodes[0][(holeRow << m_gridShift) + holeColumn];
-				Vector3 viewerCorners[8];
-				Vector3 holeCorners[8];
-				viewer->GetCorners(viewerCorners, m_viewerRaise);
-				holeNode->GetCorners(holeCorners, 0.0f);
-				LegoS32 from;
-				for (from = 4; from < 8; from++) {
-					LegoS32 to;
-					for (to = 4; to < 8; to++) {
-						LegoFloat fraction = 1.0f;
-						Vector3 point;
-						Vector3 normal;
-						if (!p_terrain->IntersectSurfaceSegment(
-								&viewerCorners[from],
-								&holeCorners[to],
-								&fraction,
-								&point,
-								&normal
-							)) {
+			// Holes with no earlier hole next to them.
+			LegoS32 firstCount = 0;
+			for (LegoS32 hole = 0; hole < g_occlusionRayHoleCount; hole++) {
+				LegoS32 earlier;
+				for (earlier = 0; earlier < hole; earlier++) {
+					if (abs(g_occlusionRayHoles[earlier].m_column - g_occlusionRayHoles[hole].m_column) < 2 &&
+						abs(g_occlusionRayHoles[earlier].m_row - g_occlusionRayHoles[hole].m_row) < 2) {
+						break;
+					}
+				}
+				if (earlier == hole) {
+					g_occlusionRayHoles[hole].m_isFirst = TRUE;
+					firstCount++;
+				}
+			}
+
+			if (firstCount > 0) {
+				TerrainOcclusionNode* viewer = &m_levelNodes[0][(p_viewRow << m_gridShift) + p_viewColumn];
+				for (LegoS32 index = 0; index < g_occlusionRayHoleCount; index++) {
+					LegoS32 holeColumn = g_occlusionRayHoles[index].m_column >> m_tileShift;
+					LegoS32 holeRow = g_occlusionRayHoles[index].m_row >> m_tileShift;
+					TerrainOcclusionNode* holeNode = &m_levelNodes[0][(holeRow << m_gridShift) + holeColumn];
+					Vector3 viewerCorners[8];
+					Vector3 holeCorners[8];
+					viewer->GetCorners(viewerCorners, m_viewerRaise);
+					holeNode->GetCorners(holeCorners, 0.0f);
+					LegoS32 from;
+					for (from = 4; from < 8; from++) {
+						LegoS32 to;
+						for (to = 4; to < 8; to++) {
+							LegoFloat fraction = 1.0f;
+							Vector3 point;
+							Vector3 normal;
+							if (!p_terrain->IntersectSurfaceSegment(
+									&viewerCorners[from],
+									&holeCorners[to],
+									&fraction,
+									&point,
+									&normal
+								)) {
+								break;
+							}
+						}
+						if (to < 8) {
 							break;
 						}
 					}
-					if (to < 8) {
-						break;
-					}
-				}
-				if (from != 8) {
-					LegoS32 throughHole = TestCellVisibility(p_terrain, p_column, p_row, holeColumn, holeRow);
-					if (throughHole == e_occlusionVisible) {
-						state = e_occlusionVisible;
-						break;
-					}
-					if (throughHole == e_occlusionGroundHidden) {
-						state = throughHole;
+					if (from != 8) {
+						LegoS32 throughHole = TestCellVisibility(p_terrain, p_column, p_row, holeColumn, holeRow);
+						if (throughHole == e_occlusionVisible) {
+							state = e_occlusionVisible;
+							break;
+						}
+						if (throughHole == e_occlusionGroundHidden) {
+							state = throughHole;
+						}
 					}
 				}
 			}
@@ -833,7 +829,7 @@ void TerrainOcclusion::BuildCellQuads(Terrain* p_terrain, LegoS32 p_column, Lego
 
 // Whether p_point lies on the inner (lower) side of the plane through
 // p_corner and its two neighbours on a ground quad.
-static LegoBool32 IsPointBelowOcclusionTriangle(
+inline LegoBool32 IsPointBelowOcclusionTriangle(
 	const Vector3* p_corner,
 	const Vector3* p_next,
 	const Vector3* p_previous,
@@ -843,13 +839,21 @@ static LegoBool32 IsPointBelowOcclusionTriangle(
 	Vector3 origin = *p_corner;
 	Vector3 first = *p_next;
 	Vector3 second = *p_previous;
-	first.Subtract(&origin);
-	second.Subtract(&origin);
 	Vector3 offset = *p_point;
-	offset.Subtract(&origin);
+	first.m_x -= origin.m_x;
+	first.m_y -= origin.m_y;
+	first.m_z -= origin.m_z;
+	second.m_x -= origin.m_x;
+	second.m_y -= origin.m_y;
+	second.m_z -= origin.m_z;
+	offset.m_x -= origin.m_x;
+	offset.m_y -= origin.m_y;
+	offset.m_z -= origin.m_z;
 	Vector3 normal;
-	normal.Cross(&second, &first);
-	return normal.Dot(&offset) < 0.0f;
+	normal.m_z = first.m_y * second.m_x - second.m_y * first.m_x;
+	normal.m_x = first.m_z * second.m_y - first.m_y * second.m_z;
+	normal.m_y = second.m_z * first.m_x - first.m_z * second.m_x;
+	return normal.m_z * offset.m_z + normal.m_y * offset.m_y + normal.m_x * offset.m_x < 0.0f;
 }
 
 // Whether p_point lies below all four corner triangles of ground quad

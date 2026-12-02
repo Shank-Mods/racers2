@@ -8,22 +8,28 @@
 #include "types.h"
 
 // A "cSourceVertexBuffer" (0x28 bytes): a vertex layout plus heap storage for
-// m_unk0x1a vertices and a write cursor. Retail inlines the constructor,
-// destructor and the cursor helpers at each use (occlusion generation,
-// editor models).
+// m_unk0x1a vertices and a write cursor. Retail inlines its setup, release
+// and cursor helpers at each use (occlusion generation, editor models) and
+// emits no exception frame for them, so they are plain inline members here
+// rather than a constructor and destructor (a placement new of a class with
+// a destructor makes VC6 add one).
 struct SourceVertexBuffer : public SourceVertexLayout {
-	SourceVertexBuffer(LegoU32 p_flags, LegoU16 p_capacity, LegoS32 p_texCoordCount, LegoU32 p_alignment)
+	// The inlined constructor: lays out the vertex and allocates the storage.
+	SourceVertexBuffer* Create(LegoU32 p_flags, LegoU16 p_capacity, LegoS32 p_texCoordCount, LegoU32 p_alignment)
 	{
 		Initialize(p_flags, p_capacity, p_texCoordCount, p_alignment);
 		m_data = (LegoU8*) GetMemoryHeap()->Allocate(m_unk0x1a * m_stride, "cSourceVertexBuffer");
 		m_ownsData = 1;
+		return this;
 	}
 
-	~SourceVertexBuffer()
+	// The inlined destructor and delete.
+	void Destroy()
 	{
 		if (m_ownsData != 0 && m_data != NULL) {
 			GetMemoryHeap()->Free(m_data);
 		}
+		FreeHeapMemory(this);
 	}
 
 	void Rewind() { m_cursor = m_data; }
