@@ -9,6 +9,7 @@
 #include "game/objects/gameobjectfactoryregistry.h"
 #include "game/objects/gameobjectgeometry.h"
 #include "game/objects/gameobjectmodelbinding.h"
+#include "game/race/racemanager.h"
 #include "game/session/gamecontrollersession.h"
 #include "game/state/gamerandom.h"
 #include "game/weapons/weaponsmanager.h"
@@ -61,7 +62,7 @@ void __fastcall SetSecondaryBonusObjectState(GameObject* p_object, void*, LegoU3
 void __fastcall MergeSecondarySelection(GameControllerSelection*, void*, const GameControllerSelection*); // 40b250
 void __fastcall SetSecondaryBonusProgress(LegoU32*, void*, LegoU32, LegoU32);                         // 410d90
 void __fastcall RestoreSecondaryBonusObject(GameObject*, void*);                                       // 43c190
-__declspec(noreturn) void ReportUnfinishedFunction(LegoU32 p_originalAddress);
+void __fastcall GoToFoyerBonusGame(GameObject* p_manager, void*, LegoU32 p_bonus, LegoU32 p_vortex); // 43ab40
 LegoU32 __fastcall IsFoyerBonusProgressSet(const LegoU32* p_progress, void*, LegoU32 p_world, LegoU32 p_bonus);
 void __fastcall ApplyLookupResourceState(void* p_owner, void*, void* p_resource);
 void __fastcall IgnoreAIObjectSleeping(void*, void*, LegoU32, LegoU32);
@@ -300,7 +301,7 @@ LegoS32 __fastcall GetStoryBonusVortexState(LegoU8* p_story, void*, GameObject* 
 // vortex's colour, +0xb8 == 1, picks which of the two) in the story's
 // selection and in the saved settings, then leaves for the bonus game: from
 // the world hub through the foyer manager (0x0043ab40), from a story race
-// through the race manager (0x0040e970). Neither of those is recovered yet.
+// through the race manager (0x0040e970).
 // PS2 StoryManager::BonusVortexActivated.
 // STUB: LEGORACERS2 0x004113e0
 void __fastcall ActivateStoryBonusVortex(LegoU8* p_story, void*, GameObject* p_vortex)
@@ -319,13 +320,16 @@ void __fastcall ActivateStoryBonusVortex(LegoU8* p_story, void*, GameObject* p_v
 	}
 	if (g_gameControllerSession->m_mode == 7) {
 		if (*(LegoU32*) ((LegoU8*) g_gameController.m_foyerManager + 0x58) == 1) {
-			// FoyerManager::GoToBonus(bonus, vortex +0xb4) (0x0043ab40).
-			ReportUnfinishedFunction(0x0043ab40);
+			GoToFoyerBonusGame(
+				g_gameController.m_foyerManager,
+				NULL,
+				bonus,
+				*(LegoU32*) ((LegoU8*) p_vortex + 0xb4)
+			);
 		}
 	}
 	else if (g_gameControllerSession->m_mode == 6) {
-		// RaceManager::QuitRaceToBonus(bonus) (0x0040e970).
-		ReportUnfinishedFunction(0x0040e970);
+		((RaceManager*) g_gameController.m_raceManager)->QuitToBonusGame(bonus);
 	}
 }
 

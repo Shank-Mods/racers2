@@ -22,6 +22,7 @@ struct RaceManager : GameObject {
 	void AdjustStoryDifficulty();
 	void UpdateCatchUp();
 	void EndRace(LegoU32 p_destroyTrack);
+	void QuitToBonusGame(LegoU32 p_bonus);
 	FoyerSceneResourceView* GetEndOfRaceScript(LegoU32 p_won);
 	LegoU32 IsBossSceneAllowed();
 	void StopRacersAndWeapons();
