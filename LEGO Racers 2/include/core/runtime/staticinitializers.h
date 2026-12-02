@@ -284,6 +284,12 @@
 // FUNCTION: LEGORACERS2 0x0042d1c0
 // Static initializer for g_mapMarkerFactoryRegistration
 
+// game/race/racehud.cpp
+// FUNCTION: LEGORACERS2 0x0042d970
+// Static initializer for g_raceHudSafeMargin
+// FUNCTION: LEGORACERS2 0x0042d9a0
+// Static initializer for g_raceHudSafeMargins
+
 // frontend/foyer/foyermanagerstate.cpp
 // FUNCTION: LEGORACERS2 0x0042dd60
 // Static initializer for g_twoPi
@@ -299,6 +305,22 @@
 // Static initializer for g_raceStartLightBestTime
 // FUNCTION: LEGORACERS2 0x0042de30
 // Static initializer for g_raceStartPowerScale
+
+// game/race/racehud.cpp
+// FUNCTION: LEGORACERS2 0x0042de60
+// Static initializer for g_raceHudArrowOffset
+// FUNCTION: LEGORACERS2 0x0042de90
+// Static initializer for g_raceHudArrowOffsetHigh
+// FUNCTION: LEGORACERS2 0x0042dec0
+// Static initializer for g_raceHudArrowOffsetLow
+// FUNCTION: LEGORACERS2 0x0042def0
+// Static initializer for g_raceHudArrowRaceOffset
+// FUNCTION: LEGORACERS2 0x0042df20
+// Static initializer for g_raceHudArrowTargetOffset
+// FUNCTION: LEGORACERS2 0x0042df50
+// Static initializer for g_raceHudArrowTravelRate
+// FUNCTION: LEGORACERS2 0x0042df80
+// Static initializer for g_raceHudFadeRate
 
 // frontend/overlay/globaloverlayglyphmanager.cpp
 // FUNCTION: LEGORACERS2 0x004334b0

@@ -40,6 +40,7 @@
 #include "game/world/checkpoints.h"
 #include "io/files/winfile.h"
 #include "io/text/token.h"
+#include "math/floatpair.h"
 #include "math/matrix3.h"
 #include "math/quaternion.h"
 #include "math/vector3.h"
@@ -88,15 +89,34 @@ struct MenuTimeText {
 // Retail passes the writable empty string at 0x00553888; its extent is unknown.
 static LegoChar g_raceHudEmptyName[8] = "";
 
-// Retail keeps these in .data and fills them from start-up initialisers
-// (0x0042dda0..0x0042df80); the values are written here directly.
-static const Vector3 g_raceHudArrowOffset = {0.0f, 11.0f, 20.0f};      // 0x0056bb78, one screen
-static const Vector3 g_raceHudArrowOffsetLow = {0.0f, 5.0f, 20.0f};    // 0x0056bbe0, split mode 1
-static const Vector3 g_raceHudArrowOffsetHigh = {0.0f, 15.0f, 20.0f};  // 0x0056bbd0, split mode 2
-static const Vector3 g_raceHudArrowTargetOffset = {0.0f, 8.0f, 0.0f};  // 0x0056bbc0
-static const Vector3 g_raceHudArrowRaceOffset = {0.0f, 7.0f, -3.0f};   // 0x0056bd18
-static const LegoFloat g_raceHudArrowTravelRate = 1.0f / 80.0f;        // 0x0056bc70
-static const LegoFloat g_raceHudFadeRate = 1.0f / 1.0f;                // 0x0056bc78
+// The HUD's file-scope values, each built by its own start-up routine
+// (markers in core/runtime/staticinitializers.h).
+extern const LegoFloat g_raceHudSafeAreaFraction;
+extern const LegoFloat g_raceHudArrowFlySpeed;
+extern const LegoFloat g_raceHudFadeSeconds;
+
+// Half the border outside the 92.5% safe area, kept twice; never read.
+// GLOBAL: LEGORACERS2 0x0056bb50
+static LegoFloat g_raceHudSafeMargin = (1.0f - g_raceHudSafeAreaFraction) * 0.5f;
+// GLOBAL: LEGORACERS2 0x0056bb48
+static FloatPair g_raceHudSafeMargins(g_raceHudSafeMargin, g_raceHudSafeMargin);
+
+// The checkpoint arrow's place relative to the camera (one screen, split
+// modes 1 and 2), its target offset and its offset in a race.
+// GLOBAL: LEGORACERS2 0x0056bb78
+static Vector3Value g_raceHudArrowOffset(0.0f, 11.0f, 20.0f);
+// GLOBAL: LEGORACERS2 0x0056bbd0
+static Vector3Value g_raceHudArrowOffsetHigh(0.0f, 15.0f, 20.0f);
+// GLOBAL: LEGORACERS2 0x0056bbe0
+static Vector3Value g_raceHudArrowOffsetLow(0.0f, 5.0f, 20.0f);
+// GLOBAL: LEGORACERS2 0x0056bd18
+static Vector3Value g_raceHudArrowRaceOffset(0.0f, 7.0f, -3.0f);
+// GLOBAL: LEGORACERS2 0x0056bbc0
+static Vector3Value g_raceHudArrowTargetOffset(0.0f, 8.0f, 0.0f);
+// GLOBAL: LEGORACERS2 0x0056bc70
+static LegoFloat g_raceHudArrowTravelRate = 1.0f / g_raceHudArrowFlySpeed;
+// GLOBAL: LEGORACERS2 0x0056bc78
+static LegoFloat g_raceHudFadeRate = 1.0f / g_raceHudFadeSeconds;
 
 // Retail rounds with fistp in the current (round-to-nearest) mode.
 static inline LegoS32 RoundRaceHudValue(LegoFloat p_value)
@@ -2719,6 +2739,14 @@ void __fastcall SetRaceHudArrowOverlay(GameObject* p_object, void*, LegoU32 p_de
 		}
 	}
 }
+
+// The fraction of the screen the HUD keeps inside.
+// GLOBAL: LEGORACERS2 0x00530728
+extern const LegoFloat g_raceHudSafeAreaFraction = 0.925f;
+
+// The HUD's fade time in seconds.
+// GLOBAL: LEGORACERS2 0x00530758
+extern const LegoFloat g_raceHudFadeSeconds = 1.0f;
 
 // How long the best-lap message stays up.
 // GLOBAL: LEGORACERS2 0x0053075c
