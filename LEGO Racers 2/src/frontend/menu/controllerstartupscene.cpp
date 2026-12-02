@@ -115,6 +115,47 @@ static LegoBool32 StartTestRaceOption(ControllerStartupScene* p_scene)
 	BeginMenuTransition(g_gameController.m_menuManager, NULL, 1);
 	return TRUE;
 }
+// Fork test option, not in retail: "/bonus W N" starts bonus game N (1 or
+// 2; default 1) of world W (numbered as for "/demo"; default 0, Sandy Bay)
+// for the keyboard player about a second after the main menu appears, as
+// the 1 Player menu's bonus option would (session mode 4, not Adventure).
+// It fires once. Without "/bonus" nothing changes.
+static LegoBool32 g_testBonusPending = FALSE;
+static LegoS32 g_testBonusWorld = 0;
+static LegoS32 g_testBonusGame = 1;
+
+static void ApplyTestBonusOption()
+{
+	LegoChar* option = FUN_004b49e0(g_commandLine, (LegoChar*) "/bonus");
+	if (option == NULL || (option[6] != '\0' && option[6] != ' ')) {
+		return;
+	}
+	g_testBonusPending = TRUE;
+	if (option[6] == ' ' && option[7] >= '0' && option[7] <= '4' && (option[8] == '\0' || option[8] == ' ')) {
+		g_testBonusWorld = option[7] - '0';
+		if (option[8] == ' ' && option[9] >= '1' && option[9] <= '2' && (option[10] == '\0' || option[10] == ' ')) {
+			g_testBonusGame = option[9] - '0';
+		}
+	}
+}
+
+static LegoBool32 StartTestBonusOption(ControllerStartupScene* p_scene)
+{
+	if (g_testBonusPending == FALSE) {
+		return FALSE;
+	}
+	g_testBonusPending = FALSE;
+	DisableSecondaryInactivityTimer(p_scene, NULL);
+	GameControllerSession* session = GetGameControllerSession();
+	session->m_unk0x04 = 0;                     // not Adventure
+	session->m_unk0x00 = 0;                     // one player
+	session->m_mode = 4;                        // bonus game
+	session->m_selectedMode = g_testBonusWorld; // world
+	session->m_track = g_testBonusGame;         // bonus game 1 or 2
+	((SecondaryManager*) g_gameController.m_secondaryManager)->ReturnToController(1);
+	BeginMenuTransition(g_gameController.m_menuManager, NULL, 1);
+	return TRUE;
+}
 // Retail52f4c0, all20objectslots; thereisnoallocation-sizecallback.
 extern const GameObjectDispatchView g_controllerStartupSceneDispatch = {
 	&DestroyControllerStartupScene,
@@ -165,6 +206,7 @@ ControllerStartupScene::ControllerStartupScene() : GameObject(0x900, &g_controll
 	m_demoIndex = (LegoS32) clock->m_vtable->m_readMilliseconds() % 5;
 	ApplyTestDemoOption(this);
 	ApplyTestRaceOption();
+	ApplyTestBonusOption();
 }
 GameObject* __fastcall ConstructControllerStartupScene(void* p_storage, void*)
 {
@@ -206,11 +248,13 @@ static LegoU32 __fastcall UpdateControllerStartupScene(GameObject* p_object, voi
 // STUB: LEGORACERS2 0x00406b80
 static LegoU32 __fastcall CountDownControllerAttractMode(ControllerStartupScene* p_scene, void*, LegoFloat p_delta)
 {
-	if ((g_testDemoImmediate != FALSE || g_testRacePending != FALSE) && p_scene->m_countdown > g_testDemoDelaySeconds) {
-		p_scene->m_countdown = g_testDemoDelaySeconds; // fork test options "/demo" and "/race", see above
+	if ((g_testDemoImmediate != FALSE || g_testRacePending != FALSE || g_testBonusPending != FALSE) &&
+		p_scene->m_countdown > g_testDemoDelaySeconds) {
+		p_scene->m_countdown = g_testDemoDelaySeconds; // fork test options "/demo", "/race" and "/bonus", see above
 	}
 	p_scene->m_countdown -= p_delta;
-	if (!(p_scene->m_countdown >= 0.0f) && StartTestRaceOption(p_scene) == FALSE) {
+	if (!(p_scene->m_countdown >= 0.0f) && StartTestRaceOption(p_scene) == FALSE &&
+		StartTestBonusOption(p_scene) == FALSE) {
 		AdvanceControllerAttractMode(p_scene, NULL);
 	}
 	return 1;

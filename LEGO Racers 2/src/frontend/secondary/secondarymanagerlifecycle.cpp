@@ -6,6 +6,7 @@
 #include "frontend/secondary/secondarymenuactions.h"
 #include "frontend/secondary/secondarymenuinteraction.h"
 #include "frontend/secondary/secondarysavedgame.h"
+#include "game/modes/bonusgamemanager.h"
 #include "game/modes/controllerdeferred.h"
 #include "game/objects/gameobjectdispatch.h"
 #include "memory/memoryheap.h"
@@ -3430,7 +3431,7 @@ void SecondaryManager::UpdateMenuMode(LegoU32 p_mode, LegoU32 p_frameParameter)
 		finish = TRUE;
 		break;
 	case 11:
-		RequestSecondaryNetworkExit(g_gameController.m_bonusGameManager, NULL);
+		NotifyBonusGameAwarded(g_gameController.m_bonusGameManager, NULL);
 		finish = TRUE;
 		break;
 	case 12:

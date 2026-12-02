@@ -163,6 +163,20 @@ void __fastcall SetControllerTrackScore(
 	*(GameControllerScore*) ((LegoU8*) p_scores + (p_world * 5 + p_track) * 0x18 - 0x18) = *p_score;
 }
 
+// The store matching GetControllerWorldScore (0x0040afe0): the best bonus
+// game times, two per world.
+// STUB: LEGORACERS2 0x0040af90
+void __fastcall SetControllerWorldScore(
+	void* p_scores,
+	void*,
+	LegoU32 p_world,
+	LegoU32 p_index,
+	const GameControllerScore* p_score
+)
+{
+	*(GameControllerScore*) ((LegoU8*) p_scores + (p_index + p_world * 2 + 0x32) * 0x18) = *p_score;
+}
+
 // Whether any of the three menu controllers pressed one of p_mask's buttons
 // this frame. PS2 SecondaryManager::GetButtonPressed.
 // STUB: LEGORACERS2 0x00429060
