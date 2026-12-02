@@ -492,7 +492,74 @@ Results: 1814 implemented, **1777 exact** (base 1691), 37 near; about 145
 drafts up, ten down by 1-5 points (register allocation after callee
 conversion or diff alignment, e.g. ReadRaceHudPositions 59->54), no exact
 lost. Datacmp 35 issues, as on the base.
- (apply them to other drafts)
+
+## Seventh pass (float frame time, named constants, start-up variables)
+
+Branch `worktree-agent-ac852229b150309a3`, based on round 6
+(`worktree-agent-af012e2bbb90819f7`, on work/thiscall-windows 609bb83f;
+the base had not moved when checked). Baseline 1814 implemented, **1777
+exact**. Avoid-list as in round 6 (Adventure tester: `src/frontend/foyer`,
+`src/scene/scripts`, `storysession.cpp`, `src/frontend/dialogue`).
+Scripts in the session scratchpad `r7/` (copies of round 6's, plus `xref.py`
+code references to an address with the containing function, `dupval.py`
+other .rdata addresses with the same bits, `addfloats.py` add/remove
+floats.csv rows, `addinc.py` insert a project include).
+
+**Float frame time (round 6 lead) done.** The startup scene, pause observer
+and secondary manager update slots now take `LegoFloat` and the dispatch
+tables cast the entry, as UpdateRaceHud. The change runs down the whole
+chain that forwarded the word: SecondaryManager::Update, UpdateMenuMode,
+UpdateSpecialMode, MenuPanelSet::UpdateSecondaryPanels,
+SecondaryCategoryWheel::UpdateSecondaryAuxiliary, the car and character
+selection updates, MenuManager::UpdateSecondaryMenuManager and
+UpdateMenuTransition. Where the float reaches a slot still declared with a
+word (network update, overlay update) the call casts the slot or passes
+`*(LegoU32*) &time`. UpdateControllerStartupScene 16->62 (it also needed the
+empty `case 0: return 0;` for VC6 to build retail's jump table),
+UpdateGamePauseObserver 67->73; the long drafts moved 0.5-2 points.
+
+**Named constants.** Ice spikes (0x0053373c..0x0053375c: rise/stand/sink/
+shatter times, height, bury depth, shatter spreads; the height is read by
+InitializeWeaponIcespikes too), car AI fire delay 0.1 (0x005320b4, nine
+readers; FireWeapon 60->100), car builder headings (0x00532900..0x00532918),
+bloodhound lift (0x0053356c/70), rage duration, foyer blend time, input row
+text scale (0x0052fa80), the category wheel's pi/0.5/1/0 and the car AI lane
+distance 6. VC6 commutes `a + b` of two memory constants
+(PlaceIceSpikes: retail `2 + 5` needs `height + depth` in the source). A
+`static const LegoFloat` defined before its users is also read from memory
+(no need for the extern trick). Remove a named constant's row from
+reccmp/floats.csv (0x00532908, 0x005320ac); add the program-wide literals
+(0x00530b9c 0.0625 with 13 readers, 0x00530c58 1/180 with 16, single-use
+layout literals).
+
+**Start-up variables instead of hand-written Initialize…() (goal 4).** New
+helper types with inline constructors give the retail shapes:
+`math/floatpair.h` (FloatPair, two stores), `Vector3Value` in
+`math/vector3.h` (three stores), `render/core/colorbytes.h` (ColorBytes,
+four byte stores, `GetWord()` for the overlay calls; `MakeColorWord()` for a
+single 32-bit store). Converted: category wheel (10, the struct became ten
+variables), loading screen layout (5 + its g_twoPi copy, added to
+shared-constants.csv), input row spacing, disabled menu colour, preview
+ambients (2), bonus map marker size/colours (4), bonus vortex colours and
+point step (7, the palette is a switch as retail), car builder heading limit
+and bricks-left position, rage rate, foyer tick scale, car AI lane distance
+squared and ahead cosine (`cos(20 * (pi * (1/180)))`; other orders fold),
+bloodhound (4). Markers go to `include/core/runtime/staticinitializers.h` as
+STUB, promoted at 100%. Also fixed: the character fallback position
+initializer (three separate stores), and SetCharacterVisualBodyPreviewAngle
+(an `__asm` block, now plain C++ with the file's g_pi: 32->100).
+
+Behaviour change found: the bonus map marker height is 0.02 / 0.75 =
+0.026666665 in retail (the draft had 0.02667). Negligible.
+
+Noise seen this pass (no code change in these functions):
+ConstructSecondarySelectionGrid / ConstructSecondaryCharacterSelection /
+ConstructSecondaryCarSelection drop 3-4 points in some builds because the
+fold winner of GameControllerItem::Initialize and ConstructFoyerSkeletonRecord
+(identical bodies) flips; PhysicalLifecycleState::GetWorldOrientation 98->95
+(still a reviewed near match) for the same reason with ShockwavePartNoOp.
+
+## Patterns (apply them to other drafts)
 
 - **Render-state cache inlined.** Most retail callers test
   `m_cachedRenderStates[state]` in place instead of calling
