@@ -1090,10 +1090,23 @@ void __fastcall EffectFlameTrailsDraw(void* p_object, void*)
 	}
 }
 
-// A trail point fades out over the last 0.9 s of its life (3 s, or 1.5 s for
-// a fast car's streak). Retail keeps the value in 0x0057268c, set to
-// 3.0f * 0.3f by the static initialiser 0x00475c10 (thunk 0x00475c00).
-static const LegoFloat g_flameTrailFadeTime = 3.0f * 0.3f;
+// Trail points (flame trails and footsteps) live 3 s and are at most 3 units
+// apart (defined at the end of the file, read from memory; the footstep
+// trails in game/character/characterfootsteptrail.cpp read them too).
+extern const LegoFloat g_characterTrailLifetime;
+extern const LegoFloat g_characterTrailSegmentLength;
+
+// Values derived at start-up (markers in core/runtime/staticinitializers.h).
+// A flame trail point fades out over the last 0.9 s of its life (3 s, or
+// 1.5 s for a fast car's streak); the other three are never read.
+// GLOBAL: LEGORACERS2 0x00572688
+static LegoFloat g_characterTrailFadeStart = g_characterTrailLifetime - g_characterTrailLifetime * 0.05f;
+// GLOBAL: LEGORACERS2 0x0057268c
+static LegoFloat g_flameTrailFadeTime = g_characterTrailLifetime * 0.3f;
+// GLOBAL: LEGORACERS2 0x00572698
+static LegoFloat g_characterTrailInverseSegment = 1.0f / g_characterTrailSegmentLength;
+// GLOBAL: LEGORACERS2 0x00572694
+static LegoFloat g_characterTrailSegmentSquared = g_characterTrailSegmentLength * g_characterTrailSegmentLength;
 
 static inline LegoFloat MinimumEffectValue(LegoFloat p_first, LegoFloat p_second)
 {
@@ -2141,3 +2154,9 @@ void EffectRandomVectors::Update()
 		m_current.m_z += m_gust.m_z * 0.1f;
 	}
 }
+
+// GLOBAL: LEGORACERS2 0x00532f14
+extern const LegoFloat g_characterTrailLifetime = 3.0f;
+
+// GLOBAL: LEGORACERS2 0x00532f18
+extern const LegoFloat g_characterTrailSegmentLength = 3.0f;

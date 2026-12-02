@@ -890,6 +890,16 @@
 // FUNCTION: LEGORACERS2 0x00475bc0
 // Static initializer for g_twoPi
 
+// scene/effects/effectsystems.cpp
+// FUNCTION: LEGORACERS2 0x00475be0
+// Static initializer for g_characterTrailFadeStart
+// FUNCTION: LEGORACERS2 0x00475c10
+// Static initializer for g_flameTrailFadeTime
+// FUNCTION: LEGORACERS2 0x00475c40
+// Static initializer for g_characterTrailInverseSegment
+// FUNCTION: LEGORACERS2 0x00475c70
+// Static initializer for g_characterTrailSegmentSquared
+
 // game/weapons/weaponbloodhound.cpp
 // FUNCTION: LEGORACERS2 0x00476f20
 // Static initializer for g_twoPi

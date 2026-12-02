@@ -3,6 +3,10 @@
 
 #include <math.h>
 
+// Trail point lifetime and spacing (scene/effects/effectsystems.cpp).
+extern const LegoFloat g_characterTrailLifetime;
+extern const LegoFloat g_characterTrailSegmentLength;
+
 struct CharacterTrailPoint {
 	Vector3 m_position;
 	LegoFloat m_distance;
@@ -116,7 +120,7 @@ void CharacterTrailManager::StartCharacterFootstepTrail(
 		trail->m_textureOffset = (LegoFloat) fmod(trail->m_textureOffset, 1.0);
 	}
 	point->m_position = *p_position;
-	point->m_lifetime = 3.0f;
+	point->m_lifetime = g_characterTrailLifetime;
 	if (p_style != 0) {
 		point->m_lifetime *= 0.5f;
 	}
@@ -131,11 +135,11 @@ void CharacterTrailManager::StartCharacterFootstepTrail(
 			return;
 		}
 		LegoFloat length = (LegoFloat) sqrt(delta.Dot(&delta));
-		if (length > 3.0f) {
-			delta.Scale(3.0f / length);
+		if (length > g_characterTrailSegmentLength) {
+			delta.Scale(g_characterTrailSegmentLength / length);
 			point->m_position = delta;
 			point->m_position.Add(&last->m_position);
-			point->m_distance = 3.0f;
+			point->m_distance = g_characterTrailSegmentLength;
 			UpdateCharacterTrailEdge(p_direction, trail);
 			AddCharacterFootstepTrail(this, NULL, p_position, p_direction, p_owner, p_style);
 			return;
@@ -163,14 +167,14 @@ void CharacterTrailManager::ExtendCharacterFootstepTrail(
 		Vector3 delta = *p_position;
 		delta.Subtract(&previous->m_position);
 		LegoFloat length = (LegoFloat) sqrt(delta.Dot(&delta));
-		if (length > 0.01f && length < 3.0f) {
+		if (length > 0.01f && length < g_characterTrailSegmentLength) {
 			if (IsCharacterTrailDirectionTooSteep(this, NULL, delta) != 0) {
 				return;
 			}
 			CharacterTrailPoint* last = previous + 1;
 			last->m_position = *p_position;
 			last->m_distance = length;
-			last->m_lifetime = 3.0f;
+			last->m_lifetime = g_characterTrailLifetime;
 			if (p_style != 0) {
 				last->m_lifetime *= 0.5f;
 			}
@@ -185,18 +189,18 @@ void CharacterTrailManager::ExtendCharacterFootstepTrail(
 		return;
 	}
 	point->m_position = *p_position;
-	point->m_lifetime = 3.0f;
+	point->m_lifetime = g_characterTrailLifetime;
 	if (p_style != 0) {
 		point->m_lifetime *= 0.5f;
 	}
 	LegoFloat length = (LegoFloat) sqrt(delta.Dot(&delta));
 	if (length >= 0.01f) {
 		++p_trail->m_count;
-		if (length > 3.0f) {
-			delta.Scale(3.0f / length);
+		if (length > g_characterTrailSegmentLength) {
+			delta.Scale(g_characterTrailSegmentLength / length);
 			point->m_position = delta;
 			point->m_position.Add(&point[-1].m_position);
-			point->m_distance = 3.0f;
+			point->m_distance = g_characterTrailSegmentLength;
 			UpdateCharacterTrailEdge(p_direction, p_trail);
 			AddCharacterFootstepTrail(this, NULL, p_position, p_direction, p_trail->m_owner, p_style);
 			return;
