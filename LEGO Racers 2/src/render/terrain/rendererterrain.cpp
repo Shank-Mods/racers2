@@ -492,9 +492,9 @@ void DisplayRenderer::DrawTerrain(Terrain* p_terrain)
 	ApplyAuxiliaryMaterial(m_streamResourceId);
 	SetAmbientColorFloats(terrainColor);
 	dispatch->m_setDepthState(this, NULL, 1);
-	SetCachedRenderState((D3DRENDERSTATETYPE) 0x93, 1);
-	SetCachedRenderState((D3DRENDERSTATETYPE) 0x91, 1);
-	SetCachedRenderState((D3DRENDERSTATETYPE) 0x8d, 1);
+	ApplyCachedRenderState((D3DRENDERSTATETYPE) 0x93, 1);
+	ApplyCachedRenderState((D3DRENDERSTATETYPE) 0x91, 1);
+	ApplyCachedRenderState((D3DRENDERSTATETYPE) 0x8d, 1);
 
 	SelectTerrainStream(this, m_normalVertexBuffer, sizeof(TerrainStreamVertex), 0x152);
 	m_device->SetIndices(m_streamingIndexBuffer->GetDeviceBuffer(), 0);
@@ -659,9 +659,9 @@ void DisplayRenderer::DrawTerrain(Terrain* p_terrain)
 	}
 
 	dispatch->m_setAlphaBlendMode(this, NULL, 0);
-	SetCachedRenderState((D3DRENDERSTATETYPE) 0x93, 0);
-	SetCachedRenderState((D3DRENDERSTATETYPE) 0x91, 0);
-	SetCachedRenderState((D3DRENDERSTATETYPE) 0x8d, 0);
+	ApplyCachedRenderState((D3DRENDERSTATETYPE) 0x93, 0);
+	ApplyCachedRenderState((D3DRENDERSTATETYPE) 0x91, 0);
+	ApplyCachedRenderState((D3DRENDERSTATETYPE) 0x8d, 0);
 	SetAmbientColorFloats(savedAmbient);
 }
 

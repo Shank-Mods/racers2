@@ -5,7 +5,7 @@ void DisplayRenderer::SetStencilBufferEnabled(LegoU32 p_enabled)
 {
 	LegoU32 enabled = p_enabled == 1 && m_foundPreferredDepthFormat == 1 ? 1 : 0;
 	if (m_cachedRenderStates[D3DRS_STENCILENABLE] != enabled) {
-		SetCachedRenderState(D3DRS_STENCILENABLE, enabled);
+		ApplyCachedRenderState(D3DRS_STENCILENABLE, enabled);
 	}
 }
 
@@ -27,7 +27,7 @@ void DisplayRenderer::SetStencilFunction(LegoU32 p_function)
 		return;
 	}
 
-	SetCachedRenderState(D3DRS_STENCILFUNC, D3DCMP_NEVER + p_function);
+	ApplyCachedRenderState(D3DRS_STENCILFUNC, D3DCMP_NEVER + p_function);
 }
 
 // STUB: LEGORACERS2 0x004deff0
@@ -55,11 +55,11 @@ void DisplayRenderer::SetStencilOperation(LegoU32 p_target, LegoU32 p_operation,
 
 	LegoU32 operation = D3DSTENCILOP_KEEP + p_operation;
 	if (m_cachedRenderStates[state] != operation) {
-		SetCachedRenderState(state, operation);
+		ApplyCachedRenderState(state, operation);
 	}
 
 	if (p_operation == 2 && m_cachedRenderStates[D3DRS_STENCILREF] != p_reference) {
-		SetCachedRenderState(D3DRS_STENCILREF, p_reference);
+		ApplyCachedRenderState(D3DRS_STENCILREF, p_reference);
 	}
 }
 

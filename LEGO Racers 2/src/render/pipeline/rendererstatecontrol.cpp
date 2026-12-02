@@ -1,16 +1,16 @@
 #include "render/core/renderer.h"
 
-// STUB: LEGORACERS2 0x004dc7f0
+// FUNCTION: LEGORACERS2 0x004dc7f0
 void DisplayRenderer::SetDepthState(LegoU32 p_enabled)
 {
 	if (p_enabled == 1) {
-		SetCachedRenderState(D3DRS_ZENABLE, 1);
-		SetCachedRenderState(D3DRS_ZWRITEENABLE, 1);
-		SetCachedRenderState(D3DRS_ZFUNC, 4);
+		ApplyCachedRenderState(D3DRS_ZENABLE, 1);
+		ApplyCachedRenderState(D3DRS_ZWRITEENABLE, 1);
+		ApplyCachedRenderState(D3DRS_ZFUNC, 4);
 	}
 	else {
-		SetCachedRenderState(D3DRS_ZENABLE, 0);
-		SetCachedRenderState(D3DRS_ZWRITEENABLE, 0);
+		ApplyCachedRenderState(D3DRS_ZENABLE, 0);
+		ApplyCachedRenderState(D3DRS_ZWRITEENABLE, 0);
 	}
 }
 

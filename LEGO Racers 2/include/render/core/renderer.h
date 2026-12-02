@@ -315,6 +315,15 @@ public:
 	LegoBool32 CreateVertexBuffers();
 	void InitializeDefaultRenderStates();
 	void SetCachedRenderState(D3DRENDERSTATETYPE p_state, LegoU32 p_value);
+	// The same check written in place: most retail callers inline it rather
+	// than calling SetCachedRenderState (0x004adfe0).
+	inline void ApplyCachedRenderState(D3DRENDERSTATETYPE p_state, LegoU32 p_value)
+	{
+		if (m_cachedRenderStates[p_state] != p_value) {
+			m_cachedRenderStates[p_state] = p_value;
+			m_device->SetRenderState(p_state, p_value);
+		}
+	}
 	void ResetTextureStages();
 	void SetCachedTextureStageState(LegoU32 p_stage, D3DTEXTURESTAGESTATETYPE p_state, LegoU32 p_value);
 	void SetTextureFiltering(LegoU32 p_linear);
