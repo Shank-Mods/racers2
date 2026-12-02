@@ -1,11 +1,13 @@
 #include "render/transforms/renderertransformqueries.h"
 
 #include "math/vector3.h"
+#include "memory/memoryblock.h"
 #include "render/core/renderer.h"
 #include "render/device/displayconfig.h"
 #include "render/device/renderertimingstatistics.h"
 
 #include <mmsystem.h>
+#include <string.h>
 
 // GLOBAL: LEGORACERS2 0x0067bc78
 LegoFloat g_rendererTimingMetrics[6];
@@ -37,62 +39,48 @@ void DisplayRenderer::EndScene()
 }
 
 // FUNCTION length: 0x21d bytes (0x004dd240-0x004dd45c).
-// STUB: LEGORACERS2 0x004dd240
+// FUNCTION: LEGORACERS2 0x004dd240
 void RendererTimingStatisticsState::GetMetrics(LegoFloat p_metrics[6])
 {
 	DWORD now = timeGetTime();
 	if (g_rendererTimingMetricsSampleTime == 0) {
-		for (LegoS32 metric = 0; metric < 6; metric++) {
-			g_rendererTimingMetrics[metric] = 0.0f;
-		}
+		FillMemoryBlock(g_rendererTimingMetrics, 0, sizeof(g_rendererTimingMetrics));
 	}
 
 	LegoU32 elapsedMilliseconds = now - g_rendererTimingMetricsSampleTime;
 	if (elapsedMilliseconds > 1000) {
 		if (g_rendererTimingMetricsSampleTime != 0) {
-			LegoS32 elapsedCount = (LegoS32) (m_counter1 - m_previousCounter1);
-			LegoS32 xDelta = (LegoS32) ((LegoU32) m_counter0 - (LegoU32) m_previousCounter0);
-			g_rendererTimingMetrics[0] = (LegoFloat) elapsedCount;
-			g_rendererTimingMetrics[1] = (LegoFloat) xDelta;
-			g_rendererTimingMetrics[2] = (LegoFloat) xDelta;
-			if (g_rendererTimingMetrics[0] > 1.0f) {
-				g_rendererTimingMetrics[2] /= g_rendererTimingMetrics[0];
-			}
+			// Per-frame averages over the last second; the raw totals when no
+			// frame was counted.
+			g_rendererTimingMetrics[0] = (LegoFloat) (m_counter1 - m_previousCounter1);
+			g_rendererTimingMetrics[1] = (LegoFloat) (m_counter0 - m_previousCounter0);
+			g_rendererTimingMetrics[2] = g_rendererTimingMetrics[0] > 0.0f
+											 ? g_rendererTimingMetrics[1] / g_rendererTimingMetrics[0]
+											 : g_rendererTimingMetrics[1];
 
 			LegoU32 pairDelta = 0;
 			for (LegoS32 pair = 0; pair < 8; pair++) {
 				pairDelta += (LegoU32) m_pairCounters[pair][0] - (LegoU32) m_pairCounterSnapshot[pair][0];
 			}
-			if (g_rendererTimingMetrics[0] > 1.0f) {
-				g_rendererTimingMetrics[3] = (LegoFloat) pairDelta / g_rendererTimingMetrics[0];
-				g_rendererTimingMetrics[5] =
-					(LegoFloat) ((LegoU32) m_tailCounters[0] - (LegoU32) m_tailCounterSnapshot[0]) /
-					g_rendererTimingMetrics[0];
-			}
-			else {
-				g_rendererTimingMetrics[3] = (LegoFloat) pairDelta;
-				g_rendererTimingMetrics[5] =
-					(LegoFloat) ((LegoU32) m_tailCounters[0] - (LegoU32) m_tailCounterSnapshot[0]);
-			}
+			g_rendererTimingMetrics[3] = g_rendererTimingMetrics[0] > 0.0f
+											 ? (LegoFloat) pairDelta / g_rendererTimingMetrics[0]
+											 : (LegoFloat) pairDelta;
+			g_rendererTimingMetrics[5] =
+				g_rendererTimingMetrics[0] > 0.0f
+					? (LegoFloat) ((LegoU32) m_tailCounters[0] - (LegoU32) m_tailCounterSnapshot[0]) /
+						  g_rendererTimingMetrics[0]
+					: (LegoFloat) ((LegoU32) m_tailCounters[0] - (LegoU32) m_tailCounterSnapshot[0]);
 		}
 
 		m_previousCounter0 = m_counter0;
 		m_previousCounter1 = m_counter1;
-		for (LegoS32 index = 0; index < 0x158; index++) {
-			m_counterHistorySnapshot[index] = m_counterHistory[index];
-		}
-		for (LegoS32 pair = 0; pair < 8; pair++) {
-			m_pairCounterSnapshot[pair][0] = m_pairCounters[pair][0];
-			m_pairCounterSnapshot[pair][1] = m_pairCounters[pair][1];
-		}
-		m_tailCounterSnapshot[0] = m_tailCounters[0];
-		m_tailCounterSnapshot[1] = m_tailCounters[1];
+		CopyMemoryBlock(m_counterHistorySnapshot, m_counterHistory, sizeof(m_counterHistory));
+		CopyMemoryBlock(m_pairCounterSnapshot, m_pairCounters, sizeof(m_pairCounters));
+		CopyMemoryBlock(m_tailCounterSnapshot, m_tailCounters, sizeof(m_tailCounters));
 		g_rendererTimingMetricsSampleTime = now;
 	}
 
-	for (LegoS32 metric = 0; metric < 6; metric++) {
-		p_metrics[metric] = g_rendererTimingMetrics[metric];
-	}
+	memcpy(p_metrics, g_rendererTimingMetrics, sizeof(g_rendererTimingMetrics));
 }
 
 // STUB: LEGORACERS2 0x004dd9f0
