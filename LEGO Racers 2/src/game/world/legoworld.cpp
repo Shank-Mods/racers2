@@ -12,6 +12,7 @@
 
 #include <stdio.h>
 #include <string.h>
+#include "frontend/resources/controllerloadingprogress.h"
 
 void __fastcall InitializeLegoWorld(GameObject*, void*);
 void __fastcall RemoveLegoWorld(GameObject*, void*);
@@ -199,8 +200,6 @@ struct ControllerSceneMaskService;
 LegoBool32 __fastcall CopyControllerSceneTypeMask(ControllerSceneMaskService*, void*, const CharBuffer24*, LegoU32*); // 4e6610
 LegoBool32 __fastcall IsGameObjectFlagSelected(const LegoU32*, void*, LegoU32);                                       // 4a3a20
 void __fastcall ToggleGameObjectFlag(LegoU32*, void*, LegoU32);                                                       // 4a3a60
-void __fastcall SetControllerSelectionProgressValue(void*, void*, LegoFloat);                                         // 502a10
-void __fastcall UpdateControllerSelectionProgress(void*, void*, LegoU32);                                             // 4339e0
 
 // The 256-bit layer mask of a loaded layer, from the layer manager. Bit 0xfd
 // is then set or cleared to match the layer's selected flag.
@@ -286,8 +285,8 @@ void LegoWorld::InitializeWorldObjects(LegoFloat p_progressStart, LegoFloat p_pr
 			if (IsGameObjectFlagSelected(mask, NULL, object->m_flags >> 5)) {
 				DecompThiscallVoid(&object->m_vtable->m_initialize, object);
 				progress += step;
-				SetControllerSelectionProgressValue(loadingBar, NULL, progress);
-				UpdateControllerSelectionProgress(loadingBar, NULL, 0);
+				((ControllerLoadingProgress*) loadingBar)->SetControllerSelectionProgressValue(progress);
+				((ControllerLoadingProgress*) loadingBar)->UpdateControllerSelectionProgress(0);
 			}
 		}
 	}

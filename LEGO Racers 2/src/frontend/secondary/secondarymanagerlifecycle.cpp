@@ -987,9 +987,9 @@ LegoU32 SecondaryCarResourcePool::GetSecondaryBrickWorldMask(LegoS32 p_index)
 void SecondaryCarResourcePool::LoadSecondaryBrickModels(LegoU32 p_loadVariants)
 {
 	LegoFloat progressRange = m_progressEnd - m_progressStart;
-	void* progress = NULL;
+	ControllerLoadingProgress* progress = NULL;
 	if (m_progressStart >= 0.0f && m_progressEnd >= 0.0f) {
-		progress = g_gameController.m_unk0xd4;
+		progress = (ControllerLoadingProgress*) g_gameController.m_unk0xd4;
 	}
 	for (LegoS32 index = 0; index < m_entryCount; ++index) {
 		g_secondaryBrickLoadMasks[index] = 0;
@@ -1010,12 +1010,8 @@ void SecondaryCarResourcePool::LoadSecondaryBrickModels(LegoU32 p_loadVariants)
 	LegoFloat progressStep = 0.8f / m_entryCount;
 	for (LegoS32 brick = 0; brick < m_entryCount; ++brick) {
 		if (progress != NULL) {
-			SetControllerSelectionProgressValue(
-				progress,
-				NULL,
-				(brick + 1) * progressStep * progressRange + m_progressStart
-			);
-			UpdateControllerSelectionProgress(progress, NULL, 0);
+			progress->SetControllerSelectionProgressValue((brick + 1) * progressStep * progressRange + m_progressStart);
+			progress->UpdateControllerSelectionProgress(0);
 		}
 		SecondaryBrickResource& entry = m_entries[brick];
 		LegoU32 mask = g_secondaryBrickLoadMasks[brick];
@@ -1068,15 +1064,15 @@ void SecondaryCarResourcePool::LoadSecondaryBrickModels(LegoU32 p_loadVariants)
 		}
 	}
 	if (progress != NULL) {
-		SetControllerSelectionProgressValue(progress, NULL, progressRange * 0.9f + m_progressStart);
-		UpdateControllerSelectionProgress(progress, NULL, 0);
+		progress->SetControllerSelectionProgressValue(progressRange * 0.9f + m_progressStart);
+		progress->UpdateControllerSelectionProgress(0);
 	}
 	if (m_createCollisionStore != 0) {
 		m_collisionStore->LoadSecondaryCarCollisionStore();
 	}
 	if (progress != NULL) {
-		SetControllerSelectionProgressValue(progress, NULL, progressRange + m_progressStart);
-		UpdateControllerSelectionProgress(progress, NULL, 0);
+		progress->SetControllerSelectionProgressValue(progressRange + m_progressStart);
+		progress->UpdateControllerSelectionProgress(0);
 	}
 }
 
@@ -3550,13 +3546,13 @@ void SecondaryManager::LoadMenuResources(LegoS32 p_carSet)
 	rendererDispatch->m_setTextureQuality(g_displayRenderer, NULL, ((LegoU32*) g_gameControllerSettings)[0x21c / 4]);
 	rendererDispatch->m_setDeviceResourceMode(g_displayRenderer, NULL, 0);
 	g_globalOverlayManager.SetGlobalOverlayRecordListCount(2);
-	void* progress = g_gameController.m_unk0xd4;
-	((ControllerLoadingProgress*) progress)->InitializeControllerSelectionProgress(1);
+	ControllerLoadingProgress* progress = (ControllerLoadingProgress*) g_gameController.m_unk0xd4;
+	progress->InitializeControllerSelectionProgress(1);
 	rendererDispatch = (const RendererMainDispatch*) g_displayRenderer->m_vtable;
 	if (!rendererDispatch->m_setDeviceResourceMode(g_displayRenderer, NULL, 2)) {
 		RequestDeferredWindowDestruction();
 	}
-	UpdateControllerSelectionProgress(progress, NULL, 1);
+	progress->UpdateControllerSelectionProgress(1);
 	rendererDispatch = (const RendererMainDispatch*) g_displayRenderer->m_vtable;
 	rendererDispatch->m_setDeviceResourceMode(g_displayRenderer, NULL, 1);
 	UpdateGameObjectRenderGeometry(m_unk0x110, NULL);
@@ -3569,17 +3565,17 @@ void SecondaryManager::LoadMenuResources(LegoS32 p_carSet)
 	}
 	SetPhysicalLifecycleStep(0.0f);
 	g_gameController.LoadControllerSceneResources(1);
-	SetControllerSelectionProgressValue(progress, NULL, 0.05f);
-	UpdateControllerSelectionProgress(progress, NULL, 0);
+	progress->SetControllerSelectionProgressValue(0.05f);
+	progress->UpdateControllerSelectionProgress(0);
 	InitializeSecondaryAuxiliaryModel(g_gameController.m_unk0x90, NULL);
-	SetControllerSelectionProgressValue(progress, NULL, 0.1f);
-	UpdateControllerSelectionProgress(progress, NULL, 0);
+	progress->SetControllerSelectionProgressValue(0.1f);
+	progress->UpdateControllerSelectionProgress(0);
 	((BodypartManager*) g_gameController.m_bodypartManager)->InitializeSecondaryCharacterResources();
-	SetControllerSelectionProgressValue(progress, NULL, 0.2f);
-	UpdateControllerSelectionProgress(progress, NULL, 0);
+	progress->SetControllerSelectionProgressValue(0.2f);
+	progress->UpdateControllerSelectionProgress(0);
 	InitializeSecondaryVoiceResources(g_gameController.m_npcTextManager, NULL, -1);
-	SetControllerSelectionProgressValue(progress, NULL, 0.3f);
-	UpdateControllerSelectionProgress(progress, NULL, 0);
+	progress->SetControllerSelectionProgressValue(0.3f);
+	progress->UpdateControllerSelectionProgress(0);
 
 	SecondaryRenderOwnerTemplate ownerTemplate;
 	ownerTemplate.m_base.m_flags = 0;
@@ -3610,16 +3606,16 @@ void SecondaryManager::LoadMenuResources(LegoS32 p_carSet)
 		*(LegoFloat*) ((LegoU8*) object + 0x318) = 0.0f;
 		*(LegoFloat*) ((LegoU8*) object + 0x1ac) = 128.0f;
 	}
-	SetControllerSelectionProgressValue(progress, NULL, 0.32f);
-	UpdateControllerSelectionProgress(progress, NULL, 0);
+	progress->SetControllerSelectionProgressValue(0.32f);
+	progress->UpdateControllerSelectionProgress(0);
 	CharacterVisualTemplate visualTemplate;
 	visualTemplate.Initialize(0, 5, 0, 0, 0, &g_secondaryDefaultBodypartName);
 	void* visualStorage = AllocateHeapMemory(sizeof(CharacterVisual));
 	CharacterVisual* visual = visualStorage == NULL ? NULL : new (visualStorage) CharacterVisual(&visualTemplate);
 	m_unk0x12c = (LegoU32) visual;
 	visual->m_object.m_vtable->m_initialize(&visual->m_object, NULL);
-	SetControllerSelectionProgressValue(progress, NULL, 0.33f);
-	UpdateControllerSelectionProgress(progress, NULL, 0);
+	progress->SetControllerSelectionProgressValue(0.33f);
+	progress->UpdateControllerSelectionProgress(0);
 
 	SecondaryAmbientLightTemplate ambientTemplate;
 	ambientTemplate.m_base.m_flags = 0;
@@ -3646,8 +3642,8 @@ void SecondaryManager::LoadMenuResources(LegoS32 p_carSet)
 		light->m_vtable->m_initialize(light, NULL);
 		((GameDirectionalLight*) light)->m_properties.SetEnabled(0);
 	}
-	SetControllerSelectionProgressValue(progress, NULL, 0.34f);
-	UpdateControllerSelectionProgress(progress, NULL, 0);
+	progress->SetControllerSelectionProgressValue(0.34f);
+	progress->UpdateControllerSelectionProgress(0);
 
 	CharBuffer128 emptyPath("");
 	const CharBuffer128* genericPath;
@@ -3689,23 +3685,23 @@ void SecondaryManager::LoadMenuResources(LegoS32 p_carSet)
 	m_unk0x74 = carResources;
 	carResources->m_vtable->m_initialize(carResources, NULL);
 	LoadSecondaryCarSelector(m_carSelection, NULL, g_gameController.m_fontSet->m_fonts[1], p_carSet);
-	SetControllerSelectionProgressValue(progress, NULL, 0.8f);
-	UpdateControllerSelectionProgress(progress, NULL, 0);
+	progress->SetControllerSelectionProgressValue(0.8f);
+	progress->UpdateControllerSelectionProgress(0);
 	if (p_carSet == -1) {
 		((SecondaryCharacterSelector*) m_characterSelection)->LoadSecondaryCharacterSelector(g_gameController.m_fontSet->m_fonts[1]);
-		SetControllerSelectionProgressValue(progress, NULL, 0.9f);
-		UpdateControllerSelectionProgress(progress, NULL, 0);
+		progress->SetControllerSelectionProgressValue(0.9f);
+		progress->UpdateControllerSelectionProgress(0);
 		((ControllerEventRecordTable*) g_gameController.m_unk0x90)->LoadSecondaryControllerPreview(0);
-		SetControllerSelectionProgressValue(progress, NULL, 0.95f);
-		UpdateControllerSelectionProgress(progress, NULL, 0);
+		progress->SetControllerSelectionProgressValue(0.95f);
+		progress->UpdateControllerSelectionProgress(0);
 		((MenuBackground*) m_unk0x80)->Load();
 		LoadSecondaryAuxiliaryResources(m_unk0x88, NULL);
 		LoadLocalizedMenuResources();
 	}
 	audio = GetAudioService(TRUE);
 	audio->m_vtable->m_unk0x38(audio, NULL);
-	SetControllerSelectionProgressValue(progress, NULL, 1.0f);
-	UpdateControllerSelectionProgress(progress, NULL, 0);
+	progress->SetControllerSelectionProgressValue(1.0f);
+	progress->UpdateControllerSelectionProgress(0);
 	((ControllerLoadingProgress*) g_gameController.m_unk0xd4)->FinalizeControllerSelectionProgress();
 	rendererDispatch = (const RendererMainDispatch*) g_displayRenderer->m_vtable;
 	if (!rendererDispatch->m_setDeviceResourceMode(g_displayRenderer, NULL, 2)) {

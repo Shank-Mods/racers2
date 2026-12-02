@@ -68,25 +68,24 @@ void ControllerLoadingProgress::FinalizeControllerSelectionProgress()
 }
 
 // STUB: LEGORACERS2 0x004339e0
-void __fastcall UpdateControllerSelectionProgress(void* p_storage, void*, LegoU32 p_force)
+void ControllerLoadingProgress::UpdateControllerSelectionProgress(LegoU32 p_force)
 {
-	ControllerLoadingProgress* state = (ControllerLoadingProgress*) p_storage;
-	if (state->m_active != 0) {
+	if (m_active != 0) {
 		LegoFloat time = ReadSignedClockSeconds();
 		LegoFloat delta;
 		if (p_force != 0) {
 			delta = 0.0f;
 		}
 		else {
-			delta = time - state->m_lastUpdate;
+			delta = time - m_lastUpdate;
 			if (!(delta > 0.0333333351f)) {
 				return;
 			}
 		}
-		state->m_lastUpdate = time;
-		state->m_elapsed += delta;
-		state->AdvanceControllerLoadingEqualizer(delta);
-		state->UpdateControllerLoadingSprites();
+		m_lastUpdate = time;
+		m_elapsed += delta;
+		AdvanceControllerLoadingEqualizer(delta);
+		UpdateControllerLoadingSprites();
 		const RendererMainDispatch* dispatch = (const RendererMainDispatch*) g_displayRenderer->m_vtable;
 		if (dispatch->m_beginScene(g_displayRenderer, NULL) == 1) {
 			PrepareGameObjectForRendering(((SecondaryManager*) g_gameController.m_secondaryManager)->m_unk0x110, NULL);
@@ -274,9 +273,9 @@ void FUN_00501e60()
 }
 
 // FUNCTION: LEGORACERS2 0x00502a10
-void __fastcall SetControllerSelectionProgressValue(void* p_storage, void*, LegoFloat p_value)
+void ControllerLoadingProgress::SetControllerSelectionProgressValue(LegoFloat p_value)
 {
-	((ControllerLoadingProgress*) p_storage)->m_progress = p_value;
+	m_progress = p_value;
 }
 
 // Random spread of the equalizer bar travel and timing.

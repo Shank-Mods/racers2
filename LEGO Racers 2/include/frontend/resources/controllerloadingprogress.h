@@ -9,6 +9,8 @@
 
 struct GlobalOverlaySprite;
 struct ControllerLoadingProgress {
+	void SetControllerSelectionProgressValue(LegoFloat p_value);
+	void UpdateControllerSelectionProgress(LegoU32 p_force);
 	void* ConstructControllerSelectionState();
 	void InitializeControllerSelectionProgress(LegoU32 p_frontend);
 	void FinalizeControllerSelectionProgress();
@@ -32,8 +34,6 @@ DECOMP_STATIC_ASSERT(offsetof(ControllerLoadingProgress, m_values) == 0x28);
 DECOMP_STATIC_ASSERT(offsetof(ControllerLoadingProgress, m_velocities) == 0x3c);
 DECOMP_STATIC_ASSERT(offsetof(ControllerLoadingProgress, m_sprites) == 0x50);
 
-void __fastcall UpdateControllerSelectionProgress(void*, void*, LegoU32);
-void __fastcall SetControllerSelectionProgressValue(void*, void*, LegoFloat);
 
 // The loading screen layout (controllerloadingtuning.cpp), each built by
 // its own start-up routine.

@@ -15,9 +15,8 @@
 #include <stdio.h>
 #include <string.h>
 #include "frontend/resources/controllereventrecords.h"
+#include "frontend/resources/controllerloadingprogress.h"
 
-void __fastcall UpdateControllerSelectionProgress(void*, void*, LegoU32);     // 4339e0
-void __fastcall SetControllerSelectionProgressValue(void*, void*, LegoFloat); // 502a10
 void __fastcall InitializeSecondaryVoiceResources(void*, void*, LegoS32);     // 460190
 GameObject* __cdecl CreateBonusGameManager(LegoS32);                          // 496760
 
@@ -86,8 +85,8 @@ void GameController::CreateInGameManagers(LegoFloat p_progressStart, LegoFloat p
 	effects->m_flags |= 0x400000;
 	GameObject* object = m_effectsManager;
 	DecompThiscallVoid(&object->m_vtable->m_initialize, object);
-	SetControllerSelectionProgressValue(m_unk0xd4, NULL, range * 0.1f + p_progressStart);
-	UpdateControllerSelectionProgress(m_unk0xd4, NULL, 0);
+	((ControllerLoadingProgress*) m_unk0xd4)->SetControllerSelectionProgressValue(range * 0.1f + p_progressStart);
+	((ControllerLoadingProgress*) m_unk0xd4)->UpdateControllerSelectionProgress(0);
 
 	GameObjectTemplate weaponsTemplate;
 	weaponsTemplate.m_flags = 2;
@@ -102,8 +101,8 @@ void GameController::CreateInGameManagers(LegoFloat p_progressStart, LegoFloat p
 	object = m_weaponsManager;
 	DecompThiscallVoid(&object->m_vtable->m_initialize, object);
 	LegoFloat poolProgressStart = range * 0.2f + p_progressStart;
-	SetControllerSelectionProgressValue(m_unk0xd4, NULL, poolProgressStart);
-	UpdateControllerSelectionProgress(m_unk0xd4, NULL, 0);
+	((ControllerLoadingProgress*) m_unk0xd4)->SetControllerSelectionProgressValue(poolProgressStart);
+	((ControllerLoadingProgress*) m_unk0xd4)->UpdateControllerSelectionProgress(0);
 
 	// One car configuration per player slot; the pool loads only the bricks
 	// those cars use.
@@ -133,8 +132,8 @@ void GameController::CreateInGameManagers(LegoFloat p_progressStart, LegoFloat p
 	DecompThiscallVoid(&pool->m_vtable->m_initialize, pool);
 
 	InitializeSecondaryVoiceResources(m_npcTextManager, NULL, g_gameControllerSession->m_selectedMode);
-	SetControllerSelectionProgressValue(m_unk0xd4, NULL, range * 0.75f + p_progressStart);
-	UpdateControllerSelectionProgress(m_unk0xd4, NULL, 0);
+	((ControllerLoadingProgress*) m_unk0xd4)->SetControllerSelectionProgressValue(range * 0.75f + p_progressStart);
+	((ControllerLoadingProgress*) m_unk0xd4)->UpdateControllerSelectionProgress(0);
 
 	void* portraits = g_gameController.m_unk0x90;
 	for (player = 0; player < (LegoS32) g_gameControllerSession->m_unk0x18; player++) {
@@ -143,12 +142,12 @@ void GameController::CreateInGameManagers(LegoFloat p_progressStart, LegoFloat p
 			((ControllerEventRecordTable*) portraits)->LoadSecondaryControllerPreview((LegoU32) players[player].m_unk0x324);
 		}
 	}
-	SetControllerSelectionProgressValue(m_unk0xd4, NULL, range * 0.8f + p_progressStart);
-	UpdateControllerSelectionProgress(m_unk0xd4, NULL, 0);
+	((ControllerLoadingProgress*) m_unk0xd4)->SetControllerSelectionProgressValue(range * 0.8f + p_progressStart);
+	((ControllerLoadingProgress*) m_unk0xd4)->UpdateControllerSelectionProgress(0);
 
 	m_bonusGameManager = CreateBonusGameManager(g_gameControllerSession->m_selectedMode);
-	SetControllerSelectionProgressValue(m_unk0xd4, NULL, range * 0.9f + p_progressStart);
-	UpdateControllerSelectionProgress(m_unk0xd4, NULL, 0);
+	((ControllerLoadingProgress*) m_unk0xd4)->SetControllerSelectionProgressValue(range * 0.9f + p_progressStart);
+	((ControllerLoadingProgress*) m_unk0xd4)->UpdateControllerSelectionProgress(0);
 
 	GameObjectTemplate collisionTemplate;
 	collisionTemplate.m_flags = 2;
@@ -160,6 +159,6 @@ void GameController::CreateInGameManagers(LegoFloat p_progressStart, LegoFloat p
 	}
 	m_collisionSfxManager = collisionSounds;
 	DecompThiscallVoid(&collisionSounds->m_vtable->m_initialize, collisionSounds);
-	SetControllerSelectionProgressValue(m_unk0xd4, NULL, range + p_progressStart);
-	UpdateControllerSelectionProgress(m_unk0xd4, NULL, 0);
+	((ControllerLoadingProgress*) m_unk0xd4)->SetControllerSelectionProgressValue(range + p_progressStart);
+	((ControllerLoadingProgress*) m_unk0xd4)->UpdateControllerSelectionProgress(0);
 }
