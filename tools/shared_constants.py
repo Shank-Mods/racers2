@@ -191,7 +191,7 @@ def original_copies(image):
     return named
 
 
-def generate(build_dir):
+def generate(build_dir, verbose=False):
     sys.path.insert(0, str(ROOT / "tools" / "fork"))
     import _common
     import disasm
@@ -217,10 +217,11 @@ def generate(build_dir):
                      and not e["name"].startswith(("$CRT", "Static initializer")))
     original_starts = [a for a, _ in matched]
 
-    annotated = set()
+    annotated, claimed = set(), set()
     marker = re.compile(r"//\s*(?:GLOBAL|FUNCTION|STUB):\s*LEGORACERS2\s+0x([0-9a-fA-F]+)")
     for path in list((ROOT / "LEGO Racers 2").rglob("*.cpp")) + list((ROOT / "LEGO Racers 2").rglob("*.h")):
         if path.name == "staticinitializers.h":
+            claimed.update(int(m, 16) for m in marker.findall(path.read_text(encoding="utf-8")))
             continue
         annotated.update(int(m, 16) for m in marker.findall(path.read_text(encoding="utf-8")))
 
@@ -247,7 +248,10 @@ def generate(build_dir):
             offset = code.find(needle, offset + 1)
         return found
 
-    rows, taken = [], collections.defaultdict(set)
+    # Each file's copy goes to one object of ours, and each object's copy to
+    # at most one file: a maximum matching (augmenting paths, best object
+    # first), which pairs as many files as possible.
+    choices, roles_of, wanted = {}, {}, []
     bounds = [start for start, _ in files] + [0x0050D8B0]
     for index, (start, roles) in enumerate(files):
         votes = collections.Counter()
@@ -271,17 +275,48 @@ def generate(build_dir):
                            and (r[1] is None or r[1] not in annotated)]
             if not group_roles:
                 continue
-            for obj, _ in votes.most_common():
-                if obj in taken[group]:
-                    continue
-                if all(ROLES[r[0]][1] in names_in[obj] for r in group_roles):
-                    taken[group].add(obj)
-                    for kind, source, result, body in group_roles:
-                        source_symbol, result_symbol = ROLES[kind]
-                        if source is not None:
-                            rows.append((source, obj, source_symbol, body))
-                        rows.append((result, obj, result_symbol, body))
-                    break
+            key = (start, group)
+            wanted.append((key, votes))
+            roles_of[key] = group_roles
+            ranked = [obj for obj, count in sorted(votes.items(), key=lambda v: (-v[1], v[0]))
+                      if all(ROLES[r[0]][1] in names_in[obj] for r in group_roles)]
+            choices[key] = ranked
+
+    owner = {}  # (group, obj) -> file key
+
+    def assign(key, seen):
+        for obj in choices[key]:
+            slot = (key[1], obj)
+            if slot in seen:
+                continue
+            seen.add(slot)
+            if slot not in owner or assign(owner[slot], seen):
+                owner[slot] = key
+                return True
+        return False
+
+    # Copies whose initialiser already has a marker go first (they must stay
+    # paired), then those read by code, so these keep their pairing (and the
+    # object holding that code, when the matching allows) over the rest.
+    def priority(item):
+        key, votes = item
+        marked = any(role[3] in claimed for role in roles_of[key])
+        return (not marked, -max(list(votes.values()) + [0]) // 1000)
+
+    for key, _ in sorted(wanted, key=priority):
+        assign(key, set())
+    rows, done = [], set()
+    for (group, obj), key in owner.items():
+        done.add(key)
+        for kind, source, result, body in roles_of[key]:
+            source_symbol, result_symbol = ROLES[kind]
+            if source is not None:
+                rows.append((source, obj, source_symbol, body))
+            rows.append((result, obj, result_symbol, body))
+    if verbose:
+        for key, votes in wanted:
+            if key not in done:
+                print("unpaired %08x %s: votes %s" % (key[0], key[1], dict(votes.most_common(4))))
     rows.sort()
     with CSV_PATH.open("w", newline="\n") as stream:
         stream.write("address,object,symbol,initializer\n")
@@ -293,7 +328,9 @@ def generate(build_dir):
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--build-dir", type=Path, default=DEFAULT_BUILD_DIR)
-    generate(parser.parse_args().build_dir.resolve())
+    parser.add_argument("--verbose", action="store_true", help="list the files left unpaired and their votes")
+    arguments = parser.parse_args()
+    generate(arguments.build_dir.resolve(), arguments.verbose)
 
 
 if __name__ == "__main__":
