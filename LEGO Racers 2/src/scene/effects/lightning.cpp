@@ -784,7 +784,7 @@ void __cdecl EvaluateBezierCurve(const Vector3* p_points, LegoS32 p_count, LegoF
 	}
 }
 
-// Retail table 0x00537294.
+// GLOBAL: LEGORACERS2 0x00537294
 static const GameObjectFactoryDispatch g_lightningFactoryDispatch = {
 	&GetLightningFactoryClassName,
 	&ConstructLightning,

@@ -644,7 +644,7 @@ static LegoU32 __fastcall ConvertWaterSheetRecord(GameObjectFactoryEntry*, void*
 	ReportUnfinishedFunction(0x004f82c0);
 }
 
-// Retail table 0x00537148.
+// GLOBAL: LEGORACERS2 0x00537148
 static const GameObjectFactoryDispatch g_waterSheetFactoryDispatch = {
 	&GetWaterSheetFactoryClassName,
 	&ConstructWaterSheet,

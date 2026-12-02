@@ -119,7 +119,7 @@ void __fastcall DrawWorldSnowSystem(void* p_object, void*);
 void __fastcall RenderWorldSnowSystem(void* p_object, void*, LegoU32);
 void __fastcall ShutdownWorldSnowSystem(void* p_object, void*);
 
-// Retail table 0x00532ad8.
+// GLOBAL: LEGORACERS2 0x00532ad8
 static const EffectSystemDispatch g_worldSnowSystemDispatch = {
 	&InitializeWorldSnowSystem,
 	EFFECT_SLOT(&UpdateWorldSnowSystem),

@@ -121,7 +121,7 @@ static LegoU32 __fastcall LegoRacerUpdateSlot(GameObject* p_object, void*, LegoU
 	return ((LegoRacer*) p_object)->Update(elapsed.m_float);
 }
 
-// Retail table 0x005318b0.
+// GLOBAL: LEGORACERS2 0x005318b0
 extern const LegoRacerDispatch g_legoRacerDispatch = {
 	{&GameObjectBaseDestroy,
 	 &GameObjectBaseApplyChildTransform,

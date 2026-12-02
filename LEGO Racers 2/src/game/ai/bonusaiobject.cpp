@@ -48,7 +48,7 @@ LegoU32 __fastcall MenuManagerAllocationSizeBridge(GameObject*, void*);
 static void __fastcall RestartBonusAIObject(GameObject* p_object, void*);
 static LegoU32 __fastcall HasBonusAIObjectArrived(GameObject* p_object, void*);
 
-// Retail table 0x00531fd4.
+// GLOBAL: LEGORACERS2 0x00531fd4
 static const BonusAIObjectDispatch g_bonusAIObjectDispatch = {
 	{&DestroyBonusAIObject,
 	 &GameObjectBaseApplyChildTransform,
@@ -177,7 +177,7 @@ static LegoU32 __fastcall HasBonusAIObjectArrived(GameObject* p_object, void*)
 }
 
 // The destructor is written out here, as retail has it in line.
-// STUB: LEGORACERS2 0x00454d40
+// FUNCTION: LEGORACERS2 0x00454d40
 GameObject* __fastcall DestroyBonusAIObject(GameObject* p_object, void*, LegoU32 p_flags)
 {
 	p_object->m_vtable = &g_bonusAIObjectDispatch.m_base;
@@ -591,7 +591,7 @@ static const LegoChar* __fastcall GetBonusAIFactoryClassName(GameObjectFactoryEn
 	return p_factory->m_className.m_data;
 }
 
-// Retail table 0x00531fc4.
+// GLOBAL: LEGORACERS2 0x00531fc4
 static const GameObjectFactoryDispatch g_bonusAIObjectFactoryDispatch = {
 	&GetBonusAIFactoryClassName,
 	&ConstructBonusAIObject,

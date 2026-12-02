@@ -840,7 +840,7 @@ Quaternion* __fastcall MakeGoldenBrickRotation(
 );
 static LegoU32 __fastcall GetGoldenBrickSize(GameObject*, void*);
 
-// Retail table 0x00530f3c.
+// GLOBAL: LEGORACERS2 0x00530f3c
 static const TrackPickupDispatch g_goldenBrickDispatch = {
 	{&CarDisplayModelDestroy,
 	 &GameObjectBaseApplyChildTransform,
@@ -865,7 +865,7 @@ static const TrackPickupDispatch g_goldenBrickDispatch = {
 	&GetGoldenBrickSize
 };
 
-// Retail table 0x00530eec.
+// GLOBAL: LEGORACERS2 0x00530eec
 static const TrackPickupTransformDispatch g_goldenBrickTransformDispatch = {
 	{PICKUP_CALLBACK(&GameObjectBaseZeroOneArgument),
 	 PICKUP_CALLBACK(&GameObjectBaseZero),
@@ -1375,7 +1375,7 @@ static LegoU32 __fastcall GetWeaponPickupSize(GameObject*, void*);
 static GameObject* __fastcall DestroyWeaponPickupFromTransform(void* p_target, void*, LegoU32 p_flags);
 void __fastcall RegisterWeaponPickup(WeaponsManager* p_manager, void*, GameObject* p_pickup);
 
-// Retail table 0x00533a38.
+// GLOBAL: LEGORACERS2 0x00533a38
 static const TrackPickupDispatch g_weaponPickupDispatch = {
 	{&DestroyWeaponPickup,
 	 &GameObjectBaseApplyChildTransform,
@@ -1400,7 +1400,7 @@ static const TrackPickupDispatch g_weaponPickupDispatch = {
 	&GetWeaponPickupSize
 };
 
-// Retail table 0x005339e8.
+// GLOBAL: LEGORACERS2 0x005339e8
 static const TrackPickupTransformDispatch g_weaponPickupTransformDispatch = {
 	{PICKUP_CALLBACK(&GameObjectBaseZeroOneArgument),
 	 PICKUP_CALLBACK(&GameObjectBaseZero),

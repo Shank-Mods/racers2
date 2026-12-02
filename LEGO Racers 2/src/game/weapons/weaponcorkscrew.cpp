@@ -135,7 +135,7 @@ static LegoU32 __fastcall SceneSpinnerUpdate(GameObject* p_object, void*, LegoFl
 	return 1;
 }
 
-// Retail table 0x00536b2c.
+// GLOBAL: LEGORACERS2 0x00536b2c
 static const GameObjectDispatchView g_sceneSpinnerDispatch = {
 	&GameObjectBaseDestroy,
 	&GameObjectBaseApplyChildTransform,
@@ -1246,7 +1246,7 @@ static GameObject* __fastcall ConstructSpinner(GameObjectFactoryEntry*, void*, L
 	return ConstructSceneSpinner(storage, NULL, (SceneSpinnerTemplate*) p_template);
 }
 
-// Retail table 0x00536b84.
+// GLOBAL: LEGORACERS2 0x00536b84
 static const GameObjectFactoryDispatch g_spinnerFactoryDispatch = {
 	&GetSpinnerFactoryClassName,
 	&ConstructSpinner,

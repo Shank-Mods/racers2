@@ -204,7 +204,7 @@ struct CarBrickManagerDispatch {
 	LegoU32(__fastcall* m_getSize)(GameObject*, void*);
 };
 
-// Retail table 0x00531460.
+// GLOBAL: LEGORACERS2 0x00531460
 static const CarBrickManagerDispatch g_carBrickManagerDispatch = {
 	{&GameObjectBaseDestroy,
 	 &GameObjectBaseApplyChildTransform,
@@ -231,7 +231,7 @@ static const CarBrickManagerDispatch g_carBrickManagerDispatch = {
 
 // PS2 CarBrickManager::CarBrickManager. Type 0xa00 (retail builds the type
 // word with GameObjectType's constructor).
-// STUB: LEGORACERS2 0x0043eb40
+// FUNCTION: LEGORACERS2 0x0043eb40
 CarBrickManager::CarBrickManager(GameObjectTemplate* p_template) : GameObject(e_gameObjectClass10, p_template, NULL)
 {
 	CarBrickManagerTemplate* source = (CarBrickManagerTemplate*) p_template;
@@ -680,7 +680,7 @@ struct CarBrickDispatch {
 	LegoU32(__fastcall* m_getSize)(GameObject*, void*);
 };
 
-// Retail table 0x0053150c.
+// GLOBAL: LEGORACERS2 0x0053150c
 static const CarBrickDispatch g_carBrickDispatch = {
 	{&DestroyCharacterVisualHead,
 	 &GameObjectBaseApplyChildTransform,
@@ -706,7 +706,7 @@ static const CarBrickDispatch g_carBrickDispatch = {
 };
 
 #define CAR_BRICK_CALLBACK(p_function) ((void(__cdecl*)())(p_function))
-// Retail table 0x005314bc.
+// GLOBAL: LEGORACERS2 0x005314bc
 static const PhysicalLifecycleDispatch g_carBrickLifecycleDispatch = {
 	{CAR_BRICK_CALLBACK(&IsLifecycleActive),
 	 CAR_BRICK_CALLBACK(&GetLifecycleParentValue),

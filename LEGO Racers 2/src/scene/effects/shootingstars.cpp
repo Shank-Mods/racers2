@@ -482,7 +482,7 @@ static GameObject* __fastcall ConstructShootingStars(
 	return new (storage) ShootingStars((ShootingStarsTemplate*) p_template);
 }
 
-// Retail table 0x005330e4.
+// GLOBAL: LEGORACERS2 0x005330e4
 static const GameObjectFactoryDispatch g_shootingStarsFactoryDispatch = {
 	&GetShootingStarsFactoryClassName,
 	&ConstructShootingStars,

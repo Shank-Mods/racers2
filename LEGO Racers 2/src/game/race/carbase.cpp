@@ -32,7 +32,7 @@ extern const PhysicalLifecycleDispatch g_characterVisualHeadLifecycleDispatch;
 static LegoU32 __fastcall GetCarBaseSize(GameObject*, void*);
 static void __fastcall SetCarStallTime(GameObject* p_object, void*, LegoFloat p_time);
 
-// Retail table 0x005366d0.
+// GLOBAL: LEGORACERS2 0x005366d0
 extern const CarBaseDispatch g_carBaseDispatch = {
 	{&DestroyCharacterVisualHead,
 	 &GameObjectBaseApplyChildTransform,
@@ -59,7 +59,7 @@ extern const CarBaseDispatch g_carBaseDispatch = {
 };
 
 #define CAR_CALLBACK(p_function) ((void(__cdecl*)())(p_function))
-// Retail table 0x00536680.
+// GLOBAL: LEGORACERS2 0x00536680
 extern const PhysicalLifecycleDispatch g_carBaseLifecycleDispatch = {
 	{CAR_CALLBACK(&IsLifecycleActive),
 	 CAR_CALLBACK(&GetLifecycleParentValue),

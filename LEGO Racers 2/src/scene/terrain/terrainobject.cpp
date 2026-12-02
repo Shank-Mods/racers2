@@ -2047,7 +2047,7 @@ static GameObject* __fastcall ConstructLegoTerrainFromFactory(GameObjectFactoryE
 	return ConstructLegoTerrain(storage, p_template);
 }
 
-// Retail table 0x00531a14.
+// GLOBAL: LEGORACERS2 0x00531a14
 static const GameObjectFactoryDispatch g_legoTerrainFactoryDispatch = {
 	&GetLegoTerrainFactoryClassName,
 	&ConstructLegoTerrainFromFactory,

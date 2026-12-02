@@ -925,7 +925,7 @@ static const LegoChar* __fastcall GetBergAIFactoryClassName(GameObjectFactoryEnt
 	return p_factory->m_className.m_data;
 }
 
-// Retail table 0x00531f20.
+// GLOBAL: LEGORACERS2 0x00531f20
 static const GameObjectFactoryDispatch g_bergAIObjectFactoryDispatch = {
 	&GetBergAIFactoryClassName,
 	&ConstructBergAIObject,

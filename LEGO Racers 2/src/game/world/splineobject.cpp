@@ -66,7 +66,7 @@ static void __fastcall InitializeSplineObject(GameObject* p_object, void*);
 // vector and w = 1); here it is constant data.
 const LegoFloat g_editorModelRotation[4] = {0.0f, 0.0f, 0.0f, 1.0f};
 
-// Retail table 0x005369e8.
+// GLOBAL: LEGORACERS2 0x005369e8
 static const GameObjectDispatchView g_splineObjectDispatch = {
 	&DestroySplineObject,
 	&GameObjectBaseApplyChildTransform,

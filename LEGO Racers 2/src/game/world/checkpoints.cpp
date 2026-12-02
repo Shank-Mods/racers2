@@ -1194,7 +1194,7 @@ void __fastcall InitializeLapTimer(GameObject* p_object, void*);
 static LegoU32 __fastcall UpdateLapTimer(GameObject* p_object, void*, LegoU32 p_frame);
 static LegoU32 __fastcall GetLapTimerSize(GameObject*, void*);
 
-// Retail table 0x005363d8.
+// GLOBAL: LEGORACERS2 0x005363d8
 static const SizedObjectDispatch g_lapTimerDispatch = {
 	{&DestroyLapTimer,
 	 &GameObjectBaseApplyChildTransform,
@@ -1296,7 +1296,7 @@ void __fastcall InitializeLapTimer(GameObject* p_object, void*)
 	timer->m_lapCapacity = source->m_lapCapacity;
 }
 
-// STUB: LEGORACERS2 0x004c1920
+// FUNCTION: LEGORACERS2 0x004c1920
 LapTimer::~LapTimer()
 {
 	m_vtable = &g_lapTimerDispatch.m_base;

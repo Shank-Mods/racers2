@@ -189,7 +189,7 @@ static LegoU32 __fastcall NameCamera(GameObjectFactoryEntry*, void*, LegoU32 p_t
 	return 0;
 }
 
-// Retail table 0x00535ff0.
+// GLOBAL: LEGORACERS2 0x00535ff0
 static const GameObjectFactoryDispatch g_cameraFactoryDispatch = {
 	&GetCameraFactoryClassName,
 	&ConstructCamera,

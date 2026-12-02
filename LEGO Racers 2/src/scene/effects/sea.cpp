@@ -909,7 +909,7 @@ static LegoU32 __fastcall ConvertSeaRecord(GameObjectFactoryEntry*, void*, LegoU
 	return 0;
 }
 
-// Retail table 0x00537304.
+// GLOBAL: LEGORACERS2 0x00537304
 static const GameObjectFactoryDispatch g_seaFactoryDispatch = {
 	&GetSeaFactoryClassName,
 	&ConstructSea,

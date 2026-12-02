@@ -242,7 +242,7 @@ static void __fastcall RespondToLegoCarContact(
 static GameObject* __fastcall DestroyLegoCarLifecycle(PhysicalLifecycleState* p_state, void*, LegoU32 p_flags);
 void __fastcall ClearLegoCarMotion(PhysicalLifecycleState* p_state, void*);
 
-// Retail table 0x00531604.
+// GLOBAL: LEGORACERS2 0x00531604
 static const CarBaseDispatch g_legoCarDispatch = {
 	{&DestroyLegoCar,
 	 &ApplyLegoCarChildTransform,
@@ -269,7 +269,7 @@ static const CarBaseDispatch g_legoCarDispatch = {
 };
 
 #define LEGO_CAR_CALLBACK(p_function) ((void(__cdecl*)())(p_function))
-// Retail table 0x005315b4.
+// GLOBAL: LEGORACERS2 0x005315b4
 static const PhysicalLifecycleDispatch g_legoCarLifecycleDispatch = {
 	{LEGO_CAR_CALLBACK(&IsLifecycleActive),
 	 LEGO_CAR_CALLBACK(&GetLifecycleParentValue),

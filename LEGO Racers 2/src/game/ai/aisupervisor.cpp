@@ -1002,7 +1002,7 @@ static LegoU32 __fastcall NameAISupervisor(
 	return 1;
 }
 
-// Retail table 0x00535e68.
+// GLOBAL: LEGORACERS2 0x00535e68
 static const GameObjectFactoryDispatch g_aiSupervisorFactoryDispatch = {
 	&GetAIFactoryClassName,
 	&ConstructAISupervisor,
@@ -1213,7 +1213,7 @@ static GameObject* __fastcall ConstructAIQuad(GameObjectFactoryEntry*, void*, Le
 	return new (storage, e_editorModelPlacement) AIQuad((AIQuadTemplate*) p_template);
 }
 
-// Retail table 0x00535e88.
+// GLOBAL: LEGORACERS2 0x00535e88
 static const GameObjectFactoryDispatch g_aiQuadFactoryDispatch = {
 	&GetAIFactoryClassName,
 	&ConstructAIQuad,
