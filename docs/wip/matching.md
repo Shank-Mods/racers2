@@ -610,6 +610,58 @@ fold winner of GameControllerItem::Initialize and ConstructFoyerSkeletonRecord
 (identical bodies) flips; PhysicalLifecycleState::GetWorldOrientation 98->95
 (still a reviewed near match) for the same reason with ShockwavePartNoOp.
 
+## Eighth pass (start-up routines, event names, slot calls)
+
+Branch `worktree-agent-adf209cbc3b613eae`, based on round 7
+(`worktree-agent-ac852229b150309a3`, on work/thiscall-windows 3d0f3974; the
+base had not moved when checked). Baseline 1881 implemented, **1844 exact**.
+Avoid-list as before (`src/frontend/foyer`, `src/scene/scripts`,
+`storysession.cpp`, `src/frontend/dialogue`). Scripts in the session
+scratchpad `r8/` (round 7's plus: `cc.py` compiles one test file with the
+project flags and prints the code, the fastest way to try VC6 shapes;
+`addmark.py` inserts STUB name markers into staticinitializers.h in address
+order; `regroup.py` regroups that header by the object holding our paired
+copy; `mkmarks.py` lists the shared-constant initialisers paired but not
+marked; `addstr.py` adds strings.csv rows; `unclaimed.py` lists 100%
+report entries without a marker).
+
+**Shared constant pairing (tools/shared_constants.py).** Code that reads a
+file's pi / blend-time copy now decides which object of ours the copy goes
+to (a reference weighs 1000 votes; nearby functions 1 each), and the
+assignment is a maximum matching (augmenting paths): already-marked copies
+first (they must stay paired), then copies read by code, then the rest. 16
+more files pair, none is lost, 15 files moved to the object that holds the
+code reading them. `--verbose` lists the ~40 files left unpaired (most have
+no recovered code at all). The seven effect drafts with their own pi/two-pi
+(clouds, rain, snow, boulder spitter, laser, waveform, water course, and the
+shooting stars' pi) use util/types.h's, so their copies pair. Markers in
+staticinitializers.h follow the paired object (`regroup.py`).
+
+**Event names.** The thirteen CharBuffer24 messages objects send to each
+other's slot +0x3c ("HIT A PICKUP", "PLAYER FIRES WEAPON", ...) are one
+retail file's globals (start-up code 0x00491830..0x004919b0); every sender
+and receiver passes or compares those buffers. They are now globals in
+`game/objects/gameeventnames.h` (defined in charactervisualbodylifecycle.cpp)
+instead of function-local copies in a dozen files. BergAIObject::ThrowIcicles
+and CarAIObject::UseBonusWeapon became exact, ProcessLegoCarMessage 15->29.
+
+**Other start-up routines.** `T x("text")` gives reccmp no variable name;
+`T x = T("text")` (same code) does: path buffers, the localisation path,
+the "noname" copy of the secondary manager. Factory tables whose "Retail
+table" comment became a GLOBAL marker: AI section, spline, general mobile;
+cGeneralStatic and cMergedGeneralStatic have one table each, as retail.
+Visualisation state: transforms built by an explicit constructor call
+(`this->VizTransform::VizTransform(...)`, VC6 accepts it; placement new adds
+a null test), colours by a struct with a constructor, a byte zero held in a
+variable for the asm fill (retail loads the fill value from a temporary).
+
+**Slot calls returning a value.** When VC6 loads a table into EAX for a call
+whose result is also EAX, `DecompThiscall(&obj->m_vtable->m_slot, obj)`
+compiles to `add eax, N; call [eax]` (retail: `call [eax + N]`).
+`DecompThiscallTable(obj->m_vtable, &Dispatch::m_slot, obj, ...)` (new in
+util/decomp.h) keeps the retail form; so does copying the table pointer to a
+local first (Application::GetFrameRate and friends).
+
 ## Patterns (apply them to other drafts)
 
 - **Render-state cache inlined.** Most retail callers test
