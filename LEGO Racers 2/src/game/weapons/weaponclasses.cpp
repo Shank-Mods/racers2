@@ -294,6 +294,8 @@ GameObject* __fastcall ConstructWeapon0x9f8(void* p_storage, void*, GameObjectTe
 	return weapon;
 }
 
+extern const LegoFloat g_iceSpikesHeight; // weaponicespikes.cpp
+
 // The ice spikes (kind 9, PS2 WeaponIcespikes): sixteen white quads with the
 // ice crystal texture, and the shared spike shape built on first use.
 //   +0x194  texture    +0x198  sixteen records (three corners each)
@@ -327,7 +329,7 @@ void __fastcall InitializeWeaponIcespikes(GameObject* p_weapon, void*)
 			for (LegoS32 spike = 0; spike < 0x10; spike++) {
 				Vector3* shape = g_icespikeShape[spike];
 				shape[0].m_x = 0.0f;
-				shape[0].m_y = 5.0f;
+				shape[0].m_y = g_iceSpikesHeight;
 				shape[0].m_z = 0.0f;
 				LegoFloat next = angle + step;
 				shape[1].m_x = (LegoFloat) cos(angle) * 2.4f;
@@ -338,7 +340,7 @@ void __fastcall InitializeWeaponIcespikes(GameObject* p_weapon, void*)
 				shape[2].m_z = (LegoFloat) sin(next) * 2.4f;
 				LegoFloat middle = halfStep + angle;
 				shape[3].m_x = (LegoFloat) cos(middle) * innerRadius;
-				shape[3].m_y = 5.0f * 0.5f;
+				shape[3].m_y = g_iceSpikesHeight * 0.5f;
 				shape[3].m_z = (LegoFloat) sin(middle) * innerRadius;
 				angle = next;
 			}

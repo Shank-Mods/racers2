@@ -418,6 +418,10 @@ static void __fastcall ResetCarAIObjectStartTimer(GameObject* p_object, void*)
 // steers by the state machine and handles the staggered work (neighbours on
 // frame 1, direction on 9, weapon, power and target on 17), the stuck timer
 // (reverse after 4 s without progress), the weapon timer and the race end.
+// The delay before firing a chosen weapon: a named constant read from memory
+// by nine routines (retail 0x005320b4); defined at the end of the file.
+extern const LegoFloat g_carAIFireDelay;
+
 // Retail 0x004560f0 (inside the inventory entry at 0x00455d60).
 LegoU32 CarAIObject::Update(LegoFloat p_elapsed)
 {
@@ -661,7 +665,7 @@ LegoU32 CarAIObject::Update(LegoFloat p_elapsed)
 	}
 	if (m_weaponHeldTime > 10.0f) {
 		m_weaponHeldTime = 0.0f;
-		m_fireTime = 0.1f;
+		m_fireTime = g_carAIFireDelay;
 		Buttons() |= e_buttonFire;
 	}
 	if (m_fireTime > 0.0f) {
@@ -1033,7 +1037,7 @@ void CarAIObject::ChaseTarget(LegoFloat p_elapsed)
 		m_busy = 0;
 		if (m_fireWhenCaught != 0) {
 			Buttons() |= e_buttonFire;
-			m_fireTime = 0.1f;
+			m_fireTime = g_carAIFireDelay;
 			m_fireWhenCaught = 0;
 		}
 	}
@@ -1733,16 +1737,16 @@ void CarAIObject::UseWeaponInTraffic(LegoBool32 p_skilled)
 			m_fireTime = CarAIRandom() + 1.0f;
 			return;
 		}
-		m_fireTime = 0.1f;
+		m_fireTime = g_carAIFireDelay;
 	}
 }
 
 // Weapon kinds 2 and 3: fire at once.
-// STUB: LEGORACERS2 0x00458fc0
+// FUNCTION: LEGORACERS2 0x00458fc0
 void CarAIObject::FireWeapon(LegoBool32)
 {
 	Buttons() |= e_buttonFire;
-	m_fireTime = 0.1f;
+	m_fireTime = g_carAIFireDelay;
 }
 
 // Weapon kind 4: fire at a racer ahead; a skilled driver also holds the
@@ -1768,14 +1772,14 @@ void CarAIObject::UseWeaponKind7(LegoBool32 p_skilled)
 {
 	if (!p_skilled) {
 		Buttons() |= e_buttonFire;
-		m_fireTime = 0.1f;
+		m_fireTime = g_carAIFireDelay;
 		return;
 	}
 	for (LegoS32 index = 0; index < m_neighbourCount; index++) {
 		LegoU32 kind = GetObjectKind(m_neighbours[index].m_body->m_base.m_owner);
 		if (kind == 3 || kind == 4) {
 			Buttons() |= e_buttonFire;
-			m_fireTime = 0.1f;
+			m_fireTime = g_carAIFireDelay;
 			break;
 		}
 	}
@@ -1791,7 +1795,7 @@ void CarAIObject::UseWeaponKind1(LegoBool32 p_skilled)
 	}
 	Buttons() |= e_buttonFire;
 	if (!p_skilled) {
-		m_fireTime = 0.1f;
+		m_fireTime = g_carAIFireDelay;
 		return;
 	}
 	LegoFloat spread = 1.0f - m_traitSkill;
@@ -1858,7 +1862,7 @@ void CarAIObject::FireAtRacerAhead()
 		}
 		if (cosine > g_carAIAheadCosine) {
 			Buttons() |= e_buttonFire;
-			m_fireTime = 0.1f;
+			m_fireTime = g_carAIFireDelay;
 			return;
 		}
 	}
@@ -1993,3 +1997,7 @@ struct CarAIObjectFactoryRegistration : GameObjectFactoryEntry {
 // Registered by the static initializer at 0x00455c50.
 // GLOBAL: LEGORACERS2 0x0056f7e0
 static CarAIObjectFactoryRegistration g_carAIObjectFactoryRegistration;
+
+// Defined after its users so the compiler reads it from memory, as retail does.
+// GLOBAL: LEGORACERS2 0x005320b4
+extern const LegoFloat g_carAIFireDelay = 0.1f;

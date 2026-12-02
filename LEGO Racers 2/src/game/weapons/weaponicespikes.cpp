@@ -133,6 +133,18 @@ void __fastcall StopIceSpikes(GameObject* p_weapon, void*)
 // out over the last 0.4. Every frame the model is moved to the top point
 // worked out from the previous frame's height. Returns the base update's
 // result before firing, else 1.
+// The spike timings, size and shatter spreads are named constants in retail
+// (0x0053373c..0x0053375c), read from memory; defined at the end of the file.
+extern const LegoFloat g_iceSpikesRiseTime;
+extern const LegoFloat g_iceSpikesStandTime;
+extern const LegoFloat g_iceSpikesSinkTime;
+extern const LegoFloat g_iceSpikesShatterTime;
+extern const LegoFloat g_iceSpikesHeight;
+extern const LegoFloat g_iceSpikesBuryDepth;
+extern const LegoFloat g_iceSpikesCornerJitter;
+extern const LegoFloat g_iceSpikesShardSpeed;
+extern const LegoFloat g_iceSpikesShardSpin;
+
 // STUB: LEGORACERS2 0x00486080
 LegoU32 __fastcall UpdateIceSpikes(GameObject* p_weapon, void*, LegoFloat p_elapsed)
 {
@@ -147,40 +159,40 @@ LegoU32 __fastcall UpdateIceSpikes(GameObject* p_weapon, void*, LegoFloat p_elap
 	switch (spikes->m_phase) {
 	case e_icespikesRising:
 		spikes->m_timer += p_elapsed;
-		spikes->m_height = 1.0f / 0.5f * spikes->m_timer * 5.0f;
-		if (spikes->m_timer > 0.5f) {
+		spikes->m_height = 1.0f / g_iceSpikesRiseTime * spikes->m_timer * g_iceSpikesHeight;
+		if (spikes->m_timer > g_iceSpikesRiseTime) {
 			spikes->m_timer = 0.0f;
 			spikes->m_phase = e_icespikesStanding;
-			spikes->m_height = 5.0f;
+			spikes->m_height = g_iceSpikesHeight;
 		}
 		spikes->m_base.m_x += NextWeaponRandomSpread(0.05f);
 		spikes->m_base.m_z += NextWeaponRandomSpread(0.05f);
 		break;
 	case e_icespikesStanding:
 		spikes->m_timer += p_elapsed;
-		if (spikes->m_timer > 5.0f) {
+		if (spikes->m_timer > g_iceSpikesStandTime) {
 			spikes->m_timer = 0.0f;
 			spikes->m_phase = e_icespikesSinking;
 		}
 		break;
 	case e_icespikesSinking:
 		spikes->m_timer += p_elapsed;
-		spikes->m_height = (1.0f - 1.0f / 2.0f * spikes->m_timer) * 5.0f;
-		if (spikes->m_timer > 2.0f) {
+		spikes->m_height = (1.0f - 1.0f / g_iceSpikesSinkTime * spikes->m_timer) * g_iceSpikesHeight;
+		if (spikes->m_timer > g_iceSpikesSinkTime) {
 			StopWeaponThroughTable(p_weapon);
 		}
 		break;
 	case e_icespikesShattered: {
 		spikes->m_timer += p_elapsed;
 		LegoFloat timer = spikes->m_timer;
-		spikes->m_height = (1.0f - 2.0f / 2.0f * timer) * 5.0f;
+		spikes->m_height = (1.0f - 2.0f / g_iceSpikesSinkTime * timer) * g_iceSpikesHeight;
 		if (spikes->m_height < 0.0f) {
 			spikes->m_height = 0.0f;
 		}
-		if (timer > 1.4f) {
+		if (timer > g_iceSpikesShatterTime) {
 			StopWeaponThroughTable(p_weapon);
 		}
-		LegoFloat level = 2.0f - 2.0f / 2.0f * spikes->m_timer;
+		LegoFloat level = 2.0f - 2.0f / g_iceSpikesSinkTime * spikes->m_timer;
 		if (level > 1.0f) {
 			level = 1.0f;
 		}
@@ -272,7 +284,7 @@ LegoU32 WeaponIcespikes::PlaceIceSpikes()
 	PhysicalLifecycleState* body = &m_body;
 	m_base = ground;
 	m_height = 0.0f;
-	m_base.m_y = m_base.m_y - (2.0f + 5.0f);
+	m_base.m_y = m_base.m_y - (g_iceSpikesHeight + g_iceSpikesBuryDepth);
 	body->GetTransformDispatch()->m_setPosition(body, NULL, &m_base);
 
 	// Retail keeps these two as function-local statics (0x005744c0 and
@@ -314,18 +326,18 @@ void __fastcall ShatterIceSpikes(GameObject* p_weapon, void*)
 		shard->m_position.m_z += spikes->m_top.m_z;
 		for (LegoS32 corner = 0; corner < 3; corner++) {
 			Vector3 point = shape[corner];
-			point.m_x += NextWeaponRandomSpread(0.2f);
-			point.m_y += NextWeaponRandomSpread(0.2f);
-			LegoFloat z = NextWeaponRandomSpread(0.2f) + point.m_z;
+			point.m_x += NextWeaponRandomSpread(g_iceSpikesCornerJitter);
+			point.m_y += NextWeaponRandomSpread(g_iceSpikesCornerJitter);
+			LegoFloat z = NextWeaponRandomSpread(g_iceSpikesCornerJitter) + point.m_z;
 			Vector3* position = WeaponCornerPosition(&shard->m_corners[corner]);
 			position->m_x = point.m_x + spikes->m_top.m_x;
 			position->m_y = point.m_y + spikes->m_top.m_y;
 			position->m_z = z + spikes->m_top.m_z;
 		}
-		shard->m_velocity.m_x = NextWeaponRandomSpread(3.0f);
-		shard->m_velocity.m_y = NextWeaponRandomSpread(3.0f + 3.0f);
-		shard->m_velocity.m_z = NextWeaponRandomSpread(3.0f);
-		LegoFloat spin = NextWeaponRandomSpread(0.08f);
+		shard->m_velocity.m_x = NextWeaponRandomSpread(g_iceSpikesShardSpeed);
+		shard->m_velocity.m_y = NextWeaponRandomSpread(g_iceSpikesShardSpeed + g_iceSpikesShardSpeed);
+		shard->m_velocity.m_z = NextWeaponRandomSpread(g_iceSpikesShardSpeed);
+		LegoFloat spin = NextWeaponRandomSpread(g_iceSpikesShardSpin);
 		shard->m_spinSine = (LegoFloat) sin(spin);
 		shard->m_spinCosine = (LegoFloat) cos(spin);
 	}
@@ -354,3 +366,28 @@ LegoU32 __fastcall IceSpikesLifecycleContact(PhysicalLifecycleState* p_state, vo
 	ShatterIceSpikes(spikes, NULL);
 	return 0;
 }
+
+// Defined after their users so the compiler reads them from memory, as retail
+// does. Rising takes 0.5 s, the spike stands 5 s and sinks over 2 s; a
+// shattered spike is removed after 1.4 s.
+// GLOBAL: LEGORACERS2 0x0053373c
+extern const LegoFloat g_iceSpikesRiseTime = 0.5f;
+// GLOBAL: LEGORACERS2 0x00533740
+extern const LegoFloat g_iceSpikesStandTime = 5.0f;
+// GLOBAL: LEGORACERS2 0x00533744
+extern const LegoFloat g_iceSpikesSinkTime = 2.0f;
+// GLOBAL: LEGORACERS2 0x00533748
+extern const LegoFloat g_iceSpikesShatterTime = 1.4f;
+// The spike height, also read by InitializeWeaponIcespikes (weaponclasses.cpp)
+// for the shared spike shape.
+// GLOBAL: LEGORACERS2 0x0053374c
+extern const LegoFloat g_iceSpikesHeight = 5.0f;
+// How far below the ground point a placed spike starts (plus its height).
+// GLOBAL: LEGORACERS2 0x00533750
+extern const LegoFloat g_iceSpikesBuryDepth = 2.0f;
+// GLOBAL: LEGORACERS2 0x00533754
+extern const LegoFloat g_iceSpikesCornerJitter = 0.2f;
+// GLOBAL: LEGORACERS2 0x00533758
+extern const LegoFloat g_iceSpikesShardSpeed = 3.0f;
+// GLOBAL: LEGORACERS2 0x0053375c
+extern const LegoFloat g_iceSpikesShardSpin = 0.08f;
