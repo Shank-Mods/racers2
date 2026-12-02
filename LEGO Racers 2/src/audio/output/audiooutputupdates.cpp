@@ -58,11 +58,6 @@ static void __fastcall FindNearestAudioListener(
 	const Vector3* p_position,
 	AudioDeviceRecord** p_listener
 );
-static void __fastcall EnsureThreeDimensionalBuffer(
-	AudioBackendStateView* p_provider,
-	void* p_edx,
-	AudioSourceRecord* p_source
-);
 static LegoS32 ConvertAudioVolume(LegoFloat p_value, LegoFloat p_scale);
 
 // STUB: LEGORACERS2 0x004b0ed0
@@ -105,7 +100,7 @@ void __fastcall UpdateThreeDimensionalAudioSource(AudioBackendStateView* p_provi
 		g_threeDimensionalUpdateService = GetAudioService(TRUE);
 	}
 	if (p_source->m_unk0xc4 == 0) {
-		EnsureThreeDimensionalBuffer(p_provider, NULL, p_source);
+		p_provider->EnsureThreeDimensionalBuffer(p_source);
 	}
 	IDirectSound3DBuffer* spatialBuffer = p_source->m_spatialBuffer;
 	if ((p_source->m_unk0xb8 & 0x80) == 0) {
@@ -214,7 +209,7 @@ void __fastcall UpdateThreeDimensionalAudioSource(AudioBackendStateView* p_provi
 }
 
 // STUB: LEGORACERS2 0x004f02f0
-static void __fastcall EnsureThreeDimensionalBuffer(AudioBackendStateView*, void*, AudioSourceRecord* p_source)
+void AudioBackendStateView::EnsureThreeDimensionalBuffer(AudioSourceRecord* p_source)
 {
 	if (p_source->m_unk0x44 != 0) {
 		IDirectSound3DBuffer* buffer = NULL;

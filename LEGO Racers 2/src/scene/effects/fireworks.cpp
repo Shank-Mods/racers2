@@ -504,7 +504,7 @@ void __fastcall FireWorkRender(void* p_object, void*, LegoU32)
 // Moves the firework to p_position and resets its state. The first time
 // it also takes its 256 ember records from the particle pool, each with the
 // ember sprite frame.
-// STUB: LEGORACERS2 0x004759a0
+// FUNCTION: LEGORACERS2 0x004759a0
 void FireWork::Place(const Vector3* p_position)
 {
 	m_unk0x468 = 0;

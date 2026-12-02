@@ -81,6 +81,9 @@ struct ControllerViewport;
 
 struct GameObject;
 struct GameController : GameObject {
+	void RegisterCharacterVisualBindingAssociation(void* p_binding, LegoFloat p_value);
+	void SetCharacterVisualBindingAssociationValue(void* p_binding, LegoFloat p_value);
+	void UnregisterCharacterVisualBindingAssociation(void* p_binding);
 	void TakeControllerFromRacer(GameObject* p_racer);
 	void SetRacerInputRecorded(GameObject* p_racer, LegoU32 p_record);
 	void GiveControllerToRacer(GameObject* p_racer);

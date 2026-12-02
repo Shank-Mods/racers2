@@ -77,7 +77,10 @@ enum SelectionGridScroll {
 	e_selectionGridLabelFade = 5
 };
 
+class Quaternion;
 struct SelectionGrid {
+	void GetSelectionGridCarCentre(const void* p_visualData, Vector3* p_centre);
+	void MakeSelectionGridYaw(Quaternion* p_result, LegoS32 p_degrees);
 	void SetUpSelectionGridCamera();
 	void RegisterSelectionGridEntry(LegoU32 p_category, SelectionGridEntry* p_entry, LegoU32 p_worldMask);
 	SelectionGridEntry* FindSelectionGridEntry(LegoS32 p_category, LegoU32 p_type, LegoU32 p_list);

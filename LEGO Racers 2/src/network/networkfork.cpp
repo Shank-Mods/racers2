@@ -172,7 +172,7 @@ static void ReceivePlayerPart(NetworkAppLayer* p_network, const LegoU32* p_messa
 		record->m_received |= 1;
 		directed = p_message[1 + sizeof(GameControllerName) / 4];
 		if (directed == 0 && IsMyDataReady(p_network)) {
-			SendNetworkPlayerName(p_network, NULL, p_sender);
+			p_network->SendNetworkPlayerName(p_sender);
 		}
 		break;
 	case e_networkPlayerCar:
@@ -180,7 +180,7 @@ static void ReceivePlayerPart(NetworkAppLayer* p_network, const LegoU32* p_messa
 		record->m_received |= 2;
 		directed = p_message[1 + g_networkCarBytes / 4];
 		if (directed == 0 && IsMyDataReady(p_network)) {
-			SendNetworkPlayerCar(p_network, NULL, p_sender);
+			p_network->SendNetworkPlayerCar(p_sender);
 		}
 		break;
 	case e_networkPlayerCharacter:
@@ -190,7 +190,7 @@ static void ReceivePlayerPart(NetworkAppLayer* p_network, const LegoU32* p_messa
 		record->m_received |= 4;
 		directed = p_message[5];
 		if (directed == 0 && IsMyDataReady(p_network)) {
-			SendNetworkPlayerCharacter(p_network, NULL, p_sender);
+			p_network->SendNetworkPlayerCharacter(p_sender);
 		}
 		break;
 	}
@@ -204,13 +204,13 @@ static void AnswerPartRequest(NetworkAppLayer* p_network, LegoU32 p_part, LegoU3
 	}
 	switch (p_part) {
 	case 1:
-		SendNetworkPlayerName(p_network, NULL, p_sender);
+		p_network->SendNetworkPlayerName(p_sender);
 		break;
 	case 2:
-		SendNetworkPlayerCar(p_network, NULL, p_sender);
+		p_network->SendNetworkPlayerCar(p_sender);
 		break;
 	case 4:
-		SendNetworkPlayerCharacter(p_network, NULL, p_sender);
+		p_network->SendNetworkPlayerCharacter(p_sender);
 		break;
 	}
 }

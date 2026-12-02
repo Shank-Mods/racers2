@@ -217,6 +217,7 @@ extern const AudioSourceRecordDispatch g_audioSourceRecordOperationalDispatch;
 struct AudioBackendStateDispatch;
 
 struct AudioBackendStateView {
+	void EnsureThreeDimensionalBuffer(AudioSourceRecord* p_source);
 	LegoBool32 CanStopStereoAudioBuffer(IDirectSoundBuffer* p_buffer);
 	void DestroyStereoDirectSoundProvider();
 	void DestroyThreeDimensionalDirectSoundProvider();
@@ -266,8 +267,11 @@ DECOMP_STATIC_ASSERT(offsetof(AudioBackendStateDispatch, m_releaseSourceBuffer) 
 DECOMP_SIZE_ASSERT(AudioBackendStateDispatch, 0x3c);
 extern const AudioBackendStateDispatch g_audioBackendBaseDispatch;
 
+struct CharBuffer128;
 class AudioService {
 public:
+	void BuildAudioChannelFileName(CharBuffer128* p_output, const LegoChar* p_path);
+	LegoFloat GetAudioFrameDuration();
 	AudioChannelRecord* FindAvailableAudioChannel();
 	AudioChannelRecord* FindAudioChannelByName(const LegoChar* p_name);
 	LegoBool32 HasAudioListeners();

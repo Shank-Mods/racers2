@@ -167,7 +167,7 @@ static void __fastcall InitializeFlare(GameObject* p_object, void*)
 	flare->Initialize();
 }
 
-// STUB: LEGORACERS2 0x0043c6e0
+// FUNCTION: LEGORACERS2 0x0043c6e0
 void __fastcall RemoveFlare(GameObject* p_object, void*)
 {
 	Flare* flare = (Flare*) p_object;
@@ -247,7 +247,7 @@ void __fastcall InitializeFlareCircle(GameObject* p_object, void*)
 	circle->Initialize();
 }
 
-// STUB: LEGORACERS2 0x0043c8d0
+// FUNCTION: LEGORACERS2 0x0043c8d0
 void __fastcall RemoveFlareCircle(GameObject* p_object, void*)
 {
 	FlareCircle* circle = (FlareCircle*) p_object;

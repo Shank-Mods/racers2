@@ -182,7 +182,7 @@ static LegoU32 __fastcall GetMechAIObjectSize(GameObject*, void*)
 
 // Slot +0x10: the GameObject set-up, the difficulty from the session, then
 // slot +0x50.
-// STUB: LEGORACERS2 0x00459950
+// FUNCTION: LEGORACERS2 0x00459950
 void MechAIObject::Initialize()
 {
 	GameObject::Initialize();

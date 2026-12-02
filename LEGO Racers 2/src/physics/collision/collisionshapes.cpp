@@ -34,7 +34,7 @@ struct CollisionShapeSet {
 void __cdecl MinimizeCollisionVector(Vector3* p_result, const Vector3* p_other);
 void __cdecl MaximizeCollisionVector(Vector3* p_result, const Vector3* p_other);
 
-// STUB: LEGORACERS2 0x004a5290
+// FUNCTION: LEGORACERS2 0x004a5290
 void Matrix3::SetMatrixFromTwoVectors(const Vector3* p_from, const Vector3* p_to)
 {
 	Quaternion rotation;

@@ -1313,7 +1313,7 @@ TerrainTile* Terrain::GetGridTile(LegoS32 p_tileColumn, LegoS32 p_tileRow) const
 // its eight neighbours, weighted 4 (centre), 2 (sides) and 1 (corners). Along
 // the grid's edges only the points on the edge line count, so neighbouring
 // tiles agree.
-// STUB: LEGORACERS2 0x004cab90
+// FUNCTION: LEGORACERS2 0x004cab90
 static void CreateMipVertex(TerrainVertexGrid* p_grid, TerrainVertexGrid* p_finer, LegoS32 p_column, LegoS32 p_row)
 {
 	LegoS32 kernel[3][3] = {{1, 2, 1}, {2, 4, 2}, {1, 2, 1}};
@@ -1399,7 +1399,7 @@ static void InterpolateHMapPoints(
 
 // The weighted average of some edge heights. The last argument is unused
 // (callers pass the centre index, as for InterpolateHMapPoints).
-// STUB: LEGORACERS2 0x004cae70
+// FUNCTION: LEGORACERS2 0x004cae70
 static void InterpolateEdgeHeights(
 	LegoU16* p_result,
 	const LegoU16* p_heights,
@@ -1725,7 +1725,7 @@ void TerrainObject::FillLayerImageBlock(BitmapImage* p_image, LegoS32 p_tile, Le
 }
 
 // A height point's height moved by p_offset, clamped to 0..0xffff.
-// STUB: LEGORACERS2 0x004cbb50
+// FUNCTION: LEGORACERS2 0x004cbb50
 static LegoS32 OffsetHeight(const TerrainVertex* p_point, LegoS16 p_offset)
 {
 	LegoS32 height = p_point->m_height + p_offset;

@@ -346,7 +346,7 @@ void __fastcall UpdateEffectUnk0x684(void* p_object, void*, LegoU32 p_elapsed)
 
 // Fills a new shake: the strength starts at p_strength and the time left at
 // p_duration, with no offset yet.
-// STUB: LEGORACERS2 0x00470000
+// FUNCTION: LEGORACERS2 0x00470000
 void EffectUnk0x684::AddEffectCameraShake(
 	LegoS32 p_kind,
 	const Vector3* p_position,
@@ -540,7 +540,7 @@ void __fastcall EffectDustPuffsInitialize(void* p_object, void*)
 
 // Loads the smoke texture and registers the system with the particle pool,
 // which then calls its other dispatch slots. PS2 EffectDustPuffs::Initialise.
-// STUB: LEGORACERS2 0x00470740
+// FUNCTION: LEGORACERS2 0x00470740
 void EffectDustPuffs::Initialize()
 {
 	for (LegoS32 index = 0; index < 512; index++) {
@@ -1323,7 +1323,7 @@ void __fastcall EffectFlaresDraw(void* p_object, void*)
 }
 
 // Loads or releases one of the three flare textures.
-// STUB: LEGORACERS2 0x004770d0
+// FUNCTION: LEGORACERS2 0x004770d0
 void EffectFlares::SetTextureLoaded(LegoS32 p_kind, LegoBool32 p_load)
 {
 	if (p_load) {
@@ -1978,7 +1978,7 @@ void __fastcall EffectSparklesInitialize(void* p_object, void*)
 	((EffectSparkles*) p_object)->Initialize();
 }
 
-// STUB: LEGORACERS2 0x0047a9e0
+// FUNCTION: LEGORACERS2 0x0047a9e0
 void EffectSparkles::Initialize()
 {
 	m_texture =

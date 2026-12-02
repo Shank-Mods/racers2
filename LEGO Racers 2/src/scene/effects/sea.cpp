@@ -395,7 +395,7 @@ void __fastcall InitializeSea(GameObject* p_object, void*)
 }
 
 // PS2 Sea::ShutDownObject.
-// STUB: LEGORACERS2 0x004fe320
+// FUNCTION: LEGORACERS2 0x004fe320
 void __fastcall RemoveSea(GameObject* p_object, void*)
 {
 	Sea* sea = (Sea*) p_object;

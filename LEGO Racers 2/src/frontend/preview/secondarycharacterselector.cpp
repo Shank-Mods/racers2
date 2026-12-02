@@ -809,7 +809,6 @@ static const CharacterSelectionItemDefinition g_characterSelectorItems[34] = {
 // GLOBAL: LEGORACERS2 0x005454f8
 static LegoS32 g_characterSelectorItemCount = 34;
 
-static void __fastcall ClipSecondaryCharacterPartPicture(SecondaryCharacterSelector*, void*, GlobalOverlaySprite*);
 void __stdcall PlayMenuInteractionSound(LegoS32);
 
 // The part pictures: a 0.25-wide square at x 0.58, shown through a window
@@ -1337,8 +1336,8 @@ void SecondaryCharacterSelector::UpdateSecondaryCharacterPartSlide(LegoFloat p_e
 	m_sprites[1]->SetPosition(outgoing);
 	m_sprites[0]->SetTexture(m_partTextures[0]);
 	m_sprites[1]->SetTexture(m_partTextures[1]);
-	ClipSecondaryCharacterPartPicture(this, NULL, m_sprites[0]);
-	ClipSecondaryCharacterPartPicture(this, NULL, m_sprites[1]);
+	this->ClipSecondaryCharacterPartPicture(m_sprites[0]);
+	this->ClipSecondaryCharacterPartPicture(m_sprites[1]);
 	if (m_slideDelay > p_elapsed) {
 		m_slideDelay -= p_elapsed;
 		if (m_slideDelay < p_elapsed) {
@@ -1356,11 +1355,7 @@ void SecondaryCharacterSelector::UpdateSecondaryCharacterPartSlide(LegoFloat p_e
 // Crops a part picture to its window by moving its edge and its texture
 // coordinates; hides it once it is wholly outside.
 // STUB: LEGORACERS2 0x00464ff0
-static void __fastcall ClipSecondaryCharacterPartPicture(
-	SecondaryCharacterSelector*,
-	void*,
-	GlobalOverlaySprite* p_sprite
-)
+void SecondaryCharacterSelector::ClipSecondaryCharacterPartPicture(GlobalOverlaySprite* p_sprite)
 {
 	LegoFloat height = (4.0f / 3.0f) * 0.25f;
 	LegoFloat position[2];

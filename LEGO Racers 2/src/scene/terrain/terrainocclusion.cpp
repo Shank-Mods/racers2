@@ -733,7 +733,7 @@ void TerrainOcclusion::DetermineCellVisibility(
 // raised by m_raise; ground hidden when it blocks every ray to the target
 // box's own top corners, or when every viewing corner lies below every quad
 // of the target's ground; visible otherwise.
-// STUB: LEGORACERS2 0x004d5310
+// FUNCTION: LEGORACERS2 0x004d5310
 LegoS32 TerrainOcclusion::TestCellVisibility(
 	Terrain* p_terrain,
 	LegoS32 p_column,

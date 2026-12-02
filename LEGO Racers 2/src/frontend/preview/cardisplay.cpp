@@ -1326,7 +1326,7 @@ static GameObject* __fastcall CarDisplayModelTargetDestroy(void* p_target, void*
 	return CarDisplayModelDestroy(owner, NULL, p_flags);
 }
 
-// STUB: LEGORACERS2 0x004bcef0
+// FUNCTION: LEGORACERS2 0x004bcef0
 void __fastcall CarDisplayModelRemove(GameObject* p_object, void*)
 {
 	p_object->Remove();

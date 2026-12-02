@@ -42,7 +42,7 @@ void __fastcall IgnoreAIObjectSleeping(void*, void*, LegoU32, LegoU32);         
 LegoU32 __fastcall IsFoyerModeProgressSet(const LegoU32* p_flags, void*, LegoU32 p_mode); // 410e70
 void __fastcall CollectStoryGoldenBrick(LegoU8* p_story, void*, GameObject* p_brick);    // 411260
 void __fastcall ActivateStoryBonusVortex(LegoU8* p_story, void*, GameObject* p_vortex);  // 4113e0
-void __fastcall SetCharacterVisualBindingAssociationValue(GameController*, void*, void* p_binding, LegoFloat p_value); // 45e9b0
+ // 45e9b0
 
 // The edge record shared with the menu controls (0x004b92b0).
 struct SecondaryManagerMediaSlot;
@@ -164,7 +164,7 @@ inline const LegoRacerDispatch* GetRacerDispatch(LegoRacer* p_racer)
 // Hands the game controller's input controller for the racer's player to the
 // racer (index 0 of its own controllers). PS2 GameManager::AddRacerControl
 // is not mapped; the name is a working one.
-// STUB: LEGORACERS2 0x00409fc0
+// FUNCTION: LEGORACERS2 0x00409fc0
 void GameController::GiveControllerToRacer(GameObject* p_racer)
 {
 	LegoS32 index = ((LegoRacer*) p_racer)->m_controllerIndex;
@@ -174,7 +174,7 @@ void GameController::GiveControllerToRacer(GameObject* p_racer)
 }
 
 // The reverse of GiveControllerToRacer, when the racer is removed.
-// STUB: LEGORACERS2 0x00409fe0
+// FUNCTION: LEGORACERS2 0x00409fe0
 void GameController::TakeControllerFromRacer(GameObject* p_racer)
 {
 	LegoS32 index = ((LegoRacer*) p_racer)->m_controllerIndex;
@@ -276,7 +276,7 @@ GameObject* __fastcall ConstructLegoRacer(GameObject* p_this, void*, GameObjectT
 }
 
 // Stores an axis clamped to -1..1 as -127..127.
-// STUB: LEGORACERS2 0x00448750
+// FUNCTION: LEGORACERS2 0x00448750
 void RacerControlData::SetAxis(LegoS32 p_axis, LegoFloat p_value)
 {
 	if (p_value < -1.0f) {
@@ -826,7 +826,7 @@ void __fastcall AddLegoRacerPower(GameObject* p_object, void*, LegoFloat p_amoun
 }
 
 // Adds to the racer's power, kept within 0..1.
-// STUB: LEGORACERS2 0x0044a160
+// FUNCTION: LEGORACERS2 0x0044a160
 void LegoRacer::AddPower(LegoFloat p_amount)
 {
 	m_power += p_amount;
@@ -941,7 +941,7 @@ void LegoRacer::ProcessMessage(const CharBuffer24* p_name, void* p_value)
 
 // p_flags: bits 0-1 the player whose recording is replayed, bits 3-4 the
 // mode.
-// STUB: LEGORACERS2 0x0044a590
+// FUNCTION: LEGORACERS2 0x0044a590
 RacerGhost::RacerGhost(LegoU32 p_flags)
 {
 	m_active = 0;
@@ -952,7 +952,7 @@ RacerGhost::RacerGhost(LegoU32 p_flags)
 	m_count = 0;
 }
 
-// STUB: LEGORACERS2 0x0044a5c0
+// FUNCTION: LEGORACERS2 0x0044a5c0
 void RacerGhost::Reset(LegoRacer* p_racer)
 {
 	m_active = 0;
@@ -1167,7 +1167,7 @@ void LegoRacer::SetOverlayMaterial(LegoS32 p_material)
 	m_overlayMaterial = p_material;
 }
 
-// STUB: LEGORACERS2 0x0044ad10
+// FUNCTION: LEGORACERS2 0x0044ad10
 void LegoRacer::ClearOverlay()
 {
 	m_overlay.m_mode = -1;
@@ -1208,7 +1208,7 @@ void LegoRacer::LoadShield()
 	m_shieldAlpha = 1.0f;
 }
 
-// STUB: LEGORACERS2 0x0044ae80
+// FUNCTION: LEGORACERS2 0x0044ae80
 void LegoRacer::ReleaseShield()
 {
 	LegoU32 canUse = CanUseShield();
@@ -1221,7 +1221,7 @@ void LegoRacer::ReleaseShield()
 // Fades the shield in over its first 0.2 seconds and back over the rest
 // (invisible in between until the last 2 seconds of the 2.5), then takes the
 // overlay off when it runs out.
-// STUB: LEGORACERS2 0x0044aec0
+// FUNCTION: LEGORACERS2 0x0044aec0
 void LegoRacer::UpdateShield()
 {
 	if (m_shieldTexture == -1 || !(m_shieldTime > 0.0f)) {
@@ -1239,7 +1239,7 @@ void LegoRacer::UpdateShield()
 			m_shieldAlpha = (fadeStart - m_shieldTime) / fadeStart;
 		}
 	}
-	SetCharacterVisualBindingAssociationValue(&g_gameController, NULL, m_unk0x48, m_shieldAlpha);
+	g_gameController.SetCharacterVisualBindingAssociationValue(m_unk0x48, m_shieldAlpha);
 	m_shieldTime -= g_simulationStepSeconds;
 	if (m_shieldTime < 0.0f) {
 		m_shieldTime = 0.0f;
@@ -1283,7 +1283,7 @@ void LegoRacer::ActivateShield(LegoFloat)
 
 // Whether the racer can show a shield: in a session with golden bricks
 // (+0x04), mech racers and racers with m_unk0x78 above zero.
-// STUB: LEGORACERS2 0x0044b060
+// FUNCTION: LEGORACERS2 0x0044b060
 LegoU32 LegoRacer::CanUseShield()
 {
 	if (g_gameControllerSession->m_unk0x04 == 0) {
@@ -1312,7 +1312,7 @@ LegoU32 LegoRacer::IsWeapon7Active()
 	return *(LegoU32*) ((LegoU8*) weapon + 0x184) == 5;
 }
 
-// STUB: LEGORACERS2 0x0044cb80
+// FUNCTION: LEGORACERS2 0x0044cb80
 RacerRage::RacerRage()
 {
 	m_time = 0.0f;

@@ -1128,7 +1128,7 @@ void CreditsLine::Create(LegoS32 p_string, const CreditsTextStyle* p_style, Lego
 }
 
 // The bottom of the line's text (0 without a record).
-// STUB: LEGORACERS2 0x0040e430
+// FUNCTION: LEGORACERS2 0x0040e430
 LegoFloat CreditsLine::GetBottom()
 {
 	if (m_record == NULL) {
@@ -1138,7 +1138,7 @@ LegoFloat CreditsLine::GetBottom()
 }
 
 // Scales a line wider than 0.9 of the screen down to 0.9.
-// STUB: LEGORACERS2 0x0040e450
+// FUNCTION: LEGORACERS2 0x0040e450
 void CreditsLine::FitWidth()
 {
 	if (m_record != NULL) {
@@ -1358,7 +1358,7 @@ void __fastcall FinishSecondaryRace(void* p_race, void*, LegoU32 p_continue)
 // PS2 RaceManager::QuitRaceToBonus: a bonus vortex touched during a story
 // race. Ends the race, unloads the track and reloads the selected world as
 // bonus game p_bonus (session mode 4, track p_bonus + 1).
-// STUB: LEGORACERS2 0x0040e970
+// FUNCTION: LEGORACERS2 0x0040e970
 void RaceManager::QuitToBonusGame(LegoU32 p_bonus)
 {
 	EndRace(1);
@@ -1445,14 +1445,14 @@ void RaceManager::SetCinematicsEnabled(LegoU32 p_enabled)
 
 // PS2 StartLightsManager::LoadStartSounds through the race manager; the game
 // controller calls it while a race is loading.
-// STUB: LEGORACERS2 0x0040eb40
+// FUNCTION: LEGORACERS2 0x0040eb40
 void __fastcall LoadRaceStartSounds(GameObject* p_race, void*)
 {
 	((StartOfRace*) ((RaceManager*) p_race)->m_startOfRace)->m_startLights->LoadSounds();
 }
 
 // PS2 StartLightsManager::FreeSounds through the race manager.
-// STUB: LEGORACERS2 0x0040eb50
+// FUNCTION: LEGORACERS2 0x0040eb50
 void __fastcall StopRaceStartSounds(GameObject* p_race, void*)
 {
 	((StartOfRace*) ((RaceManager*) p_race)->m_startOfRace)->m_startLights->FreeSounds();
@@ -1756,7 +1756,7 @@ void __fastcall InitializeStartLightsManager(GameObject* p_object, void*)
 
 // Destroys the start light and releases the flare texture. PS2
 // StartLightsManager::ShutDownObject.
-// STUB: LEGORACERS2 0x0040f790
+// FUNCTION: LEGORACERS2 0x0040f790
 void __fastcall RemoveStartLightsManager(GameObject* p_object, void*)
 {
 	StartLightsManager* lights = (StartLightsManager*) p_object;
@@ -2287,7 +2287,7 @@ LegoU32 __fastcall UpdateStartOfRace(GameObject* p_object, void*, LegoU32 p_fram
 }
 
 // Back to the pre-countdown state (6), with the lights reset.
-// STUB: LEGORACERS2 0x004107b0
+// FUNCTION: LEGORACERS2 0x004107b0
 void __fastcall ResetStartOfRace(GameObject* p_start, void*)
 {
 	StartOfRace* start = (StartOfRace*) p_start;

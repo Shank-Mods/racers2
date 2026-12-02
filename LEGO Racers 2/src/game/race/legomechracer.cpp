@@ -29,9 +29,6 @@
 
 void __fastcall ConfigureCharacterShadowBounds(ModelShadowData*, void*, ModelBounds*, LegoFloat, LegoFloat);
 void __fastcall ResetModelShadowCenter(ModelShadowData* p_shadow, void*);
-void __fastcall RegisterCharacterVisualBindingAssociation(GameController*, void*, void* p_binding, LegoFloat p_value);
-void __fastcall UnregisterCharacterVisualBindingAssociation(GameController*, void*, void* p_binding);
-void __fastcall SetCharacterVisualBindingAssociationValue(GameController*, void*, void* p_binding, LegoFloat p_value);
 void __fastcall ApplyFoyerControllerSceneAction(GameObject*, void*, GameObject* p_old, GameObject* p_new); // 4496d0
 void __fastcall FUN_00446410(void* p_this, void*); // m_action = 6
 void __fastcall FUN_004464c0(void* p_this, void*); // m_action = 7
@@ -201,7 +198,7 @@ static void __fastcall InitializeLegoMechRacer(GameObject* p_object, void*)
 
 	InitializeLegoRacer(racer, NULL);
 	if (racer->CanUseShield() == 1) {
-		RegisterCharacterVisualBindingAssociation(&g_gameController, NULL, racer->m_body->m_unk0x48, 0.0f);
+		g_gameController.RegisterCharacterVisualBindingAssociation(racer->m_body->m_unk0x48, 0.0f);
 	}
 	SetClipPlanesForFoyerTarget(racer->m_body->m_unk0x48, NULL, 0);
 	DecompThiscallVoid(&((const LegoRacerDispatch*) racer->m_vtable)->m_enterCar, (GameObject*) racer);
@@ -214,7 +211,7 @@ static void __fastcall RemoveLegoMechRacer(GameObject* p_object, void*)
 {
 	LegoMechRacer* racer = (LegoMechRacer*) p_object;
 	if (racer->CanUseShield() == 1) {
-		UnregisterCharacterVisualBindingAssociation(&g_gameController, NULL, racer->m_body->m_unk0x48);
+		g_gameController.UnregisterCharacterVisualBindingAssociation(racer->m_body->m_unk0x48);
 	}
 	RemoveLegoRacer(racer, NULL);
 	((GameObjectModelBinding*) racer->m_mobile->m_unk0x48)->ReleaseCharacterVisualModelBinding(0, 0, 1);
@@ -247,12 +244,7 @@ static LegoU32 __fastcall UpdateLegoMechRacer(GameObject* p_object, void*, LegoF
 		((GameObjectModelBinding*) racer->m_body->m_unk0x48)->UpdateCharacterVisualBindingTransform((const LegoS32*) &racer->m_overlay);
 		((GameObjectModelBinding*) racer->m_body->m_unk0x48)->m_flags |= 0x20;
 		if (racer->m_shieldDuration > 0.0f) {
-			SetCharacterVisualBindingAssociationValue(
-				&g_gameController,
-				NULL,
-				racer->m_body->m_unk0x48,
-				racer->m_shieldAlpha
-			);
+			g_gameController.SetCharacterVisualBindingAssociationValue(racer->m_body->m_unk0x48, racer->m_shieldAlpha);
 		}
 	}
 
@@ -406,7 +398,7 @@ static void UpdateLegoMechRacerWalking(LegoMechRacer* p_racer, LegoFloat p_elaps
 }
 
 // m_action = 8.
-// STUB: LEGORACERS2 0x00446620
+// FUNCTION: LEGORACERS2 0x00446620
 static void __fastcall SetLegoMechRacerAction8(LegoMechRacer* p_racer, void*)
 {
 	p_racer->m_action = 8;

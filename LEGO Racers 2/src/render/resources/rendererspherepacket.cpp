@@ -19,16 +19,7 @@
 // in retail; the packet is handed to the renderer either way. The routine is a DisplayRenderer method that reaches the
 // renderer through the global, not through its receiver.
 // STUB: LEGORACERS2 0x004be8d0
-void __fastcall BuildRendererShellPacket(
-	DisplayRenderer*,
-	void*,
-	RendererDrawPacketView** p_packet,
-	LegoS32 p_material,
-	LegoS32 p_texture,
-	LegoS32 p_detail,
-	LegoFloat p_radius,
-	LegoFloat p_uScale
-)
+void DisplayRenderer::BuildRendererShellPacket(RendererDrawPacketView** p_packet, LegoS32 p_material, LegoS32 p_texture, LegoS32 p_detail, LegoFloat p_radius, LegoFloat p_uScale)
 {
 	LegoS32 slices = p_detail + p_detail;
 	LegoS32 stacks = p_detail & ~1;

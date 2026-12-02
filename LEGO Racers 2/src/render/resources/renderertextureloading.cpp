@@ -27,12 +27,6 @@ struct TextureLoadingRecordDispatch {
 LegoU8 __stdcall FindClosestPaletteColor(const LegoU8* p_palette, LegoU32 p_color);
 LegoBool32 __stdcall ParseBitmapInfoValue(const LegoChar* p_text, const LegoChar* p_key, LegoU32* p_value);
 LegoBool32 __stdcall GenerateBitmapMipLevel(LegoS32 p_level, BitmapImage* p_image);
-void __fastcall ResampleBitmapImage(
-	DisplayRenderer* p_renderer,
-	void*,
-	const BitmapImage* p_source,
-	BitmapImage* p_destination
-);
 void __fastcall ReleaseRendererTextureResource(RendererTextureRecord* p_record, void*);
 
 namespace
@@ -164,7 +158,7 @@ void PrepareBitmapImageForTexture(BitmapImage* p_image)
 } // namespace
 
 // STUB: LEGORACERS2 0x004d8950
-void __fastcall ResampleBitmapImage(DisplayRenderer*, void*, const BitmapImage* p_source, BitmapImage* p_destination)
+void DisplayRenderer::ResampleBitmapImage(const BitmapImage* p_source, BitmapImage* p_destination)
 {
 	ResampleBitmapImageImpl(p_source, p_destination);
 }
@@ -207,7 +201,7 @@ LegoBool32 DisplayRenderer::UploadBitmapMipChain(
 			}
 			const LegoU32 bytes = (LegoU32) GetMipByteCount(&source, source.m_bitsPerPixel >> 3);
 			source.m_pixels = (LegoU8*) GetMemoryHeap()->AllocateFromEnd(bytes, "Temporary scaled bitmap");
-			ResampleBitmapImage(this, NULL, p_image, &source);
+			this->ResampleBitmapImage(p_image, &source);
 		}
 	}
 

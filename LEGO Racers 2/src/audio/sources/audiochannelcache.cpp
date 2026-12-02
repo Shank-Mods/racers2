@@ -6,12 +6,6 @@
 #include <string.h>
 
 
-static void __fastcall BuildAudioChannelFileName(
-	AudioService* p_service,
-	void* p_edx,
-	CharBuffer128* p_output,
-	const LegoChar* p_path
-);
 
 // STUB: LEGORACERS2 0x004b0800
 AudioChannelRecord* AudioService::FindAudioChannelByName(const LegoChar* p_name)
@@ -45,7 +39,7 @@ AudioChannelRecord* AudioService::FindOrCreateAudioChannel(const LegoChar* p_pat
 	}
 
 	CharBuffer128 normalizedPath;
-	BuildAudioChannelFileName(this, NULL, &normalizedPath, p_path);
+	this->BuildAudioChannelFileName(&normalizedPath, p_path);
 	AudioChannelRecord* channel = this->FindAudioChannelByName(normalizedPath.m_data);
 	if (channel != NULL) {
 		return channel;
@@ -75,7 +69,7 @@ AudioChannelRecord* AudioService::FindOrCreateAudioChannel(const LegoChar* p_pat
 
 // Copies the path, replaces its extension with "aif" and lowercases it.
 // STUB: LEGORACERS2 0x004b09b0
-static void __fastcall BuildAudioChannelFileName(AudioService*, void*, CharBuffer128* p_output, const LegoChar* p_path)
+void AudioService::BuildAudioChannelFileName(CharBuffer128* p_output, const LegoChar* p_path)
 {
 	memcpy(p_output->m_data, p_path, sizeof(p_output->m_data));
 	LegoChar* extension = NULL;

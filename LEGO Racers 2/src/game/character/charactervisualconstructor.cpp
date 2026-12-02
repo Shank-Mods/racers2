@@ -203,12 +203,9 @@ struct CharacterVisualHeadInstance : GameObject {
 DECOMP_SIZE_ASSERT(CharacterVisualHeadInstance, 0x18c);
 
 GameObject* __fastcall DestroyCharacterVisualHead(GameObject*, void*, LegoU32);
-void __fastcall UnregisterCharacterVisualBindingAssociation(GameController*, void*, void*);
 static void __fastcall ResetCharacterVisualPreviewFrame(CharacterVisual*, void*);
 static void __fastcall ResetCharacterVisualAnimationState(CharacterVisual*, void*);
 void __fastcall ConfigureCharacterShadowBounds(ModelShadowData*, void*, ModelBounds*, LegoFloat, LegoFloat);
-void __fastcall SetCharacterVisualBindingAssociationValue(GameController*, void*, void*, LegoFloat);
-void __fastcall RegisterCharacterVisualBindingAssociation(GameController*, void*, void*, LegoFloat);
 static void InitializeCharacterVisualBindingAssociationStorage();
 
 LegoU32 __fastcall IntegrateFoyerModelRenderMotion(GameObject*, void*);
@@ -821,15 +818,15 @@ void CharacterVisual::InitializeCharacterVisualResources()
 		g_displayRenderer->CreateTextureResource("game data\\common\\textures\\shield\\shield.tga", 1, -1, 1, 1);
 	*(LegoU32*) ((LegoU8*) this + 0x170) = 0;
 	*(LegoU32*) ((LegoU8*) this + 0x174) = 0;
-	RegisterCharacterVisualBindingAssociation(&g_gameController, NULL, m_head->m_unk0x48, 0.0f);
-	RegisterCharacterVisualBindingAssociation(&g_gameController, NULL, m_body->m_unk0x48, 0.0f);
+	g_gameController.RegisterCharacterVisualBindingAssociation(m_head->m_unk0x48, 0.0f);
+	g_gameController.RegisterCharacterVisualBindingAssociation(m_body->m_unk0x48, 0.0f);
 }
 
-// STUB: LEGORACERS2 0x004513f0
+// FUNCTION: LEGORACERS2 0x004513f0
 void CharacterVisual::ReleaseCharacterVisualResources()
 {
-	UnregisterCharacterVisualBindingAssociation(&g_gameController, NULL, m_body->m_unk0x48);
-	UnregisterCharacterVisualBindingAssociation(&g_gameController, NULL, m_head->m_unk0x48);
+	g_gameController.UnregisterCharacterVisualBindingAssociation(m_body->m_unk0x48);
+	g_gameController.UnregisterCharacterVisualBindingAssociation(m_head->m_unk0x48);
 	g_displayRenderer->ReleaseTextureResourceReference(*(LegoU32*) ((LegoU8*) this + 0x178), 1);
 	g_displayRenderer->ReleaseAuxiliaryResource(*(LegoS32*) ((LegoU8*) this + 0x17c));
 }
@@ -853,8 +850,8 @@ void CharacterVisual::UpdateCharacterVisualPreviewAnimation()
 				LegoFloat fadeTime = endTime - 2.0f;
 				progress = (fadeTime - timeLeft) / fadeTime;
 			}
-			SetCharacterVisualBindingAssociationValue(&g_gameController, NULL, m_head->m_unk0x48, progress);
-			SetCharacterVisualBindingAssociationValue(&g_gameController, NULL, m_body->m_unk0x48, progress);
+			g_gameController.SetCharacterVisualBindingAssociationValue(m_head->m_unk0x48, progress);
+			g_gameController.SetCharacterVisualBindingAssociationValue(m_body->m_unk0x48, progress);
 			timeLeft = *(LegoFloat*) (bytes + 0x170) - g_simulationFrameRateScale * 0.0333333351f;
 			*(LegoFloat*) (bytes + 0x170) = timeLeft;
 			if (timeLeft >= 0.0f) {
@@ -1041,12 +1038,7 @@ LegoU32 __cdecl CharacterSheenResourceCallback(RendererAuxiliaryResourceRecord* 
 }
 
 // STUB: LEGORACERS2 0x0045e930
-void __fastcall RegisterCharacterVisualBindingAssociation(
-	GameController*,
-	void*,
-	void* p_binding,
-	LegoFloat p_value
-)
+void GameController::RegisterCharacterVisualBindingAssociation(void* p_binding, LegoFloat p_value)
 {
 	static LegoBool32 initialized;
 	if (!initialized) {
@@ -1062,7 +1054,7 @@ void __fastcall RegisterCharacterVisualBindingAssociation(
 }
 
 // STUB: LEGORACERS2 0x0045e960
-void __fastcall UnregisterCharacterVisualBindingAssociation(GameController*, void*, void* p_binding)
+void GameController::UnregisterCharacterVisualBindingAssociation(void* p_binding)
 {
 	LegoS32 count = g_characterVisualBindingAssociationCount;
 	LegoS32 index = 0;
@@ -1077,12 +1069,7 @@ void __fastcall UnregisterCharacterVisualBindingAssociation(GameController*, voi
 }
 
 // FUNCTION: LEGORACERS2 0x0045e9b0
-void __fastcall SetCharacterVisualBindingAssociationValue(
-	GameController*,
-	void*,
-	void* p_binding,
-	LegoFloat p_value
-)
+void GameController::SetCharacterVisualBindingAssociationValue(void* p_binding, LegoFloat p_value)
 {
 	for (LegoS32 index = 0; index < g_characterVisualBindingAssociationCount; ++index) {
 		if (g_characterVisualBindingAssociations[index].m_binding == p_binding) {
@@ -1132,7 +1119,7 @@ GameObject* __fastcall DestroyCharacterVisualHeadLifecycle(PhysicalLifecycleStat
 	return DestroyCharacterVisualHead((GameObject*) ((LegoU8*) p_state - 0x58), NULL, p_flags);
 }
 
-// STUB: LEGORACERS2 0x004aa260
+// FUNCTION: LEGORACERS2 0x004aa260
 void GameObjectModelBinding::ReleaseCharacterVisualModelBinding(
 	LegoU32 p_option,
 	LegoU32 p_texture,

@@ -658,7 +658,7 @@ void CarWheelSkid::UpdateSkidMark(
 	marks->ContinueSkidmark(m_skidMark, &position, p_normal, &color);
 }
 
-// STUB: LEGORACERS2 0x0044c4b0
+// FUNCTION: LEGORACERS2 0x0044c4b0
 void CarWheelSkid::EndSkidMark()
 {
 	if (m_skidMark != -1) {
@@ -666,7 +666,7 @@ void CarWheelSkid::EndSkidMark()
 	}
 }
 
-// STUB: LEGORACERS2 0x0044c4d0
+// FUNCTION: LEGORACERS2 0x0044c4d0
 void CarWheelSkid::EndIceCrack()
 {
 	if (m_iceCrack != -1) {

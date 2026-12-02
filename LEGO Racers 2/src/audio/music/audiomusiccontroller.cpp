@@ -52,7 +52,7 @@ static DWORD __stdcall RunDigitalMusicWorker(DigitalMusicController* p_controlle
 	return 0;
 }
 
-// STUB: LEGORACERS2 0x004f13e0
+// FUNCTION: LEGORACERS2 0x004f13e0
 DigitalMusicController::DigitalMusicController(const LegoChar* p_path, LegoU32 p_loop, IDirectSound8* p_device)
 {
 	m_file = INVALID_HANDLE_VALUE;
@@ -71,7 +71,7 @@ DigitalMusicController::DigitalMusicController(const LegoChar* p_path, LegoU32 p
 	OpenWaveFile(p_path, p_loop, p_device);
 }
 
-// STUB: LEGORACERS2 0x004f1470
+// FUNCTION: LEGORACERS2 0x004f1470
 void DigitalMusicController::Shutdown()
 {
 	CloseWaveFile();
@@ -218,7 +218,7 @@ LegoU32 DigitalMusicController::OpenWaveFile(const LegoChar* p_path, LegoU32 p_l
 	return 1;
 }
 
-// STUB: LEGORACERS2 0x004f1800
+// FUNCTION: LEGORACERS2 0x004f1800
 LegoU32 DigitalMusicController::CloseWaveFile()
 {
 	StopAndReleasePlaybackBuffer();
@@ -414,7 +414,7 @@ void DigitalMusicController::StopAndReleasePlaybackBuffer()
 }
 
 // Switches to another file, keeping the loop flag and the device.
-// STUB: LEGORACERS2 0x004f1d10
+// FUNCTION: LEGORACERS2 0x004f1d10
 void DigitalMusicController::Reopen(const LegoChar* p_path)
 {
 	CloseWaveFile();

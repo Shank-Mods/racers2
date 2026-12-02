@@ -27,6 +27,7 @@ struct CollisionSphereContactSet;
 class Vector3;
 struct CollisionSphereRecord;
 struct CollisionCompoundTriangles {
+	LegoU32 GetCompoundVolumeSides(const Vector3* p_center, LegoFloat p_minimumX, LegoFloat p_maximumX, LegoFloat p_minimumY, LegoFloat p_maximumY, LegoFloat p_minimumZ, LegoFloat p_maximumZ);
 	LegoBool32 CollectCompoundSphereContacts(
 		const CollisionSphereRecord* p_sphere,
 		CollisionSphereContactSet* p_contacts

@@ -25,7 +25,7 @@ ThreeDimensionalDirectSoundProvider::ThreeDimensionalDirectSoundProvider(HWND p_
 }
 
 // Provider table slot 0x00: destructor plus optional free (bit 0 of p_flags).
-// STUB: LEGORACERS2 0x004ef970
+// FUNCTION: LEGORACERS2 0x004ef970
 AudioBackendStateView* __fastcall DeleteThreeDimensionalDirectSoundProvider(
 	AudioBackendStateView* p_provider,
 	void*,
@@ -121,7 +121,7 @@ StereoDirectSoundProvider::StereoDirectSoundProvider(HWND p_window)
 }
 
 // Provider table slot 0x00: destructor plus optional free (bit 0 of p_flags).
-// STUB: LEGORACERS2 0x004f0510
+// FUNCTION: LEGORACERS2 0x004f0510
 AudioBackendStateView* __fastcall DeleteStereoDirectSoundProvider(
 	AudioBackendStateView* p_provider,
 	void*,

@@ -35,6 +35,7 @@ struct CollisionResource;
 class Terrain;
 
 struct CollisionServiceObject {
+	void SetCollisionProxyModel(CollisionProxy* p_proxy, void* p_model);
 	CollisionProxy* CreateProxy(CollisionModelView* p_model, LegoU32 p_tag);
 	CollisionResource* AddTerrain(Terrain* p_terrain);
 	LegoU32 DestroyProxy(CollisionProxy** p_proxy);
@@ -53,7 +54,6 @@ struct CollisionServiceObject {
 	const CollisionServiceDispatch* m_vtable;
 };
 
-void __fastcall SetCollisionProxyModel(CollisionServiceObject*, void*, CollisionProxy* p_proxy, void* p_model);
 
 void __cdecl GenerateCollisionBoundingBox(
 	void** p_resource,

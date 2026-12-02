@@ -96,8 +96,6 @@ static void HideGridObject(GameObject* p_object)
 }
 
 static void __fastcall AnimateSelectionGridLabelFade(SelectionGrid*, void*);
-static void __fastcall GetSelectionGridCarCentre(SelectionGrid*, void*, const void*, Vector3*);
-static void __fastcall MakeSelectionGridYaw(SelectionGrid*, void*, Quaternion*, LegoS32);
 
 // Shows the label of the selected entry, or the category title when the entry
 // has none, on the label that is not currently showing.
@@ -735,7 +733,7 @@ void SelectionGrid::DrawRow(
 				position.m_z += entry->m_offset.m_z;
 				SetGridObjectPosition(model, &position);
 				Quaternion orientation;
-				MakeSelectionGridYaw(this, NULL, &orientation, entry->m_angle);
+				this->MakeSelectionGridYaw(&orientation, entry->m_angle);
 				SetGridObjectOrientation(model, &orientation);
 				ShowGridObject(model);
 				if (entry->m_wheelPreset != -1) {
@@ -749,12 +747,12 @@ void SelectionGrid::DrawRow(
 				Vector3 position;
 				GetSelectionGridScenePosition(this, x, p_yOffset, zoom, &position);
 				Vector3 centre;
-				GetSelectionGridCarCentre(this, NULL, entry->m_visualData, &centre);
+				this->GetSelectionGridCarCentre(entry->m_visualData, &centre);
 				position.m_x += centre.m_x + entry->m_offset.m_x;
 				position.m_y += centre.m_y + entry->m_offset.m_y;
 				position.m_z += centre.m_z + entry->m_offset.m_z;
 				Quaternion orientation;
-				MakeSelectionGridYaw(this, NULL, &orientation, entry->m_angle);
+				this->MakeSelectionGridYaw(&orientation, entry->m_angle);
 				display->ApplyCarDisplayChoice((const LegoU32*) entry->m_visualData, &position.m_x, &orientation.m_x, 0);
 				break;
 			}
@@ -892,7 +890,7 @@ void SelectionGrid::FadeLabels(LegoFloat p_fraction)
 // The centre of a car display record's bounds (+0x0c minimum, +0x18 maximum),
 // with y flipped.
 // STUB: LEGORACERS2 0x00463550
-static void __fastcall GetSelectionGridCarCentre(SelectionGrid*, void*, const void* p_visualData, Vector3* p_centre)
+void SelectionGrid::GetSelectionGridCarCentre(const void* p_visualData, Vector3* p_centre)
 {
 	const LegoFloat* bounds = (const LegoFloat*) ((const LegoU8*) p_visualData + 0x0c);
 	p_centre->m_x = (bounds[0] + bounds[3]) * 0.5f;
@@ -901,7 +899,7 @@ static void __fastcall GetSelectionGridCarCentre(SelectionGrid*, void*, const vo
 }
 
 // STUB: LEGORACERS2 0x004637f0
-static void __fastcall MakeSelectionGridYaw(SelectionGrid*, void*, Quaternion* p_result, LegoS32 p_degrees)
+void SelectionGrid::MakeSelectionGridYaw(Quaternion* p_result, LegoS32 p_degrees)
 {
 	LegoFloat half = (LegoFloat) (p_degrees % 360) * (1.0f / 360.0f) * (3.14159274f + 3.14159274f) * 0.5f;
 	p_result->m_x = 0.0f;

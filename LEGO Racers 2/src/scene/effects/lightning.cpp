@@ -559,7 +559,7 @@ void LightningBolt::Render()
 	DecompThiscallVoid(&renderer->m_drawRendererPacket, g_displayRenderer, m_packet);
 }
 
-// STUB: LEGORACERS2 0x004fd600
+// FUNCTION: LEGORACERS2 0x004fd600
 void LightningBolt::Release()
 {
 	RendererDrawPacketView* packet = m_packet;

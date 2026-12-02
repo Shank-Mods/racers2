@@ -122,7 +122,7 @@ void __fastcall RenderGeyserObject(void* p_object, void*, LegoU32)
 // Starts the next geyser system. Retail counts first and reports the eighth
 // request as one too many (so only seven of the eight are ever used), then
 // carries on with it anyway.
-// STUB: LEGORACERS2 0x004780b0
+// FUNCTION: LEGORACERS2 0x004780b0
 void __fastcall AddEffectGeyser(
 	EffectGeysers* p_geysers,
 	void*,

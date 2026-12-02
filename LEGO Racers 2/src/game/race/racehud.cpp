@@ -423,19 +423,18 @@ void RaceHud::UpdateMapDots()
 
 // Reads the positions file for the current split mode and language.
 // PS2 HUDPositions::InitialiseHUDPositions.
-void __fastcall GetRaceHudPositionsFileName(RaceHudPositions*, void*, LegoChar*);
-// STUB: LEGORACERS2 0x0042d9c0
+// FUNCTION: LEGORACERS2 0x0042d9c0
 void __fastcall InitializeRaceHudPositions(RaceHudPositions* p_positions, void*)
 {
 	CharBuffer128 path;
-	GetRaceHudPositionsFileName(p_positions, NULL, path.m_data);
+	p_positions->GetRaceHudPositionsFileName(path.m_data);
 	p_positions->ReadRaceHudPositions(path.m_data);
 }
 
 // "game data\HUD\Positions\HUD Positions[ SplitH][ <language>].txt".
 // PS2 HUDPositions::GetHUDPosFileName.
 // STUB: LEGORACERS2 0x0042da00
-void __fastcall GetRaceHudPositionsFileName(RaceHudPositions*, void*, LegoChar* p_path)
+void RaceHudPositions::GetRaceHudPositionsFileName(LegoChar* p_path)
 {
 	// Retail 0x0056bb58.
 	static LegoChar split[16];
@@ -472,7 +471,6 @@ void __fastcall GetRaceHudPositionsFileName(RaceHudPositions*, void*, LegoChar* 
 	sprintf(p_path, "game data\\HUD\\Positions\\HUD Positions%s%s.txt", split, language);
 }
 
-LegoFloat __fastcall ParseRaceHudPositionNumber(RaceHudPositions*, void*, const LegoChar*);
 
 // One entry per line with at least one number: up to two numbers, then an
 // optional "POS" word. "//" ends a line. PS2 HUDPositions::ReadHUDPositionsFromFile.
@@ -507,7 +505,7 @@ void RaceHudPositions::ReadRaceHudPositions(const LegoChar* p_path)
 				}
 			}
 			else if (first >= '0' && first <= '9') {
-				LegoFloat number = ParseRaceHudPositionNumber(this, NULL, token);
+				LegoFloat number = this->ParseRaceHudPositionNumber(token);
 				if (numbers == 0) {
 					value[0] = number;
 				}
@@ -533,7 +531,7 @@ void RaceHudPositions::ReadRaceHudPositions(const LegoChar* p_path)
 }
 
 // STUB: LEGORACERS2 0x0042dcb0
-LegoFloat __fastcall ParseRaceHudPositionNumber(RaceHudPositions*, void*, const LegoChar* p_text)
+LegoFloat RaceHudPositions::ParseRaceHudPositionNumber(const LegoChar* p_text)
 {
 	LegoFloat whole = 0.0f;
 	while (*p_text != '.' && *p_text != 0 && *p_text >= '0' && *p_text <= '9') {
@@ -2113,7 +2111,7 @@ static inline LegoU32& GetRaceHudWeaponField(GameObject* p_weapon, LegoU32 p_off
 
 // A tenth of the weapon's +0x54 time, at least 0.3 s, over six.
 // STUB: LEGORACERS2 0x00432260
-LegoFloat __fastcall GetRaceHudWeaponFlashInterval(RaceHud*, void*, GameObject* p_weapon)
+LegoFloat RaceHud::GetRaceHudWeaponFlashInterval(GameObject* p_weapon)
 {
 	LegoFloat time = 0.0f;
 	if (p_weapon != NULL) {
@@ -2131,7 +2129,7 @@ LegoFloat __fastcall GetRaceHudWeaponFlashInterval(RaceHud*, void*, GameObject* 
 LegoFloat RaceHud::GetRaceHudWeaponFlashPeriod(GameObject* p_weapon)
 {
 	LegoFloat period = 0.3f + 0.3f;
-	LegoFloat interval = GetRaceHudWeaponFlashInterval(this, NULL, p_weapon);
+	LegoFloat interval = this->GetRaceHudWeaponFlashInterval(p_weapon);
 	LegoFloat count = (LegoFloat) RoundRaceHudValue(1.0f / period * interval);
 	if (count < 1e-05f) {
 		return 0.0f;
@@ -2237,7 +2235,7 @@ void RaceHud::UpdateRaceHudWeapon(LegoFloat p_elapsed)
 			*(LegoU32*) &m_weaponTime = 0;
 			m_weaponFlashCount = 0;
 			*(LegoU32*) &m_weaponFlashTime = 0;
-			m_weaponFlashInterval = GetRaceHudWeaponFlashInterval(this, NULL, weapon);
+			m_weaponFlashInterval = this->GetRaceHudWeaponFlashInterval(weapon);
 			m_weaponFlashPeriod = GetRaceHudWeaponFlashPeriod(weapon);
 			if (m_weaponFlashPeriod > 0.0f) {
 				m_weaponFlashRate = 1.0f / m_weaponFlashPeriod;

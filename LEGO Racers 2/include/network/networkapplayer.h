@@ -10,6 +10,10 @@ typedef ApplicationCharacterQueue NetworkTextInputQueue;
 DECOMP_SIZE_ASSERT(NetworkTextInputQueue, 0x8c);
 
 struct NetworkChatState {
+	void SendNetworkChatInput();
+	void AdvanceNetworkChatHistory();
+	NetworkChatState* InitializeNetworkChat();
+	void ClearNetworkChatHistory();
 	void UpdateNetworkChat();
 	LegoU16 m_input[24];
 	LegoS32 m_inputLength;
@@ -108,6 +112,8 @@ inline NetworkSessionCircuit* GetNetworkSessionCircuit()
 }
 
 struct NetworkPayloadTracker {
+	void PruneNetworkPayloadKeys();
+	LegoU32* AllocateNetworkPayloadKey();
 	LegoU32 m_keys[128];
 	LegoU8 m_active[128];
 };
@@ -118,6 +124,18 @@ DECOMP_SIZE_ASSERT(NetworkPayloadTracker, 0x280);
 // 3 local game. m_sessionState is the host's state, m_discoveryState the
 // client's (numbers in docs/wip/network.md).
 struct NetworkAppLayer : GameObject {
+	void RequestNetworkPlayerCharacter(LegoU32 p_key);
+	void RequestNetworkPlayerCar(LegoU32 p_key);
+	void RequestNetworkPlayerName(LegoU32 p_key);
+	void SendNetworkPlayerCharacter(LegoS32 p_target);
+	void SendNetworkPlayerCar(LegoS32 p_target);
+	void SendNetworkPlayerName(LegoS32 p_target);
+	void BroadcastNetworkRaceSetup();
+	void BroadcastNetworkGo();
+	void ScheduleNetworkPeerDeparture(LegoU32 p_key, LegoU32 p_delay);
+	LegoBool32 PrepareNetworkGame(LegoFloat p_elapsed);
+	void MaintainNetworkPlayers(LegoFloat p_elapsed);
+	void ResetNetworkPlayers();
 	void UpdateNetworkClient(LegoFloat p_elapsed);
 	void UpdateNetworkHost(LegoFloat p_elapsed);
 	LegoU32 CanEndNetworkRace();

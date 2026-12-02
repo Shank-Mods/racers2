@@ -218,7 +218,7 @@ void __fastcall InitializeSkyBox(GameObject* p_object, void*)
 
 #undef SKY_BOX_MAX
 
-// STUB: LEGORACERS2 0x004e9360
+// FUNCTION: LEGORACERS2 0x004e9360
 void __fastcall RemoveSkyBox(GameObject* p_object, void*)
 {
 	SkyBox* skyBox = (SkyBox*) p_object;

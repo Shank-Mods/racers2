@@ -282,7 +282,7 @@ void __fastcall InitializeShootingStars(GameObject* p_object, void*)
 // recovered with the renderer records and used above through placement new.
 
 // Releases the packet, the material and the streaks.
-// STUB: LEGORACERS2 0x004794d0
+// FUNCTION: LEGORACERS2 0x004794d0
 void __fastcall RemoveShootingStars(GameObject* p_object, void*)
 {
 	ShootingStars* stars = (ShootingStars*) p_object;

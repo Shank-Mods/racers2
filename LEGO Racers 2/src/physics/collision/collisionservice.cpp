@@ -193,7 +193,7 @@ void __cdecl GenerateCollisionBoundingBox(
 // Gives a proxy another collision model (the car shell swaps the chassis's
 // model for the merged one and back).
 // STUB: LEGORACERS2 0x004b9900
-void __fastcall SetCollisionProxyModel(CollisionServiceObject*, void*, CollisionProxy* p_proxy, void* p_model)
+void CollisionServiceObject::SetCollisionProxyModel(CollisionProxy* p_proxy, void* p_model)
 {
 	if (p_proxy != NULL) {
 		p_proxy->m_model = (CollisionModelView*) p_model;

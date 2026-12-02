@@ -398,7 +398,7 @@ void __fastcall RestartSecondaryBattle(void* p_manager, void*)
 
 // The menu's "quit": end the battle, unload the track and put the game
 // controller in state 2 (back to the menus). PS2 BattleManager::QuitBattle.
-// STUB: LEGORACERS2 0x00406960
+// FUNCTION: LEGORACERS2 0x00406960
 void __fastcall FinishSecondaryBattle(void* p_manager, void*)
 {
 	((BattleManager*) p_manager)->EndBattle(1);
@@ -408,7 +408,7 @@ void __fastcall FinishSecondaryBattle(void* p_manager, void*)
 
 // The battle's per-racer word at +0x68 (12 bytes per session racer), 0 for
 // a racer not in the session. The race HUD shows it as the place.
-// STUB: LEGORACERS2 0x00406980
+// FUNCTION: LEGORACERS2 0x00406980
 LegoS32 __fastcall GetBattleRacerPlace(GameObject* p_manager, void*, GameObject* p_racer)
 {
 	GameControllerSession* session = GetGameControllerSession();

@@ -73,17 +73,6 @@ static CollisionTreeQueue g_collisionAreaQueue;
 static CollisionTreeQueue g_collisionVolumeQueue;
 
 void __cdecl AddLeafTriangles(const LegoU16* p_leaf, CollisionTriangleCandidates* p_candidates);
-LegoU32 __fastcall GetCompoundVolumeSides(
-	CollisionCompoundTriangles* p_tree,
-	void*,
-	const Vector3* p_center,
-	LegoFloat p_minimumX,
-	LegoFloat p_maximumX,
-	LegoFloat p_minimumY,
-	LegoFloat p_maximumY,
-	LegoFloat p_minimumZ,
-	LegoFloat p_maximumZ
-);
 void __fastcall SplitCompoundLine(
 	CollisionCompoundTriangles* p_tree,
 	void*,
@@ -633,17 +622,7 @@ LegoBool32 CollisionCompoundTriangles::CollectCompoundVolumeTriangles(
 			if ((LegoS32) (queue.m_writeCount - queue.m_readCount + 8) > 0x100) {
 				return TRUE;
 			}
-			LegoU32 sides = GetCompoundVolumeSides(
-				this,
-				NULL,
-				&entry->m_center,
-				p_minimumX,
-				p_maximumX,
-				p_minimumY,
-				p_maximumY,
-				p_minimumZ,
-				p_maximumZ
-			);
+			LegoU32 sides = this->GetCompoundVolumeSides(&entry->m_center, p_minimumX, p_maximumX, p_minimumY, p_maximumY, p_minimumZ, p_maximumZ);
 			LegoU32 children = words[0];
 			LegoU32 selected = children & sides;
 			if (selected != 0) {
@@ -676,17 +655,7 @@ LegoBool32 CollisionCompoundTriangles::CollectCompoundVolumeTriangles(
 // Which of a node's eight children (bit 0 the high x side, bit 1 high y,
 // bit 2 high z) the box can reach from a split at p_center.
 // STUB: LEGORACERS2 0x0050ab60
-LegoU32 __fastcall GetCompoundVolumeSides(
-	CollisionCompoundTriangles*,
-	void*,
-	const Vector3* p_center,
-	LegoFloat p_minimumX,
-	LegoFloat p_maximumX,
-	LegoFloat p_minimumY,
-	LegoFloat p_maximumY,
-	LegoFloat p_minimumZ,
-	LegoFloat p_maximumZ
-)
+LegoU32 CollisionCompoundTriangles::GetCompoundVolumeSides(const Vector3* p_center, LegoFloat p_minimumX, LegoFloat p_maximumX, LegoFloat p_minimumY, LegoFloat p_maximumY, LegoFloat p_minimumZ, LegoFloat p_maximumZ)
 {
 	LegoU32 sides = 0x1ff;
 	if (p_center->m_x < p_minimumX) {

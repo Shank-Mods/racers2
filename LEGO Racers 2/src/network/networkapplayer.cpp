@@ -28,14 +28,8 @@ static void __fastcall RemoveNetworkAppLayer(GameObject* p_object, void*)
 {
 	p_object->Remove();
 }
-static void __fastcall ResetNetworkPlayers(NetworkAppLayer*, void*);
 static void __cdecl OnNetworkPeerDeparture(LegoU32, LegoU32);
-static void __fastcall ScheduleNetworkPeerDeparture(NetworkAppLayer*, void*, LegoU32, LegoU32);
-static NetworkChatState* __fastcall InitializeNetworkChat(NetworkChatState*, void*);
 static void __fastcall ClearNetworkChatInput(NetworkChatState*, void*);
-static void __fastcall ClearNetworkChatHistory(NetworkChatState*, void*);
-static LegoU32* __fastcall AllocateNetworkPayloadKey(NetworkPayloadTracker*, void*);
-static void __fastcall PruneNetworkPayloadKeys(NetworkPayloadTracker*, void*);
 static NetworkTextInputQueue* __fastcall InitializeNetworkTextQueue(NetworkTextInputQueue*, void*);
 static void __fastcall ClearNetworkTextQueue(NetworkTextInputQueue*, void*);
 
@@ -43,8 +37,6 @@ void __fastcall InitializeSecondaryMessage(void*, void*, LegoU32, const LegoFloa
 void __fastcall RefreshMenuDiscoveredNetworkSessions(GameObject*, void*);
 
 static LegoU16 __fastcall DequeueNetworkTextCharacter(NetworkTextInputQueue*, void*);
-static void __fastcall AdvanceNetworkChatHistory(NetworkChatState*, void*);
-static void __fastcall SendNetworkChatInput(NetworkChatState*, void*);
 
 // Retail ABI dispatch table: 0x005342bc, 21 slots through the size callback.
 const NetworkAppLayerDispatch g_networkAppLayerDispatch = {
@@ -87,7 +79,7 @@ NetworkAppLayer::NetworkAppLayer(GameObjectTemplate* p_template)
 	m_menuState = 3;
 	m_sessionState = 11;
 	m_discoveryState = 13;
-	InitializeNetworkChat(&m_chat, NULL);
+	m_chat.InitializeNetworkChat();
 	m_discoveryTime = 0.0f;
 	for (LegoS32 player = 0; player < 8; ++player) {
 		NetworkPlayerRecord& record = m_players[player];
@@ -124,10 +116,10 @@ static GameObject* __fastcall DestroyNetworkAppLayer(GameObject* p_object, void*
 }
 
 // STUB: LEGORACERS2 0x004936d0
-static void __fastcall ResetNetworkPlayers(NetworkAppLayer* p_network, void*)
+void NetworkAppLayer::ResetNetworkPlayers()
 {
 	for (LegoS32 player = 0; player < 8; ++player) {
-		NetworkPlayerRecord& record = p_network->m_players[player];
+		NetworkPlayerRecord& record = m_players[player];
 		memset(&record, 0, sizeof(record));
 		record.m_key = -1;
 		record.m_ready = 0;
@@ -135,27 +127,27 @@ static void __fastcall ResetNetworkPlayers(NetworkAppLayer* p_network, void*)
 	}
 }
 
-// STUB: LEGORACERS2 0x00493740
+// FUNCTION: LEGORACERS2 0x00493740
 static void __cdecl OnNetworkPeerDeparture(LegoU32 p_key, LegoU32 p_delay)
 {
 	if (g_gameController.m_networkApp != NULL) {
-		ScheduleNetworkPeerDeparture((NetworkAppLayer*) g_gameController.m_networkApp, NULL, p_key, p_delay);
+		((NetworkAppLayer*) g_gameController.m_networkApp)->ScheduleNetworkPeerDeparture(p_key, p_delay);
 	}
 }
 
 // STUB: LEGORACERS2 0x00493760
-static void __fastcall ScheduleNetworkPeerDeparture(NetworkAppLayer* p_network, void*, LegoU32 p_key, LegoU32 p_delay)
+void NetworkAppLayer::ScheduleNetworkPeerDeparture(LegoU32 p_key, LegoU32 p_delay)
 {
 	LegoS32 index;
-	for (index = 0; index < 8 && p_network->m_players[index].m_key != (LegoS32) p_key; ++index) {
+	for (index = 0; index < 8 && m_players[index].m_key != (LegoS32) p_key; ++index) {
 	}
 	if (index == 8) {
 		index = -1;
 	}
 	LegoU32 frame = g_inputControllerManager->m_unk0x1c + p_delay;
-	p_network->m_players[index].m_departureFrame = frame;
+	m_players[index].m_departureFrame = frame;
 	LegoU32 message[3] = {0x19, p_key, g_inputControllerManager->m_unk0x1c + p_delay};
-	LegoU32* payloadKey = AllocateNetworkPayloadKey(&p_network->m_payloads, NULL);
+	LegoU32* payloadKey = m_payloads.AllocateNetworkPayloadKey();
 	g_controllerRecordingService->m_vtable
 		->m_processValue(g_controllerRecordingService, NULL, message, sizeof(message), 0x4b, 0, payloadKey);
 }
@@ -174,7 +166,7 @@ LegoBool32 __fastcall HostMenuNetworkSession(void* p_object, void*)
 	if (result != 0) {
 		network->m_sessionState = 1;
 		service->m_vtable->m_setCurrentRecordName(service, NULL, "TESTNAME");
-		ClearNetworkChatHistory(&network->m_chat, NULL);
+		network->m_chat.ClearNetworkChatHistory();
 		ClearNetworkChatInput(&network->m_chat, NULL);
 		service->m_vtable->m_setUnknownWord0x2c(service, NULL, (LegoU32) &OnNetworkPeerDeparture);
 	}
@@ -188,7 +180,7 @@ void __fastcall LeaveMenuNetworkHost(void* p_object, void*)
 	ControllerRecordingService* service = g_controllerRecordingService;
 	service->m_vtable->m_restartPeerSession(service, NULL);
 	service->m_vtable->m_setUnknownWord0x2c(service, NULL, 0);
-	ResetNetworkPlayers(network, NULL);
+	network->ResetNetworkPlayers();
 	network->m_sessionState = 0;
 	service->m_vtable->m_setUnknownWord0xd8(service, NULL, 0);
 }
@@ -203,7 +195,7 @@ void __fastcall LeaveMenuNetworkBrowser(void* p_object, void*)
 	}
 	service->m_vtable->m_setUnknownWord0x2c(service, NULL, 0);
 	service->m_vtable->m_initializePeer(service, NULL);
-	ResetNetworkPlayers(network, NULL);
+	network->ResetNetworkPlayers();
 	network->m_discoveryState = 0;
 }
 
@@ -237,7 +229,7 @@ static LegoU32 __fastcall UpdateNetworkAppLayer(GameObject* p_object, void*, Leg
 	g_networkElapsedTime += p_elapsed;
 	if (network->m_state == 7 && (network->m_menuState == 1 || network->m_menuState == 2)) {
 		g_controllerRecordingService->m_vtable->m_waitForInput(g_controllerRecordingService, NULL);
-		PruneNetworkPayloadKeys(&network->m_payloads, NULL);
+		network->m_payloads.PruneNetworkPayloadKeys();
 	}
 	if (network->m_messageTime >= 0.0f) {
 		network->m_messageTime -= p_elapsed;
@@ -283,7 +275,7 @@ static LegoU32 __fastcall UpdateNetworkAppLayer(GameObject* p_object, void*, Leg
 void NetworkAppLayer::UpdateNetworkHost(LegoFloat p_elapsed)
 {
 	if ((LegoS32) m_sessionState >= 0) {
-		MaintainNetworkPlayers(this, NULL, p_elapsed);
+		this->MaintainNetworkPlayers(p_elapsed);
 	}
 	for (LegoS32 index = 0; index < 8; ++index) {
 		NetworkPlayerRecord& record = m_players[index];
@@ -311,7 +303,7 @@ void NetworkAppLayer::UpdateNetworkHost(LegoFloat p_elapsed)
 		m_chat.UpdateNetworkChat();
 		return;
 	case 3:
-		if (PrepareNetworkGame(this, NULL, p_elapsed) != 0) {
+		if (this->PrepareNetworkGame(p_elapsed) != 0) {
 			CompleteNetworkLoading(this, NULL);
 			m_sessionState = 4;
 			m_discoveryTime = 0.0f;
@@ -330,10 +322,10 @@ void NetworkAppLayer::UpdateNetworkHost(LegoFloat p_elapsed)
 		}
 		if (m_discoveryTime < 0.0f) {
 			if (m_sessionState == 6) {
-				BroadcastNetworkGo(this, NULL);
+				this->BroadcastNetworkGo();
 			}
 			else {
-				BroadcastNetworkRaceSetup(this, NULL);
+				this->BroadcastNetworkRaceSetup();
 			}
 			for (LegoS32 index = 0; index < 8; ++index) {
 				m_players[index].m_ready = 0;
@@ -349,7 +341,7 @@ void NetworkAppLayer::UpdateNetworkHost(LegoFloat p_elapsed)
 void NetworkAppLayer::UpdateNetworkClient(LegoFloat p_elapsed)
 {
 	if ((LegoS32) m_discoveryState > 2) {
-		MaintainNetworkPlayers(this, NULL, p_elapsed);
+		this->MaintainNetworkPlayers(p_elapsed);
 	}
 	ControllerRecordingService* service = g_controllerRecordingService;
 	switch (m_discoveryState) {
@@ -366,7 +358,7 @@ void NetworkAppLayer::UpdateNetworkClient(LegoFloat p_elapsed)
 		if (state == 2) {
 			m_discoveryState = 3;
 			m_discoveryTime = 0.0f;
-			ClearNetworkChatHistory(&m_chat, NULL);
+			m_chat.ClearNetworkChatHistory();
 			ClearNetworkChatInput(&m_chat, NULL);
 		}
 		else if (state == 0) {
@@ -396,9 +388,9 @@ void NetworkAppLayer::UpdateNetworkClient(LegoFloat p_elapsed)
 			}
 			m_discoveryTime = 0.0f;
 			InitializeNetworkLocalPlayer(this, NULL);
-			SendNetworkPlayerName(this, NULL, -1);
-			SendNetworkPlayerCar(this, NULL, -1);
-			SendNetworkPlayerCharacter(this, NULL, -1);
+			this->SendNetworkPlayerName(-1);
+			this->SendNetworkPlayerCar(-1);
+			this->SendNetworkPlayerCharacter(-1);
 			m_discoveryState = 4;
 			m_messageTime = 0.0f;
 			m_chat.m_sender = service->m_vtable->m_getCurrentRecordValue(service, NULL);
@@ -408,7 +400,7 @@ void NetworkAppLayer::UpdateNetworkClient(LegoFloat p_elapsed)
 		m_chat.UpdateNetworkChat();
 		return;
 	case 5:
-		if (PrepareNetworkGame(this, NULL, p_elapsed) != 0) {
+		if (this->PrepareNetworkGame(p_elapsed) != 0) {
 			CompleteNetworkLoading(this, NULL);
 			m_discoveryState = 6;
 		}
@@ -441,7 +433,7 @@ void NetworkAppLayer::UpdateNetworkClient(LegoFloat p_elapsed)
 				sizeof(message),
 				0x13,
 				0,
-				AllocateNetworkPayloadKey(&m_payloads, NULL)
+				m_payloads.AllocateNetworkPayloadKey()
 			);
 			m_discoveryState = 11;
 			for (LegoS32 index = 0; index < 8; ++index) {
@@ -483,7 +475,7 @@ static inline NetworkPlayerRecord* GetLocalNetworkPlayer(NetworkAppLayer* p_netw
 
 // Message 4: my name (my record's +0x04).
 // STUB: LEGORACERS2 0x004940c0
-void __fastcall SendNetworkPlayerName(NetworkAppLayer* p_network, void*, LegoS32 p_target)
+void NetworkAppLayer::SendNetworkPlayerName(LegoS32 p_target)
 {
 	struct {
 		LegoU32 m_id;
@@ -492,7 +484,7 @@ void __fastcall SendNetworkPlayerName(NetworkAppLayer* p_network, void*, LegoS32
 	} message;
 	message.m_id = e_networkPlayerName;
 	message.m_name.Initialize();
-	message.m_name = GetLocalNetworkPlayer(p_network)->m_name;
+	message.m_name = GetLocalNetworkPlayer(this)->m_name;
 	message.m_directed = p_target != -1;
 	ControllerRecordingService* service = g_controllerRecordingService;
 	service->m_vtable->m_processValue(
@@ -502,13 +494,13 @@ void __fastcall SendNetworkPlayerName(NetworkAppLayer* p_network, void*, LegoS32
 		sizeof(message),
 		GetNetworkPlayerDataFlags(p_target),
 		p_target,
-		AllocateNetworkPayloadKey(&p_network->m_payloads, NULL)
+		m_payloads.AllocateNetworkPayloadKey()
 	);
 }
 
 // Message 2: my car (0x2f4 bytes from my record's +0x40).
 // STUB: LEGORACERS2 0x00494170
-void __fastcall SendNetworkPlayerCar(NetworkAppLayer* p_network, void*, LegoS32 p_target)
+void NetworkAppLayer::SendNetworkPlayerCar(LegoS32 p_target)
 {
 	struct {
 		LegoU32 m_id;
@@ -516,7 +508,7 @@ void __fastcall SendNetworkPlayerCar(NetworkAppLayer* p_network, void*, LegoS32 
 		LegoU32 m_directed;
 	} message;
 	message.m_id = e_networkPlayerCar;
-	memcpy(message.m_car, GetLocalNetworkPlayer(p_network)->GetCar(), g_networkCarBytes);
+	memcpy(message.m_car, GetLocalNetworkPlayer(this)->GetCar(), g_networkCarBytes);
 	message.m_directed = p_target != -1;
 	ControllerRecordingService* service = g_controllerRecordingService;
 	service->m_vtable->m_processValue(
@@ -526,13 +518,13 @@ void __fastcall SendNetworkPlayerCar(NetworkAppLayer* p_network, void*, LegoS32 
 		sizeof(message),
 		GetNetworkPlayerDataFlags(p_target),
 		p_target,
-		AllocateNetworkPayloadKey(&p_network->m_payloads, NULL)
+		m_payloads.AllocateNetworkPayloadKey()
 	);
 }
 
 // Message 3: my character's four body parts (my record's +0x30).
 // STUB: LEGORACERS2 0x00494220
-void __fastcall SendNetworkPlayerCharacter(NetworkAppLayer* p_network, void*, LegoS32 p_target)
+void NetworkAppLayer::SendNetworkPlayerCharacter(LegoS32 p_target)
 {
 	struct {
 		LegoU32 m_id;
@@ -541,7 +533,7 @@ void __fastcall SendNetworkPlayerCharacter(NetworkAppLayer* p_network, void*, Le
 	} message;
 	message.m_id = e_networkPlayerCharacter;
 	message.m_parts[0] = message.m_parts[1] = message.m_parts[2] = message.m_parts[3] = 0;
-	NetworkPlayerRecord* record = GetLocalNetworkPlayer(p_network);
+	NetworkPlayerRecord* record = GetLocalNetworkPlayer(this);
 	message.m_directed = p_target != -1;
 	for (LegoS32 part = 0; part < 4; ++part) {
 		message.m_parts[part] = record->m_characterParts[part];
@@ -554,13 +546,13 @@ void __fastcall SendNetworkPlayerCharacter(NetworkAppLayer* p_network, void*, Le
 		sizeof(message),
 		GetNetworkPlayerDataFlags(p_target),
 		p_target,
-		AllocateNetworkPayloadKey(&p_network->m_payloads, NULL)
+		m_payloads.AllocateNetworkPayloadKey()
 	);
 }
 
 // Asks player p_key for its name (message 0x29, part 1).
 // STUB: LEGORACERS2 0x004942f0
-void __fastcall RequestNetworkPlayerName(NetworkAppLayer*, void*, LegoU32 p_key)
+void NetworkAppLayer::RequestNetworkPlayerName(LegoU32 p_key)
 {
 	LegoU32 message[2];
 	message[0] = 0x29;
@@ -578,7 +570,7 @@ void __fastcall RequestNetworkPlayerName(NetworkAppLayer*, void*, LegoU32 p_key)
 
 // Asks player p_key for its car (message 0x29, part 2).
 // STUB: LEGORACERS2 0x00494330
-void __fastcall RequestNetworkPlayerCar(NetworkAppLayer*, void*, LegoU32 p_key)
+void NetworkAppLayer::RequestNetworkPlayerCar(LegoU32 p_key)
 {
 	LegoU32 message[2];
 	message[0] = 0x29;
@@ -596,7 +588,7 @@ void __fastcall RequestNetworkPlayerCar(NetworkAppLayer*, void*, LegoU32 p_key)
 
 // Asks player p_key for its character parts (message 0x29, part 4).
 // STUB: LEGORACERS2 0x00494370
-void __fastcall RequestNetworkPlayerCharacter(NetworkAppLayer*, void*, LegoU32 p_key)
+void NetworkAppLayer::RequestNetworkPlayerCharacter(LegoU32 p_key)
 {
 	LegoU32 message[2];
 	message[0] = 0x29;
@@ -625,7 +617,7 @@ void __fastcall StartMenuNetworkGame(void* p_object, void*)
 			sizeof(message),
 			0xb,
 			0,
-			AllocateNetworkPayloadKey(&network->m_payloads, NULL)
+			network->m_payloads.AllocateNetworkPayloadKey()
 		);
 		for (LegoS32 index = 0; index < 8; ++index) {
 			network->m_players[index].m_waiting = 1;
@@ -659,7 +651,7 @@ static inline LegoS32 RoundNetworkValue(LegoFloat p_value)
 // since "start", and sends the race setup (message 0x16) to everyone,
 // itself included. PS2 NetworkControl::ServerStartingRace.
 // STUB: LEGORACERS2 0x00494420
-void __fastcall BroadcastNetworkRaceSetup(NetworkAppLayer* p_network, void*)
+void NetworkAppLayer::BroadcastNetworkRaceSetup()
 {
 	ControllerRecordingService* service = g_controllerRecordingService;
 	LegoU32 ids[8];
@@ -680,7 +672,7 @@ void __fastcall BroadcastNetworkRaceSetup(NetworkAppLayer* p_network, void*)
 	LegoU32 seed = GetSystemClock()->m_vtable->m_readMilliseconds();
 	LegoFloat slowest = 0.0f;
 	for (LegoS32 player = 0; player < count; ++player) {
-		NetworkPlayerRecord* record = &p_network->m_players[FindNetworkPlayer(p_network, ids[player])];
+		NetworkPlayerRecord* record = &m_players[FindNetworkPlayer(this, ids[player])];
 		if (slowest < record->m_waitTime) {
 			slowest = record->m_waitTime;
 		}
@@ -691,19 +683,19 @@ void __fastcall BroadcastNetworkRaceSetup(NetworkAppLayer* p_network, void*)
 	NetworkRaceSetupMessage message;
 	message.m_id = e_networkRaceSetup;
 	message.m_inputDelay = RoundNetworkValue(slowest / (LegoFloat) frameTime) + 5;
-	message.m_track = p_network->m_raceTrack;
-	message.m_laps = p_network->m_raceLaps;
-	message.m_mode = p_network->m_raceMode;
-	message.m_world = p_network->m_raceWorld;
+	message.m_track = m_raceTrack;
+	message.m_laps = m_raceLaps;
+	message.m_mode = m_raceMode;
+	message.m_world = m_raceWorld;
 	message.m_playerCount = count;
 	if (message.m_mode == 2) {
-		message.m_circuitCount = p_network->m_circuitCount;
+		message.m_circuitCount = m_circuitCount;
 		for (LegoS32 race = 0; race < message.m_circuitCount; ++race) {
-			message.m_circuitWorlds[race] = p_network->m_circuitWorlds[race];
-			message.m_circuitTracks[race] = p_network->m_circuitTracks[race];
-			message.m_circuitLaps[race] = p_network->m_circuitLaps[race];
+			message.m_circuitWorlds[race] = m_circuitWorlds[race];
+			message.m_circuitTracks[race] = m_circuitTracks[race];
+			message.m_circuitLaps[race] = m_circuitLaps[race];
 		}
-		message.m_laps = p_network->m_circuitLaps[0];
+		message.m_laps = m_circuitLaps[0];
 	}
 	if (count > 0) {
 		memcpy(message.m_playerIds, ids, count * sizeof(LegoU32));
@@ -716,7 +708,7 @@ void __fastcall BroadcastNetworkRaceSetup(NetworkAppLayer* p_network, void*)
 		sizeof(message),
 		0x0b,
 		ids[0],
-		AllocateNetworkPayloadKey(&p_network->m_payloads, NULL)
+		m_payloads.AllocateNetworkPayloadKey()
 	);
 }
 
@@ -738,25 +730,25 @@ static inline void ShowNetworkMessage(LegoU32 p_text)
 // racers to the computer; new players get a free record. Not while a track
 // loads. PS2 NetworkControl::MaintainPlayerData.
 // STUB: LEGORACERS2 0x00494670
-void __fastcall MaintainNetworkPlayers(NetworkAppLayer* p_network, void*, LegoFloat p_elapsed)
+void NetworkAppLayer::MaintainNetworkPlayers(LegoFloat p_elapsed)
 {
-	if (p_network->m_discoveryState == 7 || p_network->m_sessionState == 5 || p_network->m_discoveryState == 8 ||
-		p_network->m_sessionState == 6) {
+	if (m_discoveryState == 7 || m_sessionState == 5 || m_discoveryState == 8 ||
+		m_sessionState == 6) {
 		return;
 	}
 	ControllerRecordingService* service = g_controllerRecordingService;
 	LegoU32 ids[8];
-	service->m_vtable->m_copyRecordValues(service, NULL, ids, (LegoU32*) &p_network->m_playerCount);
+	service->m_vtable->m_copyRecordValues(service, NULL, ids, (LegoU32*) &m_playerCount);
 
-	if ((LegoS32) p_network->m_discoveryState >= 4 || (LegoS32) p_network->m_sessionState >= 2) {
-		NetworkPlayerRecord* record = p_network->m_players;
+	if ((LegoS32) m_discoveryState >= 4 || (LegoS32) m_sessionState >= 2) {
+		NetworkPlayerRecord* record = m_players;
 		for (LegoS32 remaining = 8; remaining != 0; --remaining, ++record) {
 			LegoS32 key = record->m_key;
 			if (key < 0) {
 				continue;
 			}
 			LegoBool32 present = FALSE;
-			for (LegoS32 index = 0; index < p_network->m_playerCount; ++index) {
+			for (LegoS32 index = 0; index < m_playerCount; ++index) {
 				if ((LegoS32) ids[index] == key) {
 					present = TRUE;
 				}
@@ -770,10 +762,10 @@ void __fastcall MaintainNetworkPlayers(NetworkAppLayer* p_network, void*, LegoFl
 				continue;
 			}
 			if (key == (LegoS32) service->m_vtable->m_findOccupiedRecordValue(service, NULL) &&
-				p_network->m_menuState == 2) {
+				m_menuState == 2) {
 				// The host has gone.
-				if (p_network->m_discoveryState == 4) {
-					LeaveMenuNetworkBrowser(p_network, NULL);
+				if (m_discoveryState == 4) {
+					LeaveMenuNetworkBrowser(this, NULL);
 					((MenuManager*) g_gameController.m_menuManager)->PopSecondaryMenuActions(1, 1);
 				}
 				else {
@@ -783,13 +775,13 @@ void __fastcall MaintainNetworkPlayers(NetworkAppLayer* p_network, void*, LegoFl
 							SetNetworkRacerState(object, NULL, 2);
 						}
 					}
-					p_network->m_hostLost = 1;
+					m_hostLost = 1;
 				}
 				ShowNetworkMessage(0x10c);
-				p_network->m_messageTime = 5.0f;
+				m_messageTime = 5.0f;
 			}
-			else if (!((LegoS32) p_network->m_sessionState >= 7 && (LegoS32) p_network->m_sessionState < 10) &&
-					 !((LegoS32) p_network->m_discoveryState >= 9 && (LegoS32) p_network->m_discoveryState < 12)) {
+			else if (!((LegoS32) m_sessionState >= 7 && (LegoS32) m_sessionState < 10) &&
+					 !((LegoS32) m_discoveryState >= 9 && (LegoS32) m_discoveryState < 12)) {
 				memset(record, 0, sizeof(*record));
 				record->m_key = -1;
 				record->m_waiting = 0;
@@ -798,12 +790,12 @@ void __fastcall MaintainNetworkPlayers(NetworkAppLayer* p_network, void*, LegoFl
 		}
 	}
 
-	for (LegoS32 index = 0; index < p_network->m_playerCount; ++index) {
-		if (FindNetworkPlayer(p_network, ids[index]) != -1) {
+	for (LegoS32 index = 0; index < m_playerCount; ++index) {
+		if (FindNetworkPlayer(this, ids[index]) != -1) {
 			continue;
 		}
 		for (LegoS32 slot = 0; slot < 8; ++slot) {
-			NetworkPlayerRecord* record = &p_network->m_players[slot];
+			NetworkPlayerRecord* record = &m_players[slot];
 			if (record->m_key == -1) {
 				memset(record, 0, sizeof(*record));
 				record->m_key = ids[index];
@@ -811,7 +803,7 @@ void __fastcall MaintainNetworkPlayers(NetworkAppLayer* p_network, void*, LegoFl
 				// Retail clears the departure frame of record `index`, not of
 				// the new record (whose frame stays 0). Kept as in retail; the
 				// fork's race setup handler resets every departure frame.
-				p_network->m_players[index].m_departureFrame = -1;
+				m_players[index].m_departureFrame = -1;
 				break;
 			}
 		}
@@ -823,16 +815,16 @@ void __fastcall MaintainNetworkPlayers(NetworkAppLayer* p_network, void*, LegoFl
 // Returns TRUE once a check finds nothing missing. PS2
 // NetworkControl::CheckDataIsPresent.
 // STUB: LEGORACERS2 0x004949a0
-LegoBool32 __fastcall PrepareNetworkGame(NetworkAppLayer* p_network, void*, LegoFloat p_elapsed)
+LegoBool32 NetworkAppLayer::PrepareNetworkGame(LegoFloat p_elapsed)
 {
-	p_network->m_discoveryTime -= p_elapsed;
-	if (!(p_network->m_discoveryTime < 0.0f)) {
+	m_discoveryTime -= p_elapsed;
+	if (!(m_discoveryTime < 0.0f)) {
 		return FALSE;
 	}
 
-	p_network->m_discoveryTime = 2.0f;
+	m_discoveryTime = 2.0f;
 	LegoBool32 ready = TRUE;
-	NetworkPlayerRecord* player = p_network->m_players;
+	NetworkPlayerRecord* player = m_players;
 	for (LegoS32 count = 8; count != 0; --count, ++player) {
 		LegoS32 key = player->m_key;
 		if (key == -1 ||
@@ -844,15 +836,15 @@ LegoBool32 __fastcall PrepareNetworkGame(NetworkAppLayer* p_network, void*, Lego
 		}
 		LegoU32 received = player->m_received;
 		if ((received & 1) == 0) {
-			RequestNetworkPlayerName(p_network, NULL, key);
+			this->RequestNetworkPlayerName(key);
 			ready = FALSE;
 		}
 		if ((received & 2) == 0) {
-			RequestNetworkPlayerCar(p_network, NULL, key);
+			this->RequestNetworkPlayerCar(key);
 			ready = FALSE;
 		}
 		if ((received & 4) == 0) {
-			RequestNetworkPlayerCharacter(p_network, NULL, key);
+			this->RequestNetworkPlayerCharacter(key);
 			ready = FALSE;
 		}
 	}
@@ -879,7 +871,7 @@ void __fastcall CompleteNetworkLoading(NetworkAppLayer* p_network, void*)
 		sizeof(message),
 		0x13,
 		0,
-		AllocateNetworkPayloadKey(&p_network->m_payloads, NULL)
+		p_network->m_payloads.AllocateNetworkPayloadKey()
 	);
 	if (p_network->m_menuState == 1) {
 		p_network->m_sessionState = 6;
@@ -893,7 +885,7 @@ void __fastcall CompleteNetworkLoading(NetworkAppLayer* p_network, void*)
 // Host: everyone has loaded the track, go (message 0x17, not to myself).
 // PS2 NetworkControl::BroadcastSyncPulse.
 // STUB: LEGORACERS2 0x00494ae0
-void __fastcall BroadcastNetworkGo(NetworkAppLayer* p_network, void*)
+void NetworkAppLayer::BroadcastNetworkGo()
 {
 	LegoU32 message[2] = {e_networkGo, 0};
 	ControllerRecordingService* service = g_controllerRecordingService;
@@ -904,7 +896,7 @@ void __fastcall BroadcastNetworkGo(NetworkAppLayer* p_network, void*)
 		sizeof(message),
 		0x4b,
 		0,
-		AllocateNetworkPayloadKey(&p_network->m_payloads, NULL)
+		m_payloads.AllocateNetworkPayloadKey()
 	);
 }
 
@@ -964,7 +956,7 @@ void __fastcall SendSecondaryNetworkRestart(void* p_object, void*)
 		sizeof(message),
 		0xb,
 		0,
-		AllocateNetworkPayloadKey(&network->m_payloads, NULL)
+		network->m_payloads.AllocateNetworkPayloadKey()
 	);
 }
 
@@ -982,7 +974,7 @@ void __fastcall SendSecondaryNetworkNextRace(void* p_object, void*)
 		sizeof(message),
 		0xb,
 		0,
-		AllocateNetworkPayloadKey(&network->m_payloads, NULL)
+		network->m_payloads.AllocateNetworkPayloadKey()
 	);
 }
 
@@ -1000,7 +992,7 @@ void __fastcall SendSecondaryNetworkContinue(void* p_object, void*)
 		sizeof(message),
 		0xb,
 		0,
-		AllocateNetworkPayloadKey(&network->m_payloads, NULL)
+		network->m_payloads.AllocateNetworkPayloadKey()
 	);
 }
 // STUB: LEGORACERS2 0x00494f20
@@ -1033,14 +1025,14 @@ static void __fastcall ClearNetworkTextQueue(NetworkTextInputQueue* p_queue, voi
 }
 
 // STUB: LEGORACERS2 0x00495020
-static NetworkChatState* __fastcall InitializeNetworkChat(NetworkChatState* p_chat, void*)
+NetworkChatState* NetworkChatState::InitializeNetworkChat()
 {
-	p_chat->m_historyIndex = 0;
-	p_chat->m_changed = 1;
-	InitializeNetworkTextQueue(&p_chat->m_queue, NULL);
-	ClearNetworkChatInput(p_chat, NULL);
-	ClearNetworkChatHistory(p_chat, NULL);
-	return p_chat;
+	m_historyIndex = 0;
+	m_changed = 1;
+	InitializeNetworkTextQueue(&m_queue, NULL);
+	ClearNetworkChatInput(this, NULL);
+	ClearNetworkChatHistory();
+	return this;
 }
 
 // FUNCTION: LEGORACERS2 0x00495060
@@ -1052,31 +1044,31 @@ static void __fastcall ClearNetworkChatInput(NetworkChatState* p_chat, void*)
 }
 
 // FUNCTION: LEGORACERS2 0x00495080
-static void __fastcall ClearNetworkChatHistory(NetworkChatState* p_chat, void*)
+void NetworkChatState::ClearNetworkChatHistory()
 {
 	for (LegoS32 index = 0; index < 10; ++index) {
 		// The last two WCHARs in each history record remain untouched.
-		memset(p_chat->m_history[index], 0, 24 * sizeof(LegoU16));
+		memset(m_history[index], 0, 24 * sizeof(LegoU16));
 	}
-	p_chat->m_historyIndex = 9;
-	p_chat->m_changed = 1;
+	m_historyIndex = 9;
+	m_changed = 1;
 }
 
 // STUB: LEGORACERS2 0x004950c0
-static void __fastcall AdvanceNetworkChatHistory(NetworkChatState* p_chat, void*)
+void NetworkChatState::AdvanceNetworkChatHistory()
 {
-	if (++p_chat->m_historyIndex == 10) {
-		p_chat->m_historyIndex = 0;
+	if (++m_historyIndex == 10) {
+		m_historyIndex = 0;
 	}
-	memset(p_chat->m_history[p_chat->m_historyIndex], 0, 24 * sizeof(LegoU16));
+	memset(m_history[m_historyIndex], 0, 24 * sizeof(LegoU16));
 }
 
 // STUB: LEGORACERS2 0x00495150
-static void __fastcall SendNetworkChatInput(NetworkChatState* p_chat, void*)
+void NetworkChatState::SendNetworkChatInput()
 {
 	NetworkAppLayer* network = (NetworkAppLayer*) g_gameController.m_networkApp;
 	network->m_chatActive = 0;
-	if (p_chat->m_input[0] != 0) {
+	if (m_input[0] != 0) {
 		struct ChatMessage {
 			LegoU32 m_type;
 			LegoU16 m_text[24];
@@ -1084,20 +1076,20 @@ static void __fastcall SendNetworkChatInput(NetworkChatState* p_chat, void*)
 		message.m_type = 1;
 		const GameControllerName* name = NULL;
 		for (LegoS32 index = 0; index < 8; ++index) {
-			if (network->m_players[index].m_key == (LegoS32) p_chat->m_sender) {
+			if (network->m_players[index].m_key == (LegoS32) m_sender) {
 				name = &network->m_players[index].m_name;
 				break;
 			}
 		}
-		AdvanceNetworkChatHistory(p_chat, NULL);
-		LegoU16* history = p_chat->m_history[p_chat->m_historyIndex];
+		AdvanceNetworkChatHistory();
+		LegoU16* history = m_history[m_historyIndex];
 		for (LegoS32 initial = 0; initial < 3; ++initial) {
 			history[initial] = message.m_text[initial] = name->m_text[initial];
 		}
 		history[3] = message.m_text[3] = ':';
 		history[4] = message.m_text[4] = ' ';
 		for (LegoS32 character = 0; character < 19; ++character) {
-			history[5 + character] = message.m_text[5 + character] = p_chat->m_input[character];
+			history[5 + character] = message.m_text[5 + character] = m_input[character];
 		}
 		LegoU32 payloadKey;
 		g_controllerRecordingService->m_vtable->m_processValue(
@@ -1106,11 +1098,11 @@ static void __fastcall SendNetworkChatInput(NetworkChatState* p_chat, void*)
 			(const LegoU32*) &message,
 			sizeof(message),
 			0x4a,
-			p_chat->m_sender,
+			m_sender,
 			&payloadKey
 		);
-		ClearNetworkChatInput(p_chat, NULL);
-		p_chat->m_changed = 1;
+		ClearNetworkChatInput(this, NULL);
+		m_changed = 1;
 	}
 }
 
@@ -1130,7 +1122,7 @@ void NetworkChatState::UpdateNetworkChat()
 			break;
 		case 10:
 		case 13:
-			SendNetworkChatInput(this, NULL);
+			this->SendNetworkChatInput();
 			break;
 		default:
 			if (m_inputLength < 18) {
@@ -1142,26 +1134,26 @@ void NetworkChatState::UpdateNetworkChat()
 	}
 }
 // FUNCTION: LEGORACERS2 0x00495360
-static LegoU32* __fastcall AllocateNetworkPayloadKey(NetworkPayloadTracker* p_tracker, void*)
+LegoU32* NetworkPayloadTracker::AllocateNetworkPayloadKey()
 {
 	for (LegoS32 index = 0; index < 128; ++index) {
-		if (p_tracker->m_active[index] == 0) {
-			p_tracker->m_active[index] = 1;
-			return &p_tracker->m_keys[index];
+		if (m_active[index] == 0) {
+			m_active[index] = 1;
+			return &m_keys[index];
 		}
 	}
 	return NULL;
 }
 
 // STUB: LEGORACERS2 0x00495390
-static void __fastcall PruneNetworkPayloadKeys(NetworkPayloadTracker* p_tracker, void*)
+void NetworkPayloadTracker::PruneNetworkPayloadKeys()
 {
 	ControllerRecordingService* service = g_controllerRecordingService;
 	for (LegoS32 index = 0; index < 128; ++index) {
-		if (p_tracker->m_active[index] != 0 &&
-			(LegoS32) service->m_vtable->m_getProviderKeyValue(service, NULL, p_tracker->m_keys[index]) > 1) {
-			service->m_vtable->m_removeProviderKey(service, NULL, p_tracker->m_keys[index]);
-			p_tracker->m_active[index] = 0;
+		if (m_active[index] != 0 &&
+			(LegoS32) service->m_vtable->m_getProviderKeyValue(service, NULL, m_keys[index]) > 1) {
+			service->m_vtable->m_removeProviderKey(service, NULL, m_keys[index]);
+			m_active[index] = 0;
 		}
 	}
 }

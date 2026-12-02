@@ -10,6 +10,7 @@
 class BitmapImage;
 
 struct RendererTextureRecord {
+	LegoBool32 EnsureMipSidecar(const LegoChar* p_path, BitmapImage* p_image);
 	LegoBool32 LoadMipSidecar(const LegoChar* p_path, BitmapImage* p_image);
 	void UpdateFormat(BitmapImage* p_image, LegoU32 p_deviceMemory);
 	void* m_vtable;

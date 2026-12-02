@@ -295,7 +295,7 @@ void EffectSkidmarks::ContinueSkidmark(
 	m_batch->m_vertexCount = (LegoU16) (count * 4);
 }
 
-// STUB: LEGORACERS2 0x0047a8a0
+// FUNCTION: LEGORACERS2 0x0047a8a0
 void EffectSkidmarks::EndSkidmark(LegoS32* p_handle)
 {
 	if (*p_handle >= 0) {

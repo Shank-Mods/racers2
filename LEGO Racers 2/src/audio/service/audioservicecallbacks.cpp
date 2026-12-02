@@ -3,7 +3,6 @@
 #include "audio/service/audioservice.h"
 #include "audio/streaming/audiocommentary.h"
 
-LegoFloat __fastcall GetAudioFrameDuration(AudioService* p_service, void* p_edx);
 // STUB: LEGORACERS2 0x004af7e0
 void AudioService::SetMusicEnabled(LegoU32 p_enabled)
 {
@@ -14,14 +13,14 @@ void AudioService::SetMusicEnabled(LegoU32 p_enabled)
 	}
 }
 
-// STUB: LEGORACERS2 0x004af810
+// FUNCTION: LEGORACERS2 0x004af810
 void AudioService::Update(LegoU32)
 {
 	if (m_initializationFailed != 0 || m_shutdown != 0) {
 		return;
 	}
 
-	m_elapsedTime = GetAudioFrameDuration(this, NULL);
+	m_elapsedTime = this->GetAudioFrameDuration();
 	this->ProcessAudioSourceFrames();
 	this->UpdateAudioDeviceBuffers();
 	this->UpdateAudioSourceOutputs();

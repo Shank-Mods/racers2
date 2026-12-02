@@ -35,9 +35,6 @@
 void InitializeCharacterVisualHeadBase(GameObject* p_object, GameObjectTemplate* p_template);
 GameObject* __fastcall DestroyCharacterVisualHead(GameObject* p_object, void*, LegoU32 p_flags);
 GameObject* __fastcall DestroyCharacterVisualHeadLifecycle(PhysicalLifecycleState*, void*, LegoU32);
-void __fastcall RegisterCharacterVisualBindingAssociation(GameController*, void*, void* p_binding, LegoFloat p_value);
-void __fastcall UnregisterCharacterVisualBindingAssociation(GameController*, void*, void* p_binding);
-void __fastcall SetCharacterVisualBindingAssociationValue(GameController*, void*, void* p_binding, LegoFloat p_value);
 void __fastcall ConfigureCharacterShadowBounds(ModelShadowData*, void*, ModelBounds*, LegoFloat, LegoFloat);
 LegoU32 __fastcall FUN_00440060(void* p_this, void*);
 LegoU32* __fastcall ReorderCharacterCollisionColor(LegoU32* p_output, void*, const LegoU32* p_input);
@@ -758,7 +755,7 @@ void __fastcall InitializeCarBrick(GameObject* p_object, void*)
 	InitializeFoyerModelRenderObject(brick);
 	brick->m_flags = (brick->m_flags & 0xffe03fff) | 0x2000;
 	if ((brick->m_flags & 0x800000) == 0 && ((LegoRacer*) CarBrickRacer(brick))->CanUseShield() == 1) {
-		RegisterCharacterVisualBindingAssociation(&g_gameController, NULL, brick->m_unk0x48, 0.0f);
+		g_gameController.RegisterCharacterVisualBindingAssociation(brick->m_unk0x48, 0.0f);
 	}
 }
 
@@ -768,7 +765,7 @@ void __fastcall RemoveCarBrick(GameObject* p_object, void*)
 {
 	CarBrick* brick = (CarBrick*) p_object;
 	if (((LegoRacer*) CarBrickRacer(brick))->CanUseShield() == 1) {
-		UnregisterCharacterVisualBindingAssociation(&g_gameController, NULL, brick->m_unk0x48);
+		g_gameController.UnregisterCharacterVisualBindingAssociation(brick->m_unk0x48);
 	}
 	CarDisplayModelRemove(brick, NULL);
 }
@@ -781,12 +778,7 @@ static void CopyRacerTint(GameObject* p_racer, GameObjectModelBinding* p_binding
 	p_binding->UpdateCharacterVisualBindingTransform(&BrickField<LegoS32>(p_racer, 0x1c4));
 	p_binding->m_flags |= 0x20;
 	if (BrickField<LegoFloat>(p_racer, 0x1ac) > 0.0f) {
-		SetCharacterVisualBindingAssociationValue(
-			&g_gameController,
-			NULL,
-			p_binding,
-			BrickField<LegoFloat>(p_racer, 0x1b0)
-		);
+		g_gameController.SetCharacterVisualBindingAssociationValue(p_binding, BrickField<LegoFloat>(p_racer, 0x1b0));
 	}
 }
 
@@ -1152,19 +1144,19 @@ void CarShellManager::Initialise(LegoCar* p_car)
 	CreateBrickProxies(bricks->m_bricks, bricks->m_brickCount);
 	GenerateCollisionBoundingBox(&m_resource, m_proxies, m_count, &m_minimum, &m_maximum);
 	UpdateRadius();
-	SetCollisionProxyModel(g_collisionProxyService, NULL, m_carProxy, m_resource);
+	g_collisionProxyService->SetCollisionProxyModel(m_carProxy, m_resource);
 	DetachCollisionProxy(m_carProxy);
 	AttachCollisionProxy(m_carProxy);
 }
 
-// STUB: LEGORACERS2 0x004453f0
+// FUNCTION: LEGORACERS2 0x004453f0
 void CarShellManager::ShutDown()
 {
 	CheckInitialised();
 	ReleaseCollisionResource(&m_resource);
 	FreeBrickProxies();
 	DestroyCollisionProxy(&m_shellProxy);
-	SetCollisionProxyModel(g_collisionProxyService, NULL, m_carProxy, m_chassisCollision);
+	g_collisionProxyService->SetCollisionProxyModel(m_carProxy, m_chassisCollision);
 	m_resource = NULL;
 	m_proxies = NULL;
 	m_count = 0;

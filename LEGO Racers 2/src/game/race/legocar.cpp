@@ -49,9 +49,6 @@ LegoU32 __fastcall UpdateControllerFollowCamera(
 );
 
 // Model-object pieces shared with the character code.
-void __fastcall RegisterCharacterVisualBindingAssociation(GameController*, void*, void* p_binding, LegoFloat p_value);
-void __fastcall UnregisterCharacterVisualBindingAssociation(GameController*, void*, void* p_binding);
-void __fastcall SetCharacterVisualBindingAssociationValue(GameController*, void*, void* p_binding, LegoFloat p_value);
 void __fastcall RegisterTrackTextureAnimation(
 	GameController*,
 	void*,
@@ -193,12 +190,7 @@ static void CopyRacerTint(GameObject* p_racer, GameObjectModelBinding* p_binding
 	p_binding->UpdateCharacterVisualBindingTransform(&CarField<LegoS32>(p_racer, 0x1c4));
 	p_binding->m_flags |= 0x20;
 	if (CarField<LegoFloat>(p_racer, 0x1ac) > 0.0f) {
-		SetCharacterVisualBindingAssociationValue(
-			&g_gameController,
-			NULL,
-			p_binding,
-			CarField<LegoFloat>(p_racer, 0x1b0)
-		);
+		g_gameController.SetCharacterVisualBindingAssociationValue(p_binding, CarField<LegoFloat>(p_racer, 0x1b0));
 	}
 }
 
@@ -774,7 +766,7 @@ static void __fastcall InitializeLegoCar(GameObject* p_object, void*)
 	InitializeCarBase(car, NULL);
 	GameObject* racer = car->m_racer;
 	if (first == TRUE && ((LegoRacer*) racer)->CanUseShield() == 1) {
-		RegisterCharacterVisualBindingAssociation(&g_gameController, NULL, car->m_unk0x48, 0.0f);
+		g_gameController.RegisterCharacterVisualBindingAssociation(car->m_unk0x48, 0.0f);
 	}
 	DecompThiscallVoid(&car->m_brickManager->m_vtable->m_initialize, car->m_brickManager);
 	Vector3 origin;
@@ -824,7 +816,7 @@ static void __fastcall InitializeLegoCar(GameObject* p_object, void*)
 				(ObjectBinding(wheel))->ReleaseCharacterVisualModelBinding(1, 0, 1);
 			}
 			if (((LegoRacer*) racer)->CanUseShield() == 1) {
-				RegisterCharacterVisualBindingAssociation(&g_gameController, NULL, wheel->m_unk0x48, 0.0f);
+				g_gameController.RegisterCharacterVisualBindingAssociation(wheel->m_unk0x48, 0.0f);
 			}
 		}
 		ObjectState(wheel)->m_parentValue = (LegoU32) -4;
@@ -883,7 +875,7 @@ void __fastcall RemoveLegoCar(GameObject* p_object, void*)
 	for (index = 3; index >= 0; index--) {
 		GameObject* wheel = car->m_wheels[index];
 		if (((LegoRacer*) car->m_racer)->CanUseShield() == 1) {
-			UnregisterCharacterVisualBindingAssociation(&g_gameController, NULL, wheel->m_unk0x48);
+			g_gameController.UnregisterCharacterVisualBindingAssociation(wheel->m_unk0x48);
 		}
 		if (car->m_layout->m_kind <= 8 && SupportsExtendedTextureStages() == 1) {
 			(ObjectBinding(wheel))->ReleaseCharacterVisualModelBinding(0, 0, 1);
@@ -892,7 +884,7 @@ void __fastcall RemoveLegoCar(GameObject* p_object, void*)
 	}
 	DecompThiscallVoid(&car->m_brickManager->m_vtable->m_remove, car->m_brickManager);
 	if (((LegoRacer*) car->m_racer)->CanUseShield() == 1) {
-		UnregisterCharacterVisualBindingAssociation(&g_gameController, NULL, car->m_unk0x48);
+		g_gameController.UnregisterCharacterVisualBindingAssociation(car->m_unk0x48);
 	}
 	CarDisplayModelRemove(car, NULL);
 	AudioService* audio = GetAudioService(1);

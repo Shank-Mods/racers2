@@ -168,16 +168,7 @@ void __fastcall BonusPickupRendererDraw(void*, void*, GameObject*);
 void __fastcall BonusPickupRendererShutdown(void*, void*);
 // Unfinished boundary; see controllerdeferred.cpp. Builds the shell's draw
 // packet: (packet out, material, texture, detail, two floats).
-void __fastcall BuildRendererShellPacket(
-	DisplayRenderer*,
-	void*,
-	RendererDrawPacketView**,
-	LegoS32,
-	LegoS32,
-	LegoS32,
-	LegoFloat,
-	LegoFloat
-); // 4be8d0
+ // 4be8d0
 // Unfinished boundaries; see controllerdeferred.cpp.
 // Constructors of the nine weapon classes. Each takes the object's storage
 // and its template and returns the object.
@@ -839,16 +830,7 @@ void WeaponPickupBandRenderer::Initialize()
 	m_shellMaterialRecord = g_displayRenderer->GetAuxiliaryResource(m_shellMaterial);
 	m_shellTexture =
 		g_displayRenderer->CreateTextureResource("game data\\common\\textures\\pickup shell.tga", 0, -1, 1, 1);
-	BuildRendererShellPacket(
-		g_displayRenderer,
-		NULL,
-		&m_shellPacket,
-		m_shellMaterial,
-		m_shellTexture,
-		g_displayRenderer->m_unk0x4d0 >= 5 ? 8 : 6,
-		1.34f,
-		2.0f
-	);
+	g_displayRenderer->BuildRendererShellPacket(&m_shellPacket, m_shellMaterial, m_shellTexture, g_displayRenderer->m_unk0x4d0 >= 5 ? 8 : 6, 1.34f, 2.0f);
 	DecompThiscall((LegoU32(__fastcall* const*)(void*, void*)) &m_vtable[1], this);
 }
 
@@ -858,7 +840,7 @@ void __fastcall WeaponPickupBandRendererShutdown(void* p_object, void*)
 }
 
 // Frees the shell packet, both textures and materials, then the band packet.
-// STUB: LEGORACERS2 0x00490dc0
+// FUNCTION: LEGORACERS2 0x00490dc0
 void WeaponPickupBandRenderer::Shutdown()
 {
 	RendererDrawPacketView* packet = m_shellPacket;
@@ -1033,16 +1015,7 @@ void BonusPickupRenderer::Initialize()
 	m_materialRecord = g_displayRenderer->GetAuxiliaryResource(m_material);
 	m_texture =
 		g_displayRenderer->CreateTextureResource("game data\\common\\textures\\bonus game pickup.tga", 0, -1, 1, 1);
-	BuildRendererShellPacket(
-		g_displayRenderer,
-		NULL,
-		&m_packet,
-		m_material,
-		m_texture,
-		g_displayRenderer->m_unk0x4d0 >= 5 ? 8 : 6,
-		1.34f,
-		2.5f
-	);
+	g_displayRenderer->BuildRendererShellPacket(&m_packet, m_material, m_texture, g_displayRenderer->m_unk0x4d0 >= 5 ? 8 : 6, 1.34f, 2.5f);
 
 	RendererVertexBuffer* vertices = m_packet->m_vertices;
 	const RendererVertexBufferDispatch* dispatch = (const RendererVertexBufferDispatch*) vertices->m_vtable;
@@ -1074,7 +1047,7 @@ void __fastcall BonusPickupRendererShutdown(void* p_object, void*)
 }
 
 // Frees the packet, the texture and the material.
-// STUB: LEGORACERS2 0x00491460
+// FUNCTION: LEGORACERS2 0x00491460
 void BonusPickupRenderer::Shutdown()
 {
 	RendererDrawPacketView* packet = m_packet;

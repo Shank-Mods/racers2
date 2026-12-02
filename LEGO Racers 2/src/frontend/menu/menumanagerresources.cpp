@@ -45,7 +45,7 @@ void MenuManager::ReleaseResources(LegoU32 p_mode)
 	ReleaseControllerPauseMenuTextures(g_gameController.m_unk0x90, NULL, p_mode);
 }
 
-// STUB: LEGORACERS2 0x0041c710
+// FUNCTION: LEGORACERS2 0x0041c710
 void MenuManager::CreateMenuManagerWidgets(LegoU32 p_mode)
 {
 	CreateCommonMenuWidgets();
@@ -54,7 +54,7 @@ void MenuManager::CreateMenuManagerWidgets(LegoU32 p_mode)
 	}
 }
 
-// STUB: LEGORACERS2 0x0041c730
+// FUNCTION: LEGORACERS2 0x0041c730
 void MenuManager::DestroyMenuManagerWidgets(LegoU32 p_mode)
 {
 	if (p_mode == 0) {

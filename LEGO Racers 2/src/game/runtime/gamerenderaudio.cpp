@@ -10,7 +10,7 @@ extern VizSource g_vizTriangleSource;
 
 // Called after every frame is presented: restores the visualisation defaults
 // and empties the shared mesh for the next frame.
-// STUB: LEGORACERS2 0x004e8830
+// FUNCTION: LEGORACERS2 0x004e8830
 void VizFinishFrame()
 {
 	if (!IsVizActive()) {

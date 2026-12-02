@@ -414,7 +414,7 @@ static void __fastcall InitializeLegoStomperMech(GameObject* p_object, void*)
 }
 
 // PS2 LegoStomperMech::ShutDownObject.
-// STUB: LEGORACERS2 0x00493240
+// FUNCTION: LEGORACERS2 0x00493240
 static void __fastcall RemoveLegoStomperMech(GameObject* p_object, void*)
 {
 	LegoStomperMech* mech = (LegoStomperMech*) p_object;

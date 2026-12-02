@@ -1655,7 +1655,7 @@ void WeaponPickup::MoveWeaponPickupBrick(LegoFloat p_elapsed)
 
 // Slot +0x30: a visible pickup is drawn by the weapons manager's pickup band
 // renderer.
-// STUB: LEGORACERS2 0x00489980
+// FUNCTION: LEGORACERS2 0x00489980
 void __fastcall DrawWeaponPickup(GameObject* p_object, void*)
 {
 	if (p_object->IsVisible()) {
@@ -1711,7 +1711,7 @@ static WeaponPickupFactoryRegistration g_weaponPickupFactoryRegistration;
 // Weapons manager (GameController +0xac) helpers for the pickups.
 
 // Keeps up to 64 pickups in the list at +0x398.
-// STUB: LEGORACERS2 0x004900a0
+// FUNCTION: LEGORACERS2 0x004900a0
 void __fastcall RegisterWeaponPickup(WeaponsManager* p_manager, void*, GameObject* p_pickup)
 {
 	if ((LegoS32) p_manager->m_unk0x394 < 0x40) {

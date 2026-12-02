@@ -632,7 +632,7 @@ void __fastcall UpdateCorkscrewFurrow(WeaponCorkscrew* p_weapon, void*, const Ve
 	PlayCorkscrewSound(p_weapon->m_sounds[3]);
 }
 
-// STUB: LEGORACERS2 0x00485240
+// FUNCTION: LEGORACERS2 0x00485240
 void __fastcall EndCorkscrewFurrow(WeaponCorkscrew* p_weapon, void*)
 {
 	if (p_weapon->m_skidMark == -1) {

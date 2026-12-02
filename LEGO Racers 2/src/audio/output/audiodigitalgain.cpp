@@ -3,7 +3,7 @@
 
 #include <math.h>
 
-// STUB: LEGORACERS2 0x004ef560
+// FUNCTION: LEGORACERS2 0x004ef560
 void AudioService::SetDigitalMusicGain(LegoFloat p_gain, LegoU32)
 {
 	m_unk0x249f8 = MapGameAudioGain(p_gain);

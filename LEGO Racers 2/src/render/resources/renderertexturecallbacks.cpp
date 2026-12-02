@@ -9,7 +9,6 @@
 LegoBool32 WINAPI AcceptApplicationMessage(MSG*);
 void ApplicationNoOp();
 void __fastcall ReleaseRendererTextureResource(RendererTextureRecord*, void*);
-LegoBool32 __fastcall EnsureMipSidecar(RendererTextureRecord*, void*, const LegoChar*, BitmapImage*);
 
 typedef LegoBool32(__fastcall* RendererPathPolicy)(DisplayRenderer*, void*);
 typedef void(__fastcall* RendererPathAction)(DisplayRenderer*, void*, const LegoChar*);
@@ -159,13 +158,13 @@ LegoBool32 RendererTextureRecord::LoadMipSidecar(const LegoChar* p_path, BitmapI
 			p_image
 		);
 		p_image->ReleaseStorage();
-		return EnsureMipSidecar(this, NULL, mipPath, p_image);
+		return this->EnsureMipSidecar(mipPath, p_image);
 	}
 	return TRUE;
 }
 
-// STUB: LEGORACERS2 0x004bfa60
-LegoBool32 __fastcall EnsureMipSidecar(RendererTextureRecord*, void*, const LegoChar* p_path, BitmapImage* p_image)
+// FUNCTION: LEGORACERS2 0x004bfa60
+LegoBool32 RendererTextureRecord::EnsureMipSidecar(const LegoChar* p_path, BitmapImage* p_image)
 {
 	LegoChar mipPath[132];
 	const LegoS32 length = strlen(p_path);
@@ -218,7 +217,7 @@ LegoBool32 RendererTextureRecord::Load()
 		LegoS32 faceIndex;
 		for (faceIndex = 0; faceIndex < 6; faceIndex++) {
 			strcpy(faceSuffix, faces[faceIndex]);
-			if (EnsureMipSidecar(this, NULL, facePath, &image) == FALSE) {
+			if (this->EnsureMipSidecar(facePath, &image) == FALSE) {
 				image.ReleaseStorage();
 				return FALSE;
 			}
@@ -232,7 +231,7 @@ LegoBool32 RendererTextureRecord::Load()
 			loaded = this->LoadMipSidecar(m_resourcePath, &image);
 		}
 		else {
-			loaded = EnsureMipSidecar(this, NULL, m_resourcePath, &image);
+			loaded = this->EnsureMipSidecar(m_resourcePath, &image);
 		}
 		if (loaded == FALSE) {
 			image.ReleaseStorage();

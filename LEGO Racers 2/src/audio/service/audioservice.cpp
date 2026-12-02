@@ -14,7 +14,6 @@ extern LegoU32 g_audioServiceExitCallbackRegistered;
 
 // This accessor is recovered in the application/configuration slice. The
 // AudioService constructor currently consumes but does not read its argument.
-LegoFloat __fastcall GetAudioFrameDuration(AudioService* p_service, void* p_edx);
 extern void* ConstructStereoAudioProvider(void* p_storage, HWND p_window);
 extern void* ConstructThreeDimensionalAudioProvider(void* p_storage, HWND p_window);
 
@@ -71,7 +70,7 @@ AudioService::AudioService(LegoU32 p_initialMode)
 }
 
 // Service table slot 0x00: destructor plus optional free (bit 0 of p_flags).
-// STUB: LEGORACERS2 0x004af410
+// FUNCTION: LEGORACERS2 0x004af410
 AudioService* __fastcall DeleteAudioService(AudioService* p_service, void*, LegoU32 p_flags)
 {
 	p_service->DestructAudioService();
@@ -131,7 +130,7 @@ void AudioService::Initialize()
 	m_shutdown = 0;
 	m_initializationFailed = 0;
 	m_vtable->m_setParameters(this, NULL, 0.0f, 0.0f);
-	m_elapsedTime = GetAudioFrameDuration(this, NULL);
+	m_elapsedTime = this->GetAudioFrameDuration();
 	GetMemoryHeap()->m_useCRT = TRUE;
 
 	void* providerStorage;
@@ -304,7 +303,7 @@ void AudioSourceRecord::InitializeAudioSourceRecordFields()
 	m_unk0xb4 = 1.0f;
 }
 
-// STUB: LEGORACERS2 0x004b07c0
+// FUNCTION: LEGORACERS2 0x004b07c0
 void AudioService::InitializeAudioChannels()
 {
 	for (LegoS32 i = 0; i < 256; ++i) {
@@ -312,7 +311,7 @@ void AudioService::InitializeAudioChannels()
 	}
 }
 
-// STUB: LEGORACERS2 0x004b07e0
+// FUNCTION: LEGORACERS2 0x004b07e0
 void AudioService::DestroyAudioChannels()
 {
 	AudioChannelRecord* channel = m_channels;
@@ -439,7 +438,7 @@ AudioDeviceRecord* AudioService::FindListenerById(LegoU32 p_listenerId)
 	return NULL;
 }
 
-// STUB: LEGORACERS2 0x004b0f90
+// FUNCTION: LEGORACERS2 0x004b0f90
 LegoBool32 AudioService::HasAudioListeners()
 {
 	return m_listenerCount > 0;
@@ -510,7 +509,7 @@ void AudioService::PlayCdTrack(LegoS32 p_track)
 	}
 }
 
-// STUB: LEGORACERS2 0x004eed90
+// FUNCTION: LEGORACERS2 0x004eed90
 void AudioService::StopCdTrack()
 {
 	if (m_initializationFailed != 0 || m_shutdown != 0) {
@@ -526,7 +525,7 @@ void AudioService::StopCdTrack()
 }
 
 // STUB: LEGORACERS2 0x004f12e0
-LegoFloat __fastcall GetAudioFrameDuration(AudioService*, void*)
+LegoFloat AudioService::GetAudioFrameDuration()
 {
 	Application* app = GetApplication();
 	LegoU32 frameRate = app->m_vtable->m_frameRate(app, NULL);

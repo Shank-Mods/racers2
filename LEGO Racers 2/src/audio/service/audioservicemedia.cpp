@@ -77,7 +77,7 @@ void AudioService::StartDigitalMusicTrack(LegoS32 p_track)
 	m_digitalPlaybackStarted = 1;
 }
 
-// STUB: LEGORACERS2 0x004ef520
+// FUNCTION: LEGORACERS2 0x004ef520
 void AudioService::StopDigitalMusic()
 {
 	if (m_unk0x24870 != 0 && m_digitalPlaybackStarted != 0) {
@@ -86,7 +86,7 @@ void AudioService::StopDigitalMusic()
 	}
 }
 
-// STUB: LEGORACERS2 0x004ef5c0
+// FUNCTION: LEGORACERS2 0x004ef5c0
 void __fastcall ReleaseDigitalMusic(AudioService* p_service, void*)
 {
 	if (p_service->m_usesDigitalAudio == 0 || p_service->m_unk0x24870 == 0) {

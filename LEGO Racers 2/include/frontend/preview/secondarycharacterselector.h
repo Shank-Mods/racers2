@@ -17,6 +17,7 @@ struct SecondaryManagerMediaState;
 // stage 4 asks for confirmation, stage 5 is the finished pose.
 struct SelectionGridChoice;
 struct SecondaryCharacterSelector {
+	void ClipSecondaryCharacterPartPicture(GlobalOverlaySprite* p_sprite);
 	void UpdateSecondaryCharacterPartSlide(LegoFloat p_elapsed);
 	void StartSecondaryCharacterPartSlide(LegoU32 p_direction, LegoFloat p_duration);
 	void ApplySecondaryCharacterPart(const SelectionGridChoice* p_choice);

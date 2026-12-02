@@ -91,7 +91,7 @@ void __fastcall DisposeAudioSourceRecord(AudioSourceRecord* p_record, void* p_ed
 	p_record->m_vtable = &g_audioSourceRecordBaseDispatch;
 }
 
-// STUB: LEGORACERS2 0x004b04e0
+// FUNCTION: LEGORACERS2 0x004b04e0
 void __fastcall ReleaseAudioSourceRecordResources(AudioSourceRecord* p_record, void*)
 {
 	p_record->ReleaseAudioSourcePlayback();
