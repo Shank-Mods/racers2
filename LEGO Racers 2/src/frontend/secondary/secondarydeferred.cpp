@@ -25,24 +25,6 @@ void __fastcall StartSecondarySessionRace(void*, void*, LegoU32, LegoU32, LegoU3
 	FailDeferredSecondaryPath("StartSecondarySessionRace (original 0040e870)");
 }
 
-// STUB: LEGORACERS2 0x00494de0
-void __fastcall SendSecondaryNetworkRestart(void*, void*)
-{
-	FailDeferredSecondaryPath("SendSecondaryNetworkRestart (original 00494de0)");
-}
-
-// STUB: LEGORACERS2 0x00494e20
-void __fastcall SendSecondaryNetworkNextRace(void*, void*)
-{
-	FailDeferredSecondaryPath("SendSecondaryNetworkNextRace (original 00494e20)");
-}
-
-// STUB: LEGORACERS2 0x00494e60
-void __fastcall SendSecondaryNetworkContinue(void*, void*)
-{
-	FailDeferredSecondaryPath("SendSecondaryNetworkContinue (original 00494e60)");
-}
-
 // STUB: LEGORACERS2 0x00497280
 void __fastcall RequestSecondaryNetworkExit(void*, void*)
 {

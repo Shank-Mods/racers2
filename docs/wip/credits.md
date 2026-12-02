@@ -80,3 +80,19 @@ race ends and the results menu appears.
 With a save that has reached the Xalax boss: win the boss race on world 4,
 track 5; after the `boss_win` scene the race replays with the credits
 scrolling over it, then the results menu appears.
+
+## Menu guards outside scope.py (`FailDeferredSecondaryPath`)
+
+The calls in `frontend/secondary/secondarydeferred.cpp` on this branch:
+
+| Address | Function | State |
+| --- | --- | --- |
+| `0x00406930` | `RestartSecondaryBattle` | left: battle mode branch (drafted there) |
+| `0x0040e870` | `StartSecondarySessionRace` | left: drafted on another branch (moved to `racemanager.cpp` there) |
+| `0x00494de0` | `SendSecondaryNetworkRestart` | **drafted**, moved to `network/networkapplayer.cpp`: sends message 0x1b (PS2 `ThatsItManGameOverManGameOver`, really "leave the game"; the working name is kept to avoid touching the menu caller) |
+| `0x00494e20` | `SendSecondaryNetworkNextRace` | **drafted**: message 0x1c, value 1 |
+| `0x00494e60` | `SendSecondaryNetworkContinue` | **drafted**: message 0x1e, value 1 (play again) |
+| `0x00497280` | `RequestSecondaryNetworkExit` | left: bonus games branch |
+
+The three network senders are client-side menu requests (network races only;
+not testable without two PCs). They compile; not run.
