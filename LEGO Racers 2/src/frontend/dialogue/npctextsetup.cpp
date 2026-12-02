@@ -235,24 +235,24 @@ void __fastcall InitializeNestedNpcTextBox(
 	spriteFloats[3] = TextBoxFormattingFloats()[3];
 	spriteFloats[6] = spriteFloats[7] = 1.0f;
 	spriteParameters[10] = -1;
-	spriteParameters[18] = 7;
+	spriteParameters[17] = 7; // sprite +0x48; +0x4c (alignment) stays 0, top-left based
 	ControllerEventRecordTable* resources = (ControllerEventRecordTable*) g_gameController.m_unk0x90;
 	for (LegoS32 i = 0; i < 9; ++i) {
 		memcpy(spriteParameters + 11, &resources->m_records[40 + i], sizeof(ControllerEventRecord));
 		if (p_nested->m_sprites0x7c[i] == NULL) {
 			p_nested->m_sprites0x7c[i] = g_globalOverlayManager.AllocateSprite(spriteParameters);
 		}
-		p_nested->m_sprites0x7c[i]->SetType(5);
+		p_nested->m_sprites0x7c[i]->SetList(5);
 	}
 	if (p_nested->m_sprites0x7c[9] == NULL) {
 		p_nested->m_sprites0x7c[9] = g_globalOverlayManager.AllocateSprite(spriteParameters);
 	}
-	p_nested->m_sprites0x7c[9]->SetType(6);
+	p_nested->m_sprites0x7c[9]->SetList(6);
 	memcpy(spriteParameters + 11, &resources->m_records[49], sizeof(ControllerEventRecord));
 	if (p_nested->m_sprites0x7c[10] == NULL) {
 		p_nested->m_sprites0x7c[10] = g_globalOverlayManager.AllocateSprite(spriteParameters);
 	}
-	p_nested->m_sprites0x7c[10]->SetType(6);
+	p_nested->m_sprites0x7c[10]->SetList(6);
 
 	LegoU32 textParameters[13] = {0};
 	textParameters[0] = (LegoU32) g_gameController.m_fontSet->m_fonts[0];
@@ -330,18 +330,20 @@ void __fastcall InitializeNestedNpcTextBox(
 	position[0] = origin[0] + TextBoxFormattingFloats()[2];
 	p_nested->m_sprites0x7c[4]->SetPosition(position);
 	p_nested->m_sprites0x7c[4]->SetSize(stripSize);
+	// The edge pieces follow the order of their textures (records 40-48):
+	// 4 top, 6 bottom, 7 left, 5 right, 8 the middle.
 	position[1] += size[1] - TextBoxFormattingFloats()[3];
-	p_nested->m_sprites0x7c[5]->SetPosition(position);
-	p_nested->m_sprites0x7c[5]->SetSize(stripSize);
+	p_nested->m_sprites0x7c[6]->SetPosition(position);
+	p_nested->m_sprites0x7c[6]->SetSize(stripSize);
 	position[0] = origin[0];
 	stripSize[1] = size[1] - (TextBoxFormattingFloats()[3] + TextBoxFormattingFloats()[3]);
 	stripSize[0] = TextBoxFormattingFloats()[2];
 	position[1] = origin[1] + TextBoxFormattingFloats()[3];
-	p_nested->m_sprites0x7c[6]->SetPosition(position);
-	p_nested->m_sprites0x7c[6]->SetSize(stripSize);
-	position[0] += size[0] - TextBoxFormattingFloats()[2];
 	p_nested->m_sprites0x7c[7]->SetPosition(position);
 	p_nested->m_sprites0x7c[7]->SetSize(stripSize);
+	position[0] += size[0] - TextBoxFormattingFloats()[2];
+	p_nested->m_sprites0x7c[5]->SetPosition(position);
+	p_nested->m_sprites0x7c[5]->SetSize(stripSize);
 	stripSize[0] = size[0] - (TextBoxFormattingFloats()[2] + TextBoxFormattingFloats()[2]);
 	stripSize[1] = size[1] - (TextBoxFormattingFloats()[3] + TextBoxFormattingFloats()[3]);
 	position[0] = origin[0] + TextBoxFormattingFloats()[2];

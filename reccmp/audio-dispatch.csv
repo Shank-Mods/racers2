@@ -17,7 +17,7 @@ service,38,004038d0,NoAudioServiceAction
 service,3c,004b01e0,ReleaseAudioSourceRecord
 service,40,004b01f0,RemoveAudioSource
 service,44,004b0220,FindAudioSource
-service,48,004b0290,ValidateAudioSource
+service,48,004b0290,IsAudioSourcePlaying
 service,4c,004aefe0,NoAudioServiceThreeWords
 service,50,004ef550,NoAudioServiceOneWord
 service,54,00403930,NoAudioServiceOneWord

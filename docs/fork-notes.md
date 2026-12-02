@@ -939,6 +939,25 @@ Roughly from smallest to largest:
   Adventure foyer F8 puts the car next to the HUD arrow's goal (FoyerManager +0xd0/+0xdc)
   and a position/story log goes to `%TEMP%\lr2-foyer.log`. With it, Sparky's second scene
   (intro2, story 1 -> 2) ran from the trigger button. Status: `docs/wip/adventure.md`.
+- NPC text box (subtitles, "press a button", Sparky's help; 2026-12-02): the box was drawn
+  as a solid blue block left of a bare frame. `InitializeNestedNpcTextBox` (`0x00437dc0`) put
+  7 in sprite parameter word 18 (sprite +0x4c, `m_alignment`, bit 0 = centre based) instead
+  of word 17 (+0x48), so the edge and middle pieces were placed by their centres; and the
+  edge pieces were assigned in the wrong order (retail: sprite 4 top, 6 bottom, 7 left,
+  5 right, matching texture records 40-48); and it called `SetType` (`0x004b3060`, sprite +0x44)
+  where retail calls `SetList` (`0x004b3070`, draw list 5 for the box, 6 for the portrait and
+  the continue mark), so the speaker's portrait was drawn under the box. Fixed all three: the
+  box, portrait, name and typed text now show (helper-74). The subtitle text itself was always found
+  (`FindNpcTextStringByName` works) and types out; earlier screenshots caught it empty.
+- Merged drafts checked in game (2026-12-02): bonus games (`/bonus W N`, all 10 load with
+  the Bonus layer, "PRESS A BUTTON TO START!", the clock runs and the car drives with the
+  keyboard's W; pickups and delivery not driven yet), boss races (`/race W /track 5`: the
+  Berg throws ice spikes, the Mars mech walks, Adventurers/Xalax boss cars race; 150 s each
+  without a stop), credits (`/credits`: the roll scrolls over the Xalax race), a race finish
+  on Sandy Bay (results screen, no firework guard), the brick builder (see
+  `docs/wip/brick-builder.md`). In batch scripts run from Git Bash set
+  `MSYS_NO_PATHCONV=1`, or "/race 0" reaches the game as "C:/Program Files/Git/race 0"
+  (the substring search still finds "/race", so those runs happened to work).
 - Adventure story race (2026-12-02): E is the talk key. The town hall scene (intro3) and the
   workman challenge run, the challenge race loads (foyer manager state 9) and, won with
   `/autodrive`, reaches `StorySession::RecordRaceResult` (`0x00411b10`, now drafted from the
