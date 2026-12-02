@@ -29,7 +29,7 @@ static LegoChar g_controllerManagerEmptyName[8] = "";
 // The result is a function-local static (retail 0x0055e060, guard byte
 // 0x0055e108). PS2 GameManager::GetWorldName.
 // STUB: LEGORACERS2 0x00408910
-void* __fastcall BuildControllerModeTemplate(GameController*, void*, LegoS32 p_world)
+void* GameController::BuildControllerModeTemplate(LegoS32 p_world)
 {
 	LegoChar name[64];
 	if (FUN_004b4a60((LegoChar*) "/levelname")) {

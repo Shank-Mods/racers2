@@ -37,6 +37,8 @@ struct ThrusterMobileTemplate {
 DECOMP_SIZE_ASSERT(ThrusterMobileTemplate, 0x100);
 
 struct ThrusterMobile : GameObject {
+	void Destruct();
+
 	PhysicalLifecycleState* GetLifecycle() { return (PhysicalLifecycleState*) ((LegoU8*) this + 0x58); }
 	LegoU32 FindMarkerPosition(Vector3* p_position, const LegoChar* p_textureName);
 
@@ -141,12 +143,11 @@ ThrusterMobile* __fastcall ConstructThrusterMobile(ThrusterMobile* p_object, voi
 	return p_object;
 }
 
-void __fastcall DestructThrusterMobile(GameObject* p_object, void*);
 
-// STUB: LEGORACERS2 0x00451d40
+// FUNCTION: LEGORACERS2 0x00451d40
 GameObject* __fastcall DestroyThrusterMobile(GameObject* p_object, void*, LegoU32 p_flags)
 {
-	DestructThrusterMobile(p_object, NULL);
+	((ThrusterMobile*) p_object)->Destruct();
 	if ((p_flags & 1) != 0) {
 		FreeHeapMemory(p_object);
 	}
@@ -154,12 +155,11 @@ GameObject* __fastcall DestroyThrusterMobile(GameObject* p_object, void*, LegoU3
 }
 
 // STUB: LEGORACERS2 0x00451d60
-void __fastcall DestructThrusterMobile(GameObject* p_object, void*)
+void ThrusterMobile::Destruct()
 {
-	ThrusterMobile* thruster = (ThrusterMobile*) p_object;
-	thruster->m_vtable = &g_thrusterMobileDispatch.m_object;
-	thruster->GetLifecycle()->m_base.m_vtable = (const GameLifecycleDispatchView*) &g_thrusterMobileLifecycleDispatch;
-	DestructFoyerModelRenderObject(p_object, NULL);
+	m_vtable = &g_thrusterMobileDispatch.m_object;
+	GetLifecycle()->m_base.m_vtable = (const GameLifecycleDispatchView*) &g_thrusterMobileLifecycleDispatch;
+	((FoyerModelRenderObject*) this)->Destruct();
 }
 
 // Builds the record shared by both jets. Retail leaves the record's position,

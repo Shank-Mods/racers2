@@ -6,6 +6,7 @@
 #include "math/vector3.h"
 
 struct FoyerSkeletonRecord {
+	void RebuildFoyerSkeletonRecordTransform();
 	GameObject* m_owner;           // 0x00
 	FoyerSkeletonRecord* m_parent; // 0x04
 	LegoS32 m_index;               // 0x08
@@ -31,6 +32,5 @@ FoyerSkeletonRecord* __fastcall ConstructFoyerSkeletonRecord(FoyerSkeletonRecord
 void __fastcall BindFoyerSkeletonRecord(FoyerSkeletonRecord*, void*, const FoyerSkeletonDefinition*, GameObject*);
 void __fastcall RebuildFoyerSkeletonTransforms(GameObject*, void*);
 
-void __fastcall RebuildFoyerSkeletonRecordTransform(FoyerSkeletonRecord*, void*);
 
 #endif

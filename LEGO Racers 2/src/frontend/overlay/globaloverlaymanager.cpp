@@ -104,9 +104,9 @@ void DrawOverlayEntry(void* p_record, LegoS32 p_currentType, RendererDefaultReco
 } // namespace
 
 // STUB: LEGORACERS2 0x004b3540
-void __fastcall RenderGlobalOverlayPass(GlobalOverlayManager* p_context, void*, LegoU32 p_mode)
+void GlobalOverlayManager::RenderGlobalOverlayPass(LegoU32 p_mode)
 {
-	LegoS32 count = p_context->m_recordListCount;
+	LegoS32 count = m_recordListCount;
 	LegoS32 firstBand = 0;
 	LegoS32 lastBand = 15 - count;
 	if (p_mode != 0) {
@@ -130,7 +130,7 @@ void __fastcall RenderGlobalOverlayPass(GlobalOverlayManager* p_context, void*, 
 
 	if (firstBand <= lastBand) {
 		for (LegoS32 band = firstBand; band <= lastBand; ++band) {
-			GlobalOverlayListNode* firstList = (GlobalOverlayListNode*) p_context->m_overlayHeads[band];
+			GlobalOverlayListNode* firstList = (GlobalOverlayListNode*) m_overlayHeads[band];
 			LegoS32 firstListCount = 0;
 			while (firstList != NULL && firstListCount < 300) {
 				DrawOverlayObject(firstList->m_value, currentType, &defaults);
@@ -138,7 +138,7 @@ void __fastcall RenderGlobalOverlayPass(GlobalOverlayManager* p_context, void*, 
 				++firstListCount;
 			}
 
-			GlobalOverlayListNode* secondList = (GlobalOverlayListNode*) p_context->m_recordHeads[band];
+			GlobalOverlayListNode* secondList = (GlobalOverlayListNode*) m_recordHeads[band];
 			LegoS32 secondListCount = 0;
 			while (secondList != NULL && secondListCount < 200) {
 				DrawOverlayEntry(secondList->m_value, currentType, &defaults);

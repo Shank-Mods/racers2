@@ -19,6 +19,7 @@ DECOMP_STATIC_ASSERT(offsetof(ReverbBoundaryPlane, m_normal) == 0x94);
 
 // cReverbArea allocates 0x8c bytes, including eight inline plane pointers.
 struct ReverbVolumeView : GameObject {
+	ReverbVolumeView* ConstructReverbAreaObject(GameObjectTemplate* p_template);
 	LegoFloat m_firstAudioParameter;  // 0x58
 	LegoFloat m_secondAudioParameter; // 0x5c
 	LegoU32 m_unk0x60;

@@ -431,9 +431,7 @@ void GameObjectTemplate::NormalizeDevelopmentFlags()
 }
 
 // STUB: LEGORACERS2 0x004a3780
-GameObject* __fastcall FindRegisteredGameObjectByName(
-	GameManager*,
-	void*,
+GameObject* GameManager::FindRegisteredGameObjectByName(
 	const LegoChar* p_name,
 	LegoU32,
 	const LegoU32* p_typeMask
@@ -467,7 +465,7 @@ GameObject* __fastcall FindRegisteredGameObjectByName(
 // FUNCTION: LEGORACERS2 0x004a37f0
 GameObject* __cdecl FindGameObjectByName(const LegoChar* p_name, LegoU32 p_unused, const LegoU32* p_typeMask)
 {
-	return FindRegisteredGameObjectByName(GetGameManager(), NULL, p_name, p_unused, p_typeMask);
+	return (GetGameManager())->FindRegisteredGameObjectByName(p_name, p_unused, p_typeMask);
 }
 
 // FUNCTION: LEGORACERS2 0x004a3a20

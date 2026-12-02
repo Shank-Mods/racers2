@@ -79,7 +79,7 @@ void InitializeFoyerModelRenderBase(GameObject* p_object, GameObjectTemplate* p_
 {
 	PhysicalLifecycleState* state = (PhysicalLifecycleState*) ((LegoU8*) p_object + 0x58);
 	FoyerModelRenderTemplate* parameters = (FoyerModelRenderTemplate*) p_template;
-	ConstructPhysicalLifecycleState(state, NULL, p_object, &parameters->m_physical);
+	state->ConstructPhysicalLifecycleState(p_object, &parameters->m_physical);
 	p_object->m_vtable = &g_foyerModelRenderDispatch.m_object;
 	state->m_base.m_vtable = (const GameLifecycleDispatchView*) &g_foyerModelLifecycleDispatch;
 	const Quaternion* orientation = state->m_parent == NULL ? &state->m_orientation : state->GetWorldOrientation();
@@ -133,7 +133,7 @@ LegoU32 __fastcall ApplyFoyerLifecycleForces(PhysicalLifecycleState* p_state, vo
 // FUNCTION: LEGORACERS2 0x00473b10
 GameObject* __fastcall DestroyFoyerModelRenderObject(GameObject* p_object, void*, LegoU32 p_flags)
 {
-	DestructFoyerModelRenderObject(p_object, NULL);
+	((FoyerModelRenderObject*) p_object)->Destruct();
 	if ((p_flags & 1) != 0) {
 		FreeHeapMemory(p_object);
 	}
@@ -174,17 +174,17 @@ GameObject* __fastcall ConstructFoyerModelRenderObject(
 }
 
 // STUB: LEGORACERS2 0x004bcea0
-void __fastcall DestructFoyerModelRenderObject(GameObject* p_object, void*)
+void FoyerModelRenderObject::Destruct()
 {
-	ReleaseFoyerModelRenderBase(p_object);
-	p_object->GameObject::~GameObject();
+	ReleaseFoyerModelRenderBase(this);
+	GameObject::~GameObject();
 }
 
 // STUB: LEGORACERS2 0x004bced0
 void __fastcall InitializeFoyerModelRenderObject(GameObject* p_object, void*)
 {
-	InitializeGameObjectModelBinding((GameObjectModelBinding*) p_object->m_unk0x48, NULL);
-	ResetPhysicalLifecycleState((PhysicalLifecycleState*) ((LegoU8*) p_object + 0x58), NULL, p_object);
+	((GameObjectModelBinding*) p_object->m_unk0x48)->InitializeGameObjectModelBinding();
+	((PhysicalLifecycleState*) ((LegoU8*) p_object + 0x58))->ResetPhysicalLifecycleState(p_object);
 	p_object->GameObject::Initialize();
 }
 

@@ -130,13 +130,9 @@ void __fastcall SetFoyerAnimationLayerValueReordered(
 }
 
 // FUNCTION: LEGORACERS2 0x004c5700
-LegoFloat __fastcall GetFoyerAnimationLayerValue(
-	FoyerAnimationControllerView* p_controller,
-	void*,
-	LegoU32 p_layerIndex
-)
+LegoFloat FoyerAnimationControllerView::GetFoyerAnimationLayerValue(LegoU32 p_layerIndex)
 {
-	return p_controller->m_layers[p_layerIndex]->m_unk0x10;
+	return m_layers[p_layerIndex]->m_unk0x10;
 }
 
 // FUNCTION: LEGORACERS2 0x004c5720

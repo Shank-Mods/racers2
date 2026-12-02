@@ -1058,7 +1058,7 @@ void __fastcall InitializeWorldRain(GameObject* p_object, void*)
 		void* storage = AllocateHeapMemory(sizeof(WorldRainSystem));
 		WorldRainSystem* system;
 		if (storage != NULL) {
-			system = new (storage) WorldRainSystem(&rain->m_data, FindActiveGameCamera(manager, NULL, index));
+			system = new (storage) WorldRainSystem(&rain->m_data, manager->FindActiveGameCamera(index));
 		}
 		else {
 			system = NULL;

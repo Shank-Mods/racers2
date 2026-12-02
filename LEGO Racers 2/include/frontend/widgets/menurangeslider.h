@@ -5,6 +5,7 @@
 #include "frontend/widgets/menuwidget.h"
 
 struct MenuRangeSlider : MenuWidgetBase {
+	void InitializeMenuRangeControl(LegoS32, const LegoFloat*, LegoFloat, LegoFloat, CharBuffer24*, LegoS32, LegoS32, LegoFloat);
 	LegoFloat m_secondaryBounds[4];
 	LegoFloat m_centerX;
 	LegoFloat m_centerY;

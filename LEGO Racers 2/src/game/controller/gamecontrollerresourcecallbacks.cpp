@@ -56,47 +56,15 @@ void RegisterGameControllerCallbacks()
 	);
 }
 
-// STUB: LEGORACERS2 0x0045f6c0
+// FUNCTION: LEGORACERS2 0x0045f6c0
 void UnregisterGameControllerCallbacks()
 {
-	UnregisterResourceCallback(
-		g_displayRenderer,
-		NULL,
-		(RendererAuxiliaryResourceCallback) &PortalMaterialResourceCallback
-	);
-	UnregisterResourceCallback(
-		g_displayRenderer,
-		NULL,
-		(RendererAuxiliaryResourceCallback) &TrackTextureResourceCallback
-	);
-	UnregisterResourceCallback(
-		g_displayRenderer,
-		NULL,
-		(RendererAuxiliaryResourceCallback) &LightShaftMaterialResourceCallback
-	);
-	UnregisterResourceCallback(
-		g_displayRenderer,
-		NULL,
-		(RendererAuxiliaryResourceCallback) &CharacterSheenResourceCallback
-	);
-	UnregisterResourceCallback(
-		g_displayRenderer,
-		NULL,
-		(RendererAuxiliaryResourceCallback) &CharacterShieldResourceCallback
-	);
-	UnregisterResourceCallback(
-		g_displayRenderer,
-		NULL,
-		(RendererAuxiliaryResourceCallback) &SlowCrystalMaterialResourceCallback
-	);
-	UnregisterResourceCallback(
-		g_displayRenderer,
-		NULL,
-		(RendererAuxiliaryResourceCallback) &CrystalVariantMaterialResourceCallback
-	);
-	UnregisterResourceCallback(
-		g_displayRenderer,
-		NULL,
-		(RendererAuxiliaryResourceCallback) &CrystalMaterialResourceCallback
-	);
+	g_displayRenderer->UnregisterResourceCallback((RendererAuxiliaryResourceCallback) &PortalMaterialResourceCallback);
+	g_displayRenderer->UnregisterResourceCallback((RendererAuxiliaryResourceCallback) &TrackTextureResourceCallback);
+	g_displayRenderer->UnregisterResourceCallback((RendererAuxiliaryResourceCallback) &LightShaftMaterialResourceCallback);
+	g_displayRenderer->UnregisterResourceCallback((RendererAuxiliaryResourceCallback) &CharacterSheenResourceCallback);
+	g_displayRenderer->UnregisterResourceCallback((RendererAuxiliaryResourceCallback) &CharacterShieldResourceCallback);
+	g_displayRenderer->UnregisterResourceCallback((RendererAuxiliaryResourceCallback) &SlowCrystalMaterialResourceCallback);
+	g_displayRenderer->UnregisterResourceCallback((RendererAuxiliaryResourceCallback) &CrystalVariantMaterialResourceCallback);
+	g_displayRenderer->UnregisterResourceCallback((RendererAuxiliaryResourceCallback) &CrystalMaterialResourceCallback);
 }

@@ -239,13 +239,12 @@ LegoFloat __fastcall GetWeaponCorkscrewSlot0x54Value(GameObject*, void*)
 	return 0.0f + 4.5f;
 }
 
-void __fastcall DestructWeaponCorkscrew(GameObject*, void*);
 
 // Slot +0x00 (scalar deleting destructor).
-// STUB: LEGORACERS2 0x00483ae0
+// FUNCTION: LEGORACERS2 0x00483ae0
 GameObject* __fastcall DestroyWeaponCorkscrew(GameObject* p_weapon, void*, LegoU32 p_flags)
 {
-	DestructWeaponCorkscrew(p_weapon, NULL);
+	((WeaponCorkscrew*) p_weapon)->Destruct();
 	if (p_flags & 1) {
 		FreeHeapMemory(p_weapon);
 	}
@@ -255,10 +254,10 @@ GameObject* __fastcall DestroyWeaponCorkscrew(GameObject* p_weapon, void*, LegoU
 // Puts the class tables back and runs the model object's destructor. The
 // child objects are destroyed by RemoveWeaponCorkscrew, not here.
 // STUB: LEGORACERS2 0x00483b00
-void __fastcall DestructWeaponCorkscrew(GameObject* p_weapon, void*)
+void WeaponCorkscrew::Destruct()
 {
-	SetWeaponTables(p_weapon, &g_weaponCorkscrewObjectDispatch, &g_weaponCorkscrewLifecycleDispatch);
-	DestructFoyerModelRenderObject(p_weapon, NULL);
+	SetWeaponTables(this, &g_weaponCorkscrewObjectDispatch, &g_weaponCorkscrewLifecycleDispatch);
+	((FoyerModelRenderObject*) this)->Destruct();
 }
 
 void __fastcall UpdateCorkscrewFurrow(WeaponCorkscrew*, void*, const Vector3*, LegoU32);
@@ -1038,13 +1037,12 @@ GameObject* __fastcall ConstructDiskSensor(void* p_storage, void*)
 	return sensor;
 }
 
-void __fastcall DestructDiskSensor(GameObject*, void*);
 
 // Slot +0x00 (scalar deleting destructor).
-// STUB: LEGORACERS2 0x0048d5c0
+// FUNCTION: LEGORACERS2 0x0048d5c0
 GameObject* __fastcall DestroyDiskSensor(GameObject* p_sensor, void*, LegoU32 p_flags)
 {
-	DestructDiskSensor(p_sensor, NULL);
+	((DiskSensor*) p_sensor)->Destruct();
 	if (p_flags & 1) {
 		FreeHeapMemory(p_sensor);
 	}
@@ -1052,10 +1050,10 @@ GameObject* __fastcall DestroyDiskSensor(GameObject* p_sensor, void*, LegoU32 p_
 }
 
 // STUB: LEGORACERS2 0x0048d5e0
-void __fastcall DestructDiskSensor(GameObject* p_sensor, void*)
+void DiskSensor::Destruct()
 {
-	SetWeaponTables(p_sensor, &g_weaponDiskSensorObjectDispatch, &g_weaponDiskSensorLifecycleDispatch);
-	DestructFoyerModelRenderObject(p_sensor, NULL);
+	SetWeaponTables(this, &g_weaponDiskSensorObjectDispatch, &g_weaponDiskSensorLifecycleDispatch);
+	((FoyerModelRenderObject*) this)->Destruct();
 }
 
 // Reshapes the sensor's collision box into a beam; see collisionshapes.cpp.

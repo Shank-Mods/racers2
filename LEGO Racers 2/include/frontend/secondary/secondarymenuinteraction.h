@@ -13,6 +13,4 @@ LegoU32 __fastcall UpdateSecondaryMenuManager(
 void __fastcall ReleaseSecondaryObject8c(void*, void*);
 void __fastcall MergeSecondaryMediaSlot(SecondaryManagerMediaSlot*, void*, const SecondaryManagerMediaSlot*);
 void __fastcall ResetMenuSelectionWidgets(MenuManager*, void*, LegoU32);
-LegoBool32 __fastcall IsMenuOptionEnabled(MenuManager*, void*, LegoS32);
-void __fastcall HighlightMenuOption(MenuManager*, void*, LegoS32, LegoU32);
 #endif

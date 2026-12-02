@@ -72,8 +72,16 @@ DECOMP_SIZE_ASSERT(GameControllerPlayerBlock, 0x344);
 struct LocalizedStringTable;
 class BitmapFontSet;
 class InputController;
+struct ControllerViewport;
 
 struct GameController : GameObject {
+	void ResetGameControllerSession();
+	void InitializeControllerBindingProfile(GameControllerPairGroups*, LegoU32 p_enabled, LegoU32 p_index);
+	void CreateControllerCameras();
+	void* BuildControllerModeTemplate(LegoS32);
+	void CreateCamera(LegoU32 p_index, const ControllerViewport* p_viewport, LegoS32 p_shadowState, LegoU32 p_addListener);
+	void ApplyFonts();
+	void ResetInGameManagers();
 	GameController(GameObjectTemplate* p_template);
 	~GameController();
 	void Initialize();

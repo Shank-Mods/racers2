@@ -27,8 +27,8 @@ void MenuCharacterPreviewSelector::Initialize(
 	m_disabled = p_disabled;
 	m_count = m_selection = 0;
 	SecondaryManager* manager = (SecondaryManager*) g_gameController.m_secondaryManager;
-	m_previewLease = AcquireMenuPreviewCharacter(manager, NULL, &m_previewObject);
-	m_cameraLease = AcquireMenuPreviewCamera(manager, NULL, &m_camera);
+	m_previewLease = manager->AcquireMenuPreviewCharacter(&m_previewObject);
+	m_cameraLease = manager->AcquirePreviewCamera(&m_camera);
 	m_size[0] = p_scale * g_menuCharacterPreviewTuning.m_size[0];
 	m_size[1] = p_scale * g_menuCharacterPreviewTuning.m_size[1];
 	m_position[0] = p_position[0];

@@ -259,7 +259,7 @@ void __fastcall AdvanceAIRoutePosition(
 		record = nextRecord;
 		if (p_forward != FALSE) {
 			if (record == 7) {
-				ChooseNextAISection(p_supervisor, NULL, &next, p_position, p_heading, TRUE, p_takeMarked, p_mobile);
+				p_supervisor->ChooseNextAISection(&next, p_position, p_heading, TRUE, p_takeMarked, p_mobile);
 				nextRecord = 0;
 			}
 			else {
@@ -267,7 +267,7 @@ void __fastcall AdvanceAIRoutePosition(
 			}
 		}
 		else if (record == 0) {
-			ChooseNextAISection(p_supervisor, NULL, &next, p_position, p_heading, FALSE, p_takeMarked, p_mobile);
+			p_supervisor->ChooseNextAISection(&next, p_position, p_heading, FALSE, p_takeMarked, p_mobile);
 			nextRecord = 7;
 		}
 		else {
@@ -312,9 +312,7 @@ void __fastcall AdvanceAIRoutePosition(
 // sections from the candidate to the mobile's AI object's section. The lowest
 // non-negative score wins; the first link is the default.
 // STUB: LEGORACERS2 0x004b6450
-void __fastcall ChooseNextAISection(
-	AISupervisor* p_supervisor,
-	void*,
+void AISupervisor::ChooseNextAISection(
 	AISection** p_section,
 	const Vector3*,
 	Vector3* p_heading,
@@ -332,11 +330,11 @@ void __fastcall ChooseNextAISection(
 		}
 	}
 	if (count < 2) {
-		*p_section = p_supervisor->m_sections[links[0] - 1];
+		*p_section = m_sections[links[0] - 1];
 		return;
 	}
 
-	LegoFloat* scores = p_supervisor->m_branchScores;
+	LegoFloat* scores = m_branchScores;
 	LegoS32 fill;
 	for (fill = 0; fill < 8; fill++) {
 		scores[fill] = -1.0f;
@@ -348,7 +346,7 @@ void __fastcall ChooseNextAISection(
 				continue;
 			}
 			p_heading->Normalize();
-			AISection* candidate = p_supervisor->m_sections[links[link] - 1];
+			AISection* candidate = m_sections[links[link] - 1];
 			LegoFloat x;
 			LegoFloat y;
 			LegoFloat z;
@@ -380,25 +378,18 @@ void __fastcall ChooseNextAISection(
 			}
 		}
 		if (marked != 0 && p_takeMarked != FALSE) {
-			*p_section = p_supervisor->m_sections[marked - 1];
+			*p_section = m_sections[marked - 1];
 			return;
 		}
 	}
 	else {
-		AIObject* object = (AIObject*) GetAISupervisorObject(p_supervisor, NULL, p_mobile);
+		AIObject* object = (AIObject*) GetAISupervisorObject(this, NULL, p_mobile);
 		if (object != NULL) {
 			AISection* target = object->m_section;
 			LegoS32 branch;
 			for (branch = 0; branch < 8; branch++) {
 				if (links[branch] != 0) {
-					scores[branch] = (LegoFloat) CountAISectionSteps(
-						p_supervisor,
-						NULL,
-						p_supervisor->m_sections[links[branch] - 1],
-						target,
-						0,
-						0
-					);
+					scores[branch] = (LegoFloat) CountAISectionSteps(m_sections[links[branch] - 1], target, 0, 0);
 				}
 			}
 		}
@@ -413,16 +404,14 @@ void __fastcall ChooseNextAISection(
 			best = scores[scan];
 		}
 	}
-	*p_section = p_supervisor->m_sections[choice - 1];
+	*p_section = m_sections[choice - 1];
 }
 
 // Sections from p_from to p_to: follows single links (counting each), and at
 // a branch recurses into every link, keeping the smallest count. 10000 means
 // unreachable: a loop back to p_from, more than 10 steps or a fourth branch.
 // STUB: LEGORACERS2 0x004b66f0
-LegoS32 __fastcall CountAISectionSteps(
-	AISupervisor* p_supervisor,
-	void*,
+LegoS32 AISupervisor::CountAISectionSteps(
 	AISection* p_from,
 	AISection* p_to,
 	LegoS32 p_steps,
@@ -447,7 +436,7 @@ LegoS32 __fastcall CountAISectionSteps(
 		if (section == p_to) {
 			return p_steps;
 		}
-		section = p_supervisor->m_sections[section->m_next[0] - 1];
+		section = m_sections[section->m_next[0] - 1];
 		if (section == p_from) {
 			return 10000;
 		}
@@ -464,7 +453,7 @@ LegoS32 __fastcall CountAISectionSteps(
 		}
 		else {
 			results[link] =
-				CountAISectionSteps(p_supervisor, NULL, p_supervisor->m_sections[index], p_to, p_steps, p_depth + 1);
+				CountAISectionSteps(m_sections[index], p_to, p_steps, p_depth + 1);
 		}
 	}
 	LegoS32 best = 10000;
@@ -500,7 +489,7 @@ void __fastcall GetAIRouteDirection(
 	for (remaining = 4; remaining != 0; remaining--) {
 		if (p_forward != FALSE) {
 			if (record == 7) {
-				ChooseNextAISection(p_supervisor, NULL, &section, p_position, &p_heading, TRUE, p_takeMarked, NULL);
+				p_supervisor->ChooseNextAISection(&section, p_position, &p_heading, TRUE, p_takeMarked, NULL);
 				record = 0;
 			}
 			else {
@@ -508,7 +497,7 @@ void __fastcall GetAIRouteDirection(
 			}
 		}
 		else if (record == 0) {
-			ChooseNextAISection(p_supervisor, NULL, &section, p_position, &p_heading, FALSE, p_takeMarked, NULL);
+			p_supervisor->ChooseNextAISection(&section, p_position, &p_heading, FALSE, p_takeMarked, NULL);
 			record = 7;
 		}
 		else {
@@ -564,10 +553,8 @@ void __fastcall FindAIRoutePosition(
 // always on a route of two sections or fewer; by record within one section;
 // by a direct link; otherwise by the shallower of the forward and backward
 // searches (both failing gives !p_unconnected).
-// STUB: LEGORACERS2 0x004b6a60
-LegoBool32 __fastcall IsAIRoutePositionAhead(
-	AISupervisor* p_supervisor,
-	void*,
+// FUNCTION: LEGORACERS2 0x004b6a60
+LegoBool32 AISupervisor::IsRoutePositionAhead(
 	AISection* p_from,
 	LegoS32 p_fromRecord,
 	AISection* p_to,
@@ -576,7 +563,7 @@ LegoBool32 __fastcall IsAIRoutePositionAhead(
 	LegoBool32 p_unconnected
 )
 {
-	if (p_supervisor->m_sectionCount <= 2) {
+	if (m_sectionCount <= 2) {
 		return TRUE;
 	}
 	if (p_from == p_to) {
@@ -598,8 +585,8 @@ LegoBool32 __fastcall IsAIRoutePositionAhead(
 	if (relation != -1) {
 		return relation == 0;
 	}
-	LegoS32 forward = FindAISectionDepthForward(p_supervisor, NULL, p_from, p_to, 0);
-	LegoS32 backward = FindAISectionDepthBackward(p_supervisor, NULL, p_from, p_to, 0);
+	LegoS32 forward = FindSectionDepthForward(p_from, p_to, 0);
+	LegoS32 backward = FindAISectionDepthBackward(p_from, p_to, 0);
 	if (forward == 9 && backward == forward) {
 		return p_unconnected == FALSE;
 	}
@@ -609,9 +596,7 @@ LegoBool32 __fastcall IsAIRoutePositionAhead(
 // Link depth (from p_depth) at which p_to follows p_from, 9 when not found
 // within five links; -1 for a dead end.
 // STUB: LEGORACERS2 0x004b6b30
-LegoS32 __fastcall FindAISectionDepthForward(
-	AISupervisor* p_supervisor,
-	void*,
+LegoS32 AISupervisor::FindSectionDepthForward(
 	AISection* p_from,
 	AISection* p_to,
 	LegoS32 p_depth
@@ -633,7 +618,7 @@ LegoS32 __fastcall FindAISectionDepthForward(
 	for (link = 0; link < 8; link++) {
 		LegoU32 index = p_from->m_next[link];
 		if (index != 0) {
-			result = FindAISectionDepthForward(p_supervisor, NULL, p_supervisor->m_sections[index - 1], p_to, p_depth + 1);
+			result = FindSectionDepthForward(m_sections[index - 1], p_to, p_depth + 1);
 			if (result != 9) {
 				break;
 			}
@@ -644,9 +629,7 @@ LegoS32 __fastcall FindAISectionDepthForward(
 
 // The same search through the preceding links.
 // STUB: LEGORACERS2 0x004b6bc0
-LegoS32 __fastcall FindAISectionDepthBackward(
-	AISupervisor* p_supervisor,
-	void*,
+LegoS32 AISupervisor::FindAISectionDepthBackward(
 	AISection* p_from,
 	AISection* p_to,
 	LegoS32 p_depth
@@ -668,7 +651,7 @@ LegoS32 __fastcall FindAISectionDepthBackward(
 	for (link = 0; link < 8; link++) {
 		LegoU32 index = p_from->m_previous[link];
 		if (index != 0) {
-			result = FindAISectionDepthBackward(p_supervisor, NULL, p_supervisor->m_sections[index - 1], p_to, p_depth + 1);
+			result = FindAISectionDepthBackward(m_sections[index - 1], p_to, p_depth + 1);
 			if (result != 9) {
 				break;
 			}
@@ -829,12 +812,12 @@ void __fastcall GatherAIObjectNeighbours(AIObject* p_object, void*)
 // 255 when the point is behind, level with it, or the mobile moves slower
 // than 1 unit.
 // STUB: LEGORACERS2 0x004b7250
-LegoFloat __fastcall GetAIObjectPathOffset(AIObject* p_object, void*, const Vector3* p_point, LegoFloat p_radius)
+LegoFloat AIObject::GetAIObjectPathOffset(const Vector3* p_point, LegoFloat p_radius)
 {
-	GameObject* mobile = p_object->m_mobile;
+	GameObject* mobile = m_mobile;
 	LegoFloat radius = mobile->m_unk0x50 * 0.5f + p_radius * 0.5f;
 	Vector3 offset = *p_point;
-	PhysicalLifecycleState* body = GetAIObjectMobileBody(p_object);
+	PhysicalLifecycleState* body = GetAIObjectMobileBody(this);
 	const Vector3* position = body->GetTransformDispatch()->m_position(body, NULL);
 	offset.m_x -= position->m_x;
 	offset.m_y -= position->m_y;

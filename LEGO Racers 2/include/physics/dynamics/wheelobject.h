@@ -36,6 +36,7 @@ DECOMP_SIZE_ASSERT(WheelObjectTemplate, 0x134);
 // It spins around an axis, is pulled towards its rest offset on the parent by
 // a spring and damper, and drives against what it touches.
 struct WheelObject : GameObject {
+	void UpdateSpin(LegoFloat p_length, LegoFloat p_torque);
 	PhysicalLifecycleState m_physical;   // 0x058
 	undefined m_unk0x180[0x18c - 0x180]; // 0x180, the model base
 	LegoU8 m_constraint[0x68];           // 0x18c, CachedConstraint base part

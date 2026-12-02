@@ -197,7 +197,7 @@ void __fastcall UpdateFoyerTemplateLookOrientation(GameObject* p_object, void*, 
 		candidate.Interpolate(&saved, &targetOrientation, object->m_lookBlend);
 	}
 	record->m_localOrientation = candidate;
-	RebuildFoyerSkeletonRecordTransform(record, NULL);
+	record->RebuildFoyerSkeletonRecordTransform();
 	object->m_appliedLookOrientation = candidate;
 	object->m_lookOrientation = candidate;
 }

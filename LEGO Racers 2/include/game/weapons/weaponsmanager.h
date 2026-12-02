@@ -85,6 +85,9 @@ DECOMP_SIZE_ASSERT(BonusPickupRenderer, 0x9c);
 // GameController +0xac. The layout is known only as far as the constructor at
 // 0x0048fdd0 and the setup routine at 0x0048fea0 show it.
 struct WeaponsManager : GameObject {
+	void SetWeaponOwnerEntry(GameObject* p_weapon, void* p_owner);
+	void QueueBonusPickupDraw(GameObject* p_pickup);
+	void ClearWeaponOwnerEntry(GameObject* p_weapon);
 	WeaponsManager(GameObjectTemplate* p_template);
 	~WeaponsManager();
 	void Initialize();

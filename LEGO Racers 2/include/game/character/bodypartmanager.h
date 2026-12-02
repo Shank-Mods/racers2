@@ -8,6 +8,7 @@ struct ModelResource;
 
 class BodypartManager : public GameObject {
 public:
+	void LoadCharacterVisualHeadModels();
 	BodypartManager(BodypartManagerTemplate* p_template);
 	const CharBuffer128* GetHeadModelPath(LegoS32 p_index, LegoU32 p_species);
 	LegoS32 GetTorsoTexture(LegoS32 p_index, LegoU32 p_species);

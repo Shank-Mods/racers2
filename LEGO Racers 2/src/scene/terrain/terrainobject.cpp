@@ -192,8 +192,6 @@ void __fastcall InitializeTerrain(GameObject* p_object, void*);
 void __fastcall ShutDownTerrain(GameObject* p_object, void*);
 CollisionResource* AddTerrainToCollision(TerrainObject* p_terrain);
 void __fastcall RegisterRendererTerrain(DisplayRenderer* p_renderer, void*, void* p_terrain);
-void __fastcall UnregisterRendererTerrain(DisplayRenderer* p_renderer, void*, void* p_terrain);
-void __fastcall ConstructTerrainModelBinding(GameObjectModelBinding*, void*, GameObject*, const LegoChar*, const LegoFloat*, const LegoFloat*, LegoU32);
 void ComputeTerrainTileBounds(TerrainObject* p_terrain);
 static void AddTerrainTextureSlot(ModelPrimitiveTextureRecord* p_packet, LegoS32 p_texture);
 
@@ -377,11 +375,11 @@ void __fastcall RemoveLegoTerrain(GameObject* p_object, void*)
 }
 
 // Builds the ground's collision resource (a single terrain shape).
-// STUB: LEGORACERS2 0x004b98b0
+// FUNCTION: LEGORACERS2 0x004b98b0
 CollisionResource* AddTerrainToCollision(TerrainObject* p_terrain)
 {
 	InitializeCollisionServices();
-	return AddTerrainToCollisionService(g_collisionProxyService, NULL, p_terrain->AsTerrain());
+	return g_collisionProxyService->AddTerrain(p_terrain->AsTerrain());
 }
 
 // Adds a terrain to the renderer's terrain list.
@@ -396,9 +394,9 @@ void __fastcall RegisterRendererTerrain(DisplayRenderer* p_renderer, void*, void
 
 // Removes a terrain from the renderer's terrain list, closing the gap.
 // STUB: LEGORACERS2 0x004be5e0
-void __fastcall UnregisterRendererTerrain(DisplayRenderer* p_renderer, void*, void* p_terrain)
+void DisplayRenderer::UnregisterRendererTerrain(void* p_terrain)
 {
-	RendererResourceWorkList* list = p_renderer->m_resourceWorkList;
+	RendererResourceWorkList* list = m_resourceWorkList;
 	for (LegoS32 index = 0; index < (LegoS32) list->m_count; index++) {
 		if (*(void**) ((LegoU8*) list->m_elements + list->m_stride * index) == p_terrain) {
 			list->m_count--;
@@ -502,7 +500,7 @@ void __fastcall InitializeTerrain(GameObject* p_object, void*)
 			LegoFloat rotation[4] = {0.0f, 0.0f, 0.0f, 1.0f};
 			CharBuffer128 empty("");
 			binding = (TerrainModelBinding*) storage;
-			ConstructTerrainModelBinding(binding, NULL, p_terrain, empty.m_data, position, rotation, 0);
+			binding->ConstructTerrainModelBinding(p_terrain, empty.m_data, position, rotation, 0);
 			binding->m_terrain = p_terrain;
 			binding->m_vtable = &g_terrainModelBindingDispatch;
 		}
@@ -600,9 +598,7 @@ void __fastcall InitializeTerrain(GameObject* p_object, void*)
 }
 
 // STUB: LEGORACERS2 0x004c8e90
-void __fastcall ConstructTerrainModelBinding(
-	GameObjectModelBinding* p_binding,
-	void*,
+void GameObjectModelBinding::ConstructTerrainModelBinding(
 	GameObject* p_owner,
 	const LegoChar* p_path,
 	const LegoFloat* p_position,
@@ -610,27 +606,27 @@ void __fastcall ConstructTerrainModelBinding(
 	LegoU32 p_flags
 )
 {
-	p_binding->m_owner = p_owner;
-	p_binding->m_model = NULL;
-	memcpy(p_binding->m_path, p_path, sizeof(p_binding->m_path));
-	memcpy(p_binding->m_rotation, p_rotation, sizeof(p_binding->m_rotation));
-	memcpy(p_binding->m_position, p_position, sizeof(p_binding->m_position));
-	p_binding->m_boundMinimumX = -1;
-	p_binding->m_boundMinimumY = -1;
-	p_binding->m_boundMinimumZ = 0xffff;
-	p_binding->m_layer = 0xf;
-	p_binding->m_alpha = 3;
-	p_binding->m_unk0xC0 = 0;
-	p_binding->m_flags = ((p_binding->m_flags & 0xffffffc8) ^ (p_flags & 1)) | 8;
-	p_binding->m_clipScale = 1.0f / (g_modelClipFar - g_modelClipNear);
-	p_binding->m_clipNear = g_modelClipNear;
-	p_binding->m_clipFar = g_modelClipFar;
-	p_binding->m_bounds = NULL;
-	p_binding->m_unk0xD4 = 0xffffffff;
-	p_binding->m_unk0xD8 = 0;
-	p_binding->m_unk0xDC = 0;
-	p_binding->m_unk0xE0 = 0;
-	p_binding->m_vtable = &g_gameObjectModelBindingDispatch;
+	m_owner = p_owner;
+	m_model = NULL;
+	memcpy(m_path, p_path, sizeof(m_path));
+	memcpy(m_rotation, p_rotation, sizeof(m_rotation));
+	memcpy(m_position, p_position, sizeof(m_position));
+	m_boundMinimumX = -1;
+	m_boundMinimumY = -1;
+	m_boundMinimumZ = 0xffff;
+	m_layer = 0xf;
+	m_alpha = 3;
+	m_unk0xC0 = 0;
+	m_flags = ((m_flags & 0xffffffc8) ^ (p_flags & 1)) | 8;
+	m_clipScale = 1.0f / (g_modelClipFar - g_modelClipNear);
+	m_clipNear = g_modelClipNear;
+	m_clipFar = g_modelClipFar;
+	m_bounds = NULL;
+	m_unk0xD4 = 0xffffffff;
+	m_unk0xD8 = 0;
+	m_unk0xDC = 0;
+	m_unk0xE0 = 0;
+	m_vtable = &g_gameObjectModelBindingDispatch;
 }
 
 // cTerrain2's shutdown (PS2 Terrain2::ShutDownObject): leaves the renderer
@@ -642,7 +638,7 @@ void __fastcall ShutDownTerrain(GameObject* p_object, void*)
 	TerrainObject* terrain = (TerrainObject*) p_object;
 	terrain->Remove();
 	if ((terrain->m_flags & 1) == 0) {
-		UnregisterRendererTerrain(g_displayRenderer, NULL, terrain);
+		g_displayRenderer->UnregisterRendererTerrain(terrain);
 		TerrainOcclusion* occlusion = terrain->m_occlusion;
 		if (occlusion != NULL) {
 			occlusion->~TerrainOcclusion();

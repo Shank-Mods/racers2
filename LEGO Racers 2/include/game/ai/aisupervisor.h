@@ -67,6 +67,11 @@ struct AISupervisorTemplate {
 };
 
 struct AISupervisor : GameObject {
+	LegoS32 FindAISectionDepthBackward(AISection* p_from, AISection* p_to, LegoS32 p_depth);
+	LegoS32 CountAISectionSteps(AISection* p_from, AISection* p_to, LegoS32 p_steps, LegoS32 p_depth);
+	void ChooseNextAISection(AISection** p_section, const Vector3* p_position, Vector3* p_heading, LegoBool32 p_forward, LegoBool32 p_takeMarked, GameObject* p_mobile);
+	LegoS32 FindSectionDepthForward(AISection* p_from, AISection* p_to, LegoS32 p_depth);
+	LegoBool32 IsRoutePositionAhead(AISection* p_from, LegoS32 p_fromRecord, AISection* p_to, LegoS32 p_toRecord, LegoU32 p_unused, LegoBool32 p_unconnected);
 	AISupervisor(AISupervisorTemplate* p_template);
 
 	LegoS32 m_sectionCount;      // 0x58, template +0x40
@@ -95,6 +100,7 @@ DECOMP_SIZE_ASSERT(AIObjectNeighbour, 0x0c);
 // supervisor creates it by class name (AddAISupervisorObject) and fills the
 // three links; the complete class and its size are not recovered.
 struct AIObject : GameObject {
+	LegoFloat GetAIObjectPathOffset(const Vector3* p_point, LegoFloat p_radius);
 	// Derived constructors (cCarAIObject 0x00455ca0) build the GameObject
 	// base directly; the base fills no AI fields.
 	AIObject(LegoU32 p_type, GameObjectTemplate* p_template) : GameObject(p_type, p_template, NULL) {}
@@ -134,24 +140,6 @@ void __fastcall AdvanceAIRoutePosition(
 	LegoBool32 p_takeMarked,
 	GameObject* p_mobile
 ); // 4b6230
-void __fastcall ChooseNextAISection(
-	AISupervisor* p_supervisor,
-	void*,
-	AISection** p_section,
-	const Vector3* p_position,
-	Vector3* p_heading,
-	LegoBool32 p_forward,
-	LegoBool32 p_takeMarked,
-	GameObject* p_mobile
-); // 4b6450
-LegoS32 __fastcall CountAISectionSteps(
-	AISupervisor* p_supervisor,
-	void*,
-	AISection* p_from,
-	AISection* p_to,
-	LegoS32 p_steps,
-	LegoS32 p_depth
-); // 4b66f0
 void __fastcall GetAIRouteDirection(
 	AISupervisor* p_supervisor,
 	void*,
@@ -170,22 +158,9 @@ void __fastcall FindAIRoutePosition(
 	LegoS32* p_record,
 	const Vector3* p_position
 ); // 4b6930
-LegoBool32 __fastcall IsAIRoutePositionAhead(
-	AISupervisor* p_supervisor,
-	void*,
-	AISection* p_from,
-	LegoS32 p_fromRecord,
-	AISection* p_to,
-	LegoS32 p_toRecord,
-	LegoU32 p_unused,
-	LegoBool32 p_unconnected
-); // 4b6a60
-LegoS32 __fastcall FindAISectionDepthForward(AISupervisor* p_supervisor, void*, AISection* p_from, AISection* p_to, LegoS32 p_depth);  // 4b6b30
-LegoS32 __fastcall FindAISectionDepthBackward(AISupervisor* p_supervisor, void*, AISection* p_from, AISection* p_to, LegoS32 p_depth); // 4b6bc0
 
 // AI object base helpers (retail thiscall on the AI object).
 void __fastcall GatherAIObjectNeighbours(AIObject* p_object, void*);                                           // 4b6fa0
-LegoFloat __fastcall GetAIObjectPathOffset(AIObject* p_object, void*, const Vector3* p_point, LegoFloat p_radius); // 4b7250
 LegoS32 __fastcall ClassifyAIObjectDirection(
 	AIObject* p_object,
 	void*,

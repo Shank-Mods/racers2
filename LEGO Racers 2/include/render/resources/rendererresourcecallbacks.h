@@ -22,10 +22,5 @@ void __fastcall RegisterResourceCallback(
 	const LegoChar* p_path,
 	RendererAuxiliaryResourceCallback p_callback
 );
-void __fastcall UnregisterResourceCallback(
-	DisplayRenderer* p_renderer,
-	void* p_edx,
-	RendererAuxiliaryResourceCallback p_callback
-);
 
 #endif // LR2_RENDERERRESOURCECALLBACKS_H

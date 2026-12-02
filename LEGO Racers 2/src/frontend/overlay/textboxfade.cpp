@@ -37,14 +37,14 @@ void __fastcall SetNestedTextBoxFade(NestedTextBoxManagerPrefix* p_nested, void*
 }
 
 // STUB: LEGORACERS2 0x00439040
-void __fastcall UpdateTextBoxManagerFade(TextBoxManager* p_manager, void*, LegoFloat p_fade)
+void TextBoxManager::UpdateFade(LegoFloat p_fade)
 {
-	UpdateTextBoxManagerFadeImpl(p_manager, p_fade);
+	UpdateTextBoxManagerFadeImpl(this, p_fade);
 }
 
-// STUB: LEGORACERS2 0x0045fad0
+// FUNCTION: LEGORACERS2 0x0045fad0
 void __fastcall SetNpcTextManagerFade(GameObject* p_manager, void*, LegoFloat p_fade)
 {
 	*(LegoFloat*) ((LegoU8*) p_manager + 0x68) = p_fade;
-	UpdateTextBoxManagerFade((TextBoxManager*) *(void**) ((LegoU8*) p_manager + 0x58), NULL, p_fade);
+	((TextBoxManager*) *(void**) ((LegoU8*) p_manager + 0x58))->UpdateFade(p_fade);
 }

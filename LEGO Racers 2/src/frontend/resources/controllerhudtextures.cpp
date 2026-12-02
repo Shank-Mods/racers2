@@ -175,9 +175,9 @@ void __fastcall ReleaseRaceHudTextures(ControllerEventRecordTable* p_records, vo
 }
 
 // STUB: LEGORACERS2 0x00434bc0
-void __fastcall LoadControllerHudTextures(void* p_storage, void*)
+void ControllerEventRecordTable::LoadHudTextures()
 {
-	ControllerEventRecordTable* resources = (ControllerEventRecordTable*) p_storage;
+	ControllerEventRecordTable* resources = this;
 	if ((resources->m_flags & 2) != 0) {
 		return;
 	}
@@ -254,9 +254,9 @@ void ControllerEventRecordTable::SetFullTextureRegion(LegoU32 p_index)
 }
 
 // FUNCTION: LEGORACERS2 0x00434e30
-void __fastcall ReleaseControllerHudTextures(void* p_storage, void*)
+void ControllerEventRecordTable::ReleaseHudTextures()
 {
-	ControllerEventRecordTable* resources = (ControllerEventRecordTable*) p_storage;
+	ControllerEventRecordTable* resources = this;
 	if ((resources->m_flags & 2) != 0) {
 		resources->m_flags &= ~2u;
 		g_displayRenderer->ReleaseTextureResourceReference(resources->m_records[40].m_index, 1);

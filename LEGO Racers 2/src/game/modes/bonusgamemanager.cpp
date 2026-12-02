@@ -200,8 +200,6 @@ void __fastcall BeginBonusGame(BonusGameManager*, void*, LegoS32);
 void __fastcall RestartBonusGame(BonusGameManager*, void*);
 void __fastcall LoadBonusGameTextures(BonusGameManager*, void*);
 void __fastcall EndBonusGame(BonusGameManager*, void*, LegoS32);
-void __fastcall SetUpBonusMap(BonusGameManager*, void*);
-void __fastcall SetUpBonusCounter(BonusGameManager*, void*);
 void __fastcall GetBonusMapPosition(BonusGameManager*, void*, LegoFloat*, const Vector3*);
 
 // STUB: LEGORACERS2 0x00495480
@@ -332,7 +330,7 @@ void __fastcall CollectArcticBalloon(BonusGameManager* p_manager, void*, GameObj
 			arctic->m_floatTimer = 0;
 			arctic->m_floatStep = 0;
 		}
-		SetBonusPickupState(pickup, NULL, 2, NULL, NULL);
+		pickup->SetState(2, NULL, NULL);
 		PlayBonusSound(arctic->m_scoreSound);
 	}
 }
@@ -638,8 +636,8 @@ void __fastcall RestartBonusGame(BonusGameManager* p_manager, void*)
 	FreezeRacer(p_manager->m_racer, 1);
 	GetInitializedSimulationScheduler()->Reset(0);
 	ReinitializeRaceObjects(&g_gameController, NULL);
-	SetUpBonusMap(p_manager, NULL);
-	SetUpBonusCounter(p_manager, NULL);
+	p_manager->SetUpMap();
+	p_manager->SetUpCounter();
 	DecompThiscallVoid(&GetBonusGameDispatch(p_manager)->m_setUpCarriedIcons, p_manager);
 	ShowNpcHelpText(g_gameController.m_npcTextManager, NULL, 0, 4, -1.0f, 0);
 	p_manager->m_state = BonusGameManager::e_stateWaitStart;
@@ -780,7 +778,7 @@ void __fastcall DeliverBonusPickup(BonusGameManager* p_manager, void*)
 			start.m_y = start.m_y + 2.0f;
 			Vector3 end = p_manager->m_targetPosition;
 			end.m_y = end.m_y + 6.0f;
-			SetBonusPickupState(pickup, NULL, BonusPickup::e_stateCollected, &start, &end);
+			pickup->SetState(BonusPickup::e_stateCollected, &start, &end);
 			p_manager->m_carried--;
 			p_manager->m_delivered++;
 			return;
@@ -831,7 +829,7 @@ void __fastcall DropCarriedBonusPickups(BonusGameManager* p_manager, void*)
 		state->m_linearMomentum = velocity;
 		state->m_linearVelocity = velocity;
 		p_manager->m_carried--;
-		SetBonusPickupState(pickup, NULL, BonusPickup::e_stateReturning, NULL, NULL);
+		pickup->SetState(BonusPickup::e_stateReturning, NULL, NULL);
 	}
 }
 
@@ -959,7 +957,7 @@ struct BonusGameHudObjects {
 	LegoS32 m_mapTexture;
 };
 
-// STUB: LEGORACERS2 0x00497a90
+// FUNCTION: LEGORACERS2 0x00497a90
 void __fastcall SetBonusGameHudObjects(GameObject* p_object, void*, const void* p_objects)
 {
 	BonusGameManager* manager = (BonusGameManager*) p_object;
@@ -973,43 +971,43 @@ void __fastcall SetBonusGameHudObjects(GameObject* p_object, void*, const void* 
 	manager->m_map = objects->m_map;
 	manager->m_mapTexture = objects->m_mapTexture;
 	DecompThiscallVoid(&GetBonusGameDispatch(manager)->m_loadTextures, manager);
-	SetUpBonusMap(manager, NULL);
-	SetUpBonusCounter(manager, NULL);
+	manager->SetUpMap();
+	manager->SetUpCounter();
 	DecompThiscallVoid(&GetBonusGameDispatch(manager)->m_setUpCarriedIcons, manager);
 }
 
 // The map's place on screen (layout 0x41 and 0x42) and the terrain bounds
 // that map world x/z to it; then the class finds its pickups (slot +0x8c).
 // STUB: LEGORACERS2 0x00497b10
-void __fastcall SetUpBonusMap(BonusGameManager* p_manager, void*)
+void BonusGameManager::SetUpMap()
 {
 	const LegoFloat* position = GetBonusLayoutPosition(0x41);
-	p_manager->m_mapPosition[0] = position[0];
-	p_manager->m_mapPosition[1] = position[1];
+	m_mapPosition[0] = position[0];
+	m_mapPosition[1] = position[1];
 	const LegoFloat* size = GetBonusLayoutPosition(0x42);
-	p_manager->m_mapSize[0] = size[0];
-	p_manager->m_mapSize[1] = size[1];
+	m_mapSize[0] = size[0];
+	m_mapSize[1] = size[1];
 	Terrain* terrain = (Terrain*) g_gameControllerSession->m_unk0x48;
 	Vector3 bounds;
-	p_manager->m_terrainMinimumX = terrain->GetMinimumBounds(&bounds)->m_x;
-	p_manager->m_terrainMinimumZ = terrain->GetMinimumBounds(&bounds)->m_z;
-	p_manager->m_inverseExtentX = 1.0f / (terrain->GetMaximumBounds(&bounds)->m_x - p_manager->m_terrainMinimumX);
-	p_manager->m_inverseExtentZ = 1.0f / (terrain->GetMaximumBounds(&bounds)->m_z - p_manager->m_terrainMinimumZ);
-	DecompThiscallVoid(&GetBonusGameDispatch(p_manager)->m_findPickups, p_manager);
+	m_terrainMinimumX = terrain->GetMinimumBounds(&bounds)->m_x;
+	m_terrainMinimumZ = terrain->GetMinimumBounds(&bounds)->m_z;
+	m_inverseExtentX = 1.0f / (terrain->GetMaximumBounds(&bounds)->m_x - m_terrainMinimumX);
+	m_inverseExtentZ = 1.0f / (terrain->GetMaximumBounds(&bounds)->m_z - m_terrainMinimumZ);
+	DecompThiscallVoid(&GetBonusGameDispatch(this)->m_findPickups, this);
 }
 
 // The "delivered/needed" text (layout 0x45, scale 0x46, the fourth font)
 // and its icon (layout 0x43 and 0x44).
 // STUB: LEGORACERS2 0x00497be0
-void __fastcall SetUpBonusCounter(BonusGameManager* p_manager, void*)
+void BonusGameManager::SetUpCounter()
 {
-	p_manager->m_counterText->SetPosition(GetBonusLayoutPosition(0x45), 0xffffffff);
-	p_manager->m_counterText->SetFont(g_gameController.m_fontSet->m_fonts[3]);
-	p_manager->m_counterText->SetList(4);
-	p_manager->m_counterScale = GetBonusLayoutPosition(0x46)[0];
-	p_manager->m_counterIcon->SetPosition(GetBonusLayoutPosition(0x43));
-	p_manager->m_counterIcon->SetSize(GetBonusLayoutPosition(0x44));
-	p_manager->m_counterIcon->SetTexture(p_manager->m_fullIconTexture);
+	m_counterText->SetPosition(GetBonusLayoutPosition(0x45), 0xffffffff);
+	m_counterText->SetFont(g_gameController.m_fontSet->m_fonts[3]);
+	m_counterText->SetList(4);
+	m_counterScale = GetBonusLayoutPosition(0x46)[0];
+	m_counterIcon->SetPosition(GetBonusLayoutPosition(0x43));
+	m_counterIcon->SetSize(GetBonusLayoutPosition(0x44));
+	m_counterIcon->SetTexture(m_fullIconTexture);
 }
 
 // Slot +0x80: the five carried icons in a row from layout 0x47, size 0x48,
@@ -1037,13 +1035,13 @@ void __fastcall SetUpBonusCarriedIcons(BonusGameManager* p_manager, void*)
 
 // The counter text, rebuilt every frame.
 // FUNCTION: LEGORACERS2 0x00497d20
-void __fastcall UpdateBonusCounter(BonusGameManager* p_manager, void*)
+void BonusGameManager::UpdateCounter()
 {
 	LegoChar text[16];
-	sprintf(text, "%d/%d", p_manager->m_delivered, p_manager->m_needed);
-	p_manager->m_counterText->InitializeNarrowText(text, 0, 0.0f);
-	p_manager->m_counterText->SetScale(p_manager->m_counterScale);
-	p_manager->m_counterIcon->SetVisible(1);
+	sprintf(text, "%d/%d", m_delivered, m_needed);
+	m_counterText->InitializeNarrowText(text, 0, 0.0f);
+	m_counterText->SetScale(m_counterScale);
+	m_counterIcon->SetVisible(1);
 }
 
 // Slot +0x84: a marker for every shown pickup, the player's arrow and the
@@ -1141,11 +1139,11 @@ void __fastcall ReleaseBonusGameTextures(BonusGameManager* p_manager, void*)
 }
 
 // The race HUD's per-frame call in a bonus game: counter, map and icons.
-// STUB: LEGORACERS2 0x00498100
+// FUNCTION: LEGORACERS2 0x00498100
 void __fastcall UpdateBonusGameHud(GameObject* p_object, void*)
 {
 	BonusGameManager* manager = (BonusGameManager*) p_object;
-	UpdateBonusCounter(manager, NULL);
+	manager->UpdateCounter();
 	DecompThiscallVoid(&GetBonusGameDispatch(manager)->m_updateMap, manager);
 	DecompThiscallVoid(&GetBonusGameDispatch(manager)->m_updateCarriedIcons, manager);
 }
@@ -1163,7 +1161,7 @@ void __fastcall FindBonusPickups(BonusGameManager* p_manager, void*)
 			break;
 		}
 		p_manager->m_pickups[p_manager->m_pickupCount] = pickup;
-		SetBonusPickupState((BonusPickup*) pickup, NULL, BonusPickup::e_stateShown, NULL, NULL);
+		((BonusPickup*) pickup)->SetState(BonusPickup::e_stateShown, NULL, NULL);
 	}
 	GameObject* target = FindGameObjectByName(CharBuffer24("target").m_data, 1, NULL);
 	p_manager->m_targetPosition = *GetObjectPosition(target);
@@ -1298,7 +1296,7 @@ void __fastcall CollectBonusPickup(BonusGameManager* p_manager, void*, GameObjec
 	if (p_manager->m_carried < p_manager->m_capacity && pickup->m_state == BonusPickup::e_stateShown &&
 		IsBonusPickupReturning(pickup, NULL) == FALSE) {
 		p_manager->m_carried++;
-		SetBonusPickupState(pickup, NULL, 2, NULL, NULL);
+		pickup->SetState(2, NULL, NULL);
 		PlayBonusSound(p_manager->m_scoreSound);
 	}
 }
@@ -1375,12 +1373,6 @@ void __fastcall UpdateSandyTaxiEmpty(SandyBonusGame*, void*, LegoFloat);
 void __fastcall UpdateSandyTaxiCarrying(SandyBonusGame*, void*, LegoFloat);
 void __fastcall UpdateSandyPickupScene(SandyBonusGame*, void*, LegoFloat);
 void __fastcall UpdateSandyDropOffScene(SandyBonusGame*, void*, LegoFloat);
-void __fastcall SeatSandyPassenger(SandyBonusGame*, void*);
-void __fastcall PlaySandyPassengerRide(SandyBonusGame*, void*);
-void __fastcall StandSandyPassengerUp(SandyBonusGame*, void*);
-void __fastcall PlaceSandyPassengerAtTarget(SandyBonusGame*, void*);
-void __fastcall FinishSandyDelivery(SandyBonusGame*, void*);
-void __fastcall EjectSandyPassenger(SandyBonusGame*, void*);
 
 // Slot +0x7c (Sandy): the target marker blinks twice a second; the clock
 // and its end as in the base game; then the taxi's state. The clock stops
@@ -1440,7 +1432,7 @@ void __fastcall UpdateSandyTaxiEmpty(SandyBonusGame* p_sandy, void*, LegoFloat p
 	if (p_sandy->m_ejectTimer > 0.0f) {
 		p_sandy->m_ejectTimer = p_sandy->m_ejectTimer - p_elapsed;
 		if (p_sandy->m_ejectTimer < 0.0f) {
-			StandSandyPassengerUp(p_sandy, NULL);
+			p_sandy->StandSandyPassengerUp();
 			p_sandy->m_passengerStates[p_sandy->m_passenger] = 1;
 		}
 		return;
@@ -1479,7 +1471,7 @@ void __fastcall UpdateSandyTaxiEmpty(SandyBonusGame* p_sandy, void*, LegoFloat p
 // STUB: LEGORACERS2 0x00498a70
 void __fastcall UpdateSandyTaxiCarrying(SandyBonusGame* p_sandy, void*, LegoFloat)
 {
-	SeatSandyPassenger(p_sandy, NULL);
+	p_sandy->SeatPassenger();
 	Vector3 target = *GetObjectPosition(p_sandy->m_targets[p_sandy->m_passenger]);
 	if (BonusDistanceSquared(&target, GetRacerPosition(p_sandy->m_racer)) < 250.0f) {
 		p_sandy->m_taxiState = SandyBonusGame::e_taxiDropOffScene;
@@ -1513,14 +1505,14 @@ void __fastcall UpdateSandyPickupScene(SandyBonusGame* p_sandy, void*, LegoFloat
 					7.5f,
 					0
 				);
-				PlaySandyPassengerRide(p_sandy, NULL);
+				p_sandy->PlayPassengerRide();
 				FreezeRacer(p_sandy->m_racer, 1);
 				p_sandy->m_sceneStep = 1;
 				return;
 			}
 			p_sandy->m_unk0x1a0 = 0;
 			FreezeRacer(p_sandy->m_racer, 0);
-			PlaySandyPassengerRide(p_sandy, NULL);
+			p_sandy->PlayPassengerRide();
 		}
 		break;
 	case 1: {
@@ -1531,7 +1523,7 @@ void __fastcall UpdateSandyPickupScene(SandyBonusGame* p_sandy, void*, LegoFloat
 			FadeBonusScreen(2, 0.0f);
 			return;
 		}
-		SeatSandyPassenger(p_sandy, NULL);
+		p_sandy->SeatPassenger();
 		break;
 	}
 	}
@@ -1557,29 +1549,29 @@ void __fastcall UpdateSandyDropOffScene(SandyBonusGame* p_sandy, void*, LegoFloa
 					4.0f,
 					0
 				);
-				StandSandyPassengerUp(p_sandy, NULL);
-				PlaceSandyPassengerAtTarget(p_sandy, NULL);
+				p_sandy->StandSandyPassengerUp();
+				p_sandy->PlacePassengerAtTarget();
 				FreezeRacer(p_sandy->m_racer, 1);
 				p_sandy->m_sceneStep = 1;
 				return;
 			}
 			FreezeRacer(p_sandy->m_racer, 0);
 			p_sandy->m_taxiState = SandyBonusGame::e_taxiEmpty;
-			FinishSandyDelivery(p_sandy, NULL);
+			p_sandy->FinishDelivery();
 			return;
 		}
-		SeatSandyPassenger(p_sandy, NULL);
+		p_sandy->SeatPassenger();
 		break;
 	case 1: {
 		LegoU32 running = IsFoyerSceneRunning(p_sandy->m_dropOffScene, NULL);
 		if (running == 0) {
 			FreezeRacer(p_sandy->m_racer, running);
 			p_sandy->m_taxiState = SandyBonusGame::e_taxiEmpty;
-			FinishSandyDelivery(p_sandy, NULL);
+			p_sandy->FinishDelivery();
 			FadeBonusScreen(2, 0.0f);
 			return;
 		}
-		PlaceSandyPassengerAtTarget(p_sandy, NULL);
+		p_sandy->PlacePassengerAtTarget();
 		break;
 	}
 	}
@@ -1644,13 +1636,13 @@ void __fastcall UpdateSandyMap(BonusGameManager* p_manager, void*)
 // in the session player record, moved by (1.2, 0.2, -0.1)) facing forward,
 // out of collisions. PS2 SandyBonusGame::PutThePassengerInTheTaxi.
 // STUB: LEGORACERS2 0x00498fe0
-void __fastcall SeatSandyPassenger(SandyBonusGame* p_sandy, void*)
+void SandyBonusGame::SeatPassenger()
 {
-	GameAnimatedObject* passenger = (GameAnimatedObject*) p_sandy->m_pickups[p_sandy->m_passenger];
-	GameObject* car = p_sandy->m_racer->m_car;
+	GameAnimatedObject* passenger = (GameAnimatedObject*) m_pickups[m_passenger];
+	GameObject* car = m_racer->m_car;
 	const Quaternion* orientation = GetObjectOrientation(car);
 	Vector3 seat = *(const Vector3*) ((LegoU8*) g_gameControllerSession + 0x360 +
-									  p_sandy->m_racer->m_controllerIndex * 0x344);
+									  m_racer->m_controllerIndex * 0x344);
 	seat.m_x = seat.m_x + 1.2f;
 	seat.m_y = seat.m_y + 0.2f;
 	seat.m_z = seat.m_z - 0.1f;
@@ -1670,10 +1662,10 @@ void __fastcall SeatSandyPassenger(SandyBonusGame* p_sandy, void*)
 
 // The passenger's riding animation in its three slots.
 // STUB: LEGORACERS2 0x00499100
-void __fastcall PlaySandyPassengerRide(SandyBonusGame* p_sandy, void*)
+void SandyBonusGame::PlayPassengerRide()
 {
 	FoyerAnimationControllerView* animation =
-		((GameAnimatedObject*) p_sandy->m_pickups[p_sandy->m_passenger])->m_animation;
+		((GameAnimatedObject*) m_pickups[m_passenger])->m_animation;
 	StartFoyerAnimation(animation, NULL, "DRIVE_CENTRE", 0);
 	StartFoyerAnimation(animation, NULL, "DRIVE_CENTRE", 1);
 	StartFoyerAnimation(animation, NULL, "DRIVE_CENTRE", 2);
@@ -1682,9 +1674,9 @@ void __fastcall PlaySandyPassengerRide(SandyBonusGame* p_sandy, void*)
 // The passenger is a walking character again: back in collisions, idle.
 // PS2 SandyBonusGame::MakeThePassengerStandUpAgain.
 // STUB: LEGORACERS2 0x00499140
-void __fastcall StandSandyPassengerUp(SandyBonusGame* p_sandy, void*)
+void SandyBonusGame::StandSandyPassengerUp()
 {
-	GameAnimatedObject* passenger = (GameAnimatedObject*) p_sandy->m_pickups[p_sandy->m_passenger];
+	GameAnimatedObject* passenger = (GameAnimatedObject*) m_pickups[m_passenger];
 	PhysicalLifecycleState* state = GetObjectLifecycle(passenger);
 	*(LegoU32*) ((LegoU8*) passenger + 0x2e8) = 1;
 	LegoU32 active = 1;
@@ -1702,9 +1694,9 @@ void __fastcall StandSandyPassengerUp(SandyBonusGame* p_sandy, void*)
 // The passenger stands at its target: (0.5, -0.2, 1.5) in the target's
 // frame, facing as the target.
 // STUB: LEGORACERS2 0x004991c0
-void __fastcall PlaceSandyPassengerAtTarget(SandyBonusGame* p_sandy, void*)
+void SandyBonusGame::PlacePassengerAtTarget()
 {
-	GameObject* target = p_sandy->m_targets[p_sandy->m_passenger];
+	GameObject* target = m_targets[m_passenger];
 	Vector3 position;
 	position.m_x = 0.5f;
 	position.m_y = -0.2f;
@@ -1716,7 +1708,7 @@ void __fastcall PlaceSandyPassengerAtTarget(SandyBonusGame* p_sandy, void*)
 	position.m_x = position.m_x + targetPosition->m_x;
 	position.m_y = position.m_y + targetPosition->m_y;
 	position.m_z = position.m_z + targetPosition->m_z;
-	GameAnimatedObject* passenger = (GameAnimatedObject*) p_sandy->m_pickups[p_sandy->m_passenger];
+	GameAnimatedObject* passenger = (GameAnimatedObject*) m_pickups[m_passenger];
 	SetObjectPosition(passenger, &position);
 	SetObjectOrientation(passenger, GetObjectOrientation(target));
 	passenger->UpdateFacing((const LegoFloat*) GetObjectOrientation(target));
@@ -1725,24 +1717,24 @@ void __fastcall PlaceSandyPassengerAtTarget(SandyBonusGame* p_sandy, void*)
 // The delivered passenger is moved to the origin (out of the way); the
 // delivery counts.
 // STUB: LEGORACERS2 0x00499280
-void __fastcall FinishSandyDelivery(SandyBonusGame* p_sandy, void*)
+void SandyBonusGame::FinishDelivery()
 {
 	Vector3 origin;
 	origin.m_x = 0;
 	origin.m_y = 0;
 	origin.m_z = 0;
-	SetObjectPosition(p_sandy->m_pickups[p_sandy->m_passenger], &origin);
-	p_sandy->m_passenger = -1;
-	p_sandy->m_carried = 0;
-	p_sandy->m_delivered++;
+	SetObjectPosition(m_pickups[m_passenger], &origin);
+	m_passenger = -1;
+	m_carried = 0;
+	m_delivered++;
 }
 
 // The passenger is thrown out of the taxi: back in collisions, placed two
 // units along the car's up axis and launched upwards, in the air animation.
 // STUB: LEGORACERS2 0x004992e0
-void __fastcall EjectSandyPassenger(SandyBonusGame* p_sandy, void*)
+void SandyBonusGame::EjectSandyPassenger()
 {
-	GameAnimatedObject* passenger = (GameAnimatedObject*) p_sandy->m_pickups[p_sandy->m_passenger];
+	GameAnimatedObject* passenger = (GameAnimatedObject*) m_pickups[m_passenger];
 	FoyerAnimationControllerView* animation = passenger->m_animation;
 	AttachCollisionProxy(passenger->m_transform.m_collisionProxy);
 	if ((passenger->m_flags & 2) != 0) {
@@ -1751,7 +1743,7 @@ void __fastcall EjectSandyPassenger(SandyBonusGame* p_sandy, void*)
 	PhysicalLifecycleState* state = GetObjectLifecycle(passenger);
 	*(LegoU32*) ((LegoU8*) passenger + 0x2e8) = 1;
 	state->m_base.m_stateFlags &= ~1;
-	PhysicalLifecycleState* carState = GetObjectLifecycle(p_sandy->m_racer->m_car);
+	PhysicalLifecycleState* carState = GetObjectLifecycle(m_racer->m_car);
 	const Matrix3* rotation = DecompThiscall(&carState->GetTransformDispatch()->m_rotation, carState);
 	Vector3 up;
 	up.m_x = rotation->m_values[0][1];
@@ -1777,13 +1769,13 @@ void __fastcall EjectSandyPassenger(SandyBonusGame* p_sandy, void*)
 
 // Slot +0x6c (Sandy): a racer hit the taxi; a riding passenger is thrown
 // out and stands up again 3 s later.
-// STUB: LEGORACERS2 0x00499410
+// FUNCTION: LEGORACERS2 0x00499410
 void __fastcall HitSandyTaxi(BonusGameManager* p_manager, void*)
 {
 	SandyBonusGame* sandy = (SandyBonusGame*) p_manager;
 	if (sandy->m_taxiState == SandyBonusGame::e_taxiCarrying) {
 		PlayBonusSound(sandy->m_guardSound);
-		EjectSandyPassenger(sandy, NULL);
+		sandy->EjectSandyPassenger();
 		sandy->m_ejectTimer = 3.0f;
 		sandy->m_taxiState = SandyBonusGame::e_taxiEmpty;
 		sandy->m_carried = 0;

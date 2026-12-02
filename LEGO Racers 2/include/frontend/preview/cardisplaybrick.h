@@ -25,6 +25,10 @@ DECOMP_SIZE_ASSERT(CarDisplayTransformTarget, 0x5c);
 // builder, 0x80 hidden, 0x100 held (bobs between its hover height and where
 // it would land).
 struct CarDisplayNameObject : GameObject {
+	void StartCarDisplayBrickDrop(const Vector3*, const Vector3*, LegoU32);
+	void SetCarDisplayBrickPosition(const Vector3*);
+	void TranslateBrick(const Vector3*);
+	void StopBrickDrop();
 	CarDisplayTransformTarget m_transform;
 	LegoU32 m_state;       // 0xb4
 	Vector3 m_modelOrigin; // 0xb8, the model's origin offset for its rotation
@@ -50,15 +54,11 @@ DECOMP_STATIC_ASSERT(offsetof(CarDisplayNameObject, m_bricksAbove) == 0xdc);
 DECOMP_STATIC_ASSERT(offsetof(CarDisplayNameObject, m_basePosition) == 0xe0);
 DECOMP_STATIC_ASSERT(offsetof(CarDisplayNameObject, m_phaseRemaining) == 0x100);
 
-void __fastcall TranslateCarDisplayBrick(CarDisplayNameObject*, void*, const Vector3*);
-void __fastcall SetCarDisplayBrickPosition(CarDisplayNameObject*, void*, const Vector3*);
 void PrepareCarDisplayObject(GameObject* p_object);
 void MarkCarDisplayObjectForRemoval(GameObject* p_object);
 void __fastcall HighlightCarDisplayBrick(CarDisplayNameObject*, void*);
 void UpdateCarDisplayRemovalState(GameObject* p_object);
-void __fastcall StartCarDisplayBrickDrop(CarDisplayNameObject*, void*, const Vector3*, const Vector3*, LegoU32);
 void __fastcall UpdateCarDisplayBrickDrop(CarDisplayNameObject*, void*, const Vector3*, const Vector3*, LegoU32);
-void __fastcall StopCarDisplayBrickDrop(CarDisplayNameObject*, void*);
 void __fastcall AssignCarDisplayModelResource(GameObject*, void*, LegoU32, LegoU32, void*);
 void* __fastcall FindCarDisplayModelResource(const LegoU8*, void*, LegoU32, LegoU32);
 

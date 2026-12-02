@@ -390,9 +390,9 @@ LegoU32 __fastcall FUN_004037e0(void* p_this, void*)
 
 // Moves the brick by p_delta.
 // STUB: LEGORACERS2 0x004037f0
-void __fastcall TranslateCarDisplayBrick(CarDisplayNameObject* p_brick, void*, const Vector3* p_delta)
+void CarDisplayNameObject::TranslateBrick(const Vector3* p_delta)
 {
-	CarDisplayTransformTarget* target = &p_brick->m_transform;
+	CarDisplayTransformTarget* target = &m_transform;
 	Vector3 position = *target->m_dispatch->m_getPosition(target, NULL);
 	position.m_x += p_delta->m_x;
 	position.m_y += p_delta->m_y;
@@ -400,11 +400,11 @@ void __fastcall TranslateCarDisplayBrick(CarDisplayNameObject* p_brick, void*, c
 	target->m_dispatch->m_setPosition(target, NULL, &position);
 }
 
-// STUB: LEGORACERS2 0x00403850
-void __fastcall SetCarDisplayBrickPosition(CarDisplayNameObject* p_brick, void*, const Vector3* p_position)
+// FUNCTION: LEGORACERS2 0x00403850
+void CarDisplayNameObject::SetCarDisplayBrickPosition(const Vector3* p_position)
 {
-	CarDisplayTransformTarget* target = &p_brick->m_transform;
-	target->m_dispatch->m_setPosition(target, NULL, p_position);
+	CarDisplayTransformTarget* target = &m_transform;
+	DecompThiscallVoid(&target->m_dispatch->m_setPosition, target, p_position);
 }
 
 // STUB: LEGORACERS2 0x00403890
@@ -620,23 +620,21 @@ void UpdateCarDisplayRemovalState(GameObject* p_object)
 // Starts the held brick's bobbing: it hovers at p_position and dips to the
 // height it would land at (p_landing). p_fits is whether it can go there.
 // STUB: LEGORACERS2 0x00403e00
-void __fastcall StartCarDisplayBrickDrop(
-	CarDisplayNameObject* p_brick,
-	void*,
+void CarDisplayNameObject::StartCarDisplayBrickDrop(
 	const Vector3* p_position,
 	const Vector3* p_landing,
 	LegoU32 p_fits
 )
 {
-	p_brick->m_state |= 0x100;
-	p_brick->m_basePosition = *p_position;
-	p_brick->m_basePosition.m_y += p_brick->m_modelOrigin.m_y;
-	p_brick->m_height = p_brick->m_basePosition.m_y;
-	p_brick->m_landingFits = p_fits;
-	p_brick->m_phase = -1;
-	p_brick->m_targetLow = p_landing->m_y + p_brick->m_modelOrigin.m_y;
-	p_brick->m_phaseRemaining = 0.3f;
-	p_brick->m_velocity = (p_brick->m_targetLow - p_brick->m_height) * (1.0f / 0.3f);
+	m_state |= 0x100;
+	m_basePosition = *p_position;
+	m_basePosition.m_y += m_modelOrigin.m_y;
+	m_height = m_basePosition.m_y;
+	m_landingFits = p_fits;
+	m_phase = -1;
+	m_targetLow = p_landing->m_y + m_modelOrigin.m_y;
+	m_phaseRemaining = 0.3f;
+	m_velocity = (m_targetLow - m_height) * (1.0f / 0.3f);
 }
 
 // Moves the bobbing brick's hover and landing points without restarting it.
@@ -676,9 +674,9 @@ void __fastcall UpdateCarDisplayBrickDrop(
 }
 
 // FUNCTION: LEGORACERS2 0x00403f90
-void __fastcall StopCarDisplayBrickDrop(CarDisplayNameObject* p_brick, void*)
+void CarDisplayNameObject::StopBrickDrop()
 {
-	p_brick->m_state &= ~0x100;
+	m_state &= ~0x100;
 }
 
 // STUB: LEGORACERS2 0x00403fa0
@@ -1009,9 +1007,7 @@ void ReleaseCarDisplay(CarDisplay* p_display)
 }
 
 // STUB: LEGORACERS2 0x0046a500
-void __fastcall UpdateCarDisplayChoice(
-	CarDisplay* p_display,
-	void*,
+void CarDisplay::UpdateCarDisplayChoice(
 	const LegoU32* p_choiceRecord,
 	const LegoFloat* p_vehicleData,
 	const LegoFloat* p_rotation,
@@ -1024,7 +1020,7 @@ void __fastcall UpdateCarDisplayChoice(
 	if (p_mode == 0) {
 		const LegoU32 index = p_choiceRecord[0] * 5;
 		const LegoFloat* source =
-			(const LegoFloat*) ((const LegoU8*) p_display->m_resourceTable + p_choiceRecord[index + 8] * 0x28 +
+			(const LegoFloat*) ((const LegoU8*) m_resourceTable + p_choiceRecord[index + 8] * 0x28 +
 								p_choiceRecord[index + 7] * 0x13c + 0x2a4);
 		base[0] = source[0];
 		base[1] = source[1];
@@ -1043,17 +1039,17 @@ void __fastcall UpdateCarDisplayChoice(
 	}
 
 	const LegoS32 count = (LegoS32) p_choiceRecord[0];
-	p_display->m_activeCount = count;
+	m_activeCount = count;
 	const LegoFloat* record = (const LegoFloat*) (p_choiceRecord + 9);
 	const LegoU32* recordWords = p_choiceRecord + 9;
 	for (LegoS32 nameIndex = 0; nameIndex < count; ++nameIndex, record += 5, recordWords += 5) {
 		void* resource = FindCarDisplayModelResource(
-			(const LegoU8*) p_display->m_resourceTable,
+			(const LegoU8*) m_resourceTable,
 			NULL,
 			recordWords[3],
 			recordWords[4]
 		);
-		GameObject* name = (GameObject*) p_display->m_nameObjects[nameIndex];
+		GameObject* name = (GameObject*) m_nameObjects[nameIndex];
 		AssignCarDisplayModelResource(name, NULL, recordWords[3], recordWords[4], resource);
 		Matrix3 rotation;
 		rotation.FUN_004a4d30(p_rotation);
@@ -1074,7 +1070,7 @@ void __fastcall UpdateCarDisplayChoice(
 		tuningIndex = 0;
 	}
 	for (LegoS32 partIndex = 0; partIndex < 36; ++partIndex) {
-		((GameObject*) p_display->m_parts[partIndex])->m_flags |= 8;
+		((GameObject*) m_parts[partIndex])->m_flags |= 8;
 	}
 	const LegoS32 groupCount = (LegoS32) g_characterPartPresets[tuningIndex].m_kind;
 	if (groupCount < 9) {
@@ -1116,7 +1112,7 @@ void __fastcall UpdateCarDisplayChoice(
 			position.m_x += offset[0];
 			position.m_y += offset[1];
 			position.m_z += offset[2];
-			GameObject* part = (GameObject*) p_display->m_parts[groupCount * 4 + corner];
+			GameObject* part = (GameObject*) m_parts[groupCount * 4 + corner];
 			CarDisplayTransformTarget* target = &((CarDisplayModelObject*) part)->m_transform;
 			const GameTemplateInstanceTargetDispatch* dispatch = target->m_dispatch;
 			dispatch->m_setPosition(target, NULL, &position);
@@ -1143,20 +1139,18 @@ void ResetCarDisplay(CarDisplay* p_display)
 }
 
 // STUB: LEGORACERS2 0x0046a8e0
-void __fastcall ApplyCarDisplayChoice(
-	CarDisplay* p_display,
-	void*,
+void CarDisplay::ApplyCarDisplayChoice(
 	const LegoU32* p_choiceRecord,
 	const LegoFloat* p_vehicleData,
 	const LegoFloat* p_rotation,
 	LegoU32 p_mode
 )
 {
-	if (p_display->m_activeCount > 0) {
-		ResetCarDisplay(p_display);
+	if (m_activeCount > 0) {
+		ResetCarDisplay(this);
 	}
-	UpdateCarDisplayChoice(p_display, NULL, p_choiceRecord, p_vehicleData, p_rotation, p_mode);
-	p_display->m_selectedChoice = (LegoS32) p_choiceRecord;
+	UpdateCarDisplayChoice(p_choiceRecord, p_vehicleData, p_rotation, p_mode);
+	m_selectedChoice = (LegoS32) p_choiceRecord;
 }
 
 // STUB: LEGORACERS2 0x004a3cd0
@@ -1205,7 +1199,7 @@ void __fastcall DestructCarDisplayModelObject(GameObject* p_object, void*)
 // FUNCTION: LEGORACERS2 0x004a3de0
 void __fastcall CarDisplayModelInitialize(GameObject* p_object, void* p_edx)
 {
-	InitializeGameObjectModelBinding((GameObjectModelBinding*) p_object->m_unk0x48, p_edx);
+	((GameObjectModelBinding*) p_object->m_unk0x48)->InitializeGameObjectModelBinding();
 	p_object->Initialize();
 }
 

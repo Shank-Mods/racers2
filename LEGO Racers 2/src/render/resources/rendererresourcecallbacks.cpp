@@ -52,28 +52,24 @@ void __fastcall RegisterResourceCallback(
 }
 
 // STUB: LEGORACERS2 0x004c1150
-void __fastcall UnregisterResourceCallback(
-	DisplayRenderer* p_renderer,
-	void*,
-	RendererAuxiliaryResourceCallback p_callback
-)
+void DisplayRenderer::UnregisterResourceCallback(RendererAuxiliaryResourceCallback p_callback)
 {
 	LegoS32 index = 0;
-	while (index < p_renderer->m_resourceLookupCount && p_renderer->m_resourceLookup[index].m_callback != p_callback) {
+	while (index < m_resourceLookupCount && m_resourceLookup[index].m_callback != p_callback) {
 		index++;
 	}
-	if (index >= p_renderer->m_resourceLookupCount) {
+	if (index >= m_resourceLookupCount) {
 		return;
 	}
 
-	RendererResourceLookupEntry* entry = &p_renderer->m_resourceLookup[index];
-	RendererAuxiliaryResourceRecord* record = FindAuxiliaryResourceByPath(p_renderer, NULL, entry->m_path);
+	RendererResourceLookupEntry* entry = &m_resourceLookup[index];
+	RendererAuxiliaryResourceRecord* record = FindAuxiliaryResourceByPath(this, NULL, entry->m_path);
 	if (record != NULL) {
 		ClearAuxiliaryResourceCallback(record, NULL, p_callback);
 	}
 
-	LegoS32 newCount = --p_renderer->m_resourceLookupCount;
+	LegoS32 newCount = --m_resourceLookupCount;
 	if (index < newCount) {
-		p_renderer->m_resourceLookup[index] = p_renderer->m_resourceLookup[newCount];
+		m_resourceLookup[index] = m_resourceLookup[newCount];
 	}
 }

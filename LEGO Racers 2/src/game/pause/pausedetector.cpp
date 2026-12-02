@@ -14,7 +14,6 @@
 LegoU32 g_unk0x00572f94;
 
 void* __fastcall SelectPauseTargetData(GameObject* p_object, void* p_unusedEdx, LegoU32 p_mode);
-LegoBool32 __fastcall PauseConditionSlotIsSet(SecondaryManagerMediaState* p_state, void* p_unusedEdx);
 void __fastcall RequestPauseForObject(GlobalPauseController* p_controller, void* p_unusedEdx, GameObject* p_object);
 
 namespace
@@ -134,7 +133,7 @@ LegoU32 __fastcall PauseDetectorUpdate(GameObject*, void*, LegoU32)
 		}
 	}
 
-	if (PauseConditionSlotIsSet(secondary->m_unk0x78, NULL) != FALSE) {
+	if (secondary->m_unk0x78->PauseConditionSlotIsSet() != FALSE) {
 		selectedObject = secondary;
 	}
 	else if (foundInputObject == FALSE) {
@@ -146,13 +145,13 @@ LegoU32 __fastcall PauseDetectorUpdate(GameObject*, void*, LegoU32)
 }
 
 // STUB: LEGORACERS2 0x0042b300
-LegoBool32 __fastcall PauseConditionSlotIsSet(SecondaryManagerMediaState* p_state, void*)
+LegoBool32 SecondaryManagerMediaState::PauseConditionSlotIsSet()
 {
-	if (p_state->IsSlotEnabled(2) == FALSE) {
+	if (IsSlotEnabled(2) == FALSE) {
 		return FALSE;
 	}
-	p_state->Refresh(4);
-	return (((const LegoU8*) p_state)[0x28] & 0x40) >> 6;
+	Refresh(4);
+	return (((const LegoU8*) this)[0x28] & 0x40) >> 6;
 }
 
 // STUB: LEGORACERS2 0x0044a520

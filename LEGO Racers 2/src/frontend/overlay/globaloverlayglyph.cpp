@@ -60,17 +60,15 @@ void __fastcall ApplyGlobalOverlayGlyphReplacement(
 }
 
 // STUB: LEGORACERS2 0x004c5030
-LegoFloat __fastcall MeasureGlobalOverlayGlyphReplacement(
-	GlobalOverlayGlyphReplacementManagerView* p_manager,
-	void*,
+LegoFloat GlobalOverlayGlyphReplacementManagerView::MeasureGlobalOverlayGlyphReplacement(
 	const LegoU16* p_text,
 	LegoU32* p_matchedLength,
 	BitmapFont* p_font
 )
 {
-	for (LegoS32 index = 0; index < p_manager->m_entryCount; ++index) {
-		GlobalOverlayGlyphEntryView* entry = p_manager->m_entries[index];
-		if (CompareOverlayTextPrefix(p_manager, NULL, entry->m_text, p_text, p_matchedLength)) {
+	for (LegoS32 index = 0; index < m_entryCount; ++index) {
+		GlobalOverlayGlyphEntryView* entry = m_entries[index];
+		if (CompareOverlayTextPrefix(this, NULL, entry->m_text, p_text, p_matchedLength)) {
 			return *(LegoFloat*) ((LegoU8*) p_font + 0x20) * p_font->m_scaleY * entry->m_heightScale *
 				   entry->m_widthScale;
 		}

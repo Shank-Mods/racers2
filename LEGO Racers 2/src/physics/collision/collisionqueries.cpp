@@ -406,11 +406,6 @@ LegoBool32 __fastcall TestCollisionGeometryAgainstBox(
 	return CopyMeshContacts(&contacts, (const Vector3*) p_box->m_values);
 }
 
-LegoBool32 __fastcall FillTerrainSphereTriangles(
-	CollisionSimpleTriangles* p_shape,
-	void*,
-	const CollisionSphereRecord* p_sphere
-);
 LegoBool32 __fastcall CollectCompoundBoxTriangles(
 	CollisionCompoundTriangles* p_tree,
 	void*,
@@ -502,7 +497,7 @@ LegoBool32 __fastcall TestGeometryBoxContact(
 		bounds.m_center.m_z = origin->m_z + half * values[5];
 		bounds.m_radius = half;
 		bounds.m_radiusSquared = values[12] * values[12];
-		if (FillTerrainSphereTriangles(ground, NULL, &bounds) != FALSE &&
+		if (ground->FillTerrainSphereTriangles(&bounds) != FALSE &&
 			TestCollisionTriangleArray(
 				(const CollisionTriangleArrayView*) &ground->m_mesh,
 				NULL,
@@ -519,14 +514,10 @@ LegoBool32 __fastcall TestGeometryBoxContact(
 // Fills the ground shape's scratch mesh with the ground under the sphere;
 // true when it holds any triangles.
 // FUNCTION: LEGORACERS2 0x004fae40
-LegoBool32 __fastcall FillTerrainSphereTriangles(
-	CollisionSimpleTriangles* p_shape,
-	void*,
-	const CollisionSphereRecord* p_sphere
-)
+LegoBool32 CollisionSimpleTriangles::FillTerrainSphereTriangles(const CollisionSphereRecord* p_sphere)
 {
-	p_shape->m_terrain->FillCollisionMesh(p_shape, &p_sphere->m_center, p_sphere->m_radius);
-	return p_shape->m_mesh.m_triangleCount > 0;
+	m_terrain->FillCollisionMesh(this, &p_sphere->m_center, p_sphere->m_radius);
+	return m_mesh.m_triangleCount > 0;
 }
 
 // STUB: LEGORACERS2 0x004fae70
@@ -537,7 +528,7 @@ LegoBool32 __fastcall CollectTerrainSphereContacts(
 	CollisionSphereContactSet* p_contacts
 )
 {
-	if (FillTerrainSphereTriangles(p_shape, NULL, p_sphere) == FALSE) {
+	if (p_shape->FillTerrainSphereTriangles(p_sphere) == FALSE) {
 		return FALSE;
 	}
 	return CollectTriangleArraySphereContacts(
@@ -560,7 +551,7 @@ LegoBool32 __fastcall CollectTerrainBoxContacts(
 {
 	CollisionSphereRecord bounds;
 	BuildBoxBoundingSphere(p_box, NULL, &bounds);
-	if (FillTerrainSphereTriangles(p_shape, NULL, &bounds) == FALSE) {
+	if (p_shape->FillTerrainSphereTriangles(&bounds) == FALSE) {
 		return FALSE;
 	}
 	return CollectTriangleArrayBoxContacts((const CollisionTriangleArrayView*) &p_shape->m_mesh, NULL, p_box, p_contacts);
@@ -715,19 +706,14 @@ LegoBool32 __fastcall TestCollisionTriangleArray(
 }
 
 // FUNCTION: LEGORACERS2 0x004fb550
-CollisionQueryBounds* __fastcall InitializeCollisionQueryBoundsFromEndpoints(
-	CollisionQueryBounds* p_bounds,
-	void*,
-	const Vector3* p_first,
-	const Vector3* p_second
-)
+CollisionQueryBounds* CollisionQueryBounds::InitializeCollisionQueryBoundsFromEndpoints(const Vector3* p_first, const Vector3* p_second)
 {
-	FillMemoryBlock(p_bounds, 0, sizeof(*p_bounds));
-	p_bounds->m_minX = p_first->m_x < p_second->m_x ? p_first->m_x : p_second->m_x;
-	p_bounds->m_minZ = p_first->m_z < p_second->m_z ? p_first->m_z : p_second->m_z;
-	p_bounds->m_maxX = p_first->m_x > p_second->m_x ? p_first->m_x : p_second->m_x;
-	p_bounds->m_maxZ = p_first->m_z > p_second->m_z ? p_first->m_z : p_second->m_z;
-	return p_bounds;
+	FillMemoryBlock(this, 0, sizeof(*this));
+	m_minX = p_first->m_x < p_second->m_x ? p_first->m_x : p_second->m_x;
+	m_minZ = p_first->m_z < p_second->m_z ? p_first->m_z : p_second->m_z;
+	m_maxX = p_first->m_x > p_second->m_x ? p_first->m_x : p_second->m_x;
+	m_maxZ = p_first->m_z > p_second->m_z ? p_first->m_z : p_second->m_z;
+	return this;
 }
 
 // FUNCTION: LEGORACERS2 0x004fb610
@@ -1247,32 +1233,32 @@ LegoBool32 __fastcall FinishMeshEdgeContact(
 }
 
 // STUB: LEGORACERS2 0x00508520
-void __fastcall CollectGridCollisionCandidates(StaticSpatialGrid* p_grid, void*, SpatialIndexLink* p_link)
+void StaticSpatialGrid::CollectGridCollisionCandidates(SpatialIndexLink* p_link)
 {
 	// The dynamic link's grid range is scratch space here; the cells are
 	// found the way StaticSpatialGrid::Insert files the static links.
-	const LegoFloat inverseCellSize = p_grid->m_inverseCellSize;
-	p_link->m_gridMinX = RoundGridCoordinate((p_link->m_minX - p_grid->m_origin.m_x) * inverseCellSize - 0.5f);
-	p_link->m_gridMinZ = RoundGridCoordinate((p_link->m_minZ - p_grid->m_origin.m_z) * inverseCellSize - 0.5f);
-	p_link->m_gridMaxX = RoundGridCoordinate((p_link->m_maxX - p_grid->m_origin.m_x) * inverseCellSize + 0.5f);
-	p_link->m_gridMaxZ = RoundGridCoordinate((p_link->m_maxZ - p_grid->m_origin.m_z) * inverseCellSize + 0.5f);
+	const LegoFloat inverseCellSize = m_inverseCellSize;
+	p_link->m_gridMinX = RoundGridCoordinate((p_link->m_minX - m_origin.m_x) * inverseCellSize - 0.5f);
+	p_link->m_gridMinZ = RoundGridCoordinate((p_link->m_minZ - m_origin.m_z) * inverseCellSize - 0.5f);
+	p_link->m_gridMaxX = RoundGridCoordinate((p_link->m_maxX - m_origin.m_x) * inverseCellSize + 0.5f);
+	p_link->m_gridMaxZ = RoundGridCoordinate((p_link->m_maxZ - m_origin.m_z) * inverseCellSize + 0.5f);
 	if (p_link->m_gridMinX < 0) {
 		p_link->m_gridMinX = 0;
 	}
 	if (p_link->m_gridMinZ < 0) {
 		p_link->m_gridMinZ = 0;
 	}
-	if (p_link->m_gridMaxX >= p_grid->m_size) {
-		p_link->m_gridMaxX = p_grid->m_size - 1;
+	if (p_link->m_gridMaxX >= m_size) {
+		p_link->m_gridMaxX = m_size - 1;
 	}
-	if (p_link->m_gridMaxZ >= p_grid->m_size) {
-		p_link->m_gridMaxZ = p_grid->m_size - 1;
+	if (p_link->m_gridMaxZ >= m_size) {
+		p_link->m_gridMaxZ = m_size - 1;
 	}
 
 	LegoS32 visitedCount = 0;
 	for (LegoS32 x = p_link->m_gridMinX; x < p_link->m_gridMaxX; ++x) {
 		for (LegoS32 z = p_link->m_gridMinZ; z < p_link->m_gridMaxZ; ++z) {
-			SpatialGridCell* cell = p_grid->GetCell(x, z);
+			SpatialGridCell* cell = GetCell(x, z);
 			for (SpatialSlotNode* node = cell->m_head; node != NULL; node = node->m_next) {
 				SpatialIndexLink* candidate = (SpatialIndexLink*) node->m_value;
 				LegoS32 i = 0;
@@ -1285,42 +1271,32 @@ void __fastcall CollectGridCollisionCandidates(StaticSpatialGrid* p_grid, void*,
 					if (visitedCount >= 0x200) {
 						return;
 					}
-					TryRecordCollisionPair(
-						(CollisionPairQueryState*) g_collisionServiceState,
-						NULL,
-						p_link->m_proxy,
-						candidate->m_proxy
-					);
+					((CollisionPairQueryState*) g_collisionServiceState)->TryRecordCollisionPair(p_link->m_proxy, candidate->m_proxy);
 				}
 			}
 		}
 	}
 }
 
-// STUB: LEGORACERS2 0x005088b0
+// FUNCTION: LEGORACERS2 0x005088b0
 void StaticSpatialGrid::PrepareQuery(DynamicSpatialIndex* p_dynamicIndex)
 {
 	for (SpatialSlotNode* node = p_dynamicIndex->m_axes[0].m_head; node != NULL; node = node->m_next) {
 		SpatialIndexLink* link = (SpatialIndexLink*) node->m_value;
 		if (link->m_filter != -1 && link->m_filter != -2 && link->m_filter != -3) {
-			CollectGridCollisionCandidates(this, NULL, link);
+			CollectGridCollisionCandidates(link);
 		}
 	}
 }
 
 // STUB: LEGORACERS2 0x00508a10
-LegoBool32 __fastcall TryRecordCollisionPair(
-	CollisionPairQueryState* p_state,
-	void*,
-	CollisionProxy* p_first,
-	CollisionProxy* p_second
-)
+LegoBool32 CollisionPairQueryState::TryRecordCollisionPair(CollisionProxy* p_first, CollisionProxy* p_second)
 {
-	p_state->m_firstProxy = p_first;
-	p_state->m_secondProxy = p_second;
-	p_state->m_unk0x4c6c = 0;
+	m_firstProxy = p_first;
+	m_secondProxy = p_second;
+	m_unk0x4c6c = 0;
 
-	CollisionContact* contact = &p_state->m_records[p_state->m_currentLinkCount];
+	CollisionContact* contact = &m_records[m_currentLinkCount];
 	if (p_first->m_indexLink.m_filter == -3 || p_second->m_indexLink.m_filter == -3) {
 		contact->m_point.m_x = 0.0f;
 		contact->m_point.m_y = 0.0f;
@@ -1334,26 +1310,26 @@ LegoBool32 __fastcall TryRecordCollisionPair(
 		contact->m_penetration = 0.0f;
 		contact->m_first = (GameLifecycleComponent*) p_first->m_tag;
 		contact->m_second = (GameLifecycleComponent*) p_second->m_tag;
-		if (p_state->m_currentLinkCount < 0xff) {
-			++p_state->m_currentLinkCount;
+		if (m_currentLinkCount < 0xff) {
+			++m_currentLinkCount;
 		}
 		return TRUE;
 	}
 
 	if ((LegoS32) p_first->m_complexity < (LegoS32) p_second->m_complexity) {
-		p_state->m_firstProxy = p_second;
-		p_state->m_secondProxy = p_first;
+		m_firstProxy = p_second;
+		m_secondProxy = p_first;
 	}
-	p_first = p_state->m_firstProxy;
-	p_second = p_state->m_secondProxy;
+	p_first = m_firstProxy;
+	p_second = m_secondProxy;
 
-	p_state->m_firstTransform.m_position.m_x = p_second->m_position.m_x - p_first->m_position.m_x;
-	p_state->m_firstTransform.m_position.m_y = p_second->m_position.m_y - p_first->m_position.m_y;
-	p_state->m_firstTransform.m_position.m_z = p_second->m_position.m_z - p_first->m_position.m_z;
-	p_state->m_firstTransform.m_position.FUN_004a4e50(&p_first->m_rotation);
-	p_state->m_firstTransform.m_rotation.FUN_004a4f00(&p_first->m_rotation, &p_second->m_rotation);
+	m_firstTransform.m_position.m_x = p_second->m_position.m_x - p_first->m_position.m_x;
+	m_firstTransform.m_position.m_y = p_second->m_position.m_y - p_first->m_position.m_y;
+	m_firstTransform.m_position.m_z = p_second->m_position.m_z - p_first->m_position.m_z;
+	m_firstTransform.m_position.FUN_004a4e50(&p_first->m_rotation);
+	m_firstTransform.m_rotation.FUN_004a4f00(&p_first->m_rotation, &p_second->m_rotation);
 
-	const LegoS32 oldCount = p_state->m_currentLinkCount;
+	const LegoS32 oldCount = m_currentLinkCount;
 	CollisionModelView* firstModel = p_first->m_model;
 	CollisionModelView* secondModel = p_second->m_model;
 	LegoBool32 intersects;
@@ -1372,7 +1348,7 @@ LegoBool32 __fastcall TryRecordCollisionPair(
 	}
 	else {
 		intersects = TryAppendBoxContact(
-			p_state,
+			this,
 			NULL,
 			(const CollisionGeometryView*) ((const LegoU8*) firstModel + sizeof(LegoU32)),
 			(const CollisionBoxRecord*) secondModel->m_unk0x10
@@ -1382,8 +1358,8 @@ LegoBool32 __fastcall TryRecordCollisionPair(
 		return FALSE;
 	}
 
-	for (LegoS32 i = oldCount; i < p_state->m_currentLinkCount; ++i) {
-		contact = &p_state->m_records[i];
+	for (LegoS32 i = oldCount; i < m_currentLinkCount; ++i) {
+		contact = &m_records[i];
 		contact->m_first = (GameLifecycleComponent*) p_first->m_tag;
 		contact->m_second = (GameLifecycleComponent*) p_second->m_tag;
 		contact->m_point.FUN_004a4e00(&p_first->m_rotation);

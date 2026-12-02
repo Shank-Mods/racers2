@@ -37,6 +37,7 @@ struct GlobalOverlayIconTexture {
 };
 
 struct GlobalOverlayGlyphReplacementManagerView {
+	LegoFloat MeasureGlobalOverlayGlyphReplacement(const LegoU16* p_text, LegoU32* p_matchedLength, BitmapFont* p_font);
 	const GlobalOverlayGlyphManagerDispatch* m_vtable;
 	GlobalOverlayGlyphEntryView* m_entries[20];    // 0x04
 	LegoS32 m_entryCount;                          // 0x54
@@ -80,13 +81,6 @@ void __fastcall ApplyGlobalOverlayGlyphReplacement(
 	GlobalOverlayRecord* p_record,
 	BitmapGlyphQuad* p_quad,
 	LegoFloat* p_advance
-);
-LegoFloat __fastcall MeasureGlobalOverlayGlyphReplacement(
-	GlobalOverlayGlyphReplacementManagerView* p_manager,
-	void*,
-	const LegoU16* p_text,
-	LegoU32* p_matchedLength,
-	BitmapFont* p_font
 );
 LegoFloat __fastcall GetGlobalOverlayGlyphReplacementAdvance(
 	GlobalOverlayGlyphReplacementManagerView* p_manager,

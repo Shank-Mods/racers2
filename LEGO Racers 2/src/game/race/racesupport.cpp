@@ -53,11 +53,11 @@ LegoU32 __fastcall IsAnyPlayerButtonPressed(void*, void*, LegoU32 p_mask)
 // Sets every object up again for a race restart and rewinds the game's
 // random streams to the race's start. PS2
 // GameManager::ReinitialiseObjectsAndManagers.
-// STUB: LEGORACERS2 0x004086e0
+// FUNCTION: LEGORACERS2 0x004086e0
 void __fastcall ReinitializeRaceObjects(GameController* p_controller, void*)
 {
 	GetGameManager()->ReinitializeAllObjects();
-	ResetInGameManagers(p_controller, NULL);
+	p_controller->ResetInGameManagers();
 	GameRandomState* random = GetGameRandomState();
 	random->m_floatStreams[0].m_frame = random->m_checkpoint0;
 	random->m_integerStreams[0].m_state = random->m_checkpoint1;
@@ -66,17 +66,17 @@ void __fastcall ReinitializeRaceObjects(GameController* p_controller, void*)
 
 // PS2 GameManager::ResetInGameManagers.
 // FUNCTION: LEGORACERS2 0x004091a0
-void __fastcall ResetInGameManagers(GameController* p_controller, void*)
+void GameController::ResetInGameManagers()
 {
-	GameObject* weapons = p_controller->m_weaponsManager;
+	GameObject* weapons = m_weaponsManager;
 	if (weapons != NULL) {
 		DecompThiscallVoid(&weapons->m_vtable->m_initialize, weapons);
 	}
-	GameObject* effects = p_controller->m_effectsManager;
+	GameObject* effects = m_effectsManager;
 	if (effects != NULL) {
 		DecompThiscallVoid(&effects->m_vtable->m_initialize, effects);
 	}
-	((EffectsManager*) p_controller->m_effectsManager)->m_flameTrails->Reset();
+	((EffectsManager*) m_effectsManager)->m_flameTrails->Reset();
 }
 
 // Unloads a race, battle or bonus track: the racers, the HUD, the track's

@@ -21,6 +21,7 @@ struct CharacterTrail {
 	CharacterTrail* m_next;
 };
 struct CharacterTrailManager {
+	void UpdateCharacterTrailEdge(const Vector3*, CharacterTrail*);
 	LegoU32 m_unk0x00;
 	LegoS32 m_count;
 	CharacterTrail m_trails[32];
@@ -49,7 +50,6 @@ static void __fastcall ExtendCharacterFootstepTrail(
 	CharacterTrail*
 );
 static LegoBool32 __fastcall IsCharacterTrailDirectionTooSteep(CharacterTrailManager*, void*, Vector3);
-static void __fastcall UpdateCharacterTrailEdge(CharacterTrailManager*, void*, const Vector3*, CharacterTrail*);
 
 // STUB: LEGORACERS2 0x004766c0
 void __fastcall AddCharacterFootstepTrail(
@@ -141,12 +141,12 @@ static void __fastcall StartCharacterFootstepTrail(
 			point->m_position = delta;
 			point->m_position.Add(&last->m_position);
 			point->m_distance = 3.0f;
-			UpdateCharacterTrailEdge(p_manager, NULL, p_direction, trail);
+			p_manager->UpdateCharacterTrailEdge(p_direction, trail);
 			AddCharacterFootstepTrail(p_manager, NULL, p_position, p_direction, p_owner, p_style);
 			return;
 		}
 		point->m_distance = length;
-		UpdateCharacterTrailEdge(p_manager, NULL, p_direction, trail);
+		p_manager->UpdateCharacterTrailEdge(p_direction, trail);
 	}
 	else {
 		trail->m_count = 1;
@@ -181,7 +181,7 @@ static void __fastcall ExtendCharacterFootstepTrail(
 			if (p_style != 0) {
 				last->m_lifetime *= 0.5f;
 			}
-			UpdateCharacterTrailEdge(p_manager, NULL, p_direction, p_trail);
+			p_manager->UpdateCharacterTrailEdge(p_direction, p_trail);
 			return;
 		}
 	}
@@ -204,12 +204,12 @@ static void __fastcall ExtendCharacterFootstepTrail(
 			point->m_position = delta;
 			point->m_position.Add(&point[-1].m_position);
 			point->m_distance = 3.0f;
-			UpdateCharacterTrailEdge(p_manager, NULL, p_direction, p_trail);
+			p_manager->UpdateCharacterTrailEdge(p_direction, p_trail);
 			AddCharacterFootstepTrail(p_manager, NULL, p_position, p_direction, p_trail->m_owner, p_style);
 			return;
 		}
 		point->m_distance = length;
-		UpdateCharacterTrailEdge(p_manager, NULL, p_direction, p_trail);
+		p_manager->UpdateCharacterTrailEdge(p_direction, p_trail);
 	}
 }
 
@@ -221,7 +221,7 @@ static LegoBool32 __fastcall IsCharacterTrailDirectionTooSteep(CharacterTrailMan
 }
 
 // STUB: LEGORACERS2 0x00476dd0
-static void __fastcall UpdateCharacterTrailEdge(CharacterTrailManager*, void*, const Vector3*, CharacterTrail* p_trail)
+void CharacterTrailManager::UpdateCharacterTrailEdge(const Vector3*, CharacterTrail* p_trail)
 {
 	CharacterTrailPoint* point = &p_trail->m_points[p_trail->m_count - 1];
 	if (point->m_distance <= 0.01f) {

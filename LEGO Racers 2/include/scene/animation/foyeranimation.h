@@ -20,6 +20,7 @@ struct FoyerAnimationLayerView {
 };
 
 struct FoyerAnimationControllerView {
+	LegoFloat GetFoyerAnimationLayerValue(LegoU32);
 	LegoU8 m_opaque0x00[0x84];
 	LegoU32 m_enabled;
 	LegoU8 m_opaque0x88[8];
@@ -44,7 +45,6 @@ void __fastcall ResetFoyerAnimationLayer(FoyerAnimationControllerView*, void*, L
 void __fastcall SetFoyerAnimationLayerValues(FoyerAnimationControllerView*, void*, LegoU32, LegoU32, LegoU32, LegoU32);
 void __fastcall SetFoyerAnimationLayerValue(FoyerAnimationControllerView*, void*, LegoU32, LegoU32);
 void __fastcall SetFoyerAnimationLayerValueReordered(FoyerAnimationControllerView*, void*, LegoU32, LegoU32);
-LegoFloat __fastcall GetFoyerAnimationLayerValue(FoyerAnimationControllerView*, void*, LegoU32);
 void __fastcall SetFoyerAnimationBlend(FoyerAnimationControllerView*, void*, LegoFloat);
 void __cdecl InitializeFoyerAnimationTiming();
 
