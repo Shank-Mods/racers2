@@ -83,6 +83,12 @@ static void ApplyTestRaceOption()
 {
 	LegoChar* option = FindTestRaceOption();
 	if (option == NULL) {
+		// "/credits" alone: the race on Xalax, which builds the credits roll
+		// first (see StartTestCredits in racemanager.cpp).
+		if (FUN_004b4a60((LegoChar*) "/credits") != FALSE) {
+			g_testRacePending = TRUE;
+			g_testRaceWorld = 4;
+		}
 		return;
 	}
 	g_testRacePending = TRUE;

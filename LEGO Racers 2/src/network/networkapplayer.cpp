@@ -1,6 +1,7 @@
 #include "network/networkapplayer.h"
 
 #include "frontend/foyer/foyermanager.h"
+#include "frontend/secondary/secondarydeferred.h"
 #include "frontend/secondary/secondarymanager.h"
 #include "frontend/secondary/secondarymenuinteraction.h"
 #include "game/controller/gamecontrollerconfig.h"
@@ -475,6 +476,65 @@ void __fastcall StartMenuNetworkGame(void* p_object, void*)
 			NetworkRecordField<LegoFloat>(&network->m_players[index], 0x24) = 0.0f;
 		}
 	}
+}
+
+// The three end-of-race requests a network client sends to the host from the
+// menus (SecondaryManager menu actions): an 8-byte message {type, value} on
+// channel 0xb, like StartMenuNetworkGame above.
+
+// Message 0x1b: leave the game (the menu's quit while not the host). PS2
+// NetworkControl::ThatsItManGameOverManGameOver; the working name predates
+// that reading.
+// STUB: LEGORACERS2 0x00494de0
+void __fastcall SendSecondaryNetworkRestart(void* p_object, void*)
+{
+	NetworkAppLayer* network = (NetworkAppLayer*) p_object;
+	LegoU32 message[2] = {0x1b, 0};
+	g_controllerRecordingService->m_vtable->m_processValue(
+		g_controllerRecordingService,
+		NULL,
+		message,
+		sizeof(message),
+		0xb,
+		0,
+		AllocateNetworkPayloadKey(&network->m_payloads, NULL)
+	);
+}
+
+// Message 0x1c: go on to the next race of the session. PS2
+// NetworkControl::LetsGoNextRaceDriverTypePeople.
+// STUB: LEGORACERS2 0x00494e20
+void __fastcall SendSecondaryNetworkNextRace(void* p_object, void*)
+{
+	NetworkAppLayer* network = (NetworkAppLayer*) p_object;
+	LegoU32 message[2] = {0x1c, 1};
+	g_controllerRecordingService->m_vtable->m_processValue(
+		g_controllerRecordingService,
+		NULL,
+		message,
+		sizeof(message),
+		0xb,
+		0,
+		AllocateNetworkPayloadKey(&network->m_payloads, NULL)
+	);
+}
+
+// Message 0x1e: play the same race again. PS2
+// NetworkControl::IQuiteEnjoyedThatSoLetsDoItAgain.
+// STUB: LEGORACERS2 0x00494e60
+void __fastcall SendSecondaryNetworkContinue(void* p_object, void*)
+{
+	NetworkAppLayer* network = (NetworkAppLayer*) p_object;
+	LegoU32 message[2] = {0x1e, 1};
+	g_controllerRecordingService->m_vtable->m_processValue(
+		g_controllerRecordingService,
+		NULL,
+		message,
+		sizeof(message),
+		0xb,
+		0,
+		AllocateNetworkPayloadKey(&network->m_payloads, NULL)
+	);
 }
 // STUB: LEGORACERS2 0x00494f20
 static NetworkTextInputQueue* __fastcall InitializeNetworkTextQueue(NetworkTextInputQueue* p_queue, void*)

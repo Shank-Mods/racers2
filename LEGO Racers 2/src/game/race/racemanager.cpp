@@ -3,6 +3,7 @@
 #include "audio/service/audioservice.h"
 #include "audio/sources/audiosourcetemplate.h"
 #include "core/application/commandline.h"
+#include "core/debug/diagnostics.h"
 #include "core/strings/charbuffer128.h"
 #include "frontend/foyer/controllerfoyertaskmanager.h"
 #include "frontend/foyer/foyerselectionhelpers.h"
@@ -30,8 +31,10 @@
 #include "memory/memoryheap.h"
 #include "network/networkdeferred.h"
 #include "physics/dynamics/physicallifecycle.h"
+#include "physics/timing/simulationtiming.h"
 #include "render/core/renderer.h"
 #include "render/core/rendererconstructiondispatch.h"
+#include "render/fonts/bitmapfontset.h"
 #include "render/models/modelrendering.h"
 #include "render/resources/rendererrecords.h"
 #include "scene/camera/controllercamera.h"
@@ -416,17 +419,48 @@ void __fastcall RemoveRaceManager(GameObject* p_object, void*)
 // ---------------------------------------------------------------------------
 // The race manager's per-frame update and its helpers.
 
-// The credits roll at GameController +0xd8 (see GameControllerTimedEvents in
-// gamecontrollerupdate.cpp): text records scrolled up the screen.
+// One of the three text styles of the credits: the 13 words
+// GlobalOverlayRecord::InitializeFromParameters copies to the record's +0x208.
+struct CreditsTextStyle {
+	BitmapFont* m_font;       // 0x00
+	LegoU32 m_color;          // 0x04
+	LegoFloat m_position[2];  // 0x08
+	LegoFloat m_clip[4];      // 0x10, two corners (retail runs their empty constructor)
+	LegoU32 m_animationFlags; // 0x20
+	LegoS32 m_listId;         // 0x24
+	LegoFloat m_scale;        // 0x28
+	LegoFloat m_elapsed;      // 0x2c
+	LegoU32 m_type;           // 0x30
+};
+DECOMP_SIZE_ASSERT(CreditsTextStyle, 0x34);
+
+// One line of the credits: a text record, hidden until it scrolls on screen.
+struct CreditsLine {
+	GlobalOverlayRecord* m_record;
+
+	void Create(LegoS32 p_string, const CreditsTextStyle* p_style, LegoFloat p_gap, LegoBool32 p_first);
+	LegoFloat GetBottom();
+	void FitWidth();
+};
+DECOMP_SIZE_ASSERT(CreditsLine, 0x04);
+
+// The credits roll at GameController +0xd8 (also seen as
+// GameControllerTimedEvents in gamecontrollerupdate.cpp, whose state 4
+// scrolls it by m_scrollStep every update and shows only the lines inside
+// the visible area): the text lines of the story's ending.
 struct RaceCreditsRoll {
-	LegoS32 m_count;                     // 0x000
-	GlobalOverlayRecord* m_records[180]; // 0x004
-	LegoFloat m_start;                   // 0x2d4, where the first line starts
-	undefined m_unk0x2d8[0x2ec - 0x2d8];
-	LegoU32 m_active;                    // 0x2ec
+	LegoS32 m_count;              // 0x000
+	CreditsLine m_lines[180];     // 0x004
+	LegoFloat m_start;            // 0x2d4, the first line's distance below the title style's position
+	LegoFloat m_visibleTop[2];    // 0x2d8, top left of the visible area (0, 0)
+	LegoFloat m_visibleBottom[2]; // 0x2e0, bottom right of the visible area (1, 1)
+	LegoFloat m_scrollStep;       // 0x2e8, vertical move per update (negative: up)
+	LegoU32 m_active;             // 0x2ec
 };
 DECOMP_STATIC_ASSERT(offsetof(RaceCreditsRoll, m_start) == 0x2d4);
+DECOMP_STATIC_ASSERT(offsetof(RaceCreditsRoll, m_scrollStep) == 0x2e8);
 DECOMP_STATIC_ASSERT(offsetof(RaceCreditsRoll, m_active) == 0x2ec);
+DECOMP_SIZE_ASSERT(RaceCreditsRoll, 0x2f0);
 
 static inline RaceRacer* GetRaceRacer(LegoS32 p_index)
 {
@@ -456,6 +490,27 @@ static inline void ShowRaceResults(RaceManager* p_race)
 	p_race->m_state = 8;
 }
 
+// Fork test option, not in retail: with "/credits" on the command line the
+// first race (started by the same option in controllerstartupscene.cpp)
+// builds the credits roll first, through the race manager's own state 12,
+// as the story does after the Xalax boss. The roll then scrolls over the
+// race. It fires once; without "/credits" nothing changes.
+static LegoBool32 g_testCreditsShown = FALSE;
+
+static LegoBool32 StartTestCredits(RaceManager* p_race)
+{
+	if (g_testCreditsShown != FALSE || FUN_004b4a60("/credits") == FALSE) {
+		return FALSE;
+	}
+	g_testCreditsShown = TRUE;
+	RaceCreditsRoll* credits = (RaceCreditsRoll*) g_gameController.m_unk0xd8;
+	if (credits == NULL || credits->m_active != 0) {
+		return FALSE;
+	}
+	p_race->m_state = 12;
+	return TRUE;
+}
+
 // PS2 RaceManager::UpdateObject. The argument is the frame time in seconds.
 // Retail 0x0040bb20 (slot +0x18; inside the inventory entry at 0x0040baf0).
 static LegoU32 __fastcall UpdateRaceManager(GameObject* p_object, void*, LegoU32 p_frame)
@@ -465,6 +520,9 @@ static LegoU32 __fastcall UpdateRaceManager(GameObject* p_object, void*, LegoU32
 	race->m_time = time;
 	switch (race->m_state) {
 	case 0: {
+		if (StartTestCredits(race) != FALSE) {
+			return 1; // fork test option "/credits", see above
+		}
 		// Set up: fade in, reset the world, give the racers to their
 		// controllers and start the countdown.
 		GetRaceScreenFade()->SetMode(2, 1.0f);
@@ -720,15 +778,15 @@ static LegoU32 __fastcall UpdateRaceManager(GameObject* p_object, void*, LegoU32
 		RaceCreditsRoll* credits = (RaceCreditsRoll*) g_gameController.m_unk0xd8;
 		if (credits != NULL && credits->m_active == 0) {
 			BuildCreditsRoll(credits, NULL);
-			LegoFloat start = credits->m_start + 1.0f - credits->m_records[0]->m_positionY;
+			LegoFloat start = credits->m_start + 1.0f - credits->m_lines[0].m_record->m_positionY;
 			credits->m_active = 1;
 			LegoS32 line;
 			for (line = 0; line < credits->m_count; line++) {
 				LegoFloat offset[2];
 				offset[1] = start;
 				offset[0] = 0.0f;
-				credits->m_records[line]->Translate(offset);
-				SetSelectionGridTextVisible(credits->m_records[line], NULL, 0);
+				credits->m_lines[line].m_record->Translate(offset);
+				SetSelectionGridTextVisible(credits->m_lines[line].m_record, NULL, 0);
 			}
 		}
 		race->m_state = 0;
@@ -738,14 +796,358 @@ static LegoU32 __fastcall UpdateRaceManager(GameObject* p_object, void*, LegoU32
 	return 1;
 }
 
-// Builds the credits text (about 8 KB of retail code, reached only when the
-// story's credits are due). Not recovered yet.
-// STUB: LEGORACERS2 0x0040c460
-void __fastcall BuildCreditsRoll(void*, void*)
+// The three text styles of the credits, built in line by retail.
+struct CreditsStyles {
+	CreditsTextStyle m_title; // section titles (company names): red, scale 1.3
+	CreditsTextStyle m_name;  // people: pale blue, scale 1.0
+	CreditsTextStyle m_role;  // job titles: orange, scale 1.2
+};
+
+// A centred style at the top of the screen (x 0.5, y 0), unclipped, with the
+// text flags 9. Retail inline code (inside the inventory entry at 0x0040c460).
+static void InitializeCreditsStyle(
+	CreditsTextStyle* p_style,
+	BitmapFont* p_font,
+	LegoU32 p_color,
+	LegoFloat p_scale,
+	LegoFloat p_elapsed
+)
 {
-	ReportUnfinishedFunction(0x0040c460);
+	p_style->m_font = p_font;
+	p_style->m_color = p_color;
+	p_style->m_position[0] = 0.5f;
+	p_style->m_position[1] = 0.0f;
+	p_style->m_clip[0] = 0.0f;
+	p_style->m_clip[1] = 0.0f;
+	p_style->m_clip[2] = 1.0f;
+	p_style->m_clip[3] = 1.0f;
+	p_style->m_animationFlags = 9;
+	p_style->m_listId = 0;
+	p_style->m_scale = p_scale;
+	p_style->m_elapsed = p_elapsed;
+	p_style->m_type = 0;
 }
 
+// Retail inline code (inside the inventory entry at 0x0040c460).
+static void InitializeCreditsStyles(CreditsStyles* p_styles)
+{
+	BitmapFont* font = g_gameController.m_fontSet->m_fonts[3];
+	InitializeCreditsStyle(&p_styles->m_title, font, 0xffff5a5a, 1.3f, 1.0f);
+	InitializeCreditsStyle(&p_styles->m_name, font, 0xffc3c3ff, 1.0f, 1.0f);
+	InitializeCreditsStyle(&p_styles->m_role, font, 0xffffa000, 1.2f, 0.0f);
+}
+
+// The 159 lines below are retail's, in order. Each comment gives the string's
+// tag and its English text from "GAME DATA\TEXT\LEGO STRINGS.TXT" in
+// GAMEDATA.GTC (the game shows the selected language's LEGO STRINGS file).
+// Section titles and job titles start 0.1 below the line above; names follow
+// directly. Retail expands the first 43 lines in place and calls
+// CreditsLine::Create (0x0040e360) for the remaining 116.
+// The developer, Attention to Detail (its title is the first line). Retail inline code (inside the inventory entry at 0x0040c460).
+static CreditsLine* AddAttentionToDetailCredits(CreditsLine* p_line, const CreditsStyles* p_styles, LegoFloat p_start)
+{
+	p_line->Create(0x248, &p_styles->m_title, p_start, TRUE); // CRDH_ATD: ATTENTION TO DETAIL
+	(++p_line)->Create(0x249, &p_styles->m_role, 0.1f, FALSE); // CRDH_LPROG: Lead Programmer
+	(++p_line)->Create(0x21d, &p_styles->m_name, 0.0f, FALSE); // CRD_TIMS: Tim Swan
+	(++p_line)->Create(0x24a, &p_styles->m_role, 0.1f, FALSE); // CRDH_PSPROG: Engine Programmer
+	(++p_line)->Create(0x21c, &p_styles->m_name, 0.0f, FALSE); // CRD_STEVEB: Steve Bennett
+	(++p_line)->Create(0x295, &p_styles->m_role, 0.1f, FALSE); // CRDHPCPROG: PC Renderer Programmer
+	(++p_line)->Create(0x224, &p_styles->m_name, 0.0f, FALSE); // CRD_ROBB: Rob Baker
+	(++p_line)->Create(0x24b, &p_styles->m_role, 0.1f, FALSE); // CRDH_PROG: Programmers
+	(++p_line)->Create(0x220, &p_styles->m_name, 0.0f, FALSE); // CRD_NOD: Lyndon Sharp
+	(++p_line)->Create(0x22c, &p_styles->m_name, 0.0f, FALSE); // CRD_JAY: Jay Bell
+	(++p_line)->Create(0x223, &p_styles->m_name, 0.0f, FALSE); // CRD_DAVEC: David Christie
+	(++p_line)->Create(0x21e, &p_styles->m_name, 0.0f, FALSE); // CRD_OLIVIER: Olivier Renault
+	(++p_line)->Create(0x21f, &p_styles->m_name, 0.0f, FALSE); // CRD_GEOFFB: Geoff Browitt
+	(++p_line)->Create(0x225, &p_styles->m_name, 0.0f, FALSE); // CRD_GLENW: Glen Watts
+	(++p_line)->Create(0x24e, &p_styles->m_role, 0.1f, FALSE); // CRDH_SDPROG: Sound And Installer
+	(++p_line)->Create(0x22d, &p_styles->m_name, 0.0f, FALSE); // CRD_JON: Jon Brightwell
+	(++p_line)->Create(0x24f, &p_styles->m_role, 0.1f, FALSE); // CRDH_DES: Designers
+	(++p_line)->Create(0x221, &p_styles->m_name, 0.0f, FALSE); // CRD_MIKEM: Mike McCurdy
+	(++p_line)->Create(0x222, &p_styles->m_name, 0.0f, FALSE); // CRD_NEILW: Neil Wigfield
+	(++p_line)->Create(0x250, &p_styles->m_role, 0.1f, FALSE); // CRDH_LARTS: Lead Artist
+	(++p_line)->Create(0x22a, &p_styles->m_name, 0.0f, FALSE); // CRD_CHADP: Richard Priest
+	(++p_line)->Create(0x251, &p_styles->m_role, 0.1f, FALSE); // CRDH_ARTS: Artists
+	(++p_line)->Create(0x229, &p_styles->m_name, 0.0f, FALSE); // CRD_ROBJ: Rob James
+	(++p_line)->Create(0x22b, &p_styles->m_name, 0.0f, FALSE); // CRD_TONE: Tony Heap
+	(++p_line)->Create(0x228, &p_styles->m_name, 0.0f, FALSE); // CRD_JIMMY: Jimmy O'Ready
+	(++p_line)->Create(0x226, &p_styles->m_name, 0.0f, FALSE); // CRD_OKSE: Chris Oxenbury
+	(++p_line)->Create(0x330, &p_styles->m_name, 0.0f, FALSE); // CRD_JOHNDUN: John Dunn
+	(++p_line)->Create(0x3a9, &p_styles->m_name, 0.0f, FALSE); // CRD_MATTALD: Matt Aldrich
+	(++p_line)->Create(0x252, &p_styles->m_role, 0.1f, FALSE); // CRDH_2DARTS: 2D artist
+	(++p_line)->Create(0x227, &p_styles->m_name, 0.0f, FALSE); // CRD_BENB: Ben Blethyn
+	(++p_line)->Create(0x253, &p_styles->m_role, 0.1f, FALSE); // CRDH_ANIM: Animation
+	(++p_line)->Create(0x26e, &p_styles->m_name, 0.0f, FALSE); // CRD_ALANP: Alan Paul
+	(++p_line)->Create(0x293, &p_styles->m_name, 0.0f, FALSE); // CRD_BENB2: Ben Blethyn
+	(++p_line)->Create(0x254, &p_styles->m_role, 0.1f, FALSE); // CRDH_JPFMV: Jump Point FMV
+	(++p_line)->Create(0x331, &p_styles->m_name, 0.0f, FALSE); // CRD_JOHNDU2: John Dunn
+	(++p_line)->Create(0x255, &p_styles->m_role, 0.1f, FALSE); // CRDH_INTFMV: Intro FMV
+	(++p_line)->Create(0x26f, &p_styles->m_name, 0.0f, FALSE); // CRD_ROBD: Rob Dorney - Artworld UK Ltd.
+	(++p_line)->Create(0x256, &p_styles->m_role, 0.1f, FALSE); // CRDH_SNDFX: Sound FX
+	(++p_line)->Create(0x332, &p_styles->m_name, 0.0f, FALSE); // CRD_JOHNDAV: John Davies
+	(++p_line)->Create(0x25a, &p_styles->m_role, 0.1f, FALSE); // CRDH_PROD: Producer
+	(++p_line)->Create(0x22e, &p_styles->m_name, 0.0f, FALSE); // CRD_STU: Stu Tilley
+	(++p_line)->Create(0x25b, &p_styles->m_role, 0.1f, FALSE); // CRDH_ASPROD: Assistant Producer
+	(++p_line)->Create(0x22f, &p_styles->m_name, 0.0f, FALSE); // CRD_GAV: Gavin Cooper
+	(++p_line)->Create(0x25c, &p_styles->m_role, 0.1f, FALSE); // CRDH_MAND: Managing Director
+	(++p_line)->Create(0x274, &p_styles->m_name, 0.0f, FALSE); // CRD_CHRISG: Chris Gibbs
+	return p_line;
+}
+
+// Kaboom. Retail inline code (inside the inventory entry at 0x0040c460).
+static CreditsLine* AddKaboomCredits(CreditsLine* p_line, const CreditsStyles* p_styles)
+{
+	(++p_line)->Create(0x374, &p_styles->m_title, 0.1f, FALSE); // CRDH_KABOOM: KABOOM
+	(++p_line)->Create(0x25d, &p_styles->m_role, 0.1f, FALSE); // CRDH_TDIR: Technical Director
+	(++p_line)->Create(0x275, &p_styles->m_name, 0.0f, FALSE); // CRD_FREDG: Fred Gill
+	(++p_line)->Create(0x25e, &p_styles->m_role, 0.1f, FALSE); // CRDH_PR: PR Guru
+	(++p_line)->Create(0x276, &p_styles->m_name, 0.0f, FALSE); // CRD_DENEL: Dene Landucci
+	return p_line;
+}
+
+// Silicon Dreams (audio). Retail inline code (inside the inventory entry at 0x0040c460).
+static CreditsLine* AddSiliconDreamsCredits(CreditsLine* p_line, const CreditsStyles* p_styles)
+{
+	(++p_line)->Create(0x373, &p_styles->m_title, 0.1f, FALSE); // CRDH_SILLY: SILICON DREAMS
+	(++p_line)->Create(0x257, &p_styles->m_role, 0.1f, FALSE); // CRDH_AUDIO: Audio Manager / Musician
+	(++p_line)->Create(0x271, &p_styles->m_name, 0.0f, FALSE); // CRD_JOHNH: John Hancock
+	(++p_line)->Create(0x258, &p_styles->m_role, 0.1f, FALSE); // CRDH_LMUS: Lead Musician
+	(++p_line)->Create(0x272, &p_styles->m_name, 0.0f, FALSE); // CRD_STAFFB: Stafford Bawler
+	(++p_line)->Create(0x259, &p_styles->m_role, 0.1f, FALSE); // CRDH_MUS: Musician
+	(++p_line)->Create(0x273, &p_styles->m_name, 0.0f, FALSE); // CRD_STEVEM: Steve Maloney
+	return p_line;
+}
+
+// LEGO product development. Retail inline code (inside the inventory entry at 0x0040c460).
+static CreditsLine* AddLegoDevelopmentCredits(CreditsLine* p_line, const CreditsStyles* p_styles)
+{
+	(++p_line)->Create(0x25f, &p_styles->m_title, 0.1f, FALSE); // CRDH_LEGO: LEGO PRODUCT  DEVELOPMENT
+	(++p_line)->Create(0x267, &p_styles->m_role, 0.1f, FALSE); // CRDH_WWMD: Worldwide Managing Director
+	(++p_line)->Create(0x27f, &p_styles->m_name, 0.0f, FALSE); // CRD_MARKL: Mark Livingstone
+	(++p_line)->Create(0x3b7, &p_styles->m_role, 0.1f, FALSE); // CRDH_SENPRO: Senior Producer
+	(++p_line)->Create(0x3b8, &p_styles->m_name, 0.0f, FALSE); // CRD_ALEXCAM: Alex Camilleri
+	(++p_line)->Create(0x32e, &p_styles->m_role, 0.1f, FALSE); // CRDH_PROD2: Producer
+	(++p_line)->Create(0x277, &p_styles->m_name, 0.0f, FALSE); // CRD_DAVIDW: David Williams
+	(++p_line)->Create(0x32f, &p_styles->m_role, 0.1f, FALSE); // CRDH_ASPRO2: Assistant Producer
+	(++p_line)->Create(0x27b, &p_styles->m_name, 0.0f, FALSE); // CRD_WAYNEG: Wayne Gardner
+	(++p_line)->Create(0x278, &p_styles->m_name, 0.0f, FALSE); // CRD_GARYS: Gary Simmons
+	return p_line;
+}
+
+// LEGO QA. Retail inline code (inside the inventory entry at 0x0040c460).
+static CreditsLine* AddLegoQaCredits(CreditsLine* p_line, const CreditsStyles* p_styles)
+{
+	(++p_line)->Create(0x262, &p_styles->m_title, 0.1f, FALSE); // CRDH_LEGOQA: LEGO QA
+	(++p_line)->Create(0x263, &p_styles->m_role, 0.1f, FALSE); // CRDH_GHEAD: Head Of Software Operations
+	(++p_line)->Create(0x279, &p_styles->m_name, 0.0f, FALSE); // CRD_KEVINT: Kevin Turner
+	(++p_line)->Create(0x264, &p_styles->m_role, 0.1f, FALSE); // CRDH_GLEAD: Group Lead
+	(++p_line)->Create(0x27a, &p_styles->m_name, 0.0f, FALSE); // CRD_NICOLAS: Nicolas Doucet
+	(++p_line)->Create(0x3ad, &p_styles->m_name, 0.0f, FALSE); // CRD_NICKBOD: Nick Bodenham
+	(++p_line)->Create(0x3ba, &p_styles->m_role, 0.1f, FALSE); // CRD_TGLEAD: Technical Group Lead
+	(++p_line)->Create(0x380, &p_styles->m_name, 0.0f, FALSE); // CRD_ANDREWD: Andrew Donnelly
+	(++p_line)->Create(0x265, &p_styles->m_role, 0.1f, FALSE); // CRDH_LTESTS: Lead Tester
+	(++p_line)->Create(0x27d, &p_styles->m_name, 0.0f, FALSE); // CRD_NEILD: Neil Delderfield
+	(++p_line)->Create(0x381, &p_styles->m_name, 0.0f, FALSE); // CRD_STEPHM: Stephen Manners
+	(++p_line)->Create(0x382, &p_styles->m_name, 0.0f, FALSE); // CRD_WARRENL: Warren Leigh
+	(++p_line)->Create(0x3ae, &p_styles->m_name, 0.0f, FALSE); // CRD_DAVIDLA: David Lane
+	(++p_line)->Create(0x3af, &p_styles->m_name, 0.0f, FALSE); // CRD_GARYMEL: Gary Mellish
+	(++p_line)->Create(0x266, &p_styles->m_role, 0.1f, FALSE); // CRDH_TESTS: Testers
+	(++p_line)->Create(0x3b9, &p_styles->m_name, 0.0f, FALSE); // CRD_DWAYNEB: Dwayne Buck
+	(++p_line)->Create(0x27c, &p_styles->m_name, 0.0f, FALSE); // CRD_MATM: Matthew Marriner
+	(++p_line)->Create(0x27e, &p_styles->m_name, 0.0f, FALSE); // CRD_MARKW: Mark Ward
+	(++p_line)->Create(0x383, &p_styles->m_name, 0.0f, FALSE); // CRD_KARLF: Karl Fentiman
+	(++p_line)->Create(0x384, &p_styles->m_name, 0.0f, FALSE); // CRD_KIERONC: Kieron Clarke
+	(++p_line)->Create(0x385, &p_styles->m_name, 0.0f, FALSE); // CRD_EDDIEH: Eddie Hayden
+	(++p_line)->Create(0x386, &p_styles->m_name, 0.0f, FALSE); // CRD_SALAMI: Daley Salami
+	(++p_line)->Create(0x387, &p_styles->m_name, 0.0f, FALSE); // CRD_ALEXS: Alex Shepherd
+	(++p_line)->Create(0x3b0, &p_styles->m_name, 0.0f, FALSE); // CRD_JONHUGH: Jon Hughes
+	(++p_line)->Create(0x3b1, &p_styles->m_name, 0.0f, FALSE); // CRD_MATHEWI: Matthew Ibbs
+	(++p_line)->Create(0x3b2, &p_styles->m_name, 0.0f, FALSE); // CRD_SEVANBA: Sevan Baghesian
+	(++p_line)->Create(0x3b3, &p_styles->m_name, 0.0f, FALSE); // CRD_HUGOHIR: Hugo Hirsh
+	(++p_line)->Create(0x3b4, &p_styles->m_name, 0.0f, FALSE); // CRD_WAYNEMA: Wayne Malcom Maddison
+	(++p_line)->Create(0x388, &p_styles->m_role, 0.1f, FALSE); // CRDH_TECHS: Technician
+	(++p_line)->Create(0x389, &p_styles->m_name, 0.0f, FALSE); // CRD_JAMESD: James Dobbs
+	(++p_line)->Create(0x3ab, &p_styles->m_name, 0.0f, FALSE); // CRD_JASONRE: Jason-Reast Jones
+	(++p_line)->Create(0x3ac, &p_styles->m_name, 0.0f, FALSE); // CRD_ALEXMUN: Alex Mundy
+	(++p_line)->Create(0x38a, &p_styles->m_role, 0.1f, FALSE); // CRDH_CODESP: Code Supervisor
+	(++p_line)->Create(0x38b, &p_styles->m_name, 0.0f, FALSE); // CRD_DESMOND: Desmond Gayle
+	(++p_line)->Create(0x38c, &p_styles->m_name, 0.0f, FALSE); // CRD_THANKS5: Thanks also to the rest of QA
+	(++p_line)->Create(0x38d, &p_styles->m_name, 0.0f, FALSE); // CRD_THANKS6: for their valuable input
+	(++p_line)->Create(0x38e, &p_styles->m_name, 0.0f, FALSE); // CRD_THANKS7 (empty)
+	return p_line;
+}
+
+// LEGO localisation. Retail inline code (inside the inventory entry at 0x0040c460).
+static CreditsLine* AddLegoLocalisationCredits(CreditsLine* p_line, const CreditsStyles* p_styles)
+{
+	(++p_line)->Create(0x268, &p_styles->m_title, 0.1f, FALSE); // CRDH_LOC: LEGO LOCALISATION
+	(++p_line)->Create(0x37e, &p_styles->m_role, 0.1f, FALSE); // CRDH_LOCMAN: Localisation Manager
+	(++p_line)->Create(0x280, &p_styles->m_name, 0.0f, FALSE); // CRD_ISABM: Isabelle Martin
+	(++p_line)->Create(0x37f, &p_styles->m_role, 0.1f, FALSE); // CRDH_LOCTM: Localisation Test Manager
+	(++p_line)->Create(0x341, &p_styles->m_name, 0.0f, FALSE); // CRD_NEILM: Neil McKenna
+	(++p_line)->Create(0x376, &p_styles->m_role, 0.1f, FALSE); // CRDH_LOCCO: Localisation Co-ordinator
+	(++p_line)->Create(0x281, &p_styles->m_name, 0.0f, FALSE); // CRD_GARYM: Garry Mullett
+	(++p_line)->Create(0x3b5, &p_styles->m_name, 0.0f, FALSE); // CRD_EMMASUS: Emma Susan Timms
+	(++p_line)->Create(0x342, &p_styles->m_role, 0.1f, FALSE); // CRDH_LOCTST: Localisation Testers
+	(++p_line)->Create(0x343, &p_styles->m_name, 0.0f, FALSE); // CRD_FRITZE: Fritz Ehlers
+	(++p_line)->Create(0x344, &p_styles->m_name, 0.0f, FALSE); // CRD_NOAMH: Noam Halby
+	(++p_line)->Create(0x345, &p_styles->m_name, 0.0f, FALSE); // CRD_PASCO: Pasquale Stacchiotti
+	(++p_line)->Create(0x346, &p_styles->m_name, 0.0f, FALSE); // CRD_HICHAM: Hicham Rakim
+	(++p_line)->Create(0x3a6, &p_styles->m_name, 0.0f, FALSE); // CRD_CONRADD: Conrad Dorado
+	return p_line;
+}
+
+// LEGO logistics. Retail inline code (inside the inventory entry at 0x0040c460).
+static CreditsLine* AddLegoLogisticsCredits(CreditsLine* p_line, const CreditsStyles* p_styles)
+{
+	(++p_line)->Create(0x269, &p_styles->m_title, 0.1f, FALSE); // CRDH_LOGICS: LEGO LOGISTICS
+	(++p_line)->Create(0x377, &p_styles->m_role, 0.1f, FALSE); // CRDH_HLOG: Head of Logistics
+	(++p_line)->Create(0x282, &p_styles->m_name, 0.0f, FALSE); // CRD_NICA: Nic Ashford
+	(++p_line)->Create(0x378, &p_styles->m_role, 0.1f, FALSE); // CRDH_LOGCTL: Logistics Controller
+	(++p_line)->Create(0x283, &p_styles->m_name, 0.0f, FALSE); // CRD_ROBBOY: Robert Boyle
+	return p_line;
+}
+
+// LEGO international marketing. Retail inline code (inside the inventory entry at 0x0040c460).
+static CreditsLine* AddLegoMarketingCredits(CreditsLine* p_line, const CreditsStyles* p_styles)
+{
+	(++p_line)->Create(0x26a, &p_styles->m_title, 0.1f, FALSE); // CRDH_INTMK: LEGO INTERNATIONAL MARKETING
+	(++p_line)->Create(0x379, &p_styles->m_role, 0.1f, FALSE); // CRDH_MARKM: Marketing Manager
+	(++p_line)->Create(0x284, &p_styles->m_name, 0.0f, FALSE); // CRD_SARAHR: Sarah Radford
+	(++p_line)->Create(0x37a, &p_styles->m_role, 0.1f, FALSE); // CRDH_PRODM1: Product Manager
+	(++p_line)->Create(0x285, &p_styles->m_name, 0.0f, FALSE); // CRD_MARTINW: Martin Williams
+	(++p_line)->Create(0x37b, &p_styles->m_role, 0.1f, FALSE); // CRDH_PRODM2: Production Manager
+	(++p_line)->Create(0x286, &p_styles->m_name, 0.0f, FALSE); // CRD_MARYJ: Mary Jane Brett
+	(++p_line)->Create(0x37c, &p_styles->m_role, 0.1f, FALSE); // CRDH_MARKRM: Market Research Manager
+	(++p_line)->Create(0x287, &p_styles->m_name, 0.0f, FALSE); // CRD_TIMP: Tim Price
+	(++p_line)->Create(0x3a0, &p_styles->m_role, 0.1f, FALSE); // CRDH_MARKAS: Marketing Assistant
+	(++p_line)->Create(0x3a1, &p_styles->m_name, 0.0f, FALSE); // CRD_NICOLA: Nicola Sunshine
+	return p_line;
+}
+
+// LEGO international sales. Retail inline code (inside the inventory entry at 0x0040c460).
+static CreditsLine* AddLegoSalesCredits(CreditsLine* p_line, const CreditsStyles* p_styles)
+{
+	(++p_line)->Create(0x26b, &p_styles->m_title, 0.1f, FALSE); // CRDH_INTSAL: LEGO INTERNATIONAL SALES
+	(++p_line)->Create(0x37d, &p_styles->m_role, 0.1f, FALSE); // CRDH_GLOSAL: Global Sales Director
+	(++p_line)->Create(0x291, &p_styles->m_name, 0.0f, FALSE); // CRD_LEAHK: Leah Kalboussi
+	(++p_line)->Create(0x3a4, &p_styles->m_role, 0.1f, FALSE); // CRDH_GLOBVP: Global VP of Lego Software
+	(++p_line)->Create(0x3a5, &p_styles->m_name, 0.0f, FALSE); // CRD_TOMSTON: Tom Stone
+	return p_line;
+}
+
+// Additional thanks. Retail inline code (inside the inventory entry at 0x0040c460).
+static CreditsLine* AddAdditionalThanksCredits(CreditsLine* p_line, const CreditsStyles* p_styles)
+{
+	(++p_line)->Create(0x26c, &p_styles->m_title, 0.1f, FALSE); // CRDH_ADDTHK: ADDITIONAL THANKS
+	(++p_line)->Create(0x28f, &p_styles->m_name, 0.0f, FALSE); // CRD_THANKS1: Special thanks go to all the children who
+	(++p_line)->Create(0x290, &p_styles->m_name, 0.0f, FALSE); // CRD_THANKS2: gave their valuable input throughout
+	(++p_line)->Create(0x339, &p_styles->m_name, 0.0f, FALSE); // CRD_THANKS3: the development of this title.
+	(++p_line)->Create(0x38f, &p_styles->m_name, 0.0f, FALSE); // CRD_THANKS4 (empty)
+	(++p_line)->Create(0x288, &p_styles->m_name, 0.0f, FALSE); // CRD_MARKP: Mark Parry
+	(++p_line)->Create(0x289, &p_styles->m_name, 0.0f, FALSE); // CRD_PETEL: Pete Long
+	(++p_line)->Create(0x28a, &p_styles->m_name, 0.0f, FALSE); // CRD_MATTR: Matt Ryder
+	(++p_line)->Create(0x28b, &p_styles->m_name, 0.0f, FALSE); // CRD_GRAEMEW: Graeme Wilson
+	(++p_line)->Create(0x28c, &p_styles->m_name, 0.0f, FALSE); // CRD_SOREN: Soren
+	(++p_line)->Create(0x28d, &p_styles->m_name, 0.0f, FALSE); // CRD_MORAT: Morat
+	(++p_line)->Create(0x28e, &p_styles->m_name, 0.0f, FALSE); // CRD_NICKC: Nick Clarke
+	(++p_line)->Create(0x33a, &p_styles->m_name, 0.0f, FALSE); // CRD_GILLIAN: Gillian Rourke
+	(++p_line)->Create(0x3a7, &p_styles->m_name, 0.0f, FALSE); // CRD_DAVIDMA: David Maltby
+	(++p_line)->Create(0x3a8, &p_styles->m_name, 0.0f, FALSE); // CRD_POCKETS: Pocket Studios
+	return p_line;
+}
+
+// Two empty lines, then the fictional-work disclaimer. Retail inline code (inside the inventory entry at 0x0040c460).
+static CreditsLine* AddDisclaimerCredits(CreditsLine* p_line, const CreditsStyles* p_styles)
+{
+	(++p_line)->Create(0x3c0, &p_styles->m_name, 0.0f, FALSE); // CRD_DISC4 (empty)
+	(++p_line)->Create(0x3c1, &p_styles->m_name, 0.0f, FALSE); // CRD_DISC5 (empty)
+	(++p_line)->Create(0x3bd, &p_styles->m_name, 0.0f, FALSE); // CRD_DISC1: This is a fictional work. Any similarity to an
+	(++p_line)->Create(0x3be, &p_styles->m_name, 0.0f, FALSE); // CRD_DISC2: actual person(s) or name(s), either real or imagined,
+	(++p_line)->Create(0x3bf, &p_styles->m_name, 0.0f, FALSE); // CRD_DISC3: is completely unintentional and coincidental.
+	return p_line;
+}
+
+// Builds the credits roll (PS2 name not mapped): 159 hidden text lines one
+// under the other, starting 0.55 below the top, and a scroll step that moves
+// the last line half a screen above its starting point in 120 seconds. The
+// race manager's state 12 then moves the whole roll one screen down, and the
+// game controller scrolls it up while the race is replayed. Called with the
+// roll in ECX.
+// STUB: LEGORACERS2 0x0040c460
+void __fastcall BuildCreditsRoll(void* p_credits, void*)
+{
+	RaceCreditsRoll* credits = (RaceCreditsRoll*) p_credits;
+	credits->m_visibleTop[0] = 0.0f;
+	credits->m_visibleTop[1] = 0.0f;
+	credits->m_visibleBottom[0] = 1.0f;
+	credits->m_visibleBottom[1] = 1.0f;
+	credits->m_start = 0.55f;
+	CreditsStyles styles;
+	InitializeCreditsStyles(&styles);
+
+	CreditsLine* line = AddAttentionToDetailCredits(credits->m_lines, &styles, credits->m_start);
+	line = AddKaboomCredits(line, &styles);
+	line = AddSiliconDreamsCredits(line, &styles);
+	line = AddLegoDevelopmentCredits(line, &styles);
+	line = AddLegoQaCredits(line, &styles);
+	line = AddLegoLocalisationCredits(line, &styles);
+	line = AddLegoLogisticsCredits(line, &styles);
+	line = AddLegoMarketingCredits(line, &styles);
+	line = AddLegoSalesCredits(line, &styles);
+	line = AddAdditionalThanksCredits(line, &styles);
+	line = AddDisclaimerCredits(line, &styles);
+
+	// Retail checks only after writing every line.
+	credits->m_count = (line + 1) - credits->m_lines;
+	if (credits->m_count > 180) {
+		ReportFatalError("Too Many Strings in credits.");
+	}
+	LegoFloat frameRate = (LegoFloat) (LegoS32) g_simulationFrameRate;
+	LegoFloat distance = credits->m_lines[credits->m_count - 1].GetBottom() + 0.5f;
+	credits->m_scrollStep = -(distance / (frameRate * 120.0f));
+}
+
+// Creates the line's text record for string p_string in p_style, hidden,
+// p_gap below the line before it (or below the style's position for the
+// first line) and shrunk to fit 0.9 of the screen width.
+// STUB: LEGORACERS2 0x0040e360
+void CreditsLine::Create(LegoS32 p_string, const CreditsTextStyle* p_style, LegoFloat p_gap, LegoBool32 p_first)
+{
+	LegoFloat position[2];
+	position[0] = p_style->m_position[0];
+	position[1] = p_style->m_position[1];
+	position[1] = (p_first == FALSE ? this[-1].GetBottom() : position[1]) + p_gap;
+	m_record = g_globalOverlayManager.AllocateRecord((const LegoU32*) p_style, p_string);
+	FitWidth();
+	m_record->InitializeTextByIndex(p_string, 9, 0.0f);
+	if (m_record != NULL) {
+		SetSelectionGridTextVisible(m_record, NULL, 0);
+		m_record->SetPosition(position, (LegoU32) -1);
+	}
+}
+
+// The bottom of the line's text (0 without a record).
+// STUB: LEGORACERS2 0x0040e430
+LegoFloat CreditsLine::GetBottom()
+{
+	if (m_record == NULL) {
+		return 0.0f;
+	}
+	return m_record->GetLineHeight() + m_record->m_positionY;
+}
+
+// Scales a line wider than 0.9 of the screen down to 0.9.
+// STUB: LEGORACERS2 0x0040e450
+void CreditsLine::FitWidth()
+{
+	if (m_record != NULL) {
+		LegoFloat width = m_record->m_measuredWidth;
+		if (width > 0.9f) {
+			m_record->SetScale(m_record->GetEffectiveScale() / width * 0.9f);
+		}
+	}
+}
 // Story mode, after the results: if the best player's average lap is faster
 // than the computer racers' average fastest lap the game gets 3% harder; if
 // slower than their average slowest lap, 3% easier.
@@ -863,7 +1265,7 @@ void RaceManager::EndRace(LegoU32 p_destroyTrack)
 	if (credits != NULL && credits->m_active != 0) {
 		LegoS32 line;
 		for (line = 0; line < credits->m_count; line++) {
-			credits->m_records[line]->Release();
+			credits->m_lines[line].m_record->Release();
 		}
 		credits->m_active = 0;
 		credits->m_count = 0;

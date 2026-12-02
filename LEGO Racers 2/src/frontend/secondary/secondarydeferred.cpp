@@ -17,20 +17,3 @@ static void FailDeferredSecondaryPath(const LegoChar* p_name)
 
 // StartSecondarySessionRace (0x0040e870) is in game/race/racemanager.cpp.
 
-// STUB: LEGORACERS2 0x00494de0
-void __fastcall SendSecondaryNetworkRestart(void*, void*)
-{
-	FailDeferredSecondaryPath("SendSecondaryNetworkRestart (original 00494de0)");
-}
-
-// STUB: LEGORACERS2 0x00494e20
-void __fastcall SendSecondaryNetworkNextRace(void*, void*)
-{
-	FailDeferredSecondaryPath("SendSecondaryNetworkNextRace (original 00494e20)");
-}
-
-// STUB: LEGORACERS2 0x00494e60
-void __fastcall SendSecondaryNetworkContinue(void*, void*)
-{
-	FailDeferredSecondaryPath("SendSecondaryNetworkContinue (original 00494e60)");
-}
