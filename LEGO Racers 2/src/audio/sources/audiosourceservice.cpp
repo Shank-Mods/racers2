@@ -188,6 +188,15 @@ LegoU32 __fastcall IsAudioSourcePlaying(AudioService* p_service, void*, LegoU32 
 	return status & DSBSTATUS_PLAYING;
 }
 
+// STUB: LEGORACERS2 0x004b0300
+void __fastcall ReleaseAudioSources(AudioService* p_service, void*)
+{
+	AudioSourceRecord* source = p_service->m_sources;
+	for (LegoS32 i = 512; i != 0; --i, ++source) {
+		ReleaseAudioSourceRecordResources(source, NULL);
+	}
+}
+
 // FUNCTION: LEGORACERS2 0x004b0320
 AudioSourceRecord* __fastcall FindAvailableAudioSourceRecord(AudioService* p_service, void*)
 {

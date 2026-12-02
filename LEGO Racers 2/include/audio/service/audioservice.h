@@ -90,7 +90,7 @@ struct AudioSourceRecord {
 
 struct AudioChannelRecord {
 	LegoU32 m_referenceCount;  // 0x00
-	LegoChar m_fileName[0x80]; // 0x04, canonical uppercase .AIF path
+	LegoChar m_fileName[0x80]; // 0x04, canonical lowercase .aif path
 	LegoU32 m_unk0x84;
 	LegoU32 m_unk0x88;
 	void* m_cachedBuffer;                 // 0x8c, source audio data owned through the heap
@@ -276,6 +276,7 @@ public:
 	void SetListenerField0x30(LegoU32 p_listenerId, LegoU32 p_value);
 	void SetListenerGains(LegoU32 p_listenerId, LegoFloat p_gainA, LegoFloat p_gainB);
 	void PlayCdTrack(LegoS32 p_track);
+	void StopCdTrack();
 
 	const AudioServiceDispatch* m_vtable; // 0x00; construction and operational dispatch tables
 	LegoU32 m_unk0x04;                    // 0x04
@@ -335,6 +336,15 @@ AudioSourceRecord* __fastcall ConstructAudioSourceRecord(AudioSourceRecord* p_re
 void __fastcall InitializeAudioSourceRecordFields(AudioSourceRecord* p_record, void* p_edx);
 void __fastcall ReleaseAudioSourceRecordResources(AudioSourceRecord* p_record, void* p_edx);
 void __fastcall DestroyAudioChannelRecordResources(AudioChannelRecord* p_record, void* p_edx);
+void __fastcall DestroyAudioChannels(AudioService* p_service, void* p_edx);
+void __fastcall ReleaseAudioSources(AudioService* p_service, void* p_edx);
+void __fastcall DisposeAudioSourceRecord(AudioSourceRecord* p_record, void* p_edx);
+AudioService* __fastcall DeleteAudioService(AudioService* p_service, void* p_edx, LegoU32 p_flags);
+void __fastcall DestructAudioService(AudioService* p_service, void* p_edx);
+void __fastcall StopAndReleaseAudioMusic(AudioService* p_service, void* p_edx);
+void __fastcall StartDigitalMusicTrack(AudioService* p_service, void* p_edx, LegoS32 p_track);
+void __fastcall StopDigitalMusic(AudioService* p_service, void* p_edx);
+void __fastcall ReleaseDigitalMusic(AudioService* p_service, void* p_edx);
 AudioChannelRecord* __fastcall ConstructAudioChannelRecord(AudioChannelRecord* p_record, void* p_edx);
 AudioDeviceRecord* __fastcall ConstructAudioDeviceRecord(AudioDeviceRecord* p_record, void* p_edx);
 void __fastcall InitializeAudioDeviceRecord(AudioDeviceRecord* p_record, void* p_edx);

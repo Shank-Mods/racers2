@@ -1,5 +1,5 @@
 table,offset,original,symbol
-service,00,004af410,DeleteOperationalAudioService
+service,00,004af410,DeleteAudioService
 service,04,004b1020,ShutdownOperationalAudioService
 service,08,004b13d0,GetAudioServiceShutdownStatus
 service,0c,004b1150,RestartOperationalAudioService
@@ -23,7 +23,7 @@ service,50,004ef550,NoAudioServiceOneWord
 service,54,00403930,NoAudioServiceOneWord
 service,58,004ef360,SetDigitalAudioPath
 service,5c,004eec50,PlayAudioCdTrack
-service,60,004eed90,NoAudioServiceAction
+service,60,004eed90,StopAudioCdTrack
 service,64,004ef2a0,SetCdPlayerMode
 service,68,004eedf0,SetMixerVolume
 service,6c,004ef060,GetMixerVolume

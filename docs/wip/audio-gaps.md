@@ -23,10 +23,21 @@ Drafted from the retail disassembly; compile-checked only, not run.
 - Provider destructors `0x004ef970`/`0x004ef990` (3D) and
   `0x004f0510`/`0x004f0530` (stereo) replace inline copies in the tables.
 
-## Found, not yet done
-
-- **Digital music is silent.** `StartControllerMusic` always selects the
-  digital path (`game data\music\<world>.<track>`, MS-ADPCM WAV files), but
-  `PlayCdTrack` returned early on it and `StopCdTrack` (`0x004eed90`) was a
-  no-op. The streaming controller is never created (`0x004ef3b0`,
-  `0x004f13e0`, thread `0x004f1320`/`0x004f1340`, file open `0x004f14e0`).
+- **Digital music was silent.** `StartControllerMusic` always selects the
+  digital path (`game data\music\<world>.<track>`, MS-ADPCM WAV files on the
+  disc), but `PlayCdTrack` returned early on it, `StopCdTrack` (`0x004eed90`)
+  was a no-op and the streaming controller was never created. Drafted:
+  `StartDigitalMusicTrack` `0x004ef3b0`, `StopDigitalMusic` `0x004ef520`,
+  `ReleaseDigitalMusic` `0x004ef5c0`, `StopAndReleaseAudioMusic` `0x004eec30`,
+  `AudioService::StopCdTrack` `0x004eed90`, and the controller's constructor
+  `0x004f13e0`, worker thread `0x004f1320`/`0x004f1340`, `Shutdown`
+  `0x004f1470`, `OpenWaveFile` `0x004f14e0`, `CloseWaveFile` `0x004f1800`,
+  `Reopen` `0x004f1d10`. `0x004f1310` (static initialiser storing 2*pi to
+  `0x006e4808`, never read) is left out.
+- AudioService destructor: the table's slot 0 only called `Shutdown`; now
+  `DeleteAudioService` `0x004af410` / `DestructAudioService` `0x004af430` as
+  retail (release sources `0x004b0300`, channels `0x004b07e0`, music, backend).
+- Audio channel helpers `0x004b0800` (find by name), `0x004b0870` (find
+  free), `0x004b09b0` (build ".aif" name). Retail **lowercases** the name
+  (`_strlwr`); the rebuild uppercased it. A failed load now frees the
+  channel as retail does.

@@ -1,5 +1,6 @@
 #include "audio/music/audiomusiccontroller.h"
 
+#include "audio/streaming/audiocommentary.h"
 #include "decomp.h"
 
 #include <string.h>
@@ -24,6 +25,229 @@ static LegoS32 ClampAdpcmSample(LegoS32 p_sample)
 		return -32768;
 	}
 	return p_sample;
+}
+
+// Streaming thread: refills the next chunk of the looping buffer each time
+// DirectSound signals a notification position, until WM_QUIT is posted.
+// STUB: LEGORACERS2 0x004f1340
+static DWORD __stdcall RunDigitalMusicWorker(DigitalMusicController* p_controller, void*)
+{
+	LegoU32 quit = FALSE;
+	do {
+		DWORD wait = MsgWaitForMultipleObjects(1, &p_controller->m_workerEvent, FALSE, INFINITE, QS_ALLINPUT);
+		if (wait == WAIT_OBJECT_0) {
+			if (p_controller->m_playing == 1) {
+				p_controller->UpdatePlaybackBuffer(2);
+			}
+		}
+		else if (wait == WAIT_OBJECT_0 + 1) {
+			MSG message;
+			while (PeekMessageA(&message, NULL, 0, 0, PM_REMOVE)) {
+				if (message.message == WM_QUIT) {
+					quit = TRUE;
+				}
+			}
+		}
+	} while (!quit);
+	return 0;
+}
+
+// STUB: LEGORACERS2 0x004f1320
+static DWORD WINAPI DigitalMusicThreadProc(LPVOID p_parameter)
+{
+	if (p_parameter == NULL) {
+		return 0;
+	}
+	return RunDigitalMusicWorker((DigitalMusicController*) p_parameter, p_parameter);
+}
+
+// STUB: LEGORACERS2 0x004f13e0
+DigitalMusicController::DigitalMusicController(const LegoChar* p_path, LegoU32 p_loop, IDirectSound8* p_device)
+{
+	m_file = INVALID_HANDLE_VALUE;
+	m_unk0x04 = NULL;
+	m_streamHeader = NULL;
+	m_formatExtensionSize = 0;
+	m_formatExtensionData = NULL;
+	m_device = NULL;
+	m_playbackBuffer = NULL;
+	m_workerEvent = NULL;
+	m_workerThread = NULL;
+	m_workerState = 1; // keeps the worker out until OpenWaveFile finishes
+	m_workerEvent = CreateEventA(NULL, FALSE, FALSE, NULL);
+	m_workerThread = CreateThread(NULL, 0, DigitalMusicThreadProc, this, 0, &m_workerThreadId);
+	SetThreadPriority(m_workerThread, THREAD_PRIORITY_HIGHEST);
+	OpenWaveFile(p_path, p_loop, p_device);
+}
+
+// STUB: LEGORACERS2 0x004f1470
+void DigitalMusicController::Shutdown()
+{
+	CloseWaveFile();
+	if (m_workerThread != NULL) {
+		PostThreadMessageA(m_workerThreadId, WM_QUIT, 0, 0);
+		WaitForSingleObject(m_workerThread, INFINITE);
+		CloseHandle(m_workerThread);
+		m_workerThread = NULL;
+	}
+	if (m_workerEvent != NULL) {
+		CloseHandle(m_workerEvent);
+		m_workerEvent = NULL;
+	}
+}
+
+// Reads the RIFF/WAVE header of an MS-ADPCM file up to its data chunk,
+// allocates the decode buffers and creates the looping output buffer.
+// STUB: LEGORACERS2 0x004f14e0
+LegoU32 DigitalMusicController::OpenWaveFile(const LegoChar* p_path, LegoU32 p_loop, IDirectSound8* p_device)
+{
+	LegoU32 found = 0; // bit 0: `fmt `, bit 1: `data`
+	m_file = CreateFileA(
+		p_path,
+		GENERIC_READ,
+		0,
+		NULL,
+		OPEN_EXISTING,
+		FILE_ATTRIBUTE_NORMAL | FILE_FLAG_SEQUENTIAL_SCAN,
+		NULL
+	);
+	if (m_file == INVALID_HANDLE_VALUE) {
+		return 0;
+	}
+
+	m_filePosition = 0;
+	LegoU32 tag;
+	LegoU32 riffSize;
+	LegoU32 chunkSize;
+	ReadFileBytes(&tag, 4);
+	if (tag != 0x46464952) { // "RIFF"
+		return 0;
+	}
+	ReadFileBytes(&riffSize, 4);
+	ReadFileBytes(&tag, 4);
+	if (tag != 0x45564157) { // "WAVE"
+		return 0;
+	}
+
+	if (ReadFileBytes(&tag, 4)) {
+		do {
+			if (tag == 0x20746d66) { // "fmt "
+				ReadFileBytes(&chunkSize, 4);
+				if (chunkSize > 0xe) {
+					ClearAudioBytes(&m_waveFormat, 0x34);
+					if (chunkSize < 0x34) {
+						ReadFileBytes(&m_waveFormat, chunkSize);
+						m_formatExtensionSize = 0;
+					}
+					else {
+						ReadFileBytes(&m_waveFormat, 0x34);
+						m_formatExtensionSize = chunkSize - 0x34;
+					}
+					if ((LegoS32) m_formatExtensionSize > 0) {
+						m_formatExtensionData = GlobalAlloc(GMEM_FIXED, m_formatExtensionSize);
+						if (m_formatExtensionData == NULL) {
+							m_formatExtensionSize = 0;
+							SkipFileBytes(0); // retail skips nothing here
+						}
+						else {
+							ReadFileBytes(m_formatExtensionData, m_formatExtensionSize);
+						}
+					}
+					// Only 4-bit mono or stereo ADPCM is supported.
+					if (m_waveFormat.wBitsPerSample != 4 || m_waveFormat.nChannels < 1 || m_waveFormat.nChannels > 2) {
+						return 0;
+					}
+					if (m_coefficientCount > 7) {
+						m_coefficientCount = 7;
+					}
+				}
+				else if (chunkSize == 0xe) {
+					ReadFileBytes(&m_waveFormat, 0xe);
+					m_formatExtensionSize = 0;
+					m_waveFormat.wBitsPerSample = 0;
+					m_waveFormat.cbSize = 0;
+				}
+				else {
+					SkipFileBytes(chunkSize);
+				}
+				found |= 1;
+			}
+			else if (tag == 0x61746164) { // "data"
+				ReadFileBytes(&m_waveDataBytes, 4);
+				if (m_waveFormat.wFormatTag == 2 /* WAVE_FORMAT_ADPCM */ && (LegoS32) m_waveDataBytes % 2 != 0) {
+					m_waveDataBytes++;
+				}
+				m_fileDataOffset = m_filePosition;
+				found |= 2;
+				if (found == 3) {
+					break;
+				}
+				SkipFileBytes(m_waveDataBytes);
+			}
+			else if (tag == 0x74636166) { // "fact"
+				ReadFileBytes(&chunkSize, 4);
+				if (chunkSize == 4) {
+					ReadFileBytes(&m_factSampleCount, chunkSize);
+				}
+				else {
+					SkipFileBytes(chunkSize);
+				}
+			}
+			// Retail does not skip the body of other chunks.
+		} while (found != 3 && ReadFileBytes(&tag, 4));
+	}
+
+	LegoU32 blockAlign = m_waveFormat.nBlockAlign;
+	LegoU32 samplesPerBlock = m_samplesPerBlock;
+	m_blockHeaderBytes = blockAlign - samplesPerBlock;
+	m_samplesPerBlockTwice = samplesPerBlock * 2;
+	LegoU32 headerBytes = blockAlign + samplesPerBlock * 4 + 0x1c;
+	m_streamHeader = (DigitalMusicPcmRing*) GlobalAlloc(GMEM_FIXED, headerBytes);
+	if (m_streamHeader == NULL) {
+		return 0;
+	}
+	ClearAudioBytes(m_streamHeader, headerBytes);
+	ResetFileAndStreamState();
+	// The compressed block and the decoded samples follow the ring header.
+	m_streamHeader->m_adpcmBlock = (LegoU8*) (m_streamHeader + 1);
+	m_streamHeader->m_pcmSamples = (LegoS16*) ((LegoU8*) (m_streamHeader + 1) + m_waveFormat.nBlockAlign);
+
+	LegoS32 dataBytes = (LegoS32) m_waveDataBytes;
+	m_dataBlockCount = dataBytes / (LegoS32) m_waveFormat.nBlockAlign;
+	if (dataBytes % (LegoS32) m_waveFormat.nBlockAlign != 0) {
+		m_dataBlockCount++;
+	}
+	m_decodedSampleLimit = (dataBytes - m_dataBlockCount * m_blockHeaderBytes) * 2;
+	m_wasPlaying = 0;
+	m_playing = 0;
+	RestoreDigitalMusicOutput(this, NULL, p_device, 0x5622, 1);
+	m_loopEnabled = p_loop;
+	m_workerState = 0;
+	m_pendingChunkCount = 0;
+	return 1;
+}
+
+// STUB: LEGORACERS2 0x004f1800
+LegoU32 DigitalMusicController::CloseWaveFile()
+{
+	StopAndReleasePlaybackBuffer();
+	if (m_streamHeader != NULL) {
+		GlobalFree(m_streamHeader);
+		m_streamHeader = NULL;
+	}
+	if (m_formatExtensionData != NULL) {
+		GlobalFree(m_formatExtensionData);
+		m_formatExtensionData = NULL;
+	}
+	if (m_unk0x04 != NULL) {
+		CloseHandle(m_unk0x04);
+		m_unk0x04 = NULL;
+	}
+	if (m_file != INVALID_HANDLE_VALUE) {
+		CloseHandle(m_file);
+		m_file = INVALID_HANDLE_VALUE;
+	}
+	return 1;
 }
 
 // STUB: LEGORACERS2 0x004f1860
@@ -195,6 +419,14 @@ void DigitalMusicController::StopAndReleasePlaybackBuffer()
 		m_playbackBuffer->Release();
 		m_playbackBuffer = NULL;
 	}
+}
+
+// Switches to another file, keeping the loop flag and the device.
+// STUB: LEGORACERS2 0x004f1d10
+void DigitalMusicController::Reopen(const LegoChar* p_path)
+{
+	CloseWaveFile();
+	OpenWaveFile(p_path, m_loopEnabled, m_device);
 }
 
 // STUB: LEGORACERS2 0x004f1d70

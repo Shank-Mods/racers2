@@ -29,13 +29,9 @@ static AudioService* __fastcall DeleteBaseAudioService(AudioService* p_service, 
 	return p_service;
 }
 
-static AudioService* __fastcall DeleteOperationalAudioService(AudioService* p_service, void*, LegoU32 p_delete)
+static void __fastcall StopAudioCdTrack(AudioService* p_service, void*)
 {
-	p_service->Shutdown();
-	if ((p_delete & 1) != 0) {
-		FreeHeapMemory(p_service);
-	}
-	return p_service;
+	p_service->StopCdTrack();
 }
 
 static void __fastcall NoAudioServiceAction(AudioService*, void*)
@@ -208,7 +204,7 @@ static void __fastcall SetCdPlayerMode(AudioService* p_service, void*, LegoU32 p
 // Retail table 0x005359f4; every slot is checked by tools/check_audio_dispatch.py.
 // ABI bridges and original method bodies are measured separately.
 const AudioServiceDispatch g_audioServiceOperationalDispatch = {
-	DeleteOperationalAudioService,
+	DeleteAudioService,
 	ShutdownOperationalAudioService,
 	GetAudioServiceShutdownStatus,
 	RestartOperationalAudioService,
@@ -232,7 +228,7 @@ const AudioServiceDispatch g_audioServiceOperationalDispatch = {
 	NoAudioServiceOneWord,
 	SetDigitalAudioPath,
 	PlayAudioCdTrack,
-	NoAudioServiceAction,
+	StopAudioCdTrack,
 	SetCdPlayerMode,
 	SetMixerVolume,
 	GetMixerVolume,
