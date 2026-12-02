@@ -3,7 +3,7 @@
 #include "render/core/renderer.h"
 #include "render/resources/rendererresourcecallbacks.h"
 
-// STUB: LEGORACERS2 0x0045f610
+// FUNCTION: LEGORACERS2 0x0045f610
 void RegisterGameControllerCallbacks()
 {
 	DecompThiscallFunctionVoid(&RegisterResourceCallback, g_displayRenderer, "CRYSTL", (RendererAuxiliaryResourceCallback) &CrystalMaterialResourceCallback);

@@ -1094,7 +1094,7 @@ CarShellManager::CarShellManager()
 	m_radius = 0.0f;
 }
 
-// STUB: LEGORACERS2 0x004451e0
+// FUNCTION: LEGORACERS2 0x004451e0
 CarShellManager::~CarShellManager()
 {
 	if (!IsShellEmpty(this)) {
@@ -1103,7 +1103,7 @@ CarShellManager::~CarShellManager()
 }
 
 // PS2 CarShellManager::ShutDownObject's check.
-// STUB: LEGORACERS2 0x00445210
+// FUNCTION: LEGORACERS2 0x00445210
 void CarShellManager::CheckInitialised()
 {
 	if (IsShellEmpty(this)) {

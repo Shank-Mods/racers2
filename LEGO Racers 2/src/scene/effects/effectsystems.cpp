@@ -405,7 +405,7 @@ void __fastcall EffectSmokeInitialize(void* p_object, void*)
 	((EffectSmoke*) p_object)->Initialize();
 }
 
-// STUB: LEGORACERS2 0x00470110
+// FUNCTION: LEGORACERS2 0x00470110
 void EffectSmoke::Initialize()
 {
 	m_texture = g_displayRenderer
