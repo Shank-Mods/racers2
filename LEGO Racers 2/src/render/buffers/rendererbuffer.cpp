@@ -1,3 +1,4 @@
+#include "memory/memoryblock.h"
 #include "render/buffers/rendererbuffer.h"
 
 #include "memory/memoryheap.h"
@@ -24,8 +25,8 @@ void RendererLookupTableState::Initialize(
 	m_bucketTails = (Entry**) GetMemoryHeap()->Allocate(bucketArrayBytes, "Render group cache order table");
 	m_bucketHeads = (Entry**) GetMemoryHeap()->Allocate(bucketArrayBytes, "Render group cache lookup table");
 
-	memset(m_bucketTails, 0, bucketArrayBytes);
-	memset(m_bucketHeads, 0, bucketArrayBytes);
+	FillMemoryBlock(m_bucketTails, 0, bucketArrayBytes);
+	FillMemoryBlock(m_bucketHeads, 0, bucketArrayBytes);
 
 	m_itemCount = 1;
 	Clear();
@@ -43,7 +44,7 @@ void RendererLookupTableState::ReleaseStorage()
 void RendererLookupTableState::Clear()
 {
 	if (m_itemCount > 0) {
-		memset(m_bucketHeads, 0, m_bucketCount * sizeof(LegoU32));
+		FillMemoryBlock(m_bucketHeads, 0, m_bucketCount * sizeof(LegoU32));
 		m_itemCount = 0;
 		m_bucketTailCount = 0;
 		*m_bucketTails = 0;

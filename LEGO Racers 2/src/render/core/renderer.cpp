@@ -1,3 +1,4 @@
+#include "memory/memoryblock.h"
 #include "render/core/renderer.h"
 
 #include <string.h>
@@ -22,8 +23,8 @@ LegoBool32 DisplayRenderer::EnumerateSupportedAdapters()
 		D3DADAPTER_IDENTIFIER8 identifier;
 		RendererAdapterRecord* record;
 
-		memset(&caps, 0, sizeof(caps));
-		memset(&identifier, 0, sizeof(identifier));
+		FillMemoryBlock(&caps, 0, sizeof(caps));
+		FillMemoryBlock(&identifier, 0, sizeof(identifier));
 
 		g_lastDirect3DResult = m_direct3D->GetDeviceCaps(adapterIndex, D3DDEVTYPE_HAL, &caps);
 		if (g_lastDirect3DResult != D3D_OK) {
@@ -50,7 +51,7 @@ LegoBool32 DisplayRenderer::EnumerateSupportedAdapters()
 		record->m_adapterIndex = adapterIndex;
 		strcpy(record->m_driverName, identifier.Driver);
 		strcpy(record->m_description, identifier.Description);
-		memcpy(&record->m_caps, &caps, sizeof(caps));
+		CopyMemoryBlock(&record->m_caps, &caps, sizeof(caps));
 		m_adapterCount++;
 	}
 
@@ -92,7 +93,7 @@ void DisplayRenderer::GetSelectedAdapterMode(
 )
 {
 	D3DDISPLAYMODE mode;
-	memset(&mode, 0, sizeof(mode));
+	FillMemoryBlock(&mode, 0, sizeof(mode));
 	m_direct3D->EnumAdapterModes(m_selectedAdapter->m_adapterIndex, p_modeIndex, &mode);
 	*p_width = mode.Width;
 	*p_height = mode.Height;
@@ -123,7 +124,7 @@ LegoBool32 DisplayRenderer::FindBestDisplayMode(
 		D3DDISPLAYMODE mode;
 		LegoU32 score;
 
-		memset(&mode, 0, sizeof(mode));
+		FillMemoryBlock(&mode, 0, sizeof(mode));
 		m_direct3D->EnumAdapterModes(m_selectedAdapter->m_adapterIndex, modeIndex, &mode);
 		if (GetDisplayFormatBitDepth(mode.Format) != *p_bitDepth || (LegoS32) mode.Width > (LegoS32) *p_width ||
 			(LegoS32) mode.Height > (LegoS32) *p_height ||

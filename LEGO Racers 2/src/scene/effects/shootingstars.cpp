@@ -4,6 +4,7 @@
 #include "game/state/gamerandom.h"
 #include "math/quaternion.h"
 #include "math/vector3.h"
+#include "memory/memoryblock.h"
 #include "memory/memoryheap.h"
 #include "physics/timing/simulationtiming.h"
 #include "render/buffers/rendererbuffer.h"
@@ -259,7 +260,7 @@ void __fastcall InitializeShootingStars(GameObject* p_object, void*)
 			*output++ = (LegoU16) (base + 2);
 			base += 4;
 		}
-		memcpy(indices->m_writtenEnd, scratch, bytes);
+		CopyMemoryBlock(indices->m_writtenEnd, scratch, bytes);
 		indices->m_writtenEnd += bytes;
 		GetMemoryHeap()->Free(scratch);
 		DecompThiscallVoid(&indexDispatch->m_unlock, indices, 1, 1);

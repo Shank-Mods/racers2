@@ -1,5 +1,6 @@
 #include "math/quaternion.h"
 #include "math/vector3.h"
+#include "memory/memoryblock.h"
 #include "render/core/renderer.h"
 
 #include <math.h>
@@ -64,7 +65,7 @@ void DisplayRenderer::SetProjectionFromViewport(const D3DVIEWPORT8* p_viewport)
 	m_viewportRight = m_viewportWidth + m_viewportX;
 	m_viewportBottom = m_viewportHeight + m_viewportY;
 
-	memset(&m_viewportTransform, 0, sizeof(m_viewportTransform));
+	FillMemoryBlock(&m_viewportTransform, 0, sizeof(m_viewportTransform));
 	m_viewportTransform.m[0][0] = m_viewportHalfWidth;
 	m_viewportTransform.m[1][1] = -m_viewportHalfHeight;
 	m_viewportTransform.m[2][2] = 1.0f;

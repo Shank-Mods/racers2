@@ -1,6 +1,7 @@
 #include "core/application/application.h"
 #include "core/application/commandline.h"
 #include "core/runtime/startup.h"
+#include "memory/memoryblock.h"
 #include "memory/memoryheap.h"
 #include "platform/system/platformfpu.h"
 #include "platform/window/nativewindow.h"
@@ -87,7 +88,7 @@ LegoBool32 DisplayRenderer::Initialize()
 	MEMORYSTATUS memoryStatus;
 
 	m_requestedAdapterIndex = -1;
-	memset(&memoryStatus, 0, sizeof(memoryStatus));
+	FillMemoryBlock(&memoryStatus, 0, sizeof(memoryStatus));
 	memoryStatus.dwLength = sizeof(memoryStatus);
 	GlobalMemoryStatus(&memoryStatus);
 	m_totalPhysicalMemory = memoryStatus.dwTotalPhys;
@@ -165,7 +166,7 @@ LegoBool32 DisplayRenderer::Initialize()
 
 	if (windowed == 1) {
 		D3DDISPLAYMODE desktopMode;
-		memset(&desktopMode, 0, sizeof(desktopMode));
+		FillMemoryBlock(&desktopMode, 0, sizeof(desktopMode));
 		m_direct3D->GetAdapterDisplayMode(m_selectedAdapter->m_adapterIndex, &desktopMode);
 		requestedWidth = desktopMode.Width;
 		requestedHeight = desktopMode.Height;
@@ -227,7 +228,7 @@ LegoBool32 DisplayRenderer::Initialize()
 		m_deviceBehaviorFlags |= 4;
 	}
 
-	memset(&m_presentationParameters, 0, sizeof(m_presentationParameters));
+	FillMemoryBlock(&m_presentationParameters, 0, sizeof(m_presentationParameters));
 	m_presentationParameters.Windowed = windowed;
 	m_presentationParameters.EnableAutoDepthStencil = TRUE;
 	m_presentationParameters.SwapEffect = D3DSWAPEFFECT_DISCARD;
@@ -320,7 +321,7 @@ LegoBool32 DisplayRenderer::Initialize()
 	}
 
 	m_deviceMemory = m_device->GetAvailableTextureMem();
-	memset(&m_defaultWorldTransform, 0, sizeof(m_defaultWorldTransform));
+	FillMemoryBlock(&m_defaultWorldTransform, 0, sizeof(m_defaultWorldTransform));
 	m_defaultWorldTransform.m[0][0] = 1.0f;
 	m_defaultWorldTransform.m[1][1] = 1.0f;
 	m_defaultWorldTransform.m[2][2] = 1.0f;
@@ -352,7 +353,7 @@ LegoBool32 DisplayRenderer::Initialize()
 	InitializeRendererTexture(this, textureId);
 
 	undefined bitmapStorage[sizeof(BitmapImage)];
-	memset(bitmapStorage, 0, sizeof(bitmapStorage));
+	FillMemoryBlock(bitmapStorage, 0, sizeof(bitmapStorage));
 	BitmapImage* bitmapImage = (BitmapImage*) bitmapStorage;
 	bitmapImage->m_width = 4;
 	bitmapImage->m_height = 4;
@@ -438,7 +439,7 @@ LegoBool32 DisplayRenderer::Initialize()
 	m_drawDefaults.m_unk0x00 |= 0x10;
 
 	RendererDrawPacket packet;
-	memset(&packet, 0, sizeof(packet));
+	FillMemoryBlock(&packet, 0, sizeof(packet));
 	RendererDefaultRecord* defaults = (RendererDefaultRecord*) packet.m_defaults;
 	defaults->m_unk0x00 = 1;
 	defaults->m_unk0x04 = 1;

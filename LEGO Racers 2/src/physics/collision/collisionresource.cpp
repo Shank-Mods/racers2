@@ -1,3 +1,4 @@
+#include "memory/memoryblock.h"
 #include "physics/collision/collisionresource.h"
 
 #include "memory/memoryheap.h"
@@ -83,15 +84,15 @@ LegoU8* CollisionResourceChildren::Serialize(LegoU8* p_cursor, LegoU32* p_size, 
 		return p_cursor;
 	}
 	LegoU32 bytes = m_transformCount * 0x30;
-	memcpy(p_cursor, m_transformRecords, bytes);
+	CopyMemoryBlock(p_cursor, m_transformRecords, bytes);
 	p_cursor += bytes;
 	*p_size += bytes;
 	bytes = m_transformCount * 4;
-	memcpy(p_cursor, m_indices, bytes);
+	CopyMemoryBlock(p_cursor, m_indices, bytes);
 	*p_size += bytes;
 	p_cursor += bytes;
 	bytes = m_childCount * 4;
-	memcpy(p_cursor, m_children, bytes);
+	CopyMemoryBlock(p_cursor, m_children, bytes);
 	*p_size += bytes;
 	p_cursor += bytes;
 	for (LegoS32 index = 0; index < m_childCount; index++) {
@@ -208,7 +209,7 @@ LegoU8* CollisionTriangleMesh::Relocate(LegoU8* p_cursor)
 LegoU8* CollisionResource::Serialize(CollisionResource* p_target, LegoU32* p_size, LegoU32 p_limit)
 {
 	*p_size = 0;
-	memcpy(p_target, this, sizeof(CollisionResource));
+	CopyMemoryBlock(p_target, this, sizeof(CollisionResource));
 	p_target->m_runtimeState = 0;
 	*p_size += sizeof(CollisionResource);
 	LegoU8* cursor = m_geometry.Serialize((LegoU8*) p_target + sizeof(CollisionResource), p_size, p_limit);
@@ -219,21 +220,21 @@ LegoU8* CollisionResource::Serialize(CollisionResource* p_target, LegoU32* p_siz
 LegoU8* CollisionGeometryStorage::Serialize(LegoU8* p_cursor, LegoU32* p_size, LegoU32 p_limit)
 {
 	if (m_compound != NULL) {
-		memcpy(p_cursor, m_compound, sizeof(CollisionCompoundTriangles));
+		CopyMemoryBlock(p_cursor, m_compound, sizeof(CollisionCompoundTriangles));
 		p_cursor += sizeof(CollisionCompoundTriangles);
 		*p_size += sizeof(CollisionCompoundTriangles);
 	}
 	if (m_simple != NULL) {
-		memcpy(p_cursor, m_simple, sizeof(CollisionSimpleTriangles));
+		CopyMemoryBlock(p_cursor, m_simple, sizeof(CollisionSimpleTriangles));
 		p_cursor += sizeof(CollisionSimpleTriangles);
 		*p_size += sizeof(CollisionSimpleTriangles);
 	}
 	LegoU32 bytes = m_sphereCount * sizeof(CollisionSphereRecord);
-	memcpy(p_cursor, m_spheres, bytes);
+	CopyMemoryBlock(p_cursor, m_spheres, bytes);
 	*p_size += bytes;
 	p_cursor += bytes;
 	bytes = m_boxCount * sizeof(CollisionBoxRecord);
-	memcpy(p_cursor, m_boxes, bytes);
+	CopyMemoryBlock(p_cursor, m_boxes, bytes);
 	*p_size += bytes;
 	p_cursor += bytes;
 	if (m_compound != NULL) {
@@ -249,7 +250,7 @@ LegoU8* CollisionGeometryStorage::Serialize(LegoU8* p_cursor, LegoU32* p_size, L
 LegoU8* CollisionCompoundTriangles::Serialize(LegoU8* p_cursor, LegoU32* p_size, LegoU32 p_limit)
 {
 	LegoU32 bytes = m_indexCount * 2;
-	memcpy(p_cursor, m_indices, bytes);
+	CopyMemoryBlock(p_cursor, m_indices, bytes);
 	*p_size += bytes;
 	return m_mesh.Serialize(p_cursor + bytes, p_size, p_limit);
 }
@@ -265,11 +266,11 @@ LegoU8* CollisionSimpleTriangles::Relocate(LegoU8* p_cursor)
 LegoU8* CollisionTriangleMesh::Serialize(LegoU8* p_cursor, LegoU32* p_size, LegoU32)
 {
 	LegoU32 bytes = m_triangleCount * sizeof(CollisionTriangleRecord);
-	memcpy(p_cursor, m_triangles, bytes);
+	CopyMemoryBlock(p_cursor, m_triangles, bytes);
 	p_cursor += bytes;
 	*p_size += bytes;
 	bytes = m_vertexCount * 0x18;
-	memcpy(p_cursor, m_vertices, bytes);
+	CopyMemoryBlock(p_cursor, m_vertices, bytes);
 	*p_size += bytes;
 	return p_cursor + bytes;
 }

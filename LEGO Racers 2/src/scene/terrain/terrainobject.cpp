@@ -9,6 +9,7 @@
 #include "math/matrix3.h"
 #include "math/quaternion.h"
 #include "math/vector3.h"
+#include "memory/memoryblock.h"
 #include "memory/memoryheap.h"
 #include "physics/collision/collisionproxy.h"
 #include "physics/collision/collisionresource.h"
@@ -782,7 +783,7 @@ void TerrainObject::CreateMip4Accels(WinFile* p_file)
 	}
 	const RendererIndexBufferDispatch* indexDispatch = (const RendererIndexBufferDispatch*) indexBuffer->m_vtable;
 	DecompThiscall(&indexDispatch->m_lock, indexBuffer, 0, 0, 1);
-	memcpy(indexBuffer->m_writtenEnd, indices, indexCount * 2);
+	CopyMemoryBlock(indexBuffer->m_writtenEnd, indices, indexCount * 2);
 	indexBuffer->m_writtenEnd += indexCount * 2;
 	DecompThiscallVoid(&indexDispatch->m_unlock, indexBuffer, 1, 1);
 	GetMemoryHeap()->Free(indices);
@@ -882,11 +883,11 @@ void TerrainObject::CreateMip4Accels(WinFile* p_file)
 				else {
 					Vector3 position;
 					Vector3 normal;
-					memcpy(&position, fileCursor, sizeof(position));
+					CopyMemoryBlock(&position, fileCursor, sizeof(position));
 					fileCursor += sizeof(position);
-					memcpy(&normal, fileCursor, sizeof(normal));
+					CopyMemoryBlock(&normal, fileCursor, sizeof(normal));
 					fileCursor += sizeof(normal);
-					memcpy(&coordinate, fileCursor, sizeof(coordinate));
+					CopyMemoryBlock(&coordinate, fileCursor, sizeof(coordinate));
 					fileCursor += sizeof(coordinate);
 					DecompThiscallVoid(&vertexDispatch->m_setCurrentPosition, vertices, &position);
 					DecompThiscallVoid(&vertexDispatch->m_setCurrentNormal, vertices, &normal);

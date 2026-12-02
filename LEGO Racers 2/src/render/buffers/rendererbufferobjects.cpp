@@ -1,3 +1,4 @@
+#include "memory/memoryblock.h"
 #include "render/buffers/rendererbufferobjects.h"
 
 #include "core/application/application.h"
@@ -73,7 +74,7 @@ void RendererIndexBuffer::Unlock(LegoU32 p_commit, LegoU32 p_mode)
 	if (p_commit == 1 && m_deviceBuffer != NULL) {
 		BYTE* mapped;
 		if (m_deviceBuffer->Lock(m_lockStart, m_lockCount << 1, &mapped, 0) == D3D_OK) {
-			memcpy(mapped, m_data + m_lockStart * 2, (LegoU32) m_lockCount << 1);
+			CopyMemoryBlock(mapped, m_data + m_lockStart * 2, (LegoU32) m_lockCount << 1);
 			m_deviceBuffer->Unlock();
 		}
 	}
@@ -187,14 +188,14 @@ void RendererVertexBuffer::Unlock(LegoU32 p_commit)
 			const VertexBufferDispatchView* dispatch = (const VertexBufferDispatchView*) m_vtable;
 			if (dispatch->m_getStride(this, NULL) == (LegoU32) m_storage->m_stride) {
 				LegoU32 bytes = dispatch->m_getStride(this, NULL) * m_lockCount;
-				memcpy(mapped, dispatch->m_getVertex(this, NULL, m_lockStart), bytes);
+				CopyMemoryBlock(mapped, dispatch->m_getVertex(this, NULL, m_lockStart), bytes);
 			}
 			else {
 				BYTE* source = dispatch->m_getVertex(this, NULL, m_lockStart);
 				LegoU32 sourceStride = dispatch->m_getStride(this, NULL);
 				LegoS32 destinationStride = m_storage->m_stride;
 				for (LegoS32 i = 0; i < m_lockCount; i++) {
-					memcpy(mapped, source, sourceStride);
+					CopyMemoryBlock(mapped, source, sourceStride);
 					source += sourceStride;
 					mapped += destinationStride;
 				}
@@ -221,7 +222,7 @@ void RendererIndexBuffer::Upload()
 {
 	BYTE* mapped;
 	if (m_deviceBuffer->Lock(0, m_count * 2, &mapped, 0) == D3D_OK) {
-		memcpy(mapped, m_data, (LegoU32) m_count * 2);
+		CopyMemoryBlock(mapped, m_data, (LegoU32) m_count * 2);
 		m_deviceBuffer->Unlock();
 	}
 }

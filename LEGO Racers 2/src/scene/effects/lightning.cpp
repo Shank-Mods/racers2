@@ -5,6 +5,7 @@
 #include "math/matrix3.h"
 #include "math/scalarutil.h"
 #include "math/vector3.h"
+#include "memory/memoryblock.h"
 #include "memory/memoryheap.h"
 #include "physics/timing/simulationtiming.h"
 #include "render/buffers/rendererbuffer.h"
@@ -269,7 +270,7 @@ void LightningBolt::Initialize(const LightningData* p_data, LegoS32 p_material, 
 			*cursor++ = (LegoU16) (base + 6);
 			*cursor++ = (LegoU16) (base + 7);
 		}
-		memcpy(indices->m_writtenEnd, scratch, bytes);
+		CopyMemoryBlock(indices->m_writtenEnd, scratch, bytes);
 		indices->m_writtenEnd += bytes;
 		GetMemoryHeap()->Free(scratch);
 		indexDispatch = (const RendererIndexBufferDispatch*) indices->m_vtable;

@@ -1,4 +1,5 @@
 #include "math/scalarutil.h"
+#include "memory/memoryblock.h"
 #include "memory/memoryheap.h"
 #include "render/bitmap/bitmapimage.h"
 #include "render/bitmap/bitmaputil.h"
@@ -76,7 +77,7 @@ LegoBool32 BitmapFont::Load(
 	LegoU8 characterMap[256];
 	LegoS32 code;
 	LegoS32 index;
-	memset(characterMap, 0xff, sizeof(characterMap));
+	FillMemoryBlock(characterMap, 0xff, sizeof(characterMap));
 
 	if (p_characterMap == NULL) {
 		LegoU8 character = 0;
@@ -159,7 +160,7 @@ LegoBool32 BitmapFont::Load(
 	MemoryHeap* heap = GetMemoryHeap();
 	LegoU32 pageBytes = (LegoU32) (dimension * dimension) * bytesPerPixel;
 	LegoU8* page = (LegoU8*) heap->Allocate(pageBytes, "Temp Font Bitmap");
-	memset(page, 0, pageBytes);
+	FillMemoryBlock(page, 0, pageBytes);
 
 	BitmapImage pageImage;
 	pageImage.m_palette = image.m_palette;
@@ -223,7 +224,7 @@ LegoBool32 BitmapFont::Load(
 				image.ReleaseStorage();
 				return FALSE;
 			}
-			memset(page, 0, pageBytes);
+			FillMemoryBlock(page, 0, pageBytes);
 			pageIndex = g_displayRenderer->CreateTextureResource("", 0, 0, 0, 1);
 			m_textureIds[m_textureCount++] = pageIndex;
 			x = 0;
@@ -236,7 +237,7 @@ LegoBool32 BitmapFont::Load(
 		const LegoU8* sourceRow = glyphStart + (glyphBottom * width + left) * bytesPerPixel;
 		LegoU8* destinationRow = destination + ((y + 1) * dimension + (x + 1)) * bytesPerPixel;
 		for (LegoS32 row = 0; row < copyRows; row++) {
-			memcpy(
+			CopyMemoryBlock(
 				destinationRow + row * dimension * bytesPerPixel,
 				sourceRow - row * width * bytesPerPixel,
 				copyBytes
@@ -306,6 +307,6 @@ LegoBool32 BitmapFont::Load(
 			m_advanceWidth = m_glyphs[characterMap[character]].m_width;
 		}
 	}
-	memcpy(m_characterMap, characterMap, sizeof(characterMap));
+	CopyMemoryBlock(m_characterMap, characterMap, sizeof(characterMap));
 	return TRUE;
 }

@@ -4,6 +4,7 @@
 #include "game/objects/gameobjectrenderprep.h"
 #include "game/state/gamerandom.h"
 #include "math/vector3.h"
+#include "memory/memoryblock.h"
 #include "memory/memoryheap.h"
 #include "physics/timing/simulationtiming.h"
 #include "render/buffers/rendererbufferdispatch.h"
@@ -271,7 +272,7 @@ void __fastcall InitializeWaterSheet(GameObject* p_object, void*)
 	}
 
 	water->m_cells = (WaterCell*) AllocateHeapMemory(water->m_cellCount * sizeof(WaterCell));
-	memset(water->m_cells, 0, water->m_cellCount * sizeof(WaterCell));
+	FillMemoryBlock(water->m_cells, 0, water->m_cellCount * sizeof(WaterCell));
 
 	RendererAuxiliaryResourceRecord* material = (RendererAuxiliaryResourceRecord*) water->m_data.m_material;
 	material->m_mode = material->m_modeFactor < 0.01f ? 0 : 1;

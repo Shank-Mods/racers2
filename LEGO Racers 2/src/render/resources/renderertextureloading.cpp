@@ -1,4 +1,5 @@
 #include "io/files/winfile.h"
+#include "memory/memoryblock.h"
 #include "memory/memoryheap.h"
 #include "render/bitmap/bitmapimage.h"
 #include "render/core/renderer.h"
@@ -384,7 +385,7 @@ LegoBool32 DisplayRenderer::BuildMipSidecar(
 	settings.m_alphaChannel = 1;
 	ReadBitmapInfoFile(p_sourcePath, &settings);
 
-	memcpy(&image, p_sourceImage, sizeof(image));
+	CopyMemoryBlock(&image, p_sourceImage, sizeof(image));
 	LegoS32 minimumDimension = image.m_width < image.m_height ? image.m_width : image.m_height;
 	LegoU32 mipLevels = 0;
 	while (minimumDimension > 0) {
@@ -407,12 +408,12 @@ LegoBool32 DisplayRenderer::BuildMipSidecar(
 	}
 	else {
 		image.m_palette = GetMemoryHeap()->AllocateFromEnd(0x400, "MipMap Palette");
-		memcpy(image.m_palette, p_sourceImage->m_palette, 0x400);
+		CopyMemoryBlock(image.m_palette, p_sourceImage->m_palette, 0x400);
 	}
 	const LegoS32 allocationBytes = GetMipByteCount(&image, image.m_bitsPerPixel >> 3);
 	image.m_pixels = (LegoU8*) GetMemoryHeap()->AllocateFromEnd((LegoU32) allocationBytes, "MipMap Bitmap");
-	memset(image.m_pixels, 0, allocationBytes);
-	memcpy(image.m_pixels, p_sourceImage->m_pixels, GetMipByteCount(p_sourceImage, p_sourceImage->m_bitsPerPixel >> 3));
+	FillMemoryBlock(image.m_pixels, 0, allocationBytes);
+	CopyMemoryBlock(image.m_pixels, p_sourceImage->m_pixels, GetMipByteCount(p_sourceImage, p_sourceImage->m_bitsPerPixel >> 3));
 	if ((imageFlags[0] & 0x800) != 0 && image.m_bitsPerPixel == 8) {
 		LegoU8* palette = (LegoU8*) image.m_palette;
 		for (LegoS32 i = 0; i < 256; i++) {

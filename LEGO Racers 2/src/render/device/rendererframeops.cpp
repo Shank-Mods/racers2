@@ -1,5 +1,6 @@
 #include "math/matrix3.h"
 #include "math/vector3.h"
+#include "memory/memoryblock.h"
 #include "render/core/renderer.h"
 #include "render/device/displayconfig.h"
 
@@ -94,7 +95,7 @@ void DisplayRenderer::SetProjection(
 	LegoU32 p_mode
 )
 {
-	memset(&m_projectionTransform, 0, sizeof(m_projectionTransform));
+	FillMemoryBlock(&m_projectionTransform, 0, sizeof(m_projectionTransform));
 	m_nearClip = p_nearPlane;
 	m_clearQuadDepth = p_farPlane;
 

@@ -1,3 +1,4 @@
+#include "memory/memoryblock.h"
 #include "memory/memoryheap.h"
 #include "render/core/renderer.h"
 
@@ -46,7 +47,7 @@ LegoBool32 DisplayRenderer::InitializeResources()
 	m_drawLookupTables[2] = &m_deferredDraws;
 	m_resourceLoadMode = 0;
 	m_unk0x4dc = 0;
-	memset(m_textureHash, 0, sizeof(m_textureHash));
+	FillMemoryBlock(m_textureHash, 0, sizeof(m_textureHash));
 	m_resourceWorkList = (RendererResourceWorkList*) AllocateHeapMemory(sizeof(RendererResourceWorkList));
 	if (m_resourceWorkList != NULL) {
 		m_resourceWorkList->m_elements = NULL;
