@@ -5,6 +5,7 @@
 #include "core/application/commandline.h"
 #include "core/strings/charbuffer128.h"
 #include "frontend/preview/characterselectionposition.h"
+#include "frontend/secondary/secondarymanager.h"
 #include "game/ai/aisupervisor.h"
 #include "game/controller/gamecontroller.h"
 #include "game/objects/gameeventnames.h"
@@ -44,9 +45,6 @@ LegoU32 __fastcall IsFoyerModeProgressSet(const LegoU32* p_flags, void*, LegoU32
 void __fastcall CollectStoryGoldenBrick(LegoU8* p_story, void*, GameObject* p_brick);    // 411260
 void __fastcall ActivateStoryBonusVortex(LegoU8* p_story, void*, GameObject* p_vortex);  // 4113e0
 
-// The edge record shared with the menu controls (0x004b92b0).
-struct SecondaryManagerMediaSlot;
-void DecodeSecondaryManagerMediaSlot(SecondaryManagerMediaSlot* p_slot, const LegoU8* p_state);
 
 // The step the rage runs down by (0x005790d4, game/runtime/gamemovement.cpp).
 extern LegoFloat g_currentSimulationStep;
@@ -658,13 +656,13 @@ LegoU32 LegoRacer::Update(LegoFloat p_elapsed)
 		RacerControlData input;
 		g_inputControllerManager->GetControllerInputForOwner((LegoU32) this, (LegoU32*) &input, 0, 0);
 		ApplyTestAutoDrive(this, &input);
-		DecodeSecondaryManagerMediaSlot((SecondaryManagerMediaSlot*) &m_playerEdges, (const LegoU8*) &input);
+		((SecondaryManagerMediaSlot*) &m_playerEdges)->Decode((const LegoU8*) &input);
 		m_playerControl = input;
 	}
 	else if (m_player == 1) {
 		RacerControlData input;
 		g_inputControllerManager->GetControllerInputForOwner((LegoU32) this, (LegoU32*) &input, 0, 1);
-		DecodeSecondaryManagerMediaSlot((SecondaryManagerMediaSlot*) &m_playerEdges, (const LegoU8*) &input);
+		((SecondaryManagerMediaSlot*) &m_playerEdges)->Decode((const LegoU8*) &input);
 		m_playerControl = input;
 	}
 	else {
@@ -680,7 +678,7 @@ LegoU32 LegoRacer::Update(LegoFloat p_elapsed)
 		RacerControlData input;
 		RacerAIObjectView* ai = (RacerAIObjectView*) GetAISupervisorObject(m_aiSupervisor, NULL, m_mobile);
 		*(LegoU32*) &input = ai->m_control;
-		DecodeSecondaryManagerMediaSlot((SecondaryManagerMediaSlot*) &m_aiEdges, (const LegoU8*) &input);
+		((SecondaryManagerMediaSlot*) &m_aiEdges)->Decode((const LegoU8*) &input);
 		m_aiControl = input;
 	}
 	else {

@@ -120,8 +120,12 @@ struct SecondaryManager : GameObject {
 };
 
 
+// One controller's buttons and stick directions with the ones newly pressed
+// since the last frame (PS2 EdgeControlData; LegoRacer keeps two as
+// RacerControlEdges).
 struct SecondaryManagerMediaSlot {
 	void MergeSecondaryMediaSlot(const SecondaryManagerMediaSlot* p_source);
+	void Decode(const LegoU8* p_state);
 	LegoU32 m_resourceId;
 	LegoU32 m_resourceChangeMask;
 	LegoU32 m_state;
