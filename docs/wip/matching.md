@@ -552,6 +552,57 @@ initializer (three separate stores), and SetCharacterVisualBodyPreviewAngle
 Behaviour change found: the bonus map marker height is 0.02 / 0.75 =
 0.026666665 in retail (the draft had 0.02667). Negligible.
 
+**Untyped bridges and weapon base (goal 3).** LegoWeapon moved from
+weaponhelpers.h to weaponcommon.h (which weaponbloodhound.cpp includes
+alongside its own helper copies), so ConstructWeapon, SleepWeaponCollision
+and WakeWeaponCollision are now LegoWeapon members (StopWeapon 87->100,
+InitializeWeapon 79->92). StopWeapon/InitializeWeapon/UpdateWeapon/FireWeapon
+stay fastcall: their addresses are slots of the run-time-built weapon tables
+(weapontables.cpp), which have no GLOBAL markers because retail's are .rdata
+and ours are filled at start-up. ControllerLoadingProgress gained
+UpdateControllerSelectionProgress and SetControllerSelectionProgressValue
+(the two most-called `void*` bridges, 78 callers; `conv.py` with an OVERRIDE
+file naming the class). Left: UpdateGameObjectRenderGeometry,
+SetGameObjectViewport and GetCharacterControllerInput (their view structs are
+defined in .cpp files; a shared header is needed first), and the callees with
+callers in avoid-list files (StartFoyerAnimation and the other foyer
+animation setters, GetFoyerSceneRandomUnit, PushMenuManagerActionState,
+GetSecondaryProgressLayoutPosition, EnterSecondaryManagerMode).
+
+**Static helpers inlined (biggest win of the pass).** VC6 `/Ob1` inlines only
+functions declared `inline`, and the drafts' small file-static accessors
+(object state, transform and sound slots, record lookups, rounding) were
+plain `static`, so ours called them where retail has the code in line.
+`inl.py` (scratch) turns unmarked `static` helpers without a "Retail 0x"
+note and never address-taken into `static inline`; applied per file and kept
+only where the file's drafts went up overall (a file whose drafts went down
+has real retail helpers; those were reverted). Two passes (bodies up to 6
+and up to 20 lines): about 200 drafts up, e.g. CarShellManager destructor
+and CheckInitialised 11->94, RegisterCarBrickTextures, CountMenuActionOptions,
+MenuTimeText::SetSeconds, CharacterVisual::SetLegTexture, LegoCar::StopSounds
+and DamageChassis to 100, LegoCar::DisableCollisions +72. Helpers in
+anonymous namespaces were not handled yet (same idea).
+
+**Behaviour scans (goal 5).** The literal-pair scanner over all drafts found
+one real bug (below). `qscan.py` looks for double constants (qword operands)
+whose value the rebuild never uses; nothing else found. The other float
+pairs it lists are folding (`1536 * 4`, `0.0625 * 2`) and diff alignment.
+
+26 STUBs at 100% promoted, including the visualisation, spline and AI quad
+drafts round 6 had left for the editorview owner (merged since).
+
+Results: 1881 implemented, **1844 exact** (base 1777), 37 near. No exact
+function lost.
+
+## Behaviour bugs found in round 7
+
+- `CarDisplayNameUpdate` (0x00403a50): retail ends the name brick's drop
+  when `|height - landing height| < 0.01` (a double compare with `0.01f` at
+  0x0052f3c0); the draft used 2.0 (the constant's first word read as a
+  float), so the brick stopped 2 units above its landing height. Fixed.
+  **Needs an in-game check** of the car name display in the car builder.
+- The bonus map marker height (above): 0.026666665, not 0.02667.
+
 Noise seen this pass (no code change in these functions):
 ConstructSecondarySelectionGrid / ConstructSecondaryCharacterSelection /
 ConstructSecondaryCarSelection drop 3-4 points in some builds because the
