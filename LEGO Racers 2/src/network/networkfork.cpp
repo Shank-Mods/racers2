@@ -21,7 +21,6 @@
 //   quit / next / again (0x1b / 0x1c / 0x1e) from the results menu
 
 #include "core/application/commandline.h"
-#include "core/debug/diagnostics.h"
 #include "frontend/secondary/secondarydeferred.h"
 #include "frontend/secondary/secondarymanager.h"
 #include "game/modes/controllerdeferred.h"
@@ -31,9 +30,40 @@
 #include "network/networkdeferred.h"
 #include "network/networkfork.h"
 
+#include <stdarg.h>
+#include <stdio.h>
 #include <string.h>
+#include <windows.h>
 
 void __fastcall BeginMenuTransition(GameObject*, void*, LegoU32);
+
+// A line for the tester in %TEMP%\lr2-network.log, prefixed with the process
+// id (two copies on one PC share the file). The game's own diagnostics
+// (PrintDiagnostic) go nowhere in the PC build.
+static void LogNetwork(const LegoChar* p_format, ...)
+{
+	LegoChar line[512];
+	sprintf(line, "[%lu] ", GetCurrentProcessId());
+	LegoU32 prefix = strlen(line);
+	va_list arguments;
+	va_start(arguments, p_format);
+	_vsnprintf(line + prefix, sizeof(line) - prefix - 2, p_format, arguments);
+	va_end(arguments);
+	line[sizeof(line) - 2] = '\0';
+	strcat(line, "\n");
+	LegoChar path[MAX_PATH];
+	DWORD length = GetTempPathA(sizeof(path), path);
+	if (length == 0 || length + 16 >= sizeof(path)) {
+		return;
+	}
+	strcat(path, "lr2-network.log");
+	FILE* file = fopen(path, "a");
+	if (file == NULL) {
+		return;
+	}
+	fputs(line, file);
+	fclose(file);
+}
 
 // Sizes for ControllerRecordingService::Initialize (0x004b1550). The packet
 // pool has a quarter of small (medium / 2), half medium and a quarter of
@@ -247,7 +277,7 @@ static void ReceiveRaceSetup(NetworkAppLayer* p_network, const NetworkRaceSetupM
 	if (p_network->m_menuState == 2) {
 		p_network->m_discoveryState = 7;
 	}
-	PrintDiagnostic(
+	LogNetwork(
 		"Network: race setup mode %d world %d track %d laps %d, %d players, input delay %d, seed %u",
 		p_setup->m_mode,
 		p_setup->m_world,
@@ -324,6 +354,14 @@ static void __cdecl ReceiveNetworkMessage(const LegoU32* p_message, LegoU32 p_by
 	}
 	LegoBool32 host = network->m_menuState == 1;
 	LegoBool32 client = network->m_menuState == 2;
+	LogNetwork(
+		"received message 0x%02x (%u bytes) from player %u; host state %u, client state %u",
+		p_message[0],
+		p_bytes,
+		p_sender,
+		network->m_sessionState,
+		network->m_discoveryState
+	);
 	switch (p_message[0]) {
 	case e_networkChat:
 		if (p_bytes >= sizeof(LegoU32) + 24 * sizeof(LegoU16)) {
@@ -428,7 +466,7 @@ void __fastcall InitializeNetworkAppLayer(GameObject* p_object, void*)
 		FALSE) {
 		// Usually DirectPlay is missing (Windows 10/11: "Legacy Components >
 		// DirectPlay" under Windows features). The menu entry stays off.
-		PrintDiagnostic("Network: DirectPlay could not be initialised; network play stays off");
+		LogNetwork("Network: DirectPlay could not be initialised; network play stays off");
 		return;
 	}
 	LegoS32 provider = FindControllerRecordingTcpProvider();
@@ -437,11 +475,11 @@ void __fastcall InitializeNetworkAppLayer(GameObject* p_object, void*)
 	// port is used.
 	const LegoChar* options[1] = {"0"};
 	if (provider < 0 || service->m_vtable->m_selectServiceProvider(service, NULL, provider, options, 1) == FALSE) {
-		PrintDiagnostic("Network: no DirectPlay TCP/IP service provider; network play stays off");
+		LogNetwork("Network: no DirectPlay TCP/IP service provider; network play stays off");
 		return;
 	}
 	((NetworkAppLayer*) p_object)->m_state = 7;
-	PrintDiagnostic("Network: DirectPlay TCP/IP ready, 2 PLAYER > NETWORK enabled");
+	LogNetwork("Network: DirectPlay TCP/IP ready, 2 PLAYER > NETWORK enabled");
 }
 
 void AdvanceNetworkHostAfterBroadcast(NetworkAppLayer* p_network)
@@ -455,4 +493,5 @@ void AdvanceNetworkHostAfterBroadcast(NetworkAppLayer* p_network)
 		p_network->m_sessionState = 7;
 		StartNetworkRace();
 	}
+	LogNetwork("host state now %u", p_network->m_sessionState);
 }
