@@ -25,7 +25,7 @@ target_compile_definitions(legoracers2 PRIVATE ENABLE_DECOMP_ASSERTS)
 
 # Keep these settings in sync with tools/build.py. Optimization settings are a
 # starting point, to be refined by LR2 comparisons rather than copied from LR1.
-set(CMAKE_CXX_FLAGS "/W3 /GX /DWIN32 /D_WINDOWS")
+set(CMAKE_CXX_FLAGS "/W3 /DWIN32 /D_WINDOWS")
 set(CMAKE_CXX_FLAGS_DEBUG "/Od /D_DEBUG")
 set(CMAKE_CXX_FLAGS_RELEASE "/O2 /Ob1 /DNDEBUG")
 set(CMAKE_CXX_FLAGS_RELWITHDEBINFO "/O2 /Ob1 /DNDEBUG")

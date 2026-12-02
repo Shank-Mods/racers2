@@ -157,7 +157,7 @@ def build(build_dir, toolchain, source_list=None, shfolder_lib=None, directx8_co
         ROOT / "3rdparty/libvorbis/include",
     ]
     compile_flags = [
-        "/nologo", "/c", "/W3", "/GX", "/O2", "/Ob1", "/MT", "/Z7", "/DNDEBUG",
+        "/nologo", "/c", "/W3", "/O2", "/Ob1", "/MT", "/Z7", "/DNDEBUG",
         "/DWIN32", "/D_WINDOWS", "/DENABLE_DECOMP_ASSERTS",
         *dx_defines,
         *["/I" + windows_path(directory) for directory in project_include_dirs],

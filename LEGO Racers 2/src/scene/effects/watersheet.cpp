@@ -60,6 +60,7 @@ DECOMP_SIZE_ASSERT(WaterSheetTemplate, 0x1d4);
 
 struct WaterSheet : GameObject {
 	WaterSheet(WaterSheetTemplate* p_template);
+	~WaterSheet();
 
 	LegoFloat m_sizeX;                          // 0x58
 	LegoFloat m_sizeZ;                          // 0x5c
@@ -102,7 +103,7 @@ void __fastcall RemoveWaterSheet(GameObject* p_object, void*);
 void __fastcall DrawWaterSheet(GameObject* p_object, void*);
 void __fastcall RenderWaterSheet(GameObject* p_object, void*, LegoU32);
 
-// Retail table 0x005370f4.
+// GLOBAL: LEGORACERS2 0x005370f4
 static const GameObjectDispatchView g_waterSheetDispatch = {
 	&DestroyWaterSheet,
 	&GameObjectBaseApplyChildTransform,
@@ -225,7 +226,7 @@ WaterSheet::WaterSheet(WaterSheetTemplate* p_template) : GameObject(e_gameObject
 	m_detail = -1;
 }
 
-// STUB: LEGORACERS2 0x004f71c0
+// FUNCTION: LEGORACERS2 0x004f71c0
 GameObject* __fastcall DestroyWaterSheet(GameObject* p_object, void*, LegoU32 p_flags)
 {
 	((WaterSheet*) p_object)->~WaterSheet();
@@ -233,6 +234,13 @@ GameObject* __fastcall DestroyWaterSheet(GameObject* p_object, void*, LegoU32 p_
 		FreeHeapMemory(p_object);
 	}
 	return p_object;
+}
+
+// Restores the water sheet's own table before the base destructor runs.
+// FUNCTION: LEGORACERS2 0x004f71e0
+WaterSheet::~WaterSheet()
+{
+	m_vtable = &g_waterSheetDispatch;
 }
 
 static void AddWaterTextureSlot(ModelPrimitiveTextureRecord* p_packet, LegoU32 p_kind, LegoS32 p_texture, LegoU8 p_kindByte, LegoU8 p_flags, LegoU32 p_stageFlag)

@@ -917,7 +917,7 @@ void TerrainOcclusionNode::GetCorners(Vector3* p_corners, LegoFloat p_raise) con
 }
 
 // Writes "Occlusion Data" (editor path). Retail does not check the open.
-// STUB: LEGORACERS2 0x004d5e50
+// FUNCTION: LEGORACERS2 0x004d5e50
 void TerrainOcclusion::Save(const LegoChar* p_path)
 {
 	BOOL opened;
@@ -938,7 +938,7 @@ void TerrainOcclusion::Save(const LegoChar* p_path)
 
 // Reads "Occlusion Data"; fails on a missing file, another version or other
 // cell counts.
-// STUB: LEGORACERS2 0x004d5f30
+// FUNCTION: LEGORACERS2 0x004d5f30
 LegoBool32 TerrainOcclusion::Load(const LegoChar* p_path)
 {
 	BOOL opened;

@@ -54,7 +54,7 @@ const LegoChar* g_defaultPlayerCarPaths[46] = {
 	"Game Data\\Car Builder\\Sandy\\Bonus Car.ccd"
 };
 
-// STUB: LEGORACERS2 0x00403380
+// FUNCTION: LEGORACERS2 0x00403380
 void LoadDefaultPlayerCar(const CharBuffer128* p_path, GameControllerItemBlock* p_configuration)
 {
 	WinFile file(p_path->m_data, 0, NULL);

@@ -125,7 +125,7 @@ uses **static multithreaded CRT (`/MT`)**. This is also consistent with the TLS
 imports. Detailed CRT matching still needs symbol/data annotations; the startup
 is classified as a library function and is not claimed as reconstructed code.
 
-The starting settings are `/O2 /Ob1 /MT /GX`, with `/Z7`, linker `/DEBUG`,
+The settings are `/O2 /Ob1 /MT` (no `/GX`), with `/Z7`, linker `/DEBUG`,
 `/PDBTYPE:SEPT` and `/INCREMENTAL:NO` for usable VC6 PDBs. `/OPT:REF,ICF` keeps
 normal folding behavior in the initial bootstrap. The expanding comparison
 harness now uses `/OPT:NOREF,ICF` to retain recovered functions before their
@@ -135,3 +135,16 @@ choice is scaffolding, not a claim about the original settings.
 debug settings are unknown. Matching the seed functions does not prove all
 optimization, inlining, exception, packing or floating-point settings throughout
 the game. Establish changes per translation unit from actual comparisons.
+
+**No exception handling (`/GX` dropped 2026-12-02).** A byte scan of the
+original's code for the exception-frame prologue/epilogue (`mov eax, fs:[0]`,
+`mov fs:[0], esp`, `mov fs:[0], ecx`) finds frames only in
+`0x0049b940`-`0x004a1cc0`, which is Microsoft's STRMBASE.LIB (linked as is),
+and in the static CRT (`0x0051a33b` onwards). No game function has one. VC6
+with `/GX` adds frames, unwind states and `mov [esp+N], esp` argument
+bookkeeping to every function that builds or passes an object whose class
+has a destructor (all GameObject-derived constructors, for example), so both
+builders now compile every source without `/GX`; no file needs a per-file
+exception flag. Rebuild code must therefore not rely on `try`/`catch`/`throw`
+or on standard-library containers (VC6's STL uses `try` and warns with
+C4530 without `/GX`).

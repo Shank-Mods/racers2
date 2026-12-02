@@ -34,7 +34,7 @@ extern const GameObjectDispatchView g_collisionSfxManagerDispatch = {
 };
 
 // Retail builds the type word with GameObjectType's constructor (0x00401410).
-// STUB: LEGORACERS2 0x0043c9d0
+// FUNCTION: LEGORACERS2 0x0043c9d0
 CollisionSfxManager::CollisionSfxManager(GameObjectTemplate* p_template)
 	: GameObject(e_gameObjectClass9, p_template, NULL)
 {

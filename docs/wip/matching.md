@@ -310,6 +310,42 @@ pairs of constant operations) still lists ~100 drafts; candidates with
 
 Not reached this pass: lowest-scoring drafts / behaviour differences (goal 4).
 
+## Fifth pass (/GX dropped, more thiscall callees and constants)
+
+Branch `worktree-agent-af012535373d29bba`, based on round 4 (d3749f2 on
+4c276af; 1194 implemented, 1156 exact). Avoid-list: `src/frontend/foyer`,
+`src/scene/scripts`, `storysession.cpp`, `src/frontend/dialogue`, and the
+files changed on work/thiscall-windows after 4c276af (the network merge).
+
+**`/GX` removed from the whole build (tools/build.py and CMakeLists.txt).**
+A byte scan of retail for the exception-frame instructions (`mov eax, fs:[0]`,
+`mov fs:[0], esp`, `mov fs:[0], ecx`) finds them only in
+0x0049b940..0x004a1cc0 and the CRT. That range is STRMBASE.LIB (see
+docs/roadmap.md), which both builders link as the genuine library, so its
+flags are not ours to choose. The round-4 "FileManager 0x004a2597.." hit was
+a false positive: FileManager::Initialize has no frame. **So no source file
+needs a per-file `/GX`**, and none was added. The one rebuild dependence on
+exceptions was a fork-only `std::vector` in GetMenuInputName
+(menuinputbindinglabels.cpp, C4530 without `/GX`); it is now a fixed static
+buffer. No source uses `try`/`catch`/`throw`. Result: 191 drafts up, 32 down
+(alignment noise in long drafts, e.g. CreateFrontendMenuWidgets 32->14,
+TerrainObject::TerrainObject 26->15: the diff aligns differently, the code
+did not change), 10 drafts became 100% (promoted).
+Folding fallout and how it was resolved:
+- DestroyWaterSheet became byte-identical to GameObjectBaseDestroy, so the
+  exact GameObjectBaseDestroy (0x004534e0) vanished from the report. Retail's
+  DestroyWaterSheet calls WaterSheet's own destructor (0x004f71e0: restore the
+  sheet's table, tail-jump to ~GameObject); adding that destructor makes both
+  exact (both promoted) and the table got its GLOBAL marker (0x005370f4).
+- BergAIObject::CheckDirection and MechAIObject::CheckDirection became
+  identical. Retail's differ only in the address of 1.5: each file has its own
+  named constant (0x00531ef4 and 0x00532234, each read by that class's update
+  and wrong-way check), now `g_bergAITurnDelay` / `g_mechAITurnDelay`.
+- SpatialGridCell::Initialize (0x005084b0) is really a constructor
+  (`mov eax, ecx` returns this), but its body is byte-identical to the exact
+  FUN_0040b840 and retail keeps both, so under ICF one must lose: left as is.
+- DestroyFoyerModelRenderObject (round 4's example) did not regress.
+
 ## Patterns found (apply them to other drafts)
 
 - **Render-state cache inlined.** Most retail callers test

@@ -100,7 +100,7 @@ static inline NetworkAppLayer* GetBattleNetwork()
 	return (NetworkAppLayer*) g_gameController.m_networkApp;
 }
 
-// STUB: LEGORACERS2 0x00406040
+// FUNCTION: LEGORACERS2 0x00406040
 BattleManager::BattleManager(GameObjectTemplate* p_template) : GameObject(e_gameObjectClass9, p_template, NULL)
 {
 	m_state = 8;

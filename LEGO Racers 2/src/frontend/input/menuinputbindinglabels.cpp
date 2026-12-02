@@ -4,7 +4,6 @@
 #include "game/controller/gamecontroller.h"
 #include "io/localization/localizedstringtable.h"
 
-#include <vector>
 
 // GLOBAL: LEGORACERS2 0x0055e658
 MenuInputNameEntry g_menuInputMode3Names[16];
@@ -222,12 +221,12 @@ const LegoU16* GetMenuInputName(LegoS32 p_mode, const LegoS32* p_binding)
 		text = ResolveMenuInputString(entry->m_stringIndex);
 		if (p_binding[0] == 0 && p_mode == 3 && (entry->m_stringIndex == 0x23c || entry->m_stringIndex == 0x390) &&
 			index != -1) {
-			static std::vector<LegoU16> indexedName;
+			// Room for the name, a space, two digits and the terminator.
+			static LegoU16 indexedName[256];
 			LegoU32 length = 0;
-			while (text[length] != 0) {
+			while (text[length] != 0 && length < sizeof(indexedName) / sizeof(indexedName[0]) - 4) {
 				++length;
 			}
-			indexedName.resize(length + (index + 1 >= 10 ? 4 : 3));
 			for (LegoU32 i = 0; i < length; ++i) {
 				indexedName[i] = text[i];
 			}
@@ -237,7 +236,7 @@ const LegoU16* GetMenuInputName(LegoS32 p_mode, const LegoS32* p_binding)
 			}
 			indexedName[length++] = (LegoU16) ('0' + (index + 1) % 10);
 			indexedName[length] = 0;
-			return &indexedName[0];
+			return indexedName;
 		}
 		return text;
 	}

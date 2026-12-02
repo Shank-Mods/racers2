@@ -403,6 +403,8 @@ static LegoU32 __fastcall UpdateMechAIObject(GameObject* p_object, void*, LegoFl
 	return ((MechAIObject*) p_object)->Update(p_elapsed);
 }
 
+extern const LegoFloat g_mechAITurnDelay;
+
 // Steers towards the route direction (or m_steerDirection outside the
 // driving state), in the ground plane: the steering is sqrt(1 - cos) of the
 // angle, signed by the side. While driving it also pulls half of the way
@@ -544,7 +546,7 @@ void MechAIObject::Steer(LegoFloat p_elapsed)
 			Buttons() &= ~e_buttonAccelerate;
 		}
 
-		if (m_timer > 1.5f) {
+		if (m_timer > g_mechAITurnDelay) {
 			m_previousSection = m_section;
 			m_previousRecord = m_unk0x6c;
 			FindAIRoutePosition(
@@ -924,7 +926,7 @@ void MechAIObject::CheckDirection(LegoFloat p_elapsed)
 	else {
 		m_wrongWayTime = 0.0f;
 	}
-	if (m_wrongWayTime > 1.5f) {
+	if (m_wrongWayTime > g_mechAITurnDelay) {
 		m_forward = m_forward == 0;
 		m_wrongWayTime = 0.0f;
 	}
@@ -950,3 +952,7 @@ struct MechAIObjectFactoryRegistration : GameObjectFactoryEntry {
 // Registered by the static initializer at 0x004598c0.
 // GLOBAL: LEGORACERS2 0x0056f828
 static MechAIObjectFactoryRegistration g_mechAIObjectFactoryRegistration;
+
+// Seconds before the start timer and the wrong-way check act. Defined after its users so the compiler reads it from memory, as retail does.
+// GLOBAL: LEGORACERS2 0x00532234
+extern const LegoFloat g_mechAITurnDelay = 1.5f;

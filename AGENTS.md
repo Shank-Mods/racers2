@@ -15,8 +15,10 @@ The executable uses DirectX **8**, static CRT, x86, base `0x00400000`, and
 entry `0x0051a33b`. No GolDP target. Do not import LR1 addresses, class layouts,
 CRT patches, function totals, or code-generation conclusions without LR2 evidence.
 The exact original linker patch is not independently recorded by its PE header.
-The `/O2 /Ob1 /MT /GX` settings produce the current verified helper matches;
-other translation units may require different optimization settings.
+The `/O2 /Ob1 /MT` settings produce the current verified helper matches;
+other translation units may require different optimization settings. The game
+code is built **without `/GX`** (no C++ exception handling): retail has no
+exception frames outside the linked STRMBASE.LIB and CRT (see `docs/compiler.md`).
 
 From this repository, with reccmp installed in the active Python environment:
 
