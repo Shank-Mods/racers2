@@ -474,6 +474,8 @@ static void __fastcall CarDisplayNameRemove(GameObject* p_object, void*)
 	CarDisplayModelRemove(p_object, NULL);
 }
 
+extern const LegoFloat g_carDisplayBrickPhaseTime;
+
 // STUB: LEGORACERS2 0x00403a50
 static LegoU32 __fastcall CarDisplayNameUpdate(GameObject* p_object, void*, LegoU32 p_delta)
 {
@@ -507,16 +509,16 @@ static LegoU32 __fastcall CarDisplayNameUpdate(GameObject* p_object, void*, Lego
 				if (name->m_phase < -1) {
 					name->m_phase = 1;
 				}
-				name->m_phaseRemaining = 0.3f;
+				name->m_phaseRemaining = g_carDisplayBrickPhaseTime;
 				if (name->m_phase != 0 && name->m_landingFits == 0) {
 					LegoFloat target = name->m_phase == 1 ? name->m_basePosition.m_y : name->m_targetLow;
-					name->m_velocity = (1.0f / 0.3f) * (target - name->m_height);
+					name->m_velocity = (1.0f / g_carDisplayBrickPhaseTime) * (target - name->m_height);
 				}
 			}
 		}
 		else {
 			name->m_phase = 1;
-			name->m_phaseRemaining = 0.3f;
+			name->m_phaseRemaining = g_carDisplayBrickPhaseTime;
 		}
 	}
 	GameObjectModelBinding* binding = (GameObjectModelBinding*) name->m_unk0x48;
@@ -629,8 +631,8 @@ void CarDisplayNameObject::StartCarDisplayBrickDrop(
 	m_landingFits = p_fits;
 	m_phase = -1;
 	m_targetLow = p_landing->m_y + m_modelOrigin.m_y;
-	m_phaseRemaining = 0.3f;
-	m_velocity = (m_targetLow - m_height) * (1.0f / 0.3f);
+	m_phaseRemaining = g_carDisplayBrickPhaseTime;
+	m_velocity = (m_targetLow - m_height) * (1.0f / g_carDisplayBrickPhaseTime);
 }
 
 // Moves the bobbing brick's hover and landing points without restarting it.
@@ -647,13 +649,13 @@ void CarDisplayNameObject::UpdateCarDisplayBrickDrop(
 	m_landingFits = p_fits;
 	m_targetLow = p_landing->m_y + m_modelOrigin.m_y;
 	LegoFloat rate;
-	if (m_phaseRemaining > 0.3f * 0.1f) {
+	if (m_phaseRemaining > g_carDisplayBrickPhaseTime * 0.1f) {
 		rate = 1.0f / m_phaseRemaining;
 	}
 	else {
 		// Too little of this phase left: start the next one.
-		m_phaseRemaining = 0.3f;
-		rate = 1.0f / 0.3f;
+		m_phaseRemaining = g_carDisplayBrickPhaseTime;
+		rate = 1.0f / g_carDisplayBrickPhaseTime;
 		m_phase--;
 		if (m_phase < -1) {
 			m_phase = 1;
@@ -1403,3 +1405,8 @@ void DestroyCarDisplayModelObject(GameObject* p_object)
 {
 	DeleteCarDisplayObject(p_object);
 }
+
+// Seconds per bob phase of the display name brick.
+// Defined after its users so the compiler reads it from memory, as retail does.
+// GLOBAL: LEGORACERS2 0x0052f314
+extern const LegoFloat g_carDisplayBrickPhaseTime = 0.3f;

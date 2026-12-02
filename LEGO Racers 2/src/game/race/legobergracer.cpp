@@ -151,6 +151,8 @@ static BossWalkerBody* ConstructBergWalkerBody(void* p_storage, GameObjectTempla
 	return body;
 }
 
+extern const LegoFloat g_bergRacerMinimumRunSpeed;
+
 // STUB: LEGORACERS2 0x0043e0e0
 LegoBergRacer* __fastcall ConstructLegoBergRacer(LegoBergRacer* p_this, void*, GameObjectTemplate* p_template)
 {
@@ -201,7 +203,7 @@ static void __fastcall InitializeLegoBergRacer(GameObject* p_object, void*)
 	racer->m_animation->ApplyFoyerAnimationTrack(racer->m_runTrack, 1);
 	SetFoyerAnimationLayerValues(racer->m_animation, NULL, 0, FloatWord(1.0f), FloatWord(1.0f), 0);
 	SetFoyerAnimationLayerValues(racer->m_animation, NULL, 1, FloatWord(1.0f), 0, 0);
-	racer->m_runSpeed = 0.3f;
+	racer->m_runSpeed = g_bergRacerMinimumRunSpeed;
 	racer->m_unk0x214.m_x = 0.0f;
 	racer->m_unk0x214.m_y = 0.0f;
 	racer->m_unk0x214.m_z = 0.0f;
@@ -317,6 +319,8 @@ static void __fastcall EnterLegoBergRacerBody(GameObject* p_object, void*)
 	FUN_0043e500(racer, NULL);
 }
 
+extern const LegoFloat g_bergRacerRunBlendRate;
+
 // Standing (action 9): as the mech's; the accelerator starts the walk.
 // STUB: LEGORACERS2 0x0043e510
 static void UpdateLegoBergRacerStanding(LegoBergRacer* p_racer, LegoFloat p_elapsed)
@@ -325,7 +329,7 @@ static void UpdateLegoBergRacerStanding(LegoBergRacer* p_racer, LegoFloat p_elap
 		SetLegoBergRacerAction(p_racer, 10);
 	}
 	if (p_racer->m_runBlend > 0.0f) {
-		p_racer->m_runBlend -= 1.2f * p_elapsed;
+		p_racer->m_runBlend -= g_bergRacerRunBlendRate * p_elapsed;
 		if (p_racer->m_runBlend < 0.0f) {
 			p_racer->m_runBlend = 0.0f;
 		}
@@ -341,13 +345,17 @@ static void UpdateLegoBergRacerStanding(LegoBergRacer* p_racer, LegoFloat p_elap
 	);
 }
 
+extern const LegoFloat g_bergRacerMaximumRunSpeed;
+
+extern const LegoFloat g_bergRacerRunAcceleration;
+
 // Walking (action 10): as the mech's, with the run loop's rate between 0.3
 // and 1.1 and footsteps above 0.1.
 // STUB: LEGORACERS2 0x0043e5c0
 static void UpdateLegoBergRacerWalking(LegoBergRacer* p_racer, LegoFloat p_elapsed)
 {
 	if (p_racer->m_runBlend < 1.0f) {
-		p_racer->m_runBlend += 1.2f * p_elapsed;
+		p_racer->m_runBlend += g_bergRacerRunBlendRate * p_elapsed;
 		if (p_racer->m_runBlend > 1.0f) {
 			p_racer->m_runBlend = 1.0f;
 		}
@@ -356,21 +364,21 @@ static void UpdateLegoBergRacerWalking(LegoBergRacer* p_racer, LegoFloat p_elaps
 
 	LegoU32 input = *GetCharacterControllerInput(p_racer, NULL, 0);
 	if ((input & 0x200) != 0) {
-		p_racer->m_runSpeed -= 0.05f * 3.0f;
+		p_racer->m_runSpeed -= g_bergRacerRunAcceleration * 3.0f;
 	}
 	else if ((input & 0x100) != 0) {
-		if (p_racer->m_runSpeed < 1.1f) {
-			p_racer->m_runSpeed += 0.05f;
-			if (p_racer->m_runSpeed > 1.1f) {
-				p_racer->m_runSpeed = 1.1f;
+		if (p_racer->m_runSpeed < g_bergRacerMaximumRunSpeed) {
+			p_racer->m_runSpeed += g_bergRacerRunAcceleration;
+			if (p_racer->m_runSpeed > g_bergRacerMaximumRunSpeed) {
+				p_racer->m_runSpeed = g_bergRacerMaximumRunSpeed;
 			}
 		}
 	}
 	else {
-		p_racer->m_runSpeed -= 0.05f * 0.2f;
+		p_racer->m_runSpeed -= g_bergRacerRunAcceleration * 0.2f;
 	}
-	if (p_racer->m_runSpeed < 0.3f) {
-		p_racer->m_runSpeed = 0.3f;
+	if (p_racer->m_runSpeed < g_bergRacerMinimumRunSpeed) {
+		p_racer->m_runSpeed = g_bergRacerMinimumRunSpeed;
 		SetLegoBergRacerAction(p_racer, 9);
 	}
 	SetFoyerAnimationLayerValues(
@@ -470,3 +478,23 @@ static void ReleaseLegoBergRacerSounds(LegoBergRacer* p_racer)
 static void __fastcall IgnoreLegoBergRacerHit(GameObject*, void*, LegoS32, LegoFloat, const void*)
 {
 }
+
+// Slowest walking pace of the Berg boss.
+// Defined after its users so the compiler reads it from memory, as retail does.
+// GLOBAL: LEGORACERS2 0x00531310
+extern const LegoFloat g_bergRacerMinimumRunSpeed = 0.3f;
+
+// Fastest walking pace.
+// Defined after its users so the compiler reads it from memory, as retail does.
+// GLOBAL: LEGORACERS2 0x00531314
+extern const LegoFloat g_bergRacerMaximumRunSpeed = 1.1f;
+
+// Walking pace change per update.
+// Defined after its users so the compiler reads it from memory, as retail does.
+// GLOBAL: LEGORACERS2 0x00531318
+extern const LegoFloat g_bergRacerRunAcceleration = 0.05f;
+
+// Run animation blend per second.
+// Defined after its users so the compiler reads it from memory, as retail does.
+// GLOBAL: LEGORACERS2 0x0053131c
+extern const LegoFloat g_bergRacerRunBlendRate = 1.2f;

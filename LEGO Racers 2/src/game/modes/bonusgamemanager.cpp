@@ -162,6 +162,9 @@ static inline void PlayBonusSound(AudioSourceRecord* p_sound)
 	DecompThiscallVoid(&p_sound->m_vtable->m_resetPlaybackState, p_sound);
 }
 
+extern const LegoFloat g_bonusFadeInTime;
+extern const LegoFloat g_bonusEndPauseTime;
+
 // EffectScreenFades::ScreenFade.
 static inline void FadeBonusScreen(LegoU32 p_mode, LegoFloat p_duration)
 {
@@ -576,7 +579,7 @@ LegoU32 __fastcall UpdateBonusGameManager(GameObject* p_object, void*, LegoFloat
 // STUB: LEGORACERS2 0x00496f00
 void __fastcall BeginBonusGame(BonusGameManager* p_manager, void*, LegoS32 p_variant)
 {
-	FadeBonusScreen(2, 1.0f);
+	FadeBonusScreen(2, g_bonusFadeInTime);
 	AudioService* audio = GetAudioService(1);
 	audio->m_vtable->m_setMusicEnabled(audio, NULL, 0);
 	p_manager->m_timer = 0;
@@ -621,7 +624,7 @@ void __fastcall RestartBonusGame(BonusGameManager* p_manager, void*)
 {
 	StopControllerCdTrack(&g_gameController, NULL);
 	ResetFoyerSceneStateObjects((GameObject*) g_gameController.m_unk0x88, NULL);
-	FadeBonusScreen(2, 1.0f);
+	FadeBonusScreen(2, g_bonusFadeInTime);
 	AudioService* audio = GetAudioService(1);
 	audio->m_vtable->m_unk0x50(audio, NULL, 2);
 	p_manager->m_timer = 0;
@@ -879,7 +882,7 @@ void __fastcall EndBonusGame(BonusGameManager* p_manager, void*, LegoS32 p_messa
 LegoU32 __fastcall UpdateBonusEndPause(BonusGameManager* p_manager, void*, LegoFloat p_elapsed)
 {
 	p_manager->m_timer = p_elapsed + p_manager->m_timer;
-	if (p_manager->m_timer < 5.0f) {
+	if (p_manager->m_timer < g_bonusEndPauseTime) {
 		p_manager->m_message->SetSelectionGridTextVisible((LegoS32) (p_manager->m_timer * 3.0f) & 1);
 		return 1;
 	}
@@ -1936,3 +1939,11 @@ extern const BonusGameDispatch g_xalaxBonusGameDispatch = {
 	&UpdateBonusCarriedIcons,
 	&FindBonusPickups,
 };
+
+// Seconds of the fade in at the start and restart, and of the blinking
+// end message. Defined after their users so the compiler reads them from
+// memory, as retail does.
+// GLOBAL: LEGORACERS2 0x00534558
+extern const LegoFloat g_bonusFadeInTime = 1.0f;
+// GLOBAL: LEGORACERS2 0x0053455c
+extern const LegoFloat g_bonusEndPauseTime = 5.0f;
