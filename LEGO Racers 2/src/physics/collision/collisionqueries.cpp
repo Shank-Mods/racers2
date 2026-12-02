@@ -714,7 +714,7 @@ LegoBool32 __fastcall TestCollisionTriangleArray(
 	return intersects;
 }
 
-// STUB: LEGORACERS2 0x004fb550
+// FUNCTION: LEGORACERS2 0x004fb550
 CollisionQueryBounds* __fastcall InitializeCollisionQueryBoundsFromEndpoints(
 	CollisionQueryBounds* p_bounds,
 	void*,
@@ -725,8 +725,8 @@ CollisionQueryBounds* __fastcall InitializeCollisionQueryBoundsFromEndpoints(
 	FillMemoryBlock(p_bounds, 0, sizeof(*p_bounds));
 	p_bounds->m_minX = p_first->m_x < p_second->m_x ? p_first->m_x : p_second->m_x;
 	p_bounds->m_minZ = p_first->m_z < p_second->m_z ? p_first->m_z : p_second->m_z;
-	p_bounds->m_maxX = p_first->m_x <= p_second->m_x ? p_second->m_x : p_first->m_x;
-	p_bounds->m_maxZ = p_first->m_z <= p_second->m_z ? p_second->m_z : p_first->m_z;
+	p_bounds->m_maxX = p_first->m_x > p_second->m_x ? p_first->m_x : p_second->m_x;
+	p_bounds->m_maxZ = p_first->m_z > p_second->m_z ? p_first->m_z : p_second->m_z;
 	return p_bounds;
 }
 
