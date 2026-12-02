@@ -224,7 +224,7 @@ LegoU32 __fastcall UpdateIceSpikes(GameObject* p_weapon, void*, LegoFloat p_elap
 			shard->m_position.m_x = step->m_x + shard->m_position.m_x;
 			shard->m_position.m_y = step->m_y + shard->m_position.m_y;
 			shard->m_position.m_z = step->m_z + shard->m_position.m_z;
-			shard->m_velocity.m_y += g_physicalLifecycleStep * p_elapsed;
+			shard->m_velocity.m_y += g_physicalLifecycleGravity * p_elapsed;
 			for (LegoS32 colored = 0; colored < 3; colored++) {
 				shard->m_corners[colored].m_color = spikes->m_shardColor;
 			}

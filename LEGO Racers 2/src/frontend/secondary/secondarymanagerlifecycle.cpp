@@ -3563,7 +3563,7 @@ void SecondaryManager::LoadMenuResources(LegoS32 p_carSet)
 	if (g_gameController.m_reverbManager != NULL) {
 		((ReverbManager*) g_gameController.m_reverbManager)->Reset();
 	}
-	SetPhysicalLifecycleStep(0.0f);
+	SetPhysicalLifecycleGravity(0.0f);
 	g_gameController.LoadControllerSceneResources(1);
 	progress->SetControllerSelectionProgressValue(0.05f);
 	progress->UpdateControllerSelectionProgress(0);

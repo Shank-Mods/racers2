@@ -1069,14 +1069,14 @@ static LegoU32 __fastcall ApplyLegoCarForces(GameObject* p_object, void*)
 			normal.Normalize();
 		}
 		CarField<Vector3>(car->m_racer, 0x104) = normal;
-		LegoFloat damping = g_physicalLifecycleNormalizedStep;
+		LegoFloat damping = g_physicalLifecycleScaledGravity;
 		state->m_torque.m_x = damping * state->m_angularMomentum.m_x;
 		state->m_torque.m_y = damping * state->m_angularMomentum.m_y;
 		state->m_torque.m_z = damping * state->m_angularMomentum.m_z;
 		state->m_force.m_x = damping * state->m_linearMomentum.m_x;
 		state->m_force.m_y = damping * state->m_linearMomentum.m_y;
 		state->m_force.m_z = damping * state->m_linearMomentum.m_z;
-		LegoFloat gravity = g_physicalLifecycleStep * state->m_mass;
+		LegoFloat gravity = g_physicalLifecycleGravity * state->m_mass;
 		LegoFloat pull = gravity * hold;
 		state->m_force.m_x += pull * normal.m_x;
 		state->m_force.m_y += normal.m_y * pull;
@@ -1085,7 +1085,7 @@ static LegoU32 __fastcall ApplyLegoCarForces(GameObject* p_object, void*)
 		return 0;
 	}
 	if (g_gameController.m_state == 6 && CarField<LegoS32>(racer, 0x58) == 0) {
-		LegoFloat damping = g_physicalLifecycleNormalizedStep;
+		LegoFloat damping = g_physicalLifecycleScaledGravity;
 		state->m_torque.m_x = damping * state->m_angularMomentum.m_x;
 		state->m_torque.m_y = damping * state->m_angularMomentum.m_y;
 		state->m_torque.m_z = damping * state->m_angularMomentum.m_z;

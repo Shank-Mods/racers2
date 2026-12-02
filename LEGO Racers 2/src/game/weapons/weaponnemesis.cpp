@@ -429,7 +429,7 @@ LegoU32 __fastcall ApplyWeaponNemesisForces(GameObject* p_weapon, void*)
 		force.m_x *= 0.2f;
 		force.m_z *= 0.2f;
 		// Retail reads the tornado's own mass here.
-		force.m_y = -(physical->m_mass * g_physicalLifecycleStep);
+		force.m_y = -(physical->m_mass * g_physicalLifecycleGravity);
 		body->m_force.m_x += force.m_x;
 		body->m_force.m_y += force.m_y;
 		body->m_force.m_z += force.m_z;

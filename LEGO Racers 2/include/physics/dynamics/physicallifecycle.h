@@ -28,8 +28,10 @@ DECOMP_SIZE_ASSERT(PhysicalLifecycleDispatch, 0x50);
 extern const PhysicalLifecycleDispatch g_physicalLifecycleDispatch;
 
 void AdvancePhysicalLifecycleParentValue();
-extern LegoFloat g_physicalLifecycleStep;
-extern LegoFloat g_physicalLifecycleNormalizedStep;
+// The world's vertical acceleration (-9.81 until a world sets its own) and
+// the same divided by 331 (g_physicalLifecycleStepDivisor).
+extern LegoFloat g_physicalLifecycleGravity;
+extern LegoFloat g_physicalLifecycleScaledGravity;
 LegoU32 __fastcall ApplyPhysicalLifecycleDampingAndGravity(PhysicalLifecycleState*, void*);
 LegoU32 __fastcall IntegratePhysicalLifecycleMotion(PhysicalLifecycleState*, void*);
 
@@ -107,7 +109,7 @@ DECOMP_STATIC_ASSERT(offsetof(PhysicalLifecycleState, m_savedPosition) == 0x5c);
 DECOMP_STATIC_ASSERT(offsetof(PhysicalLifecycleState, m_savedOrientation) == 0x68);
 DECOMP_STATIC_ASSERT(offsetof(PhysicalLifecycleState, m_parameters) == 0x78);
 
-void SetPhysicalLifecycleStep(LegoFloat p_step);
+void SetPhysicalLifecycleGravity(LegoFloat p_gravity);
 
 void __fastcall CaptureLifecycleTransform(PhysicalLifecycleState*, void*);
 LegoU32 __fastcall GetCapturedLifecycleTransform(PhysicalLifecycleState*, void*, Vector3*, Quaternion*);

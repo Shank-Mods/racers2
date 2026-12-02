@@ -9,15 +9,15 @@ LegoU32 __fastcall ApplyPhysicalLifecycleDampingAndGravity(PhysicalLifecycleStat
 	if (p_state->m_parent != NULL) {
 		return 0;
 	}
-	LegoFloat scale = g_physicalLifecycleNormalizedStep;
+	LegoFloat scale = g_physicalLifecycleScaledGravity;
 	p_state->m_torque.m_x = scale * p_state->m_angularMomentum.m_x;
 	p_state->m_torque.m_y = scale * p_state->m_angularMomentum.m_y;
 	p_state->m_torque.m_z = scale * p_state->m_angularMomentum.m_z;
-	scale = g_physicalLifecycleNormalizedStep;
+	scale = g_physicalLifecycleScaledGravity;
 	p_state->m_force.m_x = scale * p_state->m_linearMomentum.m_x;
 	p_state->m_force.m_y = scale * p_state->m_linearMomentum.m_y;
 	p_state->m_force.m_z = scale * p_state->m_linearMomentum.m_z;
-	p_state->m_force.m_y = g_physicalLifecycleStep * p_state->m_mass + p_state->m_force.m_y;
+	p_state->m_force.m_y = g_physicalLifecycleGravity * p_state->m_mass + p_state->m_force.m_y;
 	if ((p_state->m_base.m_stateFlags & 1) != 0) {
 		Vector3 zero = {0.0f, 0.0f, 0.0f};
 		p_state->m_torque = zero;

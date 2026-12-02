@@ -2,12 +2,15 @@
 #include "game/runtime/gameframe.h"
 #include "physics/collision/collisioncontacts.h"
 #include "physics/dynamics/contactcache.h"
+#include "physics/timing/simulationtiming.h"
 
 // GLOBAL: LEGORACERS2 0x00549bb8
 LegoU32 g_gameMovementSequence = 0x40000000;
 
+// One frame until the first update sets it (start-up routine, marker in
+// core/runtime/staticinitializers.h).
 // GLOBAL: LEGORACERS2 0x005790d4
-LegoFloat g_currentSimulationStep;
+LegoFloat g_currentSimulationStep = 1.0f / (LegoS32) g_simulationFrameRate;
 
 namespace
 {

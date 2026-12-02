@@ -13,7 +13,7 @@ LegoFloat g_maximumAngularSpeedSquared;
 // Read from memory, as retail does: pi from this unit's read-only data
 // (defined below) and the 331 speed limit shared with the lifecycle code.
 extern const LegoFloat g_physicsLimitPi;
-extern const volatile LegoFloat g_physicalLifecycleStepDivisor;
+extern const LegoFloat g_physicalLifecycleStepDivisor;
 
 // FUNCTION: LEGORACERS2 0x004a5f50
 void InitializeMaximumAngularSpeed()

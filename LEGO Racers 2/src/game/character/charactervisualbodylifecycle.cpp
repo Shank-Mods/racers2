@@ -485,15 +485,15 @@ static LegoU32 __fastcall ApplyCharacterBodyForces(GameObject* p_body, void*)
 	if (controller != NULL && (CharacterBodyField<LegoU32>(controller, 0xd8) & 4) != 0) {
 		state->m_force = zero;
 		LegoFloat blend = CharacterBodyField<LegoFloat>(controller, 0xfc);
-		LegoFloat scale = g_physicalLifecycleNormalizedStep;
+		LegoFloat scale = g_physicalLifecycleScaledGravity;
 		state->m_torque.m_x = scale * state->m_angularMomentum.m_x;
 		state->m_torque.m_y = scale * state->m_angularMomentum.m_y;
 		state->m_torque.m_z = scale * state->m_angularMomentum.m_z;
-		scale = g_physicalLifecycleNormalizedStep;
+		scale = g_physicalLifecycleScaledGravity;
 		state->m_force.m_x = scale * state->m_linearMomentum.m_x;
 		state->m_force.m_y = scale * state->m_linearMomentum.m_y;
 		state->m_force.m_z = scale * state->m_linearMomentum.m_z;
-		LegoFloat gravity = g_physicalLifecycleStep * state->m_mass;
+		LegoFloat gravity = g_physicalLifecycleGravity * state->m_mass;
 		LegoFloat directed = gravity * blend;
 		Vector3& up = CharacterBodyField<Vector3>(p_body, 0x2c4);
 		state->m_force.m_x = up.m_x * directed + state->m_force.m_x;

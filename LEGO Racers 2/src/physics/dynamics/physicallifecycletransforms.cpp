@@ -7,16 +7,20 @@
 #include <new.h>
 #include <stdlib.h>
 
-// Keep the retail division; VC6 otherwise replaces /331 with a rounded reciprocal.
-// GLOBAL: LEGORACERS2 0x0053537c
-extern const volatile LegoFloat g_physicalLifecycleStepDivisor = 331.0f;
+// Defined at the end of the file so that VC6 divides by it, as retail does
+// (with the value in view it multiplies by a rounded reciprocal).
+extern const LegoFloat g_physicalLifecycleStepDivisor;
 
 // GLOBAL: LEGORACERS2 0x005790c8
 LegoU8 g_lifecycleWorldPositionInitialized;
+// Gravity starts at the default and is replaced by a world's own value
+// (SetPhysicalLifecycleGravity); both are set by start-up routines (markers in
+// core/runtime/staticinitializers.h).
+extern const LegoFloat g_physicalLifecycleDefaultGravity;
 // GLOBAL: LEGORACERS2 0x005790cc
-LegoFloat g_physicalLifecycleStep;
+LegoFloat g_physicalLifecycleGravity = g_physicalLifecycleDefaultGravity;
 // GLOBAL: LEGORACERS2 0x00579118
-LegoFloat g_physicalLifecycleNormalizedStep;
+LegoFloat g_physicalLifecycleScaledGravity = g_physicalLifecycleGravity / g_physicalLifecycleStepDivisor;
 // GLOBAL: LEGORACERS2 0x005790e0
 Matrix3 g_lifecycleWorldRotation;
 // GLOBAL: LEGORACERS2 0x00579108
@@ -135,11 +139,11 @@ LegoU32 __fastcall FUN_00496130(void* p_this, void*)
 	return *(LegoU32*) ((LegoU8*) p_this + 0x64);
 }
 
-// STUB: LEGORACERS2 0x004a6020
-void SetPhysicalLifecycleStep(LegoFloat p_step)
+// FUNCTION: LEGORACERS2 0x004a6020
+void SetPhysicalLifecycleGravity(LegoFloat p_gravity)
 {
-	g_physicalLifecycleNormalizedStep = p_step / g_physicalLifecycleStepDivisor;
-	g_physicalLifecycleStep = p_step;
+	g_physicalLifecycleScaledGravity = p_gravity / g_physicalLifecycleStepDivisor;
+	g_physicalLifecycleGravity = p_gravity;
 }
 
 // STUB: LEGORACERS2 0x004a6e00
@@ -228,7 +232,7 @@ static GameObject* ConstructWorldProperties(void* p_storage, GameObjectTemplate*
 {
 	GameObject* object = new (p_storage) GameObject(e_gameObjectClass9, p_template, NULL);
 	object->m_vtable = &g_gameObjectBaseDispatch;
-	SetPhysicalLifecycleStep(*(const LegoFloat*) ((const LegoU8*) p_template + 0x34));
+	SetPhysicalLifecycleGravity(*(const LegoFloat*) ((const LegoU8*) p_template + 0x34));
 	return object;
 }
 
@@ -266,3 +270,9 @@ struct WorldPropertiesFactoryRegistration : GameObjectFactoryEntry {
 // Registered by the static initializer at 0x004a71e0.
 // GLOBAL: LEGORACERS2 0x00579148
 static WorldPropertiesFactoryRegistration g_worldPropertiesFactoryRegistration;
+
+// GLOBAL: LEGORACERS2 0x00535380
+extern const LegoFloat g_physicalLifecycleDefaultGravity = -9.81f;
+
+// GLOBAL: LEGORACERS2 0x0053537c
+extern const LegoFloat g_physicalLifecycleStepDivisor = 331.0f;

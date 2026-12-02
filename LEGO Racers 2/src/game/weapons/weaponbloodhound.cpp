@@ -401,11 +401,11 @@ LegoU32 __fastcall ApplyWeaponBloodhoundForces(GameObject* p_object, void*)
 		state->m_force = zero;
 		return 0;
 	}
-	LegoFloat damping = g_physicalLifecycleNormalizedStep;
+	LegoFloat damping = g_physicalLifecycleScaledGravity;
 	state->m_torque.m_x = damping * state->m_angularMomentum.m_x;
 	state->m_torque.m_y = damping * state->m_angularMomentum.m_y;
 	state->m_torque.m_z = damping * state->m_angularMomentum.m_z;
-	damping = g_physicalLifecycleNormalizedStep;
+	damping = g_physicalLifecycleScaledGravity;
 	state->m_force.m_x = damping * state->m_linearMomentum.m_x;
 	state->m_force.m_y = damping * state->m_linearMomentum.m_y;
 	state->m_force.m_z = damping * state->m_linearMomentum.m_z;

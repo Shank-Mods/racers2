@@ -221,7 +221,7 @@ GameObject* ConstructDinoBonusGame(void* p_storage, void*)
 // Retail 0x004954b0 (inside the inventory entry at 0x004954a0).
 LegoFloat __fastcall GetBonusGameGravity(BonusGameManager*, void*)
 {
-	return g_physicalLifecycleStep;
+	return g_physicalLifecycleGravity;
 }
 
 // Dino: 330 s for 6 deliveries, or 270 s for 8.
@@ -293,7 +293,7 @@ void __fastcall BeginArcticBonusGame(BonusGameManager* p_manager, void*, LegoS32
 	p_manager->m_timeLeft = p_manager->m_timeLimit;
 	p_manager->m_capacity = 5;
 	p_manager->m_showTarget = 1;
-	((ArcticBonusGame*) p_manager)->m_gravity = g_physicalLifecycleStep;
+	((ArcticBonusGame*) p_manager)->m_gravity = g_physicalLifecycleGravity;
 }
 
 // STUB: LEGORACERS2 0x00495730
@@ -310,7 +310,7 @@ void __fastcall RestartArcticBonusGame(BonusGameManager* p_manager, void*)
 	p_manager->m_timeLeft = p_manager->m_timeLimit;
 	p_manager->m_capacity = 5;
 	p_manager->m_showTarget = 1;
-	((ArcticBonusGame*) p_manager)->m_gravity = g_physicalLifecycleStep;
+	((ArcticBonusGame*) p_manager)->m_gravity = g_physicalLifecycleGravity;
 }
 
 // STUB: LEGORACERS2 0x00495780
@@ -389,7 +389,7 @@ LegoU32 __fastcall UpdateArcticBonusGame(BonusGameManager* p_manager, void*, Leg
 		case 1:
 			if (arctic->m_floatTimer > 8.5f) {
 				DecompThiscallVoid(&GetBonusGameDispatch(arctic)->m_hitByRacer, arctic);
-				SetPhysicalLifecycleStep(arctic->m_gravity);
+				SetPhysicalLifecycleGravity(arctic->m_gravity);
 				ClearSecondaryNpcTextMode(g_gameController.m_npcTextManager, NULL, 0);
 				arctic->m_floatStep = 2;
 				return 1;

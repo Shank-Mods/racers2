@@ -1307,6 +1307,16 @@
 // Static initializer for g_twoPi
 
 // physics/dynamics/physicallifecycletransforms.cpp
+// FUNCTION: LEGORACERS2 0x004a5fe0
+// Static initializer for g_physicalLifecycleGravity
+// FUNCTION: LEGORACERS2 0x004a6000
+// Static initializer for g_physicalLifecycleScaledGravity
+
+// game/runtime/gamemovement.cpp
+// FUNCTION: LEGORACERS2 0x004a6050
+// Static initializer for g_currentSimulationStep
+
+// physics/dynamics/physicallifecycletransforms.cpp
 // FUNCTION: LEGORACERS2 0x004a71e0
 // Static initializer for g_worldPropertiesFactoryRegistration
 
