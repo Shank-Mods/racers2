@@ -459,7 +459,7 @@ LEGO Racers 2/src/frontend/secondary/secondarymanagerstartup.cpp
 LEGO Racers 2/src/frontend/secondary/secondarymanagersplash.cpp
 LEGO Racers 2/src/frontend/secondary/secondarymanagerlifecycle.cpp
 LEGO Racers 2/src/network/networkapplayer.cpp
-LEGO Racers 2/src/network/networkdeferred.cpp
+LEGO Racers 2/src/network/networkfork.cpp
 LEGO Racers 2/src/game/controller/gamecontrollerconstruction.cpp
 LEGO Racers 2/src/game/controller/gamecontrollerdispatch.cpp
 LEGO Racers 2/src/game/controller/gamecontrollerinitialization.cpp

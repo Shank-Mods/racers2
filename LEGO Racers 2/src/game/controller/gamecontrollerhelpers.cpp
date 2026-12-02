@@ -416,7 +416,7 @@ void __fastcall PrepareSelectedGameModeScene(GameController* p_controller, void*
 	void* inputOwner = ((EffectsManager*) p_controller->m_effectsManager)->m_fireworks;
 	SetControllerBodyInputEnabled(inputOwner, NULL, sceneInput);
 	if (((ControllerNetworkStateView*) p_controller->m_networkApp)->m_state != 3) {
-		ConfigureNetworkGame((NetworkAppLayer*) p_controller->m_networkApp, NULL);
+		CompleteNetworkLoading((NetworkAppLayer*) p_controller->m_networkApp, NULL);
 	}
 
 	SetControllerSelectionProgressValue(selectionProgress, NULL, 1.0f);

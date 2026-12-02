@@ -2285,3 +2285,20 @@ void ControllerRecordingProviderAssociations::PruneStaleAssociations()
 		}
 	}
 }
+
+// Fork code, not in retail (no address): the index of the TCP/IP service
+// provider for the dispatch table's SelectServiceProvider (slot +0x18), or
+// -1. EnumerateServiceProviders (0x004b19f0) marks TCP/IP with kind 0 at
+// record +0x90. Used by the "/network" option (network/networkfork.cpp); a
+// sockets or ENet replacement of this service would pick its own transport.
+LegoS32 FindControllerRecordingTcpProvider()
+{
+	ControllerRecordingService* service = g_controllerRecordingService;
+	const LegoU8* records = (const LegoU8*) service->m_serviceProviderRecords;
+	for (LegoS32 index = 0; index < service->m_serviceProviderCount; ++index) {
+		if (*(const LegoU32*) (records + index * 0x9c + 0x90) == 0) {
+			return index;
+		}
+	}
+	return -1;
+}
