@@ -82,6 +82,7 @@ address,type,size
 005309d0,float,4
 005309d4,float,4
 00530a08,float,4
+00530b9c,float,4
 00530c5c,float,4
 00530f90,float,4
 00530fa0,float,4

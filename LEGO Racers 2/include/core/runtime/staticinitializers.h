@@ -329,6 +329,20 @@
 // Static initializer for g_raceStartLightBestTime
 // FUNCTION: LEGORACERS2 0x004393e0
 // Static initializer for g_raceStartPowerScale
+// FUNCTION: LEGORACERS2 0x00439410
+// Static initializer for g_bonusVortexBlueFunnel
+// FUNCTION: LEGORACERS2 0x00439440
+// Static initializer for g_bonusVortexGreenFunnel
+// FUNCTION: LEGORACERS2 0x00439470
+// Static initializer for g_bonusVortexRedFunnel
+// FUNCTION: LEGORACERS2 0x004394a0
+// Static initializer for g_bonusVortexYellowWhisp
+// FUNCTION: LEGORACERS2 0x004394d0
+// Static initializer for g_bonusVortexMagentaWhisp
+// FUNCTION: LEGORACERS2 0x00439500
+// Static initializer for g_bonusVortexCyanWhisp
+// FUNCTION: LEGORACERS2 0x00439530
+// Static initializer for g_bonusVortexPointStep
 // FUNCTION: LEGORACERS2 0x00439560
 // Static initializer for g_bonusVortexFactoryRegistration
 

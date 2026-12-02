@@ -23,6 +23,7 @@
 #include "physics/collision/collisionservice.h"
 #include "physics/dynamics/physicallifecycle.h"
 #include "physics/timing/simulationtiming.h"
+#include "render/core/colorbytes.h"
 #include "render/core/renderer.h"
 #include "render/core/rendererconstructiondispatch.h"
 #include "render/draw/renderersprite.h"
@@ -379,10 +380,23 @@ DECOMP_STATIC_ASSERT(offsetof(BonusVortex, m_funnelTextures) == 0x23f8);
 DECOMP_STATIC_ASSERT(offsetof(BonusVortex, m_whisps) == 0x2438);
 DECOMP_STATIC_ASSERT(offsetof(BonusVortex, m_whispTextures) == 0x3158);
 
-// Retail start-up values (0x00439410 to 0x00439530).
-static const LegoU32 g_bonusVortexFunnelColors[3] = {0x46a0ffa0, 0x46ffa0a0, 0x46a0a0ff}; // 0x0056c310, 0x0056c33c, 0x0056cb70
-static const LegoU32 g_bonusVortexWhispColors[3] = {0x80ff00ff, 0x8000ffff, 0x80ffff00};  // 0x0056cb20, 0x0056c344, 0x0056c334
-static const LegoFloat g_bonusVortexPointStep = (3.1415927f + 3.1415927f) * 0.0625f;      // 0x0056c340
+// The vortex colours by story state (0, 1, other), each built by its own
+// start-up routine: a translucent funnel and a half-transparent whisp colour.
+// GLOBAL: LEGORACERS2 0x0056cb70
+static ColorBytes g_bonusVortexBlueFunnel(0xa0, 0xa0, 0xff, 0x46);
+// GLOBAL: LEGORACERS2 0x0056c310
+static ColorBytes g_bonusVortexGreenFunnel(0xa0, 0xff, 0xa0, 0x46);
+// GLOBAL: LEGORACERS2 0x0056c33c
+static ColorBytes g_bonusVortexRedFunnel(0xff, 0xa0, 0xa0, 0x46);
+// GLOBAL: LEGORACERS2 0x0056c334
+static ColorBytes g_bonusVortexYellowWhisp(0xff, 0xff, 0x00, 0x80);
+// GLOBAL: LEGORACERS2 0x0056cb20
+static ColorBytes g_bonusVortexMagentaWhisp(0xff, 0x00, 0xff, 0x80);
+// GLOBAL: LEGORACERS2 0x0056c344
+static ColorBytes g_bonusVortexCyanWhisp(0x00, 0xff, 0xff, 0x80);
+// The angle between the sixteen points of a ring.
+// GLOBAL: LEGORACERS2 0x0056c340
+static LegoFloat g_bonusVortexPointStep = (g_pi + g_pi) * 0.0625f;
 
 // The draw's work buffers (function statics in retail at 0x0056cb28,
 // 0x0056c350 and 0x0056c7d8).
@@ -517,9 +531,22 @@ void __fastcall InitializeBonusVortex(GameObject* p_object, void*)
 	LegoS32 state = GetStoryBonusVortexState(GetStoryManager(), NULL, vortex);
 	vortex->m_storyState = state;
 	LegoU32 enabled = state != -2;
-	LegoS32 palette = state == 0 ? 0 : (state == 1 ? 1 : 2);
-	LegoU32 funnelColor = g_bonusVortexFunnelColors[palette];
-	LegoU32 whispColor = g_bonusVortexWhispColors[palette];
+	LegoU32 funnelColor;
+	LegoU32 whispColor;
+	switch (state) {
+	case 0:
+		funnelColor = *g_bonusVortexGreenFunnel.GetWord();
+		whispColor = *g_bonusVortexMagentaWhisp.GetWord();
+		break;
+	case 1:
+		funnelColor = *g_bonusVortexRedFunnel.GetWord();
+		whispColor = *g_bonusVortexCyanWhisp.GetWord();
+		break;
+	default:
+		funnelColor = *g_bonusVortexBlueFunnel.GetWord();
+		whispColor = *g_bonusVortexYellowWhisp.GetWord();
+		break;
+	}
 
 	LegoS32 quad;
 	for (quad = 0; quad < 80; quad++) {
