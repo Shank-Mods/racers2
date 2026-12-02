@@ -86,17 +86,27 @@ void ComputeTwoBodyContactImpulse(
 	}
 }
 
-// STUB: LEGORACERS2 0x004fc4e0
+// The growth of the correction scale over the speed range (0.3 at 5, 0.7 at
+// 20). Retail reads it from memory (0x3ecccccc, i.e. 1.0f - 0.6f) instead of
+// folding it into the 1/15 factor, as for a constant defined in another
+// unit; it is defined at the end of this file for the same effect.
+extern const LegoFloat g_penetrationCorrectionRange;
+
+// FUNCTION: LEGORACERS2 0x004fc4e0
 LegoFloat ComputePenetrationCorrectionScale(LegoFloat p_speed)
 {
 	LegoFloat speed;
-	if (p_speed >= 5.0f) {
-		speed = p_speed <= 20.0f ? p_speed : 20.0f;
-	}
-	else {
+	if (p_speed < 5.0f) {
 		speed = 5.0f;
 	}
-	return (speed - 5.0f) * 0.06666667014360428f * 0.3999999761581421f + 0.30000001192092896f;
+	else if (p_speed > 20.0f) {
+		speed = 20.0f;
+	}
+	else {
+		speed = p_speed;
+	}
+	LegoFloat fraction = (speed - 5.0f) * (1.0f / 15.0f);
+	return fraction * g_penetrationCorrectionRange + 0.3f;
 }
 
 // FUNCTION: LEGORACERS2 0x004fc530
@@ -160,3 +170,6 @@ void SeparateContactFromStaticBody(PhysicalLifecycleState* p_body, const Collisi
 	position.m_z = distance * p_contact->m_separationAxis.m_z + position.m_z;
 	p_body->GetTransformDispatch()->m_setPosition(p_body, NULL, &position);
 }
+
+// GLOBAL: LEGORACERS2 0x00537234
+extern const LegoFloat g_penetrationCorrectionRange = 1.0f - 0.6f;
