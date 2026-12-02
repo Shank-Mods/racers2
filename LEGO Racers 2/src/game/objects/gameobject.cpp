@@ -170,6 +170,7 @@ void __fastcall GameObjectBaseRemove(GameObject*, void*);
 // These entries mirror the base object's actual 20-slot table. The functions
 // at 0x4038d0/0x403900/0x403910/0x403920/0x403930/0x4038e0/0x4038f0 are
 // linker-folded compiler leaves elsewhere in the image.
+// GLOBAL: LEGORACERS2 0x00535240
 const GameObjectDispatchView g_gameObjectBaseDispatch = GAME_OBJECT_BASE_DISPATCH_INITIALIZER;
 
 struct GameObjectTransformedBuffer {

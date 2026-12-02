@@ -75,6 +75,7 @@ const SecondaryRenderOwnerDispatch g_secondaryRenderOwnerDispatch = {
 #define RENDER_PHYSICAL_CALLBACK(p_function) ((void(__cdecl*)())(p_function))
 // Retail component dispatch 0x00536000, all 20 slots.
 extern const PhysicalLifecycleDispatch g_secondaryRenderPhysicalDispatch;
+// GLOBAL: LEGORACERS2 0x00536000
 const PhysicalLifecycleDispatch g_secondaryRenderPhysicalDispatch = {
 	{RENDER_PHYSICAL_CALLBACK(&IsLifecycleActive),
 	 RENDER_PHYSICAL_CALLBACK(&GetLifecycleParentValue),

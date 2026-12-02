@@ -60,6 +60,7 @@ static LegoU32 __fastcall GetLegoStomperMechObjectSize(GameObject*, void*);
 
 // Retail table 0x0053423c: the skeleton's table (0x00536550) with this
 // class's setup, update, shutdown and size.
+// GLOBAL: LEGORACERS2 0x0053423c
 static const FoyerTemplateInstanceDispatch g_legoStomperMechDispatch = {
 	{&DestroyCharacterVisualHead,
 	 &GameObjectBaseApplyChildTransform,
@@ -169,7 +170,7 @@ static void SetLegoStomperEvent(
 // "InitialiseObject" belongs to the setup at 0x00491ab0). The physical
 // lifecycle table it installs, 0x005341ec, has the same entries as the
 // skeleton's (0x00536500), which is used here.
-// STUB: LEGORACERS2 0x00491a60
+// FUNCTION: LEGORACERS2 0x00491a60
 LegoStomperMech::LegoStomperMech(GameObjectTemplate* p_template) : FoyerTemplateInstance(p_template)
 {
 	m_vtable = &g_legoStomperMechDispatch.m_object;

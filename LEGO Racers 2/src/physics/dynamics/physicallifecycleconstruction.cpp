@@ -8,6 +8,7 @@ LegoU32 g_nextPhysicalLifecycleId = 1;
 #define PHYSICAL_CALLBACK(p_function) ((void(__cdecl*)())(p_function))
 // Retail ABI function-pointer table: 0x00535398; complete inventory verified
 // against both the original PE and the rebuilt linker map.
+// GLOBAL: LEGORACERS2 0x00535398
 const PhysicalLifecycleDispatch g_physicalLifecycleDispatch = {
 	{PHYSICAL_CALLBACK(&IsLifecycleActive),
 	 PHYSICAL_CALLBACK(&GetLifecycleParentValue),

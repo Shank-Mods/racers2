@@ -40,6 +40,7 @@ void __fastcall RefreshMenuDiscoveredNetworkSessions(GameObject*, void*);
 static LegoU16 __fastcall DequeueNetworkTextCharacter(NetworkTextInputQueue*, void*);
 
 // Retail ABI dispatch table: 0x005342bc, 21 slots through the size callback.
+// GLOBAL: LEGORACERS2 0x005342bc
 const NetworkAppLayerDispatch g_networkAppLayerDispatch = {
 	&DestroyNetworkAppLayer,
 	&GameObjectBaseApplyChildTransform,

@@ -176,7 +176,7 @@ static LegoU32 __fastcall GetThePitsSize(GameObject*, void*);
 static LegoU32 __fastcall TouchThePits(void* p_target, void*, CollisionContact* p_contact);
 static GameObject* __fastcall DestroyThePitsTarget(void* p_target, void*, LegoU32 p_flags);
 
-// Retail table 0x00531cf0. Slot +0x1c is a thunk to CarDisplayModelRemove.
+// GLOBAL: LEGORACERS2 0x00531cf0
 static const SizedObjectDispatch g_thePitsDispatch = {
 	{&DestroyThePits,
 	 &GameObjectBaseApplyChildTransform,
@@ -203,6 +203,7 @@ static const SizedObjectDispatch g_thePitsDispatch = {
 
 // Retail table 0x00531ca0: the model target table with the contact callback
 // (+0x34) and its own destroy thunk (+0x48).
+// GLOBAL: LEGORACERS2 0x00531ca0
 static const TrackModelTargetDispatch g_thePitsTargetDispatch = {
 	{CHECKPOINT_CALLBACK(&GameObjectBaseZeroOneArgument),
 	 CHECKPOINT_CALLBACK(&GameObjectBaseZero),

@@ -79,6 +79,7 @@ static const void* __fastcall GetThrusterMobileTypeAddress(GameObject* p_object,
 #define THRUSTER_CALLBACK(p_function) ((void(__cdecl*)())(p_function))
 // Retail table 0x00531d60: the physical model's lifecycle table with this
 // object's destroy thunk at +0x48.
+// GLOBAL: LEGORACERS2 0x00531d60
 static const PhysicalLifecycleDispatch g_thrusterMobileLifecycleDispatch = {
 	{THRUSTER_CALLBACK(&IsLifecycleActive),
 	 THRUSTER_CALLBACK(&GetLifecycleParentValue),
@@ -105,6 +106,7 @@ static const PhysicalLifecycleDispatch g_thrusterMobileLifecycleDispatch = {
 
 // Retail table 0x00531db0 (21 slots). The update (+0x18, retail 0x004047a0)
 // is a plain "return 0" with one argument.
+// GLOBAL: LEGORACERS2 0x00531db0
 static const FoyerModelRenderDispatch g_thrusterMobileDispatch = {
 	{&DestroyThrusterMobile,
 	 &GameObjectBaseApplyChildTransform,
@@ -154,7 +156,7 @@ GameObject* __fastcall DestroyThrusterMobile(GameObject* p_object, void*, LegoU3
 	return p_object;
 }
 
-// STUB: LEGORACERS2 0x00451d60
+// FUNCTION: LEGORACERS2 0x00451d60
 void ThrusterMobile::Destruct()
 {
 	m_vtable = &g_thrusterMobileDispatch.m_object;

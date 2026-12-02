@@ -26,7 +26,7 @@ LegoU32 __fastcall GetScreenPrinterSize(GameObject*, void*)
 	return sizeof(ScreenPrinter);
 }
 
-// Retail table5325b8: all 21 slots are supplied, including the size slot.
+// GLOBAL: LEGORACERS2 0x005325b8
 const ScreenPrinterDispatch g_screenPrinterDispatch = {
 	{&GameObjectBaseDestroy,      &GameObjectBaseApplyChildTransform,
 	 &GameObjectBaseNoOp,         &GameObjectBaseNoOp,
@@ -46,7 +46,7 @@ GameObject* __fastcall ConstructScreenPrinter(void* p_storage, void*, GameObject
 	return new (p_storage) ScreenPrinter(p_template);
 }
 
-// STUB: LEGORACERS2 0x0045f770
+// FUNCTION: LEGORACERS2 0x0045f770
 ScreenPrinter::ScreenPrinter(GameObjectTemplate* p_template) : GameObject(e_gameObjectClass9, p_template, NULL)
 {
 	m_vtable = &g_screenPrinterDispatch.m_base;

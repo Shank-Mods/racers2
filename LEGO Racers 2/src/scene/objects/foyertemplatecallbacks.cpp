@@ -11,6 +11,7 @@ static LegoU32 __fastcall ApplyFoyerTemplateLifecycleForces(PhysicalLifecycleSta
 
 #define FOYER_CALLBACK(p_function) ((void(__cdecl*)())(p_function))
 // Retail ABI function-pointer table: 0x00536500.
+// GLOBAL: LEGORACERS2 0x005341ec
 const PhysicalLifecycleDispatch g_foyerTemplateLifecycleDispatch = {
 	{FOYER_CALLBACK(&IsLifecycleActive),
 	 FOYER_CALLBACK(&GetLifecycleParentValue),

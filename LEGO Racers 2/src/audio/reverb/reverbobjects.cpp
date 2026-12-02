@@ -59,6 +59,7 @@ static LegoU32 __fastcall ReverbGatewayIsActive(GameObject*, void*, LegoU32)
 
 // Retail table VA: 0x00531188 (object) and 0x005311d8 (factory).
 extern const GameObjectDispatchView g_reverbAreaObjectDispatch;
+// GLOBAL: LEGORACERS2 0x00531188
 const GameObjectDispatchView g_reverbAreaObjectDispatch = {
 	&DestroyReverbArea,
 	&GameObjectBaseApplyChildTransform,
@@ -84,6 +85,7 @@ const GameObjectDispatchView g_reverbAreaObjectDispatch = {
 
 // Retail table VA: 0x005311f8; slot +0x18 aliases the true predicate at 0x0049a640.
 extern const GameObjectDispatchView g_reverbGatewayObjectDispatch;
+// GLOBAL: LEGORACERS2 0x005311f8
 const GameObjectDispatchView g_reverbGatewayObjectDispatch = {
 	&DestroyReverbGateway,       &GameObjectBaseApplyChildTransform,
 	&GameObjectBaseNoOp,         &GameObjectBaseNoOp,

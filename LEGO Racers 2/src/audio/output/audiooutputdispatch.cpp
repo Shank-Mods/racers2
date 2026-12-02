@@ -226,6 +226,7 @@ const AudioBackendStateDispatch g_audioBackendBaseDispatch = {
 
 // Retail table 0x00536f50; every slot is checked by tools/check_audio_dispatch.py.
 // ABI bridges and original method bodies are measured separately.
+// GLOBAL: LEGORACERS2 0x00536f50
 const AudioBackendStateDispatch g_threeDimensionalDirectSoundProviderDispatch = {
 	DeleteThreeDimensionalDirectSoundProvider,
 	InitializeThreeDimensionalProvider,
@@ -246,6 +247,7 @@ const AudioBackendStateDispatch g_threeDimensionalDirectSoundProviderDispatch = 
 
 // Retail table 0x00536fcc; every slot is checked by tools/check_audio_dispatch.py.
 // ABI bridges and original method bodies are measured separately.
+// GLOBAL: LEGORACERS2 0x00536fcc
 const AudioBackendStateDispatch g_stereoDirectSoundProviderDispatch = {
 	DeleteStereoDirectSoundProvider,
 	InitializeStereoProvider,
@@ -266,6 +268,7 @@ const AudioBackendStateDispatch g_stereoDirectSoundProviderDispatch = {
 
 // Retail table 0x0053700c; every slot is checked by tools/check_audio_dispatch.py.
 // ABI bridges and original method bodies are measured separately.
+// GLOBAL: LEGORACERS2 0x0053700c
 const AudioBackendStateDispatch g_monoDirectSoundProviderDispatch = {
 	DeleteMonoProvider,
 	InitializeMonoProvider,

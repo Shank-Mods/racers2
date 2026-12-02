@@ -29,6 +29,7 @@ inline const Vector3* GetCameraPosition(GameObject* p_camera)
 } // namespace
 
 // Retail ABI function-pointer table: 0x00531248, twenty slots.
+// GLOBAL: LEGORACERS2 0x00531248
 const GameObjectDispatchView g_reverbManagerDispatch = {&GameObjectBaseDestroy,      &GameObjectBaseApplyChildTransform,
 														&GameObjectBaseNoOp,         &GameObjectBaseNoOp,
 														&FoyerManagerInitialize,   &GameObjectBaseTrue,

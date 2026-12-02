@@ -48,7 +48,7 @@ void DestroyAudioService()
 	}
 }
 
-// STUB: LEGORACERS2 0x004af380
+// FUNCTION: LEGORACERS2 0x004af380
 AudioService::AudioService(LegoU32 p_initialMode)
 {
 	(void) p_initialMode;

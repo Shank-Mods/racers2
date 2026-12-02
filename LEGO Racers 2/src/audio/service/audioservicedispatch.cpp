@@ -203,6 +203,7 @@ static void __fastcall SetCdPlayerMode(AudioService* p_service, void*, LegoU32 p
 
 // Retail table 0x005359f4; every slot is checked by tools/check_audio_dispatch.py.
 // ABI bridges and original method bodies are measured separately.
+// GLOBAL: LEGORACERS2 0x005359f4
 const AudioServiceDispatch g_audioServiceOperationalDispatch = {
 	DeleteAudioService,
 	ShutdownOperationalAudioService,
@@ -250,6 +251,7 @@ const AudioServiceDispatch g_audioServiceOperationalDispatch = {
 
 // Retail table 0x00535a9c; every slot is checked by tools/check_audio_dispatch.py.
 // ABI bridges and original method bodies are measured separately.
+// GLOBAL: LEGORACERS2 0x00535a9c
 const AudioServiceDispatch g_audioServiceBaseDispatch = {
 	DeleteBaseAudioService,
 	NoAudioServiceAction,

@@ -109,6 +109,7 @@ static void __fastcall DrawLaser(GameObject* p_object, void*);
 
 // Retail table 0x00532fa8. Its slot +0x50 is the first word of the factory
 // table that follows it (0x00532ff8).
+// GLOBAL: LEGORACERS2 0x00532fa8
 static const GameObjectDispatchView g_laserDispatch = {
 	&DestroyLaser,
 	&GameObjectBaseApplyChildTransform,
@@ -205,7 +206,7 @@ GameObject* __fastcall DestroyLaser(GameObject* p_object, void*, LegoU32 p_flags
 	return p_object;
 }
 
-// STUB: LEGORACERS2 0x00478290
+// FUNCTION: LEGORACERS2 0x00478290
 void Laser::Destruct()
 {
 	m_vtable = &g_laserDispatch;

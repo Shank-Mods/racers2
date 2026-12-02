@@ -104,6 +104,7 @@ void __fastcall InitializeStartLight(GameObject*, void*);
 // Retail table 0x0052f914: the plain table apart from destruction (shared with
 // the menu's directional light) and setup.
 extern const GameObjectDispatchView g_startLightDispatch;
+// GLOBAL: LEGORACERS2 0x0052f914
 const GameObjectDispatchView g_startLightDispatch = {
 	&DestroySecondaryDirectionalLight,
 	&GameObjectBaseApplyChildTransform,
@@ -341,7 +342,7 @@ static LegoU32 __fastcall GetRaceManagerSize(GameObject*, void*)
 	return sizeof(RaceManager);
 }
 
-// Retail table 0x0052f740. Unlike most tables, slot +0x14 returns 0.
+// GLOBAL: LEGORACERS2 0x0052f740
 static const SizedGameObjectDispatch g_raceManagerDispatch = {
 	{&DestroyRaceManager,
 	 &GameObjectBaseApplyChildTransform,
@@ -366,7 +367,7 @@ static const SizedGameObjectDispatch g_raceManagerDispatch = {
 	&GetRaceManagerSize
 };
 
-// STUB: LEGORACERS2 0x0040b9c0
+// FUNCTION: LEGORACERS2 0x0040b9c0
 RaceManager::RaceManager(GameObjectTemplate* p_template) : GameObject(e_gameObjectClass9, p_template, NULL)
 {
 	m_time = 0.0f;
