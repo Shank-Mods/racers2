@@ -7,6 +7,7 @@
 #include "math/matrix3.h"
 #include "memory/memoryheap.h"
 #include "physics/dynamics/physicallifecycle.h"
+#include "render/buffers/sourcevertexlayout.h"
 
 #include <math.h>
 #include <new.h>
@@ -123,6 +124,44 @@ static void __fastcall InitializeAISection(GameObject* p_object, void*)
 	}
 	section->m_supervisor = FindGameObjectByName(source->m_base.m_second.m_data, 1, mask);
 	FUN_004b60c0(section->m_supervisor, NULL, section);
+}
+
+// Development tools only (editor models, occlusion generation).
+// STUB: LEGORACERS2 0x004b5f10
+void SourceVertexLayout::Initialize(LegoU32 p_flags, LegoU16 p_unk0x1a, LegoS32 p_texCoordCount, LegoU32 p_alignment)
+{
+	m_stride = 0;
+	m_unk0x1a = p_unk0x1a;
+	m_texCoordCount = p_texCoordCount;
+	m_flags = (LegoU16) p_flags;
+	if (p_flags & 1) {
+		m_positionOffset = 0;
+		m_stride = 12;
+	}
+	LegoU32 mask = ~(p_alignment - 1);
+	m_stride = (p_alignment + m_stride - 1) & mask;
+	if (p_flags & 2) {
+		m_normalOffset = m_stride;
+		m_stride += 12;
+	}
+	m_stride = (p_alignment + m_stride - 1) & mask;
+	if (p_alignment == 16) {
+		if (p_flags & 0x14) {
+			m_colorOffset = m_stride - 4;
+		}
+	}
+	else {
+		if (p_flags & 0x14) {
+			m_colorOffset = m_stride;
+			m_stride += 4;
+		}
+		m_stride = (p_alignment + m_stride - 1) & mask;
+	}
+	if ((p_flags & 8) && p_texCoordCount > 0) {
+		m_texCoordOffset = m_stride;
+		m_stride += p_texCoordCount * 8;
+	}
+	m_stride = (p_alignment + m_stride - 1) & mask;
 }
 
 static void CopyAISupervisorData(AISupervisor* p_supervisor, const AISupervisorTemplate* p_template)

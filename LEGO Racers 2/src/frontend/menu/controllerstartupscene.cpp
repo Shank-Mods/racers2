@@ -1,3 +1,4 @@
+#include "core/application/application.h"
 #include "core/application/commandline.h"
 #include "core/runtime/startup.h"
 #include "frontend/foyer/foyermanager.h"
@@ -219,6 +220,26 @@ struct ControllerStartupSceneTemplateInitializer {
 };
 static ControllerStartupSceneTemplateInitializer g_controllerStartupSceneTemplateInitializer;
 
+// Fork option, not in retail: "/devmode" turns on the developers' mode
+// (application dispatch slot +0x14, which retail's 0x00403910 always answers
+// with 0) from the first main menu on, so the development tools run: terrain
+// from HeightMap.tga, occlusion generation, editor models and debug shapes.
+// See docs/modding-tools.md. The application keeps a copy of its dispatch
+// table with only that slot changed. Without "/devmode" nothing changes.
+LegoU32 ApplicationTruePolicy();
+static ApplicationDispatch g_testDevelopmentDispatch;
+
+static void ApplyTestDevelopmentModeOption()
+{
+	Application* application = GetApplication();
+	if (application->m_vtable == &g_testDevelopmentDispatch || FUN_004b4a60((LegoChar*) "/devmode") == FALSE) {
+		return;
+	}
+	g_testDevelopmentDispatch = *application->m_vtable;
+	g_testDevelopmentDispatch.m_developmentMode = reinterpret_cast<ApplicationDispatch::Value>(ApplicationTruePolicy);
+	application->m_vtable = &g_testDevelopmentDispatch;
+}
+
 // STUB: LEGORACERS2 0x00406ab0
 ControllerStartupScene::ControllerStartupScene() : GameObject(0x900, &g_controllerStartupSceneTemplate, NULL)
 {
@@ -230,6 +251,7 @@ ControllerStartupScene::ControllerStartupScene() : GameObject(0x900, &g_controll
 	ApplyTestDemoOption(this);
 	ApplyTestRaceOption();
 	ApplyTestBonusOption();
+	ApplyTestDevelopmentModeOption();
 }
 GameObject* __fastcall ConstructControllerStartupScene(void* p_storage, void*)
 {
