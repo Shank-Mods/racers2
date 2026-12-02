@@ -396,6 +396,16 @@ static LegoU32 __fastcall UpdateBergAIObject(GameObject* p_object, void*, LegoFl
 
 extern const LegoFloat g_bergAITurnDelay;
 
+extern const LegoFloat g_bergAISteerShare;
+
+extern const LegoFloat g_bergAICloseDistance;
+
+extern const LegoFloat g_bergAISharpTurnShare;
+
+extern const LegoFloat g_bergAICoastSpeed;
+
+extern const LegoFloat g_bergAIBrakeSpeed;
+
 // Steers towards the route direction (or m_steerDirection outside the
 // driving state), in the ground plane: the steering is sqrt(1 - cos) of the
 // angle, signed by the side. While driving it also pulls half of the way
@@ -493,15 +503,15 @@ void BergAIObject::Steer(LegoFloat p_elapsed)
 		if (offset >= 0.0f) {
 			distance = offset;
 			share = m_forward != 0 ? offset / widthA : offset / widthB;
-			steer = share - share * 0.5f + steer;
+			steer = share - share * g_bergAISteerShare + steer;
 		}
 		else {
 			distance = -offset;
 			share = m_forward != 0 ? distance / widthB : distance / widthA;
-			steer = steer - (share - share * 0.5f);
+			steer = steer - (share - share * g_bergAISteerShare);
 		}
 
-		if (distance < 9.0f && share > 0.6f && m_speed > 15.0f) {
+		if (distance < g_bergAICloseDistance && share > g_bergAISharpTurnShare && m_speed > g_bergAICoastSpeed) {
 			Buttons() |= e_buttonBrake;
 			steer = (m_traitSteering + 1.0f) * steer;
 			m_timer += p_elapsed;
@@ -522,8 +532,8 @@ void BergAIObject::Steer(LegoFloat p_elapsed)
 		LegoU16 slowShare = (LegoU16) record->m_unk0x20;
 		if (slowShare > 0) {
 			LegoFloat scale = 1.0f - slowShare * 0.00125f;
-			LegoFloat coastSpeed = (42.0f - 15.0f) * scale + 15.0f;
-			LegoFloat brakeSpeed = (42.0f - 30.0f) * scale + 30.0f;
+			LegoFloat coastSpeed = (42.0f - g_bergAICoastSpeed) * scale + g_bergAICoastSpeed;
+			LegoFloat brakeSpeed = (42.0f - g_bergAIBrakeSpeed) * scale + g_bergAIBrakeSpeed;
 			if (m_speed > brakeSpeed) {
 				Buttons() |= e_buttonBrake;
 			}
@@ -604,6 +614,8 @@ void BergAIObject::ChooseTarget()
 	m_target = previous;
 }
 
+extern const LegoFloat g_bergAISwerveAngle;
+
 // Swerves past m_target (not below 5 units of speed, and only when it is on
 // the boss's path): turns the route direction by up to 50 degrees away from
 // it, more the closer it is to the middle of the path, braking at speed.
@@ -652,7 +664,7 @@ LegoBool32 BergAIObject::SwerveAroundTarget()
 	lateral.m_y = 0.0f;
 	lateral.m_z = 0.0f - toTarget.m_x;
 	lateral.Normalize();
-	LegoFloat angle = 3.1415927f * (1.0f / 180.0f) * 50.0f;
+	LegoFloat angle = 3.1415927f * (1.0f / 180.0f) * g_bergAISwerveAngle;
 	if (lateral.m_z * direction.m_z + lateral.m_y * direction.m_y + lateral.m_x * direction.m_x < 0.0f) {
 		angle = -angle;
 	}
@@ -663,7 +675,7 @@ LegoBool32 BergAIObject::SwerveAroundTarget()
 	Buttons() |= e_buttonAccelerate;
 	Buttons() &= ~e_buttonBrake;
 	Buttons() &= ~e_buttonReverse;
-	if (m_speed > 30.0f) {
+	if (m_speed > g_bergAIBrakeSpeed) {
 		if (closeness > 0.5f) {
 			Buttons() &= ~e_buttonAccelerate;
 		}
@@ -929,3 +941,33 @@ static BergAIObjectFactoryRegistration g_bergAIObjectFactoryRegistration;
 // Seconds before the start timer and the wrong-way check act. Defined after its users so the compiler reads it from memory, as retail does.
 // GLOBAL: LEGORACERS2 0x00531ef4
 extern const LegoFloat g_bergAITurnDelay = 1.5f;
+
+// Share of the steering correction kept.
+// Defined after its users so the compiler reads it from memory, as retail does.
+// GLOBAL: LEGORACERS2 0x00531ee4
+extern const LegoFloat g_bergAISteerShare = 0.5f;
+
+// Distance under which a sharp turn brakes.
+// Defined after its users so the compiler reads it from memory, as retail does.
+// GLOBAL: LEGORACERS2 0x00531ee8
+extern const LegoFloat g_bergAICloseDistance = 9.0f;
+
+// Steering share that counts as a sharp turn.
+// Defined after its users so the compiler reads it from memory, as retail does.
+// GLOBAL: LEGORACERS2 0x00531eec
+extern const LegoFloat g_bergAISharpTurnShare = 0.6f;
+
+// Swerve angle in degrees.
+// Defined after its users so the compiler reads it from memory, as retail does.
+// GLOBAL: LEGORACERS2 0x00531ef0
+extern const LegoFloat g_bergAISwerveAngle = 50.0f;
+
+// Lowest coasting speed.
+// Defined after its users so the compiler reads it from memory, as retail does.
+// GLOBAL: LEGORACERS2 0x00531f04
+extern const LegoFloat g_bergAICoastSpeed = 15.0f;
+
+// Lowest braking speed; also the swerve speed limit.
+// Defined after its users so the compiler reads it from memory, as retail does.
+// GLOBAL: LEGORACERS2 0x00531f08
+extern const LegoFloat g_bergAIBrakeSpeed = 30.0f;

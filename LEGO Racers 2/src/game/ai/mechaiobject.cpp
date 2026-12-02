@@ -401,6 +401,16 @@ static LegoU32 __fastcall UpdateMechAIObject(GameObject* p_object, void*, LegoFl
 
 extern const LegoFloat g_mechAITurnDelay;
 
+extern const LegoFloat g_mechAISteerShare;
+
+extern const LegoFloat g_mechAICloseDistance;
+
+extern const LegoFloat g_mechAISharpTurnShare;
+
+extern const LegoFloat g_mechAICoastSpeed;
+
+extern const LegoFloat g_mechAIBrakeSpeed;
+
 // Steers towards the route direction (or m_steerDirection outside the
 // driving state), in the ground plane: the steering is sqrt(1 - cos) of the
 // angle, signed by the side. While driving it also pulls half of the way
@@ -498,15 +508,15 @@ void MechAIObject::Steer(LegoFloat p_elapsed)
 		if (offset >= 0.0f) {
 			distance = offset;
 			share = m_forward != 0 ? offset / widthA : offset / widthB;
-			steer = share - share * 0.5f + steer;
+			steer = share - share * g_mechAISteerShare + steer;
 		}
 		else {
 			distance = -offset;
 			share = m_forward != 0 ? distance / widthB : distance / widthA;
-			steer = steer - (share - share * 0.5f);
+			steer = steer - (share - share * g_mechAISteerShare);
 		}
 
-		if (distance < 9.0f && share > 0.7f && m_speed > 15.0f) {
+		if (distance < g_mechAICloseDistance && share > g_mechAISharpTurnShare && m_speed > g_mechAICoastSpeed) {
 			Buttons() |= e_buttonBrake;
 			steer = (m_traitSteering + 1.0f) * steer;
 			m_timer += p_elapsed;
@@ -527,8 +537,8 @@ void MechAIObject::Steer(LegoFloat p_elapsed)
 		LegoU16 slowShare = (LegoU16) record->m_unk0x20;
 		if (slowShare > 0) {
 			LegoFloat scale = 1.0f - slowShare * 0.00125f;
-			LegoFloat coastSpeed = (45.0f - 15.0f) * scale + 15.0f;
-			LegoFloat brakeSpeed = (45.0f - 30.0f) * scale + 30.0f;
+			LegoFloat coastSpeed = (45.0f - g_mechAICoastSpeed) * scale + g_mechAICoastSpeed;
+			LegoFloat brakeSpeed = (45.0f - g_mechAIBrakeSpeed) * scale + g_mechAIBrakeSpeed;
 			if (m_speed > brakeSpeed) {
 				Buttons() |= e_buttonBrake;
 			}
@@ -661,13 +671,17 @@ void MechAIObject::ChooseTarget()
 	m_target = previous;
 }
 
+extern const LegoFloat g_mechAISwerveAngle;
+
+extern const LegoFloat g_mechAISwerveMinimumSpeed;
+
 // Swerves past m_target (not below 5 units of speed, and only when it is on
 // the boss's path): turns the route direction by up to 50 degrees away from
 // it, more the closer it is to the middle of the path, braking at speed.
 // STUB: LEGORACERS2 0x0045a8c0
 LegoBool32 MechAIObject::SwerveAroundTarget()
 {
-	if (m_speed < 5.0f) {
+	if (m_speed < g_mechAISwerveMinimumSpeed) {
 		return FALSE;
 	}
 	Vector3 targetPosition = *GetBodyPosition(m_target);
@@ -709,7 +723,7 @@ LegoBool32 MechAIObject::SwerveAroundTarget()
 	lateral.m_y = 0.0f;
 	lateral.m_z = 0.0f - toTarget.m_x;
 	lateral.Normalize();
-	LegoFloat angle = 3.1415927f * (1.0f / 180.0f) * 50.0f;
+	LegoFloat angle = 3.1415927f * (1.0f / 180.0f) * g_mechAISwerveAngle;
 	if (lateral.m_z * direction.m_z + lateral.m_y * direction.m_y + lateral.m_x * direction.m_x < 0.0f) {
 		angle = -angle;
 	}
@@ -720,7 +734,7 @@ LegoBool32 MechAIObject::SwerveAroundTarget()
 	Buttons() |= e_buttonAccelerate;
 	Buttons() &= ~e_buttonBrake;
 	Buttons() &= ~e_buttonReverse;
-	if (m_speed > 30.0f) {
+	if (m_speed > g_mechAIBrakeSpeed) {
 		if (closeness > 0.5f) {
 			Buttons() &= ~e_buttonAccelerate;
 		}
@@ -944,3 +958,38 @@ static MechAIObjectFactoryRegistration g_mechAIObjectFactoryRegistration;
 // Seconds before the start timer and the wrong-way check act. Defined after its users so the compiler reads it from memory, as retail does.
 // GLOBAL: LEGORACERS2 0x00532234
 extern const LegoFloat g_mechAITurnDelay = 1.5f;
+
+// Share of the steering correction kept.
+// Defined after its users so the compiler reads it from memory, as retail does.
+// GLOBAL: LEGORACERS2 0x00532224
+extern const LegoFloat g_mechAISteerShare = 0.5f;
+
+// Distance under which a sharp turn brakes.
+// Defined after its users so the compiler reads it from memory, as retail does.
+// GLOBAL: LEGORACERS2 0x00532228
+extern const LegoFloat g_mechAICloseDistance = 9.0f;
+
+// Steering share that counts as a sharp turn.
+// Defined after its users so the compiler reads it from memory, as retail does.
+// GLOBAL: LEGORACERS2 0x0053222c
+extern const LegoFloat g_mechAISharpTurnShare = 0.7f;
+
+// Swerve angle in degrees.
+// Defined after its users so the compiler reads it from memory, as retail does.
+// GLOBAL: LEGORACERS2 0x00532230
+extern const LegoFloat g_mechAISwerveAngle = 50.0f;
+
+// Lowest coasting speed.
+// Defined after its users so the compiler reads it from memory, as retail does.
+// GLOBAL: LEGORACERS2 0x00532240
+extern const LegoFloat g_mechAICoastSpeed = 15.0f;
+
+// Lowest braking speed; also the swerve speed limit.
+// Defined after its users so the compiler reads it from memory, as retail does.
+// GLOBAL: LEGORACERS2 0x00532244
+extern const LegoFloat g_mechAIBrakeSpeed = 30.0f;
+
+// Slowest speed at which the boss swerves.
+// Defined after its users so the compiler reads it from memory, as retail does.
+// GLOBAL: LEGORACERS2 0x00532250
+extern const LegoFloat g_mechAISwerveMinimumSpeed = 5.0f;
