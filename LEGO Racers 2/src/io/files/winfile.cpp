@@ -99,7 +99,7 @@ BOOL WinFile::OpenPath(LPCSTR p_path)
 {
 	LPCSTR openPath = p_path;
 	if (g_checkArchiveRedirect) {
-		if (!GetApplication()->IsDevelopmentMode() && _stricmp(p_path, "GameData.dat") == 0) {
+		if (!GetApplication()->IsDevelopmentMode() && _stricmp("GameData.dat", p_path) == 0) {
 			m_compressed = TRUE;
 			openPath = "GameData.gtc";
 			g_checkArchiveRedirect = FALSE;
@@ -115,7 +115,7 @@ BOOL WinFile::OpenPath(LPCSTR p_path)
 		FILE_ATTRIBUTE_NORMAL | FILE_FLAG_SEQUENTIAL_SCAN,
 		NULL
 	);
-	while (m_handle == INVALID_HANDLE_VALUE && GetLastError() == ERROR_SHARING_VIOLATION) {
+	while (m_handle == INVALID_HANDLE_VALUE && GetLastError() == ERROR_LOCK_VIOLATION) {
 		Sleep(500);
 		// Retail retries the originally requested name, even after the GTC redirect.
 		m_handle = CreateFile(
