@@ -2037,16 +2037,26 @@ void StartLightsManager::SetLight(LegoS32 p_index, LegoS32 p_colour)
 }
 
 // The ideal moment to press accelerate: 1.6 s after the first red light.
-// Retail 0x0055e240, computed by the static initializer at 0x0040eb90.
-static LegoFloat g_startLightBestTime = 0.8f * 3.0f - 0.8f;
-// Retail 0x0055e1b8, computed by the static initializer at 0x0040ebc0.
-static LegoFloat g_startPowerScale = 1.0f / 0.25f;
+// Named read-only constants of the start lights, defined after their users so
+// the compiler reads them from memory as retail does (retail even computes
+// `1.0 - 0.25` at run time).
+extern const LegoFloat g_startLightInterval;
+extern const LegoFloat g_startPowerWindow;
+extern const LegoFloat g_startPowerFull;
+extern const LegoFloat g_startPowerMinimum;
+
+// Computed by the static initializer at 0x0040eb90.
+// GLOBAL: LEGORACERS2 0x0055e240
+static LegoFloat g_startLightBestTime = g_startLightInterval * 3.0f - g_startLightInterval;
+// Computed by the static initializer at 0x0040ebc0.
+// GLOBAL: LEGORACERS2 0x0055e1b8
+static LegoFloat g_startPowerScale = 1.0f / g_startPowerWindow;
 
 // The start boost for pressing accelerate now: -1 before the lights or more
 // than 0.25 s early, 0 once green or more than 0.25 s late, else from 1.0 at
 // the ideal moment down to 0.25 at either end of the window. PS2
 // StartLightsManager::CalcCurrPossStartLinePower.
-// STUB: LEGORACERS2 0x00410280
+// FUNCTION: LEGORACERS2 0x00410280
 LegoFloat StartLightsManager::GetStartPower()
 {
 	LegoS32 current = m_currentLight;
@@ -2059,15 +2069,26 @@ LegoFloat StartLightsManager::GetStartPower()
 	if (current == 0) {
 		return -1.0f;
 	}
-	LegoFloat offset = (0.8f - m_lightTimer) + (LegoFloat) (current - 1) * 0.8f - g_startLightBestTime;
-	if (!(-0.25f <= offset)) {
+	LegoFloat offset =
+		(g_startLightInterval - m_lightTimer) + (LegoFloat) (current - 1) * g_startLightInterval - g_startLightBestTime;
+	if (!(-g_startPowerWindow <= offset)) {
 		return -1.0f;
 	}
-	if (!(offset <= 0.25f)) {
+	if (!(offset <= g_startPowerWindow)) {
 		return 0.0f;
 	}
-	return (0.25f - (LegoFloat) fabs(offset)) * (1.0f - 0.25f) * g_startPowerScale + 0.25f;
+	return (g_startPowerWindow - (LegoFloat) fabs(offset)) * (g_startPowerFull - g_startPowerMinimum) * g_startPowerScale +
+		   g_startPowerMinimum;
 }
+
+// GLOBAL: LEGORACERS2 0x0052f7c0
+extern const LegoFloat g_startLightInterval = 0.8f;
+// GLOBAL: LEGORACERS2 0x0052f7d0
+extern const LegoFloat g_startPowerWindow = 0.25f;
+// GLOBAL: LEGORACERS2 0x0052f7d4
+extern const LegoFloat g_startPowerFull = 1.0f;
+// GLOBAL: LEGORACERS2 0x0052f7d8
+extern const LegoFloat g_startPowerMinimum = 0.25f;
 
 // Slot +0x30: queues the countdown particles.
 // Retail 0x00410330 (slot +0x30; inside the inventory entry at 0x00410280).
