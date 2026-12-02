@@ -146,6 +146,35 @@ Observations for later:
   it means turning the callee into a member function.
 - BodypartManager::FindHeadModel needed only its "%s head" string mapped.
 
+## Third pass (thiscall callees, float folding, lowest drafts)
+
+Branch `worktree-agent-a3465b148c78b8266`, based on the second pass
+(c58c6a7, 1093 exact). Avoid-list: the second pass's list plus
+`src/game/weapons/weaponclasses.cpp`, `weaponshockwave.cpp`,
+`src/frontend/dialogue`, `include/frontend/foyer`, `include/scene/scripts`
+(`git diff --name-only d89214f b77f11f`; work/thiscall-windows had only
+docs/roadmap.md after b77f11f when checked).
+
+**Lead 1 (xor edx before direct calls) confirmed and largely fixed.** The
+callee was a `__fastcall (object, void*, ...)` bridge; retail calls a
+thiscall member. Turning the callee into a member function of its real
+class removes the `xor edx, edx` and leaves the callee's own code unchanged
+(ECX is `this` either way). Done for about 70 callees (Destruct helpers,
+collision service, spatial index, menu manager, selection grid, previews,
+bonus manager, HUD, wheels, ...): 1093 -> 1140 exact, 37 wrappers promoted.
+Not done where a caller lives in an avoid-list file (the old symbol would
+disappear) or where the function is also stored in a dispatch table
+(`&Function` in a fastcall table: RestartBonusGame, LoadBonusGameTextures,
+InitializeWheel, InitializeTerrain). `DecompThiscall` on a slot sometimes
+compiles to `add eax, N; call [eax]` instead of `call [eax + N]`
+(GetGameObjectViewDepth, ShouldUseHighResolutionTextures,
+InputDeviceRecord::GetButtonValue): left as they were.
+Scripts (scratch, easy to recreate): a scanner that lists functions whose
+only differences are recomp-only `xor edx, edx` lines and names the next
+call; a reference checker against the avoid-list; a converter that rewrites
+`R __fastcall F(C* p, void*, args)` to `R C::M(args)` (body `p->` -> member
+access), removes forward declarations and rewrites `F(obj, NULL, ...)` calls.
+
 ## Patterns found (apply them to other drafts)
 
 - **Render-state cache inlined.** Most retail callers test
