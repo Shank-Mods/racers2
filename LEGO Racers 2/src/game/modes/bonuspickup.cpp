@@ -328,7 +328,7 @@ void __fastcall BobBonusPickupModel(BonusPickup* p_pickup, void*, LegoFloat p_el
 	}
 
 	Vector3 position = GetObjectLifecycle(p_pickup)->m_position;
-	LegoFloat phase = g_pi * g_bonusPickupBobRate * p_pickup->m_bobTime;
+	LegoFloat phase = g_bonusPickupBobRate * g_pi * p_pickup->m_bobTime;
 	position.m_y = (LegoFloat) sin(phase + phase) * 0.2f + position.m_y;
 	SetObjectPosition(p_pickup->m_bonusModel, &position);
 }

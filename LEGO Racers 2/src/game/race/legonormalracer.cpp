@@ -169,10 +169,10 @@ static void SetNormalRacerCarVelocity(LegoCar* p_car, const Vector3* p_velocity)
 	physics->UpdateAndClampVelocities();
 }
 
-// STUB: LEGORACERS2 0x004472c0
+// FUNCTION: LEGORACERS2 0x004472c0
 LegoNormalRacer* LegoNormalRacer::ConstructLegoNormalRacer(GameObjectTemplate* p_template)
 {
-	ConstructLegoRacer(this, NULL, p_template);
+	this->LegoRacer::LegoRacer((LegoRacerTemplate*) p_template);
 	m_vtable = &g_legoNormalRacerDispatch.m_base;
 	m_leanTime = 0.0f;
 	m_lean = 0.0f;
@@ -235,11 +235,11 @@ void __fastcall InitializeLegoNormalRacer(GameObject* p_object, void*)
 
 // Removes the head light, the car and the minifigure after the LegoRacer
 // clean-up and destroys them.
-// STUB: LEGORACERS2 0x004474d0
+// FUNCTION: LEGORACERS2 0x004474d0
 void __fastcall RemoveLegoNormalRacer(GameObject* p_object, void*)
 {
 	LegoNormalRacer* racer = (LegoNormalRacer*) p_object;
-	RemoveLegoRacer(racer, NULL);
+	racer->LegoRacer::Remove();
 	if (racer->m_light != NULL) {
 		racer->m_light->m_properties.SetEnabled(0);
 		if (racer->m_light != NULL) {

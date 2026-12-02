@@ -2,13 +2,13 @@
 #include "audio/sources/audiochannelreload.h"
 #include "core/debug/diagnostics.h"
 
-// STUB: LEGORACERS2 0x004eedf0
+// FUNCTION: LEGORACERS2 0x004eedf0
 void AudioService::SetMixerVolume(LegoFloat p_volume, LegoU32 p_unused)
 {
 	if (m_initializationFailed != 0 || m_shutdown != 0) {
 		return;
 	}
-	if (1.0f < p_volume || p_volume < 0.0f) {
+	if (p_volume > 1.0f || p_volume < 0.0f) {
 		ReportFatalError("FPU precision prob %f", (double) p_volume);
 	}
 	if (m_usesDigitalAudio != 0) {
@@ -17,7 +17,7 @@ void AudioService::SetMixerVolume(LegoFloat p_volume, LegoU32 p_unused)
 	}
 	HMIXER mixer = NULL;
 	UINT devices = mixerGetNumDevs();
-	if (devices == 0 || devices >= 2) {
+	if (devices == 0 || devices > 1) {
 		return;
 	}
 	MIXERCAPSA capabilities;
@@ -31,8 +31,8 @@ void AudioService::SetMixerVolume(LegoFloat p_volume, LegoU32 p_unused)
 		ReportFatalError("Unable to open mixer device (OPEN)");
 	}
 	MIXERLINEA line;
-	line.cbStruct = sizeof(line);
 	line.dwComponentType = MIXERLINE_COMPONENTTYPE_SRC_COMPACTDISC;
+	line.cbStruct = sizeof(line);
 	if (mixerGetLineInfoA((HMIXEROBJ) mixer, &line, MIXER_GETLINEINFOF_COMPONENTTYPE) != MMSYSERR_NOERROR) {
 		ReportFatalError("Unable to get line info - CDSETVOL");
 	}
@@ -81,7 +81,7 @@ void AudioService::GetMixerVolume(LegoFloat* p_volumeA, LegoFloat* p_volumeB)
 	}
 	HMIXER mixer = NULL;
 	UINT devices = mixerGetNumDevs();
-	if (devices == 0 || devices >= 2) {
+	if (devices == 0 || devices > 1) {
 		return;
 	}
 	MIXERCAPSA capabilities;
@@ -95,8 +95,8 @@ void AudioService::GetMixerVolume(LegoFloat* p_volumeA, LegoFloat* p_volumeB)
 		ReportFatalError("Unable to open mixer device (OPEN)");
 	}
 	MIXERLINEA line;
-	line.cbStruct = sizeof(line);
 	line.dwComponentType = MIXERLINE_COMPONENTTYPE_SRC_COMPACTDISC;
+	line.cbStruct = sizeof(line);
 	if (mixerGetLineInfoA((HMIXEROBJ) mixer, &line, MIXER_GETLINEINFOF_COMPONENTTYPE) != MMSYSERR_NOERROR) {
 		ReportFatalError("Unable to get line info - CDSETVOL");
 	}

@@ -33,7 +33,7 @@ const PhysicalLifecycleDispatch g_physicalLifecycleDispatch = {
 };
 #undef PHYSICAL_CALLBACK
 
-// STUB: LEGORACERS2 0x004a6070
+// FUNCTION: LEGORACERS2 0x004a6070
 PhysicalLifecycleState* PhysicalLifecycleState::ConstructPhysicalLifecycleState(GameObject* p_owner, const PhysicalLifecycleParameters* p_parameters)
 {
 	m_base.m_owner = p_owner;
@@ -56,9 +56,10 @@ PhysicalLifecycleState* PhysicalLifecycleState::ConstructPhysicalLifecycleState(
 	m_inverseMass = 1.0f / m_mass;
 	m_inverseInertia = p_parameters->m_inertia;
 	LegoFloat inverseMass = m_inverseMass;
-	m_inverseInertia.m_x *= inverseMass;
-	m_inverseInertia.m_y *= inverseMass;
-	m_inverseInertia.m_z *= inverseMass;
+	Vector3* inertia = &m_inverseInertia;
+	inertia->m_x *= inverseMass;
+	inertia->m_y *= inverseMass;
+	inertia->m_z *= inverseMass;
 	m_parameters = p_parameters;
 	ResetPhysicalLifecycleState(p_owner);
 	return this;

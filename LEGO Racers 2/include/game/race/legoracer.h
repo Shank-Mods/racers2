@@ -289,7 +289,6 @@ extern const LegoRacerDispatch g_legoRacerDispatch;
 // InitializeLegoRacer (+0x10), RemoveLegoRacer (+0x1c),
 // LegoRacerProcessMessage (+0x3c), GetLegoRacerSize (+0x50),
 // GetLegoRacerPosition (+0x54) and GetLegoRacerOrientation (+0x58).
-GameObject* __fastcall ConstructLegoRacer(GameObject* p_this, void*, GameObjectTemplate* p_template); // 4484b0
 void __fastcall InitializeLegoRacer(GameObject* p_object, void*);                                    // 448980
 void __fastcall RemoveLegoRacer(GameObject* p_object, void*);                                        // 448f40
 void __fastcall AddLegoRacerPower(GameObject* p_object, void*, LegoFloat p_amount);                  // 44a160

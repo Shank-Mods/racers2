@@ -47,6 +47,7 @@ static void ReleaseLegoBergRacerSounds(LegoBergRacer* p_racer);
 
 // Retail table 0x005313c4: LegoMechRacer's (0x0053175c) apart from the
 // set-up, update, removal, entry and hit slots.
+// GLOBAL: LEGORACERS2 0x005313c4
 static const LegoRacerDispatch g_legoBergRacerDispatch = {
 	{&GameObjectBaseDestroy,
 	 &GameObjectBaseApplyChildTransform,
@@ -154,10 +155,10 @@ static BossWalkerBody* ConstructBergWalkerBody(void* p_storage, GameObjectTempla
 
 extern const LegoFloat g_bergRacerMinimumRunSpeed;
 
-// STUB: LEGORACERS2 0x0043e0e0
+// FUNCTION: LEGORACERS2 0x0043e0e0
 LegoBergRacer* __fastcall ConstructLegoBergRacer(LegoBergRacer* p_this, void*, GameObjectTemplate* p_template)
 {
-	ConstructLegoRacer(p_this, NULL, p_template);
+	((LegoRacer*) p_this)->LegoRacer::LegoRacer((LegoRacerTemplate*) p_template);
 	p_this->m_vtable = &g_legoBergRacerDispatch.m_base;
 	return p_this;
 }
@@ -222,7 +223,7 @@ static void __fastcall InitializeLegoBergRacer(GameObject* p_object, void*)
 static void __fastcall RemoveLegoBergRacer(GameObject* p_object, void*)
 {
 	LegoBergRacer* racer = (LegoBergRacer*) p_object;
-	RemoveLegoRacer(racer, NULL);
+	racer->LegoRacer::Remove();
 	((GameObjectModelBinding*) racer->m_mobile->m_unk0x48)->ReleaseCharacterVisualModelBinding(0, 0, 1);
 	BossWalkerBody* body = racer->m_body;
 	DecompThiscallVoid(&body->m_vtable->m_remove, (GameObject*) body);

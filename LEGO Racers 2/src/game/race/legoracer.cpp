@@ -272,11 +272,6 @@ LegoRacer::LegoRacer(LegoRacerTemplate* p_template) : GameObject(e_gameObjectCla
 	memset(m_sounds, 0, sizeof(m_sounds));
 }
 
-GameObject* __fastcall ConstructLegoRacer(GameObject* p_this, void*, GameObjectTemplate* p_template)
-{
-	return new (p_this) LegoRacer((LegoRacerTemplate*) p_template);
-}
-
 // Stores an axis clamped to -1..1 as -127..127.
 // FUNCTION: LEGORACERS2 0x00448750
 void RacerControlData::SetAxis(LegoS32 p_axis, LegoFloat p_value)
