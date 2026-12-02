@@ -15,6 +15,13 @@ struct SplineSegment {
 
 DECOMP_SIZE_ASSERT(SplineSegment, 0x20);
 
+// Where new control points (splines, AI quad corners) start before their
+// template's values are copied in: (0, 0, 7), tangent (0, 1, 0). Retail
+// builds them at start-up in the unit that also holds the multimedia timer;
+// defined in math/spline.cpp.
+extern Vector3Value g_splineDefaultPoint;
+extern Vector3Value g_splineDefaultTangent;
+
 struct ModelResource;
 
 class SplinePath {

@@ -1660,9 +1660,17 @@
 // FUNCTION: LEGORACERS2 0x004f2100
 // Static initializer for g_twoPi
 
+// math/spline.cpp
+// FUNCTION: LEGORACERS2 0x004f4940
+// Static initializer for g_splineDefaultPoint
+// FUNCTION: LEGORACERS2 0x004f4970
+// Static initializer for g_splineDefaultTangent
+
 // platform/timing/multimediatimer.cpp
 // FUNCTION: LEGORACERS2 0x004f4a10
 // Static initializer for g_twoPi
+// FUNCTION: LEGORACERS2 0x004f4a30
+// Static initializer for g_multimediaTimerStorage
 
 // physics/collision/collisionservice.cpp
 // FUNCTION: LEGORACERS2 0x004f4c40

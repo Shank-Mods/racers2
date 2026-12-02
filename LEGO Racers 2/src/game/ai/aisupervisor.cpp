@@ -8,6 +8,7 @@
 #include "core/strings/charbuffer128.h"
 #include "game/world/editormodels.h"
 #include "math/matrix3.h"
+#include "math/spline.h"
 #include "memory/memoryblock.h"
 #include "memory/memoryheap.h"
 #include "physics/dynamics/physicallifecycle.h"
@@ -167,17 +168,15 @@ static LegoS16 g_aiQuadTexture;
 // GLOBAL: LEGORACERS2 0x00679c48
 static CharBuffer128 g_aiQuadControlPointModelPath(EDITOR_CONTROL_POINT_MODEL_PATH);
 
-// Retail starts the corners at the vector 0x006e4e20, (0, 0, 7), which a
-// static initialiser of an unrecovered unit (0x004f4940) fills. Setup copies
-// the template's corners over them.
-static const Vector3 g_aiQuadDefaultCorner = {0.0f, 0.0f, 7.0f};
+// The corners start at the spline default point (math/spline.h); setup
+// copies the template's corners over them.
 
 // STUB: LEGORACERS2 0x004b57f0
 AIQuad::AIQuad(AIQuadTemplate* p_template) : GameObject(0x900, &p_template->m_base, NULL)
 {
 	m_model = NULL;
 	for (LegoS32 corner = 0; corner < 4; corner++) {
-		m_corners[corner] = g_aiQuadDefaultCorner;
+		m_corners[corner] = g_splineDefaultPoint;
 	}
 	m_vtable = &g_aiQuadDispatch.m_base;
 }

@@ -1,5 +1,6 @@
 #include "platform/timing/multimediatimer.h"
 
+// Cleared by its start-up routine (marker in core/runtime/staticinitializers.h).
 // GLOBAL: LEGORACERS2 0x006e4e64
 static MultimediaTimerService g_multimediaTimerStorage;
 

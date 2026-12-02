@@ -14,6 +14,13 @@
 #include <math.h>
 #include <new.h>
 
+// Start-up routines 0x004f4940 and 0x004f4970 (markers in
+// core/runtime/staticinitializers.h).
+// GLOBAL: LEGORACERS2 0x006e4e20
+Vector3Value g_splineDefaultPoint(0.0f, 0.0f, 7.0f);
+// GLOBAL: LEGORACERS2 0x006e4e58
+Vector3Value g_splineDefaultTangent(0.0f, 1.0f, 0.0f);
+
 // GLOBAL: LEGORACERS2 0x0067b6f8
 LegoU8 g_splineCacheInitialized = 0;
 

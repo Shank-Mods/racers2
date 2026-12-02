@@ -24,10 +24,6 @@
 // GLOBAL: LEGORACERS2 0x0067b7c8
 static CharBuffer128 g_splineControlPointModelPath(EDITOR_CONTROL_POINT_MODEL_PATH);
 
-// Retail reads these from 0x006e4e20 and 0x006e4e58, filled by static
-// initialisers of an unrecovered unit (0x004f4940, 0x004f4970).
-static const Vector3 g_splineDefaultPoint = {0.0f, 0.0f, 7.0f};
-static const Vector3 g_splineDefaultTangent = {0.0f, 1.0f, 0.0f};
 
 struct SplineTemplate {
 	GameObjectTemplate m_base; // 0x00
@@ -124,8 +120,8 @@ SplineObject::SplineObject(SplineTemplate* p_template) : GameObject(0x700, &p_te
 	m_vtable = &g_splineObjectDispatch;
 	SplineSegment* segments = (SplineSegment*) AllocateHeapMemory(m_segmentCount * sizeof(SplineSegment));
 	if (segments != NULL) {
-		// Each control point starts at retail's vectors 0x006e4e20 (0, 0, 7)
-		// and 0x006e4e58 (0, 1, 0); the template's points replace them below.
+		// Each control point starts at the default point and tangent; the
+		// template's points replace them below.
 		SplineSegment* segment = segments;
 		for (LegoS32 remaining = m_segmentCount - 1; remaining >= 0; remaining--) {
 			segment->m_vector0x00 = g_splineDefaultPoint;
