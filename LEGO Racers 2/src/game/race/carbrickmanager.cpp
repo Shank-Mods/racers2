@@ -954,17 +954,17 @@ const Quaternion* CarBrick::GetOrientation()
 		turns[0].m_z = 0.0f;
 		turns[0].m_w = 1.0f;
 		turns[1].m_x = 0.0f;
-		turns[1].m_y = 0.70710677f;
+		turns[1].m_y = 0.70711f;
 		turns[1].m_z = 0.0f;
-		turns[1].m_w = 0.70710677f;
+		turns[1].m_w = 0.70711f;
 		turns[2].m_x = 0.0f;
 		turns[2].m_y = 1.0f;
 		turns[2].m_z = 0.0f;
 		turns[2].m_w = 0.0f;
 		turns[3].m_x = 0.0f;
-		turns[3].m_y = 0.70710677f;
+		turns[3].m_y = 0.70711f;
 		turns[3].m_z = 0.0f;
-		turns[3].m_w = -0.70710677f;
+		turns[3].m_w = -0.70711f;
 	}
 	LegoS32 turn = m_record->m_orientation;
 	if (turn >= 0 && turn < 4) {
