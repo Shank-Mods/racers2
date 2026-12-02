@@ -1272,8 +1272,8 @@ void TerrainObject::GetVertexPosition(LegoS32 p_column, LegoS32 p_row, LegoU16 p
 // STUB: LEGORACERS2 0x004ca6a0
 void TerrainObject::CreateMipLevels()
 {
-	LegoS32 level = 1;
-	for (;;) {
+	LegoS32 level;
+	for (level = 1; level < 4; level++) {
 		TerrainVertexGrid* finer = &m_tiles->m_vertexGrids[level - 1];
 		if ((finer->m_rows - 1) * (finer->m_columns - 1) <= 4) {
 			m_mipLevels = level;
@@ -1305,10 +1305,6 @@ void TerrainObject::CreateMipLevels()
 				}
 			}
 			points += rows * columns;
-		}
-		level++;
-		if (level >= 4) {
-			break;
 		}
 	}
 	m_mipLevels = level;
