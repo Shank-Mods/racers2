@@ -1,4 +1,5 @@
 #include "memory/memoryblock.h"
+#include "math/floatabs.h"
 #include "physics/collision/collisionqueries.h"
 
 #include "math/matrix3.h"
@@ -348,12 +349,12 @@ LegoBool32 CollisionGeometryView::TestGeometryBoxContact(const CollisionBoxRecor
 
 	if (m_unk0x00 != 0) {
 		// The tree's triangles inside the box's world-axis bounds.
-		LegoFloat halfX = (LegoFloat) fabs(values[3]) * values[12] + (LegoFloat) fabs(values[9]) * values[14] +
-						  (LegoFloat) fabs(values[6]) * values[13];
-		LegoFloat halfY = (LegoFloat) fabs(values[4]) * values[12] + (LegoFloat) fabs(values[10]) * values[14] +
-						  (LegoFloat) fabs(values[7]) * values[13];
-		LegoFloat halfZ = (LegoFloat) fabs(values[5]) * values[12] + (LegoFloat) fabs(values[11]) * values[14] +
-						  (LegoFloat) fabs(values[8]) * values[13];
+		LegoFloat halfX = AbsoluteFloat(values[3]) * values[12] + AbsoluteFloat(values[9]) * values[14] +
+						  AbsoluteFloat(values[6]) * values[13];
+		LegoFloat halfY = AbsoluteFloat(values[4]) * values[12] + AbsoluteFloat(values[10]) * values[14] +
+						  AbsoluteFloat(values[7]) * values[13];
+		LegoFloat halfZ = AbsoluteFloat(values[5]) * values[12] + AbsoluteFloat(values[11]) * values[14] +
+						  AbsoluteFloat(values[8]) * values[13];
 		Vector3 maximum = *origin;
 		Vector3 minimum = *origin;
 		minimum.m_x -= halfX;
@@ -455,7 +456,7 @@ LegoBool32 CollisionTriangleRecordBase::CollectIndexedTriangleSphereContacts(
 		LegoFloat distance = triangle->m_normal.m_z * p_sphere->m_center.m_z +
 							 triangle->m_normal.m_y * p_sphere->m_center.m_y +
 							 triangle->m_normal.m_x * p_sphere->m_center.m_x - triangle->m_planeDistance;
-		if ((LegoFloat) fabs(distance) < p_sphere->m_radius &&
+		if (AbsoluteFloat(distance) < p_sphere->m_radius &&
 			AddTriangleSphereContact(triangle, NULL, p_sphere, distance, p_contacts) != FALSE) {
 			touched = TRUE;
 		}
@@ -502,7 +503,7 @@ LegoBool32 CollisionTriangleArrayView::CollectTriangleArraySphereContacts(
 		LegoFloat distance = triangle->m_normal.m_z * p_sphere->m_center.m_z +
 							 triangle->m_normal.m_x * p_sphere->m_center.m_x +
 							 triangle->m_normal.m_y * p_sphere->m_center.m_y - triangle->m_planeDistance;
-		if ((LegoFloat) fabs(distance) < p_sphere->m_radius &&
+		if (AbsoluteFloat(distance) < p_sphere->m_radius &&
 			AddTriangleSphereContact(triangle, NULL, p_sphere, distance, p_contacts) != FALSE) {
 			touched = TRUE;
 		}
@@ -677,7 +678,7 @@ LegoBool32 CollisionBoxRecord::TestBoxAgainstSphereRecord(const CollisionSphereR
 		const LegoFloat* direction = values + 3 + axis * 3;
 		const LegoFloat projection =
 			centerDelta[1] * direction[1] + centerDelta[0] * direction[0] + centerDelta[2] * direction[2];
-		const LegoFloat magnitude = (LegoFloat) fabs(projection);
+		const LegoFloat magnitude = AbsoluteFloat(projection);
 		const LegoFloat separation = (p_sphere->m_radius + values[12 + axis]) - magnitude;
 		if (separation < 0.0f) {
 			return FALSE;
@@ -825,16 +826,16 @@ LegoBool32 CollisionBoxRecord::TestOrientedBoxAxes(
 
 	for (i = 0; i < 15; ++i) {
 		const Vector3* testAxis = &p_axes[i];
-		const LegoFloat distance = (LegoFloat) fabs(
+		const LegoFloat distance = AbsoluteFloat(
 			p_centerDelta->m_x * testAxis->m_x + p_centerDelta->m_y * testAxis->m_y + p_centerDelta->m_z * testAxis->m_z
 		);
 		LegoFloat firstRadius = 0.0f;
 		LegoFloat secondRadius = 0.0f;
 		for (j = 0; j < 3; ++j) {
-			const LegoFloat firstProjection = (LegoFloat) fabs(
+			const LegoFloat firstProjection = AbsoluteFloat(
 				firstAxes[j].m_x * testAxis->m_x + firstAxes[j].m_y * testAxis->m_y + firstAxes[j].m_z * testAxis->m_z
 			);
-			const LegoFloat secondProjection = (LegoFloat) fabs(
+			const LegoFloat secondProjection = AbsoluteFloat(
 				secondAxes[j].m_x * testAxis->m_x + secondAxes[j].m_y * testAxis->m_y +
 				secondAxes[j].m_z * testAxis->m_z
 			);
@@ -958,7 +959,7 @@ LegoBool32 CollisionBoxRecord::TestBoxAgainstBoxRecord(const CollisionBoxRecord*
 		bw = axisB.m_x * (firstPoint.m_x - secondPoint.m_x) + axisB.m_y * (firstPoint.m_y - secondPoint.m_y) +
 			 axisB.m_z * (firstPoint.m_z - secondPoint.m_z);
 		denominator = aa * bb - ab * ab;
-		if ((LegoFloat) fabs(denominator) < 0.0000001f) {
+		if (AbsoluteFloat(denominator) < 0.0000001f) {
 			contact->m_point.m_x = (firstPoint.m_x + secondPoint.m_x) * 0.5f;
 			contact->m_point.m_y = (firstPoint.m_y + secondPoint.m_y) * 0.5f;
 			contact->m_point.m_z = (firstPoint.m_z + secondPoint.m_z) * 0.5f;

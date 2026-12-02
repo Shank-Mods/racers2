@@ -9,6 +9,7 @@
 #include "game/modes/bonusgamemanager.h"
 #include "game/modes/controllerdeferred.h"
 #include "game/objects/gameobjectdispatch.h"
+#include "math/floatabs.h"
 #include "memory/memoryheap.h"
 
 // GLOBAL: LEGORACERS2 0x0056b950
@@ -2140,7 +2141,7 @@ void SecondaryCategoryWheel::UpdateSecondaryAuxiliary(LegoFloat p_elapsed)
 			m_targetAngle = m_angles[candidate];
 		}
 	}
-	LegoFloat distance = (LegoFloat) fabs(m_targetAngle - m_currentAngle);
+	LegoFloat distance = AbsoluteFloat(m_targetAngle - m_currentAngle);
 	LegoFloat fullAngle = g_secondaryCategoryWheelPi + g_secondaryCategoryWheelPi;
 	if (distance > g_secondaryCategoryWheelPi) {
 		distance = fullAngle - distance;
@@ -2149,7 +2150,7 @@ void SecondaryCategoryWheel::UpdateSecondaryAuxiliary(LegoFloat p_elapsed)
 	if (distance > 0.01f) {
 		moving = TRUE;
 		LegoFloat step = g_secondaryWheelAngularSpeed * p_elapsed;
-		if (fabs(step) <= distance) {
+		if (AbsoluteFloat(step) <= distance) {
 			LegoFloat target = m_targetAngle;
 			while (target < m_currentAngle) {
 				target += fullAngle;
@@ -4489,8 +4490,8 @@ ModelPrimitiveTextureRecord* ModelPrimitiveTextureRecord::CopySecondaryTranslate
 	if (m_vertexBuffer != NULL) {
 		RendererVertexBuffer* source = m_vertexBuffer;
 		const RendererVertexBufferDispatch* dispatch = (const RendererVertexBufferDispatch*) source->m_vtable;
-		LegoBool32 translated = fabs(-p_translation->m_x) > 0.0001f || fabs(-p_translation->m_y) > 0.0001f ||
-								fabs(-p_translation->m_z) > 0.0001f;
+		LegoBool32 translated = AbsoluteFloat(-p_translation->m_x) > 0.0001f || AbsoluteFloat(-p_translation->m_y) > 0.0001f ||
+								AbsoluteFloat(-p_translation->m_z) > 0.0001f;
 		LegoU32 mode = translated ? 1 : source->m_unk0x04;
 		LegoS32 textureCount = dispatch->m_getTextureCount(source, NULL);
 		dispatch = (const RendererVertexBufferDispatch*) source->m_vtable;

@@ -12,6 +12,7 @@
 #include "game/race/legocar.h"
 #include "game/session/gamecontrollersession.h"
 #include "game/state/gamerandom.h"
+#include "math/floatabs.h"
 #include "math/matrix3.h"
 #include "math/quaternion.h"
 #include "physics/collision/collisioncontacts.h"
@@ -751,16 +752,13 @@ void CarWheel::UpdateSpin(LegoFloat p_length, LegoFloat p_torque)
 {
 	const LegoFloat pi = 3.14159265f;
 	LegoFloat drive = 0.0f;
+	LegoFloat friction = 0.0f;
 	CarBase* car = (CarBase*) GetWheelParent(this, NULL);
-	LegoFloat friction;
 	if (car != NULL) {
 		friction = car->GetCarBrake(m_brakeScale);
 	}
-	else {
-		friction = 0.0f;
-	}
+	friction = friction + AbsoluteFloat(m_spinSpeed) + 100.0f;
 	LegoFloat spin = m_spinSpeed;
-	friction = friction + (LegoFloat) fabs(spin) + 100.0f;
 	if (spin < 0.0f) {
 		friction = -friction;
 	}

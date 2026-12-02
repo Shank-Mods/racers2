@@ -1,4 +1,5 @@
 #include "game/character/charactervisualbehavior.h"
+#include "math/floatabs.h"
 
 #include <math.h>
 
@@ -209,7 +210,7 @@ void CharacterTrailManager::ExtendCharacterFootstepTrail(
 static LegoBool32 __fastcall IsCharacterTrailDirectionTooSteep(CharacterTrailManager*, void*, Vector3 p_delta)
 {
 	LegoFloat square = p_delta.m_x * p_delta.m_x + p_delta.m_z * p_delta.m_z + p_delta.m_y * p_delta.m_y;
-	return square > 0.0001f && 0.75f < (LegoFloat) fabs(p_delta.m_y * (1.0f / (LegoFloat) sqrt(square)));
+	return square > 0.0001f && 0.75f < AbsoluteFloat(p_delta.m_y * (1.0f / (LegoFloat) sqrt(square)));
 }
 
 // STUB: LEGORACERS2 0x00476dd0

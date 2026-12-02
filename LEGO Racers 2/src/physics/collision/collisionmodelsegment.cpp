@@ -1,4 +1,5 @@
 #include "memory/memoryheap.h"
+#include "math/floatabs.h"
 #include "physics/collision/collisiongeometry.h"
 #include "physics/collision/collisionresource.h"
 
@@ -187,12 +188,12 @@ LegoBool32 CollisionCompoundTriangles::CollectCompoundBoxContacts(
 )
 {
 	const LegoFloat* values = p_box->m_values;
-	LegoFloat halfX = (LegoFloat) fabs(values[3]) * values[12] + (LegoFloat) fabs(values[9]) * values[14] +
-					  (LegoFloat) fabs(values[6]) * values[13];
-	LegoFloat halfY = (LegoFloat) fabs(values[4]) * values[12] + (LegoFloat) fabs(values[10]) * values[14] +
-					  (LegoFloat) fabs(values[7]) * values[13];
-	LegoFloat halfZ = (LegoFloat) fabs(values[5]) * values[12] + (LegoFloat) fabs(values[11]) * values[14] +
-					  (LegoFloat) fabs(values[8]) * values[13];
+	LegoFloat halfX = AbsoluteFloat(values[3]) * values[12] + AbsoluteFloat(values[9]) * values[14] +
+					  AbsoluteFloat(values[6]) * values[13];
+	LegoFloat halfY = AbsoluteFloat(values[4]) * values[12] + AbsoluteFloat(values[10]) * values[14] +
+					  AbsoluteFloat(values[7]) * values[13];
+	LegoFloat halfZ = AbsoluteFloat(values[5]) * values[12] + AbsoluteFloat(values[11]) * values[14] +
+					  AbsoluteFloat(values[8]) * values[13];
 	Vector3 maximum = *(const Vector3*) values;
 	Vector3 minimum = *(const Vector3*) values;
 	minimum.m_x -= halfX;
@@ -757,7 +758,7 @@ static LegoBool32 __cdecl IntersectSegmentBounds(
 	const LegoFloat* center = &p_center->m_x;
 	const LegoFloat* halfExtent = &p_halfExtent->m_x;
 	for (LegoS32 axis = 0; axis < 3; ++axis) {
-		if ((LegoFloat) fabs(delta[axis]) >= 0.00001f) {
+		if (AbsoluteFloat(delta[axis]) >= 0.00001f) {
 			LegoFloat first = ((center[axis] - halfExtent[axis]) - start[axis]) / delta[axis];
 			LegoFloat second = ((center[axis] + halfExtent[axis]) - start[axis]) / delta[axis];
 			if (second < first) {
@@ -1399,7 +1400,7 @@ LegoBool32 CollisionTriangleRecord::AddTriangleBoxContact(
 	LegoFloat plane = support.m_z * crossZ + support.m_y * crossY + support.m_x * crossX;
 	LegoFloat along = (startPoint.m_z - end->m_z) * crossZ + (startPoint.m_y - end->m_y) * crossY +
 					  (startPoint.m_x - end->m_x) * crossX;
-	if ((LegoFloat) fabs(along) < 0.0000001f) {
+	if (AbsoluteFloat(along) < 0.0000001f) {
 		p_contacts->RemoveEdge(slot);
 		return FALSE;
 	}
@@ -1613,13 +1614,13 @@ LegoBool32 CollisionTriangleRecord::TestBoxTriangleAxes(
 	LegoFloat nx = normal->m_x;
 	LegoFloat ny = normal->m_y;
 	LegoFloat nz = normal->m_z;
-	LegoFloat along0 = (LegoFloat) fabs(nz * axis0->m_z + nx * axis0->m_x + ny * axis0->m_y);
-	LegoFloat along1 = (LegoFloat) fabs(ny * axis1->m_y + nx * axis1->m_x + nz * axis1->m_z);
-	LegoFloat along2 = (LegoFloat) fabs(ny * axis2->m_y + nx * axis2->m_x + nz * axis2->m_z);
+	LegoFloat along0 = AbsoluteFloat(nz * axis0->m_z + nx * axis0->m_x + ny * axis0->m_y);
+	LegoFloat along1 = AbsoluteFloat(ny * axis1->m_y + nx * axis1->m_x + nz * axis1->m_z);
+	LegoFloat along2 = AbsoluteFloat(ny * axis2->m_y + nx * axis2->m_x + nz * axis2->m_z);
 	entry->m_radius = values[12] * along0 + values[14] * along2 + values[13] * along1;
 	LegoFloat distance = m_planeDistance - (nx * center->m_x + ny * center->m_y + nz * center->m_z);
 	entry->m_min = distance;
-	if ((LegoFloat) fabs(distance) > entry->m_radius) {
+	if (AbsoluteFloat(distance) > entry->m_radius) {
 		return FALSE;
 	}
 	entry->m_axis.m_x = nx;
@@ -1680,8 +1681,8 @@ LegoBool32 CollisionTriangleRecord::TestBoxTriangleAxes(
 	}
 
 	// Box axis 0 across the triangle's edges (the third edge is v1 to v2).
-	edge1Axis1 = (LegoFloat) fabs(edge1Axis1);
-	edge1Axis2 = (LegoFloat) fabs(edge1Axis2);
+	edge1Axis1 = AbsoluteFloat(edge1Axis1);
+	edge1Axis2 = AbsoluteFloat(edge1Axis2);
 	Vector3 firstEdge = edge1;
 	Vector3 secondEdge = edge2;
 	entry++;
@@ -1694,8 +1695,8 @@ LegoBool32 CollisionTriangleRecord::TestBoxTriangleAxes(
 		return FALSE;
 	}
 
-	edge2Axis1 = (LegoFloat) fabs(edge2Axis1);
-	edge2Axis2 = (LegoFloat) fabs(edge2Axis2);
+	edge2Axis1 = AbsoluteFloat(edge2Axis1);
+	edge2Axis2 = AbsoluteFloat(edge2Axis2);
 	entry++;
 	radius = edge2Axis1 * extent2 + edge2Axis2 * extent1;
 	entry->m_axis.Cross(axis0, &secondEdge);
@@ -1710,10 +1711,10 @@ LegoBool32 CollisionTriangleRecord::TestBoxTriangleAxes(
 	thirdEdge.m_x = secondEdge.m_x - firstEdge.m_x;
 	thirdEdge.m_y = secondEdge.m_y - firstEdge.m_y;
 	thirdEdge.m_z = secondEdge.m_z - firstEdge.m_z;
-	LegoFloat edge3Axis2 = (LegoFloat) fabs(
+	LegoFloat edge3Axis2 = AbsoluteFloat(
 		thirdEdge.m_y * axis2->m_y + thirdEdge.m_x * axis2->m_x + thirdEdge.m_z * axis2->m_z
 	);
-	LegoFloat edge3Axis1 = (LegoFloat) fabs(
+	LegoFloat edge3Axis1 = AbsoluteFloat(
 		thirdEdge.m_z * axis1->m_z + thirdEdge.m_y * axis1->m_y + thirdEdge.m_x * axis1->m_x
 	);
 	entry++;
@@ -1727,8 +1728,8 @@ LegoBool32 CollisionTriangleRecord::TestBoxTriangleAxes(
 	}
 
 	// Box axis 1 across the edges.
-	edge1Axis0 = (LegoFloat) fabs(edge1Axis0);
-	edge2Axis0 = (LegoFloat) fabs(edge2Axis0);
+	edge1Axis0 = AbsoluteFloat(edge1Axis0);
+	edge2Axis0 = AbsoluteFloat(edge2Axis0);
 	entry++;
 	radius = edge1Axis0 * extent2 + edge1Axis2 * extent0;
 	entry->m_axis.Cross(axis1, &firstEdge);
@@ -1749,7 +1750,7 @@ LegoBool32 CollisionTriangleRecord::TestBoxTriangleAxes(
 		return FALSE;
 	}
 
-	LegoFloat edge3Axis0 = (LegoFloat) fabs(
+	LegoFloat edge3Axis0 = AbsoluteFloat(
 		thirdEdge.m_y * axis0->m_y + thirdEdge.m_x * axis0->m_x + thirdEdge.m_z * axis0->m_z
 	);
 	entry++;

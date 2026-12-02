@@ -1,4 +1,5 @@
 #include "physics/collision/collisionqueries.h"
+#include "math/floatabs.h"
 #include "scene/terrain/terrain.h"
 
 #include <math.h>
@@ -205,7 +206,7 @@ static LegoBool32 __cdecl IntersectTerrainTriangle(
 	}
 	LegoFloat originSide = DotZyx(*p_start, *p_normal);
 	LegoFloat directionSide = DotZyx(*p_delta, *p_normal);
-	if ((LegoFloat) fabs(directionSide) < 0.00001f) {
+	if (AbsoluteFloat(directionSide) < 0.00001f) {
 		return FALSE;
 	}
 	LegoFloat distance = (plane - originSide) / directionSide;

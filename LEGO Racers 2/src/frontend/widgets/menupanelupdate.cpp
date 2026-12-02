@@ -1,6 +1,7 @@
 #include "frontend/menu/menumanager.h"
 #include "frontend/widgets/menupanel.h"
 #include "game/controller/gamecontroller.h"
+#include "math/floatabs.h"
 
 #include <math.h>
 
@@ -31,8 +32,8 @@ void MenuPanel::Update(LegoFloat p_elapsed)
 		);
 		const LegoFloat* position = m_transition == 0 ? m_position : m_targetPosition;
 		const LegoFloat* size = m_transition == 0 ? m_size : m_targetSize;
-		if (!(fabs(position[0] - targetPosition[0]) <= 0.0001f && fabs(position[1] - targetPosition[1]) <= 0.0001f &&
-			  fabs(size[0] - targetSize[0]) <= 0.0001f && fabs(size[1] - targetSize[1]) <= 0.0001f)) {
+		if (!(AbsoluteFloat(position[0] - targetPosition[0]) <= 0.0001f && AbsoluteFloat(position[1] - targetPosition[1]) <= 0.0001f &&
+			  AbsoluteFloat(size[0] - targetSize[0]) <= 0.0001f && AbsoluteFloat(size[1] - targetSize[1]) <= 0.0001f)) {
 			m_targetPosition[0] = targetPosition[0];
 			m_targetPosition[1] = targetPosition[1];
 			m_targetSize[0] = targetSize[0];

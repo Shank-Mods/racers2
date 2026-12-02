@@ -19,6 +19,7 @@
 #include "game/race/legoracer.h"
 #include "game/session/gamecontrollersession.h"
 #include "game/state/gamerandom.h"
+#include "math/floatabs.h"
 #include "math/matrix3.h"
 #include "memory/memoryheap.h"
 #include "physics/collision/collisioncontacts.h"
@@ -1488,7 +1489,7 @@ void LegoCar::UpdateMaxWheelSpin()
 	}
 	LegoFloat maximum = 0.0f;
 	for (LegoS32 index = 0; index < 4; index++) {
-		LegoFloat spin = (LegoFloat) fabs(m_wheels[index]->m_spinSpeed);
+		LegoFloat spin = AbsoluteFloat(m_wheels[index]->m_spinSpeed);
 		if (spin < 12.0f) {
 			spin = 12.0f;
 		}

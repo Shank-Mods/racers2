@@ -8,6 +8,7 @@
 #include "game/controller/gamecontroller.h"
 #include "game/session/gamecontrollersession.h"
 #include "game/session/gamecontrollersessionqueries.h"
+#include "math/floatabs.h"
 
 #include <math.h>
 
@@ -170,8 +171,8 @@ LegoU32 MenuManager::UpdateSecondaryMenuManager(
 			}
 			LegoFloat position[2];
 			navigation->GetPointerPosition(position);
-			if (fabs(*(LegoFloat*) (menu + 0x220) - position[0]) > 0.0001f ||
-				fabs(*(LegoFloat*) (menu + 0x224) - position[1]) > 0.0001f) {
+			if (AbsoluteFloat(*(LegoFloat*) (menu + 0x220) - position[0]) > 0.0001f ||
+				AbsoluteFloat(*(LegoFloat*) (menu + 0x224) - position[1]) > 0.0001f) {
 				if ((LegoS32) m_unk0x228 != -1) {
 					movement = m_unk0x228 - previous;
 				}

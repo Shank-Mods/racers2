@@ -9,6 +9,7 @@
 #include "game/objects/gameobjectdispatch.h"
 #include "game/objects/gameobjectfactoryregistry.h"
 #include "input/controller/inputcontrollermanager.h"
+#include "math/floatabs.h"
 #include "memory/memoryheap.h"
 #include "physics/dynamics/wheelobject.h"
 #include "scene/objects/foyertemplateinstance.h"
@@ -321,10 +322,10 @@ LegoU32 __fastcall UpdateCarBaseControls(GameObject* p_object, void*, LegoFloat 
 
 // The drive torque for a wheel spinning at p_wheelSpin: the drive divided by
 // the spin speed (at least 12), times the wheel's share.
-// STUB: LEGORACERS2 0x004c7fd0
+// FUNCTION: LEGORACERS2 0x004c7fd0
 LegoFloat CarBase::GetCarDrive(LegoFloat p_scale, LegoFloat p_wheelSpin)
 {
-	LegoFloat speed = (LegoFloat) fabs(p_wheelSpin);
+	LegoFloat speed = AbsoluteFloat(p_wheelSpin);
 	if (speed < 12.0f) {
 		speed = 12.0f;
 	}

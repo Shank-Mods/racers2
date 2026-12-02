@@ -15,6 +15,7 @@
 #include "game/controller/gamecontroller.h"
 #include "game/objects/gameobjectmodelbinding.h"
 #include "game/objects/gameobjectrenderprep.h"
+#include "math/floatabs.h"
 #include "math/matrix3.h"
 #include "math/quaternion.h"
 #include "physics/dynamics/physicallifecycle.h"
@@ -700,7 +701,7 @@ void SelectionGrid::DrawRow(
 		if (x > -0.1f && x < 1.1f) {
 			LegoFloat size = g_gridIconSize;
 			if (0.5f - g_gridCentreZone <= x && x <= g_gridCentreZone + 0.5f) {
-				LegoFloat distance = (LegoFloat) fabs(x - 0.5f);
+				LegoFloat distance = AbsoluteFloat(x - 0.5f);
 				size = (g_gridCentreZone - distance) * (1.0f / g_gridCentreZone) *
 						   (g_gridSelectedIconSize - g_gridIconSize) +
 					   g_gridIconSize;

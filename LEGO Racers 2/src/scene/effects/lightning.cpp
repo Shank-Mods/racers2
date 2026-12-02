@@ -2,6 +2,7 @@
 #include "game/objects/gameobjectfactoryregistry.h"
 #include "game/objects/gameobjectrenderprep.h"
 #include "game/state/gamerandom.h"
+#include "math/floatabs.h"
 #include "math/matrix3.h"
 #include "math/scalarutil.h"
 #include "math/vector3.h"
@@ -415,7 +416,7 @@ LegoU32 LightningBolt::Update()
 	up.m_x = 0.0f;
 	up.m_y = 0.0f;
 	up.m_z = 1.0f;
-	if ((LegoFloat) fabs(direction.m_z) > 0.9f) {
+	if (AbsoluteFloat(direction.m_z) > 0.9f) {
 		up.m_x = 0.0f;
 		up.m_y = 1.0f;
 		up.m_z = 0.0f;

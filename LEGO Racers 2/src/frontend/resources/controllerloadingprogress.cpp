@@ -8,6 +8,7 @@
 #include "game/pause/globalpause.h"
 #include "game/session/gamecontrollersession.h"
 #include "game/state/gamerandom.h"
+#include "math/floatabs.h"
 #include "render/core/renderer.h"
 #include "render/core/rendererconstructiondispatch.h"
 #include "scene/effects/secondaryfxmanager.h"
@@ -136,7 +137,7 @@ void ControllerLoadingProgress::AdvanceControllerLoadingEqualizer(LegoFloat p_de
 			m_velocities[index] = distance / (NextLoadingRandom() * g_loadingEqualizerSpread + 0.05f);
 		}
 		LegoFloat step = p_delta * m_velocities[index];
-		if (fabs(*target - *value) < fabs(step)) {
+		if (AbsoluteFloat(*target - *value) < AbsoluteFloat(step)) {
 			*value = *target;
 		}
 		else {

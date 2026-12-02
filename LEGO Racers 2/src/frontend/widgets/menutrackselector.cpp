@@ -4,6 +4,7 @@
 #include "frontend/secondary/secondarymanager.h"
 #include "game/controller/gamecontroller.h"
 #include "game/session/gamecontrollersession.h"
+#include "math/floatabs.h"
 
 #include <math.h>
 #include <stddef.h>
@@ -212,7 +213,7 @@ LegoU32 MenuTrackSelector::HandleInput(LegoU32* p_result, const LegoU32* p_input
 			}
 			LegoFloat pointerPosition[2];
 			navigation->GetPointerPosition(pointerPosition);
-			if (fabs(m_pointerX - pointerPosition[0]) > 0.0001f || fabs(m_pointerY - pointerPosition[1]) > 0.0001f) {
+			if (AbsoluteFloat(m_pointerX - pointerPosition[0]) > 0.0001f || AbsoluteFloat(m_pointerY - pointerPosition[1]) > 0.0001f) {
 				if (m_hoveredRow != -1) {
 					desired = m_hoveredRow;
 				}
@@ -387,7 +388,7 @@ void MenuTrackSelector::FindHoveredRow(LegoS32* p_row, MenuNavigationState* p_na
 // STUB: LEGORACERS2 0x00417450
 void MenuTrackSelector::SetLayoutPosition(const LegoFloat* p_position)
 {
-	if (fabs(m_positionX - p_position[0]) <= 0.0001f && fabs(m_positionY - p_position[1]) <= 0.0001f) {
+	if (AbsoluteFloat(m_positionX - p_position[0]) <= 0.0001f && AbsoluteFloat(m_positionY - p_position[1]) <= 0.0001f) {
 		return;
 	}
 	m_positionX = p_position[0];

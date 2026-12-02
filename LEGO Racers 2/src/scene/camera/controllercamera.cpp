@@ -6,6 +6,7 @@
 #include "game/objects/gameobjectrenderprep.h"
 #include "game/race/legoracer.h"
 #include "game/session/gamecontrollersession.h"
+#include "math/floatabs.h"
 #include "physics/dynamics/physicallifecycle.h"
 
 #include <math.h>
@@ -158,8 +159,8 @@ LegoU32 __fastcall UpdateControllerFollowCamera(
 	// vector, within 0.0001 in every component; any larger difference keeps
 	// the car's forward axis (retail 0x00449c3a-0x00449c9e jumps to the keep
 	// branch as soon as one difference is above the tolerance).
-	if (!((LegoFloat) fabs(up.m_x - forward.m_x) > 0.0001f) && !((LegoFloat) fabs(up.m_y - forward.m_y) > 0.0001f) &&
-		!((LegoFloat) fabs(up.m_z - forward.m_z) > 0.0001f)) {
+	if (!(AbsoluteFloat(up.m_x - forward.m_x) > 0.0001f) && !(AbsoluteFloat(up.m_y - forward.m_y) > 0.0001f) &&
+		!(AbsoluteFloat(up.m_z - forward.m_z) > 0.0001f)) {
 		forward.m_x = forward.m_y = 0.0f;
 		forward.m_z = -1.0f;
 	}

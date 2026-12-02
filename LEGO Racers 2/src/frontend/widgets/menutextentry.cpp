@@ -8,6 +8,7 @@
 #include "game/controller/gamecontroller.h"
 #include "input/service/inputdeviceservice.h"
 #include "io/localization/localizedstringtable.h"
+#include "math/floatabs.h"
 
 #include <math.h>
 #include <string.h>
@@ -364,7 +365,7 @@ LegoU32 MenuTextEntry::HandleInput(LegoU32* p_result, const LegoU32* p_input)
 		}
 		LegoFloat pointer[2];
 		navigation->GetPointerPosition(pointer);
-		if (fabs(m_pointerX - pointer[0]) > 0.0001f || fabs(m_pointerY - pointer[1]) > 0.0001f || mouseClick != 0) {
+		if (AbsoluteFloat(m_pointerX - pointer[0]) > 0.0001f || AbsoluteFloat(m_pointerY - pointer[1]) > 0.0001f || mouseClick != 0) {
 			if (m_pointerRow != -1 && (m_pointerRow != m_selectedRow || m_pointerColumn != m_selectedColumn)) {
 				SetKeyboardSelectionColor(FALSE);
 				m_selectedRow = m_pointerRow;

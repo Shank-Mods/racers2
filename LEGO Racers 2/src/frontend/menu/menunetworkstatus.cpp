@@ -4,6 +4,7 @@
 #include "frontend/overlay/globaloverlaymanager.h"
 #include "frontend/widgets/menutrackselector.h"
 #include "game/controller/gamecontroller.h"
+#include "math/floatabs.h"
 
 #include <math.h>
 
@@ -287,8 +288,8 @@ LegoU32 MenuNetworkStatusWidget::HandleInput(LegoU32* p_result, const LegoU32*)
 			LegoFloat sourceX = source->m_positionX;
 			LegoFloat sourceY = source->m_positionY;
 			LegoFloat sourceRight = source->m_measuredWidth + source->m_positionX;
-			if (target->m_text[0] == '-' && fabs(targetX - sourceRight) <= 0.0001f &&
-				fabs(targetY - sourceY) <= 0.0001f) {
+			if (target->m_text[0] == '-' && AbsoluteFloat(targetX - sourceRight) <= 0.0001f &&
+				AbsoluteFloat(targetY - sourceY) <= 0.0001f) {
 				return 0;
 			}
 			LegoFloat position[2] = {sourceRight, sourceY};

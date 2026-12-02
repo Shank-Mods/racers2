@@ -6,6 +6,7 @@
 #include "game/objects/gameobjectfactoryregistry.h"
 #include "game/objects/gameobjectmodelbinding.h"
 #include "io/files/winfile.h"
+#include "math/floatabs.h"
 #include "math/matrix3.h"
 #include "math/quaternion.h"
 #include "math/vector3.h"
@@ -598,8 +599,8 @@ void __fastcall InitializeTerrain(GameObject* p_object, void*)
 		p_terrain->m_halfExtent.m_z = (LegoFloat) (p_terrain->m_tileRowSpan - 1) * p_terrain->m_tileRows *
 									  p_terrain->m_scale.m_z * 0.5f;
 		const Quaternion* orientation = p_terrain->LifecycleDispatch()->m_orientation(p_terrain->Lifecycle(), NULL);
-		LegoBool32 identity = orientation->m_w == 1.0f && fabs(-orientation->m_x) <= 0.0001f &&
-							  fabs(-orientation->m_y) <= 0.0001f && fabs(-orientation->m_z) <= 0.0001f;
+		LegoBool32 identity = orientation->m_w == 1.0f && AbsoluteFloat(-orientation->m_x) <= 0.0001f &&
+							  AbsoluteFloat(-orientation->m_y) <= 0.0001f && AbsoluteFloat(-orientation->m_z) <= 0.0001f;
 		p_terrain->m_rotated = identity == FALSE;
 		if (p_terrain->m_rotated == 1) {
 			p_terrain->m_offset = p_terrain->m_halfExtent;

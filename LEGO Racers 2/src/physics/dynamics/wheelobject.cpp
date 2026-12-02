@@ -5,6 +5,7 @@
 #include "game/objects/gameobjectdispatch.h"
 #include "game/objects/gameobjectfactoryregistry.h"
 #include "game/race/carbase.h"
+#include "math/floatabs.h"
 #include "math/vector3.h"
 #include "memory/memoryheap.h"
 #include "physics/collision/collisioncontacts.h"
@@ -522,7 +523,7 @@ void WheelObject::UpdateSpin(LegoFloat p_length, LegoFloat p_torque)
 		friction = 0.0f;
 	}
 	LegoFloat spin = m_spinSpeed;
-	friction = friction + (LegoFloat) fabs(spin) + 100.0f;
+	friction = friction + AbsoluteFloat(spin) + 100.0f;
 	if (spin < 0.0f) {
 		friction = -friction;
 	}
