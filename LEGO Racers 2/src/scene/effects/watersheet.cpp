@@ -325,7 +325,7 @@ void __fastcall InitializeWaterSheet(GameObject* p_object, void*)
 
 	for (LegoS32 index = 0; index < 0x100; index++) {
 		LegoFloat value = (LegoFloat) ((index * index) >> 8) * water->m_data.m_reflectivity;
-		water->m_alphaTable[index] = (LegoU8) (LegoS32) value;
+		water->m_alphaTable[index] = (LegoU8) RoundFloatToInt(value);
 	}
 
 	// Settle the waves with one second of updates.
