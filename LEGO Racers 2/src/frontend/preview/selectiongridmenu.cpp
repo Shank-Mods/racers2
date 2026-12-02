@@ -27,12 +27,12 @@
 LegoU32 __fastcall FUN_00467ea0(void* p_this, void*, LegoS32 p_index);
 
 // Layout of a row, in screen fractions (retail .rdata 0x5326a4-0x5326bc).
-static const LegoFloat g_gridIconSize = 0.08f;
-static const LegoFloat g_gridSelectedIconSize = 0.115f;
-static const LegoFloat g_gridIconGap = 0.07f;
-static const LegoFloat g_gridCentreZone = 0.03f;
-static const LegoFloat g_gridRowY = 0.19f;
-static const LegoFloat g_gridAspect = 4.0f / 3.0f;
+extern const LegoFloat g_gridIconSize;
+extern const LegoFloat g_gridSelectedIconSize;
+extern const LegoFloat g_gridIconGap;
+extern const LegoFloat g_gridCentreZone;
+extern const LegoFloat g_gridRowY;
+extern const LegoFloat g_gridAspect;
 static const LegoFloat g_gridModelSpacing = 13.5f; // world units per screen width
 
 // The 3D entries are placed around a point far from the menu scene and seen
@@ -921,3 +921,17 @@ static void __fastcall MakeSelectionGridYaw(SelectionGrid*, void*, Quaternion* p
 	p_result->m_z = 0.0f;
 	p_result->m_w = (LegoFloat) cos(half);
 }
+
+// Defined after their users so the compiler reads them from memory, as retail does.
+// GLOBAL: LEGORACERS2 0x005326a4
+extern const LegoFloat g_gridIconSize = 0.08f;
+// GLOBAL: LEGORACERS2 0x005326a8
+extern const LegoFloat g_gridSelectedIconSize = 0.115f;
+// GLOBAL: LEGORACERS2 0x005326ac
+extern const LegoFloat g_gridCentreZone = 0.03f;
+// GLOBAL: LEGORACERS2 0x005326b0
+extern const LegoFloat g_gridIconGap = 0.07f;
+// GLOBAL: LEGORACERS2 0x005326b8
+extern const LegoFloat g_gridAspect = 4.0f / 3.0f;
+// GLOBAL: LEGORACERS2 0x005326bc
+extern const LegoFloat g_gridRowY = 0.19f;

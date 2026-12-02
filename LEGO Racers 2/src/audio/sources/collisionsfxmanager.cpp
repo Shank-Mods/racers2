@@ -146,12 +146,23 @@ void CollisionSfxManager::PlayImpact(LegoS32 p_sound, const Vector3* p_position,
 }
 
 // Impact speeds from 5 to 40 give volumes 0 to 1 (not clamped below).
-// STUB: LEGORACERS2 0x0043cd30
+// The impact speeds that map to silence and to full volume. Retail reads them
+// from read-only data (and computes 40 - 5 at run time); they are defined
+// after their user so the compiler does the same.
+extern const LegoFloat g_impactSilentSpeed;
+extern const LegoFloat g_impactLoudSpeed;
+
+// FUNCTION: LEGORACERS2 0x0043cd30
 LegoFloat CollisionSfxManager::GetImpactVolume(LegoFloat p_speed)
 {
-	LegoFloat volume = (p_speed - 5.0f) / (40.0f - 5.0f);
+	LegoFloat volume = (p_speed - g_impactSilentSpeed) / (g_impactLoudSpeed - g_impactSilentSpeed);
 	if (volume > 1.0f) {
 		volume = 1.0f;
 	}
 	return volume;
 }
+
+// GLOBAL: LEGORACERS2 0x00531118
+extern const LegoFloat g_impactSilentSpeed = 5.0f;
+// GLOBAL: LEGORACERS2 0x0053111c
+extern const LegoFloat g_impactLoudSpeed = 40.0f;
