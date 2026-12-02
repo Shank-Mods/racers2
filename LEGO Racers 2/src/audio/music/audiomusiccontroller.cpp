@@ -16,6 +16,17 @@ const LegoS32 g_msAdpcmCoefficient1[7] = {256, 512, 0, 192, 240, 460, 392};
 // GLOBAL: LEGORACERS2 0x0054b70c
 const LegoS32 g_msAdpcmCoefficient2[7] = {0, -256, 0, 64, 0, -208, -232};
 
+static DWORD __stdcall RunDigitalMusicWorker(DigitalMusicController* p_controller, void* p_unused);
+
+// STUB: LEGORACERS2 0x004f1320
+static DWORD WINAPI DigitalMusicThreadProc(LPVOID p_parameter)
+{
+	if (p_parameter == NULL) {
+		return 0;
+	}
+	return RunDigitalMusicWorker((DigitalMusicController*) p_parameter, p_parameter);
+}
+
 // Streaming thread: refills the next chunk of the looping buffer each time
 // DirectSound signals a notification position, until WM_QUIT is posted.
 // STUB: LEGORACERS2 0x004f1340
@@ -39,15 +50,6 @@ static DWORD __stdcall RunDigitalMusicWorker(DigitalMusicController* p_controlle
 		}
 	} while (!quit);
 	return 0;
-}
-
-// STUB: LEGORACERS2 0x004f1320
-static DWORD WINAPI DigitalMusicThreadProc(LPVOID p_parameter)
-{
-	if (p_parameter == NULL) {
-		return 0;
-	}
-	return RunDigitalMusicWorker((DigitalMusicController*) p_parameter, p_parameter);
 }
 
 // STUB: LEGORACERS2 0x004f13e0
