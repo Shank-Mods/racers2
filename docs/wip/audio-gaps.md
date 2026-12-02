@@ -59,3 +59,10 @@ Drafted from the retail disassembly; compile-checked only, not run.
   intermediate base table `0x00534b18`, which LegoWorld's constructor replaces,
   so retail never runs it (it would also overwrite its own return address by
   reading a 0x20-byte header into a 0x18-byte local).
+- Network `0x004942f0`/`0x00494330`/`0x00494370` are the LAN multiplayer
+  "send me your car / character / state" requests (message 0x29, part 1/2/4)
+  used only by `PrepareNetworkGame` `0x004949a0`. Drafted all four
+  (`RequestNetworkPlayerCar/Character/State`; `PrepareNetworkGame` was a
+  fatal placeholder). The rest of the network game path
+  (`SendNetworkPlayer*`, `BeginNetworkGame`, `ProcessNetworkMessages`, ...)
+  is still placeholders that stop the game, so this is not reachable in play.
