@@ -15,6 +15,7 @@
 #include "physics/collision/collisionresource.h"
 #include "physics/collision/collisionservice.h"
 #include "physics/dynamics/physicallifecycle.h"
+#include "render/bitmap/bitmapimage.h"
 #include "render/buffers/rendererbufferdispatch.h"
 #include "render/core/renderer.h"
 #include "render/core/rendererconstructiondispatch.h"
@@ -25,6 +26,7 @@
 #include "render/terrain/rendererterrain.h"
 #include "game/session/gamecontrollersession.h"
 #include "scene/terrain/terrain.h"
+#include "scene/terrain/terrainobject.h"
 #include "scene/terrain/terrainocclusion.h"
 
 #include <math.h>
@@ -32,7 +34,6 @@
 #include <stdio.h>
 #include <string.h>
 
-__declspec(noreturn) void ReportUnfinishedFunction(LegoU32 p_address);
 void __fastcall CarDisplayLifecycleSetPosition(void* p_target, void*, const Vector3* p_position);
 void __fastcall CarDisplayLifecycleSetRotation(void* p_target, void*, const LegoFloat* p_rotation);
 const Vector3* __fastcall CarDisplayLifecycleGetPosition(void* p_target, void*);
@@ -48,134 +49,16 @@ extern LegoFloat g_modelClipFar;
 // The track's ground ("cLegoTerrain", built on the general "cTerrain2").
 // The ground is split into tiles, each holding a grid of height points at up
 // to four detail levels. The shipped game loads it ready-made from the
-// track's "TerrData.tdf"; building it from "HeightMap.tga" is the editor's
-// path. The renderer draws it (DisplayRenderer::DrawTerrain) through a model
-// binding whose update queues the terrain.
+// track's "TerrData.tdf"; in development mode, or without that file, it is
+// built from "HeightMap.tga" and the layer images and the file is written
+// (docs/wip/dev-tools-terrain.md). The renderer draws it
+// (DisplayRenderer::DrawTerrain) through a model binding whose update queues
+// the terrain.
 //
-// Recovered: construction, setup on the cached path (data file, the 256
-// distant-view draw records, textures, collision, placement), the surface
-// lookup, shutdown and destruction. The occlusion determiner is in
-// terrainocclusion.cpp. Still guarded: the editor path.
-
-struct TerrainTransform {
-	const void* m_dispatch;      // 0x00
-	GameObject* m_owner;         // 0x04
-	CollisionProxy* m_collisionProxy; // 0x08
-	LegoU32 m_stateFlags;        // 0x0c
-	LegoFloat m_rotation[4];     // 0x10
-	Vector3 m_position;          // 0x20
-	LegoFloat m_rotationMatrix[9]; // 0x2c
-	LegoFloat m_scale[3];        // 0x50
-};
-DECOMP_SIZE_ASSERT(TerrainTransform, 0x5c);
-
-// The tile range of one of the 256 distant-view regions (16 x 16). Each
-// sits in the 8 bytes before its draw record, 0x48 apart from 0x1f8.
-struct TerrainRegionBounds {
-	LegoS16 m_firstTileColumn; // 0x00
-	LegoS16 m_firstTileRow;    // 0x02
-	LegoS16 m_endTileColumn;   // 0x04
-	LegoS16 m_endTileRow;      // 0x06
-};
-
-// A ground surface type: what the cars read under their wheels (the record
-// owner's slot +0x50 hands these out by index).
-struct TerrainSurfaceMaterial {
-	Vector3 m_values;  // 0x00
-	LegoU8 m_color[4]; // 0x0c
-	LegoS16 m_kind;    // 0x10
-	LegoU16 m_flags;   // 0x12
-};
-DECOMP_SIZE_ASSERT(TerrainSurfaceMaterial, 0x14);
-
-struct TerrainObject : GameObject {
-	TerrainObject(GameObjectTemplate* p_template);
-	~TerrainObject();
-
-	TerrainTransform m_transform;       // 0x058
-	CharBuffer128 m_directory;          // 0x0b4
-	LegoS32 m_textureLayerCount;        // 0x134
-	Vector3 m_scale;                    // 0x138
-	Vector3 m_inverseScale;             // 0x144
-	Vector3 m_baseScale;                // 0x150
-	LegoS32 m_columns;                  // 0x15c
-	LegoS32 m_rows;                     // 0x160
-	LegoFloat m_columnOrigin;           // 0x164
-	LegoFloat m_rowOrigin;              // 0x168
-	LegoS32 m_minHeight;                // 0x16c
-	LegoS32 m_maxHeight;                // 0x170
-	LegoU32 m_rotated;                  // 0x174
-	Vector3 m_offset;                   // 0x178
-	Vector3 m_halfExtent;               // 0x184
-	Matrix3 m_rotationMatrix;           // 0x190
-	LegoFloat m_inverseSpanX;           // 0x1b4
-	LegoFloat m_inverseSpanZ;           // 0x1b8
-	LegoS32 m_tileColumns;              // 0x1bc
-	LegoS32 m_tileRows;                 // 0x1c0
-	LegoS32 m_tileCount;                // 0x1c4
-	LegoS32 m_tileColumnSpan;           // 0x1c8
-	LegoS32 m_tileRowSpan;              // 0x1cc
-	TerrainTile* m_tiles;               // 0x1d0
-	LegoS32 m_detailLevels;             // 0x1d4
-	LegoS32 m_unk0x1d8;                 // 0x1d8
-	undefined m_unk0x1dc[0x1ec - 0x1dc];
-	LegoFloat m_boundsBottom;           // 0x1ec, -half the largest tile size
-	LegoFloat m_widestTile;             // 0x1f0, largest tile bounding-box diagonal
-	LegoFloat m_largestTileRadius;      // 0x1f4, largest tile footprint diagonal (x, z)
-	undefined m_unk0x1f8[0x200 - 0x1f8]; // first region's tile range
-	undefined m_drawRecords[0x49f8 - 0x200]; // 256 records, 0x48 apart
-	LegoFloat m_unk0x49f8[4];           // 0x49f8
-	ModelPrimitiveTextureRecord* m_packet; // 0x4a08
-	LegoS32 m_material;                 // 0x4a0c
-	LegoS32 m_mippedMaterial;           // 0x4a10, material of the distant-view records
-	LegoS32 m_mippedTexture;            // 0x4a14, never loaded (stays -1)
-	LegoS32 m_layerTextures[16];        // 0x4a18
-	LegoS32 m_rockTexture;              // 0x4a58
-	LegoU32 m_materialRecord[7];        // 0x4a5c
-	void* m_heightData;                 // 0x4a78
-	TerrainTile** m_tileOrder;          // 0x4a7c
-	void* m_collisionModel;             // 0x4a80
-	TerrainOcclusion* m_occlusion;      // 0x4a84
-	LegoU32 m_unk0x4a88;                // 0x4a88
-	LegoU32 m_unk0x4a8c;                // 0x4a8c
-	LegoU32 m_surfaceTypes[16];         // 0x4a90, surface record index of each texture layer
-	LegoU32 m_unk0x4ad0;                // 0x4ad0
-	LegoU32 m_unk0x4ad4;                // 0x4ad4
-	LegoU32 m_unk0x4ad8;                // 0x4ad8
-	LegoU32 m_unk0x4adc;                // 0x4adc
-	LegoU32 m_unk0x4ae0;                // 0x4ae0
-	void* m_mip0Data;                   // 0x4ae4
-	LegoS32 m_edgeLevels;               // 0x4ae8
-	LegoS32 m_mipLevels;                // 0x4aec
-
-	ModelPrimitiveTextureRecord* DrawRecord(LegoS32 p_index)
-	{
-		return (ModelPrimitiveTextureRecord*) ((LegoU8*) this + 0x200 + p_index * 0x48);
-	}
-	TerrainRegionBounds* RegionBounds(LegoS32 p_index)
-	{
-		return (TerrainRegionBounds*) ((LegoU8*) this + 0x1f8 + p_index * 0x48);
-	}
-	Terrain* AsTerrain() { return (Terrain*) this; }
-	PhysicalLifecycleState* Lifecycle() { return (PhysicalLifecycleState*) m_lifecycle0x54; }
-	const LifecycleTransformDispatch* LifecycleDispatch() { return Lifecycle()->GetTransformDispatch(); }
-	void CreateMip4Accels(WinFile* p_file);
-	void GetVertexPosition(LegoS32 p_column, LegoS32 p_row, LegoU16 p_height, Vector3* p_result);
-	void BlendSurfaceMaterials(
-		LegoS32 p_minColumn,
-		LegoS32 p_minRow,
-		LegoS32 p_maxColumn,
-		LegoS32 p_maxRow,
-		TerrainSurfaceMaterial* p_result
-	);
-	BOOL HasTerrainDataFile();
-	void ReadTerrainData();
-};
-DECOMP_SIZE_ASSERT(TerrainObject, 0x4af0);
-DECOMP_STATIC_ASSERT(offsetof(TerrainObject, m_tiles) == 0x1d0);
-DECOMP_STATIC_ASSERT(offsetof(TerrainObject, m_unk0x49f8) == 0x49f8);
-DECOMP_STATIC_ASSERT(offsetof(TerrainObject, m_materialRecord) == 0x4a5c);
-DECOMP_STATIC_ASSERT(offsetof(TerrainObject, m_surfaceTypes) == 0x4a90);
+// Drafted: construction, setup on both paths (data file or height map, the
+// 256 distant-view draw records, textures, collision, placement), the
+// surface lookup, shutdown and destruction. The occlusion determiner is in
+// terrainocclusion.cpp; the editor data in terraineditor.cpp.
 
 // Template fields read by the constructor, by offset (the record is 0x164
 // bytes; only these are used).
@@ -196,6 +79,27 @@ void __fastcall UnregisterRendererTerrain(DisplayRenderer* p_renderer, void*, vo
 void __fastcall ConstructTerrainModelBinding(GameObjectModelBinding*, void*, GameObject*, const LegoChar*, const LegoFloat*, const LegoFloat*, LegoU32);
 void ComputeTerrainTileBounds(TerrainObject* p_terrain);
 static void AddTerrainTextureSlot(ModelPrimitiveTextureRecord* p_packet, LegoS32 p_texture);
+static void CreateMipVertex(TerrainVertexGrid* p_grid, TerrainVertexGrid* p_finer, LegoS32 p_column, LegoS32 p_row);
+static void InterpolateHMapPoints(
+	TerrainVertex* p_result,
+	TerrainVertex** p_points,
+	const LegoS32* p_weights,
+	LegoS32 p_count,
+	LegoS32 p_center
+);
+LegoBool32 __fastcall WriteBitmapTgaFile(BitmapImage* p_image, void*, const LegoChar* p_path);
+
+// fistp in the current rounding mode (round to nearest). Retail has it
+// inline in each caller.
+static LegoS32 RoundToNearest(LegoFloat p_value)
+{
+	LegoS32 result;
+	__asm {
+		fld p_value
+		fistp result
+	}
+	return result;
+}
 
 GameObject* __fastcall DestroyLegoTerrain(GameObject* p_object, void*, LegoU32 p_flags);
 void __fastcall InitializeLegoTerrain(GameObject* p_object, void*);
@@ -447,7 +351,7 @@ TerrainObject::TerrainObject(GameObjectTemplate* p_template) : GameObject(0x900,
 	rotation.FUN_004a4d30(m_transform.m_rotation);
 	memcpy(m_transform.m_rotationMatrix, rotation.m_values, sizeof(m_transform.m_rotationMatrix));
 
-	m_unk0x1d8 = -1;
+	m_holeLevel = -1;
 	m_maxHeight = -1;
 	m_minHeight = -1;
 	for (LegoS32 record = 0; record < 0x100; record++) {
@@ -461,11 +365,11 @@ TerrainObject::TerrainObject(GameObjectTemplate* p_template) : GameObject(0x900,
 	m_materialRecord[0] = 0;
 	m_collisionModel = NULL;
 	m_occlusion = NULL;
-	m_unk0x4a88 = 0;
-	m_unk0x4a8c = 0;
+	m_offsetHeights = NULL;
+	m_preOffsetHeights = NULL;
 	m_unk0x4ad0 = 0;
 	m_unk0x4ad4 = 0;
-	m_unk0x4ad8 = 0;
+	m_offsetHeightsChanged = 0;
 	m_vtable = &g_terrainDispatch.m_base;
 	m_transform.m_dispatch = g_terrainTransformDispatch;
 	CarDisplayLifecycleSetPosition(&m_transform, NULL, (const Vector3*) (source + 0x34));
@@ -483,8 +387,8 @@ TerrainObject::TerrainObject(GameObjectTemplate* p_template) : GameObject(0x900,
 	memcpy(m_materialRecord, source + g_terrainMaterialOffset, sizeof(m_materialRecord));
 	m_materialRecord[0] = *(const LegoFloat*) &m_materialRecord[6] != 0.0f ? 1 : 0;
 	LegoU32 flags = *(const LegoU32*) (source + g_terrainFlagsOffset);
-	m_unk0x4adc = flags & 1;
-	m_unk0x4ae0 = (flags >> 2) & 1;
+	m_alternateOffsetHeights = flags & 1;
+	m_alternateHoles = (flags >> 2) & 1;
 	memcpy(m_surfaceTypes, source + g_terrainSurfaceTypesOffset, sizeof(m_surfaceTypes));
 }
 
@@ -523,15 +427,40 @@ void __fastcall InitializeTerrain(GameObject* p_object, void*)
 		if (GetApplication()->IsDevelopmentMode() != FALSE) {
 			useCache = FALSE;
 		}
-		if (p_terrain->HasTerrainDataFile() == FALSE || useCache == FALSE) {
-			// Counting "Texture%i.tga" / "Alpha%i.tga" layers and building the
-			// ground from "HeightMap.tga" (and the editor data) is the
-			// editor's path.
-			ReportUnfinishedFunction(0x004c84c0);
-		}
-		p_terrain->ReadTerrainData();
-
 		LegoChar name[0x80];
+		if (p_terrain->HasTerrainDataFile() != FALSE && useCache != FALSE) {
+			p_terrain->ReadTerrainData();
+		}
+		else {
+			// Building from the height map: count the texture layers, each a
+			// "Texture%i.tga" with its "Alpha%i.tga" (numbered from 1).
+			useCache = FALSE;
+			BOOL exists = TRUE;
+			p_terrain->m_textureLayerCount = 0;
+			for (;;) {
+				sprintf(name, "Texture%i.tga", p_terrain->m_textureLayerCount + 1);
+				p_terrain->m_directory.CopyPathWithSeparatorTo(path.m_data, name);
+				{
+					WinFile texture(path.m_data, 0, &exists);
+				}
+				if (exists == FALSE) {
+					break;
+				}
+				sprintf(name, "Alpha%i.tga", p_terrain->m_textureLayerCount + 1);
+				p_terrain->m_directory.CopyPathWithSeparatorTo(path.m_data, name);
+				{
+					WinFile alpha(path.m_data, 0, &exists);
+				}
+				if (exists == FALSE) {
+					break;
+				}
+				p_terrain->m_textureLayerCount++;
+			}
+			if (p_terrain->m_textureLayerCount < 1) {
+				ReportFatalError("NumTexLayers < 1");
+			}
+		}
+
 		p_terrain->m_directory.CopyPathWithSeparatorTo(path.m_data, "DRILLER_ROCK.TGA");
 		p_terrain->m_rockTexture = g_displayRenderer->CreateTextureResource(path.m_data, 0, -1, 1, 1);
 		for (LegoS32 layer = 0; layer < p_terrain->m_textureLayerCount; layer++) {
@@ -541,19 +470,125 @@ void __fastcall InitializeTerrain(GameObject* p_object, void*)
 		}
 		AddTerrainTextureSlot(p_terrain->m_packet, p_terrain->m_layerTextures[0]);
 
-		p_terrain->m_collisionModel = AddTerrainToCollision(p_terrain);
-		TerrainTransform* lifecycle = (TerrainTransform*) p_terrain->m_lifecycle0x54;
-		lifecycle->m_collisionProxy =
-			CreateCollisionProxy((CollisionModelView*) p_terrain->m_collisionModel, (LegoU32) lifecycle);
-		p_terrain->RefreshCollisionState();
-		CharBuffer128 occlusionPath;
-		p_terrain->m_directory.CopyPathWithSeparatorTo(occlusionPath.m_data, "Occlusion Data");
-		void* occlusionStorage = AllocateHeapMemory(0x1b4);
-		p_terrain->m_occlusion =
-			occlusionStorage != NULL
-				? new (occlusionStorage) TerrainOcclusion(occlusionPath.m_data, p_terrain->AsTerrain(), 0x20, 0)
-				: NULL;
-		ComputeTerrainTileBounds(p_terrain);
+		if (useCache != FALSE) {
+			p_terrain->m_collisionModel = AddTerrainToCollision(p_terrain);
+			TerrainTransform* lifecycle = (TerrainTransform*) p_terrain->m_lifecycle0x54;
+			lifecycle->m_collisionProxy =
+				CreateCollisionProxy((CollisionModelView*) p_terrain->m_collisionModel, (LegoU32) lifecycle);
+			p_terrain->RefreshCollisionState();
+			CharBuffer128 occlusionPath;
+			p_terrain->m_directory.CopyPathWithSeparatorTo(occlusionPath.m_data, "Occlusion Data");
+			void* occlusionStorage = AllocateHeapMemory(0x1b4);
+			p_terrain->m_occlusion =
+				occlusionStorage != NULL
+					? new (occlusionStorage) TerrainOcclusion(occlusionPath.m_data, p_terrain->AsTerrain(), 0x20, 0)
+					: NULL;
+			ComputeTerrainTileBounds(p_terrain);
+		}
+		else {
+			// The heights are the 3 x 3 sum of the 8-bit height map's grey
+			// levels, scaled to 0x1fff..0x5ffe (an average level times
+			// 16383 / 255); the height scale (255 / 16383) then makes one grey
+			// level one unit of the template's vertical scale.
+			BitmapImage heightMap;
+			CharBuffer128 heightMapPath;
+			p_terrain->m_directory.CopyPathWithSeparatorTo(heightMapPath.m_data, "HeightMap.tga");
+			heightMap.LoadTga(heightMapPath.m_data, 1);
+			p_terrain->m_columns = heightMap.m_width;
+			p_terrain->m_rows = heightMap.m_height;
+			p_terrain->m_columnOrigin = (LegoFloat) (p_terrain->m_columns >> 1);
+			p_terrain->m_rowOrigin = (LegoFloat) (p_terrain->m_rows >> 1);
+			p_terrain->m_heightData = (TerrainVertex*) GetMemoryHeap()->AllocateFromEnd(
+				p_terrain->m_columns * p_terrain->m_rows * sizeof(TerrainVertex),
+				"Terrain Height Data"
+			);
+			const LegoU8* greyLevels = heightMap.m_pixels;
+			LegoS32 column;
+			LegoS32 row;
+			for (column = 0; column < p_terrain->m_columns; column++) {
+				for (row = 0; row < p_terrain->m_rows; row++) {
+					LegoS32 sum = 0;
+					for (LegoS32 columnOffset = -1; columnOffset < 2; columnOffset++) {
+						LegoS32 sampleColumn = column + columnOffset;
+						if (sampleColumn < 0) {
+							sampleColumn = 0;
+						}
+						if (sampleColumn >= p_terrain->m_columns) {
+							sampleColumn = p_terrain->m_columns - 1;
+						}
+						for (LegoS32 rowOffset = -1; rowOffset < 2; rowOffset++) {
+							LegoS32 sampleRow = row + rowOffset;
+							if (sampleRow < 0) {
+								sampleRow = 0;
+							}
+							if (sampleRow >= p_terrain->m_rows) {
+								sampleRow = p_terrain->m_rows - 1;
+							}
+							// Retail steps rows by the row count: only square
+							// height maps are read correctly.
+							sum += greyLevels[sampleRow * p_terrain->m_rows + sampleColumn];
+						}
+					}
+					p_terrain->m_heightData[row * p_terrain->m_columns + column].m_height =
+						(LegoU16) (RoundToNearest(sum * 7.1385622f) + 0x1fff);
+				}
+			}
+			p_terrain->m_baseScale = p_terrain->m_scale;
+			p_terrain->m_scale.m_y = p_terrain->m_scale.m_y * 0.0155649148f;
+			p_terrain->m_inverseScale.m_y = 1.0f / p_terrain->m_scale.m_y;
+			p_terrain->ApplyOffsetHeights();
+
+			for (column = 0; column < p_terrain->m_columns; column++) {
+				for (row = 0; row < p_terrain->m_rows; row++) {
+					Vector3 normal;
+					p_terrain->CalcSurfaceNormal(&normal, column, row);
+					normal.m_x = normal.m_x * 127.0f;
+					normal.m_y = normal.m_y * 127.0f;
+					normal.m_z = normal.m_z * 127.0f;
+					TerrainVertex* point = &p_terrain->m_heightData[row * p_terrain->m_columns + column];
+					point->m_unk0x02[0] = (LegoU8) (LegoS32) normal.m_x;
+					point->m_unk0x02[1] = (LegoU8) (LegoS32) normal.m_y;
+					point->m_unk0x02[2] = (LegoU8) (LegoS32) normal.m_z;
+				}
+			}
+			p_terrain->GetTerrainHoles();
+
+			LegoU8* alphaLevels[16];
+			LegoS32 level;
+			for (level = 0; level < 16; level++) {
+				alphaLevels[level] =
+					(LegoU8*) GetMemoryHeap()->AllocateFromEnd(p_terrain->m_columns * p_terrain->m_rows, "Temp Alpha Levels");
+			}
+			p_terrain->LoadAlphaLevels(alphaLevels);
+			p_terrain->CreateGridInfo(alphaLevels);
+			p_terrain->m_detailLevels = 1;
+			p_terrain->InitEditorData();
+			for (level = 15; level >= 0; level--) {
+				GetMemoryHeap()->Free(alphaLevels[level]);
+			}
+			GetMemoryHeap()->Free(p_terrain->m_heightData);
+			p_terrain->m_heightData = NULL;
+
+			ComputeTerrainTileBounds(p_terrain);
+			p_terrain->CreateMipLevels();
+			p_terrain->CreateMipEdges();
+			p_terrain->CreateMip4Accels(NULL);
+			p_terrain->m_collisionModel = AddTerrainToCollision(p_terrain);
+			TerrainTransform* lifecycle = (TerrainTransform*) p_terrain->m_lifecycle0x54;
+			lifecycle->m_collisionProxy =
+				CreateCollisionProxy((CollisionModelView*) p_terrain->m_collisionModel, (LegoU32) lifecycle);
+			p_terrain->RefreshCollisionState();
+			CharBuffer128 occlusionPath;
+			p_terrain->m_directory.CopyPathWithSeparatorTo(occlusionPath.m_data, "Occlusion Data");
+			void* occlusionStorage = AllocateHeapMemory(0x1b4);
+			p_terrain->m_occlusion =
+				occlusionStorage != NULL
+					? new (occlusionStorage) TerrainOcclusion(occlusionPath.m_data, p_terrain->AsTerrain(), 0x20, 0)
+					: NULL;
+			p_terrain->WriteTerrainData();
+			// Retail calls 0x004f5a00 here, a jump to ReleaseStorage.
+			heightMap.ReleaseStorage();
+		}
 
 		// Placement: the tile spans, the world rotation, and the offset that
 		// takes a world point to the grid (unrotated ground) or the half
@@ -685,16 +720,17 @@ void __fastcall ShutDownTerrain(GameObject* p_object, void*)
 			g_displayRenderer->ReleaseTextureResourceReference(terrain->m_layerTextures[layer], 1);
 		}
 		g_displayRenderer->ReleaseTextureResourceReference(terrain->m_rockTexture, 1);
-		if (terrain->m_unk0x4a8c != 0) {
-			if (terrain->m_unk0x4ad8 != 0) {
-				ReportUnfinishedFunction(0x004f6eb0); // editor data
+		// The editor data exists only in development mode.
+		if (terrain->m_preOffsetHeights != NULL) {
+			if (terrain->m_offsetHeightsChanged != 0) {
+				terrain->SaveOffsetHeights(FALSE);
 			}
-			GetMemoryHeap()->Free((void*) terrain->m_unk0x4a8c);
-			terrain->m_unk0x4a8c = 0;
+			GetMemoryHeap()->Free(terrain->m_preOffsetHeights);
+			terrain->m_preOffsetHeights = NULL;
 		}
-		if (terrain->m_unk0x4a88 != 0) {
-			GetMemoryHeap()->Free((void*) terrain->m_unk0x4a88);
-			terrain->m_unk0x4a88 = 0;
+		if (terrain->m_offsetHeights != NULL) {
+			GetMemoryHeap()->Free(terrain->m_offsetHeights);
+			terrain->m_offsetHeights = NULL;
 		}
 		ModelPrimitiveTextureRecord* packet = terrain->m_packet;
 		if (packet != NULL) {
@@ -716,6 +752,319 @@ TerrainObject::~TerrainObject()
 		ReleaseRendererDrawPacket((RendererDrawPacketView*) DrawRecord(record), NULL);
 	}
 	m_transform.m_dispatch = &g_carDisplayBaseTransformDispatch;
+}
+
+// The surface normal at a height point from its four neighbours (a point on
+// the edge uses its own height for the missing one). Retail steps a row by
+// the row count, so only square height maps get the right normals.
+// STUB: LEGORACERS2 0x004c9260
+void TerrainObject::CalcSurfaceNormal(Vector3* p_result, LegoS32 p_column, LegoS32 p_row)
+{
+	TerrainVertex* point = &m_heightData[m_columns * p_row + p_column];
+	LegoS32 height = point->m_height;
+	LegoS32 left = p_column == 0 ? height : point[-1].m_height;
+	LegoS32 up = p_row == 0 ? height : point[-m_rows].m_height;
+	LegoS32 right = p_column == m_columns - 1 ? height : point[1].m_height;
+	LegoS32 down = p_row == m_rows - 1 ? height : point[m_rows].m_height;
+	LegoFloat spanX = m_scale.m_x + m_scale.m_x;
+	LegoFloat riseX = (LegoFloat) (right - left) * m_scale.m_y;
+	LegoFloat riseZ = (LegoFloat) (down - up) * m_scale.m_y;
+	LegoFloat spanZ = m_scale.m_z + m_scale.m_z;
+	p_result->m_z = -(riseZ * spanX);
+	p_result->m_x = -(riseX * spanZ);
+	p_result->m_y = spanZ * spanX;
+	p_result->Normalize();
+	if (p_result->m_y < 0.0f) {
+		ReportFatalError("Negative y?");
+	}
+}
+
+// Turns the layers' "Alpha%i.tga" images into a 4-bit weight per layer and
+// height point. A layer's brightness is its coverage; each later layer
+// covers the ones before it, so their weights shrink by (1 - coverage).
+// Weights go from 0 to 15 (coverage * 15.5, truncated).
+// STUB: LEGORACERS2 0x004c9370
+void TerrainObject::LoadAlphaLevels(LegoU8** p_alphaLevels)
+{
+	BitmapImage images[16];
+	LegoS32 layer;
+	for (layer = 0; layer < m_textureLayerCount; layer++) {
+		LegoChar name[0x80];
+		sprintf(name, "Alpha%i.tga", layer + 1);
+		CharBuffer128 path;
+		m_directory.CopyPathWithSeparatorTo(path.m_data, name);
+		images[layer].LoadTga(path.m_data, 1);
+	}
+
+	for (LegoS32 column = 0; column < m_columns; column++) {
+		for (LegoS32 row = 0; row < m_rows; row++) {
+			LegoFloat weights[16];
+			memset(weights, 0, sizeof(weights));
+			LegoS32 layerCount = m_textureLayerCount;
+			for (layer = 0; layer < layerCount; layer++) {
+				// Palettised images: the entry's three colour bytes.
+				const LegoU8* entry =
+					(const LegoU8*) images[layer].m_palette + images[layer].m_pixels[m_columns * row + column] * 4;
+				LegoS32 sum = entry[2] + entry[1] + entry[0];
+				LegoFloat coverage = (LegoFloat) sum * 0.333333343f * 0.00392156886f;
+				weights[layer] = coverage;
+				LegoFloat remaining = 1.0f - coverage;
+				for (LegoS32 below = 0; below < layer; below++) {
+					weights[below] = remaining * weights[below];
+				}
+			}
+			for (LegoS32 level = 0; level < 16; level++) {
+				p_alphaLevels[level][m_columns * row + column] = (LegoU8) (LegoS32) (weights[level] * 15.5f);
+			}
+		}
+	}
+
+	// Retail calls 0x004f5a00 (a jump to ReleaseStorage) for each image.
+	for (layer = 15; layer >= 0; layer--) {
+		images[layer].ReleaseStorage();
+	}
+}
+
+// Lays out the tiles over the height map and fills their detail level 0
+// grids: the bounds and centre from the lowest and highest point, the hole
+// level, the (up to four) texture layers used in the tile, and each point
+// with its layer weights. Then orders the tiles so that tiles with the same
+// textures are drawn one after another. Development leftovers: the per-tile
+// layer counts are painted over "alpha1.tga" and saved as
+// "terrain layers.tga" (grey 0-4 layers, blue for more).
+// STUB: LEGORACERS2 0x004c95b0
+void TerrainObject::CreateGridInfo(LegoU8** p_alphaLevels)
+{
+	LegoS32 overflowingTiles = 0;
+	m_tiles = (TerrainTile*) AllocateHeapMemory(m_tileCount * sizeof(TerrainTile));
+	LegoS32 lastColumn = m_columns - 1;
+	LegoS32 lastRow = m_rows - 1;
+	LegoS32 columnStep = lastColumn / m_tileColumns;
+	LegoS32 rowStep = lastRow / m_tileRows;
+	LegoU32 tileIndex = 0;
+
+	BitmapImage layerImage;
+	LegoChar layerImagePath[0x80];
+	strcpy(layerImagePath, m_directory.m_data);
+	strcat(layerImagePath, "\\alpha1.tga");
+	layerImage.LoadTga(layerImagePath, 1);
+	LegoU8 entry[4];
+	entry[3] = 0xff;
+	LegoU32 shade;
+	for (shade = 0; shade <= 4; shade++) {
+		entry[0] = (LegoU8) (shade * 30);
+		entry[1] = (LegoU8) (shade * 30);
+		entry[2] = (LegoU8) (shade * 30);
+		((LegoU32*) layerImage.m_palette)[shade] = *(LegoU32*) entry;
+	}
+	for (; shade < 16; shade++) {
+		entry[0] = 0;
+		entry[1] = 0;
+		entry[3] = 0xff;
+		entry[2] = (LegoU8) (shade * 30);
+		((LegoU32*) layerImage.m_palette)[shade] = *(LegoU32*) entry;
+	}
+
+	m_tileColumnSpan = columnStep + 1;
+	m_tileRowSpan = rowStep + 1;
+	LegoS32 column;
+	LegoS32 row;
+	for (column = 0; column < lastColumn; column += columnStep) {
+		for (row = 0; row < lastRow; row += rowStep) {
+			TerrainTile* tile = &m_tiles[tileIndex];
+			tile->m_column = (LegoS16) column;
+			tile->m_row = (LegoS16) row;
+			tile->m_topology = (tile->m_topology & 1) | 0xe;
+			tileIndex++;
+		}
+	}
+
+	// Bounds, centre and holes.
+	TerrainTile* tile = m_tiles;
+	for (tileIndex = 0; tileIndex < (LegoU32) m_tileCount; tileIndex++, tile++) {
+		LegoU16 highest = 0;
+		LegoU16 lowest = 0xffff;
+		for (column = tile->m_column; column < tile->m_column + m_tileColumnSpan; column++) {
+			for (row = tile->m_row; row < tile->m_row + m_tileRowSpan; row++) {
+				TerrainVertex* point = &m_heightData[row * m_columns + column];
+				if (point->m_height > highest) {
+					highest = point->m_height;
+				}
+				if (point->m_height < lowest) {
+					lowest = point->m_height;
+				}
+				// A hole inside the tile (not on its first column or row)
+				// limits the tile to the hole level.
+				if (column != tile->m_column && row != tile->m_row && (point->m_flags & 0x80) != 0) {
+					tile->m_topology = (LegoS8) ((m_holeLevel << 1) | (tile->m_topology & 1));
+				}
+			}
+		}
+		GetVertexPosition(tile->m_column, tile->m_row, lowest, (Vector3*) tile->m_corners[0]);
+		GetVertexPosition(tile->m_column, tile->m_row, highest, (Vector3*) tile->m_corners[1]);
+		GetVertexPosition(tile->m_column + columnStep, tile->m_row, lowest, (Vector3*) tile->m_corners[2]);
+		GetVertexPosition(tile->m_column + columnStep, tile->m_row, highest, (Vector3*) tile->m_corners[3]);
+		GetVertexPosition(tile->m_column, tile->m_row + rowStep, lowest, (Vector3*) tile->m_corners[4]);
+		GetVertexPosition(tile->m_column, tile->m_row + rowStep, highest, (Vector3*) tile->m_corners[5]);
+		GetVertexPosition(tile->m_column + columnStep, tile->m_row + rowStep, lowest, (Vector3*) tile->m_corners[6]);
+		GetVertexPosition(tile->m_column + columnStep, tile->m_row + rowStep, highest, (Vector3*) tile->m_corners[7]);
+		GetVertexPosition(
+			tile->m_column + m_tileColumnSpan / 2,
+			tile->m_row + m_tileRowSpan / 2,
+			((LegoS32) lowest + (LegoS32) highest) / 2,
+			&tile->m_center
+		);
+	}
+
+	// The texture layers of each tile, and its points.
+	LegoS32 pointsPerTile = m_tileColumnSpan * m_tileRowSpan;
+	TerrainVertex* points = (TerrainVertex*) GetMemoryHeap()->Allocate(
+		pointsPerTile * m_tileCount * sizeof(TerrainVertex),
+		"Mip0 sHMapPoint Data"
+	);
+	m_mip0Data = points;
+	LegoS32 totalLayers = 0;
+	tile = m_tiles;
+	for (tileIndex = 0; tileIndex < (LegoU32) m_tileCount; tileIndex++, tile++) {
+		LegoS32 used[16];
+		memset(used, 0, sizeof(used));
+		for (column = tile->m_column; column < tile->m_column + m_tileColumnSpan; column++) {
+			for (row = tile->m_row; row < tile->m_row + m_tileRowSpan; row++) {
+				for (LegoS32 layer = 0; layer < m_textureLayerCount; layer++) {
+					if (p_alphaLevels[layer][row * m_columns + column] > 1) {
+						used[layer] = 1;
+					}
+				}
+			}
+		}
+		*(LegoU32*) tile->m_layerTextures = 0xffffffff;
+		LegoS32 layerCount = 0;
+		LegoS32 layer;
+		for (layer = 0; layer < m_textureLayerCount; layer++) {
+			if (used[layer] != 0) {
+				if (layerCount < 4) {
+					tile->m_layerTextures[layerCount] = (LegoS8) layer;
+				}
+				else {
+					overflowingTiles++;
+				}
+				layerCount++;
+			}
+		}
+		if (layerCount > 4) {
+			PrintDiagnostic("Too many layers in grid box %d:", tileIndex);
+			for (layer = 0; layer < m_textureLayerCount; layer++) {
+				if (used[layer] != 0) {
+					PrintDiagnostic("\tlayer %d", layer);
+				}
+			}
+		}
+		FillLayerImageBlock(&layerImage, tileIndex, (LegoU8) layerCount);
+
+		TerrainVertexGrid* grid = &tile->m_vertexGrids[0];
+		grid->m_vertices = points;
+		grid->m_columns = (LegoS16) m_tileColumnSpan;
+		grid->m_rows = (LegoS16) m_tileRowSpan;
+		totalLayers += layerCount;
+		TerrainVertex* destination = points;
+		for (row = tile->m_row; row < tile->m_row + m_tileRowSpan; row++) {
+			for (column = tile->m_column; column < tile->m_column + m_tileColumnSpan; column++) {
+				*destination = m_heightData[row * m_columns + column];
+				for (LegoS32 slot = 0; slot < 4; slot++) {
+					LegoS32 slotLayer = tile->m_layerTextures[slot];
+					if (slotLayer == -1) {
+						break;
+					}
+					LegoU8 weight = p_alphaLevels[slotLayer][row * m_columns + column];
+					LegoU16* weights = (LegoU16*) destination->m_unk0x06;
+					switch (slot) {
+					case 0:
+						*weights = (*weights & 0xfff0) | (weight & 0xf);
+						break;
+					case 1:
+						*weights = (*weights & 0xff0f) | ((weight & 0xf) << 4);
+						break;
+					case 2:
+						*weights = (*weights & 0xf0ff) | ((weight & 0xf) << 8);
+						break;
+					case 3:
+						*weights = (*weights & 0x0fff) | ((weight & 0xf) << 12);
+						break;
+					}
+				}
+				destination++;
+			}
+		}
+		points += pointsPerTile;
+	}
+
+	CharBuffer128 layerCountPath;
+	strcpy(layerCountPath.m_data, m_directory.m_data);
+	strcat(layerCountPath.m_data, "\\terrain layers.tga");
+	WriteBitmapTgaFile(&layerImage, NULL, layerCountPath.m_data);
+	if (overflowingTiles > 0) {
+		ShowDiagnosticDialog("Too many layers in a grid");
+	}
+	layerImage.ReleaseStorage();
+
+	// Draw order: each tile is followed by the next one with the same
+	// textures, if any.
+	m_tileOrder = (TerrainTile**) GetMemoryHeap()->Allocate(m_tileCount * sizeof(TerrainTile*), "Texture ordering for terrain");
+	m_tileOrder[0] = m_tiles;
+	LegoU32 order;
+	for (order = 0; order < (LegoU32) m_tileCount; order++) {
+		m_tileOrder[order] = &m_tiles[order];
+	}
+	for (order = 1; order - 1 < (LegoU32) m_tileCount - 1; order++) {
+		TerrainTile* previous = m_tileOrder[order - 1];
+		LegoU32 match;
+		for (match = order; match < (LegoU32) m_tileCount; match++) {
+			LegoU32 slot;
+			for (slot = 0; slot < 4; slot++) {
+				if (previous->m_layerTextures[slot] != m_tileOrder[match]->m_layerTextures[slot]) {
+					break;
+				}
+			}
+			if (slot == 4) {
+				break;
+			}
+		}
+		if (match < (LegoU32) m_tileCount && match != order) {
+			TerrainTile* swap = m_tileOrder[order];
+			m_tileOrder[order] = m_tileOrder[match];
+			m_tileOrder[match] = swap;
+		}
+	}
+
+	// Bit 0 of the topology: same textures as the tile drawn before.
+	TerrainTile* first = m_tileOrder[0];
+	first->m_topology &= ~1;
+	LegoU32 count;
+	for (count = 0; count < 4; count++) {
+		if (first->m_layerTextures[count] == -1) {
+			break;
+		}
+	}
+	first->m_layerCount = (LegoS8) count;
+	for (order = 1; order < (LegoU32) m_tileCount; order++) {
+		TerrainTile* previous = m_tileOrder[order - 1];
+		TerrainTile* current = m_tileOrder[order];
+		LegoU32 slot;
+		for (slot = 0; slot < 4; slot++) {
+			if (previous->m_layerTextures[slot] != current->m_layerTextures[slot]) {
+				break;
+			}
+		}
+		current->m_topology = (current->m_topology & ~1) | (slot == 4 ? 1 : 0);
+		for (count = 0; count < 4; count++) {
+			if (current->m_layerTextures[count] == -1) {
+				break;
+			}
+		}
+		current->m_layerCount = (LegoS8) count;
+	}
+	// Retail calls 0x004f5a00 (a jump to ReleaseStorage) again here.
+	layerImage.ReleaseStorage();
 }
 
 // Builds the 256 distant-view draw records (PS2 Terrain2::CreateMip4Accels):
@@ -917,11 +1266,290 @@ void TerrainObject::GetVertexPosition(LegoS32 p_column, LegoS32 p_row, LegoU16 p
 	p_result->m_z = m_scale.m_z * p_result->m_z;
 }
 
+// Builds detail levels 1 to 3 of every tile, each grid half the points of
+// the one before (every second point, blended with its neighbours), until a
+// level would have 4 cells or fewer.
+// STUB: LEGORACERS2 0x004ca6a0
+void TerrainObject::CreateMipLevels()
+{
+	LegoS32 level = 1;
+	for (;;) {
+		TerrainVertexGrid* finer = &m_tiles->m_vertexGrids[level - 1];
+		if ((finer->m_rows - 1) * (finer->m_columns - 1) <= 4) {
+			m_mipLevels = level;
+			return;
+		}
+		if (level >= m_detailLevels) {
+			m_detailLevels = level + 1;
+		}
+		LegoS32 columns = (finer->m_columns - 1) / 2 + 1;
+		LegoS32 rows = (finer->m_rows - 1) / 2 + 1;
+		TerrainVertex* points = (TerrainVertex*) GetMemoryHeap()->Allocate(
+			rows * columns * m_tileCount * sizeof(TerrainVertex),
+			"MipX sHMapPoint Data"
+		);
+		TerrainTile* tile = m_tiles;
+		for (LegoS32 tileIndex = 0; tileIndex < m_tileCount; tileIndex++, tile++) {
+			TerrainVertexGrid* grid = &tile->m_vertexGrids[level];
+			grid->m_columns = (LegoS16) columns;
+			grid->m_rows = (LegoS16) rows;
+			grid->m_vertices = points;
+			grid->m_edgeHeights = NULL;
+			for (LegoS32 edge = 0; edge < 4; edge++) {
+				grid->m_edgeOffsets[1][edge] = 0;
+				grid->m_edgeOffsets[0][edge] = 0;
+			}
+			for (LegoS32 column = 0; column < columns; column++) {
+				for (LegoS32 row = 0; row < rows; row++) {
+					CreateMipVertex(grid, grid - 1, column, row);
+				}
+			}
+			points += rows * columns;
+		}
+		level++;
+		if (level >= 4) {
+			break;
+		}
+	}
+	m_mipLevels = level;
+}
+
 // The tile at a tile position (PS2 Terrain2::GetGridInfo).
 // FUNCTION: LEGORACERS2 0x004ca850
 TerrainTile* Terrain::GetGridTile(LegoS32 p_tileColumn, LegoS32 p_tileRow) const
 {
 	return &m_tiles[m_tileRows * p_tileColumn + p_tileRow];
+}
+
+// One point of a coarser detail level: the finer level's point under it and
+// its eight neighbours, weighted 4 (centre), 2 (sides) and 1 (corners). Along
+// the grid's edges only the points on the edge line count, so neighbouring
+// tiles agree.
+// STUB: LEGORACERS2 0x004cab90
+static void CreateMipVertex(TerrainVertexGrid* p_grid, TerrainVertexGrid* p_finer, LegoS32 p_column, LegoS32 p_row)
+{
+	LegoS32 kernel[3][3] = {{1, 2, 1}, {2, 4, 2}, {1, 2, 1}};
+	TerrainVertex* points[9];
+	LegoS32 weights[9];
+	LegoS32 count = 0;
+	LegoS32 center = 1;
+	for (LegoS32 columnOffset = 0; columnOffset < 3; columnOffset++) {
+		for (LegoS32 rowOffset = 0; rowOffset < 3; rowOffset++) {
+			LegoS32 finerColumn = p_column * 2 + columnOffset - 1;
+			LegoS32 finerRow = p_row * 2 + rowOffset - 1;
+			if (finerColumn < 0 || finerRow < 0 || finerColumn >= p_finer->m_columns || finerRow >= p_finer->m_rows) {
+				continue;
+			}
+			if ((p_column == 0 || p_column == p_grid->m_columns - 1) && columnOffset != 1) {
+				continue;
+			}
+			if ((p_row == 0 || p_row == p_grid->m_rows - 1) && rowOffset != 1) {
+				continue;
+			}
+			if (columnOffset == 1 && rowOffset == 1) {
+				center = count;
+			}
+			points[count] = &p_finer->m_vertices[p_finer->m_columns * finerRow + finerColumn];
+			weights[count] = kernel[columnOffset][rowOffset];
+			count++;
+		}
+	}
+	InterpolateHMapPoints(
+		&p_grid->m_vertices[p_grid->m_columns * p_row + p_column],
+		points,
+		weights,
+		count,
+		center
+	);
+}
+
+// The weighted average of some height points: height, normal and layer
+// weights. The hole bit comes from the centre point.
+// STUB: LEGORACERS2 0x004cace0
+static void InterpolateHMapPoints(
+	TerrainVertex* p_result,
+	TerrainVertex** p_points,
+	const LegoS32* p_weights,
+	LegoS32 p_count,
+	LegoS32 p_center
+)
+{
+	LegoS32 height = 0;
+	LegoS32 normalX = 0;
+	LegoS32 normalY = 0;
+	LegoS32 normalZ = 0;
+	LegoS32 layer3 = 0;
+	LegoS32 layer2 = 0;
+	LegoS32 layer1 = 0;
+	LegoS32 layer0 = 0;
+	LegoS32 total = 0;
+	for (LegoS32 index = 0; index < p_count; index++) {
+		LegoS32 weight = p_weights[index];
+		const TerrainVertex* point = p_points[index];
+		total += weight;
+		height += point->m_height * weight;
+		normalX += (LegoS8) point->m_unk0x02[0] * weight;
+		normalY += (LegoS8) point->m_unk0x02[1] * weight;
+		normalZ += (LegoS8) point->m_unk0x02[2] * weight;
+		LegoU32 layers = *(const LegoU16*) point->m_unk0x06;
+		layer0 += (layers & 0xf) * weight;
+		layer1 += ((layers >> 4) & 0xf) * weight;
+		layer2 += ((layers >> 8) & 0xf) * weight;
+		layer3 += (layers >> 12) * weight;
+	}
+	p_result->m_height = (LegoU16) (height / total);
+	p_result->m_unk0x02[0] = (LegoU8) (normalX / total);
+	p_result->m_unk0x02[1] = (LegoU8) (normalY / total);
+	p_result->m_unk0x02[2] = (LegoU8) (normalZ / total);
+	LegoS32 layers = layer3 / total;
+	layers = (layers << 4) | ((layer2 / total) & 0xf);
+	layers = (layers << 4) | ((layer1 / total) & 0xf);
+	layers = (layers << 4) | ((layer0 / total) & 0xf);
+	*(LegoU16*) p_result->m_unk0x06 = (LegoU16) layers;
+	p_result->m_flags = (p_points[p_center]->m_flags & 0x80) | (p_result->m_flags & 0x7f);
+}
+
+// The weighted average of some edge heights. The last argument is unused
+// (callers pass the centre index, as for InterpolateHMapPoints).
+// STUB: LEGORACERS2 0x004cae70
+static void InterpolateEdgeHeights(
+	LegoU16* p_result,
+	const LegoU16* p_heights,
+	const LegoS32* p_weights,
+	LegoS32 p_count,
+	LegoS32
+)
+{
+	LegoS32 height = 0;
+	LegoS32 total = 0;
+	for (LegoS32 index = 0; index < p_count; index++) {
+		total += p_weights[index];
+		height += p_heights[index] * p_weights[index];
+	}
+	*p_result = (LegoU16) (height / total);
+}
+
+// The edge heights every detail level but the coarsest draws along its tile
+// edges: its own last column and row, and the same edges as the next
+// coarser level sees them (so a tile drawn finer than its neighbour can
+// match it without cracks). Each tile also points at its left and top
+// neighbours' right and bottom edges.
+// STUB: LEGORACERS2 0x004caeb0
+void TerrainObject::CreateMipEdges()
+{
+	LegoS32 level;
+	for (level = 0; level < 4; level++) {
+		if (level + 1 >= m_detailLevels) {
+			break;
+		}
+		LegoS32 columns = m_tiles->m_vertexGrids[level].m_columns;
+		LegoS32 rows = m_tiles->m_vertexGrids[level].m_rows;
+		LegoS32 edgeLength = (rows + columns) * 2;
+		LegoU16* edges = (LegoU16*) GetMemoryHeap()->Allocate(
+			m_tileCount * edgeLength * sizeof(LegoU16),
+			"Terrain Edge Mip Data"
+		);
+		LegoS32 tileIndex = 0;
+		for (LegoS32 tileColumn = 0; tileColumn < m_tileColumns; tileColumn++) {
+			for (LegoS32 tileRow = 0; tileRow < m_tileRows; tileRow++) {
+				TerrainTile* tile = &m_tiles[tileIndex];
+				AsTerrain()->GetGridTile(tileColumn, tileRow);
+				TerrainVertexGrid* left = NULL;
+				TerrainVertexGrid* top = NULL;
+				if (tileColumn > 0) {
+					left = &AsTerrain()->GetGridTile(tileColumn - 1, tileRow)->m_vertexGrids[level];
+				}
+				if (tileRow > 0) {
+					top = &AsTerrain()->GetGridTile(tileColumn, tileRow - 1)->m_vertexGrids[level];
+				}
+				TerrainVertexGrid* grid = &tile->m_vertexGrids[level];
+				grid->m_edgeOffsets[0][3] = (LegoS16) rows;
+				grid->m_edgeOffsets[1][3] = (LegoS16) (columns + rows * 2);
+				grid->m_edgeOffsets[1][1] = -1;
+				grid->m_edgeOffsets[1][0] = -1;
+				grid->m_edgeOffsets[0][1] = -1;
+				grid->m_edgeOffsets[0][0] = -1;
+				grid->m_edgeOffsets[1][2] = (LegoS16) (columns + rows);
+				grid->m_edgeHeights = &edges[tileIndex * edgeLength];
+				grid->m_edgeOffsets[0][2] = 0;
+				if (left != NULL) {
+					grid->m_edgeOffsets[0][0] =
+						(LegoS16) (&left->m_edgeHeights[left->m_edgeOffsets[0][2]] - grid->m_edgeHeights);
+					grid->m_edgeOffsets[1][0] =
+						(LegoS16) (&left->m_edgeHeights[left->m_edgeOffsets[1][2]] - grid->m_edgeHeights);
+				}
+				if (top != NULL) {
+					grid->m_edgeOffsets[0][1] =
+						(LegoS16) (&top->m_edgeHeights[top->m_edgeOffsets[0][3]] - grid->m_edgeHeights);
+					grid->m_edgeOffsets[1][1] =
+						(LegoS16) (&top->m_edgeHeights[top->m_edgeOffsets[1][3]] - grid->m_edgeHeights);
+				}
+				grid->CreateMipEdgeData(grid + 1);
+				tileIndex++;
+			}
+		}
+	}
+	m_edgeLevels = level;
+}
+
+// Fills this grid's edge heights: offsets [0][2] and [0][3] its own last
+// column and last row; [1][2] and [1][3] the same edges at the coarser level
+// (shared points copied, the points between them averaged), raised by one so
+// they sit just above the coarser surface.
+// STUB: LEGORACERS2 0x004cb100
+void TerrainVertexGrid::CreateMipEdgeData(const TerrainVertexGrid* p_coarser)
+{
+	LegoU16* edgeHeights = (LegoU16*) m_edgeHeights;
+	m_selection.m_edges[3] = 0;
+	m_selection.m_edges[2] = 0;
+	m_selection.m_edges[1] = 0;
+	m_selection.m_edges[0] = 0;
+	LegoS32 index;
+	for (index = 0; index < m_rows; index++) {
+		edgeHeights[m_edgeOffsets[0][2] + index] = m_vertices[m_columns * (index + 1) - 1].m_height;
+	}
+	for (index = 0; index < m_columns; index++) {
+		edgeHeights[m_edgeOffsets[0][3] + index] = m_vertices[(m_rows - 1) * m_columns + index].m_height;
+	}
+
+	LegoU16* edge = &edgeHeights[m_edgeOffsets[1][2]];
+	for (index = 0; index < m_rows; index += 2) {
+		LegoU16 height = p_coarser->m_vertices[p_coarser->m_columns * (index / 2 + 1) - 1].m_height;
+		edge[index] = height;
+		if (index != 0 && index + 2 < m_rows) {
+			edge[index] = height + 1;
+		}
+	}
+	for (index = 1; index < m_rows; index += 2) {
+		LegoS32 weights[2];
+		LegoU16 heights[2];
+		weights[0] = 1;
+		weights[1] = 1;
+		heights[0] = p_coarser->m_vertices[p_coarser->m_columns * (index / 2 + 1) - 1].m_height;
+		heights[1] = p_coarser->m_vertices[p_coarser->m_columns * ((index + 1) / 2 + 1) - 1].m_height;
+		InterpolateEdgeHeights(&edge[index], heights, weights, 2, 1);
+		edge[index]++;
+	}
+
+	edge = &edgeHeights[m_edgeOffsets[1][3]];
+	for (index = 0; index < m_columns; index += 2) {
+		LegoU16 height = p_coarser->m_vertices[(p_coarser->m_rows - 1) * p_coarser->m_columns + index / 2].m_height;
+		edge[index] = height;
+		if (index != 0 && index + 2 < m_columns) {
+			edge[index] = height + 1;
+		}
+	}
+	for (index = 1; index < m_columns; index += 2) {
+		LegoS32 weights[2];
+		LegoU16 heights[2];
+		weights[0] = 1;
+		weights[1] = 1;
+		LegoS32 lastRow = (p_coarser->m_rows - 1) * p_coarser->m_columns;
+		heights[0] = p_coarser->m_vertices[lastRow + index / 2].m_height;
+		heights[1] = p_coarser->m_vertices[lastRow + (index + 1) / 2].m_height;
+		InterpolateEdgeHeights(&edge[index], heights, weights, 2, 1);
+		edge[index]++;
+	}
 }
 
 // Finds the largest tile radius and the widest tile, then the detail metrics.
@@ -977,17 +1605,6 @@ static void __fastcall GetTerrainSurfaceMaterial(
 	if (terrain->AsTerrain()->GetCellRange(&local, p_radius, &minColumn, &minRow, &maxColumn, &maxRow)) {
 		terrain->BlendSurfaceMaterials(minColumn, minRow, maxColumn, maxRow, p_result);
 	}
-}
-
-// fistp in the current rounding mode (round to nearest).
-static LegoS32 RoundSurfaceValue(LegoFloat p_value)
-{
-	LegoS32 result;
-	__asm {
-		fld p_value
-		fistp result
-	}
-	return result;
 }
 
 // Blends the surface types of every texture layer over the points in a cell
@@ -1092,14 +1709,226 @@ void TerrainObject::BlendSurfaceMaterials(
 	p_result->m_values.m_x = scale * sumX;
 	p_result->m_values.m_y = scale * sumY;
 	p_result->m_values.m_z = scale * sumZ;
-	p_result->m_color[0] = (LegoU8) RoundSurfaceValue(scale * sumRed);
-	p_result->m_color[1] = (LegoU8) RoundSurfaceValue(scale * sumGreen);
-	p_result->m_color[2] = (LegoU8) RoundSurfaceValue(scale * sumBlue);
+	p_result->m_color[0] = (LegoU8) RoundToNearest(scale * sumRed);
+	p_result->m_color[1] = (LegoU8) RoundToNearest(scale * sumGreen);
+	p_result->m_color[2] = (LegoU8) RoundToNearest(scale * sumBlue);
 	p_result->m_kind = (LegoS16) heaviestKind;
 	LegoU32 flags = p_result->m_flags;
 	flags = (flags & ~1u) | (flag0Set > flag0Clear ? 1 : 0);
 	flags = (flags & 0xfffd) | ((flag1Set > flag1Clear ? 1 : 0) << 1);
 	p_result->m_flags = (LegoU16) flags;
+}
+
+// Paints one tile's block of the layer count image (8-bit, one byte per
+// pixel) with p_value. Retail takes the block's row from the tile index
+// modulo the tile columns, which is the tile's row on a square tile layout.
+// STUB: LEGORACERS2 0x004cbaa0
+void TerrainObject::FillLayerImageBlock(BitmapImage* p_image, LegoS32 p_tile, LegoU8 p_value)
+{
+	LegoS32 blockWidth = (p_image->m_width - 1) / m_tileColumns;
+	LegoS32 blockHeight = (p_image->m_height - 1) / m_tileRows;
+	LegoS32 blockRow = p_tile % m_tileColumns;
+	LegoS32 blockColumn = p_tile / m_tileColumns;
+	LegoU8* pixel = p_image->m_pixels + p_image->m_width * blockRow * blockHeight + blockColumn * blockWidth;
+	for (LegoS32 line = blockHeight; line > 0; line--) {
+		memset(pixel, p_value, blockWidth);
+		pixel += p_image->m_width;
+	}
+}
+
+// A height point's height moved by p_offset, clamped to 0..0xffff.
+// STUB: LEGORACERS2 0x004cbb50
+static LegoS32 OffsetHeight(const TerrainVertex* p_point, LegoS16 p_offset)
+{
+	LegoS32 height = p_point->m_height + p_offset;
+	if (height < 0) {
+		return 0;
+	}
+	if (height > 0xffff) {
+		height = 0xffff;
+	}
+	return height;
+}
+
+// Adds the hand-made height offsets of "ModData.hmd" (or "ModData.hmd~"
+// with template flag bit 0) to the heights: one signed 16-bit offset per
+// height point, row after row. In development mode the offsets stay loaded
+// (all zero without the file) for the editor; otherwise they are freed.
+// STUB: LEGORACERS2 0x004cbb80
+void TerrainObject::ApplyOffsetHeights()
+{
+	CharBuffer128 path;
+	m_directory.CopyPathWithSeparatorTo(path.m_data, "ModData.hmd");
+	if (m_alternateOffsetHeights != 0) {
+		path.AppendTilde();
+	}
+	LegoU32 bytes = m_columns * m_rows * sizeof(LegoS16);
+	m_offsetHeights = (LegoS16*) GetMemoryHeap()->Allocate(bytes, "Terrain Mod Data");
+	BOOL opened = TRUE;
+	WinFile file(path.m_data, 0, &opened);
+	if (opened != FALSE) {
+		file.Read(m_offsetHeights, bytes, 1);
+		for (LegoS32 column = 0; column < m_columns; column++) {
+			for (LegoS32 row = 0; row < m_rows; row++) {
+				LegoS32 index = m_columns * row + column;
+				TerrainVertex* point = &m_heightData[index];
+				point->m_height = (LegoU16) OffsetHeight(point, m_offsetHeights[index]);
+			}
+		}
+	}
+	else if (GetApplication()->IsDevelopmentMode() != FALSE) {
+		LegoS16* offset = m_offsetHeights;
+		for (LegoS32 column = 0; column < m_columns; column++) {
+			for (LegoS32 row = 0; row < m_rows; row++) {
+				*offset++ = 0;
+			}
+		}
+	}
+	if (GetApplication()->IsDevelopmentMode() == FALSE) {
+		GetMemoryHeap()->Free(m_offsetHeights);
+		m_offsetHeights = NULL;
+	}
+}
+
+// Marks the holes in the ground from "newholes.tga" (or "newholes.tga~"
+// with template flag bit 2): a pixel at least half bright (and opaque)
+// makes a hole of the point below and right of it. The image may be smaller
+// than the height map by 2, 4 or 8, which sets the hole level 1, 2 or 3.
+// Without the image there are no holes.
+// STUB: LEGORACERS2 0x004cbd10
+void TerrainObject::GetTerrainHoles()
+{
+	CharBuffer128 path;
+	m_directory.CopyPathWithSeparatorTo(path.m_data, "newholes.tga");
+	if (m_alternateHoles != 0) {
+		path.AppendTilde();
+	}
+	BitmapImage holes;
+	LegoS32 column;
+	LegoS32 row;
+	if (holes.LoadTga(path.m_data, 0) == FALSE) {
+		for (column = 0; column < m_columns; column++) {
+			for (row = 0; row < m_rows; row++) {
+				m_heightData[m_columns * row + column].m_flags &= 0x7e;
+			}
+		}
+	}
+	else {
+		LegoS32 columnScale = (m_columns - 1) / holes.m_width;
+		LegoS32 rowScale = (m_rows - 1) / holes.m_height;
+		if (columnScale == 8) {
+			m_holeLevel = 3;
+		}
+		else if (columnScale == 4) {
+			m_holeLevel = 2;
+		}
+		else if (columnScale == 2) {
+			m_holeLevel = 1;
+		}
+		for (column = 0; column < m_columns; column++) {
+			for (row = 0; row < m_rows; row++) {
+				TerrainVertex* point = &m_heightData[m_columns * row + column];
+				if (column != 0 && row != 0) {
+					BitmapPixel pixel = holes.GetPixelColor((column - 1) / columnScale, (row - 1) / rowScale);
+					LegoS32 brightness = pixel.m_channels[2] + pixel.m_channels[1] + pixel.m_channels[0];
+					if ((LegoFloat) brightness * 0.00130718958f * ((LegoFloat) pixel.m_channels[3] * 0.00392156886f) >=
+						0.5f) {
+						point->m_flags |= 0x81;
+						continue;
+					}
+				}
+				point->m_flags &= 0x7e;
+			}
+		}
+	}
+	// Retail calls 0x004f5a00 (a jump to ReleaseStorage) here.
+	holes.ReleaseStorage();
+}
+
+// Saves the ground built from the height map as "TerrData.tdf", the file
+// ReadTerrainData loads: the header, the height points of every detail
+// level, the edge heights, the tiles and draw order (pointers stored as
+// offsets) and the distant-view vertices.
+// STUB: LEGORACERS2 0x004cbf30
+void TerrainObject::WriteTerrainData()
+{
+	CharBuffer128 path;
+	m_directory.CopyPathWithSeparatorTo(path.m_data, "TerrData.tdf");
+	WinFile file(path.m_data, 1, NULL);
+	LegoU32 version = 0x31464454; // "TDF1"
+	file.WriteExact(&version, 4);
+	file.WriteExact(&m_textureLayerCount, 4);
+	file.WriteExact(&m_columns, 4);
+	file.WriteExact(&m_rows, 4);
+	LegoFloat heightScale = m_scale.m_y / m_baseScale.m_y;
+	file.WriteExact(&heightScale, 4);
+	file.WriteExact(&m_mipLevels, 4);
+	file.WriteExact(&m_detailLevels, 4);
+	file.WriteExact(&m_edgeLevels, 4);
+
+	void* levels[4] = {NULL, NULL, NULL, NULL};
+	levels[0] = m_mip0Data;
+	file.WriteExact(
+		m_mip0Data,
+		(m_rows / m_tileRows + 1) * (m_columns / m_tileColumns + 1) * m_tileCount * sizeof(TerrainVertex)
+	);
+	LegoS32 level;
+	for (level = 1; level < m_mipLevels; level++) {
+		TerrainVertexGrid* grid = &m_tiles->m_vertexGrids[level];
+		levels[level] = grid->m_vertices;
+		file.WriteExact(
+			grid->m_vertices,
+			((grid[-1].m_rows - 1) / 2 + 1) * ((grid[-1].m_columns - 1) / 2 + 1) * m_tileCount * sizeof(TerrainVertex)
+		);
+	}
+
+	void* edges[4] = {NULL, NULL, NULL, NULL};
+	for (level = 0; level + 1 < m_detailLevels && level < 4; level++) {
+		TerrainVertexGrid* grid = &m_tiles->m_vertexGrids[level];
+		edges[level] = (void*) grid->m_edgeHeights;
+		file.WriteExact(grid->m_edgeHeights, (grid->m_rows + grid->m_columns) * m_tileCount * 4);
+	}
+
+	LegoS32 tile;
+	for (level = 0; level < m_detailLevels; level++) {
+		for (tile = 0; tile < m_tileCount; tile++) {
+			TerrainVertexGrid* grid = &m_tiles[tile].m_vertexGrids[level];
+			*(LegoU32*) &grid->m_vertices -= (LegoU32) levels[level];
+			*(LegoU32*) &grid->m_edgeHeights -= (LegoU32) edges[level];
+		}
+	}
+	file.WriteExact(m_tiles, m_tileCount * sizeof(TerrainTile));
+	for (level = 0; level < m_detailLevels; level++) {
+		for (tile = 0; tile < m_tileCount; tile++) {
+			TerrainVertexGrid* grid = &m_tiles[tile].m_vertexGrids[level];
+			*(LegoU32*) &grid->m_vertices += (LegoU32) levels[level];
+			*(LegoU32*) &grid->m_edgeHeights += (LegoU32) edges[level];
+		}
+	}
+
+	LegoS32 order;
+	for (order = 0; order < m_tileCount; order++) {
+		*(LegoU32*) &m_tileOrder[order] -= (LegoU32) m_tiles;
+	}
+	file.WriteExact(m_tileOrder, m_tileCount * sizeof(TerrainTile*));
+	for (order = 0; order < m_tileCount; order++) {
+		*(LegoU32*) &m_tileOrder[order] += (LegoU32) m_tiles;
+	}
+
+	for (LegoS32 region = 0; region < 0x100; region++) {
+		RendererVertexBuffer* vertices = DrawRecord(region)->m_vertexBuffer;
+		const RendererVertexBufferDispatch* dispatch = (const RendererVertexBufferDispatch*) vertices->m_vtable;
+		DecompThiscallVoid(&dispatch->m_setCursor, vertices, 0);
+		for (LegoS32 vertex = 0; vertex < (LegoS32) DecompThiscall(&dispatch->m_getCount, vertices); vertex++) {
+			file.WriteExact(DecompThiscall(&dispatch->m_getCurrentPosition, vertices), sizeof(Vector3));
+			file.WriteExact(DecompThiscall(&dispatch->m_getCurrentNormal, vertices), sizeof(Vector3));
+			file.WriteExact(
+				DecompThiscall(&dispatch->m_getCurrentTextureCoordinate, vertices, 0),
+				sizeof(RendererTextureCoordinate)
+			);
+			DecompThiscallVoid(&dispatch->m_advanceCursor, vertices);
+		}
+	}
 }
 
 // Reads the ready-made ground: header, height points for every tile at each

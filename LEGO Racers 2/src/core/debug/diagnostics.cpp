@@ -10,8 +10,6 @@
 // GLOBAL: LEGORACERS2 0x006843b0
 LegoBool32 g_diagnosticDialogAccepted = FALSE;
 
-static LegoBool32 ShowDiagnosticDialog(const LegoChar* p_message);
-
 // STUB: LEGORACERS2 0x004ab2a0
 void ReportFatalError(const LegoChar* p_format, ...)
 {
@@ -43,7 +41,7 @@ void PrintDiagnostic(const LegoChar* p_format, ...)
 }
 
 // FUNCTION: LEGORACERS2 0x004e7b50
-static LegoBool32 ShowDiagnosticDialog(const LegoChar* p_message)
+LegoBool32 ShowDiagnosticDialog(const LegoChar* p_message)
 {
 	LegoBool32 accepted = MessageBox(NULL, p_message, "Error", 0x11041) == IDOK;
 	g_diagnosticDialogAccepted = accepted;

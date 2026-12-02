@@ -163,3 +163,51 @@ void BitmapImage::ReleaseStorage()
 		m_palette = NULL;
 	}
 }
+
+// The raw value of a pixel: the palette index, or the 24-bit colour with an
+// opaque alpha, or the 32-bit colour. Retail does not scale p_x by the bytes
+// per pixel, so it is a byte offset into the row for colour images.
+// STUB: LEGORACERS2 0x004f5c40
+LegoU32 BitmapImage::GetPixel(LegoS32 p_x, LegoS32 p_y)
+{
+	LegoU32 bytesPerPixel = m_bitsPerPixel >> 3;
+	LegoS32 rowBytes = m_width * bytesPerPixel;
+	const LegoU8* pixels = m_pixels;
+	switch (bytesPerPixel) {
+	case 1:
+		return pixels[rowBytes * p_y + p_x];
+	case 3: {
+		LegoU32 value = *(const LegoU32*) (pixels + rowBytes * p_y + p_x);
+		((LegoU8*) &value)[3] = 0xff;
+		return value;
+	}
+	case 4:
+		return *(const LegoU32*) (pixels + rowBytes * p_y + p_x);
+	default:
+		ReportFatalError("Type of bitmap Unknown.");
+		return 0xffffffff;
+	}
+}
+
+// A pixel's colour: through the palette for 8-bit images. Unsupported
+// depths give opaque white.
+// STUB: LEGORACERS2 0x004f5cc0
+BitmapPixel BitmapImage::GetPixelColor(LegoS32 p_x, LegoS32 p_y)
+{
+	BitmapPixel color;
+	LegoU32 bytesPerPixel = m_bitsPerPixel >> 3;
+	if (bytesPerPixel == 1) {
+		*(LegoU32*) color.m_channels = ((const LegoU32*) m_palette)[GetPixel(p_x, p_y)];
+	}
+	else if (bytesPerPixel > 2 && bytesPerPixel <= 4) {
+		*(LegoU32*) color.m_channels = GetPixel(p_x, p_y);
+	}
+	else {
+		ReportFatalError("Type of bitmap Unknown.");
+		color.m_channels[0] = 0xff;
+		color.m_channels[1] = 0xff;
+		color.m_channels[2] = 0xff;
+		color.m_channels[3] = 0xff;
+	}
+	return color;
+}

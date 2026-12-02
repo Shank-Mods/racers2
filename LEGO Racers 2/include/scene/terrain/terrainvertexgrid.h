@@ -20,6 +20,7 @@ union TerrainEdgeSelection {
 
 class TerrainVertexGrid {
 public:
+	void CreateMipEdgeData(const TerrainVertexGrid* p_coarser);
 	void SelectEdges(const TerrainEdgeSelection* p_selection);
 
 	TerrainVertex* m_vertices;        // 0x00

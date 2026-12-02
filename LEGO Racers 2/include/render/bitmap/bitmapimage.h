@@ -6,11 +6,21 @@
 
 #include <stddef.h>
 
+// One pixel's four bytes as stored (blue, green, red, alpha in a TGA).
+// Returned through a hidden pointer, so not a plain struct.
+struct BitmapPixel {
+	BitmapPixel() {}
+
+	LegoU8 m_channels[4];
+};
+
 class BitmapImage {
 public:
 	BitmapImage();
 	LegoBool32 LoadTga(const LegoChar* p_path, LegoU32 p_ignored);
 	void ReleaseStorage();
+	LegoU32 GetPixel(LegoS32 p_x, LegoS32 p_y);
+	BitmapPixel GetPixelColor(LegoS32 p_x, LegoS32 p_y);
 
 	void* m_palette;              // 0x00
 	LegoU8* m_pixels;             // 0x04
