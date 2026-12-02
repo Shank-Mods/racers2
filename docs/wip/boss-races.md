@@ -204,9 +204,9 @@ the other `m_mode == 6` branches) for remaining guards.
 
 ## How to test
 
-`/race N` sets session mode 0, so no boss is made. Extend
-StartTestRaceOption (controllerstartupscene.cpp): when `/track 5` is given
-with world 1-4, set `m_mode = 6` and `m_track = 5` before the hand-over
-(the later `/track` override happens after the players are prepared, too
-late for PrepareSecondarySessionPlayers' type choice). Then
-`tools\fork\quick_test.py --race W --game-args "/track 5"`, W = 1..4.
+`tools\fork\quick_test.py --race W --game-args "/track 5"`, W = 1..4
+(ApplyTestBossRaceOption sets session mode 6 and track 5 before the players
+are prepared). Expected: a two-racer race on the world's track 5, the player
+against the boss: 1 the Berg (walks, throws ice spikes from 2 s in, then more
+often), 2 a car that drops oil slicks (weapon kind 8, the cCarAIObject bonus
+racer), 3 the blue mech (walks, raises a shield when hit), 4 a car.
