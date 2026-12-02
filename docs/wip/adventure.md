@@ -56,8 +56,12 @@ Status file for the Adventure-mode effort; update with every commit.
   the airship (goal 68.7 59.7 -497.6). F8 + E plays a scene that asks a
   yes/no question with NO preselected (helper-77, the yes/no box and
   Sparky's subtitle). Answering NO (RETURN) ends the scene and the island
-  goes on. Next: answer YES (LEFT, RETURN) - key script
-  `tools/fork/keys/adventure-sandy-yes.keys` (about 3000 s).
+  goes on. Answering YES (LEFT, RETURN; key script
+  `tools/fork/keys/adventure-sandy-yes.keys`, about 4000 s because
+  `/autodrive` sometimes loses a race and it is replayed) fades out and
+  unloads the island. The first try then crashed in the fork's `/warp`
+  hook (stale player pointer, fixed in 7951ca91); what loads next is being
+  checked.
 
 ## Fork test option `/warp` (not retail)
 

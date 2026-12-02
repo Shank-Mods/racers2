@@ -66,6 +66,24 @@ static void ForkFoyerDebugUpdateBody(FoyerManager* p_manager)
 	if (g_foyerWarpEnabled == 0) {
 		return;
 	}
+	// Only while the island is up and driven (free roaming or a story race):
+	// during a scene the island may be unloading (after Sparky's "yes").
+	if (p_manager->m_state != 1 && p_manager->m_state != 9) {
+		DWORD tick = GetTickCount();
+		if (tick - g_foyerWarpLastLog >= 2000) {
+			g_foyerWarpLastLog = tick;
+			LegoChar stateLine[96];
+			sprintf(
+				stateLine,
+				"t=%lu state=%lu story=%ld\n",
+				tick / 1000,
+				p_manager->m_state,
+				*(LegoS32*) ((LegoU8*) g_gameController.m_unk0x8c + 0x1de4)
+			);
+			AppendFoyerWarpLog(stateLine);
+		}
+		return;
+	}
 	GameObject* player = GetFoyerWarpPlayer();
 	// A player being torn down can hold a stale table pointer: the tables live
 	// in the executable image.
