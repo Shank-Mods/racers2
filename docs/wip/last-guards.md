@@ -53,6 +53,6 @@ colour). After the bonus game the hub should come back.
 | 0x005001a0 (gamelightobjects.cpp) | Ambient light factory slot +0x0c (table 0x0053741c): the same record conversion. | Same as above. |
 | 0x004c84c0 (terrainobject.cpp) | Inside cTerrain2's setup: building the ground from "HeightMap.tga" and counting texture layers when there is no "TerrData.tdf", or in development mode. | Every terrain directory in FILELIST.INF that the game ships (Adventurers, Arctic, Car Craze tracks 1-5, LOM, Sandy Island) has TERRDATA.TDF, and no HeightMap.tga is shipped at all. |
 | 0x004bc860 (checkpoints.cpp) | Checkpoint debug arrows. | Development mode only. |
-| 0x004d0c80, 0x004d0ee0 (splineobject.cpp) | Spline control point diamonds (editor models) and their release. | Development mode only. |
+| 0x004d0c80, 0x004d0ee0 (splineobject.cpp) | Spline editor model (arrows and tangent lines; the "diamond" path is only bound) and its release. | Removed: drafted, see docs/wip/dev-tools-editor-models.md. |
 | 0x004f6eb0 (terrainobject.cpp) | Release of the terrain editor data. | Its flag (+0x4ad8) is only set by the editor path of 0x004c84c0. |
 | 0x004d4a50 (terrainocclusion.cpp) | Generating the occlusion maps. | Only with `p_generate`, which the game never passes; it loads "Occlusion Data", shipped for every terrain. |
