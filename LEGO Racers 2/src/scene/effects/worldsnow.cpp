@@ -252,7 +252,7 @@ LegoFloat WorldSnowLensFlake::RandomPosition()
 	return (NextWorldSnowRandom() - 0.1f) * 1.2f;
 }
 
-// STUB: LEGORACERS2 0x0046d830
+// FUNCTION: LEGORACERS2 0x0046d830
 WorldSnowSystem::WorldSnowSystem(WorldSnowTemplate* p_template, GameObject* p_camera)
 {
 	m_vtable = &g_effectSystemBaseDispatch;

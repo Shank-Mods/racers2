@@ -61,6 +61,7 @@ extern const TextBoxManagerDispatch g_textBoxManagerDispatch = {
 	&TextBoxManagerGetObjectSize,
 };
 
+// GLOBAL: LEGORACERS2 0x00530a10
 extern const NestedTextBoxManagerDispatch g_nestedTextBoxManagerDispatch = {
 	&NestedTextBoxManagerDestroy,
 	&GameObjectBaseApplyChildTransform,
@@ -133,7 +134,7 @@ GameObject* __fastcall NestedTextBoxManagerDestroy(GameObject* p_object, void*, 
 	return p_object;
 }
 
-// STUB: LEGORACERS2 0x00437a20
+// FUNCTION: LEGORACERS2 0x00437a20
 void __fastcall NestedTextBoxManagerDestructor(GameObject* p_object, void*)
 {
 	PrepareNestedTextBoxManagerForDestruction(p_object);

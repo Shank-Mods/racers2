@@ -80,6 +80,7 @@ void __fastcall UpdateNormalRacerLean(LegoNormalRacer*, void*, LegoFloat);
 // Retail table 0x0053180c. Slots +0x3c, +0x54 and +0x58 are the LegoRacer
 // base table's (0x005318b0); +0x44 is the 0x004038f0 leaf (return 0, two
 // arguments).
+// GLOBAL: LEGORACERS2 0x0053180c
 extern const LegoNormalRacerDispatch g_legoNormalRacerDispatch = {
 	{&GameObjectBaseDestroy,
 	 &GameObjectBaseApplyChildTransform,

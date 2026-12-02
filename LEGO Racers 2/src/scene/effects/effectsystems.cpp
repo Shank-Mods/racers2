@@ -84,6 +84,7 @@ void __fastcall UnfinishedEffectSystemSlot(void*, void*); // any unrecovered slo
 // slots hold recovered functions.
 // Retail table 0x00532a3c: the abstract base, every slot a pure-virtual stub
 // except +0x0c (the shared empty function).
+// GLOBAL: LEGORACERS2 0x00532a3c
 extern const EffectSystemDispatch g_effectSystemBaseDispatch = {
 	&UnfinishedEffectSystemSlot,
 	&UnfinishedEffectSystemSlot,
@@ -114,6 +115,7 @@ extern const EffectSystemDispatch g_fireWorkDispatch = {
 	EFFECT_SLOT(&FireWorkRender),
 	&FireWorkShutdown
 };
+// GLOBAL: LEGORACERS2 0x00532d28
 extern const EffectSystemDispatch g_effectSmokeDispatch = {
 	&EffectSmokeInitialize,
 	EFFECT_SLOT(&EffectSmokeUpdate),
@@ -121,6 +123,7 @@ extern const EffectSystemDispatch g_effectSmokeDispatch = {
 	EFFECT_SLOT(&EffectSmokeRender),
 	&EffectSmokeShutdown
 };
+// GLOBAL: LEGORACERS2 0x00532d14
 extern const EffectSystemDispatch g_effectSparklesDispatch = {
 	&EffectSparklesInitialize,
 	EFFECT_SLOT(&EffectSparklesUpdate),
@@ -137,6 +140,7 @@ extern const EffectSystemDispatch g_effectSkidmarksDispatch = {
 };
 // Retail gives the two derived kinds their own tables with the same five
 // targets as the base table.
+// GLOBAL: LEGORACERS2 0x00532d00
 extern const EffectSystemDispatch g_effectSkidmarks1Dispatch = {
 	&EffectSkidmarksInitialize,
 	EFFECT_SLOT(&EffectSkidmarksUpdate),
@@ -144,6 +148,7 @@ extern const EffectSystemDispatch g_effectSkidmarks1Dispatch = {
 	EFFECT_SLOT(&EffectSkidmarksRender),
 	&EffectSkidmarksShutdown
 };
+// GLOBAL: LEGORACERS2 0x00532cec
 extern const EffectSystemDispatch g_effectSkidmarks2Dispatch = {
 	&EffectSkidmarksInitialize,
 	EFFECT_SLOT(&EffectSkidmarksUpdate),
@@ -151,6 +156,7 @@ extern const EffectSystemDispatch g_effectSkidmarks2Dispatch = {
 	EFFECT_SLOT(&EffectSkidmarksRender),
 	&EffectSkidmarksShutdown
 };
+// GLOBAL: LEGORACERS2 0x00532c68
 extern const EffectSystemDispatch g_effectDustPuffsDispatch = {
 	&EffectDustPuffsInitialize,
 	EFFECT_SLOT(&EffectDustPuffsUpdate),
@@ -161,6 +167,7 @@ extern const EffectSystemDispatch g_effectDustPuffsDispatch = {
 static void __fastcall EffectSystemNoOpOneArgument(void*, void*, LegoU32)
 {
 }
+// GLOBAL: LEGORACERS2 0x00532cd8
 extern const EffectSystemDispatch g_effectFlaresDispatch = {
 	&EffectFlaresInitialize,
 	EFFECT_SLOT(&EffectFlaresUpdate),
@@ -524,7 +531,7 @@ LegoU32 __fastcall AddEffectSmokePuff(
 	return AddFoyerSceneSecondaryFxCircle(p_smoke, NULL, p_position, p_duration, p_color);
 }
 
-// STUB: LEGORACERS2 0x00470710
+// FUNCTION: LEGORACERS2 0x00470710
 EffectDustPuffs::EffectDustPuffs()
 {
 	m_removedCount = 0;

@@ -20,6 +20,7 @@ void __fastcall RemoveLegoWorld(GameObject*, void*);
 // The world's object table; only setup and removal differ from a plain
 // GameObject. Retail table 0x00534ac8 (not annotated: datacmp reports the
 // shared no-op slots under other names).
+// GLOBAL: LEGORACERS2 0x00534ac8
 extern const GameObjectDispatchView g_legoWorldDispatch = {
 	&GameObjectBaseDestroy,
 	&GameObjectBaseApplyChildTransform,

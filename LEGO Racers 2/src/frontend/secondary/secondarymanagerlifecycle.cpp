@@ -232,6 +232,7 @@ extern const GameObjectDispatchView g_secondaryAmbientLightDispatch = {
 	&GameObjectBaseUpdateRegion,
 	&GameObjectBaseNoOpOneArgument
 };
+// GLOBAL: LEGORACERS2 0x00530534
 extern const GameObjectDispatchView g_secondaryDirectionalLightDispatch = {
 	&DestroySecondaryDirectionalLight,
 	&GameObjectBaseApplyChildTransform,
