@@ -117,11 +117,11 @@ void __fastcall UpdateThreeDimensionalAudioSource(AudioBackendStateView* p_provi
 			Vector3 listenerPosition;
 			GetAudioGameObjectPosition((GameObject*) listener->m_listenerId, &listenerPosition);
 			spatialBuffer
-				->SetPosition(listenerPosition.m_x, listenerPosition.m_y, listenerPosition.m_z, DS3D_IMMEDIATE);
+				->SetPosition(listenerPosition.m_x, listenerPosition.m_y, listenerPosition.m_z, DS3D_DEFERRED);
 			Vector3 listenerVelocity;
 			CopyAudioSpatialWorldPosition((void*) listener->m_listenerId, &listenerVelocity);
 			spatialBuffer
-				->SetVelocity(listenerVelocity.m_x, listenerVelocity.m_y, listenerVelocity.m_z, DS3D_IMMEDIATE);
+				->SetVelocity(listenerVelocity.m_x, listenerVelocity.m_y, listenerVelocity.m_z, DS3D_DEFERRED);
 		}
 	}
 	else {
@@ -145,7 +145,7 @@ void __fastcall UpdateThreeDimensionalAudioSource(AudioBackendStateView* p_provi
 			Vector3 listenerPosition;
 			GetAudioGameObjectPosition((GameObject*) listener->m_listenerId, &listenerPosition);
 			if (listener->m_unk0x08 == 0) {
-				spatialBuffer->SetPosition(sourcePosition.m_x, sourcePosition.m_y, sourcePosition.m_z, DS3D_IMMEDIATE);
+				spatialBuffer->SetPosition(sourcePosition.m_x, sourcePosition.m_y, sourcePosition.m_z, DS3D_DEFERRED);
 				Vector3 relative;
 				relative.m_x = sourcePosition.m_x - listenerPosition.m_x;
 				relative.m_y = sourcePosition.m_y - listenerPosition.m_y;
@@ -173,7 +173,7 @@ void __fastcall UpdateThreeDimensionalAudioSource(AudioBackendStateView* p_provi
 				transformed.m_x = primaryPosition.m_x + relative.m_x;
 				transformed.m_y = primaryPosition.m_y + relative.m_y;
 				transformed.m_z = primaryPosition.m_z + relative.m_z;
-				spatialBuffer->SetPosition(transformed.m_x, transformed.m_y, transformed.m_z, DS3D_IMMEDIATE);
+				spatialBuffer->SetPosition(transformed.m_x, transformed.m_y, transformed.m_z, DS3D_DEFERRED);
 				LegoFloat span = p_source->m_defaultFalloff + p_source->m_defaultRange;
 				LegoFloat fade = (span - GetAudioVectorLength(&relative, NULL)) / span;
 				if (!(fade <= 1.0f)) {
@@ -189,13 +189,13 @@ void __fastcall UpdateThreeDimensionalAudioSource(AudioBackendStateView* p_provi
 				velocity.m_x = *(LegoFloat*) &p_source->m_unk0x04;
 				velocity.m_y = *(LegoFloat*) &p_source->m_unk0x08;
 				velocity.m_z = *(LegoFloat*) &p_source->m_unk0x0c;
-				spatialBuffer->SetVelocity(velocity.m_x, velocity.m_y, velocity.m_z, DS3D_IMMEDIATE);
+				spatialBuffer->SetVelocity(velocity.m_x, velocity.m_y, velocity.m_z, DS3D_DEFERRED);
 			}
 			else if (HasAudioGameObjectPosition((GameObject*) p_source->m_unk0x44)) {
 				if ((p_source->m_unk0xb8 & 0x40) != 0) {
 					Vector3 velocity;
 					CopyAudioSpatialWorldPosition((void*) p_source->m_unk0x44, &velocity);
-					spatialBuffer->SetVelocity(velocity.m_x, velocity.m_y, velocity.m_z, DS3D_IMMEDIATE);
+					spatialBuffer->SetVelocity(velocity.m_x, velocity.m_y, velocity.m_z, DS3D_DEFERRED);
 				}
 				else if (g_threeDimensionalUpdateService->m_devices[0].m_active != 0) {
 					Vector3 velocity;
@@ -203,7 +203,7 @@ void __fastcall UpdateThreeDimensionalAudioSource(AudioBackendStateView* p_provi
 						(void*) g_threeDimensionalUpdateService->m_devices[0].m_listenerId,
 						&velocity
 					);
-					spatialBuffer->SetVelocity(velocity.m_x, velocity.m_y, velocity.m_z, DS3D_IMMEDIATE);
+					spatialBuffer->SetVelocity(velocity.m_x, velocity.m_y, velocity.m_z, DS3D_DEFERRED);
 				}
 			}
 		}
@@ -229,8 +229,8 @@ static void __fastcall EnsureThreeDimensionalBuffer(AudioBackendStateView*, void
 					p_source->m_unkName0x4c
 				);
 			}
-			buffer->SetMinDistance(p_source->m_defaultFalloff, DS3D_IMMEDIATE);
-			buffer->SetMaxDistance(p_source->m_defaultRange, DS3D_IMMEDIATE);
+			buffer->SetMinDistance(p_source->m_defaultFalloff, DS3D_DEFERRED);
+			buffer->SetMaxDistance(p_source->m_defaultRange, DS3D_DEFERRED);
 		}
 	}
 }
