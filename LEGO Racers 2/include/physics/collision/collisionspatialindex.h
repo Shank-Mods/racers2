@@ -106,6 +106,8 @@ struct SpatialAxisDispatch {
 };
 
 struct SpatialAxisIndex {
+ 	LegoU32 CollectXAxisCandidates(const CollisionQueryBounds*, LegoU32*, LegoU32);
+ 	LegoU32 CollectZAxisCandidates(const CollisionQueryBounds*, LegoU32*, LegoU32);
 	SpatialAxisIndex* InitializeFirst(SpatialLinkRegistry* p_registry, SpatialSlotAllocator* p_allocator);
 	SpatialAxisIndex* InitializeSecond(SpatialLinkRegistry* p_registry, SpatialSlotAllocator* p_allocator);
 	void InsertFirst(SpatialIndexLink* p_link);  // 0x00508330
@@ -162,6 +164,8 @@ DECOMP_SIZE_ASSERT(DynamicSpatialIndex, 0x70);
 
 class CollisionSpatialIndex {
 public:
+ 	LegoU32 QuerySegment(const Vector3* p_start, const Vector3* p_end, CollisionQueryResult* p_result);
+ 	LegoU32 QuerySphere(const Vector3* p_center, LegoFloat p_radius, LegoU32* p_tags);
 	CollisionSpatialIndex(
 		LegoU32 p_size,
 		const Vector3* p_origin,

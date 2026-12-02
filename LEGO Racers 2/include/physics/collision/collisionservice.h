@@ -30,22 +30,31 @@ struct CollisionServiceDispatch {
 	Sweep m_sweep;
 };
 
+struct CollisionModelView;
+struct CollisionResource;
+class Terrain;
+
 struct CollisionServiceObject {
+	CollisionProxy* CreateProxy(CollisionModelView* p_model, LegoU32 p_tag);
+	CollisionResource* AddTerrain(Terrain* p_terrain);
+	LegoU32 DestroyProxy(CollisionProxy** p_proxy);
+	void DetachProxy(CollisionProxy* p_proxy);
+	void AttachProxy(CollisionProxy* p_proxy);
+	void* RelocateResourceData(void* p_data);
+	LegoU32 FreeResourceData(void** p_data);
+	void GenerateBoundingBoxInternal(
+		CollisionResource** p_resource,
+		CollisionProxy** p_proxies,
+		LegoS32 p_count,
+		const Vector3* p_minimum,
+		const Vector3* p_maximum
+	);
+
 	const CollisionServiceDispatch* m_vtable;
 };
 
 void __fastcall SetCollisionProxyModel(CollisionServiceObject*, void*, CollisionProxy* p_proxy, void* p_model);
 
-struct CollisionResource;
-void __fastcall GenerateCollisionBoundingBoxInternal(
-	CollisionServiceObject*,
-	void*,
-	CollisionResource** p_resource,
-	CollisionProxy** p_proxies,
-	LegoS32 p_count,
-	const Vector3* p_minimum,
-	const Vector3* p_maximum
-); // 4f4ff0
 void __cdecl GenerateCollisionBoundingBox(
 	void** p_resource,
 	CollisionProxy** p_proxies,

@@ -8,25 +8,22 @@
 
 #include <string.h>
 
-void* __fastcall RelocateCollisionResourceData(CollisionServiceObject*, void*, void* p_data);
-LegoU32 __fastcall FreeCollisionResourceData(CollisionServiceObject*, void*, void** p_data);
-
-// STUB: LEGORACERS2 0x004b97f0
+// FUNCTION: LEGORACERS2 0x004b97f0
 void* __cdecl LoadCollisionResource(void* p_data)
 {
 	InitializeCollisionServices();
-	return RelocateCollisionResourceData(g_collisionProxyService, NULL, p_data);
+	return g_collisionProxyService->RelocateResourceData(p_data);
 }
 
-// STUB: LEGORACERS2 0x004b9890
+// FUNCTION: LEGORACERS2 0x004b9890
 void __cdecl ReleaseCollisionResource(void** p_data)
 {
 	InitializeCollisionServices();
-	FreeCollisionResourceData(g_collisionProxyService, NULL, p_data);
+	g_collisionProxyService->FreeResourceData(p_data);
 }
 
 // FUNCTION: LEGORACERS2 0x004f4cc0
-void* __fastcall RelocateCollisionResourceData(CollisionServiceObject*, void*, void* p_data)
+void* CollisionServiceObject::RelocateResourceData(void* p_data)
 {
 	if (p_data == NULL) {
 		return NULL;
@@ -36,7 +33,7 @@ void* __fastcall RelocateCollisionResourceData(CollisionServiceObject*, void*, v
 }
 
 // STUB: LEGORACERS2 0x004f4e10
-LegoU32 __fastcall FreeCollisionResourceData(CollisionServiceObject*, void*, void** p_data)
+LegoU32 CollisionServiceObject::FreeResourceData(void** p_data)
 {
 	if (*p_data != NULL) {
 		GetMemoryHeap()->Free(*p_data);

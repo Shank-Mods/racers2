@@ -12,7 +12,6 @@ void __fastcall InitializeGameControllerDefaults(GameController*, void*);       
 void __fastcall ResetGameControllerSession(GameController*, void*);               // 40abc0
 void InitializeGameControllerPlayers();                                           // 40ac30
 void InitializeLocalizedPlayerNames();                                            // 40a3d0
-void __fastcall ApplyControllerFonts(GameController*, void*);                     // 40a230
 void __fastcall LoadControllerSceneResources(GameController*, void*, LegoU32);    // 40a170
 void __fastcall ReleaseControllerSceneResources(GameController*, void*, LegoU32); // 40a1d0
 void __fastcall InitializeControllerBindingProfile(

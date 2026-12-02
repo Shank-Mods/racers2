@@ -26,6 +26,7 @@ DECOMP_STATIC_ASSERT(sizeof(TextBoxFormattingState) == 0x2c0);
 extern TextBoxFormattingState g_textBoxFormattingState;
 
 struct TextBoxManager : GameObject {
+ 	void UpdateFade(LegoFloat p_fade);
 	TextBoxManager(GameObjectTemplate* p_template);
 	void Initialize();
 	void Remove();

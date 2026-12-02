@@ -34,6 +34,10 @@ public:
 		e_stateIdle = 8        // outside a bonus game
 	};
 
+	void SetUpMap();
+	void SetUpCounter();
+	void UpdateCounter();
+
 	LegoS32 m_needed;                      // 0x058, deliveries that win
 	LegoU32 m_won;                         // 0x05c
 	LegoU32 m_newlyAwarded;                // 0x060, the story manager recorded a first win

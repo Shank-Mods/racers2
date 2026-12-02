@@ -171,33 +171,25 @@ LegoU32 __fastcall UpdateGameTemplateInstance(GameObject* p_object, void*, LegoF
 	if ((instance->m_templateFlags & 0x80) != 0) {
 		return 0;
 	}
-	UpdateGameTemplateInstancePath(
-		instance,
-		NULL,
-		(SplinePath*) instance->m_unk0x88,
-		(GameObject*) instance->m_unk0x8c,
-		p_elapsedSeconds
-	);
+	instance->UpdatePath((SplinePath*) instance->m_unk0x88, (GameObject*) instance->m_unk0x8c, p_elapsedSeconds);
 	return 1;
 }
 
 // STUB: LEGORACERS2 0x004d6e60
-void __fastcall UpdateGameTemplateInstancePath(
-	GameTemplateInstance* p_instance,
-	void*,
+void GameTemplateInstance::UpdatePath(
 	SplinePath* p_path,
 	GameObject* p_target,
 	LegoFloat p_elapsedSeconds
 )
 {
-	LegoFloat distance = p_elapsedSeconds * *(LegoFloat*) &p_instance->m_unk0x94 + *(LegoFloat*) &p_instance->m_unk0x98;
-	if (distance < *(LegoFloat*) &p_instance->m_unk0x90) {
+	LegoFloat distance = p_elapsedSeconds * *(LegoFloat*) &m_unk0x94 + *(LegoFloat*) &m_unk0x98;
+	if (distance < *(LegoFloat*) &m_unk0x90) {
 		if (distance < 0.0f) {
-			distance += *(LegoFloat*) &p_instance->m_unk0x90;
+			distance += *(LegoFloat*) &m_unk0x90;
 		}
 	}
 	else {
-		distance -= *(LegoFloat*) &p_instance->m_unk0x90;
+		distance -= *(LegoFloat*) &m_unk0x90;
 	}
 
 	LegoS32 segmentIndex = 0;
@@ -208,7 +200,7 @@ void __fastcall UpdateGameTemplateInstancePath(
 	Quaternion orientation;
 	Matrix3 rotation;
 	LegoFloat t = p_path->FUN_004d1d90(&position, distance, &segmentIndex);
-	*(LegoFloat*) &p_instance->m_unk0x98 = distance;
+	*(LegoFloat*) &m_unk0x98 = distance;
 	orientation.m_x = 0.0f;
 	orientation.m_y = 0.0f;
 	orientation.m_z = 0.0f;
@@ -220,15 +212,15 @@ void __fastcall UpdateGameTemplateInstancePath(
 	origin.m_y = 0.0f;
 	origin.m_z = 0.0f;
 
-	if ((p_instance->m_templateFlags & 4) != 0) {
-		if ((p_instance->m_templateFlags & 8) == 0) {
+	if ((m_templateFlags & 4) != 0) {
+		if ((m_templateFlags & 8) == 0) {
 			p_path->FUN_004d11c0(&lookAtPosition, segmentIndex, t);
 		}
 		else {
 			p_path->FUN_004d1d90(&lookAtPosition, distance, &segmentIndex);
 		}
 		p_path->FUN_004d1390(&tangent, segmentIndex, t);
-		if (*(LegoFloat*) &p_instance->m_unk0x94 < 0.0f) {
+		if (*(LegoFloat*) &m_unk0x94 < 0.0f) {
 			tangent.m_x *= -1.0f;
 			tangent.m_y *= -1.0f;
 			tangent.m_z *= -1.0f;
@@ -240,17 +232,17 @@ void __fastcall UpdateGameTemplateInstancePath(
 	// then added to the point on the path (retail 0x004d6ff0-0x004d704f).
 	rotation.FUN_004a4d30(&orientation.m_x);
 	Vector3 offset;
-	offset.m_x = *(LegoFloat*) &p_instance->m_templateValues[2];
-	offset.m_y = *(LegoFloat*) &p_instance->m_templateValues[3];
+	offset.m_x = *(LegoFloat*) &m_templateValues[2];
+	offset.m_y = *(LegoFloat*) &m_templateValues[3];
 	offset.m_z = 0.0f;
 	offset.FUN_004a4e00(&rotation);
 	position.m_x = offset.m_x + position.m_x;
 	position.m_y = offset.m_y + position.m_y;
 	position.m_z = offset.m_z + position.m_z;
-	if ((p_instance->m_templateFlags & 0x10) != 0) {
-		position.m_x += *(LegoFloat*) &p_instance->m_unk0xb4[0];
-		position.m_y += *(LegoFloat*) &p_instance->m_unk0xb4[4];
-		position.m_z += *(LegoFloat*) &p_instance->m_unk0xb4[8];
+	if ((m_templateFlags & 0x10) != 0) {
+		position.m_x += *(LegoFloat*) &m_unk0xb4[0];
+		position.m_y += *(LegoFloat*) &m_unk0xb4[4];
+		position.m_z += *(LegoFloat*) &m_unk0xb4[8];
 	}
 
 	GameTemplateInstanceTargetView* targetView = (GameTemplateInstanceTargetView*) p_target;
@@ -278,7 +270,7 @@ void __fastcall UpdateGameTemplateInstancePath(
 	velocity.m_y = (position.m_y - current->m_y) * inverseElapsed;
 	velocity.m_z = (position.m_z - current->m_z) * inverseElapsed;
 	dispatch->m_setPosition(targetInterface, NULL, &position);
-	if ((p_instance->m_templateFlags & 4) != 0) {
+	if ((m_templateFlags & 4) != 0) {
 		dispatch->m_setOrientation(targetInterface, NULL, &orientation.m_x);
 	}
 }

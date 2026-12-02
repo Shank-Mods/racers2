@@ -62,6 +62,7 @@ DECOMP_STATIC_ASSERT(offsetof(CollisionCompoundTriangles, m_projectionCorners) =
 // The terrain shape: the ground it collides against, plus a scratch mesh of
 // 90 vertices and 144 triangles the queries fill with nearby ground.
 struct CollisionSimpleTriangles {
+ 	LegoBool32 FillTerrainSphereTriangles(const CollisionSphereRecord* p_sphere);
 	Terrain* m_terrain; // 0x00
 	CollisionTriangleMesh m_mesh;
 	LegoU8* Relocate(LegoU8* p_cursor);
@@ -142,7 +143,5 @@ DECOMP_SIZE_ASSERT(CollisionResource, 0x50);
 DECOMP_STATIC_ASSERT(offsetof(CollisionResource, m_geometry) == 4);
 DECOMP_STATIC_ASSERT(offsetof(CollisionResource, m_children) == 0x38);
 DECOMP_STATIC_ASSERT(offsetof(CollisionResource, m_runtimeState) == 0x4c);
-
-CollisionResource* __fastcall AddTerrainToCollisionService(CollisionServiceObject*, void*, Terrain* p_terrain);
 
 #endif

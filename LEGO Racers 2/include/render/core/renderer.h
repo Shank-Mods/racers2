@@ -74,6 +74,8 @@ class TerrainVertexGrid;
 
 class DisplayRenderer {
 public:
+ 	void FlushSpecularVertexStream();
+ 	void UnregisterResourceCallback(RendererAuxiliaryResourceCallback p_callback);
 	DisplayRenderer();
 	void PrepareDrawPacketState(struct RendererDrawPacketView* p_packet);
 	void DrawTerrain(Terrain* p_terrain);

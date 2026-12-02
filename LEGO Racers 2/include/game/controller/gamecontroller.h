@@ -74,6 +74,8 @@ class BitmapFontSet;
 class InputController;
 
 struct GameController : GameObject {
+ 	void ApplyFonts();
+ 	void ResetInGameManagers();
 	GameController(GameObjectTemplate* p_template);
 	~GameController();
 	void Initialize();

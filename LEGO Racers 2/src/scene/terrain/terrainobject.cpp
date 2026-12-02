@@ -377,11 +377,11 @@ void __fastcall RemoveLegoTerrain(GameObject* p_object, void*)
 }
 
 // Builds the ground's collision resource (a single terrain shape).
-// STUB: LEGORACERS2 0x004b98b0
+// FUNCTION: LEGORACERS2 0x004b98b0
 CollisionResource* AddTerrainToCollision(TerrainObject* p_terrain)
 {
 	InitializeCollisionServices();
-	return AddTerrainToCollisionService(g_collisionProxyService, NULL, p_terrain->AsTerrain());
+	return g_collisionProxyService->AddTerrain(p_terrain->AsTerrain());
 }
 
 // Adds a terrain to the renderer's terrain list.

@@ -51,11 +51,11 @@ void __fastcall InitializeControllerSelectionProgress(void* p_storage, void*, Le
 		state->m_values[index] = value;
 		state->m_velocities[index] = 0.0f;
 	}
-	LoadControllerLoadingTextures(g_gameController.m_unk0x90, NULL, state->m_mode);
+	((ControllerEventRecordTable*) g_gameController.m_unk0x90)->LoadLoadingTextures(state->m_mode);
 	CreateControllerLoadingSprites(state, NULL);
 }
 
-// STUB: LEGORACERS2 0x004339a0
+// FUNCTION: LEGORACERS2 0x004339a0
 void __fastcall FinalizeControllerSelectionProgress(void* p_storage, void*)
 {
 	ControllerLoadingProgress* state = (ControllerLoadingProgress*) p_storage;
@@ -66,7 +66,7 @@ void __fastcall FinalizeControllerSelectionProgress(void* p_storage, void*)
 			state->m_sprites[index] = NULL;
 		}
 	}
-	ReleaseControllerLoadingTextures(g_gameController.m_unk0x90, NULL, state->m_mode);
+	((ControllerEventRecordTable*) g_gameController.m_unk0x90)->ReleaseLoadingTextures(state->m_mode);
 }
 
 // STUB: LEGORACERS2 0x004339e0

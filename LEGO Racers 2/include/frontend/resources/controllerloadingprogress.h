@@ -32,8 +32,6 @@ void __fastcall AdvanceControllerLoadingEqualizer(ControllerLoadingProgress*, vo
 void __fastcall CreateControllerLoadingSprites(ControllerLoadingProgress*, void*);
 void __fastcall UpdateControllerLoadingSprites(ControllerLoadingProgress*, void*);
 void __fastcall UpdateControllerLoadingEqualizerBar(ControllerLoadingProgress*, void*, LegoS32, LegoFloat);
-void __fastcall LoadControllerLoadingTextures(void*, void*, LegoS32);
-void __fastcall ReleaseControllerLoadingTextures(void*, void*, LegoS32);
 
 struct ControllerLoadingTuning {
 	LegoFloat m_wordSize[2];

@@ -406,11 +406,6 @@ LegoBool32 __fastcall TestCollisionGeometryAgainstBox(
 	return CopyMeshContacts(&contacts, (const Vector3*) p_box->m_values);
 }
 
-LegoBool32 __fastcall FillTerrainSphereTriangles(
-	CollisionSimpleTriangles* p_shape,
-	void*,
-	const CollisionSphereRecord* p_sphere
-);
 LegoBool32 __fastcall CollectCompoundBoxTriangles(
 	CollisionCompoundTriangles* p_tree,
 	void*,
@@ -502,7 +497,7 @@ LegoBool32 __fastcall TestGeometryBoxContact(
 		bounds.m_center.m_z = origin->m_z + half * values[5];
 		bounds.m_radius = half;
 		bounds.m_radiusSquared = values[12] * values[12];
-		if (FillTerrainSphereTriangles(ground, NULL, &bounds) != FALSE &&
+		if (ground->FillTerrainSphereTriangles(&bounds) != FALSE &&
 			TestCollisionTriangleArray(
 				(const CollisionTriangleArrayView*) &ground->m_mesh,
 				NULL,
@@ -519,14 +514,10 @@ LegoBool32 __fastcall TestGeometryBoxContact(
 // Fills the ground shape's scratch mesh with the ground under the sphere;
 // true when it holds any triangles.
 // FUNCTION: LEGORACERS2 0x004fae40
-LegoBool32 __fastcall FillTerrainSphereTriangles(
-	CollisionSimpleTriangles* p_shape,
-	void*,
-	const CollisionSphereRecord* p_sphere
-)
+LegoBool32 CollisionSimpleTriangles::FillTerrainSphereTriangles(const CollisionSphereRecord* p_sphere)
 {
-	p_shape->m_terrain->FillCollisionMesh(p_shape, &p_sphere->m_center, p_sphere->m_radius);
-	return p_shape->m_mesh.m_triangleCount > 0;
+	m_terrain->FillCollisionMesh(this, &p_sphere->m_center, p_sphere->m_radius);
+	return m_mesh.m_triangleCount > 0;
 }
 
 // STUB: LEGORACERS2 0x004fae70
@@ -537,7 +528,7 @@ LegoBool32 __fastcall CollectTerrainSphereContacts(
 	CollisionSphereContactSet* p_contacts
 )
 {
-	if (FillTerrainSphereTriangles(p_shape, NULL, p_sphere) == FALSE) {
+	if (p_shape->FillTerrainSphereTriangles(p_sphere) == FALSE) {
 		return FALSE;
 	}
 	return CollectTriangleArraySphereContacts(
@@ -560,7 +551,7 @@ LegoBool32 __fastcall CollectTerrainBoxContacts(
 {
 	CollisionSphereRecord bounds;
 	BuildBoxBoundingSphere(p_box, NULL, &bounds);
-	if (FillTerrainSphereTriangles(p_shape, NULL, &bounds) == FALSE) {
+	if (p_shape->FillTerrainSphereTriangles(&bounds) == FALSE) {
 		return FALSE;
 	}
 	return CollectTriangleArrayBoxContacts((const CollisionTriangleArrayView*) &p_shape->m_mesh, NULL, p_box, p_contacts);

@@ -3,8 +3,6 @@
 
 #include "frontend/menu/menumanager.h"
 
-void __fastcall LoadMenuManagerResources(MenuManager*, void*, LegoU32);
-void __fastcall ReleaseMenuManagerResources(MenuManager*, void*, LegoU32);
 void __fastcall CreateMenuManagerWidgets(MenuManager*, void*, LegoU32);
 void __fastcall DestroyMenuManagerWidgets(MenuManager*, void*, LegoU32);
 void __fastcall CreateCommonMenuWidgets(MenuManager*, void*);

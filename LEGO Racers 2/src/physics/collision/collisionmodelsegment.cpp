@@ -136,13 +136,6 @@ static LegoU16 GetTriangleContactFlags(LegoU16 p_flags, const CollisionTriangleR
 	return (LegoU16) (((p_triangle - g_collisionTriangleArrayBase) << 2) | (p_flags & 3));
 }
 
-LegoBool32 __fastcall IntersectCollisionGeometrySegment(
-	CollisionGeometryView* p_geometry,
-	void*,
-	const Vector3* p_start,
-	const Vector3* p_delta,
-	CollisionQueryResult* p_result
-);
 LegoBool32 __fastcall IntersectTerrainCollisionSegment(
 	void*,
 	void*,
@@ -159,24 +152,22 @@ static LegoBool32 __fastcall IntersectCollisionTreeSegment(
 );
 
 // STUB: LEGORACERS2 0x004fa210
-LegoBool32 __fastcall IntersectCollisionGeometrySegment(
-	CollisionGeometryView* p_geometry,
-	void*,
+LegoBool32 CollisionGeometryView::IntersectSegment(
 	const Vector3* p_start,
 	const Vector3* p_delta,
 	CollisionQueryResult* p_result
 )
 {
 	LegoBool32 hit = FALSE;
-	for (LegoS32 i = 0; i < p_geometry->m_sphereCount; ++i) {
-		const CollisionSphereRecord* sphere = (const CollisionSphereRecord*) p_geometry->m_sphereRecords + i;
+	for (LegoS32 i = 0; i < m_sphereCount; ++i) {
+		const CollisionSphereRecord* sphere = (const CollisionSphereRecord*) m_sphereRecords + i;
 		if (IntersectRayWithCollisionSphere(sphere, NULL, p_start, p_delta, p_result)) {
 			hit = TRUE;
 		}
 	}
-	if (p_geometry->m_unk0x00 != 0) {
+	if (m_unk0x00 != 0) {
 		if (IntersectCollisionTreeSegment(
-				(CollisionTriangleTree*) p_geometry->m_unk0x00,
+				(CollisionTriangleTree*) m_unk0x00,
 				NULL,
 				p_start,
 				p_delta,
@@ -185,8 +176,8 @@ LegoBool32 __fastcall IntersectCollisionGeometrySegment(
 			return TRUE;
 		}
 	}
-	else if (p_geometry->m_unk0x04 != NULL) {
-		if (IntersectTerrainCollisionSegment(p_geometry->m_unk0x04, NULL, p_start, p_delta, p_result)) {
+	else if (m_unk0x04 != NULL) {
+		if (IntersectTerrainCollisionSegment(m_unk0x04, NULL, p_start, p_delta, p_result)) {
 			return TRUE;
 		}
 	}

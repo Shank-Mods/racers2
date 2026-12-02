@@ -200,8 +200,6 @@ void __fastcall BeginBonusGame(BonusGameManager*, void*, LegoS32);
 void __fastcall RestartBonusGame(BonusGameManager*, void*);
 void __fastcall LoadBonusGameTextures(BonusGameManager*, void*);
 void __fastcall EndBonusGame(BonusGameManager*, void*, LegoS32);
-void __fastcall SetUpBonusMap(BonusGameManager*, void*);
-void __fastcall SetUpBonusCounter(BonusGameManager*, void*);
 void __fastcall GetBonusMapPosition(BonusGameManager*, void*, LegoFloat*, const Vector3*);
 
 // STUB: LEGORACERS2 0x00495480
@@ -638,8 +636,8 @@ void __fastcall RestartBonusGame(BonusGameManager* p_manager, void*)
 	FreezeRacer(p_manager->m_racer, 1);
 	GetInitializedSimulationScheduler()->Reset(0);
 	ReinitializeRaceObjects(&g_gameController, NULL);
-	SetUpBonusMap(p_manager, NULL);
-	SetUpBonusCounter(p_manager, NULL);
+	p_manager->SetUpMap();
+	p_manager->SetUpCounter();
 	DecompThiscallVoid(&GetBonusGameDispatch(p_manager)->m_setUpCarriedIcons, p_manager);
 	ShowNpcHelpText(g_gameController.m_npcTextManager, NULL, 0, 4, -1.0f, 0);
 	p_manager->m_state = BonusGameManager::e_stateWaitStart;
@@ -959,7 +957,7 @@ struct BonusGameHudObjects {
 	LegoS32 m_mapTexture;
 };
 
-// STUB: LEGORACERS2 0x00497a90
+// FUNCTION: LEGORACERS2 0x00497a90
 void __fastcall SetBonusGameHudObjects(GameObject* p_object, void*, const void* p_objects)
 {
 	BonusGameManager* manager = (BonusGameManager*) p_object;
@@ -973,43 +971,43 @@ void __fastcall SetBonusGameHudObjects(GameObject* p_object, void*, const void* 
 	manager->m_map = objects->m_map;
 	manager->m_mapTexture = objects->m_mapTexture;
 	DecompThiscallVoid(&GetBonusGameDispatch(manager)->m_loadTextures, manager);
-	SetUpBonusMap(manager, NULL);
-	SetUpBonusCounter(manager, NULL);
+	manager->SetUpMap();
+	manager->SetUpCounter();
 	DecompThiscallVoid(&GetBonusGameDispatch(manager)->m_setUpCarriedIcons, manager);
 }
 
 // The map's place on screen (layout 0x41 and 0x42) and the terrain bounds
 // that map world x/z to it; then the class finds its pickups (slot +0x8c).
 // STUB: LEGORACERS2 0x00497b10
-void __fastcall SetUpBonusMap(BonusGameManager* p_manager, void*)
+void BonusGameManager::SetUpMap()
 {
 	const LegoFloat* position = GetBonusLayoutPosition(0x41);
-	p_manager->m_mapPosition[0] = position[0];
-	p_manager->m_mapPosition[1] = position[1];
+	m_mapPosition[0] = position[0];
+	m_mapPosition[1] = position[1];
 	const LegoFloat* size = GetBonusLayoutPosition(0x42);
-	p_manager->m_mapSize[0] = size[0];
-	p_manager->m_mapSize[1] = size[1];
+	m_mapSize[0] = size[0];
+	m_mapSize[1] = size[1];
 	Terrain* terrain = (Terrain*) g_gameControllerSession->m_unk0x48;
 	Vector3 bounds;
-	p_manager->m_terrainMinimumX = terrain->GetMinimumBounds(&bounds)->m_x;
-	p_manager->m_terrainMinimumZ = terrain->GetMinimumBounds(&bounds)->m_z;
-	p_manager->m_inverseExtentX = 1.0f / (terrain->GetMaximumBounds(&bounds)->m_x - p_manager->m_terrainMinimumX);
-	p_manager->m_inverseExtentZ = 1.0f / (terrain->GetMaximumBounds(&bounds)->m_z - p_manager->m_terrainMinimumZ);
-	DecompThiscallVoid(&GetBonusGameDispatch(p_manager)->m_findPickups, p_manager);
+	m_terrainMinimumX = terrain->GetMinimumBounds(&bounds)->m_x;
+	m_terrainMinimumZ = terrain->GetMinimumBounds(&bounds)->m_z;
+	m_inverseExtentX = 1.0f / (terrain->GetMaximumBounds(&bounds)->m_x - m_terrainMinimumX);
+	m_inverseExtentZ = 1.0f / (terrain->GetMaximumBounds(&bounds)->m_z - m_terrainMinimumZ);
+	DecompThiscallVoid(&GetBonusGameDispatch(this)->m_findPickups, this);
 }
 
 // The "delivered/needed" text (layout 0x45, scale 0x46, the fourth font)
 // and its icon (layout 0x43 and 0x44).
 // STUB: LEGORACERS2 0x00497be0
-void __fastcall SetUpBonusCounter(BonusGameManager* p_manager, void*)
+void BonusGameManager::SetUpCounter()
 {
-	p_manager->m_counterText->SetPosition(GetBonusLayoutPosition(0x45), 0xffffffff);
-	p_manager->m_counterText->SetFont(g_gameController.m_fontSet->m_fonts[3]);
-	p_manager->m_counterText->SetList(4);
-	p_manager->m_counterScale = GetBonusLayoutPosition(0x46)[0];
-	p_manager->m_counterIcon->SetPosition(GetBonusLayoutPosition(0x43));
-	p_manager->m_counterIcon->SetSize(GetBonusLayoutPosition(0x44));
-	p_manager->m_counterIcon->SetTexture(p_manager->m_fullIconTexture);
+	m_counterText->SetPosition(GetBonusLayoutPosition(0x45), 0xffffffff);
+	m_counterText->SetFont(g_gameController.m_fontSet->m_fonts[3]);
+	m_counterText->SetList(4);
+	m_counterScale = GetBonusLayoutPosition(0x46)[0];
+	m_counterIcon->SetPosition(GetBonusLayoutPosition(0x43));
+	m_counterIcon->SetSize(GetBonusLayoutPosition(0x44));
+	m_counterIcon->SetTexture(m_fullIconTexture);
 }
 
 // Slot +0x80: the five carried icons in a row from layout 0x47, size 0x48,
@@ -1037,13 +1035,13 @@ void __fastcall SetUpBonusCarriedIcons(BonusGameManager* p_manager, void*)
 
 // The counter text, rebuilt every frame.
 // FUNCTION: LEGORACERS2 0x00497d20
-void __fastcall UpdateBonusCounter(BonusGameManager* p_manager, void*)
+void BonusGameManager::UpdateCounter()
 {
 	LegoChar text[16];
-	sprintf(text, "%d/%d", p_manager->m_delivered, p_manager->m_needed);
-	p_manager->m_counterText->InitializeNarrowText(text, 0, 0.0f);
-	p_manager->m_counterText->SetScale(p_manager->m_counterScale);
-	p_manager->m_counterIcon->SetVisible(1);
+	sprintf(text, "%d/%d", m_delivered, m_needed);
+	m_counterText->InitializeNarrowText(text, 0, 0.0f);
+	m_counterText->SetScale(m_counterScale);
+	m_counterIcon->SetVisible(1);
 }
 
 // Slot +0x84: a marker for every shown pickup, the player's arrow and the
@@ -1141,11 +1139,11 @@ void __fastcall ReleaseBonusGameTextures(BonusGameManager* p_manager, void*)
 }
 
 // The race HUD's per-frame call in a bonus game: counter, map and icons.
-// STUB: LEGORACERS2 0x00498100
+// FUNCTION: LEGORACERS2 0x00498100
 void __fastcall UpdateBonusGameHud(GameObject* p_object, void*)
 {
 	BonusGameManager* manager = (BonusGameManager*) p_object;
-	UpdateBonusCounter(manager, NULL);
+	manager->UpdateCounter();
 	DecompThiscallVoid(&GetBonusGameDispatch(manager)->m_updateMap, manager);
 	DecompThiscallVoid(&GetBonusGameDispatch(manager)->m_updateCarriedIcons, manager);
 }

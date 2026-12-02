@@ -52,20 +52,6 @@ CollisionQueryBounds* __fastcall InitializeCollisionQueryBoundsFromRadius(
 );
 
 void __fastcall PrepareCollisionSpatialQueries(CollisionSpatialIndex* p_index, void*);
-LegoU32 __fastcall QueryCollisionSphere(
-	CollisionSpatialIndex* p_index,
-	void*,
-	const Vector3* p_center,
-	LegoFloat p_radius,
-	LegoU32* p_tags
-);
-LegoU32 __fastcall QueryCollisionSegment(
-	CollisionSpatialIndex* p_index,
-	void*,
-	const Vector3* p_start,
-	const Vector3* p_end,
-	CollisionQueryResult* p_result
-);
 LegoBool32 __stdcall IsCollisionSweepPositionClear(CollisionProxy* p_proxy);
 
 void __fastcall CollectGridCollisionCandidates(StaticSpatialGrid* p_grid, void*, SpatialIndexLink* p_link);

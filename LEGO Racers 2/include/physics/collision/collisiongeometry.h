@@ -4,6 +4,7 @@
 #include "physics/collision/collisionqueries.h"
 
 struct CollisionGeometryView {
+ 	LegoBool32 IntersectSegment(const Vector3*, const Vector3*, CollisionQueryResult*);
 	LegoU32 m_unk0x00;
 	void* m_unk0x04;
 	const LegoFloat* m_sphereRecords; // 0x08: 5 floats per record

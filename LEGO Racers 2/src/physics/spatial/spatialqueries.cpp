@@ -126,16 +126,14 @@ static LegoU32 __cdecl IntersectCollisionCandidateArrays(
 	return output - p_output;
 }
 
-LegoU32 __fastcall CollectXAxisCandidates(SpatialAxisIndex*, void*, const CollisionQueryBounds*, LegoU32*, LegoU32);
-LegoU32 __fastcall CollectZAxisCandidates(SpatialAxisIndex*, void*, const CollisionQueryBounds*, LegoU32*, LegoU32);
 
 // FUNCTION: LEGORACERS2 0x00507e10
 LegoU32 DynamicSpatialIndex::CollectCandidates(const CollisionQueryBounds* p_bounds, LegoU32* p_tags)
 {
 	LegoU32 capacity = p_tags[0];
-	LegoU32 xCount = CollectXAxisCandidates(&m_axes[0], NULL, p_bounds, p_tags, capacity);
+	LegoU32 xCount = m_axes[0].CollectXAxisCandidates(p_bounds, p_tags, capacity);
 	LegoU32* zTags = p_tags + xCount;
-	LegoU32 zCount = CollectZAxisCandidates(&m_axes[1], NULL, p_bounds, zTags, capacity - xCount);
+	LegoU32 zCount = m_axes[1].CollectZAxisCandidates(p_bounds, zTags, capacity - xCount);
 	return IntersectCollisionCandidateArrays(p_tags, p_tags, zTags, zTags, zTags + zCount);
 }
 
@@ -200,25 +198,21 @@ static LegoU32 CollectAxisCandidates(
 }
 
 // STUB: LEGORACERS2 0x005081f0
-LegoU32 __fastcall CollectZAxisCandidates(
-	SpatialAxisIndex* p_axis,
-	void*,
+LegoU32 SpatialAxisIndex::CollectZAxisCandidates(
 	const CollisionQueryBounds* p_bounds,
 	LegoU32* p_tags,
 	LegoU32 p_capacity
 )
 {
-	return CollectAxisCandidates(p_axis, p_bounds, p_tags, p_capacity, TRUE);
+	return CollectAxisCandidates(this, p_bounds, p_tags, p_capacity, TRUE);
 }
 
 // STUB: LEGORACERS2 0x00508290
-LegoU32 __fastcall CollectXAxisCandidates(
-	SpatialAxisIndex* p_axis,
-	void*,
+LegoU32 SpatialAxisIndex::CollectXAxisCandidates(
 	const CollisionQueryBounds* p_bounds,
 	LegoU32* p_tags,
 	LegoU32 p_capacity
 )
 {
-	return CollectAxisCandidates(p_axis, p_bounds, p_tags, p_capacity, FALSE);
+	return CollectAxisCandidates(this, p_bounds, p_tags, p_capacity, FALSE);
 }
