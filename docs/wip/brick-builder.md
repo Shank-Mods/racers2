@@ -97,4 +97,9 @@ the held brick (seen on screen), it is drawn see-through while held.
 - Not checked yet: finishing the car (tick, garage question) because saving writes
   `Game Data\Car Builder\saved.ccd` relative to the install folder (the working
   directory), which must not be modified; ESC removal; numpad 2/8 picking; whether a
-  held brick dips to its landing height (it seems to hover at the top of the grid).
+  held brick dips to its landing height.
+- Held brick position compared with the original (2026-12-02, same key script, the
+  original started with `quick_test.py --exe retail` and every key 110 s later for its
+  intro): the original also shows the held brick high above the car in the 3D view, as an
+  outline with the see-through brick under it, exactly where the rebuild draws it. Not a
+  rebuild bug.

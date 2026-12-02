@@ -106,8 +106,8 @@ reaches `StorySession::RecordRaceResult` (`0x00411b10`), still a guard.
    `Documents\Games\LEGO Racers 2\Saved Games`: back up GameSave and LR2.cfg
    first (unchanged so far; backup in
    `C:\Users\lab2\Documents\Claude\LR2 Decomp\save-backup-adventure`).
-3. The held brick in the brick builder still hovers at the top of the grid in
-   the 3D view (check against the original).
+3. The held brick in the brick builder hovering high in the 3D view is how the
+   original draws it too (compared 2026-12-02, `docs/wip/brick-builder.md`).
 
 ## Open problems
 
