@@ -46,11 +46,13 @@ enum {
 	e_nemesisDropSound = 3
 };
 
-static const LegoFloat g_nemesisGrowTime = 2.0f; // retail 0x00533834
-static const LegoFloat g_nemesisHoldTime = 6.0f; // retail 0x00533838
-static const LegoFloat g_nemesisFadeTime = 3.0f; // retail 0x0053383c
+// Read from memory by retail, so declared here and defined after their users.
+// The car AI reads g_nemesisHoldTime too (declared in weaponsmanager.h).
+extern const LegoFloat g_nemesisReach;
+extern const LegoFloat g_nemesisGrowTime;
+extern const LegoFloat g_nemesisHoldTime;
+extern const LegoFloat g_nemesisFadeTime;
 static const LegoFloat g_nemesisMaximumSize = 1.3f;
-static const LegoFloat g_nemesisReach = 30.0f;
 
 // Scratch geometry rebuilt by every draw (retail function-local statics:
 // 0x00575268, 0x00574a28 and 0x005744e0).
@@ -533,3 +535,13 @@ LegoU32 __fastcall ApplyWeaponNemesisLifecycleForces(PhysicalLifecycleState* p_s
 {
 	return ApplyWeaponNemesisForces((GameObject*) ((LegoU8*) p_state - 0x58), NULL);
 }
+
+// The nemesis' reach and its grow, hold and fade times (seconds).
+// GLOBAL: LEGORACERS2 0x00533830
+extern const LegoFloat g_nemesisReach = 30.0f;
+// GLOBAL: LEGORACERS2 0x00533834
+extern const LegoFloat g_nemesisGrowTime = 2.0f;
+// GLOBAL: LEGORACERS2 0x00533838
+extern const LegoFloat g_nemesisHoldTime = 6.0f;
+// GLOBAL: LEGORACERS2 0x0053383c
+extern const LegoFloat g_nemesisFadeTime = 3.0f;

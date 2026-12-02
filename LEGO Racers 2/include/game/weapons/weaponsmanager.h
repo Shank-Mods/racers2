@@ -84,6 +84,10 @@ DECOMP_SIZE_ASSERT(BonusPickupRenderer, 0x9c);
 // In-game owner of the weapons. Created by CreateInGameManagers and stored in
 // GameController +0xac. The layout is known only as far as the constructor at
 // 0x0048fdd0 and the setup routine at 0x0048fea0 show it.
+// How long the nemesis holds at full size (weaponnemesis.cpp); the car AI
+// also times its fire from it.
+extern const LegoFloat g_nemesisHoldTime;
+
 struct WeaponsManager : GameObject {
 	void DeactivateAllWeapons();
 	void QueueWeaponPickupDraw(GameObject* p_pickup);

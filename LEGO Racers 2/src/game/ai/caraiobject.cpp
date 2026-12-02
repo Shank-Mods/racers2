@@ -1796,7 +1796,7 @@ void CarAIObject::UseWeaponKind1(LegoBool32 p_skilled)
 	}
 	LegoFloat spread = 1.0f - m_traitSkill;
 	LegoFloat value = -spread + (spread - -spread) * CarAIRandom();
-	m_fireTime = value * 4.0f + (6.0f - 1.0f);
+	m_fireTime = value * 4.0f + (g_nemesisHoldTime - 1.0f);
 }
 
 // Fires when another racer in play is ahead within 20 degrees of the car's
