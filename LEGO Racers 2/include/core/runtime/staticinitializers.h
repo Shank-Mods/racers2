@@ -1049,6 +1049,10 @@
 // Static initializer for g_animationBlendRate
 // FUNCTION: LEGORACERS2 0x00486b10
 // Static initializer for g_animationShortBlendRate
+// FUNCTION: LEGORACERS2 0x00486b40
+// Static initializer for g_nemesisInverseReach
+// FUNCTION: LEGORACERS2 0x00486b70
+// Static initializer for g_nemesisRingStep
 
 // game/weapons/weaponoilslick.cpp
 // FUNCTION: LEGORACERS2 0x004888b0
@@ -1073,6 +1077,8 @@
 // Static initializer for g_animationBlendRate
 // FUNCTION: LEGORACERS2 0x00489a90
 // Static initializer for g_animationShortBlendRate
+// FUNCTION: LEGORACERS2 0x00489ac0
+// Static initializer for g_shockwaveHitInterval
 
 // game/weapons/weaponslizer.cpp
 // FUNCTION: LEGORACERS2 0x0048b4a0
@@ -1107,10 +1113,18 @@
 // Static initializer for g_animationBlendRate
 // FUNCTION: LEGORACERS2 0x0048dad0
 // Static initializer for g_animationShortBlendRate
+// FUNCTION: LEGORACERS2 0x0048db00
+// Static initializer for g_stealthFadeInRate
+// FUNCTION: LEGORACERS2 0x0048db30
+// Static initializer for g_stealthFadeOutRate
 
 // game/weapons/weaponthunderball.cpp
 // FUNCTION: LEGORACERS2 0x0048e480
 // Static initializer for g_twoPi
+// FUNCTION: LEGORACERS2 0x0048e4a0
+// Static initializer for g_thunderBallSliceStep
+// FUNCTION: LEGORACERS2 0x0048e4d0
+// Static initializer for g_thunderBallStackStep
 
 // game/modes/bonuspickup.cpp
 // FUNCTION: LEGORACERS2 0x0048fd40
@@ -1526,11 +1540,9 @@
 // FUNCTION: LEGORACERS2 0x004e1940
 // Static initializer for g_twoPi
 
-// frontend/foyer/controllerfoyerlifecycle.cpp
+// game/world/layermanager.cpp
 // FUNCTION: LEGORACERS2 0x004e64d0
 // Static initializer for g_twoPi
-
-// game/world/layermanager.cpp
 // FUNCTION: LEGORACERS2 0x004e64f0
 // Static initializer for g_layerManagerFactoryRegistration
 
@@ -1741,6 +1753,8 @@
 // Static initializer for g_twoPi
 
 // audio/sources/worldsound.cpp
+// FUNCTION: LEGORACERS2 0x004ff8f0
+// Static initializer for g_twoPi
 // FUNCTION: LEGORACERS2 0x004ff910
 // Static initializer for g_worldSoundFactoryRegistration
 

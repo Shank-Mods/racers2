@@ -54,6 +54,13 @@ extern const LegoFloat g_nemesisHoldTime;
 extern const LegoFloat g_nemesisFadeTime;
 static const LegoFloat g_nemesisMaximumSize = 1.3f;
 
+// One over the reach and a sixteenth of a turn, set at start-up (markers in
+// core/runtime/staticinitializers.h).
+// GLOBAL: LEGORACERS2 0x005753f8
+static LegoFloat g_nemesisInverseReach = 1.0f / g_nemesisReach;
+// GLOBAL: LEGORACERS2 0x00575260
+static LegoFloat g_nemesisRingStep = (g_pi + g_pi) * 0.0625f;
+
 // Scratch geometry rebuilt by every draw (retail function-local statics:
 // 0x00575268, 0x00574a28 and 0x005744e0).
 static Vector3 g_nemesisRingCentres[8];
@@ -354,7 +361,7 @@ LegoU32 __fastcall ApplyWeaponNemesisForces(GameObject* p_weapon, void*)
 		if (racer->m_unk0x110 > 1.0f) {
 			racer->m_unk0x110 = 1.0f;
 		}
-		LegoFloat strength = (g_nemesisReach - (LegoFloat) sqrt(distanceSquared)) * (1.0f / g_nemesisReach);
+		LegoFloat strength = (g_nemesisReach - (LegoFloat) sqrt(distanceSquared)) * g_nemesisInverseReach;
 		LegoNormalRacerHit hit;
 		hit.m_direction.m_x = offset.m_z;
 		hit.m_direction.m_y = 0.0f;
@@ -393,7 +400,7 @@ LegoU32 __fastcall ApplyWeaponNemesisForces(GameObject* p_weapon, void*)
 		offset.m_y = position->m_y - centre->m_y;
 		offset.m_z = position->m_z - centre->m_z;
 		LegoFloat distance = (LegoFloat) sqrt(offset.Dot(&offset));
-		LegoFloat closeness = (g_nemesisReach - distance) * (1.0f / g_nemesisReach);
+		LegoFloat closeness = (g_nemesisReach - distance) * g_nemesisInverseReach;
 		LegoFloat lift = closeness + closeness;
 		LegoFloat swirl = closeness - 0.3f;
 		if (swirl < 0.0f) {
@@ -464,7 +471,6 @@ void __fastcall QueueWeaponNemesisDraw(GameObject* p_weapon, void*)
 		g_nemesisRingCentres[ring].m_z = centre.m_z + (LegoFloat) sin(angle) * lean;
 	}
 
-	const LegoFloat step = (3.14159274f + 3.14159274f) * 0.0625f; // retail 0x00575260
 	const LegoFloat whispStep = 3.14159274f * (1.0f / 180.0f) * 15.0f;
 	const LegoFloat* whispAngles = NemesisWhispAngles(p_weapon);
 	LegoFloat radius = size;
@@ -478,8 +484,8 @@ void __fastcall QueueWeaponNemesisDraw(GameObject* p_weapon, void*)
 			target->m_x = (LegoFloat) cos(angle) * ringRadius + ringCentre->m_x;
 			target->m_y = (LegoFloat) cos(wobble) * ringRadius * 0.1f + ringCentre->m_y;
 			target->m_z = (LegoFloat) sin(angle) * ringRadius + ringCentre->m_z;
-			angle += step;
-			wobble += step;
+			angle += g_nemesisRingStep;
+			wobble += g_nemesisRingStep;
 		}
 		if (ring != 7) {
 			LegoFloat whispRadius = ringRadius * 1.1f + 0.2f;

@@ -33,10 +33,12 @@
 //   +0x224  zero vector            +0x230  vector (0, 0.05, 0.025)
 //   +0x23c  identity quaternion    +0x24c  the Fire, Drop and Charge sound records
 
-// Retail 0x00576f20 and 0x00576a48, set by start-up initialisers at 0x0048e4a0
-// and 0x0048e4d0: a sixteenth of a full turn and of a half turn.
-static LegoFloat g_thunderBallSliceStep = (3.14159274f + 3.14159274f) * 0.0625f;
-static LegoFloat g_thunderBallStackStep = 3.14159274f * 0.0625f;
+// A sixteenth of a full turn and of a half turn, set at start-up from this
+// file's pi (markers in core/runtime/staticinitializers.h).
+// GLOBAL: LEGORACERS2 0x00576f20
+static LegoFloat g_thunderBallSliceStep = (g_pi + g_pi) * 0.0625f;
+// GLOBAL: LEGORACERS2 0x00576a48
+static LegoFloat g_thunderBallStackStep = g_pi * 0.0625f;
 
 void __fastcall FillThunderBallVertices(GameObject*, void*, LegoFloat, LegoU32);
 void __fastcall DestructWeaponThunderBall(GameObject*, void*);

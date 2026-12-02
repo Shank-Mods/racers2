@@ -315,7 +315,7 @@ address,object,symbol,initializer
 00536ba0,renderertextureloading.obj,g_pi,004d87f0
 00536ba8,rendererframeops.obj,g_pi,004dc580
 00536bcc,rendererstagebuilders.obj,g_pi,004e1940
-00536bdc,controllerfoyerlifecycle.obj,g_pi,004e64d0
+00536bdc,layermanager.obj,g_pi,004e64d0
 00536c44,gamemovement.obj,g_pi,004e66a0
 00536cc0,profiler.obj,g_pi,004e71b0
 00536ce8,platformfpu.obj,g_pi,004e7ad0
@@ -360,6 +360,7 @@ address,object,symbol,initializer
 00537228,contactimpulse.obj,g_pi,004fc040
 00537238,lightning.obj,g_pi,004fc760
 005372a4,sea.obj,g_pi,004fdd20
+00537314,worldsound.obj,g_pi,004ff8f0
 00537330,gamelightobjects.obj,g_pi,004ff980
 0053742c,watercourse.obj,g_pi,00500280
 0053749c,spotlightobjects.obj,g_pi,00501b30
@@ -878,7 +879,7 @@ address,object,symbol,initializer
 0067bb64,renderertextureloading.obj,g_twoPi,004d87f0
 0067bc74,rendererframeops.obj,g_twoPi,004dc580
 0067cee4,rendererstagebuilders.obj,g_twoPi,004e1940
-0067dd3c,controllerfoyerlifecycle.obj,g_twoPi,004e64d0
+0067dd3c,layermanager.obj,g_twoPi,004e64d0
 0068439c,gamemovement.obj,g_twoPi,004e66a0
 006843a4,profiler.obj,g_twoPi,004e71b0
 006843a8,platformfpu.obj,g_twoPi,004e7ad0
@@ -923,6 +924,7 @@ address,object,symbol,initializer
 006f99cc,contactimpulse.obj,g_twoPi,004fc040
 006f9a50,lightning.obj,g_twoPi,004fc760
 006f9adc,sea.obj,g_twoPi,004fdd20
+006f9afc,worldsound.obj,g_twoPi,004ff8f0
 006f9b3c,gamelightobjects.obj,g_twoPi,004ff980
 006f9ba0,watercourse.obj,g_twoPi,00500280
 006f9be4,spotlightobjects.obj,g_twoPi,00501b30

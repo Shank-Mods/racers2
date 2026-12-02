@@ -38,9 +38,18 @@ static const StealthFlickerStep g_stealthFlicker[8] = {
 	{1.0f, 0.9f},
 };
 
-static const LegoFloat g_stealthFadeInTime = 3.0f;  // retail 0x00533d58
-static const LegoFloat g_stealthHoldTime = 5.0f;    // retail 0x00533d5c
-static const LegoFloat g_stealthFadeOutTime = 0.5f; // retail 0x00533d60
+// GLOBAL: LEGORACERS2 0x00533d58
+static const LegoFloat g_stealthFadeInTime = 3.0f;
+// GLOBAL: LEGORACERS2 0x00533d5c
+static const LegoFloat g_stealthHoldTime = 5.0f;
+// GLOBAL: LEGORACERS2 0x00533d60
+static const LegoFloat g_stealthFadeOutTime = 0.5f;
+
+// The fade rates, set at start-up.
+// GLOBAL: LEGORACERS2 0x00576920
+static LegoFloat g_stealthFadeInRate = 1.0f / g_stealthFadeInTime;
+// GLOBAL: LEGORACERS2 0x005766d8
+static LegoFloat g_stealthFadeOutRate = 1.0f / g_stealthFadeOutTime;
 
 static inline LegoU32& StealthPhase(GameObject* p_weapon)
 {
@@ -222,7 +231,7 @@ LegoU32 __fastcall UpdateWeaponStealth(GameObject* p_weapon, void*, LegoFloat p_
 			} while (g_stealthFadeInTime * g_stealthFlicker[step + 1].m_time < time);
 		}
 		if (step <= 6) {
-			LegoFloat fraction = (time * (1.0f / g_stealthFadeInTime) - g_stealthFlicker[step].m_time) /
+			LegoFloat fraction = (time * g_stealthFadeInRate - g_stealthFlicker[step].m_time) /
 								 (g_stealthFlicker[step + 1].m_time - g_stealthFlicker[step].m_time);
 			owner->m_ghostAlpha = BlendStealthAlpha(p_weapon, NULL, from, to, fraction);
 		}
@@ -239,7 +248,7 @@ LegoU32 __fastcall UpdateWeaponStealth(GameObject* p_weapon, void*, LegoFloat p_
 		break;
 	case 2: {
 		time += p_elapsed;
-		LegoFloat alpha = BlendStealthAlpha(p_weapon, NULL, from, to, time * (1.0f / g_stealthFadeOutTime));
+		LegoFloat alpha = BlendStealthAlpha(p_weapon, NULL, from, to, time * g_stealthFadeOutRate);
 		if (time > g_stealthFadeOutTime) {
 			alpha = 0.0f;
 			CallWeaponStopSlot(p_weapon);

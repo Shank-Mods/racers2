@@ -212,9 +212,17 @@ def generate(build_dir, verbose=False):
     functions.sort()
     starts = [a for a, _ in functions]
     report = json.loads((build_dir / "reports" / "LEGORACERS2.json").read_text())["data"]
+    # The copies' own initialisers say nothing about where the file went (and
+    # unpaired thunks may be paired arbitrarily); a file's other start-up
+    # routines, paired through their variables, do.
+    copy_bodies = set()
+    for _, roles in files:
+        copy_bodies.update(role[3] for role in roles)
     matched = sorted((int(e["address"], 16), int(e["recomp"], 16)) for e in report
-                     if e.get("recomp") and not e.get("folded")
-                     and not e["name"].startswith(("$CRT", "Static initializer")))
+                     if e.get("recomp") and not e.get("folded") and not e["name"].startswith("$CRT")
+                     and int(e["address"], 16) not in copy_bodies
+                     and not (e["name"].startswith("Static initializer")
+                              and image.read(int(e["address"], 16), 1) == b"\xe9"))
     original_starts = [a for a, _ in matched]
 
     annotated, claimed = set(), set()

@@ -177,9 +177,13 @@ const ShockwaveRingDispatch g_shockwaveRingDispatch = {
 	(void(__fastcall*)(ShockwaveRingPart*, void*)) & ShockwavePartNoOp
 };
 
-static const LegoFloat g_shockwaveGatherTime = 3.0f; // retail 0x00533aac
-static const LegoFloat g_shockwaveBurstTime = 4.0f;  // retail 0x00533ab0
-static const LegoFloat g_shockwaveHitInterval = 4.0f * 0.0625f; // retail 0x00575cec
+// GLOBAL: LEGORACERS2 0x00533aac
+static const LegoFloat g_shockwaveGatherTime = 3.0f;
+// GLOBAL: LEGORACERS2 0x00533ab0
+static const LegoFloat g_shockwaveBurstTime = 4.0f;
+// A sixteenth of the burst, set at start-up.
+// GLOBAL: LEGORACERS2 0x00575cec
+static LegoFloat g_shockwaveHitInterval = g_shockwaveBurstTime * 0.0625f;
 
 static inline ShockwaveSnowCloud* GetShockwaveSnowCloud(GameObject* p_weapon)
 {
