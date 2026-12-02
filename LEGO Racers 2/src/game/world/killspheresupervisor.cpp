@@ -6,6 +6,7 @@
 #include "game/objects/gameobjectfactoryregistry.h"
 #include "math/vector3.h"
 #include "memory/memoryheap.h"
+#include "render/debug/editorview.h"
 #include "render/debug/visualisation.h"
 
 #include <new.h>
@@ -508,3 +509,37 @@ static KillZoneFactoryRegistration g_killBoxFactoryRegistration("cKillBox", &g_k
 // Registered by the static initializer at 0x004b6f50.
 // GLOBAL: LEGORACERS2 0x00679be8
 static KillZoneFactoryRegistration g_killSphereSupervisorFactoryRegistration("cKillSphereSupervisor", &g_killSphereSupervisorFactoryDispatch);
+
+// Fork code, not in retail ("/editorview", "/showkillzones"; see
+// render/debug/editorview.h): adds every kill sphere and kill box to the
+// debug visualisation, in the light blue of retail's development-mode
+// drawing (UpdateKillSphere, UpdateKillBox). Outside development mode kill
+// zones are never updated (flag 4: the supervisor tests them), so
+// PrepareDebugVisualisationFrame calls this once per frame instead. The box
+// corners are computed here, as development mode's InitializeKillBox does
+// into m_debugMesh, which normal play never fills.
+void AddKillZoneShapes()
+{
+	for (LegoS32 index = 0; index < g_gameObjectCount; index++) {
+		GameObject* object = g_gameObjects[index];
+		if (IsGameObjectDevelopmentOnly(&object->m_flags, NULL) != 0) {
+			continue;
+		}
+		if (object->m_vtable == &g_killSphereDispatch.m_base) {
+			KillSphere* sphere = (KillSphere*) object;
+			SetKillZoneVizStyle();
+			VizDrawSphere(&sphere->m_position, sphere->m_radius);
+		}
+		else if (object->m_vtable == &g_killBoxDispatch.m_base) {
+			KillBox* box = (KillBox*) object;
+			Vector3 corners[8];
+			for (LegoS32 corner = 0; corner < 8; corner++) {
+				corners[corner].m_x = g_killBoxCorners[corner].m_x * box->m_size.m_x * 0.5f + box->m_position.m_x;
+				corners[corner].m_y = g_killBoxCorners[corner].m_y * box->m_size.m_y * 0.5f + box->m_position.m_y;
+				corners[corner].m_z = g_killBoxCorners[corner].m_z * box->m_size.m_z * 0.5f + box->m_position.m_z;
+			}
+			SetKillZoneVizStyle();
+			VizAddWorldMesh(corners, g_killBoxIndices, 8, 12);
+		}
+	}
+}
