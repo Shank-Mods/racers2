@@ -14,5 +14,8 @@ void __fastcall BeginNetworkGame(NetworkAppLayer*, void*);
 void __fastcall SendNetworkPlayerCar(NetworkAppLayer*, void*, LegoS32);
 void __fastcall SendNetworkPlayerCharacter(NetworkAppLayer*, void*, LegoS32);
 void __fastcall SendNetworkPlayerState(NetworkAppLayer*, void*, LegoS32);
+void __fastcall RequestNetworkPlayerCar(NetworkAppLayer*, void*, LegoU32);
+void __fastcall RequestNetworkPlayerCharacter(NetworkAppLayer*, void*, LegoU32);
+void __fastcall RequestNetworkPlayerState(NetworkAppLayer*, void*, LegoU32);
 void __fastcall SetNetworkRacerState(void*, void*, LegoU32);
 #endif
