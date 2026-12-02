@@ -249,7 +249,7 @@ LegoU32 __cdecl TrackTextureResourceCallback(RendererAuxiliaryResourceRecord*, L
 					velocity.m_z * velocity.m_z + velocity.m_y * velocity.m_y + velocity.m_x * velocity.m_x;
 				LegoFloat speed;
 				if (square > 0.001f) {
-					const Matrix3* rotation = state->GetTransformDispatch()->m_rotation(state, NULL);
+					const Matrix3* rotation = DecompThiscall(&state->GetTransformDispatch()->m_rotation, state);
 					double length = sqrt(square);
 					double inverse = 1.0 / length;
 					velocity.m_x = (LegoFloat) (velocity.m_x * inverse);

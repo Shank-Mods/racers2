@@ -2496,8 +2496,8 @@ void SecondaryInputSequenceState::ApplySecondaryInputSequence(LegoU32 p_sequence
 	}
 	SecondaryManager* secondary = (SecondaryManager*) g_gameController.m_secondaryManager;
 	AudioSourceRecord* sound = (AudioSourceRecord*) secondary->m_unk0x154[4];
-	sound->m_vtable->m_clearSourceFlag(sound, NULL);
-	sound->m_vtable->m_resetPlaybackState(sound, NULL);
+	DecompThiscallVoid(&sound->m_vtable->m_clearSourceFlag, sound);
+	DecompThiscallVoid(&sound->m_vtable->m_resetPlaybackState, sound);
 }
 
 // STUB: LEGORACERS2 0x00419520
@@ -2812,19 +2812,10 @@ void SecondaryManager::Initialize()
 	DetectKeyboardLanguage();
 	EnumerateDisplayModes();
 	Application* application = GetApplication();
-	LegoBool32 alternateRegion = application->m_vtable->m_value0x7c(application, NULL);
+	LegoBool32 alternateRegion = DecompThiscall(&application->m_vtable->m_value0x7c, application);
 	if (g_secondaryLanguageRecord == NULL) {
 		SecondaryContentArchiveManager* archive = GetSecondaryContentArchiveManager();
-		g_secondaryLanguageRecord = archive->m_vtable->m_create(
-			archive,
-			NULL,
-			alternateRegion ? "BASLUS-" : "BESLES-",
-			alternateRegion ? "20042" : "50443",
-			"LEGO_RC2",
-			0x9df0,
-			0x0c,
-			"LEGO RACERS 2"
-		);
+		g_secondaryLanguageRecord = DecompThiscall(&archive->m_vtable->m_create, archive, alternateRegion ? "BASLUS-" : "BESLES-", alternateRegion ? "20042" : "50443", "LEGO_RC2", 0x9df0, 0x0c, "LEGO RACERS 2");
 	}
 
 	m_unk0x78 = (SecondaryManagerMediaState*) AllocateHeapMemory(sizeof(SecondaryManagerMediaState));
@@ -2867,7 +2858,7 @@ void SecondaryManager::Initialize()
 		owner = DecompThiscallFunction(&ConstructSecondaryRenderOwner, owner, &ownerTemplate);
 	}
 	m_unk0x110 = owner;
-	owner->m_vtable->m_initialize(owner, NULL);
+	DecompThiscallVoid(&owner->m_vtable->m_initialize, owner);
 	owner->m_flags |= 0x400000;
 	*(LegoU32*) ((LegoU8*) owner + 0x1cc) = 0;
 
@@ -2976,9 +2967,9 @@ void SecondaryManager::Remove()
 		}
 	}
 	GameObject* renderOwner = (GameObject*) m_unk0x110;
-	renderOwner->m_vtable->m_remove(renderOwner, NULL);
+	DecompThiscallVoid(&renderOwner->m_vtable->m_remove, renderOwner);
 	if (renderOwner != NULL) {
-		renderOwner->m_vtable->m_destroy(renderOwner, NULL, 1);
+		DecompThiscall(&renderOwner->m_vtable->m_destroy, renderOwner, 1);
 	}
 
 	if (m_unk0x7c != NULL) {
@@ -2993,7 +2984,7 @@ void SecondaryManager::Remove()
 	}
 	if (g_secondaryLanguageRecord != NULL) {
 		SecondaryContentArchiveManager* archive = GetSecondaryContentArchiveManager();
-		archive->m_vtable->m_release(archive, NULL, g_secondaryLanguageRecord);
+		DecompThiscallVoid(&archive->m_vtable->m_release, archive, g_secondaryLanguageRecord);
 		g_secondaryLanguageRecord = NULL;
 	}
 	GameObject::Remove();
@@ -3023,7 +3014,7 @@ LegoU32 SecondaryManager::Update(LegoFloat p_elapsed)
 				if (m_requestedState == 0) {
 					Application* application = GetApplication();
 					LegoS32 language;
-					if (application->m_vtable->m_value0x7c(application, NULL) == 0 &&
+					if (DecompThiscall(&application->m_vtable->m_value0x7c, application) == 0 &&
 						!AccessGameLanguagePreference(0, &language)) {
 						mode = 0x0b;
 					}
@@ -3110,12 +3101,12 @@ LegoU32 SecondaryManager::Update(LegoFloat p_elapsed)
 	}
 	case 8: {
 		AudioService* audio = GetAudioService(TRUE);
-		if (audio->m_vtable->m_getStatus(audio, NULL) == 0) {
-			audio->m_vtable->m_shutdown(audio, NULL);
+		if (DecompThiscall(&audio->m_vtable->m_getStatus, audio) == 0) {
+			DecompThiscallVoid(&audio->m_vtable->m_shutdown, audio);
 		}
 		MoviePlayer* player = GetMoviePlayer();
-		player->m_vtable->m_play(player, NULL, m_startupPath.m_data, TRUE);
-		audio->m_vtable->m_restart(audio, NULL);
+		DecompThiscallVoid(&player->m_vtable->m_play, player, m_startupPath.m_data, TRUE);
+		DecompThiscallVoid(&audio->m_vtable->m_restart, audio);
 		GetInitializedSimulationScheduler()->Reset(0);
 		if (g_gameControllerSession->m_unk0x04 != 0) {
 			m_startupPath.m_data[0] = '\0';
@@ -3213,7 +3204,7 @@ void SecondaryManager::UpdateMenuMode(LegoU32 p_mode, LegoFloat p_elapsed)
 			}
 			else if (g_gameControllerSession->m_mode == 4) {
 				GameObject* target = g_gameController.m_bonusGameManager;
-				((const SecondaryNetworkDispatch*) target->m_vtable)->m_action0x58(target, NULL);
+				DecompThiscallVoid(&((const SecondaryNetworkDispatch*) target->m_vtable)->m_action0x58, target);
 			}
 			else {
 				DecompThiscallFunctionVoid(&RestartSecondaryRace, g_gameController.m_raceManager, 0);
@@ -3245,7 +3236,7 @@ void SecondaryManager::UpdateMenuMode(LegoU32 p_mode, LegoFloat p_elapsed)
 		}
 		else if (g_gameController.m_state == 6) {
 			GameObject* target = g_gameController.m_bonusGameManager;
-			((const SecondaryNetworkDispatch*) target->m_vtable)->m_action0x5c(target, NULL, 0);
+			DecompThiscallVoid(&((const SecondaryNetworkDispatch*) target->m_vtable)->m_action0x5c, target, 0);
 		}
 		finish = TRUE;
 		break;
@@ -3259,7 +3250,7 @@ void SecondaryManager::UpdateMenuMode(LegoU32 p_mode, LegoFloat p_elapsed)
 		}
 		else if (g_gameController.m_state == 6) {
 			GameObject* target = g_gameController.m_bonusGameManager;
-			((const SecondaryNetworkDispatch*) target->m_vtable)->m_action0x5c(target, NULL, 0);
+			DecompThiscallVoid(&((const SecondaryNetworkDispatch*) target->m_vtable)->m_action0x5c, target, 0);
 		}
 		finish = TRUE;
 		break;
@@ -3290,7 +3281,7 @@ void SecondaryManager::UpdateMenuMode(LegoU32 p_mode, LegoFloat p_elapsed)
 			}
 			else if (g_gameController.m_state == 6) {
 				GameObject* target = g_gameController.m_bonusGameManager;
-				((const SecondaryNetworkDispatch*) target->m_vtable)->m_action0x5c(target, NULL, 1);
+				DecompThiscallVoid(&((const SecondaryNetworkDispatch*) target->m_vtable)->m_action0x5c, target, 1);
 			}
 		}
 		else {
@@ -3340,8 +3331,8 @@ void SecondaryManager::UpdateSpecialMode(LegoFloat p_elapsed)
 			file.CloseManaged();
 			Application* first = GetApplication();
 			Application* second = GetApplication();
-			ApplicationDisplaySettings* display = first->m_vtable->m_displaySettings(first, NULL);
-			second->m_vtable->m_setDisplaySettings(second, NULL, display, TRUE);
+			ApplicationDisplaySettings* display = DecompThiscall(&first->m_vtable->m_displaySettings, first);
+			DecompThiscallVoid(&second->m_vtable->m_setDisplaySettings, second, display, TRUE);
 			m_unk0x5c = 10;
 			message = 0x119 - (m_saveLoadResult != 0);
 		}
@@ -3512,23 +3503,23 @@ void SecondaryManager::LoadMenuResources(LegoS32 p_carSet)
 	m_unk0x64 = 1;
 	m_loadedCarSet = p_carSet;
 	const RendererMainDispatch* rendererDispatch = (const RendererMainDispatch*) g_displayRenderer->m_vtable;
-	rendererDispatch->m_setTextureQuality(g_displayRenderer, NULL, ((LegoU32*) g_gameControllerSettings)[0x21c / 4]);
-	rendererDispatch->m_setDeviceResourceMode(g_displayRenderer, NULL, 0);
+	DecompThiscallVoid(&rendererDispatch->m_setTextureQuality, g_displayRenderer, ((LegoU32*) g_gameControllerSettings)[0x21c / 4]);
+	DecompThiscall(&rendererDispatch->m_setDeviceResourceMode, g_displayRenderer, 0);
 	g_globalOverlayManager.SetGlobalOverlayRecordListCount(2);
 	ControllerLoadingProgress* progress = (ControllerLoadingProgress*) g_gameController.m_unk0xd4;
 	progress->InitializeControllerSelectionProgress(1);
 	rendererDispatch = (const RendererMainDispatch*) g_displayRenderer->m_vtable;
-	if (!rendererDispatch->m_setDeviceResourceMode(g_displayRenderer, NULL, 2)) {
+	if (!DecompThiscall(&rendererDispatch->m_setDeviceResourceMode, g_displayRenderer, 2)) {
 		RequestDeferredWindowDestruction();
 	}
 	progress->UpdateControllerSelectionProgress(1);
 	rendererDispatch = (const RendererMainDispatch*) g_displayRenderer->m_vtable;
-	rendererDispatch->m_setDeviceResourceMode(g_displayRenderer, NULL, 1);
+	DecompThiscall(&rendererDispatch->m_setDeviceResourceMode, g_displayRenderer, 1);
 	((GameObjectView*) m_unk0x110)->UpdateGameObjectRenderGeometry();
 	AudioService* audio = GetAudioService(TRUE);
-	audio->m_vtable->m_addListener(audio, NULL, (const LegoU32*) ((LegoU8*) m_unk0x110 + 0x10), (LegoU32) m_unk0x110);
+	DecompThiscallVoid(&audio->m_vtable->m_addListener, audio, (const LegoU32*) ((LegoU8*) m_unk0x110 + 0x10), (LegoU32) m_unk0x110);
 	audio = GetAudioService(TRUE);
-	audio->m_vtable->m_setParameters(audio, NULL, 0.0f, 0.0f);
+	DecompThiscallVoid(&audio->m_vtable->m_setParameters, audio, 0.0f, 0.0f);
 	if (g_gameController.m_reverbManager != NULL) {
 		((ReverbManager*) g_gameController.m_reverbManager)->Reset();
 	}
@@ -3568,7 +3559,7 @@ void SecondaryManager::LoadMenuResources(LegoS32 p_carSet)
 			object = DecompThiscallFunction(&ConstructSecondaryRenderOwner, object, &ownerTemplate);
 		}
 		m_resourcePointers[index] = object;
-		object->m_vtable->m_initialize(object, NULL);
+		DecompThiscallVoid(&object->m_vtable->m_initialize, object);
 		object->m_flags |= 0x400000;
 		*(LegoS32*) ((LegoU8*) object + 0x1c8) = -1;
 		*(LegoU32*) ((LegoU8*) object + 0x1c0) = 0;
@@ -3582,7 +3573,7 @@ void SecondaryManager::LoadMenuResources(LegoS32 p_carSet)
 	void* visualStorage = AllocateHeapMemory(sizeof(CharacterVisual));
 	CharacterVisual* visual = visualStorage == NULL ? NULL : new (visualStorage) CharacterVisual(&visualTemplate);
 	m_unk0x12c = (LegoU32) visual;
-	visual->m_object.m_vtable->m_initialize(&visual->m_object, NULL);
+	DecompThiscallVoid(&visual->m_object.m_vtable->m_initialize, &visual->m_object);
 	progress->SetControllerSelectionProgressValue(0.33f);
 	progress->UpdateControllerSelectionProgress(0);
 
@@ -3593,7 +3584,7 @@ void SecondaryManager::LoadMenuResources(LegoS32 p_carSet)
 	ambientTemplate.m_color = 0xff969696;
 	GameObject* ambient = ConstructSecondaryAmbientLight(&ambientTemplate);
 	m_unk0x134 = ambient;
-	ambient->m_vtable->m_initialize(ambient, NULL);
+	DecompThiscallVoid(&ambient->m_vtable->m_initialize, ambient);
 	SecondaryDirectionalLightTemplate lightTemplate;
 	lightTemplate.m_base = g_secondaryLightBaseTemplate;
 	lightTemplate.m_ambient.r = lightTemplate.m_ambient.g = lightTemplate.m_ambient.b = 0.5f;
@@ -3608,7 +3599,7 @@ void SecondaryManager::LoadMenuResources(LegoS32 p_carSet)
 	for (index = 0; index < 3; ++index) {
 		GameObject* light = ConstructSecondaryDirectionalLight(&lightTemplate);
 		m_moreResourcePointers[index] = light;
-		light->m_vtable->m_initialize(light, NULL);
+		DecompThiscallVoid(&light->m_vtable->m_initialize, light);
 		((GameDirectionalLight*) light)->m_properties.SetEnabled(0);
 	}
 	progress->SetControllerSelectionProgressValue(0.34f);
@@ -3652,7 +3643,7 @@ void SecondaryManager::LoadMenuResources(LegoS32 p_carSet)
 	carTemplate.m_progressEnd = 0.7f;
 	GameObject* carResources = ConstructSecondaryCarResources(&carTemplate);
 	m_unk0x74 = carResources;
-	carResources->m_vtable->m_initialize(carResources, NULL);
+	DecompThiscallVoid(&carResources->m_vtable->m_initialize, carResources);
 	DecompThiscallFunctionVoid(&LoadSecondaryCarSelector, m_carSelection, g_gameController.m_fontSet->m_fonts[1], p_carSet);
 	progress->SetControllerSelectionProgressValue(0.8f);
 	progress->UpdateControllerSelectionProgress(0);
@@ -3668,20 +3659,20 @@ void SecondaryManager::LoadMenuResources(LegoS32 p_carSet)
 		LoadLocalizedMenuResources();
 	}
 	audio = GetAudioService(TRUE);
-	audio->m_vtable->m_unk0x38(audio, NULL);
+	DecompThiscallVoid(&audio->m_vtable->m_unk0x38, audio);
 	progress->SetControllerSelectionProgressValue(1.0f);
 	progress->UpdateControllerSelectionProgress(0);
 	((ControllerLoadingProgress*) g_gameController.m_unk0xd4)->FinalizeControllerSelectionProgress();
 	rendererDispatch = (const RendererMainDispatch*) g_displayRenderer->m_vtable;
-	if (!rendererDispatch->m_setDeviceResourceMode(g_displayRenderer, NULL, 2)) {
+	if (!DecompThiscall(&rendererDispatch->m_setDeviceResourceMode, g_displayRenderer, 2)) {
 		RequestDeferredWindowDestruction();
 	}
 	this->RefreshSecondaryResolution();
 	rendererDispatch = (const RendererMainDispatch*) g_displayRenderer->m_vtable;
-	((LegoU32*) g_gameControllerSettings)[0x21c / 4] = rendererDispatch->m_getTextureQuality(g_displayRenderer, NULL);
+	((LegoU32*) g_gameControllerSettings)[0x21c / 4] = DecompThiscall(&rendererDispatch->m_getTextureQuality, g_displayRenderer);
 	DecompThiscallFunctionVoid(&InitializeSecondaryPointer, m_unk0x7c);
 	audio = GetAudioService(TRUE);
-	audio->m_vtable->m_setMusicEnabled(audio, NULL, 0);
+	DecompThiscallVoid(&audio->m_vtable->m_setMusicEnabled, audio, 0);
 	DecompThiscallFunctionVoid(&StartControllerMusic, &g_gameController, 0, 1);
 	GetInitializedSimulationScheduler()->Reset(0);
 }
@@ -3736,7 +3727,7 @@ void SecondaryManager::ReleaseMenuResources(LegoU32 p_mode)
 	}
 	g_globalOverlayManager.SetGlobalOverlayRecordListCount(0);
 	AudioService* audio = GetAudioService(TRUE);
-	audio->m_vtable->m_stopCdTrack(audio, NULL);
+	DecompThiscallVoid(&audio->m_vtable->m_stopCdTrack, audio);
 	DecompThiscallFunctionVoid(&ReleaseSecondaryPointer, m_unk0x7c);
 	if (m_loadedCarSet == -1) {
 		ReleaseLocalizedMenuResources();
@@ -3765,13 +3756,13 @@ void SecondaryManager::ReleaseMenuResources(LegoU32 p_mode)
 	DecompThiscallFunctionVoid(&ReleaseSecondaryModelResources, g_gameController.m_unk0x90);
 	g_gameController.ReleaseControllerSceneResources(1);
 	audio = GetAudioService(TRUE);
-	audio->m_vtable->m_removeListener(audio, NULL, (LegoU32) m_unk0x110);
+	DecompThiscallVoid(&audio->m_vtable->m_removeListener, audio, (LegoU32) m_unk0x110);
 	*(LegoU32*) ((LegoU8*) m_unk0x110 + 0x1c0) = 0;
 	DecompThiscallFunctionVoid(&DisableSecondaryInactivityTimer, g_gameController.m_unk0xc8);
 	audio = GetAudioService(TRUE);
-	audio->m_vtable->m_update(audio, NULL, 0xffffffff);
+	DecompThiscallVoid(&audio->m_vtable->m_update, audio, 0xffffffff);
 	audio = GetAudioService(TRUE);
-	audio->m_vtable->m_unk0x50(audio, NULL, 0);
+	DecompThiscallVoid(&audio->m_vtable->m_unk0x50, audio, 0);
 }
 
 // STUB: LEGORACERS2 0x0042a550
@@ -3784,7 +3775,7 @@ void SecondaryManager::LoadLocalizedMenuResources()
 	m_unk0x4d0 = (LegoU32) GetMemoryHeap()->Allocate(0xea600, "Language strings store");
 	LegoS32 languages = 8;
 	Application* application = GetApplication();
-	if (application->m_vtable->m_value0x7c(application, NULL) == 0) {
+	if (DecompThiscall(&application->m_vtable->m_value0x7c, application) == 0) {
 		languages = ~8;
 	}
 	LegoU8* cursor = (LegoU8*) m_unk0x4d0;

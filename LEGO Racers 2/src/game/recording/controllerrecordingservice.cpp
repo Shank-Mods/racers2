@@ -784,7 +784,7 @@ LegoBool32 ControllerRecordingService::EnumerateDevicesForProvider(LegoS32 p_pro
 // STUB: LEGORACERS2 0x004b1ee0
 void ControllerRecordingService::EnumerateHosts()
 {
-	m_vtable->m_cancelPeerOperation(this, NULL);
+	DecompThiscallVoid(&m_vtable->m_cancelPeerOperation, this);
 
 	DPN_APPLICATION_DESC application;
 	FillMemoryBlock(&application, 0, sizeof(application));
@@ -917,7 +917,7 @@ LegoBool32 ControllerRecordingService::HostSession(const LegoChar* p_sessionName
 // STUB: LEGORACERS2 0x004b22c0
 LegoBool32 ControllerRecordingService::ConnectToSession(LegoS32 p_sessionIndex)
 {
-	m_vtable->m_cancelPeerOperation(this, NULL);
+	DecompThiscallVoid(&m_vtable->m_cancelPeerOperation, this);
 	if (m_selectedServiceProvider == -1 || m_sessionCount <= p_sessionIndex) {
 		return FALSE;
 	}
@@ -1173,7 +1173,7 @@ void ControllerRecordingService::AssignRecordOwner(LegoU32 p_value, InputControl
 		ControllerRecordingRecord* record = &m_records[index];
 		if (record->m_value == p_value) {
 			record->m_ownerKey = (LegoU32) p_controller;
-			p_controller->m_disabled = p_value == m_vtable->m_getCurrentRecordValue(this, NULL) ? 0 : 1;
+			p_controller->m_disabled = p_value == DecompThiscall(&m_vtable->m_getCurrentRecordValue, this) ? 0 : 1;
 		}
 	}
 }
@@ -1429,13 +1429,13 @@ void ControllerRecordingService::ProcessSpecialInputCommand(const LegoU32* p_com
 	}
 	else if (command == -1) {
 		SetRecordValue(p_command[1], p_command[2]);
-		if (m_vtable->m_getCurrentRecordValue(this, NULL) != p_command[2]) {
+		if (DecompThiscall(&m_vtable->m_getCurrentRecordValue, this) != p_command[2]) {
 			LegoU32 request[3];
 			request[0] = 0xfffffff6;
 			request[1] = GetCurrentKey();
-			request[2] = m_vtable->m_getCurrentRecordValue(this, NULL);
+			request[2] = DecompThiscall(&m_vtable->m_getCurrentRecordValue, this);
 			LegoU32* providerKey = m_providerAssociations.AllocateAssociation();
-			m_vtable->m_processValue(this, NULL, request, 0x0c, 3, p_command[2], providerKey);
+			DecompThiscall(&m_vtable->m_processValue, this, request, 0x0c, 3, p_command[2], providerKey);
 		}
 	}
 }
@@ -1993,8 +1993,8 @@ void ControllerRecordingService::RecordInput(InputController*, const LegoU32* p_
 		return;
 	}
 
-	LegoU32 modeValue = m_vtable->m_findOccupiedRecordValue(this, NULL);
-	LegoU32 currentValue = m_vtable->m_getCurrentRecordValue(this, NULL);
+	LegoU32 modeValue = DecompThiscall(&m_vtable->m_findOccupiedRecordValue, this);
+	LegoU32 currentValue = DecompThiscall(&m_vtable->m_getCurrentRecordValue, this);
 	LegoU32 sample[4];
 	sample[0] = (LegoU32) -100;
 	sample[1] = currentValue;
@@ -2010,7 +2010,7 @@ void ControllerRecordingService::RecordInput(InputController*, const LegoU32* p_
 			}
 		}
 
-		processedValue = m_vtable->m_processValue(this, NULL, sample, 0x10, 0x12, 0, &callbackOutput);
+		processedValue = DecompThiscall(&m_vtable->m_processValue, this, sample, 0x10, 0x12, 0, &callbackOutput);
 		if (processedValue == 3 || processedValue == 4) {
 			return;
 		}
@@ -2032,7 +2032,7 @@ void ControllerRecordingService::RecordInput(InputController*, const LegoU32* p_
 		}
 	}
 	if (!frameFound) {
-		processedValue = m_vtable->m_processValue(this, NULL, sample, 0x10, 0x4a, 0, &callbackOutput);
+		processedValue = DecompThiscall(&m_vtable->m_processValue, this, sample, 0x10, 0x4a, 0, &callbackOutput);
 		if (processedValue != 3 && processedValue != 4) {
 			currentRecord = FindRecordForCurrentKey();
 			currentRecord->m_frameNumbers[currentRecord->m_count] = p_frame;
@@ -2076,7 +2076,7 @@ void ControllerRecordingService::RecordInput(InputController*, const LegoU32* p_
 
 		LegoU32 tolerance = g_inputControllerManager->m_unk0x1c;
 		if (tolerance < currentMaximumFrame && maximumInputFrame < currentMaximumFrame - tolerance) {
-			m_vtable->m_requestInputFrame(this, NULL, (InputController*) record->m_ownerKey, maximumInputFrame + 1);
+			DecompThiscallVoid(&m_vtable->m_requestInputFrame, this, (InputController*) record->m_ownerKey, maximumInputFrame + 1);
 		}
 
 		while (maximumRecordedFrame < maximumInputFrame) {
@@ -2086,7 +2086,7 @@ void ControllerRecordingService::RecordInput(InputController*, const LegoU32* p_
 			sample[1] = record->m_value;
 			sample[2] = *input;
 			sample[3] = maximumRecordedFrame;
-			m_vtable->m_processValue(this, NULL, sample, 0x10, 0x4a, 0, &callbackOutput);
+			DecompThiscall(&m_vtable->m_processValue, this, sample, 0x10, 0x4a, 0, &callbackOutput);
 		}
 	}
 }
@@ -2098,7 +2098,7 @@ void ControllerRecordingService::UpdateInputRecord(InputController* p_controller
 		ControllerRecordingRecord* record = &m_records[index];
 		if (record->m_ownerKey == (LegoU32) p_controller) {
 			LegoU32 request = 0xfffffc18;
-			m_vtable->m_processValue(this, NULL, &request, 8, 2, record->m_value, &p_frame);
+			DecompThiscall(&m_vtable->m_processValue, this, &request, 8, 2, record->m_value, &p_frame);
 			return;
 		}
 	}
@@ -2222,7 +2222,7 @@ void ControllerRecordingService::RequestInputFrame(InputController* p_controller
 	manager->SetPaused(1);
 	manager->GetTimingState((ControllerTimingState*) ((LegoU8*) manager + 0x9c));
 	while (PollRequestedInput(0) == FALSE) {
-		m_vtable->m_waitForInput(this, NULL);
+		DecompThiscall(&m_vtable->m_waitForInput, this);
 	}
 	manager->SetPaused(0);
 }
@@ -2246,7 +2246,7 @@ LegoBool32 ControllerRecordingService::PollRequestedInput(LegoU32)
 	LegoU32 microseconds;
 	g_inputControllerManager->GetInputRequestElapsedTime(&seconds, &microseconds);
 	if (seconds != 0 || microseconds > 90000) {
-		m_vtable->m_fetchInput(this, NULL, m_requestedController, m_requestedFrame);
+		DecompThiscallVoid(&m_vtable->m_fetchInput, this, m_requestedController, m_requestedFrame);
 		g_inputControllerManager->GetTimingState((ControllerTimingState*) ((LegoU8*) g_inputControllerManager + 0x9c));
 	}
 	return FALSE;

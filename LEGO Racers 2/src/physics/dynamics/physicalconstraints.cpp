@@ -39,5 +39,5 @@ void PhysicalLifecycleState::UpdateSleepState()
 void PhysicalLifecycleState::GetWorldParentOffset(Vector3* p_result)
 {
 	*p_result = m_parentOffset;
-	p_result->FUN_004a4e00(m_parent->GetTransformDispatch()->m_rotation(m_parent, NULL));
+	p_result->FUN_004a4e00(DecompThiscall(&m_parent->GetTransformDispatch()->m_rotation, m_parent));
 }

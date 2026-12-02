@@ -158,7 +158,7 @@ void MenuTrackSelector::Initialize(LegoS32 p_initialValue, const LegoFloat* p_po
 		navigation->GetPointerPosition(&m_pointerX);
 		FindHoveredRow(&m_hoveredRow, navigation);
 	}
-	m_vtable->m_updateBounds(this, NULL);
+	DecompThiscallVoid(&m_vtable->m_updateBounds, this);
 }
 
 // FUNCTION: LEGORACERS2 0x00416da0
@@ -405,7 +405,7 @@ void MenuTrackSelector::SetLayoutPosition(const LegoFloat* p_position)
 		numberPosition[1] += 0.01f;
 	}
 	PopulateRows();
-	m_vtable->m_updateBounds(this, NULL);
+	DecompThiscallVoid(&m_vtable->m_updateBounds, this);
 }
 
 // STUB: LEGORACERS2 0x00423100

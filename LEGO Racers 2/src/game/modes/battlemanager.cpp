@@ -147,7 +147,7 @@ static LegoU32 __fastcall UpdateBattleManager(GameObject* p_object, void*, LegoU
 		GetInitializedSimulationScheduler()->Reset(0);
 		g_gameController.ReinitializeRaceObjects();
 		if (g_gameControllerSession->m_unk0x00 == 2) {
-			g_controllerRecordingService->m_vtable->m_clearOrSetMode(g_controllerRecordingService, NULL, 1);
+			DecompThiscallVoid(&g_controllerRecordingService->m_vtable->m_clearOrSetMode, g_controllerRecordingService, 1);
 		}
 		BattleRacerRecord* record = manager->m_racers;
 		LegoS32 index;
@@ -166,7 +166,7 @@ static LegoU32 __fastcall UpdateBattleManager(GameObject* p_object, void*, LegoU
 			}
 		}
 		AudioService* audio = GetAudioService(TRUE);
-		audio->m_vtable->m_setMusicEnabled(audio, NULL, 0);
+		DecompThiscallVoid(&audio->m_vtable->m_setMusicEnabled, audio, 0);
 		g_gameController.PrepareControllerSceneChildren();
 		manager->m_state = 1;
 		manager->m_elapsed = 0.0f;
@@ -363,13 +363,13 @@ GameObject* __fastcall FindBattleOpponent(GameObject*, void*, GameObject* p_race
 // every racer back in its car and freezes it, goes idle (state 8), switches
 // the weapons off, optionally unloads the track, and stops the CD music.
 // PS2 BattleManager::EndBattle.
-// STUB: LEGORACERS2 0x00406880
+// FUNCTION: LEGORACERS2 0x00406880
 void BattleManager::EndBattle(LegoU32 p_destroyTrack)
 {
 	DecompThiscallFunctionVoid(&ReleaseSecondaryObject8c, GetBattleMessageBox());
 	DecompThiscallFunctionVoid(&ResetFoyerSceneStateObjects, (GameObject*) g_gameController.m_unk0x88);
 	if (g_gameControllerSession->m_unk0x00 == 2) {
-		g_controllerRecordingService->m_vtable->m_clearOrSetMode(g_controllerRecordingService, NULL, 0);
+		DecompThiscallVoid(&g_controllerRecordingService->m_vtable->m_clearOrSetMode, g_controllerRecordingService, 0);
 	}
 	LegoS32 index;
 	for (index = 0; index < GetBattleRacerCount(); index++) {
@@ -394,7 +394,7 @@ void __fastcall RestartSecondaryBattle(void* p_manager, void*)
 	manager->EndBattle(0);
 	manager->m_state = 0;
 	AudioService* audio = GetAudioService(TRUE);
-	audio->m_vtable->m_unk0x50(audio, NULL, 2);
+	DecompThiscallVoid(&audio->m_vtable->m_unk0x50, audio, 2);
 }
 
 // The menu's "quit": end the battle, unload the track and put the game

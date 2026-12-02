@@ -1046,7 +1046,7 @@ static inline PhysicalLifecycleState* GetAIObjectMobileBody(const AIObject* p_ob
 void __fastcall GatherAIObjectNeighbours(AIObject* p_object, void*)
 {
 	PhysicalLifecycleState* own = GetAIObjectMobileBody(p_object);
-	Vector3 position = *own->GetTransformDispatch()->m_position(own, NULL);
+	Vector3 position = *DecompThiscall(&own->GetTransformDispatch()->m_position, own);
 	PhysicalLifecycleState* ownBody = (PhysicalLifecycleState*) p_object->m_mobile->m_lifecycle0x54;
 	AIObjectNeighbour* neighbour = p_object->m_neighbours;
 	AIObjectNeighbour* entry;
@@ -1066,10 +1066,10 @@ void __fastcall GatherAIObjectNeighbours(AIObject* p_object, void*)
 		if (body == NULL || (LegoU8) (other->m_flags >> 13) == 1 || other->m_unk0x48 == NULL || body == ownBody) {
 			continue;
 		}
-		if (body->GetTransformDispatch()->m_parent(body, NULL) == ownBody) {
+		if (DecompThiscall(&body->GetTransformDispatch()->m_parent, body) == ownBody) {
 			continue;
 		}
-		LegoFloat distance = AIRouteDistanceSquared(body->GetTransformDispatch()->m_position(body, NULL), &position);
+		LegoFloat distance = AIRouteDistanceSquared(DecompThiscall(&body->GetTransformDispatch()->m_position, body), &position);
 		if (distance <= p_object->m_neighbourRangeSquared) {
 			neighbour->m_body = body;
 			neighbour->m_distance = (LegoFloat) sqrt(distance);
@@ -1081,7 +1081,7 @@ void __fastcall GatherAIObjectNeighbours(AIObject* p_object, void*)
 		}
 	}
 
-	const Matrix3* rotation = own->GetTransformDispatch()->m_rotation(own, NULL);
+	const Matrix3* rotation = DecompThiscall(&own->GetTransformDispatch()->m_rotation, own);
 	Vector3 forward;
 	forward.m_x = rotation->m_values[0][2];
 	forward.m_y = rotation->m_values[1][2];
@@ -1097,7 +1097,7 @@ void __fastcall GatherAIObjectNeighbours(AIObject* p_object, void*)
 	neighbour = p_object->m_neighbours;
 	LegoS32 count;
 	for (count = p_object->m_neighbourCount; count > 0; count--, neighbour++) {
-		const Vector3* other = neighbour->m_body->GetTransformDispatch()->m_position(neighbour->m_body, NULL);
+		const Vector3* other = DecompThiscall(&neighbour->m_body->GetTransformDispatch()->m_position, neighbour->m_body);
 		LegoFloat x = other->m_x - position.m_x;
 		LegoFloat y = other->m_y - position.m_y;
 		LegoFloat z = other->m_z - position.m_z;
@@ -1127,7 +1127,7 @@ LegoFloat AIObject::GetAIObjectPathOffset(const Vector3* p_point, LegoFloat p_ra
 	LegoFloat radius = mobile->m_unk0x50 * 0.5f + p_radius * 0.5f;
 	Vector3 offset = *p_point;
 	PhysicalLifecycleState* body = GetAIObjectMobileBody(this);
-	const Vector3* position = body->GetTransformDispatch()->m_position(body, NULL);
+	const Vector3* position = DecompThiscall(&body->GetTransformDispatch()->m_position, body);
 	offset.m_x -= position->m_x;
 	offset.m_y -= position->m_y;
 	offset.m_z -= position->m_z;

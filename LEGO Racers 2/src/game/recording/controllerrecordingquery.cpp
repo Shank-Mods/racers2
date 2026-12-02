@@ -95,7 +95,7 @@ void InputControllerManager::GetInputRequestElapsedTime(LegoU32* p_seconds, Lego
 	SystemClock* clock = GetSystemClock();
 	LegoU32* seconds = &m_unk0x98[7];
 	LegoU32* microseconds = &m_unk0x98[8];
-	clock->m_vtable->m_queryTime(clock, NULL, (LegoS32*) seconds, (LegoS32*) microseconds);
+	DecompThiscallVoid(&clock->m_vtable->m_queryTime, clock, (LegoS32*) seconds, (LegoS32*) microseconds);
 
 	*microseconds -= m_unk0x98[2];
 	while ((LegoS32) *microseconds < 0) {

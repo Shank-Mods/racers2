@@ -107,7 +107,7 @@ LegoBool32 DisplayRenderer::Initialize()
 		g_displayConfiguration->m_unk0x38 = 0;
 	}
 
-	strcpy(g_windowTitle, application->m_vtable->m_title(application, NULL));
+	strcpy(g_windowTitle, DecompThiscall(&application->m_vtable->m_title, application));
 	if (FUN_004b4a60("/width")) {
 		requestedWidth = FUN_004b4b30("/width");
 	}
@@ -135,7 +135,7 @@ LegoBool32 DisplayRenderer::Initialize()
 	g_displayConfiguration->m_heightToWidthRatio = (LegoFloat) requestedHeight / requestedWidth;
 	g_displayConfiguration->m_unk0x38 = m_requestedAdapterIndex;
 	if (FUN_004b4a60("/options")) {
-		application->m_vtable->m_settingsDialog(application, NULL);
+		DecompThiscallVoid(&application->m_vtable->m_settingsDialog, application);
 	}
 	m_vertexBufferUsage = g_displayConfiguration->m_writeOnlyVBs == 1 ? 8 : 0;
 
@@ -331,21 +331,21 @@ LegoBool32 DisplayRenderer::Initialize()
 		return FALSE;
 	}
 
-	LegoS32 renderTarget = m_vtable->m_addViewport(this, NULL, 0, 0, m_modeWidth, m_modeHeight);
+	LegoS32 renderTarget = DecompThiscall(&m_vtable->m_addViewport, this, 0, 0, m_modeWidth, m_modeHeight);
 	m_clearRenderTarget = renderTarget;
 	if (renderTarget == -1) {
 		return FALSE;
 	}
-	m_vtable->m_setRenderTarget(this, NULL, renderTarget);
+	DecompThiscallVoid(&m_vtable->m_setRenderTarget, this, renderTarget);
 	InitializeDefaultRenderStates();
-	m_vtable->m_setMaterialColor(this, NULL, 0);
+	DecompThiscallVoid(&m_vtable->m_setMaterialColor, this, 0);
 	m_textureStageManager.Initialize();
 	InitializeDefaultRenderStates();
 	m_device->SetRenderState((D3DRENDERSTATETYPE) 0x1f, 1);
 	m_device->SetRenderState((D3DRENDERSTATETYPE) 0x1f, 0);
 	for (LegoS32 i = 0; i < 4; ++i) {
-		m_vtable->m_clearBuffers(this, NULL, 7);
-		m_vtable->m_present(this, NULL);
+		DecompThiscall(&m_vtable->m_clearBuffers, this, 7);
+		DecompThiscall(&m_vtable->m_present, this);
 	}
 
 	LegoU32 textureId = CreateTextureResource("", 0, -1, 0, 1);
@@ -365,7 +365,7 @@ LegoBool32 DisplayRenderer::Initialize()
 		whitePixels[pixelIndex] = 0xffffffff;
 	}
 	bitmapImage->m_pixels = (LegoU8*) whitePixels;
-	RendererTextureRecord* textureRecord = m_vtable->m_getTextureRecord(this, NULL, (LegoS32) textureId);
+	RendererTextureRecord* textureRecord = DecompThiscall(&m_vtable->m_getTextureRecord, this, (LegoS32) textureId);
 	typedef void(__fastcall * ApplyTextureDescription)(RendererTextureRecord*, void*, const BitmapImage*);
 	void** textureRecordTable = (void**) textureRecord->m_vtable;
 	ApplyTextureDescription applyTextureDescription =
@@ -388,7 +388,7 @@ LegoBool32 DisplayRenderer::Initialize()
 	SetVertexBufferPolicy setVertexBufferPolicy = (SetVertexBufferPolicy) vertexTable[0x1c / sizeof(void*)];
 	setVertexBufferPolicy(m_quadVertexBuffer, NULL, 1);
 
-	m_quadIndexBuffer = m_vtable->m_createIndexBuffer(this, NULL, 0, 18000);
+	m_quadIndexBuffer = DecompThiscall(&m_vtable->m_createIndexBuffer, this, 0, 18000);
 	if (m_quadIndexBuffer->Lock(0, 18000, 1) == TRUE) {
 		LegoU16* indices = (LegoU16*) m_quadIndexBuffer->m_data;
 		// Written like retail (each index from quadIndex * 4). The earlier form,
@@ -406,7 +406,7 @@ LegoBool32 DisplayRenderer::Initialize()
 		m_quadIndexBuffer->Unlock(1, 1);
 	}
 
-	m_streamIndexBuffer = m_vtable->m_createIndexBuffer(this, NULL, 0, 0xc00);
+	m_streamIndexBuffer = DecompThiscall(&m_vtable->m_createIndexBuffer, this, 0, 0xc00);
 	if (m_streamIndexBuffer->Lock(0, 0xc00, 1) == TRUE) {
 		LegoU16* indices = (LegoU16*) m_streamIndexBuffer->m_data;
 		for (LegoS32 quadIndex = 0; quadIndex < 0x200; ++quadIndex) {

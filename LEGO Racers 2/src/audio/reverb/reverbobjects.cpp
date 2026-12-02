@@ -319,7 +319,7 @@ void __fastcall InitializeReverbSettingsObject(GameObject* p_object, void*)
 	((ReverbManager*) g_gameController.m_reverbManager)->ResetCameraVolume(0, 1);
 }
 
-// STUB: LEGORACERS2 0x0043dda0
+// FUNCTION: LEGORACERS2 0x0043dda0
 void __fastcall RemoveReverbSettingsObject(GameObject* p_object, void*)
 {
 	p_object->Remove();
@@ -328,5 +328,5 @@ void __fastcall RemoveReverbSettingsObject(GameObject* p_object, void*)
 		manager->m_currentState = g_reverbDefaultState;
 	}
 	AudioService* audio = GetAudioService(TRUE);
-	audio->m_vtable->m_setParameters(audio, NULL, 0.0f, 0.0f);
+	DecompThiscallVoid(&audio->m_vtable->m_setParameters, audio, 0.0f, 0.0f);
 }

@@ -25,7 +25,7 @@ void MenuManager::GetSecondaryPanelRectangle(LegoFloat* p_topLeft, LegoFloat* p_
 	p_bottomRight[1] = m_secondaryBottomRight[1];
 }
 
-// STUB: LEGORACERS2 0x004236a0
+// FUNCTION: LEGORACERS2 0x004236a0
 void MenuManager::SetPanelClipRectangle(const LegoFloat* p_topLeft, const LegoFloat* p_bottomRight)
 {
 	LegoU32 i;
@@ -36,7 +36,7 @@ void MenuManager::SetPanelClipRectangle(const LegoFloat* p_topLeft, const LegoFl
 		MenuWidgetBase* widget = m_widgets[i];
 		if (widget != NULL && widget->m_state != 0 && widget->m_unk0x24 == 0 && widget->m_unk0x1c == 0 &&
 			widget->m_unk0x20 == 0) {
-			widget->m_vtable->m_setClipRectangle(widget, NULL, p_topLeft, p_bottomRight);
+			DecompThiscallVoid(&widget->m_vtable->m_setClipRectangle, widget, p_topLeft, p_bottomRight);
 		}
 	}
 }

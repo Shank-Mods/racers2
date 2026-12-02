@@ -199,11 +199,11 @@ LegoU32 MenuVolumeSlider::HandleInput(LegoU32* p_result, const LegoU32* p_input)
 				LegoU32 m_bits;
 			} value;
 			value.m_float = m_value;
-			audio->m_vtable->m_setMixerVolume(audio, NULL, m_value, value.m_bits);
+			DecompThiscallVoid(&audio->m_vtable->m_setMixerVolume, audio, m_value, value.m_bits);
 		}
 		if ((m_audioTargets & 2) != 0) {
 			audio = GetAudioService(TRUE);
-			audio->m_vtable->m_setVolumes(audio, NULL, m_value, m_value);
+			DecompThiscallVoid(&audio->m_vtable->m_setVolumes, audio, m_value, m_value);
 		}
 		*p_result = 3;
 	}

@@ -170,7 +170,7 @@ TerrainOcclusion::TerrainOcclusion(const LegoChar* p_path, Terrain* p_terrain, L
 	m_tileVertices = NULL;
 	m_quadVertices = NULL;
 	Application* application = GetApplication();
-	if (application->m_vtable->m_developmentMode(application, NULL) == 0) {
+	if (DecompThiscall(&application->m_vtable->m_developmentMode, application) == 0) {
 		g_unk0x0067bafc = this;
 	}
 	m_raise = 10.0f;

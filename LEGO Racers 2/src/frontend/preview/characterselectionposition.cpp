@@ -142,7 +142,7 @@ static LegoU32 __cdecl GetSeatPositionVertexCount(void* p_primitive)
 	RendererTextureRecord* record = renderer->m_getTextureRecord(g_displayRenderer, NULL, texture);
 	if (ContainsSeatPositionTag("SEAT_POS", record->m_resourcePath)) {
 		RendererVertexBuffer* vertices = SelectionField<RendererVertexBuffer*>(p_primitive, 0x0c);
-		return ((const RendererVertexBufferDispatch*) vertices->m_vtable)->m_getCount(vertices, NULL);
+		return DecompThiscall(&((const RendererVertexBufferDispatch*) vertices->m_vtable)->m_getCount, vertices);
 	}
 	return 0;
 }

@@ -1279,7 +1279,7 @@ void RaceManager::EndRace(LegoU32 p_destroyTrack)
 	m_checkPoints->Restart();
 	DecompThiscallFunctionVoid(&ResetStartOfRace, m_startOfRace);
 	if (g_gameControllerSession->m_unk0x00 == 2) {
-		g_controllerRecordingService->m_vtable->m_clearOrSetMode(g_controllerRecordingService, NULL, 0);
+		DecompThiscallVoid(&g_controllerRecordingService->m_vtable->m_clearOrSetMode, g_controllerRecordingService, 0);
 	}
 	LegoS32 index;
 	for (index = 0; index < GetRaceRacerCount(); index++) {
@@ -1298,14 +1298,14 @@ void RaceManager::EndRace(LegoU32 p_destroyTrack)
 }
 
 // PS2 RaceManager::RestartRace. p_replay replays the recorded controls.
-// STUB: LEGORACERS2 0x0040e830
+// FUNCTION: LEGORACERS2 0x0040e830
 void __fastcall RestartSecondaryRace(void* p_race, void*, LegoU32 p_replay)
 {
 	RaceManager* race = (RaceManager*) p_race;
 	race->m_replay = p_replay;
 	race->EndRace(0);
 	AudioService* audio = GetAudioService(TRUE);
-	audio->m_vtable->m_unk0x50(audio, NULL, 2);
+	DecompThiscallVoid(&audio->m_vtable->m_unk0x50, audio, 2);
 	race->m_state = ((StorySession*) g_gameController.m_unk0x8c)->IsCreditsDue() ? 12 : 0;
 }
 
@@ -1799,16 +1799,16 @@ void StartLightsManager::LoadSounds()
 }
 
 // Releases the two countdown sounds.
-// STUB: LEGORACERS2 0x0040fb70
+// FUNCTION: LEGORACERS2 0x0040fb70
 void StartLightsManager::FreeSounds()
 {
 	AudioService* audio = GetAudioService(TRUE);
 	if (m_goSound != NULL) {
-		audio->m_vtable->m_releaseSource(audio, NULL, m_goSound);
+		DecompThiscallVoid(&audio->m_vtable->m_releaseSource, audio, m_goSound);
 		m_goSound = NULL;
 	}
 	if (m_countSound != NULL) {
-		audio->m_vtable->m_releaseSource(audio, NULL, m_countSound);
+		DecompThiscallVoid(&audio->m_vtable->m_releaseSource, audio, m_countSound);
 		m_countSound = NULL;
 	}
 }
@@ -1974,7 +1974,7 @@ LegoU32 __fastcall UpdateStartLightsManager(GameObject* p_object, void*, LegoU32
 
 // Switches the three lights off, frees the countdown particles and clears
 // both sounds' flag (retail does not check the sounds for NULL).
-// STUB: LEGORACERS2 0x00410040
+// FUNCTION: LEGORACERS2 0x00410040
 void StartLightsManager::Reset()
 {
 	m_currentLight = -1;
@@ -1982,8 +1982,8 @@ void StartLightsManager::Reset()
 	SetLight(1, 0);
 	SetLight(2, 0);
 	DecompThiscallVoid(&m_listenerVtable->m_freeParticles, &m_listenerVtable);
-	m_countSound->m_vtable->m_clearSourceFlag(m_countSound, NULL);
-	m_goSound->m_vtable->m_clearSourceFlag(m_goSound, NULL);
+	DecompThiscallVoid(&m_countSound->m_vtable->m_clearSourceFlag, m_countSound);
+	DecompThiscallVoid(&m_goSound->m_vtable->m_clearSourceFlag, m_goSound);
 }
 
 // Colours light p_index: 0 off (dim grey flare), 2 green, otherwise red. A

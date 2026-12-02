@@ -457,7 +457,7 @@ static void LoadLegoBergRacerSounds(LegoBergRacer* p_racer)
 static void ReleaseLegoBergRacerSounds(LegoBergRacer* p_racer)
 {
 	AudioService* audio = GetAudioService(1);
-	audio->m_vtable->m_releaseSource(audio, NULL, WalkerField<AudioSourceRecord*>(p_racer->m_body, 0x30c));
+	DecompThiscallVoid(&audio->m_vtable->m_releaseSource, audio, WalkerField<AudioSourceRecord*>(p_racer->m_body, 0x30c));
 }
 
 // Slot +0x80: weapon hits do nothing to the Berg. Retail's slot is the shared

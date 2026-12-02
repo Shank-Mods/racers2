@@ -295,14 +295,14 @@ GameObject::GameObject(GameObjectType p_type, GameObjectTemplate* p_template, vo
 	GetGameManager()->RegisterObject(this);
 }
 
-// STUB: LEGORACERS2 0x004a2ed0
+// FUNCTION: LEGORACERS2 0x004a2ed0
 GameObject::~GameObject()
 {
 	m_vtable = &g_gameObjectBaseDispatch;
 	if (GetMemoryHeap()->m_unk0x0c == 0) {
 		AudioService* service = GetAudioService(FALSE);
 		if (service != NULL) {
-			service->m_vtable->m_removeSource(service, NULL, (LegoU32) this);
+			DecompThiscallVoid(&service->m_vtable->m_removeSource, service, (LegoU32) this);
 		}
 	}
 
@@ -376,14 +376,14 @@ void GameObject::ApplyChildTransform(const LegoFloat* p_position, const LegoFloa
 void GameObject::SetParent(GameObject* p_parent, LegoU32 p_flag)
 {
 	GameLifecycleComponent* lifecycle = m_lifecycle0x54;
-	if (lifecycle != NULL && lifecycle->m_vtable->m_isActive(lifecycle, NULL, 0) != FALSE) {
+	if (lifecycle != NULL && DecompThiscall(&lifecycle->m_vtable->m_isActive, lifecycle, 0) != FALSE) {
 		if (p_parent->m_lifecycle0x54 != NULL) {
 			lifecycle->SetLifecycleParent(p_parent->m_lifecycle0x54, p_flag);
 		}
 	}
 	m_parent = p_parent;
 	if (p_flag == 0) {
-		m_vtable->m_action0x08(this, NULL);
+		DecompThiscallVoid(&m_vtable->m_action0x08, this);
 	}
 }
 
@@ -493,14 +493,14 @@ void GameLifecycleComponent::SetLifecycleParent(GameLifecycleComponent* p_parent
 	}
 
 	const LifecycleTransformDispatch* lifecycleDispatch = (const LifecycleTransformDispatch*) m_vtable;
-	const Vector3* position = lifecycleDispatch->m_position((PhysicalLifecycleState*) this, NULL);
+	const Vector3* position = DecompThiscall(&lifecycleDispatch->m_position, (PhysicalLifecycleState*) this);
 	lifecycle->m_parentOffset = *position;
 
-	const Quaternion* orientation = lifecycleDispatch->m_orientation((PhysicalLifecycleState*) this, NULL);
+	const Quaternion* orientation = DecompThiscall(&lifecycleDispatch->m_orientation, (PhysicalLifecycleState*) this);
 	lifecycle->m_parentOrientation = *orientation;
 
 	const LifecycleTransformDispatch* parentDispatch = (const LifecycleTransformDispatch*) p_parent->m_vtable;
-	LegoU32 parentValue = parentDispatch->m_value0x04((PhysicalLifecycleState*) p_parent, NULL);
+	LegoU32 parentValue = DecompThiscall(&parentDispatch->m_value0x04, (PhysicalLifecycleState*) p_parent);
 	lifecycle->m_savedParentValue = lifecycle->m_parentValue;
 	lifecycle->m_parent = (PhysicalLifecycleState*) p_parent;
 	lifecycle->m_parentValue = parentValue;
@@ -551,7 +551,7 @@ LegoBool32 GameObject::IsVisible()
 
 	GameObjectShadowState* shadowState = (GameObjectShadowState*) g_unk0x0067bafc;
 	if (shadowState != NULL) {
-		m_vtable->m_action0x4c(this, NULL, (LegoU32) shadowState);
+		DecompThiscallVoid(&m_vtable->m_action0x4c, this, (LegoU32) shadowState);
 		if ((LegoS8) m_unk0x4c >= 0) {
 			LegoU8* map = shadowState->m_objectMaps[(LegoS8) m_unk0x4c].m_bytes;
 			LegoU8 state = map[(LegoS16) m_unk0x4e];

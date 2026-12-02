@@ -151,11 +151,11 @@ void MenuCarPreviewSelector::Initialize(
 	}
 	ConfigureViewport(m_position, m_size);
 	if (m_disabled == 0) {
-		m_vtable->m_updateBounds(this, NULL);
+		DecompThiscallVoid(&m_vtable->m_updateBounds, this);
 		LegoFloat center[2] = {(m_bounds[0] + m_bounds[2]) * 0.5f, (m_bounds[1] + m_bounds[3]) * 0.5f};
 		CreateChildSprites(center, center[0] - m_bounds[0], -1, 1.0f);
 	}
-	m_vtable->m_updateBounds(this, NULL);
+	DecompThiscallVoid(&m_vtable->m_updateBounds, this);
 }
 
 // FUNCTION: LEGORACERS2 0x0042b900

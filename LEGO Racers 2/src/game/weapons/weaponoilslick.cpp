@@ -155,7 +155,7 @@ LegoU32 WeaponOilslick::PlaceOilslick()
 {
 	LegoRacer* owner = m_owner;
 	const LegoRacerDispatch* racerDispatch = (const LegoRacerDispatch*) owner->m_vtable;
-	Vector3 position = *racerDispatch->m_position(owner, NULL);
+	Vector3 position = *DecompThiscall(&racerDispatch->m_position, owner);
 	if (owner->m_type != 1 && owner->m_type != 5) {
 		return 0;
 	}

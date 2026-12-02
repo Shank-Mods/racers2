@@ -92,7 +92,7 @@ IDirectSoundBuffer* __fastcall CreateThreeDimensionalSourceBuffer(
 	return CreateOutputBuffer(p_provider, p_audioFile, 0x000400b0, &DS3DALG_NO_VIRTUALIZATION);
 }
 
-// STUB: LEGORACERS2 0x004efd60
+// FUNCTION: LEGORACERS2 0x004efd60
 void __fastcall ReleaseThreeDimensionalSourceBuffer(
 	AudioBackendStateView* p_provider,
 	void*,
@@ -100,7 +100,7 @@ void __fastcall ReleaseThreeDimensionalSourceBuffer(
 )
 {
 	if (p_source->m_playbackBuffer != NULL) {
-		p_provider->m_vtable->m_stopPlayback(p_provider, NULL, p_source->m_playbackBuffer);
+		DecompThiscall(&p_provider->m_vtable->m_stopPlayback, p_provider, p_source->m_playbackBuffer);
 		if (p_source->m_unk0xc8 != 0) {
 			((IUnknown*) p_source->m_unk0xc8)->Release();
 			p_source->m_unk0xc8 = 0;

@@ -213,13 +213,13 @@ void ControllerSceneObject::Destruct()
 	GameObject::~GameObject();
 }
 
-// STUB: LEGORACERS2 0x0047e360
+// FUNCTION: LEGORACERS2 0x0047e360
 GameObject* __cdecl GetControllerSceneObject()
 {
 	if (g_controllerSceneObject == NULL) {
 		void* memory = AllocateHeapMemory(sizeof(ControllerSceneObject));
 		g_controllerSceneObject = memory != NULL ? new (memory) ControllerSceneObject() : NULL;
-		g_controllerSceneObject->m_vtable->m_initialize(g_controllerSceneObject, NULL);
+		DecompThiscallVoid(&g_controllerSceneObject->m_vtable->m_initialize, g_controllerSceneObject);
 	}
 	return g_controllerSceneObject;
 }
@@ -229,10 +229,10 @@ void __cdecl ResetControllerInputState()
 {
 	ControllerSceneObject* object = g_controllerSceneObject;
 	if (object != NULL) {
-		object->m_vtable->m_remove(object, NULL);
+		DecompThiscallVoid(&object->m_vtable->m_remove, object);
 		object = g_controllerSceneObject;
 		if (object != NULL) {
-			object->m_vtable->m_destroy(object, NULL, 1);
+			DecompThiscall(&object->m_vtable->m_destroy, object, 1);
 		}
 	}
 	g_controllerSceneObject = NULL;
@@ -300,7 +300,7 @@ void __fastcall InitializeControllerSceneObject(GameObject* p_object, void*)
 	object->GameObject::Initialize();
 }
 
-// STUB: LEGORACERS2 0x0047e620
+// FUNCTION: LEGORACERS2 0x0047e620
 void __fastcall RemoveControllerSceneObject(GameObject* p_object, void*)
 {
 	ControllerSceneObject* object = (ControllerSceneObject*) p_object;
@@ -309,7 +309,7 @@ void __fastcall RemoveControllerSceneObject(GameObject* p_object, void*)
 		((GlobalOverlaySprite*) object->m_unk0x6c[i])->Release();
 	}
 	AudioService* audio = GetAudioService(TRUE);
-	audio->m_vtable->m_removeSource(audio, NULL, (LegoU32) object);
+	DecompThiscallVoid(&audio->m_vtable->m_removeSource, audio, (LegoU32) object);
 	g_displayRenderer->ReleaseTextureResourceReference(object->m_texture, 1);
 	g_foyerSceneCirclePool.FreeRecord(object->m_secondaryObject);
 }

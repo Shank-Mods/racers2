@@ -592,14 +592,14 @@ void __fastcall InitializeTerrain(GameObject* p_object, void*)
 		p_terrain->m_inverseSpanX = 1.0f / ((LegoFloat) (p_terrain->m_tileColumnSpan - 1) * p_terrain->m_scale.m_x);
 		p_terrain->m_inverseSpanZ = 1.0f / ((LegoFloat) (p_terrain->m_tileRowSpan - 1) * p_terrain->m_scale.m_z);
 		p_terrain->m_rotationMatrix.FUN_004a5040(
-			p_terrain->LifecycleDispatch()->m_rotation(p_terrain->Lifecycle(), NULL)
+			DecompThiscall(&p_terrain->LifecycleDispatch()->m_rotation, p_terrain->Lifecycle())
 		);
 		p_terrain->m_halfExtent.m_y = 0.0f;
 		p_terrain->m_halfExtent.m_x = (LegoFloat) (p_terrain->m_tileColumnSpan - 1) * p_terrain->m_tileColumns *
 									  p_terrain->m_scale.m_x * 0.5f;
 		p_terrain->m_halfExtent.m_z = (LegoFloat) (p_terrain->m_tileRowSpan - 1) * p_terrain->m_tileRows *
 									  p_terrain->m_scale.m_z * 0.5f;
-		const Quaternion* orientation = p_terrain->LifecycleDispatch()->m_orientation(p_terrain->Lifecycle(), NULL);
+		const Quaternion* orientation = DecompThiscall(&p_terrain->LifecycleDispatch()->m_orientation, p_terrain->Lifecycle());
 		LegoBool32 identity = orientation->m_w == 1.0f && AbsoluteFloat(-orientation->m_x) <= 0.0001f &&
 							  AbsoluteFloat(-orientation->m_y) <= 0.0001f && AbsoluteFloat(-orientation->m_z) <= 0.0001f;
 		p_terrain->m_rotated = identity == FALSE;
@@ -607,7 +607,7 @@ void __fastcall InitializeTerrain(GameObject* p_object, void*)
 			p_terrain->m_offset = p_terrain->m_halfExtent;
 		}
 		else {
-			p_terrain->m_offset = *p_terrain->LifecycleDispatch()->m_position(p_terrain->Lifecycle(), NULL);
+			p_terrain->m_offset = *DecompThiscall(&p_terrain->LifecycleDispatch()->m_position, p_terrain->Lifecycle());
 			p_terrain->m_offset.Subtract(&p_terrain->m_halfExtent);
 		}
 		g_displayRenderer->RegisterRendererTerrain(p_terrain);

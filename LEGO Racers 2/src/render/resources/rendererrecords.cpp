@@ -96,7 +96,7 @@ RendererTextureRecord* DisplayRenderer::FindOrCreateTextureRecord(
 			record->SetResourcePath(p_path, (LegoU16) p_kind, (LegoU8) p_resourceMode);
 			record->m_resourceId = (LegoS16) i;
 
-			if (p_load == FALSE || ((RendererTextureRecordDispatch*) record->m_vtable)->m_load(record, NULL) != FALSE) {
+			if (p_load == FALSE || DecompThiscall(&((RendererTextureRecordDispatch*) record->m_vtable)->m_load, record) != FALSE) {
 				m_textureHash[pathHash] = record;
 				return record;
 			}

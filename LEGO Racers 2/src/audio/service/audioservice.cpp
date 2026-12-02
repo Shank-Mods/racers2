@@ -129,7 +129,7 @@ void AudioService::Initialize()
 	m_unk0x24870 = 0;
 	m_shutdown = 0;
 	m_initializationFailed = 0;
-	m_vtable->m_setParameters(this, NULL, 0.0f, 0.0f);
+	DecompThiscallVoid(&m_vtable->m_setParameters, this, 0.0f, 0.0f);
 	m_elapsedTime = this->GetAudioFrameDuration();
 	GetMemoryHeap()->m_useCRT = TRUE;
 
@@ -143,7 +143,7 @@ void AudioService::Initialize()
 		if (g_audioBackend->m_initializationStatus == 0) {
 			m_initializationFailed = 1;
 			if (g_audioBackend != NULL) {
-				((const AudioBackendStateDispatch*) g_audioBackend->m_vtable)->m_destroy(g_audioBackend, NULL, 1);
+				DecompThiscall(&((const AudioBackendStateDispatch*) g_audioBackend->m_vtable)->m_destroy, g_audioBackend, 1);
 				g_audioBackend = NULL;
 			}
 		}
@@ -154,7 +154,7 @@ void AudioService::Initialize()
 							 ? (AudioBackendStateView*) ConstructStereoAudioProvider(providerStorage, g_audioWindow)
 							 : NULL;
 		if (g_audioBackend->m_initializationStatus == 0) {
-			m_vtable->m_setQuality(this, NULL, 0);
+			DecompThiscallVoid(&m_vtable->m_setQuality, this, 0);
 		}
 		break;
 	case 2:
@@ -164,13 +164,13 @@ void AudioService::Initialize()
 				? (AudioBackendStateView*) ConstructThreeDimensionalAudioProvider(providerStorage, g_audioWindow)
 				: NULL;
 		if (g_audioBackend->m_initializationStatus == 0) {
-			m_vtable->m_setQuality(this, NULL, 1);
+			DecompThiscallVoid(&m_vtable->m_setQuality, this, 1);
 		}
 		break;
 	case 3:
 		m_initializationFailed = 1;
 		if (g_audioBackend != NULL) {
-			((const AudioBackendStateDispatch*) g_audioBackend->m_vtable)->m_destroy(g_audioBackend, NULL, 1);
+			DecompThiscall(&((const AudioBackendStateDispatch*) g_audioBackend->m_vtable)->m_destroy, g_audioBackend, 1);
 			g_audioBackend = NULL;
 		}
 		break;
@@ -180,7 +180,7 @@ void AudioService::Initialize()
 							 ? (AudioBackendStateView*) ConstructStereoAudioProvider(providerStorage, g_audioWindow)
 							 : NULL;
 		if (g_audioBackend->m_initializationStatus == 0) {
-			m_vtable->m_setQuality(this, NULL, 0);
+			DecompThiscallVoid(&m_vtable->m_setQuality, this, 0);
 		}
 		break;
 	}
@@ -189,10 +189,10 @@ void AudioService::Initialize()
 	this->InitializeAudioSources();
 	this->InitializeAudioChannels();
 	this->InitializeAudioDevices();
-	m_vtable->m_setVolumes(this, NULL, 1.0f, 1.0f);
-	m_vtable->m_setParameters(this, NULL, 0.0f, 0.0f);
+	DecompThiscallVoid(&m_vtable->m_setVolumes, this, 1.0f, 1.0f);
+	DecompThiscallVoid(&m_vtable->m_setParameters, this, 0.0f, 0.0f);
 	m_currentTrack = -1;
-	m_vtable->m_setMusicEnabled(this, NULL, 0);
+	DecompThiscallVoid(&m_vtable->m_setMusicEnabled, this, 0);
 }
 
 // FUNCTION: LEGORACERS2 0x004af6c0
@@ -201,7 +201,7 @@ void AudioService::GetQualityMode(LegoU32* p_mode)
 	*p_mode = m_qualityMode;
 }
 
-// STUB: LEGORACERS2 0x004af6d0
+// FUNCTION: LEGORACERS2 0x004af6d0
 void AudioService::SetQualityMode(LegoU32 p_mode)
 {
 	if (m_qualityMode == p_mode) {
@@ -210,9 +210,9 @@ void AudioService::SetQualityMode(LegoU32 p_mode)
 
 	m_qualityMode = p_mode;
 	if (m_initializationFailed == 0 && g_audioBackend->m_initializationStatus != 0) {
-		m_vtable->m_shutdown(this, NULL);
+		DecompThiscallVoid(&m_vtable->m_shutdown, this);
 	}
-	m_vtable->m_restart(this, NULL);
+	DecompThiscallVoid(&m_vtable->m_restart, this);
 }
 
 // STUB: LEGORACERS2 0x004af710

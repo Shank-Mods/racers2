@@ -7,7 +7,7 @@ void __fastcall ApplySavedAudioLevels(void*, void*)
 {
 	AudioService* audio = GetAudioService(TRUE);
 	GameControllerSettings* settings = GetGameControllerSettings();
-	audio->m_vtable->m_setVolumes(audio, NULL, settings->m_effectGain, settings->m_effectGain);
+	DecompThiscallVoid(&audio->m_vtable->m_setVolumes, audio, settings->m_effectGain, settings->m_effectGain);
 
 	audio = GetAudioService(TRUE);
 	LegoFloat musicGain = settings->m_musicGain;
@@ -16,7 +16,7 @@ void __fastcall ApplySavedAudioLevels(void*, void*)
 		LegoU32 m_word;
 	} gain;
 	gain.m_float = musicGain;
-	audio->m_vtable->m_setMixerVolume(audio, NULL, musicGain, gain.m_word);
+	DecompThiscallVoid(&audio->m_vtable->m_setMixerVolume, audio, musicGain, gain.m_word);
 }
 
 // STUB: LEGORACERS2 0x00427970
@@ -29,5 +29,5 @@ void __fastcall ApplySavedAudioQuality(void*, void*)
 	}
 
 	AudioService* audio = GetAudioService(TRUE);
-	audio->m_vtable->m_setQuality(audio, NULL, quality);
+	DecompThiscallVoid(&audio->m_vtable->m_setQuality, audio, quality);
 }

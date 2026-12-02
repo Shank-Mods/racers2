@@ -141,7 +141,7 @@ ModelResource* __cdecl LoadModelResource(
 	if (regenerateCollision != FALSE) {
 		PrintDiagnostic("Regenerate Collision for Model %s.", p_path);
 		Application* application = GetApplication();
-		application->m_vtable->m_action0x8c(application, NULL, (LegoU32) p_path, (LegoU32) model);
+		DecompThiscallVoid(&application->m_vtable->m_action0x8c, application, (LegoU32) p_path, (LegoU32) model);
 	}
 	if (p_uncached == 0) {
 		g_modelResourceCache.Insert(model, p_path);

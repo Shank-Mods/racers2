@@ -141,8 +141,8 @@ void SeparateContactBodies(
 	LegoFloat firstWeight;
 	LegoFloat secondWeight;
 	ComputeContactSeparationWeights(p_first->m_mass, p_second->m_mass, &firstWeight, &secondWeight);
-	Vector3 first = *p_first->GetTransformDispatch()->m_position(p_first, NULL);
-	Vector3 second = *p_second->GetTransformDispatch()->m_position(p_second, NULL);
+	Vector3 first = *DecompThiscall(&p_first->GetTransformDispatch()->m_position, p_first);
+	Vector3 second = *DecompThiscall(&p_second->GetTransformDispatch()->m_position, p_second);
 	LegoFloat distance = firstWeight * p_contact->m_penetration * 0.5f;
 	first.m_x = distance * p_contact->m_separationAxis.m_x + first.m_x;
 	first.m_y = distance * p_contact->m_separationAxis.m_y + first.m_y;
@@ -151,8 +151,8 @@ void SeparateContactBodies(
 	second.m_x = distance * p_contact->m_separationAxis.m_x + second.m_x;
 	second.m_y = distance * p_contact->m_separationAxis.m_y + second.m_y;
 	second.m_z = distance * p_contact->m_separationAxis.m_z + second.m_z;
-	p_first->GetTransformDispatch()->m_setPosition(p_first, NULL, &first);
-	p_second->GetTransformDispatch()->m_setPosition(p_second, NULL, &second);
+	DecompThiscallVoid(&p_first->GetTransformDispatch()->m_setPosition, p_first, &first);
+	DecompThiscallVoid(&p_second->GetTransformDispatch()->m_setPosition, p_second, &second);
 }
 
 // STUB: LEGORACERS2 0x004fc680
@@ -163,12 +163,12 @@ void SeparateContactFromStaticBody(PhysicalLifecycleState* p_body, const Collisi
 	}
 	LegoFloat speed = -DotContactVectors(p_contact->m_separationAxis, p_contact->m_relativeVelocity);
 	LegoFloat correction = ComputePenetrationCorrectionScale(speed);
-	Vector3 position = *p_body->GetTransformDispatch()->m_position(p_body, NULL);
+	Vector3 position = *DecompThiscall(&p_body->GetTransformDispatch()->m_position, p_body);
 	LegoFloat distance = correction * p_contact->m_penetration;
 	position.m_x = distance * p_contact->m_separationAxis.m_x + position.m_x;
 	position.m_y = distance * p_contact->m_separationAxis.m_y + position.m_y;
 	position.m_z = distance * p_contact->m_separationAxis.m_z + position.m_z;
-	p_body->GetTransformDispatch()->m_setPosition(p_body, NULL, &position);
+	DecompThiscallVoid(&p_body->GetTransformDispatch()->m_setPosition, p_body, &position);
 }
 
 // GLOBAL: LEGORACERS2 0x00537234

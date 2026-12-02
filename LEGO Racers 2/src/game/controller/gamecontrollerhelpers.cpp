@@ -129,16 +129,16 @@ void GameController::PrepareControllerSelection()
 {
 	const RendererMainDispatch* rendererDispatch = (const RendererMainDispatch*) g_displayRenderer->m_vtable;
 	LegoU32 selectionQuality = g_gameController.m_unk0x348;
-	rendererDispatch->m_setTextureQuality(g_displayRenderer, NULL, selectionQuality);
-	rendererDispatch->m_setDeviceResourceMode(g_displayRenderer, NULL, 0);
+	DecompThiscallVoid(&rendererDispatch->m_setTextureQuality, g_displayRenderer, selectionQuality);
+	DecompThiscall(&rendererDispatch->m_setDeviceResourceMode, g_displayRenderer, 0);
 
 	ControllerLoadingProgress* selectionProgress = (ControllerLoadingProgress*) g_gameController.m_unk0xd4;
 	selectionProgress->InitializeControllerSelectionProgress(0);
-	if (rendererDispatch->m_setDeviceResourceMode(g_displayRenderer, NULL, 2) == 0) {
+	if (DecompThiscall(&rendererDispatch->m_setDeviceResourceMode, g_displayRenderer, 2) == 0) {
 		RequestDeferredWindowDestruction();
 	}
 	selectionProgress->UpdateControllerSelectionProgress(1);
-	rendererDispatch->m_setDeviceResourceMode(g_displayRenderer, NULL, 1);
+	DecompThiscall(&rendererDispatch->m_setDeviceResourceMode, g_displayRenderer, 1);
 	LoadControllerSceneResources(0);
 	selectionProgress->SetControllerSelectionProgressValue(0.05f);
 	selectionProgress->UpdateControllerSelectionProgress(0);
@@ -196,9 +196,9 @@ void GameController::ResetControllerSelection()
 	g_inputControllerManager->GetControllerInputForOwner((LegoU32) this, controllerInput, 0, 1);
 
 	AudioService* audio = GetAudioService(TRUE);
-	audio->m_vtable->m_update(audio, NULL, 0xffffffff);
+	DecompThiscallVoid(&audio->m_vtable->m_update, audio, 0xffffffff);
 	audio = GetAudioService(TRUE);
-	audio->m_vtable->m_unk0x50(audio, NULL, 0);
+	DecompThiscallVoid(&audio->m_vtable->m_unk0x50, audio, 0);
 }
 
 struct GameControllerSceneChildrenView {
@@ -239,7 +239,7 @@ void GameController::PrepareFoyerControllerScene()
 								 ? NULL
 								 : (GameObject*) DecompThiscallFunction(&ConstructControllerHudManager, hudStorage, &hudTemplate->m_base);
 	m_unk0x88 = hudManager;
-	hudManager->m_vtable->m_initialize(hudManager, NULL);
+	DecompThiscallVoid(&hudManager->m_vtable->m_initialize, hudManager);
 	hudManager->m_flags |= 0x400000;
 
 	selectionProgress->SetControllerSelectionProgressValue(0.9f);
@@ -273,14 +273,14 @@ void GameController::PrepareFoyerControllerScene()
 	selectionProgress->FinalizeControllerSelectionProgress();
 
 	const RendererMainDispatch* rendererDispatch = (const RendererMainDispatch*) g_displayRenderer->m_vtable;
-	if (rendererDispatch->m_setDeviceResourceMode(g_displayRenderer, NULL, 2) == 0) {
+	if (DecompThiscall(&rendererDispatch->m_setDeviceResourceMode, g_displayRenderer, 2) == 0) {
 		RequestDeferredWindowDestruction();
 	}
 	UpdateControllerScene();
-	g_gameController.m_unk0x348 = g_displayRenderer->m_vtable->m_textureQuality(g_displayRenderer, NULL);
+	g_gameController.m_unk0x348 = DecompThiscall(&g_displayRenderer->m_vtable->m_textureQuality, g_displayRenderer);
 
 	AudioService* audio = GetAudioService(TRUE);
-	audio->m_vtable->m_unk0x38(audio, NULL);
+	DecompThiscallVoid(&audio->m_vtable->m_unk0x38, audio);
 	MemoryHeap* heap = GetMemoryHeap();
 	heap->WalkAddressRange();
 }
@@ -301,7 +301,7 @@ void GameController::PrepareSelectedGameModeScene()
 		GameObject* raceManager = (raceStorage == NULL) ? NULL : new (raceStorage) RaceManager(raceTemplate);
 		m_raceManager = raceManager;
 		raceManager->m_flags |= 0x400000;
-		raceManager->m_vtable->m_initialize(raceManager, NULL);
+		DecompThiscallVoid(&raceManager->m_vtable->m_initialize, raceManager);
 	}
 
 	ControllerLoadingProgress* selectionProgress = (ControllerLoadingProgress*) g_gameController.m_unk0xd4;
@@ -336,7 +336,7 @@ void GameController::PrepareSelectedGameModeScene()
 		(hudStorage == NULL) ? NULL
 							 : (GameObject*) DecompThiscallFunction(&ConstructControllerHudManager, hudStorage, &hudTemplateView->m_base);
 	m_unk0x88 = hudManager;
-	hudManager->m_vtable->m_initialize(hudManager, NULL);
+	DecompThiscallVoid(&hudManager->m_vtable->m_initialize, hudManager);
 	hudManager->m_flags |= 0x400000;
 	selectionProgress->SetControllerSelectionProgressValue(0.9f);
 	selectionProgress->UpdateControllerSelectionProgress(0);
@@ -419,16 +419,16 @@ void GameController::PrepareSelectedGameModeScene()
 	selectionProgress->UpdateControllerSelectionProgress(0);
 	selectionProgress->FinalizeControllerSelectionProgress();
 	const RendererMainDispatch* rendererDispatch = (const RendererMainDispatch*) g_displayRenderer->m_vtable;
-	if (rendererDispatch->m_setDeviceResourceMode(g_displayRenderer, NULL, 2) == 0) {
+	if (DecompThiscall(&rendererDispatch->m_setDeviceResourceMode, g_displayRenderer, 2) == 0) {
 		RequestDeferredWindowDestruction();
 	}
 	this->UpdateControllerScene();
-	g_gameController.m_unk0x348 = g_displayRenderer->m_vtable->m_textureQuality(g_displayRenderer, NULL);
+	g_gameController.m_unk0x348 = DecompThiscall(&g_displayRenderer->m_vtable->m_textureQuality, g_displayRenderer);
 	if (m_state == 4) {
 		((RaceManager*) m_raceManager)->LoadRaceStartSounds();
 	}
 	AudioService* audio = GetAudioService(TRUE);
-	audio->m_vtable->m_unk0x38(audio, NULL);
+	DecompThiscallVoid(&audio->m_vtable->m_unk0x38, audio);
 	MemoryHeap* heap = GetMemoryHeap();
 	heap->WalkAddressRange();
 }

@@ -536,7 +536,7 @@ static void __fastcall InitializeCharacterVisual(GameObject* p_object, void*)
 	p_object->m_flags = (p_object->m_flags & 0xffe0dfff) | 0xc000;
 	visual->m_savedHeadModel = NULL;
 	*(LegoU32*) (bytes + 0x94) = 0;
-	visual->m_body->m_vtable->m_initialize(visual->m_body, NULL);
+	DecompThiscallVoid(&visual->m_body->m_vtable->m_initialize, visual->m_body);
 	if (created) {
 		GameObjectModelBinding* binding = (GameObjectModelBinding*) visual->m_body->m_unk0x48;
 		ModelResource* model = (ModelResource*) binding->m_model;
@@ -551,7 +551,7 @@ static void __fastcall InitializeCharacterVisual(GameObject* p_object, void*)
 	*(CharacterVisual**) ((LegoU8*) visual->m_body + 0x39c) = visual;
 	ApplyFoyerModelRenderTransform(visual->m_body, (LegoFloat*) (bytes + 0xbc), (LegoFloat*) (bytes + 0xc8));
 	DecompThiscallFunctionVoid(&BindCharacterVisualBodyTemplate, visual->m_body, *(LegoRacer**) (bytes + 0x5c), 0);
-	visual->m_head->m_vtable->m_initialize(visual->m_head, NULL);
+	DecompThiscallVoid(&visual->m_head->m_vtable->m_initialize, visual->m_head);
 	visual->m_head->m_flags = (visual->m_head->m_flags & 0xffe03fff) | 0x2000;
 	LegoU32 species = *(LegoU32*) (bytes + 0x80);
 	visual->m_torsoTexture = *(LegoS32*) (bytes + 0xd8);
@@ -585,13 +585,13 @@ static void __fastcall RemoveCharacterVisual(GameObject* p_object, void*)
 		*(ModelResource**) ((LegoU8*) visual->m_head->m_unk0x48 + 8) = visual->m_savedHeadModel;
 	}
 	if (visual->m_head != NULL) {
-		visual->m_head->m_vtable->m_remove(visual->m_head, NULL);
+		DecompThiscallVoid(&visual->m_head->m_vtable->m_remove, visual->m_head);
 	}
 	visual->ReleaseCharacterVisualResources();
 	if (visual->m_body != NULL) {
 		GameObjectModelBinding* binding = (GameObjectModelBinding*) visual->m_body->m_unk0x48;
 		binding->ReleaseCharacterVisualModelBinding(0, 0, 1);
-		visual->m_body->m_vtable->m_remove(visual->m_body, NULL);
+		DecompThiscallVoid(&visual->m_body->m_vtable->m_remove, visual->m_body);
 	}
 	visual->m_object.GameObject::Remove();
 	visual->ReleaseCharacterVisualAudioSources();
@@ -624,10 +624,10 @@ static void __fastcall RemoveCharacterVisual(GameObject* p_object, void*)
 		}
 	}
 	if (visual->m_head != NULL) {
-		visual->m_head->m_vtable->m_destroy(visual->m_head, NULL, 1);
+		DecompThiscall(&visual->m_head->m_vtable->m_destroy, visual->m_head, 1);
 	}
 	if (visual->m_body != NULL) {
-		visual->m_body->m_vtable->m_destroy(visual->m_body, NULL, 1);
+		DecompThiscall(&visual->m_body->m_vtable->m_destroy, visual->m_body, 1);
 	}
 }
 
@@ -773,8 +773,8 @@ void CharacterVisual::ReleaseCharacterVisualAudioSources()
 {
 	AudioService* audio = GetAudioService(1);
 	LegoU8* body = (LegoU8*) m_body;
-	audio->m_vtable->m_releaseSource(audio, NULL, (AudioSourceRecord*) *(LegoU32*) (body + 0x310));
-	audio->m_vtable->m_releaseSource(audio, NULL, (AudioSourceRecord*) *(LegoU32*) (body + 0x30c));
+	DecompThiscallVoid(&audio->m_vtable->m_releaseSource, audio, (AudioSourceRecord*) *(LegoU32*) (body + 0x310));
+	DecompThiscallVoid(&audio->m_vtable->m_releaseSource, audio, (AudioSourceRecord*) *(LegoU32*) (body + 0x30c));
 }
 
 // FUNCTION: LEGORACERS2 0x00451250

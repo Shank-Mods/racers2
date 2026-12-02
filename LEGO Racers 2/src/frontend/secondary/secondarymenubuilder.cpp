@@ -304,7 +304,7 @@ void MenuManager::BuildMenuManagerAction(LegoU32 p_action, LegoS32 p_selected)
 			const LegoS32 text[] = {6, 0xf, 0, 0x7b, 1, 0x7c, 2, 0x7a};
 			SetMenuActionTextList(this, text, 4);
 			Application* app = GetApplication();
-			if (app->m_vtable->m_value0x7c(app, NULL) == 0) {
+			if (DecompThiscall(&app->m_vtable->m_value0x7c, app) == 0) {
 				SetMenuActionText(this, 3, 0x23d);
 			}
 			SetMenuActionText(this, 4, 10);
@@ -433,10 +433,10 @@ void MenuManager::BuildMenuManagerAction(LegoU32 p_action, LegoS32 p_selected)
 		MenuLabelSelector* widget = (MenuLabelSelector*) GetInactiveWidget(9);
 		if (widget != NULL) {
 			Application* app = GetApplication();
-			LegoBool32 restricted = app->m_vtable->m_value0x7c(app, NULL) != 0;
+			LegoBool32 restricted = DecompThiscall(&app->m_vtable->m_value0x7c, app) != 0;
 			const LegoS32* choices = restricted ? &g_menuRestrictedLanguageChoices[0][0] : &g_menuLanguageChoices[0][0];
 			app = GetApplication();
-			LegoS32 count = app->m_vtable->m_value0x7c(app, NULL) != 0 ? 1 : 8;
+			LegoS32 count = DecompThiscall(&app->m_vtable->m_value0x7c, app) != 0 ? 1 : 8;
 			LegoS32 selected = 0;
 			for (; selected < count; ++selected) {
 				if (choices[selected * 2] == g_gameControllerSettings->m_language) {
@@ -1225,14 +1225,14 @@ LegoFloat MenuManager::MeasureMenuActionWidth(LegoFloat p_headerScale, LegoFloat
 	return width;
 }
 
-// STUB: LEGORACERS2 0x004938f0
+// FUNCTION: LEGORACERS2 0x004938f0
 LegoU32 __fastcall BeginMenuNetworkDiscovery(GameObject* p_object, void*)
 {
-	g_controllerRecordingService->m_vtable->m_enumerateHosts(g_controllerRecordingService, NULL);
+	DecompThiscallVoid(&g_controllerRecordingService->m_vtable->m_enumerateHosts, g_controllerRecordingService);
 	*(LegoU32*) ((LegoU8*) p_object + 0x64) = 1;
 	*(LegoFloat*) ((LegoU8*) p_object + 0xe4c) = 5.0f;
 	DecompThiscallFunctionVoid(&RefreshMenuDiscoveredNetworkSessions, p_object);
-	g_controllerRecordingService->m_vtable->m_setUnknownWord0x2c(g_controllerRecordingService, NULL, 0);
+	DecompThiscallVoid(&g_controllerRecordingService->m_vtable->m_setUnknownWord0x2c, g_controllerRecordingService, 0);
 	return 1;
 }
 

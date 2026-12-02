@@ -238,7 +238,7 @@ LegoU32 __fastcall UpdateIceSpikes(GameObject* p_weapon, void*, LegoFloat p_elap
 	}
 
 	PhysicalLifecycleState* body = &spikes->m_body;
-	body->GetTransformDispatch()->m_setPosition(body, NULL, &spikes->m_top);
+	DecompThiscallVoid(&body->GetTransformDispatch()->m_setPosition, body, &spikes->m_top);
 	return 1;
 }
 
@@ -272,7 +272,7 @@ LegoU32 WeaponIcespikes::PlaceIceSpikes()
 		return 0;
 	}
 	const LegoRacerDispatch* racerDispatch = (const LegoRacerDispatch*) owner->m_vtable;
-	Vector3 position = *racerDispatch->m_position(owner, NULL);
+	Vector3 position = *DecompThiscall(&racerDispatch->m_position, owner);
 	Vector3 ground = *GetBergRacerGroundPoint(owner);
 	Vector3 up = *GetBergRacerGroundNormal(owner);
 	LegoFloat dx = position.m_x - ground.m_x;
@@ -286,7 +286,7 @@ LegoU32 WeaponIcespikes::PlaceIceSpikes()
 	m_base = ground;
 	m_height = 0.0f;
 	m_base.m_y = m_base.m_y - (g_iceSpikesHeight + g_iceSpikesBuryDepth);
-	body->GetTransformDispatch()->m_setPosition(body, NULL, &m_base);
+	DecompThiscallVoid(&body->GetTransformDispatch()->m_setPosition, body, &m_base);
 
 	// Retail keeps these two as function-local statics (0x005744c0 and
 	// 0x005744d0, guard byte 0x0057419c).

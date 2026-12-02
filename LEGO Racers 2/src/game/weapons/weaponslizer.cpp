@@ -296,7 +296,7 @@ void __fastcall RemoveWeaponSlizer(GameObject* p_weapon, void*)
 	DecompThiscallFunctionVoid(&CarDisplayModelRemove, p_weapon);
 	sensor = slizer->m_sensor;
 	if (sensor != NULL) {
-		sensor->m_vtable->m_destroy(sensor, NULL, 1);
+		DecompThiscall(&sensor->m_vtable->m_destroy, sensor, 1);
 	}
 }
 
@@ -334,7 +334,7 @@ void __fastcall LaunchWeaponSlizer(GameObject* p_weapon, void*)
 {
 	WeaponSlizer* slizer = AsSlizer(p_weapon);
 	PhysicalLifecycleState* carBody = ObjectBody(slizer->m_owner->m_mobile);
-	const Matrix3* carRotation = carBody->GetTransformDispatch()->m_rotation(carBody, NULL);
+	const Matrix3* carRotation = DecompThiscall(&carBody->GetTransformDispatch()->m_rotation, carBody);
 	slizer->m_launchDirection.m_x = carRotation->m_values[0][2];
 	slizer->m_launchDirection.m_y = carRotation->m_values[1][2];
 	slizer->m_launchDirection.m_z = carRotation->m_values[2][2];
@@ -682,7 +682,7 @@ void __fastcall WeaponSlizerLifecycleContact(
 	if (other == weapon) {
 		other = p_contact->m_second->m_owner;
 	}
-	other->m_vtable->m_action0x3c(other, NULL, (LegoU32) GetSlizerHitMessage(), (LegoU32) weapon);
+	DecompThiscallVoid(&other->m_vtable->m_action0x3c, other, (LegoU32) GetSlizerHitMessage(), (LegoU32) weapon);
 	if (slizer->m_state != 4) {
 		return;
 	}

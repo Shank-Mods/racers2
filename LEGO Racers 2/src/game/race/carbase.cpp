@@ -363,12 +363,12 @@ LegoBool32 CarBase::PollCarHornButton()
 	}
 	AudioService* audio = GetAudioService(1);
 	CharBuffer24 first("Bill");
-	AudioSourceRecord* source = audio->m_vtable->m_findSource(audio, NULL, (LegoU32) this, first.m_data);
-	source->m_vtable->m_clearSourceFlag(source, NULL);
+	AudioSourceRecord* source = DecompThiscall(&audio->m_vtable->m_findSource, audio, (LegoU32) this, first.m_data);
+	DecompThiscallVoid(&source->m_vtable->m_clearSourceFlag, source);
 	audio = GetAudioService(1);
 	CharBuffer24 second("Frank");
-	source = audio->m_vtable->m_findSource(audio, NULL, (LegoU32) this, second.m_data);
-	source->m_vtable->m_clearSourceFlag(source, NULL);
+	source = DecompThiscall(&audio->m_vtable->m_findSource, audio, (LegoU32) this, second.m_data);
+	DecompThiscallVoid(&source->m_vtable->m_clearSourceFlag, source);
 	return TRUE;
 }
 

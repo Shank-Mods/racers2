@@ -366,7 +366,7 @@ void SteamPoint::FollowParent()
 	Matrix3 matrix;
 	matrix.FUN_004a4d30(&orientation->m_x);
 	m_data.m_position.FUN_004a4e00(&matrix);
-	const Vector3* origin = m_followed->GetTransformDispatch()->m_position(m_followed, NULL);
+	const Vector3* origin = DecompThiscall(&m_followed->GetTransformDispatch()->m_position, m_followed);
 	m_data.m_position.m_x = origin->m_x + m_data.m_position.m_x;
 	m_data.m_position.m_y = origin->m_y + m_data.m_position.m_y;
 	m_data.m_position.m_z = origin->m_z + m_data.m_position.m_z;

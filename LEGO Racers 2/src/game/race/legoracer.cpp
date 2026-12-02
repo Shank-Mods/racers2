@@ -1068,28 +1068,28 @@ void LegoRacer::LoadSounds()
 		}
 		CharBuffer128 path(g_racerSoundPaths[sound]);
 		AudioSourceTemplate source = MakeAudioSourceTemplate(m_first, soundNames[sound], path);
-		audio->m_vtable->m_addSource(audio, NULL, (const LegoU32*) &source, (LegoU32) this, 0);
+		DecompThiscallVoid(&audio->m_vtable->m_addSource, audio, (const LegoU32*) &source, (LegoU32) this, 0);
 		AudioSourceRecord* record =
-			audio->m_vtable->m_findSource(audio, NULL, (LegoU32) this, soundNames[sound].m_data);
+			DecompThiscall(&audio->m_vtable->m_findSource, audio, (LegoU32) this, soundNames[sound].m_data);
 		m_sounds[sound] = record;
 		LegoFloat gain = 0.75f;
 		if (sound != e_soundCheckPoint) {
 			gain = 1.0f;
 		}
-		record->m_vtable->m_setFlagsLow(record, NULL, 6);
-		m_sounds[sound]->m_vtable->m_setPlaybackGains(m_sounds[sound], NULL, gain, gain);
-		m_sounds[sound]->m_vtable->m_setFlagsHigh(m_sounds[sound], NULL, 0x100);
+		DecompThiscallVoid(&record->m_vtable->m_setFlagsLow, record, 6);
+		DecompThiscallVoid(&m_sounds[sound]->m_vtable->m_setPlaybackGains, m_sounds[sound], gain, gain);
+		DecompThiscallVoid(&m_sounds[sound]->m_vtable->m_setFlagsHigh, m_sounds[sound], 0x100);
 	}
 }
 
-// STUB: LEGORACERS2 0x0044ab90
+// FUNCTION: LEGORACERS2 0x0044ab90
 void LegoRacer::ReleaseSounds()
 {
 	AudioService* audio = GetAudioService(TRUE);
 	LegoS32 sound;
 	for (sound = e_soundCount - 1; sound >= 0; sound--) {
 		if (m_sounds[sound] != NULL) {
-			audio->m_vtable->m_releaseSource(audio, NULL, m_sounds[sound]);
+			DecompThiscallVoid(&audio->m_vtable->m_releaseSource, audio, m_sounds[sound]);
 			m_sounds[sound] = NULL;
 		}
 	}
@@ -1103,7 +1103,7 @@ void LegoRacer::PlaySoundEffect(LegoS32 p_sound)
 {
 	AudioSourceRecord* record = m_sounds[p_sound];
 	if (record != NULL) {
-		record->m_vtable->m_resetPlaybackState(record, NULL);
+		DecompThiscallVoid(&record->m_vtable->m_resetPlaybackState, record);
 	}
 	LegoFloat length;
 	switch (p_sound) {
@@ -1129,7 +1129,7 @@ void LegoRacer::PlaySoundEffect(LegoS32 p_sound)
 		g_racerMusicDuckTime = length;
 		AudioService* audio = GetAudioService(TRUE);
 		LegoFloat volume;
-		audio->m_vtable->m_getMixerVolume(audio, NULL, &volume, &volume);
+		DecompThiscallVoid(&audio->m_vtable->m_getMixerVolume, audio, &volume, &volume);
 		g_racerMusicVolume = volume;
 		RacerFloatBits ducked;
 		ducked.m_float = 0.11f;

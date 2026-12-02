@@ -280,9 +280,9 @@ void __fastcall RemoveBonusPickup(GameObject* p_object, void*)
 {
 	BonusPickup* pickup = (BonusPickup*) p_object;
 	DecompThiscallFunctionVoid(&CarDisplayModelRemove, pickup);
-	pickup->m_bonusModel->m_vtable->m_remove(pickup->m_bonusModel, NULL);
+	DecompThiscallVoid(&pickup->m_bonusModel->m_vtable->m_remove, pickup->m_bonusModel);
 	if (pickup->m_bonusModel != NULL) {
-		pickup->m_bonusModel->m_vtable->m_destroy(pickup->m_bonusModel, NULL, 1);
+		DecompThiscall(&pickup->m_bonusModel->m_vtable->m_destroy, pickup->m_bonusModel, 1);
 	}
 }
 

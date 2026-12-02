@@ -108,8 +108,8 @@ LegoBool32 DisplayRenderer::ClearBuffers(LegoU32 p_flags)
 		m_device->GetRenderTarget(&renderTarget);
 		renderTarget->GetDesc(&surfaceDescription);
 
-		m_vtable->m_action0x124(this, NULL, 7);
-		m_vtable->m_setDepthState(this, NULL, 0);
+		DecompThiscallVoid(&m_vtable->m_action0x124, this, 7);
+		DecompThiscallVoid(&m_vtable->m_setDepthState, this, 0);
 
 		if (m_cachedRenderStates[14] != depthWrite) {
 			m_cachedRenderStates[14] = depthWrite;
@@ -150,9 +150,9 @@ LegoBool32 DisplayRenderer::ClearBuffers(LegoU32 p_flags)
 		packet.m_vertices[3].m_x = (LegoFloat) (LegoS32) surfaceDescription.Width;
 		packet.m_vertices[3].m_y = (LegoFloat) (LegoS32) surfaceDescription.Height;
 
-		m_vtable->m_drawQuad(this, NULL, &packet);
-		m_vtable->m_setDepthState(this, NULL, 1);
-		m_vtable->m_action0x124(this, NULL, 8);
+		DecompThiscallVoid(&m_vtable->m_drawQuad, this, &packet);
+		DecompThiscallVoid(&m_vtable->m_setDepthState, this, 1);
+		DecompThiscallVoid(&m_vtable->m_action0x124, this, 8);
 		return TRUE;
 	}
 
@@ -170,7 +170,7 @@ LegoBool32 DisplayRenderer::ClearBuffers(LegoU32 p_flags)
 		return TRUE;
 	}
 
-	m_vtable->m_setRenderTarget(this, NULL, m_clearRenderTarget);
+	DecompThiscallVoid(&m_vtable->m_setRenderTarget, this, m_clearRenderTarget);
 
 	LegoS32 blue = RoundStoredFloatUsingCurrentFpuMode(m_material.Ambient.b * 255.0f);
 	LegoS32 green = RoundStoredFloatUsingCurrentFpuMode(m_material.Ambient.g * 255.0f);

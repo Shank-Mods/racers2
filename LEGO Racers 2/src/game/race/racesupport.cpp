@@ -107,7 +107,7 @@ void GameController::DestroyTrack()
 		}
 	}
 	AudioService* audio = GetAudioService(TRUE);
-	audio->m_vtable->m_update(audio, NULL, (LegoU32) -1);
+	DecompThiscallVoid(&audio->m_vtable->m_update, audio, (LegoU32) -1);
 	GameObject* hud = (GameObject*) m_unk0x88;
 	DecompThiscallVoid(&hud->m_vtable->m_remove, hud);
 	hud = (GameObject*) m_unk0x88;

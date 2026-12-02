@@ -416,7 +416,7 @@ AudioSourceRecord* __fastcall SelectTextBoxVoice(
 	CharBuffer24 resourceName;
 	sprintf(resourceName.m_data, "%s%d", info->m_voiceName, selected + 1);
 	AudioService* audio = GetAudioService(1);
-	return audio->m_vtable->m_findSource(audio, NULL, (LegoU32) g_gameController.m_npcTextManager, resourceName.m_data);
+	return DecompThiscall(&audio->m_vtable->m_findSource, audio, (LegoU32) g_gameController.m_npcTextManager, resourceName.m_data);
 }
 
 namespace
@@ -464,7 +464,7 @@ void TextBoxManager::Initialize()
 		NestedTextBoxManagerPrefix* nested =
 			storage == NULL ? NULL : new (storage) NestedTextBoxManagerPrefix(&nestedTemplate);
 		m_nestedManager = nested;
-		nested->m_vtable->m_initialize(nested, NULL);
+		DecompThiscallVoid(&nested->m_vtable->m_initialize, nested);
 		nested->m_flags |= 0x400000;
 	}
 	GameObject::Initialize();
@@ -481,8 +481,8 @@ void TextBoxManager::Remove()
 	GameObject::Remove();
 	GameObject* nested = m_nestedManager;
 	if (nested != NULL) {
-		nested->m_vtable->m_remove(nested, NULL);
-		nested->m_vtable->m_destroy(nested, NULL, 1);
+		DecompThiscallVoid(&nested->m_vtable->m_remove, nested);
+		DecompThiscall(&nested->m_vtable->m_destroy, nested, 1);
 		m_nestedManager = NULL;
 	}
 }

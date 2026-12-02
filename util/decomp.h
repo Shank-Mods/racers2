@@ -135,6 +135,31 @@ inline R DecompThiscall(
 	return (DECOMP_THISCALL_OBJECT(p_object)->*(*(const Method*) p_slot))((A1) p_a1, (A2) p_a2, (A3) p_a3, (A4) p_a4);
 }
 
+template <class O, class A1, class A2, class A3, class A4, class A5, class B1, class B2, class B3, class B4, class B5>
+inline void DecompThiscallVoid(void(__fastcall* const* p_slot)(O, void*, A1, A2, A3, A4, A5), void* p_object, B1 p_a1, B2 p_a2, B3 p_a3, B4 p_a4, B5 p_a5)
+{
+	typedef void (DecompThiscallTarget::*Method)(A1, A2, A3, A4, A5);
+	(DECOMP_THISCALL_OBJECT(p_object)->*(*(const Method*) p_slot))((A1) p_a1, (A2) p_a2, (A3) p_a3, (A4) p_a4, (A5) p_a5);
+}
+template <class R, class O, class A1, class A2, class A3, class A4, class A5, class B1, class B2, class B3, class B4, class B5>
+inline R DecompThiscall(R(__fastcall* const* p_slot)(O, void*, A1, A2, A3, A4, A5), void* p_object, B1 p_a1, B2 p_a2, B3 p_a3, B4 p_a4, B5 p_a5)
+{
+	typedef R (DecompThiscallTarget::*Method)(A1, A2, A3, A4, A5);
+	return (DECOMP_THISCALL_OBJECT(p_object)->*(*(const Method*) p_slot))((A1) p_a1, (A2) p_a2, (A3) p_a3, (A4) p_a4, (A5) p_a5);
+}
+template <class O, class A1, class A2, class A3, class A4, class A5, class A6, class B1, class B2, class B3, class B4, class B5, class B6>
+inline void DecompThiscallVoid(void(__fastcall* const* p_slot)(O, void*, A1, A2, A3, A4, A5, A6), void* p_object, B1 p_a1, B2 p_a2, B3 p_a3, B4 p_a4, B5 p_a5, B6 p_a6)
+{
+	typedef void (DecompThiscallTarget::*Method)(A1, A2, A3, A4, A5, A6);
+	(DECOMP_THISCALL_OBJECT(p_object)->*(*(const Method*) p_slot))((A1) p_a1, (A2) p_a2, (A3) p_a3, (A4) p_a4, (A5) p_a5, (A6) p_a6);
+}
+template <class R, class O, class A1, class A2, class A3, class A4, class A5, class A6, class B1, class B2, class B3, class B4, class B5, class B6>
+inline R DecompThiscall(R(__fastcall* const* p_slot)(O, void*, A1, A2, A3, A4, A5, A6), void* p_object, B1 p_a1, B2 p_a2, B3 p_a3, B4 p_a4, B5 p_a5, B6 p_a6)
+{
+	typedef R (DecompThiscallTarget::*Method)(A1, A2, A3, A4, A5, A6);
+	return (DECOMP_THISCALL_OBJECT(p_object)->*(*(const Method*) p_slot))((A1) p_a1, (A2) p_a2, (A3) p_a3, (A4) p_a4, (A5) p_a5, (A6) p_a6);
+}
+
 // The same for slots that return a value, given the table and the slot as a
 // member pointer: DecompThiscallTable(m_vtable, &Dispatch::m_slot, this, ...).
 // When VC6 loads the table into EAX for a call whose result also lands in

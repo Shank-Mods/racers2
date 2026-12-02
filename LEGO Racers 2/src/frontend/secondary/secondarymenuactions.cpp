@@ -402,7 +402,7 @@ LegoBool32 __fastcall ApplyMenuConfirmAction(MenuManager* p_menu, void*)
 			((NetworkAppLayer*) g_gameController.m_networkApp)->StartMenuNetworkGame();
 			return 1;
 		case 1:
-			value = g_controllerRecordingService->m_vtable->m_getUnknownWord0xd8(g_controllerRecordingService, NULL);
+			value = DecompThiscall(&g_controllerRecordingService->m_vtable->m_getUnknownWord0xd8, g_controllerRecordingService);
 			g_controllerRecordingService->m_vtable
 				->m_setUnknownWord0xd8(g_controllerRecordingService, NULL, value == 0);
 			if (value != 0) {
@@ -505,12 +505,7 @@ LegoBool32 __fastcall ApplyMenuConfirmAction(MenuManager* p_menu, void*)
 					scratch[0x14] = 0;
 					scratch[0x13] = 0;
 					scratch[0x12] = 0;
-					p_menu->m_widgets[17]->m_vtable->m_unk0x10(
-						p_menu->m_widgets[17],
-						NULL,
-						(LegoU32*) &widgetResult,
-						(const LegoU32*) (scratch + 0x12)
-					);
+					DecompThiscall(&p_menu->m_widgets[17]->m_vtable->m_unk0x10, p_menu->m_widgets[17], (LegoU32*) &widgetResult, (const LegoU32*) (scratch + 0x12));
 				}
 				value = *(LegoS32*) (sessionAddress + 0x1a6c);
 			}
@@ -590,12 +585,7 @@ LegoBool32 __fastcall ApplyMenuConfirmAction(MenuManager* p_menu, void*)
 				scratch[0x18] = 0;
 				scratch[0x17] = 0;
 				scratch[0x16] = 0;
-				p_menu->m_widgets[17]->m_vtable->m_unk0x10(
-					p_menu->m_widgets[17],
-					NULL,
-					(LegoU32*) widgetScratch,
-					(const LegoU32*) (scratch + 0x16)
-				);
+				DecompThiscall(&p_menu->m_widgets[17]->m_vtable->m_unk0x10, p_menu->m_widgets[17], (LegoU32*) widgetScratch, (const LegoU32*) (scratch + 0x16));
 				if (*(LegoS32*) (sessionAddress + 0x1a6c) < 10) {
 					*(LegoU32*) (menuAddress + 0x1f0) = 0;
 					scratch[6] = 0xffffffff;

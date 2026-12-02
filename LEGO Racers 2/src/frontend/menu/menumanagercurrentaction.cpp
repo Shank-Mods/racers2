@@ -271,7 +271,7 @@ void __fastcall InitializeMenuChoiceSelectorFromMode(
 		owner->m_navigation->GetPointerPosition(&p_selector->m_positionX);
 		p_selector->UpdateMenuChoiceSelectorHover(&p_selector->m_selectedOption, owner->m_navigation);
 	}
-	p_selector->m_vtable->m_updateBounds(p_selector, NULL);
+	DecompThiscallVoid(&p_selector->m_vtable->m_updateBounds, p_selector);
 }
 
 // FUNCTION: LEGORACERS2 0x0041b6f0
@@ -327,7 +327,7 @@ void __fastcall UpdateMenuManagerCurrentAction(MenuManager* p_manager, void*)
 	}
 	case 0x0b: {
 		Application* app = GetApplication();
-		LegoU32 development = app->m_vtable->m_value0x7c(app, NULL);
+		LegoU32 development = DecompThiscall(&app->m_vtable->m_value0x7c, app);
 		const MenuLanguageChoice* modeList = development != 0 ? g_menuDevelopmentLanguages : g_menuStandardLanguages;
 		LegoU32 mode = modeList[p_manager->GetMenuManagerWordAtNine(0)].m_language;
 		if ((LegoS32) mode != settings->m_language) {
@@ -466,7 +466,7 @@ LegoU32 __fastcall UpdateMenuResolution(SecondaryManager* p_manager, void*, cons
 	}
 	dispatch->m_setUnknownDrawPolicy(renderer, NULL, drawPolicy);
 	Application* app = GetApplication();
-	ApplicationDisplaySettings* current = app->m_vtable->m_displaySettings(app, NULL);
+	ApplicationDisplaySettings* current = DecompThiscall(&app->m_vtable->m_displaySettings, app);
 	LegoU32 oldWidth = (LegoU32) current->m_width;
 	LegoU32 oldHeight = (LegoU32) current->m_height;
 	LegoU32 oldDepth = (LegoU32) current->m_bitDepth;
@@ -493,7 +493,7 @@ LegoU32 __fastcall UpdateMenuResolution(SecondaryManager* p_manager, void*, cons
 		settings.m_height = height;
 		settings.m_bitDepth = depth;
 		app = GetApplication();
-		app->m_vtable->m_setDisplaySettings(app, NULL, &settings, 0);
+		DecompThiscallVoid(&app->m_vtable->m_setDisplaySettings, app, &settings, 0);
 	}
 	return requestedModeSucceeded;
 }

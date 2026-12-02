@@ -9,14 +9,14 @@ void DisplayRenderer::SetStencilBufferEnabled(LegoU32 p_enabled)
 	}
 }
 
-// STUB: LEGORACERS2 0x004dee90
+// FUNCTION: LEGORACERS2 0x004dee90
 void DisplayRenderer::ResetStencilOperations(LegoU32 p_ignored)
 {
 	(void) p_ignored;
 	if (m_foundPreferredDepthFormat == 1) {
-		m_vtable->m_setStencilOperation(this, NULL, 0, 0, 0);
-		m_vtable->m_setStencilOperation(this, NULL, 1, 0, 0);
-		m_vtable->m_setStencilOperation(this, NULL, 2, 0, 0);
+		DecompThiscallVoid(&m_vtable->m_setStencilOperation, this, 0, 0, 0);
+		DecompThiscallVoid(&m_vtable->m_setStencilOperation, this, 1, 0, 0);
+		DecompThiscallVoid(&m_vtable->m_setStencilOperation, this, 2, 0, 0);
 	}
 }
 

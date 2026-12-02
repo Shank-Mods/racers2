@@ -45,8 +45,8 @@ static void __fastcall MoviePlayerPlay(MoviePlayer*, void*, const LegoChar* p_pa
 {
 	DisplayRenderer* renderer = GetStaticDisplayRenderer();
 	for (LegoS32 frameBefore = 0; frameBefore < 4; ++frameBefore) {
-		renderer->m_vtable->m_clearBuffers(renderer, NULL, 7);
-		renderer->m_vtable->m_present(renderer, NULL);
+		DecompThiscall(&renderer->m_vtable->m_clearBuffers, renderer, 7);
+		DecompThiscall(&renderer->m_vtable->m_present, renderer);
 	}
 	renderer->BindMappedTexture(-1);
 
@@ -57,8 +57,8 @@ static void __fastcall MoviePlayerPlay(MoviePlayer*, void*, const LegoChar* p_pa
 	GetMemoryHeap()->m_useCRT = FALSE;
 
 	for (LegoS32 frameAfter = 0; frameAfter < 4; ++frameAfter) {
-		renderer->m_vtable->m_clearBuffers(renderer, NULL, 7);
-		renderer->m_vtable->m_present(renderer, NULL);
+		DecompThiscall(&renderer->m_vtable->m_clearBuffers, renderer, 7);
+		DecompThiscall(&renderer->m_vtable->m_present, renderer);
 	}
 }
 

@@ -28,7 +28,7 @@ LegoS32 DisplayRenderer::AddViewport(LegoU32 p_x, LegoU32 p_y, LegoU32 p_width, 
 	}
 
 	m_viewports[index].m_inUse = 1;
-	m_vtable->m_updateViewport(this, NULL, index, p_x, p_y, p_width, p_height);
+	DecompThiscallVoid(&m_vtable->m_updateViewport, this, index, p_x, p_y, p_width, p_height);
 	return index;
 }
 

@@ -28,10 +28,10 @@ LegoBool32 __fastcall SetGameObjectLookAt(
 )
 {
 	CameraTransform* transform = (CameraTransform*) ((LegoU8*) p_object + 0x58);
-	transform->m_vtable->m_setPosition(transform, NULL, p_position);
-	Quaternion orientation = *transform->m_vtable->m_orientation(transform, NULL);
+	DecompThiscallVoid(&transform->m_vtable->m_setPosition, transform, p_position);
+	Quaternion orientation = *DecompThiscall(&transform->m_vtable->m_orientation, transform);
 	// Retail passes the target first: the camera faces from p_position to it.
 	orientation.LookAt(p_target, p_position, p_up, 0);
-	transform->m_vtable->m_setOrientation(transform, NULL, &orientation);
+	DecompThiscallVoid(&transform->m_vtable->m_setOrientation, transform, &orientation);
 	return TRUE;
 }

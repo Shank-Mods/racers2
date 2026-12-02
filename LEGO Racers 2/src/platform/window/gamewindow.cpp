@@ -24,7 +24,7 @@ LegoU32 StopNativeGame()
 LRESULT CALLBACK GameWindowProc(HWND p_window, UINT p_message, WPARAM p_wParam, LPARAM p_lParam)
 {
 	Application* application = GetApplication();
-	if (application->m_vtable->m_windowMessage(application, NULL, p_window, p_message, p_wParam, p_lParam) == FALSE) {
+	if (DecompThiscall(&application->m_vtable->m_windowMessage, application, p_window, p_message, p_wParam, p_lParam) == FALSE) {
 		return 0;
 	}
 	switch (p_message) {
@@ -57,6 +57,6 @@ void HandlePrivateAudioMessage(WPARAM p_wParam, LPARAM p_lParam)
 {
 	if (p_wParam == 1) {
 		AudioService* audio = GetAudioService(TRUE);
-		audio->m_vtable->m_playCdTrack(audio, NULL, -1);
+		DecompThiscallVoid(&audio->m_vtable->m_playCdTrack, audio, -1);
 	}
 }

@@ -75,14 +75,14 @@ void CollisionSpatialIndex::UpdateStatic(SpatialIndexLink* p_link)
 	m_staticGrid->Update(p_link);
 }
 
-// STUB: LEGORACERS2 0x004f5340
+// FUNCTION: LEGORACERS2 0x004f5340
 void CollisionSpatialIndex::UpdateDynamic(SpatialIndexLink* p_link)
 {
 	DynamicSpatialIndex* dynamicIndex = m_dynamicIndex;
 	SpatialAxisIndex* first = &dynamicIndex->m_axes[0];
-	first->m_vtable->m_update(first, NULL, p_link->m_xHandle);
+	DecompThiscallVoid(&first->m_vtable->m_update, first, p_link->m_xHandle);
 	SpatialAxisIndex* second = &dynamicIndex->m_axes[1];
-	second->m_vtable->m_update(second, NULL, p_link->m_zHandle);
+	DecompThiscallVoid(&second->m_vtable->m_update, second, p_link->m_zHandle);
 }
 
 // STUB: LEGORACERS2 0x004fb690

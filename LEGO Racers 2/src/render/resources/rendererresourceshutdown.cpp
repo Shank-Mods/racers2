@@ -19,12 +19,12 @@ void DisplayRenderer::ShutdownResources()
 {
 	LegoS32 index;
 	for (index = 0; index < 800; index++) {
-		RendererTextureRecord* texture = m_vtable->m_getTextureRecord(this, NULL, index);
+		RendererTextureRecord* texture = DecompThiscall(&m_vtable->m_getTextureRecord, this, index);
 		if ((texture->m_flags0x06 & 1) != 0) {
 			if (FindTextureReferenceById(index, 1) == NULL) {
-				texture = m_vtable->m_getTextureRecord(this, NULL, index);
-				((const TextureLifetimeView*) texture->m_vtable)->m_release(texture, NULL);
-				texture = m_vtable->m_getTextureRecord(this, NULL, index);
+				texture = DecompThiscall(&m_vtable->m_getTextureRecord, this, index);
+				DecompThiscallVoid(&((const TextureLifetimeView*) texture->m_vtable)->m_release, texture);
+				texture = DecompThiscall(&m_vtable->m_getTextureRecord, this, index);
 				texture->m_flags0x06 &= 0xfffe;
 			}
 			else {
@@ -37,7 +37,7 @@ void DisplayRenderer::ShutdownResources()
 			ReleaseAuxiliaryResource(index);
 		}
 	}
-	((const RendererShutdownView*) m_vtable)->m_shutdown(this, NULL);
+	DecompThiscallVoid(&((const RendererShutdownView*) m_vtable)->m_shutdown, this);
 	RendererResourceWorkList* workList = m_resourceWorkList;
 	if (workList != NULL) {
 		if (workList->m_elements != NULL) {

@@ -497,7 +497,7 @@ void WheelObject::GetWheelSteeringRotation(Quaternion* p_result, LegoBool32 p_lo
 	}
 	LegoFloat half = angle * 0.5f;
 	LegoFloat sine = (LegoFloat) sin(half);
-	const Matrix3* rotation = car->m_physical.GetTransformDispatch()->m_rotation(&car->m_physical, NULL);
+	const Matrix3* rotation = DecompThiscall(&car->m_physical.GetTransformDispatch()->m_rotation, &car->m_physical);
 	p_result->m_x = rotation->m_values[0][1] * sine;
 	p_result->m_y = rotation->m_values[1][1] * sine;
 	p_result->m_z = rotation->m_values[2][1] * sine;

@@ -533,15 +533,15 @@ void __fastcall InitializeBonusGameManager(GameObject* p_object, void*)
 
 // PS2 BonusGameManager::ShutDownObject (slot +0x1c): stops the three sounds,
 // frees the message text and the class's textures (slot +0x64).
-// STUB: LEGORACERS2 0x00496e10
+// FUNCTION: LEGORACERS2 0x00496e10
 void __fastcall RemoveBonusGameManager(GameObject* p_object, void*)
 {
 	BonusGameManager* manager = (BonusGameManager*) p_object;
 	manager->GameObject::Remove();
 	AudioService* audio = GetAudioService(1);
-	audio->m_vtable->m_releaseSource(audio, NULL, manager->m_warnSound);
-	audio->m_vtable->m_releaseSource(audio, NULL, manager->m_guardSound);
-	audio->m_vtable->m_releaseSource(audio, NULL, manager->m_scoreSound);
+	DecompThiscallVoid(&audio->m_vtable->m_releaseSource, audio, manager->m_warnSound);
+	DecompThiscallVoid(&audio->m_vtable->m_releaseSource, audio, manager->m_guardSound);
+	DecompThiscallVoid(&audio->m_vtable->m_releaseSource, audio, manager->m_scoreSound);
 	manager->m_message->Release();
 	DecompThiscallVoid(&GetBonusGameDispatch(manager)->m_releaseTextures, manager);
 }
@@ -584,7 +584,7 @@ void __fastcall BeginBonusGame(BonusGameManager* p_manager, void*, LegoS32 p_var
 {
 	FadeBonusScreen(2, g_bonusFadeInTime);
 	AudioService* audio = GetAudioService(1);
-	audio->m_vtable->m_setMusicEnabled(audio, NULL, 0);
+	DecompThiscallVoid(&audio->m_vtable->m_setMusicEnabled, audio, 0);
 	p_manager->m_timer = 0;
 	p_manager->m_deliveryDelay = 0;
 	p_manager->m_delivered = 0;
@@ -629,7 +629,7 @@ void __fastcall RestartBonusGame(BonusGameManager* p_manager, void*)
 	ResetFoyerSceneStateObjects((GameObject*) g_gameController.m_unk0x88, NULL);
 	FadeBonusScreen(2, g_bonusFadeInTime);
 	AudioService* audio = GetAudioService(1);
-	audio->m_vtable->m_unk0x50(audio, NULL, 2);
+	DecompThiscallVoid(&audio->m_vtable->m_unk0x50, audio, 2);
 	p_manager->m_timer = 0;
 	p_manager->m_deliveryDelay = 0;
 	p_manager->m_delivered = 0;
@@ -650,7 +650,7 @@ void __fastcall RestartBonusGame(BonusGameManager* p_manager, void*)
 	p_manager->m_buttonsReleased = 0;
 	FreezeRacer(p_manager->m_racer, 1);
 	audio = GetAudioService(1);
-	audio->m_vtable->m_setMusicEnabled(audio, NULL, 0);
+	DecompThiscallVoid(&audio->m_vtable->m_setMusicEnabled, audio, 0);
 }
 
 // Slot +0x5c, the pause and results menus' quit: the track is destroyed. In

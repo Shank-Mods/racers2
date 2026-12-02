@@ -32,7 +32,7 @@ void DisplayRenderer::DrawStencilOverlay()
 	vertices[1].m_x = vertices[3].m_x = m_viewportWidth + m_viewportX;
 	vertices[0].m_y = vertices[1].m_y = m_viewportY;
 	vertices[2].m_y = vertices[3].m_y = m_viewportHeight + m_viewportY;
-	m_vtable->m_setDepthState(this, NULL, 0);
+	DecompThiscallVoid(&m_vtable->m_setDepthState, this, 0);
 	if (m_unk0xc7ec8 == 0) {
 		ApplyCachedRenderState(D3DRS_STENCILREF, 1);
 		ApplyCachedRenderState(D3DRS_STENCILFUNC, D3DCMP_LESSEQUAL);
@@ -41,7 +41,7 @@ void DisplayRenderer::DrawStencilOverlay()
 	ApplyCachedRenderState(D3DRS_DESTBLEND, D3DBLEND_INVSRCALPHA);
 	SelectImmediateVertexShader(this, 0x1c4);
 	g_clearBuffersResult = m_device->DrawPrimitiveUP(D3DPT_TRIANGLESTRIP, 2, vertices, sizeof(RendererSpriteVertex));
-	m_vtable->m_setDepthState(this, NULL, 1);
+	DecompThiscallVoid(&m_vtable->m_setDepthState, this, 1);
 }
 
 // STUB: LEGORACERS2 0x004e02d0

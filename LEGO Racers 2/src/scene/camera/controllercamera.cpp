@@ -114,7 +114,7 @@ LegoU32 __fastcall UpdateControllerFollowCamera(
 				CameraField<LegoU32>(p_controller, 0xac) = 0;
 			}
 			PhysicalLifecycleState* transform = CameraTransform(p_camera);
-			transform->GetTransformDispatch()->m_setPosition(transform, NULL, &position);
+			DecompThiscallVoid(&transform->GetTransformDispatch()->m_setPosition, transform, &position);
 			CameraField<Vector3>(p_controller, 0x180) = position;
 			CameraField<Vector3>(p_controller, 0x180) = *CameraObjectPosition(p_camera);
 			CameraField<Vector3>(p_controller, 0x168) = position;

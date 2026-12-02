@@ -17,7 +17,7 @@ void ConstraintEndpoint::SetBinding(const ConstraintEndpointBinding* p_binding, 
 		m_fixed = 1;
 	}
 	else {
-		m_fixed = m_body->GetTransformDispatch()->m_isActive(m_body, NULL, 0) == 0;
+		m_fixed = DecompThiscall(&m_body->GetTransformDispatch()->m_isActive, m_body, 0) == 0;
 	}
 }
 

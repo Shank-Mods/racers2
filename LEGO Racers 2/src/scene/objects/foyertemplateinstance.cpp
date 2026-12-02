@@ -85,7 +85,7 @@ void FoyerTemplateInstance::Initialize()
 		void* childStorage = AllocateHeapMemory(0x1ac);
 		m_animationChild =
 			childStorage == NULL ? NULL : (GameObject*) new (childStorage) FoyerAnimationController(this, parsed);
-		m_animationChild->m_vtable->m_initialize(m_animationChild, NULL);
+		DecompThiscallVoid(&m_animationChild->m_vtable->m_initialize, m_animationChild);
 		m_animationChild->m_flags |= 0x400000;
 		heap->Free(parsed);
 	}
@@ -131,10 +131,10 @@ void FoyerTemplateInstance::Remove()
 {
 	RemoveFoyerModelRenderObject(this);
 	GameObject* child = m_animationChild;
-	child->m_vtable->m_remove(child, NULL);
+	DecompThiscallVoid(&child->m_vtable->m_remove, child);
 	child = m_animationChild;
 	if (child != NULL) {
-		child->m_vtable->m_destroy(child, NULL, 1);
+		DecompThiscall(&child->m_vtable->m_destroy, child, 1);
 	}
 	FreeHeapMemory(m_skeletons);
 }

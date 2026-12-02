@@ -105,13 +105,13 @@ LegoU32 __fastcall IntegrateFoyerTemplateMotion(GameObject* p_object, void*)
 	if ((object->m_state & 0x10000) == 0) {
 		object->m_state |= 0x10000;
 		PhysicalLifecycleState* state = (PhysicalLifecycleState*) object->m_lifecycle0x54;
-		object->m_movementStart = *state->GetTransformDispatch()->m_position(state, NULL);
+		object->m_movementStart = *DecompThiscall(&state->GetTransformDispatch()->m_position, state);
 		object->m_movementInitialized = 0;
 	}
 	PhysicalLifecycleState* state = &object->m_physical;
-	Vector3 position = *state->GetTransformDispatch()->m_position(state, NULL);
+	Vector3 position = *DecompThiscall(&state->GetTransformDispatch()->m_position, state);
 	Vector3 velocity = object->m_localVelocity;
-	const Quaternion* orientation = state->GetTransformDispatch()->m_orientation(state, NULL);
+	const Quaternion* orientation = DecompThiscall(&state->GetTransformDispatch()->m_orientation, state);
 	Matrix3 rotation;
 	rotation.FUN_004a4d30(&orientation->m_x);
 	velocity.FUN_004a4e00(&rotation);
@@ -122,7 +122,7 @@ LegoU32 __fastcall IntegrateFoyerTemplateMotion(GameObject* p_object, void*)
 	position.m_y += velocity.m_y;
 	position.m_z += velocity.m_z;
 	state = (PhysicalLifecycleState*) object->m_lifecycle0x54;
-	state->GetTransformDispatch()->m_setPosition(state, NULL, &position);
+	DecompThiscallVoid(&state->GetTransformDispatch()->m_setPosition, state, &position);
 	return 1;
 }
 
@@ -145,11 +145,11 @@ void FoyerTemplateInstance::UpdateFoyerTemplateLookOrientation(LegoFloat p_step)
 	FoyerSkeletonRecord* record = m_skeletons + m_attachmentSkeletonIndex;
 	FoyerSkeletonRecord* parent = m_skeletons + record->m_parentIndex;
 	Vector3 target = m_lookTarget;
-	const Vector3* position = m_physical.GetTransformDispatch()->m_position(&m_physical, NULL);
+	const Vector3* position = DecompThiscall(&m_physical.GetTransformDispatch()->m_position, &m_physical);
 	target.m_x -= position->m_x;
 	target.m_y -= position->m_y;
 	target.m_z -= position->m_z;
-	const Quaternion* orientation = m_physical.GetTransformDispatch()->m_orientation(&m_physical, NULL);
+	const Quaternion* orientation = DecompThiscall(&m_physical.GetTransformDispatch()->m_orientation, &m_physical);
 	Quaternion inverse = *orientation;
 	inverse.m_x = -inverse.m_x;
 	inverse.m_y = -inverse.m_y;

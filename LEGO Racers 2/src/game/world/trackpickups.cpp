@@ -1035,7 +1035,7 @@ void __fastcall RemoveGoldenBrick(GameObject* p_object, void*)
 		}
 	}
 	if (brick->m_shardBinding != NULL) {
-		brick->m_shardBinding->m_vtable->m_destroy(brick->m_shardBinding, NULL, 1);
+		DecompThiscall(&brick->m_shardBinding->m_vtable->m_destroy, brick->m_shardBinding, 1);
 		brick->m_shardBinding = NULL;
 	}
 	if (GetStoryManager() != NULL) {
@@ -1273,7 +1273,7 @@ static LegoU32 __fastcall TouchGoldenBrick(void* p_target, void*, CollisionConta
 	GoldenBrick* brick = (GoldenBrick*) ((LegoU8*) p_target - 0x58);
 	if (brick->m_state == 1) {
 		GameObject* other = GetContactOther(brick, p_contact);
-		other->m_vtable->m_action0x3c(other, NULL, (LegoU32) GetGoldenBrickEventName(), (LegoU32) brick);
+		DecompThiscallVoid(&other->m_vtable->m_action0x3c, other, (LegoU32) GetGoldenBrickEventName(), (LegoU32) brick);
 	}
 	return 1;
 }
@@ -1544,12 +1544,12 @@ void __fastcall RemoveWeaponPickup(GameObject* p_object, void*)
 {
 	WeaponPickup* pickup = (WeaponPickup*) p_object;
 	DetachCollisionProxy(GetPickupCollisionProxy(pickup));
-	pickup->m_brick->m_vtable->m_remove(pickup->m_brick, NULL);
+	DecompThiscallVoid(&pickup->m_brick->m_vtable->m_remove, pickup->m_brick);
 	DecompThiscallFunctionVoid(&CarDisplayModelRemove, pickup);
 	AudioService* audio = GetAudioService(1);
-	audio->m_vtable->m_releaseSource(audio, NULL, pickup->m_sound);
+	DecompThiscallVoid(&audio->m_vtable->m_releaseSource, audio, pickup->m_sound);
 	if (pickup->m_brick != NULL) {
-		pickup->m_brick->m_vtable->m_destroy(pickup->m_brick, NULL, 1);
+		DecompThiscall(&pickup->m_brick->m_vtable->m_destroy, pickup->m_brick, 1);
 	}
 }
 

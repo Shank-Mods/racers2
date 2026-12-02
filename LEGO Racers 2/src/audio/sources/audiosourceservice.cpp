@@ -123,7 +123,7 @@ void __fastcall AddAudioSource(AudioService* p_service, void*, const LegoU32* p_
 	AudioChannelRecord* channel = p_service->FindOrCreateAudioChannel(definition->m_audioPath);
 	if (channel != NULL) {
 		IDirectSoundBuffer* buffer =
-			g_audioBackend->m_vtable->m_duplicatePlaybackBuffer(g_audioBackend, NULL, channel->m_playbackBuffer);
+			DecompThiscall(&g_audioBackend->m_vtable->m_duplicatePlaybackBuffer, g_audioBackend, channel->m_playbackBuffer);
 		source->m_playbackBuffer = buffer;
 		source->m_unk0xcc = channel->m_unk0x94;
 		source->m_channelResource = channel;

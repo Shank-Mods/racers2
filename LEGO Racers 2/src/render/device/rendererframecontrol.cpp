@@ -34,7 +34,7 @@ LegoBool32 DisplayRenderer::BeginScene()
 	}
 
 	Application* application = GetApplication();
-	if (application->m_vtable->m_value0x94(application, NULL) == 0) {
+	if (DecompThiscall(&application->m_vtable->m_value0x94, application) == 0) {
 		if (GetActiveWindow() != g_mainWindow || IsIconic(g_mainWindow) != FALSE) {
 			return FALSE;
 		}
@@ -59,7 +59,7 @@ LegoBool32 DisplayRenderer::BeginScene()
 		return FALSE;
 	}
 
-	if (m_unk0x4d0 < 4 && m_vtable->m_usesHardwareVertexProcessing(this, NULL) != 1) {
+	if (m_unk0x4d0 < 4 && DecompThiscall(&m_vtable->m_usesHardwareVertexProcessing, this) != 1) {
 		m_unk0xc6270 = 0;
 	}
 	else {

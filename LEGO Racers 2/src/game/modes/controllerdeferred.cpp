@@ -140,7 +140,7 @@ void GameController::ResetControllerSelectionWidgets()
 		}
 		if (camera->m_unk0x34c != 0) {
 			AudioService* audio = GetAudioService(1);
-			audio->m_vtable->m_removeListener(audio, NULL, (LegoU32) m_cameras[index]);
+			DecompThiscallVoid(&audio->m_vtable->m_removeListener, audio, (LegoU32) m_cameras[index]);
 			camera->m_unk0x34c = 0;
 		}
 		DestroyControllerObject(&m_cameras[index]);

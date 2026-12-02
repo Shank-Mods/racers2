@@ -102,7 +102,7 @@ void __fastcall ReleaseAudioSourceRecordResources(AudioSourceRecord* p_record, v
 void AudioSourceRecord::ReleaseAudioSourcePlayback()
 {
 	if (m_playbackBuffer != NULL) {
-		g_audioBackend->m_vtable->m_releaseSourceBuffer(g_audioBackend, NULL, this);
+		DecompThiscallVoid(&g_audioBackend->m_vtable->m_releaseSourceBuffer, g_audioBackend, this);
 		AudioChannelRecord* channel = m_channelResource;
 		m_playbackBuffer = NULL;
 		if (channel != NULL) {
@@ -269,7 +269,7 @@ void __fastcall SetAudioSourceEnabled(AudioSourceRecord* p_record, void*, LegoU3
 void AudioChannelRecord::DestroyAudioChannelRecordResources()
 {
 	if (m_playbackBuffer != NULL) {
-		g_audioBackend->m_vtable->m_releaseBufferPointer(g_audioBackend, NULL, &m_playbackBuffer);
+		DecompThiscallVoid(&g_audioBackend->m_vtable->m_releaseBufferPointer, g_audioBackend, &m_playbackBuffer);
 	}
 	this->ReleaseAudioChannelRecordBuffer();
 	this->InitializeAudioChannelRecord();

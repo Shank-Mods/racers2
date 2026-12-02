@@ -94,7 +94,7 @@ void MenuManager::ClearDisplay(LegoU32 p_update)
 	for (LegoU32 k = 0; k < 18; ++k) {
 		MenuWidgetBase* widget = m_widgets[k];
 		if (widget != NULL) {
-			widget->m_vtable->m_reset(widget, NULL);
+			DecompThiscallVoid(&widget->m_vtable->m_reset, widget);
 		}
 	}
 }

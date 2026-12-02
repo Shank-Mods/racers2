@@ -32,7 +32,7 @@ void CharacterVisual::EnterIdlePreviewMode()
 	AttachCollisionProxy(((GameAnimatedObject*) m_body)->m_transform.m_collisionProxy);
 	GameAnimatedObject* body = (GameAnimatedObject*) m_body;
 	GameLifecycleComponent* transform = &body->m_transform;
-	LegoU32 active = transform->m_vtable->m_isActive(transform, NULL, 0) != 0;
+	LegoU32 active = DecompThiscall(&transform->m_vtable->m_isActive, transform, 0) != 0;
 	transform->m_stateFlags = (transform->m_stateFlags & ~1) | active;
 	body = (GameAnimatedObject*) m_body;
 	if ((body->m_flags & 2) != 2) {

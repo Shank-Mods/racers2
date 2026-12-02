@@ -52,7 +52,7 @@ void GameManager::MoveObjects(LegoFloat p_stepSeconds)
 			continue;
 		}
 		GameLifecycleComponent* component = object->m_lifecycle0x54;
-		if (component != NULL && component->m_vtable->m_isActive(component, NULL, 0)) {
+		if (component != NULL && DecompThiscall(&component->m_vtable->m_isActive, component, 0)) {
 			LegoU8* state = (LegoU8*) component;
 			if (state[0xa1] != 0) {
 				component->m_owner->m_flags |= 2;
@@ -66,17 +66,17 @@ void GameManager::MoveObjects(LegoFloat p_stepSeconds)
 				state[0xa0] = 0;
 			}
 		}
-		object->m_vtable->m_value0x24(object, NULL);
+		DecompThiscall(&object->m_vtable->m_value0x24, object);
 	}
 
 	LegoS32 boundary = g_gameObjectsByTypeCount - 1;
 	for (; boundary >= 0; boundary--) {
 		GameObject* object = g_gameObjectsByType[boundary];
-		if (object->m_vtable->m_value0x38(object, NULL) == 1) {
+		if (DecompThiscall(&object->m_vtable->m_value0x38, object) == 1) {
 			break;
 		}
 		if (CanMove(object)) {
-			object->m_vtable->m_value0x20(object, NULL);
+			DecompThiscall(&object->m_vtable->m_value0x20, object);
 		}
 	}
 
@@ -85,18 +85,18 @@ void GameManager::MoveObjects(LegoFloat p_stepSeconds)
 		remaining = boundary;
 		for (; remaining >= 0; remaining--) {
 			GameObject* object = g_gameObjectsByType[remaining];
-			if (object->m_vtable->m_value0x38(object, NULL) != 1) {
+			if (DecompThiscall(&object->m_vtable->m_value0x38, object) != 1) {
 				break;
 			}
 			if (CanMove(object)) {
-				object->m_vtable->m_value0x20(object, NULL);
+				DecompThiscall(&object->m_vtable->m_value0x20, object);
 			}
 		}
 	}
 	for (; remaining >= 0; remaining--) {
 		GameObject* object = g_gameObjectsByType[remaining];
 		if (CanMove(object)) {
-			object->m_vtable->m_value0x20(object, NULL);
+			DecompThiscall(&object->m_vtable->m_value0x20, object);
 		}
 	}
 	GetInitializedSimulationScheduler();

@@ -657,11 +657,11 @@ void __fastcall RemoveCheckPointSupervisor(GameObject* p_object, void*)
 {
 	CheckPointSupervisor* supervisor = (CheckPointSupervisor*) p_object;
 	if (GetApplication()->IsDevelopmentMode() == FALSE) {
-		supervisor->m_lapTimers->m_vtable->m_remove(supervisor->m_lapTimers, NULL);
+		DecompThiscallVoid(&supervisor->m_lapTimers->m_vtable->m_remove, supervisor->m_lapTimers);
 	}
 	supervisor->Remove();
 	if (GetApplication()->IsDevelopmentMode() == FALSE && supervisor->m_lapTimers != NULL) {
-		supervisor->m_lapTimers->m_vtable->m_destroy(supervisor->m_lapTimers, NULL, 1);
+		DecompThiscall(&supervisor->m_lapTimers->m_vtable->m_destroy, supervisor->m_lapTimers, 1);
 	}
 }
 

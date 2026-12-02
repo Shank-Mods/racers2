@@ -75,33 +75,33 @@ void GameManager::UpdateComponents(LegoFloat p_frameDelta)
 		const GameObjectComponentDispatch* componentDispatch = (const GameObjectComponentDispatch*) *(void**) component;
 		Vector3 previousPosition;
 		Quaternion previousOrientation;
-		componentDispatch->m_getTransforms(component, NULL, &previousPosition, &previousOrientation);
+		DecompThiscallVoid(&componentDispatch->m_getTransforms, component, &previousPosition, &previousOrientation);
 
 		flags = object->m_flags;
 		if ((flags & 0x02000000) != 0) {
 			object->m_flags = flags & 0xfdffffff;
-			void* orientation = componentDispatch->m_getOrientation(component, NULL);
-			void* position = componentDispatch->m_getPosition(component, NULL);
+			void* orientation = DecompThiscall(&componentDispatch->m_getOrientation, component);
+			void* position = DecompThiscall(&componentDispatch->m_getPosition, component);
 			((const GameObjectTransformDispatch*) object->m_vtable)
 				->m_applyTransform(object, NULL, (const Vector3*) position, (const Quaternion*) orientation);
-			componentDispatch->m_finishTransform(component, NULL);
+			DecompThiscallVoid(&componentDispatch->m_finishTransform, component);
 			continue;
 		}
 
 		if (interpolate) {
-			const Vector3* position = (const Vector3*) componentDispatch->m_getPosition(component, NULL);
+			const Vector3* position = (const Vector3*) DecompThiscall(&componentDispatch->m_getPosition, component);
 			Vector3 interpolatedPosition;
 			interpolatedPosition.FUN_004a4ce0(&previousPosition, position, p_frameDelta);
 
-			const Quaternion* orientation = (const Quaternion*) componentDispatch->m_getOrientation(component, NULL);
+			const Quaternion* orientation = (const Quaternion*) DecompThiscall(&componentDispatch->m_getOrientation, component);
 			Quaternion interpolatedOrientation;
 			interpolatedOrientation.Interpolate(&previousOrientation, orientation, p_frameDelta);
 			((const GameObjectTransformDispatch*) object->m_vtable)
 				->m_applyTransform(object, NULL, &interpolatedPosition, &interpolatedOrientation);
 		}
 		else {
-			void* previousOrientation = componentDispatch->m_getOrientation(component, NULL);
-			const Vector3* position = (const Vector3*) componentDispatch->m_getPosition(component, NULL);
+			void* previousOrientation = DecompThiscall(&componentDispatch->m_getOrientation, component);
+			const Vector3* position = (const Vector3*) DecompThiscall(&componentDispatch->m_getPosition, component);
 			((const GameObjectTransformDispatch*) object->m_vtable)
 				->m_applyTransform(object, NULL, position, (const Quaternion*) previousOrientation);
 		}

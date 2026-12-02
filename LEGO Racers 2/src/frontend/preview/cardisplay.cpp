@@ -561,7 +561,7 @@ static void __fastcall CarDisplayNameDraw(GameObject* p_object, void*)
 	else {
 		binding->m_unk0xC0 = 0;
 	}
-	binding->m_vtable->m_update(binding, NULL);
+	DecompThiscallVoid(&binding->m_vtable->m_update, binding);
 }
 
 // Puts the brick back on show (PS2 cLegoBrickObject::Activate): marks it in
@@ -704,7 +704,7 @@ GameObject* CreateCarDisplayNameObject()
 		return NULL;
 	}
 	CarDisplayNameObject* object = ((CarDisplayNameObject*) storage)->ConstructCarDisplayNameObject(&templateData);
-	object->m_vtable->m_initialize(object, NULL);
+	DecompThiscallVoid(&object->m_vtable->m_initialize, object);
 	return object;
 }
 
@@ -716,7 +716,7 @@ static inline GameObject* CreateCarDisplayPartObject(GameObjectTemplate* p_templ
 	}
 	CarDisplayModelObject* object =
 		ConstructCarDisplayModelObject((CarDisplayModelObject*) storage, NULL, e_gameObjectClass9, p_template);
-	object->m_vtable->m_initialize(object, NULL);
+	DecompThiscallVoid(&object->m_vtable->m_initialize, object);
 	return object;
 }
 
@@ -1276,14 +1276,14 @@ struct PatchFactoryRegistration : GameObjectFactoryEntry {
 static PatchFactoryRegistration g_patchFactoryRegistration;
 
 // The owner's child transform runs only once it has a model binding.
-// STUB: LEGORACERS2 0x004a63b0
+// FUNCTION: LEGORACERS2 0x004a63b0
 void __fastcall CarDisplayLifecycleSetPosition(void* p_target, void*, const Vector3* p_position)
 {
 	CarDisplayTransformTarget* target = (CarDisplayTransformTarget*) p_target;
 	memcpy(target->m_position, p_position, sizeof(target->m_position));
 	if (target->m_owner->m_unk0x48 != NULL) {
 		GameObjectDispatchView* ownerDispatch = (GameObjectDispatchView*) target->m_owner->m_vtable;
-		ownerDispatch->m_action0x04(target->m_owner, NULL, (LegoU32) target->m_position, (LegoU32) target->m_rotation);
+		DecompThiscallVoid(&ownerDispatch->m_action0x04, target->m_owner, (LegoU32) target->m_position, (LegoU32) target->m_rotation);
 	}
 }
 
@@ -1297,7 +1297,7 @@ void __fastcall CarDisplayLifecycleSetRotation(void* p_target, void*, const Lego
 	memcpy(target->m_rotationMatrix, matrix.m_values, sizeof(target->m_rotationMatrix));
 	if (target->m_owner->m_unk0x48 != NULL) {
 		GameObjectDispatchView* ownerDispatch = (GameObjectDispatchView*) target->m_owner->m_vtable;
-		ownerDispatch->m_action0x04(target->m_owner, NULL, (LegoU32) target->m_position, (LegoU32) target->m_rotation);
+		DecompThiscallVoid(&ownerDispatch->m_action0x04, target->m_owner, (LegoU32) target->m_position, (LegoU32) target->m_rotation);
 	}
 }
 

@@ -255,7 +255,7 @@ void MenuTextEntry::Initialize(
 		navigation->GetPointerPosition(&m_pointerX);
 		FindPointerSelection(&m_pointerRow, &m_pointerColumn, navigation);
 	}
-	m_vtable->m_updateBounds(this, NULL);
+	DecompThiscallVoid(&m_vtable->m_updateBounds, this);
 }
 
 // FUNCTION: LEGORACERS2 0x00424b10

@@ -1002,7 +1002,7 @@ GameObject* __fastcall ConstructRaceHudArrow(
 }
 
 // PS2 HUD::ShutDownObject.
-// STUB: LEGORACERS2 0x0042f3f0
+// FUNCTION: LEGORACERS2 0x0042f3f0
 void __fastcall RemoveRaceHud(GameObject* p_object, void*)
 {
 	RaceHud* hud = (RaceHud*) p_object;
@@ -1022,9 +1022,9 @@ void __fastcall RemoveRaceHud(GameObject* p_object, void*)
 		hud->m_texts[text] = NULL;
 	}
 	if (hud->m_arrow != NULL) {
-		hud->m_arrow->m_vtable->m_remove(hud->m_arrow, NULL);
+		DecompThiscallVoid(&hud->m_arrow->m_vtable->m_remove, hud->m_arrow);
 		if (hud->m_arrow != NULL) {
-			hud->m_arrow->m_vtable->m_destroy(hud->m_arrow, NULL, 1);
+			DecompThiscall(&hud->m_arrow->m_vtable->m_destroy, hud->m_arrow, 1);
 		}
 	}
 	hud->GameObject::Remove();

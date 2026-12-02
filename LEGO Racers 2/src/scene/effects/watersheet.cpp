@@ -272,7 +272,7 @@ void __fastcall InitializeWaterSheet(GameObject* p_object, void*)
 		water->m_indexCounts[level] = (columns * 2 + 1) * rows;
 		water->m_vertexCounts[level] = (rows + 1) * columns;
 		RendererIndexBuffer* indices =
-			RendererDispatch()->m_createIndexBuffer(g_displayRenderer, NULL, 1, water->m_indexCounts[level]);
+			DecompThiscall(&RendererDispatch()->m_createIndexBuffer, g_displayRenderer, 1, water->m_indexCounts[level]);
 		water->m_indexBuffers[level] = indices;
 		if (indices != NULL && indices->Lock(0, 0, 1) == 1) {
 			indices->FillGridStripIndices(water->m_data.m_columns >> level, ((water->m_data.m_rows - 1) >> level) + 1);
@@ -293,8 +293,8 @@ void __fastcall InitializeWaterSheet(GameObject* p_object, void*)
 	water->m_environmentTexture = -1;
 	water->m_texture = -1;
 
-	water->m_vertices = RendererDispatch()->m_createVertexBuffer(g_displayRenderer, NULL, 0xf, water->m_vertexCounts[0], 1, 1);
-	VertexDispatch(water->m_vertices)->m_setBufferPolicy(water->m_vertices, NULL, 1);
+	water->m_vertices = DecompThiscall(&RendererDispatch()->m_createVertexBuffer, g_displayRenderer, 0xf, water->m_vertexCounts[0], 1, 1);
+	DecompThiscallVoid(&VertexDispatch(water->m_vertices)->m_setBufferPolicy, water->m_vertices, 1);
 	packet = water->m_packet;
 	packet->m_vertexBuffer = water->m_vertices;
 	packet->m_indexBuffer = water->m_indexBuffers[0];
@@ -321,7 +321,7 @@ void __fastcall InitializeWaterSheet(GameObject* p_object, void*)
 	else {
 		water->m_data.m_reflectivity = 1.0f;
 	}
-	RendererDispatch()->m_prepareDrawPlan(g_displayRenderer, NULL, (RendererStagePlanRequest*) water->m_packet);
+	DecompThiscallVoid(&RendererDispatch()->m_prepareDrawPlan, g_displayRenderer, (RendererStagePlanRequest*) water->m_packet);
 
 	for (LegoS32 index = 0; index < 0x100; index++) {
 		LegoFloat value = (LegoFloat) ((index * index) >> 8) * water->m_data.m_reflectivity;
@@ -331,7 +331,7 @@ void __fastcall InitializeWaterSheet(GameObject* p_object, void*)
 	// Settle the waves with one second of updates.
 	for (LegoS32 frame = 0; frame < g_simulationFrameRate; frame++) {
 		water->m_needsUpdate = 1;
-		water->m_vtable->m_update(water, NULL, 0);
+		DecompThiscall(&water->m_vtable->m_update, water, 0);
 	}
 }
 
@@ -595,7 +595,7 @@ void __fastcall DrawWaterSheet(GameObject* p_object, void*)
 
 	RendererAuxiliaryResourceRecord* material = (RendererAuxiliaryResourceRecord*) water->m_data.m_material;
 	if (material->m_mode == 0) {
-		water->m_vtable->m_action0x34(water, NULL, 0);
+		DecompThiscallVoid(&water->m_vtable->m_action0x34, water, 0);
 		return;
 	}
 	RendererLookupTableState* queue = g_displayRenderer->m_drawLookupTables[0];

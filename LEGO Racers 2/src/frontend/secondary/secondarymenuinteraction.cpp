@@ -92,7 +92,7 @@ LegoU32 MenuManager::UpdateSecondaryMenuManager(
 		LegoS32 sound = -1;
 		LegoU32 result = 0;
 		MenuChoiceSelector* choice = m_extraChoiceSelector;
-		LegoU32 change = choice->m_vtable->m_unk0x10(choice, NULL, (LegoU32*) &sound, (const LegoU32*) &input);
+		LegoU32 change = DecompThiscall(&choice->m_vtable->m_unk0x10, choice, (LegoU32*) &sound, (const LegoU32*) &input);
 		if ((input.m_resourceChangeMask & 1) != 0 || change == 2) {
 			sound = 0;
 			m_unk0x210 = choice->m_selection;
@@ -107,7 +107,7 @@ LegoU32 MenuManager::UpdateSecondaryMenuManager(
 			}
 			return result;
 		}
-		choice->m_vtable->m_reset(choice, NULL);
+		DecompThiscallVoid(&choice->m_vtable->m_reset, choice);
 		LegoU32 action = m_unk0x214;
 		m_unk0x208 = 0;
 		m_unk0x214 = -1;
@@ -339,7 +339,7 @@ LegoBool32 MenuManager::ProcessMenuWidgetsInput(
 			input = *p_input;
 		}
 		LegoS32 sound = -1;
-		LegoU32 result = widget->m_vtable->m_unk0x10(widget, NULL, (LegoU32*) &sound, (const LegoU32*) &input);
+		LegoU32 result = DecompThiscall(&widget->m_vtable->m_unk0x10, widget, (LegoU32*) &sound, (const LegoU32*) &input);
 		if (result == 1) {
 			if (*(LegoU32*) ((LegoU8*) this + 0x4c + m_unk0x198 * 0x14) == 0) {
 				PopSecondaryMenuActions(1, 1);
@@ -375,7 +375,7 @@ void MenuManager::UpdateMenuInteractionWidgets(const SecondaryManagerMediaSlot* 
 			MenuWidgetBase* widget = m_widgets[i];
 			if (widget->m_state != 0) {
 				LegoU32 output;
-				widget->m_vtable->m_unk0x10(widget, NULL, &output, (const LegoU32*) p_input);
+				DecompThiscall(&widget->m_vtable->m_unk0x10, widget, &output, (const LegoU32*) p_input);
 			}
 		}
 		if ((m_unk0x1e0 & 1) != 0) {
@@ -389,7 +389,7 @@ void MenuManager::UpdateMenuInteractionWidgets(const SecondaryManagerMediaSlot* 
 	else if (m_unk0x19c == 26) {
 		MenuWidgetBase* widget = m_widgets[17];
 		LegoU32 output = (LegoU32) p_input;
-		LegoU32 result = widget->m_vtable->m_unk0x10(widget, NULL, &output, (const LegoU32*) p_input);
+		LegoU32 result = DecompThiscall(&widget->m_vtable->m_unk0x10, widget, &output, (const LegoU32*) p_input);
 		if (result == 2) {
 			DecompThiscallFunction(&ApplyMenuConfirmAction, this);
 		}
@@ -426,12 +426,12 @@ void MenuManager::SetMenuManagerWaitForInput(LegoU32 p_wait)
 	SetInputEnabled(p_wait == 0);
 }
 
-// STUB: LEGORACERS2 0x00423000
+// FUNCTION: LEGORACERS2 0x00423000
 void __stdcall PlayMenuInteractionSound(LegoS32 p_sound)
 {
 	SecondaryManager* secondary = (SecondaryManager*) g_gameController.m_secondaryManager;
 	AudioSourceRecord* sound = (AudioSourceRecord*) secondary->m_unk0x154[p_sound];
-	sound->m_vtable->m_resetPlaybackState(sound, NULL);
+	DecompThiscallVoid(&sound->m_vtable->m_resetPlaybackState, sound);
 }
 
 // FUNCTION: LEGORACERS2 0x00423020

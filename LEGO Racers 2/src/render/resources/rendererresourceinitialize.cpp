@@ -62,7 +62,7 @@ LegoBool32 DisplayRenderer::InitializeResources()
 	);
 	m_unk0x4c0 = 0;
 	m_unk0x4b4 = 0;
-	return m_vtable->m_initialize(this, NULL);
+	return DecompThiscall(&m_vtable->m_initialize, this);
 }
 
 // FUNCTION: LEGORACERS2 0x004be320

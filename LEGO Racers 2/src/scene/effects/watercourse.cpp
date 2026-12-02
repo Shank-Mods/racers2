@@ -340,20 +340,20 @@ void __fastcall InitializeWaterCourse(GameObject* p_object, void*)
 	AddWaterCourseTextureStage(packet, 0, water->m_texture, 0, 1);
 
 	const RendererVertexBufferDispatch* vertexDispatch = WaterCourseVertices(lineVertices);
-	if (vertexDispatch->m_lock(lineVertices, NULL, 0, 0, 1, 0) == 1) {
+	if (DecompThiscall(&vertexDispatch->m_lock, lineVertices, 0, 0, 1, 0) == 1) {
 		for (LegoS32 point = 0; point < water->m_data.m_pointCount; point++) {
-			vertexDispatch->m_setPosition(lineVertices, NULL, point, &water->m_data.m_points[point].m_position);
+			DecompThiscallVoid(&vertexDispatch->m_setPosition, lineVertices, point, &water->m_data.m_points[point].m_position);
 			Vector3 normal;
 			normal.m_x = 0.0f;
 			normal.m_y = 0.0f;
 			normal.m_z = -1.0f;
-			vertexDispatch->m_setNormal(lineVertices, NULL, point, &normal);
+			DecompThiscallVoid(&vertexDispatch->m_setNormal, lineVertices, point, &normal);
 			RendererTextureCoordinate coordinate;
 			coordinate.m_u = 0.0f;
 			coordinate.m_v = 0.0f;
-			vertexDispatch->m_setTextureCoordinate(lineVertices, NULL, point, 0, &coordinate);
+			DecompThiscallVoid(&vertexDispatch->m_setTextureCoordinate, lineVertices, point, 0, &coordinate);
 		}
-		vertexDispatch->m_unlock(lineVertices, NULL, 1);
+		DecompThiscallVoid(&vertexDispatch->m_unlock, lineVertices, 1);
 	}
 	if (WaterCourseIndices(lineIndices)->m_lock(lineIndices, NULL, 0, 0, 1) == 1) {
 		LegoU32 bytes = lineCount * 3 * sizeof(LegoU16);
@@ -422,8 +422,8 @@ void __fastcall InitializeWaterCourse(GameObject* p_object, void*)
 			(1.0f / (LegoFloat) water->m_data.m_pointCount * (LegoFloat) (index + 1) - t) / (LegoFloat) (water->m_gridSize - 1);
 		LegoFloat rowT = t;
 		vertexDispatch = WaterCourseVertices(vertices);
-		if (vertexDispatch->m_lock(vertices, NULL, 0, 0, 1, 0) == 1) {
-			vertexDispatch->m_setCursor(vertices, NULL, 0);
+		if (DecompThiscall(&vertexDispatch->m_lock, vertices, 0, 0, 1, 0) == 1) {
+			DecompThiscallVoid(&vertexDispatch->m_setCursor, vertices, 0);
 			for (LegoS32 row = 0; row < water->m_gridSize; row++) {
 				WaterCourseEdge edge;
 				water->SampleEdge(rowT, &edge);
@@ -436,13 +436,13 @@ void __fastcall InitializeWaterCourse(GameObject* p_object, void*)
 				across.m_y *= scale;
 				across.m_z *= scale;
 				for (LegoS32 column = 0; column < water->m_gridSize; column++) {
-					vertexDispatch->m_setCurrentPosition(vertices, NULL, &edge.m_left);
+					DecompThiscallVoid(&vertexDispatch->m_setCurrentPosition, vertices, &edge.m_left);
 					Vector3 up;
 					up.m_x = 0.0f;
 					up.m_y = 1.0f;
 					up.m_z = 0.0f;
-					vertexDispatch->m_setCurrentNormal(vertices, NULL, &up);
-					vertexDispatch->m_advanceCursor(vertices, NULL);
+					DecompThiscallVoid(&vertexDispatch->m_setCurrentNormal, vertices, &up);
+					DecompThiscallVoid(&vertexDispatch->m_advanceCursor, vertices);
 					edge.m_left.m_x = across.m_x + edge.m_left.m_x;
 					edge.m_left.m_y = across.m_y + edge.m_left.m_y;
 					edge.m_left.m_z = across.m_z + edge.m_left.m_z;
@@ -450,7 +450,7 @@ void __fastcall InitializeWaterCourse(GameObject* p_object, void*)
 				t = rowT;
 				rowT = step + rowT;
 			}
-			vertexDispatch->m_unlock(vertices, NULL, 1);
+			DecompThiscallVoid(&vertexDispatch->m_unlock, vertices, 1);
 		}
 		u = u + segment->m_uLength;
 		v = v + segment->m_vLength;

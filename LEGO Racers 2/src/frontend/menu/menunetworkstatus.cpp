@@ -176,7 +176,7 @@ void MenuNetworkStatusWidget::Initialize(LegoS32 p_initialValue, const LegoFloat
 		m_records[9]->SetPosition(position, 0xffffffff);
 		m_records[9]->SetScale(0.5f);
 
-		m_vtable->m_updateBounds(this, NULL);
+		DecompThiscallVoid(&m_vtable->m_updateBounds, this);
 		spritePosition[0] = (m_providerBounds[2] - m_providerBounds[0]) * 0.5f + m_bounds[2] + g_menuLayoutMarginX;
 		spritePosition[1] = spriteSize[1] * 0.5f + m_statusSprite->m_top;
 		m_statusSprite->SetPosition(spritePosition);
@@ -194,7 +194,7 @@ void MenuNetworkStatusWidget::Initialize(LegoS32 p_initialValue, const LegoFloat
 			m_records[statusRecordIndex]->SetColor(&color);
 			m_records[statusRecordIndex]->SetScale(0.75f);
 		}
-		m_vtable->m_updateBounds(this, NULL);
+		DecompThiscallVoid(&m_vtable->m_updateBounds, this);
 	}
 	else if (m_mode == 2) {
 		LegoFloat position[2] = {m_position[0], m_position[1]};
@@ -203,10 +203,10 @@ void MenuNetworkStatusWidget::Initialize(LegoS32 p_initialValue, const LegoFloat
 			m_records[rowIndex]->SetPosition(position, 0xffffffff);
 			position[1] = position[1] + 0.05f;
 		}
-		m_vtable->m_updateBounds(this, NULL);
+		DecompThiscallVoid(&m_vtable->m_updateBounds, this);
 	}
 	else {
-		m_vtable->m_updateBounds(this, NULL);
+		DecompThiscallVoid(&m_vtable->m_updateBounds, this);
 	}
 }
 

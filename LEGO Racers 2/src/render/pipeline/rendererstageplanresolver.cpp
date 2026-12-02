@@ -13,7 +13,7 @@ void __fastcall ResolveRendererTextureStagePlan(DisplayRenderer* p_renderer, voi
 	RendererTextureStageManager* manager = &p_renderer->m_textureStageManager;
 
 	for (LegoS16 initialIndex = 0; initialIndex < (LegoS16) defaults->m_unk0x04; initialIndex++) {
-		p_renderer->m_vtable->m_updateTextureStageFlags(p_renderer, NULL, &defaults->m_slots[initialIndex], 0);
+		DecompThiscall(&p_renderer->m_vtable->m_updateTextureStageFlags, p_renderer, &defaults->m_slots[initialIndex], 0);
 	}
 
 	if (manager->FindSubrecordGroup(originalMask) != NULL) {

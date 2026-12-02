@@ -254,7 +254,7 @@ static void __fastcall HandleCharacterBodyImpact(PhysicalLifecycleState* p_state
 		second = other;
 	}
 	Vector3 position = p_contact->m_point;
-	position.Add(first->GetTransformDispatch()->m_position(first, NULL));
+	position.Add(DecompThiscall(&first->GetTransformDispatch()->m_position, first));
 	typedef void(__fastcall * GetMaterial)(
 		PhysicalLifecycleState*,
 		void*,
@@ -276,14 +276,14 @@ static void __fastcall HandleCharacterBodyImpact(PhysicalLifecycleState* p_state
 	);
 	CharacterVisual* visual = CharacterBodyField<CharacterVisual*>(p_state, 0x344);
 	if (visual != NULL) {
-		if (second->GetTransformDispatch()->m_isActive(second, NULL, 0) &&
+		if (DecompThiscall(&second->GetTransformDispatch()->m_isActive, second, 0) &&
 			p_contact->m_normal.Dot(&p_contact->m_relativeVelocity) < -10.0f) {
 			visual->BeginCharacterShieldEffect(5.0f);
 		}
 		if (p_contact->m_point.m_y < -0.4f) {
 			position = p_contact->m_point;
 			PhysicalLifecycleState* owner = (PhysicalLifecycleState*) p_contact->m_first;
-			position.Add(owner->GetTransformDispatch()->m_position(owner, NULL));
+			position.Add(DecompThiscall(&owner->GetTransformDispatch()->m_position, owner));
 			CharacterBodyField<Vector3>(visual, 0x18c) = position;
 		}
 	}
@@ -417,7 +417,7 @@ static LegoU32 __fastcall RegisterCharacterBodyContact(
 		PrintCharacterContactStatus((ScreenPrinter*) g_gameController.m_screenPrinter, 0, "");
 		GameObject* terrain = *(GameObject**) ((LegoU8*) g_gameControllerSession + 0x48);
 		if (object == terrain) {
-			Vector3 position = *p_state->GetTransformDispatch()->m_position(p_state, NULL);
+			Vector3 position = *DecompThiscall(&p_state->GetTransformDispatch()->m_position, p_state);
 			Vector3 projected;
 			((Terrain*) terrain)->ProjectToSurface(&position, &projected, &normal);
 			flags |= 2;
@@ -453,7 +453,7 @@ static LegoU32 __fastcall RegisterCharacterBodyContact(
 			}
 		}
 	}
-	CharacterBodyField<Vector3>(p_state, 0x284) = *p_state->GetTransformDispatch()->m_position(p_state, NULL);
+	CharacterBodyField<Vector3>(p_state, 0x284) = *DecompThiscall(&p_state->GetTransformDispatch()->m_position, p_state);
 	Vector3 up;
 	up.m_x = up.m_z = 0.0f;
 	up.m_y = 1.0f;

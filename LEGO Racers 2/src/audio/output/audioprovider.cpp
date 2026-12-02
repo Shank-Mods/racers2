@@ -175,12 +175,12 @@ void MonoDirectSoundProvider::ReleasePlaybackObject(AudioPlaybackObjectView** p_
 	}
 }
 
-// STUB: LEGORACERS2 0x004f0ea0
+// FUNCTION: LEGORACERS2 0x004f0ea0
 void MonoDirectSoundProvider::ReleaseSourcePlaybackBuffer(AudioSourceRecord* p_source)
 {
 	if (p_source->m_playbackBuffer != NULL) {
 		AudioBackendStateView* provider = (AudioBackendStateView*) this;
-		provider->m_vtable->m_stopPlayback(provider, NULL, p_source->m_playbackBuffer);
+		DecompThiscall(&provider->m_vtable->m_stopPlayback, provider, p_source->m_playbackBuffer);
 		p_source->m_playbackBuffer->Release();
 		p_source->m_playbackBuffer = NULL;
 	}

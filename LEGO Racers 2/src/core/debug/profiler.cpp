@@ -162,7 +162,7 @@ void* BeginProfileRange(const CharBuffer24* p_name)
 		range->m_label->InitializeNarrowText(range->m_name.m_data, 0, 0.0f);
 	}
 	SystemClock* clock = GetSystemClock();
-	clock->m_vtable->m_queryTime(clock, NULL, &range->m_startSeconds, &range->m_startMicroseconds);
+	DecompThiscallVoid(&clock->m_vtable->m_queryTime, clock, &range->m_startSeconds, &range->m_startMicroseconds);
 	range->m_running = 1;
 	return range;
 }
@@ -268,7 +268,7 @@ void EndProfileRange(void* p_range)
 	LegoS32 seconds;
 	LegoS32 microseconds;
 	SystemClock* clock = GetSystemClock();
-	clock->m_vtable->m_queryTime(clock, NULL, &seconds, &microseconds);
+	DecompThiscallVoid(&clock->m_vtable->m_queryTime, clock, &seconds, &microseconds);
 	// No NULL check, as retail: the range must come from BeginProfileRange.
 	ProfileRange* range = (ProfileRange*) p_range;
 	LegoS32 elapsed = (seconds - range->m_startSeconds) * 1000000 - range->m_startMicroseconds + microseconds;

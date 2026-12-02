@@ -92,7 +92,7 @@ void MenuVolumeSlider::InitializeMenuVolumeControl(
 	UpdateMarker();
 	LegoFloat center[2] = {m_originX, m_originY + 0.145f};
 	CreateChildSprites(center, m_valueLabel->m_measuredWidth * 0.5f, -1, 1.0f);
-	m_vtable->m_updateBounds(this, NULL);
+	DecompThiscallVoid(&m_vtable->m_updateBounds, this);
 }
 
 // STUB: LEGORACERS2 0x0041a340
@@ -160,7 +160,7 @@ void MenuRangeSlider::InitializeMenuRangeControl(
 	position[0] = m_centerX;
 	position[1] = m_centerY;
 	CreateChildSprites(position, m_width * 0.5f, -1, 1.0f);
-	m_vtable->m_updateBounds(this, NULL);
+	DecompThiscallVoid(&m_vtable->m_updateBounds, this);
 }
 
 // STUB: LEGORACERS2 0x0041acd0
@@ -260,5 +260,5 @@ void __fastcall InitializeMenuSessionTrackGroup(
 			score->SetPosition(position, 0xffffffff);
 		}
 	}
-	p_widget->m_vtable->m_updateBounds(p_widget, NULL);
+	DecompThiscallVoid(&p_widget->m_vtable->m_updateBounds, p_widget);
 }

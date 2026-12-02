@@ -116,7 +116,7 @@ void GameController::Initialize()
 		m_unk0x70 = storage == NULL ? NULL : ConstructGamePauseObserver(storage);
 		InitializeAuxiliaryObject(m_unk0x70);
 		AudioService* audio = GetAudioService(TRUE);
-		audio->m_vtable->m_unk0x54(audio, NULL, (LegoU32) "host0:..\\");
+		DecompThiscallVoid(&audio->m_vtable->m_unk0x54, audio, (LegoU32) "host0:..\\");
 
 		BodypartManagerTemplate bodyparts;
 		SetTemplate(&bodyparts.m_base, "Bodypart Manager", 2);
