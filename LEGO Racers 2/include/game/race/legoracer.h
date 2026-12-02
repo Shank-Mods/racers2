@@ -127,7 +127,6 @@ DECOMP_STATIC_ASSERT(offsetof(RacerGhost, m_position) == 0x46514);
 // and LegoBergRacer (0x228 bytes) derive from it. PS2 LegoRacer; retail
 // table 0x005318b0 (abstract: slots +0x5c to +0x80 are pure).
 struct LegoRacer : GameObject {
-	LegoU32 UpdateLegoRacer(LegoFloat p_elapsed);
 	LegoRacer(LegoRacerTemplate* p_template);
 
 	void Initialize();

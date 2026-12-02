@@ -608,11 +608,6 @@ void LegoRacer::Remove()
 	}
 }
 
-LegoU32 LegoRacer::UpdateLegoRacer(LegoFloat p_elapsed)
-{
-	return Update(p_elapsed);
-}
-
 // Fork test option, not in retail: with "/autodrive" on the command line a
 // human racer whose player presses nothing drives with its own AI object's
 // control word (every racer gets one in LegoRacer::Initialize), so scripted

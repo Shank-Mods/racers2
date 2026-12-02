@@ -234,7 +234,7 @@ static void __fastcall RemoveLegoMechRacer(GameObject* p_object, void*)
 static LegoU32 __fastcall UpdateLegoMechRacer(GameObject* p_object, void*, LegoFloat p_elapsed)
 {
 	LegoMechRacer* racer = (LegoMechRacer*) p_object;
-	LegoU32 result = ((LegoRacer*) racer)->UpdateLegoRacer(p_elapsed);
+	LegoU32 result = ((LegoRacer*) racer)->Update(p_elapsed);
 	if (racer->CanUseShield() == 1) {
 		GameObjectModelBinding* binding = (GameObjectModelBinding*) racer->m_body->m_unk0x48;
 		binding->m_boundMinimumX = (LegoS16) racer->m_overlayMaterial;

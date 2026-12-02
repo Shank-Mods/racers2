@@ -241,7 +241,7 @@ static void __fastcall RemoveLegoBergRacer(GameObject* p_object, void*)
 static LegoU32 __fastcall UpdateLegoBergRacer(GameObject* p_object, void*, LegoFloat p_elapsed)
 {
 	LegoBergRacer* racer = (LegoBergRacer*) p_object;
-	LegoU32 result = ((LegoRacer*) racer)->UpdateLegoRacer(p_elapsed);
+	LegoU32 result = ((LegoRacer*) racer)->Update(p_elapsed);
 	switch (racer->m_action) {
 	case 9:
 		UpdateLegoBergRacerStanding(racer, p_elapsed);
