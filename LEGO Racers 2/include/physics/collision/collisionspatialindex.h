@@ -1,9 +1,14 @@
 #ifndef LR2_COLLISIONSPATIALINDEX_H
 #define LR2_COLLISIONSPATIALINDEX_H
 
+#include "math/floatround.h"
 #include "physics/collision/collisionproxy.h"
 
-LegoS32 RoundGridCoordinate(LegoFloat p_value);
+// Grid coordinates are rounded to nearest with retail's inline fistp.
+inline LegoS32 RoundGridCoordinate(LegoFloat p_value)
+{
+	return RoundFloatToInt(p_value);
+}
 
 struct SpatialSlotNode {
 	void Initialize();

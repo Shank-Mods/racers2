@@ -7,6 +7,7 @@
 #include "physics/dynamics/physicallifecycle.h"
 #include "render/core/renderer.h"
 #include "scene/effects/effectexplosions.h"
+#include "math/floatround.h"
 
 #include <math.h>
 
@@ -75,7 +76,7 @@ inline LegoFloat NextWeaponRandomSpread(LegoFloat p_range)
 // byte of the result.
 inline LegoU8 WeaponColorByte(LegoFloat p_value)
 {
-	return (LegoU8) (LegoS32) floor(p_value + 0.5f);
+	return (LegoU8) RoundFloatToInt(p_value);
 }
 
 // The same byte in all four colour channels.

@@ -16,6 +16,7 @@
 #include "scene/camera/gamecameraregistry.h"
 #include "scene/effects/effectsystems.h"
 #include "scene/scripts/foyerscenecirclepool.h"
+#include "math/floatround.h"
 
 #include <math.h>
 #include <new.h>
@@ -161,10 +162,10 @@ static const GameObjectDispatchView g_worldSnowDispatch = {
 };
 
 // Retail converts with fistp in the FPU's current rounding mode (round to
-// nearest, ties to even, by default); this rounds ties up instead.
-static LegoS32 RoundWorldSnowValue(LegoFloat p_value)
+// nearest, ties to even, by default).
+static inline LegoS32 RoundWorldSnowValue(LegoFloat p_value)
 {
-	return (LegoS32) floor(p_value + 0.5f);
+	return RoundFloatToInt(p_value);
 }
 
 static inline GameFloatRandom* WorldSnowRandomStream()

@@ -20,6 +20,7 @@
 #include "game/weapons/weaponsmanager.h"
 #include "game/world/checkpoints.h"
 #include "input/controller/inputcontrollermanager.h"
+#include "math/floatround.h"
 #include "math/matrix3.h"
 #include "memory/memoryheap.h"
 #include "network/networkdeferred.h"
@@ -454,7 +455,7 @@ void LegoRacer::Initialize()
 	m_player = record->m_unk0x0c;
 	m_unk0xe8 = 0;
 	m_unk0xec = 0;
-	LegoU8 shade = (LegoU8) (LegoS32) 0.0f;
+	LegoU8 shade = (LegoU8) RoundFloatToInt(0.0f);
 	m_unk0xf0[0] = shade;
 	m_unk0xf0[1] = shade;
 	m_unk0xf0[2] = shade;

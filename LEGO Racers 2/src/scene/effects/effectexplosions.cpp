@@ -22,6 +22,7 @@
 #include "scene/objects/foyermodelrender.h"
 #include "scene/scripts/foyerscenecirclepool.h"
 #include "scene/terrain/terrain.h"
+#include "math/floatround.h"
 
 #include <math.h>
 #include <new.h>
@@ -1263,13 +1264,13 @@ void __fastcall ExplosionFlashReset(void* p_object, void*)
 
 // Fades the overlay: shows it at the current alpha and lowers the alpha by
 // the step, or hides it and reports the element as finished.
-// STUB: LEGORACERS2 0x00472f80
+// FUNCTION: LEGORACERS2 0x00472f80
 LegoU32 __fastcall ExplosionFlashUpdate(void* p_object, void*)
 {
 	ExplosionFlash* flash = (ExplosionFlash*) p_object;
 	if (flash->m_alpha > 0.0f) {
 		LegoFloat scaled = flash->m_alpha * 255.0f;
-		flash->m_sprite->SetAlpha((LegoU8) (LegoS32) scaled);
+		flash->m_sprite->SetAlpha((LegoU8) RoundFloatToInt(scaled));
 		flash->m_sprite->SetVisible(1);
 		flash->m_alpha -= flash->m_alphaStep;
 		return 1;

@@ -28,4 +28,17 @@ public:
 
 DECOMP_SIZE_ASSERT(Quaternion, 0x10);
 
+// A quaternion built from four components: assigning one copies a
+// temporary, as retail does (`q = QuaternionValue(0, 0, 0, 1)`).
+class QuaternionValue : public Quaternion {
+public:
+	QuaternionValue(LegoFloat p_x, LegoFloat p_y, LegoFloat p_z, LegoFloat p_w)
+	{
+		m_x = p_x;
+		m_y = p_y;
+		m_z = p_z;
+		m_w = p_w;
+	}
+};
+
 #endif // LEGORACERS2_QUATERNION_H

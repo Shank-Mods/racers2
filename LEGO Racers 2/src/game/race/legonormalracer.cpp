@@ -123,34 +123,34 @@ static CharBuffer24 g_normalRacerBodypartName("noname");
 // the lean grows or fades at two units a second.
 static LegoFloat g_normalRacerLeanRate = 1.0f / 0.5f;
 
-static const LegoNormalRacerDispatch* NormalRacerDispatch(LegoNormalRacer* p_racer)
+static inline const LegoNormalRacerDispatch* NormalRacerDispatch(LegoNormalRacer* p_racer)
 {
 	return (const LegoNormalRacerDispatch*) p_racer->m_vtable;
 }
 
-static PhysicalLifecycleState* MobileTransform(GameObject* p_mobile)
+static inline PhysicalLifecycleState* MobileTransform(GameObject* p_mobile)
 {
 	return (PhysicalLifecycleState*) ((LegoU8*) p_mobile + 0x58);
 }
 
-static const NormalRacerTransformDispatch* MobileTransformDispatch(PhysicalLifecycleState* p_transform)
+static inline const NormalRacerTransformDispatch* MobileTransformDispatch(PhysicalLifecycleState* p_transform)
 {
 	return (const NormalRacerTransformDispatch*) p_transform->m_base.m_vtable;
 }
 
-static const Vector3* GetMobilePosition(GameObject* p_mobile)
+static inline const Vector3* GetMobilePosition(GameObject* p_mobile)
 {
 	PhysicalLifecycleState* transform = MobileTransform(p_mobile);
 	return DecompThiscall(&MobileTransformDispatch(transform)->m_position, transform);
 }
 
-static const Quaternion* GetMobileOrientation(GameObject* p_mobile)
+static inline const Quaternion* GetMobileOrientation(GameObject* p_mobile)
 {
 	PhysicalLifecycleState* transform = MobileTransform(p_mobile);
 	return DecompThiscall(&MobileTransformDispatch(transform)->m_orientation, transform);
 }
 
-static LegoCar* NormalRacerCarOf(LegoNormalRacer* p_racer)
+static inline LegoCar* NormalRacerCarOf(LegoNormalRacer* p_racer)
 {
 	return (LegoCar*) p_racer->m_car;
 }
@@ -546,17 +546,11 @@ void __fastcall UpdateNormalRacerLean(LegoNormalRacer* p_racer, void*, LegoFloat
 	else {
 		p_racer->m_lean -= step;
 		if (p_racer->m_lean < 0.0f) {
-			p_racer->m_mobileTilt.m_x = 0.0f;
-			p_racer->m_mobileTilt.m_y = 0.0f;
-			p_racer->m_mobileTilt.m_z = 0.0f;
-			p_racer->m_mobileTilt.m_w = 1.0f;
+			p_racer->m_mobileTilt = QuaternionValue(0.0f, 0.0f, 0.0f, 1.0f);
 			p_racer->m_lean = 0.0f;
 		}
 	}
-	p_racer->m_mobileTilt.m_x = -(0.2f * p_racer->m_lean);
-	p_racer->m_mobileTilt.m_y = 0.0f;
-	p_racer->m_mobileTilt.m_z = 0.0f;
-	p_racer->m_mobileTilt.m_w = 0.9f;
+	p_racer->m_mobileTilt = QuaternionValue(-(0.2f * p_racer->m_lean), 0.0f, 0.0f, 0.9f);
 	p_racer->m_mobileTilt.Normalize();
 	((LegoCar*) p_racer->m_car)->AddRearAxleOffset(&p_racer->m_mobileOffset, &p_racer->m_mobileTilt);
 }

@@ -23,6 +23,7 @@
 #include "render/models/modelrendering.h"
 #include "render/resources/renderermaterialloading.h"
 #include "scene/scripts/foyerscenecirclepool.h"
+#include "math/floatround.h"
 
 #include <math.h>
 #include <new.h>
@@ -473,7 +474,7 @@ LegoU32 __fastcall EffectSmokeUpdate(void* p_object, void*)
 				continue;
 			}
 			LegoFloat scaled = remaining / particle->m_duration * 255.0f;
-			LegoS32 fade = (LegoS32) scaled;
+			LegoS32 fade = RoundFloatToInt(scaled);
 			if (fade < 0) {
 				fade = 0;
 			}
@@ -1011,7 +1012,7 @@ void EffectFlameTrails::Reset()
 	m_frame = 0;
 	LegoFloat step = g_simulationStepMilliseconds * 0.0125f * 65536.0f;
 	m_frameLimit = 0x80000;
-	m_frameStep = (LegoS32) step;
+	m_frameStep = RoundFloatToInt(step);
 	m_fadesDirty = 0;
 }
 
@@ -1329,7 +1330,7 @@ void __fastcall EffectFlaresDraw(void* p_object, void*)
 		renderer = (const RendererMainDispatch*) g_displayRenderer->m_vtable;
 		DecompThiscall(&renderer->m_transformProjectedPoint, g_displayRenderer, &record->m_position, &projected);
 		LegoFloat turn = (projected.m_y + projected.m_x) * 3.14159274f * 0.5f * (256.0f / (3.14159274f + 3.14159274f));
-		record->m_rotationStep = (LegoS32) turn & 0xff;
+		record->m_rotationStep = RoundFloatToInt(turn) & 0xff;
 		QueueEffectDrawOfKind(2, record, GetModelPointSortKey(g_displayRenderer, NULL, &record->m_position));
 	}
 }
@@ -2047,7 +2048,7 @@ LegoU32 __fastcall EffectSparklesUpdate(void* p_object, void*)
 			level = (0.4f - (age - 0.1f)) * 2.5f;
 		}
 		LegoFloat scaled = level * 255.0f;
-		LegoS32 fade = (LegoS32) scaled;
+		LegoS32 fade = RoundFloatToInt(scaled);
 		if (fade < 0) {
 			fade = 0;
 		}

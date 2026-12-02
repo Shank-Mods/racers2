@@ -2,6 +2,7 @@
 #include "math/vector3.h"
 #include "render/terrain/rendererterrain.h"
 #include "scene/terrain/terrain.h"
+#include "math/floatround.h"
 
 namespace
 {
@@ -58,13 +59,7 @@ struct TerrainRegionTileView {
 
 static inline LegoS32 RoundFloatUsingCurrentFpuMode(LegoFloat p_value)
 {
-	volatile LegoFloat storedValue = p_value;
-	LegoS32 result;
-	__asm {
-		fld storedValue
-		fistp result
-	}
-	return result;
+	return RoundFloatToInt(p_value);
 }
 
 static inline TerrainRegionTileView* GetRegionTile(Terrain* p_terrain, LegoS32 p_column, LegoS32 p_row)

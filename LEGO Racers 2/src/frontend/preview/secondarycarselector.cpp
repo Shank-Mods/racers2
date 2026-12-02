@@ -31,6 +31,7 @@
 #include "render/models/modelresourcecache.h"
 #include "render/models/modelresourceloading.h"
 #include "scene/lighting/gamelight.h"
+#include "math/floatround.h"
 
 #include <math.h>
 #include <new.h>
@@ -3330,10 +3331,10 @@ void SecondaryCarSelector::ReleaseSecondaryCarLighting()
 	}
 }
 
-// fistp in the default round-to-nearest mode; only exact halves can differ.
+// fistp in the default round-to-nearest mode (math/floatround.h).
 static inline LegoS32 RoundCarBuilderPixel(LegoFloat p_value)
 {
-	return (LegoS32) (p_value < 0.0f ? p_value - 0.5f : p_value + 0.5f);
+	return RoundFloatToInt(p_value);
 }
 
 struct SecondaryCarCameraView {

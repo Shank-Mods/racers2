@@ -27,25 +27,21 @@ LegoFloat Quaternion::Normalize()
 Quaternion* Quaternion::Decode(const PackedQuaternion* p_source)
 {
 	const LegoFloat componentScale = 0.001956947147846222f;
-	LegoS32 component = ((LegoS32) (p_source->m_bits << 22)) >> 22;
-	m_x = component * componentScale;
-
-	component = ((LegoS32) (p_source->m_bits << 12)) >> 22;
-	m_y = component * componentScale;
-
-	component = ((LegoS32) (p_source->m_bits << 2)) >> 22;
-	m_z = component * componentScale;
+	m_x = p_source->m_fields.m_x * componentScale;
+	m_y = p_source->m_fields.m_y * componentScale;
+	m_z = p_source->m_fields.m_z * componentScale;
 
 	LegoFloat squaredW = 1.0f - (m_x * m_x + m_y * m_y + m_z * m_z);
+	LegoFloat w;
 	if (!(squaredW > 0.0f)) {
-		m_w = 0.0f;
+		w = 0.0f;
+		m_w = w;
 		Normalize();
 		return this;
 	}
 
-	const LegoU32 negativeW = p_source->m_bits & 0xc0000000;
-	LegoFloat w = (LegoFloat) sqrt(squaredW);
-	if (negativeW != 0) {
+	w = (LegoFloat) sqrt(squaredW);
+	if (p_source->m_fields.m_negativeW != 0) {
 		w = -w;
 	}
 	m_w = w;

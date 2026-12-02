@@ -4,6 +4,7 @@
 #include "render/bitmap/bitmapimage.h"
 #include "render/core/renderer.h"
 #include "render/resources/rendererrecords.h"
+#include "math/floatround.h"
 
 #include <math.h>
 #include <stdlib.h>
@@ -635,9 +636,9 @@ LegoBool32 __stdcall GenerateNormalMap(const LegoChar* p_outputPath, BitmapImage
 			const LegoFloat inverseLength =
 				g_normalMapUnitLength / (LegoFloat) sqrt(dx * dx + dy * dy + g_normalMapUnitLength);
 			LegoU8* output = pixels + (y * width + x) * 4;
-			output[2] = (LegoU8) (-(inverseLength * dx) * g_normalMapChannelScale + g_normalMapChannelCenter);
-			output[1] = (LegoU8) ((inverseLength * dy) * g_normalMapChannelScale + g_normalMapChannelCenter);
-			output[0] = (LegoU8) (inverseLength * g_normalMapChannelScale + g_normalMapChannelCenter);
+			output[2] = (LegoU8) RoundFloatToInt(-(inverseLength * dx) * g_normalMapChannelScale + g_normalMapChannelCenter);
+			output[1] = (LegoU8) RoundFloatToInt((inverseLength * dy) * g_normalMapChannelScale + g_normalMapChannelCenter);
+			output[0] = (LegoU8) RoundFloatToInt(inverseLength * g_normalMapChannelScale + g_normalMapChannelCenter);
 			output[3] = 0xff;
 		}
 	}

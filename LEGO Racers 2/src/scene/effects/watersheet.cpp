@@ -13,6 +13,7 @@
 #include "render/draw/rendererdrawpacketview.h"
 #include "render/models/modelresource.h"
 #include "render/resources/rendererrecords.h"
+#include "math/floatround.h"
 
 #include <math.h>
 #include <new.h>
@@ -392,12 +393,12 @@ void WaterSheet::AddRipple()
 	LegoS32 column;
 	LegoS32 row;
 	if ((alongColumns & 1) != 0) {
-		column = (LegoS32) ((random.m_float - 1.0f) * ((LegoFloat) m_data.m_columns - 3.1f) + 1.1f);
+		column = RoundFloatToInt((random.m_float - 1.0f) * ((LegoFloat) m_data.m_columns - 3.1f) + 1.1f);
 		row = 2;
 	}
 	else {
 		column = 2;
-		row = (LegoS32) ((random.m_float - 1.0f) * ((LegoFloat) m_data.m_rows - 3.1f) + 1.1f);
+		row = RoundFloatToInt((random.m_float - 1.0f) * ((LegoFloat) m_data.m_rows - 3.1f) + 1.1f);
 	}
 
 	for (LegoS32 patchRow = row - 1; patchRow <= row + 1; patchRow++) {
@@ -497,9 +498,9 @@ void WaterSheet::BuildVertices()
 	LegoU32 textureOffset = dispatch->m_getTextureOffset(m_vertices, NULL);
 
 	RendererAuxiliaryResourceRecord* material = (RendererAuxiliaryResourceRecord*) m_data.m_material;
-	LegoU8 red = (LegoU8) (LegoS32) ((material->m_color1[0] > 1.0f ? 1.0f : material->m_color1[0]) * 255.0f);
-	LegoU8 green = (LegoU8) (LegoS32) ((material->m_color1[1] > 1.0f ? 1.0f : material->m_color1[1]) * 255.0f);
-	LegoU8 blue = (LegoU8) (LegoS32) ((material->m_color1[2] > 1.0f ? 1.0f : material->m_color1[2]) * 255.0f);
+	LegoU8 red = (LegoU8) RoundFloatToInt((material->m_color1[0] > 1.0f ? 1.0f : material->m_color1[0]) * 255.0f);
+	LegoU8 green = (LegoU8) RoundFloatToInt((material->m_color1[1] > 1.0f ? 1.0f : material->m_color1[1]) * 255.0f);
+	LegoU8 blue = (LegoU8) RoundFloatToInt((material->m_color1[2] > 1.0f ? 1.0f : material->m_color1[2]) * 255.0f);
 
 	LegoFloat z = m_sizeZ * -0.5f;
 	LegoFloat v = 0.0f;
@@ -518,7 +519,7 @@ void WaterSheet::BuildVertices()
 			LegoFloat normalX = length * slopeX;
 			LegoFloat normalY = length;
 			LegoFloat normalZ = length * slopeZ;
-			LegoU8 alpha = m_alphaTable[(LegoS32) (length * 255.0f)];
+			LegoU8 alpha = m_alphaTable[RoundFloatToInt(length * 255.0f)];
 
 			LegoFloat* vertex = (LegoFloat*) position;
 			vertex[0] = x;

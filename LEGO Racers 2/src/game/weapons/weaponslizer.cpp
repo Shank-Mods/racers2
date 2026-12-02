@@ -22,6 +22,7 @@
 #include "scene/camera/controllercamera.h"
 #include "scene/effects/effectsystems.h"
 #include "scene/scripts/foyerscenecirclepool.h"
+#include "math/floatround.h"
 
 #include <math.h>
 #include <stddef.h>
@@ -185,7 +186,7 @@ static inline LegoU32& ParticleVisible(EffectParticle* p_particle)
 // Retail converts with fistp (round to nearest).
 static inline LegoS32 RoundSlizerFloat(LegoFloat p_value)
 {
-	return (LegoS32) floor(p_value + 0.5f);
+	return RoundFloatToInt(p_value);
 }
 
 // Retail 0x00548c78: two texture paths and their textures, loaded once for
