@@ -44,6 +44,8 @@ struct GameControllerSelection {
 	LegoBool32 IsTrackUnlocked(LegoU32 p_world, LegoU32 p_track) const;
 	void UnlockReward(LegoU32 p_world, LegoU32 p_reward, LegoU32 p_includeBonus);
 	LegoBool32 HasReward(LegoU32 p_world, LegoU32 p_reward) const;
+	void SetBonusCompleted(LegoU32 p_world, LegoU32 p_variant);
+	LegoBool32 IsBonusCompleted(LegoU32 p_world, LegoU32 p_variant) const;
 	void UnlockDefaults(LegoU32 p_includeFinalTrack, LegoU32 p_rewards);
 	LegoS32 m_values[8];
 };

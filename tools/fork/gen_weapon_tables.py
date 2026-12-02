@@ -52,14 +52,8 @@ CLASSES = [
     # Not a weapon class: the sensor object the corkscrew creates. Its object
     # table has only the twenty GameObject slots.
     ("DiskSensor", 0x00533CF4, 0x00533CA4, 20),
-    # The bonus game managers (BonusGameManager, one class per world). Plain
-    # GameObjects: no physical state, so no second table.
-    ("BonusGame", 0x00534574, None, 26),
-    ("BonusSandy", 0x00534780, None, 26),
-    ("BonusDino", 0x00534334, None, 26),
-    ("BonusArctic", 0x005343DC, None, 26),
-    ("BonusMars", 0x005346AC, None, 26),
-    ("BonusXalax", 0x00534610, None, 26),
+    # The bonus game managers (BonusGameManager) are not generated: their
+    # retail tables have 36 slots, so bonusgamemanager.cpp defines them.
 ]
 
 TRIVIAL = {
@@ -107,24 +101,7 @@ RECOVERED = {
         "void __fastcall InitializeWeaponIcespikes(GameObject*, void*);",
         "(void*) &InitializeWeaponIcespikes",
     ),
-    0x00496860: (
-        "void __fastcall InitializeBonusGameManager(GameObject*, void*);",
-        "(void*) &InitializeBonusGameManager",
-    ),
     0x00489b60: ("void __fastcall InitializeWeaponShockwave(GameObject*, void*);", "(void*) &InitializeWeaponShockwave"),
-    0x00496E70: ("LegoU32 __fastcall UpdateBonusGameManager(GameObject*, void*, LegoU32);", "(void*) &UpdateBonusGameManager"),
-    # Bonus game manager teardown. The six deleting destructors (base and one per
-    # world) only restore their class's table before ~GameObject, so they map to
-    # the shared GameObjectBaseDestroy.
-    0x00496E10: ("void __fastcall RemoveBonusGameManager(GameObject*, void*);", "(void*) &RemoveBonusGameManager"),
-    0x00499450: ("void __fastcall DrawSandyBonusGame(GameObject*, void*);", "(void*) &DrawSandyBonusGame"),
-    0x00498070: ("void __fastcall ReleaseBonusGameTextures(GameObject*, void*);", "(void*) &ReleaseBonusGameTextures"),
-    0x00496730: ("", "(void*) &GameObjectBaseDestroy"),
-    0x004954C0: ("", "(void*) &GameObjectBaseDestroy"),
-    0x004956A0: ("", "(void*) &GameObjectBaseDestroy"),
-    0x00498440: ("", "(void*) &GameObjectBaseDestroy"),
-    0x004982E0: ("", "(void*) &GameObjectBaseDestroy"),
-    0x00498610: ("", "(void*) &GameObjectBaseDestroy"),
     # Weapon drafts, 2026-11-29: base, slizer, oilslick, icespikes.
     0x00451BE0: ("void __fastcall CarDisplayModelRemove(GameObject*, void*);", "(void*) &CarDisplayModelRemove"),
     0x004BA130: ("extern void* const g_getSecondaryRenderZero;", "g_getSecondaryRenderZero"),

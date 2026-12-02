@@ -42,9 +42,3 @@ void __fastcall SendSecondaryNetworkContinue(void*, void*)
 {
 	FailDeferredSecondaryPath("SendSecondaryNetworkContinue (original 00494e60)");
 }
-
-// STUB: LEGORACERS2 0x00497280
-void __fastcall RequestSecondaryNetworkExit(void*, void*)
-{
-	FailDeferredSecondaryPath("RequestSecondaryNetworkExit (original 00497280)");
-}
