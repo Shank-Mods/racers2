@@ -130,6 +130,13 @@ public:
 	void ReleaseDeviceBuffer();
 	IDirect3DIndexBuffer8* GetDeviceBuffer();
 	void Upload();
+	void AppendTriangles(
+		const LegoU16* p_triangles,
+		LegoS32 p_count,
+		LegoS32 p_baseVertex,
+		LegoS32 p_stride,
+		LegoU32 p_flip
+	); // debug visualisation
 
 	const void* m_vtable; // 0x00, table not emitted until all callbacks are recovered
 	LegoS32 m_count;      // 0x04
