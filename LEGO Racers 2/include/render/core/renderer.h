@@ -481,7 +481,12 @@ public:
 
 // The storage is reserved without running the still-unfinished renderer
 // constructor. Startup must construct it before invoking renderer methods.
-DisplayRenderer* GetStaticDisplayRenderer();
+// Retail addresses the storage directly wherever the renderer is used.
+extern LegoU32 g_rendererStorage[];
+inline DisplayRenderer* GetStaticDisplayRenderer()
+{
+	return (DisplayRenderer*) g_rendererStorage;
+}
 extern DisplayRenderer* g_displayRenderer;
 
 // This remains a prefix: the constructor proves storage through +0xc7f2b.
