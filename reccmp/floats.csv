@@ -77,6 +77,8 @@ address,type,size
 00530930,float,4
 00530938,float,8
 005309c4,float,4
+005309c8,float,4
+005309cc,float,4
 005309d0,float,4
 005309d4,float,4
 00530a08,float,4

@@ -3,6 +3,7 @@
 
 #include "decomp.h"
 #include "types.h"
+#include "math/floatpair.h"
 
 #include <stddef.h>
 
@@ -34,16 +35,12 @@ DECOMP_STATIC_ASSERT(offsetof(ControllerLoadingProgress, m_sprites) == 0x50);
 void __fastcall UpdateControllerSelectionProgress(void*, void*, LegoU32);
 void __fastcall SetControllerSelectionProgressValue(void*, void*, LegoFloat);
 
-struct ControllerLoadingTuning {
-	LegoFloat m_wordSize[2];
-	LegoFloat m_progressSize[2];
-	LegoFloat m_equalizerSize[2];
-	LegoFloat m_phasePeriod;
-	undefined m_unk0x1c[4];
-	LegoFloat m_equalizerOrigin[2];
-	LegoFloat m_progressOrigin[2];
-};
-DECOMP_SIZE_ASSERT(ControllerLoadingTuning, 0x30);
-extern ControllerLoadingTuning g_controllerLoadingTuning;
+// The loading screen layout (controllerloadingtuning.cpp), each built by
+// its own start-up routine.
+extern FloatPair g_controllerLoadingWordSize;
+extern FloatPair g_controllerLoadingProgressSize;
+extern FloatPair g_controllerLoadingEqualizerSize;
+extern FloatPair g_controllerLoadingEqualizerOrigin;
+extern FloatPair g_controllerLoadingProgressOrigin;
 
 #endif

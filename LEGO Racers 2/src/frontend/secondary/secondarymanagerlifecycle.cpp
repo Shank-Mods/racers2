@@ -50,6 +50,7 @@ void __fastcall ReleaseSecondaryObject70(void*, void*);
 #include "game/session/gamecontrollerplayers.h"
 #include "game/session/gamecontrollersession.h"
 #include "game/session/gamecontrollersessionqueries.h"
+#include "math/floatpair.h"
 #include "game/state/gamepreferences.h"
 #include "io/files/filemanager.h"
 #include "io/files/userdatapath.h"
@@ -545,37 +546,28 @@ static const LegoFloat g_secondaryWheelScale = 1.0f;
 // GLOBAL: LEGORACERS2 0x0052fa34
 static const LegoFloat g_secondaryWheelTop = 0.0f;
 
-// A pair of layout values; each pair below is built by its own start-up
-// routine (markers in core/runtime/staticinitializers.h).
-struct SecondaryWheelPair {
-	SecondaryWheelPair(LegoFloat p_x, LegoFloat p_y)
-	{
-		m_values[0] = p_x;
-		m_values[1] = p_y;
-	}
-	LegoFloat m_values[2];
-};
-
+// Each layout value below is built by its own start-up routine (markers in
+// core/runtime/staticinitializers.h).
 // GLOBAL: LEGORACERS2 0x0055e638
 static LegoFloat g_secondaryWheelFullAngle = g_secondaryCategoryWheelPi + g_secondaryCategoryWheelPi;
 // GLOBAL: LEGORACERS2 0x0055e610
-static SecondaryWheelPair g_secondaryWheelPosition(0.425f, g_secondaryWheelTop + 0.554f);
+static FloatPair g_secondaryWheelPosition(0.425f, g_secondaryWheelTop + 0.554f);
 // GLOBAL: LEGORACERS2 0x0055e618
-static SecondaryWheelPair g_secondaryWheelHeaderSize(g_secondaryWheelScale * 0.684f, g_secondaryWheelScale * 0.703f);
+static FloatPair g_secondaryWheelHeaderSize(g_secondaryWheelScale * 0.684f, g_secondaryWheelScale * 0.703f);
 // GLOBAL: LEGORACERS2 0x0055e648
-static SecondaryWheelPair g_secondaryWheelIconSize(g_secondaryWheelScale * 0.125f, g_secondaryWheelScale * 0.167f);
+static FloatPair g_secondaryWheelIconSize(g_secondaryWheelScale * 0.125f, g_secondaryWheelScale * 0.167f);
 // GLOBAL: LEGORACERS2 0x0055e630
-static SecondaryWheelPair g_secondaryWheelCenterOffset(0.0205f, -0.0169f);
+static FloatPair g_secondaryWheelCenterOffset(0.0205f, -0.0169f);
 // GLOBAL: LEGORACERS2 0x0055e628
-static SecondaryWheelPair g_secondaryWheelFirstBasis(g_secondaryWheelScale * 0.6428f, g_secondaryWheelScale * 0.766f);
+static FloatPair g_secondaryWheelFirstBasis(g_secondaryWheelScale * 0.6428f, g_secondaryWheelScale * 0.766f);
 // GLOBAL: LEGORACERS2 0x0055e640
-static SecondaryWheelPair g_secondaryWheelSecondBasis(g_secondaryWheelScale * 0.766f, g_secondaryWheelScale * -0.6428f);
+static FloatPair g_secondaryWheelSecondBasis(g_secondaryWheelScale * 0.766f, g_secondaryWheelScale * -0.6428f);
 // GLOBAL: LEGORACERS2 0x0055e63c
 static LegoFloat g_secondaryWheelPhase = g_secondaryCategoryWheelPi * 0.5f;
 // GLOBAL: LEGORACERS2 0x0055e650
 static LegoFloat g_secondaryWheelAngularSpeed = g_secondaryCategoryWheelPi * 1.5f;
 // GLOBAL: LEGORACERS2 0x0055e620
-static SecondaryWheelPair g_secondaryWheelShadowOffset(0.015f, 0.04f);
+static FloatPair g_secondaryWheelShadowOffset(0.015f, 0.04f);
 
 static void __stdcall ProjectSecondaryWheelIcon(LegoFloat, LegoFloat*, LegoFloat*);
 static LegoU8 RoundSecondaryWheelAlpha(LegoFloat p_alpha)

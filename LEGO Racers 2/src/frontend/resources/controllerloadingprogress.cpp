@@ -177,7 +177,7 @@ void ControllerLoadingProgress::CreateControllerLoadingSprites()
 		m_sprites[4 + index] = sprite;
 		CopyLoadingTexture(sprite, &records->m_records[274 + index]);
 		sprite->SetPosition(origin);
-		sprite->SetSize(g_controllerLoadingTuning.m_progressSize);
+		sprite->SetSize(g_controllerLoadingProgressSize.m_values);
 		sprite->SetVisible(1);
 	}
 	parameters[20] = 8;
@@ -186,12 +186,12 @@ void ControllerLoadingProgress::CreateControllerLoadingSprites()
 	CopyLoadingTexture(word, &records->m_records[277]);
 	LegoFloat position[2];
 	position[0] =
-		(0.68f * 0.5f + g_controllerLoadingTuning.m_progressSize[0] + g_controllerLoadingTuning.m_progressOrigin[0]) -
-		g_controllerLoadingTuning.m_wordSize[0] * 0.5f;
-	position[1] = (g_controllerLoadingTuning.m_progressSize[1] * 0.5f + g_controllerLoadingTuning.m_progressOrigin[1]) -
-				  g_controllerLoadingTuning.m_wordSize[1] * 0.5f;
+		(0.68f * 0.5f + g_controllerLoadingProgressSize.m_values[0] + g_controllerLoadingProgressOrigin.m_values[0]) -
+		g_controllerLoadingWordSize.m_values[0] * 0.5f;
+	position[1] = (g_controllerLoadingProgressSize.m_values[1] * 0.5f + g_controllerLoadingProgressOrigin.m_values[1]) -
+				  g_controllerLoadingWordSize.m_values[1] * 0.5f;
 	word->SetPosition(position);
-	word->SetSize(g_controllerLoadingTuning.m_wordSize);
+	word->SetSize(g_controllerLoadingWordSize.m_values);
 	word->SetVisible(1);
 	parameters[20] = 7;
 	for (index = 0; index < 5; ++index) {
@@ -209,11 +209,11 @@ void ControllerLoadingProgress::CreateControllerLoadingSprites()
 void ControllerLoadingProgress::UpdateControllerLoadingSprites()
 {
 	LegoFloat position[2];
-	position[0] = g_controllerLoadingTuning.m_progressOrigin[0];
-	position[1] = g_controllerLoadingTuning.m_progressOrigin[1];
+	position[0] = g_controllerLoadingProgressOrigin.m_values[0];
+	position[1] = g_controllerLoadingProgressOrigin.m_values[1];
 	m_sprites[4]->SetPosition(position);
-	position[0] += g_controllerLoadingTuning.m_progressSize[0];
-	LegoFloat size[2] = {0.68f * m_progress, g_controllerLoadingTuning.m_progressSize[1]};
+	position[0] += g_controllerLoadingProgressSize.m_values[0];
+	LegoFloat size[2] = {0.68f * m_progress, g_controllerLoadingProgressSize.m_values[1]};
 	m_sprites[5]->SetPosition(position);
 	m_sprites[5]->SetSize(size);
 	position[0] += size[0];
@@ -227,16 +227,16 @@ void ControllerLoadingProgress::UpdateControllerLoadingSprites()
 void ControllerLoadingProgress::UpdateControllerLoadingEqualizerBar(LegoS32 p_index, LegoFloat p_value)
 {
 	LegoFloat size[2];
-	size[0] = g_controllerLoadingTuning.m_equalizerSize[0];
-	size[1] = (g_controllerLoadingTuning.m_equalizerSize[1] - 0.015625f) * p_value;
+	size[0] = g_controllerLoadingEqualizerSize.m_values[0];
+	size[1] = (g_controllerLoadingEqualizerSize.m_values[1] - 0.015625f) * p_value;
 	LegoFloat position[2];
-	position[0] = (g_controllerLoadingTuning.m_equalizerSize[0] + 0.01171875f) * p_index +
-				  g_controllerLoadingTuning.m_equalizerOrigin[0];
-	position[1] = g_controllerLoadingTuning.m_equalizerOrigin[1] - size[1];
+	position[0] = (g_controllerLoadingEqualizerSize.m_values[0] + 0.01171875f) * p_index +
+				  g_controllerLoadingEqualizerOrigin.m_values[0];
+	position[1] = g_controllerLoadingEqualizerOrigin.m_values[1] - size[1];
 	GlobalOverlaySprite* body = m_sprites[9 + p_index * 2];
 	body->SetPosition(position);
 	body->SetSize(size);
-	LegoFloat capSize[2] = {g_controllerLoadingTuning.m_equalizerSize[0], 0.015625f};
+	LegoFloat capSize[2] = {g_controllerLoadingEqualizerSize.m_values[0], 0.015625f};
 	position[1] -= capSize[1];
 	GlobalOverlaySprite* cap = m_sprites[8 + p_index * 2];
 	cap->SetPosition(position);

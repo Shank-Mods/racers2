@@ -8,8 +8,11 @@
 // GLOBAL: LEGORACERS2 0x0055e658
 MenuInputNameEntry g_menuInputMode3Names[16];
 
+extern const LegoFloat g_menuInputTextScale; // menuinputbindings.cpp
+
+// The height of one binding row (static initializer 0x00415740).
 // GLOBAL: LEGORACERS2 0x0055e898
-LegoFloat g_menuInputRowSpacing;
+LegoFloat g_menuInputRowSpacing = g_menuInputTextScale * 0.05f;
 
 // GLOBAL: LEGORACERS2 0x0055e8a0
 MenuInputNameEntry g_menuInputFallbackNames[2];
@@ -190,7 +193,6 @@ static int InitializeMenuInputLabelTablesAtStartup()
 	InitializeMenuInputMode1Names();
 	InitializeMenuInputTranslations();
 	InitializeMenuInputFallbackNames();
-	InitializeMenuInputRowSpacing();
 	return 0;
 }
 
@@ -256,8 +258,3 @@ const LegoU16* GetMenuInputName(LegoS32 p_mode, const LegoS32* p_binding)
 	return entry->m_text;
 }
 
-// STUB: LEGORACERS2 0x00415740
-void InitializeMenuInputRowSpacing()
-{
-	g_menuInputRowSpacing = 0.75f * 0.05f;
-}

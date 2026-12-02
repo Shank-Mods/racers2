@@ -48,7 +48,6 @@ void InitializeMenuInputMode3Names();
 void InitializeMenuInputMode1Names();
 void InitializeMenuInputTranslations();
 void InitializeMenuInputFallbackNames();
-void InitializeMenuInputRowSpacing();
 
 const LegoU16* GetMenuInputName(LegoS32 p_mode, const LegoS32* p_binding);
 

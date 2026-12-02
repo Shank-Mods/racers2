@@ -13,6 +13,7 @@
 
 extern LegoU32 g_menuChoiceColorA;
 extern LegoU32 g_menuChoiceColorB;
+extern const LegoFloat g_menuInputTextScale;
 extern LegoFloat g_menuInputRowSpacing;
 
 
@@ -176,7 +177,7 @@ void MenuInputBindingWidget::Initialize(
 	recordParameters[7] = 0x3f800000;
 	recordParameters[8] = 0;
 	recordParameters[9] = 9;
-	recordParameters[10] = 0x3f400000; // PE value at 0x0052fa80 is 0.75f.
+	recordParameters[10] = *(const LegoU32*) &g_menuInputTextScale;
 	recordParameters[11] = 0;
 	recordParameters[12] = 0;
 
@@ -543,7 +544,7 @@ void MenuInputBindingWidget::RefreshRows()
 			m_bindingData[1] == 1 ? 2 : (m_bindingData[0] == 0 ? 0 : 1),
 			primaryNumbers,
 			TRUE,
-			0.75f,
+			g_menuInputTextScale,
 			m_unk0x184,
 			1
 		);
@@ -559,7 +560,7 @@ void MenuInputBindingWidget::RefreshRows()
 			m_secondarySelector->m_vtable->m_reset(m_secondarySelector, NULL);
 		}
 		m_secondarySelector
-			->Initialize(-1, position, secondaryStrings, 2, m_bindingData[2] == 0, NULL, TRUE, 0.75f, m_unk0x184, 1);
+			->Initialize(-1, position, secondaryStrings, 2, m_bindingData[2] == 0, NULL, TRUE, g_menuInputTextScale, m_unk0x184, 1);
 	}
 	else {
 		if (m_secondarySelector != NULL && m_secondarySelector->m_state != 0) {
@@ -725,7 +726,7 @@ LegoFloat MenuInputBindingWidget::GetMenuInputLabelTextWidth()
 			extraWidth = probe->m_measuredWidth;
 		}
 	}
-	extraWidth += 0.75f * 0.06f * 2.0f;
+	extraWidth += g_menuInputTextScale * 0.06f * 2.0f;
 	return width > extraWidth ? width : extraWidth;
 }
 
@@ -750,3 +751,9 @@ LegoBool32 MenuInputBindingWidget::HasDuplicateMenuInputBinding(LegoS32 p_code, 
 	}
 	return FALSE;
 }
+
+// The text scale of the binding rows; also read at start-up for the row
+// spacing (menuinputbindinglabels.cpp). Defined after its users so the
+// compiler reads it from memory, as retail does.
+// GLOBAL: LEGORACERS2 0x0052fa80
+extern const LegoFloat g_menuInputTextScale = 0.75f;

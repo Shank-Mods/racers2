@@ -182,6 +182,10 @@
 // FUNCTION: LEGORACERS2 0x004131c0
 // Static initializer for g_twoPi
 
+// frontend/input/menuinputbindinglabels.cpp
+// FUNCTION: LEGORACERS2 0x00415740
+// Static initializer for g_menuInputRowSpacing
+
 // frontend/widgets/menutrackselector.cpp
 // FUNCTION: LEGORACERS2 0x00416b10
 // Static initializer for g_twoPi
@@ -279,6 +283,20 @@
 // frontend/overlay/globaloverlayglyphmanager.cpp
 // FUNCTION: LEGORACERS2 0x004334b0
 // Static initializer for g_twoPi
+
+// frontend/resources/controllerloadingtuning.cpp
+// FUNCTION: LEGORACERS2 0x004337c0
+// Static initializer for g_twoPi
+// FUNCTION: LEGORACERS2 0x004337e0
+// Static initializer for g_controllerLoadingProgressOrigin
+// FUNCTION: LEGORACERS2 0x00433810
+// Static initializer for g_controllerLoadingProgressSize
+// FUNCTION: LEGORACERS2 0x00433840
+// Static initializer for g_controllerLoadingEqualizerOrigin
+// FUNCTION: LEGORACERS2 0x00433870
+// Static initializer for g_controllerLoadingEqualizerSize
+// FUNCTION: LEGORACERS2 0x004338a0
+// Static initializer for g_controllerLoadingWordSize
 
 // frontend/resources/controllerhudtextures.cpp
 // FUNCTION: LEGORACERS2 0x004341b0

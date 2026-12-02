@@ -67,6 +67,7 @@ address,object,symbol,initializer
 0053073c,physicallifecycletransforms.obj,g_raceStartLightInterval,0042de00
 00530740,physicallifecycletransforms.obj,g_raceStartPowerWindow,0042de30
 00530994,globaloverlayglyphmanager.obj,g_pi,004334b0
+005309ac,controllerloadingtuning.obj,g_pi,004337c0
 005309dc,controllerhudtextures.obj,g_pi,004341b0
 005309e8,controllerpausemenutextures.obj,g_animationShortBlendTime,00434220
 005309f0,textboxmanager.obj,g_pi,004377c0
@@ -503,6 +504,7 @@ address,object,symbol,initializer
 0056bc74,physicallifecycletransforms.obj,g_twoPi,0042dd60
 0056bc80,physicallifecycletransforms.obj,g_defaultBodypartName,0042dd80
 0056be50,globaloverlayglyphmanager.obj,g_twoPi,004334b0
+0056be70,controllerloadingtuning.obj,g_twoPi,004337c0
 0056be88,controllerpausemenutextures.obj,g_animationBlendRate,004341f0
 0056be8c,controllerpausemenutextures.obj,g_animationShortBlendRate,00434220
 0056bf90,controllerhudtextures.obj,g_twoPi,004341b0
