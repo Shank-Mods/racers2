@@ -1,6 +1,7 @@
 #include "network/networkdeferred.h"
 
 #include "core/debug/diagnostics.h"
+#include "game/recording/controllerrecordingservice.h"
 
 #include <windows.h>
 
@@ -43,11 +44,44 @@ void __fastcall ProcessNetworkMessages(NetworkAppLayer*, void*, LegoFloat)
 	FailDeferredNetworkPath("ProcessNetworkMessages (original 00494670)");
 }
 
+// Every two seconds, asks each remote player for the parts (bits 1 car,
+// 2 character, 4 state of the record's word +0x20) not yet received.
+// Returns TRUE once a check finds nothing missing.
 // STUB: LEGORACERS2 0x004949a0
-LegoBool32 __fastcall PrepareNetworkGame(NetworkAppLayer*, void*, LegoFloat)
+LegoBool32 __fastcall PrepareNetworkGame(NetworkAppLayer* p_network, void*, LegoFloat p_elapsed)
 {
-	FailDeferredNetworkPath("PrepareNetworkGame (original 004949a0)");
-	return FALSE;
+	p_network->m_discoveryTime -= p_elapsed;
+	if (!(p_network->m_discoveryTime < 0.0f)) {
+		return FALSE;
+	}
+
+	p_network->m_discoveryTime = 2.0f;
+	LegoBool32 ready = TRUE;
+	NetworkPlayerRecord* player = p_network->m_players;
+	for (LegoS32 count = 8; count != 0; --count, ++player) {
+		LegoS32 key = player->m_key;
+		if (key == -1 ||
+			key == (LegoS32) DecompThiscall(
+					   &g_controllerRecordingService->m_vtable->m_getCurrentRecordValue,
+					   g_controllerRecordingService
+				   )) {
+			continue;
+		}
+		LegoU32 received = *(LegoU32*) ((LegoU8*) player + 0x20);
+		if ((received & 1) == 0) {
+			RequestNetworkPlayerCar(p_network, NULL, key);
+			ready = FALSE;
+		}
+		if ((received & 2) == 0) {
+			RequestNetworkPlayerCharacter(p_network, NULL, key);
+			ready = FALSE;
+		}
+		if ((received & 4) == 0) {
+			RequestNetworkPlayerState(p_network, NULL, key);
+			ready = FALSE;
+		}
+	}
+	return ready;
 }
 
 // STUB: LEGORACERS2 0x00494a50

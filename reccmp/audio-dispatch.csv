@@ -1,5 +1,5 @@
 table,offset,original,symbol
-service,00,004af410,DeleteOperationalAudioService
+service,00,004af410,DeleteAudioService
 service,04,004b1020,ShutdownOperationalAudioService
 service,08,004b13d0,GetAudioServiceShutdownStatus
 service,0c,004b1150,RestartOperationalAudioService
@@ -23,7 +23,7 @@ service,50,004ef550,NoAudioServiceOneWord
 service,54,00403930,NoAudioServiceOneWord
 service,58,004ef360,SetDigitalAudioPath
 service,5c,004eec50,PlayAudioCdTrack
-service,60,004eed90,NoAudioServiceAction
+service,60,004eed90,StopAudioCdTrack
 service,64,004ef2a0,SetCdPlayerMode
 service,68,004eedf0,SetMixerVolume
 service,6c,004ef060,GetMixerVolume
@@ -83,19 +83,19 @@ service_base,98,004038d0,NoAudioServiceAction
 service_base,9c,0051a08f,purecall
 service_base,a0,0051a08f,purecall
 service_base,a4,0051a08f,purecall
-provider_3d,00,004ef970,DeleteThreeDimensionalProvider
+provider_3d,00,004ef970,DeleteThreeDimensionalDirectSoundProvider
 provider_3d,04,004ef9d0,InitializeThreeDimensionalProvider
 provider_3d,08,004efab0,ReleaseThreeDimensionalProviderInterfaces
 provider_3d,0c,004efb20,CreateThreeDimensionalSourceBuffer
 provider_3d,10,004efd30,ReleaseThreeDimensionalBufferPointer
 provider_3d,14,004f0e60,DuplicateThreeDimensionalPlaybackBuffer
 provider_3d,18,004efd60,ReleaseThreeDimensionalSourceBuffer
-provider_3d,1c,004f03b0,ProviderNoOp
+provider_3d,1c,004f03b0,UpdateThreeDimensionalListener
 provider_3d,20,004efdd0,GetWaveSampleRate
 provider_3d,24,004f0ed0,StartProviderPlayback
 provider_3d,28,004efe40,StopProviderPlayback
 provider_3d,2c,004f0f20,IsProviderPlaybackActive
-provider_3d,30,004efe80,SetProviderPlaybackFrequency
+provider_3d,30,004efe80,SetThreeDimensionalProviderPlaybackFrequency
 provider_3d,34,004f0fb0,ResetProviderPlaybackPosition
 provider_3d,38,004efee0,UpdateThreeDimensionalAudioSource
 provider_base,00,004ef9b0,DeleteBaseAudioProvider
@@ -113,7 +113,7 @@ provider_base,2c,0051a08f,purecall
 provider_base,30,0051a08f,purecall
 provider_base,34,0051a08f,purecall
 provider_base,38,0051a08f,purecall
-provider_stereo,00,004f0510,DeleteStereoProvider
+provider_stereo,00,004f0510,DeleteStereoDirectSoundProvider
 provider_stereo,04,004f0550,InitializeStereoProvider
 provider_stereo,08,004f0690,ReleaseStereoProviderInterfaces
 provider_stereo,0c,004f0c50,CreatePcmSourceBuffer

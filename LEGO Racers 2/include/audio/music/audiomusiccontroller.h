@@ -29,6 +29,11 @@ DECOMP_STATIC_ASSERT(offsetof(DigitalMusicPcmRing, m_pcmSamples) == 0x14);
 // and its file/stream setup code.
 class DigitalMusicController {
 public:
+	DigitalMusicController(const LegoChar* p_path, LegoU32 p_loop, IDirectSound8* p_device);
+	void Shutdown();
+	LegoU32 OpenWaveFile(const LegoChar* p_path, LegoU32 p_loop, IDirectSound8* p_device);
+	LegoU32 CloseWaveFile();
+	void Reopen(const LegoChar* p_path);
 	LegoU32 StartPlayback(LegoU32 p_ignored0, LegoU32 p_ignored1);
 	LegoU32 StopPlaybackIfActive();
 	LegoU32 ResetFileAndStreamState();
@@ -42,10 +47,12 @@ public:
 	void StopAndReleasePlaybackBuffer();
 
 	HANDLE m_file;                        // 0x00
-	LegoU8 m_unknown0x04[4];              // 0x04 through 0x07
+	HANDLE m_unk0x04;                     // 0x04; closed with the file, never opened here
 	LegoU32 m_filePosition;               // 0x08
-	WAVEFORMATEX m_waveFormat;            // 0x0c
-	LegoU8 m_formatExtension[0x22];       // 0x1e through 0x3f
+	WAVEFORMATEX m_waveFormat;            // 0x0c; MS-ADPCM format read from the `fmt ` chunk
+	LegoU16 m_samplesPerBlock;            // 0x1e; ADPCMWAVEFORMAT wSamplesPerBlock
+	LegoU16 m_coefficientCount;           // 0x20; ADPCMWAVEFORMAT wNumCoef, clamped to 7
+	LegoU8 m_coefficients[0x1e];          // 0x22 through 0x3f
 	LegoU8 m_unknown0x40[0x10];           // 0x40 through 0x4f
 	LegoU8 m_unknown0x50[4];              // 0x50 through 0x53
 	DigitalMusicPcmRing* m_streamHeader;  // 0x54; allocated per WAVE format
@@ -54,7 +61,7 @@ public:
 	LegoU32 m_formatExtensionSize;        // 0x60
 	void* m_formatExtensionData;          // 0x64
 	LegoU32 m_waveDataBytes;              // 0x68
-	LegoU8 m_unknown0x6c[4];              // 0x6c through 0x6f
+	IDirectSound8* m_device;              // 0x6c; set by RestoreDigitalMusicOutput
 	IDirectSoundBuffer* m_playbackBuffer; // 0x70
 	LegoU32 m_bufferByteCount;            // 0x74
 	LegoU32 m_chunkByteCount;             // 0x78
@@ -73,7 +80,10 @@ public:
 	LegoU32 m_decodedSampleLimit;         // 0xac
 };
 
+DECOMP_STATIC_ASSERT(offsetof(DigitalMusicController, m_samplesPerBlock) == 0x1e);
+DECOMP_STATIC_ASSERT(offsetof(DigitalMusicController, m_coefficientCount) == 0x20);
 DECOMP_STATIC_ASSERT(offsetof(DigitalMusicController, m_streamHeader) == 0x54);
+DECOMP_STATIC_ASSERT(offsetof(DigitalMusicController, m_device) == 0x6c);
 DECOMP_STATIC_ASSERT(offsetof(DigitalMusicController, m_playbackBuffer) == 0x70);
 DECOMP_STATIC_ASSERT(offsetof(DigitalMusicController, m_workerState) == 0x90);
 DECOMP_STATIC_ASSERT(offsetof(DigitalMusicController, m_playing) == 0x94);
@@ -85,6 +95,13 @@ DECOMP_STATIC_ASSERT(offsetof(DigitalMusicController, m_dataBlockCount) == 0xa8)
 DECOMP_STATIC_ASSERT(offsetof(DigitalMusicController, m_decodedSampleLimit) == 0xac);
 DECOMP_SIZE_ASSERT(DigitalMusicController, 0xb0);
 
+void __fastcall RestoreDigitalMusicOutput(
+	DigitalMusicController* p_music,
+	void* p_edx,
+	IDirectSound8* p_device,
+	LegoU32 p_unused0,
+	LegoU32 p_unused1
+);
 void __fastcall SetDigitalMusicControllerEnabled(DigitalMusicController* p_controller, void* p_edx, LegoU32 p_enabled);
 
 #endif // LR2_AUDIOMUSICCONTROLLER_H

@@ -85,7 +85,11 @@ IDirectSoundBuffer* __fastcall CreateThreeDimensionalSourceBuffer(
 	LegoU32
 )
 {
-	return CreateOutputBuffer(p_provider, p_audioFile, 0x000400b0, &DS3DALG_HRTF_FULL);
+	// Retail asks for DS3DALG_NO_VIRTUALIZATION (GUID at 0x005382b8). With
+	// DS3DALG_HRTF_FULL, DirectSound returns the success code
+	// DS_NO_VIRTUALIZATION when HRTF is unavailable, which the != DS_OK check
+	// treated as failure, so every 3D sound lost its buffer.
+	return CreateOutputBuffer(p_provider, p_audioFile, 0x000400b0, &DS3DALG_NO_VIRTUALIZATION);
 }
 
 // STUB: LEGORACERS2 0x004efd60

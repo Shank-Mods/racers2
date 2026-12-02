@@ -15,39 +15,14 @@ void __fastcall ReleaseThreeDimensionalSourceBuffer(AudioBackendStateView*, void
 void __fastcall UpdateMonoAudioSource(AudioBackendStateView*, void*, AudioSourceRecord*);
 void __fastcall UpdateStereoAudioSource(AudioBackendStateView*, void*, AudioSourceRecord*);
 void __fastcall UpdateThreeDimensionalAudioSource(AudioBackendStateView*, void*, AudioSourceRecord*);
+void __fastcall UpdateThreeDimensionalListener(AudioBackendStateView*, void*);
+AudioBackendStateView* __fastcall DeleteThreeDimensionalDirectSoundProvider(AudioBackendStateView*, void*, LegoU32);
+AudioBackendStateView* __fastcall DeleteStereoDirectSoundProvider(AudioBackendStateView*, void*, LegoU32);
 
 static AudioBackendStateView* __fastcall DeleteMonoProvider(AudioBackendStateView* p_provider, void*, LegoU32 p_flags)
 {
 	MonoDirectSoundProvider* provider = (MonoDirectSoundProvider*) p_provider;
 	provider->m_vtable = &g_monoDirectSoundProviderDispatch;
-	provider->ReleaseDeviceInterfaces();
-	provider->m_vtable = &g_audioBackendBaseDispatch;
-	if ((p_flags & 1) != 0) {
-		FreeHeapMemory(p_provider);
-	}
-	return p_provider;
-}
-
-static AudioBackendStateView* __fastcall DeleteStereoProvider(AudioBackendStateView* p_provider, void*, LegoU32 p_flags)
-{
-	StereoDirectSoundProvider* provider = (StereoDirectSoundProvider*) p_provider;
-	provider->m_vtable = &g_stereoDirectSoundProviderDispatch;
-	provider->ReleaseDeviceInterfaces();
-	provider->m_vtable = &g_audioBackendBaseDispatch;
-	if ((p_flags & 1) != 0) {
-		FreeHeapMemory(p_provider);
-	}
-	return p_provider;
-}
-
-static AudioBackendStateView* __fastcall DeleteThreeDimensionalProvider(
-	AudioBackendStateView* p_provider,
-	void*,
-	LegoU32 p_flags
-)
-{
-	ThreeDimensionalDirectSoundProvider* provider = (ThreeDimensionalDirectSoundProvider*) p_provider;
-	provider->m_vtable = &g_threeDimensionalDirectSoundProviderDispatch;
 	provider->ReleaseDeviceInterfaces();
 	provider->m_vtable = &g_audioBackendBaseDispatch;
 	if ((p_flags & 1) != 0) {
@@ -199,6 +174,16 @@ static LegoBool32 __fastcall SetProviderPlaybackFrequency(
 	return SetAudioPlaybackFrequency(p_buffer, p_frequency);
 }
 
+static LegoBool32 __fastcall SetThreeDimensionalProviderPlaybackFrequency(
+	AudioBackendStateView*,
+	void*,
+	IDirectSoundBuffer* p_buffer,
+	LegoS32 p_frequency
+)
+{
+	return SetThreeDimensionalPlaybackFrequency(p_buffer, p_frequency);
+}
+
 static LegoBool32 __fastcall ResetProviderPlaybackPosition(AudioBackendStateView*, void*, IDirectSoundBuffer* p_buffer)
 {
 	return ResetAudioPlaybackPosition(p_buffer);
@@ -242,19 +227,19 @@ const AudioBackendStateDispatch g_audioBackendBaseDispatch = {
 // Retail table 0x00536f50; every slot is checked by tools/check_audio_dispatch.py.
 // ABI bridges and original method bodies are measured separately.
 const AudioBackendStateDispatch g_threeDimensionalDirectSoundProviderDispatch = {
-	DeleteThreeDimensionalProvider,
+	DeleteThreeDimensionalDirectSoundProvider,
 	InitializeThreeDimensionalProvider,
 	ReleaseThreeDimensionalProviderInterfaces,
 	CreateThreeDimensionalSourceBuffer,
 	ReleaseThreeDimensionalBufferPointer,
 	DuplicateThreeDimensionalPlaybackBuffer,
 	ReleaseThreeDimensionalSourceBuffer,
-	ProviderNoOp,
+	UpdateThreeDimensionalListener,
 	GetWaveSampleRate,
 	StartProviderPlayback,
 	StopProviderPlayback,
 	IsProviderPlaybackActive,
-	SetProviderPlaybackFrequency,
+	SetThreeDimensionalProviderPlaybackFrequency,
 	ResetProviderPlaybackPosition,
 	UpdateThreeDimensionalAudioSource,
 };
@@ -262,7 +247,7 @@ const AudioBackendStateDispatch g_threeDimensionalDirectSoundProviderDispatch = 
 // Retail table 0x00536fcc; every slot is checked by tools/check_audio_dispatch.py.
 // ABI bridges and original method bodies are measured separately.
 const AudioBackendStateDispatch g_stereoDirectSoundProviderDispatch = {
-	DeleteStereoProvider,
+	DeleteStereoDirectSoundProvider,
 	InitializeStereoProvider,
 	ReleaseStereoProviderInterfaces,
 	CreatePcmSourceBuffer,

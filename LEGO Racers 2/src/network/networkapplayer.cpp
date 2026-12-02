@@ -456,6 +456,60 @@ void __fastcall UpdateNetworkClient(NetworkAppLayer* p_network, void*, LegoFloat
 	}
 }
 
+// Asks player p_key for its car (message 0x29, part 1).
+// STUB: LEGORACERS2 0x004942f0
+void __fastcall RequestNetworkPlayerCar(NetworkAppLayer*, void*, LegoU32 p_key)
+{
+	LegoU32 message[2];
+	message[0] = 0x29;
+	message[1] = 1;
+	g_controllerRecordingService->m_vtable->m_processValue(
+		g_controllerRecordingService,
+		NULL,
+		message,
+		sizeof(message),
+		2,
+		p_key,
+		&p_key
+	);
+}
+
+// Asks player p_key for its character (message 0x29, part 2).
+// STUB: LEGORACERS2 0x00494330
+void __fastcall RequestNetworkPlayerCharacter(NetworkAppLayer*, void*, LegoU32 p_key)
+{
+	LegoU32 message[2];
+	message[0] = 0x29;
+	message[1] = 2;
+	g_controllerRecordingService->m_vtable->m_processValue(
+		g_controllerRecordingService,
+		NULL,
+		message,
+		sizeof(message),
+		2,
+		p_key,
+		&p_key
+	);
+}
+
+// Asks player p_key for its state (message 0x29, part 4).
+// STUB: LEGORACERS2 0x00494370
+void __fastcall RequestNetworkPlayerState(NetworkAppLayer*, void*, LegoU32 p_key)
+{
+	LegoU32 message[2];
+	message[0] = 0x29;
+	message[1] = 4;
+	g_controllerRecordingService->m_vtable->m_processValue(
+		g_controllerRecordingService,
+		NULL,
+		message,
+		sizeof(message),
+		2,
+		p_key,
+		&p_key
+	);
+}
+
 // STUB: LEGORACERS2 0x004943b0
 void __fastcall StartMenuNetworkGame(void* p_object, void*)
 {

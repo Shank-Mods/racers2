@@ -2,11 +2,14 @@
 #include "audio/output/stereoaudioprovider.h"
 #include "audio/output/threedimensionalaudioprovider.h"
 #include "core/debug/diagnostics.h"
+#include "memory/memoryheap.h"
 
 #include <new.h>
 
 struct DirectSoundOutputProviderPrefix;
 void __fastcall ReleaseDirectSoundOutputInterfaces(DirectSoundOutputProviderPrefix* p_provider, void* p_edx);
+void __fastcall DestroyThreeDimensionalDirectSoundProvider(AudioBackendStateView* p_provider, void* p_edx);
+void __fastcall DestroyStereoDirectSoundProvider(AudioBackendStateView* p_provider, void* p_edx);
 
 // STUB: LEGORACERS2 0x004ef930
 ThreeDimensionalDirectSoundProvider::ThreeDimensionalDirectSoundProvider(HWND p_window)
@@ -21,6 +24,30 @@ ThreeDimensionalDirectSoundProvider::ThreeDimensionalDirectSoundProvider(HWND p_
 	m_unk0x1c = NULL;
 	m_unk0x20 = NULL;
 	Initialize(p_window);
+}
+
+// Provider table slot 0x00: destructor plus optional free (bit 0 of p_flags).
+// STUB: LEGORACERS2 0x004ef970
+AudioBackendStateView* __fastcall DeleteThreeDimensionalDirectSoundProvider(
+	AudioBackendStateView* p_provider,
+	void*,
+	LegoU32 p_flags
+)
+{
+	DestroyThreeDimensionalDirectSoundProvider(p_provider, NULL);
+	if ((p_flags & 1) != 0) {
+		FreeHeapMemory(p_provider);
+	}
+	return p_provider;
+}
+
+// STUB: LEGORACERS2 0x004ef990
+void __fastcall DestroyThreeDimensionalDirectSoundProvider(AudioBackendStateView* p_provider, void*)
+{
+	ThreeDimensionalDirectSoundProvider* provider = (ThreeDimensionalDirectSoundProvider*) p_provider;
+	provider->m_vtable = &g_threeDimensionalDirectSoundProviderDispatch;
+	provider->ReleaseDeviceInterfaces();
+	provider->m_vtable = &g_audioBackendBaseDispatch;
 }
 
 // STUB: LEGORACERS2 0x004ef9d0
@@ -49,12 +76,13 @@ void ThreeDimensionalDirectSoundProvider::Initialize(HWND p_window)
 
 	result = m_primaryBuffer->QueryInterface(IID_IDirectSound3DListener, (void**) &m_listener);
 	if (result != DS_OK) {
-		ReportFatalError("DirectSound3D listener creation failed: 0x%08lx", result);
+		ReportDirectSoundError(result, "DS3d listener creation");
 		m_device->Release();
 		return;
 	}
 
-	m_listener->SetDistanceFactor(0.75f, 1);
+	// Retail slot 0x30 is SetDopplerFactor (the rebuild called SetDistanceFactor).
+	m_listener->SetDopplerFactor(0.75f, DS3D_DEFERRED);
 	m_initializationStatus = TRUE;
 }
 
@@ -92,6 +120,29 @@ StereoDirectSoundProvider::StereoDirectSoundProvider(HWND p_window)
 	m_primaryBuffer = NULL;
 	m_initializationStatus = 0;
 	Initialize(p_window);
+}
+
+// Provider table slot 0x00: destructor plus optional free (bit 0 of p_flags).
+// STUB: LEGORACERS2 0x004f0510
+AudioBackendStateView* __fastcall DeleteStereoDirectSoundProvider(
+	AudioBackendStateView* p_provider,
+	void*,
+	LegoU32 p_flags
+)
+{
+	DestroyStereoDirectSoundProvider(p_provider, NULL);
+	if ((p_flags & 1) != 0) {
+		FreeHeapMemory(p_provider);
+	}
+	return p_provider;
+}
+
+// STUB: LEGORACERS2 0x004f0530
+void __fastcall DestroyStereoDirectSoundProvider(AudioBackendStateView* p_provider, void*)
+{
+	p_provider->m_vtable = &g_stereoDirectSoundProviderDispatch;
+	ReleaseDirectSoundOutputInterfaces((DirectSoundOutputProviderPrefix*) p_provider, NULL);
+	p_provider->m_vtable = &g_audioBackendBaseDispatch;
 }
 
 // STUB: LEGORACERS2 0x004f0550

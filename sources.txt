@@ -242,6 +242,7 @@ LEGO Racers 2/src/physics/collision/collisionsweeppredicate.cpp
 LEGO Racers 2/src/physics/spatial/spatialqueries.cpp
 LEGO Racers 2/src/physics/collision/collisionspherequery.cpp
 LEGO Racers 2/src/audio/output/audiooutputupdates.cpp
+LEGO Racers 2/src/audio/output/directsounderror.cpp
 LEGO Racers 2/src/physics/collision/collisionsegmentquery.cpp
 LEGO Racers 2/src/physics/collision/collisionmodelsegment.cpp
 LEGO Racers 2/src/scene/terrain/terraincollisionquery.cpp

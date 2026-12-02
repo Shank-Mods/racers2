@@ -2,6 +2,7 @@
 
 #include "audio/output/audioformat.h"
 #include "audio/service/audioservice.h"
+#include "core/debug/diagnostics.h"
 
 struct DirectSoundOutputProviderPrefix {
 	const void* m_vtable;
@@ -103,6 +104,30 @@ LegoBool32 __stdcall StopAudioPlaybackObject(AudioPlaybackObjectView* p_object)
 	}
 
 	return TRUE;
+}
+
+// The 3D provider's frequency slot: unlike SetAudioPlaybackFrequency it does
+// not read the current frequency first, and a failure is fatal.
+// Retail 0x004efe80 (inside the inventory entry at 0x004efe40).
+LegoBool32 __stdcall SetThreeDimensionalPlaybackFrequency(AudioPlaybackObjectView* p_object, LegoS32 p_frequency)
+{
+	LegoBool32 result = TRUE;
+	if (p_object == NULL) {
+		return result;
+	}
+
+	if (p_frequency < 100) {
+		p_frequency = 100;
+	}
+	else if (p_frequency > 100000) {
+		p_frequency = 100000;
+	}
+
+	if (p_object->SetFrequency(p_frequency) != DS_OK) {
+		ReportFatalError("DXS_SetBufferFrequency:IDirectSoundBuffer_SetFrequency, frequency=%d", p_frequency);
+		result = FALSE;
+	}
+	return result;
 }
 
 // FUNCTION: LEGORACERS2 0x004f0690
