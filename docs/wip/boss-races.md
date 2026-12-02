@@ -70,7 +70,14 @@ Drafted and compile-checked (nothing linked or run yet):
   frontend/foyer/foyercachemodeltemplate.h.
 - [x] `/race W /track 5` (ApplyTestBossRaceOption, controllerstartupscene.cpp;
   documented in docs/fork-notes.md).
-- [ ] Story pickups 0x00411260 / 0x004113e0, mode 6 end of race.
+- [x] Story pickups: CollectStoryGoldenBrick (0x00411260) and
+  ActivateStoryBonusVortex (0x004113e0) in game/world/trackpickups.cpp, called
+  from LegoRacer::ProcessMessage. The vortex's exits to the bonus game
+  (FoyerManager::GoToBonus 0x0043ab40, RaceManager::QuitRaceToBonus
+  0x0040e970) are still guards. Outside Adventure (m_unk0x04 0, as with
+  `/race`) GetStoryBonusVortexState keeps every vortex hidden and no golden
+  brick is registered, so a `/race` boss race reaches neither.
+- [ ] Mode 6 end of race (see below).
 
 Constants that differ between the two (the code is otherwise the same):
 Mech top speed base 45 (22.5 + 22.5 x difficulty), edge-brake share 0.7,

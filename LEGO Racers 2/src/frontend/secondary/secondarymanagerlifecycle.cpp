@@ -421,11 +421,11 @@ void __fastcall PopSecondaryMenuActions(MenuManager*, void*, LegoU32, LegoS32);
 void __fastcall BeginMenuTransition(GameObject*, void*, LegoU32);
 void __fastcall ResetSecondaryMenuAction(MenuManager*, void*, LegoU32);
 
-static void __fastcall MergeSecondarySelection(GameControllerSelection*, void*, const GameControllerSelection*);
+void __fastcall MergeSecondarySelection(GameControllerSelection*, void*, const GameControllerSelection*);
 static void __fastcall UnlockSecondaryTrackProgress(LegoU32*, void*);
 static void __fastcall UnlockSecondaryBonusProgress(LegoU32*, void*);
 static void __fastcall SetSecondaryTrackProgress(LegoU32*, void*, LegoU32, LegoU32);
-static void __fastcall SetSecondaryBonusProgress(LegoU32*, void*, LegoU32, LegoU32);
+void __fastcall SetSecondaryBonusProgress(LegoU32*, void*, LegoU32, LegoU32);
 static void __fastcall UnlockSecondaryModeProgress(LegoU32*, void*);
 static void __fastcall SetSecondaryModeProgress(LegoU32*, void*, LegoU32);
 static void __fastcall RefreshSecondaryProgressUnlocks(void*, void*);
@@ -1591,7 +1591,7 @@ static void __fastcall UnlockAllSecondaryRewards(GameControllerSelection* p_sele
 }
 
 // FUNCTION: LEGORACERS2 0x0040b250
-static void __fastcall MergeSecondarySelection(
+void __fastcall MergeSecondarySelection(
 	GameControllerSelection* p_destination,
 	void*,
 	const GameControllerSelection* p_source
@@ -1693,7 +1693,7 @@ static void __fastcall SetSecondaryTrackProgress(LegoU32* p_progress, void*, Leg
 }
 
 // STUB: LEGORACERS2 0x00410d90
-static void __fastcall SetSecondaryBonusProgress(LegoU32* p_progress, void*, LegoU32 p_world, LegoU32 p_bonus)
+void __fastcall SetSecondaryBonusProgress(LegoU32* p_progress, void*, LegoU32 p_world, LegoU32 p_bonus)
 {
 	p_progress[1] |= 1 << ((p_bonus + p_world * 3) & 31);
 	RefreshSecondaryProgressUnlocks(g_gameController.m_unk0x8c, NULL);

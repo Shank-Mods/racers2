@@ -40,6 +40,8 @@ GameObject* __cdecl FindGameObjectByName(const LegoChar* p_name, LegoU32 p_unuse
 void __fastcall ApplyFoyerSceneStateMode(GameObject* p_state, void*, LegoU32 p_mode); // 4496a0, LegoRacer::FreezePlayer
 void __fastcall IgnoreAIObjectSleeping(void*, void*, LegoU32, LegoU32);               // 489970
 LegoU32 __fastcall IsFoyerModeProgressSet(const LegoU32* p_flags, void*, LegoU32 p_mode); // 410e70
+void __fastcall CollectStoryGoldenBrick(LegoU8* p_story, void*, GameObject* p_brick);    // 411260
+void __fastcall ActivateStoryBonusVortex(LegoU8* p_story, void*, GameObject* p_vortex);  // 4113e0
 void __fastcall SetCharacterVisualBindingAssociationValue(GameController*, void*, void* p_binding, LegoFloat p_value); // 45e9b0
 
 // The edge record shared with the menu controls (0x004b92b0).
@@ -912,13 +914,10 @@ void LegoRacer::ProcessMessage(const CharBuffer24* p_name, void* p_value)
 	}
 	if (IsRacerMessage(p_name, "HIT A GOLDEN BRICK") && m_control == 1) {
 		PlaySoundEffect(e_soundGoldenBrick);
-		// StoryManager::GoldenBrickCollected (0x00411260): story only.
-		ReportUnfinishedFunction(0x00411260);
+		CollectStoryGoldenBrick((LegoU8*) g_gameController.m_unk0x8c, NULL, (GameObject*) p_value);
 	}
 	if (IsRacerMessage(p_name, "HIT A BONUS VORTEX") && m_control == 1) {
-		// StoryManager::BonusVortexActivated (0x004113e0, which leaves the race
-		// through 0x0040e970 or 0x0043ab40): story only.
-		ReportUnfinishedFunction(0x004113e0);
+		ActivateStoryBonusVortex((LegoU8*) g_gameController.m_unk0x8c, NULL, (GameObject*) p_value);
 	}
 	if (IsRacerMessage(p_name, "HIT BY CORK SCREW")) {
 		DecompThiscallVoid(&GetRacerDispatch(this)->m_hit, this, (LegoS32) 4, 255.0f, (const void*) NULL);
