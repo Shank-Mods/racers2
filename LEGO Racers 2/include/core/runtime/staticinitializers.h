@@ -32,7 +32,7 @@
 // FUNCTION: LEGORACERS2 0x004037a0
 // Static initializer for g_twoPi
 
-// input/feedback/joystickparams.cpp
+// frontend/overlay/globaloverlaycallbacks.cpp
 // FUNCTION: LEGORACERS2 0x00403880
 // Static initializer for g_twoPi
 
@@ -178,11 +178,9 @@
 // FUNCTION: LEGORACERS2 0x004122b0
 // Static initializer for g_secondaryWheelShadowOffset
 
-// frontend/input/menuinputbindings.cpp
+// frontend/input/menuinputbindinglabels.cpp
 // FUNCTION: LEGORACERS2 0x004131c0
 // Static initializer for g_twoPi
-
-// frontend/input/menuinputbindinglabels.cpp
 // FUNCTION: LEGORACERS2 0x00415740
 // Static initializer for g_menuInputRowSpacing
 
@@ -288,9 +286,11 @@
 // FUNCTION: LEGORACERS2 0x004334b0
 // Static initializer for g_twoPi
 
-// frontend/resources/controllerloadingtuning.cpp
+// frontend/resources/controllerloadingprogress.cpp
 // FUNCTION: LEGORACERS2 0x004337c0
 // Static initializer for g_twoPi
+
+// frontend/resources/controllerloadingtuning.cpp
 // FUNCTION: LEGORACERS2 0x004337e0
 // Static initializer for g_controllerLoadingProgressOrigin
 // FUNCTION: LEGORACERS2 0x00433810
@@ -534,7 +534,7 @@
 // FUNCTION: LEGORACERS2 0x0044cce0
 // Static initializer for g_animationShortBlendRate
 
-// game/character/charactervisualconstructor.cpp
+// game/character/charactervisualmodes.cpp
 // FUNCTION: LEGORACERS2 0x0044e330
 // Static initializer for g_twoPi
 // FUNCTION: LEGORACERS2 0x0044e350
@@ -745,10 +745,18 @@
 // Static initializer for g_animationShortBlendRate
 
 // scene/effects/clouds.cpp
+// FUNCTION: LEGORACERS2 0x0046a930
+// Static initializer for g_twoPi
 // FUNCTION: LEGORACERS2 0x0046b2a0
 // Static initializer for g_cloudsFactoryRegistration
 
+// scene/effects/worldrain.cpp
+// FUNCTION: LEGORACERS2 0x0046b300
+// Static initializer for g_twoPi
+
 // scene/effects/worldsnow.cpp
+// FUNCTION: LEGORACERS2 0x0046d7e0
+// Static initializer for g_twoPi
 // FUNCTION: LEGORACERS2 0x0046eb50
 // Static initializer for g_worldSnowFactoryRegistration
 
@@ -759,6 +767,8 @@
 // Static initializer for g_sunFlareFactoryRegistration
 
 // scene/effects/boulderspitter.cpp
+// FUNCTION: LEGORACERS2 0x0046f730
+// Static initializer for g_twoPi
 // FUNCTION: LEGORACERS2 0x0046fa60
 // Static initializer for g_boulderSpitterFactoryRegistration
 
@@ -772,7 +782,7 @@
 // FUNCTION: LEGORACERS2 0x0046fb30
 // Static initializer for g_animationShortBlendRate
 
-// scene/scripts/foyerscenecirclepool.cpp
+// scene/scripts/foyersceneactionsecondaryfx.cpp
 // FUNCTION: LEGORACERS2 0x00470100
 // Static initializer for g_twoPi
 
@@ -821,6 +831,8 @@
 // Static initializer for g_geyserFactoryRegistration
 
 // scene/effects/laser.cpp
+// FUNCTION: LEGORACERS2 0x00478100
+// Static initializer for g_twoPi
 // FUNCTION: LEGORACERS2 0x00478ba0
 // Static initializer for g_laserFactoryRegistration
 
@@ -836,7 +848,15 @@
 // FUNCTION: LEGORACERS2 0x00479bb0
 // Static initializer for g_twoPi
 
-// frontend/foyer/foyerassetcache.cpp
+// scene/effects/waveform.cpp
+// FUNCTION: LEGORACERS2 0x0047ad70
+// Static initializer for g_twoPi
+
+// scene/scripts/foyerscenecirclepool.cpp
+// FUNCTION: LEGORACERS2 0x0047b220
+// Static initializer for g_twoPi
+
+// game/character/charactervisualconstructor.cpp
 // FUNCTION: LEGORACERS2 0x0047b500
 // Static initializer for g_twoPi
 // FUNCTION: LEGORACERS2 0x0047b540
@@ -918,7 +938,7 @@
 // FUNCTION: LEGORACERS2 0x004815b0
 // Static initializer for g_twoPi
 
-// game/weapons/weaponbloodhound.cpp
+// game/weapons/weaponclasses.cpp
 // FUNCTION: LEGORACERS2 0x004815d0
 // Static initializer for g_defaultBodypartName
 // FUNCTION: LEGORACERS2 0x004815f0
@@ -963,8 +983,6 @@
 // game/weapons/weaponnemesis.cpp
 // FUNCTION: LEGORACERS2 0x00486aa0
 // Static initializer for g_twoPi
-
-// game/weapons/weaponclasses.cpp
 // FUNCTION: LEGORACERS2 0x00486ac0
 // Static initializer for g_defaultBodypartName
 // FUNCTION: LEGORACERS2 0x00486ae0
@@ -1154,7 +1172,13 @@
 // FUNCTION: LEGORACERS2 0x004a3ec0
 // Static initializer for g_twoPi
 
-// math/matrix3.cpp
+// io/files/filemanager.cpp
+// FUNCTION: LEGORACERS2 0x004a47e0
+// Static initializer for g_gtcBlockCache
+// FUNCTION: LEGORACERS2 0x004a47f0
+// Constructor call for g_gtcBlockCache
+
+// math/scalarutil.cpp
 // FUNCTION: LEGORACERS2 0x004a4c70
 // Static initializer for g_twoPi
 
@@ -1198,7 +1222,7 @@
 // FUNCTION: LEGORACERS2 0x004b2950
 // Static initializer for g_twoPi
 
-// frontend/overlay/globaloverlayspritegeometry.cpp
+// frontend/overlay/overlayrecords.cpp
 // FUNCTION: LEGORACERS2 0x004b2d20
 // Static initializer for g_twoPi
 
@@ -1238,7 +1262,7 @@
 // FUNCTION: LEGORACERS2 0x004b9930
 // Static initializer for g_twoPi
 
-// scene/camera/secondaryrenderowner.cpp
+// game/objects/gameobjectview.cpp
 // FUNCTION: LEGORACERS2 0x004b9a30
 // Static initializer for g_twoPi
 
@@ -1258,7 +1282,7 @@
 // FUNCTION: LEGORACERS2 0x004bccc0
 // Static initializer for g_checkPointFactoryRegistration
 
-// render/buffers/rendererbuffer.cpp
+// render/resources/rendererspherepacket.cpp
 // FUNCTION: LEGORACERS2 0x004bd5e0
 // Static initializer for g_twoPi
 
@@ -1324,9 +1348,11 @@
 // FUNCTION: LEGORACERS2 0x004cdd60
 // Static initializer for g_twoPi
 
-// scene/effects/waterfall.cpp
+// scene/effects/steampoint.cpp
 // FUNCTION: LEGORACERS2 0x004ce3b0
 // Static initializer for g_twoPi
+
+// scene/effects/waterfall.cpp
 // FUNCTION: LEGORACERS2 0x004cfe10
 // Static initializer for g_waterFallFactoryRegistration
 
@@ -1364,7 +1390,7 @@
 // FUNCTION: LEGORACERS2 0x004d87f0
 // Static initializer for g_twoPi
 
-// render/pipeline/rendererpipeline.cpp
+// render/device/rendererframeops.cpp
 // FUNCTION: LEGORACERS2 0x004dc580
 // Static initializer for g_twoPi
 
@@ -1462,7 +1488,7 @@
 // FUNCTION: LEGORACERS2 0x004f1310
 // Static initializer for g_twoPi
 
-// audio/streaming/audiocommentarystream.cpp
+// audio/streaming/audioreadrequests.cpp
 // FUNCTION: LEGORACERS2 0x004f2100
 // Static initializer for g_twoPi
 
@@ -1574,11 +1600,27 @@
 // FUNCTION: LEGORACERS2 0x00500130
 // Static initializer for g_ambientLightFactoryRegistration
 
+// scene/effects/watercourse.cpp
+// FUNCTION: LEGORACERS2 0x00500280
+// Static initializer for g_twoPi
+
 // scene/lighting/spotlightobjects.cpp
 // FUNCTION: LEGORACERS2 0x00501b30
 // Static initializer for g_twoPi
 // FUNCTION: LEGORACERS2 0x00501d60
 // Static initializer for g_spotLightLinkerFactoryRegistration
+
+// render/debug/visualisationshapes.cpp
+// FUNCTION: LEGORACERS2 0x005027a0
+// Static initializer for g_vizCubeBuilt
+// FUNCTION: LEGORACERS2 0x005027e0
+// Static initializer for g_vizCylinderBuilt
+// FUNCTION: LEGORACERS2 0x00502820
+// Static initializer for g_vizSphereBuilt
+// FUNCTION: LEGORACERS2 0x00502860
+// Static initializer for g_vizConeBuilt
+// FUNCTION: LEGORACERS2 0x005028a0
+// Static initializer for g_vizArrowBuilt
 
 // audio/output/audioformat.cpp
 // FUNCTION: LEGORACERS2 0x00502d00

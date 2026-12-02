@@ -39,9 +39,6 @@
 static const LegoS32 c_worldSnowCameras = 4;
 static const LegoS32 c_worldSnowLensFlakes = 15;
 
-// Retail .rdata 0x00532acc.
-static const LegoFloat c_worldSnowPi = 3.14159274f;
-
 // The record of a snow object.
 struct WorldSnowTemplate {
 	GameObjectTemplate m_base; // 0x00
@@ -114,11 +111,6 @@ DECOMP_SIZE_ASSERT(WorldSnow, 0xa8);
 DECOMP_STATIC_ASSERT(offsetof(WorldSnow, m_systems) == 0x58);
 DECOMP_STATIC_ASSERT(offsetof(WorldSnow, m_count) == 0x68);
 DECOMP_STATIC_ASSERT(offsetof(WorldSnow, m_data) == 0x6c);
-
-// Two pi, set by the static initializer at 0x0046d7e0. The snow code does not
-// read it.
-// GLOBAL: LEGORACERS2 0x00571b98
-LegoFloat g_worldSnowTwoPi = c_worldSnowPi * 2.0f;
 
 void __fastcall InitializeWorldSnowSystem(void* p_object, void*);
 LegoU32 __fastcall UpdateWorldSnowSystem(void* p_object, void*);
@@ -291,7 +283,7 @@ void WorldSnowLensFlake::Start(LegoFloat p_aspect)
 	extent[0] = size;
 	extent[1] = size * p_aspect;
 	m_sprite->SetSize(extent);
-	SetWorldSnowSpriteTurn(m_sprite, NextWorldSnowRandom() * (c_worldSnowPi + c_worldSnowPi));
+	SetWorldSnowSpriteTurn(m_sprite, NextWorldSnowRandom() * (g_pi + g_pi));
 	m_life = RoundWorldSnowValue(NextWorldSnowRandom() * 100.0f + 150.0f);
 	LegoFloat spin = NextWorldSnowRandom();
 	m_size = 0;

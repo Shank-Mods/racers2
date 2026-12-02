@@ -224,6 +224,29 @@ def generate(build_dir):
             continue
         annotated.update(int(m, 16) for m in marker.findall(path.read_text(encoding="utf-8")))
 
+    def object_of(recomp_address):
+        position = bisect.bisect_right(starts, recomp_address) - 1
+        return functions[position][1] if position >= 0 else None
+
+    # Code that reads a file's copy (pi in a sine table, the blend period in
+    # an animation update) settles which object it went to; the code around
+    # the copy only suggests it.
+    text = next((s for s in image.sections if s[0] == ".text"), None)
+    code = image.data[text[3]:text[3] + text[4]]
+    recomp_of = dict(matched)
+    with (ROOT / "reccmp" / "function-inventory.csv").open(newline="") as stream:
+        inventory = sorted(int(row["address"], 16) for row in csv.DictReader(stream))
+
+    def readers(address):
+        found, needle = [], struct.pack("<I", address)
+        offset = code.find(needle)
+        while offset >= 0:
+            position = bisect.bisect_right(inventory, text[1] + offset) - 1
+            if position >= 0 and inventory[position] in recomp_of:
+                found.append(inventory[position])
+            offset = code.find(needle, offset + 1)
+        return found
+
     rows, taken = [], collections.defaultdict(set)
     bounds = [start for start, _ in files] + [0x0050D8B0]
     for index, (start, roles) in enumerate(files):
@@ -231,9 +254,15 @@ def generate(build_dir):
         low = bisect.bisect_left(original_starts, start)
         high = bisect.bisect_left(original_starts, bounds[index + 1])
         for _, recomp_address in matched[low:high]:
-            position = bisect.bisect_right(starts, recomp_address) - 1
-            if position >= 0:
-                votes[functions[position][1]] += 1
+            obj = object_of(recomp_address)
+            if obj:
+                votes[obj] += 1
+        for _, source, result, _ in roles:
+            for address in (source, result):
+                for reader in readers(address) if address else ():
+                    obj = object_of(recomp_of[reader])
+                    if obj:
+                        votes[obj] += 1000
         by_group = collections.defaultdict(list)
         for role in roles:
             by_group[HEADER_GROUP[role[0]]].append(role)

@@ -25,9 +25,6 @@
 // level below 5) lengthen the interval. Nothing is thrown while the game's
 // random state is off.
 
-// Retail .rdata 0x00532bc0.
-static const LegoFloat c_boulderSpitterPi = 3.14159274f;
-
 // The record of a boulder spitter.
 struct BoulderSpitterTemplate {
 	GameObjectTemplate m_base;        // 0x00
@@ -54,11 +51,6 @@ DECOMP_SIZE_ASSERT(BoulderSpitter, 0xc4);
 DECOMP_STATIC_ASSERT(offsetof(BoulderSpitter, m_data) == 0x58);
 DECOMP_STATIC_ASSERT(offsetof(BoulderSpitter, m_timer) == 0xb8);
 DECOMP_STATIC_ASSERT(offsetof(BoulderSpitter, m_model) == 0xc0);
-
-// Two pi, set by the static initializer at 0x0046f730. The spitter code itself
-// recomputes it in line.
-// GLOBAL: LEGORACERS2 0x00571c5c
-LegoFloat g_boulderSpitterTwoPi = c_boulderSpitterPi * 2.0f;
 
 void __fastcall InitializeBoulderSpitter(GameObject* p_object, void*);
 LegoU32 __fastcall UpdateBoulderSpitter(GameObject* p_object, void*, LegoU32);
@@ -164,7 +156,7 @@ LegoU32 __fastcall UpdateBoulderSpitter(GameObject* p_object, void*, LegoU32)
 		LegoFloat spread = NextBoulderSpitterRandom() * interval;
 		spitter->m_nextTime = (spitter->m_data.m_interval * 0.5f + spread) * 1000.0f;
 	}
-	LegoFloat heading = NextBoulderSpitterRandom() * (c_boulderSpitterPi + c_boulderSpitterPi);
+	LegoFloat heading = NextBoulderSpitterRandom() * (g_pi + g_pi);
 	LegoFloat distance = NextBoulderSpitterRandom() * spitter->m_data.m_radius;
 	Vector3 position = spitter->m_data.m_position;
 	position.m_x = (LegoFloat) sin(heading) * distance + position.m_x;

@@ -33,9 +33,6 @@
 // The geometry is in camera-relative space: the render slot draws it with
 // the camera's position as the world origin.
 
-// Retail .rdata 0x00533074.
-static const LegoFloat c_shootingStarsPi = 3.14159274f;
-
 // How long a streak lives (milliseconds): the head moves for the first
 // quarter second and the streak fades out until 1250.
 static const LegoFloat c_shootingStarsMoveTime = 250.0f;
@@ -425,7 +422,7 @@ LegoU32 __fastcall UpdateShootingStars(GameObject* p_object, void*, LegoU32)
 		LegoFloat fastest = 1.0f / (LegoFloat) (LegoS32) g_simulationFrameRate * 1536.0f * 4.0f;
 		LegoFloat slowest = fastest * 0.75f;
 		freeStar->m_speed = GetFoyerSceneRandomUnit(ShootingStarsRandomStream(), NULL) * (fastest - slowest) + slowest;
-		LegoFloat twoPi = c_shootingStarsPi + c_shootingStarsPi;
+		LegoFloat twoPi = g_pi + g_pi;
 		LegoFloat angle = GetFoyerSceneRandomUnit(ShootingStarsRandomStream(), NULL) * twoPi;
 		LegoFloat radius = NextShootingStarsRandom() * 1536.0f + 3072.0f;
 		freeStar->m_tail.m_y = 1536.0f;

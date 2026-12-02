@@ -27,9 +27,6 @@
 
 static const LegoS32 c_cloudLayers = 3;
 
-// Retail .rdata 0x005329a0.
-static const LegoFloat c_cloudsPi = 3.14159274f;
-
 // The record of a cloud layer object.
 struct CloudsTemplate {
 	GameObjectTemplate m_base;           // 0x000
@@ -97,11 +94,6 @@ DECOMP_SIZE_ASSERT(Clouds, 0x1e8);
 DECOMP_STATIC_ASSERT(offsetof(Clouds, m_data) == 0x58);
 DECOMP_STATIC_ASSERT(offsetof(Clouds, m_clouds) == 0x1d8);
 DECOMP_STATIC_ASSERT(offsetof(Clouds, m_textures) == 0x1e0);
-
-// Two pi, set by the static initializer at 0x0046a930. The cloud code itself
-// recomputes it in line.
-// GLOBAL: LEGORACERS2 0x0057165c
-LegoFloat g_cloudsTwoPi = c_cloudsPi * 2.0f;
 
 GameObject* __fastcall DestroyClouds(GameObject* p_object, void*, LegoU32 p_flags);
 void __fastcall InitializeClouds(GameObject* p_object, void*);
@@ -211,7 +203,7 @@ void __fastcall InitializeClouds(GameObject* p_object, void*)
 {
 	Clouds* clouds = (Clouds*) p_object;
 	GameRandomState* random = GetGameRandomState();
-	LegoFloat direction = GetFoyerSceneRandomUnit(&random->m_floatStreams[1], NULL) * (c_cloudsPi * 2.0f);
+	LegoFloat direction = GetFoyerSceneRandomUnit(&random->m_floatStreams[1], NULL) * (g_pi * 2.0f);
 	LegoFloat maximumWidth = clouds->m_data.m_maximumWidth;
 	LegoFloat maximumDepth = clouds->m_data.m_maximumDepth;
 	LegoFloat minimumWidth = clouds->m_data.m_maximumWidth - clouds->m_data.m_maximumWidth * 0.125f;
@@ -239,7 +231,7 @@ void __fastcall InitializeClouds(GameObject* p_object, void*)
 	for (LegoS32 layer = 0; layer < c_cloudLayers; layer++) {
 		random = GetGameRandomState();
 		LegoFloat angle =
-			GetFoyerSceneRandomUnit(&random->m_floatStreams[1], NULL) * (c_cloudsPi * 0.35f) + direction;
+			GetFoyerSceneRandomUnit(&random->m_floatStreams[1], NULL) * (g_pi * 0.35f) + direction;
 		LegoFloat sine = (LegoFloat) sin(angle);
 		LegoFloat cosine = (LegoFloat) cos(angle);
 		for (LegoS32 index = 0; index < clouds->m_data.m_counts[layer]; index++) {

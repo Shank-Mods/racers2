@@ -17,9 +17,6 @@
 // whole beam, or, with a trail length set, the segment at the head of a pulse
 // that runs along the beam with a fading trail behind it.
 
-// Retail .rdata 0x00532f9c.
-static const LegoFloat c_laserPi = 3.14159274f;
-
 // The record of a laser.
 struct LaserTemplate {
 	GameObjectTemplate m_base; // 0x00
@@ -98,10 +95,6 @@ DECOMP_SIZE_ASSERT(Laser, 0xc8);
 DECOMP_STATIC_ASSERT(offsetof(Laser, m_start) == 0x68);
 DECOMP_STATIC_ASSERT(offsetof(Laser, m_waveParameters) == 0x94);
 DECOMP_STATIC_ASSERT(offsetof(Laser, m_segments) == 0xc0);
-
-// Two pi, set by the static initializer at 0x00478100.
-// GLOBAL: LEGORACERS2 0x005726fc
-LegoFloat g_laserTwoPi = c_laserPi * 2.0f;
 
 // Untextured, the whole texture across each quad. Set by the static
 // initializer at 0x00478830.
@@ -250,7 +243,7 @@ static void __fastcall InitializeLaser(GameObject* p_object, void*)
 		span.m_x = laser->m_end.m_x - laser->m_start.m_x;
 		span.m_y = laser->m_end.m_y - laser->m_start.m_y;
 		span.m_z = laser->m_end.m_z - laser->m_start.m_z;
-		LegoFloat turnStep = g_laserTwoPi * laser->m_turns / laser->m_segmentCount;
+		LegoFloat turnStep = g_twoPi * laser->m_turns / laser->m_segmentCount;
 		Vector3 side;
 		MakeLaserPerpendicular(&side, &laser->m_direction);
 
@@ -456,7 +449,7 @@ void __fastcall BuildLaserRing(
 	LegoFloat p_radius
 )
 {
-	LegoFloat step = g_laserTwoPi * 0.125f;
+	LegoFloat step = g_twoPi * 0.125f;
 	Vector3 side;
 	MakeLaserPerpendicular(&side, p_axis);
 	Vector3* point = p_ring;

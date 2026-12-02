@@ -45,9 +45,6 @@
 static const LegoS32 c_worldRainCameras = 4;
 static const LegoS32 c_worldRainLensDrops = 32;
 
-// Retail .rdata 0x00532a18.
-static const LegoFloat c_worldRainPi = 3.14159274f;
-
 // The record of a rain object.
 struct WorldRainTemplate {
 	GameObjectTemplate m_base; // 0x00
@@ -119,11 +116,6 @@ struct WorldRain : GameObject {
 DECOMP_SIZE_ASSERT(WorldRain, 0xa4);
 DECOMP_STATIC_ASSERT(offsetof(WorldRain, m_count) == 0x68);
 DECOMP_STATIC_ASSERT(offsetof(WorldRain, m_data) == 0x6c);
-
-// Two pi, set by the static initializer at 0x0046b300. The rain code does not
-// read it.
-// GLOBAL: LEGORACERS2 0x00571a10
-LegoFloat g_worldRainTwoPi = c_worldRainPi * 2.0f;
 
 void __fastcall InitializeWorldRainSystem(void* p_object, void*);
 LegoU32 __fastcall UpdateWorldRainSystem(void* p_object, void*);

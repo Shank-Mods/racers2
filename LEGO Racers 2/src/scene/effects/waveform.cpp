@@ -6,13 +6,6 @@
 #include <math.h>
 #include <stddef.h>
 
-// Retail .rdata 0x00533120.
-static const LegoFloat c_waveformPi = 3.14159274f;
-
-// Two pi, set by the static initializer at 0x0047ad70.
-// GLOBAL: LEGORACERS2 0x00572734
-LegoFloat g_waveformTwoPi = c_waveformPi * 2.0f;
-
 static Waveform* __fastcall DestroyWaveform(Waveform* p_wave, void*, LegoU32 p_flags);
 LegoFloat __fastcall EvaluateSineWaveform(Waveform* p_wave, void*, LegoFloat p_time);
 static LegoFloat __fastcall PeekSineWaveform(Waveform* p_wave, void*, LegoFloat p_ahead);
@@ -142,13 +135,13 @@ static Waveform* __fastcall DestroyWaveform(Waveform* p_wave, void*, LegoU32 p_f
 LegoFloat __fastcall EvaluateSineWaveform(Waveform* p_wave, void*, LegoFloat p_time)
 {
 	LegoFloat cycle = AdvanceWaveformCycle(p_wave, p_time);
-	return (LegoFloat) sin(cycle * g_waveformTwoPi) * p_wave->m_amplitude + p_wave->m_base;
+	return (LegoFloat) sin(cycle * g_twoPi) * p_wave->m_amplitude + p_wave->m_base;
 }
 
 // Retail 0x0047af30 (inside the inventory entry at 0x0047aef0).
 static LegoFloat __fastcall PeekSineWaveform(Waveform* p_wave, void*, LegoFloat p_ahead)
 {
-	return (LegoFloat) sin((p_ahead + p_wave->m_cycle) * g_waveformTwoPi) * p_wave->m_amplitude + p_wave->m_base;
+	return (LegoFloat) sin((p_ahead + p_wave->m_cycle) * g_twoPi) * p_wave->m_amplitude + p_wave->m_base;
 }
 
 // STUB: LEGORACERS2 0x0047af50
@@ -221,7 +214,7 @@ static LegoFloat __fastcall PeekFallingWaveform(Waveform* p_wave, void*, LegoFlo
 LegoFloat __fastcall EvaluateNoisySineWaveform(Waveform* p_wave, void*, LegoFloat p_time)
 {
 	LegoFloat cycle = AdvanceWaveformCycle(p_wave, p_time);
-	LegoFloat value = (LegoFloat) sin(cycle * g_waveformTwoPi) * p_wave->m_amplitude + p_wave->m_base;
+	LegoFloat value = (LegoFloat) sin(cycle * g_twoPi) * p_wave->m_amplitude + p_wave->m_base;
 	return NextWaveformRandom() * value;
 }
 
@@ -229,6 +222,6 @@ LegoFloat __fastcall EvaluateNoisySineWaveform(Waveform* p_wave, void*, LegoFloa
 static LegoFloat __fastcall PeekNoisySineWaveform(Waveform* p_wave, void*, LegoFloat p_ahead)
 {
 	LegoFloat value =
-		(LegoFloat) sin((p_ahead + p_wave->m_cycle) * g_waveformTwoPi) * p_wave->m_amplitude + p_wave->m_base;
+		(LegoFloat) sin((p_ahead + p_wave->m_cycle) * g_twoPi) * p_wave->m_amplitude + p_wave->m_base;
 	return NextWaveformRandom() * value;
 }

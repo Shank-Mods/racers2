@@ -45,19 +45,10 @@ LegoFloat __cdecl ComputeFactorial(LegoS32 p_value);
 extern LegoFloat g_spriteSineTable[256];
 extern LegoU32 g_spriteSineTableInitialized;
 
-// Retail .rdata 0x0053742c (used by the record constructor) and 0x0053749c
-// (used by the next class's static initializer); both are pi.
-static const LegoFloat c_waterCoursePi = 3.14159274f;
-
 // Fixed-point wave numbers (16.16) for the four columns of each repeating
 // group of four; retail .data 0x0054ba4c.
 // GLOBAL: LEGORACERS2 0x0054ba4c
 LegoS32 g_waterCourseWaveNumbers[4] = {0x10000, 0x8000, 0x4000, 0xc350};
-
-// Two pi, set by the static initializer at 0x00500280. The water course code
-// itself recomputes it in line.
-// GLOBAL: LEGORACERS2 0x006f9ba0
-LegoFloat g_waterCourseTwoPi = c_waterCoursePi * 2.0f;
 
 // One control point of the curve.
 struct WaterCoursePoint {
@@ -620,7 +611,7 @@ void WaterCourseSegment::BuildVertices(LegoU32 p_textures, LegoS32 p_index, Lego
 		LegoFloat start = (LegoFloat) ((m_gridSize - 1) * p_index) + (LegoFloat) p_frame * 0.05f;
 		for (LegoS32 row = 0; row < m_gridSize; row++) {
 			LegoFloat height = m_heights[row];
-			LegoS32 angle = RoundWaterCourseAngle(((LegoFloat) row + start) * (256.0f / (c_waterCoursePi + c_waterCoursePi)));
+			LegoS32 angle = RoundWaterCourseAngle(((LegoFloat) row + start) * (256.0f / (g_pi + g_pi)));
 			for (LegoS32 column = 0; column < m_gridSize; column++) {
 				LegoS32 index = ((g_waterCourseWaveNumbers[column & 3] * angle) >> 16) & 0xff;
 				if (g_spriteSineTableInitialized == 0) {
