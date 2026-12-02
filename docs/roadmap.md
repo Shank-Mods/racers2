@@ -34,6 +34,9 @@ writing the receive handler and the host state flow as new code, and swapping
 DirectPlay through the 34-slot service table. Lock-step play also needs fully
 deterministic simulation. Details: `docs/wip/network.md`.
 
+Status 2026-12-02: guards drafted, receiver and host states written as fork
+code behind `/network` (plus `/allowmultiple` for one-PC tests); not yet run.
+
 ## 4. Last: static initialisers (matching only)
 
 About 450 tiny functions (13 KB) that store one constant at start-up. The

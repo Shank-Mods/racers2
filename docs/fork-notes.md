@@ -196,6 +196,15 @@ the race (the story scrolls it over a replay). It fires once. With `/race N`
 the race is on world N instead. `quick_test.py --game-args "/credits /autodrive"`
 lets the race run on its own while the credits scroll. See `docs/wip/credits.md`.
 
+`/network` (fork code, `network/networkfork.cpp`) switches on the cut LAN
+network play: it starts the DirectPlay service with TCP/IP, so 2 PLAYER
+offers the network entry (host / join, lobby with chat, race), and adds the
+message receiver and host state changes the PC build never had.
+`/allowmultiple` (`core/runtime/gameentry.cpp`) lets a second copy start
+despite the "Saracen II" mutex, for host + join on one PC. Both drafted,
+not yet run; test steps and the log file (`%TEMP%\lr2-network.log`) in
+`docs/wip/network.md`.
+
 Developer tools (roadmap step 2, drafted but not yet run; user guide in
 `docs/modding-tools.md`, status in `docs/wip/dev-tools.md`). Six fork
 options switch them on; without them nothing differs from retail:
