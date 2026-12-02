@@ -2,7 +2,7 @@
 
 #include <string.h>
 
-static void InitializeControllerSaveStateHalf(LegoU8* p_state)
+static inline void InitializeControllerSaveStateHalf(LegoU8* p_state)
 {
 	((GameControllerName*) (p_state + 8))[0].Initialize();
 	((GameControllerName*) (p_state + 8))[1].Initialize();

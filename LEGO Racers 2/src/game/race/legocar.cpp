@@ -183,7 +183,7 @@ static inline void HideGameObject(GameObject* p_object)
 
 // Copies the racer's tint onto a model binding (racer +0x1cc, +0x1c4, and
 // the association value +0x1b0 while +0x1ac runs).
-static void CopyRacerTint(GameObject* p_racer, GameObjectModelBinding* p_binding)
+static inline void CopyRacerTint(GameObject* p_racer, GameObjectModelBinding* p_binding)
 {
 	p_binding->m_boundMinimumX = CarField<LegoS16>(p_racer, 0x1cc);
 	p_binding->RefreshCharacterVisualModelFlags();
@@ -195,7 +195,7 @@ static void CopyRacerTint(GameObject* p_racer, GameObjectModelBinding* p_binding
 }
 
 // The racer's model-base values (racer +0x70, +0x80, +0x84).
-static void CopyRacerModelValues(GameObject* p_racer, GameObject* p_object)
+static inline void CopyRacerModelValues(GameObject* p_racer, GameObject* p_object)
 {
 	CarField<LegoFloat>(p_object, 0x180) = CarField<LegoFloat>(p_racer, 0x70);
 	if (CarField<LegoU32>(p_racer, 0x80) != 0) {
@@ -1579,7 +1579,7 @@ void LegoCar::UpdateMaxRearSlip()
 	m_maxRearSlip = maximum;
 }
 
-static void HideAndDetach(GameObject* p_object)
+static inline void HideAndDetach(GameObject* p_object)
 {
 	HideGameObject(p_object);
 	if ((p_object->m_flags & 2) != 2) {

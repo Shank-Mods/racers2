@@ -42,7 +42,7 @@ struct MenuDisplayPolicyView {
 	LegoU32 m_value;
 };
 
-static LegoS32 RoundMenuFloatToInt(LegoFloat p_value)
+static inline LegoS32 RoundMenuFloatToInt(LegoFloat p_value)
 {
 	volatile LegoFloat storedValue = p_value;
 	LegoS32 result;

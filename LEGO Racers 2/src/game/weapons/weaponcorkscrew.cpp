@@ -279,7 +279,7 @@ inline void StopCorkscrewSound(AudioSourceRecord* p_sound)
 // The explosion (retail writes these calls in line): a ring in the trail and
 // flash colours and a fireball at the corkscrew and, after a contact on a
 // renderer of detail 4 or more, boulders thrown from one unit higher.
-static void SpawnCorkscrewExplosion(WeaponCorkscrew* p_weapon)
+static inline void SpawnCorkscrewExplosion(WeaponCorkscrew* p_weapon)
 {
 	const Vector3* position = &p_weapon->m_physical.m_position;
 	EffectExplosions* explosions = ((EffectsManager*) g_gameController.m_effectsManager)->m_explosions;
@@ -418,7 +418,7 @@ void __fastcall StopWeaponCorkscrew(GameObject* p_object, void*)
 }
 
 // The racer's force-feedback device, as LegoRacer::Initialize finds it.
-static InputDeviceRecord* FindCorkscrewRumbleDevice(LegoRacer* p_racer)
+static inline InputDeviceRecord* FindCorkscrewRumbleDevice(LegoRacer* p_racer)
 {
 	if (p_racer->m_control != 1) {
 		return NULL;

@@ -25,7 +25,7 @@ struct ClearQuadPacket {
 DECOMP_SIZE_ASSERT(ClearQuadVertex, 0x18);
 DECOMP_SIZE_ASSERT(ClearQuadPacket, 0x70);
 
-static LegoS32 RoundStoredFloatUsingCurrentFpuMode(LegoFloat p_value)
+static inline LegoS32 RoundStoredFloatUsingCurrentFpuMode(LegoFloat p_value)
 {
 	volatile LegoFloat storedValue = p_value;
 	LegoS32 result;

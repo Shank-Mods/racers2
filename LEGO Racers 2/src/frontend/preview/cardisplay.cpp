@@ -708,7 +708,7 @@ GameObject* CreateCarDisplayNameObject()
 	return object;
 }
 
-static GameObject* CreateCarDisplayPartObject(GameObjectTemplate* p_template)
+static inline GameObject* CreateCarDisplayPartObject(GameObjectTemplate* p_template)
 {
 	void* storage = AllocateHeapMemory(sizeof(CarDisplayModelObject));
 	if (storage == NULL) {

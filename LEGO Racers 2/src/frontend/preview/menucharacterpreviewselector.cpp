@@ -23,7 +23,7 @@ struct MenuPreviewCameraRectangleView {
 DECOMP_STATIC_ASSERT(offsetof(MenuPreviewCameraRectangleView, m_width) == 0x1b8);
 DECOMP_STATIC_ASSERT(offsetof(MenuPreviewCameraRectangleView, m_enabled) == 0x1c0);
 
-static LegoS32 RoundPreviewPixel(LegoFloat p_value)
+static inline LegoS32 RoundPreviewPixel(LegoFloat p_value)
 {
 	// FISTP observes the current x87 rounding mode; a C++ cast truncates.
 	LegoS32 result;

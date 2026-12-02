@@ -21,7 +21,7 @@ static const LegoS32 g_menuInputActionStringIds[15] =
 	{0xa9, 0x33d, 0xe8, 0xe9, 0x1e4, 0x1e5, 0xea, 0xeb, 0xec, 0xed, 0x338, 0x33e, 0x337, 0x39c, 0x6};
 static const LegoS32 g_menuInputBindingStringIds[9] = {0xea, 0xeb, 0xec, 0xed, 0x338, 0x33e, 0x337, 0x1e4, 0x1e5};
 
-static LegoS32 GetDefaultMenuInputCode(LegoS32 p_mode)
+static inline LegoS32 GetDefaultMenuInputCode(LegoS32 p_mode)
 {
 	// Terminal values returned by the retail tables at 0x005305e0/0x0053060c.
 	return p_mode == 1 ? 1 : 8;
@@ -652,7 +652,7 @@ LegoFloat MenuInputBindingWidget::GetMenuActionHeadingTextWidth()
 	return width;
 }
 
-static const LegoU16* GetMenuInputEntryNameForSizing(const MenuInputNameEntry* p_entry, LegoS32 p_mode, LegoS32 p_index)
+static inline const LegoU16* GetMenuInputEntryNameForSizing(const MenuInputNameEntry* p_entry, LegoS32 p_mode, LegoS32 p_index)
 {
 	if (p_entry->m_stringIndex == -1) {
 		return p_entry->m_text;

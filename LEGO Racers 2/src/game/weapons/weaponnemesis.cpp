@@ -109,7 +109,7 @@ static inline AudioSourceRecord* NemesisSound(GameObject* p_weapon, LegoS32 p_in
 }
 
 // Three units behind p_position, turned by the owner's orientation.
-static void PlaceBehindOwner(GameObject* p_weapon, const LegoFloat p_position[3], Vector3* p_result)
+static inline void PlaceBehindOwner(GameObject* p_weapon, const LegoFloat p_position[3], Vector3* p_result)
 {
 	Vector3 offset;
 	offset.m_x = 0.0f;

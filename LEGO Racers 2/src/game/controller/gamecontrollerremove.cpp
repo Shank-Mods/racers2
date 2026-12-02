@@ -6,7 +6,7 @@
 
 void UnregisterGameControllerCallbacks();
 
-static void ReleaseControllerChild(GameObject** p_child)
+static inline void ReleaseControllerChild(GameObject** p_child)
 {
 	GameObject* child = *p_child;
 	if (child == NULL) {

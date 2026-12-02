@@ -50,7 +50,7 @@ void AudioService::UpdateAudioDeviceBuffers()
 
 // Retail stores the scaled value to a float local before FISTP, which observes
 // the active x87 rounding mode.
-static LegoS32 ConvertAudioScaleToInteger(LegoFloat p_value)
+static inline LegoS32 ConvertAudioScaleToInteger(LegoFloat p_value)
 {
 	volatile LegoFloat storedValue = p_value;
 	LegoS32 result;

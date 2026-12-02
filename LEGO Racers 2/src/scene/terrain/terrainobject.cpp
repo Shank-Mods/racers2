@@ -2010,7 +2010,7 @@ BOOL TerrainObject::HasTerrainDataFile()
 	return ManagedPathExists(path.m_data);
 }
 
-static void AddTerrainTextureSlot(ModelPrimitiveTextureRecord* p_packet, LegoS32 p_texture)
+static inline void AddTerrainTextureSlot(ModelPrimitiveTextureRecord* p_packet, LegoS32 p_texture)
 {
 	RendererDefaultRecord* defaults = &((RendererDrawPacketView*) p_packet)->m_defaults;
 	LegoS16 count = (LegoS16) defaults->m_unk0x04;

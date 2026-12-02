@@ -9,7 +9,7 @@
 namespace
 {
 
-static LegoS32 RoundTerrainGridCoordinate(LegoFloat p_value)
+static inline LegoS32 RoundTerrainGridCoordinate(LegoFloat p_value)
 {
 	volatile LegoFloat value = p_value;
 	LegoS32 result;

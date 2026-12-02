@@ -771,7 +771,7 @@ void __fastcall RemoveCarBrick(GameObject* p_object, void*)
 }
 
 // Copies the racer's tint onto a model binding, as the car does for itself.
-static void CopyRacerTint(GameObject* p_racer, GameObjectModelBinding* p_binding)
+static inline void CopyRacerTint(GameObject* p_racer, GameObjectModelBinding* p_binding)
 {
 	p_binding->m_boundMinimumX = BrickField<LegoS16>(p_racer, 0x1cc);
 	p_binding->RefreshCharacterVisualModelFlags();
@@ -1051,7 +1051,7 @@ static inline CollisionProxy* BrickProxy(CarBrick* p_brick)
 }
 
 // Places a brick's proxy at its spot and turn on the car.
-static void PlaceBrickProxy(CollisionProxy* p_proxy, CarBrick* p_brick)
+static inline void PlaceBrickProxy(CollisionProxy* p_proxy, CarBrick* p_brick)
 {
 	Matrix3 rotation;
 	rotation.FUN_004a4d30(&p_brick->GetOrientation()->m_x);

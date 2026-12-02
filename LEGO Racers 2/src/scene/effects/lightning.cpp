@@ -186,7 +186,7 @@ struct LightningDrawQueueDispatch {
 	void(__fastcall* m_insert)(RendererLookupTableState*, void*, LegoU32, LegoU32, LegoU32, LegoS32);
 };
 
-static void QueueLightningDraw(LegoU32 p_kind, void* p_object, LegoS32 p_sortKey)
+static inline void QueueLightningDraw(LegoU32 p_kind, void* p_object, LegoS32 p_sortKey)
 {
 	RendererLookupTableState* queue = g_displayRenderer->m_drawLookupTables[0];
 	DecompThiscallVoid(

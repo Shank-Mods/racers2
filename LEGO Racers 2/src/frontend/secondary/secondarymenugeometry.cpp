@@ -32,7 +32,7 @@ static inline GlobalOverlayRecord* GetMenuDetailRecord(MenuManager* p_menu, Lego
 	return (GlobalOverlayRecord*) p_menu->m_overlayRecords[p_index];
 }
 
-static LegoS32 GetMenuRaceModeString(LegoS32 p_mode, LegoBool32 p_raceSummary)
+static inline LegoS32 GetMenuRaceModeString(LegoS32 p_mode, LegoBool32 p_raceSummary)
 {
 	switch (p_mode) {
 	case -1:

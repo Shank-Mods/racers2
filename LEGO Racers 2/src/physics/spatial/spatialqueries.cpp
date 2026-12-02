@@ -147,7 +147,7 @@ void SpatialAxisIndex::BuildZAxisCollisionPairs(SpatialPairList* p_pairs)
 	BuildAxisPairs(this, p_pairs, TRUE);
 }
 
-static void BuildAxisPairs(SpatialAxisIndex* p_axis, SpatialPairList* p_pairs, LegoBool32 p_zAxis)
+static inline void BuildAxisPairs(SpatialAxisIndex* p_axis, SpatialPairList* p_pairs, LegoBool32 p_zAxis)
 {
 	p_pairs->m_count = 0;
 	p_pairs->m_headIndex = 0xffff;

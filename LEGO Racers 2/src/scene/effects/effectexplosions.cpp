@@ -1373,7 +1373,7 @@ void EffectExplosions::ResetPool(LegoS32 p_count, ExplosionPool* p_pool)
 	}
 }
 
-static void InitializeExplosionPool(ExplosionPool* p_pool, void* p_elements, LegoS32 p_stride, LegoS32 p_count)
+static inline void InitializeExplosionPool(ExplosionPool* p_pool, void* p_elements, LegoS32 p_stride, LegoS32 p_count)
 {
 	p_pool->m_elements = p_elements;
 	p_pool->m_stride = p_stride;

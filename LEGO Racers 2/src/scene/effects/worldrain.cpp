@@ -278,7 +278,7 @@ WorldRainSystem::WorldRainSystem(WorldRainTemplate* p_template, GameObject* p_ca
 
 // Starts a draw packet the way retail writes it in line: an empty packet
 // whose defaults record is constructed in place.
-static RendererDrawPacketView* CreateWorldRainPacket()
+static inline RendererDrawPacketView* CreateWorldRainPacket()
 {
 	RendererDrawPacketView* packet = (RendererDrawPacketView*) AllocateHeapMemory(sizeof(RendererDrawPacketView));
 	if (packet != NULL) {
@@ -296,7 +296,7 @@ static RendererDrawPacketView* CreateWorldRainPacket()
 
 // Gives a packet the rain material and the streak texture in its first
 // texture slot.
-static void SetWorldRainPacketMaterial(RendererDrawPacketView* p_packet, LegoS32 p_material, LegoS32 p_texture)
+static inline void SetWorldRainPacketMaterial(RendererDrawPacketView* p_packet, LegoS32 p_material, LegoS32 p_texture)
 {
 	p_packet->m_auxiliaryRecord = (LegoS16) p_material;
 	p_packet->m_flags |= 0x20;

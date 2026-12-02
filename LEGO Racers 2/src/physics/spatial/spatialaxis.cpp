@@ -21,7 +21,7 @@ extern const SpatialAxisDispatch g_spatialXAxisDispatch = {InsertSpatialAxis, Up
 // GLOBAL: LEGORACERS2 0x005375d4
 extern const SpatialAxisDispatch g_spatialZAxisDispatch = {InsertSpatialAxis, UpdateSpatialZAxis};
 
-static void SwapSpatialAxisValues(SpatialSlotNode* p_first, SpatialSlotNode* p_second, LegoBool32 p_zAxis)
+static inline void SwapSpatialAxisValues(SpatialSlotNode* p_first, SpatialSlotNode* p_second, LegoBool32 p_zAxis)
 {
 	// The original uses XOR swaps, including their behavior on aliased handles.
 	LegoU32* first = (LegoU32*) &p_first->m_value;
@@ -44,7 +44,7 @@ static LegoFloat GetSpatialAxisMinimum(SpatialSlotNode* p_node, LegoBool32 p_zAx
 	return p_zAxis ? link->m_minZ : link->m_minX;
 }
 
-static void UpdateSpatialAxisNode(SpatialSlotNode* p_node, LegoBool32 p_zAxis)
+static inline void UpdateSpatialAxisNode(SpatialSlotNode* p_node, LegoBool32 p_zAxis)
 {
 	SpatialSlotNode* next = p_node->m_next;
 	if (next != NULL && GetSpatialAxisMinimum(next, p_zAxis) < GetSpatialAxisMinimum(p_node, p_zAxis)) {

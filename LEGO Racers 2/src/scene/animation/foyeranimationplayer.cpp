@@ -15,7 +15,7 @@ static const FoyerAnimationFramePrefix* GetPlayerAnimationFrame(
 	return (const FoyerAnimationFramePrefix*) (p_track->m_body + p_track->m_frameStride * p_frame);
 }
 
-static LegoS32 GetPlayerAnimationFrameIndex(LegoFloat p_phase)
+static inline LegoS32 GetPlayerAnimationFrameIndex(LegoFloat p_phase)
 {
 	LegoS32 frame;
 	LegoU16 status;
@@ -37,7 +37,7 @@ static LegoS32 GetPlayerAnimationFrameIndex(LegoFloat p_phase)
 	return frame;
 }
 
-static LegoBool32 PlayerAnimationEqualOrUnordered(LegoFloat p_first, LegoFloat p_second)
+static inline LegoBool32 PlayerAnimationEqualOrUnordered(LegoFloat p_first, LegoFloat p_second)
 {
 	LegoU16 status;
 	// VC6 lowers a C++ less-than branch using C0 alone, accepting unordered

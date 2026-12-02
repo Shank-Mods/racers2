@@ -203,7 +203,7 @@ void __fastcall ToggleGameObjectFlag(LegoU32*, void*, LegoU32);                 
 
 // The 256-bit layer mask of a loaded layer, from the layer manager. Bit 0xfd
 // is then set or cleared to match the layer's selected flag.
-static void GetWorldLayerMask(LegoWorld* p_world, const LegoWorldLabel* p_layer, LegoU32* p_mask)
+static inline void GetWorldLayerMask(LegoWorld* p_world, const LegoWorldLabel* p_layer, LegoU32* p_mask)
 {
 	for (LegoS32 word = 0; word < 8; word++) {
 		p_mask[word] = 0;

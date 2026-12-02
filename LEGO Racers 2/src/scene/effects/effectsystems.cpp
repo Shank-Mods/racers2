@@ -690,7 +690,7 @@ FireWork::FireWork()
 	m_vtable = &g_fireWorkDispatch;
 }
 
-static AudioSourceTemplate MakeFireworkSound(const CharBuffer24& p_name, const CharBuffer128& p_path)
+static inline AudioSourceTemplate MakeFireworkSound(const CharBuffer24& p_name, const CharBuffer128& p_path)
 {
 	AudioSourceTemplate source;
 	source.m_ownerName = CharBuffer24("NON C OBJECT");
@@ -1101,7 +1101,7 @@ static inline LegoFloat MinimumEffectValue(LegoFloat p_first, LegoFloat p_second
 }
 
 // Rounds like retail's fistp (round to nearest) and clamps to a colour level.
-static LegoU32 RoundEffectLevel(LegoFloat p_value)
+static inline LegoU32 RoundEffectLevel(LegoFloat p_value)
 {
 	LegoS32 level;
 	__asm {

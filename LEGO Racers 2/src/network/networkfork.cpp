@@ -133,7 +133,7 @@ static inline void StartNetworkRace()
 }
 
 // Back to the race on every machine after "again" / "next race".
-static void ResumeNetworkRacing(NetworkAppLayer* p_network)
+static inline void ResumeNetworkRacing(NetworkAppLayer* p_network)
 {
 	ClearPlayerReadyFlags(p_network);
 	if (p_network->m_menuState == 1) {
@@ -144,7 +144,7 @@ static void ResumeNetworkRacing(NetworkAppLayer* p_network)
 	}
 }
 
-static void ReceiveChat(NetworkAppLayer* p_network, const LegoU32* p_message)
+static inline void ReceiveChat(NetworkAppLayer* p_network, const LegoU32* p_message)
 {
 	// {1, WCHAR text[24]}: "ABC: text", already formatted by the sender.
 	NetworkChatState* chat = &p_network->m_chat;
@@ -198,7 +198,7 @@ static void ReceivePlayerPart(NetworkAppLayer* p_network, const LegoU32* p_messa
 }
 
 // {0x29, part}: part 1 name, 2 car, 4 character (RequestNetworkPlayer*).
-static void AnswerPartRequest(NetworkAppLayer* p_network, LegoU32 p_part, LegoU32 p_sender)
+static inline void AnswerPartRequest(NetworkAppLayer* p_network, LegoU32 p_part, LegoU32 p_sender)
 {
 	if (!IsMyDataReady(p_network)) {
 		return;
@@ -294,7 +294,7 @@ static void ReceiveRaceSetup(NetworkAppLayer* p_network, const NetworkRaceSetupM
 
 // Quit (0x1b): what SecondaryManager's results menu does locally for
 // "quit" (result 13), then everyone is back in the lobby.
-static void ReceiveQuit(NetworkAppLayer* p_network)
+static inline void ReceiveQuit(NetworkAppLayer* p_network)
 {
 	if (g_gameController.m_state == 5) {
 		FinishSecondaryBattle(g_gameController.m_battleManager, NULL);
@@ -314,7 +314,7 @@ static void ReceiveQuit(NetworkAppLayer* p_network)
 // Next race of a circuit (0x1c): SecondaryManager's local branch for
 // result 9. The same track restarts at once; another track is loaded and
 // goes through "track loaded" / "go" again (CompleteNetworkLoading).
-static void ReceiveNextRace(NetworkAppLayer* p_network)
+static inline void ReceiveNextRace(NetworkAppLayer* p_network)
 {
 	if (g_gameControllerSession->m_unk0x04 != 0 || g_gameControllerSession->m_mode != 2) {
 		return;
@@ -332,7 +332,7 @@ static void ReceiveNextRace(NetworkAppLayer* p_network)
 }
 
 // Race again (0x1e): SecondaryManager's local branch for result 8.
-static void ReceiveRaceAgain(NetworkAppLayer* p_network)
+static inline void ReceiveRaceAgain(NetworkAppLayer* p_network)
 {
 	ResumeNetworkRacing(p_network);
 	if (g_gameControllerSession->m_mode == 3) {

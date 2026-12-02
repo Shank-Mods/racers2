@@ -33,7 +33,7 @@ const LegoChar g_normalFontCharacterMap[] =
 	"\xc0\xc1\xc2\xc4\xc5\xc6\xdf\xc7\xc8\xc9\xca\xcb\xcc\xcd\xce\xcf\xd1\xd2\xd3\xd4\xd6\xd8\x8c"
 	"\xd9\xda\xdb\xdc\xa1\xbf\xba";
 
-static void ReleaseFont(BitmapFont* p_font)
+static inline void ReleaseFont(BitmapFont* p_font)
 {
 	if (p_font == NULL) {
 		return;
@@ -45,7 +45,7 @@ static void ReleaseFont(BitmapFont* p_font)
 	FreeHeapMemory(p_font);
 }
 
-static void GetFontModeRange(LegoU32 p_mode, LegoS32* p_first, LegoS32* p_last)
+static inline void GetFontModeRange(LegoU32 p_mode, LegoS32* p_first, LegoS32* p_last)
 {
 	if (p_mode == 0) {
 		*p_first = 0;

@@ -229,7 +229,7 @@ static inline TerrainVisibilityContext* GetSeaTerrainVisibility(Terrain* p_terra
 	return *(TerrainVisibilityContext**) ((LegoU8*) p_terrain + 0x4a84);
 }
 
-static void AddSeaTextureSlot(ModelPrimitiveTextureRecord* p_packet, LegoU32 p_kind, LegoS32 p_texture, LegoU32 p_stageFlag)
+static inline void AddSeaTextureSlot(ModelPrimitiveTextureRecord* p_packet, LegoU32 p_kind, LegoS32 p_texture, LegoU32 p_stageFlag)
 {
 	RendererDefaultRecord* defaults = &((RendererDrawPacketView*) p_packet)->m_defaults;
 	LegoS16 count = (LegoS16) defaults->m_unk0x04;
@@ -244,7 +244,7 @@ static void AddSeaTextureSlot(ModelPrimitiveTextureRecord* p_packet, LegoU32 p_k
 	}
 }
 
-static SeaPatch* AddSeaEdgePatch(SeaPatch* p_patch, LegoFloat p_x, LegoFloat p_z, LegoFloat p_sizeX, LegoFloat p_sizeZ, LegoU8 p_flags)
+static inline SeaPatch* AddSeaEdgePatch(SeaPatch* p_patch, LegoFloat p_x, LegoFloat p_z, LegoFloat p_sizeX, LegoFloat p_sizeZ, LegoU8 p_flags)
 {
 	p_patch->m_x = p_x;
 	p_patch->m_z = p_z;

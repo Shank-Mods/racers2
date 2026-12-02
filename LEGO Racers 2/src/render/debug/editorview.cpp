@@ -65,7 +65,7 @@ struct EditorViewStats {
 
 static EditorViewStats g_editorViewStats;
 
-static const EditorViewOptions* GetEditorViewOptions()
+static inline const EditorViewOptions* GetEditorViewOptions()
 {
 	if (g_editorViewOptions.m_read == FALSE) {
 		g_editorViewOptions.m_read = TRUE;

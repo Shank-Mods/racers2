@@ -99,7 +99,7 @@ static void __fastcall AnimateSelectionGridLabelFade(SelectionGrid*, void*);
 
 // Shows the label of the selected entry, or the category title when the entry
 // has none, on the label that is not currently showing.
-static void ShowSelectionGridEntryLabel(SelectionGrid* p_grid)
+static inline void ShowSelectionGridEntryLabel(SelectionGrid* p_grid)
 {
 	p_grid->m_activeLabel = p_grid->m_activeLabel == 0;
 	LegoS32 text = p_grid->m_currentEntry->m_labelString;
@@ -465,7 +465,7 @@ LegoU32 SelectionGrid::CheckSelectionGridPointer(MenuNavigationState* p_navigati
 
 // Hides the sprites, models, car displays and count labels this frame's
 // drawing did not use.
-static void HideUnusedSelectionGridParts(SelectionGrid* p_grid)
+static inline void HideUnusedSelectionGridParts(SelectionGrid* p_grid)
 {
 	LegoS32 index;
 	for (index = p_grid->m_spritesUsed; index < 32; ++index) {

@@ -166,7 +166,7 @@ void ThrusterMobile::Destruct()
 // offset and dormant word uninitialized on its stack; the position only feeds
 // the culling radius (FollowParent moves the point), so they are zero here,
 // and a zero dormant word keeps the steam updated.
-static void BuildThrusterSteamTemplate(SteamPointTemplate* p_template, const LegoU8* p_color)
+static inline void BuildThrusterSteamTemplate(SteamPointTemplate* p_template, const LegoU8* p_color)
 {
 	memset(p_template, 0, sizeof(*p_template));
 	p_template->m_base.m_flags = 0;
@@ -189,7 +189,7 @@ static void BuildThrusterSteamTemplate(SteamPointTemplate* p_template, const Leg
 	p_template->m_alpha = 1.0f;
 }
 
-static SteamPoint* CreateThrusterSteam(SteamPointTemplate* p_template)
+static inline SteamPoint* CreateThrusterSteam(SteamPointTemplate* p_template)
 {
 	void* storage = AllocateHeapMemory(sizeof(SteamPoint));
 	SteamPoint* steam = storage != NULL ? new (storage) SteamPoint(p_template) : NULL;
@@ -200,7 +200,7 @@ static SteamPoint* CreateThrusterSteam(SteamPointTemplate* p_template)
 	return steam;
 }
 
-static LegoU32 PackThrusterFlareColor(const LegoU8* p_color)
+static inline LegoU32 PackThrusterFlareColor(const LegoU8* p_color)
 {
 	LegoU32 color;
 	LegoU8* bytes = (LegoU8*) &color;

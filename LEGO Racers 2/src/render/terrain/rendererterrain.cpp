@@ -108,7 +108,7 @@ static inline TerrainTile* GetTerrainTileByGridIndex(Terrain* p_terrain, LegoS32
 	return &tiles[tileRows * p_column + p_row];
 }
 
-static LegoS32 RoundToNearestEven(LegoFloat p_value)
+static inline LegoS32 RoundToNearestEven(LegoFloat p_value)
 {
 	LegoFloat integral = (LegoFloat) floor((double) p_value);
 	LegoFloat fraction = p_value - integral;
@@ -119,7 +119,7 @@ static LegoS32 RoundToNearestEven(LegoFloat p_value)
 	return result;
 }
 
-static LegoS32 Clamp(LegoS32 p_value, LegoS32 p_minimum, LegoS32 p_maximum)
+static inline LegoS32 Clamp(LegoS32 p_value, LegoS32 p_minimum, LegoS32 p_maximum)
 {
 	if (p_value < p_minimum) {
 		return p_minimum;
@@ -130,7 +130,7 @@ static LegoS32 Clamp(LegoS32 p_value, LegoS32 p_minimum, LegoS32 p_maximum)
 	return p_value;
 }
 
-static void TransformTerrainPoint(Terrain* p_terrain, Vector3* p_point)
+static inline void TransformTerrainPoint(Terrain* p_terrain, Vector3* p_point)
 {
 	LegoU8* bytes = (LegoU8*) p_terrain;
 	if (*(LegoS32*) (bytes + 0x174) == 1) {

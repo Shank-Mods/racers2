@@ -1562,7 +1562,7 @@ LegoBool32 CollisionTriangleRecord::FindBoxTriangleOverlap(
 // The triangle's span along an axis from its first vertex's offset (p_base)
 // and the step to the vertex not on the edge (p_step); the order of the two
 // bounds follows the step's sign.
-static void SetBoxTriangleSpan(CollisionBoxTriangleAxis* p_axis, LegoFloat p_base, LegoFloat p_step)
+static inline void SetBoxTriangleSpan(CollisionBoxTriangleAxis* p_axis, LegoFloat p_base, LegoFloat p_step)
 {
 	LegoFloat other = p_step + p_base;
 	if ((*(LegoU32*) &p_step & 0x80000000) != 0) {

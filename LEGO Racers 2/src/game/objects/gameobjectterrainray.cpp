@@ -56,7 +56,7 @@ struct TerrainRegionTileView {
 	LegoU8 m_typeFlags;
 };
 
-static LegoS32 RoundFloatUsingCurrentFpuMode(LegoFloat p_value)
+static inline LegoS32 RoundFloatUsingCurrentFpuMode(LegoFloat p_value)
 {
 	volatile LegoFloat storedValue = p_value;
 	LegoS32 result;
@@ -67,7 +67,7 @@ static LegoS32 RoundFloatUsingCurrentFpuMode(LegoFloat p_value)
 	return result;
 }
 
-static TerrainRegionTileView* GetRegionTile(Terrain* p_terrain, LegoS32 p_column, LegoS32 p_row)
+static inline TerrainRegionTileView* GetRegionTile(Terrain* p_terrain, LegoS32 p_column, LegoS32 p_row)
 {
 	LegoU8* terrainBytes = (LegoU8*) p_terrain;
 	LegoS32 tileRows = *(LegoS32*) (terrainBytes + 0x1c0);

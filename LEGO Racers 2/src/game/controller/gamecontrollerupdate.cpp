@@ -56,7 +56,7 @@ struct ControllerTrackDispatch {
 	void(__fastcall* m_selectTrack)(GameObject*, void*, LegoS32);
 };
 
-static void SetTimedOverlayActive(GlobalOverlayRecord* p_record, LegoBool32 p_active)
+static inline void SetTimedOverlayActive(GlobalOverlayRecord* p_record, LegoBool32 p_active)
 {
 	if (p_active != FALSE) {
 		p_record->m_flags |= 2;
@@ -66,7 +66,7 @@ static void SetTimedOverlayActive(GlobalOverlayRecord* p_record, LegoBool32 p_ac
 	}
 }
 
-static void ResetControllerSimulationScheduler()
+static inline void ResetControllerSimulationScheduler()
 {
 	extern LegoU8 g_simulationSchedulerInitialized;
 	if ((g_simulationSchedulerInitialized & 1) == 0) {

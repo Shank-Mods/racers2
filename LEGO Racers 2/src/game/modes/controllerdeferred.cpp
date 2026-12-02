@@ -70,7 +70,7 @@ __declspec(noreturn) void ReportUnfinishedFunction(LegoU32 p_originalAddress)
 // battlemanager.cpp.
 // Removes and deletes one of the controller's in-game objects and clears its
 // slot (retail writes this out at each use).
-static void DestroyControllerObject(GameObject** p_slot)
+static inline void DestroyControllerObject(GameObject** p_slot)
 {
 	if (*p_slot == NULL) {
 		return;

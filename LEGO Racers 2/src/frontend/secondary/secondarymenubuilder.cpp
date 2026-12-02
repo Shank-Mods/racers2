@@ -1148,7 +1148,7 @@ void MenuManager::CountMenuActionOptions()
 	}
 }
 
-static void IncludeMenuActionRectangle(MenuManager* p_menu, const LegoFloat* p_minimum, const LegoFloat* p_maximum)
+static inline void IncludeMenuActionRectangle(MenuManager* p_menu, const LegoFloat* p_minimum, const LegoFloat* p_maximum)
 {
 	if (p_minimum[0] < p_menu->m_panelTopLeft[0]) {
 		p_menu->m_panelTopLeft[0] = p_minimum[0];
