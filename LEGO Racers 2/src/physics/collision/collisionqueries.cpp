@@ -730,7 +730,7 @@ CollisionQueryBounds* __fastcall InitializeCollisionQueryBoundsFromEndpoints(
 	return p_bounds;
 }
 
-// STUB: LEGORACERS2 0x004fb610
+// FUNCTION: LEGORACERS2 0x004fb610
 CollisionQueryBounds* __fastcall InitializeCollisionQueryBoundsFromRadius(
 	CollisionQueryBounds* p_bounds,
 	void*,

@@ -168,7 +168,7 @@ CollisionProxy** CollisionChildDefinitions::CreateProxies(CollisionProxy* p_pare
 	return children;
 }
 
-// STUB: LEGORACERS2 0x004fb4f0
+// FUNCTION: LEGORACERS2 0x004fb4f0
 SpatialIndexLink* SpatialIndexLink::Initialize(CollisionProxy* p_proxy)
 {
 	FillMemoryBlock(this, 0, sizeof(*this));
