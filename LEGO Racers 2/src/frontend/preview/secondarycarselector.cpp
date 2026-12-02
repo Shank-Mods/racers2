@@ -3476,7 +3476,7 @@ static void __fastcall UpdateSecondaryCarCameras(SecondaryCarSelector* p_selecto
 	p_selector->m_cameraAngle += p_elapsed * p_selector->m_cameraSpeed;
 }
 
-// STUB: LEGORACERS2 0x00469fc0
+// FUNCTION: LEGORACERS2 0x00469fc0
 static void __fastcall SetSecondaryBricksLeftText(SecondaryCarSelector* p_selector, void*)
 {
 	LegoChar text[12];

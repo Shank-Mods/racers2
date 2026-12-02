@@ -521,7 +521,7 @@ void __fastcall QueueShockwaveRingDraw(
 
 // How strongly a ring of the given radius shows: not at all beyond 80 or
 // inside 5, fully at 20, fading linearly either side.
-// STUB: LEGORACERS2 0x0048ada0
+// FUNCTION: LEGORACERS2 0x0048ada0
 LegoFloat __fastcall GetShockwaveRingFade(GameObject*, void*, LegoFloat p_radius)
 {
 	if (p_radius > 80.0f) {

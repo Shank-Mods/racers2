@@ -256,7 +256,7 @@ LegoU32 __fastcall UpdateWeaponStealth(GameObject* p_weapon, void*, LegoFloat p_
 }
 
 // A smooth step from p_from to p_to: half a sine wave over p_fraction 0..1.
-// STUB: LEGORACERS2 0x0048e360
+// FUNCTION: LEGORACERS2 0x0048e360
 LegoFloat __fastcall BlendStealthAlpha(GameObject*, void*, LegoFloat p_from, LegoFloat p_to, LegoFloat p_fraction)
 {
 	return (LegoFloat) sin((p_fraction - 0.5f) * 3.14159274f) * ((p_to - p_from) * 0.5f) + (p_from + p_to) * 0.5f;

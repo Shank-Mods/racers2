@@ -593,7 +593,7 @@ CarWheelSkid::CarWheelSkid(LegoFloat p_width, LegoFloat p_crackWidth, LegoFloat 
 
 // 0 at the minimum slip, rising to 1 at the full slip (and on, capped at
 // the full slip speed itself); just below zero under the minimum.
-// STUB: LEGORACERS2 0x0044c300
+// FUNCTION: LEGORACERS2 0x0044c300
 LegoFloat CarWheelSkid::GetSlipIntensity(LegoFloat p_slip)
 {
 	LegoFloat intensity = (p_slip - m_minimumSlip) / (m_fullSlip - m_minimumSlip);

@@ -1036,7 +1036,7 @@ void __fastcall SetUpBonusCarriedIcons(BonusGameManager* p_manager, void*)
 }
 
 // The counter text, rebuilt every frame.
-// STUB: LEGORACERS2 0x00497d20
+// FUNCTION: LEGORACERS2 0x00497d20
 void __fastcall UpdateBonusCounter(BonusGameManager* p_manager, void*)
 {
 	LegoChar text[16];

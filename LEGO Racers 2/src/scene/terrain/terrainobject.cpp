@@ -1185,7 +1185,7 @@ void TerrainObject::ReadTerrainData()
 	CreateMip4Accels(&file);
 }
 
-// STUB: LEGORACERS2 0x004cc7b0
+// FUNCTION: LEGORACERS2 0x004cc7b0
 BOOL TerrainObject::HasTerrainDataFile()
 {
 	CharBuffer128 path;
