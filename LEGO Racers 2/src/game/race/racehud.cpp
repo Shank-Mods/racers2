@@ -559,7 +559,7 @@ struct RaceHudDispatch {
 };
 GameObject* __fastcall DestroyRaceHud(GameObject*, void*, LegoU32);
 void __fastcall InitializeRaceHud(GameObject*, void*);
-LegoU32 __fastcall UpdateRaceHud(GameObject*, void*, LegoU32);
+LegoU32 __fastcall UpdateRaceHud(GameObject*, void*, LegoFloat);
 void __fastcall RemoveRaceHud(GameObject*, void*);
 // Retail slot +0x50 is 0x004472f0, shared with LegoNormalRacer (both are 0x208
 // bytes); defined in game/race/legonormalracer.cpp.
@@ -569,7 +569,7 @@ static const RaceHudDispatch g_raceHudDispatch = {
 	{&DestroyRaceHud,             &GameObjectBaseApplyChildTransform,
 	 &GameObjectBaseNoOp,         &GameObjectBaseNoOp,
 	 &InitializeRaceHud,          &GameObjectBaseTrue,
-	 &UpdateRaceHud,              &RemoveRaceHud,
+	 (LegoU32(__fastcall*)(GameObject*, void*, LegoU32)) &UpdateRaceHud, &RemoveRaceHud,
 	 &GameObjectBaseZero,         &GameObjectBaseZero,
 	 &GameObjectBaseNoOp,         &GameObjectBaseNoOp,
 	 &GameObjectBaseDrawChild,    &GameObjectBaseNoOpOneArgument,
@@ -1230,43 +1230,35 @@ void RaceHud::ShowRaceHudDisplay()
 
 // The HUD's frame update; returns 1 when it did any work. PS2 HUD::Update.
 // STUB: LEGORACERS2 0x00430300
-LegoU32 __fastcall UpdateRaceHud(GameObject* p_object, void*, LegoU32 p_elapsed)
+LegoU32 __fastcall UpdateRaceHud(GameObject* p_object, void*, LegoFloat p_elapsed)
 {
 	RaceHud* hud = (RaceHud*) p_object;
-	union {
-		LegoU32 m_word;
-		LegoFloat m_float;
-	} elapsed;
-	elapsed.m_word = p_elapsed;
-	LegoFloat delta = elapsed.m_float;
-	GameControllerSession* session = GetGameControllerSession();
-	RaceManager* race = GetRaceHudRaceManager();
-	RaceHudManager* manager = hud->m_manager;
+	LegoU32 result = 0;
 
 	switch (hud->m_state) {
 	case 0:
 		if (g_gameController.m_state == 4) {
-			if (race->m_state == 1) {
-				if (*(LegoS32*) ((LegoU8*) race->m_startOfRace + 0x58) <= 2) {
-					return 0;
+			if (GetRaceHudRaceManager()->m_state == 1) {
+				if (*(LegoS32*) ((LegoU8*) GetRaceHudRaceManager()->m_startOfRace + 0x58) <= 2) {
+					return result;
 				}
 			}
-			else if (race->m_state != 2) {
-				return 0;
+			else if (GetRaceHudRaceManager()->m_state != 2) {
+				return result;
 			}
 		}
 		*(LegoU32*) &hud->m_time = 0;
-		if (race != NULL && race->m_replay != 0) {
+		if (GetRaceHudRaceManager() != NULL && GetRaceHudRaceManager()->m_replay != 0) {
 			hud->m_state = 6;
 		}
 		else {
 			hud->m_state = 1;
 		}
 		hud->ShowRaceHudDisplay();
-		return 0;
+		return result;
 
 	case 1: {
-		hud->m_time = delta + hud->m_time;
+		hud->m_time = p_elapsed + hud->m_time;
 		LegoFloat fade = hud->m_time * g_raceHudFadeRate;
 		if (!(fade < 1.0f)) {
 			fade = 1.0f;
@@ -1293,95 +1285,95 @@ LegoU32 __fastcall UpdateRaceHud(GameObject* p_object, void*, LegoU32 p_elapsed)
 				hud->m_sprites[sprite]->SetAlpha((LegoU8) RoundRaceHudValue(fade * 255.0f));
 			}
 		}
-		return 0;
+		return result;
 	}
 
 	case 2:
-		hud->m_time = delta + hud->m_time;
-		if (manager->m_mode == 0 && g_gameController.m_state == 4) {
-			LegoS32 lights = *(LegoS32*) ((LegoU8*) race->m_startOfRace + 0x58);
+		hud->m_time = p_elapsed + hud->m_time;
+		if (hud->m_manager->m_mode == 0 && g_gameController.m_state == 4) {
+			LegoS32 lights = *(LegoS32*) ((LegoU8*) GetRaceHudRaceManager()->m_startOfRace + 0x58);
 			if (lights > 2 && lights < 5) {
-				hud->UpdateRaceHudArrow(delta);
-				return 1;
+				hud->UpdateRaceHudArrow(p_elapsed);
+				break;
 			}
 			if (lights != 5) {
-				return 1;
+				break;
 			}
 		}
 		hud->m_state = 3;
 		*(LegoU32*) &hud->m_time = 0;
-		return 1;
+		break;
 
 	case 3:
-		hud->m_time = delta + hud->m_time;
-		if (manager->m_mode == 0 && g_gameController.m_state == 4) {
+		hud->m_time = p_elapsed + hud->m_time;
+		if (hud->m_manager->m_mode == 0 && g_gameController.m_state == 4) {
 			LegoS32 lap = hud->UpdateRaceHudLapText();
-			if (lap > session->m_unk0x14) {
+			if (lap > GetGameControllerSession()->m_unk0x14) {
 				ClearFoyerSceneObjectOverlays(hud);
 				hud->m_state = 4;
 				*(LegoU32*) &hud->m_time = 0;
 				hud->ShowRaceHudDisplay();
-				return 1;
+				break;
 			}
 			hud->UpdateRaceHudTimes();
 			hud->UpdateRaceHudPlace();
 			hud->UpdateRaceHudSpeed();
-			hud->UpdateRaceHudArrow(delta);
+			hud->UpdateRaceHudArrow(p_elapsed);
 			hud->UpdateMapDots();
-			hud->UpdateRaceHudPowerBar(delta);
+			hud->UpdateRaceHudPowerBar(p_elapsed);
 			hud->UpdateRaceHudBrickCount();
-			hud->UpdateRaceHudWeapon(delta);
+			hud->UpdateRaceHudWeapon(p_elapsed);
 			hud->UpdateRaceHudOpponentWeapons();
 			hud->UpdateRaceHudTarget();
-			hud->UpdateRaceHudBestLapMessage(delta);
-			return 1;
+			hud->UpdateRaceHudBestLapMessage(p_elapsed);
+			break;
 		}
 		if (g_gameController.m_state == 5) {
 			if (*(LegoS32*) ((LegoU8*) g_gameController.m_battleManager + 0x58) < 4) {
-				if (session->m_unk0x18 == 2) {
-					hud->UpdateRaceHudArrow(delta);
+				if (GetGameControllerSession()->m_unk0x18 == 2) {
+					hud->UpdateRaceHudArrow(p_elapsed);
 				}
 				hud->UpdateMapDots();
 				hud->UpdateRaceHudSpeed();
-				hud->UpdateRaceHudPowerBar(delta);
-				hud->UpdateRaceHudWeapon(delta);
+				hud->UpdateRaceHudPowerBar(p_elapsed);
+				hud->UpdateRaceHudWeapon(p_elapsed);
 				hud->UpdateRaceHudPlace();
 			}
 			else {
 				ClearFoyerSceneObjectOverlays(hud);
 				hud->m_state = 4;
 			}
-			return 1;
+			break;
 		}
 		if (g_gameController.m_state == 6) {
 			hud->UpdateRaceHudSpeed();
 			hud->UpdateRaceHudBonusTime();
 			hud->UpdateRaceHudBrickCount();
 			((BonusGameManager*) g_gameController.m_bonusGameManager)->UpdateBonusGameHud();
-			return 1;
+			break;
 		}
 		hud->UpdateRaceHudSpeed();
-		hud->UpdateRaceHudPowerBar(delta);
+		hud->UpdateRaceHudPowerBar(p_elapsed);
 		hud->UpdateRaceHudBrickCount();
-		hud->UpdateRaceHudArrow(delta);
-		return 1;
+		hud->UpdateRaceHudArrow(p_elapsed);
+		break;
 
 	case 4: {
-		hud->m_time = delta + hud->m_time;
-		if (manager->m_mode != 0) {
-			return 1;
+		hud->m_time = p_elapsed + hud->m_time;
+		if (hud->m_manager->m_mode != 0) {
+			break;
 		}
 		LegoU32 finished;
-		if (session->m_unk0x00 == 2 && g_gameController.m_state == 4) {
+		if (GetGameControllerSession()->m_unk0x00 == 2 && g_gameController.m_state == 4) {
 			hud->ShowRaceHudNetworkResults();
 		}
-		if (session->m_unk0x00 == 2 && g_gameController.m_state != 4) {
+		if (GetGameControllerSession()->m_unk0x00 == 2 && g_gameController.m_state != 4) {
 			finished = *(LegoS32*) ((LegoU8*) g_gameController.m_battleManager + 0x58) == 6;
 		}
 		else if (g_gameController.m_state == 4) {
-			finished = race->m_state == 6;
-			if (race->m_replay != 0) {
-				return 1;
+			finished = GetRaceHudRaceManager()->m_state == 6;
+			if (GetRaceHudRaceManager()->m_replay != 0) {
+				break;
 			}
 		}
 		else {
@@ -1397,15 +1389,15 @@ LegoU32 __fastcall UpdateRaceHud(GameObject* p_object, void*, LegoU32 p_elapsed)
 			hud->m_state = 5;
 			*(LegoU32*) &hud->m_time = 0;
 		}
-		return 1;
+		break;
 	}
 
-	case 6:
-		if (manager->m_mode != 0) {
-			return 0;
+	case 6: {
+		if (hud->m_manager->m_mode != 0) {
+			return result;
 		}
-		if (hud->m_progress->m_lap <= session->m_unk0x14) {
-			return 0;
+		if (hud->m_progress->m_lap <= GetGameControllerSession()->m_unk0x14) {
+			return result;
 		}
 		ClearFoyerSceneObjectOverlays(hud);
 		hud->m_state = 4;
@@ -1416,9 +1408,14 @@ LegoU32 __fastcall UpdateRaceHud(GameObject* p_object, void*, LegoU32 p_elapsed)
 				hud->m_texts[replayText]->SetAlpha(0xff);
 			}
 		}
-		return 1;
+		break;
 	}
-	return 0;
+
+	default:
+		return result;
+	}
+	result = 1;
+	return result;
 }
 
 // The network race's results: every racer's name and race time by place.
