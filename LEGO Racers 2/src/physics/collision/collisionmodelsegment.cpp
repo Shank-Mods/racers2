@@ -457,7 +457,7 @@ void CollisionTreeQueue::Reset(LegoFloat p_x, LegoFloat p_y, LegoFloat p_z)
 	AdvanceWrite();
 }
 
-// STUB: LEGORACERS2 0x0050a2e0
+// FUNCTION: LEGORACERS2 0x0050a2e0
 void CollisionTreeQueue::AdvanceRead()
 {
 	++m_readCount;
@@ -1229,7 +1229,7 @@ LegoS32 CollisionSphereContactSet::FindVertex(const Vector3* p_vertex)
 	return -1;
 }
 
-// STUB: LEGORACERS2 0x0050bc30
+// FUNCTION: LEGORACERS2 0x0050bc30
 void CollisionSphereContactSet::RemoveEdge(LegoS32 p_slot)
 {
 	m_edges[p_slot].m_first = (const Vector3*) m_freeEdge;

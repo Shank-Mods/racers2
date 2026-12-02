@@ -366,7 +366,7 @@ void Terrain::FillCollisionCells(
 
 // Fills the terrain shape's scratch mesh with the ground within p_radius
 // of p_center (in the ground's frame).
-// STUB: LEGORACERS2 0x004c4cb0
+// FUNCTION: LEGORACERS2 0x004c4cb0
 void Terrain::FillCollisionMesh(CollisionSimpleTriangles* p_shape, const Vector3* p_center, LegoFloat p_radius)
 {
 	LegoS32 minColumn;

@@ -90,7 +90,7 @@ void __fastcall SleepWeaponCollision(GameObject* p_weapon, void*)
 
 // The reverse of SleepWeaponCollision: puts the weapon's collision proxy back
 // into the collision service. Used by fired weapons that hit things.
-// STUB: LEGORACERS2 0x00481460
+// FUNCTION: LEGORACERS2 0x00481460
 void __fastcall WakeWeaponCollision(GameObject* p_weapon, void*)
 {
 	CollisionProxy* proxy = WeaponField<CollisionProxy*>(p_weapon, 0x60);

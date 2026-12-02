@@ -351,7 +351,7 @@ GameObject* ConstructLegoTerrain(void* p_storage, GameObjectTemplate* p_template
 	return terrain;
 }
 
-// STUB: LEGORACERS2 0x0044b190
+// FUNCTION: LEGORACERS2 0x0044b190
 GameObject* __fastcall DestroyLegoTerrain(GameObject* p_object, void*, LegoU32 p_flags)
 {
 	TerrainObject* terrain = (TerrainObject*) p_object;
@@ -906,7 +906,7 @@ void TerrainObject::CreateMip4Accels(WinFile* p_file)
 }
 
 // The local position of a height point (PS2 Terrain2::GetVertexPos).
-// STUB: LEGORACERS2 0x004ca630
+// FUNCTION: LEGORACERS2 0x004ca630
 void TerrainObject::GetVertexPosition(LegoS32 p_column, LegoS32 p_row, LegoU16 p_height, Vector3* p_result)
 {
 	p_result->m_x = (LegoFloat) (p_column - (m_columns >> 1));
@@ -918,7 +918,7 @@ void TerrainObject::GetVertexPosition(LegoS32 p_column, LegoS32 p_row, LegoU16 p
 }
 
 // The tile at a tile position (PS2 Terrain2::GetGridInfo).
-// STUB: LEGORACERS2 0x004ca850
+// FUNCTION: LEGORACERS2 0x004ca850
 TerrainTile* Terrain::GetGridTile(LegoS32 p_tileColumn, LegoS32 p_tileRow) const
 {
 	return &m_tiles[m_tileRows * p_tileColumn + p_tileRow];

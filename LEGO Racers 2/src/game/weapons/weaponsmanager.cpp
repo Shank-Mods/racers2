@@ -423,7 +423,7 @@ void WeaponsManager::ProcessMessage(const CharBuffer24* p_name, void* p_value)
 }
 
 // Gives a racer that holds no weapon a random one; returns 1 when it did.
-// STUB: LEGORACERS2 0x004900d0
+// FUNCTION: LEGORACERS2 0x004900d0
 LegoU32 WeaponsManager::GiveRacerRandomWeapon(void* p_racer)
 {
 	if (FindRacerWeapon(p_racer) != NULL) {
@@ -435,7 +435,7 @@ LegoU32 WeaponsManager::GiveRacerRandomWeapon(void* p_racer)
 // Gives a racer that holds no weapon one of the given kind; returns 1 unless
 // the racer already had one (whether a weapon of the kind was free is not
 // reported).
-// STUB: LEGORACERS2 0x00490100
+// FUNCTION: LEGORACERS2 0x00490100
 LegoU32 WeaponsManager::GiveRacerWeapon(void* p_racer, LegoS32 p_kind)
 {
 	if (FindRacerWeapon(p_racer) != NULL) {
@@ -583,7 +583,7 @@ LegoU32 WeaponsManager::PickRandomWeaponForRacer(void* p_racer)
 }
 
 // Gives the racer the first idle weapon (state 0) of the kind, if any.
-// STUB: LEGORACERS2 0x004906a0
+// FUNCTION: LEGORACERS2 0x004906a0
 void WeaponsManager::GiveWeaponOfKind(void* p_racer, LegoS32 p_kind)
 {
 	for (LegoS32 index = 0; index < m_weaponCount; index++) {

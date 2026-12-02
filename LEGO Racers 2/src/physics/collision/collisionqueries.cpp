@@ -518,7 +518,7 @@ LegoBool32 __fastcall TestGeometryBoxContact(
 
 // Fills the ground shape's scratch mesh with the ground under the sphere;
 // true when it holds any triangles.
-// STUB: LEGORACERS2 0x004fae40
+// FUNCTION: LEGORACERS2 0x004fae40
 LegoBool32 __fastcall FillTerrainSphereTriangles(
 	CollisionSimpleTriangles* p_shape,
 	void*,

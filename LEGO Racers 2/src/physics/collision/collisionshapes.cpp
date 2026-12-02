@@ -150,7 +150,7 @@ void CollisionResource::SetBox(const CollisionBox* p_box)
 }
 
 // Frees the children, then the shapes.
-// STUB: LEGORACERS2 0x004d7bc0
+// FUNCTION: LEGORACERS2 0x004d7bc0
 CollisionResource::~CollisionResource()
 {
 	m_children.Release();
@@ -348,7 +348,7 @@ void __fastcall SetCollisionProxyBeam(
 }
 
 // Holds only the terrain shape for p_terrain.
-// STUB: LEGORACERS2 0x004f9110
+// FUNCTION: LEGORACERS2 0x004f9110
 CollisionGeometryStorage* CollisionGeometryStorage::InitializeTerrain(Terrain* p_terrain)
 {
 	Clear();
@@ -360,7 +360,7 @@ CollisionGeometryStorage* CollisionGeometryStorage::InitializeTerrain(Terrain* p
 	return this;
 }
 
-// STUB: LEGORACERS2 0x004f9150
+// FUNCTION: LEGORACERS2 0x004f9150
 void CollisionGeometryStorage::Clear()
 {
 	m_compound = NULL;
@@ -543,7 +543,7 @@ void CollisionGeometryStorage::Allocate(
 }
 
 // Frees every shape and clears the storage.
-// STUB: LEGORACERS2 0x004f9640
+// FUNCTION: LEGORACERS2 0x004f9640
 void CollisionGeometryStorage::Release()
 {
 	CollisionSimpleTriangles* shape = m_simple;
