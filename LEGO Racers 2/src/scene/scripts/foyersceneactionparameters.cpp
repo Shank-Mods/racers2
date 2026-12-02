@@ -16,11 +16,13 @@ void __fastcall ApplyFoyerSceneActionParameters(
 {
 	if (p_scale != 0.0f) {
 		p_resource->m_animationValues[p_index] = p_scale;
+		// Retail passes the spline (p_target) first and the mobile (p_source)
+		// second; the linker binds the second one's transform to the first.
 		SetFoyerSceneActionParameters(
 			p_resource->m_children[p_index],
 			NULL,
-			p_source,
 			p_target,
+			p_source,
 			p_active,
 			*(LegoU32*) &(p_scale *= p_resource->m_animationMode)
 		);
@@ -59,7 +61,7 @@ void __fastcall SetFoyerSceneActionParameters(
 	void** table = *(void***) nested;
 	LegoU32 enabled = ((LegoU32(__fastcall*)(void*, void*, LegoU32)) table[0])(nested, NULL, 0) != 0;
 	LegoU32* flags = (LegoU32*) (target + 0x64);
-	*flags = (*flags & ~1) | ((*flags ^ enabled) & 1);
+	*flags = (*flags & ~1) | enabled; // bit 0 = whether the transform query succeeded
 	*(LegoFloat*) (transition + 0x90) = *(LegoFloat*) ((LegoU8*) p_source + 0x68);
 	*(LegoU32*) (transition + 0x98) = 0;
 }

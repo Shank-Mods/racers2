@@ -387,7 +387,9 @@ def main():
                 exception, _, _, address = struct.unpack_from("<IIQQ", event, 16)
                 first_chance = struct.unpack_from("<I", event, 168)[0]
                 info = struct.unpack_from("<QQ", event, 48)
-                if exception == ACCESS_VIOLATION and CODE_START <= address < CODE_END:
+                # In the game's code at once; anywhere else (a DLL, a bad jump) once
+                # the game did not handle it (second chance).
+                if exception == ACCESS_VIOLATION and (CODE_START <= address < CODE_END or first_chance == 0):
                     record_crash(process, tid, info, first_chance, address, crash_log)
                     outcome = "crash"
                     kernel32.ContinueDebugEvent(event_pid, tid, DBG_CONTINUE)

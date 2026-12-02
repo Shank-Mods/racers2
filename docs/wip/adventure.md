@@ -39,6 +39,17 @@ Status file for the Adventure-mode effort; update with every commit.
 - Subtitle / NPC text box fixed (2026-12-02, helper-74): box, portrait, name
   and typed text. The text was always there; the box layout was wrong.
 
+- All four Sandy Bay challenges by playing them (2026-12-02): key script
+  `tools/fork/keys/adventure-sandy.keys` (`--game-args "/warp /autodrive"`,
+  about 1600 s: the town hall keys, then F8, E and RETURN every 15 s from
+  270 s). Workman, postman and fireman races are won (story 3 -> 6, each
+  back on the island). The policeman's scene crashed 6 s in (`$mobile
+  policecar $motion ...`, action 14): `ApplyFoyerSceneActionParameters`
+  (`0x00480140`) passed the mobile and the spline to the spline linker in
+  the wrong order, and `SetFoyerSceneActionParameters` (`0x004d7270`) set the
+  target's flag bit 0 to the old bit XOR the result instead of the result.
+  Both fixed; rerun pending.
+
 ## Fork test option `/warp` (not retail)
 
 `src/frontend/foyer/foyerdebugwarp.cpp`, called at the top of
