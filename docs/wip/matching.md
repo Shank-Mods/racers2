@@ -403,8 +403,70 @@ Results: work/thiscall-windows 8f4bb546 measures 1194 implemented, 1156
 exact; this branch rebased onto it: 1221 implemented, **1184 exact**, 37 near
 (350 drafts up, 47 down, no exact lost).
 
+## Sixth pass (untyped bridges, race HUD constants, behaviour scans)
 
-## Patterns found (apply them to other drafts)
+Branch `worktree-agent-af012e2bbb90819f7`, round 5 rebased onto
+work/thiscall-windows e2c0a320 (after the static-initialiser merge). That base
+measures 1728 implemented, **1691 exact**. Avoid-list: `src/frontend/foyer`,
+`src/scene/scripts`, `storysession.cpp`, `src/frontend/dialogue` (Adventure
+tester); `src/render/debug`, checkpoints, killspheresupervisor, aisupervisor,
+spline*, gamerenderorchestration, legoworld (editorview agent).
+
+**100% STUBs promoted (84).** 74 drafts in race, AI, weapons, effects, audio,
+menus and terrain had matched at 100% for one or more rounds but were left STUB
+for their area owners; none had a caveat comment, so all are promoted. Ten more
+reached 100% this pass. `stub100.py` (scratch) lists STUB markers at 100% in
+the report outside the avoid-list.
+
+**Bridges whose body casts its first parameter (97 converted).** conv.py
+gained: unnamed typed first parameters (35, e.g. GameController,
+DisplayRenderer, NetworkAppLayer members whose body does not read `this`), and
+*class inference* for `void*`/`GameObject*` bridges (62): when every use of the
+parameter in the body is a cast to one class `T` (typically
+`T* x = (T*) p_object;`), the bridge becomes `T::F`, the local disappears, and
+callers whose argument is not visibly a `T` get `((T*) arg)->F(...)` plus an
+include of T's header. Refused: classes defined in a .cpp but called from other
+files, classes in an anonymous namespace, placement-new constructors, and
+callers in avoid-list files (GetSecondaryProgressLayoutPosition, the most-called
+one, is used by npctextmanager.cpp). Still open: ~120 `void*`/`GameObject*`
+bridges without a single cast (their bodies use raw offsets: the class must be
+chosen by hand), ~45 in avoid-list files, and the integer-first ones.
+
+**Race HUD constants.** 0x00530730..0x00530784 and 0x00530934 are racehud.cpp's
+own named floats (speed to mph, best-lap time, arrow speed/time rate/bob, power
+bar rate, weapon roulette and flash timings, opponent icon depth clamp, scale
+and lift); now `extern const` defined after their users. Five of them were
+listed in reccmp/floats.csv, which made reccmp label the original side FLOAT
+and ours DATA (a mismatch even with the right address): removed. 1/6 at
+0x00530380 is a shared literal (also read by LayoutMenuOptionWidgets) and was
+missing from floats.csv: added. GetRaceHudWeaponFlashInterval and
+GetRaceHudWeaponFlashPeriod became exact; UpdateRaceHudOpponentWeapons 40->51
+(also clamps a copy of the depth, as retail keeps it in a register).
+tools/fork/sweep_constants.py added 6 float literals with a unique value and 56
+strings (left out: 0x005446f8 blue_peg_tile and the 2-byte "." at 0x0054b334).
+Datacmp unchanged at 35 issues.
+
+**Behaviour scans (goal 4).** Two new scanners over the report, both run on
+all non-exact drafts:
+- `callscan.py`: direct call/tail-jump targets per side. Almost all hits are
+  inlining differences (retail inlines Vector3::Dot, random helpers,
+  `CollisionModelTransform::ResetIdentity`; ours calls them, or the reverse),
+  tail calls through fastcall bridges, and naming.
+- `fvals.py` / `dd2.py`: the set of float values each side uses (memory
+  operands and float immediates) and a float-annotated diff. Hits checked by
+  hand: CarAIObject::UseWeaponKind1 (retail `6 - 1` from the shared named 6 at
+  0x00533838, ours 5: same value), WeaponIcespikes::PlaceIceSpikes (retail
+  `2 + 5` from named floats 0x00533750/0x0053374c; the field is the same,
+  m_base.y), WeaponOilslick::PlaceOilslick (named 3.5 at 0x00533918),
+  CarAIObject::Park (the unread second limit is documented), the slizer launch
+  angle (`-pi` folded), UpdateCorkscrewTrail (retail unrolls), ice-crack colour
+  (inlined random). Most remaining hits are `2*pi`, `pi/180` and similar
+  products that VC6 folds in ours. **No behaviour bug found this pass.**
+
+Results so far: 1814 implemented, **1777 exact** (base 1691), 37 near; about
+140 drafts up, ten down by 1-5 points (register allocation after callee
+conversion, e.g. ReadRaceHudPositions 59->54), no exact lost.
+ (apply them to other drafts)
 
 - **Render-state cache inlined.** Most retail callers test
   `m_cachedRenderStates[state]` in place instead of calling
