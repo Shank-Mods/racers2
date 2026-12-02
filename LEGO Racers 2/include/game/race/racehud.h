@@ -28,6 +28,8 @@ DECOMP_SIZE_ASSERT(RaceHudPositions, 0x36c);
 
 // Type 9, retail table 0x00530940.
 struct RaceHudManager : GameObject {
+	void Destruct();
+
 	GameObject* m_huds[2];        // 0x058
 	LegoS32 m_hudCount;           // 0x060, 2 when the session has two players
 	RaceHudPositions m_positions; // 0x064
@@ -47,6 +49,8 @@ DECOMP_STATIC_ASSERT(offsetof(RaceHudManager, m_mapSize) == 0x3e4);
 // 5 results text shown, 6 replay, 7 idle (no racer yet).
 // ConfigureFoyerSceneObjectForController (0x0042f490) attaches the racer.
 struct RaceHud : GameObject {
+	void Destruct();
+
 	LegoU32 m_state;                    // 0x058
 	LegoFloat m_time;                   // 0x05c, seconds in the state
 	RaceHudManager* m_manager;          // 0x060, template +0x34

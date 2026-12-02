@@ -59,7 +59,7 @@ LegoBool32 InputControllerManager::ResetRecording(LegoU32 p_mode)
 // FUNCTION: LEGORACERS2 0x004b7d40
 void InputControllerManager::Shutdown()
 {
-	m_vtable->m_shutdown(this, NULL);
+	DecompThiscallVoid(&m_vtable->m_shutdown, this);
 	for (LegoS32 index = m_controllerCount - 1; index >= 0; index--) {
 		InputController* controller = m_controllers[index];
 		if (controller != NULL) {

@@ -612,11 +612,10 @@ RaceHud* __fastcall ConstructRaceHud(void* p_storage, void*, GameObjectTemplate*
 	return hud;
 }
 
-void __fastcall DestructRaceHud(GameObject*, void*);
-// STUB: LEGORACERS2 0x0042e040
+// FUNCTION: LEGORACERS2 0x0042e040
 GameObject* __fastcall DestroyRaceHud(GameObject* p_object, void*, LegoU32 p_flags)
 {
-	DestructRaceHud(p_object, NULL);
+	((RaceHud*) p_object)->Destruct();
 	if ((p_flags & 1) != 0) {
 		FreeHeapMemory(p_object);
 	}
@@ -624,10 +623,10 @@ GameObject* __fastcall DestroyRaceHud(GameObject* p_object, void*, LegoU32 p_fla
 }
 
 // STUB: LEGORACERS2 0x0042e060
-void __fastcall DestructRaceHud(GameObject* p_object, void*)
+void RaceHud::Destruct()
 {
-	p_object->m_vtable = &g_raceHudDispatch.m_object;
-	p_object->GameObject::~GameObject();
+	m_vtable = &g_raceHudDispatch.m_object;
+	GameObject::~GameObject();
 }
 
 GameObject* __fastcall ConstructRaceHudArrow(void*, void*, LegoU32, GameObjectTemplate*);
@@ -2534,11 +2533,10 @@ LegoU32 __fastcall GetRaceHudManagerSize(GameObject*, void*)
 	return 0x3f4;
 }
 
-void __fastcall DestructRaceHudManager(GameObject*, void*);
-// STUB: LEGORACERS2 0x00432e90
+// FUNCTION: LEGORACERS2 0x00432e90
 GameObject* __fastcall DestroyRaceHudManager(GameObject* p_object, void*, LegoU32 p_flags)
 {
-	DestructRaceHudManager(p_object, NULL);
+	((RaceHudManager*) p_object)->Destruct();
 	if ((p_flags & 1) != 0) {
 		FreeHeapMemory(p_object);
 	}
@@ -2546,10 +2544,10 @@ GameObject* __fastcall DestroyRaceHudManager(GameObject* p_object, void*, LegoU3
 }
 
 // STUB: LEGORACERS2 0x00432eb0
-void __fastcall DestructRaceHudManager(GameObject* p_object, void*)
+void RaceHudManager::Destruct()
 {
-	p_object->m_vtable = &g_raceHudManagerDispatch.m_object;
-	p_object->GameObject::~GameObject();
+	m_vtable = &g_raceHudManagerDispatch.m_object;
+	GameObject::~GameObject();
 }
 
 // Reads the positions, loads the HUD textures, places the race map and

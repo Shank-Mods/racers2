@@ -400,11 +400,11 @@ void __fastcall TranslateCarDisplayBrick(CarDisplayNameObject* p_brick, void*, c
 	target->m_dispatch->m_setPosition(target, NULL, &position);
 }
 
-// STUB: LEGORACERS2 0x00403850
+// FUNCTION: LEGORACERS2 0x00403850
 void __fastcall SetCarDisplayBrickPosition(CarDisplayNameObject* p_brick, void*, const Vector3* p_position)
 {
 	CarDisplayTransformTarget* target = &p_brick->m_transform;
-	target->m_dispatch->m_setPosition(target, NULL, p_position);
+	DecompThiscallVoid(&target->m_dispatch->m_setPosition, target, p_position);
 }
 
 // STUB: LEGORACERS2 0x00403890

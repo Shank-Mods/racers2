@@ -47,7 +47,6 @@ FoyerModelRenderTemplate g_bonusPickupModelTemplate;
 CharBuffer24 g_bonusPickupEventName("HIT A BONUS PICKUP");
 
 GameObject* __fastcall DestroyBonusPickup(GameObject* p_object, void*, LegoU32 p_flags);
-void __fastcall DestructBonusPickup(GameObject* p_object, void*);
 static void __fastcall InitializeBonusPickup(GameObject* p_object, void*);
 void __fastcall RemoveBonusPickup(GameObject* p_object, void*);
 static LegoU32 __fastcall UpdateBonusPickup(GameObject* p_object, void*, LegoFloat p_elapsed);
@@ -186,10 +185,10 @@ BonusPickup* __fastcall ConstructBonusPickup(BonusPickup* p_object, void*, GameO
 	return p_object;
 }
 
-// STUB: LEGORACERS2 0x00495b50
+// FUNCTION: LEGORACERS2 0x00495b50
 GameObject* __fastcall DestroyBonusPickup(GameObject* p_object, void*, LegoU32 p_flags)
 {
-	DestructBonusPickup(p_object, NULL);
+	((BonusPickup*) p_object)->Destruct();
 	if ((p_flags & 1) != 0) {
 		FreeHeapMemory(p_object);
 	}
@@ -197,11 +196,11 @@ GameObject* __fastcall DestroyBonusPickup(GameObject* p_object, void*, LegoU32 p
 }
 
 // STUB: LEGORACERS2 0x00495b70
-void __fastcall DestructBonusPickup(GameObject* p_object, void*)
+void BonusPickup::Destruct()
 {
-	p_object->m_vtable = &g_bonusPickupDispatch.m_object;
-	GetObjectLifecycle(p_object)->m_base.m_vtable = (const GameLifecycleDispatchView*) &g_bonusPickupLifecycleDispatch;
-	DestructFoyerModelRenderObject(p_object, NULL);
+	m_vtable = &g_bonusPickupDispatch.m_object;
+	GetObjectLifecycle(this)->m_base.m_vtable = (const GameLifecycleDispatchView*) &g_bonusPickupLifecycleDispatch;
+	((FoyerModelRenderObject*) this)->Destruct();
 }
 
 // A "NoName" physical model without a parent, at the origin, mass 1, unit

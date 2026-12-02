@@ -195,12 +195,11 @@ ControllerSceneObject::ControllerSceneObject() : GameObject(0x900, &g_controller
 	m_vtable = (const GameObjectDispatchView*) &g_controllerSceneObjectDispatch;
 }
 
-void __fastcall DestructControllerSceneObject(GameObject*, void*);
 
 // FUNCTION: LEGORACERS2 0x0047e330
 GameObject* __fastcall DestroyControllerSceneObject(GameObject* p_object, void*, LegoU32 p_flags)
 {
-	DestructControllerSceneObject(p_object, NULL);
+	((ControllerSceneObject*) p_object)->Destruct();
 	if ((p_flags & 1) != 0) {
 		FreeHeapMemory(p_object);
 	}
@@ -208,10 +207,10 @@ GameObject* __fastcall DestroyControllerSceneObject(GameObject* p_object, void*,
 }
 
 // FUNCTION: LEGORACERS2 0x0047e350
-void __fastcall DestructControllerSceneObject(GameObject* p_object, void*)
+void ControllerSceneObject::Destruct()
 {
-	p_object->m_vtable = (const GameObjectDispatchView*) &g_controllerSceneObjectDispatch;
-	p_object->GameObject::~GameObject();
+	m_vtable = (const GameObjectDispatchView*) &g_controllerSceneObjectDispatch;
+	GameObject::~GameObject();
 }
 
 // STUB: LEGORACERS2 0x0047e360

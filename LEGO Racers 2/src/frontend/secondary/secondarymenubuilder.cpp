@@ -1280,8 +1280,12 @@ void __fastcall RefreshMenuDiscoveredNetworkSessions(GameObject* p_object, void*
 {
 	LegoS32* count = (LegoS32*) ((LegoU8*) p_object + 0xb58);
 	*count = 5;
-	g_controllerRecordingService->m_vtable
-		->m_copySessionRecords(g_controllerRecordingService, NULL, (LegoU8*) p_object + 0x89c, count);
+	DecompThiscall(
+		&g_controllerRecordingService->m_vtable->m_copySessionRecords,
+		g_controllerRecordingService,
+		(LegoU8*) p_object + 0x89c,
+		count
+	);
 }
 
 // FUNCTION: LEGORACERS2 0x004b9280

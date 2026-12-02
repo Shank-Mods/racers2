@@ -120,7 +120,7 @@ GameObject* __fastcall DestroyWeaponThunderBall(GameObject* p_weapon, void*, Leg
 void __fastcall DestructWeaponThunderBall(GameObject* p_weapon, void*)
 {
 	SetWeaponTables(p_weapon, &g_weaponThunderBallObjectDispatch, &g_weaponThunderBallLifecycleDispatch);
-	DestructFoyerModelRenderObject(p_weapon, NULL);
+	((FoyerModelRenderObject*) p_weapon)->Destruct();
 }
 
 // Retail keeps the three sound paths and templates as function-local statics

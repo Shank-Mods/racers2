@@ -14,6 +14,8 @@ DECOMP_SIZE_ASSERT(SecondaryRenderOwnerTemplate, 0x68);
 DECOMP_STATIC_ASSERT(offsetof(SecondaryRenderOwnerTemplate, m_orientation) == 0x44);
 
 struct SecondaryRenderOwner {
+	void Destruct();
+
 	GameObject m_object;
 	PhysicalLifecycleState m_physical;
 	GameObject* m_target;       // 0x180

@@ -13,6 +13,6 @@ void ShutdownPlatformServices()
 	ShutdownGameManager();
 	DestroyAudioService();
 	g_inputControllerManager->Shutdown();
-	g_inputService->m_vtable->shutdown(g_inputService, NULL);
+	DecompThiscallVoid(&g_inputService->m_vtable->shutdown, g_inputService);
 	g_displayRenderer->ShutdownResources();
 }

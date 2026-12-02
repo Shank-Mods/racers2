@@ -86,6 +86,7 @@ DECOMP_STATIC_ASSERT(offsetof(CloudsCloud, m_quad) == 0x24);
 
 struct Clouds : GameObject {
 	Clouds(CloudsTemplate* p_template);
+	void Destruct();
 
 	CloudsTemplate m_data;  // 0x058, copy of the record
 	CloudsCloud* m_clouds;  // 0x1d8, m_cloudCount of them, layer by layer
@@ -103,7 +104,6 @@ DECOMP_STATIC_ASSERT(offsetof(Clouds, m_textures) == 0x1e0);
 LegoFloat g_cloudsTwoPi = c_cloudsPi * 2.0f;
 
 GameObject* __fastcall DestroyClouds(GameObject* p_object, void*, LegoU32 p_flags);
-void __fastcall DestructClouds(GameObject* p_object, void*);
 void __fastcall InitializeClouds(GameObject* p_object, void*);
 LegoU32 __fastcall UpdateClouds(GameObject* p_object, void*, LegoU32);
 void __fastcall RemoveClouds(GameObject* p_object, void*);
@@ -184,10 +184,10 @@ Clouds::Clouds(CloudsTemplate* p_template) : GameObject(0x900, &p_template->m_ba
 	}
 }
 
-// STUB: LEGORACERS2 0x0046aa80
+// FUNCTION: LEGORACERS2 0x0046aa80
 GameObject* __fastcall DestroyClouds(GameObject* p_object, void*, LegoU32 p_flags)
 {
-	DestructClouds(p_object, NULL);
+	((Clouds*) p_object)->Destruct();
 	if (p_flags & 1) {
 		FreeHeapMemory(p_object);
 	}
@@ -195,10 +195,10 @@ GameObject* __fastcall DestroyClouds(GameObject* p_object, void*, LegoU32 p_flag
 }
 
 // FUNCTION: LEGORACERS2 0x0046aaa0
-void __fastcall DestructClouds(GameObject* p_object, void*)
+void Clouds::Destruct()
 {
-	p_object->m_vtable = &g_cloudsDispatch;
-	p_object->GameObject::~GameObject();
+	m_vtable = &g_cloudsDispatch;
+	GameObject::~GameObject();
 }
 
 // Retail 0x0046aab0 (slot +0x10; inside the inventory entry at 0x0046aaa0).

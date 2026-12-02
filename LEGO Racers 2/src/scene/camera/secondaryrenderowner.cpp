@@ -28,7 +28,6 @@ struct SecondaryRenderOwnerDispatch {
 DECOMP_SIZE_ASSERT(SecondaryRenderOwnerDispatch, 0x6c);
 
 static GameObject* __fastcall DestroySecondaryRenderOwner(GameObject*, void*, LegoU32);
-static void __fastcall RemoveSecondaryRenderOwner(SecondaryRenderOwner*, void*);
 static void __fastcall InitializeSecondaryRenderOwner(GameObject*, void*);
 void __fastcall ReleaseSecondaryRenderOwner(GameObject*, void*);
 static void __fastcall ApplySecondaryRenderOwnerTransform(GameObject*, void*, LegoU32, LegoU32);
@@ -312,26 +311,26 @@ extern void* const g_getSecondaryRenderZero = (void*) &GetSecondaryRenderZero;
 // FUNCTION: LEGORACERS2 0x004ba140
 static GameObject* __fastcall DestroySecondaryRenderOwner(GameObject* p_object, void*, LegoU32 p_flags)
 {
-	RemoveSecondaryRenderOwner((SecondaryRenderOwner*) p_object, NULL);
+	((SecondaryRenderOwner*) p_object)->Destruct();
 	if ((p_flags & 1) != 0) {
 		FreeHeapMemory(p_object);
 	}
 	return p_object;
 }
 // STUB: LEGORACERS2 0x004ba160
-static void __fastcall RemoveSecondaryRenderOwner(SecondaryRenderOwner* p_owner, void*)
+void SecondaryRenderOwner::Destruct()
 {
-	p_owner->m_object.m_vtable = &g_secondaryRenderOwnerDispatch.m_object;
-	p_owner->m_physical.m_base.m_vtable = (const GameLifecycleDispatchView*) &g_secondaryRenderPhysicalDispatch;
-	if ((p_owner->m_object.m_flags & 1) == 0) {
+	m_object.m_vtable = &g_secondaryRenderOwnerDispatch.m_object;
+	m_physical.m_base.m_vtable = (const GameLifecycleDispatchView*) &g_secondaryRenderPhysicalDispatch;
+	if ((m_object.m_flags & 1) == 0) {
 		DisplayRenderer* renderer = g_displayRenderer;
-		((const RendererMainDispatch*) renderer->m_vtable)->m_releaseViewport(renderer, NULL, p_owner->m_viewportIndex);
+		DecompThiscallVoid(&((const RendererMainDispatch*) renderer->m_vtable)->m_releaseViewport, renderer, m_viewportIndex);
 	}
-	if (g_unk0x00679ef0 == p_owner) {
+	if (g_unk0x00679ef0 == this) {
 		g_unk0x00679ef0 = NULL;
 	}
-	p_owner->m_physical.m_base.m_vtable = (const GameLifecycleDispatchView*) &g_carDisplayBaseTransformDispatch;
-	p_owner->m_object.~GameObject();
+	m_physical.m_base.m_vtable = (const GameLifecycleDispatchView*) &g_carDisplayBaseTransformDispatch;
+	m_object.~GameObject();
 }
 // STUB: LEGORACERS2 0x004ba1c0
 static void __fastcall InitializeSecondaryRenderOwner(GameObject* p_object, void*)

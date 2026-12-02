@@ -46,7 +46,7 @@ GameObjectModelBinding* __fastcall DestroyGameObjectModelBinding(
 	LegoU32 p_flags
 )
 {
-	ResetGameObjectModelBindingDispatch(p_binding, NULL);
+	p_binding->ResetDispatch();
 	if ((p_flags & 1) != 0) {
 		FreeHeapMemory(p_binding);
 	}
@@ -54,9 +54,9 @@ GameObjectModelBinding* __fastcall DestroyGameObjectModelBinding(
 }
 
 // FUNCTION: LEGORACERS2 0x004a9870
-void __fastcall ResetGameObjectModelBindingDispatch(GameObjectModelBinding* p_binding, void*)
+void GameObjectModelBinding::ResetDispatch()
 {
-	p_binding->m_vtable = &g_gameObjectModelBindingDispatch;
+	m_vtable = &g_gameObjectModelBindingDispatch;
 }
 
 // STUB: LEGORACERS2 0x004a9880

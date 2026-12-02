@@ -119,7 +119,7 @@ GameObject* __fastcall DestroyWeaponStealth(GameObject* p_weapon, void*, LegoU32
 void __fastcall DestructWeaponStealth(GameObject* p_weapon, void*)
 {
 	SetWeaponTables(p_weapon, &g_weaponStealthObjectDispatch, &g_weaponStealthLifecycleDispatch);
-	DestructFoyerModelRenderObject(p_weapon, NULL);
+	((FoyerModelRenderObject*) p_weapon)->Destruct();
 }
 
 // Slot +0x1c: removes the model object and releases both sounds.

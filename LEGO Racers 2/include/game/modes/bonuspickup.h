@@ -14,6 +14,8 @@
 // passes on to the bonus game manager. The manager moves it through its
 // states with SetBonusPickupState.
 struct BonusPickup : GameObject {
+	void Destruct();
+
 	// m_state values (SetBonusPickupState).
 	enum {
 		e_stateOff = 0,       // hidden, no collisions (2 does the same)

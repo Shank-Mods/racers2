@@ -133,7 +133,7 @@ LegoU32 __fastcall ApplyFoyerLifecycleForces(PhysicalLifecycleState* p_state, vo
 // FUNCTION: LEGORACERS2 0x00473b10
 GameObject* __fastcall DestroyFoyerModelRenderObject(GameObject* p_object, void*, LegoU32 p_flags)
 {
-	DestructFoyerModelRenderObject(p_object, NULL);
+	((FoyerModelRenderObject*) p_object)->Destruct();
 	if ((p_flags & 1) != 0) {
 		FreeHeapMemory(p_object);
 	}
@@ -174,10 +174,10 @@ GameObject* __fastcall ConstructFoyerModelRenderObject(
 }
 
 // STUB: LEGORACERS2 0x004bcea0
-void __fastcall DestructFoyerModelRenderObject(GameObject* p_object, void*)
+void FoyerModelRenderObject::Destruct()
 {
-	ReleaseFoyerModelRenderBase(p_object);
-	p_object->GameObject::~GameObject();
+	ReleaseFoyerModelRenderBase(this);
+	GameObject::~GameObject();
 }
 
 // STUB: LEGORACERS2 0x004bced0
