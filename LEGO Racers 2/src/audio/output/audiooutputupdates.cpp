@@ -233,7 +233,7 @@ void AudioBackendStateView::EnsureThreeDimensionalBuffer(AudioSourceRecord* p_so
 // 3D provider slot 0x1c, called once per audio frame by AudioService::Update:
 // moves the DirectSound listener to the first audio listener's game object
 // (position, velocity and orientation) and commits the deferred 3D settings.
-// STUB: LEGORACERS2 0x004f03b0
+// FUNCTION: LEGORACERS2 0x004f03b0
 void __fastcall UpdateThreeDimensionalListener(AudioBackendStateView* p_provider, void*)
 {
 	if (g_listenerUpdateService == NULL) {

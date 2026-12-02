@@ -52,7 +52,7 @@ LegoBool32 WaitForAudioRead(LegoS32 p_index, DWORD* p_bytesRead)
 	return TRUE;
 }
 
-// STUB: LEGORACERS2 0x004f2690
+// FUNCTION: LEGORACERS2 0x004f2690
 LegoS32 CountPendingAudioReads()
 {
 	LegoS32 count = 0;

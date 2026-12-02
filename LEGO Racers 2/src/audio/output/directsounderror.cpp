@@ -54,7 +54,7 @@ const LegoChar* __cdecl GetDirectSoundErrorText(HRESULT p_result)
 }
 
 // Prints "<message>:0x<code>:<DirectSound description>" to the debug output.
-// STUB: LEGORACERS2 0x005032f0
+// FUNCTION: LEGORACERS2 0x005032f0
 void __cdecl ReportDirectSoundError(HRESULT p_result, const LegoChar* p_format, ...)
 {
 	LegoChar message[0x200];

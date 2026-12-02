@@ -40,7 +40,7 @@ void TerrainObject::InitEditorData()
 // template's flag bit 0 is set and p_usePrimaryFile is FALSE;
 // p_usePrimaryFile clears that flag first). Shutdown calls it with FALSE
 // when an editor changed the offsets.
-// STUB: LEGORACERS2 0x004f6eb0
+// FUNCTION: LEGORACERS2 0x004f6eb0
 void TerrainObject::SaveOffsetHeights(LegoBool32 p_usePrimaryFile)
 {
 	if (p_usePrimaryFile != FALSE) {
