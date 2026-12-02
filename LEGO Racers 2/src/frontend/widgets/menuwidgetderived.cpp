@@ -5,6 +5,7 @@
 #include "frontend/widgets/menuvolumeslider.h"
 #include "game/controller/gamecontroller.h"
 #include "game/controller/gamecontrollerconfig.h"
+#include "math/floatabs.h"
 
 #include <math.h>
 
@@ -333,7 +334,7 @@ LegoU32 MenuChoiceSelector::HandleInput(LegoU32* p_result, const LegoU32* p_inpu
 		}
 		LegoFloat pointerPosition[2];
 		navigation->GetPointerPosition(pointerPosition);
-		if (fabsf(m_positionX - pointerPosition[0]) > 0.0001f || fabsf(m_positionY - pointerPosition[1]) > 0.0001f) {
+		if (AbsoluteFloat(m_positionX - pointerPosition[0]) > 0.0001f || AbsoluteFloat(m_positionY - pointerPosition[1]) > 0.0001f) {
 			if (hovered != -1) {
 				m_selection = hovered;
 			}

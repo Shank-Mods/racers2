@@ -2,6 +2,7 @@
 #include "math/vector3.h"
 #include "memory/memoryblock.h"
 #include "render/core/renderer.h"
+#include "math/floatabs.h"
 
 #include <math.h>
 #include <string.h>
@@ -178,7 +179,7 @@ void DisplayRenderer::SelectLights(
 	}
 
 	if (p_mode == 1) {
-		if (fabsf(accumulatedX) <= 0.0001f && fabsf(accumulatedY) <= 0.0001f && fabsf(accumulatedZ) <= 0.0001f) {
+		if (AbsoluteFloat(accumulatedX) <= 0.0001f && AbsoluteFloat(accumulatedY) <= 0.0001f && AbsoluteFloat(accumulatedZ) <= 0.0001f) {
 			accumulatedX = 0.35f;
 			accumulatedY = -1.0f;
 			accumulatedZ = 0.35f;

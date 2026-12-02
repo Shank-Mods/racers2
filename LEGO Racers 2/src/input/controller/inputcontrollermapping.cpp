@@ -1,5 +1,6 @@
 #include "input/controller/inputcontrollermanager.h"
 #include "input/service/inputdeviceservice.h"
+#include "math/floatabs.h"
 
 #include <math.h>
 
@@ -131,7 +132,7 @@ LegoBool32 InputControllerManager::PollController(InputController* p_controller,
 				}
 			}
 			else if (outputKind == 3 || outputKind == 4) {
-				SetMappedButton(p_controller, output, (LegoFloat) fabs((double) value) >= 0.5f);
+				SetMappedButton(p_controller, output, AbsoluteFloat(value) >= 0.5f);
 			}
 			break;
 		case 1:
