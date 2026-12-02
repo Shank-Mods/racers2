@@ -611,7 +611,7 @@ void WaterFall::UpdateModel()
 // Finds the point p_distance along the edge chain (clamped to its length):
 // the edge it starts from and the fraction of the way to the next one. Past
 // the end (or with fewer than two points) it gives edge 0, fraction 0.
-// STUB: LEGORACERS2 0x004cf1f0
+// FUNCTION: LEGORACERS2 0x004cf1f0
 void WaterFall::FindEdgePosition(LegoFloat p_distance, LegoS32* p_edge, LegoFloat* p_fraction)
 {
 	if (p_distance < 0.0f) {
@@ -822,7 +822,7 @@ void WaterFall::CreateWaterDrops()
 
 // PS2 WaterFall::UpdateWaterDrops. Drops move by their velocity and fall
 // (0.02 per update) until they drop below their starting height.
-// STUB: LEGORACERS2 0x004cfb80
+// FUNCTION: LEGORACERS2 0x004cfb80
 void WaterFall::UpdateWaterDrops()
 {
 	void** slot = m_drops;
@@ -893,7 +893,7 @@ static void __fastcall DrawWaterFall(GameObject* p_object, void*)
 
 // Draws the mist and splashes as one smoke sprite batch and the drops as a
 // droplet batch, between texture operations 5 and 6.
-// STUB: LEGORACERS2 0x004cfcf0
+// FUNCTION: LEGORACERS2 0x004cfcf0
 void __fastcall RenderWaterFall(GameObject* p_object, void*, LegoU32)
 {
 	WaterFall* water = (WaterFall*) p_object;
@@ -964,7 +964,7 @@ static WaterFallFactoryRegistration g_waterFallFactoryRegistration;
 // of the renderer's first sorted draw list, so the sheet draws after
 // everything else there. Only the waterfall calls it, to keep itself in front
 // of the sheet; it lives here until the water sheet code takes it.
-// STUB: LEGORACERS2 0x004f81b0
+// FUNCTION: LEGORACERS2 0x004f81b0
 LegoS32 __fastcall GetWaterSheetBackSortKey(GameObject*, void*)
 {
 	RendererLookupTableState* queue = g_displayRenderer->m_drawLookupTables[0];

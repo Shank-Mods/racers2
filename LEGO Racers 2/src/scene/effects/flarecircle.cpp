@@ -266,7 +266,7 @@ void __fastcall RemoveFlareCircle(GameObject* p_object, void*)
 }
 
 // EffectFlares::RemoveFlare.
-// STUB: LEGORACERS2 0x00477350
+// FUNCTION: LEGORACERS2 0x00477350
 void __fastcall RemoveEffectFlare(EffectFlares* p_flares, void*, LegoS32 p_index)
 {
 	if (p_index >= 0 && p_index < 0x100) {

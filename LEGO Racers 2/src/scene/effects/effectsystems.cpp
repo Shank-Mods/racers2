@@ -378,7 +378,7 @@ void __fastcall AddEffectCameraShake(
 }
 
 // The next free shake, or NULL when all 32 are in use.
-// STUB: LEGORACERS2 0x00470090
+// FUNCTION: LEGORACERS2 0x00470090
 EffectCameraShake* __fastcall AllocateEffectCameraShake(EffectUnk0x684* p_shakes, void*)
 {
 	if (p_shakes->m_count == 32) {
@@ -388,7 +388,7 @@ EffectCameraShake* __fastcall AllocateEffectCameraShake(EffectUnk0x684* p_shakes
 }
 
 // Removes shake p_index by moving the last shake into its place.
-// STUB: LEGORACERS2 0x004700b0
+// FUNCTION: LEGORACERS2 0x004700b0
 void __fastcall RemoveEffectCameraShake(EffectUnk0x684* p_shakes, void*, LegoS32 p_index)
 {
 	p_shakes->m_count--;
@@ -563,7 +563,7 @@ void EffectDustPuffs::Initialize()
 	g_foyerSceneCirclePool.AddObject(this);
 }
 
-// STUB: LEGORACERS2 0x004707b0
+// FUNCTION: LEGORACERS2 0x004707b0
 LegoBool32 EffectDustPuffs::IsInitialized()
 {
 	return m_texture != -1;
@@ -1969,7 +1969,7 @@ void __fastcall EffectSkidmarksRender(void* p_object, void*, LegoU32)
 	}
 }
 
-// STUB: LEGORACERS2 0x0047a9b0
+// FUNCTION: LEGORACERS2 0x0047a9b0
 LegoBool32 EffectSkidmarks::IsInitialized()
 {
 	return m_quads != NULL;

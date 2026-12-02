@@ -360,7 +360,7 @@ static void __fastcall DrawLaser(GameObject* p_object, void*)
 	}
 }
 
-// STUB: LEGORACERS2 0x004787b0
+// FUNCTION: LEGORACERS2 0x004787b0
 void __fastcall SetLaserSegmentAlpha(LaserSegment* p_segment, void*, LegoU8 p_alpha)
 {
 	LaserQuad* quad = p_segment->m_quads;

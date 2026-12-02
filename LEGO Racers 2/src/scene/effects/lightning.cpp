@@ -717,7 +717,7 @@ static void __fastcall RenderLightning(GameObject* p_object, void*, LegoU32)
 }
 
 // PS2 Lightning::ShutDownObject.
-// STUB: LEGORACERS2 0x004fdc10
+// FUNCTION: LEGORACERS2 0x004fdc10
 void __fastcall RemoveLightning(GameObject* p_object, void*)
 {
 	Lightning* lightning = (Lightning*) p_object;
@@ -752,7 +752,7 @@ static GameObject* __fastcall ConstructLightning(GameObjectFactoryEntry*, void*,
 }
 
 // n! as a float (1 for n < 1).
-// STUB: LEGORACERS2 0x0050d860
+// FUNCTION: LEGORACERS2 0x0050d860
 LegoFloat __cdecl ComputeFactorial(LegoS32 p_value)
 {
 	LegoFloat result = 1.0f;

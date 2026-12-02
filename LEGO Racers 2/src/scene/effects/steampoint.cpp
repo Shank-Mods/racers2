@@ -347,7 +347,7 @@ void __fastcall RenderSteamPoint(GameObject* p_object, void*, LegoU32)
 	DecompThiscallVoid(&renderer->m_applyTextureOperation, g_displayRenderer, 6);
 }
 
-// STUB: LEGORACERS2 0x004d09d0
+// FUNCTION: LEGORACERS2 0x004d09d0
 void SteamPoint::Attach(PhysicalLifecycleState* p_lifecycle, const Vector3* p_offset)
 {
 	m_followed = p_lifecycle;

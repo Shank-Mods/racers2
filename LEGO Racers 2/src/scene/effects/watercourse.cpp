@@ -473,7 +473,7 @@ void __fastcall InitializeWaterCourse(GameObject* p_object, void*)
 	WaterCourseRenderer()->m_prepareDrawPlan(g_displayRenderer, NULL, (RendererStagePlanRequest*) water->m_waterPacket);
 }
 
-// STUB: LEGORACERS2 0x00500d20
+// FUNCTION: LEGORACERS2 0x00500d20
 WaterCourseSegment::WaterCourseSegment()
 {
 	m_vertices = NULL;
