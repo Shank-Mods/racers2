@@ -7,6 +7,7 @@
 #include "game/state/gamerandom.h"
 #include "game/weapons/weaponcommon.h"
 #include "core/strings/charbuffer128.h"
+#include "memory/memoryblock.h"
 #include "memory/memoryheap.h"
 #include "scene/objects/foyermodelrender.h"
 #include "physics/timing/simulationtiming.h"
@@ -824,7 +825,7 @@ void WeaponPickupBandRenderer::Initialize()
 		for (LegoS32 index = 0; index < vertexCount; index++) {
 			scratch[index] = (LegoU16) index;
 		}
-		memcpy(indices->m_writtenEnd, scratch, bytes);
+		CopyMemoryBlock(indices->m_writtenEnd, scratch, bytes);
 		indices->m_writtenEnd += bytes;
 		GetMemoryHeap()->Free(scratch);
 		indexDispatch = (const RendererIndexBufferDispatch*) indices->m_vtable;

@@ -1,5 +1,6 @@
 #include "input/devices/inputjoystick.h"
 #include "input/service/inputsetup.h"
+#include "memory/memoryblock.h"
 
 #include <string.h>
 
@@ -14,12 +15,12 @@ LegoBool32 JoystickInputDevice::ReadState(LegoU32 p_mode)
 {
 	(void) p_mode;
 	if (m_device != NULL) {
-		memset(&m_capabilities, 0, sizeof(m_capabilities));
+		FillMemoryBlock(&m_capabilities, 0, sizeof(m_capabilities));
 		m_capabilities.dwSize = sizeof(m_capabilities);
 		g_lastJoystickInputResult = m_device->GetCapabilities(&m_capabilities);
 
 		if (g_lastJoystickInputResult != DI_OK || (m_capabilities.dwFlags & 1) == 0) {
-			memset(&m_state, 0, sizeof(m_state));
+			FillMemoryBlock(&m_state, 0, sizeof(m_state));
 		}
 		else {
 			if ((m_capabilities.dwFlags & 2) != 0 && (m_capabilities.dwFlags & 8) != 0) {

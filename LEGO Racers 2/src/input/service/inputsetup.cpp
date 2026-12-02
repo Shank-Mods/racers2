@@ -3,6 +3,7 @@
 #include "input/devices/inputdevice.h"
 #include "input/devices/inputmouse.h"
 #include "input/service/inputdeviceservice.h"
+#include "memory/memoryblock.h"
 
 #include <stddef.h>
 #include <string.h>
@@ -32,7 +33,7 @@ CheckDirectInputResult(LPDIRECTINPUTDEVICE8A p_device, HRESULT p_result, const L
 // STUB: LEGORACERS2 0x004af090
 void InputDeviceService::RegisterDevice(InputDeviceRecord* p_device)
 {
-	memset(&p_device->m_capabilities, 0, sizeof(p_device->m_capabilities));
+	FillMemoryBlock(&p_device->m_capabilities, 0, sizeof(p_device->m_capabilities));
 	p_device->m_capabilities.dwSize = sizeof(p_device->m_capabilities);
 	g_lastDirectInputResult = p_device->m_device->GetCapabilities(&p_device->m_capabilities);
 	CheckDirectInputResult(p_device->m_device, g_lastDirectInputResult, kGetCapabilitiesMessage);
@@ -41,11 +42,11 @@ void InputDeviceService::RegisterDevice(InputDeviceRecord* p_device)
 	m_deviceCount++;
 }
 
-// STUB: LEGORACERS2 0x004af1e0
+// FUNCTION: LEGORACERS2 0x004af1e0
 void InputDeviceRecord::LoadDeviceInfo()
 {
 	DIDEVICEINSTANCEA info;
-	memset(&info, 0, sizeof(info));
+	FillMemoryBlock(&info, 0, sizeof(info));
 	info.dwSize = sizeof(info);
 	HRESULT result = m_device->GetDeviceInfo(&info);
 	if (result == DI_OK) {

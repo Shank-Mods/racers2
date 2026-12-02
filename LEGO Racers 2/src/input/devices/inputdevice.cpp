@@ -3,6 +3,7 @@
 #include "input/devices/inputkeyboard.h"
 #include "input/devices/inputmouse.h"
 #include "input/service/inputdeviceservice.h"
+#include "memory/memoryblock.h"
 
 #include <string.h>
 
@@ -72,7 +73,7 @@ LegoBool32 KeyboardInputDevice::ReadState(LegoU32 p_unk0x4)
 				g_lastKeyboardInputResult = m_device->GetDeviceState(sizeof(m_keyState), m_keyState);
 			}
 			else {
-				memset(m_keyState, 0, sizeof(m_keyState));
+				FillMemoryBlock(m_keyState, 0, sizeof(m_keyState));
 			}
 		}
 	}
