@@ -13,17 +13,9 @@ static void FailDeferredSecondaryPath(const LegoChar* p_name)
 	ExitProcess(1);
 }
 
-// STUB: LEGORACERS2 0x00406930
-void __fastcall RestartSecondaryBattle(void*, void*)
-{
-	FailDeferredSecondaryPath("RestartSecondaryBattle (original 00406930)");
-}
+// RestartSecondaryBattle (0x00406930) is in game/modes/battlemanager.cpp.
 
-// STUB: LEGORACERS2 0x0040e870
-void __fastcall StartSecondarySessionRace(void*, void*, LegoU32, LegoU32, LegoU32)
-{
-	FailDeferredSecondaryPath("StartSecondarySessionRace (original 0040e870)");
-}
+// StartSecondarySessionRace (0x0040e870) is in game/race/racemanager.cpp.
 
 // STUB: LEGORACERS2 0x00494de0
 void __fastcall SendSecondaryNetworkRestart(void*, void*)

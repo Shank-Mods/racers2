@@ -1,23 +1,56 @@
+#include "audio/service/audioservice.h"
 #include "frontend/foyer/foyermanager.h"
+#include "frontend/secondary/secondarydeferred.h"
+#include "frontend/secondary/secondarymanager.h"
 #include "game/controller/gamecontrollerinitialization.h"
+#include "game/modes/controllerdeferred.h"
 #include "game/objects/gameobjectdispatch.h"
+#include "game/race/racesupport.h"
+#include "game/recording/controllerrecordingservice.h"
+#include "game/runtime/gameframe.h"
 #include "game/session/gamecontrollersession.h"
+#include "input/service/inputdeviceservice.h"
 #include "memory/memoryheap.h"
+#include "network/networkapplayer.h"
+#include "network/networkdeferred.h"
 
 #include <new>
 
+// The battle arena mode (PS2 BattleManager): the racers start at full
+// health; a racer whose car is wrecked is knocked out, and the last one left
+// wins.
+
+// One racer's standing, in session order.
+struct BattleRacerRecord {
+	LegoFloat m_score;    // 0x00, health fraction while in, then the knock-out order
+	LegoU32 m_knockedOut; // 0x04
+	LegoS32 m_place;      // 0x08, 1 for the leader; the race HUD shows it
+};
+DECOMP_SIZE_ASSERT(BattleRacerRecord, 0x0c);
+
 struct BattleManager : GameObject {
-	LegoU32 m_state;
-	LegoFloat m_elapsed;
-	LegoU8 m_unk0x60[0xc4 - 0x60];
+	LegoU32 m_state;                // 0x58: 0 setup, 1 get ready, 2 fight, 3 fighting, 4 over,
+	                                // 5 network wait, 6 results, 7 left, 8 idle
+	LegoFloat m_elapsed;            // 0x5c, seconds in the state
+	BattleRacerRecord m_racers[8];  // 0x60
+	LegoFloat m_nextKnockoutScore;  // 0xc0, -1000 for the first racer out, then +100 each
 	BattleManager(GameObjectTemplate*);
 	~BattleManager();
+	void UpdateBattleInfo();
+	void EndBattle(LegoU32 p_destroyTrack);
 };
 DECOMP_SIZE_ASSERT(BattleManager, 0xc4);
 static LegoU32 __fastcall GetBattleManagerSize(GameObject*, void*);
 static GameObject* __fastcall DestroyBattleManager(GameObject*, void*, LegoU32);
 static LegoU32 __fastcall UpdateBattleManager(GameObject*, void*, LegoU32);
-void __fastcall RunDeferredBattleState(GameObject*, void*, LegoU32);
+void __fastcall PrepareControllerSceneChildren(GameController*, void*);                       // 4095b0
+void __fastcall StopControllerCdTrack(GameController*, void*);                                // 40a3b0
+void __fastcall ReleaseSecondaryObject8c(void*, void*);                                       // 423a00
+void __fastcall InitializeSecondaryMessage(void*, void*, LegoU32, const LegoFloat*, LegoFloat); // 423a30
+void __fastcall EnterSecondaryManagerMode(GameObject*, void*, LegoU32);                       // 427d90
+void __fastcall PrepareFoyerSceneSelection(void*, void*, GameObject*);                        // 433050
+void __fastcall ResetFoyerSceneStateObjects(GameObject*, void*);                              // 433090
+void __fastcall ApplyFoyerSceneStateMode(GameObject*, void*, LegoU32);                        // 4496a0
 struct BattleManagerDispatch {
 	GameObjectDispatchView m_object;
 	GameObjectDispatchView::Value m_size;
@@ -37,6 +70,35 @@ extern const BattleManagerDispatch g_battleManagerDispatch = {
 	 &GameObjectBaseUpdateRegion, &GameObjectBaseNoOpOneArgument},
 	&GetBattleManagerSize
 };
+
+static inline RaceRacer* GetBattleRacer(LegoS32 p_index)
+{
+	return (RaceRacer*) g_gameControllerSession->m_unk0x28[p_index];
+}
+
+static inline LegoS32 GetBattleRacerCount()
+{
+	return (LegoS32) g_gameControllerSession->m_unk0x18;
+}
+
+static inline void* GetBattleMessageBox()
+{
+	return ((SecondaryManager*) g_gameController.m_secondaryManager)->m_unk0x8c;
+}
+
+// Shows message p_message at (0.5, p_y), scale 0.8.
+static inline void ShowBattleMessage(LegoU32 p_message, LegoFloat p_y)
+{
+	LegoFloat position[2];
+	position[0] = 0.5f;
+	position[1] = p_y;
+	InitializeSecondaryMessage(GetBattleMessageBox(), NULL, p_message, position, 0.8f);
+}
+
+static inline NetworkAppLayer* GetBattleNetwork()
+{
+	return (NetworkAppLayer*) g_gameController.m_networkApp;
+}
 
 // STUB: LEGORACERS2 0x00406040
 BattleManager::BattleManager(GameObjectTemplate* p_template) : GameObject(0x900, p_template, NULL)
@@ -67,22 +129,217 @@ BattleManager::~BattleManager()
 {
 	m_vtable = &g_battleManagerDispatch.m_object;
 }
+
+// Slot +0x18; the argument is the frame time in seconds. PS2
+// BattleManager::UpdateObject. Construction leaves it idle (state 8) until
+// the menu restarts the battle (state 0).
 // STUB: LEGORACERS2 0x004060b0
 static LegoU32 __fastcall UpdateBattleManager(GameObject* p_object, void*, LegoU32 p_frame)
 {
 	BattleManager* manager = (BattleManager*) p_object;
-	union {
-		LegoU32 m_word;
-		LegoFloat m_float;
-	} elapsed;
-	elapsed.m_word = p_frame;
-	manager->m_elapsed += elapsed.m_float;
-	// Construction sets8; the retail switch has cases0..6 and returns1 for8.
-	// Gameplay changes this state only after a battle is selected in the menu.
-	if (manager->m_state <= 6) {
-		RunDeferredBattleState(p_object, NULL, p_frame);
+	LegoFloat elapsed = *(LegoFloat*) &p_frame + manager->m_elapsed;
+	manager->m_elapsed = elapsed;
+	switch (manager->m_state) {
+	case 0: {
+		// Set up: reset the world, freeze the racers at full health, show
+		// "get ready" (0x153) and start the music.
+		GetInitializedSimulationScheduler()->Reset(0);
+		ReinitializeRaceObjects(&g_gameController, NULL);
+		if (g_gameControllerSession->m_unk0x00 == 2) {
+			g_controllerRecordingService->m_vtable->m_clearOrSetMode(g_controllerRecordingService, NULL, 1);
+		}
+		BattleRacerRecord* record = manager->m_racers;
+		LegoS32 index;
+		for (index = 0; index < GetBattleRacerCount(); index++, record++) {
+			SetRacerInputRecorded(&g_gameController, NULL, GetBattleRacer(index), 1);
+			ApplyFoyerSceneStateMode(GetBattleRacer(index), NULL, 1);
+			record->m_score = 100.0f;
+			record->m_knockedOut = 0;
+			record->m_place = 1;
+		}
+		manager->m_nextKnockoutScore = -1000.0f;
+		for (index = 0; index < GetBattleRacerCount(); index++) {
+			RaceRacer* racer = GetBattleRacer(index);
+			if (racer->m_control == 1) {
+				PrepareFoyerSceneSelection(g_gameController.m_unk0x88, NULL, racer);
+			}
+		}
+		AudioService* audio = GetAudioService(TRUE);
+		audio->m_vtable->m_setMusicEnabled(audio, NULL, 0);
+		PrepareControllerSceneChildren(&g_gameController, NULL);
+		manager->m_state = 1;
+		manager->m_elapsed = 0.0f;
+		ShowBattleMessage(0x153, 0.5f);
+		StartControllerMusic(&g_gameController, NULL, 1, 1);
+		GetInitializedSimulationScheduler()->Reset(0);
+		return 1;
+	}
+	case 1: {
+		// "Get ready" for five seconds, then release the racers ("fight",
+		// 0x154; retail shows it once per racer).
+		manager->UpdateBattleInfo();
+		if (manager->m_elapsed < 5.0f) {
+			break;
+		}
+		manager->m_elapsed = 0.0f;
+		manager->m_state = 2;
+		LegoS32 index;
+		for (index = 0; index < GetBattleRacerCount(); index++) {
+			ApplyFoyerSceneStateMode(GetBattleRacer(index), NULL, 0);
+			ShowBattleMessage(0x154, 0.5f);
+		}
+		StartControllerMusic(&g_gameController, NULL, 1, 2);
+		g_inputService->m_vtable->poll(g_inputService, NULL, 1);
+		return 1;
+	}
+	case 2:
+		// The "fight" message stays up for a second.
+		if (elapsed >= 1.0f) {
+			manager->m_elapsed = 0.0f;
+			manager->m_state = 3;
+			ReleaseSecondaryObject8c(GetBattleMessageBox(), NULL);
+		}
+		// fall through
+	case 3: {
+		// Knock out the racers whose action is no longer 1 (driving); when
+		// one or none is left the battle is over.
+		LegoS32 out = 0;
+		BattleRacerRecord* record = manager->m_racers;
+		LegoS32 index;
+		for (index = 0; index < GetBattleRacerCount(); index++, record++) {
+			if (GetBattleRacer(index)->m_action == 1) {
+				continue;
+			}
+			if (record->m_knockedOut == 0) {
+				record->m_knockedOut = 1;
+				record->m_score = manager->m_nextKnockoutScore;
+				manager->m_nextKnockoutScore += 100.0f;
+				SetNetworkRacerState(GetBattleRacer(index), NULL, 2);
+				SetRacerInputRecorded(&g_gameController, NULL, GetBattleRacer(index), 0);
+				NetworkAppLayer* network = GetBattleNetwork();
+				if ((network->m_sessionState >= 7 && network->m_sessionState < 10) ||
+					(network->m_discoveryState >= 9 && network->m_discoveryState < 12)) {
+					MarkNetworkRacerFinished(network, NULL, GetBattleRacer(index)->m_networkId);
+				}
+			}
+			out++;
+		}
+		manager->UpdateBattleInfo();
+		if (out < GetBattleRacerCount() - 1) {
+			break;
+		}
+		manager->m_state = 4;
+		manager->m_elapsed = 0.0f;
+		g_inputService->m_vtable->poll(g_inputService, NULL, 0);
+		record = manager->m_racers;
+		for (index = 0; index < GetBattleRacerCount(); index++, record++) {
+			if (record->m_knockedOut == 0) {
+				SetNetworkRacerState(GetBattleRacer(index), NULL, 2);
+				SetRacerInputRecorded(&g_gameController, NULL, GetBattleRacer(index), 0);
+			}
+		}
+		if (g_gameControllerSession->m_unk0x00 != 2) {
+			// Split screen: message 0x210 over the bottom half when the first
+			// player was knocked out, otherwise over the top half.
+			ShowBattleMessage(0x210, manager->m_racers[0].m_knockedOut != 0 ? 0.75f : 0.25f);
+			return 1;
+		}
+		// Network: this machine's player (m_player 1) lost (0x211) or won
+		// (0x210).
+		LegoS32 local = out;
+		for (index = 0; index < GetBattleRacerCount(); index++) {
+			if (GetBattleRacer(index)->m_player == 1) {
+				local = index;
+			}
+		}
+		MarkNetworkRacerFinished(GetBattleNetwork(), NULL, GetBattleRacer(local)->m_networkId);
+		if (manager->m_racers[local].m_knockedOut != 0) {
+			ShowBattleMessage(0x211, 0.5f);
+		}
+		else {
+			ShowBattleMessage(0x210, 0.5f);
+		}
+		if (GetBattleNetwork()->m_menuState == 1) {
+			manager->m_state = 5;
+			return 1;
+		}
+		break;
+	}
+	case 4:
+		// The result stays up for five seconds.
+		if (elapsed < 5.0f) {
+			break;
+		}
+		if (g_gameControllerSession->m_unk0x00 == 2 && GetBattleNetwork()->m_menuState == 2) {
+			manager->m_state = 7;
+			manager->m_elapsed = 0.0f;
+			return 1;
+		}
+		manager->m_state = 6;
+		manager->m_elapsed = 0.0f;
+		return 1;
+	case 5:
+		// Network: wait until every machine has finished.
+		if (CanEndNetworkRace(GetBattleNetwork(), NULL) == 0) {
+			break;
+		}
+		manager->m_elapsed = 0.0f;
+		manager->m_state = 4;
+		g_inputService->m_vtable->poll(g_inputService, NULL, 0);
+		return 1;
+	case 6: {
+		// Any button: the results menu.
+		if (IsAnyPlayerButtonPressed(manager, NULL, 0xffffffff) == 0) {
+			break;
+		}
+		ReleaseSecondaryObject8c(GetBattleMessageBox(), NULL);
+		ResetFoyerSceneStateObjects((GameObject*) g_gameController.m_unk0x88, NULL);
+		EnterSecondaryManagerMode(g_gameController.m_secondaryManager, NULL, 0x29);
+		manager->m_state = 7;
+		LegoS32 index;
+		for (index = 0; index < GetBattleRacerCount(); index++) {
+			ApplyFoyerSceneStateMode(GetBattleRacer(index), NULL, 1);
+		}
+		break;
+	}
 	}
 	return 1;
+}
+
+// Racers still in score their car's health fraction (the mobile's +0x2bc
+// over +0x2b0); then the places go by score, highest first, which puts the
+// knocked-out racers last, the first one out last of all.
+// STUB: LEGORACERS2 0x00406710
+void BattleManager::UpdateBattleInfo()
+{
+	BattleRacerRecord* record = m_racers;
+	LegoS32 index;
+	for (index = 0; index < GetBattleRacerCount(); index++, record++) {
+		record->m_place = -1;
+		if (record->m_knockedOut == 0) {
+			LegoU8* mobile = (LegoU8*) GetBattleRacer(index)->m_mobile;
+			record->m_score = *(LegoFloat*) (mobile + 0x2bc) / *(LegoFloat*) (mobile + 0x2b0);
+		}
+	}
+	LegoS32 place = 1;
+	for (;;) {
+		LegoFloat best = -1100.0f;
+		LegoS32 chosen = 0;
+		LegoBool32 found = FALSE;
+		record = m_racers;
+		for (index = 0; index < GetBattleRacerCount(); index++, record++) {
+			if (record->m_place < 0 && best < record->m_score) {
+				best = record->m_score;
+				chosen = index;
+				found = TRUE;
+			}
+		}
+		if (!found) {
+			break;
+		}
+		m_racers[chosen].m_place = place;
+		place++;
+	}
 }
 
 // The racer that is not p_racer (the last such in the session list): the
@@ -99,6 +356,54 @@ GameObject* __fastcall FindBattleOpponent(GameObject*, void*, GameObject* p_race
 		}
 	}
 	return opponent;
+}
+
+// Leaves the battle: clears the message and the HUDs, stops recording, puts
+// every racer back in its car and freezes it, goes idle (state 8), switches
+// the weapons off, optionally unloads the track, and stops the CD music.
+// PS2 BattleManager::EndBattle.
+// STUB: LEGORACERS2 0x00406880
+void BattleManager::EndBattle(LegoU32 p_destroyTrack)
+{
+	ReleaseSecondaryObject8c(GetBattleMessageBox(), NULL);
+	ResetFoyerSceneStateObjects((GameObject*) g_gameController.m_unk0x88, NULL);
+	if (g_gameControllerSession->m_unk0x00 == 2) {
+		g_controllerRecordingService->m_vtable->m_clearOrSetMode(g_controllerRecordingService, NULL, 0);
+	}
+	LegoS32 index;
+	for (index = 0; index < GetBattleRacerCount(); index++) {
+		RaceRacer* racer = GetBattleRacer(index);
+		DecompThiscallVoid(&((const RaceRacerDispatch*) racer->m_vtable)->m_enterCar, racer);
+		ApplyFoyerSceneStateMode(GetBattleRacer(index), NULL, 1);
+	}
+	m_state = 8;
+	DeactivateAllWeapons(g_gameController.m_weaponsManager, NULL);
+	if (p_destroyTrack != 0) {
+		DestroyTrack(&g_gameController, NULL);
+	}
+	StopControllerCdTrack(&g_gameController, NULL);
+}
+
+// The menu's "restart": end the battle, keep the track, set up again, and
+// call the audio service's slot +0x50 with 2. PS2 BattleManager::RestartBattle.
+// STUB: LEGORACERS2 0x00406930
+void __fastcall RestartSecondaryBattle(void* p_manager, void*)
+{
+	BattleManager* manager = (BattleManager*) p_manager;
+	manager->EndBattle(0);
+	manager->m_state = 0;
+	AudioService* audio = GetAudioService(TRUE);
+	audio->m_vtable->m_unk0x50(audio, NULL, 2);
+}
+
+// The menu's "quit": end the battle, unload the track and put the game
+// controller in state 2 (back to the menus). PS2 BattleManager::QuitBattle.
+// STUB: LEGORACERS2 0x00406960
+void __fastcall FinishSecondaryBattle(void* p_manager, void*)
+{
+	((BattleManager*) p_manager)->EndBattle(1);
+	g_gameController.m_state = 2;
+	g_gameController.m_stateStarted = 0;
 }
 
 // The battle's per-racer word at +0x68 (12 bytes per session racer), 0 for

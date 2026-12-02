@@ -903,6 +903,29 @@ void __fastcall RestartSecondaryRace(void* p_race, void*, LegoU32 p_replay)
 	race->m_state = ((StorySession*) g_gameController.m_unk0x8c)->IsCreditsDue() ? 12 : 0;
 }
 
+// PS2 RaceManager::NextRace (the network host's "next race"): takes the lap
+// count unless it is -1; the same mode and track only restart the race,
+// otherwise the race ends, the track is unloaded and the game controller
+// goes back to state 2 to load the new one.
+// STUB: LEGORACERS2 0x0040e870
+void __fastcall StartSecondarySessionRace(void* p_race, void*, LegoU32 p_mode, LegoU32 p_track, LegoU32 p_laps)
+{
+	if (p_laps != 0xffffffff) {
+		g_gameControllerSession->m_unk0x14 = p_laps;
+	}
+	if ((LegoS32) p_mode == g_gameControllerSession->m_selectedMode &&
+		(LegoS32) p_track == g_gameControllerSession->m_track) {
+		RestartSecondaryRace(p_race, NULL, 0);
+		return;
+	}
+	((RaceManager*) p_race)->EndRace(1);
+	g_gameControllerSession->m_selectedMode = p_mode;
+	g_gameControllerSession->m_track = p_track;
+	g_gameController.m_requestedState = p_mode;
+	g_gameController.m_state = 2;
+	g_gameController.m_stateStarted = 0;
+}
+
 // PS2 RaceManager::QuitRace: ends the race, unloads the track and returns
 // the game controller to its menu state (2). In story mode, unless leaving
 // from the results with p_continue set, the story moves on (mode 7) and the
