@@ -1355,6 +1355,21 @@ void __fastcall FinishSecondaryRace(void* p_race, void*, LegoU32 p_continue)
 	g_gameController.m_stateStarted = 0;
 }
 
+// PS2 RaceManager::QuitRaceToBonus: a bonus vortex touched during a story
+// race. Ends the race, unloads the track and reloads the selected world as
+// bonus game p_bonus (session mode 4, track p_bonus + 1).
+// STUB: LEGORACERS2 0x0040e970
+void RaceManager::QuitToBonusGame(LegoU32 p_bonus)
+{
+	EndRace(1);
+	g_gameControllerSession->m_track = p_bonus + 1;
+	g_gameControllerSession->m_mode = 4;
+	LegoS32 world = g_gameControllerSession->m_selectedMode;
+	g_gameController.m_state = 2;
+	g_gameController.m_stateStarted = 0;
+	g_gameController.m_requestedState = world;
+}
+
 // Story mode only: "standard_win" after an ordinary story race won by a
 // player; "boss_win" / "boss_lose" after a boss race (world 0, or track 5).
 // STUB: LEGORACERS2 0x0040e9c0

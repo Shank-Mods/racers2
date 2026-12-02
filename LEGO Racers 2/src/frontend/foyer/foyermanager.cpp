@@ -358,8 +358,8 @@ LegoU32 __fastcall FoyerManagerUpdate(GameObject* p_object, void*, LegoFloat p_e
 		session->m_mode = 6;
 		PrepareSecondarySessionPlayers(g_gameController.m_secondaryManager, NULL);
 		g_gameController.m_state = 2;
-		g_gameController.m_stateStarted = session->m_selectedMode;
-		g_gameController.m_requestedState = 0;
+		g_gameController.m_requestedState = session->m_selectedMode;
+		g_gameController.m_stateStarted = 0;
 		return 1;
 	case 5:
 		ExitFoyerScene(p_object, NULL);
@@ -371,8 +371,8 @@ LegoU32 __fastcall FoyerManagerUpdate(GameObject* p_object, void*, LegoFloat p_e
 		session->m_mode = 4;
 		PrepareSecondarySessionPlayers(g_gameController.m_secondaryManager, NULL);
 		g_gameController.m_state = 2;
-		g_gameController.m_stateStarted = session->m_selectedMode;
-		g_gameController.m_requestedState = 0;
+		g_gameController.m_requestedState = session->m_selectedMode;
+		g_gameController.m_stateStarted = 0;
 		return 1;
 	case 7:
 		inputMask = GetFoyerInputMask(((SecondaryManager*) g_gameController.m_secondaryManager)->m_unk0x78, NULL);
@@ -388,12 +388,12 @@ LegoU32 __fastcall FoyerManagerUpdate(GameObject* p_object, void*, LegoFloat p_e
 		ExitFoyerScene(p_object, NULL);
 		if (manager->m_unk0xe4[0] == 0 && manager->m_unk0xe4[1] == 0) {
 			g_gameController.m_state = 2;
-			g_gameController.m_requestedState = 0;
+			g_gameController.m_stateStarted = 0;
 			return 1;
 		}
-		g_gameController.m_stateStarted = session->m_selectedMode;
 		g_gameController.m_state = 2;
-		g_gameController.m_requestedState = 0;
+		g_gameController.m_stateStarted = 0;
+		g_gameController.m_requestedState = session->m_selectedMode;
 		break;
 	}
 	return 1;
@@ -427,6 +427,17 @@ void __fastcall ApplyFoyerSceneSelection(GameObject* p_manager, void*, LegoU32 p
 		StartFoyerSceneSelectionTransition(manager, 4);
 	}
 	*(LegoS32*) ((LegoU8*) g_gameController.m_unk0x8c + 0x1df0) = (LegoS32) p_selection - 1;
+}
+
+// PS2 FoyerManager::GoToBonus: a bonus vortex touched on the world hub.
+// Fades out into state 6 (which loads bonus game p_bonus, track p_bonus + 1)
+// and makes the hub reopen afterwards at scene p_vortex + 5.
+// STUB: LEGORACERS2 0x0043ab40
+void __fastcall GoToFoyerBonusGame(GameObject* p_manager, void*, LegoU32 p_bonus, LegoU32 p_vortex)
+{
+	g_gameControllerSession->m_track = p_bonus + 1;
+	StartFoyerSceneSelectionTransition((FoyerManager*) p_manager, 6);
+	*(LegoS32*) ((LegoU8*) g_gameController.m_unk0x8c + 0x1df0) = (LegoS32) p_vortex + 5;
 }
 
 // STUB: LEGORACERS2 0x0043ab70
