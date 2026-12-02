@@ -393,6 +393,7 @@ LEGO Racers 2/src/physics/dynamics/physicallifecycleintegration.cpp
 LEGO Racers 2/src/scene/objects/foyermodelrender.cpp
 LEGO Racers 2/src/scene/camera/secondaryrenderowner.cpp
 LEGO Racers 2/src/frontend/foyer/foyermanager.cpp
+LEGO Racers 2/src/frontend/foyer/foyerdebugwarp.cpp
 LEGO Racers 2/src/frontend/foyer/foyerstartposition.cpp
 LEGO Racers 2/src/frontend/foyer/foyerhotspot.cpp
 LEGO Racers 2/src/frontend/foyer/awarddisplay.cpp

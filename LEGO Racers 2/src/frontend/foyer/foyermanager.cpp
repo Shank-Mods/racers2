@@ -166,6 +166,8 @@ void __fastcall FUN_0043a420(void* p_this, void*, void* p_entry)
 	*(void**) ((LegoU8*) p_this + *(LegoS32*) ((LegoU8*) p_entry + 0x68) * 4 + 0x68) = NULL;
 }
 
+void ForkFoyerDebugUpdate(FoyerManager* p_manager); // fork test option "/warp", foyerdebugwarp.cpp
+
 // STUB: LEGORACERS2 0x0043a480
 LegoU32 __fastcall FoyerManagerUpdate(GameObject* p_object, void*, LegoFloat p_elapsedSeconds)
 {
@@ -178,6 +180,7 @@ LegoU32 __fastcall FoyerManagerUpdate(GameObject* p_object, void*, LegoFloat p_e
 	LegoU32 inputMask;
 	FoyerSceneResourceView* resource;
 
+	ForkFoyerDebugUpdate(manager); // not in retail
 	switch (manager->m_state) {
 	case 0: {
 		manager->m_previousSelection = -1;

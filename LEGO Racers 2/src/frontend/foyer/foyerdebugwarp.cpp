@@ -1,0 +1,123 @@
+// Fork test option, not in retail: "/warp" helps scripted tests in the
+// Adventure foyer. No retail address; nothing here runs without "/warp".
+//
+// - F8 (rising edge) puts the player's car 10 units short of the goal the
+//   HUD arrow points at (FoyerManager +0xd0, valid while +0xdc is set; see
+//   GetCharacterRaceLookTarget 0x0043abf0), facing it. Only while the foyer
+//   is free to roam (manager state 1).
+// - Every 2 seconds, and on each warp, a line with the car's position, the
+//   goal and the story step goes to %TEMP%\lr2-foyer.log.
+
+#include "core/application/commandline.h"
+#include "frontend/foyer/foyermanager.h"
+#include "game/controller/gamecontroller.h"
+#include "game/race/legonormalracer.h"
+#include "math/quaternion.h"
+#include "math/vector3.h"
+#include "scene/effects/controllersceneobject.h"
+
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include <windows.h>
+
+static LegoS32 g_foyerWarpEnabled = -1;
+static LegoBool32 g_foyerWarpKeyDown = FALSE;
+static DWORD g_foyerWarpLastLog = 0;
+
+static void AppendFoyerWarpLog(const LegoChar* p_line)
+{
+	LegoChar path[MAX_PATH];
+	DWORD length = GetTempPathA(sizeof(path), path);
+	if (length == 0 || length + 16 >= sizeof(path)) {
+		return;
+	}
+	strcat(path, "lr2-foyer.log");
+	FILE* file = fopen(path, "a");
+	if (file == NULL) {
+		return;
+	}
+	fputs(p_line, file);
+	fclose(file);
+}
+
+static GameObject* GetFoyerWarpPlayer()
+{
+	GameObject* scene = GetControllerSceneObject();
+	if (scene == NULL) {
+		return NULL;
+	}
+	return *(GameObject**) ((LegoU8*) scene + 0x5c);
+}
+
+void ForkFoyerDebugUpdate(FoyerManager* p_manager)
+{
+	if (g_foyerWarpEnabled < 0) {
+		g_foyerWarpEnabled = FUN_004b4a60((LegoChar*) "/warp") != FALSE ? 1 : 0;
+	}
+	if (g_foyerWarpEnabled == 0) {
+		return;
+	}
+	GameObject* player = GetFoyerWarpPlayer();
+	if (player == NULL) {
+		return;
+	}
+	const LegoNormalRacerDispatch* dispatch = (const LegoNormalRacerDispatch*) player->m_vtable;
+	const Vector3* position = dispatch->m_getPosition(player, NULL);
+	Vector3 goal;
+	goal.m_x = *(LegoFloat*) &p_manager->m_unk0xd0[0];
+	goal.m_y = *(LegoFloat*) &p_manager->m_unk0xd0[1];
+	goal.m_z = *(LegoFloat*) &p_manager->m_unk0xd0[2];
+	LegoBool32 hasGoal = p_manager->m_unk0xd0[3] != 0;
+	LegoS32 story = *(LegoS32*) ((LegoU8*) g_gameController.m_unk0x8c + 0x1de4);
+
+	LegoBool32 keyDown = (GetAsyncKeyState(VK_F8) & 0x8000) != 0;
+	LegoBool32 pressed = keyDown && !g_foyerWarpKeyDown;
+	g_foyerWarpKeyDown = keyDown;
+
+	DWORD now = GetTickCount();
+	LegoChar line[256];
+	if (pressed && hasGoal && p_manager->m_state == 1) {
+		Vector3 direction;
+		direction.m_x = goal.m_x - position->m_x;
+		direction.m_y = 0.0f;
+		direction.m_z = goal.m_z - position->m_z;
+		if (direction.Normalize() == 0.0f) {
+			direction.SetValues(0.0f, 0.0f, 1.0f);
+		}
+		Vector3 place;
+		place.m_x = goal.m_x - direction.m_x * 10.0f;
+		place.m_y = goal.m_y + 2.0f;
+		place.m_z = goal.m_z - direction.m_z * 10.0f;
+		Vector3 up;
+		up.SetValues(0.0f, 1.0f, 0.0f);
+		Quaternion orientation;
+		orientation.m_x = 0.0f;
+		orientation.m_y = 0.0f;
+		orientation.m_z = 0.0f;
+		orientation.m_w = 1.0f;
+		orientation.LookAt(&goal, &place, &up, 0);
+		dispatch->m_setPosition(player, NULL, &place, 1);
+		dispatch->m_setOrientation(player, NULL, &orientation, 1);
+		sprintf(line, "warp to %.1f %.1f %.1f (goal %.1f %.1f %.1f)\n", place.m_x, place.m_y, place.m_z, goal.m_x, goal.m_y, goal.m_z);
+		AppendFoyerWarpLog(line);
+	}
+	if (now - g_foyerWarpLastLog >= 2000) {
+		g_foyerWarpLastLog = now;
+		sprintf(
+			line,
+			"t=%lu state=%lu story=%ld car %.1f %.1f %.1f goal%s %.1f %.1f %.1f\n",
+			now / 1000,
+			p_manager->m_state,
+			story,
+			position->m_x,
+			position->m_y,
+			position->m_z,
+			hasGoal ? "" : "(none)",
+			goal.m_x,
+			goal.m_y,
+			goal.m_z
+		);
+		AppendFoyerWarpLog(line);
+	}
+}

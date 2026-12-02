@@ -900,6 +900,10 @@ Roughly from smallest to largest:
   arrow points to the next goal. No crash or guard to 195 s. Not reached yet:
   an NPC prompt or challenge, entering a race from the foyer (needs a key
   script that drives to a hot spot), Sparky's menu and the yes/no question.
+- `/warp` (2026-12-02, fork test option in `frontend/foyer/foyerdebugwarp.cpp`): in the
+  Adventure foyer F8 puts the car next to the HUD arrow's goal (FoyerManager +0xd0/+0xdc)
+  and a position/story log goes to `%TEMP%\lr2-foyer.log`. With it, Sparky's second scene
+  (intro2, story 1 -> 2) ran from the trigger button. Status: `docs/wip/adventure.md`.
 - `tools/fork/catch_crash.py` attaches to the running game as a debugger and
   writes `%TEMP%\lr2-crash.log` (fault address, registers, stack) on the
   first access violation in the game's code; `resolve_stack.py` names it. Use
