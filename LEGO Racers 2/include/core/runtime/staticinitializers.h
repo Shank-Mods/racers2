@@ -157,6 +157,26 @@
 // Static initializer for g_animationBlendRate
 // FUNCTION: LEGORACERS2 0x00410990
 // Static initializer for g_animationShortBlendRate
+// FUNCTION: LEGORACERS2 0x004120d0
+// Static initializer for g_secondaryWheelFullAngle
+// FUNCTION: LEGORACERS2 0x004120f0
+// Static initializer for g_secondaryWheelPosition
+// FUNCTION: LEGORACERS2 0x00412120
+// Static initializer for g_secondaryWheelHeaderSize
+// FUNCTION: LEGORACERS2 0x00412160
+// Static initializer for g_secondaryWheelIconSize
+// FUNCTION: LEGORACERS2 0x004121a0
+// Static initializer for g_secondaryWheelCenterOffset
+// FUNCTION: LEGORACERS2 0x004121d0
+// Static initializer for g_secondaryWheelFirstBasis
+// FUNCTION: LEGORACERS2 0x00412210
+// Static initializer for g_secondaryWheelSecondBasis
+// FUNCTION: LEGORACERS2 0x00412250
+// Static initializer for g_secondaryWheelPhase
+// FUNCTION: LEGORACERS2 0x00412280
+// Static initializer for g_secondaryWheelAngularSpeed
+// FUNCTION: LEGORACERS2 0x004122b0
+// Static initializer for g_secondaryWheelShadowOffset
 
 // frontend/input/menuinputbindings.cpp
 // FUNCTION: LEGORACERS2 0x004131c0

@@ -38,7 +38,14 @@ address,type,size
 0052fa40,float,4
 0052fa44,float,4
 0052fa48,float,4
+0052fa50,float,4
+0052fa54,float,4
+0052fa58,float,4
+0052fa5c,float,4
 0052fa60,float,4
+0052fa64,float,4
+0052fa68,float,4
+0052fa6c,float,4
 0052fa70,float,4
 0052fae0,float,4
 0052fb14,float,4

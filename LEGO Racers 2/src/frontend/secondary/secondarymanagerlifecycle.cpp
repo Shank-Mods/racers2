@@ -530,52 +530,54 @@ struct SecondaryCategoryWheel {
 	LegoU32 m_transition;
 	LegoFloat m_transitionTime;
 };
-struct SecondaryCategoryWheelTuning {
-	LegoFloat m_position[2];
-	LegoFloat m_headerSize[2];
-	LegoFloat m_shadowOffset[2];
-	LegoFloat m_firstBasis[2];
-	LegoFloat m_centerOffset[2];
-	LegoFloat m_fullAngle;
-	LegoFloat m_phase;
-	LegoFloat m_secondBasis[2];
-	LegoFloat m_iconSize[2];
-	LegoFloat m_angularSpeed;
-};
 DECOMP_SIZE_ASSERT(SecondaryCategoryWheel, 0xac);
-DECOMP_SIZE_ASSERT(SecondaryCategoryWheelTuning, 0x44);
 DECOMP_STATIC_ASSERT(offsetof(SecondaryCategoryWheel, m_angles) == 0x68);
 DECOMP_STATIC_ASSERT(offsetof(SecondaryCategoryWheel, m_transitionTime) == 0xa8);
-// GLOBAL: LEGORACERS2 0x0055e610
-static SecondaryCategoryWheelTuning g_secondaryCategoryWheelTuning;
+
+// The wheel's named constants (retail .rdata 0x0052fa20..0x0052fa34).
+// GLOBAL: LEGORACERS2 0x0052fa20
 static const LegoFloat g_secondaryCategoryWheelPi = 3.1415927410125732f;
-static void __stdcall ProjectSecondaryWheelIcon(LegoFloat, LegoFloat*, LegoFloat*);
-static void InitializeSecondaryWheelFullAngle();
-static void InitializeSecondaryWheelPosition();
-static void InitializeSecondaryWheelHeaderSize();
-static void InitializeSecondaryWheelIconSize();
-static void InitializeSecondaryWheelCenterOffset();
-static void InitializeSecondaryWheelFirstBasis();
-static void InitializeSecondaryWheelSecondBasis();
-static void InitializeSecondaryWheelPhase();
-static void InitializeSecondaryWheelAngularSpeed();
-static void InitializeSecondaryWheelShadowOffset();
-struct SecondaryCategoryWheelTuningStartup {
-	SecondaryCategoryWheelTuningStartup()
+// The fade time when the wheel changes mode.
+// GLOBAL: LEGORACERS2 0x0052fa2c
+static const LegoFloat g_secondaryWheelTransitionTime = 0.5f;
+// GLOBAL: LEGORACERS2 0x0052fa30
+static const LegoFloat g_secondaryWheelScale = 1.0f;
+// GLOBAL: LEGORACERS2 0x0052fa34
+static const LegoFloat g_secondaryWheelTop = 0.0f;
+
+// A pair of layout values; each pair below is built by its own start-up
+// routine (markers in core/runtime/staticinitializers.h).
+struct SecondaryWheelPair {
+	SecondaryWheelPair(LegoFloat p_x, LegoFloat p_y)
 	{
-		InitializeSecondaryWheelFullAngle();
-		InitializeSecondaryWheelPosition();
-		InitializeSecondaryWheelHeaderSize();
-		InitializeSecondaryWheelIconSize();
-		InitializeSecondaryWheelCenterOffset();
-		InitializeSecondaryWheelFirstBasis();
-		InitializeSecondaryWheelSecondBasis();
-		InitializeSecondaryWheelPhase();
-		InitializeSecondaryWheelAngularSpeed();
-		InitializeSecondaryWheelShadowOffset();
+		m_values[0] = p_x;
+		m_values[1] = p_y;
 	}
+	LegoFloat m_values[2];
 };
-static SecondaryCategoryWheelTuningStartup g_secondaryCategoryWheelTuningStartup;
+
+// GLOBAL: LEGORACERS2 0x0055e638
+static LegoFloat g_secondaryWheelFullAngle = g_secondaryCategoryWheelPi + g_secondaryCategoryWheelPi;
+// GLOBAL: LEGORACERS2 0x0055e610
+static SecondaryWheelPair g_secondaryWheelPosition(0.425f, g_secondaryWheelTop + 0.554f);
+// GLOBAL: LEGORACERS2 0x0055e618
+static SecondaryWheelPair g_secondaryWheelHeaderSize(g_secondaryWheelScale * 0.684f, g_secondaryWheelScale * 0.703f);
+// GLOBAL: LEGORACERS2 0x0055e648
+static SecondaryWheelPair g_secondaryWheelIconSize(g_secondaryWheelScale * 0.125f, g_secondaryWheelScale * 0.167f);
+// GLOBAL: LEGORACERS2 0x0055e630
+static SecondaryWheelPair g_secondaryWheelCenterOffset(0.0205f, -0.0169f);
+// GLOBAL: LEGORACERS2 0x0055e628
+static SecondaryWheelPair g_secondaryWheelFirstBasis(g_secondaryWheelScale * 0.6428f, g_secondaryWheelScale * 0.766f);
+// GLOBAL: LEGORACERS2 0x0055e640
+static SecondaryWheelPair g_secondaryWheelSecondBasis(g_secondaryWheelScale * 0.766f, g_secondaryWheelScale * -0.6428f);
+// GLOBAL: LEGORACERS2 0x0055e63c
+static LegoFloat g_secondaryWheelPhase = g_secondaryCategoryWheelPi * 0.5f;
+// GLOBAL: LEGORACERS2 0x0055e650
+static LegoFloat g_secondaryWheelAngularSpeed = g_secondaryCategoryWheelPi * 1.5f;
+// GLOBAL: LEGORACERS2 0x0055e620
+static SecondaryWheelPair g_secondaryWheelShadowOffset(0.015f, 0.04f);
+
+static void __stdcall ProjectSecondaryWheelIcon(LegoFloat, LegoFloat*, LegoFloat*);
 static LegoU8 RoundSecondaryWheelAlpha(LegoFloat p_alpha)
 {
 	LegoS32 alpha;
@@ -1891,72 +1893,6 @@ LegoBool32 __fastcall ApplySecondarySessionCheat(void* p_object, void*, LegoU32 
 	return TRUE;
 }
 
-// STUB: LEGORACERS2 0x004120d0
-static void InitializeSecondaryWheelFullAngle()
-{
-	g_secondaryCategoryWheelTuning.m_fullAngle = g_secondaryCategoryWheelPi + g_secondaryCategoryWheelPi;
-}
-
-// STUB: LEGORACERS2 0x004120f0
-static void InitializeSecondaryWheelPosition()
-{
-	g_secondaryCategoryWheelTuning.m_position[0] = 0.425f;
-	g_secondaryCategoryWheelTuning.m_position[1] = 0.0f + 0.554f;
-}
-
-// STUB: LEGORACERS2 0x00412120
-static void InitializeSecondaryWheelHeaderSize()
-{
-	g_secondaryCategoryWheelTuning.m_headerSize[0] = 1.0f * 0.684f;
-	g_secondaryCategoryWheelTuning.m_headerSize[1] = 1.0f * 0.703f;
-}
-
-// STUB: LEGORACERS2 0x00412160
-static void InitializeSecondaryWheelIconSize()
-{
-	g_secondaryCategoryWheelTuning.m_iconSize[0] = 1.0f * 0.125f;
-	g_secondaryCategoryWheelTuning.m_iconSize[1] = 1.0f * 0.167f;
-}
-
-// FUNCTION: LEGORACERS2 0x004121a0
-static void InitializeSecondaryWheelCenterOffset()
-{
-	g_secondaryCategoryWheelTuning.m_centerOffset[0] = 0.0205f;
-	g_secondaryCategoryWheelTuning.m_centerOffset[1] = -0.0169f;
-}
-
-// STUB: LEGORACERS2 0x004121d0
-static void InitializeSecondaryWheelFirstBasis()
-{
-	g_secondaryCategoryWheelTuning.m_firstBasis[0] = 1.0f * 0.6428f;
-	g_secondaryCategoryWheelTuning.m_firstBasis[1] = 1.0f * 0.766f;
-}
-
-// STUB: LEGORACERS2 0x00412210
-static void InitializeSecondaryWheelSecondBasis()
-{
-	g_secondaryCategoryWheelTuning.m_secondBasis[0] = 1.0f * 0.766f;
-	g_secondaryCategoryWheelTuning.m_secondBasis[1] = 1.0f * -0.6428f;
-}
-
-// STUB: LEGORACERS2 0x00412250
-static void InitializeSecondaryWheelPhase()
-{
-	g_secondaryCategoryWheelTuning.m_phase = g_secondaryCategoryWheelPi * 0.5f;
-}
-
-// STUB: LEGORACERS2 0x00412280
-static void InitializeSecondaryWheelAngularSpeed()
-{
-	g_secondaryCategoryWheelTuning.m_angularSpeed = g_secondaryCategoryWheelPi * 1.5f;
-}
-
-// FUNCTION: LEGORACERS2 0x004122b0
-static void InitializeSecondaryWheelShadowOffset()
-{
-	g_secondaryCategoryWheelTuning.m_shadowOffset[0] = 0.015f;
-	g_secondaryCategoryWheelTuning.m_shadowOffset[1] = 0.04f;
-}
 // FUNCTION: LEGORACERS2 0x004122d0
 void* __fastcall ConstructSecondaryAuxiliary(void* p_object, void*)
 {
@@ -2116,10 +2052,10 @@ void SecondaryCategoryWheel::CreateSecondaryWheelSprites(LegoU32 p_previous)
 			GlobalOverlaySprite** shadow = p_previous ? &m_previousShadows[icon] : &m_shadows[icon];
 			*sprite = g_globalOverlayManager.AllocateSprite(parameters);
 			(*sprite)->SetList(4);
-			(*sprite)->SetSize(g_secondaryCategoryWheelTuning.m_iconSize);
+			(*sprite)->SetSize(g_secondaryWheelIconSize.m_values);
 			*shadow = g_globalOverlayManager.AllocateSprite(parameters);
 			(*shadow)->SetList(3);
-			(*shadow)->SetSize(g_secondaryCategoryWheelTuning.m_iconSize);
+			(*shadow)->SetSize(g_secondaryWheelIconSize.m_values);
 			(*shadow)->SetColor(&shadowColor);
 			++count;
 		}
@@ -2133,8 +2069,8 @@ void SecondaryCategoryWheel::CreateSecondaryWheelSprites(LegoU32 p_previous)
 		GlobalOverlaySprite* header = g_globalOverlayManager.AllocateSprite(parameters);
 		m_icons[6] = header;
 		header->SetList(2);
-		header->SetPosition(g_secondaryCategoryWheelTuning.m_position);
-		header->SetSize(g_secondaryCategoryWheelTuning.m_headerSize);
+		header->SetPosition(g_secondaryWheelPosition.m_values);
+		header->SetSize(g_secondaryWheelHeaderSize.m_values);
 		memcpy(&header->m_texture, (LegoU8*) resources + 0x1378, 0x14);
 	}
 	if (m_shadows[6] == NULL) {
@@ -2142,13 +2078,13 @@ void SecondaryCategoryWheel::CreateSecondaryWheelSprites(LegoU32 p_previous)
 		m_shadows[6] = shadow;
 		shadow->SetList(1);
 		LegoFloat position[2] = {
-			g_secondaryCategoryWheelTuning.m_position[0] +
-				g_secondaryCategoryWheelTuning.m_headerSize[0] * g_secondaryCategoryWheelTuning.m_shadowOffset[0],
-			g_secondaryCategoryWheelTuning.m_position[1] +
-				g_secondaryCategoryWheelTuning.m_headerSize[1] * g_secondaryCategoryWheelTuning.m_shadowOffset[1]
+			g_secondaryWheelPosition.m_values[0] +
+				g_secondaryWheelHeaderSize.m_values[0] * g_secondaryWheelShadowOffset.m_values[0],
+			g_secondaryWheelPosition.m_values[1] +
+				g_secondaryWheelHeaderSize.m_values[1] * g_secondaryWheelShadowOffset.m_values[1]
 		};
 		shadow->SetPosition(position);
-		shadow->SetSize(g_secondaryCategoryWheelTuning.m_headerSize);
+		shadow->SetSize(g_secondaryWheelHeaderSize.m_values);
 		shadow->SetColor(&shadowColor);
 		memcpy(&shadow->m_texture, (LegoU8*) resources + 0x1378, 0x14);
 	}
@@ -2167,7 +2103,7 @@ void SecondaryCategoryWheel::UpdateSecondaryAuxiliary(LegoFloat p_elapsed)
 	LegoS32 candidate = selection;
 	if ((LegoS32) menu->m_unk0x1a0 != m_mode) {
 		m_transition = 1;
-		m_transitionTime = 0.5f;
+		m_transitionTime = g_secondaryWheelTransitionTime;
 		SnapshotSecondaryWheelIcons(m_mode);
 		m_previousCount = m_count;
 		m_count = CreateSecondaryWheelIcons(menu->m_unk0x1a0);
@@ -2182,7 +2118,7 @@ void SecondaryCategoryWheel::UpdateSecondaryAuxiliary(LegoFloat p_elapsed)
 			m_transition = 0;
 			ClearSecondaryManagerAuxiliaryResources(this, NULL, m_count == 0, 0, 1);
 		}
-		previousAlpha = RoundSecondaryWheelAlpha((1.0f / 0.5f) * m_transitionTime * 255.0f);
+		previousAlpha = RoundSecondaryWheelAlpha((1.0f / g_secondaryWheelTransitionTime) * m_transitionTime * 255.0f);
 		for (LegoU32 index = 0; index < 6; ++index) {
 			if (m_previousIcons[index] != NULL) {
 				m_previousIcons[index]->SetAlpha(previousAlpha);
@@ -2224,7 +2160,7 @@ void SecondaryCategoryWheel::UpdateSecondaryAuxiliary(LegoFloat p_elapsed)
 	LegoBool32 moving = FALSE;
 	if (distance > 0.01f) {
 		moving = TRUE;
-		LegoFloat step = g_secondaryCategoryWheelTuning.m_angularSpeed * p_elapsed;
+		LegoFloat step = g_secondaryWheelAngularSpeed * p_elapsed;
 		if (fabs(step) <= distance) {
 			LegoFloat target = m_targetAngle;
 			while (target < m_currentAngle) {
@@ -2266,14 +2202,14 @@ void SecondaryCategoryWheel::UpdateSecondaryAuxiliary(LegoFloat p_elapsed)
 				scale = (((1.1f - 1.0f) / 0.3f) * pulse + 1.0f) * scale;
 			}
 			LegoFloat size[2] = {
-				g_secondaryCategoryWheelTuning.m_iconSize[0] * scale,
-				g_secondaryCategoryWheelTuning.m_iconSize[1] * scale
+				g_secondaryWheelIconSize.m_values[0] * scale,
+				g_secondaryWheelIconSize.m_values[1] * scale
 			};
 			m_icons[index]->SetSize(size);
 			LegoU8 alpha = m_transition == 0 ? 255 : (LegoU8) (-previousAlpha - 1);
 			m_icons[index]->SetAlpha(alpha);
-			position[0] += size[0] * g_secondaryCategoryWheelTuning.m_shadowOffset[0];
-			position[1] += g_secondaryCategoryWheelTuning.m_shadowOffset[1] * size[1];
+			position[0] += size[0] * g_secondaryWheelShadowOffset.m_values[0];
+			position[1] += g_secondaryWheelShadowOffset.m_values[1] * size[1];
 			m_shadows[index]->SetPosition(position);
 			m_shadows[index]->SetSize(size);
 			m_shadows[index]->SetAlpha(alpha >> 1);
@@ -2303,18 +2239,18 @@ static void __stdcall ProjectSecondaryWheelIcon(LegoFloat p_angle, LegoFloat* p_
 		angle -= fullAngle;
 	}
 	LegoFloat first =
-		(LegoFloat) sin((angle + g_secondaryCategoryWheelTuning.m_phase) - g_secondaryCategoryWheelPi * 0.5f);
-	double second = -sin(angle + g_secondaryCategoryWheelTuning.m_phase) * 0.6896551251411438f;
-	p_position[0] = (LegoFloat) ((g_secondaryCategoryWheelTuning.m_firstBasis[0] * first +
-								  g_secondaryCategoryWheelTuning.m_secondBasis[0] * second) *
+		(LegoFloat) sin((angle + g_secondaryWheelPhase) - g_secondaryCategoryWheelPi * 0.5f);
+	double second = -sin(angle + g_secondaryWheelPhase) * 0.6896551251411438f;
+	p_position[0] = (LegoFloat) ((g_secondaryWheelFirstBasis.m_values[0] * first +
+								  g_secondaryWheelSecondBasis.m_values[0] * second) *
 								 g_secondaryWheelIconDepth);
-	p_position[1] = (LegoFloat) ((g_secondaryCategoryWheelTuning.m_firstBasis[1] * first +
-								  g_secondaryCategoryWheelTuning.m_secondBasis[1] * second) *
+	p_position[1] = (LegoFloat) ((g_secondaryWheelFirstBasis.m_values[1] * first +
+								  g_secondaryWheelSecondBasis.m_values[1] * second) *
 								 g_secondaryWheelIconDepth);
-	p_position[0] = g_secondaryCategoryWheelTuning.m_position[0] + p_position[0];
-	p_position[1] = g_secondaryCategoryWheelTuning.m_position[1] + p_position[1];
-	p_position[0] = g_secondaryCategoryWheelTuning.m_centerOffset[0] + p_position[0];
-	p_position[1] = g_secondaryCategoryWheelTuning.m_centerOffset[1] + p_position[1];
+	p_position[0] = g_secondaryWheelPosition.m_values[0] + p_position[0];
+	p_position[1] = g_secondaryWheelPosition.m_values[1] + p_position[1];
+	p_position[0] = g_secondaryWheelCenterOffset.m_values[0] + p_position[0];
+	p_position[1] = g_secondaryWheelCenterOffset.m_values[1] + p_position[1];
 	double depth = sin(g_secondaryCategoryWheelPi * 0.5f + angle);
 	*p_scale = (LegoFloat) ((depth > 0.0 ? 1.5f : 0.5f) * depth + 1.0f);
 }
@@ -2336,8 +2272,8 @@ void SecondaryCategoryWheel::SnapshotSecondaryWheelIcons(LegoS32 p_oldMode)
 			m_previousIcons[icon]->SetPosition(position);
 			memcpy(&m_previousIcons[icon]->m_texture, &current->m_texture, 0x14);
 			m_previousShadows[icon]->SetSize(size);
-			position[0] += g_secondaryCategoryWheelTuning.m_shadowOffset[0] * size[0];
-			position[1] += g_secondaryCategoryWheelTuning.m_shadowOffset[1] * size[1];
+			position[0] += g_secondaryWheelShadowOffset.m_values[0] * size[0];
+			position[1] += g_secondaryWheelShadowOffset.m_values[1] * size[1];
 			m_previousShadows[icon]->SetPosition(position);
 			memcpy(&m_previousShadows[icon]->m_texture, &current->m_texture, 0x14);
 		}
