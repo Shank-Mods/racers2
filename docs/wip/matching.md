@@ -463,9 +463,35 @@ all non-exact drafts:
   (inlined random). Most remaining hits are `2*pi`, `pi/180` and similar
   products that VC6 folds in ours. **No behaviour bug found this pass.**
 
-Results so far: 1814 implemented, **1777 exact** (base 1691), 37 near; about
-140 drafts up, ten down by 1-5 points (register allocation after callee
-conversion, e.g. ReadRaceHudPositions 59->54), no exact lost.
+**Race HUD drafts worked up (goal 4).** UpdateRaceHud 24->43: retail's update
+slot takes the elapsed time as a float (the dispatch entry is cast to the
+slot type; the old union reinterpretation of a word cost a spill), reads the
+session/race manager globals where used, and leaves every "handled" path
+through one `result = 1; return result;` exit (state 5 and unknown states
+return the 0 result). UpdateRaceHudArrow 16->24: the target choice is a
+`switch` on the session mode (retail tests 3 and 7, default = checkpoint),
+and the view transform is fetched again per use. The remaining differences
+in both are register allocation and retail keeping `result` in memory.
+The nemesis reach/grow/hold/fade times (0x00533830..0x0053383c) are named
+data; the hold time is also read by CarAIObject::UseWeaponKind1 (`6 - 1`),
+so it is declared in weaponsmanager.h (UseWeaponKind1 71->67 from diff
+alignment around the inlined random; its constant operand now matches).
+
+**Lead for later: elapsed-time unions.** Six other update slots
+(UpdateControllerStartupScene, the secondary car/character selection updates,
+three in secondarymanagerlifecycle.cpp) take a `LegoU32` and reinterpret it
+as a float through a union; giving them a `LegoFloat` parameter (casting the
+table entry) is likely to help as it did for UpdateRaceHud.
+
+Not done this pass: the Weapon base helpers (StopWeapon, InitializeWeapon,
+UpdateWeapon: their address is in dispatch tables; Wake/SleepWeaponCollision,
+ConstructWeapon: weaponbloodhound.cpp has its own copies of the weaponhelpers.h
+inlines, so it cannot include the header that declares LegoWeapon).
+
+Results: 1814 implemented, **1777 exact** (base 1691), 37 near; about 145
+drafts up, ten down by 1-5 points (register allocation after callee
+conversion or diff alignment, e.g. ReadRaceHudPositions 59->54), no exact
+lost. Datacmp 35 issues, as on the base.
  (apply them to other drafts)
 
 - **Render-state cache inlined.** Most retail callers test
