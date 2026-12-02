@@ -28,12 +28,12 @@ void __fastcall LoadControllerBackgroundTextures(ControllerEventRecordTable* p_r
 }
 
 // FUNCTION: LEGORACERS2 0x00436f20
-void __fastcall ReleaseControllerBackgroundTextures(ControllerEventRecordTable* p_records, void*)
+void ControllerEventRecordTable::ReleaseBackgroundTextures()
 {
-	if ((p_records->m_flags & 0x40) != 0) {
-		p_records->m_flags &= ~0x40u;
+	if ((m_flags & 0x40) != 0) {
+		m_flags &= ~0x40u;
 		for (LegoS32 index = 0; index < 16; ++index) {
-			g_displayRenderer->ReleaseTextureResourceReference(p_records->m_records[233 + index].m_index, 1);
+			g_displayRenderer->ReleaseTextureResourceReference(m_records[233 + index].m_index, 1);
 		}
 	}
 }

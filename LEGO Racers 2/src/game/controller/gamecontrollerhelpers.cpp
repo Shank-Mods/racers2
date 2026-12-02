@@ -288,7 +288,7 @@ void __fastcall PrepareFoyerControllerScene(GameController* p_controller, void*)
 	AudioService* audio = GetAudioService(TRUE);
 	audio->m_vtable->m_unk0x38(audio, NULL);
 	MemoryHeap* heap = GetMemoryHeap();
-	WalkHeapAddressRange(heap, NULL);
+	heap->WalkAddressRange();
 }
 
 // STUB: LEGORACERS2 0x00409950
@@ -436,7 +436,7 @@ void __fastcall PrepareSelectedGameModeScene(GameController* p_controller, void*
 	AudioService* audio = GetAudioService(TRUE);
 	audio->m_vtable->m_unk0x38(audio, NULL);
 	MemoryHeap* heap = GetMemoryHeap();
-	WalkHeapAddressRange(heap, NULL);
+	heap->WalkAddressRange();
 }
 
 struct TextBoxManagerResetView {

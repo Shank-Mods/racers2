@@ -25,7 +25,6 @@ void __fastcall InitializeMenuChoiceSelectorFromMode(
 );
 LegoFloat __fastcall GetMenuManagerFloatValue(MenuManager* p_manager, void* p_unusedEdx, LegoU32 p_id);
 LegoFloat __fastcall GetMenuManagerFloatOption(MenuManager* p_manager, void* p_unusedEdx, LegoU32 p_id);
-LegoU32 __fastcall GetMenuManagerWordOption(MenuManager* p_manager, void* p_unusedEdx, LegoU32 p_id);
 LegoU32 __fastcall GetMenuManagerInitialValue(MenuManager* p_manager, void* p_unusedEdx, LegoU32 p_id);
 LegoU32 __fastcall GetMenuManagerWordAtEight(MenuManager* p_manager, void* p_unusedEdx, LegoU32 p_id);
 LegoU32 __fastcall GetMenuManagerWordAtNine(MenuManager* p_manager, void* p_unusedEdx, LegoU32 p_id);

@@ -17,8 +17,13 @@ DECOMP_SIZE_ASSERT(MenuManagerDispatchView, 0x54);
 DECOMP_STATIC_ASSERT(offsetof(MenuManagerDispatchView, m_getAllocationSize) == 0x50);
 
 struct MenuManager : GameObject {
- 	void ReleaseResources(LegoU32);
- 	void LoadResources(LegoU32);
+	void ClearDisplay(LegoU32);
+	LegoU32 GetWordOption(LegoU32 p_id);
+	void SetInputEnabled(LegoU32);
+	MenuWidgetBase* GetInactiveWidget(LegoU32);
+	LegoBool32 IsOptionEnabled(LegoS32);
+	void ReleaseResources(LegoU32);
+	void LoadResources(LegoU32);
 	undefined m_unk0x58[0x140];
 	LegoU32 m_unk0x198;
 	LegoU32 m_unk0x19c;

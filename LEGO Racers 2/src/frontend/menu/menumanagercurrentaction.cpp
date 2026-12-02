@@ -344,7 +344,7 @@ void __fastcall UpdateMenuManagerCurrentAction(MenuManager* p_manager, void*)
 		break;
 	}
 	case 0x0c:
-		settings->m_unk0xa4 = GetMenuManagerWordOption(p_manager, NULL, 0);
+		settings->m_unk0xa4 = p_manager->GetWordOption(0);
 		return;
 	case 0x0d:
 	case 0x27:
@@ -365,7 +365,7 @@ void __fastcall UpdateMenuManagerCurrentAction(MenuManager* p_manager, void*)
 	}
 	case 0x12: {
 		LegoU32 side = ~p_manager->m_unk0x218 & 1;
-		LegoU32 value = GetMenuManagerWordOption(p_manager, NULL, 0);
+		LegoU32 value = p_manager->GetWordOption(0);
 		*(LegoU32*) ((LegoU8*) settings + 0xa8 + side * 4) = value;
 		return;
 	}
@@ -428,9 +428,9 @@ LegoFloat __fastcall GetMenuManagerFloatOption(MenuManager* p_manager, void*, Le
 }
 
 // STUB: LEGORACERS2 0x004237e0
-LegoU32 __fastcall GetMenuManagerWordOption(MenuManager* p_manager, void*, LegoU32 p_id)
+LegoU32 MenuManager::GetWordOption(LegoU32 p_id)
 {
-	return MenuManagerGetWordAtSeven(p_manager, NULL, p_id);
+	return MenuManagerGetWordAtSeven(this, NULL, p_id);
 }
 
 // STUB: LEGORACERS2 0x00423810

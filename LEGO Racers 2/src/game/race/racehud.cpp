@@ -343,34 +343,34 @@ void __fastcall CalculateRaceHudMapParameters(RaceHudManager* p_manager, void*)
 
 // World position to an offset from the map sprite's centre, clamped to it.
 // STUB: LEGORACERS2 0x0042d5f0
-void __fastcall MapRaceHudPosition(RaceHudManager* p_manager, void*, const Vector3* p_position, LegoFloat* p_result)
+void RaceHudManager::MapPosition(const Vector3* p_position, LegoFloat* p_result)
 {
-	LegoFloat x = p_position->m_x - p_manager->m_mapOrigin[0];
-	LegoFloat z = p_position->m_z - p_manager->m_mapOrigin[1];
-	p_result[0] = x * p_manager->m_mapAxis[0] + z * p_manager->m_mapAxis[1];
-	p_result[1] = z * p_manager->m_mapAxis[0] - x * p_manager->m_mapAxis[1];
-	p_result[0] = p_manager->m_mapScale[0] * p_result[0];
-	p_result[1] = p_manager->m_mapScale[1] * p_result[1];
+	LegoFloat x = p_position->m_x - m_mapOrigin[0];
+	LegoFloat z = p_position->m_z - m_mapOrigin[1];
+	p_result[0] = x * m_mapAxis[0] + z * m_mapAxis[1];
+	p_result[1] = z * m_mapAxis[0] - x * m_mapAxis[1];
+	p_result[0] = m_mapScale[0] * p_result[0];
+	p_result[1] = m_mapScale[1] * p_result[1];
 	if (p_result[0] < 0.0f) {
 		p_result[0] = 0.0f;
 	}
-	else if (p_result[0] > p_manager->m_mapSize[0]) {
-		p_result[0] = p_manager->m_mapSize[0];
+	else if (p_result[0] > m_mapSize[0]) {
+		p_result[0] = m_mapSize[0];
 	}
 	if (p_result[1] < 0.0f) {
 		p_result[1] = 0.0f;
 	}
-	else if (p_result[1] > p_manager->m_mapSize[1]) {
-		p_result[1] = p_manager->m_mapSize[1];
+	else if (p_result[1] > m_mapSize[1]) {
+		p_result[1] = m_mapSize[1];
 	}
-	p_result[0] = p_result[0] - p_manager->m_mapSize[0] * 0.5f;
-	p_result[1] = p_result[1] - p_manager->m_mapSize[1] * 0.5f;
+	p_result[0] = p_result[0] - m_mapSize[0] * 0.5f;
+	p_result[1] = p_result[1] - m_mapSize[1] * 0.5f;
 }
 
 // Moves the map dots (sprites 18..) to every racer; this HUD's racer is red.
 // In battle the dots use the racers themselves and this racer is blue.
 // STUB: LEGORACERS2 0x0042d6e0
-void __fastcall UpdateRaceHudMapDots(RaceHud* p_hud, void*)
+void RaceHud::UpdateMapDots()
 {
 	GameControllerSession* session = GetGameControllerSession();
 	LegoFloat position[2];
@@ -380,7 +380,7 @@ void __fastcall UpdateRaceHudMapDots(RaceHud* p_hud, void*)
 		CheckPointRacer* record = supervisor->m_racers;
 		for (LegoS32 index = 0; index < session->m_unk0x18; ++index, ++record) {
 			RaceRacer* racer = GetRaceHudSessionRacer(session, index);
-			GlobalOverlaySprite* dot = p_hud->m_sprites[18 + index];
+			GlobalOverlaySprite* dot = m_sprites[18 + index];
 			LegoU32* network = (LegoU32*) racer->m_ghost;
 			if (network != NULL && *(LegoU32*) ((LegoU8*) network + 0x46530) == 2 && network[0] == 0) {
 				dot->SetVisible(0);
@@ -391,12 +391,12 @@ void __fastcall UpdateRaceHudMapDots(RaceHud* p_hud, void*)
 				continue;
 			}
 			Vector3 location = *GetRaceHudObjectPosition(record->m_racer);
-			MapRaceHudPosition(p_hud->m_manager, NULL, &location, position);
-			const LegoFloat* centre = GetRaceHudPosition(p_hud, 0xe);
+			m_manager->MapPosition(&location, position);
+			const LegoFloat* centre = GetRaceHudPosition(this, 0xe);
 			position[0] = position[0] + centre[0];
 			position[1] = position[1] + centre[1];
 			dot->SetPosition(position);
-			color = record == p_hud->m_progress ? 0xff0000ff : 0xffffffff;
+			color = record == m_progress ? 0xff0000ff : 0xffffffff;
 			dot->SetColor(&color);
 		}
 		return;
@@ -407,13 +407,13 @@ void __fastcall UpdateRaceHudMapDots(RaceHud* p_hud, void*)
 		typedef const Vector3*(__fastcall * PositionSlot)(GameObject*, void*);
 		PositionSlot* slots = (PositionSlot*) racer->m_vtable;
 		Vector3 location = *DecompThiscall(&slots[0x54 / 4], racer);
-		MapRaceHudPosition(p_hud->m_manager, NULL, &location, position);
-		const LegoFloat* centre = GetRaceHudPosition(p_hud, 0x3a);
+		m_manager->MapPosition(&location, position);
+		const LegoFloat* centre = GetRaceHudPosition(this, 0x3a);
 		position[0] = position[0] + centre[0];
 		position[1] = position[1] + centre[1];
-		p_hud->m_sprites[18 + racerIndex]->SetPosition(position);
-		color = p_hud->m_racer == (RaceRacer*) racer ? 0xffff0000 : 0xffffffff;
-		p_hud->m_sprites[18 + racerIndex]->SetColor(&color);
+		m_sprites[18 + racerIndex]->SetPosition(position);
+		color = m_racer == (RaceRacer*) racer ? 0xffff0000 : 0xffffffff;
+		m_sprites[18 + racerIndex]->SetColor(&color);
 	}
 }
 
@@ -1006,7 +1006,6 @@ LegoS32 __fastcall UpdateRaceHudLapText(RaceHud*, void*);
 void __fastcall UpdateRaceHudTimes(RaceHud*, void*);
 void __fastcall UpdateRaceHudBonusTime(RaceHud*, void*);
 void __fastcall UpdateRaceHudBestLapMessage(RaceHud*, void*, LegoFloat);
-void __fastcall UpdateRaceHudRecordText(RaceHud*, void*);
 void __fastcall UpdateRaceHudPlace(RaceHud*, void*);
 void __fastcall UpdateRaceHudSpeed(RaceHud*, void*);
 void __fastcall UpdateRaceHudArrow(RaceHud*, void*, LegoFloat);
@@ -1156,7 +1155,7 @@ void __fastcall ShowRaceHudDisplay(RaceHud* p_hud, void*)
 			p_hud->m_texts[index]->SetScale(timeScale);
 		}
 		UpdateRaceHudTimes(p_hud, NULL);
-		UpdateRaceHudRecordText(p_hud, NULL);
+		p_hud->UpdateRecordText();
 
 		LegoFloat lapScale = GetRaceHudPosition(p_hud, 0x20)[0];
 		GlobalOverlayRecord* lapLabel = p_hud->m_texts[6];
@@ -1180,7 +1179,7 @@ void __fastcall ShowRaceHudDisplay(RaceHud* p_hud, void*)
 		p_hud->m_sprites[17]->SetPosition(GetRaceHudPosition(p_hud, 0xe));
 		p_hud->m_sprites[17]->SetSize(manager->m_mapSize);
 		p_hud->m_sprites[17]->SetVisible(1);
-		UpdateRaceHudMapDots(p_hud, NULL);
+		p_hud->UpdateMapDots();
 		for (LegoS32 dot = 0; dot < session->m_unk0x18; ++dot) {
 			p_hud->m_sprites[18 + dot]->SetAlpha(0);
 		}
@@ -1199,7 +1198,7 @@ void __fastcall ShowRaceHudDisplay(RaceHud* p_hud, void*)
 		p_hud->m_sprites[17]->SetPosition(GetRaceHudPosition(p_hud, 0x3a));
 		p_hud->m_sprites[17]->SetSize(manager->m_mapSize);
 		p_hud->m_sprites[17]->SetVisible(1);
-		UpdateRaceHudMapDots(p_hud, NULL);
+		p_hud->UpdateMapDots();
 		for (LegoS32 battleDot = 0; battleDot < session->m_unk0x18; ++battleDot) {
 			p_hud->m_sprites[18 + battleDot]->SetVisible(1);
 			p_hud->m_sprites[18 + battleDot]->SetAlpha(0);
@@ -1330,7 +1329,7 @@ LegoU32 __fastcall UpdateRaceHud(GameObject* p_object, void*, LegoU32 p_elapsed)
 			UpdateRaceHudPlace(hud, NULL);
 			UpdateRaceHudSpeed(hud, NULL);
 			UpdateRaceHudArrow(hud, NULL, delta);
-			UpdateRaceHudMapDots(hud, NULL);
+			hud->UpdateMapDots();
 			UpdateRaceHudPowerBar(hud, NULL, delta);
 			UpdateRaceHudBrickCount(hud, NULL);
 			UpdateRaceHudWeapon(hud, NULL, delta);
@@ -1344,7 +1343,7 @@ LegoU32 __fastcall UpdateRaceHud(GameObject* p_object, void*, LegoU32 p_elapsed)
 				if (session->m_unk0x18 == 2) {
 					UpdateRaceHudArrow(hud, NULL, delta);
 				}
-				UpdateRaceHudMapDots(hud, NULL);
+				hud->UpdateMapDots();
 				UpdateRaceHudSpeed(hud, NULL);
 				UpdateRaceHudPowerBar(hud, NULL, delta);
 				UpdateRaceHudWeapon(hud, NULL, delta);
@@ -1597,37 +1596,37 @@ void __fastcall UpdateRaceHudBestLapMessage(RaceHud* p_hud, void*, LegoFloat p_e
 	p_hud->m_bestLapMessageTime = p_hud->m_bestLapMessageTime - p_elapsed;
 	if (p_hud->m_bestLapMessageTime < 0.0f) {
 		p_hud->m_texts[14]->InitializeTextByIndex(-1, 0, 0.0f);
-		UpdateRaceHudRecordText(p_hud, NULL);
+		p_hud->UpdateRecordText();
 	}
 }
 
 // Mode 5: the track record holder and time (texts 12 and 13).
 // PS2 HUD::SetRecordText.
 // STUB: LEGORACERS2 0x00430d20
-void __fastcall UpdateRaceHudRecordText(RaceHud* p_hud, void*)
+void RaceHud::UpdateRecordText()
 {
 	GameControllerSession* session = GetGameControllerSession();
 	if (session->m_mode != 5) {
 		return;
 	}
 	BitmapFont* font = GetRaceHudFont();
-	GlobalOverlayRecord* holder = p_hud->m_texts[12];
-	GlobalOverlayRecord* record = p_hud->m_texts[13];
+	GlobalOverlayRecord* holder = m_texts[12];
+	GlobalOverlayRecord* record = m_texts[13];
 	holder->SetFont(font);
 	record->SetFont(font);
 	holder->SetList(4);
 	record->SetList(4);
-	const LegoFloat* left = GetRaceHudPosition(p_hud, 0x23);
+	const LegoFloat* left = GetRaceHudPosition(this, 0x23);
 	LegoFloat holderPosition[2];
 	holderPosition[0] = left[0];
 	holderPosition[1] = left[1];
-	const LegoFloat* right = GetRaceHudPosition(p_hud, 0x24);
+	const LegoFloat* right = GetRaceHudPosition(this, 0x24);
 	LegoFloat recordPosition[2];
 	recordPosition[0] = right[0];
 	recordPosition[1] = right[1];
 	holder->SetPosition(holderPosition, 0xffffffff);
 	record->SetPosition(recordPosition, 0xffffffff);
-	LegoFloat scale = GetRaceHudPosition(p_hud, 0x1e)[0];
+	LegoFloat scale = GetRaceHudPosition(this, 0x1e)[0];
 	holder->SetScale(scale);
 	record->SetScale(scale);
 	GameControllerScore score =

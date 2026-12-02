@@ -90,7 +90,6 @@ void __fastcall SetCharacterVisualMode(CharacterVisual* p_visual, void*, LegoU32
 }
 
 static void __fastcall SynchronizeCharacterBody(CharacterVisual*, void*, const Vector3*);
-static void __fastcall SynchronizeCharacterHead(CharacterVisual*, void*);
 
 // Moves the minifigure: while driving (mode 1) the body follows its racer's
 // seat at the new place, otherwise the body is put there directly; the head
@@ -101,11 +100,11 @@ void __fastcall SetCharacterVisualPosition(CharacterVisual* p_visual, void*, con
 	Vector3 position = *p_position;
 	if (p_visual->m_mode == 1) {
 		SynchronizeCharacterBody(p_visual, NULL, &position);
-		SynchronizeCharacterHead(p_visual, NULL);
+		p_visual->SynchronizeHead();
 		return;
 	}
 	SetCharacterPosition(p_visual->m_body, p_position);
-	SynchronizeCharacterHead(p_visual, NULL);
+	p_visual->SynchronizeHead();
 }
 
 // STUB: LEGORACERS2 0x0044f820
@@ -132,16 +131,15 @@ static void __fastcall SynchronizeCharacterBody(CharacterVisual* p_visual, void*
 }
 
 // STUB: LEGORACERS2 0x0044f920
-static void __fastcall SynchronizeCharacterHead(CharacterVisual* p_visual, void*)
+void CharacterVisual::SynchronizeHead()
 {
 	Vector3 position;
 	Quaternion orientation;
-	GetCharacterBodyHeadTransform(p_visual->m_body, NULL, &position, &orientation);
-	SetCharacterPosition(p_visual->m_head, &position);
-	SetCharacterOrientation(p_visual->m_head, &orientation);
+	GetCharacterBodyHeadTransform(m_body, NULL, &position, &orientation);
+	SetCharacterPosition(m_head, &position);
+	SetCharacterOrientation(m_head, &orientation);
 }
 
-static void __fastcall UpdateCharacterLookTarget(CharacterVisual*, void*);
 
 // STUB: LEGORACERS2 0x0044f960
 static void __fastcall EnterCharacterDrivingMode(CharacterVisual* p_visual, void*)
@@ -179,8 +177,8 @@ static void __fastcall EnterCharacterDrivingMode(CharacterVisual* p_visual, void
 void __fastcall UpdateCharacterDrivingAnimation(CharacterVisual* p_visual, void*, LegoFloat p_elapsed)
 {
 	SynchronizeCharacterBody(p_visual, NULL, NULL);
-	SynchronizeCharacterHead(p_visual, NULL);
-	UpdateCharacterLookTarget(p_visual, NULL);
+	p_visual->SynchronizeHead();
+	p_visual->UpdateLookTarget();
 	FoyerAnimationControllerView* animation = CharacterAnimation(p_visual);
 	const LegoU32* input = GetCharacterControllerInput(CharacterField<void*>(p_visual, 0x5c), NULL, 0);
 	LegoFloat steer = (LegoS8) (*input >> 16) * 0.007874015718698502f;
@@ -305,7 +303,7 @@ static void __fastcall EnterCharacterIdleMode(CharacterVisual* p_visual, void*)
 	Vector3 zero;
 	zero.m_x = zero.m_y = zero.m_z = 0.0f;
 	SetCharacterPosition(p_visual->m_body, &zero);
-	SynchronizeCharacterHead(p_visual, NULL);
+	p_visual->SynchronizeHead();
 	CharacterField<LegoU32>(p_visual, 0x148) = 0;
 	CharacterField<const LegoChar*>(p_visual, 0x140) = NULL;
 	CharacterField<LegoU32>(p_visual, 0x144) = 1;
@@ -376,7 +374,7 @@ void __fastcall UpdateCharacterIdleAnimation(CharacterVisual* p_visual, void*, L
 		CharacterField<LegoFloat>(p_visual->m_body, 0x1a4) = 1.0f;
 		CharacterField<LegoFloat>(p_visual, 0x168) = CharacterRandom() * 1.5f + 0.5f;
 	}
-	SynchronizeCharacterHead(p_visual, NULL);
+	p_visual->SynchronizeHead();
 }
 
 // STUB: LEGORACERS2 0x00450300
@@ -421,7 +419,7 @@ static void __fastcall EnterCharacterSelectionMode(CharacterVisual* p_visual, vo
 	Vector3 zero;
 	zero.m_x = zero.m_y = zero.m_z = 0.0f;
 	SetCharacterPosition(p_visual->m_body, &zero);
-	SynchronizeCharacterHead(p_visual, NULL);
+	p_visual->SynchronizeHead();
 	DetachCollisionProxy(((GameAnimatedObject*) p_visual->m_body)->m_transform.m_collisionProxy);
 }
 
@@ -437,7 +435,7 @@ void __fastcall UpdateCharacterSelectionAnimation(CharacterVisual* p_visual, voi
 	position.m_y += 0.16f;
 	position.m_z -= 0.1f;
 	SetCharacterPosition(p_visual->m_body, &position);
-	SynchronizeCharacterHead(p_visual, NULL);
+	p_visual->SynchronizeHead();
 }
 
 // STUB: LEGORACERS2 0x00450500
@@ -617,14 +615,14 @@ void __fastcall UpdateCharacterRunningAnimation(CharacterVisual* p_visual, void*
 			UpdateCharacterFootstepAudio(p_visual->m_body, NULL, 1);
 		}
 	}
-	SynchronizeCharacterHead(p_visual, NULL);
-	UpdateCharacterLookTarget(p_visual, NULL);
+	p_visual->SynchronizeHead();
+	p_visual->UpdateLookTarget();
 }
 
 // STUB: LEGORACERS2 0x00450d10
 void __fastcall UpdateCharacterHiddenAnimation(CharacterVisual* p_visual, void*, LegoFloat)
 {
-	SynchronizeCharacterHead(p_visual, NULL);
+	p_visual->SynchronizeHead();
 	if (g_gameController.m_state == 6 && g_gameControllerSession->m_selectedMode == 0 &&
 		CharacterField<void*>(p_visual, 0x5c) == NULL) {
 		LegoU32 state = CharacterField<LegoU32>(g_gameController.m_bonusGameManager, 0xf8);
@@ -635,9 +633,9 @@ void __fastcall UpdateCharacterHiddenAnimation(CharacterVisual* p_visual, void*,
 }
 
 // STUB: LEGORACERS2 0x00450d60
-static void __fastcall UpdateCharacterLookTarget(CharacterVisual* p_visual, void*)
+void CharacterVisual::UpdateLookTarget()
 {
-	GameAnimatedObject* body = (GameAnimatedObject*) p_visual->m_body;
+	GameAnimatedObject* body = (GameAnimatedObject*) m_body;
 	body->SetAnimationTransformEnabled(0);
 	Vector3 position;
 	if (g_gameController.m_state == 3) {
@@ -649,7 +647,7 @@ static void __fastcall UpdateCharacterLookTarget(CharacterVisual* p_visual, void
 		body->SetAnimationTransformEnabled(1);
 	}
 	else if (g_gameController.m_state == 4) {
-		void* action = CharacterField<void*>(CharacterField<void*>(p_visual, 0x5c), 0x120);
+		void* action = CharacterField<void*>(CharacterField<void*>(this, 0x5c), 0x120);
 		if (action == NULL) {
 			return;
 		}

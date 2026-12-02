@@ -39,6 +39,8 @@ GameObject* __fastcall DestroyCharacterVisualHead(GameObject*, void*, LegoU32);
 GameObject* __fastcall DestroyCharacterVisualHeadLifecycle(PhysicalLifecycleState*, void*, LegoU32);
 
 struct CharacterVisual {
+	void UpdateLookTarget();
+	void SynchronizeHead();
 	CharacterVisual(GameObjectTemplate* p_template);
 	~CharacterVisual();
 

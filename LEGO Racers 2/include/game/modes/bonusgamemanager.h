@@ -109,6 +109,10 @@ DECOMP_SIZE_ASSERT(ArcticBonusGame, 0x168);
 // own drop-off ("target%i") and event lists "pickup%i" / "dropoff%i".
 class SandyBonusGame : public BonusGameManager {
 public:
+	void FinishDelivery();
+	void PlacePassengerAtTarget();
+	void PlayPassengerRide();
+	void SeatPassenger();
 	// m_taxiState values.
 	enum {
 		e_taxiEmpty = 0,

@@ -1365,7 +1365,7 @@ LegoBool32 CarAIObject::CollectTarget()
 	LegoBool32 result = FALSE;
 	Vector3 targetPosition = *GetBodyPosition(m_target);
 	FindAIRoutePosition(m_supervisor, NULL, &section, &record, &targetPosition);
-	if (IsAIRoutePositionAhead(m_supervisor, NULL, m_section, m_unk0x6c, section, record, m_forward, TRUE) == 0) {
+	if (m_supervisor->IsRoutePositionAhead(m_section, m_unk0x6c, section, record, m_forward, TRUE) == 0) {
 		return result;
 	}
 
@@ -1596,7 +1596,7 @@ void CarAIObject::CheckDirection(LegoFloat p_elapsed)
 	Vector3 gatePosition = *GetBodyPosition(GetObjectBody(gate));
 	FindAIRoutePosition(m_supervisor, NULL, &section, &record, &gatePosition);
 	LegoBool32 ahead =
-		IsAIRoutePositionAhead(m_supervisor, NULL, m_section, m_unk0x6c, section, record, m_forward, FALSE);
+		m_supervisor->IsRoutePositionAhead(m_section, m_unk0x6c, section, record, m_forward, FALSE);
 	if ((m_forward != 0 && ahead == 0) || (m_forward == 0 && ahead != 0)) {
 		m_wrongWayTime += p_elapsed;
 	}

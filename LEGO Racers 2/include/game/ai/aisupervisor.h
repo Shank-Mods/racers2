@@ -67,6 +67,8 @@ struct AISupervisorTemplate {
 };
 
 struct AISupervisor : GameObject {
+	LegoS32 FindSectionDepthForward(AISection* p_from, AISection* p_to, LegoS32 p_depth);
+	LegoBool32 IsRoutePositionAhead(AISection* p_from, LegoS32 p_fromRecord, AISection* p_to, LegoS32 p_toRecord, LegoU32 p_unused, LegoBool32 p_unconnected);
 	AISupervisor(AISupervisorTemplate* p_template);
 
 	LegoS32 m_sectionCount;      // 0x58, template +0x40
@@ -170,17 +172,8 @@ void __fastcall FindAIRoutePosition(
 	LegoS32* p_record,
 	const Vector3* p_position
 ); // 4b6930
-LegoBool32 __fastcall IsAIRoutePositionAhead(
-	AISupervisor* p_supervisor,
-	void*,
-	AISection* p_from,
-	LegoS32 p_fromRecord,
-	AISection* p_to,
-	LegoS32 p_toRecord,
-	LegoU32 p_unused,
-	LegoBool32 p_unconnected
-); // 4b6a60
-LegoS32 __fastcall FindAISectionDepthForward(AISupervisor* p_supervisor, void*, AISection* p_from, AISection* p_to, LegoS32 p_depth);  // 4b6b30
+ // 4b6a60
+  // 4b6b30
 LegoS32 __fastcall FindAISectionDepthBackward(AISupervisor* p_supervisor, void*, AISection* p_from, AISection* p_to, LegoS32 p_depth); // 4b6bc0
 
 // AI object base helpers (retail thiscall on the AI object).

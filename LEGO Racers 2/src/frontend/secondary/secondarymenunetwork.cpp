@@ -2,7 +2,6 @@
 #include "frontend/secondary/secondarymenuinteraction.h"
 #include "game/controller/gamecontroller.h"
 
-LegoBool32 __fastcall IsMenuOptionEnabled(MenuManager*, void*, LegoS32);
 void __fastcall HighlightMenuOption(MenuManager*, void*, LegoS32, LegoU32);
 
 // GLOBAL: LEGORACERS2 0x00561700
@@ -85,7 +84,7 @@ void __fastcall RefreshMenuNetworkList(MenuManager* p_menu, void*)
 	}
 	if (selected == -1) {
 		for (LegoS32 j = 0; j < 6; ++j) {
-			if (IsMenuOptionEnabled(p_menu, NULL, j)) {
+			if (p_menu->IsOptionEnabled(j)) {
 				selected = j;
 				break;
 			}

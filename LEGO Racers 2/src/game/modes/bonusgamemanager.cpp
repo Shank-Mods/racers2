@@ -330,7 +330,7 @@ void __fastcall CollectArcticBalloon(BonusGameManager* p_manager, void*, GameObj
 			arctic->m_floatTimer = 0;
 			arctic->m_floatStep = 0;
 		}
-		SetBonusPickupState(pickup, NULL, 2, NULL, NULL);
+		pickup->SetState(2, NULL, NULL);
 		PlayBonusSound(arctic->m_scoreSound);
 	}
 }
@@ -778,7 +778,7 @@ void __fastcall DeliverBonusPickup(BonusGameManager* p_manager, void*)
 			start.m_y = start.m_y + 2.0f;
 			Vector3 end = p_manager->m_targetPosition;
 			end.m_y = end.m_y + 6.0f;
-			SetBonusPickupState(pickup, NULL, BonusPickup::e_stateCollected, &start, &end);
+			pickup->SetState(BonusPickup::e_stateCollected, &start, &end);
 			p_manager->m_carried--;
 			p_manager->m_delivered++;
 			return;
@@ -829,7 +829,7 @@ void __fastcall DropCarriedBonusPickups(BonusGameManager* p_manager, void*)
 		state->m_linearMomentum = velocity;
 		state->m_linearVelocity = velocity;
 		p_manager->m_carried--;
-		SetBonusPickupState(pickup, NULL, BonusPickup::e_stateReturning, NULL, NULL);
+		pickup->SetState(BonusPickup::e_stateReturning, NULL, NULL);
 	}
 }
 
@@ -1161,7 +1161,7 @@ void __fastcall FindBonusPickups(BonusGameManager* p_manager, void*)
 			break;
 		}
 		p_manager->m_pickups[p_manager->m_pickupCount] = pickup;
-		SetBonusPickupState((BonusPickup*) pickup, NULL, BonusPickup::e_stateShown, NULL, NULL);
+		((BonusPickup*) pickup)->SetState(BonusPickup::e_stateShown, NULL, NULL);
 	}
 	GameObject* target = FindGameObjectByName(CharBuffer24("target").m_data, 1, NULL);
 	p_manager->m_targetPosition = *GetObjectPosition(target);
@@ -1296,7 +1296,7 @@ void __fastcall CollectBonusPickup(BonusGameManager* p_manager, void*, GameObjec
 	if (p_manager->m_carried < p_manager->m_capacity && pickup->m_state == BonusPickup::e_stateShown &&
 		IsBonusPickupReturning(pickup, NULL) == FALSE) {
 		p_manager->m_carried++;
-		SetBonusPickupState(pickup, NULL, 2, NULL, NULL);
+		pickup->SetState(2, NULL, NULL);
 		PlayBonusSound(p_manager->m_scoreSound);
 	}
 }
@@ -1373,11 +1373,7 @@ void __fastcall UpdateSandyTaxiEmpty(SandyBonusGame*, void*, LegoFloat);
 void __fastcall UpdateSandyTaxiCarrying(SandyBonusGame*, void*, LegoFloat);
 void __fastcall UpdateSandyPickupScene(SandyBonusGame*, void*, LegoFloat);
 void __fastcall UpdateSandyDropOffScene(SandyBonusGame*, void*, LegoFloat);
-void __fastcall SeatSandyPassenger(SandyBonusGame*, void*);
-void __fastcall PlaySandyPassengerRide(SandyBonusGame*, void*);
 void __fastcall StandSandyPassengerUp(SandyBonusGame*, void*);
-void __fastcall PlaceSandyPassengerAtTarget(SandyBonusGame*, void*);
-void __fastcall FinishSandyDelivery(SandyBonusGame*, void*);
 void __fastcall EjectSandyPassenger(SandyBonusGame*, void*);
 
 // Slot +0x7c (Sandy): the target marker blinks twice a second; the clock
@@ -1477,7 +1473,7 @@ void __fastcall UpdateSandyTaxiEmpty(SandyBonusGame* p_sandy, void*, LegoFloat p
 // STUB: LEGORACERS2 0x00498a70
 void __fastcall UpdateSandyTaxiCarrying(SandyBonusGame* p_sandy, void*, LegoFloat)
 {
-	SeatSandyPassenger(p_sandy, NULL);
+	p_sandy->SeatPassenger();
 	Vector3 target = *GetObjectPosition(p_sandy->m_targets[p_sandy->m_passenger]);
 	if (BonusDistanceSquared(&target, GetRacerPosition(p_sandy->m_racer)) < 250.0f) {
 		p_sandy->m_taxiState = SandyBonusGame::e_taxiDropOffScene;
@@ -1511,14 +1507,14 @@ void __fastcall UpdateSandyPickupScene(SandyBonusGame* p_sandy, void*, LegoFloat
 					7.5f,
 					0
 				);
-				PlaySandyPassengerRide(p_sandy, NULL);
+				p_sandy->PlayPassengerRide();
 				FreezeRacer(p_sandy->m_racer, 1);
 				p_sandy->m_sceneStep = 1;
 				return;
 			}
 			p_sandy->m_unk0x1a0 = 0;
 			FreezeRacer(p_sandy->m_racer, 0);
-			PlaySandyPassengerRide(p_sandy, NULL);
+			p_sandy->PlayPassengerRide();
 		}
 		break;
 	case 1: {
@@ -1529,7 +1525,7 @@ void __fastcall UpdateSandyPickupScene(SandyBonusGame* p_sandy, void*, LegoFloat
 			FadeBonusScreen(2, 0.0f);
 			return;
 		}
-		SeatSandyPassenger(p_sandy, NULL);
+		p_sandy->SeatPassenger();
 		break;
 	}
 	}
@@ -1556,28 +1552,28 @@ void __fastcall UpdateSandyDropOffScene(SandyBonusGame* p_sandy, void*, LegoFloa
 					0
 				);
 				StandSandyPassengerUp(p_sandy, NULL);
-				PlaceSandyPassengerAtTarget(p_sandy, NULL);
+				p_sandy->PlacePassengerAtTarget();
 				FreezeRacer(p_sandy->m_racer, 1);
 				p_sandy->m_sceneStep = 1;
 				return;
 			}
 			FreezeRacer(p_sandy->m_racer, 0);
 			p_sandy->m_taxiState = SandyBonusGame::e_taxiEmpty;
-			FinishSandyDelivery(p_sandy, NULL);
+			p_sandy->FinishDelivery();
 			return;
 		}
-		SeatSandyPassenger(p_sandy, NULL);
+		p_sandy->SeatPassenger();
 		break;
 	case 1: {
 		LegoU32 running = IsFoyerSceneRunning(p_sandy->m_dropOffScene, NULL);
 		if (running == 0) {
 			FreezeRacer(p_sandy->m_racer, running);
 			p_sandy->m_taxiState = SandyBonusGame::e_taxiEmpty;
-			FinishSandyDelivery(p_sandy, NULL);
+			p_sandy->FinishDelivery();
 			FadeBonusScreen(2, 0.0f);
 			return;
 		}
-		PlaceSandyPassengerAtTarget(p_sandy, NULL);
+		p_sandy->PlacePassengerAtTarget();
 		break;
 	}
 	}
@@ -1642,13 +1638,13 @@ void __fastcall UpdateSandyMap(BonusGameManager* p_manager, void*)
 // in the session player record, moved by (1.2, 0.2, -0.1)) facing forward,
 // out of collisions. PS2 SandyBonusGame::PutThePassengerInTheTaxi.
 // STUB: LEGORACERS2 0x00498fe0
-void __fastcall SeatSandyPassenger(SandyBonusGame* p_sandy, void*)
+void SandyBonusGame::SeatPassenger()
 {
-	GameAnimatedObject* passenger = (GameAnimatedObject*) p_sandy->m_pickups[p_sandy->m_passenger];
-	GameObject* car = p_sandy->m_racer->m_car;
+	GameAnimatedObject* passenger = (GameAnimatedObject*) m_pickups[m_passenger];
+	GameObject* car = m_racer->m_car;
 	const Quaternion* orientation = GetObjectOrientation(car);
 	Vector3 seat = *(const Vector3*) ((LegoU8*) g_gameControllerSession + 0x360 +
-									  p_sandy->m_racer->m_controllerIndex * 0x344);
+									  m_racer->m_controllerIndex * 0x344);
 	seat.m_x = seat.m_x + 1.2f;
 	seat.m_y = seat.m_y + 0.2f;
 	seat.m_z = seat.m_z - 0.1f;
@@ -1668,10 +1664,10 @@ void __fastcall SeatSandyPassenger(SandyBonusGame* p_sandy, void*)
 
 // The passenger's riding animation in its three slots.
 // STUB: LEGORACERS2 0x00499100
-void __fastcall PlaySandyPassengerRide(SandyBonusGame* p_sandy, void*)
+void SandyBonusGame::PlayPassengerRide()
 {
 	FoyerAnimationControllerView* animation =
-		((GameAnimatedObject*) p_sandy->m_pickups[p_sandy->m_passenger])->m_animation;
+		((GameAnimatedObject*) m_pickups[m_passenger])->m_animation;
 	StartFoyerAnimation(animation, NULL, "DRIVE_CENTRE", 0);
 	StartFoyerAnimation(animation, NULL, "DRIVE_CENTRE", 1);
 	StartFoyerAnimation(animation, NULL, "DRIVE_CENTRE", 2);
@@ -1700,9 +1696,9 @@ void __fastcall StandSandyPassengerUp(SandyBonusGame* p_sandy, void*)
 // The passenger stands at its target: (0.5, -0.2, 1.5) in the target's
 // frame, facing as the target.
 // STUB: LEGORACERS2 0x004991c0
-void __fastcall PlaceSandyPassengerAtTarget(SandyBonusGame* p_sandy, void*)
+void SandyBonusGame::PlacePassengerAtTarget()
 {
-	GameObject* target = p_sandy->m_targets[p_sandy->m_passenger];
+	GameObject* target = m_targets[m_passenger];
 	Vector3 position;
 	position.m_x = 0.5f;
 	position.m_y = -0.2f;
@@ -1714,7 +1710,7 @@ void __fastcall PlaceSandyPassengerAtTarget(SandyBonusGame* p_sandy, void*)
 	position.m_x = position.m_x + targetPosition->m_x;
 	position.m_y = position.m_y + targetPosition->m_y;
 	position.m_z = position.m_z + targetPosition->m_z;
-	GameAnimatedObject* passenger = (GameAnimatedObject*) p_sandy->m_pickups[p_sandy->m_passenger];
+	GameAnimatedObject* passenger = (GameAnimatedObject*) m_pickups[m_passenger];
 	SetObjectPosition(passenger, &position);
 	SetObjectOrientation(passenger, GetObjectOrientation(target));
 	passenger->UpdateFacing((const LegoFloat*) GetObjectOrientation(target));
@@ -1723,16 +1719,16 @@ void __fastcall PlaceSandyPassengerAtTarget(SandyBonusGame* p_sandy, void*)
 // The delivered passenger is moved to the origin (out of the way); the
 // delivery counts.
 // STUB: LEGORACERS2 0x00499280
-void __fastcall FinishSandyDelivery(SandyBonusGame* p_sandy, void*)
+void SandyBonusGame::FinishDelivery()
 {
 	Vector3 origin;
 	origin.m_x = 0;
 	origin.m_y = 0;
 	origin.m_z = 0;
-	SetObjectPosition(p_sandy->m_pickups[p_sandy->m_passenger], &origin);
-	p_sandy->m_passenger = -1;
-	p_sandy->m_carried = 0;
-	p_sandy->m_delivered++;
+	SetObjectPosition(m_pickups[m_passenger], &origin);
+	m_passenger = -1;
+	m_carried = 0;
+	m_delivered++;
 }
 
 // The passenger is thrown out of the taxi: back in collisions, placed two

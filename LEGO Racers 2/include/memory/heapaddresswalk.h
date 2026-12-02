@@ -5,6 +5,5 @@
 
 class MemoryHeap;
 
-void __fastcall WalkHeapAddressRange(MemoryHeap* p_heap, void*);
 
 #endif

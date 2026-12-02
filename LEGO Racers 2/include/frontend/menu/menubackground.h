@@ -36,6 +36,5 @@ DECOMP_STATIC_ASSERT(offsetof(MenuBackground, m_loaded) == 0x38);
 
 extern LegoFloat g_menuBackgroundFadeDuration;
 void __fastcall LoadControllerBackgroundTextures(ControllerEventRecordTable*, void*);
-void __fastcall ReleaseControllerBackgroundTextures(ControllerEventRecordTable*, void*);
 
 #endif

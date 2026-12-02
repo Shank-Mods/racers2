@@ -29,7 +29,6 @@ void __fastcall PopSecondaryMenuActions(MenuManager*, void*, LegoU32, LegoS32);
 void __fastcall ResetSecondaryMenuAction(MenuManager*, void*, LegoU32);
 void __fastcall BeginMenuTransition(GameObject*, void*, LegoU32);
 void __fastcall UpdateMenuManagerCurrentAction(MenuManager*, void*);
-void __fastcall SetMenuManagerInputEnabled(MenuManager*, void*, LegoU32);
 void __stdcall PlayMenuInteractionSound(LegoS32);
 void __fastcall HighlightMenuOption(MenuManager*, void*, LegoS32, LegoU32);
 LegoU32 __fastcall GetMenuManagerInitialValue(MenuManager*, void*, LegoU32);
@@ -438,7 +437,7 @@ LegoBool32 __fastcall ApplyMenuConfirmAction(MenuManager* p_menu, void*)
 			return result;
 		case 2:
 			*(LegoU32*) (networkAddress + 0x2a84) = 1;
-			SetMenuManagerInputEnabled(p_menu, NULL, 0);
+			p_menu->SetInputEnabled(0);
 			return 1;
 		case 5:
 			if (*(LegoS32*) (networkAddress + 0x5c) != 1) {
@@ -529,7 +528,7 @@ LegoBool32 __fastcall ApplyMenuConfirmAction(MenuManager* p_menu, void*)
 			if (0 < value) {
 				if ((*(LegoU8*) (menuAddress + 0x1e0) & 1) == 0) {
 					((MenuTrackSelector*) p_menu->m_widgets[17])->SetActive(1);
-					SetMenuManagerInputEnabled(p_menu, NULL, 0);
+					p_menu->SetInputEnabled(0);
 				}
 				else {
 					value = *(LegoS32*) (*(LegoS32*) (menuAddress + 0x2b0) + 0x4c);
@@ -580,7 +579,7 @@ LegoBool32 __fastcall ApplyMenuConfirmAction(MenuManager* p_menu, void*)
 			if (0 < *(LegoS32*) (sessionAddress + 0x1a6c)) {
 				if ((*(LegoU8*) (menuAddress + 0x1e0) & 1) == 0) {
 					((MenuTrackSelector*) p_menu->m_widgets[17])->SetActive(1);
-					SetMenuManagerInputEnabled(p_menu, NULL, 0);
+					p_menu->SetInputEnabled(0);
 					return 1;
 				}
 				*(LegoU32*) (sessionAddress + 0x1a70) = *(LegoU32*) (*(LegoS32*) (menuAddress + 0x2b0) + 0x4c);

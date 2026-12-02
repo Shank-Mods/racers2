@@ -66,7 +66,6 @@ static LegoU32 __fastcall TakeCarWheelContact(PhysicalLifecycleState* p_state, v
 static LegoU32 __fastcall MarkCarWheelContact(PhysicalLifecycleState* p_state, void*, CollisionContact* p_contact);
 static void __fastcall ForwardCarWheelEvent(GameObject* p_object, void*, LegoU32 p_name, LegoU32 p_value);
 static void __fastcall EmitCarWheelContactDust(PhysicalLifecycleState* p_state, void*, CollisionContact* p_contact);
-void __fastcall UpdateCarWheelSpin(CarWheel* p_wheel, void*, LegoFloat p_length, LegoFloat p_torque);
 static LegoU32 __fastcall MoveCarWheelLifecycle(PhysicalLifecycleState* p_state, void*);
 static LegoU32 __fastcall ApplyCarWheelLifecycleForces(PhysicalLifecycleState* p_state, void*);
 
@@ -160,7 +159,7 @@ LegoU32 __fastcall MoveCarWheel(GameObject* p_object, void*)
 		wheel->m_surfaceFrames--;
 	}
 	if ((car->m_wheelContacts & wheel->m_axisFlags) == 0) {
-		UpdateCarWheelSpin(wheel, NULL, wheel->m_restLength, 0.0f);
+		wheel->UpdateSpin(wheel->m_restLength, 0.0f);
 		wheel->m_groundObject = NULL;
 		wheel->m_slipSpeed = 0.0f;
 		wheel->m_skid.EndSkidMark();
@@ -404,7 +403,7 @@ LegoU32 __fastcall MoveCarWheel(GameObject* p_object, void*)
 			}
 		}
 	}
-	UpdateCarWheelSpin(wheel, NULL, length, torque);
+	wheel->UpdateSpin(length, torque);
 	return 1;
 }
 
@@ -750,64 +749,64 @@ static void __fastcall EmitCarWheelContactDust(PhysicalLifecycleState* p_state, 
 // The car wheel's spin (see UpdateWheelSpin): the drive only turns a wheel
 // that is driving.
 // STUB: LEGORACERS2 0x0044c750
-void __fastcall UpdateCarWheelSpin(CarWheel* p_wheel, void*, LegoFloat p_length, LegoFloat p_torque)
+void CarWheel::UpdateSpin(LegoFloat p_length, LegoFloat p_torque)
 {
 	const LegoFloat pi = 3.14159265f;
 	LegoFloat drive = 0.0f;
-	CarBase* car = (CarBase*) GetWheelParent(p_wheel, NULL);
+	CarBase* car = (CarBase*) GetWheelParent(this, NULL);
 	LegoFloat friction;
 	if (car != NULL) {
-		friction = GetCarBrake(car, NULL, p_wheel->m_brakeScale);
+		friction = GetCarBrake(car, NULL, m_brakeScale);
 	}
 	else {
 		friction = 0.0f;
 	}
-	LegoFloat spin = p_wheel->m_spinSpeed;
+	LegoFloat spin = m_spinSpeed;
 	friction = friction + (LegoFloat) fabs(spin) + 100.0f;
 	if (spin < 0.0f) {
 		friction = -friction;
 	}
 	LegoFloat net = p_torque - friction;
 	if (car != NULL) {
-		drive = -GetCarDrive(car, NULL, p_wheel->m_driveScale, spin);
+		drive = -GetCarDrive(car, NULL, m_driveScale, spin);
 	}
-	if (p_wheel->m_inContact == 1) {
-		p_wheel->m_spinSpeed = g_currentSimulationStep * p_wheel->m_spinResponse * drive + p_wheel->m_spinSpeed;
+	if (m_inContact == 1) {
+		m_spinSpeed = g_currentSimulationStep * m_spinResponse * drive + m_spinSpeed;
 	}
-	LegoFloat next = g_currentSimulationStep * p_wheel->m_spinResponse * net + p_wheel->m_spinSpeed;
-	if (!(p_wheel->m_spinSpeed < 0.001f)) {
+	LegoFloat next = g_currentSimulationStep * m_spinResponse * net + m_spinSpeed;
+	if (!(m_spinSpeed < 0.001f)) {
 		if (next < 0.001f) {
 			next = -0.001f;
 		}
 	}
-	else if (!(p_wheel->m_spinSpeed > -0.001f) && next > -0.001f) {
+	else if (!(m_spinSpeed > -0.001f) && next > -0.001f) {
 		next = 0.001f;
 	}
-	p_wheel->m_spinSpeed = next;
-	LegoFloat turn = next * g_currentSimulationStep + p_wheel->m_spinAngle;
-	p_wheel->m_spinAngle = turn;
+	m_spinSpeed = next;
+	LegoFloat turn = next * g_currentSimulationStep + m_spinAngle;
+	m_spinAngle = turn;
 	if (turn > pi + pi) {
-		p_wheel->m_spinAngle = turn - (pi + pi);
+		m_spinAngle = turn - (pi + pi);
 	}
-	if (p_wheel->m_spinAngle < 0.0f) {
-		p_wheel->m_spinAngle = pi + pi + p_wheel->m_spinAngle;
+	if (m_spinAngle < 0.0f) {
+		m_spinAngle = pi + pi + m_spinAngle;
 	}
-	LegoFloat drawnAngle = p_wheel->m_spinAngle;
-	if ((p_wheel->m_axisFlags & 0x50) != 0) {
-		drawnAngle = pi + pi - p_wheel->m_spinAngle;
+	LegoFloat drawnAngle = m_spinAngle;
+	if ((m_axisFlags & 0x50) != 0) {
+		drawnAngle = pi + pi - m_spinAngle;
 	}
 
-	LegoFloat length = (p_length - p_wheel->m_suspensionLength) * 0.125f + p_wheel->m_suspensionLength;
-	p_wheel->m_suspensionLength = length;
-	LegoFloat drop = -(length - p_wheel->m_radius);
-	Vector3 offset = p_wheel->m_suspensionAxis;
+	LegoFloat length = (p_length - m_suspensionLength) * 0.125f + m_suspensionLength;
+	m_suspensionLength = length;
+	LegoFloat drop = -(length - m_radius);
+	Vector3 offset = m_suspensionAxis;
 	offset.m_x *= drop;
 	offset.m_y *= drop;
 	offset.m_z *= drop;
-	offset.m_x += p_wheel->m_attachedOffset.m_x;
-	offset.m_y += p_wheel->m_attachedOffset.m_y;
-	offset.m_z += p_wheel->m_attachedOffset.m_z;
-	p_wheel->m_physical.m_parentOffset = offset;
+	offset.m_x += m_attachedOffset.m_x;
+	offset.m_y += m_attachedOffset.m_y;
+	offset.m_z += m_attachedOffset.m_z;
+	m_physical.m_parentOffset = offset;
 
 	LegoFloat half = drawnAngle * 0.5f;
 	Quaternion spinRotation;
@@ -816,9 +815,9 @@ void __fastcall UpdateCarWheelSpin(CarWheel* p_wheel, void*, LegoFloat p_length,
 	spinRotation.m_x = (LegoFloat) sin(half);
 	spinRotation.m_w = (LegoFloat) cos(half);
 	Quaternion orientation;
-	GetWheelSteeringRotation(p_wheel, NULL, &orientation, TRUE);
+	GetWheelSteeringRotation(this, NULL, &orientation, TRUE);
 	orientation.MultiplyRight(&spinRotation);
-	p_wheel->m_physical.m_parentOrientation = orientation;
+	m_physical.m_parentOrientation = orientation;
 }
 
 // Retail 0x0044ca10 (lifecycle slot +0x2c; inside the inventory entry at 0x0044c750).

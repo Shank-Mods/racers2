@@ -99,11 +99,11 @@ void MenuCharacterPreviewSelector::ReleasePreviewResources()
 {
 	SecondaryManager* manager = (SecondaryManager*) g_gameController.m_secondaryManager;
 	if (m_cameraLease != -1) {
-		ReleaseMenuPreviewCamera(manager, NULL, &m_camera, m_cameraLease);
+		manager->ReleasePreviewCamera(&m_camera, m_cameraLease);
 		m_cameraLease = -1;
 	}
 	if (m_previewLease != -1) {
-		ReleaseMenuPreviewCharacter(manager, NULL, &m_previewObject, m_previewLease);
+		manager->ReleasePreviewCharacter(&m_previewObject, m_previewLease);
 		m_previewLease = -1;
 	}
 	ReleaseLighting();

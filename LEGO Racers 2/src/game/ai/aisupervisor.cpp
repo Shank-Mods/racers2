@@ -565,9 +565,7 @@ void __fastcall FindAIRoutePosition(
 // by a direct link; otherwise by the shallower of the forward and backward
 // searches (both failing gives !p_unconnected).
 // STUB: LEGORACERS2 0x004b6a60
-LegoBool32 __fastcall IsAIRoutePositionAhead(
-	AISupervisor* p_supervisor,
-	void*,
+LegoBool32 AISupervisor::IsRoutePositionAhead(
 	AISection* p_from,
 	LegoS32 p_fromRecord,
 	AISection* p_to,
@@ -576,7 +574,7 @@ LegoBool32 __fastcall IsAIRoutePositionAhead(
 	LegoBool32 p_unconnected
 )
 {
-	if (p_supervisor->m_sectionCount <= 2) {
+	if (m_sectionCount <= 2) {
 		return TRUE;
 	}
 	if (p_from == p_to) {
@@ -598,8 +596,8 @@ LegoBool32 __fastcall IsAIRoutePositionAhead(
 	if (relation != -1) {
 		return relation == 0;
 	}
-	LegoS32 forward = FindAISectionDepthForward(p_supervisor, NULL, p_from, p_to, 0);
-	LegoS32 backward = FindAISectionDepthBackward(p_supervisor, NULL, p_from, p_to, 0);
+	LegoS32 forward = FindSectionDepthForward(p_from, p_to, 0);
+	LegoS32 backward = FindAISectionDepthBackward(this, NULL, p_from, p_to, 0);
 	if (forward == 9 && backward == forward) {
 		return p_unconnected == FALSE;
 	}
@@ -609,9 +607,7 @@ LegoBool32 __fastcall IsAIRoutePositionAhead(
 // Link depth (from p_depth) at which p_to follows p_from, 9 when not found
 // within five links; -1 for a dead end.
 // STUB: LEGORACERS2 0x004b6b30
-LegoS32 __fastcall FindAISectionDepthForward(
-	AISupervisor* p_supervisor,
-	void*,
+LegoS32 AISupervisor::FindSectionDepthForward(
 	AISection* p_from,
 	AISection* p_to,
 	LegoS32 p_depth
@@ -633,7 +629,7 @@ LegoS32 __fastcall FindAISectionDepthForward(
 	for (link = 0; link < 8; link++) {
 		LegoU32 index = p_from->m_next[link];
 		if (index != 0) {
-			result = FindAISectionDepthForward(p_supervisor, NULL, p_supervisor->m_sections[index - 1], p_to, p_depth + 1);
+			result = FindSectionDepthForward(m_sections[index - 1], p_to, p_depth + 1);
 			if (result != 9) {
 				break;
 			}

@@ -390,9 +390,9 @@ LegoU32 __fastcall FUN_004037e0(void* p_this, void*)
 
 // Moves the brick by p_delta.
 // STUB: LEGORACERS2 0x004037f0
-void __fastcall TranslateCarDisplayBrick(CarDisplayNameObject* p_brick, void*, const Vector3* p_delta)
+void CarDisplayNameObject::TranslateBrick(const Vector3* p_delta)
 {
-	CarDisplayTransformTarget* target = &p_brick->m_transform;
+	CarDisplayTransformTarget* target = &m_transform;
 	Vector3 position = *target->m_dispatch->m_getPosition(target, NULL);
 	position.m_x += p_delta->m_x;
 	position.m_y += p_delta->m_y;
@@ -676,9 +676,9 @@ void __fastcall UpdateCarDisplayBrickDrop(
 }
 
 // FUNCTION: LEGORACERS2 0x00403f90
-void __fastcall StopCarDisplayBrickDrop(CarDisplayNameObject* p_brick, void*)
+void CarDisplayNameObject::StopBrickDrop()
 {
-	p_brick->m_state &= ~0x100;
+	m_state &= ~0x100;
 }
 
 // STUB: LEGORACERS2 0x00403fa0

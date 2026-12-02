@@ -36,7 +36,7 @@ DECOMP_STATIC_ASSERT(offsetof(GameTemplateInstanceExtendedDispatchView, m_prepar
 // Runtime object built from the extended 0x84-byte foyer template.
 class GameTemplateInstance : public GameObject {
 public:
- 	void UpdatePath(SplinePath*, GameObject*, LegoFloat);
+	void UpdatePath(SplinePath*, GameObject*, LegoFloat);
 	GameTemplateInstance(GameObjectTemplate* p_template);
 	~GameTemplateInstance();
 

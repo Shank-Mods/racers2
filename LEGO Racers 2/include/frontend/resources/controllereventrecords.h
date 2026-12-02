@@ -19,10 +19,11 @@ DECOMP_SIZE_ASSERT(ControllerEventRecord, 0x14);
 // The first word is also tested as resource flags by the HUD texture loader.
 // Other consumers of this large record collection remain under investigation.
 struct ControllerEventRecordTable {
- 	void LoadLoadingTextures(LegoS32);
- 	void ReleaseLoadingTextures(LegoS32);
- 	void ReleaseHudTextures();
- 	void LoadHudTextures();
+	void ReleaseBackgroundTextures();
+	void LoadLoadingTextures(LegoS32);
+	void ReleaseLoadingTextures(LegoS32);
+	void ReleaseHudTextures();
+	void LoadHudTextures();
 	LegoU32 m_flags;
 	ControllerEventRecord m_records[280];
 	LegoS32 m_firstIndex;

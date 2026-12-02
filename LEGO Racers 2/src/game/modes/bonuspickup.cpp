@@ -317,7 +317,7 @@ void __fastcall BobBonusPickupModel(BonusPickup* p_pickup, void*, LegoFloat p_el
 		p_pickup->m_returnTime -= p_elapsed;
 		if (p_pickup->m_returnTime < 0.0f) {
 			p_pickup->m_returnTime = 0.0f;
-			SetBonusPickupState(p_pickup, NULL, BonusPickup::e_stateShown, NULL, NULL);
+			p_pickup->SetState(BonusPickup::e_stateShown, NULL, NULL);
 		}
 	}
 	p_pickup->m_timer += p_elapsed;
@@ -342,7 +342,7 @@ void __fastcall FlyBonusPickupModel(BonusPickup* p_pickup, void*, LegoFloat p_el
 {
 	p_pickup->m_timer += p_elapsed;
 	if (p_pickup->m_timer > 1.0f) {
-		SetBonusPickupState(p_pickup, NULL, BonusPickup::e_stateOff, NULL, NULL);
+		p_pickup->SetState(BonusPickup::e_stateOff, NULL, NULL);
 		// Then 80 yellow sparks at the model's position (its lifecycle's
 		// position slot +0x14), through the effects manager's explosions.
 		PhysicalLifecycleState* model = (PhysicalLifecycleState*) ((LegoU8*) p_pickup->m_bonusModel + 0x58);
@@ -424,9 +424,7 @@ LegoU32 __fastcall MoveBonusPickup(GameObject* p_object, void*)
 // only the model, makes the pickup touchable and shows it after 2 s. Flag 2
 // is set while the pickup is out of collisions.
 // STUB: LEGORACERS2 0x00496250
-void __fastcall SetBonusPickupState(
-	BonusPickup* p_pickup,
-	void*,
+void BonusPickup::SetState(
 	LegoS32 p_state,
 	const Vector3* p_flightStart,
 	const Vector3* p_flightEnd
@@ -435,45 +433,45 @@ void __fastcall SetBonusPickupState(
 	switch (p_state) {
 	case BonusPickup::e_stateOff:
 	case 2:
-		HideBonusPickupObject(p_pickup);
-		if ((p_pickup->m_flags & 2) != 2) {
-			p_pickup->m_flags |= 2;
+		HideBonusPickupObject(this);
+		if ((m_flags & 2) != 2) {
+			m_flags |= 2;
 		}
-		DetachCollisionProxy(GetObjectCollisionProxy(p_pickup));
-		HideBonusPickupObject(p_pickup->m_bonusModel);
+		DetachCollisionProxy(GetObjectCollisionProxy(this));
+		HideBonusPickupObject(m_bonusModel);
 		break;
 	case BonusPickup::e_stateShown:
-		ShowBonusPickupObject(p_pickup);
-		if ((p_pickup->m_flags & 2) != 0) {
-			p_pickup->m_flags &= ~2u;
+		ShowBonusPickupObject(this);
+		if ((m_flags & 2) != 0) {
+			m_flags &= ~2u;
 		}
-		AttachCollisionProxy(GetObjectCollisionProxy(p_pickup));
-		ShowBonusPickupObject(p_pickup->m_bonusModel);
+		AttachCollisionProxy(GetObjectCollisionProxy(this));
+		ShowBonusPickupObject(m_bonusModel);
 		break;
 	case BonusPickup::e_stateCollected:
-		p_pickup->m_flightStart = *p_flightStart;
-		p_pickup->m_flightOffset = *p_flightEnd;
-		p_pickup->m_flightOffset.m_x -= p_pickup->m_flightStart.m_x;
-		p_pickup->m_flightOffset.m_y -= p_pickup->m_flightStart.m_y;
-		p_pickup->m_flightOffset.m_z -= p_pickup->m_flightStart.m_z;
-		HideBonusPickupObject(p_pickup);
-		if ((p_pickup->m_flags & 2) != 2) {
-			p_pickup->m_flags |= 2;
+		m_flightStart = *p_flightStart;
+		m_flightOffset = *p_flightEnd;
+		m_flightOffset.m_x -= m_flightStart.m_x;
+		m_flightOffset.m_y -= m_flightStart.m_y;
+		m_flightOffset.m_z -= m_flightStart.m_z;
+		HideBonusPickupObject(this);
+		if ((m_flags & 2) != 2) {
+			m_flags |= 2;
 		}
-		DetachCollisionProxy(GetObjectCollisionProxy(p_pickup));
-		ShowBonusPickupObject(p_pickup->m_bonusModel);
+		DetachCollisionProxy(GetObjectCollisionProxy(this));
+		ShowBonusPickupObject(m_bonusModel);
 		break;
 	case BonusPickup::e_stateReturning:
-		HideBonusPickupObject(p_pickup);
-		if ((p_pickup->m_flags & 2) != 0) {
-			p_pickup->m_flags &= ~2u;
+		HideBonusPickupObject(this);
+		if ((m_flags & 2) != 0) {
+			m_flags &= ~2u;
 		}
-		AttachCollisionProxy(GetObjectCollisionProxy(p_pickup));
-		ShowBonusPickupObject(p_pickup->m_bonusModel);
-		p_pickup->m_returnTime = 2.0f;
+		AttachCollisionProxy(GetObjectCollisionProxy(this));
+		ShowBonusPickupObject(m_bonusModel);
+		m_returnTime = 2.0f;
 		break;
 	}
-	p_pickup->m_state = p_state;
+	m_state = p_state;
 }
 
 // Whether the pickup is still waiting to be shown again (state 4).

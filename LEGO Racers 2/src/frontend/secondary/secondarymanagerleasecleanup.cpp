@@ -4,11 +4,11 @@
 #include "scene/lighting/gamelight.h"
 
 // STUB: LEGORACERS2 0x004291e0
-void __fastcall ReleaseMenuPreviewCharacter(SecondaryManager* p_manager, void*, void** p_output, LegoS32)
+void SecondaryManager::ReleasePreviewCharacter(void** p_output, LegoS32)
 {
-	p_manager->m_unk0x130 = -1;
+	m_unk0x130 = -1;
 	*p_output = NULL;
-	CharacterVisual* character = (CharacterVisual*) p_manager->m_unk0x12c;
+	CharacterVisual* character = (CharacterVisual*) m_unk0x12c;
 	character->PrepareForHiddenPreview();
 	((GameAnimatedObject*) character->m_body)->SetAnimationTransformEnabled(0);
 }

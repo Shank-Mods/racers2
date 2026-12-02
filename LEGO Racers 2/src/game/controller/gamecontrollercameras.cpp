@@ -32,9 +32,7 @@ struct ControllerCameraFlags {
 // stores it in GameController +0xe4[p_index]. The template's four words at
 // +0x34 carry the viewport rectangle here.
 // STUB: LEGORACERS2 0x00408a10
-void __fastcall CreateControllerCamera(
-	GameController* p_controller,
-	void*,
+void GameController::CreateCamera(
 	LegoU32 p_index,
 	const ControllerViewport* p_viewport,
 	LegoS32 p_shadowState,
@@ -68,7 +66,7 @@ void __fastcall CreateControllerCamera(
 	if (owner != NULL) {
 		owner = ConstructSecondaryRenderOwner(owner, NULL, &ownerTemplate);
 	}
-	p_controller->m_cameras[p_index] = owner;
+	m_cameras[p_index] = owner;
 	DecompThiscallVoid(&owner->m_vtable->m_initialize, owner);
 
 	SecondaryRenderOwner* camera = (SecondaryRenderOwner*) owner;
@@ -98,7 +96,7 @@ void __fastcall CreateControllerCameras(GameController* p_controller, void*)
 		full.m_top = 0;
 		full.m_width = g_displayConfiguration->m_width;
 		full.m_height = g_displayConfiguration->m_height;
-		CreateControllerCamera(p_controller, NULL, 0, &full, 0, 1);
+		p_controller->CreateCamera(0, &full, 0, 1);
 		break;
 	}
 	case 1: {
@@ -109,19 +107,19 @@ void __fastcall CreateControllerCameras(GameController* p_controller, void*)
 		top.m_top = 0;
 		top.m_width = width;
 		top.m_height = halfHeight;
-		CreateControllerCamera(p_controller, NULL, 0, &top, 1, 1);
+		p_controller->CreateCamera(0, &top, 1, 1);
 		ControllerViewport bottom;
 		bottom.m_left = 0;
 		bottom.m_top = halfHeight;
 		bottom.m_width = width;
 		bottom.m_height = halfHeight;
-		CreateControllerCamera(p_controller, NULL, 1, &bottom, 2, 1);
+		p_controller->CreateCamera(1, &bottom, 2, 1);
 		ControllerViewport full;
 		full.m_left = 0;
 		full.m_top = 0;
 		full.m_width = g_displayConfiguration->m_width;
 		full.m_height = g_displayConfiguration->m_height;
-		CreateControllerCamera(p_controller, NULL, 2, &full, 0, 0);
+		p_controller->CreateCamera(2, &full, 0, 0);
 		break;
 	}
 	case 2: {
@@ -132,19 +130,19 @@ void __fastcall CreateControllerCameras(GameController* p_controller, void*)
 		left.m_top = 0;
 		left.m_width = halfWidth;
 		left.m_height = height;
-		CreateControllerCamera(p_controller, NULL, 0, &left, 1, 1);
+		p_controller->CreateCamera(0, &left, 1, 1);
 		ControllerViewport right;
 		right.m_left = halfWidth;
 		right.m_top = 0;
 		right.m_width = halfWidth;
 		right.m_height = height;
-		CreateControllerCamera(p_controller, NULL, 1, &right, 2, 1);
+		p_controller->CreateCamera(1, &right, 2, 1);
 		ControllerViewport full;
 		full.m_left = 0;
 		full.m_top = 0;
 		full.m_width = g_displayConfiguration->m_width;
 		full.m_height = g_displayConfiguration->m_height;
-		CreateControllerCamera(p_controller, NULL, 2, &full, 0, 0);
+		p_controller->CreateCamera(2, &full, 0, 0);
 		break;
 	}
 	}

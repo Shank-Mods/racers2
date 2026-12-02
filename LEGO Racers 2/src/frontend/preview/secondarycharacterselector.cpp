@@ -1194,16 +1194,11 @@ static void __fastcall SetUpSecondaryCharacterFigure(SecondaryCharacterSelector*
 	SetCharacterVisualMode(figure, NULL, 3);
 }
 
-// STUB: LEGORACERS2 0x00464a60
+// FUNCTION: LEGORACERS2 0x00464a60
 static void __fastcall ReleaseSecondaryCharacterPreview(SecondaryCharacterSelector* p_selector, void*)
 {
 	if (p_selector->m_characterLease != -1) {
-		ReleaseMenuPreviewCharacter(
-			(SecondaryManager*) g_gameController.m_secondaryManager,
-			NULL,
-			&p_selector->m_previewCharacter,
-			p_selector->m_characterLease
-		);
+		((SecondaryManager*) g_gameController.m_secondaryManager)->ReleasePreviewCharacter(&p_selector->m_previewCharacter, p_selector->m_characterLease);
 		p_selector->m_previewCharacter = NULL;
 		p_selector->m_characterLease = -1;
 	}
@@ -1297,11 +1292,7 @@ struct SecondaryCharacterCameraView {
 // STUB: LEGORACERS2 0x00464c20
 static void __fastcall SetUpSecondaryCharacterCamera(SecondaryCharacterSelector* p_selector, void*)
 {
-	p_selector->m_cameraLease = AcquireMenuPreviewCamera(
-		(SecondaryManager*) g_gameController.m_secondaryManager,
-		NULL,
-		&p_selector->m_previewCamera
-	);
+	p_selector->m_cameraLease = ((SecondaryManager*) g_gameController.m_secondaryManager)->AcquirePreviewCamera(&p_selector->m_previewCamera);
 	LegoFloat width = (LegoFloat) (LegoS32) g_displayConfiguration->m_width;
 	LegoFloat height = (LegoFloat) (LegoS32) g_displayConfiguration->m_height;
 	LegoS32 viewportHeight = RoundCharacterBuilderPixel(height * 0.634f);
@@ -1317,16 +1308,11 @@ static void __fastcall SetUpSecondaryCharacterCamera(SecondaryCharacterSelector*
 	SetGameObjectLookAt(p_selector->m_previewCamera, NULL, &eye, &target, &up);
 }
 
-// STUB: LEGORACERS2 0x00464d30
+// FUNCTION: LEGORACERS2 0x00464d30
 static void __fastcall ReleaseSecondaryCharacterCamera(SecondaryCharacterSelector* p_selector, void*)
 {
 	if (p_selector->m_cameraLease != -1) {
-		ReleaseMenuPreviewCamera(
-			(SecondaryManager*) g_gameController.m_secondaryManager,
-			NULL,
-			&p_selector->m_previewCamera,
-			p_selector->m_cameraLease
-		);
+		((SecondaryManager*) g_gameController.m_secondaryManager)->ReleasePreviewCamera(&p_selector->m_previewCamera, p_selector->m_cameraLease);
 		p_selector->m_previewCamera = NULL;
 		p_selector->m_cameraLease = -1;
 	}
@@ -1511,7 +1497,7 @@ static LegoS32 __fastcall AcceptSecondaryCharacterChoice(
 		}
 		else if (p_choice->m_type == 1) {
 			sound = 2;
-			SelectChildGridCategory(&p_selector->m_grid, NULL, -1);
+			(&p_selector->m_grid)->SelectChildCategory(-1);
 			StartSecondaryCharacterPartSlide(p_selector, NULL, 4, 0.4f);
 			SetSelectionGridDefault(&p_selector->m_grid, NULL, 4, 0, 0);
 			p_selector->m_state = 0;
@@ -1520,7 +1506,7 @@ static LegoS32 __fastcall AcceptSecondaryCharacterChoice(
 	}
 	if (pose != NULL) {
 		StartCharacterIdleAnimation(figure, NULL, pose, speed, 0);
-		SelectChildGridCategory(&p_selector->m_grid, NULL, -1);
+		(&p_selector->m_grid)->SelectChildCategory(-1);
 		StartSecondaryCharacterPartSlide(p_selector, NULL, 4, 0.4f);
 		++p_selector->m_state;
 	}

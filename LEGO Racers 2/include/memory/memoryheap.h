@@ -12,6 +12,7 @@
 
 class MemoryHeap {
 public:
+	void WalkAddressRange();
 	MemoryHeap();
 
 	void* Allocate(LegoU32 p_bytes, const LegoChar* p_diagnosticTag);

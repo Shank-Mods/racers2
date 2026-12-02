@@ -27,8 +27,11 @@ struct SecondaryDisplayMode {
 DECOMP_SIZE_ASSERT(SecondaryDisplayMode, 0x0c);
 
 struct SecondaryManager : GameObject {
- 	void ReleaseAudioResources();
- 	void LoadAudioResources(LegoU32);
+	void ReleasePreviewCharacter(void**, LegoS32);
+	LegoS32 AcquirePreviewCamera(void**);
+	void ReleasePreviewCamera(void**, LegoS32);
+	void ReleaseAudioResources();
+	void LoadAudioResources(LegoU32);
 	LegoU32 m_state; // 0x58
 	LegoU32 m_unk0x5c;
 	LegoS32 m_requestedState; // 0x60
