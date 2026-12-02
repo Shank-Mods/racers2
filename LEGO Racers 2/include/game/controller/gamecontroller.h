@@ -94,6 +94,10 @@ struct GameController : GameObject {
 	void ResetControllerSelection();
 	void PrepareControllerSelection();
 	void InitializeGameControllerDefaults();
+	// Retail members that never read the controller (game/state/gamepreferences.cpp,
+	// io/files/userdatapath.cpp): callers pass the controller in ECX.
+	void ConfigureGameScreenshotDirectory();
+	void BuildUserDataPath(LegoChar* p_path, LegoBool32 p_createDirectories);
 	void UpdateControllerScene();
 	void ReleaseControllerSceneResources(LegoU32 p_mode);
 	void LoadControllerSceneResources(LegoU32 p_mode);

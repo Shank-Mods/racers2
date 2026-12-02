@@ -3320,7 +3320,7 @@ void SecondaryManager::UpdateSpecialMode(LegoFloat p_elapsed)
 		else {
 			PrepareSavedGame();
 			CharBuffer128 path;
-			BuildUserDataPath(path.m_data, FALSE);
+			g_gameController.BuildUserDataPath(path.m_data, FALSE);
 			strcat(path.m_data, "\\");
 			strcat(path.m_data, g_secondarySaveDirectory);
 			CreateDirectory(path.m_data, NULL);
@@ -3434,7 +3434,7 @@ LegoBool32 SecondaryManager::LoadSavedGame()
 	GetFileManager()->SetFlags(1, TRUE);
 	LegoBool32 loaded = FALSE;
 	CharBuffer128 path;
-	BuildUserDataPath(path.m_data, FALSE);
+	g_gameController.BuildUserDataPath(path.m_data, FALSE);
 	strcat(path.m_data, "\\");
 	strcat(path.m_data, g_secondarySaveDirectory);
 	strcat(path.m_data, "\\");
