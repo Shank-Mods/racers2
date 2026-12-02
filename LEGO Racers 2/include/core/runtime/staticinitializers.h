@@ -1083,6 +1083,20 @@
 // Static initializer for g_animationBlendRate
 // FUNCTION: LEGORACERS2 0x0048b510
 // Static initializer for g_animationShortBlendRate
+// FUNCTION: LEGORACERS2 0x0048b720
+// Static initializer for g_slizerSpinRate
+// FUNCTION: LEGORACERS2 0x0048b750
+// Static initializer for g_slizerLaunchOffset
+// FUNCTION: LEGORACERS2 0x0048b780
+// Static initializer for g_slizerSparkColor
+// FUNCTION: LEGORACERS2 0x0048b7a0
+// Static initializer for g_slizerSpeedDrop
+// FUNCTION: LEGORACERS2 0x0048b7d0
+// Static initializer for g_slizerSlowdownTime
+// FUNCTION: LEGORACERS2 0x0048b800
+// Static initializer for g_slizerSlowdownRate
+// FUNCTION: LEGORACERS2 0x0048b830
+// Static initializer for g_slizerLaunchImpulse
 
 // game/weapons/weaponstealth.cpp
 // FUNCTION: LEGORACERS2 0x0048da60

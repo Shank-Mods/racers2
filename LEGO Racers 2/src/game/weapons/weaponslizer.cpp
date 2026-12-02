@@ -5,6 +5,7 @@
 #include "game/weapons/weaponcommon.h"
 #include "game/weapons/weaponcorkscrew.h"
 #include "memory/memoryheap.h"
+#include "render/core/colorbytes.h"
 #include "render/core/renderer.h"
 #include "scene/effects/effectexplosions.h"
 #include "scene/effects/effectsmanager.h"
@@ -88,14 +89,29 @@ LegoU32 __fastcall UpdateWeapon(GameObject*, void*, LegoFloat); // 481470
 void __fastcall FireWeapon(GameObject*, void*, void*);           // 4814b0
 void __fastcall StopWeapon(GameObject*, void*);                  // 481500
 
-// Retail start-up initialisers 0x0048b720..0x0048b830 fill these.
-static const LegoFloat g_slizerSpinRate = 1.0f / 0.6f;               // 0x00576218
-static const LegoFloat g_slizerSlowdownTime = 5.0f * 0.8f;           // 0x0057621c
-static const LegoFloat g_slizerSlowdownRate = 1.0f / (5.0f * 0.8f);  // 0x00576488
-static const LegoFloat g_slizerSpeedDrop = 80.0f - 70.0f;            // 0x00576358
-static const LegoFloat g_slizerLaunchImpulse = 80.0f * 30.0f;        // 0x00576210
-static const LegoU32 g_slizerSparkColor = 0xfff0e020;                // 0x00576220
-static const Vector3 g_slizerLaunchOffset = {0.0f, 1.5f, 0.0f};      // 0x00576360
+// The slizer's tuning (defined at the end of the file, read from memory):
+// one spin takes 0.6 s; it flies at 80, slowing towards 70, for 5 s.
+extern const LegoFloat g_slizerSpinTime;
+extern const LegoFloat g_slizerTopSpeed;
+extern const LegoFloat g_slizerEndSpeed;
+extern const LegoFloat g_slizerFlightTime;
+
+// Values derived at start-up (markers in core/runtime/staticinitializers.h).
+// GLOBAL: LEGORACERS2 0x00576218
+static LegoFloat g_slizerSpinRate = 1.0f / g_slizerSpinTime;
+// GLOBAL: LEGORACERS2 0x00576360
+static Vector3Value g_slizerLaunchOffset(0.0f, 1.5f, 0.0f);
+// GLOBAL: LEGORACERS2 0x00576220
+static LegoU32 g_slizerSparkColor = MakeColorWord(0xf0, 0xe0, 0x20, 0xff);
+// GLOBAL: LEGORACERS2 0x00576358
+static LegoFloat g_slizerSpeedDrop = g_slizerTopSpeed - g_slizerEndSpeed;
+// The speed drops over the first 80% of the flight.
+// GLOBAL: LEGORACERS2 0x0057621c
+static LegoFloat g_slizerSlowdownTime = g_slizerFlightTime * 0.8f;
+// GLOBAL: LEGORACERS2 0x00576488
+static LegoFloat g_slizerSlowdownRate = 1.0f / g_slizerSlowdownTime;
+// GLOBAL: LEGORACERS2 0x00576210
+static LegoFloat g_slizerLaunchImpulse = g_slizerTopSpeed * 30.0f;
 
 static inline WeaponSlizer* AsSlizer(GameObject* p_weapon)
 {
@@ -384,7 +400,7 @@ void __fastcall LaunchWeaponSlizer(GameObject* p_weapon, void*)
 	PlaceDiskSensor(slizer->m_sensor, NULL, &ahead, &slizer->m_up, &slizer->m_body.m_linearVelocity);
 	slizer->m_bounces = 0;
 	slizer->m_flightTime = 0.0f;
-	slizer->m_speed = 80.0f;
+	slizer->m_speed = g_slizerTopSpeed;
 	PlaySlizerSound(slizer->m_fireSound);
 	PlaySlizerSound(slizer->m_flySound);
 }
@@ -464,10 +480,10 @@ LegoU32 __fastcall UpdateWeaponSlizer(GameObject* p_weapon, void*, LegoFloat p_e
 	}
 
 	slizer->m_spinPhase += p_elapsed;
-	if (slizer->m_spinPhase > 0.6f) {
-		slizer->m_spinPhase -= 0.6f;
+	if (slizer->m_spinPhase > g_slizerSpinTime) {
+		slizer->m_spinPhase -= g_slizerSpinTime;
 	}
-	slizer->m_spinAngle = 3.14159274f * g_slizerSpinRate * slizer->m_spinPhase * 2.0f;
+	slizer->m_spinAngle = g_pi * g_slizerSpinRate * slizer->m_spinPhase * 2.0f;
 	Vector3* up = &slizer->m_up;
 	up->m_x += (slizer->m_targetUp.m_x - up->m_x) * p_elapsed * 10.0f;
 	up->m_y += (slizer->m_targetUp.m_y - up->m_y) * p_elapsed * 10.0f;
@@ -503,7 +519,7 @@ LegoU32 __fastcall UpdateWeaponSlizer(GameObject* p_weapon, void*, LegoFloat p_e
 	UpdateWeaponSlizerTrail(p_weapon, NULL, p_elapsed);
 
 	slizer->m_flightTime += p_elapsed;
-	if (slizer->m_flightTime > 5.0f) {
+	if (slizer->m_flightTime > g_slizerFlightTime) {
 		CallWeaponStop(p_weapon);
 	}
 	PhysicalLifecycleState* carBody = ObjectBody(slizer->m_owner->m_mobile);
@@ -516,7 +532,7 @@ LegoU32 __fastcall UpdateWeaponSlizer(GameObject* p_weapon, void*, LegoFloat p_e
 		CallWeaponStop(p_weapon);
 	}
 	LegoFloat slowdown = slizer->m_flightTime < g_slizerSlowdownTime ? slizer->m_flightTime : g_slizerSlowdownTime;
-	slizer->m_speed = 80.0f - g_slizerSpeedDrop * g_slizerSlowdownRate * slowdown;
+	slizer->m_speed = g_slizerTopSpeed - g_slizerSpeedDrop * g_slizerSlowdownRate * slowdown;
 	return 1;
 }
 
@@ -999,3 +1015,15 @@ LegoU32 __fastcall WeaponSlizerLifecycleApplyForces(PhysicalLifecycleState* p_bo
 {
 	return ApplyWeaponSlizerForces(SlizerFromBody(p_body), NULL);
 }
+
+// GLOBAL: LEGORACERS2 0x00533bb0
+extern const LegoFloat g_slizerSpinTime = 0.6f;
+
+// GLOBAL: LEGORACERS2 0x00533bd4
+extern const LegoFloat g_slizerTopSpeed = 80.0f;
+
+// GLOBAL: LEGORACERS2 0x00533bd8
+extern const LegoFloat g_slizerEndSpeed = 70.0f;
+
+// GLOBAL: LEGORACERS2 0x00533bdc
+extern const LegoFloat g_slizerFlightTime = 5.0f;
