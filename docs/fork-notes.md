@@ -153,6 +153,15 @@ own options still apply: `/track T` (track 1-5; Sandy Bay has 4), `/racers N`
 (any count) and `/cars N` (4, 6 or 8). The option finds `/race` followed by
 a space or the end of the line, so retail's `/racers` does not trigger it.
 
+`/bonus W N` (same file, fork scaffolding) starts bonus game N (1 or 2,
+default 1) of world W (numbered as for `/demo`, default 0) about 1 s after
+the main menu appears, as the 1 Player menu's bonus option (option 4, mode 4)
+would: `m_unk0x04` 0 (not Adventure), `m_unk0x00` 0, `m_mode` 4,
+`m_selectedMode` W, `m_track` N, then `ReturnToController(1)` and
+`BeginMenuTransition(1)` as for `/race`. `/bonus` alone is `/bonus 0 1`;
+`/bonus W` keeps game 1. It fires once. Not yet run: see
+`docs/wip/bonus-games.md` for what to expect.
+
 It leaves the session as the menus do for 1 Player > Single Race > world >
 first track (`ApplyMenuConfirmAction` `0x00420d30`; the 1 Player menu's
 options are 0 Adventure, 1 mode 0, 2 mode -1, 3 mode 5, 4 mode 4):
