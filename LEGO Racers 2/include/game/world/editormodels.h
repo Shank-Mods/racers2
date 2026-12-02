@@ -2,6 +2,7 @@
 #define LR2_EDITORMODELS_H
 
 #include "decomp.h"
+#include "memory/memoryheap.h"
 #include "render/buffers/rendererbufferobjects.h"
 #include "render/buffers/sourcevertexlayout.h"
 #include "render/models/modelresource.h"
@@ -39,6 +40,31 @@ struct EditorModelTextureSlot : ModelPrimitiveTextureSlot {
 	void Set(LegoS32 p_value, LegoS16 p_texture, LegoU8 p_coordinateSet, LegoU8 p_flags);
 };
 DECOMP_SIZE_ASSERT(EditorModelTextureSlot, 8);
+
+// Placement new without a matching placement delete: retail registers no
+// exception cleanup around the constructors it runs in freshly allocated
+// heap memory, which <new.h>'s placement form (it has a placement delete)
+// would add under /GX.
+enum EditorModelPlacement {
+	e_editorModelPlacement
+};
+
+#pragma warning(disable : 4291) // no matching operator delete, on purpose
+inline void* operator new(size_t, void* p_storage, EditorModelPlacement)
+{
+	return p_storage;
+}
+
+// Arrays from the game heap, built with the compiler's array constructor
+// helper (0x00401020) as retail does for the model's texture groups.
+enum EditorModelHeap {
+	e_editorModelHeap
+};
+
+inline void* operator new(size_t p_bytes, EditorModelHeap)
+{
+	return AllocateHeapMemory(p_bytes);
+}
 
 // A 32-bit material colour built from its four bytes (retail writes the bytes
 // to a stack word and reads the word back).

@@ -672,8 +672,8 @@ void SplinePath::MakeModel(ModelResource* p_model)
 	LoadSplineArrowMaterial(&g_splineArrowMaterial, &g_splineArrowTexture);
 	p_model->m_signature = 0x314c444d;
 	p_model->m_groupCount = 1;
-	void* groupStorage = AllocateHeapMemory(sizeof(ModelTextureGroup));
-	p_model->m_groups = groupStorage != NULL ? new (groupStorage) ModelTextureGroup() : NULL;
+	p_model->m_groups =
+		new (e_editorModelHeap) ModelTextureGroup[1];
 	p_model->m_groups->m_type = 1;
 	p_model->m_groups->m_primitiveCount = 2;
 	LegoU32* block = (LegoU32*) AllocateHeapMemory(sizeof(LegoU32) + 2 * sizeof(ModelPrimitiveTextureRecord));
@@ -683,7 +683,7 @@ void SplinePath::MakeModel(ModelResource* p_model)
 		records = (ModelPrimitiveTextureRecord*) (block + 1);
 		ModelPrimitiveTextureRecord* record = records;
 		for (LegoS32 count = 2; count != 0; count--) {
-			new (record) ModelPrimitiveTextureRecord();
+			new (record, e_editorModelPlacement) ModelPrimitiveTextureRecord();
 			record++;
 		}
 	}

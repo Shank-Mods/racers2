@@ -280,8 +280,8 @@ void AIQuad::MakeModel()
 	m_model->m_signature = 0x314c444d;
 	ModelResource* model = m_model;
 	model->m_groupCount = 1;
-	void* groupStorage = AllocateHeapMemory(sizeof(ModelTextureGroup));
-	ModelTextureGroup* group = groupStorage != NULL ? new (groupStorage) ModelTextureGroup() : NULL;
+	ModelTextureGroup* group =
+		new (e_editorModelHeap) ModelTextureGroup[1];
 	model->m_groups = group;
 	group->m_type = 1;
 	m_model->m_groups->m_primitiveCount = 1;
@@ -289,7 +289,7 @@ void AIQuad::MakeModel()
 	ModelPrimitiveTextureRecord* packet;
 	if (block != NULL) {
 		*block = 1; // the array cookie ModelTextureGroup::ReleaseStorage reads
-		packet = new (block + 1) ModelPrimitiveTextureRecord();
+		packet = new (block + 1, e_editorModelPlacement) ModelPrimitiveTextureRecord();
 	}
 	else {
 		packet = NULL;
@@ -1235,7 +1235,7 @@ static GameObject* __fastcall ConstructAIQuad(GameObjectFactoryEntry*, void*, Le
 	if (storage == NULL) {
 		return NULL;
 	}
-	return new (storage) AIQuad((AIQuadTemplate*) p_template);
+	return new (storage, e_editorModelPlacement) AIQuad((AIQuadTemplate*) p_template);
 }
 
 // Retail table 0x00535e88.
