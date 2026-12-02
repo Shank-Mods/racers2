@@ -47,6 +47,11 @@ F8 puts the car 10 units short of the arrow's goal (FoyerManager +0xd0,
 valid flag +0xdc), facing it, while the foyer manager is in state 1; every
 2 s a line (manager state, story step = StorySession +0x1de4, car and goal
 positions) goes to `%TEMP%\lr2-foyer.log`. Delete the log before a run.
+F7 (state 1, story 3-6) skips the current Sandy Bay challenge: marks its
+track (step - 2) won and advances the story step, as a won challenge race
+would, and re-points the arrow. Limited: it skips the win scenes, which
+move the next challenger into place (`FIREMANWIN.TXT` moves the policeman),
+so after F7 to step 6 F8 + E at the arrow did nothing (no policeman there).
 
 ## Story steps (from the scripts, `tools/fork/gtc_extract.py`)
 

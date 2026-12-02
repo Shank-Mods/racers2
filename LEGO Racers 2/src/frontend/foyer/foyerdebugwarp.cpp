@@ -7,7 +7,8 @@
 //   is free to roam (manager state 1).
 // - F7 (rising edge, manager state 1) skips the current Sandy Bay challenge:
 //   for story steps 3-6 it marks that challenge's track (step - 2) won, as
-//   StorySession::RecordRaceResult does, and advances the step by one.
+//   StorySession::RecordRaceResult does, advances the step by one and
+//   points the HUD arrow at the next goal.
 // - Every 2 seconds, and on each warp, a line with the car's position, the
 //   goal and the story step goes to %TEMP%\lr2-foyer.log.
 
@@ -29,6 +30,7 @@ static LegoBool32 g_foyerWarpKeyDown = FALSE;
 static LegoBool32 g_foyerSkipKeyDown = FALSE;
 static DWORD g_foyerWarpLastLog = 0;
 
+void __fastcall ResetFoyerInputMode(GameObject* p_object, void*, LegoU32 p_mode);
 void __fastcall SetSecondaryTrackProgress(LegoU32* p_progress, void*, LegoU32 p_world, LegoU32 p_track);
 
 static void AppendFoyerWarpLog(const LegoChar* p_line)
@@ -94,6 +96,7 @@ void ForkFoyerDebugUpdate(FoyerManager* p_manager)
 		sprintf(line, "skip challenge: story %ld -> %ld\n", story, story + 1);
 		AppendFoyerWarpLog(line);
 		story = story + 1;
+		ResetFoyerInputMode((GameObject*) p_manager, NULL, 1); // point the arrow at the next goal
 	}
 	if (pressed && hasGoal && p_manager->m_state == 1) {
 		Vector3 direction;
