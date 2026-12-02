@@ -813,6 +813,26 @@
 // Static initializer for g_secondaryCarHeadingLimit
 // FUNCTION: LEGORACERS2 0x00467490
 // Static initializer for g_secondaryCarBricksLeftPosition
+// FUNCTION: LEGORACERS2 0x00467580
+// Static initializer for g_carTopViewOffset
+// FUNCTION: LEGORACERS2 0x004675b0
+// Static initializer for g_carBuilderLook
+// FUNCTION: LEGORACERS2 0x004675e0
+// Static initializer for g_carDefaultLook
+// FUNCTION: LEGORACERS2 0x00467610
+// Static initializer for g_carTopViewUp
+// FUNCTION: LEGORACERS2 0x00467640
+// Static initializer for g_carTurningOffset
+// FUNCTION: LEGORACERS2 0x00467670
+// Static initializer for g_carTurningTarget
+// FUNCTION: LEGORACERS2 0x004676a0
+// Static initializer for g_carCameraTurnRate
+// FUNCTION: LEGORACERS2 0x004676d0
+// Static initializer for g_carCameraAngle0x5714ac
+// FUNCTION: LEGORACERS2 0x00467700
+// Static initializer for g_carCameraAngle0x5715f4
+// FUNCTION: LEGORACERS2 0x00467730
+// Static initializer for g_carTurningUp
 // FUNCTION: LEGORACERS2 0x00467790
 // Static initializer for g_secondaryCarAmbient
 

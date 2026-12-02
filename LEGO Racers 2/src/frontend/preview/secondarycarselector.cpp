@@ -3238,6 +3238,33 @@ void SecondaryCarSelector::ReleaseSecondaryCarFigure()
 	}
 }
 
+// The two preview cameras: the top view looks down from 34 above with -x as
+// up; the turning view circles at radius 30, 5 up, aiming 2 above the car and
+// turning at a tenth of a turn a second; in the builder both aim at
+// (-0.2, 0, 0.4). Each value is set by its own start-up routine (markers in
+// core/runtime/staticinitializers.h).
+// GLOBAL: LEGORACERS2 0x00571488
+static Vector3Value g_carTopViewOffset(0.0f, 34.0f, 0.0f);
+// GLOBAL: LEGORACERS2 0x005715c0
+static Vector3Value g_carBuilderLook = Vector3Value(-0.2f, 0.0f, 0.4f);
+// GLOBAL: LEGORACERS2 0x00571470
+static Vector3Value g_carDefaultLook(0.0f, 0.0f, 0.0f);
+// GLOBAL: LEGORACERS2 0x005714b8
+static Vector3Value g_carTopViewUp = Vector3Value(-1.0f, 0.0f, 0.0f);
+// GLOBAL: LEGORACERS2 0x005714d8
+static Vector3Value g_carTurningOffset(0.0f, 5.0f, 0.0f);
+// GLOBAL: LEGORACERS2 0x005714c8
+static Vector3Value g_carTurningTarget(0.0f, 2.0f, 0.0f);
+// GLOBAL: LEGORACERS2 0x005715b8
+static LegoFloat g_carCameraTurnRate = g_pi * 0.2f;
+// Two more angles, never read.
+// GLOBAL: LEGORACERS2 0x005714ac
+static LegoFloat g_carCameraAngle0x5714ac = g_pi * 0.1f;
+// GLOBAL: LEGORACERS2 0x005715f4
+static LegoFloat g_carCameraAngle0x5715f4 = g_pi * 4.0f;
+// GLOBAL: LEGORACERS2 0x005715d0
+static Vector3Value g_carTurningUp(0.0f, 1.0f, 0.0f);
+
 // Retail keeps these at 0x5714e8 (three 0x3c-byte records written by the
 // start-up initializer 0x004677c0) and normalizes the directions in place.
 struct SecondaryCarLightSetup {
@@ -3341,7 +3368,7 @@ void SecondaryCarSelector::SetUpSecondaryCarCameras()
 	((SecondaryCarCameraView*) turning)->m_fieldOfView = 15.0f;
 	((GameObjectView*) turning)->UpdateGameObjectRenderGeometry();
 	m_cameraAngle = 0.0f;
-	m_cameraSpeed = 3.14159274f * 0.2f; // retail 0x5715b8
+	m_cameraSpeed = g_carCameraTurnRate;
 	this->UpdateSecondaryCarCameras(0.0f);
 }
 
@@ -3373,13 +3400,11 @@ void SecondaryCarSelector::UpdateSecondaryCarCameras(LegoFloat p_elapsed)
 	Vector3 look;
 	if ((m_flags & 4) != 0) {
 		position = g_characterBuilderPositionOffset;
-		look.m_x = -0.2f; // retail 0x5715c0
-		look.m_y = 0.0f;
-		look.m_z = 0.4f;
+		look = g_carBuilderLook;
 		turningZoom = 1.2f;
 	}
 	else {
-		look.m_x = look.m_y = look.m_z = 0.0f; // retail 0x571470
+		look = g_carDefaultLook;
 		position = g_characterSelectionPositionOffset;
 		// The display's car record: bounds minimum at +0x0c, maximum at +0x18.
 		const LegoU8* record = *(const LegoU8* const*) ((const LegoU8*) m_display + 0x0c);
@@ -3423,29 +3448,23 @@ void SecondaryCarSelector::UpdateSecondaryCarCameras(LegoFloat p_elapsed)
 	}
 	look.m_z += lookAhead;
 
-	// From above (0, 34, 0) with -x as up (retail 0x571488, 0x5714b8).
 	Vector3 eye;
-	eye.m_x = position.m_x + 0.0f * topZoom + look.m_x;
-	eye.m_y = position.m_y + 34.0f * topZoom + look.m_y;
-	eye.m_z = position.m_z + 0.0f * topZoom + look.m_z;
+	eye.m_x = position.m_x + g_carTopViewOffset.m_x * topZoom + look.m_x;
+	eye.m_y = position.m_y + g_carTopViewOffset.m_y * topZoom + look.m_y;
+	eye.m_z = position.m_z + g_carTopViewOffset.m_z * topZoom + look.m_z;
 	Vector3 target;
 	target.m_x = position.m_x + look.m_x;
 	target.m_y = position.m_y + look.m_y;
 	target.m_z = position.m_z + look.m_z;
-	Vector3 up = {-1.0f, 0.0f, 0.0f};
-	SetGameObjectLookAt(m_cameras[0], NULL, &eye, &target, &up);
+	SetGameObjectLookAt(m_cameras[0], NULL, &eye, &target, &g_carTopViewUp);
 
-	// Circling at radius 30, 5 up, looking 2 above the car (0x5714d8, 0x5714c8).
-	eye.m_x = position.m_x + ((LegoFloat) cos(m_cameraAngle) * 30.0f + 0.0f) * turningZoom;
-	eye.m_y = position.m_y + 5.0f * turningZoom;
-	eye.m_z = position.m_z + ((LegoFloat) sin(m_cameraAngle) * 30.0f + 0.0f) * turningZoom;
-	target.m_x = position.m_x + 0.0f;
-	target.m_y = position.m_y + 2.0f;
-	target.m_z = position.m_z + 0.0f;
-	up.m_x = 0.0f;
-	up.m_y = 1.0f;
-	up.m_z = 0.0f;
-	SetGameObjectLookAt(m_cameras[1], NULL, &eye, &target, &up);
+	eye.m_x = position.m_x + ((LegoFloat) cos(m_cameraAngle) * 30.0f + g_carTurningOffset.m_x) * turningZoom;
+	eye.m_y = position.m_y + g_carTurningOffset.m_y * turningZoom;
+	eye.m_z = position.m_z + ((LegoFloat) sin(m_cameraAngle) * 30.0f + g_carTurningOffset.m_z) * turningZoom;
+	target.m_x = position.m_x + g_carTurningTarget.m_x;
+	target.m_y = position.m_y + g_carTurningTarget.m_y;
+	target.m_z = position.m_z + g_carTurningTarget.m_z;
+	SetGameObjectLookAt(m_cameras[1], NULL, &eye, &target, &g_carTurningUp);
 	m_cameraAngle += p_elapsed * m_cameraSpeed;
 }
 
