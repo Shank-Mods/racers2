@@ -48,3 +48,8 @@ Drafted from the retail disassembly; compile-checked only, not run.
   with the old step). `UpdatePlaybackBuffer` now ignores the Unlock result as
   retail does. Checked against `game data\music\menu.1` (stereo 22050 Hz,
   block 1024, 1012 samples per block).
+- Ogg helpers `0x00503580`, `0x005038a0`, `0x00504aa0`, `0x00505010` are
+  libvorbis/libogg internals (`_vds_shared_init`, `ilog2`,
+  `ogg_sync_pageseek`, `_packetout`); added to
+  `reccmp/xiph-library-candidates.csv`, evidence in
+  `docs/work-xiph-decoder.md`. The linked library already provides them.

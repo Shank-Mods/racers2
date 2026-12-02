@@ -3,6 +3,8 @@ target_va,archive_member,object_symbol,body_size,masked_bytes,unmasked_bytes,lon
 0x00503440,block.obj,__vorbis_block_alloc,108,8,100,38,true,6
 0x005034b0,block.obj,__vorbis_block_ripcord,105,12,93,30,true,9
 0x00503520,block.obj,_vorbis_block_clear,81,16,65,22,true,12
+0x00503580,block.obj,__vds_shared_init,800,,,,false,
+0x005038a0,block.obj,_ilog2,25,,,,false,
 0x00503b00,block.obj,_vorbis_synthesis_init,43,4,39,25,true,4
 0x00503b30,block.obj,_vorbis_synthesis_blockin,979,36,943,300,true,29
 0x00503f10,block.obj,_vorbis_synthesis_pcmout,88,0,88,88,true,0
@@ -18,6 +20,8 @@ target_va,archive_member,object_symbol,body_size,masked_bytes,unmasked_bytes,lon
 0x00504850,framing.obj,_ogg_stream_clear,69,12,57,17,true,9
 0x005048a0,framing.obj,__os_checksum,129,8,121,45,true,6
 0x00504a00,framing.obj,_ogg_sync_buffer,122,12,110,43,true,9
+0x00504aa0,framing.obj,_ogg_sync_pageseek,320,,,,false,
+0x00505010,framing.obj,__packetout,304,,,,false,
 0x0050d990,bitwise.obj,_oggpack_writeinit,54,4,50,29,true,2
 0x0050da00,bitwise.obj,_oggpack_readinit,40,0,40,40,true,0
 0x0050da30,bitwise.obj,_oggpack_write,244,8,236,166,true,5

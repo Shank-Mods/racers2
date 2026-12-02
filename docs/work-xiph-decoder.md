@@ -17,3 +17,17 @@ The instruction matcher associates one original address with one rebuilt address
 Four additional wrapper methods measure exactly in both builds: stream destruction, playback-buffer release, waiting for a read request and indexing a read request. The completed-read poller deliberately compares `GetLastError()` with retail `ERROR_IO_PENDING` (997), including that unusual behavior; replacing it with `ERROR_IO_INCOMPLETE` (996) would change the original branch.
 
 `FindCompletedAudioRead` measures 97.96% in both builders after restoring error 997. It is implemented as a reviewed equivalent near match: the only remaining instruction difference is reccmp labeling the array-end comparison through adjacent rebuilt CRC storage. The retail address `0x006e4e20` equals the first request byte-count address `0x006e4820 + 32*0x30`; the rebuilt comparison uses the same 32-entry extent. All API calls, conditionals, error writes, active-slot release and output-index writes otherwise match. This is data-address normalization, with no unresolved control-flow difference.
+
+Four more internals were added to the candidate inventory on 2026-12-02 with
+`relocation_masked_identical=false` (identified by caller and structure, not by
+masked bytes): `0x00503580` `_vds_shared_init` (only caller
+`vorbis_synthesis_init` `0x00503b00`, which retail calls with the same
+arguments), `0x005038a0` `ilog2` (its callee; all 14 instructions identical to
+the rebuild's linked 1.0rc2 `ilog2`), `0x00504aa0` `ogg_sync_pageseek` (the
+"OggS" capture-pattern check; only caller `ogg_sync_pageout` `0x00504be0`, a
+mapped LIBRARY function), and `0x00505010` `_packetout` (callers
+`ogg_stream_packetout` `0x00504ff0` and `ogg_stream_packetpeek` `0x00505140`,
+both mapped LIBRARY wrappers that measure identical). The three larger bodies
+differ from 1.0rc2 in field offsets and a 64-bit packet counter (`adc ecx, 0`
+on `packetno`), which points to a later libogg/libvorbis 1.0 release rather
+than game code. They need no draft: the linked library supplies them.
