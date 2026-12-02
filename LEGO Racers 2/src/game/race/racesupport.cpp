@@ -3,6 +3,7 @@
 #include "audio/service/audioservice.h"
 #include "frontend/foyer/controllerfoyerlifecycle.h"
 #include "frontend/secondary/secondarymanager.h"
+#include "game/race/legoracer.h"
 #include "game/race/racemanager.h"
 #include "game/recording/controllerrecordingservice.h"
 #include "game/session/gamecontrollersession.h"
@@ -32,14 +33,15 @@ void __fastcall IgnoreAIObjectSleeping(void*, void*, LegoU32, LegoU32);         
 // its control word is the first byte), or the menu controls report button 1.
 // PS2 BattleManager::CheckHumanRacersForButtonPress; the race manager calls
 // it with itself in ECX, which is not used.
-// STUB: LEGORACERS2 0x00406810
+// FUNCTION: LEGORACERS2 0x00406810
 LegoU32 __fastcall IsAnyPlayerButtonPressed(void*, void*, LegoU32 p_mask)
 {
 	GameControllerSession* session = g_gameControllerSession;
 	LegoS32 index;
 	for (index = 0; index < (LegoS32) session->m_unk0x18; index++) {
 		if (GetSessionPlayerKind(session, index) == 1) {
-			const LegoU8* input = (const LegoU8*) GetCharacterControllerInput((void*) session->m_unk0x28[index], NULL, 1);
+			const LegoU8* input =
+				(const LegoU8*) ((LegoRacer*) session->m_unk0x28[index])->GetCharacterControllerInput(1);
 			LegoU32 buttons = (input[0] << 8) | input[1];
 			if ((p_mask & buttons) != 0) {
 				return 1;

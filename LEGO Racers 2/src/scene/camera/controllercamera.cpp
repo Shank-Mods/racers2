@@ -4,6 +4,7 @@
 #include "frontend/foyer/controllerfoyertaskmanager.h"
 #include "game/controller/gamecontroller.h"
 #include "game/objects/gameobjectrenderprep.h"
+#include "game/race/legoracer.h"
 #include "game/session/gamecontrollersession.h"
 #include "physics/dynamics/physicallifecycle.h"
 
@@ -228,9 +229,11 @@ LegoU32 __fastcall UpdateControllerFollowCamera(
 	return 1;
 }
 
+// The control data the racer acts on: the player's, for a player (control 1
+// or 3) or when p_forceLive is set, otherwise the AI's.
 // STUB: LEGORACERS2 0x0044a4f0
-const LegoU32* __fastcall GetCharacterControllerInput(void* p_controller, void*, LegoU32 p_forceLive)
+const LegoU32* LegoRacer::GetCharacterControllerInput(LegoU32 p_forceLive)
 {
-	LegoU32 mode = CameraField<LegoU32>(p_controller, 0x68);
-	return &CameraField<LegoU32>(p_controller, p_forceLive != 0 || mode == 1 || mode == 3 ? 0xb0 : 0xc4);
+	LegoU32 mode = m_control;
+	return &CameraField<LegoU32>(this, p_forceLive != 0 || mode == 1 || mode == 3 ? 0xb0 : 0xc4);
 }

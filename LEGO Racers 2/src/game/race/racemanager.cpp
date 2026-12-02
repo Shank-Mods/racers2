@@ -18,6 +18,7 @@
 #include "game/modes/controllerdeferred.h"
 #include "game/objects/gameobjectdispatch.h"
 #include "game/objects/gameobjectrenderprep.h"
+#include "game/race/legoracer.h"
 #include "game/race/racesupport.h"
 #include "game/recording/controllerrecordingservice.h"
 #include "game/runtime/gameframe.h"
@@ -2250,11 +2251,11 @@ LegoU32 __fastcall UpdateStartOfRace(GameObject* p_object, void*, LegoU32 p_fram
 		for (index = 0; index < GetRaceRacerCount(); index++) {
 			RaceRacer* racer = GetRaceRacer(index);
 			if (*GetRacerStartPower(racer) == 0.0f) {
-				if ((*GetCharacterControllerInput(racer, NULL, 0) & 0x100) != 0) {
+				if ((*((LegoRacer*) racer)->GetCharacterControllerInput(0) & 0x100) != 0) {
 					*GetRacerStartPower(racer) = start->m_startLights->GetStartPower();
 				}
 			}
-			else if ((*GetCharacterControllerInput(racer, NULL, 0) & 0x100) == 0) {
+			else if ((*((LegoRacer*) racer)->GetCharacterControllerInput(0) & 0x100) == 0) {
 				*GetRacerStartPower(racer) = 0.0f;
 			}
 		}

@@ -743,7 +743,7 @@ LegoU32 LegoRacer::Update(LegoFloat p_elapsed)
 			m_unk0x110 = 0.0f;
 		}
 	}
-	if (m_control == 1 && (((const LegoU8*) GetCharacterControllerInput(this, NULL, 0))[1] & 0x40) != 0) {
+	if (m_control == 1 && (((const LegoU8*) GetCharacterControllerInput(0))[1] & 0x40) != 0) {
 		m_racerFlags |= 0x100;
 	}
 	else {

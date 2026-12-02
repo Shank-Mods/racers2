@@ -2,6 +2,7 @@
 #include "audio/sources/audiosourcetemplate.h"
 #include "game/controller/gamecontroller.h"
 #include "game/objects/gameeventnames.h"
+#include "game/race/legoracer.h"
 #include "game/weapons/weaponcommon.h"
 #include "game/weapons/weaponcorkscrew.h"
 #include "memory/memoryheap.h"
@@ -406,13 +407,13 @@ void __fastcall LaunchWeaponSlizer(GameObject* p_weapon, void*)
 }
 
 // -pi (fire backwards) while the owner holds button 0x40, else 0.
-// STUB: LEGORACERS2 0x0048bee0
+// FUNCTION: LEGORACERS2 0x0048bee0
 LegoFloat __fastcall GetWeaponSlizerLaunchAngle(GameObject* p_weapon, void*)
 {
 	const RacerControlData* controls =
-		(const RacerControlData*) GetCharacterControllerInput(AsSlizer(p_weapon)->m_owner, NULL, 1);
+		(const RacerControlData*) ((LegoRacer*) (AsSlizer(p_weapon)->m_owner))->GetCharacterControllerInput(1);
 	if (controls->m_buttons[1] & 0x40) {
-		return -3.14159274f;
+		return -g_pi;
 	}
 	return 0.0f;
 }
@@ -469,7 +470,7 @@ LegoU32 __fastcall UpdateWeaponSlizer(GameObject* p_weapon, void*, LegoFloat p_e
 	if (slizer->m_state == 5) {
 		slizer->m_flightTime += p_elapsed;
 		const RacerControlData* controls =
-			(const RacerControlData*) GetCharacterControllerInput(slizer->m_owner, NULL, 0);
+			(const RacerControlData*) ((LegoRacer*) (slizer->m_owner))->GetCharacterControllerInput(0);
 		if ((controls->m_buttons[1] & 8) == 0 || slizer->m_flightTime > 1.0f) {
 			LaunchWeaponSlizer(p_weapon, NULL);
 		}

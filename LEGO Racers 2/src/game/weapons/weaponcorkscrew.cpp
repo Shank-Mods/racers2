@@ -8,6 +8,7 @@
 #include "game/objects/gameobjectfactoryregistry.h"
 #include "game/race/legocar.h"
 #include "game/race/legonormalracer.h"
+#include "game/race/legoracer.h"
 #include "game/weapons/weaponcommon.h"
 #include "game/weapons/weaponcorkscrew.h"
 #include "input/controller/inputcontrollermanager.h"
@@ -453,7 +454,7 @@ LegoU32 __fastcall UpdateWeaponCorkscrew(GameObject* p_object, void*, LegoFloat 
 {
 	WeaponCorkscrew* weapon = (WeaponCorkscrew*) p_object;
 	LegoU32 result = UpdateWeapon(weapon, NULL, p_elapsed);
-	GetCharacterControllerInput(weapon->m_owner, NULL, 0);
+	((LegoRacer*) (weapon->m_owner))->GetCharacterControllerInput(0);
 	InputDeviceRecord* rumble = FindCorkscrewRumbleDevice(weapon->m_owner);
 
 	AudioSourceRecord* fly = weapon->m_sounds[1];
@@ -516,7 +517,7 @@ LegoU32 __fastcall UpdateWeaponCorkscrew(GameObject* p_object, void*, LegoFloat 
 	}
 		// Fall through.
 	case WeaponCorkscrew::e_phaseDrilling: {
-		const LegoU8* controls = (const LegoU8*) GetCharacterControllerInput(weapon->m_owner, NULL, 0);
+		const LegoU8* controls = (const LegoU8*) ((LegoRacer*) (weapon->m_owner))->GetCharacterControllerInput(0);
 		LegoU32 buttons = ((LegoU32) controls[0] << 8) | controls[1];
 
 		// Turn the up vector towards the surface, keep it in the corkscrew's

@@ -39,7 +39,6 @@
 // Other packages.
 
 // Race camera (scene/camera/controllercamera.cpp).
-const LegoU32* __fastcall GetCharacterControllerInput(void* p_controller, void*, LegoU32 p_forceLive);
 LegoU32 __fastcall UpdateControllerFollowCamera(
 	void* p_controller,
 	void*,
@@ -915,7 +914,7 @@ static LegoU32 __fastcall UpdateLegoCar(GameObject* p_object, void*, LegoU32 p_d
 	}
 
 	racer = car->m_racer;
-	const LegoU8* control = (const LegoU8*) GetCharacterControllerInput(racer, NULL, 0);
+	const LegoU8* control = (const LegoU8*) ((LegoRacer*) racer)->GetCharacterControllerInput(0);
 	LegoU8 buttons = control[1];
 	const Vector3* velocity = &car->m_physical.m_linearVelocity;
 	LegoFloat speed = (LegoFloat) sqrt(

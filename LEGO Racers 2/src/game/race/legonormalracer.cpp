@@ -59,7 +59,6 @@ void __fastcall SetFoyerControllerRunMenu(GameObject*);
 void __fastcall ApplyFoyerControllerSceneAction(GameObject*, void*, GameObject* p_old, GameObject* p_new);
 void __fastcall FUN_00447c50(void* p_this, void*, LegoU32 p_value); // stores the lean time
 void __fastcall SetFoyerControllerActive(GameObject*, void*, LegoU32 p_active);
-const LegoU32* __fastcall GetCharacterControllerInput(void* p_controller, void*, LegoU32 p_forceLive);
 void* __fastcall SelectPauseTargetData(GameObject* p_object, void*, LegoU32 p_mode);
 
 void __fastcall InitializeLegoNormalRacer(GameObject*, void*);
@@ -326,7 +325,7 @@ LegoU32 __fastcall UpdateLegoNormalRacer(GameObject* p_object, void*, LegoFloat 
 		if (car->m_health / car->m_maxHealth != 0.0f) {
 			SetFoyerControllerRunMenu(racer);
 		}
-		if ((*GetCharacterControllerInput(racer, NULL, 0) & 0x1000) != 0) {
+		if ((*((LegoRacer*) racer)->GetCharacterControllerInput(0) & 0x1000) != 0) {
 			racer->m_powerRequest = 1.0f;
 		}
 	}
@@ -351,7 +350,7 @@ LegoU32 __fastcall UpdateLegoNormalRacer(GameObject* p_object, void*, LegoFloat 
 			);
 			SetRacerWeaponDelay(racer, NULL);
 		}
-		if ((*GetCharacterControllerInput(racer, NULL, 0) & 0x1000) != 0) {
+		if ((*((LegoRacer*) racer)->GetCharacterControllerInput(0) & 0x1000) != 0) {
 			racer->m_powerRequest = 1.0f;
 		}
 		if (car->m_health / car->m_maxHealth == 0.0f) {

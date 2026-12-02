@@ -3,6 +3,7 @@
 #include "game/controller/gamecontroller.h"
 #include "game/objects/gameobjectmodelbinding.h"
 #include "game/objects/gameobjectrenderprep.h"
+#include "game/race/legoracer.h"
 #include "game/state/gamerandom.h"
 #include "game/weapons/weaponcommon.h"
 #include "game/weapons/weaponslothelpers.h"
@@ -392,7 +393,7 @@ LegoU32 __fastcall UpdateWeaponThunderBall(GameObject* p_weapon, void*, LegoFloa
 	LegoU32 result = UpdateWeapon(p_weapon, NULL, p_elapsed);
 	LegoU32 hit = 0;
 	LegoRacer* owner = GetWeaponOwner(p_weapon);
-	const LegoU8* control = (const LegoU8*) GetCharacterControllerInput(owner, NULL, 0);
+	const LegoU8* control = (const LegoU8*) ((LegoRacer*) owner)->GetCharacterControllerInput(0);
 	LegoU8 buttons = control[1];
 	InputDeviceRecord* device = GetRacerActiveInputDevice(owner);
 

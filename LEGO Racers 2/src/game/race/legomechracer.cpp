@@ -262,7 +262,7 @@ static LegoU32 __fastcall UpdateLegoMechRacer(GameObject* p_object, void*, LegoF
 		break;
 	}
 
-	LegoFloat steering = ((const RacerControlData*) GetCharacterControllerInput(racer, NULL, 0))->m_axes[0] *
+	LegoFloat steering = ((const RacerControlData*) ((LegoRacer*) racer)->GetCharacterControllerInput(0))->m_axes[0] *
 						 (1.0f / 127.0f);
 	LegoFloat turn = 0.0f;
 	if (steering > 0.1f) {
@@ -329,7 +329,7 @@ extern const LegoFloat g_mechRacerRunBlendRate;
 // STUB: LEGORACERS2 0x00446420
 static void UpdateLegoMechRacerStanding(LegoMechRacer* p_racer, LegoFloat p_elapsed)
 {
-	if ((*GetCharacterControllerInput(p_racer, NULL, 0) & 0x100) != 0) {
+	if ((*((LegoRacer*) p_racer)->GetCharacterControllerInput(0) & 0x100) != 0) {
 		SetLegoMechRacerAction(p_racer, 7);
 	}
 	if (p_racer->m_runBlend > 0.0f) {
@@ -367,7 +367,7 @@ static void UpdateLegoMechRacerWalking(LegoMechRacer* p_racer, LegoFloat p_elaps
 		SetFoyerAnimationLayerValues(p_racer->m_animation, NULL, 0, FloatWord(1.0f), FloatWord(1.0f - p_racer->m_runBlend), 0);
 	}
 
-	LegoU32 input = *GetCharacterControllerInput(p_racer, NULL, 0);
+	LegoU32 input = *((LegoRacer*) p_racer)->GetCharacterControllerInput(0);
 	if ((input & 0x200) != 0) {
 		p_racer->m_runSpeed -= g_mechRacerRunAcceleration * 3.0f;
 	}

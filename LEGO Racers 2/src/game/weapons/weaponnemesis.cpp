@@ -260,7 +260,7 @@ LegoU32 __fastcall UpdateWeaponNemesis(GameObject* p_weapon, void*, LegoFloat p_
 			time = 0.0f;
 			rate = size / g_nemesisFadeTime;
 		}
-		if ((((const LegoU8*) GetCharacterControllerInput(owner, NULL, 0))[1] & 8) == 0) {
+		if ((((const LegoU8*) ((LegoRacer*) owner)->GetCharacterControllerInput(0))[1] & 8) == 0) {
 			NemesisFlags(p_weapon) &= ~1u;
 			NemesisPhase(p_weapon) = 4;
 			PlayWeaponSound(NemesisSound(p_weapon, e_nemesisDropSound));

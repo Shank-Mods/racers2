@@ -2,6 +2,7 @@
 #include "game/character/charactervisualbehavior.h"
 #include "game/controller/gamecontroller.h"
 #include "game/objects/gameanimatedobject.h"
+#include "game/race/legoracer.h"
 #include "game/session/gamecontrollersession.h"
 #include "game/state/gamerandom.h"
 #include "math/matrix3.h"
@@ -175,7 +176,7 @@ void CharacterVisual::UpdateCharacterDrivingAnimation(LegoFloat p_elapsed)
 	SynchronizeHead();
 	UpdateLookTarget();
 	FoyerAnimationControllerView* animation = CharacterAnimation(this);
-	const LegoU32* input = GetCharacterControllerInput(CharacterField<void*>(this, 0x5c), NULL, 0);
+	const LegoU32* input = ((LegoRacer*) (CharacterField<void*>(this, 0x5c)))->GetCharacterControllerInput(0);
 	LegoFloat steer = (LegoS8) (*input >> 16) * 0.007874015718698502f;
 	LegoFloat& turn = CharacterField<LegoFloat>(this, 0xe4);
 	if (steer < 0.0f) {
@@ -481,7 +482,7 @@ void CharacterVisual::EnterCharacterRunningMode()
 void CharacterVisual::UpdateCharacterRunningAnimation(LegoFloat p_elapsed)
 {
 	FoyerAnimationControllerView* animation = CharacterAnimation(this);
-	LegoU32 input = *GetCharacterControllerInput(CharacterField<void*>(this, 0x5c), NULL, 0);
+	LegoU32 input = *((LegoRacer*) (CharacterField<void*>(this, 0x5c)))->GetCharacterControllerInput(0);
 	LegoU32& state = CharacterField<LegoU32>(this, 0x11c);
 	if (state == 2) {
 		LegoFloat& blend = CharacterField<LegoFloat>(this, 0x120);

@@ -136,6 +136,7 @@ struct LegoRacer : GameObject {
 	void AddPower(LegoFloat p_amount);
 	void UpdatePower(LegoFloat p_elapsed);
 	void ProcessMessage(const CharBuffer24* p_name, void* p_value);
+	const LegoU32* GetCharacterControllerInput(LegoU32 p_forceLive);
 	void LoadSounds();
 	void ReleaseSounds();
 	void PlaySoundEffect(LegoS32 p_sound);
