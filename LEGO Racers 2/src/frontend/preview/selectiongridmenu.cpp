@@ -16,6 +16,7 @@
 #include "game/objects/gameobjectmodelbinding.h"
 #include "game/objects/gameobjectrenderprep.h"
 #include "math/floatabs.h"
+#include "math/floatpair.h"
 #include "math/matrix3.h"
 #include "math/quaternion.h"
 #include "physics/dynamics/physicallifecycle.h"
@@ -37,12 +38,21 @@ extern const LegoFloat g_gridAspect;
 static const LegoFloat g_gridModelSpacing = 13.5f; // world units per screen width
 
 // The 3D entries are placed around a point far from the menu scene and seen
-// by the grid's own camera. Retail sets these from start-up initializers
-// (0x00460570, 0x004605a0, 0x00460600, 0x00460630, 0x00460660).
-static const Vector3 g_gridSceneCentre = {100.0f, -100.0f, 0.0f};  // 0x570cc8
-static const Vector3 g_gridCameraOffset = {-6.25f, 5.0f, 0.0f};    // 0x570cd8
-static const Vector3 g_gridCameraUp = {0.0f, 1.0f, 0.0f};          // 0x570c70
-static const LegoFloat g_gridViewport[4] = {0.0f, 0.13f, 1.0f, 0.12f}; // 0x570c88, 0x570c58
+// by the grid's own camera through a strip of the screen. Each value is set
+// by its own start-up routine (markers in core/runtime/staticinitializers.h).
+// GLOBAL: LEGORACERS2 0x00570cc8
+static Vector3Value g_gridSceneCentre(100.0f, -100.0f, 0.0f);
+// GLOBAL: LEGORACERS2 0x00570cd8
+static Vector3Value g_gridCameraOffset = Vector3Value(-6.25f, 5.0f, 0.0f);
+// Never read.
+// GLOBAL: LEGORACERS2 0x00570c98
+static Vector3Value g_gridOrigin(0.0f, 0.0f, 0.0f);
+// GLOBAL: LEGORACERS2 0x00570c70
+static Vector3Value g_gridCameraUp(0.0f, 1.0f, 0.0f);
+// GLOBAL: LEGORACERS2 0x00570c88
+static FloatPair g_gridViewportPosition(0.0f, 0.13f);
+// GLOBAL: LEGORACERS2 0x00570c58
+static FloatPair g_gridViewportSize(1.0f, 0.12f);
 
 struct SelectionGridCameraView {
 	undefined m_prefix[0x1a4];
@@ -162,10 +172,10 @@ void SelectionGrid::SetUpSelectionGridCamera()
 	}
 	LegoFloat width = (LegoFloat) (LegoS32) g_displayConfiguration->m_width;
 	LegoFloat height = (LegoFloat) (LegoS32) g_displayConfiguration->m_height;
-	LegoS32 viewportHeight = RoundGridPixel(g_gridViewport[3] * height);
-	LegoS32 viewportWidth = RoundGridPixel(g_gridViewport[2] * width);
-	LegoS32 viewportTop = RoundGridPixel(g_gridViewport[1] * height);
-	LegoS32 viewportLeft = RoundGridPixel(g_gridViewport[0] * width);
+	LegoS32 viewportHeight = RoundGridPixel(g_gridViewportSize.m_values[1] * height);
+	LegoS32 viewportWidth = RoundGridPixel(g_gridViewportSize.m_values[0] * width);
+	LegoS32 viewportTop = RoundGridPixel(g_gridViewportPosition.m_values[1] * height);
+	LegoS32 viewportLeft = RoundGridPixel(g_gridViewportPosition.m_values[0] * width);
 	((GameObjectView*) m_camera)->SetGameObjectViewport(viewportLeft, viewportTop, viewportWidth, viewportHeight);
 	((SelectionGridCameraView*) m_camera)->m_fieldOfView = 80.0f;
 	((GameObjectView*) m_camera)->UpdateGameObjectRenderGeometry();

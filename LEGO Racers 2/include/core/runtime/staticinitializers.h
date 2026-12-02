@@ -771,6 +771,18 @@
 // Static initializer for g_animationBlendRate
 // FUNCTION: LEGORACERS2 0x00460540
 // Static initializer for g_animationShortBlendRate
+// FUNCTION: LEGORACERS2 0x00460570
+// Static initializer for g_gridSceneCentre
+// FUNCTION: LEGORACERS2 0x004605a0
+// Static initializer for g_gridCameraOffset
+// FUNCTION: LEGORACERS2 0x004605d0
+// Static initializer for g_gridOrigin
+// FUNCTION: LEGORACERS2 0x00460600
+// Static initializer for g_gridCameraUp
+// FUNCTION: LEGORACERS2 0x00460630
+// Static initializer for g_gridViewportPosition
+// FUNCTION: LEGORACERS2 0x00460660
+// Static initializer for g_gridViewportSize
 
 // frontend/preview/secondarycharacterselector.cpp
 // FUNCTION: LEGORACERS2 0x00463b70
