@@ -344,7 +344,39 @@ Folding fallout and how it was resolved:
 - SpatialGridCell::Initialize (0x005084b0) is really a constructor
   (`mov eax, ecx` returns this), but its body is byte-identical to the exact
   FUN_0040b840 and retail keeps both, so under ICF one must lose: left as is.
-- DestroyFoyerModelRenderObject (round 4's example) did not regress.
+- DestroyFoyerModelRenderObject (round 4's example) regressed only after the
+  rebase (fold winner flipped): FoyerModelRenderObject::Destruct called the
+  shared ReleaseFoyerModelRenderBase and was byte-identical to
+  ~FoyerTemplateInstance. Retail (0x004bcea0) does the release in place, so
+  Destruct now writes it out; both names stay distinct.
+
+**Thiscall bridges: 137 more converted** (conv.py extended): 8 plain ones,
+then 129 more after two extensions: missing parameter types get a forward
+declaration (`struct X;`, keyword taken from X's definition, pointer and
+reference parameters only) before the class in its header, and file-static
+bridges become (non-static) members unless their body is trivial (three
+lines or fewer, which could fold). Excluded after compile errors: callees
+whose class is defined only in a .cpp (CharacterCollisionParticleManager,
+FoyerMeshAttachment, GameObjectRegion, WeaponPickup,
+DirectSoundOutputProviderPrefix, ModelShadowData users), StartSkidTrail /
+ExtendSkidTrail (EffectSkidmarks declared after the quad), and
+ConstructLegoBergRacer. Still open: the ~240 bridges taking `void*`,
+`GameObject*` or an integer first (the real class must be chosen by hand),
+21 trivial statics, and everything in avoid-list files (about 240).
+Note: tools/build.py `--incremental` keeps objects from a failed build with
+their old signatures, so after reverting a failed edit do a full build.
+
+**Named float constants:** a scanner over the report (fscan.py: original
+`f.. [<OFFSET>]` operands, value read from the exe, code-reference count of
+that address and of other .rdata addresses holding the same value) lists
+~140 candidate constants; a value stored at several addresses means all but
+the heavily-referenced literal-pool copy are named constants. Done: the
+display-name brick phase time, the Berg/Mech walking limits, the bonus game
+fade and end-pause times.
+
+Results: work/thiscall-windows 8f4bb546 measures 1194 implemented, 1156
+exact; this branch rebased onto it: 1221 implemented, **1184 exact**, 37 near.
+
 
 ## Patterns found (apply them to other drafts)
 
