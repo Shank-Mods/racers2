@@ -159,7 +159,7 @@ manager's state 4 sets it for a boss race, and `m_track` 5 before the players
 are prepared, so PrepareSecondarySessionPlayers gives the one computer racer
 the world's boss type (1 Arctic: 4, LegoBergRacer; 2 Adventurers: 5, a car
 that fires weapon kind 8; 3 Mars: 2, LegoMechRacer; 4 Xalax: 6, a car). Test
-with `toolsork\quick_test.py --race W --game-args "/track 5"`. See
+with `tools\fork\quick_test.py --race W --game-args "/track 5"`. See
 `docs/wip/boss-races.md`.
 
 It leaves the session as the menus do for 1 Player > Single Race > world >
