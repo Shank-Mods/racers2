@@ -1,6 +1,11 @@
 #include "memory/memoryheap.h"
 #include "physics/collision/collisionspatialindex.h"
 
+// A zero vector built at start-up (marker in core/runtime/staticinitializers.h)
+// and never read.
+// GLOBAL: LEGORACERS2 0x006e66d0
+static Vector3Value g_spatialGridOrigin(0.0f, 0.0f, 0.0f);
+
 // Retail rounds grid coordinates with an inline FISTP (the current rounding
 // mode, round to nearest), not the truncating __ftol of a C cast.
 LegoS32 RoundGridCoordinate(LegoFloat p_value)

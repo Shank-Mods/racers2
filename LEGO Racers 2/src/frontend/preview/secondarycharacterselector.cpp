@@ -21,6 +21,13 @@
 #include <string.h>
 #include "frontend/preview/selectiongrid.h"
 
+// The headings end at x 0.9 (defined at the end of the file, read from
+// memory); the first may start no further right than 0.05 before that, a
+// value built at start-up (marker in core/runtime/staticinitializers.h).
+extern const LegoFloat g_secondaryCharacterLabelRight;
+// GLOBAL: LEGORACERS2 0x00570d80
+static LegoFloat g_secondaryCharacterLabelLimit = g_secondaryCharacterLabelRight - 0.05f;
+
 // GLOBAL: LEGORACERS2 0x00543f50
 static const SecondarySelectionSpriteDefinition g_characterSelectorSpriteDefinitions[25] = {
 	{"b0",
@@ -1041,9 +1048,9 @@ void SecondaryCharacterSelector::BeginSecondaryCharacterSelection(LegoU32 p_play
 	m_textRecords[3]->InitializeTextByIndex(0x397, 10, 0.0f);
 	LegoFloat firstWidth = m_textRecords[0]->m_measuredWidth;
 	LegoFloat secondWidth = m_textRecords[2]->m_measuredWidth;
-	LegoFloat x = 0.9f - secondWidth + firstWidth * 0.5f;
-	if (x > 0.85f) { // retail 0x570d80, 0.9 - 0.05
-		x = 0.85f;
+	LegoFloat x = g_secondaryCharacterLabelRight - secondWidth + firstWidth * 0.5f;
+	if (x > g_secondaryCharacterLabelLimit) {
+		x = g_secondaryCharacterLabelLimit;
 	}
 	if (x < firstWidth + g_secondaryCharacterLabelGap) {
 		x = firstWidth + g_secondaryCharacterLabelGap;
@@ -1055,10 +1062,10 @@ void SecondaryCharacterSelector::BeginSecondaryCharacterSelection(LegoU32 p_play
 	position[0] = g_secondaryCharacterLabelMargin + x;
 	position[1] = g_secondaryCharacterLabelMargin + 0.009f;
 	m_textRecords[1]->SetPosition(position, 0xffffffff);
-	position[0] = 0.9f;
+	position[0] = g_secondaryCharacterLabelRight;
 	position[1] = 0.055f;
 	m_textRecords[2]->SetPosition(position, 0xffffffff);
-	position[0] = g_secondaryCharacterLabelMargin + 0.9f;
+	position[0] = g_secondaryCharacterLabelMargin + g_secondaryCharacterLabelRight;
 	position[1] = 0.055f + g_secondaryCharacterLabelMargin;
 	m_textRecords[3]->SetPosition(position, 0xffffffff);
 	m_textRecords[4]->InitializeText(g_gameControllerSettings->m_names[p_player].m_text, 9, 0.0f);
@@ -1503,3 +1510,6 @@ extern const LegoFloat g_secondaryCharacterLabelGap = 0.5f;
 // Defined after its users so the compiler reads it from memory, as retail does.
 // GLOBAL: LEGORACERS2 0x00532738
 extern const LegoFloat g_secondaryCharacterLabelMargin = 0.005f;
+
+// GLOBAL: LEGORACERS2 0x00532730
+extern const LegoFloat g_secondaryCharacterLabelRight = 0.9f;

@@ -831,6 +831,8 @@
 // Static initializer for g_animationBlendRate
 // FUNCTION: LEGORACERS2 0x00463be0
 // Static initializer for g_animationShortBlendRate
+// FUNCTION: LEGORACERS2 0x00463c10
+// Static initializer for g_secondaryCharacterLabelLimit
 // FUNCTION: LEGORACERS2 0x00463c70
 // Static initializer for g_secondaryCharacterAmbient
 
@@ -1819,6 +1821,10 @@
 // game/objects/gameobjectterrainray.cpp
 // FUNCTION: LEGORACERS2 0x004f8460
 // Static initializer for g_twoPi
+
+// physics/spatial/spatialgrid.cpp
+// FUNCTION: LEGORACERS2 0x004f9040
+// Static initializer for g_spatialGridOrigin
 
 // physics/collision/collisionshapes.cpp
 // FUNCTION: LEGORACERS2 0x004f90d0
