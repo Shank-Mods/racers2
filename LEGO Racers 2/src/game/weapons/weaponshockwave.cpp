@@ -120,10 +120,9 @@ void __fastcall QueueShockwaveRingDraw(
 LegoFloat __fastcall GetShockwaveRingFade(GameObject*, void*, LegoFloat p_radius);
 void __fastcall HitRacersWithShockwave(GameObject* p_weapon, void*);
 
-// The parts' tables, as retail has them (0x00533b84 and 0x00533b70). The draw
-// list calls slot +0x0c of a queued part. weaponclasses.cpp installs tables
-// whose slots past set-up are unfinished; DeployWeaponShockwave swaps these in
-// before anything is queued.
+// The parts' tables, as retail has them (0x00533b84 and 0x00533b70).
+// ConstructWeaponShockwave (weaponclasses.cpp) installs them. The draw list
+// calls slot +0x0c of a queued part.
 static void __fastcall ShockwavePartNoOp(void*, void*)
 {
 }
@@ -157,7 +156,8 @@ struct ShockwaveRingDispatch {
 	void(__fastcall* m_slot0x1c)(ShockwaveRingPart*, void*);                      // 0x1c
 };
 
-static const ShockwaveSnowCloudDispatch g_shockwaveSnowCloudDispatch = {
+extern const ShockwaveSnowCloudDispatch g_shockwaveSnowCloudDispatch;
+const ShockwaveSnowCloudDispatch g_shockwaveSnowCloudDispatch = {
 	(void(__fastcall*)(ShockwaveSnowCloud*, void*)) & ShockwavePartNoOp,
 	(LegoU32(__fastcall*)(ShockwaveSnowCloud*, void*)) & ShockwavePartTrue,
 	(void(__fastcall*)(ShockwaveSnowCloud*, void*)) & ShockwavePartNoOp,
@@ -165,7 +165,8 @@ static const ShockwaveSnowCloudDispatch g_shockwaveSnowCloudDispatch = {
 	&ShutdownShockwaveSnowCloud
 };
 
-static const ShockwaveRingDispatch g_shockwaveRingDispatch = {
+extern const ShockwaveRingDispatch g_shockwaveRingDispatch;
+const ShockwaveRingDispatch g_shockwaveRingDispatch = {
 	&InitializeShockwaveRingPart,
 	&ResetShockwaveRingDraws,
 	(void(__fastcall*)(ShockwaveRingPart*, void*)) & ShockwavePartNoOp,
@@ -260,10 +261,6 @@ void __fastcall RemoveWeaponShockwave(GameObject* p_weapon, void*)
 // at 0x0048a1e0.
 void __fastcall DeployWeaponShockwave(GameObject* p_weapon, void*)
 {
-	// Not in retail: see g_shockwaveRingDispatch.
-	GetShockwaveSnowCloud(p_weapon)->m_vtable = &g_shockwaveSnowCloudDispatch;
-	GetShockwaveRing(p_weapon)->m_ring.m_vtable = &g_shockwaveRingDispatch;
-
 	WeaponField<LegoU32>(p_weapon, 0x184) = 5;
 	ShowWeaponObject(p_weapon);
 	WeaponField<LegoS32>(p_weapon, 0x188) = 1;

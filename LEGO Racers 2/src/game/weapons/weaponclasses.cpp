@@ -520,8 +520,8 @@ GameObject* __fastcall ConstructWeapon0x220(void* p_storage, void*, GameObjectTe
 }
 
 // The shockwave has two embedded parts with their own tables (retail
-// 0x00533b84 at +0x194 and 0x00533b70 at +0x5b4). Only the second part's
-// setup is recovered; every other slot stops the game and reports the table.
+// 0x00533b84 at +0x194, the snowflake cloud, and 0x00533b70 at +0x5b4, the
+// ring). Both tables are defined in weaponshockwave.cpp.
 
 // The part at +0x5b4 draws the shockwave ring: 33 segments of three vertices
 // (99 in all) joined by four triangles per segment.
@@ -541,31 +541,11 @@ struct ShockwaveRing {
 	LegoS32 m_material;               // 0x0c
 	LegoU32 m_unk0x10;                // 0x10
 };
-static void __fastcall UnfinishedShockwavePart0x194Slot(void*, void*)
-{
-	ReportUnfinishedFunction(0x00533b84);
-}
-static void __fastcall UnfinishedShockwavePart0x5b4Slot(void*, void*)
-{
-	ReportUnfinishedFunction(0x00533b70);
-}
 typedef void(__fastcall* ShockwavePartSlot)(void*, void*);
-static const ShockwavePartSlot g_shockwavePart0x194Dispatch[5] = {
-	&UnfinishedShockwavePart0x194Slot,
-	&UnfinishedShockwavePart0x194Slot,
-	&UnfinishedShockwavePart0x194Slot,
-	&UnfinishedShockwavePart0x194Slot,
-	&UnfinishedShockwavePart0x194Slot
-};
-static void __fastcall ShockwaveRingInitialize(void*, void*);
-static const ShockwavePartSlot g_shockwavePart0x5b4Dispatch[6] = {
-	&ShockwaveRingInitialize,
-	&UnfinishedShockwavePart0x5b4Slot,
-	&UnfinishedShockwavePart0x5b4Slot,
-	&UnfinishedShockwavePart0x5b4Slot,
-	&UnfinishedShockwavePart0x5b4Slot,
-	&UnfinishedShockwavePart0x5b4Slot
-};
+struct ShockwaveSnowCloudDispatch;
+struct ShockwaveRingDispatch;
+extern const ShockwaveSnowCloudDispatch g_shockwaveSnowCloudDispatch;
+extern const ShockwaveRingDispatch g_shockwaveRingDispatch;
 
 // The oil slick (kind 8, PS2 WeaponOilslick): one white quad with the oil
 // slick texture.
@@ -617,10 +597,10 @@ GameObject* __fastcall ConstructWeaponShockwave(void* p_storage, void*, GameObje
 	ConstructWeapon(weapon, NULL, p_template);
 	WeaponField<LegoS32>(weapon, 0x584) = -1;
 	WeaponField<LegoU32>(weapon, 0x580) = 0;
-	WeaponField<const ShockwavePartSlot*>(weapon, 0x194) = g_shockwavePart0x194Dispatch;
+	WeaponField<const void*>(weapon, 0x194) = &g_shockwaveSnowCloudDispatch;
 	WeaponField<LegoU32>(weapon, 0x5b8) = 0;
 	WeaponField<LegoU32>(weapon, 0x5c4) = 0;
-	WeaponField<const ShockwavePartSlot*>(weapon, 0x5b4) = g_shockwavePart0x5b4Dispatch;
+	WeaponField<const void*>(weapon, 0x5b4) = &g_shockwaveRingDispatch;
 	SetWeaponTables(weapon, &g_weaponShockwaveObjectDispatch, &g_weaponShockwaveLifecycleDispatch);
 	WeaponField<LegoU32>(weapon, 0x180) = 2;
 	return weapon;
@@ -681,11 +661,6 @@ void __fastcall InitializeWeaponShockwave(GameObject* p_weapon, void*)
 		p_weapon->m_flags |= 4;
 	}
 	WeaponField<LegoU32>(p_weapon, 0x6ac) = 0;
-}
-
-static void __fastcall ShockwaveRingInitialize(void* p_object, void*)
-{
-	((ShockwaveRing*) p_object)->Initialize();
 }
 
 // Loads the ring's material (mode 4, as the flame trails use) and texture and
