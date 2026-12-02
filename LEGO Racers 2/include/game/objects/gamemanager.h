@@ -101,8 +101,10 @@ public:
 
 	// Transitional: wraps an already-shifted word (0x900). Only for callers in
 	// files other branches are still editing (frontend/foyer, frontend/dialogue,
-	// game/world/checkpoints.cpp, killspheresupervisor.cpp). Convert them to
-	// GameObjectClass and remove this constructor when they land.
+	// scene/scripts, game/world/checkpoints.cpp, killspheresupervisor.cpp,
+	// splineobject.cpp, scene/terrain/terrainobject.cpp, AIQuad in
+	// aisupervisor.cpp). Convert them to GameObjectClass and remove this
+	// constructor when they land.
 	GameObjectType(LegoU32 p_word) : m_word(p_word) {}
 
 	LegoU32 m_word; // 0x00
