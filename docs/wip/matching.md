@@ -916,6 +916,72 @@ plain function pointers, so these cannot simply become members.
   archive's zero-padded uppercase names; a name with different bytes after
   its terminator would be found by the draft but not by retail.
 
+## Tenth pass (direct thiscall calls, slot calls, strings, controller members)
+
+Branch `worktree-agent-abd7e8c40d2ac9907`, round 9 rebased onto
+work/thiscall-windows 1ac9f373 (round 9 merged). Baseline 2075 implemented,
+**2039 exact**, byte-identical 129.9 KB = 12.3%. Avoid-list as round 9.
+Scripts in the session scratchpad `r10/` (round 9's plus the ones named
+below; `cb.sh BASE` builds, compares and diffs against a saved report;
+`near.py MIN` lists non-exact drafts above a score by size). Build with
+`--jobs 4`.
+
+**Direct calls of table functions (round 9 leftover 1, biggest win).**
+`util/decomp.h` has `DecompThiscallFunction(&F, object, args...)` and
+`DecompThiscallFunctionVoid(...)` (0 to 6 arguments): F is a `__fastcall
+(object, void*, ...)` bridge that the project's dispatch tables need, but
+retail calls it as a thiscall member. The helper reinterprets the constant
+function pointer as a member pointer; VC6 folds it to a plain `call F` with
+no `xor edx, edx`. The object converts implicitly to F's first parameter
+type. `dcall.py` finds every rebuild-only `xor edx, edx` before a direct
+call, rewrites `F(obj, NULL, ...)` / `F(obj)` in that caller's body, skips
+NULL objects and callers listed in `dcall_skip.txt` (the 68 whose score
+dropped on a first run: callees taking `GameObjectType` by value, whose
+template copy costs a temporary, and a few reschedules). About 700 call
+sites: 333 drafts up, 60 newly exact (InitializeCarBase, RemoveBonusVortex,
+CollisionTriangleTree::IntersectCollisionTreeSegment, ...).
+
+**Slot calls (`call [reg + N]`).** `slotconv.py` does the same for
+`table->m_slot(obj, NULL, ...)` in functions whose rebuild clears EDX
+before an indirect call: statement calls become `DecompThiscallVoid`,
+`fixvoid.py` switches the ones that fail to compile (non-void slots) to
+`DecompThiscall`. Five- and six-argument forms were added. 566 sites, 225
+drafts up, none down after skipping 69 callers (`slot_skip.txt`) whose
+value-returning slots compile to `add eax, N; call [eax]`
+(DecompThiscallTable would fix them but needs the table type written out).
+32 more exact.
+
+**Strings.** `strscan.py` pairs original raw `.rdata` operands with the
+rebuild's `(STRING)` operand at the same spot and checks the original C
+string: 95 strings recorded (93 drafts up). Two values retail stores twice
+(blue_peg_tile.tga, cBonusAIObject) left out, as before.
+
+**GameController members.** Retail passes the controller in ECX to
+BuildUserDataPath, ConfigureGameScreenshotDirectory,
+AccessGameLanguagePreference, GetRegistryMediaPath, HasCdLanguageExport and
+InitializeLocalizedPlayerNames (`ecxscan.py`: original-only `mov ecx, ...`
+before a call both sides make). Now members; a `__stdcall` member would push
+`this`, so they are plain thiscall (the stack cleanup is the same). An
+inline free GetRegistryMediaPath keeps the foyer caller unchanged.
+
+**Smaller.** WorldRainSystem and InputController construct their arrays by
+walking a pointer (retail's strength-reduced pointer starts at the array,
+`leascan.py` lists similar spots); GetDirectSoundErrorText's case order.
+
+Results so far: 2168 implemented, **2140 exact**, 28 near; byte-identical
+13.5%+ (see the end of this section for the final figures).
+
+Behaviour scans this pass: `signpair.py` (signed/unsigned jump, sar/shr,
+movsx/movzx pairs) lists 93 drafts, nearly all loop counters or diff
+mispairing; checked GetPixelColor (0..4 range), UpdateAutoRange,
+CheckAudioMediaResult (a signed switch on HRESULT vs the draft's unsigned
+one; same cases), the sar/shr colour extractions (masked to a byte
+afterwards): no behaviour difference. `storescan.py` (member stores made by
+one side only) mostly shows base-register differences; ModelResourceCache
+::Release, EffectSkidmarks::Initialize (retail constructs the default slots
+through `eh vector constructor iterator` with 0x0043b860) and the input
+controller bindings were checked: same values stored.
+
 ## Patterns (apply them to other drafts)
 
 - **Render-state cache inlined.** Most retail callers test
