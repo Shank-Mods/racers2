@@ -6,12 +6,14 @@ LegoBool32 DisplayRenderer::SupportsCubeTextures()
 	return (m_selectedAdapter->m_caps.TextureCaps >> 11) & 1;
 }
 
-// STUB: LEGORACERS2 0x004aec70
+// FUNCTION: LEGORACERS2 0x004aec70
 LegoBool32 DisplayRenderer::SupportsSharedMemoryMultitexturing()
 {
-	const D3DCAPS8& caps = m_selectedAdapter->m_caps;
-	return (caps.DevCaps & 0x4000) == 0 && caps.MaxTextureBlendStages >= 2 && caps.MaxSimultaneousTextures >= 2 ? TRUE
-																												: FALSE;
+	if ((m_selectedAdapter->m_caps.DevCaps & 0x4000) == 0 && m_selectedAdapter->m_caps.MaxTextureBlendStages >= 2 &&
+		m_selectedAdapter->m_caps.MaxSimultaneousTextures >= 2) {
+		return TRUE;
+	}
+	return FALSE;
 }
 
 // FUNCTION: LEGORACERS2 0x004db900

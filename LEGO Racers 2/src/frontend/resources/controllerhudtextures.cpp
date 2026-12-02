@@ -227,7 +227,7 @@ void __fastcall LoadControllerHudTextures(void* p_storage, void*)
 	resources->SetFullTextureRegion(49);
 }
 
-// STUB: LEGORACERS2 0x00434d90
+// FUNCTION: LEGORACERS2 0x00434d90
 void ControllerEventRecordTable::SetPixelTextureRegion(
 	LegoS32 p_left,
 	LegoS32 p_top,
@@ -238,10 +238,10 @@ void ControllerEventRecordTable::SetPixelTextureRegion(
 	LegoFloat p_scaleV
 )
 {
-	m_records[p_index].m_u = (p_left + 0.5f) * p_scaleU;
-	m_records[p_index].m_v = 1.0f - (p_top + 0.5f) * p_scaleV;
-	m_records[p_index].m_uEnd = (p_right - 0.5f) * p_scaleU;
-	m_records[p_index].m_vEnd = 1.0f - (p_bottom - 0.5f) * p_scaleV;
+	m_records[p_index].m_u = (p_left + 0.49f) * p_scaleU;
+	m_records[p_index].m_v = 1.0f - (p_top + 0.49f) * p_scaleV;
+	m_records[p_index].m_uEnd = (p_right - 0.49f) * p_scaleU;
+	m_records[p_index].m_vEnd = 1.0f - (p_bottom - 0.49f) * p_scaleV;
 }
 
 // FUNCTION: LEGORACERS2 0x00434e00

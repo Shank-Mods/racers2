@@ -214,7 +214,7 @@ LR2_BRIDGE1_VOID(RendererDispatchResetStencilOperations, ResetStencilOperations,
 LR2_BRIDGE1_VOID(RendererDispatchSetStencilFunction, SetStencilFunction, LegoU32)
 LR2_BRIDGE3_VOID(RendererDispatchSetStencilOperation, SetStencilOperation, LegoU32, LegoU32, LegoU32)
 LR2_BRIDGE1_VOID(RendererDispatchSetDepthState, SetDepthState, LegoU32)
-LR2_BRIDGE1_VOID(RendererDispatchSetAlphaTestReference, SetAlphaTestReference, LegoU32)
+LR2_BRIDGE1_VOID(RendererDispatchSetDepthBias, SetDepthBias, LegoU32)
 LR2_BRIDGE0_VOID(RendererDispatchSetDepthAlwaysWrite, SetDepthAlwaysWrite)
 LR2_BRIDGE1_VOID(RendererDispatchAdjustSolidPassScope, AdjustSolidPassScope, LegoU32)
 LR2_BRIDGE0(LegoBool32, RendererDispatchIsSolidPassOverrideActive, IsSolidPassOverrideActive)
@@ -500,7 +500,7 @@ const RendererMainDispatch g_rendererDerivedDispatch = {
 	RendererDispatchSetStencilFunction,
 	RendererDispatchSetStencilOperation,
 	RendererDispatchSetDepthState,
-	RendererDispatchSetAlphaTestReference,
+	RendererDispatchSetDepthBias,
 	RendererDispatchSetDepthAlwaysWrite,
 	RendererDispatchAdjustSolidPassScope,
 	RendererDispatchIsSolidPassOverrideActive,

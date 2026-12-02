@@ -216,8 +216,9 @@ LegoS32 MenuPanel::QuerySelection(LegoS32* p_style, LegoU32* p_hasSecondary)
 {
 	MenuManager* manager = (MenuManager*) m_context;
 	LegoS32 selection = (LegoS32) manager->m_unk0x1a0;
-	if (selection > 0 && selection < 0x23) {
-		*p_style = ~manager->m_unk0x218 & 1;
+	if (selection >= 1 && selection <= 0x22) {
+		// Retail reads only the low byte of the flag.
+		*p_style = (LegoS8) ~(LegoU8) manager->m_unk0x218 & 1;
 	}
 	else if ((selection >= 0x23 && selection <= 0x28) || selection == 0x29) {
 		*p_style = 2;

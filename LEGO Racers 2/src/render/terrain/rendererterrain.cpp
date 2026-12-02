@@ -782,9 +782,9 @@ void DisplayRenderer::DrawTerrainBatch(
 		m_cachedTextureHandles[0] = m_defaultTextureIndex;
 		m_device->SetTexture(0, m_textureRecords[m_defaultTextureIndex].m_texture);
 	}
-	dispatch->m_setAlphaTestReference(this, NULL, 2);
+	dispatch->m_setDepthBias(this, NULL, 2);
 	m_device->DrawIndexedPrimitive(D3DPT_TRIANGLESTRIP, 0, *p_vertexCount, 0, primitives);
-	dispatch->m_setAlphaTestReference(this, NULL, 0);
+	dispatch->m_setDepthBias(this, NULL, 0);
 	dispatch->m_disableColorOverride(this, NULL);
 	ApplyAuxiliaryMaterial(m_streamResourceId);
 	SetCachedRenderState((D3DRENDERSTATETYPE) 0x8d, 1);
