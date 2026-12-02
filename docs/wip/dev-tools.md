@@ -26,10 +26,13 @@ markers added) and every development-only guard is gone: 0x004c84c0,
 | Editor models | 0x004b57f0-0x004b5fd0, 0x004d18c0-0x004d2670, SplineObject ctor/dtor | 33-100% |
 | Profiler | 0x004e74c0 `TimeBarProfiler::TimeBarProfiler` (32%), Begin/EndProfileRange (30%/32%) | fork option `/profiler` read in GetProfilerConfiguration (94% -> 70%) |
 | `/devmode` | controllerstartupscene.cpp | swaps the application's dispatch table for a copy whose slot +0x14 is `ApplicationTruePolicy` |
+| Viz model, `/editorview`, `/showkillzones`, `/showcheckpoints` | new fork unit `src/render/debug/editorview.cpp` (branch `worktree-agent-a0a3c91427490b311`) | creates and draws `g_vizModel`; editor models and debug shapes on retail tracks without development mode; untextured editor models when AI.tga/Arrow.tga are missing. Details in dev-tools-viz.md |
 
 Full build + compare.py exit 0. Exact matches 1138 -> 1161 before merging
 work/thiscall-windows again; 1218 after it (no previously exact function
-dropped).
+dropped). The viz/editor-view work kept 1218 functions at 100% (1150 exact
+FUNCTION claims); hooked drafts: LoadSplineArrowMaterial 92 -> 78,
+AIQuad::MakeModel 55 -> 53, RemoveAIQuad 69 -> 72, DrawDebug 49 -> 51.
 
 ## Left
 
@@ -39,14 +42,13 @@ dropped).
     (without `/devmode`); compare the written `TerrData.tdf` with a shipped
     one (export a shipped terrain's heights to a HeightMap.tga first).
   - `/generateocclusion` on that terrain, then check pop-in.
-  - `/devmode` on a track with AI quads/splines, with the editor-only
-    textures supplied.
-- Viz: nothing is drawn because retail never creates `g_vizModel`
-  (0x006844d4). Needs a fork-only creation and draw (plan in
-  dev-tools-viz.md) and a way to set `g_checkPointDebugDraw` (0x0067a068).
-- `/devmode` makes shipped tracks unusable (terrain rebuild, no wheels,
-  no lap timers). A finer fork switch (e.g. editor models and viz only)
-  could be added if modders need it on retail tracks.
+  - `/race 0 /track 1 /editorview`: white AI quads over the road, arrow
+    ribbons along the splines, light blue kill zones, yellow checkpoint
+    links; the race otherwise normal. Then the same with the editor-only
+    textures supplied (textured quads/arrows).
+  - `/devmode` on a track of your own: kill zones drawn by retail's code.
+- `/devmode` still makes shipped tracks unusable (terrain rebuild, no
+  wheels, no lap timers); `/editorview` is the retail-track view.
 - Static initialisers left for roadmap step 4: 0x004f5d50, 0x004f6de0,
   0x004f6f60, 0x004d0b50, 0x004d0be0, 0x004d2ca0, 0x004e83c0, 0x004e8e90,
   0x00502d00, 0x004e8500, 0x004e8530. 0x004f71e0 is the water sheet's

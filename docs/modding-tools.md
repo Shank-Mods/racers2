@@ -19,6 +19,9 @@ Without them the game behaves exactly as retail.
 | Option | What it does |
 | --- | --- |
 | `/devmode` | Turns development mode on from the first main menu on. |
+| `/editorview` | Shows the editor models and debug shapes on normal tracks, without development mode (see below). |
+| `/showkillzones` | Shows only the kill zones. |
+| `/showcheckpoints` | Shows only the checkpoint links. |
 | `/generateocclusion` | Regenerates every terrain's "Occlusion Data" when it loads. |
 | `/profiler` | Shows the on-screen time bars. |
 
@@ -38,7 +41,37 @@ editor needed it:
   A normal race is therefore not expected to work in development mode.
 
 For most modding work you do not need `/devmode`: the terrain builder also
-runs whenever a terrain directory has no `TerrData.tdf` (next section).
+runs whenever a terrain directory has no `TerrData.tdf` (next section), and
+`/editorview` shows the hidden track data on the shipped tracks.
+
+### `/editorview`: see the hidden track data on any track
+
+`/editorview` switches on only the *viewing* part of development mode. The
+race itself stays exactly as in retail: the ground is not rebuilt, cars
+keep their wheels, lap timers and positions work, kill zones still put cars
+back on the track. On top of the normal picture you see:
+
+| What | Looks like | Section |
+| --- | --- | --- |
+| AI route quads (where the computer cars may drive) | flat white quads lying over the road | 4 |
+| Splines (camera paths, AI and moving-scenery paths) | rows of arrows along the curve joined by a ribbon, and a short line at each control point | 4 |
+| Kill zones (where a car is put back on the track) | see-through light blue spheres and boxes | 3 |
+| Checkpoint links (the race route and its branches) | yellow rods 3 units above the gates, from each gate to the next ones | 3 |
+
+Example: `/race 0 /track 1 /editorview` starts the first Sandy Bay race
+with everything above shown. For only some of it:
+
+- `/showkillzones`: kill zones only;
+- `/showcheckpoints`: checkpoint links only;
+- both together: kill zones and checkpoint links, no editor models.
+
+The editor models need two pictures from the original team's editor that
+the retail install does not have (`AI.tga`, `Arrow.tga`, see section 4).
+Without them the quads and arrows are drawn plain white instead of
+textured; with them (as `.tga` or `.MIP`) they are textured.
+
+The options also work together with `/devmode` (`/devmode` alone draws the
+kill zones; add `/showcheckpoints` for the checkpoint links).
 
 ## 1. Terrain from a height map
 
@@ -144,22 +177,31 @@ loose `Occlusion Data` is only used for terrains that are not in the archive
 **What it does:** draws normally invisible objects as coloured shapes:
 
 - kill spheres and kill boxes (the zones that put a car back on the track):
-  light blue, see-through;
-- checkpoint links: a yellow rod from each checkpoint to each of its next
-  ones (also needs a flag that nothing in retail sets).
+  light blue, half see-through, the size of the zone itself;
+- checkpoint links: a yellow rod (0.2 units thick, 3 units above the
+  gates) from each checkpoint to each of its next ones (up to four, so
+  branches show as forks). Links shorter than 0.1 units are left out.
 
-The shape generators (cube, cone, sphere, arrow, cylinder) and the shared
-"visualisation" vertex/triangle buffer are drafted. Files read: none.
+**When it runs:** with `/editorview`, `/showkillzones` or
+`/showcheckpoints` (any track), or with `/devmode` (kill zones; add
+`/showcheckpoints` for the links). Files read: none.
 
-**Limitation: nothing is drawn yet, even with `/devmode`.** The PC game
-never creates the shared model the shapes are written into (the PS2
-version's `vizInit` was left out), so in retail every call returns at
-once. Showing the shapes needs new fork code that creates and draws that
-model; the plan is in `docs/wip/dev-tools-viz.md`.
+The PC game never created the shared model the shapes are drawn into (the
+PS2 version's `vizInit` was left out), so retail draws nothing even in
+development mode. The fork creates it (new code, not in retail). It holds
+up to 16384 corners and 16384 triangles per frame; past that, further
+shapes are skipped for the frame and "visualisation vertex buffer full" or
+"visualisation triangle buffer full" goes to the diagnostics.
+
+In development mode, and for the checkpoint links in every mode, the shapes
+are added in the game's simulation step: if the game draws more frames per
+second than it simulates, a frame without a step shows no links (flicker),
+and a frame with two steps draws them twice (no visible difference).
 
 ## 4. Editor models
 
-**What they show** (development mode only, built when the object is set up):
+**What they show** (with `/editorview` or in development mode, built when
+the object is set up):
 
 - **AI quads** (the computer cars' route areas): a white double-sided quad
   over the four corners, textured `AI.tga`.
@@ -167,16 +209,24 @@ model; the plan is in `docs/wip/dev-tools-viz.md`.
   an open spline), joined by a ribbon, textured `Arrow.tga`, and a line
   along each control point's tangent.
 
-**Files needed** (none of them is in the retail install; modders supply them):
+**Files used** (none of them is in the retail install; all optional):
 
-- `Game Data\Editor Only\Common\Textures\AI.tga`
-- `Game Data\Editor Only\Common\Textures\Arrow.tga`
+- `Game Data\Editor Only\Common\Textures\AI.tga` (or `AI.MIP`)
+- `Game Data\Editor Only\Common\Textures\Arrow.tga` (or `ARROW.MIP`)
 - `Game Data\Editor Only\Control Point\Models\1 meter white diamond.MD2`
-  (probably only recorded, not loaded; unverified)
+  (only recorded, never loaded: the built model replaces it at once)
 
-Whether a plain `.tga` works there or a `.MIP` is needed is not verified.
-A spline with fewer than 2 control points stops the game with "Not enough
-control points".
+When neither the `.tga` nor the `.MIP` of a texture exists, the fork draws
+that model untextured (plain white, lit by the track's lights). A `.tga`
+is converted to a `.MIP` next to it by the game's usual texture loader
+(not verified for this folder).
+
+In development mode a spline with fewer than 2 control points stops the
+game with "Not enough control points" (retail behaviour); with
+`/editorview` such a spline simply gets no model.
+
+Not checked in the game yet: if an AI quad sits exactly at road height it
+will flicker against the road (z-fighting).
 
 ## 5. Profiler (time bars)
 

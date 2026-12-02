@@ -12,7 +12,8 @@
 // objects that are otherwise invisible (an AI quad of the computer cars'
 // route, a spline's direction arrows and control point tangents). They are
 // only built in development mode (application dispatch slot +0x14, always 0
-// in the retail executable; the fork's /devmode option turns it on).
+// in the retail executable; the fork's /devmode option turns it on) or with
+// the fork's /editorview option (render/debug/editorview.h).
 
 // The "cSourceVertexBuffer" the models are written into is the shared
 // SourceVertexBuffer (render/buffers/sourcevertexbuffer.h); here it is a

@@ -8,7 +8,14 @@ option and `SourceVertexLayout::Initialize`).
 
 All of it runs only in development mode (application dispatch slot +0x14).
 Retail's slot is `xor eax, eax; ret`, so the shipped game never builds these
-models; the fork's `/devmode` option turns the slot on.
+models; the fork's `/devmode` option turns the slot on. The fork's
+`/editorview` (render/debug/editorview.cpp, see dev-tools-viz.md) builds
+them without development mode: `InitializeAIQuad`, `RemoveAIQuad` and the
+`SplineObject` constructor/destructor test `ShouldBuildEditorModels()`
+(the constructor `ShouldBuildSplineEditorModel(count)`, which skips splines
+with fewer than 2 points outside development mode), and both texture loads
+go through `CreateEditorModelTexture`, which answers -1 (no texture) when
+neither the `.tga` nor the `.MIP` exists.
 
 ## Done
 
@@ -100,9 +107,10 @@ A modder has to supply them. The texture loader normally reads `.MIP` files
 where the game names `.tga` (every shipped texture is a `.MIP`; see
 `DisplayRenderer::BuildMipSidecar` for the TGA-to-MIP path); whether a plain
 TGA in that folder loads, or an `AI.MIP` / `ARROW.MIP` is needed, is not
-verified. The diamond model is probably never loaded: the binding only stores
-the path and the object replaces the binding's model with the built one
-right away (not verified at run time).
+verified. The diamond model is never loaded: the binding only stores the
+path (ConstructGameObjectModelBinding) and the object puts the built model
+into the binding right away, so the binding's loader returns early. Without
+the textures the fork draws the models untextured (texture slot -1).
 
 ## How to test
 
