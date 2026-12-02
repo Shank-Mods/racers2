@@ -524,10 +524,8 @@ void AudioService::StopCdTrack()
 	m_mciPlaybackStarted = 0;
 }
 
-// STUB: LEGORACERS2 0x004f12e0
+// FUNCTION: LEGORACERS2 0x004f12e0
 LegoFloat AudioService::GetAudioFrameDuration()
 {
-	Application* app = GetApplication();
-	LegoU32 frameRate = app->m_vtable->m_frameRate(app, NULL);
-	return 1.0f / frameRate;
+	return 1.0f / (LegoS32) GetApplication()->GetFrameRate();
 }

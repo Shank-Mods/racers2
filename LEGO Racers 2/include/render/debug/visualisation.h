@@ -56,9 +56,10 @@ public:
 	LegoBool32 WouldOverflowVertices(LegoS32 p_used);
 	LegoBool32 WouldOverflowTriangles(LegoS32 p_used);
 
-	// Retail calls the shared one-store setter at 0x00502a10, which the
-	// repository attributes to SetControllerSelectionProgressValue.
-	void SetBuffer(void* p_buffer) { m_buffer = p_buffer; }
+	// Out of line, as retail (0x00502a10): its body is identical to
+	// ControllerLoadingProgress::SetControllerSelectionProgressValue, and the
+	// linker keeps one copy for both.
+	void SetBuffer(void* p_buffer);
 
 	const void* m_data; // 0x00
 	LegoS32 m_stride;   // 0x04

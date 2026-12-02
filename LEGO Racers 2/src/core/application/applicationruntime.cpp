@@ -113,8 +113,7 @@ LegoU32 ApplicationBaseValue74()
 }
 LegoFloat ApplicationUpdateInterval()
 {
-	Application* app = GetApplication();
-	return 1.0f / (LegoS32) app->m_vtable->m_frameRate(app, NULL);
+	return 1.0f / (LegoS32) GetApplication()->GetFrameRate();
 }
 void __fastcall SetApplicationDisplaySettings(
 	Application* p_app,

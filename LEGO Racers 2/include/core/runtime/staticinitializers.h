@@ -1521,10 +1521,26 @@
 // render/debug/visualisation.cpp
 // FUNCTION: LEGORACERS2 0x004e83c0
 // Static initializer for g_twoPi
+// FUNCTION: LEGORACERS2 0x004e83e0
+// Static initializer for g_vizTransform
+// FUNCTION: LEGORACERS2 0x004e84a0
+// Static initializer for g_vizColour
+// FUNCTION: LEGORACERS2 0x004e84d0
+// Static initializer for g_vizViewerPosition
+// FUNCTION: LEGORACERS2 0x004e8500
+// Static initializer for g_vizApplicationValue0x5c
+// FUNCTION: LEGORACERS2 0x004e8530
+// Static initializer for g_vizApplicationValue0x60
 // FUNCTION: LEGORACERS2 0x004e8560
 // Static initializer for g_vizVertexSource
 // FUNCTION: LEGORACERS2 0x004e8580
 // Static initializer for g_vizTriangleSource
+// FUNCTION: LEGORACERS2 0x004e85a0
+// Static initializer for g_vizDefaultTransform
+// FUNCTION: LEGORACERS2 0x004e8660
+// Static initializer for g_vizDefaultColour
+// FUNCTION: LEGORACERS2 0x004e8690
+// Static initializer for g_vizDefaultViewerPosition
 
 // game/world/skybox.cpp
 // FUNCTION: LEGORACERS2 0x004e8e90

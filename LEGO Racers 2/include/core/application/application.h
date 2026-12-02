@@ -30,6 +30,25 @@ public:
 	LegoU32 GetAcceleratorResourceId() { return m_vtable->m_acceleratorResource(this, NULL); }
 	void NotifyDiagnostic(const LegoChar* p_message) { m_vtable->m_diagnostic(this, NULL, p_message); }
 
+	// Calls through a local copy of the table pointer: VC6 then emits
+	// `call [table + slot]` as retail does (straight through m_vtable it adds
+	// the slot offset to the register first).
+	LegoU32 GetFrameRate()
+	{
+		const ApplicationDispatch* table = m_vtable;
+		return DecompThiscall(&table->m_frameRate, this);
+	}
+	LegoU32 GetValue0x5c()
+	{
+		const ApplicationDispatch* table = m_vtable;
+		return DecompThiscall(&table->m_value0x5c, this);
+	}
+	LegoU32 GetValue0x60()
+	{
+		const ApplicationDispatch* table = m_vtable;
+		return DecompThiscall(&table->m_value0x60, this);
+	}
+
 	const ApplicationDispatch* m_vtable;  // 0x00
 	ApplicationDisplaySettings m_display; // 0x04
 	LegoU32 m_unk0x10;                    // 0x10

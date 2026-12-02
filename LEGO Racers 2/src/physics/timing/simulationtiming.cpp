@@ -11,11 +11,10 @@ LegoFloat g_simulationStepSeconds;
 // GLOBAL: LEGORACERS2 0x00579114
 LegoFloat g_simulationStepMilliseconds;
 
-// STUB: LEGORACERS2 0x004a5e90
+// FUNCTION: LEGORACERS2 0x004a5e90
 void InitializeSimulationFrameRate()
 {
-	Application* application = GetApplication();
-	g_simulationFrameRate = application->m_vtable->m_frameRate(application, NULL);
+	g_simulationFrameRate = GetApplication()->GetFrameRate();
 }
 
 // FUNCTION: LEGORACERS2 0x004a5ec0

@@ -6,40 +6,95 @@
 #include "render/buffers/rendererbufferobjects.h"
 #include "render/models/modelresource.h"
 
-#include <new.h>
 
 // Debug visualisation, per-frame part (PS2 vizAddMesh and its helpers).
-// Retail 0x004e83c0 (2*pi), 0x004e8500 and 0x004e8530 (application slots
-// +0x5c and +0x60, stored at 0x006843e8 and 0x006844a8 and never read) are
-// static initialisers left out; the others are the initialisers below.
+// The file-scope state below is built by start-up routines, one per
+// variable (markers in core/runtime/staticinitializers.h).
 
+inline static void SetIdentityRotation(Matrix3* p_rotation)
+{
+	// Retail fills with a byte held in a temporary, not an immediate.
+	LegoU8 zero = 0;
+	FillMemoryBlock(p_rotation, zero, sizeof(Matrix3));
+	p_rotation->m_values[2][2] = 1.0f;
+	p_rotation->m_values[1][1] = 1.0f;
+	p_rotation->m_values[0][0] = 1.0f;
+}
 
-// Viewer position copied in by VizResetState; never set to anything but zero.
-// GLOBAL: LEGORACERS2 0x006843f0
-Vector3 g_vizDefaultViewerPosition;
+// A transform that starts as the identity.
+struct VizIdentityTransform : VizTransform {
+	VizIdentityTransform()
+	{
+		Vector3 scale;
+		scale.m_x = 1.0f;
+		scale.m_y = 1.0f;
+		scale.m_z = 1.0f;
+		Matrix3 rotation;
+		SetIdentityRotation(&rotation);
+		Vector3 translation;
+		translation.m_x = 0.0f;
+		translation.m_y = 0.0f;
+		translation.m_z = 0.0f;
+		// The real constructor runs on this object directly (VC6 accepts the
+		// explicit call), as retail's start-up code calls it on the global.
+		this->VizTransform::VizTransform(&translation, &rotation, &scale);
+	}
+	VizIdentityTransform& operator=(const VizTransform& p_transform)
+	{
+		VizTransform::operator=(p_transform);
+		return *this;
+	}
+};
+
+// A colour set at start-up (alpha first, as retail stores it).
+struct VizColourValue : VizColour {
+	VizColourValue(LegoU8 p_red, LegoU8 p_green, LegoU8 p_blue, LegoU8 p_alpha)
+	{
+		m_alpha = p_alpha;
+		m_red = p_red;
+		m_green = p_green;
+		m_blue = p_blue;
+	}
+	VizColourValue& operator=(const VizColour& p_colour)
+	{
+		VizColour::operator=(p_colour);
+		return *this;
+	}
+};
 
 // Transform applied to everything added (VizResetState restores the default).
 // GLOBAL: LEGORACERS2 0x00684400
-VizTransform g_vizTransform;
+VizIdentityTransform g_vizTransform;
 
-// GLOBAL: LEGORACERS2 0x00684440
-VizTransform g_vizDefaultTransform;
+// GLOBAL: LEGORACERS2 0x006844c4
+VizColourValue g_vizColour(0x80, 0x80, 0x80, 0xff);
 
 // Used by the "viewer inside the shape" tests.
 // GLOBAL: LEGORACERS2 0x00684480
-Vector3 g_vizViewerPosition;
+Vector3Value g_vizViewerPosition(0.0f, 0.0f, 0.0f);
+
+// Two application values read at start-up and never used.
+// GLOBAL: LEGORACERS2 0x006843e8
+LegoU32 g_vizApplicationValue0x5c = GetApplication()->GetValue0x5c();
+
+// GLOBAL: LEGORACERS2 0x006844a8
+LegoU32 g_vizApplicationValue0x60 = GetApplication()->GetValue0x60();
 
 // GLOBAL: LEGORACERS2 0x00684490
 VizSource g_vizVertexSource;
 
-// GLOBAL: LEGORACERS2 0x006844a4
-VizColour g_vizDefaultColour;
-
 // GLOBAL: LEGORACERS2 0x006844b0
 VizSource g_vizTriangleSource;
 
-// GLOBAL: LEGORACERS2 0x006844c4
-VizColour g_vizColour;
+// GLOBAL: LEGORACERS2 0x00684440
+VizIdentityTransform g_vizDefaultTransform;
+
+// GLOBAL: LEGORACERS2 0x006844a4
+VizColourValue g_vizDefaultColour(0x80, 0x80, 0x80, 0xff);
+
+// Viewer position copied in by VizResetState; never set to anything but zero.
+// GLOBAL: LEGORACERS2 0x006843f0
+Vector3Value g_vizDefaultViewerPosition(0.0f, 0.0f, 0.0f);
 
 // Sets the shared mesh's flags 0x6 (drawn transparent) while adding.
 // GLOBAL: LEGORACERS2 0x006844c8
@@ -58,54 +113,6 @@ LegoU32 g_vizDefaultTransparent;
 
 // GLOBAL: LEGORACERS2 0x006844dc
 LegoU32 g_vizDefaultViewerSet;
-
-inline static void SetIdentityRotation(Matrix3* p_rotation)
-{
-	FillMemoryBlock(p_rotation, 0, sizeof(Matrix3));
-	p_rotation->m_values[2][2] = 1.0f;
-	p_rotation->m_values[1][1] = 1.0f;
-	p_rotation->m_values[0][0] = 1.0f;
-}
-
-inline static void SetIdentityTransform(VizTransform* p_transform)
-{
-	Vector3 scale;
-	scale.m_x = 1.0f;
-	scale.m_y = 1.0f;
-	scale.m_z = 1.0f;
-	Matrix3 rotation;
-	SetIdentityRotation(&rotation);
-	Vector3 translation;
-	translation.m_x = 0.0f;
-	translation.m_y = 0.0f;
-	translation.m_z = 0.0f;
-	new (p_transform) VizTransform(&translation, &rotation, &scale);
-}
-
-// Retail 0x004e83e0, 0x004e84a0, 0x004e84d0, 0x004e85a0, 0x004e8660 and
-// 0x004e8690 (static initialisers, one per global).
-struct VizStateInitializer {
-	VizStateInitializer()
-	{
-		SetIdentityTransform(&g_vizTransform);
-		g_vizColour.m_alpha = 0xff;
-		g_vizColour.m_red = 0x80;
-		g_vizColour.m_green = 0x80;
-		g_vizColour.m_blue = 0x80;
-		g_vizViewerPosition.m_x = 0.0f;
-		g_vizViewerPosition.m_y = 0.0f;
-		g_vizViewerPosition.m_z = 0.0f;
-		SetIdentityTransform(&g_vizDefaultTransform);
-		g_vizDefaultColour.m_alpha = 0xff;
-		g_vizDefaultColour.m_red = 0x80;
-		g_vizDefaultColour.m_green = 0x80;
-		g_vizDefaultColour.m_blue = 0x80;
-		g_vizDefaultViewerPosition.m_x = 0.0f;
-		g_vizDefaultViewerPosition.m_y = 0.0f;
-		g_vizDefaultViewerPosition.m_z = 0.0f;
-	}
-};
-static VizStateInitializer g_vizStateInitializer;
 
 // FUNCTION: LEGORACERS2 0x004e86b0
 LegoBool32 IsVizActive()
@@ -196,7 +203,7 @@ void VizAddShape(
 }
 
 // A mesh whose positions are already in world space (the kill boxes).
-// STUB: LEGORACERS2 0x004e8900
+// FUNCTION: LEGORACERS2 0x004e8900
 void VizAddWorldMesh(
 	const Vector3* p_vertices,
 	const LegoU16* p_indices,
@@ -249,7 +256,7 @@ void VizDrawCylinder(const Vector3* p_base, const Vector3* p_direction, LegoFloa
 	}
 }
 
-// STUB: LEGORACERS2 0x004e8a80
+// FUNCTION: LEGORACERS2 0x004e8a80
 void VizDrawSphere(const Vector3* p_position, LegoFloat p_radius)
 {
 	if (IsVizActive()) {
