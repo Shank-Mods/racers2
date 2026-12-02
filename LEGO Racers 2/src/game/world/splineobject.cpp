@@ -208,7 +208,7 @@ static const LegoChar* __fastcall GetSplineFactoryClassName(GameObjectFactoryEnt
 	return p_factory->m_className.m_data;
 }
 
-// Retail table 0x005369d8.
+// GLOBAL: LEGORACERS2 0x005369d8
 static const GameObjectFactoryDispatch g_splineFactoryDispatch = {
 	&GetSplineFactoryClassName,
 	&ConstructSpline,

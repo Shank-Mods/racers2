@@ -1225,8 +1225,8 @@ static const LegoChar* __fastcall GetGeneralStaticFactoryClassName(GameObjectFac
 	return p_factory->m_className.m_data;
 }
 
-// Retail tables 0x0053533c (cGeneralStatic) and 0x0053534c
-// (cMergedGeneralStatic) hold the same four slots.
+// The two classes have their own tables with the same four slots.
+// GLOBAL: LEGORACERS2 0x0053533c
 static const GameObjectFactoryDispatch g_generalStaticFactoryDispatch = {
 	&GetGeneralStaticFactoryClassName,
 	&ConstructGeneralStatic,
@@ -1234,20 +1234,31 @@ static const GameObjectFactoryDispatch g_generalStaticFactoryDispatch = {
 	&GameObjectFactoryReturnZeroForFourArguments
 };
 
+// GLOBAL: LEGORACERS2 0x0053534c
+static const GameObjectFactoryDispatch g_mergedGeneralStaticFactoryDispatch = {
+	&GetGeneralStaticFactoryClassName,
+	&ConstructGeneralStatic,
+	(LegoU32(__fastcall*)(GameObjectFactoryEntry*, void*)) &GameObjectBaseZero,
+	&GameObjectFactoryReturnZeroForFourArguments
+};
+
 struct GeneralStaticFactoryRegistration : GameObjectFactoryEntry {
-	GeneralStaticFactoryRegistration(const LegoChar* p_className) : GameObjectFactoryEntry(p_className)
+	GeneralStaticFactoryRegistration(const LegoChar* p_className, const GameObjectFactoryDispatch* p_dispatch)
+		: GameObjectFactoryEntry(p_className)
 	{
-		m_vtable = &g_generalStaticFactoryDispatch;
+		m_vtable = p_dispatch;
 	}
 };
 
 // Registered by the static initializer at 0x004a3e10.
 // GLOBAL: LEGORACERS2 0x00578c18
-static GeneralStaticFactoryRegistration g_generalStaticFactoryRegistration("cGeneralStatic");
+static GeneralStaticFactoryRegistration g_generalStaticFactoryRegistration =
+	GeneralStaticFactoryRegistration("cGeneralStatic", &g_generalStaticFactoryDispatch);
 
 // Registered by the static initializer at 0x004a3e40.
 // GLOBAL: LEGORACERS2 0x00578c38
-static GeneralStaticFactoryRegistration g_mergedGeneralStaticFactoryRegistration("cMergedGeneralStatic");
+static GeneralStaticFactoryRegistration g_mergedGeneralStaticFactoryRegistration =
+	GeneralStaticFactoryRegistration("cMergedGeneralStatic", &g_mergedGeneralStaticFactoryDispatch);
 
 // A ground patch ("cPatch") is the same model object with type 9, without
 // the keep flag. Retail 0x004c2f80 (inside the inventory entry at

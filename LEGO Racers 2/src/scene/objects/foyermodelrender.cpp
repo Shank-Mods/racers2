@@ -261,7 +261,7 @@ static const LegoChar* __fastcall GetGeneralMobileFactoryClassName(GameObjectFac
 	return p_factory->m_className.m_data;
 }
 
-// Retail table 0x00536304.
+// GLOBAL: LEGORACERS2 0x00536304
 static const GameObjectFactoryDispatch g_generalMobileFactoryDispatch = {
 	&GetGeneralMobileFactoryClassName,
 	&ConstructGeneralMobile,

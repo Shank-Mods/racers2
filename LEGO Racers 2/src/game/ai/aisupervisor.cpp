@@ -1025,7 +1025,7 @@ static GameObject* __fastcall ConstructAISection(GameObjectFactoryEntry*, void*,
 	return new (storage) AISection((AISectionTemplate*) p_template);
 }
 
-// Retail table 0x00535e78.
+// GLOBAL: LEGORACERS2 0x00535e78
 static const GameObjectFactoryDispatch g_aiSectionFactoryDispatch = {
 	&GetAIFactoryClassName,
 	&ConstructAISection,

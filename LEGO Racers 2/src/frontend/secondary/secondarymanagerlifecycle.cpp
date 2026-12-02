@@ -329,9 +329,9 @@ GameObject* ConstructSecondaryCarResources(SecondaryCarResourceTemplate* p_templ
 	return object;
 }
 // GLOBAL: LEGORACERS2 0x005538c8
-CharBuffer128 g_secondaryAllBrickPath("game data\\objects\\bricks\\UniqueBricks.txt");
+CharBuffer128 g_secondaryAllBrickPath = CharBuffer128("game data\\objects\\bricks\\UniqueBricks.txt");
 // GLOBAL: LEGORACERS2 0x005537e8
-CharBuffer128 g_secondaryGenericBrickPath("game data\\objects\\bricks\\UniqueBricksGeneric.txt");
+CharBuffer128 g_secondaryGenericBrickPath = CharBuffer128("game data\\objects\\bricks\\UniqueBricksGeneric.txt");
 // GLOBAL: LEGORACERS2 0x00553140
 CharBuffer128 g_secondaryWorldBrickPaths[5] = {
 	CharBuffer128("game data\\objects\\bricks\\UniqueBricksSandy.txt"),
@@ -341,7 +341,7 @@ CharBuffer128 g_secondaryWorldBrickPaths[5] = {
 	CharBuffer128("game data\\objects\\bricks\\UniqueBricksCarCraze.txt")
 };
 // GLOBAL: LEGORACERS2 0x00561b48
-static CharBuffer24 g_secondaryDefaultBodypartName("noname");
+static CharBuffer24 g_secondaryDefaultBodypartName = CharBuffer24("noname");
 // GLOBAL: LEGORACERS2 0x0067a418
 static GameObjectTemplate g_secondaryLightBaseTemplate;
 static void InitializeSecondaryLightTemplate();
