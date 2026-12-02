@@ -879,6 +879,23 @@ routine pairing). Direct calls to dispatch-table functions
 `xor edx, edx` (InitializeCarBase 96, RemoveBonusVortex 97): the tables need
 plain function pointers, so these cannot simply become members.
 
+## What is left after round 9
+
+- The remaining 22 + 15 `Retail table` comments whose markers raised no
+  draft (kept as comments to hold datacmp down), the weapon tables, factory
+  registrations, and the non-table data pairs `tabscan.py` lists.
+- Direct calls to table functions through fastcall bridges (the `xor edx,
+  edx` drafts: InitializeCarBase, RemoveBonusVortex, EffectsManager, ...).
+- Retail's function-local statics with constructors (CreateALegoCar,
+  CarBrick::GetOrientation) and the out-of-line control word constructor
+  0x00427470 used by the AI object constructors.
+- Large drafts still low: TestOrientedBoxAxes, the box/triangle tests,
+  BuildCreditsRoll, the weapon nemesis/corkscrew/thunder ball routines,
+  RaceHud arrow/weapon updates. Their reviewed logic matched; the gap is
+  code shape.
+- Round 8's list otherwise stands (double arithmetic in frontend drafts,
+  golden brick unit, avoid-list callees).
+
 ## Behaviour differences found in round 9
 
 - **Float to integer rounding** (above): every listed draft truncated where
