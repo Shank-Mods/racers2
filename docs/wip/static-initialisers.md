@@ -145,8 +145,18 @@ Exact FUNCTION claims at the start: 1156 (work/thiscall-windows 8f4bb546).
 | 2 | 455 shared header-constant copies (473 paired, 18 skipped) | 1655 |
 | 3 | bonuspickup.cpp (bob/flight rates from named constants, event-name string); markers for 5 already-exact ones (racemanager, screenshot, visualisation) | 1663 |
 
+Result (initialisers of at most 32 bytes, scope.py --initialisers): 555 of
+798 matched (13.2 KB of 18.9 KB), up from 81 (all hand-written drafts). All
+sizes: 591 (18.1 KB). reccmp now compares 2323 original functions (was 1194).
+
 ## Left
 
+- About 150 file-specific initialisers, mostly tuning vectors and colours of
+  drafts that are not recovered yet (menupanel.cpp 17, characterselection-
+  position.cpp 12, weaponclasses.cpp 13, racehud.cpp 9, trackpickups.cpp 10,
+  ...): each needs its variable defined (with a `GLOBAL` marker) in its file,
+  replacing the hand-written `Initialize...()` + start-up struct pattern
+  where a draft uses it.
 - Shared header copies not paired: about 80 (files whose code went to the
   same object as another file's, files with no matched function, and 16
   already covered by a draft's own annotation, e.g. tuning arrays).
