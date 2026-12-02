@@ -1,5 +1,7 @@
 #include "frontend/preview/cardisplay.h"
 
+#include "frontend/preview/cardisplaybrick.h"
+
 #include "core/strings/charbuffer128.h"
 #include "frontend/preview/menucarpreviewtuning.h"
 #include "game/character/characterpartpreset.h"
@@ -112,18 +114,6 @@ DECOMP_SIZE_ASSERT(CarDisplayPartTemplate, 0xdc);
 DECOMP_STATIC_ASSERT(offsetof(CarDisplayPartTemplate, m_transform) == 0x34);
 DECOMP_STATIC_ASSERT(offsetof(CarDisplayPartTemplate, m_modelPath) == 0x5c);
 
-struct CarDisplayTransformTarget {
-	const GameTemplateInstanceTargetDispatch* m_dispatch;
-	GameObject* m_owner;
-	void* m_collisionProxy;
-	LegoU32 m_stateFlags;
-	LegoFloat m_rotation[4];
-	LegoFloat m_position[3];
-	LegoFloat m_rotationMatrix[9];
-	LegoFloat m_scale[3];
-};
-DECOMP_SIZE_ASSERT(CarDisplayTransformTarget, 0x5c);
-
 struct CarDisplayTransformFunctionTable {
 	void(__cdecl* m_slots[20])();
 };
@@ -133,29 +123,6 @@ struct CarDisplayModelObject : GameObject {
 	CarDisplayTransformTarget m_transform;
 };
 DECOMP_SIZE_ASSERT(CarDisplayModelObject, 0xb4);
-
-struct CarDisplayNameObject : GameObject {
-	CarDisplayTransformTarget m_transform;
-	LegoU32 m_state; // 0xb4
-	Vector3 m_unk0xb8;
-	LegoU32 m_unk0xc4;
-	LegoU32 m_unk0xc8;
-	LegoU32 m_group;
-	LegoU32 m_item;
-	ModelResource* m_displayModel;  // 0xd4
-	ModelResource* m_originalModel; // 0xd8
-	LegoU32 m_unk0xdc;
-	Vector3 m_basePosition;     // 0xe0
-	LegoFloat m_targetLow;      // 0xec
-	LegoFloat m_height;         // 0xf0
-	LegoU32 m_paused;           // 0xf4
-	LegoFloat m_velocity;       // 0xf8
-	LegoS32 m_phase;            // 0xfc
-	LegoFloat m_phaseRemaining; // 0x100
-};
-DECOMP_SIZE_ASSERT(CarDisplayNameObject, 0x104);
-DECOMP_STATIC_ASSERT(offsetof(CarDisplayNameObject, m_basePosition) == 0xe0);
-DECOMP_STATIC_ASSERT(offsetof(CarDisplayNameObject, m_phaseRemaining) == 0x100);
 
 struct CarDisplayIndexedRecordOwner : GameObject {
 	LegoU32 m_records[0x2c0];
@@ -188,7 +155,6 @@ static void __fastcall NormalizeCarDisplayIndexedRecords(GameObject*, void*);
 static LegoU32 __fastcall GetCarDisplayIndexedRecordOwnerSize(GameObject*, void*);
 static GameObject* __fastcall CarDisplayModelTargetDestroy(void*, void*, LegoU32);
 static GameObject* __fastcall CarDisplayNameTargetDestroy(void*, void*, LegoU32);
-static void __fastcall AssignCarDisplayModelResource(GameObject*, void*, LegoU32, LegoU32, void*);
 void* __fastcall FindCarDisplayModelResource(const LegoU8*, void*, LegoU32, LegoU32);
 static GameObject* __fastcall CarDisplayNameDestroy(GameObject*, void*, LegoU32);
 static void __fastcall CarDisplayNameInitialize(GameObject*, void*);
@@ -206,7 +172,6 @@ CarDisplayModelObject* __fastcall ConstructCarDisplayModelObject(
 );
 void __fastcall DestructCarDisplayModelObject(GameObject*, void*);
 void* __fastcall DestroyCarDisplayBaseTransform(void*, void*, LegoU32);
-void MarkCarDisplayObjectForRemoval(GameObject* p_object); // also used by secondarycarselector.cpp
 
 extern const GameObjectDispatchView g_carDisplayModelObjectDispatch;
 extern const GameObjectDispatchView g_carDisplayNameObjectDispatch;
@@ -399,7 +364,7 @@ const GameObjectDispatchView g_carDisplayModelObjectDispatch = {
 #undef CAR_DISPLAY_CALLBACK
 
 // FUNCTION: LEGORACERS2 0x004037b0
-static void __fastcall AssignCarDisplayModelResource(
+void __fastcall AssignCarDisplayModelResource(
 	GameObject* p_object,
 	void*,
 	LegoU32 p_recordGroup,
@@ -421,6 +386,25 @@ static void __fastcall AssignCarDisplayModelResource(
 LegoU32 __fastcall FUN_004037e0(void* p_this, void*)
 {
 	return *(LegoU32*) (*(LegoU8**) ((LegoU8*) p_this + 0x48) + 8);
+}
+
+// Moves the brick by p_delta.
+// STUB: LEGORACERS2 0x004037f0
+void __fastcall TranslateCarDisplayBrick(CarDisplayNameObject* p_brick, void*, const Vector3* p_delta)
+{
+	CarDisplayTransformTarget* target = &p_brick->m_transform;
+	Vector3 position = *target->m_dispatch->m_getPosition(target, NULL);
+	position.m_x += p_delta->m_x;
+	position.m_y += p_delta->m_y;
+	position.m_z += p_delta->m_z;
+	target->m_dispatch->m_setPosition(target, NULL, &position);
+}
+
+// STUB: LEGORACERS2 0x00403850
+void __fastcall SetCarDisplayBrickPosition(CarDisplayNameObject* p_brick, void*, const Vector3* p_position)
+{
+	CarDisplayTransformTarget* target = &p_brick->m_transform;
+	target->m_dispatch->m_setPosition(target, NULL, p_position);
 }
 
 // STUB: LEGORACERS2 0x00403890
@@ -507,7 +491,7 @@ static LegoU32 __fastcall CarDisplayNameUpdate(GameObject* p_object, void*, Lego
 		name->m_flags |= 8;
 	}
 	if ((name->m_state & 0x100) != 0) {
-		if (name->m_paused == 0 || fabs(name->m_height - name->m_targetLow) >= 2.0f) {
+		if (name->m_landingFits == 0 || fabs(name->m_height - name->m_targetLow) >= 2.0f) {
 			LegoFloat step;
 			memcpy(&step, &p_delta, sizeof(step));
 			if (name->m_phaseRemaining < step) {
@@ -528,7 +512,7 @@ static LegoU32 __fastcall CarDisplayNameUpdate(GameObject* p_object, void*, Lego
 					name->m_phase = 1;
 				}
 				name->m_phaseRemaining = 0.3f;
-				if (name->m_phase != 0 && name->m_paused == 0) {
+				if (name->m_phase != 0 && name->m_landingFits == 0) {
 					LegoFloat target = name->m_phase == 1 ? name->m_basePosition.m_y : name->m_targetLow;
 					name->m_velocity = (1.0f / 0.3f) * (target - name->m_height);
 				}
@@ -582,10 +566,7 @@ static void __fastcall CarDisplayNameDraw(GameObject* p_object, void*)
 	binding->m_vtable->m_update(binding, NULL);
 }
 
-namespace
-{
-void UpdateCarDisplayRemovalState(GameObject* p_object);
-
+// Puts the brick back on show (PS2 cLegoBrickObject::Activate).
 // STUB: LEGORACERS2 0x00403d10
 void PrepareCarDisplayObject(GameObject* p_object)
 {
@@ -599,7 +580,6 @@ void PrepareCarDisplayObject(GameObject* p_object)
 	}
 	p_object->m_flags &= ~4;
 }
-} // namespace
 
 // STUB: LEGORACERS2 0x00403d50
 void MarkCarDisplayObjectForRemoval(GameObject* p_object)
@@ -616,8 +596,14 @@ void MarkCarDisplayObjectForRemoval(GameObject* p_object)
 	UpdateCarDisplayRemovalState(p_object);
 }
 
-namespace
+// Picks the brick out in the builder (state 0x20).
+// STUB: LEGORACERS2 0x00403da0
+void __fastcall HighlightCarDisplayBrick(CarDisplayNameObject* p_brick, void*)
 {
+	p_brick->m_state |= 0x20;
+}
+
+// Clears the builder's pick-out and shows the brick only while in use.
 // STUB: LEGORACERS2 0x00403db0
 void UpdateCarDisplayRemovalState(GameObject* p_object)
 {
@@ -631,7 +617,70 @@ void UpdateCarDisplayRemovalState(GameObject* p_object)
 		p_object->m_flags = (p_object->m_flags & ~8u) | 0x02000000;
 	}
 }
-} // namespace
+
+// Starts the held brick's bobbing: it hovers at p_position and dips to the
+// height it would land at (p_landing). p_fits is whether it can go there.
+// STUB: LEGORACERS2 0x00403e00
+void __fastcall StartCarDisplayBrickDrop(
+	CarDisplayNameObject* p_brick,
+	void*,
+	const Vector3* p_position,
+	const Vector3* p_landing,
+	LegoU32 p_fits
+)
+{
+	p_brick->m_state |= 0x100;
+	p_brick->m_basePosition = *p_position;
+	p_brick->m_basePosition.m_y += p_brick->m_modelOrigin.m_y;
+	p_brick->m_height = p_brick->m_basePosition.m_y;
+	p_brick->m_landingFits = p_fits;
+	p_brick->m_phase = -1;
+	p_brick->m_targetLow = p_landing->m_y + p_brick->m_modelOrigin.m_y;
+	p_brick->m_phaseRemaining = 0.3f;
+	p_brick->m_velocity = (p_brick->m_targetLow - p_brick->m_height) * (1.0f / 0.3f);
+}
+
+// Moves the bobbing brick's hover and landing points without restarting it.
+// STUB: LEGORACERS2 0x00403ea0
+void __fastcall UpdateCarDisplayBrickDrop(
+	CarDisplayNameObject* p_brick,
+	void*,
+	const Vector3* p_position,
+	const Vector3* p_landing,
+	LegoU32 p_fits
+)
+{
+	p_brick->m_basePosition = *p_position;
+	LegoFloat top = p_brick->m_basePosition.m_y + p_brick->m_modelOrigin.m_y;
+	p_brick->m_basePosition.m_y = top;
+	p_brick->m_landingFits = p_fits;
+	p_brick->m_targetLow = p_landing->m_y + p_brick->m_modelOrigin.m_y;
+	LegoFloat rate;
+	if (p_brick->m_phaseRemaining > 0.3f * 0.1f) {
+		rate = 1.0f / p_brick->m_phaseRemaining;
+	}
+	else {
+		// Too little of this phase left: start the next one.
+		p_brick->m_phaseRemaining = 0.3f;
+		rate = 1.0f / 0.3f;
+		p_brick->m_phase--;
+		if (p_brick->m_phase < -1) {
+			p_brick->m_phase = 1;
+		}
+	}
+	if (p_brick->m_phase == 1) {
+		p_brick->m_velocity = (top - p_brick->m_height) * rate;
+	}
+	else {
+		p_brick->m_velocity = (p_brick->m_targetLow - p_brick->m_height) * rate;
+	}
+}
+
+// STUB: LEGORACERS2 0x00403f90
+void __fastcall StopCarDisplayBrickDrop(CarDisplayNameObject* p_brick, void*)
+{
+	p_brick->m_state &= ~0x100;
+}
 
 // STUB: LEGORACERS2 0x00403fa0
 static GameObject* __fastcall CarDisplayNameTargetDestroy(void* p_target, void*, LegoU32 p_flags)

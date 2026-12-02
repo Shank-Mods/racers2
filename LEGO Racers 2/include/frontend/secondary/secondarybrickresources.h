@@ -91,6 +91,7 @@ void __fastcall LoadSecondaryBuilderWorldMasks(
 	const CharBuffer128*,
 	const CharBuffer128*
 );
+LegoU32 __fastcall IsSecondaryBrickLoaded(SecondaryCarResourcePool*, void*, LegoS32);
 LegoFloat __fastcall GetSecondaryBrickScale(SecondaryCarResourcePool*, void*, LegoS32);
 LegoS32 __fastcall GetSecondaryBrickOrientation(SecondaryCarResourcePool*, void*, LegoS32);
 LegoFloat __fastcall GetSecondaryBrickOffset(SecondaryCarResourcePool*, void*, LegoS32);
