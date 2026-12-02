@@ -25,15 +25,9 @@ DECOMP_STATIC_ASSERT(offsetof(RendererStagePlanRequest, m_heap) == 0x08);
 DECOMP_STATIC_ASSERT(offsetof(RendererStagePlanRequest, m_defaults) == 0x14);
 
 // Removes a stage entry and its bit from a renderer default-operation record.
-void __fastcall RemoveStageFromOperationPlan(RendererDefaultRecord* p_record, void*, LegoU32 p_stage);
 
 // Copies one 8-byte stage default slot. EDX is unused in the original member
 // call ABI and is explicit here so the helper can be called without an
 // unmodeled class method.
-RendererDefaultSlot* __fastcall CopyTextureStageDefaultSlot(
-	RendererDefaultSlot* p_destination,
-	void*,
-	const RendererDefaultSlot* p_source
-);
 
 #endif // LR2_RENDERERSTAGEPLAN_H

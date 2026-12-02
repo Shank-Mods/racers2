@@ -812,7 +812,11 @@ static LegoS32 g_characterSelectorItemCount = 34;
 static void __fastcall UpdateSecondaryCharacterPartSlide(SecondaryCharacterSelector*, void*, LegoFloat);
 static void __fastcall ClipSecondaryCharacterPartPicture(SecondaryCharacterSelector*, void*, GlobalOverlaySprite*);
 static void __fastcall StartSecondaryCharacterPartSlide(SecondaryCharacterSelector*, void*, LegoU32, LegoFloat);
-static LegoS32 __fastcall AcceptSecondaryCharacterChoice(SecondaryCharacterSelector*, void*, const SelectionGridChoice*);
+static LegoS32 __fastcall AcceptSecondaryCharacterChoice(
+	SecondaryCharacterSelector*,
+	void*,
+	const SelectionGridChoice*
+);
 static void __fastcall ApplySecondaryCharacterPart(SecondaryCharacterSelector*, void*, const SelectionGridChoice*);
 void __stdcall PlayMenuInteractionSound(LegoS32);
 
@@ -913,7 +917,7 @@ LegoS32 __fastcall UpdateSecondaryCharacterSelection(
 	if (p_input != NULL) {
 		for (LegoU32 slot = 0; slot <= 2; ++slot) {
 			if (p_input->IsSlotEnabled(slot)) {
-				MergeSecondaryMediaSlot(&input, NULL, p_input->GetSlot(slot));
+				input.MergeSecondaryMediaSlot(p_input->GetSlot(slot));
 			}
 		}
 	}
@@ -946,7 +950,7 @@ LegoS32 __fastcall UpdateSecondaryCharacterSelection(
 	}
 
 	SelectionGrid* grid = &selector->m_grid;
-	if (!UpdateSelectionGrid(grid, NULL, elapsed.m_float)) {
+	if (!grid->UpdateSelectionGrid(elapsed.m_float)) {
 		return 0;
 	}
 	SelectionGridChoice choice;
@@ -976,7 +980,7 @@ LegoS32 __fastcall UpdateSecondaryCharacterSelection(
 	else {
 		if (navigation != NULL && navigation->m_active != 0) {
 			// 1 and 2 are the arrows, 3 the centre icon.
-			action = CheckSelectionGridPointer(grid, NULL, navigation);
+			action = grid->CheckSelectionGridPointer(navigation);
 		}
 		if (action == e_none) {
 			if ((input.m_resourceChangeMask & 0x202) == 0) {
@@ -990,14 +994,14 @@ LegoS32 __fastcall UpdateSecondaryCharacterSelection(
 	LegoS32 sound;
 	switch (action) {
 	case e_previous:
-		if (!SelectPreviousGridEntry(grid, NULL)) {
+		if (!grid->SelectPreviousGridEntry()) {
 			return 0;
 		}
 		StartSecondaryCharacterPartSlide(selector, NULL, 1, 0.3f);
 		sound = 3;
 		break;
 	case e_next:
-		if (!SelectNextGridEntry(grid, NULL)) {
+		if (!grid->SelectNextGridEntry()) {
 			return 0;
 		}
 		StartSecondaryCharacterPartSlide(selector, NULL, 2, 0.3f);
@@ -1015,7 +1019,7 @@ LegoS32 __fastcall UpdateSecondaryCharacterSelection(
 			result = -1;
 		}
 		else {
-			SelectParentGridCategory(grid, NULL);
+			grid->SelectParentGridCategory();
 			StartSecondaryCharacterPartSlide(selector, NULL, 3, 0.4f);
 			--selector->m_state;
 			ShowNpcHelpText(g_gameController.m_npcTextManager, NULL, 0, 2, -1.0f, selector->m_player);
@@ -1041,7 +1045,7 @@ void __fastcall BeginSecondaryCharacterSelection(void* p_object, void*, LegoU32 
 	selector->SetUpSecondaryCharacterCamera();
 	selector->SetUpSecondaryCharacterLighting();
 	selector->SetUpSecondaryCharacterFigure();
-	ShowSelectionGrid(&selector->m_grid, NULL, selector->m_backgroundTexture, 0);
+	selector->m_grid.ShowSelectionGrid(selector->m_backgroundTexture, 0);
 	selector->m_sprites[0]->SetVisible(1);
 	selector->m_slideTime = 0.0f;
 	SelectionGridChoice choice;
@@ -1224,7 +1228,7 @@ void SecondaryCharacterSelector::SetUpSecondaryCharacterLighting()
 			continue;
 		}
 		m_lightLeases[index] =
-			AcquireMenuPreviewLight(secondary, NULL, &m_previewLights[index]);
+			secondary->AcquireMenuPreviewLight(&m_previewLights[index]);
 		const SecondaryCharacterLightSetup& setup = g_secondaryCharacterLights[index];
 		Vector3 direction = setup.m_direction;
 		direction.Normalize();

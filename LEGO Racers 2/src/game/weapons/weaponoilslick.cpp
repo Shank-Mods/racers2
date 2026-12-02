@@ -26,16 +26,17 @@ enum {
 };
 
 // Retail 0x00533910, 0x00533914 and 0x00533918.
-static const LegoFloat g_oilslickLifetime = 20.0f;
-static const LegoFloat g_oilslickFadeTime = 10.0f;
-static const LegoFloat g_oilslickRadius = 3.5f;
+extern const LegoFloat g_oilslickLifetime;
+extern const LegoFloat g_oilslickFadeTime;
+extern const LegoFloat g_oilslickRadius;
 
-// Retail 0x005758d8, set by the start-up initialiser below.
+// Set by the start-up initialiser below.
+// GLOBAL: LEGORACERS2 0x005758d8
 static LegoFloat g_oilslickRadiusSquared;
 
 LegoU32 __fastcall PlaceOilslick(GameObject*, void*);
 
-// STUB: LEGORACERS2 0x00488950
+// FUNCTION: LEGORACERS2 0x00488950
 void InitializeOilslickRadiusSquared()
 {
 	g_oilslickRadiusSquared = g_oilslickRadius * g_oilslickRadius;
@@ -214,3 +215,11 @@ LegoU32 __fastcall PlaceOilslick(GameObject* p_weapon, void*)
 	}
 	return 1;
 }
+
+// Defined after their users so the compiler reads them from memory, as retail does.
+// GLOBAL: LEGORACERS2 0x00533910
+extern const LegoFloat g_oilslickLifetime = 20.0f;
+// GLOBAL: LEGORACERS2 0x00533914
+extern const LegoFloat g_oilslickFadeTime = 10.0f;
+// GLOBAL: LEGORACERS2 0x00533918
+extern const LegoFloat g_oilslickRadius = 3.5f;

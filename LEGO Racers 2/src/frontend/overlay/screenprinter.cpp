@@ -47,7 +47,7 @@ GameObject* __fastcall ConstructScreenPrinter(void* p_storage, void*, GameObject
 }
 
 // STUB: LEGORACERS2 0x0045f770
-ScreenPrinter::ScreenPrinter(GameObjectTemplate* p_template) : GameObject(0x900, p_template, NULL)
+ScreenPrinter::ScreenPrinter(GameObjectTemplate* p_template) : GameObject(e_gameObjectClass9, p_template, NULL)
 {
 	m_vtable = &g_screenPrinterDispatch.m_base;
 }

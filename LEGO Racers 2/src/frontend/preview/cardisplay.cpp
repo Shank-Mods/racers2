@@ -167,7 +167,7 @@ void __fastcall CarDisplayModelRemove(GameObject*, void*);
 CarDisplayModelObject* __fastcall ConstructCarDisplayModelObject(
 	CarDisplayModelObject*,
 	void*,
-	LegoU32,
+	GameObjectType,
 	GameObjectTemplate*
 );
 void __fastcall DestructCarDisplayModelObject(GameObject*, void*);
@@ -414,7 +414,7 @@ static CarDisplayNameObject* __fastcall ConstructCarDisplayNameObject(
 	GameObjectTemplate* p_template
 )
 {
-	ConstructCarDisplayModelObject((CarDisplayModelObject*) p_object, NULL, 0x900, p_template);
+	ConstructCarDisplayModelObject((CarDisplayModelObject*) p_object, NULL, e_gameObjectClass9, p_template);
 	p_object->m_vtable = &g_carDisplayNameObjectDispatch;
 	p_object->m_transform.m_dispatch = (const GameTemplateInstanceTargetDispatch*) &g_carDisplayNameTransformDispatch;
 	p_object->m_originalModel = NULL;
@@ -597,9 +597,9 @@ void MarkCarDisplayObjectForRemoval(GameObject* p_object)
 
 // Picks the brick out in the builder (state 0x20).
 // FUNCTION: LEGORACERS2 0x00403da0
-void __fastcall HighlightCarDisplayBrick(CarDisplayNameObject* p_brick, void*)
+void CarDisplayNameObject::HighlightCarDisplayBrick()
 {
-	p_brick->m_state |= 0x20;
+	m_state |= 0x20;
 }
 
 // Clears the builder's pick-out and shows the brick only while in use.
@@ -719,7 +719,7 @@ static GameObject* CreateCarDisplayPartObject(GameObjectTemplate* p_template)
 		return NULL;
 	}
 	CarDisplayModelObject* object =
-		ConstructCarDisplayModelObject((CarDisplayModelObject*) storage, NULL, 0x900, p_template);
+		ConstructCarDisplayModelObject((CarDisplayModelObject*) storage, NULL, e_gameObjectClass9, p_template);
 	object->m_vtable->m_initialize(object, NULL);
 	return object;
 }
@@ -1157,7 +1157,7 @@ void CarDisplay::ApplyCarDisplayChoice(
 CarDisplayModelObject* __fastcall ConstructCarDisplayModelObject(
 	CarDisplayModelObject* p_object,
 	void*,
-	LegoU32 p_type,
+	GameObjectType p_type,
 	GameObjectTemplate* p_template
 )
 {
@@ -1207,7 +1207,12 @@ void __fastcall CarDisplayModelInitialize(GameObject* p_object, void* p_edx)
 // scenery merged into one model) is this model object with type 9. The saved
 // record is always kept (flag 4) first.
 // STUB: LEGORACERS2 0x004a3e60
-static GameObject* __fastcall ConstructGeneralStatic(GameObjectFactoryEntry*, void*, LegoU32, GameObjectTemplate* p_template)
+static GameObject* __fastcall ConstructGeneralStatic(
+	GameObjectFactoryEntry*,
+	void*,
+	LegoU32,
+	GameObjectTemplate* p_template
+)
 {
 	if ((p_template->m_flags & 4) != 4) {
 		p_template->m_flags |= 4;
@@ -1216,7 +1221,7 @@ static GameObject* __fastcall ConstructGeneralStatic(GameObjectFactoryEntry*, vo
 	if (storage == NULL) {
 		return NULL;
 	}
-	return ConstructCarDisplayModelObject((CarDisplayModelObject*) storage, NULL, 0x900, p_template);
+	return ConstructCarDisplayModelObject((CarDisplayModelObject*) storage, NULL, e_gameObjectClass9, p_template);
 }
 
 static const LegoChar* __fastcall GetGeneralStaticFactoryClassName(GameObjectFactoryEntry* p_factory, void*)
@@ -1257,7 +1262,7 @@ static GameObject* __fastcall ConstructPatch(GameObjectFactoryEntry*, void*, Leg
 	if (storage == NULL) {
 		return NULL;
 	}
-	return ConstructCarDisplayModelObject((CarDisplayModelObject*) storage, NULL, 0x900, p_template);
+	return ConstructCarDisplayModelObject((CarDisplayModelObject*) storage, NULL, e_gameObjectClass9, p_template);
 }
 
 static const GameObjectFactoryDispatch g_patchFactoryDispatch = {
@@ -1350,7 +1355,7 @@ GameObject* __fastcall ConstructCarDisplayIndexedRecordOwner(void*, void*, LegoU
 		return NULL;
 	}
 	CarDisplayIndexedRecordOwner* owner = (CarDisplayIndexedRecordOwner*) storage;
-	new (owner) GameObject(0x900, p_template, NULL);
+	new (owner) GameObject(e_gameObjectClass9, p_template, NULL);
 	owner->m_vtable = (const GameObjectDispatchView*) &g_carDisplayIndexedRecordOwnerBaseDispatch;
 	g_carDisplayIndexedRecordOwner = owner;
 	memcpy(owner->m_records, (const LegoU8*) p_template + 0x34, 0x2c0 * sizeof(LegoU32));

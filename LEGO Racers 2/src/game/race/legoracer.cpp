@@ -198,7 +198,7 @@ const Quaternion* __fastcall GetLegoRacerOrientation(GameObject* p_object, void*
 }
 
 // STUB: LEGORACERS2 0x004484b0
-LegoRacer::LegoRacer(LegoRacerTemplate* p_template) : GameObject(0x900, &p_template->m_base, NULL)
+LegoRacer::LegoRacer(LegoRacerTemplate* p_template) : GameObject(e_gameObjectClass9, &p_template->m_base, NULL)
 {
 	m_controllerIndex = p_template->m_controllerIndex;
 	m_networkId = p_template->m_networkId;

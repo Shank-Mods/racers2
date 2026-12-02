@@ -122,7 +122,8 @@ CachedConstraint* __fastcall DestroyWheelConstraint(CachedConstraint* p_constrai
 }
 
 // STUB: LEGORACERS2 0x004cc820
-WheelObject::WheelObject(GameObjectTemplate* p_template) : GameObject(0x900, p_template, (LegoU8*) this + 0x58)
+WheelObject::WheelObject(GameObjectTemplate* p_template)
+	: GameObject(e_gameObjectClass9, p_template, (LegoU8*) this + 0x58)
 {
 	InitializeCharacterVisualHeadBase(this, p_template);
 	new (m_constraint) CachedConstraint();
@@ -477,7 +478,7 @@ void __fastcall GetWheelSteeringRotation(WheelObject* p_wheel, void*, Quaternion
 	CarBase* car = (CarBase*) GetWheelParent(p_wheel, NULL);
 	LegoFloat angle;
 	if (car != NULL) {
-		angle = GetCarSteering(car, NULL, p_wheel->m_steeringScale);
+		angle = car->GetCarSteering(p_wheel->m_steeringScale);
 	}
 	else {
 		angle = 0.0f;
@@ -515,7 +516,7 @@ void WheelObject::UpdateSpin(LegoFloat p_length, LegoFloat p_torque)
 	CarBase* car = (CarBase*) GetWheelParent(this, NULL);
 	LegoFloat friction;
 	if (car != NULL) {
-		friction = GetCarBrake(car, NULL, m_brakeScale);
+		friction = car->GetCarBrake(m_brakeScale);
 	}
 	else {
 		friction = 0.0f;
@@ -527,7 +528,7 @@ void WheelObject::UpdateSpin(LegoFloat p_length, LegoFloat p_torque)
 	}
 	LegoFloat net = p_torque - friction;
 	if (car != NULL) {
-		drive = -GetCarDrive(car, NULL, m_driveScale, spin);
+		drive = -car->GetCarDrive(m_driveScale, spin);
 	}
 	spin = g_currentSimulationStep * m_spinResponse * drive + m_spinSpeed;
 	m_spinSpeed = spin;

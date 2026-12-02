@@ -86,7 +86,7 @@ void GameController::Initialize()
 			g_inputControllerManager->ConfigureController((LegoU32) this, i, TRUE, FALSE);
 			m_controllers[i] = g_inputControllerManager->FindOrCreateController((LegoU32) this, i, FALSE, TRUE);
 		}
-		InitializeGameControllerDefaults(this, NULL);
+		this->InitializeGameControllerDefaults();
 		ResetGameControllerSession();
 		InitializeGameControllerPlayers();
 

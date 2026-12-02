@@ -243,7 +243,8 @@ static void ApplyTestDevelopmentModeOption()
 }
 
 // STUB: LEGORACERS2 0x00406ab0
-ControllerStartupScene::ControllerStartupScene() : GameObject(0x900, &g_controllerStartupSceneTemplate, NULL)
+ControllerStartupScene::ControllerStartupScene()
+	: GameObject(e_gameObjectClass9, &g_controllerStartupSceneTemplate, NULL)
 {
 	m_state = 0;
 	m_notice = NULL;

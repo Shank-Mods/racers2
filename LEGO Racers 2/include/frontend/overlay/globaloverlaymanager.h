@@ -13,6 +13,7 @@ class BitmapFont;
 struct GlobalOverlayGlyphReplacementManagerView;
 
 struct GlobalOverlayRecord {
+	void SetSelectionGridTextVisible(LegoU32 p_visible);
 	const void* m_vtable;                  // 0x00
 	LegoU16 m_text[0x100];                 // 0x04
 	LegoU32 m_flags;                       // 0x204
@@ -96,6 +97,7 @@ DECOMP_STATIC_ASSERT(offsetof(GlobalOverlaySprite, m_alignment) == 0x4c);
 DECOMP_STATIC_ASSERT(offsetof(GlobalOverlaySprite, m_listId) == 0x54);
 
 struct GlobalOverlayManager : GameObject {
+	void SetGlobalOverlayRecordListCount(LegoU32 p_count);
 	void RenderGlobalOverlayPass(LegoU32 p_mode);
 	GlobalOverlaySprite m_overlayEntries[300]; // 0x58, stride 0x58
 	GlobalOverlayListNode m_overlayNodes[300]; // 0x6778, compact links for the 0x58-stride pool

@@ -286,7 +286,7 @@ static SeaPatch* AddSeaHorizonPatch(
 // Retail first default-constructs the copy of the record (flags 0, "NoName",
 // empty paths), then overwrites all of it.
 // STUB: LEGORACERS2 0x004fdd30
-Sea::Sea(SeaTemplate* p_template) : GameObject(0x900, &p_template->m_base, NULL)
+Sea::Sea(SeaTemplate* p_template) : GameObject(e_gameObjectClass9, &p_template->m_base, NULL)
 {
 	m_vtable = &g_seaDispatch;
 	memcpy(&m_data, p_template, sizeof(m_data));

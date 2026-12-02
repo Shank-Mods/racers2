@@ -34,21 +34,21 @@
 void InitializeCharacterVisualHeadBase(GameObject* p_object, GameObjectTemplate* p_template);
 GameObject* __fastcall DestroyCharacterVisualHead(GameObject* p_object, void*, LegoU32 p_flags);
 GameObject* __fastcall DestroyCharacterVisualHeadLifecycle(PhysicalLifecycleState*, void*, LegoU32);
-void __fastcall RefreshCharacterVisualModelFlags(GameObjectModelBinding* p_binding, void*);
-void __fastcall UpdateCharacterVisualBindingTransform(GameObjectModelBinding* p_binding, void*, const LegoS32* p_values);
 void __fastcall RegisterCharacterVisualBindingAssociation(GameController*, void*, void* p_binding, LegoFloat p_value);
 void __fastcall UnregisterCharacterVisualBindingAssociation(GameController*, void*, void* p_binding);
 void __fastcall SetCharacterVisualBindingAssociationValue(GameController*, void*, void* p_binding, LegoFloat p_value);
-void __fastcall ReleaseCharacterVisualModelBinding(GameObjectModelBinding*, void*, LegoU32, LegoU32, LegoU32);
 void __fastcall ConfigureCharacterShadowBounds(ModelShadowData*, void*, ModelBounds*, LegoFloat, LegoFloat);
 LegoU32 __fastcall FUN_00440060(void* p_this, void*);
 LegoU32* __fastcall ReorderCharacterCollisionColor(LegoU32* p_output, void*, const LegoU32* p_input);
-LegoFloat __fastcall GetCharacterCollisionSpeed(const Vector3* p_velocity, void*);
 void* __fastcall FindCarDisplayModelResource(const LegoU8* p_resourceTable, void*, LegoU32 p_group, LegoU32 p_item);
 struct SecondaryCarResourcePool;
-const LegoChar* __fastcall GetSecondaryBrickPath(SecondaryCarResourcePool*, void*, LegoS32 p_index, LegoS32* p_category);
+const LegoChar* __fastcall GetSecondaryBrickPath(
+	SecondaryCarResourcePool*,
+	void*,
+	LegoS32 p_index,
+	LegoS32* p_category
+);
 void __fastcall SetFoyerSceneTargetAnimation(void* p_target, void*, LegoU32 p_state);
-void __fastcall ConfigureModelShadow(ModelResource*, void*, LegoU32, const LegoChar*, LegoU32);
 LegoU32 __fastcall FUN_004447d0(void* p_this, void* p_edx);
 LegoU32 __fastcall FUN_004447e0(void* p_this, void* p_edx);
 
@@ -228,9 +228,9 @@ static const CarBrickManagerDispatch g_carBrickManagerDispatch = {
 };
 
 // PS2 CarBrickManager::CarBrickManager. Type 0xa00 (retail builds the type
-// word with 0x00401410).
+// word with GameObjectType's constructor).
 // STUB: LEGORACERS2 0x0043eb40
-CarBrickManager::CarBrickManager(GameObjectTemplate* p_template) : GameObject(0xa00, p_template, NULL)
+CarBrickManager::CarBrickManager(GameObjectTemplate* p_template) : GameObject(e_gameObjectClass10, p_template, NULL)
 {
 	CarBrickManagerTemplate* source = (CarBrickManagerTemplate*) p_template;
 	m_car = source->m_car;
@@ -341,7 +341,7 @@ static void SetUpCarChassis(CarBrickManager* p_manager, const CarBrickRecord* p_
 			}
 		}
 	}
-	ReleaseCharacterVisualModelBinding(binding, NULL, 1, (LegoU32) shadowTexture, 1);
+	binding->ReleaseCharacterVisualModelBinding(1, (LegoU32) shadowTexture, 1);
 
 	Vector3 minimum;
 	Vector3 maximum;
@@ -399,7 +399,7 @@ static CarBrick* CreateCarBrick(CarBrickManager* p_manager, const CarBrickRecord
 	);
 	ObjectBinding(brick)->m_model = model;
 	if (SupportsExtendedTextureStages() == 1) {
-		ConfigureModelShadow(model, NULL, 1, NULL, 1);
+		model->ConfigureModelShadow(1, NULL, 1);
 	}
 	RegisterCarBrickTextures(brick, NULL, 1, p_manager->m_car);
 	return brick;
@@ -501,7 +501,7 @@ void __fastcall RemoveCarBrickManager(GameObject* p_object, void*)
 		ModelResource* model = (ModelResource*) binding->m_model;
 		RegisterCarBrickTextures(brick, NULL, 0, manager->m_car);
 		if (SupportsExtendedTextureStages() == 1) {
-			ConfigureModelShadow(model, NULL, 0, NULL, 1);
+			model->ConfigureModelShadow(0, NULL, 1);
 		}
 		CollisionProxy* proxy = BrickField<CollisionProxy*>(brick->m_lifecycle0x54, 8);
 		if (proxy != NULL) {
@@ -527,7 +527,7 @@ void __fastcall RemoveCarBrickManager(GameObject* p_object, void*)
 		const CarBrickRecord* record = GetBrickRecord(configuration, index);
 		if (IsChassisRecord(configuration, index)) {
 			ModelResource* chassis = (ModelResource*) FindCarDisplayModelResource(pool, NULL, record->m_brickId, 0);
-			ConfigureModelShadow(chassis, NULL, 0, NULL, 1);
+			chassis->ConfigureModelShadow(0, NULL, 1);
 			ObjectBinding((GameObject*) manager->m_car)->m_model = manager->m_savedCarModel;
 		}
 		else {
@@ -732,7 +732,7 @@ static const PhysicalLifecycleDispatch g_carBrickLifecycleDispatch = {
 // Type 0xb00; the base part is the character head's constructor
 // (0x0043f8d0, CharacterVisualHeadInstance).
 // STUB: LEGORACERS2 0x0043f870
-CarBrick::CarBrick(GameObjectTemplate* p_template) : GameObject(0xb00, p_template, (LegoU8*) this + 0x58)
+CarBrick::CarBrick(GameObjectTemplate* p_template) : GameObject(e_gameObjectClass11, p_template, (LegoU8*) this + 0x58)
 {
 	InitializeCharacterVisualHeadBase(this, p_template);
 	CarBrickTemplate* source = (CarBrickTemplate*) p_template;
@@ -782,8 +782,8 @@ void __fastcall RemoveCarBrick(GameObject* p_object, void*)
 static void CopyRacerTint(GameObject* p_racer, GameObjectModelBinding* p_binding)
 {
 	p_binding->m_boundMinimumX = BrickField<LegoS16>(p_racer, 0x1cc);
-	RefreshCharacterVisualModelFlags(p_binding, NULL);
-	UpdateCharacterVisualBindingTransform(p_binding, NULL, &BrickField<LegoS32>(p_racer, 0x1c4));
+	p_binding->RefreshCharacterVisualModelFlags();
+	p_binding->UpdateCharacterVisualBindingTransform(&BrickField<LegoS32>(p_racer, 0x1c4));
 	p_binding->m_flags |= 0x20;
 	if (BrickField<LegoFloat>(p_racer, 0x1ac) > 0.0f) {
 		SetCharacterVisualBindingAssociationValue(
@@ -1030,7 +1030,7 @@ static void __fastcall EmitCarBrickContactDust(PhysicalLifecycleState* p_state, 
 		NULL,
 		NULL,
 		&position,
-		GetCharacterCollisionSpeed(&p_contact->m_relativeVelocity, NULL),
+		p_contact->m_relativeVelocity.GetCharacterCollisionSpeed(),
 		color,
 		material.m_values.m_z
 	);

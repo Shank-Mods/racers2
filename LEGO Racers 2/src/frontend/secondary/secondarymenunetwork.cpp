@@ -18,10 +18,10 @@ struct MenuDisabledColorInitializer {
 static MenuDisabledColorInitializer g_menuDisabledColorInitializer;
 
 // STUB: LEGORACERS2 0x00422d60
-void __fastcall RefreshMenuNetworkList(MenuManager* p_menu, void*)
+void MenuManager::RefreshMenuNetworkList()
 {
 	LegoS32 previous =
-		p_menu->m_unk0x198 == 0 ? -1 : *(LegoS32*) ((LegoU8*) p_menu + (p_menu->m_unk0x198 * 5 + 0x14) * 4);
+		m_unk0x198 == 0 ? -1 : *(LegoS32*) ((LegoU8*) this + (m_unk0x198 * 5 + 0x14) * 4);
 	LegoS32 selected = -1;
 	LegoU16 oldName[24];
 	if (previous < 0 || previous > 4) {
@@ -29,7 +29,7 @@ void __fastcall RefreshMenuNetworkList(MenuManager* p_menu, void*)
 		selected = previous;
 	}
 	else {
-		const LegoU16* from = ((GlobalOverlayRecord*) p_menu->m_overlayRecords[previous])->m_text;
+		const LegoU16* from = ((GlobalOverlayRecord*) m_overlayRecords[previous])->m_text;
 		LegoU16* to = oldName;
 		do {
 			*to++ = *from;
@@ -68,28 +68,28 @@ void __fastcall RefreshMenuNetworkList(MenuManager* p_menu, void*)
 		}
 		LegoU32 color;
 		if (name == emptyName) {
-			*(LegoU32*) ((LegoU8*) p_menu + 0x1f0 + i * 4) = 1;
+			*(LegoU32*) ((LegoU8*) this + 0x1f0 + i * 4) = 1;
 			color = g_menuDisabledColor;
 		}
 		else {
-			*(LegoU32*) ((LegoU8*) p_menu + 0x1f0 + i * 4) = 0;
+			*(LegoU32*) ((LegoU8*) this + 0x1f0 + i * 4) = 0;
 			color = -1;
 		}
 		if (!unchanged || previous != i) {
-			GlobalOverlayRecord* record = (GlobalOverlayRecord*) p_menu->m_overlayRecords[i];
+			GlobalOverlayRecord* record = (GlobalOverlayRecord*) m_overlayRecords[i];
 			record->InitializeText(wideName, 1, 0.0f);
 			record->SetColor(&color);
 		}
 	}
 	if (selected == -1) {
 		for (LegoS32 j = 0; j < 6; ++j) {
-			if (p_menu->IsOptionEnabled(j)) {
+			if (IsOptionEnabled(j)) {
 				selected = j;
 				break;
 			}
 		}
 	}
-	*(LegoS32*) ((LegoU8*) p_menu + (p_menu->m_unk0x198 + 4) * 0x14) = selected;
-	p_menu->HighlightMenuOption(previous, 0);
-	p_menu->HighlightMenuOption(selected, 1);
+	*(LegoS32*) ((LegoU8*) this + (m_unk0x198 + 4) * 0x14) = selected;
+	HighlightMenuOption(previous, 0);
+	HighlightMenuOption(selected, 1);
 }

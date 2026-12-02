@@ -22,6 +22,7 @@ DECOMP_SIZE_ASSERT(RendererStageRecordLink, 0x14);
 // Profile builders use this prefix for indexed values and the highest written
 // slot; the containing profile-table extent is not asserted here.
 struct TextureStageProfileIndexMapView {
+	void SetTextureStageProfileValue(LegoU32 p_value, LegoS32 p_index);
 	LegoU32 m_values[10];
 	LegoS32 m_highestIndex;
 };
@@ -39,12 +40,6 @@ RendererStageRecordLink* __fastcall InitializeTextureStageRecord(
 	LegoU32 p_value2
 );
 
-void __fastcall SetTextureStageProfileValue(
-	TextureStageProfileIndexMapView* p_map,
-	void*,
-	LegoU32 p_value,
-	LegoS32 p_index
-);
 
 RendererStageRecordLink* __fastcall InitializeAndLinkTextureStageRecord(
 	RendererSubrecordGroup::Subrecord* p_group,

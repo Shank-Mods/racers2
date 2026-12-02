@@ -54,10 +54,10 @@ LegoU32 __fastcall IsAnyPlayerButtonPressed(void*, void*, LegoU32 p_mask)
 // random streams to the race's start. PS2
 // GameManager::ReinitialiseObjectsAndManagers.
 // FUNCTION: LEGORACERS2 0x004086e0
-void __fastcall ReinitializeRaceObjects(GameController* p_controller, void*)
+void GameController::ReinitializeRaceObjects()
 {
 	GetGameManager()->ReinitializeAllObjects();
-	p_controller->ResetInGameManagers();
+	ResetInGameManagers();
 	GameRandomState* random = GetGameRandomState();
 	random->m_floatStreams[0].m_frame = random->m_checkpoint0;
 	random->m_integerStreams[0].m_state = random->m_checkpoint1;
@@ -82,12 +82,12 @@ void GameController::ResetInGameManagers()
 // Unloads a race, battle or bonus track: the racers, the HUD, the track's
 // scene layers and the race manager. PS2 GameManager::DestroyTrack.
 // STUB: LEGORACERS2 0x00409e50
-void __fastcall DestroyTrack(GameController* p_controller, void*)
+void GameController::DestroyTrack()
 {
-	if (p_controller->m_raceManager != NULL) {
-		StopRaceStartSounds(p_controller->m_raceManager, NULL);
+	if (m_raceManager != NULL) {
+		StopRaceStartSounds(m_raceManager, NULL);
 	}
-	SetControllerFaceTexturesLoaded(p_controller, NULL, 0);
+	SetControllerFaceTexturesLoaded(this, NULL, 0);
 	LegoS32 index;
 	for (index = (LegoS32) g_gameControllerSession->m_unk0x18 - 1; index >= 0; index--) {
 		GameObject* racer = (GameObject*) g_gameControllerSession->m_unk0x28[index];
@@ -106,36 +106,36 @@ void __fastcall DestroyTrack(GameController* p_controller, void*)
 	}
 	AudioService* audio = GetAudioService(TRUE);
 	audio->m_vtable->m_update(audio, NULL, (LegoU32) -1);
-	GameObject* hud = (GameObject*) p_controller->m_unk0x88;
+	GameObject* hud = (GameObject*) m_unk0x88;
 	DecompThiscallVoid(&hud->m_vtable->m_remove, hud);
-	hud = (GameObject*) p_controller->m_unk0x88;
+	hud = (GameObject*) m_unk0x88;
 	if (hud != NULL) {
 		DecompThiscall(&hud->m_vtable->m_destroy, hud, (LegoU32) 1);
 	}
-	p_controller->m_unk0x88 = NULL;
-	RemoveControllerSceneStackObjects((ControllerSceneStack*) p_controller->m_unk0xdc, NULL);
+	m_unk0x88 = NULL;
+	RemoveControllerSceneStackObjects((ControllerSceneStack*) m_unk0xdc, NULL);
 	LegoChar layer[0x14];
-	if (p_controller->m_state == 4) {
+	if (m_state == 4) {
 		sprintf(layer, "Track %d", g_gameControllerSession->m_track);
 	}
-	else if (p_controller->m_state == 5) {
+	else if (m_state == 5) {
 		sprintf(layer, "Battle");
 	}
 	else {
 		sprintf(layer, "Bonus");
 	}
 	CharBuffer24 layerName(layer);
-	PopControllerSceneStack((ControllerSceneStack*) p_controller->m_unk0xdc, NULL, &layerName);
+	PopControllerSceneStack((ControllerSceneStack*) m_unk0xdc, NULL, &layerName);
 	CharBuffer24 staticName("Static");
-	PopControllerSceneStack((ControllerSceneStack*) p_controller->m_unk0xdc, NULL, &staticName);
-	GameObject* race = p_controller->m_raceManager;
+	PopControllerSceneStack((ControllerSceneStack*) m_unk0xdc, NULL, &staticName);
+	GameObject* race = m_raceManager;
 	if (race != NULL) {
 		DecompThiscallVoid(&race->m_vtable->m_remove, race);
-		race = p_controller->m_raceManager;
+		race = m_raceManager;
 		if (race != NULL) {
 			DecompThiscall(&race->m_vtable->m_destroy, race, (LegoU32) 1);
 		}
-		p_controller->m_raceManager = NULL;
+		m_raceManager = NULL;
 	}
 }
 
@@ -261,49 +261,49 @@ void __fastcall DeactivateAllWeapons(GameObject* p_manager, void*)
 // Marks a network racer finished (as host); when it is the local player the
 // session moves on. PS2 NetworkControl::NetworkRacerFinished.
 // STUB: LEGORACERS2 0x00494d10
-void __fastcall MarkNetworkRacerFinished(NetworkAppLayer* p_network, void*, LegoU32 p_networkId)
+void NetworkAppLayer::MarkNetworkRacerFinished(LegoU32 p_networkId)
 {
 	LegoS32 index;
 	for (index = 0; index < 8; index++) {
-		if ((LegoU32) p_network->m_players[index].m_key == p_networkId) {
+		if ((LegoU32) m_players[index].m_key == p_networkId) {
 			break;
 		}
 	}
 	if (index == 8) {
 		index = -1;
 	}
-	if (p_network->m_menuState == 2) {
-		*(LegoU32*) ((LegoU8*) &p_network->m_players[index] + 0x1c) = 1;
+	if (m_menuState == 2) {
+		*(LegoU32*) ((LegoU8*) &m_players[index] + 0x1c) = 1;
 	}
 	if (p_networkId ==
 		g_controllerRecordingService->m_vtable->m_getCurrentRecordValue(g_controllerRecordingService, NULL)) {
-		if (p_network->m_menuState == 1) {
-			p_network->m_sessionState = 8;
+		if (m_menuState == 1) {
+			m_sessionState = 8;
 			return;
 		}
-		p_network->m_discoveryState = 10;
+		m_discoveryState = 10;
 	}
 }
 
 // Whether every other network racer has finished (or the session ended);
 // clears the finished marks when it returns 1. PS2 NetworkControl::CanEndRace.
 // FUNCTION: LEGORACERS2 0x00494d80
-LegoU32 __fastcall CanEndNetworkRace(NetworkAppLayer* p_network, void*)
+LegoU32 NetworkAppLayer::CanEndNetworkRace()
 {
 	LegoS32 finished = 0;
 	LegoS32 index;
 	for (index = 0; index < 8; index++) {
-		if (*(LegoU32*) ((LegoU8*) &p_network->m_players[index] + 0x1c) != 0) {
+		if (*(LegoU32*) ((LegoU8*) &m_players[index] + 0x1c) != 0) {
 			finished++;
 		}
 	}
-	if (finished != *(LegoS32*) ((LegoU8*) p_network + 0x2800) - 1 &&
-		*(LegoU32*) ((LegoU8*) p_network + 0x2a88) == 0) {
+	if (finished != *(LegoS32*) ((LegoU8*) this + 0x2800) - 1 &&
+		*(LegoU32*) ((LegoU8*) this + 0x2a88) == 0) {
 		return 0;
 	}
 	LegoS32 player;
 	for (player = 0; player < 8; player++) {
-		*(LegoU32*) ((LegoU8*) &p_network->m_players[player] + 0x1c) = 0;
+		*(LegoU32*) ((LegoU8*) &m_players[player] + 0x1c) = 0;
 	}
 	return 1;
 }

@@ -270,34 +270,28 @@ LegoS32 CompactShadowNormals(
 } // namespace
 
 // STUB: LEGORACERS2 0x004a9630
-void __fastcall ConfigureModelShadow(
-	ModelResource* p_model,
-	void*,
-	LegoU32 p_enable,
-	const LegoChar* p_texture,
-	LegoU32 p_generate
-)
+void ModelResource::ConfigureModelShadow(LegoU32 p_enable, const LegoChar* p_texture, LegoU32 p_generate)
 {
 	if (p_enable == 0) {
-		ReleaseModelShadowData(p_model, NULL);
+		ReleaseModelShadowData(this, NULL);
 	}
 	else {
 		if (((const RendererMainDispatch*) g_displayRenderer->m_vtable)
 				->m_supportsExtendedTextureStages(g_displayRenderer, NULL) == 0) {
 			p_generate = 0;
 		}
-		GenerateModelShadowData(p_model, NULL, p_generate, p_texture);
+		this->GenerateModelShadowData(p_generate, p_texture);
 		if (p_generate == 1) {
-			p_model->m_hasSpecialPrimitives = 1;
+			m_hasSpecialPrimitives = 1;
 		}
 	}
 }
 
 // STUB: LEGORACERS2 0x004c5bb0
-void __fastcall GenerateModelShadowData(ModelResource* p_model, void*, LegoU32 p_generate, const LegoChar* p_texture)
+void ModelResource::GenerateModelShadowData(LegoU32 p_generate, const LegoChar* p_texture)
 {
 	EnsureSharedShadowGeometry(g_displayRenderer, NULL);
-	if (p_model->m_unk0x28 == NULL) {
+	if (m_unk0x28 == NULL) {
 		ModelShadowData* storage = (ModelShadowData*) AllocateHeapMemory(sizeof(ModelShadowData));
 		if (storage != NULL) {
 			memset(storage, 0, sizeof(*storage));
@@ -305,9 +299,9 @@ void __fastcall GenerateModelShadowData(ModelResource* p_model, void*, LegoU32 p
 			storage->m_scaleX = storage->m_scaleY = 1.0f;
 			storage->m_textureId = -1;
 		}
-		p_model->m_unk0x28 = storage;
+		m_unk0x28 = storage;
 	}
-	ModelShadowData* shadow = (ModelShadowData*) p_model->m_unk0x28;
+	ModelShadowData* shadow = (ModelShadowData*) m_unk0x28;
 	LegoS32 reference = (LegoS32) shadow->m_referenceCount++;
 	if (p_texture != NULL) {
 		shadow->m_textureId = g_displayRenderer->CreateTextureResource(p_texture, 0, -1, 1, 1);
@@ -319,9 +313,9 @@ void __fastcall GenerateModelShadowData(ModelResource* p_model, void*, LegoU32 p
 		return;
 	}
 	if (shadow->m_faceRecords == NULL) {
-		ModelTextureGroup* group = FindShadowGeometryGroup(p_model, 2);
+		ModelTextureGroup* group = FindShadowGeometryGroup(this, 2);
 		if (group == NULL) {
-			group = FindShadowGeometryGroup(p_model, 1);
+			group = FindShadowGeometryGroup(this, 1);
 		}
 		LegoS32 maximumFaces = 0;
 		if (group != NULL) {

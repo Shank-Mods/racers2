@@ -7,7 +7,6 @@
 #include <string.h>
 
 __declspec(noreturn) void ReportUnfinishedFunction(LegoU32 p_address);
-void __fastcall AllocateSecondaryLightProperties(GameLightProperties*, void*);
 GameObject* __fastcall DestroySecondaryDirectionalLight(GameObject*, void*, LegoU32);
 
 // Track light classes. Each saved record is a GameObjectTemplate followed by
@@ -99,14 +98,19 @@ static const LegoChar* __fastcall GetLightFactoryClassName(GameObjectFactoryEntr
 }
 
 // STUB: LEGORACERS2 0x004ff9c0
-static GameObject* __fastcall ConstructDirectionalLight(GameObjectFactoryEntry*, void*, LegoU32, GameObjectTemplate* p_template)
+static GameObject* __fastcall ConstructDirectionalLight(
+	GameObjectFactoryEntry*,
+	void*,
+	LegoU32,
+	GameObjectTemplate* p_template
+)
 {
 	GameDirectionalLight* light = (GameDirectionalLight*) AllocateHeapMemory(0xa0);
 	if (light == NULL) {
 		return NULL;
 	}
 	const DirectionalLightTemplate* source = (const DirectionalLightTemplate*) p_template;
-	new (light) GameObject(0x900, p_template, NULL);
+	new (light) GameObject(e_gameObjectClass9, p_template, NULL);
 	CopyLightColors(&light->m_properties, source);
 	light->m_direction = source->m_direction;
 	light->m_vtable = &g_secondaryDirectionalLightDispatch;
@@ -116,7 +120,14 @@ static GameObject* __fastcall ConstructDirectionalLight(GameObjectFactoryEntry*,
 
 // Retail 0x004ffa90 (slot +0x0c; inside the inventory entry at 0x004ff9c0):
 // shrinks an old 0x80-byte record header to 0x70 (editor conversion).
-static LegoU32 __fastcall ConvertDirectionalLightRecord(GameObjectFactoryEntry*, void*, LegoU32 p_size, LegoU32 p_version, LegoU32, LegoU32)
+static LegoU32 __fastcall ConvertDirectionalLightRecord(
+	GameObjectFactoryEntry*,
+	void*,
+	LegoU32 p_size,
+	LegoU32 p_version,
+	LegoU32,
+	LegoU32
+)
 {
 	if (p_version == 0 && *(LegoU32*) p_size == 0x80) {
 		*(LegoU32*) p_size = 0x70;
@@ -126,14 +137,19 @@ static LegoU32 __fastcall ConvertDirectionalLightRecord(GameObjectFactoryEntry*,
 }
 
 // STUB: LEGORACERS2 0x004ffaf0
-static GameObject* __fastcall ConstructPointLight(GameObjectFactoryEntry*, void*, LegoU32, GameObjectTemplate* p_template)
+static GameObject* __fastcall ConstructPointLight(
+	GameObjectFactoryEntry*,
+	void*,
+	LegoU32,
+	GameObjectTemplate* p_template
+)
 {
 	GamePointLight* light = (GamePointLight*) AllocateHeapMemory(sizeof(GamePointLight));
 	if (light == NULL) {
 		return NULL;
 	}
 	const PointLightTemplate* source = (const PointLightTemplate*) p_template;
-	new (light) GameObject(0x900, p_template, NULL);
+	new (light) GameObject(e_gameObjectClass9, p_template, NULL);
 	CopyLightColors(&light->m_properties, source);
 	light->m_position = source->m_position;
 	light->m_range = source->m_range;
@@ -145,14 +161,19 @@ static GameObject* __fastcall ConstructPointLight(GameObjectFactoryEntry*, void*
 }
 
 // STUB: LEGORACERS2 0x004ffc10
-static GameObject* __fastcall ConstructSpotLight(GameObjectFactoryEntry*, void*, LegoU32, GameObjectTemplate* p_template)
+static GameObject* __fastcall ConstructSpotLight(
+	GameObjectFactoryEntry*,
+	void*,
+	LegoU32,
+	GameObjectTemplate* p_template
+)
 {
 	GameSpotLight* light = (GameSpotLight*) AllocateHeapMemory(sizeof(GameSpotLight));
 	if (light == NULL) {
 		return NULL;
 	}
 	const SpotLightTemplate* source = (const SpotLightTemplate*) p_template;
-	new (light) GameObject(0x900, p_template, NULL);
+	new (light) GameObject(e_gameObjectClass9, p_template, NULL);
 	CopyLightColors(&light->m_properties, source);
 	light->m_position = source->m_position;
 	light->m_direction = source->m_direction;
@@ -175,7 +196,7 @@ static void __fastcall InitializeSpotLight(GameObject* p_object, void*)
 {
 	GameSpotLight* light = (GameSpotLight*) p_object;
 	if ((light->m_flags & 0x800000) == 0) {
-		AllocateSecondaryLightProperties(&light->m_properties, NULL);
+		light->m_properties.AllocateSecondaryLightProperties();
 	}
 	light->GameObject::Initialize();
 	light->UpdateRendererLight();
@@ -184,13 +205,18 @@ static void __fastcall InitializeSpotLight(GameObject* p_object, void*)
 
 // The record is a GameObjectTemplate and the colour (0x38 bytes), kept whole.
 // STUB: LEGORACERS2 0x00500150
-static GameObject* __fastcall ConstructAmbientLight(GameObjectFactoryEntry*, void*, LegoU32, GameObjectTemplate* p_template)
+static GameObject* __fastcall ConstructAmbientLight(
+	GameObjectFactoryEntry*,
+	void*,
+	LegoU32,
+	GameObjectTemplate* p_template
+)
 {
 	GameObject* light = (GameObject*) AllocateHeapMemory(0x90);
 	if (light == NULL) {
 		return NULL;
 	}
-	new (light) GameObject(0x900, p_template, NULL);
+	new (light) GameObject(e_gameObjectClass9, p_template, NULL);
 	memcpy((LegoU8*) light + 0x58, p_template, 0x38);
 	light->m_vtable = &g_secondaryAmbientLightDispatch;
 	return light;

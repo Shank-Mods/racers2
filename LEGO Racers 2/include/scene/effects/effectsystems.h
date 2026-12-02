@@ -170,6 +170,16 @@ DECOMP_SIZE_ASSERT(EffectCameraShake, 0x34);
 // starts a player's force feedback when a shake begins. It has no dispatch
 // table and its setup call resolves to an empty function.
 struct EffectUnk0x684 {
+	void AddEffectCameraShake(
+		LegoS32 p_kind,
+		const Vector3* p_position,
+		LegoFloat p_duration,
+		LegoFloat p_radius,
+		LegoFloat p_strength,
+		LegoU32 p_unk0x30
+	);
+	EffectCameraShake* AllocateEffectCameraShake();
+	void RemoveEffectCameraShake(LegoS32 p_index);
 	EffectUnk0x684() { m_count = 0; }
 
 	EffectCameraShake m_shakes[32]; // 0x00
@@ -180,16 +190,6 @@ DECOMP_SIZE_ASSERT(EffectUnk0x684, 0x684);
 void __fastcall UpdateEffectUnk0x684(void* p_object, void*, LegoU32 p_elapsed); // 46fb50
 // Starts a shake of the given kind at p_position (0x00470000); nothing
 // happens when all 32 shakes are in use.
-void __fastcall AddEffectCameraShake(
-	EffectUnk0x684* p_shakes,
-	void*,
-	LegoS32 p_kind,
-	const Vector3* p_position,
-	LegoFloat p_duration,
-	LegoFloat p_radius,
-	LegoFloat p_strength,
-	LegoU32 p_unk0x30
-);
 
 // EffectsManager +0x6c, +0x70 and +0x74 (PS2 EffectSkidmarks). Kind 0 uses
 // table 0x00533100; kinds 1 and 2 are derived classes that add no code of
@@ -202,6 +202,8 @@ struct RendererDrawPacketView;
 // the last edge drawn, the trail's half-width side vector and the quad it is
 // writing.
 struct EffectSkidmarkQuad {
+	void ResetSkidTrail();
+	LegoBool32 ComputeSkidSegment(const Vector3* p_position, const Vector3* p_normal, Vector3* p_side, Vector3* p_step);
 	EffectSkidmarkQuad();
 
 	LegoFloat m_width;    // 0x00
@@ -218,6 +220,16 @@ struct EffectSkidmarkQuad {
 DECOMP_SIZE_ASSERT(EffectSkidmarkQuad, 0x50);
 
 struct EffectSkidmarks {
+	LegoS32 GetSkidQuadCount();
+	LegoFloat GetSkidTextureScale();
+	void EndSkidmark(LegoS32* p_handle);
+	void ContinueSkidmark(LegoS32 p_handle, const Vector3* p_position, const Vector3* p_normal, const LegoU32* p_color);
+	LegoS32 StartSkidmark(
+		LegoFloat p_width,
+		const Vector3* p_position,
+		const Vector3* p_normal,
+		const LegoU32* p_color
+	);
 	EffectSkidmarks(LegoS32 p_kind, LegoS32 p_maxQuads, LegoS32 p_unk0x14);
 	void Reset();
 	void Initialize();
@@ -278,6 +290,7 @@ struct EffectSystemObject {
 // A geyser (PS2 GeyserObject), table 0x00532f80. Its draw-list slot +0x0c is
 // not recovered.
 struct GeyserObject {
+	void StartGeyserObject(const Vector3* p_position, LegoU32 p_color, LegoFloat p_launchSpeed);
 	GeyserObject();
 	void Initialize();
 	LegoU32 Update();
@@ -366,6 +379,8 @@ DECOMP_SIZE_ASSERT(EffectFireworks, 0x14);
 // EffectsManager +0x84, table 0x00532cd8. Named for its three flare textures;
 // no PS2 name is mapped to its functions.
 struct EffectFlares {
+	void SetEffectFlareBrightness(LegoS32 p_index, LegoFloat p_brightness);
+	void RemoveEffectFlare(LegoS32 p_index);
 	struct Entry {
 		void* m_record;       // 0x00, particle pool record
 		GameObject* m_object; // 0x04, object the flare follows, or NULL

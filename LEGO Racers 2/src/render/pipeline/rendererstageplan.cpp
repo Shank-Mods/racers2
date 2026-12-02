@@ -29,30 +29,26 @@ RendererSubrecordGroup* RendererTextureStageManager::FindSubrecordGroup(LegoU32 
 }
 
 // FUNCTION: LEGORACERS2 0x004e2730
-RendererDefaultSlot* __fastcall CopyTextureStageDefaultSlot(
-	RendererDefaultSlot* p_destination,
-	void*,
-	const RendererDefaultSlot* p_source
-)
+RendererDefaultSlot* RendererDefaultSlot::CopyTextureStageDefaultSlot(const RendererDefaultSlot* p_source)
 {
-	*p_destination = *p_source;
-	return p_destination;
+	*this = *p_source;
+	return this;
 }
 
 // STUB: LEGORACERS2 0x004e2750
-void __fastcall RemoveStageFromOperationPlan(RendererDefaultRecord* p_record, void*, LegoU32 p_stage)
+void RendererDefaultRecord::RemoveStageFromOperationPlan(LegoU32 p_stage)
 {
-	LegoS16 count = (LegoS16) p_record->m_unk0x04;
+	LegoS16 count = (LegoS16) m_unk0x04;
 	for (LegoS16 index = 0; index < count; index++) {
-		if (p_record->m_slots[index].m_value == p_stage) {
+		if (m_slots[index].m_value == p_stage) {
 			for (LegoS16 next = index; next < count - 1; next++) {
-				p_record->m_slots[next] = p_record->m_slots[next + 1];
+				m_slots[next] = m_slots[next + 1];
 			}
-			p_record->m_unk0x04 = (LegoU16) (count - 1);
+			m_unk0x04 = (LegoU16) (count - 1);
 			break;
 		}
 	}
-	p_record->m_unk0x00 &= ~(1 << (p_stage & 0x1f));
+	m_unk0x00 &= ~(1 << (p_stage & 0x1f));
 }
 
 // STUB: LEGORACERS2 0x004e27c0

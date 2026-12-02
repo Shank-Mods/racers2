@@ -45,9 +45,7 @@ static void MakeMenuWidgetSpriteParameters(LegoU32* p_parameters, LegoS32 p_list
 }
 
 // STUB: LEGORACERS2 0x00419cb0
-void __fastcall InitializeMenuVolumeControl(
-	MenuVolumeSlider* p_widget,
-	void*,
+void MenuVolumeSlider::InitializeMenuVolumeControl(
 	LegoS32 p_initial,
 	const LegoFloat* p_position,
 	LegoFloat p_value,
@@ -55,24 +53,24 @@ void __fastcall InitializeMenuVolumeControl(
 	LegoFloat p_step
 )
 {
-	p_widget->BeginState();
+	BeginState();
 	if (!(p_step > 0.0f)) {
 		p_step = 0.03225806355f;
 	}
-	p_widget->m_initialValue = p_initial;
-	p_widget->m_value = p_value;
-	p_widget->m_step = p_step;
-	p_widget->m_audioTargets = p_audioTargets;
-	p_widget->m_originX = p_position[0];
-	p_widget->m_originY = p_position[1];
-	p_widget->m_originY += g_menuWidgetChoiceTuning.m_unk0x04 * 0.5f;
-	p_widget->m_valueLabel = AllocateMenuWidgetRecord(p_widget->m_font);
-	p_widget->m_valueLabel->InitializeTextByIndex(0x1a, 1, 0.0f);
+	m_initialValue = p_initial;
+	m_value = p_value;
+	m_step = p_step;
+	m_audioTargets = p_audioTargets;
+	m_originX = p_position[0];
+	m_originY = p_position[1];
+	m_originY += g_menuWidgetChoiceTuning.m_unk0x04 * 0.5f;
+	m_valueLabel = AllocateMenuWidgetRecord(m_font);
+	m_valueLabel->InitializeTextByIndex(0x1a, 1, 0.0f);
 	LegoFloat labelPosition[2] = {
-		p_widget->m_originX + g_menuWidgetLabelPositionTuning[0],
-		p_widget->m_originY + g_menuWidgetLabelPositionTuning[1]
+		m_originX + g_menuWidgetLabelPositionTuning[0],
+		m_originY + g_menuWidgetLabelPositionTuning[1]
 	};
-	p_widget->m_valueLabel->SetPosition(labelPosition, 0xffffffff);
+	m_valueLabel->SetPosition(labelPosition, 0xffffffff);
 	LegoU32 parameters[21];
 	MakeMenuWidgetSpriteParameters(parameters, 9);
 	const ControllerEventRecordTable* resources = (const ControllerEventRecordTable*) g_gameController.m_unk0x90;
@@ -80,21 +78,21 @@ void __fastcall InitializeMenuVolumeControl(
 	const LegoFloat* sizes = (const LegoFloat*) &g_menuWidgetChoiceTuning;
 	for (LegoS32 index = 0; index < 4; ++index) {
 		GlobalOverlaySprite* sprite = g_globalOverlayManager.AllocateSprite(parameters);
-		p_widget->m_sprites[index] = sprite;
+		m_sprites[index] = sprite;
 		LegoFloat position[2] = {
-			p_widget->m_originX + offsets[index * 2],
-			p_widget->m_originY + offsets[index * 2 + 1]
+			m_originX + offsets[index * 2],
+			m_originY + offsets[index * 2 + 1]
 		};
 		sprite->SetPosition(position);
 		sprite->SetSize(sizes + index * 2);
 		memcpy(&sprite->m_texture, &resources->m_records[164 + index], sizeof(ControllerEventRecord));
 		sprite->SetVisible(1);
 	}
-	p_widget->m_sprites[1]->SetList(10);
-	p_widget->UpdateMarker();
-	LegoFloat center[2] = {p_widget->m_originX, p_widget->m_originY + 0.145f};
-	p_widget->CreateChildSprites(center, p_widget->m_valueLabel->m_measuredWidth * 0.5f, -1, 1.0f);
-	p_widget->m_vtable->m_updateBounds(p_widget, NULL);
+	m_sprites[1]->SetList(10);
+	UpdateMarker();
+	LegoFloat center[2] = {m_originX, m_originY + 0.145f};
+	CreateChildSprites(center, m_valueLabel->m_measuredWidth * 0.5f, -1, 1.0f);
+	m_vtable->m_updateBounds(this, NULL);
 }
 
 // STUB: LEGORACERS2 0x0041a340
@@ -166,9 +164,7 @@ void MenuRangeSlider::InitializeMenuRangeControl(
 }
 
 // STUB: LEGORACERS2 0x0041acd0
-void __fastcall InitializeMenuToggleControl(
-	MenuToggle* p_widget,
-	void*,
+void MenuToggle::InitializeMenuToggleControl(
 	LegoS32 p_initial,
 	const LegoFloat* p_position,
 	LegoS32 p_value,
@@ -176,29 +172,27 @@ void __fastcall InitializeMenuToggleControl(
 	LegoU32 p_wrap
 )
 {
-	p_widget->BeginState();
-	p_widget->m_initialValue = p_initial;
-	p_widget->m_unk0x14 = p_wrap;
-	p_widget->m_value = p_value;
-	p_widget->m_label = AllocateMenuWidgetRecord(p_widget->m_font);
-	p_widget->m_label->SetPosition(p_position, 0xffffffff);
-	p_widget->m_label->InitializeTextByIndex(p_value == 0, 1, 0.0f);
-	p_widget->m_vtable->m_updateBounds(p_widget, NULL);
-	LegoFloat right = p_widget->m_bounds[2], left = p_widget->m_bounds[0];
+	BeginState();
+	m_initialValue = p_initial;
+	m_unk0x14 = p_wrap;
+	m_value = p_value;
+	m_label = AllocateMenuWidgetRecord(m_font);
+	m_label->SetPosition(p_position, 0xffffffff);
+	m_label->InitializeTextByIndex(p_value == 0, 1, 0.0f);
+	m_vtable->m_updateBounds(this, NULL);
+	LegoFloat right = m_bounds[2], left = m_bounds[0];
 	LegoFloat position[2] = {p_position[0], p_position[1]};
 	if (p_alignLeft == 0) {
 		position[0] += (right - left) * 0.5f;
-		p_widget->m_label->SetPosition(position, 0xffffffff);
+		m_label->SetPosition(position, 0xffffffff);
 	}
-	position[1] += p_widget->m_label->GetLineHeight() * 0.5f;
-	p_widget->CreateChildSprites(position, (right - left) * 0.5f, -1, 1.0f);
-	p_widget->m_vtable->m_updateBounds(p_widget, NULL);
+	position[1] += m_label->GetLineHeight() * 0.5f;
+	CreateChildSprites(position, (right - left) * 0.5f, -1, 1.0f);
+	m_vtable->m_updateBounds(this, NULL);
 }
 
 // STUB: LEGORACERS2 0x0041b8a0
-void __fastcall InitializeMenuIntegerControl(
-	MenuIntegerSelector* p_widget,
-	void*,
+void MenuIntegerSelector::InitializeMenuIntegerControl(
 	LegoS32 p_initial,
 	const LegoFloat* p_position,
 	LegoS32 p_value,
@@ -207,25 +201,25 @@ void __fastcall InitializeMenuIntegerControl(
 	LegoU32 p_wrap
 )
 {
-	p_widget->BeginState();
-	p_widget->m_unk0x14 = p_wrap;
-	p_widget->m_value = p_value;
-	p_widget->m_initialValue = p_initial;
-	p_widget->m_maximum = p_maximum;
-	p_widget->m_minimum = p_minimum;
-	p_widget->m_label = AllocateMenuWidgetRecord(p_widget->m_font);
-	p_widget->FormatNumber();
-	p_widget->m_label->SetPosition(p_position, 0xffffffff);
-	p_widget->m_label->InitializeNarrowText(p_widget->m_number, 1, 0.0f);
-	if (p_widget->m_minimum < p_widget->m_maximum) {
-		p_widget->m_vtable->m_updateBounds(p_widget, NULL);
+	BeginState();
+	m_unk0x14 = p_wrap;
+	m_value = p_value;
+	m_initialValue = p_initial;
+	m_maximum = p_maximum;
+	m_minimum = p_minimum;
+	m_label = AllocateMenuWidgetRecord(m_font);
+	FormatNumber();
+	m_label->SetPosition(p_position, 0xffffffff);
+	m_label->InitializeNarrowText(m_number, 1, 0.0f);
+	if (m_minimum < m_maximum) {
+		m_vtable->m_updateBounds(this, NULL);
 		LegoFloat center[2] = {
-			(p_widget->m_bounds[0] + p_widget->m_bounds[2]) * 0.5f,
-			(p_widget->m_bounds[1] + p_widget->m_bounds[3]) * 0.5f
+			(m_bounds[0] + m_bounds[2]) * 0.5f,
+			(m_bounds[1] + m_bounds[3]) * 0.5f
 		};
-		p_widget->CreateChildSprites(center, center[0] - p_widget->m_bounds[0], -1, 1.0f);
+		CreateChildSprites(center, center[0] - m_bounds[0], -1, 1.0f);
 	}
-	p_widget->m_vtable->m_updateBounds(p_widget, NULL);
+	m_vtable->m_updateBounds(this, NULL);
 }
 
 // STUB: LEGORACERS2 0x00426460

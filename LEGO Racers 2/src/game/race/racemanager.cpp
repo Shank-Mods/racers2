@@ -51,19 +51,19 @@
 // The race manager's setup chain: the race manager creates "Start of Race
 // Manager" (PS2 StartOfRace), which creates "Start Lights Manager" (PS2
 // StartLightsManager), which creates its point light "Start Light Source".
-// Retail builds each type word (9 << 8) with the helper at 0x00401410.
+// Retail builds each type word (9 << 8) with GameObjectType's constructor (0x00401410).
 
 __declspec(noreturn) void ReportUnfinishedFunction(LegoU32 p_originalAddress);
-void __fastcall PrepareControllerSceneChildren(GameController*, void*);               // 4095b0
+               // 4095b0
 GameObject* __fastcall DestroySecondaryDirectionalLight(GameObject*, void*, LegoU32); // 42a330
-void __fastcall AllocateSecondaryLightProperties(GameLightProperties*, void*);        // 4bece0
+        // 4bece0
 void __fastcall PrepareFoyerSceneSelection(void*, void*, GameObject*);                // 433050
 void __fastcall ResetFoyerSceneStateObjects(GameObject*, void*);                      // 433090
 void __fastcall EnterSecondaryManagerMode(GameObject*, void*, LegoU32);               // 427d90
 void __fastcall ApplyFoyerSceneStateMode(GameObject*, void*, LegoU32);                // 4496a0
 void __fastcall LoadFoyerScene(FoyerSceneResourceView*, void*, GameObject*, LegoU32); // 47fa00
 LegoU32 __fastcall IsFoyerTrackProgressSet(const LegoU32*, void*, LegoU32, LegoU32);  // 410d70
-void __fastcall SetSelectionGridTextVisible(GlobalOverlayRecord*, void*, LegoU32);    // 4b3950
+    // 4b3950
 void __fastcall StopControllerCdTrack(GameController*, void*);                        // 40a3b0
 
 // A game object table with the size slot (+0x50) that retail appends.
@@ -127,7 +127,7 @@ const GameObjectDispatchView g_startLightDispatch = {
 static GamePointLight* ConstructStartLight(void* p_storage, const StartLightTemplate* p_template)
 {
 	GamePointLight* light = (GamePointLight*) p_storage;
-	new (light) GameObject(0x900, (GameObjectTemplate*) &p_template->m_base, NULL);
+	new (light) GameObject(e_gameObjectClass9, (GameObjectTemplate*) &p_template->m_base, NULL);
 	light->m_properties.m_ambient = p_template->m_colors[0];
 	light->m_properties.m_diffuse = p_template->m_colors[1];
 	light->m_properties.m_specular = p_template->m_colors[2];
@@ -149,7 +149,7 @@ void __fastcall InitializeStartLight(GameObject* p_object, void*)
 {
 	GamePointLight* light = (GamePointLight*) p_object;
 	if ((light->m_flags & 0x800000) == 0) {
-		AllocateSecondaryLightProperties(&light->m_properties, NULL);
+		light->m_properties.AllocateSecondaryLightProperties();
 	}
 	light->GameObject::Initialize();
 	light->UpdateRendererLight();
@@ -364,7 +364,7 @@ static const SizedGameObjectDispatch g_raceManagerDispatch = {
 };
 
 // STUB: LEGORACERS2 0x0040b9c0
-RaceManager::RaceManager(GameObjectTemplate* p_template) : GameObject(0x900, p_template, NULL)
+RaceManager::RaceManager(GameObjectTemplate* p_template) : GameObject(e_gameObjectClass9, p_template, NULL)
 {
 	m_time = 0.0f;
 	m_replay = 0;
@@ -542,7 +542,7 @@ static LegoU32 __fastcall UpdateRaceManager(GameObject* p_object, void*, LegoU32
 			((StorySession*) g_gameController.m_unk0x8c)->UpdateSessionScale();
 		}
 		GetInitializedSimulationScheduler()->Reset(race->m_replay);
-		ReinitializeRaceObjects(&g_gameController, NULL);
+		g_gameController.ReinitializeRaceObjects();
 		race->SetCinematicsEnabled(race->m_replay != 0 || g_gameControllerSession->m_mode == 8);
 		if (g_gameControllerSession->m_unk0x00 == 2) {
 			g_controllerRecordingService->m_vtable->m_clearOrSetMode(g_controllerRecordingService, NULL, 1);
@@ -625,7 +625,7 @@ static LegoU32 __fastcall UpdateRaceManager(GameObject* p_object, void*, LegoU32
 					NetworkAppLayer* network = (NetworkAppLayer*) g_gameController.m_networkApp;
 					if ((network->m_sessionState >= 7 && network->m_sessionState < 10) ||
 						(network->m_discoveryState >= 9 && network->m_discoveryState < 12)) {
-						MarkNetworkRacerFinished(network, NULL, racer->m_networkId);
+						network->MarkNetworkRacerFinished(racer->m_networkId);
 					}
 					else {
 						SetRacerInputRecorded(&g_gameController, NULL, racer, 0);
@@ -718,7 +718,7 @@ static LegoU32 __fastcall UpdateRaceManager(GameObject* p_object, void*, LegoU32
 		return 1;
 	case 5:
 		race->UpdateCatchUp();
-		if (CanEndNetworkRace((NetworkAppLayer*) g_gameController.m_networkApp, NULL) != 0) {
+		if (((NetworkAppLayer*) g_gameController.m_networkApp)->CanEndNetworkRace() != 0) {
 			race->m_time = 0.0f;
 			race->m_state = 4;
 			return 1;
@@ -786,7 +786,7 @@ static LegoU32 __fastcall UpdateRaceManager(GameObject* p_object, void*, LegoU32
 				offset[1] = start;
 				offset[0] = 0.0f;
 				credits->m_lines[line].m_record->Translate(offset);
-				SetSelectionGridTextVisible(credits->m_lines[line].m_record, NULL, 0);
+				(credits->m_lines[line].m_record)->SetSelectionGridTextVisible(0);
 			}
 		}
 		race->m_state = 0;
@@ -1122,7 +1122,7 @@ void CreditsLine::Create(LegoS32 p_string, const CreditsTextStyle* p_style, Lego
 	FitWidth();
 	m_record->InitializeTextByIndex(p_string, 9, 0.0f);
 	if (m_record != NULL) {
-		SetSelectionGridTextVisible(m_record, NULL, 0);
+		m_record->SetSelectionGridTextVisible(0);
 		m_record->SetPosition(position, (LegoU32) -1);
 	}
 }
@@ -1288,7 +1288,7 @@ void RaceManager::EndRace(LegoU32 p_destroyTrack)
 	GameObject* effects = g_gameController.m_effectsManager;
 	DecompThiscallVoid(&effects->m_vtable->m_initialize, effects);
 	if (p_destroyTrack != 0) {
-		DestroyTrack(&g_gameController, NULL);
+		g_gameController.DestroyTrack();
 	}
 	StopControllerCdTrack(&g_gameController, NULL);
 }
@@ -1681,7 +1681,8 @@ void __fastcall PlaceStartLightParticles(void* p_listener, void*)
 }
 
 // STUB: LEGORACERS2 0x0040f320
-StartLightsManager::StartLightsManager(GameObjectTemplate* p_template) : GameObject(0x900, p_template, NULL)
+StartLightsManager::StartLightsManager(GameObjectTemplate* p_template)
+	: GameObject(e_gameObjectClass9, p_template, NULL)
 {
 	m_startCheckPoint = NULL;
 	m_particleCount = 0;
@@ -2036,16 +2037,26 @@ void StartLightsManager::SetLight(LegoS32 p_index, LegoS32 p_colour)
 }
 
 // The ideal moment to press accelerate: 1.6 s after the first red light.
-// Retail 0x0055e240, computed by the static initializer at 0x0040eb90.
-static LegoFloat g_startLightBestTime = 0.8f * 3.0f - 0.8f;
-// Retail 0x0055e1b8, computed by the static initializer at 0x0040ebc0.
-static LegoFloat g_startPowerScale = 1.0f / 0.25f;
+// Named read-only constants of the start lights, defined after their users so
+// the compiler reads them from memory as retail does (retail even computes
+// `1.0 - 0.25` at run time).
+extern const LegoFloat g_startLightInterval;
+extern const LegoFloat g_startPowerWindow;
+extern const LegoFloat g_startPowerFull;
+extern const LegoFloat g_startPowerMinimum;
+
+// Computed by the static initializer at 0x0040eb90.
+// GLOBAL: LEGORACERS2 0x0055e240
+static LegoFloat g_startLightBestTime = g_startLightInterval * 3.0f - g_startLightInterval;
+// Computed by the static initializer at 0x0040ebc0.
+// GLOBAL: LEGORACERS2 0x0055e1b8
+static LegoFloat g_startPowerScale = 1.0f / g_startPowerWindow;
 
 // The start boost for pressing accelerate now: -1 before the lights or more
 // than 0.25 s early, 0 once green or more than 0.25 s late, else from 1.0 at
 // the ideal moment down to 0.25 at either end of the window. PS2
 // StartLightsManager::CalcCurrPossStartLinePower.
-// STUB: LEGORACERS2 0x00410280
+// FUNCTION: LEGORACERS2 0x00410280
 LegoFloat StartLightsManager::GetStartPower()
 {
 	LegoS32 current = m_currentLight;
@@ -2058,15 +2069,26 @@ LegoFloat StartLightsManager::GetStartPower()
 	if (current == 0) {
 		return -1.0f;
 	}
-	LegoFloat offset = (0.8f - m_lightTimer) + (LegoFloat) (current - 1) * 0.8f - g_startLightBestTime;
-	if (!(-0.25f <= offset)) {
+	LegoFloat offset =
+		(g_startLightInterval - m_lightTimer) + (LegoFloat) (current - 1) * g_startLightInterval - g_startLightBestTime;
+	if (!(-g_startPowerWindow <= offset)) {
 		return -1.0f;
 	}
-	if (!(offset <= 0.25f)) {
+	if (!(offset <= g_startPowerWindow)) {
 		return 0.0f;
 	}
-	return (0.25f - (LegoFloat) fabs(offset)) * (1.0f - 0.25f) * g_startPowerScale + 0.25f;
+	return (g_startPowerWindow - (LegoFloat) fabs(offset)) * (g_startPowerFull - g_startPowerMinimum) * g_startPowerScale +
+		   g_startPowerMinimum;
 }
+
+// GLOBAL: LEGORACERS2 0x0052f7c0
+extern const LegoFloat g_startLightInterval = 0.8f;
+// GLOBAL: LEGORACERS2 0x0052f7d0
+extern const LegoFloat g_startPowerWindow = 0.25f;
+// GLOBAL: LEGORACERS2 0x0052f7d4
+extern const LegoFloat g_startPowerFull = 1.0f;
+// GLOBAL: LEGORACERS2 0x0052f7d8
+extern const LegoFloat g_startPowerMinimum = 0.25f;
 
 // Slot +0x30: queues the countdown particles.
 // Retail 0x00410330 (slot +0x30; inside the inventory entry at 0x00410280).
@@ -2077,7 +2099,7 @@ void __fastcall DrawStartLightsManager(GameObject* p_object, void*)
 }
 
 // STUB: LEGORACERS2 0x00410340
-StartOfRace::StartOfRace(GameObjectTemplate* p_template) : GameObject(0x900, p_template, NULL)
+StartOfRace::StartOfRace(GameObjectTemplate* p_template) : GameObject(e_gameObjectClass9, p_template, NULL)
 {
 	m_state = 6;
 	m_timer = 0.0f;
@@ -2178,7 +2200,7 @@ LegoU32 __fastcall UpdateStartOfRace(GameObject* p_object, void*, LegoU32 p_fram
 		if (start->m_timer < 0.0f) {
 			break;
 		}
-		PrepareControllerSceneChildren(&g_gameController, NULL);
+		g_gameController.PrepareControllerSceneChildren();
 		start->m_timer = 0.0f;
 		if (((RaceManager*) g_gameController.m_raceManager)->m_replay == 0) {
 			start->m_script = start->GetStartScript();
@@ -2278,7 +2300,7 @@ void __fastcall ResetStartOfRace(GameObject* p_start, void*)
 // STUB: LEGORACERS2 0x004107c0
 void StartOfRace::RestartTimersAndObjects()
 {
-	ReinitializeRaceObjects(&g_gameController, NULL);
+	g_gameController.ReinitializeRaceObjects();
 	LegoU32 replay = ((RaceManager*) g_gameController.m_raceManager)->m_replay;
 	GetInitializedSimulationScheduler()->Reset(replay);
 }

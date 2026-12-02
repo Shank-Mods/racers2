@@ -115,14 +115,14 @@ LegoS32 BodypartManager::FindLegTexture(const LegoChar* p_name)
 }
 
 // STUB: LEGORACERS2 0x0044df70
-void __fastcall FindNamedCharacterBodyparts(BodypartManager* p_manager, void*, const LegoChar* p_name, LegoU32* p_parts)
+void BodypartManager::FindNamedCharacterBodyparts(const LegoChar* p_name, LegoU32* p_parts)
 {
 	LegoU32 headSpecies;
 	LegoU32 torsoSpecies;
-	p_parts[0] = p_manager->FindHeadModel(p_name, &headSpecies);
-	p_parts[2] = p_manager->FindTorsoTexture(p_name, &torsoSpecies);
+	p_parts[0] = FindHeadModel(p_name, &headSpecies);
+	p_parts[2] = FindTorsoTexture(p_name, &torsoSpecies);
 	if (torsoSpecies == 0) {
-		p_parts[3] = p_manager->FindLegTexture(p_name);
+		p_parts[3] = FindLegTexture(p_name);
 		p_parts[1] = p_parts[0];
 	}
 	else {

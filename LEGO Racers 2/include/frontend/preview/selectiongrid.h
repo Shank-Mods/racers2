@@ -78,6 +78,14 @@ enum SelectionGridScroll {
 };
 
 struct SelectionGrid {
+	void StartSelectionGridLabelFade();
+	void SetSelectionGridList(LegoS32 p_category, LegoU32 p_list);
+	LegoU32 CheckSelectionGridPointer(MenuNavigationState* p_navigation);
+	LegoBool32 UpdateSelectionGrid(LegoFloat p_elapsed);
+	void ShowSelectionGrid(LegoS32 p_backgroundTexture, LegoU32 p_backgroundOnly);
+	LegoBool32 SelectNextGridEntry();
+	LegoBool32 SelectPreviousGridEntry();
+	void SelectParentGridCategory();
 	void SetSelectionGridDefault(LegoS32 p_category, LegoS32 p_type, LegoU32 p_list);
 	void HideSelectionGridArrows();
 	void ClearSelectionGridLabel();
@@ -143,14 +151,6 @@ struct SelectionGridChoice {
 };
 DECOMP_SIZE_ASSERT(SelectionGridChoice, 0x1c);
 
-void __fastcall ShowSelectionGrid(SelectionGrid*, void*, LegoS32 p_backgroundTexture, LegoU32 p_backgroundOnly);
-void __fastcall StartSelectionGridLabelFade(SelectionGrid*, void*);
-LegoBool32 __fastcall SelectPreviousGridEntry(SelectionGrid*, void*);
-LegoBool32 __fastcall SelectNextGridEntry(SelectionGrid*, void*);
-void __fastcall SelectParentGridCategory(SelectionGrid*, void*);
 LegoU32 __fastcall GetSelectionGridChoice(void* p_grid, void*, LegoU32* p_choice);
-void __fastcall SetSelectionGridList(SelectionGrid*, void*, LegoS32 p_category, LegoU32 p_list);
-LegoU32 __fastcall CheckSelectionGridPointer(SelectionGrid*, void*, MenuNavigationState* p_navigation);
-LegoBool32 __fastcall UpdateSelectionGrid(SelectionGrid*, void*, LegoFloat p_elapsed);
 
 #endif

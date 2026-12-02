@@ -54,7 +54,7 @@ extern const GameObjectDispatchView g_pauseDetectorDispatch = {
 };
 
 // STUB: LEGORACERS2 0x00407f00
-PauseDetector::PauseDetector(GameObjectTemplate* p_template) : GameObject(0x900, p_template, NULL)
+PauseDetector::PauseDetector(GameObjectTemplate* p_template) : GameObject(e_gameObjectClass9, p_template, NULL)
 {
 	m_vtable = &g_pauseDetectorInitialDispatch;
 }

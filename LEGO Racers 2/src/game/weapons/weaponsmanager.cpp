@@ -253,10 +253,10 @@ static const WeaponsManagerPartSlot g_weaponsManagerPartDispatch[5] = {
 };
 
 // The stores follow retail order. Retail builds the type word with the
-// unrecovered helper at 0x00401410 and inlines the constructors of the two
+// constructor (0x00401410) and inlines the constructors of the two
 // embedded parts, which is why their fields are set here.
 // STUB: LEGORACERS2 0x0048fdd0
-WeaponsManager::WeaponsManager(GameObjectTemplate* p_template) : GameObject(0x700, p_template, NULL)
+WeaponsManager::WeaponsManager(GameObjectTemplate* p_template) : GameObject(e_gameObjectClass7, p_template, NULL)
 {
 	m_weaponCount = 0;
 	m_activeCount = 0;

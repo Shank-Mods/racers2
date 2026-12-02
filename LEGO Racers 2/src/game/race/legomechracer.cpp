@@ -27,13 +27,11 @@
 // action setters 0x00446410 (6) and 0x004464c0 (7) live in
 // game/character/charactervisualbodylifecycle.cpp.
 
-void __fastcall ReleaseCharacterVisualModelBinding(GameObjectModelBinding*, void*, LegoU32, LegoU32, LegoU32);
 void __fastcall ConfigureCharacterShadowBounds(ModelShadowData*, void*, ModelBounds*, LegoFloat, LegoFloat);
 void __fastcall ResetModelShadowCenter(ModelShadowData* p_shadow, void*);
 void __fastcall RegisterCharacterVisualBindingAssociation(GameController*, void*, void* p_binding, LegoFloat p_value);
 void __fastcall UnregisterCharacterVisualBindingAssociation(GameController*, void*, void* p_binding);
 void __fastcall SetCharacterVisualBindingAssociationValue(GameController*, void*, void* p_binding, LegoFloat p_value);
-void __fastcall UpdateCharacterVisualBindingTransform(GameObjectModelBinding* p_binding, void*, const LegoS32* p_values);
 void __fastcall ApplyFoyerControllerSceneAction(GameObject*, void*, GameObject* p_old, GameObject* p_new); // 4496d0
 void __fastcall FUN_00446410(void* p_this, void*); // m_action = 6
 void __fastcall FUN_004464c0(void* p_this, void*); // m_action = 7
@@ -174,13 +172,7 @@ static void __fastcall InitializeLegoMechRacer(GameObject* p_object, void*)
 	if (created == TRUE) {
 		GameObjectModelBinding* binding = (GameObjectModelBinding*) racer->m_mobile->m_unk0x48;
 		ModelResource* model = (ModelResource*) binding->m_model;
-		ReleaseCharacterVisualModelBinding(
-			binding,
-			NULL,
-			1,
-			(LegoU32) "game data\\common\\effects\\shadow\\mini_shadow.tga",
-			0
-		);
+		binding->ReleaseCharacterVisualModelBinding(1, (LegoU32) "game data\\common\\effects\\shadow\\mini_shadow.tga", 0);
 		ConfigureCharacterShadowBounds((ModelShadowData*) model->m_unk0x28, NULL, model->m_bounds, 1.5f, 1.25f);
 		ResetModelShadowCenter((ModelShadowData*) model->m_unk0x28, NULL);
 	}
@@ -192,10 +184,10 @@ static void __fastcall InitializeLegoMechRacer(GameObject* p_object, void*)
 	FoyerAnimationControllerView* animation = (FoyerAnimationControllerView*) racer->m_body->m_animationChild;
 	racer->m_animation = animation;
 	animation->m_enabled = 1;
-	racer->m_idleTrack = FindFoyerAnimationTrack(racer->m_animation, NULL, "IDLE_LOOP", 1);
-	racer->m_runTrack = FindFoyerAnimationTrack(racer->m_animation, NULL, "SUPERRUN_LOOP", 1);
-	ApplyFoyerAnimationTrack(racer->m_animation, NULL, racer->m_idleTrack, 0);
-	ApplyFoyerAnimationTrack(racer->m_animation, NULL, racer->m_runTrack, 1);
+	racer->m_idleTrack = racer->m_animation->FindFoyerAnimationTrack("IDLE_LOOP", 1);
+	racer->m_runTrack = racer->m_animation->FindFoyerAnimationTrack("SUPERRUN_LOOP", 1);
+	racer->m_animation->ApplyFoyerAnimationTrack(racer->m_idleTrack, 0);
+	racer->m_animation->ApplyFoyerAnimationTrack(racer->m_runTrack, 1);
 	SetFoyerAnimationLayerValues(racer->m_animation, NULL, 0, FloatWord(1.0f), FloatWord(1.0f), 0);
 	SetFoyerAnimationLayerValues(racer->m_animation, NULL, 1, FloatWord(1.0f), 0, 0);
 	racer->m_runSpeed = 0.6f;
@@ -223,7 +215,7 @@ static void __fastcall RemoveLegoMechRacer(GameObject* p_object, void*)
 		UnregisterCharacterVisualBindingAssociation(&g_gameController, NULL, racer->m_body->m_unk0x48);
 	}
 	RemoveLegoRacer(racer, NULL);
-	ReleaseCharacterVisualModelBinding((GameObjectModelBinding*) racer->m_mobile->m_unk0x48, NULL, 0, 0, 1);
+	((GameObjectModelBinding*) racer->m_mobile->m_unk0x48)->ReleaseCharacterVisualModelBinding(0, 0, 1);
 	BossWalkerBody* body = racer->m_body;
 	DecompThiscallVoid(&body->m_vtable->m_remove, (GameObject*) body);
 	ReleaseLegoMechRacerSounds(racer);
@@ -250,11 +242,7 @@ static LegoU32 __fastcall UpdateLegoMechRacer(GameObject* p_object, void*, LegoF
 		else {
 			binding->m_flags |= 0x10;
 		}
-		UpdateCharacterVisualBindingTransform(
-			(GameObjectModelBinding*) racer->m_body->m_unk0x48,
-			NULL,
-			(const LegoS32*) &racer->m_overlay
-		);
+		((GameObjectModelBinding*) racer->m_body->m_unk0x48)->UpdateCharacterVisualBindingTransform((const LegoS32*) &racer->m_overlay);
 		((GameObjectModelBinding*) racer->m_body->m_unk0x48)->m_flags |= 0x20;
 		if (racer->m_shieldDuration > 0.0f) {
 			SetCharacterVisualBindingAssociationValue(
@@ -426,7 +414,12 @@ void __fastcall SetLegoWalkerRacerIgnoreControllerInputs(GameObject* p_object, v
 // Slot +0x5c: places the body, and with p_updateRacer the racer's own
 // position (the body's plus the mobile offset).
 // Retail 0x00446640 (inside the inventory entry at 0x00446620).
-void __fastcall SetLegoWalkerRacerPosition(GameObject* p_object, void*, const Vector3* p_position, LegoU32 p_updateRacer)
+void __fastcall SetLegoWalkerRacerPosition(
+	GameObject* p_object,
+	void*,
+	const Vector3* p_position,
+	LegoU32 p_updateRacer
+)
 {
 	LegoMechRacer* racer = (LegoMechRacer*) p_object;
 	DecompThiscallVoid(&BodyTransformDispatch(racer->m_body)->m_setPosition, BodyTransform(racer->m_body), p_position);

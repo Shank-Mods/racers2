@@ -63,21 +63,21 @@ static GameObject* __fastcall ConstructGeyser(GameObjectFactoryEntry*, void*, Le
 // 128 droplets from the particle pool, all idle (spread 0) and coloured
 // p_color.
 // STUB: LEGORACERS2 0x00477e70
-void __fastcall StartGeyserObject(GeyserObject* p_geyser, void*, const Vector3* p_position, LegoU32 p_color, LegoFloat p_launchSpeed)
+void GeyserObject::StartGeyserObject(const Vector3* p_position, LegoU32 p_color, LegoFloat p_launchSpeed)
 {
-	p_geyser->m_position = *p_position;
-	p_geyser->m_dropletColor = p_color;
-	p_geyser->m_unk0x28 = p_launchSpeed;
-	p_geyser->m_unk0x08 = 1;
-	p_geyser->m_unk0x2c = 0.0f;
-	p_geyser->m_unk0x30 = 30.0f;
-	p_geyser->m_unk0x34 = 10.0f;
+	m_position = *p_position;
+	m_dropletColor = p_color;
+	m_unk0x28 = p_launchSpeed;
+	m_unk0x08 = 1;
+	m_unk0x2c = 0.0f;
+	m_unk0x30 = 30.0f;
+	m_unk0x34 = 10.0f;
 	for (LegoS32 index = 0; index < 0x80; index++) {
 		GeyserParticle* droplet = (GeyserParticle*) g_foyerSceneCirclePool.AllocateRecord();
 		if (droplet == NULL) {
 			ReportFatalError("Not enough Particals to generate the Geyser effect\r\n");
 		}
-		p_geyser->m_unk0x38[index] = droplet;
+		m_unk0x38[index] = droplet;
 		droplet->m_base.m_time = 0.0f;
 		droplet->m_base.m_duration = 0.0f;
 		*(LegoU32*) &droplet->m_base.m_state = 0;
@@ -85,7 +85,7 @@ void __fastcall StartGeyserObject(GeyserObject* p_geyser, void*, const Vector3* 
 		droplet->m_strength = 0.0f;
 		droplet->m_base.m_unk0x48 = 2;
 		droplet->m_base.m_unk0x34 = 5.0f;
-		droplet->m_base.m_baseColor = p_geyser->m_dropletColor;
+		droplet->m_base.m_baseColor = m_dropletColor;
 	}
 }
 
@@ -136,7 +136,7 @@ void __fastcall AddEffectGeyser(
 	if (p_geysers->m_unk0x00 == 8) {
 		ReportFatalError("Trying to allocate Too many Geysers\r\n");
 	}
-	StartGeyserObject(geyser, NULL, p_position, *p_color, p_launchSpeed);
+	geyser->StartGeyserObject(p_position, *p_color, p_launchSpeed);
 }
 
 // Retail table 0x00532f70.

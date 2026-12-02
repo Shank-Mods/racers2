@@ -23,23 +23,12 @@ void __fastcall InitializeMenuChoiceSelectorFromMode(
 	LegoU32 p_createArrows,
 	LegoU32 p_state
 );
-LegoFloat __fastcall GetMenuManagerFloatOption(MenuManager* p_manager, void* p_unusedEdx, LegoU32 p_id);
-LegoU32 __fastcall GetMenuManagerInitialValue(MenuManager* p_manager, void* p_unusedEdx, LegoU32 p_id);
 LegoS32 __fastcall GetMenuManagerCharacterChoice(
 	MenuManager* p_manager,
 	void* p_unusedEdx,
 	LegoU32 p_id,
 	MenuCharacterPreviewChoice* p_output
 );
-LegoS32 __fastcall GetMenuManagerCarChoice(MenuManager* p_manager, void* p_unusedEdx, LegoU32 p_id, LegoU32* p_output);
-void __fastcall ApplyMenuLanguage(SecondaryManager* p_manager, void* p_unusedEdx, LegoU32 p_mode);
 LegoU32 __fastcall UpdateMenuResolution(SecondaryManager* p_manager, void* p_unusedEdx, const LegoU32* p_mode);
-void __fastcall ApplyMenuGraphicsQuality(
-	DisplayRenderer* p_renderer,
-	void* p_unusedEdx,
-	LegoS32 p_detail,
-	LegoS32 p_geometryQuality,
-	LegoS32 p_textureQuality
-);
 
 #endif // LR2_MENUMANAGERCURRENTACTION_H

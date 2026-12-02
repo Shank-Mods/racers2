@@ -31,7 +31,6 @@ void AdvancePhysicalLifecycleParentValue();
 extern LegoFloat g_physicalLifecycleStep;
 extern LegoFloat g_physicalLifecycleNormalizedStep;
 LegoU32 __fastcall ApplyPhysicalLifecycleDampingAndGravity(PhysicalLifecycleState*, void*);
-void __fastcall ApplyPhysicalLifecycleSleepFlag(PhysicalLifecycleState*, void*);
 LegoU32 __fastcall IntegratePhysicalLifecycleMotion(PhysicalLifecycleState*, void*);
 
 struct LifecycleTransformDispatch {
@@ -56,6 +55,7 @@ DECOMP_SIZE_ASSERT(LifecycleTransformDispatch, 0x2c);
 
 // Evidenced state prefix; this is not a claim about the complete derived object.
 struct PhysicalLifecycleState {
+	void ApplyPhysicalLifecycleSleepFlag();
 	void ResetPhysicalLifecycleState(GameObject*);
 	PhysicalLifecycleState* ConstructPhysicalLifecycleState(GameObject*, const PhysicalLifecycleParameters*);
 	void RebuildInverseInertiaTensor();
@@ -119,6 +119,5 @@ void __fastcall SetLifecyclePosition(PhysicalLifecycleState*, void*, const Vecto
 void __fastcall SetLifecycleOrientation(PhysicalLifecycleState*, void*, const Quaternion*);
 PhysicalLifecycleState* __fastcall GetLifecycleParent(PhysicalLifecycleState*, void*);
 
-void __fastcall ClearLifecycleParent(GameLifecycleComponent* p_lifecycle, void*, LegoU32 p_flag);
 
 #endif // LR2_PHYSICALLIFECYCLE_H

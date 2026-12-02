@@ -37,6 +37,7 @@ struct GameControllerPairGroups {
 DECOMP_SIZE_ASSERT(GameControllerPairGroups, 0xac);
 
 struct GameControllerSelection {
+	void MergeSecondarySelection(const GameControllerSelection* p_source);
 	void Initialize();
 	LegoS32 GetWorldUnlockOrder(LegoS32 p_world) const;
 	void UnlockWorld(LegoU32 p_world);
@@ -75,11 +76,30 @@ class InputController;
 struct ControllerViewport;
 
 struct GameController : GameObject {
+	void ResetControllerSelectionWidgets();
+	void RefreshControllerSelection();
+	void CreateInGameManagers(LegoFloat p_progressStart, LegoFloat p_progressEnd);
+	void PrepareFoyerControllerScene();
+	void ResetControllerSelection();
+	void PrepareControllerSelection();
+	void InitializeGameControllerDefaults();
+	void UpdateControllerScene();
+	void ReleaseControllerSceneResources(LegoU32 p_mode);
+	void LoadControllerSceneResources(LegoU32 p_mode);
+	void PrepareControllerSceneChildren();
+	void PrepareSelectedGameModeScene();
+	void DestroyTrack();
+	void ReinitializeRaceObjects();
 	void ResetGameControllerSession();
 	void InitializeControllerBindingProfile(GameControllerPairGroups*, LegoU32 p_enabled, LegoU32 p_index);
 	void CreateControllerCameras();
 	void* BuildControllerModeTemplate(LegoS32);
-	void CreateCamera(LegoU32 p_index, const ControllerViewport* p_viewport, LegoS32 p_shadowState, LegoU32 p_addListener);
+	void CreateCamera(
+		LegoU32 p_index,
+		const ControllerViewport* p_viewport,
+		LegoS32 p_shadowState,
+		LegoU32 p_addListener
+	);
 	void ApplyFonts();
 	void ResetInGameManagers();
 	GameController(GameObjectTemplate* p_template);

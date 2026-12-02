@@ -461,8 +461,8 @@ LegoU32 RendererTextureStageManager::BuildDefaultStagePlan(RendererStagePlanRequ
 		AddDefaultStageDescriptors(this, group, 0, g_profile241FallbackPrimary, 12);
 		AddDefaultStageDescriptors(this, group, 1, g_profile241FallbackSecondary, 5);
 		AddDefaultStageDescriptors(this, group, 2, g_profile241FallbackTertiary, 3);
-		SetTextureStageProfileValue((TextureStageProfileIndexMapView*) &group->m_records[0], NULL, 0, 0);
-		SetTextureStageProfileValue((TextureStageProfileIndexMapView*) &group->m_records[1], NULL, 9, 0);
+		((TextureStageProfileIndexMapView*) &group->m_records[0])->SetTextureStageProfileValue(0, 0);
+		((TextureStageProfileIndexMapView*) &group->m_records[1])->SetTextureStageProfileValue(9, 0);
 		group->m_records[2].m_unk0x2c = 0;
 		AppendDefaultStageRecord(this, &group->m_records[1], 0, 0x18, renderer->SupportsCubeTextures() == 0 ? 2 : 3);
 		return ApplyDefaultStageGroup(this, group, p_request, 1);

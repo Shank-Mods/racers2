@@ -12,9 +12,6 @@
 #include <math.h>
 
 void __fastcall BeginMenuTransition(GameObject*, void*, LegoU32);
-void __fastcall PopSecondaryMenuActions(MenuManager*, void*, LegoU32, LegoS32);
-void __fastcall BuildMenuManagerAction(MenuManager*, void*, LegoU32, LegoS32);
-void __fastcall RefreshMenuNetworkList(MenuManager*, void*);
 extern LegoU32 g_menuChoiceColorA;
 extern LegoU32 g_menuChoiceColorB;
 void __stdcall PlayMenuInteractionSound(LegoS32);
@@ -25,11 +22,9 @@ LegoBool32 __fastcall ProcessMenuWidgetsInput(
 	LegoS32*,
 	LegoS32*
 );
-void __fastcall ResetMenuSelectionWidgets(MenuManager*, void*, LegoU32);
 LegoBool32 __fastcall ApplyMenuConfirmAction(MenuManager*, void*);
 LegoBool32 __fastcall CanMenuCancel(MenuManager*, void*);
 void __fastcall UpdateMenuInteractionWidgets(MenuManager*, void*, const SecondaryManagerMediaSlot*);
-LegoU32 __fastcall UpdateMenuTransition(MenuManager*, void*, LegoU32);
 
 static LegoS32 GetMenuSelectedOption(MenuManager* p_menu)
 {
@@ -74,12 +69,12 @@ LegoU32 __fastcall UpdateSecondaryMenuManager(
 	if (p_mediaInput != NULL) {
 		for (LegoU32 i = 0; i < 3; ++i) {
 			if (p_mediaInput->IsSlotEnabled(i)) {
-				MergeSecondaryMediaSlot(&input, NULL, p_mediaInput->GetSlot(i));
+				input.MergeSecondaryMediaSlot(p_mediaInput->GetSlot(i));
 			}
 		}
 	}
 	if (p_manualInputAddress != 0) {
-		MergeSecondaryMediaSlot(&input, NULL, (const SecondaryManagerMediaSlot*) p_manualInputAddress);
+		input.MergeSecondaryMediaSlot((const SecondaryManagerMediaSlot*) p_manualInputAddress);
 	}
 	MenuNavigationState* navigation =
 		(MenuNavigationState*) ((SecondaryManager*) g_gameController.m_secondaryManager)->m_unk0x7c;
@@ -214,7 +209,7 @@ LegoU32 __fastcall UpdateSecondaryMenuManager(
 			p_menu->HighlightMenuOption(selected, 1);
 			SetMenuSelectedOption(p_menu, selected);
 			PlayMenuInteractionSound(3);
-			ResetMenuSelectionWidgets(p_menu, NULL, 0);
+			p_menu->ResetMenuSelectionWidgets(0);
 		}
 		else {
 			LegoS32 changed = 0;
@@ -230,12 +225,12 @@ LegoU32 __fastcall UpdateSecondaryMenuManager(
 				PlayMenuInteractionSound(0);
 			}
 			else if (((input.m_resourceChangeMask & 0x202) != 0 || rightClick) && CanMenuCancel(p_menu, NULL)) {
-				PopSecondaryMenuActions(p_menu, NULL, 0, 1);
+				p_menu->PopSecondaryMenuActions(0, 1);
 				PlayMenuInteractionSound(1);
 			}
 			else if (p_menu->m_unk0x19c == 35 || p_menu->m_unk0x19c == 36) {
 				if ((input.m_resourceChangeMask & 0x42) != 0) {
-					PopSecondaryMenuActions(p_menu, NULL, 0, 1);
+					p_menu->PopSecondaryMenuActions(0, 1);
 					PlayMenuInteractionSound(1);
 					p_menu->m_unk0x1d8 = 7;
 				}
@@ -252,7 +247,7 @@ LegoU32 __fastcall UpdateSecondaryMenuManager(
 	}
 	UpdateMenuInteractionWidgets(p_menu, NULL, &input);
 	if (p_menu->m_unk0x1a8 != 0) {
-		return UpdateMenuTransition(p_menu, NULL, p_frame);
+		return p_menu->UpdateMenuTransition(p_frame);
 	}
 	if (navigation != NULL && (LegoS32) p_menu->m_unk0x228 != -1) {
 		navigation->ReadDirectionInput(1);
@@ -261,53 +256,53 @@ LegoU32 __fastcall UpdateSecondaryMenuManager(
 }
 
 // STUB: LEGORACERS2 0x0041d100
-LegoU32 __fastcall UpdateMenuTransition(MenuManager* p_menu, void*, LegoU32 p_frame)
+LegoU32 MenuManager::UpdateMenuTransition(LegoU32 p_frame)
 {
 	LegoFloat frame = *(LegoFloat*) &p_frame;
-	LegoFloat* elapsed = (LegoFloat*) p_menu->m_unk0x1ac;
+	LegoFloat* elapsed = (LegoFloat*) m_unk0x1ac;
 	*elapsed = frame + *elapsed;
-	if (p_menu->m_unk0x1a8 == 1 && *elapsed >= 0.25f) {
-		p_menu->ClearDisplay(0);
-		if ((LegoS32) p_menu->m_unk0x198 > 0) {
-			LegoU32 action = p_menu->m_unk0x1a0;
-			p_menu->m_unk0x19c = action;
+	if (m_unk0x1a8 == 1 && *elapsed >= 0.25f) {
+		ClearDisplay(0);
+		if ((LegoS32) m_unk0x198 > 0) {
+			LegoU32 action = m_unk0x1a0;
+			m_unk0x19c = action;
 			if ((LegoS32) action != -1) {
-				BuildMenuManagerAction(p_menu, NULL, action, GetMenuSelectedOption(p_menu));
+				this->BuildMenuManagerAction(action, GetMenuSelectedOption(this));
 			}
 		}
-		p_menu->m_unk0x1a8 = 2;
+		m_unk0x1a8 = 2;
 		*elapsed -= 0.25f;
 	}
-	if (p_menu->m_unk0x1a8 == 2 && 0.25f <= *elapsed) {
-		LegoU32 action = p_menu->m_unk0x1d8;
-		p_menu->m_unk0x1a8 = 0;
+	if (m_unk0x1a8 == 2 && 0.25f <= *elapsed) {
+		LegoU32 action = m_unk0x1d8;
+		m_unk0x1a8 = 0;
 		*elapsed = 0.0f;
-		p_menu->m_unk0x1d8 = 0;
+		m_unk0x1d8 = 0;
 		return action;
 	}
 	return 0;
 }
 
 // STUB: LEGORACERS2 0x0041d1e0
-void __fastcall ResetMenuSelectionWidgets(MenuManager* p_menu, void*, LegoU32 p_measure)
+void MenuManager::ResetMenuSelectionWidgets(LegoU32 p_measure)
 {
-	if (p_menu->m_unk0x1dc == 0) {
+	if (m_unk0x1dc == 0) {
 		return;
 	}
 	LegoFloat origin[2] = {
-		g_menuLayoutMarginX + p_menu->m_panelBottomRight[0],
-		g_menuLayoutMarginY + p_menu->m_panelTopLeft[1]
+		g_menuLayoutMarginX + m_panelBottomRight[0],
+		g_menuLayoutMarginY + m_panelTopLeft[1]
 	};
 	LegoFloat size[2];
 	if (p_measure == 0) {
-		size[0] = p_menu->m_secondaryBottomRight[0] - p_menu->m_secondaryTopLeft[0];
-		size[1] = p_menu->m_secondaryBottomRight[1] - p_menu->m_secondaryTopLeft[1];
+		size[0] = m_secondaryBottomRight[0] - m_secondaryTopLeft[0];
+		size[1] = m_secondaryBottomRight[1] - m_secondaryTopLeft[1];
 	}
 	else {
 		LegoFloat maximum[2] = {0.0f, 0.0f};
 		for (LegoS32 i = 0; i < 6; ++i) {
-			if (((GlobalOverlayRecord*) p_menu->m_overlayRecords[i])->m_text[0] != 0) {
-				p_menu->LayoutMenuOptionWidgets(0, p_menu->m_unk0x19c, i, origin, size);
+			if (((GlobalOverlayRecord*) m_overlayRecords[i])->m_text[0] != 0) {
+				LayoutMenuOptionWidgets(0, m_unk0x19c, i, origin, size);
 				if (maximum[0] < size[0]) {
 					maximum[0] = size[0];
 				}
@@ -318,12 +313,12 @@ void __fastcall ResetMenuSelectionWidgets(MenuManager* p_menu, void*, LegoU32 p_
 		}
 		size[0] = maximum[0];
 		size[1] = maximum[1];
-		p_menu->m_secondaryTopLeft[0] = p_menu->m_secondaryBottomRight[0] = origin[0];
-		p_menu->m_secondaryTopLeft[1] = p_menu->m_secondaryBottomRight[1] = origin[1];
-		p_menu->m_secondaryBottomRight[0] += maximum[0];
-		p_menu->m_secondaryBottomRight[1] += maximum[1];
+		m_secondaryTopLeft[0] = m_secondaryBottomRight[0] = origin[0];
+		m_secondaryTopLeft[1] = m_secondaryBottomRight[1] = origin[1];
+		m_secondaryBottomRight[0] += maximum[0];
+		m_secondaryBottomRight[1] += maximum[1];
 	}
-	p_menu->LayoutMenuOptionWidgets(1, p_menu->m_unk0x19c, GetMenuSelectedOption(p_menu), origin, size);
+	LayoutMenuOptionWidgets(1, m_unk0x19c, GetMenuSelectedOption(this), origin, size);
 }
 
 // FUNCTION: LEGORACERS2 0x0041de40
@@ -359,7 +354,7 @@ LegoBool32 __fastcall ProcessMenuWidgetsInput(
 		LegoU32 result = widget->m_vtable->m_unk0x10(widget, NULL, (LegoU32*) &sound, (const LegoU32*) &input);
 		if (result == 1) {
 			if (*(LegoU32*) ((LegoU8*) p_menu + 0x4c + p_menu->m_unk0x198 * 0x14) == 0) {
-				PopSecondaryMenuActions(p_menu, NULL, 1, 1);
+				p_menu->PopSecondaryMenuActions(1, 1);
 				handled = TRUE;
 			}
 			else {
@@ -385,7 +380,7 @@ void __fastcall UpdateMenuInteractionWidgets(MenuManager* p_menu, void*, const S
 		return;
 	}
 	if (p_menu->m_unk0x19c == 22) {
-		RefreshMenuNetworkList(p_menu, NULL);
+		p_menu->RefreshMenuNetworkList();
 	}
 	else if (p_menu->m_unk0x19c == 23) {
 		for (LegoS32 i = 14; i < 17; ++i) {
@@ -494,14 +489,10 @@ void __fastcall ReleaseSecondaryObject8c(void* p_object, void*)
 }
 
 // FUNCTION: LEGORACERS2 0x004b9370
-void __fastcall MergeSecondaryMediaSlot(
-	SecondaryManagerMediaSlot* p_destination,
-	void*,
-	const SecondaryManagerMediaSlot* p_source
-)
+void SecondaryManagerMediaSlot::MergeSecondaryMediaSlot(const SecondaryManagerMediaSlot* p_source)
 {
-	p_destination->m_resourceId |= p_source->m_resourceId;
-	p_destination->m_resourceChangeMask |= p_source->m_resourceChangeMask;
-	p_destination->m_state |= p_source->m_state;
-	p_destination->m_stateChangeMask |= p_source->m_stateChangeMask;
+	m_resourceId |= p_source->m_resourceId;
+	m_resourceChangeMask |= p_source->m_resourceChangeMask;
+	m_state |= p_source->m_state;
+	m_stateChangeMask |= p_source->m_stateChangeMask;
 }

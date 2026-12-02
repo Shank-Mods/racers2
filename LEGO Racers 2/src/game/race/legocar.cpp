@@ -49,12 +49,9 @@ LegoU32 __fastcall UpdateControllerFollowCamera(
 );
 
 // Model-object pieces shared with the character code.
-void __fastcall RefreshCharacterVisualModelFlags(GameObjectModelBinding* p_binding, void*);
-void __fastcall UpdateCharacterVisualBindingTransform(GameObjectModelBinding* p_binding, void*, const LegoS32* p_values);
 void __fastcall RegisterCharacterVisualBindingAssociation(GameController*, void*, void* p_binding, LegoFloat p_value);
 void __fastcall UnregisterCharacterVisualBindingAssociation(GameController*, void*, void* p_binding);
 void __fastcall SetCharacterVisualBindingAssociationValue(GameController*, void*, void* p_binding, LegoFloat p_value);
-void __fastcall ReleaseCharacterVisualModelBinding(GameObjectModelBinding*, void*, LegoU32, LegoU32, LegoU32);
 void __fastcall RegisterTrackTextureAnimation(
 	GameController*,
 	void*,
@@ -192,8 +189,8 @@ static void HideGameObject(GameObject* p_object)
 static void CopyRacerTint(GameObject* p_racer, GameObjectModelBinding* p_binding)
 {
 	p_binding->m_boundMinimumX = CarField<LegoS16>(p_racer, 0x1cc);
-	RefreshCharacterVisualModelFlags(p_binding, NULL);
-	UpdateCharacterVisualBindingTransform(p_binding, NULL, &CarField<LegoS32>(p_racer, 0x1c4));
+	p_binding->RefreshCharacterVisualModelFlags();
+	p_binding->UpdateCharacterVisualBindingTransform(&CarField<LegoS32>(p_racer, 0x1c4));
 	p_binding->m_flags |= 0x20;
 	if (CarField<LegoFloat>(p_racer, 0x1ac) > 0.0f) {
 		SetCharacterVisualBindingAssociationValue(
@@ -823,7 +820,7 @@ static void __fastcall InitializeLegoCar(GameObject* p_object, void*)
 		}
 		if (first == TRUE) {
 			if (car->m_layout->m_kind <= 8 && SupportsExtendedTextureStages() == 1) {
-				ReleaseCharacterVisualModelBinding(ObjectBinding(wheel), NULL, 1, 0, 1);
+				(ObjectBinding(wheel))->ReleaseCharacterVisualModelBinding(1, 0, 1);
 			}
 			if (((LegoRacer*) racer)->CanUseShield() == 1) {
 				RegisterCharacterVisualBindingAssociation(&g_gameController, NULL, wheel->m_unk0x48, 0.0f);
@@ -888,7 +885,7 @@ void __fastcall RemoveLegoCar(GameObject* p_object, void*)
 			UnregisterCharacterVisualBindingAssociation(&g_gameController, NULL, wheel->m_unk0x48);
 		}
 		if (car->m_layout->m_kind <= 8 && SupportsExtendedTextureStages() == 1) {
-			ReleaseCharacterVisualModelBinding(ObjectBinding(wheel), NULL, 0, 0, 1);
+			(ObjectBinding(wheel))->ReleaseCharacterVisualModelBinding(0, 0, 1);
 		}
 		DecompThiscallVoid(&wheel->m_vtable->m_remove, wheel);
 	}

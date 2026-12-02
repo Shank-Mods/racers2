@@ -4,6 +4,14 @@
 #include "frontend/widgets/menuwidget.h"
 
 struct MenuIntegerSelector : MenuWidgetBase {
+	void InitializeMenuIntegerControl(
+		LegoS32 p_initial,
+		const LegoFloat* p_position,
+		LegoS32 p_value,
+		LegoS32 p_minimum,
+		LegoS32 p_maximum,
+		LegoU32 p_wrap
+	);
 	LegoFloat m_secondaryBounds[4];
 	LegoS32 m_minimum;
 	LegoS32 m_maximum;

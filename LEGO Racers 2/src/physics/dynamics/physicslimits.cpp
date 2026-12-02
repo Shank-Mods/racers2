@@ -10,11 +10,15 @@ LegoFloat g_maximumLinearSpeedSquared;
 // GLOBAL: LEGORACERS2 0x00579124
 LegoFloat g_maximumAngularSpeedSquared;
 
-// STUB: LEGORACERS2 0x004a5f50
+// Read from memory, as retail does: pi from this unit's read-only data
+// (defined below) and the 331 speed limit shared with the lifecycle code.
+extern const LegoFloat g_physicsLimitPi;
+extern const volatile LegoFloat g_physicalLifecycleStepDivisor;
+
+// FUNCTION: LEGORACERS2 0x004a5f50
 void InitializeMaximumAngularSpeed()
 {
-	// Original operands: float constants 0x00535370 and 0x00531894.
-	g_maximumAngularSpeed = 3.1415927410125732f * 20.0f;
+	g_maximumAngularSpeed = g_physicsLimitPi * 20.0f;
 }
 
 // FUNCTION: LEGORACERS2 0x004a5f80
@@ -23,11 +27,10 @@ void InitializeMaximumAngularSpeedSquared()
 	g_maximumAngularSpeedSquared = g_maximumAngularSpeed * g_maximumAngularSpeed;
 }
 
-// STUB: LEGORACERS2 0x004a5fb0
+// FUNCTION: LEGORACERS2 0x004a5fb0
 void InitializeMaximumLinearSpeedSquared()
 {
-	// Original 0x0053537c stores float 331.0, not a BSS default.
-	g_maximumLinearSpeedSquared = 331.0f * 331.0f;
+	g_maximumLinearSpeedSquared = g_physicalLifecycleStepDivisor * g_physicalLifecycleStepDivisor;
 }
 
 // Preserve the dependencies of the three consecutive CRT initialization entries.
@@ -40,3 +43,6 @@ struct PhysicsLimitInitialization {
 	}
 };
 static PhysicsLimitInitialization g_physicsLimitInitialization;
+
+// GLOBAL: LEGORACERS2 0x00535370
+extern const LegoFloat g_physicsLimitPi = 3.1415927f;

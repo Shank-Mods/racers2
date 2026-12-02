@@ -98,7 +98,8 @@ extern const BodypartManagerDispatch g_bodypartManagerDispatch = {
 	&BodypartManagerGetObjectSize,
 };
 
-BodypartManager::BodypartManager(BodypartManagerTemplate* p_template) : GameObject(0x900, &p_template->m_base, NULL)
+BodypartManager::BodypartManager(BodypartManagerTemplate* p_template)
+	: GameObject(e_gameObjectClass9, &p_template->m_base, NULL)
 {
 	LegoS32 index;
 	for (index = 0; index < 8; ++index) {

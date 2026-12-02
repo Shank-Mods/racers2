@@ -69,7 +69,7 @@ void GameObjectModelBinding::InitializeGameObjectModelBinding()
 	m_model = model;
 	if (model->m_unk0x28 != NULL) {
 		m_flags |= 6;
-		ConfigureModelShadow(model, NULL, 1, NULL, 1);
+		model->ConfigureModelShadow(1, NULL, 1);
 	}
 	if (model->m_unk0x24 == 0 || GetApplication()->IsDevelopmentMode()) {
 		SetClipPlanesForFoyerTarget(this, NULL, 0);
@@ -94,7 +94,7 @@ void __fastcall ReleaseGameObjectModelBindingResources(GameObjectModelBinding* p
 	}
 	if ((p_binding->m_flags & 4) != 0) {
 		p_binding->m_flags &= ~6u;
-		ConfigureModelShadow((ModelResource*) p_binding->m_model, NULL, 0, NULL, 1);
+		((ModelResource*) p_binding->m_model)->ConfigureModelShadow(0, NULL, 1);
 	}
 	if (p_binding->m_model != NULL) {
 		ModelResource* model = (ModelResource*) p_binding->m_model;
@@ -142,20 +142,20 @@ void __fastcall UpdateGameObjectModelBinding(GameObjectModelBinding* p_binding, 
 }
 
 // STUB: LEGORACERS2 0x004a9cb0
-void __fastcall UpdateGameObjectModelBindingVisibility(GameObjectModelBinding* p_binding, void*)
+void GameObjectModelBinding::UpdateGameObjectModelBindingVisibility()
 {
-	ModelResource* model = (ModelResource*) p_binding->m_model;
+	ModelResource* model = (ModelResource*) m_model;
 	if (model != NULL) {
 		RendererMainDispatch* renderer = (RendererMainDispatch*) g_displayRenderer->m_vtable;
 		LegoFloat depth = renderer->m_scaleProjectionCoordinate(
 			g_displayRenderer,
 			NULL,
 			*(LegoFloat*) &model->m_unk0x08,
-			p_binding->m_unk0xB8
+			m_unk0xB8
 		);
-		p_binding->m_unk0xBC = depth;
-		if ((p_binding->m_flags & 2) == 2 && depth > g_modelBindingDepthThreshold) {
-			UpdateModelResourceVisibility(model, NULL, p_binding);
+		m_unk0xBC = depth;
+		if ((m_flags & 2) == 2 && depth > g_modelBindingDepthThreshold) {
+			UpdateModelResourceVisibility(model, NULL, this);
 		}
 	}
 }

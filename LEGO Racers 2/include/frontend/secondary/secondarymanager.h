@@ -27,6 +27,10 @@ struct SecondaryDisplayMode {
 DECOMP_SIZE_ASSERT(SecondaryDisplayMode, 0x0c);
 
 struct SecondaryManager : GameObject {
+	void RefreshSecondaryResolution();
+	void AssignSecondarySessionPlayers();
+	void ApplyMenuLanguage(LegoU32 p_mode);
+	LegoS32 AcquireMenuPreviewLight(void** p_output);
 	void ReleaseMenuPreviewLight(void**, LegoS32);
 	void ReleaseMenuPreviewAmbient(void**, LegoS32);
 	LegoS32 AcquireMenuPreviewCharacter(void**);
@@ -113,6 +117,7 @@ struct SecondaryManager : GameObject {
 
 
 struct SecondaryManagerMediaSlot {
+	void MergeSecondaryMediaSlot(const SecondaryManagerMediaSlot* p_source);
 	LegoU32 m_resourceId;
 	LegoU32 m_resourceChangeMask;
 	LegoU32 m_state;

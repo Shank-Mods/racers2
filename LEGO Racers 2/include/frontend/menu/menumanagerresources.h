@@ -3,9 +3,5 @@
 
 #include "frontend/menu/menumanager.h"
 
-void __fastcall CreateMenuManagerWidgets(MenuManager*, void*, LegoU32);
-void __fastcall DestroyMenuManagerWidgets(MenuManager*, void*, LegoU32);
-void __fastcall CreateFrontendMenuWidgets(MenuManager*, void*);
-void __fastcall DestroyFrontendMenuWidgets(MenuManager*, void*);
 
 #endif

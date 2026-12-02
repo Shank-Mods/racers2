@@ -51,6 +51,15 @@ DECOMP_STATIC_ASSERT(offsetof(RaceHudManager, m_mapSize) == 0x3e4);
 // 5 results text shown, 6 replay, 7 idle (no racer yet).
 // ConfigureFoyerSceneObjectForController (0x0042f490) attaches the racer.
 struct RaceHud : GameObject {
+	void UpdateRaceHudBestLapMessage(LegoFloat p_elapsed);
+	void UpdateRaceHudTarget();
+	void UpdateRaceHudOpponentWeapons();
+	LegoU32 ProjectRaceHudPoint(GameObject* p_object, LegoFloat* p_screen, LegoFloat* p_depth);
+	void UpdateRaceHudWeapon(LegoFloat p_elapsed);
+	void UpdateRaceHudBonusTime();
+	void UpdateRaceHudTimes();
+	void ShowRaceHudNetworkResults();
+	void UpdateRaceHudArrow(LegoFloat p_elapsed);
 	void UpdateRaceHudSpeed();
 	void UpdateRaceHudPowerBar(LegoFloat);
 	void UpdateRaceHudPlace();

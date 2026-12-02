@@ -71,13 +71,13 @@ void SecondaryManager::ReleaseMenuPreviewAmbient(void** p_output, LegoS32)
 }
 
 // STUB: LEGORACERS2 0x004292a0
-LegoS32 __fastcall AcquireMenuPreviewLight(SecondaryManager* p_manager, void*, void** p_output)
+LegoS32 SecondaryManager::AcquireMenuPreviewLight(void** p_output)
 {
 	for (LegoS32 index = 0; index < 3; ++index) {
-		if (p_manager->m_moreResourceIds[index] == -1) {
-			p_manager->m_moreResourceIds[index] = GenerateMenuPreviewLeaseKey();
-			*p_output = p_manager->m_moreResourcePointers[index];
-			return p_manager->m_moreResourceIds[index];
+		if (m_moreResourceIds[index] == -1) {
+			m_moreResourceIds[index] = GenerateMenuPreviewLeaseKey();
+			*p_output = m_moreResourcePointers[index];
+			return m_moreResourceIds[index];
 		}
 	}
 	return -1;

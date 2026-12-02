@@ -163,7 +163,7 @@ static GameObject* __fastcall ConstructMechAIObject(GameObjectFactoryEntry*, voi
 }
 
 // STUB: LEGORACERS2 0x00459910
-MechAIObject::MechAIObject(GameObjectTemplate* p_template) : AIObject(0x900, p_template)
+MechAIObject::MechAIObject(GameObjectTemplate* p_template) : AIObject(e_gameObjectClass9, p_template)
 {
 	// Retail constructs the control word with 0x00427470.
 	RacerControlData* control = GetControl();

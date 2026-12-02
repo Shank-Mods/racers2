@@ -150,7 +150,7 @@ static GameObject* __fastcall ConstructBonusAIObject(GameObjectFactoryEntry*, vo
 }
 
 // STUB: LEGORACERS2 0x00454ce0
-BonusAIObject::BonusAIObject(GameObjectTemplate* p_template) : AIObject(0x900, p_template)
+BonusAIObject::BonusAIObject(GameObjectTemplate* p_template) : AIObject(e_gameObjectClass9, p_template)
 {
 	// Retail clears the two axes with RacerControlData::SetAxis.
 	RacerControlData* control = GetControl();

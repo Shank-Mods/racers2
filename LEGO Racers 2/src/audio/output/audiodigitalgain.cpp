@@ -4,18 +4,18 @@
 #include <math.h>
 
 // STUB: LEGORACERS2 0x004ef560
-void __fastcall SetDigitalMusicGain(AudioService* p_service, void*, LegoFloat p_gain, LegoU32)
+void AudioService::SetDigitalMusicGain(LegoFloat p_gain, LegoU32)
 {
-	p_service->m_unk0x249f8 = MapGameAudioGain(p_gain);
-	if (p_service->m_unk0x24870 != 0 && p_service->m_unk0x249f4 != NULL) {
-		SetDigitalMusicBufferGain((DigitalMusicController*) p_service->m_unk0x249f4, NULL, p_gain);
+	m_unk0x249f8 = MapGameAudioGain(p_gain);
+	if (m_unk0x24870 != 0 && m_unk0x249f4 != NULL) {
+		((DigitalMusicController*) m_unk0x249f4)->SetDigitalMusicBufferGain(p_gain);
 	}
 }
 
 // FUNCTION: LEGORACERS2 0x004ef5a0
-void __fastcall GetDigitalMusicGain(AudioService* p_service, void*, LegoFloat* p_first, LegoFloat* p_second)
+void AudioService::GetDigitalMusicGain(LegoFloat* p_first, LegoFloat* p_second)
 {
-	LegoFloat value = p_service->m_unk0x249f8;
+	LegoFloat value = m_unk0x249f8;
 	*p_second = value;
 	*p_first = value;
 }

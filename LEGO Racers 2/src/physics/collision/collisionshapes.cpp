@@ -33,20 +33,19 @@ struct CollisionShapeSet {
 
 void __cdecl MinimizeCollisionVector(Vector3* p_result, const Vector3* p_other);
 void __cdecl MaximizeCollisionVector(Vector3* p_result, const Vector3* p_other);
-void __fastcall SetQuaternionFromTwoVectors(Quaternion*, void*, const Vector3*, const Vector3*);
 
 // STUB: LEGORACERS2 0x004a5290
 void __fastcall SetMatrixFromTwoVectors(Matrix3* p_result, void*, const Vector3* p_from, const Vector3* p_to)
 {
 	Quaternion rotation;
-	SetQuaternionFromTwoVectors(&rotation, NULL, p_from, p_to);
+	rotation.SetQuaternionFromTwoVectors(p_from, p_to);
 	p_result->FUN_004a4d30(&rotation.m_x);
 }
 
 // Turns p_from onto p_to: half-angle quaternion about their cross product.
 // Opposite vectors use an axis perpendicular to p_from instead.
 // STUB: LEGORACERS2 0x004a5b90
-void __fastcall SetQuaternionFromTwoVectors(Quaternion* p_result, void*, const Vector3* p_from, const Vector3* p_to)
+void Quaternion::SetQuaternionFromTwoVectors(const Vector3* p_from, const Vector3* p_to)
 {
 	LegoFloat cosine = p_from->m_x * p_to->m_x + p_to->m_z * p_from->m_z + p_to->m_y * p_from->m_y;
 	LegoFloat half = (cosine + 1.0f) * 0.5f;
@@ -76,10 +75,10 @@ void __fastcall SetQuaternionFromTwoVectors(Quaternion* p_result, void*, const V
 	else {
 		axis.Normalize();
 	}
-	p_result->m_w = w;
-	p_result->m_x = axis.m_x * scale;
-	p_result->m_y = axis.m_y * scale;
-	p_result->m_z = axis.m_z * scale;
+	m_w = w;
+	m_x = axis.m_x * scale;
+	m_y = axis.m_y * scale;
+	m_z = axis.m_z * scale;
 }
 
 // A collision model holding one box, p_box, with bounds from it.

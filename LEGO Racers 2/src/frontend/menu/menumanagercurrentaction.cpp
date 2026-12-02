@@ -294,22 +294,22 @@ void __fastcall UpdateMenuManagerCurrentAction(MenuManager* p_manager, void*)
 	LegoU32 action = *(LegoU32*) ((LegoU8*) p_manager + 0x44 + p_manager->m_unk0x198 * 0x14);
 	switch (action) {
 	case 10: {
-		LegoS32 width = RoundMenuFloatToInt(GetMenuManagerFloatOption(p_manager, NULL, 0) * 9.0f) + 1;
-		LegoS32 height = RoundMenuFloatToInt(GetMenuManagerFloatOption(p_manager, NULL, 1) * 9.0f) + 1;
-		LegoS32 depth = RoundMenuFloatToInt(GetMenuManagerFloatOption(p_manager, NULL, 2) * 4.0f) + 1;
+		LegoS32 width = RoundMenuFloatToInt(p_manager->GetMenuManagerFloatOption(0) * 9.0f) + 1;
+		LegoS32 height = RoundMenuFloatToInt(p_manager->GetMenuManagerFloatOption(1) * 9.0f) + 1;
+		LegoS32 depth = RoundMenuFloatToInt(p_manager->GetMenuManagerFloatOption(2) * 4.0f) + 1;
 		LegoBool32 changed = FALSE;
 		if (width != (LegoS32) g_gameController.m_graphicsQuality || height != (LegoS32) g_gameController.m_unk0x340 ||
 			depth != (LegoS32) g_gameController.m_unk0x344) {
 			g_gameController.m_graphicsQuality = width;
 			g_gameController.m_unk0x340 = height;
 			g_gameController.m_unk0x344 = depth;
-			ApplyMenuGraphicsQuality(g_displayRenderer, NULL, width, height, depth);
+			g_displayRenderer->ApplyMenuGraphicsQuality(width, height, depth);
 			changed = TRUE;
 		}
 		LegoS32 refreshCount = *(LegoS32*) ((LegoU8*) g_gameController.m_secondaryManager + 0x4bc);
 		if (refreshCount > 1) {
 			LegoS32 refreshIndex =
-				RoundMenuFloatToInt(GetMenuManagerFloatOption(p_manager, NULL, 3) * (refreshCount - 1)) * 3 + 0x99;
+				RoundMenuFloatToInt(p_manager->GetMenuManagerFloatOption(3) * (refreshCount - 1)) * 3 + 0x99;
 			LegoU32* refresh = (LegoU32*) ((LegoU8*) g_gameController.m_secondaryManager + refreshIndex * 4);
 			if ((refresh[0] != g_displayConfiguration->m_width || refresh[1] != g_displayConfiguration->m_height ||
 				 refresh[2] != g_displayConfiguration->m_bitDepth) &&
@@ -332,7 +332,7 @@ void __fastcall UpdateMenuManagerCurrentAction(MenuManager* p_manager, void*)
 		LegoU32 mode = modeList[p_manager->GetMenuManagerWordAtNine(0)].m_language;
 		if ((LegoS32) mode != settings->m_language) {
 			settings->m_language = mode;
-			ApplyMenuLanguage((SecondaryManager*) g_gameController.m_secondaryManager, NULL, mode);
+			((SecondaryManager*) g_gameController.m_secondaryManager)->ApplyMenuLanguage(mode);
 			return;
 		}
 		break;
@@ -391,12 +391,7 @@ void __fastcall UpdateMenuManagerCurrentAction(MenuManager* p_manager, void*)
 	}
 	case 0x21: {
 		LegoU32 side = ~p_manager->m_unk0x218 & 1;
-		LegoU32 value = GetMenuManagerCarChoice(
-			p_manager,
-			NULL,
-			0,
-			(LegoU32*) ((LegoU8*) g_gameControllerSession + side * 0x344 + 0x6c)
-		);
+		LegoU32 value = p_manager->GetMenuManagerCarChoice(0, (LegoU32*) ((LegoU8*) g_gameControllerSession + side * 0x344 + 0x6c));
 		if (session->m_mode != 4 || session->m_selectedMode != 0) {
 			*(LegoU32*) ((LegoU8*) settings + 0x7f94 + side * 4) = value;
 			return;
@@ -416,9 +411,9 @@ LegoFloat MenuManager::GetMenuManagerFloatValue(LegoU32 p_id)
 }
 
 // STUB: LEGORACERS2 0x004237a0
-LegoFloat __fastcall GetMenuManagerFloatOption(MenuManager* p_manager, void*, LegoU32 p_id)
+LegoFloat MenuManager::GetMenuManagerFloatOption(LegoU32 p_id)
 {
-	return MenuManagerGetFloatAtThreeToSix(p_manager, NULL, p_id);
+	return MenuManagerGetFloatAtThreeToSix(this, NULL, p_id);
 }
 
 // STUB: LEGORACERS2 0x004237e0
@@ -428,9 +423,9 @@ LegoU32 MenuManager::GetWordOption(LegoU32 p_id)
 }
 
 // STUB: LEGORACERS2 0x00423810
-LegoU32 __fastcall GetMenuManagerInitialValue(MenuManager* p_manager, void*, LegoU32 p_id)
+LegoU32 MenuManager::GetMenuManagerInitialValue(LegoU32 p_id)
 {
-	return MenuManagerGetWordAtOne(p_manager, NULL, p_id);
+	return MenuManagerGetWordAtOne(this, NULL, p_id);
 }
 
 // STUB: LEGORACERS2 0x00423840
@@ -457,9 +452,9 @@ LegoS32 __fastcall GetMenuManagerCharacterChoice(
 }
 
 // STUB: LEGORACERS2 0x004238e0
-LegoS32 __fastcall GetMenuManagerCarChoice(MenuManager* p_manager, void*, LegoU32 p_id, LegoU32* p_output)
+LegoS32 MenuManager::GetMenuManagerCarChoice(LegoU32 p_id, LegoU32* p_output)
 {
-	return MenuManagerGetCarChoice(p_manager, NULL, p_id, p_output);
+	return MenuManagerGetCarChoice(this, NULL, p_id, p_output);
 }
 
 // STUB: LEGORACERS2 0x00429620
@@ -511,10 +506,10 @@ LegoU32 __fastcall UpdateMenuResolution(SecondaryManager* p_manager, void*, cons
 }
 
 // STUB: LEGORACERS2 0x0042a6b0
-void __fastcall ApplyMenuLanguage(SecondaryManager* p_manager, void*, LegoU32 p_mode)
+void SecondaryManager::ApplyMenuLanguage(LegoU32 p_mode)
 {
-	LegoU32 languageValue = p_manager->m_unk0x64 == 0 ? 0 : p_manager->m_unk0x4d4[p_mode];
-	if (p_manager->m_unk0x64 == 0 || languageValue != 0) {
+	LegoU32 languageValue = m_unk0x64 == 0 ? 0 : m_unk0x4d4[p_mode];
+	if (m_unk0x64 == 0 || languageValue != 0) {
 		GetLocalizedStringTable()->SelectLanguage((LegoS32) p_mode, (const void*) languageValue, 0x10);
 		InitializeLocalizedPlayerNames();
 	}
@@ -531,27 +526,21 @@ void SetModelClipPlanesForDetail(LegoS32 p_detail)
 }
 
 // STUB: LEGORACERS2 0x004bec30
-void __fastcall ApplyMenuGraphicsQuality(
-	DisplayRenderer* renderer,
-	void*,
-	LegoS32 p_detail,
-	LegoS32 p_geometryQuality,
-	LegoS32 p_textureQuality
-)
+void DisplayRenderer::ApplyMenuGraphicsQuality(LegoS32 p_detail, LegoS32 p_geometryQuality, LegoS32 p_textureQuality)
 {
-	renderer->m_unk0x4d0 = p_detail;
-	renderer->m_unk0x4d4 = p_geometryQuality;
-	renderer->m_unk0x4d8 = p_textureQuality;
+	m_unk0x4d0 = p_detail;
+	m_unk0x4d4 = p_geometryQuality;
+	m_unk0x4d8 = p_textureQuality;
 	SetModelClipPlanesForDetail(p_detail);
-	if (renderer->m_unk0x4d0 < 3) {
+	if (m_unk0x4d0 < 3) {
 		g_modelLodDepthThreshold = 2147483648.0f;
 		g_unk0x0058a170.m_mode = 1;
 	}
 	else {
-		g_modelLodDepthThreshold = renderer->m_unk0x4d0 <= 8 ? 0.2f : 0.0f;
+		g_modelLodDepthThreshold = m_unk0x4d0 <= 8 ? 0.2f : 0.0f;
 		g_unk0x0058a170.m_mode = 0;
 	}
-	const RendererMainDispatch* dispatch = (const RendererMainDispatch*) renderer->m_vtable;
-	LegoS32 quality = dispatch->m_getTextureQuality(renderer, NULL);
-	dispatch->m_setTextureQuality(renderer, NULL, (LegoU32) quality);
+	const RendererMainDispatch* dispatch = (const RendererMainDispatch*) m_vtable;
+	LegoS32 quality = dispatch->m_getTextureQuality(this, NULL);
+	dispatch->m_setTextureQuality(this, NULL, (LegoU32) quality);
 }

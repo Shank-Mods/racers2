@@ -27,7 +27,6 @@
 // bridges 0x0043e9d0 / 0x0043e9e0 live in
 // game/character/charactervisualbodylifecycle.cpp.
 
-void __fastcall ReleaseCharacterVisualModelBinding(GameObjectModelBinding*, void*, LegoU32, LegoU32, LegoU32);
 void __fastcall ConfigureCharacterShadowBounds(ModelShadowData*, void*, ModelBounds*, LegoFloat, LegoFloat);
 void __fastcall ResetModelShadowCenter(ModelShadowData* p_shadow, void*);
 void __fastcall ApplyFoyerControllerSceneAction(GameObject*, void*, GameObject* p_old, GameObject* p_new); // 4496d0
@@ -183,13 +182,7 @@ static void __fastcall InitializeLegoBergRacer(GameObject* p_object, void*)
 	if (created == TRUE) {
 		GameObjectModelBinding* binding = (GameObjectModelBinding*) racer->m_mobile->m_unk0x48;
 		ModelResource* model = (ModelResource*) binding->m_model;
-		ReleaseCharacterVisualModelBinding(
-			binding,
-			NULL,
-			1,
-			(LegoU32) "game data\\common\\effects\\shadow\\mini_shadow.tga",
-			0
-		);
+		binding->ReleaseCharacterVisualModelBinding(1, (LegoU32) "game data\\common\\effects\\shadow\\mini_shadow.tga", 0);
 		ConfigureCharacterShadowBounds((ModelShadowData*) model->m_unk0x28, NULL, model->m_bounds, 0.8f, 1.25f);
 		ResetModelShadowCenter((ModelShadowData*) model->m_unk0x28, NULL);
 	}
@@ -202,10 +195,10 @@ static void __fastcall InitializeLegoBergRacer(GameObject* p_object, void*)
 	FoyerAnimationControllerView* animation = (FoyerAnimationControllerView*) racer->m_body->m_animationChild;
 	racer->m_animation = animation;
 	animation->m_enabled = 1;
-	racer->m_idleTrack = FindFoyerAnimationTrack(racer->m_animation, NULL, "IDLE_LOOP", 1);
-	racer->m_runTrack = FindFoyerAnimationTrack(racer->m_animation, NULL, "RUN_LOOP", 1);
-	ApplyFoyerAnimationTrack(racer->m_animation, NULL, racer->m_idleTrack, 0);
-	ApplyFoyerAnimationTrack(racer->m_animation, NULL, racer->m_runTrack, 1);
+	racer->m_idleTrack = racer->m_animation->FindFoyerAnimationTrack("IDLE_LOOP", 1);
+	racer->m_runTrack = racer->m_animation->FindFoyerAnimationTrack("RUN_LOOP", 1);
+	racer->m_animation->ApplyFoyerAnimationTrack(racer->m_idleTrack, 0);
+	racer->m_animation->ApplyFoyerAnimationTrack(racer->m_runTrack, 1);
 	SetFoyerAnimationLayerValues(racer->m_animation, NULL, 0, FloatWord(1.0f), FloatWord(1.0f), 0);
 	SetFoyerAnimationLayerValues(racer->m_animation, NULL, 1, FloatWord(1.0f), 0, 0);
 	racer->m_runSpeed = 0.3f;
@@ -227,7 +220,7 @@ static void __fastcall RemoveLegoBergRacer(GameObject* p_object, void*)
 {
 	LegoBergRacer* racer = (LegoBergRacer*) p_object;
 	RemoveLegoRacer(racer, NULL);
-	ReleaseCharacterVisualModelBinding((GameObjectModelBinding*) racer->m_mobile->m_unk0x48, NULL, 0, 0, 1);
+	((GameObjectModelBinding*) racer->m_mobile->m_unk0x48)->ReleaseCharacterVisualModelBinding(0, 0, 1);
 	BossWalkerBody* body = racer->m_body;
 	DecompThiscallVoid(&body->m_vtable->m_remove, (GameObject*) body);
 	ReleaseLegoBergRacerSounds(racer);

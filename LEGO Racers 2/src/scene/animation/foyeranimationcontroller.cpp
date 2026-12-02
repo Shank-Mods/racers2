@@ -51,7 +51,7 @@ const FoyerAnimationControllerDispatch g_foyerAnimationControllerDispatch = {
 
 // STUB: LEGORACERS2 0x004c51b0
 FoyerAnimationController::FoyerAnimationController(FoyerTemplateInstance* p_parent, void* p_parsed)
-	: GameObject(0x700, NULL, NULL)
+	: GameObject(e_gameObjectClass7, NULL, NULL)
 {
 	m_vtable = &g_foyerAnimationControllerDispatch.m_object;
 	m_parent = p_parent;

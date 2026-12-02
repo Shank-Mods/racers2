@@ -84,7 +84,6 @@ LegoU32 __fastcall BeginMenuNetworkDiscovery(GameObject*, void*);
 void __fastcall RefreshMenuDiscoveredNetworkSessions(GameObject*, void*);
 void __fastcall BeginMenuNetworkHostSetup(GameObject*, void*);
 static LegoBool32 __fastcall AreMenuControllersReady(InputControllerManager*, void*);
-void __fastcall RefreshMenuNetworkList(MenuManager*, void*);
 extern const LegoS32 g_secondaryWorldCarCounts[5];
 extern const LegoS32 g_secondaryWorldCarStarts[5];
 extern const LegoU32 g_secondarySessionRaceValues[26];
@@ -210,62 +209,62 @@ static void InitializeMenuActionNoticePosition()
 }
 
 // STUB: LEGORACERS2 0x0041dec0
-void __fastcall BuildMenuManagerAction(MenuManager* p_menu, void*, LegoU32 p_action, LegoS32 p_selected)
+void MenuManager::BuildMenuManagerAction(LegoU32 p_action, LegoS32 p_selected)
 {
 	LegoS32 headerColor = -1;
-	p_menu->m_unk0x218 = MenuActionField<LegoU32>(p_menu, 0x54 + p_menu->m_unk0x198 * 0x14);
-	SetMenuActionCenter(p_menu, g_menuActionDefaultPosition[0], g_menuActionDefaultPosition[1]);
+	m_unk0x218 = MenuActionField<LegoU32>(this, 0x54 + m_unk0x198 * 0x14);
+	SetMenuActionCenter(this, g_menuActionDefaultPosition[0], g_menuActionDefaultPosition[1]);
 	if (p_action >= 0x23 && p_action <= 0x28) {
-		SetMenuActionCenter(p_menu, g_menuActionPausePosition[0], g_menuActionPausePosition[1]);
+		SetMenuActionCenter(this, g_menuActionPausePosition[0], g_menuActionPausePosition[1]);
 	}
 	LegoFloat headerOffset = g_menuActionHeaderOffset;
 	LegoFloat rowOffset = 0.06f, rowSpacing = 0.06f, secondaryOffset = 0.1f;
 	LegoFloat headerScale = 0.5f, secondaryScale = 0.7f, footerScale = 0.7f;
 	LegoFloat position[2];
-	p_menu->m_unk0x228 = -1;
-	p_menu->m_unk0x1dc = 0;
-	p_menu->m_unk0x1e8 = 1;
-	p_menu->m_unk0x1ec = 0;
-	p_menu->m_unk0x1e0 = 0;
+	m_unk0x228 = -1;
+	m_unk0x1dc = 0;
+	m_unk0x1e8 = 1;
+	m_unk0x1ec = 0;
+	m_unk0x1e0 = 0;
 	for (LegoS32 disabled = 0; disabled < 5; ++disabled) {
-		MenuActionField<LegoU32>(p_menu, 0x1f0 + disabled * 4) = 0;
+		MenuActionField<LegoU32>(this, 0x1f0 + disabled * 4) = 0;
 	}
-	MenuActionField<LegoU32>(p_menu, 0x1e4) = 1;
+	MenuActionField<LegoU32>(this, 0x1e4) = 1;
 	switch (p_action) {
 	case 0: {
-		SetMenuActionCenter(p_menu, 0.5f, 0.5f);
+		SetMenuActionCenter(this, 0.5f, 0.5f);
 		const LegoS32 text[] = {0, 0x1de, 1, 0x1df, 2, 5, 3, 0x1e0};
-		SetMenuActionTextList(p_menu, text, 4);
+		SetMenuActionTextList(this, text, 4);
 		g_gameControllerSession->m_unk0x04 = 0;
 		g_gameControllerSession->m_unk0x00 = -1;
 		g_gameControllerSession->m_mode = -1;
-		p_menu->SetMenuActionInputMask(3);
+		SetMenuActionInputMask(3);
 		break;
 	}
 	case 1: {
-		p_menu->m_unk0x1ec = 1;
+		m_unk0x1ec = 1;
 		headerColor = 0;
 		const LegoS32 text[] = {6, 0x8c, 0, 100, 1, 0x65, 2, 0x11, 3, 0xf, 4, 0x66, 5, 0x34b, 8, 0xa8};
-		SetMenuActionTextList(p_menu, text, 8);
+		SetMenuActionTextList(this, text, 8);
 		g_gameControllerSession->m_unk0x04 = 0;
 		g_gameControllerSession->m_unk0x00 = -1;
 		g_gameControllerSession->m_mode = -1;
-		p_menu->SetMenuActionInputMask(3);
+		SetMenuActionInputMask(3);
 		EnableSecondaryInactivityTimer(g_gameController.m_unk0xc8, NULL);
 		break;
 	}
 	case 2:
 	case 0x13:
 	case 0x15: {
-		p_menu->m_unk0x1ec = 1;
+		m_unk0x1ec = 1;
 		headerColor = 0;
 		if (p_action == 2) {
 			const LegoS32 text[] = {6, 100, 0, 0x67, 1, 0x68, 2, 0x69, 3, 0x6a, 4, 0x141, 5, 6, 8, 0xa8};
-			SetMenuActionTextList(p_menu, text, 8);
+			SetMenuActionTextList(this, text, 8);
 		}
 		else {
 			const LegoS32 text[] = {6, p_action == 0x13 ? 0x75 : 0xb4, 0, 0x68, 1, 0x78, 2, 0x79, 5, 6, 8, 0xa8};
-			SetMenuActionTextList(p_menu, text, 6);
+			SetMenuActionTextList(this, text, 6);
 		}
 		if (p_action != 0x15) {
 			g_gameControllerSession->m_unk0x04 = 0;
@@ -273,58 +272,58 @@ void __fastcall BuildMenuManagerAction(MenuManager* p_menu, void*, LegoU32 p_act
 		g_gameControllerSession->m_unk0x00 = p_action == 2 ? 0 : (p_action == 0x13 ? 1 : 2);
 		g_gameControllerSession->m_mode = -1;
 		if (p_action != 0x15) {
-			p_menu->SetMenuActionInputMask(p_action == 2 ? 1 : 3);
+			SetMenuActionInputMask(p_action == 2 ? 1 : 3);
 		}
 		break;
 	}
 	case 3: {
-		SetMenuActionCenter(p_menu, 0.5f, 0.5f);
+		SetMenuActionCenter(this, 0.5f, 0.5f);
 		headerColor = 0;
 		const LegoS32 text[] = {6, 0x65, 0, 0x75, 1, 0x77, 5, 6, 8, 0xa8};
-		SetMenuActionTextList(p_menu, text, 5);
+		SetMenuActionTextList(this, text, 5);
 		if (*(LegoU32*) ((LegoU8*) g_gameController.m_networkApp + 0x58) != 7) {
-			MenuActionField<LegoU32>(p_menu, 0x1f4) = 1;
+			MenuActionField<LegoU32>(this, 0x1f4) = 1;
 		}
 		g_gameControllerSession->m_unk0x00 = -1;
 		g_gameControllerSession->m_mode = -1;
-		p_menu->SetMenuActionInputMask(3);
+		SetMenuActionInputMask(3);
 		break;
 	}
 	case 4:
 	case 5:
 	case 6:
 	case 0x10: {
-		SetMenuActionCenter(p_menu, 0.5f, 0.5f);
+		SetMenuActionCenter(this, 0.5f, 0.5f);
 		headerColor = 0;
 		if (p_action == 4) {
 			const LegoS32 text[] = {6, 0x11, 0, 0x12, 1, 0x13};
-			SetMenuActionTextList(p_menu, text, 3);
+			SetMenuActionTextList(this, text, 3);
 		}
 		else if (p_action == 5) {
 			const LegoS32 text[] = {6, 0xf, 0, 0x7b, 1, 0x7c, 2, 0x7a};
-			SetMenuActionTextList(p_menu, text, 4);
+			SetMenuActionTextList(this, text, 4);
 			Application* app = GetApplication();
 			if (app->m_vtable->m_value0x7c(app, NULL) == 0) {
-				SetMenuActionText(p_menu, 3, 0x23d);
+				SetMenuActionText(this, 3, 0x23d);
 			}
-			SetMenuActionText(p_menu, 4, 10);
+			SetMenuActionText(this, 4, 10);
 		}
 		else if (p_action == 6) {
 			const LegoS32 text[] = {6, 0x66, 0, 0x83, 1, 0x19};
-			SetMenuActionTextList(p_menu, text, 3);
+			SetMenuActionTextList(this, text, 3);
 		}
 		else {
 			const LegoS32 text[] = {6, 0xaa, 0, 0x7d, 1, 0xab};
-			SetMenuActionTextList(p_menu, text, 3);
+			SetMenuActionTextList(this, text, 3);
 		}
-		SetMenuActionText(p_menu, 5, 6);
-		SetMenuActionText(p_menu, 8, 0xa8);
+		SetMenuActionText(this, 5, 6);
+		SetMenuActionText(this, 8, 0xa8);
 		break;
 	}
 	case 7:
 	case 9:
 	case 0x18: {
-		SetMenuActionCenter(p_menu, 0.5f, 0.5f);
+		SetMenuActionCenter(this, 0.5f, 0.5f);
 		if (p_action == 7) {
 			headerColor = 0;
 		}
@@ -333,54 +332,54 @@ void __fastcall BuildMenuManagerAction(MenuManager* p_menu, void*, LegoU32 p_act
 		}
 		LegoU32 title = p_action == 9 ? 0x7c : 0x11;
 		if (p_action == 7) {
-			title = p_menu->m_unk0x204 == 1 || p_menu->m_unk0x204 == 2 ? 0x83 : 0x19;
+			title = m_unk0x204 == 1 || m_unk0x204 == 2 ? 0x83 : 0x19;
 		}
-		SetMenuActionText(p_menu, 6, title);
-		SetMenuActionText(p_menu, 0, p_action == 7 ? 0x31e : 0xa9);
-		MenuActionRecord(p_menu, 0)->AppendNarrowText("1", 1);
-		SetMenuActionText(p_menu, 1, p_action == 7 ? 0x31e : 0xa9);
-		MenuActionRecord(p_menu, 1)->AppendNarrowText("2", 1);
-		SetMenuActionText(p_menu, 5, 6);
+		SetMenuActionText(this, 6, title);
+		SetMenuActionText(this, 0, p_action == 7 ? 0x31e : 0xa9);
+		MenuActionRecord(this, 0)->AppendNarrowText("1", 1);
+		SetMenuActionText(this, 1, p_action == 7 ? 0x31e : 0xa9);
+		MenuActionRecord(this, 1)->AppendNarrowText("2", 1);
+		SetMenuActionText(this, 5, 6);
 		if (p_action == 7) {
-			LegoS32 parent = GetMenuParentAction(p_menu, NULL);
+			LegoS32 parent = GetMenuParentAction(this, NULL);
 			LegoS32 record = 8;
-			if (parent != 6 && GetMenuParentAction(p_menu, NULL) != 0x19) {
+			if (parent != 6 && GetMenuParentAction(this, NULL) != 0x19) {
 				record = 7;
 			}
-			SetMenuActionText(p_menu, record, 0xa8);
+			SetMenuActionText(this, record, 0xa8);
 			p_selected = ((SecondaryManager*) g_gameController.m_secondaryManager)->m_unk0x240 == 2;
 		}
 		else {
-			SetMenuActionText(p_menu, 8, 0xa8);
-			p_menu->SetMenuActionInputMask(3);
+			SetMenuActionText(this, 8, 0xa8);
+			SetMenuActionInputMask(3);
 		}
 		break;
 	}
 	case 8: {
-		SetMenuActionCenter(p_menu, 0.5f, 0.5f);
+		SetMenuActionCenter(this, 0.5f, 0.5f);
 		headerColor = 0;
 		const LegoS32 text[] = {6, 0x7b, 0, 9, 1, 8, 2, 0x20c, 5, 6, 8, 0xa8};
-		SetMenuActionTextList(p_menu, text, 6);
+		SetMenuActionTextList(this, text, 6);
 		break;
 	}
 	case 10: {
-		SetMenuActionCenter(p_menu, 0.375f, 0.4f);
+		SetMenuActionCenter(this, 0.375f, 0.4f);
 		rowSpacing = 0.12f;
 		headerColor = 0;
 		const LegoS32 text[] = {6, 0x7a, 0, 0x32c, 1, 0x32d, 2, 0x33f, 3, 0x80, 5, 6, 8, 0xa8};
-		SetMenuActionTextList(p_menu, text, 7);
-		ReadMenuActionCenter(p_menu, position);
-		position[0] += (MeasureMenuActionWidth(p_menu, NULL, headerScale, 1.0f) * 0.5f - 0.08f);
+		SetMenuActionTextList(this, text, 7);
+		ReadMenuActionCenter(this, position);
+		position[0] += (this->MeasureMenuActionWidth(headerScale, 1.0f) * 0.5f - 0.08f);
 		position[1] += rowOffset + headerOffset + 0.06f;
 		for (LegoS32 setting = 0; setting < 3; ++setting) {
-			MenuRangeSlider* slider = (MenuRangeSlider*) p_menu->GetInactiveWidget(3);
+			MenuRangeSlider* slider = (MenuRangeSlider*) GetInactiveWidget(3);
 			if (slider != NULL) {
 				LegoS32 value = *(LegoS32*) ((LegoU8*) g_gameControllerSettings + 0x20c + setting * 4) - 1;
 				slider->InitializeMenuRangeControl(setting, position, value * (setting == 2 ? 0.25f : 0.1111111119f), setting == 2 ? 0.25f : 0.1111111119f, NULL, setting == 0 ? 0x398 : 0x20d, setting == 0 ? 0x399 : 0x20f, 0.3f);
 			}
 			position[1] += 0.12f;
 		}
-		MenuRangeSlider* slider = (MenuRangeSlider*) p_menu->GetInactiveWidget(3);
+		MenuRangeSlider* slider = (MenuRangeSlider*) GetInactiveWidget(3);
 		if (slider == NULL) {
 			break;
 		}
@@ -422,15 +421,15 @@ void __fastcall BuildMenuManagerAction(MenuManager* p_menu, void*, LegoU32 p_act
 			slider->InitializeMenuRangeControl(3, position, selected * step, step, names, 0x20d, 0x20f, 0.3f);
 		}
 		else {
-			SetMenuActionText(p_menu, 8, -1);
+			SetMenuActionText(this, 8, -1);
 		}
 		break;
 	}
 	case 0xb: {
-		SetMenuActionCenter(p_menu, 0.5f, 0.5f);
-		SetMenuActionText(p_menu, 0, 0x23d);
-		SetMenuActionText(p_menu, 8, GetSecondaryPendingMenuAction(p_menu, NULL) == 0xb ? 0xb7 : 0xb2);
-		MenuLabelSelector* widget = (MenuLabelSelector*) p_menu->GetInactiveWidget(9);
+		SetMenuActionCenter(this, 0.5f, 0.5f);
+		SetMenuActionText(this, 0, 0x23d);
+		SetMenuActionText(this, 8, GetSecondaryPendingMenuAction() == 0xb ? 0xb7 : 0xb2);
+		MenuLabelSelector* widget = (MenuLabelSelector*) GetInactiveWidget(9);
 		if (widget != NULL) {
 			Application* app = GetApplication();
 			LegoBool32 restricted = app->m_vtable->m_value0x7c(app, NULL) != 0;
@@ -457,45 +456,37 @@ void __fastcall BuildMenuManagerAction(MenuManager* p_menu, void*, LegoU32 p_act
 	}
 	case 0xc:
 	case 0x12: {
-		SetMenuActionCenter(p_menu, 0.5f, 0.5f);
-		SetMenuActionText(p_menu, 0, p_action == 0xc ? 10 : 0xab);
-		SetMenuActionText(p_menu, 8, 0xb2);
-		MenuToggle* widget = (MenuToggle*) p_menu->GetInactiveWidget(7);
+		SetMenuActionCenter(this, 0.5f, 0.5f);
+		SetMenuActionText(this, 0, p_action == 0xc ? 10 : 0xab);
+		SetMenuActionText(this, 8, 0xb2);
+		MenuToggle* widget = (MenuToggle*) GetInactiveWidget(7);
 		if (widget != NULL) {
 			LegoFloat center[2] = {0.5f, 0.44f};
 			LegoS32 value = *(LegoS32*) ((LegoU8*) g_gameControllerSettings +
-										 (p_action == 0xc ? 0xa4 : 0xa8 + ((~p_menu->m_unk0x218 & 1) * 4)));
-			InitializeMenuToggleControl(widget, NULL, 0, center, value, 1, 1);
+										 (p_action == 0xc ? 0xa4 : 0xa8 + ((~m_unk0x218 & 1) * 4)));
+			widget->InitializeMenuToggleControl(0, center, value, 1, 1);
 		}
 		break;
 	}
 	case 0xd:
 	case 0xe: {
-		SetMenuActionCenter(p_menu, 0.5f, 0.44f);
-		p_menu->m_unk0x1dc = 1;
-		SetMenuActionText(p_menu, 0, p_action == 0xd ? 9 : 8);
-		SetMenuActionText(p_menu, 8, 0x1c);
-		MenuVolumeSlider* widget = (MenuVolumeSlider*) p_menu->GetInactiveWidget(0);
+		SetMenuActionCenter(this, 0.5f, 0.44f);
+		m_unk0x1dc = 1;
+		SetMenuActionText(this, 0, p_action == 0xd ? 9 : 8);
+		SetMenuActionText(this, 8, 0x1c);
+		MenuVolumeSlider* widget = (MenuVolumeSlider*) GetInactiveWidget(0);
 		if (widget != NULL) {
-			ReadMenuActionCenter(p_menu, position);
+			ReadMenuActionCenter(this, position);
 			position[1] += rowSpacing + rowOffset + headerOffset;
-			InitializeMenuVolumeControl(
-				widget,
-				NULL,
-				0,
-				position,
-				p_action == 0xd ? g_gameControllerSettings->m_effectGain : g_gameControllerSettings->m_musicGain,
-				p_action == 0xd ? 2 : 1,
-				0
-			);
+			widget->InitializeMenuVolumeControl(0, position, p_action == 0xd ? g_gameControllerSettings->m_effectGain : g_gameControllerSettings->m_musicGain, p_action == 0xd ? 2 : 1, 0);
 		}
 		break;
 	}
 	case 0xf: {
-		SetMenuActionCenter(p_menu, 0.5f, 0.5f);
-		SetMenuActionText(p_menu, 0, 0x20c);
-		SetMenuActionText(p_menu, 8, 0xb2);
-		MenuLabelSelector* widget = (MenuLabelSelector*) p_menu->GetInactiveWidget(9);
+		SetMenuActionCenter(this, 0.5f, 0.5f);
+		SetMenuActionText(this, 0, 0x20c);
+		SetMenuActionText(this, 8, 0xb2);
+		MenuLabelSelector* widget = (MenuLabelSelector*) GetInactiveWidget(9);
 		if (widget != NULL) {
 			const LegoS32 choices[] = {0x20d, 0x20e, 0x20f};
 			LegoFloat center[2] = {0.5f, 0.44f};
@@ -505,14 +496,14 @@ void __fastcall BuildMenuManagerAction(MenuManager* p_menu, void*, LegoU32 p_act
 		break;
 	}
 	case 0x11: {
-		SetMenuActionCenter(p_menu, 0.5f, 0.37f);
-		p_menu->m_unk0x1e8 = 0;
-		SetMenuActionText(p_menu, 0, 0x7d);
-		MenuInputBindingWidget* widget = (MenuInputBindingWidget*) p_menu->GetInactiveWidget(13);
+		SetMenuActionCenter(this, 0.5f, 0.37f);
+		m_unk0x1e8 = 0;
+		SetMenuActionText(this, 0, 0x7d);
+		MenuInputBindingWidget* widget = (MenuInputBindingWidget*) GetInactiveWidget(13);
 		if (widget != NULL) {
-			ReadMenuActionCenter(p_menu, position);
+			ReadMenuActionCenter(this, position);
 			position[1] -= 0.11f;
-			LegoU32 mode = ~p_menu->m_unk0x218 & 1;
+			LegoU32 mode = ~m_unk0x218 & 1;
 			widget->Initialize(
 				0,
 				position,
@@ -525,44 +516,44 @@ void __fastcall BuildMenuManagerAction(MenuManager* p_menu, void*, LegoU32 p_act
 		break;
 	}
 	case 0x14: {
-		SetMenuActionCenter(p_menu, 0.5f, 0.5f);
+		SetMenuActionCenter(this, 0.5f, 0.5f);
 		headerColor = 0;
 		const LegoS32 text[] = {6, 0x77, 0, 0xb4, 1, 0xb3, 5, 6, 8, 0xa8};
-		SetMenuActionTextList(p_menu, text, 5);
+		SetMenuActionTextList(this, text, 5);
 		g_gameControllerSession->m_unk0x00 = 2;
 		g_gameControllerSession->m_mode = -1;
-		p_menu->SetMenuActionInputMask(1);
+		SetMenuActionInputMask(1);
 		BeginMenuNetworkHostSetup(g_gameController.m_networkApp, NULL);
 		break;
 	}
 	case 0x16: {
-		SetMenuActionCenter(p_menu, 0.5f, 0.5f);
+		SetMenuActionCenter(this, 0.5f, 0.5f);
 		headerColor = 0;
-		SetMenuActionText(p_menu, 6, 0xf0);
+		SetMenuActionText(this, 6, 0xf0);
 		static const LegoChar* const names[] = {"SESSION1", "SESSION2", "SESSION3", "SESSION4", "SESSION5"};
 		for (LegoS32 index = 0; index < 5; ++index) {
-			MenuActionRecord(p_menu, index)->InitializeNarrowText(names[index], 0, 0.0f);
+			MenuActionRecord(this, index)->InitializeNarrowText(names[index], 0, 0.0f);
 		}
-		SetMenuActionText(p_menu, 5, 6);
-		SetMenuActionText(p_menu, 8, 0xa8);
-		RefreshMenuNetworkList(p_menu, NULL);
+		SetMenuActionText(this, 5, 6);
+		SetMenuActionText(this, 8, 0xa8);
+		RefreshMenuNetworkList();
 		BeginMenuNetworkDiscovery(g_gameController.m_networkApp, NULL);
 		break;
 	}
 	case 0x17: {
-		SetMenuActionCenter(p_menu, 0.8f, 0.78f);
-		p_menu->m_unk0x1e8 = 0;
+		SetMenuActionCenter(this, 0.8f, 0.78f);
+		m_unk0x1e8 = 0;
 		headerColor = 0;
-		SetMenuActionText(p_menu, 6, 0xf1);
+		SetMenuActionText(this, 6, 0xf1);
 		if (*(LegoU32*) ((LegoU8*) g_gameController.m_networkApp + 0x5c) == 1) {
-			SetMenuActionText(p_menu, 0, 0xf2);
-			SetMenuActionText(p_menu, 1, 0xf3);
+			SetMenuActionText(this, 0, 0xf2);
+			SetMenuActionText(this, 1, 0xf3);
 		}
-		SetMenuActionText(p_menu, 2, 0xf4);
-		SetMenuActionText(p_menu, 5, 6);
-		SetMenuActionText(p_menu, 8, 0xa8);
+		SetMenuActionText(this, 2, 0xf4);
+		SetMenuActionText(this, 5, 6);
+		SetMenuActionText(this, 8, 0xa8);
 		for (LegoU32 mode = 0; mode < 3; ++mode) {
-			MenuNetworkStatusWidget* widget = (MenuNetworkStatusWidget*) p_menu->GetInactiveWidget(14);
+			MenuNetworkStatusWidget* widget = (MenuNetworkStatusWidget*) GetInactiveWidget(14);
 			if (widget != NULL) {
 				const LegoFloat centers[3][2] = {{0.68f, 0.07f}, {0.07f, 0.84f}, {0.07f, 0.22f}};
 				widget->Initialize(-1, centers[mode], mode);
@@ -576,34 +567,34 @@ void __fastcall BuildMenuManagerAction(MenuManager* p_menu, void*, LegoU32 p_act
 		break;
 	}
 	case 0x19: {
-		SetMenuActionCenter(p_menu, 0.5f, 0.5f);
+		SetMenuActionCenter(this, 0.5f, 0.5f);
 		headerColor = 0;
 		const LegoS32 text[] = {6, 0x67, 0, 0xac, 1, 0x340, 5, 6, 8, 0xa8};
-		SetMenuActionTextList(p_menu, text, 5);
+		SetMenuActionTextList(this, text, 5);
 		if (*(LegoU32*) ((LegoU8*) g_gameController.m_unk0x8c + 0x1e34) != 1) {
-			MenuActionField<LegoU32>(p_menu, 0x1f4) = 1;
+			MenuActionField<LegoU32>(this, 0x1f4) = 1;
 		}
 		break;
 	}
 	case 0x1a: {
-		SetMenuActionCenter(p_menu, 0.32f, 0.5f);
-		p_menu->m_unk0x1dc = 1;
+		SetMenuActionCenter(this, 0.32f, 0.5f);
+		m_unk0x1dc = 1;
 		headerColor = 0;
 		const LegoS32 text[] = {6, 0x78, 0, 0xf2, 1, 0x11a, 2, 0x11b, 3, 0x72, 4, 0x11c, 5, 6, 8, 0xa8};
-		SetMenuActionTextList(p_menu, text, 8);
+		SetMenuActionTextList(this, text, 8);
 		LegoS32 count = *(LegoS32*) ((LegoU8*) g_gameControllerSession + 0x1a6c);
 		if (count == 0) {
-			MenuActionField<LegoU32>(p_menu, 0x1f0) = 1;
-			MenuActionField<LegoU32>(p_menu, 0x1f8) = 1;
-			MenuActionField<LegoU32>(p_menu, 0x1fc) = 1;
+			MenuActionField<LegoU32>(this, 0x1f0) = 1;
+			MenuActionField<LegoU32>(this, 0x1f8) = 1;
+			MenuActionField<LegoU32>(this, 0x1fc) = 1;
 			p_selected = 1;
 		}
 		else if (count > 9) {
-			MenuActionField<LegoU32>(p_menu, 0x1f4) = 1;
-			MenuActionField<LegoU32>(p_menu, 0x200) = 1;
+			MenuActionField<LegoU32>(this, 0x1f4) = 1;
+			MenuActionField<LegoU32>(this, 0x200) = 1;
 			p_selected = 0;
 		}
-		MenuTrackSelector* widget = (MenuTrackSelector*) p_menu->GetInactiveWidget(17);
+		MenuTrackSelector* widget = (MenuTrackSelector*) GetInactiveWidget(17);
 		if (widget != NULL) {
 			LegoFloat center[2] = {0.73f, 0.35f};
 			widget->Initialize(-1, center, 1);
@@ -612,29 +603,29 @@ void __fastcall BuildMenuManagerAction(MenuManager* p_menu, void*, LegoU32 p_act
 		break;
 	}
 	case 0x1b: {
-		p_menu->m_unk0x1ec = 1;
+		m_unk0x1ec = 1;
 		headerColor = 0;
 		const LegoS32 text[] = {6, 0x6b, 0, 0x84, 1, 0x86, 2, 0x87, 3, 0x85, 4, 0x88, 5, 6, 8, 0xa8};
-		SetMenuActionTextList(p_menu, text, 8);
+		SetMenuActionTextList(this, text, 8);
 		const LegoU32 order[5] = {0, 3, 1, 2, 4};
 		// Retail reads the settings' unlock record (settings +0x220, the game
 		// controller's m_selection), not the story session's.
 		SecondaryManagerMediaState* unlocks = (SecondaryManagerMediaState*) &g_gameController.m_selection;
 		for (LegoU32 world = 0; world < 5; ++world) {
 			if (!unlocks->IsSlotEnabled(world)) {
-				MenuActionField<LegoU32>(p_menu, 0x1f0 + order[world] * 4) = 1;
+				MenuActionField<LegoU32>(this, 0x1f0 + order[world] * 4) = 1;
 			}
 		}
 		LegoU32 lastWorld = *(LegoU32*) ((LegoU8*) g_gameControllerSettings + 0x7f9c);
 		LegoU32 chosen = lastWorld >= 1 && lastWorld <= 4 ? order[lastWorld] : 0;
-		if (MenuActionField<LegoU32>(p_menu, 0x1f0 + chosen * 4) == 0) {
+		if (MenuActionField<LegoU32>(this, 0x1f0 + chosen * 4) == 0) {
 			p_selected = chosen;
 		}
 		break;
 	}
 	case 0x1c: {
-		SetMenuActionCenter(p_menu, 0.42f, 0.5f);
-		p_menu->m_unk0x1dc = 1;
+		SetMenuActionCenter(this, 0.42f, 0.5f);
+		m_unk0x1dc = 1;
 		headerColor = 0;
 		LegoS32 world = g_gameControllerSession->m_selectedMode;
 		if (g_gameControllerSession->m_mode == 2) {
@@ -660,29 +651,29 @@ void __fastcall BuildMenuManagerAction(MenuManager* p_menu, void*, LegoU32 p_act
 			count = 4;
 			break;
 		}
-		SetMenuActionText(p_menu, 6, g_gameControllerSession->m_mode == -1 ? 0x69 : 0x6c);
+		SetMenuActionText(this, 6, g_gameControllerSession->m_mode == -1 ? 0x69 : 0x6c);
 		for (LegoS32 track = 0; track < count; ++track) {
-			SetMenuActionText(p_menu, track, first + track);
+			SetMenuActionText(this, track, first + track);
 		}
-		SetMenuActionText(p_menu, 5, 6);
-		SetMenuActionText(p_menu, 8, 0xa8);
+		SetMenuActionText(this, 5, 6);
+		SetMenuActionText(this, 8, 0xa8);
 		GameControllerSelection* selection = &g_gameController.m_selection; // retail: settings +0x220
 		for (LegoS32 choice = 0; choice < count; ++choice) {
 			if (!selection->IsTrackUnlocked(world, choice + 1)) {
-				MenuActionField<LegoU32>(p_menu, 0x1f0 + choice * 4) = 1;
+				MenuActionField<LegoU32>(this, 0x1f0 + choice * 4) = 1;
 			}
 		}
 		LegoS32 remembered = *(LegoS32*) ((LegoU8*) g_gameControllerSettings + 0x7fa0 + world * 4);
-		if (MenuActionField<LegoU32>(p_menu, 0x1ec + remembered * 4) == 0) {
+		if (MenuActionField<LegoU32>(this, 0x1ec + remembered * 4) == 0) {
 			p_selected = remembered - 1;
 		}
 		break;
 	}
 	case 0x1d: {
-		SetMenuActionCenter(p_menu, 0.5f, 0.5f);
-		SetMenuActionText(p_menu, 0, 0xb);
-		SetMenuActionText(p_menu, 8, 0xb2);
-		MenuIntegerSelector* widget = (MenuIntegerSelector*) p_menu->GetInactiveWidget(8);
+		SetMenuActionCenter(this, 0.5f, 0.5f);
+		SetMenuActionText(this, 0, 0xb);
+		SetMenuActionText(this, 8, 0xb2);
+		MenuIntegerSelector* widget = (MenuIntegerSelector*) GetInactiveWidget(8);
 		if (widget != NULL) {
 			LegoS32 world = g_gameControllerSession->m_selectedMode, track = g_gameControllerSession->m_track;
 			if (g_gameControllerSession->m_mode == 2) {
@@ -692,43 +683,43 @@ void __fastcall BuildMenuManagerAction(MenuManager* p_menu, void*, LegoU32 p_act
 			}
 			LegoFloat center[2] = {0.5f, 0.44f};
 			LegoS32 value = *(LegoS32*) ((LegoU8*) g_gameControllerSettings + (track + (world + 2) * 5) * 4);
-			InitializeMenuIntegerControl(widget, NULL, 0, center, value, 1, 5, 1);
+			widget->InitializeMenuIntegerControl(0, center, value, 1, 5, 1);
 		}
 		break;
 	}
 	case 0x1e: {
-		SetMenuActionCenter(p_menu, 0.5f, 0.5f);
-		p_menu->m_unk0x1dc = 1;
+		SetMenuActionCenter(this, 0.5f, 0.5f);
+		m_unk0x1dc = 1;
 		headerColor = 0;
 		const LegoS32 text[] = {6, 0xb0, 0, 0xad, 1, 0xae, 5, 6, 8, 0xa8};
-		SetMenuActionTextList(p_menu, text, 5);
+		SetMenuActionTextList(this, text, 5);
 		GameControllerSelection* selection = &g_gameController.m_selection; // retail: settings +0x220
 		for (LegoU32 reward = 0; reward < 2; ++reward) {
 			if (!selection->HasReward(g_gameControllerSession->m_selectedMode, reward)) {
-				MenuActionField<LegoU32>(p_menu, 0x1f0 + reward * 4) = 1;
+				MenuActionField<LegoU32>(this, 0x1f0 + reward * 4) = 1;
 			}
 		}
 		break;
 	}
 	case 0x1f: {
-		SetMenuActionCenter(p_menu, 0.5f, 0.36f);
-		p_menu->m_unk0x1e8 = 0;
-		SetMenuActionText(p_menu, 0, 0xb6);
-		SetMenuActionText(p_menu, 8, 0xb1);
-		MenuTextEntry* widget = (MenuTextEntry*) p_menu->GetInactiveWidget(12);
+		SetMenuActionCenter(this, 0.5f, 0.36f);
+		m_unk0x1e8 = 0;
+		SetMenuActionText(this, 0, 0xb6);
+		SetMenuActionText(this, 8, 0xb1);
+		MenuTextEntry* widget = (MenuTextEntry*) GetInactiveWidget(12);
 		if (widget != NULL) {
 			LegoFloat center[2] = {0.5f, 0.25f};
 			const LegoU16* name =
-				(const LegoU16*) ((LegoU8*) g_gameControllerSettings + 4 + (~p_menu->m_unk0x218 & 1) * 20);
+				(const LegoU16*) ((LegoU8*) g_gameControllerSettings + 4 + (~m_unk0x218 & 1) * 20);
 			widget->Initialize(0, center, name, 1);
 		}
 		break;
 	}
 	case 0x20: {
-		SetMenuActionCenter(p_menu, 0.5f, 0.36f);
-		SetMenuActionText(p_menu, 0, 0x6e);
-		SetMenuActionText(p_menu, 8, 0xb2);
-		MenuCharacterPreviewSelector* widget = (MenuCharacterPreviewSelector*) p_menu->GetInactiveWidget(10);
+		SetMenuActionCenter(this, 0.5f, 0.36f);
+		SetMenuActionText(this, 0, 0x6e);
+		SetMenuActionText(this, 8, 0xb2);
+		MenuCharacterPreviewSelector* widget = (MenuCharacterPreviewSelector*) GetInactiveWidget(10);
 		if (widget != NULL) {
 			LegoFloat center[2] = {0.5f, 0.3f};
 			widget->Initialize(0, center, 1.0f, 0, 1, 1);
@@ -748,15 +739,15 @@ void __fastcall BuildMenuManagerAction(MenuManager* p_menu, void*, LegoU32 p_act
 																	   saved * 16));
 			}
 			widget->SelectChoice(*(LegoS32*) ((LegoU8*) g_gameControllerSettings + 0x7f8c +
-											  (~p_menu->m_unk0x218 & 1) * 4));
+											  (~m_unk0x218 & 1) * 4));
 		}
 		break;
 	}
 	case 0x21: {
-		SetMenuActionCenter(p_menu, 0.5f, 0.36f);
-		SetMenuActionText(p_menu, 0, 0x6d);
-		SetMenuActionText(p_menu, 8, 0xb2);
-		MenuCarPreviewSelector* widget = (MenuCarPreviewSelector*) p_menu->GetInactiveWidget(11);
+		SetMenuActionCenter(this, 0.5f, 0.36f);
+		SetMenuActionText(this, 0, 0x6d);
+		SetMenuActionText(this, 8, 0xb2);
+		MenuCarPreviewSelector* widget = (MenuCarPreviewSelector*) GetInactiveWidget(11);
 		if (widget != NULL) {
 			LegoS32 starts[5] = {0, 0, 0, 0, 0}, counts[5] = {0, 0, 0, 0, 0};
 			LegoS32 count = 0;
@@ -805,7 +796,7 @@ void __fastcall BuildMenuManagerAction(MenuManager* p_menu, void*, LegoU32 p_act
 				}
 			}
 			LegoS32 selected =
-				*(LegoS32*) ((LegoU8*) g_gameControllerSettings + 0x7f94 + (~p_menu->m_unk0x218 & 1) * 4);
+				*(LegoS32*) ((LegoU8*) g_gameControllerSettings + 0x7f94 + (~m_unk0x218 & 1) * 4);
 			if (selected >= count) {
 				selected = 0;
 			}
@@ -814,20 +805,20 @@ void __fastcall BuildMenuManagerAction(MenuManager* p_menu, void*, LegoU32 p_act
 		break;
 	}
 	case 0x22: {
-		SetMenuActionCenter(p_menu, 0.4f, 0.36f);
+		SetMenuActionCenter(this, 0.4f, 0.36f);
 		if (g_gameControllerSession->m_unk0x00 != 2 ||
 			*(LegoU32*) ((LegoU8*) g_gameController.m_networkApp + 0x5c) != 2) {
-			p_menu->m_unk0x1dc = 1;
+			m_unk0x1dc = 1;
 		}
-		LegoU32 player = ~p_menu->m_unk0x218 & 1;
-		MenuActionRecord(p_menu, 0)
+		LegoU32 player = ~m_unk0x218 & 1;
+		MenuActionRecord(this, 0)
 			->InitializeText((const LegoU16*) ((LegoU8*) g_gameControllerSettings + 4 + player * 20), 0, 0.0f);
-		SetMenuActionText(p_menu, 8, 0xb7);
+		SetMenuActionText(this, 8, 0xb7);
 		LegoU8* session = (LegoU8*) g_gameControllerSession + player * 0x344;
 		MenuCharacterPreviewSelector* character =
-			(MenuCharacterPreviewSelector*) p_menu->GetInactiveWidget(10);
+			(MenuCharacterPreviewSelector*) GetInactiveWidget(10);
 		if (character != NULL) {
-			ReadMenuActionCenter(p_menu, position);
+			ReadMenuActionCenter(this, position);
 			position[0] += 0.125f;
 			position[1] += 0.09f;
 			character->Initialize(-1, position, 0.5f, 1, 0, 1);
@@ -835,9 +826,9 @@ void __fastcall BuildMenuManagerAction(MenuManager* p_menu, void*, LegoU32 p_act
 			character->SelectChoice(0);
 			character->m_unk0x1c = 1;
 		}
-		MenuCarPreviewSelector* car = (MenuCarPreviewSelector*) p_menu->GetInactiveWidget(11);
+		MenuCarPreviewSelector* car = (MenuCarPreviewSelector*) GetInactiveWidget(11);
 		if (car != NULL) {
-			ReadMenuActionCenter(p_menu, position);
+			ReadMenuActionCenter(this, position);
 			position[0] -= 0.1f;
 			position[1] -= 0.06f;
 			car->Initialize(-1, position, 0.5f, 1, 1, 1);
@@ -845,12 +836,12 @@ void __fastcall BuildMenuManagerAction(MenuManager* p_menu, void*, LegoU32 p_act
 			car->SelectChoice(0);
 			car->m_unk0x1c = 1;
 		}
-		MenuWidgetBase* choice = p_menu->GetInactiveWidget(1);
+		MenuWidgetBase* choice = GetInactiveWidget(1);
 		if (choice != NULL) {
-			ReadMenuActionCenter(p_menu, position);
+			ReadMenuActionCenter(this, position);
 			position[0] = 0.5f;
 			position[1] += 0.44f;
-			InitializeMenuActionChoice(p_menu, choice, position, 0xb8, -1, 1);
+			InitializeMenuActionChoice(this, choice, position, 0xb8, -1, 1);
 			choice->m_unk0x1c = 1;
 			choice->m_unk0x24 = 1;
 		}
@@ -859,14 +850,14 @@ void __fastcall BuildMenuManagerAction(MenuManager* p_menu, void*, LegoU32 p_act
 	case 0x23:
 	case 0x24: {
 		headerColor = 1;
-		SetMenuActionText(p_menu, 6, 0x16);
-		SetMenuActionText(p_menu, 0, 0x17);
+		SetMenuActionText(this, 6, 0x16);
+		SetMenuActionText(this, 0, 0x17);
 		if (p_action == 0x23) {
-			SetMenuActionText(p_menu, 1, 0x18);
-			SetMenuActionText(p_menu, 2, 8);
-			SetMenuActionText(p_menu, 3, 9);
+			SetMenuActionText(this, 1, 0x18);
+			SetMenuActionText(this, 2, 8);
+			SetMenuActionText(this, 3, 9);
 			if (g_gameControllerSession->m_unk0x04 != 0 && g_gameControllerSession->m_mode == 7) {
-				SetMenuActionText(p_menu, 4, 0x19);
+				SetMenuActionText(this, 4, 0x19);
 			}
 			LegoS32 label = 0x239;
 			if (g_gameControllerSession->m_mode == 3) {
@@ -878,14 +869,14 @@ void __fastcall BuildMenuManagerAction(MenuManager* p_menu, void*, LegoU32 p_act
 			else if (g_gameControllerSession->m_mode == 2) {
 				label = 0x3a3;
 			}
-			SetMenuActionText(p_menu, 5, label);
+			SetMenuActionText(this, 5, label);
 		}
 		else {
-			SetMenuActionText(p_menu, 1, 8);
-			SetMenuActionText(p_menu, 2, 9);
-			SetMenuActionText(p_menu, 3, 0x19);
+			SetMenuActionText(this, 1, 8);
+			SetMenuActionText(this, 2, 9);
+			SetMenuActionText(this, 3, 0x19);
 			SetMenuActionText(
-				p_menu,
+				this,
 				5,
 				*(LegoU32*) ((LegoU8*) g_gameController.m_foyerManager + 0xe4) != 0 ? 0x247 : 0x23a
 			);
@@ -896,26 +887,18 @@ void __fastcall BuildMenuManagerAction(MenuManager* p_menu, void*, LegoU32 p_act
 	case 0x26:
 	case 0x27: {
 		headerColor = 1;
-		SetMenuActionText(p_menu, 6, 0x16);
-		SetMenuActionText(p_menu, 0, p_action == 0x25 ? 0x18 : (p_action == 0x26 ? 8 : 9));
-		SetMenuActionText(p_menu, 7, 0x1c);
-		MenuWidgetBase* widget = p_menu->GetInactiveWidget(p_action == 0x25 ? 1 : 0);
+		SetMenuActionText(this, 6, 0x16);
+		SetMenuActionText(this, 0, p_action == 0x25 ? 0x18 : (p_action == 0x26 ? 8 : 9));
+		SetMenuActionText(this, 7, 0x1c);
+		MenuWidgetBase* widget = GetInactiveWidget(p_action == 0x25 ? 1 : 0);
 		if (widget != NULL) {
-			ReadMenuActionCenter(p_menu, position);
+			ReadMenuActionCenter(this, position);
 			position[1] += rowSpacing + rowOffset + headerOffset + (p_action == 0x25 ? 0.04f : 0.0f);
 			if (p_action == 0x25) {
-				InitializeMenuActionChoice(p_menu, widget, position, 0x1b, -1);
+				InitializeMenuActionChoice(this, widget, position, 0x1b, -1);
 			}
 			else {
-				InitializeMenuVolumeControl(
-					(MenuVolumeSlider*) widget,
-					NULL,
-					0,
-					position,
-					p_action == 0x26 ? g_gameControllerSettings->m_musicGain : g_gameControllerSettings->m_effectGain,
-					p_action == 0x26 ? 1 : 2,
-					0
-				);
+				((MenuVolumeSlider*) widget)->InitializeMenuVolumeControl(0, position, p_action == 0x26 ? g_gameControllerSettings->m_musicGain : g_gameControllerSettings->m_effectGain, p_action == 0x26 ? 1 : 2, 0);
 			}
 			secondaryOffset = (widget->m_bounds[3] - widget->m_bounds[1]) + (p_action == 0x25 ? 0.08f : 0.03f);
 		}
@@ -930,7 +913,7 @@ void __fastcall BuildMenuManagerAction(MenuManager* p_menu, void*, LegoU32 p_act
 		}
 		else {
 			headerColor = 1;
-			SetMenuActionText(p_menu, 6, 0x16);
+			SetMenuActionText(this, 6, 0x16);
 			switch (g_gameControllerSession->m_mode) {
 			case 2:
 				label = 0x3a3;
@@ -946,14 +929,14 @@ void __fastcall BuildMenuManagerAction(MenuManager* p_menu, void*, LegoU32 p_act
 				break;
 			}
 		}
-		SetMenuActionText(p_menu, 0, label);
-		SetMenuActionText(p_menu, 7, 0x1c);
-		MenuWidgetBase* widget = p_menu->GetInactiveWidget(1);
+		SetMenuActionText(this, 0, label);
+		SetMenuActionText(this, 7, 0x1c);
+		MenuWidgetBase* widget = GetInactiveWidget(1);
 		if (widget != NULL) {
-			ReadMenuActionCenter(p_menu, position);
+			ReadMenuActionCenter(this, position);
 			position[1] += rowSpacing + rowOffset + headerOffset + 0.04f;
 			InitializeMenuActionChoice(
-				p_menu,
+				this,
 				widget,
 				position,
 				label == 0x23a ? 0x348 : 0x1b,
@@ -964,25 +947,25 @@ void __fastcall BuildMenuManagerAction(MenuManager* p_menu, void*, LegoU32 p_act
 		break;
 	}
 	case 0x29: {
-		SetMenuActionCenter(p_menu, 0.5f, 0.5f);
+		SetMenuActionCenter(this, 0.5f, 0.5f);
 		headerColor = 1;
 		LegoS32 title =
 			g_gameControllerSession->m_mode == 4 ? 0x39a : (g_gameControllerSession->m_mode == 3 ? 0x39b : 99);
-		SetMenuActionText(p_menu, 6, title);
+		SetMenuActionText(this, 6, title);
 		if (g_gameControllerSession->m_unk0x04 != 0) {
-			SetMenuActionText(p_menu, 0, 0x14c);
+			SetMenuActionText(this, 0, 0x14c);
 			if (g_gameControllerSession->m_selectedMode != 0) {
-				SetMenuActionText(p_menu, 3, 0x23b);
+				SetMenuActionText(this, 3, 0x23b);
 			}
 		}
 		if (g_gameControllerSession->m_mode == 2) {
 			if (*(LegoS32*) ((LegoU8*) g_gameControllerSession + 0x1a70) <
 				*(LegoS32*) ((LegoU8*) g_gameControllerSession + 0x1a6c)) {
-				SetMenuActionText(p_menu, 0, 0x13f);
+				SetMenuActionText(this, 0, 0x13f);
 			}
-			MenuTextGroup* widget = (MenuTextGroup*) p_menu->GetInactiveWidget(2);
+			MenuTextGroup* widget = (MenuTextGroup*) GetInactiveWidget(2);
 			if (widget != NULL) {
-				ReadMenuActionCenter(p_menu, position);
+				ReadMenuActionCenter(this, position);
 				position[1] += rowSpacing * 3.0f + rowOffset + headerOffset + 0.1f;
 				InitializeMenuSessionTrackGroup(widget, NULL, -1, position);
 				widget->m_unk0x1c = 1;
@@ -990,11 +973,11 @@ void __fastcall BuildMenuManagerAction(MenuManager* p_menu, void*, LegoU32 p_act
 			}
 		}
 		else {
-			SetMenuActionText(p_menu, 1, 0x238);
+			SetMenuActionText(this, 1, 0x238);
 		}
 		if (g_gameControllerSession->m_mode != 3 && g_gameControllerSession->m_mode != 4 &&
 			g_gameControllerSession->m_unk0x00 != 2 && AreMenuControllersReady(g_inputControllerManager, NULL)) {
-			SetMenuActionText(p_menu, 2, 0x62);
+			SetMenuActionText(this, 2, 0x62);
 		}
 		LegoS32 exit = 7;
 		if (g_gameControllerSession->m_unk0x04 == 0) {
@@ -1005,70 +988,70 @@ void __fastcall BuildMenuManagerAction(MenuManager* p_menu, void*, LegoU32 p_act
 		else {
 			exit = 0x23a;
 		}
-		SetMenuActionText(p_menu, 5, exit);
+		SetMenuActionText(this, 5, exit);
 		break;
 	}
 	case 0x2a: {
-		if (GetSecondaryPendingMenuAction(p_menu, NULL) == 0x2d) {
-			SetMenuActionCenter(p_menu, g_menuActionNoticePosition[0], g_menuActionNoticePosition[1]);
+		if (GetSecondaryPendingMenuAction() == 0x2d) {
+			SetMenuActionCenter(this, g_menuActionNoticePosition[0], g_menuActionNoticePosition[1]);
 		}
 		else {
-			SetMenuActionCenter(p_menu, 0.5f, 0.45f);
+			SetMenuActionCenter(this, 0.5f, 0.45f);
 		}
-		LegoS32 title = p_menu->m_unk0x204 == 2 ? 0x340 : (p_menu->m_unk0x204 == 1 ? 0x83 : 0x19);
-		SetMenuActionText(p_menu, 0, title);
-		SetMenuActionText(p_menu, g_gameController.m_state != 0 ? 7 : 8, 0x1c);
-		MenuWidgetBase* widget = p_menu->GetInactiveWidget(1);
+		LegoS32 title = m_unk0x204 == 2 ? 0x340 : (m_unk0x204 == 1 ? 0x83 : 0x19);
+		SetMenuActionText(this, 0, title);
+		SetMenuActionText(this, g_gameController.m_state != 0 ? 7 : 8, 0x1c);
+		MenuWidgetBase* widget = GetInactiveWidget(1);
 		if (widget != NULL) {
-			ReadMenuActionCenter(p_menu, position);
+			ReadMenuActionCenter(this, position);
 			position[1] += rowSpacing + rowOffset + headerOffset + 0.06f;
-			InitializeMenuActionChoice(p_menu, widget, position, 0x1b, -1);
+			InitializeMenuActionChoice(this, widget, position, 0x1b, -1);
 			secondaryOffset = (widget->m_bounds[3] - widget->m_bounds[1]) + 0.08f;
 		}
 		break;
 	}
 	case 0x2b:
 	case 0x2e: {
-		SetMenuActionCenter(p_menu, 0.5f, 0.5f);
-		SetMenuActionText(p_menu, 0, p_action == 0x2b ? 0x83 : 0x19);
-		MenuWidgetBase* widget = p_menu->GetInactiveWidget(1);
+		SetMenuActionCenter(this, 0.5f, 0.5f);
+		SetMenuActionText(this, 0, p_action == 0x2b ? 0x83 : 0x19);
+		MenuWidgetBase* widget = GetInactiveWidget(1);
 		if (widget != NULL) {
-			ReadMenuActionCenter(p_menu, position);
+			ReadMenuActionCenter(this, position);
 			position[1] += rowOffset + headerOffset + (p_action == 0x2b ? 0.08f : 0.06f);
-			InitializeMenuActionChoice(p_menu, widget, position, -1, -1);
+			InitializeMenuActionChoice(this, widget, position, -1, -1);
 		}
 		break;
 	}
 	case 0x2d: {
-		SetMenuActionCenter(p_menu, g_menuActionNoticePosition[0], g_menuActionNoticePosition[1]);
+		SetMenuActionCenter(this, g_menuActionNoticePosition[0], g_menuActionNoticePosition[1]);
 		const LegoS32 text[] = {0, 0x17, 1, 0x19, 2, 0x23b};
-		SetMenuActionTextList(p_menu, text, 3);
+		SetMenuActionTextList(this, text, 3);
 		break;
 	}
 	case 0x2f:
 	case 0x30: {
-		SetMenuActionCenter(p_menu, 0.5f, 0.5f);
+		SetMenuActionCenter(this, 0.5f, 0.5f);
 		headerColor = 1;
 		if (p_action == 0x2f) {
 			const LegoS32 text[] = {6, 0x14e, 0, 0x86, 1, 0x87, 2, 0x85, 3, 0x88};
-			SetMenuActionTextList(p_menu, text, 5);
+			SetMenuActionTextList(this, text, 5);
 		}
 		else {
 			const LegoS32 text[] = {6, 0x1da, 0, 0x1db, 1, 0x1dc, 2, 0x1dd};
-			SetMenuActionTextList(p_menu, text, 4);
+			SetMenuActionTextList(this, text, 4);
 		}
 		break;
 	}
 	}
-	CountMenuActionOptions(p_menu, NULL);
+	this->CountMenuActionOptions();
 	for (LegoS32 color = 0; color < 5; ++color) {
 		LegoU32 white = 0xffffffff;
-		MenuActionRecord(p_menu, color)
-			->SetColor(MenuActionField<LegoU32>(p_menu, 0x1f0 + color * 4) == 0 ? &white : &g_menuDisabledColor);
+		MenuActionRecord(this, color)
+			->SetColor(MenuActionField<LegoU32>(this, 0x1f0 + color * 4) == 0 ? &white : &g_menuDisabledColor);
 	}
 	LegoS32 selected = p_selected;
-	if (p_menu->m_unk0x22c != 0) {
-		while (!p_menu->IsOptionEnabled(selected)) {
+	if (m_unk0x22c != 0) {
+		while (!IsOptionEnabled(selected)) {
 			++selected;
 			if (selected > 5) {
 				selected = 0;
@@ -1078,31 +1061,31 @@ void __fastcall BuildMenuManagerAction(MenuManager* p_menu, void*, LegoU32 p_act
 			}
 		}
 	}
-	MenuActionField<LegoS32>(p_menu, (p_menu->m_unk0x198 + 4) * 0x14) = selected;
-	p_menu->HighlightMenuOption(selected, 1);
-	ReadMenuActionCenter(p_menu, position);
+	MenuActionField<LegoS32>(this, (m_unk0x198 + 4) * 0x14) = selected;
+	HighlightMenuOption(selected, 1);
+	ReadMenuActionCenter(this, position);
 	position[1] += headerOffset;
-	MenuActionRecord(p_menu, 6)->SetScale(headerScale);
-	MenuActionRecord(p_menu, 6)->SetPosition(position, 1);
+	MenuActionRecord(this, 6)->SetScale(headerScale);
+	MenuActionRecord(this, 6)->SetPosition(position, 1);
 	if (headerColor >= 0) {
-		MenuActionRecord(p_menu, 6)->SetColor(&g_menuActionHeaderColors[headerColor]);
+		MenuActionRecord(this, 6)->SetColor(&g_menuActionHeaderColors[headerColor]);
 	}
 	position[1] += rowOffset;
 	for (LegoS32 row = 0; row < 5; ++row) {
-		GlobalOverlayRecord* record = MenuActionRecord(p_menu, row);
+		GlobalOverlayRecord* record = MenuActionRecord(this, row);
 		if (record->m_text[0] != 0) {
 			record->SetPosition(position, 1);
 			position[1] += rowSpacing;
 		}
 	}
-	MenuActionRecord(p_menu, 5)->SetPosition(position, 1);
+	MenuActionRecord(this, 5)->SetPosition(position, 1);
 	position[1] += secondaryOffset;
-	MenuActionRecord(p_menu, 7)->SetScale(secondaryScale);
-	MenuActionRecord(p_menu, 7)->SetPosition(position, 1);
-	MenuActionRecord(p_menu, 8)->SetScale(footerScale);
-	MenuActionRecord(p_menu, 8)->SetPosition(g_menuActionFooterPosition, 1);
-	UpdateMenuActionBounds(p_menu, NULL);
-	ResetMenuSelectionWidgets(p_menu, NULL, 1);
+	MenuActionRecord(this, 7)->SetScale(secondaryScale);
+	MenuActionRecord(this, 7)->SetPosition(position, 1);
+	MenuActionRecord(this, 8)->SetScale(footerScale);
+	MenuActionRecord(this, 8)->SetPosition(g_menuActionFooterPosition, 1);
+	this->UpdateMenuActionBounds();
+	ResetMenuSelectionWidgets(1);
 }
 
 // FUNCTION: LEGORACERS2 0x00420bd0 FOLDED
@@ -1154,12 +1137,12 @@ void MenuManager::SetMenuActionInputMask(LegoU32 p_mask)
 }
 
 // STUB: LEGORACERS2 0x00423060
-void __fastcall CountMenuActionOptions(MenuManager* p_menu, void*)
+void MenuManager::CountMenuActionOptions()
 {
-	p_menu->m_unk0x22c = 0;
+	m_unk0x22c = 0;
 	for (LegoU32 index = 0; index < 6; ++index) {
-		if (MenuActionRecord(p_menu, index)->m_text[0] != 0) {
-			++p_menu->m_unk0x22c;
+		if (MenuActionRecord(this, index)->m_text[0] != 0) {
+			++m_unk0x22c;
 		}
 	}
 }
@@ -1181,55 +1164,50 @@ static void IncludeMenuActionRectangle(MenuManager* p_menu, const LegoFloat* p_m
 }
 
 // STUB: LEGORACERS2 0x00423260
-void __fastcall UpdateMenuActionBounds(MenuManager* p_menu, void*)
+void MenuManager::UpdateMenuActionBounds()
 {
 	LegoFloat minimum[2] = {0.0f, 0.0f};
 	LegoFloat maximum[2];
-	p_menu->m_panelTopLeft[0] = p_menu->m_panelTopLeft[1] = 1.0f;
-	p_menu->m_panelBottomRight[0] = p_menu->m_panelBottomRight[1] = 0.0f;
+	m_panelTopLeft[0] = m_panelTopLeft[1] = 1.0f;
+	m_panelBottomRight[0] = m_panelBottomRight[1] = 0.0f;
 	for (LegoS32 index = 0; index < 8; ++index) {
-		GlobalOverlayRecord* record = MenuActionRecord(p_menu, index);
+		GlobalOverlayRecord* record = MenuActionRecord(this, index);
 		if (record->m_text[0] != 0) {
 			record->GetRectangle(minimum, maximum);
-			IncludeMenuActionRectangle(p_menu, minimum, maximum);
+			IncludeMenuActionRectangle(this, minimum, maximum);
 		}
 	}
 	for (LegoS32 widgetIndex = 0; widgetIndex < 18; ++widgetIndex) {
-		MenuWidgetBase* widget = p_menu->m_widgets[widgetIndex];
+		MenuWidgetBase* widget = m_widgets[widgetIndex];
 		if (widget != NULL && widget->m_state != 0 && widget->m_unk0x24 == 0) {
-			IncludeMenuActionRectangle(p_menu, widget->m_bounds, widget->m_bounds + 2);
+			IncludeMenuActionRectangle(this, widget->m_bounds, widget->m_bounds + 2);
 		}
 	}
-	if (p_menu->m_unk0x19c == 0x16) {
-		LegoFloat left = MenuActionField<LegoFloat>(p_menu, 0x1b0) - 0.25f;
-		LegoFloat right = MenuActionField<LegoFloat>(p_menu, 0x1b0) + 0.25f;
+	if (m_unk0x19c == 0x16) {
+		LegoFloat left = MenuActionField<LegoFloat>(this, 0x1b0) - 0.25f;
+		LegoFloat right = MenuActionField<LegoFloat>(this, 0x1b0) + 0.25f;
 		if (left >= 0.0f) {
-			p_menu->m_panelTopLeft[0] = left;
+			m_panelTopLeft[0] = left;
 		}
 		if (right >= 0.0f) {
-			p_menu->m_panelBottomRight[0] = right;
+			m_panelBottomRight[0] = right;
 		}
 	}
-	else if (p_menu->m_unk0x19c == 0x17 && *(LegoU32*) ((LegoU8*) g_gameController.m_networkApp + 0x5c) == 1) {
-		GlobalOverlayRecord* record = MenuActionRecord(p_menu, 1);
+	else if (m_unk0x19c == 0x17 && *(LegoU32*) ((LegoU8*) g_gameController.m_networkApp + 0x5c) == 1) {
+		GlobalOverlayRecord* record = MenuActionRecord(this, 1);
 		record->InitializeTextByIndex(0x10b, 1, 0.0f);
 		record->GetRectangle(minimum, maximum);
-		IncludeMenuActionRectangle(p_menu, minimum, maximum);
+		IncludeMenuActionRectangle(this, minimum, maximum);
 		record->InitializeTextByIndex(0xf3, 1, 0.0f);
 	}
 }
 
 // STUB: LEGORACERS2 0x00423540
-LegoFloat __fastcall MeasureMenuActionWidth(
-	MenuManager* p_menu,
-	void*,
-	LegoFloat p_headerScale,
-	LegoFloat p_secondaryScale
-)
+LegoFloat MenuManager::MeasureMenuActionWidth(LegoFloat p_headerScale, LegoFloat p_secondaryScale)
 {
 	LegoFloat width = 0.0f;
 	for (LegoS32 index = 0; index < 8; ++index) {
-		GlobalOverlayRecord* record = MenuActionRecord(p_menu, index);
+		GlobalOverlayRecord* record = MenuActionRecord(this, index);
 		if (record->m_text[0] != 0) {
 			LegoFloat measured = record->m_measuredWidth;
 			if (index == 6) {

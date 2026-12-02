@@ -11,7 +11,6 @@
 #include <new.h>
 #include <string.h>
 
-void __fastcall ReleaseAudioChannelRecordBuffer(AudioChannelRecord*, void*);
 
 // STUB: LEGORACERS2 0x004b1020
 void AudioService::Shutdown()
@@ -126,7 +125,7 @@ void AudioService::Restart()
 			channel->m_playbackBuffer =
 				g_audioBackend->m_vtable
 					->m_createSourceBuffer(g_audioBackend, NULL, channel->m_cachedBuffer, channel->m_unk0x88);
-			ReleaseAudioChannelRecordBuffer(channel, NULL);
+			channel->ReleaseAudioChannelRecordBuffer();
 		}
 	}
 	for (i = 0; i < 512; ++i) {

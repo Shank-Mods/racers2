@@ -21,6 +21,5 @@ void __fastcall ReadModelShadowChunk(
 	LegoU32 p_tag,
 	LegoU32 p_bytes
 );
-void __fastcall FinalizeModelDrawPlans(ModelResource* p_model, void* p_unusedEdx);
 
 #endif

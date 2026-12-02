@@ -10,7 +10,7 @@
 #include <new.h>
 #include <string.h>
 
-void __fastcall AllocateSecondaryLightProperties(GameLightProperties*, void*);            // 4bece0
+            // 4bece0
 GameObject* __fastcall DestroySecondaryDirectionalLight(GameObject*, void*, LegoU32);     // 42a330
 GameObject* __cdecl FindGameObjectByName(const LegoChar* p_name, LegoU32 p_unused, const LegoU32* p_typeMask);
 
@@ -167,7 +167,7 @@ static GameObject* __fastcall ConstructModelAndSpotLight(
 		return NULL;
 	}
 	const LegoU8* source = (const LegoU8*) p_template;
-	new (light) GameObject(0x900, p_template, NULL);
+	new (light) GameObject(e_gameObjectClass9, p_template, NULL);
 	CopyModelAndSpotLightColors(&light->m_properties, source);
 	light->m_position = *(const Vector3*) (source + 0x64);
 	light->m_direction = *(const Vector3*) (source + 0x80);
@@ -228,7 +228,7 @@ static void __fastcall InitializeModelAndSpotLight(GameObject* p_object, void*)
 	((GameObjectChildGeometry*) light->m_unk0x48)->SetRotation(&light->m_rotation.m_x);
 	((GameObjectModelBinding*) light->m_unk0x48)->InitializeGameObjectModelBinding();
 	if ((light->m_flags & 0x800000) == 0) {
-		AllocateSecondaryLightProperties(&light->m_properties, NULL);
+		light->m_properties.AllocateSecondaryLightProperties();
 	}
 	light->GameObject::Initialize();
 	light->UpdateRendererLight();
@@ -249,7 +249,7 @@ GameObject* __fastcall DestroyModelAndSpotLight(GameObject* p_object, void*, Leg
 
 // STUB: LEGORACERS2 0x00501b40
 SpotLightLinker::SpotLightLinker(SpotLightLinkerTemplate* p_template)
-	: GameObject(0x900, &p_template->m_base, NULL), m_lightName("")
+	: GameObject(e_gameObjectClass9, &p_template->m_base, NULL), m_lightName("")
 {
 	m_speed = p_template->m_speed;
 	m_distance = 0.0f;

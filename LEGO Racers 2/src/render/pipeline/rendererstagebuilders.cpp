@@ -20,16 +20,11 @@ RendererStageRecordLink* __fastcall InitializeTextureStageRecord(
 }
 
 // FUNCTION: LEGORACERS2 0x004e4ea0
-void __fastcall SetTextureStageProfileValue(
-	TextureStageProfileIndexMapView* p_map,
-	void*,
-	LegoU32 p_value,
-	LegoS32 p_index
-)
+void TextureStageProfileIndexMapView::SetTextureStageProfileValue(LegoU32 p_value, LegoS32 p_index)
 {
-	p_map->m_values[p_index] = p_value;
-	if (p_map->m_highestIndex < p_index) {
-		p_map->m_highestIndex = p_index;
+	m_values[p_index] = p_value;
+	if (m_highestIndex < p_index) {
+		m_highestIndex = p_index;
 	}
 }
 

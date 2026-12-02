@@ -137,7 +137,7 @@ ModelResource* __cdecl LoadModelResource(
 	}
 	file.CloseManaged();
 	g_displayRenderer->SetResourceLoadMode(0);
-	FinalizeModelDrawPlans(model, NULL);
+	model->FinalizeModelDrawPlans();
 	if (regenerateCollision != FALSE) {
 		PrintDiagnostic("Regenerate Collision for Model %s.", p_path);
 		Application* application = GetApplication();
@@ -173,10 +173,10 @@ LegoU8 __fastcall ReadModelCollisionChunk(
 }
 
 // STUB: LEGORACERS2 0x004a9020
-void __fastcall FinalizeModelDrawPlans(ModelResource* p_model, void*)
+void ModelResource::FinalizeModelDrawPlans()
 {
-	for (LegoS32 group = 0; group < p_model->m_groupCount; ++group) {
-		ModelTextureGroup* record = &p_model->m_groups[group];
+	for (LegoS32 group = 0; group < m_groupCount; ++group) {
+		ModelTextureGroup* record = &m_groups[group];
 		ModelPrimitiveTextureRecord* primitive = record->m_primitives;
 		LegoS32 remaining = record->m_primitiveCount;
 		while (remaining > 0) {

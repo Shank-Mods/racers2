@@ -17,7 +17,6 @@ extern LegoU32 g_audioServiceExitCallbackRegistered;
 LegoFloat __fastcall GetAudioFrameDuration(AudioService* p_service, void* p_edx);
 extern void* ConstructStereoAudioProvider(void* p_storage, HWND p_window);
 extern void* ConstructThreeDimensionalAudioProvider(void* p_storage, HWND p_window);
-void __fastcall InitializeAudioChannelRecord(AudioChannelRecord* p_record, void* p_edx);
 
 // STUB: LEGORACERS2 0x004af2f0
 AudioService* GetAudioService(LegoBool32 p_create)
@@ -58,13 +57,13 @@ AudioService::AudioService(LegoU32 p_initialMode)
 
 	LegoU32 i;
 	for (i = 0; i < 512; ++i) {
-		ConstructAudioSourceRecord(&m_sources[i], NULL);
+		(&m_sources[i])->ConstructAudioSourceRecord();
 	}
 	for (i = 0; i < 256; ++i) {
-		ConstructAudioChannelRecord(&m_channels[i], NULL);
+		(&m_channels[i])->ConstructAudioChannelRecord();
 	}
 	for (i = 0; i < 8; ++i) {
-		ConstructAudioDeviceRecord(&m_devices[i], NULL);
+		(&m_devices[i])->ConstructAudioDeviceRecord();
 	}
 
 	m_vtable = &g_audioServiceOperationalDispatch;
@@ -75,7 +74,7 @@ AudioService::AudioService(LegoU32 p_initialMode)
 // STUB: LEGORACERS2 0x004af410
 AudioService* __fastcall DeleteAudioService(AudioService* p_service, void*, LegoU32 p_flags)
 {
-	DestructAudioService(p_service, NULL);
+	p_service->DestructAudioService();
 	if ((p_flags & 1) != 0) {
 		FreeHeapMemory(p_service);
 	}
@@ -83,12 +82,12 @@ AudioService* __fastcall DeleteAudioService(AudioService* p_service, void*, Lego
 }
 
 // STUB: LEGORACERS2 0x004af430
-void __fastcall DestructAudioService(AudioService* p_service, void*)
+void AudioService::DestructAudioService()
 {
-	p_service->m_vtable = &g_audioServiceOperationalDispatch;
-	ReleaseAudioSources(p_service, NULL);
-	DestroyAudioChannels(p_service, NULL);
-	StopAndReleaseAudioMusic(p_service, NULL);
+	m_vtable = &g_audioServiceOperationalDispatch;
+	this->ReleaseAudioSources();
+	this->DestroyAudioChannels();
+	this->StopAndReleaseAudioMusic();
 	GetMemoryHeap()->m_useCRT = TRUE;
 	if (g_audioBackend != NULL) {
 		DecompThiscall(&g_audioBackend->m_vtable->m_destroy, g_audioBackend, 1);
@@ -97,23 +96,23 @@ void __fastcall DestructAudioService(AudioService* p_service, void*)
 	GetMemoryHeap()->m_useCRT = FALSE;
 
 	// Member array destructors, last element first.
-	AudioDeviceRecord* device = p_service->m_devices + 8;
+	AudioDeviceRecord* device = m_devices + 8;
 	LegoS32 count;
 	for (count = 8; count != 0; --count) {
 		--device;
-		InitializeAudioDeviceRecord(device, NULL);
+		device->InitializeAudioDeviceRecord();
 	}
-	AudioChannelRecord* channel = p_service->m_channels + 256;
+	AudioChannelRecord* channel = m_channels + 256;
 	for (count = 256; count != 0; --count) {
 		--channel;
-		DestroyAudioChannelRecordResources(channel, NULL);
+		channel->DestroyAudioChannelRecordResources();
 	}
-	AudioSourceRecord* source = p_service->m_sources + 512;
+	AudioSourceRecord* source = m_sources + 512;
 	for (count = 512; count != 0; --count) {
 		--source;
 		DisposeAudioSourceRecord(source, NULL);
 	}
-	p_service->m_vtable = &g_audioServiceBaseDispatch;
+	m_vtable = &g_audioServiceBaseDispatch;
 }
 
 // STUB: LEGORACERS2 0x004af4e0
@@ -188,9 +187,9 @@ void AudioService::Initialize()
 	}
 
 	GetMemoryHeap()->m_useCRT = FALSE;
-	InitializeAudioSources(this, NULL);
-	InitializeAudioChannels(this, NULL);
-	InitializeAudioDevices(this, NULL);
+	this->InitializeAudioSources();
+	this->InitializeAudioChannels();
+	this->InitializeAudioDevices();
 	m_vtable->m_setVolumes(this, NULL, 1.0f, 1.0f);
 	m_vtable->m_setParameters(this, NULL, 0.0f, 0.0f);
 	m_currentTrack = -1;
@@ -247,92 +246,92 @@ void AudioService::GetVolumes(LegoFloat* p_volumeA, LegoFloat* p_volumeB)
 }
 
 // STUB: LEGORACERS2 0x004b02d0
-void __fastcall InitializeAudioSources(AudioService* p_service, void*)
+void AudioService::InitializeAudioSources()
 {
 	for (LegoS32 i = 0; i < 512; ++i) {
-		InitializeAudioSourceRecordFields(&p_service->m_sources[i], NULL);
-		p_service->m_sources[i].m_recordIndex = i;
+		(&m_sources[i])->InitializeAudioSourceRecordFields();
+		m_sources[i].m_recordIndex = i;
 	}
 }
 
 // STUB: LEGORACERS2 0x004b0340
-AudioSourceRecord* __fastcall ConstructAudioSourceRecord(AudioSourceRecord* p_record, void*)
+AudioSourceRecord* AudioSourceRecord::ConstructAudioSourceRecord()
 {
-	p_record->m_vtable = &g_audioSourceRecordBaseDispatch;
-	ZeroMemory(p_record->m_unkName0x4c, sizeof(p_record->m_unkName0x4c));
-	ZeroMemory(p_record->m_unkName0x64, sizeof(p_record->m_unkName0x64));
-	p_record->m_vtable = &g_audioSourceRecordOperationalDispatch;
-	InitializeAudioSourceRecordFields(p_record, NULL);
-	return p_record;
+	m_vtable = &g_audioSourceRecordBaseDispatch;
+	ZeroMemory(m_unkName0x4c, sizeof(m_unkName0x4c));
+	ZeroMemory(m_unkName0x64, sizeof(m_unkName0x64));
+	m_vtable = &g_audioSourceRecordOperationalDispatch;
+	InitializeAudioSourceRecordFields();
+	return this;
 }
 
 // STUB: LEGORACERS2 0x004b03b0
-void __fastcall InitializeAudioSourceRecordFields(AudioSourceRecord* p_record, void*)
+void AudioSourceRecord::InitializeAudioSourceRecordFields()
 {
-	p_record->m_unk0xd0 = 0;
-	p_record->m_unk0x2c = 0;
-	p_record->m_unk0x30 = 0;
-	p_record->m_unk0x34 = 0;
-	p_record->m_unk0x3c = 0;
-	p_record->m_unk0x40 = 1;
-	p_record->m_unk0x48 = 1;
-	p_record->m_unk0x44 = 0;
-	p_record->m_unk0xb8 = 0;
-	ZeroMemory(p_record->m_unkName0x4c, sizeof(p_record->m_unkName0x4c));
-	ZeroMemory(p_record->m_unkName0x64, sizeof(p_record->m_unkName0x64));
-	p_record->m_unk0x7c = 1.0f;
-	p_record->m_unk0x80 = 1.0f;
-	p_record->m_unk0x84 = 1.0f;
-	ZeroMemory(p_record->m_unk0x90, sizeof(p_record->m_unk0x90));
-	p_record->m_defaultRange = 150.0f;
-	p_record->m_defaultFalloff = 30.0f;
-	p_record->m_channelResource = NULL;
-	p_record->m_playbackBuffer = NULL;
-	p_record->m_unk0xc4 = 0;
-	p_record->m_unk0xc8 = 0;
-	p_record->m_unk0xcc = 0;
-	p_record->m_unk0x24 = 0;
-	p_record->m_unk0x20 = 0;
-	p_record->m_unk0x1c = 0;
-	p_record->m_unk0x18 = 0;
-	p_record->m_unk0x14 = 0;
-	p_record->m_unk0x10 = 0;
-	p_record->m_unk0x0c = 0;
-	p_record->m_unk0x08 = 0;
-	p_record->m_unk0x04 = 0;
-	p_record->m_unk0xac = 0;
-	p_record->m_unk0xb0 = 0;
-	p_record->m_unk0xb4 = 1.0f;
+	m_unk0xd0 = 0;
+	m_unk0x2c = 0;
+	m_unk0x30 = 0;
+	m_unk0x34 = 0;
+	m_unk0x3c = 0;
+	m_unk0x40 = 1;
+	m_unk0x48 = 1;
+	m_unk0x44 = 0;
+	m_unk0xb8 = 0;
+	ZeroMemory(m_unkName0x4c, sizeof(m_unkName0x4c));
+	ZeroMemory(m_unkName0x64, sizeof(m_unkName0x64));
+	m_unk0x7c = 1.0f;
+	m_unk0x80 = 1.0f;
+	m_unk0x84 = 1.0f;
+	ZeroMemory(m_unk0x90, sizeof(m_unk0x90));
+	m_defaultRange = 150.0f;
+	m_defaultFalloff = 30.0f;
+	m_channelResource = NULL;
+	m_playbackBuffer = NULL;
+	m_unk0xc4 = 0;
+	m_unk0xc8 = 0;
+	m_unk0xcc = 0;
+	m_unk0x24 = 0;
+	m_unk0x20 = 0;
+	m_unk0x1c = 0;
+	m_unk0x18 = 0;
+	m_unk0x14 = 0;
+	m_unk0x10 = 0;
+	m_unk0x0c = 0;
+	m_unk0x08 = 0;
+	m_unk0x04 = 0;
+	m_unk0xac = 0;
+	m_unk0xb0 = 0;
+	m_unk0xb4 = 1.0f;
 }
 
 // STUB: LEGORACERS2 0x004b07c0
-void __fastcall InitializeAudioChannels(AudioService* p_service, void*)
+void AudioService::InitializeAudioChannels()
 {
 	for (LegoS32 i = 0; i < 256; ++i) {
-		InitializeAudioChannelRecord(&p_service->m_channels[i], NULL);
+		(&m_channels[i])->InitializeAudioChannelRecord();
 	}
 }
 
 // STUB: LEGORACERS2 0x004b07e0
-void __fastcall DestroyAudioChannels(AudioService* p_service, void*)
+void AudioService::DestroyAudioChannels()
 {
-	AudioChannelRecord* channel = p_service->m_channels;
+	AudioChannelRecord* channel = m_channels;
 	for (LegoS32 i = 256; i != 0; --i, ++channel) {
-		DestroyAudioChannelRecordResources(channel, NULL);
+		channel->DestroyAudioChannelRecordResources();
 	}
 }
 
 // STUB: LEGORACERS2 0x004b0a20
-AudioChannelRecord* __fastcall ConstructAudioChannelRecord(AudioChannelRecord* p_record, void*)
+AudioChannelRecord* AudioChannelRecord::ConstructAudioChannelRecord()
 {
-	ZeroMemory(p_record, sizeof(*p_record));
-	return p_record;
+	ZeroMemory(this, sizeof(*this));
+	return this;
 }
 
 // STUB: LEGORACERS2 0x004b0a40
-void __fastcall InitializeAudioChannelRecord(AudioChannelRecord* p_record, void*)
+void AudioChannelRecord::InitializeAudioChannelRecord()
 {
-	ZeroMemory(p_record, sizeof(*p_record));
+	ZeroMemory(this, sizeof(*this));
 }
 
 // STUB: LEGORACERS2 0x004b0c20
@@ -410,11 +409,11 @@ void AudioService::SetListenerGains(LegoU32 p_listenerId, LegoFloat p_gainA, Leg
 }
 
 // STUB: LEGORACERS2 0x004b0d80
-void __fastcall InitializeAudioDevices(AudioService* p_service, void*)
+void AudioService::InitializeAudioDevices()
 {
 	for (LegoS32 i = 0; i < 8; ++i) {
-		InitializeAudioDeviceRecord(&p_service->m_devices[i], NULL);
-		p_service->m_devices[i].m_unk0x08 = i;
+		(&m_devices[i])->InitializeAudioDeviceRecord();
+		m_devices[i].m_unk0x08 = i;
 	}
 }
 
@@ -441,29 +440,29 @@ AudioDeviceRecord* AudioService::FindListenerById(LegoU32 p_listenerId)
 }
 
 // STUB: LEGORACERS2 0x004b0f90
-LegoBool32 __fastcall HasAudioListeners(AudioService* p_service, void*)
+LegoBool32 AudioService::HasAudioListeners()
 {
-	return p_service->m_listenerCount > 0;
+	return m_listenerCount > 0;
 }
 
 // STUB: LEGORACERS2 0x004b0fa0
-AudioDeviceRecord* __fastcall ConstructAudioDeviceRecord(AudioDeviceRecord* p_record, void*)
+AudioDeviceRecord* AudioDeviceRecord::ConstructAudioDeviceRecord()
 {
-	InitializeAudioDeviceRecord(p_record, NULL);
-	return p_record;
+	InitializeAudioDeviceRecord();
+	return this;
 }
 
 // STUB: LEGORACERS2 0x004b0fc0
-void __fastcall InitializeAudioDeviceRecord(AudioDeviceRecord* p_record, void*)
+void AudioDeviceRecord::InitializeAudioDeviceRecord()
 {
-	ZeroMemory(p_record, sizeof(*p_record));
+	ZeroMemory(this, sizeof(*this));
 }
 
 // STUB: LEGORACERS2 0x004eec30
-void __fastcall StopAndReleaseAudioMusic(AudioService* p_service, void*)
+void AudioService::StopAndReleaseAudioMusic()
 {
-	DecompThiscallVoid(&p_service->m_vtable->m_stopCdTrack, p_service);
-	ReleaseDigitalMusic(p_service, NULL);
+	DecompThiscallVoid(&m_vtable->m_stopCdTrack, this);
+	ReleaseDigitalMusic(this, NULL);
 }
 
 // STUB: LEGORACERS2 0x004eec50
@@ -474,7 +473,7 @@ void AudioService::PlayCdTrack(LegoS32 p_track)
 	}
 
 	if (m_usesDigitalAudio != 0) {
-		StartDigitalMusicTrack(this, NULL, p_track);
+		this->StartDigitalMusicTrack(p_track);
 		return;
 	}
 
@@ -518,7 +517,7 @@ void AudioService::StopCdTrack()
 		return;
 	}
 	if (m_usesDigitalAudio != 0) {
-		StopDigitalMusic(this, NULL);
+		this->StopDigitalMusic();
 		return;
 	}
 	mciSendCommandA(m_mciOpenParameters.wDeviceID, MCI_STOP, 0, 0);

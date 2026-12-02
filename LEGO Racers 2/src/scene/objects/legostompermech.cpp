@@ -26,7 +26,6 @@
 // TREX and STEG (two each). Any other name gives a mech with no events.
 
 void __fastcall ConfigureCharacterShadowBounds(ModelShadowData*, void*, ModelBounds*, LegoFloat, LegoFloat);
-void __fastcall ReleaseCharacterVisualModelBinding(GameObjectModelBinding*, void*, LegoU32, LegoU32, LegoU32);
 void __fastcall ResetModelShadowCenter(ModelShadowData* p_shadow, void*);
 
 // One timed event of the animation loop.
@@ -154,7 +153,12 @@ static AudioSourceRecord* FindLegoStomperSound(AudioService* p_audio, GameObject
 	return DecompThiscall(&p_audio->m_vtable->m_findSource, p_audio, (LegoU32) p_owner, (LPCSTR) name.m_data);
 }
 
-static void SetLegoStomperEvent(LegoStomperEvent* p_event, LegoFloat p_shake, AudioSourceRecord* p_sound, LegoFloat p_frame)
+static void SetLegoStomperEvent(
+	LegoStomperEvent* p_event,
+	LegoFloat p_shake,
+	AudioSourceRecord* p_sound,
+	LegoFloat p_frame
+)
 {
 	p_event->m_shake = p_shake;
 	p_event->m_sound = p_sound;
@@ -403,13 +407,7 @@ static void __fastcall InitializeLegoStomperMech(GameObject* p_object, void*)
 	if (created == TRUE) {
 		GameObjectModelBinding* binding = (GameObjectModelBinding*) mech->m_unk0x48;
 		ModelResource* model = (ModelResource*) binding->m_model;
-		ReleaseCharacterVisualModelBinding(
-			binding,
-			NULL,
-			1,
-			(LegoU32) "game data\\common\\effects\\shadow\\mini_shadow.tga",
-			0
-		);
+		binding->ReleaseCharacterVisualModelBinding(1, (LegoU32) "game data\\common\\effects\\shadow\\mini_shadow.tga", 0);
 		ConfigureCharacterShadowBounds((ModelShadowData*) model->m_unk0x28, NULL, model->m_bounds, 1.5f, 1.25f);
 		ResetModelShadowCenter((ModelShadowData*) model->m_unk0x28, NULL);
 	}
@@ -420,7 +418,7 @@ static void __fastcall InitializeLegoStomperMech(GameObject* p_object, void*)
 static void __fastcall RemoveLegoStomperMech(GameObject* p_object, void*)
 {
 	LegoStomperMech* mech = (LegoStomperMech*) p_object;
-	ReleaseCharacterVisualModelBinding((GameObjectModelBinding*) mech->m_unk0x48, NULL, 0, 0, 1);
+	((GameObjectModelBinding*) mech->m_unk0x48)->ReleaseCharacterVisualModelBinding(0, 0, 1);
 	mech->FoyerTemplateInstance::Remove();
 }
 
@@ -460,7 +458,7 @@ static LegoU32 __fastcall UpdateLegoStomperMech(GameObject* p_object, void*, Leg
 		LegoFloat shake = event->m_shake;
 		if (shake != 0.0f) {
 			EffectsManager* effects = (EffectsManager*) g_gameController.m_effectsManager;
-			AddEffectCameraShake(effects->m_unk0x68, NULL, 3, &position, 0.2f, 45.0f, shake, 0);
+			effects->m_unk0x68->AddEffectCameraShake(3, &position, 0.2f, 45.0f, shake, 0);
 		}
 	}
 	return 1;
@@ -472,7 +470,12 @@ static const LegoChar* __fastcall GetLegoStomperMechFactoryClassName(GameObjectF
 }
 
 // Retail 0x004933f0 (factory slot +0x04; inside the inventory entry at 0x004933d0).
-static GameObject* __fastcall ConstructLegoStomperMech(GameObjectFactoryEntry*, void*, LegoU32, GameObjectTemplate* p_template)
+static GameObject* __fastcall ConstructLegoStomperMech(
+	GameObjectFactoryEntry*,
+	void*,
+	LegoU32,
+	GameObjectTemplate* p_template
+)
 {
 	void* storage = AllocateHeapMemory(sizeof(LegoStomperMech));
 	if (storage == NULL) {

@@ -23,6 +23,22 @@ struct CollisionTriangleMesh {
 DECOMP_SIZE_ASSERT(CollisionTriangleMesh, 0x10);
 
 struct CollisionCompoundTriangles {
+	LegoBool32 CollectCompoundVolumeTriangles(
+		LegoFloat p_minimumX,
+		LegoFloat p_minimumY,
+		LegoFloat p_minimumZ,
+		LegoFloat p_maximumX,
+		LegoFloat p_maximumY,
+		LegoFloat p_maximumZ
+	);
+	LegoBool32 CollectCompoundAreaTriangles(
+		LegoFloat p_minimumA,
+		LegoFloat p_minimumB,
+		LegoFloat p_maximumA,
+		LegoFloat p_maximumB,
+		LegoFloat p_startA,
+		LegoFloat p_startB
+	);
 	LegoU16* m_indices;
 	LegoS32 m_indexCount;
 	CollisionTriangleMesh m_mesh;

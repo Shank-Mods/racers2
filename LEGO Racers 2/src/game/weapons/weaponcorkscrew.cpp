@@ -38,7 +38,7 @@ void __fastcall AddCharacterCollisionParticle(
 	LegoU32
 );                                                                                                 // 470ad0
 LegoS32 __fastcall GetModelPointSortKey(DisplayRenderer*, void*, const Vector3*);                  // 4bdf00
-void __fastcall SetQuaternionFromTwoVectors(Quaternion*, void*, const Vector3*, const Vector3*); // 4a5b90
+ // 4a5b90
 
 // Retail passes the writable empty string at 0x00553888; its extent is unknown.
 static LegoChar g_corkscrewEmptyName[8] = "";
@@ -623,11 +623,11 @@ void __fastcall UpdateCorkscrewFurrow(WeaponCorkscrew* p_weapon, void*, const Ve
 	LegoU32 color;
 	if (p_weapon->m_skidMark == -1) {
 		color = 0x20101010;
-		p_weapon->m_skidMark = StartSkidmark(furrows, NULL, 1.5f, &position, &p_weapon->m_skidNormal, &color);
+		p_weapon->m_skidMark = furrows->StartSkidmark(1.5f, &position, &p_weapon->m_skidNormal, &color);
 	}
 	else {
 		color = p_faint != 0 ? 0x20101010 : 0xff808080;
-		ContinueSkidmark(furrows, NULL, p_weapon->m_skidMark, &position, &p_weapon->m_skidNormal, &color);
+		furrows->ContinueSkidmark(p_weapon->m_skidMark, &position, &p_weapon->m_skidNormal, &color);
 	}
 	PlayCorkscrewSound(p_weapon->m_sounds[3]);
 }
@@ -638,7 +638,7 @@ void __fastcall EndCorkscrewFurrow(WeaponCorkscrew* p_weapon, void*)
 	if (p_weapon->m_skidMark == -1) {
 		return;
 	}
-	EndSkidmark(((EffectsManager*) g_gameController.m_effectsManager)->m_furrows, NULL, &p_weapon->m_skidMark);
+	(((EffectsManager*) g_gameController.m_effectsManager)->m_furrows)->EndSkidmark(&p_weapon->m_skidMark);
 	StopCorkscrewSound(p_weapon->m_sounds[3]);
 }
 
@@ -952,10 +952,10 @@ void __fastcall InitializeWeaponCorkscrew(GameObject* p_weapon, void*)
 			DecompThiscallVoid(&sound->m_vtable->m_clearSourceFlag, sound);
 		}
 
-		// Retail builds the drill's type word with the helper at 0x00401410.
 		GameObject* object = (GameObject*) AllocateHeapMemory(0x180);
 		if (object != NULL) {
-			object = ConstructFoyerModelRenderObject(object, NULL, 0xc00, &g_corkscrewDrillTemplate.m_base);
+			object =
+				ConstructFoyerModelRenderObject(object, NULL, e_gameObjectClass12, &g_corkscrewDrillTemplate.m_base);
 		}
 		*drill = object;
 		object->m_flags |= 0x400000;
@@ -1027,12 +1027,12 @@ void __fastcall InitializeWeaponCorkscrew(GameObject* p_weapon, void*)
 
 // The sensor object: a 0x1a0-byte foyer model object of type 0xb00 built from
 // the disk sensor template (tables 0x00533cf4 and 0x00533ca4). Retail builds
-// the type word with the helper at 0x00401410.
+// the type word with GameObjectType's constructor (0x00401410).
 // STUB: LEGORACERS2 0x0048d590
 GameObject* __fastcall ConstructDiskSensor(void* p_storage, void*)
 {
 	GameObject* sensor = (GameObject*) p_storage;
-	ConstructFoyerModelRenderObject(sensor, NULL, 0xb00, &g_diskSensorTemplate.m_base);
+	ConstructFoyerModelRenderObject(sensor, NULL, e_gameObjectClass11, &g_diskSensorTemplate.m_base);
 	SetWeaponTables(sensor, &g_weaponDiskSensorObjectDispatch, &g_weaponDiskSensorLifecycleDispatch);
 	return sensor;
 }
@@ -1156,7 +1156,7 @@ GameObject* __fastcall DiskSensorLifecycleDestroy(PhysicalLifecycleState* p_stat
 GameObject* __fastcall ConstructSceneSpinner(void* p_storage, void*, SceneSpinnerTemplate* p_template)
 {
 	SceneSpinner* spinner = (SceneSpinner*) p_storage;
-	new (spinner) GameObject(0xd00, &p_template->m_base, NULL);
+	new (spinner) GameObject(e_gameObjectClass13, &p_template->m_base, NULL);
 	spinner->m_axis = p_template->m_axis;
 	spinner->m_speed = p_template->m_speed;
 	spinner->m_unk0x7c = 1;

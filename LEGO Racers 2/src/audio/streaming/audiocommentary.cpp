@@ -74,7 +74,7 @@ void __fastcall SetAudioCommentaryGain(AudioService* p_service, void*, LegoFloat
 void __fastcall QueueAudioCommentary(AudioService* p_service, void*, LONG p_offset, DWORD p_bytes)
 {
 	if (CommentaryState(p_service).m_active != 0) {
-		EnqueueAudioCommentary(p_service, NULL, p_offset, p_bytes);
+		p_service->EnqueueAudioCommentary(p_offset, p_bytes);
 	}
 }
 
@@ -88,15 +88,15 @@ void __fastcall StopAudioCommentary(AudioService* p_service, void*, LegoU32 p_cl
 			ClearCommentaryQueue(state);
 		}
 		else {
-			PlayNextAudioCommentary(p_service, NULL);
+			p_service->PlayNextAudioCommentary();
 		}
 	}
 }
 
 // STUB: LEGORACERS2 0x004ee880
-LegoBool32 __fastcall EnqueueAudioCommentary(AudioService* p_service, void*, LONG p_offset, DWORD p_bytes)
+LegoBool32 AudioService::EnqueueAudioCommentary(LONG p_offset, DWORD p_bytes)
 {
-	AudioCommentaryState& state = CommentaryState(p_service);
+	AudioCommentaryState& state = CommentaryState(this);
 	if (state.m_count > 7) {
 		return FALSE;
 	}
@@ -109,15 +109,15 @@ LegoBool32 __fastcall EnqueueAudioCommentary(AudioService* p_service, void*, LON
 	state.m_tags[index] = 1;
 	++state.m_count;
 	if (state.m_stream->IsReading() == 0 && state.m_stream->m_state == 0) {
-		PlayNextAudioCommentary(p_service, NULL);
+		PlayNextAudioCommentary();
 	}
 	return TRUE;
 }
 
 // STUB: LEGORACERS2 0x004ee900
-LegoBool32 __fastcall PlayNextAudioCommentary(AudioService* p_service, void*)
+LegoBool32 AudioService::PlayNextAudioCommentary()
 {
-	AudioCommentaryState& state = CommentaryState(p_service);
+	AudioCommentaryState& state = CommentaryState(this);
 	if (state.m_count == 0 || state.m_stream->IsReading() != 0) {
 		return FALSE;
 	}

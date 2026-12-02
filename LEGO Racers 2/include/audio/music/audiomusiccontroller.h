@@ -29,6 +29,8 @@ DECOMP_STATIC_ASSERT(offsetof(DigitalMusicPcmRing, m_pcmSamples) == 0x14);
 // and its file/stream setup code.
 class DigitalMusicController {
 public:
+	void SetDigitalMusicBufferGain(LegoFloat p_gain);
+	void SetDigitalMusicControllerEnabled(LegoU32 p_enabled);
 	DigitalMusicController(const LegoChar* p_path, LegoU32 p_loop, IDirectSound8* p_device);
 	void Shutdown();
 	LegoU32 OpenWaveFile(const LegoChar* p_path, LegoU32 p_loop, IDirectSound8* p_device);
@@ -102,6 +104,5 @@ void __fastcall RestoreDigitalMusicOutput(
 	LegoU32 p_unused0,
 	LegoU32 p_unused1
 );
-void __fastcall SetDigitalMusicControllerEnabled(DigitalMusicController* p_controller, void* p_edx, LegoU32 p_enabled);
 
 #endif // LR2_AUDIOMUSICCONTROLLER_H

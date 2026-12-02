@@ -59,7 +59,7 @@
 
 void __fastcall SetSecondaryObjectEnabled(GameObject* p_object, void*, LegoU32 p_enabled);
 void __fastcall SetSecondaryBonusObjectState(GameObject* p_object, void*, LegoU32 p_show);
-void __fastcall MergeSecondarySelection(GameControllerSelection*, void*, const GameControllerSelection*); // 40b250
+ // 40b250
 void __fastcall SetSecondaryBonusProgress(LegoU32*, void*, LegoU32, LegoU32);                         // 410d90
 void __fastcall RestoreSecondaryBonusObject(GameObject*, void*);                                       // 43c190
 void __fastcall GoToFoyerBonusGame(GameObject* p_manager, void*, LegoU32 p_bonus, LegoU32 p_vortex); // 43ab40
@@ -315,7 +315,7 @@ void __fastcall ActivateStoryBonusVortex(LegoU8* p_story, void*, GameObject* p_v
 			*(LegoU32*) ((LegoU8*) p_vortex + 0xb4)
 		);
 		GameControllerSelection* saved = (GameControllerSelection*) ((LegoU8*) g_gameControllerSettings + 0x220);
-		MergeSecondarySelection(saved, NULL, storySelection);
+		saved->MergeSecondarySelection(storySelection);
 		((GameControllerSelection*) ((LegoU8*) g_gameControllerSettings + 0x220))->UnlockDefaults(1, 0);
 	}
 	if (g_gameControllerSession->m_mode == 7) {
@@ -467,7 +467,7 @@ static void InitializeBonusVortexQuad(BonusVortexQuad* p_quad, LegoU32 p_blendMo
 // STUB: LEGORACERS2 0x004395b0
 GameObject* __fastcall ConstructBonusVortexObject(BonusVortex* p_object, void*, GameObjectTemplate* p_template)
 {
-	ConstructCarDisplayModelObject((CarDisplayModelObject*) p_object, NULL, 0x900, p_template);
+	ConstructCarDisplayModelObject((CarDisplayModelObject*) p_object, NULL, e_gameObjectClass9, p_template);
 	p_object->m_bonusIndex = *(const LegoU32*) ((const LegoU8*) p_template + 0xdc);
 	p_object->m_storyState = -2;
 	p_object->m_active = 0;
@@ -706,7 +706,12 @@ static const LegoChar* __fastcall GetBonusVortexFactoryClassName(GameObjectFacto
 }
 
 // Retail 0x00439580 (inside the inventory entry at 0x00439560).
-static GameObject* __fastcall ConstructBonusVortex(GameObjectFactoryEntry*, void*, LegoU32, GameObjectTemplate* p_template)
+static GameObject* __fastcall ConstructBonusVortex(
+	GameObjectFactoryEntry*,
+	void*,
+	LegoU32,
+	GameObjectTemplate* p_template
+)
 {
 	void* storage = AllocateHeapMemory(sizeof(BonusVortex));
 	if (storage == NULL) {
@@ -854,7 +859,7 @@ static const TrackPickupTransformDispatch g_goldenBrickTransformDispatch = {
 // STUB: LEGORACERS2 0x0043b4e0
 GameObject* __fastcall ConstructGoldenBrickObject(GoldenBrick* p_object, void*, GameObjectTemplate* p_template)
 {
-	ConstructCarDisplayModelObject((CarDisplayModelObject*) p_object, NULL, 0x900, p_template);
+	ConstructCarDisplayModelObject((CarDisplayModelObject*) p_object, NULL, e_gameObjectClass9, p_template);
 	p_object->m_state = 0;
 	p_object->m_fade = 0.0f;
 	p_object->m_shardBinding = NULL;
@@ -1271,7 +1276,12 @@ static const LegoChar* __fastcall GetGoldenBrickFactoryClassName(GameObjectFacto
 }
 
 // Retail 0x0043b4b0 (inside the inventory entry at 0x0043b490).
-static GameObject* __fastcall ConstructGoldenBrick(GameObjectFactoryEntry*, void*, LegoU32, GameObjectTemplate* p_template)
+static GameObject* __fastcall ConstructGoldenBrick(
+	GameObjectFactoryEntry*,
+	void*,
+	LegoU32,
+	GameObjectTemplate* p_template
+)
 {
 	void* storage = AllocateHeapMemory(sizeof(GoldenBrick));
 	if (storage == NULL) {
@@ -1300,6 +1310,7 @@ static GoldenBrickFactoryRegistration g_goldenBrickFactoryRegistration;
 // cWeaponPickup
 
 struct WeaponPickup : GameObject {
+	void MoveWeaponPickupBrick(LegoFloat p_elapsed);
 	undefined m_transform[0xb4 - 0x58]; // 0x58, the model object's transform target
 	LegoU32 m_state;                    // 0xb4, 0 off, 1 about to return, 2 shown, 3 taken
 	LegoFloat m_timer;                  // 0xb8
@@ -1324,12 +1335,10 @@ void __fastcall RemoveWeaponPickup(GameObject* p_object, void*);
 LegoU32 __fastcall UpdateWeaponPickup(GameObject* p_object, void*, LegoFloat p_elapsed);
 void __fastcall SetWeaponPickupState(WeaponPickup* p_pickup, void*, LegoU32 p_state);
 static LegoU32 __fastcall TouchWeaponPickup(void* p_target, void*, CollisionContact* p_contact);
-void __fastcall MoveWeaponPickupBrick(WeaponPickup* p_pickup, void*, LegoFloat p_elapsed);
 void __fastcall DrawWeaponPickup(GameObject* p_object, void*);
 static LegoU32 __fastcall GetWeaponPickupSize(GameObject*, void*);
 static GameObject* __fastcall DestroyWeaponPickupFromTransform(void* p_target, void*, LegoU32 p_flags);
 void __fastcall RegisterWeaponPickup(WeaponsManager* p_manager, void*, GameObject* p_pickup);
-void __fastcall QueueWeaponPickupDraw(WeaponsManager* p_manager, void*, GameObject* p_pickup);
 
 // Retail table 0x00533a38.
 static const TrackPickupDispatch g_weaponPickupDispatch = {
@@ -1417,7 +1426,7 @@ static PowerupBrickTemplateStartup g_powerupBrickTemplateStartup;
 // STUB: LEGORACERS2 0x00489220
 GameObject* __fastcall ConstructWeaponPickupObject(WeaponPickup* p_object, void*, GameObjectTemplate* p_template)
 {
-	ConstructCarDisplayModelObject((CarDisplayModelObject*) p_object, NULL, 0x900, p_template);
+	ConstructCarDisplayModelObject((CarDisplayModelObject*) p_object, NULL, e_gameObjectClass9, p_template);
 	p_object->m_vtable = &g_weaponPickupDispatch.m_base;
 	SetTransformDispatch(p_object, &g_weaponPickupTransformDispatch);
 	return p_object;
@@ -1456,9 +1465,13 @@ static void __fastcall InitializeWeaponPickup(GameObject* p_object, void*)
 	WeaponPickup* pickup = (WeaponPickup*) p_object;
 	if ((pickup->m_flags & 0x800000) == 0) {
 		void* storage = AllocateHeapMemory(0x180);
-		pickup->m_brick = storage != NULL
-							  ? ConstructFoyerModelRenderObject((GameObject*) storage, NULL, 0x800, &g_powerupBrickTemplate.m_base)
-							  : NULL;
+		pickup->m_brick = storage != NULL ? ConstructFoyerModelRenderObject(
+												(GameObject*) storage,
+												NULL,
+												e_gameObjectClass8,
+												&g_powerupBrickTemplate.m_base
+											)
+										  : NULL;
 		pickup->m_brick->m_flags |= 0x400000;
 
 		AudioService* audio = GetAudioService(1);
@@ -1524,7 +1537,7 @@ LegoU32 __fastcall UpdateWeaponPickup(GameObject* p_object, void*, LegoFloat p_e
 		}
 		break;
 	case 2: {
-		MoveWeaponPickupBrick(pickup, NULL, p_elapsed);
+		pickup->MoveWeaponPickupBrick(p_elapsed);
 		LegoFloat timer = p_elapsed + pickup->m_timer;
 		pickup->m_timer = timer;
 		if (timer > 0.05f) {
@@ -1575,7 +1588,7 @@ void __fastcall SetWeaponPickupState(WeaponPickup* p_pickup, void*, LegoU32 p_st
 		p_pickup->m_timer = 0.0f;
 		p_pickup->m_state = 2;
 		AttachCollisionProxy(proxy);
-		MoveWeaponPickupBrick(p_pickup, NULL, 0.0f);
+		p_pickup->MoveWeaponPickupBrick(0.0f);
 		break;
 	case 3:
 		HideWeaponPickupObject(p_pickup);
@@ -1617,24 +1630,24 @@ static LegoU32 __fastcall TouchWeaponPickup(void* p_target, void*, CollisionCont
 
 // Bobs the brick 0.2 up and down above the pickup and turns it.
 // STUB: LEGORACERS2 0x004898a0
-void __fastcall MoveWeaponPickupBrick(WeaponPickup* p_pickup, void*, LegoFloat p_elapsed)
+void WeaponPickup::MoveWeaponPickupBrick(LegoFloat p_elapsed)
 {
-	Vector3 position = *GetPickupPosition(p_pickup);
-	LegoFloat bob = p_elapsed + p_pickup->m_bobPhase;
-	p_pickup->m_bobPhase = bob;
-	LegoFloat spin = p_elapsed + p_pickup->m_spinPhase;
-	p_pickup->m_spinPhase = spin;
+	Vector3 position = *GetPickupPosition(this);
+	LegoFloat bob = p_elapsed + m_bobPhase;
+	m_bobPhase = bob;
+	LegoFloat spin = p_elapsed + m_spinPhase;
+	m_spinPhase = spin;
 	position.m_y = (LegoFloat) sin(bob * 3.0f) * 0.2f + position.m_y;
 	Quaternion orientation;
 	orientation.m_x = 0.0f;
 	orientation.m_y = (LegoFloat) cos(spin);
 	orientation.m_z = 0.0f;
 	orientation.m_w = (LegoFloat) sin(spin);
-	PhysicalLifecycleState* state = (PhysicalLifecycleState*) ((LegoU8*) p_pickup->m_brick + 0x58);
+	PhysicalLifecycleState* state = (PhysicalLifecycleState*) ((LegoU8*) m_brick + 0x58);
 	typedef void(__fastcall * SetPosition)(PhysicalLifecycleState*, void*, const Vector3*);
 	typedef void(__fastcall * SetOrientation)(PhysicalLifecycleState*, void*, const Quaternion*);
 	(*(const SetPosition*) ((const LegoU8*) state->m_base.m_vtable + 0x20))(state, NULL, &position);
-	state = (PhysicalLifecycleState*) ((LegoU8*) p_pickup->m_brick + 0x58);
+	state = (PhysicalLifecycleState*) ((LegoU8*) m_brick + 0x58);
 	(*(const SetOrientation*) ((const LegoU8*) state->m_base.m_vtable + 0x24))(state, NULL, &orientation);
 }
 
@@ -1644,7 +1657,7 @@ void __fastcall MoveWeaponPickupBrick(WeaponPickup* p_pickup, void*, LegoFloat p
 void __fastcall DrawWeaponPickup(GameObject* p_object, void*)
 {
 	if (p_object->IsVisible()) {
-		QueueWeaponPickupDraw((WeaponsManager*) g_gameController.m_weaponsManager, NULL, p_object);
+		((WeaponsManager*) g_gameController.m_weaponsManager)->QueueWeaponPickupDraw(p_object);
 	}
 }
 
@@ -1654,7 +1667,12 @@ static const LegoChar* __fastcall GetWeaponPickupFactoryClassName(GameObjectFact
 }
 
 // Retail 0x004899d0 (inside the inventory entry at 0x004899b0).
-static GameObject* __fastcall ConstructWeaponPickup(GameObjectFactoryEntry*, void*, LegoU32, GameObjectTemplate* p_template)
+static GameObject* __fastcall ConstructWeaponPickup(
+	GameObjectFactoryEntry*,
+	void*,
+	LegoU32,
+	GameObjectTemplate* p_template
+)
 {
 	void* storage = AllocateHeapMemory(sizeof(WeaponPickup));
 	if (storage == NULL) {
@@ -1703,8 +1721,8 @@ void __fastcall RegisterWeaponPickup(WeaponsManager* p_manager, void*, GameObjec
 // slot +0x0c with the pickup), sorted by the pickup's position. The
 // inventory entry also holds the following function at 0x00491220.
 // STUB: LEGORACERS2 0x004911e0
-void __fastcall QueueWeaponPickupDraw(WeaponsManager* p_manager, void*, GameObject* p_pickup)
+void WeaponsManager::QueueWeaponPickupDraw(GameObject* p_pickup)
 {
 	LegoS32 sortKey = GetModelPointSortKey(g_displayRenderer, NULL, GetPickupPosition(p_pickup));
-	QueuePickupDraw(4, p_pickup, &p_manager->m_pickupBands, sortKey);
+	QueuePickupDraw(4, p_pickup, &m_pickupBands, sortKey);
 }

@@ -24,7 +24,7 @@ void __fastcall ResolveRendererTextureStagePlan(DisplayRenderer* p_renderer, voi
 		for (LegoS16 stageIndex = 0; stageIndex < (LegoS16) defaults->m_unk0x04; stageIndex++) {
 			const LegoU32 stage = defaults->m_slots[stageIndex].m_value;
 			if ((originalMask & 0xfffffdff & (1 << (stage & 0x1f))) == 0) {
-				RemoveStageFromOperationPlan(defaults, NULL, stage);
+				defaults->RemoveStageFromOperationPlan(stage);
 			}
 		}
 
@@ -34,7 +34,7 @@ void __fastcall ResolveRendererTextureStagePlan(DisplayRenderer* p_renderer, voi
 		for (LegoS16 filteredIndex = 0; filteredIndex < (LegoS16) defaults->m_unk0x04; filteredIndex++) {
 			const LegoU32 stage = defaults->m_slots[filteredIndex].m_value;
 			if ((filteredMask & (1 << (stage & 0x1f))) == 0) {
-				RemoveStageFromOperationPlan(defaults, NULL, stage);
+				defaults->RemoveStageFromOperationPlan(stage);
 			}
 		}
 		defaults->m_unk0x00 &= filteredMask;
@@ -65,11 +65,7 @@ void __fastcall ResolveRendererTextureStagePlan(DisplayRenderer* p_renderer, voi
 					continue;
 				}
 				for (LegoS16 destination = find; destination < (LegoS16) defaults->m_unk0x04 - 1; destination++) {
-					CopyTextureStageDefaultSlot(
-						&defaults->m_slots[destination],
-						NULL,
-						&defaults->m_slots[destination + 1]
-					);
+					(&defaults->m_slots[destination])->CopyTextureStageDefaultSlot(&defaults->m_slots[destination + 1]);
 				}
 				defaults->m_unk0x04--;
 				break;

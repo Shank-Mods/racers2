@@ -30,19 +30,14 @@ void __cdecl InitializeFoyerAnimationTiming()
 }
 
 // STUB: LEGORACERS2 0x004c5560
-LegoS32 __fastcall FindFoyerAnimationTrack(
-	FoyerAnimationControllerView* p_controller,
-	void*,
-	const LegoChar* p_name,
-	LegoU32
-)
+LegoS32 FoyerAnimationControllerView::FindFoyerAnimationTrack(const LegoChar* p_name, LegoU32)
 {
 	CharBuffer24 name(p_name);
 	LegoS32 i;
-	const LegoS32* trackIds = p_controller->m_trackIds;
-	const LegoU8* trackRecords = (const LegoU8*) p_controller->m_trackRecords;
+	const LegoS32* trackIds = m_trackIds;
+	const LegoU8* trackRecords = (const LegoU8*) m_trackRecords;
 
-	for (i = 0; i < p_controller->m_trackCount; ++i) {
+	for (i = 0; i < m_trackCount; ++i) {
 		LegoS32 trackId = trackIds[i];
 		const LegoChar* candidate = (const LegoChar*) (trackRecords + trackId * 0x148 + 0x104);
 		LegoU32 j;
@@ -69,21 +64,16 @@ void __fastcall StartFoyerAnimation(
 	LegoU32 p_layerIndex
 )
 {
-	LegoS32 trackId = FindFoyerAnimationTrack(p_controller, NULL, p_name, 1);
+	LegoS32 trackId = p_controller->FindFoyerAnimationTrack(p_name, 1);
 	const LegoU8* track = (const LegoU8*) p_controller->m_trackRecords + trackId * 0x148;
 	BindFoyerAnimationTrack(p_controller->m_layers[p_layerIndex], track + 4);
 }
 
 // STUB: LEGORACERS2 0x004c5640
-void __fastcall ApplyFoyerAnimationTrack(
-	FoyerAnimationControllerView* p_controller,
-	void*,
-	LegoU32 p_trackId,
-	LegoU32 p_layerIndex
-)
+void FoyerAnimationControllerView::ApplyFoyerAnimationTrack(LegoU32 p_trackId, LegoU32 p_layerIndex)
 {
-	const LegoU8* track = (const LegoU8*) p_controller->m_trackRecords + p_trackId * 0x148;
-	BindFoyerAnimationTrack(p_controller->m_layers[p_layerIndex], track + 4);
+	const LegoU8* track = (const LegoU8*) m_trackRecords + p_trackId * 0x148;
+	BindFoyerAnimationTrack(m_layers[p_layerIndex], track + 4);
 }
 
 // FUNCTION: LEGORACERS2 0x004c5680

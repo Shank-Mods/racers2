@@ -38,11 +38,11 @@ extern LegoU32 g_spriteSineTableInitialized;
 // seconds left while active, +0x190 the argument it was fired with.
 
 // The base weapon constructor. Retail builds the type word with the
-// unrecovered helper at 0x00401410.
+// constructor (0x00401410).
 // STUB: LEGORACERS2 0x004813c0
 GameObject* __fastcall ConstructWeapon(GameObject* p_weapon, void*, GameObjectTemplate* p_template)
 {
-	ConstructFoyerModelRenderObject(p_weapon, NULL, 0xb00, p_template);
+	ConstructFoyerModelRenderObject(p_weapon, NULL, e_gameObjectClass11, p_template);
 	WeaponField<LegoU32>(p_weapon, 0x184) = 0;
 	SetWeaponTables(p_weapon, &g_weaponBaseObjectDispatch, &g_weaponBaseLifecycleDispatch);
 	return p_weapon;
@@ -50,7 +50,6 @@ GameObject* __fastcall ConstructWeapon(GameObject* p_weapon, void*, GameObjectTe
 
 struct ModelShadowData;
 void __fastcall ConfigureCharacterShadowBounds(ModelShadowData*, void*, ModelBounds*, LegoFloat, LegoFloat);
-void __fastcall ReleaseCharacterVisualModelBinding(GameObjectModelBinding*, void*, LegoU32, LegoU32, LegoU32);
 
 // Kind 3: the bloodhound. Eight 0x58-byte records at +0x1f8 (a zero word, a zero word at
 // +0x08 and three 0x18-byte corners). Also fills four statics with the cosine
@@ -215,7 +214,7 @@ void __fastcall InitializeWeaponBloodhound(GameObject* p_weapon, void*)
 	InitializeWeapon(p_weapon, NULL);
 	if (created == 1) {
 		GameObjectModelBinding* binding = (GameObjectModelBinding*) p_weapon->m_unk0x48;
-		ReleaseCharacterVisualModelBinding(binding, NULL, created, 0, 0);
+		binding->ReleaseCharacterVisualModelBinding(created, 0, 0);
 		ModelResource* model = (ModelResource*) ((GameObjectModelBinding*) p_weapon->m_unk0x48)->m_model;
 		ConfigureCharacterShadowBounds((ModelShadowData*) model->m_unk0x28, NULL, model->m_bounds, 1.3f, 1.3f);
 	}

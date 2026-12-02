@@ -23,6 +23,7 @@ DECOMP_SIZE_ASSERT(LegoWorldLabel, 0x24);
 //   +0x24  data: a GameObjectTemplate (flags, name, second name) and the
 //          class's own fields
 struct LegoWorld : public GameObject {
+	void InitializeWorldObjects(LegoFloat p_progressStart, LegoFloat p_progressEnd);
 	LegoWorld(const CharBuffer128* p_path);
 
 	CharBuffer128 m_path;         // 0x58
@@ -39,6 +40,5 @@ struct LegoWorld : public GameObject {
 DECOMP_SIZE_ASSERT(LegoWorld, 0x345c);
 
 void __fastcall LoadWorldLayer(LegoWorld* p_world, void*, const CharBuffer24* p_name, LegoU32 p_selected);
-void __fastcall InitializeWorldObjects(LegoWorld* p_world, void*, LegoFloat p_progressStart, LegoFloat p_progressEnd);
 
 #endif // LR2_LEGOWORLD_H

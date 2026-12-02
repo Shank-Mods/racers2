@@ -69,7 +69,7 @@ GameObject* __fastcall GameTemplateInstanceDestroy(GameObject* p_object, void*, 
 
 // STUB: LEGORACERS2 0x004d6b00
 GameTemplateInstance::GameTemplateInstance(GameObjectTemplate* p_template)
-	: GameObject(0x900, p_template, NULL), m_firstDefaultName(), m_secondDefaultName(), m_unk0x88(0), m_unk0x8c(0),
+	: GameObject(e_gameObjectClass9, p_template, NULL), m_firstDefaultName(), m_secondDefaultName(), m_unk0x88(0), m_unk0x8c(0),
 	  m_unk0x98(0), m_templateFlags(0)
 {
 	const GameTemplateInstanceTemplate* source = (const GameTemplateInstanceTemplate*) p_template;

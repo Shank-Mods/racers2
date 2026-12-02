@@ -41,10 +41,10 @@ extern const GameObjectDispatchView g_legoWorldDispatch = {
 	&GameObjectBaseNoOpOneArgument
 };
 
-// Retail builds the type word (1 << 8) with the helper at 0x00401410 and
+// Retail builds the type word (1 << 8) with GameObjectType's constructor (0x00401410) and
 // passes through an intermediate table at 0x00534b18 before the final one.
 // STUB: LEGORACERS2 0x0049ae10
-LegoWorld::LegoWorld(const CharBuffer128* p_path) : GameObject(0x100, NULL, NULL)
+LegoWorld::LegoWorld(const CharBuffer128* p_path) : GameObject(e_gameObjectClass1, NULL, NULL)
 {
 	m_path = *p_path;
 	m_recordCount = 0;
@@ -212,14 +212,14 @@ void __fastcall LoadWorldLayer(LegoWorld* p_world, void*, const CharBuffer24* p_
 // bits), then, layer by layer, runs the setup of every object on the layer
 // and moves the loading bar evenly from p_progressStart to p_progressEnd.
 // STUB: LEGORACERS2 0x0049b340
-void __fastcall InitializeWorldObjects(LegoWorld* p_world, void*, LegoFloat p_progressStart, LegoFloat p_progressEnd)
+void LegoWorld::InitializeWorldObjects(LegoFloat p_progressStart, LegoFloat p_progressEnd)
 {
 	LegoS32 index;
-	for (index = 0; index < (LegoS32) p_world->m_objectCount; index++) {
-		p_world->m_sortedList[index] = p_world->m_objectList[index];
+	for (index = 0; index < (LegoS32) m_objectCount; index++) {
+		m_sortedList[index] = m_objectList[index];
 	}
-	for (index = 0; index < (LegoS32) p_world->m_objectCount; index++) {
-		GameObject** slot = &p_world->m_sortedList[index];
+	for (index = 0; index < (LegoS32) m_objectCount; index++) {
+		GameObject** slot = &m_sortedList[index];
 		GameObject* object = *slot;
 		LegoS32 type = (LegoS32) object->m_type >> 8;
 		for (LegoS32 scan = index; scan > 0 && type < ((LegoS32) slot[-1]->m_type >> 8); scan--) {
@@ -230,18 +230,18 @@ void __fastcall InitializeWorldObjects(LegoWorld* p_world, void*, LegoFloat p_pr
 	}
 
 	LegoFloat step = p_progressEnd - p_progressStart;
-	LegoU32 count = p_world->m_objectCount;
+	LegoU32 count = m_objectCount;
 	if (count != 0) {
 		step = step / (LegoS32) count;
 	}
 	LegoFloat progress = p_progressStart;
 	void* loadingBar = g_gameController.m_unk0xd4;
-	LegoWorldLabel* layer = p_world->m_labels;
-	for (LegoS32 remaining = p_world->m_labelCount; remaining > 0; remaining--, layer++) {
+	LegoWorldLabel* layer = m_labels;
+	for (LegoS32 remaining = m_labelCount; remaining > 0; remaining--, layer++) {
 		LegoU32 mask[8];
-		GetWorldLayerMask(p_world, layer, mask);
-		GameObject** sorted = p_world->m_sortedList;
-		for (LegoS32 left = p_world->m_objectCount; left > 0; left--, sorted++) {
+		GetWorldLayerMask(this, layer, mask);
+		GameObject** sorted = m_sortedList;
+		for (LegoS32 left = m_objectCount; left > 0; left--, sorted++) {
 			GameObject* object = *sorted;
 			if (IsGameObjectFlagSelected(mask, NULL, object->m_flags >> 5)) {
 				DecompThiscallVoid(&object->m_vtable->m_initialize, object);

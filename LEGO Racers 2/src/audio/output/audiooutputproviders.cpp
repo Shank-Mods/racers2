@@ -8,8 +8,6 @@
 
 struct DirectSoundOutputProviderPrefix;
 void __fastcall ReleaseDirectSoundOutputInterfaces(DirectSoundOutputProviderPrefix* p_provider, void* p_edx);
-void __fastcall DestroyThreeDimensionalDirectSoundProvider(AudioBackendStateView* p_provider, void* p_edx);
-void __fastcall DestroyStereoDirectSoundProvider(AudioBackendStateView* p_provider, void* p_edx);
 
 // STUB: LEGORACERS2 0x004ef930
 ThreeDimensionalDirectSoundProvider::ThreeDimensionalDirectSoundProvider(HWND p_window)
@@ -34,7 +32,7 @@ AudioBackendStateView* __fastcall DeleteThreeDimensionalDirectSoundProvider(
 	LegoU32 p_flags
 )
 {
-	DestroyThreeDimensionalDirectSoundProvider(p_provider, NULL);
+	p_provider->DestroyThreeDimensionalDirectSoundProvider();
 	if ((p_flags & 1) != 0) {
 		FreeHeapMemory(p_provider);
 	}
@@ -42,9 +40,9 @@ AudioBackendStateView* __fastcall DeleteThreeDimensionalDirectSoundProvider(
 }
 
 // STUB: LEGORACERS2 0x004ef990
-void __fastcall DestroyThreeDimensionalDirectSoundProvider(AudioBackendStateView* p_provider, void*)
+void AudioBackendStateView::DestroyThreeDimensionalDirectSoundProvider()
 {
-	ThreeDimensionalDirectSoundProvider* provider = (ThreeDimensionalDirectSoundProvider*) p_provider;
+	ThreeDimensionalDirectSoundProvider* provider = (ThreeDimensionalDirectSoundProvider*) this;
 	provider->m_vtable = &g_threeDimensionalDirectSoundProviderDispatch;
 	provider->ReleaseDeviceInterfaces();
 	provider->m_vtable = &g_audioBackendBaseDispatch;
@@ -130,7 +128,7 @@ AudioBackendStateView* __fastcall DeleteStereoDirectSoundProvider(
 	LegoU32 p_flags
 )
 {
-	DestroyStereoDirectSoundProvider(p_provider, NULL);
+	p_provider->DestroyStereoDirectSoundProvider();
 	if ((p_flags & 1) != 0) {
 		FreeHeapMemory(p_provider);
 	}
@@ -138,11 +136,11 @@ AudioBackendStateView* __fastcall DeleteStereoDirectSoundProvider(
 }
 
 // STUB: LEGORACERS2 0x004f0530
-void __fastcall DestroyStereoDirectSoundProvider(AudioBackendStateView* p_provider, void*)
+void AudioBackendStateView::DestroyStereoDirectSoundProvider()
 {
-	p_provider->m_vtable = &g_stereoDirectSoundProviderDispatch;
-	ReleaseDirectSoundOutputInterfaces((DirectSoundOutputProviderPrefix*) p_provider, NULL);
-	p_provider->m_vtable = &g_audioBackendBaseDispatch;
+	m_vtable = &g_stereoDirectSoundProviderDispatch;
+	ReleaseDirectSoundOutputInterfaces((DirectSoundOutputProviderPrefix*) this, NULL);
+	m_vtable = &g_audioBackendBaseDispatch;
 }
 
 // STUB: LEGORACERS2 0x004f0550

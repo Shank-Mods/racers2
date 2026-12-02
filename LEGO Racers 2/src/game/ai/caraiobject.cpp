@@ -243,7 +243,7 @@ static GameObject* __fastcall ConstructCarAIObject(GameObjectFactoryEntry*, void
 }
 
 // STUB: LEGORACERS2 0x00455ca0
-CarAIObject::CarAIObject(GameObjectTemplate* p_template) : AIObject(0x900, p_template)
+CarAIObject::CarAIObject(GameObjectTemplate* p_template) : AIObject(e_gameObjectClass9, p_template)
 {
 	// Retail constructs the control word with 0x00427470.
 	RacerControlData* control = GetControl();
@@ -1602,6 +1602,10 @@ void CarAIObject::CheckDirection(LegoFloat p_elapsed)
 // Every 25 frames: may let go of the fire button for weapon kind 4, and
 // holds the power button after driving straight for a while (longer for a
 // careful driver) while the racer has enough power.
+// Seconds of straight driving per unit of steering trait. Retail reads it
+// from read-only data (0x00532084) in UpdatePower and UseWeaponKind4.
+extern const LegoFloat g_carAIStraightTimeUnit;
+
 // STUB: LEGORACERS2 0x00458be0
 void CarAIObject::UpdatePower()
 {
@@ -1613,11 +1617,11 @@ void CarAIObject::UpdatePower()
 	}
 
 	if (m_usingPower != 0) {
-		if (m_straightTime < 1.0f) {
+		if (m_straightTime < g_carAIStraightTimeUnit) {
 			m_usingPower = 0;
 		}
 	}
-	else if (1.0f * m_traitSteering + 1.0f * 0.5f < m_straightTime) {
+	else if (g_carAIStraightTimeUnit * m_traitSteering + g_carAIStraightTimeUnit * 0.5f < m_straightTime) {
 		racer = (LegoRacer*) ((LegoCar*) m_mobile)->m_racer;
 		if (m_traitSkill * 0.5f < racer->m_power) {
 			m_usingPower = 1;
@@ -1771,11 +1775,15 @@ void CarAIObject::FireWeapon(LegoBool32)
 void CarAIObject::UseWeaponKind4(LegoBool32 p_skilled)
 {
 	FireAtRacerAhead();
-	if (p_skilled && (Buttons() & e_buttonFire) == 0 && 1.0f * m_traitSteering + 1.0f * 0.75f < m_straightTime) {
+	if (p_skilled && (Buttons() & e_buttonFire) == 0 &&
+		g_carAIStraightTimeUnit * m_traitSteering + g_carAIStraightTimeUnit * 0.75f < m_straightTime) {
 		Buttons() |= e_buttonFire;
 		m_fireTime = 1.0f;
 	}
 }
+
+// GLOBAL: LEGORACERS2 0x00532084
+extern const LegoFloat g_carAIStraightTimeUnit = 1.0f;
 
 // Weapon kind 7: fire at once, or for a skilled driver only with a car or a
 // kind 4 object nearby.

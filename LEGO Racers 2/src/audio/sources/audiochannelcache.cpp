@@ -5,7 +5,6 @@
 
 #include <string.h>
 
-extern void __fastcall ReleaseAudioChannelRecordBuffer(AudioChannelRecord* p_channel, void* p_edx);
 
 static void __fastcall BuildAudioChannelFileName(
 	AudioService* p_service,
@@ -39,26 +38,26 @@ static AudioChannelRecord* __fastcall FindAvailableAudioChannel(AudioService* p_
 }
 
 // STUB: LEGORACERS2 0x004b08a0
-AudioChannelRecord* __fastcall FindOrCreateAudioChannel(AudioService* p_service, void*, const LegoChar* p_path)
+AudioChannelRecord* AudioService::FindOrCreateAudioChannel(const LegoChar* p_path)
 {
-	if (p_service->m_initializationFailed != 0) {
+	if (m_initializationFailed != 0) {
 		return NULL;
 	}
 
 	CharBuffer128 normalizedPath;
-	BuildAudioChannelFileName(p_service, NULL, &normalizedPath, p_path);
-	AudioChannelRecord* channel = FindAudioChannelByName(p_service, NULL, normalizedPath.m_data);
+	BuildAudioChannelFileName(this, NULL, &normalizedPath, p_path);
+	AudioChannelRecord* channel = FindAudioChannelByName(this, NULL, normalizedPath.m_data);
 	if (channel != NULL) {
 		return channel;
 	}
 
-	channel = FindAvailableAudioChannel(p_service, NULL);
+	channel = FindAvailableAudioChannel(this, NULL);
 	if (channel == NULL) {
 		return NULL;
 	}
 	// LoadAudioChannelFile copies the name into the record.
 	if (!LoadAudioChannelFile(channel, NULL, normalizedPath)) {
-		DestroyAudioChannelRecordResources(channel, NULL);
+		channel->DestroyAudioChannelRecordResources();
 		return NULL;
 	}
 
@@ -68,7 +67,7 @@ AudioChannelRecord* __fastcall FindOrCreateAudioChannel(AudioService* p_service,
 			->m_createSourceBuffer(g_audioBackend, NULL, channel->m_cachedBuffer, channel->m_unk0x88);
 	channel->m_unk0x94 = g_audioBackend->m_vtable
 							 ->m_getSourceSampleRate(g_audioBackend, NULL, channel->m_cachedBuffer, channel->m_unk0x88);
-	ReleaseAudioChannelRecordBuffer(channel, NULL);
+	channel->ReleaseAudioChannelRecordBuffer();
 	channel->m_referenceCount = 0;
 	channel->m_unk0x84 = TRUE;
 	return channel;

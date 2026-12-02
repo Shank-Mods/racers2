@@ -52,7 +52,7 @@ ContactCacheController::~ContactCacheController()
 }
 
 // STUB: LEGORACERS2 0x004e66c0
-ContactCacheController::ContactCacheController() : GameObject(0xe00, NULL, NULL)
+ContactCacheController::ContactCacheController() : GameObject(e_gameObjectClass14, NULL, NULL)
 {
 	m_count = 0;
 	m_vtable = &g_contactCacheDispatch.m_base;

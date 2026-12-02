@@ -87,46 +87,46 @@ void __fastcall ReleaseSecondaryVoiceResources(void*, void*, LegoS32);
 // PS2 GameManager::DestroyInGameManagers: the managers CreateInGameManagers
 // (0x00408bf0) made, the players' face textures and the session's NPCs.
 // STUB: LEGORACERS2 0x004091e0
-void __fastcall RefreshControllerSelection(GameController* p_controller, void*)
+void GameController::RefreshControllerSelection()
 {
-	DestroyControllerObject(&p_controller->m_collisionSfxManager);
-	DestroyControllerObject(&p_controller->m_bonusGameManager);
+	DestroyControllerObject(&m_collisionSfxManager);
+	DestroyControllerObject(&m_bonusGameManager);
 	ReleaseSecondaryControllerPreview(
 		g_gameController.m_unk0x90,
 		NULL,
 		(LegoU32) ((LegoU8*) g_gameControllerSession + 0x370)
 	);
-	ReleaseSecondaryVoiceResources(p_controller->m_npcTextManager, NULL, p_controller->m_unk0xe0);
-	DestroyControllerObject(&p_controller->m_brickPool);
-	DestroyControllerObject(&p_controller->m_weaponsManager);
-	DestroyControllerObject(&p_controller->m_effectsManager);
+	ReleaseSecondaryVoiceResources(m_npcTextManager, NULL, m_unk0xe0);
+	DestroyControllerObject(&m_brickPool);
+	DestroyControllerObject(&m_weaponsManager);
+	DestroyControllerObject(&m_effectsManager);
 }
 // Lays the race cameras out for the session's screen split (session +0x1c):
 // 0 one full-screen camera; 1 two cameras one above the other; 2 two cameras
 // side by side. In both split layouts the third camera covers the whole
 // screen. Other values leave the cameras alone.
 // STUB: LEGORACERS2 0x00409440
-void __fastcall UpdateControllerScene(GameController* p_controller, void*)
+void GameController::UpdateControllerScene()
 {
 	LegoS32 width = (LegoS32) g_displayConfiguration->m_width;
 	LegoS32 height = (LegoS32) g_displayConfiguration->m_height;
 	switch (GetGameControllerSession()->m_unk0x1c) {
 	case 0:
-		SetGameObjectViewport(p_controller->m_cameras[0], NULL, 0, 0, width, height);
+		SetGameObjectViewport(m_cameras[0], NULL, 0, 0, width, height);
 		return;
 	case 1:
-		SetGameObjectViewport(p_controller->m_cameras[0], NULL, 0, 0, width, height >> 1);
-		SetGameObjectViewport(p_controller->m_cameras[1], NULL, 0, height >> 1, width, height >> 1);
+		SetGameObjectViewport(m_cameras[0], NULL, 0, 0, width, height >> 1);
+		SetGameObjectViewport(m_cameras[1], NULL, 0, height >> 1, width, height >> 1);
 		break;
 	case 2:
-		SetGameObjectViewport(p_controller->m_cameras[0], NULL, 0, 0, width >> 1, height);
-		SetGameObjectViewport(p_controller->m_cameras[1], NULL, width >> 1, 0, width >> 1, height);
+		SetGameObjectViewport(m_cameras[0], NULL, 0, 0, width >> 1, height);
+		SetGameObjectViewport(m_cameras[1], NULL, width >> 1, 0, width >> 1, height);
 		break;
 	default:
 		return;
 	}
 	SetGameObjectViewport(
-		p_controller->m_cameras[2],
+		m_cameras[2],
 		NULL,
 		0,
 		0,
@@ -137,19 +137,19 @@ void __fastcall UpdateControllerScene(GameController* p_controller, void*)
 // PS2 GameManager::DestroyCameras: the three in-game cameras, last first; a
 // camera that is an audio listener is taken off the listener list.
 // STUB: LEGORACERS2 0x00409550
-void __fastcall ResetControllerSelectionWidgets(GameController* p_controller, void*)
+void GameController::ResetControllerSelectionWidgets()
 {
 	for (LegoS32 index = 2; index >= 0; index--) {
-		SecondaryRenderOwner* camera = (SecondaryRenderOwner*) p_controller->m_cameras[index];
+		SecondaryRenderOwner* camera = (SecondaryRenderOwner*) m_cameras[index];
 		if (camera == NULL) {
 			continue;
 		}
 		if (camera->m_unk0x34c != 0) {
 			AudioService* audio = GetAudioService(1);
-			audio->m_vtable->m_removeListener(audio, NULL, (LegoU32) p_controller->m_cameras[index]);
+			audio->m_vtable->m_removeListener(audio, NULL, (LegoU32) m_cameras[index]);
 			camera->m_unk0x34c = 0;
 		}
-		DestroyControllerObject(&p_controller->m_cameras[index]);
+		DestroyControllerObject(&m_cameras[index]);
 	}
 }
 // The in-game managers created at 0x00408bf0. Their constructors and tables are

@@ -10,17 +10,6 @@
 #include <math.h>
 #include <string.h>
 
-LegoBool32 __fastcall TestBoxAgainstSphereRecord(
-	const CollisionBoxRecord* p_box,
-	void*,
-	const CollisionSphereRecord* p_sphere,
-	LegoU32 p_side
-);
-LegoBool32 __fastcall AppendSphereSphereContact(
-	const CollisionSphereRecord* p_first,
-	void*,
-	const CollisionSphereRecord* p_second
-);
 LegoBool32 __fastcall TestCollisionGeometryAgainstSphere(
 	CollisionGeometryView* p_geometry,
 	void*,
@@ -49,28 +38,6 @@ void __fastcall TransformCollisionSphereRecord(
 	void*,
 	const CollisionModelTransform* p_transform
 );
-LegoBool32 __fastcall TestOrientedBoxAxes(
-	const CollisionBoxRecord* p_first,
-	void*,
-	const CollisionBoxRecord* p_second,
-	Vector3* p_centerDelta,
-	Vector3* p_axes,
-	LegoFloat* p_overlaps
-);
-LegoBool32 __fastcall SelectMinimumBoxAxis(
-	const CollisionBoxRecord* p_first,
-	void*,
-	const CollisionBoxRecord* p_second,
-	Vector3* p_centerDelta,
-	Vector3* p_axis,
-	LegoFloat* p_penetration,
-	LegoS32* p_axisIndex
-);
-LegoBool32 __fastcall TestBoxAgainstBoxRecord(
-	const CollisionBoxRecord* p_box,
-	void*,
-	const CollisionBoxRecord* p_other
-);
 LegoBool32 __fastcall IntersectRayWithCollisionTriangle(
 	const CollisionTriangleRecord* p_triangle,
 	void*,
@@ -78,7 +45,6 @@ LegoBool32 __fastcall IntersectRayWithCollisionTriangle(
 	const Vector3* p_direction,
 	CollisionContact* p_contact
 );
-void __fastcall BuildBoxBoundingSphere(const CollisionBoxRecord* p_box, void*, CollisionSphereRecord* p_sphere);
 
 // GLOBAL: LEGORACERS2 0x006ff034
 static Vector3* g_collisionQueryFirstPosition = NULL;
@@ -112,12 +78,6 @@ LegoBool32 __fastcall FinishMeshEdgeContact(
 	void*,
 	const CollisionBoxRecord* p_box,
 	CollisionContact* p_contact
-);
-LegoFloat __fastcall GetBoxRayDepth(
-	const CollisionBoxRecord* p_box,
-	void*,
-	const Vector3* p_point,
-	const Vector3* p_direction
 );
 
 // Appends a mesh contact to the pair query's list and marks (bit 0) whether
@@ -214,11 +174,7 @@ static LegoBool32 CopyMeshContacts(CollisionSphereContactSet* p_contacts, const 
 }
 
 // STUB: LEGORACERS2 0x004f96a0
-LegoBool32 __fastcall TestCollisionGeometryPair(
-	CollisionGeometryView* p_geometry,
-	void*,
-	const CollisionGeometryView* p_other
-)
+LegoBool32 CollisionGeometryView::TestCollisionGeometryPair(const CollisionGeometryView* p_other)
 {
 	LegoBool32 intersects = FALSE;
 	const CollisionModelTransform* transform = &g_collisionServiceState->m_firstTransform;
@@ -230,7 +186,7 @@ LegoBool32 __fastcall TestCollisionGeometryPair(
 			CollisionSphereRecord transformed;
 			memcpy(&transformed, record, sizeof(transformed));
 			TransformCollisionSphereRecord(&transformed, NULL, transform);
-			if (TestCollisionGeometryAgainstSphere(p_geometry, NULL, &transformed) != FALSE) {
+			if (TestCollisionGeometryAgainstSphere(this, NULL, &transformed) != FALSE) {
 				intersects = TRUE;
 			}
 		}
@@ -250,7 +206,7 @@ LegoBool32 __fastcall TestCollisionGeometryPair(
 			((Vector3*) &transformed.m_values[3])->FUN_004a4e00(&transform->m_rotation);
 			((Vector3*) &transformed.m_values[6])->FUN_004a4e00(&transform->m_rotation);
 			((Vector3*) &transformed.m_values[9])->FUN_004a4e00(&transform->m_rotation);
-			if (TestCollisionGeometryAgainstBox(p_geometry, NULL, &transformed) != FALSE) {
+			if (TestCollisionGeometryAgainstBox(this, NULL, &transformed) != FALSE) {
 				intersects = TRUE;
 			}
 		}
@@ -270,7 +226,7 @@ LegoBool32 __fastcall TestCollisionGeometryAgainstSphere(
 		const CollisionSphereRecord* record = (const CollisionSphereRecord*) p_geometry->m_sphereRecords;
 		const CollisionSphereRecord* end = record + p_geometry->m_sphereCount;
 		for (; record != end; ++record) {
-			if (AppendSphereSphereContact(record, NULL, p_sphere) != FALSE) {
+			if (record->AppendSphereSphereContact(p_sphere) != FALSE) {
 				intersects = TRUE;
 			}
 		}
@@ -279,7 +235,7 @@ LegoBool32 __fastcall TestCollisionGeometryAgainstSphere(
 		const CollisionBoxRecord* record = (const CollisionBoxRecord*) p_geometry->m_boxRecords;
 		const CollisionBoxRecord* end = record + p_geometry->m_boxCount;
 		for (; record != end; ++record) {
-			if (TestBoxAgainstSphereRecord(record, NULL, p_sphere, 0) != FALSE) {
+			if (record->TestBoxAgainstSphereRecord(p_sphere, 0) != FALSE) {
 				intersects = TRUE;
 			}
 		}
@@ -365,7 +321,7 @@ LegoBool32 __fastcall TestCollisionGeometryAgainstBox(
 		const CollisionSphereRecord* record = (const CollisionSphereRecord*) p_geometry->m_sphereRecords;
 		const CollisionSphereRecord* end = record + p_geometry->m_sphereCount;
 		for (; record != end; ++record) {
-			if (TestBoxAgainstSphereRecord(p_box, NULL, record, 1) != FALSE) {
+			if (p_box->TestBoxAgainstSphereRecord(record, 1) != FALSE) {
 				intersects = TRUE;
 			}
 		}
@@ -374,7 +330,7 @@ LegoBool32 __fastcall TestCollisionGeometryAgainstBox(
 		const CollisionBoxRecord* record = (const CollisionBoxRecord*) p_geometry->m_boxRecords;
 		const CollisionBoxRecord* end = record + p_geometry->m_boxCount;
 		for (; record != end; ++record) {
-			if (TestBoxAgainstBoxRecord(record, NULL, p_box) != FALSE) {
+			if (record->TestBoxAgainstBoxRecord(p_box) != FALSE) {
 				intersects = TRUE;
 			}
 		}
@@ -550,7 +506,7 @@ LegoBool32 __fastcall CollectTerrainBoxContacts(
 )
 {
 	CollisionSphereRecord bounds;
-	BuildBoxBoundingSphere(p_box, NULL, &bounds);
+	p_box->BuildBoxBoundingSphere(&bounds);
 	if (p_shape->FillTerrainSphereTriangles(&bounds) == FALSE) {
 		return FALSE;
 	}
@@ -706,7 +662,10 @@ LegoBool32 __fastcall TestCollisionTriangleArray(
 }
 
 // FUNCTION: LEGORACERS2 0x004fb550
-CollisionQueryBounds* CollisionQueryBounds::InitializeCollisionQueryBoundsFromEndpoints(const Vector3* p_first, const Vector3* p_second)
+CollisionQueryBounds* CollisionQueryBounds::InitializeCollisionQueryBoundsFromEndpoints(
+	const Vector3* p_first,
+	const Vector3* p_second
+)
 {
 	FillMemoryBlock(this, 0, sizeof(*this));
 	m_minX = p_first->m_x < p_second->m_x ? p_first->m_x : p_second->m_x;
@@ -766,14 +725,9 @@ static void __fastcall GetBoxSupportPoint(
 }
 
 // STUB: LEGORACERS2 0x005054d0
-void __fastcall GetOpposingBoxSupportPoint(
-	const CollisionBoxRecord* p_box,
-	void*,
-	const Vector3* p_direction,
-	Vector3* p_point
-)
+void CollisionBoxRecord::GetOpposingBoxSupportPoint(const Vector3* p_direction, Vector3* p_point) const
 {
-	const LegoFloat* values = p_box->m_values;
+	const LegoFloat* values = m_values;
 	const LegoFloat projection[3] = {
 		p_direction->m_x * values[3] + p_direction->m_y * values[4] + p_direction->m_z * values[5],
 		p_direction->m_x * values[6] + p_direction->m_y * values[7] + p_direction->m_z * values[8],
@@ -798,14 +752,9 @@ void __fastcall GetOpposingBoxSupportPoint(
 }
 
 // STUB: LEGORACERS2 0x00505630
-LegoBool32 __fastcall TestBoxAgainstSphereRecord(
-	const CollisionBoxRecord* p_box,
-	void*,
-	const CollisionSphereRecord* p_sphere,
-	LegoU32 p_side
-)
+LegoBool32 CollisionBoxRecord::TestBoxAgainstSphereRecord(const CollisionSphereRecord* p_sphere, LegoU32 p_side) const
 {
-	const LegoFloat* values = p_box->m_values;
+	const LegoFloat* values = m_values;
 	LegoFloat projections[3];
 	LegoFloat separations[3];
 	LegoU32 outsideMask = 0;
@@ -915,16 +864,14 @@ LegoBool32 __fastcall TestBoxAgainstSphereRecord(
 }
 
 // STUB: LEGORACERS2 0x00505ae0
-LegoBool32 __fastcall TestOrientedBoxAxes(
-	const CollisionBoxRecord* p_first,
-	void*,
+LegoBool32 CollisionBoxRecord::TestOrientedBoxAxes(
 	const CollisionBoxRecord* p_second,
 	Vector3* p_centerDelta,
 	Vector3* p_axes,
 	LegoFloat* p_overlaps
-)
+) const
 {
-	const LegoFloat* a = p_first->m_values;
+	const LegoFloat* a = m_values;
 	const LegoFloat* b = p_second->m_values;
 	Vector3 firstAxes[3];
 	Vector3 secondAxes[3];
@@ -992,22 +939,20 @@ LegoBool32 __fastcall TestOrientedBoxAxes(
 }
 
 // STUB: LEGORACERS2 0x00506580
-LegoBool32 __fastcall SelectMinimumBoxAxis(
-	const CollisionBoxRecord* p_first,
-	void*,
+LegoBool32 CollisionBoxRecord::SelectMinimumBoxAxis(
 	const CollisionBoxRecord* p_second,
 	Vector3* p_centerDelta,
 	Vector3* p_axis,
 	LegoFloat* p_penetration,
 	LegoS32* p_axisIndex
-)
+) const
 {
 	Vector3 axes[15];
 	LegoFloat overlaps[15];
 	LegoFloat minimum = 1000000.0f;
 	LegoS32 index = 0;
 	LegoS32 i;
-	if (TestOrientedBoxAxes(p_first, NULL, p_second, p_centerDelta, axes, overlaps) == FALSE) {
+	if (TestOrientedBoxAxes(p_second, p_centerDelta, axes, overlaps) == FALSE) {
 		return FALSE;
 	}
 	for (i = 0; i < 15; ++i) {
@@ -1042,7 +987,7 @@ LegoBool32 __fastcall SelectMinimumBoxAxis(
 }
 
 // STUB: LEGORACERS2 0x005066f0
-LegoBool32 __fastcall TestBoxAgainstBoxRecord(const CollisionBoxRecord* p_box, void*, const CollisionBoxRecord* p_other)
+LegoBool32 CollisionBoxRecord::TestBoxAgainstBoxRecord(const CollisionBoxRecord* p_other) const
 {
 	CollisionPairQueryState* state = g_collisionServiceState;
 	CollisionContact* contact;
@@ -1052,23 +997,23 @@ LegoBool32 __fastcall TestBoxAgainstBoxRecord(const CollisionBoxRecord* p_box, v
 	Vector3 secondPoint;
 	LegoFloat penetration;
 	LegoS32 axisIndex;
-	if (SelectMinimumBoxAxis(p_box, NULL, p_other, &centerDelta, &normal, &penetration, &axisIndex) == FALSE) {
+	if (this->SelectMinimumBoxAxis(p_other, &centerDelta, &normal, &penetration, &axisIndex) == FALSE) {
 		return FALSE;
 	}
 	contact = &state->m_records[state->m_currentLinkCount];
 	if (axisIndex < 3) {
-		GetOpposingBoxSupportPoint(p_other, NULL, &normal, &contact->m_point);
+		p_other->GetOpposingBoxSupportPoint(&normal, &contact->m_point);
 		contact->m_point.m_x -= penetration * normal.m_x;
 		contact->m_point.m_y -= penetration * normal.m_y;
 		contact->m_point.m_z -= penetration * normal.m_z;
 	}
 	else if (axisIndex < 6) {
-		GetBoxSupportPoint(p_box, NULL, &normal, &contact->m_point);
+		GetBoxSupportPoint(this, NULL, &normal, &contact->m_point);
 	}
 	else {
 		const LegoS32 firstAxisIndex = (axisIndex - 6) / 3;
 		const LegoS32 secondAxisIndex = (axisIndex - 6) % 3;
-		const LegoFloat* a = p_box->m_values;
+		const LegoFloat* a = m_values;
 		const LegoFloat* b = p_other->m_values;
 		Vector3 axisA = {a[3 + firstAxisIndex * 3], a[4 + firstAxisIndex * 3], a[5 + firstAxisIndex * 3]};
 		Vector3 axisB = {b[3 + secondAxisIndex * 3], b[4 + secondAxisIndex * 3], b[5 + secondAxisIndex * 3]};
@@ -1080,8 +1025,8 @@ LegoBool32 __fastcall TestBoxAgainstBoxRecord(const CollisionBoxRecord* p_box, v
 		LegoFloat denominator;
 		LegoFloat firstDistance;
 		LegoFloat secondDistance;
-		GetBoxSupportPoint(p_box, NULL, &normal, &firstPoint);
-		GetOpposingBoxSupportPoint(p_other, NULL, &normal, &secondPoint);
+		GetBoxSupportPoint(this, NULL, &normal, &firstPoint);
+		p_other->GetOpposingBoxSupportPoint(&normal, &secondPoint);
 		{
 			const LegoFloat offsetA = (firstPoint.m_x - a[0]) * axisA.m_x + (firstPoint.m_y - a[1]) * axisA.m_y +
 									  (firstPoint.m_z - a[2]) * axisA.m_z;
@@ -1132,9 +1077,9 @@ LegoBool32 __fastcall TestBoxAgainstBoxRecord(const CollisionBoxRecord* p_box, v
 }
 
 // STUB: LEGORACERS2 0x005069e0
-void __fastcall BuildBoxBoundingSphere(const CollisionBoxRecord* p_box, void*, CollisionSphereRecord* p_sphere)
+void CollisionBoxRecord::BuildBoxBoundingSphere(CollisionSphereRecord* p_sphere) const
 {
-	const LegoFloat* values = p_box->m_values;
+	const LegoFloat* values = m_values;
 	p_sphere->m_center.m_x = values[0];
 	p_sphere->m_center.m_y = values[1];
 	p_sphere->m_center.m_z = values[2];
@@ -1144,14 +1089,9 @@ void __fastcall BuildBoxBoundingSphere(const CollisionBoxRecord* p_box, void*, C
 // How far along p_direction from p_point the box's nearest face facing it
 // lies (0 when behind the point or when no face faces it).
 // STUB: LEGORACERS2 0x00506cf0
-LegoFloat __fastcall GetBoxRayDepth(
-	const CollisionBoxRecord* p_box,
-	void*,
-	const Vector3* p_point,
-	const Vector3* p_direction
-)
+LegoFloat CollisionBoxRecord::GetBoxRayDepth(const Vector3* p_point, const Vector3* p_direction) const
 {
-	const LegoFloat* values = p_box->m_values;
+	const LegoFloat* values = m_values;
 	LegoFloat nearest = 10000000.0f;
 	LegoBool32 found = FALSE;
 	for (LegoS32 axis = 0; axis < 3; axis++) {
@@ -1228,7 +1168,7 @@ LegoBool32 __fastcall FinishMeshEdgeContact(
 	normal->m_y *= -1.0f;
 	normal->m_z *= -1.0f;
 	p_contact->m_separationAxis = *normal;
-	p_contact->m_penetration = GetBoxRayDepth(p_box, NULL, &p_contact->m_point, normal);
+	p_contact->m_penetration = p_box->GetBoxRayDepth(&p_contact->m_point, normal);
 	return TRUE;
 }
 
@@ -1338,11 +1278,7 @@ LegoBool32 CollisionPairQueryState::TryRecordCollisionPair(CollisionProxy* p_fir
 		g_collisionQuerySecondPosition = &p_second->m_position;
 		g_collisionQueryFirstProxy = p_first;
 		g_collisionQuerySecondProxy = p_second;
-		intersects = TestCollisionGeometryPair(
-			(CollisionGeometryView*) ((LegoU8*) firstModel + sizeof(LegoU32)),
-			NULL,
-			(const CollisionGeometryView*) ((const LegoU8*) secondModel + sizeof(LegoU32))
-		);
+		intersects = ((CollisionGeometryView*) ((LegoU8*) firstModel + sizeof(LegoU32)))->TestCollisionGeometryPair((const CollisionGeometryView*) ((const LegoU8*) secondModel + sizeof(LegoU32)));
 		g_collisionQueryFirstProxy = NULL;
 		g_collisionQuerySecondProxy = NULL;
 	}
@@ -1400,17 +1336,13 @@ LegoBool32 __fastcall TryAppendBoxContact(
 }
 
 // STUB: LEGORACERS2 0x00509600
-LegoBool32 __fastcall AppendSphereSphereContact(
-	const CollisionSphereRecord* p_first,
-	void*,
-	const CollisionSphereRecord* p_second
-)
+LegoBool32 CollisionSphereRecord::AppendSphereSphereContact(const CollisionSphereRecord* p_second) const
 {
-	const LegoFloat deltaX = p_first->m_center.m_x - p_second->m_center.m_x;
-	const LegoFloat deltaY = p_first->m_center.m_y - p_second->m_center.m_y;
-	const LegoFloat deltaZ = p_first->m_center.m_z - p_second->m_center.m_z;
+	const LegoFloat deltaX = m_center.m_x - p_second->m_center.m_x;
+	const LegoFloat deltaY = m_center.m_y - p_second->m_center.m_y;
+	const LegoFloat deltaZ = m_center.m_z - p_second->m_center.m_z;
 	const LegoFloat distanceSquared = deltaX * deltaX + deltaY * deltaY + deltaZ * deltaZ;
-	const LegoFloat radius = p_second->m_radius + p_first->m_radius;
+	const LegoFloat radius = p_second->m_radius + m_radius;
 	if (radius * radius < distanceSquared || distanceSquared < 0.000001f) {
 		return FALSE;
 	}
@@ -1424,9 +1356,9 @@ LegoBool32 __fastcall AppendSphereSphereContact(
 	contact->m_normal.m_z = inverseDistance * deltaZ;
 	contact->m_separationAxis = contact->m_normal;
 	contact->m_penetration = radius - (LegoFloat) sqrt(distanceSquared);
-	contact->m_point.m_x = p_first->m_center.m_x - p_first->m_radius * contact->m_normal.m_x;
-	contact->m_point.m_y = p_first->m_center.m_y - p_first->m_radius * contact->m_normal.m_y;
-	contact->m_point.m_z = p_first->m_center.m_z - p_first->m_radius * contact->m_normal.m_z;
+	contact->m_point.m_x = m_center.m_x - m_radius * contact->m_normal.m_x;
+	contact->m_point.m_y = m_center.m_y - m_radius * contact->m_normal.m_y;
+	contact->m_point.m_z = m_center.m_z - m_radius * contact->m_normal.m_z;
 	if (state->m_currentLinkCount < 0xff) {
 		++state->m_currentLinkCount;
 	}
@@ -1476,21 +1408,16 @@ LegoBool32 __fastcall IntersectRayWithCollisionSphere(
 // How far the sphere reaches along p_direction from p_point: the nearer
 // of the two crossings of the line (each at least 0), 0 when it misses.
 // STUB: LEGORACERS2 0x00509920
-LegoFloat __fastcall GetSphereRayDepth(
-	const CollisionSphereRecord* p_sphere,
-	void*,
-	const Vector3* p_point,
-	const Vector3* p_direction
-)
+LegoFloat CollisionSphereRecord::GetSphereRayDepth(const Vector3* p_point, const Vector3* p_direction) const
 {
-	LegoFloat x = p_sphere->m_center.m_x - p_point->m_x;
-	LegoFloat y = p_sphere->m_center.m_y - p_point->m_y;
-	LegoFloat z = p_sphere->m_center.m_z - p_point->m_z;
+	LegoFloat x = m_center.m_x - p_point->m_x;
+	LegoFloat y = m_center.m_y - p_point->m_y;
+	LegoFloat z = m_center.m_z - p_point->m_z;
 	LegoFloat a = p_direction->m_x * p_direction->m_x + p_direction->m_y * p_direction->m_y +
 				  p_direction->m_z * p_direction->m_z;
 	LegoFloat b = z * p_direction->m_z + x * p_direction->m_x + y * p_direction->m_y;
 	b += b;
-	LegoFloat discriminant = b * b - (z * z + x * x + y * y - p_sphere->m_radiusSquared) * a * 4.0f;
+	LegoFloat discriminant = b * b - (z * z + x * x + y * y - m_radiusSquared) * a * 4.0f;
 	if (discriminant < 0.0f) {
 		return 0.0f;
 	}

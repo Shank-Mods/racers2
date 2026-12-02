@@ -11,14 +11,8 @@
 #include "physics/collision/collisionservice.h"
 #include "physics/dynamics/physicallifecycle.h"
 
+
 GameObject* __cdecl FindGameObjectByName(const LegoChar* p_name, LegoU32 p_unused, const LegoU32* p_typeMask);
-void __fastcall SetLifecycleParent(
-	GameLifecycleComponent* p_lifecycle,
-	void*,
-	GameLifecycleComponent* p_parent,
-	LegoU32 p_flag
-);
-void __fastcall ClearLifecycleParent(GameLifecycleComponent* p_lifecycle, void*, LegoU32 p_flag);
 
 struct GameObjectChildMesh {
 	undefined m_unk0x00[0x08];
@@ -264,6 +258,11 @@ static void RefreshChildGeometry(GameObjectChildBuffer* p_child)
 	}
 }
 
+// FUNCTION: LEGORACERS2 0x00401410
+GameObjectType::GameObjectType(GameObjectClass p_class) : m_word(p_class << 8)
+{
+}
+
 // FUNCTION: LEGORACERS2 0x004534e0
 GameObject* __fastcall GameObjectBaseDestroy(GameObject* p_object, void*, LegoU32 p_flags)
 {
@@ -275,8 +274,8 @@ GameObject* __fastcall GameObjectBaseDestroy(GameObject* p_object, void*, LegoU3
 }
 
 // STUB: LEGORACERS2 0x004a2e20
-GameObject::GameObject(LegoU32 p_type, GameObjectTemplate* p_template, void* p_lifecycle)
-	: m_vtable(&g_gameObjectBaseDispatch), m_type(p_type), m_flags(0), m_unk0x0c(0), m_first(), m_second(),
+GameObject::GameObject(GameObjectType p_type, GameObjectTemplate* p_template, void* p_lifecycle)
+	: m_vtable(&g_gameObjectBaseDispatch), m_type(p_type.m_word), m_flags(0), m_unk0x0c(0), m_first(), m_second(),
 	  m_parent(NULL), m_template(NULL), m_unk0x48(NULL), m_unk0x4c(0xff), m_unk0x4d(0), m_unk0x4e(0),
 	  m_unk0x50(2147483648.0f), m_lifecycle0x54((GameLifecycleComponent*) p_lifecycle)
 {
@@ -378,7 +377,7 @@ void GameObject::SetParent(GameObject* p_parent, LegoU32 p_flag)
 	GameLifecycleComponent* lifecycle = m_lifecycle0x54;
 	if (lifecycle != NULL && lifecycle->m_vtable->m_isActive(lifecycle, NULL, 0) != FALSE) {
 		if (p_parent->m_lifecycle0x54 != NULL) {
-			SetLifecycleParent(lifecycle, NULL, p_parent->m_lifecycle0x54, p_flag);
+			lifecycle->SetLifecycleParent(p_parent->m_lifecycle0x54, p_flag);
 		}
 	}
 	m_parent = p_parent;
@@ -394,7 +393,7 @@ void GameObject::ClearParent(LegoU32 p_flag)
 	if (lifecycle != NULL && lifecycle->m_vtable->m_isActive(lifecycle, NULL, 0) != FALSE) {
 		GameLifecycleComponent* parentLifecycle = m_parent->m_lifecycle0x54;
 		if (parentLifecycle != NULL) {
-			ClearLifecycleParent(lifecycle, NULL, p_flag);
+			lifecycle->ClearLifecycleParent(p_flag);
 		}
 	}
 	m_parent = NULL;
@@ -484,24 +483,19 @@ void __fastcall ToggleGameObjectFlag(LegoU32* p_mask, void*, LegoU32 p_bitIndex)
 }
 
 // STUB: LEGORACERS2 0x004a6bb0
-void __fastcall SetLifecycleParent(
-	GameLifecycleComponent* p_lifecycle,
-	void*,
-	GameLifecycleComponent* p_parent,
-	LegoU32 p_flag
-)
+void GameLifecycleComponent::SetLifecycleParent(GameLifecycleComponent* p_parent, LegoU32 p_flag)
 {
-	PhysicalLifecycleState* lifecycle = (PhysicalLifecycleState*) p_lifecycle;
+	PhysicalLifecycleState* lifecycle = (PhysicalLifecycleState*) this;
 	if (p_flag != 0) {
 		lifecycle->m_parent = (PhysicalLifecycleState*) p_parent;
 		return;
 	}
 
-	const LifecycleTransformDispatch* lifecycleDispatch = (const LifecycleTransformDispatch*) p_lifecycle->m_vtable;
-	const Vector3* position = lifecycleDispatch->m_position((PhysicalLifecycleState*) p_lifecycle, NULL);
+	const LifecycleTransformDispatch* lifecycleDispatch = (const LifecycleTransformDispatch*) m_vtable;
+	const Vector3* position = lifecycleDispatch->m_position((PhysicalLifecycleState*) this, NULL);
 	lifecycle->m_parentOffset = *position;
 
-	const Quaternion* orientation = lifecycleDispatch->m_orientation((PhysicalLifecycleState*) p_lifecycle, NULL);
+	const Quaternion* orientation = lifecycleDispatch->m_orientation((PhysicalLifecycleState*) this, NULL);
 	lifecycle->m_parentOrientation = *orientation;
 
 	const LifecycleTransformDispatch* parentDispatch = (const LifecycleTransformDispatch*) p_parent->m_vtable;

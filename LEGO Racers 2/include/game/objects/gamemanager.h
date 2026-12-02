@@ -32,6 +32,8 @@ struct GameLifecycleDispatchView {
 extern LegoU32 g_gameObjectInitializationValue;
 
 struct GameLifecycleComponent {
+	void ClearLifecycleParent(LegoU32 p_flag);
+	void SetLifecycleParent(GameLifecycleComponent* p_parent, LegoU32 p_flag);
 	const GameLifecycleDispatchView* m_vtable;
 	GameObject* m_owner;              // 0x04
 	CollisionProxy* m_collisionProxy; // 0x08
@@ -74,9 +76,47 @@ DECOMP_STATIC_ASSERT(offsetof(GameObjectDispatchView, m_isActive) == 0x14);
 DECOMP_STATIC_ASSERT(offsetof(GameObjectDispatchView, m_update) == 0x18);
 extern const GameObjectDispatchView g_gameObjectBaseDispatch;
 
+// The class of a game object, stored in bits 8..15 of GameObject::m_type.
+// LegoWorld keeps its object list sorted by it (lower classes first). The
+// names only record the value; the users seen are listed beside each one.
+enum GameObjectClass {
+	e_gameObjectClass1 = 1,   // LegoWorld
+	e_gameObjectClass2 = 2,   // SkyBox
+	e_gameObjectClass3 = 3,   // secondary render owner; skipped by the main draw loop
+	e_gameObjectClass7 = 7,   // WeaponsManager
+	e_gameObjectClass8 = 8,   // AI and kill-sphere supervisors, character heads, boulders, power-up bricks
+	e_gameObjectClass9 = 9,   // most managers and scene objects
+	e_gameObjectClass10 = 10, // car brick manager, reverb objects, bonus pickups
+	e_gameObjectClass11 = 11, // car bricks, weapons, disk sensors
+	e_gameObjectClass12 = 12, // corkscrew drill
+	e_gameObjectClass13 = 13, // reverb manager, scene spinners
+	e_gameObjectClass14 = 14  // contact cache controller
+};
+
+// The type word passed to GameObject's constructor by value. Retail builds it
+// in the argument slot by implicit conversion from the class
+// (`push ecx; mov ecx, esp; push 9; call 0x00401410`); an explicit
+// `e_gameObjectClass9` would build a temporary and copy it instead.
+class GameObjectType {
+public:
+	GameObjectType(GameObjectClass p_class);
+
+	// Transitional: wraps an already-shifted word (0x900). Only for callers in
+	// files other branches are still editing (frontend/foyer, frontend/dialogue,
+	// scene/scripts, game/world/checkpoints.cpp, killspheresupervisor.cpp,
+	// splineobject.cpp, scene/terrain/terrainobject.cpp, AIQuad in
+	// aisupervisor.cpp). Convert them to GameObjectClass and remove this
+	// constructor when they land.
+	GameObjectType(LegoU32 p_word) : m_word(p_word) {}
+
+	LegoU32 m_word; // 0x00
+};
+
+DECOMP_SIZE_ASSERT(GameObjectType, 0x04);
+
 // Only the object fields used by the recovered registry loops are typed.
 struct GameObject {
-	GameObject(LegoU32 p_type, GameObjectTemplate* p_template, void* p_lifecycle);
+	GameObject(GameObjectType p_type, GameObjectTemplate* p_template, void* p_lifecycle);
 	~GameObject();
 	void RefreshCollisionState();
 	void Initialize();

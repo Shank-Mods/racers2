@@ -22,7 +22,6 @@ static void __fastcall RegisterSelectionGridEntry(SelectionGrid*, void*, LegoU32
 void __cdecl MeasureSelectionGridModel(ModelResource*, SelectionGridEntry*);
 
 static void __fastcall ReleaseSelectionGridCamera(SelectionGrid*, void*);
-void __fastcall SetSelectionGridTextVisible(GlobalOverlayRecord*, void*, LegoU32);
 // GLOBAL: LEGORACERS2 0x005447f8
 static const SecondarySelectionSpriteDefinition g_selectionGridSpriteDefinitions[3] = {
 	{"icon_background",
@@ -244,8 +243,8 @@ void __fastcall FinalizeSecondarySelectionGrid(void* p_object, void*)
 	grid->m_labels[1]->m_record->SetPosition(position, -1);
 	grid->m_labels[0]->m_record->SetList(6);
 	grid->m_labels[1]->m_record->SetList(6);
-	SetSelectionGridTextVisible(grid->m_labels[0]->m_record, NULL, 0);
-	SetSelectionGridTextVisible(grid->m_labels[1]->m_record, NULL, 0);
+	(grid->m_labels[0]->m_record)->SetSelectionGridTextVisible(0);
+	(grid->m_labels[1]->m_record)->SetSelectionGridTextVisible(0);
 }
 
 // STUB: LEGORACERS2 0x00460f10
@@ -254,7 +253,7 @@ void __fastcall HideSecondarySelectionGrid(void* p_object, void*)
 	SelectionGrid* grid = (SelectionGrid*) p_object;
 	HideSecondarySpriteSet(&grid->m_spriteSet, NULL);
 	for (LegoS32 label = 0; label < 2; ++label) {
-		SetSelectionGridTextVisible(grid->m_labels[label]->m_record, NULL, 0);
+		(grid->m_labels[label]->m_record)->SetSelectionGridTextVisible(0);
 	}
 	for (LegoS32 sprite = 0; sprite < 32; ++sprite) {
 		grid->m_sprites[sprite]->SetVisible(0);
@@ -433,12 +432,12 @@ void __cdecl MeasureSelectionGridModel(ModelResource* p_model, SelectionGridEntr
 	p_entry->m_offset.m_z = (minimum.m_z + maximum.m_z) * -0.5f;
 }
 // FUNCTION: LEGORACERS2 0x004b3950
-void __fastcall SetSelectionGridTextVisible(GlobalOverlayRecord* p_record, void*, LegoU32 p_visible)
+void GlobalOverlayRecord::SetSelectionGridTextVisible(LegoU32 p_visible)
 {
 	if (p_visible == 1) {
-		p_record->m_flags |= 2;
+		m_flags |= 2;
 	}
 	else {
-		p_record->m_flags &= ~2;
+		m_flags &= ~2;
 	}
 }

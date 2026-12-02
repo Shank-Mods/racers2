@@ -1385,7 +1385,7 @@ static void InitializeExplosionPool(ExplosionPool* p_pool, void* p_elements, Leg
 	}
 }
 
-GameObject* __fastcall ConstructExplosionBoulderObject(GameObject*, void*, LegoU32, GameObjectTemplate*);
+GameObject* __fastcall ConstructExplosionBoulderObject(GameObject*, void*, GameObjectType, GameObjectTemplate*);
 
 // First call: allocates the seven pools and sets every element up, loads the
 // explosion textures, and creates the 32 boulder model objects with their
@@ -1542,7 +1542,7 @@ void EffectExplosions::Initialize()
 		sprintf(boulderTemplate.m_base.m_first.m_data, "Explosion Boulder %d", index);
 		GameObject* object = (GameObject*) AllocateHeapMemory(0x188);
 		if (object != NULL) {
-			object = ConstructExplosionBoulderObject(object, NULL, 0x800, &boulderTemplate.m_base);
+			object = ConstructExplosionBoulderObject(object, NULL, e_gameObjectClass8, &boulderTemplate.m_base);
 		}
 		boulder->m_object = object;
 		DecompThiscallVoid(&object->m_vtable->m_initialize, object);
@@ -1598,7 +1598,7 @@ ExplosionElement::ExplosionElement()
 GameObject* __fastcall ConstructExplosionBoulderObject(
 	GameObject* p_object,
 	void*,
-	LegoU32 p_type,
+	GameObjectType p_type,
 	GameObjectTemplate* p_template
 )
 {

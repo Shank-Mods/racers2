@@ -11,11 +11,6 @@ RendererAuxiliaryResourceRecord* __fastcall FindAuxiliaryResourceByPath(
 	void* p_edx,
 	const LegoChar* p_path
 );
-LegoBool32 __fastcall ClearAuxiliaryResourceCallback(
-	RendererAuxiliaryResourceRecord* p_record,
-	void* p_edx,
-	RendererAuxiliaryResourceCallback p_callback
-);
 void __fastcall RegisterResourceCallback(
 	DisplayRenderer* p_renderer,
 	void* p_edx,

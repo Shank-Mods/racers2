@@ -35,6 +35,19 @@ struct SecondaryCarCollisionStore {
 	void* m_payloads[512];
 };
 struct SecondaryCarResourcePool : GameObject {
+	LegoFloat GetSecondaryBrickOffset(LegoS32 p_index);
+	LegoS32 GetSecondaryBrickOrientation(LegoS32 p_index);
+	LegoFloat GetSecondaryBrickScale(LegoS32 p_index);
+	void AlignSecondaryBrickModel(SecondaryBrickResource* p_entry, LegoS32 p_variant);
+	void LoadSecondaryBrickModels(LegoU32 p_loadVariants);
+	void LoadSecondaryBuilderWorldMasks(
+		LegoS32 p_world,
+		const CharBuffer128* p_generic,
+		const CharBuffer128* p_worldPath,
+		const CharBuffer128* p_extra
+	);
+	LegoU32 GetSecondaryBrickWorldMask(LegoS32 p_index);
+	LegoU32 IsSecondaryBrickLoaded(LegoS32 p_index);
 	LegoFloat m_unk0x58;
 	LegoFloat m_unk0x5c;
 	CharBuffer128 m_paths[3];
@@ -82,17 +95,4 @@ extern CharBuffer128 g_secondaryGenericBrickPath;
 GameObject* ConstructSecondaryCarResources(SecondaryCarResourceTemplate* p_template);
 extern CharBuffer128 g_secondaryWorldBrickPaths[5];
 const LegoChar* __fastcall GetSecondaryBrickPath(SecondaryCarResourcePool*, void*, LegoS32, LegoS32*);
-LegoU32 __fastcall GetSecondaryBrickWorldMask(SecondaryCarResourcePool*, void*, LegoS32);
-void __fastcall LoadSecondaryBuilderWorldMasks(
-	SecondaryCarResourcePool*,
-	void*,
-	LegoS32,
-	const CharBuffer128*,
-	const CharBuffer128*,
-	const CharBuffer128*
-);
-LegoU32 __fastcall IsSecondaryBrickLoaded(SecondaryCarResourcePool*, void*, LegoS32);
-LegoFloat __fastcall GetSecondaryBrickScale(SecondaryCarResourcePool*, void*, LegoS32);
-LegoS32 __fastcall GetSecondaryBrickOrientation(SecondaryCarResourcePool*, void*, LegoS32);
-LegoFloat __fastcall GetSecondaryBrickOffset(SecondaryCarResourcePool*, void*, LegoS32);
 #endif

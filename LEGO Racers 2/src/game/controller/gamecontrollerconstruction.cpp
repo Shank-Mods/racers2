@@ -39,7 +39,7 @@ static void DestroyGameControllerAtExit()
 }
 
 // STUB: LEGORACERS2 0x00406fa0
-GameController::GameController(GameObjectTemplate* p_template) : GameObject(0x900, p_template, NULL)
+GameController::GameController(GameObjectTemplate* p_template) : GameObject(e_gameObjectClass9, p_template, NULL)
 {
 	m_state = 0;
 	m_stateStarted = 0;

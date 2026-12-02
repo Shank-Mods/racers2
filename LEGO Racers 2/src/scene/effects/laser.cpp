@@ -62,6 +62,7 @@ DECOMP_SIZE_ASSERT(LaserQuad, 0x70);
 
 // One length of the tube: the eight quads between two rings of eight points.
 struct LaserSegment {
+	void SetLaserSegmentAlpha(LegoU8 p_alpha);
 	LaserQuad m_quads[8];  // 0x000
 	LegoU8 m_alpha;        // 0x380
 	undefined m_unk0x381[3];
@@ -150,13 +151,25 @@ static LegoS32 RoundLaserValue(LegoFloat p_value)
 }
 
 static void __cdecl MakeLaserPerpendicular(Vector3* p_result, const Vector3* p_axis);
-void __fastcall SetLaserSegmentQuads(LaserSegment* p_segment, void*, const Vector3* p_ring, const Vector3* p_nextRing, const LegoU8* p_color);
-void __fastcall BuildLaserRing(Vector3* p_ring, void*, const Vector3* p_center, const Vector3* p_axis, LegoFloat p_radius);
+void __fastcall SetLaserSegmentQuads(
+	LaserSegment* p_segment,
+	void*,
+	const Vector3* p_ring,
+	const Vector3* p_nextRing,
+	const LegoU8* p_color
+);
+void __fastcall BuildLaserRing(
+	Vector3* p_ring,
+	void*,
+	const Vector3* p_center,
+	const Vector3* p_axis,
+	LegoFloat p_radius
+);
 
 // STUB: LEGORACERS2 0x00478110
 Laser* __fastcall ConstructLaser(Laser* p_object, void*, LaserTemplate* p_template)
 {
-	new (p_object) GameObject(0x900, &p_template->m_base, NULL);
+	new (p_object) GameObject(e_gameObjectClass9, &p_template->m_base, NULL);
 	p_object->m_start = p_template->m_start;
 	p_object->m_end = p_template->m_end;
 	p_object->m_waveType = p_template->m_waveType;
@@ -300,7 +313,6 @@ void __fastcall RemoveLaser(GameObject* p_object, void*)
 	FreeHeapMemory(laser->m_segments);
 }
 
-void __fastcall SetLaserSegmentAlpha(LaserSegment* p_segment, void*, LegoU8 p_alpha);
 void __fastcall DrawLaserSegment(LaserSegment* p_segment, void*);
 
 // Slot +0x18. Without a pulse the waveform is the alpha of every segment
@@ -322,7 +334,7 @@ LegoU32 __fastcall UpdateLaser(GameObject* p_object, void*, LegoFloat p_elapsed)
 		}
 		LaserSegment* segment = laser->m_segments;
 		for (LegoS32 index = 0; index < laser->m_segmentCount; index++) {
-			SetLaserSegmentAlpha(segment, NULL, (LegoU8) value);
+			segment->SetLaserSegmentAlpha((LegoU8) value);
 			segment++;
 		}
 		return 1;
@@ -340,7 +352,7 @@ LegoU32 __fastcall UpdateLaser(GameObject* p_object, void*, LegoFloat p_elapsed)
 		if (value < 0) {
 			value = laser->m_segmentCount - 1;
 		}
-		SetLaserSegmentAlpha(&laser->m_segments[value], NULL, (LegoU8) alpha);
+		(&laser->m_segments[value])->SetLaserSegmentAlpha((LegoU8) alpha);
 		alpha -= laser->m_trailFade;
 		if (alpha < 15) {
 			alpha = 15;
@@ -362,9 +374,9 @@ static void __fastcall DrawLaser(GameObject* p_object, void*)
 }
 
 // FUNCTION: LEGORACERS2 0x004787b0
-void __fastcall SetLaserSegmentAlpha(LaserSegment* p_segment, void*, LegoU8 p_alpha)
+void LaserSegment::SetLaserSegmentAlpha(LegoU8 p_alpha)
 {
-	LaserQuad* quad = p_segment->m_quads;
+	LaserQuad* quad = m_quads;
 	for (LegoS32 remaining = 8; remaining > 0; remaining--) {
 		quad->m_corners[0].m_color[3] = p_alpha;
 		quad->m_corners[1].m_color[3] = p_alpha;
@@ -372,7 +384,7 @@ void __fastcall SetLaserSegmentAlpha(LaserSegment* p_segment, void*, LegoU8 p_al
 		quad->m_corners[3].m_color[3] = p_alpha;
 		quad++;
 	}
-	p_segment->m_alpha = p_alpha;
+	m_alpha = p_alpha;
 }
 
 // Queues the segment's eight quads as sorted draws of kind 3, each sorted by
@@ -436,7 +448,13 @@ void __fastcall SetLaserSegmentQuads(
 
 // Eight points p_radius from p_center round p_axis, an eighth of a turn apart.
 // STUB: LEGORACERS2 0x004789b0
-void __fastcall BuildLaserRing(Vector3* p_ring, void*, const Vector3* p_center, const Vector3* p_axis, LegoFloat p_radius)
+void __fastcall BuildLaserRing(
+	Vector3* p_ring,
+	void*,
+	const Vector3* p_center,
+	const Vector3* p_axis,
+	LegoFloat p_radius
+)
 {
 	LegoFloat step = g_laserTwoPi * 0.125f;
 	Vector3 side;
@@ -488,7 +506,12 @@ static void __cdecl MakeLaserPerpendicular(Vector3* p_result, const Vector3* p_a
 }
 
 // Retail 0x00478b60 (factory slot +0x04; inside the inventory entry at 0x00478a70).
-static GameObject* __fastcall ConstructLaserFromFactory(GameObjectFactoryEntry*, void*, LegoU32, GameObjectTemplate* p_template)
+static GameObject* __fastcall ConstructLaserFromFactory(
+	GameObjectFactoryEntry*,
+	void*,
+	LegoU32,
+	GameObjectTemplate* p_template
+)
 {
 	void* storage = AllocateHeapMemory(sizeof(Laser));
 	if (storage == NULL) {

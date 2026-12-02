@@ -16,6 +16,10 @@ struct GameObjectModelBindingDispatch {
 DECOMP_SIZE_ASSERT(GameObjectModelBindingDispatch, 8);
 
 struct GameObjectModelBinding {
+	void UpdateGameObjectModelBindingVisibility();
+	void RefreshCharacterVisualModelFlags();
+	void UpdateCharacterVisualBindingTransform(const LegoS32* p_values);
+	void ReleaseCharacterVisualModelBinding(LegoU32 p_option, LegoU32 p_texture, LegoU32 p_generation);
 	void InitializeGameObjectModelBinding();
 	void ConstructTerrainModelBinding(GameObject*, const LegoChar*, const LegoFloat*, const LegoFloat*, LegoU32);
 	void ResetDispatch();
@@ -56,7 +60,6 @@ extern const GameObjectModelBindingDispatch g_gameObjectModelBindingDispatch;
 void __fastcall ReleaseGameObjectModelBindingResources(GameObjectModelBinding*, void*);
 void __fastcall DestroyGameObjectModelBindingForOwner(GameObject*, void*);
 void __fastcall UpdateGameObjectModelBinding(GameObjectModelBinding*, void*);
-void __fastcall UpdateGameObjectModelBindingVisibility(GameObjectModelBinding*, void*);
 GameObjectModelBinding* __fastcall DestroyGameObjectModelBinding(GameObjectModelBinding*, void*, LegoU32 p_flags);
 void __fastcall ConstructGameObjectModelBinding(
 	GameObject* p_owner,

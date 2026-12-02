@@ -19,16 +19,12 @@ RendererAuxiliaryResourceRecord* __fastcall FindAuxiliaryResourceByPath(
 	return NULL;
 }
 
-LegoBool32 __fastcall ClearAuxiliaryResourceCallback(
-	RendererAuxiliaryResourceRecord* p_record,
-	void*,
-	RendererAuxiliaryResourceCallback p_callback
-)
+LegoBool32 RendererAuxiliaryResourceRecord::ClearAuxiliaryResourceCallback(RendererAuxiliaryResourceCallback p_callback)
 {
-	if (p_record->m_path[0] == '\0' || p_record->m_callback != p_callback) {
+	if (m_path[0] == '\0' || m_callback != p_callback) {
 		return FALSE;
 	}
-	p_record->m_callback = NULL;
+	m_callback = NULL;
 	return TRUE;
 }
 
@@ -65,7 +61,7 @@ void DisplayRenderer::UnregisterResourceCallback(RendererAuxiliaryResourceCallba
 	RendererResourceLookupEntry* entry = &m_resourceLookup[index];
 	RendererAuxiliaryResourceRecord* record = FindAuxiliaryResourceByPath(this, NULL, entry->m_path);
 	if (record != NULL) {
-		ClearAuxiliaryResourceCallback(record, NULL, p_callback);
+		record->ClearAuxiliaryResourceCallback(p_callback);
 	}
 
 	LegoS32 newCount = --m_resourceLookupCount;

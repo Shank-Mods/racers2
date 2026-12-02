@@ -10,6 +10,7 @@ typedef ApplicationCharacterQueue NetworkTextInputQueue;
 DECOMP_SIZE_ASSERT(NetworkTextInputQueue, 0x8c);
 
 struct NetworkChatState {
+	void UpdateNetworkChat();
 	LegoU16 m_input[24];
 	LegoS32 m_inputLength;
 	LegoU16 m_history[10][26];
@@ -117,6 +118,10 @@ DECOMP_SIZE_ASSERT(NetworkPayloadTracker, 0x280);
 // 3 local game. m_sessionState is the host's state, m_discoveryState the
 // client's (numbers in docs/wip/network.md).
 struct NetworkAppLayer : GameObject {
+	void UpdateNetworkClient(LegoFloat p_elapsed);
+	void UpdateNetworkHost(LegoFloat p_elapsed);
+	LegoU32 CanEndNetworkRace();
+	void MarkNetworkRacerFinished(LegoU32 p_networkId);
 	NetworkAppLayer(GameObjectTemplate* p_template);
 	LegoU32 m_state; // 0x58
 	LegoU32 m_menuState;

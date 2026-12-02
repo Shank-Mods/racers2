@@ -71,26 +71,6 @@ LegoBool32 __fastcall CollectCompoundBoxTriangles(
 	const Vector3* p_maximum
 );
 void __cdecl AddLeafTriangles(const LegoU16* p_leaf, CollisionTriangleCandidates* p_candidates);
-LegoBool32 __fastcall CollectCompoundAreaTriangles(
-	CollisionCompoundTriangles* p_tree,
-	void*,
-	LegoFloat p_minimumA,
-	LegoFloat p_minimumB,
-	LegoFloat p_maximumA,
-	LegoFloat p_maximumB,
-	LegoFloat p_startA,
-	LegoFloat p_startB
-);
-LegoBool32 __fastcall CollectCompoundVolumeTriangles(
-	CollisionCompoundTriangles* p_tree,
-	void*,
-	LegoFloat p_minimumX,
-	LegoFloat p_minimumY,
-	LegoFloat p_minimumZ,
-	LegoFloat p_maximumX,
-	LegoFloat p_maximumY,
-	LegoFloat p_maximumZ
-);
 LegoU32 __fastcall GetCompoundVolumeSides(
 	CollisionCompoundTriangles* p_tree,
 	void*,
@@ -358,16 +338,7 @@ LegoBool32 __fastcall CollectCompoundBoxTriangles(
 		QueryCompoundLine(p_tree, p_tree->m_center.m_y, p_minimum->m_y, p_maximum->m_y, FALSE);
 		return TRUE;
 	case 3:
-		return CollectCompoundAreaTriangles(
-				   p_tree,
-				   NULL,
-				   p_minimum->m_y,
-				   p_minimum->m_z,
-				   p_maximum->m_y,
-				   p_maximum->m_z,
-				   p_tree->m_center.m_y,
-				   p_tree->m_center.m_z
-			   ) != FALSE;
+		return p_tree->CollectCompoundAreaTriangles(p_minimum->m_y, p_minimum->m_z, p_maximum->m_y, p_maximum->m_z, p_tree->m_center.m_y, p_tree->m_center.m_z) != FALSE;
 	case 4:
 		if (words[0] == 0) {
 			candidates.AddRange(words + 2, words[1]);
@@ -376,38 +347,11 @@ LegoBool32 __fastcall CollectCompoundBoxTriangles(
 		QueryCompoundLine(p_tree, p_tree->m_center.m_x, p_minimum->m_x, p_maximum->m_x, TRUE);
 		return TRUE;
 	case 5:
-		return CollectCompoundAreaTriangles(
-				   p_tree,
-				   NULL,
-				   p_minimum->m_x,
-				   p_minimum->m_z,
-				   p_maximum->m_x,
-				   p_maximum->m_z,
-				   p_tree->m_center.m_x,
-				   p_tree->m_center.m_z
-			   ) != FALSE;
+		return p_tree->CollectCompoundAreaTriangles(p_minimum->m_x, p_minimum->m_z, p_maximum->m_x, p_maximum->m_z, p_tree->m_center.m_x, p_tree->m_center.m_z) != FALSE;
 	case 6:
-		return CollectCompoundAreaTriangles(
-				   p_tree,
-				   NULL,
-				   p_minimum->m_x,
-				   p_minimum->m_y,
-				   p_maximum->m_x,
-				   p_maximum->m_y,
-				   p_tree->m_center.m_x,
-				   p_tree->m_center.m_y
-			   ) != FALSE;
+		return p_tree->CollectCompoundAreaTriangles(p_minimum->m_x, p_minimum->m_y, p_maximum->m_x, p_maximum->m_y, p_tree->m_center.m_x, p_tree->m_center.m_y) != FALSE;
 	case 7:
-		return CollectCompoundVolumeTriangles(
-				   p_tree,
-				   NULL,
-				   p_minimum->m_x,
-				   p_minimum->m_y,
-				   p_minimum->m_z,
-				   p_maximum->m_x,
-				   p_maximum->m_y,
-				   p_maximum->m_z
-			   ) != FALSE;
+		return p_tree->CollectCompoundVolumeTriangles(p_minimum->m_x, p_minimum->m_y, p_minimum->m_z, p_maximum->m_x, p_maximum->m_y, p_maximum->m_z) != FALSE;
 	}
 	return FALSE;
 }
@@ -523,9 +467,7 @@ void __cdecl AddLeafTriangles(const LegoU16* p_leaf, CollisionTriangleCandidates
 // Each node has up to four children, bit 0 the low A side and bit 1 the low
 // B side clear. Always true.
 // STUB: LEGORACERS2 0x0050a470
-LegoBool32 __fastcall CollectCompoundAreaTriangles(
-	CollisionCompoundTriangles* p_tree,
-	void*,
+LegoBool32 CollisionCompoundTriangles::CollectCompoundAreaTriangles(
 	LegoFloat p_minimumA,
 	LegoFloat p_minimumB,
 	LegoFloat p_maximumA,
@@ -535,15 +477,15 @@ LegoBool32 __fastcall CollectCompoundAreaTriangles(
 )
 {
 	CollisionTriangleCandidates& candidates = g_collisionTriangleCandidates;
-	if (p_tree->m_indices[0] == 0) {
-		candidates.AddRange(p_tree->m_indices + 2, p_tree->m_indices[1]);
+	if (m_indices[0] == 0) {
+		candidates.AddRange(m_indices + 2, m_indices[1]);
 		return TRUE;
 	}
 	CollisionTreeQueue& queue = g_collisionAreaQueue;
 	queue.Reset(p_startA, p_startB, 0.0f);
 	while (queue.m_readCount != queue.m_writeCount) {
 		const CollisionTreeQueueEntry* entry = queue.m_read;
-		const LegoU16* words = p_tree->m_indices + entry->m_wordIndex;
+		const LegoU16* words = m_indices + entry->m_wordIndex;
 		LegoU32 children = words[0];
 		if (children == 0) {
 			candidates.AddRange(words + 2, words[1]);
@@ -577,8 +519,8 @@ LegoBool32 __fastcall CollectCompoundAreaTriangles(
 					}
 					if ((selected & bit) != 0) {
 						CollisionTreeQueueEntry* output = queue.m_write;
-						output->m_center.m_x = inverse * p_tree->m_projectionCorners[child][0] + entry->m_center.m_x;
-						output->m_center.m_y = inverse * p_tree->m_projectionCorners[child][1] + entry->m_center.m_y;
+						output->m_center.m_x = inverse * m_projectionCorners[child][0] + entry->m_center.m_x;
+						output->m_center.m_y = inverse * m_projectionCorners[child][1] + entry->m_center.m_y;
 						output->m_scale = scale;
 						output->m_wordIndex = (LegoU16) (*offset + entry->m_wordIndex);
 						queue.AdvanceWrite();
@@ -661,9 +603,7 @@ void CollisionTreeQueue::AdvanceWrite()
 // Walks a tree split on all three axes from its centre, keeping the
 // children the box reaches. Always true.
 // STUB: LEGORACERS2 0x0050a8b0
-LegoBool32 __fastcall CollectCompoundVolumeTriangles(
-	CollisionCompoundTriangles* p_tree,
-	void*,
+LegoBool32 CollisionCompoundTriangles::CollectCompoundVolumeTriangles(
 	LegoFloat p_minimumX,
 	LegoFloat p_minimumY,
 	LegoFloat p_minimumZ,
@@ -673,15 +613,15 @@ LegoBool32 __fastcall CollectCompoundVolumeTriangles(
 )
 {
 	CollisionTriangleCandidates& candidates = g_collisionTriangleCandidates;
-	if (p_tree->m_indices[0] == 0) {
-		candidates.AddRange(p_tree->m_indices + 2, p_tree->m_indices[1]);
+	if (m_indices[0] == 0) {
+		candidates.AddRange(m_indices + 2, m_indices[1]);
 		return TRUE;
 	}
 	CollisionTreeQueue& queue = g_collisionVolumeQueue;
-	queue.Reset(p_tree->m_center.m_x, p_tree->m_center.m_y, p_tree->m_center.m_z);
+	queue.Reset(m_center.m_x, m_center.m_y, m_center.m_z);
 	while (queue.m_readCount != queue.m_writeCount) {
 		const CollisionTreeQueueEntry* entry = queue.m_read;
-		const LegoU16* words = p_tree->m_indices + entry->m_wordIndex;
+		const LegoU16* words = m_indices + entry->m_wordIndex;
 		if (words[0] == 0) {
 			candidates.AddRange(words + 2, words[1]);
 		}
@@ -690,7 +630,7 @@ LegoBool32 __fastcall CollectCompoundVolumeTriangles(
 				return TRUE;
 			}
 			LegoU32 sides = GetCompoundVolumeSides(
-				p_tree,
+				this,
 				NULL,
 				&entry->m_center,
 				p_minimumX,
@@ -713,9 +653,9 @@ LegoBool32 __fastcall CollectCompoundVolumeTriangles(
 					}
 					if ((selected & bit) != 0) {
 						CollisionTreeQueueEntry* output = queue.m_write;
-						output->m_center.m_x = inverse * p_tree->m_cornerOffsets[child].m_x + entry->m_center.m_x;
-						output->m_center.m_y = inverse * p_tree->m_cornerOffsets[child].m_y + entry->m_center.m_y;
-						output->m_center.m_z = inverse * p_tree->m_cornerOffsets[child].m_z + entry->m_center.m_z;
+						output->m_center.m_x = inverse * m_cornerOffsets[child].m_x + entry->m_center.m_x;
+						output->m_center.m_y = inverse * m_cornerOffsets[child].m_y + entry->m_center.m_y;
+						output->m_center.m_z = inverse * m_cornerOffsets[child].m_z + entry->m_center.m_z;
 						output->m_scale = scale;
 						output->m_wordIndex = (LegoU16) (entry->m_wordIndex + *offset);
 						queue.AdvanceWrite();
@@ -1091,7 +1031,7 @@ LegoBool32 __fastcall AddTriangleSphereContact(
 	contact->m_normal = ((const CollisionVertex*) corner)->m_normal;
 	contact->m_normal.Scale(-1.0f);
 	contact->m_separationAxis = contact->m_normal;
-	contact->m_penetration = GetSphereRayDepth(p_sphere, NULL, &contact->m_point, &contact->m_separationAxis);
+	contact->m_penetration = p_sphere->GetSphereRayDepth(&contact->m_point, &contact->m_separationAxis);
 	return TRUE;
 }
 
@@ -1278,7 +1218,7 @@ LegoBool32 __cdecl AddTriangleEdgeContact(
 	contact->m_normal.m_y = scale * contact->m_normal.m_y;
 	contact->m_normal.m_z = scale * contact->m_normal.m_z;
 	contact->m_separationAxis = contact->m_normal;
-	contact->m_penetration = GetSphereRayDepth(p_sphere, NULL, &contact->m_point, &contact->m_normal);
+	contact->m_penetration = p_sphere->GetSphereRayDepth(&contact->m_point, &contact->m_normal);
 	return TRUE;
 }
 
@@ -1361,13 +1301,6 @@ static LegoBool32 __fastcall TestBoxTriangleCrossAxis(
 	const Vector3* p_offset,
 	const Vector3* p_other
 );
-LegoBool32 __fastcall InterpolateCollisionVertex(
-	CollisionVertex* p_output,
-	void*,
-	const CollisionVertex* p_first,
-	const CollisionVertex* p_second,
-	LegoFloat p_fraction
-);
 
 // The triangle vertex furthest against p_direction (the smallest dot
 // product; the first of equals).
@@ -1434,7 +1367,7 @@ LegoBool32 __fastcall AddTriangleBoxContact(
 		p_contacts->m_faceCount++;
 		p_contacts->m_faces[slot] = p_triangle;
 		CollisionContact* contact = &p_contacts->m_faceContacts[slot];
-		GetOpposingBoxSupportPoint(p_box, NULL, &normal, &contact->m_point);
+		p_box->GetOpposingBoxSupportPoint(&normal, &contact->m_point);
 		contact->m_penetration = depth;
 		contact->m_normal = normal;
 		contact->m_separationAxis = normal;
@@ -1472,7 +1405,7 @@ LegoBool32 __fastcall AddTriangleBoxContact(
 		contact->m_normal = normal;
 		contact->m_unk0x4a = GetTriangleContactFlags(contact->m_unk0x4a, p_triangle);
 		contact->m_separationAxis = contact->m_normal;
-		contact->m_penetration = GetBoxRayDepth(p_box, NULL, &contact->m_point, &contact->m_normal);
+		contact->m_penetration = p_box->GetBoxRayDepth(&contact->m_point, &contact->m_normal);
 		return TRUE;
 	}
 
@@ -1514,7 +1447,7 @@ LegoBool32 __fastcall AddTriangleBoxContact(
 	// lies where the plane through it, spanned by the normal and the box
 	// axis, cuts the triangle edge.
 	Vector3 support;
-	GetOpposingBoxSupportPoint(p_box, NULL, &normal, &support);
+	p_box->GetOpposingBoxSupportPoint(&normal, &support);
 	const Vector3* axis = (const Vector3*) &p_box->m_values[3 + boxAxis * 3];
 	LegoFloat crossZ = normal.m_x * axis->m_y - normal.m_y * axis->m_x;
 	LegoFloat crossX = normal.m_y * axis->m_z - normal.m_z * axis->m_y;
@@ -1535,7 +1468,7 @@ LegoBool32 __fastcall AddTriangleBoxContact(
 	point.m_normal.m_x = 0.0f;
 	point.m_normal.m_y = 0.0f;
 	point.m_normal.m_z = 0.0f;
-	InterpolateCollisionVertex(&point, NULL, (const CollisionVertex*) end, (const CollisionVertex*) start, fraction);
+	point.InterpolateCollisionVertex((const CollisionVertex*) end, (const CollisionVertex*) start, fraction);
 	contact->m_point = point.m_position;
 	return TRUE;
 }
@@ -1543,21 +1476,19 @@ LegoBool32 __fastcall AddTriangleBoxContact(
 // p_output = p_first * (1 - p_fraction) + p_second * p_fraction, position
 // and normal.
 // STUB: LEGORACERS2 0x0050c9b0
-LegoBool32 __fastcall InterpolateCollisionVertex(
-	CollisionVertex* p_output,
-	void*,
+LegoBool32 CollisionVertex::InterpolateCollisionVertex(
 	const CollisionVertex* p_first,
 	const CollisionVertex* p_second,
 	LegoFloat p_fraction
 )
 {
 	LegoFloat remaining = 1.0f - p_fraction;
-	p_output->m_position.m_x = remaining * p_first->m_position.m_x + p_fraction * p_second->m_position.m_x;
-	p_output->m_position.m_y = remaining * p_first->m_position.m_y + p_fraction * p_second->m_position.m_y;
-	p_output->m_position.m_z = remaining * p_first->m_position.m_z + p_fraction * p_second->m_position.m_z;
-	p_output->m_normal.m_x = p_fraction * p_second->m_normal.m_x + remaining * p_first->m_normal.m_x;
-	p_output->m_normal.m_y = remaining * p_first->m_normal.m_y + p_fraction * p_second->m_normal.m_y;
-	p_output->m_normal.m_z = remaining * p_first->m_normal.m_z + p_fraction * p_second->m_normal.m_z;
+	m_position.m_x = remaining * p_first->m_position.m_x + p_fraction * p_second->m_position.m_x;
+	m_position.m_y = remaining * p_first->m_position.m_y + p_fraction * p_second->m_position.m_y;
+	m_position.m_z = remaining * p_first->m_position.m_z + p_fraction * p_second->m_position.m_z;
+	m_normal.m_x = p_fraction * p_second->m_normal.m_x + remaining * p_first->m_normal.m_x;
+	m_normal.m_y = remaining * p_first->m_normal.m_y + p_fraction * p_second->m_normal.m_y;
+	m_normal.m_z = remaining * p_first->m_normal.m_z + p_fraction * p_second->m_normal.m_z;
 	return TRUE;
 }
 
@@ -1705,7 +1636,12 @@ static void SetBoxTriangleSpan(CollisionBoxTriangleAxis* p_axis, LegoFloat p_bas
 
 // The span of three projections (p_base and the two others offset from it),
 // as retail orders the comparisons.
-static void SetBoxTriangleRange(CollisionBoxTriangleAxis* p_axis, LegoFloat p_base, LegoFloat p_first, LegoFloat p_second)
+static void SetBoxTriangleRange(
+	CollisionBoxTriangleAxis* p_axis,
+	LegoFloat p_base,
+	LegoFloat p_first,
+	LegoFloat p_second
+)
 {
 	LegoFloat low = p_base <= p_first ? p_base : p_first;
 	p_axis->m_min = low <= p_second ? low : p_second;

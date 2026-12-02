@@ -27,23 +27,23 @@ LegoU32 __fastcall ApplyPhysicalLifecycleDampingAndGravity(PhysicalLifecycleStat
 }
 
 // STUB: LEGORACERS2 0x004a6710
-void __fastcall ApplyPhysicalLifecycleSleepFlag(PhysicalLifecycleState* p_state, void*)
+void PhysicalLifecycleState::ApplyPhysicalLifecycleSleepFlag()
 {
 	// Retail tests the x87 carry bit alone: unordered values also pass.
-	if ((p_state->m_base.m_stateFlags & 2) != 0 &&
-		!(p_state->m_linearVelocity.m_x * p_state->m_linearVelocity.m_x +
-			  p_state->m_linearVelocity.m_y * p_state->m_linearVelocity.m_y +
-			  p_state->m_linearVelocity.m_z * p_state->m_linearVelocity.m_z >=
+	if ((m_base.m_stateFlags & 2) != 0 &&
+		!(m_linearVelocity.m_x * m_linearVelocity.m_x +
+			  m_linearVelocity.m_y * m_linearVelocity.m_y +
+			  m_linearVelocity.m_z * m_linearVelocity.m_z >=
 		  0.01f) &&
-		!(p_state->m_worldAngularVelocity.m_x * p_state->m_worldAngularVelocity.m_x +
-			  p_state->m_worldAngularVelocity.m_y * p_state->m_worldAngularVelocity.m_y +
-			  p_state->m_worldAngularVelocity.m_z * p_state->m_worldAngularVelocity.m_z >=
+		!(m_worldAngularVelocity.m_x * m_worldAngularVelocity.m_x +
+			  m_worldAngularVelocity.m_y * m_worldAngularVelocity.m_y +
+			  m_worldAngularVelocity.m_z * m_worldAngularVelocity.m_z >=
 		  0.5f)) {
-		if ((p_state->m_base.m_owner->m_flags & 2) != 2) {
-			p_state->m_base.m_owner->m_flags |= 2;
+		if ((m_base.m_owner->m_flags & 2) != 2) {
+			m_base.m_owner->m_flags |= 2;
 		}
 	}
-	p_state->m_base.m_stateFlags &= ~2u;
+	m_base.m_stateFlags &= ~2u;
 }
 
 // STUB: LEGORACERS2 0x004a67b0
@@ -52,7 +52,7 @@ LegoU32 __fastcall IntegratePhysicalLifecycleMotion(PhysicalLifecycleState* p_st
 	if (p_state->m_parent != NULL) {
 		return 0;
 	}
-	ApplyPhysicalLifecycleSleepFlag(p_state, NULL);
+	p_state->ApplyPhysicalLifecycleSleepFlag();
 	if ((p_state->m_base.m_owner->m_flags & 0x12) != 0 || (p_state->m_base.m_stateFlags & 1) != 0) {
 		return 0;
 	}

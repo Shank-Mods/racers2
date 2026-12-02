@@ -12,7 +12,7 @@ void __fastcall ReleaseControllerPauseMenuTextures(void*, void*, LegoU32);
 void MenuManager::LoadResources(LegoU32 p_mode)
 {
 	LoadControllerPauseMenuTextures(g_gameController.m_unk0x90, NULL, p_mode);
-	CreateMenuManagerWidgets(this, NULL, p_mode);
+	this->CreateMenuManagerWidgets(p_mode);
 	SecondaryManager* secondary = (SecondaryManager*) g_gameController.m_secondaryManager;
 	((MenuPanelSet*) secondary->m_unk0x84)->Begin((p_mode != 0) + 1);
 
@@ -41,24 +41,24 @@ void MenuManager::ReleaseResources(LegoU32 p_mode)
 	}
 	SecondaryManager* secondary = (SecondaryManager*) g_gameController.m_secondaryManager;
 	((MenuPanelSet*) secondary->m_unk0x84)->End();
-	DestroyMenuManagerWidgets(this, NULL, p_mode);
+	this->DestroyMenuManagerWidgets(p_mode);
 	ReleaseControllerPauseMenuTextures(g_gameController.m_unk0x90, NULL, p_mode);
 }
 
 // STUB: LEGORACERS2 0x0041c710
-void __fastcall CreateMenuManagerWidgets(MenuManager* p_manager, void*, LegoU32 p_mode)
+void MenuManager::CreateMenuManagerWidgets(LegoU32 p_mode)
 {
-	p_manager->CreateCommonMenuWidgets();
+	CreateCommonMenuWidgets();
 	if (p_mode == 0) {
-		CreateFrontendMenuWidgets(p_manager, NULL);
+		this->CreateFrontendMenuWidgets();
 	}
 }
 
 // STUB: LEGORACERS2 0x0041c730
-void __fastcall DestroyMenuManagerWidgets(MenuManager* p_manager, void*, LegoU32 p_mode)
+void MenuManager::DestroyMenuManagerWidgets(LegoU32 p_mode)
 {
 	if (p_mode == 0) {
-		DestroyFrontendMenuWidgets(p_manager, NULL);
+		this->DestroyFrontendMenuWidgets();
 	}
-	p_manager->DestroyCommonMenuWidgets();
+	DestroyCommonMenuWidgets();
 }

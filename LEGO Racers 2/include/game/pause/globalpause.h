@@ -22,6 +22,7 @@ struct PauseObserver {
 // Working name from the CRT initializer's "Global Pause Mode" template.
 class GlobalPauseController : public GameObject {
 public:
+	void RequestSecondaryPauseLeave(LegoU32 p_resumeInput);
 	GlobalPauseController(GameObjectTemplate* p_template);
 	void EnterPause();
 	void LeavePause();

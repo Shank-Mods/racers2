@@ -61,7 +61,12 @@ struct CarWheelColor {
 
 static LegoU32 __fastcall GetCarWheelSize(GameObject*, void*);
 void __fastcall InitializeCarWheel(GameObject* p_object, void*);
-static void __fastcall ApplyCarWheelChildTransform(GameObject* p_object, void*, LegoU32 p_position, LegoU32 p_orientation);
+static void __fastcall ApplyCarWheelChildTransform(
+	GameObject* p_object,
+	void*,
+	LegoU32 p_position,
+	LegoU32 p_orientation
+);
 static LegoU32 __fastcall TakeCarWheelContact(PhysicalLifecycleState* p_state, void*, CollisionContact* p_contact);
 static LegoU32 __fastcall MarkCarWheelContact(PhysicalLifecycleState* p_state, void*, CollisionContact* p_contact);
 static void __fastcall ForwardCarWheelEvent(GameObject* p_object, void*, LegoU32 p_name, LegoU32 p_value);
@@ -427,7 +432,12 @@ void __fastcall InitializeCarWheel(GameObject* p_object, void*)
 // Places the wheel on the car's drawn body: its suspension offset (plus the
 // two drawing offsets) in the body node's frame, tilted with the racer.
 // Retail 0x0044bde0 (slot +0x04; inside the inventory entry at 0x0044bdc0).
-static void __fastcall ApplyCarWheelChildTransform(GameObject* p_object, void*, LegoU32 p_position, LegoU32 p_orientation)
+static void __fastcall ApplyCarWheelChildTransform(
+	GameObject* p_object,
+	void*,
+	LegoU32 p_position,
+	LegoU32 p_orientation
+)
 {
 	CarWheel* wheel = (CarWheel*) p_object;
 	if (wheel->m_parent == NULL) {
@@ -644,17 +654,17 @@ void CarWheelSkid::UpdateSkidMark(
 	output[0] = (LegoU8) ((input[0] * (LegoU32) alpha) >> 8);
 	EffectSkidmarks* marks = ((EffectsManager*) g_gameController.m_effectsManager)->m_skidmarks;
 	if (m_skidMark == -1) {
-		m_skidMark = StartSkidmark(marks, NULL, m_width, &position, p_normal, &color);
+		m_skidMark = marks->StartSkidmark(m_width, &position, p_normal, &color);
 		return;
 	}
-	ContinueSkidmark(marks, NULL, m_skidMark, &position, p_normal, &color);
+	marks->ContinueSkidmark(m_skidMark, &position, p_normal, &color);
 }
 
 // STUB: LEGORACERS2 0x0044c4b0
 void CarWheelSkid::EndSkidMark()
 {
 	if (m_skidMark != -1) {
-		EndSkidmark(((EffectsManager*) g_gameController.m_effectsManager)->m_skidmarks, NULL, &m_skidMark);
+		(((EffectsManager*) g_gameController.m_effectsManager)->m_skidmarks)->EndSkidmark(&m_skidMark);
 	}
 }
 
@@ -662,7 +672,7 @@ void CarWheelSkid::EndSkidMark()
 void CarWheelSkid::EndIceCrack()
 {
 	if (m_iceCrack != -1) {
-		EndSkidmark(((EffectsManager*) g_gameController.m_effectsManager)->m_iceCracks, NULL, &m_iceCrack);
+		(((EffectsManager*) g_gameController.m_effectsManager)->m_iceCracks)->EndSkidmark(&m_iceCrack);
 	}
 }
 
@@ -695,10 +705,10 @@ void CarWheelSkid::UpdateIceCrack(const Vector3* p_position, const Vector3* p_no
 	LegoFloat width = m_crackWidth - (random - 0.5f) * m_crackWidth * 0.4f;
 	EffectSkidmarks* cracks = ((EffectsManager*) g_gameController.m_effectsManager)->m_iceCracks;
 	if (m_iceCrack == -1) {
-		m_iceCrack = StartSkidmark(cracks, NULL, width, p_position, p_normal, (const LegoU32*) color);
+		m_iceCrack = cracks->StartSkidmark(width, p_position, p_normal, (const LegoU32*) color);
 		return;
 	}
-	ContinueSkidmark(cracks, NULL, m_iceCrack, p_position, p_normal, (const LegoU32*) color);
+	cracks->ContinueSkidmark(m_iceCrack, p_position, p_normal, (const LegoU32*) color);
 }
 
 // Lifecycle slot +0x10: a rear wheel throws up the racer's surface dust at
@@ -740,7 +750,7 @@ static void __fastcall EmitCarWheelContactDust(PhysicalLifecycleState* p_state, 
 		NULL,
 		NULL,
 		&position,
-		GetCharacterCollisionSpeed(&velocity, NULL),
+		velocity.GetCharacterCollisionSpeed(),
 		color,
 		surface->m_values.m_z
 	);
@@ -756,7 +766,7 @@ void CarWheel::UpdateSpin(LegoFloat p_length, LegoFloat p_torque)
 	CarBase* car = (CarBase*) GetWheelParent(this, NULL);
 	LegoFloat friction;
 	if (car != NULL) {
-		friction = GetCarBrake(car, NULL, m_brakeScale);
+		friction = car->GetCarBrake(m_brakeScale);
 	}
 	else {
 		friction = 0.0f;
@@ -768,7 +778,7 @@ void CarWheel::UpdateSpin(LegoFloat p_length, LegoFloat p_torque)
 	}
 	LegoFloat net = p_torque - friction;
 	if (car != NULL) {
-		drive = -GetCarDrive(car, NULL, m_driveScale, spin);
+		drive = -car->GetCarDrive(m_driveScale, spin);
 	}
 	if (m_inContact == 1) {
 		m_spinSpeed = g_currentSimulationStep * m_spinResponse * drive + m_spinSpeed;

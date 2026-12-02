@@ -44,7 +44,7 @@ const GameObjectDispatchView g_reverbManagerDispatch = {&GameObjectBaseDestroy, 
 GameObject* __fastcall ConstructReverbManager(void* p_storage, void*, GameObjectTemplate* p_template)
 {
 	ReverbManager* manager = (ReverbManager*) p_storage;
-	new (manager) GameObject(0xd00, p_template, NULL);
+	new (manager) GameObject(e_gameObjectClass13, p_template, NULL);
 	manager->m_vtable = &g_reverbManagerDispatch;
 	manager->Reset();
 	return manager;

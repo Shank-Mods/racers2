@@ -7,7 +7,6 @@ AudioSourceRecord* __fastcall DeleteBaseAudioSourceRecord(AudioSourceRecord* p_r
 AudioSourceRecord* __fastcall DeleteAudioSourceRecord(AudioSourceRecord* p_record, void*, LegoU32 p_delete);
 void __fastcall DisposeAudioSourceRecord(AudioSourceRecord* p_record, void*);
 void __fastcall ReleaseAudioSourceRecordResources(AudioSourceRecord* p_record, void*);
-void __fastcall ReleaseAudioSourcePlayback(AudioSourceRecord* p_record, void*);
 LegoU32 __fastcall GetAudioSourceRecordIndex(AudioSourceRecord* p_record, void*);
 void __fastcall SetAudioSourceRecordValues0x10(AudioSourceRecord* p_record, void*, LegoU32, LegoU32, LegoU32);
 void __fastcall SetAudioSourceRecordValues0x04(AudioSourceRecord* p_record, void*, LegoU32, LegoU32, LegoU32);
@@ -23,9 +22,6 @@ void __fastcall SetAudioSourceRecordMaximumGain(AudioSourceRecord* p_record, voi
 void __fastcall ResetAudioSourcePlaybackState(AudioSourceRecord* p_record, void*);
 void __fastcall ClearAudioSourceFlag(AudioSourceRecord* p_record, void*);
 void __fastcall SetAudioSourceEnabled(AudioSourceRecord* p_record, void*, LegoU32 p_enabled);
-void __fastcall DestroyAudioChannelRecordResources(AudioChannelRecord* p_record, void*);
-void __fastcall ReleaseAudioChannelRecordBuffer(AudioChannelRecord* p_record, void*);
-void __fastcall InitializeAudioChannelRecord(AudioChannelRecord* p_record, void*);
 
 // GLOBAL: LEGORACERS2 0x00535b8c
 const AudioSourceRecordDispatch g_audioSourceRecordBaseDispatch = {
@@ -98,22 +94,22 @@ void __fastcall DisposeAudioSourceRecord(AudioSourceRecord* p_record, void* p_ed
 // STUB: LEGORACERS2 0x004b04e0
 void __fastcall ReleaseAudioSourceRecordResources(AudioSourceRecord* p_record, void*)
 {
-	ReleaseAudioSourcePlayback(p_record, NULL);
-	InitializeAudioSourceRecordFields(p_record, NULL);
+	p_record->ReleaseAudioSourcePlayback();
+	p_record->InitializeAudioSourceRecordFields();
 }
 
 // STUB: LEGORACERS2 0x004b0500
-void __fastcall ReleaseAudioSourcePlayback(AudioSourceRecord* p_record, void*)
+void AudioSourceRecord::ReleaseAudioSourcePlayback()
 {
-	if (p_record->m_playbackBuffer != NULL) {
-		g_audioBackend->m_vtable->m_releaseSourceBuffer(g_audioBackend, NULL, p_record);
-		AudioChannelRecord* channel = p_record->m_channelResource;
-		p_record->m_playbackBuffer = NULL;
+	if (m_playbackBuffer != NULL) {
+		g_audioBackend->m_vtable->m_releaseSourceBuffer(g_audioBackend, NULL, this);
+		AudioChannelRecord* channel = m_channelResource;
+		m_playbackBuffer = NULL;
 		if (channel != NULL) {
 			--channel->m_referenceCount;
 			if (channel->m_referenceCount == 0) {
-				DestroyAudioChannelRecordResources(channel, NULL);
-				p_record->m_channelResource = NULL;
+				channel->DestroyAudioChannelRecordResources();
+				m_channelResource = NULL;
 			}
 		}
 	}
@@ -270,25 +266,25 @@ void __fastcall SetAudioSourceEnabled(AudioSourceRecord* p_record, void*, LegoU3
 	}
 }
 // STUB: LEGORACERS2 0x004b0a90
-void __fastcall DestroyAudioChannelRecordResources(AudioChannelRecord* p_record, void*)
+void AudioChannelRecord::DestroyAudioChannelRecordResources()
 {
-	if (p_record->m_playbackBuffer != NULL) {
-		g_audioBackend->m_vtable->m_releaseBufferPointer(g_audioBackend, NULL, &p_record->m_playbackBuffer);
+	if (m_playbackBuffer != NULL) {
+		g_audioBackend->m_vtable->m_releaseBufferPointer(g_audioBackend, NULL, &m_playbackBuffer);
 	}
-	ReleaseAudioChannelRecordBuffer(p_record, NULL);
-	InitializeAudioChannelRecord(p_record, NULL);
+	this->ReleaseAudioChannelRecordBuffer();
+	this->InitializeAudioChannelRecord();
 }
 
 // FUNCTION: LEGORACERS2 0x004b0bd0
-void __fastcall ReleaseAudioChannelRecordBuffer(AudioChannelRecord* p_record, void*)
+void AudioChannelRecord::ReleaseAudioChannelRecordBuffer()
 {
-	if (p_record->m_cachedBuffer != NULL) {
+	if (m_cachedBuffer != NULL) {
 		MemoryHeap* heap = GetMemoryHeap();
 		heap->m_useCRT = TRUE;
-		FreeHeapMemory(p_record->m_cachedBuffer);
+		FreeHeapMemory(m_cachedBuffer);
 		heap = GetMemoryHeap();
 		heap->m_useCRT = FALSE;
-		p_record->m_cachedBuffer = NULL;
-		p_record->m_unk0x88 = 0;
+		m_cachedBuffer = NULL;
+		m_unk0x88 = 0;
 	}
 }

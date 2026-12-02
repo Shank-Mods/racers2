@@ -25,50 +25,50 @@ void AssignFrontendWidget(MenuManager* p_manager, LegoS32 p_index, MenuWidgetBas
 } // namespace
 
 // STUB: LEGORACERS2 0x0041c890
-void __fastcall CreateFrontendMenuWidgets(MenuManager* p_manager, void*)
+void MenuManager::CreateFrontendMenuWidgets()
 {
 	BitmapFont* font = g_gameController.m_fontSet->m_fonts[2];
 	void* storage;
 	LegoS32 index;
 	for (index = 3; index < 7; ++index) {
 		storage = AllocateHeapMemory(sizeof(MenuRangeSlider));
-		AssignFrontendWidget(p_manager, index, storage == NULL ? NULL : new (storage) MenuRangeSlider, font);
+		AssignFrontendWidget(this, index, storage == NULL ? NULL : new (storage) MenuRangeSlider, font);
 	}
 	storage = AllocateHeapMemory(sizeof(MenuToggle));
-	AssignFrontendWidget(p_manager, 7, storage == NULL ? NULL : new (storage) MenuToggle, font);
+	AssignFrontendWidget(this, 7, storage == NULL ? NULL : new (storage) MenuToggle, font);
 	storage = AllocateHeapMemory(sizeof(MenuIntegerSelector));
-	AssignFrontendWidget(p_manager, 8, storage == NULL ? NULL : new (storage) MenuIntegerSelector, font);
+	AssignFrontendWidget(this, 8, storage == NULL ? NULL : new (storage) MenuIntegerSelector, font);
 	storage = AllocateHeapMemory(sizeof(MenuLabelSelector));
-	AssignFrontendWidget(p_manager, 9, storage == NULL ? NULL : new (storage) MenuLabelSelector, font);
+	AssignFrontendWidget(this, 9, storage == NULL ? NULL : new (storage) MenuLabelSelector, font);
 	storage = AllocateHeapMemory(sizeof(MenuCharacterPreviewSelector));
-	AssignFrontendWidget(p_manager, 10, storage == NULL ? NULL : new (storage) MenuCharacterPreviewSelector, font);
+	AssignFrontendWidget(this, 10, storage == NULL ? NULL : new (storage) MenuCharacterPreviewSelector, font);
 	storage = AllocateHeapMemory(sizeof(MenuCarPreviewSelector));
-	AssignFrontendWidget(p_manager, 11, storage == NULL ? NULL : new (storage) MenuCarPreviewSelector, font);
+	AssignFrontendWidget(this, 11, storage == NULL ? NULL : new (storage) MenuCarPreviewSelector, font);
 	storage = AllocateHeapMemory(sizeof(MenuTextEntry));
-	AssignFrontendWidget(p_manager, 12, storage == NULL ? NULL : new (storage) MenuTextEntry, font);
+	AssignFrontendWidget(this, 12, storage == NULL ? NULL : new (storage) MenuTextEntry, font);
 	storage = AllocateHeapMemory(sizeof(MenuInputBindingWidget));
-	AssignFrontendWidget(p_manager, 13, storage == NULL ? NULL : new (storage) MenuInputBindingWidget, font);
+	AssignFrontendWidget(this, 13, storage == NULL ? NULL : new (storage) MenuInputBindingWidget, font);
 	for (index = 14; index < 17; ++index) {
 		storage = AllocateHeapMemory(sizeof(MenuNetworkStatusWidget));
-		AssignFrontendWidget(p_manager, index, storage == NULL ? NULL : new (storage) MenuNetworkStatusWidget, font);
+		AssignFrontendWidget(this, index, storage == NULL ? NULL : new (storage) MenuNetworkStatusWidget, font);
 	}
 	storage = AllocateHeapMemory(sizeof(MenuTrackSelector));
-	AssignFrontendWidget(p_manager, 17, storage == NULL ? NULL : new (storage) MenuTrackSelector, font);
+	AssignFrontendWidget(this, 17, storage == NULL ? NULL : new (storage) MenuTrackSelector, font);
 }
 
 // FUNCTION: LEGORACERS2 0x0041cab0
-void __fastcall DestroyFrontendMenuWidgets(MenuManager* p_manager, void*)
+void MenuManager::DestroyFrontendMenuWidgets()
 {
 	for (LegoS32 index = 17; index >= 3; --index) {
-		MenuWidgetBase* widget = p_manager->m_widgets[index];
+		MenuWidgetBase* widget = m_widgets[index];
 		if (widget != NULL) {
 			DecompThiscallVoid(&widget->m_vtable->m_unk0x08, widget);
-			widget = p_manager->m_widgets[index];
+			widget = m_widgets[index];
 			if (widget != NULL) {
 				widget->RestoreBaseDispatch();
 				FreeHeapMemory(widget);
 			}
-			p_manager->m_widgets[index] = NULL;
+			m_widgets[index] = NULL;
 		}
 	}
 }

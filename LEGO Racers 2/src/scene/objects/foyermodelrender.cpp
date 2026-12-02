@@ -164,7 +164,7 @@ static GameObject* __fastcall DestroyFoyerLifecycleOwner(PhysicalLifecycleState*
 GameObject* __fastcall ConstructFoyerModelRenderObject(
 	GameObject* p_object,
 	void*,
-	LegoU32 p_type,
+	GameObjectType p_type,
 	GameObjectTemplate* p_template
 )
 {
@@ -225,7 +225,7 @@ void __fastcall DrawFoyerModelRenderObject(GameObject* p_object, void*)
 				binding->m_vtable->m_update(binding, NULL);
 			}
 			else {
-				UpdateGameObjectModelBindingVisibility(binding, NULL);
+				binding->UpdateGameObjectModelBindingVisibility();
 			}
 		}
 	}
@@ -234,7 +234,12 @@ void __fastcall DrawFoyerModelRenderObject(GameObject* p_object, void*)
 // The track's moving scenery ("cGeneralMobile") is this physical model object
 // with type 9. The saved record is always kept (flag 4) first.
 // STUB: LEGORACERS2 0x004bd040
-static GameObject* __fastcall ConstructGeneralMobile(GameObjectFactoryEntry*, void*, LegoU32, GameObjectTemplate* p_template)
+static GameObject* __fastcall ConstructGeneralMobile(
+	GameObjectFactoryEntry*,
+	void*,
+	LegoU32,
+	GameObjectTemplate* p_template
+)
 {
 	if ((p_template->m_flags & 4) != 4) {
 		p_template->m_flags |= 4;
@@ -243,7 +248,7 @@ static GameObject* __fastcall ConstructGeneralMobile(GameObjectFactoryEntry*, vo
 	if (storage == NULL) {
 		return NULL;
 	}
-	return ConstructFoyerModelRenderObject((GameObject*) storage, NULL, 0x900, p_template);
+	return ConstructFoyerModelRenderObject((GameObject*) storage, NULL, e_gameObjectClass9, p_template);
 }
 
 static const LegoChar* __fastcall GetGeneralMobileFactoryClassName(GameObjectFactoryEntry* p_factory, void*)

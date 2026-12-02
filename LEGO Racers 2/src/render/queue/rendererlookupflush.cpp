@@ -12,7 +12,6 @@
 
 extern DisplayRenderer* g_displayRenderer;
 
-extern void __fastcall RenderDeferredResource(DisplayRenderer* p_renderer, void*, void* p_resource);
 extern void __fastcall RenderInitializedResource(void* p_object, void*, void* p_resource);
 
 // The next independently initialized renderer array begins at 0x0067b638.
@@ -85,7 +84,7 @@ void RendererLookupTableState::FlushDeferredDrawResources()
 		while (*bucket != NULL) {
 			Entry* entry = *bucket;
 			while (entry != NULL) {
-				RenderDeferredResource(g_displayRenderer, NULL, (void*) entry->m_unk0x0c);
+				g_displayRenderer->RenderDeferredResource((void*) entry->m_unk0x0c);
 				entry = entry->m_next;
 			}
 			++bucket;
@@ -103,7 +102,7 @@ void RendererLookupTableState::FlushDeferredDrawResources()
 			void* object = *(void**) ((LegoU8*) resource + 8);
 			ModelShadowData* shadow = *(ModelShadowData**) ((LegoU8*) object + 0x28);
 			if (shadow == NULL || shadow->m_faceRecords == NULL) {
-				RenderDeferredResource(g_displayRenderer, NULL, resource);
+				g_displayRenderer->RenderDeferredResource(resource);
 			}
 			entry = entry->m_next;
 		}
@@ -308,19 +307,19 @@ static void GetProjectedShadowCorners(const ModelShadowData* p_shadow, Vector3* 
 // the model is and how far above the ground it is.
 // FUNCTION length: 0x5e1 bytes (0x004c6fe0-0x004c75c0).
 // STUB: LEGORACERS2 0x004c6fe0
-void __fastcall RenderDeferredResource(DisplayRenderer* p_renderer, void*, void* p_resource)
+void DisplayRenderer::RenderDeferredResource(void* p_resource)
 {
 	LegoU8* resource = (LegoU8*) p_resource;
 	LegoU8* resourceOwner = *(LegoU8**) (resource + 8);
 	ModelShadowData* shadow = *(ModelShadowData**) (resourceOwner + 0x28);
-	if (shadow->m_enabled == 0 || p_renderer->m_unk0x4c0 < 1) {
+	if (shadow->m_enabled == 0 || m_unk0x4c0 < 1) {
 		return;
 	}
 
-	RendererDrawPacketView* packet = (RendererDrawPacketView*) p_renderer->m_unk0x4b4;
+	RendererDrawPacketView* packet = (RendererDrawPacketView*) m_unk0x4b4;
 	LegoS32 texture = shadow->m_textureId;
 	if (texture == -1) {
-		texture = *(LegoS32*) ((LegoU8*) p_renderer + 0x4bc);
+		texture = *(LegoS32*) ((LegoU8*) this + 0x4bc);
 	}
 	packet->m_defaults.m_slots[0].m_mask = (LegoU16) texture;
 	RendererVertexBuffer* vertexBuffer = packet->m_vertices;
@@ -390,10 +389,10 @@ void __fastcall RenderDeferredResource(DisplayRenderer* p_renderer, void*, void*
 	((RendererVertexBufferDispatch*) vertexBuffer->m_vtable)->m_setBufferPolicy(vertexBuffer, NULL, 1);
 	((RendererIndexBufferDispatch*) indexBuffer->m_vtable)->m_setBufferPolicy(indexBuffer, NULL, 1);
 
-	for (LegoS32 itemIndex = 0; itemIndex < (LegoS32) p_renderer->m_resourceWorkList->m_count; ++itemIndex) {
+	for (LegoS32 itemIndex = 0; itemIndex < (LegoS32) m_resourceWorkList->m_count; ++itemIndex) {
 		// The list holds pointers to the shadow-receiving objects (the ground).
-		LegoU8* item = *(LegoU8**) ((LegoU8*) p_renderer->m_resourceWorkList->m_elements +
-									 p_renderer->m_resourceWorkList->m_stride * itemIndex);
+		LegoU8* item = *(LegoU8**) ((LegoU8*) m_resourceWorkList->m_elements +
+									 m_resourceWorkList->m_stride * itemIndex);
 		void* itemGeometry = *(void**) (item + 0x54);
 		typedef Vector3*(__fastcall * GetItemVector)(void*, void*);
 		typedef Matrix3*(__fastcall * GetItemMatrix)(void*, void*);
@@ -406,7 +405,7 @@ void __fastcall RenderDeferredResource(DisplayRenderer* p_renderer, void*, void*
 		RendererVertexBufferDispatch* vertexDispatch = (RendererVertexBufferDispatch*) vertexBuffer->m_vtable;
 		if (vertexDispatch->m_lock(vertexBuffer, NULL, 0, 0, 0, 0) == 1) {
 			if (((RendererIndexBufferDispatch*) indexBuffer->m_vtable)->m_lock(indexBuffer, NULL, 0, 0, 1) == 1) {
-				RendererMainDispatch* dispatch = (RendererMainDispatch*) p_renderer->m_vtable;
+				RendererMainDispatch* dispatch = (RendererMainDispatch*) m_vtable;
 				dispatch->m_buildTerrainGeometry(
 					(Terrain*) item,
 					&groundPoint,
@@ -468,11 +467,11 @@ void __fastcall RenderDeferredResource(DisplayRenderer* p_renderer, void*, void*
 			((RendererVertexBufferDispatch*) vertexBuffer->m_vtable)->m_unlock(vertexBuffer, NULL, 1);
 		}
 		if (packet->m_primitiveCount != 0) {
-			RendererMainDispatch* dispatch = (RendererMainDispatch*) p_renderer->m_vtable;
+			RendererMainDispatch* dispatch = (RendererMainDispatch*) m_vtable;
 			Vector3* itemPosition = ((GetItemVector) itemVtable[0x14 / 4])(itemGeometry, NULL);
 			Matrix3* itemRotation = ((GetItemMatrix) itemVtable[0x18 / 4])(itemGeometry, NULL);
-			dispatch->m_setWorldMatrix(p_renderer, NULL, itemRotation, itemPosition);
-			dispatch->m_drawRendererPacket(p_renderer, NULL, packet);
+			dispatch->m_setWorldMatrix(this, NULL, itemRotation, itemPosition);
+			dispatch->m_drawRendererPacket(this, NULL, packet);
 		}
 	}
 	((RendererIndexBufferDispatch*) indexBuffer->m_vtable)->m_setBufferPolicy(indexBuffer, NULL, 0);

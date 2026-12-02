@@ -24,16 +24,15 @@
 #include <math.h>
 #include <stdio.h>
 
-void __fastcall SetSelectionGridTextVisible(GlobalOverlayRecord*, void*, LegoU32);
 LegoU32 __fastcall FUN_00467ea0(void* p_this, void*, LegoS32 p_index);
 
 // Layout of a row, in screen fractions (retail .rdata 0x5326a4-0x5326bc).
-static const LegoFloat g_gridIconSize = 0.08f;
-static const LegoFloat g_gridSelectedIconSize = 0.115f;
-static const LegoFloat g_gridIconGap = 0.07f;
-static const LegoFloat g_gridCentreZone = 0.03f;
-static const LegoFloat g_gridRowY = 0.19f;
-static const LegoFloat g_gridAspect = 4.0f / 3.0f;
+extern const LegoFloat g_gridIconSize;
+extern const LegoFloat g_gridSelectedIconSize;
+extern const LegoFloat g_gridIconGap;
+extern const LegoFloat g_gridCentreZone;
+extern const LegoFloat g_gridRowY;
+extern const LegoFloat g_gridAspect;
 static const LegoFloat g_gridModelSpacing = 13.5f; // world units per screen width
 
 // The 3D entries are placed around a point far from the menu scene and seen
@@ -117,7 +116,7 @@ static void ShowSelectionGridEntryLabel(SelectionGrid* p_grid)
 	}
 	SecondarySelectionLabel* label = p_grid->m_labels[p_grid->m_activeLabel];
 	SetSecondarySelectionLabelText(label, NULL, text, 0, 0.0f);
-	SetSelectionGridTextVisible(label->m_record, NULL, 1);
+	label->m_record->SetSelectionGridTextVisible(1);
 }
 
 static void StartSelectionGridScroll(SelectionGrid* p_grid, LegoU32 p_state, LegoFloat p_duration)
@@ -130,35 +129,35 @@ static void StartSelectionGridScroll(SelectionGrid* p_grid, LegoU32 p_state, Leg
 // p_backgroundOnly shows just the background sprites (the car builder's
 // garage screens); otherwise the row, labels and arrows start on category 0.
 // STUB: LEGORACERS2 0x00460e20
-void __fastcall ShowSelectionGrid(SelectionGrid* p_grid, void*, LegoS32 p_backgroundTexture, LegoU32 p_backgroundOnly)
+void SelectionGrid::ShowSelectionGrid(LegoS32 p_backgroundTexture, LegoU32 p_backgroundOnly)
 {
-	FindSecondarySprite(&p_grid->m_spriteSet, NULL, "icon_background")->SetTexture(p_backgroundTexture);
-	ShowSecondarySpriteSet(&p_grid->m_spriteSet, NULL);
-	p_grid->m_rowHidden = 1;
+	FindSecondarySprite(&m_spriteSet, NULL, "icon_background")->SetTexture(p_backgroundTexture);
+	ShowSecondarySpriteSet(&m_spriteSet, NULL);
+	m_rowHidden = 1;
 	if (p_backgroundOnly != 0) {
 		return;
 	}
-	SetSelectionGridTextVisible(p_grid->m_labels[0]->m_record, NULL, 1);
-	SetSelectionGridTextVisible(p_grid->m_labels[1]->m_record, NULL, 1);
+	(m_labels[0]->m_record)->SetSelectionGridTextVisible(1);
+	(m_labels[1]->m_record)->SetSelectionGridTextVisible(1);
 	for (LegoS32 arrow = 0; arrow < 2; ++arrow) {
-		p_grid->m_arrows[arrow]->SetVisible(1);
+		m_arrows[arrow]->SetVisible(1);
 	}
-	p_grid->m_rowHidden = 0;
-	p_grid->m_currentCategory = 0;
-	p_grid->m_previousCategory = -1;
-	SelectionGridCategory& category = p_grid->m_categories[0];
-	p_grid->m_currentEntry = category.m_selected[category.m_currentList];
-	LegoS32 text = p_grid->m_currentEntry->m_labelString;
+	m_rowHidden = 0;
+	m_currentCategory = 0;
+	m_previousCategory = -1;
+	SelectionGridCategory& category = m_categories[0];
+	m_currentEntry = category.m_selected[category.m_currentList];
+	LegoS32 text = m_currentEntry->m_labelString;
 	if (text == -1) {
 		text = category.m_titleString;
 	}
-	SetSecondarySelectionLabelText(p_grid->m_labels[0], NULL, text, 0, 0.0f);
-	p_grid->m_activeLabel = 0;
-	p_grid->m_scrollTime = 0.0f;
-	p_grid->m_scrollDistance = 1.0f;
-	p_grid->m_scrollState = e_selectionGridIdle;
-	p_grid->m_queuedMove = e_selectionGridIdle;
-	SetUpSelectionGridCamera(p_grid, NULL);
+	SetSecondarySelectionLabelText(m_labels[0], NULL, text, 0, 0.0f);
+	m_activeLabel = 0;
+	m_scrollTime = 0.0f;
+	m_scrollDistance = 1.0f;
+	m_scrollState = e_selectionGridIdle;
+	m_queuedMove = e_selectionGridIdle;
+	SetUpSelectionGridCamera(this, NULL);
 }
 
 // The grid's camera renders the 3D entries into a strip across the row.
@@ -187,15 +186,15 @@ static void __fastcall SetUpSelectionGridCamera(SelectionGrid* p_grid, void*)
 
 // Cross-fades to the other label over 0.2 s (the label text is unchanged).
 // STUB: LEGORACERS2 0x00461150
-void __fastcall StartSelectionGridLabelFade(SelectionGrid* p_grid, void*)
+void SelectionGrid::StartSelectionGridLabelFade()
 {
-	if (p_grid->m_scrollState != e_selectionGridIdle) {
+	if (m_scrollState != e_selectionGridIdle) {
 		return;
 	}
-	p_grid->m_activeLabel = p_grid->m_activeLabel == 0;
-	StartSelectionGridScroll(p_grid, e_selectionGridLabelFade, 0.2f);
-	SetSelectionGridTextVisible(p_grid->m_labels[0]->m_record, NULL, 1);
-	SetSelectionGridTextVisible(p_grid->m_labels[1]->m_record, NULL, 1);
+	m_activeLabel = m_activeLabel == 0;
+	StartSelectionGridScroll(this, e_selectionGridLabelFade, 0.2f);
+	(m_labels[0]->m_record)->SetSelectionGridTextVisible(1);
+	(m_labels[1]->m_record)->SetSelectionGridTextVisible(1);
 }
 
 // Fades the label out to an empty one over 0.2 s.
@@ -205,7 +204,7 @@ void SelectionGrid::ClearSelectionGridLabel()
 	m_activeLabel = m_activeLabel == 0;
 	SecondarySelectionLabel* label = m_labels[m_activeLabel];
 	SetSecondarySelectionLabelText(label, NULL, -1, 0, 0.0f);
-	SetSelectionGridTextVisible(label->m_record, NULL, 1);
+	label->m_record->SetSelectionGridTextVisible(1);
 	StartSelectionGridScroll(this, e_selectionGridLabelFade, 0.2f);
 }
 
@@ -259,48 +258,48 @@ static LegoBool32 SelectNeighbourGridEntry(SelectionGrid* p_grid, LegoBool32 p_n
 }
 
 // STUB: LEGORACERS2 0x00461410
-LegoBool32 __fastcall SelectPreviousGridEntry(SelectionGrid* p_grid, void*)
+LegoBool32 SelectionGrid::SelectPreviousGridEntry()
 {
-	return SelectNeighbourGridEntry(p_grid, FALSE);
+	return SelectNeighbourGridEntry(this, FALSE);
 }
 
 // STUB: LEGORACERS2 0x004615a0
-LegoBool32 __fastcall SelectNextGridEntry(SelectionGrid* p_grid, void*)
+LegoBool32 SelectionGrid::SelectNextGridEntry()
 {
-	return SelectNeighbourGridEntry(p_grid, TRUE);
+	return SelectNeighbourGridEntry(this, TRUE);
 }
 
 // Back to the parent row, passing over rows with at most one entry.
 // STUB: LEGORACERS2 0x00461740
-void __fastcall SelectParentGridCategory(SelectionGrid* p_grid, void*)
+void SelectionGrid::SelectParentGridCategory()
 {
-	if (p_grid->m_scrollState != e_selectionGridIdle) {
-		if (p_grid->m_queuedMove == e_selectionGridIdle) {
-			p_grid->m_queuedMove = e_selectionGridParent;
+	if (m_scrollState != e_selectionGridIdle) {
+		if (m_queuedMove == e_selectionGridIdle) {
+			m_queuedMove = e_selectionGridParent;
 		}
 		return;
 	}
-	SelectionGridCategory& category = p_grid->m_categories[p_grid->m_currentCategory];
+	SelectionGridCategory& category = m_categories[m_currentCategory];
 	if (category.m_parentCategory == -1) {
 		return;
 	}
-	p_grid->m_previousCategory = p_grid->m_currentCategory;
-	p_grid->m_previousEntry = p_grid->m_currentEntry;
-	category.m_selected[category.m_currentList] = p_grid->m_currentEntry;
+	m_previousCategory = m_currentCategory;
+	m_previousEntry = m_currentEntry;
+	category.m_selected[category.m_currentList] = m_currentEntry;
 	do {
-		LegoS32 parent = p_grid->m_categories[p_grid->m_currentCategory].m_parentCategory;
+		LegoS32 parent = m_categories[m_currentCategory].m_parentCategory;
 		if (parent == -1) {
 			break;
 		}
-		p_grid->m_currentCategory = parent;
-	} while (p_grid->m_categories[p_grid->m_currentCategory]
-				 .m_totalCounts[p_grid->m_categories[p_grid->m_currentCategory].m_currentList] <= 1);
-	SelectionGridCategory& current = p_grid->m_categories[p_grid->m_currentCategory];
-	p_grid->m_currentEntry = current.m_selected[current.m_currentList];
-	p_grid->EnsureEntryEnabled();
-	ShowSelectionGridEntryLabel(p_grid);
-	StartSelectionGridScroll(p_grid, e_selectionGridParent, 0.4f);
-	p_grid->m_scrollDistance = 1.0f;
+		m_currentCategory = parent;
+	} while (m_categories[m_currentCategory]
+				 .m_totalCounts[m_categories[m_currentCategory].m_currentList] <= 1);
+	SelectionGridCategory& current = m_categories[m_currentCategory];
+	m_currentEntry = current.m_selected[current.m_currentList];
+	EnsureEntryEnabled();
+	ShowSelectionGridEntryLabel(this);
+	StartSelectionGridScroll(this, e_selectionGridParent, 0.4f);
+	m_scrollDistance = 1.0f;
 }
 
 // Into p_category, or with -1 into the row the selected entry leads to,
@@ -398,9 +397,9 @@ void SelectionGrid::SetSelectionGridDefault(
 }
 
 // STUB: LEGORACERS2 0x00461be0
-void __fastcall SetSelectionGridList(SelectionGrid* p_grid, void*, LegoS32 p_category, LegoU32 p_list)
+void SelectionGrid::SetSelectionGridList(LegoS32 p_category, LegoU32 p_list)
 {
-	SelectionGridCategory& category = p_grid->m_categories[p_category];
+	SelectionGridCategory& category = m_categories[p_category];
 	if (category.m_counts[p_list] != 0) {
 		category.m_currentList = p_list;
 	}
@@ -440,7 +439,7 @@ void SelectionGrid::SetItemEnabled(
 // Mouse input: 1 or 2 for a click on the left or right arrow, 3 for a click
 // on the centre icon, else 0. Hovering highlights the pointer.
 // STUB: LEGORACERS2 0x00461cc0
-LegoU32 __fastcall CheckSelectionGridPointer(SelectionGrid* p_grid, void*, MenuNavigationState* p_navigation)
+LegoU32 SelectionGrid::CheckSelectionGridPointer(MenuNavigationState* p_navigation)
 {
 	if (p_navigation == NULL || p_navigation->m_active == 0) {
 		return 0;
@@ -449,7 +448,7 @@ LegoU32 __fastcall CheckSelectionGridPointer(SelectionGrid* p_grid, void*, MenuN
 	LegoU32 clicked = p_navigation->m_verticalFlags & 1;
 	LegoU32 result = 0;
 	for (LegoS32 arrow = 0; arrow < 2; ++arrow) {
-		if (p_navigation->IsSpriteUnderPointer(p_grid->m_arrows[arrow])) {
+		if (p_navigation->IsSpriteUnderPointer(m_arrows[arrow])) {
 			p_navigation->ReadDirectionInput(1);
 			if (clicked != 0) {
 				result = (arrow != 0) + 1;
@@ -501,64 +500,64 @@ static void HideUnusedSelectionGridParts(SelectionGrid* p_grid)
 // Runs the scroll animation; once it has finished, draws the row at rest and
 // starts a queued move. Returns TRUE when the grid is at rest (ready for input).
 // STUB: LEGORACERS2 0x00461de0
-LegoBool32 __fastcall UpdateSelectionGrid(SelectionGrid* p_grid, void*, LegoFloat p_elapsed)
+LegoBool32 SelectionGrid::UpdateSelectionGrid(LegoFloat p_elapsed)
 {
 	for (LegoS32 label = 0; label < 2; ++label) {
-		UpdateSecondarySelectionLabel(p_grid->m_labels[label], NULL, p_elapsed);
+		UpdateSecondarySelectionLabel(m_labels[label], NULL, p_elapsed);
 	}
-	p_grid->m_spritesUsed = 0;
-	p_grid->m_modelsUsed = 0;
-	p_grid->m_displaysUsed = 0;
-	p_grid->m_countRecordsUsed = 0;
-	if (p_grid->m_scrollTime > p_elapsed) {
-		p_grid->m_scrollTime -= p_elapsed;
-		switch (p_grid->m_scrollState) {
+	m_spritesUsed = 0;
+	m_modelsUsed = 0;
+	m_displaysUsed = 0;
+	m_countRecordsUsed = 0;
+	if (m_scrollTime > p_elapsed) {
+		m_scrollTime -= p_elapsed;
+		switch (m_scrollState) {
 		case e_selectionGridPrevious:
-			AnimateSelectionGridPrevious(p_grid, NULL);
+			AnimateSelectionGridPrevious(this, NULL);
 			break;
 		case e_selectionGridNext:
-			AnimateSelectionGridNext(p_grid, NULL);
+			AnimateSelectionGridNext(this, NULL);
 			break;
 		case e_selectionGridParent:
-			AnimateSelectionGridParent(p_grid, NULL);
+			AnimateSelectionGridParent(this, NULL);
 			break;
 		case e_selectionGridChild:
-			AnimateSelectionGridChild(p_grid, NULL);
+			AnimateSelectionGridChild(this, NULL);
 			break;
 		case e_selectionGridLabelFade:
-			AnimateSelectionGridLabelFade(p_grid, NULL);
+			AnimateSelectionGridLabelFade(this, NULL);
 			break;
 		}
 		// A label fade leaves the row as it was drawn last.
-		if (p_grid->m_scrollState != e_selectionGridLabelFade) {
-			HideUnusedSelectionGridParts(p_grid);
+		if (m_scrollState != e_selectionGridLabelFade) {
+			HideUnusedSelectionGridParts(this);
 		}
 		return FALSE;
 	}
-	if (p_grid->m_rowHidden == 0) {
-		p_grid->DrawRow(p_grid->m_currentCategory, p_grid->m_currentEntry, 0.0f, 0.0f);
+	if (m_rowHidden == 0) {
+		DrawRow(m_currentCategory, m_currentEntry, 0.0f, 0.0f);
 	}
-	HideUnusedSelectionGridParts(p_grid);
-	SetSelectionGridTextVisible(p_grid->m_labels[p_grid->m_activeLabel == 0]->m_record, NULL, 0);
-	p_grid->m_scrollState = e_selectionGridIdle;
+	HideUnusedSelectionGridParts(this);
+	(m_labels[m_activeLabel == 0]->m_record)->SetSelectionGridTextVisible(0);
+	m_scrollState = e_selectionGridIdle;
 	for (LegoS32 arrow = 0; arrow < 2; ++arrow) {
-		p_grid->m_arrows[arrow]->SetTexture(p_grid->m_arrowTextures[0]);
+		m_arrows[arrow]->SetTexture(m_arrowTextures[0]);
 	}
-	switch (p_grid->m_queuedMove) {
+	switch (m_queuedMove) {
 	case e_selectionGridPrevious:
-		SelectPreviousGridEntry(p_grid, NULL);
+		SelectPreviousGridEntry();
 		break;
 	case e_selectionGridNext:
-		SelectNextGridEntry(p_grid, NULL);
+		SelectNextGridEntry();
 		break;
 	case e_selectionGridParent:
-		SelectParentGridCategory(p_grid, NULL);
+		SelectParentGridCategory();
 		break;
 	case e_selectionGridChild:
-		p_grid->SelectChildCategory(-1);
+		SelectChildCategory(-1);
 		break;
 	}
-	p_grid->m_queuedMove = e_selectionGridIdle;
+	m_queuedMove = e_selectionGridIdle;
 	return TRUE;
 }
 
@@ -922,3 +921,17 @@ static void __fastcall MakeSelectionGridYaw(SelectionGrid*, void*, Quaternion* p
 	p_result->m_z = 0.0f;
 	p_result->m_w = (LegoFloat) cos(half);
 }
+
+// Defined after their users so the compiler reads them from memory, as retail does.
+// GLOBAL: LEGORACERS2 0x005326a4
+extern const LegoFloat g_gridIconSize = 0.08f;
+// GLOBAL: LEGORACERS2 0x005326a8
+extern const LegoFloat g_gridSelectedIconSize = 0.115f;
+// GLOBAL: LEGORACERS2 0x005326ac
+extern const LegoFloat g_gridCentreZone = 0.03f;
+// GLOBAL: LEGORACERS2 0x005326b0
+extern const LegoFloat g_gridIconGap = 0.07f;
+// GLOBAL: LEGORACERS2 0x005326b8
+extern const LegoFloat g_gridAspect = 4.0f / 3.0f;
+// GLOBAL: LEGORACERS2 0x005326bc
+extern const LegoFloat g_gridRowY = 0.19f;

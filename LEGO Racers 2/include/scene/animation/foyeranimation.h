@@ -20,6 +20,8 @@ struct FoyerAnimationLayerView {
 };
 
 struct FoyerAnimationControllerView {
+	LegoS32 FindFoyerAnimationTrack(const LegoChar* p_name, LegoU32);
+	void ApplyFoyerAnimationTrack(LegoU32 p_trackId, LegoU32 p_layerIndex);
 	LegoFloat GetFoyerAnimationLayerValue(LegoU32);
 	LegoU8 m_opaque0x00[0x84];
 	LegoU32 m_enabled;
@@ -38,9 +40,7 @@ DECOMP_STATIC_ASSERT(offsetof(FoyerAnimationControllerView, m_trackRecords) == 0
 DECOMP_STATIC_ASSERT(offsetof(FoyerAnimationControllerView, m_trackCount) == 0xa4);
 DECOMP_STATIC_ASSERT(offsetof(FoyerAnimationControllerView, m_trackIds) == 0xa8);
 
-LegoS32 __fastcall FindFoyerAnimationTrack(FoyerAnimationControllerView*, void*, const LegoChar*, LegoU32);
 void __fastcall StartFoyerAnimation(FoyerAnimationControllerView*, void*, const LegoChar*, LegoU32);
-void __fastcall ApplyFoyerAnimationTrack(FoyerAnimationControllerView*, void*, LegoU32, LegoU32);
 void __fastcall ResetFoyerAnimationLayer(FoyerAnimationControllerView*, void*, LegoU32);
 void __fastcall SetFoyerAnimationLayerValues(FoyerAnimationControllerView*, void*, LegoU32, LegoU32, LegoU32, LegoU32);
 void __fastcall SetFoyerAnimationLayerValue(FoyerAnimationControllerView*, void*, LegoU32, LegoU32);

@@ -236,7 +236,7 @@ void MenuCharacterPreviewSelector::InitializeLighting()
 	}
 	for (LegoS32 index = 0; index < 2; ++index) {
 		if (m_lightLeases[index] == -1) {
-			m_lightLeases[index] = AcquireMenuPreviewLight(manager, NULL, &m_lights[index]);
+			m_lightLeases[index] = manager->AcquireMenuPreviewLight(&m_lights[index]);
 		}
 	}
 	GameAmbientLight* ambient = (GameAmbientLight*) m_ambient;

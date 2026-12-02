@@ -180,7 +180,7 @@ void SetVector(Vector3* p_target, LegoFloat p_x, LegoFloat p_y, LegoFloat p_z)
 // STUB: LEGORACERS2 0x0043ce00
 ReverbVolumeView* ReverbVolumeView::ConstructReverbAreaObject(GameObjectTemplate* p_template)
 {
-	new (this) GameObject(0x900, p_template, NULL);
+	new (this) GameObject(e_gameObjectClass9, p_template, NULL);
 	m_firstAudioParameter = *(LegoFloat*) ((LegoU8*) p_template + 0x34);
 	m_secondAudioParameter = *(LegoFloat*) ((LegoU8*) p_template + 0x38);
 	m_unk0x60 = *(LegoU32*) ((LegoU8*) p_template + 0x3c);
@@ -226,7 +226,7 @@ GameObject* __fastcall ConstructReverbGateway(
 	if (plane == NULL) {
 		return NULL;
 	}
-	new (plane) GameObject(0x900, p_baseTemplate, NULL);
+	new (plane) GameObject(e_gameObjectClass9, p_baseTemplate, NULL);
 	plane->m_reference = p_template->m_reference;
 	plane->m_mode = p_template->m_mode;
 	plane->m_radiusSquared = -1.0f;
@@ -295,7 +295,7 @@ GameObject* __fastcall ConstructReverbInit(GameObjectFactoryEntry*, void*, LegoU
 	if (storage == NULL) {
 		return NULL;
 	}
-	GameObject* object = new (storage) GameObject(0xa00, p_template, NULL);
+	GameObject* object = new (storage) GameObject(e_gameObjectClass10, p_template, NULL);
 	object->m_vtable = &g_reverbInitObjectDispatch;
 	return object;
 }

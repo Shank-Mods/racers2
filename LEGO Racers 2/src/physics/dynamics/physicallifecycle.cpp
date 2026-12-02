@@ -47,9 +47,9 @@ void PhysicalLifecycleState::UpdateAndClampVelocities()
 }
 
 // STUB: LEGORACERS2 0x004a6c30
-void __fastcall ClearLifecycleParent(GameLifecycleComponent* p_lifecycle, void*, LegoU32 p_flag)
+void GameLifecycleComponent::ClearLifecycleParent(LegoU32 p_flag)
 {
-	PhysicalLifecycleState* state = (PhysicalLifecycleState*) p_lifecycle;
+	PhysicalLifecycleState* state = (PhysicalLifecycleState*) this;
 	if (p_flag == 0) {
 		state->m_position = *state->GetTransformDispatch()->m_position(state, NULL);
 		state->m_orientation = *state->GetTransformDispatch()->m_orientation(state, NULL);
