@@ -252,3 +252,41 @@ void __fastcall InitializeWorldObjects(LegoWorld* p_world, void*, LegoFloat p_pr
 		}
 	}
 }
+
+// The plain "World" base class's setup (PS2 World::InitialiseObject): reads
+// the world file record by record into a scratch buffer and creates each
+// record's object at once, skipping records whose layer byte is 0xff.
+// LegoWorld replaces this slot (InitializeLegoWorld), and the base table
+// 0x00534b18 is only installed during LegoWorld's construction, so retail
+// never runs it. Retail also reads each 0x20-byte record header into a
+// 0x18-byte local and so overwrites its own return address; the draft uses
+// a buffer of the full header size instead.
+// Retail 0x004e63b0 (inside the inventory entry at 0x004e63a0).
+void __fastcall InitializeWorldBase(GameObject* p_object, void*)
+{
+	LegoWorld* world = (LegoWorld*) p_object;
+	world->GameObject::Initialize();
+	WinFile file(world->m_path.m_data, 0, NULL);
+	LegoU32 size;
+	LegoU32 unused;
+	file.Read(&size, 4, 1);
+	file.Read(&unused, 4, 1);
+
+	// Each record: a 0x20-byte header (a word, then the class name), its
+	// size, then the object template.
+	LegoChar header[0x20];
+	while (file.Read(header, 0x20, 0)) {
+		file.Read(&size, 4, 1);
+		// 128 KB scratch for one record, allocated on first use (retail
+		// storage 0x0067dd10, guard bit 0 of 0x0067dd18).
+		static LegoU8* s_scratch = (LegoU8*) GetMemoryHeap()->Allocate(
+			0x20000,
+			"Load Temp Buffer this memory can be reclaimed with double ended memory system"
+		);
+		file.Read(s_scratch, size, 1);
+		GameObjectTemplate* data = (GameObjectTemplate*) s_scratch;
+		if ((LegoU8) (*(LegoU32*) data >> 5) != 0xff) {
+			g_gameObjectFactoryRegistry.ConstructByClassName(header + 4, size, data, TRUE);
+		}
+	}
+}

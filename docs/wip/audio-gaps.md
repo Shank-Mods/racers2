@@ -53,3 +53,9 @@ Drafted from the retail disassembly; compile-checked only, not run.
   `ogg_sync_pageseek`, `_packetout`); added to
   `reccmp/xiph-library-candidates.csv`, evidence in
   `docs/work-xiph-decoder.md`. The linked library already provides them.
+- `World::InitialiseObject` is retail `0x004e63b0` (the inventory entry
+  `0x004e63a0` is a 2*pi static initialiser in front of it). Drafted as
+  `InitializeWorldBase` in `legoworld.cpp`, not wired: it sits only in the
+  intermediate base table `0x00534b18`, which LegoWorld's constructor replaces,
+  so retail never runs it (it would also overwrite its own return address by
+  reading a 0x20-byte header into a 0x18-byte local).
