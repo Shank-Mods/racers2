@@ -930,6 +930,16 @@
 // FUNCTION: LEGORACERS2 0x00481680
 // Static initializer for g_raceStartPowerScale
 
+// game/weapons/weaponbloodhound.cpp
+// FUNCTION: LEGORACERS2 0x004816b0
+// Static initializer for g_bloodhoundLiftDeceleration
+// FUNCTION: LEGORACERS2 0x004816e0
+// Static initializer for g_bloodhoundVolumeDelay
+// FUNCTION: LEGORACERS2 0x00481710
+// Static initializer for g_bloodhoundFlareOffset
+// FUNCTION: LEGORACERS2 0x00481740
+// Static initializer for g_bloodhoundBurstColor
+
 // game/weapons/weaponcorkscrew.cpp
 // FUNCTION: LEGORACERS2 0x00483540
 // Static initializer for g_twoPi

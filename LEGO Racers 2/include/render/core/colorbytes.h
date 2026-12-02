@@ -24,4 +24,11 @@ struct ColorBytes {
 	LegoU8 m_alpha; // 0x03
 };
 
+// The same colour as a word. Calling it gives a start-up routine with one
+// 32-bit store, the shape retail has for file-scope colour words.
+inline LegoU32 MakeColorWord(LegoU8 p_red, LegoU8 p_green, LegoU8 p_blue, LegoU8 p_alpha)
+{
+	return ((LegoU32) p_alpha << 24) | ((LegoU32) p_red << 16) | ((LegoU32) p_green << 8) | p_blue;
+}
+
 #endif // LR2_COLORBYTES_H

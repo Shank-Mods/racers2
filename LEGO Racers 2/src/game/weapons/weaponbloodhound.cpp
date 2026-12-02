@@ -10,6 +10,7 @@
 #include "game/weapons/weaponcommon.h"
 #include "game/world/checkpoints.h"
 #include "physics/collision/collisionservice.h"
+#include "render/core/colorbytes.h"
 #include "render/core/renderer.h"
 #include "scene/effects/effectsmanager.h"
 #include "scene/effects/effectsystems.h"
@@ -30,17 +31,25 @@ extern LegoFloat g_weapon0x4f0Sine4;   // 0x005737bc
 extern LegoFloat g_weapon0x4f0Cosine8; // 0x005737c0
 extern LegoFloat g_weapon0x4f0Sine8;   // 0x005737c4
 
-// Retail fills these in start-up initialisers; the rebuild initialises them
-// statically. Not labelled as data: retail keeps them in .bss.
-// Retail 0x005736f8 (0x00481710): the flare's and the burst's offset from the
-// missile, in its own axes.
-static const Vector3 g_bloodhoundFlareOffset = {0.0f, 0.3f, -2.2f};
-// Retail 0x00573228 (0x004816b0): the lift speed's change per second, -4.5 / 1.2.
-static const LegoFloat g_bloodhoundLiftDeceleration = -(4.5f / 1.2f);
-// Retail 0x00573790 (0x004816e0): the fly loop starts fading in after 1.2 - 1.
-static const LegoFloat g_bloodhoundVolumeDelay = 1.2f - 1.0f;
-// Retail 0x005737b4 (0x00481740): the burst colour, bytes 28 83 f8 ff.
-static const LegoU32 g_bloodhoundBurstColor = 0xfff88328;
+// The lift after launch: 4.5 upwards, slowing to nothing over 1.2 s (named
+// constants in retail .rdata, defined at the end of the file).
+extern const LegoFloat g_bloodhoundLiftSpeed;
+extern const LegoFloat g_bloodhoundLiftTime;
+
+// Start-up values (static initializers 0x004816b0, 0x004816e0, 0x00481710,
+// 0x00481740).
+// The lift speed's change per second.
+// GLOBAL: LEGORACERS2 0x00573228
+static LegoFloat g_bloodhoundLiftDeceleration = -(g_bloodhoundLiftSpeed / g_bloodhoundLiftTime);
+// The fly loop starts fading in a second before the lift ends.
+// GLOBAL: LEGORACERS2 0x00573790
+static LegoFloat g_bloodhoundVolumeDelay = g_bloodhoundLiftTime - 1.0f;
+// The flare's and the burst's offset from the missile, in its own axes.
+// GLOBAL: LEGORACERS2 0x005736f8
+static Vector3Value g_bloodhoundFlareOffset(0.0f, 0.3f, -2.2f);
+// The burst colour.
+// GLOBAL: LEGORACERS2 0x005737b4
+static LegoU32 g_bloodhoundBurstColor = MakeColorWord(0xf8, 0x83, 0x28, 0xff);
 
 // The flare request AddEffectFlare takes (thrustermobile.cpp has the same
 // definition).
@@ -98,7 +107,7 @@ void EffectFlares::SetEffectFlareBrightness(LegoS32 p_index, LegoFloat p_brightn
 // inventory (see docs/fork-notes.md).
 LegoFloat __fastcall GetWeaponBloodhoundSlot0x54Value(GameObject*, void*)
 {
-	return 1.2f;
+	return g_bloodhoundLiftTime;
 }
 
 // Slot +0x1c: gives the model binding back, removes the model, releases the
@@ -233,7 +242,7 @@ LegoU32 __fastcall UpdateWeaponBloodhound(GameObject* p_object, void*, LegoFloat
 		SetStatePosition(state, &position);
 		SetStateOrientation(state, &orientation);
 		state->m_rotation.FUN_004a4d30(&state->m_orientation.m_x);
-		weapon->m_liftSpeed = 4.5f;
+		weapon->m_liftSpeed = g_bloodhoundLiftSpeed;
 		AIObject* ai = (AIObject*) GetAISupervisorObject(
 			((RaceManager*) g_gameController.m_raceManager)->m_aiSupervisor,
 			NULL,
@@ -262,7 +271,7 @@ LegoU32 __fastcall UpdateWeaponBloodhound(GameObject* p_object, void*, LegoFloat
 		SetStateOrientation(state, GetStateOrientation(GetObjectState(weapon->m_owner->m_mobile)));
 		state->m_rotation.FUN_004a4d30(&state->m_orientation.m_x);
 		weapon->m_phaseTime += p_elapsed;
-		if (weapon->m_phaseTime > 1.2f) {
+		if (weapon->m_phaseTime > g_bloodhoundLiftTime) {
 			WakeWeaponCollision(weapon, NULL);
 			Vector3 zero;
 			zero.m_x = 0.0f;
@@ -750,3 +759,10 @@ LegoU32 __fastcall WeaponBloodhoundLifecycleApplyForces(PhysicalLifecycleState* 
 {
 	return ApplyWeaponBloodhoundForces(GetStateObject(p_state), NULL);
 }
+
+// Defined after their users so the compiler reads them from memory, as retail
+// does.
+// GLOBAL: LEGORACERS2 0x0053356c
+extern const LegoFloat g_bloodhoundLiftTime = 1.2f;
+// GLOBAL: LEGORACERS2 0x00533570
+extern const LegoFloat g_bloodhoundLiftSpeed = 4.5f;

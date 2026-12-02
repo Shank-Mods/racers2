@@ -29,6 +29,18 @@ public:
 
 DECOMP_SIZE_ASSERT(Vector3, 0x0c);
 
+// A Vector3 set by an inline constructor. Retail's file-scope vectors have
+// this shape: each gets a start-up routine that stores the three values.
+class Vector3Value : public Vector3 {
+public:
+	Vector3Value(LegoFloat p_x, LegoFloat p_y, LegoFloat p_z)
+	{
+		m_x = p_x;
+		m_y = p_y;
+		m_z = p_z;
+	}
+};
+
 // Rotates p_vector in place by p_angle radians about p_axis (normalized first
 // when p_normalizeAxis is set). Retail 0x004a5d20.
 void __cdecl RotateVectorAboutAxis(
