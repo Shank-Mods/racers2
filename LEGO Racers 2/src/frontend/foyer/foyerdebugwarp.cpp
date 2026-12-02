@@ -58,7 +58,7 @@ static GameObject* GetFoyerWarpPlayer()
 	return *(GameObject**) ((LegoU8*) scene + 0x5c);
 }
 
-void ForkFoyerDebugUpdate(FoyerManager* p_manager)
+static void ForkFoyerDebugUpdateBody(FoyerManager* p_manager)
 {
 	if (g_foyerWarpEnabled < 0) {
 		g_foyerWarpEnabled = FUN_004b4a60((LegoChar*) "/warp") != FALSE ? 1 : 0;
@@ -67,7 +67,9 @@ void ForkFoyerDebugUpdate(FoyerManager* p_manager)
 		return;
 	}
 	GameObject* player = GetFoyerWarpPlayer();
-	if (player == NULL) {
+	// A player being torn down can hold a stale table pointer: the tables live
+	// in the executable image.
+	if (player == NULL || (LegoU32) player->m_vtable < 0x00400000 || (LegoU32) player->m_vtable >= 0x00800000) {
 		return;
 	}
 	const LegoNormalRacerDispatch* dispatch = (const LegoNormalRacerDispatch*) player->m_vtable;
@@ -140,5 +142,16 @@ void ForkFoyerDebugUpdate(FoyerManager* p_manager)
 			goal.m_z
 		);
 		AppendFoyerWarpLog(line);
+	}
+}
+
+// While the island is being torn down (after Sparky's "yes", for example) the
+// player object can already be gone; a fault here must not stop the game.
+void ForkFoyerDebugUpdate(FoyerManager* p_manager)
+{
+	__try {
+		ForkFoyerDebugUpdateBody(p_manager);
+	}
+	__except (EXCEPTION_EXECUTE_HANDLER) {
 	}
 }

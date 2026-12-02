@@ -180,6 +180,44 @@ static LegoBool32 StartTestBonusOption(ControllerStartupScene* p_scene)
 	BeginMenuTransition(g_gameController.m_menuManager, NULL, 1);
 	return TRUE;
 }
+// Fork test option, not in retail: "/battle W" starts a two-player battle in
+// world W's arena (numbered as for "/demo"; default 0) about a second after
+// the main menu appears, as 2 PLAYER > BATTLE > world would (session mode 3,
+// two players), skipping the second player's racer choice and name entry
+// (keyboard player 2 needs its own key set there). The players keep the
+// default drivers and cars set up at start-up. It fires once.
+static LegoBool32 g_testBattlePending = FALSE;
+static LegoS32 g_testBattleWorld = 0;
+
+static void ApplyTestBattleOption()
+{
+	LegoChar* option = FUN_004b49e0(g_commandLine, (LegoChar*) "/battle");
+	if (option == NULL || (option[7] != '\0' && option[7] != ' ')) {
+		return;
+	}
+	g_testBattlePending = TRUE;
+	if (option[7] == ' ' && option[8] >= '0' && option[8] <= '4' && (option[9] == '\0' || option[9] == ' ')) {
+		g_testBattleWorld = option[8] - '0';
+	}
+}
+
+static LegoBool32 StartTestBattleOption(ControllerStartupScene* p_scene)
+{
+	if (g_testBattlePending == FALSE) {
+		return FALSE;
+	}
+	g_testBattlePending = FALSE;
+	DisableSecondaryInactivityTimer(p_scene, NULL);
+	GameControllerSession* session = GetGameControllerSession();
+	session->m_unk0x04 = 0;                      // not Adventure
+	session->m_unk0x00 = 1;                      // two players (2 PLAYER menu)
+	session->m_mode = 3;                         // battle (controller state 5)
+	session->m_selectedMode = g_testBattleWorld; // world
+	session->m_track = 1;
+	((SecondaryManager*) g_gameController.m_secondaryManager)->ReturnToController(1);
+	BeginMenuTransition(g_gameController.m_menuManager, NULL, 1);
+	return TRUE;
+}
 // Retail52f4c0, all20objectslots; thereisnoallocation-sizecallback.
 extern const GameObjectDispatchView g_controllerStartupSceneDispatch = {
 	&DestroyControllerStartupScene,
@@ -254,6 +292,7 @@ ControllerStartupScene::ControllerStartupScene()
 	ApplyTestDemoOption(this);
 	ApplyTestRaceOption();
 	ApplyTestBonusOption();
+	ApplyTestBattleOption();
 	ApplyTestDevelopmentModeOption();
 }
 GameObject* __fastcall ConstructControllerStartupScene(void* p_storage, void*)
@@ -295,13 +334,14 @@ static LegoU32 __fastcall UpdateControllerStartupScene(GameObject* p_object, voi
 // STUB: LEGORACERS2 0x00406b80
 LegoU32 ControllerStartupScene::CountDownControllerAttractMode(LegoFloat p_delta)
 {
-	if ((g_testDemoImmediate != FALSE || g_testRacePending != FALSE || g_testBonusPending != FALSE) &&
+	if ((g_testDemoImmediate != FALSE || g_testRacePending != FALSE || g_testBonusPending != FALSE ||
+		 g_testBattlePending != FALSE) &&
 		m_countdown > g_testDemoDelaySeconds) {
 		m_countdown = g_testDemoDelaySeconds; // fork test options "/demo", "/race" and "/bonus", see above
 	}
 	m_countdown -= p_delta;
 	if (!(m_countdown >= 0.0f) && StartTestRaceOption(this) == FALSE &&
-		StartTestBonusOption(this) == FALSE) {
+		StartTestBonusOption(this) == FALSE && StartTestBattleOption(this) == FALSE) {
 		AdvanceControllerAttractMode();
 	}
 	return 1;
