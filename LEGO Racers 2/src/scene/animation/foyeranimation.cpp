@@ -1,7 +1,13 @@
 #include "scene/animation/foyeranimation.h"
 
+// How long the scene animations take to blend (named, retail .rdata); the
+// scene scripts read it too.
+// GLOBAL: LEGORACERS2 0x005331b8
+extern const LegoFloat g_foyerAnimationBlendTime = 0.4f;
+
+// Its inverse (static initializer 0x0047c040).
 // GLOBAL: LEGORACERS2 0x00572b30
-LegoFloat g_foyerAnimationTickScale;
+LegoFloat g_foyerAnimationTickScale = 1.0f / g_foyerAnimationBlendTime;
 
 // GLOBAL: LEGORACERS2 0x00572b58
 LegoFloat g_foyerAnimationBlend;
@@ -22,12 +28,6 @@ void BindFoyerAnimationTrack(FoyerAnimationLayerView* p_layer, const void* p_tra
 	p_layer->m_unk0x14 = 0;
 }
 } // namespace
-
-// STUB: LEGORACERS2 0x0047c040
-void __cdecl InitializeFoyerAnimationTiming()
-{
-	g_foyerAnimationTickScale = 1.0f / 0.4f;
-}
 
 // STUB: LEGORACERS2 0x004c5560
 LegoS32 FoyerAnimationControllerView::FindFoyerAnimationTrack(const LegoChar* p_name, LegoU32)
@@ -132,7 +132,3 @@ void __fastcall SetFoyerAnimationBlend(FoyerAnimationControllerView* p_controlle
 	p_controller->m_layers[1]->m_unk0x10 = 1.0f - p_blend;
 }
 
-struct InitializeFoyerAnimationTimingAtStartup {
-	InitializeFoyerAnimationTimingAtStartup() { InitializeFoyerAnimationTiming(); }
-};
-static InitializeFoyerAnimationTimingAtStartup g_initializeFoyerAnimationTimingAtStartup;

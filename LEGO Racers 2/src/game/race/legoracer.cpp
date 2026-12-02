@@ -107,9 +107,12 @@ static LegoFloat g_racerMusicVolume;
 // GLOBAL: LEGORACERS2 0x0056ec4c
 static LegoRacer* g_racerMusicDuckOwner;
 
-// The rage lasts this long; retail keeps its inverse in 0x0056ecc8, set by
-// the start-up routine 0x0044cb60.
+// The rage lasts this long.
+// GLOBAL: LEGORACERS2 0x00531b04
 static const LegoFloat g_rageDuration = 1.0f;
+// Its inverse, computed at start-up (static initializer 0x0044cb60).
+// GLOBAL: LEGORACERS2 0x0056ecc8
+static LegoFloat g_rageRate = 1.0f / g_rageDuration;
 
 static LegoU32 __fastcall LegoRacerUpdateSlot(GameObject* p_object, void*, LegoU32 p_elapsed)
 {
@@ -1331,7 +1334,7 @@ void RacerRage::Reset()
 
 // A hundred studs start the rage (flag 4 of the racer flags) for
 // g_rageDuration seconds. PS2 LegoRacer::CheckRage.
-// STUB: LEGORACERS2 0x0044cbe0
+// FUNCTION: LEGORACERS2 0x0044cbe0
 void RacerRage::Update()
 {
 	if (m_owner->m_studs == 100) {
@@ -1348,7 +1351,7 @@ void RacerRage::Update()
 			m_owner->m_racerFlags &= ~4;
 		}
 	}
-	m_amount = (m_time + m_time) * (1.0f / g_rageDuration);
+	m_amount = (m_time + m_time) * g_rageRate;
 	if (m_amount > 1.0f) {
 		m_amount = 1.0f;
 	}

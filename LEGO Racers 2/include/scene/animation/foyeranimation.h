@@ -46,8 +46,8 @@ void __fastcall SetFoyerAnimationLayerValues(FoyerAnimationControllerView*, void
 void __fastcall SetFoyerAnimationLayerValue(FoyerAnimationControllerView*, void*, LegoU32, LegoU32);
 void __fastcall SetFoyerAnimationLayerValueReordered(FoyerAnimationControllerView*, void*, LegoU32, LegoU32);
 void __fastcall SetFoyerAnimationBlend(FoyerAnimationControllerView*, void*, LegoFloat);
-void __cdecl InitializeFoyerAnimationTiming();
 
+extern const LegoFloat g_foyerAnimationBlendTime;
 extern LegoFloat g_foyerAnimationTickScale;
 extern LegoFloat g_foyerAnimationBlend;
 

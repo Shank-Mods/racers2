@@ -520,6 +520,10 @@
 // FUNCTION: LEGORACERS2 0x0044b2d0
 // Static initializer for g_animationShortBlendRate
 
+// game/race/legoracer.cpp
+// FUNCTION: LEGORACERS2 0x0044cb60
+// Static initializer for g_rageRate
+
 // game/character/bodypartresources.cpp
 // FUNCTION: LEGORACERS2 0x0044cc70
 // Static initializer for g_twoPi
@@ -845,6 +849,10 @@
 // Static initializer for g_animationBlendRate
 // FUNCTION: LEGORACERS2 0x0047c010
 // Static initializer for g_animationShortBlendRate
+
+// scene/animation/foyeranimation.cpp
+// FUNCTION: LEGORACERS2 0x0047c040
+// Static initializer for g_foyerAnimationTickScale
 
 // scene/scripts/foyersceneparser.cpp
 // FUNCTION: LEGORACERS2 0x0047ca70
