@@ -721,6 +721,7 @@ static GameObject* __fastcall ConstructBonusVortex(
 }
 
 // Retail table 0x00530ba0.
+// GLOBAL: LEGORACERS2 0x00530ba0
 static const GameObjectFactoryDispatch g_bonusVortexFactoryDispatch = {
 	&GetBonusVortexFactoryClassName,
 	&ConstructBonusVortex,
@@ -1291,6 +1292,7 @@ static GameObject* __fastcall ConstructGoldenBrick(
 }
 
 // Retail table 0x00530edc.
+// GLOBAL: LEGORACERS2 0x00530edc
 static const GameObjectFactoryDispatch g_goldenBrickFactoryDispatch = {
 	&GetGoldenBrickFactoryClassName,
 	&ConstructGoldenBrick,
@@ -1689,6 +1691,7 @@ static GameObject* __fastcall DestroyWeaponPickupFromTransform(void* p_target, v
 }
 
 // Retail table 0x00533a8c.
+// GLOBAL: LEGORACERS2 0x00533a8c
 static const GameObjectFactoryDispatch g_weaponPickupFactoryDispatch = {
 	&GetWeaponPickupFactoryClassName,
 	&ConstructWeaponPickup,

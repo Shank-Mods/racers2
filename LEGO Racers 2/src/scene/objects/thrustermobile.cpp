@@ -416,6 +416,7 @@ LegoS32 __fastcall AddEffectFlare(EffectFlares* p_flares, void*, const EffectFla
 }
 
 // Retail table 0x00531e00.
+// GLOBAL: LEGORACERS2 0x00531e00
 static const GameObjectFactoryDispatch g_thrusterMobileFactoryDispatch = {
 	&GetThrusterMobileFactoryClassName,
 	&ConstructThrusterMobileFromFactory,

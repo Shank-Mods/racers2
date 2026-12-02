@@ -396,6 +396,7 @@ static GameObject* __fastcall ConstructLegoCarFromFactory(
 }
 
 // Retail table 0x005315a4.
+// GLOBAL: LEGORACERS2 0x005315a4
 static const GameObjectFactoryDispatch g_legoCarFactoryDispatch = {
 	&GetLegoCarFactoryClassName,
 	&ConstructLegoCarFromFactory,

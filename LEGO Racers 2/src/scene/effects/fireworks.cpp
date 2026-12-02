@@ -562,6 +562,7 @@ static GameObject* __fastcall ConstructFireWork(GameObjectFactoryEntry*, void*, 
 }
 
 // Retail table 0x00532ed4.
+// GLOBAL: LEGORACERS2 0x00532ed4
 static const GameObjectFactoryDispatch g_fireWorkFactoryDispatch = {
 	&GetFireWorkFactoryClassName,
 	&ConstructFireWork,

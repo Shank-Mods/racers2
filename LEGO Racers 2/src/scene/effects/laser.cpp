@@ -526,6 +526,7 @@ static const LegoChar* __fastcall GetLaserFactoryClassName(GameObjectFactoryEntr
 }
 
 // Retail table 0x00532ff8.
+// GLOBAL: LEGORACERS2 0x00532ff8
 static const GameObjectFactoryDispatch g_laserFactoryDispatch = {
 	&GetLaserFactoryClassName,
 	&ConstructLaserFromFactory,

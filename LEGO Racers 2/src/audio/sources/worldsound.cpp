@@ -27,6 +27,7 @@ static GameObject* __fastcall ConstructWorldSound(GameObjectFactoryEntry*, void*
 }
 
 // Retail table 0x00537320.
+// GLOBAL: LEGORACERS2 0x00537320
 static const GameObjectFactoryDispatch g_worldSoundFactoryDispatch = {
 	&GetWorldSoundFactoryClassName,
 	&ConstructWorldSound,

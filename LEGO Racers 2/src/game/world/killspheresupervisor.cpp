@@ -483,8 +483,11 @@ static GameObject* __fastcall ConstructKillSphereSupervisorFromFactory(
 	 &GameObjectFactoryReturnZeroForFourArguments}
 
 // Retail tables 0x00535e98, 0x00535efc and 0x00535f60.
+// GLOBAL: LEGORACERS2 0x00535e98
 static const GameObjectFactoryDispatch g_killSphereFactoryDispatch = KILL_ZONE_FACTORY(&ConstructKillSphere);
+// GLOBAL: LEGORACERS2 0x00535efc
 static const GameObjectFactoryDispatch g_killBoxFactoryDispatch = KILL_ZONE_FACTORY(&ConstructKillBox);
+// GLOBAL: LEGORACERS2 0x00535f60
 static const GameObjectFactoryDispatch g_killSphereSupervisorFactoryDispatch =
 	KILL_ZONE_FACTORY(&ConstructKillSphereSupervisorFromFactory);
 
@@ -500,15 +503,15 @@ struct KillZoneFactoryRegistration : GameObjectFactoryEntry {
 
 // Registered by the static initializer at 0x004b6dd0.
 // GLOBAL: LEGORACERS2 0x00679bc8
-static KillZoneFactoryRegistration g_killSphereFactoryRegistration("cKillSphere", &g_killSphereFactoryDispatch);
+static KillZoneFactoryRegistration g_killSphereFactoryRegistration = KillZoneFactoryRegistration("cKillSphere", &g_killSphereFactoryDispatch);
 
 // Registered by the static initializer at 0x004b6e80.
 // GLOBAL: LEGORACERS2 0x00679b88
-static KillZoneFactoryRegistration g_killBoxFactoryRegistration("cKillBox", &g_killBoxFactoryDispatch);
+static KillZoneFactoryRegistration g_killBoxFactoryRegistration = KillZoneFactoryRegistration("cKillBox", &g_killBoxFactoryDispatch);
 
 // Registered by the static initializer at 0x004b6f50.
 // GLOBAL: LEGORACERS2 0x00679be8
-static KillZoneFactoryRegistration g_killSphereSupervisorFactoryRegistration("cKillSphereSupervisor", &g_killSphereSupervisorFactoryDispatch);
+static KillZoneFactoryRegistration g_killSphereSupervisorFactoryRegistration = KillZoneFactoryRegistration("cKillSphereSupervisor", &g_killSphereSupervisorFactoryDispatch);
 
 // Fork code, not in retail ("/editorview", "/showkillzones"; see
 // render/debug/editorview.h): adds every kill sphere and kill box to the

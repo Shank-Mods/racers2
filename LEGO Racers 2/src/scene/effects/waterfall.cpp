@@ -945,6 +945,7 @@ static GameObject* __fastcall ConstructWaterFall(GameObjectFactoryEntry*, void*,
 }
 
 // Retail table 0x00536958.
+// GLOBAL: LEGORACERS2 0x00536958
 static const GameObjectFactoryDispatch g_waterFallFactoryDispatch = {
 	&GetWaterFallFactoryClassName,
 	&ConstructWaterFall,

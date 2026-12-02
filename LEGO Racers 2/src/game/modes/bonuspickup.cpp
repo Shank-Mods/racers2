@@ -44,7 +44,7 @@ FoyerModelRenderTemplate g_bonusPickupModelTemplate;
 // The event a touching racer gets. Retail builds it in the static
 // initializer at 0x00491970.
 // GLOBAL: LEGORACERS2 0x00576f68
-CharBuffer24 g_bonusPickupEventName("HIT A BONUS PICKUP");
+CharBuffer24 g_bonusPickupEventName = CharBuffer24("HIT A BONUS PICKUP");
 
 GameObject* __fastcall DestroyBonusPickup(GameObject* p_object, void*, LegoU32 p_flags);
 static void __fastcall InitializeBonusPickup(GameObject* p_object, void*);
@@ -514,6 +514,7 @@ static const LegoChar* __fastcall GetBonusPickupFactoryClassName(GameObjectFacto
 }
 
 // Retail table 0x00534530.
+// GLOBAL: LEGORACERS2 0x00534530
 static const GameObjectFactoryDispatch g_bonusPickupFactoryDispatch = {
 	&GetBonusPickupFactoryClassName,
 	&ConstructBonusPickupFromFactory,

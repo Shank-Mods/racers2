@@ -340,12 +340,14 @@ static GameObject* __fastcall ConstructSpotLightLinker(
 }
 
 // Retail tables 0x005373b8 (model and spot light) and 0x005374f8 (linker).
+// GLOBAL: LEGORACERS2 0x005373b8
 static const GameObjectFactoryDispatch g_modelAndSpotLightFactoryDispatch = {
 	&GetSpotLightFactoryClassName,
 	&ConstructModelAndSpotLight,
 	(LegoU32(__fastcall*)(GameObjectFactoryEntry*, void*)) &GameObjectBaseZero,
 	&GameObjectFactoryReturnZeroForFourArguments
 };
+// GLOBAL: LEGORACERS2 0x005374f8
 static const GameObjectFactoryDispatch g_spotLightLinkerFactoryDispatch = {
 	&GetSpotLightFactoryClassName,
 	&ConstructSpotLightLinker,
@@ -363,8 +365,8 @@ struct SpotLightFactoryRegistration : GameObjectFactoryEntry {
 
 // Registered by the static initializer at 0x004ffdc0.
 // GLOBAL: LEGORACERS2 0x006f9b40
-static SpotLightFactoryRegistration g_modelAndSpotLightFactoryRegistration("cModelAndSpotLight", &g_modelAndSpotLightFactoryDispatch);
+static SpotLightFactoryRegistration g_modelAndSpotLightFactoryRegistration = SpotLightFactoryRegistration("cModelAndSpotLight", &g_modelAndSpotLightFactoryDispatch);
 
 // Registered by the static initializer at 0x00501d60.
 // GLOBAL: LEGORACERS2 0x006f9bc8
-static SpotLightFactoryRegistration g_spotLightLinkerFactoryRegistration("cSpotLightLinker", &g_spotLightLinkerFactoryDispatch);
+static SpotLightFactoryRegistration g_spotLightLinkerFactoryRegistration = SpotLightFactoryRegistration("cSpotLightLinker", &g_spotLightLinkerFactoryDispatch);

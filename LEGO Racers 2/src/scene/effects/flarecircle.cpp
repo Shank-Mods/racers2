@@ -183,6 +183,7 @@ void __fastcall RemoveFlare(GameObject* p_object, void*)
 }
 
 // Retail table 0x00531044.
+// GLOBAL: LEGORACERS2 0x00531044
 static const GameObjectFactoryDispatch g_flareFactoryDispatch = {
 	&GetFlareFactoryClassName,
 	&ConstructFlare,
@@ -300,6 +301,7 @@ static GameObject* __fastcall ConstructFlareCircle(
 }
 
 // Retail table 0x005310a4.
+// GLOBAL: LEGORACERS2 0x005310a4
 static const GameObjectFactoryDispatch g_flareCircleFactoryDispatch = {
 	&GetFlareCircleFactoryClassName,
 	&ConstructFlareCircle,

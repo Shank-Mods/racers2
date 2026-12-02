@@ -146,6 +146,7 @@ static GameObject* __fastcall ConstructMapMarker(GameObjectFactoryEntry*, void*,
 }
 
 // Retail table 0x005306b4.
+// GLOBAL: LEGORACERS2 0x005306b4
 static const GameObjectFactoryDispatch g_mapMarkerFactoryDispatch = {
 	&GetCheckPointFactoryClassName,
 	&ConstructMapMarker,
@@ -155,7 +156,7 @@ static const GameObjectFactoryDispatch g_mapMarkerFactoryDispatch = {
 
 // Registered by the static initializer at 0x0042d1c0.
 // GLOBAL: LEGORACERS2 0x0056bb08
-static CheckPointFactoryRegistration g_mapMarkerFactoryRegistration("cMapMarker", &g_mapMarkerFactoryDispatch);
+static CheckPointFactoryRegistration g_mapMarkerFactoryRegistration = CheckPointFactoryRegistration("cMapMarker", &g_mapMarkerFactoryDispatch);
 
 // ---------------------------------------------------------------------------
 // cThePits
@@ -306,6 +307,7 @@ static GameObject* __fastcall DestroyThePitsTarget(void* p_target, void*, LegoU3
 }
 
 // Retail table 0x00531d44.
+// GLOBAL: LEGORACERS2 0x00531d44
 static const GameObjectFactoryDispatch g_thePitsFactoryDispatch = {
 	&GetCheckPointFactoryClassName,
 	&ConstructThePits,
@@ -315,7 +317,7 @@ static const GameObjectFactoryDispatch g_thePitsFactoryDispatch = {
 
 // Registered by the static initializer at 0x00451c40.
 // GLOBAL: LEGORACERS2 0x0056f698
-static CheckPointFactoryRegistration g_thePitsFactoryRegistration("cThePits", &g_thePitsFactoryDispatch);
+static CheckPointFactoryRegistration g_thePitsFactoryRegistration = CheckPointFactoryRegistration("cThePits", &g_thePitsFactoryDispatch);
 
 // ---------------------------------------------------------------------------
 // Checkpoints
@@ -1129,6 +1131,7 @@ static LegoU32 __stdcall PrepareCheckPointSupervisorRecord(void* p_record, LegoU
 }
 
 // Retail table 0x00536228; slot +0x08 is shared with the secondary render owner.
+// GLOBAL: LEGORACERS2 0x00536228
 static const GameObjectFactoryDispatch g_checkPointSupervisorFactoryDispatch = {
 	&GetCheckPointFactoryClassName,
 	&ConstructCheckPointSupervisor,
@@ -1138,7 +1141,7 @@ static const GameObjectFactoryDispatch g_checkPointSupervisorFactoryDispatch = {
 
 // Registered by the static initializer at 0x004bcc20.
 // GLOBAL: LEGORACERS2 0x0067a028
-static CheckPointFactoryRegistration g_checkPointSupervisorFactoryRegistration("cCheckPointSupervisor", &g_checkPointSupervisorFactoryDispatch);
+static CheckPointFactoryRegistration g_checkPointSupervisorFactoryRegistration = CheckPointFactoryRegistration("cCheckPointSupervisor", &g_checkPointSupervisorFactoryDispatch);
 
 // Retail 0x004bcce0 (inside the inventory entry at 0x004bccc0).
 static GameObject* __fastcall ConstructCheckPoint(GameObjectFactoryEntry*, void*, LegoU32, GameObjectTemplate* p_template)
@@ -1173,6 +1176,7 @@ static LegoU32 __stdcall PrepareCheckPointRecord(
 }
 
 // Retail table 0x00536238.
+// GLOBAL: LEGORACERS2 0x00536238
 static const GameObjectFactoryDispatch g_checkPointFactoryDispatch = {
 	&GetCheckPointFactoryClassName,
 	&ConstructCheckPoint,
@@ -1182,7 +1186,7 @@ static const GameObjectFactoryDispatch g_checkPointFactoryDispatch = {
 
 // Registered by the static initializer at 0x004bccc0.
 // GLOBAL: LEGORACERS2 0x0067a008
-static CheckPointFactoryRegistration g_checkPointFactoryRegistration("cCheckPoint", &g_checkPointFactoryDispatch);
+static CheckPointFactoryRegistration g_checkPointFactoryRegistration = CheckPointFactoryRegistration("cCheckPoint", &g_checkPointFactoryDispatch);
 
 // ---------------------------------------------------------------------------
 // Lap timers

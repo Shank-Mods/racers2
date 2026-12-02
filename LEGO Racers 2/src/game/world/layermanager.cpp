@@ -53,6 +53,7 @@ static GameObject* __fastcall ConstructLayerManager(GameObjectFactoryEntry*, voi
 }
 
 // Retail table 0x00536be0.
+// GLOBAL: LEGORACERS2 0x00536be0
 static const GameObjectFactoryDispatch g_layerManagerFactoryDispatch = {
 	&GetLayerManagerFactoryClassName,
 	&ConstructLayerManager,

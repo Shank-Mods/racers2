@@ -16,6 +16,7 @@ static const LegoChar* __fastcall GetForceJointFactoryClassName(GameObjectFactor
 typedef GameObject*(__fastcall* ForceJointConstruct)(GameObjectFactoryEntry*, void*, LegoU32, GameObjectTemplate*);
 
 // Retail table 0x00537208.
+// GLOBAL: LEGORACERS2 0x00537208
 static const GameObjectFactoryDispatch g_forceSpringFactoryDispatch = {
 	&GetForceJointFactoryClassName,
 	(ForceJointConstruct) &GameObjectBaseZeroTwoArguments,
@@ -24,6 +25,7 @@ static const GameObjectFactoryDispatch g_forceSpringFactoryDispatch = {
 };
 
 // Retail table 0x00537218.
+// GLOBAL: LEGORACERS2 0x00537218
 static const GameObjectFactoryDispatch g_forceUniJointFactoryDispatch = {
 	&GetForceJointFactoryClassName,
 	(ForceJointConstruct) &GameObjectBaseZeroTwoArguments,
@@ -41,8 +43,8 @@ struct ForceJointFactoryRegistration : GameObjectFactoryEntry {
 
 // Registered by the static initializer at 0x004fbfe0.
 // GLOBAL: LEGORACERS2 0x006f99b0
-static ForceJointFactoryRegistration g_forceSpringFactoryRegistration("cForceSpring", &g_forceSpringFactoryDispatch);
+static ForceJointFactoryRegistration g_forceSpringFactoryRegistration = ForceJointFactoryRegistration("cForceSpring", &g_forceSpringFactoryDispatch);
 
 // Registered by the static initializer at 0x004fc010.
 // GLOBAL: LEGORACERS2 0x006f9990
-static ForceJointFactoryRegistration g_forceUniJointFactoryRegistration("cForceUniJoint", &g_forceUniJointFactoryDispatch);
+static ForceJointFactoryRegistration g_forceUniJointFactoryRegistration = ForceJointFactoryRegistration("cForceUniJoint", &g_forceUniJointFactoryDispatch);

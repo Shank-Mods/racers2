@@ -393,6 +393,7 @@ static GameObject* __fastcall ConstructSteamPoint(GameObjectFactoryEntry*, void*
 }
 
 // Retail table 0x005369bc.
+// GLOBAL: LEGORACERS2 0x005369bc
 static const GameObjectFactoryDispatch g_steamPointFactoryDispatch = {
 	&GetSteamPointFactoryClassName,
 	&ConstructSteamPoint,

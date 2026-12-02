@@ -199,6 +199,7 @@ static GameObject* __fastcall ConstructBoulderSpitter(GameObjectFactoryEntry*, v
 }
 
 // Retail table 0x00532c20.
+// GLOBAL: LEGORACERS2 0x00532c20
 static const GameObjectFactoryDispatch g_boulderSpitterFactoryDispatch = {
 	&GetBoulderSpitterFactoryClassName,
 	&ConstructBoulderSpitter,

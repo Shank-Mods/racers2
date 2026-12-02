@@ -29,22 +29,55 @@ names back into the report.
 ## Pattern
 
 A static initialiser is the variable's own definition, with a non-constant
-initialiser, in the file that owns it:
+initialiser, in the file that owns it, with a `GLOBAL` marker:
 
 ```cpp
-// FUNCTION: LEGORACERS2 0x0040eb90
-// Static initializer for g_startLightBestTime
-// GLOBAL: LEGORACERS2 0x0055e240
-static LegoFloat g_startLightBestTime = g_startLightInterval * 3.0f - g_startLightInterval;
+// GLOBAL: LEGORACERS2 0x0055e248
+static RaceStartPositionFactoryRegistration g_raceStartPositionFactoryRegistration;
+```
+
+Its `FUNCTION`/`STUB` marker goes into
+`include/core/runtime/staticinitializers.h` (an annotation-only header, in
+address order, grouped by source file), as a name marker:
+
+```cpp
+// game/world/racestartposition.cpp
+// FUNCTION: LEGORACERS2 0x0040ec70
+// Static initializer for g_raceStartPositionFactoryRegistration
 ```
 
 - The `GLOBAL` marker on the written variable is what lets reccmp pair it.
-- The `FUNCTION`/`STUB` marker is a name marker (a comment line follows it):
-  the initialiser has no function of its own, so reccmp finds it through the
-  table, not through the line. The comment becomes its name in the report.
+- The initialiser has no source line of its own (reccmp cannot find it by
+  line: the marker would need a function body after it, and a variable line
+  that ends in `;` breaks the parser), so the marker names it instead. reccmp
+  only accepts name markers in headers (`byname_function_in_cpp`), hence the
+  shared header. The name text never matches a real symbol, so reccmp finds
+  nothing by name and the table pass pairs it.
+- reccmp reads the variable name of a `GLOBAL` marker only from `T g_x;`,
+  `T g_x = ...;` or `T g_x(word...)`. A constructor call whose first argument
+  is a string, `T g_x("cName", &d);`, gives no name, so the variable is never
+  matched; write it `T g_x = T("cName", &d);` (VC6 emits identical code).
 - VC6 does not fold `const float` objects into constant expressions, so
   `const LegoFloat b = a + a;` is computed at start-up (`fld [a]; fadd st0,
   st0; fstp [b]`) just as in retail.
+
+### Factory registrations
+
+76 initialisers register a game-object class with the factory list
+(`push "cName"; mov ecx, obj; call GameObjectFactoryEntry::GameObjectFactoryEntry;
+mov [obj], dispatch`). Each needs: the class-name string in
+`reccmp/strings.csv`, a `GLOBAL` marker on the factory dispatch table (the
+tables are already verified by `reccmp/scene-dispatch.csv` /
+`tools/check_scene_dispatch.py`; the old "Retail factory table VA" comments
+become markers), and the `GLOBAL` marker on the registration object.
+
+Side effect on `reccmp-datacmp`: every newly mapped factory table differs in
+slot 0 only, because the original's `GetClassName` slots all point at the one
+folded `lea eax, [ecx + 4]; ret` body that reccmp names
+`Application::GetDisplaySettings`, while our identical getters fold into a
+different copy. A few `m_construct` slots also differ because the original
+side does not know those constructors yet. Datacmp issues went from 34 to 78;
+none is a wrong value.
 
 ## Shared header constants (per-file copies)
 
@@ -58,8 +91,20 @@ files apart. See "Left" below.
 
 ## Done
 
-(batches are added below as they land)
+Exact FUNCTION claims at the start: 1156 (work/thiscall-windows 8f4bb546).
+
+| Batch | What | Exact claims |
+| --- | --- | --- |
+| 0 | CRT table labels; reccmp pairs 183 more functions (96 exact, unclaimed) | 1156 |
+| 1 | 44 factory registrations outside the avoid-list files | 1200 |
 
 ## Left
 
 - The shared header copies (553 functions, about 13 KB).
+- Factory registrations in files other agents are editing: awarddisplay,
+  foyerstartposition, foyerhotspot (foyer), bergaiobject, bonusaiobject,
+  caraiobject, mechaiobject, aisupervisor (3), cardisplay (3),
+  foyermodelrender, foyertemplateinstance, splineobject, foyersceneeventstate,
+  foyersceneaudiotarget, cinematictarget, scripttrigger, shootingstars,
+  worldrain, watercourse, watersheet, sea, lightning, terrainobject (2),
+  wheelobject, weaponcorkscrew, skybox, secondaryrenderowner (32 in all).
