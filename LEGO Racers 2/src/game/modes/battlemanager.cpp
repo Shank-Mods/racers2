@@ -15,6 +15,7 @@
 #include "network/networkdeferred.h"
 
 #include <new>
+#include "game/weapons/weaponsmanager.h"
 
 // The battle arena mode (PS2 BattleManager): the racers start at full
 // health; a racer whose car is wrecked is knocked out, and the last one left
@@ -377,7 +378,7 @@ void BattleManager::EndBattle(LegoU32 p_destroyTrack)
 		ApplyFoyerSceneStateMode(GetBattleRacer(index), NULL, 1);
 	}
 	m_state = 8;
-	DeactivateAllWeapons(g_gameController.m_weaponsManager, NULL);
+	((WeaponsManager*) g_gameController.m_weaponsManager)->DeactivateAllWeapons();
 	if (p_destroyTrack != 0) {
 		g_gameController.DestroyTrack();
 	}

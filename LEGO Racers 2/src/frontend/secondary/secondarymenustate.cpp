@@ -52,11 +52,10 @@ void __fastcall SetMenuExitAction(void* p_state, void*, LegoU32 p_action)
 }
 
 // STUB: LEGORACERS2 0x00429370
-void __fastcall BeginSecondarySave(void* p_object, void*)
+void SecondaryManager::BeginSecondarySave()
 {
-	SecondaryManager* manager = (SecondaryManager*) p_object;
-	manager->m_state = 4;
-	manager->m_unk0x5c = 1;
+	m_state = 4;
+	m_unk0x5c = 1;
 	if (GetGameControllerSession()->m_unk0x04 != 0) {
 		CaptureSecondarySessionData(g_gameController.m_unk0x8c, NULL);
 	}
@@ -64,16 +63,15 @@ void __fastcall BeginSecondarySave(void* p_object, void*)
 }
 
 // STUB: LEGORACERS2 0x004293b0
-void __fastcall BeginSecondaryLoad(void* p_object, void*)
+void SecondaryManager::BeginSecondaryLoad()
 {
-	SecondaryManager* manager = (SecondaryManager*) p_object;
-	manager->m_state = 3;
-	manager->m_unk0x5c = 1;
+	m_state = 3;
+	m_unk0x5c = 1;
 	ResetSecondarySavedGameBuffer();
 }
 
 // FUNCTION: LEGORACERS2 0x004293f0
-void __fastcall SetSecondarySaveSlot(void* p_object, void*, LegoU32 p_slot)
+void SecondaryManager::SetSecondarySaveSlot(LegoU32 p_slot)
 {
-	((SecondaryManager*) p_object)->m_unk0x240 = p_slot;
+	m_unk0x240 = p_slot;
 }

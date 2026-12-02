@@ -8,6 +8,9 @@
 
 struct GlobalOverlaySprite;
 struct ControllerLoadingProgress {
+	void* ConstructControllerSelectionState();
+	void InitializeControllerSelectionProgress(LegoU32 p_frontend);
+	void FinalizeControllerSelectionProgress();
 	void UpdateControllerLoadingEqualizerBar(LegoS32 p_index, LegoFloat p_value);
 	void AdvanceControllerLoadingEqualizer(LegoFloat p_delta);
 	void CreateControllerLoadingSprites();
@@ -28,8 +31,6 @@ DECOMP_STATIC_ASSERT(offsetof(ControllerLoadingProgress, m_values) == 0x28);
 DECOMP_STATIC_ASSERT(offsetof(ControllerLoadingProgress, m_velocities) == 0x3c);
 DECOMP_STATIC_ASSERT(offsetof(ControllerLoadingProgress, m_sprites) == 0x50);
 
-void __fastcall InitializeControllerSelectionProgress(void*, void*, LegoU32);
-void __fastcall FinalizeControllerSelectionProgress(void*, void*);
 void __fastcall UpdateControllerSelectionProgress(void*, void*, LegoU32);
 void __fastcall SetControllerSelectionProgressValue(void*, void*, LegoFloat);
 

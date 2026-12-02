@@ -30,6 +30,7 @@ struct IceSpikeShard {
 DECOMP_SIZE_ASSERT(IceSpikeShard, 0x84);
 
 struct WeaponIcespikes : LegoWeapon {
+	LegoU32 PlaceIceSpikes();
 	LegoS32 m_texture;            // 0x194
 	IceSpikeShard m_shards[16];   // 0x198
 	LegoFloat m_height;           // 0x9d8, how far the spike stands out of the ground
@@ -52,7 +53,6 @@ enum {
 
 extern Vector3 g_icespikeShape[16][4]; // weaponclasses.cpp
 
-LegoU32 __fastcall PlaceIceSpikes(GameObject*, void*);
 void __fastcall ShatterIceSpikes(GameObject*, void*);
 
 // Retail 0x0043e9b0 and 0x0043e9c0: the berg racer's ground point and ground
@@ -97,7 +97,7 @@ void __fastcall FireIceSpikes(GameObject* p_weapon, void*)
 {
 	WeaponIcespikes* spikes = (WeaponIcespikes*) p_weapon;
 	spikes->m_state = 4;
-	if (PlaceIceSpikes(p_weapon, NULL) == 0) {
+	if (((WeaponIcespikes*) p_weapon)->PlaceIceSpikes() == 0) {
 		StopWeaponThroughTable(p_weapon);
 		return;
 	}
@@ -252,10 +252,9 @@ void __fastcall DrawIceSpikes(GameObject* p_weapon, void*)
 // only within 8 units of the racer), 7 units under the surface with no
 // height, facing +z with the ground normal as its up. Returns 1 when placed.
 // STUB: LEGORACERS2 0x00486510
-LegoU32 __fastcall PlaceIceSpikes(GameObject* p_weapon, void*)
+LegoU32 WeaponIcespikes::PlaceIceSpikes()
 {
-	WeaponIcespikes* spikes = (WeaponIcespikes*) p_weapon;
-	LegoRacer* owner = spikes->m_owner;
+	LegoRacer* owner = m_owner;
 	if (owner->m_type != 4) {
 		return 0;
 	}
@@ -270,11 +269,11 @@ LegoU32 __fastcall PlaceIceSpikes(GameObject* p_weapon, void*)
 		return 0;
 	}
 
-	PhysicalLifecycleState* body = &spikes->m_body;
-	spikes->m_base = ground;
-	spikes->m_height = 0.0f;
-	spikes->m_base.m_y = spikes->m_base.m_y - (2.0f + 5.0f);
-	body->GetTransformDispatch()->m_setPosition(body, NULL, &spikes->m_base);
+	PhysicalLifecycleState* body = &m_body;
+	m_base = ground;
+	m_height = 0.0f;
+	m_base.m_y = m_base.m_y - (2.0f + 5.0f);
+	body->GetTransformDispatch()->m_setPosition(body, NULL, &m_base);
 
 	// Retail keeps these two as function-local statics (0x005744c0 and
 	// 0x005744d0, guard byte 0x0057419c).

@@ -2246,7 +2246,7 @@ void __fastcall LoadSecondaryCarSelector(void* p_object, void*, BitmapFont* p_fo
 		selector->m_display->m_selectedChoice = 0;
 	}
 	InitializeCarDisplay(selector->m_display);
-	InitializeSecondarySpriteSet(selector->m_spriteSet, NULL, g_carSelectorSpriteDefinitions, 26);
+	((SecondarySpriteSet*) selector->m_spriteSet)->InitializeSecondarySpriteSet(g_carSelectorSpriteDefinitions, 26);
 	selector->BuildSecondaryCarSelectorGrid();
 	selector->m_texture =
 		g_displayRenderer
@@ -2390,7 +2390,7 @@ void __fastcall BeginSecondaryCarSelection(
 		}
 	}
 	grid->SetSelectionGridList(11, list);
-	ShowSecondarySpriteSet(selector->m_spriteSet, NULL);
+	((SecondarySpriteSet*) selector->m_spriteSet)->ShowSecondarySpriteSet();
 	grid->ShowSelectionGrid(selector->m_texture, 1);
 	grid->ClearSelectionGridLabel();
 	grid->HideSelectionGridArrows();
@@ -2864,8 +2864,8 @@ void __fastcall FinishSecondaryCarSelection(void* p_object, void*)
 	}
 	selector->m_builder->ClearSecondaryBrickBuilder();
 	ResetCarDisplay(selector->m_display);
-	HideSecondarySpriteSet(selector->m_spriteSet, NULL);
-	HideSecondarySelectionGrid(&selector->m_grid, NULL);
+	((SecondarySpriteSet*) selector->m_spriteSet)->HideSecondarySpriteSet();
+	selector->m_grid.HideSecondarySelectionGrid();
 	if (selector->m_bricksLeftText != NULL) {
 		selector->m_bricksLeftText->Release();
 		selector->m_bricksLeftText = NULL;
@@ -2891,8 +2891,8 @@ void __fastcall ReleaseSecondaryCarSelector(void* p_object, void*)
 {
 	SecondaryCarSelector* selector = (SecondaryCarSelector*) p_object;
 	g_displayRenderer->ReleaseTextureResourceReference(selector->m_texture, 1);
-	ReleaseSecondarySelectionGrid(&selector->m_grid, NULL);
-	ReleaseSecondarySpriteSet(selector->m_spriteSet, NULL);
+	selector->m_grid.ReleaseSecondarySelectionGrid();
+	((SecondarySpriteSet*) selector->m_spriteSet)->ReleaseSecondarySpriteSet();
 	ReleaseCarDisplay(selector->m_display);
 	FreeHeapMemory(selector->m_display);
 	selector->m_builder->m_vtable->m_remove(selector->m_builder, NULL);
@@ -2906,14 +2906,14 @@ void __fastcall ReleaseSecondaryCarSelector(void* p_object, void*)
 void SecondaryCarSelector::BuildSecondaryCarSelectorGrid()
 {
 	void* grid = &m_grid;
-	InitializeSecondarySelectionGrid(grid, NULL);
+	((SelectionGrid*) grid)->InitializeSecondarySelectionGrid();
 	for (LegoS32 categoryIndex = 0; categoryIndex < 12; ++categoryIndex) {
 		DefineSecondarySelectionCategory(grid, NULL, &g_carSelectorCategories[categoryIndex]);
 	}
 	const SecondarySelectionItemDefinition* initialItems =
 		(const SecondarySelectionItemDefinition*) &g_carSelectorItems;
 	for (LegoS32 initial = 0; initial < 13; ++initial) {
-		AddSecondarySelectionItem(grid, NULL, &initialItems[initial], 1);
+		((SelectionGrid*) grid)->AddSecondarySelectionItem(&initialItems[initial], 1);
 	}
 	LegoS32 selectedWorld = -1;
 	SecondarySelectionItemDefinition definition;
@@ -2930,15 +2930,15 @@ void SecondaryCarSelector::BuildSecondaryCarSelectorGrid()
 		SecondaryManager* manager = (SecondaryManager*) g_gameController.m_secondaryManager;
 		for (LegoS32 car = start; car <= end; ++car) {
 			DefineSecondaryCarSelectionItem(car - start, car, manager->m_secondaryData[car], &definition);
-			AddSecondarySelectionItem(grid, NULL, &definition, mask);
+			((SelectionGrid*) grid)->AddSecondarySelectionItem(&definition, mask);
 		}
 		LegoS32 index = end - start;
 		for (LegoS32 custom = 0; custom < 8; ++custom) {
 			void* config = (LegoU8*) g_gameControllerSettings + world * 0x17a0 + custom * 0x2f4 + 0x94c;
 			DefineSecondaryCarSelectionItem(++index, custom + 0x25, config, &definition);
-			AddSecondarySelectionItem(grid, NULL, &definition, mask);
+			((SelectionGrid*) grid)->AddSecondarySelectionItem(&definition, mask);
 			DefineSecondarySavedCarSelectionItem(custom, config, &definition);
-			AddSecondarySelectionItem(grid, NULL, &definition, mask);
+			((SelectionGrid*) grid)->AddSecondarySelectionItem(&definition, mask);
 		}
 	}
 	SecondaryCarResourcePool* pool = m_builder->m_pool;
@@ -2986,7 +2986,7 @@ void SecondaryCarSelector::BuildSecondaryCarSelectorGrid()
 				continue;
 			}
 			DefineSecondaryBrickSelectionItem(pool, &path, brickCategory, brick, &definition);
-			AddSecondarySelectionItem(grid, NULL, &definition, m_worldMask == (LegoU32) -1 ? mask : 1);
+			((SelectionGrid*) grid)->AddSecondarySelectionItem(&definition, m_worldMask == (LegoU32) -1 ? mask : 1);
 			LegoU32 nextRowMask = 0;
 			for (LegoS32 world = 0; world < 5; ++world) {
 				if ((mask & (1 << world)) != 0 && --remaining[world] == 0) {
@@ -3001,7 +3001,7 @@ void SecondaryCarSelector::BuildSecondaryCarSelectorGrid()
 			}
 			if (nextRowMask != 0 && category != 0) {
 				DefineSecondaryGridRowMarker(brickCategory + 3, &definition);
-				AddSecondarySelectionItem(grid, NULL, &definition, nextRowMask);
+				((SelectionGrid*) grid)->AddSecondarySelectionItem(&definition, nextRowMask);
 				for (LegoS32 world = 0; world < 5; ++world) {
 					if ((nextRowMask & (1 << world)) != 0) {
 						LegoS32 index = selectedWorld == -1 ? world : selectedWorld;
@@ -3014,8 +3014,8 @@ void SecondaryCarSelector::BuildSecondaryCarSelectorGrid()
 			}
 		}
 	}
-	SetSecondarySelectionGridFont(grid, NULL, m_font);
-	FinalizeSecondarySelectionGrid(grid, NULL);
+	((SelectionGrid*) grid)->SetSecondarySelectionGridFont(m_font);
+	((SelectionGrid*) grid)->FinalizeSecondarySelectionGrid();
 }
 
 // STUB: LEGORACERS2 0x00469450

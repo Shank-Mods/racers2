@@ -27,6 +27,10 @@ struct SecondaryDisplayMode {
 DECOMP_SIZE_ASSERT(SecondaryDisplayMode, 0x0c);
 
 struct SecondaryManager : GameObject {
+	void BeginSecondaryLoad();
+	void BeginSecondarySave();
+	LegoU32 IsSecondaryButtonPressed(LegoU32 p_mask);
+	void SetSecondarySaveSlot(LegoU32 p_slot);
 	void RefreshSecondaryResolution();
 	void AssignSecondarySessionPlayers();
 	void ApplyMenuLanguage(LegoU32 p_mode);

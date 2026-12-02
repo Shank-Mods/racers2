@@ -124,6 +124,14 @@ DECOMP_SIZE_ASSERT(NetworkPayloadTracker, 0x280);
 // 3 local game. m_sessionState is the host's state, m_discoveryState the
 // client's (numbers in docs/wip/network.md).
 struct NetworkAppLayer : GameObject {
+	LegoBool32 HostMenuNetworkSession();
+	LegoBool32 JoinMenuNetworkSession(LegoS32 p_selected);
+	void LeaveMenuNetworkHost();
+	void SendSecondaryNetworkContinue();
+	void SendSecondaryNetworkNextRace();
+	void SendSecondaryNetworkRestart();
+	void StartMenuNetworkGame();
+	void LeaveMenuNetworkBrowser();
 	void RequestNetworkPlayerCharacter(LegoU32 p_key);
 	void RequestNetworkPlayerCar(LegoU32 p_key);
 	void RequestNetworkPlayerName(LegoU32 p_key);
@@ -197,9 +205,4 @@ struct NetworkAppLayerDispatch {
 DECOMP_SIZE_ASSERT(NetworkAppLayerDispatch, 0x54);
 extern const NetworkAppLayerDispatch g_networkAppLayerDispatch;
 GameObject* __fastcall ConstructNetworkAppLayer(void*, void*, GameObjectTemplate*);
-LegoBool32 __fastcall HostMenuNetworkSession(void*, void*);
-void __fastcall LeaveMenuNetworkHost(void*, void*);
-void __fastcall LeaveMenuNetworkBrowser(void*, void*);
-LegoBool32 __fastcall JoinMenuNetworkSession(void*, void*, LegoS32);
-void __fastcall StartMenuNetworkGame(void*, void*);
 #endif

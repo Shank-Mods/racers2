@@ -36,37 +36,35 @@ void CopyLoadingTexture(GlobalOverlaySprite* p_sprite, const ControllerEventReco
 } // namespace
 
 // STUB: LEGORACERS2 0x004338f0
-void __fastcall InitializeControllerSelectionProgress(void* p_storage, void*, LegoU32 p_frontend)
+void ControllerLoadingProgress::InitializeControllerSelectionProgress(LegoU32 p_frontend)
 {
-	ControllerLoadingProgress* state = (ControllerLoadingProgress*) p_storage;
-	state->m_active = 1;
-	state->m_mode = p_frontend != 0 ? -1 : g_gameControllerSession->m_selectedMode;
+	m_active = 1;
+	m_mode = p_frontend != 0 ? -1 : g_gameControllerSession->m_selectedMode;
 	SecondaryFxState* effects = ((SecondaryFxManager*) g_gameController.m_secondaryFxManager)->m_state;
 	effects->SetMode(0, 0.0f);
-	state->m_progress = 0.0f;
-	state->m_elapsed = 0.0f;
+	m_progress = 0.0f;
+	m_elapsed = 0.0f;
 	for (LegoS32 index = 0; index < 5; ++index) {
 		LegoFloat value = NextLoadingRandom();
-		state->m_targets[index] = value;
-		state->m_values[index] = value;
-		state->m_velocities[index] = 0.0f;
+		m_targets[index] = value;
+		m_values[index] = value;
+		m_velocities[index] = 0.0f;
 	}
-	((ControllerEventRecordTable*) g_gameController.m_unk0x90)->LoadLoadingTextures(state->m_mode);
-	state->CreateControllerLoadingSprites();
+	((ControllerEventRecordTable*) g_gameController.m_unk0x90)->LoadLoadingTextures(m_mode);
+	CreateControllerLoadingSprites();
 }
 
 // FUNCTION: LEGORACERS2 0x004339a0
-void __fastcall FinalizeControllerSelectionProgress(void* p_storage, void*)
+void ControllerLoadingProgress::FinalizeControllerSelectionProgress()
 {
-	ControllerLoadingProgress* state = (ControllerLoadingProgress*) p_storage;
-	state->m_active = 0;
+	m_active = 0;
 	for (LegoS32 index = 17; index >= 0; --index) {
-		if (state->m_sprites[index] != NULL) {
-			state->m_sprites[index]->Release();
-			state->m_sprites[index] = NULL;
+		if (m_sprites[index] != NULL) {
+			m_sprites[index]->Release();
+			m_sprites[index] = NULL;
 		}
 	}
-	((ControllerEventRecordTable*) g_gameController.m_unk0x90)->ReleaseLoadingTextures(state->m_mode);
+	((ControllerEventRecordTable*) g_gameController.m_unk0x90)->ReleaseLoadingTextures(m_mode);
 }
 
 // STUB: LEGORACERS2 0x004339e0

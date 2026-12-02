@@ -4,14 +4,13 @@
 #include "frontend/secondary/secondarymanager.h"
 #include "frontend/widgets/menupanelset.h"
 #include "game/controller/gamecontroller.h"
+#include "frontend/resources/controllereventrecords.h"
 
-void __fastcall LoadControllerPauseMenuTextures(void*, void*, LegoU32);
-void __fastcall ReleaseControllerPauseMenuTextures(void*, void*, LegoU32);
 
 // STUB: LEGORACERS2 0x0041c500
 void MenuManager::LoadResources(LegoU32 p_mode)
 {
-	LoadControllerPauseMenuTextures(g_gameController.m_unk0x90, NULL, p_mode);
+	((ControllerEventRecordTable*) g_gameController.m_unk0x90)->LoadControllerPauseMenuTextures(p_mode);
 	this->CreateMenuManagerWidgets(p_mode);
 	SecondaryManager* secondary = (SecondaryManager*) g_gameController.m_secondaryManager;
 	((MenuPanelSet*) secondary->m_unk0x84)->Begin((p_mode != 0) + 1);
@@ -32,7 +31,7 @@ void MenuManager::LoadResources(LegoU32 p_mode)
 	m_transitionCover->SetVisible(0);
 }
 
-// STUB: LEGORACERS2 0x0041c680
+// FUNCTION: LEGORACERS2 0x0041c680
 void MenuManager::ReleaseResources(LegoU32 p_mode)
 {
 	if (m_transitionCover != NULL) {
@@ -42,7 +41,7 @@ void MenuManager::ReleaseResources(LegoU32 p_mode)
 	SecondaryManager* secondary = (SecondaryManager*) g_gameController.m_secondaryManager;
 	((MenuPanelSet*) secondary->m_unk0x84)->End();
 	this->DestroyMenuManagerWidgets(p_mode);
-	ReleaseControllerPauseMenuTextures(g_gameController.m_unk0x90, NULL, p_mode);
+	((ControllerEventRecordTable*) g_gameController.m_unk0x90)->ReleaseControllerPauseMenuTextures(p_mode);
 }
 
 // FUNCTION: LEGORACERS2 0x0041c710

@@ -69,13 +69,12 @@ static void AssignBuilderAtlas(ControllerEventRecordTable* p_resources, LegoU32 
 }
 
 // STUB: LEGORACERS2 0x004360d0
-void __fastcall LoadControllerBuilderTextures(void* p_storage, void*, LegoU32 p_mode)
+void ControllerEventRecordTable::LoadControllerBuilderTextures(LegoU32 p_mode)
 {
-	ControllerEventRecordTable* resources = (ControllerEventRecordTable*) p_storage;
-	if ((resources->m_flags & 0x20) != 0) {
+	if ((m_flags & 0x20) != 0) {
 		return;
 	}
-	resources->m_flags |= 0x20;
+	m_flags |= 0x20;
 	LegoS32 texture = g_displayRenderer->CreateTextureResource(
 		"Game Data\\Frontend\\Frontend bits\\Menu Boxes\\Standard\\Menu Box Blue.tga",
 		0,
@@ -83,7 +82,7 @@ void __fastcall LoadControllerBuilderTextures(void* p_storage, void*, LegoU32 p_
 		1,
 		1
 	);
-	AssignBuilderAtlas(resources, 179, texture);
+	AssignBuilderAtlas(this, 179, texture);
 	if (p_mode == 1) {
 		texture = g_displayRenderer->CreateTextureResource(
 			"Game Data\\Frontend\\Frontend bits\\Menu Boxes\\Standard\\Menu Box Red.tga",
@@ -92,40 +91,39 @@ void __fastcall LoadControllerBuilderTextures(void* p_storage, void*, LegoU32 p_
 			1,
 			1
 		);
-		AssignBuilderAtlas(resources, 188, texture);
+		AssignBuilderAtlas(this, 188, texture);
 		for (LegoU32 i = 0; i < 27; ++i) {
-			resources->m_records[206 + i].m_index =
+			m_records[206 + i].m_index =
 				g_displayRenderer->CreateTextureResource(g_builderPrimaryTexturePaths[i], 0, -1, 1, 1);
-			resources->SetFullTextureRegion(206 + i);
+			SetFullTextureRegion(206 + i);
 		}
 	}
 	else if (p_mode == 2) {
 		for (LegoU32 j = 0; j < 9; ++j) {
-			resources->m_records[197 + j].m_index =
+			m_records[197 + j].m_index =
 				g_displayRenderer->CreateTextureResource(g_builderSecondaryTexturePaths[j], 0, -1, 1, 1);
-			resources->SetFullTextureRegion(197 + j);
+			SetFullTextureRegion(197 + j);
 		}
 	}
 }
 
 // STUB: LEGORACERS2 0x00436af0
-void __fastcall ReleaseControllerBuilderTextures(void* p_storage, void*, LegoU32 p_mode)
+void ControllerEventRecordTable::ReleaseControllerBuilderTextures(LegoU32 p_mode)
 {
-	ControllerEventRecordTable* resources = (ControllerEventRecordTable*) p_storage;
-	if ((resources->m_flags & 0x20) == 0) {
+	if ((m_flags & 0x20) == 0) {
 		return;
 	}
-	resources->m_flags &= ~0x20u;
+	m_flags &= ~0x20u;
 	if (p_mode == 1) {
 		for (LegoS32 i = 232; i >= 206; --i) {
-			g_displayRenderer->ReleaseTextureResourceReference(resources->m_records[i].m_index, 1);
+			g_displayRenderer->ReleaseTextureResourceReference(m_records[i].m_index, 1);
 		}
-		g_displayRenderer->ReleaseTextureResourceReference(resources->m_records[188].m_index, 1);
+		g_displayRenderer->ReleaseTextureResourceReference(m_records[188].m_index, 1);
 	}
 	else if (p_mode == 2) {
 		for (LegoS32 j = 205; j >= 197; --j) {
-			g_displayRenderer->ReleaseTextureResourceReference(resources->m_records[j].m_index, 1);
+			g_displayRenderer->ReleaseTextureResourceReference(m_records[j].m_index, 1);
 		}
 	}
-	g_displayRenderer->ReleaseTextureResourceReference(resources->m_records[179].m_index, 1);
+	g_displayRenderer->ReleaseTextureResourceReference(m_records[179].m_index, 1);
 }

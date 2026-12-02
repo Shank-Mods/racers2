@@ -21,6 +21,7 @@
 
 #include <new.h>
 #include <string.h>
+#include "game/race/legoracer.h"
 
 // LegoBergRacer, the Arctic boss (retail 0x0043dee0-0x0043e9d0). The body's
 // action setters 0x0043e500 (9) and 0x0043e5b0 (10) and the walker lifecycle
@@ -239,7 +240,7 @@ static void __fastcall RemoveLegoBergRacer(GameObject* p_object, void*)
 static LegoU32 __fastcall UpdateLegoBergRacer(GameObject* p_object, void*, LegoFloat p_elapsed)
 {
 	LegoBergRacer* racer = (LegoBergRacer*) p_object;
-	LegoU32 result = UpdateLegoRacer(racer, NULL, p_elapsed);
+	LegoU32 result = ((LegoRacer*) racer)->UpdateLegoRacer(p_elapsed);
 	switch (racer->m_action) {
 	case 9:
 		UpdateLegoBergRacerStanding(racer, p_elapsed);

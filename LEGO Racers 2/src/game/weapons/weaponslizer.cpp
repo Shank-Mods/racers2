@@ -257,7 +257,6 @@ void __fastcall UpdateWeaponSlizerTrail(GameObject*, void*, LegoFloat);
 LegoFloat __fastcall GetWeaponSlizerLaunchAngle(GameObject*, void*);
 void __fastcall PlaceDiskSensor(GameObject*, void*, const Vector3*, const Vector3*, const Vector3*);
 LegoU32 __fastcall GetDiskSensorHit(GameObject*, void*, CollisionContact*);
-void __fastcall ResetDiskSensorHit(GameObject*, void*);
 
 // Slot +0x1c: removes the sensor, the sounds and the sparks, releases the
 // shared textures and removes the model, then destroys the sensor.
@@ -924,16 +923,15 @@ void __fastcall RemoveWeaponSlizerSounds(GameObject* p_weapon, void*)
 
 // Forgets the sensor's hit: no hits, zero normal, distance FLT_MAX.
 // FUNCTION: LEGORACERS2 0x0048d830
-void __fastcall ResetDiskSensorHit(GameObject* p_sensor, void*)
+void DiskSensor::ResetDiskSensorHit()
 {
-	DiskSensor* sensor = (DiskSensor*) p_sensor;
 	Vector3 zero;
 	zero.m_x = 0.0f;
 	zero.m_y = 0.0f;
 	zero.m_z = 0.0f;
-	sensor->m_hitDistance = 3.40282347e+38f;
-	sensor->m_hitNormal = zero;
-	sensor->m_hitCount = 0;
+	m_hitDistance = 3.40282347e+38f;
+	m_hitNormal = zero;
+	m_hitCount = 0;
 }
 
 // When the sensor hit something since it was last placed, copies the hit's
@@ -986,7 +984,7 @@ void __fastcall PlaceDiskSensor(
 	position->m_y += direction->m_y + direction->m_y;
 	position->m_z += direction->m_z + direction->m_z;
 	sensor->m_physical.m_orientation.SetQuaternionFromTwoVectors(&yAxis, direction);
-	ResetDiskSensorHit(p_sensor, NULL);
+	((DiskSensor*) p_sensor)->ResetDiskSensorHit();
 }
 
 // Body slot +0x2c: the integrate slot on the object.

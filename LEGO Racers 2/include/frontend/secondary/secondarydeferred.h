@@ -5,7 +5,4 @@
 void __fastcall RestartSecondaryBattle(void*, void*);
 void __fastcall RestartSecondaryRace(void*, void*, LegoU32);
 void __fastcall StartSecondarySessionRace(void*, void*, LegoU32, LegoU32, LegoU32);
-void __fastcall SendSecondaryNetworkRestart(void*, void*);
-void __fastcall SendSecondaryNetworkNextRace(void*, void*);
-void __fastcall SendSecondaryNetworkContinue(void*, void*);
 #endif

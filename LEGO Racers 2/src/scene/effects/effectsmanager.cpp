@@ -5,6 +5,7 @@
 #include "scene/scripts/foyerscenecirclepool.h"
 
 #include <new.h>
+#include "scene/effects/effectsystems.h"
 
 extern FoyerSceneCirclePool g_foyerSceneCirclePool;
 void __fastcall SecondaryFxManagerDraw(GameObject*, void*);     // 479030, an empty function
@@ -18,7 +19,7 @@ void __fastcall EffectsManagerRemove(GameObject*, void*);
 LegoU32 __fastcall EffectsManagerUpdate(GameObject*, void*, LegoU32);
 void __fastcall EffectsManagerDraw(GameObject*, void*);
 // Unfinished boundaries; see controllerdeferred.cpp.
-void __fastcall UpdateEffectUnk0x684(void*, void*, LegoU32); // 46fb50
+ // 46fb50
 
 // GLOBAL: LEGORACERS2 0x00532c88
 extern const GameObjectDispatchView g_effectsManagerDispatch = {
@@ -165,14 +166,14 @@ LegoU32 __fastcall EffectsManagerUpdate(GameObject* p_object, void*, LegoU32 p_e
 	return ((EffectsManager*) p_object)->Update(p_elapsed);
 }
 
-// STUB: LEGORACERS2 0x00471080
+// FUNCTION: LEGORACERS2 0x00471080
 LegoU32 EffectsManager::Update(LegoU32 p_elapsed)
 {
 	m_randomVectors->Update();
 	DecompThiscall(EFFECT_UPDATE_SLOT(&m_smoke->m_vtable->m_update), m_smoke);
 	DecompThiscall(EFFECT_UPDATE_SLOT(&m_sparkles->m_vtable->m_update), m_sparkles);
 	m_explosions->Update();
-	UpdateEffectUnk0x684(m_unk0x68, NULL, p_elapsed);
+	((EffectUnk0x684*) m_unk0x68)->UpdateEffectUnk0x684(p_elapsed);
 	DecompThiscall(EFFECT_UPDATE_SLOT(&m_skidmarks->m_vtable->m_update), m_skidmarks);
 	DecompThiscall(EFFECT_UPDATE_SLOT(&m_furrows->m_vtable->m_update), m_furrows);
 	DecompThiscall(EFFECT_UPDATE_SLOT(&m_iceCracks->m_vtable->m_update), m_iceCracks);

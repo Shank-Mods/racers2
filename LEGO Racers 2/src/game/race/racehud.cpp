@@ -55,6 +55,7 @@
 #include <new.h>
 #include <stdio.h>
 #include <string.h>
+#include "game/modes/bonusgamemanager.h"
 
 // Defined with the older names listed above.
 const LegoFloat* __fastcall GetSecondaryProgressLayoutPosition(const void*, void*, LegoU32); // 42dd40
@@ -69,7 +70,7 @@ GameObject* __fastcall FindBattleOpponent(GameObject*, void*, GameObject*); // 4
 LegoS32 __fastcall GetBattleRacerPlace(GameObject*, void*, GameObject*);    // 406980
 // In game/modes/bonusgamemanager.cpp.
 void __fastcall SetBonusGameHudObjects(GameObject*, void*, const void*); // 497a90
-void __fastcall UpdateBonusGameHud(GameObject*, void*);                  // 498100
+                  // 498100
 // In frontend/resources/controllerhudtextures.cpp.
 void __fastcall LoadRaceHudTextures(ControllerEventRecordTable*, void*, LegoU32);    // 4342a0
 void __fastcall ReleaseRaceHudTextures(ControllerEventRecordTable*, void*, LegoU32); // 434b20
@@ -1357,7 +1358,7 @@ LegoU32 __fastcall UpdateRaceHud(GameObject* p_object, void*, LegoU32 p_elapsed)
 			hud->UpdateRaceHudSpeed();
 			hud->UpdateRaceHudBonusTime();
 			hud->UpdateRaceHudBrickCount();
-			UpdateBonusGameHud(g_gameController.m_bonusGameManager, NULL);
+			((BonusGameManager*) g_gameController.m_bonusGameManager)->UpdateBonusGameHud();
 			return 1;
 		}
 		hud->UpdateRaceHudSpeed();

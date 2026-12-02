@@ -272,7 +272,7 @@ LegoU32 __fastcall UpdateLegoNormalRacer(GameObject* p_object, void*, LegoFloat 
 
 	LegoNormalRacer* racer = (LegoNormalRacer*) p_object;
 	LegoS32 lightOn = 0;
-	UpdateLegoRacer(racer, NULL, p_elapsed);
+	((LegoRacer*) racer)->UpdateLegoRacer(p_elapsed);
 	UpdateNormalRacerLean(racer, NULL, p_elapsed);
 
 	GameObject* mobile;

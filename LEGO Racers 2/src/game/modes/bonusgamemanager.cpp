@@ -679,11 +679,10 @@ void __fastcall QuitBonusGame(BonusGameManager* p_manager, void*, LegoU32 p_from
 // The award menu (0x30) closed: 3 s later the results menu opens. PS2
 // BonusGameManager::NotifyBonusHasBeenAwarded.
 // STUB: LEGORACERS2 0x00497280
-void __fastcall NotifyBonusGameAwarded(GameObject* p_object, void*)
+void BonusGameManager::NotifyBonusGameAwarded()
 {
-	BonusGameManager* manager = (BonusGameManager*) p_object;
-	manager->m_state = BonusGameManager::e_stateAfterAward;
-	manager->m_timer = 0;
+	m_state = BonusGameManager::e_stateAfterAward;
+	m_timer = 0;
 	RefreshSecondaryModeWidgets(g_gameController.m_unk0x88, NULL);
 }
 
@@ -1143,12 +1142,11 @@ void __fastcall ReleaseBonusGameTextures(BonusGameManager* p_manager, void*)
 
 // The race HUD's per-frame call in a bonus game: counter, map and icons.
 // FUNCTION: LEGORACERS2 0x00498100
-void __fastcall UpdateBonusGameHud(GameObject* p_object, void*)
+void BonusGameManager::UpdateBonusGameHud()
 {
-	BonusGameManager* manager = (BonusGameManager*) p_object;
-	manager->UpdateCounter();
-	DecompThiscallVoid(&GetBonusGameDispatch(manager)->m_updateMap, manager);
-	DecompThiscallVoid(&GetBonusGameDispatch(manager)->m_updateCarriedIcons, manager);
+	UpdateCounter();
+	DecompThiscallVoid(&GetBonusGameDispatch(this)->m_updateMap, this);
+	DecompThiscallVoid(&GetBonusGameDispatch(this)->m_updateCarriedIcons, this);
 }
 
 // Slot +0x8c: the pickups "pickup0", "pickup1"... (shown) and the position

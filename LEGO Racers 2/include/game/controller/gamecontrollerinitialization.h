@@ -33,9 +33,9 @@ GameObject* __fastcall ConstructReverbManager(void*, void*, GameObjectTemplate*)
 GameObject* __fastcall ConstructScreenPrinter(void*, void*, GameObjectTemplate*);        // 45f770
 GameObject* __fastcall ConstructPauseDetector(void*, void*, GameObjectTemplate*);        // 407f00
 GameObject* __fastcall ConstructControllerStartupScene(void*, void*);                    // 406ab0
-void* __fastcall ConstructControllerEventRecords(void*, void*);                          // 434240
+                          // 434240
 void* __fastcall ConstructControllerSaveRecords(void*, void*);                           // 410fc0
-void* __fastcall ConstructControllerSelectionState(void*, void*);                        // 4338c0
+                        // 4338c0
 void* ConstructGamePauseObserver(void*);                                                 // inline407250, table52f5d8
 void* ConstructControllerAuxiliaryState(void*);                                          // inline407250, table52f57c
 void RegisterGameControllerCallbacks();                                                  // 45f610

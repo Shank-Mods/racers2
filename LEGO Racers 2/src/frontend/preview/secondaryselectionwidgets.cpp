@@ -56,15 +56,9 @@ static const SecondarySelectionSpriteDefinition g_selectionGridSpriteDefinitions
 };
 
 // STUB: LEGORACERS2 0x00460690
-void __fastcall InitializeSecondarySpriteSet(
-	void* p_object,
-	void*,
-	const SecondarySelectionSpriteDefinition* p_definitions,
-	LegoS32 p_count
-)
+void SecondarySpriteSet::InitializeSecondarySpriteSet(const SecondarySelectionSpriteDefinition* p_definitions, LegoS32 p_count)
 {
-	SecondarySpriteSet* set = (SecondarySpriteSet*) p_object;
-	set->m_count = 0;
+	m_count = 0;
 	LegoU32 parameters[21];
 	memset(parameters, 0, sizeof(parameters));
 	parameters[6] = parameters[7] = 0x3f800000;
@@ -79,78 +73,73 @@ void __fastcall InitializeSecondarySpriteSet(
 		parameters[17] = definition.m_unk0x38;
 		parameters[18] = definition.m_unk0x3c;
 		GlobalOverlaySprite* sprite = g_globalOverlayManager.AllocateSprite(parameters);
-		set->m_sprites[set->m_count] = sprite;
+		m_sprites[m_count] = sprite;
 		sprite->SetList(definition.m_list);
-		set->m_names[set->m_count] = definition.m_name;
+		m_names[m_count] = definition.m_name;
 		sprite->SetVisible(0);
-		++set->m_count;
+		++m_count;
 	}
 }
 
 // FUNCTION: LEGORACERS2 0x004608a0
-void __fastcall ShowSecondarySpriteSet(void* p_object, void*)
+void SecondarySpriteSet::ShowSecondarySpriteSet()
 {
-	SecondarySpriteSet* set = (SecondarySpriteSet*) p_object;
-	for (LegoS32 index = 0; index < set->m_count; ++index) {
-		set->m_sprites[index]->SetVisible(1);
+	for (LegoS32 index = 0; index < m_count; ++index) {
+		m_sprites[index]->SetVisible(1);
 	}
 }
 
 // FUNCTION: LEGORACERS2 0x004608d0
-void __fastcall HideSecondarySpriteSet(void* p_object, void*)
+void SecondarySpriteSet::HideSecondarySpriteSet()
 {
-	SecondarySpriteSet* set = (SecondarySpriteSet*) p_object;
-	for (LegoS32 index = 0; index < set->m_count; ++index) {
-		set->m_sprites[index]->SetVisible(0);
+	for (LegoS32 index = 0; index < m_count; ++index) {
+		m_sprites[index]->SetVisible(0);
 	}
 }
 
 // STUB: LEGORACERS2 0x00460900
-void __fastcall ReleaseSecondarySpriteSet(void* p_object, void*)
+void SecondarySpriteSet::ReleaseSecondarySpriteSet()
 {
-	SecondarySpriteSet* set = (SecondarySpriteSet*) p_object;
-	for (LegoS32 index = 0; index < set->m_count; ++index) {
-		set->m_names[index] = NULL;
-		GlobalOverlaySprite* sprite = set->m_sprites[index];
+	for (LegoS32 index = 0; index < m_count; ++index) {
+		m_names[index] = NULL;
+		GlobalOverlaySprite* sprite = m_sprites[index];
 		sprite->SetVisible(0);
 		g_displayRenderer->ReleaseTextureResourceReference(sprite->m_texture, 1);
 		sprite->Release();
-		set->m_sprites[index] = NULL;
+		m_sprites[index] = NULL;
 	}
-	set->m_count = 0;
+	m_count = 0;
 }
 
 // FUNCTION: LEGORACERS2 0x00460970
-GlobalOverlaySprite* __fastcall FindSecondarySprite(void* p_object, void*, const LegoChar* p_name)
+GlobalOverlaySprite* SecondarySpriteSet::FindSecondarySprite(const LegoChar* p_name)
 {
-	SecondarySpriteSet* set = (SecondarySpriteSet*) p_object;
-	for (LegoS32 index = 0; index < set->m_count; ++index) {
-		if (strcmp(p_name, set->m_names[index]) == 0) {
-			return set->m_sprites[index];
+	for (LegoS32 index = 0; index < m_count; ++index) {
+		if (strcmp(p_name, m_names[index]) == 0) {
+			return m_sprites[index];
 		}
 	}
 	return NULL;
 }
 
 // STUB: LEGORACERS2 0x00460a60
-void __fastcall InitializeSecondarySelectionGrid(void* p_object, void*)
+void SelectionGrid::InitializeSecondarySelectionGrid()
 {
-	SelectionGrid* grid = (SelectionGrid*) p_object;
-	grid->m_entries = (SelectionGridEntry*) GetMemoryHeap()->Allocate(
-		grid->m_capacity * sizeof(SelectionGridEntry),
+	m_entries = (SelectionGridEntry*) GetMemoryHeap()->Allocate(
+		m_capacity * sizeof(SelectionGridEntry),
 		"Memory for cScrollingMenu"
 	);
-	grid->m_entryCount = 0;
-	grid->m_hasModels = grid->m_hasCarDisplays = 0;
+	m_entryCount = 0;
+	m_hasModels = m_hasCarDisplays = 0;
 	for (LegoS32 label = 0; label < 2; ++label) {
 		void* storage = AllocateHeapMemory(sizeof(SecondarySelectionLabel));
-		grid->m_labels[label] =
+		m_labels[label] =
 			storage == NULL ? NULL : (SecondarySelectionLabel*) ConstructSecondarySelectionLabel(storage, NULL);
-		LoadSecondarySelectionLabel(grid->m_labels[label], NULL);
+		((SecondarySelectionLabel*) m_labels[label])->LoadSecondarySelectionLabel();
 	}
 	for (LegoS32 category = 0; category < 64; ++category) {
 		for (LegoS32 world = 0; world < 5; ++world) {
-			grid->m_categories[category].m_counts[world] = -1;
+			m_categories[category].m_counts[world] = -1;
 		}
 	}
 }
@@ -172,17 +161,11 @@ void __fastcall DefineSecondarySelectionCategory(
 	words[28] = p_definition->m_values[3];
 }
 // STUB: LEGORACERS2 0x00460b60
-void __fastcall AddSecondarySelectionItem(
-	void* p_object,
-	void*,
-	const SecondarySelectionItemDefinition* p_definition,
-	LegoU32 p_worldMask
-)
+void SelectionGrid::AddSecondarySelectionItem(const SecondarySelectionItemDefinition* p_definition, LegoU32 p_worldMask)
 {
-	SelectionGrid* grid = (SelectionGrid*) p_object;
 	const LegoU32* values = p_definition->m_values;
-	SelectionGridEntry* entry = AllocateSelectionGridEntry(grid, NULL);
-	grid->RegisterSelectionGridEntry(values[0], entry, p_worldMask);
+	SelectionGridEntry* entry = AllocateSelectionGridEntry(this, NULL);
+	RegisterSelectionGridEntry(values[0], entry, p_worldMask);
 	entry->m_texture =
 		values[3] == 0 ? -1 : g_displayRenderer->CreateTextureResource((const LegoChar*) values[3], 0, -1, 1, 1);
 	const LegoFloat* floats = (const LegoFloat*) values;
@@ -192,7 +175,7 @@ void __fastcall AddSecondarySelectionItem(
 		LegoFloat multiplier = floats[9] != 0.0f ? 1.0f / floats[9] : 1.0f;
 		entry->m_scale *= multiplier;
 		entry->m_offset.m_y += floats[11];
-		grid->m_hasModels = 1;
+		m_hasModels = 1;
 	}
 	else {
 		entry->m_model = NULL;
@@ -202,7 +185,7 @@ void __fastcall AddSecondarySelectionItem(
 		entry->m_scale = floats[9] <= 0.001f ? 1.0f : 1.0f / floats[9];
 		entry->m_offset.m_x = entry->m_offset.m_z = 0.0f;
 		entry->m_offset.m_y = floats[11];
-		grid->m_hasCarDisplays = 1;
+		m_hasCarDisplays = 1;
 	}
 	else {
 		entry->m_visualData = NULL;
@@ -218,60 +201,58 @@ void __fastcall AddSecondarySelectionItem(
 }
 
 // STUB: LEGORACERS2 0x00460cd0
-void __fastcall FinalizeSecondarySelectionGrid(void* p_object, void*)
+void SelectionGrid::FinalizeSecondarySelectionGrid()
 {
-	SelectionGrid* grid = (SelectionGrid*) p_object;
 	for (LegoS32 category = 0; category < 64; ++category) {
 		for (LegoS32 world = 0; world < 5; ++world) {
-			grid->m_categories[category].m_selected[world] = grid->m_categories[category].m_first[world];
+			m_categories[category].m_selected[world] = m_categories[category].m_first[world];
 		}
 	}
-	grid->m_texture =
+	m_texture =
 		g_displayRenderer->CreateTextureResource("Game Data\\Frontend\\Ch Builder Bits\\cross2.tga", 0, -1, 1, 1);
-	InitializeSelectionGridSprites(grid, NULL);
-	InitializeSelectionGridModels(grid, NULL);
-	InitializeSelectionGridCarDisplays(grid, NULL);
-	InitializeSelectionGridNavigationArrows(grid, NULL);
-	InitializeSecondarySpriteSet(&grid->m_spriteSet, NULL, g_selectionGridSpriteDefinitions, 3);
-	grid->m_oldTexture = FindSecondarySprite(&grid->m_spriteSet, NULL, "icon_background")->m_texture;
+	InitializeSelectionGridSprites(this, NULL);
+	InitializeSelectionGridModels(this, NULL);
+	InitializeSelectionGridCarDisplays(this, NULL);
+	InitializeSelectionGridNavigationArrows(this, NULL);
+	m_spriteSet.InitializeSecondarySpriteSet(g_selectionGridSpriteDefinitions, 3);
+	m_oldTexture = m_spriteSet.FindSecondarySprite("icon_background")->m_texture;
 	LegoU32 white = -1;
 	LegoFloat position[2] = {0.0f, 0.25200000405311584f};
-	grid->m_labels[0]->m_record->SetColor(&white);
-	grid->m_labels[1]->m_record->SetColor(&white);
-	grid->m_labels[0]->m_record->SetPosition(position, -1);
-	grid->m_labels[1]->m_record->SetPosition(position, -1);
-	grid->m_labels[0]->m_record->SetList(6);
-	grid->m_labels[1]->m_record->SetList(6);
-	(grid->m_labels[0]->m_record)->SetSelectionGridTextVisible(0);
-	(grid->m_labels[1]->m_record)->SetSelectionGridTextVisible(0);
+	m_labels[0]->m_record->SetColor(&white);
+	m_labels[1]->m_record->SetColor(&white);
+	m_labels[0]->m_record->SetPosition(position, -1);
+	m_labels[1]->m_record->SetPosition(position, -1);
+	m_labels[0]->m_record->SetList(6);
+	m_labels[1]->m_record->SetList(6);
+	(m_labels[0]->m_record)->SetSelectionGridTextVisible(0);
+	(m_labels[1]->m_record)->SetSelectionGridTextVisible(0);
 }
 
 // STUB: LEGORACERS2 0x00460f10
-void __fastcall HideSecondarySelectionGrid(void* p_object, void*)
+void SelectionGrid::HideSecondarySelectionGrid()
 {
-	SelectionGrid* grid = (SelectionGrid*) p_object;
-	HideSecondarySpriteSet(&grid->m_spriteSet, NULL);
+	m_spriteSet.HideSecondarySpriteSet();
 	for (LegoS32 label = 0; label < 2; ++label) {
-		(grid->m_labels[label]->m_record)->SetSelectionGridTextVisible(0);
+		(m_labels[label]->m_record)->SetSelectionGridTextVisible(0);
 	}
 	for (LegoS32 sprite = 0; sprite < 32; ++sprite) {
-		grid->m_sprites[sprite]->SetVisible(0);
+		m_sprites[sprite]->SetVisible(0);
 	}
 	for (LegoS32 model = 0; model < 50; ++model) {
-		GameObject* object = grid->m_models[model];
+		GameObject* object = m_models[model];
 		if (object != NULL && (object->m_flags & 8) != 8) {
 			object->m_flags |= 8;
 		}
 	}
 	for (LegoS32 display = 0; display < 8; ++display) {
-		if (grid->m_displays[display] != NULL) {
-			ResetCarDisplay((CarDisplay*) grid->m_displays[display]);
+		if (m_displays[display] != NULL) {
+			ResetCarDisplay((CarDisplay*) m_displays[display]);
 		}
 	}
-	GlobalOverlaySprite** arrows = (GlobalOverlaySprite**) ((LegoU8*) grid + 0x1eac);
+	GlobalOverlaySprite** arrows = (GlobalOverlaySprite**) ((LegoU8*) this + 0x1eac);
 	arrows[0]->SetVisible(0);
 	arrows[1]->SetVisible(0);
-	ReleaseSelectionGridCamera(grid, NULL);
+	ReleaseSelectionGridCamera(this, NULL);
 }
 
 // FUNCTION: LEGORACERS2 0x00461110
@@ -287,44 +268,42 @@ static void __fastcall ReleaseSelectionGridCamera(SelectionGrid* p_grid, void*)
 }
 
 // STUB: LEGORACERS2 0x00461260
-void __fastcall SetSecondarySelectionGridFont(void* p_object, void*, BitmapFont* p_font)
+void SelectionGrid::SetSecondarySelectionGridFont(BitmapFont* p_font)
 {
-	SelectionGrid* grid = (SelectionGrid*) p_object;
-	SetSecondarySelectionLabelFont(grid->m_labels[0], NULL, p_font, 0.4f);
-	SetSecondarySelectionLabelFont(grid->m_labels[1], NULL, p_font, 0.4f);
+	((SecondarySelectionLabel*) m_labels[0])->SetSecondarySelectionLabelFont(p_font, 0.4f);
+	((SecondarySelectionLabel*) m_labels[1])->SetSecondarySelectionLabelFont(p_font, 0.4f);
 }
 
 // STUB: LEGORACERS2 0x004612a0
-void __fastcall ReleaseSecondarySelectionGrid(void* p_object, void*)
+void SelectionGrid::ReleaseSecondarySelectionGrid()
 {
-	SelectionGrid* grid = (SelectionGrid*) p_object;
-	FindSecondarySprite(&grid->m_spriteSet, NULL, "icon_background")->SetTexture(grid->m_oldTexture);
-	ReleaseSecondarySpriteSet(&grid->m_spriteSet, NULL);
-	ReleaseSelectionGridNavigationArrows(grid, NULL);
+	m_spriteSet.FindSecondarySprite("icon_background")->SetTexture(m_oldTexture);
+	m_spriteSet.ReleaseSecondarySpriteSet();
+	ReleaseSelectionGridNavigationArrows(this, NULL);
 	for (LegoS32 display = 7; display >= 0; --display) {
-		if (grid->m_displays[display] != NULL) {
-			ReleaseCarDisplay((CarDisplay*) grid->m_displays[display]);
-			FreeHeapMemory(grid->m_displays[display]);
-			grid->m_displays[display] = NULL;
+		if (m_displays[display] != NULL) {
+			ReleaseCarDisplay((CarDisplay*) m_displays[display]);
+			FreeHeapMemory(m_displays[display]);
+			m_displays[display] = NULL;
 		}
 	}
 	for (LegoS32 model = 49; model >= 0; --model) {
-		GameObject* object = grid->m_models[model];
+		GameObject* object = m_models[model];
 		if (object != NULL) {
-			*(LegoU32*) ((LegoU8*) object->m_unk0x48 + 8) = *(LegoU32*) ((LegoU8*) grid + 0x1ebc);
+			*(LegoU32*) ((LegoU8*) object->m_unk0x48 + 8) = *(LegoU32*) ((LegoU8*) this + 0x1ebc);
 			object->m_vtable->m_remove(object, NULL);
 			if (object != NULL) {
 				object->m_vtable->m_destroy(object, NULL, 1);
 			}
-			grid->m_models[model] = NULL;
+			m_models[model] = NULL;
 		}
 	}
 	for (LegoS32 sprite = 0; sprite < 32; ++sprite) {
-		grid->m_sprites[sprite]->Release();
+		m_sprites[sprite]->Release();
 	}
-	g_displayRenderer->ReleaseTextureResourceReference(grid->m_texture, 1);
-	for (LegoS32 index = grid->m_entryCount - 1; index >= 0; --index) {
-		SelectionGridEntry& entry = grid->m_entries[index];
+	g_displayRenderer->ReleaseTextureResourceReference(m_texture, 1);
+	for (LegoS32 index = m_entryCount - 1; index >= 0; --index) {
+		SelectionGridEntry& entry = m_entries[index];
 		if (entry.m_model != NULL && g_modelResourceCache.Release(entry.m_model)) {
 			entry.m_model = NULL;
 		}
@@ -333,12 +312,12 @@ void __fastcall ReleaseSecondarySelectionGrid(void* p_object, void*)
 		}
 	}
 	for (LegoS32 label = 1; label >= 0; --label) {
-		ReleaseSecondarySelectionLabel(grid->m_labels[label], NULL);
-		if (grid->m_labels[label] != NULL) {
-			FreeHeapMemory(grid->m_labels[label]);
+		((SecondarySelectionLabel*) m_labels[label])->ReleaseSecondarySelectionLabel();
+		if (m_labels[label] != NULL) {
+			FreeHeapMemory(m_labels[label]);
 		}
 	}
-	GetMemoryHeap()->Free(grid->m_entries);
+	GetMemoryHeap()->Free(m_entries);
 }
 
 // FUNCTION: LEGORACERS2 0x004621b0

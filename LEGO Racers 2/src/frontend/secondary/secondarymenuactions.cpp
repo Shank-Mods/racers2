@@ -31,15 +31,8 @@ void __stdcall PlayMenuInteractionSound(LegoS32);
 LegoBool32 __stdcall IsMenuPlayerAvailable(LegoU32);
 void __fastcall IncrementMenuModeProgress(void*, void*, LegoU32);
 void __fastcall SetMenuExitAction(void*, void*, LegoU32);
-void __fastcall BeginSecondarySave(void*, void*);
-void __fastcall BeginSecondaryLoad(void*, void*);
-void __fastcall SetSecondarySaveSlot(void*, void*, LegoU32);
 #include "game/race/legoracer.h"
-LegoBool32 __fastcall HostMenuNetworkSession(void*, void*);
-void __fastcall LeaveMenuNetworkHost(void*, void*);
-void __fastcall LeaveMenuNetworkBrowser(void*, void*);
-LegoBool32 __fastcall JoinMenuNetworkSession(void*, void*, LegoS32);
-void __fastcall StartMenuNetworkGame(void*, void*);
+#include "network/networkapplayer.h"
 LegoBool32 __fastcall IsFoyerModeUnlocked(void*, void*, LegoU32);
 extern LegoU32 g_menuDisabledColor;
 extern const LegoU32 g_secondarySessionRaceValues[26];
@@ -249,7 +242,7 @@ LegoBool32 __fastcall ApplyMenuConfirmAction(MenuManager* p_menu, void*)
 	case 7:
 		if (-1 < selected) {
 			if (selected < 2) {
-				SetSecondarySaveSlot(g_gameController.m_secondaryManager, NULL, selected + 1);
+				((SecondaryManager*) g_gameController.m_secondaryManager)->SetSecondarySaveSlot(selected + 1);
 				PushMenuManagerActionState(p_menu, NULL, 0x2a, 0xffffffff, 0);
 				return 1;
 			}
@@ -394,7 +387,7 @@ LegoBool32 __fastcall ApplyMenuConfirmAction(MenuManager* p_menu, void*)
 	case 0x16:
 		if (-1 < selected) {
 			if (selected < 5) {
-				value = JoinMenuNetworkSession(g_gameController.m_networkApp, NULL, selected);
+				value = ((NetworkAppLayer*) g_gameController.m_networkApp)->JoinMenuNetworkSession(selected);
 				if (value == 0) {
 					return 1;
 				}
@@ -402,7 +395,7 @@ LegoBool32 __fastcall ApplyMenuConfirmAction(MenuManager* p_menu, void*)
 				return 1;
 			}
 			if (selected == 5) {
-				LeaveMenuNetworkBrowser(g_gameController.m_networkApp, NULL);
+				((NetworkAppLayer*) g_gameController.m_networkApp)->LeaveMenuNetworkBrowser();
 				goto switchD_004213b8_caseD_5;
 			}
 		}
@@ -414,7 +407,7 @@ LegoBool32 __fastcall ApplyMenuConfirmAction(MenuManager* p_menu, void*)
 		}
 		switch (selected) {
 		case 0:
-			StartMenuNetworkGame(g_gameController.m_networkApp, NULL);
+			((NetworkAppLayer*) g_gameController.m_networkApp)->StartMenuNetworkGame();
 			return 1;
 		case 1:
 			value = g_controllerRecordingService->m_vtable->m_getUnknownWord0xd8(g_controllerRecordingService, NULL);
@@ -432,11 +425,11 @@ LegoBool32 __fastcall ApplyMenuConfirmAction(MenuManager* p_menu, void*)
 			return 1;
 		case 5:
 			if (*(LegoS32*) (networkAddress + 0x5c) != 1) {
-				LeaveMenuNetworkBrowser(g_gameController.m_networkApp, NULL);
+				((NetworkAppLayer*) g_gameController.m_networkApp)->LeaveMenuNetworkBrowser();
 				p_menu->PopSecondaryMenuActions(1, 1);
 				return 1;
 			}
-			LeaveMenuNetworkHost(g_gameController.m_networkApp, NULL);
+			((NetworkAppLayer*) g_gameController.m_networkApp)->LeaveMenuNetworkHost();
 			p_menu->PopSecondaryMenuActions(1, 1);
 			return 1;
 		}
@@ -845,7 +838,7 @@ LegoBool32 __fastcall ApplyMenuConfirmAction(MenuManager* p_menu, void*)
 					PushMenuManagerActionState(p_menu, NULL, 0x16, 0xffffffff, 0);
 					return result;
 				}
-				value = HostMenuNetworkSession(g_gameController.m_networkApp, NULL);
+				value = ((NetworkAppLayer*) g_gameController.m_networkApp)->HostMenuNetworkSession();
 				if (value == 0) {
 					return result;
 				}
@@ -993,7 +986,7 @@ LegoBool32 __fastcall ApplyMenuConfirmAction(MenuManager* p_menu, void*)
 			value = p_menu->GetMenuManagerInitialValue(0);
 			if (value != 0) {
 				if ((*(LegoS32*) (menuAddress + 0x204) != 1) && (*(LegoS32*) (menuAddress + 0x204) != 2)) {
-					BeginSecondarySave(g_gameController.m_secondaryManager, NULL);
+					((SecondaryManager*) g_gameController.m_secondaryManager)->BeginSecondarySave();
 					return 1;
 				}
 				goto LAB_004221ba;
@@ -1010,7 +1003,7 @@ LegoBool32 __fastcall ApplyMenuConfirmAction(MenuManager* p_menu, void*)
 			}
 			*(LegoU32*) (menuAddress + 0x204) = 1;
 		LAB_004221ba:
-			BeginSecondaryLoad(g_gameController.m_secondaryManager, NULL);
+			((SecondaryManager*) g_gameController.m_secondaryManager)->BeginSecondaryLoad();
 			return 1;
 		}
 		break;
@@ -1034,7 +1027,7 @@ LegoBool32 __fastcall ApplyMenuConfirmAction(MenuManager* p_menu, void*)
 			value = p_menu->GetMenuManagerInitialValue(0);
 			if (value != 0) {
 				*(LegoU32*) (menuAddress + 0x204) = 4;
-				BeginSecondarySave(g_gameController.m_secondaryManager, NULL);
+				((SecondaryManager*) g_gameController.m_secondaryManager)->BeginSecondarySave();
 				return 1;
 			}
 		LAB_004223a5:

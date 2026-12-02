@@ -22,6 +22,7 @@
 
 #include <new.h>
 #include <string.h>
+#include "game/race/legoracer.h"
 
 // LegoMechRacer, the Mars boss (retail 0x00445ec0-0x00447180). The body's
 // action setters 0x00446410 (6) and 0x004464c0 (7) live in
@@ -231,7 +232,7 @@ static void __fastcall RemoveLegoMechRacer(GameObject* p_object, void*)
 static LegoU32 __fastcall UpdateLegoMechRacer(GameObject* p_object, void*, LegoFloat p_elapsed)
 {
 	LegoMechRacer* racer = (LegoMechRacer*) p_object;
-	LegoU32 result = UpdateLegoRacer(racer, NULL, p_elapsed);
+	LegoU32 result = ((LegoRacer*) racer)->UpdateLegoRacer(p_elapsed);
 	if (racer->CanUseShield() == 1) {
 		GameObjectModelBinding* binding = (GameObjectModelBinding*) racer->m_body->m_unk0x48;
 		binding->m_boundMinimumX = (LegoS16) racer->m_overlayMaterial;

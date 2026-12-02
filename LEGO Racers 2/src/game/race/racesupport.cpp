@@ -47,7 +47,7 @@ LegoU32 __fastcall IsAnyPlayerButtonPressed(void*, void*, LegoU32 p_mask)
 			session = g_gameControllerSession;
 		}
 	}
-	return IsSecondaryButtonPressed(g_gameController.m_secondaryManager, NULL, 1);
+	return ((SecondaryManager*) g_gameController.m_secondaryManager)->IsSecondaryButtonPressed(1);
 }
 
 // Sets every object up again for a race restart and rewinds the game's
@@ -85,7 +85,7 @@ void GameController::ResetInGameManagers()
 void GameController::DestroyTrack()
 {
 	if (m_raceManager != NULL) {
-		StopRaceStartSounds(m_raceManager, NULL);
+		((RaceManager*) m_raceManager)->StopRaceStartSounds();
 	}
 	SetControllerFaceTexturesLoaded(this, NULL, 0);
 	LegoS32 index;
@@ -180,14 +180,13 @@ void __fastcall SetControllerWorldScore(
 // Whether any of the three menu controllers pressed one of p_mask's buttons
 // this frame. PS2 SecondaryManager::GetButtonPressed.
 // STUB: LEGORACERS2 0x00429060
-LegoU32 __fastcall IsSecondaryButtonPressed(GameObject* p_manager, void*, LegoU32 p_mask)
+LegoU32 SecondaryManager::IsSecondaryButtonPressed(LegoU32 p_mask)
 {
-	SecondaryManager* manager = (SecondaryManager*) p_manager;
-	manager->m_unk0x78->Refresh(0xffffffff);
+	m_unk0x78->Refresh(0xffffffff);
 	LegoU32 slot;
 	for (slot = 0; slot <= 2; slot++) {
-		if (manager->m_unk0x78->IsSlotEnabled(slot) &&
-			(manager->m_unk0x78->GetSlot(slot)->m_resourceChangeMask & p_mask) != 0) {
+		if (m_unk0x78->IsSlotEnabled(slot) &&
+			(m_unk0x78->GetSlot(slot)->m_resourceChangeMask & p_mask) != 0) {
 			return 1;
 		}
 	}
@@ -245,12 +244,11 @@ void __fastcall SetNetworkRacerState(void* p_racer, void*, LegoU32 p_control)
 // Calls slot +0x60 of every weapon whose state is not 0. PS2
 // WeaponsManager::DeActivateAllWeapons.
 // FUNCTION: LEGORACERS2 0x004907f0
-void __fastcall DeactivateAllWeapons(GameObject* p_manager, void*)
+void WeaponsManager::DeactivateAllWeapons()
 {
-	WeaponsManager* manager = (WeaponsManager*) p_manager;
 	LegoS32 index;
-	for (index = 0; index < manager->m_weaponCount; index++) {
-		GameObject* weapon = manager->m_weapons[index];
+	for (index = 0; index < m_weaponCount; index++) {
+		GameObject* weapon = m_weapons[index];
 		if (*(LegoU32*) ((LegoU8*) weapon + 0x184) != 0) {
 			typedef void(__fastcall * WeaponAction)(GameObject*, void*);
 			DecompThiscallVoid((const WeaponAction*) ((const LegoU8*) weapon->m_vtable + 0x60), weapon);

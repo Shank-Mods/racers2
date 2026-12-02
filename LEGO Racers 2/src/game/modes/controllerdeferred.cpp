@@ -15,6 +15,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include <windows.h>
+#include "frontend/resources/controllereventrecords.h"
 
 // Deliberately unfinished post-menu boundary. GameController::Initialize leaves
 // m_state=0. Its first-menu Update case0 calls only SecondaryManager::BeginStartup.
@@ -81,7 +82,6 @@ static void DestroyControllerObject(GameObject** p_slot)
 	*p_slot = NULL;
 }
 
-void __fastcall ReleaseSecondaryControllerPreview(void*, void*, LegoU32);
 void __fastcall ReleaseSecondaryVoiceResources(void*, void*, LegoS32);
 
 // PS2 GameManager::DestroyInGameManagers: the managers CreateInGameManagers
@@ -91,11 +91,7 @@ void GameController::RefreshControllerSelection()
 {
 	DestroyControllerObject(&m_collisionSfxManager);
 	DestroyControllerObject(&m_bonusGameManager);
-	ReleaseSecondaryControllerPreview(
-		g_gameController.m_unk0x90,
-		NULL,
-		(LegoU32) ((LegoU8*) g_gameControllerSession + 0x370)
-	);
+	((ControllerEventRecordTable*) g_gameController.m_unk0x90)->ReleaseSecondaryControllerPreview((LegoU32) ((LegoU8*) g_gameControllerSession + 0x370));
 	ReleaseSecondaryVoiceResources(m_npcTextManager, NULL, m_unk0xe0);
 	DestroyControllerObject(&m_brickPool);
 	DestroyControllerObject(&m_weaponsManager);

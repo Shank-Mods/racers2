@@ -7,6 +7,7 @@
 #include "scene/objects/foyermodelrender.h"
 
 struct FoyerTemplateInstance : GameObject {
+	void UpdateFoyerTemplateLookOrientation(LegoFloat p_step);
 	PhysicalLifecycleState m_physical;   // 0x58
 	LegoFloat m_visibilityOverride;      // 0x180
 	LegoU32 m_anyView;                   // 0x184
@@ -58,7 +59,6 @@ LegoU32 __fastcall UpdateFoyerTemplateInstance(GameObject*, void*, LegoFloat);
 void __fastcall UpdateFoyerTemplateAttachment(GameObject*, void*);
 LegoU32 __fastcall IntegrateFoyerTemplateMotion(GameObject*, void*);
 LegoU32 __fastcall ApplyFoyerTemplateForces(GameObject*, void*);
-void __fastcall UpdateFoyerTemplateLookOrientation(GameObject*, void*, LegoFloat);
 LegoU32 __fastcall GetFoyerTemplateObjectCategory(GameObject*, void*);
 LegoU32 __fastcall GetFoyerTemplateInstanceObjectSize(GameObject*, void*);
 

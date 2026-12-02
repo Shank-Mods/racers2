@@ -5,9 +5,8 @@
 #include "memory/memoryheap.h"
 
 #include <new.h>
+#include "frontend/resources/controllereventrecords.h"
 
-void __fastcall LoadControllerBuilderTextures(void*, void*, LegoU32);
-void __fastcall ReleaseControllerBuilderTextures(void*, void*, LegoU32);
 
 // STUB: LEGORACERS2 0x00419410
 void MenuPanelSet::Initialize()
@@ -24,11 +23,11 @@ void MenuPanelSet::Initialize()
 	m_panels[1]->m_listId = 10;
 }
 
-// STUB: LEGORACERS2 0x00419470
+// FUNCTION: LEGORACERS2 0x00419470
 void MenuPanelSet::Release()
 {
 	if (m_resourceMode != 0) {
-		ReleaseControllerBuilderTextures(g_gameController.m_unk0x90, NULL, m_resourceMode);
+		((ControllerEventRecordTable*) g_gameController.m_unk0x90)->ReleaseControllerBuilderTextures(m_resourceMode);
 	}
 	for (LegoS32 i = 5; i >= 0; --i) {
 		if (m_panels[i] != NULL) {
@@ -41,21 +40,21 @@ void MenuPanelSet::Release()
 	}
 }
 
-// STUB: LEGORACERS2 0x004194c0
+// FUNCTION: LEGORACERS2 0x004194c0
 void MenuPanelSet::Begin(LegoU32 p_mode)
 {
 	if (m_resourceMode == 0 && p_mode != 0) {
 		m_resourceMode = p_mode;
-		LoadControllerBuilderTextures(g_gameController.m_unk0x90, NULL, p_mode);
+		((ControllerEventRecordTable*) g_gameController.m_unk0x90)->LoadControllerBuilderTextures(p_mode);
 		SetActive(1);
 	}
 }
 
-// STUB: LEGORACERS2 0x004194f0
+// FUNCTION: LEGORACERS2 0x004194f0
 void MenuPanelSet::End()
 {
 	if (m_resourceMode != 0) {
-		ReleaseControllerBuilderTextures(g_gameController.m_unk0x90, NULL, m_resourceMode);
+		((ControllerEventRecordTable*) g_gameController.m_unk0x90)->ReleaseControllerBuilderTextures(m_resourceMode);
 		SetActive(0);
 		m_resourceMode = 0;
 	}

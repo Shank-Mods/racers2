@@ -17,6 +17,9 @@ struct FoyerSceneResourceView;
 //   10, 11 idle (10 after construction and after the race ends)
 //   12 build the credits roll, then set up again
 struct RaceManager : GameObject {
+	void LoadRaceStartSounds();
+	void StopRaceStartSounds();
+	void FinishSecondaryRace(LegoU32 p_continue);
 	RaceManager(GameObjectTemplate* p_template);
 
 	void AdjustStoryDifficulty();

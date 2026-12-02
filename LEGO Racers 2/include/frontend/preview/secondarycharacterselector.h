@@ -17,6 +17,11 @@ struct SecondaryManagerMediaState;
 // stage 4 asks for confirmation, stage 5 is the finished pose.
 struct SelectionGridChoice;
 struct SecondaryCharacterSelector {
+	void BeginSecondaryCharacterSelection(LegoU32 p_player);
+	void LoadSecondaryCharacterSelector(BitmapFont* p_font);
+	void ReleaseSecondaryCharacterSelector();
+	LegoS32 UpdateSecondaryCharacterSelection(LegoU32 p_frameParameter, SecondaryManagerMediaState* p_input);
+	void FinishSecondaryCharacterSelection();
 	void ClipSecondaryCharacterPartPicture(GlobalOverlaySprite* p_sprite);
 	void UpdateSecondaryCharacterPartSlide(LegoFloat p_elapsed);
 	void StartSecondaryCharacterPartSlide(LegoU32 p_direction, LegoFloat p_duration);
@@ -71,10 +76,5 @@ DECOMP_STATIC_ASSERT(offsetof(SecondaryCharacterSelector, m_textRecords) == 0x27
 DECOMP_STATIC_ASSERT(offsetof(SecondaryCharacterSelector, m_parts) == 0x2798);
 DECOMP_STATIC_ASSERT(offsetof(SecondaryCharacterSelector, m_finishTime) == 0x27b0);
 
-void __fastcall LoadSecondaryCharacterSelector(void*, void*, BitmapFont*);
-LegoS32 __fastcall UpdateSecondaryCharacterSelection(void*, void*, LegoU32, SecondaryManagerMediaState*);
-void __fastcall BeginSecondaryCharacterSelection(void*, void*, LegoU32);
-void __fastcall ReleaseSecondaryCharacterSelector(void*, void*);
-void __fastcall FinishSecondaryCharacterSelection(void*, void*);
 
 #endif

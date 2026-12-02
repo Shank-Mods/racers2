@@ -47,17 +47,16 @@ static const PauseMenuTextureDefinition g_pauseMenuTextureDefinitions[14] = {
 };
 
 // STUB: LEGORACERS2 0x00435c40
-void __fastcall LoadControllerPauseMenuTextures(void* p_storage, void*, LegoU32 p_mode)
+void ControllerEventRecordTable::LoadControllerPauseMenuTextures(LegoU32 p_mode)
 {
-	ControllerEventRecordTable* resources = (ControllerEventRecordTable*) p_storage;
-	if ((resources->m_flags & 0x10) != 0) {
+	if ((m_flags & 0x10) != 0) {
 		return;
 	}
-	resources->m_flags |= 0x10;
+	m_flags |= 0x10;
 	LegoU32 count = p_mode == 0 ? 14 : 7;
 	for (LegoU32 i = 0; i < count; ++i) {
 		const PauseMenuTextureDefinition* definition = &g_pauseMenuTextureDefinitions[i];
-		ControllerEventRecord* record = &resources->m_records[164 + i];
+		ControllerEventRecord* record = &m_records[164 + i];
 		record->m_index = g_displayRenderer->CreateTextureResource(definition->m_path, 0, -1, 1, 1);
 		record->m_u = definition->m_u;
 		record->m_v = definition->m_v;
@@ -98,24 +97,23 @@ void __fastcall LoadControllerPauseMenuTextures(void* p_storage, void*, LegoU32 
 			"Game Data\\Frontend\\Frontend bits\\Misc\\Loading languages\\Loading word %s.tga",
 			language
 		);
-		resources->m_records[178].m_index = g_displayRenderer->CreateTextureResource(path.m_data, 0, -1, 1, 1);
-		resources->SetFullTextureRegion(178);
+		m_records[178].m_index = g_displayRenderer->CreateTextureResource(path.m_data, 0, -1, 1, 1);
+		SetFullTextureRegion(178);
 	}
 }
 
 // FUNCTION: LEGORACERS2 0x00436070
-void __fastcall ReleaseControllerPauseMenuTextures(void* p_storage, void*, LegoU32 p_mode)
+void ControllerEventRecordTable::ReleaseControllerPauseMenuTextures(LegoU32 p_mode)
 {
-	ControllerEventRecordTable* resources = (ControllerEventRecordTable*) p_storage;
-	if ((resources->m_flags & 0x10) != 0) {
-		resources->m_flags &= ~0x10u;
+	if ((m_flags & 0x10) != 0) {
+		m_flags &= ~0x10u;
 		if (p_mode == 0) {
 			for (LegoS32 i = 178; i >= 171; --i) {
-				g_displayRenderer->ReleaseTextureResourceReference(resources->m_records[i].m_index, 1);
+				g_displayRenderer->ReleaseTextureResourceReference(m_records[i].m_index, 1);
 			}
 		}
 		for (LegoS32 j = 170; j >= 164; --j) {
-			g_displayRenderer->ReleaseTextureResourceReference(resources->m_records[j].m_index, 1);
+			g_displayRenderer->ReleaseTextureResourceReference(m_records[j].m_index, 1);
 		}
 	}
 }

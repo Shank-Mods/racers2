@@ -107,7 +107,7 @@ static void ShowSelectionGridEntryLabel(SelectionGrid* p_grid)
 		text = p_grid->m_categories[p_grid->m_currentCategory].m_titleString;
 	}
 	SecondarySelectionLabel* label = p_grid->m_labels[p_grid->m_activeLabel];
-	SetSecondarySelectionLabelText(label, NULL, text, 0, 0.0f);
+	label->SetSecondarySelectionLabelText(text, 0, 0.0f);
 	label->m_record->SetSelectionGridTextVisible(1);
 }
 
@@ -123,8 +123,8 @@ static void StartSelectionGridScroll(SelectionGrid* p_grid, LegoU32 p_state, Leg
 // STUB: LEGORACERS2 0x00460e20
 void SelectionGrid::ShowSelectionGrid(LegoS32 p_backgroundTexture, LegoU32 p_backgroundOnly)
 {
-	FindSecondarySprite(&m_spriteSet, NULL, "icon_background")->SetTexture(p_backgroundTexture);
-	ShowSecondarySpriteSet(&m_spriteSet, NULL);
+	((SecondarySpriteSet*) &m_spriteSet)->FindSecondarySprite("icon_background")->SetTexture(p_backgroundTexture);
+	((SecondarySpriteSet*) &m_spriteSet)->ShowSecondarySpriteSet();
 	m_rowHidden = 1;
 	if (p_backgroundOnly != 0) {
 		return;
@@ -143,7 +143,7 @@ void SelectionGrid::ShowSelectionGrid(LegoS32 p_backgroundTexture, LegoU32 p_bac
 	if (text == -1) {
 		text = category.m_titleString;
 	}
-	SetSecondarySelectionLabelText(m_labels[0], NULL, text, 0, 0.0f);
+	((SecondarySelectionLabel*) m_labels[0])->SetSecondarySelectionLabelText(text, 0, 0.0f);
 	m_activeLabel = 0;
 	m_scrollTime = 0.0f;
 	m_scrollDistance = 1.0f;
@@ -195,7 +195,7 @@ void SelectionGrid::ClearSelectionGridLabel()
 {
 	m_activeLabel = m_activeLabel == 0;
 	SecondarySelectionLabel* label = m_labels[m_activeLabel];
-	SetSecondarySelectionLabelText(label, NULL, -1, 0, 0.0f);
+	label->SetSecondarySelectionLabelText(-1, 0, 0.0f);
 	label->m_record->SetSelectionGridTextVisible(1);
 	StartSelectionGridScroll(this, e_selectionGridLabelFade, 0.2f);
 }

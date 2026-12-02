@@ -11,6 +11,7 @@ struct AudioSourceRecord;
 // (PlaceDiskSensor) and its contact callback keeps the nearest static
 // surface the beam touches.
 struct DiskSensor : GameObject {
+	void ResetDiskSensorHit();
 	void Destruct();
 
 	PhysicalLifecycleState m_physical; // 0x58

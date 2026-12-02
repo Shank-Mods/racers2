@@ -10,6 +10,7 @@
 // driving racer within 3.5 units has its slip timer (+0x110) set to 1.
 // The constructor and setup are in weaponclasses.cpp.
 struct WeaponOilslick : LegoWeapon {
+	LegoU32 PlaceOilslick();
 	LegoS32 m_texture;   // 0x194
 	ExplosionQuad m_quad; // 0x198, 3.5 units either side of the centre
 	Vector3 m_center;    // 0x208, on the ground, lifted 0.1 along the normal
@@ -34,7 +35,6 @@ extern const LegoFloat g_oilslickRadius;
 // GLOBAL: LEGORACERS2 0x005758d8
 static LegoFloat g_oilslickRadiusSquared;
 
-LegoU32 __fastcall PlaceOilslick(GameObject*, void*);
 
 // FUNCTION: LEGORACERS2 0x00488950
 void InitializeOilslickRadiusSquared()
@@ -69,7 +69,7 @@ void __fastcall FireOilslick(GameObject* p_weapon, void*)
 		p_weapon->m_flags &= ~4;
 	}
 	ShowWeaponObject(p_weapon);
-	if (PlaceOilslick(p_weapon, NULL) == 0) {
+	if (((WeaponOilslick*) p_weapon)->PlaceOilslick() == 0) {
 		StopWeaponThroughTable(p_weapon);
 	}
 }
@@ -151,10 +151,9 @@ void __fastcall DrawOilslick(GameObject* p_weapon, void*)
 // track has terrain. The quad is a square of half-diagonal 3.5 lying in the
 // ground plane; returns 1 when placed.
 // STUB: LEGORACERS2 0x00488d90
-LegoU32 __fastcall PlaceOilslick(GameObject* p_weapon, void*)
+LegoU32 WeaponOilslick::PlaceOilslick()
 {
-	WeaponOilslick* slick = (WeaponOilslick*) p_weapon;
-	LegoRacer* owner = slick->m_owner;
+	LegoRacer* owner = m_owner;
 	const LegoRacerDispatch* racerDispatch = (const LegoRacerDispatch*) owner->m_vtable;
 	Vector3 position = *racerDispatch->m_position(owner, NULL);
 	if (owner->m_type != 1 && owner->m_type != 5) {
@@ -171,10 +170,10 @@ LegoU32 __fastcall PlaceOilslick(GameObject* p_weapon, void*)
 	Vector3 surface;
 	Vector3 normal;
 	terrain->ProjectToSurface(&position, &surface, &normal);
-	slick->m_center.m_x = normal.m_x * 0.1f + surface.m_x;
-	slick->m_center.m_y = normal.m_y * 0.1f + surface.m_y;
-	slick->m_center.m_z = normal.m_z * 0.1f + surface.m_z;
-	slick->m_normal = normal;
+	m_center.m_x = normal.m_x * 0.1f + surface.m_x;
+	m_center.m_y = normal.m_y * 0.1f + surface.m_y;
+	m_center.m_z = normal.m_z * 0.1f + surface.m_z;
+	m_normal = normal;
 
 	// side = reference x normal, with the reference (0, 0, 1), or (0, 1, 0)
 	// when the normal has no y part; forward = normal x side.
@@ -198,7 +197,7 @@ LegoU32 __fastcall PlaceOilslick(GameObject* p_weapon, void*)
 
 	Vector3* corners[4];
 	for (LegoS32 index = 0; index < 4; index++) {
-		corners[index] = WeaponCornerPosition(&slick->m_quad.m_corners[index]);
+		corners[index] = WeaponCornerPosition(&m_quad.m_corners[index]);
 	}
 	corners[0]->m_x = -forward.m_x;
 	corners[0]->m_y = -forward.m_y;
@@ -209,9 +208,9 @@ LegoU32 __fastcall PlaceOilslick(GameObject* p_weapon, void*)
 	*corners[2] = side;
 	*corners[3] = forward;
 	for (LegoS32 corner = 0; corner < 4; corner++) {
-		corners[corner]->m_x += slick->m_center.m_x;
-		corners[corner]->m_y += slick->m_center.m_y;
-		corners[corner]->m_z += slick->m_center.m_z;
+		corners[corner]->m_x += m_center.m_x;
+		corners[corner]->m_y += m_center.m_y;
+		corners[corner]->m_z += m_center.m_z;
 	}
 	return 1;
 }

@@ -24,9 +24,9 @@ LegoU32 __fastcall IsAnyPlayerButtonPressed(void*, void*, LegoU32 p_mask);      
                                        // 409e50
  // 40a150
 void __fastcall SetControllerTrackScore(void*, void*, LegoU32, LegoU32, const GameControllerScore*); // 40af60
-LegoU32 __fastcall IsSecondaryButtonPressed(GameObject*, void*, LegoU32 p_mask);            // 429060
+            // 429060
 GameObject* __fastcall RecordRaceWinner(GameObject*, void*);                                // 42a7e0
-void __fastcall DeactivateAllWeapons(GameObject*, void*);                                   // 4907f0
+                                   // 4907f0
      // 494d10
                               // 494d80
 
@@ -38,7 +38,7 @@ void __fastcall ChangeAISupervisorObject(void* p_supervisor, void*, GameObject* 
 
 // In racemanager.cpp.
 void __fastcall BuildCreditsRoll(void*, void*);           // 40c460
-void __fastcall StopRaceStartSounds(GameObject*, void*);  // 40eb50
+  // 40eb50
 void __fastcall ResetStartOfRace(GameObject*, void*);     // 4107b0
 
 #endif

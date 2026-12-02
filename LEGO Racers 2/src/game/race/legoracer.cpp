@@ -611,9 +611,9 @@ void LegoRacer::Remove()
 	}
 }
 
-LegoU32 __fastcall UpdateLegoRacer(GameObject* p_object, void*, LegoFloat p_elapsed)
+LegoU32 LegoRacer::UpdateLegoRacer(LegoFloat p_elapsed)
 {
-	return ((LegoRacer*) p_object)->Update(p_elapsed);
+	return Update(p_elapsed);
 }
 
 // Fork test option, not in retail: with "/autodrive" on the command line a

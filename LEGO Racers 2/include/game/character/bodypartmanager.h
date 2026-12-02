@@ -8,6 +8,8 @@ struct ModelResource;
 
 class BodypartManager : public GameObject {
 public:
+	void InitializeSecondaryCharacterResources();
+	void ReleaseSecondaryCharacterResources();
 	void FindNamedCharacterBodyparts(const LegoChar* p_name, LegoU32* p_parts);
 	void SetBodypartLegTextureLoaded(LegoS32 p_index, LegoU32 p_load);
 	void SetBodypartTorsoTextureLoaded(LegoS32 p_index, LegoU32 p_species, LegoU32 p_load);

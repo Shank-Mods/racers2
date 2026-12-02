@@ -56,7 +56,7 @@ LegoU32 __fastcall UpdateFoyerTemplateInstance(GameObject* p_object, void*, Lego
 	}
 	RebuildFoyerSkeletonTransforms(object, NULL);
 	if (object->m_lookEnabled == 1) {
-		UpdateFoyerTemplateLookOrientation(object, NULL, p_step);
+		object->UpdateFoyerTemplateLookOrientation(p_step);
 	}
 	object->m_state |= 2;
 	if (object->m_attachment != NULL) {
@@ -136,20 +136,19 @@ LegoU32 __fastcall ApplyFoyerTemplateForces(GameObject* p_object, void*)
 }
 
 // STUB: LEGORACERS2 0x004c2790
-void __fastcall UpdateFoyerTemplateLookOrientation(GameObject* p_object, void*, LegoFloat p_step)
+void FoyerTemplateInstance::UpdateFoyerTemplateLookOrientation(LegoFloat p_step)
 {
-	FoyerTemplateInstance* object = (FoyerTemplateInstance*) p_object;
-	if (object->m_attachmentSkeletonIndex < 0) {
+	if (m_attachmentSkeletonIndex < 0) {
 		return;
 	}
-	FoyerSkeletonRecord* record = object->m_skeletons + object->m_attachmentSkeletonIndex;
-	FoyerSkeletonRecord* parent = object->m_skeletons + record->m_parentIndex;
-	Vector3 target = object->m_lookTarget;
-	const Vector3* position = object->m_physical.GetTransformDispatch()->m_position(&object->m_physical, NULL);
+	FoyerSkeletonRecord* record = m_skeletons + m_attachmentSkeletonIndex;
+	FoyerSkeletonRecord* parent = m_skeletons + record->m_parentIndex;
+	Vector3 target = m_lookTarget;
+	const Vector3* position = m_physical.GetTransformDispatch()->m_position(&m_physical, NULL);
 	target.m_x -= position->m_x;
 	target.m_y -= position->m_y;
 	target.m_z -= position->m_z;
-	const Quaternion* orientation = object->m_physical.GetTransformDispatch()->m_orientation(&object->m_physical, NULL);
+	const Quaternion* orientation = m_physical.GetTransformDispatch()->m_orientation(&m_physical, NULL);
 	Quaternion inverse = *orientation;
 	inverse.m_x = -inverse.m_x;
 	inverse.m_y = -inverse.m_y;
@@ -166,40 +165,40 @@ void __fastcall UpdateFoyerTemplateLookOrientation(GameObject* p_object, void*, 
 	target.Normalize();
 	Vector3 zero = {0.0f, 0.0f, 0.0f};
 	Quaternion candidate = {0.0f, 0.0f, 0.0f, 1.0f};
-	candidate.LookAt(&target, &zero, &object->m_lookUp, 1);
+	candidate.LookAt(&target, &zero, &m_lookUp, 1);
 	Vector3 forward = {0.0f, 0.0f, 1.0f};
 	rotation.FUN_004a4d30(&inverse.m_x);
 	forward.FUN_004a4e00(&rotation);
 	LegoFloat dot = forward.m_z * target.m_z + target.m_y * forward.m_y + forward.m_x * target.m_x;
-	if (!(dot >= object->m_lookThreshold)) {
-		if ((object->m_lookFlags & 1) != 0) {
-			object->m_lookBlend = 0.0f;
-			object->m_lookFlags &= ~1u;
+	if (!(dot >= m_lookThreshold)) {
+		if ((m_lookFlags & 1) != 0) {
+			m_lookBlend = 0.0f;
+			m_lookFlags &= ~1u;
 		}
-		LegoFloat blend = object->m_lookBlend;
+		LegoFloat blend = m_lookBlend;
 		if (!(blend >= 1.0f)) {
 			Quaternion local = record->m_localOrientation;
-			Quaternion saved = object->m_lookOrientation;
+			Quaternion saved = m_lookOrientation;
 			candidate.Interpolate(&local, &saved, blend);
-			object->m_lookBlend += p_step;
+			m_lookBlend += p_step;
 		}
 		else {
 			candidate = record->m_localOrientation;
 		}
 	}
-	else if (object->m_lookBlend > 0.0f) {
-		object->m_lookBlend -= p_step;
-		if (!(object->m_lookBlend >= 0.0f)) {
-			object->m_lookBlend = 0.0f;
+	else if (m_lookBlend > 0.0f) {
+		m_lookBlend -= p_step;
+		if (!(m_lookBlend >= 0.0f)) {
+			m_lookBlend = 0.0f;
 		}
-		Quaternion saved = object->m_lookOrientation;
+		Quaternion saved = m_lookOrientation;
 		Quaternion targetOrientation = candidate;
-		candidate.Interpolate(&saved, &targetOrientation, object->m_lookBlend);
+		candidate.Interpolate(&saved, &targetOrientation, m_lookBlend);
 	}
 	record->m_localOrientation = candidate;
 	record->RebuildFoyerSkeletonRecordTransform();
-	object->m_appliedLookOrientation = candidate;
-	object->m_lookOrientation = candidate;
+	m_appliedLookOrientation = candidate;
+	m_lookOrientation = candidate;
 }
 
 // FUNCTION: LEGORACERS2 0x004c8150 FOLDED

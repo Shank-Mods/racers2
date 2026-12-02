@@ -98,45 +98,43 @@ void BodypartManager::SetBodypartTorsoTextureLoaded(LegoS32 p_index, LegoU32 p_s
 }
 
 // STUB: LEGORACERS2 0x0044e210
-void __fastcall InitializeSecondaryCharacterResources(void* p_object, void*)
+void BodypartManager::InitializeSecondaryCharacterResources()
 {
-	BodypartManager* manager = (BodypartManager*) p_object;
-	manager->LoadCharacterVisualHeadModels();
-	LegoS32 count = manager->m_torsoTextureCount;
+	LoadCharacterVisualHeadModels();
+	LegoS32 count = m_torsoTextureCount;
 	LegoS32 i;
 	for (i = count - 9; i < count; ++i) {
-		manager->SetBodypartTorsoTextureLoaded(i, 0, 1);
+		SetBodypartTorsoTextureLoaded(i, 0, 1);
 	}
-	count = manager->m_legTextureCount;
+	count = m_legTextureCount;
 	for (i = count - 9; i < count; ++i) {
-		manager->SetBodypartLegTextureLoaded(i, 1);
+		SetBodypartLegTextureLoaded(i, 1);
 	}
-	count = manager->m_faceTextureCount;
+	count = m_faceTextureCount;
 	for (i = count - 9; i < count; ++i) {
-		SetBodypartFaceTextureLoaded(manager, NULL, i, 0, 1);
-		SetBodypartFaceTextureLoaded(manager, NULL, i, 1, 1);
-		SetBodypartFaceTextureLoaded(manager, NULL, i, 6, 1);
+		SetBodypartFaceTextureLoaded(this, NULL, i, 0, 1);
+		SetBodypartFaceTextureLoaded(this, NULL, i, 1, 1);
+		SetBodypartFaceTextureLoaded(this, NULL, i, 6, 1);
 	}
 }
 
 // STUB: LEGORACERS2 0x0044e290
-void __fastcall ReleaseSecondaryCharacterResources(void* p_object, void*)
+void BodypartManager::ReleaseSecondaryCharacterResources()
 {
-	BodypartManager* manager = (BodypartManager*) p_object;
-	LegoS32 count = manager->m_faceTextureCount;
+	LegoS32 count = m_faceTextureCount;
 	LegoS32 i;
 	for (i = count - 1; i >= count - 9; --i) {
-		SetBodypartFaceTextureLoaded(manager, NULL, i, 6, 0);
-		SetBodypartFaceTextureLoaded(manager, NULL, i, 1, 0);
-		SetBodypartFaceTextureLoaded(manager, NULL, i, 0, 0);
+		SetBodypartFaceTextureLoaded(this, NULL, i, 6, 0);
+		SetBodypartFaceTextureLoaded(this, NULL, i, 1, 0);
+		SetBodypartFaceTextureLoaded(this, NULL, i, 0, 0);
 	}
-	count = manager->m_legTextureCount;
+	count = m_legTextureCount;
 	for (i = count - 1; i >= count - 9; --i) {
-		manager->SetBodypartLegTextureLoaded(i, 0);
+		SetBodypartLegTextureLoaded(i, 0);
 	}
-	count = manager->m_torsoTextureCount;
+	count = m_torsoTextureCount;
 	for (i = count - 1; i >= count - 9; --i) {
-		manager->SetBodypartTorsoTextureLoaded(i, 0, 0);
+		SetBodypartTorsoTextureLoaded(i, 0, 0);
 	}
-	ReleaseCharacterVisualHeadModels(manager, NULL);
+	ReleaseCharacterVisualHeadModels(this, NULL);
 }

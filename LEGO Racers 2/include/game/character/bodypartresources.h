@@ -4,7 +4,5 @@
 #include "game/character/bodypartmanager.h"
 
 void __fastcall ReleaseCharacterVisualHeadModels(BodypartManager*, void*);
-void __fastcall InitializeSecondaryCharacterResources(void*, void*);
-void __fastcall ReleaseSecondaryCharacterResources(void*, void*);
 
 #endif

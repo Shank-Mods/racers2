@@ -18,6 +18,7 @@
 #include "scene/lighting/gamelight.h"
 
 #include <string.h>
+#include "frontend/preview/selectiongrid.h"
 
 // GLOBAL: LEGORACERS2 0x00543f50
 static const SecondarySelectionSpriteDefinition g_characterSelectorSpriteDefinitions[25] = {
@@ -819,22 +820,16 @@ static const LegoFloat g_characterPartSlideX = 0.245f;       // 0x532754
 static const LegoFloat g_characterPartWindowBottom = 0.762f; // 0x53274c
 
 // STUB: LEGORACERS2 0x00463f40
-void __fastcall LoadSecondaryCharacterSelector(void* p_object, void*, BitmapFont* p_font)
+void SecondaryCharacterSelector::LoadSecondaryCharacterSelector(BitmapFont* p_font)
 {
-	SecondaryCharacterSelector* selector = (SecondaryCharacterSelector*) p_object;
-	selector->m_font = p_font;
-	InitializeSecondarySpriteSet(
-		selector->m_spriteSet,
-		NULL,
-		g_characterSelectorSpriteDefinitions,
-		g_characterSelectorSpriteCount
-	);
-	selector->InitializeSecondaryCharacterSelectorGrid();
+	m_font = p_font;
+	((SecondarySpriteSet*) m_spriteSet)->InitializeSecondarySpriteSet(g_characterSelectorSpriteDefinitions, g_characterSelectorSpriteCount);
+	InitializeSecondaryCharacterSelectorGrid();
 
 	// Retail leaves the initial text position fields untouched. These records
 	// are cleared below and positioned when their text is selected for display.
 	LegoU32 textParameters[13];
-	textParameters[0] = (LegoU32) selector->m_font;
+	textParameters[0] = (LegoU32) m_font;
 	textParameters[1] = 0xffffffff;
 	textParameters[4] = 0;
 	textParameters[5] = 0;
@@ -845,24 +840,24 @@ void __fastcall LoadSecondaryCharacterSelector(void* p_object, void*, BitmapFont
 	textParameters[10] = 0x3f36db6e;
 	textParameters[11] = 0;
 	textParameters[12] = 0;
-	selector->m_overlayFont = selector->m_font;
-	selector->m_textRecords[0] = g_globalOverlayManager.AllocateRecord(textParameters, -1);
-	selector->m_textRecords[0]->SetList(6);
-	selector->m_textRecords[1] = g_globalOverlayManager.AllocateRecord(textParameters, -1);
-	selector->m_textRecords[1]->SetList(5);
+	m_overlayFont = m_font;
+	m_textRecords[0] = g_globalOverlayManager.AllocateRecord(textParameters, -1);
+	m_textRecords[0]->SetList(6);
+	m_textRecords[1] = g_globalOverlayManager.AllocateRecord(textParameters, -1);
+	m_textRecords[1]->SetList(5);
 	LegoU32 shadowColor = 0x80000000;
-	selector->m_textRecords[1]->SetColor(&shadowColor);
-	selector->m_textRecords[2] = g_globalOverlayManager.AllocateRecord(textParameters, -1);
-	selector->m_textRecords[2]->SetList(6);
-	selector->m_textRecords[3] = g_globalOverlayManager.AllocateRecord(textParameters, -1);
-	selector->m_textRecords[3]->SetList(5);
-	selector->m_textRecords[3]->SetColor(&shadowColor);
+	m_textRecords[1]->SetColor(&shadowColor);
+	m_textRecords[2] = g_globalOverlayManager.AllocateRecord(textParameters, -1);
+	m_textRecords[2]->SetList(6);
+	m_textRecords[3] = g_globalOverlayManager.AllocateRecord(textParameters, -1);
+	m_textRecords[3]->SetList(5);
+	m_textRecords[3]->SetColor(&shadowColor);
 	textParameters[10] = 0x3f2f8af9;
-	selector->m_textRecords[4] = g_globalOverlayManager.AllocateRecord(textParameters, -1);
+	m_textRecords[4] = g_globalOverlayManager.AllocateRecord(textParameters, -1);
 	LegoFloat hintPosition[2] = {0.225f, 0.9f};
-	selector->m_textRecords[4]->SetPosition(hintPosition, 0xffffffff);
-	selector->m_textRecords[4]->SetList(6);
-	selector->m_textRecords[4]->SetScale(0.685714304f);
+	m_textRecords[4]->SetPosition(hintPosition, 0xffffffff);
+	m_textRecords[4]->SetList(6);
+	m_textRecords[4]->SetScale(0.685714304f);
 
 	// The no-op array constructors in the retail path leave tiling and texture
 	// coordinates untouched; the sprite's initial texture is the -1 sentinel.
@@ -882,27 +877,21 @@ void __fastcall LoadSecondaryCharacterSelector(void* p_object, void*, BitmapFont
 	spriteParameters[18] = 0;
 	spriteParameters[19] = 0;
 	spriteParameters[20] = 0;
-	selector->m_sprites[0] = g_globalOverlayManager.AllocateSprite(spriteParameters);
-	selector->m_sprites[1] = g_globalOverlayManager.AllocateSprite(spriteParameters);
-	selector->m_sprites[0]->SetList(6);
-	selector->m_sprites[1]->SetList(6);
-	selector->m_backgroundTexture =
+	m_sprites[0] = g_globalOverlayManager.AllocateSprite(spriteParameters);
+	m_sprites[1] = g_globalOverlayManager.AllocateSprite(spriteParameters);
+	m_sprites[0]->SetList(6);
+	m_sprites[1]->SetList(6);
+	m_backgroundTexture =
 		g_displayRenderer->CreateTextureResource("Game Data\\Frontend\\Ch Builder Bits\\red_peg_tile.tga", 0, -1, 1, 1);
-	FinishSecondaryCharacterSelection(selector, NULL);
+	FinishSecondaryCharacterSelection();
 }
 
 // Called every frame while the builder is open (secondary manager state 6).
 // Returns 1 when the figure is finished (after the finishing pose, 5 s or a
 // press), -1 when the player backs out of the first row, else 0.
 // STUB: LEGORACERS2 0x00464240
-LegoS32 __fastcall UpdateSecondaryCharacterSelection(
-	void* p_object,
-	void*,
-	LegoU32 p_frameParameter,
-	SecondaryManagerMediaState* p_input
-)
+LegoS32 SecondaryCharacterSelector::UpdateSecondaryCharacterSelection(LegoU32 p_frameParameter, SecondaryManagerMediaState* p_input)
 {
-	SecondaryCharacterSelector* selector = (SecondaryCharacterSelector*) p_object;
 	SecondaryManager* secondary = (SecondaryManager*) g_gameController.m_secondaryManager;
 	SecondaryManagerMediaSlot input = {0, 0, 0, 0};
 	if (p_input != NULL) {
@@ -921,34 +910,34 @@ LegoS32 __fastcall UpdateSecondaryCharacterSelection(
 		LegoFloat m_float;
 	} elapsed;
 	elapsed.m_word = p_frameParameter;
-	selector->UpdateSecondaryCharacterPartSlide(elapsed.m_float);
+	UpdateSecondaryCharacterPartSlide(elapsed.m_float);
 
-	if (selector->m_state == 5) {
-		selector->m_finishTime += elapsed.m_float;
-		if (selector->m_finishTime <= 5.0f && (input.m_resourceChangeMask & 1) == 0) {
+	if (m_state == 5) {
+		m_finishTime += elapsed.m_float;
+		if (m_finishTime <= 5.0f && (input.m_resourceChangeMask & 1) == 0) {
 			return 0;
 		}
 		// Keep the figure: in the session's player record (+0x4c, 0x344 bytes
 		// each; parts at +0x324, face flag at +0x334) and as the player's
 		// saved custom figure, which the menus offer as choice 8 or 9.
-		LegoU8* player = (LegoU8*) g_gameControllerSession + 0x4c + selector->m_player * 0x344;
-		memcpy(player + 0x324, selector->m_parts, sizeof(selector->m_parts));
-		*(LegoU32*) (player + 0x334) = selector->m_faceFlag;
+		LegoU8* player = (LegoU8*) g_gameControllerSession + 0x4c + m_player * 0x344;
+		memcpy(player + 0x324, m_parts, sizeof(m_parts));
+		*(LegoU32*) (player + 0x334) = m_faceFlag;
 		LegoU8* settings = (LegoU8*) g_gameControllerSettings;
-		memcpy(settings + 0x7f6c + selector->m_player * 16, selector->m_parts, sizeof(selector->m_parts));
-		*(LegoS32*) (settings + 0x7f8c + selector->m_player * 4) = selector->m_player + 8;
+		memcpy(settings + 0x7f6c + m_player * 16, m_parts, sizeof(m_parts));
+		*(LegoS32*) (settings + 0x7f8c + m_player * 4) = m_player + 8;
 		return 1;
 	}
 
-	SelectionGrid* grid = &selector->m_grid;
+	SelectionGrid* grid = &m_grid;
 	if (!grid->UpdateSelectionGrid(elapsed.m_float)) {
 		return 0;
 	}
 	SelectionGridChoice choice;
 	GetSelectionGridChoice(grid, NULL, (LegoU32*) &choice);
-	if (selector->m_partPending != 0) {
-		selector->m_partPending = 0;
-		selector->ApplySecondaryCharacterPart(&choice);
+	if (m_partPending != 0) {
+		m_partPending = 0;
+		ApplySecondaryCharacterPart(&choice);
 	}
 
 	enum {
@@ -988,18 +977,18 @@ LegoS32 __fastcall UpdateSecondaryCharacterSelection(
 		if (!grid->SelectPreviousGridEntry()) {
 			return 0;
 		}
-		selector->StartSecondaryCharacterPartSlide(1, 0.3f);
+		StartSecondaryCharacterPartSlide(1, 0.3f);
 		sound = 3;
 		break;
 	case e_next:
 		if (!grid->SelectNextGridEntry()) {
 			return 0;
 		}
-		selector->StartSecondaryCharacterPartSlide(2, 0.3f);
+		StartSecondaryCharacterPartSlide(2, 0.3f);
 		sound = 3;
 		break;
 	case e_accept:
-		sound = selector->AcceptSecondaryCharacterChoice(&choice);
+		sound = AcceptSecondaryCharacterChoice(&choice);
 		if (sound == -1) {
 			return 0;
 		}
@@ -1011,9 +1000,9 @@ LegoS32 __fastcall UpdateSecondaryCharacterSelection(
 		}
 		else {
 			grid->SelectParentGridCategory();
-			selector->StartSecondaryCharacterPartSlide(3, 0.4f);
-			--selector->m_state;
-			ShowNpcHelpText(g_gameController.m_npcTextManager, NULL, 0, 2, -1.0f, selector->m_player);
+			StartSecondaryCharacterPartSlide(3, 0.4f);
+			--m_state;
+			ShowNpcHelpText(g_gameController.m_npcTextManager, NULL, 0, 2, -1.0f, m_player);
 		}
 		break;
 	}
@@ -1029,34 +1018,33 @@ extern const LegoFloat g_secondaryCharacterLabelMargin;
 // Opens the builder for p_player on the face row, with the player's saved
 // custom figure preselected.
 // STUB: LEGORACERS2 0x004644d0
-void __fastcall BeginSecondaryCharacterSelection(void* p_object, void*, LegoU32 p_player)
+void SecondaryCharacterSelector::BeginSecondaryCharacterSelection(LegoU32 p_player)
 {
-	SecondaryCharacterSelector* selector = (SecondaryCharacterSelector*) p_object;
-	selector->m_state = 0;
-	selector->m_player = p_player;
+	m_state = 0;
+	m_player = p_player;
 	ShowNpcHelpText(g_gameController.m_npcTextManager, NULL, 0, 2, -1.0f, p_player);
-	ShowSecondarySpriteSet(selector->m_spriteSet, NULL);
-	selector->SetUpSecondaryCharacterCamera();
-	selector->SetUpSecondaryCharacterLighting();
-	selector->SetUpSecondaryCharacterFigure();
-	selector->m_grid.ShowSelectionGrid(selector->m_backgroundTexture, 0);
-	selector->m_sprites[0]->SetVisible(1);
-	selector->m_slideTime = 0.0f;
+	((SecondarySpriteSet*) m_spriteSet)->ShowSecondarySpriteSet();
+	SetUpSecondaryCharacterCamera();
+	SetUpSecondaryCharacterLighting();
+	SetUpSecondaryCharacterFigure();
+	m_grid.ShowSelectionGrid(m_backgroundTexture, 0);
+	m_sprites[0]->SetVisible(1);
+	m_slideTime = 0.0f;
 	SelectionGridChoice choice;
-	GetSelectionGridChoice(&selector->m_grid, NULL, (LegoU32*) &choice);
-	selector->m_partTextures[0] = choice.m_texture;
-	selector->m_partTextures[1] = -1;
-	selector->m_sprites[0]->SetTexture(choice.m_texture);
-	selector->UpdateSecondaryCharacterPartSlide(0.0f);
+	GetSelectionGridChoice(&m_grid, NULL, (LegoU32*) &choice);
+	m_partTextures[0] = choice.m_texture;
+	m_partTextures[1] = -1;
+	m_sprites[0]->SetTexture(choice.m_texture);
+	UpdateSecondaryCharacterPartSlide(0.0f);
 
 	// Two headings (string 0x396 over 0x397), each over a darker copy 0.005
 	// down and right; the first is placed so both fit left of x 0.9.
-	selector->m_textRecords[0]->InitializeTextByIndex(0x396, 10, 0.0f);
-	selector->m_textRecords[1]->InitializeTextByIndex(0x396, 10, 0.0f);
-	selector->m_textRecords[2]->InitializeTextByIndex(0x397, 10, 0.0f);
-	selector->m_textRecords[3]->InitializeTextByIndex(0x397, 10, 0.0f);
-	LegoFloat firstWidth = selector->m_textRecords[0]->m_measuredWidth;
-	LegoFloat secondWidth = selector->m_textRecords[2]->m_measuredWidth;
+	m_textRecords[0]->InitializeTextByIndex(0x396, 10, 0.0f);
+	m_textRecords[1]->InitializeTextByIndex(0x396, 10, 0.0f);
+	m_textRecords[2]->InitializeTextByIndex(0x397, 10, 0.0f);
+	m_textRecords[3]->InitializeTextByIndex(0x397, 10, 0.0f);
+	LegoFloat firstWidth = m_textRecords[0]->m_measuredWidth;
+	LegoFloat secondWidth = m_textRecords[2]->m_measuredWidth;
 	LegoFloat x = 0.9f - secondWidth + firstWidth * 0.5f;
 	if (x > 0.85f) { // retail 0x570d80, 0.9 - 0.05
 		x = 0.85f;
@@ -1067,72 +1055,65 @@ void __fastcall BeginSecondaryCharacterSelection(void* p_object, void*, LegoU32 
 	LegoFloat position[2];
 	position[0] = x;
 	position[1] = 0.009f;
-	selector->m_textRecords[0]->SetPosition(position, 0xffffffff);
+	m_textRecords[0]->SetPosition(position, 0xffffffff);
 	position[0] = g_secondaryCharacterLabelMargin + x;
 	position[1] = g_secondaryCharacterLabelMargin + 0.009f;
-	selector->m_textRecords[1]->SetPosition(position, 0xffffffff);
+	m_textRecords[1]->SetPosition(position, 0xffffffff);
 	position[0] = 0.9f;
 	position[1] = 0.055f;
-	selector->m_textRecords[2]->SetPosition(position, 0xffffffff);
+	m_textRecords[2]->SetPosition(position, 0xffffffff);
 	position[0] = g_secondaryCharacterLabelMargin + 0.9f;
 	position[1] = 0.055f + g_secondaryCharacterLabelMargin;
-	selector->m_textRecords[3]->SetPosition(position, 0xffffffff);
-	selector->m_textRecords[4]->InitializeText(g_gameControllerSettings->m_names[p_player].m_text, 9, 0.0f);
-	selector->m_partPending = 1;
+	m_textRecords[3]->SetPosition(position, 0xffffffff);
+	m_textRecords[4]->InitializeText(g_gameControllerSettings->m_names[p_player].m_text, 9, 0.0f);
+	m_partPending = 1;
 }
 
 // STUB: LEGORACERS2 0x00464700
-void __fastcall FinishSecondaryCharacterSelection(void* p_object, void*)
+void SecondaryCharacterSelector::FinishSecondaryCharacterSelection()
 {
-	SecondaryCharacterSelector* p_selector = (SecondaryCharacterSelector*) p_object;
-	p_selector->m_state = -1;
+	m_state = -1;
 	if (((NpcTextManager*) g_gameController.m_npcTextManager)->m_selectedIndex == 0) {
 		ClearSecondaryNpcTextMode(g_gameController.m_npcTextManager, NULL, 0);
 	}
-	HideSecondarySpriteSet(p_selector->m_spriteSet, NULL);
-	HideSecondarySelectionGrid(&p_selector->m_grid, NULL);
-	p_selector->ReleaseSecondaryCharacterPreview();
-	p_selector->ReleaseSecondaryCharacterLighting();
-	p_selector->ReleaseSecondaryCharacterCamera();
-	p_selector->m_sprites[0]->SetVisible(0);
-	p_selector->m_sprites[1]->SetVisible(0);
+	((SecondarySpriteSet*) m_spriteSet)->HideSecondarySpriteSet();
+	m_grid.HideSecondarySelectionGrid();
+	ReleaseSecondaryCharacterPreview();
+	ReleaseSecondaryCharacterLighting();
+	ReleaseSecondaryCharacterCamera();
+	m_sprites[0]->SetVisible(0);
+	m_sprites[1]->SetVisible(0);
 	for (LegoS32 i = 0; i < 5; ++i) {
-		p_selector->m_textRecords[i]->InitializeTextByIndex(-1, 0, 0.0f);
+		m_textRecords[i]->InitializeTextByIndex(-1, 0, 0.0f);
 	}
-	p_selector->m_state = -1;
+	m_state = -1;
 }
 
 // STUB: LEGORACERS2 0x004647c0
-void __fastcall ReleaseSecondaryCharacterSelector(void* p_object, void*)
+void SecondaryCharacterSelector::ReleaseSecondaryCharacterSelector()
 {
-	SecondaryCharacterSelector* selector = (SecondaryCharacterSelector*) p_object;
 	for (LegoS32 i = 4; i >= 0; --i) {
-		selector->m_textRecords[i]->Release();
+		m_textRecords[i]->Release();
 	}
-	ReleaseSecondarySpriteSet(selector->m_spriteSet, NULL);
-	ReleaseSecondarySelectionGrid(&selector->m_grid, NULL);
-	selector->m_sprites[0]->Release();
-	selector->m_sprites[1]->Release();
-	g_displayRenderer->ReleaseTextureResourceReference(selector->m_backgroundTexture, 1);
+	((SecondarySpriteSet*) m_spriteSet)->ReleaseSecondarySpriteSet();
+	m_grid.ReleaseSecondarySelectionGrid();
+	m_sprites[0]->Release();
+	m_sprites[1]->Release();
+	g_displayRenderer->ReleaseTextureResourceReference(m_backgroundTexture, 1);
 }
 
 // STUB: LEGORACERS2 0x00464840
 void SecondaryCharacterSelector::InitializeSecondaryCharacterSelectorGrid()
 {
-	InitializeSecondarySelectionGrid(&m_grid, NULL);
+	((SelectionGrid*) &m_grid)->InitializeSecondarySelectionGrid();
 	for (LegoS32 i = 0; i < g_characterSelectorCategoryCount; ++i) {
 		DefineSecondarySelectionCategory(&m_grid, NULL, &g_characterSelectorCategories[i]);
 	}
 	for (LegoS32 j = 0; j < g_characterSelectorItemCount; ++j) {
-		AddSecondarySelectionItem(
-			&m_grid,
-			NULL,
-			(const SecondarySelectionItemDefinition*) &g_characterSelectorItems[j],
-			1
-		);
+		((SelectionGrid*) &m_grid)->AddSecondarySelectionItem((const SecondarySelectionItemDefinition*) &g_characterSelectorItems[j], 1);
 	}
-	SetSecondarySelectionGridFont(&m_grid, NULL, m_font);
-	FinalizeSecondarySelectionGrid(&m_grid, NULL);
+	((SelectionGrid*) &m_grid)->SetSecondarySelectionGridFont(m_font);
+	((SelectionGrid*) &m_grid)->FinalizeSecondarySelectionGrid();
 }
 
 // Takes a preview figure and dresses it: the builder offers the last eight

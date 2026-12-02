@@ -1088,7 +1088,6 @@ void __fastcall InitializeDiskSensor(GameObject* p_sensor, void*)
 	p_sensor->m_flags = (p_sensor->m_flags & 0xffe03fff) | 0x2000;
 }
 
-void __fastcall ResetDiskSensorHit(GameObject*, void*);
 
 // Physical slot +0x34. Only contacts where the sensor is the first object
 // and the other is static (inactive) count, and only if the other object's

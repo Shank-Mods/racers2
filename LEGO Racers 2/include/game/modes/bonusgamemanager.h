@@ -21,6 +21,8 @@ struct GlobalOverlaySprite;
 // out. Sandy's pickups are passengers, each with its own drop-off target.
 class BonusGameManager : public GameObject {
 public:
+	void NotifyBonusGameAwarded();
+	void UpdateBonusGameHud();
 	LegoU32 RecordBonusBestTime();
 	// m_state values.
 	enum {
@@ -211,8 +213,8 @@ inline const BonusGameDispatch* GetBonusGameDispatch(const BonusGameManager* p_m
 }
 
 GameObject* __cdecl CreateBonusGameManager(LegoS32 p_world);                                  // 496760
-void __fastcall NotifyBonusGameAwarded(GameObject* p_manager, void*);                         // 497280
+                         // 497280
 void __fastcall SetBonusGameHudObjects(GameObject* p_manager, void*, const void* p_objects); // 497a90
-void __fastcall UpdateBonusGameHud(GameObject* p_manager, void*);                             // 498100
+                             // 498100
 
 #endif // LR2_BONUSGAMEMANAGER_H

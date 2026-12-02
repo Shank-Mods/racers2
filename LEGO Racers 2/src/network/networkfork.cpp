@@ -34,6 +34,7 @@
 #include <stdio.h>
 #include <string.h>
 #include <windows.h>
+#include "game/race/racemanager.h"
 
 void __fastcall BeginMenuTransition(GameObject*, void*, LegoU32);
 
@@ -299,7 +300,7 @@ static void ReceiveQuit(NetworkAppLayer* p_network)
 		FinishSecondaryBattle(g_gameController.m_battleManager, NULL);
 	}
 	else if (g_gameController.m_state == 4) {
-		FinishSecondaryRace(g_gameController.m_raceManager, NULL, 1);
+		((RaceManager*) g_gameController.m_raceManager)->FinishSecondaryRace(1);
 	}
 	ClearPlayerReadyFlags(p_network);
 	if (p_network->m_menuState == 1) {

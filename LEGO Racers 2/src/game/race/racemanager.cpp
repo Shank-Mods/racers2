@@ -47,6 +47,8 @@
 
 #include <math.h>
 #include <new.h>
+#include "frontend/secondary/secondarymanager.h"
+#include "game/weapons/weaponsmanager.h"
 
 // The race manager's setup chain: the race manager creates "Start of Race
 // Manager" (PS2 StartOfRace), which creates "Start Lights Manager" (PS2
@@ -642,7 +644,7 @@ static LegoU32 __fastcall UpdateRaceManager(GameObject* p_object, void*, LegoU32
 			if (race->m_replay == 0) {
 				break;
 			}
-			if (IsSecondaryButtonPressed(g_gameController.m_secondaryManager, NULL, 0xffffffff) == 0) {
+			if (((SecondaryManager*) g_gameController.m_secondaryManager)->IsSecondaryButtonPressed(0xffffffff) == 0) {
 				break;
 			}
 			RaceCreditsRoll* credits = (RaceCreditsRoll*) g_gameController.m_unk0xd8;
@@ -685,7 +687,7 @@ static LegoU32 __fastcall UpdateRaceManager(GameObject* p_object, void*, LegoU32
 	case 3: {
 		// Attract mode: a minute, one lap of the first racer, or a button.
 		race->UpdateCatchUp();
-		LegoU32 pressed = IsSecondaryButtonPressed(g_gameController.m_secondaryManager, NULL, 0xffffffff);
+		LegoU32 pressed = ((SecondaryManager*) g_gameController.m_secondaryManager)->IsSecondaryButtonPressed(0xffffffff);
 		CheckPointRacer* progress = GetRaceRacer(0)->m_progress;
 		LegoBool32 done = progress->m_lap > progress->m_lapLimit;
 		if (race->m_time > 60.0f) {
@@ -770,7 +772,7 @@ static LegoU32 __fastcall UpdateRaceManager(GameObject* p_object, void*, LegoU32
 		return 1;
 	case 9:
 		if (time > 3.0f) {
-			FinishSecondaryRace(race, NULL, 1);
+			race->FinishSecondaryRace(1);
 		}
 		break;
 	case 12: {
@@ -1284,7 +1286,7 @@ void RaceManager::EndRace(LegoU32 p_destroyTrack)
 		ApplyFoyerSceneStateMode(GetRaceRacer(index), NULL, 1);
 	}
 	m_state = 10;
-	DeactivateAllWeapons(g_gameController.m_weaponsManager, NULL);
+	((WeaponsManager*) g_gameController.m_weaponsManager)->DeactivateAllWeapons();
 	GameObject* effects = g_gameController.m_effectsManager;
 	DecompThiscallVoid(&effects->m_vtable->m_initialize, effects);
 	if (p_destroyTrack != 0) {
@@ -1333,11 +1335,10 @@ void __fastcall StartSecondarySessionRace(void* p_race, void*, LegoU32 p_mode, L
 // from the results with p_continue set, the story moves on (mode 7) and the
 // menu reopens at the selected world.
 // STUB: LEGORACERS2 0x0040e8e0
-void __fastcall FinishSecondaryRace(void* p_race, void*, LegoU32 p_continue)
+void RaceManager::FinishSecondaryRace(LegoU32 p_continue)
 {
-	RaceManager* race = (RaceManager*) p_race;
-	LegoBool32 results = race->m_state == 8;
-	race->EndRace(1);
+	LegoBool32 results = m_state == 8;
+	EndRace(1);
 	GameControllerSession* session = g_gameControllerSession;
 	if (session->m_mode == 6) {
 		if (results && p_continue != 0) {
@@ -1416,7 +1417,7 @@ LegoU32 RaceManager::IsBossSceneAllowed()
 // STUB: LEGORACERS2 0x0040ea80
 void RaceManager::StopRacersAndWeapons()
 {
-	DeactivateAllWeapons(g_gameController.m_weaponsManager, NULL);
+	((WeaponsManager*) g_gameController.m_weaponsManager)->DeactivateAllWeapons();
 	LegoS32 index;
 	for (index = 0; index < GetRaceRacerCount(); index++) {
 		RaceRacer* racer = GetRaceRacer(index);
@@ -1446,16 +1447,16 @@ void RaceManager::SetCinematicsEnabled(LegoU32 p_enabled)
 // PS2 StartLightsManager::LoadStartSounds through the race manager; the game
 // controller calls it while a race is loading.
 // FUNCTION: LEGORACERS2 0x0040eb40
-void __fastcall LoadRaceStartSounds(GameObject* p_race, void*)
+void RaceManager::LoadRaceStartSounds()
 {
-	((StartOfRace*) ((RaceManager*) p_race)->m_startOfRace)->m_startLights->LoadSounds();
+	((StartOfRace*) m_startOfRace)->m_startLights->LoadSounds();
 }
 
 // PS2 StartLightsManager::FreeSounds through the race manager.
 // FUNCTION: LEGORACERS2 0x0040eb50
-void __fastcall StopRaceStartSounds(GameObject* p_race, void*)
+void RaceManager::StopRaceStartSounds()
 {
-	((StartOfRace*) ((RaceManager*) p_race)->m_startOfRace)->m_startLights->FreeSounds();
+	((StartOfRace*) m_startOfRace)->m_startLights->FreeSounds();
 }
 
 // The start lights' second base, slot 0: takes up to six records from the

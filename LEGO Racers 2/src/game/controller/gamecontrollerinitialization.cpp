@@ -21,6 +21,8 @@
 
 #include <new.h>
 #include <windows.h>
+#include "frontend/resources/controllereventrecords.h"
+#include "frontend/resources/controllerloadingprogress.h"
 
 namespace
 {
@@ -127,7 +129,7 @@ void GameController::Initialize()
 		m_bodypartManager = storage == NULL ? NULL : ConstructBodypartManager(storage, NULL, &bodyparts);
 		ActivateStartupObject(m_bodypartManager);
 		storage = AllocateHeapMemory(0x15ec);
-		m_unk0x90 = storage == NULL ? NULL : ConstructControllerEventRecords(storage, NULL);
+		m_unk0x90 = storage == NULL ? NULL : ((ControllerEventRecordTable*) storage)->ConstructControllerEventRecords();
 		storage = AllocateHeapMemory(0x3c74);
 		m_unk0x8c = storage == NULL ? NULL : ConstructControllerSaveRecords(storage, NULL);
 
@@ -197,7 +199,7 @@ void GameController::Initialize()
 			m_playerProfiles[i] = profile;
 		}
 		storage = AllocateHeapMemory(0x98);
-		m_unk0xd4 = storage == NULL ? NULL : ConstructControllerSelectionState(storage, NULL);
+		m_unk0xd4 = storage == NULL ? NULL : ((ControllerLoadingProgress*) storage)->ConstructControllerSelectionState();
 		SetTemplate(&templates[12], "ScreenPrinter", 2);
 		storage = AllocateHeapMemory(0x68);
 		m_screenPrinter = storage == NULL ? NULL : ConstructScreenPrinter(storage, NULL, &templates[12]);

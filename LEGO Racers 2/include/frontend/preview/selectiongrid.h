@@ -19,7 +19,13 @@ struct MenuNavigationState;
 struct ModelResource;
 struct SecondarySelectionLabel;
 
+struct SecondarySelectionSpriteDefinition;
 struct SecondarySpriteSet {
+	GlobalOverlaySprite* FindSecondarySprite(const LegoChar* p_name);
+	void HideSecondarySpriteSet();
+	void InitializeSecondarySpriteSet(const SecondarySelectionSpriteDefinition* p_definitions, LegoS32 p_count);
+	void ReleaseSecondarySpriteSet();
+	void ShowSecondarySpriteSet();
 	GlobalOverlaySprite* m_sprites[128];
 	const LegoChar* m_names[128];
 	LegoS32 m_count;
@@ -78,7 +84,14 @@ enum SelectionGridScroll {
 };
 
 class Quaternion;
+struct SecondarySelectionItemDefinition;
 struct SelectionGrid {
+	void FinalizeSecondarySelectionGrid();
+	void HideSecondarySelectionGrid();
+	void InitializeSecondarySelectionGrid();
+	void ReleaseSecondarySelectionGrid();
+	void SetSecondarySelectionGridFont(BitmapFont* p_font);
+	void AddSecondarySelectionItem(const SecondarySelectionItemDefinition* p_definition, LegoU32 p_worldMask);
 	void GetSelectionGridCarCentre(const void* p_visualData, Vector3* p_centre);
 	void MakeSelectionGridYaw(Quaternion* p_result, LegoS32 p_degrees);
 	void SetUpSelectionGridCamera();

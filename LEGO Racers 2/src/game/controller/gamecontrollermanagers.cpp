@@ -14,11 +14,12 @@
 #include <new.h>
 #include <stdio.h>
 #include <string.h>
+#include "frontend/resources/controllereventrecords.h"
 
 void __fastcall UpdateControllerSelectionProgress(void*, void*, LegoU32);     // 4339e0
 void __fastcall SetControllerSelectionProgressValue(void*, void*, LegoFloat); // 502a10
 void __fastcall InitializeSecondaryVoiceResources(void*, void*, LegoS32);     // 460190
-void __fastcall LoadSecondaryControllerPreview(void*, void*, LegoU32);        // 435b40
+        // 435b40
 GameObject* __cdecl CreateBonusGameManager(LegoS32);                          // 496760
 
 // Retail passes the writable empty string at 0x00553888; its extent is unknown.
@@ -140,7 +141,7 @@ void GameController::CreateInGameManagers(LegoFloat p_progressStart, LegoFloat p
 	for (player = 0; player < (LegoS32) g_gameControllerSession->m_unk0x18; player++) {
 		players = (StartupPlayerSettings*) ((LegoU8*) g_gameControllerSession + 0x4c);
 		if (players[player].m_unk0x0c == 1) {
-			LoadSecondaryControllerPreview(portraits, NULL, (LegoU32) players[player].m_unk0x324);
+			((ControllerEventRecordTable*) portraits)->LoadSecondaryControllerPreview((LegoU32) players[player].m_unk0x324);
 		}
 	}
 	SetControllerSelectionProgressValue(m_unk0xd4, NULL, range * 0.8f + p_progressStart);

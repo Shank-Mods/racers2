@@ -232,23 +232,22 @@ static LegoFloat EffectCameraShakeJitter(LegoFloat p_range)
 // it. A shake that starts this frame also starts the player's force feedback,
 // scaled by how hard it shakes that racer.
 // STUB: LEGORACERS2 0x0046fb50
-void __fastcall UpdateEffectUnk0x684(void* p_object, void*, LegoU32 p_elapsed)
+void EffectUnk0x684::UpdateEffectUnk0x684(LegoU32 p_elapsed)
 {
 	typedef void(__fastcall * StartForceFeedback)(void*, void*, LegoFloat, LegoFloat, LegoFloat);
-	EffectUnk0x684* shakes = (EffectUnk0x684*) p_object;
 	LegoFloat elapsed = *(LegoFloat*) &p_elapsed;
 	LegoS32 index;
-	for (index = 0; index < shakes->m_count; index++) {
-		shakes->m_shakes[index].m_timeLeft -= elapsed;
-		if (shakes->m_shakes[index].m_timeLeft < 0.0f) {
-			shakes->RemoveEffectCameraShake(index);
+	for (index = 0; index < m_count; index++) {
+		m_shakes[index].m_timeLeft -= elapsed;
+		if (m_shakes[index].m_timeLeft < 0.0f) {
+			RemoveEffectCameraShake(index);
 			index--;
 		}
 	}
 
 	LegoS32 shakeIndex;
-	for (shakeIndex = 0; shakeIndex < shakes->m_count; shakeIndex++) {
-		EffectCameraShake* shake = &shakes->m_shakes[shakeIndex];
+	for (shakeIndex = 0; shakeIndex < m_count; shakeIndex++) {
+		EffectCameraShake* shake = &m_shakes[shakeIndex];
 		if (shake->m_kind == 2 || shake->m_kind == 4) {
 			shake->m_current = shake->m_strength;
 		}
@@ -275,8 +274,8 @@ void __fastcall UpdateEffectUnk0x684(void* p_object, void*, LegoU32 p_elapsed)
 		sum.m_x = 0.0f;
 		sum.m_y = 0.0f;
 		sum.m_z = 0.0f;
-		for (LegoS32 k = 0; k < shakes->m_count; k++) {
-			EffectCameraShake* shake = &shakes->m_shakes[k];
+		for (LegoS32 k = 0; k < m_count; k++) {
+			EffectCameraShake* shake = &m_shakes[k];
 			Vector3 contribution;
 			if (shake->m_kind >= 3 && shake->m_kind <= 4) {
 				PhysicalLifecycleState* state = (PhysicalLifecycleState*) ((LegoU8*) camera + 0x58);
