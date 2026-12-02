@@ -33,8 +33,9 @@ void __fastcall IncrementMenuModeProgress(void*, void*, LegoU32);
 void __fastcall SetMenuExitAction(void*, void*, LegoU32);
 #include "game/race/legoracer.h"
 #include "network/networkapplayer.h"
+#include "render/core/colorbytes.h"
 LegoBool32 __fastcall IsFoyerModeUnlocked(void*, void*, LegoU32);
-extern LegoU32 g_menuDisabledColor;
+extern ColorBytes g_menuDisabledColor;
 extern const LegoU32 g_secondarySessionRaceValues[26];
 
 // STUB: LEGORACERS2 0x0041ddb0
@@ -553,11 +554,11 @@ LegoBool32 __fastcall ApplyMenuConfirmAction(MenuManager* p_menu, void*)
 			p_menu->HighlightMenuOption(2, 0);
 			p_menu->HighlightMenuOption(1, 1);
 			*(LegoU32*) (menuAddress + 0x1f0) = 1;
-			((GlobalOverlayRecord*) p_menu->m_overlayRecords[0])->SetColor((const LegoU32*) &g_menuDisabledColor);
+			((GlobalOverlayRecord*) p_menu->m_overlayRecords[0])->SetColor(g_menuDisabledColor.GetWord());
 			*(LegoU32*) (menuAddress + 0x1f8) = 1;
-			((GlobalOverlayRecord*) p_menu->m_overlayRecords[2])->SetColor((const LegoU32*) &g_menuDisabledColor);
+			((GlobalOverlayRecord*) p_menu->m_overlayRecords[2])->SetColor(g_menuDisabledColor.GetWord());
 			*(LegoU32*) (menuAddress + 0x1fc) = 1;
-			((GlobalOverlayRecord*) p_menu->m_overlayRecords[3])->SetColor((const LegoU32*) &g_menuDisabledColor);
+			((GlobalOverlayRecord*) p_menu->m_overlayRecords[3])->SetColor(g_menuDisabledColor.GetWord());
 			return 1;
 		case 3:
 			if (0 < *(LegoS32*) (sessionAddress + 0x1a6c)) {
@@ -639,9 +640,9 @@ LegoBool32 __fastcall ApplyMenuConfirmAction(MenuManager* p_menu, void*)
 			p_menu->HighlightMenuOption(4, 0);
 			p_menu->HighlightMenuOption(0, 1);
 			*(LegoU32*) (menuAddress + 0x200) = 1;
-			((GlobalOverlayRecord*) p_menu->m_overlayRecords[4])->SetColor((const LegoU32*) &g_menuDisabledColor);
+			((GlobalOverlayRecord*) p_menu->m_overlayRecords[4])->SetColor(g_menuDisabledColor.GetWord());
 			*(LegoU32*) (menuAddress + 500) = 1;
-			((GlobalOverlayRecord*) p_menu->m_overlayRecords[1])->SetColor((const LegoU32*) &g_menuDisabledColor);
+			((GlobalOverlayRecord*) p_menu->m_overlayRecords[1])->SetColor(g_menuDisabledColor.GetWord());
 			return 1;
 		case 5:
 			if (*(LegoS32*) sessionAddress != 2) {

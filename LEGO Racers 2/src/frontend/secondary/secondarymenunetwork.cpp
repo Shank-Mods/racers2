@@ -1,21 +1,13 @@
 #include "frontend/overlay/globaloverlaymanager.h"
 #include "frontend/secondary/secondarymenuinteraction.h"
 #include "game/controller/gamecontroller.h"
+#include "render/core/colorbytes.h"
 
 
+// The colour of unavailable menu options: half-transparent white (static
+// initializer 0x0041c270).
 // GLOBAL: LEGORACERS2 0x00561700
-LegoU32 g_menuDisabledColor;
-
-// STUB: LEGORACERS2 0x0041c270
-void InitializeMenuDisabledColor()
-{
-	g_menuDisabledColor = 0x80ffffff;
-}
-
-struct MenuDisabledColorInitializer {
-	MenuDisabledColorInitializer() { InitializeMenuDisabledColor(); }
-};
-static MenuDisabledColorInitializer g_menuDisabledColorInitializer;
+ColorBytes g_menuDisabledColor(0xff, 0xff, 0xff, 0x80);
 
 // STUB: LEGORACERS2 0x00422d60
 void MenuManager::RefreshMenuNetworkList()
@@ -69,7 +61,7 @@ void MenuManager::RefreshMenuNetworkList()
 		LegoU32 color;
 		if (name == emptyName) {
 			*(LegoU32*) ((LegoU8*) this + 0x1f0 + i * 4) = 1;
-			color = g_menuDisabledColor;
+			color = *g_menuDisabledColor.GetWord();
 		}
 		else {
 			*(LegoU32*) ((LegoU8*) this + 0x1f0 + i * 4) = 0;

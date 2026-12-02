@@ -13,6 +13,7 @@
 #include "game/controller/gamecontrollerconfig.h"
 #include "game/objects/gameobjectrenderprep.h"
 #include "game/session/gamecontrollersession.h"
+#include "render/core/colorbytes.h"
 #include "render/core/renderer.h"
 #include "render/device/displayconfig.h"
 #include "scene/lighting/gamelight.h"
@@ -1179,8 +1180,10 @@ static const SecondaryCharacterLightSetup g_secondaryCharacterLights[2] = {
 	{{0.5f, 0.5f, 0.5f, 1.0f}, {1.0f, 1.0f, 1.0f, 1.0f}, {1.0f, 1.0f, 1.0f, 1.0f}, {1.0f, -1.0f, 0.0f}},
 	{{0.7f, 0.7f, 0.7f, 1.0f}, {1.0f, 1.0f, 1.0f, 1.0f}, {1.0f, 1.0f, 1.0f, 1.0f}, {-1.0f, 1.0f, -1.0f}},
 };
-// 0x570cf8 (initializer 0x00463c70): grey 0x96, opaque.
-static const LegoU8 g_secondaryCharacterAmbient[4] = {0x96, 0x96, 0x96, 0xff};
+// The preview's ambient light: grey 0x96, opaque (static initializer
+// 0x00463c70).
+// GLOBAL: LEGORACERS2 0x00570cf8
+static ColorBytes g_secondaryCharacterAmbient(0x96, 0x96, 0x96, 0xff);
 
 // The ambient colour is set every time; the two lights only when first taken.
 // STUB: LEGORACERS2 0x00464aa0
@@ -1191,7 +1194,7 @@ void SecondaryCharacterSelector::SetUpSecondaryCharacterLighting()
 		m_ambientLease = secondary->AcquireMenuPreviewAmbient(&m_previewAmbient);
 	}
 	GameAmbientLight* ambient = (GameAmbientLight*) m_previewAmbient;
-	memcpy(ambient->m_color, g_secondaryCharacterAmbient, sizeof(ambient->m_color));
+	memcpy(ambient->m_color, &g_secondaryCharacterAmbient, sizeof(ambient->m_color));
 	ambient->ApplyToRenderer();
 	for (LegoS32 index = 0; index < 2; ++index) {
 		if (m_lightLeases[index] != -1) {

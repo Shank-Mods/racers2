@@ -24,6 +24,7 @@
 #include "io/files/winfile.h"
 #include "math/vector3.h"
 #include "memory/memoryheap.h"
+#include "render/core/colorbytes.h"
 #include "render/core/renderer.h"
 #include "render/device/displayconfig.h"
 #include "render/models/modelresourcecache.h"
@@ -3236,8 +3237,10 @@ static const SecondaryCarLightSetup g_secondaryCarLights[3] = {
 	{{0.7f, 0.7f, 0.7f, 1.0f}, {1.0f, 1.0f, 1.0f, 1.0f}, {1.0f, 1.0f, 1.0f, 1.0f}, {3.0f, -1.0f, 1.0f}},
 	{{0.5f, 0.5f, 0.5f, 1.0f}, {1.0f, 1.0f, 1.0f, 1.0f}, {0.2f, 0.2f, 0.3f, 1.0f}, {-1.0f, -1.0f, 0.0f}},
 };
-// 0x5714b0 (initializer 0x00467790): grey 0x64, opaque.
-static const LegoU8 g_secondaryCarAmbient[4] = {0x64, 0x64, 0x64, 0xff};
+// The preview's ambient light: grey 0x64, opaque (static initializer
+// 0x00467790).
+// GLOBAL: LEGORACERS2 0x005714b0
+static ColorBytes g_secondaryCarAmbient(0x64, 0x64, 0x64, 0xff);
 
 // The ambient colour is set every time; the lights only when first taken.
 // STUB: LEGORACERS2 0x00469920
@@ -3248,7 +3251,7 @@ void SecondaryCarSelector::SetUpSecondaryCarLighting()
 		m_ambientLease = secondary->AcquireMenuPreviewAmbient(&m_ambient);
 	}
 	GameAmbientLight* ambient = (GameAmbientLight*) m_ambient;
-	memcpy(ambient->m_color, g_secondaryCarAmbient, sizeof(ambient->m_color));
+	memcpy(ambient->m_color, &g_secondaryCarAmbient, sizeof(ambient->m_color));
 	ambient->ApplyToRenderer();
 	for (LegoS32 index = 0; index < 3; ++index) {
 		if (m_lightLeases[index] != -1) {

@@ -28,6 +28,7 @@
 #include "game/session/gamecontrollersession.h"
 #include "input/controller/inputcontrollermanager.h"
 #include "physics/timing/simulationscheduler.h"
+#include "render/core/colorbytes.h"
 #include "render/device/displayconfig.h"
 #include "render/fonts/bitmapfontset.h"
 
@@ -58,7 +59,7 @@ static LegoFloat g_menuActionFooterPosition[2];
 static LegoU32 g_menuActionHeaderColors[2];
 // GLOBAL: LEGORACERS2 0x00561720
 static LegoFloat g_menuActionNoticePosition[2];
-extern LegoU32 g_menuDisabledColor;
+extern ColorBytes g_menuDisabledColor;
 static void InitializeMenuActionDefaultPosition();
 static void InitializeMenuActionPausePosition();
 static void InitializeMenuActionHeaderOffset();
@@ -1047,7 +1048,7 @@ void MenuManager::BuildMenuManagerAction(LegoU32 p_action, LegoS32 p_selected)
 	for (LegoS32 color = 0; color < 5; ++color) {
 		LegoU32 white = 0xffffffff;
 		MenuActionRecord(this, color)
-			->SetColor(MenuActionField<LegoU32>(this, 0x1f0 + color * 4) == 0 ? &white : &g_menuDisabledColor);
+			->SetColor(MenuActionField<LegoU32>(this, 0x1f0 + color * 4) == 0 ? &white : g_menuDisabledColor.GetWord());
 	}
 	LegoS32 selected = p_selected;
 	if (m_unk0x22c != 0) {

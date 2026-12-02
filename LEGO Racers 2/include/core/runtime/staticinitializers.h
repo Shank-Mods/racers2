@@ -216,6 +216,10 @@
 // FUNCTION: LEGORACERS2 0x0041c0e0
 // Static initializer for g_raceStartPowerScale
 
+// frontend/secondary/secondarymenunetwork.cpp
+// FUNCTION: LEGORACERS2 0x0041c270
+// Static initializer for g_menuDisabledColor
+
 // frontend/widgets/menuwidget.cpp
 // FUNCTION: LEGORACERS2 0x00423e20
 // Static initializer for g_twoPi
@@ -683,6 +687,8 @@
 // Static initializer for g_animationBlendRate
 // FUNCTION: LEGORACERS2 0x00463be0
 // Static initializer for g_animationShortBlendRate
+// FUNCTION: LEGORACERS2 0x00463c70
+// Static initializer for g_secondaryCharacterAmbient
 
 // frontend/preview/secondarycarselector.cpp
 // FUNCTION: LEGORACERS2 0x004654c0
@@ -699,6 +705,10 @@
 // Static initializer for g_animationBlendRate
 // FUNCTION: LEGORACERS2 0x00466440
 // Static initializer for g_animationShortBlendRate
+
+// frontend/preview/secondarycarselector.cpp
+// FUNCTION: LEGORACERS2 0x00467790
+// Static initializer for g_secondaryCarAmbient
 
 // frontend/preview/cardisplay.cpp
 // FUNCTION: LEGORACERS2 0x0046a270
@@ -1065,6 +1075,16 @@
 // Static initializer for g_raceStartLightBestTime
 // FUNCTION: LEGORACERS2 0x004965b0
 // Static initializer for g_raceStartPowerScale
+
+// game/modes/bonusgamemanager.cpp
+// FUNCTION: LEGORACERS2 0x004965e0
+// Static initializer for g_bonusMarkerSize
+// FUNCTION: LEGORACERS2 0x00496610
+// Static initializer for g_bonusArrowColor
+// FUNCTION: LEGORACERS2 0x00496640
+// Static initializer for g_bonusPickupColor
+// FUNCTION: LEGORACERS2 0x00496670
+// Static initializer for g_bonusTargetColor
 
 // video/moviefilter.cpp
 // FUNCTION: LEGORACERS2 0x004994f0

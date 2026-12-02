@@ -21,11 +21,13 @@
 #include "game/state/gamerandom.h"
 #include "input/controller/inputcontrollermanager.h"
 #include "input/service/inputdeviceservice.h"
+#include "math/floatpair.h"
 #include "math/matrix3.h"
 #include "memory/memoryheap.h"
 #include "physics/collision/collisionservice.h"
 #include "physics/dynamics/physicallifecycle.h"
 #include "physics/timing/simulationscheduler.h"
+#include "render/core/colorbytes.h"
 #include "render/core/renderer.h"
 #include "render/fonts/bitmapfontset.h"
 #include "scene/animation/foyeranimation.h"
@@ -80,14 +82,15 @@ LegoFloat g_arcticGravityScale[6] = {1.0f, 1.0f, 0.8f, 0.6f, 0.5f, -0.2f};
 // GLOBAL: LEGORACERS2 0x00534760
 const LegoU32 g_sandyPassengerSpeakers[7] = {30, 18, 23, 12, 14, 29, 26};
 
-// The map markers' colours and size. Retail fills them in static
-// initializers (0x00496610, 0x00496640, 0x00496670, 0x004965e0): colours at
-// 0x00578254 (player arrow), 0x0057849c (target), 0x00578498 (pickups),
-// size at 0x005784a8.
-static const LegoU32 g_bonusArrowColor = 0xffffffff;
-static const LegoU32 g_bonusTargetColor = 0xffffffff;
-static const LegoU32 g_bonusPickupColor = 0xffffffff;
-static const LegoFloat g_bonusMarkerSize[2] = {0.02f, 0.02667f};
+// The map markers' size and colours, each built by a start-up routine.
+// GLOBAL: LEGORACERS2 0x005784a8
+static FloatPair g_bonusMarkerSize(0.02f, 0.026666665f); // 0.02 by 0.02 / 0.75
+// GLOBAL: LEGORACERS2 0x00578254
+static ColorBytes g_bonusArrowColor(0xff, 0xff, 0xff, 0xff);
+// GLOBAL: LEGORACERS2 0x00578498
+static ColorBytes g_bonusPickupColor(0xff, 0xff, 0xff, 0xff);
+// GLOBAL: LEGORACERS2 0x0057849c
+static ColorBytes g_bonusTargetColor(0xff, 0xff, 0xff, 0xff);
 
 extern const BonusGameDispatch g_bonusGameDispatch;
 extern const BonusGameDispatch g_dinoBonusGameDispatch;
@@ -1108,16 +1111,16 @@ void __fastcall LoadBonusGameTextures(BonusGameManager* p_manager, void*)
 		g_displayRenderer->CreateTextureResource("Game Data\\HUD\\Bonus Games\\pickup.tga", 0, -1, 1, 1);
 	p_manager->m_targetTexture =
 		g_displayRenderer->CreateTextureResource("Game Data\\HUD\\Bonus Games\\target.tga", 0, -1, 1, 1);
-	p_manager->m_playerArrow->SetColor(&g_bonusArrowColor);
-	p_manager->m_playerArrow->SetSize(g_bonusMarkerSize);
+	p_manager->m_playerArrow->SetColor(g_bonusArrowColor.GetWord());
+	p_manager->m_playerArrow->SetSize(g_bonusMarkerSize.m_values);
 	p_manager->m_playerArrow->SetTexture(p_manager->m_arrowTexture);
-	p_manager->m_targetMarker->SetColor(&g_bonusTargetColor);
-	p_manager->m_targetMarker->SetSize(g_bonusMarkerSize);
+	p_manager->m_targetMarker->SetColor(g_bonusTargetColor.GetWord());
+	p_manager->m_targetMarker->SetSize(g_bonusMarkerSize.m_values);
 	p_manager->m_targetMarker->SetTexture(p_manager->m_targetTexture);
 	for (LegoS32 i = 0; i < 16; i++) {
 		GlobalOverlaySprite* marker = p_manager->m_pickupMarkers[i];
-		marker->SetColor(&g_bonusPickupColor);
-		marker->SetSize(g_bonusMarkerSize);
+		marker->SetColor(g_bonusPickupColor.GetWord());
+		marker->SetSize(g_bonusMarkerSize.m_values);
 		marker->SetTexture(p_manager->m_pickupTexture);
 		marker->SetVisible(0);
 	}
