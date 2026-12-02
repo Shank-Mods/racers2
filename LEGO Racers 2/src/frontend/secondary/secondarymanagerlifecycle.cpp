@@ -424,7 +424,8 @@ void __fastcall ResetSecondaryMenuAction(MenuManager*, void*, LegoU32);
 static void __fastcall MergeSecondarySelection(GameControllerSelection*, void*, const GameControllerSelection*);
 static void __fastcall UnlockSecondaryTrackProgress(LegoU32*, void*);
 static void __fastcall UnlockSecondaryBonusProgress(LegoU32*, void*);
-static void __fastcall SetSecondaryTrackProgress(LegoU32*, void*, LegoU32, LegoU32);
+void __fastcall SetSecondaryTrackProgress(LegoU32*, void*, LegoU32, LegoU32);
+LegoS32 __fastcall GetFoyerProgressModeIndex(void*, void*, LegoU32 p_mode);
 static void __fastcall SetSecondaryBonusProgress(LegoU32*, void*, LegoU32, LegoU32);
 static void __fastcall UnlockSecondaryModeProgress(LegoU32*, void*);
 static void __fastcall SetSecondaryModeProgress(LegoU32*, void*, LegoU32);
@@ -1686,7 +1687,7 @@ static void __fastcall UnlockSecondaryBonusProgress(LegoU32* p_progress, void*)
 }
 
 // STUB: LEGORACERS2 0x00410d40
-static void __fastcall SetSecondaryTrackProgress(LegoU32* p_progress, void*, LegoU32 p_world, LegoU32 p_track)
+void __fastcall SetSecondaryTrackProgress(LegoU32* p_progress, void*, LegoU32 p_world, LegoU32 p_track)
 {
 	p_progress[0] |= 1 << ((p_track + p_world * 4 - 1) & 31);
 	RefreshSecondaryProgressUnlocks(g_gameController.m_unk0x8c, NULL);
@@ -1715,6 +1716,14 @@ static void __fastcall SetSecondaryModeProgress(LegoU32* p_progress, void*, Lego
 {
 	p_progress[0] |= 1 << ((p_mode * 5 + 4) & 31);
 	RefreshSecondaryProgressUnlocks(g_gameController.m_unk0x8c, NULL);
+}
+
+// Marks a mode's progress bit through the 1/2/3 -> 0/2/1 index map; story
+// mode uses it for a beaten boss.
+// STUB: LEGORACERS2 0x00410e90
+void __fastcall SetFoyerModeProgressMapped(LegoU32* p_progress, void*, LegoU32 p_mode)
+{
+	SetSecondaryModeProgress(p_progress, NULL, GetFoyerProgressModeIndex(NULL, NULL, p_mode));
 }
 
 // STUB: LEGORACERS2 0x00411520

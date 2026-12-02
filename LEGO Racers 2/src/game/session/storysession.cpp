@@ -1,6 +1,7 @@
 #include "game/session/storysession.h"
 
 #include "frontend/foyer/foyermanager.h"
+#include "frontend/foyer/foyerselectionquery.h"
 #include "game/controller/gamecontrollerconfig.h"
 #include "game/race/racemanager.h"
 #include "game/race/racesupport.h"
@@ -8,7 +9,10 @@
 
 void __fastcall SetSecondarySessionName(void* p_object, void*, const GameControllerName* p_name, LegoS32 p_player);
 void __fastcall InitializeGameControllerWord(LegoU32* p_word, void*);
-__declspec(noreturn) void ReportUnfinishedFunction(LegoU32 p_originalAddress);
+LegoU32 __fastcall IsFoyerModeProgressMapped(const LegoU32* p_flags, void*, LegoU32 p_mode);
+LegoU32 __fastcall IsFoyerTrackProgressSet(const LegoU32* p_progress, void*, LegoU32 p_world, LegoU32 p_track);
+void __fastcall SetFoyerModeProgressMapped(LegoU32* p_flags, void*, LegoU32 p_mode);
+void __fastcall SetSecondaryTrackProgress(LegoU32* p_progress, void*, LegoU32 p_world, LegoU32 p_track);
 
 // STUB: LEGORACERS2 0x00410a30
 void StorySession::Reset()
@@ -155,11 +159,71 @@ LegoBool32 StorySession::PlayStoryContinuationScript(LegoS32 p_story)
 	return TRUE;
 }
 
-// Story mode: records a player's win (track and world progress, boss and
-// reward unlocks). Only story races (session mode 6) reach it; not
-// recovered yet.
+// Story mode: records a player's win. A win on a world's fifth track (its
+// boss race) beats that boss: world 4's boss sets +0x1e00, the others set the
+// boss bit in +0x1dfc, point +0x1dec at the cheapest boss still unbeaten and
+// unlock a reward (world 2: flag 0x0f, world 4: 0x25) into the unlock flags.
+// Any other win marks the track won. Winning the challenge race that matches
+// the story step (3..6 on Sandy Bay, track = step - 2) advances the story.
+// Only story races (session mode 6) reach it. PS2 StoryManager::RaceWon.
 // STUB: LEGORACERS2 0x00411b10
-void StorySession::RecordRaceResult(GameObject*)
+void StorySession::RecordRaceResult(GameObject* p_winner)
 {
-	ReportUnfinishedFunction(0x00411b10);
+	if (((RaceRacer*) p_winner)->m_player != 1) {
+		return;
+	}
+
+	GameControllerSession* session = g_gameControllerSession;
+	if (session->m_track == 5) {
+		if (session->m_selectedMode == 4) {
+			m_unk0x1e00 = 1;
+		}
+		else {
+			if (!IsFoyerModeProgressMapped(&m_unk0x1dfc, NULL, session->m_selectedMode)) {
+				SetFoyerModeProgressMapped(&m_unk0x1dfc, NULL, g_gameControllerSession->m_selectedMode);
+
+				LegoU32 cheapest = 999999;
+				LegoS32 next = -1;
+				for (LegoS32 mode = 1; mode < 5; ++mode) {
+					if (!IsFoyerModeSelected(this, NULL, mode) &&
+						g_foyerProgressThresholds[mode].m_tracksAndBonuses < cheapest) {
+						cheapest = g_foyerProgressThresholds[mode].m_tracksAndBonuses;
+						next = mode;
+					}
+				}
+				if (next != -1) {
+					m_unk0x1dec = next + 8;
+				}
+			}
+
+			// 0x0040b360 sets the reward's bit, 0x0040b3d0 merges the word
+			// into the unlock flags (GameControllerSettings +0x240).
+			LegoS32 world = g_gameControllerSession->m_selectedMode;
+			if (world == 2) {
+				m_unk0x1e24 |= 1 << 1;
+				g_gameController.m_unk0x370 |= m_unk0x1e24;
+			}
+			else if (world == 4) {
+				m_unk0x1e24 |= 1 << 0;
+				g_gameController.m_unk0x370 |= m_unk0x1e24;
+			}
+		}
+	}
+	else if (!IsFoyerTrackProgressSet(&m_unk0x1df4.m_first, NULL, session->m_selectedMode, session->m_track)) {
+		SetSecondaryTrackProgress(
+			&m_unk0x1df4.m_first,
+			NULL,
+			g_gameControllerSession->m_selectedMode,
+			g_gameControllerSession->m_track
+		);
+	}
+
+	session = g_gameControllerSession;
+	if (session->m_selectedMode == 0 && m_unk0x1de4 >= 3 && m_unk0x1de4 <= 6 &&
+		session->m_track == m_unk0x1de4 - 2) {
+		++m_unk0x1de4;
+		if (g_gameControllerSession->m_track == 4) {
+			m_unk0x1dec = 10;
+		}
+	}
 }

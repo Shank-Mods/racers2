@@ -904,6 +904,14 @@ Roughly from smallest to largest:
   Adventure foyer F8 puts the car next to the HUD arrow's goal (FoyerManager +0xd0/+0xdc)
   and a position/story log goes to `%TEMP%\lr2-foyer.log`. With it, Sparky's second scene
   (intro2, story 1 -> 2) ran from the trigger button. Status: `docs/wip/adventure.md`.
+- Adventure story race (2026-12-02): E is the talk key. The town hall scene (intro3) and the
+  workman challenge run, the challenge race loads (foyer manager state 9) and, won with
+  `/autodrive`, reaches `StorySession::RecordRaceResult` (`0x00411b10`, now drafted from the
+  disassembly: boss win bookkeeping in +0x1e00/+0x1dfc/+0x1dec and reward flags 0x0f/0x25 in
+  the unlock word GameController +0x370, otherwise the track's won bit in +0x1df4; the
+  matching challenge advances the story step 3..6). Results screen shows "YOU CAME 1ST".
+  `FUN_00410e90` is `SetFoyerModeProgressMapped`; `SetSecondaryTrackProgress` is no longer
+  static (story session uses it).
 - `tools/fork/catch_crash.py` attaches to the running game as a debugger and
   writes `%TEMP%\lr2-crash.log` (fault address, registers, stack) on the
   first access violation in the game's code; `resolve_stack.py` names it. Use
