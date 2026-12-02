@@ -157,6 +157,8 @@ inline void PrepareBitmapImageForTexture(BitmapImage* p_image)
 }
 } // namespace
 
+LegoBool32 ReadBitmapInfoSettings(const LegoChar* p_sourcePath, BitmapInfoSettings* p_settings);
+
 // STUB: LEGORACERS2 0x004d8950
 void DisplayRenderer::ResampleBitmapImage(const BitmapImage* p_source, BitmapImage* p_destination)
 {
@@ -387,7 +389,7 @@ LegoBool32 DisplayRenderer::BuildMipSidecar(
 	settings.m_recommendCompression = 1;
 	settings.m_allowCompression = 1;
 	settings.m_alphaChannel = 1;
-	ReadBitmapInfoFile(p_sourcePath, &settings);
+	ReadBitmapInfoSettings(p_sourcePath, &settings);
 
 	CopyMemoryBlock(&image, p_sourceImage, sizeof(image));
 	LegoS32 minimumDimension = image.m_width < image.m_height ? image.m_width : image.m_height;
