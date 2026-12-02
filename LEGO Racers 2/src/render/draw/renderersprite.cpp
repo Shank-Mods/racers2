@@ -8,7 +8,6 @@ LegoFloat g_spriteSineTable[256];
 // GLOBAL: LEGORACERS2 0x005790c0
 LegoU32 g_spriteSineTableInitialized;
 
-void __fastcall FlushSpecularVertexStream(DisplayRenderer*, void*);
 
 static LegoS32 SignedFloatBits(LegoFloat p_value)
 {
@@ -20,10 +19,10 @@ static LegoS32 SignedFloatBits(LegoFloat p_value)
 	return bits.m_bits;
 }
 
-// STUB: LEGORACERS2 0x004df6b0
+// FUNCTION: LEGORACERS2 0x004df6b0
 void DisplayRenderer::BeginSpriteBatch(LegoS32 p_textureId, LegoU32 p_blendMode, LegoFloat, LegoFloat)
 {
-	FlushSpecularVertexStream(this, NULL);
+	FlushSpecularVertexStream();
 	DecompThiscallVoid(&m_vtable->m_action0xc8, this, p_blendMode);
 	BindMappedTexture(p_textureId);
 }
@@ -50,7 +49,7 @@ void DisplayRenderer::DrawSprite(RendererSpriteRecord* p_sprite)
 RendererSpriteVertex* DisplayRenderer::AllocateSpriteVertices()
 {
 	if ((LegoS32) (m_streamVertexCount + 4) > 0x800) {
-		FlushSpecularVertexStream(this, NULL);
+		FlushSpecularVertexStream();
 	}
 	const LegoU32 start = m_streamVertexCount;
 	m_streamVertexCount += 4;

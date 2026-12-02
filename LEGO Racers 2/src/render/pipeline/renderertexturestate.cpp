@@ -36,20 +36,20 @@ void __fastcall ApplyDefaultWorldTransform(DisplayRenderer* p_renderer, void*)
 }
 
 // FUNCTION: LEGORACERS2 0x004df760
-void __fastcall FlushSpecularVertexStream(DisplayRenderer* p_renderer, void*)
+void DisplayRenderer::FlushSpecularVertexStream()
 {
-	if (p_renderer->m_streamVertexCount != 0) {
-		p_renderer->m_specularVertexBuffer->Unlock();
-		g_clearBuffersResult = p_renderer->m_device->DrawIndexedPrimitive(
+	if (m_streamVertexCount != 0) {
+		m_specularVertexBuffer->Unlock();
+		g_clearBuffersResult = m_device->DrawIndexedPrimitive(
 			D3DPT_TRIANGLELIST,
 			0,
-			p_renderer->m_streamVertexCount,
+			m_streamVertexCount,
 			0,
 			// Retail uses SAR here, then passes the resulting bits as UINT.
-			(LegoU32) ((LegoS32) p_renderer->m_streamVertexCount >> 1)
+			(LegoU32) ((LegoS32) m_streamVertexCount >> 1)
 		);
-		p_renderer->m_streamVertexCount = 0;
-		p_renderer->m_specularVertexBuffer->Lock(0, 0x10000, &p_renderer->m_mappedStreamVertices, 0x2800);
+		m_streamVertexCount = 0;
+		m_specularVertexBuffer->Lock(0, 0x10000, &m_mappedStreamVertices, 0x2800);
 	}
 }
 
@@ -148,7 +148,7 @@ void DisplayRenderer::ApplyTextureOperation(LegoU32 p_operation)
 		break;
 	}
 	case 6:
-		FlushSpecularVertexStream(this, NULL);
+		FlushSpecularVertexStream();
 		m_specularVertexBuffer->Unlock();
 		SetCachedRenderState((D3DRENDERSTATETYPE) 0x89, 1);
 		SetCachedRenderState((D3DRENDERSTATETYPE) 0x16, 3 - (m_clockwiseCulling != 0));

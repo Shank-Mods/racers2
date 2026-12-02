@@ -46,7 +46,7 @@ GameObjectModelBinding* __fastcall DestroyGameObjectModelBinding(
 	LegoU32 p_flags
 )
 {
-	ResetGameObjectModelBindingDispatch(p_binding, NULL);
+	p_binding->ResetDispatch();
 	if ((p_flags & 1) != 0) {
 		FreeHeapMemory(p_binding);
 	}
@@ -54,25 +54,25 @@ GameObjectModelBinding* __fastcall DestroyGameObjectModelBinding(
 }
 
 // FUNCTION: LEGORACERS2 0x004a9870
-void __fastcall ResetGameObjectModelBindingDispatch(GameObjectModelBinding* p_binding, void*)
+void GameObjectModelBinding::ResetDispatch()
 {
-	p_binding->m_vtable = &g_gameObjectModelBindingDispatch;
+	m_vtable = &g_gameObjectModelBindingDispatch;
 }
 
 // STUB: LEGORACERS2 0x004a9880
-void __fastcall InitializeGameObjectModelBinding(GameObjectModelBinding* p_binding, void*)
+void GameObjectModelBinding::InitializeGameObjectModelBinding()
 {
-	if (p_binding->m_model != NULL || p_binding->m_path[0] == '\0') {
+	if (m_model != NULL || m_path[0] == '\0') {
 		return;
 	}
-	ModelResource* model = LoadModelResource(p_binding->m_path, 1, p_binding->m_flags & 1, 0);
-	p_binding->m_model = model;
+	ModelResource* model = LoadModelResource(m_path, 1, m_flags & 1, 0);
+	m_model = model;
 	if (model->m_unk0x28 != NULL) {
-		p_binding->m_flags |= 6;
+		m_flags |= 6;
 		ConfigureModelShadow(model, NULL, 1, NULL, 1);
 	}
 	if (model->m_unk0x24 == 0 || GetApplication()->IsDevelopmentMode()) {
-		SetClipPlanesForFoyerTarget(p_binding, NULL, 0);
+		SetClipPlanesForFoyerTarget(this, NULL, 0);
 	}
 	if (model->m_bounds != NULL) {
 		ModelBounds* bounds = (ModelBounds*) AllocateHeapMemory(sizeof(ModelBounds));
@@ -80,8 +80,8 @@ void __fastcall InitializeGameObjectModelBinding(GameObjectModelBinding* p_bindi
 			bounds->m_radius = 0.0f;
 			bounds->m_isElongatedXZ = 1;
 		}
-		p_binding->m_bounds = bounds;
-		((GameObjectChildGeometry*) p_binding)->SetPosition(p_binding->m_position);
+		m_bounds = bounds;
+		((GameObjectChildGeometry*) this)->SetPosition(m_position);
 	}
 }
 

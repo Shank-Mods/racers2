@@ -809,13 +809,6 @@ static const CharacterSelectionItemDefinition g_characterSelectorItems[34] = {
 // GLOBAL: LEGORACERS2 0x005454f8
 static LegoS32 g_characterSelectorItemCount = 34;
 
-static void __fastcall InitializeSecondaryCharacterSelectorGrid(SecondaryCharacterSelector*, void*);
-static void __fastcall ReleaseSecondaryCharacterPreview(SecondaryCharacterSelector*, void*);
-static void __fastcall ReleaseSecondaryCharacterLighting(SecondaryCharacterSelector*, void*);
-static void __fastcall ReleaseSecondaryCharacterCamera(SecondaryCharacterSelector*, void*);
-static void __fastcall SetUpSecondaryCharacterFigure(SecondaryCharacterSelector*, void*);
-static void __fastcall SetUpSecondaryCharacterLighting(SecondaryCharacterSelector*, void*);
-static void __fastcall SetUpSecondaryCharacterCamera(SecondaryCharacterSelector*, void*);
 static void __fastcall UpdateSecondaryCharacterPartSlide(SecondaryCharacterSelector*, void*, LegoFloat);
 static void __fastcall ClipSecondaryCharacterPartPicture(SecondaryCharacterSelector*, void*, GlobalOverlaySprite*);
 static void __fastcall StartSecondaryCharacterPartSlide(SecondaryCharacterSelector*, void*, LegoU32, LegoFloat);
@@ -841,7 +834,7 @@ void __fastcall LoadSecondaryCharacterSelector(void* p_object, void*, BitmapFont
 		g_characterSelectorSpriteDefinitions,
 		g_characterSelectorSpriteCount
 	);
-	InitializeSecondaryCharacterSelectorGrid(selector, NULL);
+	selector->InitializeSecondaryCharacterSelectorGrid();
 
 	// Retail leaves the initial text position fields untouched. These records
 	// are cleared below and positioned when their text is selected for display.
@@ -1045,9 +1038,9 @@ void __fastcall BeginSecondaryCharacterSelection(void* p_object, void*, LegoU32 
 	selector->m_player = p_player;
 	ShowNpcHelpText(g_gameController.m_npcTextManager, NULL, 0, 2, -1.0f, p_player);
 	ShowSecondarySpriteSet(selector->m_spriteSet, NULL);
-	SetUpSecondaryCharacterCamera(selector, NULL);
-	SetUpSecondaryCharacterLighting(selector, NULL);
-	SetUpSecondaryCharacterFigure(selector, NULL);
+	selector->SetUpSecondaryCharacterCamera();
+	selector->SetUpSecondaryCharacterLighting();
+	selector->SetUpSecondaryCharacterFigure();
 	ShowSelectionGrid(&selector->m_grid, NULL, selector->m_backgroundTexture, 0);
 	selector->m_sprites[0]->SetVisible(1);
 	selector->m_slideTime = 0.0f;
@@ -1100,9 +1093,9 @@ void __fastcall FinishSecondaryCharacterSelection(void* p_object, void*)
 	}
 	HideSecondarySpriteSet(p_selector->m_spriteSet, NULL);
 	HideSecondarySelectionGrid(&p_selector->m_grid, NULL);
-	ReleaseSecondaryCharacterPreview(p_selector, NULL);
-	ReleaseSecondaryCharacterLighting(p_selector, NULL);
-	ReleaseSecondaryCharacterCamera(p_selector, NULL);
+	p_selector->ReleaseSecondaryCharacterPreview();
+	p_selector->ReleaseSecondaryCharacterLighting();
+	p_selector->ReleaseSecondaryCharacterCamera();
 	p_selector->m_sprites[0]->SetVisible(0);
 	p_selector->m_sprites[1]->SetVisible(0);
 	for (LegoS32 i = 0; i < 5; ++i) {
@@ -1126,22 +1119,22 @@ void __fastcall ReleaseSecondaryCharacterSelector(void* p_object, void*)
 }
 
 // STUB: LEGORACERS2 0x00464840
-static void __fastcall InitializeSecondaryCharacterSelectorGrid(SecondaryCharacterSelector* p_selector, void*)
+void SecondaryCharacterSelector::InitializeSecondaryCharacterSelectorGrid()
 {
-	InitializeSecondarySelectionGrid(&p_selector->m_grid, NULL);
+	InitializeSecondarySelectionGrid(&m_grid, NULL);
 	for (LegoS32 i = 0; i < g_characterSelectorCategoryCount; ++i) {
-		DefineSecondarySelectionCategory(&p_selector->m_grid, NULL, &g_characterSelectorCategories[i]);
+		DefineSecondarySelectionCategory(&m_grid, NULL, &g_characterSelectorCategories[i]);
 	}
 	for (LegoS32 j = 0; j < g_characterSelectorItemCount; ++j) {
 		AddSecondarySelectionItem(
-			&p_selector->m_grid,
+			&m_grid,
 			NULL,
 			(const SecondarySelectionItemDefinition*) &g_characterSelectorItems[j],
 			1
 		);
 	}
-	SetSecondarySelectionGridFont(&p_selector->m_grid, NULL, p_selector->m_font);
-	FinalizeSecondarySelectionGrid(&p_selector->m_grid, NULL);
+	SetSecondarySelectionGridFont(&m_grid, NULL, m_font);
+	FinalizeSecondarySelectionGrid(&m_grid, NULL);
 }
 
 // Takes a preview figure and dresses it: the builder offers the last eight
@@ -1149,26 +1142,22 @@ static void __fastcall InitializeSecondaryCharacterSelectorGrid(SecondaryCharact
 // where the saved one is not among them). The figure itself starts on the
 // part just before each list until a part is applied.
 // STUB: LEGORACERS2 0x004648c0
-static void __fastcall SetUpSecondaryCharacterFigure(SecondaryCharacterSelector* p_selector, void*)
+void SecondaryCharacterSelector::SetUpSecondaryCharacterFigure()
 {
-	if (p_selector->m_characterLease == -1) {
-		p_selector->m_characterLease = AcquireMenuPreviewCharacter(
-			(SecondaryManager*) g_gameController.m_secondaryManager,
-			NULL,
-			&p_selector->m_previewCharacter
-		);
+	if (m_characterLease == -1) {
+		m_characterLease = ((SecondaryManager*) g_gameController.m_secondaryManager)->AcquireMenuPreviewCharacter(&m_previewCharacter);
 	}
 	BodypartManager* parts = (BodypartManager*) g_gameController.m_bodypartManager;
-	p_selector->m_partBases[0] = parts->m_torsoTextureCount - 8;
-	p_selector->m_partBases[1] = parts->m_legTextureCount - 8;
-	p_selector->m_partBases[2] = parts->m_headModelCount - 8;
-	p_selector->m_partBases[3] = parts->m_faceTextureCount - 8;
+	m_partBases[0] = parts->m_torsoTextureCount - 8;
+	m_partBases[1] = parts->m_legTextureCount - 8;
+	m_partBases[2] = parts->m_headModelCount - 8;
+	m_partBases[3] = parts->m_faceTextureCount - 8;
 	const LegoS32* saved =
-		(const LegoS32*) ((LegoU8*) g_gameControllerSettings + 0x7f6c + p_selector->m_player * 16);
-	LegoS32 head = saved[0] - p_selector->m_partBases[2];
-	LegoS32 face = saved[1] - p_selector->m_partBases[3];
-	LegoS32 torso = saved[2] - p_selector->m_partBases[0];
-	LegoS32 legs = saved[3] - p_selector->m_partBases[1];
+		(const LegoS32*) ((LegoU8*) g_gameControllerSettings + 0x7f6c + m_player * 16);
+	LegoS32 head = saved[0] - m_partBases[2];
+	LegoS32 face = saved[1] - m_partBases[3];
+	LegoS32 torso = saved[2] - m_partBases[0];
+	LegoS32 legs = saved[3] - m_partBases[1];
 	if (head < 0 || head >= 8) {
 		head = 0;
 	}
@@ -1181,31 +1170,26 @@ static void __fastcall SetUpSecondaryCharacterFigure(SecondaryCharacterSelector*
 	if (legs < 0 || legs >= 8) {
 		legs = 0;
 	}
-	CharacterVisual* figure = (CharacterVisual*) p_selector->m_previewCharacter;
-	figure->SetHeadModel(p_selector->m_partBases[2] - 1);
-	figure->SetFaceGroup(p_selector->m_partBases[3] + face);
+	CharacterVisual* figure = (CharacterVisual*) m_previewCharacter;
+	figure->SetHeadModel(m_partBases[2] - 1);
+	figure->SetFaceGroup(m_partBases[3] + face);
 	figure->SetFaceVariant(0);
-	figure->SetTorsoTexture(p_selector->m_partBases[0] - 1, 0);
-	figure->SetLegTexture(p_selector->m_partBases[1] - 1);
-	SetSelectionGridDefault(&p_selector->m_grid, NULL, 0, face, 0);
-	SetSelectionGridDefault(&p_selector->m_grid, NULL, 1, head, 0);
-	SetSelectionGridDefault(&p_selector->m_grid, NULL, 2, torso, 0);
-	SetSelectionGridDefault(&p_selector->m_grid, NULL, 3, legs, 0);
+	figure->SetTorsoTexture(m_partBases[0] - 1, 0);
+	figure->SetLegTexture(m_partBases[1] - 1);
+	(&m_grid)->SetSelectionGridDefault(0, face, 0);
+	(&m_grid)->SetSelectionGridDefault(1, head, 0);
+	(&m_grid)->SetSelectionGridDefault(2, torso, 0);
+	(&m_grid)->SetSelectionGridDefault(3, legs, 0);
 	SetCharacterVisualMode(figure, NULL, 3);
 }
 
-// STUB: LEGORACERS2 0x00464a60
-static void __fastcall ReleaseSecondaryCharacterPreview(SecondaryCharacterSelector* p_selector, void*)
+// FUNCTION: LEGORACERS2 0x00464a60
+void SecondaryCharacterSelector::ReleaseSecondaryCharacterPreview()
 {
-	if (p_selector->m_characterLease != -1) {
-		ReleaseMenuPreviewCharacter(
-			(SecondaryManager*) g_gameController.m_secondaryManager,
-			NULL,
-			&p_selector->m_previewCharacter,
-			p_selector->m_characterLease
-		);
-		p_selector->m_previewCharacter = NULL;
-		p_selector->m_characterLease = -1;
+	if (m_characterLease != -1) {
+		((SecondaryManager*) g_gameController.m_secondaryManager)->ReleasePreviewCharacter(&m_previewCharacter, m_characterLease);
+		m_previewCharacter = NULL;
+		m_characterLease = -1;
 	}
 }
 
@@ -1226,25 +1210,25 @@ static const LegoU8 g_secondaryCharacterAmbient[4] = {0x96, 0x96, 0x96, 0xff};
 
 // The ambient colour is set every time; the two lights only when first taken.
 // STUB: LEGORACERS2 0x00464aa0
-static void __fastcall SetUpSecondaryCharacterLighting(SecondaryCharacterSelector* p_selector, void*)
+void SecondaryCharacterSelector::SetUpSecondaryCharacterLighting()
 {
 	SecondaryManager* secondary = (SecondaryManager*) g_gameController.m_secondaryManager;
-	if (p_selector->m_ambientLease == -1) {
-		p_selector->m_ambientLease = AcquireMenuPreviewAmbient(secondary, NULL, &p_selector->m_previewAmbient);
+	if (m_ambientLease == -1) {
+		m_ambientLease = secondary->AcquireMenuPreviewAmbient(&m_previewAmbient);
 	}
-	GameAmbientLight* ambient = (GameAmbientLight*) p_selector->m_previewAmbient;
+	GameAmbientLight* ambient = (GameAmbientLight*) m_previewAmbient;
 	memcpy(ambient->m_color, g_secondaryCharacterAmbient, sizeof(ambient->m_color));
 	ambient->ApplyToRenderer();
 	for (LegoS32 index = 0; index < 2; ++index) {
-		if (p_selector->m_lightLeases[index] != -1) {
+		if (m_lightLeases[index] != -1) {
 			continue;
 		}
-		p_selector->m_lightLeases[index] =
-			AcquireMenuPreviewLight(secondary, NULL, &p_selector->m_previewLights[index]);
+		m_lightLeases[index] =
+			AcquireMenuPreviewLight(secondary, NULL, &m_previewLights[index]);
 		const SecondaryCharacterLightSetup& setup = g_secondaryCharacterLights[index];
 		Vector3 direction = setup.m_direction;
 		direction.Normalize();
-		GameDirectionalLight* light = (GameDirectionalLight*) p_selector->m_previewLights[index];
+		GameDirectionalLight* light = (GameDirectionalLight*) m_previewLights[index];
 		memcpy(&light->m_properties.m_ambient, setup.m_ambient, sizeof(D3DCOLORVALUE));
 		memcpy(&light->m_properties.m_diffuse, setup.m_diffuse, sizeof(D3DCOLORVALUE));
 		memcpy(&light->m_properties.m_specular, setup.m_specular, sizeof(D3DCOLORVALUE));
@@ -1254,30 +1238,20 @@ static void __fastcall SetUpSecondaryCharacterLighting(SecondaryCharacterSelecto
 	}
 }
 
-// STUB: LEGORACERS2 0x00464bb0
-static void __fastcall ReleaseSecondaryCharacterLighting(SecondaryCharacterSelector* p_selector, void*)
+// FUNCTION: LEGORACERS2 0x00464bb0
+void SecondaryCharacterSelector::ReleaseSecondaryCharacterLighting()
 {
 	for (LegoS32 i = 1; i >= 0; --i) {
-		if (p_selector->m_lightLeases[i] != -1) {
-			ReleaseMenuPreviewLight(
-				(SecondaryManager*) g_gameController.m_secondaryManager,
-				NULL,
-				&p_selector->m_previewLights[i],
-				p_selector->m_lightLeases[i]
-			);
-			p_selector->m_lightLeases[i] = -1;
-			p_selector->m_previewLights[i] = NULL;
+		if (m_lightLeases[i] != -1) {
+			((SecondaryManager*) g_gameController.m_secondaryManager)->ReleaseMenuPreviewLight(&m_previewLights[i], m_lightLeases[i]);
+			m_lightLeases[i] = -1;
+			m_previewLights[i] = NULL;
 		}
 	}
-	if (p_selector->m_ambientLease != -1) {
-		ReleaseMenuPreviewAmbient(
-			(SecondaryManager*) g_gameController.m_secondaryManager,
-			NULL,
-			&p_selector->m_previewAmbient,
-			p_selector->m_ambientLease
-		);
-		p_selector->m_ambientLease = -1;
-		p_selector->m_previewAmbient = NULL;
+	if (m_ambientLease != -1) {
+		((SecondaryManager*) g_gameController.m_secondaryManager)->ReleaseMenuPreviewAmbient(&m_previewAmbient, m_ambientLease);
+		m_ambientLease = -1;
+		m_previewAmbient = NULL;
 	}
 }
 
@@ -1295,40 +1269,31 @@ struct SecondaryCharacterCameraView {
 // The figure is drawn in the left panel. Retail takes a new camera lease here
 // without checking for one already held.
 // STUB: LEGORACERS2 0x00464c20
-static void __fastcall SetUpSecondaryCharacterCamera(SecondaryCharacterSelector* p_selector, void*)
+void SecondaryCharacterSelector::SetUpSecondaryCharacterCamera()
 {
-	p_selector->m_cameraLease = AcquireMenuPreviewCamera(
-		(SecondaryManager*) g_gameController.m_secondaryManager,
-		NULL,
-		&p_selector->m_previewCamera
-	);
+	m_cameraLease = ((SecondaryManager*) g_gameController.m_secondaryManager)->AcquirePreviewCamera(&m_previewCamera);
 	LegoFloat width = (LegoFloat) (LegoS32) g_displayConfiguration->m_width;
 	LegoFloat height = (LegoFloat) (LegoS32) g_displayConfiguration->m_height;
 	LegoS32 viewportHeight = RoundCharacterBuilderPixel(height * 0.634f);
 	LegoS32 viewportWidth = RoundCharacterBuilderPixel(width * 0.34f);
 	LegoS32 viewportTop = RoundCharacterBuilderPixel(height * 0.338f);
 	LegoS32 viewportLeft = RoundCharacterBuilderPixel(width * 0.055f);
-	SetGameObjectViewport(p_selector->m_previewCamera, NULL, viewportLeft, viewportTop, viewportWidth, viewportHeight);
-	((SecondaryCharacterCameraView*) p_selector->m_previewCamera)->m_fieldOfView = 47.5f;
-	UpdateGameObjectRenderGeometry(p_selector->m_previewCamera, NULL);
+	SetGameObjectViewport(m_previewCamera, NULL, viewportLeft, viewportTop, viewportWidth, viewportHeight);
+	((SecondaryCharacterCameraView*) m_previewCamera)->m_fieldOfView = 47.5f;
+	UpdateGameObjectRenderGeometry(m_previewCamera, NULL);
 	Vector3 eye = {-0.8f, 1.3f, 2.4f};
 	Vector3 target = {0.0f, 0.5f, 0.0f};
 	Vector3 up = {0.0f, 1.0f, 0.0f};
-	SetGameObjectLookAt(p_selector->m_previewCamera, NULL, &eye, &target, &up);
+	SetGameObjectLookAt(m_previewCamera, NULL, &eye, &target, &up);
 }
 
-// STUB: LEGORACERS2 0x00464d30
-static void __fastcall ReleaseSecondaryCharacterCamera(SecondaryCharacterSelector* p_selector, void*)
+// FUNCTION: LEGORACERS2 0x00464d30
+void SecondaryCharacterSelector::ReleaseSecondaryCharacterCamera()
 {
-	if (p_selector->m_cameraLease != -1) {
-		ReleaseMenuPreviewCamera(
-			(SecondaryManager*) g_gameController.m_secondaryManager,
-			NULL,
-			&p_selector->m_previewCamera,
-			p_selector->m_cameraLease
-		);
-		p_selector->m_previewCamera = NULL;
-		p_selector->m_cameraLease = -1;
+	if (m_cameraLease != -1) {
+		((SecondaryManager*) g_gameController.m_secondaryManager)->ReleasePreviewCamera(&m_previewCamera, m_cameraLease);
+		m_previewCamera = NULL;
+		m_cameraLease = -1;
 	}
 }
 
@@ -1504,23 +1469,23 @@ static LegoS32 __fastcall AcceptSecondaryCharacterChoice(
 		break;
 	case 4:
 		if (p_choice->m_type == 0) {
-			StartCharacterIdleAnimation(figure, NULL, "CB_FINISHED", 1.0f, 0);
+			figure->StartCharacterIdleAnimation("CB_FINISHED", 1.0f, 0);
 			sound = 0;
 			p_selector->m_finishTime = 0.0f;
 			++p_selector->m_state;
 		}
 		else if (p_choice->m_type == 1) {
 			sound = 2;
-			SelectChildGridCategory(&p_selector->m_grid, NULL, -1);
+			(&p_selector->m_grid)->SelectChildCategory(-1);
 			StartSecondaryCharacterPartSlide(p_selector, NULL, 4, 0.4f);
-			SetSelectionGridDefault(&p_selector->m_grid, NULL, 4, 0, 0);
+			(&p_selector->m_grid)->SetSelectionGridDefault(4, 0, 0);
 			p_selector->m_state = 0;
 		}
 		break;
 	}
 	if (pose != NULL) {
-		StartCharacterIdleAnimation(figure, NULL, pose, speed, 0);
-		SelectChildGridCategory(&p_selector->m_grid, NULL, -1);
+		figure->StartCharacterIdleAnimation(pose, speed, 0);
+		(&p_selector->m_grid)->SelectChildCategory(-1);
 		StartSecondaryCharacterPartSlide(p_selector, NULL, 4, 0.4f);
 		++p_selector->m_state;
 	}

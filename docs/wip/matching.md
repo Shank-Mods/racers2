@@ -146,6 +146,72 @@ Observations for later:
   it means turning the callee into a member function.
 - BodypartManager::FindHeadModel needed only its "%s head" string mapped.
 
+## Third pass (thiscall callees, float folding, lowest drafts)
+
+Branch `worktree-agent-a3465b148c78b8266`, based on the second pass
+(c58c6a7, 1093 exact). Avoid-list: the second pass's list plus
+`src/game/weapons/weaponclasses.cpp`, `weaponshockwave.cpp`,
+`src/frontend/dialogue`, `include/frontend/foyer`, `include/scene/scripts`
+(`git diff --name-only d89214f b77f11f`; work/thiscall-windows had only
+docs/roadmap.md after b77f11f when checked).
+
+**Lead 1 (xor edx before direct calls) confirmed and largely fixed.** The
+callee was a `__fastcall (object, void*, ...)` bridge; retail calls a
+thiscall member. Turning the callee into a member function of its real
+class removes the `xor edx, edx` and leaves the callee's own code unchanged
+(ECX is `this` either way). Done for about 70 callees (Destruct helpers,
+collision service, spatial index, menu manager, selection grid, previews,
+bonus manager, HUD, wheels, ...): 1093 -> 1140 exact, 37 wrappers promoted.
+Not done where a caller lives in an avoid-list file (the old symbol would
+disappear) or where the function is also stored in a dispatch table
+(`&Function` in a fastcall table: RestartBonusGame, LoadBonusGameTextures,
+InitializeWheel, InitializeTerrain). `DecompThiscall` on a slot sometimes
+compiles to `add eax, N; call [eax]` instead of `call [eax + N]`
+(GetGameObjectViewDepth, ShouldUseHighResolutionTextures,
+InputDeviceRecord::GetButtonValue): left as they were.
+A last batch converted 96 more callees the same way (1141 -> 1150). Left
+out because they need extra forward declarations or have table/extern
+uses: RenderDeferredResource, ApplySpecialDrawPacketEffect,
+BuildXAxisCollisionPairs, ProcessMenuWidgetsInput, GetSecondaryBrickVoxel,
+ResetClock (in a table), ReleaseSharedShadowGeometry,
+UploadFoyerMeshVertices, TestGameObjectRegion,
+RegisterTrackTextureAnimation, and every callee whose class lives in an
+avoid-list header (EffectSkidmarks, EffectFlares, GeyserObject,
+AudioSourceRecord) or takes `void*`/`GameObject*` without a clear class.
+
+**Lead 2 (float constants not folded) explained.** VC6 folds and even
+reassociates literal float expressions with or without `/Op` (tested:
+`(s - 5) * 0.0666667f * 0.4f` becomes one multiply in both modes), so the
+flags are not the cause. Retail reads such factors from named `const`
+objects whose value the compiler could not see: in
+ComputePenetrationCorrectionScale the 0.4 is a separate .rdata constant at
+0x00537234 with the bits of `1.0f - 0.6f` (0x3ecccccc, not 0.4f's
+0x3ecccccd). Declaring it `extern const` before the function and defining
+it after (as `g_secondaryInactivitySeconds` already does) reproduces the
+memory operand: 53 -> 100. Apply this where retail has `fld [c1]; fop [c2]`
+or two consecutive constant multiplies; check the constant's address with
+`tools/fork/disasm.py` first: a shared literal-pool value (e.g. 1000.0 at
+0x532c1c used everywhere) is more likely an inlined helper boundary than a
+named constant (BuildSineDescription's `* 1000 * 10000` is still open).
+
+**Pattern seen everywhere, not fixed:** every GameObject-derived
+constructor in retail builds the type argument as a 4-byte object on the
+stack (`push ecx; mov ecx, esp; push 9; call <ctor>`), i.e. GameObject's
+first parameter is a small class passed by value whose constructor takes
+the major type (9 -> 0x900). Ours passes the integer 0x900. Fixing it means
+changing GameObject::GameObject's signature for every derived class,
+including avoid-list files; worth doing in one integration step.
+
+Scanners also run this pass without finding new behaviour bugs: immediate
+arguments of D3D SetRenderState/SetTextureStageState calls and of direct
+calls (retail vs ours), and runtime constant-expression pairs.
+
+Scripts (scratch, easy to recreate): a scanner that lists functions whose
+only differences are recomp-only `xor edx, edx` lines and names the next
+call; a reference checker against the avoid-list; a converter that rewrites
+`R __fastcall F(C* p, void*, args)` to `R C::M(args)` (body `p->` -> member
+access), removes forward declarations and rewrites `F(obj, NULL, ...)` calls.
+
 ## Patterns found (apply them to other drafts)
 
 - **Render-state cache inlined.** Most retail callers test

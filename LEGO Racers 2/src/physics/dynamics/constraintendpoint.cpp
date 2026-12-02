@@ -27,8 +27,8 @@ void ConstraintEndpoint::SetWorldBinding(const ConstraintEndpointBinding* p_bind
 	if (p_binding != NULL) {
 		SetBinding(p_binding, 0);
 		if (m_fixed) {
-			m_localPosition.FUN_004a4e00(m_body->GetTransformDispatch()->m_rotation(m_body, NULL));
-			const Vector3* position = m_body->GetTransformDispatch()->m_position(m_body, NULL);
+			m_localPosition.FUN_004a4e00(DecompThiscall(&m_body->GetTransformDispatch()->m_rotation, m_body));
+			const Vector3* position = DecompThiscall(&m_body->GetTransformDispatch()->m_position, m_body);
 			m_localPosition.m_x += position->m_x;
 			m_localPosition.m_y += position->m_y;
 			m_localPosition.m_z += position->m_z;
@@ -44,7 +44,7 @@ void ConstraintEndpoint::GetWorldPosition(Vector3* p_result)
 	}
 	else {
 		*p_result = m_worldOffset;
-		const Vector3* position = m_body->GetTransformDispatch()->m_position(m_body, NULL);
+		const Vector3* position = DecompThiscall(&m_body->GetTransformDispatch()->m_position, m_body);
 		p_result->m_x += position->m_x;
 		p_result->m_y += position->m_y;
 		p_result->m_z += position->m_z;
@@ -56,7 +56,7 @@ void ConstraintEndpoint::UpdateWorldOffset()
 {
 	m_worldOffset = m_localPosition;
 	if (!m_fixed) {
-		m_worldOffset.FUN_004a4e00(m_body->GetTransformDispatch()->m_rotation(m_body, NULL));
+		m_worldOffset.FUN_004a4e00(DecompThiscall(&m_body->GetTransformDispatch()->m_rotation, m_body));
 	}
 }
 

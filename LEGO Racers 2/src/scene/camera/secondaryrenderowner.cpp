@@ -28,7 +28,6 @@ struct SecondaryRenderOwnerDispatch {
 DECOMP_SIZE_ASSERT(SecondaryRenderOwnerDispatch, 0x6c);
 
 static GameObject* __fastcall DestroySecondaryRenderOwner(GameObject*, void*, LegoU32);
-static void __fastcall RemoveSecondaryRenderOwner(SecondaryRenderOwner*, void*);
 static void __fastcall InitializeSecondaryRenderOwner(GameObject*, void*);
 void __fastcall ReleaseSecondaryRenderOwner(GameObject*, void*);
 static void __fastcall ApplySecondaryRenderOwnerTransform(GameObject*, void*, LegoU32, LegoU32);
@@ -39,8 +38,6 @@ static LegoU32 __fastcall GetSecondaryRenderFollowMode(GameObject*, void*);
 LegoFloat __fastcall GetSecondaryRenderZero(GameObject*, void*);
 static void __stdcall GetSecondaryFollowOffsets(LegoFloat*, LegoFloat*);
 static void __stdcall GetSecondaryChaseOffsets(LegoFloat*, LegoFloat*);
-static LegoU32 __fastcall AttachSecondaryRenderOwner(SecondaryRenderOwner*, void*, PhysicalLifecycleState*);
-static LegoU32 __fastcall FollowSecondaryRenderOwner(SecondaryRenderOwner*, void*, PhysicalLifecycleState*);
 static LegoU32 __fastcall ChaseSecondaryRenderOwner(SecondaryRenderOwner*, void*, PhysicalLifecycleState*);
 static LegoU32 __fastcall FlySecondaryRenderOwner(SecondaryRenderOwner*, void*);
 static LegoU32 __fastcall TrackSecondaryRenderOwner(
@@ -245,7 +242,7 @@ GameObject* __fastcall ConstructSecondaryRenderOwner(
 	SecondaryRenderOwner* owner = (SecondaryRenderOwner*) p_object;
 	PhysicalLifecycleState* physical = owner != NULL ? &owner->m_physical : NULL;
 	new (p_object) GameObject(0x300, (GameObjectTemplate*) &p_template->m_base, physical);
-	ConstructPhysicalLifecycleState(physical, NULL, p_object, &g_secondaryRenderPhysicalParameters);
+	physical->ConstructPhysicalLifecycleState(p_object, &g_secondaryRenderPhysicalParameters);
 	owner->m_target = NULL;
 	owner->m_position = p_template->m_position;
 	owner->m_orientation = p_template->m_orientation;
@@ -312,26 +309,26 @@ extern void* const g_getSecondaryRenderZero = (void*) &GetSecondaryRenderZero;
 // FUNCTION: LEGORACERS2 0x004ba140
 static GameObject* __fastcall DestroySecondaryRenderOwner(GameObject* p_object, void*, LegoU32 p_flags)
 {
-	RemoveSecondaryRenderOwner((SecondaryRenderOwner*) p_object, NULL);
+	((SecondaryRenderOwner*) p_object)->Destruct();
 	if ((p_flags & 1) != 0) {
 		FreeHeapMemory(p_object);
 	}
 	return p_object;
 }
 // STUB: LEGORACERS2 0x004ba160
-static void __fastcall RemoveSecondaryRenderOwner(SecondaryRenderOwner* p_owner, void*)
+void SecondaryRenderOwner::Destruct()
 {
-	p_owner->m_object.m_vtable = &g_secondaryRenderOwnerDispatch.m_object;
-	p_owner->m_physical.m_base.m_vtable = (const GameLifecycleDispatchView*) &g_secondaryRenderPhysicalDispatch;
-	if ((p_owner->m_object.m_flags & 1) == 0) {
+	m_object.m_vtable = &g_secondaryRenderOwnerDispatch.m_object;
+	m_physical.m_base.m_vtable = (const GameLifecycleDispatchView*) &g_secondaryRenderPhysicalDispatch;
+	if ((m_object.m_flags & 1) == 0) {
 		DisplayRenderer* renderer = g_displayRenderer;
-		((const RendererMainDispatch*) renderer->m_vtable)->m_releaseViewport(renderer, NULL, p_owner->m_viewportIndex);
+		DecompThiscallVoid(&((const RendererMainDispatch*) renderer->m_vtable)->m_releaseViewport, renderer, m_viewportIndex);
 	}
-	if (g_unk0x00679ef0 == p_owner) {
+	if (g_unk0x00679ef0 == this) {
 		g_unk0x00679ef0 = NULL;
 	}
-	p_owner->m_physical.m_base.m_vtable = (const GameLifecycleDispatchView*) &g_carDisplayBaseTransformDispatch;
-	p_owner->m_object.~GameObject();
+	m_physical.m_base.m_vtable = (const GameLifecycleDispatchView*) &g_carDisplayBaseTransformDispatch;
+	m_object.~GameObject();
 }
 // STUB: LEGORACERS2 0x004ba1c0
 static void __fastcall InitializeSecondaryRenderOwner(GameObject* p_object, void*)
@@ -399,9 +396,9 @@ static LegoU32 __fastcall UpdateSecondaryRenderOwner(GameObject* p_object, void*
 		if (target != NULL) {
 			switch (RenderDispatch(owner)->m_followMode(p_object, NULL)) {
 			case 0:
-				return AttachSecondaryRenderOwner(owner, NULL, target);
+				return owner->AttachSecondaryRenderOwner(target);
 			case 1:
-				return FollowSecondaryRenderOwner(owner, NULL, target);
+				return owner->FollowSecondaryRenderOwner(target);
 			case 2:
 				return ChaseSecondaryRenderOwner(owner, NULL, target);
 			case 3:
@@ -419,25 +416,21 @@ static LegoU32 __fastcall UpdateSecondaryRenderOwner(GameObject* p_object, void*
 	return 0;
 }
 // STUB: LEGORACERS2 0x004baa90
-static LegoU32 __fastcall AttachSecondaryRenderOwner(
-	SecondaryRenderOwner* p_owner,
-	void*,
-	PhysicalLifecycleState* p_target
-)
+LegoU32 SecondaryRenderOwner::AttachSecondaryRenderOwner(PhysicalLifecycleState* p_target)
 {
-	const SecondaryRenderOwnerDispatch* dispatch = RenderDispatch(p_owner);
-	const Quaternion* fixed = dispatch->m_fixedOrientation(&p_owner->m_object, NULL);
+	const SecondaryRenderOwnerDispatch* dispatch = RenderDispatch(this);
+	const Quaternion* fixed = dispatch->m_fixedOrientation(&m_object, NULL);
 	Quaternion orientation;
 	if (fixed == NULL) {
 		orientation = *TransformDispatch(p_target)->m_orientation(p_target, NULL);
 	}
 	else {
-		orientation = *TransformDispatch(&p_owner->m_physical)->m_orientation(&p_owner->m_physical, NULL);
-		orientation.Interpolate(fixed, &orientation, dispatch->m_fixedOrientationBlend(&p_owner->m_object, NULL));
+		orientation = *TransformDispatch(&m_physical)->m_orientation(&m_physical, NULL);
+		orientation.Interpolate(fixed, &orientation, dispatch->m_fixedOrientationBlend(&m_object, NULL));
 	}
-	SetRenderPhysicalOrientation(p_owner, &orientation);
+	SetRenderPhysicalOrientation(this, &orientation);
 	const Vector3* position = TransformDispatch(p_target)->m_position(p_target, NULL);
-	SetRenderPhysicalPosition(p_owner, position);
+	SetRenderPhysicalPosition(this, position);
 	return 1;
 }
 // FUNCTION: LEGORACERS2 0x004bab40
@@ -447,23 +440,19 @@ static void __stdcall GetSecondaryFollowOffsets(LegoFloat* p_distance, LegoFloat
 	*p_height = 1.5f;
 }
 // STUB: LEGORACERS2 0x004bab60
-static LegoU32 __fastcall FollowSecondaryRenderOwner(
-	SecondaryRenderOwner* p_owner,
-	void*,
-	PhysicalLifecycleState* p_target
-)
+LegoU32 SecondaryRenderOwner::FollowSecondaryRenderOwner(PhysicalLifecycleState* p_target)
 {
 	const Matrix3* rotation = TransformDispatch(p_target)->m_rotation(p_target, NULL);
 	Vector3 forward = {rotation->m_values[0][2], rotation->m_values[1][2], rotation->m_values[2][2]};
 	Vector3 up = {rotation->m_values[0][1], rotation->m_values[1][1], rotation->m_values[2][1]};
 	LegoFloat distance, height;
-	RenderDispatch(p_owner)->m_followOffsets(&distance, &height);
+	RenderDispatch(this)->m_followOffsets(&distance, &height);
 	forward.Scale(distance);
 	up.Scale(height);
 	forward.Add(&up);
 	forward.Add(TransformDispatch(p_target)->m_position(p_target, NULL));
-	SetRenderPhysicalPosition(p_owner, &forward);
-	SetRenderPhysicalOrientation(p_owner, TransformDispatch(p_target)->m_orientation(p_target, NULL));
+	SetRenderPhysicalPosition(this, &forward);
+	SetRenderPhysicalOrientation(this, TransformDispatch(p_target)->m_orientation(p_target, NULL));
 	return 1;
 }
 // FUNCTION: LEGORACERS2 0x004bac60

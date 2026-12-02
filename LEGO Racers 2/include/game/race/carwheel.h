@@ -27,6 +27,7 @@ DECOMP_SIZE_ASSERT(CarWheelSkid, 0x18);
 // suspension uses the racer's surface, grip and skid marks. LegoCar builds
 // four of them with the WheelObject template layout.
 struct CarWheel : WheelObject {
+	void UpdateSpin(LegoFloat p_length, LegoFloat p_torque);
 	Vector3 m_unk0x294;        // 0x294, added to the drawn offset
 	Vector3 m_unk0x2a0;        // 0x2a0, subtracted from the drawn offset
 	LegoS32 m_surfaceFrames;   // 0x2ac, frames left on a kind-100 surface

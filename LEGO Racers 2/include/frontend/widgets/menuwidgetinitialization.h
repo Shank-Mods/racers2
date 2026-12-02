@@ -15,18 +15,6 @@ void __fastcall InitializeMenuVolumeControl(
 	LegoU32,
 	LegoFloat
 );
-void __fastcall InitializeMenuRangeControl(
-	MenuRangeSlider*,
-	void*,
-	LegoS32,
-	const LegoFloat*,
-	LegoFloat,
-	LegoFloat,
-	CharBuffer24*,
-	LegoS32,
-	LegoS32,
-	LegoFloat
-);
 void __fastcall InitializeMenuToggleControl(MenuToggle*, void*, LegoS32, const LegoFloat*, LegoS32, LegoU32, LegoU32);
 void __fastcall InitializeMenuIntegerControl(
 	MenuIntegerSelector*,

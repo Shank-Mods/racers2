@@ -16,9 +16,9 @@ void SetLoadingTextureRegion(ControllerEventRecord* p_record, const LegoU32* p_w
 } // namespace
 
 // STUB: LEGORACERS2 0x00437430
-void __fastcall LoadControllerLoadingTextures(void* p_storage, void*, LegoS32 p_mode)
+void ControllerEventRecordTable::LoadLoadingTextures(LegoS32 p_mode)
 {
-	ControllerEventRecordTable* records = (ControllerEventRecordTable*) p_storage;
+	ControllerEventRecordTable* records = this;
 	if ((records->m_flags & 0x200) == 0) {
 		records->m_flags |= 0x200;
 		CharBuffer128 path;
@@ -118,9 +118,9 @@ void __fastcall LoadControllerLoadingTextures(void* p_storage, void*, LegoS32 p_
 }
 
 // FUNCTION: LEGORACERS2 0x00437770
-void __fastcall ReleaseControllerLoadingTextures(void* p_storage, void*, LegoS32)
+void ControllerEventRecordTable::ReleaseLoadingTextures(LegoS32)
 {
-	ControllerEventRecordTable* records = (ControllerEventRecordTable*) p_storage;
+	ControllerEventRecordTable* records = this;
 	if ((records->m_flags & 0x200) != 0) {
 		records->m_flags &= ~0x200u;
 		for (LegoS32 index = 279; index >= 270; --index) {

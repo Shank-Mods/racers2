@@ -71,7 +71,7 @@ void __fastcall InitializeGameControllerDefaults(GameController* p_controller, v
 		p_controller->m_unk0x80d0[k] = 1;
 	}
 	for (LegoU32 profile = 0; profile < 2; ++profile) {
-		InitializeControllerBindingProfile(p_controller, NULL, &p_controller->m_pairGroups[profile], 1, profile);
+		p_controller->InitializeControllerBindingProfile(&p_controller->m_pairGroups[profile], 1, profile);
 	}
 	p_controller->m_selection.UnlockWorld(0);
 	p_controller->m_selection.UnlockDefaults(1, 0);

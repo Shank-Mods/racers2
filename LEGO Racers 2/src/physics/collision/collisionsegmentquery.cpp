@@ -1,23 +1,16 @@
 #include "game/objects/gamemanager.h"
+#include "physics/collision/collisiongeometry.h"
 #include "physics/collision/collisionqueries.h"
 
-struct CollisionGeometryView;
-LegoBool32 __fastcall IntersectCollisionGeometrySegment(
-	CollisionGeometryView*,
-	void*,
-	const Vector3*,
-	const Vector3*,
-	CollisionQueryResult*
-);
 
-// STUB: LEGORACERS2 0x004d8190
+// FUNCTION: LEGORACERS2 0x004d8190
 LegoBool32 CollisionModelView::IntersectSegment(
 	const Vector3* p_start,
 	const Vector3* p_delta,
 	CollisionQueryResult* p_result
 )
 {
-	return IntersectCollisionGeometrySegment((CollisionGeometryView*) &m_unk0x04, NULL, p_start, p_delta, p_result);
+	return ((CollisionGeometryView*) &m_unk0x04)->IntersectSegment(p_start, p_delta, p_result);
 }
 
 // STUB: LEGORACERS2 0x004d81b0
@@ -55,23 +48,21 @@ LegoBool32 CollisionProxy::IntersectSegment(
 }
 
 // STUB: LEGORACERS2 0x004f53e0
-LegoU32 __fastcall QueryCollisionSegment(
-	CollisionSpatialIndex* p_index,
-	void*,
+LegoU32 CollisionSpatialIndex::QuerySegment(
 	const Vector3* p_start,
 	const Vector3* p_end,
 	CollisionQueryResult* p_result
 )
 {
 	CollisionQueryBounds bounds;
-	InitializeCollisionQueryBoundsFromEndpoints(&bounds, NULL, p_start, p_end);
+	bounds.InitializeCollisionQueryBoundsFromEndpoints(p_start, p_end);
 	Vector3 delta = *p_end;
 	delta.m_x -= p_start->m_x;
 	delta.m_y -= p_start->m_y;
 	delta.m_z -= p_start->m_z;
 	p_result->m_penetration = 1.0f;
-	LegoU32 dynamicHit = p_index->m_dynamicIndex->IntersectSegment(&bounds, p_start, &delta, p_result);
-	LegoU32 staticHit = p_index->m_staticGrid->IntersectSegment(&bounds, p_start, &delta, p_result);
+	LegoU32 dynamicHit = m_dynamicIndex->IntersectSegment(&bounds, p_start, &delta, p_result);
+	LegoU32 staticHit = m_staticGrid->IntersectSegment(&bounds, p_start, &delta, p_result);
 	((SpatialIndexLink*) &bounds)->Detach();
 	return staticHit | dynamicHit;
 }

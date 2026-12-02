@@ -10,6 +10,7 @@
 class BitmapImage;
 
 struct RendererTextureRecord {
+	void UpdateFormat(BitmapImage* p_image, LegoU32 p_deviceMemory);
 	void* m_vtable;
 	LegoS16 m_resourceId;
 	LegoU16 m_flags0x06;

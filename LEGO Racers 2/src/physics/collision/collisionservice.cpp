@@ -52,15 +52,6 @@ LegoFloat __fastcall CollisionServiceSweep(
 	const Vector3* p_direction,
 	LegoFloat p_step
 );
-CollisionProxy* __fastcall CollisionProxyFromService(
-	CollisionServiceObject*,
-	void*,
-	CollisionModelView* p_model,
-	LegoU32 p_tag
-);
-LegoU32 __fastcall DestroyCollisionProxyFromService(CollisionServiceObject*, void*, CollisionProxy** p_proxy);
-void __fastcall AttachCollisionProxyFromService(CollisionServiceObject*, void*, CollisionProxy* p_proxy);
-void __fastcall DetachCollisionProxyFromService(CollisionServiceObject*, void*, CollisionProxy* p_proxy);
 
 // GLOBAL: LEGORACERS2 0x00535fa0
 extern const CollisionServiceDispatch g_collisionProxyServiceDispatch = {
@@ -150,37 +141,37 @@ CollisionServiceObject* __fastcall DestroyCollisionServiceObject(
 	return p_service;
 }
 
-// STUB: LEGORACERS2 0x004b9810
+// FUNCTION: LEGORACERS2 0x004b9810
 CollisionProxy* __cdecl CreateCollisionProxy(CollisionModelView* p_model, LegoU32 p_tag)
 {
 	InitializeCollisionServices();
-	return CollisionProxyFromService(g_collisionProxyService, NULL, p_model, p_tag);
+	return g_collisionProxyService->CreateProxy(p_model, p_tag);
 }
 
-// STUB: LEGORACERS2 0x004b9830
+// FUNCTION: LEGORACERS2 0x004b9830
 void __cdecl DetachCollisionProxy(CollisionProxy* p_proxy)
 {
 	InitializeCollisionServices();
-	DetachCollisionProxyFromService(g_collisionProxyService, NULL, p_proxy);
+	g_collisionProxyService->DetachProxy(p_proxy);
 }
 
-// STUB: LEGORACERS2 0x004b9850
+// FUNCTION: LEGORACERS2 0x004b9850
 void __cdecl AttachCollisionProxy(CollisionProxy* p_proxy)
 {
 	// Unlike its siblings, retail does not lazily initialize the services here.
-	AttachCollisionProxyFromService(g_collisionProxyService, NULL, p_proxy);
+	g_collisionProxyService->AttachProxy(p_proxy);
 }
 
-// STUB: LEGORACERS2 0x004b9870
+// FUNCTION: LEGORACERS2 0x004b9870
 LegoU32 __cdecl DestroyCollisionProxy(CollisionProxy** p_proxy)
 {
 	InitializeCollisionServices();
-	return DestroyCollisionProxyFromService(g_collisionProxyService, NULL, p_proxy);
+	return g_collisionProxyService->DestroyProxy(p_proxy);
 }
 
 // PS2 ciCollisionSystem::GenerateBoundingBox: InitializeCollisionServices,
 // then GenerateBoundingBoxInternal on the proxy service.
-// STUB: LEGORACERS2 0x004b98d0
+// FUNCTION: LEGORACERS2 0x004b98d0
 void __cdecl GenerateCollisionBoundingBox(
 	void** p_resource,
 	CollisionProxy** p_proxies,
@@ -190,9 +181,7 @@ void __cdecl GenerateCollisionBoundingBox(
 )
 {
 	InitializeCollisionServices();
-	GenerateCollisionBoundingBoxInternal(
-		g_collisionProxyService,
-		NULL,
+	g_collisionProxyService->GenerateBoundingBoxInternal(
 		(CollisionResource**) p_resource,
 		p_proxies,
 		p_count,
@@ -259,12 +248,7 @@ void __fastcall CollisionServiceSetTransform(
 }
 
 // STUB: LEGORACERS2 0x004f4cf0
-CollisionProxy* __fastcall CollisionProxyFromService(
-	CollisionServiceObject*,
-	void*,
-	CollisionModelView* p_model,
-	LegoU32 p_tag
-)
+CollisionProxy* CollisionServiceObject::CreateProxy(CollisionModelView* p_model, LegoU32 p_tag)
 {
 	if (p_model == NULL) {
 		return NULL;
@@ -281,7 +265,7 @@ CollisionProxy* __fastcall CollisionProxyFromService(
 // assembled, written into one 0x1894-byte block (header, terrain shape and
 // its scratch mesh) and relocated there, and the model is freed again.
 // STUB: LEGORACERS2 0x004f4d30
-CollisionResource* __fastcall AddTerrainToCollisionService(CollisionServiceObject*, void*, Terrain* p_terrain)
+CollisionResource* CollisionServiceObject::AddTerrain(Terrain* p_terrain)
 {
 	if (p_terrain == NULL) {
 		return NULL;
@@ -300,7 +284,7 @@ CollisionResource* __fastcall AddTerrainToCollisionService(CollisionServiceObjec
 }
 
 // FUNCTION: LEGORACERS2 0x004f4dc0
-LegoU32 __fastcall DestroyCollisionProxyFromService(CollisionServiceObject*, void*, CollisionProxy** p_proxy)
+LegoU32 CollisionServiceObject::DestroyProxy(CollisionProxy** p_proxy)
 {
 	CollisionProxy* proxy = *p_proxy;
 	if (proxy != NULL) {
@@ -312,7 +296,7 @@ LegoU32 __fastcall DestroyCollisionProxyFromService(CollisionServiceObject*, voi
 }
 
 // FUNCTION: LEGORACERS2 0x004f4df0
-void __fastcall DetachCollisionProxyFromService(CollisionServiceObject*, void*, CollisionProxy* p_proxy)
+void CollisionServiceObject::DetachProxy(CollisionProxy* p_proxy)
 {
 	if (p_proxy != NULL) {
 		p_proxy->DetachFromIndex();
@@ -320,7 +304,7 @@ void __fastcall DetachCollisionProxyFromService(CollisionServiceObject*, void*, 
 }
 
 // FUNCTION: LEGORACERS2 0x004f4e00
-void __fastcall AttachCollisionProxyFromService(CollisionServiceObject*, void*, CollisionProxy* p_proxy)
+void CollisionServiceObject::AttachProxy(CollisionProxy* p_proxy)
 {
 	if (p_proxy != NULL) {
 		p_proxy->AttachToIndex();
@@ -335,7 +319,7 @@ LegoU32 __fastcall CollisionServicePrepareQuery(void*, void* p_edx, LegoU32* p_r
 	return g_collisionServiceState->m_currentLinkCount;
 }
 
-// STUB: LEGORACERS2 0x004f4e70
+// FUNCTION: LEGORACERS2 0x004f4e70
 LegoU32 __fastcall CollisionServiceQuerySphere(
 	void*,
 	void*,
@@ -344,10 +328,10 @@ LegoU32 __fastcall CollisionServiceQuerySphere(
 	LegoU32* p_tags
 )
 {
-	return QueryCollisionSphere(g_collisionSpatialIndex, NULL, p_center, p_radius, p_tags);
+	return g_collisionSpatialIndex->QuerySphere(p_center, p_radius, p_tags);
 }
 
-// STUB: LEGORACERS2 0x004f4e90
+// FUNCTION: LEGORACERS2 0x004f4e90
 LegoU32 __fastcall CollisionServiceQuerySegment(
 	void*,
 	void*,
@@ -356,7 +340,7 @@ LegoU32 __fastcall CollisionServiceQuerySegment(
 	CollisionQueryResult* p_result
 )
 {
-	return QueryCollisionSegment(g_collisionSpatialIndex, NULL, p_start, p_end, p_result);
+	return g_collisionSpatialIndex->QuerySegment(p_start, p_end, p_result);
 }
 
 // STUB: LEGORACERS2 0x004f4eb0
@@ -407,9 +391,7 @@ LegoFloat __fastcall CollisionServiceSweep(
 // there, and *p_resource receives the block; afterwards the existing model's
 // box is replaced. PS2 ciCollisionSystem::GenerateBoundingBoxInternal.
 // STUB: LEGORACERS2 0x004f4ff0
-void __fastcall GenerateCollisionBoundingBoxInternal(
-	CollisionServiceObject*,
-	void*,
+void CollisionServiceObject::GenerateBoundingBoxInternal(
 	CollisionResource** p_resource,
 	CollisionProxy** p_proxies,
 	LegoS32 p_count,

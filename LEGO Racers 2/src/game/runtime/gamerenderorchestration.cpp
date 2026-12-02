@@ -182,7 +182,7 @@ void GameManager::RenderFrame(LegoFloat p_frameDelta)
 			}
 			dispatch->m_noOp018(renderer, NULL);
 			if (*(LegoS32*) ((LegoU8*) object + 0x1c8) != -1) {
-				RenderGlobalOverlayPass(&g_globalOverlayManager, NULL, 0);
+				g_globalOverlayManager.RenderGlobalOverlayPass(0);
 			}
 			if (GetApplication()->GetUnknownFlag() != 0) {
 				// Retail keeps these two draw packets adjacent on the stack: the
@@ -256,7 +256,7 @@ void GameManager::RenderFrame(LegoFloat p_frameDelta)
 				if (*(LegoU32*) ((LegoU8*) object + 0x1c0) != 0 && (object->m_flags & 1) == 0) {
 					PrepareGameObjectForRendering(object, NULL);
 					if (*(LegoS32*) ((LegoU8*) object + 0x1c8) != -1) {
-						RenderGlobalOverlayPass(&g_globalOverlayManager, NULL, 1);
+						g_globalOverlayManager.RenderGlobalOverlayPass(1);
 					}
 				}
 			}

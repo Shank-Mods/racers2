@@ -40,7 +40,6 @@ LegoBool32 __fastcall TestGameObjectRegion(
 	LegoFloat p_radius,
 	GameObjectRegionKey* p_key
 );
-void __fastcall FillGridStripIndices(RendererIndexBuffer* p_buffer, void*, LegoS32 p_columns, LegoS32 p_rows);
 LegoFloat __cdecl ComputeFactorial(LegoS32 p_value);
 
 extern LegoFloat g_spriteSineTable[256];
@@ -393,7 +392,7 @@ void __fastcall InitializeWaterCourse(GameObject* p_object, void*)
 	LegoS32 vertexCount = gridSize * gridSize;
 	RendererIndexBuffer* gridIndices = WaterCourseRenderer()->m_createIndexBuffer(g_displayRenderer, NULL, 1, indexCount);
 	if (WaterCourseIndices(gridIndices)->m_lock(gridIndices, NULL, 0, 0, 1) == 1) {
-		FillGridStripIndices(gridIndices, NULL, water->m_gridSize, water->m_gridSize);
+		gridIndices->FillGridStripIndices(water->m_gridSize, water->m_gridSize);
 		WaterCourseIndices(gridIndices)->m_unlock(gridIndices, NULL, 1, 1);
 	}
 	packet = water->m_waterPacket;

@@ -226,7 +226,7 @@ static void __fastcall InitializeModelAndSpotLight(GameObject* p_object, void*)
 	light->m_rotation.FromDirection(&light->m_direction, &light->m_up, 0);
 	((GameObjectChildGeometry*) light->m_unk0x48)->SetPosition(&light->m_position.m_x);
 	((GameObjectChildGeometry*) light->m_unk0x48)->SetRotation(&light->m_rotation.m_x);
-	InitializeGameObjectModelBinding((GameObjectModelBinding*) light->m_unk0x48, NULL);
+	((GameObjectModelBinding*) light->m_unk0x48)->InitializeGameObjectModelBinding();
 	if ((light->m_flags & 0x800000) == 0) {
 		AllocateSecondaryLightProperties(&light->m_properties, NULL);
 	}

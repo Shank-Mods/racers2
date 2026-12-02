@@ -96,6 +96,7 @@ DECOMP_STATIC_ASSERT(offsetof(GlobalOverlaySprite, m_alignment) == 0x4c);
 DECOMP_STATIC_ASSERT(offsetof(GlobalOverlaySprite, m_listId) == 0x54);
 
 struct GlobalOverlayManager : GameObject {
+	void RenderGlobalOverlayPass(LegoU32 p_mode);
 	GlobalOverlaySprite m_overlayEntries[300]; // 0x58, stride 0x58
 	GlobalOverlayListNode m_overlayNodes[300]; // 0x6778, compact links for the 0x58-stride pool
 	GlobalOverlayListNode* m_overlayNodePool;  // 0x70d8
@@ -163,6 +164,5 @@ LegoFloat __fastcall MeasureGlobalOverlayText(GlobalOverlayRecord*, void*);
 void __fastcall AdvanceGlobalOverlayText(GlobalOverlayRecord*, void*, LegoFloat p_delta);
 void __fastcall DrawGlobalOverlayText(GlobalOverlayRecord*, void*, RendererDefaultRecord*);
 
-void __fastcall RenderGlobalOverlayPass(GlobalOverlayManager* p_manager, void*, LegoU32 p_mode);
 
 #endif // LR2_GLOBALOVERLAYMANAGER_H

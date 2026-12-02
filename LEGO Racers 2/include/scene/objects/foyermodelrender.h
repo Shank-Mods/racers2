@@ -23,8 +23,14 @@ struct FoyerModelRenderDispatch {
 DECOMP_SIZE_ASSERT(FoyerModelRenderDispatch, 0x54);
 extern const FoyerModelRenderDispatch g_foyerModelRenderDispatch;
 
+// A physical model object: a GameObject with its PhysicalLifecycleState at
+// +0x58, the base of weapons, pickups and mobiles. Only its non-virtual
+// methods are modelled; derived objects reach them through a cast.
+struct FoyerModelRenderObject : GameObject {
+	void Destruct();
+};
+
 GameObject* __fastcall ConstructFoyerModelRenderObject(GameObject*, void*, LegoU32, GameObjectTemplate*);
-void __fastcall DestructFoyerModelRenderObject(GameObject*, void*);
 GameObject* __fastcall DestroyFoyerModelRenderObject(GameObject*, void*, LegoU32);
 void InitializeFoyerModelRenderBase(GameObject*, GameObjectTemplate*);
 void ReleaseFoyerModelRenderBase(GameObject*);

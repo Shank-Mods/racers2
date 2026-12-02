@@ -1,9 +1,7 @@
 #include "game/controller/gamecontrollerinitialization.h"
 
 // STUB: LEGORACERS2 0x0040a000
-void __fastcall InitializeControllerBindingProfile(
-	GameController*,
-	void*,
+void GameController::InitializeControllerBindingProfile(
 	GameControllerPairGroups* p_profile,
 	LegoU32 p_enabled,
 	LegoU32 p_index

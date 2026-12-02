@@ -75,6 +75,8 @@ struct LaserQuadFrame {
 };
 
 struct Laser : GameObject {
+	void Destruct();
+
 	undefined m_unk0x58[0x68 - 0x58];
 	Vector3 m_start;                   // 0x68
 	Vector3 m_end;                     // 0x74
@@ -106,7 +108,6 @@ LegoFloat g_laserTwoPi = c_laserPi * 2.0f;
 LaserQuadFrame g_laserQuadFrame = {-1, {{0.0f, 1.0f}, {1.0f, 0.0f}}};
 
 GameObject* __fastcall DestroyLaser(GameObject* p_object, void*, LegoU32 p_flags);
-void __fastcall DestructLaser(GameObject* p_object, void*);
 static void __fastcall InitializeLaser(GameObject* p_object, void*);
 void __fastcall RemoveLaser(GameObject* p_object, void*);
 LegoU32 __fastcall UpdateLaser(GameObject* p_object, void*, LegoFloat p_elapsed);
@@ -188,10 +189,10 @@ Laser* __fastcall ConstructLaser(Laser* p_object, void*, LaserTemplate* p_templa
 	return p_object;
 }
 
-// STUB: LEGORACERS2 0x00478270
+// FUNCTION: LEGORACERS2 0x00478270
 GameObject* __fastcall DestroyLaser(GameObject* p_object, void*, LegoU32 p_flags)
 {
-	DestructLaser(p_object, NULL);
+	((Laser*) p_object)->Destruct();
 	if ((p_flags & 1) != 0) {
 		FreeHeapMemory(p_object);
 	}
@@ -199,10 +200,10 @@ GameObject* __fastcall DestroyLaser(GameObject* p_object, void*, LegoU32 p_flags
 }
 
 // STUB: LEGORACERS2 0x00478290
-void __fastcall DestructLaser(GameObject* p_object, void*)
+void Laser::Destruct()
 {
-	p_object->m_vtable = &g_laserDispatch;
-	p_object->GameObject::~GameObject();
+	m_vtable = &g_laserDispatch;
+	GameObject::~GameObject();
 }
 
 // Slot +0x10. On the first setup builds the segments: segment i runs from

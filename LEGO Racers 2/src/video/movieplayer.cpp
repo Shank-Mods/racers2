@@ -50,7 +50,7 @@ static void __fastcall MoviePlayerPlay(MoviePlayer*, void*, const LegoChar* p_pa
 	}
 	renderer->BindMappedTexture(-1);
 
-	WalkHeapAddressRange(GetMemoryHeap(), NULL);
+	(GetMemoryHeap())->WalkAddressRange();
 	MemoryHeap* heap = GetMemoryHeap();
 	heap->m_useCRT = TRUE;
 	PlayMpegMovie(p_path, p_allowSkip);

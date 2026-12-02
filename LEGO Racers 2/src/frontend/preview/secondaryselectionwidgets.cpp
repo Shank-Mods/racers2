@@ -276,13 +276,13 @@ void __fastcall HideSecondarySelectionGrid(void* p_object, void*)
 	ReleaseSelectionGridCamera(grid, NULL);
 }
 
-// STUB: LEGORACERS2 0x00461110
+// FUNCTION: LEGORACERS2 0x00461110
 static void __fastcall ReleaseSelectionGridCamera(SelectionGrid* p_grid, void*)
 {
 	LegoS32& key = *(LegoS32*) ((LegoU8*) p_grid + 0x1ec4);
 	if (key != -1) {
 		void** camera = (void**) ((LegoU8*) p_grid + 0x1ec0);
-		ReleaseMenuPreviewCamera((SecondaryManager*) g_gameController.m_secondaryManager, NULL, camera, key);
+		((SecondaryManager*) g_gameController.m_secondaryManager)->ReleasePreviewCamera(camera, key);
 		*camera = NULL;
 		key = -1;
 	}

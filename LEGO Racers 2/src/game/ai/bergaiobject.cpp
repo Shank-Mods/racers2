@@ -621,7 +621,7 @@ LegoBool32 BergAIObject::SwerveAroundTarget()
 	}
 	Vector3 targetPosition = *GetBodyPosition(m_target);
 	LegoFloat offset =
-		GetAIObjectPathOffset(this, NULL, &targetPosition, m_target->m_base.m_owner->m_unk0x50);
+		GetAIObjectPathOffset(&targetPosition, m_target->m_base.m_owner->m_unk0x50);
 	if (offset > 1.0f) {
 		return FALSE;
 	}
@@ -719,7 +719,7 @@ LegoBool32 BergAIObject::PassTarget()
 
 	Vector3 targetPosition = *GetBodyPosition(m_target);
 	LegoFloat offset =
-		GetAIObjectPathOffset(this, NULL, &targetPosition, m_target->m_base.m_owner->m_unk0x50);
+		GetAIObjectPathOffset(&targetPosition, m_target->m_base.m_owner->m_unk0x50);
 	if (offset > 1.0f) {
 		offset = 1.0f;
 	}
@@ -851,7 +851,7 @@ void BergAIObject::CheckDirection(LegoFloat p_elapsed)
 	Vector3 gatePosition = *GetBodyPosition(GetObjectBody(gate));
 	FindAIRoutePosition(m_supervisor, NULL, &section, &record, &gatePosition);
 	LegoBool32 ahead =
-		IsAIRoutePositionAhead(m_supervisor, NULL, m_section, m_unk0x6c, section, record, m_forward, FALSE);
+		m_supervisor->IsRoutePositionAhead(m_section, m_unk0x6c, section, record, m_forward, FALSE);
 	if ((m_forward != 0 && ahead == 0) || (m_forward == 0 && ahead != 0)) {
 		m_wrongWayTime += p_elapsed;
 	}

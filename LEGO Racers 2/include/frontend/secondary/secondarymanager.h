@@ -27,6 +27,15 @@ struct SecondaryDisplayMode {
 DECOMP_SIZE_ASSERT(SecondaryDisplayMode, 0x0c);
 
 struct SecondaryManager : GameObject {
+	void ReleaseMenuPreviewLight(void**, LegoS32);
+	void ReleaseMenuPreviewAmbient(void**, LegoS32);
+	LegoS32 AcquireMenuPreviewCharacter(void**);
+	LegoS32 AcquireMenuPreviewAmbient(void**);
+	void ReleasePreviewCharacter(void**, LegoS32);
+	LegoS32 AcquirePreviewCamera(void**);
+	void ReleasePreviewCamera(void**, LegoS32);
+	void ReleaseAudioResources();
+	void LoadAudioResources(LegoU32);
 	LegoU32 m_state; // 0x58
 	LegoU32 m_unk0x5c;
 	LegoS32 m_requestedState; // 0x60
@@ -102,8 +111,6 @@ struct SecondaryManager : GameObject {
 	void ReleaseLocalizedMenuResources();
 };
 
-void __fastcall LoadSecondaryManagerAudioResources(SecondaryManager* p_manager, void* p_edx, LegoU32 p_loadMode);
-void __fastcall ReleaseSecondaryManagerAudioResources(SecondaryManager* p_manager, void* p_edx);
 
 struct SecondaryManagerMediaSlot {
 	LegoU32 m_resourceId;
@@ -113,6 +120,7 @@ struct SecondaryManagerMediaSlot {
 };
 
 struct SecondaryManagerMediaState {
+	LegoBool32 PauseConditionSlotIsSet();
 	LegoU32 m_enabledSlots;
 	SecondaryManagerMediaSlot m_slots[4];
 	LegoU32 m_currentSlot;

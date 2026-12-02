@@ -6,10 +6,10 @@
 #include "render/fonts/bitmapfontset.h"
 
 // FUNCTION: LEGORACERS2 0x0040a230
-void __fastcall ApplyControllerFonts(GameController* p_controller, void*)
+void GameController::ApplyFonts()
 {
-	((MenuManager*) p_controller->m_menuManager)->ApplyFonts();
-	((ScreenPrinter*) p_controller->m_screenPrinter)->ApplyFont();
+	((MenuManager*) m_menuManager)->ApplyFonts();
+	((ScreenPrinter*) m_screenPrinter)->ApplyFont();
 }
 
 // STUB: LEGORACERS2 0x0041c6d0

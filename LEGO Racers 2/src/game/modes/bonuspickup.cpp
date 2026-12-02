@@ -47,7 +47,6 @@ FoyerModelRenderTemplate g_bonusPickupModelTemplate;
 CharBuffer24 g_bonusPickupEventName("HIT A BONUS PICKUP");
 
 GameObject* __fastcall DestroyBonusPickup(GameObject* p_object, void*, LegoU32 p_flags);
-void __fastcall DestructBonusPickup(GameObject* p_object, void*);
 static void __fastcall InitializeBonusPickup(GameObject* p_object, void*);
 void __fastcall RemoveBonusPickup(GameObject* p_object, void*);
 static LegoU32 __fastcall UpdateBonusPickup(GameObject* p_object, void*, LegoFloat p_elapsed);
@@ -166,12 +165,12 @@ static inline void ShowBonusPickupObject(GameObject* p_object)
 // pickup), sorted by the pickup's position. The weapon pickups' version is
 // QueueWeaponPickupDraw (0x004911e0).
 // STUB: LEGORACERS2 0x004917c0
-void __fastcall QueueBonusPickupDraw(WeaponsManager* p_manager, void*, GameObject* p_pickup)
+void WeaponsManager::QueueBonusPickupDraw(GameObject* p_pickup)
 {
 	LegoS32 sortKey = GetModelPointSortKey(g_displayRenderer, NULL, GetObjectPosition(p_pickup));
 	RendererLookupTableState* queue = g_displayRenderer->m_drawLookupTables[0];
 	typedef void(__fastcall * Insert)(RendererLookupTableState*, void*, LegoU32, LegoU32, LegoU32, LegoS32);
-	(*(const Insert*) queue->m_vtable)(queue, NULL, 4, (LegoU32) p_pickup, (LegoU32) &p_manager->m_bonusPickup, sortKey);
+	(*(const Insert*) queue->m_vtable)(queue, NULL, 4, (LegoU32) p_pickup, (LegoU32) &m_bonusPickup, sortKey);
 }
 
 // Retail builds the type word with the unrecovered helper at 0x00401410.
@@ -186,10 +185,10 @@ BonusPickup* __fastcall ConstructBonusPickup(BonusPickup* p_object, void*, GameO
 	return p_object;
 }
 
-// STUB: LEGORACERS2 0x00495b50
+// FUNCTION: LEGORACERS2 0x00495b50
 GameObject* __fastcall DestroyBonusPickup(GameObject* p_object, void*, LegoU32 p_flags)
 {
-	DestructBonusPickup(p_object, NULL);
+	((BonusPickup*) p_object)->Destruct();
 	if ((p_flags & 1) != 0) {
 		FreeHeapMemory(p_object);
 	}
@@ -197,11 +196,11 @@ GameObject* __fastcall DestroyBonusPickup(GameObject* p_object, void*, LegoU32 p
 }
 
 // STUB: LEGORACERS2 0x00495b70
-void __fastcall DestructBonusPickup(GameObject* p_object, void*)
+void BonusPickup::Destruct()
 {
-	p_object->m_vtable = &g_bonusPickupDispatch.m_object;
-	GetObjectLifecycle(p_object)->m_base.m_vtable = (const GameLifecycleDispatchView*) &g_bonusPickupLifecycleDispatch;
-	DestructFoyerModelRenderObject(p_object, NULL);
+	m_vtable = &g_bonusPickupDispatch.m_object;
+	GetObjectLifecycle(this)->m_base.m_vtable = (const GameLifecycleDispatchView*) &g_bonusPickupLifecycleDispatch;
+	((FoyerModelRenderObject*) this)->Destruct();
 }
 
 // A "NoName" physical model without a parent, at the origin, mass 1, unit
@@ -318,7 +317,7 @@ void __fastcall BobBonusPickupModel(BonusPickup* p_pickup, void*, LegoFloat p_el
 		p_pickup->m_returnTime -= p_elapsed;
 		if (p_pickup->m_returnTime < 0.0f) {
 			p_pickup->m_returnTime = 0.0f;
-			SetBonusPickupState(p_pickup, NULL, BonusPickup::e_stateShown, NULL, NULL);
+			p_pickup->SetState(BonusPickup::e_stateShown, NULL, NULL);
 		}
 	}
 	p_pickup->m_timer += p_elapsed;
@@ -343,7 +342,7 @@ void __fastcall FlyBonusPickupModel(BonusPickup* p_pickup, void*, LegoFloat p_el
 {
 	p_pickup->m_timer += p_elapsed;
 	if (p_pickup->m_timer > 1.0f) {
-		SetBonusPickupState(p_pickup, NULL, BonusPickup::e_stateOff, NULL, NULL);
+		p_pickup->SetState(BonusPickup::e_stateOff, NULL, NULL);
 		// Then 80 yellow sparks at the model's position (its lifecycle's
 		// position slot +0x14), through the effects manager's explosions.
 		PhysicalLifecycleState* model = (PhysicalLifecycleState*) ((LegoU8*) p_pickup->m_bonusModel + 0x58);
@@ -362,11 +361,11 @@ void __fastcall FlyBonusPickupModel(BonusPickup* p_pickup, void*, LegoFloat p_el
 
 // Slot +0x30: a visible pickup is drawn by the weapons manager's bonus pickup
 // renderer.
-// STUB: LEGORACERS2 0x00496140
+// FUNCTION: LEGORACERS2 0x00496140
 void __fastcall DrawBonusPickup(GameObject* p_object, void*)
 {
 	if (p_object->IsVisible()) {
-		QueueBonusPickupDraw((WeaponsManager*) g_gameController.m_weaponsManager, NULL, p_object);
+		((WeaponsManager*) g_gameController.m_weaponsManager)->QueueBonusPickupDraw(p_object);
 	}
 }
 
@@ -425,9 +424,7 @@ LegoU32 __fastcall MoveBonusPickup(GameObject* p_object, void*)
 // only the model, makes the pickup touchable and shows it after 2 s. Flag 2
 // is set while the pickup is out of collisions.
 // STUB: LEGORACERS2 0x00496250
-void __fastcall SetBonusPickupState(
-	BonusPickup* p_pickup,
-	void*,
+void BonusPickup::SetState(
 	LegoS32 p_state,
 	const Vector3* p_flightStart,
 	const Vector3* p_flightEnd
@@ -436,45 +433,45 @@ void __fastcall SetBonusPickupState(
 	switch (p_state) {
 	case BonusPickup::e_stateOff:
 	case 2:
-		HideBonusPickupObject(p_pickup);
-		if ((p_pickup->m_flags & 2) != 2) {
-			p_pickup->m_flags |= 2;
+		HideBonusPickupObject(this);
+		if ((m_flags & 2) != 2) {
+			m_flags |= 2;
 		}
-		DetachCollisionProxy(GetObjectCollisionProxy(p_pickup));
-		HideBonusPickupObject(p_pickup->m_bonusModel);
+		DetachCollisionProxy(GetObjectCollisionProxy(this));
+		HideBonusPickupObject(m_bonusModel);
 		break;
 	case BonusPickup::e_stateShown:
-		ShowBonusPickupObject(p_pickup);
-		if ((p_pickup->m_flags & 2) != 0) {
-			p_pickup->m_flags &= ~2u;
+		ShowBonusPickupObject(this);
+		if ((m_flags & 2) != 0) {
+			m_flags &= ~2u;
 		}
-		AttachCollisionProxy(GetObjectCollisionProxy(p_pickup));
-		ShowBonusPickupObject(p_pickup->m_bonusModel);
+		AttachCollisionProxy(GetObjectCollisionProxy(this));
+		ShowBonusPickupObject(m_bonusModel);
 		break;
 	case BonusPickup::e_stateCollected:
-		p_pickup->m_flightStart = *p_flightStart;
-		p_pickup->m_flightOffset = *p_flightEnd;
-		p_pickup->m_flightOffset.m_x -= p_pickup->m_flightStart.m_x;
-		p_pickup->m_flightOffset.m_y -= p_pickup->m_flightStart.m_y;
-		p_pickup->m_flightOffset.m_z -= p_pickup->m_flightStart.m_z;
-		HideBonusPickupObject(p_pickup);
-		if ((p_pickup->m_flags & 2) != 2) {
-			p_pickup->m_flags |= 2;
+		m_flightStart = *p_flightStart;
+		m_flightOffset = *p_flightEnd;
+		m_flightOffset.m_x -= m_flightStart.m_x;
+		m_flightOffset.m_y -= m_flightStart.m_y;
+		m_flightOffset.m_z -= m_flightStart.m_z;
+		HideBonusPickupObject(this);
+		if ((m_flags & 2) != 2) {
+			m_flags |= 2;
 		}
-		DetachCollisionProxy(GetObjectCollisionProxy(p_pickup));
-		ShowBonusPickupObject(p_pickup->m_bonusModel);
+		DetachCollisionProxy(GetObjectCollisionProxy(this));
+		ShowBonusPickupObject(m_bonusModel);
 		break;
 	case BonusPickup::e_stateReturning:
-		HideBonusPickupObject(p_pickup);
-		if ((p_pickup->m_flags & 2) != 0) {
-			p_pickup->m_flags &= ~2u;
+		HideBonusPickupObject(this);
+		if ((m_flags & 2) != 0) {
+			m_flags &= ~2u;
 		}
-		AttachCollisionProxy(GetObjectCollisionProxy(p_pickup));
-		ShowBonusPickupObject(p_pickup->m_bonusModel);
-		p_pickup->m_returnTime = 2.0f;
+		AttachCollisionProxy(GetObjectCollisionProxy(this));
+		ShowBonusPickupObject(m_bonusModel);
+		m_returnTime = 2.0f;
 		break;
 	}
-	p_pickup->m_state = p_state;
+	m_state = p_state;
 }
 
 // Whether the pickup is still waiting to be shown again (state 4).

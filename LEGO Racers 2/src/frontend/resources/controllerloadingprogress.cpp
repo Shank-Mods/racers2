@@ -51,11 +51,11 @@ void __fastcall InitializeControllerSelectionProgress(void* p_storage, void*, Le
 		state->m_values[index] = value;
 		state->m_velocities[index] = 0.0f;
 	}
-	LoadControllerLoadingTextures(g_gameController.m_unk0x90, NULL, state->m_mode);
+	((ControllerEventRecordTable*) g_gameController.m_unk0x90)->LoadLoadingTextures(state->m_mode);
 	CreateControllerLoadingSprites(state, NULL);
 }
 
-// STUB: LEGORACERS2 0x004339a0
+// FUNCTION: LEGORACERS2 0x004339a0
 void __fastcall FinalizeControllerSelectionProgress(void* p_storage, void*)
 {
 	ControllerLoadingProgress* state = (ControllerLoadingProgress*) p_storage;
@@ -66,7 +66,7 @@ void __fastcall FinalizeControllerSelectionProgress(void* p_storage, void*)
 			state->m_sprites[index] = NULL;
 		}
 	}
-	ReleaseControllerLoadingTextures(g_gameController.m_unk0x90, NULL, state->m_mode);
+	((ControllerEventRecordTable*) g_gameController.m_unk0x90)->ReleaseLoadingTextures(state->m_mode);
 }
 
 // STUB: LEGORACERS2 0x004339e0
@@ -88,11 +88,11 @@ void __fastcall UpdateControllerSelectionProgress(void* p_storage, void*, LegoU3
 		state->m_lastUpdate = time;
 		state->m_elapsed += delta;
 		AdvanceControllerLoadingEqualizer(state, NULL, delta);
-		UpdateControllerLoadingSprites(state, NULL);
+		state->UpdateControllerLoadingSprites();
 		const RendererMainDispatch* dispatch = (const RendererMainDispatch*) g_displayRenderer->m_vtable;
 		if (dispatch->m_beginScene(g_displayRenderer, NULL) == 1) {
 			PrepareGameObjectForRendering(((SecondaryManager*) g_gameController.m_secondaryManager)->m_unk0x110, NULL);
-			RenderGlobalOverlayPass(&g_globalOverlayManager, NULL, 0);
+			g_globalOverlayManager.RenderGlobalOverlayPass(0);
 			dispatch = (const RendererMainDispatch*) g_displayRenderer->m_vtable;
 			dispatch->m_endScene(g_displayRenderer, NULL);
 			dispatch = (const RendererMainDispatch*) g_displayRenderer->m_vtable;
@@ -206,20 +206,20 @@ void __fastcall CreateControllerLoadingSprites(ControllerLoadingProgress* p_stat
 }
 
 // STUB: LEGORACERS2 0x00433fc0
-void __fastcall UpdateControllerLoadingSprites(ControllerLoadingProgress* p_state, void*)
+void ControllerLoadingProgress::UpdateControllerLoadingSprites()
 {
 	LegoFloat position[2];
 	position[0] = g_controllerLoadingTuning.m_progressOrigin[0];
 	position[1] = g_controllerLoadingTuning.m_progressOrigin[1];
-	p_state->m_sprites[4]->SetPosition(position);
+	m_sprites[4]->SetPosition(position);
 	position[0] += g_controllerLoadingTuning.m_progressSize[0];
-	LegoFloat size[2] = {0.68f * p_state->m_progress, g_controllerLoadingTuning.m_progressSize[1]};
-	p_state->m_sprites[5]->SetPosition(position);
-	p_state->m_sprites[5]->SetSize(size);
+	LegoFloat size[2] = {0.68f * m_progress, g_controllerLoadingTuning.m_progressSize[1]};
+	m_sprites[5]->SetPosition(position);
+	m_sprites[5]->SetSize(size);
 	position[0] += size[0];
-	p_state->m_sprites[6]->SetPosition(position);
+	m_sprites[6]->SetPosition(position);
 	for (LegoS32 index = 0; index < 5; ++index) {
-		UpdateControllerLoadingEqualizerBar(p_state, NULL, index, p_state->m_values[index]);
+		UpdateControllerLoadingEqualizerBar(this, NULL, index, m_values[index]);
 	}
 }
 

@@ -14,6 +14,7 @@ struct ControllerSceneObject : GameObject {
 	void* m_secondaryObject;
 	LegoS32 m_texture;
 	ControllerSceneObject();
+	void Destruct();
 };
 DECOMP_SIZE_ASSERT(ControllerSceneObject, 0x84);
 

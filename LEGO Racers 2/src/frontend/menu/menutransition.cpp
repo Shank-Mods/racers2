@@ -7,7 +7,6 @@
 extern LegoU32 g_menuChoiceColorA;
 extern LegoU32 g_menuChoiceColorB;
 void __fastcall ApplySavedAudioLevels(void*, void*);
-void __fastcall ClearMenuManagerDisplay(MenuManager*, void*, LegoU32);
 void __fastcall BeginMenuManagerMode(MenuManager*, void*, LegoU32, LegoU32);
 void __fastcall PopMenuManagerAction(MenuManager*, void*);
 static void __fastcall ClearGlobalPauseEnterRequest(GlobalPauseController*, void*);
@@ -51,7 +50,7 @@ void __fastcall PopMenuManagerAction(MenuManager* p_menu, void*)
 // STUB: LEGORACERS2 0x0041dd80
 void __fastcall ResetSecondaryMenuAction(MenuManager* p_menu, void*, LegoU32 p_action)
 {
-	ClearMenuManagerDisplay(p_menu, NULL, 1);
+	p_menu->ClearDisplay(1);
 	PopMenuManagerAction(p_menu, NULL);
 	BeginMenuManagerMode(p_menu, NULL, p_action, 0);
 }
@@ -60,7 +59,7 @@ void __fastcall ResetSecondaryMenuAction(MenuManager* p_menu, void*, LegoU32 p_a
 void __fastcall BeginMenuTransition(GameObject* p_object, void*, LegoU32 p_pop)
 {
 	MenuManager* menu = (MenuManager*) p_object;
-	ClearMenuManagerDisplay(menu, NULL, 1);
+	menu->ClearDisplay(1);
 	if (p_pop != 0) {
 		PopMenuManagerAction(menu, NULL);
 	}
@@ -71,30 +70,30 @@ void __fastcall BeginMenuTransition(GameObject* p_object, void*, LegoU32 p_pop)
 }
 
 // STUB: LEGORACERS2 0x00420be0
-void __fastcall ClearMenuManagerDisplay(MenuManager* p_menu, void*, LegoU32 p_update)
+void MenuManager::ClearDisplay(LegoU32 p_update)
 {
 	if (p_update != 0) {
-		UpdateMenuManagerCurrentAction(p_menu, NULL);
+		UpdateMenuManagerCurrentAction(this, NULL);
 	}
 	else if (
-		p_menu->m_unk0x19c == 13 || p_menu->m_unk0x19c == 14 || p_menu->m_unk0x19c == 39 || p_menu->m_unk0x19c == 38
+		m_unk0x19c == 13 || m_unk0x19c == 14 || m_unk0x19c == 39 || m_unk0x19c == 38
 	) {
 		ApplySavedAudioLevels(NULL, NULL);
 	}
 	for (LegoU32 i = 0; i < 14; ++i) {
-		GlobalOverlayRecord* record = (GlobalOverlayRecord*) p_menu->m_overlayRecords[i];
+		GlobalOverlayRecord* record = (GlobalOverlayRecord*) m_overlayRecords[i];
 		LegoU32 white = -1;
 		record->SetColor(&white);
 		record->m_animationFlags &= ~0x40u;
 	}
 	for (LegoU32 j = 0; j < 14; ++j) {
-		((GlobalOverlayRecord*) p_menu->m_overlayRecords[j])->InitializeTextByIndex(-1, 0, 0.0f);
+		((GlobalOverlayRecord*) m_overlayRecords[j])->InitializeTextByIndex(-1, 0, 0.0f);
 	}
-	if (p_menu->m_transitionCover != NULL) {
-		p_menu->m_transitionCover->SetVisible(0);
+	if (m_transitionCover != NULL) {
+		m_transitionCover->SetVisible(0);
 	}
 	for (LegoU32 k = 0; k < 18; ++k) {
-		MenuWidgetBase* widget = p_menu->m_widgets[k];
+		MenuWidgetBase* widget = m_widgets[k];
 		if (widget != NULL) {
 			widget->m_vtable->m_reset(widget, NULL);
 		}

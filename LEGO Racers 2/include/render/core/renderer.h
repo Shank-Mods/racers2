@@ -74,6 +74,10 @@ class TerrainVertexGrid;
 
 class DisplayRenderer {
 public:
+	LegoBool32 UploadBitmapMipChain(RendererTextureRecord* p_record, BitmapImage* p_image, LegoU32 p_cubeFace);
+	void UnregisterRendererTerrain(void* p_terrain);
+	void FlushSpecularVertexStream();
+	void UnregisterResourceCallback(RendererAuxiliaryResourceCallback p_callback);
 	DisplayRenderer();
 	void PrepareDrawPacketState(struct RendererDrawPacketView* p_packet);
 	void DrawTerrain(Terrain* p_terrain);

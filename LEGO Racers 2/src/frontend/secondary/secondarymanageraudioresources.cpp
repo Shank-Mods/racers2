@@ -45,10 +45,10 @@ static const LegoChar* g_secondaryManagerAudioPaths[10] = {
 };
 
 // STUB: LEGORACERS2 0x004276e0
-void __fastcall LoadSecondaryManagerAudioResources(SecondaryManager* p_manager, void*, LegoU32 p_loadMode)
+void SecondaryManager::LoadAudioResources(LegoU32 p_loadMode)
 {
 	AudioService* audio = GetAudioService(TRUE);
-	LegoU32* resourceIds = p_manager->m_unk0x154;
+	LegoU32* resourceIds = m_unk0x154;
 	for (LegoU32 index = 0; index < 10; ++index) {
 		if (p_loadMode == 0 && index >= 5) {
 			resourceIds[index] = 0;
@@ -56,7 +56,7 @@ void __fastcall LoadSecondaryManagerAudioResources(SecondaryManager* p_manager, 
 		else {
 			SecondaryManagerAudioSourceDefinition definition;
 			memset(&definition, 0, sizeof(definition));
-			memcpy(definition.m_name, (const LegoU8*) p_manager + 0x10, sizeof(definition.m_name));
+			memcpy(definition.m_name, (const LegoU8*) this + 0x10, sizeof(definition.m_name));
 			memcpy(
 				definition.m_secondaryName,
 				GetSecondaryManagerAudioNames()[index].m_data,
@@ -74,24 +74,24 @@ void __fastcall LoadSecondaryManagerAudioResources(SecondaryManager* p_manager, 
 			definition.m_falloff = 30.0f;
 			definition.m_range = 150.0f;
 			definition.m_disableFalloff = 1;
-			audio->m_vtable->m_addSource(audio, NULL, (const LegoU32*) &definition, (LegoU32) p_manager, 0);
+			audio->m_vtable->m_addSource(audio, NULL, (const LegoU32*) &definition, (LegoU32) this, 0);
 			resourceIds[index] =
 				(LegoU32) audio->m_vtable
-					->m_findSource(audio, NULL, (LegoU32) p_manager, GetSecondaryManagerAudioNames()[index].m_data);
+					->m_findSource(audio, NULL, (LegoU32) this, GetSecondaryManagerAudioNames()[index].m_data);
 		}
 	}
 }
 
 // STUB: LEGORACERS2 0x004278d0
-void __fastcall ReleaseSecondaryManagerAudioResources(SecondaryManager* p_manager, void*)
+void SecondaryManager::ReleaseAudioResources()
 {
 	AudioService* audio = GetAudioService(TRUE);
 	LegoS32 index;
 	for (index = 9; index >= 0; --index) {
-		if (p_manager->m_unk0x154[index] != 0) {
-			AudioSourceRecord* source = (AudioSourceRecord*) p_manager->m_unk0x154[index];
+		if (m_unk0x154[index] != 0) {
+			AudioSourceRecord* source = (AudioSourceRecord*) m_unk0x154[index];
 			audio->m_vtable->m_releaseSource(audio, NULL, source);
-			p_manager->m_unk0x154[index] = 0;
+			m_unk0x154[index] = 0;
 		}
 	}
 }

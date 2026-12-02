@@ -112,6 +112,8 @@ DECOMP_STATIC_ASSERT(offsetof(GameObject, m_parent) == 0x40);
 
 class GameManager {
 public:
+	GameObject* FindRegisteredGameObjectByName(const LegoChar* p_name, LegoU32, const LegoU32* p_typeMask);
+	GameObject* FindActiveGameCamera(LegoS32 p_index);
 	LegoU32 m_unk0x00;
 	LegoU32 m_unk0x04;
 

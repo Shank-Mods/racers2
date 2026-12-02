@@ -39,6 +39,13 @@ GameObject* __fastcall DestroyCharacterVisualHead(GameObject*, void*, LegoU32);
 GameObject* __fastcall DestroyCharacterVisualHeadLifecycle(PhysicalLifecycleState*, void*, LegoU32);
 
 struct CharacterVisual {
+	void SynchronizeCharacterBody(const Vector3*);
+	void StartCharacterIdleAnimation(const LegoChar* p_name, LegoFloat p_speed, LegoU32 p_enableTransform);
+	void EnterCharacterSelectionMode();
+	void EnterCharacterRunningMode();
+	void EnterCharacterIdleMode();
+	void UpdateLookTarget();
+	void SynchronizeHead();
 	CharacterVisual(GameObjectTemplate* p_template);
 	~CharacterVisual();
 

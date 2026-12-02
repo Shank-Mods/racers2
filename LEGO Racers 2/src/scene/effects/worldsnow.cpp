@@ -793,7 +793,7 @@ void __fastcall InitializeWorldSnow(GameObject* p_object, void*)
 		void* storage = AllocateHeapMemory(sizeof(WorldSnowSystem));
 		WorldSnowSystem* system;
 		if (storage != NULL) {
-			system = new (storage) WorldSnowSystem(&snow->m_data, FindActiveGameCamera(manager, NULL, index));
+			system = new (storage) WorldSnowSystem(&snow->m_data, manager->FindActiveGameCamera(index));
 		}
 		else {
 			system = NULL;

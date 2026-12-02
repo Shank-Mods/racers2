@@ -4,6 +4,7 @@
 #include "physics/collision/collisionqueries.h"
 
 struct CollisionGeometryView {
+	LegoBool32 IntersectSegment(const Vector3*, const Vector3*, CollisionQueryResult*);
 	LegoU32 m_unk0x00;
 	void* m_unk0x04;
 	const LegoFloat* m_sphereRecords; // 0x08: 5 floats per record
@@ -30,6 +31,7 @@ struct CollisionBoxRecord {
 DECOMP_SIZE_ASSERT(CollisionBoxRecord, 0x3c);
 
 struct CollisionTriangleRecord {
+	void RemapCollisionTriangleVertices(const LegoU8* p_newVertices, const LegoU8* p_oldVertices);
 	const Vector3* m_vertices[3];
 	Vector3 m_normal;
 	LegoFloat m_planeDistance;

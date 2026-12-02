@@ -114,7 +114,7 @@ void MenuCarPreviewSelector::ReleaseResources()
 {
 	SecondaryManager* manager = (SecondaryManager*) g_gameController.m_secondaryManager;
 	if (m_cameraLease != -1) {
-		ReleaseMenuPreviewCamera(manager, NULL, &m_camera, m_cameraLease);
+		manager->ReleasePreviewCamera(&m_camera, m_cameraLease);
 		m_cameraLease = -1;
 	}
 	ReleaseLighting();
@@ -139,7 +139,7 @@ void MenuCarPreviewSelector::Initialize(
 	m_count = 0;
 	m_selection = 0;
 	SecondaryManager* manager = (SecondaryManager*) g_gameController.m_secondaryManager;
-	m_cameraLease = AcquireMenuPreviewCamera(manager, NULL, &m_camera);
+	m_cameraLease = manager->AcquirePreviewCamera(&m_camera);
 	m_size[0] = p_scale * g_menuCarPreviewTuning.m_size[0];
 	m_size[1] = p_scale * g_menuCarPreviewTuning.m_size[1];
 	m_position[0] = p_position[0];
@@ -170,14 +170,7 @@ void MenuCarPreviewSelector::SelectChoice(LegoS32 p_index)
 {
 	static const LegoFloat identity[4] = {0.0f, 0.0f, 0.0f, 1.0f};
 	m_selection = p_index;
-	ApplyCarDisplayChoice(
-		(CarDisplay*) m_carDisplay,
-		NULL,
-		(const LegoU32*) (size_t) (LegoU32) m_choices[p_index],
-		&g_menuCarPreviewTuning.m_vehicleParameters[0],
-		identity,
-		1
-	);
+	((CarDisplay*) m_carDisplay)->ApplyCarDisplayChoice((const LegoU32*) (size_t) (LegoU32) m_choices[p_index], &g_menuCarPreviewTuning.m_vehicleParameters[0], identity, 1);
 }
 
 // STUB: LEGORACERS2 0x0042b990
@@ -219,7 +212,7 @@ void MenuCarPreviewSelector::Reset()
 	ResetState();
 	SecondaryManager* manager = (SecondaryManager*) g_gameController.m_secondaryManager;
 	if (m_cameraLease != -1) {
-		ReleaseMenuPreviewCamera(manager, NULL, &m_camera, m_cameraLease);
+		manager->ReleasePreviewCamera(&m_camera, m_cameraLease);
 		m_cameraLease = -1;
 	}
 	ReleaseLighting();
@@ -281,7 +274,7 @@ void MenuCarPreviewSelector::InitializeLighting()
 {
 	SecondaryManager* manager = (SecondaryManager*) g_gameController.m_secondaryManager;
 	if (m_ambientLease == -1) {
-		m_ambientLease = AcquireMenuPreviewAmbient(manager, NULL, &m_ambient);
+		m_ambientLease = manager->AcquireMenuPreviewAmbient(&m_ambient);
 	}
 	for (LegoS32 i = 0; i < 2; ++i) {
 		if (m_lightLeases[i] == -1) {
@@ -316,12 +309,12 @@ void MenuCarPreviewSelector::ReleaseLighting()
 {
 	SecondaryManager* manager = (SecondaryManager*) g_gameController.m_secondaryManager;
 	if (m_ambientLease != -1) {
-		ReleaseMenuPreviewAmbient(manager, NULL, &m_ambient, m_ambientLease);
+		manager->ReleaseMenuPreviewAmbient(&m_ambient, m_ambientLease);
 		m_ambientLease = -1;
 	}
 	for (LegoS32 i = 0; i < 2; ++i) {
 		if (m_lightLeases[i] != -1) {
-			ReleaseMenuPreviewLight(manager, NULL, &m_lights[i], m_lightLeases[i]);
+			manager->ReleaseMenuPreviewLight(&m_lights[i], m_lightLeases[i]);
 			m_lightLeases[i] = -1;
 		}
 	}

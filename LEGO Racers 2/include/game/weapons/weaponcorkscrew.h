@@ -11,6 +11,8 @@ struct AudioSourceRecord;
 // (PlaceDiskSensor) and its contact callback keeps the nearest static
 // surface the beam touches.
 struct DiskSensor : GameObject {
+	void Destruct();
+
 	PhysicalLifecycleState m_physical; // 0x58
 	LegoS32 m_hitCount;                // 0x180, contacts since the last placement
 	Vector3 m_hitNormal;               // 0x184, the nearest surface's normal, facing along m_direction
@@ -25,6 +27,8 @@ DECOMP_SIZE_ASSERT(DiskSensor, 0x1a0);
 // controls) carries the racer along with it; it explodes on contact or when
 // its time is up.
 struct WeaponCorkscrew : GameObject {
+	void Destruct();
+
 	enum {
 		e_phaseIdle = 0,
 		e_phaseLaunch = 1,     // first update after firing

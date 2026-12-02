@@ -16,57 +16,57 @@ static LegoS32 GenerateMenuPreviewLeaseKey()
 }
 
 // STUB: LEGORACERS2 0x004290b0
-LegoS32 __fastcall AcquireMenuPreviewCamera(SecondaryManager* p_manager, void*, void** p_output)
+LegoS32 SecondaryManager::AcquirePreviewCamera(void** p_output)
 {
 	for (LegoS32 index = 0; index < 3; ++index) {
-		if (p_manager->m_resourceIds[index] == -1) {
-			p_manager->m_resourceIds[index] = GenerateMenuPreviewLeaseKey();
-			*p_output = p_manager->m_resourcePointers[index];
-			return p_manager->m_resourceIds[index];
+		if (m_resourceIds[index] == -1) {
+			m_resourceIds[index] = GenerateMenuPreviewLeaseKey();
+			*p_output = m_resourcePointers[index];
+			return m_resourceIds[index];
 		}
 	}
 	return -1;
 }
 
 // STUB: LEGORACERS2 0x00429130
-void __fastcall ReleaseMenuPreviewCamera(SecondaryManager* p_manager, void*, void** p_output, LegoS32 p_key)
+void SecondaryManager::ReleasePreviewCamera(void** p_output, LegoS32 p_key)
 {
 	for (LegoS32 index = 0; index < 3; ++index) {
-		if (p_manager->m_resourceIds[index] == p_key) {
-			p_manager->m_resourceIds[index] = -1;
+		if (m_resourceIds[index] == p_key) {
+			m_resourceIds[index] = -1;
 			*p_output = NULL;
-			((MenuPreviewCameraLeaseView*) p_manager->m_resourcePointers[index])->m_enabled = 0;
+			((MenuPreviewCameraLeaseView*) m_resourcePointers[index])->m_enabled = 0;
 			return;
 		}
 	}
 }
 
 // STUB: LEGORACERS2 0x00429180
-LegoS32 __fastcall AcquireMenuPreviewCharacter(SecondaryManager* p_manager, void*, void** p_output)
+LegoS32 SecondaryManager::AcquireMenuPreviewCharacter(void** p_output)
 {
-	if (p_manager->m_unk0x130 != -1) {
+	if (m_unk0x130 != -1) {
 		return -1;
 	}
-	p_manager->m_unk0x130 = GenerateMenuPreviewLeaseKey();
-	*p_output = (void*) p_manager->m_unk0x12c;
-	return p_manager->m_unk0x130;
+	m_unk0x130 = GenerateMenuPreviewLeaseKey();
+	*p_output = (void*) m_unk0x12c;
+	return m_unk0x130;
 }
 
 // STUB: LEGORACERS2 0x00429220
-LegoS32 __fastcall AcquireMenuPreviewAmbient(SecondaryManager* p_manager, void*, void** p_output)
+LegoS32 SecondaryManager::AcquireMenuPreviewAmbient(void** p_output)
 {
-	if (p_manager->m_unk0x138 != -1) {
+	if (m_unk0x138 != -1) {
 		return -1;
 	}
-	p_manager->m_unk0x138 = GenerateMenuPreviewLeaseKey();
-	*p_output = p_manager->m_unk0x134;
-	return p_manager->m_unk0x138;
+	m_unk0x138 = GenerateMenuPreviewLeaseKey();
+	*p_output = m_unk0x134;
+	return m_unk0x138;
 }
 
 // FUNCTION: LEGORACERS2 0x00429280
-void __fastcall ReleaseMenuPreviewAmbient(SecondaryManager* p_manager, void*, void** p_output, LegoS32)
+void SecondaryManager::ReleaseMenuPreviewAmbient(void** p_output, LegoS32)
 {
-	p_manager->m_unk0x138 = -1;
+	m_unk0x138 = -1;
 	*p_output = NULL;
 }
 

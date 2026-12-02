@@ -178,23 +178,19 @@ void SetVector(Vector3* p_target, LegoFloat p_x, LegoFloat p_y, LegoFloat p_z)
 }
 
 // STUB: LEGORACERS2 0x0043ce00
-ReverbVolumeView* __fastcall ConstructReverbAreaObject(
-	ReverbVolumeView* p_object,
-	void*,
-	GameObjectTemplate* p_template
-)
+ReverbVolumeView* ReverbVolumeView::ConstructReverbAreaObject(GameObjectTemplate* p_template)
 {
-	new (p_object) GameObject(0x900, p_template, NULL);
-	p_object->m_firstAudioParameter = *(LegoFloat*) ((LegoU8*) p_template + 0x34);
-	p_object->m_secondAudioParameter = *(LegoFloat*) ((LegoU8*) p_template + 0x38);
-	p_object->m_unk0x60 = *(LegoU32*) ((LegoU8*) p_template + 0x3c);
-	p_object->m_underground = *(LegoU32*) ((LegoU8*) p_template + 0x40);
-	p_object->m_planeCount = 0;
-	p_object->m_vtable = &g_reverbAreaObjectDispatch;
+	new (this) GameObject(0x900, p_template, NULL);
+	m_firstAudioParameter = *(LegoFloat*) ((LegoU8*) p_template + 0x34);
+	m_secondAudioParameter = *(LegoFloat*) ((LegoU8*) p_template + 0x38);
+	m_unk0x60 = *(LegoU32*) ((LegoU8*) p_template + 0x3c);
+	m_underground = *(LegoU32*) ((LegoU8*) p_template + 0x40);
+	m_planeCount = 0;
+	m_vtable = &g_reverbAreaObjectDispatch;
 	ReverbManager* manager = (ReverbManager*) g_gameController.m_reverbManager;
-	manager->m_volumes[manager->m_volumeCount] = p_object;
+	manager->m_volumes[manager->m_volumeCount] = this;
 	++manager->m_volumeCount;
-	return p_object;
+	return this;
 }
 
 // STUB: LEGORACERS2 0x0043ce60
@@ -213,7 +209,7 @@ GameObject* __fastcall ConstructReverbArea(GameObjectFactoryEntry*, void*, LegoU
 	if (storage == NULL) {
 		return NULL;
 	}
-	return ConstructReverbAreaObject((ReverbVolumeView*) storage, NULL, p_template);
+	return ((ReverbVolumeView*) storage)->ConstructReverbAreaObject(p_template);
 }
 
 // STUB: LEGORACERS2 0x0043cf40

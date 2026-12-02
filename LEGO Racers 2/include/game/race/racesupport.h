@@ -21,7 +21,6 @@ inline LegoS32 GetSessionPlayerKind(GameControllerSession* p_session, LegoS32 p_
 
 LegoU32 __fastcall IsAnyPlayerButtonPressed(void*, void*, LegoU32 p_mask);                  // 406810
 void __fastcall ReinitializeRaceObjects(GameController*, void*);                            // 4086e0
-void __fastcall ResetInGameManagers(GameController*, void*);                                // 4091a0
 void __fastcall DestroyTrack(GameController*, void*);                                       // 409e50
 void __fastcall SetRacerInputRecorded(GameController*, void*, GameObject* p_racer, LegoU32); // 40a150
 void __fastcall SetControllerTrackScore(void*, void*, LegoU32, LegoU32, const GameControllerScore*); // 40af60

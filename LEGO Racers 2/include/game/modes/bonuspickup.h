@@ -14,6 +14,9 @@
 // passes on to the bonus game manager. The manager moves it through its
 // states with SetBonusPickupState.
 struct BonusPickup : GameObject {
+	void SetState(LegoS32 p_state, const Vector3* p_flightStart, const Vector3* p_flightEnd);
+	void Destruct();
+
 	// m_state values (SetBonusPickupState).
 	enum {
 		e_stateOff = 0,       // hidden, no collisions (2 does the same)
@@ -38,13 +41,7 @@ DECOMP_STATIC_ASSERT(offsetof(BonusPickup, m_state) == 0x180);
 DECOMP_STATIC_ASSERT(offsetof(BonusPickup, m_returnTime) == 0x190);
 DECOMP_STATIC_ASSERT(offsetof(BonusPickup, m_terrainMaximum) == 0x1b8);
 
-void __fastcall SetBonusPickupState(
-	BonusPickup* p_pickup,
-	void*,
-	LegoS32 p_state,
-	const Vector3* p_flightStart,
-	const Vector3* p_flightEnd
-); // 496250
+ // 496250
 LegoBool32 __fastcall IsBonusPickupReturning(BonusPickup* p_pickup, void*); // 496430
 
 #endif // LR2_BONUSPICKUP_H

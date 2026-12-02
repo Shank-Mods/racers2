@@ -63,11 +63,11 @@ void MenuBackground::Initialize()
 	m_loaded = 0;
 }
 
-// STUB: LEGORACERS2 0x00426800
+// FUNCTION: LEGORACERS2 0x00426800
 MenuBackground::~MenuBackground()
 {
 	if (m_loaded != 0) {
-		ReleaseControllerBackgroundTextures((ControllerEventRecordTable*) g_gameController.m_unk0x90, NULL);
+		((ControllerEventRecordTable*) g_gameController.m_unk0x90)->ReleaseBackgroundTextures();
 		m_loaded = 0;
 	}
 }
@@ -114,7 +114,7 @@ void MenuBackground::Load()
 {
 	if (m_loaded == 0) {
 		m_loaded = 1;
-		LoadControllerBackgroundTextures((ControllerEventRecordTable*) g_gameController.m_unk0x90, NULL);
+		((ControllerEventRecordTable*) g_gameController.m_unk0x90)->LoadControllerBackgroundTextures();
 		LegoU32 parameters[21];
 		parameters[0] = parameters[1] = 0;
 		parameters[2] = parameters[3] = 0x3f000000;
@@ -135,7 +135,7 @@ void MenuBackground::Load()
 	}
 }
 
-// STUB: LEGORACERS2 0x00426b60
+// FUNCTION: LEGORACERS2 0x00426b60
 void MenuBackground::Release()
 {
 	if (m_loaded != 0) {
@@ -146,7 +146,7 @@ void MenuBackground::Release()
 			}
 		}
 		m_loaded = 0;
-		ReleaseControllerBackgroundTextures((ControllerEventRecordTable*) g_gameController.m_unk0x90, NULL);
+		((ControllerEventRecordTable*) g_gameController.m_unk0x90)->ReleaseBackgroundTextures();
 	}
 }
 
