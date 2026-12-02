@@ -25,6 +25,7 @@
 #include "scene/objects/foyermodelrender.h"
 #include "scene/objects/foyertemplateinstance.h"
 
+#include <math.h>
 #include <new>
 #include <string.h>
 
@@ -1147,20 +1148,10 @@ void GameObjectModelBinding::UpdateCharacterVisualBindingTransform(const LegoS32
 	}
 }
 
-// STUB: LEGORACERS2 0x004c2770
+// FUNCTION: LEGORACERS2 0x004c2770
 static void __fastcall SetCharacterVisualBodyPreviewAngle(GameObject* p_object, void*, LegoFloat p_angle)
 {
-	static const LegoFloat kPi = 3.1415927410125732f;
-	static const LegoFloat kDegreesToRadians = 0.0055555556900799274f;
-	LegoFloat cosine;
-	__asm {
-		fld kPi
-		fmul p_angle
-		fmul kDegreesToRadians
-		fcos
-		fstp cosine
-	}
-	*(LegoFloat*) ((LegoU8*) p_object + 0x1b8) = cosine;
+	*(LegoFloat*) ((LegoU8*) p_object + 0x1b8) = (LegoFloat) cos(g_pi * p_angle * (1.0f / 180.0f));
 }
 
 // STUB: LEGORACERS2 0x004c75d0

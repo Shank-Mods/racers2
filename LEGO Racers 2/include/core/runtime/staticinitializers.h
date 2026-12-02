@@ -617,6 +617,10 @@
 // Static initializer for g_raceStartLightBestTime
 // FUNCTION: LEGORACERS2 0x00455bc0
 // Static initializer for g_raceStartPowerScale
+// FUNCTION: LEGORACERS2 0x00455bf0
+// Static initializer for g_carAILaneBlockDistanceSquared
+// FUNCTION: LEGORACERS2 0x00455c20
+// Static initializer for g_carAIAheadCosine
 
 // game/ai/mechaiobject.cpp
 // FUNCTION: LEGORACERS2 0x004597c0

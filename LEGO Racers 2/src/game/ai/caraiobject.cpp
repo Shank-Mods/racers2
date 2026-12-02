@@ -95,15 +95,19 @@ static inline const CarAIObjectDispatch* GetCarAIDispatch(const CarAIObject* p_o
 // GLOBAL: LEGORACERS2 0x0056f818
 LegoS32 g_carAIObjectCount;
 
-// Squared distance within which a car beside the AI blocks a lane change.
-// Retail fills it in the static initialiser at 0x00455bf0.
-// GLOBAL: LEGORACERS2 0x0056f7c8
-LegoFloat g_carAILaneBlockDistanceSquared = 6.0f * 6.0f;
+// The distance within which a car beside the AI blocks a lane change (named,
+// retail .rdata; OvertakeTarget reads it too).
+// GLOBAL: LEGORACERS2 0x005320ac
+static const LegoFloat g_carAILaneBlockDistance = 6.0f;
 
-// The cosine of 20 degrees: anything within it of the forward axis is ahead.
-// Retail fills it in the static initialiser at 0x00455c20.
+// Its square (static initializer 0x00455bf0).
+// GLOBAL: LEGORACERS2 0x0056f7c8
+LegoFloat g_carAILaneBlockDistanceSquared = g_carAILaneBlockDistance * g_carAILaneBlockDistance;
+
+// The cosine of 20 degrees: anything within it of the forward axis is ahead
+// (static initializer 0x00455c20, from the file's pi).
 // GLOBAL: LEGORACERS2 0x0056f7dc
-LegoFloat g_carAIAheadCosine = (LegoFloat) cos(3.1415927f * (1.0f / 180.0f) * 20.0f);
+LegoFloat g_carAIAheadCosine = (LegoFloat) cos(20.0f * (g_pi * (1.0f / 180.0f)));
 
 // Retail 0x005320b8: the order in which ChooseTarget considers the kinds of
 // neighbour (GameObject flag byte at bit 13; 3 is a car).
@@ -1267,7 +1271,7 @@ LegoBool32 CarAIObject::OvertakeTarget()
 			}
 			return result;
 		}
-		if (closing > 0.0f && closing < 10.0f && distance < 6.0f) {
+		if (closing > 0.0f && closing < 10.0f && distance < g_carAILaneBlockDistance) {
 			if (m_targetLane > 0.05f) {
 				m_targetLane = 0.3f;
 			}
