@@ -46,13 +46,13 @@ colour). After the bonus game the hub should come back.
 
 | Guard | What it is | Why unreachable |
 | --- | --- | --- |
-| 0x004b50f0 (killspheresupervisor.cpp) | Kill sphere per-frame slot +0x18: draws the sphere (debug shape). Kill spheres/boxes are the out-of-bounds zones that put a car back on the track; that part (`KillSphereSupervisor::Contains`) is recovered and not guarded. | Development mode only. |
-| 0x004b5150 (killspheresupervisor.cpp) | Kill box setup slot +0x10: in development mode builds a debug mesh; the normal path (register with the supervisor, halve the size) is recovered. | Development mode only. |
-| 0x004b5330 (killspheresupervisor.cpp) | Kill box per-frame slot +0x18: draws the box. | Development mode only. |
+| 0x004b50f0 (killspheresupervisor.cpp) | Kill sphere per-frame slot +0x18: draws the sphere (debug shape). Kill spheres/boxes are the out-of-bounds zones that put a car back on the track; that part (`KillSphereSupervisor::Contains`) is recovered and not guarded. | **Drafted, guard removed** (docs/wip/dev-tools-viz.md). Development mode only, and draws nothing even then: retail never creates the shared viz model. |
+| 0x004b5150 (killspheresupervisor.cpp) | Kill box setup slot +0x10: in development mode builds a debug mesh; the normal path (register with the supervisor, halve the size) is recovered. | **Drafted, guard removed.** In development mode retail does not register kill boxes with the supervisor (the old draft did). |
+| 0x004b5330 (killspheresupervisor.cpp) | Kill box per-frame slot +0x18: draws the box. | **Drafted, guard removed** (same as 0x004b50f0). |
 | 0x004f82c0 (watersheet.cpp) | cWaterSheet factory slot +0x0c: converts an old (version 1, 0x1d4-byte) template record. | Factory entries are only reached through `GameObjectFactoryRegistry::Find` (0x004bd150), whose only caller, `ConstructByClassName` (0x004bd1b0), calls slot +0x04 only. No code reads slot +0x0c (editor/tool path). |
 | 0x005001a0 (gamelightobjects.cpp) | Ambient light factory slot +0x0c (table 0x0053741c): the same record conversion. | Same as above. |
 | 0x004c84c0 (terrainobject.cpp) | Inside cTerrain2's setup: building the ground from "HeightMap.tga" and counting texture layers when there is no "TerrData.tdf", or in development mode. | **Drafted, guard removed** (docs/wip/dev-tools-terrain.md). Every terrain directory in FILELIST.INF that the game ships (Adventurers, Arctic, Car Craze tracks 1-5, LOM, Sandy Island) has TERRDATA.TDF, and no HeightMap.tga is shipped at all. |
-| 0x004bc860 (checkpoints.cpp) | Checkpoint debug arrows. | Development mode only. |
+| 0x004bc860 (checkpoints.cpp) | Checkpoint debug arrows. | **Drafted, guard removed** (`CheckPointSupervisor::DrawDebug`). Development mode plus the never-set flag 0x0067a068; draws through the viz buffer, so nothing appears (see 0x004b50f0). |
 | 0x004d0c80, 0x004d0ee0 (splineobject.cpp) | Spline editor model (arrows and tangent lines; the "diamond" path is only bound) and its release. | Removed: drafted, see docs/wip/dev-tools-editor-models.md. |
 | 0x004f6eb0 (terrainobject.cpp) | Saving the terrain editor's height offsets ("ModData.hmd") at shutdown. | **Drafted, guard removed** (terraineditor.cpp). Its flag (+0x4ad8) is never set in retail. |
-| 0x004d4a50 (terrainocclusion.cpp) | Generating the occlusion maps. | Only with `p_generate`, which the game never passes; it loads "Occlusion Data", shipped for every terrain. |
+| 0x004d4a50 (terrainocclusion.cpp) | Generating the occlusion maps. | **Drafted, guard removed** (docs/wip/dev-tools-occlusion.md). Retail never passes `p_generate`; the fork option `/generateocclusion` does. |

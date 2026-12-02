@@ -196,6 +196,27 @@ the race (the story scrolls it over a replay). It fires once. With `/race N`
 the race is on world N instead. `quick_test.py --game-args "/credits /autodrive"`
 lets the race run on its own while the credits scroll. See `docs/wip/credits.md`.
 
+Developer tools (roadmap step 2, drafted but not yet run; user guide in
+`docs/modding-tools.md`, status in `docs/wip/dev-tools.md`). Three fork
+options switch them on; without them nothing differs from retail:
+
+- `/devmode` (`controllerstartupscene.cpp`): from the first main menu on,
+  the application uses a copy of its dispatch table whose development-mode
+  slot (+0x14, retail `0x00403910` = return 0) is `ApplicationTruePolicy`.
+  Every `IsDevelopmentMode()` check then takes the original editor build's
+  path: terrains rebuilt from `HeightMap.tga` (shipped tracks then stop
+  with "NumTexLayers < 1"), AI quad and spline editor models, kill-zone and
+  checkpoint debug shapes (which still draw nothing: retail never creates
+  the viz model), and cars without wheels, no lap timers.
+- `/generateocclusion` (`terrainocclusion.cpp`): every terrain that loads
+  regenerates and overwrites its "Occlusion Data".
+- `/profiler` (`profiler.cpp`): the on-screen time bars, read once on the
+  first `GetProfilerConfiguration` call so a range is never ended after
+  the bars were switched on half-way through it.
+
+The terrain builder also runs without any option when a terrain directory
+has no `TerrData.tdf` (retail behaviour).
+
 Code only a human race reaches, all drafted (STUB with bodies) but never run:
 the racer's controller hand-over and input (`0x00409fc0`, `0x00448fc0`,
 `0x0044a4f0`), the race HUD attached to the player (`0x00433050`,

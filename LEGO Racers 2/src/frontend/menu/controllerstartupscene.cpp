@@ -223,8 +223,10 @@ static ControllerStartupSceneTemplateInitializer g_controllerStartupSceneTemplat
 // Fork option, not in retail: "/devmode" turns on the developers' mode
 // (application dispatch slot +0x14, which retail's 0x00403910 always answers
 // with 0) from the first main menu on, so the development tools run: terrain
-// from HeightMap.tga, occlusion generation, editor models and debug shapes.
-// See docs/modding-tools.md. The application keeps a copy of its dispatch
+// rebuilt from HeightMap.tga, editor models and debug shapes (occlusion
+// generation has its own option, "/generateocclusion"). It changes the game
+// as the original development build did (e.g. every terrain is rebuilt);
+// see docs/modding-tools.md. The application keeps a copy of its dispatch
 // table with only that slot changed. Without "/devmode" nothing changes.
 LegoU32 ApplicationTruePolicy();
 static ApplicationDispatch g_testDevelopmentDispatch;
