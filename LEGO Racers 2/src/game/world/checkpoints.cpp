@@ -10,6 +10,7 @@
 #include "memory/memoryheap.h"
 #include "physics/collision/collisioncontacts.h"
 #include "physics/collision/collisionservice.h"
+#include "render/debug/visualisation.h"
 
 #include <math.h>
 #include <new.h>
@@ -960,12 +961,44 @@ LegoFloat CheckPointSupervisor::ComputeProgress(
 	return (target - start) * closeness + start;
 }
 
-// Development mode: arrows from each gate to its following gates.
+// Development mode: a yellow rod (debug visualisation cylinder of radius
+// 0.2) from each gate to each of its following gates, 3 units above them.
 // STUB: LEGORACERS2 0x004bc860
 void CheckPointSupervisor::DrawDebug()
 {
-	if (m_checkPointCount != 0 && GetApplication()->IsDevelopmentMode() != FALSE) {
-		ReportUnfinishedFunction(0x004bc860);
+	if (m_checkPointCount == 0 || GetApplication()->IsDevelopmentMode() == FALSE) {
+		return;
+	}
+
+	VizColour colour;
+	colour.m_blue = 0;
+	colour.m_red = 0xff;
+	colour.m_green = 0xff;
+	colour.m_alpha = 0xff;
+	VizSetColour(&colour);
+	for (LegoS32 index = 1; index <= m_checkPointCount; index++) {
+		CheckPoint* checkPoint = GetCheckPoint(index);
+		Vector3 from = *GetTargetPosition(checkPoint->m_lifecycle0x54);
+		from.m_y += 3.0f;
+		for (LegoS32 link = 0; link < 4; link++) {
+			LegoS32 next = checkPoint->m_next[link];
+			if (next == 0 || next > m_checkPointCount) {
+				continue;
+			}
+			Vector3 to = *GetTargetPosition(GetCheckPoint(next)->m_lifecycle0x54);
+			to.m_y += 3.0f;
+			LegoFloat dx = from.m_x - to.m_x;
+			LegoFloat dy = from.m_y - to.m_y;
+			LegoFloat dz = from.m_z - to.m_z;
+			LegoFloat distanceSquared = dz * dz + dy * dy + dx * dx;
+			if (distanceSquared >= 0.01f) {
+				to.m_x -= from.m_x;
+				to.m_y -= from.m_y;
+				to.m_z -= from.m_z;
+				to.Normalize();
+				VizDrawCylinder(&from, &to, 0.2f, (LegoFloat) sqrt(distanceSquared));
+			}
+		}
 	}
 }
 
