@@ -165,9 +165,9 @@ void SelectionGrid::SetUpSelectionGridCamera()
 	LegoS32 viewportWidth = RoundGridPixel(g_gridViewport[2] * width);
 	LegoS32 viewportTop = RoundGridPixel(g_gridViewport[1] * height);
 	LegoS32 viewportLeft = RoundGridPixel(g_gridViewport[0] * width);
-	SetGameObjectViewport(m_camera, NULL, viewportLeft, viewportTop, viewportWidth, viewportHeight);
+	((GameObjectView*) m_camera)->SetGameObjectViewport(viewportLeft, viewportTop, viewportWidth, viewportHeight);
 	((SelectionGridCameraView*) m_camera)->m_fieldOfView = 80.0f;
-	UpdateGameObjectRenderGeometry(m_camera, NULL);
+	((GameObjectView*) m_camera)->UpdateGameObjectRenderGeometry();
 	Vector3 eye = g_gridSceneCentre;
 	eye.m_x += g_gridCameraOffset.m_x;
 	eye.m_y += g_gridCameraOffset.m_y;

@@ -45,7 +45,7 @@ void __fastcall BeginSecondaryManagerFallback(SecondaryManager* p_manager, void*
 	dispatch->m_setDeviceResourceMode(renderer, NULL, 0);
 	g_gameController.m_fontSet->Initialize(2);
 	((GlobalOverlayGlyphReplacementManagerView*) g_gameController.m_unk0xb4)->LoadIconTextures();
-	UpdateGameObjectRenderGeometry(p_manager->m_unk0x110, NULL);
+	((GameObjectView*) p_manager->m_unk0x110)->UpdateGameObjectRenderGeometry();
 	if (dispatch->m_setDeviceResourceMode(renderer, NULL, 2) == FALSE) {
 		RequestDeferredWindowDestruction();
 	}

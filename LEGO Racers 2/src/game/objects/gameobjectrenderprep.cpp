@@ -69,7 +69,7 @@ void __fastcall PrepareGameObjectForRendering(void* p_object, void*)
 	LegoFloat projectionScale;
 
 	g_unk0x00679ef0 = p_object;
-	UpdateGameObjectRenderGeometry(p_object, NULL);
+	((GameObjectView*) p_object)->UpdateGameObjectRenderGeometry();
 	orientation.FUN_004a4d30(object->m_orientation);
 	dispatch->m_setViewMatrix(renderer, NULL, &orientation, &object->m_position);
 

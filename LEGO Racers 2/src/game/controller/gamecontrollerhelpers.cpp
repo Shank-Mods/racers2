@@ -207,14 +207,14 @@ struct GameControllerSceneChildrenView {
 
 DECOMP_SIZE_ASSERT(GameControllerSceneChildrenView, 0x0c);
 
-// STUB: LEGORACERS2 0x004095b0
+// FUNCTION: LEGORACERS2 0x004095b0
 void GameController::PrepareControllerSceneChildren()
 {
 	GameControllerSceneChildrenView* view = (GameControllerSceneChildrenView*) m_cameras;
 	for (LegoS32 index = 0; index < 3; ++index) {
 		GameObject* child = view->m_children[index];
 		if (child != NULL) {
-			UpdateGameObjectRenderGeometry(child, NULL);
+			((GameObjectView*) child)->UpdateGameObjectRenderGeometry();
 		}
 	}
 }

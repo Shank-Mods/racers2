@@ -481,9 +481,7 @@ LegoU32 __fastcall UpdateMenuResolution(SecondaryManager* p_manager, void*, cons
 			return 0;
 		}
 	}
-	SetGameObjectViewport(
-		p_manager->m_unk0x110,
-		NULL,
+	((GameObjectView*) p_manager->m_unk0x110)->SetGameObjectViewport(
 		0,
 		0,
 		(LegoS32) g_displayConfiguration->m_width,

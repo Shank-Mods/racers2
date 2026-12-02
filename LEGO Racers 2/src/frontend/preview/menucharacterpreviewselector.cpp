@@ -288,9 +288,9 @@ void MenuCharacterPreviewSelector::ConfigureViewport(const LegoFloat* p_position
 			LegoS32 viewportWidth = RoundPreviewPixel(width * p_size[0]);
 			LegoS32 viewportTop = RoundPreviewPixel(top * height);
 			LegoS32 viewportLeft = RoundPreviewPixel(left * width);
-			SetGameObjectViewport(camera, NULL, viewportLeft, viewportTop, viewportWidth, viewportHeight);
+			((GameObjectView*) camera)->SetGameObjectViewport(viewportLeft, viewportTop, viewportWidth, viewportHeight);
 			camera->m_viewScale = 50.0f;
-			UpdateGameObjectRenderGeometry(camera, NULL);
+			((GameObjectView*) camera)->UpdateGameObjectRenderGeometry();
 			Vector3 target;
 			target.m_x =
 				g_menuCharacterPreviewTuning.m_cameraPosition.m_x + g_menuCharacterPreviewTuning.m_targetOffset.m_x;

@@ -347,7 +347,7 @@ static void __fastcall InitializeSecondaryRenderOwner(GameObject* p_object, void
 	p_object->Initialize();
 	owner->m_settleFrames = 0;
 	if (owner->m_geometryUsable != 0) {
-		UpdateGameObjectRenderGeometry(owner, NULL);
+		((GameObjectView*) owner)->UpdateGameObjectRenderGeometry();
 	}
 }
 // The shared base-remove bridge at retail 0x004ba270.

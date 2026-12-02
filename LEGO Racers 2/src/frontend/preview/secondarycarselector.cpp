@@ -3329,17 +3329,17 @@ void SecondaryCarSelector::SetUpSecondaryCarCameras()
 	LegoS32 topWidth = RoundCarBuilderPixel(0.585f * width);
 	LegoS32 topTop = RoundCarBuilderPixel(0.315f * height);
 	LegoS32 topLeft = RoundCarBuilderPixel(0.015f * width);
-	SetGameObjectViewport(top, NULL, topLeft, topTop, topWidth, topHeight);
+	((GameObjectView*) top)->SetGameObjectViewport(topLeft, topTop, topWidth, topHeight);
 	((SecondaryCarCameraView*) top)->m_fieldOfView = 15.0f;
-	UpdateGameObjectRenderGeometry(top, NULL);
+	((GameObjectView*) top)->UpdateGameObjectRenderGeometry();
 	GameObject* turning = m_cameras[1];
 	LegoS32 turningHeight = RoundCarBuilderPixel(0.455f * height);
 	LegoS32 turningWidth = RoundCarBuilderPixel(0.365f * width);
 	LegoS32 turningTop = RoundCarBuilderPixel(0.36f * height);
 	LegoS32 turningLeft = RoundCarBuilderPixel(0.615f * width);
-	SetGameObjectViewport(turning, NULL, turningLeft, turningTop, turningWidth, turningHeight);
+	((GameObjectView*) turning)->SetGameObjectViewport(turningLeft, turningTop, turningWidth, turningHeight);
 	((SecondaryCarCameraView*) turning)->m_fieldOfView = 15.0f;
-	UpdateGameObjectRenderGeometry(turning, NULL);
+	((GameObjectView*) turning)->UpdateGameObjectRenderGeometry();
 	m_cameraAngle = 0.0f;
 	m_cameraSpeed = 3.14159274f * 0.2f; // retail 0x5715b8
 	this->UpdateSecondaryCarCameras(0.0f);

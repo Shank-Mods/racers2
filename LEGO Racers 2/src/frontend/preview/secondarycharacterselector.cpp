@@ -1255,9 +1255,14 @@ void SecondaryCharacterSelector::SetUpSecondaryCharacterCamera()
 	LegoS32 viewportWidth = RoundCharacterBuilderPixel(width * 0.34f);
 	LegoS32 viewportTop = RoundCharacterBuilderPixel(height * 0.338f);
 	LegoS32 viewportLeft = RoundCharacterBuilderPixel(width * 0.055f);
-	SetGameObjectViewport(m_previewCamera, NULL, viewportLeft, viewportTop, viewportWidth, viewportHeight);
+	((GameObjectView*) m_previewCamera)->SetGameObjectViewport(
+		viewportLeft,
+		viewportTop,
+		viewportWidth,
+		viewportHeight
+	);
 	((SecondaryCharacterCameraView*) m_previewCamera)->m_fieldOfView = 47.5f;
-	UpdateGameObjectRenderGeometry(m_previewCamera, NULL);
+	((GameObjectView*) m_previewCamera)->UpdateGameObjectRenderGeometry();
 	Vector3 eye = {-0.8f, 1.3f, 2.4f};
 	Vector3 target = {0.0f, 0.5f, 0.0f};
 	Vector3 up = {0.0f, 1.0f, 0.0f};

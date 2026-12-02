@@ -108,22 +108,20 @@ void GameController::UpdateControllerScene()
 	LegoS32 height = (LegoS32) g_displayConfiguration->m_height;
 	switch (GetGameControllerSession()->m_unk0x1c) {
 	case 0:
-		SetGameObjectViewport(m_cameras[0], NULL, 0, 0, width, height);
+		((GameObjectView*) m_cameras[0])->SetGameObjectViewport(0, 0, width, height);
 		return;
 	case 1:
-		SetGameObjectViewport(m_cameras[0], NULL, 0, 0, width, height >> 1);
-		SetGameObjectViewport(m_cameras[1], NULL, 0, height >> 1, width, height >> 1);
+		((GameObjectView*) m_cameras[0])->SetGameObjectViewport(0, 0, width, height >> 1);
+		((GameObjectView*) m_cameras[1])->SetGameObjectViewport(0, height >> 1, width, height >> 1);
 		break;
 	case 2:
-		SetGameObjectViewport(m_cameras[0], NULL, 0, 0, width >> 1, height);
-		SetGameObjectViewport(m_cameras[1], NULL, width >> 1, 0, width >> 1, height);
+		((GameObjectView*) m_cameras[0])->SetGameObjectViewport(0, 0, width >> 1, height);
+		((GameObjectView*) m_cameras[1])->SetGameObjectViewport(width >> 1, 0, width >> 1, height);
 		break;
 	default:
 		return;
 	}
-	SetGameObjectViewport(
-		m_cameras[2],
-		NULL,
+	((GameObjectView*) m_cameras[2])->SetGameObjectViewport(
 		0,
 		0,
 		(LegoS32) g_displayConfiguration->m_width,

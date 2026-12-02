@@ -3555,7 +3555,7 @@ void SecondaryManager::LoadMenuResources(LegoS32 p_carSet)
 	progress->UpdateControllerSelectionProgress(1);
 	rendererDispatch = (const RendererMainDispatch*) g_displayRenderer->m_vtable;
 	rendererDispatch->m_setDeviceResourceMode(g_displayRenderer, NULL, 1);
-	UpdateGameObjectRenderGeometry(m_unk0x110, NULL);
+	((GameObjectView*) m_unk0x110)->UpdateGameObjectRenderGeometry();
 	AudioService* audio = GetAudioService(TRUE);
 	audio->m_vtable->m_addListener(audio, NULL, (const LegoU32*) ((LegoU8*) m_unk0x110 + 0x10), (LegoU32) m_unk0x110);
 	audio = GetAudioService(TRUE);
@@ -3871,9 +3871,7 @@ void SecondaryManager::ReturnToController(LegoU32 p_hideMenu)
 // STUB: LEGORACERS2 0x0042aac0
 void SecondaryManager::RefreshSecondaryResolution()
 {
-	SetGameObjectViewport(
-		m_unk0x110,
-		NULL,
+	((GameObjectView*) m_unk0x110)->SetGameObjectViewport(
 		0,
 		0,
 		g_displayConfiguration->m_width,

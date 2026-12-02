@@ -335,16 +335,14 @@ void MenuCarPreviewSelector::ConfigureViewport(const LegoFloat* p_position, cons
 			LegoFloat top = p_size[1] * -0.5f + p_position[1];
 			LegoFloat width = (LegoFloat) (LegoS32) g_displayConfiguration->m_width;
 			LegoFloat height = (LegoFloat) (LegoS32) g_displayConfiguration->m_height;
-			SetGameObjectViewport(
-				camera,
-				NULL,
+			((GameObjectView*) camera)->SetGameObjectViewport(
 				RoundPreviewPixel(left * width),
 				RoundPreviewPixel(top * height),
 				RoundPreviewPixel(p_size[0] * width),
 				RoundPreviewPixel(p_size[1] * height)
 			);
 			camera->m_viewScale = 25.0f;
-			UpdateGameObjectRenderGeometry(camera, NULL);
+			((GameObjectView*) camera)->UpdateGameObjectRenderGeometry();
 			Vector3 target = {
 				g_menuCarPreviewTuning.m_cameraPosition.m_x + g_menuCarPreviewTuning.m_targetOffset.m_x,
 				g_menuCarPreviewTuning.m_cameraPosition.m_y + g_menuCarPreviewTuning.m_targetOffset.m_y,

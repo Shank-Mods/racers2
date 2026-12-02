@@ -594,7 +594,7 @@ void __fastcall BeginBonusGame(BonusGameManager* p_manager, void*, LegoS32 p_var
 	p_manager->m_warningIndex = 0;
 	p_manager->m_racer = (LegoNormalRacer*) g_gameControllerSession->m_unk0x28[0];
 	PrepareFoyerSceneSelection(g_gameController.m_unk0x88, NULL, p_manager->m_racer);
-	UpdateGameObjectRenderGeometry(p_manager->m_racer->m_camera, NULL);
+	((GameObjectView*) p_manager->m_racer->m_camera)->UpdateGameObjectRenderGeometry();
 	FreezeRacer(p_manager->m_racer, 1);
 	if (g_gameControllerSession->m_unk0x04 != 0) {
 		p_manager->m_eventList = FindFoyerSceneResource(p_variant != 0 ? "bonus_intro_2" : "bonus_intro_1");
@@ -638,7 +638,7 @@ void __fastcall RestartBonusGame(BonusGameManager* p_manager, void*)
 	p_manager->m_warningIndex = 0;
 	p_manager->m_racer = (LegoNormalRacer*) g_gameControllerSession->m_unk0x28[0];
 	PrepareFoyerSceneSelection(g_gameController.m_unk0x88, NULL, p_manager->m_racer);
-	UpdateGameObjectRenderGeometry(p_manager->m_racer->m_camera, NULL);
+	((GameObjectView*) p_manager->m_racer->m_camera)->UpdateGameObjectRenderGeometry();
 	FreezeRacer(p_manager->m_racer, 1);
 	GetInitializedSimulationScheduler()->Reset(0);
 	g_gameController.ReinitializeRaceObjects();
