@@ -2,6 +2,7 @@
 
 #include "core/application/application.h"
 #include "core/application/commandline.h"
+#include "game/objects/gamemanager.h"
 #include "io/files/winfile.h"
 #include "math/quaternion.h"
 #include "math/vector3.h"
@@ -15,14 +16,12 @@
 #include "render/resources/rendererrecords.h"
 
 #include <new.h>
+#include <stdio.h>
 #include <string.h>
+#include <windows.h>
 
 // Fork code, not in retail (no retail addresses in this file). See
 // editorview.h for the options and docs/wip/dev-tools-viz.md for the design.
-
-// Checkpoint link drawing switch (retail 0x0067a068, defined in
-// game/world/checkpoints.cpp; nothing in retail sets it).
-extern LegoU32 g_checkPointDebugDraw;
 
 // Room in the shared visualisation mesh per frame. A sphere takes 144
 // vertices and 256 triangles, a checkpoint link (cylinder) 34 and 64. Shapes
@@ -41,6 +40,30 @@ struct EditorViewOptions {
 };
 
 static EditorViewOptions g_editorViewOptions;
+
+// What the diagnostic log reports (see editorview.h). The per-second fields
+// are summed over the frames of the current second; the others are the
+// latest value.
+struct EditorViewStats {
+	LegoBool32 m_logStarted;      // the log file was emptied for this run
+	DWORD m_start;                // tick count of the first logged frame
+	DWORD m_lastWrite;            // tick count of the last line
+	LegoS32 m_quadRecordsKept;    // world loader (latest world)
+	LegoS32 m_quadRecordsDropped; // world loader: record table full
+	LegoS32 m_quadsSkipped;       // ConstructAIQuad: object list nearly full (since start)
+	LegoS32 m_frames;             // per second: PrepareDebugVisualisationFrame calls
+	LegoS32 m_killZones;          // last frame: kill zones added
+	LegoS32 m_killZoneTriangles;  // last frame: triangles they added
+	LegoS32 m_linkSupervisors;    // last frame: checkpoint supervisors drawn
+	LegoS32 m_linkTriangles;      // last frame: triangles the links added
+	LegoS32 m_draws;              // per second: mesh draws (one per camera)
+	LegoS32 m_emptyDraws;         // per second: draws skipped, mesh empty
+	LegoS32 m_drawnVertices;      // last draw
+	LegoS32 m_drawnTriangles;     // last draw
+	LegoS32 m_mostTriangles;      // per second: largest mesh drawn
+};
+
+static EditorViewStats g_editorViewStats;
 
 static const EditorViewOptions* GetEditorViewOptions()
 {
@@ -79,6 +102,25 @@ LegoBool32 ShouldDrawDebugShapes()
 	return GetApplication()->IsDevelopmentMode() != FALSE || options->m_killZones || options->m_checkPoints;
 }
 
+LegoBool32 HasRoomForEditorObject()
+{
+	if (GetApplication()->IsDevelopmentMode() != FALSE) {
+		return TRUE; // development mode grows the object list as needed
+	}
+	return g_gameObjectCount + k_editorObjectReserve < g_gameObjectCapacity;
+}
+
+void NoteEditorAIQuadRecords(LegoS32 p_kept, LegoS32 p_dropped)
+{
+	g_editorViewStats.m_quadRecordsKept = p_kept;
+	g_editorViewStats.m_quadRecordsDropped = p_dropped;
+}
+
+void NoteEditorAIQuadSkipped()
+{
+	g_editorViewStats.m_quadsSkipped++;
+}
+
 LegoS32 CreateEditorModelTexture(const LegoChar* p_path)
 {
 	// The texture loader accepts either the .tga or its converted .MIP.
@@ -93,6 +135,62 @@ LegoS32 CreateEditorModelTexture(const LegoChar* p_path)
 		return -1;
 	}
 	return g_displayRenderer->CreateTextureResource(p_path, 0, -1, 1, 1);
+}
+
+// Outside development mode the renderer creates no Direct3D buffers when a
+// vertex or index buffer is made (m_createDeviceBuffers is 0): the buffers
+// made while a track loads get theirs from RestoreDeviceResources when the
+// loading ends. The visualisation model is made later, at the first drawn
+// frame, so without this its buffers never had a Direct3D side: the shapes
+// were written into the local copies only and every draw failed (the cause
+// of the missing kill zones and checkpoint links in the first in-game test).
+// This creates them as RestoreDeviceResources would; a device reset later
+// releases and restores them with all the others.
+static void EnsureDebugVisualisationDeviceBuffers(
+	DisplayRenderer* p_renderer,
+	RendererVertexBuffer* p_vertices,
+	RendererIndexBuffer* p_indices
+)
+{
+	RendererVertexStorage* storage = p_vertices->m_storage;
+	if (storage != NULL && storage->m_deviceBuffer == NULL) {
+		DWORD usage =
+			(storage->m_flags & 2) != 0 ? p_renderer->m_vertexBufferUsage | D3DUSAGE_DYNAMIC : D3DUSAGE_WRITEONLY;
+		if (p_renderer->m_device->CreateVertexBuffer(
+				storage->m_capacity,
+				usage,
+				storage->m_format,
+				D3DPOOL_DEFAULT,
+				&storage->m_deviceBuffer
+			) == D3D_OK &&
+			storage->m_nextVertex > 0) {
+			// The storage may be shared with buffers made earlier: upload them.
+			BYTE* mapped = storage->Lock(0, storage->m_nextVertex, 1, 0);
+			if (mapped != NULL) {
+				memcpy(mapped, storage->m_base, storage->m_stride * storage->m_nextVertex);
+				storage->Unlock();
+			}
+		}
+	}
+	if (p_indices->m_deviceBuffer == NULL) {
+		p_renderer->m_device->CreateIndexBuffer(
+			p_indices->m_count * 2,
+			D3DUSAGE_WRITEONLY,
+			D3DFMT_INDEX16,
+			D3DPOOL_DEFAULT,
+			&p_indices->m_deviceBuffer
+		);
+	}
+}
+
+static LegoBool32 HasDebugVisualisationDeviceBuffers()
+{
+	if (g_vizModel == NULL) {
+		return FALSE;
+	}
+	ModelPrimitiveTextureRecord* mesh = g_vizModel->m_groups->m_primitives;
+	return mesh->m_vertexBuffer->m_storage != NULL && mesh->m_vertexBuffer->m_storage->m_deviceBuffer != NULL &&
+		   mesh->m_indexBuffer->m_deviceBuffer != NULL;
 }
 
 // Builds g_vizModel: one texture group with one draw packet (the mesh
@@ -164,15 +262,98 @@ static ModelResource* CreateDebugVisualisationModel()
 	model->m_unk0x24 = 1;
 	model->m_groupCount = 1;
 	model->m_groups = group;
+
+	EnsureDebugVisualisationDeviceBuffers(renderer, packet->m_vertices, packet->m_indices);
 	return model;
+}
+
+static LegoS32 GetDebugVisualisationTriangles()
+{
+	return g_vizModel != NULL ? g_vizModel->m_groups->m_primitives->m_primitiveCount : 0;
+}
+
+// Writes one line of the diagnostic log (see editorview.h), at most once a
+// second, and starts the next second's counts.
+static void WriteEditorViewLog()
+{
+	EditorViewStats* stats = &g_editorViewStats;
+	DWORD now = GetTickCount();
+	if (stats->m_logStarted && now - stats->m_lastWrite < 1000) {
+		return;
+	}
+
+	LegoChar path[MAX_PATH + 32];
+	DWORD length = GetTempPathA(MAX_PATH, path);
+	if (length == 0 || length > MAX_PATH) {
+		strcpy(path, ".\\");
+	}
+	strcat(path, "lr2-editorview.log");
+	FILE* file = fopen(path, stats->m_logStarted ? "a" : "w");
+	if (!stats->m_logStarted) {
+		stats->m_logStarted = TRUE;
+		stats->m_start = now;
+		if (file != NULL) {
+			fprintf(
+				file,
+				"LEGO Racers 2 fork: /editorview diagnostics, one line per second (docs/modding-tools.md)\n"
+				"options: editorview=%d killzones=%d checkpoints=%d devmode=%d\n",
+				g_editorViewOptions.m_editorView != FALSE,
+				g_editorViewOptions.m_killZones != FALSE,
+				g_editorViewOptions.m_checkPoints != FALSE,
+				GetApplication()->IsDevelopmentMode() != FALSE
+			);
+		}
+	}
+	stats->m_lastWrite = now;
+
+	if (file != NULL) {
+		LegoS32 quads;
+		LegoS32 quadModels;
+		CountEditorAIQuads(&quads, &quadModels);
+		const LegoChar* model = g_vizModel != NULL ? "ok" : (g_editorViewOptions.m_modelFailed ? "FAILED" : "none");
+		fprintf(
+			file,
+			"t=%lus frames=%ld | AI quads: records kept=%ld dropped=%ld, objects=%ld skipped=%ld, with model=%ld"
+			" | kill zones=%ld (%ld tris) | checkpoint supervisors=%ld (%ld tris)"
+			" | viz model=%s d3d buffers=%s, draws=%ld empty=%ld, last draw %ld verts %ld tris, most %ld tris\n",
+			(unsigned long) ((now - stats->m_start) / 1000),
+			(long) stats->m_frames,
+			(long) stats->m_quadRecordsKept,
+			(long) stats->m_quadRecordsDropped,
+			(long) quads,
+			(long) stats->m_quadsSkipped,
+			(long) quadModels,
+			(long) stats->m_killZones,
+			(long) stats->m_killZoneTriangles,
+			(long) stats->m_linkSupervisors,
+			(long) stats->m_linkTriangles,
+			model,
+			HasDebugVisualisationDeviceBuffers() ? "yes" : "NO",
+			(long) stats->m_draws,
+			(long) stats->m_emptyDraws,
+			(long) stats->m_drawnVertices,
+			(long) stats->m_drawnTriangles,
+			(long) stats->m_mostTriangles
+		);
+		fclose(file);
+	}
+	stats->m_frames = 0;
+	stats->m_draws = 0;
+	stats->m_emptyDraws = 0;
+	stats->m_mostTriangles = 0;
 }
 
 void PrepareDebugVisualisationFrame()
 {
 	const EditorViewOptions* options = GetEditorViewOptions();
 	LegoBool32 developmentMode = GetApplication()->IsDevelopmentMode() != FALSE;
-	if (!developmentMode && !options->m_killZones && !options->m_checkPoints) {
+	LegoBool32 logging = options->m_editorView || options->m_killZones || options->m_checkPoints;
+	if (!developmentMode && !logging) {
 		return;
+	}
+	if (logging) {
+		g_editorViewStats.m_frames++;
+		WriteEditorViewLog();
 	}
 
 	if (g_vizModel == NULL) {
@@ -186,17 +367,22 @@ void PrepareDebugVisualisationFrame()
 		}
 	}
 
-	// The supervisor draws the links in its update (CheckPointSupervisor::
-	// DrawDebug) while this is set.
-	if (options->m_checkPoints) {
-		g_checkPointDebugDraw = 1;
-	}
-
 	// In development mode the kill zones draw themselves in their update;
 	// outside it they are not updated (the supervisor handles them), so the
 	// shapes are added here instead.
 	if (options->m_killZones && !developmentMode) {
-		AddKillZoneShapes();
+		LegoS32 before = GetDebugVisualisationTriangles();
+		g_editorViewStats.m_killZones = AddKillZoneShapes();
+		g_editorViewStats.m_killZoneTriangles = GetDebugVisualisationTriangles() - before;
+	}
+
+	// The checkpoint links, added here once per drawn frame rather than in
+	// the supervisor's update (retail's g_checkPointDebugDraw switch), which
+	// only runs in frames with a simulation step: the links would flicker.
+	if (options->m_checkPoints) {
+		LegoS32 before = GetDebugVisualisationTriangles();
+		g_editorViewStats.m_linkSupervisors = AddCheckPointLinkShapes();
+		g_editorViewStats.m_linkTriangles = GetDebugVisualisationTriangles() - before;
 	}
 }
 
@@ -207,7 +393,14 @@ void DrawDebugVisualisation()
 	}
 	ModelPrimitiveTextureRecord* mesh = g_vizModel->m_groups->m_primitives;
 	if (mesh->m_primitiveCount == 0) {
+		g_editorViewStats.m_emptyDraws++;
 		return;
+	}
+	g_editorViewStats.m_draws++;
+	g_editorViewStats.m_drawnVertices = mesh->m_vertexCount;
+	g_editorViewStats.m_drawnTriangles = mesh->m_primitiveCount;
+	if (g_editorViewStats.m_mostTriangles < mesh->m_primitiveCount) {
+		g_editorViewStats.m_mostTriangles = mesh->m_primitiveCount;
 	}
 
 	// The shapes are already in world space.

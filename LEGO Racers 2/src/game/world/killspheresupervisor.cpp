@@ -517,9 +517,11 @@ static KillZoneFactoryRegistration g_killSphereSupervisorFactoryRegistration("cK
 // zones are never updated (flag 4: the supervisor tests them), so
 // PrepareDebugVisualisationFrame calls this once per frame instead. The box
 // corners are computed here, as development mode's InitializeKillBox does
-// into m_debugMesh, which normal play never fills.
-void AddKillZoneShapes()
+// into m_debugMesh, which normal play never fills. Answers the number of
+// kill zones added (for the "/editorview" log).
+LegoS32 AddKillZoneShapes()
 {
+	LegoS32 zones = 0;
 	for (LegoS32 index = 0; index < g_gameObjectCount; index++) {
 		GameObject* object = g_gameObjects[index];
 		if (IsGameObjectDevelopmentOnly(&object->m_flags, NULL) != 0) {
@@ -529,6 +531,7 @@ void AddKillZoneShapes()
 			KillSphere* sphere = (KillSphere*) object;
 			SetKillZoneVizStyle();
 			VizDrawSphere(&sphere->m_position, sphere->m_radius);
+			zones++;
 		}
 		else if (object->m_vtable == &g_killBoxDispatch.m_base) {
 			KillBox* box = (KillBox*) object;
@@ -540,6 +543,8 @@ void AddKillZoneShapes()
 			}
 			SetKillZoneVizStyle();
 			VizAddWorldMesh(corners, g_killBoxIndices, 8, 12);
+			zones++;
 		}
 	}
+	return zones;
 }

@@ -211,14 +211,20 @@ static void CopyAIQuadCorners(AIQuad* p_quad, const AIQuadTemplate* p_template)
 // control point model, replaces it with an empty model and builds the quad
 // into it (MakeModel). Fork change: retail tests development mode only;
 // ShouldBuildEditorModels also builds the model for "/editorview".
+//
+// Fork changes (no effect without "/editorview" or "/devmode"): the model is
+// built only once (retail builds a new one, leaking the old, each time the
+// race restarts and sets the objects up again), and it is bound a little
+// above the corners (k_editorAIQuadLift) so it does not flicker against or
+// hide under the road it lies on.
 static void __fastcall InitializeAIQuad(GameObject* p_object, void*)
 {
 	AIQuad* quad = (AIQuad*) p_object;
-	if (ShouldBuildEditorModels() != FALSE) {
+	if (ShouldBuildEditorModels() != FALSE && quad->m_unk0x48 == NULL) {
 		CopyAIQuadCorners(quad, (const AIQuadTemplate*) quad->m_template);
 		LegoFloat position[3];
 		position[0] = 0.0f;
-		position[1] = 0.0f;
+		position[1] = k_editorAIQuadLift; // fork: retail binds at 0
 		position[2] = 0.0f;
 		quad->m_model = NULL;
 		ConstructGameObjectModelBinding(
@@ -1191,8 +1197,16 @@ LegoS32 __fastcall ClassifyAIObjectDirection(
 }
 
 // Retail 0x004b6d90 (inside the inventory entry at 0x004b6d70).
+// Fork change: retail never gets here (its world loader drops the AI quad
+// records). The fork keeps them for "/editorview" and leaves the quad out
+// (1: "no object", as LoadWorldLayer expects) when the object list is close
+// to full, so the race's own objects still fit.
 static GameObject* __fastcall ConstructAIQuad(GameObjectFactoryEntry*, void*, LegoU32, GameObjectTemplate* p_template)
 {
+	if (HasRoomForEditorObject() == FALSE) {
+		NoteEditorAIQuadSkipped();
+		return (GameObject*) 1;
+	}
 	void* storage = AllocateHeapMemory(sizeof(AIQuad));
 	if (storage == NULL) {
 		return NULL;
@@ -1231,3 +1245,23 @@ struct AIQuadFactoryRegistration : GameObjectFactoryEntry {
 // Registered by the static initializer at 0x004b6d70.
 // GLOBAL: LEGORACERS2 0x00679ba8
 static AIQuadFactoryRegistration g_aiQuadFactoryRegistration;
+
+// Fork code, not in retail: the "/editorview" log's AI quad count
+// (render/debug/editorview.h). Counts the AI quads among the game's objects
+// and how many of them carry a built editor model.
+void CountEditorAIQuads(LegoS32* p_objects, LegoS32* p_models)
+{
+	*p_objects = 0;
+	*p_models = 0;
+	for (LegoS32 index = 0; index < g_gameObjectCount; index++) {
+		GameObject* object = g_gameObjects[index];
+		if (object->m_vtable != &g_aiQuadDispatch.m_base) {
+			continue;
+		}
+		(*p_objects)++;
+		GameObjectModelBinding* binding = (GameObjectModelBinding*) object->m_unk0x48;
+		if (binding != NULL && binding->m_model != NULL) {
+			(*p_models)++;
+		}
+	}
+}

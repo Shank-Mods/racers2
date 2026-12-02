@@ -42,7 +42,9 @@ AIQuad::MakeModel 55 -> 53, RemoveAIQuad 69 -> 72, DrawDebug 49 -> 51.
     (without `/devmode`); compare the written `TerrData.tdf` with a shipped
     one (export a shipped terrain's heights to a HeightMap.tga first).
   - `/generateocclusion` on that terrain, then check pop-in.
-  - `/race 0 /track 1 /editorview`: white AI quads over the road, arrow
+  - `/race 0 /track 1 /editorview` (first test 2026-12-02: only the spline
+    ribbons showed; fixed statically, see dev-tools-viz.md, retest and read
+    `%TEMP%\lr2-editorview.log`): white AI quads over the road, arrow
     ribbons along the splines, light blue kill zones, yellow checkpoint
     links; the race otherwise normal. Then the same with the editor-only
     textures supplied (textured quads/arrows).

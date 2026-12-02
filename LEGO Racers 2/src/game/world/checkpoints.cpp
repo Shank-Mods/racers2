@@ -1469,3 +1469,27 @@ void LapTimerManager::AssignStorage(LapTimer* p_timer, LegoS32 p_lapCapacity, Le
 }
 
 #undef CHECKPOINT_CALLBACK
+
+// Fork code, not in retail ("/editorview", "/showcheckpoints"; see
+// render/debug/editorview.h): adds the links of every checkpoint supervisor
+// (DrawDebug) to the debug visualisation. PrepareDebugVisualisationFrame
+// calls this once per drawn frame, so the links show in every frame;
+// through the supervisor's update (g_checkPointDebugDraw) they would only be
+// added in frames with a simulation step and flicker otherwise. Answers the
+// number of supervisors with checkpoints.
+LegoS32 AddCheckPointLinkShapes()
+{
+	LegoS32 supervisors = 0;
+	for (LegoS32 index = 0; index < g_gameObjectCount; index++) {
+		GameObject* object = g_gameObjects[index];
+		if (object->m_vtable != &g_checkPointSupervisorDispatch.m_base) {
+			continue;
+		}
+		CheckPointSupervisor* supervisor = (CheckPointSupervisor*) object;
+		if (supervisor->m_checkPointCount != 0) {
+			supervisors++;
+			supervisor->DrawDebug();
+		}
+	}
+	return supervisors;
+}

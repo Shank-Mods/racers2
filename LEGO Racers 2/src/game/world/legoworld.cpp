@@ -8,6 +8,7 @@
 #include "io/files/winfile.h"
 #include "memory/memoryheap.h"
 #include "render/core/renderer.h"
+#include "render/debug/editorview.h"
 
 #include <stdio.h>
 #include <string.h>
@@ -57,8 +58,46 @@ LegoWorld::LegoWorld(const CharBuffer128* p_path) : GameObject(e_gameObjectClass
 // Retail formats the heap label into the global buffer at 0x0057865c.
 static LegoChar g_legoWorldHeapLabel[160];
 
+// Fork code, not in retail ("/editorview" and "/devmode"; see
+// render/debug/editorview.h). Retail's world loader drops every "cAIQuad"
+// record, in development mode too, so the AI quads (and their editor model)
+// never exist on the PC. With the editor models wanted, the quad records are
+// kept again, as long as the world's record table (3200 entries) has room
+// for them after every other kept record. Runs after retail's keep pass.
+static void KeepEditorAIQuadRecords(LegoU8* p_first, LegoU8* p_end)
+{
+	if (ShouldBuildEditorModels() == FALSE) {
+		return;
+	}
+	const LegoU32 capacity = sizeof(((LegoWorld*) NULL)->m_recordTable) / sizeof(LegoU8*);
+	LegoU32 kept = 0;
+	LegoU8* record;
+	for (record = p_first; record < p_end; record += 0x24 + *(LegoU32*) (record + 0x20)) {
+		if ((*(LegoU32*) (record + 0x24) & 0x1000000) == 0) {
+			kept++;
+		}
+	}
+	LegoS32 quadsKept = 0;
+	LegoS32 quadsDropped = 0;
+	for (record = p_first; record < p_end; record += 0x24 + *(LegoU32*) (record + 0x20)) {
+		if (strcmp((const LegoChar*) record + 4, "cAIQuad") != 0) {
+			continue;
+		}
+		if (kept < capacity) {
+			*(LegoU32*) (record + 0x24) &= ~0x1000000;
+			kept++;
+			quadsKept++;
+		}
+		else {
+			quadsDropped++;
+		}
+	}
+	NoteEditorAIQuadRecords(quadsKept, quadsDropped);
+}
+
 // Reads the world file and keeps its records, then creates the record named
-// "ceLayerManager" and runs its setup. AI quads are never kept; records
+// "ceLayerManager" and runs its setup. AI quads are never kept (the fork
+// keeps them for its editor models: KeepEditorAIQuadRecords); records
 // flagged 0x0c000000 are kept only when the renderer's +0x4d0 value is above
 // one. Kept records lose flag 0x01000000; dropped ones gain it.
 // PS2 LegoWorld::InitialiseObject.
@@ -106,6 +145,7 @@ void __fastcall InitializeLegoWorld(GameObject* p_object, void*)
 		}
 		record += 0x24 + size;
 	}
+	KeepEditorAIQuadRecords(contents + 8, end); // fork code, not in retail (see below)
 
 	LegoU8* copy = (LegoU8*) GetMemoryHeap()->Allocate(fileSize, g_legoWorldHeapLabel);
 	world->m_records = copy;
