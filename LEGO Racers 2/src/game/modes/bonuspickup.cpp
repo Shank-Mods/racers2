@@ -4,6 +4,7 @@
 #include "core/strings/charbuffer24.h"
 #include "frontend/preview/cardisplay.h"
 #include "game/controller/gamecontroller.h"
+#include "game/objects/gameeventnames.h"
 #include "game/objects/gameobjectdispatch.h"
 #include "game/objects/gameobjectfactoryregistry.h"
 #include "game/session/gamecontrollersession.h"
@@ -40,11 +41,6 @@ LegoFloat g_bonusPickupFlightRate = 1.0f / g_bonusPickupFlightTime;
 // game manager (+0xdc) before each build.
 // GLOBAL: LEGORACERS2 0x005780e0
 FoyerModelRenderTemplate g_bonusPickupModelTemplate;
-
-// The event a touching racer gets. Retail builds it in the static
-// initializer at 0x00491970.
-// GLOBAL: LEGORACERS2 0x00576f68
-CharBuffer24 g_bonusPickupEventName = CharBuffer24("HIT A BONUS PICKUP");
 
 GameObject* __fastcall DestroyBonusPickup(GameObject* p_object, void*, LegoU32 p_flags);
 static void __fastcall InitializeBonusPickup(GameObject* p_object, void*);
@@ -383,7 +379,7 @@ static LegoU32 __fastcall TouchBonusPickup(PhysicalLifecycleState* p_state, void
 	if (DecompThiscall(&lifecycle->GetTransformDispatch()->m_isActive, lifecycle, (LegoU32) 0) == FALSE) {
 		return 0;
 	}
-	other->m_vtable->m_action0x3c(other, NULL, (LegoU32) &g_bonusPickupEventName, (LegoU32) pickup);
+	other->m_vtable->m_action0x3c(other, NULL, (LegoU32) &g_hitBonusPickupEventName, (LegoU32) pickup);
 	return 1;
 }
 

@@ -1,6 +1,7 @@
 #include "core/application/application.h"
 #include "core/strings/charbuffer24.h"
 #include "frontend/preview/cardisplay.h"
+#include "game/objects/gameeventnames.h"
 #include "game/objects/gameobjectdispatch.h"
 #include "game/objects/gameobjectfactoryregistry.h"
 #include "game/objects/gameobjectmodelbinding.h"
@@ -279,11 +280,8 @@ static LegoU32 __fastcall TouchThePits(void* p_target, void*, CollisionContact* 
 	if (pits == other) {
 		other = p_contact->m_second->m_owner;
 	}
-	// Retail passes its global event name 0x00576fb0, which holds this text
-	// (see charactervisualbodylifecycle.cpp); receivers compare the text.
-	CharBuffer24 eventName("PIT SURFACE CONTACT");
 	LegoFloat value = 0.3f;
-	other->m_vtable->m_action0x3c(other, NULL, (LegoU32) &eventName, (LegoU32) &value);
+	other->m_vtable->m_action0x3c(other, NULL, (LegoU32) &g_pitSurfaceContactEventName, (LegoU32) &value);
 	return 1;
 }
 

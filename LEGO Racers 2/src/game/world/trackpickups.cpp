@@ -5,6 +5,7 @@
 #include "frontend/preview/cardisplay.h"
 #include "game/controller/gamecontroller.h"
 #include "game/controller/gamecontrollerconfig.h"
+#include "game/objects/gameeventnames.h"
 #include "game/objects/gameobjectdispatch.h"
 #include "game/objects/gameobjectfactoryregistry.h"
 #include "game/objects/gameobjectgeometry.h"
@@ -152,24 +153,20 @@ static inline LegoS32 RoundPickupFloat(LegoFloat p_value)
 }
 
 // The event names the touched object compares by content (see
-// ForwardCharacterBodyEvent); retail passes its own buffers at 0x00577060,
-// 0x00576f50 and 0x00577078.
+// ForwardCharacterBodyEvent).
 static inline const CharBuffer24* GetGoldenBrickEventName()
 {
-	static CharBuffer24 name("HIT A GOLDEN BRICK");
-	return &name;
+	return &g_hitGoldenBrickEventName;
 }
 
 static inline const CharBuffer24* GetBonusVortexEventName()
 {
-	static CharBuffer24 name("HIT A BONUS VORTEX");
-	return &name;
+	return &g_hitBonusVortexEventName;
 }
 
 static inline const CharBuffer24* GetPickupEventName()
 {
-	static CharBuffer24 name("HIT A PICKUP");
-	return &name;
+	return &g_hitPickupEventName;
 }
 
 static GameObject* __fastcall DestroyPickupFromTransform(void* p_target, void*, LegoU32 p_flags)

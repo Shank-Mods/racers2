@@ -7,6 +7,7 @@
 #include "frontend/preview/characterselectionposition.h"
 #include "game/ai/aisupervisor.h"
 #include "game/controller/gamecontroller.h"
+#include "game/objects/gameeventnames.h"
 #include "game/objects/gameobjectdispatch.h"
 #include "game/race/legobergracer.h"
 #include "game/race/legomechracer.h"
@@ -877,9 +878,9 @@ void __fastcall LegoRacerProcessMessage(GameObject* p_object, void*, LegoU32 p_n
 	((LegoRacer*) p_object)->ProcessMessage((const CharBuffer24*) p_name, (void*) p_value);
 }
 
-inline LegoBool32 IsRacerMessage(const CharBuffer24* p_name, const LegoChar* p_message)
+inline LegoBool32 IsRacerMessage(const CharBuffer24* p_name, const CharBuffer24* p_message)
 {
-	return strncmp(p_name->m_data, p_message, 24) == 0;
+	return strncmp(p_name->m_data, p_message->m_data, 24) == 0;
 }
 
 // Slot +0x3c, the messages the racer's car passes on. A pickup becomes
@@ -891,16 +892,19 @@ inline LegoBool32 IsRacerMessage(const CharBuffer24* p_name, const LegoChar* p_m
 // Retail 0x0044a280 (inside the inventory entry at 0x0044a1b0).
 void LegoRacer::ProcessMessage(const CharBuffer24* p_name, void* p_value)
 {
-	if (IsRacerMessage(p_name, "HIT A PICKUP") && (m_ghost == NULL || m_ghost->m_mode != 2)) {
-		// Retail compares with its own buffer at 0x00576f80.
-		static CharBuffer24 wantsWeapon("PLAYER WANTS WEAPON");
+	if (IsRacerMessage(p_name, &g_hitPickupEventName) && (m_ghost == NULL || m_ghost->m_mode != 2)) {
 		WeaponsManager::WeaponRequest request;
 		request.m_racer = this;
 		request.m_pickup = (GameObject*) p_value;
 		GameObject* weapons = g_gameController.m_weaponsManager;
-		DecompThiscallVoid(&weapons->m_vtable->m_action0x3c, weapons, (LegoU32) &wantsWeapon, (LegoU32) &request);
+		DecompThiscallVoid(
+			&weapons->m_vtable->m_action0x3c,
+			weapons,
+			(LegoU32) &g_playerWantsWeaponEventName,
+			(LegoU32) &request
+		);
 	}
-	if (IsRacerMessage(p_name, "HIT A RACER")) {
+	if (IsRacerMessage(p_name, &g_hitRacerEventName)) {
 		if (g_gameController.m_state == 6) {
 			GameObject* bonus = g_gameController.m_bonusGameManager;
 			DecompThiscallVoid((const RacerObjectAction*) GetObjectSlot(bonus, 0x6c), bonus);
@@ -908,34 +912,37 @@ void LegoRacer::ProcessMessage(const CharBuffer24* p_name, void* p_value)
 		}
 		GameObject* weapon = ((WeaponsManager*) g_gameController.m_weaponsManager)->FindRacerWeapon(this);
 		if (weapon != NULL) {
-			// Retail passes its own "HIT A RACER" buffer (0x00577030).
-			static CharBuffer24 hitRacer("HIT A RACER");
-			DecompThiscallVoid(&weapon->m_vtable->m_action0x3c, weapon, (LegoU32) &hitRacer, (LegoU32) p_value);
+			DecompThiscallVoid(
+				&weapon->m_vtable->m_action0x3c,
+				weapon,
+				(LegoU32) &g_hitRacerEventName,
+				(LegoU32) p_value
+			);
 		}
 		return;
 	}
-	if (IsRacerMessage(p_name, "HIT A GOLDEN BRICK") && m_control == 1) {
+	if (IsRacerMessage(p_name, &g_hitGoldenBrickEventName) && m_control == 1) {
 		PlaySoundEffect(e_soundGoldenBrick);
 		CollectStoryGoldenBrick((LegoU8*) g_gameController.m_unk0x8c, NULL, (GameObject*) p_value);
 	}
-	if (IsRacerMessage(p_name, "HIT A BONUS VORTEX") && m_control == 1) {
+	if (IsRacerMessage(p_name, &g_hitBonusVortexEventName) && m_control == 1) {
 		ActivateStoryBonusVortex((LegoU8*) g_gameController.m_unk0x8c, NULL, (GameObject*) p_value);
 	}
-	if (IsRacerMessage(p_name, "HIT BY CORK SCREW")) {
+	if (IsRacerMessage(p_name, &g_hitByCorkScrewEventName)) {
 		DecompThiscallVoid(&GetRacerDispatch(this)->m_hit, this, (LegoS32) 4, 255.0f, (const void*) NULL);
 	}
-	if (IsRacerMessage(p_name, "HIT BY SLIZER")) {
+	if (IsRacerMessage(p_name, &g_hitBySlizerEventName)) {
 		DecompThiscallVoid(&GetRacerDispatch(this)->m_hit, this, (LegoS32) 5, 0.0f, (const void*) NULL);
 		GameObject* slizer = (GameObject*) p_value;
 		DecompThiscallVoid((const RacerObjectAction*) GetObjectSlot(slizer, 0x60), slizer);
 	}
-	if (IsRacerMessage(p_name, "HIT BY BLOODHOUND")) {
+	if (IsRacerMessage(p_name, &g_hitByBloodhoundEventName)) {
 		DecompThiscallVoid(&GetRacerDispatch(this)->m_hit, this, (LegoS32) 3, 170.0f, (const void*) NULL);
 	}
-	if (IsRacerMessage(p_name, "HIT AN ICE SPIKE")) {
+	if (IsRacerMessage(p_name, &g_hitIceSpikeEventName)) {
 		DecompThiscallVoid(&GetRacerDispatch(this)->m_hit, this, (LegoS32) 9, 200.0f, (const void*) NULL);
 	}
-	if (IsRacerMessage(p_name, "HIT A BONUS PICKUP") && m_control == 1) {
+	if (IsRacerMessage(p_name, &g_hitBonusPickupEventName) && m_control == 1) {
 		GameObject* bonus = g_gameController.m_bonusGameManager;
 		DecompThiscallVoid((const RacerObjectOneArgument*) GetObjectSlot(bonus, 0x68), bonus, (LegoU32) p_value);
 	}

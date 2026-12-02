@@ -7,6 +7,7 @@
 #include "game/character/charactervisual.h"
 #include "game/character/characterwalker.h"
 #include "game/controller/gamecontroller.h"
+#include "game/objects/gameeventnames.h"
 #include "game/objects/gameobjectdispatch.h"
 #include "game/session/gamecontrollersession.h"
 #include "input/controller/inputcontrollermanager.h"
@@ -15,7 +16,6 @@
 #include "scene/terrain/terrain.h"
 
 #include <math.h>
-#include <new.h>
 #include <stdarg.h>
 #include <stdio.h>
 #include <string.h>
@@ -24,6 +24,35 @@ extern LegoU32 g_unk0x00572f94;
 extern LegoFloat g_currentSimulationStep;
 struct CarDisplayIndexedRecordOwner;
 extern CarDisplayIndexedRecordOwner* g_carDisplayIndexedRecordOwner;
+
+// The shared event names (game/objects/gameeventnames.h), each built by its
+// own start-up routine (markers in core/runtime/staticinitializers.h).
+// GLOBAL: LEGORACERS2 0x00576fb0
+CharBuffer24 g_pitSurfaceContactEventName = CharBuffer24("PIT SURFACE CONTACT");
+// GLOBAL: LEGORACERS2 0x00577078
+CharBuffer24 g_hitPickupEventName = CharBuffer24("HIT A PICKUP");
+// GLOBAL: LEGORACERS2 0x00577060
+CharBuffer24 g_hitGoldenBrickEventName = CharBuffer24("HIT A GOLDEN BRICK");
+// GLOBAL: LEGORACERS2 0x00576f50
+CharBuffer24 g_hitBonusVortexEventName = CharBuffer24("HIT A BONUS VORTEX");
+// GLOBAL: LEGORACERS2 0x00576f80
+CharBuffer24 g_playerWantsWeaponEventName = CharBuffer24("PLAYER WANTS WEAPON");
+// GLOBAL: LEGORACERS2 0x00576ff8
+CharBuffer24 g_playerDemandsWeaponEventName = CharBuffer24("PLAYER DEMANDS WEAPON");
+// GLOBAL: LEGORACERS2 0x00577010
+CharBuffer24 g_playerFiresWeaponEventName = CharBuffer24("PLAYER FIRES WEAPON");
+// GLOBAL: LEGORACERS2 0x00576fc8
+CharBuffer24 g_hitByCorkScrewEventName = CharBuffer24("HIT BY CORK SCREW");
+// GLOBAL: LEGORACERS2 0x00577048
+CharBuffer24 g_hitBySlizerEventName = CharBuffer24("HIT BY SLIZER");
+// GLOBAL: LEGORACERS2 0x00576fe0
+CharBuffer24 g_hitByBloodhoundEventName = CharBuffer24("HIT BY BLOODHOUND");
+// GLOBAL: LEGORACERS2 0x00576f68
+CharBuffer24 g_hitBonusPickupEventName = CharBuffer24("HIT A BONUS PICKUP");
+// GLOBAL: LEGORACERS2 0x00577030
+CharBuffer24 g_hitRacerEventName = CharBuffer24("HIT A RACER");
+// GLOBAL: LEGORACERS2 0x00576f98
+CharBuffer24 g_hitIceSpikeEventName = CharBuffer24("HIT AN ICE SPIKE");
 
 template <class T>
 static T& CharacterBodyField(void* p_object, LegoU32 p_offset)
@@ -318,7 +347,6 @@ static void __fastcall UpdateCharacterBodyMotion(GameObject* p_body, void*)
 	FinishCharacterBodyMotion(p_body, NULL);
 }
 
-static void EnsureCharacterBodyEventNames();
 static const CharBuffer24* GetCharacterBodyEventName(LegoU32);
 
 // STUB: LEGORACERS2 0x00451960
@@ -329,7 +357,6 @@ static void __fastcall ForwardCharacterBodyEvent(
 	LegoU32* p_value
 )
 {
-	EnsureCharacterBodyEventNames();
 	if (strncmp(p_name->m_data, GetCharacterBodyEventName(0)->m_data, 24) == 0) {
 		GameObject* controller =
 			CharacterBodyField<GameObject*>(CharacterBodyField<CharacterVisual*>(p_body, 0x39c), 0x5c);
@@ -553,70 +580,14 @@ static void __cdecl PrintCharacterContactStatus(
 	p_printer->SetText(buffer, p_index);
 }
 
-// The five buffers are initialized on first event forwarding, matching their
-// original dynamic initializer contents without relying on CRT startup order.
-// GLOBAL: LEGORACERS2 0x00576fb0
-static CharBuffer24 g_characterSurfaceEventName;
-// GLOBAL: LEGORACERS2 0x00577078
-static CharBuffer24 g_characterPickupEventName;
-// GLOBAL: LEGORACERS2 0x00577030
-static CharBuffer24 g_characterRacerEventName;
-// GLOBAL: LEGORACERS2 0x00577060
-static CharBuffer24 g_characterGoldenBrickEventName;
-// GLOBAL: LEGORACERS2 0x00576f50
-static CharBuffer24 g_characterBonusVortexEventName;
-
-// STUB: LEGORACERS2 0x00491830
-static void InitializeCharacterSurfaceEventName()
-{
-	new (&g_characterSurfaceEventName) CharBuffer24("PIT SURFACE CONTACT");
-}
-
-// STUB: LEGORACERS2 0x00491850
-static void InitializeCharacterPickupEventName()
-{
-	new (&g_characterPickupEventName) CharBuffer24("HIT A PICKUP");
-}
-
-// STUB: LEGORACERS2 0x00491870
-static void InitializeCharacterGoldenBrickEventName()
-{
-	new (&g_characterGoldenBrickEventName) CharBuffer24("HIT A GOLDEN BRICK");
-}
-
-// STUB: LEGORACERS2 0x00491890
-static void InitializeCharacterBonusVortexEventName()
-{
-	new (&g_characterBonusVortexEventName) CharBuffer24("HIT A BONUS VORTEX");
-}
-
-// STUB: LEGORACERS2 0x00491990
-static void InitializeCharacterRacerEventName()
-{
-	new (&g_characterRacerEventName) CharBuffer24("HIT A RACER");
-}
-
-static void EnsureCharacterBodyEventNames()
-{
-	static LegoBool32 initialized;
-	if (!initialized) {
-		InitializeCharacterSurfaceEventName();
-		InitializeCharacterPickupEventName();
-		InitializeCharacterGoldenBrickEventName();
-		InitializeCharacterBonusVortexEventName();
-		InitializeCharacterRacerEventName();
-		initialized = TRUE;
-	}
-}
-
 static const CharBuffer24* GetCharacterBodyEventName(LegoU32 p_index)
 {
 	const CharBuffer24* names[] = {
-		&g_characterSurfaceEventName,
-		&g_characterPickupEventName,
-		&g_characterRacerEventName,
-		&g_characterGoldenBrickEventName,
-		&g_characterBonusVortexEventName
+		&g_pitSurfaceContactEventName,
+		&g_hitPickupEventName,
+		&g_hitRacerEventName,
+		&g_hitGoldenBrickEventName,
+		&g_hitBonusVortexEventName
 	};
 	return names[p_index];
 }

@@ -3,6 +3,7 @@
 #include "game/character/charactervisual.h"
 #include "game/character/charactervisualbehavior.h"
 #include "game/controller/gamecontroller.h"
+#include "game/objects/gameeventnames.h"
 #include "game/objects/gameobjectdispatch.h"
 #include "game/race/legocar.h"
 #include "game/race/legoracer.h"
@@ -268,8 +269,6 @@ void __fastcall RemoveLegoNormalRacer(GameObject* p_object, void*)
 // Retail 0x00447540 (slot +0x18; inside the inventory entry at 0x004474d0).
 LegoU32 __fastcall UpdateLegoNormalRacer(GameObject* p_object, void*, LegoFloat p_elapsed)
 {
-	static CharBuffer24 s_fireWeapon("PLAYER FIRES WEAPON"); // retail 0x00577010
-
 	LegoNormalRacer* racer = (LegoNormalRacer*) p_object;
 	LegoS32 lightOn = 0;
 	((LegoRacer*) racer)->UpdateLegoRacer(p_elapsed);
@@ -344,7 +343,12 @@ LegoU32 __fastcall UpdateLegoNormalRacer(GameObject* p_object, void*, LegoFloat 
 		}
 		if ((((const LegoU32*) SelectPauseTargetData(racer, NULL, 0))[1] & 8) != 0) {
 			GameObject* weapons = g_gameController.m_weaponsManager;
-			DecompThiscallVoid(&weapons->m_vtable->m_action0x3c, weapons, (LegoU32) &s_fireWeapon, (LegoU32) racer);
+			DecompThiscallVoid(
+				&weapons->m_vtable->m_action0x3c,
+				weapons,
+				(LegoU32) &g_playerFiresWeaponEventName,
+				(LegoU32) racer
+			);
 			SetRacerWeaponDelay(racer, NULL);
 		}
 		if ((*GetCharacterControllerInput(racer, NULL, 0) & 0x1000) != 0) {

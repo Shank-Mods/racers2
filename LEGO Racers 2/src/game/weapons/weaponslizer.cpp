@@ -1,6 +1,7 @@
 #include "audio/service/audioservice.h"
 #include "audio/sources/audiosourcetemplate.h"
 #include "game/controller/gamecontroller.h"
+#include "game/objects/gameeventnames.h"
 #include "game/weapons/weaponcommon.h"
 #include "game/weapons/weaponcorkscrew.h"
 #include "memory/memoryheap.h"
@@ -640,9 +641,7 @@ LegoU32 __fastcall IntegrateWeaponSlizerMotion(GameObject* p_weapon, void*)
 
 static const CharBuffer24* GetSlizerHitMessage()
 {
-	// Retail passes its global event name 0x00577048; receivers compare the text.
-	static CharBuffer24 name("HIT BY SLIZER");
-	return &name;
+	return &g_hitBySlizerEventName;
 }
 
 // Body slot +0x3c (contact): while flying, tells the other participant it was

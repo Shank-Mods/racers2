@@ -3,6 +3,7 @@
 #include "core/strings/charbuffer128.h"
 #include "frontend/preview/cardisplay.h"
 #include "game/controller/gamecontroller.h"
+#include "game/objects/gameeventnames.h"
 #include "game/objects/gameobjectdispatch.h"
 #include "game/objects/gameobjectfactoryregistry.h"
 #include "game/race/legocar.h"
@@ -833,10 +834,9 @@ void __fastcall WeaponCorkscrewLifecycleContact(PhysicalLifecycleState* p_state,
 LegoU32 __fastcall WeaponCorkscrewLifecycleCollide(PhysicalLifecycleState* p_state, void*, CollisionContact* p_contact)
 {
 	// Retail passes its global 0x00576fc8; receivers compare the text.
-	static CharBuffer24 s_hitByCorkScrew("HIT BY CORK SCREW");
 	GameObject* weapon = GetStateObject(p_state);
 	GameObject* other = GetOtherContactObject(p_contact, weapon);
-	SendWeaponMessage(other, &s_hitByCorkScrew, weapon);
+	SendWeaponMessage(other, &g_hitByCorkScrewEventName, weapon);
 	GameLifecycleComponent* lifecycle = other->m_lifecycle0x54;
 	if (DecompThiscall(&lifecycle->m_vtable->m_isActive, lifecycle, 0) == 0) {
 		return 0;

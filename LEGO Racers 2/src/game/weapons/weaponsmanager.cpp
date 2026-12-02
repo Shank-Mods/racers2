@@ -1,5 +1,6 @@
 #include "game/weapons/weaponsmanager.h"
 
+#include "game/objects/gameeventnames.h"
 #include "game/objects/gameobjectdispatch.h"
 #include "game/objects/gameobjectmodelbinding.h"
 #include "game/runtime/gamerender.h"
@@ -348,25 +349,20 @@ LegoU32 __fastcall WeaponsManagerUpdate(GameObject* p_object, void*, LegoU32)
 	return 1;
 }
 
-// The three messages the manager handles. Retail compares with its own
-// buffers at 0x00576f80, 0x00576ff8 and 0x00577010, filled by the static
-// initialisers at 0x004918b0, 0x004918d0 and 0x004918f0.
+// The three messages the manager handles.
 static inline const CharBuffer24* GetPlayerWantsWeaponName()
 {
-	static CharBuffer24 name("PLAYER WANTS WEAPON");
-	return &name;
+	return &g_playerWantsWeaponEventName;
 }
 
 static inline const CharBuffer24* GetPlayerDemandsWeaponName()
 {
-	static CharBuffer24 name("PLAYER DEMANDS WEAPON");
-	return &name;
+	return &g_playerDemandsWeaponEventName;
 }
 
 static inline const CharBuffer24* GetPlayerFiresWeaponName()
 {
-	static CharBuffer24 name("PLAYER FIRES WEAPON");
-	return &name;
+	return &g_playerFiresWeaponEventName;
 }
 
 void __fastcall WeaponsManagerProcessMessage(GameObject* p_object, void*, LegoU32 p_name, LegoU32 p_value)

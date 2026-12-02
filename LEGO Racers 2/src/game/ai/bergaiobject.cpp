@@ -1,6 +1,7 @@
 #include "game/ai/bergaiobject.h"
 
 #include "game/controller/gamecontroller.h"
+#include "game/objects/gameeventnames.h"
 #include "game/objects/gameobjectdispatch.h"
 #include "game/objects/gameobjectfactoryregistry.h"
 #include "game/race/racemanager.h"
@@ -872,7 +873,7 @@ void BergAIObject::CheckDirection(LegoFloat p_elapsed)
 // body's owner at +0x39c) from the weapons manager and fires it, unless the
 // boss has finished the race. Each throw shortens the interval by 0.05 s,
 // down to one second. Written like cCarAIObject::UseBonusWeapon.
-// STUB: LEGORACERS2 0x00454b00
+// FUNCTION: LEGORACERS2 0x00454b00
 void BergAIObject::ThrowIcicles()
 {
 	if (g_gameController.m_state == 4) {
@@ -891,9 +892,6 @@ void BergAIObject::ThrowIcicles()
 		}
 	}
 
-	// Retail uses the weapons manager's buffers 0x00576ff8 and 0x00577010.
-	static CharBuffer24 s_demandsWeapon("PLAYER DEMANDS WEAPON");
-	static CharBuffer24 s_firesWeapon("PLAYER FIRES WEAPON");
 	GameObject* racer = *(GameObject**) ((LegoU8*) m_mobile + 0x39c);
 	struct {
 		GameObject* m_racer;
@@ -902,12 +900,17 @@ void BergAIObject::ThrowIcicles()
 	request.m_racer = racer;
 	request.m_kind = 9;
 	WeaponsManager* weapons = (WeaponsManager*) g_gameController.m_weaponsManager;
-	DecompThiscallVoid(&weapons->m_vtable->m_action0x3c, weapons, (LegoU32) &s_demandsWeapon, (LegoU32) &request);
+	DecompThiscallVoid(
+		&weapons->m_vtable->m_action0x3c,
+		weapons,
+		(LegoU32) &g_playerDemandsWeaponEventName,
+		(LegoU32) &request
+	);
 	weapons = (WeaponsManager*) g_gameController.m_weaponsManager;
 	DecompThiscallVoid(
 		&weapons->m_vtable->m_action0x3c,
 		weapons,
-		(LegoU32) &s_firesWeapon,
+		(LegoU32) &g_playerFiresWeaponEventName,
 		(LegoU32) * (GameObject**) ((LegoU8*) m_mobile + 0x39c)
 	);
 	m_weaponTime = 0.0f;

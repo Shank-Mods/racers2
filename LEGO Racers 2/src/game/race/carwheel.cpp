@@ -6,6 +6,7 @@
 #include "game/character/charactervisualbehavior.h"
 #include "game/character/charactervisualbodylifecycle.h"
 #include "game/controller/gamecontroller.h"
+#include "game/objects/gameeventnames.h"
 #include "game/objects/gameobjectdispatch.h"
 #include "game/race/carbase.h"
 #include "game/race/legocar.h"
@@ -535,26 +536,15 @@ LegoU32 __fastcall ApplyCarWheelForces(GameObject* p_object, void*)
 
 static const CharBuffer24* GetCarWheelEventName(LegoU32 p_index)
 {
-	// Retail compares with and forwards the shared buffers at 0x00577078,
-	// 0x00577030, 0x00577060, 0x00576f50, 0x00576f68, 0x00577048,
-	// 0x00576fe0 and 0x00576f98.
-	static CharBuffer24 pickup("HIT A PICKUP");
-	static CharBuffer24 racer("HIT A RACER");
-	static CharBuffer24 goldenBrick("HIT A GOLDEN BRICK");
-	static CharBuffer24 bonusVortex("HIT A BONUS VORTEX");
-	static CharBuffer24 bonusPickup("HIT A BONUS PICKUP");
-	static CharBuffer24 slizer("HIT BY SLIZER");
-	static CharBuffer24 bloodhound("HIT BY BLOODHOUND");
-	static CharBuffer24 iceSpike("HIT AN ICE SPIKE");
 	const CharBuffer24* names[8] = {
-		&pickup,
-		&racer,
-		&goldenBrick,
-		&bonusVortex,
-		&bonusPickup,
-		&slizer,
-		&bloodhound,
-		&iceSpike
+		&g_hitPickupEventName,
+		&g_hitRacerEventName,
+		&g_hitGoldenBrickEventName,
+		&g_hitBonusVortexEventName,
+		&g_hitBonusPickupEventName,
+		&g_hitBySlizerEventName,
+		&g_hitByBloodhoundEventName,
+		&g_hitIceSpikeEventName
 	};
 	return names[p_index];
 }

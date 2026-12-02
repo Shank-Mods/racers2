@@ -1,5 +1,6 @@
 #include "audio/service/audioservice.h"
 #include "game/controller/gamecontroller.h"
+#include "game/objects/gameeventnames.h"
 #include "game/race/legoracer.h"
 #include "game/weapons/weaponcommon.h"
 #include "game/weapons/weaponslothelpers.h"
@@ -268,7 +269,7 @@ void __fastcall WeaponStealthProcessMessage(GameObject* p_weapon, void*, const C
 	if (WeaponField<LegoU32>(p_weapon, 0x184) != 5) {
 		return;
 	}
-	if (strncmp(p_name->m_data, "HIT A RACER", sizeof(p_name->m_data)) != 0) {
+	if (strncmp(p_name->m_data, g_hitRacerEventName.m_data, sizeof(p_name->m_data)) != 0) {
 		return;
 	}
 	if (StealthPhase(p_weapon) != 1 || WeaponField<GameObject*>(p_weapon, 0x1a4) != NULL) {

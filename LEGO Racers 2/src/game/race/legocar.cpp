@@ -8,6 +8,7 @@
 #include "frontend/preview/cardisplay.h"
 #include "game/character/characterpartpreset.h"
 #include "game/controller/gamecontroller.h"
+#include "game/objects/gameeventnames.h"
 #include "game/objects/gameobjectdispatch.h"
 #include "game/objects/gameobjectfactoryregistry.h"
 #include "game/objects/gameobjectmodelbinding.h"
@@ -211,68 +212,6 @@ static inline CharacterPartPreset* GetRacerLayout(GameObject* p_racer)
 {
 	LegoS32 player = CarField<LegoS32>(p_racer, 0x58);
 	return *(CharacterPartPreset**) ((LegoU8*) g_gameControllerSession + player * 0x344 + 0x36c);
-}
-
-// The messages the car hands on to its racer. Retail compares with buffers
-// filled by the static initialisers at 0x00491830-0x004919b0.
-static inline const CharBuffer24* GetPickupMessage()
-{
-	static CharBuffer24 name("HIT A PICKUP"); // 0x00577078
-	return &name;
-}
-
-static inline const CharBuffer24* GetRacerMessage()
-{
-	static CharBuffer24 name("HIT A RACER"); // 0x00577030
-	return &name;
-}
-
-static inline const CharBuffer24* GetGoldenBrickMessage()
-{
-	static CharBuffer24 name("HIT A GOLDEN BRICK"); // 0x00577060
-	return &name;
-}
-
-static inline const CharBuffer24* GetBonusVortexMessage()
-{
-	static CharBuffer24 name("HIT A BONUS VORTEX"); // 0x00576f50
-	return &name;
-}
-
-static inline const CharBuffer24* GetCorkScrewMessage()
-{
-	static CharBuffer24 name("HIT BY CORK SCREW"); // 0x00576fc8
-	return &name;
-}
-
-static inline const CharBuffer24* GetSlizerMessage()
-{
-	static CharBuffer24 name("HIT BY SLIZER"); // 0x00577048
-	return &name;
-}
-
-static inline const CharBuffer24* GetBloodhoundMessage()
-{
-	static CharBuffer24 name("HIT BY BLOODHOUND"); // 0x00576fe0
-	return &name;
-}
-
-static inline const CharBuffer24* GetBonusPickupMessage()
-{
-	static CharBuffer24 name("HIT A BONUS PICKUP"); // 0x00576f68
-	return &name;
-}
-
-static inline const CharBuffer24* GetIceSpikeMessage()
-{
-	static CharBuffer24 name("HIT AN ICE SPIKE"); // 0x00576f98
-	return &name;
-}
-
-static inline const CharBuffer24* GetPitSurfaceMessage()
-{
-	static CharBuffer24 name("PIT SURFACE CONTACT"); // 0x00576fb0
-	return &name;
 }
 
 // ---------------------------------------------------------------------------
@@ -1327,38 +1266,38 @@ void __fastcall ProcessLegoCarMessage(GameObject* p_object, void*, LegoU32 p_nam
 {
 	LegoCar* car = (LegoCar*) p_object;
 	const LegoChar* name = (const LegoChar*) p_name;
-	if (SameMessage(name, GetPickupMessage())) {
-		SendRacerMessage(car->m_racer, GetPickupMessage(), p_value);
+	if (SameMessage(name, &g_hitPickupEventName)) {
+		SendRacerMessage(car->m_racer, &g_hitPickupEventName, p_value);
 		return;
 	}
-	if (SameMessage(name, GetRacerMessage())) {
-		SendRacerMessage(car->m_racer, GetRacerMessage(), p_value);
+	if (SameMessage(name, &g_hitRacerEventName)) {
+		SendRacerMessage(car->m_racer, &g_hitRacerEventName, p_value);
 		return;
 	}
-	if (SameMessage(name, GetGoldenBrickMessage())) {
-		SendRacerMessage(car->m_racer, GetGoldenBrickMessage(), p_value);
+	if (SameMessage(name, &g_hitGoldenBrickEventName)) {
+		SendRacerMessage(car->m_racer, &g_hitGoldenBrickEventName, p_value);
 		return;
 	}
-	if (SameMessage(name, GetBonusVortexMessage())) {
-		SendRacerMessage(car->m_racer, GetBonusVortexMessage(), p_value);
+	if (SameMessage(name, &g_hitBonusVortexEventName)) {
+		SendRacerMessage(car->m_racer, &g_hitBonusVortexEventName, p_value);
 		return;
 	}
-	if (SameMessage(name, GetCorkScrewMessage())) {
-		SendRacerMessage(car->m_racer, GetCorkScrewMessage(), p_value);
+	if (SameMessage(name, &g_hitByCorkScrewEventName)) {
+		SendRacerMessage(car->m_racer, &g_hitByCorkScrewEventName, p_value);
 	}
-	if (SameMessage(name, GetSlizerMessage())) {
-		SendRacerMessage(car->m_racer, GetSlizerMessage(), p_value);
+	if (SameMessage(name, &g_hitBySlizerEventName)) {
+		SendRacerMessage(car->m_racer, &g_hitBySlizerEventName, p_value);
 	}
-	if (SameMessage(name, GetBloodhoundMessage())) {
-		SendRacerMessage(car->m_racer, GetBloodhoundMessage(), p_value);
+	if (SameMessage(name, &g_hitByBloodhoundEventName)) {
+		SendRacerMessage(car->m_racer, &g_hitByBloodhoundEventName, p_value);
 	}
-	if (SameMessage(name, GetBonusPickupMessage())) {
-		SendRacerMessage(car->m_racer, GetBonusPickupMessage(), p_value);
+	if (SameMessage(name, &g_hitBonusPickupEventName)) {
+		SendRacerMessage(car->m_racer, &g_hitBonusPickupEventName, p_value);
 	}
-	if (SameMessage(name, GetIceSpikeMessage())) {
-		SendRacerMessage(car->m_racer, GetIceSpikeMessage(), p_value);
+	if (SameMessage(name, &g_hitIceSpikeEventName)) {
+		SendRacerMessage(car->m_racer, &g_hitIceSpikeEventName, p_value);
 	}
-	if (SameMessage(name, GetPitSurfaceMessage())) {
+	if (SameMessage(name, &g_pitSurfaceContactEventName)) {
 		car->StartPitHum(*(const LegoFloat*) p_value);
 	}
 }
@@ -1884,7 +1823,7 @@ static void __fastcall RespondToLegoCarContact(
 		}
 		if (againstBody) {
 			GameObject* owner = other->m_base.m_owner;
-			DecompThiscallVoid(&owner->m_vtable->m_action0x3c, owner, (LegoU32) GetRacerMessage(), (LegoU32) 0);
+			DecompThiscallVoid(&owner->m_vtable->m_action0x3c, owner, (LegoU32) &g_hitRacerEventName, (LegoU32) 0);
 			return;
 		}
 		typedef void(__fastcall * BonusImpact)(GameObject*, void*, LegoFloat);
@@ -1914,7 +1853,7 @@ static LegoU32 __fastcall SendLegoCarRacerContact(PhysicalLifecycleState* p_stat
 	if (owner == car) {
 		owner = p_contact->m_second->m_owner;
 	}
-	DecompThiscallVoid(&owner->m_vtable->m_action0x3c, owner, (LegoU32) GetRacerMessage(), (LegoU32) car->m_racer);
+	DecompThiscallVoid(&owner->m_vtable->m_action0x3c, owner, (LegoU32) &g_hitRacerEventName, (LegoU32) car->m_racer);
 	return 0;
 }
 

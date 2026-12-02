@@ -1,4 +1,5 @@
 #include "core/strings/charbuffer24.h"
+#include "game/objects/gameeventnames.h"
 #include "game/objects/gameobjectdispatch.h"
 #include "game/race/legoracer.h"
 #include "game/weapons/weaponhelpers.h"
@@ -359,10 +360,7 @@ LegoU32 __fastcall IceSpikesLifecycleContact(PhysicalLifecycleState* p_state, vo
 	if (DecompThiscall(&lifecycle->m_vtable->m_isActive, lifecycle, 0) == 0) {
 		return 1;
 	}
-	// Retail passes its global event name 0x00576f98 (see legocar.cpp);
-	// receivers compare the text.
-	static CharBuffer24 eventName("HIT AN ICE SPIKE");
-	other->m_vtable->m_action0x3c(other, NULL, (LegoU32) &eventName, (LegoU32) spikes);
+	other->m_vtable->m_action0x3c(other, NULL, (LegoU32) &g_hitIceSpikeEventName, (LegoU32) spikes);
 	ShatterIceSpikes(spikes, NULL);
 	return 0;
 }

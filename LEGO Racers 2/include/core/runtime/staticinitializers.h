@@ -1075,10 +1075,36 @@
 // game/character/charactervisualbodylifecycle.cpp
 // FUNCTION: LEGORACERS2 0x00491810
 // Static initializer for g_twoPi
+// FUNCTION: LEGORACERS2 0x00491830
+// Static initializer for g_pitSurfaceContactEventName
+// FUNCTION: LEGORACERS2 0x00491850
+// Static initializer for g_hitPickupEventName
+// FUNCTION: LEGORACERS2 0x00491870
+// Static initializer for g_hitGoldenBrickEventName
+// FUNCTION: LEGORACERS2 0x00491890
+// Static initializer for g_hitBonusVortexEventName
+// FUNCTION: LEGORACERS2 0x004918b0
+// Static initializer for g_playerWantsWeaponEventName
+// FUNCTION: LEGORACERS2 0x004918d0
+// Static initializer for g_playerDemandsWeaponEventName
+// FUNCTION: LEGORACERS2 0x004918f0
+// Static initializer for g_playerFiresWeaponEventName
+// FUNCTION: LEGORACERS2 0x00491910
+// Static initializer for g_hitByCorkScrewEventName
+// FUNCTION: LEGORACERS2 0x00491930
+// Static initializer for g_hitBySlizerEventName
+// FUNCTION: LEGORACERS2 0x00491950
+// Static initializer for g_hitByBloodhoundEventName
 
 // game/modes/bonuspickup.cpp
 // FUNCTION: LEGORACERS2 0x00491970
-// Static initializer for g_bonusPickupEventName
+// Static initializer for g_hitBonusPickupEventName
+
+// game/character/charactervisualbodylifecycle.cpp
+// FUNCTION: LEGORACERS2 0x00491990
+// Static initializer for g_hitRacerEventName
+// FUNCTION: LEGORACERS2 0x004919b0
+// Static initializer for g_hitIceSpikeEventName
 
 // scene/objects/legostompermech.cpp
 // FUNCTION: LEGORACERS2 0x004919d0

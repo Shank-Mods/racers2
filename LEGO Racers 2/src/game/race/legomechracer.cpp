@@ -6,6 +6,7 @@
 #include "game/character/characterwalker.h"
 #include "game/controller/gamecontroller.h"
 #include "game/objects/gameanimatedobject.h"
+#include "game/objects/gameeventnames.h"
 #include "game/objects/gameobjectdispatch.h"
 #include "game/objects/gameobjectmodelbinding.h"
 #include "math/clipplanes.h"
@@ -110,9 +111,9 @@ static inline LegoU32 FloatWord(LegoFloat p_value)
 	return *(LegoU32*) &p_value;
 }
 
-static inline LegoBool32 IsWalkerMessage(LegoU32 p_name, const LegoChar* p_message)
+static inline LegoBool32 IsWalkerMessage(LegoU32 p_name, const CharBuffer24* p_message)
 {
-	return strncmp((const LegoChar*) p_name, p_message, sizeof(CharBuffer24)) == 0;
+	return strncmp((const LegoChar*) p_name, p_message->m_data, sizeof(CharBuffer24)) == 0;
 }
 
 static void SetLegoMechRacerAction(LegoMechRacer* p_racer, LegoS32 p_action);
@@ -450,17 +451,17 @@ void __fastcall HandleMechWalkerBodyEvent(GameObject* p_body, void*, LegoU32 p_n
 	if (racer == NULL || racer->m_type != 2) {
 		return;
 	}
-	if (IsWalkerMessage(p_name, "HIT BY CORK SCREW")) {
+	if (IsWalkerMessage(p_name, &g_hitByCorkScrewEventName)) {
 		DecompThiscallVoid(&((const LegoRacerDispatch*) racer->m_vtable)->m_hit, (GameObject*) racer, 4, 255.0f, (const void*) NULL);
 	}
-	if (IsWalkerMessage(p_name, "HIT BY SLIZER")) {
+	if (IsWalkerMessage(p_name, &g_hitBySlizerEventName)) {
 		racer = WalkerField<LegoRacer*>(p_body, 0x2a4);
 		DecompThiscallVoid(&((const LegoRacerDispatch*) racer->m_vtable)->m_hit, (GameObject*) racer, 5, 0.0f, (const void*) NULL);
 		GameObject* slizer = (GameObject*) p_value;
 		typedef void(__fastcall * SlizerStop)(GameObject*, void*);
 		DecompThiscallVoid((const SlizerStop*) ((const LegoU8*) slizer->m_vtable + 0x60), slizer);
 	}
-	if (IsWalkerMessage(p_name, "HIT BY BLOODHOUND")) {
+	if (IsWalkerMessage(p_name, &g_hitByBloodhoundEventName)) {
 		racer = WalkerField<LegoRacer*>(p_body, 0x2a4);
 		DecompThiscallVoid(&((const LegoRacerDispatch*) racer->m_vtable)->m_hit, (GameObject*) racer, 3, 170.0f, (const void*) NULL);
 	}

@@ -1,6 +1,7 @@
 #include "game/ai/caraiobject.h"
 
 #include "game/controller/gamecontroller.h"
+#include "game/objects/gameeventnames.h"
 #include "game/objects/gameobjectdispatch.h"
 #include "game/objects/gameobjectfactoryregistry.h"
 #include "game/race/legocar.h"
@@ -1874,13 +1875,10 @@ void CarAIObject::FireAtRacerAhead()
 
 // The racer of type 5 demands weapon kind 8 and fires it every
 // m_bonusInterval seconds, the interval shrinking by 0.05 s to at least 1 s.
-// STUB: LEGORACERS2 0x00459460
+// FUNCTION: LEGORACERS2 0x00459460
 void CarAIObject::UseBonusWeapon()
 {
 	if (GetObjectKind(m_mobile) == 3) {
-		// Retail uses the weapons manager's buffers 0x00576ff8 and 0x00577010.
-		static CharBuffer24 s_demandsWeapon("PLAYER DEMANDS WEAPON");
-		static CharBuffer24 s_firesWeapon("PLAYER FIRES WEAPON");
 		struct {
 			GameObject* m_racer;
 			LegoU32 m_kind;
@@ -1888,12 +1886,17 @@ void CarAIObject::UseBonusWeapon()
 		request.m_racer = ((LegoCar*) m_mobile)->m_racer;
 		request.m_kind = 8;
 		WeaponsManager* weapons = GetWeaponsManager();
-		DecompThiscallVoid(&weapons->m_vtable->m_action0x3c, weapons, (LegoU32) &s_demandsWeapon, (LegoU32) &request);
+		DecompThiscallVoid(
+			&weapons->m_vtable->m_action0x3c,
+			weapons,
+			(LegoU32) &g_playerDemandsWeaponEventName,
+			(LegoU32) &request
+		);
 		weapons = GetWeaponsManager();
 		DecompThiscallVoid(
 			&weapons->m_vtable->m_action0x3c,
 			weapons,
-			(LegoU32) &s_firesWeapon,
+			(LegoU32) &g_playerFiresWeaponEventName,
 			(LegoU32) ((LegoCar*) m_mobile)->m_racer
 		);
 	}

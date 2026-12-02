@@ -2,6 +2,7 @@
 #include "frontend/preview/cardisplay.h"
 #include "game/ai/aisupervisor.h"
 #include "game/controller/gamecontroller.h"
+#include "game/objects/gameeventnames.h"
 #include "game/objects/gameobjectdispatch.h"
 #include "game/objects/gameobjectmodelbinding.h"
 #include "game/race/racemanager.h"
@@ -596,9 +597,8 @@ LegoU32 __fastcall HomeBloodhound(WeaponBloodhound* p_weapon, void*)
 	offset.m_z = aim.m_z - p_weapon->m_physical.m_position.m_z;
 	if (offset.m_x * offset.m_x + offset.m_y * offset.m_y + offset.m_z * offset.m_z < 3.0f) {
 		// Retail passes its global 0x00576fe0; receivers compare the text.
-		static CharBuffer24 s_hitByBloodhound("HIT BY BLOODHOUND");
 		p_weapon->m_phase = WeaponBloodhound::e_phaseExplode;
-		SendWeaponMessage(p_weapon->m_target, &s_hitByBloodhound, p_weapon);
+		SendWeaponMessage(p_weapon->m_target, &g_hitByBloodhoundEventName, p_weapon);
 	}
 	return 0;
 }
@@ -718,9 +718,8 @@ void __fastcall WeaponBloodhoundLifecycleContact(
 		}
 	}
 	// Retail passes its global 0x00576fe0; receivers compare the text.
-	static CharBuffer24 s_hitByBloodhound("HIT BY BLOODHOUND");
 	weapon->m_phase = WeaponBloodhound::e_phaseExplode;
-	SendWeaponMessage(other, &s_hitByBloodhound, weapon);
+	SendWeaponMessage(other, &g_hitByBloodhoundEventName, weapon);
 }
 
 // Weapon slot +0x64: the chosen target, once the weapon is fired or about to
