@@ -3,11 +3,20 @@
 #include "core/application/application.h"
 #include "game/objects/gameobjectdispatch.h"
 #include "game/objects/gameobjectfactoryregistry.h"
+#include "game/objects/gameobjectmodelbinding.h"
 #include "game/race/racesupport.h"
+#include "core/strings/charbuffer128.h"
+#include "game/world/editormodels.h"
 #include "math/matrix3.h"
+#include "memory/memoryblock.h"
 #include "memory/memoryheap.h"
 #include "physics/dynamics/physicallifecycle.h"
+#include "render/buffers/rendererbufferdispatch.h"
+#include "render/buffers/rendererbufferobjects.h"
 #include "render/buffers/sourcevertexlayout.h"
+#include "render/core/renderer.h"
+#include "render/core/rendererconstructiondispatch.h"
+#include "render/resources/renderermaterialloading.h"
 
 #include <math.h>
 #include <new.h>
@@ -26,6 +35,10 @@ DECOMP_SIZE_ASSERT(AIObjectDispatch, 0x54);
 
 static LegoU32 __fastcall GetAISectionAllocationSize(GameObject*, void*);
 static void __fastcall InitializeAISection(GameObject* p_object, void*);
+static LegoU32 __fastcall GetAIQuadAllocationSize(GameObject*, void*);
+static GameObject* __fastcall DestroyAIQuad(GameObject* p_object, void*, LegoU32 p_flags);
+static void __fastcall InitializeAIQuad(GameObject* p_object, void*);
+static void __fastcall RemoveAIQuad(GameObject* p_object, void*);
 static LegoU32 __fastcall GetAISupervisorAllocationSize(GameObject*, void*);
 static void __fastcall InitializeAISupervisor(GameObject* p_object, void*);
 
@@ -36,32 +49,44 @@ static void __fastcall InitializeAISupervisor(GameObject* p_object, void*);
 LegoBool32 __stdcall IsCollisionSweepPositionClear(CollisionProxy* p_proxy);
 LegoS32 GetFileStorageMode();
 
-#define AI_OBJECT_DISPATCH(p_initialize, p_isActive, p_update, p_size)                                             \
-	{{&GameObjectBaseDestroy,                                                                                        \
-	  &GameObjectBaseApplyChildTransform,                                                                            \
-	  &GameObjectBaseNoOp,                                                                                           \
-	  &GameObjectBaseNoOp,                                                                                           \
-	  (p_initialize),                                                                                                \
-	  (p_isActive),                                                                                                  \
-	  (p_update),                                                                                                    \
-	  &GameObjectBaseRemove,                                                                                         \
-	  &GameObjectBaseZero,                                                                                           \
-	  &GameObjectBaseZero,                                                                                           \
-	  &GameObjectBaseNoOp,                                                                                           \
-	  &GameObjectBaseNoOp,                                                                                           \
-	  &GameObjectBaseDrawChild,                                                                                      \
-	  &GameObjectBaseNoOpOneArgument,                                                                                \
-	  &GameObjectBaseZero,                                                                                           \
-	  &GameObjectBaseNoOpTwoArguments,                                                                               \
-	  &GameObjectBaseZero,                                                                                           \
-	  &GameObjectBaseZeroTwoArguments,                                                                               \
-	  &GameObjectBaseUpdateRegion,                                                                                   \
-	  &GameObjectBaseNoOpOneArgument},                                                                               \
+#define AI_OBJECT_DISPATCH_FULL(p_destroy, p_initialize, p_isActive, p_update, p_remove, p_size)                     \
+	{{(p_destroy),                                                                                                      \
+	  &GameObjectBaseApplyChildTransform,                                                                               \
+	  &GameObjectBaseNoOp,                                                                                              \
+	  &GameObjectBaseNoOp,                                                                                              \
+	  (p_initialize),                                                                                                   \
+	  (p_isActive),                                                                                                     \
+	  (p_update),                                                                                                       \
+	  (p_remove),                                                                                                       \
+	  &GameObjectBaseZero,                                                                                              \
+	  &GameObjectBaseZero,                                                                                              \
+	  &GameObjectBaseNoOp,                                                                                              \
+	  &GameObjectBaseNoOp,                                                                                              \
+	  &GameObjectBaseDrawChild,                                                                                         \
+	  &GameObjectBaseNoOpOneArgument,                                                                                   \
+	  &GameObjectBaseZero,                                                                                              \
+	  &GameObjectBaseNoOpTwoArguments,                                                                                  \
+	  &GameObjectBaseZero,                                                                                              \
+	  &GameObjectBaseZeroTwoArguments,                                                                                  \
+	  &GameObjectBaseUpdateRegion,                                                                                      \
+	  &GameObjectBaseNoOpOneArgument},                                                                                  \
 	 (p_size)}
+#define AI_OBJECT_DISPATCH(p_initialize, p_isActive, p_update, p_size)                                               \
+	AI_OBJECT_DISPATCH_FULL(&GameObjectBaseDestroy, p_initialize, p_isActive, p_update, &GameObjectBaseRemove, p_size)
 
 // Retail table 0x00535d6c.
 static const AIObjectDispatch g_aiSectionDispatch =
 	AI_OBJECT_DISPATCH(&InitializeAISection, &GameObjectBaseTrue, &GameObjectBaseZeroOneArgument, &GetAISectionAllocationSize);
+
+// Retail table 0x00535dc0.
+static const AIObjectDispatch g_aiQuadDispatch = AI_OBJECT_DISPATCH_FULL(
+	&DestroyAIQuad,
+	&InitializeAIQuad,
+	&GameObjectBaseTrue,
+	&GameObjectBaseZeroOneArgument,
+	&RemoveAIQuad,
+	&GetAIQuadAllocationSize
+);
 
 // Retail table 0x00535e14.
 static const AIObjectDispatch g_aiSupervisorDispatch = AI_OBJECT_DISPATCH(
@@ -72,6 +97,7 @@ static const AIObjectDispatch g_aiSupervisorDispatch = AI_OBJECT_DISPATCH(
 );
 
 #undef AI_OBJECT_DISPATCH
+#undef AI_OBJECT_DISPATCH_FULL
 
 static void CopyAISectionData(AISection* p_section, const AISectionTemplate* p_template)
 {
@@ -126,6 +152,259 @@ static void __fastcall InitializeAISection(GameObject* p_object, void*)
 	FUN_004b60c0(section->m_supervisor, NULL, section);
 }
 
+// The AI quad's editor model: its material and texture, shared by every quad
+// (each MakeModel loads them again and overwrites the ids, and each removal
+// releases the last ones; retail behaviour).
+// GLOBAL: LEGORACERS2 0x00679bc4
+static LegoS16 g_aiQuadMaterial;
+
+// GLOBAL: LEGORACERS2 0x00679c44
+static LegoS16 g_aiQuadTexture;
+
+// Filled by the static initialiser at 0x004b57e0 (not annotated: compiler
+// generated; roadmap step 4).
+// GLOBAL: LEGORACERS2 0x00679c48
+static CharBuffer128 g_aiQuadControlPointModelPath(EDITOR_CONTROL_POINT_MODEL_PATH);
+
+// Retail starts the corners at the vector 0x006e4e20, (0, 0, 7), which a
+// static initialiser of an unrecovered unit (0x004f4940) fills. Setup copies
+// the template's corners over them.
+static const Vector3 g_aiQuadDefaultCorner = {0.0f, 0.0f, 7.0f};
+
+// STUB: LEGORACERS2 0x004b57f0
+AIQuad::AIQuad(AIQuadTemplate* p_template) : GameObject(0x900, &p_template->m_base, NULL)
+{
+	m_model = NULL;
+	for (LegoS32 corner = 0; corner < 4; corner++) {
+		m_corners[corner] = g_aiQuadDefaultCorner;
+	}
+	m_vtable = &g_aiQuadDispatch.m_base;
+}
+
+// Retail 0x004b5850 (inside the inventory entry at 0x004b57f0).
+static LegoU32 __fastcall GetAIQuadAllocationSize(GameObject*, void*)
+{
+	return sizeof(AIQuad);
+}
+
+// STUB: LEGORACERS2 0x004b5860
+static GameObject* __fastcall DestroyAIQuad(GameObject* p_object, void*, LegoU32 p_flags)
+{
+	((AIQuad*) p_object)->~AIQuad();
+	if ((p_flags & 1) != 0) {
+		FreeHeapMemory(p_object);
+	}
+	return p_object;
+}
+
+static void CopyAIQuadCorners(AIQuad* p_quad, const AIQuadTemplate* p_template)
+{
+	for (LegoS32 corner = 0; corner < 4; corner++) {
+		p_quad->m_corners[corner] = p_template->m_corners[corner];
+	}
+	p_quad->m_unk0x8c = p_template->m_unk0x64;
+}
+
+// Retail 0x004b5880 (slot +0x10; inside the inventory entry at 0x004b5860).
+// PS2 AIQuad::InitialiseObject. In development mode the quad binds the
+// control point model, replaces it with an empty model and builds the quad
+// into it (MakeModel).
+static void __fastcall InitializeAIQuad(GameObject* p_object, void*)
+{
+	AIQuad* quad = (AIQuad*) p_object;
+	if (GetApplication()->IsDevelopmentMode() != FALSE) {
+		CopyAIQuadCorners(quad, (const AIQuadTemplate*) quad->m_template);
+		LegoFloat position[3];
+		position[0] = 0.0f;
+		position[1] = 0.0f;
+		position[2] = 0.0f;
+		quad->m_model = NULL;
+		ConstructGameObjectModelBinding(
+			quad,
+			NULL,
+			(const LegoU8*) g_aiQuadControlPointModelPath.m_data,
+			position,
+			g_editorModelRotation,
+			1
+		);
+		void* storage = AllocateHeapMemory(sizeof(ModelResource));
+		quad->m_model = storage != NULL ? InitializeEditorModel((ModelResource*) storage) : NULL;
+		quad->MakeModel();
+		((GameObjectModelBinding*) quad->m_unk0x48)->m_model = quad->m_model;
+	}
+	quad->Initialize();
+	AIQuadTemplate* source = (AIQuadTemplate*) quad->m_template;
+	CopyAIQuadCorners(quad, source);
+	if (source->m_unk0x96 == 1) {
+		source->m_unk0x96 = 100;
+	}
+}
+
+// Releases the editor model and the shared material and texture.
+// STUB: LEGORACERS2 0x004b59f0
+static void __fastcall RemoveAIQuad(GameObject* p_object, void*)
+{
+	if (GetApplication()->IsDevelopmentMode() != FALSE && p_object->m_unk0x48 != NULL) {
+		ReleaseGameObjectModelBindingResources((GameObjectModelBinding*) p_object->m_unk0x48, NULL);
+		DestroyGameObjectModelBindingForOwner(p_object, NULL);
+		g_displayRenderer->ReleaseAuxiliaryResource(g_aiQuadMaterial);
+		g_displayRenderer->ReleaseTextureResourceReference(g_aiQuadTexture, 1);
+	}
+	p_object->Remove();
+}
+
+// STUB: LEGORACERS2 0x004b5a50
+AIQuad::~AIQuad()
+{
+	m_vtable = &g_aiQuadDispatch.m_base;
+}
+
+// PS2 AIQuad::MakeModel. Turns m_model into one textured quad over the four
+// corners ("AI.tga", white material), facing up and drawn from both sides
+// (four triangles: 0-1-2, 0-2-1, 0-2-3, 0-3-2).
+// STUB: LEGORACERS2 0x004b5a60
+void AIQuad::MakeModel()
+{
+	RendererMaterialProperties material;
+	material.m_color0 = MakeEditorModelColor(0xff, 0xff, 0xff, 0xff);
+	material.m_color1 = MakeEditorModelColor(0xff, 0xff, 0xff, 0xff);
+	material.m_color2 = MakeEditorModelColor(0xff, 0xff, 0xff, 0xff);
+	material.m_color1Scale = 0.8f;
+	material.m_powerScale = 0.2f;
+	material.m_modeFactor = 0.0f;
+	material.m_mode = 0;
+	g_aiQuadMaterial = (LegoS16) LoadRendererMaterial(g_displayRenderer, NULL, &material, 1);
+	g_aiQuadTexture =
+		(LegoS16) g_displayRenderer->CreateTextureResource("Game Data\\Editor Only\\Common\\Textures\\AI.tga", 0, -1, 1, 1);
+
+	m_model->m_signature = 0x314c444d;
+	ModelResource* model = m_model;
+	model->m_groupCount = 1;
+	void* groupStorage = AllocateHeapMemory(sizeof(ModelTextureGroup));
+	ModelTextureGroup* group = groupStorage != NULL ? new (groupStorage) ModelTextureGroup() : NULL;
+	model->m_groups = group;
+	group->m_type = 1;
+	m_model->m_groups->m_primitiveCount = 1;
+	LegoU32* block = (LegoU32*) AllocateHeapMemory(sizeof(LegoU32) + sizeof(ModelPrimitiveTextureRecord));
+	ModelPrimitiveTextureRecord* packet;
+	if (block != NULL) {
+		*block = 1; // the array cookie ModelTextureGroup::ReleaseStorage reads
+		packet = new (block + 1) ModelPrimitiveTextureRecord();
+	}
+	else {
+		packet = NULL;
+	}
+	m_model->m_groups->m_primitives = packet;
+	m_model->m_groups->m_primitives->m_material = g_aiQuadMaterial;
+	packet = m_model->m_groups->m_primitives;
+	packet->m_unk0x14 = 0;
+	packet->m_slotCount = 0;
+	packet->m_coordinateSetCount = 1;
+	packet = m_model->m_groups->m_primitives;
+	LegoS16 slot = packet->m_slotCount;
+	if (slot < 4) {
+		packet->m_slotCount = slot + 1;
+		((EditorModelTextureSlot*) &packet->m_slots[slot])->Set(0, g_aiQuadTexture, 0, 0);
+		packet->m_unk0x14 |= 1;
+	}
+	m_model->m_groups->m_primitives->m_primitiveCount = 4;
+	m_model->m_groups->m_primitives->m_vertexCount = 4;
+	packet = m_model->m_groups->m_primitives;
+	packet->m_vertexBuffer = DecompThiscall(
+		&((const RendererMainDispatch*) g_displayRenderer->m_vtable)->m_createVertexBuffer,
+		g_displayRenderer,
+		0xb,
+		packet->m_vertexCount,
+		1,
+		0
+	);
+
+	// Position, normal and one set of texture coordinates per vertex.
+	SourceVertexBuffer vertices;
+	vertices.m_layout.Initialize(0xb, 4, 1, 4);
+	vertices.m_data = (LegoU8*) GetMemoryHeap()->Allocate(
+		vertices.m_layout.m_unk0x1a * vertices.m_layout.m_stride,
+		"cSourceVertexBuffer"
+	);
+	vertices.m_ownsData = 1;
+	Vector3 up;
+	up.m_x = 0.0f;
+	up.m_y = 1.0f;
+	up.m_z = 0.0f;
+	LegoFloat coordinate[2];
+	*vertices.Position(0) = m_corners[0];
+	*vertices.Normal(0) = up;
+	coordinate[0] = 0.0f;
+	coordinate[1] = 0.0f;
+	vertices.TexCoord(0)[0] = coordinate[0];
+	vertices.TexCoord(0)[1] = coordinate[1];
+	*vertices.Position(1) = m_corners[1];
+	*vertices.Normal(1) = up;
+	coordinate[0] = 1.0f;
+	coordinate[1] = 0.0f;
+	vertices.TexCoord(1)[0] = coordinate[0];
+	vertices.TexCoord(1)[1] = coordinate[1];
+	*vertices.Position(2) = m_corners[2];
+	*vertices.Normal(2) = up;
+	coordinate[0] = 1.0f;
+	coordinate[1] = 1.0f;
+	vertices.TexCoord(2)[0] = coordinate[0];
+	vertices.TexCoord(2)[1] = coordinate[1];
+	*vertices.Position(3) = m_corners[3];
+	*vertices.Normal(3) = up;
+	coordinate[0] = 0.0f;
+	coordinate[1] = 1.0f;
+	vertices.TexCoord(3)[0] = coordinate[0];
+	vertices.TexCoord(3)[1] = coordinate[1];
+	RendererVertexBuffer* vertexBuffer = m_model->m_groups->m_primitives->m_vertexBuffer;
+	DecompThiscallVoid(
+		&((const RendererVertexBufferDispatch*) vertexBuffer->m_vtable)->m_copyFromVertexData,
+		vertexBuffer,
+		(RendererVertexDataView*) &vertices,
+		0
+	);
+	*(LegoFloat*) &m_model->m_unk0x08 = 10000.0f;
+
+	packet = m_model->m_groups->m_primitives;
+	packet->m_indexBuffer = DecompThiscall(
+		&((const RendererMainDispatch*) g_displayRenderer->m_vtable)->m_createIndexBuffer,
+		g_displayRenderer,
+		0,
+		packet->m_primitiveCount * 3
+	);
+	packet = m_model->m_groups->m_primitives;
+	RendererIndexBuffer* indices = packet->m_indexBuffer;
+	if (DecompThiscall(
+			&((const RendererIndexBufferDispatch*) indices->m_vtable)->m_lock,
+			indices,
+			0,
+			packet->m_primitiveCount * 3,
+			1
+		) == 1) {
+		LegoU16 triangles[12];
+		triangles[0] = 0;
+		triangles[1] = 1;
+		triangles[2] = 2;
+		triangles[3] = 0;
+		triangles[4] = 2;
+		triangles[5] = 1;
+		triangles[6] = 0;
+		triangles[7] = 2;
+		triangles[8] = 3;
+		triangles[9] = 0;
+		triangles[10] = 3;
+		triangles[11] = 2;
+		indices = m_model->m_groups->m_primitives->m_indexBuffer;
+		CopyMemoryBlock(indices->m_writtenEnd, triangles, sizeof(triangles));
+		indices->m_writtenEnd += sizeof(triangles);
+		indices = m_model->m_groups->m_primitives->m_indexBuffer;
+		DecompThiscallVoid(&((const RendererIndexBufferDispatch*) indices->m_vtable)->m_unlock, indices, 1, 1);
+	}
+	if (vertices.m_ownsData != 0 && vertices.m_data != NULL) {
+		GetMemoryHeap()->Free(vertices.m_data);
+	}
+}
+
 // Development tools only (editor models, occlusion generation).
 // STUB: LEGORACERS2 0x004b5f10
 void SourceVertexLayout::Initialize(LegoU32 p_flags, LegoU16 p_unk0x1a, LegoS32 p_texCoordCount, LegoU32 p_alignment)
@@ -162,6 +441,17 @@ void SourceVertexLayout::Initialize(LegoU32 p_flags, LegoU16 p_unk0x1a, LegoS32 
 		m_stride += p_texCoordCount * 8;
 	}
 	m_stride = (p_alignment + m_stride - 1) & mask;
+}
+
+// Fills one texture stage of a draw packet. Also used by the spline's
+// editor model (0x004d2670).
+// STUB: LEGORACERS2 0x004b5fd0
+void EditorModelTextureSlot::Set(LegoS32 p_value, LegoS16 p_texture, LegoU8 p_coordinateSet, LegoU8 p_flags)
+{
+	m_unk0x00 = p_value;
+	m_texture = p_texture;
+	m_coordinateSet = p_coordinateSet;
+	m_flags = p_flags;
 }
 
 static void CopyAISupervisorData(AISupervisor* p_supervisor, const AISupervisorTemplate* p_template)
@@ -942,6 +1232,24 @@ LegoS32 __fastcall ClassifyAIObjectDirection(
 	return 4;
 }
 
+// Retail 0x004b6d90 (inside the inventory entry at 0x004b6d70).
+static GameObject* __fastcall ConstructAIQuad(GameObjectFactoryEntry*, void*, LegoU32, GameObjectTemplate* p_template)
+{
+	void* storage = AllocateHeapMemory(sizeof(AIQuad));
+	if (storage == NULL) {
+		return NULL;
+	}
+	return new (storage) AIQuad((AIQuadTemplate*) p_template);
+}
+
+// Retail table 0x00535e88.
+static const GameObjectFactoryDispatch g_aiQuadFactoryDispatch = {
+	&GetAIFactoryClassName,
+	&ConstructAIQuad,
+	(LegoU32(__fastcall*)(GameObjectFactoryEntry*, void*)) &GameObjectBaseZero,
+	&GameObjectFactoryReturnZeroForFourArguments
+};
+
 struct AISupervisorFactoryRegistration : GameObjectFactoryEntry {
 	AISupervisorFactoryRegistration() : GameObjectFactoryEntry("cAISupervisor") { m_vtable = &g_aiSupervisorFactoryDispatch; }
 };
@@ -957,3 +1265,11 @@ static AISupervisorFactoryRegistration g_aiSupervisorFactoryRegistration;
 // Registered by the static initializer at 0x004b6d00.
 // GLOBAL: LEGORACERS2 0x00679c08
 static AISectionFactoryRegistration g_aiSectionFactoryRegistration;
+
+struct AIQuadFactoryRegistration : GameObjectFactoryEntry {
+	AIQuadFactoryRegistration() : GameObjectFactoryEntry("cAIQuad") { m_vtable = &g_aiQuadFactoryDispatch; }
+};
+
+// Registered by the static initializer at 0x004b6d70.
+// GLOBAL: LEGORACERS2 0x00679ba8
+static AIQuadFactoryRegistration g_aiQuadFactoryRegistration;

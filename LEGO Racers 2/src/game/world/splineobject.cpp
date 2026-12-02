@@ -2,6 +2,7 @@
 #include "game/objects/gameobjectdispatch.h"
 #include "game/objects/gameobjectfactoryregistry.h"
 #include "math/mathhelpers.h"
+#include "game/world/editormodels.h"
 #include "math/spline.h"
 #include "memory/memoryheap.h"
 
@@ -46,6 +47,10 @@ DECOMP_STATIC_ASSERT(offsetof(SplineObject, m_basis) == offsetof(SplinePath, m_b
 
 GameObject* __fastcall DestroySplineObject(GameObject* p_object, void*, LegoU32 p_flags);
 static void __fastcall InitializeSplineObject(GameObject* p_object, void*);
+
+// Retail fills 0x0067b700 in the static initialiser 0x004d0c10 (a zero
+// vector and w = 1); here it is constant data.
+const LegoFloat g_editorModelRotation[4] = {0.0f, 0.0f, 0.0f, 1.0f};
 
 // Retail table 0x005369e8.
 static const GameObjectDispatchView g_splineObjectDispatch = {
