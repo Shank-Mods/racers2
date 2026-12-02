@@ -695,7 +695,7 @@ void __fastcall DrawShockwaveSnowCloud(ShockwaveSnowCloud* p_cloud, void*, void*
 }
 
 // Cloud slot +0x10: returns the snowflakes to the particle pool.
-// STUB: LEGORACERS2 0x0048b440
+// FUNCTION: LEGORACERS2 0x0048b440
 void __fastcall ShutdownShockwaveSnowCloud(ShockwaveSnowCloud* p_cloud, void*)
 {
 	for (LegoS32 index = 0; index < p_cloud->m_count; index++) {

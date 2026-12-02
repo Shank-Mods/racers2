@@ -13,11 +13,6 @@ DECOMP_STATIC_ASSERT(sizeof(g_rendererStorage) == sizeof(DisplayRenderer));
 // GLOBAL: LEGORACERS2 0x00549dfc
 DisplayRenderer* g_displayRenderer = (DisplayRenderer*) &g_rendererStorage;
 
-DisplayRenderer* GetStaticDisplayRenderer()
-{
-	return (DisplayRenderer*) &g_rendererStorage;
-}
-
 static void ConstructStaticDisplayRenderer();
 static void RegisterStaticDisplayRendererExit();
 static void DestroyStaticDisplayRenderer();

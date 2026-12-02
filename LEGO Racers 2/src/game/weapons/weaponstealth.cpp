@@ -312,7 +312,7 @@ void __fastcall ClearWeaponOwnerEntry(WeaponsManager* p_manager, void*, GameObje
 }
 
 // Sets the owner of p_weapon's entry in the active list.
-// STUB: LEGORACERS2 0x00490250
+// FUNCTION: LEGORACERS2 0x00490250
 void __fastcall SetWeaponOwnerEntry(WeaponsManager* p_manager, void*, GameObject* p_weapon, void* p_owner)
 {
 	for (LegoS32 index = 0; index < p_manager->m_activeCount; index++) {

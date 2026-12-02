@@ -194,7 +194,7 @@ GameObject* __fastcall DestroyClouds(GameObject* p_object, void*, LegoU32 p_flag
 	return p_object;
 }
 
-// STUB: LEGORACERS2 0x0046aaa0
+// FUNCTION: LEGORACERS2 0x0046aaa0
 void __fastcall DestructClouds(GameObject* p_object, void*)
 {
 	p_object->m_vtable = &g_cloudsDispatch;
@@ -294,7 +294,7 @@ CloudsQuad::CloudsQuad()
 	m_unk0x08 = 0;
 }
 
-// STUB: LEGORACERS2 0x0046aea0
+// FUNCTION: LEGORACERS2 0x0046aea0
 void __fastcall RemoveClouds(GameObject* p_object, void*)
 {
 	Clouds* clouds = (Clouds*) p_object;

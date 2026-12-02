@@ -1771,7 +1771,7 @@ ExplosionElement* EffectExplosions::AcquireElement(ExplosionPool* p_pool)
 }
 
 // The explosion texture's 16 cells at 80 ms each. Retail ignores p_scale.
-// STUB: LEGORACERS2 0x00473f80
+// FUNCTION: LEGORACERS2 0x00473f80
 void EffectExplosions::AddFireball(const Vector3* p_position, LegoFloat)
 {
 	ExplosionSprite* sprite = (ExplosionSprite*) AcquireElement(&m_pools[0]);
@@ -1782,7 +1782,7 @@ void EffectExplosions::AddFireball(const Vector3* p_position, LegoFloat)
 
 // p_count snowflake-textured sparks at speed p_scale * 0.15, living
 // p_seconds.
-// STUB: LEGORACERS2 0x00473fb0
+// FUNCTION: LEGORACERS2 0x00473fb0
 void EffectExplosions::AddSparks(
 	const Vector3* p_position,
 	LegoFloat p_scale,
@@ -1808,7 +1808,7 @@ void EffectExplosions::AddSparks(
 
 // A ring reaching radius p_scale * 50 after p_seconds, animated through the
 // sixteen ring textures at 60 ms each. Zero colours pick a random pair.
-// STUB: LEGORACERS2 0x00474010
+// FUNCTION: LEGORACERS2 0x00474010
 void EffectExplosions::AddRing(
 	const Vector3* p_position,
 	LegoFloat p_scale,
@@ -1888,7 +1888,7 @@ void EffectExplosions::AddFlash(LegoU32 p_color, const Vector3* p_position, Lego
 // Throws a burning boulder (fireball texture sheet of eight rows at 100 ms
 // per cell) from p_position. p_model replaces the boulder's model; NULL uses
 // the default rock. Nothing happens while the game's random state is off.
-// STUB: LEGORACERS2 0x00474170
+// FUNCTION: LEGORACERS2 0x00474170
 void EffectExplosions::LaunchBoulder(const Vector3* p_position, LegoFloat p_speed, LegoFloat p_pitchSpread, void* p_model)
 {
 	if (GetGameRandomState()->m_unk0x48 == 0) {

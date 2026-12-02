@@ -197,7 +197,7 @@ static GameObject* __fastcall ConstructModelAndSpotLight(
 
 // Slot +0x50: points the light along p_direction (not normalized here) and
 // turns the model to match.
-// STUB: LEGORACERS2 0x004fff70
+// FUNCTION: LEGORACERS2 0x004fff70
 void __fastcall SetModelAndSpotLightDirection(GameObject* p_object, void*, const Vector3* p_direction)
 {
 	ModelAndSpotLight* light = (ModelAndSpotLight*) p_object;

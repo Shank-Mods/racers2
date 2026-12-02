@@ -714,7 +714,7 @@ void __fastcall AllocateWeaponSlizerParticles(GameObject* p_weapon, void*)
 }
 
 // Clears every trail point's alpha and the trail head.
-// STUB: LEGORACERS2 0x0048c9f0
+// FUNCTION: LEGORACERS2 0x0048c9f0
 void __fastcall ResetWeaponSlizerTrail(GameObject* p_weapon, void*)
 {
 	WeaponSlizer* slizer = AsSlizer(p_weapon);
@@ -725,7 +725,7 @@ void __fastcall ResetWeaponSlizerTrail(GameObject* p_weapon, void*)
 }
 
 // Returns the spark records to the particle pool.
-// STUB: LEGORACERS2 0x0048ca20
+// FUNCTION: LEGORACERS2 0x0048ca20
 void __fastcall FreeWeaponSlizerParticles(GameObject* p_weapon, void*)
 {
 	WeaponSlizer* slizer = AsSlizer(p_weapon);
@@ -915,7 +915,7 @@ void __fastcall LoadSlizerSounds(GameObject* p_weapon, void*)
 }
 
 // Removes every sound source the slizer registered.
-// STUB: LEGORACERS2 0x0048d3e0
+// FUNCTION: LEGORACERS2 0x0048d3e0
 void __fastcall RemoveWeaponSlizerSounds(GameObject* p_weapon, void*)
 {
 	AudioService* audio = GetAudioService(1);
@@ -923,7 +923,7 @@ void __fastcall RemoveWeaponSlizerSounds(GameObject* p_weapon, void*)
 }
 
 // Forgets the sensor's hit: no hits, zero normal, distance FLT_MAX.
-// STUB: LEGORACERS2 0x0048d830
+// FUNCTION: LEGORACERS2 0x0048d830
 void __fastcall ResetDiskSensorHit(GameObject* p_sensor, void*)
 {
 	DiskSensor* sensor = (DiskSensor*) p_sensor;

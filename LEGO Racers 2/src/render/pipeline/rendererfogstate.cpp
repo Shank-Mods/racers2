@@ -15,14 +15,14 @@ void DisplayRenderer::SetTextureQuality(LegoU32 p_quality)
 // STUB: LEGORACERS2 0x004dc6e0
 void DisplayRenderer::SetFogEnabled(LegoU32 p_enabled)
 {
-	SetCachedRenderState(D3DRS_FOGENABLE, p_enabled == 1 ? 1 : 0);
+	ApplyCachedRenderState(D3DRS_FOGENABLE, p_enabled == 1 ? 1 : 0);
 }
 
 // STUB: LEGORACERS2 0x004dc740
 void DisplayRenderer::SetFogColor(LegoU32 p_color)
 {
 	const LegoU32 rgb = ((p_color & 0xff) << 16) | (p_color & 0xff00) | ((p_color >> 16) & 0xff);
-	SetCachedRenderState(D3DRS_FOGCOLOR, rgb);
+	ApplyCachedRenderState(D3DRS_FOGCOLOR, rgb);
 }
 
 // STUB: LEGORACERS2 0x004dc790
@@ -36,8 +36,8 @@ void DisplayRenderer::SetFogRange(LegoFloat p_start, LegoFloat p_end)
 	FloatBits end;
 	start.m_float = p_start;
 	end.m_float = p_end;
-	SetCachedRenderState(D3DRS_FOGSTART, start.m_bits);
-	SetCachedRenderState(D3DRS_FOGEND, end.m_bits);
+	ApplyCachedRenderState(D3DRS_FOGSTART, start.m_bits);
+	ApplyCachedRenderState(D3DRS_FOGEND, end.m_bits);
 }
 
 // STUB: LEGORACERS2 0x004dc8c0
@@ -46,14 +46,14 @@ void DisplayRenderer::SetAlphaTestReference(LegoU32 p_reference)
 	if (p_reference > 16) {
 		p_reference = 16;
 	}
-	SetCachedRenderState(D3DRS_ALPHAREF, p_reference);
+	ApplyCachedRenderState(D3DRS_ALPHAREF, p_reference);
 }
 
-// STUB: LEGORACERS2 0x004dc900
+// FUNCTION: LEGORACERS2 0x004dc900
 void DisplayRenderer::SetDepthAlwaysWrite()
 {
-	SetCachedRenderState(D3DRS_ZWRITEENABLE, 1);
-	SetCachedRenderState(D3DRS_ZFUNC, D3DCMP_ALWAYS);
+	ApplyCachedRenderState(D3DRS_ZWRITEENABLE, 1);
+	ApplyCachedRenderState(D3DRS_ZFUNC, D3DCMP_ALWAYS);
 }
 
 // FUNCTION: LEGORACERS2 0x004dc960

@@ -173,7 +173,7 @@ LegoU32 __fastcall UpdateBoulderSpitter(GameObject* p_object, void*, LegoU32)
 	return 0;
 }
 
-// STUB: LEGORACERS2 0x0046fa20
+// FUNCTION: LEGORACERS2 0x0046fa20
 void __fastcall RemoveBoulderSpitter(GameObject* p_object, void*)
 {
 	BoulderSpitter* spitter = (BoulderSpitter*) p_object;

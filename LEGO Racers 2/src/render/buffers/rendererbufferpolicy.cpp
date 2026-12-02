@@ -1,4 +1,5 @@
 #include "math/vector3.h"
+#include "memory/memoryblock.h"
 #include "render/buffers/rendererbufferobjects.h"
 #include "render/buffers/renderervertexdata.h"
 
@@ -72,7 +73,7 @@ void RendererVertexBuffer::CopyFromVertexData(RendererVertexDataView* p_source, 
 	if ((LegoU32) p_source->m_attributes == dispatch->m_getAttributes(this, NULL) &&
 		p_source->m_textureCount == dispatch->m_getTextureCount(this, NULL)) {
 		LegoU32 byteCount = p_source->m_stride * p_source->m_vertexCount;
-		memcpy(dispatch->m_getVertex(this, NULL, p_start), p_source->m_data, byteCount);
+		CopyMemoryBlock(dispatch->m_getVertex(this, NULL, p_start), p_source->m_data, byteCount);
 		dispatch->m_unlock(this, NULL, 1);
 		return;
 	}
@@ -124,7 +125,7 @@ void RendererVertexBuffer::CopyVerticesFrom(RendererVertexBuffer* p_source, Lego
 	if (sourceDispatch->m_getAttributes(p_source, NULL) == destinationDispatch->m_getAttributes(this, NULL) &&
 		sourceDispatch->m_getTextureCount(p_source, NULL) == destinationDispatch->m_getTextureCount(this, NULL)) {
 		LegoU32 byteCount = sourceDispatch->m_getStride(p_source, NULL) * sourceDispatch->m_getCount(p_source, NULL);
-		memcpy(
+		CopyMemoryBlock(
 			destinationDispatch->m_getVertex(this, NULL, p_start),
 			sourceDispatch->m_getVertex(p_source, NULL, 0),
 			byteCount
@@ -175,7 +176,7 @@ void RendererVertexBuffer::CopyToVertexData(RendererVertexDataView* p_target)
 	const VertexBufferCopyDispatch* dispatch = GetVertexBufferDispatch(this);
 	if (dispatch->m_lock(this, NULL, 0, dispatch->m_getCount(this, NULL), 0, 0) == 1) {
 		LegoU32 byteCount = dispatch->m_getCount(this, NULL) * dispatch->m_getStride(this, NULL);
-		memcpy(p_target->m_data, dispatch->m_getVertex(this, NULL, 0), byteCount);
+		CopyMemoryBlock(p_target->m_data, dispatch->m_getVertex(this, NULL, 0), byteCount);
 		dispatch->m_unlock(this, NULL, 0);
 	}
 }

@@ -275,7 +275,7 @@ LegoS32 __fastcall StartSkidmark(
 }
 
 // The number of quads written so far, at most the buffer's size.
-// STUB: LEGORACERS2 0x0047a810
+// FUNCTION: LEGORACERS2 0x0047a810
 LegoS32 __fastcall GetSkidQuadCount(EffectSkidmarks* p_marks, void*)
 {
 	LegoS32 count = (LegoS32) p_marks->m_unk0x0c;

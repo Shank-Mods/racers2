@@ -1,5 +1,6 @@
 #include "math/matrix3.h"
 #include "math/vector3.h"
+#include "memory/memoryblock.h"
 #include "render/core/renderer.h"
 #include "render/device/displayconfig.h"
 
@@ -94,7 +95,7 @@ void DisplayRenderer::SetProjection(
 	LegoU32 p_mode
 )
 {
-	memset(&m_projectionTransform, 0, sizeof(m_projectionTransform));
+	FillMemoryBlock(&m_projectionTransform, 0, sizeof(m_projectionTransform));
 	m_nearClip = p_nearPlane;
 	m_clearQuadDepth = p_farPlane;
 
@@ -115,7 +116,7 @@ void DisplayRenderer::SetProjection(
 		m_projectionTransform.m[3][2] = -(depthRange * p_nearPlane);
 	}
 
-	SetCachedRenderState(D3DRS_CULLMODE, 3 - (m_clockwiseCulling != 0));
+	ApplyCachedRenderState(D3DRS_CULLMODE, 3 - (m_clockwiseCulling != 0));
 	m_projectionPixelScale = (LegoFloat) (LegoS32) g_displayConfiguration->m_width * 0.0015625000232830644f * 400.0f *
 							 m_projectionTransform.m[0][0];
 	if (m_clockwiseCulling == 1) {

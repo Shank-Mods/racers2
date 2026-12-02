@@ -3,6 +3,7 @@
 #include "core/strings/charbuffer128.h"
 #include "io/compression/gtccompression.h"
 #include "io/files/winfileutil.h"
+#include "memory/memoryblock.h"
 #include "memory/memoryheap.h"
 
 #include <string.h>
@@ -312,7 +313,7 @@ BOOL __stdcall ReadCompressedData(LPVOID p_buffer, DWORD p_bytes, DWORD p_offset
 			if (bytesToCopy > bytesUntilBlockEnd) {
 				bytesToCopy = bytesUntilBlockEnd;
 			}
-			memcpy(output, g_gtcBlockCache.m_buffer + offsetInBlock, bytesToCopy);
+			CopyMemoryBlock(output, g_gtcBlockCache.m_buffer + offsetInBlock, bytesToCopy);
 			bytesRemaining -= bytesToCopy;
 			output += bytesToCopy;
 			if (bytesRemaining < 1) {

@@ -1,3 +1,4 @@
+#include "memory/memoryblock.h"
 #include "physics/collision/collisionqueries.h"
 
 #include "math/matrix3.h"
@@ -517,7 +518,7 @@ LegoBool32 __fastcall TestGeometryBoxContact(
 
 // Fills the ground shape's scratch mesh with the ground under the sphere;
 // true when it holds any triangles.
-// STUB: LEGORACERS2 0x004fae40
+// FUNCTION: LEGORACERS2 0x004fae40
 LegoBool32 __fastcall FillTerrainSphereTriangles(
 	CollisionSimpleTriangles* p_shape,
 	void*,
@@ -713,7 +714,7 @@ LegoBool32 __fastcall TestCollisionTriangleArray(
 	return intersects;
 }
 
-// STUB: LEGORACERS2 0x004fb550
+// FUNCTION: LEGORACERS2 0x004fb550
 CollisionQueryBounds* __fastcall InitializeCollisionQueryBoundsFromEndpoints(
 	CollisionQueryBounds* p_bounds,
 	void*,
@@ -721,15 +722,15 @@ CollisionQueryBounds* __fastcall InitializeCollisionQueryBoundsFromEndpoints(
 	const Vector3* p_second
 )
 {
-	memset(p_bounds, 0, sizeof(*p_bounds));
+	FillMemoryBlock(p_bounds, 0, sizeof(*p_bounds));
 	p_bounds->m_minX = p_first->m_x < p_second->m_x ? p_first->m_x : p_second->m_x;
 	p_bounds->m_minZ = p_first->m_z < p_second->m_z ? p_first->m_z : p_second->m_z;
-	p_bounds->m_maxX = p_first->m_x <= p_second->m_x ? p_second->m_x : p_first->m_x;
-	p_bounds->m_maxZ = p_first->m_z <= p_second->m_z ? p_second->m_z : p_first->m_z;
+	p_bounds->m_maxX = p_first->m_x > p_second->m_x ? p_first->m_x : p_second->m_x;
+	p_bounds->m_maxZ = p_first->m_z > p_second->m_z ? p_first->m_z : p_second->m_z;
 	return p_bounds;
 }
 
-// STUB: LEGORACERS2 0x004fb610
+// FUNCTION: LEGORACERS2 0x004fb610
 CollisionQueryBounds* __fastcall InitializeCollisionQueryBoundsFromRadius(
 	CollisionQueryBounds* p_bounds,
 	void*,
@@ -737,7 +738,7 @@ CollisionQueryBounds* __fastcall InitializeCollisionQueryBoundsFromRadius(
 	LegoFloat p_radius
 )
 {
-	memset(p_bounds, 0, sizeof(*p_bounds));
+	FillMemoryBlock(p_bounds, 0, sizeof(*p_bounds));
 	p_bounds->m_minX = p_center->m_x - p_radius;
 	// Retail writes the Z minimum to +0x1c again, leaving +0x20 zeroed.
 	p_bounds->m_minX = p_center->m_z - p_radius;

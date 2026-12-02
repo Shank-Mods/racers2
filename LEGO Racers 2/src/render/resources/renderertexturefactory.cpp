@@ -20,7 +20,7 @@ struct RendererTextureRecordReleaseDispatch {
 };
 } // namespace
 
-// STUB: LEGORACERS2 0x004d9f20
+// FUNCTION: LEGORACERS2 0x004d9f20
 LegoBool32 DisplayRenderer::CreateTextureRecord(
 	LegoU32 p_createMode,
 	LegoS32 p_recordIndex,
@@ -32,7 +32,7 @@ LegoBool32 DisplayRenderer::CreateTextureRecord(
 )
 {
 	DisplayRendererTextureFactoryDispatch* dispatch = (DisplayRendererTextureFactoryDispatch*) m_vtable;
-	dispatch->m_setTextureIndexMap(this, NULL, (LegoU32) p_recordIndex, (LegoU32) p_recordIndex);
+	DecompThiscallVoid(&dispatch->m_setTextureIndexMap, this, (LegoU32) p_recordIndex, (LegoU32) p_recordIndex);
 
 	RendererTextureRecord* record = &m_textureRecords[p_recordIndex];
 	if (!SetTextureRecordDimensions(record, p_width, p_height, p_mipLevels, p_flagA, 0, 0)) {
@@ -40,24 +40,27 @@ LegoBool32 DisplayRenderer::CreateTextureRecord(
 	}
 
 	*p_compressedOutput = 0;
-	if (p_createMode == 0) {
+	switch (p_createMode) {
+	case 0:
 		record->m_flags0x9c = (record->m_flags0x9c & 0xffc001ff) | 0x1c0;
-	}
-	else if (p_createMode == 1) {
+		break;
+	case 1: {
 		record->m_flags0x9c = (record->m_flags0x9c & 0xffc001ff) | 0x1c0;
 		const LegoU32 formatIndex = (record->m_flags0x9c >> 6) & 0xffff;
 		RendererTextureFormat* format = m_selectedTextureFormats[formatIndex];
 		if (format->m_format == D3DFMT_A8R8G8B8) {
 			*p_compressedOutput = 1;
 		}
+		break;
 	}
-	else if (p_createMode == 2) {
+	case 2:
 		record->m_flags0x9c = (record->m_flags0x9c & 0xffc000ff) | 0xc0;
+		break;
 	}
 
 	if (!CreatePrimaryTexture(record, FALSE)) {
 		RendererTextureRecordReleaseDispatch* recordDispatch = (RendererTextureRecordReleaseDispatch*) record->m_vtable;
-		recordDispatch->m_release(record, NULL);
+		DecompThiscallVoid(&recordDispatch->m_release, record);
 		record->m_flags0x06 &= 0xfffe;
 		return FALSE;
 	}

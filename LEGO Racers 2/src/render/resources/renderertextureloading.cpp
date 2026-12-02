@@ -1,4 +1,5 @@
 #include "io/files/winfile.h"
+#include "memory/memoryblock.h"
 #include "memory/memoryheap.h"
 #include "render/bitmap/bitmapimage.h"
 #include "render/core/renderer.h"
@@ -7,6 +8,21 @@
 #include <math.h>
 #include <stdlib.h>
 #include <string.h>
+
+namespace
+{
+// Renderer dispatch slot +0x11c: SetTextureIndexMap.
+struct TextureLoadingRendererDispatch {
+	undefined m_unk0x000[0x11c];
+	void(__fastcall* m_setTextureIndexMap)(DisplayRenderer*, void*, LegoU32, LegoU32);
+};
+
+// Texture record dispatch slot +0x0c: ReleaseRendererTextureResource.
+struct TextureLoadingRecordDispatch {
+	undefined m_unk0x00[0x0c];
+	void(__fastcall* m_release)(RendererTextureRecord*, void*);
+};
+} // namespace
 
 LegoU8 __stdcall FindClosestPaletteColor(const LegoU8* p_palette, LegoU32 p_color);
 LegoBool32 __stdcall ParseBitmapInfoValue(const LegoChar* p_text, const LegoChar* p_key, LegoU32* p_value);
@@ -261,7 +277,9 @@ LegoBool32 DisplayRenderer::LoadTextureImage(
 	const LegoChar* p_sourcePath
 )
 {
-	SetTextureIndexMap((LegoU32) p_id, (LegoU32) p_id);
+	DecompThiscallVoid(
+		&((const TextureLoadingRendererDispatch*) m_vtable)->m_setTextureIndexMap, this, (LegoU32) p_id, (LegoU32) p_id
+	);
 	RendererTextureRecord* record = &m_textureRecords[p_id];
 	if (!SetTextureRecordDimensions(
 			record,
@@ -282,11 +300,11 @@ LegoBool32 DisplayRenderer::LoadTextureImage(
 	else {
 		compressed = (*((LegoU16*) ((LegoU8*) p_image + 0x0e)) >> 10) & 1;
 	}
-	if (m_unk0x4d8 == 1 && m_vtable->m_textureQuality(this, NULL) < 2) {
+	if (m_unk0x4d8 == 1 && m_vtable->m_textureQuality(this, NULL) <= 1) {
 		compressed = FALSE;
 	}
 	if (!CreatePrimaryTexture(record, compressed)) {
-		ReleaseRendererTextureResource(record, NULL);
+		DecompThiscallVoid(&((const TextureLoadingRecordDispatch*) record->m_vtable)->m_release, record);
 		record->m_flags0x06 &= 0xfffe;
 		return FALSE;
 	}
@@ -309,7 +327,9 @@ LegoBool32 DisplayRenderer::LoadCubeTextureFace(
 	LegoS32 p_faceIndex
 )
 {
-	SetTextureIndexMap((LegoU32) p_id, (LegoU32) p_id);
+	DecompThiscallVoid(
+		&((const TextureLoadingRendererDispatch*) m_vtable)->m_setTextureIndexMap, this, (LegoU32) p_id, (LegoU32) p_id
+	);
 	RendererTextureRecord* record = &m_textureRecords[p_id];
 	if (p_faceIndex == 0) {
 		if (!SetTextureRecordDimensions(
@@ -331,17 +351,17 @@ LegoBool32 DisplayRenderer::LoadCubeTextureFace(
 		}
 		UpdateTextureRecordFormat(record, NULL, p_image, m_totalPhysicalMemory);
 		LegoBool32 compressed = FALSE;
-		if (m_vtable->m_textureQuality(this, NULL) < 5 && m_unk0x4d8 < 6) {
+		if (DecompThiscall(&((const RendererDispatchView*) m_vtable)->m_textureQuality, this) < 5 && m_unk0x4d8 < 6) {
 			compressed = (*((LegoU16*) ((LegoU8*) p_image + 0x0e)) >> 9) & 1;
 		}
 		else {
 			compressed = (*((LegoU16*) ((LegoU8*) p_image + 0x0e)) >> 10) & 1;
 		}
-		if (m_unk0x4d8 == 1 && m_vtable->m_textureQuality(this, NULL) < 2) {
+		if (m_unk0x4d8 == 1 && DecompThiscall(&((const RendererDispatchView*) m_vtable)->m_textureQuality, this) <= 1) {
 			compressed = FALSE;
 		}
 		if (!CreatePrimaryTexture(record, compressed)) {
-			ReleaseRendererTextureResource(record, NULL);
+			DecompThiscallVoid(&((const TextureLoadingRecordDispatch*) record->m_vtable)->m_release, record);
 			record->m_flags0x06 &= 0xfffe;
 			return FALSE;
 		}
@@ -384,7 +404,7 @@ LegoBool32 DisplayRenderer::BuildMipSidecar(
 	settings.m_alphaChannel = 1;
 	ReadBitmapInfoFile(p_sourcePath, &settings);
 
-	memcpy(&image, p_sourceImage, sizeof(image));
+	CopyMemoryBlock(&image, p_sourceImage, sizeof(image));
 	LegoS32 minimumDimension = image.m_width < image.m_height ? image.m_width : image.m_height;
 	LegoU32 mipLevels = 0;
 	while (minimumDimension > 0) {
@@ -407,12 +427,12 @@ LegoBool32 DisplayRenderer::BuildMipSidecar(
 	}
 	else {
 		image.m_palette = GetMemoryHeap()->AllocateFromEnd(0x400, "MipMap Palette");
-		memcpy(image.m_palette, p_sourceImage->m_palette, 0x400);
+		CopyMemoryBlock(image.m_palette, p_sourceImage->m_palette, 0x400);
 	}
 	const LegoS32 allocationBytes = GetMipByteCount(&image, image.m_bitsPerPixel >> 3);
 	image.m_pixels = (LegoU8*) GetMemoryHeap()->AllocateFromEnd((LegoU32) allocationBytes, "MipMap Bitmap");
-	memset(image.m_pixels, 0, allocationBytes);
-	memcpy(image.m_pixels, p_sourceImage->m_pixels, GetMipByteCount(p_sourceImage, p_sourceImage->m_bitsPerPixel >> 3));
+	FillMemoryBlock(image.m_pixels, 0, allocationBytes);
+	CopyMemoryBlock(image.m_pixels, p_sourceImage->m_pixels, GetMipByteCount(p_sourceImage, p_sourceImage->m_bitsPerPixel >> 3));
 	if ((imageFlags[0] & 0x800) != 0 && image.m_bitsPerPixel == 8) {
 		LegoU8* palette = (LegoU8*) image.m_palette;
 		for (LegoS32 i = 0; i < 256; i++) {

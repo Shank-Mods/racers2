@@ -381,7 +381,7 @@ void __fastcall SelectBloodhoundTarget(WeaponBloodhound* p_weapon, void*, LegoU3
 // Slot +0x24 (physical +0x30 through 0x00483520): before the route phase the
 // force is cleared; afterwards force and torque damp the momentum by the
 // normalised step.
-// STUB: LEGORACERS2 0x004828f0
+// FUNCTION: LEGORACERS2 0x004828f0
 LegoU32 __fastcall ApplyWeaponBloodhoundForces(GameObject* p_object, void*)
 {
 	WeaponBloodhound* weapon = (WeaponBloodhound*) p_object;

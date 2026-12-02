@@ -1,3 +1,4 @@
+#include "memory/memoryblock.h"
 #include "scene/lighting/gamelight.h"
 
 #include "render/core/renderer.h"
@@ -57,7 +58,7 @@ void GamePointLight::UpdateRendererLight()
 // STUB: LEGORACERS2 0x004beef0
 void __cdecl CopyGameLightProperties(D3DLIGHT8* p_light, const GameLightProperties* p_properties)
 {
-	memset(p_light, 0, sizeof(*p_light));
+	FillMemoryBlock(p_light, 0, sizeof(*p_light));
 	p_light->Ambient.r = p_properties->m_ambient.r;
 	p_light->Ambient.g = p_properties->m_ambient.g;
 	p_light->Ambient.b = p_properties->m_ambient.b;

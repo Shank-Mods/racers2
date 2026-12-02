@@ -94,7 +94,6 @@ void __fastcall AddTextureStageSubrecords(
 	}
 }
 
-extern LegoU32 g_rendererStorage[];
 
 // FUNCTION: LEGORACERS2 0x004e5f30
 LegoU32 __fastcall ApplyTextureStagePlanForManager(

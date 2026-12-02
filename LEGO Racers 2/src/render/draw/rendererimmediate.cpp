@@ -34,11 +34,11 @@ void DisplayRenderer::DrawStencilOverlay()
 	vertices[2].m_y = vertices[3].m_y = m_viewportHeight + m_viewportY;
 	m_vtable->m_setDepthState(this, NULL, 0);
 	if (m_unk0xc7ec8 == 0) {
-		SetCachedRenderState(D3DRS_STENCILREF, 1);
-		SetCachedRenderState(D3DRS_STENCILFUNC, D3DCMP_LESSEQUAL);
-		SetCachedRenderState(D3DRS_STENCILPASS, D3DSTENCILOP_KEEP);
+		ApplyCachedRenderState(D3DRS_STENCILREF, 1);
+		ApplyCachedRenderState(D3DRS_STENCILFUNC, D3DCMP_LESSEQUAL);
+		ApplyCachedRenderState(D3DRS_STENCILPASS, D3DSTENCILOP_KEEP);
 	}
-	SetCachedRenderState(D3DRS_DESTBLEND, D3DBLEND_INVSRCALPHA);
+	ApplyCachedRenderState(D3DRS_DESTBLEND, D3DBLEND_INVSRCALPHA);
 	SelectImmediateVertexShader(this, 0x1c4);
 	g_clearBuffersResult = m_device->DrawPrimitiveUP(D3DPT_TRIANGLESTRIP, 2, vertices, sizeof(RendererSpriteVertex));
 	m_vtable->m_setDepthState(this, NULL, 1);
@@ -49,15 +49,15 @@ void DisplayRenderer::DrawUnlitLines(const Vector3* p_vertices, LegoS32 p_count)
 {
 	SelectImmediateVertexShader(this, D3DFVF_XYZ);
 	BindMappedTexture(-1);
-	SetCachedRenderState(D3DRS_ALPHABLENDENABLE, 0);
-	SetCachedRenderState(D3DRS_LIGHTING, 0);
+	ApplyCachedRenderState(D3DRS_ALPHABLENDENABLE, 0);
+	ApplyCachedRenderState(D3DRS_LIGHTING, 0);
 	typedef void(__fastcall * SetReference)(DisplayRenderer*, void*, LegoU32);
 	SetReference setReference = *(SetReference*) ((LegoU8*) m_vtable + 0x9c);
 	setReference(this, NULL, 2);
 	g_clearBuffersResult = m_device->DrawPrimitiveUP(D3DPT_LINELIST, p_count / 2, p_vertices, sizeof(Vector3));
 	setReference = *(SetReference*) ((LegoU8*) m_vtable + 0x9c);
 	setReference(this, NULL, 0);
-	SetCachedRenderState(D3DRS_LIGHTING, 1);
+	ApplyCachedRenderState(D3DRS_LIGHTING, 1);
 }
 
 // STUB: LEGORACERS2 0x004e03d0
@@ -73,8 +73,8 @@ void DisplayRenderer::DrawUnlitTriangles(const void* p_vertices, LegoS32 p_count
 	material->Diffuse.r = material->Diffuse.g = material->Diffuse.b = material->Diffuse.a = 1.0f;
 	material->Emissive.r = material->Emissive.g = material->Emissive.b = material->Emissive.a = 0.0f;
 	m_device->SetMaterial(material);
-	SetCachedRenderState(D3DRS_SPECULARENABLE, 0);
-	SetCachedRenderState(D3DRS_LIGHTING, 0);
+	ApplyCachedRenderState(D3DRS_SPECULARENABLE, 0);
+	ApplyCachedRenderState(D3DRS_LIGHTING, 0);
 	m_vtable->m_action0xc8(this, NULL, 0);
 	g_clearBuffersResult = m_device->DrawPrimitiveUP(D3DPT_TRIANGLELIST, p_count / 3, p_vertices, 0x18);
 }

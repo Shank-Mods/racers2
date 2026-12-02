@@ -5,6 +5,7 @@
 #include "game/objects/gameobjectrenderprep.h"
 #include "math/quaternion.h"
 #include "math/vector3.h"
+#include "memory/memoryblock.h"
 #include "memory/memoryheap.h"
 #include "render/buffers/rendererbufferdispatch.h"
 #include "render/core/renderer.h"
@@ -373,7 +374,7 @@ void __fastcall InitializeWaterCourse(GameObject* p_object, void*)
 			*write++ = (LegoU16) (line + 1);
 			*write++ = (LegoU16) (line + 1);
 		}
-		memcpy(lineIndices->m_writtenEnd, indices, bytes);
+		CopyMemoryBlock(lineIndices->m_writtenEnd, indices, bytes);
 		lineIndices->m_writtenEnd += bytes;
 		GetMemoryHeap()->Free(indices);
 		WaterCourseIndices(lineIndices)->m_unlock(lineIndices, NULL, 1, 1);
@@ -472,7 +473,7 @@ void __fastcall InitializeWaterCourse(GameObject* p_object, void*)
 	WaterCourseRenderer()->m_prepareDrawPlan(g_displayRenderer, NULL, (RendererStagePlanRequest*) water->m_waterPacket);
 }
 
-// STUB: LEGORACERS2 0x00500d20
+// FUNCTION: LEGORACERS2 0x00500d20
 WaterCourseSegment::WaterCourseSegment()
 {
 	m_vertices = NULL;

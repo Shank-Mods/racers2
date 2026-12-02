@@ -72,15 +72,15 @@ void DisplayRenderer::DrawStencilVolumes(LegoS32 p_vertexCount)
 	if (m_foundPreferredDepthFormat == 1) {
 		g_clearBuffersResult =
 			m_device->DrawIndexedPrimitive(D3DPT_TRIANGLELIST, 0, p_vertexCount, 0, p_vertexCount >> 1);
-		SetCachedRenderState(D3DRS_CULLMODE, (m_clockwiseCulling != 0) + D3DCULL_CW);
+		ApplyCachedRenderState(D3DRS_CULLMODE, (m_clockwiseCulling != 0) + D3DCULL_CW);
 		if (m_unk0xc7ec8 == 0) {
-			SetCachedRenderState(D3DRS_STENCILPASS, D3DSTENCILOP_DECR);
+			ApplyCachedRenderState(D3DRS_STENCILPASS, D3DSTENCILOP_DECR);
 		}
 		g_clearBuffersResult =
 			m_device->DrawIndexedPrimitive(D3DPT_TRIANGLELIST, 0, p_vertexCount, 0, p_vertexCount >> 1);
-		SetCachedRenderState(D3DRS_CULLMODE, 3 - (m_clockwiseCulling != 0));
+		ApplyCachedRenderState(D3DRS_CULLMODE, 3 - (m_clockwiseCulling != 0));
 		if (m_unk0xc7ec8 == 0) {
-			SetCachedRenderState(D3DRS_STENCILPASS, D3DSTENCILOP_INCR);
+			ApplyCachedRenderState(D3DRS_STENCILPASS, D3DSTENCILOP_INCR);
 		}
 	}
 }

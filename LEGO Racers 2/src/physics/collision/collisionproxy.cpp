@@ -1,3 +1,4 @@
+#include "memory/memoryblock.h"
 #include "physics/collision/collisionproxy.h"
 
 #include "game/objects/gamemanager.h"
@@ -167,10 +168,10 @@ CollisionProxy** CollisionChildDefinitions::CreateProxies(CollisionProxy* p_pare
 	return children;
 }
 
-// STUB: LEGORACERS2 0x004fb4f0
+// FUNCTION: LEGORACERS2 0x004fb4f0
 SpatialIndexLink* SpatialIndexLink::Initialize(CollisionProxy* p_proxy)
 {
-	memset(this, 0, sizeof(*this));
+	FillMemoryBlock(this, 0, sizeof(*this));
 	m_index = -1;
 	m_proxy = p_proxy;
 	return this;

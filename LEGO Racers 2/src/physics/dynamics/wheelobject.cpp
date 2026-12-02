@@ -202,7 +202,7 @@ void __fastcall DetachWheel(GameObject* p_object, void*)
 }
 
 // The car the wheel is fitted to.
-// STUB: LEGORACERS2 0x004cca50
+// FUNCTION: LEGORACERS2 0x004cca50
 GameObject* __fastcall GetWheelParent(GameObject* p_object, void*)
 {
 	return p_object->m_parent;

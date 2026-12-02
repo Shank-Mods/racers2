@@ -1,3 +1,4 @@
+#include "memory/memoryblock.h"
 #include "scene/terrain/terrainocclusion.h"
 
 #include "core/application/application.h"
@@ -220,7 +221,7 @@ TerrainOcclusion::TerrainOcclusion(const LegoChar* p_path, Terrain* p_terrain, L
 		"Occlusion quad trees"
 	);
 	m_visibilityData = (LegoU8*) GetMemoryHeap()->Allocate(m_visibilityBytes, "Occlusion quad tree visibility data");
-	memset(m_visibilityData, 0, m_visibilityBytes);
+	FillMemoryBlock(m_visibilityData, 0, m_visibilityBytes);
 	TerrainOcclusionMap* map = m_maps;
 	LegoU8* bits = m_visibilityData;
 	for (LegoS32 mapIndex = 0; mapIndex < m_mapCount; mapIndex++) {

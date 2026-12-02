@@ -1,3 +1,4 @@
+#include "memory/memoryblock.h"
 #include "memory/memoryheap.h"
 #include "render/buffers/rendererbufferdispatch.h"
 #include "render/core/renderer.h"
@@ -133,7 +134,7 @@ void __fastcall BuildRendererShellPacket(
 		lower++;
 		upper = (LegoU16) (ring + lower);
 	}
-	memcpy(indices->m_writtenEnd, scratch, bytes);
+	CopyMemoryBlock(indices->m_writtenEnd, scratch, bytes);
 	indices->m_writtenEnd += bytes;
 	GetMemoryHeap()->Free(scratch);
 	vertexDispatch = (const RendererVertexBufferDispatch*) vertices->m_vtable;

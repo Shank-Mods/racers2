@@ -9,6 +9,7 @@
 #include "math/matrix3.h"
 #include "math/quaternion.h"
 #include "math/vector3.h"
+#include "memory/memoryblock.h"
 #include "memory/memoryheap.h"
 #include "physics/collision/collisionproxy.h"
 #include "physics/collision/collisionresource.h"
@@ -350,7 +351,7 @@ GameObject* ConstructLegoTerrain(void* p_storage, GameObjectTemplate* p_template
 	return terrain;
 }
 
-// STUB: LEGORACERS2 0x0044b190
+// FUNCTION: LEGORACERS2 0x0044b190
 GameObject* __fastcall DestroyLegoTerrain(GameObject* p_object, void*, LegoU32 p_flags)
 {
 	TerrainObject* terrain = (TerrainObject*) p_object;
@@ -782,7 +783,7 @@ void TerrainObject::CreateMip4Accels(WinFile* p_file)
 	}
 	const RendererIndexBufferDispatch* indexDispatch = (const RendererIndexBufferDispatch*) indexBuffer->m_vtable;
 	DecompThiscall(&indexDispatch->m_lock, indexBuffer, 0, 0, 1);
-	memcpy(indexBuffer->m_writtenEnd, indices, indexCount * 2);
+	CopyMemoryBlock(indexBuffer->m_writtenEnd, indices, indexCount * 2);
 	indexBuffer->m_writtenEnd += indexCount * 2;
 	DecompThiscallVoid(&indexDispatch->m_unlock, indexBuffer, 1, 1);
 	GetMemoryHeap()->Free(indices);
@@ -882,11 +883,11 @@ void TerrainObject::CreateMip4Accels(WinFile* p_file)
 				else {
 					Vector3 position;
 					Vector3 normal;
-					memcpy(&position, fileCursor, sizeof(position));
+					CopyMemoryBlock(&position, fileCursor, sizeof(position));
 					fileCursor += sizeof(position);
-					memcpy(&normal, fileCursor, sizeof(normal));
+					CopyMemoryBlock(&normal, fileCursor, sizeof(normal));
 					fileCursor += sizeof(normal);
-					memcpy(&coordinate, fileCursor, sizeof(coordinate));
+					CopyMemoryBlock(&coordinate, fileCursor, sizeof(coordinate));
 					fileCursor += sizeof(coordinate);
 					DecompThiscallVoid(&vertexDispatch->m_setCurrentPosition, vertices, &position);
 					DecompThiscallVoid(&vertexDispatch->m_setCurrentNormal, vertices, &normal);
@@ -905,7 +906,7 @@ void TerrainObject::CreateMip4Accels(WinFile* p_file)
 }
 
 // The local position of a height point (PS2 Terrain2::GetVertexPos).
-// STUB: LEGORACERS2 0x004ca630
+// FUNCTION: LEGORACERS2 0x004ca630
 void TerrainObject::GetVertexPosition(LegoS32 p_column, LegoS32 p_row, LegoU16 p_height, Vector3* p_result)
 {
 	p_result->m_x = (LegoFloat) (p_column - (m_columns >> 1));
@@ -917,7 +918,7 @@ void TerrainObject::GetVertexPosition(LegoS32 p_column, LegoS32 p_row, LegoU16 p
 }
 
 // The tile at a tile position (PS2 Terrain2::GetGridInfo).
-// STUB: LEGORACERS2 0x004ca850
+// FUNCTION: LEGORACERS2 0x004ca850
 TerrainTile* Terrain::GetGridTile(LegoS32 p_tileColumn, LegoS32 p_tileRow) const
 {
 	return &m_tiles[m_tileRows * p_tileColumn + p_tileRow];
