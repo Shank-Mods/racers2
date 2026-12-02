@@ -50,6 +50,13 @@ by another agent.
 
 1013 implemented FUNCTION claims: 964 exact, 49 reviewed near matches.
 
+Now (this branch): 1075 implemented, 1026 exact, 49 near. 55 of the new
+exact claims are drafts in these areas that already matched at 100% but were
+still STUB (physics, terrain, lighting, weapons, scene effects except
+fireworks). About 80 more such 100% STUBs remain in other agents' areas
+(game/race, game/world, frontend, ...); promote them with
+`tools/fork/promote.py` once their owners agree.
+
 ## Patterns found (apply them to other drafts)
 
 - **Render-state cache inlined.** Most retail callers test
@@ -81,6 +88,17 @@ by another agent.
 | 0x004a4570 | WinFile::OpenPath | 80.3 | 83.5 | **bug**: retried on the wrong error code |
 | 0x004d9f20 | DisplayRenderer::CreateTextureRecord | 79.0 | 100 | switch, thiscall dispatch; promoted |
 | 0x004dd240 | RendererTimingStatisticsState::GetMetrics | 20.4 | 100 | asm block helper; promoted |
+| (39 drafts) | memset/memcpy -> asm block helpers | | | e.g. GetSelectedAdapterMode 16->86, SetProjectionFromViewport 21->87, CollisionGeometryStorage::Serialize 6->70; CreateMip4Accels 30->22 (frame shift) |
+| 0x004fb4f0 | SpatialIndexLink::Initialize | 17.0 | 100 | asm fill; promoted |
+| 0x004fb550 | InitializeCollisionQueryBoundsFromEndpoints | 58.9 | 100 | asm fill, branch order; promoted |
+| 0x004fb610 | InitializeCollisionQueryBoundsFromRadius | 23.9 | 100 | asm fill; promoted |
+| 0x004dccc0 | DisplayRenderer::SetAlphaBlendMode | 8.9 | 69.4 | per-mode blend pairs, mixed inline/out-of-line cache |
+| 0x004d9cb0 | DisplayRenderer::LoadTextureImage | 77.1 | 91.0 | table dispatch (+0x11c, record +0x0c) |
+| 0x004d9dc0 | DisplayRenderer::LoadCubeTextureFace | 61.3 | 85.4 | same |
+
+Checked and found equivalent (no change needed): ReadModelResourceGeometry's
+version test (`> 'LDL1'` vs `>= 'MDL1'`), ContactCacheController's
+`> 127` vs `>= 128`, CollisionBox::GetMinimum/GetMaximum axis order.
 
 ## Behaviour bugs found
 
