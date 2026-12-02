@@ -97,10 +97,9 @@ static LegoBool32 __cdecl VisitTerrainSegmentCell(LegoS32 p_column, LegoS32 p_ro
 	return TRUE;
 }
 
+// Also used by occlusion generation (terrainocclusion.cpp).
 // STUB: LEGORACERS2 0x004d6160
-static LegoBool32 __fastcall IntersectTerrainSurfaceSegment(
-	Terrain* p_terrain,
-	void*,
+LegoBool32 Terrain::IntersectSurfaceSegment(
 	const Vector3* p_start,
 	const Vector3* p_end,
 	LegoFloat* p_fraction,
@@ -117,22 +116,22 @@ static LegoBool32 __fastcall IntersectTerrainSurfaceSegment(
 	g_terrainSegmentFraction = p_fraction;
 	g_terrainSegmentNormal = p_normal;
 	g_terrainSegmentPoint = p_point;
-	g_activeTerrainObject = p_terrain;
+	g_activeTerrainObject = this;
 	LegoFloat lengthSquared = g_terrainSegmentDelta.m_y * g_terrainSegmentDelta.m_y +
 							  g_terrainSegmentDelta.m_z * g_terrainSegmentDelta.m_z +
 							  g_terrainSegmentDelta.m_x * g_terrainSegmentDelta.m_x;
 	if (lengthSquared < 0.00001f) {
 		return FALSE;
 	}
-	LegoFloat inverseX = 1.0f / p_terrain->m_scale.m_x;
-	LegoFloat inverseZ = 1.0f / p_terrain->m_scale.m_z;
+	LegoFloat inverseX = 1.0f / m_scale.m_x;
+	LegoFloat inverseZ = 1.0f / m_scale.m_z;
 	TraverseTerrainGridRay(
-		p_start->m_x * inverseX + p_terrain->m_columnOrigin,
-		p_start->m_z * inverseZ + p_terrain->m_rowOrigin,
+		p_start->m_x * inverseX + m_columnOrigin,
+		p_start->m_z * inverseZ + m_rowOrigin,
 		g_terrainSegmentDelta.m_x * inverseX,
 		g_terrainSegmentDelta.m_z * inverseZ,
-		p_terrain->m_columns,
-		p_terrain->m_rows,
+		m_columns,
+		m_rows,
 		VisitTerrainSegmentCell
 	);
 	return g_terrainSegmentHit;
@@ -235,7 +234,7 @@ LegoBool32 __fastcall IntersectTerrainCollisionSegment(
 	end.m_z = p_result->m_penetration * p_delta->m_z + p_start->m_z;
 	Vector3 point;
 	Vector3 normal;
-	if (!IntersectTerrainSurfaceSegment(terrain, NULL, p_start, &end, &fraction, &point, &normal)) {
+	if (!terrain->IntersectSurfaceSegment(p_start, &end, &fraction, &point, &normal)) {
 		return FALSE;
 	}
 	p_result->m_point = point;

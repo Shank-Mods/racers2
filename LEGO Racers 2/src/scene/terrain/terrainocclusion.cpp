@@ -3,11 +3,14 @@
 
 #include "core/application/application.h"
 #include "core/application/applicationdispatch.h"
+#include "core/application/commandline.h"
 #include "game/objects/gameobjectrenderprep.h"
 #include "io/files/winfile.h"
 #include "math/scalarutil.h"
 #include "memory/memoryheap.h"
 #include "physics/dynamics/physicallifecycle.h"
+#include "platform/timing/systemclock.h"
+#include "render/buffers/sourcevertexbuffer.h"
 #include "render/core/renderer.h"
 #include "render/core/rendererconstructiondispatch.h"
 #include "render/draw/rendererdrawpacketview.h"
@@ -19,8 +22,6 @@
 #include <stdlib.h>
 #include <string.h>
 
-__declspec(noreturn) void ReportUnfinishedFunction(LegoU32 p_address);
-
 // The terrain's occlusion determiner (PS2 OcclusionDeterminer). The ground
 // is divided into square cells of m_tilesPerCell x m_tilesPerCell tiles (at
 // most 32 x 32 cells); a quad tree of boxes covers them, and for every cell
@@ -28,18 +29,108 @@ __declspec(noreturn) void ReportUnfinishedFunction(LegoU32 p_address);
 // per box and level). The renderer and the game objects read the map of the
 // camera's cell each frame.
 //
-// "Occlusion Data" (version 3), written by the editor:
+// "Occlusion Data" (version 3), written by the generator:
 //   u32 version (3), u32 width, u32 depth (cells, must match the terrain),
 //   the visibility maps (m_visibilityBytes: m_mapCount maps of every level's
 //   ((width >> level) * (depth >> level) + 3) / 4 bytes),
 //   then for each level the (width >> level) * (depth >> level) boxes
 //   (TerrainOcclusionNode, 0x20 bytes each).
 //
-// Recovered: construction, destruction, the box bounds, the cell corners,
-// loading and saving. CreateStaticInformation (0x004d4a50), which computes
-// the visibility maps, is the editor's path and is still a guard.
+// The generator (CreateStaticInformation, 0x004d4a50, and its helpers) is
+// never run by the shipped game: both of cTerrain2's constructor calls pass
+// p_generate = 0. The fork's "/generateocclusion" option turns it on; see
+// docs/wip/dev-tools-occlusion.md.
 
 static const LegoU32 g_terrainOcclusionVersion = 3;
+
+// A hole tile (a tile whose ground is not drawn, flags at +0x11e not 0x0e or
+// 0x0f) crossed by one of the generator's rays, in tile units.
+struct TerrainOcclusionRayHole {
+	LegoS32 m_column;     // 0x00
+	LegoS32 m_row;        // 0x04
+	LegoBool32 m_isFirst; // 0x08, no earlier hole next to it
+	LegoU32 m_unk0x0c;    // 0x0c
+};
+
+DECOMP_SIZE_ASSERT(TerrainOcclusionRayHole, 0x10);
+
+extern Terrain* g_activeTerrainObject;
+
+// GLOBAL: LEGORACERS2 0x0067b868
+static TerrainOcclusionRayHole g_occlusionRayHoles[32];
+
+// GLOBAL: LEGORACERS2 0x0067ba6c
+static LegoS32 g_occlusionRayHoleCount;
+
+// The application's status line (dispatch slot +0x10, printf-like; retail's
+// is a no-op).
+typedef void(__cdecl* OcclusionStatusMessage)(Application*, const LegoChar*, ...);
+
+LegoU32 __cdecl TraverseTerrainGridRay(
+	LegoFloat p_startX,
+	LegoFloat p_startY,
+	LegoFloat p_deltaX,
+	LegoFloat p_deltaY,
+	LegoS32 p_width,
+	LegoS32 p_height,
+	LegoBool32(__cdecl* p_testCell)(LegoS32, LegoS32)
+);
+
+// PS2 Terrain2 (no symbol): writes the positions of one tile's height
+// samples at detail level p_level into p_buffer, row by row, and returns the
+// sample counts. Level -1 writes only the four corners of the finest level.
+// Only occlusion generation calls it.
+// STUB: LEGORACERS2 0x004ca880
+void Terrain::AddTileVertexPositions(
+	SourceVertexBuffer* p_buffer,
+	LegoS32 p_level,
+	LegoS32 p_tileColumn,
+	LegoS32 p_tileRow,
+	LegoS32* p_columns,
+	LegoS32* p_rows
+) const
+{
+	TerrainTile* tile = GetGridTile(p_tileColumn, p_tileRow);
+	LegoS32 level = p_level < 0 ? 0 : p_level;
+	const TerrainVertexGrid* grid = &tile->m_vertexGrids[level];
+	LegoS32 originColumn = tile->m_column - (m_columns >> 1);
+	LegoS32 originRow = tile->m_row - (m_rows >> 1);
+	const TerrainVertex* vertex = grid->m_vertices;
+	*p_columns = grid->m_columns;
+	*p_rows = grid->m_rows;
+	p_buffer->Rewind();
+
+	Vector3 position;
+	if (p_level == -1) {
+		position.m_x = (LegoFloat) originColumn * m_scale.m_x;
+		position.m_y = (LegoFloat) grid->m_vertices[0].m_height * m_scale.m_y;
+		position.m_z = (LegoFloat) originRow * m_scale.m_z;
+		p_buffer->AddPosition(&position);
+		position.m_x = (LegoFloat) (originColumn + *p_columns - 1) * m_scale.m_x;
+		position.m_y = (LegoFloat) grid->m_vertices[*p_columns - 1].m_height * m_scale.m_y;
+		position.m_z = (LegoFloat) originRow * m_scale.m_z;
+		p_buffer->AddPosition(&position);
+		position.m_x = (LegoFloat) originColumn * m_scale.m_x;
+		position.m_y = (LegoFloat) grid->m_vertices[(*p_rows - 1) * *p_columns].m_height * m_scale.m_y;
+		position.m_z = (LegoFloat) (*p_rows + originRow - 1) * m_scale.m_z;
+		p_buffer->AddPosition(&position);
+		position.m_x = (LegoFloat) (*p_columns + originColumn - 1) * m_scale.m_x;
+		position.m_y = (LegoFloat) grid->m_vertices[*p_rows * *p_columns - 1].m_height * m_scale.m_y;
+		position.m_z = (LegoFloat) (*p_rows + originRow - 1) * m_scale.m_z;
+		p_buffer->AddPosition(&position);
+		return;
+	}
+
+	for (LegoS32 row = 0; row < *p_rows; row++) {
+		for (LegoS32 column = 0; column < *p_columns; column++) {
+			position.m_x = (LegoFloat) ((column << level) + originColumn) * m_scale.m_x;
+			position.m_y = (LegoFloat) vertex->m_height * m_scale.m_y;
+			vertex++;
+			position.m_z = (LegoFloat) ((row << level) + originRow) * m_scale.m_z;
+			p_buffer->AddPosition(&position);
+		}
+	}
+}
 
 // The terrain object's lifecycle (TerrainObject +0x54).
 inline PhysicalLifecycleState* GetOcclusionTerrainLifecycle(Terrain* p_terrain)
@@ -59,16 +150,25 @@ inline LegoU8 GetOcclusionTileFlags(const TerrainTile* p_tile)
 	return *((const LegoU8*) p_tile + 0x11e);
 }
 
-// PS2 OcclusionDeterminer::OcclusionDeterminer. p_generate is non-zero only
-// for the editor, which computes the visibility maps and writes the file.
+// Fork option, not in retail: "/generateocclusion" on the command line makes
+// every terrain compute its visibility maps and write "Occlusion Data" again,
+// as p_generate would.
+static LegoBool32 IsOcclusionGenerationRequested()
+{
+	return FUN_004b4a60((LegoChar*) "/generateocclusion");
+}
+
+// PS2 OcclusionDeterminer::OcclusionDeterminer. With p_generate the
+// visibility maps are computed and written to p_path instead of loaded;
+// retail's two callers (in cTerrain2's setup) always pass 0.
 // STUB: LEGORACERS2 0x004d2cb0
 TerrainOcclusion::TerrainOcclusion(const LegoChar* p_path, Terrain* p_terrain, LegoS32 p_maxCells, LegoS32 p_generate)
 {
 	m_planeCount = 6;
 	m_planes = m_cullingPlanes + (0x150 - 0x108);
 	m_packet = NULL;
-	m_unk0x1ac = 0;
-	m_unk0x1b0 = 0;
+	m_tileVertices = NULL;
+	m_quadVertices = NULL;
 	Application* application = GetApplication();
 	if (application->m_vtable->m_developmentMode(application, NULL) == 0) {
 		g_unk0x0067bafc = this;
@@ -76,7 +176,7 @@ TerrainOcclusion::TerrainOcclusion(const LegoChar* p_path, Terrain* p_terrain, L
 	m_raise = 10.0f;
 	m_terrain = p_terrain;
 	m_unk0x0c = 0;
-	m_unk0xc8 = 5.0f;
+	m_viewerRaise = 5.0f;
 	PhysicalLifecycleState* lifecycle = GetOcclusionTerrainLifecycle(p_terrain);
 	m_position = *DecompThiscall(&lifecycle->GetTransformDispatch()->m_position, lifecycle);
 	lifecycle = GetOcclusionTerrainLifecycle(p_terrain);
@@ -249,6 +349,9 @@ TerrainOcclusion::TerrainOcclusion(const LegoChar* p_path, Terrain* p_terrain, L
 		nodeDepth >>= 1;
 	}
 
+	if (IsOcclusionGenerationRequested()) {
+		p_generate = 1; // fork only
+	}
 	if (p_generate == 0) {
 		m_loaded = Load(p_path);
 		if (m_loaded == 0) {
@@ -406,13 +509,375 @@ void TerrainOcclusion::ComputeNodeBounds(Terrain* p_terrain)
 	}
 }
 
-// PS2 OcclusionDeterminer::CreateStaticInformation (retail 0x004d4a50,
-// ~1.2 KB plus its own helpers): the editor's computation of the visibility
-// maps ("Generating occlusion information, please wait ..."). The shipped
-// game loads them from "Occlusion Data" instead, so this stays a guard.
-void TerrainOcclusion::CreateStaticInformation(Terrain*)
+// PS2 OcclusionDeterminer::CreateStaticInformation: computes every cell's
+// visibility from every other cell (level 0), then each coarser level from
+// its four finer cells, including the last map (no cell), whose level 0 stays
+// all visible. Reports its progress on the application's status line.
+// STUB: LEGORACERS2 0x004d4a50
+void TerrainOcclusion::CreateStaticInformation(Terrain* p_terrain)
 {
-	ReportUnfinishedFunction(0x004d4a50);
+	Application* application = GetApplication();
+	((OcclusionStatusMessage) application->m_vtable->m_action0x10)(
+		application,
+		"Generating occlusion information, please wait ..."
+	);
+	SystemClock* clock = GetSystemClock();
+	LegoFloat startTime = (LegoFloat) (LegoS32) clock->m_vtable->m_readMilliseconds();
+
+	SourceVertexBuffer* buffer = (SourceVertexBuffer*) AllocateHeapMemory(sizeof(SourceVertexBuffer));
+	m_quadVertices = buffer != NULL ? buffer->Create(1, 0x1000, 0, 4) : NULL;
+	buffer = (SourceVertexBuffer*) AllocateHeapMemory(sizeof(SourceVertexBuffer));
+	m_tileVertices = buffer != NULL ? buffer->Create(1, 0x121, 0, 4) : NULL;
+
+	LegoS32 cellCount = m_width * m_depth;
+	LegoS32 cellsDone = 0;
+	for (LegoS32 viewRow = 0; viewRow < m_depth; viewRow++) {
+		for (LegoS32 viewColumn = 0; viewColumn < m_width; viewColumn++) {
+			for (LegoS32 row = 0; row < m_depth; row++) {
+				for (LegoS32 column = 0; column < m_width; column++) {
+					DetermineCellVisibility(p_terrain, column, row, viewColumn, viewRow);
+				}
+			}
+
+			clock = GetSystemClock();
+			LegoFloat fraction = (LegoFloat) cellsDone / cellCount;
+			LegoFloat minutes = ((LegoFloat) (LegoS32) clock->m_vtable->m_readMilliseconds() - startTime) *
+								(1.0f / 60000.0f);
+			if (minutes > 5.0f && fraction > 0.0f) {
+				LegoFloat totalMinutes = 1.0f / fraction * minutes;
+				application = GetApplication();
+				((OcclusionStatusMessage) application->m_vtable->m_action0x10)(
+					application,
+					"Generating occlusion information, %0.1f%% complete, %0.0f minutes left",
+					(double) (fraction * 100.0f),
+					(double) (totalMinutes - totalMinutes * fraction)
+				);
+			}
+			else {
+				application = GetApplication();
+				((OcclusionStatusMessage) application->m_vtable->m_action0x10)(
+					application,
+					"Generating occlusion information, %0.1f%% complete",
+					(double) (fraction * 100.0f)
+				);
+			}
+			cellsDone++;
+		}
+	}
+
+	for (LegoS32 mapIndex = 0; mapIndex < m_mapCount; mapIndex++) {
+		for (LegoS32 level = 1; level < m_levelCount; level++) {
+			TerrainOcclusionMap* map = &m_maps[mapIndex * m_levelCount + level];
+			const TerrainOcclusionMap* finer = map - 1;
+			for (LegoS32 row = 0; row < m_depth >> level; row++) {
+				for (LegoS32 column = 0; column < m_width >> level; column++) {
+					LegoU32 state = finer->GetState(column * 2, row * 2);
+					LegoBool32 uniform = TRUE;
+					for (LegoS32 childRow = 0; childRow < 2; childRow++) {
+						for (LegoS32 childColumn = 0; childColumn < 2; childColumn++) {
+							if (finer->GetState(column * 2 + childColumn, row * 2 + childRow) != state) {
+								uniform = FALSE;
+							}
+						}
+					}
+					if (uniform != TRUE) {
+						state = e_occlusionMixed;
+					}
+					map->SetState(column, row, (LegoU8) state);
+				}
+			}
+		}
+	}
+
+	buffer = m_tileVertices;
+	if (buffer != NULL) {
+		buffer->Destroy();
+	}
+	buffer = m_quadVertices;
+	if (buffer != NULL) {
+		buffer->Destroy();
+	}
+}
+
+// Ray callback of DetermineCellVisibility (TraverseTerrainGridRay, tile
+// units): remembers each hole tile the ray crosses, at most 32. Always goes on.
+// Retail 0x004d4ec0 (inside the inventory entry at 0x004d4a50).
+static LegoBool32 __cdecl CollectOcclusionRayHole(LegoS32 p_column, LegoS32 p_row)
+{
+	TerrainTile* tile = g_activeTerrainObject->GetGridTile(p_column, p_row);
+	if ((GetOcclusionTileFlags(tile) & 0xfe) != 0xe && g_occlusionRayHoleCount < 32) {
+		for (LegoS32 index = 0; index < g_occlusionRayHoleCount; index++) {
+			if (g_occlusionRayHoles[index].m_column == p_column && g_occlusionRayHoles[index].m_row == p_row) {
+				return TRUE;
+			}
+		}
+		TerrainOcclusionRayHole* hole = &g_occlusionRayHoles[g_occlusionRayHoleCount++];
+		hole->m_column = p_column;
+		hole->m_row = p_row;
+		hole->m_isFirst = FALSE;
+	}
+	return TRUE;
+}
+
+// The state of cell (p_column, p_row) seen from cell (p_viewColumn,
+// p_viewRow), stored in the viewing cell's level-0 map. A cell sees itself.
+// When the ground hides it, holes in the ground between the two cells (the
+// 4 x 4 rays from the viewing cell's corners to the target's corners, on the
+// tile grid) may let it through: a hole whose cell the viewer can see (one of
+// the top-corner rays is clear) gives the target the state it has when seen
+// from that hole's cell, if that is better.
+// STUB: LEGORACERS2 0x004d4f40
+void TerrainOcclusion::DetermineCellVisibility(
+	Terrain* p_terrain,
+	LegoS32 p_column,
+	LegoS32 p_row,
+	LegoS32 p_viewColumn,
+	LegoS32 p_viewRow
+)
+{
+	TerrainOcclusionMap* map = &m_maps[(m_width * p_viewRow + p_viewColumn) * m_levelCount];
+	LegoS32 state;
+	if (p_viewColumn == p_column && p_viewRow == p_row) {
+		state = e_occlusionVisible;
+	}
+	else {
+		g_activeTerrainObject = p_terrain;
+		state = TestCellVisibility(p_terrain, p_column, p_row, p_viewColumn, p_viewRow);
+		if (state != e_occlusionVisible) {
+			g_occlusionRayHoleCount = 0;
+			for (LegoS32 startCorner = 0; startCorner < 4; startCorner++) {
+				for (LegoS32 endCorner = 0; endCorner < 4; endCorner++) {
+					LegoFloat startX = (LegoFloat) ((p_viewColumn + (startCorner & 1)) << m_tileShift);
+					LegoFloat startY = (LegoFloat) ((p_viewRow + (endCorner & 1)) << m_tileShift);
+					LegoFloat endX = (LegoFloat) ((p_column + (startCorner >> 1)) << m_tileShift);
+					LegoFloat endY = (LegoFloat) ((p_row + (endCorner >> 1)) << m_tileShift);
+					TraverseTerrainGridRay(
+						startX,
+						startY,
+						endX - startX,
+						endY - startY,
+						p_terrain->m_tileColumns,
+						p_terrain->m_tileRows,
+						CollectOcclusionRayHole
+					);
+				}
+			}
+
+			// Holes with no earlier hole next to them.
+			LegoS32 firstCount = 0;
+			for (LegoS32 hole = 0; hole < g_occlusionRayHoleCount; hole++) {
+				LegoS32 earlier;
+				for (earlier = 0; earlier < hole; earlier++) {
+					if (abs(g_occlusionRayHoles[earlier].m_column - g_occlusionRayHoles[hole].m_column) < 2 &&
+						abs(g_occlusionRayHoles[earlier].m_row - g_occlusionRayHoles[hole].m_row) < 2) {
+						break;
+					}
+				}
+				if (earlier == hole) {
+					g_occlusionRayHoles[hole].m_isFirst = TRUE;
+					firstCount++;
+				}
+			}
+
+			if (firstCount > 0) {
+				TerrainOcclusionNode* viewer = &m_levelNodes[0][(p_viewRow << m_gridShift) + p_viewColumn];
+				for (LegoS32 index = 0; index < g_occlusionRayHoleCount; index++) {
+					LegoS32 holeColumn = g_occlusionRayHoles[index].m_column >> m_tileShift;
+					LegoS32 holeRow = g_occlusionRayHoles[index].m_row >> m_tileShift;
+					TerrainOcclusionNode* holeNode = &m_levelNodes[0][(holeRow << m_gridShift) + holeColumn];
+					Vector3 viewerCorners[8];
+					Vector3 holeCorners[8];
+					viewer->GetCorners(viewerCorners, m_viewerRaise);
+					holeNode->GetCorners(holeCorners, 0.0f);
+					LegoS32 from;
+					for (from = 4; from < 8; from++) {
+						LegoS32 to;
+						for (to = 4; to < 8; to++) {
+							LegoFloat fraction = 1.0f;
+							Vector3 point;
+							Vector3 normal;
+							if (!p_terrain->IntersectSurfaceSegment(
+									&viewerCorners[from],
+									&holeCorners[to],
+									&fraction,
+									&point,
+									&normal
+								)) {
+								break;
+							}
+						}
+						if (to < 8) {
+							break;
+						}
+					}
+					if (from != 8) {
+						LegoS32 throughHole = TestCellVisibility(p_terrain, p_column, p_row, holeColumn, holeRow);
+						if (throughHole == e_occlusionVisible) {
+							state = e_occlusionVisible;
+							break;
+						}
+						if (throughHole == e_occlusionGroundHidden) {
+							state = throughHole;
+						}
+					}
+				}
+			}
+		}
+	}
+	map->SetState(p_column, p_row, (LegoU8) state);
+}
+
+// The state of cell (p_column, p_row) seen from cell (p_viewColumn,
+// p_viewRow): hidden when the ground blocks every ray from the viewing box's
+// top corners (raised by m_viewerRaise) to the target box's top corners
+// raised by m_raise; ground hidden when it blocks every ray to the target
+// box's own top corners, or when every viewing corner lies below every quad
+// of the target's ground; visible otherwise.
+// STUB: LEGORACERS2 0x004d5310
+LegoS32 TerrainOcclusion::TestCellVisibility(
+	Terrain* p_terrain,
+	LegoS32 p_column,
+	LegoS32 p_row,
+	LegoS32 p_viewColumn,
+	LegoS32 p_viewRow
+)
+{
+	TerrainOcclusionNode* viewer = &m_levelNodes[0][(p_viewRow << m_gridShift) + p_viewColumn];
+	TerrainOcclusionNode* target = &m_levelNodes[0][(p_row << m_gridShift) + p_column];
+	Vector3 viewerCorners[8];
+	Vector3 targetCorners[8];
+	viewer->GetCorners(viewerCorners, m_viewerRaise);
+	target->GetCorners(targetCorners, m_raise);
+	LegoFloat fraction;
+	Vector3 point;
+	Vector3 normal;
+	LegoS32 from;
+	for (from = 4; from < 8; from++) {
+		LegoS32 to;
+		for (to = 4; to < 8; to++) {
+			fraction = 1.0f;
+			if (!p_terrain->IntersectSurfaceSegment(&viewerCorners[from], &targetCorners[to], &fraction, &point, &normal)) {
+				break;
+			}
+		}
+		if (to < 8) {
+			break;
+		}
+	}
+	if (from == 8) {
+		return e_occlusionHidden;
+	}
+
+	target->GetCorners(targetCorners, 0.001f);
+	for (from = 4; from < 8; from++) {
+		for (LegoS32 to = 4; to < 8; to++) {
+			fraction = 1.0f;
+			if (!p_terrain->IntersectSurfaceSegment(&viewerCorners[from], &targetCorners[to], &fraction, &point, &normal)) {
+				goto groundRayClear;
+			}
+		}
+	}
+	return e_occlusionGroundHidden;
+
+groundRayClear:
+	LegoS32 quadCount;
+	BuildCellQuads(p_terrain, p_column, p_row, &quadCount);
+	for (LegoS32 quad = 0; quad < quadCount; quad++) {
+		for (LegoS32 corner = 0; corner < 8; corner++) {
+			if (!IsPointBehindQuad(quad, &viewerCorners[corner])) {
+				return e_occlusionVisible;
+			}
+		}
+	}
+	return e_occlusionGroundHidden;
+}
+
+// Fills m_quadVertices with the ground quads of cell (p_column, p_row), four
+// corners each (left-top, right-top, left-bottom, right-bottom), from the
+// full-detail height samples of each of its tiles.
+// STUB: LEGORACERS2 0x004d54f0
+void TerrainOcclusion::BuildCellQuads(Terrain* p_terrain, LegoS32 p_column, LegoS32 p_row, LegoS32* p_quadCount)
+{
+	*p_quadCount = 0;
+	m_quadVertices->Rewind();
+	p_column <<= m_tileShift;
+	p_row <<= m_tileShift;
+	for (LegoS32 tileRow = 0; tileRow < m_tilesPerCell; tileRow++) {
+		for (LegoS32 tileColumn = 0; tileColumn < m_tilesPerCell; tileColumn++) {
+			LegoS32 columns;
+			LegoS32 rows;
+			p_terrain->AddTileVertexPositions(
+				m_tileVertices,
+				0,
+				p_column + tileColumn,
+				p_row + tileRow,
+				&columns,
+				&rows
+			);
+			for (LegoS32 row = 0; row < rows - 1; row++) {
+				for (LegoS32 column = 0; column < columns - 1; column++) {
+					m_quadVertices->AddPosition(m_tileVertices->GetPosition(row * columns + column));
+					m_quadVertices->AddPosition(m_tileVertices->GetPosition(row * columns + column + 1));
+					m_quadVertices->AddPosition(m_tileVertices->GetPosition((row + 1) * columns + column));
+					m_quadVertices->AddPosition(m_tileVertices->GetPosition((row + 1) * columns + column + 1));
+					(*p_quadCount)++;
+				}
+			}
+		}
+	}
+}
+
+// Whether p_point lies on the inner (lower) side of the plane through
+// p_corner and its two neighbours on a ground quad.
+inline LegoBool32 IsPointBelowOcclusionTriangle(
+	const Vector3* p_corner,
+	const Vector3* p_next,
+	const Vector3* p_previous,
+	const Vector3* p_point
+)
+{
+	Vector3 origin = *p_corner;
+	Vector3 first = *p_next;
+	Vector3 second = *p_previous;
+	Vector3 offset = *p_point;
+	first.m_x -= origin.m_x;
+	first.m_y -= origin.m_y;
+	first.m_z -= origin.m_z;
+	second.m_x -= origin.m_x;
+	second.m_y -= origin.m_y;
+	second.m_z -= origin.m_z;
+	offset.m_x -= origin.m_x;
+	offset.m_y -= origin.m_y;
+	offset.m_z -= origin.m_z;
+	Vector3 normal;
+	normal.m_z = first.m_y * second.m_x - second.m_y * first.m_x;
+	normal.m_x = first.m_z * second.m_y - first.m_y * second.m_z;
+	normal.m_y = second.m_z * first.m_x - first.m_z * second.m_x;
+	return normal.m_z * offset.m_z + normal.m_y * offset.m_y + normal.m_x * offset.m_x < 0.0f;
+}
+
+// Whether p_point lies below all four corner triangles of ground quad
+// p_quad in m_quadVertices, so it sees only the quad's underside.
+// STUB: LEGORACERS2 0x004d5720
+LegoBool32 TerrainOcclusion::IsPointBehindQuad(LegoS32 p_quad, const Vector3* p_point)
+{
+	const Vector3* leftTop = m_quadVertices->GetPosition(p_quad * 4);
+	const Vector3* rightTop = m_quadVertices->GetPosition(p_quad * 4 + 1);
+	const Vector3* leftBottom = m_quadVertices->GetPosition(p_quad * 4 + 2);
+	const Vector3* rightBottom = m_quadVertices->GetPosition(p_quad * 4 + 3);
+	if (!IsPointBelowOcclusionTriangle(leftTop, rightTop, leftBottom, p_point)) {
+		return FALSE;
+	}
+	if (!IsPointBelowOcclusionTriangle(rightTop, rightBottom, leftTop, p_point)) {
+		return FALSE;
+	}
+	if (!IsPointBelowOcclusionTriangle(rightBottom, leftBottom, rightTop, p_point)) {
+		return FALSE;
+	}
+	if (!IsPointBelowOcclusionTriangle(leftBottom, leftTop, rightBottom, p_point)) {
+		return FALSE;
+	}
+	return TRUE;
 }
 
 // The corners of the level-0 box over a tile, turned and moved into the

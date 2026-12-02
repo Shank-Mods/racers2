@@ -8,6 +8,7 @@
 #include <stddef.h>
 
 struct CollisionSimpleTriangles;
+struct SourceVertexBuffer;
 class TerrainVisibilityContext;
 
 struct TerrainTile {
@@ -66,6 +67,23 @@ public:
 		Vector3* p_surfacePosition,
 		Vector3* p_worldNormal
 	) const;
+	// The positions of one tile's height samples at a detail level (all four
+	// corners only for level -1). Defined in terrainocclusion.cpp.
+	void AddTileVertexPositions(
+		SourceVertexBuffer* p_buffer,
+		LegoS32 p_level,
+		LegoS32 p_tileColumn,
+		LegoS32 p_tileRow,
+		LegoS32* p_columns,
+		LegoS32* p_rows
+	) const; // 0x004ca880
+	LegoBool32 IntersectSurfaceSegment(
+		const Vector3* p_start,
+		const Vector3* p_end,
+		LegoFloat* p_fraction,
+		Vector3* p_point,
+		Vector3* p_normal
+	); // 0x004d6160
 
 	LegoU8 m_unk0x00[0x134];
 	LegoS32 m_textureLayerCount; // 0x134
