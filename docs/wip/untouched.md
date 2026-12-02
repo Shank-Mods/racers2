@@ -44,8 +44,9 @@ Order: what a normal race (or battle) reaches first, then size.
 | Step | Target | State |
 | --- | --- | --- |
 | 1 | Fireworks: trail spark `0x00474db0`, update `0x00474e70` and render `0x00475900` in `scene/effects/fireworks.cpp`, wired into `g_fireWorkDispatch` | **done** (compiles; unrun). `0x00474280` (48 bytes) is a shared helper whose callers already work; left. |
-| 2 | Battle mode `0x00406710`, `0x00406880`, then `FinishSecondaryBattle` `0x00406960` | in progress |
+| 2 | Battle mode: the whole update state machine `0x004060b0` (it was a STUB whose body was a guard), `UpdateBattleInfo` `0x00406710`, `EndBattle` `0x00406880`, `RestartBattle` `0x00406930` and `QuitBattle` `0x00406960`, all in `game/modes/battlemanager.cpp` | **done** (compiles; unrun) |
 | 3 | Credits roll `0x0040c460` | next |
+| 4 | Other menu guards that scope.py does not see (`FailDeferredSecondaryPath` in `frontend/secondary/secondarydeferred.cpp`: restart race, start session race, network restart/next/continue/exit) | next |
 
 ## Full listing
 

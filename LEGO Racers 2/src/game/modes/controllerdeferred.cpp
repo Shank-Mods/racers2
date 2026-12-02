@@ -65,16 +65,8 @@ __declspec(noreturn) void ReportUnfinishedFunction(LegoU32 p_originalAddress)
 {
 	UnfinishedControllerFunction(p_originalAddress);
 }
-void __fastcall RunDeferredBattleState(GameObject*, void*, LegoU32)
-{
-	UnfinishedControllerFunction(0x004060b0);
-}
-
-// STUB: LEGORACERS2 0x00406960
-void __fastcall FinishSecondaryBattle(void*, void*)
-{
-	UnfinishedControllerFunction(0x00406960);
-}
+// The battle manager's update and quit (0x004060b0, 0x00406960) are in
+// battlemanager.cpp.
 // Removes and deletes one of the controller's in-game objects and clears its
 // slot (retail writes this out at each use).
 static void DestroyControllerObject(GameObject** p_slot)
