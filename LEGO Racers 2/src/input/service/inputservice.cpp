@@ -36,7 +36,8 @@ InputDeviceRecord* __fastcall InvokeInputServiceFind(
 	return p_service->FindDeviceByType(p_index, p_type);
 }
 
-// Retail 0x00535914. These five bridges preserve the observed game ABI.
+// These five bridges preserve the observed game ABI.
+// GLOBAL: LEGORACERS2 0x00535914
 const InputServiceDispatch g_inputServiceDispatch = {
 	InvokeInputServicePoll,
 	InvokeInputServiceInitialize,
@@ -51,8 +52,9 @@ InputDeviceService g_inputDeviceService;
 // GLOBAL: LEGORACERS2 0x00549e80
 InputDeviceService* g_inputService = &g_inputDeviceService;
 
-// Retail dynamic initializer 0x004aece0 writes only these three fields.
-InputDeviceService::InputDeviceService()
+// Inline: retail's start-up routine for g_inputDeviceService (0x004aece0)
+// writes only these three fields.
+inline InputDeviceService::InputDeviceService()
 {
 	m_vtable = &g_inputServiceDispatch;
 	m_directInput = NULL;

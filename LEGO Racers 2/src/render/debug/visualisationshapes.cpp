@@ -479,13 +479,6 @@ VizSource::VizSource()
 	Set(0, NULL, 0);
 }
 
-// Retail 0x00502a10, folded with (and annotated as)
-// ControllerLoadingProgress::SetControllerSelectionProgressValue.
-void VizSource::SetBuffer(void* p_buffer)
-{
-	m_buffer = p_buffer;
-}
-
 // Writes m_count triangles after the first p_triangleStart ones, their
 // indices offset by p_vertexStart.
 // STUB: LEGORACERS2 0x00502a20

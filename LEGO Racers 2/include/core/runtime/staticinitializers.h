@@ -483,6 +483,8 @@
 // Static initializer for g_animationBlendRate
 // FUNCTION: LEGORACERS2 0x0043ea70
 // Static initializer for g_animationShortBlendRate
+// FUNCTION: LEGORACERS2 0x0043eaa0
+// Static initializer for g_looseBricks
 
 // game/race/legocar.cpp
 // FUNCTION: LEGORACERS2 0x00440620
@@ -741,6 +743,10 @@
 // Static initializer for g_raceStartLightBestTime
 // FUNCTION: LEGORACERS2 0x0045e070
 // Static initializer for g_raceStartPowerScale
+
+// game/character/charactervisualconstructor.cpp
+// FUNCTION: LEGORACERS2 0x0045e500
+// Static initializer for g_characterVisualBindingAssociations
 
 // frontend/overlay/screenprinter.cpp
 // FUNCTION: LEGORACERS2 0x0045f760
@@ -1343,6 +1349,10 @@
 // input/service/inputlifecycle.cpp
 // FUNCTION: LEGORACERS2 0x004aecc0
 // Static initializer for g_twoPi
+
+// input/service/inputservice.cpp
+// FUNCTION: LEGORACERS2 0x004aece0
+// Static initializer for g_inputDeviceService
 
 // audio/service/audioservice.cpp
 // FUNCTION: LEGORACERS2 0x004af2a0

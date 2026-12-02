@@ -56,10 +56,12 @@ public:
 	LegoBool32 WouldOverflowVertices(LegoS32 p_used);
 	LegoBool32 WouldOverflowTriangles(LegoS32 p_used);
 
-	// Out of line, as retail (0x00502a10): its body is identical to
-	// ControllerLoadingProgress::SetControllerSelectionProgressValue, and the
-	// linker keeps one copy for both.
-	void SetBuffer(void* p_buffer);
+	// Retail calls the shared one-store setter at 0x00502a10 (annotated as
+	// ControllerLoadingProgress::SetControllerSelectionProgressValue; the
+	// linker folded the identical bodies). Out of line here, ours fold the
+	// same way, but which copy survives decides whether that annotation still
+	// resolves, so it stays inline.
+	void SetBuffer(void* p_buffer) { m_buffer = p_buffer; }
 
 	const void* m_data; // 0x00
 	LegoS32 m_stride;   // 0x04

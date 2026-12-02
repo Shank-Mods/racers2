@@ -172,7 +172,7 @@ void VizAddMesh(const Vector3* p_position, const Matrix3* p_rotation, const Vect
 		return;
 	}
 
-	g_vizVertexSource.WriteVertices(vertexCount, g_vizColour, &g_vizTransform, &local);
+	g_vizVertexSource.WriteVertices(vertexCount, (const VizColour&) g_vizColour, &g_vizTransform, &local);
 	g_vizTriangleSource.WriteTriangles(vertexCount, triangleCount, 0);
 	mesh->m_vertexCount = (LegoU16) (vertexCount + g_vizVertexSource.m_count);
 	mesh->m_primitiveCount = (LegoU16) (triangleCount + g_vizTriangleSource.m_count);

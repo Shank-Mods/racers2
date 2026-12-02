@@ -32,11 +32,18 @@
 extern LegoU32 g_unk0x00572f94;
 
 struct CharacterVisualBindingAssociation {
+	CharacterVisualBindingAssociation()
+	{
+		m_binding = NULL;
+		m_value = 0.0f;
+	}
+
 	void* m_binding;
 	LegoFloat m_value;
 };
 DECOMP_SIZE_ASSERT(CharacterVisualBindingAssociation, 8);
 
+// Cleared by its start-up routine (marker in core/runtime/staticinitializers.h).
 // GLOBAL: LEGORACERS2 0x00570490
 static CharacterVisualBindingAssociation g_characterVisualBindingAssociations[0xbe];
 // GLOBAL: LEGORACERS2 0x00570c20
@@ -207,7 +214,6 @@ GameObject* __fastcall DestroyCharacterVisualHead(GameObject*, void*, LegoU32);
 static void __fastcall ResetCharacterVisualPreviewFrame(CharacterVisual*, void*);
 static void __fastcall ResetCharacterVisualAnimationState(CharacterVisual*, void*);
 void __fastcall ConfigureCharacterShadowBounds(ModelShadowData*, void*, ModelBounds*, LegoFloat, LegoFloat);
-static void InitializeCharacterVisualBindingAssociationStorage();
 
 LegoU32 __fastcall IntegrateFoyerModelRenderMotion(GameObject*, void*);
 LegoU32 __fastcall ApplyFoyerModelRenderForces(GameObject*, void*);
@@ -933,15 +939,6 @@ void __fastcall BindCharacterVisualBodyTemplate(GameObject* p_object, void*, Leg
 	*(LegoU32*) (body + 0x2e4) = 0;
 }
 
-// STUB: LEGORACERS2 0x0045e500
-static void InitializeCharacterVisualBindingAssociationStorage()
-{
-	for (LegoU32 i = 0; i < 0xbe; ++i) {
-		g_characterVisualBindingAssociations[i].m_binding = NULL;
-		g_characterVisualBindingAssociations[i].m_value = 0.0f;
-	}
-}
-
 // STUB: LEGORACERS2 0x0045e520
 LegoU32 __cdecl CharacterShieldResourceCallback(RendererAuxiliaryResourceRecord* p_material, LegoU32 p_phase)
 {
@@ -1041,11 +1038,6 @@ LegoU32 __cdecl CharacterSheenResourceCallback(RendererAuxiliaryResourceRecord* 
 // STUB: LEGORACERS2 0x0045e930
 void GameController::RegisterCharacterVisualBindingAssociation(void* p_binding, LegoFloat p_value)
 {
-	static LegoBool32 initialized;
-	if (!initialized) {
-		InitializeCharacterVisualBindingAssociationStorage();
-		initialized = TRUE;
-	}
 	LegoS32 count = g_characterVisualBindingAssociationCount;
 	if (count != 0xbe) {
 		g_characterVisualBindingAssociationCount = count + 1;

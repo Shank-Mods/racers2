@@ -35,16 +35,19 @@ struct MiniFigTemplate {
 };
 DECOMP_SIZE_ASSERT(MiniFigTemplate, 0x54);
 
-// Retail 0x0056cc30, set up at start-up by 0x0043c450 (mode 6, empty
-// body-part name). The factory changes its layer, name and parts per figure.
+// Set up at start-up (mode 6, this file's "noname" body-part name). The
+// factory changes its layer, name and parts per figure.
+// GLOBAL: LEGORACERS2 0x0056cc30
 static CharacterVisualTemplate g_miniFigTemplate;
 
+// FUNCTION: LEGORACERS2 0x0043c450
+static void InitializeMiniFigTemplate()
+{
+	g_miniFigTemplate.Initialize(0, 6, 0, 0, 0, &g_defaultBodypartName);
+}
+
 struct MiniFigTemplateInitializer {
-	MiniFigTemplateInitializer()
-	{
-		CharBuffer24 empty("");
-		g_miniFigTemplate.Initialize(0, 6, 0, 0, 0, &empty);
-	}
+	MiniFigTemplateInitializer() { InitializeMiniFigTemplate(); }
 };
 static MiniFigTemplateInitializer g_miniFigTemplateInitializer;
 

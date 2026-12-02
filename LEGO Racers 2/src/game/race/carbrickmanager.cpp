@@ -132,6 +132,8 @@ static inline void SetStateOrientation(PhysicalLifecycleState* p_state, const Qu
 // A brick pushed out of it is marked to fade at once.
 
 struct LooseBrickRing {
+	LooseBrickRing();
+
 	CarBrick* m_bricks[16]; // 0x00
 	LegoS32 m_next;         // 0x40
 
@@ -141,8 +143,16 @@ struct LooseBrickRing {
 };
 DECOMP_SIZE_ASSERT(LooseBrickRing, 0x44);
 
+// Constructed by its start-up routine (marker in
+// core/runtime/staticinitializers.h).
 // GLOBAL: LEGORACERS2 0x0056d100
 static LooseBrickRing g_looseBricks;
+
+// FUNCTION: LEGORACERS2 0x0043eab0
+LooseBrickRing::LooseBrickRing()
+{
+	Reset();
+}
 
 // FUNCTION: LEGORACERS2 0x0043eac0
 void LooseBrickRing::Reset()
