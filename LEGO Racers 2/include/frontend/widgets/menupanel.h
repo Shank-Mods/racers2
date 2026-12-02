@@ -2,6 +2,7 @@
 #define LR2_MENUPANEL_H
 
 #include "frontend/overlay/globaloverlaymanager.h"
+#include "math/floatpair.h"
 
 struct MenuPanel {
 	LegoU32 m_listId;
@@ -52,30 +53,23 @@ DECOMP_STATIC_ASSERT(offsetof(MenuPanel, m_size) == 0x80);
 DECOMP_STATIC_ASSERT(offsetof(MenuPanel, m_secondarySprites) == 0x98);
 DECOMP_STATIC_ASSERT(offsetof(MenuPanel, m_secondarySize) == 0xf8);
 
-struct MenuPanelTuning {
-	LegoFloat m_padding[2]; // 561160
-	LegoFloat m_largePadding[2];
-	LegoFloat m_closeDuration;
-	LegoFloat m_unk0x14;
-	LegoFloat m_secondaryBorder[2];
-	LegoFloat m_secondaryOffset[2];
-	LegoFloat m_closeEnd;
-	LegoFloat m_resizeDuration;
-	LegoFloat m_shadowOffset[2];
-	LegoFloat m_smallBorder[2];
-	LegoFloat m_openStart;
-	LegoFloat m_unk0x44;
-	LegoFloat m_secondaryInset[2];
-	LegoFloat m_openEnd;
-	LegoFloat m_unk0x54;
-	LegoFloat m_largeBorder[2];
-	LegoFloat m_unk0x60[2];
-	LegoFloat m_smallPadding[2];
-	LegoFloat m_duration;
-	LegoFloat m_unk0x74;
-	LegoFloat m_border[2];
-};
-DECOMP_SIZE_ASSERT(MenuPanelTuning, 0x80);
-extern MenuPanelTuning g_menuPanelTuning;
+// Panel layout and transition timing (screen fractions and seconds), each
+// set by its own start-up routine (defined in menupanel.cpp).
+extern FloatPair g_menuPanelBorder;
+extern FloatPair g_menuPanelPadding;
+extern FloatPair g_menuPanelLargeBorder;
+extern FloatPair g_menuPanelLargePadding;
+extern FloatPair g_menuPanelSmallBorder;
+extern FloatPair g_menuPanelSmallPadding;
+extern FloatPair g_menuPanelSecondaryBorder;
+extern FloatPair g_menuPanelSecondaryInset;
+extern FloatPair g_menuPanelSecondaryOffset;
+extern FloatPair g_menuPanelShadowOffset;
+extern LegoFloat g_menuPanelCloseDuration;
+extern LegoFloat g_menuPanelResizeDuration;
+extern LegoFloat g_menuPanelTotalDuration;
+extern LegoFloat g_menuPanelCloseEnd;
+extern LegoFloat g_menuPanelOpenStart;
+extern LegoFloat g_menuPanelOpenEnd;
 
 #endif

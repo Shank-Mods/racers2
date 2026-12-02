@@ -4,38 +4,43 @@
 #include "frontend/widgets/menuwidget.h"
 #include "game/controller/gamecontroller.h"
 
-// GLOBAL: LEGORACERS2 0x00561160
-MenuPanelTuning g_menuPanelTuning = {0};
+// A panel's transition takes half a second: 15% closing, 35% resizing.
+// Defined at the end of the file, read from memory.
+extern const LegoFloat g_menuPanelDuration;
+extern const LegoFloat g_menuPanelResizeFraction;
 
-// Retail initializes these BSS values through the ordered static initializers
-// at 417a30..417cf0, before any panel is constructed.
-struct InitializeMenuPanelTuning {
-	InitializeMenuPanelTuning()
-	{
-		g_menuPanelTuning.m_closeDuration = 0.5f * 0.15f;
-		g_menuPanelTuning.m_resizeDuration = 0.5f * 0.35f;
-		g_menuPanelTuning.m_duration = 0.5f;
-		g_menuPanelTuning.m_closeEnd = g_menuPanelTuning.m_duration - g_menuPanelTuning.m_closeDuration;
-		g_menuPanelTuning.m_openStart = g_menuPanelTuning.m_closeEnd - g_menuPanelTuning.m_resizeDuration;
-		g_menuPanelTuning.m_openEnd = g_menuPanelTuning.m_openStart - g_menuPanelTuning.m_resizeDuration;
-		g_menuPanelTuning.m_border[0] = 0.0625f;
-		g_menuPanelTuning.m_border[1] = 0.083333336f;
-		g_menuPanelTuning.m_padding[0] = g_menuPanelTuning.m_padding[1] = 0.04f;
-		g_menuPanelTuning.m_largeBorder[0] = 0.125f;
-		g_menuPanelTuning.m_largeBorder[1] = 0.16666667f;
-		g_menuPanelTuning.m_largePadding[0] = g_menuPanelTuning.m_largePadding[1] = 0.1f;
-		g_menuPanelTuning.m_smallBorder[0] = 0.03125f;
-		g_menuPanelTuning.m_smallBorder[1] = 0.041666668f;
-		g_menuPanelTuning.m_smallPadding[0] = g_menuPanelTuning.m_smallPadding[1] = 0.01f;
-		g_menuPanelTuning.m_secondaryBorder[0] = 0.0625f;
-		g_menuPanelTuning.m_secondaryBorder[1] = 0.083333336f;
-		g_menuPanelTuning.m_secondaryInset[0] = g_menuPanelTuning.m_secondaryInset[1] = 0.02f;
-		g_menuPanelTuning.m_secondaryOffset[0] = -0.01f;
-		g_menuPanelTuning.m_secondaryOffset[1] = 0;
-		g_menuPanelTuning.m_shadowOffset[0] = g_menuPanelTuning.m_shadowOffset[1] = 0.015f;
-	}
-};
-static InitializeMenuPanelTuning g_initializeMenuPanelTuning;
+// GLOBAL: LEGORACERS2 0x00561170
+LegoFloat g_menuPanelCloseDuration = g_menuPanelDuration * 0.15f;
+// GLOBAL: LEGORACERS2 0x0056118c
+LegoFloat g_menuPanelResizeDuration = g_menuPanelResizeFraction * g_menuPanelDuration;
+// GLOBAL: LEGORACERS2 0x005611d0
+LegoFloat g_menuPanelTotalDuration = g_menuPanelDuration;
+// GLOBAL: LEGORACERS2 0x00561188
+LegoFloat g_menuPanelCloseEnd = g_menuPanelTotalDuration - g_menuPanelCloseDuration;
+// GLOBAL: LEGORACERS2 0x005611a0
+LegoFloat g_menuPanelOpenStart = g_menuPanelCloseEnd - g_menuPanelResizeDuration;
+// GLOBAL: LEGORACERS2 0x005611b0
+LegoFloat g_menuPanelOpenEnd = g_menuPanelOpenStart - g_menuPanelResizeDuration;
+// GLOBAL: LEGORACERS2 0x005611d8
+FloatPair g_menuPanelBorder(0.0625f, 0.083333336f);
+// GLOBAL: LEGORACERS2 0x00561160
+FloatPair g_menuPanelPadding(0.04f, 0.04f);
+// GLOBAL: LEGORACERS2 0x005611b8
+FloatPair g_menuPanelLargeBorder(0.125f, 0.16666667f);
+// GLOBAL: LEGORACERS2 0x00561168
+FloatPair g_menuPanelLargePadding(0.1f, 0.1f);
+// GLOBAL: LEGORACERS2 0x00561198
+FloatPair g_menuPanelSmallBorder(0.03125f, 0.041666668f);
+// GLOBAL: LEGORACERS2 0x005611c8
+FloatPair g_menuPanelSmallPadding(0.01f, 0.01f);
+// GLOBAL: LEGORACERS2 0x00561178
+FloatPair g_menuPanelSecondaryBorder(0.0625f, 0.083333336f);
+// GLOBAL: LEGORACERS2 0x005611a8
+FloatPair g_menuPanelSecondaryInset(0.02f, 0.02f);
+// GLOBAL: LEGORACERS2 0x00561180
+FloatPair g_menuPanelSecondaryOffset = FloatPair(-0.01f, 0.0f);
+// GLOBAL: LEGORACERS2 0x00561190
+FloatPair g_menuPanelShadowOffset(0.015f, 0.015f);
 
 // FUNCTION: LEGORACERS2 0x00417d10
 MenuPanel::MenuPanel()
@@ -108,7 +113,7 @@ void MenuPanel::Activate(LegoS32 p_contextType, void* p_context)
 			m_targetSecondarySize,
 			&m_targetTranslucent
 		);
-		m_remaining = g_menuPanelTuning.m_openStart;
+		m_remaining = g_menuPanelOpenStart;
 		m_transition = 3;
 		SetTransitionVelocity(3);
 		primary = 1;
@@ -200,7 +205,7 @@ void MenuPanel::BeginClosing()
 		m_transition = 1;
 		if (m_contextType != 0) {
 			m_transition = 1;
-			m_remaining = g_menuPanelTuning.m_duration;
+			m_remaining = g_menuPanelTotalDuration;
 			SetTransitionVelocity(1);
 		}
 	}
@@ -223,3 +228,9 @@ void MenuPanel::ResetGeometry()
 	m_secondarySize[0] = m_secondarySize[1] = 0;
 	m_hasSecondary = 0;
 }
+
+// GLOBAL: LEGORACERS2 0x005301d4
+extern const LegoFloat g_menuPanelDuration = 0.5f;
+
+// GLOBAL: LEGORACERS2 0x005301d8
+extern const LegoFloat g_menuPanelResizeFraction = 0.35f;

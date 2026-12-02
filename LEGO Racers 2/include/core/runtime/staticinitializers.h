@@ -206,6 +206,42 @@
 // FUNCTION: LEGORACERS2 0x004175b0
 // Static initializer for g_raceStartPowerScale
 
+// frontend/widgets/menupanel.cpp
+// FUNCTION: LEGORACERS2 0x00417a10
+// Static initializer for g_twoPi
+// FUNCTION: LEGORACERS2 0x00417a30
+// Static initializer for g_menuPanelCloseDuration
+// FUNCTION: LEGORACERS2 0x00417a60
+// Static initializer for g_menuPanelResizeDuration
+// FUNCTION: LEGORACERS2 0x00417a90
+// Static initializer for g_menuPanelTotalDuration
+// FUNCTION: LEGORACERS2 0x00417ab0
+// Static initializer for g_menuPanelCloseEnd
+// FUNCTION: LEGORACERS2 0x00417ae0
+// Static initializer for g_menuPanelOpenStart
+// FUNCTION: LEGORACERS2 0x00417b10
+// Static initializer for g_menuPanelOpenEnd
+// FUNCTION: LEGORACERS2 0x00417b40
+// Static initializer for g_menuPanelBorder
+// FUNCTION: LEGORACERS2 0x00417b70
+// Static initializer for g_menuPanelPadding
+// FUNCTION: LEGORACERS2 0x00417ba0
+// Static initializer for g_menuPanelLargeBorder
+// FUNCTION: LEGORACERS2 0x00417bd0
+// Static initializer for g_menuPanelLargePadding
+// FUNCTION: LEGORACERS2 0x00417c00
+// Static initializer for g_menuPanelSmallBorder
+// FUNCTION: LEGORACERS2 0x00417c30
+// Static initializer for g_menuPanelSmallPadding
+// FUNCTION: LEGORACERS2 0x00417c60
+// Static initializer for g_menuPanelSecondaryBorder
+// FUNCTION: LEGORACERS2 0x00417c90
+// Static initializer for g_menuPanelSecondaryInset
+// FUNCTION: LEGORACERS2 0x00417cc0
+// Static initializer for g_menuPanelSecondaryOffset
+// FUNCTION: LEGORACERS2 0x00417cf0
+// Static initializer for g_menuPanelShadowOffset
+
 // frontend/widgets/menurangeslider.cpp
 // FUNCTION: LEGORACERS2 0x004196e0
 // Static initializer for g_twoPi

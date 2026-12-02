@@ -9,9 +9,9 @@
 
 static inline void GetPanelPadding(LegoS32 p_style, LegoFloat* p_padding)
 {
-	const LegoFloat* padding = p_style == 2   ? g_menuPanelTuning.m_largePadding
-							   : p_style == 3 ? g_menuPanelTuning.m_smallPadding
-											  : g_menuPanelTuning.m_padding;
+	const LegoFloat* padding = p_style == 2   ? g_menuPanelLargePadding.m_values
+							   : p_style == 3 ? g_menuPanelSmallPadding.m_values
+											  : g_menuPanelPadding.m_values;
 	p_padding[0] = padding[0];
 	p_padding[1] = padding[1];
 }
@@ -61,14 +61,14 @@ void MenuPanel::SetTransitionVelocity(LegoU32 p_transition)
 		current[1] = m_secondarySize[1];
 		target[0] = 0;
 		target[1] = m_secondarySize[1];
-		factor = 1.0f / g_menuPanelTuning.m_closeDuration;
+		factor = 1.0f / g_menuPanelCloseDuration;
 		break;
 	case 2:
 		current[0] = m_size[0];
 		current[1] = m_size[1];
 		target[0] = m_size[0];
 		target[1] = 0;
-		factor = 1.0f / g_menuPanelTuning.m_resizeDuration;
+		factor = 1.0f / g_menuPanelResizeDuration;
 		break;
 	case 3:
 		if (m_size[1] < 0.01f) {
@@ -78,7 +78,7 @@ void MenuPanel::SetTransitionVelocity(LegoU32 p_transition)
 		current[1] = m_size[1];
 		target[0] = m_targetSize[0];
 		target[1] = m_targetSize[1];
-		factor = 1.0f / g_menuPanelTuning.m_resizeDuration;
+		factor = 1.0f / g_menuPanelResizeDuration;
 		m_style = m_targetStyle;
 		m_position[0] = m_targetPosition[0];
 		m_position[1] = m_targetPosition[1];
@@ -95,7 +95,7 @@ void MenuPanel::SetTransitionVelocity(LegoU32 p_transition)
 		current[1] = m_secondarySize[1];
 		target[0] = m_targetSecondarySize[0];
 		target[1] = m_targetSecondarySize[1];
-		factor = 1.0f / g_menuPanelTuning.m_closeDuration;
+		factor = 1.0f / g_menuPanelCloseDuration;
 		break;
 	default:
 		return;
@@ -117,9 +117,9 @@ void MenuPanel::UpdateSpriteGeometry(
 	GlobalOverlaySprite** shadows;
 	LegoS32 recordIndex;
 	if (p_secondary == 0) {
-		const LegoFloat* selectedBorder = p_style == 2   ? g_menuPanelTuning.m_largeBorder
-										  : p_style == 3 ? g_menuPanelTuning.m_smallBorder
-														 : g_menuPanelTuning.m_border;
+		const LegoFloat* selectedBorder = p_style == 2   ? g_menuPanelLargeBorder.m_values
+										  : p_style == 3 ? g_menuPanelSmallBorder.m_values
+														 : g_menuPanelBorder.m_values;
 		border[0] = selectedBorder[0];
 		border[1] = selectedBorder[1];
 		origin[0] = p_size[0] * -0.5f + p_position[0];
@@ -129,8 +129,8 @@ void MenuPanel::UpdateSpriteGeometry(
 		recordIndex = p_style == 1 ? 188 : p_style == 2 ? 197 : p_style == 3 ? 206 : 179;
 	}
 	else {
-		border[0] = g_menuPanelTuning.m_secondaryBorder[0];
-		border[1] = g_menuPanelTuning.m_secondaryBorder[1];
+		border[0] = g_menuPanelSecondaryBorder.m_values[0];
+		border[1] = g_menuPanelSecondaryBorder.m_values[1];
 		origin[0] = p_position[0];
 		origin[1] = p_position[1];
 		sprites = m_secondarySprites;
@@ -145,8 +145,8 @@ void MenuPanel::UpdateSpriteGeometry(
 	}
 	LegoFloat middle[2] = {p_size[0] - (border[0] + border[0]), p_size[1] - (border[1] + border[1])};
 	LegoFloat shadowOffset[2] = {
-		g_menuPanelTuning.m_shadowOffset[0] * p_size[0],
-		g_menuPanelTuning.m_shadowOffset[1] * p_size[1]
+		g_menuPanelShadowOffset.m_values[0] * p_size[0],
+		g_menuPanelShadowOffset.m_values[1] * p_size[1]
 	};
 	ControllerEventRecord* records = ((ControllerEventRecordTable*) g_gameController.m_unk0x90)->m_records;
 	LegoFloat position[2] = {0, 0};
@@ -308,12 +308,12 @@ LegoBool32 MenuPanel::QueryTargetGeometry(
 	p_secondarySize[1] = secondaryBottomRight[1];
 	p_secondarySize[0] -= p_secondaryPosition[0];
 	p_secondarySize[1] -= p_secondaryPosition[1];
-	p_secondaryPosition[0] = g_menuPanelTuning.m_secondaryOffset[0] + p_secondaryPosition[0];
-	p_secondaryPosition[1] = g_menuPanelTuning.m_secondaryOffset[1] + p_secondaryPosition[1];
-	p_secondarySize[0] -= g_menuPanelTuning.m_secondaryOffset[0];
-	p_secondaryPosition[1] -= g_menuPanelTuning.m_secondaryInset[1];
-	p_secondarySize[0] = g_menuPanelTuning.m_secondaryInset[0] + p_secondarySize[0];
-	p_secondarySize[1] = g_menuPanelTuning.m_secondaryInset[1] + p_secondarySize[1];
-	p_secondarySize[1] += g_menuPanelTuning.m_secondaryInset[1];
+	p_secondaryPosition[0] = g_menuPanelSecondaryOffset.m_values[0] + p_secondaryPosition[0];
+	p_secondaryPosition[1] = g_menuPanelSecondaryOffset.m_values[1] + p_secondaryPosition[1];
+	p_secondarySize[0] -= g_menuPanelSecondaryOffset.m_values[0];
+	p_secondaryPosition[1] -= g_menuPanelSecondaryInset.m_values[1];
+	p_secondarySize[0] = g_menuPanelSecondaryInset.m_values[0] + p_secondarySize[0];
+	p_secondarySize[1] = g_menuPanelSecondaryInset.m_values[1] + p_secondarySize[1];
+	p_secondarySize[1] += g_menuPanelSecondaryInset.m_values[1];
 	return TRUE;
 }

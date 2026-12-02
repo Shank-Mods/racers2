@@ -16,7 +16,7 @@ void MenuPanel::Update(LegoFloat p_elapsed)
 		if (selection != m_selection && ((MenuManager*) g_gameController.m_menuManager)->m_unk0x1a4 != 0) {
 			m_selection = selection;
 			m_transition = 1;
-			m_remaining = g_menuPanelTuning.m_duration;
+			m_remaining = g_menuPanelTotalDuration;
 			SetTransitionVelocity(1);
 		}
 	}
@@ -39,7 +39,7 @@ void MenuPanel::Update(LegoFloat p_elapsed)
 			m_targetSize[0] = targetSize[0];
 			m_targetSize[1] = targetSize[1];
 			m_transition = 3;
-			m_remaining = g_menuPanelTuning.m_openStart;
+			m_remaining = g_menuPanelOpenStart;
 			SetTransitionVelocity(3);
 		}
 	}
@@ -48,8 +48,8 @@ void MenuPanel::Update(LegoFloat p_elapsed)
 	LegoFloat elapsed;
 	if (m_transition == 1) {
 		elapsed = p_elapsed;
-		if (m_remaining < g_menuPanelTuning.m_closeEnd) {
-			elapsed = (m_remaining - g_menuPanelTuning.m_closeEnd) + p_elapsed;
+		if (m_remaining < g_menuPanelCloseEnd) {
+			elapsed = (m_remaining - g_menuPanelCloseEnd) + p_elapsed;
 		}
 		if (m_hasSecondary != 0) {
 			m_secondarySize[0] = m_velocity[0] * elapsed + m_secondarySize[0];
@@ -63,15 +63,15 @@ void MenuPanel::Update(LegoFloat p_elapsed)
 			UpdateSpriteGeometry(m_style, m_secondaryPosition, m_secondarySize, 1);
 		}
 		p_elapsed -= elapsed;
-		if (m_remaining <= g_menuPanelTuning.m_closeEnd) {
+		if (m_remaining <= g_menuPanelCloseEnd) {
 			m_transition = 2;
 			SetTransitionVelocity(2);
 		}
 	}
 	if (m_transition == 2) {
 		elapsed = p_elapsed;
-		if (m_remaining < g_menuPanelTuning.m_openStart) {
-			elapsed = (m_remaining - g_menuPanelTuning.m_openStart) + p_elapsed;
+		if (m_remaining < g_menuPanelOpenStart) {
+			elapsed = (m_remaining - g_menuPanelOpenStart) + p_elapsed;
 		}
 		if (m_style != -1) {
 			m_size[0] = m_velocity[0] * elapsed + m_size[0];
@@ -85,7 +85,7 @@ void MenuPanel::Update(LegoFloat p_elapsed)
 			UpdateSpriteGeometry(m_style, m_position, m_size, 0);
 		}
 		p_elapsed -= elapsed;
-		if (m_remaining <= g_menuPanelTuning.m_openStart) {
+		if (m_remaining <= g_menuPanelOpenStart) {
 			if (m_contextType == 0) {
 				if (QueryTargetGeometry(
 						m_targetStyle,
@@ -108,8 +108,8 @@ void MenuPanel::Update(LegoFloat p_elapsed)
 	}
 	if (m_transition == 3) {
 		elapsed = p_elapsed;
-		if (m_remaining < g_menuPanelTuning.m_openEnd) {
-			elapsed = (m_remaining - g_menuPanelTuning.m_openEnd) + p_elapsed;
+		if (m_remaining < g_menuPanelOpenEnd) {
+			elapsed = (m_remaining - g_menuPanelOpenEnd) + p_elapsed;
 		}
 		if (m_style != -1) {
 			m_size[0] = m_velocity[0] * elapsed + m_size[0];
@@ -117,7 +117,7 @@ void MenuPanel::Update(LegoFloat p_elapsed)
 			UpdateSpriteGeometry(m_style, m_position, m_size, 0);
 		}
 		p_elapsed -= elapsed;
-		if (m_remaining <= g_menuPanelTuning.m_openEnd) {
+		if (m_remaining <= g_menuPanelOpenEnd) {
 			m_transition = 4;
 			SetTransitionVelocity(4);
 		}
