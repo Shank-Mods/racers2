@@ -825,11 +825,11 @@ address with our symbol in the same instruction of the report diff (it found
 tables whose comment was missing or worded differently); `tabmark.py` marks
 those (names ending in Dispatch/Registration/Callbacks, one definition, not in
 an avoid-list file). `tabuse.py`/`tabrevert.py` keep only the markers that
-raised a draft. 109 tables marked, 31 functions became exact and were
-promoted (e.g. RaceManager, ScreenPrinter, AISupervisor, AISection,
+raised a draft. 111 tables marked (two more for the Berg and Mech racers
+below), 33 functions became exact and were promoted (e.g. RaceManager, ScreenPrinter, AISupervisor, AISection,
 CharacterWalker, LegoStomperMech, AudioService constructors; RaceHud,
 RaceHudManager, Laser, ThrusterMobile, BonusPickup destructors), about 100
-drafts rose. Datacmp: 82 issues before, 189 after: each new marker is
+drafts rose. Datacmp: 82 issues before, 191 after: each new marker is
 compared entry by entry, and nearly all show slots that point at our
 fastcall bridges or at folded twins (GameObjectBaseUpdateRegion for
 GameObject::UpdateRegion, InitializeBonusAIObject folded with
@@ -842,13 +842,35 @@ marked at the first. Not marked: the weapon tables (built at start-up), the
 factory registrations (objects with constructors) and non-table data that
 tabscan also lists (per-file copies such as the weapon empty names).
 
-Also: FileManager::FindArchiveEntry (below) became exact once written as
-retail compares names; the water sheet alpha table rounds too.
+**Wrapper calls.** `bridgescan.py` lists places where the original calls an
+annotated function X and the rebuild, at the same spot, calls another Y
+(usually a fastcall wrapper of X). The derived racers now construct, update
+and remove through the LegoRacer members (`this->LegoRacer::LegoRacer(...)`,
+`LegoRacer::Update`, `LegoRacer::Remove`; the unused ConstructLegoRacer and
+UpdateLegoRacer wrappers are gone): the three racer constructors and
+RemoveLegoNormalRacer exact. GameController::Initialize constructs the screen
+printer, kill sphere supervisor and secondary effects manager in place.
+AIObject's inline constructor is still called out of line (retail calls
+GameObject's constructor and an out-of-line control word constructor at
+0x00427470 that has no inventory entry).
 
-Results: 2069 implemented, **2033 exact** (base 1998), 36 near;
-byte-identical 126.2 KB = 12.0% by size (base 107.4 KB, 10.2%). Ten drafts
-lower by 0.3-5 points, all from reccmp aligning the diff differently or the
-known fold-winner flips (ConstructSecondary*Selection), none exact.
+Also exact: FileManager::FindArchiveEntry (below), SetMixerVolume (store
+order of the mixer line), ConstructPhysicalLifecycleState (inertia scaled
+through a pointer).
+
+Results: 2075 implemented, **2039 exact** (base 1998), 36 near;
+byte-identical 129.9 KB = 12.3% by size (base 107.4 KB, 10.2%); 165 drafts
+up. Eight drafts lower by 0.3-5 points, none exact: reccmp aligns the diff
+differently (MenuChoiceSelector, PollController, UpdateTerrainRegionVisibility,
+whose abs/rounding code itself now matches) or a fold winner flips
+(GameController::GameController, StorySession::Reset: their code did not
+change). Two STUBs that used to fold away appear again at ~0%
+(DestroyPickupFromTransform, SpatialGridCell::Initialize).
+
+Looked at and left: LegoCar::CreateALegoCar (logic matches; retail builds its
+templates as five function-local statics with constructors and empty
+destructors registered with atexit), TestOrientedBoxAxes (unrolled per axis in
+retail), Quaternion::Decode (FPU register order).
 
 Not done: the golden brick unit stays in trackpickups.cpp (moving it needs
 the file's shared helpers copied and a manifest change, for one start-up
