@@ -157,6 +157,7 @@ struct ShockwaveRingDispatch {
 };
 
 extern const ShockwaveSnowCloudDispatch g_shockwaveSnowCloudDispatch;
+// GLOBAL: LEGORACERS2 0x00533b84
 const ShockwaveSnowCloudDispatch g_shockwaveSnowCloudDispatch = {
 	(void(__fastcall*)(ShockwaveSnowCloud*, void*)) & ShockwavePartNoOp,
 	(LegoU32(__fastcall*)(ShockwaveSnowCloud*, void*)) & ShockwavePartTrue,
@@ -166,6 +167,7 @@ const ShockwaveSnowCloudDispatch g_shockwaveSnowCloudDispatch = {
 };
 
 extern const ShockwaveRingDispatch g_shockwaveRingDispatch;
+// GLOBAL: LEGORACERS2 0x00533b70
 const ShockwaveRingDispatch g_shockwaveRingDispatch = {
 	&InitializeShockwaveRingPart,
 	&ResetShockwaveRingDraws,

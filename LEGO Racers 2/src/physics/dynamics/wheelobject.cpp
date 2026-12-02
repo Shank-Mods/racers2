@@ -37,7 +37,7 @@ static LegoU32 __fastcall MarkWheelContact(PhysicalLifecycleState* p_state, void
 static LegoU32 __fastcall MoveWheelLifecycle(PhysicalLifecycleState* p_state, void*);
 static LegoU32 __fastcall ApplyWheelLifecycleForces(PhysicalLifecycleState* p_state, void*);
 
-// Retail table 0x00536864.
+// GLOBAL: LEGORACERS2 0x00536864
 static const WheelDispatch g_wheelDispatch = {
 	{&DestroyWheel,
 	 &GameObjectBaseApplyChildTransform,
@@ -63,7 +63,7 @@ static const WheelDispatch g_wheelDispatch = {
 };
 
 #define WHEEL_CALLBACK(p_function) ((void(__cdecl*)())(p_function))
-// Retail table 0x00536814.
+// GLOBAL: LEGORACERS2 0x00536814
 extern const PhysicalLifecycleDispatch g_wheelLifecycleDispatch = {
 	{WHEEL_CALLBACK(&IsLifecycleActive),
 	 WHEEL_CALLBACK(&GetLifecycleParentValue),
@@ -88,7 +88,7 @@ extern const PhysicalLifecycleDispatch g_wheelLifecycleDispatch = {
 };
 #undef WHEEL_CALLBACK
 
-// Retail table 0x00536810.
+// GLOBAL: LEGORACERS2 0x00536810
 extern const ConstraintBaseDispatch g_wheelConstraintDispatch = {&DestroyWheelConstraint};
 
 // Retail 0x0067b6ac, set at start-up by 0x004cc810.
@@ -613,7 +613,7 @@ static LegoU32 __fastcall ApplyWheelLifecycleForces(PhysicalLifecycleState* p_st
 	return ApplyWheelForces(WheelFromPhysical(p_state), NULL);
 }
 
-// Retail table 0x005368bc.
+// GLOBAL: LEGORACERS2 0x005368bc
 static const GameObjectFactoryDispatch g_wheelFactoryDispatch = {
 	&GetWheelFactoryClassName,
 	&ConstructWheel,

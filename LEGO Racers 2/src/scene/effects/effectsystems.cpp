@@ -23,6 +23,7 @@
 #include "render/models/modelrendering.h"
 #include "render/resources/renderermaterialloading.h"
 #include "scene/scripts/foyerscenecirclepool.h"
+#include "math/floatround.h"
 
 #include <math.h>
 #include <new.h>
@@ -83,6 +84,7 @@ void __fastcall UnfinishedEffectSystemSlot(void*, void*); // any unrecovered slo
 // slots hold recovered functions.
 // Retail table 0x00532a3c: the abstract base, every slot a pure-virtual stub
 // except +0x0c (the shared empty function).
+// GLOBAL: LEGORACERS2 0x00532a3c
 extern const EffectSystemDispatch g_effectSystemBaseDispatch = {
 	&UnfinishedEffectSystemSlot,
 	&UnfinishedEffectSystemSlot,
@@ -113,6 +115,7 @@ extern const EffectSystemDispatch g_fireWorkDispatch = {
 	EFFECT_SLOT(&FireWorkRender),
 	&FireWorkShutdown
 };
+// GLOBAL: LEGORACERS2 0x00532d28
 extern const EffectSystemDispatch g_effectSmokeDispatch = {
 	&EffectSmokeInitialize,
 	EFFECT_SLOT(&EffectSmokeUpdate),
@@ -120,6 +123,7 @@ extern const EffectSystemDispatch g_effectSmokeDispatch = {
 	EFFECT_SLOT(&EffectSmokeRender),
 	&EffectSmokeShutdown
 };
+// GLOBAL: LEGORACERS2 0x00532d14
 extern const EffectSystemDispatch g_effectSparklesDispatch = {
 	&EffectSparklesInitialize,
 	EFFECT_SLOT(&EffectSparklesUpdate),
@@ -136,6 +140,7 @@ extern const EffectSystemDispatch g_effectSkidmarksDispatch = {
 };
 // Retail gives the two derived kinds their own tables with the same five
 // targets as the base table.
+// GLOBAL: LEGORACERS2 0x00532d00
 extern const EffectSystemDispatch g_effectSkidmarks1Dispatch = {
 	&EffectSkidmarksInitialize,
 	EFFECT_SLOT(&EffectSkidmarksUpdate),
@@ -143,6 +148,7 @@ extern const EffectSystemDispatch g_effectSkidmarks1Dispatch = {
 	EFFECT_SLOT(&EffectSkidmarksRender),
 	&EffectSkidmarksShutdown
 };
+// GLOBAL: LEGORACERS2 0x00532cec
 extern const EffectSystemDispatch g_effectSkidmarks2Dispatch = {
 	&EffectSkidmarksInitialize,
 	EFFECT_SLOT(&EffectSkidmarksUpdate),
@@ -150,6 +156,7 @@ extern const EffectSystemDispatch g_effectSkidmarks2Dispatch = {
 	EFFECT_SLOT(&EffectSkidmarksRender),
 	&EffectSkidmarksShutdown
 };
+// GLOBAL: LEGORACERS2 0x00532c68
 extern const EffectSystemDispatch g_effectDustPuffsDispatch = {
 	&EffectDustPuffsInitialize,
 	EFFECT_SLOT(&EffectDustPuffsUpdate),
@@ -160,6 +167,7 @@ extern const EffectSystemDispatch g_effectDustPuffsDispatch = {
 static void __fastcall EffectSystemNoOpOneArgument(void*, void*, LegoU32)
 {
 }
+// GLOBAL: LEGORACERS2 0x00532cd8
 extern const EffectSystemDispatch g_effectFlaresDispatch = {
 	&EffectFlaresInitialize,
 	EFFECT_SLOT(&EffectFlaresUpdate),
@@ -473,7 +481,7 @@ LegoU32 __fastcall EffectSmokeUpdate(void* p_object, void*)
 				continue;
 			}
 			LegoFloat scaled = remaining / particle->m_duration * 255.0f;
-			LegoS32 fade = (LegoS32) scaled;
+			LegoS32 fade = RoundFloatToInt(scaled);
 			if (fade < 0) {
 				fade = 0;
 			}
@@ -523,7 +531,7 @@ LegoU32 __fastcall AddEffectSmokePuff(
 	return AddFoyerSceneSecondaryFxCircle(p_smoke, NULL, p_position, p_duration, p_color);
 }
 
-// STUB: LEGORACERS2 0x00470710
+// FUNCTION: LEGORACERS2 0x00470710
 EffectDustPuffs::EffectDustPuffs()
 {
 	m_removedCount = 0;
@@ -1011,7 +1019,7 @@ void EffectFlameTrails::Reset()
 	m_frame = 0;
 	LegoFloat step = g_simulationStepMilliseconds * 0.0125f * 65536.0f;
 	m_frameLimit = 0x80000;
-	m_frameStep = (LegoS32) step;
+	m_frameStep = RoundFloatToInt(step);
 	m_fadesDirty = 0;
 }
 
@@ -1329,7 +1337,7 @@ void __fastcall EffectFlaresDraw(void* p_object, void*)
 		renderer = (const RendererMainDispatch*) g_displayRenderer->m_vtable;
 		DecompThiscall(&renderer->m_transformProjectedPoint, g_displayRenderer, &record->m_position, &projected);
 		LegoFloat turn = (projected.m_y + projected.m_x) * 3.14159274f * 0.5f * (256.0f / (3.14159274f + 3.14159274f));
-		record->m_rotationStep = (LegoS32) turn & 0xff;
+		record->m_rotationStep = RoundFloatToInt(turn) & 0xff;
 		QueueEffectDrawOfKind(2, record, GetModelPointSortKey(g_displayRenderer, NULL, &record->m_position));
 	}
 }
@@ -2047,7 +2055,7 @@ LegoU32 __fastcall EffectSparklesUpdate(void* p_object, void*)
 			level = (0.4f - (age - 0.1f)) * 2.5f;
 		}
 		LegoFloat scaled = level * 255.0f;
-		LegoS32 fade = (LegoS32) scaled;
+		LegoS32 fade = RoundFloatToInt(scaled);
 		if (fade < 0) {
 			fade = 0;
 		}

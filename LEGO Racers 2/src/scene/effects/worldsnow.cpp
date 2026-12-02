@@ -16,6 +16,7 @@
 #include "scene/camera/gamecameraregistry.h"
 #include "scene/effects/effectsystems.h"
 #include "scene/scripts/foyerscenecirclepool.h"
+#include "math/floatround.h"
 
 #include <math.h>
 #include <new.h>
@@ -118,7 +119,7 @@ void __fastcall DrawWorldSnowSystem(void* p_object, void*);
 void __fastcall RenderWorldSnowSystem(void* p_object, void*, LegoU32);
 void __fastcall ShutdownWorldSnowSystem(void* p_object, void*);
 
-// Retail table 0x00532ad8.
+// GLOBAL: LEGORACERS2 0x00532ad8
 static const EffectSystemDispatch g_worldSnowSystemDispatch = {
 	&InitializeWorldSnowSystem,
 	EFFECT_SLOT(&UpdateWorldSnowSystem),
@@ -161,10 +162,10 @@ static const GameObjectDispatchView g_worldSnowDispatch = {
 };
 
 // Retail converts with fistp in the FPU's current rounding mode (round to
-// nearest, ties to even, by default); this rounds ties up instead.
-static LegoS32 RoundWorldSnowValue(LegoFloat p_value)
+// nearest, ties to even, by default).
+static inline LegoS32 RoundWorldSnowValue(LegoFloat p_value)
 {
-	return (LegoS32) floor(p_value + 0.5f);
+	return RoundFloatToInt(p_value);
 }
 
 static inline GameFloatRandom* WorldSnowRandomStream()
@@ -251,7 +252,7 @@ LegoFloat WorldSnowLensFlake::RandomPosition()
 	return (NextWorldSnowRandom() - 0.1f) * 1.2f;
 }
 
-// STUB: LEGORACERS2 0x0046d830
+// FUNCTION: LEGORACERS2 0x0046d830
 WorldSnowSystem::WorldSnowSystem(WorldSnowTemplate* p_template, GameObject* p_camera)
 {
 	m_vtable = &g_effectSystemBaseDispatch;

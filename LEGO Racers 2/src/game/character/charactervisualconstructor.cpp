@@ -414,7 +414,7 @@ static void InitializeRamaCharacterVisualBodyTemplate()
 		CharBuffer128("game data\\ramas\\rama bodies\\models\\rama body.skn");
 }
 
-// STUB: LEGORACERS2 0x0044ec20
+// FUNCTION: LEGORACERS2 0x0044ec20
 CharacterVisualBodyInstance::CharacterVisualBodyInstance(GameObjectTemplate* p_template) : CharacterWalker(p_template)
 {
 	m_unk0x39c = NULL;
@@ -889,7 +889,7 @@ void CharacterVisual::BeginCharacterShieldEffect(LegoFloat p_duration)
 
 // The walking body's constructor: the FoyerTemplateInstance base, the
 // walking state cleared and the walker's tables.
-// STUB: LEGORACERS2 0x00452460
+// FUNCTION: LEGORACERS2 0x00452460
 CharacterWalker::CharacterWalker(GameObjectTemplate* p_template) : FoyerTemplateInstance(p_template)
 {
 	*(LegoU32*) ((LegoU8*) this + 0x2e8) = 1;

@@ -83,7 +83,7 @@ static void __fastcall InitializeModelAndSpotLight(GameObject* p_object, void*);
 void __fastcall CarDisplayModelRemove(GameObject*, void*);
 GameObject* __fastcall DestroyModelAndSpotLight(GameObject* p_object, void*, LegoU32 p_flags);
 
-// Retail table 0x005373c8.
+// GLOBAL: LEGORACERS2 0x005373c8
 static const SpotLightDispatch g_modelAndSpotLightDispatch = {
 	{&DestroyModelAndSpotLight,
 	 &GameObjectBaseApplyChildTransform,
@@ -117,7 +117,7 @@ static const void* __fastcall GetSpotLightLinkerTypeAddress(GameObject* p_object
 	return &p_object->m_type;
 }
 
-// Retail table 0x005374a8.
+// GLOBAL: LEGORACERS2 0x005374a8
 static const SpotLightLinkerDispatch g_spotLightLinkerDispatch = {
 	{&GameObjectBaseDestroy,
 	 &GameObjectBaseApplyChildTransform,
@@ -247,7 +247,7 @@ GameObject* __fastcall DestroyModelAndSpotLight(GameObject* p_object, void*, Leg
 	return DestroySecondaryDirectionalLight(p_object, NULL, p_flags);
 }
 
-// STUB: LEGORACERS2 0x00501b40
+// FUNCTION: LEGORACERS2 0x00501b40
 SpotLightLinker::SpotLightLinker(SpotLightLinkerTemplate* p_template)
 	: GameObject(e_gameObjectClass9, &p_template->m_base, NULL), m_lightName("")
 {

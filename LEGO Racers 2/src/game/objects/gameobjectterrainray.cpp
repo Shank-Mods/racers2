@@ -2,6 +2,7 @@
 #include "math/vector3.h"
 #include "render/terrain/rendererterrain.h"
 #include "scene/terrain/terrain.h"
+#include "math/floatround.h"
 
 namespace
 {
@@ -58,13 +59,7 @@ struct TerrainRegionTileView {
 
 static inline LegoS32 RoundFloatUsingCurrentFpuMode(LegoFloat p_value)
 {
-	volatile LegoFloat storedValue = p_value;
-	LegoS32 result;
-	__asm {
-		fld storedValue
-		fistp result
-	}
-	return result;
+	return RoundFloatToInt(p_value);
 }
 
 static inline TerrainRegionTileView* GetRegionTile(Terrain* p_terrain, LegoS32 p_column, LegoS32 p_row)
@@ -158,7 +153,7 @@ void __fastcall CollectTerrainRegionCandidates(void* p_owner, void*, const LegoF
 			continue;
 		}
 		g_activeTerrainCellCode = FindTerrainRegionCellData(owner, NULL, column, row);
-		for (LegoU32 corner = 0; corner < 4; ++corner) {
+		for (LegoS32 corner = 0; corner < 4; ++corner) {
 			g_activeTerrainMinimumSample = -2147483648.0f;
 			TraverseTerrainGridRay(
 				scaledX,

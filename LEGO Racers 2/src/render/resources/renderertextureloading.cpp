@@ -4,6 +4,7 @@
 #include "render/bitmap/bitmapimage.h"
 #include "render/core/renderer.h"
 #include "render/resources/rendererrecords.h"
+#include "math/floatround.h"
 
 #include <math.h>
 #include <stdlib.h>
@@ -210,7 +211,7 @@ LegoBool32 DisplayRenderer::UploadBitmapMipChain(
 	const LegoU32 encodedMipCount = p_record->m_flags0x90 >> 9;
 	if ((p_record->m_flags0x9c & 8) != 0) {
 		const LegoU32 face = p_cubeFace <= 5 ? p_cubeFace : 0;
-		for (LegoU32 level = 0; level < encodedMipCount; level++) {
+		for (LegoS32 level = 0; level < encodedMipCount; level++) {
 			IDirect3DSurface8* surface;
 			((IDirect3DCubeTexture8*) p_record->m_primaryTexture)
 				->GetCubeMapSurface((D3DCUBEMAP_FACES) face, level, &surface);
@@ -228,7 +229,7 @@ LegoBool32 DisplayRenderer::UploadBitmapMipChain(
 		}
 	}
 	else {
-		for (LegoU32 level = 0; level < encodedMipCount; level++) {
+		for (LegoS32 level = 0; level < encodedMipCount; level++) {
 			IDirect3DSurface8* surface;
 			((IDirect3DTexture8*) p_record->m_primaryTexture)->GetSurfaceLevel(level, &surface);
 			D3DLOCKED_RECT locked;
@@ -635,9 +636,9 @@ LegoBool32 __stdcall GenerateNormalMap(const LegoChar* p_outputPath, BitmapImage
 			const LegoFloat inverseLength =
 				g_normalMapUnitLength / (LegoFloat) sqrt(dx * dx + dy * dy + g_normalMapUnitLength);
 			LegoU8* output = pixels + (y * width + x) * 4;
-			output[2] = (LegoU8) (-(inverseLength * dx) * g_normalMapChannelScale + g_normalMapChannelCenter);
-			output[1] = (LegoU8) ((inverseLength * dy) * g_normalMapChannelScale + g_normalMapChannelCenter);
-			output[0] = (LegoU8) (inverseLength * g_normalMapChannelScale + g_normalMapChannelCenter);
+			output[2] = (LegoU8) RoundFloatToInt(-(inverseLength * dx) * g_normalMapChannelScale + g_normalMapChannelCenter);
+			output[1] = (LegoU8) RoundFloatToInt((inverseLength * dy) * g_normalMapChannelScale + g_normalMapChannelCenter);
+			output[0] = (LegoU8) RoundFloatToInt(inverseLength * g_normalMapChannelScale + g_normalMapChannelCenter);
 			output[3] = 0xff;
 		}
 	}
@@ -771,7 +772,7 @@ LegoBool32 BitmapImage::WriteBitmapTgaFile(const LegoChar* p_path)
 		const LegoU32 paletteEntries = *(LegoU16*) ((LegoU8*) this + 0x0e) & 0x1ff;
 		const LegoU32 colorMapEntryBytes = header[7] >> 3;
 		const LegoU8* palette = (const LegoU8*) m_palette;
-		for (LegoU32 i = 0; i < paletteEntries; i++) {
+		for (LegoS32 i = 0; i < paletteEntries; i++) {
 			file.WriteExact(palette + i * 4, colorMapEntryBytes);
 		}
 	}

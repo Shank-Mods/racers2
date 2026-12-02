@@ -22,6 +22,7 @@
 #include "scene/objects/foyermodelrender.h"
 #include "scene/scripts/foyerscenecirclepool.h"
 #include "scene/terrain/terrain.h"
+#include "math/floatround.h"
 
 #include <math.h>
 #include <new.h>
@@ -77,6 +78,7 @@ static void __fastcall ExplosionElementNoOpOneArgument(void*, void*, LegoU32)
 // Retail tables 0x00532db0 (abstract base), 0x00532de0, 0x00532dc8, 0x00532e98,
 // 0x00532d98, 0x00532eb0, 0x00532d80 and 0x00532d68. None is labelled as data
 // until its unfinished slots hold recovered functions.
+// GLOBAL: LEGORACERS2 0x00532db0
 static const ExplosionElementDispatch g_explosionElementBaseDispatch = {
 	&UnfinishedExplosionElementSlot,
 	&UnfinishedExplosionElementSlot,
@@ -85,6 +87,7 @@ static const ExplosionElementDispatch g_explosionElementBaseDispatch = {
 	&UnfinishedExplosionElementSlot,
 	&ExplosionElementNoOp
 };
+// GLOBAL: LEGORACERS2 0x00532de0
 static const ExplosionElementDispatch g_explosionSpriteDispatch = {
 	&FUN_00471180,
 	(ExplosionElementSlot) &ExplosionSpriteUpdate,
@@ -93,6 +96,7 @@ static const ExplosionElementDispatch g_explosionSpriteDispatch = {
 	&ExplosionElementShutdownByReset,
 	&ExplosionSpriteReset
 };
+// GLOBAL: LEGORACERS2 0x00532dc8
 static const ExplosionElementDispatch g_explosionParticleBurstDispatch = {
 	&ExplosionParticleBurstInitialize,
 	(ExplosionElementSlot) &ExplosionParticleBurstUpdate,
@@ -110,6 +114,7 @@ static const ExplosionElementDispatch g_explosionRingDispatch = {
 	&ExplosionElementNoOp
 };
 // Pools 3 and 6 share their five targets; only slot +0x04 has code.
+// GLOBAL: LEGORACERS2 0x00532d68
 static const ExplosionElementDispatch g_explosionElement0x08Dispatch = {
 	&ExplosionElementNoOp,
 	(ExplosionElementSlot) &ExplosionElement0x08UpdateResult,
@@ -126,6 +131,7 @@ static const ExplosionElementDispatch g_explosionBoulderDispatch = {
 	&ExplosionBoulderShutdown,
 	&ExplosionBoulderReset
 };
+// GLOBAL: LEGORACERS2 0x00532d80
 static const ExplosionElementDispatch g_explosionFlashDispatch = {
 	&ExplosionFlashInitialize,
 	(ExplosionElementSlot) &ExplosionFlashUpdate,
@@ -148,9 +154,11 @@ static PhysicalLifecycleDispatch g_explosionBoulderLifecycleDispatch;
 struct ExplosionBoulderDispatchStartup {
 	ExplosionBoulderDispatchStartup()
 	{
+// GLOBAL: LEGORACERS2 0x00532e48
 		g_explosionBoulderObjectDispatch = g_foyerModelRenderDispatch;
 		g_explosionBoulderObjectDispatch.m_object.m_action0x30 = &DrawExplosionBoulderObject;
 		g_explosionBoulderObjectDispatch.m_object.m_action0x34 = &RefreshExplosionBoulderObjectModel;
+// GLOBAL: LEGORACERS2 0x00532df8
 		g_explosionBoulderLifecycleDispatch = g_foyerModelLifecycleDispatch;
 		g_explosionBoulderLifecycleDispatch.m_slots[0x3c / 4] = (void(__cdecl*)()) & OnExplosionBoulderContact;
 	}
@@ -1263,13 +1271,13 @@ void __fastcall ExplosionFlashReset(void* p_object, void*)
 
 // Fades the overlay: shows it at the current alpha and lowers the alpha by
 // the step, or hides it and reports the element as finished.
-// STUB: LEGORACERS2 0x00472f80
+// FUNCTION: LEGORACERS2 0x00472f80
 LegoU32 __fastcall ExplosionFlashUpdate(void* p_object, void*)
 {
 	ExplosionFlash* flash = (ExplosionFlash*) p_object;
 	if (flash->m_alpha > 0.0f) {
 		LegoFloat scaled = flash->m_alpha * 255.0f;
-		flash->m_sprite->SetAlpha((LegoU8) (LegoS32) scaled);
+		flash->m_sprite->SetAlpha((LegoU8) RoundFloatToInt(scaled));
 		flash->m_sprite->SetVisible(1);
 		flash->m_alpha -= flash->m_alphaStep;
 		return 1;
@@ -1585,7 +1593,7 @@ void EffectExplosions::Initialize()
 	m_rockModel = *(void**) ((LegoU8*) first->m_unk0x48 + 8);
 }
 
-// STUB: LEGORACERS2 0x00473aa0
+// FUNCTION: LEGORACERS2 0x00473aa0
 ExplosionElement::ExplosionElement()
 {
 	m_inUse = 0;

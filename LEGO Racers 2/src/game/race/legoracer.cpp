@@ -5,6 +5,7 @@
 #include "core/application/commandline.h"
 #include "core/strings/charbuffer128.h"
 #include "frontend/preview/characterselectionposition.h"
+#include "frontend/secondary/secondarymanager.h"
 #include "game/ai/aisupervisor.h"
 #include "game/controller/gamecontroller.h"
 #include "game/objects/gameeventnames.h"
@@ -19,6 +20,7 @@
 #include "game/weapons/weaponsmanager.h"
 #include "game/world/checkpoints.h"
 #include "input/controller/inputcontrollermanager.h"
+#include "math/floatround.h"
 #include "math/matrix3.h"
 #include "memory/memoryheap.h"
 #include "network/networkdeferred.h"
@@ -44,9 +46,6 @@ LegoU32 __fastcall IsFoyerModeProgressSet(const LegoU32* p_flags, void*, LegoU32
 void __fastcall CollectStoryGoldenBrick(LegoU8* p_story, void*, GameObject* p_brick);    // 411260
 void __fastcall ActivateStoryBonusVortex(LegoU8* p_story, void*, GameObject* p_vortex);  // 4113e0
 
-// The edge record shared with the menu controls (0x004b92b0).
-struct SecondaryManagerMediaSlot;
-void DecodeSecondaryManagerMediaSlot(SecondaryManagerMediaSlot* p_slot, const LegoU8* p_state);
 
 // The step the rage runs down by (0x005790d4, game/runtime/gamemovement.cpp).
 extern LegoFloat g_currentSimulationStep;
@@ -122,7 +121,7 @@ static LegoU32 __fastcall LegoRacerUpdateSlot(GameObject* p_object, void*, LegoU
 	return ((LegoRacer*) p_object)->Update(elapsed.m_float);
 }
 
-// Retail table 0x005318b0.
+// GLOBAL: LEGORACERS2 0x005318b0
 extern const LegoRacerDispatch g_legoRacerDispatch = {
 	{&GameObjectBaseDestroy,
 	 &GameObjectBaseApplyChildTransform,
@@ -271,11 +270,6 @@ LegoRacer::LegoRacer(LegoRacerTemplate* p_template) : GameObject(e_gameObjectCla
 	m_unk0x60 = (m_controllerIndex + 8) << 7;
 	m_aiClassName = CharBuffer24("cINVALIDAIObject");
 	memset(m_sounds, 0, sizeof(m_sounds));
-}
-
-GameObject* __fastcall ConstructLegoRacer(GameObject* p_this, void*, GameObjectTemplate* p_template)
-{
-	return new (p_this) LegoRacer((LegoRacerTemplate*) p_template);
 }
 
 // Stores an axis clamped to -1..1 as -127..127.
@@ -456,7 +450,7 @@ void LegoRacer::Initialize()
 	m_player = record->m_unk0x0c;
 	m_unk0xe8 = 0;
 	m_unk0xec = 0;
-	LegoU8 shade = (LegoU8) (LegoS32) 0.0f;
+	LegoU8 shade = (LegoU8) RoundFloatToInt(0.0f);
 	m_unk0xf0[0] = shade;
 	m_unk0xf0[1] = shade;
 	m_unk0xf0[2] = shade;
@@ -614,11 +608,6 @@ void LegoRacer::Remove()
 	}
 }
 
-LegoU32 LegoRacer::UpdateLegoRacer(LegoFloat p_elapsed)
-{
-	return Update(p_elapsed);
-}
-
 // Fork test option, not in retail: with "/autodrive" on the command line a
 // human racer whose player presses nothing drives with its own AI object's
 // control word (every racer gets one in LegoRacer::Initialize), so scripted
@@ -658,13 +647,13 @@ LegoU32 LegoRacer::Update(LegoFloat p_elapsed)
 		RacerControlData input;
 		g_inputControllerManager->GetControllerInputForOwner((LegoU32) this, (LegoU32*) &input, 0, 0);
 		ApplyTestAutoDrive(this, &input);
-		DecodeSecondaryManagerMediaSlot((SecondaryManagerMediaSlot*) &m_playerEdges, (const LegoU8*) &input);
+		((SecondaryManagerMediaSlot*) &m_playerEdges)->Decode((const LegoU8*) &input);
 		m_playerControl = input;
 	}
 	else if (m_player == 1) {
 		RacerControlData input;
 		g_inputControllerManager->GetControllerInputForOwner((LegoU32) this, (LegoU32*) &input, 0, 1);
-		DecodeSecondaryManagerMediaSlot((SecondaryManagerMediaSlot*) &m_playerEdges, (const LegoU8*) &input);
+		((SecondaryManagerMediaSlot*) &m_playerEdges)->Decode((const LegoU8*) &input);
 		m_playerControl = input;
 	}
 	else {
@@ -680,7 +669,7 @@ LegoU32 LegoRacer::Update(LegoFloat p_elapsed)
 		RacerControlData input;
 		RacerAIObjectView* ai = (RacerAIObjectView*) GetAISupervisorObject(m_aiSupervisor, NULL, m_mobile);
 		*(LegoU32*) &input = ai->m_control;
-		DecodeSecondaryManagerMediaSlot((SecondaryManagerMediaSlot*) &m_aiEdges, (const LegoU8*) &input);
+		((SecondaryManagerMediaSlot*) &m_aiEdges)->Decode((const LegoU8*) &input);
 		m_aiControl = input;
 	}
 	else {

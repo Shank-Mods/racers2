@@ -6,19 +6,6 @@
 // GLOBAL: LEGORACERS2 0x006e66d0
 static Vector3Value g_spatialGridOrigin(0.0f, 0.0f, 0.0f);
 
-// Retail rounds grid coordinates with an inline FISTP (the current rounding
-// mode, round to nearest), not the truncating __ftol of a C cast.
-LegoS32 RoundGridCoordinate(LegoFloat p_value)
-{
-	volatile LegoFloat storedValue = p_value;
-	LegoS32 result;
-	__asm {
-		fld storedValue
-		fistp result
-	}
-	return result;
-}
-
 // STUB: LEGORACERS2 0x004f90e0
 LegoS32 __cdecl GetSpatialGridShift(LegoS32 p_size)
 {

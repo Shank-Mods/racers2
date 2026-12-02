@@ -20,6 +20,7 @@
 
 #include <string.h>
 #include "frontend/preview/selectiongrid.h"
+#include "math/floatround.h"
 
 // The headings end at x 0.9 (defined at the end of the file, read from
 // memory); the first may start no further right than 0.05 before that, a
@@ -903,7 +904,7 @@ LegoS32 SecondaryCharacterSelector::UpdateSecondaryCharacterSelection(LegoFloat 
 	SecondaryManager* secondary = (SecondaryManager*) g_gameController.m_secondaryManager;
 	SecondaryManagerMediaSlot input = {0, 0, 0, 0};
 	if (p_input != NULL) {
-		for (LegoU32 slot = 0; slot <= 2; ++slot) {
+		for (LegoS32 slot = 0; slot <= 2; ++slot) {
 			if (p_input->IsSlotEnabled(slot)) {
 				input.MergeSecondaryMediaSlot(p_input->GetSlot(slot));
 			}
@@ -1240,9 +1241,9 @@ void SecondaryCharacterSelector::ReleaseSecondaryCharacterLighting()
 }
 
 // fistp in the default round-to-nearest mode; only exact halves can differ.
-static LegoS32 RoundCharacterBuilderPixel(LegoFloat p_value)
+static inline LegoS32 RoundCharacterBuilderPixel(LegoFloat p_value)
 {
-	return (LegoS32) (p_value < 0.0f ? p_value - 0.5f : p_value + 0.5f);
+	return RoundFloatToInt(p_value);
 }
 
 struct SecondaryCharacterCameraView {

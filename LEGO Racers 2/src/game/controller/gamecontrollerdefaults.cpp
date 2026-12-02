@@ -24,7 +24,7 @@ void GameController::InitializeGameControllerDefaults()
 	GameControllerName name;
 	g_gameControllerSettings->SetPlayerName(name.SetNarrowText("1UP"), 0);
 	g_gameControllerSettings->SetPlayerName(name.SetNarrowText("2UP"), 1);
-	for (LegoU32 i = 0; i < 25; ++i) {
+	for (LegoS32 i = 0; i < 25; ++i) {
 		settings->m_defaultWords[i] = g_controllerDefaultWords[i];
 	}
 	settings->m_unk0x90 = 1;
@@ -63,23 +63,23 @@ void GameController::InitializeGameControllerDefaults()
 	m_unk0x348 = 0;
 	m_unk0x34c = 0;
 	m_graphicsQuality = (calibration - 10) / 4 + 1;
-	for (LegoU32 j = 0; j < 4; ++j) {
+	for (LegoS32 j = 0; j < 4; ++j) {
 		m_unk0x80bc[j] = 0;
 	}
 	m_unk0x80cc = 0;
-	for (LegoU32 k = 0; k < 5; ++k) {
+	for (LegoS32 k = 0; k < 5; ++k) {
 		m_unk0x80d0[k] = 1;
 	}
-	for (LegoU32 profile = 0; profile < 2; ++profile) {
+	for (LegoS32 profile = 0; profile < 2; ++profile) {
 		InitializeControllerBindingProfile(&m_pairGroups[profile], 1, profile);
 	}
 	m_selection.UnlockWorld(0);
 	m_selection.UnlockDefaults(1, 0);
-	for (LegoU32 item = 0; item < 40; ++item) {
+	for (LegoS32 item = 0; item < 40; ++item) {
 		*(LegoU32*) ((LegoU8*) this + 0xa7c + item * 0x2f4) = 0;
 	}
-	for (LegoU32 block = 0; block < 2; ++block) {
-		for (LegoU32 word = 0; word < 4; ++word) {
+	for (LegoS32 block = 0; block < 2; ++block) {
+		for (LegoS32 word = 0; word < 4; ++word) {
 			m_blockState[block][word] = (LegoU32) -1;
 		}
 	}

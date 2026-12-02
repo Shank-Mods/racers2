@@ -258,7 +258,7 @@ LegoBool32 DisplayRenderer::Initialize()
 		if (g_displayConfiguration->m_antiAliasing == 1) {
 			const D3DMULTISAMPLE_TYPE sampleTypes[] =
 				{D3DMULTISAMPLE_2_SAMPLES, D3DMULTISAMPLE_3_SAMPLES, D3DMULTISAMPLE_4_SAMPLES};
-			for (LegoU32 i = 0; i < sizeOfArray(sampleTypes); ++i) {
+			for (LegoS32 i = 0; i < sizeOfArray(sampleTypes); ++i) {
 				g_lastDirect3DResult = m_direct3D->CheckDeviceMultiSampleType(
 					m_selectedAdapter->m_adapterIndex,
 					D3DDEVTYPE_HAL,
@@ -361,7 +361,7 @@ LegoBool32 DisplayRenderer::Initialize()
 	bitmapImage->m_mipLevels = 0;
 	bitmapImage->m_unk0x10 = 1;
 	LegoU32 whitePixels[16];
-	for (LegoU32 pixelIndex = 0; pixelIndex < sizeOfArray(whitePixels); ++pixelIndex) {
+	for (LegoS32 pixelIndex = 0; pixelIndex < sizeOfArray(whitePixels); ++pixelIndex) {
 		whitePixels[pixelIndex] = 0xffffffff;
 	}
 	bitmapImage->m_pixels = (LegoU8*) whitePixels;

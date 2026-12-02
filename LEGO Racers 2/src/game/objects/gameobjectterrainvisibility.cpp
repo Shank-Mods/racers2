@@ -5,6 +5,7 @@
 #include "render/core/renderer.h"
 #include "render/core/rendererconstructiondispatch.h"
 #include "render/terrain/rendererterrain.h"
+#include "math/floatround.h"
 
 #include <stddef.h>
 
@@ -79,15 +80,9 @@ struct RegionCameraView {
 	Vector3 m_frustumPoints[5];
 };
 
-static LegoS32 RoundFloatUsingCurrentFpuMode(LegoFloat p_value)
+static inline LegoS32 RoundFloatUsingCurrentFpuMode(LegoFloat p_value)
 {
-	volatile LegoFloat storedValue = p_value;
-	LegoS32 result;
-	__asm {
-		fld storedValue
-		fistp result
-	}
-	return result;
+	return RoundFloatToInt(p_value);
 }
 
 static inline LegoS32 GetRegionCellIndex(LegoS32 p_column, LegoS32 p_row, LegoU32 p_shift)

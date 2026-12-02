@@ -8,6 +8,7 @@ LegoU32 g_nextPhysicalLifecycleId = 1;
 #define PHYSICAL_CALLBACK(p_function) ((void(__cdecl*)())(p_function))
 // Retail ABI function-pointer table: 0x00535398; complete inventory verified
 // against both the original PE and the rebuilt linker map.
+// GLOBAL: LEGORACERS2 0x00535398
 const PhysicalLifecycleDispatch g_physicalLifecycleDispatch = {
 	{PHYSICAL_CALLBACK(&IsLifecycleActive),
 	 PHYSICAL_CALLBACK(&GetLifecycleParentValue),
@@ -32,7 +33,7 @@ const PhysicalLifecycleDispatch g_physicalLifecycleDispatch = {
 };
 #undef PHYSICAL_CALLBACK
 
-// STUB: LEGORACERS2 0x004a6070
+// FUNCTION: LEGORACERS2 0x004a6070
 PhysicalLifecycleState* PhysicalLifecycleState::ConstructPhysicalLifecycleState(GameObject* p_owner, const PhysicalLifecycleParameters* p_parameters)
 {
 	m_base.m_owner = p_owner;
@@ -55,9 +56,10 @@ PhysicalLifecycleState* PhysicalLifecycleState::ConstructPhysicalLifecycleState(
 	m_inverseMass = 1.0f / m_mass;
 	m_inverseInertia = p_parameters->m_inertia;
 	LegoFloat inverseMass = m_inverseMass;
-	m_inverseInertia.m_x *= inverseMass;
-	m_inverseInertia.m_y *= inverseMass;
-	m_inverseInertia.m_z *= inverseMass;
+	Vector3* inertia = &m_inverseInertia;
+	inertia->m_x *= inverseMass;
+	inertia->m_y *= inverseMass;
+	inertia->m_z *= inverseMass;
 	m_parameters = p_parameters;
 	ResetPhysicalLifecycleState(p_owner);
 	return this;

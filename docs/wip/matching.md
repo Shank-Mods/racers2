@@ -755,6 +755,167 @@ change to that file).
 - Round 7's list otherwise stands (avoid-list callees, slot calls, the
   `void*` bridges without a single cast).
 
+## Ninth pass (large gameplay drafts, float rounding)
+
+Branch `worktree-agent-a4f1fa2549a1076e3`, based on round 8
+(`worktree-agent-adf209cbc3b613eae`, on work/thiscall-windows 784fde9e; the
+base had not moved when checked). Baseline 2035 implemented, **1998 exact**,
+byte-identical 107.4 KB (10.2% by size, tools/fork/scope.py). Avoid-list as
+before plus `src/frontend/menu/controllerstartupscene.cpp`. Scripts in the
+session scratchpad `r9/` (round 8's plus: `gap.py` drafts by size x (1 -
+score) with their file, `src.py ADDR` prints a draft's source, `lines.py
+file.cpp:N-M`, `ftol.py`/`ftolsites.py` (below), `signscan.py`/`signfix.py`
+(signed loop counters), `fabsscan.py`, `offscan.py` (member displacements used
+by one side only; too noisy to be useful), `helpcalls.py` (unannotated helpers
+the rebuild calls), `ed.py` (LF-preserving edits) and `lf.py`). Build with
+`--jobs 6`: `--jobs 0` failed with C1001/C1900 (internal compiler errors)
+while other agents were building.
+
+**Reviewed against the disassembly, logic equivalent** (no change needed or
+only shape changes): MoveCarWheel, LegoRacer::Update (apart from the fork's
+/autodrive hook), CarAIObject::Steer, UpdateNormalRacerLean,
+ComputeTwoBodyContactImpulse, CollisionBoxRecord::TestBoxAgainstSphereRecord
+(retail compares with the sphere's stored squared radius; the draft squares
+the radius: same value), TestOrientedBoxAxes (retail uses a box's own extent
+on its own axes instead of projecting all three; same up to rounding).
+
+**Float to integer conversions round, not truncate (biggest finding).**
+Retail converts floats with an inline `__asm { fld x; fistp result }`
+(`fstp [tmp]; fld [tmp]; fistp [result]` in the caller, with an EBP frame),
+which rounds to nearest (ties to even). A C cast calls `__ftol` and truncates,
+so drafts with `(LegoS32) f` gave values one lower whenever the fraction was
+.5 or more; others approximated the rounding with `+ 0.5` (ties differ). New
+`math/floatround.h` (`RoundFloatToInt`) inlines exactly like retail. `ftol.py`
+lists drafts where the rebuild calls `__ftol` and the original has `fistp`;
+`ftolsites.py ADDR` gives the source lines. Converted: weapon fades and
+colours (RoundWeaponFloat, RoundWeaponValue, WeaponColorByte, the slizer's
+rounding), effect smoke/sparkle fades, explosion flash alpha, flame trail frame
+step, flare rotation step, normal-map bytes, water sheet ripples, colours and
+alpha index, terrain geometry and region cell ranges, spatial grid cell ranges
+(RoundGridCoordinate is now inline), car builder / character builder /
+selection grid viewports, selection label repeat count, world snow, shooting
+stars, shadow level, audio wait intervals, PackedQuaternion::Pack (now a
+bit-field record: 34 -> 100, promoted). Constant conversions too (retail
+rounds `255.0f` through the helper for white, `0.0f` for the racer's shade):
+LegoRacer::Initialize 30 -> 62, InitializeWeaponBloodhound/Icespikes. Results
+e.g. ExplosionFlashUpdate 68 -> 100 (promoted), InitializeWorldSnow 57 -> 96,
+StaticSpatialGrid::Insert 28 -> 83, EffectFlameTrails::Reset 13 -> 81,
+EffectSmokeUpdate 29 -> 82, UpdateWeaponSlizerTrail 21 -> 45. The reverse
+(retail truncates where we round) was checked: none.
+
+**Other changes.** The control edge decoder (0x004b92b0) is a member of the
+edge record (43 -> 93); the normal racer's accessor statics are inline
+(UpdateNormalRacerLean 43 -> 60, Set..Position/Orientation +20); a
+`QuaternionValue` temporary (math/quaternion.h) gives retail's copy of a
+constant quaternion; legocar.cpp's StateOrientation is inline. Loop counters
+that retail compares signed are `LegoS32` (`signscan.py` lists drafts whose
+original has signed jumps where ours has unsigned ones; `signfix.py` changes
+`for (LegoU32` in their bodies; SetTextureQuality became exact). `fabs` in
+MenuChoiceSelector::HandleInput, SelectLights and the button mapping is
+AbsoluteFloat now (the first and last score lower only because reccmp aligns
+the diff differently; the abs code itself now matches).
+
+**Dispatch tables at their retail addresses (biggest win for exact
+matches).** Constructors and destructors store their class's table; when the
+table had no GLOBAL marker, reccmp compared retail's immediate address with
+our unannotated symbol and the function stayed just short of 100%.
+`tables.py` turns `// Retail table 0x...` comments directly above a table
+definition into GLOBAL markers; `tabscan.py` pairs the original's immediate
+address with our symbol in the same instruction of the report diff (it found
+tables whose comment was missing or worded differently); `tabmark.py` marks
+those (names ending in Dispatch/Registration/Callbacks, one definition, not in
+an avoid-list file). `tabuse.py`/`tabrevert.py` keep only the markers that
+raised a draft. 111 tables marked (two more for the Berg and Mech racers
+below), 33 functions became exact and were promoted (e.g. RaceManager, ScreenPrinter, AISupervisor, AISection,
+CharacterWalker, LegoStomperMech, AudioService constructors; RaceHud,
+RaceHudManager, Laser, ThrusterMobile, BonusPickup destructors), about 100
+drafts rose. Datacmp: 82 issues before, 191 after: each new marker is
+compared entry by entry, and nearly all show slots that point at our
+fastcall bridges or at folded twins (GameObjectBaseUpdateRegion for
+GameObject::UpdateRegion, InitializeBonusAIObject folded with
+CarAIObject::Initialize, GetStartOfRaceSize for GetScreenPrinterSize: both
+return 0x68, ...); no slot pointed at a function with different behaviour.
+`g_laserQuadFrame` (0x005726e8) is uninitialised in retail and filled at run
+time, ours is initialised data. Retail has two identical base tables
+(0x00535240 for GameObject, 0x00536bf0 for LayerManager); ours has one,
+marked at the first. Not marked: the weapon tables (built at start-up), the
+factory registrations (objects with constructors) and non-table data that
+tabscan also lists (per-file copies such as the weapon empty names).
+
+**Wrapper calls.** `bridgescan.py` lists places where the original calls an
+annotated function X and the rebuild, at the same spot, calls another Y
+(usually a fastcall wrapper of X). The derived racers now construct, update
+and remove through the LegoRacer members (`this->LegoRacer::LegoRacer(...)`,
+`LegoRacer::Update`, `LegoRacer::Remove`; the unused ConstructLegoRacer and
+UpdateLegoRacer wrappers are gone): the three racer constructors and
+RemoveLegoNormalRacer exact. GameController::Initialize constructs the screen
+printer, kill sphere supervisor and secondary effects manager in place.
+AIObject's inline constructor is still called out of line (retail calls
+GameObject's constructor and an out-of-line control word constructor at
+0x00427470 that has no inventory entry).
+
+Also exact: FileManager::FindArchiveEntry (below), SetMixerVolume (store
+order of the mixer line), ConstructPhysicalLifecycleState (inertia scaled
+through a pointer).
+
+Results: 2075 implemented, **2039 exact** (base 1998), 36 near;
+byte-identical 129.9 KB = 12.3% by size (base 107.4 KB, 10.2%); 165 drafts
+up. Eight drafts lower by 0.3-5 points, none exact: reccmp aligns the diff
+differently (MenuChoiceSelector, PollController, UpdateTerrainRegionVisibility,
+whose abs/rounding code itself now matches) or a fold winner flips
+(GameController::GameController, StorySession::Reset: their code did not
+change). Two STUBs that used to fold away appear again at ~0%
+(DestroyPickupFromTransform, SpatialGridCell::Initialize).
+
+Looked at and left: LegoCar::CreateALegoCar (logic matches; retail builds its
+templates as five function-local statics with constructors and empty
+destructors registered with atexit), TestOrientedBoxAxes (unrolled per axis in
+retail), Quaternion::Decode (FPU register order).
+
+Not done: the golden brick unit stays in trackpickups.cpp (moving it needs
+the file's shared helpers copied and a manifest change, for one start-up
+routine pairing). Direct calls to dispatch-table functions
+(InitializeFoyerModelRenderObject, CarDisplayModelRemove, ...) still carry the
+`xor edx, edx` (InitializeCarBase 96, RemoveBonusVortex 97): the tables need
+plain function pointers, so these cannot simply become members.
+
+## What is left after round 9
+
+- The remaining 22 + 15 `Retail table` comments whose markers raised no
+  draft (kept as comments to hold datacmp down), the weapon tables, factory
+  registrations, and the non-table data pairs `tabscan.py` lists.
+- Direct calls to table functions through fastcall bridges (the `xor edx,
+  edx` drafts: InitializeCarBase, RemoveBonusVortex, EffectsManager, ...).
+- Retail's function-local statics with constructors (CreateALegoCar,
+  CarBrick::GetOrientation) and the out-of-line control word constructor
+  0x00427470 used by the AI object constructors.
+- Large drafts still low: TestOrientedBoxAxes, the box/triangle tests,
+  BuildCreditsRoll, the weapon nemesis/corkscrew/thunder ball routines,
+  RaceHud arrow/weapon updates. Their reviewed logic matched; the gap is
+  code shape.
+- Round 8's list otherwise stands (double arithmetic in frontend drafts,
+  golden brick unit, avoid-list callees).
+
+## Behaviour differences found in round 9
+
+- **Float to integer rounding** (above): every listed draft truncated where
+  retail rounds to nearest. Visible effects are small but everywhere: weapon
+  and effect fade levels one step darker, viewport and HUD pixel positions
+  off by one, terrain/grid cell ranges one cell short at exact boundaries,
+  water ripples placed one cell lower, packed (ghost/network) quaternions
+  biased towards zero. **Needs an in-game check**: weapons (bloodhound, ice
+  spikes, oil slick, shock wave, slizer, thunder ball), explosions, the car
+  and character builder views, terrain draw near tile edges, ghost replay.
+- **Car ground state** (LegoCar::UpdateGroundContact): retail uses state 1
+  for two or three wheels down as for four; the draft used a separate state
+  2, which reset the state's frame counter on every 4 <-> 3 wheel change.
+  Only the counter differs (nothing recovered reads it).
+- **Archive lookup** (FileManager::FindArchiveEntry): the draft compared
+  names case-insensitively up to the terminator; retail compares the whole
+  128-byte uppercased names word by word. Same result for the retail
+  archive's zero-padded uppercase names; a name with different bytes after
+  its terminator would be found by the draft but not by retail.
+
 ## Patterns (apply them to other drafts)
 
 - **Render-state cache inlined.** Most retail callers test

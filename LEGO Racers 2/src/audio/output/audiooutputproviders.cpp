@@ -39,7 +39,7 @@ AudioBackendStateView* __fastcall DeleteThreeDimensionalDirectSoundProvider(
 	return p_provider;
 }
 
-// STUB: LEGORACERS2 0x004ef990
+// FUNCTION: LEGORACERS2 0x004ef990
 void AudioBackendStateView::DestroyThreeDimensionalDirectSoundProvider()
 {
 	ThreeDimensionalDirectSoundProvider* provider = (ThreeDimensionalDirectSoundProvider*) this;

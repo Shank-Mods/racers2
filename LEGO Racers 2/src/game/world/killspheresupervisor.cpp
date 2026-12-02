@@ -35,7 +35,7 @@ static LegoU32 __fastcall KillSphereSupervisorAllocationSize(GameObject*, void*)
 static void __fastcall InitializeKillSphereSupervisor(GameObject*, void*);
 static void __fastcall RemoveKillSphereSupervisor(GameObject*, void*);
 
-// Retail table 0x00535d18, including its allocation-size callback at +0x50.
+// GLOBAL: LEGORACERS2 0x00535d18
 const KillSphereSupervisorDispatch g_killSphereSupervisorDispatch = {
 	{
 		&GameObjectBaseDestroy,

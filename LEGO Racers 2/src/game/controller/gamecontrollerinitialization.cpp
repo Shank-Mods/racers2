@@ -7,17 +7,20 @@
 #include "frontend/foyer/foyermanager.h"
 #include "frontend/menu/menumanager.h"
 #include "frontend/overlay/globaloverlaymanager.h"
+#include "frontend/overlay/screenprinter.h"
 #include "frontend/overlay/textboxmanager.h"
 #include "frontend/secondary/secondarymanager.h"
 #include "game/controller/gamecontrollerconfig.h"
 #include "game/session/gamecontrollerplayers.h"
 #include "game/session/gamecontrollersession.h"
 #include "game/state/gamepreferences.h"
+#include "game/world/killspheresupervisor.h"
 #include "input/controller/inputcontrollermanager.h"
 #include "io/localization/localizedstringtable.h"
 #include "memory/memoryheap.h"
 #include "physics/collision/collisionservice.h"
 #include "render/fonts/bitmapfontset.h"
+#include "scene/effects/secondaryfxmanager.h"
 
 #include <new.h>
 #include <windows.h>
@@ -139,7 +142,7 @@ void GameController::Initialize()
 		ActivateStartupObject(m_secondaryManager);
 		SetTemplate(&templates[3], "KillSphereSupervisor", 2);
 		storage = AllocateHeapMemory(600);
-		m_killSphereSupervisor = storage == NULL ? NULL : ConstructKillSphereSupervisor(storage, NULL, &templates[3]);
+		m_killSphereSupervisor = storage == NULL ? NULL : new (storage) KillSphereSupervisor(&templates[3]);
 		ActivateStartupObject(m_killSphereSupervisor);
 		SetTemplate(&templates[4], "ReverbManager", 10);
 		storage = AllocateHeapMemory(0xbc);
@@ -163,7 +166,7 @@ void GameController::Initialize()
 		ActivateStartupObject(m_npcTextManager);
 		SetTemplate(&templates[9], "SecondaryFX Manager", 2);
 		storage = AllocateHeapMemory(0x5c);
-		m_secondaryFxManager = storage == NULL ? NULL : ConstructSecondaryFxManager(storage, NULL, &templates[9]);
+		m_secondaryFxManager = storage == NULL ? NULL : new (storage) SecondaryFxManager(&templates[9]);
 		ActivateStartupObject(m_secondaryFxManager);
 		SetTemplate(&templates[10], "Menu Manager", 10);
 		storage = AllocateHeapMemory(0x2b4);
@@ -202,7 +205,7 @@ void GameController::Initialize()
 		m_unk0xd4 = storage == NULL ? NULL : ((ControllerLoadingProgress*) storage)->ConstructControllerSelectionState();
 		SetTemplate(&templates[12], "ScreenPrinter", 2);
 		storage = AllocateHeapMemory(0x68);
-		m_screenPrinter = storage == NULL ? NULL : ConstructScreenPrinter(storage, NULL, &templates[12]);
+		m_screenPrinter = storage == NULL ? NULL : new (storage) ScreenPrinter(&templates[12]);
 		ActivateStartupObject(m_screenPrinter);
 		if (FUN_004b4a60("_overdraw")) {
 			GetApplication()->m_unk0x10 = 1;

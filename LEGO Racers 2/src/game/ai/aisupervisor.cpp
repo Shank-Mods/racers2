@@ -76,11 +76,11 @@ LegoS32 GetFileStorageMode();
 #define AI_OBJECT_DISPATCH(p_initialize, p_isActive, p_update, p_size)                                               \
 	AI_OBJECT_DISPATCH_FULL(&GameObjectBaseDestroy, p_initialize, p_isActive, p_update, &GameObjectBaseRemove, p_size)
 
-// Retail table 0x00535d6c.
+// GLOBAL: LEGORACERS2 0x00535d6c
 static const AIObjectDispatch g_aiSectionDispatch =
 	AI_OBJECT_DISPATCH(&InitializeAISection, &GameObjectBaseTrue, &GameObjectBaseZeroOneArgument, &GetAISectionAllocationSize);
 
-// Retail table 0x00535dc0.
+// GLOBAL: LEGORACERS2 0x00535dc0
 static const AIObjectDispatch g_aiQuadDispatch = AI_OBJECT_DISPATCH_FULL(
 	&DestroyAIQuad,
 	&InitializeAIQuad,
@@ -90,7 +90,7 @@ static const AIObjectDispatch g_aiQuadDispatch = AI_OBJECT_DISPATCH_FULL(
 	&GetAIQuadAllocationSize
 );
 
-// Retail table 0x00535e14.
+// GLOBAL: LEGORACERS2 0x00535e14
 static const AIObjectDispatch g_aiSupervisorDispatch = AI_OBJECT_DISPATCH(
 	&InitializeAISupervisor,
 	&GameObjectBaseZero,
@@ -109,7 +109,7 @@ static inline void CopyAISectionData(AISection* p_section, const AISectionTempla
 	p_section->m_unk0xa4 = p_template->m_unk0x7c;
 }
 
-// STUB: LEGORACERS2 0x004b5680
+// FUNCTION: LEGORACERS2 0x004b5680
 AISection::AISection(AISectionTemplate* p_template) : GameObject(e_gameObjectClass9, &p_template->m_base, NULL)
 {
 	CopyAISectionData(this, p_template);
@@ -261,7 +261,7 @@ static void __fastcall RemoveAIQuad(GameObject* p_object, void*)
 	p_object->Remove();
 }
 
-// STUB: LEGORACERS2 0x004b5a50
+// FUNCTION: LEGORACERS2 0x004b5a50
 AIQuad::~AIQuad()
 {
 	m_vtable = &g_aiQuadDispatch.m_base;
@@ -469,7 +469,7 @@ static inline void CopyAISupervisorData(AISupervisor* p_supervisor, const AISupe
 	p_supervisor->m_objectCount = 0;
 }
 
-// STUB: LEGORACERS2 0x004b5ff0
+// FUNCTION: LEGORACERS2 0x004b5ff0
 AISupervisor::AISupervisor(AISupervisorTemplate* p_template) : GameObject(e_gameObjectClass8, &p_template->m_base, NULL)
 {
 	CopyAISupervisorData(this, p_template);
@@ -1002,7 +1002,7 @@ static LegoU32 __fastcall NameAISupervisor(
 	return 1;
 }
 
-// Retail table 0x00535e68.
+// GLOBAL: LEGORACERS2 0x00535e68
 static const GameObjectFactoryDispatch g_aiSupervisorFactoryDispatch = {
 	&GetAIFactoryClassName,
 	&ConstructAISupervisor,
@@ -1213,7 +1213,7 @@ static GameObject* __fastcall ConstructAIQuad(GameObjectFactoryEntry*, void*, Le
 	return new (storage, e_editorModelPlacement) AIQuad((AIQuadTemplate*) p_template);
 }
 
-// Retail table 0x00535e88.
+// GLOBAL: LEGORACERS2 0x00535e88
 static const GameObjectFactoryDispatch g_aiQuadFactoryDispatch = {
 	&GetAIFactoryClassName,
 	&ConstructAIQuad,

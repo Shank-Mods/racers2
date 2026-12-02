@@ -7,6 +7,7 @@
 #include "math/matrix3.h"
 #include "render/core/renderer.h"
 #include "scene/terrain/terrainvertexgrid.h"
+#include "math/floatround.h"
 
 #include <math.h>
 #include <string.h>
@@ -110,13 +111,7 @@ static inline TerrainTile* GetTerrainTileByGridIndex(Terrain* p_terrain, LegoS32
 
 static inline LegoS32 RoundToNearestEven(LegoFloat p_value)
 {
-	LegoFloat integral = (LegoFloat) floor((double) p_value);
-	LegoFloat fraction = p_value - integral;
-	LegoS32 result = (LegoS32) integral;
-	if (fraction > 0.5f || (fraction == 0.5f && (result & 1) != 0)) {
-		result++;
-	}
-	return result;
+	return RoundFloatToInt(p_value);
 }
 
 static inline LegoS32 Clamp(LegoS32 p_value, LegoS32 p_minimum, LegoS32 p_maximum)

@@ -771,7 +771,7 @@ LegoBool32 ControllerRecordingService::EnumerateDevicesForProvider(LegoS32 p_pro
 
 	*(LegoU32*) ((LegoU8*) this + 0x68) = deviceCount;
 	LegoU8* outputRecords = *(LegoU8**) ((LegoU8*) this + 0x60);
-	for (LegoU32 index = 0; index < deviceCount; ++index) {
+	for (LegoS32 index = 0; index < deviceCount; ++index) {
 		LegoU8* output = outputRecords + index * 0x90;
 		CopyMemoryBlock(output, &providers[index].guid, sizeof(GUID));
 		WideCharToMultiByte(CP_ACP, 0, providers[index].pwszName, -1, (LPSTR) (output + 0x10), 0x7f, NULL, NULL);
@@ -860,7 +860,7 @@ LegoBool32 ControllerRecordingService::SelectServiceProvider(
 	const ControllerRecordingProviderOption* options =
 		(const ControllerRecordingProviderOption*) *(void**) (provider + 0x94);
 	LegoChar optionText[0x100];
-	for (LegoU32 index = 0; index < optionCount; ++index) {
+	for (LegoS32 index = 0; index < optionCount; ++index) {
 		LegoU32 optionType = options[index].m_type;
 		if (optionType == 1) {
 			strcpy(optionText, p_optionValues[index]);
@@ -1636,7 +1636,7 @@ void* ControllerRecordingObjectMap::CreatePacket(const LegoU8* p_data, LegoU32 p
 	*(LegoU16*) (packet + 6) = id;
 	CopyMemoryBlock(packet + 8, p_data, p_size);
 	LegoU16 checksum = 0;
-	for (LegoU32 index = 0; index < p_size + 8; ++index) {
+	for (LegoS32 index = 0; index < p_size + 8; ++index) {
 		checksum = (LegoU16) (checksum + packet[index]);
 	}
 	*(LegoU16*) (packet + 4) = checksum;
@@ -2277,7 +2277,7 @@ LegoU32* ControllerRecordingProviderAssociations::AllocateAssociation()
 void ControllerRecordingProviderAssociations::PruneStaleAssociations()
 {
 	ControllerRecordingService* service = g_controllerRecordingService;
-	for (LegoU32 index = 0; index < 64; ++index) {
+	for (LegoS32 index = 0; index < 64; ++index) {
 		if (m_active[index] == 1 &&
 			service->m_vtable->m_getProviderKeyValue(service, NULL, m_providerKeys[index]) > 1) {
 			service->m_vtable->m_removeProviderKey(service, NULL, m_providerKeys[index]);

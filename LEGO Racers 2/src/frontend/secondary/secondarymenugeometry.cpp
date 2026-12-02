@@ -245,7 +245,7 @@ void MenuManager::LayoutMenuOptionWidgets(
 		}
 	}
 measure_records:
-	for (LegoU32 index = 9; index < recordEnd; ++index) {
+	for (LegoS32 index = 9; index < recordEnd; ++index) {
 		GlobalOverlayRecord* record = GetMenuDetailRecord(this, index);
 		if (record->m_text[0] != 0) {
 			record->GetRectangle(rectangleTop, rectangleBottom);

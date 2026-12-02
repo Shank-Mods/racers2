@@ -215,10 +215,10 @@ LegoBool32 RendererResourceCacheEntry::LoadAnimation()
 	selectTexture(g_displayRenderer, NULL, m_resourceId, m_frameResourceIds[0]);
 
 	LegoS16* durations = m_frameEndTimes;
-	for (LegoU32 durationIndex = 1; (LegoS32) durationIndex < (LegoS32) m_frameCount; ++durationIndex) {
+	for (LegoS32 durationIndex = 1; (LegoS32) durationIndex < (LegoS32) m_frameCount; ++durationIndex) {
 		durations[durationIndex] = (LegoS16) (durations[durationIndex] + durations[durationIndex - 1]);
 	}
-	for (LegoU32 scaleIndex = 0; (LegoS32) scaleIndex < (LegoS32) m_frameCount; ++scaleIndex) {
+	for (LegoS32 scaleIndex = 0; (LegoS32) scaleIndex < (LegoS32) m_frameCount; ++scaleIndex) {
 		volatile LegoFloat scaled = (LegoFloat) (LegoS32) durations[scaleIndex] * durationScale;
 		durations[scaleIndex] = (LegoS16) RoundFloatWithCurrentFpuMode(scaled);
 	}

@@ -107,7 +107,7 @@ struct TerrainObjectDispatch {
 	LegoU32(__fastcall* m_unk0x50)(GameObject*, void*);
 };
 
-// Retail table 0x005319c0 (cLegoTerrain).
+// Retail table 0x005319c0
 static const TerrainObjectDispatch g_legoTerrainDispatch = {
 	{&DestroyLegoTerrain,
 	 &GameObjectBaseApplyChildTransform,
@@ -172,6 +172,7 @@ static GameObject* __fastcall DestroyLegoTerrainFromTransform(void* p_target, vo
 
 // Retail table 0x00531970: the car display transform table with the surface
 // lookup at +0x0c and destruction through the owner at +0x48.
+// Retail table 0x00531970
 static const TerrainTransformSlot g_legoTerrainTransformDispatch[20] = {
 	TERRAIN_SLOT(&GameObjectBaseZeroOneArgument),
 	TERRAIN_SLOT(&GameObjectBaseZero),
@@ -195,7 +196,7 @@ static const TerrainTransformSlot g_legoTerrainTransformDispatch[20] = {
 	TERRAIN_SLOT(&GameObjectBaseNoOp)
 };
 
-// Retail table 0x00536744 (cTerrain2's transform): the same slots.
+// Retail table 0x00536794
 static const TerrainTransformSlot g_terrainTransformDispatch[20] = {
 	TERRAIN_SLOT(&GameObjectBaseZeroOneArgument),
 	TERRAIN_SLOT(&GameObjectBaseZero),
@@ -2047,7 +2048,7 @@ static GameObject* __fastcall ConstructLegoTerrainFromFactory(GameObjectFactoryE
 	return ConstructLegoTerrain(storage, p_template);
 }
 
-// Retail table 0x00531a14.
+// GLOBAL: LEGORACERS2 0x00531a14
 static const GameObjectFactoryDispatch g_legoTerrainFactoryDispatch = {
 	&GetLegoTerrainFactoryClassName,
 	&ConstructLegoTerrainFromFactory,

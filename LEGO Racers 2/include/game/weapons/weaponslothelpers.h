@@ -9,6 +9,7 @@
 #include "input/devices/inputdevice.h"
 #include "game/weapons/weaponcommon.h"
 #include "render/core/renderer.h"
+#include "math/floatround.h"
 
 // Helpers shared by the Nemesis, Shockwave, Stealth and ThunderBall slot
 // routines (weaponnemesis.cpp, weaponshockwave.cpp, weaponstealth.cpp,
@@ -135,7 +136,7 @@ inline void QueueSortedDraw(LegoU32 p_kind, void* p_argument, void* p_object, Le
 // Rounds with the default FPU mode (to nearest), as retail's fistp does.
 inline LegoS32 RoundWeaponValue(LegoFloat p_value)
 {
-	return (LegoS32) (p_value >= 0.0f ? p_value + 0.5f : p_value - 0.5f);
+	return RoundFloatToInt(p_value);
 }
 
 // The race's racers (GameControllerSession +0x18 and +0x28). The session

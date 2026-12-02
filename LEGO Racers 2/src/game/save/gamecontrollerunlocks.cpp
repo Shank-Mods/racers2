@@ -70,9 +70,9 @@ LegoBool32 GameControllerSelection::IsBonusCompleted(LegoU32 p_world, LegoU32 p_
 // STUB: LEGORACERS2 0x0040b2c0
 void GameControllerSelection::UnlockDefaults(LegoU32 p_includeFinalTrack, LegoU32 p_rewards)
 {
-	for (LegoU32 world = 0; world < 5; ++world) {
+	for (LegoS32 world = 0; world < 5; ++world) {
 		if (((LegoU32) m_values[0] & (1u << world)) != 0) {
-			for (LegoU32 track = 1; track <= 5; ++track) {
+			for (LegoS32 track = 1; track <= 5; ++track) {
 				if (track != 5 || (p_includeFinalTrack != 0 && world != 0)) {
 					if (!IsTrackUnlocked(world, track)) {
 						UnlockTrack(world, track);
@@ -80,7 +80,7 @@ void GameControllerSelection::UnlockDefaults(LegoU32 p_includeFinalTrack, LegoU3
 				}
 			}
 			if (p_rewards != 0) {
-				for (LegoU32 reward = 0; reward < 2; ++reward) {
+				for (LegoS32 reward = 0; reward < 2; ++reward) {
 					if (!HasReward(world, reward)) {
 						UnlockReward(world, reward, 0);
 					}

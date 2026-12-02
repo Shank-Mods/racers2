@@ -25,6 +25,7 @@ static LegoU32 __fastcall UpdateFoyerAnimationController(GameObject* p_object, v
 }
 
 // Retail object dispatch: 0x00536604, all 21 slots.
+// GLOBAL: LEGORACERS2 0x00536604
 const FoyerAnimationControllerDispatch g_foyerAnimationControllerDispatch = {
 	{&DestroyFoyerAnimationController,
 	 &GameObjectBaseApplyChildTransform,
@@ -49,7 +50,7 @@ const FoyerAnimationControllerDispatch g_foyerAnimationControllerDispatch = {
 	&GetFoyerAnimationControllerSize
 };
 
-// STUB: LEGORACERS2 0x004c51b0
+// FUNCTION: LEGORACERS2 0x004c51b0
 FoyerAnimationController::FoyerAnimationController(FoyerTemplateInstance* p_parent, void* p_parsed)
 	: GameObject(e_gameObjectClass7, NULL, NULL)
 {
@@ -75,7 +76,7 @@ static GameObject* __fastcall DestroyFoyerAnimationController(GameObject* p_obje
 	return p_object;
 }
 
-// STUB: LEGORACERS2 0x004c5220
+// FUNCTION: LEGORACERS2 0x004c5220
 FoyerAnimationController::~FoyerAnimationController()
 {
 	m_vtable = &g_foyerAnimationControllerDispatch.m_object;

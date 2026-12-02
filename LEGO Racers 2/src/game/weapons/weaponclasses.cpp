@@ -4,7 +4,9 @@
 #include "game/objects/gamemanager.h"
 #include "game/weapons/weaponsmanager.h"
 #include "physics/collision/collisionservice.h"
+#include "math/floatround.h"
 #include "math/scalarutil.h"
+#include "render/core/colorbytes.h"
 #include "memory/memoryheap.h"
 #include "render/buffers/rendererbufferdispatch.h"
 #include "render/core/renderer.h"
@@ -239,16 +241,20 @@ void __fastcall InitializeWeaponBloodhound(GameObject* p_weapon, void*)
 		angle += step;
 	}
 
+	// White, from a grey level of 255 rounded as retail does.
+	LegoU8 level = (LegoU8) RoundFloatToInt(255.0f);
+	ColorBytes white(level, level, level, level);
+	LegoU32 color = *white.GetWord();
 	for (LegoS32 record = 0; record < 8; record++) {
 		LegoU8* entry = &WeaponField<LegoU8>(p_weapon, 0x1f8 + record * 0x58);
 		*(LegoU32*) (entry + 0x04) = 2;
-		*(LegoU32*) (entry + 0x1c) = 0xffffffff;
+		*(LegoU32*) (entry + 0x1c) = color;
 		*(LegoFloat*) (entry + 0x20) = 0.0f;
 		*(LegoFloat*) (entry + 0x24) = 1.0f;
-		*(LegoU32*) (entry + 0x34) = 0xffffffff;
+		*(LegoU32*) (entry + 0x34) = color;
 		*(LegoFloat*) (entry + 0x38) = 1.0f;
 		*(LegoFloat*) (entry + 0x3c) = 1.0f;
-		*(LegoU32*) (entry + 0x4c) = 0xffffffff;
+		*(LegoU32*) (entry + 0x4c) = color;
 		*(LegoFloat*) (entry + 0x50) = 1.0f;
 		*(LegoFloat*) (entry + 0x54) = 0.0f;
 	}
@@ -306,6 +312,9 @@ void __fastcall InitializeWeaponIcespikes(GameObject* p_weapon, void*)
 		LegoS32 texture =
 			g_displayRenderer->CreateTextureResource("game data\\arctic\\textures\\icecrystal.tga", 0, -1, 1, 1);
 		WeaponField<LegoS32>(p_weapon, 0x194) = texture;
+		LegoU8 level = (LegoU8) RoundFloatToInt(255.0f);
+		ColorBytes white(level, level, level, level);
+		LegoU32 color = *white.GetWord();
 		for (LegoS32 record = 0; record < 0x10; record++) {
 			LegoU8* entry = &WeaponField<LegoU8>(p_weapon, 0x198 + record * 0x84);
 			*(LegoU32*) (entry + 0x04) = 2;
@@ -315,9 +324,9 @@ void __fastcall InitializeWeaponIcespikes(GameObject* p_weapon, void*)
 			*(LegoFloat*) (entry + 0x50) = 1.0f;
 			*(LegoFloat*) (entry + 0x24) = 1.0f;
 			*(LegoFloat*) (entry + 0x54) = 0.0f;
-			*(LegoU32*) (entry + 0x1c) = 0xffffffff;
-			*(LegoU32*) (entry + 0x34) = 0xffffffff;
-			*(LegoU32*) (entry + 0x4c) = 0xffffffff;
+			*(LegoU32*) (entry + 0x1c) = color;
+			*(LegoU32*) (entry + 0x34) = color;
+			*(LegoU32*) (entry + 0x4c) = color;
 			*(LegoS32*) (entry + 0x0c) = WeaponField<LegoS32>(p_weapon, 0x194);
 		}
 		if (g_icespikeShapeReady == 0) {

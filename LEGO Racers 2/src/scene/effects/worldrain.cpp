@@ -123,7 +123,7 @@ void __fastcall DrawWorldRainSystem(void* p_object, void*);
 void __fastcall RenderWorldRainSystem(void* p_object, void*, LegoU32);
 void __fastcall ShutdownWorldRainSystem(void* p_object, void*);
 
-// Retail table 0x00532a28.
+// GLOBAL: LEGORACERS2 0x00532a28
 static const EffectSystemDispatch g_worldRainSystemDispatch = {
 	&InitializeWorldRainSystem,
 	EFFECT_SLOT(&UpdateWorldRainSystem),
@@ -1116,7 +1116,7 @@ static GameObject* __fastcall ConstructWorldRain(GameObjectFactoryEntry*, void*,
 	return new (storage) WorldRain((WorldRainTemplate*) p_template);
 }
 
-// Retail table 0x00532abc.
+// GLOBAL: LEGORACERS2 0x00532abc
 static const GameObjectFactoryDispatch g_worldRainFactoryDispatch = {
 	&GetWorldRainFactoryClassName,
 	&ConstructWorldRain,

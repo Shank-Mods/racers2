@@ -38,6 +38,7 @@ struct PauseManagerRequestView {
 
 // Retail constructor first installs the base-compatible table at 0x0052f63c;
 // its startup caller then replaces it with the update table at 0x0052f5ec.
+// GLOBAL: LEGORACERS2 0x0052f63c
 extern const GameObjectDispatchView g_pauseDetectorInitialDispatch = GAME_OBJECT_BASE_DISPATCH_INITIALIZER;
 extern const GameObjectDispatchView g_pauseDetectorDispatch = {
 	&GameObjectBaseDestroy,      &GameObjectBaseApplyChildTransform,
@@ -52,7 +53,7 @@ extern const GameObjectDispatchView g_pauseDetectorDispatch = {
 	&GameObjectBaseUpdateRegion, &GameObjectBaseNoOpOneArgument,
 };
 
-// STUB: LEGORACERS2 0x00407f00
+// FUNCTION: LEGORACERS2 0x00407f00
 PauseDetector::PauseDetector(GameObjectTemplate* p_template) : GameObject(e_gameObjectClass9, p_template, NULL)
 {
 	m_vtable = &g_pauseDetectorInitialDispatch;

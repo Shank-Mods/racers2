@@ -584,7 +584,7 @@ void __fastcall RemoveRaceHud(GameObject*, void*);
 // Retail slot +0x50 is 0x004472f0, shared with LegoNormalRacer (both are 0x208
 // bytes); defined in game/race/legonormalracer.cpp.
 LegoU32 __fastcall GetLegoNormalRacerSize(GameObject*, void*);
-// Retail table 0x00530788, 21 slots.
+// GLOBAL: LEGORACERS2 0x00530788
 static const RaceHudDispatch g_raceHudDispatch = {
 	{&DestroyRaceHud,             &GameObjectBaseApplyChildTransform,
 	 &GameObjectBaseNoOp,         &GameObjectBaseNoOp,
@@ -643,7 +643,7 @@ GameObject* __fastcall DestroyRaceHud(GameObject* p_object, void*, LegoU32 p_fla
 	return p_object;
 }
 
-// STUB: LEGORACERS2 0x0042e060
+// FUNCTION: LEGORACERS2 0x0042e060
 void RaceHud::Destruct()
 {
 	m_vtable = &g_raceHudDispatch.m_object;
@@ -927,6 +927,7 @@ void __fastcall DrawRaceHudArrow(GameObject*, void*);
 
 // Retail table 0x00530830 (20 slots). Its destroy slot is the character head's,
 // whose destructor puts the head tables back before the shared clean-up.
+// Retail table 0x00530830
 static const GameObjectDispatchView g_raceHudArrowDispatch = {
 	&DestroyCharacterVisualHead,
 	&GameObjectBaseApplyChildTransform,
@@ -952,6 +953,7 @@ static const GameObjectDispatchView g_raceHudArrowDispatch = {
 
 // Retail table 0x005307e0: the same slots as the character head's.
 #define RACE_HUD_ARROW_CALLBACK(p_function) ((void(__cdecl*)())(p_function))
+// Retail table 0x005307e0
 static const PhysicalLifecycleDispatch g_raceHudArrowLifecycleDispatch = {
 	{RACE_HUD_ARROW_CALLBACK(&IsLifecycleActive),
 	 RACE_HUD_ARROW_CALLBACK(&GetLifecycleParentValue),
@@ -2552,7 +2554,7 @@ GameObject* __fastcall DestroyRaceHudManager(GameObject*, void*, LegoU32);
 void __fastcall InitializeRaceHudManager(GameObject*, void*);
 void __fastcall RemoveRaceHudManager(GameObject*, void*);
 LegoU32 __fastcall GetRaceHudManagerSize(GameObject*, void*);
-// Retail table 0x00530940, 21 slots; no update or draw of its own.
+// GLOBAL: LEGORACERS2 0x00530940
 static const RaceHudManagerDispatch g_raceHudManagerDispatch = {
 	{&DestroyRaceHudManager,       &GameObjectBaseApplyChildTransform,
 	 &GameObjectBaseNoOp,          &GameObjectBaseNoOp,
@@ -2595,7 +2597,7 @@ GameObject* __fastcall DestroyRaceHudManager(GameObject* p_object, void*, LegoU3
 	return p_object;
 }
 
-// STUB: LEGORACERS2 0x00432eb0
+// FUNCTION: LEGORACERS2 0x00432eb0
 void RaceHudManager::Destruct()
 {
 	m_vtable = &g_raceHudManagerDispatch.m_object;

@@ -90,7 +90,7 @@ static const void* __fastcall GetSunFlareTypeAddress(GameObject* p_object, void*
 	return &p_object->m_type;
 }
 
-// Retail table 0x00532b60.
+// GLOBAL: LEGORACERS2 0x00532b60
 static const SunFlareDispatch g_sunFlareDispatch = {
 	{&GameObjectBaseDestroy,
 	 &GameObjectBaseApplyChildTransform,
@@ -144,7 +144,7 @@ static LegoU32 SunFlareGrey(LegoU8 p_value)
 	return color;
 }
 
-// STUB: LEGORACERS2 0x0046ebc0
+// FUNCTION: LEGORACERS2 0x0046ebc0
 SunFlare::SunFlare(SunFlareTemplate* p_template) : GameObject(e_gameObjectClass13, &p_template->m_base, NULL)
 {
 	m_vtable = &g_sunFlareDispatch.m_base;

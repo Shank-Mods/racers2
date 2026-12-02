@@ -22,6 +22,7 @@
 #include "physics/dynamics/physicallifecycle.h"
 #include "render/device/displayconfig.h"
 #include "render/fonts/bitmapfontset.h"
+#include "math/floatround.h"
 
 #include <math.h>
 #include <stdio.h>
@@ -65,10 +66,10 @@ struct SelectionGridCameraView {
 	LegoFloat m_fieldOfView;
 };
 
-// fistp in the default round-to-nearest mode; only exact halves can differ.
+// fistp in the default round-to-nearest mode (math/floatround.h).
 static inline LegoS32 RoundGridPixel(LegoFloat p_value)
 {
-	return (LegoS32) (p_value < 0.0f ? p_value - 0.5f : p_value + 0.5f);
+	return RoundFloatToInt(p_value);
 }
 
 static inline PhysicalLifecycleState* GetGridObjectState(GameObject* p_object)

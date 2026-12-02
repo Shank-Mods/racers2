@@ -6,6 +6,7 @@
 
 // Retail table 0x005360d0 has the same twenty targets as the base-object table.
 // The following 0x40490fdb float is separate data.
+// GLOBAL: LEGORACERS2 0x005360d0
 extern const GameObjectDispatchView g_globalPauseDispatch = GAME_OBJECT_BASE_DISPATCH_INITIALIZER;
 
 // GLOBAL: LEGORACERS2 0x00679f88
@@ -39,7 +40,7 @@ static void DestroyGlobalPauseController()
 	((GlobalPauseController*) g_globalPauseStorage)->GameObject::~GameObject();
 }
 
-// STUB: LEGORACERS2 0x004bb6f0
+// FUNCTION: LEGORACERS2 0x004bb6f0
 GlobalPauseController::GlobalPauseController(GameObjectTemplate* p_template)
 	: GameObject(e_gameObjectClass9, p_template, NULL)
 {

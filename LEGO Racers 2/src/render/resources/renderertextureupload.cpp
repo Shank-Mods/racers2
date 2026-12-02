@@ -302,7 +302,7 @@ void RendererTextureRecord::UpdateGpuTexture()
 
 	if ((m_flags0x9c & 0x08) != 0) {
 		IDirect3DCubeTexture8* primary = (IDirect3DCubeTexture8*) m_primaryTexture;
-		for (LegoU32 face = 0; face < 6; face++) {
+		for (LegoS32 face = 0; face < 6; face++) {
 			primary->AddDirtyRect((D3DCUBEMAP_FACES) face, NULL);
 		}
 	}
@@ -351,7 +351,7 @@ void RendererTextureRecord::UpdateGpuTexture()
 	}
 
 	if ((m_flags0x90 & 0xfe00) != 0) {
-		for (LegoU32 level = 0; level < levels; level++) {
+		for (LegoS32 level = 0; level < levels; level++) {
 			IDirect3DSurface8* source = NULL;
 			IDirect3DSurface8* destination = NULL;
 			// Retail uses the 2D surface-level ABI here even when its cube

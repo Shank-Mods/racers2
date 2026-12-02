@@ -101,7 +101,7 @@ static inline const Matrix3* StateRotation(PhysicalLifecycleState* p_state)
 	return p_state->GetTransformDispatch()->m_rotation(p_state, NULL);
 }
 
-static const Quaternion* StateOrientation(PhysicalLifecycleState* p_state)
+static inline const Quaternion* StateOrientation(PhysicalLifecycleState* p_state)
 {
 	return p_state->GetTransformDispatch()->m_orientation(p_state, NULL);
 }
@@ -242,7 +242,7 @@ static void __fastcall RespondToLegoCarContact(
 static GameObject* __fastcall DestroyLegoCarLifecycle(PhysicalLifecycleState* p_state, void*, LegoU32 p_flags);
 void __fastcall ClearLegoCarMotion(PhysicalLifecycleState* p_state, void*);
 
-// Retail table 0x00531604.
+// GLOBAL: LEGORACERS2 0x00531604
 static const CarBaseDispatch g_legoCarDispatch = {
 	{&DestroyLegoCar,
 	 &ApplyLegoCarChildTransform,
@@ -269,7 +269,7 @@ static const CarBaseDispatch g_legoCarDispatch = {
 };
 
 #define LEGO_CAR_CALLBACK(p_function) ((void(__cdecl*)())(p_function))
-// Retail table 0x005315b4.
+// GLOBAL: LEGORACERS2 0x005315b4
 static const PhysicalLifecycleDispatch g_legoCarLifecycleDispatch = {
 	{LEGO_CAR_CALLBACK(&IsLifecycleActive),
 	 LEGO_CAR_CALLBACK(&GetLifecycleParentValue),
@@ -1341,52 +1341,53 @@ static LegoU32 __fastcall UpdateLegoCarCamera(GameObject* p_object, void*, LegoU
 // Tilts the car towards the ground while it has fewer than four wheels
 // down: with two or three along their contact normals, with fewer back
 // upright facing its direction of travel. m_groundState counts frames in
-// each state (0 airborne, 1 all wheels down, 2 partly down).
+// each state (0 airborne, 1 two or more wheels down: retail uses 1 for both
+// the four-wheel and the partial case).
 // STUB: LEGORACERS2 0x00443cd0
 void LegoCar::UpdateGroundContact()
 {
 	if ((CarField<LegoU32>(m_racer, 0xd8) & 4) != 0) {
 		return;
 	}
+	LegoS32 contacts = 0;
 	Vector3 normal;
 	normal.m_x = 0.0f;
 	normal.m_y = 0.0f;
 	normal.m_z = 0.0f;
-	LegoU32 contacts = 0;
 	for (LegoS32 index = 0; index < 4; index++) {
 		CarWheel* wheel = m_wheels[index];
 		if (wheel->m_groundObject != NULL) {
 			contacts++;
-			normal.Add(&wheel->m_contactNormal);
+			Vector3 contactNormal = wheel->m_contactNormal;
+			normal.m_x += contactNormal.m_x;
+			normal.m_y += contactNormal.m_y;
+			normal.m_z += contactNormal.m_z;
 		}
 	}
 	PhysicalLifecycleState* state = &m_physical;
 	m_wheelsOnGround = contacts;
 	const Matrix3* rotation = StateRotation(state);
+	Vector3 zero = {0.0f, 0.0f, 0.0f};
 	Vector3 forward;
 	forward.m_x = rotation->m_values[0][2];
 	forward.m_y = rotation->m_values[1][2];
 	forward.m_z = rotation->m_values[2][2];
 	Quaternion target;
-	target.m_x = 0.0f;
-	target.m_y = 0.0f;
-	target.m_z = 0.0f;
+	target.m_x = zero.m_x;
+	target.m_y = zero.m_y;
+	target.m_z = zero.m_z;
 	target.m_w = 1.0f;
 	Quaternion current = *StateOrientation(state);
 	LegoBool32 reversing = FALSE;
 	Vector3 direction = forward;
 	Vector3 velocity = m_physical.m_linearVelocity;
-	if (velocity.m_x * forward.m_x + velocity.m_y * forward.m_y + velocity.m_z * forward.m_z < 0.0f) {
+	if (velocity.m_z * forward.m_z + velocity.m_y * forward.m_y + velocity.m_x * forward.m_x < 0.0f) {
 		reversing = TRUE;
 	}
 	Vector3 up;
 	up.m_x = 0.0f;
 	up.m_y = 1.0f;
 	up.m_z = 0.0f;
-	Vector3 origin;
-	origin.m_x = 0.0f;
-	origin.m_y = 0.0f;
-	origin.m_z = 0.0f;
 	if (contacts == 4) {
 		if (m_groundState == 1) {
 			m_groundStateFrames++;
@@ -1445,6 +1446,10 @@ void LegoCar::UpdateGroundContact()
 				up = surfaceNormal;
 			}
 		}
+		Vector3 origin;
+		origin.m_x = 0.0f;
+		origin.m_y = 0.0f;
+		origin.m_z = 0.0f;
 		target.LookAt(&direction, &origin, &up, 0);
 		LegoFloat upright = up.m_z * rotation->m_values[2][1] + up.m_y * rotation->m_values[1][1] +
 							up.m_x * rotation->m_values[0][1];
@@ -1456,11 +1461,11 @@ void LegoCar::UpdateGroundContact()
 		return;
 	}
 
-	if (m_groundState == 2) {
+	if (m_groundState == 1) {
 		m_groundStateFrames++;
 	}
 	else {
-		m_groundState = 2;
+		m_groundState = 1;
 		m_groundStateFrames = 0;
 	}
 	if (forward.m_z * velocity.m_z + forward.m_y * velocity.m_y + forward.m_x * velocity.m_x < 0.3f) {
@@ -1474,6 +1479,10 @@ void LegoCar::UpdateGroundContact()
 	normal.m_x *= inverse;
 	normal.m_y *= inverse;
 	normal.m_z *= inverse;
+	Vector3 origin;
+	origin.m_x = 0.0f;
+	origin.m_y = 0.0f;
+	origin.m_z = 0.0f;
 	target.LookAt(&forward, &origin, &normal, 0);
 	current.Interpolate(&target, &current, 0.08f);
 	SetStateOrientation(state, &current);

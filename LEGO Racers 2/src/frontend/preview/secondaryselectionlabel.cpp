@@ -2,6 +2,7 @@
 
 #include "frontend/overlay/globaloverlaymanager.h"
 #include "io/localization/localizedstringtable.h"
+#include "math/floatround.h"
 
 // FUNCTION: LEGORACERS2 0x00463870
 void* __fastcall ConstructSecondarySelectionLabel(void* p_object, void*)
@@ -99,8 +100,8 @@ void SecondarySelectionLabel::SetSecondarySelectionLabelString(const LegoU16* p_
 	m_width = width;
 	LegoS32 copies = 0;
 	if (width > 0.0001f) {
-		// Retail: fistp (round to nearest) of 1/width + 0.49999, about ceil(1/width).
-		copies = (LegoS32) (1.0f / width + 0.49999f + 0.5f);
+		// Rounded to nearest: about ceil(1/width).
+		copies = RoundFloatToInt(1.0f / width + 0.49999f);
 	}
 	for (; copies > 0; --copies) {
 		m_record->AppendText(p_text, 0);

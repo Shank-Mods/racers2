@@ -67,7 +67,7 @@ struct SpotLightDispatch {
 	void(__fastcall* m_setDirection)(GameObject*, void*, const Vector3*);
 };
 
-// Retail table 0x00537364.
+// GLOBAL: LEGORACERS2 0x00537364
 static const SpotLightDispatch g_spotLightDispatch = {
 	{&DestroySecondaryDirectionalLight,
 	&GameObjectBaseApplyChildTransform,

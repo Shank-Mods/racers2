@@ -55,7 +55,7 @@ static void __fastcall DriveCarAIObjectToPoint(GameObject* p_object, void*, cons
 static void __fastcall ResumeCarAIObjectDriving(GameObject* p_object, void*);
 static LegoU32 __fastcall HasCarAIObjectArrived(GameObject* p_object, void*);
 
-// Retail table 0x00532180.
+// GLOBAL: LEGORACERS2 0x00532180
 static const CarAIObjectDispatch g_carAIObjectDispatch = {
 	{&DestroyCarAIObject,
 	 &GameObjectBaseApplyChildTransform,
@@ -292,7 +292,7 @@ static LegoU32 __fastcall HasCarAIObjectArrived(GameObject* p_object, void*)
 }
 
 // The destructor is written out here, as retail has it in line.
-// STUB: LEGORACERS2 0x00455d20
+// FUNCTION: LEGORACERS2 0x00455d20
 GameObject* __fastcall DestroyCarAIObject(GameObject* p_object, void*, LegoU32 p_flags)
 {
 	p_object->m_vtable = &g_carAIObjectDispatch.m_base;
@@ -1989,7 +1989,7 @@ static const LegoChar* __fastcall GetCarAIFactoryClassName(GameObjectFactoryEntr
 	return p_factory->m_className.m_data;
 }
 
-// Retail table 0x00532170.
+// GLOBAL: LEGORACERS2 0x00532170
 static const GameObjectFactoryDispatch g_carAIObjectFactoryDispatch = {
 	&GetCarAIFactoryClassName,
 	&ConstructCarAIObject,

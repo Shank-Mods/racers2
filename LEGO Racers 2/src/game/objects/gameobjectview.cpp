@@ -81,14 +81,14 @@ void GameObjectView::UpdateGameObjectRenderGeometry()
 		m_frustumNormals[3].m_x = 0.0f;
 		m_frustumNormals[3].m_y = -cosV;
 		m_frustumNormals[3].m_z = sinV;
-		for (LegoU32 i = 0; i < 4; ++i) {
+		for (LegoS32 i = 0; i < 4; ++i) {
 			m_frustumPoints[i].m_x = 0.0f;
 			m_frustumPoints[i].m_y = 0.0f;
 			m_frustumPoints[i].m_z = 0.0f;
 		}
 	}
 	else {
-		for (LegoU32 i = 0; i < 4; ++i) {
+		for (LegoS32 i = 0; i < 4; ++i) {
 			m_frustumNormals[i].m_x = 0.0f;
 			m_frustumNormals[i].m_y = 0.0f;
 			m_frustumNormals[i].m_z = 1.0f;
@@ -100,7 +100,7 @@ void GameObjectView::UpdateGameObjectRenderGeometry()
 
 	m_cullingPlanePointer = (LegoU32) ((LegoU8*) this + 0x2ac);
 	m_cullingPlaneCount = 5;
-	for (LegoU32 i = 0; i < 5; ++i) {
+	for (LegoS32 i = 0; i < 5; ++i) {
 		Vector3 normal;
 		Vector3 point;
 		if (i == 0) {

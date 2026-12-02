@@ -190,7 +190,7 @@ static LegoU32 __fastcall PrepareSkeletonRecord(GameObjectFactoryEntry*, void*, 
 	return 0;
 }
 
-// Retail table 0x005365a4.
+// GLOBAL: LEGORACERS2 0x005365a4
 static const GameObjectFactoryDispatch g_skeletonFactoryDispatch = {
 	&GetSkeletonFactoryClassName,
 	&ConstructSkeleton,

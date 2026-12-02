@@ -1,4 +1,5 @@
 #include "audio/streaming/audioframes.h"
+#include "math/floatround.h"
 
 #include <stdlib.h>
 #include <string.h>
@@ -25,14 +26,8 @@ inline LegoFloat ChooseAudioWait(LegoFloat p_min, LegoFloat p_max)
 	if (range == 0.0f) {
 		return p_min;
 	}
-	LegoS32 roundedRange;
-	// The original random interval observes the current x87 rounding mode.
-	__asm {
-		fld range
-		fistp roundedRange
-	}
-	LegoFloat remainder = (LegoFloat) (rand() % roundedRange);
-	return (LegoFloat) (LegoS32) remainder + p_min + 1.0f;
+	// The random interval observes the current x87 rounding mode.
+	return (LegoFloat) (rand() % RoundFloatToInt(range)) + p_min + 1.0f;
 }
 
 inline void SetAudioWait(SourceFadeState& p_fade, LegoFloat p_min, LegoFloat p_max)

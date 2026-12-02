@@ -553,7 +553,7 @@ void MenuManager::BuildMenuManagerAction(LegoU32 p_action, LegoS32 p_selected)
 		SetMenuActionText(this, 2, 0xf4);
 		SetMenuActionText(this, 5, 6);
 		SetMenuActionText(this, 8, 0xa8);
-		for (LegoU32 mode = 0; mode < 3; ++mode) {
+		for (LegoS32 mode = 0; mode < 3; ++mode) {
 			MenuNetworkStatusWidget* widget = (MenuNetworkStatusWidget*) GetInactiveWidget(14);
 			if (widget != NULL) {
 				const LegoFloat centers[3][2] = {{0.68f, 0.07f}, {0.07f, 0.84f}, {0.07f, 0.22f}};
@@ -612,7 +612,7 @@ void MenuManager::BuildMenuManagerAction(LegoU32 p_action, LegoS32 p_selected)
 		// Retail reads the settings' unlock record (settings +0x220, the game
 		// controller's m_selection), not the story session's.
 		SecondaryManagerMediaState* unlocks = (SecondaryManagerMediaState*) &g_gameController.m_selection;
-		for (LegoU32 world = 0; world < 5; ++world) {
+		for (LegoS32 world = 0; world < 5; ++world) {
 			if (!unlocks->IsSlotEnabled(world)) {
 				MenuActionField<LegoU32>(this, 0x1f0 + order[world] * 4) = 1;
 			}
@@ -695,7 +695,7 @@ void MenuManager::BuildMenuManagerAction(LegoU32 p_action, LegoS32 p_selected)
 		const LegoS32 text[] = {6, 0xb0, 0, 0xad, 1, 0xae, 5, 6, 8, 0xa8};
 		SetMenuActionTextList(this, text, 5);
 		GameControllerSelection* selection = &g_gameController.m_selection; // retail: settings +0x220
-		for (LegoU32 reward = 0; reward < 2; ++reward) {
+		for (LegoS32 reward = 0; reward < 2; ++reward) {
 			if (!selection->HasReward(g_gameControllerSession->m_selectedMode, reward)) {
 				MenuActionField<LegoU32>(this, 0x1f0 + reward * 4) = 1;
 			}
@@ -784,7 +784,7 @@ void MenuManager::BuildMenuManagerAction(LegoU32 p_action, LegoS32 p_selected)
 				for (LegoS32 saved = 0; saved < 40; ++saved) {
 					widget->AddChoice((LegoS32) ((LegoU8*) g_gameControllerSettings + 0x94c + saved * 0x2f4));
 				}
-				for (LegoU32 special = 0; special < g_secondarySessionRaceValues[0]; ++special) {
+				for (LegoS32 special = 0; special < g_secondarySessionRaceValues[0]; ++special) {
 					LegoS32 car = g_secondarySpecialCarIndices[special];
 					if (IsSecondaryCarUnlockFlagSet(
 							(const LegoU32*) ((LegoU8*) g_gameControllerSettings + 0x240),
@@ -1122,7 +1122,7 @@ MenuWidgetBase* MenuManager::GetInactiveWidget(LegoU32 p_type)
 		return NULL;
 	}
 	LegoU32 last = p_type + count - 1;
-	for (LegoU32 index = p_type; index <= last; ++index) {
+	for (LegoS32 index = p_type; index <= last; ++index) {
 		if (m_widgets[index]->m_state == 0) {
 			return m_widgets[index];
 		}

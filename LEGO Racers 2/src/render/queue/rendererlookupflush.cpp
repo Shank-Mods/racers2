@@ -6,6 +6,7 @@
 #include "render/core/rendererconstructiondispatch.h"
 #include "render/models/modelshadow.h"
 #include "render/terrain/rendererterrain.h"
+#include "math/floatround.h"
 
 #include <math.h>
 #include <string.h>
@@ -253,15 +254,9 @@ static inline LegoU32 ScaleShadowColor(LegoU32 p_color, LegoU32 p_factor)
 }
 
 // Retail converts with fistp in the default round-to-nearest-even mode.
-static LegoS32 RoundShadowLevel(LegoFloat p_value)
+static inline LegoS32 RoundShadowLevel(LegoFloat p_value)
 {
-	LegoFloat integral = (LegoFloat) floor((double) p_value);
-	LegoFloat fraction = p_value - integral;
-	LegoS32 result = (LegoS32) integral;
-	if (fraction > 0.5f || (fraction == 0.5f && (result & 1) != 0)) {
-		result++;
-	}
-	return result;
+	return RoundFloatToInt(p_value);
 }
 
 // Retail tests the sign bit, then compares unsigned against 0xff.

@@ -377,7 +377,7 @@ void ModelResource::GenerateModelShadowData(LegoU32 p_generate, const LegoChar* 
 				output->m_vertices[0] = vertices[input->m_vertices[0]];
 				output->m_vertices[1] = vertices[input->m_vertices[1]];
 				output->m_faceCount = input->m_count < 3 ? input->m_count : 1;
-				for (LegoU32 face = 0; face < output->m_faceCount; ++face) {
+				for (LegoS32 face = 0; face < output->m_faceCount; ++face) {
 					LegoS32 source = input->m_count < 3 ? face : record;
 					output->m_directions[face] = input->m_directions[source];
 					output->m_faces[face] = input->m_faces[source];

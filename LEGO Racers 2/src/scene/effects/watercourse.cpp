@@ -140,7 +140,7 @@ void __fastcall RemoveWaterCourse(GameObject* p_object, void*);
 void __fastcall DrawWaterCourse(GameObject* p_object, void*);
 void __fastcall RenderWaterCourse(GameObject* p_object, void*, LegoU32);
 
-// Retail table 0x00537438.
+// GLOBAL: LEGORACERS2 0x00537438
 static const GameObjectDispatchView g_waterCourseDispatch = {
 	&GameObjectBaseDestroy,
 	&GameObjectBaseApplyChildTransform,
@@ -274,7 +274,7 @@ WaterCourseTemplate::WaterCourseTemplate()
 // Retail builds the type word with GameObjectType's constructor (0x00401410) and
 // default-constructs the record copy before overwriting it. At the lowest
 // renderer levels (4 or less) the grids are one size step smaller.
-// STUB: LEGORACERS2 0x005004e0
+// FUNCTION: LEGORACERS2 0x005004e0
 WaterCourse::WaterCourse(WaterCourseTemplate* p_template) : GameObject(e_gameObjectClass9, &p_template->m_base, NULL)
 {
 	m_vtable = &g_waterCourseDispatch;
@@ -889,7 +889,7 @@ static GameObject* __fastcall ConstructWaterCourse(GameObjectFactoryEntry*, void
 	return new (storage) WaterCourse((WaterCourseTemplate*) p_template);
 }
 
-// Retail table 0x0053748c.
+// GLOBAL: LEGORACERS2 0x0053748c
 static const GameObjectFactoryDispatch g_waterCourseFactoryDispatch = {
 	&GetWaterCourseFactoryClassName,
 	&ConstructWaterCourse,

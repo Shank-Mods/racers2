@@ -176,7 +176,7 @@ void MenuRangeSlider::SetClipRectangle(const LegoFloat* p_topLeft, const LegoFlo
 void MenuRangeSlider::UpdateBounds()
 {
 	MenuWidgetBase::UpdateBounds();
-	for (LegoU32 i = 0; i < 7; ++i) {
+	for (LegoS32 i = 0; i < 7; ++i) {
 		LegoFloat topLeft[2], bottomRight[2];
 		if (i < 3) {
 			if (m_labels[i]->m_text[0] == 0) {

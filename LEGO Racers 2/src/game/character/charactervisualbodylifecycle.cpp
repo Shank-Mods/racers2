@@ -72,6 +72,7 @@ static LegoU32 __fastcall ApplyCharacterBodyLifecycleForces(PhysicalLifecycleSta
 
 // Retail ABI function-pointer table: 0x00531b40.
 #define CHARACTER_BODY_CALLBACK(p_function) ((void(__cdecl*)())(p_function))
+// GLOBAL: LEGORACERS2 0x00531b40
 const PhysicalLifecycleDispatch g_characterVisualBodyLifecycleDispatch = {
 	{CHARACTER_BODY_CALLBACK(&IsLifecycleActive),
 	 CHARACTER_BODY_CALLBACK(&GetLifecycleParentValue),
@@ -97,6 +98,7 @@ const PhysicalLifecycleDispatch g_characterVisualBodyLifecycleDispatch = {
 #undef CHARACTER_BODY_CALLBACK
 
 // Retail ABI function-pointer table: 0x00531b90.
+// GLOBAL: LEGORACERS2 0x00531b90
 const FoyerTemplateInstanceDispatch g_characterVisualBodyDispatch = {
 	{&DestroyCharacterVisualHead,
 	 &GameObjectBaseApplyChildTransform,
@@ -137,6 +139,7 @@ void __fastcall IgnoreAIObjectSleeping(void*, void*, LegoU32, LegoU32);         
 
 #define CHARACTER_BODY_CALLBACK(p_function) ((void(__cdecl*)())(p_function))
 // Retail ABI function-pointer table: 0x00531e28.
+// GLOBAL: LEGORACERS2 0x00531e28
 const PhysicalLifecycleDispatch g_characterWalkerLifecycleDispatch = CHARACTER_WALKER_LIFECYCLE_TABLE;
 // Retail ABI function-pointer table: 0x005316b8.
 const PhysicalLifecycleDispatch g_mechWalkerBodyLifecycleDispatch = CHARACTER_WALKER_LIFECYCLE_TABLE;
@@ -145,6 +148,7 @@ const PhysicalLifecycleDispatch g_bergWalkerBodyLifecycleDispatch = CHARACTER_WA
 #undef CHARACTER_BODY_CALLBACK
 
 // Retail ABI function-pointer table: 0x00531e78.
+// GLOBAL: LEGORACERS2 0x00531e78
 const FoyerTemplateInstanceDispatch g_characterWalkerDispatch = CHARACTER_WALKER_OBJECT_TABLE(
 	&GameObjectBaseNoOpTwoArguments,
 	&GameObjectBaseZeroTwoArguments,
@@ -367,7 +371,7 @@ static void __fastcall ForwardCharacterBodyEvent(
 	if (strncmp(p_name->m_data, GetCharacterBodyEventName(1)->m_data, 24) == 0) {
 		return;
 	}
-	for (LegoU32 i = 2; i < 5; ++i) {
+	for (LegoS32 i = 2; i < 5; ++i) {
 		const CharBuffer24* name = GetCharacterBodyEventName(i);
 		if (strncmp(p_name->m_data, name->m_data, 24) == 0) {
 			GameObject* controller =

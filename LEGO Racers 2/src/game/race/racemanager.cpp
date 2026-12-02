@@ -104,6 +104,7 @@ void __fastcall InitializeStartLight(GameObject*, void*);
 // Retail table 0x0052f914: the plain table apart from destruction (shared with
 // the menu's directional light) and setup.
 extern const GameObjectDispatchView g_startLightDispatch;
+// GLOBAL: LEGORACERS2 0x0052f914
 const GameObjectDispatchView g_startLightDispatch = {
 	&DestroySecondaryDirectionalLight,
 	&GameObjectBaseApplyChildTransform,
@@ -215,7 +216,7 @@ void __fastcall DrawStartLightParticles(void* p_listener, void*, LegoU32);
 void __fastcall FreeStartLightParticles(void* p_listener, void*);
 void __fastcall PlaceStartLightParticles(void* p_listener, void*);
 
-// Retail table 0x0052f900.
+// GLOBAL: LEGORACERS2 0x0052f900
 static const StartLightsListenerDispatch g_startLightsListenerDispatch = {
 	&AllocateStartLightParticles, // 0x0040ed60
 	&UpdateStartLightParticles,   // 0x0040edb0
@@ -243,7 +244,7 @@ struct StartLightsManagerDispatch {
 	void(__fastcall* m_queueParticles)(void*, void*);
 };
 
-// Retail table 0x0052f8ac.
+// GLOBAL: LEGORACERS2 0x0052f8ac
 static const StartLightsManagerDispatch g_startLightsManagerDispatch = {
 	{&DestroyStartLightsManager,
 	 &GameObjectBaseApplyChildTransform,
@@ -304,7 +305,7 @@ static LegoU32 __fastcall GetStartOfRaceSize(GameObject*, void*)
 	return sizeof(StartOfRace);
 }
 
-// Retail table 0x0052f964.
+// GLOBAL: LEGORACERS2 0x0052f964
 static const SizedGameObjectDispatch g_startOfRaceDispatch = {
 	{&DestroyStartOfRace,
 	 &GameObjectBaseApplyChildTransform,
@@ -341,7 +342,7 @@ static LegoU32 __fastcall GetRaceManagerSize(GameObject*, void*)
 	return sizeof(RaceManager);
 }
 
-// Retail table 0x0052f740. Unlike most tables, slot +0x14 returns 0.
+// GLOBAL: LEGORACERS2 0x0052f740
 static const SizedGameObjectDispatch g_raceManagerDispatch = {
 	{&DestroyRaceManager,
 	 &GameObjectBaseApplyChildTransform,
@@ -366,7 +367,7 @@ static const SizedGameObjectDispatch g_raceManagerDispatch = {
 	&GetRaceManagerSize
 };
 
-// STUB: LEGORACERS2 0x0040b9c0
+// FUNCTION: LEGORACERS2 0x0040b9c0
 RaceManager::RaceManager(GameObjectTemplate* p_template) : GameObject(e_gameObjectClass9, p_template, NULL)
 {
 	m_time = 0.0f;
@@ -2100,7 +2101,7 @@ void __fastcall DrawStartLightsManager(GameObject* p_object, void*)
 	DecompThiscallVoid(&lights->m_listenerVtable->m_queueParticles, &lights->m_listenerVtable);
 }
 
-// STUB: LEGORACERS2 0x00410340
+// FUNCTION: LEGORACERS2 0x00410340
 StartOfRace::StartOfRace(GameObjectTemplate* p_template) : GameObject(e_gameObjectClass9, p_template, NULL)
 {
 	m_state = 6;

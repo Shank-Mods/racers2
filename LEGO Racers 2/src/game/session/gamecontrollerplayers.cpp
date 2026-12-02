@@ -65,7 +65,7 @@ void LoadDefaultPlayerCar(const CharBuffer128* p_path, GameControllerItemBlock* 
 // STUB: LEGORACERS2 0x0040ac30
 void InitializeGameControllerPlayers()
 {
-	for (LegoU32 i = 0; i < 8; ++i) {
+	for (LegoS32 i = 0; i < 8; ++i) {
 		StartupPlayerSettings* settings =
 			(StartupPlayerSettings*) ((LegoU8*) g_gameControllerSession + 0x4c + i * 0x344);
 		settings->m_index = i;
@@ -82,7 +82,7 @@ void InitializeGameControllerPlayers()
 		settings->m_unk0x314.m_y = 0.1f;
 		settings->m_unk0x314.m_z = -0.4f;
 		settings->m_partPreset = g_characterPartPresets;
-		for (LegoU32 j = 0; j < 4; ++j) {
+		for (LegoS32 j = 0; j < 4; ++j) {
 			settings->m_unk0x324[j] = 0;
 		}
 		settings->m_unk0x334 = 1;

@@ -16,7 +16,7 @@ void DisplayRenderer::ResetTextureStages()
 		return;
 	}
 
-	for (LegoU32 stage = 0; stage < 8; ++stage) {
+	for (LegoS32 stage = 0; stage < 8; ++stage) {
 		m_device->SetTexture(stage, NULL);
 		// Retail deliberately invalidates this handle cache after unbinding.
 		m_cachedTextureHandles[stage] = 0x12345678;

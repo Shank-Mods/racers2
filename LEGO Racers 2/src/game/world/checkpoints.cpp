@@ -176,7 +176,7 @@ static LegoU32 __fastcall GetThePitsSize(GameObject*, void*);
 static LegoU32 __fastcall TouchThePits(void* p_target, void*, CollisionContact* p_contact);
 static GameObject* __fastcall DestroyThePitsTarget(void* p_target, void*, LegoU32 p_flags);
 
-// Retail table 0x00531cf0. Slot +0x1c is a thunk to CarDisplayModelRemove.
+// GLOBAL: LEGORACERS2 0x00531cf0
 static const SizedObjectDispatch g_thePitsDispatch = {
 	{&DestroyThePits,
 	 &GameObjectBaseApplyChildTransform,
@@ -203,6 +203,7 @@ static const SizedObjectDispatch g_thePitsDispatch = {
 
 // Retail table 0x00531ca0: the model target table with the contact callback
 // (+0x34) and its own destroy thunk (+0x48).
+// GLOBAL: LEGORACERS2 0x00531ca0
 static const TrackModelTargetDispatch g_thePitsTargetDispatch = {
 	{CHECKPOINT_CALLBACK(&GameObjectBaseZeroOneArgument),
 	 CHECKPOINT_CALLBACK(&GameObjectBaseZero),
@@ -1194,7 +1195,7 @@ void __fastcall InitializeLapTimer(GameObject* p_object, void*);
 static LegoU32 __fastcall UpdateLapTimer(GameObject* p_object, void*, LegoU32 p_frame);
 static LegoU32 __fastcall GetLapTimerSize(GameObject*, void*);
 
-// Retail table 0x005363d8.
+// GLOBAL: LEGORACERS2 0x005363d8
 static const SizedObjectDispatch g_lapTimerDispatch = {
 	{&DestroyLapTimer,
 	 &GameObjectBaseApplyChildTransform,
@@ -1296,7 +1297,7 @@ void __fastcall InitializeLapTimer(GameObject* p_object, void*)
 	timer->m_lapCapacity = source->m_lapCapacity;
 }
 
-// STUB: LEGORACERS2 0x004c1920
+// FUNCTION: LEGORACERS2 0x004c1920
 LapTimer::~LapTimer()
 {
 	m_vtable = &g_lapTimerDispatch.m_base;

@@ -13,6 +13,7 @@
 #include "render/buffers/rendererbuffer.h"
 #include "render/core/renderer.h"
 #include "scene/effects/effectexplosions.h"
+#include "math/floatround.h"
 
 // Small helpers shared by the corkscrew and bloodhound drafts. Retail writes
 // all of these out in line.
@@ -158,11 +159,10 @@ inline void QueueWeaponDraw(LegoU32 p_kind, void* p_object, LegoS32 p_sortKey)
 	DecompThiscallVoid((const Insert*) queue->m_vtable, queue, p_kind, (LegoU32) 0, (LegoU32) p_object, p_sortKey);
 }
 
-// fistp in the default round-to-nearest mode. Ties round away from zero
-// here instead of to even; only exact halves differ.
+// fistp in the default round-to-nearest mode (math/floatround.h).
 inline LegoS32 RoundWeaponFloat(LegoFloat p_value)
 {
-	return (LegoS32) (p_value < 0.0f ? p_value - 0.5f : p_value + 0.5f);
+	return RoundFloatToInt(p_value);
 }
 
 // Scales each of the four colour bytes by p_level / 256 (p_level clamped

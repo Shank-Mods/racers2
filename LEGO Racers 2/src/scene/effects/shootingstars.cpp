@@ -14,6 +14,7 @@
 #include "render/draw/rendererdrawpacketview.h"
 #include "render/resources/rendererrecords.h"
 #include "scene/scripts/foyerscenecirclepool.h"
+#include "math/floatround.h"
 
 #include <math.h>
 #include <new.h>
@@ -110,16 +111,10 @@ static const GameObjectDispatchView g_shootingStarsDispatch = {
 };
 
 // Retail converts with fistp in the FPU's default rounding mode: to nearest,
-// ties to even. This does the same without touching the FPU state.
-static LegoS32 RoundShootingStarsValue(LegoFloat p_value)
+// ties to even.
+static inline LegoS32 RoundShootingStarsValue(LegoFloat p_value)
 {
-	LegoFloat whole = (LegoFloat) floor(p_value);
-	LegoFloat fraction = p_value - whole;
-	LegoS32 result = (LegoS32) whole;
-	if (fraction > 0.5f || (fraction == 0.5f && (result & 1) != 0)) {
-		result++;
-	}
-	return result;
+	return RoundFloatToInt(p_value);
 }
 
 static inline GameFloatRandom* ShootingStarsRandomStream()
@@ -487,7 +482,7 @@ static GameObject* __fastcall ConstructShootingStars(
 	return new (storage) ShootingStars((ShootingStarsTemplate*) p_template);
 }
 
-// Retail table 0x005330e4.
+// GLOBAL: LEGORACERS2 0x005330e4
 static const GameObjectFactoryDispatch g_shootingStarsFactoryDispatch = {
 	&GetShootingStarsFactoryClassName,
 	&ConstructShootingStars,

@@ -39,7 +39,7 @@ GameObject* __fastcall DestroySkyBox(GameObject* p_object, void*, LegoU32 p_flag
 void __fastcall InitializeSkyBox(GameObject* p_object, void*);
 void __fastcall RemoveSkyBox(GameObject* p_object, void*);
 
-// Retail table 0x00536dd8.
+// GLOBAL: LEGORACERS2 0x00536dd8
 static const GameObjectDispatchView g_skyBoxDispatch = {
 	&DestroySkyBox,
 	&GameObjectBaseApplyChildTransform,
@@ -242,7 +242,7 @@ static GameObject* __fastcall ConstructSkyBox(GameObjectFactoryEntry*, void*, Le
 	return new (storage) SkyBox(p_template);
 }
 
-// Retail table 0x00536e2c.
+// GLOBAL: LEGORACERS2 0x00536e2c
 static const GameObjectFactoryDispatch g_skyBoxFactoryDispatch = {
 	&GetSkyBoxFactoryClassName,
 	&ConstructSkyBox,

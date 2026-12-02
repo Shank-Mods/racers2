@@ -76,7 +76,7 @@ static void __fastcall EmitCarWheelContactDust(PhysicalLifecycleState* p_state, 
 static LegoU32 __fastcall MoveCarWheelLifecycle(PhysicalLifecycleState* p_state, void*);
 static LegoU32 __fastcall ApplyCarWheelLifecycleForces(PhysicalLifecycleState* p_state, void*);
 
-// Retail table 0x00531a88.
+// GLOBAL: LEGORACERS2 0x00531a88
 static const WheelDispatch g_carWheelDispatch = {
 	{&DestroyWheel,
 	 &ApplyCarWheelChildTransform,
@@ -102,7 +102,7 @@ static const WheelDispatch g_carWheelDispatch = {
 };
 
 #define CAR_WHEEL_CALLBACK(p_function) ((void(__cdecl*)())(p_function))
-// Retail table 0x00531a38.
+// GLOBAL: LEGORACERS2 0x00531a38
 static const PhysicalLifecycleDispatch g_carWheelLifecycleDispatch = {
 	{CAR_WHEEL_CALLBACK(&IsLifecycleActive),
 	 CAR_WHEEL_CALLBACK(&GetLifecycleParentValue),
@@ -127,7 +127,7 @@ static const PhysicalLifecycleDispatch g_carWheelLifecycleDispatch = {
 };
 #undef CAR_WHEEL_CALLBACK
 
-// Retail table 0x00531a34.
+// GLOBAL: LEGORACERS2 0x00531a34
 static const ConstraintBaseDispatch g_carWheelConstraintDispatch = {&DestroyWheelConstraint};
 
 // Called by LegoCar's InitialiseObject for each of the four wheels.

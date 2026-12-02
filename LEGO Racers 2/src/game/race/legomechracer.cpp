@@ -43,6 +43,7 @@ static void __fastcall HitLegoMechRacer(GameObject*, void*, LegoS32, LegoFloat, 
 
 // Retail table 0x0053175c. Slots +0x6c and +0x74 are the folded one-argument
 // leaf 0x004ef550 and +0x78 the bare `ret` 0x00479030.
+// GLOBAL: LEGORACERS2 0x0053175c
 static const LegoRacerDispatch g_legoMechRacerDispatch = {
 	{&GameObjectBaseDestroy,
 	 &GameObjectBaseApplyChildTransform,
@@ -135,10 +136,10 @@ static BossWalkerBody* ConstructMechWalkerBody(void* p_storage, GameObjectTempla
 
 extern const LegoFloat g_mechRacerMinimumRunSpeed;
 
-// STUB: LEGORACERS2 0x00445ef0
+// FUNCTION: LEGORACERS2 0x00445ef0
 LegoMechRacer* LegoMechRacer::ConstructLegoMechRacer(GameObjectTemplate* p_template)
 {
-	ConstructLegoRacer(this, NULL, p_template);
+	this->LegoRacer::LegoRacer((LegoRacerTemplate*) p_template);
 	m_vtable = &g_legoMechRacerDispatch.m_base;
 	return this;
 }
@@ -215,7 +216,7 @@ static void __fastcall RemoveLegoMechRacer(GameObject* p_object, void*)
 	if (racer->CanUseShield() == 1) {
 		g_gameController.UnregisterCharacterVisualBindingAssociation(racer->m_body->m_unk0x48);
 	}
-	RemoveLegoRacer(racer, NULL);
+	racer->LegoRacer::Remove();
 	((GameObjectModelBinding*) racer->m_mobile->m_unk0x48)->ReleaseCharacterVisualModelBinding(0, 0, 1);
 	BossWalkerBody* body = racer->m_body;
 	DecompThiscallVoid(&body->m_vtable->m_remove, (GameObject*) body);
@@ -233,7 +234,7 @@ static void __fastcall RemoveLegoMechRacer(GameObject* p_object, void*)
 static LegoU32 __fastcall UpdateLegoMechRacer(GameObject* p_object, void*, LegoFloat p_elapsed)
 {
 	LegoMechRacer* racer = (LegoMechRacer*) p_object;
-	LegoU32 result = ((LegoRacer*) racer)->UpdateLegoRacer(p_elapsed);
+	LegoU32 result = ((LegoRacer*) racer)->Update(p_elapsed);
 	if (racer->CanUseShield() == 1) {
 		GameObjectModelBinding* binding = (GameObjectModelBinding*) racer->m_body->m_unk0x48;
 		binding->m_boundMinimumX = (LegoS16) racer->m_overlayMaterial;

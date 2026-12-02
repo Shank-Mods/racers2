@@ -61,6 +61,7 @@ static const void* __fastcall GetBonusPickupTypeAddress(GameObject* p_object, vo
 #define BONUS_PICKUP_CALLBACK(p_function) ((void(__cdecl*)())(p_function))
 // Retail table 0x00534490: the physical model's lifecycle table with this
 // class's move (+0x2c), touch (+0x34) and destroy (+0x48).
+// GLOBAL: LEGORACERS2 0x00534490
 static const PhysicalLifecycleDispatch g_bonusPickupLifecycleDispatch = {
 	{BONUS_PICKUP_CALLBACK(&IsLifecycleActive),
 	 BONUS_PICKUP_CALLBACK(&GetLifecycleParentValue),
@@ -87,6 +88,7 @@ static const PhysicalLifecycleDispatch g_bonusPickupLifecycleDispatch = {
 
 // Retail table 0x005344e0. Its slot +0x50 is the first word of the factory
 // table that follows it (0x00534530).
+// GLOBAL: LEGORACERS2 0x005344e0
 static const FoyerModelRenderDispatch g_bonusPickupDispatch = {
 	{&DestroyBonusPickup,
 	 &GameObjectBaseApplyChildTransform,
@@ -191,7 +193,7 @@ GameObject* __fastcall DestroyBonusPickup(GameObject* p_object, void*, LegoU32 p
 	return p_object;
 }
 
-// STUB: LEGORACERS2 0x00495b70
+// FUNCTION: LEGORACERS2 0x00495b70
 void BonusPickup::Destruct()
 {
 	m_vtable = &g_bonusPickupDispatch.m_object;
@@ -326,7 +328,7 @@ void __fastcall BobBonusPickupModel(BonusPickup* p_pickup, void*, LegoFloat p_el
 	}
 
 	Vector3 position = GetObjectLifecycle(p_pickup)->m_position;
-	LegoFloat phase = g_pi * g_bonusPickupBobRate * p_pickup->m_bobTime;
+	LegoFloat phase = g_bonusPickupBobRate * g_pi * p_pickup->m_bobTime;
 	position.m_y = (LegoFloat) sin(phase + phase) * 0.2f + position.m_y;
 	SetObjectPosition(p_pickup->m_bonusModel, &position);
 }

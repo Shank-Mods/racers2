@@ -17,7 +17,7 @@ void MenuManager::ApplyFonts()
 {
 	BitmapFont* regular = g_gameController.m_fontSet->m_fonts[2];
 	BitmapFont* alternate = g_gameController.m_fontSet->m_fonts[1];
-	for (LegoU32 i = 0; i < 14; ++i) {
+	for (LegoS32 i = 0; i < 14; ++i) {
 		if (m_overlayRecords[i] != NULL) {
 			((GlobalOverlayRecord*) m_overlayRecords[i])->SetFont(i == 6 ? alternate : regular);
 		}
