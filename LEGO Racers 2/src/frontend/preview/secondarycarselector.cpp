@@ -22,6 +22,7 @@
 #include "game/objects/gameobjectrenderprep.h"
 #include "game/session/gamecontrollersession.h"
 #include "io/files/winfile.h"
+#include "math/floatpair.h"
 #include "math/vector3.h"
 #include "memory/memoryheap.h"
 #include "render/core/colorbytes.h"
@@ -2357,6 +2358,21 @@ void SecondaryCarSelector::SaveSecondaryBuiltCar(LegoS32 p_slot)
 extern const LegoFloat g_secondaryCarLabelGap;
 extern const LegoFloat g_secondaryCarLabelMargin;
 
+// The builder's heading layout: named constants in retail .rdata
+// (0x00532900..0x00532918), defined at the end of the file.
+extern const LegoFloat g_secondaryCarHeadingTop;
+extern const LegoFloat g_secondaryCarSubheadingTop;
+extern const LegoFloat g_secondaryCarHeadingRight;
+extern const LegoFloat g_secondaryCarHeadingScale;
+extern const LegoFloat g_secondaryCarBricksLeftScale;
+// The furthest right the first heading may start (static initializer
+// 0x00467420).
+// GLOBAL: LEGORACERS2 0x00571480
+static LegoFloat g_secondaryCarHeadingLimit = g_secondaryCarHeadingRight - 0.05f;
+// Where the "bricks left" count is shown (static initializer 0x00467490).
+// GLOBAL: LEGORACERS2 0x00571608
+static FloatPair g_secondaryCarBricksLeftPosition(0.08f, 0.845f);
+
 // Opens the car builder for p_player and world p_carSet. p_canGoBack lets the
 // player back out to the character builder.
 // STUB: LEGORACERS2 0x00467ff0
@@ -2412,7 +2428,7 @@ void __fastcall BeginSecondaryCarSelection(
 	parameters[7] = 0x3f800000;
 	parameters[8] = 0;
 	parameters[9] = 0;
-	parameters[10] = 0x3f36db6e; // scale 0.714286
+	parameters[10] = *(const LegoU32*) &g_secondaryCarHeadingScale;
 	parameters[11] = 0;
 	parameters[12] = 0;
 	// Two headings (0x394 over 0x395), each over a translucent black copy.
@@ -2428,25 +2444,25 @@ void __fastcall BeginSecondaryCarSelection(
 	}
 	LegoFloat firstWidth = selector->m_headings[0]->m_measuredWidth;
 	LegoFloat secondWidth = selector->m_headings[2]->m_measuredWidth;
-	LegoFloat x = 0.9f - secondWidth + firstWidth * 0.5f;
-	if (x > 0.85f) { // retail 0x571480, 0.9 - 0.05
-		x = 0.85f;
+	LegoFloat x = g_secondaryCarHeadingRight - secondWidth + firstWidth * 0.5f;
+	if (x > g_secondaryCarHeadingLimit) {
+		x = g_secondaryCarHeadingLimit;
 	}
 	if (x < firstWidth + g_secondaryCarLabelGap) {
 		x = firstWidth + g_secondaryCarLabelGap;
 	}
 	LegoFloat position[2];
 	position[0] = x;
-	position[1] = 0.009f;
+	position[1] = g_secondaryCarHeadingTop;
 	selector->m_headings[0]->SetPosition(position, 0xffffffff);
 	position[0] = g_secondaryCarLabelMargin + x;
-	position[1] = g_secondaryCarLabelMargin + 0.009f;
+	position[1] = g_secondaryCarLabelMargin + g_secondaryCarHeadingTop;
 	selector->m_headings[1]->SetPosition(position, 0xffffffff);
-	position[0] = 0.9f;
-	position[1] = 0.055f;
+	position[0] = g_secondaryCarHeadingRight;
+	position[1] = g_secondaryCarSubheadingTop;
 	selector->m_headings[2]->SetPosition(position, 0xffffffff);
-	position[0] = g_secondaryCarLabelMargin + 0.9f;
-	position[1] = 0.055f + g_secondaryCarLabelMargin;
+	position[0] = g_secondaryCarLabelMargin + g_secondaryCarHeadingRight;
+	position[1] = g_secondaryCarSubheadingTop + g_secondaryCarLabelMargin;
 	selector->m_headings[3]->SetPosition(position, 0xffffffff);
 
 	parameters[10] = 0x3f800000;
@@ -2456,12 +2472,10 @@ void __fastcall BeginSecondaryCarSelection(
 	selector->m_brickLabel->SetPosition(labelPosition, 0xffffffff);
 	selector->m_brickLabel->SetList(6);
 	selector->m_brickLabel->InitializeTextByIndex(0x61, 2, 0.0f);
-	// Retail 0x571608 (initializer 0x00467490).
-	LegoFloat countPosition[2] = {0.08f, 0.845f};
 	selector->m_bricksLeftText = g_globalOverlayManager.AllocateRecord(parameters, -1);
-	selector->m_bricksLeftText->SetPosition(countPosition, 0xffffffff);
+	selector->m_bricksLeftText->SetPosition(g_secondaryCarBricksLeftPosition.m_values, 0xffffffff);
 	selector->m_bricksLeftText->SetList(6);
-	selector->m_bricksLeftText->SetScale(0.3f);
+	selector->m_bricksLeftText->SetScale(g_secondaryCarBricksLeftScale);
 	selector->SetSecondaryBricksLeftText();
 }
 
@@ -3505,6 +3519,15 @@ static LegoS32 __stdcall FindSecondaryChassisTag(const CharBuffer128* p_path)
 	return -1;
 }
 
+// The first heading's top edge.
+// GLOBAL: LEGORACERS2 0x00532900
+extern const LegoFloat g_secondaryCarHeadingTop = 0.009f;
+// The second heading's top edge.
+// GLOBAL: LEGORACERS2 0x00532904
+extern const LegoFloat g_secondaryCarSubheadingTop = 0.055f;
+// The right edge of the headings.
+// GLOBAL: LEGORACERS2 0x00532908
+extern const LegoFloat g_secondaryCarHeadingRight = 0.9f;
 // Smallest gap between the two selection labels.
 // GLOBAL: LEGORACERS2 0x0053290c
 extern const LegoFloat g_secondaryCarLabelGap = 0.5f;
@@ -3512,3 +3535,9 @@ extern const LegoFloat g_secondaryCarLabelGap = 0.5f;
 // Defined after its users so the compiler reads it from memory, as retail does.
 // GLOBAL: LEGORACERS2 0x00532910
 extern const LegoFloat g_secondaryCarLabelMargin = 0.005f;
+// The headings' text scale.
+// GLOBAL: LEGORACERS2 0x00532914
+extern const LegoFloat g_secondaryCarHeadingScale = 0.714285731f;
+// The "bricks left" text scale.
+// GLOBAL: LEGORACERS2 0x00532918
+extern const LegoFloat g_secondaryCarBricksLeftScale = 0.3f;

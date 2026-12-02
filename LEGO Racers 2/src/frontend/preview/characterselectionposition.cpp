@@ -164,11 +164,12 @@ LegoU32 __fastcall GetSelectionGridChoice(void* p_builder, void*, LegoU32* p_res
 	return 1;
 }
 
-// STUB: LEGORACERS2 0x004674c0
+// FUNCTION: LEGORACERS2 0x004674c0
 static void InitializeCharacterSelectionFallbackPosition()
 {
-	g_characterSelectionFallbackPosition.m_x = g_characterSelectionFallbackPosition.m_y =
-		g_characterSelectionFallbackPosition.m_z = 10000.0f;
+	g_characterSelectionFallbackPosition.m_x = 10000.0f;
+	g_characterSelectionFallbackPosition.m_y = 10000.0f;
+	g_characterSelectionFallbackPosition.m_z = 10000.0f;
 }
 
 // FUNCTION: LEGORACERS2 0x004674f0

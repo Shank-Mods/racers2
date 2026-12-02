@@ -721,6 +721,10 @@
 // Static initializer for g_animationShortBlendRate
 
 // frontend/preview/secondarycarselector.cpp
+// FUNCTION: LEGORACERS2 0x00467420
+// Static initializer for g_secondaryCarHeadingLimit
+// FUNCTION: LEGORACERS2 0x00467490
+// Static initializer for g_secondaryCarBricksLeftPosition
 // FUNCTION: LEGORACERS2 0x00467790
 // Static initializer for g_secondaryCarAmbient
 
