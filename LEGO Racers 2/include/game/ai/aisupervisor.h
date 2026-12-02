@@ -58,6 +58,32 @@ struct AISection : GameObject {
 };
 DECOMP_SIZE_ASSERT(AISection, 0x1c8);
 
+struct ModelResource;
+
+// One saved AI quad record ("cAIQuad", type 9): an editor-only marker of a
+// route area. Only m_unk0x96 is touched outside development mode.
+struct AIQuadTemplate {
+	GameObjectTemplate m_base;  // 0x00
+	Vector3 m_corners[4];       // 0x34
+	Vector3 m_unk0x64;          // 0x64
+	undefined m_unk0x70[0x26];  // 0x70
+	LegoU16 m_unk0x96;          // 0x96, 1 is replaced by 100 at setup
+};
+
+// PS2 AIQuad. In development mode it shows its four corners as a textured,
+// double-sided quad ("AI.tga"); otherwise it is an invisible object.
+struct AIQuad : GameObject {
+	AIQuad(AIQuadTemplate* p_template);
+	~AIQuad();
+	void MakeModel();
+
+	ModelResource* m_model;      // 0x58, the editor model (development mode)
+	Vector3 m_corners[4];        // 0x5c, template +0x34
+	Vector3 m_unk0x8c;           // 0x8c, template +0x64
+	undefined m_unk0x98[0x28];   // 0x98
+};
+DECOMP_SIZE_ASSERT(AIQuad, 0xc0);
+
 struct AISupervisorTemplate {
 	GameObjectTemplate m_base; // 0x00
 	LegoU32 m_unk0x34;         // 0x34

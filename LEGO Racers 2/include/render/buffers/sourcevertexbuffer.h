@@ -4,6 +4,7 @@
 #include "decomp.h"
 #include "math/vector3.h"
 #include "memory/memoryheap.h"
+#include "render/buffers/rendererbufferobjects.h"
 #include "render/buffers/sourcevertexlayout.h"
 #include "types.h"
 
@@ -44,6 +45,15 @@ struct SourceVertexBuffer : public SourceVertexLayout {
 	const Vector3* GetPosition(LegoS32 p_index) const
 	{
 		return (const Vector3*) (p_index * m_stride + m_data + m_positionOffset);
+	}
+
+	// Direct access to one vertex's parts (the editor models fill a stack
+	// buffer this way).
+	Vector3* Position(LegoS32 p_vertex) { return (Vector3*) (m_data + p_vertex * m_stride + m_positionOffset); }
+	Vector3* Normal(LegoS32 p_vertex) { return (Vector3*) (m_data + p_vertex * m_stride + m_normalOffset); }
+	RendererTextureCoordinate* TexCoord(LegoS32 p_vertex)
+	{
+		return (RendererTextureCoordinate*) (m_data + p_vertex * m_stride + m_texCoordOffset);
 	}
 
 	LegoU16 m_ownsData;  // 0x1c

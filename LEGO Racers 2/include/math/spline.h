@@ -15,6 +15,8 @@ struct SplineSegment {
 
 DECOMP_SIZE_ASSERT(SplineSegment, 0x20);
 
+struct ModelResource;
+
 class SplinePath {
 public:
 	LegoU8 m_unk0x00[0x58];
@@ -28,8 +30,15 @@ public:
 	Vector3 m_cachedPositions[16]; // 0x74-0x133
 	LegoFloat m_cachedLengths[16]; // 0x134-0x173
 	SplineBasis* m_basis;          // 0x174
+	ModelResource* m_editorModel;  // 0x178, development mode only (SplineObject)
 
-	// Recovered member accesses end at 0x177; the full object extent is unknown.
+	// Editor model (development mode): arrows along the curve and a line
+	// along each control point's tangent. See game/world/editormodels.h.
+	void AddSegmentArrows(LegoS32* p_vertex, LegoS32 p_segmentIndex);
+	void AddStartArrow(LegoS32* p_vertex);
+	void AddArrow(LegoS32* p_vertex, const Vector3* p_position, const Vector3* p_direction, const Vector3* p_up);
+	void MakeModel(ModelResource* p_model);
+
 	LegoFloat FUN_004d1a20();
 	LegoFloat FUN_004d1a70();
 	LegoFloat FUN_004d1aa0(LegoS32 p_segmentIndex, LegoFloat p_t, LegoFloat p_startT, LegoS32 p_storeLength);
@@ -40,5 +49,10 @@ public:
 };
 
 void FUN_004d1800(const Vector3* p_reference, Vector3* p_adjustable);
+void LoadSplineArrowMaterial(LegoS16* p_material, LegoS16* p_texture);
+
+// The spline editor model's material and texture (shared by every spline).
+extern LegoS16 g_splineArrowMaterial;
+extern LegoS16 g_splineArrowTexture;
 
 #endif // LEGORACERS2_SPLINE_H
