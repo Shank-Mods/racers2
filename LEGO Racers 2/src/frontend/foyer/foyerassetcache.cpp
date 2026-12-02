@@ -1,4 +1,5 @@
 #include "frontend/foyer/foyerassetcache.h"
+#include "frontend/foyer/foyercachemodeltemplate.h"
 
 #include "game/character/bodypartmanager.h"
 #include "game/character/charactervisual.h"
@@ -26,51 +27,10 @@ void* __fastcall LoadIntroFoyerAsset(FoyerAssetCache*, void*);
 void __cdecl FoyerAssetCacheExitCallback();
 void __fastcall ResetFoyerAssetCache(FoyerAssetCache*, void*);
 
-struct FoyerCacheModelTemplate : GameObjectTemplate {
-	LegoU32 m_properties[14];
-	CharBuffer128 m_modelPath;
-	LegoU32 m_modelFlags;
-	CharBuffer128 m_animationPath;
-	CharBuffer128 m_skinPath;
-};
-DECOMP_SIZE_ASSERT(FoyerCacheModelTemplate, 0x1f0);
-DECOMP_STATIC_ASSERT(offsetof(FoyerCacheModelTemplate, m_modelPath) == 0x6c);
-DECOMP_STATIC_ASSERT(offsetof(FoyerCacheModelTemplate, m_animationPath) == 0xf0);
-DECOMP_STATIC_ASSERT(offsetof(FoyerCacheModelTemplate, m_skinPath) == 0x170);
-
 // GLOBAL: LEGORACERS2 0x0056e2a0
 static FoyerCacheModelTemplate g_defaultSizeFoyerTemplate;
 // GLOBAL: LEGORACERS2 0x00572850
 static FoyerCacheModelTemplate g_playerFoyerTemplate;
-
-static void InitializeFoyerCacheModelTemplate(
-	FoyerCacheModelTemplate* p_template,
-	LegoU32 p_flags,
-	const LegoChar* p_name,
-	LegoFloat p_property7,
-	LegoFloat p_property8,
-	LegoFloat p_property10,
-	LegoFloat p_scale,
-	const LegoChar* p_model,
-	const LegoChar* p_animation,
-	const LegoChar* p_skin
-)
-{
-	p_template->m_flags = p_flags;
-	p_template->m_first = CharBuffer24(p_name);
-	p_template->m_second = CharBuffer24("");
-	memset(p_template->m_properties, 0, sizeof(p_template->m_properties));
-	LegoFloat* values = (LegoFloat*) p_template->m_properties;
-	values[6] = 1.0f;
-	values[7] = p_property7;
-	values[8] = p_property8;
-	values[10] = p_property10;
-	values[11] = values[12] = values[13] = p_scale;
-	p_template->m_modelPath = CharBuffer128(p_model);
-	p_template->m_modelFlags = 1;
-	p_template->m_animationPath = CharBuffer128(p_animation);
-	p_template->m_skinPath = CharBuffer128(p_skin);
-}
 
 static void InitializeDefaultSizeFoyerTemplate();
 static void InitializePlayerFoyerTemplate();
@@ -83,6 +43,13 @@ static GameObjectTemplate* GetDefaultSizeFoyerTemplate()
 		initialized = TRUE;
 	}
 	return &g_defaultSizeFoyerTemplate;
+}
+
+// Retail's 0x0056e2a0 is the Mars boss's body template (LegoMechRacer's
+// Initialize, game/race/legomechracer.cpp, passes it to the body).
+GameObjectTemplate* GetMechRacerBodyTemplate()
+{
+	return GetDefaultSizeFoyerTemplate();
 }
 
 static GameObjectTemplate* GetPlayerFoyerTemplate()

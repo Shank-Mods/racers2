@@ -4,6 +4,7 @@
 #include "core/strings/charbuffer24.h"
 #include "frontend/preview/cardisplay.h"
 #include "game/controller/gamecontroller.h"
+#include "game/controller/gamecontrollerconfig.h"
 #include "game/objects/gameobjectdispatch.h"
 #include "game/objects/gameobjectfactoryregistry.h"
 #include "game/objects/gameobjectgeometry.h"
@@ -57,6 +58,10 @@
 
 void __fastcall SetSecondaryObjectEnabled(GameObject* p_object, void*, LegoU32 p_enabled);
 void __fastcall SetSecondaryBonusObjectState(GameObject* p_object, void*, LegoU32 p_show);
+void __fastcall MergeSecondarySelection(GameControllerSelection*, void*, const GameControllerSelection*); // 40b250
+void __fastcall SetSecondaryBonusProgress(LegoU32*, void*, LegoU32, LegoU32);                         // 410d90
+void __fastcall RestoreSecondaryBonusObject(GameObject*, void*);                                       // 43c190
+__declspec(noreturn) void ReportUnfinishedFunction(LegoU32 p_originalAddress);
 LegoU32 __fastcall IsFoyerBonusProgressSet(const LegoU32* p_progress, void*, LegoU32 p_world, LegoU32 p_bonus);
 void __fastcall ApplyLookupResourceState(void* p_owner, void*, void* p_resource);
 void __fastcall IgnoreAIObjectSleeping(void*, void*, LegoU32, LegoU32);
@@ -218,6 +223,27 @@ void __fastcall UnregisterStoryGoldenBrick(LegoU8* p_story, void*, GameObject* p
 	}
 }
 
+// A golden brick touched by the player: when it is one of the track's three
+// registered bricks, its bit in the story's bonus progress (+0x1df4) is set
+// for the selected world and the brick goes (0x0043c190).
+// PS2 StoryManager::GoldenBrickCollected.
+// STUB: LEGORACERS2 0x00411260
+void __fastcall CollectStoryGoldenBrick(LegoU8* p_story, void*, GameObject* p_brick)
+{
+	GameObject** bricks = (GameObject**) (p_story + 0x3c68);
+	LegoS32 index;
+	for (index = 0; index < 3; index++) {
+		if (bricks[index] == p_brick) {
+			break;
+		}
+	}
+	if (index >= 3) {
+		return;
+	}
+	SetSecondaryBonusProgress((LegoU32*) (p_story + 0x1df4), NULL, g_gameControllerSession->m_selectedMode, index);
+	RestoreSecondaryBonusObject(p_brick, NULL);
+}
+
 // How a bonus vortex shows: -2 not at all, -1 or 1 in the "already
 // unlocked" colours, 0 in the "new" colours; in the world selection hub it
 // can also return the vortex's own index. The body continues at 0x004112ca
@@ -268,6 +294,39 @@ LegoS32 __fastcall GetStoryBonusVortexState(LegoU8* p_story, void*, GameObject* 
 		return (LegoS32) index;
 	}
 	return unlockOrder != (LegoS32) index;
+}
+
+// A bonus vortex touched by the player: unlocks the world's bonus game (the
+// vortex's colour, +0xb8 == 1, picks which of the two) in the story's
+// selection and in the saved settings, then leaves for the bonus game: from
+// the world hub through the foyer manager (0x0043ab40), from a story race
+// through the race manager (0x0040e970). Neither of those is recovered yet.
+// PS2 StoryManager::BonusVortexActivated.
+// STUB: LEGORACERS2 0x004113e0
+void __fastcall ActivateStoryBonusVortex(LegoU8* p_story, void*, GameObject* p_vortex)
+{
+	LegoU32 bonus = *(LegoU32*) ((LegoU8*) p_vortex + 0xb8) == 1;
+	GameControllerSelection* storySelection = (GameControllerSelection*) (p_story + 0x1e04);
+	if (!storySelection->HasReward(g_gameControllerSession->m_selectedMode, bonus)) {
+		storySelection->UnlockReward(
+			g_gameControllerSession->m_selectedMode,
+			bonus,
+			*(LegoU32*) ((LegoU8*) p_vortex + 0xb4)
+		);
+		GameControllerSelection* saved = (GameControllerSelection*) ((LegoU8*) g_gameControllerSettings + 0x220);
+		MergeSecondarySelection(saved, NULL, storySelection);
+		((GameControllerSelection*) ((LegoU8*) g_gameControllerSettings + 0x220))->UnlockDefaults(1, 0);
+	}
+	if (g_gameControllerSession->m_mode == 7) {
+		if (*(LegoU32*) ((LegoU8*) g_gameController.m_foyerManager + 0x58) == 1) {
+			// FoyerManager::GoToBonus(bonus, vortex +0xb4) (0x0043ab40).
+			ReportUnfinishedFunction(0x0043ab40);
+		}
+	}
+	else if (g_gameControllerSession->m_mode == 6) {
+		// RaceManager::QuitRaceToBonus(bonus) (0x0040e970).
+		ReportUnfinishedFunction(0x0040e970);
+	}
 }
 
 // ---------------------------------------------------------------------------

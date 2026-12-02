@@ -5,6 +5,7 @@
 #include "frontend/preview/cardisplay.h"
 #include "game/character/charactercollisioneffects.h"
 #include "game/character/charactervisual.h"
+#include "game/character/characterwalker.h"
 #include "game/controller/gamecontroller.h"
 #include "game/objects/gameobjectdispatch.h"
 #include "game/session/gamecontrollersession.h"
@@ -32,6 +33,7 @@ static T& CharacterBodyField(void* p_object, LegoU32 p_offset)
 
 static void __fastcall UpdateCharacterBodyMotion(GameObject*, void*);
 static LegoU32 __fastcall ApplyCharacterBodyForces(GameObject*, void*);
+static void __fastcall FinishCharacterBodyMotion(GameObject*, void*);
 static void __fastcall HandleCharacterBodyImpact(PhysicalLifecycleState*, void*, CollisionContact*);
 static void __fastcall UpdateCharacterBodyLifecycleMotion(PhysicalLifecycleState*, void*);
 static LegoU32 __fastcall RegisterCharacterBodyContact(PhysicalLifecycleState*, void*, CollisionContact*);
@@ -91,6 +93,50 @@ const FoyerTemplateInstanceDispatch g_characterVisualBodyDispatch = {
 	&GetCharacterVisualBodyObjectSize
 };
 
+// The walker's tables and the walking bosses' body tables. The bosses' differ
+// from the walker's in the event slot (+0x3c), the camera slot (+0x44) and the
+// 0x3a0 size; their lifecycle tables are copies of the walker's.
+static void __fastcall FinishCharacterWalkerLifecycleMotion(PhysicalLifecycleState*, void*);
+LegoU32 __fastcall GetCharacterWalkerObjectSize(GameObject*, void*);                    // 4524b0
+void __fastcall HandleMechWalkerBodyEvent(GameObject*, void*, LegoU32, LegoU32);       // 4466c0
+LegoU32 __fastcall UpdateMechWalkerBodyCamera(GameObject*, void*, LegoU32, LegoU32);   // 446350
+LegoU32 __fastcall UpdateBergWalkerBodyCamera(GameObject*, void*, LegoU32, LegoU32);   // 43e450
+void __fastcall IgnoreAIObjectSleeping(void*, void*, LegoU32, LegoU32);                // 489970
+
+#define CHARACTER_WALKER_LIFECYCLE_TABLE                                                  	{{CHARACTER_BODY_CALLBACK(&IsLifecycleActive),                                         	  CHARACTER_BODY_CALLBACK(&GetLifecycleParentValue),                                   	  CHARACTER_BODY_CALLBACK(&GameObjectBaseZero),                                        	  CHARACTER_BODY_CALLBACK(&CarDisplayLifecycleCopyTargetData),                         	  CHARACTER_BODY_CALLBACK(&GameObjectBaseNoOpOneArgument),                             	  CHARACTER_BODY_CALLBACK(&GetLifecyclePosition),                                      	  CHARACTER_BODY_CALLBACK(&GetLifecycleRotation),                                      	  CHARACTER_BODY_CALLBACK(&GetLifecycleOrientation),                                   	  CHARACTER_BODY_CALLBACK(&SetLifecyclePosition),                                      	  CHARACTER_BODY_CALLBACK(&SetLifecycleOrientation),                                   	  CHARACTER_BODY_CALLBACK(&GetLifecycleParent),                                        	  CHARACTER_BODY_CALLBACK(&FinishCharacterWalkerLifecycleMotion),                      	  CHARACTER_BODY_CALLBACK(&ApplyCharacterBodyLifecycleForces),                         	  CHARACTER_BODY_CALLBACK(&RegisterCharacterBodyContact),                              	  CHARACTER_BODY_CALLBACK(&GameObjectBaseNoOpOneArgument),                             	  CHARACTER_BODY_CALLBACK(&GameObjectBaseNoOpTwoArguments),                            	  CHARACTER_BODY_CALLBACK(&CaptureLifecycleTransform),                                 	  CHARACTER_BODY_CALLBACK(&GetCapturedLifecycleTransform),                             	  CHARACTER_BODY_CALLBACK(&DestroyCharacterVisualHeadLifecycle),                       	  CHARACTER_BODY_CALLBACK(&ClearLifecycleMotion)}}
+
+#define CHARACTER_WALKER_OBJECT_TABLE(p_event, p_camera, p_size)                          	{{&DestroyCharacterVisualHead,                                                         	  &GameObjectBaseApplyChildTransform,                                                  	  &GameObjectBaseNoOp,                                                                 	  &GameObjectBaseNoOp,                                                                 	  &InitializeFoyerTemplateInstance,                                                    	  &GameObjectBaseTrue,                                                                 	  (GameObjectDispatchView::ValueArgument) &UpdateFoyerTemplateInstance,                	  &RemoveFoyerTemplateInstance,                                                        	  (GameObjectDispatchView::Value) &FinishCharacterBodyMotion,                          	  &ApplyCharacterBodyForces,                                                           	  &GameObjectBaseNoOp,                                                                 	  &UpdateFoyerTemplateAttachment,                                                      	  &DrawFoyerModelRenderObject,                                                         	  &GameObjectBaseNoOpOneArgument,                                                      	  &GameObjectBaseZero,                                                                 	  (GameObjectDispatchView::TwoArguments) (p_event),                                    	  &GetFoyerTemplateObjectCategory,                                                     	  (GameObjectDispatchView::ValueTwoArguments) (p_camera),                              	  &GameObjectBaseUpdateRegion,                                                         	  (GameObjectDispatchView::Update) &UpdateFoyerModelRenderRegion},                     	 (p_size)}
+
+#define CHARACTER_BODY_CALLBACK(p_function) ((void(__cdecl*)())(p_function))
+// Retail ABI function-pointer table: 0x00531e28.
+const PhysicalLifecycleDispatch g_characterWalkerLifecycleDispatch = CHARACTER_WALKER_LIFECYCLE_TABLE;
+// Retail ABI function-pointer table: 0x005316b8.
+const PhysicalLifecycleDispatch g_mechWalkerBodyLifecycleDispatch = CHARACTER_WALKER_LIFECYCLE_TABLE;
+// Retail ABI function-pointer table: 0x00531320.
+const PhysicalLifecycleDispatch g_bergWalkerBodyLifecycleDispatch = CHARACTER_WALKER_LIFECYCLE_TABLE;
+#undef CHARACTER_BODY_CALLBACK
+
+// Retail ABI function-pointer table: 0x00531e78.
+const FoyerTemplateInstanceDispatch g_characterWalkerDispatch = CHARACTER_WALKER_OBJECT_TABLE(
+	&GameObjectBaseNoOpTwoArguments,
+	&GameObjectBaseZeroTwoArguments,
+	&GetCharacterWalkerObjectSize
+);
+// Retail ABI function-pointer table: 0x00531708.
+const FoyerTemplateInstanceDispatch g_mechWalkerBodyDispatch = CHARACTER_WALKER_OBJECT_TABLE(
+	&HandleMechWalkerBodyEvent,
+	&UpdateMechWalkerBodyCamera,
+	&GetCharacterVisualBodyObjectSize
+);
+// Retail ABI function-pointer table: 0x00531370.
+const FoyerTemplateInstanceDispatch g_bergWalkerBodyDispatch = CHARACTER_WALKER_OBJECT_TABLE(
+	&IgnoreAIObjectSleeping,
+	&UpdateBergWalkerBodyCamera,
+	&GetCharacterVisualBodyObjectSize
+);
+#undef CHARACTER_WALKER_OBJECT_TABLE
+#undef CHARACTER_WALKER_LIFECYCLE_TABLE
+
 // Retail: mov dword ptr [ecx + 0xdc], 9 ; ret
 // FUNCTION: LEGORACERS2 0x0043e500
 void __fastcall FUN_0043e500(void* p_this, void*)
@@ -103,6 +149,13 @@ void __fastcall FUN_0043e500(void* p_this, void*)
 void __fastcall FUN_0043e5b0(void* p_this, void*)
 {
 	*(LegoU32*) ((LegoU8*) p_this + 0xdc) = 10;
+}
+
+// The walker's lifecycle slot +0x2c: the object's FinishCharacterBodyMotion.
+// Retail 0x0043e9d0 (inside the inventory entry at 0x0043e9c0).
+static void __fastcall FinishCharacterWalkerLifecycleMotion(PhysicalLifecycleState* p_state, void*)
+{
+	FinishCharacterBodyMotion((GameObject*) ((LegoU8*) p_state - 0x58), NULL);
 }
 
 // STUB: LEGORACERS2 0x0043e9e0

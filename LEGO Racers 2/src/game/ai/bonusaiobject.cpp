@@ -1,6 +1,7 @@
 #include "game/ai/bonusaiobject.h"
 
 #include "game/ai/caraiobject.h"
+#include "game/ai/mechaiobject.h"
 #include "game/objects/gameobjectdispatch.h"
 #include "game/objects/gameobjectfactoryregistry.h"
 #include "game/race/legocar.h"
@@ -37,7 +38,6 @@ struct BonusAIObjectDispatch {
 };
 DECOMP_SIZE_ASSERT(BonusAIObjectDispatch, 0x70);
 
-static void __fastcall ResumeBonusAIObjectDriving(GameObject* p_object, void*);
 GameObject* __fastcall DestroyBonusAIObject(GameObject* p_object, void*, LegoU32 p_flags);
 static void __fastcall InitializeBonusAIObject(GameObject* p_object, void*);
 static LegoU32 __fastcall UpdateBonusAIObject(GameObject* p_object, void*, LegoFloat p_elapsed);
@@ -76,7 +76,7 @@ static const BonusAIObjectDispatch g_bonusAIObjectDispatch = {
 	&GameObjectBaseNoOp,
 	&RestartBonusAIObject,
 	&GameObjectBaseNoOpTwoArguments,
-	&ResumeBonusAIObjectDriving,
+	&ResumeAIObjectDriving,
 	&HasBonusAIObjectArrived
 };
 
@@ -137,20 +137,6 @@ static inline LegoFloat FlatLengthSquared(const Vector3* p_vector)
 static inline LegoFloat LengthSquared(const Vector3* p_vector)
 {
 	return p_vector->m_x * p_vector->m_x + p_vector->m_y * p_vector->m_y + p_vector->m_z * p_vector->m_z;
-}
-
-// Slot +0x68: back to following the route. Retail shares this body with
-// cBergAIObject's slot through code folding.
-// Retail 0x004534b0 (inside the inventory entry at 0x00453480).
-void BonusAIObject::ResumeDriving()
-{
-	m_state = e_stateDriving;
-	m_unk0x26c = 0;
-}
-
-static void __fastcall ResumeBonusAIObjectDriving(GameObject* p_object, void*)
-{
-	((BonusAIObject*) p_object)->ResumeDriving();
 }
 
 // Retail 0x00454cb0 (factory slot +0x04; inside the inventory entry at 0x00454c90).

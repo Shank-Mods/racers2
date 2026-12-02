@@ -1,26 +1,10 @@
 #include "audio/service/audioservice.h"
 #include "core/strings/charbuffer128.h"
 #include "game/character/charactervisualbehavior.h"
+#include "game/character/characterwalker.h"
 
 #include <string.h>
 
-struct CharacterFootstepAudioDefinition {
-	CharBuffer24 m_ownerName;
-	CharBuffer24 m_name;
-	CharBuffer128 m_path;
-	CharBuffer24 m_secondaryName;
-	LegoFloat m_gainA;
-	LegoFloat m_gainB;
-	LegoFloat m_maximumGain;
-	LegoU32 m_musicFlag;
-	LegoU32 m_spatialFlag;
-	LegoU32 m_distanceFlag;
-	LegoU32 m_lowFlags;
-	LegoFloat m_falloff;
-	LegoFloat m_range;
-	LegoU32 m_values[11];
-};
-DECOMP_SIZE_ASSERT(CharacterFootstepAudioDefinition, 0x118);
 
 // GLOBAL: LEGORACERS2 0x0056ef08
 static CharacterFootstepAudioDefinition g_characterFirstFootstepAudio;

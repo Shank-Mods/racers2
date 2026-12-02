@@ -6,6 +6,7 @@
 #include "game/character/charactervisual.h"
 #include "game/character/charactervisualbehavior.h"
 #include "game/character/charactervisualbodylifecycle.h"
+#include "game/character/characterwalker.h"
 #include "game/controller/gamecontroller.h"
 #include "game/objects/gameobjectdispatch.h"
 #include "game/objects/gameobjectmodelbinding.h"
@@ -203,7 +204,6 @@ DECOMP_SIZE_ASSERT(CharacterVisualHeadInstance, 0x18c);
 
 GameObject* __fastcall DestroyCharacterVisualHead(GameObject*, void*, LegoU32);
 void __fastcall RefreshCharacterVisualModelFlags(GameObjectModelBinding*, void*);
-static void __fastcall BindCharacterVisualBodyTemplate(GameObject*, void*, GameObjectTemplate*, LegoU32);
 static void __fastcall ReleaseCharacterVisualAudioSources(CharacterVisual*, void*);
 void __fastcall UnregisterCharacterVisualBindingAssociation(GameController*, void*, void*);
 static void __fastcall ReleaseCharacterVisualResources(CharacterVisual*, void*);
@@ -320,8 +320,9 @@ void __fastcall RefreshCharacterVisualModelFlags(GameObjectModelBinding* p_bindi
 	}
 }
 
-struct CharacterVisualBodyInstance : FoyerTemplateInstance {
-	undefined m_tail[0x3a0 - 0x2a4];
+// The minifigure's body: the walker plus its CharacterVisual's link at +0x39c.
+struct CharacterVisualBodyInstance : CharacterWalker {
+	GameObject* m_unk0x39c; // 0x39c
 
 	CharacterVisualBodyInstance(GameObjectTemplate* p_template);
 };
@@ -417,18 +418,11 @@ static void InitializeRamaCharacterVisualBodyTemplate()
 }
 
 // STUB: LEGORACERS2 0x0044ec20
-CharacterVisualBodyInstance::CharacterVisualBodyInstance(GameObjectTemplate* p_template)
-	: FoyerTemplateInstance(p_template)
+CharacterVisualBodyInstance::CharacterVisualBodyInstance(GameObjectTemplate* p_template) : CharacterWalker(p_template)
 {
-	*(LegoU32*) ((LegoU8*) this + 0x2e8) = 1;
-	*(LegoU32*) ((LegoU8*) this + 0x2a4) = 0;
-	*(LegoU32*) ((LegoU8*) this + 0x304) = 0;
-	*(LegoU32*) ((LegoU8*) this + 0x32c) = 0;
-	*(LegoU32*) ((LegoU8*) this + 0x334) = 0;
-	*(LegoU32*) ((LegoU8*) this + 0x308) = 0;
+	m_unk0x39c = NULL;
 	m_vtable = &g_characterVisualBodyDispatch.m_object;
 	m_physical.m_base.m_vtable = (const GameLifecycleDispatchView*) &g_characterVisualBodyLifecycleDispatch;
-	*(LegoU32*) ((LegoU8*) this + 0x39c) = 0;
 }
 
 static GameObject* __fastcall DestroyCharacterVisual(GameObject*, void*, LegoU32);
@@ -564,7 +558,7 @@ static void __fastcall InitializeCharacterVisual(GameObject* p_object, void*)
 	visual->m_body->m_flags = (visual->m_body->m_flags & 0xffe0dfff) | 0xc000;
 	*(CharacterVisual**) ((LegoU8*) visual->m_body + 0x39c) = visual;
 	ApplyFoyerModelRenderTransform(visual->m_body, (LegoFloat*) (bytes + 0xbc), (LegoFloat*) (bytes + 0xc8));
-	BindCharacterVisualBodyTemplate(visual->m_body, NULL, *(GameObjectTemplate**) (bytes + 0x5c), 0);
+	BindCharacterVisualBodyTemplate(visual->m_body, NULL, *(LegoRacer**) (bytes + 0x5c), 0);
 	visual->m_head->m_vtable->m_initialize(visual->m_head, NULL);
 	visual->m_head->m_flags = (visual->m_head->m_flags & 0xffe03fff) | 0x2000;
 	LegoU32 species = *(LegoU32*) (bytes + 0x80);
@@ -909,13 +903,32 @@ void __fastcall BeginCharacterShieldEffect(CharacterVisual* p_visual, void*, Leg
 	}
 }
 
+// The walking body's constructor: the FoyerTemplateInstance base, the
+// walking state cleared and the walker's tables.
+// STUB: LEGORACERS2 0x00452460
+CharacterWalker::CharacterWalker(GameObjectTemplate* p_template) : FoyerTemplateInstance(p_template)
+{
+	*(LegoU32*) ((LegoU8*) this + 0x2e8) = 1;
+	*(LegoU32*) ((LegoU8*) this + 0x2a4) = 0;
+	*(LegoU32*) ((LegoU8*) this + 0x304) = 0;
+	*(LegoU32*) ((LegoU8*) this + 0x32c) = 0;
+	*(LegoU32*) ((LegoU8*) this + 0x334) = 0;
+	*(LegoU32*) ((LegoU8*) this + 0x308) = 0;
+	m_vtable = &g_characterWalkerDispatch.m_object;
+	m_physical.m_base.m_vtable = (const GameLifecycleDispatchView*) &g_characterWalkerLifecycleDispatch;
+}
+
+// Retail 0x004524b0 (slot +0x50 of the walker table; inside the inventory
+// entry at 0x00452460).
+LegoU32 __fastcall GetCharacterWalkerObjectSize(GameObject*, void*)
+{
+	return sizeof(CharacterWalker);
+}
+
+// Retail stores its first argument (the racer, or NULL) at +0x2a4 and the
+// second at +0x2ec.
 // STUB: LEGORACERS2 0x004524c0
-static void __fastcall BindCharacterVisualBodyTemplate(
-	GameObject* p_object,
-	void*,
-	GameObjectTemplate* p_template,
-	LegoU32 p_value
-)
+void __fastcall BindCharacterVisualBodyTemplate(GameObject* p_object, void*, LegoRacer* p_racer, LegoU32 p_value)
 {
 	LegoU8* body = (LegoU8*) p_object;
 	*(LegoU32*) (body + 0x2ac) = 0;
@@ -933,9 +946,9 @@ static void __fastcall BindCharacterVisualBodyTemplate(
 	*(LegoU32*) (body + 0x2bc) = 0;
 	*(LegoU32*) (body + 0x2c0) = 0;
 	*(LegoU32*) (body + 0x2d0) = 0;
-	*(LegoU32*) (body + 0x2ec) = (LegoU32) p_template;
+	*(LegoU32*) (body + 0x2ec) = p_value;
 	*(LegoU32*) (body + 0x2d4) = 0x3f800000;
-	*(LegoU32*) (body + 0x2a4) = p_value;
+	*(LegoU32*) (body + 0x2a4) = (LegoU32) p_racer;
 	*(LegoU32*) (body + 0x2d8) = 0;
 	*(LegoU32*) (body + 0x2dc) = 0;
 	*(LegoU32*) (body + 0x2e0) = 0;
