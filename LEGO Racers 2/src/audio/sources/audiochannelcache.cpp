@@ -14,9 +14,9 @@ static void __fastcall BuildAudioChannelFileName(
 );
 
 // STUB: LEGORACERS2 0x004b0800
-static AudioChannelRecord* __fastcall FindAudioChannelByName(AudioService* p_service, void*, const LegoChar* p_name)
+AudioChannelRecord* AudioService::FindAudioChannelByName(const LegoChar* p_name)
 {
-	AudioChannelRecord* channel = p_service->m_channels;
+	AudioChannelRecord* channel = m_channels;
 	for (LegoS32 i = 0; i < 256; ++i, ++channel) {
 		if (channel->m_unk0x84 != 0 && strcmp(channel->m_fileName, p_name) == 0) {
 			return channel;
@@ -26,9 +26,9 @@ static AudioChannelRecord* __fastcall FindAudioChannelByName(AudioService* p_ser
 }
 
 // STUB: LEGORACERS2 0x004b0870
-static AudioChannelRecord* __fastcall FindAvailableAudioChannel(AudioService* p_service, void*)
+AudioChannelRecord* AudioService::FindAvailableAudioChannel()
 {
-	AudioChannelRecord* channel = p_service->m_channels;
+	AudioChannelRecord* channel = m_channels;
 	for (LegoS32 i = 0; i < 256; ++i, ++channel) {
 		if (channel->m_unk0x84 == 0) {
 			return channel;
@@ -46,12 +46,12 @@ AudioChannelRecord* AudioService::FindOrCreateAudioChannel(const LegoChar* p_pat
 
 	CharBuffer128 normalizedPath;
 	BuildAudioChannelFileName(this, NULL, &normalizedPath, p_path);
-	AudioChannelRecord* channel = FindAudioChannelByName(this, NULL, normalizedPath.m_data);
+	AudioChannelRecord* channel = this->FindAudioChannelByName(normalizedPath.m_data);
 	if (channel != NULL) {
 		return channel;
 	}
 
-	channel = FindAvailableAudioChannel(this, NULL);
+	channel = this->FindAvailableAudioChannel();
 	if (channel == NULL) {
 		return NULL;
 	}

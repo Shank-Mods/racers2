@@ -10,11 +10,6 @@
 #include <stddef.h>
 
 extern HRESULT g_clearBuffersResult;
-void __fastcall ApplySpecialDrawPacketEffect(
-	DisplayRenderer* p_renderer,
-	void* p_edx,
-	RendererDrawPacketView* p_packet
-);
 
 // GLOBAL: LEGORACERS2 0x0067bd60
 LegoFloat g_dotProductPacketAngle;
@@ -217,7 +212,7 @@ void DisplayRenderer::DrawRendererPacket(RendererDrawPacketView* p_packet)
 
 	if ((p_packet->m_flags & 0x0004) == 0) {
 		if ((p_packet->m_defaults.m_unk0x00 & 8) != 0) {
-			ApplySpecialDrawPacketEffect(this, NULL, p_packet);
+			this->ApplySpecialDrawPacketEffect(p_packet);
 		}
 		RendererSubrecordGroup* group = m_textureStageManager.FindSubrecordGroup(p_packet->m_defaults.m_unk0x00);
 		if (group != NULL) {
@@ -318,22 +313,22 @@ void DisplayRenderer::DrawIndexedPacket(RendererDrawPacketView* p_packet)
 }
 
 // STUB: LEGORACERS2 0x004de990
-void __fastcall ApplySpecialDrawPacketEffect(DisplayRenderer* p_renderer, void*, RendererDrawPacketView* p_packet)
+void DisplayRenderer::ApplySpecialDrawPacketEffect(RendererDrawPacketView* p_packet)
 {
 	RendererVertexBuffer* vertices = p_packet->m_vertices;
 	const RendererVertexBufferDispatch* dispatch = (const RendererVertexBufferDispatch*) vertices->m_vtable;
 	Matrix3 world;
-	world.m_values[0][0] = p_renderer->m_worldTransform.m[0][0];
-	world.m_values[0][1] = p_renderer->m_worldTransform.m[1][0];
-	world.m_values[0][2] = p_renderer->m_worldTransform.m[2][0];
-	world.m_values[1][0] = p_renderer->m_worldTransform.m[0][1];
-	world.m_values[1][1] = p_renderer->m_worldTransform.m[1][1];
-	world.m_values[1][2] = p_renderer->m_worldTransform.m[2][1];
-	world.m_values[2][0] = p_renderer->m_worldTransform.m[0][2];
-	world.m_values[2][1] = p_renderer->m_worldTransform.m[1][2];
-	world.m_values[2][2] = p_renderer->m_worldTransform.m[2][2];
+	world.m_values[0][0] = m_worldTransform.m[0][0];
+	world.m_values[0][1] = m_worldTransform.m[1][0];
+	world.m_values[0][2] = m_worldTransform.m[2][0];
+	world.m_values[1][0] = m_worldTransform.m[0][1];
+	world.m_values[1][1] = m_worldTransform.m[1][1];
+	world.m_values[1][2] = m_worldTransform.m[2][1];
+	world.m_values[2][0] = m_worldTransform.m[0][2];
+	world.m_values[2][1] = m_worldTransform.m[1][2];
+	world.m_values[2][2] = m_worldTransform.m[2][2];
 
-	if (p_renderer->SupportsDotProduct3() == 1) {
+	if (SupportsDotProduct3() == 1) {
 		const LegoS32 vertexCount = dispatch->m_getCount(vertices, NULL);
 		Vector3 direction;
 		direction.m_x = (LegoFloat) sin(g_dotProductPacketAngle);
@@ -380,8 +375,8 @@ void __fastcall ApplySpecialDrawPacketEffect(DisplayRenderer* p_renderer, void*,
 	const LegoU32 sourceStage = coordinateSource->m_kind & 0x0f;
 	const LegoU32 targetStage = textureSlot->m_kind & 0x0f;
 	const LegoS16 textureMapIndex = (LegoS16) textureSlot->m_mask;
-	const LegoU32 textureRecordIndex = p_renderer->m_textureIndexMap[textureMapIndex];
-	const RendererTextureRecord* texture = &p_renderer->m_textureRecords[textureRecordIndex];
+	const LegoU32 textureRecordIndex = m_textureIndexMap[textureMapIndex];
+	const RendererTextureRecord* texture = &m_textureRecords[textureRecordIndex];
 	const LegoFloat inverseWidth = 1.0f / (LegoFloat) texture->m_width;
 	const LegoFloat inverseHeight = 1.0f / (LegoFloat) texture->m_height;
 

@@ -5,7 +5,15 @@
 #include <math.h>
 #include <string.h>
 
+class Vector3;
+struct CollisionQueryResult;
 struct CollisionTriangleTree {
+	LegoBool32 IntersectCollisionTreeSegment(
+		const Vector3* p_start,
+		const Vector3* p_delta,
+		CollisionQueryResult* p_result
+	);
+	void GetCollisionChildHalfExtent(LegoFloat p_scale, Vector3* p_output);
 	void CollectCollisionSegmentTriangles(const Vector3*, const Vector3*, CollisionQueryResult*);
 	const LegoU16* m_words;
 	LegoU32 m_unk0x04;
@@ -64,12 +72,6 @@ static CollisionTreeQueue g_collisionLineQueue;
 static CollisionTreeQueue g_collisionAreaQueue;
 static CollisionTreeQueue g_collisionVolumeQueue;
 
-LegoBool32 __fastcall CollectCompoundBoxTriangles(
-	CollisionCompoundTriangles* p_tree,
-	void*,
-	const Vector3* p_minimum,
-	const Vector3* p_maximum
-);
 void __cdecl AddLeafTriangles(const LegoU16* p_leaf, CollisionTriangleCandidates* p_candidates);
 LegoU32 __fastcall GetCompoundVolumeSides(
 	CollisionCompoundTriangles* p_tree,
@@ -124,13 +126,6 @@ LegoBool32 __fastcall IntersectTerrainCollisionSegment(
 	const Vector3*,
 	CollisionQueryResult*
 );
-static LegoBool32 __fastcall IntersectCollisionTreeSegment(
-	CollisionTriangleTree*,
-	void*,
-	const Vector3*,
-	const Vector3*,
-	CollisionQueryResult*
-);
 
 // STUB: LEGORACERS2 0x004fa210
 LegoBool32 CollisionGeometryView::IntersectSegment(
@@ -142,18 +137,12 @@ LegoBool32 CollisionGeometryView::IntersectSegment(
 	LegoBool32 hit = FALSE;
 	for (LegoS32 i = 0; i < m_sphereCount; ++i) {
 		const CollisionSphereRecord* sphere = (const CollisionSphereRecord*) m_sphereRecords + i;
-		if (IntersectRayWithCollisionSphere(sphere, NULL, p_start, p_delta, p_result)) {
+		if (sphere->IntersectRayWithCollisionSphere(p_start, p_delta, p_result)) {
 			hit = TRUE;
 		}
 	}
 	if (m_unk0x00 != 0) {
-		if (IntersectCollisionTreeSegment(
-				(CollisionTriangleTree*) m_unk0x00,
-				NULL,
-				p_start,
-				p_delta,
-				p_result
-			)) {
+		if (((CollisionTriangleTree*) m_unk0x00)->IntersectCollisionTreeSegment(p_start, p_delta, p_result)) {
 			return TRUE;
 		}
 	}
@@ -203,9 +192,7 @@ static TriangleCandidatesExitRegistration g_triangleCandidatesExitRegistration;
 // Collects the tree's triangles under the box's world bounds (the box's
 // half extents projected on each world axis), then the contacts with them.
 // STUB: LEGORACERS2 0x00509a90
-LegoBool32 __fastcall CollectCompoundBoxContacts(
-	CollisionCompoundTriangles* p_tree,
-	void*,
+LegoBool32 CollisionCompoundTriangles::CollectCompoundBoxContacts(
 	const CollisionBoxRecord* p_box,
 	CollisionSphereContactSet* p_contacts
 )
@@ -225,12 +212,10 @@ LegoBool32 __fastcall CollectCompoundBoxContacts(
 	maximum.m_x += halfX;
 	maximum.m_y += halfY;
 	maximum.m_z += halfZ;
-	if (CollectCompoundBoxTriangles(p_tree, NULL, &minimum, &maximum) == FALSE) {
+	if (this->CollectCompoundBoxTriangles(&minimum, &maximum) == FALSE) {
 		return FALSE;
 	}
-	return CollectIndexedTriangleBoxContacts(
-		(const CollisionTriangleRecordBase*) &p_tree->m_mesh.m_triangles,
-		NULL,
+	return ((const CollisionTriangleRecordBase*) &m_mesh.m_triangles)->CollectIndexedTriangleBoxContacts(
 		p_box,
 		&g_collisionTriangleCandidates,
 		p_contacts
@@ -239,10 +224,8 @@ LegoBool32 __fastcall CollectCompoundBoxContacts(
 
 // Collects the tree's triangles near the sphere, then the contacts with
 // them.
-// STUB: LEGORACERS2 0x00509c40
-LegoBool32 __fastcall CollectCompoundSphereContacts(
-	CollisionCompoundTriangles* p_tree,
-	void*,
+// FUNCTION: LEGORACERS2 0x00509c40
+LegoBool32 CollisionCompoundTriangles::CollectCompoundSphereContacts(
 	const CollisionSphereRecord* p_sphere,
 	CollisionSphereContactSet* p_contacts
 )
@@ -255,12 +238,10 @@ LegoBool32 __fastcall CollectCompoundSphereContacts(
 	maximum.m_x += p_sphere->m_radius;
 	maximum.m_y += p_sphere->m_radius;
 	maximum.m_z += p_sphere->m_radius;
-	if (CollectCompoundBoxTriangles(p_tree, NULL, &minimum, &maximum) == FALSE) {
+	if (CollectCompoundBoxTriangles(&minimum, &maximum) == FALSE) {
 		return FALSE;
 	}
-	return CollectIndexedTriangleSphereContacts(
-		(const CollisionTriangleRecordBase*) &p_tree->m_mesh.m_triangles,
-		NULL,
+	return ((const CollisionTriangleRecordBase*) &m_mesh.m_triangles)->CollectIndexedTriangleSphereContacts(
 		p_sphere,
 		&g_collisionTriangleCandidates,
 		p_contacts
@@ -305,53 +286,76 @@ static void QueryCompoundLine(
 // Fills the triangle candidates with the tree's leaves that the box
 // p_minimum..p_maximum reaches. False when the box misses the tree.
 // STUB: LEGORACERS2 0x00509d00
-LegoBool32 __fastcall CollectCompoundBoxTriangles(
-	CollisionCompoundTriangles* p_tree,
-	void*,
-	const Vector3* p_minimum,
-	const Vector3* p_maximum
-)
+LegoBool32 CollisionCompoundTriangles::CollectCompoundBoxTriangles(const Vector3* p_minimum, const Vector3* p_maximum)
 {
 	CollisionTriangleCandidates& candidates = g_collisionTriangleCandidates;
 	candidates.m_count = 0;
 	candidates.m_firstNodeIndex = 0xffff;
-	if (p_minimum->m_x > p_tree->m_maximum.m_x || p_tree->m_minimum.m_x > p_maximum->m_x ||
-		p_minimum->m_y > p_tree->m_maximum.m_y || p_tree->m_minimum.m_y > p_maximum->m_y ||
-		p_minimum->m_z > p_tree->m_maximum.m_z || p_tree->m_minimum.m_z > p_maximum->m_z) {
+	if (p_minimum->m_x > m_maximum.m_x || m_minimum.m_x > p_maximum->m_x ||
+		p_minimum->m_y > m_maximum.m_y || m_minimum.m_y > p_maximum->m_y ||
+		p_minimum->m_z > m_maximum.m_z || m_minimum.m_z > p_maximum->m_z) {
 		return FALSE;
 	}
-	const LegoU16* words = p_tree->m_indices;
-	switch (p_tree->m_axisMask) {
+	const LegoU16* words = m_indices;
+	switch (m_axisMask) {
 	case 1:
 		// Split on z alone. Retail starts from the centre's y.
 		if (words[0] == 0) {
 			AddLeafTriangles(words + 1, &candidates);
 			return TRUE;
 		}
-		QueryCompoundLine(p_tree, p_tree->m_center.m_y, p_minimum->m_z, p_maximum->m_z, FALSE);
+		QueryCompoundLine(this, m_center.m_y, p_minimum->m_z, p_maximum->m_z, FALSE);
 		return TRUE;
 	case 2:
 		if (words[0] == 0) {
 			candidates.AddRange(words + 2, words[1]);
 			return TRUE;
 		}
-		QueryCompoundLine(p_tree, p_tree->m_center.m_y, p_minimum->m_y, p_maximum->m_y, FALSE);
+		QueryCompoundLine(this, m_center.m_y, p_minimum->m_y, p_maximum->m_y, FALSE);
 		return TRUE;
 	case 3:
-		return p_tree->CollectCompoundAreaTriangles(p_minimum->m_y, p_minimum->m_z, p_maximum->m_y, p_maximum->m_z, p_tree->m_center.m_y, p_tree->m_center.m_z) != FALSE;
+		return CollectCompoundAreaTriangles(
+			p_minimum->m_y,
+			p_minimum->m_z,
+			p_maximum->m_y,
+			p_maximum->m_z,
+			m_center.m_y,
+			m_center.m_z
+		) != FALSE;
 	case 4:
 		if (words[0] == 0) {
 			candidates.AddRange(words + 2, words[1]);
 			return TRUE;
 		}
-		QueryCompoundLine(p_tree, p_tree->m_center.m_x, p_minimum->m_x, p_maximum->m_x, TRUE);
+		QueryCompoundLine(this, m_center.m_x, p_minimum->m_x, p_maximum->m_x, TRUE);
 		return TRUE;
 	case 5:
-		return p_tree->CollectCompoundAreaTriangles(p_minimum->m_x, p_minimum->m_z, p_maximum->m_x, p_maximum->m_z, p_tree->m_center.m_x, p_tree->m_center.m_z) != FALSE;
+		return CollectCompoundAreaTriangles(
+			p_minimum->m_x,
+			p_minimum->m_z,
+			p_maximum->m_x,
+			p_maximum->m_z,
+			m_center.m_x,
+			m_center.m_z
+		) != FALSE;
 	case 6:
-		return p_tree->CollectCompoundAreaTriangles(p_minimum->m_x, p_minimum->m_y, p_maximum->m_x, p_maximum->m_y, p_tree->m_center.m_x, p_tree->m_center.m_y) != FALSE;
+		return CollectCompoundAreaTriangles(
+			p_minimum->m_x,
+			p_minimum->m_y,
+			p_maximum->m_x,
+			p_maximum->m_y,
+			m_center.m_x,
+			m_center.m_y
+		) != FALSE;
 	case 7:
-		return p_tree->CollectCompoundVolumeTriangles(p_minimum->m_x, p_minimum->m_y, p_minimum->m_z, p_maximum->m_x, p_maximum->m_y, p_maximum->m_z) != FALSE;
+		return CollectCompoundVolumeTriangles(
+			p_minimum->m_x,
+			p_minimum->m_y,
+			p_minimum->m_z,
+			p_maximum->m_x,
+			p_maximum->m_y,
+			p_maximum->m_z
+		) != FALSE;
 	}
 	return FALSE;
 }
@@ -751,17 +755,15 @@ void __fastcall SplitCompoundLine(
 }
 
 // STUB: LEGORACERS2 0x0050ad20
-static LegoBool32 __fastcall IntersectCollisionTreeSegment(
-	CollisionTriangleTree* p_tree,
-	void*,
+LegoBool32 CollisionTriangleTree::IntersectCollisionTreeSegment(
 	const Vector3* p_start,
 	const Vector3* p_delta,
 	CollisionQueryResult* p_result
 )
 {
-	p_tree->CollectCollisionSegmentTriangles(p_start, p_delta, p_result);
+	CollectCollisionSegmentTriangles(p_start, p_delta, p_result);
 	return TestIndexedCollisionTriangles(
-		(const CollisionTriangleRecordBase*) &p_tree->m_records,
+		(const CollisionTriangleRecordBase*) &m_records,
 		NULL,
 		p_start,
 		p_delta,
@@ -811,7 +813,6 @@ static LegoBool32 __cdecl IntersectSegmentBounds(
 	return !(exit < enter);
 }
 
-static void __fastcall GetCollisionChildHalfExtent(CollisionTriangleTree*, void*, LegoFloat, Vector3*);
 
 // STUB: LEGORACERS2 0x0050b090
 void CollisionTriangleTree::CollectCollisionSegmentTriangles(
@@ -863,7 +864,7 @@ void CollisionTriangleTree::CollectCollisionSegmentTriangles(
 			Vector3 halfExtent;
 			// The original helper leaves unsplit components untouched. This
 			// remains unresolved; retain its writes rather than invent defaults.
-			GetCollisionChildHalfExtent(this, NULL, scale, &halfExtent);
+			this->GetCollisionChildHalfExtent(scale, &halfExtent);
 			const LegoU16* child = words + 1;
 			for (LegoS32 i = 0; i < m_childCount; ++i) {
 				if (((1u << i) & *words) != 0) {
@@ -887,28 +888,23 @@ void CollisionTriangleTree::CollectCollisionSegmentTriangles(
 }
 
 // STUB: LEGORACERS2 0x0050b380
-static void __fastcall GetCollisionChildHalfExtent(
-	CollisionTriangleTree* p_tree,
-	void*,
-	LegoFloat p_scale,
-	Vector3* p_output
-)
+void CollisionTriangleTree::GetCollisionChildHalfExtent(LegoFloat p_scale, Vector3* p_output)
 {
-	if (p_tree->m_splitAxes > 7) {
+	if (m_splitAxes > 7) {
 		return;
 	}
-	if (p_tree->m_splitAxes == 0) {
-		*p_output = p_tree->m_halfExtent;
+	if (m_splitAxes == 0) {
+		*p_output = m_halfExtent;
 		return;
 	}
-	if (p_tree->m_splitAxes & 4) {
-		p_output->m_x = p_scale * p_tree->m_halfExtent.m_x;
+	if (m_splitAxes & 4) {
+		p_output->m_x = p_scale * m_halfExtent.m_x;
 	}
-	if (p_tree->m_splitAxes & 2) {
-		p_output->m_y = p_scale * p_tree->m_halfExtent.m_y;
+	if (m_splitAxes & 2) {
+		p_output->m_y = p_scale * m_halfExtent.m_y;
 	}
-	if (p_tree->m_splitAxes & 1) {
-		p_output->m_z = p_scale * p_tree->m_halfExtent.m_z;
+	if (m_splitAxes & 1) {
+		p_output->m_z = p_scale * m_halfExtent.m_z;
 	}
 }
 
@@ -1270,6 +1266,13 @@ void CollisionSphereContactSet::RemoveVertices(const Vector3* p_first, const Vec
 // spans m_min..m_max along m_axis (measured from the box's centre) and the
 // box reaches m_radius either side of its centre.
 struct CollisionBoxTriangleAxis {
+	LegoBool32 TestBoxTriangleCrossAxis(
+		const Vector3* p_boxAxis,
+		const Vector3* p_edge,
+		LegoFloat p_radius,
+		const Vector3* p_offset,
+		const Vector3* p_other
+	);
 	Vector3 m_axis;     // 0x00
 	LegoFloat m_min;    // 0x0c
 	LegoFloat m_max;    // 0x10
@@ -1277,43 +1280,16 @@ struct CollisionBoxTriangleAxis {
 };
 DECOMP_SIZE_ASSERT(CollisionBoxTriangleAxis, 0x18);
 
-static LegoBool32 __fastcall FindBoxTriangleOverlap(
-	const CollisionTriangleRecord* p_triangle,
-	void*,
-	const CollisionBoxRecord* p_box,
-	Vector3* p_normal,
-	LegoFloat* p_depth,
-	LegoS32* p_axisIndex
-);
-static LegoBool32 __fastcall TestBoxTriangleAxes(
-	const CollisionTriangleRecord* p_triangle,
-	void*,
-	const CollisionBoxRecord* p_box,
-	CollisionBoxTriangleAxis* p_axes
-);
 static LegoBool32 __fastcall IsBoxTriangleAxisSeparating(const CollisionBoxTriangleAxis* p_axis);
-static LegoBool32 __fastcall TestBoxTriangleCrossAxis(
-	CollisionBoxTriangleAxis* p_axis,
-	void*,
-	const Vector3* p_boxAxis,
-	const Vector3* p_edge,
-	LegoFloat p_radius,
-	const Vector3* p_offset,
-	const Vector3* p_other
-);
 
 // The triangle vertex furthest against p_direction (the smallest dot
 // product; the first of equals).
 // STUB: LEGORACERS2 0x0050c390
-static const Vector3* __fastcall GetTriangleLowestVertex(
-	const CollisionTriangleRecord* p_triangle,
-	void*,
-	const Vector3* p_direction
-)
+const Vector3* CollisionTriangleRecord::GetTriangleLowestVertex(const Vector3* p_direction) const
 {
-	const Vector3* first = p_triangle->m_vertices[0];
-	const Vector3* second = p_triangle->m_vertices[1];
-	const Vector3* third = p_triangle->m_vertices[2];
+	const Vector3* first = m_vertices[0];
+	const Vector3* second = m_vertices[1];
+	const Vector3* third = m_vertices[2];
 	const Vector3* lowest = first;
 	LegoFloat best = first->m_z * p_direction->m_z + first->m_y * p_direction->m_y + first->m_x * p_direction->m_x;
 	LegoFloat dot = second->m_z * p_direction->m_z + second->m_y * p_direction->m_y + second->m_x * p_direction->m_x;
@@ -1334,17 +1310,15 @@ static const Vector3* __fastcall GetTriangleLowestVertex(
 // triangle edge). Edge contacts get their normal and depth later, when the
 // pair's contacts are copied (FinishMeshEdgeContact).
 // STUB: LEGORACERS2 0x0050c410
-LegoBool32 __fastcall AddTriangleBoxContact(
-	const CollisionTriangleRecord* p_triangle,
-	void*,
+LegoBool32 CollisionTriangleRecord::AddTriangleBoxContact(
 	const CollisionBoxRecord* p_box,
 	CollisionSphereContactSet* p_contacts
-)
+) const
 {
 	LegoFloat depth;
 	LegoS32 axisIndex;
 	Vector3 normal;
-	if (FindBoxTriangleOverlap(p_triangle, NULL, p_box, &normal, &depth, &axisIndex) == FALSE) {
+	if (this->FindBoxTriangleOverlap(p_box, &normal, &depth, &axisIndex) == FALSE) {
 		return FALSE;
 	}
 	if ((LegoU32) axisIndex > 12) {
@@ -1355,8 +1329,8 @@ LegoBool32 __fastcall AddTriangleBoxContact(
 		if (p_contacts->m_faceCount >= 16) {
 			return FALSE;
 		}
-		p_contacts->RemoveTriangleFeatures(p_triangle);
-		if (p_contacts->FindFaceInPlane(&p_triangle->m_normal) >= 0) {
+		p_contacts->RemoveTriangleFeatures(this);
+		if (p_contacts->FindFaceInPlane(&m_normal) >= 0) {
 			return FALSE;
 		}
 		LegoS32 slot = p_contacts->m_faceCount;
@@ -1365,7 +1339,7 @@ LegoBool32 __fastcall AddTriangleBoxContact(
 			p_contacts->m_freeFace = (LegoS32) p_contacts->m_faces[slot];
 		}
 		p_contacts->m_faceCount++;
-		p_contacts->m_faces[slot] = p_triangle;
+		p_contacts->m_faces[slot] = this;
 		CollisionContact* contact = &p_contacts->m_faceContacts[slot];
 		p_box->GetOpposingBoxSupportPoint(&normal, &contact->m_point);
 		contact->m_penetration = depth;
@@ -1375,12 +1349,12 @@ LegoBool32 __fastcall AddTriangleBoxContact(
 		contact->m_point.m_x = normal.m_x * back + contact->m_point.m_x;
 		contact->m_point.m_y = normal.m_y * back + contact->m_point.m_y;
 		contact->m_point.m_z = normal.m_z * back + contact->m_point.m_z;
-		contact->m_unk0x4a = GetTriangleContactFlags(contact->m_unk0x4a, p_triangle);
+		contact->m_unk0x4a = GetTriangleContactFlags(contact->m_unk0x4a, this);
 		return TRUE;
 	}
 	if (axisIndex < 4) {
 		// A box face: the triangle's vertex deepest along it.
-		const Vector3* vertex = GetTriangleLowestVertex(p_triangle, NULL, &normal);
+		const Vector3* vertex = this->GetTriangleLowestVertex(&normal);
 		if (p_contacts->FindVertex(vertex) >= 0) {
 			return FALSE;
 		}
@@ -1403,7 +1377,7 @@ LegoBool32 __fastcall AddTriangleBoxContact(
 		CollisionContact* contact = &p_contacts->m_vertexContacts[slot];
 		contact->m_point = *vertex;
 		contact->m_normal = normal;
-		contact->m_unk0x4a = GetTriangleContactFlags(contact->m_unk0x4a, p_triangle);
+		contact->m_unk0x4a = GetTriangleContactFlags(contact->m_unk0x4a, this);
 		contact->m_separationAxis = contact->m_normal;
 		contact->m_penetration = p_box->GetBoxRayDepth(&contact->m_point, &contact->m_normal);
 		return TRUE;
@@ -1414,8 +1388,8 @@ LegoBool32 __fastcall AddTriangleBoxContact(
 	LegoS32 boxAxis = edge / 3;
 	static const LegoS32 s_edgeFirst[3] = {0, 0, 1};
 	static const LegoS32 s_edgeSecond[3] = {1, 2, 2};
-	const Vector3* start = p_triangle->m_vertices[s_edgeFirst[edge % 3]];
-	const Vector3* end = p_triangle->m_vertices[s_edgeSecond[edge % 3]];
+	const Vector3* start = m_vertices[s_edgeFirst[edge % 3]];
+	const Vector3* end = m_vertices[s_edgeSecond[edge % 3]];
 	LegoS32 slot = p_contacts->FindEdge(end, start);
 	// Retail also has a path for a missing triangle, which cannot happen.
 	if (p_contacts->FindFaceWithVertex(end, start) >= 0) {
@@ -1423,7 +1397,7 @@ LegoBool32 __fastcall AddTriangleBoxContact(
 	}
 	if (slot >= 0) {
 		// A listed edge: this triangle is its second.
-		p_contacts->m_edges[slot].m_secondTriangle = p_triangle;
+		p_contacts->m_edges[slot].m_secondTriangle = this;
 		return FALSE;
 	}
 	if (p_contacts->m_edgeCount >= 32) {
@@ -1438,7 +1412,7 @@ LegoBool32 __fastcall AddTriangleBoxContact(
 	CollisionSphereEdgeKey* key = &p_contacts->m_edges[slot];
 	key->m_first = end;
 	key->m_second = start;
-	key->m_firstTriangle = p_triangle;
+	key->m_firstTriangle = this;
 	key->m_secondTriangle = NULL;
 	p_contacts->RemoveVertices(end, start);
 	CollisionContact* contact = &p_contacts->m_edgeContacts[slot];
@@ -1544,17 +1518,15 @@ void CollisionSphereContactSet::RemoveTriangleFeatures(const CollisionTriangleRe
 // triangle-edge axes, normalised. The normal points from the triangle into
 // the box. False when an axis separates them.
 // STUB: LEGORACERS2 0x0050cba0
-static LegoBool32 __fastcall FindBoxTriangleOverlap(
-	const CollisionTriangleRecord* p_triangle,
-	void*,
+LegoBool32 CollisionTriangleRecord::FindBoxTriangleOverlap(
 	const CollisionBoxRecord* p_box,
 	Vector3* p_normal,
 	LegoFloat* p_depth,
 	LegoS32* p_axisIndex
-)
+) const
 {
 	CollisionBoxTriangleAxis axes[13];
-	if (TestBoxTriangleAxes(p_triangle, NULL, p_box, axes) == FALSE) {
+	if (this->TestBoxTriangleAxes(p_box, axes) == FALSE) {
 		return FALSE;
 	}
 	*p_axisIndex = 0;
@@ -1564,8 +1536,8 @@ static LegoBool32 __fastcall FindBoxTriangleOverlap(
 		CollisionBoxTriangleAxis* axis = &axes[index];
 		LegoFloat above = axis->m_max + axis->m_radius;
 		LegoFloat below = axis->m_radius - axis->m_min;
-		LegoFloat facing = axis->m_axis.m_x * p_triangle->m_normal.m_x + axis->m_axis.m_z * p_triangle->m_normal.m_z +
-						   axis->m_axis.m_y * p_triangle->m_normal.m_y;
+		LegoFloat facing = axis->m_axis.m_x * m_normal.m_x + axis->m_axis.m_z * m_normal.m_z +
+						   axis->m_axis.m_y * m_normal.m_y;
 		if (facing > 0.0f) {
 			if (above < *p_depth - 0.01f) {
 				*p_axisIndex = index;
@@ -1652,12 +1624,10 @@ static void SetBoxTriangleRange(
 // Fills the 13 separating axes of the box and triangle, in the order the
 // overlap search reads them; false (at the first) when one separates them.
 // STUB: LEGORACERS2 0x0050cdb0
-static LegoBool32 __fastcall TestBoxTriangleAxes(
-	const CollisionTriangleRecord* p_triangle,
-	void*,
+LegoBool32 CollisionTriangleRecord::TestBoxTriangleAxes(
 	const CollisionBoxRecord* p_box,
 	CollisionBoxTriangleAxis* p_axes
-)
+) const
 {
 	const LegoFloat* values = p_box->m_values;
 	const Vector3* center = (const Vector3*) &values[0];
@@ -1667,7 +1637,7 @@ static LegoBool32 __fastcall TestBoxTriangleAxes(
 	LegoFloat extent0 = values[12];
 	LegoFloat extent1 = values[13];
 	LegoFloat extent2 = values[14];
-	const Vector3* normal = &p_triangle->m_normal;
+	const Vector3* normal = &m_normal;
 	CollisionBoxTriangleAxis* entry = p_axes;
 
 	// The triangle's plane.
@@ -1678,7 +1648,7 @@ static LegoBool32 __fastcall TestBoxTriangleAxes(
 	LegoFloat along1 = (LegoFloat) fabs(ny * axis1->m_y + nx * axis1->m_x + nz * axis1->m_z);
 	LegoFloat along2 = (LegoFloat) fabs(ny * axis2->m_y + nx * axis2->m_x + nz * axis2->m_z);
 	entry->m_radius = values[12] * along0 + values[14] * along2 + values[13] * along1;
-	LegoFloat distance = p_triangle->m_planeDistance - (nx * center->m_x + ny * center->m_y + nz * center->m_z);
+	LegoFloat distance = m_planeDistance - (nx * center->m_x + ny * center->m_y + nz * center->m_z);
 	entry->m_min = distance;
 	if ((LegoFloat) fabs(distance) > entry->m_radius) {
 		return FALSE;
@@ -1689,9 +1659,9 @@ static LegoBool32 __fastcall TestBoxTriangleAxes(
 	entry->m_max = entry->m_min;
 
 	// The edges from the first vertex and its offset from the box's centre.
-	const Vector3* v0 = p_triangle->m_vertices[0];
-	const Vector3* v1 = p_triangle->m_vertices[1];
-	const Vector3* v2 = p_triangle->m_vertices[2];
+	const Vector3* v0 = m_vertices[0];
+	const Vector3* v1 = m_vertices[1];
+	const Vector3* v2 = m_vertices[2];
 	Vector3 edge1;
 	edge1.m_x = v1->m_x - v0->m_x;
 	edge1.m_y = v1->m_y - v0->m_y;
@@ -1825,15 +1795,33 @@ static LegoBool32 __fastcall TestBoxTriangleAxes(
 
 	// Box axis 2 across the edges.
 	entry++;
-	if (TestBoxTriangleCrossAxis(entry, NULL, axis2, &firstEdge, edge1Axis0 * extent1 + edge1Axis1 * extent0, &offset, &secondEdge)) {
+	if (entry->TestBoxTriangleCrossAxis(
+		axis2,
+		&firstEdge,
+		edge1Axis0 * extent1 + edge1Axis1 * extent0,
+		&offset,
+		&secondEdge
+	)) {
 		return FALSE;
 	}
 	entry++;
-	if (TestBoxTriangleCrossAxis(entry, NULL, axis2, &secondEdge, edge2Axis0 * extent1 + edge2Axis1 * extent0, &offset, &firstEdge)) {
+	if (entry->TestBoxTriangleCrossAxis(
+		axis2,
+		&secondEdge,
+		edge2Axis0 * extent1 + edge2Axis1 * extent0,
+		&offset,
+		&firstEdge
+	)) {
 		return FALSE;
 	}
 	entry++;
-	return TestBoxTriangleCrossAxis(entry, NULL, axis2, &thirdEdge, edge3Axis0 * extent1 + edge3Axis1 * extent0, &offset, &firstEdge) == FALSE;
+	return entry->TestBoxTriangleCrossAxis(
+		axis2,
+		&thirdEdge,
+		edge3Axis0 * extent1 + edge3Axis1 * extent0,
+		&offset,
+		&firstEdge
+	) == FALSE;
 }
 
 // True when the triangle's span along the axis misses the box's radius.
@@ -1853,9 +1841,7 @@ static LegoBool32 __fastcall IsBoxTriangleAxisSeparating(const CollisionBoxTrian
 // it: the triangle spans from p_offset (its first vertex) to the vertex off
 // the edge (p_other).
 // STUB: LEGORACERS2 0x0050d770
-static LegoBool32 __fastcall TestBoxTriangleCrossAxis(
-	CollisionBoxTriangleAxis* p_axis,
-	void*,
+LegoBool32 CollisionBoxTriangleAxis::TestBoxTriangleCrossAxis(
 	const Vector3* p_boxAxis,
 	const Vector3* p_edge,
 	LegoFloat p_radius,
@@ -1865,17 +1851,17 @@ static LegoBool32 __fastcall TestBoxTriangleCrossAxis(
 {
 	LegoFloat x = p_edge->m_z * p_boxAxis->m_y - p_edge->m_y * p_boxAxis->m_z;
 	LegoFloat y = p_edge->m_x * p_boxAxis->m_z - p_boxAxis->m_x * p_edge->m_z;
-	p_axis->m_axis.m_x = x;
-	p_axis->m_radius = p_radius;
-	p_axis->m_axis.m_y = y;
-	p_axis->m_axis.m_z = p_boxAxis->m_x * p_edge->m_y - p_edge->m_x * p_boxAxis->m_y;
-	LegoFloat base = p_offset->m_z * p_axis->m_axis.m_z + y * p_offset->m_y + x * p_offset->m_x;
-	LegoFloat step = p_other->m_z * p_axis->m_axis.m_z + y * p_other->m_y + x * p_other->m_x;
-	SetBoxTriangleSpan(p_axis, base, step);
-	if (p_radius < p_axis->m_min) {
+	m_axis.m_x = x;
+	m_radius = p_radius;
+	m_axis.m_y = y;
+	m_axis.m_z = p_boxAxis->m_x * p_edge->m_y - p_edge->m_x * p_boxAxis->m_y;
+	LegoFloat base = p_offset->m_z * m_axis.m_z + y * p_offset->m_y + x * p_offset->m_x;
+	LegoFloat step = p_other->m_z * m_axis.m_z + y * p_other->m_y + x * p_other->m_x;
+	SetBoxTriangleSpan(this, base, step);
+	if (p_radius < m_min) {
 		return TRUE;
 	}
-	if (-p_radius > p_axis->m_max) {
+	if (-p_radius > m_max) {
 		return TRUE;
 	}
 	return FALSE;

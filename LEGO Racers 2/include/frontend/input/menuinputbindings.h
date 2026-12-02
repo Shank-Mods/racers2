@@ -8,6 +8,8 @@ struct MenuLabelSelector;
 // Input bindings are copied into this view by the menu initializer. The
 // meaning of individual words in the copied block is still being recovered.
 struct MenuInputBindingWidget : MenuWidgetBase {
+	LegoBool32 HasDuplicateMenuInputBinding(LegoS32 p_code, LegoS32 p_device, LegoS32 p_mode) const;
+	LegoFloat GetMenuActionHeadingTextWidth();
 	LegoFloat GetMenuInputLabelTextWidth();
 	undefined m_gap0x38[0x10];
 	LegoFloat m_positionX; // +0x48

@@ -214,10 +214,8 @@ LegoU32 __fastcall MoveCarWheel(GameObject* p_object, void*)
 			}
 		}
 		if ((GetCarDriveFlags(car) & 1) == 0) {
-			const CharacterContactMaterial* other = GetCharacterContactMaterial(
-				(PhysicalLifecycleState*) wheel->m_groundObject->m_lifecycle0x54,
-				NULL
-			);
+			PhysicalLifecycleState* ground = (PhysicalLifecycleState*) wheel->m_groundObject->m_lifecycle0x54;
+			const CharacterContactMaterial* other = ground->GetCharacterContactMaterial();
 			if (other != NULL) {
 				if (other->m_kind == 100) {
 					wheel->m_surfaceFrames = 5;
@@ -280,7 +278,7 @@ LegoU32 __fastcall MoveCarWheel(GameObject* p_object, void*)
 	// Slip at the contact point (see MoveWheel); the wheel's frame uses the
 	// body's rotation matrix.
 	Quaternion orientation;
-	GetWheelSteeringRotation(wheel, NULL, &orientation, FALSE);
+	wheel->GetWheelSteeringRotation(&orientation, FALSE);
 	Quaternion bodyOrientation;
 	bodyOrientation.FromMatrix(rotation);
 	orientation.MultiplyRight(&bodyOrientation);
@@ -825,7 +823,7 @@ void CarWheel::UpdateSpin(LegoFloat p_length, LegoFloat p_torque)
 	spinRotation.m_x = (LegoFloat) sin(half);
 	spinRotation.m_w = (LegoFloat) cos(half);
 	Quaternion orientation;
-	GetWheelSteeringRotation(this, NULL, &orientation, TRUE);
+	this->GetWheelSteeringRotation(&orientation, TRUE);
 	orientation.MultiplyRight(&spinRotation);
 	m_physical.m_parentOrientation = orientation;
 }

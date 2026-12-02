@@ -127,7 +127,7 @@ ModelResource* __cdecl LoadModelResource(
 			}
 		}
 		else if (tag == 0x444c4f43 && p_loadCollision == 1) {
-			if (ReadModelCollisionChunk(model, NULL, &file, tag, bytes) == 0) {
+			if (model->ReadModelCollisionChunk(&file, tag, bytes) == 0) {
 				regenerateCollision = TRUE;
 			}
 		}
@@ -150,26 +150,20 @@ ModelResource* __cdecl LoadModelResource(
 }
 
 // STUB: LEGORACERS2 0x004a80c0
-LegoU8 __fastcall ReadModelCollisionChunk(
-	ModelResource* p_model,
-	void*,
-	WinFile* p_file,
-	LegoU32 p_tag,
-	LegoU32 p_bytes
-)
+LegoU8 ModelResource::ReadModelCollisionChunk(WinFile* p_file, LegoU32 p_tag, LegoU32 p_bytes)
 {
-	p_model->SetCollisionData(NULL, 0);
+	SetCollisionData(NULL, 0);
 	if (p_tag != 0x444c4f43) {
 		return 0;
 	}
-	p_model->m_collisionDataSize = p_bytes;
+	m_collisionDataSize = p_bytes;
 	if (p_bytes == 0) {
-		p_model->m_collisionData = NULL;
+		m_collisionData = NULL;
 		return 2;
 	}
-	p_model->m_collisionData = GetMemoryHeap()->Allocate(p_model->m_collisionDataSize, "New Collision Data");
-	p_file->Read(p_model->m_collisionData, p_model->m_collisionDataSize, 1);
-	return LoadCollisionResource(p_model->m_collisionData) != NULL;
+	m_collisionData = GetMemoryHeap()->Allocate(m_collisionDataSize, "New Collision Data");
+	p_file->Read(m_collisionData, m_collisionDataSize, 1);
+	return LoadCollisionResource(m_collisionData) != NULL;
 }
 
 // STUB: LEGORACERS2 0x004a9020

@@ -35,11 +35,11 @@ void __cdecl MinimizeCollisionVector(Vector3* p_result, const Vector3* p_other);
 void __cdecl MaximizeCollisionVector(Vector3* p_result, const Vector3* p_other);
 
 // STUB: LEGORACERS2 0x004a5290
-void __fastcall SetMatrixFromTwoVectors(Matrix3* p_result, void*, const Vector3* p_from, const Vector3* p_to)
+void Matrix3::SetMatrixFromTwoVectors(const Vector3* p_from, const Vector3* p_to)
 {
 	Quaternion rotation;
 	rotation.SetQuaternionFromTwoVectors(p_from, p_to);
-	p_result->FUN_004a4d30(&rotation.m_x);
+	FUN_004a4d30(&rotation.m_x);
 }
 
 // Turns p_from onto p_to: half-angle quaternion about their cross product.
@@ -267,7 +267,7 @@ void __fastcall SetCollisionProxyBeam(
 	forward.m_y = 0.0f;
 	forward.m_z = 0.0f;
 	Matrix3 rotation;
-	SetMatrixFromTwoVectors(&rotation, NULL, &forward, p_direction);
+	rotation.SetMatrixFromTwoVectors(&forward, p_direction);
 	box->m_axes[0].m_x = rotation.m_values[0][0];
 	box->m_axes[0].m_y = rotation.m_values[1][0];
 	box->m_axes[0].m_z = rotation.m_values[2][0];

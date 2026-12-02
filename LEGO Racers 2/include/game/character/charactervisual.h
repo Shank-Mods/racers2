@@ -38,7 +38,14 @@ LegoU32 __cdecl CharacterSheenResourceCallback(RendererAuxiliaryResourceRecord*,
 GameObject* __fastcall DestroyCharacterVisualHead(GameObject*, void*, LegoU32);
 GameObject* __fastcall DestroyCharacterVisualHeadLifecycle(PhysicalLifecycleState*, void*, LegoU32);
 
+class Vector3;
 struct CharacterVisual {
+	void UpdateCharacterVisualPreviewAnimation();
+	void SetCharacterVisualPosition(const Vector3* p_position);
+	void ReleaseCharacterVisualResources();
+	void ReleaseCharacterVisualAudioSources();
+	void InitializeCharacterVisualResources();
+	void EnterCharacterDrivingMode();
 	void BeginCharacterShieldEffect(LegoFloat p_duration);
 	void UpdateCharacterHiddenAnimation(LegoFloat);
 	void UpdateCharacterSelectionAnimation(LegoFloat);

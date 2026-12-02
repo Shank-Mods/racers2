@@ -311,7 +311,7 @@ void __fastcall UpdateEffectUnk0x684(void* p_object, void*, LegoU32 p_elapsed)
 			if (controller == NULL) {
 				continue;
 			}
-			InputDeviceRecord* device = GetControllerInputDevice(controller, NULL);
+			InputDeviceRecord* device = controller->GetControllerInputDevice();
 			if (device == NULL || !device->m_vtable->isActive(device, NULL)) {
 				continue;
 			}
@@ -1811,7 +1811,7 @@ void EffectSkidmarks::Initialize()
 	material.m_modeFactor = 1.0f;
 	material.m_mode = 6;
 	material.m_powerScale = 0.0f;
-	m_material = LoadRendererMaterial(g_displayRenderer, NULL, &material, 0);
+	m_material = g_displayRenderer->LoadRendererMaterial(&material, 0);
 
 	switch (m_kind) {
 	case 0:

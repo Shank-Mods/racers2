@@ -24,7 +24,11 @@ DECOMP_SIZE_ASSERT(CarDisplayTransformTarget, 0x5c);
 // builder each own 36. m_state bits: 0x10 in use, 0x20 picked out in the
 // builder, 0x80 hidden, 0x100 held (bobs between its hover height and where
 // it would land).
+struct GameObjectTemplate;
+class Vector3;
 struct CarDisplayNameObject : GameObject {
+	void UpdateCarDisplayBrickDrop(const Vector3* p_position, const Vector3* p_landing, LegoU32 p_fits);
+	CarDisplayNameObject* ConstructCarDisplayNameObject(GameObjectTemplate* p_template);
 	void HighlightCarDisplayBrick();
 	void StartCarDisplayBrickDrop(const Vector3*, const Vector3*, LegoU32);
 	void SetCarDisplayBrickPosition(const Vector3*);
@@ -58,7 +62,6 @@ DECOMP_STATIC_ASSERT(offsetof(CarDisplayNameObject, m_phaseRemaining) == 0x100);
 void PrepareCarDisplayObject(GameObject* p_object);
 void MarkCarDisplayObjectForRemoval(GameObject* p_object);
 void UpdateCarDisplayRemovalState(GameObject* p_object);
-void __fastcall UpdateCarDisplayBrickDrop(CarDisplayNameObject*, void*, const Vector3*, const Vector3*, LegoU32);
 void __fastcall AssignCarDisplayModelResource(GameObject*, void*, LegoU32, LegoU32, void*);
 void* __fastcall FindCarDisplayModelResource(const LegoU8*, void*, LegoU32, LegoU32);
 

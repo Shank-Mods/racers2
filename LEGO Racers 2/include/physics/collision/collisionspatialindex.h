@@ -106,7 +106,10 @@ struct SpatialAxisDispatch {
 	Update m_update; // 0x04
 };
 
+struct SpatialPairList;
 struct SpatialAxisIndex {
+	void BuildZAxisCollisionPairs(SpatialPairList* p_pairs);
+	void BuildXAxisCollisionPairs(SpatialPairList* p_pairs);
 	LegoU32 CollectXAxisCandidates(const CollisionQueryBounds*, LegoU32*, LegoU32);
 	LegoU32 CollectZAxisCandidates(const CollisionQueryBounds*, LegoU32*, LegoU32);
 	SpatialAxisIndex* InitializeFirst(SpatialLinkRegistry* p_registry, SpatialSlotAllocator* p_allocator);

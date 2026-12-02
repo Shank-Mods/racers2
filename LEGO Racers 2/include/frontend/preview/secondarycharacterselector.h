@@ -15,7 +15,12 @@ struct SecondaryManagerMediaState;
 // The character builder (PS2 cCharacterBuilderManager), owned by the
 // secondary manager (+0x70). Stages 0-3 pick the face, hat, torso and legs,
 // stage 4 asks for confirmation, stage 5 is the finished pose.
+struct SelectionGridChoice;
 struct SecondaryCharacterSelector {
+	void UpdateSecondaryCharacterPartSlide(LegoFloat p_elapsed);
+	void StartSecondaryCharacterPartSlide(LegoU32 p_direction, LegoFloat p_duration);
+	void ApplySecondaryCharacterPart(const SelectionGridChoice* p_choice);
+	LegoS32 AcceptSecondaryCharacterChoice(const SelectionGridChoice* p_choice);
 	void SetUpSecondaryCharacterLighting();
 	void SetUpSecondaryCharacterFigure();
 	void SetUpSecondaryCharacterCamera();

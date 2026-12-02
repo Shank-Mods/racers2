@@ -272,7 +272,7 @@ void LoadSplineArrowMaterial(LegoS16* p_material, LegoS16* p_texture)
 	material.m_powerScale = 0.2f;
 	material.m_modeFactor = 0.0f;
 	material.m_mode = 0;
-	*p_material = (LegoS16) LoadRendererMaterial(g_displayRenderer, NULL, &material, 1);
+	*p_material = (LegoS16) g_displayRenderer->LoadRendererMaterial(&material, 1);
 	CharBuffer128 unusedPath; // retail builds an empty path buffer it never uses
 	// Fork change: retail calls CreateTextureResource directly; the fork's
 	// helper answers -1 (untextured arrows) when Arrow.tga is missing, as in

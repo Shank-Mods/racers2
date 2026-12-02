@@ -6,7 +6,7 @@
 
 void __fastcall SetCharacterVisualMode(CharacterVisual*, void*, LegoU32);
 // Plays a named one-shot pose (for example "CB_HEAD") at p_speed.
-void __fastcall SetCharacterVisualPosition(CharacterVisual*, void*, const Vector3*);  // 44f7c0
+  // 44f7c0
 void __fastcall StartCharacterCollisionLean(CharacterVisual*, void*, const Vector3*); // 44fe60
 void __fastcall UpdateCharacterPassiveAnimation(CharacterVisual*, void*, LegoFloat);
 void __fastcall ApplyCharacterBodyMotion(GameObject*, void*, LegoFloat, LegoU32);

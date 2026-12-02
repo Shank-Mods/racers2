@@ -8,6 +8,7 @@
 #include <string.h>
 
 struct CharacterCollisionParticleManager {
+	void* AllocateCharacterCollisionParticle();
 	const void* m_vtable;
 	void* m_records[512];
 	LegoU32 m_removedCount;
@@ -75,7 +76,6 @@ void __fastcall EmitCharacterCollisionDust(
 }
 
 LegoU32 __fastcall RemoveCharacterCollisionParticle(CharacterCollisionParticleManager*, void*, LegoU32);
-static void* __fastcall AllocateCharacterCollisionParticle(CharacterCollisionParticleManager*, void*);
 
 // STUB: LEGORACERS2 0x004707c0
 void __fastcall ClearCharacterCollisionParticles(CharacterCollisionParticleManager* p_manager, void*)
@@ -105,7 +105,7 @@ void __fastcall AddCharacterCollisionParticle(
 	if (g_displayRenderer->m_unk0x4d0 <= 3) {
 		return;
 	}
-	LegoU8* record = (LegoU8*) AllocateCharacterCollisionParticle(p_manager, NULL);
+	LegoU8* record = (LegoU8*) p_manager->AllocateCharacterCollisionParticle();
 	if (record == NULL) {
 		return;
 	}
@@ -147,21 +147,21 @@ LegoU32 __fastcall RemoveCharacterCollisionParticle(
 }
 
 // STUB: LEGORACERS2 0x00470c00
-static void* __fastcall AllocateCharacterCollisionParticle(CharacterCollisionParticleManager* p_manager, void*)
+void* CharacterCollisionParticleManager::AllocateCharacterCollisionParticle()
 {
 	void* record = g_foyerSceneCirclePool.AllocateRecord();
 	if (record == NULL) {
 		return NULL;
 	}
-	if (p_manager->m_nextIndex >= 0xffffffff) {
-		ClearCharacterCollisionParticles(p_manager, NULL);
+	if (m_nextIndex >= 0xffffffff) {
+		ClearCharacterCollisionParticles(this, NULL);
 	}
-	LegoU32 index = p_manager->m_nextIndex & 0x1ff;
-	++p_manager->m_nextIndex;
-	if (IsCharacterCollisionParticleActive(p_manager, NULL, p_manager->m_records[index])) {
-		RemoveCharacterCollisionParticle(p_manager, NULL, index);
+	LegoU32 index = m_nextIndex & 0x1ff;
+	++m_nextIndex;
+	if (IsCharacterCollisionParticleActive(this, NULL, m_records[index])) {
+		RemoveCharacterCollisionParticle(this, NULL, index);
 	}
-	p_manager->m_records[index] = record;
+	m_records[index] = record;
 	return record;
 }
 

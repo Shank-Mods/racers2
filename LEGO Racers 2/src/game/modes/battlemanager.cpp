@@ -151,7 +151,7 @@ static LegoU32 __fastcall UpdateBattleManager(GameObject* p_object, void*, LegoU
 		BattleRacerRecord* record = manager->m_racers;
 		LegoS32 index;
 		for (index = 0; index < GetBattleRacerCount(); index++, record++) {
-			SetRacerInputRecorded(&g_gameController, NULL, GetBattleRacer(index), 1);
+			g_gameController.SetRacerInputRecorded(GetBattleRacer(index), 1);
 			ApplyFoyerSceneStateMode(GetBattleRacer(index), NULL, 1);
 			record->m_score = 100.0f;
 			record->m_knockedOut = 0;
@@ -215,7 +215,7 @@ static LegoU32 __fastcall UpdateBattleManager(GameObject* p_object, void*, LegoU
 				record->m_score = manager->m_nextKnockoutScore;
 				manager->m_nextKnockoutScore += 100.0f;
 				SetNetworkRacerState(GetBattleRacer(index), NULL, 2);
-				SetRacerInputRecorded(&g_gameController, NULL, GetBattleRacer(index), 0);
+				g_gameController.SetRacerInputRecorded(GetBattleRacer(index), 0);
 				NetworkAppLayer* network = GetBattleNetwork();
 				if ((network->m_sessionState >= 7 && network->m_sessionState < 10) ||
 					(network->m_discoveryState >= 9 && network->m_discoveryState < 12)) {
@@ -235,7 +235,7 @@ static LegoU32 __fastcall UpdateBattleManager(GameObject* p_object, void*, LegoU
 		for (index = 0; index < GetBattleRacerCount(); index++, record++) {
 			if (record->m_knockedOut == 0) {
 				SetNetworkRacerState(GetBattleRacer(index), NULL, 2);
-				SetRacerInputRecorded(&g_gameController, NULL, GetBattleRacer(index), 0);
+				g_gameController.SetRacerInputRecorded(GetBattleRacer(index), 0);
 			}
 		}
 		if (g_gameControllerSession->m_unk0x00 != 2) {

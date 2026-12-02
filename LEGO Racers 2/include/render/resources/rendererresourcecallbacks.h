@@ -6,11 +6,6 @@
 
 class DisplayRenderer;
 
-RendererAuxiliaryResourceRecord* __fastcall FindAuxiliaryResourceByPath(
-	DisplayRenderer* p_renderer,
-	void* p_edx,
-	const LegoChar* p_path
-);
 void __fastcall RegisterResourceCallback(
 	DisplayRenderer* p_renderer,
 	void* p_edx,

@@ -383,7 +383,7 @@ LegoU32 __fastcall MoveWheel(GameObject* p_object, void*)
 	// The contact point's slip: its velocity relative to the ground plus the
 	// rolling speed, in the contact plane.
 	Quaternion orientation;
-	GetWheelSteeringRotation(wheel, NULL, &orientation, FALSE);
+	wheel->GetWheelSteeringRotation(&orientation, FALSE);
 	orientation.MultiplyRight(body->GetTransformDispatch()->m_orientation(body, NULL));
 	Matrix3 rotation;
 	rotation.FUN_004a4d30(&orientation.m_x);
@@ -473,18 +473,18 @@ LegoU32 __fastcall MoveWheel(GameObject* p_object, void*)
 // wheel's own Y axis, half a turn more for the wheels mirrored on the other
 // side (axis bits 0x10 and 0x40).
 // STUB: LEGORACERS2 0x004cd2d0
-void __fastcall GetWheelSteeringRotation(WheelObject* p_wheel, void*, Quaternion* p_result, LegoBool32 p_local)
+void WheelObject::GetWheelSteeringRotation(Quaternion* p_result, LegoBool32 p_local)
 {
-	CarBase* car = (CarBase*) GetWheelParent(p_wheel, NULL);
+	CarBase* car = (CarBase*) GetWheelParent(this, NULL);
 	LegoFloat angle;
 	if (car != NULL) {
-		angle = car->GetCarSteering(p_wheel->m_steeringScale);
+		angle = car->GetCarSteering(m_steeringScale);
 	}
 	else {
 		angle = 0.0f;
 	}
 	if (p_local) {
-		if ((p_wheel->m_axisFlags & 0x50) != 0) {
+		if ((m_axisFlags & 0x50) != 0) {
 			angle += 3.14159265f;
 		}
 		LegoFloat half = angle * 0.5f;
@@ -572,7 +572,7 @@ void WheelObject::UpdateSpin(LegoFloat p_length, LegoFloat p_torque)
 	spinRotation.m_x = (LegoFloat) sin(half);
 	spinRotation.m_w = (LegoFloat) cos(half);
 	Quaternion orientation;
-	GetWheelSteeringRotation(this, NULL, &orientation, TRUE);
+	this->GetWheelSteeringRotation(&orientation, TRUE);
 	orientation.MultiplyRight(&spinRotation);
 	m_physical.m_parentOrientation = orientation;
 }

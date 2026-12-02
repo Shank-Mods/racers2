@@ -25,7 +25,9 @@ struct GameControllerPair {
 	LegoU32 m_first;
 	LegoU32 m_second;
 };
+class InputController;
 struct GameControllerPairGroups {
+	void ConfigureControllerInputBindings(InputController* p_controller);
 	void Initialize();
 	LegoU32 m_index;
 	LegoU32 m_enabled;
@@ -37,6 +39,8 @@ struct GameControllerPairGroups {
 DECOMP_SIZE_ASSERT(GameControllerPairGroups, 0xac);
 
 struct GameControllerSelection {
+	void UnlockAllSecondaryWorlds();
+	void UnlockAllSecondaryRewards();
 	void MergeSecondarySelection(const GameControllerSelection* p_source);
 	void Initialize();
 	LegoS32 GetWorldUnlockOrder(LegoS32 p_world) const;
@@ -75,7 +79,11 @@ class BitmapFontSet;
 class InputController;
 struct ControllerViewport;
 
+struct GameObject;
 struct GameController : GameObject {
+	void TakeControllerFromRacer(GameObject* p_racer);
+	void SetRacerInputRecorded(GameObject* p_racer, LegoU32 p_record);
+	void GiveControllerToRacer(GameObject* p_racer);
 	void ResetControllerSelectionWidgets();
 	void RefreshControllerSelection();
 	void CreateInGameManagers(LegoFloat p_progressStart, LegoFloat p_progressEnd);

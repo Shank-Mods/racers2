@@ -271,7 +271,7 @@ static void __fastcall UpdateCharacterBodyFeedback(GameObject* p_body, void*, Le
 	if (input == NULL) {
 		return;
 	}
-	InputDeviceRecord* device = GetControllerInputDevice(input, NULL);
+	InputDeviceRecord* device = input->GetControllerInputDevice();
 	if (device == NULL || !device->m_vtable->isActive(device, NULL)) {
 		return;
 	}
@@ -411,7 +411,7 @@ static LegoU32 __fastcall RegisterCharacterBodyContact(
 		}
 		else if (object->m_lifecycle0x54 != NULL) {
 			const CharacterContactMaterial* otherMaterial =
-				GetCharacterContactMaterial((PhysicalLifecycleState*) object->m_lifecycle0x54, NULL);
+				((PhysicalLifecycleState*) object->m_lifecycle0x54)->GetCharacterContactMaterial();
 			if (otherMaterial != NULL && otherMaterial->m_kind == 100) {
 				CharacterBodyField<Vector3>(p_state, 0x26c) = p_contact->m_normal;
 				normal = p_contact->m_normal;
@@ -622,9 +622,9 @@ static const CharBuffer24* GetCharacterBodyEventName(LegoU32 p_index)
 }
 
 // STUB: LEGORACERS2 0x004a6440
-const CharacterContactMaterial* __fastcall GetCharacterContactMaterial(PhysicalLifecycleState* p_state, void*)
+const CharacterContactMaterial* PhysicalLifecycleState::GetCharacterContactMaterial()
 {
 	typedef const CharacterContactMaterial*(__fastcall * GetMaterial)(CarDisplayIndexedRecordOwner*, void*, LegoU32);
 	GetMaterial getMaterial = *(GetMaterial*) ((const LegoU8*) *(void**) g_carDisplayIndexedRecordOwner + 0x50);
-	return getMaterial(g_carDisplayIndexedRecordOwner, NULL, p_state->m_unk0x58);
+	return getMaterial(g_carDisplayIndexedRecordOwner, NULL, m_unk0x58);
 }

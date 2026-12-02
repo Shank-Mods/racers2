@@ -5,12 +5,7 @@
 // Builds a material record from the caller's properties and returns the
 // renderer's shared handle for it. PS2 Renderer::LoadMaterial.
 // STUB: LEGORACERS2 0x004be050
-LegoS32 __fastcall LoadRendererMaterial(
-	DisplayRenderer* p_renderer,
-	void*,
-	const RendererMaterialProperties* p_properties,
-	LegoU32 p_resourceType
-)
+LegoS32 DisplayRenderer::LoadRendererMaterial(const RendererMaterialProperties* p_properties, LegoU32 p_resourceType)
 {
 	RendererAuxiliaryResourceRecord record;
 	record.m_mode = 0;
@@ -25,5 +20,5 @@ LegoS32 __fastcall LoadRendererMaterial(
 		p_properties->m_powerScale,
 		p_properties->m_modeFactor
 	);
-	return p_renderer->AcquireAuxiliaryResource(&record, p_resourceType);
+	return AcquireAuxiliaryResource(&record, p_resourceType);
 }

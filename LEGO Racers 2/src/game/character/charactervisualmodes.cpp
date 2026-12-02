@@ -49,7 +49,6 @@ static LegoFloat CharacterRandom()
 	return *(LegoFloat*) &bits - 1.0f;
 }
 
-static void __fastcall EnterCharacterDrivingMode(CharacterVisual*, void*);
 
 // STUB: LEGORACERS2 0x0044f6e0
 void __fastcall SetCharacterVisualMode(CharacterVisual* p_visual, void*, LegoU32 p_mode)
@@ -66,7 +65,7 @@ void __fastcall SetCharacterVisualMode(CharacterVisual* p_visual, void*, LegoU32
 	body->m_transform.m_stateFlags &= ~1;
 	switch (p_mode) {
 	case 1:
-		EnterCharacterDrivingMode(p_visual, NULL);
+		p_visual->EnterCharacterDrivingMode();
 		break;
 	case 2:
 		p_visual->EnterCharacterRunningMode();
@@ -91,16 +90,16 @@ void __fastcall SetCharacterVisualMode(CharacterVisual* p_visual, void*, LegoU32
 // seat at the new place, otherwise the body is put there directly; the head
 // follows the body either way. PS2 LegoMiniFig::SetPosition.
 // STUB: LEGORACERS2 0x0044f7c0
-void __fastcall SetCharacterVisualPosition(CharacterVisual* p_visual, void*, const Vector3* p_position)
+void CharacterVisual::SetCharacterVisualPosition(const Vector3* p_position)
 {
 	Vector3 position = *p_position;
-	if (p_visual->m_mode == 1) {
-		p_visual->SynchronizeCharacterBody(&position);
-		p_visual->SynchronizeHead();
+	if (m_mode == 1) {
+		SynchronizeCharacterBody(&position);
+		SynchronizeHead();
 		return;
 	}
-	SetCharacterPosition(p_visual->m_body, p_position);
-	p_visual->SynchronizeHead();
+	SetCharacterPosition(m_body, p_position);
+	SynchronizeHead();
 }
 
 // STUB: LEGORACERS2 0x0044f820
@@ -138,35 +137,35 @@ void CharacterVisual::SynchronizeHead()
 
 
 // STUB: LEGORACERS2 0x0044f960
-static void __fastcall EnterCharacterDrivingMode(CharacterVisual* p_visual, void*)
+void CharacterVisual::EnterCharacterDrivingMode()
 {
-	p_visual->m_mode = 1;
-	CharacterField<LegoU32>(p_visual, 0xec) = 0;
-	CharacterField<LegoU32>(p_visual, 0xe4) = 0;
-	CharacterField<LegoU32>(p_visual, 0xe8) = 0;
-	CharacterField<LegoU32>(p_visual, 0x10c) = 0;
-	CharacterField<LegoU32>(p_visual, 0x108) = 0;
-	FoyerAnimationControllerView* animation = CharacterAnimation(p_visual);
+	m_mode = 1;
+	CharacterField<LegoU32>(this, 0xec) = 0;
+	CharacterField<LegoU32>(this, 0xe4) = 0;
+	CharacterField<LegoU32>(this, 0xe8) = 0;
+	CharacterField<LegoU32>(this, 0x10c) = 0;
+	CharacterField<LegoU32>(this, 0x108) = 0;
+	FoyerAnimationControllerView* animation = CharacterAnimation(this);
 	animation->m_enabled = 1;
-	CharacterField<LegoU32>(p_visual, 0xf8) = animation->FindFoyerAnimationTrack("CRASH_FRONT", 1);
-	CharacterField<LegoU32>(p_visual, 0xfc) = animation->FindFoyerAnimationTrack("CRASH_REAR", 1);
-	CharacterField<LegoU32>(p_visual, 0x100) = animation->FindFoyerAnimationTrack("DRIVE_LEFT", 1);
-	CharacterField<LegoU32>(p_visual, 0x104) = animation->FindFoyerAnimationTrack("DRIVE_RIGHT", 1);
-	CharacterField<LegoU32>(p_visual, 0x118) = animation->FindFoyerAnimationTrack("RUN_LOOP", 1);
-	CharacterField<LegoU32>(p_visual, 0x110) = animation->FindFoyerAnimationTrack("RUN_LEFTTURN_LOOP", 1);
-	CharacterField<LegoU32>(p_visual, 0x114) = animation->FindFoyerAnimationTrack("RUN_RIGHTTURN_LOOP", 1);
+	CharacterField<LegoU32>(this, 0xf8) = animation->FindFoyerAnimationTrack("CRASH_FRONT", 1);
+	CharacterField<LegoU32>(this, 0xfc) = animation->FindFoyerAnimationTrack("CRASH_REAR", 1);
+	CharacterField<LegoU32>(this, 0x100) = animation->FindFoyerAnimationTrack("DRIVE_LEFT", 1);
+	CharacterField<LegoU32>(this, 0x104) = animation->FindFoyerAnimationTrack("DRIVE_RIGHT", 1);
+	CharacterField<LegoU32>(this, 0x118) = animation->FindFoyerAnimationTrack("RUN_LOOP", 1);
+	CharacterField<LegoU32>(this, 0x110) = animation->FindFoyerAnimationTrack("RUN_LEFTTURN_LOOP", 1);
+	CharacterField<LegoU32>(this, 0x114) = animation->FindFoyerAnimationTrack("RUN_RIGHTTURN_LOOP", 1);
 	StartFoyerAnimation(animation, NULL, "DRIVE_CENTRE", 0);
-	animation->ApplyFoyerAnimationTrack(CharacterField<LegoU32>(p_visual, 0x104), 1);
-	animation->ApplyFoyerAnimationTrack(CharacterField<LegoU32>(p_visual, 0xf8), 2);
+	animation->ApplyFoyerAnimationTrack(CharacterField<LegoU32>(this, 0x104), 1);
+	animation->ApplyFoyerAnimationTrack(CharacterField<LegoU32>(this, 0xf8), 2);
 	SetFoyerAnimationLayerValues(animation, NULL, 0, 0x3f800000, 0x3f800000, 0);
 	for (LegoU32 i = 1; i < 4; ++i) {
 		SetFoyerAnimationLayerValues(animation, NULL, i, 0x3f800000, 0, 0);
 	}
-	CharacterField<LegoU32>(p_visual, 0xf4) = 1;
-	CharacterField<LegoU32>(p_visual, 0xf0) = 1;
-	CharacterField<LegoU32>(p_visual->m_body, 0xf4) =
-		CharacterField<LegoU32>(CharacterField<void*>(p_visual, 0x5c), 0x60);
-	DetachCollisionProxy(((GameAnimatedObject*) p_visual->m_body)->m_transform.m_collisionProxy);
+	CharacterField<LegoU32>(this, 0xf4) = 1;
+	CharacterField<LegoU32>(this, 0xf0) = 1;
+	CharacterField<LegoU32>(m_body, 0xf4) =
+		CharacterField<LegoU32>(CharacterField<void*>(this, 0x5c), 0x60);
+	DetachCollisionProxy(((GameAnimatedObject*) m_body)->m_transform.m_collisionProxy);
 }
 
 // STUB: LEGORACERS2 0x0044fac0

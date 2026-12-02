@@ -54,7 +54,9 @@ struct LifecycleTransformDispatch {
 DECOMP_SIZE_ASSERT(LifecycleTransformDispatch, 0x2c);
 
 // Evidenced state prefix; this is not a claim about the complete derived object.
+struct CharacterContactMaterial;
 struct PhysicalLifecycleState {
+	const CharacterContactMaterial* GetCharacterContactMaterial();
 	void ApplyPhysicalLifecycleSleepFlag();
 	void ResetPhysicalLifecycleState(GameObject*);
 	PhysicalLifecycleState* ConstructPhysicalLifecycleState(GameObject*, const PhysicalLifecycleParameters*);

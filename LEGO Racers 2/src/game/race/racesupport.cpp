@@ -142,11 +142,11 @@ void GameController::DestroyTrack()
 // Whether the racer's controller records its input (for the replay). PS2
 // GameManager::SetHumanInputRecorded.
 // FUNCTION: LEGORACERS2 0x0040a150
-void __fastcall SetRacerInputRecorded(GameController* p_controller, void*, GameObject* p_racer, LegoU32 p_record)
+void GameController::SetRacerInputRecorded(GameObject* p_racer, LegoU32 p_record)
 {
 	LegoS32 index = ((RaceRacer*) p_racer)->m_controllerIndex;
 	if (index < 8) {
-		p_controller->m_controllers[index]->m_recordInput = p_record;
+		m_controllers[index]->m_recordInput = p_record;
 	}
 }
 

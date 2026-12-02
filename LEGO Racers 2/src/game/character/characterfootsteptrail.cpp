@@ -21,6 +21,19 @@ struct CharacterTrail {
 	CharacterTrail* m_next;
 };
 struct CharacterTrailManager {
+	void StartCharacterFootstepTrail(
+		const Vector3* p_position,
+		const Vector3* p_direction,
+		GameLifecycleComponent* p_owner,
+		LegoU32 p_style,
+		CharacterTrail* p_previous
+	);
+	void ExtendCharacterFootstepTrail(
+		const Vector3* p_position,
+		const Vector3* p_direction,
+		LegoU32 p_style,
+		CharacterTrail* p_trail
+	);
 	void UpdateCharacterTrailEdge(const Vector3*, CharacterTrail*);
 	LegoU32 m_unk0x00;
 	LegoS32 m_count;
@@ -32,23 +45,6 @@ DECOMP_SIZE_ASSERT(CharacterTrailPoint, 0x20);
 DECOMP_SIZE_ASSERT(CharacterTrail, 0x220);
 DECOMP_STATIC_ASSERT(offsetof(CharacterTrailManager, m_dirty) == 0x443c);
 
-static void __fastcall StartCharacterFootstepTrail(
-	CharacterTrailManager*,
-	void*,
-	const Vector3*,
-	const Vector3*,
-	GameLifecycleComponent*,
-	LegoU32,
-	CharacterTrail*
-);
-static void __fastcall ExtendCharacterFootstepTrail(
-	CharacterTrailManager*,
-	void*,
-	const Vector3*,
-	const Vector3*,
-	LegoU32,
-	CharacterTrail*
-);
 static LegoBool32 __fastcall IsCharacterTrailDirectionTooSteep(CharacterTrailManager*, void*, Vector3);
 
 // STUB: LEGORACERS2 0x004766c0
@@ -71,7 +67,7 @@ void __fastcall AddCharacterFootstepTrail(
 			delta.Subtract(&trail->m_points[trail->m_count - 1].m_position);
 			if (delta.Dot(&delta) <= 25.0f) {
 				if (trail->m_count != 16) {
-					ExtendCharacterFootstepTrail(manager, NULL, p_position, p_direction, p_style, trail);
+					manager->ExtendCharacterFootstepTrail(p_position, p_direction, p_style, trail);
 					return;
 				}
 				trail->m_state = 2;
@@ -83,13 +79,11 @@ void __fastcall AddCharacterFootstepTrail(
 			break;
 		}
 	}
-	StartCharacterFootstepTrail(manager, NULL, p_position, p_direction, p_owner, p_style, previous);
+	manager->StartCharacterFootstepTrail(p_position, p_direction, p_owner, p_style, previous);
 }
 
 // STUB: LEGORACERS2 0x004767c0
-static void __fastcall StartCharacterFootstepTrail(
-	CharacterTrailManager* p_manager,
-	void*,
+void CharacterTrailManager::StartCharacterFootstepTrail(
 	const Vector3* p_position,
 	const Vector3* p_direction,
 	GameLifecycleComponent* p_owner,
@@ -97,10 +91,10 @@ static void __fastcall StartCharacterFootstepTrail(
 	CharacterTrail* p_previous
 )
 {
-	if (p_manager->m_count == 32) {
+	if (m_count == 32) {
 		return;
 	}
-	CharacterTrail* trail = &p_manager->m_trails[p_manager->m_count++];
+	CharacterTrail* trail = &m_trails[m_count++];
 	trail->m_state = 1;
 	trail->m_style = (p_style != 1) + 1;
 	trail->m_owner = p_owner;
@@ -131,8 +125,8 @@ static void __fastcall StartCharacterFootstepTrail(
 		trail->m_points[0] = *last;
 		Vector3 delta = *p_position;
 		delta.Subtract(&last->m_position);
-		if (IsCharacterTrailDirectionTooSteep(p_manager, NULL, delta) == 1) {
-			--p_manager->m_count;
+		if (IsCharacterTrailDirectionTooSteep(this, NULL, delta) == 1) {
+			--m_count;
 			return;
 		}
 		LegoFloat length = (LegoFloat) sqrt(delta.Dot(&delta));
@@ -141,12 +135,12 @@ static void __fastcall StartCharacterFootstepTrail(
 			point->m_position = delta;
 			point->m_position.Add(&last->m_position);
 			point->m_distance = 3.0f;
-			p_manager->UpdateCharacterTrailEdge(p_direction, trail);
-			AddCharacterFootstepTrail(p_manager, NULL, p_position, p_direction, p_owner, p_style);
+			UpdateCharacterTrailEdge(p_direction, trail);
+			AddCharacterFootstepTrail(this, NULL, p_position, p_direction, p_owner, p_style);
 			return;
 		}
 		point->m_distance = length;
-		p_manager->UpdateCharacterTrailEdge(p_direction, trail);
+		UpdateCharacterTrailEdge(p_direction, trail);
 	}
 	else {
 		trail->m_count = 1;
@@ -155,9 +149,7 @@ static void __fastcall StartCharacterFootstepTrail(
 }
 
 // STUB: LEGORACERS2 0x00476a90
-static void __fastcall ExtendCharacterFootstepTrail(
-	CharacterTrailManager* p_manager,
-	void*,
+void CharacterTrailManager::ExtendCharacterFootstepTrail(
 	const Vector3* p_position,
 	const Vector3* p_direction,
 	LegoU32 p_style,
@@ -171,7 +163,7 @@ static void __fastcall ExtendCharacterFootstepTrail(
 		delta.Subtract(&previous->m_position);
 		LegoFloat length = (LegoFloat) sqrt(delta.Dot(&delta));
 		if (length > 0.01f && length < 3.0f) {
-			if (IsCharacterTrailDirectionTooSteep(p_manager, NULL, delta) != 0) {
+			if (IsCharacterTrailDirectionTooSteep(this, NULL, delta) != 0) {
 				return;
 			}
 			CharacterTrailPoint* last = previous + 1;
@@ -181,14 +173,14 @@ static void __fastcall ExtendCharacterFootstepTrail(
 			if (p_style != 0) {
 				last->m_lifetime *= 0.5f;
 			}
-			p_manager->UpdateCharacterTrailEdge(p_direction, p_trail);
+			UpdateCharacterTrailEdge(p_direction, p_trail);
 			return;
 		}
 	}
 	CharacterTrailPoint* point = &p_trail->m_points[count];
 	Vector3 delta = *p_position;
 	delta.Subtract(&point[-1].m_position);
-	if (IsCharacterTrailDirectionTooSteep(p_manager, NULL, delta) == 1) {
+	if (IsCharacterTrailDirectionTooSteep(this, NULL, delta) == 1) {
 		return;
 	}
 	point->m_position = *p_position;
@@ -204,12 +196,12 @@ static void __fastcall ExtendCharacterFootstepTrail(
 			point->m_position = delta;
 			point->m_position.Add(&point[-1].m_position);
 			point->m_distance = 3.0f;
-			p_manager->UpdateCharacterTrailEdge(p_direction, p_trail);
-			AddCharacterFootstepTrail(p_manager, NULL, p_position, p_direction, p_trail->m_owner, p_style);
+			UpdateCharacterTrailEdge(p_direction, p_trail);
+			AddCharacterFootstepTrail(this, NULL, p_position, p_direction, p_trail->m_owner, p_style);
 			return;
 		}
 		point->m_distance = length;
-		p_manager->UpdateCharacterTrailEdge(p_direction, p_trail);
+		UpdateCharacterTrailEdge(p_direction, p_trail);
 	}
 }
 

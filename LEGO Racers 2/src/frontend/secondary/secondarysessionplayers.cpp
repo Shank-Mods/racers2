@@ -13,7 +13,6 @@
 #include <string.h>
 
 LegoU32 __cdecl GetSecondaryWorldRacerCount(LegoU32);
-void __fastcall ConfigureControllerInputBindings(GameControllerPairGroups*, void*, InputController*);
 LegoFloat __fastcall GetFoyerModeProgressFraction(const LegoU32*, void*, LegoU32);
 static LegoU32 GetSecondaryDefaultRacerCount();
 
@@ -152,7 +151,7 @@ void __fastcall PrepareSecondarySessionPlayers(GameObject* p_object, void*)
 			player->m_unk0x1c = *(LegoU32*) ((LegoU8*) settings + 0xa8 + bindingIndex * 4);
 			GameControllerPairGroups* bindings =
 				(GameControllerPairGroups*) ((LegoU8*) settings + 0xb4 + bindingIndex * 0xac);
-			ConfigureControllerInputBindings(bindings, NULL, g_gameController.m_controllers[i]);
+			bindings->ConfigureControllerInputBindings(g_gameController.m_controllers[i]);
 			++bindingIndex;
 		}
 		else {

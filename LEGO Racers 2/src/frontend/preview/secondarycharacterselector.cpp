@@ -809,15 +809,7 @@ static const CharacterSelectionItemDefinition g_characterSelectorItems[34] = {
 // GLOBAL: LEGORACERS2 0x005454f8
 static LegoS32 g_characterSelectorItemCount = 34;
 
-static void __fastcall UpdateSecondaryCharacterPartSlide(SecondaryCharacterSelector*, void*, LegoFloat);
 static void __fastcall ClipSecondaryCharacterPartPicture(SecondaryCharacterSelector*, void*, GlobalOverlaySprite*);
-static void __fastcall StartSecondaryCharacterPartSlide(SecondaryCharacterSelector*, void*, LegoU32, LegoFloat);
-static LegoS32 __fastcall AcceptSecondaryCharacterChoice(
-	SecondaryCharacterSelector*,
-	void*,
-	const SelectionGridChoice*
-);
-static void __fastcall ApplySecondaryCharacterPart(SecondaryCharacterSelector*, void*, const SelectionGridChoice*);
 void __stdcall PlayMenuInteractionSound(LegoS32);
 
 // The part pictures: a 0.25-wide square at x 0.58, shown through a window
@@ -930,7 +922,7 @@ LegoS32 __fastcall UpdateSecondaryCharacterSelection(
 		LegoFloat m_float;
 	} elapsed;
 	elapsed.m_word = p_frameParameter;
-	UpdateSecondaryCharacterPartSlide(selector, NULL, elapsed.m_float);
+	selector->UpdateSecondaryCharacterPartSlide(elapsed.m_float);
 
 	if (selector->m_state == 5) {
 		selector->m_finishTime += elapsed.m_float;
@@ -957,7 +949,7 @@ LegoS32 __fastcall UpdateSecondaryCharacterSelection(
 	GetSelectionGridChoice(grid, NULL, (LegoU32*) &choice);
 	if (selector->m_partPending != 0) {
 		selector->m_partPending = 0;
-		ApplySecondaryCharacterPart(selector, NULL, &choice);
+		selector->ApplySecondaryCharacterPart(&choice);
 	}
 
 	enum {
@@ -997,18 +989,18 @@ LegoS32 __fastcall UpdateSecondaryCharacterSelection(
 		if (!grid->SelectPreviousGridEntry()) {
 			return 0;
 		}
-		StartSecondaryCharacterPartSlide(selector, NULL, 1, 0.3f);
+		selector->StartSecondaryCharacterPartSlide(1, 0.3f);
 		sound = 3;
 		break;
 	case e_next:
 		if (!grid->SelectNextGridEntry()) {
 			return 0;
 		}
-		StartSecondaryCharacterPartSlide(selector, NULL, 2, 0.3f);
+		selector->StartSecondaryCharacterPartSlide(2, 0.3f);
 		sound = 3;
 		break;
 	case e_accept:
-		sound = AcceptSecondaryCharacterChoice(selector, NULL, &choice);
+		sound = selector->AcceptSecondaryCharacterChoice(&choice);
 		if (sound == -1) {
 			return 0;
 		}
@@ -1020,7 +1012,7 @@ LegoS32 __fastcall UpdateSecondaryCharacterSelection(
 		}
 		else {
 			grid->SelectParentGridCategory();
-			StartSecondaryCharacterPartSlide(selector, NULL, 3, 0.4f);
+			selector->StartSecondaryCharacterPartSlide(3, 0.4f);
 			--selector->m_state;
 			ShowNpcHelpText(g_gameController.m_npcTextManager, NULL, 0, 2, -1.0f, selector->m_player);
 		}
@@ -1053,7 +1045,7 @@ void __fastcall BeginSecondaryCharacterSelection(void* p_object, void*, LegoU32 
 	selector->m_partTextures[0] = choice.m_texture;
 	selector->m_partTextures[1] = -1;
 	selector->m_sprites[0]->SetTexture(choice.m_texture);
-	UpdateSecondaryCharacterPartSlide(selector, NULL, 0.0f);
+	selector->UpdateSecondaryCharacterPartSlide(0.0f);
 
 	// Two headings (string 0x396 over 0x397), each over a darker copy 0.005
 	// down and right; the first is placed so both fit left of x 0.9.
@@ -1305,22 +1297,18 @@ void SecondaryCharacterSelector::ReleaseSecondaryCharacterCamera()
 // right, 2 left, 3 up, 4 down), then starts the next slide once its delay
 // has passed.
 // STUB: LEGORACERS2 0x00464d70
-static void __fastcall UpdateSecondaryCharacterPartSlide(
-	SecondaryCharacterSelector* p_selector,
-	void*,
-	LegoFloat p_elapsed
-)
+void SecondaryCharacterSelector::UpdateSecondaryCharacterPartSlide(LegoFloat p_elapsed)
 {
 	LegoFloat height = (4.0f / 3.0f) * 0.25f;
 	LegoFloat incoming[2];
 	LegoFloat outgoing[2];
 	incoming[0] = outgoing[0] = g_characterPartPictureX;
 	incoming[1] = outgoing[1] = g_characterPartPictureY - height * 0.5f;
-	if (p_selector->m_slideTime > p_elapsed) {
-		p_selector->m_slideTime -= p_elapsed;
-		LegoFloat t = p_selector->m_slideTime * p_selector->m_slideRate;
+	if (m_slideTime > p_elapsed) {
+		m_slideTime -= p_elapsed;
+		LegoFloat t = m_slideTime * m_slideRate;
 		LegoFloat rise = (g_characterPartWindowBottom - height) - (g_characterPartPictureY - height * 0.5f) + height;
-		switch (p_selector->m_slideDirection) {
+		switch (m_slideDirection) {
 		case 1:
 			incoming[0] = g_characterPartPictureX - t * g_characterPartSlideX;
 			outgoing[0] += (1.0f - t) * g_characterPartSlideX;
@@ -1342,22 +1330,22 @@ static void __fastcall UpdateSecondaryCharacterPartSlide(
 	else {
 		outgoing[0] = 0.825f; // past the window: hidden
 	}
-	p_selector->m_sprites[0]->SetPosition(incoming);
-	p_selector->m_sprites[1]->SetPosition(outgoing);
-	p_selector->m_sprites[0]->SetTexture(p_selector->m_partTextures[0]);
-	p_selector->m_sprites[1]->SetTexture(p_selector->m_partTextures[1]);
-	ClipSecondaryCharacterPartPicture(p_selector, NULL, p_selector->m_sprites[0]);
-	ClipSecondaryCharacterPartPicture(p_selector, NULL, p_selector->m_sprites[1]);
-	if (p_selector->m_slideDelay > p_elapsed) {
-		p_selector->m_slideDelay -= p_elapsed;
-		if (p_selector->m_slideDelay < p_elapsed) {
-			p_selector->m_slideDirection = p_selector->m_pendingSlideDirection;
-			p_selector->m_partTextures[1] = p_selector->m_partTextures[0];
-			p_selector->m_slideTime = p_selector->m_slideDuration;
-			p_selector->m_slideRate = 1.0f / p_selector->m_slideDuration;
+	m_sprites[0]->SetPosition(incoming);
+	m_sprites[1]->SetPosition(outgoing);
+	m_sprites[0]->SetTexture(m_partTextures[0]);
+	m_sprites[1]->SetTexture(m_partTextures[1]);
+	ClipSecondaryCharacterPartPicture(this, NULL, m_sprites[0]);
+	ClipSecondaryCharacterPartPicture(this, NULL, m_sprites[1]);
+	if (m_slideDelay > p_elapsed) {
+		m_slideDelay -= p_elapsed;
+		if (m_slideDelay < p_elapsed) {
+			m_slideDirection = m_pendingSlideDirection;
+			m_partTextures[1] = m_partTextures[0];
+			m_slideTime = m_slideDuration;
+			m_slideRate = 1.0f / m_slideDuration;
 			SelectionGridChoice choice;
-			GetSelectionGridChoice(&p_selector->m_grid, NULL, (LegoU32*) &choice);
-			p_selector->m_partTextures[0] = choice.m_texture;
+			GetSelectionGridChoice(&m_grid, NULL, (LegoU32*) &choice);
+			m_partTextures[0] = choice.m_texture;
 		}
 	}
 }
@@ -1430,31 +1418,22 @@ static void __fastcall ClipSecondaryCharacterPartPicture(
 
 // The slide starts 0.1 s later; the new part is applied on the next update.
 // STUB: LEGORACERS2 0x00465210
-static void __fastcall StartSecondaryCharacterPartSlide(
-	SecondaryCharacterSelector* p_selector,
-	void*,
-	LegoU32 p_direction,
-	LegoFloat p_duration
-)
+void SecondaryCharacterSelector::StartSecondaryCharacterPartSlide(LegoU32 p_direction, LegoFloat p_duration)
 {
-	p_selector->m_slideDelay = 0.1f;
-	p_selector->m_pendingSlideDirection = p_direction;
-	p_selector->m_slideDuration = p_duration;
-	p_selector->m_partPending = 1;
+	m_slideDelay = 0.1f;
+	m_pendingSlideDirection = p_direction;
+	m_slideDuration = p_duration;
+	m_partPending = 1;
 }
 
 // Accept on the current row: on a part row the figure poses and the next row
 // opens; on the last row the tick finishes (stage 5) and the cross starts
 // again from the face row. Returns the menu sound to play.
 // STUB: LEGORACERS2 0x00465240
-static LegoS32 __fastcall AcceptSecondaryCharacterChoice(
-	SecondaryCharacterSelector* p_selector,
-	void*,
-	const SelectionGridChoice* p_choice
-)
+LegoS32 SecondaryCharacterSelector::AcceptSecondaryCharacterChoice(const SelectionGridChoice* p_choice)
 {
 	LegoS32 sound = 5;
-	CharacterVisual* figure = (CharacterVisual*) p_selector->m_previewCharacter;
+	CharacterVisual* figure = (CharacterVisual*) m_previewCharacter;
 	const LegoChar* pose = NULL;
 	LegoFloat speed = 1.0f;
 	switch (p_choice->m_category) {
@@ -1475,65 +1454,61 @@ static LegoS32 __fastcall AcceptSecondaryCharacterChoice(
 		if (p_choice->m_type == 0) {
 			figure->StartCharacterIdleAnimation("CB_FINISHED", 1.0f, 0);
 			sound = 0;
-			p_selector->m_finishTime = 0.0f;
-			++p_selector->m_state;
+			m_finishTime = 0.0f;
+			++m_state;
 		}
 		else if (p_choice->m_type == 1) {
 			sound = 2;
-			(&p_selector->m_grid)->SelectChildCategory(-1);
-			StartSecondaryCharacterPartSlide(p_selector, NULL, 4, 0.4f);
-			(&p_selector->m_grid)->SetSelectionGridDefault(4, 0, 0);
-			p_selector->m_state = 0;
+			(&m_grid)->SelectChildCategory(-1);
+			this->StartSecondaryCharacterPartSlide(4, 0.4f);
+			(&m_grid)->SetSelectionGridDefault(4, 0, 0);
+			m_state = 0;
 		}
 		break;
 	}
 	if (pose != NULL) {
 		figure->StartCharacterIdleAnimation(pose, speed, 0);
-		(&p_selector->m_grid)->SelectChildCategory(-1);
-		StartSecondaryCharacterPartSlide(p_selector, NULL, 4, 0.4f);
-		++p_selector->m_state;
+		(&m_grid)->SelectChildCategory(-1);
+		this->StartSecondaryCharacterPartSlide(4, 0.4f);
+		++m_state;
 	}
-	ShowNpcHelpText(g_gameController.m_npcTextManager, NULL, 0, 2, -1.0f, p_selector->m_player);
+	ShowNpcHelpText(g_gameController.m_npcTextManager, NULL, 0, 2, -1.0f, m_player);
 	return sound;
 }
 
 // Puts the selected part on the figure and remembers it.
 // STUB: LEGORACERS2 0x004653b0
-static void __fastcall ApplySecondaryCharacterPart(
-	SecondaryCharacterSelector* p_selector,
-	void*,
-	const SelectionGridChoice* p_choice
-)
+void SecondaryCharacterSelector::ApplySecondaryCharacterPart(const SelectionGridChoice* p_choice)
 {
-	CharacterVisual* figure = (CharacterVisual*) p_selector->m_previewCharacter;
+	CharacterVisual* figure = (CharacterVisual*) m_previewCharacter;
 	LegoS32 index = (LegoS32) p_choice->m_type;
 	switch (p_choice->m_category) {
 	case 0: {
-		LegoS32 face = p_selector->m_partBases[3] + index;
+		LegoS32 face = m_partBases[3] + index;
 		figure->SetFaceGroup(face);
 		figure->SetFaceVariant(0);
-		p_selector->m_parts[1] = face;
-		p_selector->m_faceFlag = index < 5;
+		m_parts[1] = face;
+		m_faceFlag = index < 5;
 		break;
 	}
 	case 1: {
-		LegoS32 head = p_selector->m_partBases[2] + index;
+		LegoS32 head = m_partBases[2] + index;
 		figure->SetHeadModel(head);
-		figure->SetFaceGroup(p_selector->m_parts[1]);
+		figure->SetFaceGroup(m_parts[1]);
 		figure->SetFaceVariant(0);
-		p_selector->m_parts[0] = head;
+		m_parts[0] = head;
 		break;
 	}
 	case 2: {
-		LegoS32 torso = p_selector->m_partBases[0] + index;
+		LegoS32 torso = m_partBases[0] + index;
 		figure->SetTorsoTexture(torso, 0);
-		p_selector->m_parts[2] = torso;
+		m_parts[2] = torso;
 		break;
 	}
 	case 3: {
-		LegoS32 legs = p_selector->m_partBases[1] + index;
+		LegoS32 legs = m_partBases[1] + index;
 		figure->SetLegTexture(legs);
-		p_selector->m_parts[3] = legs;
+		m_parts[3] = legs;
 		break;
 	}
 	}

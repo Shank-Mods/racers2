@@ -4,7 +4,9 @@
 #include "physics/collision/collisioncontacts.h"
 #include "physics/collision/collisionspatialindex.h"
 
+class Vector3;
 struct CollisionQueryBounds {
+	CollisionQueryBounds* InitializeCollisionQueryBoundsFromRadius(const Vector3* p_center, LegoFloat p_radius);
 	CollisionQueryBounds* InitializeCollisionQueryBoundsFromEndpoints(const Vector3* p_first, const Vector3* p_second);
 	undefined m_unk0x00[0x1c];
 	LegoFloat m_minX; // 0x1c
@@ -20,7 +22,10 @@ DECOMP_SIZE_ASSERT(CollisionQueryBounds, 0x34);
 struct CollisionQueryResult : CollisionContact {};
 DECOMP_SIZE_ASSERT(CollisionQueryResult, 0x4c);
 
+struct CollisionGeometryView;
+struct CollisionBoxRecord;
 struct CollisionPairQueryState {
+	LegoBool32 TryAppendBoxContact(const CollisionGeometryView* p_geometry, const CollisionBoxRecord* p_record);
 	LegoBool32 TryRecordCollisionPair(CollisionProxy* p_first, CollisionProxy* p_second);
 	CollisionContact m_records[256];
 	LegoS32 m_currentLinkCount;
@@ -40,12 +45,6 @@ DECOMP_SIZE_ASSERT(CollisionPairQueryState, 0x4c70);
 
 extern CollisionPairQueryState* g_collisionServiceState;
 
-CollisionQueryBounds* __fastcall InitializeCollisionQueryBoundsFromRadius(
-	CollisionQueryBounds* p_bounds,
-	void*,
-	const Vector3* p_center,
-	LegoFloat p_radius
-);
 
 void __fastcall PrepareCollisionSpatialQueries(CollisionSpatialIndex* p_index, void*);
 LegoBool32 __stdcall IsCollisionSweepPositionClear(CollisionProxy* p_proxy);

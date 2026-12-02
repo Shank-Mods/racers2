@@ -379,7 +379,7 @@ void __fastcall UpdateMenuManagerCurrentAction(MenuManager* p_manager, void*)
 	case 0x20: {
 		LegoU32 side = ~p_manager->m_unk0x218 & 1;
 		LegoU8* selection = (LegoU8*) g_gameControllerSession + side * 0x344 + 0x370;
-		LegoU32 value = GetMenuManagerCharacterChoice(p_manager, NULL, 0, (MenuCharacterPreviewChoice*) selection);
+		LegoU32 value = p_manager->GetMenuManagerCharacterChoice(0, (MenuCharacterPreviewChoice*) selection);
 		*(LegoU32*) ((LegoU8*) settings + 0x7f8c + side * 4) = value;
 		if (*(LegoU32*) (selection + 4) < 5) {
 			*(LegoU32*) (selection + 0x10) = 1;
@@ -441,14 +441,9 @@ LegoU32 MenuManager::GetMenuManagerWordAtNine(LegoU32 p_id)
 }
 
 // STUB: LEGORACERS2 0x004238a0
-LegoS32 __fastcall GetMenuManagerCharacterChoice(
-	MenuManager* p_manager,
-	void*,
-	LegoU32 p_id,
-	MenuCharacterPreviewChoice* p_output
-)
+LegoS32 MenuManager::GetMenuManagerCharacterChoice(LegoU32 p_id, MenuCharacterPreviewChoice* p_output)
 {
-	return MenuManagerGetCharacterChoice(p_manager, NULL, p_id, p_output);
+	return MenuManagerGetCharacterChoice(this, NULL, p_id, p_output);
 }
 
 // STUB: LEGORACERS2 0x004238e0

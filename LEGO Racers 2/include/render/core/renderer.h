@@ -72,8 +72,17 @@ class BitmapImage;
 class Terrain;
 class TerrainVertexGrid;
 
+struct RendererDrawPacketView;
+struct RendererAuxiliaryResourceRecord;
+struct RendererMaterialProperties;
 class DisplayRenderer {
 public:
+	void ReleaseSecondaryRendererLight(LegoS32 p_index);
+	LegoS32 LoadRendererMaterial(const RendererMaterialProperties* p_properties, LegoU32 p_resourceType);
+	RendererAuxiliaryResourceRecord* FindAuxiliaryResourceByPath(const LegoChar* p_path);
+	void ApplySpecialDrawPacketEffect(RendererDrawPacketView* p_packet);
+	LegoS32 AllocateSecondaryRendererLight();
+	void AddSecondaryRendererTextureReference(LegoS32 p_index);
 	void RegisterRendererTerrain(void* p_terrain);
 	void RenderDeferredResource(void* p_resource);
 	void ApplyMenuGraphicsQuality(LegoS32 p_detail, LegoS32 p_geometryQuality, LegoS32 p_textureQuality);

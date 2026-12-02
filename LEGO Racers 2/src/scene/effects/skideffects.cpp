@@ -23,7 +23,6 @@ LegoBool32 __fastcall ExtendSkidTrail(
 	const LegoU32* p_color,
 	EffectSkidmarks* p_marks
 );
-static LegoS32 __fastcall NextSkidQuad(EffectSkidmarks* p_marks, void*);
 
 // Writes one quad's four vertices; a quad without length is skipped.
 // STUB: LEGORACERS2 0x00479bc0
@@ -139,7 +138,7 @@ static void __fastcall StartSkidTrail(
 	p_trail->m_step.m_x = 0.0f;
 	p_trail->m_step.m_y = 0.0f;
 	p_trail->m_step.m_z = 0.0f;
-	p_trail->m_quad = NextSkidQuad(p_marks, NULL);
+	p_trail->m_quad = p_marks->NextSkidQuad();
 }
 
 // Builds the quad from the trail's last edge to the edge across p_position;
@@ -193,7 +192,7 @@ LegoBool32 __fastcall ExtendSkidTrail(
 		p_trail->m_left = p_quad->m_positions[2];
 		p_trail->m_color = p_quad->m_colors[2];
 		p_trail->m_textureV = textureV;
-		p_trail->m_quad = NextSkidQuad(p_marks, NULL);
+		p_trail->m_quad = p_marks->NextSkidQuad();
 		return TRUE;
 	}
 	p_quad->m_quad = p_trail->m_quad;
@@ -226,11 +225,11 @@ void EffectSkidmarkQuad::ResetSkidTrail()
 
 // The quads wrap around the system's buffer (m_quadMask + 1 quads).
 // STUB: LEGORACERS2 0x0047a770
-static LegoS32 __fastcall NextSkidQuad(EffectSkidmarks* p_marks, void*)
+LegoS32 EffectSkidmarks::NextSkidQuad()
 {
-	LegoU32 counter = p_marks->m_unk0x0c;
-	LegoS32 quad = p_marks->m_quadMask & counter;
-	p_marks->m_unk0x0c = counter + 1;
+	LegoU32 counter = m_unk0x0c;
+	LegoS32 quad = m_quadMask & counter;
+	m_unk0x0c = counter + 1;
 	return quad;
 }
 

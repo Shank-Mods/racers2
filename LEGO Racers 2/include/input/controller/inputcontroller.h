@@ -16,8 +16,10 @@ struct ControllerBinding {
 };
 DECOMP_SIZE_ASSERT(ControllerBinding, 0x18);
 
+struct InputDeviceRecord;
 class InputController {
 public:
+	InputDeviceRecord* GetControllerInputDevice();
 	InputController(LegoBool32 p_recordInput);
 	~InputController();
 	void SetOwner(LegoU32 p_ownerKey, LegoU32 p_index, LegoU32 p_unused);

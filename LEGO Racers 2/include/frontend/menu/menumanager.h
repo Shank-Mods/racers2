@@ -16,7 +16,20 @@ struct MenuManagerDispatchView {
 DECOMP_SIZE_ASSERT(MenuManagerDispatchView, 0x54);
 DECOMP_STATIC_ASSERT(offsetof(MenuManagerDispatchView, m_getAllocationSize) == 0x50);
 
+struct MenuCharacterPreviewChoice;
+struct SecondaryManagerMediaSlot;
+struct SecondaryManagerMediaState;
 struct MenuManager : GameObject {
+	LegoU32 UpdateSecondaryMenuManager(
+		LegoU32 p_frame,
+		LegoU32 p_owner,
+		LegoU32 p_manualInputAddress,
+		SecondaryManagerMediaState* p_mediaInput
+	);
+	void UpdateMenuInteractionWidgets(const SecondaryManagerMediaSlot* p_input);
+	LegoBool32 ProcessMenuWidgetsInput(const SecondaryManagerMediaSlot* p_input, LegoS32* p_changed, LegoS32* p_sound);
+	LegoS32 GetSecondaryNestedMenuAction();
+	LegoS32 GetMenuManagerCharacterChoice(LegoU32 p_id, MenuCharacterPreviewChoice* p_output);
 	void CompleteSecondaryMenuAction(LegoU32 p_success);
 	void SetMenuManagerSelectedInput(LegoU32 p_input);
 	LegoS32 GetMenuManagerCarChoice(LegoU32 p_id, LegoU32* p_output);

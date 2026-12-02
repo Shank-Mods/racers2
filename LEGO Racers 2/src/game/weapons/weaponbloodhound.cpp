@@ -60,7 +60,6 @@ void* __fastcall SelectPauseTargetData(GameObject*, void*, LegoU32 p_mode); // 4
 void __fastcall SelectBloodhoundTarget(WeaponBloodhound*, void*, LegoU32);
 LegoU32 __fastcall FollowBloodhoundRoute(WeaponBloodhound*, void*);
 LegoU32 __fastcall HomeBloodhound(WeaponBloodhound*, void*);
-void __fastcall SteerBloodhound(WeaponBloodhound*, void*, const Vector3*, LegoU32);
 
 static EffectFlares* GetBloodhoundFlares()
 {
@@ -555,7 +554,7 @@ LegoU32 __fastcall FollowBloodhoundRoute(WeaponBloodhound* p_weapon, void*)
 	aim.m_x = direction.m_x * 2.0f + (up->m_x * 2.0f + point.m_x);
 	aim.m_y = direction.m_y * 2.0f + (up->m_y * 2.0f + point.m_y);
 	aim.m_z = direction.m_z * 2.0f + (up->m_z * 2.0f + point.m_z);
-	SteerBloodhound(p_weapon, NULL, &aim, 0);
+	p_weapon->SteerBloodhound(&aim, 0);
 
 	if (targetCar != NULL) {
 		Vector3 offset = *GetStatePosition(GetObjectState(targetCar));
@@ -582,7 +581,7 @@ LegoU32 __fastcall HomeBloodhound(WeaponBloodhound* p_weapon, void*)
 	}
 	Vector3 aim = *GetStatePosition(GetObjectState(p_weapon->m_target->m_mobile));
 	aim.m_y += 1.5f;
-	SteerBloodhound(p_weapon, NULL, &aim, 1);
+	p_weapon->SteerBloodhound(&aim, 1);
 	Vector3 offset;
 	offset.m_x = aim.m_x - p_weapon->m_physical.m_position.m_x;
 	offset.m_y = aim.m_y - p_weapon->m_physical.m_position.m_y;
@@ -602,15 +601,15 @@ LegoU32 __fastcall HomeBloodhound(WeaponBloodhound* p_weapon, void*)
 // degrees (8 when homing) and rises by 15 per second (up to 90) when it is
 // within about 32 degrees (8 when homing).
 // STUB: LEGORACERS2 0x00483110
-void __fastcall SteerBloodhound(WeaponBloodhound* p_weapon, void*, const Vector3* p_aim, LegoU32 p_homing)
+void WeaponBloodhound::SteerBloodhound(const Vector3* p_aim, LegoU32 p_homing)
 {
-	PhysicalLifecycleState* state = &p_weapon->m_physical;
+	PhysicalLifecycleState* state = &m_physical;
 	const Matrix3* axes = GetStateRotation(state);
 	Vector3 forward;
 	forward.m_x = axes->m_values[0][2];
 	forward.m_y = axes->m_values[1][2];
 	forward.m_z = axes->m_values[2][2];
-	p_weapon->m_aim = *p_aim;
+	m_aim = *p_aim;
 	Vector3 direction = *p_aim;
 	const Vector3* position = GetStatePosition(state);
 	direction.m_x -= position->m_x;
@@ -666,18 +665,18 @@ void __fastcall SteerBloodhound(WeaponBloodhound* p_weapon, void*, const Vector3
 	}
 	LegoFloat acceleration = g_currentSimulationStep * 15.0f;
 	if (alignment < slowBelow) {
-		p_weapon->m_speed = p_weapon->m_speed - (acceleration + acceleration);
-		if (p_weapon->m_speed < 10.0f) {
-			p_weapon->m_speed = 10.0f;
+		m_speed = m_speed - (acceleration + acceleration);
+		if (m_speed < 10.0f) {
+			m_speed = 10.0f;
 		}
 	}
 	else if (alignment > fastAbove) {
-		p_weapon->m_speed = acceleration + p_weapon->m_speed;
-		if (p_weapon->m_speed > 90.0f) {
-			p_weapon->m_speed = 90.0f;
+		m_speed = acceleration + m_speed;
+		if (m_speed > 90.0f) {
+			m_speed = 90.0f;
 		}
 	}
-	LegoFloat speed = p_weapon->m_speed;
+	LegoFloat speed = m_speed;
 	state->m_linearVelocity.m_x = speed * direction.m_x;
 	state->m_linearVelocity.m_y = direction.m_y * speed;
 	state->m_linearVelocity.m_z = direction.m_z * speed;

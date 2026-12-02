@@ -94,14 +94,12 @@ void SpatialPairList::ProcessCommonPairs(const SpatialPairList* p_other)
 	}
 }
 
-void __fastcall BuildXAxisCollisionPairs(SpatialAxisIndex*, void*, SpatialPairList*);
-void __fastcall BuildZAxisCollisionPairs(SpatialAxisIndex*, void*, SpatialPairList*);
 
-// STUB: LEGORACERS2 0x00507d60
+// FUNCTION: LEGORACERS2 0x00507d60
 void DynamicSpatialIndex::ResetQuery()
 {
-	BuildXAxisCollisionPairs(&m_axes[0], NULL, &m_xPairs);
-	BuildZAxisCollisionPairs(&m_axes[1], NULL, &m_zPairs);
+	(&m_axes[0])->BuildXAxisCollisionPairs(&m_xPairs);
+	(&m_axes[1])->BuildZAxisCollisionPairs(&m_zPairs);
 	m_xPairs.ProcessCommonPairs(&m_zPairs);
 }
 
@@ -138,15 +136,15 @@ LegoU32 DynamicSpatialIndex::CollectCandidates(const CollisionQueryBounds* p_bou
 }
 
 // STUB: LEGORACERS2 0x00507ef0
-void __fastcall BuildXAxisCollisionPairs(SpatialAxisIndex* p_axis, void*, SpatialPairList* p_pairs)
+void SpatialAxisIndex::BuildXAxisCollisionPairs(SpatialPairList* p_pairs)
 {
-	BuildAxisPairs(p_axis, p_pairs, FALSE);
+	BuildAxisPairs(this, p_pairs, FALSE);
 }
 
 // STUB: LEGORACERS2 0x00507f80
-void __fastcall BuildZAxisCollisionPairs(SpatialAxisIndex* p_axis, void*, SpatialPairList* p_pairs)
+void SpatialAxisIndex::BuildZAxisCollisionPairs(SpatialPairList* p_pairs)
 {
-	BuildAxisPairs(p_axis, p_pairs, TRUE);
+	BuildAxisPairs(this, p_pairs, TRUE);
 }
 
 static void BuildAxisPairs(SpatialAxisIndex* p_axis, SpatialPairList* p_pairs, LegoBool32 p_zAxis)

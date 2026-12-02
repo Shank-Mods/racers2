@@ -19,7 +19,12 @@ struct ModelPrimitiveTextureSlot {
 	LegoU8 m_coordinateSet;
 	LegoU8 m_flags;
 };
+class Vector3;
 struct ModelPrimitiveTextureRecord {
+	ModelPrimitiveTextureRecord* CopySecondaryTranslatedPrimitive(
+		const ModelPrimitiveTextureRecord* p_source,
+		const Vector3* p_translation
+	);
 	LegoU16 m_primitiveCount;
 	LegoU16 m_vertexCount;
 	LegoS16 m_material;
@@ -47,7 +52,12 @@ struct ModelTextureGroup {
 };
 
 // Retail loader 4a7d40 allocates 0x48 bytes and initializes these fields.
+struct GameObjectModelBinding;
+class WinFile;
 struct ModelResource {
+	void UpdateModelResourceVisibility(GameObjectModelBinding* p_binding);
+	LegoU8 ReadModelCollisionChunk(WinFile* p_file, LegoU32 p_tag, LegoU32 p_bytes);
+	void DrawModelResource(GameObjectModelBinding* p_binding);
 	void GenerateModelShadowData(LegoU32 p_generate, const LegoChar* p_texture);
 	void FinalizeModelDrawPlans();
 	ModelResource* CopySecondaryModelResource(const ModelResource* p_source);

@@ -13,7 +13,6 @@
 // +0x5c and +0x60, stored at 0x006843e8 and 0x006844a8 and never read) are
 // static initialisers left out; the others are the initialisers below.
 
-void __fastcall SetMatrixFromTwoVectors(Matrix3* p_result, void*, const Vector3* p_from, const Vector3* p_to);
 
 // Viewer position copied in by VizResetState; never set to anything but zero.
 // GLOBAL: LEGORACERS2 0x006843f0
@@ -223,7 +222,7 @@ void VizAddWorldMesh(
 }
 
 // A cylinder (rod) from p_base along the unit vector p_direction.
-// STUB: LEGORACERS2 0x004e89e0
+// FUNCTION: LEGORACERS2 0x004e89e0
 void VizDrawCylinder(const Vector3* p_base, const Vector3* p_direction, LegoFloat p_radius, LegoFloat p_length)
 {
 	if (IsVizActive()) {
@@ -236,7 +235,7 @@ void VizDrawCylinder(const Vector3* p_base, const Vector3* p_direction, LegoFloa
 		up.m_y = 1.0f;
 		up.m_z = 0.0f;
 		Matrix3 rotation;
-		SetMatrixFromTwoVectors(&rotation, NULL, &up, p_direction);
+		rotation.SetMatrixFromTwoVectors(&up, p_direction);
 		VizAddShape(
 			p_base,
 			&rotation,

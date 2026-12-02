@@ -17,7 +17,9 @@ struct FoyerAnimationControllerView;
 // racer's slot +0x80 through the body's event slot, which raises a shield.
 //
 // LegoBergRacer (the Arctic boss) derives from it with other constants.
+struct GameObjectTemplate;
 struct LegoMechRacer : LegoRacer {
+	LegoMechRacer* ConstructLegoMechRacer(GameObjectTemplate* p_template);
 	BossWalkerBody* m_body;                     // 0x1f4
 	FoyerAnimationControllerView* m_animation;  // 0x1f8, the body's animation (+0x1e4)
 	LegoS32 m_idleTrack;                        // 0x1fc, IDLE_LOOP
@@ -34,7 +36,6 @@ DECOMP_STATIC_ASSERT(offsetof(LegoMechRacer, m_runSpeed) == 0x220);
 
 // 0x00445ef0: the LegoRacer constructor, then the table above. The racer
 // builder allocates 0x228 bytes for racer type 2.
-LegoMechRacer* __fastcall ConstructLegoMechRacer(LegoMechRacer* p_this, void*, GameObjectTemplate* p_template);
 
 // Slots shared with LegoBergRacer's table.
 LegoU32 __fastcall GetLegoMechRacerSize(GameObject*, void*);                                       // 445f30

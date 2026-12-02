@@ -408,17 +408,13 @@ void CarDisplayNameObject::SetCarDisplayBrickPosition(const Vector3* p_position)
 }
 
 // STUB: LEGORACERS2 0x00403890
-static CarDisplayNameObject* __fastcall ConstructCarDisplayNameObject(
-	CarDisplayNameObject* p_object,
-	void*,
-	GameObjectTemplate* p_template
-)
+CarDisplayNameObject* CarDisplayNameObject::ConstructCarDisplayNameObject(GameObjectTemplate* p_template)
 {
-	ConstructCarDisplayModelObject((CarDisplayModelObject*) p_object, NULL, e_gameObjectClass9, p_template);
-	p_object->m_vtable = &g_carDisplayNameObjectDispatch;
-	p_object->m_transform.m_dispatch = (const GameTemplateInstanceTargetDispatch*) &g_carDisplayNameTransformDispatch;
-	p_object->m_originalModel = NULL;
-	return p_object;
+	ConstructCarDisplayModelObject((CarDisplayModelObject*) this, NULL, e_gameObjectClass9, p_template);
+	m_vtable = &g_carDisplayNameObjectDispatch;
+	m_transform.m_dispatch = (const GameTemplateInstanceTargetDispatch*) &g_carDisplayNameTransformDispatch;
+	m_originalModel = NULL;
+	return this;
 }
 
 // FUNCTION: LEGORACERS2 0x00403940
@@ -639,37 +635,35 @@ void CarDisplayNameObject::StartCarDisplayBrickDrop(
 
 // Moves the bobbing brick's hover and landing points without restarting it.
 // STUB: LEGORACERS2 0x00403ea0
-void __fastcall UpdateCarDisplayBrickDrop(
-	CarDisplayNameObject* p_brick,
-	void*,
+void CarDisplayNameObject::UpdateCarDisplayBrickDrop(
 	const Vector3* p_position,
 	const Vector3* p_landing,
 	LegoU32 p_fits
 )
 {
-	p_brick->m_basePosition = *p_position;
-	LegoFloat top = p_brick->m_basePosition.m_y + p_brick->m_modelOrigin.m_y;
-	p_brick->m_basePosition.m_y = top;
-	p_brick->m_landingFits = p_fits;
-	p_brick->m_targetLow = p_landing->m_y + p_brick->m_modelOrigin.m_y;
+	m_basePosition = *p_position;
+	LegoFloat top = m_basePosition.m_y + m_modelOrigin.m_y;
+	m_basePosition.m_y = top;
+	m_landingFits = p_fits;
+	m_targetLow = p_landing->m_y + m_modelOrigin.m_y;
 	LegoFloat rate;
-	if (p_brick->m_phaseRemaining > 0.3f * 0.1f) {
-		rate = 1.0f / p_brick->m_phaseRemaining;
+	if (m_phaseRemaining > 0.3f * 0.1f) {
+		rate = 1.0f / m_phaseRemaining;
 	}
 	else {
 		// Too little of this phase left: start the next one.
-		p_brick->m_phaseRemaining = 0.3f;
+		m_phaseRemaining = 0.3f;
 		rate = 1.0f / 0.3f;
-		p_brick->m_phase--;
-		if (p_brick->m_phase < -1) {
-			p_brick->m_phase = 1;
+		m_phase--;
+		if (m_phase < -1) {
+			m_phase = 1;
 		}
 	}
-	if (p_brick->m_phase == 1) {
-		p_brick->m_velocity = (top - p_brick->m_height) * rate;
+	if (m_phase == 1) {
+		m_velocity = (top - m_height) * rate;
 	}
 	else {
-		p_brick->m_velocity = (p_brick->m_targetLow - p_brick->m_height) * rate;
+		m_velocity = (m_targetLow - m_height) * rate;
 	}
 }
 
@@ -707,7 +701,7 @@ GameObject* CreateCarDisplayNameObject()
 	if (storage == NULL) {
 		return NULL;
 	}
-	CarDisplayNameObject* object = ConstructCarDisplayNameObject((CarDisplayNameObject*) storage, NULL, &templateData);
+	CarDisplayNameObject* object = ((CarDisplayNameObject*) storage)->ConstructCarDisplayNameObject(&templateData);
 	object->m_vtable->m_initialize(object, NULL);
 	return object;
 }

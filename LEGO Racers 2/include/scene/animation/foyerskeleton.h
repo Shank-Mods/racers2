@@ -5,7 +5,10 @@
 #include "math/quaternion.h"
 #include "math/vector3.h"
 
+struct FoyerSkeletonDefinition;
+struct GameObject;
 struct FoyerSkeletonRecord {
+	void BindFoyerSkeletonRecord(const FoyerSkeletonDefinition* p_definition, GameObject* p_owner);
 	void RebuildFoyerSkeletonRecordTransform();
 	GameObject* m_owner;           // 0x00
 	FoyerSkeletonRecord* m_parent; // 0x04
@@ -29,7 +32,6 @@ struct FoyerSkeletonDefinition {
 DECOMP_SIZE_ASSERT(FoyerSkeletonDefinition, 0x20);
 
 FoyerSkeletonRecord* __fastcall ConstructFoyerSkeletonRecord(FoyerSkeletonRecord*, void*);
-void __fastcall BindFoyerSkeletonRecord(FoyerSkeletonRecord*, void*, const FoyerSkeletonDefinition*, GameObject*);
 void __fastcall RebuildFoyerSkeletonTransforms(GameObject*, void*);
 
 

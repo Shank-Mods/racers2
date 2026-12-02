@@ -23,7 +23,9 @@ DECOMP_SIZE_ASSERT(WeaponBurstTriangle, 0x58);
 // the AI route towards the chosen target, phase 4 homes in on the target and
 // phase 5 explodes. Before it is fired the owner can step the target through
 // the race places with the buttons 0x80 and 0x100.
+class Vector3;
 struct WeaponBloodhound : GameObject {
+	void SteerBloodhound(const Vector3* p_aim, LegoU32 p_homing);
 	enum {
 		e_phaseMount = 1,
 		e_phaseLift = 2,

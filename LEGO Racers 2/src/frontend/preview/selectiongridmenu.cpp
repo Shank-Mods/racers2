@@ -95,12 +95,6 @@ static void HideGridObject(GameObject* p_object)
 	}
 }
 
-static void __fastcall SetUpSelectionGridCamera(SelectionGrid*, void*);
-static SelectionGridEntry* __fastcall FindSelectionGridEntry(SelectionGrid*, void*, LegoS32, LegoU32, LegoU32);
-static void __fastcall AnimateSelectionGridPrevious(SelectionGrid*, void*);
-static void __fastcall AnimateSelectionGridNext(SelectionGrid*, void*);
-static void __fastcall AnimateSelectionGridParent(SelectionGrid*, void*);
-static void __fastcall AnimateSelectionGridChild(SelectionGrid*, void*);
 static void __fastcall AnimateSelectionGridLabelFade(SelectionGrid*, void*);
 static void __fastcall GetSelectionGridCarCentre(SelectionGrid*, void*, const void*, Vector3*);
 static void __fastcall MakeSelectionGridYaw(SelectionGrid*, void*, Quaternion*, LegoS32);
@@ -157,15 +151,15 @@ void SelectionGrid::ShowSelectionGrid(LegoS32 p_backgroundTexture, LegoU32 p_bac
 	m_scrollDistance = 1.0f;
 	m_scrollState = e_selectionGridIdle;
 	m_queuedMove = e_selectionGridIdle;
-	SetUpSelectionGridCamera(this, NULL);
+	this->SetUpSelectionGridCamera();
 }
 
 // The grid's camera renders the 3D entries into a strip across the row.
 // STUB: LEGORACERS2 0x00460fd0
-static void __fastcall SetUpSelectionGridCamera(SelectionGrid* p_grid, void*)
+void SelectionGrid::SetUpSelectionGridCamera()
 {
-	if (p_grid->m_cameraLease == -1) {
-		p_grid->m_cameraLease = ((SecondaryManager*) g_gameController.m_secondaryManager)->AcquirePreviewCamera((void**) &p_grid->m_camera);
+	if (m_cameraLease == -1) {
+		m_cameraLease = ((SecondaryManager*) g_gameController.m_secondaryManager)->AcquirePreviewCamera((void**) &m_camera);
 	}
 	LegoFloat width = (LegoFloat) (LegoS32) g_displayConfiguration->m_width;
 	LegoFloat height = (LegoFloat) (LegoS32) g_displayConfiguration->m_height;
@@ -173,15 +167,15 @@ static void __fastcall SetUpSelectionGridCamera(SelectionGrid* p_grid, void*)
 	LegoS32 viewportWidth = RoundGridPixel(g_gridViewport[2] * width);
 	LegoS32 viewportTop = RoundGridPixel(g_gridViewport[1] * height);
 	LegoS32 viewportLeft = RoundGridPixel(g_gridViewport[0] * width);
-	SetGameObjectViewport(p_grid->m_camera, NULL, viewportLeft, viewportTop, viewportWidth, viewportHeight);
-	((SelectionGridCameraView*) p_grid->m_camera)->m_fieldOfView = 80.0f;
-	UpdateGameObjectRenderGeometry(p_grid->m_camera, NULL);
+	SetGameObjectViewport(m_camera, NULL, viewportLeft, viewportTop, viewportWidth, viewportHeight);
+	((SelectionGridCameraView*) m_camera)->m_fieldOfView = 80.0f;
+	UpdateGameObjectRenderGeometry(m_camera, NULL);
 	Vector3 eye = g_gridSceneCentre;
 	eye.m_x += g_gridCameraOffset.m_x;
 	eye.m_y += g_gridCameraOffset.m_y;
 	eye.m_z += g_gridCameraOffset.m_z;
 	Vector3 target = g_gridSceneCentre;
-	SetGameObjectLookAt(p_grid->m_camera, NULL, &eye, &target, &g_gridCameraUp);
+	SetGameObjectLookAt(m_camera, NULL, &eye, &target, &g_gridCameraUp);
 }
 
 // Cross-fades to the other label over 0.2 s (the label text is unchanged).
@@ -388,7 +382,7 @@ void SelectionGrid::SetSelectionGridDefault(
 		entry = category.m_selected[p_list]->m_next[p_list];
 	}
 	else {
-		entry = FindSelectionGridEntry(this, NULL, p_category, p_type, p_list);
+		entry = this->FindSelectionGridEntry(p_category, p_type, p_list);
 	}
 	category.m_selected[p_list] = entry;
 	if (m_currentCategory == p_category) {
@@ -513,16 +507,16 @@ LegoBool32 SelectionGrid::UpdateSelectionGrid(LegoFloat p_elapsed)
 		m_scrollTime -= p_elapsed;
 		switch (m_scrollState) {
 		case e_selectionGridPrevious:
-			AnimateSelectionGridPrevious(this, NULL);
+			this->AnimateSelectionGridPrevious();
 			break;
 		case e_selectionGridNext:
-			AnimateSelectionGridNext(this, NULL);
+			this->AnimateSelectionGridNext();
 			break;
 		case e_selectionGridParent:
-			AnimateSelectionGridParent(this, NULL);
+			this->AnimateSelectionGridParent();
 			break;
 		case e_selectionGridChild:
-			AnimateSelectionGridChild(this, NULL);
+			this->AnimateSelectionGridChild();
 			break;
 		case e_selectionGridLabelFade:
 			AnimateSelectionGridLabelFade(this, NULL);
@@ -562,15 +556,9 @@ LegoBool32 SelectionGrid::UpdateSelectionGrid(LegoFloat p_elapsed)
 }
 
 // STUB: LEGORACERS2 0x00462310
-static SelectionGridEntry* __fastcall FindSelectionGridEntry(
-	SelectionGrid* p_grid,
-	void*,
-	LegoS32 p_category,
-	LegoU32 p_type,
-	LegoU32 p_list
-)
+SelectionGridEntry* SelectionGrid::FindSelectionGridEntry(LegoS32 p_category, LegoU32 p_type, LegoU32 p_list)
 {
-	SelectionGridCategory& category = p_grid->m_categories[p_category];
+	SelectionGridCategory& category = m_categories[p_category];
 	SelectionGridEntry* entry = category.m_first[p_list];
 	for (LegoS32 index = 0; index < category.m_counts[p_list]; ++index) {
 		if (entry->m_type == p_type) {
@@ -811,21 +799,21 @@ void SelectionGrid::DrawRow(
 
 // Scroll animations. t runs from 1 down to 0 over the scroll.
 // STUB: LEGORACERS2 0x00463060
-static void __fastcall AnimateSelectionGridPrevious(SelectionGrid* p_grid, void*)
+void SelectionGrid::AnimateSelectionGridPrevious()
 {
-	LegoFloat t = p_grid->m_scrollRate * p_grid->m_scrollTime;
-	LegoFloat x = -((g_gridIconGap + g_gridIconSize) * p_grid->m_scrollDistance * t);
-	p_grid->DrawRow(p_grid->m_currentCategory, p_grid->m_currentEntry, x, 0.0f);
-	p_grid->FadeLabels(t);
+	LegoFloat t = m_scrollRate * m_scrollTime;
+	LegoFloat x = -((g_gridIconGap + g_gridIconSize) * m_scrollDistance * t);
+	DrawRow(m_currentCategory, m_currentEntry, x, 0.0f);
+	FadeLabels(t);
 }
 
 // STUB: LEGORACERS2 0x004630c0
-static void __fastcall AnimateSelectionGridNext(SelectionGrid* p_grid, void*)
+void SelectionGrid::AnimateSelectionGridNext()
 {
-	LegoFloat t = p_grid->m_scrollRate * p_grid->m_scrollTime;
-	LegoFloat x = (g_gridIconGap + g_gridIconSize) * p_grid->m_scrollDistance * t;
-	p_grid->DrawRow(p_grid->m_currentCategory, p_grid->m_currentEntry, x, 0.0f);
-	p_grid->FadeLabels(t);
+	LegoFloat t = m_scrollRate * m_scrollTime;
+	LegoFloat x = (g_gridIconGap + g_gridIconSize) * m_scrollDistance * t;
+	DrawRow(m_currentCategory, m_currentEntry, x, 0.0f);
+	FadeLabels(t);
 }
 
 // Changing rows: for the first 35% the old row slides out vertically while the
@@ -834,9 +822,9 @@ static const LegoFloat g_gridRowSwapStart = 0.65f;       // 0x53092c
 static const LegoFloat g_gridRowSwapRate = 1.0f / 0.35f; // 0x5326dc
 
 // STUB: LEGORACERS2 0x00463120
-static void __fastcall AnimateSelectionGridParent(SelectionGrid* p_grid, void*)
+void SelectionGrid::AnimateSelectionGridParent()
 {
-	LegoFloat t = p_grid->m_scrollRate * p_grid->m_scrollTime;
+	LegoFloat t = m_scrollRate * m_scrollTime;
 	LegoFloat rowHeight = (0.025f + g_gridIconSize) * g_gridAspect;
 	LegoFloat fade;
 	LegoFloat currentY;
@@ -851,16 +839,16 @@ static void __fastcall AnimateSelectionGridParent(SelectionGrid* p_grid, void*)
 		currentY = fade;
 		previousY = rowHeight + fade;
 	}
-	p_grid->DrawRow(p_grid->m_currentCategory, p_grid->m_currentEntry, 0.0f, currentY);
-	p_grid->DrawRow(p_grid->m_previousCategory, p_grid->m_previousEntry, 0.0f, previousY);
+	DrawRow(m_currentCategory, m_currentEntry, 0.0f, currentY);
+	DrawRow(m_previousCategory, m_previousEntry, 0.0f, previousY);
 	// Retail passes the slide fraction (or the bob) as the label fade.
-	p_grid->FadeLabels(fade);
+	FadeLabels(fade);
 }
 
 // STUB: LEGORACERS2 0x00463200
-static void __fastcall AnimateSelectionGridChild(SelectionGrid* p_grid, void*)
+void SelectionGrid::AnimateSelectionGridChild()
 {
-	LegoFloat t = p_grid->m_scrollRate * p_grid->m_scrollTime;
+	LegoFloat t = m_scrollRate * m_scrollTime;
 	LegoFloat rowHeight = (0.025f + g_gridIconSize) * g_gridAspect;
 	LegoFloat fade;
 	LegoFloat currentY;
@@ -875,9 +863,9 @@ static void __fastcall AnimateSelectionGridChild(SelectionGrid* p_grid, void*)
 		currentY = -fade;
 		previousY = -(rowHeight + fade);
 	}
-	p_grid->DrawRow(p_grid->m_currentCategory, p_grid->m_currentEntry, 0.0f, currentY);
-	p_grid->DrawRow(p_grid->m_previousCategory, p_grid->m_previousEntry, 0.0f, previousY);
-	p_grid->FadeLabels(fade);
+	DrawRow(m_currentCategory, m_currentEntry, 0.0f, currentY);
+	DrawRow(m_previousCategory, m_previousEntry, 0.0f, previousY);
+	FadeLabels(fade);
 }
 
 // FUNCTION: LEGORACERS2 0x004632f0

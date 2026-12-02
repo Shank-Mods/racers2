@@ -45,23 +45,18 @@ void __fastcall RebuildFoyerSkeletonTransforms(GameObject* p_object, void*)
 }
 
 // STUB: LEGORACERS2 0x004f60f0
-void __fastcall BindFoyerSkeletonRecord(
-	FoyerSkeletonRecord* p_record,
-	void*,
-	const FoyerSkeletonDefinition* p_definition,
-	GameObject* p_owner
-)
+void FoyerSkeletonRecord::BindFoyerSkeletonRecord(const FoyerSkeletonDefinition* p_definition, GameObject* p_owner)
 {
-	p_record->m_owner = p_owner;
-	p_record->m_index = p_definition->m_index;
-	p_record->m_parentIndex = p_definition->m_parentIndex;
-	p_record->m_parent = p_record->m_parentIndex < 0 ? NULL : p_record + (p_record->m_parentIndex - p_record->m_index);
-	p_record->m_localPosition = p_definition->m_position;
-	p_record->m_localOrientation = p_definition->m_orientation;
-	p_record->m_worldOrientation.m_x = 0.0f;
-	p_record->m_worldOrientation.m_y = 0.0f;
-	p_record->m_worldOrientation.m_z = 0.0f;
-	p_record->m_worldOrientation.m_w = 1.0f;
+	m_owner = p_owner;
+	m_index = p_definition->m_index;
+	m_parentIndex = p_definition->m_parentIndex;
+	m_parent = m_parentIndex < 0 ? NULL : this + (m_parentIndex - m_index);
+	m_localPosition = p_definition->m_position;
+	m_localOrientation = p_definition->m_orientation;
+	m_worldOrientation.m_x = 0.0f;
+	m_worldOrientation.m_y = 0.0f;
+	m_worldOrientation.m_z = 0.0f;
+	m_worldOrientation.m_w = 1.0f;
 }
 
 // STUB: LEGORACERS2 0x004f61a0

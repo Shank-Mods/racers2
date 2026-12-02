@@ -13,7 +13,11 @@ struct SecondaryRenderOwnerTemplate {
 DECOMP_SIZE_ASSERT(SecondaryRenderOwnerTemplate, 0x68);
 DECOMP_STATIC_ASSERT(offsetof(SecondaryRenderOwnerTemplate, m_orientation) == 0x44);
 
+struct PhysicalLifecycleState;
 struct SecondaryRenderOwner {
+	LegoU32 TrackSecondaryRenderOwner(PhysicalLifecycleState* p_positionTarget, PhysicalLifecycleState* p_lookTarget);
+	LegoU32 FlySecondaryRenderOwner();
+	LegoU32 ChaseSecondaryRenderOwner(PhysicalLifecycleState* p_target);
 	LegoU32 FollowSecondaryRenderOwner(PhysicalLifecycleState*);
 	LegoU32 AttachSecondaryRenderOwner(PhysicalLifecycleState*);
 	void Destruct();

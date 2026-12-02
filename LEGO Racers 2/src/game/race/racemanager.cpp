@@ -549,7 +549,7 @@ static LegoU32 __fastcall UpdateRaceManager(GameObject* p_object, void*, LegoU32
 		}
 		LegoS32 index;
 		for (index = 0; index < GetRaceRacerCount(); index++) {
-			SetRacerInputRecorded(&g_gameController, NULL, GetRaceRacer(index), race->m_replay == 0);
+			g_gameController.SetRacerInputRecorded(GetRaceRacer(index), race->m_replay == 0);
 			SetFoyerControllerActive(GetRaceRacer(index), NULL, 0);
 		}
 		LegoS32 hud;
@@ -628,7 +628,7 @@ static LegoU32 __fastcall UpdateRaceManager(GameObject* p_object, void*, LegoU32
 						network->MarkNetworkRacerFinished(racer->m_networkId);
 					}
 					else {
-						SetRacerInputRecorded(&g_gameController, NULL, racer, 0);
+						g_gameController.SetRacerInputRecorded(racer, 0);
 						SetNetworkRacerState(racer, NULL, 2);
 					}
 				}
@@ -655,7 +655,7 @@ static LegoU32 __fastcall UpdateRaceManager(GameObject* p_object, void*, LegoU32
 		g_inputService->m_vtable->poll(g_inputService, NULL, 0);
 		LegoS32 recorded;
 		for (recorded = 0; recorded < GetRaceRacerCount(); recorded++) {
-			SetRacerInputRecorded(&g_gameController, NULL, GetRaceRacer(recorded), 0);
+			g_gameController.SetRacerInputRecorded(GetRaceRacer(recorded), 0);
 		}
 		if (FUN_004b4a60("/savecontroldata")) {
 			CharBuffer128 path("ControlData.dat");

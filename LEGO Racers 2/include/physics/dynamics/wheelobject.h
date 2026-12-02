@@ -35,7 +35,9 @@ DECOMP_SIZE_ASSERT(WheelObjectTemplate, 0x134);
 // (the same base as a character head) with a suspension constraint at 0x18c.
 // It spins around an axis, is pulled towards its rest offset on the parent by
 // a spring and damper, and drives against what it touches.
+class Quaternion;
 struct WheelObject : GameObject {
+	void GetWheelSteeringRotation(Quaternion* p_result, LegoBool32 p_local);
 	void UpdateSpin(LegoFloat p_length, LegoFloat p_torque);
 	PhysicalLifecycleState m_physical;   // 0x058
 	undefined m_unk0x180[0x18c - 0x180]; // 0x180, the model base
@@ -104,7 +106,6 @@ GameObject* __fastcall GetWheelParent(GameObject* p_object, void*);
 LegoU32 __fastcall TakeWheelContact(PhysicalLifecycleState* p_state, void*, CollisionContact* p_contact);
 LegoU32 __fastcall ApplyWheelForces(GameObject* p_object, void*);
 LegoU32 __fastcall MoveWheel(GameObject* p_object, void*);
-void __fastcall GetWheelSteeringRotation(WheelObject* p_wheel, void*, Quaternion* p_result, LegoBool32 p_local);
 void __fastcall ClearWheelMotion(PhysicalLifecycleState* p_state, void*);
 CachedConstraint* __fastcall DestroyWheelConstraint(CachedConstraint* p_constraint, void*, LegoU32 p_flags);
 GameObject* __fastcall DestroyWheelLifecycle(PhysicalLifecycleState* p_state, void*, LegoU32 p_flags);

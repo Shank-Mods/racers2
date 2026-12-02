@@ -15,8 +15,6 @@
 
 #include <string.h>
 
-extern void __fastcall UpdateModelResourceVisibility(ModelResource*, void*, GameObjectModelBinding*);
-extern void __fastcall DrawModelResource(ModelResource*, void*, GameObjectModelBinding*);
 extern const LegoFloat* __fastcall GetLookupResourceOrigin(LegoU8*, void*);
 
 // GLOBAL: LEGORACERS2 0x00535470
@@ -136,9 +134,9 @@ void __fastcall UpdateGameObjectModelBinding(GameObjectModelBinding* p_binding, 
 		->m_selectLights(g_displayRenderer, NULL, center, radius, model->m_hasSpecialPrimitives, &p_binding->m_unk0xD4);
 
 	if ((p_binding->m_flags & 2) != 0 && g_modelBindingDepthThreshold < p_binding->m_unk0xBC) {
-		UpdateModelResourceVisibility(model, NULL, p_binding);
+		model->UpdateModelResourceVisibility(p_binding);
 	}
-	DrawModelResource(model, NULL, p_binding);
+	model->DrawModelResource(p_binding);
 }
 
 // STUB: LEGORACERS2 0x004a9cb0
@@ -155,7 +153,7 @@ void GameObjectModelBinding::UpdateGameObjectModelBindingVisibility()
 		);
 		m_unk0xBC = depth;
 		if ((m_flags & 2) == 2 && depth > g_modelBindingDepthThreshold) {
-			UpdateModelResourceVisibility(model, NULL, this);
+			model->UpdateModelResourceVisibility(this);
 		}
 	}
 }

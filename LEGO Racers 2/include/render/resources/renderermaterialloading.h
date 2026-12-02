@@ -16,11 +16,5 @@ struct RendererMaterialProperties {
 };
 DECOMP_SIZE_ASSERT(RendererMaterialProperties, 0x1c);
 
-LegoS32 __fastcall LoadRendererMaterial(
-	DisplayRenderer* p_renderer,
-	void*,
-	const RendererMaterialProperties* p_properties,
-	LegoU32 p_resourceType
-);
 
 #endif // LR2_RENDERERMATERIALLOADING_H

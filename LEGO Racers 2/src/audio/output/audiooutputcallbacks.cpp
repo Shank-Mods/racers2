@@ -114,29 +114,24 @@ void __fastcall ReleaseThreeDimensionalSourceBuffer(
 	}
 }
 
-static LegoBool32 __fastcall CanStopStereoAudioBuffer(AudioBackendStateView*, void*, IDirectSoundBuffer*);
 
-// STUB: LEGORACERS2 0x004f06c0
+// FUNCTION: LEGORACERS2 0x004f06c0
 void __fastcall ReleaseStereoSourceBuffer(AudioBackendStateView* p_provider, void*, AudioSourceRecord* p_source)
 {
 	if (p_source->m_playbackBuffer != NULL) {
-		CanStopStereoAudioBuffer(p_provider, NULL, p_source->m_playbackBuffer);
+		p_provider->CanStopStereoAudioBuffer(p_source->m_playbackBuffer);
 		p_source->m_playbackBuffer->Release();
 		p_source->m_playbackBuffer = NULL;
 	}
 }
 
 // FUNCTION: LEGORACERS2 0x004f06f0
-static LegoBool32 __fastcall CanStopStereoAudioBuffer(
-	AudioBackendStateView* p_provider,
-	void*,
-	IDirectSoundBuffer* p_buffer
-)
+LegoBool32 AudioBackendStateView::CanStopStereoAudioBuffer(IDirectSoundBuffer* p_buffer)
 {
 	if (p_buffer == NULL) {
 		return FALSE;
 	}
-	if (p_provider->m_vtable->m_isPlaybackActive(p_provider, NULL, p_buffer) != FALSE && p_buffer->Stop() != DS_OK) {
+	if (m_vtable->m_isPlaybackActive(this, NULL, p_buffer) != FALSE && p_buffer->Stop() != DS_OK) {
 		return FALSE;
 	}
 	return TRUE;

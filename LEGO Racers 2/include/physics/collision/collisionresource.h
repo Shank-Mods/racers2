@@ -22,7 +22,17 @@ struct CollisionTriangleMesh {
 };
 DECOMP_SIZE_ASSERT(CollisionTriangleMesh, 0x10);
 
+struct CollisionBoxRecord;
+struct CollisionSphereContactSet;
+class Vector3;
+struct CollisionSphereRecord;
 struct CollisionCompoundTriangles {
+	LegoBool32 CollectCompoundSphereContacts(
+		const CollisionSphereRecord* p_sphere,
+		CollisionSphereContactSet* p_contacts
+	);
+	LegoBool32 CollectCompoundBoxTriangles(const Vector3* p_minimum, const Vector3* p_maximum);
+	LegoBool32 CollectCompoundBoxContacts(const CollisionBoxRecord* p_box, CollisionSphereContactSet* p_contacts);
 	LegoBool32 CollectCompoundVolumeTriangles(
 		LegoFloat p_minimumX,
 		LegoFloat p_minimumY,
@@ -78,6 +88,11 @@ DECOMP_STATIC_ASSERT(offsetof(CollisionCompoundTriangles, m_projectionCorners) =
 // The terrain shape: the ground it collides against, plus a scratch mesh of
 // 90 vertices and 144 triangles the queries fill with nearby ground.
 struct CollisionSimpleTriangles {
+	LegoBool32 CollectTerrainSphereContacts(
+		const CollisionSphereRecord* p_sphere,
+		CollisionSphereContactSet* p_contacts
+	);
+	LegoBool32 CollectTerrainBoxContacts(const CollisionBoxRecord* p_box, CollisionSphereContactSet* p_contacts);
 	LegoBool32 FillTerrainSphereTriangles(const CollisionSphereRecord* p_sphere);
 	Terrain* m_terrain; // 0x00
 	CollisionTriangleMesh m_mesh;

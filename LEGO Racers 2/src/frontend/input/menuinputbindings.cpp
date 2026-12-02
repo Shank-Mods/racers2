@@ -15,14 +15,6 @@ extern LegoU32 g_menuChoiceColorA;
 extern LegoU32 g_menuChoiceColorB;
 extern LegoFloat g_menuInputRowSpacing;
 
-static LegoFloat __fastcall GetMenuActionHeadingTextWidth(MenuInputBindingWidget* p_widget, void*);
-static LegoBool32 __fastcall HasDuplicateMenuInputBinding(
-	const MenuInputBindingWidget* p_widget,
-	void*,
-	LegoS32 p_code,
-	LegoS32 p_device,
-	LegoS32 p_mode
-);
 
 static const LegoS32 g_menuInputActionStringIds[15] =
 	{0xa9, 0x33d, 0xe8, 0xe9, 0x1e4, 0x1e5, 0xea, 0xeb, 0xec, 0xed, 0x338, 0x33e, 0x337, 0x39c, 0x6};
@@ -287,7 +279,7 @@ LegoU32 MenuInputBindingWidget::HandleInput(LegoU32* p_result, const LegoU32* p_
 				}
 			}
 		}
-		if (HasDuplicateMenuInputBinding(this, NULL, capturedCode, capturedMode, mode) ||
+		if (this->HasDuplicateMenuInputBinding(capturedCode, capturedMode, mode) ||
 			(LegoU32) capturedCode >= limit || capturedCode == GetDefaultMenuInputCode(mode)) {
 			if (p_input[1] == 0 && p_input[3] == 0) {
 				return 0;
@@ -501,7 +493,7 @@ void MenuInputBindingWidget::UpdateBounds()
 	m_bounds[1] = 1.0f;
 	m_bounds[2] = 0.0f;
 	m_bounds[3] = 0.0f;
-	actionWidth = GetMenuActionHeadingTextWidth(this, NULL);
+	actionWidth = this->GetMenuActionHeadingTextWidth();
 	inputWidth = GetMenuInputLabelTextWidth();
 	halfDifference = (actionWidth - inputWidth) * 0.5f;
 	m_unk0x50 = actionWidth * 0.5f + halfGap - halfDifference;
@@ -638,12 +630,12 @@ void MenuInputBindingWidget::SetActionRowSelected(LegoS32 p_index, LegoBool32 p_
 }
 
 // STUB: LEGORACERS2 0x00416780
-static LegoFloat __fastcall GetMenuActionHeadingTextWidth(MenuInputBindingWidget* p_widget, void*)
+LegoFloat MenuInputBindingWidget::GetMenuActionHeadingTextWidth()
 {
 	static const LegoU16 oneSuffix[2] = {'1', 0};
 	LegoFloat width = 0.0f;
 	LegoS32 index;
-	GlobalOverlayRecord* probe = p_widget->m_actionRows[14];
+	GlobalOverlayRecord* probe = m_actionRows[14];
 	if (probe == NULL) {
 		return width;
 	}
@@ -738,20 +730,14 @@ LegoFloat MenuInputBindingWidget::GetMenuInputLabelTextWidth()
 }
 
 // STUB: LEGORACERS2 0x00416aa0
-static LegoBool32 __fastcall HasDuplicateMenuInputBinding(
-	const MenuInputBindingWidget* p_widget,
-	void*,
-	LegoS32 p_code,
-	LegoS32 p_device,
-	LegoS32 p_mode
-)
+LegoBool32 MenuInputBindingWidget::HasDuplicateMenuInputBinding(LegoS32 p_code, LegoS32 p_device, LegoS32 p_mode) const
 {
 	const LegoS32* pairs;
 	LegoU32 i;
 	if (p_mode == 3) {
 		return FALSE;
 	}
-	pairs = (const LegoS32*) ((const LegoU8*) p_widget->m_bindingSource + 0x0c);
+	pairs = (const LegoS32*) ((const LegoU8*) m_bindingSource + 0x0c);
 	for (i = 0; i < 2; ++i) {
 		if (pairs[i * 2 + 1] == p_code && pairs[i * 2] == p_device) {
 			return TRUE;

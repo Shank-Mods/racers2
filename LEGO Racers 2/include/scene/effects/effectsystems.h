@@ -220,6 +220,7 @@ struct EffectSkidmarkQuad {
 DECOMP_SIZE_ASSERT(EffectSkidmarkQuad, 0x50);
 
 struct EffectSkidmarks {
+	LegoS32 NextSkidQuad();
 	LegoS32 GetSkidQuadCount();
 	LegoFloat GetSkidTextureScale();
 	void EndSkidmark(LegoS32* p_handle);

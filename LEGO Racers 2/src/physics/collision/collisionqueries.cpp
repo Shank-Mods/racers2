@@ -10,41 +10,7 @@
 #include <math.h>
 #include <string.h>
 
-LegoBool32 __fastcall TestCollisionGeometryAgainstSphere(
-	CollisionGeometryView* p_geometry,
-	void*,
-	const CollisionSphereRecord* p_record
-);
-LegoBool32 __fastcall TestCollisionGeometryAgainstBox(
-	CollisionGeometryView* p_geometry,
-	void*,
-	const CollisionBoxRecord* p_record
-);
-LegoBool32 __fastcall TestGeometryBoxContact(
-	CollisionGeometryView* p_geometry,
-	void*,
-	const CollisionBoxRecord* p_record,
-	CollisionContact* p_contact
-);
 
-LegoBool32 __fastcall TryAppendBoxContact(
-	CollisionPairQueryState* p_state,
-	void*,
-	const CollisionGeometryView* p_geometry,
-	const CollisionBoxRecord* p_record
-);
-void __fastcall TransformCollisionSphereRecord(
-	CollisionSphereRecord* p_record,
-	void*,
-	const CollisionModelTransform* p_transform
-);
-LegoBool32 __fastcall IntersectRayWithCollisionTriangle(
-	const CollisionTriangleRecord* p_triangle,
-	void*,
-	const Vector3* p_origin,
-	const Vector3* p_direction,
-	CollisionContact* p_contact
-);
 
 // GLOBAL: LEGORACERS2 0x006ff034
 static Vector3* g_collisionQueryFirstPosition = NULL;
@@ -60,19 +26,7 @@ static LegoS32 g_collisionQueryVisitedLinks[0x200];
 // GLOBAL: LEGORACERS2 0x006ff018
 const CollisionTriangleRecord* g_collisionTriangleArrayBase = NULL;
 
-LegoBool32 __fastcall CollectTerrainSphereContacts(
-	CollisionSimpleTriangles* p_shape,
-	void*,
-	const CollisionSphereRecord* p_sphere,
-	CollisionSphereContactSet* p_contacts
-);
 void __fastcall RemoveOpposedMeshContacts(CollisionSphereContactSet*, void*, CollisionContact*, LegoS32*);
-LegoBool32 __fastcall CollectTerrainBoxContacts(
-	CollisionSimpleTriangles* p_shape,
-	void*,
-	const CollisionBoxRecord* p_box,
-	CollisionSphereContactSet* p_contacts
-);
 LegoBool32 __fastcall FinishMeshEdgeContact(
 	const CollisionSphereEdgeKey* p_edge,
 	void*,
@@ -185,8 +139,8 @@ LegoBool32 CollisionGeometryView::TestCollisionGeometryPair(const CollisionGeome
 		for (; record != end; ++record) {
 			CollisionSphereRecord transformed;
 			memcpy(&transformed, record, sizeof(transformed));
-			TransformCollisionSphereRecord(&transformed, NULL, transform);
-			if (TestCollisionGeometryAgainstSphere(this, NULL, &transformed) != FALSE) {
+			transformed.TransformCollisionSphereRecord(transform);
+			if (this->TestCollisionGeometryAgainstSphere(&transformed) != FALSE) {
 				intersects = TRUE;
 			}
 		}
@@ -206,7 +160,7 @@ LegoBool32 CollisionGeometryView::TestCollisionGeometryPair(const CollisionGeome
 			((Vector3*) &transformed.m_values[3])->FUN_004a4e00(&transform->m_rotation);
 			((Vector3*) &transformed.m_values[6])->FUN_004a4e00(&transform->m_rotation);
 			((Vector3*) &transformed.m_values[9])->FUN_004a4e00(&transform->m_rotation);
-			if (TestCollisionGeometryAgainstBox(this, NULL, &transformed) != FALSE) {
+			if (this->TestCollisionGeometryAgainstBox(&transformed) != FALSE) {
 				intersects = TRUE;
 			}
 		}
@@ -215,32 +169,28 @@ LegoBool32 CollisionGeometryView::TestCollisionGeometryPair(const CollisionGeome
 }
 
 // STUB: LEGORACERS2 0x004f97f0
-LegoBool32 __fastcall TestCollisionGeometryAgainstSphere(
-	CollisionGeometryView* p_geometry,
-	void*,
-	const CollisionSphereRecord* p_sphere
-)
+LegoBool32 CollisionGeometryView::TestCollisionGeometryAgainstSphere(const CollisionSphereRecord* p_sphere)
 {
 	LegoBool32 intersects = FALSE;
-	if (p_geometry->m_sphereCount != 0) {
-		const CollisionSphereRecord* record = (const CollisionSphereRecord*) p_geometry->m_sphereRecords;
-		const CollisionSphereRecord* end = record + p_geometry->m_sphereCount;
+	if (m_sphereCount != 0) {
+		const CollisionSphereRecord* record = (const CollisionSphereRecord*) m_sphereRecords;
+		const CollisionSphereRecord* end = record + m_sphereCount;
 		for (; record != end; ++record) {
 			if (record->AppendSphereSphereContact(p_sphere) != FALSE) {
 				intersects = TRUE;
 			}
 		}
 	}
-	if (p_geometry->m_boxCount != 0) {
-		const CollisionBoxRecord* record = (const CollisionBoxRecord*) p_geometry->m_boxRecords;
-		const CollisionBoxRecord* end = record + p_geometry->m_boxCount;
+	if (m_boxCount != 0) {
+		const CollisionBoxRecord* record = (const CollisionBoxRecord*) m_boxRecords;
+		const CollisionBoxRecord* end = record + m_boxCount;
 		for (; record != end; ++record) {
 			if (record->TestBoxAgainstSphereRecord(p_sphere, 0) != FALSE) {
 				intersects = TRUE;
 			}
 		}
 	}
-	if (p_geometry->m_unk0x00 == 0 && p_geometry->m_unk0x04 == NULL) {
+	if (m_unk0x00 == 0 && m_unk0x04 == NULL) {
 		return intersects;
 	}
 
@@ -255,13 +205,13 @@ LegoBool32 __fastcall TestCollisionGeometryAgainstSphere(
 	contacts.m_freeVertex = -1;
 	contacts.m_freeFace = -1;
 	LegoBool32 touched;
-	if (p_geometry->m_unk0x00 != 0) {
+	if (m_unk0x00 != 0) {
 		touched =
-			CollectCompoundSphereContacts((CollisionCompoundTriangles*) p_geometry->m_unk0x00, NULL, p_sphere, &contacts);
+			((CollisionCompoundTriangles*) m_unk0x00)->CollectCompoundSphereContacts(p_sphere, &contacts);
 	}
 	else {
 		touched =
-			CollectTerrainSphereContacts((CollisionSimpleTriangles*) p_geometry->m_unk0x04, NULL, p_sphere, &contacts);
+			((CollisionSimpleTriangles*) m_unk0x04)->CollectTerrainSphereContacts(p_sphere, &contacts);
 	}
 	if (touched == FALSE) {
 		return intersects;
@@ -310,32 +260,28 @@ void __fastcall RemoveOpposedMeshContacts(
 }
 
 // STUB: LEGORACERS2 0x004f9d50
-LegoBool32 __fastcall TestCollisionGeometryAgainstBox(
-	CollisionGeometryView* p_geometry,
-	void*,
-	const CollisionBoxRecord* p_box
-)
+LegoBool32 CollisionGeometryView::TestCollisionGeometryAgainstBox(const CollisionBoxRecord* p_box)
 {
 	LegoBool32 intersects = FALSE;
-	if (p_geometry->m_sphereCount != 0) {
-		const CollisionSphereRecord* record = (const CollisionSphereRecord*) p_geometry->m_sphereRecords;
-		const CollisionSphereRecord* end = record + p_geometry->m_sphereCount;
+	if (m_sphereCount != 0) {
+		const CollisionSphereRecord* record = (const CollisionSphereRecord*) m_sphereRecords;
+		const CollisionSphereRecord* end = record + m_sphereCount;
 		for (; record != end; ++record) {
 			if (p_box->TestBoxAgainstSphereRecord(record, 1) != FALSE) {
 				intersects = TRUE;
 			}
 		}
 	}
-	if (p_geometry->m_boxCount != 0) {
-		const CollisionBoxRecord* record = (const CollisionBoxRecord*) p_geometry->m_boxRecords;
-		const CollisionBoxRecord* end = record + p_geometry->m_boxCount;
+	if (m_boxCount != 0) {
+		const CollisionBoxRecord* record = (const CollisionBoxRecord*) m_boxRecords;
+		const CollisionBoxRecord* end = record + m_boxCount;
 		for (; record != end; ++record) {
 			if (record->TestBoxAgainstBoxRecord(p_box) != FALSE) {
 				intersects = TRUE;
 			}
 		}
 	}
-	if (p_geometry->m_unk0x00 == 0 && p_geometry->m_unk0x04 == NULL) {
+	if (m_unk0x00 == 0 && m_unk0x04 == NULL) {
 		return intersects;
 	}
 
@@ -350,11 +296,11 @@ LegoBool32 __fastcall TestCollisionGeometryAgainstBox(
 	contacts.m_freeVertex = -1;
 	contacts.m_freeFace = -1;
 	LegoBool32 touched;
-	if (p_geometry->m_unk0x00 != 0) {
-		touched = CollectCompoundBoxContacts((CollisionCompoundTriangles*) p_geometry->m_unk0x00, NULL, p_box, &contacts);
+	if (m_unk0x00 != 0) {
+		touched = ((CollisionCompoundTriangles*) m_unk0x00)->CollectCompoundBoxContacts(p_box, &contacts);
 	}
 	else {
-		touched = CollectTerrainBoxContacts((CollisionSimpleTriangles*) p_geometry->m_unk0x04, NULL, p_box, &contacts);
+		touched = ((CollisionSimpleTriangles*) m_unk0x04)->CollectTerrainBoxContacts(p_box, &contacts);
 	}
 	if (touched == FALSE) {
 		return intersects;
@@ -362,12 +308,6 @@ LegoBool32 __fastcall TestCollisionGeometryAgainstBox(
 	return CopyMeshContacts(&contacts, (const Vector3*) p_box->m_values);
 }
 
-LegoBool32 __fastcall CollectCompoundBoxTriangles(
-	CollisionCompoundTriangles* p_tree,
-	void*,
-	const Vector3* p_minimum,
-	const Vector3* p_maximum
-);
 LegoBool32 __fastcall TestCollisionTriangleArray(
 	const CollisionTriangleArrayView* p_geometry,
 	void*,
@@ -385,12 +325,7 @@ extern CollisionTriangleCandidates g_collisionTriangleCandidates;
 // fraction of the ray). Retail computes the end of the box records but never
 // tests them.
 // STUB: LEGORACERS2 0x004fa2b0
-LegoBool32 __fastcall TestGeometryBoxContact(
-	CollisionGeometryView* p_geometry,
-	void*,
-	const CollisionBoxRecord* p_box,
-	CollisionContact* p_contact
-)
+LegoBool32 CollisionGeometryView::TestGeometryBoxContact(const CollisionBoxRecord* p_box, CollisionContact* p_contact)
 {
 	LegoBool32 intersects = FALSE;
 	Vector3 sweepDirection;
@@ -401,17 +336,17 @@ LegoBool32 __fastcall TestGeometryBoxContact(
 	sweepDirection.m_x = values[3] * values[12];
 	sweepDirection.m_y = values[4] * values[12];
 	sweepDirection.m_z = values[5] * values[12];
-	for (i = 0; i < p_geometry->m_sphereCount; ++i) {
-		const CollisionSphereRecord* sphere = (const CollisionSphereRecord*) p_geometry->m_sphereRecords + i;
-		if (IntersectRayWithCollisionSphere(sphere, NULL, origin, &sweepDirection, p_contact) != FALSE) {
+	for (i = 0; i < m_sphereCount; ++i) {
+		const CollisionSphereRecord* sphere = (const CollisionSphereRecord*) m_sphereRecords + i;
+		if (sphere->IntersectRayWithCollisionSphere(origin, &sweepDirection, p_contact) != FALSE) {
 			intersects = TRUE;
 		}
 	}
-	if (p_geometry->m_unk0x00 == 0 && p_geometry->m_unk0x04 == NULL) {
+	if (m_unk0x00 == 0 && m_unk0x04 == NULL) {
 		return intersects;
 	}
 
-	if (p_geometry->m_unk0x00 != 0) {
+	if (m_unk0x00 != 0) {
 		// The tree's triangles inside the box's world-axis bounds.
 		LegoFloat halfX = (LegoFloat) fabs(values[3]) * values[12] + (LegoFloat) fabs(values[9]) * values[14] +
 						  (LegoFloat) fabs(values[6]) * values[13];
@@ -427,8 +362,8 @@ LegoBool32 __fastcall TestGeometryBoxContact(
 		maximum.m_x += halfX;
 		maximum.m_y += halfY;
 		maximum.m_z += halfZ;
-		CollisionCompoundTriangles* tree = (CollisionCompoundTriangles*) p_geometry->m_unk0x00;
-		if (CollectCompoundBoxTriangles(tree, NULL, &minimum, &maximum) != FALSE &&
+		CollisionCompoundTriangles* tree = (CollisionCompoundTriangles*) m_unk0x00;
+		if (tree->CollectCompoundBoxTriangles(&minimum, &maximum) != FALSE &&
 			TestIndexedCollisionTriangles(
 				(const CollisionTriangleRecordBase*) &tree->m_mesh,
 				NULL,
@@ -441,11 +376,11 @@ LegoBool32 __fastcall TestGeometryBoxContact(
 		}
 	}
 
-	if (p_geometry->m_unk0x04 != NULL) {
+	if (m_unk0x04 != NULL) {
 		// The ground around the ray: a sphere centred halfway along it. Retail
 		// stores the full length squared as the radius squared; only the
 		// centre and radius are read.
-		CollisionSimpleTriangles* ground = (CollisionSimpleTriangles*) p_geometry->m_unk0x04;
+		CollisionSimpleTriangles* ground = (CollisionSimpleTriangles*) m_unk0x04;
 		CollisionSphereRecord bounds;
 		LegoFloat half = values[12] * 0.5f;
 		bounds.m_center.m_x = origin->m_x + half * values[3];
@@ -476,58 +411,47 @@ LegoBool32 CollisionSimpleTriangles::FillTerrainSphereTriangles(const CollisionS
 	return m_mesh.m_triangleCount > 0;
 }
 
-// STUB: LEGORACERS2 0x004fae70
-LegoBool32 __fastcall CollectTerrainSphereContacts(
-	CollisionSimpleTriangles* p_shape,
-	void*,
+// FUNCTION: LEGORACERS2 0x004fae70
+LegoBool32 CollisionSimpleTriangles::CollectTerrainSphereContacts(
 	const CollisionSphereRecord* p_sphere,
 	CollisionSphereContactSet* p_contacts
 )
 {
-	if (p_shape->FillTerrainSphereTriangles(p_sphere) == FALSE) {
+	if (FillTerrainSphereTriangles(p_sphere) == FALSE) {
 		return FALSE;
 	}
-	return CollectTriangleArraySphereContacts(
-		(const CollisionTriangleArrayView*) &p_shape->m_mesh,
-		NULL,
-		p_sphere,
-		p_contacts
-	);
+	return ((const CollisionTriangleArrayView*) &m_mesh)->CollectTriangleArraySphereContacts(p_sphere, p_contacts);
 }
 
 // The ground under a box: the scratch mesh is filled for the box's bounding
 // sphere.
-// STUB: LEGORACERS2 0x004faea0
-LegoBool32 __fastcall CollectTerrainBoxContacts(
-	CollisionSimpleTriangles* p_shape,
-	void*,
+// FUNCTION: LEGORACERS2 0x004faea0
+LegoBool32 CollisionSimpleTriangles::CollectTerrainBoxContacts(
 	const CollisionBoxRecord* p_box,
 	CollisionSphereContactSet* p_contacts
 )
 {
 	CollisionSphereRecord bounds;
 	p_box->BuildBoxBoundingSphere(&bounds);
-	if (p_shape->FillTerrainSphereTriangles(&bounds) == FALSE) {
+	if (FillTerrainSphereTriangles(&bounds) == FALSE) {
 		return FALSE;
 	}
-	return CollectTriangleArrayBoxContacts((const CollisionTriangleArrayView*) &p_shape->m_mesh, NULL, p_box, p_contacts);
+	return ((const CollisionTriangleArrayView*) &m_mesh)->CollectTriangleArrayBoxContacts(p_box, p_contacts);
 }
 
 // Tests the sphere against each listed triangle whose plane it reaches.
 // STUB: LEGORACERS2 0x004fb180
-LegoBool32 __fastcall CollectIndexedTriangleSphereContacts(
-	const CollisionTriangleRecordBase* p_geometry,
-	void*,
+LegoBool32 CollisionTriangleRecordBase::CollectIndexedTriangleSphereContacts(
 	const CollisionSphereRecord* p_sphere,
 	const CollisionTriangleIndexList* p_indices,
 	CollisionSphereContactSet* p_contacts
-)
+) const
 {
-	g_collisionTriangleArrayBase = p_geometry->m_records;
+	g_collisionTriangleArrayBase = m_records;
 	LegoBool32 touched = FALSE;
 	const CollisionTriangleIndexNode* node = p_indices->m_nodes + p_indices->m_firstNodeIndex;
 	while (node != p_indices->m_end) {
-		const CollisionTriangleRecord* triangle = p_geometry->m_records + node->m_triangleIndex;
+		const CollisionTriangleRecord* triangle = m_records + node->m_triangleIndex;
 		LegoFloat distance = triangle->m_normal.m_z * p_sphere->m_center.m_z +
 							 triangle->m_normal.m_y * p_sphere->m_center.m_y +
 							 triangle->m_normal.m_x * p_sphere->m_center.m_x - triangle->m_planeDistance;
@@ -542,19 +466,17 @@ LegoBool32 __fastcall CollectIndexedTriangleSphereContacts(
 
 // Tests the box against each listed triangle.
 // STUB: LEGORACERS2 0x004fb240
-LegoBool32 __fastcall CollectIndexedTriangleBoxContacts(
-	const CollisionTriangleRecordBase* p_geometry,
-	void*,
+LegoBool32 CollisionTriangleRecordBase::CollectIndexedTriangleBoxContacts(
 	const CollisionBoxRecord* p_box,
 	const CollisionTriangleIndexList* p_indices,
 	CollisionSphereContactSet* p_contacts
-)
+) const
 {
-	g_collisionTriangleArrayBase = p_geometry->m_records;
+	g_collisionTriangleArrayBase = m_records;
 	LegoBool32 touched = FALSE;
 	const CollisionTriangleIndexNode* node = p_indices->m_nodes + p_indices->m_firstNodeIndex;
 	while (node != p_indices->m_end) {
-		if (AddTriangleBoxContact(p_geometry->m_records + node->m_triangleIndex, NULL, p_box, p_contacts) != FALSE) {
+		if ((m_records + node->m_triangleIndex)->AddTriangleBoxContact(p_box, p_contacts) != FALSE) {
 			touched = TRUE;
 		}
 		node = p_indices->m_nodes + node->m_nextIndex;
@@ -564,20 +486,18 @@ LegoBool32 __fastcall CollectIndexedTriangleBoxContacts(
 
 // The same for every triangle of a mesh.
 // STUB: LEGORACERS2 0x004fb2c0
-LegoBool32 __fastcall CollectTriangleArraySphereContacts(
-	const CollisionTriangleArrayView* p_mesh,
-	void*,
+LegoBool32 CollisionTriangleArrayView::CollectTriangleArraySphereContacts(
 	const CollisionSphereRecord* p_sphere,
 	CollisionSphereContactSet* p_contacts
-)
+) const
 {
-	if (p_mesh->m_count == 0) {
+	if (m_count == 0) {
 		return FALSE;
 	}
-	g_collisionTriangleArrayBase = p_mesh->m_records;
+	g_collisionTriangleArrayBase = m_records;
 	LegoBool32 touched = FALSE;
-	const CollisionTriangleRecord* triangle = p_mesh->m_records;
-	const CollisionTriangleRecord* end = triangle + p_mesh->m_count;
+	const CollisionTriangleRecord* triangle = m_records;
+	const CollisionTriangleRecord* end = triangle + m_count;
 	for (; triangle != end; ++triangle) {
 		LegoFloat distance = triangle->m_normal.m_z * p_sphere->m_center.m_z +
 							 triangle->m_normal.m_x * p_sphere->m_center.m_x +
@@ -591,23 +511,21 @@ LegoBool32 __fastcall CollectTriangleArraySphereContacts(
 }
 
 // Tests the box against every triangle of a mesh.
-// STUB: LEGORACERS2 0x004fb380
-LegoBool32 __fastcall CollectTriangleArrayBoxContacts(
-	const CollisionTriangleArrayView* p_mesh,
-	void*,
+// FUNCTION: LEGORACERS2 0x004fb380
+LegoBool32 CollisionTriangleArrayView::CollectTriangleArrayBoxContacts(
 	const CollisionBoxRecord* p_box,
 	CollisionSphereContactSet* p_contacts
-)
+) const
 {
-	if (p_mesh->m_count == 0) {
+	if (m_count == 0) {
 		return FALSE;
 	}
-	g_collisionTriangleArrayBase = p_mesh->m_records;
+	g_collisionTriangleArrayBase = m_records;
 	LegoBool32 touched = FALSE;
-	const CollisionTriangleRecord* triangle = p_mesh->m_records;
-	const CollisionTriangleRecord* end = triangle + p_mesh->m_count;
+	const CollisionTriangleRecord* triangle = m_records;
+	const CollisionTriangleRecord* end = triangle + m_count;
 	for (; triangle != end; ++triangle) {
-		if (AddTriangleBoxContact(triangle, NULL, p_box, p_contacts) != FALSE) {
+		if (triangle->AddTriangleBoxContact(p_box, p_contacts) != FALSE) {
 			touched = TRUE;
 		}
 	}
@@ -629,7 +547,7 @@ LegoBool32 __fastcall TestIndexedCollisionTriangles(
 	g_collisionTriangleArrayBase = p_geometry->m_records;
 	while (node != p_indices->m_end) {
 		const CollisionTriangleRecord* triangle = p_geometry->m_records + node->m_triangleIndex;
-		if (IntersectRayWithCollisionTriangle(triangle, NULL, p_origin, p_direction, p_contact) != FALSE) {
+		if (triangle->IntersectRayWithCollisionTriangle(p_origin, p_direction, p_contact) != FALSE) {
 			intersects = TRUE;
 		}
 		node = p_indices->m_nodes + node->m_nextIndex;
@@ -654,7 +572,7 @@ LegoBool32 __fastcall TestCollisionTriangleArray(
 	const CollisionTriangleRecord* end = triangle + p_geometry->m_count;
 	g_collisionTriangleArrayBase = p_geometry->m_records;
 	for (; triangle != end; ++triangle) {
-		if (IntersectRayWithCollisionTriangle(triangle, NULL, p_origin, p_direction, p_contact) != FALSE) {
+		if (triangle->IntersectRayWithCollisionTriangle(p_origin, p_direction, p_contact) != FALSE) {
 			intersects = TRUE;
 		}
 	}
@@ -676,31 +594,24 @@ CollisionQueryBounds* CollisionQueryBounds::InitializeCollisionQueryBoundsFromEn
 }
 
 // FUNCTION: LEGORACERS2 0x004fb610
-CollisionQueryBounds* __fastcall InitializeCollisionQueryBoundsFromRadius(
-	CollisionQueryBounds* p_bounds,
-	void*,
+CollisionQueryBounds* CollisionQueryBounds::InitializeCollisionQueryBoundsFromRadius(
 	const Vector3* p_center,
 	LegoFloat p_radius
 )
 {
-	FillMemoryBlock(p_bounds, 0, sizeof(*p_bounds));
-	p_bounds->m_minX = p_center->m_x - p_radius;
+	FillMemoryBlock(this, 0, sizeof(*this));
+	m_minX = p_center->m_x - p_radius;
 	// Retail writes the Z minimum to +0x1c again, leaving +0x20 zeroed.
-	p_bounds->m_minX = p_center->m_z - p_radius;
-	p_bounds->m_maxX = p_center->m_x + p_radius;
-	p_bounds->m_maxZ = p_center->m_z + p_radius;
-	return p_bounds;
+	m_minX = p_center->m_z - p_radius;
+	m_maxX = p_center->m_x + p_radius;
+	m_maxZ = p_center->m_z + p_radius;
+	return this;
 }
 
 // STUB: LEGORACERS2 0x00505370
-static void __fastcall GetBoxSupportPoint(
-	const CollisionBoxRecord* p_box,
-	void*,
-	const Vector3* p_direction,
-	Vector3* p_point
-)
+void CollisionBoxRecord::GetBoxSupportPoint(const Vector3* p_direction, Vector3* p_point) const
 {
-	const LegoFloat* values = p_box->m_values;
+	const LegoFloat* values = m_values;
 	const LegoFloat projection[3] = {
 		p_direction->m_x * values[3] + p_direction->m_y * values[4] + p_direction->m_z * values[5],
 		p_direction->m_x * values[6] + p_direction->m_y * values[7] + p_direction->m_z * values[8],
@@ -1008,7 +919,7 @@ LegoBool32 CollisionBoxRecord::TestBoxAgainstBoxRecord(const CollisionBoxRecord*
 		contact->m_point.m_z -= penetration * normal.m_z;
 	}
 	else if (axisIndex < 6) {
-		GetBoxSupportPoint(this, NULL, &normal, &contact->m_point);
+		this->GetBoxSupportPoint(&normal, &contact->m_point);
 	}
 	else {
 		const LegoS32 firstAxisIndex = (axisIndex - 6) / 3;
@@ -1025,7 +936,7 @@ LegoBool32 CollisionBoxRecord::TestBoxAgainstBoxRecord(const CollisionBoxRecord*
 		LegoFloat denominator;
 		LegoFloat firstDistance;
 		LegoFloat secondDistance;
-		GetBoxSupportPoint(this, NULL, &normal, &firstPoint);
+		this->GetBoxSupportPoint(&normal, &firstPoint);
 		p_other->GetOpposingBoxSupportPoint(&normal, &secondPoint);
 		{
 			const LegoFloat offsetA = (firstPoint.m_x - a[0]) * axisA.m_x + (firstPoint.m_y - a[1]) * axisA.m_y +
@@ -1283,9 +1194,7 @@ LegoBool32 CollisionPairQueryState::TryRecordCollisionPair(CollisionProxy* p_fir
 		g_collisionQuerySecondProxy = NULL;
 	}
 	else {
-		intersects = TryAppendBoxContact(
-			this,
-			NULL,
+		intersects = this->TryAppendBoxContact(
 			(const CollisionGeometryView*) ((const LegoU8*) firstModel + sizeof(LegoU32)),
 			(const CollisionBoxRecord*) secondModel->m_unk0x10
 		);
@@ -1306,20 +1215,18 @@ LegoBool32 CollisionPairQueryState::TryRecordCollisionPair(CollisionProxy* p_fir
 }
 
 // STUB: LEGORACERS2 0x00508ca0
-LegoBool32 __fastcall TryAppendBoxContact(
-	CollisionPairQueryState* p_state,
-	void*,
+LegoBool32 CollisionPairQueryState::TryAppendBoxContact(
 	const CollisionGeometryView* p_geometry,
 	const CollisionBoxRecord* p_record
 )
 {
-	if (p_state->m_currentLinkCount >= 0xff) {
+	if (m_currentLinkCount >= 0xff) {
 		return FALSE;
 	}
 
-	CollisionContact* contact = &p_state->m_records[p_state->m_currentLinkCount];
+	CollisionContact* contact = &m_records[m_currentLinkCount];
 	CollisionBoxRecord transformed = *p_record;
-	CollisionModelTransform* transform = &p_state->m_firstTransform;
+	CollisionModelTransform* transform = &m_firstTransform;
 	Vector3* center = (Vector3*) &transformed.m_values[0];
 	center->FUN_004a4e00(&transform->m_rotation);
 	center->m_x += transform->m_position.m_x;
@@ -1328,10 +1235,10 @@ LegoBool32 __fastcall TryAppendBoxContact(
 	((Vector3*) &transformed.m_values[3])->FUN_004a4e00(&transform->m_rotation);
 	((Vector3*) &transformed.m_values[6])->FUN_004a4e00(&transform->m_rotation);
 	((Vector3*) &transformed.m_values[9])->FUN_004a4e00(&transform->m_rotation);
-	if (TestGeometryBoxContact((CollisionGeometryView*) p_geometry, NULL, &transformed, contact) == FALSE) {
+	if (((CollisionGeometryView*) p_geometry)->TestGeometryBoxContact(&transformed, contact) == FALSE) {
 		return FALSE;
 	}
-	++p_state->m_currentLinkCount;
+	++m_currentLinkCount;
 	return TRUE;
 }
 
@@ -1366,21 +1273,19 @@ LegoBool32 CollisionSphereRecord::AppendSphereSphereContact(const CollisionSpher
 }
 
 // STUB: LEGORACERS2 0x00509760
-LegoBool32 __fastcall IntersectRayWithCollisionSphere(
-	const CollisionSphereRecord* p_sphere,
-	void*,
+LegoBool32 CollisionSphereRecord::IntersectRayWithCollisionSphere(
 	const Vector3* p_start,
 	const Vector3* p_delta,
 	CollisionContact* p_result
-)
+) const
 {
-	LegoFloat x = p_start->m_x - p_sphere->m_center.m_x;
-	LegoFloat y = p_start->m_y - p_sphere->m_center.m_y;
-	LegoFloat z = p_start->m_z - p_sphere->m_center.m_z;
+	LegoFloat x = p_start->m_x - m_center.m_x;
+	LegoFloat y = p_start->m_y - m_center.m_y;
+	LegoFloat z = p_start->m_z - m_center.m_z;
 	LegoFloat a = p_delta->m_z * p_delta->m_z + p_delta->m_y * p_delta->m_y + p_delta->m_x * p_delta->m_x;
 	LegoFloat b = y * p_delta->m_y + x * p_delta->m_x + z * p_delta->m_z;
 	b += b;
-	LegoFloat radiusSquared = p_sphere->m_radiusSquared;
+	LegoFloat radiusSquared = m_radiusSquared;
 	LegoFloat discriminant = b * b - ((x * x + y * y + z * z) - radiusSquared) * a * 4.0f;
 	if (discriminant >= 0.0f) {
 		LegoFloat distance = (-b - (LegoFloat) sqrt(discriminant)) / (a + a);
@@ -1391,10 +1296,10 @@ LegoBool32 __fastcall IntersectRayWithCollisionSphere(
 			p_result->m_point.m_y = distance * p_delta->m_y + p_start->m_y;
 			p_result->m_point.m_z = distance * p_delta->m_z + p_start->m_z;
 			p_result->m_normal = p_result->m_point;
-			p_result->m_normal.m_x -= p_sphere->m_center.m_x;
-			p_result->m_normal.m_y -= p_sphere->m_center.m_y;
-			p_result->m_normal.m_z -= p_sphere->m_center.m_z;
-			LegoFloat inverseRadius = 1.0f / p_sphere->m_radius;
+			p_result->m_normal.m_x -= m_center.m_x;
+			p_result->m_normal.m_y -= m_center.m_y;
+			p_result->m_normal.m_z -= m_center.m_z;
+			LegoFloat inverseRadius = 1.0f / m_radius;
 			p_result->m_normal.m_x *= inverseRadius;
 			p_result->m_normal.m_y *= inverseRadius;
 			p_result->m_normal.m_z *= inverseRadius;
@@ -1436,14 +1341,10 @@ LegoFloat CollisionSphereRecord::GetSphereRayDepth(const Vector3* p_point, const
 	return nearT;
 }
 
-// STUB: LEGORACERS2 0x00509a40
-void __fastcall TransformCollisionSphereRecord(
-	CollisionSphereRecord* p_record,
-	void*,
-	const CollisionModelTransform* p_transform
-)
+// FUNCTION: LEGORACERS2 0x00509a40
+void CollisionSphereRecord::TransformCollisionSphereRecord(const CollisionModelTransform* p_transform)
 {
-	Vector3* center = &p_record->m_center;
+	Vector3* center = &m_center;
 	center->FUN_004a4e00(&p_transform->m_rotation);
 	center->m_x += p_transform->m_position.m_x;
 	center->m_y += p_transform->m_position.m_y;
@@ -1451,20 +1352,18 @@ void __fastcall TransformCollisionSphereRecord(
 }
 
 // STUB: LEGORACERS2 0x0050bfd0
-LegoBool32 __fastcall IntersectRayWithCollisionTriangle(
-	const CollisionTriangleRecord* p_triangle,
-	void*,
+LegoBool32 CollisionTriangleRecord::IntersectRayWithCollisionTriangle(
 	const Vector3* p_origin,
 	const Vector3* p_direction,
 	CollisionContact* p_contact
-)
+) const
 {
-	const LegoFloat originSide = p_triangle->m_planeDistance -
-								 (p_triangle->m_normal.m_x * p_origin->m_x + p_triangle->m_normal.m_y * p_origin->m_y +
-								  p_triangle->m_normal.m_z * p_origin->m_z);
-	const LegoFloat directionSide = p_triangle->m_normal.m_x * p_direction->m_x +
-									p_triangle->m_normal.m_y * p_direction->m_y +
-									p_triangle->m_normal.m_z * p_direction->m_z;
+	const LegoFloat originSide = m_planeDistance -
+								 (m_normal.m_x * p_origin->m_x + m_normal.m_y * p_origin->m_y +
+								  m_normal.m_z * p_origin->m_z);
+	const LegoFloat directionSide = m_normal.m_x * p_direction->m_x +
+									m_normal.m_y * p_direction->m_y +
+									m_normal.m_z * p_direction->m_z;
 	LegoFloat distance;
 	Vector3 point;
 	LegoS32 edge;
@@ -1479,8 +1378,8 @@ LegoBool32 __fastcall IntersectRayWithCollisionTriangle(
 	point.m_y = p_origin->m_y + distance * p_direction->m_y;
 	point.m_z = p_origin->m_z + distance * p_direction->m_z;
 	for (edge = 0; edge < 3; ++edge) {
-		const Vector3* first = p_triangle->m_vertices[edge];
-		const Vector3* second = p_triangle->m_vertices[(edge + 1) % 3];
+		const Vector3* first = m_vertices[edge];
+		const Vector3* second = m_vertices[(edge + 1) % 3];
 		const LegoFloat edgeX = second->m_x - first->m_x;
 		const LegoFloat edgeY = second->m_y - first->m_y;
 		const LegoFloat edgeZ = second->m_z - first->m_z;
@@ -1494,22 +1393,22 @@ LegoBool32 __fastcall IntersectRayWithCollisionTriangle(
 		const LegoFloat crossY = edgeX * offsetZ - edgeZ * offsetX;
 		const LegoFloat crossZ = edgeY * offsetX - edgeX * offsetY;
 		const LegoFloat side =
-			crossX * p_triangle->m_normal.m_x + crossY * p_triangle->m_normal.m_y + crossZ * p_triangle->m_normal.m_z;
+			crossX * m_normal.m_x + crossY * m_normal.m_y + crossZ * m_normal.m_z;
 		if (side < -0.0000001f) {
 			return FALSE;
 		}
 	}
 	p_contact->m_penetration = distance;
-	p_contact->m_normal = p_triangle->m_normal;
+	p_contact->m_normal = m_normal;
 	p_contact->m_point = point;
 	p_contact->m_unk0x4a |= 2;
 	{
 		const LegoS32 byteOffset =
-			(LegoS32) ((const LegoU8*) p_triangle - (const LegoU8*) g_collisionTriangleArrayBase);
+			(LegoS32) ((const LegoU8*) this - (const LegoU8*) g_collisionTriangleArrayBase);
 		const LegoS32 triangleIndex = byteOffset / (LegoS32) sizeof(CollisionTriangleRecord);
 		const LegoU16 flags = p_contact->m_unk0x4a & 3;
 		p_contact->m_unk0x4a = (LegoU16) (triangleIndex * 4 | flags);
 	}
-	p_contact->m_separationAxis = p_triangle->m_normal;
+	p_contact->m_separationAxis = m_normal;
 	return TRUE;
 }

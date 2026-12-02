@@ -27,7 +27,10 @@ struct SecondaryBrickResource {
 	LegoFloat m_offset;
 	LegoU32 m_worldMask;
 };
+struct SecondaryBuilderCell;
 struct SecondaryCarCollisionStore {
+	void LoadSecondaryCarCollisionStore();
+	LegoU8* GetSecondaryBrickVoxel(LegoU32 p_type, LegoU32 p_rotation, const SecondaryBuilderCell* p_cell);
 	GameObject* m_owner;
 	void* m_collisionData;
 	LegoS32 m_count;
@@ -35,6 +38,10 @@ struct SecondaryCarCollisionStore {
 	void* m_payloads[512];
 };
 struct SecondaryCarResourcePool : GameObject {
+	void ReleaseSecondaryBrickModels();
+	LegoU32 LoadSecondaryBrickMask(const LegoChar* p_path, LegoU32* p_masks, LegoS32 p_world);
+	LegoS32 FindSecondaryBrickPath(const LegoChar* p_path);
+	void AppendSecondaryBrickResource(const SecondaryBrickParameters* p_parameters);
 	const LegoChar* GetSecondaryBrickPath(LegoS32 p_index, LegoS32* p_category);
 	LegoFloat GetSecondaryBrickOffset(LegoS32 p_index);
 	LegoS32 GetSecondaryBrickOrientation(LegoS32 p_index);

@@ -29,6 +29,7 @@ DECOMP_STATIC_ASSERT(offsetof(ModelShadowEdge, m_faceCount) == 0x20);
 // (m_faceRecords != NULL), otherwise the projected texture rectangle
 // m_center +/- (m_scaleX, m_scaleY) in the model's x/z plane.
 struct ModelShadowData {
+	ModelShadowData* CopySecondaryModelShadow(const ModelShadowData* p_source);
 	ModelShadowEdge* m_edgeRecords;  // 0x00
 	Vector3* m_faceRecords;          // 0x04, face normals
 	LegoU32 m_edgeRecordCount;       // 0x08

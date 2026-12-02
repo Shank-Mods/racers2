@@ -204,9 +204,6 @@ DECOMP_STATIC_ASSERT(offsetof(SecondaryCarResourceTemplate, m_defaultCars) == 0x
 static void __fastcall InitializeSecondaryDirectionalLight(GameObject*, void*);
 GameObject* __fastcall DestroySecondaryDirectionalLight(GameObject*, void*, LegoU32);
 static void __fastcall InitializeSecondaryAmbientLight(GameObject*, void*);
-static void __fastcall ReleaseSecondaryLightProperties(GameLightProperties*, void*);
-static LegoS32 __fastcall AllocateSecondaryRendererLight(DisplayRenderer*, void*);
-static void __fastcall ReleaseSecondaryRendererLight(DisplayRenderer*, void*, LegoS32);
 void __fastcall InitializeSecondaryCarResources(GameObject*, void*);
 void __fastcall ReleaseSecondaryCarResources(GameObject*, void*);
 extern const GameObjectDispatchView g_secondaryAmbientLightDispatch = {
@@ -387,6 +384,9 @@ struct SecondaryInputHistoryEntry {
 	LegoFloat m_time;
 };
 struct SecondaryInputSequenceState {
+	void CheckSecondaryInputSequences();
+	void ApplySecondaryInputSequence(LegoU32 p_sequence);
+	void AddSecondaryModeInput(LegoU32 p_control, LegoU32 p_axis);
 	SecondaryInputHistoryEntry m_history[20];
 	LegoS32 m_first;
 	LegoS32 m_last;
@@ -394,11 +394,6 @@ struct SecondaryInputSequenceState {
 	LegoU32 m_flags;
 };
 DECOMP_SIZE_ASSERT(SecondaryInputSequenceState, 0x17c);
-static void __fastcall AddSecondaryModeInput(SecondaryInputSequenceState*, void*, LegoU32, LegoU32);
-static void __fastcall CheckSecondaryInputSequences(SecondaryInputSequenceState*, void*);
-static void __fastcall ApplySecondaryInputSequence(SecondaryInputSequenceState*, void*, LegoU32);
-static void __fastcall UnlockAllSecondaryWorlds(GameControllerSelection*, void*);
-static void __fastcall UnlockAllSecondaryRewards(GameControllerSelection*, void*);
 static void __fastcall UnlockAllSecondaryBonusFlags(LegoU32*, void*);
 LegoBool32 __fastcall ApplySecondarySessionCheat(void*, void*, LegoU32);
 
@@ -412,7 +407,6 @@ void __fastcall SetSecondarySessionName(void*, void*, const GameControllerName*,
 static void __fastcall SetSecondarySessionCharacter(void*, void*, const LegoU32*, LegoU32, LegoS32);
 static void __fastcall SetSecondarySessionCar(void*, void*, const GameControllerItemBlock*, LegoS32, LegoS32);
 void __fastcall SetFoyerSceneTransition(GameObject*, void*, LegoU32);
-static LegoS32 __fastcall GetSecondaryNestedMenuAction(MenuManager*, void*);
 void __fastcall BeginMenuTransition(GameObject*, void*, LegoU32);
 
 static void __fastcall UnlockSecondaryTrackProgress(LegoU32*, void*);
@@ -440,8 +434,6 @@ static SecondaryCarCollisionStore* __fastcall ConstructSecondaryCarCollisionStor
 );
 static void __fastcall ReleaseSecondaryCarCollisionStore(SecondaryCarCollisionStore*, void*);
 static bool ParseSecondaryBrickLine(LegoChar**, const LegoChar*, SecondaryBrickParameters*, LegoU32);
-static void __fastcall AppendSecondaryBrickResource(SecondaryCarResourcePool*, void*, const SecondaryBrickParameters*);
-static void __fastcall ReleaseSecondaryBrickModels(SecondaryCarResourcePool*, void*);
 
 struct SecondaryVoiceBank {
 	LegoS32 m_count;
@@ -484,9 +476,6 @@ static const LegoS32 g_secondaryWorldSpeakers543cf4[16] = {0, 54, 55, 56, 57, 58
 // GLOBAL: LEGORACERS2 0x00570c54
 static LegoS32 g_secondaryDefaultSpeakers[1];
 
-static LegoS32 __fastcall FindSecondaryBrickPath(SecondaryCarResourcePool*, void*, const LegoChar*);
-static LegoU32 __fastcall LoadSecondaryBrickMask(SecondaryCarResourcePool*, void*, const LegoChar*, LegoU32*, LegoS32);
-static void __fastcall LoadSecondaryCarCollisionStore(SecondaryCarCollisionStore*, void*);
 static void __stdcall CalculateSecondaryBrickBounds(SecondaryBrickResource*);
 void __fastcall RotateSecondaryBrickModel(SecondaryCarResourcePool*, void*, SecondaryBrickResource*, LegoS32);
 static LegoU32 __stdcall GetSecondaryPinVertexCount(ModelPrimitiveTextureRecord*);
@@ -509,8 +498,6 @@ static void __fastcall CopySecondaryModelPrimitive(
 	void*,
 	const ModelPrimitiveTextureRecord*
 );
-static ModelShadowData* __fastcall CopySecondaryModelShadow(ModelShadowData*, void*, const ModelShadowData*);
-static void __fastcall AddSecondaryRendererTextureReference(DisplayRenderer*, void*, LegoS32);
 
 // GLOBAL: LEGORACERS2 0x00553a50
 static LegoU32 g_secondaryBrickLoadMasks[512];
@@ -520,6 +507,9 @@ static LegoChar g_secondaryBrickCategoryScratch[0x100];
 // GLOBAL: LEGORACERS2 0x0053e24c
 static const LegoChar g_secondaryBrickCategoryNames[6][24] = {"CHASSIS", "SQUARE", "SLOPED", "WEIRD", "WINDOW", "TRIM"};
 struct SecondaryCategoryWheel {
+	void SnapshotSecondaryWheelIcons(LegoS32 p_oldMode);
+	void CreateSecondaryWheelSprites(LegoU32 p_previous);
+	LegoS32 CreateSecondaryWheelIcons(LegoS32 p_mode);
 	GlobalOverlaySprite* m_icons[7];
 	GlobalOverlaySprite* m_shadows[7];
 	GlobalOverlaySprite* m_previousIcons[6];
@@ -557,9 +547,6 @@ DECOMP_STATIC_ASSERT(offsetof(SecondaryCategoryWheel, m_transitionTime) == 0xa8)
 static SecondaryCategoryWheelTuning g_secondaryCategoryWheelTuning;
 static const LegoFloat g_secondaryCategoryWheelPi = 3.1415927410125732f;
 static void __stdcall ProjectSecondaryWheelIcon(LegoFloat, LegoFloat*, LegoFloat*);
-static void __fastcall CreateSecondaryWheelSprites(SecondaryCategoryWheel*, void*, LegoU32);
-static void __fastcall SnapshotSecondaryWheelIcons(SecondaryCategoryWheel*, void*, LegoS32);
-static LegoS32 __fastcall CreateSecondaryWheelIcons(SecondaryCategoryWheel*, void*, LegoS32);
 static void InitializeSecondaryWheelFullAngle();
 static void InitializeSecondaryWheelPosition();
 static void InitializeSecondaryWheelHeaderSize();
@@ -708,25 +695,25 @@ static void __fastcall ReleaseSecondaryCarCollisionStore(SecondaryCarCollisionSt
 }
 
 // STUB: LEGORACERS2 0x004035d0
-static void __fastcall LoadSecondaryCarCollisionStore(SecondaryCarCollisionStore* p_store, void*)
+void SecondaryCarCollisionStore::LoadSecondaryCarCollisionStore()
 {
-	SecondaryCarResourcePool* pool = (SecondaryCarResourcePool*) p_store->m_owner;
-	LegoU8* cursor = (LegoU8*) p_store->m_collisionData;
-	p_store->m_count = pool->m_entryCount;
-	for (LegoS32 index = 0; index < p_store->m_count; ++index) {
+	SecondaryCarResourcePool* pool = (SecondaryCarResourcePool*) m_owner;
+	LegoU8* cursor = (LegoU8*) m_collisionData;
+	m_count = pool->m_entryCount;
+	for (LegoS32 index = 0; index < m_count; ++index) {
 		if (pool->IsSecondaryBrickLoaded(index) == 0) {
-			p_store->m_records[index] = NULL;
-			p_store->m_payloads[index] = NULL;
+			m_records[index] = NULL;
+			m_payloads[index] = NULL;
 		}
 		else {
-			p_store->m_records[index] = cursor;
-			p_store->m_payloads[index] = cursor + 12;
+			m_records[index] = cursor;
+			m_payloads[index] = cursor + 12;
 			LegoS32 category;
 			CharBuffer128 path(pool->GetSecondaryBrickPath(index, &category));
 			strcpy(path.FindAfterDot(), "BCD");
 			WinFile file(path.m_data, 0, NULL);
 			LegoU32 bytes = file.GetManagedSize();
-			file.Read(p_store->m_records[index], bytes, 1);
+			file.Read(m_records[index], bytes, 1);
 			file.CloseManaged();
 			cursor += bytes;
 		}
@@ -753,7 +740,7 @@ void __fastcall InitializeSecondaryCarResources(GameObject* p_object, void*)
 	do {
 		finished = ParseSecondaryBrickLine(&cursor, end, &parameters, 0);
 		if (parameters.m_path[0] != 0) {
-			AppendSecondaryBrickResource(pool, NULL, &parameters);
+			pool->AppendSecondaryBrickResource(&parameters);
 		}
 	} while (!finished);
 	GetMemoryHeap()->Free(buffer);
@@ -771,7 +758,7 @@ void __fastcall InitializeSecondaryCarResources(GameObject* p_object, void*)
 void __fastcall ReleaseSecondaryCarResources(GameObject* p_object, void*)
 {
 	SecondaryCarResourcePool* pool = (SecondaryCarResourcePool*) p_object;
-	ReleaseSecondaryBrickModels(pool, NULL);
+	pool->ReleaseSecondaryBrickModels();
 	if (pool->m_collisionStore != NULL) {
 		ReleaseSecondaryCarCollisionStore(pool->m_collisionStore, NULL);
 		FreeHeapMemory(pool->m_collisionStore);
@@ -920,13 +907,9 @@ static bool ParseSecondaryBrickLine(
 }
 
 // STUB: LEGORACERS2 0x004047b0
-static void __fastcall AppendSecondaryBrickResource(
-	SecondaryCarResourcePool* p_pool,
-	void*,
-	const SecondaryBrickParameters* p_parameters
-)
+void SecondaryCarResourcePool::AppendSecondaryBrickResource(const SecondaryBrickParameters* p_parameters)
 {
-	SecondaryBrickResource* entry = &p_pool->m_entries[p_pool->m_entryCount];
+	SecondaryBrickResource* entry = &m_entries[m_entryCount];
 	entry->m_loaded = 0;
 	memcpy(&entry->m_path, p_parameters->m_path, 128);
 	entry->m_category = p_parameters->m_category;
@@ -934,7 +917,7 @@ static void __fastcall AppendSecondaryBrickResource(
 	entry->m_orientation = p_parameters->m_orientation;
 	entry->m_offset = p_parameters->m_offset;
 	entry->m_worldMask = 0;
-	++p_pool->m_entryCount;
+	++m_entryCount;
 }
 
 // FUNCTION: LEGORACERS2 0x00404830
@@ -948,10 +931,10 @@ const LegoChar* SecondaryCarResourcePool::GetSecondaryBrickPath(LegoS32 p_index,
 }
 
 // FUNCTION: LEGORACERS2 0x00404870
-static LegoS32 __fastcall FindSecondaryBrickPath(SecondaryCarResourcePool* p_pool, void*, const LegoChar* p_path)
+LegoS32 SecondaryCarResourcePool::FindSecondaryBrickPath(const LegoChar* p_path)
 {
-	for (LegoS32 index = 0; index < p_pool->m_entryCount; ++index) {
-		if (strcmp(p_pool->m_entries[index].m_path.m_data, p_path) == 0) {
+	for (LegoS32 index = 0; index < m_entryCount; ++index) {
+		if (strcmp(m_entries[index].m_path.m_data, p_path) == 0) {
 			return index;
 		}
 	}
@@ -1014,8 +997,8 @@ void SecondaryCarResourcePool::LoadSecondaryBrickModels(LegoU32 p_loadVariants)
 	for (LegoS32 index = 0; index < m_entryCount; ++index) {
 		g_secondaryBrickLoadMasks[index] = 0;
 	}
-	LoadSecondaryBrickMask(this, NULL, m_paths[1].m_data, g_secondaryBrickLoadMasks, -1);
-	LoadSecondaryBrickMask(this, NULL, m_paths[2].m_data, g_secondaryBrickLoadMasks, -1);
+	this->LoadSecondaryBrickMask(m_paths[1].m_data, g_secondaryBrickLoadMasks, -1);
+	this->LoadSecondaryBrickMask(m_paths[2].m_data, g_secondaryBrickLoadMasks, -1);
 	for (LegoS32 car = 0; car < m_defaultCarCount + m_savedCarCount; ++car) {
 		const LegoU32* configuration =
 			(const LegoU32*) (car < m_defaultCarCount ? m_defaultCars[car]
@@ -1092,7 +1075,7 @@ void SecondaryCarResourcePool::LoadSecondaryBrickModels(LegoU32 p_loadVariants)
 		UpdateControllerSelectionProgress(progress, NULL, 0);
 	}
 	if (m_createCollisionStore != 0) {
-		LoadSecondaryCarCollisionStore(m_collisionStore, NULL);
+		m_collisionStore->LoadSecondaryCarCollisionStore();
 	}
 	if (progress != NULL) {
 		SetControllerSelectionProgressValue(progress, NULL, progressRange + m_progressStart);
@@ -1101,11 +1084,11 @@ void SecondaryCarResourcePool::LoadSecondaryBrickModels(LegoU32 p_loadVariants)
 }
 
 // STUB: LEGORACERS2 0x00404e00
-static void __fastcall ReleaseSecondaryBrickModels(SecondaryCarResourcePool* p_pool, void*)
+void SecondaryCarResourcePool::ReleaseSecondaryBrickModels()
 {
-	for (LegoS32 brick = p_pool->m_entryCount - 1; brick >= 0; --brick) {
+	for (LegoS32 brick = m_entryCount - 1; brick >= 0; --brick) {
 		for (LegoS32 variant = 3; variant >= 0; --variant) {
-			ModelResource* model = p_pool->m_entries[brick].m_models[variant].m_resource;
+			ModelResource* model = m_entries[brick].m_models[variant].m_resource;
 			if (model != NULL) {
 				if (variant == 0) {
 					g_modelResourceCache.Release(model);
@@ -1120,13 +1103,7 @@ static void __fastcall ReleaseSecondaryBrickModels(SecondaryCarResourcePool* p_p
 }
 
 // STUB: LEGORACERS2 0x00404e70
-static LegoU32 __fastcall LoadSecondaryBrickMask(
-	SecondaryCarResourcePool* p_pool,
-	void*,
-	const LegoChar* p_path,
-	LegoU32* p_masks,
-	LegoS32 p_world
-)
+LegoU32 SecondaryCarResourcePool::LoadSecondaryBrickMask(const LegoChar* p_path, LegoU32* p_masks, LegoS32 p_world)
 {
 	if (p_path[0] == 0) {
 		return 0;
@@ -1145,13 +1122,13 @@ static LegoU32 __fastcall LoadSecondaryBrickMask(
 	do {
 		finished = ParseSecondaryBrickLine(&cursor, end, &parameters, 1);
 		if (parameters.m_path[0] != 0) {
-			LegoS32 index = FindSecondaryBrickPath(p_pool, NULL, parameters.m_path);
+			LegoS32 index = FindSecondaryBrickPath(parameters.m_path);
 			if (index >= 0) {
 				if (p_masks != NULL) {
 					p_masks[index] |= 0xf;
 				}
 				if (p_world >= 0 && p_world < 5) {
-					p_pool->m_entries[index].m_worldMask |= 1 << p_world;
+					m_entries[index].m_worldMask |= 1 << p_world;
 				}
 			}
 		}
@@ -1160,7 +1137,7 @@ static LegoU32 __fastcall LoadSecondaryBrickMask(
 	return 1;
 }
 
-// STUB: LEGORACERS2 0x00404f90
+// FUNCTION: LEGORACERS2 0x00404f90
 void SecondaryCarResourcePool::LoadSecondaryBuilderWorldMasks(
 	LegoS32 p_world,
 	const CharBuffer128* p_generic,
@@ -1168,9 +1145,9 @@ void SecondaryCarResourcePool::LoadSecondaryBuilderWorldMasks(
 	const CharBuffer128* p_extra
 )
 {
-	LoadSecondaryBrickMask(this, NULL, p_generic->m_data, NULL, p_world);
-	LoadSecondaryBrickMask(this, NULL, p_worldPath->m_data, NULL, p_world);
-	LoadSecondaryBrickMask(this, NULL, p_extra->m_data, NULL, p_world);
+	this->LoadSecondaryBrickMask(p_generic->m_data, NULL, p_world);
+	this->LoadSecondaryBrickMask(p_worldPath->m_data, NULL, p_world);
+	this->LoadSecondaryBrickMask(p_extra->m_data, NULL, p_world);
 }
 
 // STUB: LEGORACERS2 0x00404ff0
@@ -1546,22 +1523,22 @@ void __fastcall ResetSecondaryInactivityTimer(void* p_timer, void*)
 }
 
 // FUNCTION: LEGORACERS2 0x0040b020
-static void __fastcall UnlockAllSecondaryWorlds(GameControllerSelection* p_selection, void*)
+void GameControllerSelection::UnlockAllSecondaryWorlds()
 {
-	p_selection->m_values[0] = -1;
-	p_selection->m_values[1] = -1;
+	m_values[0] = -1;
+	m_values[1] = -1;
 	for (LegoS32 world = 0; world < 5; ++world) {
-		p_selection->m_values[world + 2] = world;
+		m_values[world + 2] = world;
 	}
 }
 
 // FUNCTION: LEGORACERS2 0x0040b040
-static void __fastcall UnlockAllSecondaryRewards(GameControllerSelection* p_selection, void*)
+void GameControllerSelection::UnlockAllSecondaryRewards()
 {
 	for (LegoS32 world = 0; world < 5; ++world) {
 		for (LegoS32 reward = 0; reward < 2; ++reward) {
-			if (!p_selection->HasReward(world, reward)) {
-				p_selection->UnlockReward(world, reward, 0);
+			if (!HasReward(world, reward)) {
+				UnlockReward(world, reward, 0);
 			}
 		}
 	}
@@ -1865,7 +1842,7 @@ LegoBool32 __fastcall ApplySecondarySessionCheat(void* p_object, void*, LegoU32 
 		}
 	}
 	if (rewards) {
-		UnlockAllSecondaryRewards(selection, NULL);
+		selection->UnlockAllSecondaryRewards();
 		g_gameController.m_selection.MergeSecondarySelection(selection);
 	}
 	if (bonusFlags) {
@@ -2114,7 +2091,7 @@ void __fastcall ReleaseSecondaryAuxiliaryResources(void* p_object, void*)
 }
 
 // STUB: LEGORACERS2 0x004123e0
-static void __fastcall CreateSecondaryWheelSprites(SecondaryCategoryWheel* p_wheel, void*, LegoU32 p_previous)
+void SecondaryCategoryWheel::CreateSecondaryWheelSprites(LegoU32 p_previous)
 {
 	LegoU32 parameters[21];
 	for (LegoU32 word = 0; word < 8; ++word) {
@@ -2131,9 +2108,9 @@ static void __fastcall CreateSecondaryWheelSprites(SecondaryCategoryWheel* p_whe
 	LegoS32 count = 0;
 	LegoU32 shadowColor = 0x80000000;
 	for (LegoU32 icon = 0; icon < 6; ++icon) {
-		if (p_wheel->m_angles[icon] >= 0.0f) {
-			GlobalOverlaySprite** sprite = p_previous ? &p_wheel->m_previousIcons[icon] : &p_wheel->m_icons[icon];
-			GlobalOverlaySprite** shadow = p_previous ? &p_wheel->m_previousShadows[icon] : &p_wheel->m_shadows[icon];
+		if (m_angles[icon] >= 0.0f) {
+			GlobalOverlaySprite** sprite = p_previous ? &m_previousIcons[icon] : &m_icons[icon];
+			GlobalOverlaySprite** shadow = p_previous ? &m_previousShadows[icon] : &m_shadows[icon];
 			*sprite = g_globalOverlayManager.AllocateSprite(parameters);
 			(*sprite)->SetList(4);
 			(*sprite)->SetSize(g_secondaryCategoryWheelTuning.m_iconSize);
@@ -2149,17 +2126,17 @@ static void __fastcall CreateSecondaryWheelSprites(SecondaryCategoryWheel* p_whe
 	}
 	parameters[17] = 1;
 	ControllerEventRecordTable* resources = (ControllerEventRecordTable*) g_gameController.m_unk0x90;
-	if (p_wheel->m_icons[6] == NULL) {
+	if (m_icons[6] == NULL) {
 		GlobalOverlaySprite* header = g_globalOverlayManager.AllocateSprite(parameters);
-		p_wheel->m_icons[6] = header;
+		m_icons[6] = header;
 		header->SetList(2);
 		header->SetPosition(g_secondaryCategoryWheelTuning.m_position);
 		header->SetSize(g_secondaryCategoryWheelTuning.m_headerSize);
 		memcpy(&header->m_texture, (LegoU8*) resources + 0x1378, 0x14);
 	}
-	if (p_wheel->m_shadows[6] == NULL) {
+	if (m_shadows[6] == NULL) {
 		GlobalOverlaySprite* shadow = g_globalOverlayManager.AllocateSprite(parameters);
-		p_wheel->m_shadows[6] = shadow;
+		m_shadows[6] = shadow;
 		shadow->SetList(1);
 		LegoFloat position[2] = {
 			g_secondaryCategoryWheelTuning.m_position[0] +
@@ -2195,9 +2172,9 @@ void __fastcall UpdateSecondaryAuxiliary(void* p_object, void*, LegoU32 p_frameP
 	if ((LegoS32) menu->m_unk0x1a0 != wheel->m_mode) {
 		wheel->m_transition = 1;
 		wheel->m_transitionTime = 0.5f;
-		SnapshotSecondaryWheelIcons(wheel, NULL, wheel->m_mode);
+		wheel->SnapshotSecondaryWheelIcons(wheel->m_mode);
 		wheel->m_previousCount = wheel->m_count;
-		wheel->m_count = CreateSecondaryWheelIcons(wheel, NULL, menu->m_unk0x1a0);
+		wheel->m_count = wheel->CreateSecondaryWheelIcons(menu->m_unk0x1a0);
 		wheel->m_currentAngle = *(LegoFloat*) ((LegoU8*) wheel + 0x68 + candidate * 4);
 		wheel->m_highlightTime = 0.0f;
 		wheel->m_mode = menu->m_unk0x1a0;
@@ -2345,32 +2322,32 @@ static void __stdcall ProjectSecondaryWheelIcon(LegoFloat p_angle, LegoFloat* p_
 }
 
 // STUB: LEGORACERS2 0x00412dd0
-static void __fastcall SnapshotSecondaryWheelIcons(SecondaryCategoryWheel* p_wheel, void*, LegoS32 p_oldMode)
+void SecondaryCategoryWheel::SnapshotSecondaryWheelIcons(LegoS32 p_oldMode)
 {
 	if (p_oldMode == -1) {
 		return;
 	}
-	CreateSecondaryWheelSprites(p_wheel, NULL, 1);
+	CreateSecondaryWheelSprites(1);
 	for (LegoU32 icon = 0; icon < 6; ++icon) {
-		if (p_wheel->m_angles[icon] >= 0.0f) {
-			GlobalOverlaySprite* current = p_wheel->m_icons[icon];
+		if (m_angles[icon] >= 0.0f) {
+			GlobalOverlaySprite* current = m_icons[icon];
 			LegoFloat size[2];
 			current->GetSize(size);
-			p_wheel->m_previousIcons[icon]->SetSize(size);
+			m_previousIcons[icon]->SetSize(size);
 			LegoFloat position[2] = {current->m_left + size[0] * 0.5f, current->m_top + size[1] * 0.5f};
-			p_wheel->m_previousIcons[icon]->SetPosition(position);
-			memcpy(&p_wheel->m_previousIcons[icon]->m_texture, &current->m_texture, 0x14);
-			p_wheel->m_previousShadows[icon]->SetSize(size);
+			m_previousIcons[icon]->SetPosition(position);
+			memcpy(&m_previousIcons[icon]->m_texture, &current->m_texture, 0x14);
+			m_previousShadows[icon]->SetSize(size);
 			position[0] += g_secondaryCategoryWheelTuning.m_shadowOffset[0] * size[0];
 			position[1] += g_secondaryCategoryWheelTuning.m_shadowOffset[1] * size[1];
-			p_wheel->m_previousShadows[icon]->SetPosition(position);
-			memcpy(&p_wheel->m_previousShadows[icon]->m_texture, &current->m_texture, 0x14);
+			m_previousShadows[icon]->SetPosition(position);
+			memcpy(&m_previousShadows[icon]->m_texture, &current->m_texture, 0x14);
 		}
 	}
 }
 
 // STUB: LEGORACERS2 0x00412f70
-static LegoS32 __fastcall CreateSecondaryWheelIcons(SecondaryCategoryWheel* p_wheel, void*, LegoS32 p_mode)
+LegoS32 SecondaryCategoryWheel::CreateSecondaryWheelIcons(LegoS32 p_mode)
 {
 	LegoS32 count = 0;
 	LegoS32 textures[6] = {-1, -1, -1, -1, -1, -1};
@@ -2415,29 +2392,29 @@ static LegoS32 __fastcall CreateSecondaryWheelIcons(SecondaryCategoryWheel* p_wh
 	for (LegoU32 icon = 0; icon < 6; ++icon) {
 		if (textures[icon] == -1) {
 			++skipped;
-			p_wheel->m_angles[icon] = -1.0f;
+			m_angles[icon] = -1.0f;
 		}
 		else {
-			p_wheel->m_angles[icon] =
+			m_angles[icon] =
 				((g_secondaryCategoryWheelPi + g_secondaryCategoryWheelPi) / count) * ((LegoS32) icon - skipped);
 		}
 	}
-	ClearSecondaryManagerAuxiliaryResources(p_wheel, NULL, 0, 1, 0);
-	CreateSecondaryWheelSprites(p_wheel, NULL, 0);
+	ClearSecondaryManagerAuxiliaryResources(this, NULL, 0, 1, 0);
+	this->CreateSecondaryWheelSprites(0);
 	ControllerEventRecordTable* resources = (ControllerEventRecordTable*) g_gameController.m_unk0x90;
 	for (icon = 0; icon < 6; ++icon) {
-		if (p_wheel->m_angles[icon] != -1.0f) {
-			if (p_wheel->m_icons[icon] != NULL) {
-				memcpy(&p_wheel->m_icons[icon]->m_texture, &resources->m_records[textures[icon]], 0x14);
+		if (m_angles[icon] != -1.0f) {
+			if (m_icons[icon] != NULL) {
+				memcpy(&m_icons[icon]->m_texture, &resources->m_records[textures[icon]], 0x14);
 			}
-			if (p_wheel->m_shadows[icon] != NULL) {
-				memcpy(&p_wheel->m_shadows[icon]->m_texture, &resources->m_records[textures[icon]], 0x14);
+			if (m_shadows[icon] != NULL) {
+				memcpy(&m_shadows[icon]->m_texture, &resources->m_records[textures[icon]], 0x14);
 			}
-			if (p_wheel->m_icons[icon] != NULL) {
+			if (m_icons[icon] != NULL) {
 				LegoFloat position[2] = {0.5f, 0.5f};
 				LegoFloat size[2] = {0.2f, 0.2f};
-				p_wheel->m_icons[icon]->SetPosition(position);
-				p_wheel->m_icons[icon]->SetSize(size);
+				m_icons[icon]->SetPosition(position);
+				m_icons[icon]->SetSize(size);
 			}
 		}
 	}
@@ -2472,7 +2449,7 @@ void __fastcall MergeSecondaryModeInput(void* p_object, void*, SecondaryManagerM
 	if (combined.m_stateChangeMask != 0) {
 		for (LegoU32 control = 0; control < 4; ++control) {
 			if ((combined.m_stateChangeMask & (1u << control)) != 0) {
-				AddSecondaryModeInput((SecondaryInputSequenceState*) p_object, NULL, control, 1);
+				((SecondaryInputSequenceState*) p_object)->AddSecondaryModeInput(control, 1);
 				return;
 			}
 		}
@@ -2480,7 +2457,7 @@ void __fastcall MergeSecondaryModeInput(void* p_object, void*, SecondaryManagerM
 	else if (combined.m_resourceChangeMask != 0) {
 		for (LegoU32 control = 0; control < 16; ++control) {
 			if ((combined.m_resourceChangeMask & (1u << control)) != 0) {
-				AddSecondaryModeInput((SecondaryInputSequenceState*) p_object, NULL, control, 0);
+				((SecondaryInputSequenceState*) p_object)->AddSecondaryModeInput(control, 0);
 				return;
 			}
 		}
@@ -2488,55 +2465,50 @@ void __fastcall MergeSecondaryModeInput(void* p_object, void*, SecondaryManagerM
 }
 
 // STUB: LEGORACERS2 0x00417700
-static void __fastcall AddSecondaryModeInput(
-	SecondaryInputSequenceState* p_state,
-	void*,
-	LegoU32 p_control,
-	LegoU32 p_axis
-)
+void SecondaryInputSequenceState::AddSecondaryModeInput(LegoU32 p_control, LegoU32 p_axis)
 {
-	LegoS32 first = p_state->m_first;
+	LegoS32 first = m_first;
 	if (first == -1) {
-		p_state->m_first = p_state->m_last = 0;
+		m_first = m_last = 0;
 	}
 	else {
-		++p_state->m_last;
-		if (p_state->m_last >= 20) {
-			p_state->m_last = 0;
+		++m_last;
+		if (m_last >= 20) {
+			m_last = 0;
 		}
-		if (p_state->m_last == first) {
-			p_state->m_first = first + 1;
+		if (m_last == first) {
+			m_first = first + 1;
 		}
-		if (p_state->m_first >= 20) {
-			p_state->m_first = 0;
+		if (m_first >= 20) {
+			m_first = 0;
 		}
 	}
-	SecondaryInputHistoryEntry* entry = &p_state->m_history[p_state->m_last];
+	SecondaryInputHistoryEntry* entry = &m_history[m_last];
 	entry->m_control = p_control;
 	entry->m_axis = p_axis;
 	entry->m_time = ReadSignedClockSeconds();
-	CheckSecondaryInputSequences(p_state, NULL);
+	this->CheckSecondaryInputSequences();
 }
 
 // STUB: LEGORACERS2 0x00417790
-static void __fastcall CheckSecondaryInputSequences(SecondaryInputSequenceState* p_state, void*)
+void SecondaryInputSequenceState::CheckSecondaryInputSequences()
 {
-	if (p_state->m_last == -1) {
+	if (m_last == -1) {
 		return;
 	}
 	LegoFloat now = ReadSignedClockSeconds();
 	for (LegoU32 sequence = 0; sequence < 16; ++sequence) {
-		const LegoS32* begin = p_state->m_sequences[sequence][0];
+		const LegoS32* begin = m_sequences[sequence][0];
 		if (begin == NULL) {
 			continue;
 		}
-		const LegoS32* current = p_state->m_sequences[sequence][1] - 3;
-		LegoS32 index = p_state->m_last;
+		const LegoS32* current = m_sequences[sequence][1] - 3;
+		LegoS32 index = m_last;
 		LegoS32 repeats = current[1];
 		LegoBool32 repeating = FALSE;
 		LegoFloat previousTime = now;
 		for (;;) {
-			SecondaryInputHistoryEntry* event = &p_state->m_history[index];
+			SecondaryInputHistoryEntry* event = &m_history[index];
 			if (event->m_control != (LegoU32) current[0] || event->m_axis != (LegoU32) current[2] ||
 				now - event->m_time > 10.0f) {
 				break;
@@ -2550,7 +2522,7 @@ static void __fastcall CheckSecondaryInputSequences(SecondaryInputSequenceState*
 			if (repeats <= 0) {
 				current -= 3;
 				if (current < begin) {
-					ApplySecondaryInputSequence(p_state, NULL, sequence);
+					ApplySecondaryInputSequence(sequence);
 					return;
 				}
 				repeats = current[1];
@@ -2559,7 +2531,7 @@ static void __fastcall CheckSecondaryInputSequences(SecondaryInputSequenceState*
 			else {
 				repeating = TRUE;
 			}
-			if (index == p_state->m_first) {
+			if (index == m_first) {
 				break;
 			}
 			if (--index < 0) {
@@ -2570,7 +2542,7 @@ static void __fastcall CheckSecondaryInputSequences(SecondaryInputSequenceState*
 }
 
 // STUB: LEGORACERS2 0x004178a0
-static void __fastcall ApplySecondaryInputSequence(SecondaryInputSequenceState* p_state, void*, LegoU32 p_sequence)
+void SecondaryInputSequenceState::ApplySecondaryInputSequence(LegoU32 p_sequence)
 {
 	if (g_gameControllerSession->m_unk0x04 == 0 ||
 		!ApplySecondarySessionCheat(g_gameController.m_unk0x8c, NULL, p_sequence)) {
@@ -2578,15 +2550,15 @@ static void __fastcall ApplySecondaryInputSequence(SecondaryInputSequenceState* 
 		switch (p_sequence) {
 		case 0:
 		case 1:
-			UnlockAllSecondaryWorlds(selection, NULL);
+			selection->UnlockAllSecondaryWorlds();
 			if (p_sequence == 0) {
 				UnlockAllSecondaryBonusFlags((LegoU32*) ((LegoU8*) g_gameControllerSettings + 0x240), NULL);
 			}
-			p_state->m_flags |= 1u << (p_sequence & 31);
+			m_flags |= 1u << (p_sequence & 31);
 			break;
 		case 2:
-			UnlockAllSecondaryRewards(selection, NULL);
-			p_state->m_flags |= 4;
+			selection->UnlockAllSecondaryRewards();
+			m_flags |= 4;
 			break;
 		case 5:
 		case 6:
@@ -2598,7 +2570,7 @@ static void __fastcall ApplySecondaryInputSequence(SecondaryInputSequenceState* 
 			}
 			selection->UnlockWorld(world);
 			selection->UnlockDefaults(1, 0);
-			p_state->m_flags |= 1u << (p_sequence & 31);
+			m_flags |= 1u << (p_sequence & 31);
 			break;
 		}
 		case 9:
@@ -2609,7 +2581,7 @@ static void __fastcall ApplySecondaryInputSequence(SecondaryInputSequenceState* 
 			if (p_sequence == 11 && !FUN_004b4a60("fol")) {
 				return;
 			}
-			p_state->m_flags ^= 1u << (p_sequence & 31);
+			m_flags ^= 1u << (p_sequence & 31);
 			break;
 		default:
 			return;
@@ -2688,7 +2660,7 @@ void MenuManager::CompleteSecondaryMenuAction(LegoU32 p_success)
 		case 1:
 		case 3:
 		case 4:
-			if (GetSecondaryNestedMenuAction(this, NULL) == 0x2e && p_success != 0) {
+			if (this->GetSecondaryNestedMenuAction() == 0x2e && p_success != 0) {
 				advance = TRUE;
 			}
 			else if (GetSecondaryPendingMenuAction() == 0x2b && p_success != 0) {
@@ -2733,13 +2705,13 @@ void MenuManager::SetMenuManagerSelectedInput(LegoU32 p_input)
 }
 
 // FUNCTION: LEGORACERS2 0x00423200
-static LegoS32 __fastcall GetSecondaryNestedMenuAction(MenuManager* p_menu, void*)
+LegoS32 MenuManager::GetSecondaryNestedMenuAction()
 {
-	LegoS32 depth = p_menu->m_unk0x198;
+	LegoS32 depth = m_unk0x198;
 	if (depth < 3) {
 		return -1;
 	}
-	LegoU8* stack = (LegoU8*) p_menu + depth * 0x14;
+	LegoU8* stack = (LegoU8*) this + depth * 0x14;
 	if (*(LegoU32*) (stack + 0x34) != *(LegoU32*) (stack + 0x20)) {
 		return -1;
 	}
@@ -3304,7 +3276,7 @@ void SecondaryManager::UpdateMenuMode(LegoU32 p_mode, LegoU32 p_frameParameter)
 	}
 	MenuManager* menu = (MenuManager*) g_gameController.m_menuManager;
 	LegoBool32 finish = FALSE;
-	LegoU32 result = UpdateSecondaryMenuManager(menu, NULL, p_frameParameter, 0, p_mode, input);
+	LegoU32 result = menu->UpdateSecondaryMenuManager(p_frameParameter, 0, p_mode, input);
 	switch (result) {
 	case 1:
 		ReturnToController(0);
@@ -3849,7 +3821,7 @@ static void __fastcall InitializeSecondaryDirectionalLight(GameObject* p_object,
 GameObject* __fastcall DestroySecondaryDirectionalLight(GameObject* p_object, void*, LegoU32 p_flags)
 {
 	GameDirectionalLight* light = (GameDirectionalLight*) p_object;
-	ReleaseSecondaryLightProperties(light == NULL ? NULL : &light->m_properties, NULL);
+	(light == NULL ? NULL : &light->m_properties)->ReleaseSecondaryLightProperties();
 	light->GameObject::~GameObject();
 	if ((p_flags & 1) != 0) {
 		FreeHeapMemory(light);
@@ -4160,13 +4132,13 @@ static void __stdcall FormatSecondaryPortraitTexturePath(LegoChar* p_destination
 }
 
 // STUB: LEGORACERS2 0x00435a30
-static void __fastcall LoadSecondaryPortraitTexture(ControllerEventRecordTable* p_records, void*, LegoS32 p_index)
+void ControllerEventRecordTable::LoadSecondaryPortraitTexture(LegoS32 p_index)
 {
 	CharBuffer128 path;
 	FormatSecondaryPortraitTexturePath(path.m_data, p_index);
 	LegoU8 x = (p_index & 1) * 128;
 	LegoU8 y = ((p_index & 3) >> 1) * 128;
-	ControllerEventRecord& record = p_records->m_records[p_index];
+	ControllerEventRecord& record = m_records[p_index];
 	record.m_index = g_displayRenderer->CreateTextureResource(path.m_data, 0, -1, 1, 1);
 	record.m_u = (x + 0.49f) * 0.00390625f;
 	record.m_v = 1.0f - (y + 0.49f) * 0.00390625f;
@@ -4182,7 +4154,7 @@ void __fastcall LoadSecondaryControllerPreview(void* p_object, void*, LegoU32 p_
 		if ((records->m_flags & 8) == 0) {
 			records->m_flags |= 8;
 			for (LegoS32 index = 100; index < 164; ++index) {
-				LoadSecondaryPortraitTexture(records, NULL, index);
+				records->LoadSecondaryPortraitTexture(index);
 			}
 		}
 	}
@@ -4194,7 +4166,7 @@ void __fastcall LoadSecondaryControllerPreview(void* p_object, void*, LegoU32 p_
 		else {
 			records->m_secondIndex = index;
 		}
-		LoadSecondaryPortraitTexture(records, NULL, index);
+		records->LoadSecondaryPortraitTexture(index);
 	}
 }
 
@@ -4589,7 +4561,7 @@ ModelResource* ModelResource::CopySecondaryModelResource(const ModelResource* p_
 			shadow->m_referenceCount = 0;
 		}
 		m_unk0x28 = shadow;
-		CopySecondaryModelShadow(shadow, NULL, (const ModelShadowData*) p_source->m_unk0x28);
+		shadow->CopySecondaryModelShadow((const ModelShadowData*) p_source->m_unk0x28);
 	}
 	if (m_collisionData != NULL && m_collisionDataSize != 0) {
 		m_collisionData =
@@ -4604,16 +4576,14 @@ ModelResource* ModelResource::CopySecondaryModelResource(const ModelResource* p_
 }
 
 // STUB: LEGORACERS2 0x004a9300
-static ModelPrimitiveTextureRecord* __fastcall CopySecondaryTranslatedPrimitive(
-	ModelPrimitiveTextureRecord* p_destination,
-	void*,
+ModelPrimitiveTextureRecord* ModelPrimitiveTextureRecord::CopySecondaryTranslatedPrimitive(
 	const ModelPrimitiveTextureRecord* p_source,
 	const Vector3* p_translation
 )
 {
-	memcpy(p_destination, p_source, sizeof(*p_destination));
-	if (p_destination->m_vertexBuffer != NULL) {
-		RendererVertexBuffer* source = p_destination->m_vertexBuffer;
+	memcpy(this, p_source, sizeof(*this));
+	if (m_vertexBuffer != NULL) {
+		RendererVertexBuffer* source = m_vertexBuffer;
 		const RendererVertexBufferDispatch* dispatch = (const RendererVertexBufferDispatch*) source->m_vtable;
 		LegoBool32 translated = fabs(-p_translation->m_x) > 0.0001f || fabs(-p_translation->m_y) > 0.0001f ||
 								fabs(-p_translation->m_z) > 0.0001f;
@@ -4626,7 +4596,7 @@ static ModelPrimitiveTextureRecord* __fastcall CopySecondaryTranslatedPrimitive(
 		const RendererMainDispatch* renderer = (const RendererMainDispatch*) g_displayRenderer->m_vtable;
 		RendererVertexBuffer* vertices =
 			renderer->m_createVertexBuffer(g_displayRenderer, NULL, attributes, count, textureCount, mode);
-		p_destination->m_vertexBuffer = vertices;
+		m_vertexBuffer = vertices;
 		dispatch = (const RendererVertexBufferDispatch*) vertices->m_vtable;
 		dispatch->m_copyVerticesFrom(vertices, NULL, p_source->m_vertexBuffer, 0);
 		if (translated) {
@@ -4657,12 +4627,12 @@ static ModelPrimitiveTextureRecord* __fastcall CopySecondaryTranslatedPrimitive(
 			dispatch->m_setMode(vertices, NULL, vertices->m_unk0x04);
 		}
 	}
-	if (p_destination->m_indexBuffer != NULL) {
+	if (m_indexBuffer != NULL) {
 		const RendererMainDispatch* renderer = (const RendererMainDispatch*) g_displayRenderer->m_vtable;
 		RendererIndexBuffer* source = p_source->m_indexBuffer;
 		RendererIndexBuffer* indices =
 			renderer->m_createIndexBuffer(g_displayRenderer, NULL, source->m_unk0x0c, source->m_count);
-		p_destination->m_indexBuffer = indices;
+		m_indexBuffer = indices;
 		const RendererIndexBufferDispatch* dispatch = (const RendererIndexBufferDispatch*) indices->m_vtable;
 		LegoS32 count = (source->m_writtenEnd - source->m_data) >> 1;
 		if (dispatch->m_lock(indices, NULL, 0, count, 1) == TRUE) {
@@ -4673,12 +4643,12 @@ static ModelPrimitiveTextureRecord* __fastcall CopySecondaryTranslatedPrimitive(
 			dispatch->m_unlock(indices, NULL, 1, 1);
 		}
 	}
-	if (p_destination->m_heapData != NULL) {
-		p_destination->m_heapData = NULL;
+	if (m_heapData != NULL) {
+		m_heapData = NULL;
 	}
 	const RendererMainDispatch* renderer = (const RendererMainDispatch*) g_displayRenderer->m_vtable;
-	renderer->m_prepareDrawPlan(g_displayRenderer, NULL, (RendererStagePlanRequest*) p_destination);
-	return p_destination;
+	renderer->m_prepareDrawPlan(g_displayRenderer, NULL, (RendererStagePlanRequest*) this);
+	return this;
 }
 
 // FUNCTION: LEGORACERS2 0x004a9580
@@ -4689,7 +4659,7 @@ static void __fastcall CopySecondaryModelPrimitive(
 )
 {
 	Vector3 translation = {0.0f, 0.0f, 0.0f};
-	CopySecondaryTranslatedPrimitive(p_destination, NULL, p_source, &translation);
+	p_destination->CopySecondaryTranslatedPrimitive(p_source, &translation);
 }
 
 // FUNCTION: LEGORACERS2 0x004b3530
@@ -4705,26 +4675,26 @@ void GlobalPauseController::RequestSecondaryPauseLeave(LegoU32 p_resumeInput)
 	m_resumeInput = p_resumeInput;
 }
 
-// STUB: LEGORACERS2 0x004bece0
+// FUNCTION: LEGORACERS2 0x004bece0
 void GameLightProperties::AllocateSecondaryLightProperties()
 {
-	m_lightIndex = AllocateSecondaryRendererLight(GetStaticDisplayRenderer(), NULL);
+	m_lightIndex = (GetStaticDisplayRenderer())->AllocateSecondaryRendererLight();
 }
 
-// STUB: LEGORACERS2 0x004bed00
-static void __fastcall ReleaseSecondaryLightProperties(GameLightProperties* p_properties, void*)
+// FUNCTION: LEGORACERS2 0x004bed00
+void GameLightProperties::ReleaseSecondaryLightProperties()
 {
-	if (p_properties->m_lightIndex != -1 && GetStaticDisplayRenderer()->m_device != NULL) {
-		ReleaseSecondaryRendererLight(GetStaticDisplayRenderer(), NULL, p_properties->m_lightIndex);
-		p_properties->m_lightIndex = -1;
+	if (m_lightIndex != -1 && GetStaticDisplayRenderer()->m_device != NULL) {
+		(GetStaticDisplayRenderer())->ReleaseSecondaryRendererLight(m_lightIndex);
+		m_lightIndex = -1;
 	}
 }
 
 // STUB: LEGORACERS2 0x004bf0a0
-static LegoS32 __fastcall AllocateSecondaryRendererLight(DisplayRenderer* p_renderer, void*)
+LegoS32 DisplayRenderer::AllocateSecondaryRendererLight()
 {
 	LegoS32 index = 0;
-	RendererLightRecord* light = &p_renderer->m_lights[0];
+	RendererLightRecord* light = &m_lights[0];
 	while ((light->m_flags & 1) != 0) {
 		++index;
 		++light;
@@ -4732,7 +4702,7 @@ static LegoS32 __fastcall AllocateSecondaryRendererLight(DisplayRenderer* p_rend
 			return 0;
 		}
 	}
-	p_renderer->m_lightCount = index + 1;
+	m_lightCount = index + 1;
 	light->m_flags = 1;
 	GetStaticDisplayRenderer()->m_device->LightEnable(light->m_deviceIndex, TRUE);
 	light->m_flags |= 8;
@@ -4741,23 +4711,23 @@ static LegoS32 __fastcall AllocateSecondaryRendererLight(DisplayRenderer* p_rend
 }
 
 // STUB: LEGORACERS2 0x004bf0f0
-static void __fastcall ReleaseSecondaryRendererLight(DisplayRenderer* p_renderer, void*, LegoS32 p_index)
+void DisplayRenderer::ReleaseSecondaryRendererLight(LegoS32 p_index)
 {
-	RendererLightRecord* light = &p_renderer->m_lights[p_index];
+	RendererLightRecord* light = &m_lights[p_index];
 	if ((light->m_flags & 8) != 0) {
 		GetStaticDisplayRenderer()->m_device->LightEnable(light->m_deviceIndex, FALSE);
 		light->m_flags &= ~8;
 	}
 	light->m_flags = 0;
-	if (p_index == p_renderer->m_lightCount - 1) {
-		--p_renderer->m_lightCount;
+	if (p_index == m_lightCount - 1) {
+		--m_lightCount;
 	}
 }
 // FUNCTION: LEGORACERS2 0x004c0ec0
-static void __fastcall AddSecondaryRendererTextureReference(DisplayRenderer* p_renderer, void*, LegoS32 p_index)
+void DisplayRenderer::AddSecondaryRendererTextureReference(LegoS32 p_index)
 {
 	if (p_index != -1) {
-		RendererResourceRef* reference = p_renderer->FindTextureReferenceById(p_index, 1);
+		RendererResourceRef* reference = FindTextureReferenceById(p_index, 1);
 		if (reference != NULL) {
 			++reference->m_referenceCount;
 		}
@@ -4853,32 +4823,28 @@ static void InitializeSecondaryLightTemplate()
 }
 
 // STUB: LEGORACERS2 0x004c6d60
-static ModelShadowData* __fastcall CopySecondaryModelShadow(
-	ModelShadowData* p_destination,
-	void*,
-	const ModelShadowData* p_source
-)
+ModelShadowData* ModelShadowData::CopySecondaryModelShadow(const ModelShadowData* p_source)
 {
-	p_destination->m_edgeRecordCount = p_source->m_edgeRecordCount;
-	p_destination->m_faceRecordCount = p_source->m_faceRecordCount;
-	p_destination->m_enabled = p_source->m_enabled;
-	p_destination->m_textureId = p_source->m_textureId;
-	p_destination->m_textureReferenceMask = 0;
-	p_destination->m_geometryReferenceMask = 0;
-	p_destination->m_referenceCount = 0;
+	m_edgeRecordCount = p_source->m_edgeRecordCount;
+	m_faceRecordCount = p_source->m_faceRecordCount;
+	m_enabled = p_source->m_enabled;
+	m_textureId = p_source->m_textureId;
+	m_textureReferenceMask = 0;
+	m_geometryReferenceMask = 0;
+	m_referenceCount = 0;
 	if (p_source->m_textureId != -1) {
-		AddSecondaryRendererTextureReference(g_displayRenderer, NULL, p_destination->m_textureId);
-		p_destination->m_textureReferenceMask |= 1 << (p_destination->m_referenceCount & 31);
+		g_displayRenderer->AddSecondaryRendererTextureReference(m_textureId);
+		m_textureReferenceMask |= 1 << (m_referenceCount & 31);
 	}
 	if (p_source->m_faceRecords != NULL) {
-		p_destination->m_faceRecords =
-			(Vector3*) GetMemoryHeap()->Allocate(p_destination->m_faceRecordCount * 12, "Shadow face info");
-		p_destination->m_edgeRecords =
-			(ModelShadowEdge*) GetMemoryHeap()->Allocate(p_destination->m_edgeRecordCount * 36, "Shadow edge info");
-		memcpy(p_destination->m_edgeRecords, p_source->m_edgeRecords, p_destination->m_edgeRecordCount * 36);
-		memcpy(p_destination->m_faceRecords, p_source->m_faceRecords, p_destination->m_faceRecordCount * 12);
-		p_destination->m_geometryReferenceMask |= 1 << (p_destination->m_referenceCount & 31);
+		m_faceRecords =
+			(Vector3*) GetMemoryHeap()->Allocate(m_faceRecordCount * 12, "Shadow face info");
+		m_edgeRecords =
+			(ModelShadowEdge*) GetMemoryHeap()->Allocate(m_edgeRecordCount * 36, "Shadow edge info");
+		memcpy(m_edgeRecords, p_source->m_edgeRecords, m_edgeRecordCount * 36);
+		memcpy(m_faceRecords, p_source->m_faceRecords, m_faceRecordCount * 12);
+		m_geometryReferenceMask |= 1 << (m_referenceCount & 31);
 	}
-	++p_destination->m_referenceCount;
-	return p_destination;
+	++m_referenceCount;
+	return this;
 }

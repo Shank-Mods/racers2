@@ -27,13 +27,13 @@ void InsertModelDraw(
 } // namespace
 
 // STUB: LEGORACERS2 0x004a7250
-void __fastcall DrawModelResource(ModelResource* p_model, void*, GameObjectModelBinding* p_binding)
+void ModelResource::DrawModelResource(GameObjectModelBinding* p_binding)
 {
 	LegoBool32 selected = IsLookupPointWithinRadius(
 		(LegoU8*) g_unk0x00679ef0 + 0x270,
 		NULL,
 		p_binding->m_position,
-		*(LegoFloat*) &p_model->m_unk0x08
+		*(LegoFloat*) &m_unk0x08
 	);
 	p_binding->m_flags = (p_binding->m_flags & ~8u) | ((selected & 1) << 3);
 	LegoS32 sortKey;
@@ -49,16 +49,16 @@ void __fastcall DrawModelResource(ModelResource* p_model, void*, GameObjectModel
 	}
 	p_binding->m_owner->m_vtable->m_action0x2c(p_binding->m_owner, NULL);
 	LegoS32 groupIndex = p_binding->m_unk0xBC < g_modelLodDepthThreshold ? 1 : 0;
-	if (g_unk0x0058a170.m_mode == 1 && *(LegoFloat*) &p_model->m_unk0x08 > 25.0f) {
+	if (g_unk0x0058a170.m_mode == 1 && *(LegoFloat*) &m_unk0x08 > 25.0f) {
 		groupIndex = 0;
 	}
-	if (groupIndex >= p_model->m_groupCount) {
-		groupIndex = p_model->m_groupCount - 1;
+	if (groupIndex >= m_groupCount) {
+		groupIndex = m_groupCount - 1;
 	}
-	ModelTextureGroup* group = &p_model->m_groups[groupIndex];
+	ModelTextureGroup* group = &m_groups[groupIndex];
 	if (p_binding->m_unk0xC0 != 0) {
-		if (p_model->m_specialGroup != NULL) {
-			group = p_model->m_specialGroup;
+		if (m_specialGroup != NULL) {
+			group = m_specialGroup;
 		}
 		Vector3* vectors = group->m_primitiveVectors;
 		ModelPrimitiveTextureRecord* primitive = group->m_primitives;
@@ -102,12 +102,12 @@ void __fastcall DrawModelResource(ModelResource* p_model, void*, GameObjectModel
 }
 
 // STUB: LEGORACERS2 0x004a9680
-void __fastcall UpdateModelResourceVisibility(ModelResource* p_model, void*, GameObjectModelBinding* p_binding)
+void ModelResource::UpdateModelResourceVisibility(GameObjectModelBinding* p_binding)
 {
-	if (p_model->m_unk0x28 != NULL) {
+	if (m_unk0x28 != NULL) {
 		LegoU8* camera = (LegoU8*) g_unk0x00679ef0;
 		LegoU8* end = *(LegoU8**) (camera + 0x300);
-		LegoFloat limit = -(*(LegoFloat*) &p_model->m_unk0x08 + 50.0f);
+		LegoFloat limit = -(*(LegoFloat*) &m_unk0x08 + 50.0f);
 		for (LegoU8* normal = camera + 0x270; normal < end; normal += 0x0c) {
 			const LegoFloat* direction = (const LegoFloat*) normal;
 			const LegoFloat* point = (const LegoFloat*) (normal + 0x48);

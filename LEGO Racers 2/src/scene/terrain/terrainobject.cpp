@@ -407,9 +407,7 @@ void __fastcall InitializeTerrain(GameObject* p_object, void*)
 			binding->m_vtable = &g_terrainModelBindingDispatch;
 		}
 		p_terrain->m_unk0x48 = binding;
-		p_terrain->m_material = LoadRendererMaterial(
-			g_displayRenderer,
-			NULL,
+		p_terrain->m_material = g_displayRenderer->LoadRendererMaterial(
 			(const RendererMaterialProperties*) p_terrain->m_materialRecord,
 			1
 		);
@@ -1139,7 +1137,7 @@ void TerrainObject::CreateMip4Accels(WinFile* p_file)
 	properties.m_color1Scale = 0.0f;
 	properties.m_powerScale = 0.0f;
 	properties.m_modeFactor = 0.0f;
-	m_mippedMaterial = LoadRendererMaterial(g_displayRenderer, NULL, &properties, 0);
+	m_mippedMaterial = g_displayRenderer->LoadRendererMaterial(&properties, 0);
 
 	// Retail builds this path but never loads the texture.
 	LegoChar mippedName[0x80];

@@ -78,6 +78,13 @@ enum SelectionGridScroll {
 };
 
 struct SelectionGrid {
+	void SetUpSelectionGridCamera();
+	void RegisterSelectionGridEntry(LegoU32 p_category, SelectionGridEntry* p_entry, LegoU32 p_worldMask);
+	SelectionGridEntry* FindSelectionGridEntry(LegoS32 p_category, LegoU32 p_type, LegoU32 p_list);
+	void AnimateSelectionGridPrevious();
+	void AnimateSelectionGridParent();
+	void AnimateSelectionGridNext();
+	void AnimateSelectionGridChild();
 	void StartSelectionGridLabelFade();
 	void SetSelectionGridList(LegoS32 p_category, LegoU32 p_list);
 	LegoU32 CheckSelectionGridPointer(MenuNavigationState* p_navigation);

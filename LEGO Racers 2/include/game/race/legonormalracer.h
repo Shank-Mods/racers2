@@ -18,7 +18,9 @@ struct GameSpotLight;
 // hit that throws the car up; m_powerRequest is set to 1 while input bit
 // 0x1000 is held; m_weaponDelay is set by weapon kind after firing
 // (0x00448330); slot +0x68 sets m_unk0x1a4 to 3 when zero.
+struct GameObjectTemplate;
 struct LegoNormalRacer : LegoRacer {
+	LegoNormalRacer* ConstructLegoNormalRacer(GameObjectTemplate* p_template);
 	CharacterVisual* m_miniFig; // 0x1f4
 	GameObject* m_car;          // 0x1f8, the LegoCar
 	LegoFloat m_leanTime;       // 0x1fc, seconds of lean left
@@ -65,7 +67,6 @@ extern const LegoNormalRacerDispatch g_legoNormalRacerDispatch;
 // 0x004472c0: runs the LegoRacer constructor (0x004484b0), then installs the
 // table above. The racer builder allocates 0x208 bytes for racer types 1, 3,
 // 5 and 6.
-LegoNormalRacer* __fastcall ConstructLegoNormalRacer(LegoNormalRacer* p_this, void*, GameObjectTemplate* p_template);
 
 void __fastcall EjectNormalRacerFromCar(LegoNormalRacer*, void*);            // 447930
 void __fastcall AddNormalRacerLeanTime(LegoNormalRacer*, void*, LegoFloat);  // 447c60

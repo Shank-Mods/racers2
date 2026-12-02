@@ -217,6 +217,7 @@ extern const AudioSourceRecordDispatch g_audioSourceRecordOperationalDispatch;
 struct AudioBackendStateDispatch;
 
 struct AudioBackendStateView {
+	LegoBool32 CanStopStereoAudioBuffer(IDirectSoundBuffer* p_buffer);
 	void DestroyStereoDirectSoundProvider();
 	void DestroyThreeDimensionalDirectSoundProvider();
 	const AudioBackendStateDispatch* m_vtable; // 0x00
@@ -267,6 +268,8 @@ extern const AudioBackendStateDispatch g_audioBackendBaseDispatch;
 
 class AudioService {
 public:
+	AudioChannelRecord* FindAvailableAudioChannel();
+	AudioChannelRecord* FindAudioChannelByName(const LegoChar* p_name);
 	LegoBool32 HasAudioListeners();
 	void StopDigitalMusic();
 	void GetDigitalMusicGain(LegoFloat* p_first, LegoFloat* p_second);

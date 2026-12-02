@@ -165,21 +165,21 @@ inline const LegoRacerDispatch* GetRacerDispatch(LegoRacer* p_racer)
 // racer (index 0 of its own controllers). PS2 GameManager::AddRacerControl
 // is not mapped; the name is a working one.
 // STUB: LEGORACERS2 0x00409fc0
-void __fastcall GiveControllerToRacer(GameController* p_controller, void*, GameObject* p_racer)
+void GameController::GiveControllerToRacer(GameObject* p_racer)
 {
 	LegoS32 index = ((LegoRacer*) p_racer)->m_controllerIndex;
 	if (index < 8) {
-		g_inputControllerManager->RebindController((LegoU32) p_controller, (LegoU32) p_racer, index, 0);
+		g_inputControllerManager->RebindController((LegoU32) this, (LegoU32) p_racer, index, 0);
 	}
 }
 
 // The reverse of GiveControllerToRacer, when the racer is removed.
 // STUB: LEGORACERS2 0x00409fe0
-void __fastcall TakeControllerFromRacer(GameController* p_controller, void*, GameObject* p_racer)
+void GameController::TakeControllerFromRacer(GameObject* p_racer)
 {
 	LegoS32 index = ((LegoRacer*) p_racer)->m_controllerIndex;
 	if (index < 8) {
-		g_inputControllerManager->RebindController((LegoU32) p_racer, (LegoU32) p_controller, 0, index);
+		g_inputControllerManager->RebindController((LegoU32) p_racer, (LegoU32) this, 0, index);
 	}
 }
 
@@ -331,14 +331,14 @@ LegoRacer* __cdecl CreateARacer(LegoS32 p_player)
 	case 6:
 		storage = AllocateHeapMemory(0x208);
 		racer = storage != NULL
-					? (LegoRacer*) ConstructLegoNormalRacer((LegoNormalRacer*) storage, NULL, &description->m_base)
+					? (LegoRacer*) ((LegoNormalRacer*) storage)->ConstructLegoNormalRacer(&description->m_base)
 					: NULL;
 		break;
 	case 2:
 		// The Mars boss (story boss race only).
 		storage = AllocateHeapMemory(sizeof(LegoMechRacer));
 		racer = storage != NULL
-					? (LegoRacer*) ConstructLegoMechRacer((LegoMechRacer*) storage, NULL, &description->m_base)
+					? (LegoRacer*) ((LegoMechRacer*) storage)->ConstructLegoMechRacer(&description->m_base)
 					: NULL;
 		break;
 	case 4:
@@ -409,10 +409,10 @@ void LegoRacer::Initialize()
 				m_aiSupervisor = FindGameObjectByName(foyerName.m_data, 1, NULL);
 			}
 		}
-		GiveControllerToRacer(&g_gameController, NULL, this);
+		g_gameController.GiveControllerToRacer(this);
 		InputController* controller = g_inputControllerManager->FindOrCreateController((LegoU32) this, 0, FALSE, TRUE);
 		if (controller != NULL) {
-			InputDeviceRecord* device = GetControllerInputDevice(controller, NULL);
+			InputDeviceRecord* device = controller->GetControllerInputDevice();
 			if (device != NULL) {
 				DecompThiscallVoid(&device->m_vtable->performAction, device, (LegoU32) 1);
 			}
@@ -572,7 +572,7 @@ void LegoRacer::Initialize()
 		m_forceFeedback = NULL;
 		return;
 	}
-	InputDeviceRecord* device = GetControllerInputDevice(controller, NULL);
+	InputDeviceRecord* device = controller->GetControllerInputDevice();
 	if (device == NULL) {
 		m_forceFeedback = NULL;
 		return;
@@ -588,7 +588,7 @@ void __fastcall RemoveLegoRacer(GameObject* p_object, void*)
 // Slot +0x1c: removes the AI object, the shield and the sounds, stops the
 // player's force feedback and gives the controller back. The AI object is
 // destroyed but its pointer is left in place, as in retail.
-// STUB: LEGORACERS2 0x00448f40
+// FUNCTION: LEGORACERS2 0x00448f40
 void LegoRacer::Remove()
 {
 	if (m_aiObject != NULL) {
@@ -599,13 +599,13 @@ void LegoRacer::Remove()
 	ReleaseSounds();
 	InputController* controller = g_inputControllerManager->FindOrCreateController((LegoU32) this, 0, FALSE, TRUE);
 	if (controller != NULL) {
-		InputDeviceRecord* device = GetControllerInputDevice(controller, NULL);
+		InputDeviceRecord* device = controller->GetControllerInputDevice();
 		if (device != NULL) {
 			DecompThiscallVoid(&device->m_vtable->VTable0x44, device);
 			DecompThiscallVoid(&device->m_vtable->performAction, device, (LegoU32) 0);
 		}
 	}
-	TakeControllerFromRacer(&g_gameController, NULL, this);
+	g_gameController.TakeControllerFromRacer(this);
 	if (m_aiObject != NULL) {
 		DecompThiscall(&m_aiObject->m_vtable->m_destroy, m_aiObject, (LegoU32) 1);
 	}

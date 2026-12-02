@@ -203,14 +203,10 @@ struct CharacterVisualHeadInstance : GameObject {
 DECOMP_SIZE_ASSERT(CharacterVisualHeadInstance, 0x18c);
 
 GameObject* __fastcall DestroyCharacterVisualHead(GameObject*, void*, LegoU32);
-static void __fastcall ReleaseCharacterVisualAudioSources(CharacterVisual*, void*);
 void __fastcall UnregisterCharacterVisualBindingAssociation(GameController*, void*, void*);
-static void __fastcall ReleaseCharacterVisualResources(CharacterVisual*, void*);
-static void __fastcall InitializeCharacterVisualResources(CharacterVisual*, void*);
 static void __fastcall ResetCharacterVisualPreviewFrame(CharacterVisual*, void*);
 static void __fastcall ResetCharacterVisualAnimationState(CharacterVisual*, void*);
 void __fastcall ConfigureCharacterShadowBounds(ModelShadowData*, void*, ModelBounds*, LegoFloat, LegoFloat);
-static void __fastcall UpdateCharacterVisualPreviewAnimation(CharacterVisual*, void*);
 void __fastcall SetCharacterVisualBindingAssociationValue(GameController*, void*, void*, LegoFloat);
 void __fastcall RegisterCharacterVisualBindingAssociation(GameController*, void*, void*, LegoFloat);
 static void InitializeCharacterVisualBindingAssociationStorage();
@@ -542,7 +538,7 @@ static void __fastcall InitializeCharacterVisual(GameObject* p_object, void*)
 		ModelResource* model = (ModelResource*) binding->m_model;
 		binding->ReleaseCharacterVisualModelBinding(1, (LegoU32) "game data\\common\\effects\\shadow\\mini_shadow.tga", 0);
 		ConfigureCharacterShadowBounds((ModelShadowData*) model->m_unk0x28, NULL, model->m_bounds, 1.75f, 3.5f);
-		InitializeCharacterVisualResources(visual, NULL);
+		visual->InitializeCharacterVisualResources();
 	}
 	*(LegoU32*) (bytes + 0x170) = 0;
 	ResetCharacterVisualPreviewFrame(visual, NULL);
@@ -587,14 +583,14 @@ static void __fastcall RemoveCharacterVisual(GameObject* p_object, void*)
 	if (visual->m_head != NULL) {
 		visual->m_head->m_vtable->m_remove(visual->m_head, NULL);
 	}
-	ReleaseCharacterVisualResources(visual, NULL);
+	visual->ReleaseCharacterVisualResources();
 	if (visual->m_body != NULL) {
 		GameObjectModelBinding* binding = (GameObjectModelBinding*) visual->m_body->m_unk0x48;
 		binding->ReleaseCharacterVisualModelBinding(0, 0, 1);
 		visual->m_body->m_vtable->m_remove(visual->m_body, NULL);
 	}
 	visual->m_object.GameObject::Remove();
-	ReleaseCharacterVisualAudioSources(visual, NULL);
+	visual->ReleaseCharacterVisualAudioSources();
 	LegoS32 mode = *(LegoS32*) ((LegoU8*) visual + 0x80);
 	if (mode <= 0 || mode > 2) {
 		g_displayRenderer->ReleaseTextureResourceReference(*(LegoU32*) ((LegoU8*) visual + 0xe0), 1);
@@ -673,7 +669,7 @@ static LegoU32 __fastcall UpdateCharacterVisual(GameObject* p_object, void*, Leg
 	}
 	((GameObjectModelBinding*) bodyData)->UpdateCharacterVisualBindingTransform((LegoS32*) ((LegoU8*) visual + 0x180));
 	*(LegoU32*) ((LegoU8*) bodyData + 0xb4) |= 0x20;
-	UpdateCharacterVisualPreviewAnimation(visual, NULL);
+	visual->UpdateCharacterVisualPreviewAnimation();
 	if (displayMode != 0) {
 		*(LegoU32*) ((LegoU8*) head + 0x184) = 1;
 		*(LegoU32*) ((LegoU8*) body + 0x184) = 1;
@@ -776,10 +772,10 @@ static LegoU32 __fastcall CharacterVisualApplyAnimation(GameObject* p_object, vo
 }
 
 // STUB: LEGORACERS2 0x00451210
-static void __fastcall ReleaseCharacterVisualAudioSources(CharacterVisual* p_visual, void*)
+void CharacterVisual::ReleaseCharacterVisualAudioSources()
 {
 	AudioService* audio = GetAudioService(1);
-	LegoU8* body = (LegoU8*) p_visual->m_body;
+	LegoU8* body = (LegoU8*) m_body;
 	audio->m_vtable->m_releaseSource(audio, NULL, (AudioSourceRecord*) *(LegoU32*) (body + 0x310));
 	audio->m_vtable->m_releaseSource(audio, NULL, (AudioSourceRecord*) *(LegoU32*) (body + 0x30c));
 }
@@ -810,7 +806,7 @@ static void __fastcall ResetCharacterVisualAnimationState(CharacterVisual* p_vis
 }
 
 // STUB: LEGORACERS2 0x004512a0
-static void __fastcall InitializeCharacterVisualResources(CharacterVisual* p_visual, void*)
+void CharacterVisual::InitializeCharacterVisualResources()
 {
 	RendererAuxiliaryResourceRecord material;
 	memset(&material, 0, sizeof(material));
@@ -820,28 +816,28 @@ static void __fastcall InitializeCharacterVisualResources(CharacterVisual* p_vis
 	material.m_modeFactor = 0.5f;
 	material.m_mode = 1;
 	strcpy(material.m_path, "SHIELD");
-	*(LegoS32*) ((LegoU8*) p_visual + 0x17c) = g_displayRenderer->AcquireAuxiliaryResource(&material, 1);
-	*(LegoS32*) ((LegoU8*) p_visual + 0x178) =
+	*(LegoS32*) ((LegoU8*) this + 0x17c) = g_displayRenderer->AcquireAuxiliaryResource(&material, 1);
+	*(LegoS32*) ((LegoU8*) this + 0x178) =
 		g_displayRenderer->CreateTextureResource("game data\\common\\textures\\shield\\shield.tga", 1, -1, 1, 1);
-	*(LegoU32*) ((LegoU8*) p_visual + 0x170) = 0;
-	*(LegoU32*) ((LegoU8*) p_visual + 0x174) = 0;
-	RegisterCharacterVisualBindingAssociation(&g_gameController, NULL, p_visual->m_head->m_unk0x48, 0.0f);
-	RegisterCharacterVisualBindingAssociation(&g_gameController, NULL, p_visual->m_body->m_unk0x48, 0.0f);
+	*(LegoU32*) ((LegoU8*) this + 0x170) = 0;
+	*(LegoU32*) ((LegoU8*) this + 0x174) = 0;
+	RegisterCharacterVisualBindingAssociation(&g_gameController, NULL, m_head->m_unk0x48, 0.0f);
+	RegisterCharacterVisualBindingAssociation(&g_gameController, NULL, m_body->m_unk0x48, 0.0f);
 }
 
 // STUB: LEGORACERS2 0x004513f0
-static void __fastcall ReleaseCharacterVisualResources(CharacterVisual* p_visual, void*)
+void CharacterVisual::ReleaseCharacterVisualResources()
 {
-	UnregisterCharacterVisualBindingAssociation(&g_gameController, NULL, p_visual->m_body->m_unk0x48);
-	UnregisterCharacterVisualBindingAssociation(&g_gameController, NULL, p_visual->m_head->m_unk0x48);
-	g_displayRenderer->ReleaseTextureResourceReference(*(LegoU32*) ((LegoU8*) p_visual + 0x178), 1);
-	g_displayRenderer->ReleaseAuxiliaryResource(*(LegoS32*) ((LegoU8*) p_visual + 0x17c));
+	UnregisterCharacterVisualBindingAssociation(&g_gameController, NULL, m_body->m_unk0x48);
+	UnregisterCharacterVisualBindingAssociation(&g_gameController, NULL, m_head->m_unk0x48);
+	g_displayRenderer->ReleaseTextureResourceReference(*(LegoU32*) ((LegoU8*) this + 0x178), 1);
+	g_displayRenderer->ReleaseAuxiliaryResource(*(LegoS32*) ((LegoU8*) this + 0x17c));
 }
 
 // STUB: LEGORACERS2 0x00451440
-static void __fastcall UpdateCharacterVisualPreviewAnimation(CharacterVisual* p_visual, void*)
+void CharacterVisual::UpdateCharacterVisualPreviewAnimation()
 {
-	LegoU8* bytes = (LegoU8*) p_visual;
+	LegoU8* bytes = (LegoU8*) this;
 	LegoFloat timeLeft = *(LegoFloat*) (bytes + 0x170);
 	if (timeLeft > 0.0f) {
 		if (g_unk0x00572f94 != 1) {
@@ -857,8 +853,8 @@ static void __fastcall UpdateCharacterVisualPreviewAnimation(CharacterVisual* p_
 				LegoFloat fadeTime = endTime - 2.0f;
 				progress = (fadeTime - timeLeft) / fadeTime;
 			}
-			SetCharacterVisualBindingAssociationValue(&g_gameController, NULL, p_visual->m_head->m_unk0x48, progress);
-			SetCharacterVisualBindingAssociationValue(&g_gameController, NULL, p_visual->m_body->m_unk0x48, progress);
+			SetCharacterVisualBindingAssociationValue(&g_gameController, NULL, m_head->m_unk0x48, progress);
+			SetCharacterVisualBindingAssociationValue(&g_gameController, NULL, m_body->m_unk0x48, progress);
 			timeLeft = *(LegoFloat*) (bytes + 0x170) - g_simulationFrameRateScale * 0.0333333351f;
 			*(LegoFloat*) (bytes + 0x170) = timeLeft;
 			if (timeLeft >= 0.0f) {
@@ -866,8 +862,8 @@ static void __fastcall UpdateCharacterVisualPreviewAnimation(CharacterVisual* p_
 			}
 			*(LegoFloat*) (bytes + 0x170) = 0.0f;
 		}
-		ResetCharacterVisualPreviewFrame(p_visual, NULL);
-		ResetCharacterVisualAnimationState(p_visual, NULL);
+		ResetCharacterVisualPreviewFrame(this, NULL);
+		ResetCharacterVisualAnimationState(this, NULL);
 	}
 }
 
@@ -881,7 +877,7 @@ void CharacterVisual::BeginCharacterShieldEffect(LegoFloat p_duration)
 		words[1] = *(LegoU16*) (bytes + 0x178);
 		SetCharacterVisualPreviewFrame(this, NULL, words);
 		SetCharacterVisualAnimationState(this, NULL, *(LegoU32*) (bytes + 0x17c));
-		UpdateCharacterVisualPreviewAnimation(this, NULL);
+		this->UpdateCharacterVisualPreviewAnimation();
 		*(LegoFloat*) (bytes + 0x170) = p_duration;
 		*(LegoFloat*) (bytes + 0x174) = p_duration;
 	}

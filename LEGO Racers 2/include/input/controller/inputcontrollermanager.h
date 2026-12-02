@@ -109,6 +109,5 @@ DECOMP_STATIC_ASSERT(offsetof(InputControllerManager, m_pollMutex) == 0xd8);
 extern InputControllerManager g_inputControllerManagerStorage;
 extern InputControllerManager* g_inputControllerManager;
 extern const ControllerManagerDispatch g_controllerManagerDispatch;
-InputDeviceRecord* __fastcall GetControllerInputDevice(InputController* p_controller, void*);
 
 #endif // LR2_INPUTCONTROLLERMANAGER_H

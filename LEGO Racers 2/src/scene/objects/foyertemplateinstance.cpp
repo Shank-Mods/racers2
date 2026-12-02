@@ -80,7 +80,7 @@ void FoyerTemplateInstance::Initialize()
 			const FoyerSkeletonDefinition* definition =
 				(const FoyerSkeletonDefinition*) ((const LegoU8*) parsed + *(LegoU32*) ((LegoU8*) parsed + 0x14) +
 												  i * 0x20);
-			BindFoyerSkeletonRecord(m_skeletons + i, NULL, definition, this);
+			(m_skeletons + i)->BindFoyerSkeletonRecord(definition, this);
 		}
 		void* childStorage = AllocateHeapMemory(0x1ac);
 		m_animationChild =

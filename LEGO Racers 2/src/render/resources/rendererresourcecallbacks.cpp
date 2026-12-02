@@ -4,14 +4,10 @@
 
 #include <string.h>
 
-RendererAuxiliaryResourceRecord* __fastcall FindAuxiliaryResourceByPath(
-	DisplayRenderer* p_renderer,
-	void*,
-	const LegoChar* p_path
-)
+RendererAuxiliaryResourceRecord* DisplayRenderer::FindAuxiliaryResourceByPath(const LegoChar* p_path)
 {
 	for (LegoS32 index = 0; index < 125; ++index) {
-		RendererAuxiliaryResourceRecord* record = &p_renderer->m_auxiliaryResources[index];
+		RendererAuxiliaryResourceRecord* record = &m_auxiliaryResources[index];
 		if (record->m_inUse != 0 && strcmp(record->m_path, p_path) == 0) {
 			return record;
 		}
@@ -41,7 +37,7 @@ void __fastcall RegisterResourceCallback(
 	memcpy(entry->m_path, p_path, strlen(p_path) + 1);
 	p_renderer->m_resourceLookupCount++;
 
-	RendererAuxiliaryResourceRecord* record = FindAuxiliaryResourceByPath(p_renderer, NULL, p_path);
+	RendererAuxiliaryResourceRecord* record = p_renderer->FindAuxiliaryResourceByPath(p_path);
 	if (record != NULL) {
 		record->SetCallback(p_callback);
 	}
@@ -59,7 +55,7 @@ void DisplayRenderer::UnregisterResourceCallback(RendererAuxiliaryResourceCallba
 	}
 
 	RendererResourceLookupEntry* entry = &m_resourceLookup[index];
-	RendererAuxiliaryResourceRecord* record = FindAuxiliaryResourceByPath(this, NULL, entry->m_path);
+	RendererAuxiliaryResourceRecord* record = this->FindAuxiliaryResourceByPath(entry->m_path);
 	if (record != NULL) {
 		record->ClearAuxiliaryResourceCallback(p_callback);
 	}

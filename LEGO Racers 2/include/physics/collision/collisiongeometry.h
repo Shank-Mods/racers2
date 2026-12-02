@@ -3,7 +3,13 @@
 
 #include "physics/collision/collisionqueries.h"
 
+struct CollisionBoxRecord;
+struct CollisionSphereRecord;
+struct CollisionContact;
 struct CollisionGeometryView {
+	LegoBool32 TestGeometryBoxContact(const CollisionBoxRecord* p_box, CollisionContact* p_contact);
+	LegoBool32 TestCollisionGeometryAgainstSphere(const CollisionSphereRecord* p_sphere);
+	LegoBool32 TestCollisionGeometryAgainstBox(const CollisionBoxRecord* p_box);
 	LegoBool32 TestCollisionGeometryPair(const CollisionGeometryView* p_other);
 	LegoBool32 IntersectSegment(const Vector3*, const Vector3*, CollisionQueryResult*);
 	LegoU32 m_unk0x00;
@@ -19,7 +25,15 @@ DECOMP_STATIC_ASSERT(offsetof(CollisionGeometryView, m_boxRecords) == 0x0c);
 DECOMP_STATIC_ASSERT(offsetof(CollisionGeometryView, m_sphereCount) == 0x10);
 DECOMP_STATIC_ASSERT(offsetof(CollisionGeometryView, m_boxCount) == 0x14);
 
+struct CollisionContact;
+struct CollisionModelTransform;
 struct CollisionSphereRecord {
+	void TransformCollisionSphereRecord(const CollisionModelTransform* p_transform);
+	LegoBool32 IntersectRayWithCollisionSphere(
+		const Vector3* p_start,
+		const Vector3* p_delta,
+		CollisionContact* p_result
+	) const;
 	LegoBool32 AppendSphereSphereContact(const CollisionSphereRecord* p_second) const;
 	LegoFloat GetSphereRayDepth(const Vector3* p_point, const Vector3* p_direction) const;
 	Vector3 m_center;
@@ -29,6 +43,7 @@ struct CollisionSphereRecord {
 DECOMP_SIZE_ASSERT(CollisionSphereRecord, 0x14);
 
 struct CollisionBoxRecord {
+	void GetBoxSupportPoint(const Vector3* p_direction, Vector3* p_point) const;
 	LegoBool32 SelectMinimumBoxAxis(
 		const CollisionBoxRecord* p_second,
 		Vector3* p_centerDelta,
@@ -51,7 +66,23 @@ struct CollisionBoxRecord {
 };
 DECOMP_SIZE_ASSERT(CollisionBoxRecord, 0x3c);
 
+struct CollisionSphereContactSet;
+struct CollisionBoxTriangleAxis;
 struct CollisionTriangleRecord {
+	LegoBool32 TestBoxTriangleAxes(const CollisionBoxRecord* p_box, CollisionBoxTriangleAxis* p_axes) const;
+	LegoBool32 IntersectRayWithCollisionTriangle(
+		const Vector3* p_origin,
+		const Vector3* p_direction,
+		CollisionContact* p_contact
+	) const;
+	const Vector3* GetTriangleLowestVertex(const Vector3* p_direction) const;
+	LegoBool32 FindBoxTriangleOverlap(
+		const CollisionBoxRecord* p_box,
+		Vector3* p_normal,
+		LegoFloat* p_depth,
+		LegoS32* p_axisIndex
+	) const;
+	LegoBool32 AddTriangleBoxContact(const CollisionBoxRecord* p_box, CollisionSphereContactSet* p_contacts) const;
 	void RemapCollisionTriangleVertices(const LegoU8* p_newVertices, const LegoU8* p_oldVertices);
 	const Vector3* m_vertices[3];
 	Vector3 m_normal;
@@ -86,11 +117,29 @@ struct CollisionTriangleIndexList {
 DECOMP_SIZE_ASSERT(CollisionTriangleIndexList, 0x0c);
 
 struct CollisionTriangleRecordBase {
+	LegoBool32 CollectIndexedTriangleSphereContacts(
+		const CollisionSphereRecord* p_sphere,
+		const CollisionTriangleIndexList* p_indices,
+		CollisionSphereContactSet* p_contacts
+	) const;
+	LegoBool32 CollectIndexedTriangleBoxContacts(
+		const CollisionBoxRecord* p_box,
+		const CollisionTriangleIndexList* p_indices,
+		CollisionSphereContactSet* p_contacts
+	) const;
 	const CollisionTriangleRecord* m_records;
 };
 DECOMP_SIZE_ASSERT(CollisionTriangleRecordBase, 4);
 
 struct CollisionTriangleArrayView {
+	LegoBool32 CollectTriangleArraySphereContacts(
+		const CollisionSphereRecord* p_sphere,
+		CollisionSphereContactSet* p_contacts
+	) const;
+	LegoBool32 CollectTriangleArrayBoxContacts(
+		const CollisionBoxRecord* p_box,
+		CollisionSphereContactSet* p_contacts
+	) const;
 	const CollisionTriangleRecord* m_records;
 	LegoU32 m_unk0x04;
 	LegoU32 m_unk0x08;
@@ -151,25 +200,9 @@ extern const CollisionTriangleRecord* g_collisionTriangleArrayBase;
 
 struct CollisionCompoundTriangles;
 struct CollisionTriangleCandidates;
-LegoBool32 __fastcall CollectCompoundSphereContacts(
-	CollisionCompoundTriangles* p_tree,
-	void*,
-	const CollisionSphereRecord* p_sphere,
-	CollisionSphereContactSet* p_contacts
-); // 0x00509c40
-LegoBool32 __fastcall CollectIndexedTriangleSphereContacts(
-	const CollisionTriangleRecordBase* p_geometry,
-	void*,
-	const CollisionSphereRecord* p_sphere,
-	const CollisionTriangleIndexList* p_indices,
-	CollisionSphereContactSet* p_contacts
-); // 0x004fb180
-LegoBool32 __fastcall CollectTriangleArraySphereContacts(
-	const CollisionTriangleArrayView* p_mesh,
-	void*,
-	const CollisionSphereRecord* p_sphere,
-	CollisionSphereContactSet* p_contacts
-); // 0x004fb2c0
+ // 0x00509c40
+ // 0x004fb180
+ // 0x004fb2c0
 LegoBool32 __fastcall AddTriangleSphereContact(
 	const CollisionTriangleRecord* p_triangle,
 	void*,
@@ -177,31 +210,10 @@ LegoBool32 __fastcall AddTriangleSphereContact(
 	LegoFloat p_distance,
 	CollisionSphereContactSet* p_contacts
 ); // 0x0050b4a0
-LegoBool32 __fastcall CollectCompoundBoxContacts(
-	CollisionCompoundTriangles* p_tree,
-	void*,
-	const CollisionBoxRecord* p_box,
-	CollisionSphereContactSet* p_contacts
-); // 0x00509a90
-LegoBool32 __fastcall CollectIndexedTriangleBoxContacts(
-	const CollisionTriangleRecordBase* p_geometry,
-	void*,
-	const CollisionBoxRecord* p_box,
-	const CollisionTriangleIndexList* p_indices,
-	CollisionSphereContactSet* p_contacts
-); // 0x004fb240
-LegoBool32 __fastcall CollectTriangleArrayBoxContacts(
-	const CollisionTriangleArrayView* p_mesh,
-	void*,
-	const CollisionBoxRecord* p_box,
-	CollisionSphereContactSet* p_contacts
-); // 0x004fb380
-LegoBool32 __fastcall AddTriangleBoxContact(
-	const CollisionTriangleRecord* p_triangle,
-	void*,
-	const CollisionBoxRecord* p_box,
-	CollisionSphereContactSet* p_contacts
-); // 0x0050c410
+ // 0x00509a90
+ // 0x004fb240
+ // 0x004fb380
+ // 0x0050c410
  // 0x005054d0
  // 0x00506cf0
  // 0x00509920
@@ -215,12 +227,5 @@ LegoBool32 __fastcall TestIndexedCollisionTriangles(
 	const CollisionTriangleIndexList*
 );
 
-LegoBool32 __fastcall IntersectRayWithCollisionSphere(
-	const CollisionSphereRecord*,
-	void*,
-	const Vector3*,
-	const Vector3*,
-	CollisionContact*
-);
 
 #endif

@@ -71,14 +71,14 @@ void InputControllerManager::Shutdown()
 }
 
 // STUB: LEGORACERS2 0x004b7dd0
-InputDeviceRecord* __fastcall GetControllerInputDevice(InputController* p_controller, void*)
+InputDeviceRecord* InputController::GetControllerInputDevice()
 {
-	if (p_controller->m_bindingCount == 0) {
+	if (m_bindingCount == 0) {
 		return NULL;
 	}
-	ControllerBinding* binding = p_controller->GetBinding(0);
-	if (p_controller->m_unk0x168 != 0) {
-		return (InputDeviceRecord*) p_controller->m_unk0x168;
+	ControllerBinding* binding = GetBinding(0);
+	if (m_unk0x168 != 0) {
+		return (InputDeviceRecord*) m_unk0x168;
 	}
 	switch (binding->m_deviceType) {
 	case 1:

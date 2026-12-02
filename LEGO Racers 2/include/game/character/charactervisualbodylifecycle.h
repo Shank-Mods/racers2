@@ -17,7 +17,6 @@ struct CharacterContactMaterial {
 };
 DECOMP_SIZE_ASSERT(CharacterContactMaterial, 0x14);
 
-const CharacterContactMaterial* __fastcall GetCharacterContactMaterial(PhysicalLifecycleState* p_state, void*);
 LegoU32* __fastcall ReorderCharacterCollisionColor(LegoU32* p_output, void*, const LegoU32* p_input);
 
 #endif

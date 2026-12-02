@@ -276,7 +276,7 @@ void AIQuad::MakeModel()
 	material.m_powerScale = 0.2f;
 	material.m_modeFactor = 0.0f;
 	material.m_mode = 0;
-	g_aiQuadMaterial = (LegoS16) LoadRendererMaterial(g_displayRenderer, NULL, &material, 1);
+	g_aiQuadMaterial = (LegoS16) g_displayRenderer->LoadRendererMaterial(&material, 1);
 	// Fork change: retail calls CreateTextureResource directly; the fork's
 	// helper answers -1 (an untextured white quad) when AI.tga is missing, as
 	// in the retail install.

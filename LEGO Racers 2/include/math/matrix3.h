@@ -4,8 +4,10 @@
 #include "decomp.h"
 #include "types.h"
 
+class Vector3;
 class Matrix3 {
 public:
+	void SetMatrixFromTwoVectors(const Vector3* p_from, const Vector3* p_to);
 	LegoFloat m_values[3][3]; // 0x00: row-major 3x3 matrix.
 
 	void FUN_004a4d30(const LegoFloat p_quaternion[4]);

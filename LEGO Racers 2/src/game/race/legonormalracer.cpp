@@ -169,14 +169,14 @@ static void SetNormalRacerCarVelocity(LegoCar* p_car, const Vector3* p_velocity)
 }
 
 // STUB: LEGORACERS2 0x004472c0
-LegoNormalRacer* __fastcall ConstructLegoNormalRacer(LegoNormalRacer* p_this, void*, GameObjectTemplate* p_template)
+LegoNormalRacer* LegoNormalRacer::ConstructLegoNormalRacer(GameObjectTemplate* p_template)
 {
-	ConstructLegoRacer(p_this, NULL, p_template);
-	p_this->m_vtable = &g_legoNormalRacerDispatch.m_base;
-	p_this->m_leanTime = 0.0f;
-	p_this->m_lean = 0.0f;
-	p_this->m_light = NULL;
-	return p_this;
+	ConstructLegoRacer(this, NULL, p_template);
+	m_vtable = &g_legoNormalRacerDispatch.m_base;
+	m_leanTime = 0.0f;
+	m_lean = 0.0f;
+	m_light = NULL;
+	return this;
 }
 
 // Retail 0x004472f0 (slot +0x50).
@@ -412,7 +412,7 @@ void __fastcall SetLegoNormalRacerPosition(GameObject* p_object, void*, const Ve
 	LegoNormalRacer* racer = (LegoNormalRacer*) p_object;
 	PhysicalLifecycleState* transform = MobileTransform(racer->m_car);
 	DecompThiscallVoid(&MobileTransformDispatch(transform)->m_setPosition, transform, p_position);
-	SetCharacterVisualPosition(racer->m_miniFig, NULL, p_position);
+	racer->m_miniFig->SetCharacterVisualPosition(p_position);
 	if (p_snap != 0) {
 		racer->m_position = *GetMobilePosition(racer->m_car);
 		racer->m_position.m_x += racer->m_mobileOffset.m_x;

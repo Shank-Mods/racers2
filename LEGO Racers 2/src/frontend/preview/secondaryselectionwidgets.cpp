@@ -18,7 +18,6 @@
 #include <string.h>
 
 static SelectionGridEntry* __fastcall AllocateSelectionGridEntry(SelectionGrid*, void*);
-static void __fastcall RegisterSelectionGridEntry(SelectionGrid*, void*, LegoU32, SelectionGridEntry*, LegoU32);
 void __cdecl MeasureSelectionGridModel(ModelResource*, SelectionGridEntry*);
 
 static void __fastcall ReleaseSelectionGridCamera(SelectionGrid*, void*);
@@ -183,7 +182,7 @@ void __fastcall AddSecondarySelectionItem(
 	SelectionGrid* grid = (SelectionGrid*) p_object;
 	const LegoU32* values = p_definition->m_values;
 	SelectionGridEntry* entry = AllocateSelectionGridEntry(grid, NULL);
-	RegisterSelectionGridEntry(grid, NULL, values[0], entry, p_worldMask);
+	grid->RegisterSelectionGridEntry(values[0], entry, p_worldMask);
 	entry->m_texture =
 		values[3] == 0 ? -1 : g_displayRenderer->CreateTextureResource((const LegoChar*) values[3], 0, -1, 1, 1);
 	const LegoFloat* floats = (const LegoFloat*) values;
@@ -349,15 +348,9 @@ static SelectionGridEntry* __fastcall AllocateSelectionGridEntry(SelectionGrid* 
 }
 
 // STUB: LEGORACERS2 0x004621e0
-static void __fastcall RegisterSelectionGridEntry(
-	SelectionGrid* p_grid,
-	void*,
-	LegoU32 p_category,
-	SelectionGridEntry* p_entry,
-	LegoU32 p_worldMask
-)
+void SelectionGrid::RegisterSelectionGridEntry(LegoU32 p_category, SelectionGridEntry* p_entry, LegoU32 p_worldMask)
 {
-	SelectionGridCategory& category = p_grid->m_categories[p_category];
+	SelectionGridCategory& category = m_categories[p_category];
 	for (LegoS32 world = 0; world < 5; ++world) {
 		if ((p_worldMask & (1 << world)) == 0) {
 			continue;

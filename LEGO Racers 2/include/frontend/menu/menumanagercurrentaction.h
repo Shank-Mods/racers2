@@ -23,12 +23,6 @@ void __fastcall InitializeMenuChoiceSelectorFromMode(
 	LegoU32 p_createArrows,
 	LegoU32 p_state
 );
-LegoS32 __fastcall GetMenuManagerCharacterChoice(
-	MenuManager* p_manager,
-	void* p_unusedEdx,
-	LegoU32 p_id,
-	MenuCharacterPreviewChoice* p_output
-);
 LegoU32 __fastcall UpdateMenuResolution(SecondaryManager* p_manager, void* p_unusedEdx, const LegoU32* p_mode);
 
 #endif // LR2_MENUMANAGERCURRENTACTION_H

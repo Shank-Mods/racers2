@@ -427,7 +427,7 @@ static InputDeviceRecord* FindCorkscrewRumbleDevice(LegoRacer* p_racer)
 	if (controller == NULL) {
 		return NULL;
 	}
-	InputDeviceRecord* device = GetControllerInputDevice(controller, NULL);
+	InputDeviceRecord* device = controller->GetControllerInputDevice();
 	if (device == NULL) {
 		return NULL;
 	}

@@ -14,7 +14,6 @@
 LegoU32 g_unk0x00572f94;
 
 void* __fastcall SelectPauseTargetData(GameObject* p_object, void* p_unusedEdx, LegoU32 p_mode);
-void __fastcall RequestPauseForObject(GlobalPauseController* p_controller, void* p_unusedEdx, GameObject* p_object);
 
 namespace
 {
@@ -140,7 +139,7 @@ LegoU32 __fastcall PauseDetectorUpdate(GameObject*, void*, LegoU32)
 		return 0;
 	}
 
-	RequestPauseForObject(&g_globalPauseController, NULL, selectedObject);
+	g_globalPauseController.RequestPauseForObject(selectedObject);
 	return TRUE;
 }
 
@@ -165,8 +164,8 @@ void* __fastcall SelectPauseTargetData(GameObject* p_object, void*, LegoU32 p_mo
 }
 
 // FUNCTION: LEGORACERS2 0x004bb760
-void __fastcall RequestPauseForObject(GlobalPauseController* p_controller, void*, GameObject* p_object)
+void GlobalPauseController::RequestPauseForObject(GameObject* p_object)
 {
-	p_controller->m_enterRequested = 1;
-	p_controller->m_observerMode = (LegoU32) p_object;
+	m_enterRequested = 1;
+	m_observerMode = (LegoU32) p_object;
 }

@@ -398,7 +398,7 @@ void __fastcall InitializeWorldRainSystem(void* p_object, void*)
 	material.m_powerScale = 0.0f;
 	material.m_modeFactor = 0.0f;
 	material.m_mode = 2;
-	rain->m_material = LoadRendererMaterial(g_displayRenderer, NULL, &material, 0);
+	rain->m_material = g_displayRenderer->LoadRendererMaterial(&material, 0);
 	rain->m_streakTexture = g_displayRenderer->CreateTextureResource(
 		"game data\\common\\effects\\common\\textures\\rain scale.tga",
 		0,

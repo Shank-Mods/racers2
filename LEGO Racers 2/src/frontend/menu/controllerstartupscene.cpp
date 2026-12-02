@@ -19,6 +19,9 @@
 void __fastcall BeginMenuTransition(GameObject*, void*, LegoU32);
 
 struct ControllerStartupScene : GameObject {
+	LegoU32 UpdateControllerAttractNotice(LegoU32);
+	LegoU32 CountDownControllerAttractMode(LegoFloat p_delta);
+	LegoS32 AdvanceControllerAttractMode();
 	LegoU32 m_state;
 	LegoS32 m_demoIndex;
 	LegoFloat m_countdown;
@@ -30,10 +33,7 @@ struct ControllerStartupScene : GameObject {
 DECOMP_SIZE_ASSERT(ControllerStartupScene, 0x6c);
 static GameObject* __fastcall DestroyControllerStartupScene(GameObject*, void*, LegoU32);
 static LegoU32 __fastcall UpdateControllerStartupScene(GameObject*, void*, LegoU32);
-static LegoU32 __fastcall CountDownControllerAttractMode(ControllerStartupScene*, void*, LegoFloat);
-static LegoU32 __fastcall UpdateControllerAttractNotice(ControllerStartupScene*, void*, LegoU32);
 LegoBool32 __stdcall IsMenuPlayerAvailable(LegoU32);
-static LegoS32 __fastcall AdvanceControllerAttractMode(ControllerStartupScene*, void*);
 
 // Fork test option, not in retail: "/demo" starts the attract demo after
 // about a second on the main menu instead of 45, and "/demo N" also picks
@@ -285,36 +285,36 @@ static LegoU32 __fastcall UpdateControllerStartupScene(GameObject* p_object, voi
 	elapsed.m_word = p_frame;
 	switch (scene->m_state) {
 	case 1:
-		return CountDownControllerAttractMode(scene, NULL, elapsed.m_float);
+		return scene->CountDownControllerAttractMode(elapsed.m_float);
 	case 2:
-		return UpdateControllerAttractNotice(scene, NULL, p_frame);
+		return scene->UpdateControllerAttractNotice(p_frame);
 	case 3:
 		return IsMenuPlayerAvailable(p_frame);
 	}
 	return 0;
 }
 // STUB: LEGORACERS2 0x00406b80
-static LegoU32 __fastcall CountDownControllerAttractMode(ControllerStartupScene* p_scene, void*, LegoFloat p_delta)
+LegoU32 ControllerStartupScene::CountDownControllerAttractMode(LegoFloat p_delta)
 {
 	if ((g_testDemoImmediate != FALSE || g_testRacePending != FALSE || g_testBonusPending != FALSE) &&
-		p_scene->m_countdown > g_testDemoDelaySeconds) {
-		p_scene->m_countdown = g_testDemoDelaySeconds; // fork test options "/demo", "/race" and "/bonus", see above
+		m_countdown > g_testDemoDelaySeconds) {
+		m_countdown = g_testDemoDelaySeconds; // fork test options "/demo", "/race" and "/bonus", see above
 	}
-	p_scene->m_countdown -= p_delta;
-	if (!(p_scene->m_countdown >= 0.0f) && StartTestRaceOption(p_scene) == FALSE &&
-		StartTestBonusOption(p_scene) == FALSE) {
-		AdvanceControllerAttractMode(p_scene, NULL);
+	m_countdown -= p_delta;
+	if (!(m_countdown >= 0.0f) && StartTestRaceOption(this) == FALSE &&
+		StartTestBonusOption(this) == FALSE) {
+		AdvanceControllerAttractMode();
 	}
 	return 1;
 }
 // STUB: LEGORACERS2 0x00406bb0
-static LegoU32 __fastcall UpdateControllerAttractNotice(ControllerStartupScene* p_scene, void*, LegoU32)
+LegoU32 ControllerStartupScene::UpdateControllerAttractNotice(LegoU32)
 {
 	if (g_gameController.m_state != 4) {
 		return 0;
 	}
 	LegoBool32 raceOver = *(LegoU32*) ((LegoU8*) g_gameController.m_raceManager + 0x58) == 3;
-	if (p_scene->m_notice == NULL) {
+	if (m_notice == NULL) {
 		if (raceOver) {
 			LegoU32 parameters[13] = {
 				(LegoU32) g_gameController.m_fontSet->m_fonts[1],
@@ -331,13 +331,13 @@ static LegoU32 __fastcall UpdateControllerAttractNotice(ControllerStartupScene* 
 				0,
 				0
 			};
-			p_scene->m_notice = g_globalOverlayManager.AllocateRecord(parameters, -1);
-			p_scene->m_notice->InitializeTextByIndex(0x2b, 9, 0.0f);
-			p_scene->m_notice->m_flags |= 2;
+			m_notice = g_globalOverlayManager.AllocateRecord(parameters, -1);
+			m_notice->InitializeTextByIndex(0x2b, 9, 0.0f);
+			m_notice->m_flags |= 2;
 		}
 	}
 	else if (!raceOver) {
-		p_scene->m_notice->m_flags &= ~2u;
+		m_notice->m_flags &= ~2u;
 	}
 	return 1;
 }
@@ -347,19 +347,19 @@ LegoBool32 __stdcall IsMenuPlayerAvailable(LegoU32)
 	return TRUE;
 }
 // STUB: LEGORACERS2 0x00406ce0
-static LegoS32 __fastcall AdvanceControllerAttractMode(ControllerStartupScene* p_scene, void*)
+LegoS32 ControllerStartupScene::AdvanceControllerAttractMode()
 {
 	GameControllerSession* session = GetGameControllerSession();
-	session->m_selectedMode = g_controllerAttractScenes[p_scene->m_demoIndex][0];
-	session->m_track = g_controllerAttractScenes[p_scene->m_demoIndex][1];
+	session->m_selectedMode = g_controllerAttractScenes[m_demoIndex][0];
+	session->m_track = g_controllerAttractScenes[m_demoIndex][1];
 	session->m_mode = 8;
 	session->m_unk0x00 = 0;
 	((SecondaryManager*) g_gameController.m_secondaryManager)->ReturnToController(1);
 	BeginMenuTransition(g_gameController.m_menuManager, NULL, 1);
-	LegoS32 next = p_scene->m_demoIndex + 1;
-	p_scene->m_state = 2;
-	p_scene->m_countdown = 0.0f;
-	p_scene->m_demoIndex = next % 5;
+	LegoS32 next = m_demoIndex + 1;
+	m_state = 2;
+	m_countdown = 0.0f;
+	m_demoIndex = next % 5;
 	return next / 5;
 }
 // Retail reads this 45-second timeout from read-only data at 0x0052f4bc.

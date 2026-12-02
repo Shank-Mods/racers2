@@ -135,11 +135,11 @@ static BossWalkerBody* ConstructMechWalkerBody(void* p_storage, GameObjectTempla
 }
 
 // STUB: LEGORACERS2 0x00445ef0
-LegoMechRacer* __fastcall ConstructLegoMechRacer(LegoMechRacer* p_this, void*, GameObjectTemplate* p_template)
+LegoMechRacer* LegoMechRacer::ConstructLegoMechRacer(GameObjectTemplate* p_template)
 {
-	ConstructLegoRacer(p_this, NULL, p_template);
-	p_this->m_vtable = &g_legoMechRacerDispatch.m_base;
-	return p_this;
+	ConstructLegoRacer(this, NULL, p_template);
+	m_vtable = &g_legoMechRacerDispatch.m_base;
+	return this;
 }
 
 // Retail 0x00445f30 (slot +0x50; inside the inventory entry at 0x00445ef0).
