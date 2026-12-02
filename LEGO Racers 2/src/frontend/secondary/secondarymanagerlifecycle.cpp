@@ -509,7 +509,7 @@ static LegoChar g_secondaryBrickCategoryScratch[0x100];
 // GLOBAL: LEGORACERS2 0x0053e24c
 static const LegoChar g_secondaryBrickCategoryNames[6][24] = {"CHASSIS", "SQUARE", "SLOPED", "WEIRD", "WINDOW", "TRIM"};
 struct SecondaryCategoryWheel {
-	void UpdateSecondaryAuxiliary(LegoU32 p_frameParameter);
+	void UpdateSecondaryAuxiliary(LegoFloat p_elapsed);
 	void SnapshotSecondaryWheelIcons(LegoS32 p_oldMode);
 	void CreateSecondaryWheelSprites(LegoU32 p_previous);
 	LegoS32 CreateSecondaryWheelIcons(LegoS32 p_mode);
@@ -2154,17 +2154,11 @@ void SecondaryCategoryWheel::CreateSecondaryWheelSprites(LegoU32 p_previous)
 	}
 }
 // STUB: LEGORACERS2 0x00412770
-void SecondaryCategoryWheel::UpdateSecondaryAuxiliary(LegoU32 p_frameParameter)
+void SecondaryCategoryWheel::UpdateSecondaryAuxiliary(LegoFloat p_elapsed)
 {
 	if (m_enabled == 0 || m_resourcesReady == 0) {
 		return;
 	}
-	union FrameBits {
-		LegoU32 m_word;
-		LegoFloat m_float;
-	} frame;
-	frame.m_word = p_frameParameter;
-	LegoFloat elapsed = frame.m_float;
 	MenuManager* menu = (MenuManager*) g_gameController.m_menuManager;
 	LegoS32 selection = -1;
 	if (menu->m_unk0x198 != 0) {
@@ -2183,7 +2177,7 @@ void SecondaryCategoryWheel::UpdateSecondaryAuxiliary(LegoU32 p_frameParameter)
 	}
 	LegoU8 previousAlpha = 0;
 	if (m_transition != 0) {
-		m_transitionTime -= elapsed;
+		m_transitionTime -= p_elapsed;
 		if (m_transitionTime <= 0.0f) {
 			m_transition = 0;
 			ClearSecondaryManagerAuxiliaryResources(this, NULL, m_count == 0, 0, 1);
@@ -2230,7 +2224,7 @@ void SecondaryCategoryWheel::UpdateSecondaryAuxiliary(LegoU32 p_frameParameter)
 	LegoBool32 moving = FALSE;
 	if (distance > 0.01f) {
 		moving = TRUE;
-		LegoFloat step = g_secondaryCategoryWheelTuning.m_angularSpeed * elapsed;
+		LegoFloat step = g_secondaryCategoryWheelTuning.m_angularSpeed * p_elapsed;
 		if (fabs(step) <= distance) {
 			LegoFloat target = m_targetAngle;
 			while (target < m_currentAngle) {
@@ -2249,7 +2243,7 @@ void SecondaryCategoryWheel::UpdateSecondaryAuxiliary(LegoU32 p_frameParameter)
 			m_currentAngle = m_targetAngle;
 		}
 	}
-	m_highlightTime -= elapsed;
+	m_highlightTime -= p_elapsed;
 	if (m_highlightTime <= 0.0f) {
 		if (moving) {
 			m_highlighted = -1;
@@ -2598,7 +2592,7 @@ void SecondaryInputSequenceState::ApplySecondaryInputSequence(LegoU32 p_sequence
 }
 
 // STUB: LEGORACERS2 0x00419520
-void MenuPanelSet::UpdateSecondaryPanels(LegoU32 p_frameParameter)
+void MenuPanelSet::UpdateSecondaryPanels(LegoFloat p_elapsed)
 {
 	MenuManager* menu = (MenuManager*) g_gameController.m_menuManager;
 	if (m_active == 0 || m_resourceMode == 0) {
@@ -2642,13 +2636,8 @@ void MenuPanelSet::UpdateSecondaryPanels(LegoU32 p_frameParameter)
 	else if (message->m_contextType == -1) {
 		message->Activate(3, secondary->m_unk0x8c);
 	}
-	union FrameBits {
-		LegoU32 m_word;
-		LegoFloat m_float;
-	} elapsed;
-	elapsed.m_word = p_frameParameter;
 	for (LegoU32 panel = 0; panel < 6; ++panel) {
-		m_panels[panel]->Update(elapsed.m_float);
+		m_panels[panel]->Update(p_elapsed);
 	}
 }
 
@@ -3102,7 +3091,7 @@ void SecondaryManager::Remove()
 }
 
 // STUB: LEGORACERS2 0x00427a00
-LegoU32 SecondaryManager::Update(LegoU32 p_frameParameter)
+LegoU32 SecondaryManager::Update(LegoFloat p_elapsed)
 {
 	if (m_state == 9) {
 		return 0;
@@ -3150,15 +3139,15 @@ LegoU32 SecondaryManager::Update(LegoU32 p_frameParameter)
 		}
 		break;
 	case 2:
-		UpdateMenuMode(0, p_frameParameter);
+		UpdateMenuMode(0, p_elapsed);
 		break;
 	case 3:
 	case 4:
 	case 5:
-		UpdateSpecialMode(p_frameParameter);
+		UpdateSpecialMode(p_elapsed);
 		break;
 	case 6: {
-		LegoS32 result = ((SecondaryCharacterSelector*) m_characterSelection)->UpdateSecondaryCharacterSelection(p_frameParameter, m_unk0x78);
+		LegoS32 result = ((SecondaryCharacterSelector*) m_characterSelection)->UpdateSecondaryCharacterSelection(p_elapsed, m_unk0x78);
 		if (result != 0) {
 			((SecondaryCharacterSelector*) m_characterSelection)->FinishSecondaryCharacterSelection();
 			if (g_gameControllerSession->m_unk0x04 != 0 && result != -1) {
@@ -3174,7 +3163,7 @@ LegoU32 SecondaryManager::Update(LegoU32 p_frameParameter)
 		break;
 	}
 	case 7: {
-		LegoS32 result = UpdateSecondaryCarSelection(m_carSelection, NULL, p_frameParameter, m_unk0x78);
+		LegoS32 result = UpdateSecondaryCarSelection(m_carSelection, NULL, p_elapsed, m_unk0x78);
 		if (result == 1) {
 			FinishSecondaryCarSelection(m_carSelection, NULL);
 			if (g_gameControllerSession->m_unk0x04 != 0) {
@@ -3237,12 +3226,7 @@ LegoU32 SecondaryManager::Update(LegoU32 p_frameParameter)
 	default:
 		handled = 0;
 	}
-	union FrameBits {
-		LegoU32 m_word;
-		LegoFloat m_float;
-	} elapsed;
-	elapsed.m_word = p_frameParameter;
-	((MenuBackground*) m_unk0x80)->Update(elapsed.m_float);
+	((MenuBackground*) m_unk0x80)->Update(p_elapsed);
 	return handled;
 }
 
@@ -3266,7 +3250,7 @@ struct SecondaryNetworkDispatch {
 };
 
 // STUB: LEGORACERS2 0x00427eb0
-void SecondaryManager::UpdateMenuMode(LegoU32 p_mode, LegoU32 p_frameParameter)
+void SecondaryManager::UpdateMenuMode(LegoU32 p_mode, LegoFloat p_elapsed)
 {
 	SecondaryManagerMediaState* input = NULL;
 	if (p_mode == 0) {
@@ -3280,7 +3264,7 @@ void SecondaryManager::UpdateMenuMode(LegoU32 p_mode, LegoU32 p_frameParameter)
 	}
 	MenuManager* menu = (MenuManager*) g_gameController.m_menuManager;
 	LegoBool32 finish = FALSE;
-	LegoU32 result = menu->UpdateSecondaryMenuManager(p_frameParameter, 0, p_mode, input);
+	LegoU32 result = menu->UpdateSecondaryMenuManager(p_elapsed, 0, p_mode, input);
 	switch (result) {
 	case 1:
 		ReturnToController(0);
@@ -3423,14 +3407,14 @@ void SecondaryManager::UpdateMenuMode(LegoU32 p_mode, LegoU32 p_frameParameter)
 		((MenuPanelSet*) m_unk0x84)->SetActive(0);
 		SetSecondaryManagerAuxiliaryEnabled(m_unk0x88, NULL, 0);
 	}
-	((MenuPanelSet*) m_unk0x84)->UpdateSecondaryPanels(p_frameParameter);
-	((SecondaryCategoryWheel*) m_unk0x88)->UpdateSecondaryAuxiliary(p_frameParameter);
+	((MenuPanelSet*) m_unk0x84)->UpdateSecondaryPanels(p_elapsed);
+	((SecondaryCategoryWheel*) m_unk0x88)->UpdateSecondaryAuxiliary(p_elapsed);
 }
 
 void __fastcall InitializeSecondaryMessage(void*, void*, LegoU32, const LegoFloat*, LegoFloat);
 
 // STUB: LEGORACERS2 0x00428270
-void SecondaryManager::UpdateSpecialMode(LegoU32 p_frameParameter)
+void SecondaryManager::UpdateSpecialMode(LegoFloat p_elapsed)
 {
 	if (m_unk0x5c == 1) {
 		LegoU32 message;
@@ -3477,7 +3461,7 @@ void SecondaryManager::UpdateSpecialMode(LegoU32 p_frameParameter)
 				m_unk0x78->Refresh(0xffffffff);
 			}
 			if (m_unk0x23c == 0 && !m_unk0x78->HasActiveSlot()) {
-				((MenuPanelSet*) m_unk0x84)->UpdateSecondaryPanels(p_frameParameter);
+				((MenuPanelSet*) m_unk0x84)->UpdateSecondaryPanels(p_elapsed);
 				return;
 			}
 			if (m_saveLoadResult != 0) {
@@ -3499,7 +3483,7 @@ void SecondaryManager::UpdateSpecialMode(LegoU32 p_frameParameter)
 			m_state = 2;
 		}
 	}
-	((MenuPanelSet*) m_unk0x84)->UpdateSecondaryPanels(p_frameParameter);
+	((MenuPanelSet*) m_unk0x84)->UpdateSecondaryPanels(p_elapsed);
 }
 
 // STUB: LEGORACERS2 0x00428540

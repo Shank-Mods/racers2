@@ -19,7 +19,7 @@
 void __fastcall BeginMenuTransition(GameObject*, void*, LegoU32);
 
 struct ControllerStartupScene : GameObject {
-	LegoU32 UpdateControllerAttractNotice(LegoU32);
+	LegoU32 UpdateControllerAttractNotice(LegoFloat);
 	LegoU32 CountDownControllerAttractMode(LegoFloat p_delta);
 	LegoS32 AdvanceControllerAttractMode();
 	LegoU32 m_state;
@@ -32,7 +32,7 @@ struct ControllerStartupScene : GameObject {
 };
 DECOMP_SIZE_ASSERT(ControllerStartupScene, 0x6c);
 static GameObject* __fastcall DestroyControllerStartupScene(GameObject*, void*, LegoU32);
-static LegoU32 __fastcall UpdateControllerStartupScene(GameObject*, void*, LegoU32);
+static LegoU32 __fastcall UpdateControllerStartupScene(GameObject*, void*, LegoFloat);
 LegoBool32 __stdcall IsMenuPlayerAvailable(LegoU32);
 
 // Fork test option, not in retail: "/demo" starts the attract demo after
@@ -188,7 +188,7 @@ extern const GameObjectDispatchView g_controllerStartupSceneDispatch = {
 	&GameObjectBaseNoOp,
 	&FoyerManagerInitialize,
 	&GameObjectBaseTrue,
-	&UpdateControllerStartupScene,
+	(LegoU32(__fastcall*)(GameObject*, void*, LegoU32)) &UpdateControllerStartupScene,
 	&ReleaseSecondaryRenderOwner,
 	&GameObjectBaseZero,
 	&GameObjectBaseZero,
@@ -275,21 +275,20 @@ ControllerStartupScene::~ControllerStartupScene()
 	m_vtable = &g_controllerStartupSceneDispatch;
 }
 // STUB: LEGORACERS2 0x00406b30
-static LegoU32 __fastcall UpdateControllerStartupScene(GameObject* p_object, void*, LegoU32 p_frame)
+static LegoU32 __fastcall UpdateControllerStartupScene(GameObject* p_object, void*, LegoFloat p_elapsed)
 {
 	ControllerStartupScene* scene = (ControllerStartupScene*) p_object;
-	union {
-		LegoU32 m_word;
-		LegoFloat m_float;
-	} elapsed;
-	elapsed.m_word = p_frame;
 	switch (scene->m_state) {
 	case 1:
-		return scene->CountDownControllerAttractMode(elapsed.m_float);
-	case 2:
-		return scene->UpdateControllerAttractNotice(p_frame);
+		return scene->CountDownControllerAttractMode(p_elapsed);
 	case 3:
-		return IsMenuPlayerAvailable(p_frame);
+		// The always-true menu state shares its body with IsMenuPlayerAvailable
+		// and receives the time's bits unchanged.
+		return IsMenuPlayerAvailable(*(LegoU32*) &p_elapsed);
+	case 2:
+		return scene->UpdateControllerAttractNotice(p_elapsed);
+	case 0:
+		return 0;
 	}
 	return 0;
 }
@@ -308,7 +307,7 @@ LegoU32 ControllerStartupScene::CountDownControllerAttractMode(LegoFloat p_delta
 	return 1;
 }
 // STUB: LEGORACERS2 0x00406bb0
-LegoU32 ControllerStartupScene::UpdateControllerAttractNotice(LegoU32)
+LegoU32 ControllerStartupScene::UpdateControllerAttractNotice(LegoFloat)
 {
 	if (g_gameController.m_state != 4) {
 		return 0;

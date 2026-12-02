@@ -11,7 +11,7 @@ struct MenuPanel;
 // Owned by SecondaryManager +0x84. The six pointer words share the retail
 // zero-initializer used by CharBuffer24; this object is not a text buffer.
 struct MenuPanelSet {
-	void UpdateSecondaryPanels(LegoU32 p_frameParameter);
+	void UpdateSecondaryPanels(LegoFloat p_elapsed);
 	MenuPanel* m_panels[6];
 	LegoU32 m_active;
 	LegoU32 m_resourceMode;

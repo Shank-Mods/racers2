@@ -20,7 +20,7 @@ struct SecondaryCharacterSelector {
 	void BeginSecondaryCharacterSelection(LegoU32 p_player);
 	void LoadSecondaryCharacterSelector(BitmapFont* p_font);
 	void ReleaseSecondaryCharacterSelector();
-	LegoS32 UpdateSecondaryCharacterSelection(LegoU32 p_frameParameter, SecondaryManagerMediaState* p_input);
+	LegoS32 UpdateSecondaryCharacterSelection(LegoFloat p_elapsed, SecondaryManagerMediaState* p_input);
 	void FinishSecondaryCharacterSelection();
 	void ClipSecondaryCharacterPartPicture(GlobalOverlaySprite* p_sprite);
 	void UpdateSecondaryCharacterPartSlide(LegoFloat p_elapsed);

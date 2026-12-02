@@ -33,7 +33,7 @@ static void SetMenuSelectedOption(MenuManager* p_menu, LegoS32 p_option)
 
 // STUB: LEGORACERS2 0x0041caf0
 LegoU32 MenuManager::UpdateSecondaryMenuManager(
-	LegoU32 p_frame,
+	LegoFloat p_elapsed,
 	LegoU32 p_owner,
 	LegoU32 p_manualInputAddress,
 	SecondaryManagerMediaState* p_mediaInput
@@ -237,7 +237,7 @@ LegoU32 MenuManager::UpdateSecondaryMenuManager(
 	}
 	UpdateMenuInteractionWidgets(&input);
 	if (m_unk0x1a8 != 0) {
-		return UpdateMenuTransition(p_frame);
+		return UpdateMenuTransition(p_elapsed);
 	}
 	if (navigation != NULL && (LegoS32) m_unk0x228 != -1) {
 		navigation->ReadDirectionInput(1);
@@ -246,11 +246,10 @@ LegoU32 MenuManager::UpdateSecondaryMenuManager(
 }
 
 // STUB: LEGORACERS2 0x0041d100
-LegoU32 MenuManager::UpdateMenuTransition(LegoU32 p_frame)
+LegoU32 MenuManager::UpdateMenuTransition(LegoFloat p_elapsed)
 {
-	LegoFloat frame = *(LegoFloat*) &p_frame;
 	LegoFloat* elapsed = (LegoFloat*) m_unk0x1ac;
-	*elapsed = frame + *elapsed;
+	*elapsed = p_elapsed + *elapsed;
 	if (m_unk0x1a8 == 1 && *elapsed >= 0.25f) {
 		ClearDisplay(0);
 		if ((LegoS32) m_unk0x198 > 0) {

@@ -94,7 +94,7 @@ struct SecondaryManager : GameObject {
 	~SecondaryManager();
 	void Initialize();
 	void Remove();
-	LegoU32 Update(LegoU32 p_frameParameter);
+	LegoU32 Update(LegoFloat p_elapsed);
 	void ApplySavedAudioLevels() { ::ApplySavedAudioLevels(this, 0); }
 	void ApplySavedAudioQuality() { ::ApplySavedAudioQuality(this, 0); }
 	LegoBool32 PrepareSplash(LegoU32 p_enable);
@@ -111,8 +111,8 @@ struct SecondaryManager : GameObject {
 	void ApplySavedSettings();
 	void PrepareSavedGame();
 	void LoadMenuResources(LegoS32 p_carSet);
-	void UpdateMenuMode(LegoU32 p_mode, LegoU32 p_frameParameter);
-	void UpdateSpecialMode(LegoU32 p_frameParameter);
+	void UpdateMenuMode(LegoU32 p_mode, LegoFloat p_elapsed);
+	void UpdateSpecialMode(LegoFloat p_elapsed);
 	void ReleaseMenuResources(LegoU32 p_mode);
 	void ReturnToController(LegoU32 p_hideMenu);
 	void LoadLocalizedMenuResources();

@@ -5,7 +5,7 @@
 
 static GameObject* __fastcall SecondaryManagerDestroyBridge(GameObject* p_object, void*, LegoU32 p_flags);
 static void __fastcall SecondaryManagerInitializeBridge(GameObject* p_object, void*);
-static LegoU32 __fastcall SecondaryManagerUpdateBridge(GameObject* p_object, void*, LegoU32 p_frameParameter);
+static LegoU32 __fastcall SecondaryManagerUpdateBridge(GameObject* p_object, void*, LegoFloat p_elapsed);
 static void __fastcall SecondaryManagerRemoveBridge(GameObject* p_object, void*);
 static LegoU32 __fastcall SecondaryManagerAllocationSizeBridge(GameObject*, void*);
 
@@ -18,7 +18,7 @@ const SecondaryManagerDispatchView g_secondaryManagerDispatch = {
 		&GameObjectBaseNoOp,
 		&SecondaryManagerInitializeBridge,
 		&GameObjectBaseZero,
-		&SecondaryManagerUpdateBridge,
+		(LegoU32(__fastcall*)(GameObject*, void*, LegoU32)) &SecondaryManagerUpdateBridge,
 		&SecondaryManagerRemoveBridge,
 		&GameObjectBaseZero,
 		&GameObjectBaseZero,
@@ -93,9 +93,9 @@ static void __fastcall SecondaryManagerInitializeBridge(GameObject* p_object, vo
 }
 
 // The retail virtual dispatch slot enters Update at 0x00427a00.
-static LegoU32 __fastcall SecondaryManagerUpdateBridge(GameObject* p_object, void*, LegoU32 p_frameParameter)
+static LegoU32 __fastcall SecondaryManagerUpdateBridge(GameObject* p_object, void*, LegoFloat p_elapsed)
 {
-	return ((SecondaryManager*) p_object)->Update(p_frameParameter);
+	return ((SecondaryManager*) p_object)->Update(p_elapsed);
 }
 
 // The retail virtual dispatch slot enters Remove at 0x00427480.

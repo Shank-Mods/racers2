@@ -890,7 +890,7 @@ void SecondaryCharacterSelector::LoadSecondaryCharacterSelector(BitmapFont* p_fo
 // Returns 1 when the figure is finished (after the finishing pose, 5 s or a
 // press), -1 when the player backs out of the first row, else 0.
 // STUB: LEGORACERS2 0x00464240
-LegoS32 SecondaryCharacterSelector::UpdateSecondaryCharacterSelection(LegoU32 p_frameParameter, SecondaryManagerMediaState* p_input)
+LegoS32 SecondaryCharacterSelector::UpdateSecondaryCharacterSelection(LegoFloat p_elapsed, SecondaryManagerMediaState* p_input)
 {
 	SecondaryManager* secondary = (SecondaryManager*) g_gameController.m_secondaryManager;
 	SecondaryManagerMediaSlot input = {0, 0, 0, 0};
@@ -905,15 +905,10 @@ LegoS32 SecondaryCharacterSelector::UpdateSecondaryCharacterSelection(LegoU32 p_
 	if (navigation != NULL) {
 		navigation->ReadDirectionInput(0);
 	}
-	union {
-		LegoU32 m_word;
-		LegoFloat m_float;
-	} elapsed;
-	elapsed.m_word = p_frameParameter;
-	UpdateSecondaryCharacterPartSlide(elapsed.m_float);
+	UpdateSecondaryCharacterPartSlide(p_elapsed);
 
 	if (m_state == 5) {
-		m_finishTime += elapsed.m_float;
+		m_finishTime += p_elapsed;
 		if (m_finishTime <= 5.0f && (input.m_resourceChangeMask & 1) == 0) {
 			return 0;
 		}
@@ -930,7 +925,7 @@ LegoS32 SecondaryCharacterSelector::UpdateSecondaryCharacterSelection(LegoU32 p_
 	}
 
 	SelectionGrid* grid = &m_grid;
-	if (!grid->UpdateSelectionGrid(elapsed.m_float)) {
+	if (!grid->UpdateSelectionGrid(p_elapsed)) {
 		return 0;
 	}
 	SelectionGridChoice choice;

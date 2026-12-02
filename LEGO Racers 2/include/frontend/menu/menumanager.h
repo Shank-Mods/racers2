@@ -21,7 +21,7 @@ struct SecondaryManagerMediaSlot;
 struct SecondaryManagerMediaState;
 struct MenuManager : GameObject {
 	LegoU32 UpdateSecondaryMenuManager(
-		LegoU32 p_frame,
+		LegoFloat p_elapsed,
 		LegoU32 p_owner,
 		LegoU32 p_manualInputAddress,
 		SecondaryManagerMediaState* p_mediaInput
@@ -39,7 +39,7 @@ struct MenuManager : GameObject {
 	void CountMenuActionOptions();
 	LegoFloat MeasureMenuActionWidth(LegoFloat p_headerScale, LegoFloat p_secondaryScale);
 	void BuildMenuManagerAction(LegoU32 p_action, LegoS32 p_selected);
-	LegoU32 UpdateMenuTransition(LegoU32 p_frame);
+	LegoU32 UpdateMenuTransition(LegoFloat p_elapsed);
 	void DestroyFrontendMenuWidgets();
 	void CreateFrontendMenuWidgets();
 	void DestroyMenuManagerWidgets(LegoU32 p_mode);

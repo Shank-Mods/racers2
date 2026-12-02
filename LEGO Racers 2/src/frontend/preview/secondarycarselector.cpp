@@ -2487,7 +2487,7 @@ static void ShowSecondaryCarOnDisplay(SecondaryCarSelector* p_selector, const vo
 LegoS32 __fastcall UpdateSecondaryCarSelection(
 	void* p_object,
 	void*,
-	LegoU32 p_frameParameter,
+	LegoFloat p_elapsed,
 	SecondaryManagerMediaState* p_input
 )
 {
@@ -2506,15 +2506,10 @@ LegoS32 __fastcall UpdateSecondaryCarSelection(
 	if (navigation != NULL) {
 		navigation->ReadDirectionInput(0);
 	}
-	union {
-		LegoU32 m_word;
-		LegoFloat m_float;
-	} elapsed;
-	elapsed.m_word = p_frameParameter;
 	LegoS32 result = 0;
 	LegoS32 sound = -1;
 	SelectionGrid* grid = &selector->m_grid;
-	LegoBool32 gridReady = grid->UpdateSelectionGrid(elapsed.m_float);
+	LegoBool32 gridReady = grid->UpdateSelectionGrid(p_elapsed);
 
 	switch (selector->m_unk0x08) {
 	case 0:
@@ -2525,7 +2520,7 @@ LegoS32 __fastcall UpdateSecondaryCarSelection(
 			selector->m_timer = 0.0f;
 			break;
 		}
-		selector->m_timer += elapsed.m_float;
+		selector->m_timer += p_elapsed;
 		if (selector->m_timer > 20.0f || (input.m_resourceChangeMask & 1) != 0) {
 			selector->m_timer = 0.0f;
 			selector->m_unk0x08 = 1;
@@ -2791,7 +2786,7 @@ LegoS32 __fastcall UpdateSecondaryCarSelection(
 
 	case 2: {
 		// Placing a brick on the car.
-		builder->UpdateSecondaryBrickPlacement(elapsed.m_float, &input);
+		builder->UpdateSecondaryBrickPlacement(p_elapsed, &input);
 		if ((input.m_resourceChangeMask & 1) != 0) {
 			LegoS32 type = builder->GetSecondaryHeldBrickType();
 			if (!builder->PlaceSecondaryHeldBrick()) {
@@ -2837,7 +2832,7 @@ LegoS32 __fastcall UpdateSecondaryCarSelection(
 			selector->m_timer = 0.0f;
 			break;
 		}
-		selector->m_timer += elapsed.m_float;
+		selector->m_timer += p_elapsed;
 		if (selector->m_timer > 5.0f || (input.m_resourceChangeMask & 1) != 0) {
 			result = 1;
 		}
@@ -2847,7 +2842,7 @@ LegoS32 __fastcall UpdateSecondaryCarSelection(
 	if (sound != -1 && secondary->m_unk0x154[sound] != 0) {
 		PlayMenuInteractionSound(sound);
 	}
-	selector->UpdateSecondaryCarCameras(elapsed.m_float);
+	selector->UpdateSecondaryCarCameras(p_elapsed);
 	if ((selector->m_flags & 8) == 0) {
 		selector->SetSecondaryBricksLeftText();
 	}

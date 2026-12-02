@@ -31,7 +31,7 @@ static void __fastcall LeaveGamePauseObserver(GamePauseObserver*, void*);
 static void __fastcall RegisterGamePauseObserver(GamePauseObserver*);
 static void __fastcall ClearGamePauseObserver(GamePauseObserver*);
 static void __fastcall SetGamePauseObserverMode(GamePauseObserver*, void*, LegoU32);
-static void __stdcall AdvancePauseOverlays(LegoU32);
+static void __stdcall AdvancePauseOverlays(LegoFloat);
 // Retail52f5d8 completefive-callbackobserverinterface.
 extern const GamePauseObserverDispatch g_gamePauseObserverDispatch = {
 	&InitializeGamePauseObserver,
@@ -73,23 +73,21 @@ static void __fastcall ReleaseGamePauseObserver(GamePauseObserver* p_observer, v
 // STUB: LEGORACERS2 0x0040b6a0
 static void __fastcall UpdateGamePauseObserver(GamePauseObserver*, void*, LegoFloat p_delta)
 {
-	union {
-		LegoFloat m_float;
-		LegoU32 m_word;
-	} elapsed;
-	elapsed.m_float = p_delta;
-	AdvancePauseOverlays(elapsed.m_word);
+	// The network layer's update slot is declared with a word; it takes the
+	// same float.
+	typedef LegoU32(__fastcall * FloatUpdate)(GameObject*, void*, LegoFloat);
+	AdvancePauseOverlays(p_delta);
 	GameObject* network = g_gameController.m_networkApp;
 	if (*(LegoU32*) ((LegoU8*) network + 0x5c) != 3) {
-		network->m_vtable->m_update(network, NULL, elapsed.m_word);
+		((FloatUpdate) network->m_vtable->m_update)(network, NULL, p_delta);
 		return;
 	}
 	SecondaryManager* secondary = (SecondaryManager*) g_gameController.m_secondaryManager;
 	if (secondary->m_state == 3 || secondary->m_state == 4) {
-		secondary->UpdateSpecialMode(elapsed.m_word);
+		secondary->UpdateSpecialMode(p_delta);
 	}
 	else {
-		secondary->UpdateMenuMode(0, elapsed.m_word);
+		secondary->UpdateMenuMode(0, p_delta);
 	}
 }
 // STUB: LEGORACERS2 0x0040b6f0
@@ -168,7 +166,8 @@ static void __fastcall SetGamePauseObserverMode(GamePauseObserver* p_observer, v
 	p_observer->m_mode = p_mode;
 }
 // STUB: LEGORACERS2 0x004bb9b0
-static void __stdcall AdvancePauseOverlays(LegoU32 p_elapsed)
+static void __stdcall AdvancePauseOverlays(LegoFloat p_elapsed)
 {
-	GlobalOverlayManagerUpdateRecords(&g_globalOverlayManager, NULL, p_elapsed);
+	// The overlay update slot takes the time's bits as a word.
+	GlobalOverlayManagerUpdateRecords(&g_globalOverlayManager, NULL, *(LegoU32*) &p_elapsed);
 }
