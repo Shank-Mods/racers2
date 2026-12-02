@@ -24,6 +24,10 @@
 // GLOBAL: LEGORACERS2 0x0067b7c8
 static CharBuffer128 g_splineControlPointModelPath(EDITOR_CONTROL_POINT_MODEL_PATH);
 
+// A spline basis built at start-up and never used.
+// GLOBAL: LEGORACERS2 0x0067b710
+static SplineBasis g_splineDefaultBasis(3, 1.2f);
+
 
 struct SplineTemplate {
 	GameObjectTemplate m_base; // 0x00

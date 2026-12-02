@@ -819,6 +819,10 @@
 // Static initializer for g_gridViewportPosition
 // FUNCTION: LEGORACERS2 0x00460660
 // Static initializer for g_gridViewportSize
+// FUNCTION: LEGORACERS2 0x00462130
+// Static initializer for g_gridGrowthScale
+// FUNCTION: LEGORACERS2 0x00462160
+// Static initializer for g_gridInverseCentreZone
 
 // frontend/preview/secondarycharacterselector.cpp
 // FUNCTION: LEGORACERS2 0x00463b70
@@ -1607,6 +1611,8 @@
 // game/world/splineobject.cpp
 // FUNCTION: LEGORACERS2 0x004d0b70
 // Static initializer for g_splineFactoryRegistration
+// FUNCTION: LEGORACERS2 0x004d0be0
+// Static initializer for g_splineDefaultBasis
 // FUNCTION: LEGORACERS2 0x004d0c70
 // Static initializer for g_splineControlPointModelPath
 

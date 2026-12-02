@@ -37,6 +37,12 @@ extern const LegoFloat g_gridRowY;
 extern const LegoFloat g_gridAspect;
 static const LegoFloat g_gridModelSpacing = 13.5f; // world units per screen width
 
+// Scales derived at start-up (markers in core/runtime/staticinitializers.h).
+// GLOBAL: LEGORACERS2 0x00570cc0
+static LegoFloat g_gridGrowthScale = 1.0f / (g_gridSelectedIconSize - g_gridIconSize);
+// GLOBAL: LEGORACERS2 0x00570c7c
+static LegoFloat g_gridInverseCentreZone = 1.0f / g_gridCentreZone;
+
 // The 3D entries are placed around a point far from the menu scene and seen
 // by the grid's own camera through a strip of the screen. Each value is set
 // by its own start-up routine (markers in core/runtime/staticinitializers.h).
@@ -712,12 +718,12 @@ void SelectionGrid::DrawRow(
 			LegoFloat size = g_gridIconSize;
 			if (0.5f - g_gridCentreZone <= x && x <= g_gridCentreZone + 0.5f) {
 				LegoFloat distance = AbsoluteFloat(x - 0.5f);
-				size = (g_gridCentreZone - distance) * (1.0f / g_gridCentreZone) *
+				size = (g_gridCentreZone - distance) * g_gridInverseCentreZone *
 						   (g_gridSelectedIconSize - g_gridIconSize) +
 					   g_gridIconSize;
 			}
 			// How much larger than an icon this entry is, 0 to 1.
-			LegoFloat growth = (size - g_gridIconSize) * (1.0f / (g_gridSelectedIconSize - g_gridIconSize));
+			LegoFloat growth = (size - g_gridIconSize) * g_gridGrowthScale;
 			switch (entry->m_displayKind) {
 			case e_selectionGridSprite: {
 				GlobalOverlaySprite* sprite = m_sprites[m_spritesUsed++];
