@@ -85,55 +85,64 @@ void FileManager::TrackOpen(LPCSTR p_path, WinFile* p_file)
 	(void) p_file;
 }
 
-// STUB: LEGORACERS2 0x004a2a30
+static inline LegoBool32 SameArchiveName(const CharBuffer128* p_name, const LegoChar* p_entry)
+{
+	const LegoU32* word = (const LegoU32*) p_name->m_data;
+	const LegoU32* other = (const LegoU32*) p_entry;
+	for (; word < (const LegoU32*) (p_name->m_data + sizeof(p_name->m_data)); word++, other++) {
+		if (*word != *other) {
+			return FALSE;
+		}
+	}
+	return TRUE;
+}
+
+// FUNCTION: LEGORACERS2 0x004a2a30
 BOOL FileManager::FindArchiveEntry(LPCSTR p_path, BOOL* p_found, WinFile* p_file)
 {
-	if (m_mode < 2 || p_path == m_archivePath || p_path == m_fileListPath || p_path == m_compressionPath ||
-		(m_flags & 1) != 0) {
+	if (m_mode < 2) {
+		return FALSE;
+	}
+	if (p_path == m_archivePath) {
+		return FALSE;
+	}
+	if (p_path == m_fileListPath) {
+		return FALSE;
+	}
+	if (p_path == m_compressionPath) {
+		return FALSE;
+	}
+	if ((m_flags & 1) != 0) {
 		return FALSE;
 	}
 
 	Initialize(FALSE);
 	CharBuffer128 searchName(p_path);
-	searchName.Uppercase();
-
-	LegoU32 firstIndex = m_unk0x28;
+	LegoS32 firstIndex = m_unk0x28;
 	if (firstIndex != 0) {
 		--firstIndex;
 	}
+	searchName.Uppercase();
 
-	ArchiveFileEntry* entries = (ArchiveFileEntry*) m_unk0x20;
+	// The whole 128-byte names are compared word by word: both are
+	// uppercase and zero-padded, so this is an exact name match.
+	ArchiveFileEntry* found = NULL;
 	for (LegoS32 offset = 0; offset < m_unk0x24; ++offset) {
 		LegoS32 index = (offset + firstIndex) % m_unk0x24;
-		LegoS32 charIndex;
-		for (charIndex = 0; charIndex < 128; ++charIndex) {
-			LegoU8 left = (LegoU8) searchName.m_data[charIndex];
-			LegoU8 right = (LegoU8) entries[index].m_name[charIndex];
-			if (left >= 'a' && left <= 'z') {
-				left &= 0xdf;
-			}
-			if (right >= 'a' && right <= 'z') {
-				right &= 0xdf;
-			}
-			if (left != right) {
-				break;
-			}
-			if (left == 0) {
-				break;
-			}
-		}
-
-		if (charIndex == 128 || searchName.m_data[charIndex] == entries[index].m_name[charIndex]) {
+		if (SameArchiveName(&searchName, ((ArchiveFileEntry*) m_unk0x20)[index].m_name)) {
 			m_unk0x28 = index;
-			p_file->m_cachedSize = entries[index].m_size;
-			p_file->m_archiveOffset = entries[index].m_archiveOffset;
-			p_file->m_position = 0;
-			*p_found = TRUE;
-			return TRUE;
+			found = &((ArchiveFileEntry*) m_unk0x20)[index];
+			break;
 		}
 	}
-
-	*p_found = FALSE;
+	if (found == NULL) {
+		*p_found = FALSE;
+		return TRUE;
+	}
+	p_file->m_cachedSize = found->m_size;
+	p_file->m_archiveOffset = found->m_archiveOffset;
+	p_file->m_position = 0;
+	*p_found = TRUE;
 	return TRUE;
 }
 
