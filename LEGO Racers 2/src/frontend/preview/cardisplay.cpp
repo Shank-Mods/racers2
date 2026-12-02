@@ -489,7 +489,7 @@ static LegoU32 __fastcall CarDisplayNameUpdate(GameObject* p_object, void*, Lego
 		name->m_flags |= 8;
 	}
 	if ((name->m_state & 0x100) != 0) {
-		if (name->m_landingFits == 0 || fabs(name->m_height - name->m_targetLow) >= 2.0f) {
+		if (name->m_landingFits == 0 || fabs(name->m_height - name->m_targetLow) >= 0.01f) {
 			LegoFloat step;
 			memcpy(&step, &p_delta, sizeof(step));
 			if (name->m_phaseRemaining < step) {
