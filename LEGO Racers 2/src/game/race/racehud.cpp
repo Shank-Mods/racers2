@@ -1566,6 +1566,8 @@ void RaceHud::UpdateRaceHudBonusTime()
 	m_texts[5]->SetScale(GetRaceHudPosition(this, 0x3e)[0]);
 }
 
+extern const LegoFloat g_raceHudBestLapMessageSeconds;
+
 // Mode 5: "best lap" for 3.83 seconds after a lap faster than the last best.
 // STUB: LEGORACERS2 0x00430bf0
 void RaceHud::UpdateRaceHudBestLapMessage(LegoFloat p_elapsed)
@@ -1584,7 +1586,7 @@ void RaceHud::UpdateRaceHudBestLapMessage(LegoFloat p_elapsed)
 		}
 		m_bestLap = lap;
 		GlobalOverlayRecord* text = m_texts[14];
-		m_bestLapMessageTime = 3.83f;
+		m_bestLapMessageTime = g_raceHudBestLapMessageSeconds;
 		text->SetFont(GetRaceHudFont());
 		text->SetList(4);
 		text->SetScale(GetRaceHudPosition(this, 0x26)[0]);
@@ -1665,6 +1667,8 @@ void RaceHud::UpdateRaceHudPlace()
 	m_texts[11]->InitializeTextByIndex(GetRaceHudPlaceStringIndex(place), 8, 0.0f);
 }
 
+extern const LegoFloat g_raceHudMetresPerSecondToMph;
+
 // The speedometer: the racer's speed in miles per hour, updated once it has
 // changed for 0.15 seconds, as three digits (sprites 10..12).
 // STUB: LEGORACERS2 0x00430f60
@@ -1672,7 +1676,7 @@ void RaceHud::UpdateRaceHudSpeed()
 {
 	RaceRacer* racer = m_racer;
 	const Vector3* velocity = (const Vector3*) ((LegoU8*) racer->m_mobile + 0x118);
-	LegoFloat speed = (LegoFloat) sqrt(velocity->m_x * velocity->m_x + velocity->m_y * velocity->m_y + velocity->m_z * velocity->m_z) * 2.23741460f;
+	LegoFloat speed = (LegoFloat) sqrt(velocity->m_x * velocity->m_x + velocity->m_y * velocity->m_y + velocity->m_z * velocity->m_z) * g_raceHudMetresPerSecondToMph;
 	if (speed < m_shownSpeed || speed > m_shownSpeed) {
 		m_speedHoldTime = g_currentSimulationStep + m_speedHoldTime;
 	}
@@ -1710,6 +1714,14 @@ static inline const Vector3* GetRaceHudSplitArrowOffset(GameControllerSession* p
 	}
 	return p_default;
 }
+
+extern const LegoFloat g_raceHudArrowFlySpeed;
+
+extern const LegoFloat g_raceHudArrowTimeRate;
+
+extern const LegoFloat g_raceHudArrowBobAtTarget;
+
+extern const LegoFloat g_raceHudArrowBobInFront;
 
 // Moves the 3D arrow that points at the next checkpoint (in battle at the
 // other racer, in mode 7 at the character's look target). It sits in front
@@ -1841,7 +1853,7 @@ void RaceHud::UpdateRaceHudArrow(LegoFloat p_elapsed)
 	Vector3 ahead;
 	void* arrowState = GetRaceHudObjectState(arrow);
 	if (m_arrowMode == 0) {
-		amplitude = 0.5f;
+		amplitude = g_raceHudArrowBobInFront;
 		Vector3 none = {0.0f, 0.0f, 0.0f}; // retail leaves the offset unset for other split modes
 		position = *GetRaceHudSplitArrowOffset(session, &none);
 		if ((GetRaceHudViewFlags() & 0x400) != 0) {
@@ -1886,7 +1898,7 @@ void RaceHud::UpdateRaceHudArrow(LegoFloat p_elapsed)
 		side.m_y = ahead.m_x * up.m_z - ahead.m_z * up.m_x;
 	}
 	else if (m_arrowMode == 2) {
-		amplitude = 0.2f;
+		amplitude = g_raceHudArrowBobAtTarget;
 		if (g_gameController.m_state == 4) {
 			position = *GetRaceHudStatePosition(arrowState);
 		}
@@ -1949,9 +1961,9 @@ void RaceHud::UpdateRaceHudArrow(LegoFloat p_elapsed)
 				travel.m_z = 0.0f;
 			}
 			m_arrowVelocity = travel;
-			m_arrowVelocity.m_x = 80.0f * m_arrowVelocity.m_x;
-			m_arrowVelocity.m_y = 80.0f * m_arrowVelocity.m_y;
-			m_arrowVelocity.m_z = 80.0f * m_arrowVelocity.m_z;
+			m_arrowVelocity.m_x = g_raceHudArrowFlySpeed * m_arrowVelocity.m_x;
+			m_arrowVelocity.m_y = g_raceHudArrowFlySpeed * m_arrowVelocity.m_y;
+			m_arrowVelocity.m_z = g_raceHudArrowFlySpeed * m_arrowVelocity.m_z;
 			m_arrowTime = length * g_raceHudArrowTravelRate;
 		}
 		position.m_x = m_arrowVelocity.m_x * p_elapsed + position.m_x;
@@ -1999,7 +2011,7 @@ void RaceHud::UpdateRaceHudArrow(LegoFloat p_elapsed)
 	Quaternion current = *DecompThiscall(&GetRaceHudTransform(arrowState)->m_orientation, arrowState);
 	orientation.Interpolate(&current, &orientation, 0.9f);
 	if (bob) {
-		m_arrowTime = 10.0f * p_elapsed + m_arrowTime;
+		m_arrowTime = g_raceHudArrowTimeRate * p_elapsed + m_arrowTime;
 		Vector3 wobble;
 		wobble.m_x = 0.0f;
 		wobble.m_y = 0.0f;
@@ -2016,6 +2028,8 @@ void RaceHud::UpdateRaceHudArrow(LegoFloat p_elapsed)
 	*(LegoU32*) ((LegoU8*) arrow + 0x190) = m_arrowMode == 0;
 }
 
+extern const LegoFloat g_raceHudPowerBarRate;
+
 // The power bar: five cells (sprites 3..7) filled up to the racer's +0x190,
 // which the bar follows at one unit per second; sprite 8 is the empty rest of
 // the partly filled cell.
@@ -2027,13 +2041,13 @@ void RaceHud::UpdateRaceHudPowerBar(LegoFloat p_elapsed)
 	}
 	LegoFloat target = *(LegoFloat*) ((LegoU8*) m_racer + 0x190);
 	if (target > m_power) {
-		m_power = 1.0f * p_elapsed + m_power;
+		m_power = g_raceHudPowerBarRate * p_elapsed + m_power;
 		if (m_power > target) {
 			m_power = target;
 		}
 	}
 	else if (target < m_power) {
-		m_power = m_power - 1.0f * p_elapsed;
+		m_power = m_power - g_raceHudPowerBarRate * p_elapsed;
 		if (m_power < target) {
 			m_power = target;
 		}
@@ -2110,8 +2124,10 @@ static inline LegoU32& GetRaceHudWeaponField(GameObject* p_weapon, LegoU32 p_off
 	return *(LegoU32*) ((LegoU8*) p_weapon + p_offset);
 }
 
+extern const LegoFloat g_raceHudWeaponFlashMinimum;
+
 // A tenth of the weapon's +0x54 time, at least 0.3 s, over six.
-// STUB: LEGORACERS2 0x00432260
+// FUNCTION: LEGORACERS2 0x00432260
 LegoFloat RaceHud::GetRaceHudWeaponFlashInterval(GameObject* p_weapon)
 {
 	LegoFloat time = 0.0f;
@@ -2120,16 +2136,16 @@ LegoFloat RaceHud::GetRaceHudWeaponFlashInterval(GameObject* p_weapon)
 		const TimeSlot* slots = (const TimeSlot*) p_weapon->m_vtable;
 		time = DecompThiscall(&slots[0x54 / 4], p_weapon);
 	}
-	if (time < 0.3f) {
-		time = 0.3f;
+	if (time < g_raceHudWeaponFlashMinimum) {
+		time = g_raceHudWeaponFlashMinimum;
 	}
 	return time * 0.166666672f;
 }
 
-// STUB: LEGORACERS2 0x004322a0
+// FUNCTION: LEGORACERS2 0x004322a0
 LegoFloat RaceHud::GetRaceHudWeaponFlashPeriod(GameObject* p_weapon)
 {
-	LegoFloat period = 0.3f + 0.3f;
+	LegoFloat period = g_raceHudWeaponFlashMinimum + g_raceHudWeaponFlashMinimum;
 	LegoFloat interval = this->GetRaceHudWeaponFlashInterval(p_weapon);
 	LegoFloat count = (LegoFloat) RoundRaceHudValue(1.0f / period * interval);
 	if (count < 1e-05f) {
@@ -2137,6 +2153,18 @@ LegoFloat RaceHud::GetRaceHudWeaponFlashPeriod(GameObject* p_weapon)
 	}
 	return ((interval - count * period) / count + period) * 0.5f;
 }
+
+extern const LegoFloat g_raceHudWeaponSpinIntervalLimit;
+
+extern const LegoFloat g_raceHudWeaponSpinAlpha;
+extern const LegoFloat g_raceHudWeaponSpinIntervalStart;
+
+extern const LegoFloat g_raceHudWeaponFadeInRate;
+
+extern const LegoFloat g_raceHudWeaponFlashAlpha;
+
+extern const LegoFloat g_raceHudWeaponFlashGrowth;
+
 
 // The weapon roulette (sprites 14 and 15): spins through the icons while
 // the racer's weapon is being chosen (weapon state 2), stops on it, flashes
@@ -2180,8 +2208,8 @@ void RaceHud::UpdateRaceHudWeapon(LegoFloat p_elapsed)
 		LegoS32 spins = m_weaponSpins;
 		if (spins > 10) {
 			m_weaponSpinInterval = p_elapsed * 0.1f + m_weaponSpinInterval;
-			if (m_weaponSpinInterval > 0.3f) {
-				m_weaponSpinInterval = 0.3f;
+			if (m_weaponSpinInterval > g_raceHudWeaponSpinIntervalLimit) {
+				m_weaponSpinInterval = g_raceHudWeaponSpinIntervalLimit;
 			}
 		}
 		LegoBool32 stop = FALSE;
@@ -2200,7 +2228,7 @@ void RaceHud::UpdateRaceHudWeapon(LegoFloat p_elapsed)
 			*(LegoU32*) &m_weaponTime = 0;
 			m_weaponSpins = spins + 1;
 			previous = shown + 7;
-			previousAlpha = 0.7f;
+			previousAlpha = g_raceHudWeaponSpinAlpha;
 			if (stop) {
 				m_weaponShown = kind;
 			}
@@ -2223,8 +2251,8 @@ void RaceHud::UpdateRaceHudWeapon(LegoFloat p_elapsed)
 			}
 			break;
 		}
-		LegoFloat fade = 0.7f / m_weaponSpinInterval * m_weaponTime;
-		previousAlpha = 0.7f - fade;
+		LegoFloat fade = g_raceHudWeaponSpinAlpha / m_weaponSpinInterval * m_weaponTime;
+		previousAlpha = g_raceHudWeaponSpinAlpha - fade;
 		alpha = fade;
 		m_weaponTime = p_elapsed + m_weaponTime;
 		setTextures = FALSE;
@@ -2253,9 +2281,9 @@ void RaceHud::UpdateRaceHudWeapon(LegoFloat p_elapsed)
 			cycled = TRUE;
 			if (status != 2) {
 				*(LegoU32*) &m_weaponFlashTime = 0;
-				m_weaponFlashInterval = 0.3f;
-				m_weaponFlashPeriod = 0.3f;
-				m_weaponFlashRate = 1.0f / 0.3f;
+				m_weaponFlashInterval = g_raceHudWeaponFlashMinimum;
+				m_weaponFlashPeriod = g_raceHudWeaponFlashMinimum;
+				m_weaponFlashRate = 1.0f / g_raceHudWeaponFlashMinimum;
 			}
 		}
 		if (!(m_weaponFlashTime > 0.0f) && m_weaponFlashCount <= 6) {
@@ -2271,12 +2299,12 @@ void RaceHud::UpdateRaceHudWeapon(LegoFloat p_elapsed)
 		if (pulse > 1.0f) {
 			pulse = 2.0f - pulse;
 		}
-		LegoFloat grow = (1.1f - 1.0f) * pulse + 1.0f;
+		LegoFloat grow = (g_raceHudWeaponFlashGrowth - 1.0f) * pulse + 1.0f;
 		scale[0] = grow;
 		scale[1] = grow;
 		if (m_weaponFlashCycles == 0) {
-			alpha = 0.7f * phase;
-			previousAlpha = (1.0f - phase) * 0.7f;
+			alpha = g_raceHudWeaponFlashAlpha * phase;
+			previousAlpha = (1.0f - phase) * g_raceHudWeaponFlashAlpha;
 		}
 		else {
 			previousAlpha = 0.0f;
@@ -2298,7 +2326,7 @@ void RaceHud::UpdateRaceHudWeapon(LegoFloat p_elapsed)
 			*(LegoU32*) &m_weaponTime = 0;
 		}
 		else {
-			alpha = m_weaponTime * 5.0f * (1.0f - 0.7f) + 0.7f;
+			alpha = m_weaponTime * g_raceHudWeaponFadeInRate * (1.0f - g_raceHudWeaponFlashAlpha) + g_raceHudWeaponFlashAlpha;
 			m_weaponTime = p_elapsed + m_weaponTime;
 		}
 		setTextures = FALSE;
@@ -2311,7 +2339,7 @@ void RaceHud::UpdateRaceHudWeapon(LegoFloat p_elapsed)
 			m_weaponTime = 100.0f;
 			m_weaponShown = 0;
 			m_weaponSpins = 0;
-			m_weaponSpinInterval = 0.1f;
+			m_weaponSpinInterval = g_raceHudWeaponSpinIntervalStart;
 		}
 		break;
 	}
@@ -2338,6 +2366,14 @@ void RaceHud::UpdateRaceHudWeapon(LegoFloat p_elapsed)
 	m_sprites[15]->SetSize(second);
 }
 
+
+extern const LegoFloat g_raceHudTargetMinimumDepth;
+
+extern const LegoFloat g_raceHudTargetIconLift;
+
+extern const LegoFloat g_raceHudTargetIconScale;
+
+extern const LegoFloat g_raceHudTargetMaximumDepth;
 
 // While this racer aims a targeting weapon (kind 7, state 5), shows every
 // other racer's held weapon (state 3) above it (sprites 26..).
@@ -2370,14 +2406,15 @@ void RaceHud::UpdateRaceHudOpponentWeapons()
 				LegoFloat screen[2];
 				LegoFloat depth;
 				if (ProjectRaceHudPoint(racer->m_mobile, screen, &depth)) {
-					if (depth < 10.0f) {
-						depth = 10.0f;
+					LegoFloat clamped = depth;
+					if (clamped < g_raceHudTargetMinimumDepth) {
+						clamped = g_raceHudTargetMinimumDepth;
 					}
-					else if (depth > 200.0f) {
-						depth = 200.0f;
+					else if (clamped > g_raceHudTargetMaximumDepth) {
+						clamped = g_raceHudTargetMaximumDepth;
 					}
-					LegoFloat scale = 2.0f * 10.0f / depth;
-					screen[1] = screen[1] - 0.1f * scale;
+					LegoFloat scale = g_raceHudTargetIconScale * g_raceHudTargetMinimumDepth / clamped;
+					screen[1] = screen[1] - g_raceHudTargetIconLift * scale;
 					icon->SetPosition(screen);
 					const LegoFloat* base = GetRaceHudPosition(this, 0xd);
 					LegoFloat size[2];
@@ -2684,3 +2721,75 @@ void __fastcall SetRaceHudArrowOverlay(GameObject* p_object, void*, LegoU32 p_de
 		}
 	}
 }
+
+// How long the best-lap message stays up.
+// GLOBAL: LEGORACERS2 0x0053075c
+extern const LegoFloat g_raceHudBestLapMessageSeconds = 3.83f;
+
+// Speedometer unit conversion (m/s to mph).
+// GLOBAL: LEGORACERS2 0x00530730
+extern const LegoFloat g_raceHudMetresPerSecondToMph = 2.23741460f;
+
+// Checkpoint arrow: flying speed, time rate and bob amplitudes.
+// GLOBAL: LEGORACERS2 0x00530744
+extern const LegoFloat g_raceHudArrowFlySpeed = 80.0f;
+
+// (read by UpdateRaceHudArrow)
+// GLOBAL: LEGORACERS2 0x00530748
+extern const LegoFloat g_raceHudArrowTimeRate = 10.0f;
+
+// (read by UpdateRaceHudArrow)
+// GLOBAL: LEGORACERS2 0x0053074c
+extern const LegoFloat g_raceHudArrowBobInFront = 0.5f;
+
+// (read by UpdateRaceHudArrow)
+// GLOBAL: LEGORACERS2 0x00530750
+extern const LegoFloat g_raceHudArrowBobAtTarget = 0.2f;
+
+// Power bar fill/drain rate per second.
+// GLOBAL: LEGORACERS2 0x00530754
+extern const LegoFloat g_raceHudPowerBarRate = 1.0f;
+
+// Weapon roulette: first spin interval, its limit and the outgoing icon's alpha.
+// GLOBAL: LEGORACERS2 0x00530760
+extern const LegoFloat g_raceHudWeaponSpinIntervalStart = 0.1f;
+
+// (read by UpdateRaceHudWeapon)
+// GLOBAL: LEGORACERS2 0x00530764
+extern const LegoFloat g_raceHudWeaponSpinIntervalLimit = 0.3f;
+
+// (read by UpdateRaceHudWeapon)
+// GLOBAL: LEGORACERS2 0x00530768
+extern const LegoFloat g_raceHudWeaponSpinAlpha = 0.7f;
+
+// Weapon timer flash: shortest interval, icon alpha and pulse growth.
+// GLOBAL: LEGORACERS2 0x0053076c
+extern const LegoFloat g_raceHudWeaponFlashMinimum = 0.3f;
+
+// (read by UpdateRaceHudWeapon)
+// GLOBAL: LEGORACERS2 0x00530770
+extern const LegoFloat g_raceHudWeaponFlashAlpha = 0.7f;
+
+// (read by UpdateRaceHudWeapon)
+// GLOBAL: LEGORACERS2 0x00530774
+extern const LegoFloat g_raceHudWeaponFlashGrowth = 1.1f;
+
+// Opponent weapon icons: depth clamp, icon scale and lift.
+// GLOBAL: LEGORACERS2 0x00530778
+extern const LegoFloat g_raceHudTargetMinimumDepth = 10.0f;
+
+// (read by UpdateRaceHudOpponentWeapons)
+// GLOBAL: LEGORACERS2 0x0053077c
+extern const LegoFloat g_raceHudTargetMaximumDepth = 200.0f;
+
+// (read by UpdateRaceHudOpponentWeapons)
+// GLOBAL: LEGORACERS2 0x00530780
+extern const LegoFloat g_raceHudTargetIconScale = 2.0f;
+
+// (read by UpdateRaceHudOpponentWeapons)
+// GLOBAL: LEGORACERS2 0x00530784
+extern const LegoFloat g_raceHudTargetIconLift = 0.1f;
+
+// Weapon icon fade-in rate after the flash (1 / 0.2 s).
+// GLOBAL: LEGORACERS2 0x00530934
+extern const LegoFloat g_raceHudWeaponFadeInRate = 5.0f;
