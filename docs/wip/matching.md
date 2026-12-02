@@ -37,17 +37,54 @@ the main checkout by absolute path, read-only. Verified 2026-12-02:
 `tools/fork/compare_progress.py` compares against `docs/progress.md`, which
 lags behind the branch, so its DROP/RISE lines include other agents' work. To
 check your own changes, keep a copy of `build/msvc/reports/LEGORACERS2.json`
-from the first compare and diff the `matching` values against it.
+from the first compare and diff the `matching` values against it. A few
+unrelated drafts (UpdateControllerStartupScene, ApplyMenuConfirmAction) move
+by themselves between builds: their code is unchanged, only reccmp's
+alignment of the diff differs.
+
+Keep scratch files in a folder of your own: subagents of one session share
+the scratchpad directory, so a fixed name such as `cmp.log` gets overwritten
+by another agent.
 
 ## Baseline (work/thiscall-windows at 5aaf435)
 
 1013 implemented FUNCTION claims: 964 exact, 49 reviewed near matches.
 
+## Patterns found (apply them to other drafts)
+
+- **Render-state cache inlined.** Most retail callers test
+  `m_cachedRenderStates[state]` in place instead of calling
+  `SetCachedRenderState` (0x004adfe0). Use
+  `DisplayRenderer::ApplyCachedRenderState` where the original has no call.
+  Some functions (InitializeDefaultRenderStates, SetAlphaBlendMode,
+  DrawRendererPacket, ApplyTextureOperation) mix both forms.
+- **Renderer storage address.** `GetStaticDisplayRenderer()` is now inline;
+  retail loads `g_rendererStorage`'s address directly.
+- **Inline-assembly block copy/fill.** A `jecxz` followed by `rep movsd` /
+  `rep stosd` and a byte tail, inside a function with an EBP frame, is
+  retail's inlined `__asm` helper: `memory/memoryblock.h` (`CopyMemoryBlock`,
+  `FillMemoryBlock`). About 75 drafts contain it (search the report's
+  original side for `jecxz`).
+- **Absolute value through memory.** `and reg, 0x7fffffff` on a float's bits
+  stored back to the stack is an inline integer abs, not `fabs`.
+
 ## Functions improved
 
 | Address | Function | Before | After | Notes |
 | --- | --- | --- | --- | --- |
+| 0x00506a30 | CollisionBox::GetMinimum | 12.4 | 82.7 | integer abs, local result copy |
+| 0x00506b90 | CollisionBox::GetMaximum | 2.1 | 82.7 | same |
+| 0x004dc7f0 | DisplayRenderer::SetDepthState | 26.7 | 100 | inline render-state cache, promoted |
+| 0x004dc900 | DisplayRenderer::SetDepthAlwaysWrite | 33.3 | 100 | same, promoted |
+| 0x004dc6e0..0x004ea690 | 13 more fog/stencil/projection/unlit/terrain drafts | | | e.g. SetFogRange 37->89, DrawStencilVolumes 53->90 |
+| (22 drafts) | light updates, buffer policies, movie textures | | | inline GetStaticDisplayRenderer, e.g. GameSpotLight::UpdateRendererLight 67->94 |
+| 0x004a4570 | WinFile::OpenPath | 80.3 | 83.5 | **bug**: retried on the wrong error code |
+| 0x004d9f20 | DisplayRenderer::CreateTextureRecord | 79.0 | 100 | switch, thiscall dispatch; promoted |
+| 0x004dd240 | RendererTimingStatisticsState::GetMetrics | 20.4 | 100 | asm block helper; promoted |
 
 ## Behaviour bugs found
 
-None yet.
+- `WinFile::OpenPath` (0x004a4570): retail keeps retrying `CreateFile` every
+  500 ms while `GetLastError()` is `ERROR_LOCK_VIOLATION` (33); the draft
+  tested `ERROR_SHARING_VIOLATION` (32). Only matters when another process
+  has the file locked. Fixed.
