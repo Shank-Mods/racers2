@@ -36,8 +36,9 @@ branch at 035813c). Fork-only unit `src/render/debug/editorview.cpp`
   (mode 1); index buffer of 16384 triangles; one "none" texture slot;
   flags 0x20 (no culling) and 0x40 (no lighting, so the vertex colours
   show); material mode 1 (blend by source alpha, no depth writes), white;
-  `m_prepareDrawPlan`). A failed creation is not retried. Then sets
-  `g_checkPointDebugDraw` for the checkpoint option and, outside
+  `m_prepareDrawPlan`; Direct3D buffers made at once, see below). A failed
+  creation is not retried. Then adds the checkpoint links
+  (`AddCheckPointLinkShapes`) for the checkpoint option and, outside
   development mode, calls `AddKillZoneShapes` (killspheresupervisor.cpp):
   kill zones carry flag 4 in normal play, so their update slot (retail's
   drawing) never runs; the fork walks `g_gameObjects`, finds kill
@@ -50,6 +51,45 @@ branch at 035813c). Fork-only unit `src/render/debug/editorview.cpp`
   `VizFinishFrame` empties it after `m_present`, as before.
 - `CheckPointSupervisor::DrawDebug` tests `ShouldDrawDebugShapes()`
   (development mode or any option) instead of development mode only.
+
+### First in-game test and its fixes (2026-12-02)
+
+`/race 0 /track 1 /editorview` on Sandy Bay showed the spline ribbons but
+no AI quads, kill zones or checkpoint links. Causes found statically
+(commit "Make /editorview show AI quads, kill zones and checkpoint links"):
+
+- **No Direct3D buffers for the visualisation model.** Outside development
+  mode `DisplayRenderer::m_createDeviceBuffers` is 0, so `CreateVertexBuffer`
+  / `CreateIndexBuffer` only make the local copies; the Direct3D side is
+  made by `RestoreDeviceResources` (SetDeviceResourceMode 2) when a track
+  has loaded. Models built while loading (splines, shooting stars) get
+  theirs; `g_vizModel`, made at the first drawn frame, never did, so the
+  shapes went into the local copies only and `DrawIndexedPrimitive` ran
+  with no index buffer. Development mode sets `m_createDeviceBuffers`, which
+  is why retail's own (development-only) drawing would not have hit this.
+  `EnsureDebugVisualisationDeviceBuffers` (editorview.cpp) now creates them
+  as the restore does (and uploads a shared storage's earlier contents);
+  `ReleaseDeviceResources`/`RestoreDeviceResources` handle them after that.
+- **No AI quads at all.** Retail's `InitializeLegoWorld` (0x0049ae80,
+  verified in the disassembly: `strcmp` with "cAIQuad" at 0x0049af60) marks
+  every cAIQuad record dropped, in development mode too, so `InitializeAIQuad`
+  never ran. `KeepEditorAIQuadRecords` (legoworld.cpp) keeps them when
+  `ShouldBuildEditorModels()`, within the 3200-entry record table (Dino has
+  3345 records in all); `ConstructAIQuad` returns 1 ("no object") when fewer
+  than 300 object slots would stay free outside development mode (the
+  object list is fixed at 1500 there). Sandy Bay has 221 quads (32 on track
+  1's layer 4), 7 kill boxes and 1 kill sphere (layer 0) and 4 checkpoint
+  supervisors.
+- AI quad models are bound 0.5 units up (`k_editorAIQuadLift`) against
+  z-fighting, and built once (retail would rebuild and leak on a restart).
+- Checkpoint links are added once per drawn frame by
+  `AddCheckPointLinkShapes` (checkpoints.cpp) instead of through
+  `g_checkPointDebugDraw` in the supervisor's update, which skipped frames
+  without a simulation step. The fork no longer sets `g_checkPointDebugDraw`.
+- Diagnostic log `%TEMP%\lr2-editorview.log` (fields in modding-tools.md).
+
+Match cost (all STUB): InitializeLegoWorld 30.6 -> 30.0; exact matches
+unchanged (1247 functions at 100%).
 
 Mode 1 blending makes the kill zones (alpha 0x80) half see-through and the
 checkpoint links (alpha 0xff) solid. `VizSetTransparent(1)` (flags 0x6)
@@ -180,8 +220,8 @@ No files are read.
 3. Things to look for: the shapes in the wrong place (world transform),
    black or white shapes instead of yellow/blue (vertex colour or lighting
    state), shapes hidden behind or drawn over everything (depth state),
-   flickering checkpoint links (added in the simulation step, see
-   modding-tools.md), "visualisation ... buffer full" in the diagnostics.
+   "visualisation ... buffer full" in the diagnostics. Read
+   `%TEMP%\lr2-editorview.log` (modding-tools.md) when nothing shows.
 
 ## Left
 

@@ -73,6 +73,37 @@ textured; with them (as `.tga` or `.MIP`) they are textured.
 The options also work together with `/devmode` (`/devmode` alone draws the
 kill zones; add `/showcheckpoints` for the checkpoint links).
 
+#### The `lr2-editorview.log` diagnostic
+
+While `/editorview`, `/showkillzones` or `/showcheckpoints` is on, the
+game writes one line per second to `lr2-editorview.log` in the Windows
+temporary folder (`%TEMP%`; type `%TEMP%` into Explorer's address bar).
+The file is emptied when a run writes its first line. It is there for
+modders whose shapes do not show: it tells whether the data was there,
+whether it was handed to the renderer, and whether it was drawn. Example
+(numbers made up from the Sandy Bay data, not taken from a run):
+
+```
+t=12s frames=60 | AI quads: records kept=221 dropped=0, objects=32 skipped=0, with model=32 | kill zones=8 (340 tris) | checkpoint supervisors=1 (512 tris) | viz model=ok d3d buffers=yes, draws=60 empty=0, last draw 472 verts 852 tris, most 852 tris
+```
+
+| Field | Meaning | If it looks wrong |
+| --- | --- | --- |
+| `t`, `frames` | seconds since the first line; frames drawn in the last second | |
+| `records kept` / `dropped` | AI quad records of the whole world file kept by the loader / left out because the world's record table (3200) was full | `kept=0`: the track has no AI quads |
+| `objects` / `skipped` | AI quads created for the layers loaded now / not created because the object list was nearly full | |
+| `with model` | AI quads whose white quad was built | lower than `objects`: model building failed |
+| `kill zones` (tris) | kill spheres and boxes added in the last frame, and their triangles | `kill zones=N (0 tris)`: the shared model is full |
+| `checkpoint supervisors` (tris) | race routes whose links were added in the last frame, and the triangles (64 per link) | `0`: the race has no checkpoints |
+| `viz model` | the shared model the kill zones and links go into: `ok`, `none` (not made yet), `FAILED` | |
+| `d3d buffers` | whether that model has its Direct3D buffers | `NO`: nothing of it can show |
+| `draws` / `empty` | times the model was drawn in the last second (once per camera and frame) / times it was empty | `draws=0` with triangles above: the drawing step never ran |
+| `last draw`, `most` | size of the last drawn model and the largest in the last second | |
+
+AI quads and splines are drawn like any other track model, so they have
+no draw count of their own: if `with model` is right but no quads show,
+look at their placement (they are drawn 0.5 units above their corners).
+
 ## 1. Terrain from a height map
 
 **What it does:** builds a track's ground (heights, normals, texture layer
@@ -193,10 +224,11 @@ up to 16384 corners and 16384 triangles per frame; past that, further
 shapes are skipped for the frame and "visualisation vertex buffer full" or
 "visualisation triangle buffer full" goes to the diagnostics.
 
-In development mode, and for the checkpoint links in every mode, the shapes
-are added in the game's simulation step: if the game draws more frames per
-second than it simulates, a frame without a step shows no links (flicker),
-and a frame with two steps draws them twice (no visible difference).
+The fork adds the kill zones (outside development mode) and the checkpoint
+links once per drawn frame. In development mode the kill zones are added
+in the game's simulation step instead (retail's code): if the game draws
+more frames per second than it simulates, a frame without a step shows
+none (flicker).
 
 ## 4. Editor models
 
@@ -225,8 +257,13 @@ In development mode a spline with fewer than 2 control points stops the
 game with "Not enough control points" (retail behaviour); with
 `/editorview` such a spline simply gets no model.
 
-Not checked in the game yet: if an AI quad sits exactly at road height it
-will flicker against the road (z-fighting).
+The retail game's world loader leaves every AI quad out of the track
+(even in development mode), so on the PC they only exist with the fork:
+with `/editorview` or `/devmode` the loader keeps them. Each quad's model
+is drawn 0.5 units above its corners, so it does not flicker against or
+hide under the road. Outside development mode the game's object list
+cannot grow, so a quad is left out when fewer than 300 free places would
+remain (the log's `skipped` count).
 
 ## 5. Profiler (time bars)
 
