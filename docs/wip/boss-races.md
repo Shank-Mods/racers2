@@ -77,7 +77,14 @@ Drafted and compile-checked (nothing linked or run yet):
   0x0040e970) are still guards. Outside Adventure (m_unk0x04 0, as with
   `/race`) GetStoryBonusVortexState keeps every vortex hidden and no golden
   brick is registered, so a `/race` boss race reaches neither.
-- [ ] Mode 6 end of race (see below).
+- [x] Mode 6 end of race, checked (no code change needed for a boss race):
+  RaceManager state 6 asks GetEndOfRaceScript for "boss_win" / "boss_lose"
+  (played only if the world has that scene and IsBossSceneAllowed, which is
+  always 1 outside Adventure), then the results; IsCreditsDue is 0 outside
+  Adventure, so BuildCreditsRoll (0x0040c460, a guard) is only reached after
+  the Xalax boss in Adventure. FinishSecondaryRace then switches the session
+  to mode 7 and requests game state = the world, as after a story race: with
+  `/race` (not Adventure) what follows the results is untested.
 
 Constants that differ between the two (the code is otherwise the same):
 Mech top speed base 45 (22.5 + 22.5 x difficulty), edge-brake share 0.7,
@@ -180,7 +187,22 @@ Story pickups `0x00411260` / `0x004113e0` (golden brick, bonus vortex in
 LegoRacer::ProcessMessage); the mode 6 end of race (racemanager.cpp:483 and
 the other `m_mode == 6` branches) for remaining guards.
 
-## How to test (once drafted)
+## Uncertainties
+
+- Nothing has been linked or run. Every changed file compiles alone.
+- The walkers' mobile kind is 6 (flags bits 13..20 = 0xc000 >> 13), so the
+  boss AI's ChooseTarget (which needs kind 3) never reacts to neighbours;
+  that is what retail's code says.
+- LegoBergRacer's hit slot (+0x80) is a new empty three-argument function:
+  retail's slot is the folded leaf 0x004c1d20, which is static in
+  secondarymanagerlifecycle.cpp.
+- The two boss AI objects share one non-static bridge for slot +0x6c
+  (`HasBossAIObjectArrived`) instead of each having its own.
+- The Berg's body template is filled on first use rather than by a static
+  initialiser (0x0043dee0); its float statics 0x0056cfa8-0x0056cfb4
+  (initialisers 0x0043de20-0x0043deb0) are not used by the drafted code.
+
+## How to test
 
 `/race N` sets session mode 0, so no boss is made. Extend
 StartTestRaceOption (controllerstartupscene.cpp): when `/track 5` is given
