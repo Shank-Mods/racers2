@@ -815,6 +815,41 @@ MenuChoiceSelector::HandleInput, SelectLights and the button mapping is
 AbsoluteFloat now (the first and last score lower only because reccmp aligns
 the diff differently; the abs code itself now matches).
 
+**Dispatch tables at their retail addresses (biggest win for exact
+matches).** Constructors and destructors store their class's table; when the
+table had no GLOBAL marker, reccmp compared retail's immediate address with
+our unannotated symbol and the function stayed just short of 100%.
+`tables.py` turns `// Retail table 0x...` comments directly above a table
+definition into GLOBAL markers; `tabscan.py` pairs the original's immediate
+address with our symbol in the same instruction of the report diff (it found
+tables whose comment was missing or worded differently); `tabmark.py` marks
+those (names ending in Dispatch/Registration/Callbacks, one definition, not in
+an avoid-list file). `tabuse.py`/`tabrevert.py` keep only the markers that
+raised a draft. 109 tables marked, 31 functions became exact and were
+promoted (e.g. RaceManager, ScreenPrinter, AISupervisor, AISection,
+CharacterWalker, LegoStomperMech, AudioService constructors; RaceHud,
+RaceHudManager, Laser, ThrusterMobile, BonusPickup destructors), about 100
+drafts rose. Datacmp: 82 issues before, 189 after: each new marker is
+compared entry by entry, and nearly all show slots that point at our
+fastcall bridges or at folded twins (GameObjectBaseUpdateRegion for
+GameObject::UpdateRegion, InitializeBonusAIObject folded with
+CarAIObject::Initialize, GetStartOfRaceSize for GetScreenPrinterSize: both
+return 0x68, ...); no slot pointed at a function with different behaviour.
+`g_laserQuadFrame` (0x005726e8) is uninitialised in retail and filled at run
+time, ours is initialised data. Retail has two identical base tables
+(0x00535240 for GameObject, 0x00536bf0 for LayerManager); ours has one,
+marked at the first. Not marked: the weapon tables (built at start-up), the
+factory registrations (objects with constructors) and non-table data that
+tabscan also lists (per-file copies such as the weapon empty names).
+
+Also: FileManager::FindArchiveEntry (below) became exact once written as
+retail compares names; the water sheet alpha table rounds too.
+
+Results: 2069 implemented, **2033 exact** (base 1998), 36 near;
+byte-identical 126.2 KB = 12.0% by size (base 107.4 KB, 10.2%). Ten drafts
+lower by 0.3-5 points, all from reccmp aligning the diff differently or the
+known fold-winner flips (ConstructSecondary*Selection), none exact.
+
 Not done: the golden brick unit stays in trackpickups.cpp (moving it needs
 the file's shared helpers copied and a manifest change, for one start-up
 routine pairing). Direct calls to dispatch-table functions
@@ -836,6 +871,11 @@ plain function pointers, so these cannot simply become members.
   for two or three wheels down as for four; the draft used a separate state
   2, which reset the state's frame counter on every 4 <-> 3 wheel change.
   Only the counter differs (nothing recovered reads it).
+- **Archive lookup** (FileManager::FindArchiveEntry): the draft compared
+  names case-insensitively up to the terminator; retail compares the whole
+  128-byte uppercased names word by word. Same result for the retail
+  archive's zero-padded uppercase names; a name with different bytes after
+  its terminator would be found by the draft but not by retail.
 
 ## Patterns (apply them to other drafts)
 
