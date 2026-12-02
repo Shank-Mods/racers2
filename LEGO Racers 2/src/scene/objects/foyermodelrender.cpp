@@ -176,7 +176,12 @@ GameObject* __fastcall ConstructFoyerModelRenderObject(
 // STUB: LEGORACERS2 0x004bcea0
 void FoyerModelRenderObject::Destruct()
 {
-	ReleaseFoyerModelRenderBase(this);
+	// ReleaseFoyerModelRenderBase, written out in place as retail does.
+	m_vtable = &g_foyerModelRenderDispatch.m_object;
+	PhysicalLifecycleState* state = (PhysicalLifecycleState*) ((LegoU8*) this + 0x58);
+	state->m_base.m_vtable = (const GameLifecycleDispatchView*) &g_foyerModelLifecycleDispatch;
+	DestroyGameObjectModelBindingForOwner(this, NULL);
+	state->m_base.m_vtable = (const GameLifecycleDispatchView*) &g_carDisplayBaseTransformDispatch;
 	GameObject::~GameObject();
 }
 
