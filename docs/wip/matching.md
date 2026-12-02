@@ -755,6 +755,88 @@ change to that file).
 - Round 7's list otherwise stands (avoid-list callees, slot calls, the
   `void*` bridges without a single cast).
 
+## Ninth pass (large gameplay drafts, float rounding)
+
+Branch `worktree-agent-a4f1fa2549a1076e3`, based on round 8
+(`worktree-agent-adf209cbc3b613eae`, on work/thiscall-windows 784fde9e; the
+base had not moved when checked). Baseline 2035 implemented, **1998 exact**,
+byte-identical 107.4 KB (10.2% by size, tools/fork/scope.py). Avoid-list as
+before plus `src/frontend/menu/controllerstartupscene.cpp`. Scripts in the
+session scratchpad `r9/` (round 8's plus: `gap.py` drafts by size x (1 -
+score) with their file, `src.py ADDR` prints a draft's source, `lines.py
+file.cpp:N-M`, `ftol.py`/`ftolsites.py` (below), `signscan.py`/`signfix.py`
+(signed loop counters), `fabsscan.py`, `offscan.py` (member displacements used
+by one side only; too noisy to be useful), `helpcalls.py` (unannotated helpers
+the rebuild calls), `ed.py` (LF-preserving edits) and `lf.py`). Build with
+`--jobs 6`: `--jobs 0` failed with C1001/C1900 (internal compiler errors)
+while other agents were building.
+
+**Reviewed against the disassembly, logic equivalent** (no change needed or
+only shape changes): MoveCarWheel, LegoRacer::Update (apart from the fork's
+/autodrive hook), CarAIObject::Steer, UpdateNormalRacerLean,
+ComputeTwoBodyContactImpulse, CollisionBoxRecord::TestBoxAgainstSphereRecord
+(retail compares with the sphere's stored squared radius; the draft squares
+the radius: same value), TestOrientedBoxAxes (retail uses a box's own extent
+on its own axes instead of projecting all three; same up to rounding).
+
+**Float to integer conversions round, not truncate (biggest finding).**
+Retail converts floats with an inline `__asm { fld x; fistp result }`
+(`fstp [tmp]; fld [tmp]; fistp [result]` in the caller, with an EBP frame),
+which rounds to nearest (ties to even). A C cast calls `__ftol` and truncates,
+so drafts with `(LegoS32) f` gave values one lower whenever the fraction was
+.5 or more; others approximated the rounding with `+ 0.5` (ties differ). New
+`math/floatround.h` (`RoundFloatToInt`) inlines exactly like retail. `ftol.py`
+lists drafts where the rebuild calls `__ftol` and the original has `fistp`;
+`ftolsites.py ADDR` gives the source lines. Converted: weapon fades and
+colours (RoundWeaponFloat, RoundWeaponValue, WeaponColorByte, the slizer's
+rounding), effect smoke/sparkle fades, explosion flash alpha, flame trail frame
+step, flare rotation step, normal-map bytes, water sheet ripples, colours and
+alpha index, terrain geometry and region cell ranges, spatial grid cell ranges
+(RoundGridCoordinate is now inline), car builder / character builder /
+selection grid viewports, selection label repeat count, world snow, shooting
+stars, shadow level, audio wait intervals, PackedQuaternion::Pack (now a
+bit-field record: 34 -> 100, promoted). Constant conversions too (retail
+rounds `255.0f` through the helper for white, `0.0f` for the racer's shade):
+LegoRacer::Initialize 30 -> 62, InitializeWeaponBloodhound/Icespikes. Results
+e.g. ExplosionFlashUpdate 68 -> 100 (promoted), InitializeWorldSnow 57 -> 96,
+StaticSpatialGrid::Insert 28 -> 83, EffectFlameTrails::Reset 13 -> 81,
+EffectSmokeUpdate 29 -> 82, UpdateWeaponSlizerTrail 21 -> 45. The reverse
+(retail truncates where we round) was checked: none.
+
+**Other changes.** The control edge decoder (0x004b92b0) is a member of the
+edge record (43 -> 93); the normal racer's accessor statics are inline
+(UpdateNormalRacerLean 43 -> 60, Set..Position/Orientation +20); a
+`QuaternionValue` temporary (math/quaternion.h) gives retail's copy of a
+constant quaternion; legocar.cpp's StateOrientation is inline. Loop counters
+that retail compares signed are `LegoS32` (`signscan.py` lists drafts whose
+original has signed jumps where ours has unsigned ones; `signfix.py` changes
+`for (LegoU32` in their bodies; SetTextureQuality became exact). `fabs` in
+MenuChoiceSelector::HandleInput, SelectLights and the button mapping is
+AbsoluteFloat now (the first and last score lower only because reccmp aligns
+the diff differently; the abs code itself now matches).
+
+Not done: the golden brick unit stays in trackpickups.cpp (moving it needs
+the file's shared helpers copied and a manifest change, for one start-up
+routine pairing). Direct calls to dispatch-table functions
+(InitializeFoyerModelRenderObject, CarDisplayModelRemove, ...) still carry the
+`xor edx, edx` (InitializeCarBase 96, RemoveBonusVortex 97): the tables need
+plain function pointers, so these cannot simply become members.
+
+## Behaviour differences found in round 9
+
+- **Float to integer rounding** (above): every listed draft truncated where
+  retail rounds to nearest. Visible effects are small but everywhere: weapon
+  and effect fade levels one step darker, viewport and HUD pixel positions
+  off by one, terrain/grid cell ranges one cell short at exact boundaries,
+  water ripples placed one cell lower, packed (ghost/network) quaternions
+  biased towards zero. **Needs an in-game check**: weapons (bloodhound, ice
+  spikes, oil slick, shock wave, slizer, thunder ball), explosions, the car
+  and character builder views, terrain draw near tile edges, ghost replay.
+- **Car ground state** (LegoCar::UpdateGroundContact): retail uses state 1
+  for two or three wheels down as for four; the draft used a separate state
+  2, which reset the state's frame counter on every 4 <-> 3 wheel change.
+  Only the counter differs (nothing recovered reads it).
+
 ## Patterns (apply them to other drafts)
 
 - **Render-state cache inlined.** Most retail callers test
