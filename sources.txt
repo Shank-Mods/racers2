@@ -146,6 +146,8 @@ LEGO Racers 2/src/render/capture/screenshotcapture.cpp
 LEGO Racers 2/src/physics/dynamics/contactswap.cpp
 LEGO Racers 2/src/physics/dynamics/contactimpulse.cpp
 LEGO Racers 2/src/game/runtime/gamerenderaudio.cpp
+LEGO Racers 2/src/render/debug/visualisation.cpp
+LEGO Racers 2/src/render/debug/visualisationshapes.cpp
 LEGO Racers 2/src/audio/service/audioservicestorage.cpp
 LEGO Racers 2/src/audio/streaming/audiocommentary.cpp
 LEGO Racers 2/src/audio/streaming/audiocommentarystream.cpp

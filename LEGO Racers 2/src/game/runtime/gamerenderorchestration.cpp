@@ -277,5 +277,5 @@ void GameManager::RenderFrame(LegoFloat p_frameDelta)
 		dispatch->m_clearBuffers(renderer, NULL, 7);
 	}
 	EndProfileRange(finishRenderingRange);
-	FinishFrameAudioState();
+	VizFinishFrame();
 }

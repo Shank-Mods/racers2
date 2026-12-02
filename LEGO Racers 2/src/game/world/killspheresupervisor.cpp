@@ -6,6 +6,7 @@
 #include "game/objects/gameobjectfactoryregistry.h"
 #include "math/vector3.h"
 #include "memory/memoryheap.h"
+#include "render/debug/visualisation.h"
 
 #include <new.h>
 #include <string.h>
@@ -19,11 +20,11 @@ struct KillSphere : GameObject {
 DECOMP_SIZE_ASSERT(KillSphere, 0x70);
 
 struct KillBox : GameObject {
-	Vector3 m_position; // 0x58
-	Vector3 m_size;     // 0x64
-	Vector3 m_halfSize; // 0x70
-	LegoU8 m_layer;     // 0x7c
-	void* m_debugMesh;  // 0x80, development mode only
+	Vector3 m_position;   // 0x58
+	Vector3 m_size;       // 0x64
+	Vector3 m_halfSize;   // 0x70
+	LegoU8 m_layer;       // 0x7c
+	Vector3* m_debugMesh; // 0x80, development mode only: the 8 world-space corners
 
 	LegoBool32 Contains(const Vector3* p_position) const;
 };
@@ -221,10 +222,54 @@ void __fastcall FUN_004b60c0(void* p_this, void*, void* p_entry)
 // "KillSphereSupervisor" the game controller creates. Their per-frame slot
 // only draws debug shapes in development mode.
 
-__declspec(noreturn) void ReportUnfinishedFunction(LegoU32 p_address);
 GameObject* __cdecl FindGameObjectByName(const LegoChar* p_name, LegoU32 p_unused, const LegoU32* p_typeMask);
 LegoU32 __fastcall IsGameObjectDevelopmentOnly(const LegoU32* p_flags, void*);
 LegoU32 __fastcall GetNpcTextManagerSize(GameObject*, void*);
+
+// Unit cube corners for the kill box debug mesh.
+// GLOBAL: LEGORACERS2 0x00679cc8
+Vector3 g_killBoxCorners[8];
+
+// Retail 0x004b4f20 (a static initialiser, the start of that inventory entry).
+struct KillBoxCornersInitializer {
+	KillBoxCornersInitializer()
+	{
+		static const LegoFloat c_corners[8][3] = {
+			{-1.0f, -1.0f, -1.0f},
+			{1.0f, -1.0f, -1.0f},
+			{1.0f, -1.0f, 1.0f},
+			{-1.0f, -1.0f, 1.0f},
+			{-1.0f, 1.0f, -1.0f},
+			{1.0f, 1.0f, -1.0f},
+			{1.0f, 1.0f, 1.0f},
+			{-1.0f, 1.0f, 1.0f},
+		};
+		for (LegoS32 corner = 0; corner < 8; corner++) {
+			g_killBoxCorners[corner].m_x = c_corners[corner][0];
+			g_killBoxCorners[corner].m_y = c_corners[corner][1];
+			g_killBoxCorners[corner].m_z = c_corners[corner][2];
+		}
+	}
+};
+static KillBoxCornersInitializer g_killBoxCornersInitializer;
+
+// Two triangles per face of the corners above.
+// GLOBAL: LEGORACERS2 0x0054a14c
+LegoU16 g_killBoxIndices[36] = {0, 1, 2, 2, 3, 0, 6, 5, 4, 7, 6, 4, 2, 6, 7, 2, 7, 3,
+								4, 5, 1, 0, 4, 1, 5, 6, 2, 5, 2, 1, 4, 3, 7, 0, 3, 4};
+
+// Kill zones are drawn opaque in light blue (PS2 colour 0x80, 0xc8, 0xff
+// with alpha 0x80).
+inline static void SetKillZoneVizStyle()
+{
+	VizSetTransparent(0);
+	VizColour colour;
+	colour.m_green = 0xc8;
+	colour.m_red = 0x80;
+	colour.m_alpha = 0x80;
+	colour.m_blue = 0xff;
+	VizSetColour(&colour);
+}
 
 static KillSphereSupervisor* FindKillSphereSupervisor()
 {
@@ -262,8 +307,10 @@ static void __fastcall RemoveKillSphere(GameObject* p_object, void*)
 // Retail 0x004b50f0 (slot +0x18): draws the sphere in development mode.
 static LegoU32 __fastcall UpdateKillSphere(GameObject* p_object, void*, LegoU32)
 {
-	if (GetApplication()->IsDevelopmentMode() != FALSE && IsGameObjectDevelopmentOnly(&p_object->m_flags, NULL) == 0) {
-		ReportUnfinishedFunction(0x004b50f0);
+	KillSphere* sphere = (KillSphere*) p_object;
+	if (GetApplication()->IsDevelopmentMode() != FALSE && IsGameObjectDevelopmentOnly(&sphere->m_flags, NULL) == 0) {
+		SetKillZoneVizStyle();
+		VizDrawSphere(&sphere->m_position, sphere->m_radius);
 	}
 	return 0;
 }
@@ -273,11 +320,29 @@ static void __fastcall InitializeKillBox(GameObject* p_object, void*)
 {
 	KillBox* box = (KillBox*) p_object;
 	if ((box->m_flags & 0x800000) == 0) {
+		// Development mode builds the box's corners in world space for
+		// UpdateKillBox and leaves the box out of the supervisor.
 		if (GetApplication()->IsDevelopmentMode() != FALSE) {
-			ReportUnfinishedFunction(0x004b5150);
+			box->m_debugMesh =
+				(Vector3*) GetMemoryHeap()->Allocate(sizeof(g_killBoxCorners), "KillBox Vis Mesh vertices");
+			memcpy(box->m_debugMesh, g_killBoxCorners, sizeof(g_killBoxCorners));
+			for (LegoS32 corner = 0; corner < 8; corner++) {
+				Vector3* position = &box->m_debugMesh[corner];
+				position->m_x *= box->m_size.m_x * 0.5f;
+				position->m_y *= box->m_size.m_y * 0.5f;
+				position->m_z *= box->m_size.m_z * 0.5f;
+				position->m_x += box->m_position.m_x;
+				position->m_y += box->m_position.m_y;
+				position->m_z += box->m_position.m_z;
+			}
+			if (box->m_flags & 4) {
+				box->m_flags &= ~4u;
+			}
 		}
-		box->m_flags |= 4;
-		FindKillSphereSupervisor()->AddBox(box);
+		if (GetApplication()->IsDevelopmentMode() == FALSE) {
+			box->m_flags |= 4;
+			FindKillSphereSupervisor()->AddBox(box);
+		}
 	}
 	box->Initialize();
 	box->m_halfSize = box->m_size;
@@ -305,8 +370,10 @@ static void __fastcall RemoveKillBox(GameObject* p_object, void*)
 // Retail 0x004b5330 (slot +0x18): draws the box in development mode.
 static LegoU32 __fastcall UpdateKillBox(GameObject* p_object, void*, LegoU32)
 {
-	if (GetApplication()->IsDevelopmentMode() != FALSE && IsGameObjectDevelopmentOnly(&p_object->m_flags, NULL) == 0) {
-		ReportUnfinishedFunction(0x004b5330);
+	KillBox* box = (KillBox*) p_object;
+	if (GetApplication()->IsDevelopmentMode() != FALSE && IsGameObjectDevelopmentOnly(&box->m_flags, NULL) == 0) {
+		SetKillZoneVizStyle();
+		VizAddWorldMesh(box->m_debugMesh, g_killBoxIndices, 8, 12);
 	}
 	return 0;
 }
