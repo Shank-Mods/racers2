@@ -662,6 +662,99 @@ compiles to `add eax, N; call [eax]` (retail: `call [eax + N]`).
 util/decomp.h) keeps the retail form; so does copying the table pointer to a
 local first (Application::GetFrameRate and friends).
 
+**More start-up variables.** Race HUD (arrow offsets, rates, safe margin),
+slizer, nemesis, shock wave, stealth and thunder ball values, golden brick
+rates, character trail lifetime/spacing, selection grid scene and viewport,
+car builder cameras, menu panel tuning (the `MenuPanelTuning` aggregate was
+sixteen separate variables; its annotation had also hidden the file's two-pi
+copy), physics gravity, simulation step, spline defaults (shared by splines
+and AI quads), timer storage, loose brick ring, binding table, input service,
+minifig template. Recipes: `Vector3Value`/`FloatPair`/`MakeColorWord` as in
+round 7; a constructor called on the global without placement new's null
+test: `this->Base::Base(...)` inside a derived struct's constructor; reccmp
+cannot name `T x(-1.0f, ...)` (leading minus) either, use `T x = T(...)`; VC6
+commutes `a * b` of two memory operands (write the product the other way
+round to get retail's order); `extern const volatile` reads the volatile
+operand first, define the constant after its users instead.
+
+**Anonymous-namespace helpers inlined (goal 2).** `inl2.py` (scratch) marks
+small unmarked helpers inside `namespace {` as `inline`; applied per file
+and kept where the file's drafts went up (two passes, up to 20 and 60
+lines; about 50 drafts up, e.g. SetNestedTextBoxFade +86, ReadBitmapInfoSettings
++63, the loading progress drafts +87 together). Reverted in seven files where
+retail calls the helper.
+
+**Untyped bridges (goal 3).** `GameObjectView` (game/objects/gameobjectview.h)
+is the camera view layout that gameobjectview.cpp and gameobjectviewport.cpp
+described privately; UpdateGameObjectRenderGeometry and SetGameObjectViewport
+are its members (30 callers). GetCharacterControllerInput is a LegoRacer
+member (25 callers).
+
+**Absolute values.** Retail clears the float sign bit through memory almost
+everywhere (`math/floatabs.h`, `AbsoluteFloat`, the `bits & 0x7fffffff` form
+that gives retail's register shape); `fabs` also turned the following
+compares into double compares. Used in 30 drafts; retail keeps real `fabs`
+in only seven functions (CarDisplayNameUpdate, FindSecondaryPinAnchor,
+MenuRangeSlider, RaceHud::ProjectRaceHudPoint, GlobalOverlayRecord::SetScale,
+UpdateStereoAudioSource).
+
+**Doubles read as floats (goal 4 scan).** `dblscan.py`/`dbl2.py` list every
+original qword constant in a non-exact draft with the real double and what
+the rebuild reads: no draft left uses a float where retail uses a double
+(the round-7 case was the only one). The reverse is common: drafts use
+double arithmetic (`fabs`, `0.0` literals, `double` locals) where retail
+compares and multiplies with float constants (ProjectSecondaryWheelIcon,
+the material callbacks, BuildConstantForceDescription); a code-shape issue,
+not a behaviour one, partly fixed by AbsoluteFloat.
+
+**Fold hazard.** Two identical bodies with a FUNCTION marker on only one
+(GetAudioFrameDuration / ApplicationUpdateInterval; the loading-progress
+setter / VizSource::SetBuffer) fold under the comparison link's /OPT:ICF,
+and when the linker keeps the unannotated copy the annotation stops
+resolving (check_matches "absent from report"). Retail keeps both copies of
+the first pair; ApplicationUpdateInterval keeps a slightly different form,
+and SetBuffer stays inline.
+
+Results: 2035 implemented, **1998 exact** (base 1844), 37 near. No exact
+function lost; 20 drafts lower by 0.1-7 points (register allocation and
+fold-winner noise; ControllerStartupScene's two come from the upstream
+change to that file).
+
+## Behaviour differences found in round 8
+
+- **Gravity before a world sets it** (physicallifecycletransforms.cpp):
+  retail's start-up code sets the lifecycle gravity to -9.81 (named constant
+  0x00535380) and its /331 copy; the rebuild left both at 0 until a world
+  object called SetPhysicalLifecycleGravity. Anything simulated before that
+  (or on a track without a world-properties object) had no gravity. Fixed.
+  **Needs an in-game check** (cars, bricks and ice spike shards falling).
+- **Minifig template body-part name**: retail sets up the minifig template
+  with the file's "noname" name; the draft passed an empty string. The
+  factory replaces the name per figure, so probably invisible. Fixed.
+- The current simulation step starts at one frame (1/frame rate) in retail,
+  0 in the rebuild until the first movement update. Fixed; no visible effect
+  expected.
+
+## What is left after round 8
+
+- Start-up routines: 65 shared pi/blend copies stay unpaired (their retail
+  files have no recovered code to vote for an object); about 14 file-specific
+  ones, nearly all in avoid-list files (dialogue NPC text positions, award
+  display, foyer scene actions/event state), plus the character render
+  callbacks' 16-entry table (0x0045ec20), the secondary manager's character
+  visual template (0x00463c40) and the spline segment default (0x004f49a0,
+  a bit-field constructor). The golden brick unit would need its own source
+  file (trackpickups.cpp holds three retail units) for its pi copy to pair.
+- Draft-side double arithmetic where retail uses floats (list above), and
+  the `fabs` uses inside unmarked helpers (MenuChoiceSelector, SelectLights,
+  the box/triangle contact tests).
+- ProjectSecondaryWheelIcon's -0.6896 factor is a named constant (OFFSET5)
+  the draft folds into a double.
+- RefreshSecondaryResolution: retail passes the viewport rectangle as a
+  16-byte struct by value (SetGameObjectViewport probably takes a rectangle).
+- Round 7's list otherwise stands (avoid-list callees, slot calls, the
+  `void*` bridges without a single cast).
+
 ## Patterns (apply them to other drafts)
 
 - **Render-state cache inlined.** Most retail callers test

@@ -167,3 +167,11 @@ sizes: 591 (18.1 KB). reccmp now compares 2323 original functions (was 1194).
   foyersceneaudiotarget, cinematictarget, scripttrigger, shootingstars,
   worldrain, watercourse, watersheet, sea, lightning, terrainobject (2),
   wheelobject, weaponcorkscrew, skybox, secondaryrenderowner (32 in all).
+
+## Round 8 (docs/wip/matching.md, eighth pass)
+
+Matched initialisers (scope.py --initialisers): 721 of 798 (was 555 after
+batch 3). shared_constants.py now pairs files by the code that reads their
+copies and by a maximum matching; 65 copies remain unpaired (no recovered
+code in their files). The file-specific ones left are listed in matching.md
+("What is left after round 8"); most are in avoid-list files.
