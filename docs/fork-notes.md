@@ -170,6 +170,14 @@ settings (4/6/8) and the laps from the settings' per-track table. The player
 keeps the start-up default (`0x0040ac30`): police car, character parts
 0/0/0/0, camera 0; the menus' driver and car screens are skipped.
 
+`/credits` (fork scaffolding, `racemanager.cpp` and `controllerstartupscene.cpp`)
+starts the `/race` race on Xalax (world 4) and makes the race manager build
+the credits roll (`0x0040c460`) before its first race, through its own
+state 12, as the story does after the Xalax boss. The roll then scrolls over
+the race (the story scrolls it over a replay). It fires once. With `/race N`
+the race is on world N instead. `quick_test.py --game-args "/credits /autodrive"`
+lets the race run on its own while the credits scroll. See `docs/wip/credits.md`.
+
 Code only a human race reaches, all drafted (STUB with bodies) but never run:
 the racer's controller hand-over and input (`0x00409fc0`, `0x00448fc0`,
 `0x0044a4f0`), the race HUD attached to the player (`0x00433050`,
@@ -179,8 +187,8 @@ detector (`0x0040b4e0`) and pause controller, and the end of race (states
 4, 6, 8; results menu 0x29; `FinishSecondaryRace` `0x0040e8e0`). No
 unfinished-function guard sits on it: the golden brick and bonus vortex
 guards in `LegoRacer::ProcessMessage` are story only (those objects do not
-register outside Adventure), as are the Mech/Berg racer types and the
-credits roll.
+register outside Adventure), as are the Mech/Berg racer types. The credits
+roll is drafted and reachable with `/credits` (above).
 
 ### Scripted keys and the keyboard bindings
 
@@ -708,8 +716,9 @@ Roughly from smallest to largest:
 - Race manager update (`0x0040bb20`, all 13 states) and its callees are
   recovered (`src/game/race/racemanager.cpp`, `racesupport.cpp`); it stops
   and starts the lap timers and restarts the checkpoint supervisor. Still
-  guarded: the credits roll (`0x0040c460`), story result recording
-  (`0x00411b10`) and four start-light listener slots. Adding racers to the
+  guarded: story result recording
+  (`0x00411b10`) and four start-light listener slots (the credits roll,
+  `0x0040c460`, is drafted since 2026-12-02; see `docs/wip/credits.md`). Adding racers to the
   supervisor (`0x00448e14`) sits inside LegoRacer::InitialiseObject
   (`0x00448980`), not recovered.
 - Race code (2026-11-29), drafted in parallel and integrated:

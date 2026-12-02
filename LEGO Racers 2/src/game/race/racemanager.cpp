@@ -490,6 +490,27 @@ static inline void ShowRaceResults(RaceManager* p_race)
 	p_race->m_state = 8;
 }
 
+// Fork test option, not in retail: with "/credits" on the command line the
+// first race (started by the same option in controllerstartupscene.cpp)
+// builds the credits roll first, through the race manager's own state 12,
+// as the story does after the Xalax boss. The roll then scrolls over the
+// race. It fires once; without "/credits" nothing changes.
+static LegoBool32 g_testCreditsShown = FALSE;
+
+static LegoBool32 StartTestCredits(RaceManager* p_race)
+{
+	if (g_testCreditsShown != FALSE || FUN_004b4a60("/credits") == FALSE) {
+		return FALSE;
+	}
+	g_testCreditsShown = TRUE;
+	RaceCreditsRoll* credits = (RaceCreditsRoll*) g_gameController.m_unk0xd8;
+	if (credits == NULL || credits->m_active != 0) {
+		return FALSE;
+	}
+	p_race->m_state = 12;
+	return TRUE;
+}
+
 // PS2 RaceManager::UpdateObject. The argument is the frame time in seconds.
 // Retail 0x0040bb20 (slot +0x18; inside the inventory entry at 0x0040baf0).
 static LegoU32 __fastcall UpdateRaceManager(GameObject* p_object, void*, LegoU32 p_frame)
@@ -499,6 +520,9 @@ static LegoU32 __fastcall UpdateRaceManager(GameObject* p_object, void*, LegoU32
 	race->m_time = time;
 	switch (race->m_state) {
 	case 0: {
+		if (StartTestCredits(race) != FALSE) {
+			return 1; // fork test option "/credits", see above
+		}
 		// Set up: fade in, reset the world, give the racers to their
 		// controllers and start the countdown.
 		GetRaceScreenFade()->SetMode(2, 1.0f);

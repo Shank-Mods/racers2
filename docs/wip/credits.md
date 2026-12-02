@@ -60,13 +60,23 @@ English text.
 
 ## Left
 
-- Run it (see "How to test").
+- Run it (see "How to test"); `/credits` is added but untested.
 - reccmp comparison of the four functions; the split into helpers costs
   similarity in `0x0040c460` by design.
 
 ## How to test
 
-Without finishing the story: see the `/credits` option (below, once added).
+Without finishing the story: start the rebuild with `/credits` (fork test
+option, documented in `docs/fork-notes.md`). About a second after the main
+menu it starts a one-player race on Xalax; before the countdown the race
+manager goes through state 12 and builds the roll, which then scrolls up over
+the race for about two minutes (title ATTENTION TO DETAIL first, the
+disclaimer last). Add `/autodrive` so the car drives itself:
+`quick_test.py --game-args "/credits /autodrive" --seconds 200 --shots 20,60,120`.
+`/credits /race N` uses world N. What to look for: red section titles,
+orange job titles, pale blue names, centred, no line wider than the screen,
+lines appearing at the bottom and vanishing at the top, no crash when the
+race ends and the results menu appears.
 With a save that has reached the Xalax boss: win the boss race on world 4,
 track 5; after the `boss_win` scene the race replays with the credits
 scrolling over it, then the results menu appears.
