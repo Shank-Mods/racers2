@@ -564,7 +564,7 @@ void LightningBolt::Release()
 {
 	RendererDrawPacketView* packet = m_packet;
 	if (packet != NULL) {
-		ReleaseRendererDrawPacket(packet, NULL);
+		packet->ReleaseRendererDrawPacket();
 		FreeHeapMemory(packet);
 		m_packet = NULL;
 	}

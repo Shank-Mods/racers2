@@ -35,6 +35,7 @@ struct SecondaryCarCollisionStore {
 	void* m_payloads[512];
 };
 struct SecondaryCarResourcePool : GameObject {
+	const LegoChar* GetSecondaryBrickPath(LegoS32 p_index, LegoS32* p_category);
 	LegoFloat GetSecondaryBrickOffset(LegoS32 p_index);
 	LegoS32 GetSecondaryBrickOrientation(LegoS32 p_index);
 	LegoFloat GetSecondaryBrickScale(LegoS32 p_index);
@@ -94,5 +95,4 @@ extern CharBuffer128 g_secondaryAllBrickPath;
 extern CharBuffer128 g_secondaryGenericBrickPath;
 GameObject* ConstructSecondaryCarResources(SecondaryCarResourceTemplate* p_template);
 extern CharBuffer128 g_secondaryWorldBrickPaths[5];
-const LegoChar* __fastcall GetSecondaryBrickPath(SecondaryCarResourcePool*, void*, LegoS32, LegoS32*);
 #endif

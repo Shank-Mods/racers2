@@ -248,7 +248,7 @@ static void __fastcall InitializeAIQuad(GameObject* p_object, void*)
 static void __fastcall RemoveAIQuad(GameObject* p_object, void*)
 {
 	if (ShouldBuildEditorModels() != FALSE && p_object->m_unk0x48 != NULL) {
-		ReleaseGameObjectModelBindingResources((GameObjectModelBinding*) p_object->m_unk0x48, NULL);
+		((GameObjectModelBinding*) p_object->m_unk0x48)->ReleaseGameObjectModelBindingResources();
 		DestroyGameObjectModelBindingForOwner(p_object, NULL);
 		g_displayRenderer->ReleaseAuxiliaryResource(g_aiQuadMaterial);
 		g_displayRenderer->ReleaseTextureResourceReference(g_aiQuadTexture, 1);
@@ -567,17 +567,7 @@ static inline LegoFloat AIRouteDistanceSquared(const Vector3* p_position, const 
 // (plus 40) skips ahead while the following point is closer. At most 100
 // points are passed; the result is the first point still ahead.
 // STUB: LEGORACERS2 0x004b6230
-void __fastcall AdvanceAIRoutePosition(
-	AISupervisor* p_supervisor,
-	void*,
-	AISection** p_section,
-	LegoS32* p_record,
-	const Vector3* p_position,
-	Vector3* p_heading,
-	LegoBool32 p_forward,
-	LegoBool32 p_takeMarked,
-	GameObject* p_mobile
-)
+void AISupervisor::AdvanceAIRoutePosition(AISection** p_section, LegoS32* p_record, const Vector3* p_position, Vector3* p_heading, LegoBool32 p_forward, LegoBool32 p_takeMarked, GameObject* p_mobile)
 {
 	AISection* next = *p_section;
 	LegoS32 nextRecord = *p_record;
@@ -589,7 +579,7 @@ void __fastcall AdvanceAIRoutePosition(
 		record = nextRecord;
 		if (p_forward != FALSE) {
 			if (record == 7) {
-				p_supervisor->ChooseNextAISection(&next, p_position, p_heading, TRUE, p_takeMarked, p_mobile);
+				ChooseNextAISection(&next, p_position, p_heading, TRUE, p_takeMarked, p_mobile);
 				nextRecord = 0;
 			}
 			else {
@@ -597,7 +587,7 @@ void __fastcall AdvanceAIRoutePosition(
 			}
 		}
 		else if (record == 0) {
-			p_supervisor->ChooseNextAISection(&next, p_position, p_heading, FALSE, p_takeMarked, p_mobile);
+			ChooseNextAISection(&next, p_position, p_heading, FALSE, p_takeMarked, p_mobile);
 			nextRecord = 7;
 		}
 		else {
@@ -800,17 +790,7 @@ LegoS32 AISupervisor::CountAISectionSteps(
 // the next four points' (0.2 each), flipped in X and Z when driving
 // backwards. Branches are resolved by heading (p_heading is a copy).
 // STUB: LEGORACERS2 0x004b67f0
-void __fastcall GetAIRouteDirection(
-	AISupervisor* p_supervisor,
-	void*,
-	AISection* const* p_section,
-	const LegoS32* p_record,
-	const Vector3* p_position,
-	LegoBool32 p_forward,
-	Vector3* p_direction,
-	LegoBool32 p_takeMarked,
-	Vector3 p_heading
-)
+void AISupervisor::GetAIRouteDirection(AISection* const* p_section, const LegoS32* p_record, const Vector3* p_position, LegoBool32 p_forward, Vector3* p_direction, LegoBool32 p_takeMarked, Vector3 p_heading)
 {
 	AISection* section = *p_section;
 	LegoS32 record = *p_record;
@@ -819,7 +799,7 @@ void __fastcall GetAIRouteDirection(
 	for (remaining = 4; remaining != 0; remaining--) {
 		if (p_forward != FALSE) {
 			if (record == 7) {
-				p_supervisor->ChooseNextAISection(&section, p_position, &p_heading, TRUE, p_takeMarked, NULL);
+				ChooseNextAISection(&section, p_position, &p_heading, TRUE, p_takeMarked, NULL);
 				record = 0;
 			}
 			else {
@@ -827,7 +807,7 @@ void __fastcall GetAIRouteDirection(
 			}
 		}
 		else if (record == 0) {
-			p_supervisor->ChooseNextAISection(&section, p_position, &p_heading, FALSE, p_takeMarked, NULL);
+			ChooseNextAISection(&section, p_position, &p_heading, FALSE, p_takeMarked, NULL);
 			record = 7;
 		}
 		else {
@@ -851,20 +831,14 @@ void __fastcall GetAIRouteDirection(
 // The route point nearest to p_position across every section, starting from
 // the given one. PS2 AISupervisor::FindWhereIAm.
 // STUB: LEGORACERS2 0x004b6930
-void __fastcall FindAIRoutePosition(
-	AISupervisor* p_supervisor,
-	void*,
-	AISection** p_section,
-	LegoS32* p_record,
-	const Vector3* p_position
-)
+void AISupervisor::FindAIRoutePosition(AISection** p_section, LegoS32* p_record, const Vector3* p_position)
 {
 	AISection* bestSection = *p_section;
 	LegoS32 bestRecord = *p_record;
 	LegoFloat best = AIRouteDistanceSquared(p_position, &bestSection->m_records[bestRecord].m_position);
 	LegoS32 index;
-	for (index = 0; index < p_supervisor->m_sectionCount; index++) {
-		AISection* section = p_supervisor->m_sections[index];
+	for (index = 0; index < m_sectionCount; index++) {
+		AISection* section = m_sections[index];
 		LegoS32 point;
 		for (point = 0; point < 8; point++) {
 			LegoFloat distance = AIRouteDistanceSquared(p_position, &section->m_records[point].m_position);

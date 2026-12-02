@@ -527,9 +527,7 @@ LegoU32 __fastcall FollowBloodhoundRoute(WeaponBloodhound* p_weapon, void*)
 	heading.m_x = state->m_rotation.m_values[0][2];
 	heading.m_y = state->m_rotation.m_values[1][2];
 	heading.m_z = state->m_rotation.m_values[2][2];
-	AdvanceAIRoutePosition(
-		supervisor,
-		NULL,
+	supervisor->AdvanceAIRoutePosition(
 		&p_weapon->m_section,
 		&p_weapon->m_record,
 		&position,

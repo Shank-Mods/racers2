@@ -82,7 +82,7 @@ void __fastcall ReleaseSharedShadowGeometry(DisplayRenderer* p_renderer, void* p
 	RendererShadowSharedState* state = GetShadowState(p_renderer);
 	if (--state->m_referenceCount == 0) {
 		if (state->m_packet != NULL) {
-			ReleaseRendererDrawPacket(state->m_packet, NULL);
+			state->m_packet->ReleaseRendererDrawPacket();
 			FreeHeapMemory(state->m_packet);
 			state->m_packet = NULL;
 		}

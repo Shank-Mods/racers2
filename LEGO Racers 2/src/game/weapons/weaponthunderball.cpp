@@ -321,7 +321,7 @@ void __fastcall RemoveWeaponThunderBall(GameObject* p_weapon, void*)
 	g_displayRenderer->ReleaseTextureResourceReference(WeaponField<LegoS32>(p_weapon, 0x1e8), 1);
 	RendererDrawPacketView* packet = WeaponField<RendererDrawPacketView*>(p_weapon, 0x1dc);
 	if (packet != NULL) {
-		ReleaseRendererDrawPacket(packet, NULL);
+		packet->ReleaseRendererDrawPacket();
 		FreeHeapMemory(packet);
 		WeaponField<RendererDrawPacketView*>(p_weapon, 0x1dc) = NULL;
 	}

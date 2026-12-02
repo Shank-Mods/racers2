@@ -16,6 +16,7 @@ struct BitmapPixel {
 
 class BitmapImage {
 public:
+	LegoBool32 WriteBitmapTgaFile(const LegoChar* p_path);
 	BitmapImage();
 	LegoBool32 LoadTga(const LegoChar* p_path, LegoU32 p_ignored);
 	void ReleaseStorage();

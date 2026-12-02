@@ -478,7 +478,7 @@ void __fastcall ShutdownShockwaveRing(ShockwaveRingPart* p_part, void*)
 	ShockwaveRing* ring = &p_part->m_ring;
 	RendererDrawPacketView* packet = ring->m_packet;
 	if (packet != NULL) {
-		ReleaseRendererDrawPacket(packet, NULL);
+		packet->ReleaseRendererDrawPacket();
 		FreeHeapMemory(packet);
 		// Retail leaves the freed pointer in place.
 		ring->m_packet = NULL;

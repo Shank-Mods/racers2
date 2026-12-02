@@ -9,7 +9,7 @@ void ModelTextureGroup::ReleaseStorage()
 		// The retail allocation has a VC6 array cookie before its first record.
 		LegoU32* cookie = (LegoU32*) m_primitives - 1;
 		for (LegoS32 index = (LegoS32) *cookie - 1; index >= 0; --index) {
-			ReleaseRendererDrawPacket((RendererDrawPacketView*) &m_primitives[index], NULL);
+			((RendererDrawPacketView*) &m_primitives[index])->ReleaseRendererDrawPacket();
 		}
 		FreeHeapMemory(cookie);
 		m_primitives = NULL;

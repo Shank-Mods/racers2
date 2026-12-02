@@ -344,7 +344,7 @@ void __fastcall RemoveWaterSheet(GameObject* p_object, void*)
 		water->m_packet->m_indexBuffer = NULL;
 		ModelPrimitiveTextureRecord* packet = water->m_packet;
 		if (packet != NULL) {
-			ReleaseRendererDrawPacket((RendererDrawPacketView*) packet, NULL);
+			((RendererDrawPacketView*) packet)->ReleaseRendererDrawPacket();
 			FreeHeapMemory(packet);
 		}
 		water->m_packet = NULL;

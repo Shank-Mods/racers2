@@ -486,9 +486,7 @@ LegoU32 CarAIObject::Update(LegoFloat p_elapsed)
 		if (m_supervisor->m_sectionCount > 0 && m_section != NULL) {
 			m_previousSection = m_section;
 			m_previousRecord = m_unk0x6c;
-			AdvanceAIRoutePosition(
-				m_supervisor,
-				NULL,
+			m_supervisor->AdvanceAIRoutePosition(
 				&m_section,
 				(LegoS32*) &m_unk0x6c,
 				GetBodyPosition(GetObjectBody(m_mobile)),
@@ -508,9 +506,7 @@ LegoU32 CarAIObject::Update(LegoFloat p_elapsed)
 		if (GetBodyPosition(GetObjectBody(m_mobile))->m_y < floor) {
 			m_previousSection = m_section;
 			m_previousRecord = m_unk0x6c;
-			FindAIRoutePosition(
-				m_supervisor,
-				NULL,
+			m_supervisor->FindAIRoutePosition(
 				&m_section,
 				(LegoS32*) &m_unk0x6c,
 				GetBodyPosition(GetObjectBody(m_mobile))
@@ -727,9 +723,7 @@ void CarAIObject::Steer(LegoFloat p_elapsed)
 			heading = m_velocityDirection;
 		}
 		if (m_supervisor->m_sectionCount > 0 && m_section != NULL) {
-			GetAIRouteDirection(
-				m_supervisor,
-				NULL,
+			m_supervisor->GetAIRouteDirection(
 				&m_section,
 				(const LegoS32*) &m_unk0x6c,
 				GetBodyPosition(GetObjectBody(m_mobile)),
@@ -889,9 +883,7 @@ void CarAIObject::Steer(LegoFloat p_elapsed)
 		if (m_timer > 1.5f) {
 			m_previousSection = m_section;
 			m_previousRecord = m_unk0x6c;
-			FindAIRoutePosition(
-				m_supervisor,
-				NULL,
+			m_supervisor->FindAIRoutePosition(
 				&m_section,
 				(LegoS32*) &m_unk0x6c,
 				GetBodyPosition(GetObjectBody(m_mobile))
@@ -995,9 +987,7 @@ void CarAIObject::ReturnToRoute()
 			Vector3 forward;
 			GetRotationColumn(GetBodyRotation(GetObjectBody(m_mobile)), 2, &forward);
 			Vector3 direction;
-			GetAIRouteDirection(
-				m_supervisor,
-				NULL,
+			m_supervisor->GetAIRouteDirection(
 				&m_section,
 				(const LegoS32*) &m_unk0x6c,
 				GetBodyPosition(GetObjectBody(m_mobile)),
@@ -1173,9 +1163,7 @@ LegoBool32 CarAIObject::SwerveAroundTarget()
 	GetRotationColumn(GetBodyRotation(GetObjectBody(m_mobile)), 2, &forward);
 	Vector3 direction;
 	if (m_state == e_stateDriving && m_supervisor->m_sectionCount > 0 && m_section != NULL) {
-		GetAIRouteDirection(
-			m_supervisor,
-			NULL,
+		m_supervisor->GetAIRouteDirection(
 			&m_section,
 			(const LegoS32*) &m_unk0x6c,
 			GetBodyPosition(GetObjectBody(m_mobile)),
@@ -1354,7 +1342,7 @@ LegoBool32 CarAIObject::CollectTarget()
 	LegoS32 record = m_unk0x6c;
 	LegoBool32 result = FALSE;
 	Vector3 targetPosition = *GetBodyPosition(m_target);
-	FindAIRoutePosition(m_supervisor, NULL, &section, &record, &targetPosition);
+	m_supervisor->FindAIRoutePosition(&section, &record, &targetPosition);
 	if (m_supervisor->IsRoutePositionAhead(m_section, m_unk0x6c, section, record, m_forward, TRUE) == 0) {
 		return result;
 	}
@@ -1530,13 +1518,7 @@ void CarAIObject::Restart()
 	if (g_gameController.m_state == 4 && m_supervisor->m_sectionCount > 0 && m_section != NULL) {
 		m_previousRecord = m_unk0x6c;
 		m_previousSection = m_section;
-		FindAIRoutePosition(
-			m_supervisor,
-			NULL,
-			&m_section,
-			(LegoS32*) &m_unk0x6c,
-			GetBodyPosition(GetObjectBody(m_mobile))
-		);
+		m_supervisor->FindAIRoutePosition(&m_section, (LegoS32*) &m_unk0x6c, GetBodyPosition(GetObjectBody(m_mobile)));
 	}
 	m_state = e_stateDriving;
 	m_busy = 0;
@@ -1584,7 +1566,7 @@ void CarAIObject::CheckDirection(LegoFloat p_elapsed)
 	LegoS32 record = m_unk0x6c;
 	GameObject* gate = (GameObject*) checkPoints->GetCheckPoint(progress->m_nextCheckPoint);
 	Vector3 gatePosition = *GetBodyPosition(GetObjectBody(gate));
-	FindAIRoutePosition(m_supervisor, NULL, &section, &record, &gatePosition);
+	m_supervisor->FindAIRoutePosition(&section, &record, &gatePosition);
 	LegoBool32 ahead =
 		m_supervisor->IsRoutePositionAhead(m_section, m_unk0x6c, section, record, m_forward, FALSE);
 	if ((m_forward != 0 && ahead == 0) || (m_forward == 0 && ahead != 0)) {
@@ -1644,13 +1626,7 @@ void CarAIObject::FindRoutePosition()
 	if (m_supervisor->m_sectionCount > 0 && m_section != NULL) {
 		m_previousSection = m_section;
 		m_previousRecord = m_unk0x6c;
-		FindAIRoutePosition(
-			m_supervisor,
-			NULL,
-			&m_section,
-			(LegoS32*) &m_unk0x6c,
-			GetBodyPosition(GetObjectBody(m_mobile))
-		);
+		m_supervisor->FindAIRoutePosition(&m_section, (LegoS32*) &m_unk0x6c, GetBodyPosition(GetObjectBody(m_mobile)));
 	}
 	m_state = e_stateDriving;
 	m_forward = 1;

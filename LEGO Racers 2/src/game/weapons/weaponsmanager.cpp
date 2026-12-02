@@ -863,7 +863,7 @@ void WeaponPickupBandRenderer::Shutdown()
 {
 	RendererDrawPacketView* packet = m_shellPacket;
 	if (packet != NULL) {
-		ReleaseRendererDrawPacket(packet, NULL);
+		packet->ReleaseRendererDrawPacket();
 		FreeHeapMemory(packet);
 		m_shellPacket = NULL;
 	}
@@ -873,7 +873,7 @@ void WeaponPickupBandRenderer::Shutdown()
 	g_displayRenderer->ReleaseAuxiliaryResource(m_bandMaterial);
 	packet = m_bandPacket;
 	if (packet != NULL) {
-		ReleaseRendererDrawPacket(packet, NULL);
+		packet->ReleaseRendererDrawPacket();
 		FreeHeapMemory(packet);
 		m_bandPacket = NULL;
 	}
@@ -1079,7 +1079,7 @@ void BonusPickupRenderer::Shutdown()
 {
 	RendererDrawPacketView* packet = m_packet;
 	if (packet != NULL) {
-		ReleaseRendererDrawPacket(packet, NULL);
+		packet->ReleaseRendererDrawPacket();
 		FreeHeapMemory(packet);
 		m_packet = NULL;
 	}

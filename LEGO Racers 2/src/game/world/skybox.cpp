@@ -224,7 +224,7 @@ void __fastcall RemoveSkyBox(GameObject* p_object, void*)
 	SkyBox* skyBox = (SkyBox*) p_object;
 	g_displayRenderer->ReleaseTextureResourceReference(skyBox->m_cubeTexture, 1);
 	skyBox->Remove();
-	ReleaseGameObjectModelBindingResources((GameObjectModelBinding*) skyBox->m_unk0x48, NULL);
+	((GameObjectModelBinding*) skyBox->m_unk0x48)->ReleaseGameObjectModelBindingResources();
 }
 
 static const LegoChar* __fastcall GetSkyBoxFactoryClassName(GameObjectFactoryEntry* p_factory, void*)

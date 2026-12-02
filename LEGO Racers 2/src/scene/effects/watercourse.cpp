@@ -506,14 +506,14 @@ void __fastcall RemoveWaterCourse(GameObject* p_object, void*)
 		water->m_waterPacket->m_vertexBuffer = NULL;
 		ModelPrimitiveTextureRecord* packet = water->m_waterPacket;
 		if (packet != NULL) {
-			ReleaseRendererDrawPacket((RendererDrawPacketView*) packet, NULL);
+			((RendererDrawPacketView*) packet)->ReleaseRendererDrawPacket();
 			FreeHeapMemory(packet);
 		}
 		water->m_waterPacket = NULL;
 	}
 	ModelPrimitiveTextureRecord* packet = water->m_linePacket;
 	if (packet != NULL) {
-		ReleaseRendererDrawPacket((RendererDrawPacketView*) packet, NULL);
+		((RendererDrawPacketView*) packet)->ReleaseRendererDrawPacket();
 		FreeHeapMemory(packet);
 		water->m_linePacket = NULL;
 	}

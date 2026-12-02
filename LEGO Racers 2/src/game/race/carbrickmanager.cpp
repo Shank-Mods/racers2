@@ -3,6 +3,7 @@
 #include "core/debug/diagnostics.h"
 #include "core/strings/charbuffer24.h"
 #include "frontend/preview/cardisplay.h"
+#include "frontend/secondary/secondarybrickresources.h"
 #include "game/character/charactercollisioneffects.h"
 #include "game/controller/gamecontroller.h"
 #include "game/objects/gameobjectdispatch.h"
@@ -42,12 +43,6 @@ LegoU32 __fastcall FUN_00440060(void* p_this, void*);
 LegoU32* __fastcall ReorderCharacterCollisionColor(LegoU32* p_output, void*, const LegoU32* p_input);
 void* __fastcall FindCarDisplayModelResource(const LegoU8* p_resourceTable, void*, LegoU32 p_group, LegoU32 p_item);
 struct SecondaryCarResourcePool;
-const LegoChar* __fastcall GetSecondaryBrickPath(
-	SecondaryCarResourcePool*,
-	void*,
-	LegoS32 p_index,
-	LegoS32* p_category
-);
 void __fastcall SetFoyerSceneTargetAnimation(void* p_target, void*, LegoU32 p_state);
 LegoU32 __fastcall FUN_004447d0(void* p_this, void* p_edx);
 LegoU32 __fastcall FUN_004447e0(void* p_this, void* p_edx);
@@ -319,7 +314,7 @@ static void SetUpCarChassis(CarBrickManager* p_manager, const CarBrickRecord* p_
 	ModelResource* model = (ModelResource*) FindCarDisplayModelResource(pool, NULL, p_record->m_brickId, 0);
 	LegoS32 category;
 	const LegoChar* path =
-		GetSecondaryBrickPath((SecondaryCarResourcePool*) pool, NULL, p_record->m_brickId, &category);
+		((SecondaryCarResourcePool*) pool)->GetSecondaryBrickPath(p_record->m_brickId, &category);
 	GameObjectModelBinding* binding = ObjectBinding((GameObject*) p_manager->m_car);
 	p_manager->m_savedCarModel = binding->m_model;
 	binding->m_model = model;

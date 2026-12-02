@@ -775,7 +775,7 @@ LegoU32 LegoRacer::Update(LegoFloat p_elapsed)
 		ai->m_previousRecord = ai->m_record;
 		PhysicalLifecycleState* aiBody = GetMobileBody(ai->m_mobile);
 		const Vector3* aiPosition = DecompThiscall(&aiBody->GetTransformDispatch()->m_position, aiBody);
-		FindAIRoutePosition(ai->m_supervisor, NULL, &ai->m_section, &ai->m_record, aiPosition);
+		ai->m_supervisor->FindAIRoutePosition(&ai->m_section, &ai->m_record, aiPosition);
 		aiBody = GetMobileBody(ai->m_mobile);
 		const Matrix3* rotation = DecompThiscall(&aiBody->GetTransformDispatch()->m_rotation, aiBody);
 		const AIRouteRecord* route = &ai->m_section->m_records[ai->m_record];

@@ -74,7 +74,6 @@ static const LegoU32 g_terrainSurfaceTypesOffset = 0x124;
 void __fastcall InitializeTerrain(GameObject* p_object, void*);
 void __fastcall ShutDownTerrain(GameObject* p_object, void*);
 CollisionResource* AddTerrainToCollision(TerrainObject* p_terrain);
-void __fastcall RegisterRendererTerrain(DisplayRenderer* p_renderer, void*, void* p_terrain);
 void ComputeTerrainTileBounds(TerrainObject* p_terrain);
 static void AddTerrainTextureSlot(ModelPrimitiveTextureRecord* p_packet, LegoS32 p_texture);
 static void CreateMipVertex(TerrainVertexGrid* p_grid, TerrainVertexGrid* p_finer, LegoS32 p_column, LegoS32 p_row);
@@ -85,7 +84,6 @@ static void InterpolateHMapPoints(
 	LegoS32 p_count,
 	LegoS32 p_center
 );
-LegoBool32 __fastcall WriteBitmapTgaFile(BitmapImage* p_image, void*, const LegoChar* p_path);
 
 // fistp in the current rounding mode (round to nearest). Retail has it
 // inline in each caller.
@@ -288,9 +286,9 @@ CollisionResource* AddTerrainToCollision(TerrainObject* p_terrain)
 
 // Adds a terrain to the renderer's terrain list.
 // FUNCTION: LEGORACERS2 0x004be5b0
-void __fastcall RegisterRendererTerrain(DisplayRenderer* p_renderer, void*, void* p_terrain)
+void DisplayRenderer::RegisterRendererTerrain(void* p_terrain)
 {
-	RendererResourceWorkList* list = p_renderer->m_resourceWorkList;
+	RendererResourceWorkList* list = m_resourceWorkList;
 	void** slot = (void**) ((LegoU8*) list->m_elements + list->m_stride * list->m_count);
 	list->m_count++;
 	*slot = p_terrain;
@@ -612,7 +610,7 @@ void __fastcall InitializeTerrain(GameObject* p_object, void*)
 			p_terrain->m_offset = *p_terrain->LifecycleDispatch()->m_position(p_terrain->Lifecycle(), NULL);
 			p_terrain->m_offset.Subtract(&p_terrain->m_halfExtent);
 		}
-		RegisterRendererTerrain(g_displayRenderer, NULL, p_terrain);
+		g_displayRenderer->RegisterRendererTerrain(p_terrain);
 	}
 
 	p_terrain->Initialize();
@@ -730,7 +728,7 @@ void __fastcall ShutDownTerrain(GameObject* p_object, void*)
 		}
 		ModelPrimitiveTextureRecord* packet = terrain->m_packet;
 		if (packet != NULL) {
-			ReleaseRendererDrawPacket((RendererDrawPacketView*) packet, NULL);
+			((RendererDrawPacketView*) packet)->ReleaseRendererDrawPacket();
 			FreeHeapMemory(packet);
 		}
 		g_displayRenderer->ReleaseAuxiliaryResource(terrain->m_material);
@@ -745,7 +743,7 @@ TerrainObject::~TerrainObject()
 	m_vtable = &g_terrainDispatch.m_base;
 	m_transform.m_dispatch = g_terrainTransformDispatch;
 	for (LegoS32 record = 0xff; record >= 0; record--) {
-		ReleaseRendererDrawPacket((RendererDrawPacketView*) DrawRecord(record), NULL);
+		((RendererDrawPacketView*) DrawRecord(record))->ReleaseRendererDrawPacket();
 	}
 	m_transform.m_dispatch = &g_carDisplayBaseTransformDispatch;
 }
@@ -997,7 +995,7 @@ void TerrainObject::CreateGridInfo(LegoU8** p_alphaLevels)
 	CharBuffer128 layerCountPath;
 	strcpy(layerCountPath.m_data, m_directory.m_data);
 	strcat(layerCountPath.m_data, "\\terrain layers.tga");
-	WriteBitmapTgaFile(&layerImage, NULL, layerCountPath.m_data);
+	layerImage.WriteBitmapTgaFile(layerCountPath.m_data);
 	if (overflowingTiles > 0) {
 		ShowDiagnosticDialog("Too many layers in a grid");
 	}

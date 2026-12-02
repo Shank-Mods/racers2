@@ -243,9 +243,7 @@ LegoU32 BonusAIObject::Update(LegoFloat p_elapsed)
 		if ((m_frame & 1) != 0) {
 			Vector3 heading;
 			GetRotationColumn(GetBodyRotation(GetObjectBody(m_mobile)), 2, &heading);
-			AdvanceAIRoutePosition(
-				m_supervisor,
-				NULL,
+			m_supervisor->AdvanceAIRoutePosition(
 				&m_section,
 				(LegoS32*) &m_unk0x6c,
 				GetBodyPosition(GetObjectBody(m_mobile)),
@@ -281,9 +279,7 @@ LegoU32 BonusAIObject::Update(LegoFloat p_elapsed)
 		if (m_state == e_stateStarting) {
 			m_timer -= p_elapsed;
 			if (m_timer < 0.0f) {
-				FindAIRoutePosition(
-					m_supervisor,
-					NULL,
+				m_supervisor->FindAIRoutePosition(
 					&m_section,
 					(LegoS32*) &m_unk0x6c,
 					GetBodyPosition(GetObjectBody(m_mobile))
@@ -323,9 +319,7 @@ void BonusAIObject::Steer(LegoFloat p_elapsed)
 	if (m_state == e_stateDriving) {
 		Vector3 heading;
 		GetRotationColumn(GetBodyRotation(GetObjectBody(m_mobile)), 2, &heading);
-		GetAIRouteDirection(
-			m_supervisor,
-			NULL,
+		m_supervisor->GetAIRouteDirection(
 			&m_section,
 			(const LegoS32*) &m_unk0x6c,
 			GetBodyPosition(GetObjectBody(m_mobile)),

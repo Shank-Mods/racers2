@@ -484,7 +484,6 @@ static const LegoS32 g_secondaryWorldSpeakers543cf4[16] = {0, 54, 55, 56, 57, 58
 // GLOBAL: LEGORACERS2 0x00570c54
 static LegoS32 g_secondaryDefaultSpeakers[1];
 
-const LegoChar* __fastcall GetSecondaryBrickPath(SecondaryCarResourcePool*, void*, LegoS32, LegoS32*);
 static LegoS32 __fastcall FindSecondaryBrickPath(SecondaryCarResourcePool*, void*, const LegoChar*);
 static LegoU32 __fastcall LoadSecondaryBrickMask(SecondaryCarResourcePool*, void*, const LegoChar*, LegoU32*, LegoS32);
 static void __fastcall LoadSecondaryCarCollisionStore(SecondaryCarCollisionStore*, void*);
@@ -723,7 +722,7 @@ static void __fastcall LoadSecondaryCarCollisionStore(SecondaryCarCollisionStore
 			p_store->m_records[index] = cursor;
 			p_store->m_payloads[index] = cursor + 12;
 			LegoS32 category;
-			CharBuffer128 path(GetSecondaryBrickPath(pool, NULL, index, &category));
+			CharBuffer128 path(pool->GetSecondaryBrickPath(index, &category));
 			strcpy(path.FindAfterDot(), "BCD");
 			WinFile file(path.m_data, 0, NULL);
 			LegoU32 bytes = file.GetManagedSize();
@@ -939,18 +938,13 @@ static void __fastcall AppendSecondaryBrickResource(
 }
 
 // FUNCTION: LEGORACERS2 0x00404830
-const LegoChar* __fastcall GetSecondaryBrickPath(
-	SecondaryCarResourcePool* p_pool,
-	void*,
-	LegoS32 p_index,
-	LegoS32* p_category
-)
+const LegoChar* SecondaryCarResourcePool::GetSecondaryBrickPath(LegoS32 p_index, LegoS32* p_category)
 {
-	if (p_index >= p_pool->m_entryCount) {
+	if (p_index >= m_entryCount) {
 		ReportFatalError("invalid name ID in uniqueblocknames");
 	}
-	*p_category = p_pool->m_entries[p_index].m_category;
-	return p_pool->m_entries[p_index].m_path.m_data;
+	*p_category = m_entries[p_index].m_category;
+	return m_entries[p_index].m_path.m_data;
 }
 
 // FUNCTION: LEGORACERS2 0x00404870
@@ -1054,7 +1048,7 @@ void SecondaryCarResourcePool::LoadSecondaryBrickModels(LegoU32 p_loadVariants)
 		else {
 			entry.m_loaded = 1;
 			LegoS32 category;
-			const LegoChar* path = GetSecondaryBrickPath(this, NULL, brick, &category);
+			const LegoChar* path = this->GetSecondaryBrickPath(brick, &category);
 			entry.m_models[0].m_resource = LoadModelResource(path, 1, 0, 1);
 			entry.m_nameId = brick;
 			CalculateSecondaryBrickBounds(&entry);

@@ -27,7 +27,6 @@ struct TextureLoadingRecordDispatch {
 LegoU8 __stdcall FindClosestPaletteColor(const LegoU8* p_palette, LegoU32 p_color);
 LegoBool32 __stdcall ParseBitmapInfoValue(const LegoChar* p_text, const LegoChar* p_key, LegoU32* p_value);
 LegoBool32 __stdcall GenerateBitmapMipLevel(LegoS32 p_level, BitmapImage* p_image);
-LegoBool32 __fastcall WriteBitmapTgaFile(BitmapImage* p_image, void*, const LegoChar* p_path);
 void __fastcall ResampleBitmapImage(
 	DisplayRenderer* p_renderer,
 	void*,
@@ -441,7 +440,7 @@ LegoBool32 DisplayRenderer::BuildMipSidecar(
 	for (LegoS32 level = 1; level < (LegoS32) mipLevels; level++) {
 		GenerateBitmapMipLevel(level, &image);
 	}
-	WriteBitmapTgaFile(&image, NULL, outputPath);
+	image.WriteBitmapTgaFile(outputPath);
 
 	pathLength = (LegoS32) strlen(outputPath);
 	extension = pathLength;
@@ -449,7 +448,7 @@ LegoBool32 DisplayRenderer::BuildMipSidecar(
 	}
 	strcpy(outputPath + extension, ".NOMIP");
 	image.m_mipLevels = 1;
-	WriteBitmapTgaFile(&image, NULL, outputPath);
+	image.WriteBitmapTgaFile(outputPath);
 	image.ReleaseStorage();
 	return TRUE;
 }
@@ -647,7 +646,7 @@ LegoBool32 __stdcall GenerateNormalMap(const LegoChar* p_outputPath, BitmapImage
 		}
 	}
 
-	WriteBitmapTgaFile(&normalMap, NULL, p_outputPath);
+	normalMap.WriteBitmapTgaFile(p_outputPath);
 	normalMap.ReleaseStorage();
 	return TRUE;
 }
@@ -735,7 +734,7 @@ void RendererTextureRecord::UpdateFormat(BitmapImage* p_image, LegoU32 p_deviceM
 	UpdateTextureRecordFormatImpl(this, p_image, p_deviceMemory);
 }
 // STUB: LEGORACERS2 0x004f5a10
-LegoBool32 __fastcall WriteBitmapTgaFile(BitmapImage* p_image, void*, const LegoChar* p_path)
+LegoBool32 BitmapImage::WriteBitmapTgaFile(const LegoChar* p_path)
 {
 	LegoU8 header[18];
 	LegoU32 metadata[5];
@@ -753,34 +752,34 @@ LegoBool32 __fastcall WriteBitmapTgaFile(BitmapImage* p_image, void*, const Lego
 
 	memset(header, 0, sizeof(header));
 	header[0] = isMip ? 20 : 0;
-	header[1] = p_image->m_bitsPerPixel == 8 ? 1 : 0;
-	header[2] = p_image->m_bitsPerPixel == 8 ? 1 : 2;
-	*(LegoU16*) (header + 5) = *((LegoU16*) ((LegoU8*) p_image + 0x0e)) & 0x1ff;
+	header[1] = m_bitsPerPixel == 8 ? 1 : 0;
+	header[2] = m_bitsPerPixel == 8 ? 1 : 2;
+	*(LegoU16*) (header + 5) = *((LegoU16*) ((LegoU8*) this + 0x0e)) & 0x1ff;
 	header[7] = isMip ? 32 : 24;
-	*(LegoU16*) (header + 12) = (LegoU16) p_image->m_width;
-	*(LegoU16*) (header + 14) = (LegoU16) p_image->m_height;
-	header[16] = p_image->m_bitsPerPixel;
+	*(LegoU16*) (header + 12) = (LegoU16) m_width;
+	*(LegoU16*) (header + 14) = (LegoU16) m_height;
+	header[16] = m_bitsPerPixel;
 	file.WriteExact(header, sizeof(header));
 
 	if (isMip) {
-		const LegoU16 flags = *(LegoU16*) ((LegoU8*) p_image + 0x0e);
+		const LegoU16 flags = *(LegoU16*) ((LegoU8*) this + 0x0e);
 		metadata[0] = 0x31464941;
-		metadata[1] = p_image->m_mipLevels;
+		metadata[1] = m_mipLevels;
 		metadata[2] = (flags >> 9) & 1;
 		metadata[3] = (flags >> 10) & 1;
 		metadata[4] = (flags >> 11) & 1;
 		file.WriteExact(metadata, 20);
 	}
 
-	if (p_image->m_bitsPerPixel == 8) {
-		const LegoU32 paletteEntries = *(LegoU16*) ((LegoU8*) p_image + 0x0e) & 0x1ff;
+	if (m_bitsPerPixel == 8) {
+		const LegoU32 paletteEntries = *(LegoU16*) ((LegoU8*) this + 0x0e) & 0x1ff;
 		const LegoU32 colorMapEntryBytes = header[7] >> 3;
-		const LegoU8* palette = (const LegoU8*) p_image->m_palette;
+		const LegoU8* palette = (const LegoU8*) m_palette;
 		for (LegoU32 i = 0; i < paletteEntries; i++) {
 			file.WriteExact(palette + i * 4, colorMapEntryBytes);
 		}
 	}
 
-	file.WriteExact(p_image->m_pixels, GetMipByteCount(p_image, p_image->m_bitsPerPixel >> 3));
+	file.WriteExact(m_pixels, GetMipByteCount(this, m_bitsPerPixel >> 3));
 	return TRUE;
 }

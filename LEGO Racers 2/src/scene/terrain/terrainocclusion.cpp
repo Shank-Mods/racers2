@@ -380,7 +380,7 @@ TerrainOcclusion::~TerrainOcclusion()
 {
 	ModelPrimitiveTextureRecord* packet = m_packet;
 	if (packet != NULL) {
-		ReleaseRendererDrawPacket((RendererDrawPacketView*) packet, NULL);
+		((RendererDrawPacketView*) packet)->ReleaseRendererDrawPacket();
 		FreeHeapMemory(packet);
 		m_packet = NULL;
 	}

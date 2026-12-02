@@ -12,6 +12,7 @@
 // The recovered callbacks access fields through the end of m_defaults; this
 // projection makes no claim about any larger packet allocation.
 struct RendererDrawPacketView {
+	void ReleaseRendererDrawPacket();
 	LegoU16 m_primitiveCount;         // 0x00
 	LegoU16 m_vertexCount;            // 0x02
 	LegoS16 m_auxiliaryRecord;        // 0x04, sign-extended for the auxiliary table lookup
@@ -28,6 +29,5 @@ DECOMP_STATIC_ASSERT(offsetof(RendererDrawPacketView, m_vertices) == 0x0c);
 DECOMP_STATIC_ASSERT(offsetof(RendererDrawPacketView, m_indices) == 0x10);
 DECOMP_STATIC_ASSERT(offsetof(RendererDrawPacketView, m_defaults) == 0x14);
 
-void __fastcall ReleaseRendererDrawPacket(RendererDrawPacketView* p_packet, void* p_unusedEdx);
 
 #endif // LR2_RENDERERDRAWPACKETVIEW_H

@@ -93,6 +93,25 @@ struct AISupervisorTemplate {
 };
 
 struct AISupervisor : GameObject {
+	void GetAIRouteDirection(
+		AISection* const* p_section,
+		const LegoS32* p_record,
+		const Vector3* p_position,
+		LegoBool32 p_forward,
+		Vector3* p_direction,
+		LegoBool32 p_takeMarked,
+		Vector3 p_heading
+	);
+	void FindAIRoutePosition(AISection** p_section, LegoS32* p_record, const Vector3* p_position);
+	void AdvanceAIRoutePosition(
+		AISection** p_section,
+		LegoS32* p_record,
+		const Vector3* p_position,
+		Vector3* p_heading,
+		LegoBool32 p_forward,
+		LegoBool32 p_takeMarked,
+		GameObject* p_mobile
+	);
 	LegoS32 FindAISectionDepthBackward(AISection* p_from, AISection* p_to, LegoS32 p_depth);
 	LegoS32 CountAISectionSteps(AISection* p_from, AISection* p_to, LegoS32 p_steps, LegoS32 p_depth);
 	void ChooseNextAISection(AISection** p_section, const Vector3* p_position, Vector3* p_heading, LegoBool32 p_forward, LegoBool32 p_takeMarked, GameObject* p_mobile);
@@ -155,35 +174,9 @@ GameObject* __fastcall AddAISupervisorObject(
 ); // 4b60d0
 void __fastcall ChangeAISupervisorObject(void* p_supervisor, void*, GameObject* p_old, GameObject* p_new); // 4b61b0
 GameObject* __fastcall GetAISupervisorObject(void* p_supervisor, void*, GameObject* p_mobile);           // 4b61f0
-void __fastcall AdvanceAIRoutePosition(
-	AISupervisor* p_supervisor,
-	void*,
-	AISection** p_section,
-	LegoS32* p_record,
-	const Vector3* p_position,
-	Vector3* p_heading,
-	LegoBool32 p_forward,
-	LegoBool32 p_takeMarked,
-	GameObject* p_mobile
-); // 4b6230
-void __fastcall GetAIRouteDirection(
-	AISupervisor* p_supervisor,
-	void*,
-	AISection* const* p_section,
-	const LegoS32* p_record,
-	const Vector3* p_position,
-	LegoBool32 p_forward,
-	Vector3* p_direction,
-	LegoBool32 p_takeMarked,
-	Vector3 p_heading
-); // 4b67f0
-void __fastcall FindAIRoutePosition(
-	AISupervisor* p_supervisor,
-	void*,
-	AISection** p_section,
-	LegoS32* p_record,
-	const Vector3* p_position
-); // 4b6930
+ // 4b6230
+ // 4b67f0
+ // 4b6930
 
 // AI object base helpers (retail thiscall on the AI object).
 void __fastcall GatherAIObjectNeighbours(AIObject* p_object, void*);                                           // 4b6fa0

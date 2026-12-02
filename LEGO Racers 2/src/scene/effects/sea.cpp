@@ -401,7 +401,7 @@ void __fastcall RemoveSea(GameObject* p_object, void*)
 	Sea* sea = (Sea*) p_object;
 	ModelPrimitiveTextureRecord* packet = sea->m_packet;
 	if (packet != NULL) {
-		ReleaseRendererDrawPacket((RendererDrawPacketView*) packet, NULL);
+		((RendererDrawPacketView*) packet)->ReleaseRendererDrawPacket();
 		FreeHeapMemory(packet);
 		sea->m_packet = NULL;
 	}

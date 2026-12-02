@@ -1184,7 +1184,7 @@ static LegoBool32 __fastcall TakeSecondaryBrick(
 		p_builder->m_chassisIndex = p_builder->m_heldIndex;
 		p_builder->m_chassisBrick = p_builder->m_heldBrick;
 		LegoS32 category;
-		CharBuffer128 path = *(const CharBuffer128*) GetSecondaryBrickPath(p_builder->m_pool, NULL, p_type, &category);
+		CharBuffer128 path = *(const CharBuffer128*) p_builder->m_pool->GetSecondaryBrickPath(p_type, &category);
 		const CharacterPartPreset* preset = &g_characterPartPresets[FindSecondaryChassisTag(&path)];
 		Vector3 origin = p_builder->m_pool->m_entries[p_type].m_models[p_rotation].m_origin;
 
@@ -2008,7 +2008,7 @@ static void __fastcall StoreSecondaryBuiltCar(SecondaryBrickBuilder* p_builder, 
 
 	LegoS32 category;
 	CharBuffer128 path = *(const CharBuffer128*)
-		GetSecondaryBrickPath(p_builder->m_pool, NULL, car->m_bricks[car->m_brickCount - 1].m_type, &category);
+		p_builder->m_pool->GetSecondaryBrickPath(car->m_bricks[car->m_brickCount - 1].m_type, &category);
 	car->m_chassisPreset = FindSecondaryChassisTag(&path);
 	CalculateSecondaryBuiltCarBounds(p_builder, NULL, car);
 	if (p_save != 0) {
@@ -3023,7 +3023,7 @@ void SecondaryCarSelector::BuildSecondaryCarSelectorGrid()
 			LegoU32 mask = pool->GetSecondaryBrickWorldMask(countBrick);
 			if ((mask & m_worldMask) != 0) {
 				LegoS32 brickCategory;
-				memcpy(path.m_data, GetSecondaryBrickPath(pool, NULL, countBrick, &brickCategory), sizeof(path.m_data));
+				memcpy(path.m_data, pool->GetSecondaryBrickPath(countBrick, &brickCategory), sizeof(path.m_data));
 				if (brickCategory == category) {
 					for (LegoS32 world = 0; world < 5; ++world) {
 						if ((mask & m_worldMask & (1 << world)) != 0) {
@@ -3053,7 +3053,7 @@ void SecondaryCarSelector::BuildSecondaryCarSelectorGrid()
 				continue;
 			}
 			LegoS32 brickCategory;
-			memcpy(path.m_data, GetSecondaryBrickPath(pool, NULL, brick, &brickCategory), sizeof(path.m_data));
+			memcpy(path.m_data, pool->GetSecondaryBrickPath(brick, &brickCategory), sizeof(path.m_data));
 			if (brickCategory != category) {
 				continue;
 			}

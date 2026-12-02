@@ -58,20 +58,20 @@ DECOMP_STATIC_ASSERT(offsetof(RendererDrawPacket, m_defaults) == 0x14);
 } // namespace
 
 // STUB: LEGORACERS2 0x004a7cc0
-void __fastcall ReleaseRendererDrawPacket(RendererDrawPacketView* p_packet, void*)
+void RendererDrawPacketView::ReleaseRendererDrawPacket()
 {
-	if (p_packet->m_payload != NULL) {
-		GetMemoryHeap()->Free(p_packet->m_payload);
+	if (m_payload != NULL) {
+		GetMemoryHeap()->Free(m_payload);
 	}
-	if (p_packet->m_indices != NULL) {
-		void** table = *(void***) p_packet->m_indices;
+	if (m_indices != NULL) {
+		void** table = *(void***) m_indices;
 		ReleaseObject release = (ReleaseObject) table[0];
-		release(p_packet->m_indices, NULL);
+		release(m_indices, NULL);
 	}
-	if (p_packet->m_vertices != NULL) {
-		void** table = *(void***) p_packet->m_vertices;
+	if (m_vertices != NULL) {
+		void** table = *(void***) m_vertices;
 		ReleaseObject release = (ReleaseObject) table[0];
-		release(p_packet->m_vertices, NULL);
+		release(m_vertices, NULL);
 	}
 }
 
@@ -461,6 +461,6 @@ LegoBool32 DisplayRenderer::Initialize()
 	if (m_createDeviceBuffers == 1) {
 		CreateVertexBuffers();
 	}
-	ReleaseRendererDrawPacket((RendererDrawPacketView*) &packet, NULL);
+	((RendererDrawPacketView*) &packet)->ReleaseRendererDrawPacket();
 	return TRUE;
 }

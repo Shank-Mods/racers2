@@ -284,9 +284,7 @@ LegoU32 BergAIObject::Update(LegoFloat p_elapsed)
 		if (m_supervisor->m_sectionCount > 0 && m_section != NULL) {
 			m_previousSection = m_section;
 			m_previousRecord = m_unk0x6c;
-			AdvanceAIRoutePosition(
-				m_supervisor,
-				NULL,
+			m_supervisor->AdvanceAIRoutePosition(
 				&m_section,
 				(LegoS32*) &m_unk0x6c,
 				GetBodyPosition(GetObjectBody(m_mobile)),
@@ -312,9 +310,7 @@ LegoU32 BergAIObject::Update(LegoFloat p_elapsed)
 		if (GetBodyPosition(GetObjectBody(m_mobile))->m_y < floor) {
 			m_previousSection = m_section;
 			m_previousRecord = m_unk0x6c;
-			FindAIRoutePosition(
-				m_supervisor,
-				NULL,
+			m_supervisor->FindAIRoutePosition(
 				&m_section,
 				(LegoS32*) &m_unk0x6c,
 				GetBodyPosition(GetObjectBody(m_mobile))
@@ -420,9 +416,7 @@ void BergAIObject::Steer(LegoFloat p_elapsed)
 		Vector3 heading;
 		GetRotationColumn(GetBodyRotation(GetObjectBody(m_mobile)), 2, &heading);
 		if (m_supervisor->m_sectionCount > 0 && m_section != NULL) {
-			GetAIRouteDirection(
-				m_supervisor,
-				NULL,
+			m_supervisor->GetAIRouteDirection(
 				&m_section,
 				(const LegoS32*) &m_unk0x6c,
 				GetBodyPosition(GetObjectBody(m_mobile)),
@@ -544,9 +538,7 @@ void BergAIObject::Steer(LegoFloat p_elapsed)
 		if (m_timer > g_bergAITurnDelay) {
 			m_previousSection = m_section;
 			m_previousRecord = m_unk0x6c;
-			FindAIRoutePosition(
-				m_supervisor,
-				NULL,
+			m_supervisor->FindAIRoutePosition(
 				&m_section,
 				(LegoS32*) &m_unk0x6c,
 				GetBodyPosition(GetObjectBody(m_mobile))
@@ -638,9 +630,7 @@ LegoBool32 BergAIObject::SwerveAroundTarget()
 	GetRotationColumn(GetBodyRotation(GetObjectBody(m_mobile)), 2, &forward);
 	Vector3 direction;
 	if (m_state == e_stateDriving && m_supervisor->m_sectionCount > 0 && m_section != NULL) {
-		GetAIRouteDirection(
-			m_supervisor,
-			NULL,
+		m_supervisor->GetAIRouteDirection(
 			&m_section,
 			(const LegoS32*) &m_unk0x6c,
 			GetBodyPosition(GetObjectBody(m_mobile)),
@@ -851,7 +841,7 @@ void BergAIObject::CheckDirection(LegoFloat p_elapsed)
 	LegoS32 record = m_unk0x6c;
 	GameObject* gate = (GameObject*) checkPoints->GetCheckPoint(progress->m_nextCheckPoint);
 	Vector3 gatePosition = *GetBodyPosition(GetObjectBody(gate));
-	FindAIRoutePosition(m_supervisor, NULL, &section, &record, &gatePosition);
+	m_supervisor->FindAIRoutePosition(&section, &record, &gatePosition);
 	LegoBool32 ahead =
 		m_supervisor->IsRoutePositionAhead(m_section, m_unk0x6c, section, record, m_forward, FALSE);
 	if ((m_forward != 0 && ahead == 0) || (m_forward == 0 && ahead != 0)) {

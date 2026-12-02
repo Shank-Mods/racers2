@@ -288,7 +288,7 @@ void __fastcall RemoveShootingStars(GameObject* p_object, void*)
 	ShootingStars* stars = (ShootingStars*) p_object;
 	RendererDrawPacketView* packet = stars->m_packet;
 	if (packet != NULL) {
-		ReleaseRendererDrawPacket(packet, NULL);
+		packet->ReleaseRendererDrawPacket();
 		FreeHeapMemory(packet);
 		stars->m_packet = NULL;
 	}

@@ -194,7 +194,7 @@ SplineObject::~SplineObject()
 	m_vtable = &g_splineObjectDispatch;
 	// Fork change: ShouldBuildEditorModels in place of development mode.
 	if (ShouldBuildEditorModels() != FALSE && m_unk0x48 != NULL) {
-		ReleaseGameObjectModelBindingResources((GameObjectModelBinding*) m_unk0x48, NULL);
+		((GameObjectModelBinding*) m_unk0x48)->ReleaseGameObjectModelBindingResources();
 		DestroyGameObjectModelBindingForOwner(this, NULL);
 		g_displayRenderer->ReleaseAuxiliaryResource(g_splineArrowMaterial);
 		g_displayRenderer->ReleaseTextureResourceReference(g_splineArrowTexture, 1);

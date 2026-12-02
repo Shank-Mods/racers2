@@ -978,14 +978,14 @@ void __fastcall ShutdownWorldRainSystem(void* p_object, void*)
 		rain->m_quadPacket->m_vertices = NULL;
 		packet = rain->m_quadPacket;
 		if (packet != NULL) {
-			ReleaseRendererDrawPacket(packet, NULL);
+			packet->ReleaseRendererDrawPacket();
 			FreeHeapMemory(packet);
 		}
 		rain->m_quadPacket = NULL;
 	}
 	packet = rain->m_linePacket;
 	if (packet != NULL) {
-		ReleaseRendererDrawPacket(packet, NULL);
+		packet->ReleaseRendererDrawPacket();
 		FreeHeapMemory(packet);
 		rain->m_linePacket = NULL;
 	}

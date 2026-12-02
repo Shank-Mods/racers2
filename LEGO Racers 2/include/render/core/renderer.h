@@ -74,6 +74,7 @@ class TerrainVertexGrid;
 
 class DisplayRenderer {
 public:
+	void RegisterRendererTerrain(void* p_terrain);
 	void RenderDeferredResource(void* p_resource);
 	void ApplyMenuGraphicsQuality(LegoS32 p_detail, LegoS32 p_geometryQuality, LegoS32 p_textureQuality);
 	LegoBool32 UploadBitmapMipChain(RendererTextureRecord* p_record, BitmapImage* p_image, LegoU32 p_cubeFace);

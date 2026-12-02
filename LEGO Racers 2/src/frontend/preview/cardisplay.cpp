@@ -1334,7 +1334,7 @@ static GameObject* __fastcall CarDisplayModelTargetDestroy(void* p_target, void*
 void __fastcall CarDisplayModelRemove(GameObject* p_object, void*)
 {
 	p_object->Remove();
-	ReleaseGameObjectModelBindingResources((GameObjectModelBinding*) p_object->m_unk0x48, NULL);
+	((GameObjectModelBinding*) p_object->m_unk0x48)->ReleaseGameObjectModelBindingResources();
 }
 
 // FUNCTION: LEGORACERS2 0x004e7de0

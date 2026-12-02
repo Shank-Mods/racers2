@@ -994,7 +994,7 @@ void __fastcall EffectFlameTrailsShutdown(void* p_object, void*)
 	EffectFlameTrails* trails = (EffectFlameTrails*) p_object;
 	RendererDrawPacketView* packet = trails->m_batch;
 	if (packet != NULL) {
-		ReleaseRendererDrawPacket(packet, NULL);
+		packet->ReleaseRendererDrawPacket();
 		FreeHeapMemory(packet);
 	}
 	trails->m_batch = NULL;
@@ -1908,7 +1908,7 @@ void __fastcall EffectSkidmarksShutdown(void* p_object, void*)
 	}
 	RendererDrawPacketView* packet = marks->m_batch;
 	if (packet != NULL) {
-		ReleaseRendererDrawPacket(packet, NULL);
+		packet->ReleaseRendererDrawPacket();
 		FreeHeapMemory(packet);
 	}
 	marks->m_batch = NULL;
