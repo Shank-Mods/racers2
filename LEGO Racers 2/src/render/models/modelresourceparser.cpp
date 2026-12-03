@@ -3,6 +3,7 @@
 #include "io/files/winfile.h"
 #include "math/matrix3.h"
 #include "memory/memoryheap.h"
+#include "render/buffers/rendererbufferdispatch.h"
 #include "render/buffers/renderervertexdata.h"
 #include "render/core/renderer.h"
 #include "render/core/rendererconstructiondispatch.h"
@@ -107,9 +108,10 @@ LR2_FORCEINLINE void SetModelBoundsFromFile(ModelBounds* p_bounds, const ModelFi
 	p_bounds->ClassifyXZAspectRatio();
 }
 
-RendererMainDispatch* GetModelRendererDispatch(DisplayRenderer* p_renderer)
+// The renderer's dispatch table, read again at every call as retail does.
+RendererMainDispatch* RendererSlots()
 {
-	return (RendererMainDispatch*) p_renderer->m_vtable;
+	return (RendererMainDispatch*) g_displayRenderer->m_vtable;
 }
 
 } // namespace
@@ -126,8 +128,6 @@ void __fastcall ReadModelResourceGeometry(
 {
 	ModelResource* model = p_model;
 	(void) p_unusedEdx;
-	DisplayRenderer* renderer = g_displayRenderer;
-	RendererMainDispatch* rendererDispatch = GetModelRendererDispatch(renderer);
 	LegoU32 legacyHeader = 0;
 	LegoU32 geometrySignature = 0;
 	LegoU32 geometryBytes = 0;
@@ -168,9 +168,10 @@ void __fastcall ReadModelResourceGeometry(
 			SetModelBoundsFromFile(model->m_bounds, &box, boundsYaw);
 		}
 	}
-	RendererAuxiliaryResourceRecord material;
 	if (model->m_signature >= kModelVersion1) {
-		p_file->Read(&material, 0x40, 1);
+		// Sixteen floats (a material's colours) that are read and ignored.
+		LegoFloat unusedColors[16];
+		p_file->Read(unusedColors, sizeof(unusedColors), 1);
 	}
 
 	p_file->Read(&bitmapCount, 4, 1);
@@ -185,11 +186,12 @@ void __fastcall ReadModelResourceGeometry(
 	p_file->Read(bitmaps, (DWORD) bitmapCount * sizeof(ModelBitmapRecord), 1);
 	for (index = 0; index < bitmapCount; ++index) {
 		ModelBitmapRecord* bitmap = &bitmaps[index];
-		if (DecompThiscall(&rendererDispatch->m_acceptUnusedRendererPolicy, renderer, bitmap->m_resourceKind) == TRUE) {
+		if (DecompThiscall(&RendererSlots()->m_acceptUnusedRendererPolicy, g_displayRenderer, bitmap->m_resourceKind) ==
+			TRUE) {
 			LegoS32 textureIndex =
 				bitmap->m_sourceIndex == (LegoU32) index
-					? renderer->CreateTextureResource(bitmap->m_path, bitmap->m_resourceKind, -1, 1, 1)
-					: renderer->CreateTextureResource(
+					? g_displayRenderer->CreateTextureResource(bitmap->m_path, bitmap->m_resourceKind, -1, 1, 1)
+					: g_displayRenderer->CreateTextureResource(
 						  bitmap->m_path,
 						  bitmap->m_resourceKind,
 						  textureIds[bitmap->m_sourceIndex],
@@ -212,6 +214,10 @@ void __fastcall ReadModelResourceGeometry(
 	GetMemoryHeap()->Free(bitmaps);
 
 	for (index = 0; index < materialCount; ++index) {
+		// A fresh record each time: older files give only packed colours, so
+		// the name and callback must start empty (retail clears them here).
+		RendererAuxiliaryResourceRecord material;
+		material.InitializeHeader();
 		if (model->m_signature < kModelVersion2) {
 			LegoU32 data[7];
 			p_file->Read(data, sizeof(data), 1);
@@ -228,7 +234,7 @@ void __fastcall ReadModelResourceGeometry(
 		else {
 			p_file->Read(&material, 0x58, 1);
 		}
-		model->m_resources.SetMaterial(index, (LegoS16) renderer->AcquireAuxiliaryResource(&material, 1));
+		model->m_resources.SetMaterial(index, (LegoS16) g_displayRenderer->AcquireAuxiliaryResource(&material, 1));
 	}
 
 	if (model->m_signature < kModelVersion1) {
@@ -240,7 +246,16 @@ void __fastcall ReadModelResourceGeometry(
 		if (geometrySignature == kGeometryPacketVersion0) {
 			// This option dispatch is the renderer's existing six-argument
 			// geometry policy. A rejected packet chunk is skipped verbatim.
-			usePacketVertexData = DecompThiscall(&rendererDispatch->m_supportsUnknownDrawFeature, renderer, (LegoU32) p_file, (LegoU32) model, geometrySignature, geometryBytes, p_uncached, p_flags) != FALSE;
+			usePacketVertexData = DecompThiscall(
+									  &RendererSlots()->m_supportsUnknownDrawFeature,
+									  g_displayRenderer,
+									  (LegoU32) p_file,
+									  (LegoU32) model,
+									  geometrySignature,
+									  geometryBytes,
+									  p_uncached,
+									  p_flags
+								  ) != FALSE;
 			if (usePacketVertexData == FALSE) {
 				p_file->SeekManagedCurrent((LONG) geometryBytes);
 			}
@@ -301,7 +316,11 @@ void __fastcall ReadModelResourceGeometry(
 			LegoU32 vertexBufferMode = p_uncached;
 			for (slotIndex = 0; slotIndex < primitive->m_slotCount; ++slotIndex) {
 				ModelPrimitiveTextureSlot* slot = &primitive->m_slots[slotIndex];
-				if (DecompThiscall(&rendererDispatch->m_isTextureResourceKindSpecial, renderer, slot->m_unk0x00) == TRUE) {
+				if (DecompThiscall(
+						&RendererSlots()->m_isTextureResourceKindSpecial,
+						g_displayRenderer,
+						slot->m_unk0x00
+					) == TRUE) {
 					vertexBufferMode = 1;
 				}
 				if (slot->m_texture != -1) {
@@ -312,12 +331,15 @@ void __fastcall ReadModelResourceGeometry(
 			LegoU8 maximumCoordinateSet = 0;
 			for (slotIndex = 0; slotIndex < primitive->m_slotCount; ++slotIndex) {
 				ModelPrimitiveTextureSlot* slot = &primitive->m_slots[slotIndex];
-				if (DecompThiscall(&rendererDispatch->m_isTextureResourceKindAccepted, renderer, slot->m_unk0x00) == FALSE) {
+				if (DecompThiscall(
+						&RendererSlots()->m_isTextureResourceKindAccepted,
+						g_displayRenderer,
+						slot->m_unk0x00
+					) == FALSE) {
 					slot->m_coordinateSet = 0x0f;
 				}
-				else if (
-					(slot->m_coordinateSet & 0x0f) != 0x0f && maximumCoordinateSet < (slot->m_coordinateSet & 0x0f)
-				) {
+				else if ((slot->m_coordinateSet & 0x0f) != 0x0f &&
+						 maximumCoordinateSet < (slot->m_coordinateSet & 0x0f)) {
 					maximumCoordinateSet = slot->m_coordinateSet & 0x0f;
 				}
 			}
@@ -325,7 +347,11 @@ void __fastcall ReadModelResourceGeometry(
 			for (slotIndex = 0; slotIndex < primitive->m_slotCount; ++slotIndex) {
 				ModelPrimitiveTextureSlot* slot = &primitive->m_slots[slotIndex];
 				LegoU8 coordinateSet = 0;
-				if (DecompThiscall(&rendererDispatch->m_isTextureResourceKindAccepted, renderer, slot->m_unk0x00) == TRUE) {
+				if (DecompThiscall(
+						&RendererSlots()->m_isTextureResourceKindAccepted,
+						g_displayRenderer,
+						slot->m_unk0x00
+					) == TRUE) {
 					coordinateSet = slot->m_coordinateSet & 0x0f;
 					if (coordinateSet == 0x0f) {
 						for (coordinateSet = 0; coordinateSet < 4; ++coordinateSet) {
@@ -349,24 +375,41 @@ void __fastcall ReadModelResourceGeometry(
 			}
 
 			RendererVertexDataView vertexData;
-			memset(&vertexData, 0, sizeof(vertexData));
+			vertexData.m_vertexCount = 0;
+			vertexData.m_data = NULL;
 			p_file->Read(&vertexData, sizeof(vertexData), 1);
-			*(LegoU16*) vertexData.m_unk0x1c = 0;
-			LegoU32 vertexCount = vertexData.m_vertexCount;
-			LegoU32 vertexBytes = vertexCount * vertexData.m_stride;
 			if (usePacketVertexData == TRUE) {
-				p_file->SeekManagedCurrent((LONG) vertexBytes);
-				primitive->m_heapData = NULL;
+				p_file->SeekManagedCurrent((LONG) (vertexData.m_vertexCount * vertexData.m_stride));
+				primitive->m_vertexBuffer = NULL;
 				vertexData.m_data = NULL;
+				*(LegoU16*) vertexData.m_unk0x1c = 0;
 			}
 			else {
-				vertexData.m_data = (LegoU8*) GetMemoryHeap()->AllocateFromEnd(vertexBytes, "Temporary vertex buffer");
-				p_file->Read(vertexData.m_data, vertexBytes, 1);
+				LegoU8* data = (LegoU8*) GetMemoryHeap()->AllocateFromEnd(
+					vertexData.m_vertexCount * vertexData.m_stride,
+					"Temporary vertex buffer"
+				);
+				*(LegoU16*) vertexData.m_unk0x1c = 0;
+				vertexData.m_data = data;
+				p_file->Read(data, vertexData.m_vertexCount * vertexData.m_stride, 1);
 				LegoU32 vertexAttributes =
 					vertexData.m_attributes |
-					DecompThiscall(&rendererDispatch->m_getDotProductStageFlag, renderer, primitive->m_unk0x14);
-				primitive->m_vertexBuffer = DecompThiscall(&rendererDispatch->m_createVertexBuffer, renderer, vertexAttributes, vertexData.m_vertexCount, primitive->m_coordinateSetCount, vertexBufferMode);
-				primitive->m_vertexBuffer->CopyFromVertexData(&vertexData, 0);
+					DecompThiscall(&RendererSlots()->m_getDotProductStageFlag, g_displayRenderer, primitive->m_unk0x14);
+				primitive->m_vertexBuffer = DecompThiscall(
+					&RendererSlots()->m_createVertexBuffer,
+					g_displayRenderer,
+					vertexAttributes,
+					vertexData.m_vertexCount,
+					primitive->m_coordinateSetCount,
+					vertexBufferMode
+				);
+				RendererVertexBuffer* vertices = primitive->m_vertexBuffer;
+				DecompThiscallVoid(
+					&((const RendererVertexBufferDispatch*) vertices->m_vtable)->m_copyFromVertexData,
+					vertices,
+					&vertexData,
+					0
+				);
 				GetMemoryHeap()->Free(vertexData.m_data);
 			}
 
@@ -384,21 +427,39 @@ void __fastcall ReadModelResourceGeometry(
 				primitive->m_primitiveCount = (LegoU16) GetModelPrimitiveCount(indexType, indexCount);
 			}
 			if (usePacketVertexData == TRUE) {
-				LegoU32 specialData = DecompThiscall(&rendererDispatch->m_rejectUnknownDrawRequestAgain, renderer, (LegoU32) model->m_unk0x1c, (LegoU32) groupIndex, (LegoU32) primitiveIndex);
+				LegoU32 specialData = DecompThiscall(
+					&RendererSlots()->m_rejectUnknownDrawRequestAgain,
+					g_displayRenderer,
+					(LegoU32) model->m_unk0x1c,
+					(LegoU32) groupIndex,
+					(LegoU32) primitiveIndex
+				);
 				p_file->SeekManagedCurrent(indexCount * 2);
-				primitive->m_indexBuffer = DecompThiscall(&rendererDispatch->m_createIndexBuffer, renderer, 6, 0);
+				primitive->m_indexBuffer =
+					DecompThiscall(&RendererSlots()->m_createIndexBuffer, g_displayRenderer, 6, 0);
 				primitive->m_indexBuffer->m_data = (LegoU8*) specialData;
 			}
 			else {
-				primitive->m_indexBuffer = DecompThiscall(&rendererDispatch->m_createIndexBuffer, renderer, indexType, indexCount);
-				if (primitive->m_indexBuffer->Lock(0, indexCount, 1) == TRUE) {
-					DWORD byteCount = (DWORD) indexCount * 2;
-					p_file->Read(primitive->m_indexBuffer->m_writtenEnd, byteCount, 1);
-					primitive->m_indexBuffer->m_writtenEnd += byteCount;
-					primitive->m_indexBuffer->Unlock(1, 1);
+				primitive->m_indexBuffer =
+					DecompThiscall(&RendererSlots()->m_createIndexBuffer, g_displayRenderer, indexType, indexCount);
+				RendererIndexBuffer* indices = primitive->m_indexBuffer;
+				const RendererIndexBufferDispatch* indexDispatch =
+					(const RendererIndexBufferDispatch*) indices->m_vtable;
+				if (DecompThiscall(&indexDispatch->m_lock, indices, 0, indexCount, 1) == TRUE) {
+					indices->ReadIndices(p_file, indexCount);
+					DecompThiscallVoid(
+						&((const RendererIndexBufferDispatch*) indices->m_vtable)->m_unlock,
+						indices,
+						1,
+						1
+					);
 				}
 			}
-			DecompThiscallVoid(&rendererDispatch->m_prepareDrawPlan, renderer, (RendererStagePlanRequest*) primitive);
+			DecompThiscallVoid(
+				&RendererSlots()->m_prepareDrawPlan,
+				g_displayRenderer,
+				(RendererStagePlanRequest*) primitive
+			);
 			if ((primitive->m_unk0x14 & 8) != 0) {
 				model->m_hasSpecialPrimitives = 1;
 			}

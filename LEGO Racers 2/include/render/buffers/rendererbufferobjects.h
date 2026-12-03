@@ -131,6 +131,7 @@ public:
 	void ReleaseDeviceBuffer();
 	IDirect3DIndexBuffer8* GetDeviceBuffer();
 	void Upload();
+	void ReadIndices(class WinFile* p_file, LegoS32 p_count);
 	void AppendTriangles(
 		const LegoU16* p_triangles,
 		LegoS32 p_count,

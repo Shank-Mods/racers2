@@ -1,6 +1,18 @@
 #include "render/resources/renderermaterialloading.h"
 
+#include "io/files/winfile.h"
+#include "render/buffers/rendererbufferobjects.h"
 #include "render/resources/rendererrecords.h"
+
+// Reads p_count 16-bit indices from the file at the write position of a
+// locked buffer.
+// FUNCTION: LEGORACERS2 0x004be020
+void RendererIndexBuffer::ReadIndices(WinFile* p_file, LegoS32 p_count)
+{
+	LegoS32 bytes = p_count * 2;
+	p_file->Read(m_writtenEnd, bytes, 1);
+	m_writtenEnd += bytes;
+}
 
 // Builds a material record from the caller's properties and returns the
 // renderer's shared handle for it. PS2 Renderer::LoadMaterial.

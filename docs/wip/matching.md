@@ -1683,12 +1683,160 @@ capture path of tools/fork/parallel_regression.py, not touched here).
   destructor 0x0049d130 have different sizes from the linked library's, so
   the versions need checking first).
 
+## Round 17: VC6's inline budget, texture loaders, a model loader bug
+
+Branch `worktree-agent-ab5ebb3c346228bdb`, based on round 16 (4c998f0b),
+rebased onto work/thiscall-windows 91f2e8f6 (the round 16 merge, same
+tree). Baseline 2222 exact, byte-identical 176.1 KB (16.7%). Avoid-list as
+round 16. Scratch scripts in the session scratchpad `r17/`: round 16's
+(paths updated) plus `callscan.py` / `callscan2.py` (per draft, named call
+targets one side calls more often than the other, from the whole function
+bodies rather than reccmp's diff), `callers.py ADDR...` (retail functions
+with a direct call to an address), `addstr.py SWEEP LO HI` (append the
+verified unique strings of a sweep_constants.py result in an address range
+to reccmp/strings.csv) and `cfregion.py FILE ADDR...` (clang-format only
+the given functions).
+
+### VC6 stops inlining after a budget
+
+Retail's texture loaders expand an inline helper for the first N calls and
+call its out-of-line copy for the rest: LoadSecondaryNpcPortraits inlines
+38 SetPixelTextureRegion calls and calls it 13 times, LoadMenuWheelTextures
+inlines 17 SetFullTextureRegion calls and calls it twice. This is VC6's
+inline budget (the same reason ReadModelResourceGeometry builds its first
+box corner in place and calls Vector3::SetValues for the other seven). The
+source just calls the inline member every time; VC6 decides. So
+SetPixelTextureRegion (0x00434d90) and SetFullTextureRegion (0x00434e00)
+are now inline members in controllereventrecords.h, their FUNCTION markers
+on the header definitions (as menuinputbindinglabels.h does). A helper
+marked LR2_FORCEINLINE spends the same budget (a force-inlined
+"set one portrait face" wrapper left 30 calls instead of 13), so write the
+calls out.
+
+The budget is not the same as retail's in every function: our build
+inlined exactly retail's count in the portrait loader but one more in
+LoadHudTextures (82.0 -> 56.5, the only real loss this round), two more in
+the menu wheel, seven more in the builder and all of LoadRaceHudTextures'
+record helpers (so the record's own SetFullRegion, 0x00434b00, stays an
+ordinary function and the race HUD uses the table's inline helper for the
+records retail expands). Varying the helper's body, an inline wrapper
+round CreateTextureResource or putting the loaders in one file did not
+reproduce retail's counts in all four at once (scratch `npc.cpp`,
+`hud.cpp`, `wheel.cpp`, `all.cpp`); unresolved.
+
+### Texture loaders (ControllerEventRecordTable)
+
+Each region constant is SetPixelTextureRegion's result for a pixel
+rectangle; the rectangles and texture sizes were worked out from the
+constants (scratch `rhtdecode.py` for the race HUD) and every value checked
+against retail by the compare. The loaders are now written record by
+record in retail's order instead of from tables:
+
+- LoadSecondaryNpcPortraits 4.9 -> 100 (promoted), LoadMenuWheelTextures
+  8.4 -> 95.5, LoadControllerBuilderTextures 14.5 -> 84.6 (128-pixel
+  menu box atlases), LoadControllerPauseMenuTextures 17.4 -> 97.3,
+  LoadRaceHudTextures 8.1 -> 85.6 (256-pixel HUD sheet, 256x64 and
+  128x64 digit fonts, each digit loading its font again as retail does),
+  LoadLoadingTextures 53.5 -> 93.4, LoadCursorTextures 92.9 -> 100
+  (promoted), LoadSecondaryPortraitTexture 44.6 -> 93.8 (its path
+  formatter, 0x00435970, is a member: retail passes the table in ECX),
+  LoadSecondaryControllerPreview 52.7 -> 76.9 (retail's branch order; the
+  rest is GetNpcTextPlayerPortrait being a member in retail, but it lives
+  in src/frontend/dialogue).
+- 79 loader strings added to reccmp/strings.csv (each unique in retail).
+- Left as loops: the matching Release functions (retail unrolls them
+  too; a loop reads better).
+
+### Other changes
+
+- SetBoxTriangleRange forced in line: TestBoxTriangleAxes 26.5 -> 36.4
+  (the rest is x87 scheduling).
+- DestroyGameObjectModelBindingForOwner (0x004aa530) is now
+  GameObject::DestroyModelBinding; its seven callers make a plain member
+  call (ShutDownTerrain moves 82.1 -> 81.7 by alignment only).
+- GlobalOverlaySpriteSettings (globaloverlaymanager.h) names the 21 words
+  AllocateSprite copies; InitializeControllerSceneObject fills one
+  (25.4 -> 23.3). Retail builds it with constructors: the clip corners
+  through the shared empty constructor 0x00409190 and the texture handle
+  through 0x0040b840. Matching that needs new byte-identical trivial
+  bodies, which the rules forbid, so it stays here. RaceHud's own
+  RaceHudSpriteParameters could become this type.
+- ReadModelResourceGeometry 21.2 -> 23.0: the renderer's table is read
+  again at every call, the vertex/index buffers are used through their
+  tables, the index read is RendererIndexBuffer::ReadIndices (0x004be020,
+  new, exact) and the material record is made fresh per material (the
+  bug below).
+
+### Behaviour differences found in round 17 (need an in-game check)
+
+- **Model materials in older files** (ReadModelResourceGeometry,
+  0x004a8140): retail starts every material record with no mode, name or
+  callback (the stores of the record's constructor) before filling it.
+  The draft used one record for all materials and never set its name or
+  callback for files older than MDL2 (packed colours only), so
+  AcquireAuxiliaryResource compared, copied (strcpy) and looked up stack
+  garbage as the material's name. Fixed. Check: models in MDL1/LDL1 files
+  (if the game ships any) get the right materials and no crash.
+- Not changed, edge cases noted: BuildTerrainGeometry (0x004eb9d0) skips a
+  tile whose clamped patch has no vertices; retail has no such test and
+  would add the negative count. Retail's shadow height offset (0.01) is a
+  variable set inside the tile loop, so with every tile skipped the
+  returned centre uses an unset value; the draft always adds 0.01.
+
+Checked and equivalent: BuildTerrainGeometry's tile range, clamps, index
+patterns for both diagonals and centre point; UpdateRaceHudArrow's call
+differences (one extra position read in retail, no behaviour change);
+callscan2.py's other count differences sampled (loops, tail calls).
+
+### Parallel regression test on the base
+
+tests/test_parallel_regression.py fails on the round 16 base as well, and
+not always the same test: three runs gave test_queue_and_overall_deadline
+('not-run' instead of 'aborted'), the same again, and
+test_stuck_frozen_crashing_and_normal_copies (picture 'unknown' instead of
+'yes'). The output showed the monitors changing during the run (another
+program going full screen), so the capture and timing tests depend on the
+desktop. Not touched.
+
+### Results
+
+2222 -> **2225 exact** (2251 implemented, 26 near; compare.py exit 0, no
+exact function lost; 3 promoted: LoadSecondaryNpcPortraits,
+LoadCursorTextures, RendererIndexBuffer::ReadIndices). Byte-identical
+176.1 KB (16.7%) -> **178.7 KB (17.0%)**. 12 drafts up, 3 down
+(LoadHudTextures, inline budget; InitializeControllerSceneObject and
+ShutDownTerrain, above; the Berg/Mech ChooseTarget pair swaps as before).
+portable_check: clang-cl 548/551, avr32 176/551, 0 game-code failures.
+
+### What is left after round 17
+
+- The inline budget: find what makes retail stop earlier in
+  LoadHudTextures, the menu wheel, the builder and the race HUD (then
+  SetFullRegion can be inline as well).
+- Drafts that loop over tables where retail writes the calls out
+  (callscan2.py lists helpers retail calls more often than the draft):
+  BuildCreditsRoll (CreditsLine::Create 116 calls in retail, 20 in the
+  draft), MenuManager::BuildMenuManagerAction (InitializeTextByIndex 181 /
+  87), RaceHud::ShowRaceHudDisplay, BodypartManagerInitialize.
+- BuildTerrainGeometry (11.4): retail is a different shape (points
+  transformed and bounded in one loop, offsets subtracted once); behaviour
+  matches except the edge cases above. ReadModelResourceGeometry: retail's
+  RendererVertexDataView has a constructor and a destructor (frees its data
+  when a word at +0x1c is set); the corners need the budget.
+- From round 16: UpdateRaceHudArrow, DisplayRenderer::SelectLights,
+  IntersectTerrainTriangle, DoRenderSample's asm copies, the wheel templates.
+
 ## Patterns (apply them to other drafts)
 
 - **Helpers retail wrote in line.** When a draft calls a named helper that
   retail's code has in place (scratch `extracalls.py`), mark the helper
   `LR2_FORCEINLINE` and define it before its caller; plain `inline` stops
   working once the caller is large.
+- **Inline budget.** When retail expands a small helper for the first N
+  calls and calls it after that, the helper is an ordinary inline member
+  (definition and FUNCTION marker in the header) and the source simply
+  calls it every time. Do not wrap the calls in a force-inlined helper:
+  it uses up the same budget (round 17).
 - **Call-target swaps.** A change block where retail calls A and the draft
   calls B (scratch `callswap.py`) is usually alignment noise, but it found
   four real differences in round 16 (wrong window, heap end, wrapper calls).

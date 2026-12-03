@@ -1175,7 +1175,7 @@ void __fastcall DestructCarDisplayModelObject(GameObject* p_object, void*)
 	p_object->m_vtable = &g_carDisplayModelObjectDispatch;
 	CarDisplayTransformTarget* target = &((CarDisplayModelObject*) p_object)->m_transform;
 	target->m_dispatch = (const GameTemplateInstanceTargetDispatch*) &g_carDisplayTransformDispatch;
-	DecompThiscallFunctionVoid(&DestroyGameObjectModelBindingForOwner, p_object);
+	p_object->DestroyModelBinding();
 	target->m_dispatch = (const GameTemplateInstanceTargetDispatch*) &g_carDisplayBaseTransformDispatch;
 	p_object->~GameObject();
 }

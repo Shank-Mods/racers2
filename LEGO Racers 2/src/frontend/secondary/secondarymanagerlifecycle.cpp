@@ -3886,7 +3886,9 @@ static LegoU32 __stdcall GetSecondaryPortraitAtlasMask(LegoS32 p_world)
 	}
 }
 
-// STUB: LEGORACERS2 0x00434ed0
+// Each atlas holds up to four 128-pixel faces (left/right, top/bottom).
+// Frame 12's second face replaces record 81 (frame 8's second face).
+// FUNCTION: LEGORACERS2 0x00434ed0
 void ControllerEventRecordTable::LoadSecondaryNpcPortraits(LegoS32 p_world)
 {
 	if ((m_flags & 4) != 0) {
@@ -3894,53 +3896,160 @@ void ControllerEventRecordTable::LoadSecondaryNpcPortraits(LegoS32 p_world)
 	}
 	m_flags |= 4;
 	LegoU32 mask = GetSecondaryPortraitAtlasMask(p_world);
-	static const LegoChar* const paths[13] = {
-		"Game Data\\HUD\\Text box faces\\face frame 01.tga",
-		"Game Data\\HUD\\Text box faces\\face frame 02.tga",
-		"Game Data\\HUD\\Text box faces\\face frame 03.tga",
-		"Game Data\\HUD\\Text box faces\\face frame 04.tga",
-		"Game Data\\HUD\\Text box faces\\face frame 05.tga",
-		"Game Data\\HUD\\Text box faces\\face frame 06.tga",
-		"Game Data\\HUD\\Text box faces\\face frame 07.tga",
-		"Game Data\\HUD\\Text box faces\\face frame 08.tga",
-		"Game Data\\HUD\\Text box faces\\face frame 09.tga",
-		"Game Data\\HUD\\Text box faces\\face frame 10.tga",
-		"Game Data\\HUD\\Text box faces\\face frame 11.tga",
-		"Game Data\\HUD\\Text box faces\\face frame 12.tga",
-		"Game Data\\HUD\\Text box faces\\face frame 13.tga",
-	};
-	static const LegoFloat coordinates[4][4] = {
-		{0.001914062537f, 0.998085916f, 0.4941796958f, 0.505820334f},
-		{0.501914084f, 0.998085916f, 0.994179666f, 0.505820334f},
-		{0.001914062537f, 0.4980859458f, 0.4941796958f, 0.005820312537f},
-		{0.501914084f, 0.4980859458f, 0.994179666f, 0.005820312537f},
-	};
-	for (LegoS32 atlas = 0; atlas < 13; ++atlas) {
-		if ((mask & (1 << atlas)) == 0) {
-			continue;
-		}
-		LegoS32 texture = g_displayRenderer->CreateTextureResource(paths[atlas], 0, -1, 1, 1);
-		LegoS32 count = atlas == 12 ? 3 : 4;
-		for (LegoS32 quadrant = 0; quadrant < count; ++quadrant) {
-			LegoS32 index = atlas < 12 ? 50 + atlas * 4 + quadrant : 97 + quadrant;
-			if (atlas == 11) {
-				static const LegoS32 indices[4] = {94, 81, 95, 96};
-				index = indices[quadrant];
-			}
-			ControllerEventRecord& record = m_records[index];
-			record.m_index = texture;
-			if (atlas < 9 || (atlas == 9 && quadrant < 2)) {
-				record.m_u = coordinates[quadrant][0];
-				record.m_v = coordinates[quadrant][1];
-				record.m_uEnd = coordinates[quadrant][2];
-				record.m_vEnd = coordinates[quadrant][3];
-			}
-			else {
-				LegoS32 x = (quadrant & 1) * 128;
-				LegoS32 y = (quadrant >> 1) * 128;
-				SetPixelTextureRegion(x, y, x + 127, y + 127, index, 0.00390625f, 0.00390625f);
-			}
-		}
+	LegoS32 texture;
+	if ((mask & 0x0001) != 0) {
+		texture =
+			g_displayRenderer->CreateTextureResource("Game Data\\HUD\\Text box faces\\face frame 01.tga", 0, -1, 1, 1);
+		m_records[50].m_index = texture;
+		SetPixelTextureRegion(0, 0, 127, 127, 50, 0.00390625f, 0.00390625f);
+		m_records[51].m_index = texture;
+		SetPixelTextureRegion(128, 0, 255, 127, 51, 0.00390625f, 0.00390625f);
+		m_records[52].m_index = texture;
+		SetPixelTextureRegion(0, 128, 127, 255, 52, 0.00390625f, 0.00390625f);
+		m_records[53].m_index = texture;
+		SetPixelTextureRegion(128, 128, 255, 255, 53, 0.00390625f, 0.00390625f);
+	}
+	if ((mask & 0x0002) != 0) {
+		texture =
+			g_displayRenderer->CreateTextureResource("Game Data\\HUD\\Text box faces\\face frame 02.tga", 0, -1, 1, 1);
+		m_records[54].m_index = texture;
+		SetPixelTextureRegion(0, 0, 127, 127, 54, 0.00390625f, 0.00390625f);
+		m_records[55].m_index = texture;
+		SetPixelTextureRegion(128, 0, 255, 127, 55, 0.00390625f, 0.00390625f);
+		m_records[56].m_index = texture;
+		SetPixelTextureRegion(0, 128, 127, 255, 56, 0.00390625f, 0.00390625f);
+		m_records[57].m_index = texture;
+		SetPixelTextureRegion(128, 128, 255, 255, 57, 0.00390625f, 0.00390625f);
+	}
+	if ((mask & 0x0004) != 0) {
+		texture =
+			g_displayRenderer->CreateTextureResource("Game Data\\HUD\\Text box faces\\face frame 03.tga", 0, -1, 1, 1);
+		m_records[58].m_index = texture;
+		SetPixelTextureRegion(0, 0, 127, 127, 58, 0.00390625f, 0.00390625f);
+		m_records[59].m_index = texture;
+		SetPixelTextureRegion(128, 0, 255, 127, 59, 0.00390625f, 0.00390625f);
+		m_records[60].m_index = texture;
+		SetPixelTextureRegion(0, 128, 127, 255, 60, 0.00390625f, 0.00390625f);
+		m_records[61].m_index = texture;
+		SetPixelTextureRegion(128, 128, 255, 255, 61, 0.00390625f, 0.00390625f);
+	}
+	if ((mask & 0x0008) != 0) {
+		texture =
+			g_displayRenderer->CreateTextureResource("Game Data\\HUD\\Text box faces\\face frame 04.tga", 0, -1, 1, 1);
+		m_records[62].m_index = texture;
+		SetPixelTextureRegion(0, 0, 127, 127, 62, 0.00390625f, 0.00390625f);
+		m_records[63].m_index = texture;
+		SetPixelTextureRegion(128, 0, 255, 127, 63, 0.00390625f, 0.00390625f);
+		m_records[64].m_index = texture;
+		SetPixelTextureRegion(0, 128, 127, 255, 64, 0.00390625f, 0.00390625f);
+		m_records[65].m_index = texture;
+		SetPixelTextureRegion(128, 128, 255, 255, 65, 0.00390625f, 0.00390625f);
+	}
+	if ((mask & 0x0010) != 0) {
+		texture =
+			g_displayRenderer->CreateTextureResource("Game Data\\HUD\\Text box faces\\face frame 05.tga", 0, -1, 1, 1);
+		m_records[66].m_index = texture;
+		SetPixelTextureRegion(0, 0, 127, 127, 66, 0.00390625f, 0.00390625f);
+		m_records[67].m_index = texture;
+		SetPixelTextureRegion(128, 0, 255, 127, 67, 0.00390625f, 0.00390625f);
+		m_records[68].m_index = texture;
+		SetPixelTextureRegion(0, 128, 127, 255, 68, 0.00390625f, 0.00390625f);
+		m_records[69].m_index = texture;
+		SetPixelTextureRegion(128, 128, 255, 255, 69, 0.00390625f, 0.00390625f);
+	}
+	if ((mask & 0x0020) != 0) {
+		texture =
+			g_displayRenderer->CreateTextureResource("Game Data\\HUD\\Text box faces\\face frame 06.tga", 0, -1, 1, 1);
+		m_records[70].m_index = texture;
+		SetPixelTextureRegion(0, 0, 127, 127, 70, 0.00390625f, 0.00390625f);
+		m_records[71].m_index = texture;
+		SetPixelTextureRegion(128, 0, 255, 127, 71, 0.00390625f, 0.00390625f);
+		m_records[72].m_index = texture;
+		SetPixelTextureRegion(0, 128, 127, 255, 72, 0.00390625f, 0.00390625f);
+		m_records[73].m_index = texture;
+		SetPixelTextureRegion(128, 128, 255, 255, 73, 0.00390625f, 0.00390625f);
+	}
+	if ((mask & 0x0040) != 0) {
+		texture =
+			g_displayRenderer->CreateTextureResource("Game Data\\HUD\\Text box faces\\face frame 07.tga", 0, -1, 1, 1);
+		m_records[74].m_index = texture;
+		SetPixelTextureRegion(0, 0, 127, 127, 74, 0.00390625f, 0.00390625f);
+		m_records[75].m_index = texture;
+		SetPixelTextureRegion(128, 0, 255, 127, 75, 0.00390625f, 0.00390625f);
+		m_records[76].m_index = texture;
+		SetPixelTextureRegion(0, 128, 127, 255, 76, 0.00390625f, 0.00390625f);
+		m_records[77].m_index = texture;
+		SetPixelTextureRegion(128, 128, 255, 255, 77, 0.00390625f, 0.00390625f);
+	}
+	if ((mask & 0x0080) != 0) {
+		texture =
+			g_displayRenderer->CreateTextureResource("Game Data\\HUD\\Text box faces\\face frame 08.tga", 0, -1, 1, 1);
+		m_records[78].m_index = texture;
+		SetPixelTextureRegion(0, 0, 127, 127, 78, 0.00390625f, 0.00390625f);
+		m_records[79].m_index = texture;
+		SetPixelTextureRegion(128, 0, 255, 127, 79, 0.00390625f, 0.00390625f);
+		m_records[80].m_index = texture;
+		SetPixelTextureRegion(0, 128, 127, 255, 80, 0.00390625f, 0.00390625f);
+		m_records[81].m_index = texture;
+		SetPixelTextureRegion(128, 128, 255, 255, 81, 0.00390625f, 0.00390625f);
+	}
+	if ((mask & 0x0100) != 0) {
+		texture =
+			g_displayRenderer->CreateTextureResource("Game Data\\HUD\\Text box faces\\face frame 09.tga", 0, -1, 1, 1);
+		m_records[82].m_index = texture;
+		SetPixelTextureRegion(0, 0, 127, 127, 82, 0.00390625f, 0.00390625f);
+		m_records[83].m_index = texture;
+		SetPixelTextureRegion(128, 0, 255, 127, 83, 0.00390625f, 0.00390625f);
+		m_records[84].m_index = texture;
+		SetPixelTextureRegion(0, 128, 127, 255, 84, 0.00390625f, 0.00390625f);
+		m_records[85].m_index = texture;
+		SetPixelTextureRegion(128, 128, 255, 255, 85, 0.00390625f, 0.00390625f);
+	}
+	if ((mask & 0x0200) != 0) {
+		texture =
+			g_displayRenderer->CreateTextureResource("Game Data\\HUD\\Text box faces\\face frame 10.tga", 0, -1, 1, 1);
+		m_records[86].m_index = texture;
+		SetPixelTextureRegion(0, 0, 127, 127, 86, 0.00390625f, 0.00390625f);
+		m_records[87].m_index = texture;
+		SetPixelTextureRegion(128, 0, 255, 127, 87, 0.00390625f, 0.00390625f);
+		m_records[88].m_index = texture;
+		SetPixelTextureRegion(0, 128, 127, 255, 88, 0.00390625f, 0.00390625f);
+		m_records[89].m_index = texture;
+		SetPixelTextureRegion(128, 128, 255, 255, 89, 0.00390625f, 0.00390625f);
+	}
+	if ((mask & 0x0400) != 0) {
+		texture =
+			g_displayRenderer->CreateTextureResource("Game Data\\HUD\\Text box faces\\face frame 11.tga", 0, -1, 1, 1);
+		m_records[90].m_index = texture;
+		SetPixelTextureRegion(0, 0, 127, 127, 90, 0.00390625f, 0.00390625f);
+		m_records[91].m_index = texture;
+		SetPixelTextureRegion(128, 0, 255, 127, 91, 0.00390625f, 0.00390625f);
+		m_records[92].m_index = texture;
+		SetPixelTextureRegion(0, 128, 127, 255, 92, 0.00390625f, 0.00390625f);
+		m_records[93].m_index = texture;
+		SetPixelTextureRegion(128, 128, 255, 255, 93, 0.00390625f, 0.00390625f);
+	}
+	if ((mask & 0x0800) != 0) {
+		texture =
+			g_displayRenderer->CreateTextureResource("Game Data\\HUD\\Text box faces\\face frame 12.tga", 0, -1, 1, 1);
+		m_records[94].m_index = texture;
+		SetPixelTextureRegion(0, 0, 127, 127, 94, 0.00390625f, 0.00390625f);
+		m_records[81].m_index = texture;
+		SetPixelTextureRegion(128, 0, 255, 127, 81, 0.00390625f, 0.00390625f);
+		m_records[95].m_index = texture;
+		SetPixelTextureRegion(0, 128, 127, 255, 95, 0.00390625f, 0.00390625f);
+		m_records[96].m_index = texture;
+		SetPixelTextureRegion(128, 128, 255, 255, 96, 0.00390625f, 0.00390625f);
+	}
+	if ((mask & 0x1000) != 0) {
+		texture =
+			g_displayRenderer->CreateTextureResource("Game Data\\HUD\\Text box faces\\face frame 13.tga", 0, -1, 1, 1);
+		m_records[97].m_index = texture;
+		SetPixelTextureRegion(0, 0, 127, 127, 97, 0.00390625f, 0.00390625f);
+		m_records[98].m_index = texture;
+		SetPixelTextureRegion(128, 0, 255, 127, 98, 0.00390625f, 0.00390625f);
+		m_records[99].m_index = texture;
+		SetPixelTextureRegion(0, 128, 127, 255, 99, 0.00390625f, 0.00390625f);
 	}
 }
 
@@ -3960,7 +4069,7 @@ void ControllerEventRecordTable::ReleaseSecondaryNpcPortraits(LegoS32 p_world)
 }
 
 // FUNCTION: LEGORACERS2 0x00435970
-static void __stdcall FormatSecondaryPortraitTexturePath(LegoChar* p_destination, LegoS32 p_index)
+void ControllerEventRecordTable::FormatSecondaryPortraitTexturePath(LegoChar* p_destination, LegoS32 p_index)
 {
 	sprintf(p_destination, "Game Data\\HUD\\Text box faces\\Player faces %d.tga", (p_index - 100) / 4 + 1);
 }
@@ -3970,36 +4079,37 @@ void ControllerEventRecordTable::LoadSecondaryPortraitTexture(LegoS32 p_index)
 {
 	CharBuffer128 path;
 	FormatSecondaryPortraitTexturePath(path.m_data, p_index);
-	LegoU8 x = (p_index & 1) * 128;
-	LegoU8 y = ((p_index & 3) >> 1) * 128;
-	ControllerEventRecord& record = m_records[p_index];
-	record.m_index = g_displayRenderer->CreateTextureResource(path.m_data, 0, -1, 1, 1);
-	record.m_u = (x + 0.49f) * 0.00390625f;
-	record.m_v = 1.0f - (y + 0.49f) * 0.00390625f;
-	record.m_uEnd = ((LegoU8) (x + 127) - 0.49f) * 0.00390625f;
-	record.m_vEnd = 1.0f - ((LegoU8) (y + 127) - 0.49f) * 0.00390625f;
+	// Four 128-pixel faces per 256-pixel texture.
+	LegoS32 face = p_index & 3;
+	LegoU8 x = (face & 1) * 128;
+	LegoU8 y = (face >> 1) * 128;
+	m_records[p_index].m_index = g_displayRenderer->CreateTextureResource(path.m_data, 0, -1, 1, 1);
+	SetPixelTextureRegion(x, y, (LegoU8) (x + 127), (LegoU8) (y + 127), p_index, 0.00390625f, 0.00390625f);
 }
 
 // STUB: LEGORACERS2 0x00435b40
 void ControllerEventRecordTable::LoadSecondaryControllerPreview(LegoU32 p_player)
 {
-	if (p_player == 0) {
-		if ((m_flags & 8) == 0) {
-			m_flags |= 8;
-			for (LegoS32 index = 100; index < 164; ++index) {
+	if (p_player != 0) {
+		// One player's face, in the first free of the two slots.
+		if (m_firstIndex == -1 || m_secondIndex == -1) {
+			LegoS32 index = GetNpcTextPlayerPortrait((const LegoU32*) p_player);
+			if (m_firstIndex == -1) {
+				m_firstIndex = index;
+				LoadSecondaryPortraitTexture(index);
+			}
+			else {
+				m_secondIndex = index;
 				LoadSecondaryPortraitTexture(index);
 			}
 		}
 	}
-	else if (m_firstIndex == -1 || m_secondIndex == -1) {
-		LegoS32 index = GetNpcTextPlayerPortrait((const LegoU32*) p_player);
-		if (m_firstIndex == -1) {
-			m_firstIndex = index;
+	else if ((m_flags & 8) == 0) {
+		// Every face (records 100..163).
+		m_flags |= 8;
+		for (LegoS32 index = 100; index <= 163; ++index) {
+			LoadSecondaryPortraitTexture(index);
 		}
-		else {
-			m_secondIndex = index;
-		}
-		LoadSecondaryPortraitTexture(index);
 	}
 }
 
@@ -4034,40 +4144,154 @@ void ControllerEventRecordTable::LoadMenuWheelTextures()
 		return;
 	}
 	m_flags |= 0x80;
-	static const LegoChar* const paths[19] = {
+	m_records[249].m_index = g_displayRenderer->CreateTextureResource(
 		"Game Data\\Frontend\\Frontend bits\\Circular Thing\\circular thing.tga",
+		0,
+		-1,
+		1,
+		1
+	);
+	SetFullTextureRegion(249);
+	m_records[250].m_index = g_displayRenderer->CreateTextureResource(
 		"Game Data\\Frontend\\Frontend bits\\Circular Thing\\one player icon.tga",
+		0,
+		-1,
+		1,
+		1
+	);
+	SetFullTextureRegion(250);
+	m_records[251].m_index = g_displayRenderer->CreateTextureResource(
 		"Game Data\\Frontend\\Frontend bits\\Circular Thing\\two player icon.tga",
+		0,
+		-1,
+		1,
+		1
+	);
+	SetFullTextureRegion(251);
+	m_records[252].m_index = g_displayRenderer->CreateTextureResource(
 		"Game Data\\Frontend\\Frontend bits\\Circular Thing\\builder icon.tga",
+		0,
+		-1,
+		1,
+		1
+	);
+	SetFullTextureRegion(252);
+	m_records[253].m_index = g_displayRenderer->CreateTextureResource(
 		"Game Data\\Frontend\\Frontend bits\\Circular Thing\\options logo.tga",
+		0,
+		-1,
+		1,
+		1
+	);
+	SetFullTextureRegion(253);
+	m_records[254].m_index = g_displayRenderer->CreateTextureResource(
 		"Game Data\\Frontend\\Frontend bits\\Circular Thing\\load and save icon.tga",
+		0,
+		-1,
+		1,
+		1
+	);
+	SetFullTextureRegion(254);
+	m_records[255].m_index = g_displayRenderer->CreateTextureResource(
 		"Game Data\\Frontend\\Frontend bits\\Circular Thing\\Mode Icon Adventure.tga",
+		0,
+		-1,
+		1,
+		1
+	);
+	SetFullTextureRegion(255);
+	m_records[256].m_index = g_displayRenderer->CreateTextureResource(
 		"Game Data\\Frontend\\Frontend bits\\Circular Thing\\Mode Icon Arcade.tga",
+		0,
+		-1,
+		1,
+		1
+	);
+	SetFullTextureRegion(256);
+	m_records[257].m_index = g_displayRenderer->CreateTextureResource(
 		"Game Data\\Frontend\\Frontend bits\\Circular Thing\\Mode Icon Best Times.tga",
+		0,
+		-1,
+		1,
+		1
+	);
+	SetFullTextureRegion(257);
+	m_records[258].m_index = g_displayRenderer->CreateTextureResource(
 		"Game Data\\Frontend\\Frontend bits\\Circular Thing\\Mode Icon Time Attack.tga",
+		0,
+		-1,
+		1,
+		1
+	);
+	SetFullTextureRegion(258);
+	m_records[259].m_index = g_displayRenderer->CreateTextureResource(
 		"Game Data\\Frontend\\Frontend bits\\Circular Thing\\Mode Icon Bonus Games.tga",
+		0,
+		-1,
+		1,
+		1
+	);
+	SetFullTextureRegion(259);
+	m_records[260].m_index = g_displayRenderer->CreateTextureResource(
 		"Game Data\\Frontend\\Frontend bits\\Circular Thing\\Mode Icon Battle.tga",
+		0,
+		-1,
+		1,
+		1
+	);
+	SetFullTextureRegion(260);
+	m_records[261].m_index = g_displayRenderer->CreateTextureResource(
 		"Game Data\\Frontend\\Frontend bits\\Circular Thing\\Mode Icon League.tga",
+		0,
+		-1,
+		1,
+		1
+	);
+	SetFullTextureRegion(261);
+	m_records[262].m_index = g_displayRenderer->CreateTextureResource(
 		"Game Data\\Frontend\\Frontend bits\\Circular Thing\\World Icon Sandy Bay.tga",
+		0,
+		-1,
+		1,
+		1
+	);
+	SetFullTextureRegion(262);
+	m_records[263].m_index = g_displayRenderer->CreateTextureResource(
 		"Game Data\\Frontend\\Frontend bits\\Circular Thing\\World Icon Arctic.tga",
+		0,
+		-1,
+		1,
+		1
+	);
+	SetFullTextureRegion(263);
+	m_records[264].m_index = g_displayRenderer->CreateTextureResource(
 		"Game Data\\Frontend\\Frontend bits\\Circular Thing\\World Icon Adventurers.tga",
+		0,
+		-1,
+		1,
+		1
+	);
+	SetFullTextureRegion(264);
+	m_records[265].m_index = g_displayRenderer->CreateTextureResource(
 		"Game Data\\Frontend\\Frontend bits\\Circular Thing\\World Icon LOM.tga",
+		0,
+		-1,
+		1,
+		1
+	);
+	SetFullTextureRegion(265);
+	m_records[266].m_index = g_displayRenderer->CreateTextureResource(
 		"Game Data\\Frontend\\Frontend bits\\Circular Thing\\World Icon Xalax.tga",
-		"Game Data\\Frontend\\Frontend bits\\Circular Thing\\Exit Icon.tga",
-	};
-	for (LegoU32 index = 0; index < 19; ++index) {
-		ControllerEventRecord& record = m_records[249 + index];
-		record.m_index = g_displayRenderer->CreateTextureResource(paths[index], 0, -1, 1, 1);
-		if (index < 17) {
-			record.m_u = 0.0f;
-			record.m_v = 1.0f;
-			record.m_uEnd = 1.0f;
-			record.m_vEnd = 0.0f;
-		}
-		else {
-			SetFullTextureRegion(249 + index);
-		}
-	}
+		0,
+		-1,
+		1,
+		1
+	);
+	SetFullTextureRegion(266);
+	m_records[267].m_index =
+		g_displayRenderer
+			->CreateTextureResource("Game Data\\Frontend\\Frontend bits\\Circular Thing\\Exit Icon.tga", 0, -1, 1, 1);
+	SetFullTextureRegion(267);
 }
 
 // FUNCTION: LEGORACERS2 0x00437350
@@ -4085,7 +4309,7 @@ void ControllerEventRecordTable::ReleaseMenuWheelTextures()
 
 // The two mouse cursor pictures (records 268 and 269 of one texture), flag
 // 0x100.
-// STUB: LEGORACERS2 0x00437380
+// FUNCTION: LEGORACERS2 0x00437380
 void ControllerEventRecordTable::LoadCursorTextures()
 {
 	if ((m_flags & 0x100) == 0) {
@@ -4093,17 +4317,11 @@ void ControllerEventRecordTable::LoadCursorTextures()
 		LegoS32 texture =
 			g_displayRenderer
 				->CreateTextureResource("Game Data\\Frontend\\Frontend bits\\Misc\\Cursors.tga", 0, -1, 1, 1);
-		ControllerEventRecord* cursors = &m_records[268];
-		cursors[0].m_index = texture;
-		cursors[0].m_u = 0.07414062f;
-		cursors[0].m_v = 0.9923437f;
-		cursors[0].m_uEnd = 0.45710936f;
-		cursors[0].m_vEnd = 0.02328125f;
-		cursors[1].m_index = texture;
-		cursors[1].m_u = 0.5663281f;
-		cursors[1].m_v = 0.9923437f;
-		cursors[1].m_uEnd = 0.9492969f;
-		cursors[1].m_vEnd = 0.02328125f;
+		// Two pointers side by side on a 128x64 texture.
+		m_records[268].m_index = texture;
+		SetPixelTextureRegion(9, 0, 59, 63, 268, 0.0078125f, 0.015625f);
+		m_records[269].m_index = texture;
+		SetPixelTextureRegion(72, 0, 122, 63, 269, 0.0078125f, 0.015625f);
 	}
 }
 

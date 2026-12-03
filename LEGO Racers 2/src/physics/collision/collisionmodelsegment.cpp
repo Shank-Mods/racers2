@@ -1571,7 +1571,7 @@ static inline void SetBoxTriangleSpan(CollisionBoxTriangleAxis* p_axis, LegoFloa
 
 // The span of three projections (p_base and the two others offset from it),
 // as retail orders the comparisons.
-static void SetBoxTriangleRange(
+static LR2_FORCEINLINE void SetBoxTriangleRange(
 	CollisionBoxTriangleAxis* p_axis,
 	LegoFloat p_base,
 	LegoFloat p_first,

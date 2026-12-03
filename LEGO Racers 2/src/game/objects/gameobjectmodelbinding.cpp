@@ -205,9 +205,9 @@ void __fastcall ConstructGameObjectModelBinding(
 }
 
 // FUNCTION: LEGORACERS2 0x004aa530
-void __fastcall DestroyGameObjectModelBindingForOwner(GameObject* p_owner, void*)
+void GameObject::DestroyModelBinding()
 {
-	GameObjectModelBinding* binding = (GameObjectModelBinding*) p_owner->m_unk0x48;
+	GameObjectModelBinding* binding = (GameObjectModelBinding*) m_unk0x48;
 	if (binding != NULL) {
 		DecompThiscall(&binding->m_vtable->m_destroy, binding, 1);
 	}

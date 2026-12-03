@@ -210,29 +210,30 @@ void __fastcall InitializeControllerSceneObject(GameObject* p_object, void*)
 {
 	ControllerSceneObject* object = (ControllerSceneObject*) p_object;
 	if ((object->m_flags & 0x00800000) == 0) {
-		LegoU32 spriteParameters[21];
-		spriteParameters[0] = 0;
-		spriteParameters[1] = 0;
-		spriteParameters[2] = 0x3f800000;
-		spriteParameters[3] = 0x3dcccccd;
-		spriteParameters[4] = 0;
-		spriteParameters[5] = 0;
-		spriteParameters[6] = 0x3f800000;
-		spriteParameters[7] = 0x3f800000;
-		// Retail leaves the tile dimensions (words 8 and 9) uninitialized.
-		spriteParameters[10] = 0x20ffffff;
-		spriteParameters[11] = 0xffffffff;
-		spriteParameters[12] = 0;
-		spriteParameters[13] = 0x3f800000;
-		spriteParameters[14] = 0x3f800000;
-		spriteParameters[15] = 0;
-		spriteParameters[16] = 0;
-		spriteParameters[17] = 1;
-		spriteParameters[18] = 0;
-		spriteParameters[19] = 0;
-		spriteParameters[20] = 0;
+		// Three untextured white sprites (alpha 0x20) from (0, 0) to (1, 0.1).
+		// Retail leaves the tile size unset.
+		GlobalOverlaySpriteSettings settings;
+		settings.m_type = 0;
+		settings.m_clipLeft = 0.0f;
+		settings.m_clipTop = 0.0f;
+		settings.m_clipRight = 1.0f;
+		settings.m_clipBottom = 1.0f;
+		settings.m_color = 0x20ffffff;
+		settings.m_left = 0.0f;
+		settings.m_top = 0.0f;
+		settings.m_right = 1.0f;
+		settings.m_bottom = 0.1f;
+		settings.m_unk0x4c = 0;
+		settings.m_listId = 0;
+		settings.m_alignment = 0;
+		settings.m_unk0x44 = 1;
+		settings.m_u = 0.0f;
+		settings.m_v = 1.0f;
+		settings.m_uEnd = 1.0f;
+		settings.m_vEnd = 0.0f;
+		settings.m_texture = -1;
 		for (LegoU32 i = 0; i < 3; ++i) {
-			object->m_unk0x6c[i] = g_globalOverlayManager.AllocateSprite(spriteParameters);
+			object->m_unk0x6c[i] = g_globalOverlayManager.AllocateSprite(&settings);
 			((GlobalOverlaySprite*) object->m_unk0x6c[i])->SetVisible(0);
 			((GlobalOverlaySprite*) object->m_unk0x6c[i])->SetList(0);
 		}
