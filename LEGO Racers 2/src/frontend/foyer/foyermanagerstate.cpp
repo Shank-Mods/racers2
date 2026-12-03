@@ -15,6 +15,7 @@
 #include "scene/scripts/foyerscene.h"
 #include "scene/scripts/foyerscenecontrolleractions.h"
 
+#include <math.h>
 #include <stdio.h>
 
 void __fastcall SetFoyerSceneTransition(GameObject*, void*, LegoU32);
@@ -51,6 +52,7 @@ static LegoFloat FoyerProjectionScale(LegoFloat p_angle)
 {
 	static const LegoFloat half = 0.5f;
 	LegoFloat result;
+#if LR2_MSVC_X86_TRICKS
 	__asm {
   fld p_angle
   fmul half
@@ -59,6 +61,10 @@ static LegoFloat FoyerProjectionScale(LegoFloat p_angle)
   fdivr half
   fstp result
 	}
+#else
+	// fdivr half: 0.5 divided by the tangent of the half angle.
+	result = half / (LegoFloat) tan(p_angle * half);
+#endif
 	return result;
 }
 

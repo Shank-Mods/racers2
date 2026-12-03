@@ -47,7 +47,7 @@ objects are identical before and after the portable branches were added
 
 ### Not done yet
 
-- `src/frontend/foyer/foyermanagerstate.cpp` has one `__asm` block
+- `src/frontend/foyer/foyermanagerstate.cpp` had one unwrapped `__asm` block (wrapped 2026-12-02)
   (`fptan`, a half-angle tangent) that is not wrapped: that folder was being
   edited by another branch. Its portable form is
   `result = 0.5f / (LegoFloat) tan(p_angle * 0.5f);` (`fdivr half` divides
