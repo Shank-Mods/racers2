@@ -25,6 +25,18 @@ public:
 	// Retail leaves this in EAX; callers discard the return value.
 	Vector3* FUN_004a4e00(const Matrix3* p_matrix);
 	Vector3* FUN_004a4e50(const Matrix3* p_matrix);
+
+	// this += p_scale * p_vector. An inline helper in retail; its out-of-line
+	// copy follows IntersectTerrainTriangle, the first caller that VC6's
+	// inline budget left with a call.
+	// STUB: LEGORACERS2 0x004f88c0
+	Vector3* AddScaled(LegoFloat p_scale, const Vector3* p_vector)
+	{
+		m_x = p_scale * p_vector->m_x + m_x;
+		m_y = p_scale * p_vector->m_y + m_y;
+		m_z = p_scale * p_vector->m_z + m_z;
+		return this;
+	}
 };
 
 DECOMP_SIZE_ASSERT(Vector3, 0x0c);

@@ -138,11 +138,50 @@ LegoBool32 Terrain::IntersectSurfaceSegment(
 	return g_terrainSegmentHit;
 }
 
-static LegoFloat DotZyx(const Vector3& p_first, const Vector3& p_second)
+// Swaps two floats. Retail exchanges their bits with three XORs.
+static inline void SwapFloats(LegoFloat& p_first, LegoFloat& p_second)
 {
-	return p_first.m_z * p_second.m_z + p_first.m_y * p_second.m_y + p_first.m_x * p_second.m_x;
+#if LR2_MSVC_X86_TRICKS
+	LegoU32& first = *(LegoU32*) &p_first;
+	LegoU32& second = *(LegoU32*) &p_second;
+	first ^= second;
+	second ^= first;
+	first ^= second;
+#else
+	LegoFloat first = p_first;
+	p_first = p_second;
+	p_second = first;
+#endif
 }
 
+// Whether the segment from p_start along p_delta passes the triangle edge
+// p_edge on the triangle's side: the axis across the edge and the segment
+// must put the start between the edge's start p_inside and the opposite
+// corner p_opposite.
+static inline LegoBool32 SegmentWithinTriangleEdge(
+	const Vector3* p_start,
+	const Vector3* p_delta,
+	const Vector3* p_edge,
+	const Vector3* p_inside,
+	const Vector3* p_opposite
+)
+{
+	Vector3 axis;
+	axis.m_z = p_edge->m_y * p_delta->m_x - p_edge->m_x * p_delta->m_y;
+	axis.m_x = p_edge->m_z * p_delta->m_y - p_edge->m_y * p_delta->m_z;
+	axis.m_y = p_edge->m_x * p_delta->m_z - p_edge->m_z * p_delta->m_x;
+	LegoFloat origin = axis.m_y * p_start->m_y + axis.m_z * p_start->m_z + axis.m_x * p_start->m_x;
+	LegoFloat minimum = axis.m_x * p_inside->m_x + axis.m_y * p_inside->m_y + axis.m_z * p_inside->m_z;
+	LegoFloat maximum = axis.m_y * p_opposite->m_y + axis.m_x * p_opposite->m_x + axis.m_z * p_opposite->m_z;
+	if (minimum > maximum) {
+		SwapFloats(minimum, maximum);
+	}
+	return !(origin < minimum) && !(origin > maximum);
+}
+
+// Where the segment from p_start along p_delta * *p_fraction crosses the
+// triangle: the crossing point, the triangle's (unnormalised) normal and
+// the fraction of the segment, which replaces *p_fraction.
 // STUB: LEGORACERS2 0x004f8470
 static LegoBool32 __cdecl IntersectTerrainTriangle(
 	const Vector3* p_start,
@@ -155,65 +194,65 @@ static LegoBool32 __cdecl IntersectTerrainTriangle(
 	Vector3* p_point
 )
 {
-	Vector3 firstEdge;
-	firstEdge.m_x = p_second->m_x - p_first->m_x;
-	firstEdge.m_y = p_second->m_y - p_first->m_y;
-	firstEdge.m_z = p_second->m_z - p_first->m_z;
-	Vector3 secondEdge;
-	secondEdge.m_x = p_third->m_x - p_second->m_x;
-	secondEdge.m_y = p_third->m_y - p_second->m_y;
-	secondEdge.m_z = p_third->m_z - p_second->m_z;
+	Vector3 firstEdge = *p_second;
+	firstEdge.m_x = firstEdge.m_x - p_first->m_x;
+	firstEdge.m_y = firstEdge.m_y - p_first->m_y;
+	firstEdge.m_z = firstEdge.m_z - p_first->m_z;
+	Vector3 secondEdge = *p_third;
+	secondEdge.m_x = secondEdge.m_x - p_second->m_x;
+	secondEdge.m_y = secondEdge.m_y - p_second->m_y;
+	secondEdge.m_z = secondEdge.m_z - p_second->m_z;
 	p_normal->m_z = secondEdge.m_y * firstEdge.m_x - firstEdge.m_y * secondEdge.m_x;
 	p_normal->m_x = secondEdge.m_z * firstEdge.m_y - secondEdge.m_y * firstEdge.m_z;
 	p_normal->m_y = firstEdge.m_z * secondEdge.m_x - secondEdge.m_z * firstEdge.m_x;
-	LegoFloat firstPlane = p_normal->m_z * p_start->m_z + p_normal->m_x * p_start->m_x + p_normal->m_y * p_start->m_y;
-	LegoFloat secondPlane =
-		(p_normal->m_y * p_delta->m_y + p_normal->m_z * p_delta->m_z + p_normal->m_x * p_delta->m_x) * *p_fraction +
-		firstPlane;
-	LegoFloat plane = p_normal->m_z * p_first->m_z + p_normal->m_y * p_first->m_y + p_normal->m_x * p_first->m_x;
-	if (secondPlane < firstPlane) {
-		LegoFloat temporary = firstPlane;
-		firstPlane = secondPlane;
-		secondPlane = temporary;
+
+	// The segment's ends must lie on either side of the triangle's plane.
+	LegoFloat startPlane = p_normal->m_y * p_start->m_y + p_normal->m_x * p_start->m_x + p_normal->m_z * p_start->m_z;
+	LegoFloat endPlane =
+		(p_normal->m_x * p_delta->m_x + p_normal->m_z * p_delta->m_z + p_normal->m_y * p_delta->m_y) * *p_fraction +
+		startPlane;
+	LegoFloat plane = p_normal->m_x * p_first->m_x + p_normal->m_y * p_first->m_y + p_normal->m_z * p_first->m_z;
+	if (startPlane > endPlane) {
+		SwapFloats(startPlane, endPlane);
 	}
-	if (!(firstPlane <= plane && plane <= secondPlane)) {
+	if (plane < startPlane || plane > endPlane) {
 		return FALSE;
 	}
-	const Vector3* vertices[3] = {p_first, p_second, p_third};
-	for (LegoS32 i = 0; i < 3; ++i) {
-		const Vector3* first = vertices[i];
-		const Vector3* second = vertices[(i + 1) % 3];
-		const Vector3* third = vertices[(i + 2) % 3];
-		Vector3 edge;
-		edge.m_x = second->m_x - first->m_x;
-		edge.m_y = second->m_y - first->m_y;
-		edge.m_z = second->m_z - first->m_z;
-		Vector3 axis;
-		axis.m_z = edge.m_y * p_delta->m_x - edge.m_x * p_delta->m_y;
-		axis.m_x = edge.m_z * p_delta->m_y - edge.m_y * p_delta->m_z;
-		axis.m_y = edge.m_x * p_delta->m_z - edge.m_z * p_delta->m_x;
-		LegoFloat origin = axis.m_x * p_start->m_x + axis.m_z * p_start->m_z + axis.m_y * p_start->m_y;
-		LegoFloat minimum = axis.m_z * first->m_z + axis.m_y * first->m_y + axis.m_x * first->m_x;
-		LegoFloat maximum = axis.m_z * third->m_z + axis.m_x * third->m_x + axis.m_y * third->m_y;
-		if (maximum < minimum) {
-			LegoFloat temporary = minimum;
-			minimum = maximum;
-			maximum = temporary;
-		}
-		if (!(minimum <= origin && origin <= maximum)) {
-			return FALSE;
-		}
-	}
-	LegoFloat originSide = DotZyx(*p_start, *p_normal);
-	LegoFloat directionSide = DotZyx(*p_delta, *p_normal);
-	if (AbsoluteFloat(directionSide) < 0.00001f) {
+
+	// And it must pass inside all three edges. Retail writes the third test
+	// with Vector3::Dot calls (VC6's inline budget had run out).
+	if (!SegmentWithinTriangleEdge(p_start, p_delta, &firstEdge, p_first, p_third)) {
 		return FALSE;
 	}
-	LegoFloat distance = (plane - originSide) / directionSide;
+	if (!SegmentWithinTriangleEdge(p_start, p_delta, &secondEdge, p_second, p_first)) {
+		return FALSE;
+	}
+	Vector3 thirdEdge = *p_first;
+	thirdEdge.m_x = thirdEdge.m_x - p_third->m_x;
+	thirdEdge.m_y = thirdEdge.m_y - p_third->m_y;
+	thirdEdge.m_z = thirdEdge.m_z - p_third->m_z;
+	Vector3 axis;
+	axis.m_z = thirdEdge.m_y * p_delta->m_x - thirdEdge.m_x * p_delta->m_y;
+	axis.m_x = thirdEdge.m_z * p_delta->m_y - thirdEdge.m_y * p_delta->m_z;
+	axis.m_y = thirdEdge.m_x * p_delta->m_z - thirdEdge.m_z * p_delta->m_x;
+	LegoFloat origin = axis.m_y * p_start->m_y + axis.m_z * p_start->m_z + axis.m_x * p_start->m_x;
+	LegoFloat minimum = p_third->Dot(&axis);
+	LegoFloat maximum = p_second->Dot(&axis);
+	if (minimum > maximum) {
+		SwapFloats(minimum, maximum);
+	}
+	if (origin < minimum || origin > maximum) {
+		return FALSE;
+	}
+
+	LegoFloat distance = plane - p_start->Dot(p_normal);
+	LegoFloat along = p_delta->Dot(p_normal);
+	if (AbsoluteFloat(along) < 0.00001f) {
+		return FALSE;
+	}
+	distance = distance / along;
 	*p_point = *p_start;
-	p_point->m_x += distance * p_delta->m_x;
-	p_point->m_y += distance * p_delta->m_y;
-	p_point->m_z += distance * p_delta->m_z;
+	p_point->AddScaled(distance, p_delta);
 	*p_fraction = distance / *p_fraction;
 	return TRUE;
 }
