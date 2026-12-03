@@ -283,6 +283,21 @@ class EndianSwapTest(unittest.TestCase):
             self.assertEqual(len(data), 0x20 + frames * (0x18 + quaternions * 16), name)
             self.check_parts("bsa", name, data, animation_parts(data))
 
+    def test_occlusion(self):
+        self.need_game()
+        files = archive_files("\\OCCLUSION DATA")
+        self.assertEqual(len(files), 9)
+        for name, data in files:
+            version, width, depth = struct.unpack_from("<3I", data)
+            self.assertEqual(version, 3, name)
+            smallest = min(width, depth)
+            levels = (smallest & -smallest).bit_length()  # trailing zero bits + 1
+            sizes = [(width >> level) * (depth >> level) for level in range(levels)]
+            visibility = (width * depth + 1) * sum((s + 3) // 4 for s in sizes)
+            self.assertEqual(len(data), 12 + visibility + 0x20 * sum(sizes), name)
+            # 2-bit visibility codes are bytes; the nodes are f32[7] + u32 state
+            self.check_parts("occlusion", name, data, [(0, "3I"), (12 + visibility, "7fI" * sum(sizes))])
+
     def test_saved_games(self):
         saves = sorted(glob.glob(os.path.join(SAVES, "*.GameSave")))
         self.assertTrue(saves)

@@ -93,6 +93,41 @@ static int SwapCommand(const char* p_format, const char* p_in, const char* p_out
 		SwapAnimationHeader(data);
 		SwapAnimationBody(data + g_animationHeaderSize, size - g_animationHeaderSize);
 	}
+	else if (strcmp(p_format, "occlusion") == 0 && size >= 12) {
+		// TerrainOcclusion::Load: three swapped words, the visibility bytes
+		// (sizes as TerrainOcclusion computes them), the nodes level by level.
+		// This little-endian host takes the sizes from the file order.
+		LegoU32* header = (LegoU32*) data;
+		LegoS32 width = (LegoS32) header[1];
+		LegoS32 depth = (LegoS32) header[2];
+		header[0] = ByteSwap32(header[0]);
+		header[1] = ByteSwap32(header[1]);
+		header[2] = ByteSwap32(header[2]);
+		LegoS32 smallest = width < depth ? width : depth;
+		LegoS32 levels = 1;
+		while (smallest > 1 && (smallest & 1) == 0) {
+			smallest >>= 1;
+			++levels;
+		}
+		LegoU32 visibility = 0;
+		LegoS32 level;
+		for (level = 0; level < levels; ++level) {
+			visibility += (LegoU32) (((depth >> level) * (width >> level) + 3) >> 2);
+		}
+		visibility *= (LegoU32) (width * depth + 1);
+		LegoU8* nodes = data + 12 + visibility;
+		for (level = 0; level < levels; ++level) {
+			LegoU32 count = (LegoU32) ((width >> level) * (depth >> level));
+			if (nodes + count * g_occlusionNodeSize > data + size) {
+				return 3;
+			}
+			SwapOcclusionNodes(nodes, count);
+			nodes += count * g_occlusionNodeSize;
+		}
+		if (nodes != data + size) {
+			return 3;
+		}
+	}
 	else {
 		fprintf(stderr, "bad format or size: %s %u\n", p_format, size);
 		return 2;

@@ -71,4 +71,18 @@ inline void SwapAnimationBody(void* p_body, LegoU32 p_size)
 	SwapArray32(p_body, p_size / 4);
 }
 
+// ---------------------------------------------------------------------------
+// Occlusion Data (TerrainOcclusion::Load / Save): u32 version 3, s32 width,
+// s32 depth (read one by one; the loader swaps each value), the visibility
+// bytes (2 bits per cell, read as bytes: nothing to convert), then per level
+// (width >> L) * (depth >> L) nodes of 0x20 bytes, all 4-byte fields:
+// f32[3] centre, f32 radius, f32[3] half extent, u32 state.
+
+static const LegoU32 g_occlusionNodeSize = 0x20;
+
+inline void SwapOcclusionNodes(void* p_nodes, LegoU32 p_count)
+{
+	SwapArray32(p_nodes, p_count * (g_occlusionNodeSize / 4));
+}
+
 #endif // LR2_ASSETBYTEORDER_H
