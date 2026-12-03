@@ -98,6 +98,13 @@ def prepare_user_folder(name, save=None):
     return saved_games
 
 
+def remove_user_folder(name):
+    """Deletes the /savedir user folder `name` (after a run that passed)."""
+    root = savedir_root(name)
+    if os.path.isdir(root):
+        shutil.rmtree(root, ignore_errors=True)
+
+
 def hook_arguments(shot_times=None, every=None, exit_after=None, script=False):
     """The command-line text for a run whose TMP/TEMP folder will hold the
     log, the shots and (with script=True) the key script keys.txt."""
@@ -273,8 +280,10 @@ def distinct_frames(captures):
     return files
 
 
-def bmp_to_png(source, target):
-    """Convert a BMP written by /capture into a PNG (stdlib only)."""
+def bmp_to_png(source, target, remove_source=True):
+    """Convert a BMP written by /capture into a PNG (stdlib only). The BMP
+    (about 1 MB a shot) is deleted once the PNG is written, unless
+    remove_source is false: the disk filled up with them once."""
     width, height, rows = read_bmp(source)
     raw = bytearray()
     for row in rows:
@@ -293,6 +302,11 @@ def bmp_to_png(source, target):
         f.write(chunk(b"IHDR", struct.pack(">IIBBBBB", width, height, 8, 2, 0, 0, 0)))
         f.write(chunk(b"IDAT", zlib.compress(bytes(raw), 6)))
         f.write(chunk(b"IEND", b""))
+    if remove_source:
+        try:
+            os.remove(source)
+        except OSError:
+            pass
 
 
 def shot_files(temp_dir):

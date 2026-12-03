@@ -338,6 +338,15 @@ def record_crash(process, tid, info, first_chance, address, log, exception=ACCES
         f.write("stack: " + " ".join("%08x" % w for w in trail[:40]) + "\n")
 
 
+def file_digest(path):
+    """CRC of a file's bytes, or None when it is missing."""
+    try:
+        with open(path, "rb") as f:
+            return zlib.crc32(f.read())
+    except OSError:
+        return None
+
+
 def pid_from_log(log_path):
     for entry in testhooks.read_log(log_path)[:3]:
         if entry.get("event") == "start" and entry.get("pid", "").isdigit():
@@ -367,11 +376,14 @@ def run_hooked(args, script, game_args, exe):
     shot_times = sorted(float(t) for t in args.shots.split(",") if t.strip())
     hooks = testhooks.hook_arguments(shot_times, exit_after=args.seconds, script=bool(script.strip()))
     saved_games = None
+    user_folder = None
+    seeded_save = None
     if not args.real_saves:
         # The copy gets its own user folder (fork option /savedir), seeded with
         # copies of the user's settings and save (or --save FILE).
         user_folder = testhooks.savedir_name(temp_dir)
         saved_games = testhooks.prepare_user_folder(user_folder, args.save)
+        seeded_save = file_digest(os.path.join(saved_games, "GameSave"))
         hooks = (hooks + " " + testhooks.savedir_argument(user_folder)).strip()
     window = "" if args.fullscreen else "/windowed /width 640 /height 480 /renderinactive /allowmultiple"
     if not args.fullscreen and find_game_pid() is not None and "/nomusic" not in game_args.lower():
@@ -511,6 +523,8 @@ def run_hooked(args, script, game_args, exe):
               "frames were not drawn while it was")
     if saved_games is not None:
         print("saves of this run (not the user's): %s" % saved_games)
+    # Compared before the BMPs are converted (bmp_to_png deletes them).
+    picture = testhooks.picture_changed(testhooks.distinct_frames(summary["captures"]))
     bmps = testhooks.shot_files(temp_dir)
     pngs = []
     for bmp in bmps:
@@ -521,13 +535,22 @@ def run_hooked(args, script, game_args, exe):
             pngs.append(png)
         except (OSError, ValueError) as error:
             print("could not convert %s: %s" % (bmp, error))
-    print("picture changing between shots: %s" % testhooks.picture_changed(
-        testhooks.distinct_frames(summary["captures"])))
+    print("picture changing between shots: %s" % picture)
     for failure in summary["capture_failures"]:
         print("capture failed: %s" % " ".join("%s=%s" % item for item in sorted(failure.items())))
     for path in pngs:
         print("screenshot: " + path)
-    return 0 if outcome == "timeout" or (outcome == "exit" and detail == "code 0") else 1
+    passed = outcome == "timeout" or (outcome == "exit" and detail == "code 0")
+    if passed and not args.keep_files:
+        # Disk space: a passed run keeps its PNGs and test log; the shots
+        # folder goes, and the user folder too unless the game saved into it.
+        shutil.rmtree(os.path.join(temp_dir, testhooks.SHOT_DIR), ignore_errors=True)
+        if saved_games is not None:
+            if file_digest(os.path.join(saved_games, "GameSave")) == seeded_save:
+                testhooks.remove_user_folder(user_folder)
+            else:
+                print("the game saved: its user folder is kept (%s)" % saved_games)
+    return 0 if passed else 1
 
 
 def main():
@@ -565,6 +588,10 @@ def main():
     parser.add_argument("--real-saves", action="store_true",
                         help="with the hooks: use the user's real Documents/Games/LEGO Racers 2 folder instead of "
                              "a private copy (/savedir); saving then changes the user's files")
+    parser.add_argument("--keep-files", action="store_true",
+                        help="with the hooks: keep the BMP shots folder and the run's user folder even when the "
+                             "run passed (normally only the PNGs, the test log and a user folder the game "
+                             "saved into are kept)")
     args = parser.parse_args()
     script = args.keys
     if args.keys_file:

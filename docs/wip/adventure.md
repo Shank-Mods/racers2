@@ -104,6 +104,22 @@ Status file for the Adventure-mode effort; update with every commit.
   typing 75 s later. The tester restores the user's `GameSave`/`LR2.cfg`
   from the backup after every such run.
 
+- **Dino Island's four races** (2026-12-03, hooked quick_test with `--save
+  tools/fork/saves/adventure-sandy-story7.GameSave`, `/warp /autodrive`):
+  from the save, the jump keys (`adventure-load-dino.keys`) and the Dino
+  car builder (RIGHT 275, RETURN 300/320/340: garage, first car, finished)
+  give Dino Island free driving at about 450 s. There is **no HUD arrow on
+  the other worlds**, in retail too: `SelectFoyerInputTarget` (`0x00411d40`)
+  answers -1/-1 whenever the session's selected mode is not 0 (Sandy Bay).
+  The tracks start from the island's hot spots: F6 to slot 0, 1, 2, 3 loads
+  Dino tracks 1-4 at once (no E needed); hot spots 4 (-231.4 151.2 102.8)
+  and 8 (-466.6 151.2 101.9) are the others (boss / jump, not yet
+  identified). All four races ran to the results and back to the island
+  (2000 s run): `/autodrive` came 6th, **1st**, 8th, 3rd, so only track 2
+  was won; the lose/back-to-island path works for each. Next: the cheat
+  codes 1 (all tracks won) and 13 (max grip and power), typed by the game's
+  own key script (`/inputscript`, reliable), to reach the boss.
+
 ## Fork test option `/warp` (not retail)
 
 `src/frontend/foyer/foyerdebugwarp.cpp`, called at the top of

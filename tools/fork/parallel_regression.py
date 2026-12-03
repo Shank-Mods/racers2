@@ -150,6 +150,8 @@ import json
 import math
 import os
 import queue
+import re
+import shutil
 import struct
 import subprocess
 import sys
@@ -2003,6 +2005,8 @@ class Runner:
         self.read_test_log(instance, force=True)
         summary = instance.summary or testhooks.summarize([])
         captures = summary["captures"]
+        # Compared before the BMPs are converted (bmp_to_png deletes them).
+        instance.picture = testhooks.picture_changed(testhooks.distinct_frames(captures))
         for _, path in captures:
             if not path or not os.path.exists(path):
                 continue
@@ -2014,7 +2018,6 @@ class Runner:
                 instance.methods["in-game capture"] += 1
             except (OSError, ValueError) as error:
                 instance.warnings.append("could not convert %s: %s" % (path, error))
-        instance.picture = testhooks.picture_changed(testhooks.distinct_frames(captures))
         instance.progress = hooked_progress(summary)
         if summary["device_lost"]:
             instance.warnings.append("Direct3D device lost (another program had a fullscreen display): frames "
@@ -2213,6 +2216,12 @@ class Runner:
             self.launching = None
         result = instance.result()
         self.results.append(result)
+        if not case_failures(result, self.args.allow_frozen) and not getattr(self.args, "keep_files", False):
+            # A passed case keeps its PNG shots and timeline; its TEMP folder
+            # (test log, guard log, BMPs) and its user folder go, to save disk.
+            shutil.rmtree(instance.temp, ignore_errors=True)
+            if instance.hooks is not None and instance.hooks.get("savedir"):
+                testhooks.remove_user_folder(instance.hooks["savedir"])
         self.free_slots.append(instance.slot)
         self.free_slots.sort()
         try:
@@ -2270,6 +2279,9 @@ def main():
     parser.add_argument("--music", action="store_true",
                         help="do not add /nomusic (copies that want the same music file hang: see the notes)")
     parser.add_argument("--out", help="output folder (default %%TEMP%%\\lr2-parallel\\<date-time>)")
+    parser.add_argument("--keep-files", action="store_true",
+                        help="keep every case's TEMP folder and user folder, and earlier runs in the default "
+                             "output folder (normally only failed cases' files and the latest run are kept)")
     parser.add_argument("--exe", default="rebuild", help="'rebuild' (default) or a path to a rebuilt executable")
     parser.add_argument("--map", help="linker map for naming stacks (default: legoracers2.map beside the exe)")
     parser.add_argument("--client-width", type=int, default=640, help="largest window client width (default 640)")
@@ -2399,7 +2411,13 @@ def main():
         print("warning: another copy of the game is running; if it is fullscreen, the windowed copies draw "
               "nothing while it holds the display (reported as 'device lost')")
     if not args.out:
-        args.out = os.path.join(os.environ.get("TEMP", "."), "lr2-parallel", time.strftime("%Y%m%d-%H%M%S"))
+        runs = os.path.join(os.environ.get("TEMP", "."), "lr2-parallel")
+        args.out = os.path.join(runs, time.strftime("%Y%m%d-%H%M%S"))
+        if not args.keep_files and os.path.isdir(runs):
+            # Only the latest run is kept in the default folder (disk space).
+            for old_run in os.listdir(runs):
+                if re.match(r"^\d{8}-\d{6}$", old_run):
+                    shutil.rmtree(os.path.join(runs, old_run), ignore_errors=True)
     args.out = os.path.abspath(args.out)
     os.makedirs(args.out, exist_ok=True)
     args.case_order = cases
