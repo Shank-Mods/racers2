@@ -75,20 +75,6 @@ void DisplayRenderer::SetProjectionFromViewport(const D3DVIEWPORT8* p_viewport)
 	m_viewportTransform.m[3][3] = 1.0f;
 }
 
-static void SetRendererLightEnabled(RendererLightRecord& p_light, IDirect3DDevice8* p_device, LegoBool32 p_enabled)
-{
-	if (p_enabled != FALSE) {
-		if ((p_light.m_flags & 8) == 0) {
-			p_device->LightEnable(p_light.m_deviceIndex, TRUE);
-			p_light.m_flags |= 8;
-		}
-	}
-	else if ((p_light.m_flags & 8) != 0) {
-		p_device->LightEnable(p_light.m_deviceIndex, FALSE);
-		p_light.m_flags &= (LegoU16) ~8;
-	}
-}
-
 // STUB: LEGORACERS2 0x004bf150
 void DisplayRenderer::SelectLights(
 	const Vector3* p_center,
@@ -107,7 +93,7 @@ void DisplayRenderer::SelectLights(
 			else {
 				light.m_flags &= (LegoU16) ~4;
 			}
-			SetRendererLightEnabled(light, m_device, enabled);
+			light.SetEnabled(enabled);
 		}
 		memcpy(m_lightDirection, p_maskAndDirection + 1, sizeof(m_lightDirection));
 		return;
@@ -135,7 +121,7 @@ void DisplayRenderer::SelectLights(
 			}
 			p_maskAndDirection[0] |= 1u << (index & 31);
 			light.m_flags |= 4;
-			SetRendererLightEnabled(light, m_device, TRUE);
+			light.SetEnabled(TRUE);
 			selectedCount++;
 			continue;
 		}
@@ -150,7 +136,7 @@ void DisplayRenderer::SelectLights(
 
 		if (expandedRadiusSquared <= distanceSquared) {
 			light.m_flags &= (LegoU16) ~4;
-			SetRendererLightEnabled(light, m_device, FALSE);
+			light.SetEnabled(FALSE);
 		}
 		else {
 			if (p_mode == 1 && distanceSquared > 0.001f) {
@@ -168,12 +154,12 @@ void DisplayRenderer::SelectLights(
 				candidates[candidateCount++] = index;
 				p_maskAndDirection[0] |= 1u << (index & 31);
 				light.m_flags |= 4;
-				SetRendererLightEnabled(light, m_device, TRUE);
+				light.SetEnabled(TRUE);
 				selectedCount++;
 			}
 			else {
 				light.m_flags &= (LegoU16) ~4;
-				SetRendererLightEnabled(light, m_device, FALSE);
+				light.SetEnabled(FALSE);
 			}
 		}
 	}
@@ -218,12 +204,30 @@ void DisplayRenderer::SelectLights(
 		p_maskAndDirection[0] &= ~(1u << (lightIndex & 31));
 		RendererLightRecord& light = m_lights[lightIndex];
 		light.m_flags &= (LegoU16) ~4;
-		SetRendererLightEnabled(light, m_device, FALSE);
+		light.SetEnabled(FALSE);
 		selectedCount--;
 		candidateCount--;
 		for (LegoS32 moveIndex = farthestPosition; moveIndex < candidateCount; moveIndex++) {
 			candidates[moveIndex] = candidates[moveIndex + 1];
 		}
+	}
+}
+
+// Turns the light on or off on the device; flag 8 records its state (flag 2
+// marks a light in use, 4 one selected for the current draw). An inline
+// helper in retail: VC6 left SelectLights with calls to this copy.
+// STUB: LEGORACERS2 0x004bf680
+inline void RendererLightRecord::SetEnabled(LegoBool32 p_enabled)
+{
+	if (p_enabled != FALSE) {
+		if ((m_flags & 8) == 0) {
+			GetStaticDisplayRenderer()->m_device->LightEnable(m_deviceIndex, TRUE);
+			m_flags |= 8;
+		}
+	}
+	else if ((m_flags & 8) != 0) {
+		GetStaticDisplayRenderer()->m_device->LightEnable(m_deviceIndex, FALSE);
+		m_flags &= (LegoU16) ~8;
 	}
 }
 
