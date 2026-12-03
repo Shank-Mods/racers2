@@ -523,6 +523,8 @@
 // Static initializer for g_raceStartLightBestTime
 // FUNCTION: LEGORACERS2 0x0043deb0
 // Static initializer for g_raceStartPowerScale
+// FUNCTION: LEGORACERS2 0x0043dee0
+// Static initializer for g_bergRacerBodyTemplate
 
 // game/race/carbrickmanager.cpp
 // FUNCTION: LEGORACERS2 0x0043ea00

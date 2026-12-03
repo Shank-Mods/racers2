@@ -70,28 +70,11 @@ static LegoU8 g_characterShieldInitialized;
 // GLOBAL: LEGORACERS2 0x00570c24
 static LegoU32 g_characterShieldHue;
 
-// A character body's template: a model template (a mass-100 body with its
-// own copy of the model) plus the skeleton and skin paths.
-struct CharacterVisualBodyTemplate : FoyerModelRenderTemplate {
-	CharacterVisualBodyTemplate(
-		const FoyerModelRenderTemplate& p_model,
-		const CharBuffer128& p_skeletonPath,
-		const CharBuffer128& p_skinPath
-	)
-		: FoyerModelRenderTemplate(p_model), m_skeletonPath(p_skeletonPath), m_skinPath(p_skinPath)
-	{
-	}
-	CharBuffer128 m_skeletonPath;
-	CharBuffer128 m_skinPath;
-};
-DECOMP_SIZE_ASSERT(CharacterVisualBodyTemplate, 0x1f0);
-DECOMP_STATIC_ASSERT(offsetof(CharacterVisualBodyTemplate, m_skeletonPath) == 0xf0);
-DECOMP_STATIC_ASSERT(offsetof(CharacterVisualBodyTemplate, m_skinPath) == 0x170);
-
 // The four templates are built by their start-up initialisers
-// (staticinitializers.h); the head's model path is replaced before each use.
+// (staticinitializers.h): bodies of mass 100 and the head, each with its own
+// copy of the model; the head's model path is replaced before each use.
 // GLOBAL: LEGORACERS2 0x0056f020
-static CharacterVisualBodyTemplate g_humanCharacterVisualBodyTemplate = CharacterVisualBodyTemplate(
+static SkinnedModelTemplate g_humanSkinnedModelTemplate = SkinnedModelTemplate(
 	FoyerModelRenderTemplate(
 		GameObjectTemplate(0),
 		PhysicalLifecycleParameters(
@@ -129,7 +112,7 @@ static FoyerModelRenderTemplate g_characterVisualHeadTemplate = FoyerModelRender
 	FALSE
 );
 // GLOBAL: LEGORACERS2 0x0056ed10
-static CharacterVisualBodyTemplate g_alienCharacterVisualBodyTemplate = CharacterVisualBodyTemplate(
+static SkinnedModelTemplate g_alienSkinnedModelTemplate = SkinnedModelTemplate(
 	FoyerModelRenderTemplate(
 		GameObjectTemplate(0),
 		PhysicalLifecycleParameters(
@@ -150,7 +133,7 @@ static CharacterVisualBodyTemplate g_alienCharacterVisualBodyTemplate = Characte
 	"game data\\aliens\\alien bodies\\models\\alien body.skn"
 );
 // GLOBAL: LEGORACERS2 0x0056f218
-static CharacterVisualBodyTemplate g_ramaCharacterVisualBodyTemplate = CharacterVisualBodyTemplate(
+static SkinnedModelTemplate g_ramaSkinnedModelTemplate = SkinnedModelTemplate(
 	FoyerModelRenderTemplate(
 		GameObjectTemplate(0),
 		PhysicalLifecycleParameters(
@@ -436,17 +419,17 @@ static void __fastcall InitializeCharacterVisual(GameObject* p_object, void*)
 			*(LegoU32*) (bytes + 0x88) = *(LegoU32*) (bytes + 0x78);
 			*(LegoU32*) (bytes + 0x8c) = *(LegoU32*) (bytes + 0x7c);
 		}
-		FoyerModelRenderTemplate* bodyTemplate = &g_humanCharacterVisualBodyTemplate;
+		FoyerModelRenderTemplate* bodyTemplate = &g_humanSkinnedModelTemplate;
 		LegoU32 species = 0;
 		if (*(LegoS32*) (bytes + 0x90) == -1) {
 			species = 1;
 			*(LegoU32*) (bytes + 0x90) = 0;
-			bodyTemplate = &g_alienCharacterVisualBodyTemplate;
+			bodyTemplate = &g_alienSkinnedModelTemplate;
 		}
 		else if (*(LegoS32*) (bytes + 0x90) == -2) {
 			species = 2;
 			*(LegoU32*) (bytes + 0x90) = 0;
-			bodyTemplate = &g_ramaCharacterVisualBodyTemplate;
+			bodyTemplate = &g_ramaSkinnedModelTemplate;
 		}
 		*(LegoU32*) (bytes + 0x80) = species;
 		memcpy(bodyTemplate->m_base.m_first.m_data, bytes + 0xa4, 0x18);

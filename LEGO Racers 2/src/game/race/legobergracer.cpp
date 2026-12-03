@@ -1,7 +1,6 @@
 #include "game/race/legobergracer.h"
 
 #include "audio/service/audioservice.h"
-#include "frontend/foyer/foyercachemodeltemplate.h"
 #include "game/character/charactervisualbehavior.h"
 #include "game/character/characterwalker.h"
 #include "game/controller/gamecontroller.h"
@@ -18,6 +17,7 @@
 #include "scene/animation/foyeranimation.h"
 #include "scene/camera/controllercamera.h"
 #include "scene/effects/secondaryfxmanager.h"
+#include "scene/objects/foyermodelrender.h"
 
 #include <new.h>
 #include <string.h>
@@ -111,36 +111,33 @@ static inline LegoU32 FloatWord(LegoFloat p_value)
 	return *(LegoU32*) &p_value;
 }
 
-// The Berg's body template ("BIG BERG RACER").
+// The Berg's body template ("BIG BERG RACER"), built by its start-up
+// initialiser (staticinitializers.h).
 // GLOBAL: LEGORACERS2 0x0056cdb8
-static FoyerCacheModelTemplate g_bergRacerBodyTemplate;
-
-// Retail fills the template in a static initialiser; here on first use.
-// STUB: LEGORACERS2 0x0043dee0
-static void InitializeBergRacerBodyTemplate()
-{
-	InitializeFoyerCacheModelTemplate(
-		&g_bergRacerBodyTemplate,
-		0,
-		"BIG BERG RACER",
-		0.8f,
-		0.1f,
-		1000.0f,
-		0.005f,
+static SkinnedModelTemplate g_bergRacerBodyTemplate = SkinnedModelTemplate(
+	FoyerModelRenderTemplate(
+		GameObjectTemplate(0, CharBuffer24("BIG BERG RACER")),
+		PhysicalLifecycleParameters(
+			AtomPhysicsParameters(
+				Vector3Value(0.0f, 0.0f, 0.0f),
+				QuaternionValue(Vector3Value(0.0f, 0.0f, 0.0f), 1.0f),
+				0.8f,
+				0.1f,
+				0
+			),
+			1000.0f,
+			Vector3Value(0.005f, 0.005f, 0.005f)
+		),
 		"game data\\animation\\theberg\\theberg.md2",
-		"game data\\animation\\theberg\\theberg.bsb",
-		"game data\\animation\\theberg\\theberg.skn"
-	);
-}
+		FALSE
+	),
+	"game data\\animation\\theberg\\theberg.bsb",
+	"game data\\animation\\theberg\\theberg.skn"
+);
 
 static inline GameObjectTemplate* GetBergRacerBodyTemplate()
 {
-	static LegoBool32 initialized;
-	if (!initialized) {
-		InitializeBergRacerBodyTemplate();
-		initialized = TRUE;
-	}
-	return &g_bergRacerBodyTemplate;
+	return &g_bergRacerBodyTemplate.m_base;
 }
 
 // The Berg's walking body: the walker with the Berg body tables.

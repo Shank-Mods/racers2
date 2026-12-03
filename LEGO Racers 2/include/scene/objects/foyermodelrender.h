@@ -60,6 +60,24 @@ DECOMP_STATIC_ASSERT(offsetof(FoyerModelRenderTemplate, m_physical) == 0x34);
 DECOMP_STATIC_ASSERT(offsetof(FoyerModelRenderTemplate, m_path) == 0x6c);
 DECOMP_STATIC_ASSERT(offsetof(FoyerModelRenderTemplate, m_childFlags) == 0xec);
 
+// A skinned model's template: a model template plus the skeleton and skin
+// paths (character bodies, the walking bosses, the foyer's animated models).
+struct SkinnedModelTemplate : FoyerModelRenderTemplate {
+	SkinnedModelTemplate(
+		const FoyerModelRenderTemplate& p_model,
+		const CharBuffer128& p_skeletonPath,
+		const CharBuffer128& p_skinPath
+	)
+		: FoyerModelRenderTemplate(p_model), m_skeletonPath(p_skeletonPath), m_skinPath(p_skinPath)
+	{
+	}
+	CharBuffer128 m_skeletonPath; // 0xf0
+	CharBuffer128 m_skinPath;     // 0x170
+};
+DECOMP_SIZE_ASSERT(SkinnedModelTemplate, 0x1f0);
+DECOMP_STATIC_ASSERT(offsetof(SkinnedModelTemplate, m_skeletonPath) == 0xf0);
+DECOMP_STATIC_ASSERT(offsetof(SkinnedModelTemplate, m_skinPath) == 0x170);
+
 struct FoyerModelRenderDispatch {
 	GameObjectDispatchView m_object;
 	const void*(__fastcall* m_getTypeAddress)(GameObject*, void*);
