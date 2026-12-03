@@ -4,6 +4,8 @@
                                              [--cases-file FILE] [--no-default] [--only TEXT]
                                              [--extra-args ARGS] [--out DIR] [--exe rebuild|PATH]
                                              [--client-width 640] [--allow-frozen] [--list]
+                                             [--window-timeout 45] [--capture-timeout 5]
+                                             [--no-debugger] [--map FILE]
 
 The default case list is the regression used since 2026-11-29: the 24 real
 tracks (/race 0 /track 1-4 and /race 1-4 /track 1-5, each with /autodrive)
@@ -13,29 +15,52 @@ arguments ('#' starts a comment). --no-default runs only the file's cases;
 --only TEXT keeps the cases whose name contains TEXT (repeatable).
 
 Each copy is started as quick_test.py starts one (through Explorer, from the
-installation folder, attached as a debugger) with these options added:
+installation folder) with these options added:
 
   /allowmultiple    the rebuild's fork option: the single-instance mutex is
                     named after the process id, so copies do not refuse
   /windowed /width W /height H /windowx X /windowy Y
                     retail's own options: a window of W x H client pixels at
-                    X, Y. The windows are tiled over the primary monitor's
-                    work area so they do not overlap (4 copies: a 2 x 2 grid).
+                    X, Y. The windows are tiled inside the primary monitor's
+                    work area (4 copies: a 2 x 2 grid; when they do not fit
+                    they overlap but stay inside it).
 
 and its own TMP/TEMP folder (<out>/<case>/temp), so every lr2-*.log the
 fork writes (lr2-unfinished.log, lr2-network.log, lr2-editorview.log,
 lr2-foyer.log: all found through GetTempPath) is kept per copy. No game
 change is needed for that.
 
+Threads (why: the first version ran the debugger loop and the window work
+on one thread; a window call such as SetWindowPos waits for the target's
+thread, and a copy is frozen while one of its debug events waits to be
+continued, so the runner blocked forever with every copy frozen):
+
+- One debugger thread per copy. It attaches (DebugActiveProcess: Windows
+  delivers a process's debug events only to the thread that attached), runs
+  that copy's WaitForDebugEvent/ContinueDebugEvent loop, records a crash
+  with registers and stack, and detaches from the same thread. It never
+  touches a window. --no-debugger skips it (a crash is then only seen as an
+  exit code of 0xC0000000 or above, without a stack).
+- The main thread never waits on a copy: it enumerates windows (calls that
+  send no message to the copy), moves windows with SWP_ASYNCWINDOWPOS and
+  ShowWindowAsync, starts every screenshot on a helper thread and gives up
+  on it after --capture-timeout seconds (a warning: the window is not
+  answering), and ends copies with TerminateProcess, which works on a frozen
+  copy.
+
 At most --jobs copies run at once; when one ends the next case starts.
 Each case stops at the first of: guard (lr2-unfinished.log written), crash
 (access violation, as quick_test), dialog (an error message box), exit
-(the game ended by itself, which a race or demo should not), or the
---seconds limit (outcome "ok"). The window is screenshotted at the --shots
-times and at the end, by window handle (PrintWindow with
-PW_RENDERFULLCONTENT, then the window's DC, then the screen area as a last
-resort), so windows behind others still come out. The method used is in
-the report.
+(the game ended by itself, which a race or demo should not), no-window (no
+game window --window-timeout seconds after the launch: the copy is stuck
+in start-up), or the --seconds limit counted from the launch (outcome
+"ok"). Whatever the copy does, it is closed at most a few seconds after
+the limit, and the whole run stops at --max-minutes.
+
+The window is screenshotted at the --shots times and at the end, by window
+handle (PrintWindow with PW_RENDERFULLCONTENT, then the window's DC, then
+the screen area as a last resort), so windows behind others still come
+out. The method and duration are in the timeline.
 
 A case fails when its outcome is not "ok" or its picture did not change
 between shots (--allow-frozen accepts that). DebugBreak calls seen after
@@ -44,9 +69,15 @@ files without sharing: a copy that hits a file another copy holds open
 breaks there; see the limits below).
 
 Report: printed at the end and written to <out>/report.txt and
-<out>/report.json (per case: outcome, detail, seconds, picture changing,
-screenshot paths, guard/crash stack, capture method, warnings). Exit
-status 0 when every case passed, 1 when any failed, 2 when refused.
+<out>/report.json (rewritten after every case, so a run that is killed
+still leaves one; per case: outcome, detail, seconds, picture changing,
+screenshots, guard/crash stack, capture method, warnings, debug event
+counts and the timeline). Each case folder also gets timeline.txt: launched,
+process found, debugger attached, first window and its position,
+screenshots with method and duration, stop reason, TerminateProcess. The
+timeline of a failed case is in report.txt too. The work area and monitors
+used for the layout are in the report. Exit status 0 when every case
+passed, 1 when any failed, 2 when refused.
 
 Saves: a /race or /demo run with /autodrive never reaches the save code.
 The only GameSave writer is SecondaryManager::UpdateSpecialMode (reached
@@ -86,15 +117,26 @@ import collections
 import json
 import math
 import os
+import queue
 import struct
 import subprocess
 import sys
+import threading
 import time
+import traceback
 
 DEFAULT_SECONDS = 65.0
 DEFAULT_SHOTS = "10,30,60"
 COMMAND_LINE_LIMIT = 200  # the game copies 256 bytes of its command line when searching it
-LAUNCH_TIMEOUT = 30.0
+LAUNCH_TIMEOUT = 30.0      # launch to game process found
+WINDOW_TIMEOUT = 45.0      # launch to first game window (--window-timeout)
+CAPTURE_TIMEOUT = 5.0      # one screenshot (--capture-timeout)
+ATTACH_WARNING = 15.0      # the debugger thread has not attached yet
+DEBUGGER_STOP_WAIT = 5.0   # stop requested to detach without an exit event
+END_WAIT = 15.0            # TerminateProcess to the process and its debugger thread gone
+CRASH_END_WAIT = 40.0      # the same after a crash (the stack is being named)
+TICK = 0.1
+STATUS_EVERY = 20.0
 
 # Options the runner adds itself, and options a parallel case must not use:
 # they write files, wait for keys, or would break the other copies.
@@ -110,6 +152,10 @@ REFUSED_OPTIONS = {
     "/explore": "story mode; needs keys and can save",
 }
 START_OPTIONS = ("/race", "/demo", "/credits", "/bonus")
+
+DEBUG_EVENT_NAMES = {1: "exception", 2: "create-thread", 3: "create-process", 4: "exit-thread",
+                     5: "exit-process", 6: "load-dll", 7: "unload-dll", 8: "output-string", 9: "rip"}
+BREAKPOINT, WX86_BREAKPOINT, ACCESS_VIOLATION = 0x80000003, 0x4000001F, 0xC0000005
 
 
 # ---------------------------------------------------------------------------
@@ -202,8 +248,10 @@ def tile_layout(count, work_area, frame=(16, 39), max_client=(640, 480), min_cli
     """Window positions for count copies over work_area (left, top, right,
     bottom): a grid of columns x rows cells, each holding one 4:3 client area
     as large as fits (at most max_client) plus the window frame (extra width,
-    extra height). Returns [(x, y, client_width, client_height)] and whether
-    the windows fit without overlapping."""
+    extra height). Every window is kept inside the work area: when they do
+    not fit side by side they overlap instead of running off the screen.
+    Returns [(x, y, client_width, client_height)] and whether the windows
+    fit without overlapping."""
     left, top, right, bottom = work_area
     columns = max(1, int(math.ceil(math.sqrt(count))))
     rows = max(1, int(math.ceil(count / float(columns))))
@@ -220,17 +268,71 @@ def tile_layout(count, work_area, frame=(16, 39), max_client=(640, 480), min_cli
     tiles = []
     for index in range(count):
         column, row = index % columns, index // columns
-        x = left + column * cell_width
-        y = top + row * cell_height
+        x = min(left + column * cell_width, right - (width + frame[0]))
+        y = min(top + row * cell_height, bottom - (height + frame[1]))
+        x, y = max(left, x), max(top, y)
         # The game treats /windowx 0 as "let Windows choose" (CW_USEDEFAULT).
-        tiles.append((max(1, x), max(1, y), width, height))
+        tiles.append((1 if x == 0 else x, 1 if y == 0 else y, width, height))
     return tiles, fits
+
+
+def window_box(tile, frame):
+    """The screen rectangle (left, top, right, bottom) a tile's window covers."""
+    x, y, width, height = tile
+    return x, y, x + width + frame[0], y + height + frame[1]
+
+
+def visible_fraction(rect, areas):
+    """How much of rect (left, top, right, bottom) lies on the given
+    non-overlapping areas (monitor rectangles), from 0.0 to 1.0."""
+    left, top, right, bottom = rect
+    total = max(0, right - left) * max(0, bottom - top)
+    if total == 0:
+        return 0.0
+    covered = 0
+    for a_left, a_top, a_right, a_bottom in areas:
+        width = min(right, a_right) - max(left, a_left)
+        height = min(bottom, a_bottom) - max(top, a_top)
+        if width > 0 and height > 0:
+            covered += width * height
+    return min(1.0, covered / float(total))
+
+
+def tiles_off_screen(tiles, frame, work_areas):
+    """Indexes of the tiles whose window is not wholly on the work areas."""
+    return [index for index, tile in enumerate(tiles)
+            if visible_fraction(window_box(tile, frame), work_areas) < 0.999]
 
 
 def game_arguments(case_arguments, tile, extra_args=""):
     x, y, width, height = tile
     return ("%s %s /allowmultiple /windowed /width %d /height %d /windowx %d /windowy %d"
             % (case_arguments, extra_args, width, height, x, y)).replace("  ", " ").strip()
+
+
+class Timeline:
+    """What happened to one copy, in seconds since its launch. Several
+    threads may add to it."""
+
+    def __init__(self, origin=None):
+        self.origin = time.time() if origin is None else origin
+        self.events = []
+        self.lock = threading.Lock()
+
+    def add(self, text, when=None):
+        seconds = round((time.time() if when is None else when) - self.origin, 2)
+        with self.lock:
+            self.events.append((seconds, text))
+            self.events.sort(key=lambda event: event[0])
+        return seconds
+
+    def items(self):
+        with self.lock:
+            return list(self.events)
+
+
+def format_timeline(events):
+    return ["%7.1f s  %s" % (seconds, text) for seconds, text in events]
 
 
 def picture_changing(fingerprints, threshold=256):
@@ -267,23 +369,38 @@ def snapshot_difference(before, after):
     return changes
 
 
-def build_report(results, jobs, elapsed, seconds, allow_frozen=False, save_changes=(), out=""):
+def build_report(results, jobs, elapsed, seconds, allow_frozen=False, save_changes=(), out="", layout=None,
+                 runner_error=None, complete=True, total_cases=None):
     """The combined report as (text, data, exit status)."""
     failed = []
     for result in results:
         result["failed"] = case_failures(result, allow_frozen)
         if result["failed"]:
             failed.append(result)
-    sequential = len(results) * (seconds + 5)
+    total = len(results) if total_cases is None else total_cases
+    sequential = total * (seconds + 5)
     lines = ["LEGO Racers 2 parallel regression: %d cases, %d at once, %.1f min (one at a time: about %.0f min)"
-             % (len(results), jobs, elapsed / 60.0, sequential / 60.0), ""]
+             % (total, jobs, elapsed / 60.0, sequential / 60.0)]
+    if not complete:
+        lines.append("RUN NOT FINISHED: %d of %d cases so far (this report is rewritten after every case)"
+                     % (len(results), total))
+    if runner_error:
+        lines.append("RUNNER ERROR (every copy was closed):")
+        lines.extend("  " + line for line in runner_error.rstrip().splitlines())
+    if layout:
+        lines.append("layout: work area %s, window frame %s, %s" % (
+            layout.get("work_area"), layout.get("frame"),
+            "tiles fit" if layout.get("fits") else "tiles OVERLAP (too many for the work area)"))
+        for warning in layout.get("warnings", []):
+            lines.append("layout warning: " + warning)
+    lines.append("")
     width = max([len(r["name"]) for r in results] + [4])
-    lines.append("%-*s  %-8s  %5s  %-7s  %s" % (width, "case", "outcome", "time", "picture", "detail"))
+    lines.append("%-*s  %-9s  %5s  %-7s  %s" % (width, "case", "outcome", "time", "picture", "detail"))
     for result in results:
         detail = result.get("detail", "")
         if result.get("warnings"):
             detail = (detail + "; " if detail else "") + "; ".join(result["warnings"])
-        lines.append("%-*s  %-8s  %4.0fs  %-7s  %s" % (width, result["name"], result["outcome"],
+        lines.append("%-*s  %-9s  %4.0fs  %-7s  %s" % (width, result["name"], result["outcome"],
                                                        result.get("seconds", 0.0), result.get("picture", "unknown"),
                                                        detail))
     lines.append("")
@@ -294,6 +411,9 @@ def build_report(results, jobs, elapsed, seconds, allow_frozen=False, save_chang
     for result in failed:
         lines.append("FAILED %s (%s): %s" % (result["name"], result["arguments"], ", ".join(result["failed"])))
         lines.extend("  " + line for line in result.get("stack", []))
+        if result.get("timeline"):
+            lines.append("  timeline:")
+            lines.extend("  " + line for line in format_timeline(result["timeline"]))
     if failed or save_changes:
         lines.append("")
     lines.append("failed: %d of %d" % (len(failed), len(results)))
@@ -307,8 +427,9 @@ def build_report(results, jobs, elapsed, seconds, allow_frozen=False, save_chang
         lines.append("")
         lines.append("output folder: " + out)
     data = {"jobs": jobs, "elapsed_seconds": round(elapsed, 1), "seconds_per_case": seconds,
-            "save_changes": list(save_changes), "failed": len(failed), "cases": results}
-    status = 1 if failed or save_changes else 0
+            "complete": complete, "total_cases": total, "runner_error": runner_error,
+            "layout": layout or {}, "save_changes": list(save_changes), "failed": len(failed), "cases": results}
+    status = 1 if failed or save_changes or runner_error or not complete else 0
     return "\n".join(lines) + "\n", data, status
 
 
@@ -326,7 +447,7 @@ def _windows():
     user32 = ctypes.WinDLL("user32", use_last_error=True)
     gdi32 = ctypes.WinDLL("gdi32", use_last_error=True)
     kernel32 = ctypes.WinDLL("kernel32", use_last_error=True)
-    HANDLE, HWND, HDC = wintypes.HANDLE, wintypes.HWND, wintypes.HDC
+    HANDLE, HWND, HDC, DWORD, BOOL = wintypes.HANDLE, wintypes.HWND, wintypes.HDC, wintypes.DWORD, wintypes.BOOL
     user32.GetDC.restype = HDC
     user32.GetDC.argtypes = [HWND]
     user32.ReleaseDC.argtypes = [HWND, HDC]
@@ -336,8 +457,14 @@ def _windows():
     user32.ClientToScreen.argtypes = [HWND, ctypes.POINTER(wintypes.POINT)]
     user32.SetWindowPos.argtypes = [HWND, HWND, ctypes.c_int, ctypes.c_int, ctypes.c_int, ctypes.c_int,
                                     wintypes.UINT]
-    user32.ShowWindow.argtypes = [HWND, ctypes.c_int]
+    user32.ShowWindowAsync.argtypes = [HWND, ctypes.c_int]
     user32.IsWindow.argtypes = [HWND]
+    user32.IsWindowVisible.argtypes = [HWND]
+    user32.GetWindowThreadProcessId.argtypes = [HWND, ctypes.POINTER(DWORD)]
+    user32.GetClassNameW.argtypes = [HWND, wintypes.LPWSTR, ctypes.c_int]
+    user32.InternalGetWindowText.argtypes = [HWND, wintypes.LPWSTR, ctypes.c_int]
+    user32.EnumWindows.argtypes = [quick_test.WNDENUMPROC, wintypes.LPARAM]
+    user32.EnumChildWindows.argtypes = [HWND, quick_test.WNDENUMPROC, wintypes.LPARAM]
     gdi32.CreateCompatibleDC.restype = HDC
     gdi32.CreateCompatibleDC.argtypes = [HDC]
     gdi32.CreateCompatibleBitmap.restype = wintypes.HBITMAP
@@ -351,20 +478,66 @@ def _windows():
     gdi32.GetDIBits.argtypes = [HDC, wintypes.HBITMAP, wintypes.UINT, wintypes.UINT, ctypes.c_void_p,
                                 ctypes.c_void_p, wintypes.UINT]
     kernel32.OpenProcess.restype = HANDLE
-    kernel32.WaitForSingleObject.argtypes = [HANDLE, wintypes.DWORD]
+    kernel32.OpenProcess.argtypes = [DWORD, BOOL, DWORD]
+    kernel32.WaitForSingleObject.argtypes = [HANDLE, DWORD]
     kernel32.TerminateProcess.argtypes = [HANDLE, wintypes.UINT]
     kernel32.CloseHandle.argtypes = [HANDLE]
+    kernel32.GetExitCodeProcess.argtypes = [HANDLE, ctypes.POINTER(DWORD)]
+    kernel32.DebugActiveProcess.argtypes = [DWORD]
+    kernel32.DebugActiveProcessStop.argtypes = [DWORD]
+    kernel32.DebugSetProcessKillOnExit.argtypes = [BOOL]
+    kernel32.WaitForDebugEvent.argtypes = [ctypes.c_void_p, DWORD]
+    kernel32.ContinueDebugEvent.argtypes = [DWORD, DWORD, DWORD]
     return ctypes, wintypes, user32, gdi32, kernel32, quick_test
 
 
 class Desktop:
-    """Window, capture and process helpers on the Windows API."""
+    """Window, capture and process helpers on the Windows API. Every window
+    call here used from the main thread sends no message to the window's
+    thread (or is asynchronous), so a frozen copy cannot block it; only
+    capture() may wait, and it runs on a CaptureJob thread."""
+
+    SWP_NOSIZE, SWP_NOZORDER, SWP_NOACTIVATE, SWP_ASYNCWINDOWPOS = 0x0001, 0x0004, 0x0010, 0x4000
+    SW_SHOWMINNOACTIVE = 7
 
     def __init__(self):
         (self.ctypes, self.wintypes, self.user32, self.gdi32,
          self.kernel32, self.qt) = _windows()
 
-    def work_area(self):
+    # Screen layout ---------------------------------------------------------
+
+    def monitors(self):
+        """[{"monitor": rect, "work": rect, "primary": bool}] for every
+        monitor (EnumDisplayMonitors / GetMonitorInfo), rects as
+        (left, top, right, bottom)."""
+        ctypes, wintypes = self.ctypes, self.wintypes
+
+        class MonitorInfo(ctypes.Structure):
+            _fields_ = [("cbSize", wintypes.DWORD), ("rcMonitor", wintypes.RECT), ("rcWork", wintypes.RECT),
+                        ("dwFlags", wintypes.DWORD)]
+
+        procedure = ctypes.WINFUNCTYPE(wintypes.BOOL, wintypes.HMONITOR, wintypes.HDC,
+                                       ctypes.POINTER(wintypes.RECT), wintypes.LPARAM)
+        found = []
+
+        def callback(monitor, _dc, _rect, _data):
+            info = MonitorInfo()
+            info.cbSize = ctypes.sizeof(MonitorInfo)
+            if self.user32.GetMonitorInfoW(monitor, ctypes.byref(info)):
+                whole, work = info.rcMonitor, info.rcWork
+                found.append({"monitor": (whole.left, whole.top, whole.right, whole.bottom),
+                              "work": (work.left, work.top, work.right, work.bottom),
+                              "primary": bool(info.dwFlags & 1)})
+            return True
+
+        self.user32.EnumDisplayMonitors(None, None, procedure(callback), 0)
+        return found
+
+    def work_area(self, monitors=None):
+        """The primary monitor's work area (the screen minus the taskbar)."""
+        for monitor in monitors if monitors is not None else self.monitors():
+            if monitor["primary"]:
+                return monitor["work"]
         rect = self.wintypes.RECT()
         if self.user32.SystemParametersInfoW(0x30, 0, self.ctypes.byref(rect), 0):  # SPI_GETWORKAREA
             return rect.left, rect.top, rect.right, rect.bottom
@@ -378,9 +551,15 @@ class Desktop:
             return rect.right - rect.left - 640, rect.bottom - rect.top - 480
         return 16, 39
 
+    # Processes -------------------------------------------------------------
+
     def game_pids(self, image):
-        output = subprocess.run(["tasklist", "/FI", "IMAGENAME eq %s" % image, "/FO", "CSV", "/NH"],
-                                capture_output=True, text=True).stdout
+        """Process ids running image, or None when tasklist did not answer."""
+        try:
+            output = subprocess.run(["tasklist", "/FI", "IMAGENAME eq %s" % image, "/FO", "CSV", "/NH"],
+                                    capture_output=True, text=True, timeout=15).stdout
+        except (OSError, subprocess.SubprocessError):
+            return None
         pids = set()
         for line in output.splitlines():
             fields = [field.strip('"') for field in line.split('","')]
@@ -388,40 +567,118 @@ class Desktop:
                 pids.add(int(fields[1]))
         return pids
 
-    def minimize_console(self, tag):
-        """Minimize the launcher's console window (titled with tag), if shown."""
-        found = []
+    def open_process(self, pid):
+        return self.kernel32.OpenProcess(0x1F0FFF, False, pid)  # PROCESS_ALL_ACCESS
+
+    def terminate(self, process):
+        """TerminateProcess: (True, 0) or (False, error). Never waits."""
+        if not process:
+            return False, 0
+        if self.kernel32.TerminateProcess(process, 1):
+            return True, 0
+        return False, self.ctypes.get_last_error()
+
+    def has_exited(self, process):
+        return bool(process) and self.kernel32.WaitForSingleObject(process, 0) == 0
+
+    def exit_code(self, process):
+        code = self.wintypes.DWORD()
+        self.kernel32.GetExitCodeProcess(process, self.ctypes.byref(code))
+        return code.value
+
+    def close(self, process):
+        if process:
+            self.kernel32.CloseHandle(process)
+
+    # Windows (no messages sent) ---------------------------------------------
+
+    def class_name(self, hwnd):
+        buffer = self.ctypes.create_unicode_buffer(256)
+        self.user32.GetClassNameW(hwnd, buffer, 256)
+        return buffer.value
+
+    def text(self, hwnd):
+        """The window's text without sending WM_GETTEXT (InternalGetWindowText)."""
+        buffer = self.ctypes.create_unicode_buffer(1024)
+        self.user32.InternalGetWindowText(hwnd, buffer, 1024)
+        return buffer.value
+
+    def windows(self):
+        """Visible top-level windows: ({pid: [hwnd]}, [(console hwnd, title)])."""
+        by_pid, consoles = collections.defaultdict(list), []
 
         def callback(hwnd, _):
-            if self.qt.class_name(hwnd) == "ConsoleWindowClass" and tag in self.qt.window_text(hwnd):
-                found.append(hwnd)
+            if self.user32.IsWindowVisible(hwnd):
+                owner = self.wintypes.DWORD()
+                self.user32.GetWindowThreadProcessId(hwnd, self.ctypes.byref(owner))
+                by_pid[owner.value].append(hwnd)
+                if self.class_name(hwnd) == "ConsoleWindowClass":
+                    consoles.append((hwnd, self.text(hwnd)))
             return True
 
         self.user32.EnumWindows(self.qt.WNDENUMPROC(callback), 0)
-        for hwnd in found:
-            self.user32.ShowWindow(hwnd, 7)  # SW_SHOWMINNOACTIVE
-        return bool(found)
+        return by_pid, consoles
 
-    def place(self, hwnd, x, y):
-        """Move the window to x, y without resizing or activating it, if it is
-        elsewhere (the game normally honours /windowx and /windowy itself)."""
+    def window_rect(self, hwnd):
         rect = self.wintypes.RECT()
-        if not self.user32.GetWindowRect(hwnd, self.ctypes.byref(rect)):
-            return False
-        if abs(rect.left - x) <= 2 and abs(rect.top - y) <= 2:
-            return False
-        self.user32.SetWindowPos(hwnd, None, x, y, 0, 0, 0x0001 | 0x0004 | 0x0010)
-        return True
+        if not hwnd or not self.user32.GetWindowRect(hwnd, self.ctypes.byref(rect)):
+            return None
+        return rect.left, rect.top, rect.right, rect.bottom
 
-    def capture(self, hwnd, path):
+    def main_window(self, hwnds):
+        """The largest of the windows that is not a dialog."""
+        best, area = None, 0
+        for hwnd in hwnds:
+            if self.class_name(hwnd) == "#32770":
+                continue
+            rect = self.window_rect(hwnd)
+            size = (rect[2] - rect[0]) * (rect[3] - rect[1]) if rect else 0
+            if size > area:
+                best, area = hwnd, size
+        return best
+
+    def dialog_text(self, hwnds):
+        """Title and message of a message box among the windows, if any."""
+        for hwnd in hwnds:
+            if self.class_name(hwnd) != "#32770":
+                continue
+            texts = []
+
+            def child(child_hwnd, _):
+                if self.class_name(child_hwnd).lower() == "static":
+                    text = self.text(child_hwnd).strip()
+                    if text:
+                        texts.append(text)
+                return True
+
+            self.user32.EnumChildWindows(hwnd, self.qt.WNDENUMPROC(child), 0)
+            return "%s: %s" % (self.text(hwnd), " | ".join(texts))
+        return None
+
+    def is_window(self, hwnd):
+        return bool(hwnd) and bool(self.user32.IsWindow(hwnd))
+
+    def move_async(self, hwnd, x, y):
+        """Queue a move to x, y (no resize, no activation); never waits."""
+        return bool(self.user32.SetWindowPos(hwnd, None, x, y, 0, 0, self.SWP_NOSIZE | self.SWP_NOZORDER
+                                             | self.SWP_NOACTIVATE | self.SWP_ASYNCWINDOWPOS))
+
+    def minimize_async(self, hwnd):
+        return bool(self.user32.ShowWindowAsync(hwnd, self.SW_SHOWMINNOACTIVE))
+
+    # Screenshots (CaptureJob thread only) ------------------------------------
+
+    def capture(self, hwnd, path, cancelled=lambda: False):
         """Screenshot the window's client area by handle. Returns
         (fingerprint or None, method or None). Tries PrintWindow with
         PW_CLIENTONLY | PW_RENDERFULLCONTENT (asks DWM for the Direct3D
         content, so a covered window works), then a copy from the window's
         DC, then the screen area (only right when the window is uncovered).
-        A method that gives an all-black picture counts as failed."""
+        A method that gives an all-black picture counts as failed. May wait
+        on the window's thread: run it on a CaptureJob. Nothing is written
+        once cancelled() is true (the runner gave up on this shot)."""
         ctypes, user32, gdi32 = self.ctypes, self.user32, self.gdi32
-        if not hwnd:
+        if not self.is_window(hwnd):
             return None, None
         rect = self.wintypes.RECT()
         if not user32.GetClientRect(hwnd, ctypes.byref(rect)):
@@ -437,7 +694,11 @@ class Desktop:
         def attempt(draw):
             """Draw into a fresh bitmap with draw(memory_dc); True when the
             result was read and is not all black."""
+            if cancelled() or not self.is_window(hwnd):
+                return False
             window_dc = user32.GetDC(hwnd)
+            if not window_dc:
+                return False
             memory = gdi32.CreateCompatibleDC(window_dc)
             bitmap = gdi32.CreateCompatibleBitmap(window_dc, width, height)
             old = gdi32.SelectObject(memory, bitmap)
@@ -462,7 +723,8 @@ class Desktop:
 
         def screen_copy(memory, _):
             point = self.wintypes.POINT(0, 0)
-            user32.ClientToScreen(hwnd, ctypes.byref(point))
+            if not user32.ClientToScreen(hwnd, ctypes.byref(point)):
+                return False
             screen = user32.GetDC(None)
             done = gdi32.BitBlt(memory, 0, 0, width, height, screen, point.x, point.y, 0x00CC0020 | 0x40000000)
             user32.ReleaseDC(None, screen)
@@ -474,7 +736,7 @@ class Desktop:
             if attempt(draw):
                 method = name
                 break
-        if method is None:
+        if method is None or cancelled():
             return None, None
         self.qt.write_png(path, pixels.raw, width, height)
         return self.qt.fingerprint(pixels.raw, width, height), method
@@ -503,6 +765,173 @@ def snapshot(folder):
     return files
 
 
+def resolve_stack(log, map_file=None, limit=14):
+    """resolve_stack.py's named stack for a guard or crash log (the log's own
+    lines when that fails), with a time limit."""
+    command = [sys.executable, os.path.join(os.path.dirname(os.path.abspath(__file__)), "resolve_stack.py"), log]
+    if map_file:
+        command += ["--map", map_file]
+    try:
+        lines = subprocess.run(command, capture_output=True, text=True, errors="replace",
+                               timeout=60).stdout.rstrip().splitlines()
+    except (OSError, subprocess.SubprocessError):
+        lines = []
+    if not lines:
+        try:
+            with open(log, errors="replace") as f:
+                lines = [line.rstrip() for line in f]
+        except OSError:
+            lines = []
+    return lines[:limit]
+
+
+class DebuggerThread(threading.Thread):
+    """Attaches to one copy, runs its debug-event loop and detaches, all on
+    this thread (Windows sends a process's debug events to the thread that
+    called DebugActiveProcess, and only that thread may continue them or
+    detach). Never touches a window. Reports to the main thread through
+    messages: (time, kind, ...)."""
+
+    EXCEPTION, CREATE_PROCESS, EXIT_PROCESS, LOAD_DLL = 1, 3, 5, 6
+    DBG_CONTINUE, DBG_EXCEPTION_NOT_HANDLED = 0x00010002, 0x80010001
+
+    def __init__(self, desktop, pid, process, crash_log, map_file=None):
+        super().__init__(name="debugger-%d" % pid, daemon=True)
+        self.d, self.pid, self.process, self.crash_log, self.map_file = desktop, pid, process, crash_log, map_file
+        self.messages = queue.Queue()
+        self.stop_requested = threading.Event()
+        self.counts = collections.Counter()
+        self.breakpoints = collections.Counter()
+
+    def post(self, kind, *values):
+        self.messages.put((time.time(), kind) + values)
+
+    def run(self):
+        try:
+            self.loop()
+        except Exception:
+            self.post("error", traceback.format_exc().strip().splitlines()[-1])
+
+    def loop(self):
+        kernel32 = self.d.kernel32
+        if not kernel32.DebugActiveProcess(self.pid):
+            self.post("attach-failed", self.d.ctypes.get_last_error())
+            return
+        kernel32.DebugSetProcessKillOnExit(True)  # the copy dies if the runner does
+        self.post("attached")
+        event = self.d.ctypes.create_string_buffer(256)
+        exited, stop_at = False, None
+        try:
+            while True:
+                if stop_at is None and self.stop_requested.is_set():
+                    stop_at = time.time() + DEBUGGER_STOP_WAIT
+                if stop_at is not None and time.time() > stop_at:
+                    break
+                if not kernel32.WaitForDebugEvent(event, 100):
+                    continue
+                code, pid, tid = struct.unpack_from("<III", event, 0)
+                self.counts[DEBUG_EVENT_NAMES.get(code, str(code))] += 1
+                status = self.DBG_CONTINUE
+                if code in (self.CREATE_PROCESS, self.LOAD_DLL):
+                    handle = struct.unpack_from("<Q", event, 16)[0]
+                    if handle:
+                        kernel32.CloseHandle(handle)
+                elif code == self.EXCEPTION:
+                    exception, _, _, address = struct.unpack_from("<IIQQ", event, 16)
+                    first_chance = struct.unpack_from("<I", event, 168)[0]
+                    if exception == ACCESS_VIOLATION and (self.d.qt.CODE_START <= address < self.d.qt.CODE_END
+                                                          or first_chance == 0):
+                        self.crash(pid, tid, event, first_chance, address)
+                        continue
+                    if exception in (BREAKPOINT, WX86_BREAKPOINT):
+                        self.breakpoints[exception] += 1
+                    else:
+                        status = self.DBG_EXCEPTION_NOT_HANDLED
+                elif code == self.EXIT_PROCESS:
+                    exit_code = struct.unpack_from("<I", event, 16)[0]
+                    kernel32.ContinueDebugEvent(pid, tid, status)
+                    exited = True
+                    self.post("exit", exit_code)
+                    break
+                kernel32.ContinueDebugEvent(pid, tid, status)
+        finally:
+            if not exited:
+                self.post("detached", bool(kernel32.DebugActiveProcessStop(self.pid)))
+
+    def crash(self, pid, tid, event, first_chance, address):
+        """Record registers and stack, tell the main thread, end the copy,
+        then name the stack (the copy is already gone by then)."""
+        info = struct.unpack_from("<QQ", event, 48)
+        try:
+            self.d.qt.record_crash(self.process, tid, info, first_chance, address, self.crash_log)
+        except Exception as error:
+            self.post("note", "crash record failed: %s" % error)
+        self.post("crash", address, first_chance)  # before the copy ends: see Runner.step_running
+        self.d.terminate(self.process)
+        self.d.kernel32.ContinueDebugEvent(pid, tid, self.DBG_CONTINUE)
+        self.post("crash-stack", resolve_stack(self.crash_log, self.map_file))
+
+
+class CaptureJob(threading.Thread):
+    """One screenshot on its own thread: PrintWindow can wait for the
+    window's thread, which never answers while the copy is frozen."""
+
+    def __init__(self, desktop, hwnd, path, label):
+        super().__init__(name="capture-%s" % label, daemon=True)
+        self.d, self.hwnd, self.path, self.label = desktop, hwnd, path, label
+        self.done = threading.Event()
+        self.abandoned = False
+        self.result, self.error, self.duration = (None, None), None, None
+        self.started_at = time.time()
+
+    def run(self):
+        try:
+            self.result = self.d.capture(self.hwnd, self.path, lambda: self.abandoned)
+        except Exception as error:  # a failed screenshot must not stop the other copies
+            self.error = "%s: %s" % (type(error).__name__, error)
+        finally:
+            self.duration = time.time() - self.started_at
+            self.done.set()
+
+
+class ExplorerLauncher:
+    """Starts a copy as quick_test does (Explorer runs a .cmd that sets
+    TMP/TEMP and starts the game from the installation folder) and finds its
+    process by image name."""
+
+    def __init__(self, desktop, install, exe):
+        self.d, self.install, self.exe = desktop, install, exe
+        self.image = os.path.basename(exe)
+
+    def start(self, instance):
+        wrapper = instance.write_wrapper(self.install, self.exe)
+        known = self.d.game_pids(self.image)
+        instance.known_pids = known if known is not None else (self.d.game_pids(self.image) or set())
+        subprocess.Popen(["explorer.exe", wrapper])
+
+    def poll(self, instance, claimed):
+        """("pid", pid) once the copy is found, ("ended", detail) when the
+        wrapper saw it end first, else (None, None)."""
+        pids = self.d.game_pids(self.image)
+        if pids:
+            new = pids - instance.known_pids - claimed
+            if new:
+                return "pid", min(new)
+        if os.path.exists(instance.exit_file):
+            with open(instance.exit_file, errors="replace") as f:
+                code = f.read().strip()
+            if code:
+                return "ended", "the game ended before it was found running, code %s" % code
+        return None, None
+
+    def abandon(self, instance, claimed):
+        """Close a copy that started after all but was never found."""
+        for pid in (self.d.game_pids(self.image) or set()) - instance.known_pids - claimed:
+            process = self.d.open_process(pid)
+            self.d.terminate(process)
+            self.d.close(process)
+
+
 class Instance:
     """One case: its launch, its process and what was seen."""
 
@@ -515,25 +944,36 @@ class Instance:
         self.exit_file = os.path.join(self.temp, "lr2-exit.txt")
         self.game_args = game_arguments(arguments, tile, extra_args)
         self.tag = "lr2-parallel %s" % name
+        self.timeline = None
+        self.state = "waiting"
         self.started = None
+        self.known_pids = set()
+        self.next_poll = 0.0
         self.pid = None
         self.process = None
+        self.debugger = None
         self.attached = False
+        self.attach_warned = False
         self.hwnd = None
+        self.window_rect = None
+        self.screen_checked = False
         self.console_hidden = False
-        self.placed = False
         self.shots_left = []
         self.shots, self.fingerprints = [], []
         self.methods = collections.Counter()
-        self.breakpoints = 0
-        self.next_poll = 0.0
+        self.capture = None
+        self.hung_captures = []
+        self.stop_started = self.end_started = None
+        self.killed = False
         self.outcome, self.detail, self.stack, self.warnings = None, "", [], []
-
-    def write_wrapper(self, install, exe):
+        self.stop_reason = None
+        self.debug_events = {}
         os.makedirs(self.temp, exist_ok=True)
         for stale in (self.guard_log, self.crash_log, self.exit_file):
             if os.path.exists(stale):
                 os.remove(stale)
+
+    def write_wrapper(self, install, exe):
         wrapper = os.path.join(self.temp, "lr2-parallel-run.cmd")
         lines = ["@echo off", "title %s" % self.tag, 'set "TMP=%s"' % self.temp, 'set "TEMP=%s"' % self.temp,
                  'cd /d "%s"' % install, 'start /wait "" "%s" %s' % (exe, self.game_args),
@@ -543,42 +983,155 @@ class Instance:
         return wrapper
 
     def elapsed(self):
-        return time.time() - self.started
+        return time.time() - self.started if self.started else 0.0
+
+    def breakpoint_hits(self):
+        """DebugBreak calls after the attach (the first native breakpoint is
+        the attach itself); WOW64 reports a 32-bit int 3 as 0x4000001F."""
+        if self.debugger is None:
+            return 0
+        return max(0, self.debugger.breakpoints[BREAKPOINT] - 1) + self.debugger.breakpoints[WX86_BREAKPOINT]
 
     def result(self):
         method = None
         if self.methods:
             method = ", ".join("%s x%d" % item for item in self.methods.most_common())
         warnings = list(self.warnings)
-        if self.breakpoints:
-            warnings.append("DebugBreak hit %d time(s) (a file held by another copy?)" % self.breakpoints)
+        hits = self.breakpoint_hits()
+        if hits:
+            warnings.append("DebugBreak hit %d time(s) (a file held by another copy?)" % hits)
         return {
             "name": self.name, "arguments": self.arguments, "game_arguments": self.game_args,
             "outcome": self.outcome or "aborted", "detail": self.detail,
-            "seconds": round(self.elapsed(), 1) if self.started else 0.0,
+            "seconds": round(self.elapsed(), 1),
             "picture": picture_changing(self.fingerprints),
             "screenshots": [path for path in self.shots if os.path.exists(path)],
             "capture_method": method, "stack": self.stack, "warnings": warnings,
-            "pid": self.pid, "temp_folder": self.temp,
+            "pid": self.pid, "temp_folder": self.temp, "tile": list(self.tile),
+            "window_rect": list(self.window_rect) if self.window_rect else None,
+            "stop_reason": self.stop_reason, "killed": self.killed,
+            "debug_events": dict(self.debug_events),
+            "timeline": [list(event) for event in self.timeline.items()] if self.timeline else [],
         }
+
+    def write_timeline(self):
+        lines = ["case: %s" % self.name, "arguments: %s" % self.arguments, "game arguments: %s" % self.game_args,
+                 "outcome: %s%s" % (self.outcome or "aborted", (" (%s)" % self.detail) if self.detail else ""), ""]
+        lines += format_timeline(self.timeline.items() if self.timeline else [])
+        with open(os.path.join(self.folder, "timeline.txt"), "w", encoding="utf-8") as f:
+            f.write("\n".join(lines) + "\n")
 
 
 class Runner:
-    EXCEPTION_DEBUG_EVENT, CREATE_PROCESS_DEBUG_EVENT, EXIT_PROCESS_DEBUG_EVENT, LOAD_DLL_DEBUG_EVENT = 1, 3, 5, 6
-    DBG_CONTINUE, DBG_EXCEPTION_NOT_HANDLED = 0x00010002, 0x80010001
+    """Starts the cases, watches them and ends them. Only this (main) thread
+    makes decisions; it never makes a call that can wait on a copy."""
 
-    def __init__(self, desktop, args, cases, tiles, exe, install):
-        self.d, self.args, self.exe, self.install = desktop, args, exe, install
+    def __init__(self, desktop, args, cases, tiles, launcher, monitors=(), frame=(16, 39)):
+        self.d, self.args, self.launcher = desktop, args, launcher
         self.pending = collections.deque(cases)
+        self.total = len(cases)
         self.tiles = tiles
+        self.frame = frame
+        self.screen = [monitor["monitor"] for monitor in monitors]
         self.free_slots = list(range(len(tiles)))
-        self.image = os.path.basename(exe)
-        self.running = {}  # pid -> Instance
+        self.active = []
         self.launching = None
-        self.known_pids = set()
         self.results = []
         self.shot_times = sorted(float(t) for t in args.shots.split(",") if t.strip())
-        self.event = desktop.ctypes.create_string_buffer(256)
+        self.window_timeout = getattr(args, "window_timeout", WINDOW_TIMEOUT)
+        self.capture_timeout = getattr(args, "capture_timeout", CAPTURE_TIMEOUT)
+        self.use_debugger = not getattr(args, "no_debugger", False)
+        self.map_file = getattr(args, "map", None)
+        self.on_result = None
+        self.error = None
+        self.started = None
+        self.last_status = self.last_display_check = 0.0
+        self.display_changes = []
+        self.by_pid, self.consoles = {}, []
+
+    def log(self, instance, text, when=None, live=True):
+        seconds = instance.timeline.add(text, when)
+        if live:
+            print("%-18s %6.1f s  %s" % (instance.name, seconds, text), flush=True)
+
+    # Main loop ---------------------------------------------------------------
+
+    def run(self, deadline):
+        self.started = time.time()
+        try:
+            while self.pending or self.active:
+                if time.time() > deadline:
+                    self.kill_all("the whole run passed --max-minutes")
+                    break
+                if self.launching is None and self.pending and self.free_slots:
+                    self.start_next()
+                if any(instance.state != "launching" for instance in self.active):
+                    self.by_pid, self.consoles = self.d.windows()
+                for instance in list(self.active):
+                    self.step(instance)
+                self.status()
+                time.sleep(TICK)
+        except KeyboardInterrupt:
+            self.kill_all("interrupted")
+        except Exception:
+            self.error = traceback.format_exc()
+            print(self.error, flush=True)
+            self.kill_all("runner error")
+        finally:
+            if self.active or self.pending:
+                self.kill_all("runner stopped")
+        order = {name: index for index, (name, _) in enumerate(self.args.case_order)}
+        self.results.sort(key=lambda result: order.get(result["name"], len(order)))
+        return self.results
+
+    def check_display(self):
+        """Warn when the monitors change during the run: a fullscreen copy of
+        the game started elsewhere switches the display mode (the first
+        parallel run tiled for a 3072 x 1688 work area, then the primary
+        monitor became 1024 x 768 and a window at y 844 was off every
+        monitor)."""
+        try:
+            monitors = self.d.monitors()
+        except Exception:
+            return
+        screen = [monitor["monitor"] for monitor in monitors]
+        if monitors and sorted(screen) != sorted(self.screen):
+            primary = [monitor["monitor"] for monitor in monitors if monitor["primary"]]
+            warning = ("%.0f s into the run the monitors changed from %s to %s (primary now %s; a fullscreen "
+                       "game elsewhere?); windows may be off-screen"
+                       % (time.time() - self.started, self.screen, screen, primary[0] if primary else "?"))
+            print("warning: " + warning, flush=True)
+            self.display_changes.append(warning)
+            self.screen = screen
+            for instance in self.active:
+                instance.screen_checked = False
+
+    def status(self):
+        now = time.time()
+        if now - self.last_display_check >= 2.0:
+            self.last_display_check = now
+            self.check_display()
+        if now - self.last_status < STATUS_EVERY:
+            return
+        self.last_status = now
+        running = ", ".join("%s %s %.0f s" % (instance.name, instance.state, instance.elapsed())
+                            for instance in self.active)
+        failed = sum(1 for result in self.results if case_failures(result, self.args.allow_frozen))
+        print("[%5.0f s] running: %s | done %d (%d failed) | waiting %d" % (
+            now - self.started, running or "-", len(self.results), failed, len(self.pending)), flush=True)
+
+    def step(self, instance):
+        if instance.state == "launching":
+            self.step_launch(instance)
+        elif instance.state == "running":
+            self.step_running(instance)
+        elif instance.state == "stopping":
+            self.step_stopping(instance)
+        elif instance.state == "ending":
+            self.step_ending(instance)
+
+    def claimed(self):
+        return {instance.pid for instance in self.active if instance.pid}
 
     # Launching -------------------------------------------------------------
 
@@ -586,216 +1139,349 @@ class Runner:
         name, arguments = self.pending.popleft()
         slot = self.free_slots.pop(0)
         instance = Instance(name, arguments, slot, self.tiles[slot], self.args.out, self.args.extra_args)
-        wrapper = instance.write_wrapper(self.install, self.exe)
-        self.known_pids = self.d.game_pids(self.image)
         instance.started = time.time()
+        instance.timeline = Timeline(instance.started)
         instance.shots_left = list(self.shot_times)
-        subprocess.Popen(["explorer.exe", wrapper])
-        print("start  %-16s %s" % (name, instance.game_args), flush=True)
+        instance.state = "launching"
+        self.active.append(instance)
         self.launching = instance
-
-    def poll_launch(self):
-        instance = self.launching
-        if time.time() < instance.next_poll:
-            return
-        instance.next_poll = time.time() + 0.3
-        new = self.d.game_pids(self.image) - self.known_pids - set(self.running)
-        if not new:
-            if os.path.exists(instance.exit_file):
-                # The wrapper saw the game end before it was ever found running
-                # (e.g. it refused to start).
-                time.sleep(0.2)
-                with open(instance.exit_file, errors="replace") as f:
-                    code = f.read().strip()
-                instance.outcome = "exit"
-                instance.detail = "the game ended before the debugger attached, code %s" % code
-                self.finish(instance)
-                self.launching = None
-            elif instance.elapsed() > LAUNCH_TIMEOUT:
-                instance.outcome, instance.detail = "no-start", "no game process within %d s" % LAUNCH_TIMEOUT
-                self.finish(instance)
-                self.launching = None
-            return
-        instance.pid = min(new)
-        kernel32 = self.d.kernel32
-        instance.process = kernel32.OpenProcess(0x1F0FFF, False, instance.pid)
-        if not kernel32.DebugActiveProcess(instance.pid):
-            instance.outcome = "no-attach"
-            instance.detail = "debugger attach failed: %d" % self.d.ctypes.get_last_error()
-            if instance.process:
-                kernel32.TerminateProcess(instance.process, 1)
-                kernel32.CloseHandle(instance.process)
-                instance.process = None
+        self.log(instance, "launch: %s" % instance.game_args)
+        try:
+            self.launcher.start(instance)
+        except Exception as error:
+            instance.outcome, instance.detail = "no-start", "launch failed: %s" % error
+            self.log(instance, instance.detail)
+            self.launching = None
             self.finish(instance)
-        else:
-            instance.attached = True
-            kernel32.DebugSetProcessKillOnExit(True)  # copies die with the runner
-            self.running[instance.pid] = instance
-        self.launching = None
 
-    # Watching --------------------------------------------------------------
-
-    def watch(self, instance):
+    def step_launch(self, instance):
         now = time.time()
         if now < instance.next_poll:
             return
-        instance.next_poll = now + 0.25
-        elapsed = instance.elapsed()
-        if instance.hwnd is None or not self.d.user32.IsWindow(instance.hwnd):
-            instance.hwnd = self.d.qt.main_window(instance.pid)
-        if instance.hwnd and not instance.placed:
-            instance.placed = True
-            if self.d.place(instance.hwnd, instance.tile[0], instance.tile[1]):
-                instance.warnings.append("window moved to its tile by the runner")
-        if not instance.console_hidden and elapsed < LAUNCH_TIMEOUT:
-            instance.console_hidden = self.d.minimize_console(instance.tag)
-        while instance.shots_left and elapsed >= instance.shots_left[0]:
-            self.shoot(instance, "%03ds" % instance.shots_left.pop(0))
-        if os.path.exists(instance.guard_log) and os.path.getsize(instance.guard_log) > 0:
-            time.sleep(0.3)  # let the guard finish writing its stack line
-            instance.outcome = "guard"
-            with open(instance.guard_log, errors="replace") as f:
-                instance.detail = f.readline().strip()
-            instance.stack = self.d.qt.name_stack(instance.guard_log)[:12]
-            self.stop(instance)
+        instance.next_poll = now + 0.3
+        kind, value = self.launcher.poll(instance, self.claimed())
+        if kind == "pid":
+            self.launching = None
+            instance.pid = value
+            self.log(instance, "process found: pid %d" % value)
+            instance.process = self.d.open_process(value)
+            if not instance.process:
+                instance.outcome = "no-start"
+                instance.detail = "OpenProcess(%d) failed: %d" % (value, self.d.ctypes.get_last_error())
+                self.log(instance, instance.detail)
+                self.finish(instance)
+                return
+            instance.state = "running"
+            if self.use_debugger:
+                instance.debugger = DebuggerThread(self.d, value, instance.process, instance.crash_log, self.map_file)
+                instance.debugger.start()
+                self.log(instance, "debugger thread started", live=False)
+        elif kind == "ended":
+            self.launching = None
+            instance.outcome, instance.detail = "exit", value
+            self.log(instance, value)
+            self.finish(instance)
+        elif instance.elapsed() > LAUNCH_TIMEOUT:
+            self.launching = None
+            instance.outcome, instance.detail = "no-start", "no game process within %d s" % LAUNCH_TIMEOUT
+            self.log(instance, instance.detail)
+            self.launcher.abandon(instance, self.claimed())
+            self.finish(instance)
+
+    # Watching --------------------------------------------------------------
+
+    def drain(self, instance):
+        """Handle what the copy's debugger thread reported."""
+        debugger = instance.debugger
+        while debugger is not None:
+            try:
+                message = debugger.messages.get_nowait()
+            except queue.Empty:
+                return
+            when, kind, values = message[0], message[1], message[2:]
+            if kind == "attached":
+                instance.attached = True
+                self.log(instance, "debugger attached", when)
+            elif kind == "attach-failed":
+                self.log(instance, "debugger attach failed: error %d" % values[0], when)
+                if instance.state == "running":
+                    self.stop(instance, "no-attach", "debugger attach failed: %d" % values[0], shot=False)
+            elif kind == "crash":
+                address, first_chance = values
+                self.log(instance, "access violation at 0x%08x (first chance %d); the debugger thread ends the copy"
+                         % (address, first_chance), when)
+                if instance.state in ("running", "stopping"):
+                    instance.outcome, instance.detail = "crash", "access violation at 0x%08x" % address
+                    instance.stop_reason = "crash"
+                    instance.killed = True
+                    self.end(instance)
+            elif kind == "crash-stack":
+                instance.stack = values[0]
+                self.log(instance, "crash stack named", when, live=False)
+            elif kind == "exit":
+                self.log(instance, "exit-process debug event, code 0x%x" % values[0], when)
+                if instance.state == "running":
+                    instance.outcome, instance.detail = "exit", "the game ended by itself, code %d" % values[0]
+                    instance.stop_reason = "exit"
+                    self.end(instance)
+            elif kind == "detached":
+                self.log(instance, "debugger detached" if values[0] else "debugger detach failed", when, live=False)
+            elif kind == "note":
+                self.log(instance, values[0], when)
+            elif kind == "error":
+                instance.warnings.append("debugger thread error: %s" % values[0])
+                self.log(instance, "debugger thread error: %s" % values[0], when)
+
+    def step_running(self, instance):
+        self.drain(instance)
+        if instance.state != "running":
             return
-        text = self.d.qt.dialog_text(instance.pid)
+        elapsed = instance.elapsed()
+        if instance.debugger and not instance.attached and not instance.attach_warned \
+                and elapsed > LAUNCH_TIMEOUT + ATTACH_WARNING:
+            instance.attach_warned = True
+            instance.warnings.append("the debugger had not attached after %.0f s" % elapsed)
+            self.log(instance, "debugger not attached yet")
+        if self.d.has_exited(instance.process):
+            self.drain(instance)  # a crash is posted before the copy is ended
+            if instance.state == "running":
+                code = self.d.exit_code(instance.process)
+                if code >= 0xC0000000:
+                    instance.outcome, instance.detail = "crash", "ended with exception code 0x%08x" % code
+                else:
+                    instance.outcome, instance.detail = "exit", "the game ended by itself, code %d" % code
+                instance.stop_reason = instance.outcome
+                self.log(instance, "process ended: code 0x%x" % code)
+                self.end(instance)
+            return
+        windows = self.by_pid.get(instance.pid, [])
+        if instance.hwnd is not None and not self.d.is_window(instance.hwnd):
+            self.log(instance, "window 0x%x gone" % instance.hwnd)
+            instance.hwnd = None
+        if instance.hwnd is None:
+            hwnd = self.d.main_window(windows)
+            if hwnd:
+                self.window_found(instance, hwnd)
+        if instance.hwnd is None and elapsed >= self.window_timeout:
+            self.stop(instance, "no-window", "no game window %.0f s after the launch (stuck in start-up)"
+                      % self.window_timeout, shot=False)
+            return
+        if instance.hwnd is not None and not instance.screen_checked and elapsed > 2.0:
+            self.check_on_screen(instance)
+        if not instance.console_hidden and elapsed < LAUNCH_TIMEOUT:
+            for hwnd, title in self.consoles:
+                if instance.tag in title:
+                    instance.console_hidden = self.d.minimize_async(hwnd)
+        self.poll_capture(instance)
+        while instance.shots_left and elapsed >= instance.shots_left[0]:
+            self.start_capture(instance, "%03ds" % instance.shots_left.pop(0))
+        if os.path.exists(instance.guard_log) and os.path.getsize(instance.guard_log) > 0:
+            self.stop(instance, "guard", "", shot=True)
+            return
+        text = self.d.dialog_text(windows)
         if text:
-            instance.outcome, instance.detail = "dialog", text
-            self.stop(instance)
+            self.stop(instance, "dialog", text, shot=True)
             return
         if elapsed >= self.args.seconds:
-            instance.outcome = "ok"
-            self.stop(instance)
+            self.stop(instance, "ok", "", shot=True)
 
-    def shoot(self, instance, label):
+    def window_found(self, instance, hwnd):
+        instance.hwnd = hwnd
+        rect = self.d.window_rect(hwnd)
+        instance.window_rect = rect
+        self.log(instance, "game window 0x%x at %s" % (hwnd, rect))
+        x, y = instance.tile[0], instance.tile[1]
+        if rect and (abs(rect[0] - x) > 2 or abs(rect[1] - y) > 2):
+            if self.d.move_async(hwnd, x, y):
+                self.log(instance, "window move to %d, %d queued (SWP_ASYNCWINDOWPOS)" % (x, y))
+
+    def check_on_screen(self, instance):
+        instance.screen_checked = True
+        rect = self.d.window_rect(instance.hwnd)
+        if rect is None:
+            return
+        instance.window_rect = rect
+        if self.screen:
+            fraction = visible_fraction(rect, self.screen)
+            if fraction < 0.999:
+                warning = "window at %s is only %d%% on a monitor" % (rect, int(fraction * 100))
+                instance.warnings.append(warning)
+                self.log(instance, warning)
+
+    # Screenshots -------------------------------------------------------------
+
+    def start_capture(self, instance, label):
+        if instance.hwnd is None:
+            self.log(instance, "screenshot %s skipped: no window" % label)
+            instance.fingerprints.append(None)
+            return
+        if instance.capture is not None or any(job.is_alive() for job in instance.hung_captures):
+            self.log(instance, "screenshot %s skipped: an earlier one has not returned" % label)
+            instance.fingerprints.append(None)
+            return
         path = os.path.join(instance.folder, "%s-%s.png" % (instance.name, label))
-        hwnd = instance.hwnd or self.d.qt.main_window(instance.pid)
-        try:
-            fingerprint, method = self.d.capture(hwnd, path)
-        except Exception as error:  # a failed screenshot must not stop the other copies
-            fingerprint, method = None, None
-            instance.warnings.append("screenshot %s failed: %s" % (label, error))
-        instance.fingerprints.append(fingerprint)
-        if method:
-            instance.methods[method] += 1
-            instance.shots.append(path)
+        instance.capture = CaptureJob(self.d, instance.hwnd, path, label)
+        instance.capture.start()
 
-    def debug_events(self, timeout_ms):
-        kernel32 = self.d.kernel32
-        while kernel32.WaitForDebugEvent(self.event, timeout_ms):
-            timeout_ms = 0
-            code, pid, tid = struct.unpack_from("<III", self.event, 0)
-            status = self.DBG_CONTINUE
-            instance = self.running.get(pid)
-            if code in (self.CREATE_PROCESS_DEBUG_EVENT, self.LOAD_DLL_DEBUG_EVENT):
-                handle = struct.unpack_from("<Q", self.event, 16)[0]
-                if handle:
-                    kernel32.CloseHandle(handle)
-            elif code == self.EXCEPTION_DEBUG_EVENT and instance is not None:
-                exception, _, _, address = struct.unpack_from("<IIQQ", self.event, 16)
-                first_chance = struct.unpack_from("<I", self.event, 168)[0]
-                info = struct.unpack_from("<QQ", self.event, 48)
-                if exception == 0xC0000005 and (self.d.qt.CODE_START <= address < self.d.qt.CODE_END
-                                                or first_chance == 0):
-                    self.d.qt.record_crash(instance.process, tid, info, first_chance, address, instance.crash_log)
-                    instance.outcome = "crash"
-                    instance.detail = "access violation at 0x%08x" % address
-                    instance.stack = self.d.qt.name_stack(instance.crash_log)[:14]
-                    kernel32.TerminateProcess(instance.process, 1)
-                    kernel32.ContinueDebugEvent(pid, tid, self.DBG_CONTINUE)
-                    self.stop(instance)
-                    continue
-                if exception == 0x80000003:
-                    instance.breakpoints += 1  # the first one is the attach breakpoint
-                elif exception != 0x4000001F:
-                    status = self.DBG_EXCEPTION_NOT_HANDLED
-            elif code == self.EXCEPTION_DEBUG_EVENT:
-                status = self.DBG_EXCEPTION_NOT_HANDLED
-            elif code == self.EXIT_PROCESS_DEBUG_EVENT and instance is not None:
-                instance.outcome = "exit"
-                instance.detail = "the game ended by itself, code %d" % struct.unpack_from("<I", self.event, 16)[0]
-                instance.attached = False
-                kernel32.ContinueDebugEvent(pid, tid, status)
-                self.stop(instance)
-                continue
-            kernel32.ContinueDebugEvent(pid, tid, status)
+    def poll_capture(self, instance, give_up=False):
+        job = instance.capture
+        if job is None:
+            return
+        if job.done.is_set():
+            instance.capture = None
+            fingerprint, method = job.result
+            instance.fingerprints.append(fingerprint)
+            if method:
+                instance.methods[method] += 1
+                instance.shots.append(job.path)
+                self.log(instance, "screenshot %s: %s, %.2f s" % (job.label, method, job.duration), live=False)
+            else:
+                detail = job.error or "no method gave a picture"
+                self.log(instance, "screenshot %s failed after %.2f s: %s" % (job.label, job.duration, detail))
+                if job.error:
+                    instance.warnings.append("screenshot %s failed: %s" % (job.label, job.error))
+        elif give_up or time.time() - job.started_at >= self.capture_timeout:
+            instance.capture = None
+            job.abandoned = True
+            instance.hung_captures.append(job)
+            instance.fingerprints.append(None)
+            warning = ("screenshot %s did not return in %.0f s (the window is not answering)"
+                       % (job.label, time.time() - job.started_at))
+            instance.warnings.append(warning)
+            self.log(instance, warning)
 
     # Ending ----------------------------------------------------------------
 
-    def stop(self, instance):
-        """End a running copy: last screenshot, close it, free its slot."""
-        kernel32 = self.d.kernel32
-        if instance.outcome not in ("exit", "crash"):
-            self.shoot(instance, "end")
-        if instance.process:
-            kernel32.TerminateProcess(instance.process, 1)
-        if instance.attached:
-            kernel32.DebugActiveProcessStop(instance.pid)
-            instance.attached = False
-        if instance.process:
-            kernel32.WaitForSingleObject(instance.process, 5000)
-            kernel32.CloseHandle(instance.process)
-            instance.process = None
-        self.running.pop(instance.pid, None)
+    def stop(self, instance, outcome, detail, shot):
+        """Start ending a running copy: a last screenshot (at most
+        --capture-timeout), then TerminateProcess."""
+        instance.outcome, instance.detail, instance.stop_reason = outcome, detail, outcome
+        self.log(instance, "stop: %s%s" % (outcome, (" (%s)" % detail) if detail else ""))
+        instance.state = "stopping"
+        instance.stop_started = time.time()
+        if shot:
+            self.poll_capture(instance)
+            self.start_capture(instance, "end")
+
+    def step_stopping(self, instance):
+        self.drain(instance)
+        if instance.state != "stopping":
+            return
+        job = instance.capture
+        if job is not None and not job.done.is_set() and time.time() - job.started_at < self.capture_timeout:
+            return
+        self.poll_capture(instance)
+        self.kill(instance)
+
+    def kill(self, instance):
+        done, error = self.d.terminate(instance.process)
+        if instance.process and not self.d.has_exited(instance.process):
+            self.log(instance, "TerminateProcess %s" % ("called" if done else "failed: error %d" % error))
+        instance.killed = instance.killed or done
+        self.end(instance)
+
+    def end(self, instance):
+        """The copy is ending (killed, crashed or exited): wait for the
+        process and its debugger thread, at most END_WAIT."""
+        instance.state = "ending"
+        instance.end_started = time.time()
+        if instance.debugger is not None:
+            instance.debugger.stop_requested.set()
+
+    def step_ending(self, instance, force=False):
+        self.drain(instance)
+        dead = not instance.process or self.d.has_exited(instance.process)
+        debugger_done = instance.debugger is None or not instance.debugger.is_alive()
+        limit = CRASH_END_WAIT if instance.outcome == "crash" else END_WAIT
+        waited = time.time() - instance.end_started
+        if not (dead and debugger_done) and waited < limit and not force:
+            return
+        self.drain(instance)
+        if not dead:
+            self.d.terminate(instance.process)
+            instance.warnings.append("the process was still there %.0f s after TerminateProcess" % waited)
+            self.log(instance, "process still there after %.0f s" % waited)
+        if not debugger_done:
+            instance.warnings.append("the debugger thread had not ended after %.0f s" % waited)
+            self.log(instance, "debugger thread still running after %.0f s" % waited)
+        if dead:
+            self.log(instance, "process gone", live=False)
         self.finish(instance)
 
     def finish(self, instance):
-        instance.breakpoints = max(0, instance.breakpoints - 1)
+        if instance.capture is not None:
+            self.poll_capture(instance, give_up=not instance.capture.done.is_set())
+        if instance.outcome == "guard":
+            try:
+                with open(instance.guard_log, errors="replace") as f:
+                    instance.detail = f.readline().strip()
+            except OSError:
+                pass
+            instance.stack = resolve_stack(instance.guard_log, self.map_file, 12)
+        if instance.debugger is not None:
+            instance.debug_events = dict(instance.debugger.counts)
+            if instance.debug_events:
+                self.log(instance, "debug events: " + ", ".join(
+                    "%s %d" % item for item in sorted(instance.debug_events.items())), live=False)
+            breakpoints = instance.debugger.breakpoints
+            if breakpoints:
+                self.log(instance, "breakpoints: %d native (the first is the attach), %d WOW64" % (
+                    breakpoints[BREAKPOINT], breakpoints[WX86_BREAKPOINT]), live=False)
+        if instance.debugger is None or not instance.debugger.is_alive():
+            self.d.close(instance.process)  # the debugger thread may still use it otherwise
+        instance.process = None
+        instance.state = "done"
+        self.log(instance, "finished: %s%s" % (instance.outcome or "aborted",
+                                               ", killed by the runner" if instance.killed else ""), live=False)
+        if instance in self.active:
+            self.active.remove(instance)
+        if self.launching is instance:
+            self.launching = None
         result = instance.result()
         self.results.append(result)
         self.free_slots.append(instance.slot)
         self.free_slots.sort()
-        print("done   %-16s %-8s %4.0f s  picture %s%s" % (
+        try:
+            instance.write_timeline()
+        except OSError as error:
+            print("could not write the timeline of %s: %s" % (instance.name, error), flush=True)
+        print("done   %-16s %-9s %4.0f s  picture %s%s" % (
             result["name"], result["outcome"], result["seconds"], result["picture"],
             ("  (" + result["detail"] + ")") if result["detail"] else ""), flush=True)
+        if self.on_result is not None:
+            try:
+                self.on_result(self.results, False)
+            except Exception as error:
+                print("could not write the partial report: %s" % error, flush=True)
 
     def kill_all(self, reason):
-        for instance in list(self.running.values()):
-            instance.outcome, instance.detail = "aborted", reason
-            self.stop(instance)
-        if self.launching is not None:
-            instance = self.launching
-            self.launching = None
-            instance.outcome, instance.detail = "aborted", reason
-            # It may have started after all: close any copy that is not ours yet.
-            for pid in self.d.game_pids(self.image) - self.known_pids:
-                process = self.d.kernel32.OpenProcess(0x1F0FFF, False, pid)
-                if process:
-                    self.d.kernel32.TerminateProcess(process, 1)
-                    self.d.kernel32.CloseHandle(process)
-            self.finish(instance)
+        """End every copy now (TerminateProcess, no screenshots) and mark the
+        cases that did not start. Waits at most END_WAIT for the copies."""
+        print("stopping every copy: %s" % reason, flush=True)
+        for instance in list(self.active):
+            if instance.state == "launching":
+                instance.outcome, instance.detail = "aborted", reason
+                self.log(instance, "aborted while launching: %s" % reason)
+                self.launcher.abandon(instance, self.claimed())
+                self.finish(instance)
+            elif instance.state in ("running", "stopping"):
+                if instance.state == "running" or instance.outcome is None:
+                    instance.outcome, instance.detail, instance.stop_reason = "aborted", reason, "aborted"
+                self.log(instance, "aborted: %s" % reason)
+                self.poll_capture(instance, give_up=True)
+                self.kill(instance)
+        until = time.time() + END_WAIT
+        while self.active and time.time() < until:
+            for instance in list(self.active):
+                self.step_ending(instance)
+            time.sleep(TICK)
+        for instance in list(self.active):
+            self.step_ending(instance, force=True)
         while self.pending:
             name, arguments = self.pending.popleft()
             self.results.append({"name": name, "arguments": arguments, "outcome": "not-run", "detail": reason,
                                  "seconds": 0.0, "picture": "unknown", "screenshots": [], "stack": [],
-                                 "warnings": []})
-
-    def run(self, deadline):
-        try:
-            while self.pending or self.running or self.launching:
-                if time.time() > deadline:
-                    self.kill_all("the whole run passed --max-minutes")
-                    break
-                if self.launching is None and self.pending and self.free_slots:
-                    self.start_next()
-                if self.launching is not None:
-                    self.poll_launch()
-                for instance in list(self.running.values()):
-                    if instance.pid in self.running:
-                        self.watch(instance)
-                if self.running:
-                    self.debug_events(50)
-                else:
-                    time.sleep(0.05)
-        except KeyboardInterrupt:
-            self.kill_all("interrupted")
-        finally:
-            if self.running or self.launching:
-                self.kill_all("runner stopped")
-        order = {name: index for index, (name, _) in enumerate(self.args.case_order)}
-        self.results.sort(key=lambda result: order.get(result["name"], len(order)))
-        return self.results
+                                 "warnings": [], "timeline": []})
 
 
 def main():
@@ -809,9 +1495,16 @@ def main():
     parser.add_argument("--extra-args", default="", help='added to every case, e.g. "_nomusic"')
     parser.add_argument("--out", help="output folder (default %%TEMP%%\\lr2-parallel\\<date-time>)")
     parser.add_argument("--exe", default="rebuild", help="'rebuild' (default) or a path to a rebuilt executable")
+    parser.add_argument("--map", help="linker map for naming stacks (default: legoracers2.map beside the exe)")
     parser.add_argument("--client-width", type=int, default=640, help="largest window client width (default 640)")
     parser.add_argument("--max-minutes", type=float, default=0.0,
                         help="stop everything after this long (default: from the case count)")
+    parser.add_argument("--window-timeout", type=float, default=WINDOW_TIMEOUT,
+                        help="end a copy with no game window this long after its launch (default 45)")
+    parser.add_argument("--capture-timeout", type=float, default=CAPTURE_TIMEOUT,
+                        help="give up on a screenshot after this long (default 5)")
+    parser.add_argument("--no-debugger", action="store_true",
+                        help="do not attach (crashes are seen only by their exit code, without a stack)")
     parser.add_argument("--allow-frozen", action="store_true", help="a picture that never changed is not a failure")
     parser.add_argument("--list", action="store_true", help="print the cases and the game arguments, then stop")
     args = parser.parse_args()
@@ -843,15 +1536,28 @@ def main():
         return 2
     desktop = Desktop() if sys.platform == "win32" else None
     if desktop is not None:
-        work_area, frame = desktop.work_area(), desktop.frame_size()
+        monitors = desktop.monitors()
+        work_area, frame = desktop.work_area(monitors), desktop.frame_size()
     else:
-        work_area, frame = (0, 0, 1920, 1040), (16, 39)
+        monitors, work_area, frame = [], (0, 0, 1920, 1040), (16, 39)
     tiles, fits = tile_layout(jobs, work_area, frame, (args.client_width, args.client_width * 3 // 4))
+    layout = {"work_area": list(work_area), "frame": list(frame), "fits": fits,
+              "tiles": [list(tile) for tile in tiles], "monitors": monitors, "warnings": []}
+    if not fits:
+        layout["warnings"].append("%d windows do not fit the work area without overlapping; screenshots still "
+                                  "work by window handle" % jobs)
+    if monitors:
+        for index in tiles_off_screen(tiles, frame, [monitor["work"] for monitor in monitors]):
+            layout["warnings"].append("tile %d %s is not wholly on a monitor's work area"
+                                      % (index, window_box(tiles[index], frame)))
     for name, arguments in cases:
         full = game_arguments(arguments, tiles[0], args.extra_args)
         if len(full) > COMMAND_LINE_LIMIT:
             refused.append("%s: command line longer than %d characters" % (name, COMMAND_LINE_LIMIT))
     if args.list:
+        print("work area %s, window frame %s" % (work_area, frame))
+        for warning in layout["warnings"]:
+            print("warning: " + warning)
         for index, (name, arguments) in enumerate(cases):
             print("%-20s %s" % (name, game_arguments(arguments, tiles[index % jobs], args.extra_args)))
         for line in refused:
@@ -861,9 +1567,8 @@ def main():
         for line in refused:
             print("refused: " + line)
         return 2
-    if not fits:
-        print("warning: %d windows do not fit the work area without overlapping; "
-              "screenshots still work by window handle" % jobs)
+    for warning in layout["warnings"]:
+        print("warning: " + warning)
 
     qt = desktop.qt
     exe = qt.resolve_exe(args.exe)
@@ -873,6 +1578,9 @@ def main():
         return 2
     if not os.path.exists(exe):
         parser.error("no such executable: %s" % exe)
+    if not args.map:
+        beside = os.path.join(os.path.dirname(exe), "legoracers2.map")
+        args.map = beside if os.path.exists(beside) else None
     install = qt.install_folder()
     image = os.path.basename(exe)
     if desktop.game_pids(image):
@@ -888,18 +1596,30 @@ def main():
     before = snapshot(save_folder)
     rounds = int(math.ceil(len(cases) / float(jobs)))
     max_seconds = args.max_minutes * 60 if args.max_minutes > 0 else rounds * (args.seconds + 45) + 120
-    print("%d cases, %d at once, %d s each; output in %s" % (len(cases), jobs, args.seconds, args.out), flush=True)
+    print("%d cases, %d at once, %d s each, work area %s; output in %s"
+          % (len(cases), jobs, args.seconds, work_area, args.out), flush=True)
     started = time.time()
-    runner = Runner(desktop, args, cases, tiles, exe, install)
-    results = runner.run(started + max_seconds)
-    elapsed = time.time() - started
-    save_changes = snapshot_difference(before, snapshot(save_folder))
-    text, data, status = build_report(results, jobs, elapsed, args.seconds, args.allow_frozen,
-                                      ["%s (in %s)" % (change, save_folder) for change in save_changes], args.out)
-    with open(os.path.join(args.out, "report.txt"), "w", encoding="utf-8") as f:
-        f.write(text)
-    with open(os.path.join(args.out, "report.json"), "w", encoding="utf-8") as f:
-        json.dump(data, f, indent=1)
+    runner = Runner(desktop, args, cases, tiles, ExplorerLauncher(desktop, install, exe), monitors, frame)
+
+    def write(results, complete, save_changes=()):
+        layout_now = dict(layout, warnings=layout["warnings"] + runner.display_changes)
+        text, data, status = build_report(list(results), jobs, time.time() - started, args.seconds,
+                                          args.allow_frozen, save_changes, args.out, layout_now, runner.error,
+                                          complete, len(cases))
+        with open(os.path.join(args.out, "report.txt"), "w", encoding="utf-8") as f:
+            f.write(text)
+        with open(os.path.join(args.out, "report.json"), "w", encoding="utf-8") as f:
+            json.dump(data, f, indent=1)
+        return text, status
+
+    runner.on_result = write
+    results = []
+    try:
+        results = runner.run(started + max_seconds)
+    finally:
+        save_changes = ["%s (in %s)" % (change, save_folder)
+                        for change in snapshot_difference(before, snapshot(save_folder))]
+        text, status = write(results or runner.results, True, save_changes)
     print()
     print(text, end="")
     print("report: %s" % os.path.join(args.out, "report.txt"))
