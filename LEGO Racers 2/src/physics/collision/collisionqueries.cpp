@@ -1447,6 +1447,31 @@ void CollisionSphereRecord::TransformCollisionSphereRecord(const CollisionModelT
 	center->m_z += p_transform->m_position.m_z;
 }
 
+// The cross product used by the ray/triangle edge tests: (corner - point) x
+// (other corner - corner). With the triangles' winding it points along the
+// normal while the point is inside the edge; the reverse order rejected every
+// point inside a triangle. Retail copies both corners and turns the copies
+// into the edge and the offset in place.
+static inline void CrossRayTriangleEdge(
+	Vector3* p_cross,
+	const Vector3* p_corner,
+	const Vector3* p_next,
+	const Vector3* p_point
+)
+{
+	Vector3 edge = *p_next;
+	Vector3 offset = *p_corner;
+	edge.m_x = edge.m_x - offset.m_x;
+	edge.m_y = edge.m_y - offset.m_y;
+	edge.m_z = edge.m_z - offset.m_z;
+	offset.m_x = offset.m_x - p_point->m_x;
+	offset.m_y = offset.m_y - p_point->m_y;
+	offset.m_z = offset.m_z - p_point->m_z;
+	p_cross->m_z = edge.m_y * offset.m_x - offset.m_y * edge.m_x;
+	p_cross->m_x = edge.m_z * offset.m_y - edge.m_y * offset.m_z;
+	p_cross->m_y = offset.m_z * edge.m_x - edge.m_z * offset.m_x;
+}
+
 // STUB: LEGORACERS2 0x0050bfd0
 LegoBool32 CollisionTriangleRecord::IntersectRayWithCollisionTriangle(
 	const Vector3* p_origin,
@@ -1454,50 +1479,46 @@ LegoBool32 CollisionTriangleRecord::IntersectRayWithCollisionTriangle(
 	CollisionContact* p_contact
 ) const
 {
-	const LegoFloat originSide = m_planeDistance -
-								 (m_normal.m_x * p_origin->m_x + m_normal.m_y * p_origin->m_y +
-								  m_normal.m_z * p_origin->m_z);
-	const LegoFloat directionSide = m_normal.m_x * p_direction->m_x +
-									m_normal.m_y * p_direction->m_y +
-									m_normal.m_z * p_direction->m_z;
-	LegoFloat distance;
-	Vector3 point;
-	LegoS32 edge;
-	if (originSide > 0.0000001f || directionSide > -0.0000001f) {
+	const Vector3* normal = &m_normal;
+	LegoFloat distance = m_planeDistance - (normal->m_z * p_origin->m_z + normal->m_y * p_origin->m_y +
+											 p_origin->m_x * normal->m_x);
+	if (distance > 0.0000001f) {
 		return FALSE;
 	}
-	distance = originSide / directionSide;
+	const LegoFloat directionSide = normal->m_z * p_direction->m_z + normal->m_y * p_direction->m_y +
+									p_direction->m_x * normal->m_x;
+	if (directionSide > -0.0000001f) {
+		return FALSE;
+	}
+	distance = distance / directionSide;
 	if (distance > p_contact->m_penetration || distance < 0.0f) {
 		return FALSE;
 	}
-	point.m_x = p_origin->m_x + distance * p_direction->m_x;
-	point.m_y = p_origin->m_y + distance * p_direction->m_y;
-	point.m_z = p_origin->m_z + distance * p_direction->m_z;
-	for (edge = 0; edge < 3; ++edge) {
-		const Vector3* first = m_vertices[edge];
-		const Vector3* second = m_vertices[(edge + 1) % 3];
-		const LegoFloat edgeX = second->m_x - first->m_x;
-		const LegoFloat edgeY = second->m_y - first->m_y;
-		const LegoFloat edgeZ = second->m_z - first->m_z;
-		const LegoFloat offsetX = first->m_x - point.m_x;
-		const LegoFloat offsetY = first->m_y - point.m_y;
-		const LegoFloat offsetZ = first->m_z - point.m_z;
-		// offset x edge, as retail computes it. With the triangles' winding
-		// this is along the normal while the point is inside the edge; the
-		// reverse (edge x offset) rejected every point inside a triangle.
-		const LegoFloat crossX = edgeZ * offsetY - edgeY * offsetZ;
-		const LegoFloat crossY = edgeX * offsetZ - edgeZ * offsetX;
-		const LegoFloat crossZ = edgeY * offsetX - edgeX * offsetY;
-		const LegoFloat side =
-			crossX * m_normal.m_x + crossY * m_normal.m_y + crossZ * m_normal.m_z;
-		if (side < -0.0000001f) {
-			return FALSE;
-		}
+	Vector3 point = *p_origin;
+	point.m_x = distance * p_direction->m_x + point.m_x;
+	point.m_y = distance * p_direction->m_y + point.m_y;
+	point.m_z = distance * p_direction->m_z + point.m_z;
+
+	// The point must lie on the inner side of all three edges. Retail writes
+	// the third test's dot product as an out-of-line call.
+	Vector3 cross;
+	CrossRayTriangleEdge(&cross, m_vertices[0], m_vertices[1], &point);
+	if (cross.m_z * normal->m_z + cross.m_y * normal->m_y + cross.m_x * normal->m_x < -0.0000001f) {
+		return FALSE;
 	}
+	CrossRayTriangleEdge(&cross, m_vertices[1], m_vertices[2], &point);
+	if (cross.m_z * normal->m_z + cross.m_y * normal->m_y + cross.m_x * normal->m_x < -0.0000001f) {
+		return FALSE;
+	}
+	CrossRayTriangleEdge(&cross, m_vertices[2], m_vertices[0], &point);
+	if (normal->Dot(&cross) < -0.0000001f) {
+		return FALSE;
+	}
+
 	p_contact->m_penetration = distance;
-	p_contact->m_normal = m_normal;
-	p_contact->m_point = point;
+	p_contact->m_normal = *normal;
 	p_contact->m_unk0x4a |= 2;
+	p_contact->m_point = point;
 	{
 		const LegoS32 byteOffset =
 			(LegoS32) ((const LegoU8*) this - (const LegoU8*) g_collisionTriangleArrayBase);
@@ -1505,6 +1526,6 @@ LegoBool32 CollisionTriangleRecord::IntersectRayWithCollisionTriangle(
 		const LegoU16 flags = p_contact->m_unk0x4a & 3;
 		p_contact->m_unk0x4a = (LegoU16) (triangleIndex * 4 | flags);
 	}
-	p_contact->m_separationAxis = m_normal;
+	p_contact->m_separationAxis = *normal;
 	return TRUE;
 }
