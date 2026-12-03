@@ -1639,10 +1639,10 @@ void __fastcall SetWeaponPickupState(WeaponPickup* p_pickup, void*, LegoU32 p_st
 
 // Restarts the pickup sound; the weapons manager calls it when a racer takes
 // a weapon from the pickup.
-// STUB: LEGORACERS2 0x00489850
+// FUNCTION: LEGORACERS2 0x00489850
 void __fastcall PlayWeaponPickupSound(WeaponPickup* p_pickup, void*)
 {
-	p_pickup->m_sound->m_vtable->m_resetPlaybackState(p_pickup->m_sound, NULL);
+	DecompThiscallVoid(&p_pickup->m_sound->m_vtable->m_resetPlaybackState, p_pickup->m_sound);
 }
 
 // Retail 0x00489860 (transform slot +0x34; inside the inventory entry at
@@ -1654,7 +1654,7 @@ static LegoU32 __fastcall TouchWeaponPickup(void* p_target, void*, CollisionCont
 {
 	WeaponPickup* pickup = (WeaponPickup*) ((LegoU8*) p_target - 0x58);
 	GameObject* other = GetContactOther(pickup, p_contact);
-	other->m_vtable->m_action0x3c(other, NULL, (LegoU32) GetPickupEventName(), (LegoU32) pickup);
+	DecompThiscallVoid(&other->m_vtable->m_action0x3c, other, (LegoU32) GetPickupEventName(), (LegoU32) pickup);
 	return 1;
 }
 
