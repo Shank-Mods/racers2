@@ -549,6 +549,9 @@ def m_index_pointer(ctx, rng):
         inner = e.kids[0]
         if inner.kind == "paren" and inner.kids[0].kind == "binary" and inner.kids[0].op == "+":
             l, r = inner.kids[0].kids
+            if l.kind == "num" or (l.kind == "id" and ctx.locals.get(ctx.toks[l.a].text) and
+                                   not ctx.locals[ctx.toks[l.a].text].endswith("*")):
+                l, r = r, l  # keep the pointer outside: p[i], never i[p]
             lt = ctx.etext(l)
             if l.kind not in ("id", "member", "paren", "index", "call"):
                 lt = "(" + lt + ")"

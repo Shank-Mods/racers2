@@ -23,6 +23,9 @@ _PATTERNS = [
     (re.compile(r"\bdo\s*\{"), 1.0),
     (re.compile(r"\bgoto\b"), 2.0),
     (re.compile(r"\bresult\d*\b"), 0.5),
+    (re.compile(r"\(\("), 0.5),  # redundant parentheses
+    (re.compile(r"[(\[,=]\s*\d[\w.]*\s*[-+*]\s*[A-Za-z_]"), 1.0),  # constant first in arithmetic
+    (re.compile(r"\b[a-z]\w*\[[a-z]\w*\]\s*\)\.|\b\d+\s*\["), 2.0),  # i[p] style indexing
 ]
 _CAST = re.compile(r"\(\s*(?:const\s+)?[A-Za-z_]\w*\s*\*+\s*\)|\((?:LegoU32|LegoS32|LegoU16|LegoS16|LegoU8|LegoS8|"
                    r"LegoFloat|int|unsigned int|float|double|char|short)\)")
@@ -240,8 +243,19 @@ class FunctionSearch:
                 c += 1.0 if st == "force" else 0.5
         return c
 
-    def minimize(self, best, should_stop):
-        """Revert each changed hunk that is not needed for the score (keeps diffs small)."""
+    def diff_size(self, body):
+        sm = difflib.SequenceMatcher(None, self.fs.body.splitlines(), body.splitlines(), autojunk=False)
+        return sum(max(i2 - i1, j2 - j1) for tag, i1, i2, j1, j2 in sm.get_opcodes() if tag != "equal")
+
+    def minimize(self, best, should_stop, tries=120):
+        """Make the result smaller and more readable without losing score.
+
+        Only guarded mutations are used (each keeps behaviour), never a splice of
+        diff hunks: reverting one hunk of a moved statement would duplicate or drop
+        it. Inline toggles that are not needed are switched back first. Then single
+        mutations are kept when they keep the score and lower (readability cost,
+        changed lines), e.g. `125 > i` back to `i < 125` or a swap undone.
+        """
         for k, h in enumerate(self.helpers):
             if best["states"][k] != self.orig_states[k]:
                 states = best["states"][:k] + (self.orig_states[k],) + best["states"][k + 1:]
@@ -249,39 +263,22 @@ class FunctionSearch:
                 if score is not None and score >= best["score"] - 1e-9:
                     best = dict(best, states=states, score=score, cost=self.cost(best["body"], states),
                                 steps=best["steps"] + ["minimize"])
-        orig_lines = self.fs.body.splitlines(True)
-        changed = True
-        while changed:
-            changed = False
-            new_lines = best["body"].splitlines(True)
-            sm = difflib.SequenceMatcher(None, orig_lines, new_lines, autojunk=False)
-            ops = [op for op in sm.get_opcodes() if op[0] != "equal"]
-            if len(ops) <= 1:
+        size = self.diff_size(best["body"])
+        for _ in range(tries):
+            if should_stop() or (best["cost"] == 0 and size <= 1):
                 break
-            for tag, i1, i2, j1, j2 in ops:
-                if should_stop():
-                    return best
-                trial = "".join(new_lines[:j1] + orig_lines[i1:i2] + new_lines[j2:])
-                score = self.evaluate(trial, best["states"])
-                if score is not None and score >= best["score"] - 1e-9:
-                    best = dict(best, body=trial, score=score, cost=self.cost(trial, best["states"]),
-                                steps=best["steps"] + ["minimize"])
-                    changed = True
-                    break
-        # polish: single mutations that read better and score the same (e.g. `125 > i` back to `i < 125`)
-        tries = 0
-        while best["cost"] > 0 and tries < 40 and not should_stop():
-            tries += 1
             r = mutate.random_mutation(best["body"], self.types, self.params, self.ret_type, self.rng)
             if not r:
                 continue
             body = r[0]
             cost = self.cost(body, best["states"])
-            if cost >= best["cost"]:
+            new_size = self.diff_size(body)
+            if (cost, new_size) >= (best["cost"], size):
                 continue
             score = self.evaluate(body, best["states"])
             if score is not None and score >= best["score"] - 1e-9:
                 best = dict(best, body=body, score=score, cost=cost, steps=best["steps"] + ["polish"])
+                size = new_size
         return best
 
     # --- results
