@@ -32,17 +32,17 @@ void CaptureScreenshot()
 	LegoS32 lastY;
 	if (g_displayConfiguration->m_fullscreen == 0) {
 		RECT client;
-		GetClientRect(g_mainWindow, &client);
-		LegoS32 outerWidth = GetWindowWidth(g_mainWindow) & 0xffff;
-		LegoS32 outerHeight = GetWindowHeight(g_mainWindow) & 0xffff;
+		GetClientRect(g_viewWindow, &client);
+		LegoS32 outerWidth = GetWindowWidth(g_viewWindow) & 0xffff;
+		LegoS32 outerHeight = GetWindowHeight(g_viewWindow) & 0xffff;
 		firstX = (outerWidth - client.right) / 2;
 		firstY = outerHeight - client.bottom - firstX;
 		lastX = client.right - firstX;
 		lastY = firstY + client.bottom;
-		lockBounds.left = (GetWindowLeft(g_mainWindow) & 0xffff) + client.left;
-		lockBounds.right = (GetWindowLeft(g_mainWindow) & 0xffff) + client.right;
-		lockBounds.bottom = (GetWindowTop(g_mainWindow) & 0xffff) + client.bottom;
-		lockBounds.top = (GetWindowTop(g_mainWindow) & 0xffff) + client.top;
+		lockBounds.left = (GetWindowLeft(g_viewWindow) & 0xffff) + client.left;
+		lockBounds.right = (GetWindowLeft(g_viewWindow) & 0xffff) + client.right;
+		lockBounds.bottom = (GetWindowTop(g_viewWindow) & 0xffff) + client.bottom;
+		lockBounds.top = (GetWindowTop(g_viewWindow) & 0xffff) + client.top;
 	}
 	else {
 		firstX = firstY = 0;
