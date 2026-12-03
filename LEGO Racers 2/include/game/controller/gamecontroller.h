@@ -79,6 +79,7 @@ class BitmapFontSet;
 class InputController;
 struct ControllerViewport;
 struct GameObjectModelBinding;
+struct StoryManager;
 
 struct GameObject;
 struct GameController : GameObject {
@@ -143,7 +144,7 @@ struct GameController : GameObject {
 	GameObject* m_battleManager;              // 0x80
 	GameObject* m_foyerManager;               // 0x84
 	void* m_unk0x88;
-	void* m_unk0x8c;
+	StoryManager* m_unk0x8c; // the Adventure manager (game/session/storymanager.h)
 	void* m_unk0x90;
 	GameObject* m_textBoxManager;  // 0x94
 	GameObject* m_npcTextManager;  // 0x98

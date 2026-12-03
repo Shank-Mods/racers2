@@ -3,24 +3,24 @@
 #include "game/controller/gamecontroller.h"
 #include "game/session/gamecontrollersession.h"
 #include "game/session/gamecontrollersessionqueries.h"
+#include "game/session/storymanager.h"
 
 #include <string.h>
 
 LegoU32 __fastcall GetFoyerModeProgressValue(const LegoU32*, void*, LegoU32);
-void __fastcall CaptureSecondarySessionData(void*, void*);
 
 // A won bonus game in Adventure: records it in the story's unlock data the
 // first time and returns 1 then (the award menu follows), else 0. PS2
 // StoryManager::NotifyBonusGameWon.
-// STUB: LEGORACERS2 0x004114a0
-LegoU32 __fastcall NotifyBonusGameWon(void* p_state, void*)
+// FUNCTION: LEGORACERS2 0x004114a0
+LegoU32 StoryManager::NotifyBonusGameWon()
 {
 	GameControllerSession* session = g_gameControllerSession;
 	if (session->m_unk0x04 == 0) {
 		return 0;
 	}
 	LegoS32 variant = session->m_track - 1;
-	GameControllerSelection* unlocks = (GameControllerSelection*) ((LegoU8*) p_state + 0x1e04);
+	GameControllerSelection* unlocks = &m_current.m_trackLocks;
 	if (unlocks->IsBonusCompleted(session->m_selectedMode, variant)) {
 		return 0;
 	}
@@ -29,25 +29,25 @@ LegoU32 __fastcall NotifyBonusGameWon(void* p_state, void*)
 }
 
 // FUNCTION: LEGORACERS2 0x004114f0
-void __fastcall IncrementMenuModeProgress(void* p_state, void*, LegoU32 p_mode)
+void StoryManager::IncrementModeProgress(LegoU32 p_mode)
 {
-	LegoU32* progress = (LegoU32*) ((LegoU8*) p_state + 0x1dfc);
+	LegoU32* progress = &m_current.m_unk0x1dfc;
 	if ((LegoS32) DecompThiscallFunction(&GetFoyerModeProgressValue, progress, p_mode) < 10) {
 		DecompThiscallFunctionVoid(&IncrementSecondaryModeProgress, progress, p_mode);
 	}
 }
 
 // FUNCTION: LEGORACERS2 0x00411740
-void __fastcall CaptureSecondarySessionData(void* p_state, void*)
+void StoryManager::CaptureAdventureForSave()
 {
-	memcpy((LegoU8*) p_state + 0x1e34, p_state, 0x1e34);
+	memcpy(&m_saved, &m_current, sizeof(StorySession));
 }
 
 // FUNCTION: LEGORACERS2 0x00411e90
-void __fastcall SetMenuExitAction(void* p_state, void*, LegoU32 p_action)
+void StoryManager::SetExitAction(LegoU32 p_action)
 {
 	if ((LegoS32) p_action >= 9 && (LegoS32) p_action <= 12) {
-		*(LegoU32*) ((LegoU8*) p_state + 0x1dec) = p_action;
+		m_current.m_unk0x1dec = p_action;
 	}
 }
 
@@ -57,7 +57,7 @@ void SecondaryManager::BeginSecondarySave()
 	m_state = 4;
 	m_unk0x5c = 1;
 	if (GetGameControllerSession()->m_unk0x04 != 0) {
-		DecompThiscallFunctionVoid(&CaptureSecondarySessionData, g_gameController.m_unk0x8c);
+		g_gameController.m_unk0x8c->CaptureAdventureForSave();
 	}
 	ResetSecondarySavedGameBuffer();
 }

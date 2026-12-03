@@ -8,6 +8,7 @@
 #include "game/session/gamecontrollerplayers.h"
 #include "game/session/gamecontrollersession.h"
 #include "game/session/gamecontrollersessionqueries.h"
+#include "game/session/storymanager.h"
 #include "game/state/gamerandom.h"
 #include "game/race/racemanager.h"
 #include "game/world/legoworld.h"
@@ -265,7 +266,7 @@ void GameController::PrepareFoyerControllerScene()
 	selectionProgress->SetControllerSelectionProgressValue(0.99f);
 	selectionProgress->UpdateControllerSelectionProgress(0);
 
-	LegoU32 sceneInput = DecompThiscallFunction(&IsControllerBodyInputEnabled, m_unk0x8c);
+	LegoU32 sceneInput = m_unk0x8c->IsControllerBodyInputEnabled();
 	void* inputOwner = ((EffectsManager*) m_effectsManager)->m_fireworks;
 	DecompThiscallFunctionVoid(&SetControllerBodyInputEnabled, inputOwner, sceneInput);
 	selectionProgress->SetControllerSelectionProgressValue(1.0f);
@@ -367,7 +368,7 @@ void GameController::PrepareSelectedGameModeScene()
 		*(LegoU32*) ((LegoU8*) checkpointSupervisor + 0x60) = session->m_unk0x14;
 		*(LegoU32*) ((LegoU8*) checkpointSupervisor + 0x64) = (session->m_mode == 5);
 		if (session->m_mode == 6) {
-			((StorySession*) m_unk0x8c)->UpdateSessionScale();
+			m_unk0x8c->m_current.UpdateSessionScale();
 		}
 		else if (session->m_selectedMode == 0) {
 			session->m_unk0x20 = 0.35f;
@@ -408,7 +409,7 @@ void GameController::PrepareSelectedGameModeScene()
 	else {
 		sceneObject->m_active = 0;
 	}
-	LegoU32 sceneInput = DecompThiscallFunction(&IsControllerBodyInputEnabled, m_unk0x8c);
+	LegoU32 sceneInput = m_unk0x8c->IsControllerBodyInputEnabled();
 	void* inputOwner = ((EffectsManager*) m_effectsManager)->m_fireworks;
 	DecompThiscallFunctionVoid(&SetControllerBodyInputEnabled, inputOwner, sceneInput);
 	if (((ControllerNetworkStateView*) m_networkApp)->m_state != 3) {

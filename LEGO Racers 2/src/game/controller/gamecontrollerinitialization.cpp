@@ -134,7 +134,7 @@ void GameController::Initialize()
 		storage = AllocateHeapMemory(0x15ec);
 		m_unk0x90 = storage == NULL ? NULL : ((ControllerEventRecordTable*) storage)->ConstructControllerEventRecords();
 		storage = AllocateHeapMemory(0x3c74);
-		m_unk0x8c = storage == NULL ? NULL : DecompThiscallFunction(&ConstructControllerSaveRecords, storage);
+		m_unk0x8c = storage == NULL ? NULL : (StoryManager*) DecompThiscallFunction(&ConstructControllerSaveRecords, storage);
 
 		SetTemplate(&templates[2], "Secondary Manager", 2);
 		storage = AllocateHeapMemory(0x4f8);

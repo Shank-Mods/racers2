@@ -8,6 +8,7 @@
 #include "game/controller/gamecontroller.h"
 #include "game/session/gamecontrollersession.h"
 #include "game/session/gamecontrollersessionqueries.h"
+#include "game/session/storymanager.h"
 #include "math/floatabs.h"
 
 #include <math.h>
@@ -115,7 +116,7 @@ LegoU32 MenuManager::UpdateSecondaryMenuManager(
 		}
 		else if (action == 1) {
 			if (m_unk0x210 != 0) {
-				DecompThiscallFunctionVoid(&ApplySecondarySessionData, g_gameController.m_unk0x8c);
+				g_gameController.m_unk0x8c->StartLoadedAdventure();
 				DecompThiscallFunctionVoid(&BeginMenuTransition, this, 1);
 				m_unk0x1d8 = 4;
 			}

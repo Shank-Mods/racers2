@@ -12,6 +12,7 @@
 #include "game/objects/gameobjectmodelbinding.h"
 #include "game/race/racemanager.h"
 #include "game/session/gamecontrollersession.h"
+#include "game/session/storymanager.h"
 #include "game/state/gamerandom.h"
 #include "game/weapons/weaponsmanager.h"
 #include "math/clipplanes.h"
@@ -182,9 +183,9 @@ static GameObject* __fastcall DestroyPickupFromTransform(void* p_target, void*, 
 // ---------------------------------------------------------------------------
 // Story manager (GameController +0x8c) helpers used by the bonus objects.
 
-static inline LegoU8* GetStoryManager()
+static inline StoryManager* GetStoryManager()
 {
-	return (LegoU8*) g_gameController.m_unk0x8c;
+	return g_gameController.m_unk0x8c;
 }
 
 // Remembers a golden brick that is still to be collected. The brick's name
@@ -192,7 +193,7 @@ static inline LegoU8* GetStoryManager()
 // already taken. Returns whether the brick should show.
 // PS2 StoryManager::RegisterGoldenBrick (inferred).
 // STUB: LEGORACERS2 0x004111b0
-LegoBool32 __fastcall RegisterStoryGoldenBrick(LegoU8* p_story, void*, GameObject* p_brick)
+LegoBool32 StoryManager::RegisterGoldenBrick(GameObject* p_brick)
 {
 	GameControllerSession* session = g_gameControllerSession;
 	if (session->m_unk0x04 == 0) {
@@ -208,20 +209,19 @@ LegoBool32 __fastcall RegisterStoryGoldenBrick(LegoU8* p_story, void*, GameObjec
 	}
 	LegoS32 index = last - '1';
 	LegoU32 collected =
-		IsFoyerBonusProgressSet((const LegoU32*) (p_story + 0x1df4), NULL, session->m_selectedMode, index);
+		IsFoyerBonusProgressSet((const LegoU32*) &m_current.m_unk0x1df4, NULL, session->m_selectedMode, index);
 	if (collected == 0) {
-		((GameObject**) (p_story + 0x3c68))[index] = p_brick;
+		m_goldenBricks[index] = p_brick;
 	}
 	return collected == 0;
 }
 
-// STUB: LEGORACERS2 0x00411230
-void __fastcall UnregisterStoryGoldenBrick(LegoU8* p_story, void*, GameObject* p_brick)
+// FUNCTION: LEGORACERS2 0x00411230
+void StoryManager::UnregisterGoldenBrick(GameObject* p_brick)
 {
-	GameObject** bricks = (GameObject**) (p_story + 0x3c68);
 	for (LegoS32 index = 0; index < 3; index++) {
-		if (bricks[index] == p_brick) {
-			bricks[index] = NULL;
+		if (m_goldenBricks[index] == p_brick) {
+			m_goldenBricks[index] = NULL;
 			return;
 		}
 	}
@@ -231,20 +231,19 @@ void __fastcall UnregisterStoryGoldenBrick(LegoU8* p_story, void*, GameObject* p
 // registered bricks, its bit in the story's bonus progress (+0x1df4) is set
 // for the selected world and the brick goes (0x0043c190).
 // PS2 StoryManager::GoldenBrickCollected.
-// STUB: LEGORACERS2 0x00411260
-void __fastcall CollectStoryGoldenBrick(LegoU8* p_story, void*, GameObject* p_brick)
+// FUNCTION: LEGORACERS2 0x00411260
+void StoryManager::CollectGoldenBrick(GameObject* p_brick)
 {
-	GameObject** bricks = (GameObject**) (p_story + 0x3c68);
 	LegoS32 index;
 	for (index = 0; index < 3; index++) {
-		if (bricks[index] == p_brick) {
+		if (m_goldenBricks[index] == p_brick) {
 			break;
 		}
 	}
 	if (index >= 3) {
 		return;
 	}
-	DecompThiscallFunctionVoid(&SetSecondaryBonusProgress, (LegoU32*) (p_story + 0x1df4), g_gameControllerSession->m_selectedMode, index);
+	DecompThiscallFunctionVoid(&SetSecondaryBonusProgress, (LegoU32*) &m_current.m_unk0x1df4, g_gameControllerSession->m_selectedMode, index);
 	DecompThiscallFunctionVoid(&RestoreSecondaryBonusObject, p_brick);
 }
 
@@ -253,13 +252,13 @@ void __fastcall CollectStoryGoldenBrick(LegoU8* p_story, void*, GameObject* p_br
 // can also return the vortex's own index. The body continues at 0x004112ca
 // (a separate inventory entry). PS2 StoryManager::IsBonusVortexActive.
 // STUB: LEGORACERS2 0x004112b0
-LegoS32 __fastcall GetStoryBonusVortexState(LegoU8* p_story, void*, GameObject* p_vortex)
+LegoS32 StoryManager::GetBonusVortexState(GameObject* p_vortex)
 {
 	GameControllerSession* session = g_gameControllerSession;
 	if (session->m_unk0x04 == 0) {
 		return -2;
 	}
-	GameControllerSelection* storySelection = (GameControllerSelection*) (p_story + 0x1e04);
+	GameControllerSelection* storySelection = &m_current.m_trackLocks;
 	GameControllerSelection selection = *storySelection;
 	LegoU32 index = *(LegoU32*) ((LegoU8*) p_vortex + 0xb4);
 	LegoS32 unlockOrder = -1;
@@ -307,10 +306,10 @@ LegoS32 __fastcall GetStoryBonusVortexState(LegoU8* p_story, void*, GameObject* 
 // through the race manager (0x0040e970).
 // PS2 StoryManager::BonusVortexActivated.
 // FUNCTION: LEGORACERS2 0x004113e0
-void __fastcall ActivateStoryBonusVortex(LegoU8* p_story, void*, GameObject* p_vortex)
+void StoryManager::ActivateBonusVortex(GameObject* p_vortex)
 {
 	LegoU32 bonus = *(LegoU32*) ((LegoU8*) p_vortex + 0xb8) == 1;
-	GameControllerSelection* storySelection = (GameControllerSelection*) (p_story + 0x1e04);
+	GameControllerSelection* storySelection = &m_current.m_trackLocks;
 	if (!storySelection->HasReward(g_gameControllerSession->m_selectedMode, bonus)) {
 		storySelection->UnlockReward(
 			g_gameControllerSession->m_selectedMode,
@@ -525,7 +524,7 @@ void __fastcall InitializeBonusVortex(GameObject* p_object, void*)
 	}
 	CarDisplayModelInitialize(vortex, NULL);
 
-	LegoS32 state = GetStoryBonusVortexState(GetStoryManager(), NULL, vortex);
+	LegoS32 state = GetStoryManager()->GetBonusVortexState(vortex);
 	vortex->m_storyState = state;
 	LegoU32 enabled = state != -2;
 	LegoU32 funnelColor;
@@ -956,7 +955,7 @@ static void __fastcall InitializeGoldenBrick(GameObject* p_object, void*)
 {
 	GoldenBrick* brick = (GoldenBrick*) p_object;
 	if ((brick->m_flags & 0x800000) == 0) {
-		if (RegisterStoryGoldenBrick(GetStoryManager(), NULL, brick)) {
+		if (GetStoryManager()->RegisterGoldenBrick(brick)) {
 			SetSecondaryBonusObjectState(brick, NULL, 1);
 			brick->m_shardBinding = CreateGoldenBrickShardBinding(brick);
 			LegoChar shardPath[] = "game data\\common\\models\\Pickups\\gbshard_01.MD2";
@@ -1044,7 +1043,7 @@ void __fastcall RemoveGoldenBrick(GameObject* p_object, void*)
 		brick->m_shardBinding = NULL;
 	}
 	if (GetStoryManager() != NULL) {
-		DecompThiscallFunctionVoid(&UnregisterStoryGoldenBrick, GetStoryManager(), brick);
+		GetStoryManager()->UnregisterGoldenBrick(brick);
 	}
 }
 

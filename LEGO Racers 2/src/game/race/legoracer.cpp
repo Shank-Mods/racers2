@@ -17,6 +17,7 @@
 #include "game/recording/controllerrecordingservice.h"
 #include "game/session/gamecontrollerplayers.h"
 #include "game/session/gamecontrollersession.h"
+#include "game/session/storymanager.h"
 #include "game/weapons/weaponsmanager.h"
 #include "game/world/checkpoints.h"
 #include "input/controller/inputcontrollermanager.h"
@@ -43,8 +44,6 @@ GameObject* __cdecl FindGameObjectByName(const LegoChar* p_name, LegoU32 p_unuse
 void __fastcall ApplyFoyerSceneStateMode(GameObject* p_state, void*, LegoU32 p_mode); // 4496a0, LegoRacer::FreezePlayer
 void __fastcall IgnoreAIObjectSleeping(void*, void*, LegoU32, LegoU32);               // 489970
 LegoU32 __fastcall IsFoyerModeProgressSet(const LegoU32* p_flags, void*, LegoU32 p_mode); // 410e70
-void __fastcall CollectStoryGoldenBrick(LegoU8* p_story, void*, GameObject* p_brick);    // 411260
-void __fastcall ActivateStoryBonusVortex(LegoU8* p_story, void*, GameObject* p_vortex);  // 4113e0
 
 
 // The step the rage runs down by (0x005790d4, game/runtime/gamemovement.cpp).
@@ -905,10 +904,10 @@ void LegoRacer::ProcessMessage(const CharBuffer24* p_name, void* p_value)
 	}
 	if (IsRacerMessage(p_name, &g_hitGoldenBrickEventName) && m_control == 1) {
 		PlaySoundEffect(e_soundGoldenBrick);
-		CollectStoryGoldenBrick((LegoU8*) g_gameController.m_unk0x8c, NULL, (GameObject*) p_value);
+		g_gameController.m_unk0x8c->CollectGoldenBrick((GameObject*) p_value);
 	}
 	if (IsRacerMessage(p_name, &g_hitBonusVortexEventName) && m_control == 1) {
-		ActivateStoryBonusVortex((LegoU8*) g_gameController.m_unk0x8c, NULL, (GameObject*) p_value);
+		g_gameController.m_unk0x8c->ActivateBonusVortex((GameObject*) p_value);
 	}
 	if (IsRacerMessage(p_name, &g_hitByCorkScrewEventName)) {
 		DecompThiscallVoid(&GetRacerDispatch(this)->m_hit, this, (LegoS32) 4, 255.0f, (const void*) NULL);
@@ -1254,7 +1253,7 @@ void LegoRacer::ActivateShield(LegoFloat)
 		return;
 	}
 	if (m_type != 2 &&
-		!DecompThiscallFunction(&IsFoyerModeProgressSet, (const LegoU32*) ((LegoU8*) g_gameController.m_unk0x8c + 0x1dfc), 1)) {
+		!DecompThiscallFunction(&IsFoyerModeProgressSet, &g_gameController.m_unk0x8c->m_current.m_unk0x1dfc, 1)) {
 		return;
 	}
 	if (m_shieldTime > 0.0f) {

@@ -9,6 +9,7 @@
 #include "game/modes/bonusgamemanager.h"
 #include "game/modes/controllerdeferred.h"
 #include "game/objects/gameobjectdispatch.h"
+#include "game/session/storymanager.h"
 #include "math/floatabs.h"
 #include "math/floatround.h"
 #include "memory/memoryheap.h"
@@ -126,7 +127,6 @@ void __fastcall ResetSecondaryManagerModeStateAtEntry(void*, void*);
 void __fastcall UpdateSecondaryPointer(void*, void*, const LegoU8*);
 void __fastcall ResetSecondaryInactivityTimer(void*, void*);
 void __fastcall EnterSecondaryManagerMode(GameObject*, void*, LegoU32);
-void __fastcall FinishSecondarySessionSelection(void*, void*);
 
 void __fastcall ClearSecondaryManagerAuxiliaryResources(void*, void*, LegoU32, LegoU32, LegoU32);
 void __fastcall ReleaseSecondaryAuxiliaryModel(void*, void*);
@@ -186,7 +186,6 @@ static const LegoChar* g_secondarySaveDirectory = "Saved Games";
 static const LegoChar* g_secondarySaveFilename = "GameSave";
 
 static LegoU32 __fastcall ComputeSecondarySaveChecksum(void*, void*, const LegoU8*, LegoS32);
-LegoBool32 __fastcall LoadSecondarySessionData(void*, void*, const void*);
 
 // GLOBAL: LEGORACERS2 0x00561b30
 static LegoFloat g_secondarySaveMessagePosition[2];
@@ -403,7 +402,6 @@ struct SecondaryInputSequenceState {
 };
 DECOMP_SIZE_ASSERT(SecondaryInputSequenceState, 0x17c);
 static void __fastcall UnlockAllSecondaryBonusFlags(LegoU32*, void*);
-LegoBool32 __fastcall ApplySecondarySessionCheat(void*, void*, LegoU32);
 
 static LegoU32 __stdcall GetSecondaryPortraitAtlasMask(LegoS32);
 static const LegoS32* __stdcall GetSecondaryWorldSpeakers(LegoS32, LegoS32*);
@@ -422,7 +420,6 @@ LegoS32 __fastcall GetFoyerProgressModeIndex(void*, void*, LegoU32 p_mode);
 void __fastcall SetSecondaryBonusProgress(LegoU32*, void*, LegoU32, LegoU32);
 static void __fastcall UnlockSecondaryModeProgress(LegoU32*, void*);
 static void __fastcall SetSecondaryModeProgress(LegoU32*, void*, LegoU32);
-static void __fastcall RefreshSecondaryProgressUnlocks(void*, void*);
 void __fastcall RestoreSecondaryBonusObject(GameObject*, void*);
 void __fastcall RefreshSecondaryModeWidgets(void*, void*);
 LegoU32 __fastcall CountFoyerTrackAndBonusProgress(const LegoU32*, void*);
@@ -1642,14 +1639,14 @@ static void __fastcall UnlockSecondaryBonusProgress(LegoU32* p_progress, void*)
 void __fastcall SetSecondaryTrackProgress(LegoU32* p_progress, void*, LegoU32 p_world, LegoU32 p_track)
 {
 	p_progress[0] |= 1 << ((p_track + p_world * 4 - 1) & 31);
-	DecompThiscallFunctionVoid(&RefreshSecondaryProgressUnlocks, g_gameController.m_unk0x8c);
+	g_gameController.m_unk0x8c->RefreshProgressUnlocks();
 }
 
 // STUB: LEGORACERS2 0x00410d90
 void __fastcall SetSecondaryBonusProgress(LegoU32* p_progress, void*, LegoU32 p_world, LegoU32 p_bonus)
 {
 	p_progress[1] |= 1 << ((p_bonus + p_world * 3) & 31);
-	DecompThiscallFunctionVoid(&RefreshSecondaryProgressUnlocks, g_gameController.m_unk0x8c);
+	g_gameController.m_unk0x8c->RefreshProgressUnlocks();
 }
 
 // FUNCTION: LEGORACERS2 0x00410e10
@@ -1667,7 +1664,7 @@ static void __fastcall UnlockSecondaryModeProgress(LegoU32* p_progress, void*)
 static void __fastcall SetSecondaryModeProgress(LegoU32* p_progress, void*, LegoU32 p_mode)
 {
 	p_progress[0] |= 1 << ((p_mode * 5 + 4) & 31);
-	DecompThiscallFunctionVoid(&RefreshSecondaryProgressUnlocks, g_gameController.m_unk0x8c);
+	g_gameController.m_unk0x8c->RefreshProgressUnlocks();
 }
 
 // Marks a mode's progress bit through the 1/2/3 -> 0/2/1 index map; story
@@ -1679,17 +1676,16 @@ void __fastcall SetFoyerModeProgressMapped(LegoU32* p_progress, void*, LegoU32 p
 }
 
 // STUB: LEGORACERS2 0x00411520
-static void __fastcall RefreshSecondaryProgressUnlocks(void* p_object, void*)
+void StoryManager::RefreshProgressUnlocks()
 {
 	if (g_gameControllerSession->m_unk0x04 == 0) {
 		return;
 	}
-	LegoU8* state = (LegoU8*) p_object;
-	LegoU32* progress = (LegoU32*) (state + 0x1df4);
+	LegoU32* progress = (LegoU32*) &m_current.m_unk0x1df4;
 	LegoU32 trackCount = DecompThiscallFunction(&CountFoyerTrackProgress, progress);
 	LegoU32 totalCount = DecompThiscallFunction(&CountFoyerTrackAndBonusProgress, progress);
-	LegoU32 modeCount = DecompThiscallFunction(&CountFoyerModeProgress, (LegoU32*) (state + 0x1dfc));
-	GameControllerSelection* selection = (GameControllerSelection*) (state + 0x1e04);
+	LegoU32 modeCount = DecompThiscallFunction(&CountFoyerModeProgress, &m_current.m_unk0x1dfc);
+	GameControllerSelection* selection = &m_current.m_trackLocks;
 	for (LegoS32 world = 0; world < 5; ++world) {
 		const FoyerProgressThreshold& threshold = g_foyerProgressThresholds[world];
 		if (!((SecondaryManagerMediaState*) selection)->IsSlotEnabled(world) &&
@@ -1724,24 +1720,23 @@ static void __fastcall RefreshSecondaryProgressUnlocks(void* p_object, void*)
 }
 
 // FUNCTION: LEGORACERS2 0x00411700
-LegoBool32 __fastcall LoadSecondarySessionData(void* p_object, void*, const void* p_data)
+LegoBool32 StoryManager::LoadSavedAdventure(const void* p_data)
 {
-	const LegoU32* words = (const LegoU32*) p_data;
-	if (words[0] == 0) {
+	const StorySession* story = (const StorySession*) p_data;
+	if (story->m_active == 0) {
 		return TRUE;
 	}
-	if (words[0x78b] != 0xb00bface) {
+	if (story->m_magic != 0xb00bface) {
 		return FALSE;
 	}
-	memcpy((LegoU8*) p_object + 0x1e34, p_data, 0x1e34);
+	memcpy(&m_saved, p_data, sizeof(StorySession));
 	return TRUE;
 }
 
 // STUB: LEGORACERS2 0x004117f0
-void __fastcall FinishSecondarySessionSelection(void* p_object, void*)
+void StoryManager::FinishSecondarySelection()
 {
-	LegoU8* state = (LegoU8*) p_object;
-	LegoS32& mode = *(LegoS32*) (state + 0x1de8);
+	LegoS32& mode = m_current.m_mode;
 	switch (mode) {
 	case 0:
 	case 2:
@@ -1751,13 +1746,13 @@ void __fastcall FinishSecondarySessionSelection(void* p_object, void*)
 		g_gameController.m_stateStarted = 0;
 		return;
 	case 1: {
-		for (LegoS32 player = 0; player < *(LegoS32*) (state + 4); ++player) {
+		for (LegoS32 player = 0; player < m_current.m_playerCount; ++player) {
 			LegoU8* sessionPlayer = (LegoU8*) g_gameControllerSession + player * 0x344;
 			if (g_gameControllerSession->m_selectedMode == 0) {
-				DecompThiscallFunctionVoid(&SetSecondarySessionName, p_object, (const GameControllerName*) ((LegoU8*) g_gameControllerSettings + 4 + player * 20), player);
-				DecompThiscallFunctionVoid(&SetSecondarySessionCharacter, p_object, (const LegoU32*) (sessionPlayer + 0x370), *(LegoU32*) (sessionPlayer + 0x380), player);
+				DecompThiscallFunctionVoid(&SetSecondarySessionName, this, (const GameControllerName*) ((LegoU8*) g_gameControllerSettings + 4 + player * 20), player);
+				DecompThiscallFunctionVoid(&SetSecondarySessionCharacter, this, (const LegoU32*) (sessionPlayer + 0x370), *(LegoU32*) (sessionPlayer + 0x380), player);
 			}
-			DecompThiscallFunctionVoid(&SetSecondarySessionCar, p_object, (const GameControllerItemBlock*) (sessionPlayer + 0x6c), player, g_gameControllerSession->m_selectedMode);
+			DecompThiscallFunctionVoid(&SetSecondarySessionCar, this, (const GameControllerItemBlock*) (sessionPlayer + 0x6c), player, g_gameControllerSession->m_selectedMode);
 		}
 		mode = -1;
 		g_gameControllerSession->m_mode = 7;
@@ -1766,7 +1761,7 @@ void __fastcall FinishSecondarySessionSelection(void* p_object, void*)
 		return;
 	}
 	case 3:
-		if (*(LegoS32*) (state + 0x1de4) > 6 && g_gameControllerSession->m_selectedMode == 0) {
+		if (m_current.m_unk0x1de4 > 6 && g_gameControllerSession->m_selectedMode == 0) {
 			mode = 4;
 			DecompThiscallFunctionVoid(&EnterSecondaryManagerMode, g_gameController.m_secondaryManager, 0x2f);
 			DecompThiscallFunctionVoid(&SetNpcTextManagerText, g_gameController.m_npcTextManager, 0, 0x14f, -1.0f, 0);
@@ -1785,7 +1780,7 @@ void __fastcall FinishSecondarySessionSelection(void* p_object, void*)
 }
 
 // STUB: LEGORACERS2 0x00411eb0
-LegoBool32 __fastcall ApplySecondarySessionCheat(void* p_object, void*, LegoU32 p_cheat)
+LegoBool32 StoryManager::ActivateCheat(LegoU32 p_cheat)
 {
 	bool worlds = false, rewards = false, bonusFlags = false, tracks = false, bonuses = false, modes = false,
 		 finalMode = false, starter = false;
@@ -1817,9 +1812,8 @@ LegoBool32 __fastcall ApplySecondarySessionCheat(void* p_object, void*, LegoU32 
 	default:
 		return FALSE;
 	}
-	LegoU8* state = (LegoU8*) p_object;
-	GameControllerSelection* selection = (GameControllerSelection*) (state + 0x1e04);
-	LegoU32* progress = (LegoU32*) (state + 0x1df4);
+	GameControllerSelection* selection = &m_current.m_trackLocks;
+	LegoU32* progress = (LegoU32*) &m_current.m_unk0x1df4;
 	if (worlds) {
 		for (LegoS32 world = 0; world < 5; ++world) {
 			if (!((SecondaryManagerMediaState*) selection)->IsSlotEnabled(world)) {
@@ -1832,7 +1826,7 @@ LegoBool32 __fastcall ApplySecondarySessionCheat(void* p_object, void*, LegoU32 
 		g_gameController.m_selection.MergeSecondarySelection(selection);
 	}
 	if (bonusFlags) {
-		DecompThiscallFunctionVoid(&UnlockAllSecondaryBonusFlags, (LegoU32*) (state + 0x1e24));
+		DecompThiscallFunctionVoid(&UnlockAllSecondaryBonusFlags, &m_current.m_unk0x1e24);
 	}
 	if (tracks) {
 		DecompThiscallFunctionVoid(&UnlockSecondaryTrackProgress, progress);
@@ -1840,26 +1834,26 @@ LegoBool32 __fastcall ApplySecondarySessionCheat(void* p_object, void*, LegoU32 
 	if (bonuses) {
 		DecompThiscallFunctionVoid(&UnlockSecondaryBonusProgress, progress);
 		for (LegoS32 index = 0; index < 3; ++index) {
-			GameObject* object = *(GameObject**) (state + 0x3c68 + index * 4);
+			GameObject* object = m_goldenBricks[index];
 			if (object != NULL && *(LegoU32*) ((LegoU8*) object + 0xb4) != 0) {
 				DecompThiscallFunctionVoid(&RestoreSecondaryBonusObject, object);
 			}
 		}
 	}
 	if (modes) {
-		DecompThiscallFunctionVoid(&UnlockSecondaryModeProgress, (LegoU32*) (state + 0x1dfc));
+		DecompThiscallFunctionVoid(&UnlockSecondaryModeProgress, &m_current.m_unk0x1dfc);
 		if (g_gameController.m_unk0x88 != NULL) {
 			DecompThiscallFunctionVoid(&RefreshSecondaryModeWidgets, g_gameController.m_unk0x88);
 		}
 	}
 	if (finalMode) {
-		*(LegoU32*) (state + 0x1e00) = 1;
+		m_current.m_unk0x1e00 = 1;
 	}
 	if (starter) {
 		for (LegoS32 track = 1; track < 5; ++track) {
 			DecompThiscallFunctionVoid(&SetSecondaryTrackProgress, progress, 0, track);
 		}
-		*(LegoU32*) (state + 0x1de4) = 7;
+		m_current.m_unk0x1de4 = 7;
 	}
 	if (targetWorld != -1) {
 		for (LegoS32 world = 1; world < 4; ++world) {
@@ -2463,7 +2457,7 @@ void SecondaryInputSequenceState::CheckSecondaryInputSequences()
 void SecondaryInputSequenceState::ApplySecondaryInputSequence(LegoU32 p_sequence)
 {
 	if (g_gameControllerSession->m_unk0x04 == 0 ||
-		!DecompThiscallFunction(&ApplySecondarySessionCheat, g_gameController.m_unk0x8c, p_sequence)) {
+		!g_gameController.m_unk0x8c->ActivateCheat(p_sequence)) {
 		GameControllerSelection* selection = (GameControllerSelection*) ((LegoU8*) g_gameControllerSettings + 0x220);
 		switch (p_sequence) {
 		case 0:
@@ -3090,7 +3084,7 @@ LegoU32 SecondaryManager::Update(LegoFloat p_elapsed)
 					}
 				}
 				else {
-					DecompThiscallFunctionVoid(&FinishSecondarySessionSelection, g_gameController.m_unk0x8c);
+					g_gameController.m_unk0x8c->FinishSecondarySelection();
 					menu->PopMenuManagerAction();
 					ReleaseMenuResources(1);
 					m_state = 9;
@@ -3123,13 +3117,13 @@ LegoU32 SecondaryManager::Update(LegoFloat p_elapsed)
 		if (g_gameControllerSession->m_unk0x04 != 0) {
 			m_startupPath.m_data[0] = '\0';
 			GameControllerItemBlock* car =
-				DecompThiscallFunction(&GetSecondarySessionCar, g_gameController.m_unk0x8c, 0, g_gameControllerSession->m_selectedMode);
+				g_gameController.m_unk0x8c->GetPlayerCar(0, g_gameControllerSession->m_selectedMode);
 			if (*(LegoU32*) car == 0) {
 				LoadMenuResources(g_gameControllerSession->m_selectedMode);
 				BeginCarSelection(0, g_gameControllerSession->m_selectedMode);
 			}
 			else {
-				DecompThiscallFunctionVoid(&FinishSecondarySessionSelection, g_gameController.m_unk0x8c);
+				g_gameController.m_unk0x8c->FinishSecondarySelection();
 				m_state = 9;
 			}
 		}
@@ -3192,7 +3186,7 @@ void SecondaryManager::UpdateMenuMode(LegoU32 p_mode, LegoFloat p_elapsed)
 			ReleaseMenuResources(1);
 		}
 		m_state = 9;
-		DecompThiscallFunctionVoid(&FinishSecondarySessionSelection, g_gameController.m_unk0x8c);
+		g_gameController.m_unk0x8c->FinishSecondarySelection();
 		break;
 	case 5:
 		RequestDeferredWindowDestruction();
@@ -3376,7 +3370,7 @@ void SecondaryManager::UpdateSpecialMode(LegoFloat p_elapsed)
 						ApplySavedSettings();
 					}
 					else {
-						DecompThiscallFunctionVoid(&ApplySecondarySessionData, g_gameController.m_unk0x8c);
+						g_gameController.m_unk0x8c->StartLoadedAdventure();
 					}
 				}
 				else {
@@ -3396,7 +3390,7 @@ void SecondaryManager::UpdateSpecialMode(LegoFloat p_elapsed)
 void SecondaryManager::PrepareSavedGame()
 {
 	memcpy(&g_secondarySavedGame, g_gameControllerSettings, offsetof(SecondarySavedGame, m_session));
-	memcpy(g_secondarySavedGame.m_session, (LegoU8*) g_gameController.m_unk0x8c + 0x1e34, 0x1e34);
+	memcpy(g_secondarySavedGame.m_session, &g_gameController.m_unk0x8c->m_saved, sizeof(StorySession));
 	g_secondarySavedGame.m_settingsChecksum =
 		DecompThiscallFunction(&ComputeSecondarySaveChecksum, this, (const LegoU8*) &g_secondarySavedGame, 0x7fb8);
 	g_secondarySavedGame.m_sessionChecksum = DecompThiscallFunction(&ComputeSecondarySaveChecksum, this, g_secondarySavedGame.m_session, sizeof(g_secondarySavedGame.m_session));
@@ -3416,7 +3410,7 @@ LegoBool32 SecondaryManager::ValidateSavedGame()
 	if (g_secondarySavedGame.m_sessionChecksum != DecompThiscallFunction(&ComputeSecondarySaveChecksum, this, g_secondarySavedGame.m_session, sizeof(g_secondarySavedGame.m_session))) {
 		return FALSE;
 	}
-	return DecompThiscallFunction(&LoadSecondarySessionData, g_gameController.m_unk0x8c, g_secondarySavedGame.m_session);
+	return g_gameController.m_unk0x8c->LoadSavedAdventure(g_secondarySavedGame.m_session);
 }
 
 // STUB: LEGORACERS2 0x00428620
@@ -3866,7 +3860,7 @@ void __fastcall RefreshSecondaryProgressWidget(void* p_object, void*)
 		return;
 	}
 	LegoU8* widget = (LegoU8*) p_object;
-	LegoU32 progress = *(LegoU32*) ((LegoU8*) g_gameController.m_unk0x8c + 0x1dfc);
+	LegoU32 progress = g_gameController.m_unk0x8c->m_current.m_unk0x1dfc;
 	GlobalOverlayRecord** records = (GlobalOverlayRecord**) (widget + 0x74);
 	BitmapFont* font = g_gameController.m_fontSet->m_fonts[3];
 	for (LegoS32 index = 0; index < 3; ++index) {

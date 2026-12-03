@@ -18,6 +18,7 @@
 #include "game/race/racesupport.h"
 #include "game/runtime/gameframe.h"
 #include "game/session/gamecontrollersession.h"
+#include "game/session/storymanager.h"
 #include "game/state/gamerandom.h"
 #include "input/controller/inputcontrollermanager.h"
 #include "input/service/inputdeviceservice.h"
@@ -59,7 +60,6 @@ GameObject* __cdecl FindGameObjectByName(const LegoChar*, LegoU32, const LegoU32
 LegoU32 __fastcall FoyerManagerGetObjectSize(GameObject*, void*);                                   // 4954a0
 GameControllerScore* __fastcall GetControllerWorldScore(void*, void*, LegoU32, LegoU32);            // 40afe0
 void __fastcall SetControllerWorldScore(void*, void*, LegoU32, LegoU32, const GameControllerScore*); // 40af90
-LegoU32 __fastcall NotifyBonusGameWon(void* p_story, void*);                                        // 4114a0
 void __fastcall LoadFoyerScene(FoyerSceneResourceView*, void*, GameObject*, LegoU32);              // 47fa00
 
 // Retail passes the writable empty string at 0x00553888; its extent is unknown.
@@ -891,7 +891,7 @@ LegoU32 __fastcall UpdateBonusEndPause(BonusGameManager* p_manager, void*, LegoF
 	p_manager->m_eventList = NULL;
 	if (g_gameControllerSession->m_unk0x04 != 0) {
 		if (p_manager->m_won != 0) {
-			p_manager->m_newlyAwarded = DecompThiscallFunction(&NotifyBonusGameWon, g_gameController.m_unk0x8c);
+			p_manager->m_newlyAwarded = g_gameController.m_unk0x8c->NotifyBonusGameWon();
 			if (p_manager->m_newlyAwarded != 0) {
 				p_manager->m_eventList = FindFoyerSceneResource("bonus_win");
 			}

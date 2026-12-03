@@ -26,6 +26,7 @@
 #include "game/controller/gamecontrollerconfig.h"
 #include "game/recording/controllerrecordingservice.h"
 #include "game/session/gamecontrollersession.h"
+#include "game/session/storymanager.h"
 #include "input/controller/inputcontrollermanager.h"
 #include "physics/timing/simulationscheduler.h"
 #include "render/core/colorbytes.h"
@@ -572,7 +573,7 @@ void MenuManager::BuildMenuManagerAction(LegoU32 p_action, LegoS32 p_selected)
 		headerColor = 0;
 		const LegoS32 text[] = {6, 0x67, 0, 0xac, 1, 0x340, 5, 6, 8, 0xa8};
 		SetMenuActionTextList(this, text, 5);
-		if (*(LegoU32*) ((LegoU8*) g_gameController.m_unk0x8c + 0x1e34) != 1) {
+		if (g_gameController.m_unk0x8c->m_saved.m_active != 1) {
 			MenuActionField<LegoU32>(this, 0x1f4) = 1;
 		}
 		break;

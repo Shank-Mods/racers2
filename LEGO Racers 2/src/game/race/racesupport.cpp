@@ -7,6 +7,7 @@
 #include "game/race/racemanager.h"
 #include "game/recording/controllerrecordingservice.h"
 #include "game/session/gamecontrollersession.h"
+#include "game/session/storymanager.h"
 #include "game/session/storysession.h"
 #include "game/state/gamerandom.h"
 #include "game/weapons/weaponsmanager.h"
@@ -220,7 +221,7 @@ GameObject* __fastcall RecordRaceWinner(GameObject*, void*)
 		(*(LegoS32*) ((LegoU8*) session + 0x1a70))++;
 		break;
 	case 6:
-		((StorySession*) g_gameController.m_unk0x8c)->RecordRaceResult(winner);
+		g_gameController.m_unk0x8c->m_current.RecordRaceResult(winner);
 		break;
 	}
 	return winner;

@@ -24,6 +24,7 @@
 #include "game/runtime/gameframe.h"
 #include "game/session/gamecontrollersession.h"
 #include "game/session/gamecontrollersessionqueries.h"
+#include "game/session/storymanager.h"
 #include "game/session/storysession.h"
 #include "game/state/gamerandom.h"
 #include "game/world/checkpoints.h"
@@ -544,7 +545,7 @@ static LegoU32 __fastcall UpdateRaceManager(GameObject* p_object, void*, LegoU32
 			race->m_replay = 1;
 		}
 		if (race->m_replay == 0 && g_gameControllerSession->m_mode == 6) {
-			((StorySession*) g_gameController.m_unk0x8c)->UpdateSessionScale();
+			g_gameController.m_unk0x8c->m_current.UpdateSessionScale();
 		}
 		GetInitializedSimulationScheduler()->Reset(race->m_replay);
 		g_gameController.ReinitializeRaceObjects();
@@ -763,7 +764,7 @@ static LegoU32 __fastcall UpdateRaceManager(GameObject* p_object, void*, LegoU32
 			ApplyFoyerSceneStateMode(racer, NULL, 1);
 			SetFoyerControllerActive(racer, NULL, 1);
 		}
-		if (((StorySession*) g_gameController.m_unk0x8c)->IsCreditsDue() == 0) {
+		if (g_gameController.m_unk0x8c->m_current.IsCreditsDue() == 0) {
 			ShowRaceResults(race);
 			return 1;
 		}
@@ -1218,7 +1219,7 @@ void RaceManager::AdjustStoryDifficulty()
 	else if (average > slowestAverage) {
 		change = -0.03f;
 	}
-	((StorySession*) g_gameController.m_unk0x8c)->m_unk0x1e28 += change;
+	g_gameController.m_unk0x8c->m_current.m_unk0x1e28 += change;
 }
 
 // When the session's catch-up rule is on, each racer's speed scale is 1.1
@@ -1307,7 +1308,7 @@ void __fastcall RestartSecondaryRace(void* p_race, void*, LegoU32 p_replay)
 	race->EndRace(0);
 	AudioService* audio = GetAudioService(TRUE);
 	DecompThiscallVoid(&audio->m_vtable->m_unk0x50, audio, 2);
-	race->m_state = ((StorySession*) g_gameController.m_unk0x8c)->IsCreditsDue() ? 12 : 0;
+	race->m_state = g_gameController.m_unk0x8c->m_current.IsCreditsDue() ? 12 : 0;
 }
 
 // PS2 RaceManager::NextRace (the network host's "next race"): takes the lap
@@ -1402,7 +1403,7 @@ FoyerSceneResourceView* RaceManager::GetEndOfRaceScript(LegoU32 p_won)
 LegoU32 RaceManager::IsBossSceneAllowed()
 {
 	GameControllerSession* session = g_gameControllerSession;
-	StorySession* story = (StorySession*) g_gameController.m_unk0x8c;
+	StorySession* story = &g_gameController.m_unk0x8c->m_current;
 	if (session->m_unk0x04 == 0) {
 		return 1;
 	}

@@ -9,6 +9,7 @@
 #include "game/session/gamecontrollerplayers.h"
 #include "game/session/gamecontrollersession.h"
 #include "game/session/gamecontrollersessionqueries.h"
+#include "game/session/storymanager.h"
 
 #include <string.h>
 
@@ -177,7 +178,7 @@ void __fastcall PrepareSecondarySessionPlayers(GameObject* p_object, void*)
 			}
 			else {
 				LegoFloat* gains = (LegoFloat*) &player->m_unk0x338;
-				const LegoU32* progress = (const LegoU32*) ((LegoU8*) g_gameController.m_unk0x8c + 0x1dfc);
+				const LegoU32* progress = &g_gameController.m_unk0x8c->m_current.m_unk0x1dfc;
 				gains[0] = DecompThiscallFunction(&GetFoyerModeProgressFraction, progress, 0);
 				gains[1] = DecompThiscallFunction(&GetFoyerModeProgressFraction, progress, 1);
 				gains[2] = DecompThiscallFunction(&GetFoyerModeProgressFraction, progress, 2);
@@ -245,7 +246,7 @@ void SecondaryManager::AssignSecondarySessionPlayers()
 				}
 				else {
 					car =
-						DecompThiscallFunction(&GetSecondarySessionCar, g_gameController.m_unk0x8c, secondPlayer, session->m_selectedMode);
+						g_gameController.m_unk0x8c->GetPlayerCar(secondPlayer, session->m_selectedMode);
 				}
 				memcpy(&player->m_carConfiguration, car, 0x2f4);
 			}

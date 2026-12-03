@@ -9,6 +9,7 @@
 #include "game/controller/gamecontrollerconfig.h"
 #include "game/recording/controllerrecordingservice.h"
 #include "game/session/gamecontrollersession.h"
+#include "game/session/storymanager.h"
 #include "game/session/storysession.h"
 #include "game/state/gamerandom.h"
 
@@ -29,8 +30,6 @@ void __fastcall BeginMenuTransition(GameObject*, void*, LegoU32);
 void __fastcall UpdateMenuManagerCurrentAction(MenuManager*, void*);
 void __stdcall PlayMenuInteractionSound(LegoS32);
 LegoBool32 __stdcall IsMenuPlayerAvailable(LegoU32);
-void __fastcall IncrementMenuModeProgress(void*, void*, LegoU32);
-void __fastcall SetMenuExitAction(void*, void*, LegoU32);
 #include "game/race/legoracer.h"
 #include "network/networkapplayer.h"
 #include "render/core/colorbytes.h"
@@ -442,7 +441,7 @@ LegoBool32 __fastcall ApplyMenuConfirmAction(MenuManager* p_menu, void*)
 		break;
 	case 0x19:
 		if (selected == 0) {
-			((StorySession*) g_gameController.m_unk0x8c)->StartNewGame();
+			g_gameController.m_unk0x8c->m_current.StartNewGame();
 			DecompThiscallFunctionVoid(&PushMenuManagerActionState, p_menu, 0x1f, 0xffffffff, 0);
 			return 1;
 		}
@@ -1014,13 +1013,13 @@ LegoBool32 __fastcall ApplyMenuConfirmAction(MenuManager* p_menu, void*)
 			else {
 				argument = 10;
 			}
-			DecompThiscallFunctionVoid(&SetMenuExitAction, g_gameController.m_unk0x8c, argument);
+			g_gameController.m_unk0x8c->SetExitAction(argument);
 			goto LAB_004223a5;
 		}
 		break;
 	case 0x30:
 		if ((-1 < selected) && (selected < 3)) {
-			DecompThiscallFunctionVoid(&IncrementMenuModeProgress, g_gameController.m_unk0x8c, selected);
+			g_gameController.m_unk0x8c->IncrementModeProgress(selected);
 			if (*(LegoS32*) (sessionAddress + 0x28) != 0) {
 				PlayRacerSound((void*) *(LegoU32*) (sessionAddress + 0x28), 5);
 			}
