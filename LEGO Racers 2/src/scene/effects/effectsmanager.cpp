@@ -74,7 +74,7 @@ void __fastcall EffectsManagerInitialize(GameObject* p_object, void*)
 
 // Allocates and sets up the effect systems in retail order. The call on
 // m_unk0x68 resolves to the empty function at 0x00479030.
-// STUB: LEGORACERS2 0x00470ce0
+// FUNCTION: LEGORACERS2 0x00470ce0
 void EffectsManager::Initialize()
 {
 	if ((m_flags & 0x800000) == 0) {
@@ -87,7 +87,7 @@ void EffectsManager::Initialize()
 		m_sparkles = new (AllocateHeapMemory(sizeof(EffectSparkles))) EffectSparkles;
 		DecompThiscallVoid(&m_sparkles->m_vtable->m_initialize, m_sparkles);
 		m_unk0x68 = new (AllocateHeapMemory(sizeof(EffectUnk0x684))) EffectUnk0x684;
-		SecondaryFxManagerDraw((GameObject*) m_unk0x68, NULL);
+		DecompThiscallFunctionVoid(&SecondaryFxManagerDraw, (GameObject*) m_unk0x68);
 		m_skidmarks = new (AllocateHeapMemory(sizeof(EffectSkidmarks))) EffectSkidmarks(0, 0x200, 0x20);
 		DecompThiscallVoid(&m_skidmarks->m_vtable->m_initialize, m_skidmarks);
 		m_furrows = new (AllocateHeapMemory(sizeof(EffectSkidmarks1))) EffectSkidmarks1(1, 0x80, 0x10);
@@ -150,7 +150,7 @@ void EffectsManager::Remove()
 	FreeHeapMemory(m_furrows);
 	DecompThiscallVoid(&m_skidmarks->m_vtable->m_shutdown, m_skidmarks);
 	FreeHeapMemory(m_skidmarks);
-	SecondaryFxManagerDraw((GameObject*) m_unk0x68, NULL);
+	DecompThiscallFunctionVoid(&SecondaryFxManagerDraw, (GameObject*) m_unk0x68);
 	FreeHeapMemory(m_unk0x68);
 	DecompThiscallVoid(&m_sparkles->m_vtable->m_shutdown, m_sparkles);
 	FreeHeapMemory(m_sparkles);
