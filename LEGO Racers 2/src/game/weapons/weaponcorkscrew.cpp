@@ -258,7 +258,7 @@ GameObject* __fastcall DestroyWeaponCorkscrew(GameObject* p_weapon, void*, LegoU
 
 // Puts the class tables back and runs the model object's destructor. The
 // child objects are destroyed by RemoveWeaponCorkscrew, not here.
-// STUB: LEGORACERS2 0x00483b00
+// FUNCTION: LEGORACERS2 0x00483b00
 void WeaponCorkscrew::Destruct()
 {
 	SetWeaponTables(this, &g_weaponCorkscrewObjectDispatch, &g_weaponCorkscrewLifecycleDispatch);

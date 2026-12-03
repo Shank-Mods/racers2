@@ -119,7 +119,7 @@ GameObject* __fastcall DestroyWeaponThunderBall(GameObject* p_weapon, void*, Leg
 	return p_weapon;
 }
 
-// STUB: LEGORACERS2 0x0048e550
+// FUNCTION: LEGORACERS2 0x0048e550
 void __fastcall DestructWeaponThunderBall(GameObject* p_weapon, void*)
 {
 	SetWeaponTables(p_weapon, &g_weaponThunderBallObjectDispatch, &g_weaponThunderBallLifecycleDispatch);

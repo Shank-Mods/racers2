@@ -624,7 +624,7 @@ void __fastcall InitializeWeaponOilslick(GameObject* p_weapon, void*)
 }
 
 // Kind 2. PS2 WeaponShockwave.
-// STUB: LEGORACERS2 0x00489ae0
+// FUNCTION: LEGORACERS2 0x00489ae0
 GameObject* __fastcall ConstructWeaponShockwave(void* p_storage, void*, GameObjectTemplate* p_template)
 {
 	GameObject* weapon = (GameObject*) p_storage;
@@ -864,7 +864,7 @@ GameObject* __fastcall ConstructWeaponSlizer(void* p_storage, void*, GameObjectT
 }
 
 // Kind 7: the stealth weapon.
-// STUB: LEGORACERS2 0x0048db50
+// FUNCTION: LEGORACERS2 0x0048db50
 GameObject* __fastcall ConstructWeapon0x1b0(void* p_storage, void*, GameObjectTemplate* p_template)
 {
 	GameObject* weapon = (GameObject*) p_storage;
@@ -932,7 +932,7 @@ void __fastcall InitializeWeaponStealth(GameObject* p_weapon, void*)
 
 // The constructor sets no kind. The PS2 symbols name slot +0x10 of its table
 // WeaponThunderBall::Initialise.
-// STUB: LEGORACERS2 0x0048e4f0
+// FUNCTION: LEGORACERS2 0x0048e4f0
 GameObject* __fastcall ConstructWeapon0x258(void* p_storage, void*, GameObjectTemplate* p_template)
 {
 	GameObject* weapon = (GameObject*) p_storage;

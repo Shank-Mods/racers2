@@ -123,7 +123,7 @@ GameObject* __fastcall DestroyWeaponStealth(GameObject* p_weapon, void*, LegoU32
 	return p_weapon;
 }
 
-// STUB: LEGORACERS2 0x0048dbd0
+// FUNCTION: LEGORACERS2 0x0048dbd0
 void __fastcall DestructWeaponStealth(GameObject* p_weapon, void*)
 {
 	SetWeaponTables(p_weapon, &g_weaponStealthObjectDispatch, &g_weaponStealthLifecycleDispatch);

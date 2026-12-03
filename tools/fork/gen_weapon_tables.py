@@ -254,6 +254,10 @@ def main():
                 lines.append("\t{0x%02x, %s}, // 0x%08x" % (slot * 4, expression, target))
         lines.append("\t{0xff, NULL}")
         lines.append("};")
+        if object_slots == OBJECT_SLOTS:
+            lines.append("// GLOBAL: LEGORACERS2 0x%08x" % object_table)
+        else:
+            lines.append("// Not labelled: retail's table has only %d slots, ours %d." % (object_slots, OBJECT_SLOTS))
         lines.append("WeaponObjectDispatch g_weapon%sObjectDispatch;" % ident)
         if lifecycle_table is not None:
             lines.append("static const WeaponSlotOverride g_weapon%sLifecycleOverrides[] = {" % ident)
@@ -263,6 +267,7 @@ def main():
                     lines.append("\t{0x%02x, %s}, // 0x%08x" % (slot * 4, expression, target))
             lines.append("\t{0xff, NULL}")
             lines.append("};")
+            lines.append("// GLOBAL: LEGORACERS2 0x%08x" % lifecycle_table)
             lines.append("PhysicalLifecycleDispatch g_weapon%sLifecycleDispatch;" % ident)
         blocks.append("\n".join(lines))
 
@@ -273,7 +278,9 @@ def main():
     out.append("//")
     out.append("// Each weapon class's two dispatch tables are built at start-up from the foyer")
     out.append("// model object's tables plus the overrides listed here. Retail has them as")
-    out.append("// constant data, so none of these tables is labelled.")
+    out.append("// constant data; each table carries its retail address so that the")
+    out.append("// constructors and destructors storing it compare (datacmp sees the rebuilt")
+    out.append("// tables as uninitialised data).")
     out.append('#include "game/weapons/weapontables.h"')
     out.append("")
     out.append('#include "game/objects/gameobjectdispatch.h"')
