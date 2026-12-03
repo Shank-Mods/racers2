@@ -550,3 +550,4 @@ LEGO Racers 2/src/game/ai/caraiobject.cpp
 LEGO Racers 2/src/game/ai/bonusaiobject.cpp
 LEGO Racers 2/src/game/ai/bergaiobject.cpp
 LEGO Racers 2/src/game/ai/mechaiobject.cpp
+LEGO Racers 2/src/core/debug/forktesthooks.cpp

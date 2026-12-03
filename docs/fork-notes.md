@@ -107,8 +107,8 @@ and the configured executable themselves, so run them from anywhere.
 | `find_tiny.py [out.json]` | List unannotated getters, setters, bare `ret` and tail jumps, with the likely source file and PS2 name. |
 | `sweep_constants.py [out.json]` | Find unmapped strings and floats used by drafts, verified in both executables. |
 | `catch_crash.py [seconds]` | Attach to the running game and log the first access violation in its code (`%TEMP%\lr2-crash.log`, read with `resolve_stack.py`). |
-| `quick_test.py [--seconds 85] [--shots 10,30,60]` | One test run in one command: launches the game, stops at the first guard, crash, error dialog or exit (no fixed wait), prints the outcome with the named stack or the dialog's text, screenshots the game window at the given times and says whether the picture changed between shots. `--isolate DIR` gives the run its own TMP/TEMP for logs. |
-| `parallel_regression.py [--jobs 4] [--cases-file FILE]` | The standard regression (24 tracks with `/autodrive`, 5 demos, 65 s each) with several windowed copies at once, one combined report; see "Parallel regression" below. |
+| `quick_test.py [--seconds 85] [--shots 10,30,60]` | One test run in one command: launches the game, stops at the first guard, crash, error dialog or exit (no fixed wait), prints the outcome with the named stack or the dialog's text, takes shots at the given times and says whether the picture changed between shots. With a build that has the in-game test hooks (below) it runs a windowed background copy that logs, captures and plays `--keys` itself (no focus, no SendInput; `--fullscreen`, `--no-hooks` for the old way). `--isolate DIR` gives the run its own TMP/TEMP for logs. |
+| `parallel_regression.py [--jobs 4] [--cases-file FILE]` | The standard regression (24 tracks with `/autodrive`, 5 demos, 65 s each) with several windowed copies at once, one combined report; with the in-game test hooks also key-driven cases (`/inputscript FILE`); see "Parallel regression" and "In-game test hooks" below. |
 | `d3dlog/` | Proxy `d3d8.dll` (VC6, `build.cmd`) that logs whole frames of Direct3D 8 calls with the back buffer, per-draw pixel probes and vertex/index dumps, for the rebuild or an unchanged copy of the original in `build
 etail-copy`. `d3dlog_state.py` summarises each draw's state. See `tools/fork/d3dlog/README.md`. |
 
@@ -579,6 +579,128 @@ without the layer) checks at 125% that the copy is "screen area", the
 picture is 400 x 300 for a 320 x 240 window, and the measured scale is 1.25.
 A fullscreen copy switches the display to 1024 x 768 at 100%, so the scale
 read at the start of a run is only right if nothing fullscreen runs during it.
+
+### In-game test hooks
+
+Since 2026-12-03 the rebuild can test itself: fork-only command-line options
+(all off by default; without them nothing differs from retail) make the game
+write its own test log, save its own frames and read a key script, so a test
+needs no window screenshots, no `SendInput` and no focus changes, and several
+copies (key-driven ones too) run side by side in the background. User guide:
+`docs/testing.md`.
+
+| Option | What it does |
+| --- | --- |
+| `/testlog FILE` | One `key=value` line per second (and one per event): see the fields below. |
+| `/capture DIR TIMES` | Saves the rendered frame as a 24-bit BMP (`DIR\shot-0010.00s.bmp`) at the given test times (`10,30,60`) or every N seconds (`every:5`), plus `DIR\end.bmp` at `/exitafter`. |
+| `/inputscript FILE` | Plays a key script (the `tools/fork/keyscript.py` format: `5:tap RETURN; 7:hold W 20; 9:press NUMPAD8; ...`, `#` comments) into the game's own keyboard reads. |
+| `/exitafter SECONDS` | At that test time: last frame (`end.bmp`), a last state line and `event=exit reason=exitafter`, then the process ends with exit code 0 (no shutdown, nothing saved: as when a runner kills it). |
+
+"Test time" is real seconds since the process started (the WinMain adapter
+starts the clock before anything else). A path that is not absolute is taken
+inside the TMP/TEMP folder (`GetTempPath`), so a runner that gives each copy
+its own TEMP passes `/testlog test.log /capture shots ...`. Keep the whole
+command line under 256 characters: retail's option search (`0x004b49e0`)
+copies the first 256 characters without a terminator when the line is longer
+(retail bug); the hooks read the whole line themselves (`GetCommandLineA`), so
+put them at the end.
+
+Where the hooks sit (no retail function changes shape; `compare.py` exit 0,
+2236 exact / 25 near, no score changed; `portable_check.py` clean):
+
+- `src/core/debug/forktesthooks.cpp` (fork-only unit, no addresses) and its
+  header. Startup from `bootstrap.cpp` (the WinMain adapter, which has no
+  retail address).
+- Frame tick in `RendererDispatchPresent` (the Present dispatch bridge,
+  `rendererconstructiondispatch.cpp`): `GameManager::RenderFrame` calls it
+  once per main-loop frame whether or not a scene was drawn, after EndScene,
+  so the back buffer holds the finished frame. The capture copies it with
+  `GetBackBuffer` + `CreateImageSurface` (same format) + `CopyRects` +
+  `LockRect` (32-, 24- and 16-bit formats; a multisampled back buffer would
+  fail `CopyRects` and is logged as `capture-failed`). This works windowed or
+  fullscreen, active or not. A capture waits for a frame that was actually
+  drawn (`RendererDispatchBeginScene` records BeginScene's result), so a shot
+  due during loading or while nothing is drawn is taken with the next drawn
+  frame and logged with its real time. `/capture` also turns on the
+  `/renderinactive` table copy.
+- Keys in `InvokeKeyboardReadState` (the keyboard device's read bridge,
+  `inputruntime.cpp`): after `KeyboardInputDevice::ReadState` the scripted
+  keys are ORed (0x80) into the 256-byte DirectInput state. The read runs in
+  `InputControllerManager::PollInput` (multimedia timer thread and main
+  thread) whether or not the window is active; an inactive copy's own read
+  fails and clears the state, so it sees only the script. A press is held at
+  least until one read has seen it, so a 0.15 s tap is never lost between
+  polls. Player 2's keys are keyboard keys too (NUMPAD8 = 0x48 etc.). Menus
+  read the same state: the 1 Player > Arcade menu path to a race ran from
+  `tools/fork/keys/menu-arcade.keys` with the window in the background.
+  `/warp`'s F6/F7/F8 (`GetAsyncKeyState`) also accept scripted F6/F7/F8.
+  The mouse is not scripted.
+- Guard marker in `UnfinishedControllerFunction` (fork code,
+  `controllerdeferred.cpp`): `event=guard addr=0x...` before the dialog.
+- Crash marker: an unhandled-exception filter writes `event=crash code=
+  addr= access= target= stack=` (stack words pointing into the exe, as the
+  guard log). Only reached without a debugger; under quick_test's debugger
+  the debugger sees the crash first.
+- `atexit`: `event=exit reason=process device=0|1` when the game ends by
+  itself (`device=0`: it ended in start-up before it had a Direct3D device).
+
+State line fields (absent when the object does not exist): `t` test time,
+`real`, `fps` (frames drawn per second), `loops` (main-loop frames per
+second), `sim` (`g_simulationScheduler.m_frame`), `simrate` (steps per
+second, 30), `paused` (`g_globalPauseController.m_paused`), `gc` / `req`
+(`GameController` `m_state` / `m_requestedState`; 4 = in a race), `window`
+(foreground/background/minimised), `scenes=drawn/calls` (BeginScene),
+`storage` (renderer buffer policy), `device` (`TestCooperativeLevel`: `ok`,
+`lost`: another program holds a fullscreen display), `menu` / `menudepth`
+(MenuManager +0x19c current action, +0x198 stack depth), `adventure`,
+`players`, `mode`, `world`, `track` (`GameControllerSession` +0x04, +0x00 + 1,
+`m_mode`, `m_selectedMode`, `m_track`), `story` (StorySession +0x1de4),
+`foyer` (FoyerManager `m_state`), `race` / `racetime` (RaceManager `m_state`
+and seconds in that state: 0 setup, 1 countdown, 2 race, 3 demo race, 4-8
+end), for the session's first racer (player 1): `control`, `pos`, `speed`
+(units per second between two lines), `lap`, `laps`, `place`, `progress`,
+`checkpoint` (its `CheckPointRacer`), and `keys` (scripted keys down).
+Events: `start` (with `pid`), `inputscript` (events, bad steps), `key`,
+`capture`, `capture-failed`, `guard`, `crash`, `exit`, `error`.
+
+Measured on this PC (2026-12-03, one windowed 640 x 480 copy): a race draws
+50-95 frames per second with the hooks on (the capture's own cost was not
+measured separately).
+
+#### Found with the hooks
+
+- **Windowed copies draw nothing while another program holds a fullscreen
+  display** (for example a fullscreen copy of the game): `BeginScene` fails
+  because `TestCooperativeLevel` says the device is lost; the game itself
+  goes on (the log shows `device=lost scenes=0/N`, the race keeps moving).
+  Captures wait for the next drawn frame; runners report it as a warning.
+  This explains black parallel shots taken while the tester ran fullscreen.
+  Starting a windowed copy at the moment a fullscreen one switches the
+  display mode sometimes ended it in start-up (exit code 0, about 1 s).
+- **Two copies hang when they want the same music file.** Retail's
+  `DigitalMusicController::OpenWaveFile` opens the file without sharing; the
+  constructor sets `m_workerState = 1` and only a successful open clears it,
+  so the next track change waits for ever in `StopAndReleasePlaybackBuffer`
+  (`0x004f1bc0`, exact match, `while (m_workerState == 1) {}`). Two Sandy Bay
+  `/demo 0` copies both stalled while loading the race (thread dump of the
+  main thread: `StartControllerMusic` > `Reopen` > `CloseWaveFile` >
+  `StopAndReleasePlaybackBuffer`). Retail runs one copy, so it never shows.
+  The runners now pass retail's `/nomusic` to parallel copies (quick_test when
+  another copy is running); `parallel_regression.py --music` keeps music.
+- **`/timescale` (a faster game clock) was tried and dropped.** The game is
+  fixed-step: `AdvanceGameFrame` runs `NeedsSimulationStep` until the step
+  counter (`m_frame`, 30 steps per second) catches up with
+  `InputControllerManager::GetElapsedTime`, which reads `SystemClock`'s query
+  slot; rendering then interpolates. A copy of the clock's table answering N
+  times the elapsed time made the game run N times faster (90 test seconds of
+  `/race 0 /autodrive` in 24 s at 4x). But results changed: two 1x runs had
+  the player's car at the same place at the same race time within about 2
+  steps after a lap (one drew frames, one had a lost device and drew none,
+  so drawing does not matter), while at 4x the car was 38 steps (1.27 s)
+  behind. Not traced; candidates: the input poll runs on a real-time
+  multimedia timer (each poll then covers 4 times as many steps), and audio
+  plays in real time. Not added, as the goal required unchanged results.
+  Speed comes from running copies in parallel instead.
 
 ## Lessons learned
 

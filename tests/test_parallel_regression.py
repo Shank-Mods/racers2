@@ -551,5 +551,71 @@ class ProcessHandlingTests(unittest.TestCase):
         self.assertEqual(len(report["cases"]), 5)
 
 
+HOOKED_STANDIN = str(Path(__file__).resolve().parent / "hooked_standin.py")
+
+
+class HookedStandinLauncher(pr.HookLauncher):
+    """Starts hooked_standin.py (no window, a test log and BMP shots like the
+    rebuild with the test hooks); found by the pid in its log, as the game."""
+
+    def __init__(self, desktop, seconds, shots):
+        self.d, self.seconds, self.shots = desktop, seconds, shots
+        self.processes = []
+
+    def start(self, instance):
+        kind = instance.name.split("-")[0]
+        process = subprocess.Popen([BASE_PYTHON, HOOKED_STANDIN, instance.temp, kind, str(self.seconds), self.shots])
+        self.processes.append(process)
+
+    def cleanup(self):
+        for process in self.processes:
+            if process.poll() is None:
+                process.kill()
+
+
+@unittest.skipUnless(sys.platform == "win32" and struct.calcsize("P") == 8, "needs Windows and 64-bit Python")
+class HookedRunnerTests(unittest.TestCase):
+    SECONDS = 4.0
+
+    def setUp(self):
+        self.out = tempfile.mkdtemp(prefix="lr2-parallel-hooked-")
+        self.desktop = pr.Desktop()
+        self.launcher = HookedStandinLauncher(self.desktop, self.SECONDS, "1,2")
+        self.grace = pr.HOOK_GRACE
+        pr.HOOK_GRACE = 4.0
+
+    def tearDown(self):
+        pr.HOOK_GRACE = self.grace
+        self.launcher.cleanup()
+        shutil.rmtree(self.out, ignore_errors=True)
+
+    def test_outcomes_from_the_test_log(self):
+        names = ["normal", "crash", "guard", "hang"]
+        args = argparse.Namespace(out=self.out, extra_args="", shots="1,2", seconds=self.SECONDS,
+                                  window_timeout=60.0, capture_timeout=2.0, no_debugger=False, map=None,
+                                  allow_frozen=False, hooks=True)
+        cases = [(name, "/demo 0") for name in names]
+        args.case_order = cases
+        tiles = [(1, 1, 320, 240)] * len(names)
+        runner = pr.Runner(self.desktop, args, cases, tiles, self.launcher, [], (16, 39), 1.0)
+        started = time.time()
+        results = {result["name"]: result for result in runner.run(started + 60)}
+        elapsed = time.time() - started
+        self.assertLess(elapsed, self.SECONDS + pr.HOOK_GRACE + pr.END_WAIT + 10)
+        normal = results["normal"]
+        self.assertEqual(normal["outcome"], "ok", normal)
+        self.assertEqual(normal["picture"], "yes")
+        self.assertEqual(len(normal["screenshots"]), 3)
+        self.assertTrue(all(path.endswith(".png") and os.path.exists(path) for path in normal["screenshots"]))
+        self.assertIn("race states 2, lap 1, place 3", normal["progress"])
+        self.assertEqual(normal["capture_method"], "in-game capture x3")
+        self.assertEqual(results["crash"]["outcome"], "crash", results["crash"])
+        self.assertIn("0xc0000005", results["crash"]["detail"])
+        self.assertEqual(results["guard"]["outcome"], "guard", results["guard"])
+        self.assertEqual(results["hang"]["outcome"], "stalled", results["hang"])
+        for process in self.launcher.processes:
+            self.assertIsNotNone(process.poll(), "stand-in pid %d still running" % process.pid)
+
+
 if __name__ == "__main__":
     unittest.main()

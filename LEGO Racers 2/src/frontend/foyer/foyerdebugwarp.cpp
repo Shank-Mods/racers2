@@ -17,6 +17,7 @@
 //   goal and the story step goes to %TEMP%\lr2-foyer.log.
 
 #include "core/application/commandline.h"
+#include "core/debug/forktesthooks.h"
 #include "frontend/foyer/foyermanager.h"
 #include "game/controller/gamecontroller.h"
 #include "game/race/legonormalracer.h"
@@ -107,11 +108,11 @@ static void ForkFoyerDebugUpdateBody(FoyerManager* p_manager)
 	LegoBool32 hasGoal = p_manager->m_unk0xd0[3] != 0;
 	LegoS32 story = *(LegoS32*) ((LegoU8*) g_gameController.m_unk0x8c + 0x1de4);
 
-	LegoBool32 keyDown = (GetAsyncKeyState(VK_F8) & 0x8000) != 0;
+	LegoBool32 keyDown = (GetAsyncKeyState(VK_F8) & 0x8000) != 0 || ForkTestHooksScriptKeyDown(0x42);
 	LegoBool32 pressed = keyDown && !g_foyerWarpKeyDown;
 	g_foyerWarpKeyDown = keyDown;
 
-	LegoBool32 skipDown = (GetAsyncKeyState(VK_F7) & 0x8000) != 0;
+	LegoBool32 skipDown = (GetAsyncKeyState(VK_F7) & 0x8000) != 0 || ForkTestHooksScriptKeyDown(0x41);
 	LegoBool32 skipPressed = skipDown && !g_foyerSkipKeyDown;
 	g_foyerSkipKeyDown = skipDown;
 
@@ -129,7 +130,7 @@ static void ForkFoyerDebugUpdateBody(FoyerManager* p_manager)
 		ResetFoyerInputMode((GameObject*) p_manager, NULL, 1); // point the arrow at the next goal
 	}
 
-	LegoBool32 spotDown = (GetAsyncKeyState(VK_F6) & 0x8000) != 0;
+	LegoBool32 spotDown = (GetAsyncKeyState(VK_F6) & 0x8000) != 0 || ForkTestHooksScriptKeyDown(0x40);
 	LegoBool32 spotPressed = spotDown && !g_foyerSpotKeyDown;
 	g_foyerSpotKeyDown = spotDown;
 	if (spotPressed && p_manager->m_state == 1) {
