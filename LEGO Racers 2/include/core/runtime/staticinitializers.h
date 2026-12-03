@@ -1108,6 +1108,10 @@
 // Static initializer for g_twoPi
 
 // game/weapons/weaponsmanager.cpp
+// FUNCTION: LEGORACERS2 0x00481050
+// Static initializer for g_weaponTemplate
+
+// game/weapons/weaponsmanager.cpp
 // FUNCTION: LEGORACERS2 0x004815b0
 // Static initializer for g_twoPi
 
@@ -1131,6 +1135,10 @@
 // FUNCTION: LEGORACERS2 0x00481740
 // Static initializer for g_bloodhoundBurstColor
 
+// game/weapons/weaponsmanager.cpp
+// FUNCTION: LEGORACERS2 0x00481760
+// Static initializer for g_weaponTemplate0x4f0
+
 // game/weapons/weaponcorkscrew.cpp
 // FUNCTION: LEGORACERS2 0x00483540
 // Static initializer for g_twoPi
@@ -1140,6 +1148,10 @@
 // Static initializer for g_animationBlendRate
 // FUNCTION: LEGORACERS2 0x004835b0
 // Static initializer for g_animationShortBlendRate
+
+// game/weapons/weaponsmanager.cpp
+// FUNCTION: LEGORACERS2 0x00483880
+// Static initializer for g_weaponCorkscrewTemplate
 
 // game/weapons/weaponicespikes.cpp
 // FUNCTION: LEGORACERS2 0x00485a20
@@ -1152,6 +1164,10 @@
 // Static initializer for g_animationBlendRate
 // FUNCTION: LEGORACERS2 0x00485a90
 // Static initializer for g_animationShortBlendRate
+
+// game/weapons/weaponsmanager.cpp
+// FUNCTION: LEGORACERS2 0x00485ae0
+// Static initializer for g_weaponTemplate0x9f8
 
 // game/weapons/weaponnemesis.cpp
 // FUNCTION: LEGORACERS2 0x00486aa0
@@ -1202,6 +1218,12 @@
 // Static initializer for g_animationBlendRate
 // FUNCTION: LEGORACERS2 0x0048b510
 // Static initializer for g_animationShortBlendRate
+
+// game/weapons/weaponsmanager.cpp
+// FUNCTION: LEGORACERS2 0x0048b540
+// Static initializer for g_weaponSlizerTemplate
+
+// game/weapons/weaponslizer.cpp
 // FUNCTION: LEGORACERS2 0x0048b720
 // Static initializer for g_slizerSpinRate
 // FUNCTION: LEGORACERS2 0x0048b750
@@ -1528,6 +1550,10 @@
 // game/objects/gameobjectview.cpp
 // FUNCTION: LEGORACERS2 0x004b9a30
 // Static initializer for g_twoPi
+
+// scene/camera/secondaryrenderowner.cpp
+// FUNCTION: LEGORACERS2 0x004b9d50
+// Static initializer for g_secondaryRenderPhysicalParameters
 
 // render/capture/screenshot.cpp
 // FUNCTION: LEGORACERS2 0x004bb1c0

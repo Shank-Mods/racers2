@@ -1,11 +1,30 @@
 #ifndef LR2_FOYERMODELRENDER_H
 #define LR2_FOYERMODELRENDER_H
 
+#include "core/strings/charbuffer128.h"
 #include "game/objects/gamemanager.h"
 #include "physics/dynamics/physicallifecycle.h"
 
-// Construction parameters of a physical model object.
+// Construction parameters of a physical model object (retail
+// sInitGeneralMobile). Retail's file-scope templates are built from nested
+// temporaries of these constructors and copied, e.g.
+//   FoyerModelRenderTemplate(GameObjectTemplate(flags),
+//     PhysicalLifecycleParameters(AtomPhysicsParameters(position,
+//       orientation, friction, response, index), mass, inertia), path)
 struct FoyerModelRenderTemplate {
+	FoyerModelRenderTemplate() {}
+	FoyerModelRenderTemplate(
+		const GameObjectTemplate& p_base,
+		const PhysicalLifecycleParameters& p_physical,
+		const CharBuffer128& p_path,
+		LegoU32 p_childFlags = 0
+	)
+		: m_base(p_base), m_physical(p_physical)
+	{
+		// The path array is copied as a whole, as the CharBuffer128 it came from.
+		*(CharBuffer128*) m_path = p_path;
+		m_childFlags = p_childFlags;
+	}
 	GameObjectTemplate m_base;
 	PhysicalLifecycleParameters m_physical; // 0x34
 	LegoChar m_path[128];                   // 0x6c
