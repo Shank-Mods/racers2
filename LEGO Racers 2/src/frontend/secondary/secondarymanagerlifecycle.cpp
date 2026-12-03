@@ -19,7 +19,6 @@ static void* g_secondaryLanguageRecord;
 
 // These object-specific releases are called by retail with the object in ECX.
 // Their implementations are recovered in their owning resource units.
-void __fastcall ReleaseSecondaryObject88(void*, void*);
 void __fastcall ReleaseSecondaryObject84(void*, void*);
 void __fastcall ReleaseSecondaryObject80(void*, void*);
 
@@ -114,8 +113,6 @@ struct SecondaryContentArchiveManager {
 	const SecondaryContentArchiveDispatch* m_vtable;
 };
 SecondaryContentArchiveManager* GetSecondaryContentArchiveManager();
-void* __fastcall ConstructSecondaryAuxiliary(void*, void*);
-void __fastcall InitializeSecondaryAuxiliary(void*, void*);
 void* __fastcall ConstructSecondaryTextOverlays(void*, void*);
 void __fastcall InitializeSecondaryModeState(void*, void*);
 void __fastcall ResetSecondaryManagerModeStateAtEntry(void*, void*);
@@ -126,9 +123,6 @@ void __fastcall EnterSecondaryManagerMode(GameObject*, void*, LegoU32);
 void __fastcall ClearSecondaryManagerAuxiliaryResources(void*, void*, LegoU32, LegoU32, LegoU32);
 
 void __fastcall ResetSecondaryInactivityTimer(void* p_timer, void*);
-void* __fastcall ConstructSecondaryAuxiliary(void* p_object, void*);
-void __fastcall InitializeSecondaryAuxiliary(void* p_object, void*);
-void __fastcall ReleaseSecondaryObject88(void* p_object, void*);
 void* __fastcall ConstructSecondaryTextOverlays(void* p_object, void*);
 void __fastcall UpdateSecondaryPointer(void* p_object, void*, const LegoU8* p_input);
 static void* __fastcall ConstructSecondarySelectionGrid(void* p_object, void*, LegoU32 p_capacity);
@@ -347,9 +341,6 @@ struct SecondaryLightTemplateStartup {
 };
 static SecondaryLightTemplateStartup g_secondaryLightTemplateStartup;
 
-void __fastcall ReleaseSecondaryAuxiliaryResources(void*, void*);
-void __fastcall LoadSecondaryAuxiliaryResources(void*, void*);
-
 // The scratch storage is reserved through the next established pointer-tuning
 // block. The message routine uses it without a length check, as retail does.
 // GLOBAL: LEGORACERS2 0x00561760
@@ -499,7 +490,14 @@ static LegoU32 g_secondaryBrickLoadMasks[512];
 static LegoChar g_secondaryBrickCategoryScratch[0x100];
 // GLOBAL: LEGORACERS2 0x0053e24c
 static const LegoChar g_secondaryBrickCategoryNames[6][24] = {"CHASSIS", "SQUARE", "SLOPED", "WEIRD", "WINDOW", "TRIM"};
+// The main menu wheel of mode icons (PS2 CircularThing), owned by the
+// secondary manager (+0x88).
 struct SecondaryCategoryWheel {
+	SecondaryCategoryWheel* Construct(); // 0x004122d0
+	void Initialize();                   // 0x00412300
+	void Shutdown();                     // 0x00412360
+	void LoadTextures();                 // 0x00412390
+	void ReleaseTextures();              // 0x004123b0
 	void UpdateSecondaryAuxiliary(LegoFloat p_elapsed);
 	void SnapshotSecondaryWheelIcons(LegoS32 p_oldMode);
 	void CreateSecondaryWheelSprites(LegoU32 p_previous);
@@ -1856,45 +1854,45 @@ LegoBool32 StoryManager::ActivateCheat(LegoU32 p_cheat)
 }
 
 // FUNCTION: LEGORACERS2 0x004122d0
-void* __fastcall ConstructSecondaryAuxiliary(void* p_object, void*)
+SecondaryCategoryWheel* SecondaryCategoryWheel::Construct()
 {
-	LegoU32* words = (LegoU32*) p_object;
 	LegoU32 index;
 	for (index = 0; index < 7; ++index) {
-		words[index] = 0;
-		words[index + 7] = 0;
+		m_icons[index] = NULL;
+		m_shadows[index] = NULL;
 	}
 	for (index = 0; index < 6; ++index) {
-		words[index + 14] = 0;
-		words[index + 20] = 0;
+		m_previousIcons[index] = NULL;
+		m_previousShadows[index] = NULL;
 	}
-	return p_object;
+	return this;
 }
 
-// STUB: LEGORACERS2 0x00412300
-void __fastcall InitializeSecondaryAuxiliary(void* p_object, void*)
+// FUNCTION: LEGORACERS2 0x00412300
+void SecondaryCategoryWheel::Initialize()
 {
-	LegoU32* words = (LegoU32*) p_object;
-	LegoU32 index;
-	for (index = 0x20; index <= 0x29; ++index) {
-		words[index] = 0;
-	}
-	words[0x26] = 0xffffffff;
-	words[0x27] = 0xffffffff;
-	LegoFloat* values = (LegoFloat*) ((LegoU8*) p_object + 0x68);
-	for (index = 0; index < 6; ++index) {
-		values[index] = -1.0f;
+	m_resourcesReady = 0;
+	m_enabled = 0;
+	m_count = 0;
+	m_previousCount = 0;
+	m_currentAngle = 0.0f;
+	m_targetAngle = 0.0f;
+	m_mode = -1;
+	m_highlighted = -1;
+	m_highlightTime = 0.0f;
+	m_transition = 0;
+	for (LegoU32 index = 0; index < 6; ++index) {
+		m_angles[index] = -1.0f;
 	}
 }
 
 // FUNCTION: LEGORACERS2 0x00412360
-void __fastcall ReleaseSecondaryObject88(void* p_object, void*)
+void SecondaryCategoryWheel::Shutdown()
 {
-	DecompThiscallFunctionVoid(&ClearSecondaryManagerAuxiliaryResources, p_object, 1, 1, 1);
-	LegoU32* active = (LegoU32*) ((LegoU8*) p_object + 0x80);
-	if (*active != 0) {
+	DecompThiscallFunctionVoid(&ClearSecondaryManagerAuxiliaryResources, this, 1, 1, 1);
+	if (m_resourcesReady != 0) {
 		g_gameController.m_unk0x90->ReleaseMenuWheelTextures();
-		*active = 0;
+		m_resourcesReady = 0;
 	}
 }
 
@@ -1973,22 +1971,20 @@ static const LegoS32* g_secondaryModeRecordTables[16] = {
 };
 
 // FUNCTION: LEGORACERS2 0x00412390
-void __fastcall LoadSecondaryAuxiliaryResources(void* p_object, void*)
+void SecondaryCategoryWheel::LoadTextures()
 {
-	LegoU32* active = (LegoU32*) ((LegoU8*) p_object + 0x80);
-	if (*active == 0) {
-		*active = 1;
+	if (m_resourcesReady == 0) {
+		m_resourcesReady = 1;
 		g_gameController.m_unk0x90->LoadMenuWheelTextures();
 	}
 }
 
 // FUNCTION: LEGORACERS2 0x004123b0
-void __fastcall ReleaseSecondaryAuxiliaryResources(void* p_object, void*)
+void SecondaryCategoryWheel::ReleaseTextures()
 {
-	DecompThiscallFunctionVoid(&ClearSecondaryManagerAuxiliaryResources, p_object, 1, 1, 1);
-	LegoU32* active = (LegoU32*) ((LegoU8*) p_object + 0x80);
-	if (*active != 0) {
-		*active = 0;
+	DecompThiscallFunctionVoid(&ClearSecondaryManagerAuxiliaryResources, this, 1, 1, 1);
+	if (m_resourcesReady != 0) {
+		m_resourcesReady = 0;
 		g_gameController.m_unk0x90->ReleaseMenuWheelTextures();
 	}
 }
@@ -2878,11 +2874,11 @@ void SecondaryManager::Initialize()
 		memset(m_unk0x84, 0, 0x18);
 	}
 	((MenuPanelSet*) m_unk0x84)->Initialize();
-	m_unk0x88 = AllocateHeapMemory(0xac);
+	m_unk0x88 = (SecondaryCategoryWheel*) AllocateHeapMemory(sizeof(SecondaryCategoryWheel));
 	if (m_unk0x88 != NULL) {
-		m_unk0x88 = DecompThiscallFunction(&ConstructSecondaryAuxiliary, m_unk0x88);
+		m_unk0x88 = m_unk0x88->Construct();
 	}
-	DecompThiscallFunctionVoid(&InitializeSecondaryAuxiliary, m_unk0x88);
+	m_unk0x88->Initialize();
 	m_unk0x8c = AllocateHeapMemory(8);
 	if (m_unk0x8c != NULL) {
 		m_unk0x8c = ConstructSecondaryTextOverlays(m_unk0x8c, NULL);
@@ -2926,7 +2922,7 @@ void SecondaryManager::Remove()
 		FreeHeapMemory(m_unk0x8c);
 		m_unk0x8c = NULL;
 	}
-	DecompThiscallFunctionVoid(&ReleaseSecondaryObject88, m_unk0x88);
+	m_unk0x88->Shutdown();
 	if (m_unk0x88 != NULL) {
 		FreeHeapMemory(m_unk0x88);
 		m_unk0x88 = NULL;
@@ -3293,7 +3289,7 @@ void SecondaryManager::UpdateMenuMode(LegoU32 p_mode, LegoFloat p_elapsed)
 		DecompThiscallFunctionVoid(&SetSecondaryManagerAuxiliaryEnabled, m_unk0x88, 0);
 	}
 	((MenuPanelSet*) m_unk0x84)->UpdateSecondaryPanels(p_elapsed);
-	((SecondaryCategoryWheel*) m_unk0x88)->UpdateSecondaryAuxiliary(p_elapsed);
+	m_unk0x88->UpdateSecondaryAuxiliary(p_elapsed);
 }
 
 void __fastcall InitializeSecondaryMessage(void*, void*, LegoU32, const LegoFloat*, LegoFloat);
@@ -3484,7 +3480,6 @@ void SecondaryManager::BeginCarSelection(LegoU32 p_player, LegoS32 p_carSet)
 
 
 void __fastcall InitializeSecondaryVoiceResources(void*, void*, LegoS32);
-void __fastcall LoadSecondaryAuxiliaryResources(void*, void*);
 void __fastcall InitializeSecondaryPointer(void*, void*);
 
 // STUB: LEGORACERS2 0x004297d0
@@ -3646,7 +3641,7 @@ void SecondaryManager::LoadMenuResources(LegoS32 p_carSet)
 		progress->SetControllerSelectionProgressValue(0.95f);
 		progress->UpdateControllerSelectionProgress(0);
 		((MenuBackground*) m_unk0x80)->Load();
-		DecompThiscallFunctionVoid(&LoadSecondaryAuxiliaryResources, m_unk0x88);
+		m_unk0x88->LoadTextures();
 		LoadLocalizedMenuResources();
 	}
 	audio = GetAudioService(TRUE);
@@ -3701,7 +3696,6 @@ static void __fastcall InitializeSecondaryAmbientLight(GameObject* p_object, voi
 }
 
 void __fastcall PrepareSecondarySessionPlayers(GameObject*, void*);
-void __fastcall ReleaseSecondaryAuxiliaryResources(void*, void*);
 void __fastcall ReleaseSecondaryVoiceResources(void*, void*, LegoS32);
 void __fastcall ReleaseSecondaryPointer(void*, void*);
 
@@ -3721,7 +3715,7 @@ void SecondaryManager::ReleaseMenuResources(LegoU32 p_mode)
 	DecompThiscallFunctionVoid(&ReleaseSecondaryPointer, m_unk0x7c);
 	if (m_loadedCarSet == -1) {
 		ReleaseLocalizedMenuResources();
-		DecompThiscallFunctionVoid(&ReleaseSecondaryAuxiliaryResources, m_unk0x88);
+		m_unk0x88->ReleaseTextures();
 		((MenuBackground*) m_unk0x80)->Release();
 		(g_gameController.m_unk0x90)->ReleaseSecondaryControllerPreview(0);
 		m_characterSelection->ReleaseSecondaryCharacterSelector();
