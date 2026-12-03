@@ -612,6 +612,10 @@ class Runner:
         if not kernel32.DebugActiveProcess(instance.pid):
             instance.outcome = "no-attach"
             instance.detail = "debugger attach failed: %d" % self.d.ctypes.get_last_error()
+            if instance.process:
+                kernel32.TerminateProcess(instance.process, 1)
+                kernel32.CloseHandle(instance.process)
+                instance.process = None
             self.finish(instance)
         else:
             instance.attached = True
@@ -668,7 +672,7 @@ class Runner:
             instance.shots.append(path)
 
     def debug_events(self, timeout_ms):
-        ctypes, kernel32 = self.d.ctypes, self.d.kernel32
+        kernel32 = self.d.kernel32
         while kernel32.WaitForDebugEvent(self.event, timeout_ms):
             timeout_ms = 0
             code, pid, tid = struct.unpack_from("<III", self.event, 0)
