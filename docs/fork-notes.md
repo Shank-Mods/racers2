@@ -375,10 +375,30 @@ folder, attached as a debugger):
   the launch: stuck in start-up; the copy is killed), plus
   `no-start`/`no-attach`/`aborted`/`not-run`. A case also fails if its
   picture never changed between shots (`--allow-frozen` accepts that).
-- Screenshots by window handle: `PrintWindow` with `PW_CLIENTONLY |
-  PW_RENDERFULLCONTENT` (DWM's copy, so a covered window still comes out),
-  then a copy from the window's DC, then the screen area; an all-black result
-  moves on to the next method. Each one runs on its own thread; one that has
+- Display scaling. The runner makes itself per-monitor DPI aware
+  (`SetProcessDpiAwarenessContext(PER_MONITOR_AWARE_V2)`, falling back to
+  `SetProcessDpiAwareness` and `SetProcessDPIAware`), so monitors, window
+  rectangles and the screen are all physical pixels. The game has no DPI
+  manifest: it is DPI-unaware, and Windows stretches its window by the
+  monitor's scale (its `/windowx /width ...` are logical, physical / scale),
+  unless its compatibility layers (`HKCU`/`HKLM ...\AppCompatFlags\Layers`,
+  keyed by the exe's full path) say `HIGHDPIAWARE`, which makes it system
+  aware (physical pixels). On this PC the main checkout's
+  `build\msvc\LEGO Racers 2.exe` has `HIGHDPIAWARE`; a worktree's build has
+  no layer. The runner reads the layer for the exe it starts, plans the
+  tiles in the game's own units so that the scaled windows fit
+  (`plan_layout`), prints and reports the DPIs and the scale ("display
+  scaling" line, `layout.dpi` in `report.json`), measures every window's
+  client area and warns when its scale differs from the plan; `--game-scale`
+  overrides the prediction.
+- Screenshots: first quick_test's method (BitBlt `SRCCOPY | CAPTUREBLT` from
+  the screen DC) on the client area in physical pixels, then `PrintWindow`
+  with `PW_CLIENTONLY | PW_RENDERFULLCONTENT` (DWM's copy), then a copy from
+  the window's DC (these two at the game's own size). A black (fewer than 1%
+  of 64 x 64 samples brighter than 24) or one-colour picture moves on to the
+  next method; when another window covers the client area the screen copy
+  goes last ("screen area (window covered)"). If every method is blank the
+  first picture is kept as "<method>, blank". Each one runs on its own thread; one that has
   not returned after `--capture-timeout` (5 s) is a warning ("the window is
   not answering") and the next shots of that copy are skipped until it does.
 - Threads. One debugger thread per copy calls `DebugActiveProcess` itself
@@ -446,6 +466,18 @@ the 3072 x 1688 work area of the time; the primary monitor later became
 (`tests/parallel_standin.py`) created suspended, suspended once their window
 is up, crashing and exiting beside a normal one, and checks that every case
 ends at its limit and the report is written (about 25 s).
+
+The second version (2026-12-02) no longer hung, but both cases of a 2-copy
+test failed as "picture frozen": every screenshot (method "screen area") was
+black and the game window read as (1, 1, 513, 385). Windows was at 125%
+(3840 x 2160, 3072 x 1728 logical) and the runner was DPI-unaware, so it saw
+the system-aware game's 640 x 480 window scaled down to 512 x 384 and its
+screen copies did not show the game. Since then the runner is per-monitor
+aware as above; the stand-in test (Tk windows, DPI-unaware like a game
+without the layer) checks at 125% that the copy is "screen area", the
+picture is 400 x 300 for a 320 x 240 window, and the measured scale is 1.25.
+A fullscreen copy switches the display to 1024 x 768 at 100%, so the scale
+read at the start of a run is only right if nothing fullscreen runs during it.
 
 ## Lessons learned
 

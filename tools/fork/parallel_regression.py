@@ -57,10 +57,21 @@ in start-up), or the --seconds limit counted from the launch (outcome
 "ok"). Whatever the copy does, it is closed at most a few seconds after
 the limit, and the whole run stops at --max-minutes.
 
-The window is screenshotted at the --shots times and at the end, by window
-handle (PrintWindow with PW_RENDERFULLCONTENT, then the window's DC, then
-the screen area as a last resort), so windows behind others still come
-out. The method and duration are in the timeline.
+The window is screenshotted at the --shots times and at the end: first the
+screen area under its client area (quick_test.py's method), then
+PrintWindow with PW_RENDERFULLCONTENT, then the window's DC; a black or
+one-colour picture moves on to the next. When another window covers it the
+screen area goes last. The method and duration are in the timeline.
+
+Display scaling: the runner makes itself per-monitor DPI aware, so the
+monitors, window rectangles and the screen are all physical pixels. The
+game has no DPI manifest; it is DPI-unaware (Windows stretches it by the
+monitor's scale, and its /windowx /width ... are logical) unless its
+compatibility layers say HIGHDPIAWARE (system aware: physical pixels). The
+runner reads the layers for the executable's path, plans the tiles in the
+game's units so that the stretched windows fit, records DPI, scale and the
+measured scale of every window in the report, and warns when a window's
+measured scale differs from the plan (--game-scale overrides it).
 
 A case fails when its outcome is not "ok" or its picture did not change
 between shots (--allow-frozen accepts that). DebugBreak calls seen after
@@ -257,7 +268,8 @@ def tile_layout(count, work_area, frame=(16, 39), max_client=(640, 480), min_cli
     rows = max(1, int(math.ceil(count / float(columns))))
     cell_width = (right - left) // columns
     cell_height = (bottom - top) // rows
-    width = min(max_client[0], cell_width - frame[0], (cell_height - frame[1]) * 4 // 3)
+    # One unit spare per cell: a tile at 0 moves to 1 (below).
+    width = min(max_client[0], cell_width - frame[0] - 1, (cell_height - frame[1] - 1) * 4 // 3)
     width -= width % 8
     fits = width >= min_client[0]
     if not fits:
@@ -308,6 +320,86 @@ def game_arguments(case_arguments, tile, extra_args=""):
     x, y, width, height = tile
     return ("%s %s /allowmultiple /windowed /width %d /height %d /windowx %d /windowy %d"
             % (case_arguments, extra_args, width, height, x, y)).replace("  ", " ").strip()
+
+
+# Display scaling. The runner is per-monitor DPI aware, so everything it
+# reads (monitors, window and client rectangles, the screen) is in physical
+# pixels. The game has no DPI manifest: unless its compatibility settings say
+# otherwise it is DPI-unaware, works in logical units (physical / scale on
+# the primary monitor) and Windows stretches its window by the monitor's
+# scale. With the compatibility layer HIGHDPIAWARE ("override high DPI
+# scaling: application", set on this PC's builds) it is system aware and
+# works in physical pixels. "Game units" below are the game's own units:
+# its /windowx /windowy /width /height.
+
+
+def dpi_mode_from_layers(layers):
+    """The DPI awareness an AppCompatFlags\\Layers value gives a program
+    without a manifest: "system" (HIGHDPIAWARE), "unaware" (DPIUNAWARE or
+    GDIDPISCALING, Windows scales it) or None (no DPI setting)."""
+    tokens = set((layers or "").upper().split())
+    if "DPIUNAWARE" in tokens or "GDIDPISCALING" in tokens:
+        return "unaware"
+    if "HIGHDPIAWARE" in tokens:
+        return "system"
+    return None
+
+
+def game_scale(mode, monitor_dpi, system_dpi):
+    """Physical pixels per game unit on a monitor: an unaware program is
+    stretched by the monitor's scale, a system-aware one by the monitor's
+    DPI over the system DPI (1.0 on the monitor that sets the system DPI)."""
+    if mode == "unaware":
+        return monitor_dpi / 96.0
+    if mode == "system":
+        return monitor_dpi / float(system_dpi or 96)
+    return 1.0
+
+
+def to_game_units(rect, scale):
+    """A physical rectangle (left, top, right, bottom) in game units, rounded
+    inwards so that anything inside the result is inside the rectangle."""
+    left, top, right, bottom = rect
+    return (int(math.ceil(left / scale - 1e-9)), int(math.ceil(top / scale - 1e-9)),
+            int(math.floor(right / scale + 1e-9)), int(math.floor(bottom / scale + 1e-9)))
+
+
+def to_physical(rect, scale):
+    """A rectangle in game units in physical pixels."""
+    return tuple(int(round(value * scale)) for value in rect)
+
+
+def plan_layout(count, work_area, frame, max_client=(640, 480), scale=1.0, min_client=(320, 240)):
+    """tile_layout for a game drawn at scale physical pixels per game unit.
+    work_area is physical; frame, max_client and the tiles are in game units.
+    Returns (tiles, fits, boxes): boxes are the physical screen rectangles
+    the windows should cover."""
+    tiles, fits = tile_layout(count, to_game_units(work_area, scale), frame, max_client, min_client)
+    return tiles, fits, [to_physical(window_box(tile, frame), scale) for tile in tiles]
+
+
+def is_blank(raw, width, height, level=24, share=0.01):
+    """True when 32-bit BGRX pixels look like a failed capture: almost no
+    sample brighter than level (black), or every sample the same colour."""
+    if width <= 0 or height <= 0 or len(raw) < width * height * 4:
+        return True
+    samples = []
+    for gy in range(64):
+        row = (gy * height // 64) * width
+        for gx in range(64):
+            offset = (row + gx * width // 64) * 4
+            samples.append(bytes(raw[offset:offset + 3]))
+    if len(set(samples)) == 1:
+        return True
+    bright = sum(1 for sample in samples if max(sample) > level)
+    return bright < share * len(samples)
+
+
+def overlaps(rect, others):
+    """Whether rect (left, top, right, bottom) shares any area with others."""
+    left, top, right, bottom = rect
+    return any(min(right, o_right) > max(left, o_left) and min(bottom, o_bottom) > max(top, o_top)
+               for o_left, o_top, o_right, o_bottom in others)
 
 
 class Timeline:
@@ -369,6 +461,16 @@ def snapshot_difference(before, after):
     return changes
 
 
+def describe_dpi(dpi):
+    """One line for the report from the layout's "dpi" entry."""
+    monitor = dpi.get("monitor_dpi") or 96
+    return ("runner %s; primary monitor %d dpi (%d%%), system %d dpi; game %s (%s): %.2f physical pixels "
+            "per game pixel; work area in game units %s"
+            % (dpi.get("runner", "?"), monitor, int(round(monitor * 100 / 96.0)), dpi.get("system_dpi") or 96,
+               dpi.get("game", "?"), dpi.get("game_source", "?"), dpi.get("scale", 1.0),
+               dpi.get("game_work_area")))
+
+
 def build_report(results, jobs, elapsed, seconds, allow_frozen=False, save_changes=(), out="", layout=None,
                  runner_error=None, complete=True, total_cases=None):
     """The combined report as (text, data, exit status)."""
@@ -391,6 +493,8 @@ def build_report(results, jobs, elapsed, seconds, allow_frozen=False, save_chang
         lines.append("layout: work area %s, window frame %s, %s" % (
             layout.get("work_area"), layout.get("frame"),
             "tiles fit" if layout.get("fits") else "tiles OVERLAP (too many for the work area)"))
+        if layout.get("dpi"):
+            lines.append("display scaling: " + describe_dpi(layout["dpi"]))
         for warning in layout.get("warnings", []):
             lines.append("layout warning: " + warning)
     lines.append("")
@@ -488,7 +592,57 @@ def _windows():
     kernel32.DebugSetProcessKillOnExit.argtypes = [BOOL]
     kernel32.WaitForDebugEvent.argtypes = [ctypes.c_void_p, DWORD]
     kernel32.ContinueDebugEvent.argtypes = [DWORD, DWORD, DWORD]
+    user32.GetWindow.restype = HWND
+    user32.GetWindow.argtypes = [HWND, wintypes.UINT]
+    user32.IsIconic.argtypes = [HWND]
+    user32.MonitorFromPoint.restype = wintypes.HMONITOR
+    user32.MonitorFromPoint.argtypes = [wintypes.POINT, DWORD]
+    user32.AdjustWindowRectEx.argtypes = [ctypes.POINTER(wintypes.RECT), DWORD, BOOL, DWORD]
+    gdi32.GetDeviceCaps.argtypes = [HDC, ctypes.c_int]
     return ctypes, wintypes, user32, gdi32, kernel32, quick_test
+
+
+def make_dpi_aware():
+    """Make this process per-monitor DPI aware (before it reads any window
+    or monitor), so that rectangles and the screen are in physical pixels.
+    A DPI-unaware runner on a 125% display got scaled-down rectangles
+    (a 640 x 480 game window read as 512 x 384) and its screen-area
+    screenshots were black. Returns what was obtained."""
+    import ctypes
+    user32 = ctypes.WinDLL("user32", use_last_error=True)
+    try:
+        user32.SetProcessDpiAwarenessContext.argtypes = [ctypes.c_void_p]
+        if user32.SetProcessDpiAwarenessContext(ctypes.c_void_p(-4)):  # PER_MONITOR_AWARE_V2
+            return "per-monitor aware v2"
+        if ctypes.get_last_error() == 5:  # ERROR_ACCESS_DENIED: already set (an earlier call)
+            return current_dpi_awareness(user32)
+    except AttributeError:
+        pass
+    try:
+        result = ctypes.windll.shcore.SetProcessDpiAwareness(2)  # PROCESS_PER_MONITOR_DPI_AWARE
+        if result in (0, -2147024891):  # S_OK, E_ACCESSDENIED (already set)
+            return "per-monitor aware" if result == 0 else current_dpi_awareness(user32)
+    except (AttributeError, OSError):
+        pass
+    if user32.SetProcessDPIAware():
+        return "system aware (SetProcessDPIAware)"
+    return "unaware (no DPI call worked)"
+
+
+def current_dpi_awareness(user32):
+    """The process's DPI awareness as text, from its thread's context."""
+    import ctypes
+    try:
+        user32.GetThreadDpiAwarenessContext.restype = ctypes.c_void_p
+        user32.GetAwarenessFromDpiAwarenessContext.argtypes = [ctypes.c_void_p]
+        user32.AreDpiAwarenessContextsEqual.argtypes = [ctypes.c_void_p, ctypes.c_void_p]
+        context = user32.GetThreadDpiAwarenessContext()
+        if user32.AreDpiAwarenessContextsEqual(context, ctypes.c_void_p(-4)):
+            return "per-monitor aware v2"
+        return {0: "unaware", 1: "system aware", 2: "per-monitor aware"}.get(
+            user32.GetAwarenessFromDpiAwarenessContext(context), "unknown")
+    except AttributeError:
+        return "unknown"
 
 
 class Desktop:
@@ -501,8 +655,75 @@ class Desktop:
     SW_SHOWMINNOACTIVE = 7
 
     def __init__(self):
+        self.dpi_awareness = make_dpi_aware()
         (self.ctypes, self.wintypes, self.user32, self.gdi32,
          self.kernel32, self.qt) = _windows()
+
+    # Display scaling -------------------------------------------------------
+
+    def monitor_dpi(self):
+        """(primary monitor's effective DPI, system DPI)."""
+        ctypes, user32 = self.ctypes, self.user32
+        system = 0
+        try:
+            system = user32.GetDpiForSystem()
+        except AttributeError:
+            pass
+        if not system:
+            screen = user32.GetDC(None)
+            system = self.gdi32.GetDeviceCaps(screen, 88) or 96  # LOGPIXELSX
+            user32.ReleaseDC(None, screen)
+        monitor = system
+        try:
+            handle = user32.MonitorFromPoint(self.wintypes.POINT(0, 0), 1)  # MONITOR_DEFAULTTOPRIMARY
+            x, y = self.wintypes.UINT(), self.wintypes.UINT()
+            if ctypes.windll.shcore.GetDpiForMonitor(self.wintypes.HMONITOR(handle), 0, ctypes.byref(x),
+                                                     ctypes.byref(y)) == 0 and x.value:
+                monitor = x.value  # MDT_EFFECTIVE_DPI
+        except (AttributeError, OSError):
+            pass
+        return monitor, system
+
+    def game_dpi_mode(self, exe):
+        """(mode, source): the game's DPI awareness from its compatibility
+        layers (HKCU, then HKLM AppCompatFlags\\Layers, keyed by the
+        executable's full path); the game has no DPI manifest, so without a
+        layer it is DPI-unaware."""
+        import winreg
+        key_path = r"Software\Microsoft\Windows NT\CurrentVersion\AppCompatFlags\Layers"
+        wanted = os.path.normcase(os.path.abspath(exe))
+        for root, root_name in ((winreg.HKEY_CURRENT_USER, "HKCU"), (winreg.HKEY_LOCAL_MACHINE, "HKLM")):
+            try:
+                key = winreg.OpenKey(root, key_path)
+            except OSError:
+                continue
+            with key:
+                index = 0
+                while True:
+                    try:
+                        name, value, _ = winreg.EnumValue(key, index)
+                    except OSError:
+                        break
+                    index += 1
+                    if os.path.normcase(name) == wanted:
+                        mode = dpi_mode_from_layers(str(value))
+                        if mode:
+                            return mode, "%s compatibility layer %s" % (root_name, str(value).strip())
+        return "unaware", "no DPI compatibility layer, no manifest"
+
+    def dpi_info(self, exe, scale=None):
+        """What the layout needs: the runner's awareness, the DPIs, the
+        game's mode and its scale (physical pixels per game unit; scale
+        overrides the prediction)."""
+        monitor, system = self.monitor_dpi()
+        mode, source = self.game_dpi_mode(exe)
+        predicted = game_scale(mode, monitor, system)
+        info = {"runner": self.dpi_awareness, "monitor_dpi": monitor, "system_dpi": system, "game": mode,
+                "game_source": source, "predicted_scale": round(predicted, 4),
+                "scale": round(predicted if scale is None else scale, 4)}
+        if scale is not None:
+            info["game_source"] += "; --game-scale %.2f" % scale
+        return info
 
     # Screen layout ---------------------------------------------------------
 
@@ -543,11 +764,20 @@ class Desktop:
             return rect.left, rect.top, rect.right, rect.bottom
         return 0, 0, self.user32.GetSystemMetrics(0), self.user32.GetSystemMetrics(1)
 
-    def frame_size(self):
-        """Extra width and height of the game's windowed frame (style
-        0x00cb0000, extended style 0x300, no menu; CreateNativeWindowEx)."""
+    def frame_size(self, dpi=96):
+        """Extra width and height of the game's windowed frame in game units:
+        CreateNativeWindowEx sizes the window with AdjustWindowRectEx for
+        WS_OVERLAPPEDWINDOW, extended style 0x300, no menu, at the DPI the
+        game sees (96 when unaware, the system DPI when system aware)."""
         rect = self.wintypes.RECT(0, 0, 640, 480)
-        if self.user32.AdjustWindowRectEx(self.ctypes.byref(rect), 0x00CB0000, False, 0x300):
+        try:
+            adjust = self.user32.AdjustWindowRectExForDpi
+            adjust.argtypes = [self.ctypes.POINTER(self.wintypes.RECT), self.wintypes.DWORD, self.wintypes.BOOL,
+                               self.wintypes.DWORD, self.wintypes.UINT]
+            done = adjust(self.ctypes.byref(rect), 0x00CF0000, False, 0x300, dpi)
+        except AttributeError:
+            done = self.user32.AdjustWindowRectEx(self.ctypes.byref(rect), 0x00CF0000, False, 0x300)
+        if done:
             return rect.right - rect.left - 640, rect.bottom - rect.top - 480
         return 16, 39
 
@@ -625,6 +855,52 @@ class Desktop:
             return None
         return rect.left, rect.top, rect.right, rect.bottom
 
+    def client_rect(self, hwnd):
+        """The client area on the screen (left, top, right, bottom), physical
+        pixels (GetClientRect and ClientToScreen send no message)."""
+        rect, point = self.wintypes.RECT(), self.wintypes.POINT(0, 0)
+        if not hwnd or not self.user32.GetClientRect(hwnd, self.ctypes.byref(rect)) \
+                or not self.user32.ClientToScreen(hwnd, self.ctypes.byref(point)):
+            return None
+        return point.x, point.y, point.x + rect.right, point.y + rect.bottom
+
+    def cloaked(self, hwnd):
+        value = self.wintypes.DWORD()
+        try:
+            dwmapi = self.ctypes.windll.dwmapi
+            if dwmapi.DwmGetWindowAttribute(self.wintypes.HWND(hwnd), 14, self.ctypes.byref(value), 4) == 0:
+                return value.value != 0  # DWMWA_CLOAKED
+        except (AttributeError, OSError):
+            pass
+        return False
+
+    def visible_rect(self, hwnd):
+        """The window's rectangle without DWM's invisible resize borders
+        (DWMWA_EXTENDED_FRAME_BOUNDS), else GetWindowRect."""
+        rect = self.wintypes.RECT()
+        try:
+            if self.ctypes.windll.dwmapi.DwmGetWindowAttribute(self.wintypes.HWND(hwnd), 9, self.ctypes.byref(rect),
+                                                                 self.ctypes.sizeof(rect)) == 0:
+                return rect.left, rect.top, rect.right, rect.bottom
+        except (AttributeError, OSError):
+            pass
+        return self.window_rect(hwnd)
+
+    def covered(self, hwnd, rect):
+        """Whether a visible window above hwnd in the z-order overlaps rect,
+        so that a copy of the screen area would show that window."""
+        above, current = [], hwnd
+        for _ in range(2000):
+            current = self.user32.GetWindow(current, 3)  # GW_HWNDPREV
+            if not current:
+                break
+            if self.user32.IsWindowVisible(current) and not self.user32.IsIconic(current) \
+                    and not self.cloaked(current):
+                box = self.visible_rect(current)
+                if box:
+                    above.append(box)
+        return overlaps(rect, above)
+
     def main_window(self, hwnds):
         """The largest of the windows that is not a dialog."""
         best, area = None, 0
@@ -668,78 +944,102 @@ class Desktop:
 
     # Screenshots (CaptureJob thread only) ------------------------------------
 
-    def capture(self, hwnd, path, cancelled=lambda: False):
-        """Screenshot the window's client area by handle. Returns
-        (fingerprint or None, method or None). Tries PrintWindow with
-        PW_CLIENTONLY | PW_RENDERFULLCONTENT (asks DWM for the Direct3D
-        content, so a covered window works), then a copy from the window's
-        DC, then the screen area (only right when the window is uncovered).
-        A method that gives an all-black picture counts as failed. May wait
-        on the window's thread: run it on a CaptureJob. Nothing is written
-        once cancelled() is true (the runner gave up on this shot)."""
+    def capture(self, hwnd, path, cancelled=lambda: False, own_size=None):
+        """Screenshot the window's client area. Returns (fingerprint or None,
+        method or None). Methods, each checked with is_blank (a black or
+        one-colour picture moves on to the next):
+
+        - "screen area": quick_test.py's method (BitBlt with SRCCOPY |
+          CAPTUREBLT from the screen DC), on the client area in physical
+          pixels. Only right when nothing covers the window, so when
+          something does it is tried last, as "screen area (window covered)".
+        - "PrintWindow": PW_CLIENTONLY | PW_RENDERFULLCONTENT (DWM's copy,
+          also works for a covered window).
+        - "window DC": BitBlt from the window's own DC.
+
+        The last two draw the window at its own size: own_size (the game's
+        /width and /height) when given, else the physical client size; for
+        a DPI-unaware window that is smaller than on the screen. When every
+        method is blank the first picture read is kept, as "<method>, blank".
+        May wait on the window's thread: run it on a CaptureJob. Nothing is
+        written once cancelled() is true (the runner gave up on this shot)."""
         ctypes, user32, gdi32 = self.ctypes, self.user32, self.gdi32
         if not self.is_window(hwnd):
             return None, None
-        rect = self.wintypes.RECT()
-        if not user32.GetClientRect(hwnd, ctypes.byref(rect)):
+        client = self.client_rect(hwnd)
+        if client is None or client[2] <= client[0] or client[3] <= client[1]:
             return None, None
-        width, height = rect.right, rect.bottom
-        if width <= 0 or height <= 0:
-            return None, None
-        header = struct.pack("<IiiHHIIiiII", 40, width, -height, 1, 32, 0, 0, 0, 0, 0, 0)
-        info = ctypes.create_string_buffer(header + b"\0" * 16)
-        pixels = ctypes.create_string_buffer(width * height * 4)
-        step = max(1, (width * height) // 4096) * 4
+        screen_size = (client[2] - client[0], client[3] - client[1])
+        drawn_size = tuple(own_size) if own_size else screen_size
 
-        def attempt(draw):
-            """Draw into a fresh bitmap with draw(memory_dc); True when the
-            result was read and is not all black."""
-            if cancelled() or not self.is_window(hwnd):
-                return False
-            window_dc = user32.GetDC(hwnd)
-            if not window_dc:
-                return False
-            memory = gdi32.CreateCompatibleDC(window_dc)
-            bitmap = gdi32.CreateCompatibleBitmap(window_dc, width, height)
+        def grab(size, source, draw):
+            """Draw into a bitmap of size, compatible with the source DC;
+            the pixels (top-down BGRX) or None."""
+            width, height = size
+            memory = gdi32.CreateCompatibleDC(source)
+            bitmap = gdi32.CreateCompatibleBitmap(source, width, height)
             old = gdi32.SelectObject(memory, bitmap)
             try:
-                drawn = draw(memory, window_dc)
+                drawn = bool(draw(memory, width, height))
             finally:
                 gdi32.SelectObject(memory, old)
+            header = struct.pack("<IiiHHIIiiII", 40, width, -height, 1, 32, 0, 0, 0, 0, 0, 0)
+            info = ctypes.create_string_buffer(header + b"\0" * 16)
+            pixels = ctypes.create_string_buffer(width * height * 4)
             read = drawn and gdi32.GetDIBits(memory, bitmap, 0, height, pixels, info, 0) == height
             gdi32.DeleteObject(bitmap)
             gdi32.DeleteDC(memory)
-            user32.ReleaseDC(hwnd, window_dc)
-            if not read:
-                return False
-            raw = pixels.raw
-            return any(raw[i] | raw[i + 1] | raw[i + 2] for i in range(0, len(raw) - 3, step))
+            return pixels.raw if read else None
 
-        def print_window(memory, _):
-            return bool(user32.PrintWindow(hwnd, memory, 0x1 | 0x2))
-
-        def window_dc_copy(memory, window_dc):
-            return bool(gdi32.BitBlt(memory, 0, 0, width, height, window_dc, 0, 0, 0x00CC0020))
-
-        def screen_copy(memory, _):
-            point = self.wintypes.POINT(0, 0)
-            if not user32.ClientToScreen(hwnd, ctypes.byref(point)):
-                return False
+        def screen_area():
             screen = user32.GetDC(None)
-            done = gdi32.BitBlt(memory, 0, 0, width, height, screen, point.x, point.y, 0x00CC0020 | 0x40000000)
-            user32.ReleaseDC(None, screen)
-            return bool(done)
+            if not screen:
+                return None
+            try:
+                return grab(screen_size, screen, lambda memory, width, height: gdi32.BitBlt(
+                    memory, 0, 0, width, height, screen, client[0], client[1], 0x00CC0020 | 0x40000000))
+            finally:
+                user32.ReleaseDC(None, screen)
 
-        method = None
-        for name, draw in (("PrintWindow", print_window), ("window DC", window_dc_copy),
-                           ("screen area", screen_copy)):
-            if attempt(draw):
-                method = name
+        def from_window(draw):
+            window_dc = user32.GetDC(hwnd)
+            if not window_dc:
+                return None
+            try:
+                return grab(drawn_size, window_dc, lambda memory, width, height: draw(memory, window_dc, width,
+                                                                                    height))
+            finally:
+                user32.ReleaseDC(hwnd, window_dc)
+
+        def print_window():
+            return from_window(lambda memory, _dc, _width, _height: user32.PrintWindow(hwnd, memory, 0x1 | 0x2))
+
+        def window_dc_copy():
+            return from_window(lambda memory, dc, width, height: gdi32.BitBlt(memory, 0, 0, width, height, dc, 0, 0,
+                                                                             0x00CC0020))
+
+        methods = [("screen area", screen_area, screen_size), ("PrintWindow", print_window, drawn_size),
+                   ("window DC", window_dc_copy, drawn_size)]
+        if self.covered(hwnd, client):
+            methods = methods[1:] + [("screen area (window covered)", screen_area, screen_size)]
+        chosen = blank = None
+        for name, method, size in methods:
+            if cancelled() or not self.is_window(hwnd):
+                return None, None
+            raw = method()
+            if raw is None:
+                continue
+            if not is_blank(raw, size[0], size[1]):
+                chosen = (name, raw, size)
                 break
-        if method is None or cancelled():
+            if blank is None:
+                blank = (name + ", blank", raw, size)
+        chosen = chosen or blank
+        if chosen is None or cancelled():
             return None, None
-        self.qt.write_png(path, pixels.raw, width, height)
-        return self.qt.fingerprint(pixels.raw, width, height), method
+        name, raw, (width, height) = chosen
+        self.qt.write_png(path, raw, width, height)
+        return self.qt.fingerprint(raw, width, height), name
 
 
 def user_data_folder():
@@ -876,9 +1176,10 @@ class CaptureJob(threading.Thread):
     """One screenshot on its own thread: PrintWindow can wait for the
     window's thread, which never answers while the copy is frozen."""
 
-    def __init__(self, desktop, hwnd, path, label):
+    def __init__(self, desktop, hwnd, path, label, own_size=None):
         super().__init__(name="capture-%s" % label, daemon=True)
         self.d, self.hwnd, self.path, self.label = desktop, hwnd, path, label
+        self.own_size = own_size
         self.done = threading.Event()
         self.abandoned = False
         self.result, self.error, self.duration = (None, None), None, None
@@ -886,7 +1187,7 @@ class CaptureJob(threading.Thread):
 
     def run(self):
         try:
-            self.result = self.d.capture(self.hwnd, self.path, lambda: self.abandoned)
+            self.result = self.d.capture(self.hwnd, self.path, lambda: self.abandoned, self.own_size)
         except Exception as error:  # a failed screenshot must not stop the other copies
             self.error = "%s: %s" % (type(error).__name__, error)
         finally:
@@ -955,7 +1256,8 @@ class Instance:
         self.attached = False
         self.attach_warned = False
         self.hwnd = None
-        self.window_rect = None
+        self.box = window_box(tile, (0, 0))
+        self.window_rect = self.client_rect = self.measured_scale = None
         self.screen_checked = False
         self.console_hidden = False
         self.shots_left = []
@@ -1009,6 +1311,9 @@ class Instance:
             "capture_method": method, "stack": self.stack, "warnings": warnings,
             "pid": self.pid, "temp_folder": self.temp, "tile": list(self.tile),
             "window_rect": list(self.window_rect) if self.window_rect else None,
+            "expected_window_rect": list(self.box),
+            "client_rect": list(self.client_rect) if self.client_rect else None,
+            "measured_scale": self.measured_scale,
             "stop_reason": self.stop_reason, "killed": self.killed,
             "debug_events": dict(self.debug_events),
             "timeline": [list(event) for event in self.timeline.items()] if self.timeline else [],
@@ -1026,12 +1331,15 @@ class Runner:
     """Starts the cases, watches them and ends them. Only this (main) thread
     makes decisions; it never makes a call that can wait on a copy."""
 
-    def __init__(self, desktop, args, cases, tiles, launcher, monitors=(), frame=(16, 39)):
+    def __init__(self, desktop, args, cases, tiles, launcher, monitors=(), frame=(16, 39), scale=1.0):
+        """tiles and frame are in game units; scale is the game's physical
+        pixels per game unit (plan_layout); monitors are physical."""
         self.d, self.args, self.launcher = desktop, args, launcher
         self.pending = collections.deque(cases)
         self.total = len(cases)
         self.tiles = tiles
         self.frame = frame
+        self.scale = scale
         self.screen = [monitor["monitor"] for monitor in monitors]
         self.free_slots = list(range(len(tiles)))
         self.active = []
@@ -1139,6 +1447,7 @@ class Runner:
         name, arguments = self.pending.popleft()
         slot = self.free_slots.pop(0)
         instance = Instance(name, arguments, slot, self.tiles[slot], self.args.out, self.args.extra_args)
+        instance.box = to_physical(window_box(instance.tile, self.frame), self.scale)
         instance.started = time.time()
         instance.timeline = Timeline(instance.started)
         instance.shots_left = list(self.shot_times)
@@ -1289,8 +1598,8 @@ class Runner:
         instance.hwnd = hwnd
         rect = self.d.window_rect(hwnd)
         instance.window_rect = rect
-        self.log(instance, "game window 0x%x at %s" % (hwnd, rect))
-        x, y = instance.tile[0], instance.tile[1]
+        self.log(instance, "game window 0x%x at %s (physical; expected %s)" % (hwnd, rect, instance.box))
+        x, y = instance.box[0], instance.box[1]
         if rect and (abs(rect[0] - x) > 2 or abs(rect[1] - y) > 2):
             if self.d.move_async(hwnd, x, y):
                 self.log(instance, "window move to %d, %d queued (SWP_ASYNCWINDOWPOS)" % (x, y))
@@ -1301,6 +1610,17 @@ class Runner:
         if rect is None:
             return
         instance.window_rect = rect
+        client = self.d.client_rect(instance.hwnd)
+        if client and instance.tile[2] > 0:
+            instance.client_rect = client
+            instance.measured_scale = round((client[2] - client[0]) / float(instance.tile[2]), 3)
+            self.log(instance, "window %s, client area %s (physical): %.2f physical pixels per game pixel"
+                     % (rect, client, instance.measured_scale))
+            if abs(instance.measured_scale - self.scale) > 0.03 * self.scale:
+                warning = ("the game is drawn at %.2f physical pixels per game pixel, the layout assumed %.2f "
+                           "(tiles may overlap; see --game-scale)" % (instance.measured_scale, self.scale))
+                instance.warnings.append(warning)
+                self.log(instance, warning)
         if self.screen:
             fraction = visible_fraction(rect, self.screen)
             if fraction < 0.999:
@@ -1320,7 +1640,7 @@ class Runner:
             instance.fingerprints.append(None)
             return
         path = os.path.join(instance.folder, "%s-%s.png" % (instance.name, label))
-        instance.capture = CaptureJob(self.d, instance.hwnd, path, label)
+        instance.capture = CaptureJob(self.d, instance.hwnd, path, label, (instance.tile[2], instance.tile[3]))
         instance.capture.start()
 
     def poll_capture(self, instance, give_up=False):
@@ -1497,6 +1817,8 @@ def main():
     parser.add_argument("--exe", default="rebuild", help="'rebuild' (default) or a path to a rebuilt executable")
     parser.add_argument("--map", help="linker map for naming stacks (default: legoracers2.map beside the exe)")
     parser.add_argument("--client-width", type=int, default=640, help="largest window client width (default 640)")
+    parser.add_argument("--game-scale", type=float,
+                        help="physical pixels per game pixel, instead of the prediction from the DPI settings")
     parser.add_argument("--max-minutes", type=float, default=0.0,
                         help="stop everything after this long (default: from the case count)")
     parser.add_argument("--window-timeout", type=float, default=WINDOW_TIMEOUT,
@@ -1534,28 +1856,39 @@ def main():
     if not args.list and struct.calcsize("P") != 8:
         print("refused: needs a 64-bit Python (the game runs under WOW64)")
         return 2
-    desktop = Desktop() if sys.platform == "win32" else None
+    desktop = Desktop() if sys.platform == "win32" else None  # makes this process per-monitor DPI aware
+    exe = None
     if desktop is not None:
+        exe = desktop.qt.resolve_exe(args.exe)
         monitors = desktop.monitors()
-        work_area, frame = desktop.work_area(monitors), desktop.frame_size()
+        work_area = desktop.work_area(monitors)
+        dpi = desktop.dpi_info(exe, args.game_scale)
+        frame = desktop.frame_size(dpi["system_dpi"] if dpi["game"] == "system" else 96)
     else:
         monitors, work_area, frame = [], (0, 0, 1920, 1040), (16, 39)
-    tiles, fits = tile_layout(jobs, work_area, frame, (args.client_width, args.client_width * 3 // 4))
-    layout = {"work_area": list(work_area), "frame": list(frame), "fits": fits,
-              "tiles": [list(tile) for tile in tiles], "monitors": monitors, "warnings": []}
+        dpi = {"runner": "-", "game": "-", "game_source": "not Windows", "scale": args.game_scale or 1.0}
+    scale = dpi["scale"]
+    dpi["game_work_area"] = list(to_game_units(work_area, scale))
+    tiles, fits, boxes = plan_layout(jobs, work_area, frame, (args.client_width, args.client_width * 3 // 4),
+                                     scale)
+    layout = {"work_area": list(work_area), "frame": list(frame), "fits": fits, "dpi": dpi,
+              "tiles": [list(tile) for tile in tiles], "windows": [list(box) for box in boxes],
+              "monitors": monitors, "warnings": []}
     if not fits:
         layout["warnings"].append("%d windows do not fit the work area without overlapping; screenshots still "
                                   "work by window handle" % jobs)
     if monitors:
-        for index in tiles_off_screen(tiles, frame, [monitor["work"] for monitor in monitors]):
-            layout["warnings"].append("tile %d %s is not wholly on a monitor's work area"
-                                      % (index, window_box(tiles[index], frame)))
+        work_areas = [monitor["work"] for monitor in monitors]
+        for index, box in enumerate(boxes):
+            if visible_fraction(box, work_areas) < 0.999:
+                layout["warnings"].append("tile %d %s is not wholly on a monitor's work area" % (index, box))
     for name, arguments in cases:
         full = game_arguments(arguments, tiles[0], args.extra_args)
         if len(full) > COMMAND_LINE_LIMIT:
             refused.append("%s: command line longer than %d characters" % (name, COMMAND_LINE_LIMIT))
     if args.list:
-        print("work area %s, window frame %s" % (work_area, frame))
+        print("work area %s (physical), window frame %s (game units)" % (work_area, frame))
+        print("display scaling: " + describe_dpi(dpi))
         for warning in layout["warnings"]:
             print("warning: " + warning)
         for index, (name, arguments) in enumerate(cases):
@@ -1570,8 +1903,8 @@ def main():
     for warning in layout["warnings"]:
         print("warning: " + warning)
 
+    print("display scaling: " + describe_dpi(dpi))
     qt = desktop.qt
-    exe = qt.resolve_exe(args.exe)
     if args.exe == "retail" or os.path.normcase(exe) == os.path.normcase(os.path.join(qt.install_folder(),
                                                                                       "LEGO Racers 2.exe")):
         print("refused: the original has no /allowmultiple, /race, /demo or /autodrive")
@@ -1599,7 +1932,7 @@ def main():
     print("%d cases, %d at once, %d s each, work area %s; output in %s"
           % (len(cases), jobs, args.seconds, work_area, args.out), flush=True)
     started = time.time()
-    runner = Runner(desktop, args, cases, tiles, ExplorerLauncher(desktop, install, exe), monitors, frame)
+    runner = Runner(desktop, args, cases, tiles, ExplorerLauncher(desktop, install, exe), monitors, frame, scale)
 
     def write(results, complete, save_changes=()):
         layout_now = dict(layout, warnings=layout["warnings"] + runner.display_changes)
