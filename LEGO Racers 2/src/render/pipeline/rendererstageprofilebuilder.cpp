@@ -101,8 +101,8 @@ static const StageProfileEntry g_profile205Primary[15] = {
 	{{1, 5, 2, 1}},
 	{{1, 6, 1, 1}},
 	{{1, 0x12, 2, 1}},
-	{{1, 1, 1, 1}},
-	{{1, 2, 4, 2}}
+	{{1, 1, 1, 2}},
+	{{1, 4, 1, 2}}
 };
 
 static const StageProfileEntry g_profile205Secondary[1] = {{{1, 0x18, 0, 1}}};
@@ -227,7 +227,7 @@ LegoU32 RendererTextureStageManager::BuildProfileStagePlan(RendererStagePlanRequ
 		const LegoU32 recordIndex = renderer->SupportsCubeTextures() == 0 ? 2 : 3;
 		const LegoU32 index = m_unk0x3484++;
 		RendererStageRecordLink* entry = (RendererStageRecordLink*) &m_stageRecords[index];
-		DecompThiscallFunction(&InitializeAndLinkTextureStageRecord, &group->m_records[2], entry, 0, 0x18, recordIndex);
+		DecompThiscallFunction(&InitializeAndLinkTextureStageRecord, &group->m_records[1], entry, 0, 0x18, recordIndex);
 		return ApplyBuiltStagePlan(this, group, p_request, 1);
 	}
 
@@ -249,7 +249,7 @@ LegoU32 RendererTextureStageManager::BuildProfileStagePlan(RendererStagePlanRequ
 		const LegoU32 recordIndex = renderer->SupportsCubeTextures() == 0 ? 2 : 3;
 		const LegoU32 index = m_unk0x3484++;
 		RendererStageRecordLink* entry = (RendererStageRecordLink*) &m_stageRecords[index];
-		DecompThiscallFunction(&InitializeAndLinkTextureStageRecord, &group->m_records[1], entry, 1, 0x18, recordIndex);
+		DecompThiscallFunction(&InitializeAndLinkTextureStageRecord, &group->m_records[0], entry, 1, 0x18, recordIndex);
 		return ApplyBuiltStagePlan(this, group, p_request, 0);
 	}
 

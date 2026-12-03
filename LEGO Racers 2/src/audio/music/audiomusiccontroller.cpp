@@ -34,7 +34,7 @@ static DWORD __stdcall RunDigitalMusicWorker(DigitalMusicController* p_controlle
 {
 	LegoU32 quit = FALSE;
 	do {
-		DWORD wait = MsgWaitForMultipleObjects(1, &p_controller->m_workerEvent, FALSE, INFINITE, QS_ALLINPUT);
+		DWORD wait = MsgWaitForMultipleObjects(1, &p_controller->m_workerEvent, FALSE, INFINITE, QS_ALLEVENTS);
 		if (wait == WAIT_OBJECT_0) {
 			if (p_controller->m_playing == 1) {
 				p_controller->UpdatePlaybackBuffer(2);

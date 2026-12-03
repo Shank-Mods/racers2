@@ -157,7 +157,7 @@ BOOL CreateNativeWindowEx(LONG p_unused, LONG p_x, LONG p_y, LONG p_width, LONG 
 	ShowWindow(window, SW_HIDE);
 	SetForegroundWindow(window);
 	SetFocus(window);
-	ShowWindow(window, SW_SHOW);
+	ShowWindow(window, SW_SHOWNORMAL);
 	FitWindowToChildren(window);
 
 	g_mainWindow = window;

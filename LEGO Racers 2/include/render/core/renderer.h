@@ -138,7 +138,7 @@ public:
 	RendererAnimationResourceRecord* FindOrAllocateAnimationResource(const LegoChar* p_path, LegoBool32 p_loadNow);
 	void DrawStencilOverlay();
 	void DrawUnlitLines(const Vector3* p_vertices, LegoS32 p_count);
-	void DrawUnlitTriangles(const void* p_vertices, LegoS32 p_count);
+	void DrawLitTriangles(const void* p_vertices, LegoS32 p_count);
 	void ReleaseDeviceResources();
 	LegoBool32 RestoreDeviceResources();
 	LegoBool32 BeginScene();

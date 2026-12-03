@@ -439,9 +439,10 @@ LegoBool32 DisplayRenderer::BuildMipSidecar(
 	}
 	image.WriteBitmapTgaFile(outputPath);
 
-	pathLength = (LegoS32) strlen(outputPath);
-	extension = pathLength;
-	while (--extension >= 0 && outputPath[extension] != '.') {
+	// Retail stops at index 0 here: a name without a dot becomes ".NOMIP".
+	extension = (LegoS32) strlen(outputPath);
+	while (extension > 0 && outputPath[extension] != '.') {
+		--extension;
 	}
 	strcpy(outputPath + extension, ".NOMIP");
 	image.m_mipLevels = 1;

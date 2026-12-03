@@ -181,7 +181,7 @@ derived,12c,004ac070,RendererDispatchSetStageBlend
 derived,130,004ac080,RendererDispatchGetTimingMetrics
 derived,134,004ac0a0,RendererDispatchGetMaximumTextureDimension
 derived,138,004e02d0,RendererDispatchDrawUnlitLines
-derived,13c,004e03d0,RendererDispatchDrawUnlitTriangles
+derived,13c,004e03d0,RendererDispatchDrawLitTriangles
 derived,140,004e0db0,RendererDispatchDrawQuadPacket
 derived,144,004df6b0,RendererDispatchBeginSpriteBatch
 derived,148,004df7d0,RendererDispatchDrawSpriteGeometry

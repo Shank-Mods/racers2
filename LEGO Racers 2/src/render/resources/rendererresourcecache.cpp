@@ -142,7 +142,7 @@ LegoBool32 RendererResourceCacheEntry::LoadAnimation()
 	LegoChar path[152];
 	strcpy(path, m_path);
 	LegoChar* directory = path;
-	for (LegoS32 pathIndex = (LegoS32) strlen(path) - 2; pathIndex > 0; --pathIndex) {
+	for (LegoS32 pathIndex = (LegoS32) strlen(path) - 1; pathIndex > 0; --pathIndex) {
 		if (path[pathIndex] == '\\') {
 			directory = path + pathIndex + 1;
 			break;

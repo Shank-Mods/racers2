@@ -2158,6 +2158,108 @@ FileManager::Initialize 9.2 -> 9.1 (mode fix), MechAIObject::ChooseTarget
 - From round 18: UpdateRaceHudArrow (stack layout), BuildTerrainGeometry
   (x87 order), the texture loaders' inline budget, tables retail writes out.
 
+## Round 20: semantic scan (fields, constants, conditions), behaviour fixes
+
+Branch `worktree-agent-ad187ea23d8c8a010`, based on round 19 (734de51c,
+rebased onto work/thiscall-windows 29132dbe: no source change). Baseline
+2236 exact, byte-identical 180.6 KB (17.1%). Avoid-list as round 18.
+Scratch scripts in the session scratchpad `r20/` (round 19's plus):
+
+- `semscan.py`: per draft, retail against ours. ALIGN: difflib on
+  normalised mnemonics and operand kinds; inside matching runs it reports
+  branch conditions whose signedness differs (jl vs jb), movsx/movzx,
+  field displacements and immediates that differ and whose value the other
+  side never uses at all, and access-size differences on fields/globals.
+  ARGS: constants pushed for a call (tracked through `mov reg, imm` /
+  `xor reg, reg`), matched with "?" as a wildcard, only for targets both
+  sides call. WRITE: field offsets (0x10..0x100000) written by one side
+  and never touched by the other, after removing a constant base shift
+  (sub-objects). CMPS: compared constants (loop bounds, enum values) one
+  side never uses, ignoring off-by-one bounds. Avoid-listed files skipped.
+- `hs.py`: drops same-signedness branch swaps and splits the output into
+  review slices; `dis2.py ADDR`: retail and rebuilt listings with names,
+  from a frozen copy of the build (`r20/frozen`), so reviewers are not
+  disturbed by rebuilds.
+
+Volume: 685 drafts with hints (3841 lines) after the filters. Two read-only
+reviewers triaged all of them from the hints and opened 81; I checked 14
+myself. About 95% is noise: scheduling, other base registers, helpers
+retail inlines, two flag `or`s merged, staged pushes, the same constant
+rewritten (`x + 0x2000 - 0x5622` vs `x - 0x3622`), dead code of an inlined
+flag setter (`or 0x2000000` after setting flag 8), switch trees. The
+useful kinds were D3D constants (args/imm), wrong array fields (imm on
+`add reg, offset`) and transposed tables (args).
+
+### Behaviour differences fixed in round 20 (need an in-game check)
+
+- **DisplayRenderer::DrawLitTriangles** (0x004e03d0, was
+  DrawUnlitTriangles, dispatch slot +0x13c): retail sets
+  D3DRS_COLORVERTEX (141) to 0, the draft set D3DRS_LIGHTING (137) to 0.
+  The triangles carry normals and a white material, so retail draws them
+  lit. Check: whatever uses the slot (debug visualisation shapes) is lit.
+- **DisplayRenderer::ResetTextureStages** (0x004ae010): mip filter LINEAR
+  (2), the draft ANISOTROPIC (3, not a valid mip filter). Check: mipmapped
+  textures blend between levels, no driver warnings.
+- **RendererTextureStageManager::BuildDefaultStagePlan** (0x004e2850): the
+  profile 0x205 tables and the 0x241 fallback tables (rows 4-10 of the
+  primary, all of the secondary and tertiary) had their columns transposed
+  ({1, stage, value, state} instead of {1, state, value, stage}); retail's
+  tables rebuilt from its initialiser stores (reviewer script) now match
+  every row. The texture-transform link goes to the first record with
+  value 1 (0x201, 0x205, 0x241 shared path), and 0x201 returns 1 without
+  applying the plan, as retail. Score 9.1 -> 8.9 (shape only).
+- **RendererTextureStageManager::BuildProfileStagePlan** (0x004e4fd0):
+  profile 0x205 rows 13-14 are stage 2 COLOROP/ALPHAOP DISABLE (the draft
+  disabled stage 1's colour op and set stage 2 COLORARG1); links on
+  records[0] (0x205) and records[1] (0x201). Check for these three:
+  chrome / environment-mapped materials and the multitexture fallback on a
+  card without shared-memory multitexturing.
+- **ControllerRecordingService::PollRequestedInput** (0x004f47c0): looks
+  for the requested frame in the received input values (+0x48), the draft
+  in our own sent frame numbers (+0x148). Network or recorded-input play.
+- **CreateNativeWindowEx** (0x004b4800): ShowWindow SW_SHOWNORMAL (retail
+  1), the draft SW_SHOW. Check: windowed start from a minimised shortcut.
+- **RunDigitalMusicWorker** (0x004f1340): MsgWaitForMultipleObjects wakes
+  on QS_ALLEVENTS (0xbf), the draft QS_ALLINPUT. No visible effect.
+- **LoadAnimation** (0x004c00c0) starts its backslash scan at strlen - 1,
+  **BuildMipSidecar** (0x004da5e0) its `.NOMIP` dot scan at the end and
+  stops at index 0 (the draft could write one byte before the buffer for
+  a name without a dot).
+- **NestedTextBoxManagerRemove** (0x00437a50), round 19's "seen": retail
+  releases only the overlay records and sprites and calls
+  GameObject::Remove; the draft also released the speaker's voice and
+  cleared the active speaker (+0x58). Now a shared inline
+  ReleaseTextBoxOverlays; 19.0 -> 39.4. Check: close a nested NPC help box
+  while it speaks.
+
+Checked, not changed: `/device` below -1 (round 19): retail compares the
+requested adapter signed (`cmp edx, ecx; jge` at 0x004ac409), so
+`/device -5` indexes before the adapter array (out of bounds read); the
+draft's unsigned test falls back to the default adapter. Kept the safe
+form. InitializeCollisionServices allocates 4 bytes where retail asks for
+8; none of the object's eight methods (table 0x535fa0) touches this+4.
+ProjectSecondaryWheelIcon's double constants equal retail's floats.
+
+### Results
+
+**2236 exact** (unchanged; compare.py exit 0, no exact function lost).
+Byte-identical 180.6 KB (17.1%, unchanged). 7 drafts up, 1 down
+(BuildDefaultStagePlan, behaviour fix). portable_check: avr32 176/552,
+clang-cl clean (the 3 DirectShow units stop in SDK headers only), 0
+game-code failures. Unit tests pass (test_parallel_regression's desktop
+capture test failed once, passed on a rerun; it depends on window focus).
+
+### What is left after round 20
+
+- semscan.py hints in avoid-listed files (foyer, scene scripts, dialogue,
+  storysession, controllerstartupscene) were not reviewed; run with
+  `--all-files` once those files are free.
+- Not re-run: edxscan.py slot conversions (none of the round-19 candidate
+  drafts changed this round).
+- UpdateRaceHudArrow (26.3: retail reloads `m_arrow`, +0x58 and globals at
+  every use, 46 vs 22 global loads) and BuildTerrainGeometry (32.3, a
+  different loop shape) are untouched; both are shape-only.
+
 ## Patterns (apply them to other drafts)
 
 - **Helpers retail wrote in line.** When a draft calls a named helper that
@@ -2190,6 +2292,10 @@ FileManager::Initialize 9.2 -> 9.1 (mode fix), MechAIObject::ChooseTarget
 - **EDX: slot calls gain, direct calls lose** (round 19): convert dispatch
   slot calls with DecompThiscall; direct __fastcall helper calls mostly get
   worse with DecompThiscallFunction. Measure each.
+- **Semantic scan** (round 20, scratch `semscan.py`): constants passed to
+  D3D slots, `add reg, offset` on arrays and transposed init tables are
+  where its hints turn out real; branch signedness on loop counters,
+  merged flag `or`s and field offsets via another base are noise.
 - **Call-target swaps.** A change block where retail calls A and the draft
   calls B (scratch `callswap.py`) is usually alignment noise, but it found
   four real differences in round 16 (wrong window, heap end, wrapper calls).
