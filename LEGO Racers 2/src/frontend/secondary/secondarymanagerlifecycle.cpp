@@ -377,7 +377,7 @@ struct SecondaryInputSequenceState {
 DECOMP_SIZE_ASSERT(SecondaryInputSequenceState, 0x17c);
 static void __fastcall UnlockAllSecondaryBonusFlags(LegoU32*, void*);
 
-static LegoU32 __stdcall GetSecondaryPortraitAtlasMask(LegoS32);
+LegoU32 __stdcall GetSecondaryPortraitAtlasMask(LegoS32); // controllernpcportraits.cpp
 static const LegoS32* __stdcall GetSecondaryWorldSpeakers(LegoS32, LegoS32*);
 static LegoU32 __stdcall GetSecondaryVoiceMask(LegoS32);
 
@@ -1144,16 +1144,16 @@ void __fastcall RotateSecondaryBrickModel(
 	for (LegoS32 primitive = 0; primitive < group->m_primitiveCount; ++primitive) {
 		RendererVertexBuffer* vertices = group->m_primitives[primitive].m_vertexBuffer;
 		const RendererVertexBufferDispatch* dispatch = (const RendererVertexBufferDispatch*) vertices->m_vtable;
-		LegoU32 count = dispatch->m_getCount(vertices, NULL);
-		dispatch->m_lock(vertices, NULL, 0, count, 0, 0);
+		LegoU32 count = DecompThiscall(&dispatch->m_getCount, vertices);
+		DecompThiscall(&dispatch->m_lock, vertices, 0, count, 0, 0);
 		dispatch = (const RendererVertexBufferDispatch*) vertices->m_vtable;
-		dispatch->m_setCursor(vertices, NULL, 0);
-		count = dispatch->m_getCount(vertices, NULL);
+		DecompThiscallVoid(&dispatch->m_setCursor, vertices, 0);
+		count = DecompThiscall(&dispatch->m_getCount, vertices);
 		for (LegoS32 vertex = 0; vertex < (LegoS32) count; ++vertex) {
 			dispatch = (const RendererVertexBufferDispatch*) vertices->m_vtable;
-			Vector3* position = dispatch->m_getCurrentPosition(vertices, NULL);
+			Vector3* position = DecompThiscall(&dispatch->m_getCurrentPosition, vertices);
 			dispatch = (const RendererVertexBufferDispatch*) vertices->m_vtable;
-			Vector3* normal = dispatch->m_getCurrentNormal(vertices, NULL);
+			Vector3* normal = DecompThiscall(&dispatch->m_getCurrentNormal, vertices);
 			if (p_variant == 1) {
 				LegoFloat value = position->m_z;
 				position->m_z = -position->m_x;
@@ -1177,10 +1177,10 @@ void __fastcall RotateSecondaryBrickModel(
 				normal->m_x = -value;
 			}
 			dispatch = (const RendererVertexBufferDispatch*) vertices->m_vtable;
-			dispatch->m_advanceCursor(vertices, NULL);
+			DecompThiscallVoid(&dispatch->m_advanceCursor, vertices);
 		}
 		dispatch = (const RendererVertexBufferDispatch*) vertices->m_vtable;
-		dispatch->m_unlock(vertices, NULL, 1);
+		DecompThiscallVoid(&dispatch->m_unlock, vertices, 1);
 	}
 	for (LegoS32 texturePrimitive = 0; texturePrimitive < group->m_primitiveCount; ++texturePrimitive) {
 		ModelPrimitiveTextureRecord* record = &group->m_primitives[texturePrimitive];
@@ -1195,17 +1195,17 @@ void __fastcall RotateSecondaryBrickModel(
 			LegoS32 coordinate = slot->m_coordinateSet & 15;
 			RendererVertexBuffer* vertices = record->m_vertexBuffer;
 			const RendererVertexBufferDispatch* dispatch = (const RendererVertexBufferDispatch*) vertices->m_vtable;
-			LegoU32 count = dispatch->m_getCount(vertices, NULL);
-			dispatch->m_lock(vertices, NULL, 0, count, 0, 0);
+			LegoU32 count = DecompThiscall(&dispatch->m_getCount, vertices);
+			DecompThiscall(&dispatch->m_lock, vertices, 0, count, 0, 0);
 			dispatch = (const RendererVertexBufferDispatch*) vertices->m_vtable;
-			dispatch->m_setCursor(vertices, NULL, 0);
-			count = dispatch->m_getCount(vertices, NULL);
+			DecompThiscallVoid(&dispatch->m_setCursor, vertices, 0);
+			count = DecompThiscall(&dispatch->m_getCount, vertices);
 			for (LegoS32 vertex = 0; vertex < (LegoS32) count; ++vertex) {
 				dispatch = (const RendererVertexBufferDispatch*) vertices->m_vtable;
-				dispatch->m_getCurrentPosition(vertices, NULL);
+				DecompThiscall(&dispatch->m_getCurrentPosition, vertices);
 				dispatch = (const RendererVertexBufferDispatch*) vertices->m_vtable;
 				RendererTextureCoordinate* texture =
-					dispatch->m_getCurrentTextureCoordinate(vertices, NULL, coordinate);
+					DecompThiscall(&dispatch->m_getCurrentTextureCoordinate, vertices, coordinate);
 				if (p_variant == 1) {
 					LegoFloat value = texture->m_v;
 					texture->m_v = -texture->m_u;
@@ -1221,10 +1221,10 @@ void __fastcall RotateSecondaryBrickModel(
 					texture->m_u = -value;
 				}
 				dispatch = (const RendererVertexBufferDispatch*) vertices->m_vtable;
-				dispatch->m_advanceCursor(vertices, NULL);
+				DecompThiscallVoid(&dispatch->m_advanceCursor, vertices);
 			}
 			dispatch = (const RendererVertexBufferDispatch*) vertices->m_vtable;
-			dispatch->m_unlock(vertices, NULL, 1);
+			DecompThiscallVoid(&dispatch->m_unlock, vertices, 1);
 		}
 	}
 	Vector3 minimum = p_entry->m_models[0].m_minimum;
@@ -1366,14 +1366,14 @@ static void __stdcall CalculateSecondaryBrickBounds(SecondaryBrickResource* p_en
 	for (LegoS32 primitive = 0; primitive < group->m_primitiveCount; ++primitive) {
 		RendererVertexBuffer* vertices = group->m_primitives[primitive].m_vertexBuffer;
 		const RendererVertexBufferDispatch* dispatch = (const RendererVertexBufferDispatch*) vertices->m_vtable;
-		LegoU32 count = dispatch->m_getCount(vertices, NULL);
-		dispatch->m_lock(vertices, NULL, 0, count, 0, 0);
+		LegoU32 count = DecompThiscall(&dispatch->m_getCount, vertices);
+		DecompThiscall(&dispatch->m_lock, vertices, 0, count, 0, 0);
 		dispatch = (const RendererVertexBufferDispatch*) vertices->m_vtable;
-		dispatch->m_setCursor(vertices, NULL, 0);
-		count = dispatch->m_getCount(vertices, NULL);
+		DecompThiscallVoid(&dispatch->m_setCursor, vertices, 0);
+		count = DecompThiscall(&dispatch->m_getCount, vertices);
 		for (LegoS32 index = 0; index < (LegoS32) count; ++index) {
 			dispatch = (const RendererVertexBufferDispatch*) vertices->m_vtable;
-			Vector3* position = dispatch->m_getCurrentPosition(vertices, NULL);
+			Vector3* position = DecompThiscall(&dispatch->m_getCurrentPosition, vertices);
 			if (position->m_x < minimum.m_x) {
 				minimum.m_x = position->m_x;
 			}
@@ -1393,10 +1393,10 @@ static void __stdcall CalculateSecondaryBrickBounds(SecondaryBrickResource* p_en
 				maximum.m_z = position->m_z;
 			}
 			dispatch = (const RendererVertexBufferDispatch*) vertices->m_vtable;
-			dispatch->m_advanceCursor(vertices, NULL);
+			DecompThiscallVoid(&dispatch->m_advanceCursor, vertices);
 		}
 		dispatch = (const RendererVertexBufferDispatch*) vertices->m_vtable;
-		dispatch->m_unlock(vertices, NULL, 0);
+		DecompThiscallVoid(&dispatch->m_unlock, vertices, 0);
 	}
 	p_entry->m_models[0].m_minimum = minimum;
 	p_entry->m_models[0].m_maximum = maximum;
@@ -1432,18 +1432,18 @@ static LegoBool32 __fastcall FindSecondaryPinAnchor(
 {
 	RendererVertexBuffer* vertices = p_primitive->m_vertexBuffer;
 	const RendererVertexBufferDispatch* dispatch = (const RendererVertexBufferDispatch*) vertices->m_vtable;
-	LegoU32 count = dispatch->m_getCount(vertices, NULL);
+	LegoU32 count = DecompThiscall(&dispatch->m_getCount, vertices);
 	if (count == 0) {
 		return FALSE;
 	}
 	Vector3 minimum = {3.402823466e+38f, 3.402823466e+38f, 3.402823466e+38f};
 	Vector3 maximum = {-3.402823466e+38f, -3.402823466e+38f, -3.402823466e+38f};
-	dispatch->m_lock(vertices, NULL, 0, count, 0, 0);
+	DecompThiscall(&dispatch->m_lock, vertices, 0, count, 0, 0);
 	for (LegoS32 index = 0; index < (LegoS32) count; ++index) {
 		dispatch = (const RendererVertexBufferDispatch*) vertices->m_vtable;
-		dispatch->m_setCursor(vertices, NULL, index);
+		DecompThiscallVoid(&dispatch->m_setCursor, vertices, index);
 		dispatch = (const RendererVertexBufferDispatch*) vertices->m_vtable;
-		Vector3* position = dispatch->m_getCurrentPosition(vertices, NULL);
+		Vector3* position = DecompThiscall(&dispatch->m_getCurrentPosition, vertices);
 		if (position->m_x < minimum.m_x) {
 			minimum.m_x = position->m_x;
 		}
@@ -1464,7 +1464,7 @@ static LegoBool32 __fastcall FindSecondaryPinAnchor(
 		}
 	}
 	dispatch = (const RendererVertexBufferDispatch*) vertices->m_vtable;
-	dispatch->m_unlock(vertices, NULL, 0);
+	DecompThiscallVoid(&dispatch->m_unlock, vertices, 0);
 	LegoFloat centerZ = (minimum.m_z + maximum.m_z) * 0.5f;
 	LegoFloat width = (1.0f / p_pool->m_unk0x58) * (maximum.m_x - minimum.m_x);
 	if (width < 0.02f) {
@@ -3864,192 +3864,6 @@ void __fastcall RefreshSecondaryModeWidgets(void* p_object, void*)
 		if (*(LegoU32*) ((LegoU8*) widgets[index] + 0x58) != 7) {
 			DecompThiscallFunctionVoid(&RefreshSecondaryProgressWidget, widgets[index]);
 		}
-	}
-}
-
-// STUB: LEGORACERS2 0x00434e70
-static LegoU32 __stdcall GetSecondaryPortraitAtlasMask(LegoS32 p_world)
-{
-	switch (p_world) {
-	case 0:
-		return 0xfc;
-	case 1:
-		return 0x380;
-	case 2:
-		return 0x1083;
-	case 3:
-		return 0x1c00;
-	case 4:
-		return 0xa0a;
-	default:
-		return 0x90;
-	}
-}
-
-// Each atlas holds up to four 128-pixel faces (left/right, top/bottom).
-// Frame 12's second face replaces record 81 (frame 8's second face).
-// FUNCTION: LEGORACERS2 0x00434ed0
-void ControllerEventRecordTable::LoadSecondaryNpcPortraits(LegoS32 p_world)
-{
-	if ((m_flags & 4) != 0) {
-		return;
-	}
-	m_flags |= 4;
-	LegoU32 mask = GetSecondaryPortraitAtlasMask(p_world);
-	LegoS32 texture;
-	if ((mask & 0x0001) != 0) {
-		texture =
-			g_displayRenderer->CreateTextureResource("Game Data\\HUD\\Text box faces\\face frame 01.tga", 0, -1, 1, 1);
-		m_records[50].m_index = texture;
-		SetPixelTextureRegion(0, 0, 127, 127, 50, 0.00390625f, 0.00390625f);
-		m_records[51].m_index = texture;
-		SetPixelTextureRegion(128, 0, 255, 127, 51, 0.00390625f, 0.00390625f);
-		m_records[52].m_index = texture;
-		SetPixelTextureRegion(0, 128, 127, 255, 52, 0.00390625f, 0.00390625f);
-		m_records[53].m_index = texture;
-		SetPixelTextureRegion(128, 128, 255, 255, 53, 0.00390625f, 0.00390625f);
-	}
-	if ((mask & 0x0002) != 0) {
-		texture =
-			g_displayRenderer->CreateTextureResource("Game Data\\HUD\\Text box faces\\face frame 02.tga", 0, -1, 1, 1);
-		m_records[54].m_index = texture;
-		SetPixelTextureRegion(0, 0, 127, 127, 54, 0.00390625f, 0.00390625f);
-		m_records[55].m_index = texture;
-		SetPixelTextureRegion(128, 0, 255, 127, 55, 0.00390625f, 0.00390625f);
-		m_records[56].m_index = texture;
-		SetPixelTextureRegion(0, 128, 127, 255, 56, 0.00390625f, 0.00390625f);
-		m_records[57].m_index = texture;
-		SetPixelTextureRegion(128, 128, 255, 255, 57, 0.00390625f, 0.00390625f);
-	}
-	if ((mask & 0x0004) != 0) {
-		texture =
-			g_displayRenderer->CreateTextureResource("Game Data\\HUD\\Text box faces\\face frame 03.tga", 0, -1, 1, 1);
-		m_records[58].m_index = texture;
-		SetPixelTextureRegion(0, 0, 127, 127, 58, 0.00390625f, 0.00390625f);
-		m_records[59].m_index = texture;
-		SetPixelTextureRegion(128, 0, 255, 127, 59, 0.00390625f, 0.00390625f);
-		m_records[60].m_index = texture;
-		SetPixelTextureRegion(0, 128, 127, 255, 60, 0.00390625f, 0.00390625f);
-		m_records[61].m_index = texture;
-		SetPixelTextureRegion(128, 128, 255, 255, 61, 0.00390625f, 0.00390625f);
-	}
-	if ((mask & 0x0008) != 0) {
-		texture =
-			g_displayRenderer->CreateTextureResource("Game Data\\HUD\\Text box faces\\face frame 04.tga", 0, -1, 1, 1);
-		m_records[62].m_index = texture;
-		SetPixelTextureRegion(0, 0, 127, 127, 62, 0.00390625f, 0.00390625f);
-		m_records[63].m_index = texture;
-		SetPixelTextureRegion(128, 0, 255, 127, 63, 0.00390625f, 0.00390625f);
-		m_records[64].m_index = texture;
-		SetPixelTextureRegion(0, 128, 127, 255, 64, 0.00390625f, 0.00390625f);
-		m_records[65].m_index = texture;
-		SetPixelTextureRegion(128, 128, 255, 255, 65, 0.00390625f, 0.00390625f);
-	}
-	if ((mask & 0x0010) != 0) {
-		texture =
-			g_displayRenderer->CreateTextureResource("Game Data\\HUD\\Text box faces\\face frame 05.tga", 0, -1, 1, 1);
-		m_records[66].m_index = texture;
-		SetPixelTextureRegion(0, 0, 127, 127, 66, 0.00390625f, 0.00390625f);
-		m_records[67].m_index = texture;
-		SetPixelTextureRegion(128, 0, 255, 127, 67, 0.00390625f, 0.00390625f);
-		m_records[68].m_index = texture;
-		SetPixelTextureRegion(0, 128, 127, 255, 68, 0.00390625f, 0.00390625f);
-		m_records[69].m_index = texture;
-		SetPixelTextureRegion(128, 128, 255, 255, 69, 0.00390625f, 0.00390625f);
-	}
-	if ((mask & 0x0020) != 0) {
-		texture =
-			g_displayRenderer->CreateTextureResource("Game Data\\HUD\\Text box faces\\face frame 06.tga", 0, -1, 1, 1);
-		m_records[70].m_index = texture;
-		SetPixelTextureRegion(0, 0, 127, 127, 70, 0.00390625f, 0.00390625f);
-		m_records[71].m_index = texture;
-		SetPixelTextureRegion(128, 0, 255, 127, 71, 0.00390625f, 0.00390625f);
-		m_records[72].m_index = texture;
-		SetPixelTextureRegion(0, 128, 127, 255, 72, 0.00390625f, 0.00390625f);
-		m_records[73].m_index = texture;
-		SetPixelTextureRegion(128, 128, 255, 255, 73, 0.00390625f, 0.00390625f);
-	}
-	if ((mask & 0x0040) != 0) {
-		texture =
-			g_displayRenderer->CreateTextureResource("Game Data\\HUD\\Text box faces\\face frame 07.tga", 0, -1, 1, 1);
-		m_records[74].m_index = texture;
-		SetPixelTextureRegion(0, 0, 127, 127, 74, 0.00390625f, 0.00390625f);
-		m_records[75].m_index = texture;
-		SetPixelTextureRegion(128, 0, 255, 127, 75, 0.00390625f, 0.00390625f);
-		m_records[76].m_index = texture;
-		SetPixelTextureRegion(0, 128, 127, 255, 76, 0.00390625f, 0.00390625f);
-		m_records[77].m_index = texture;
-		SetPixelTextureRegion(128, 128, 255, 255, 77, 0.00390625f, 0.00390625f);
-	}
-	if ((mask & 0x0080) != 0) {
-		texture =
-			g_displayRenderer->CreateTextureResource("Game Data\\HUD\\Text box faces\\face frame 08.tga", 0, -1, 1, 1);
-		m_records[78].m_index = texture;
-		SetPixelTextureRegion(0, 0, 127, 127, 78, 0.00390625f, 0.00390625f);
-		m_records[79].m_index = texture;
-		SetPixelTextureRegion(128, 0, 255, 127, 79, 0.00390625f, 0.00390625f);
-		m_records[80].m_index = texture;
-		SetPixelTextureRegion(0, 128, 127, 255, 80, 0.00390625f, 0.00390625f);
-		m_records[81].m_index = texture;
-		SetPixelTextureRegion(128, 128, 255, 255, 81, 0.00390625f, 0.00390625f);
-	}
-	if ((mask & 0x0100) != 0) {
-		texture =
-			g_displayRenderer->CreateTextureResource("Game Data\\HUD\\Text box faces\\face frame 09.tga", 0, -1, 1, 1);
-		m_records[82].m_index = texture;
-		SetPixelTextureRegion(0, 0, 127, 127, 82, 0.00390625f, 0.00390625f);
-		m_records[83].m_index = texture;
-		SetPixelTextureRegion(128, 0, 255, 127, 83, 0.00390625f, 0.00390625f);
-		m_records[84].m_index = texture;
-		SetPixelTextureRegion(0, 128, 127, 255, 84, 0.00390625f, 0.00390625f);
-		m_records[85].m_index = texture;
-		SetPixelTextureRegion(128, 128, 255, 255, 85, 0.00390625f, 0.00390625f);
-	}
-	if ((mask & 0x0200) != 0) {
-		texture =
-			g_displayRenderer->CreateTextureResource("Game Data\\HUD\\Text box faces\\face frame 10.tga", 0, -1, 1, 1);
-		m_records[86].m_index = texture;
-		SetPixelTextureRegion(0, 0, 127, 127, 86, 0.00390625f, 0.00390625f);
-		m_records[87].m_index = texture;
-		SetPixelTextureRegion(128, 0, 255, 127, 87, 0.00390625f, 0.00390625f);
-		m_records[88].m_index = texture;
-		SetPixelTextureRegion(0, 128, 127, 255, 88, 0.00390625f, 0.00390625f);
-		m_records[89].m_index = texture;
-		SetPixelTextureRegion(128, 128, 255, 255, 89, 0.00390625f, 0.00390625f);
-	}
-	if ((mask & 0x0400) != 0) {
-		texture =
-			g_displayRenderer->CreateTextureResource("Game Data\\HUD\\Text box faces\\face frame 11.tga", 0, -1, 1, 1);
-		m_records[90].m_index = texture;
-		SetPixelTextureRegion(0, 0, 127, 127, 90, 0.00390625f, 0.00390625f);
-		m_records[91].m_index = texture;
-		SetPixelTextureRegion(128, 0, 255, 127, 91, 0.00390625f, 0.00390625f);
-		m_records[92].m_index = texture;
-		SetPixelTextureRegion(0, 128, 127, 255, 92, 0.00390625f, 0.00390625f);
-		m_records[93].m_index = texture;
-		SetPixelTextureRegion(128, 128, 255, 255, 93, 0.00390625f, 0.00390625f);
-	}
-	if ((mask & 0x0800) != 0) {
-		texture =
-			g_displayRenderer->CreateTextureResource("Game Data\\HUD\\Text box faces\\face frame 12.tga", 0, -1, 1, 1);
-		m_records[94].m_index = texture;
-		SetPixelTextureRegion(0, 0, 127, 127, 94, 0.00390625f, 0.00390625f);
-		m_records[81].m_index = texture;
-		SetPixelTextureRegion(128, 0, 255, 127, 81, 0.00390625f, 0.00390625f);
-		m_records[95].m_index = texture;
-		SetPixelTextureRegion(0, 128, 127, 255, 95, 0.00390625f, 0.00390625f);
-		m_records[96].m_index = texture;
-		SetPixelTextureRegion(128, 128, 255, 255, 96, 0.00390625f, 0.00390625f);
-	}
-	if ((mask & 0x1000) != 0) {
-		texture =
-			g_displayRenderer->CreateTextureResource("Game Data\\HUD\\Text box faces\\face frame 13.tga", 0, -1, 1, 1);
-		m_records[97].m_index = texture;
-		SetPixelTextureRegion(0, 0, 127, 127, 97, 0.00390625f, 0.00390625f);
-		m_records[98].m_index = texture;
-		SetPixelTextureRegion(128, 0, 255, 127, 98, 0.00390625f, 0.00390625f);
-		m_records[99].m_index = texture;
-		SetPixelTextureRegion(0, 128, 127, 255, 99, 0.00390625f, 0.00390625f);
 	}
 }
 

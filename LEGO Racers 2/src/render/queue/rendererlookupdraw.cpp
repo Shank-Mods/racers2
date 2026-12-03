@@ -228,7 +228,7 @@ void DisplayRenderer::DrawLookupEntry(RendererLookupTableState::Entry* p_entry)
 
 		if (m_unk0x4c8 != 0) {
 			m_unk0x4c8 = 0;
-			dispatch->m_applyTextureOperation(this, NULL, 14);
+			DecompThiscallVoid(&dispatch->m_applyTextureOperation, this, 14);
 		}
 
 		if (m_unk0x4cc != resource) {
@@ -236,10 +236,10 @@ void DisplayRenderer::DrawLookupEntry(RendererLookupTableState::Entry* p_entry)
 			Vector3* direction = (Vector3*) (resourceBytes + 0x9c);
 			LegoU8* resourceObject = *(LegoU8**) (resourceBytes + 8);
 			m_unk0x4cc = resource;
-			dispatch->m_setWorldQuaternion(this, NULL, orientation, direction);
-			dispatch->m_selectLights(
+			DecompThiscallVoid(&dispatch->m_setWorldQuaternion, this, orientation, direction);
+			DecompThiscallVoid(
+				&dispatch->m_selectLights,
 				this,
-				NULL,
 				direction,
 				*(LegoFloat*) (resourceObject + 8),
 				*(LegoU32*) (resourceObject + 4),
@@ -262,7 +262,7 @@ void DisplayRenderer::DrawLookupEntry(RendererLookupTableState::Entry* p_entry)
 					BlendLookupFadeFactor(oldMode, oldFactor, *(LegoFloat*) (resourceBytes + 0xc0));
 			}
 			if ((resourceBytes[0xb4] & 0x20) != 0) {
-				dispatch->m_drawRendererPacket(this, NULL, (RendererDrawPacketView*) target);
+				DecompThiscallVoid(&dispatch->m_drawRendererPacket, this, (RendererDrawPacketView*) target);
 			}
 			if (changedAuxiliary) {
 				*(LegoU16*) (targetBytes + 4) = (LegoU16) * (LegoU32*) (resourceBytes + 0xa8);
@@ -279,12 +279,12 @@ void DisplayRenderer::DrawLookupEntry(RendererLookupTableState::Entry* p_entry)
 				defaults->m_slots[0].m_flags = 0;
 				defaults->m_unk0x00 = 1 << (*(LegoU32*) (resourceBytes + 0xac) & 31);
 				defaults->m_unk0x04 = 1;
-				dispatch->m_resolveTextureStagePlan(this, NULL, (RendererStagePlanRequest*) target);
-				dispatch->m_drawRendererPacket(this, NULL, (RendererDrawPacketView*) target);
+				DecompThiscallVoid(&dispatch->m_resolveTextureStagePlan, this, (RendererStagePlanRequest*) target);
+				DecompThiscallVoid(&dispatch->m_drawRendererPacket, this, (RendererDrawPacketView*) target);
 				defaults[0] = savedDefaults;
 			}
 			else {
-				dispatch->m_drawRendererPacket(this, NULL, (RendererDrawPacketView*) target);
+				DecompThiscallVoid(&dispatch->m_drawRendererPacket, this, (RendererDrawPacketView*) target);
 			}
 			if (changedAuxiliary) {
 				*(LegoS16*) (targetBytes + 4) = oldAuxiliary;
@@ -298,7 +298,7 @@ void DisplayRenderer::DrawLookupEntry(RendererLookupTableState::Entry* p_entry)
 
 		LegoFloat factor = *(LegoFloat*) (resourceBytes + 0xc0);
 		if (factor == 0.0f) {
-			dispatch->m_drawRendererPacket(this, NULL, (RendererDrawPacketView*) target);
+			DecompThiscallVoid(&dispatch->m_drawRendererPacket, this, (RendererDrawPacketView*) target);
 			return;
 		}
 
@@ -307,7 +307,7 @@ void DisplayRenderer::DrawLookupEntry(RendererLookupTableState::Entry* p_entry)
 		LegoFloat oldFactor = auxiliary->m_modeFactor;
 		auxiliary->m_mode = 1;
 		auxiliary->m_modeFactor = BlendLookupFadeFactor(oldMode, oldFactor, factor);
-		dispatch->m_drawRendererPacket(this, NULL, (RendererDrawPacketView*) target);
+		DecompThiscallVoid(&dispatch->m_drawRendererPacket, this, (RendererDrawPacketView*) target);
 		auxiliary->m_mode = oldMode;
 		auxiliary->m_modeFactor = oldFactor;
 		return;
@@ -316,15 +316,15 @@ void DisplayRenderer::DrawLookupEntry(RendererLookupTableState::Entry* p_entry)
 	if (key == 1) {
 		LegoU8* resourceBytes = (LegoU8*) resource;
 		LegoU8* object = *(LegoU8**) (resourceBytes + 8);
-		*(LegoFloat*) (resourceBytes + 0xbc) = dispatch->m_scaleProjectionCoordinate(
+		*(LegoFloat*) (resourceBytes + 0xbc) = DecompThiscall(
+			&dispatch->m_scaleProjectionCoordinate,
 			this,
-			NULL,
 			*(LegoFloat*) (object + 8),
 			*(LegoFloat*) (resourceBytes + 0xb8)
 		);
 		if (m_unk0x4c8 != 0) {
 			m_unk0x4c8 = 0;
-			dispatch->m_applyTextureOperation(this, NULL, 14);
+			DecompThiscallVoid(&dispatch->m_applyTextureOperation, this, 14);
 		}
 		DecompThiscallFunctionVoid(&ApplyLookupResourceState, object, resource);
 		m_unk0x4cc = resource;
@@ -335,15 +335,15 @@ void DisplayRenderer::DrawLookupEntry(RendererLookupTableState::Entry* p_entry)
 		LegoU32 state = key == 2 ? 5 : 7;
 		if (m_unk0x4c8 != state) {
 			m_unk0x4c8 = state;
-			dispatch->m_applyTextureOperation(this, NULL, 14);
-			dispatch->m_applyTextureOperation(this, NULL, state);
+			DecompThiscallVoid(&dispatch->m_applyTextureOperation, this, 14);
+			DecompThiscallVoid(&dispatch->m_applyTextureOperation, this, state);
 		}
 		m_unk0x4cc = NULL;
 		if (key == 2) {
-			dispatch->m_drawSprite(this, NULL, (RendererSpriteRecord*) target);
+			DecompThiscallVoid(&dispatch->m_drawSprite, this, (RendererSpriteRecord*) target);
 		}
 		else {
-			dispatch->m_drawQuadPacket(this, NULL, target);
+			DecompThiscallVoid(&dispatch->m_drawQuadPacket, this, target);
 		}
 		return;
 	}
@@ -351,7 +351,7 @@ void DisplayRenderer::DrawLookupEntry(RendererLookupTableState::Entry* p_entry)
 	if (key == 4 || key == 5) {
 		if (m_unk0x4c8 != 0) {
 			m_unk0x4c8 = 0;
-			dispatch->m_applyTextureOperation(this, NULL, 14);
+			DecompThiscallVoid(&dispatch->m_applyTextureOperation, this, 14);
 		}
 		m_unk0x4cc = NULL;
 		InvokeLookupObjectAction(target, key == 4 ? 3 : 13, resource);

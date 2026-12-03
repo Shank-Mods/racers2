@@ -1605,7 +1605,7 @@ void LegoCar::EnableCollisions()
 	SetStateOrientation(&m_physical, (const Quaternion*) (*(GetTransform*) (racerSlots + 0x58))(m_racer, NULL));
 	racerSlots = (const LegoU8*) m_racer->m_vtable;
 	SetStatePosition(&m_physical, (const Vector3*) (*(GetTransform*) (racerSlots + 0x54))(m_racer, NULL));
-	g_legoCarDispatch.m_setStallTime(this, NULL, g_simulationStepSeconds * 4.0f);
+	DecompThiscallVoid(&g_legoCarDispatch.m_setStallTime, this, g_simulationStepSeconds * 4.0f);
 }
 
 // Takes damage off the chassis itself; at zero every brick falls off with

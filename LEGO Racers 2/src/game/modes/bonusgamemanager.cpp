@@ -703,7 +703,7 @@ LegoU32 __fastcall WaitForBonusStart(BonusGameManager* p_manager, void*, LegoFlo
 	}
 	if (p_manager->m_buttonsReleased != 0) {
 		DecompThiscallFunctionVoid(&StartControllerMusic, &g_gameController, 3, 1);
-		g_inputService->m_vtable->poll(g_inputService, NULL, 1);
+		DecompThiscall(&g_inputService->m_vtable->poll, g_inputService, 1);
 		p_manager->m_state = BonusGameManager::e_statePlaying;
 		FreezeRacer(p_manager->m_racer, 0);
 		DecompThiscallFunctionVoid(&ClearFoyerNpcText, g_gameController.m_npcTextManager);
@@ -852,7 +852,7 @@ void __fastcall EndBonusGame(BonusGameManager* p_manager, void*, LegoS32 p_messa
 	p_manager->m_message->SetPosition(position, 0xffffffff);
 	p_manager->m_timer = 0;
 	StopRacerControl(p_manager->m_racer);
-	g_inputService->m_vtable->poll(g_inputService, NULL, 0);
+	DecompThiscall(&g_inputService->m_vtable->poll, g_inputService, 0);
 }
 
 // State 3: the message blinks for 5 s. Then the outro event list runs

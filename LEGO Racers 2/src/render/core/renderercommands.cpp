@@ -115,7 +115,7 @@ void DisplayRenderer::PrepareDrawPlan(RendererStagePlanRequest* p_request)
 	}
 	RendererVertexBuffer* vertexBuffer = (RendererVertexBuffer*) p_request->m_unk0x0c;
 	const RendererVertexBufferDispatch* dispatch = (const RendererVertexBufferDispatch*) vertexBuffer->m_vtable;
-	if ((dispatch->m_getAttributes(vertexBuffer, NULL) & 4) != 0) {
+	if ((DecompThiscall(&dispatch->m_getAttributes, vertexBuffer) & 4) != 0) {
 		p_request->m_unk0x06 |= 0x200;
 	}
 	PlanCallback resolve = *(PlanCallback*) ((LegoU8*) m_vtable + 0x80);

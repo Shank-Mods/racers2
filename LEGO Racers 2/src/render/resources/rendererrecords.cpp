@@ -182,7 +182,7 @@ LegoS32 DisplayRenderer::AddTextureReference(void* p_resource, LegoU16 p_resourc
 		reference->m_referenceCount = 0;
 		reference->m_resourceType = p_resourceType;
 		RendererTextureRecordDispatch* dispatch = (RendererTextureRecordDispatch*) *(void**) p_resource;
-		if (dispatch->m_isAvailable(p_resource, NULL) != FALSE) {
+		if (DecompThiscall(&dispatch->m_isAvailable, p_resource) != FALSE) {
 			m_resources0x98[m_resourceCount0x9c++] = reference;
 		}
 	}

@@ -42,7 +42,7 @@ void GlobalOverlayRecord::SetScale(LegoFloat p_scale)
 		m_animationFlags |= 8;
 	}
 	const GlobalOverlayRecordDispatch* dispatch = (const GlobalOverlayRecordDispatch*) m_vtable;
-	m_measuredWidth = dispatch->m_measureTextWidth(this, NULL);
+	m_measuredWidth = DecompThiscall(&dispatch->m_measureTextWidth, this);
 }
 
 // FUNCTION: LEGORACERS2 0x004b3ea0

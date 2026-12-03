@@ -191,9 +191,9 @@ LegoBool32 InputControllerManager::PollInput(LegoBool32 p_force)
 	m_currentFrame = currentFrame;
 	LegoS32 index;
 	if (changed != FALSE || p_force != FALSE) {
-		m_keyboard = g_inputService->m_vtable->findDevice(g_inputService, NULL, 0, 1);
-		m_mouse = g_inputService->m_vtable->findDevice(g_inputService, NULL, 0, 2);
-		g_inputService->m_vtable->refresh(g_inputService, NULL);
+		m_keyboard = DecompThiscall(&g_inputService->m_vtable->findDevice, g_inputService, 0, 1);
+		m_mouse = DecompThiscall(&g_inputService->m_vtable->findDevice, g_inputService, 0, 2);
+		DecompThiscallVoid(&g_inputService->m_vtable->refresh, g_inputService);
 		for (index = 0; index < m_controllerCount; index++) {
 			InputController* controller = m_controllers[index];
 			if (controller->m_disabled == 0) {

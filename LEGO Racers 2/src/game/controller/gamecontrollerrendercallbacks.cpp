@@ -359,16 +359,16 @@ LegoU32 __cdecl PortalMaterialResourceCallback(RendererAuxiliaryResourceRecord* 
 				primitive->m_flags |= 0x20;
 				RendererVertexBuffer* buffer = primitive->m_vertexBuffer;
 				const RendererVertexBufferDispatch* dispatch = (const RendererVertexBufferDispatch*) buffer->m_vtable;
-				if (dispatch->m_lock(buffer, NULL, 0, 0, 0, 0) != TRUE) {
+				if (DecompThiscall(&dispatch->m_lock, buffer, 0, 0, 0, 0) != TRUE) {
 					continue;
 				}
-				dispatch->m_setCursor(buffer, NULL, 0);
+				DecompThiscallVoid(&dispatch->m_setCursor, buffer, 0);
 				Vector3 minimum = {2147483648.0f, 2147483648.0f, 2147483648.0f};
 				Vector3 maximum = {-2147483648.0f, -2147483648.0f, -2147483648.0f};
-				LegoS32 count = (LegoS32) dispatch->m_getCount(buffer, NULL);
+				LegoS32 count = (LegoS32) DecompThiscall(&dispatch->m_getCount, buffer);
 				LegoS32 vertex;
 				for (vertex = 0; vertex < count; ++vertex) {
-					Vector3* position = dispatch->m_getCurrentPosition(buffer, NULL);
+					Vector3* position = DecompThiscall(&dispatch->m_getCurrentPosition, buffer);
 					if (minimum.m_x > position->m_x) {
 						minimum.m_x = position->m_x;
 					}
@@ -378,7 +378,7 @@ LegoU32 __cdecl PortalMaterialResourceCallback(RendererAuxiliaryResourceRecord* 
 					if (minimum.m_z > position->m_z) {
 						minimum.m_z = position->m_z;
 					}
-					position = dispatch->m_getCurrentPosition(buffer, NULL);
+					position = DecompThiscall(&dispatch->m_getCurrentPosition, buffer);
 					if (maximum.m_x < position->m_x) {
 						maximum.m_x = position->m_x;
 					}
@@ -388,26 +388,26 @@ LegoU32 __cdecl PortalMaterialResourceCallback(RendererAuxiliaryResourceRecord* 
 					if (maximum.m_z < position->m_z) {
 						maximum.m_z = position->m_z;
 					}
-					dispatch->m_advanceCursor(buffer, NULL);
+					DecompThiscallVoid(&dispatch->m_advanceCursor, buffer);
 				}
 				LegoFloat inverseX = 1.0f / (maximum.m_x - minimum.m_x);
 				LegoFloat inverseY = 1.0f / (maximum.m_y - minimum.m_y);
-				dispatch->m_setCursor(buffer, NULL, 0);
-				count = (LegoS32) dispatch->m_getCount(buffer, NULL);
+				DecompThiscallVoid(&dispatch->m_setCursor, buffer, 0);
+				count = (LegoS32) DecompThiscall(&dispatch->m_getCount, buffer);
 				for (vertex = 0; vertex < count; ++vertex) {
-					Vector3* position = dispatch->m_getCurrentPosition(buffer, NULL);
+					Vector3* position = DecompThiscall(&dispatch->m_getCurrentPosition, buffer);
 					LegoFloat x = (((position->m_x - minimum.m_x) * inverseX - 0.5f) + g_portalTextureOffsetU) *
 								  g_portalTextureScale;
-					position = dispatch->m_getCurrentPosition(buffer, NULL);
+					position = DecompThiscall(&dispatch->m_getCurrentPosition, buffer);
 					double y = (((position->m_y - minimum.m_y) * inverseY - 0.5f) + g_portalTextureOffsetV) *
 							   g_portalTextureScale;
 					RendererTextureCoordinate coordinates;
 					coordinates.m_u = (LegoFloat) (g_portalTextureAxisU.m_x * x + g_portalTextureAxisU.m_y * y + 0.5f);
 					coordinates.m_v = (LegoFloat) (g_portalTextureAxisV.m_x * x + g_portalTextureAxisV.m_y * y + 0.5f);
-					dispatch->m_setCurrentTextureCoordinate(buffer, NULL, 0, &coordinates);
-					dispatch->m_advanceCursor(buffer, NULL);
+					DecompThiscallVoid(&dispatch->m_setCurrentTextureCoordinate, buffer, 0, &coordinates);
+					DecompThiscallVoid(&dispatch->m_advanceCursor, buffer);
 				}
-				dispatch->m_unlock(buffer, NULL, 1);
+				DecompThiscallVoid(&dispatch->m_unlock, buffer, 1);
 			}
 		}
 		ApplyMaterialTextureTransform(&g_portalTextureRotation, &g_portalTexturePosition);

@@ -153,14 +153,14 @@ LegoBool32 RendererVertexBuffer::Lock(LegoS32 p_start, LegoS32 p_count, LegoU32 
 	}
 	const VertexBufferDispatchView* dispatch = (const VertexBufferDispatchView*) m_vtable;
 	if (p_count == 0) {
-		p_count = dispatch->m_getCount(this, NULL) - p_start;
+		p_count = DecompThiscall(&dispatch->m_getCount, this) - p_start;
 	}
 	m_lockStart = p_start;
 	m_lockCount = p_count;
 	m_flags = ((p_mode == 1 ? 2 : 1) << 4) | (m_flags & ~0x30);
 	if ((m_flags & 2) == 2) {
 		m_savedData = m_data;
-		m_savedStride = dispatch->m_getStride(this, NULL);
+		m_savedStride = DecompThiscall(&dispatch->m_getStride, this);
 		m_data = m_storage->Lock(m_baseVertex + p_start, p_count, p_mode, p_discard);
 		m_stride = m_storage->m_stride;
 		// Retail adjusts the result even when the storage lock returned NULL.
@@ -186,13 +186,13 @@ void RendererVertexBuffer::Unlock(LegoU32 p_commit)
 		BYTE* mapped = m_storage->Lock(m_baseVertex + m_lockStart, m_lockCount, 1, 0);
 		if (mapped != NULL) {
 			const VertexBufferDispatchView* dispatch = (const VertexBufferDispatchView*) m_vtable;
-			if (dispatch->m_getStride(this, NULL) == (LegoU32) m_storage->m_stride) {
-				LegoU32 bytes = dispatch->m_getStride(this, NULL) * m_lockCount;
-				CopyMemoryBlock(mapped, dispatch->m_getVertex(this, NULL, m_lockStart), bytes);
+			if (DecompThiscall(&dispatch->m_getStride, this) == (LegoU32) m_storage->m_stride) {
+				LegoU32 bytes = DecompThiscall(&dispatch->m_getStride, this) * m_lockCount;
+				CopyMemoryBlock(mapped, DecompThiscall(&dispatch->m_getVertex, this, m_lockStart), bytes);
 			}
 			else {
-				BYTE* source = dispatch->m_getVertex(this, NULL, m_lockStart);
-				LegoU32 sourceStride = dispatch->m_getStride(this, NULL);
+				BYTE* source = DecompThiscall(&dispatch->m_getVertex, this, m_lockStart);
+				LegoU32 sourceStride = DecompThiscall(&dispatch->m_getStride, this);
 				LegoS32 destinationStride = m_storage->m_stride;
 				for (LegoS32 i = 0; i < m_lockCount; i++) {
 					CopyMemoryBlock(mapped, source, sourceStride);

@@ -403,14 +403,14 @@ static LegoU32 __fastcall UpdateSecondaryRenderOwner(GameObject* p_object, void*
 LegoU32 SecondaryRenderOwner::AttachSecondaryRenderOwner(PhysicalLifecycleState* p_target)
 {
 	const SecondaryRenderOwnerDispatch* dispatch = RenderDispatch(this);
-	const Quaternion* fixed = dispatch->m_fixedOrientation(&m_object, NULL);
+	const Quaternion* fixed = DecompThiscall(&dispatch->m_fixedOrientation, &m_object);
 	Quaternion orientation;
 	if (fixed == NULL) {
 		orientation = *DecompThiscall(&TransformDispatch(p_target)->m_orientation, p_target);
 	}
 	else {
 		orientation = *DecompThiscall(&TransformDispatch(&m_physical)->m_orientation, &m_physical);
-		orientation.Interpolate(fixed, &orientation, dispatch->m_fixedOrientationBlend(&m_object, NULL));
+		orientation.Interpolate(fixed, &orientation, DecompThiscall(&dispatch->m_fixedOrientationBlend, &m_object));
 	}
 	SetRenderPhysicalOrientation(this, &orientation);
 	const Vector3* position = DecompThiscall(&TransformDispatch(p_target)->m_position, p_target);

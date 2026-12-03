@@ -13,13 +13,13 @@ const LegoU32 g_menuJoystickBindingControls[9] = {0, 4, 5, 2, 6, 7, 8, 1, 3};
 void SecondaryManagerMediaState::InitializeBindings()
 {
 	LegoU32 owner = (LegoU32) g_gameController.m_secondaryManager;
-	if (g_inputService->m_vtable->findDevice(g_inputService, NULL, 0, 3) != NULL) {
+	if (DecompThiscall(&g_inputService->m_vtable->findDevice, g_inputService, 0, 3) != NULL) {
 		EnableSlot(0);
 	}
-	if (g_inputService->m_vtable->findDevice(g_inputService, NULL, 1, 3) != NULL) {
+	if (DecompThiscall(&g_inputService->m_vtable->findDevice, g_inputService, 1, 3) != NULL) {
 		EnableSlot(1);
 	}
-	if (g_inputService->m_vtable->findDevice(g_inputService, NULL, 0, 1) != NULL) {
+	if (DecompThiscall(&g_inputService->m_vtable->findDevice, g_inputService, 0, 1) != NULL) {
 		EnableSlot(2);
 	}
 	for (LegoU32 slot = 0; slot < 4; ++slot) {

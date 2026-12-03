@@ -329,7 +329,7 @@ void __fastcall FlyBonusPickupModel(BonusPickup* p_pickup, void*, LegoFloat p_el
 		PhysicalLifecycleState* model = (PhysicalLifecycleState*) ((LegoU8*) p_pickup->m_bonusModel + 0x58);
 		const LifecycleTransformDispatch* dispatch = *(const LifecycleTransformDispatch**) model;
 		EffectExplosions* explosions = ((EffectsManager*) g_gameController.m_effectsManager)->m_explosions;
-		explosions->AddSparks(dispatch->m_position(model, NULL), 0.75f, 3.0f, 0x50, 0x00ffff00, 1.0f);
+		explosions->AddSparks(DecompThiscall(&dispatch->m_position, model), 0.75f, 3.0f, 0x50, 0x00ffff00, 1.0f);
 		return;
 	}
 	LegoFloat t = p_pickup->m_timer * g_bonusPickupFlightRate;

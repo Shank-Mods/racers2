@@ -275,6 +275,7 @@ LEGO Racers 2/src/frontend/overlay/screenprinter.cpp
 LEGO Racers 2/src/frontend/resources/controllerfontbindings.cpp
 LEGO Racers 2/src/frontend/overlay/globaloverlaynarrowtext.cpp
 LEGO Racers 2/src/frontend/resources/controllerhudtextures.cpp
+LEGO Racers 2/src/frontend/resources/controllernpcportraits.cpp
 LEGO Racers 2/src/frontend/overlay/globaloverlaysprites.cpp
 LEGO Racers 2/src/frontend/resources/controllerpausemenutextures.cpp
 LEGO Racers 2/src/frontend/resources/controllerbuildertextures.cpp

@@ -174,10 +174,10 @@ void RendererVertexBuffer::CopyVerticesFrom(RendererVertexBuffer* p_source, Lego
 void RendererVertexBuffer::CopyToVertexData(RendererVertexDataView* p_target)
 {
 	const VertexBufferCopyDispatch* dispatch = GetVertexBufferDispatch(this);
-	if (dispatch->m_lock(this, NULL, 0, dispatch->m_getCount(this, NULL), 0, 0) == 1) {
-		LegoU32 byteCount = dispatch->m_getCount(this, NULL) * dispatch->m_getStride(this, NULL);
-		CopyMemoryBlock(p_target->m_data, dispatch->m_getVertex(this, NULL, 0), byteCount);
-		dispatch->m_unlock(this, NULL, 0);
+	if (DecompThiscall(&dispatch->m_lock, this, 0, dispatch->m_getCount(this, NULL), 0, 0) == 1) {
+		LegoU32 byteCount = DecompThiscall(&dispatch->m_getCount, this) * DecompThiscall(&dispatch->m_getStride, this);
+		CopyMemoryBlock(p_target->m_data, DecompThiscall(&dispatch->m_getVertex, this, 0), byteCount);
+		DecompThiscallVoid(&dispatch->m_unlock, this, 0);
 	}
 }
 

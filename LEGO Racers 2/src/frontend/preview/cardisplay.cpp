@@ -393,11 +393,11 @@ LegoU32 __fastcall FUN_004037e0(void* p_this, void*)
 void CarDisplayNameObject::TranslateBrick(const Vector3* p_delta)
 {
 	CarDisplayTransformTarget* target = &m_transform;
-	Vector3 position = *target->m_dispatch->m_getPosition(target, NULL);
+	Vector3 position = *DecompThiscall(&target->m_dispatch->m_getPosition, target);
 	position.m_x += p_delta->m_x;
 	position.m_y += p_delta->m_y;
 	position.m_z += p_delta->m_z;
-	target->m_dispatch->m_setPosition(target, NULL, &position);
+	DecompThiscallVoid(&target->m_dispatch->m_setPosition, target, &position);
 }
 
 // FUNCTION: LEGORACERS2 0x00403850

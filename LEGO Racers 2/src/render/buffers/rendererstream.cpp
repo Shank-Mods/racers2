@@ -15,18 +15,18 @@ void DisplayRenderer::ConfigureStreamResources(LegoU32 p_enabled)
 {
 	if (p_enabled == 1) {
 		RendererAuxiliaryResourceRecord resource;
-		LegoU32 mode = m_vtable->m_usesHardwareVertexProcessing(this, NULL) == 1 ? 4 : 3;
+		LegoU32 mode = DecompThiscall(&m_vtable->m_usesHardwareVertexProcessing, this) == 1 ? 4 : 3;
 		resource.InitializeMaterial(mode, 0, 0xffffffff, 0, 0.0f, 0.0f, 0.0f);
 		m_streamResourceId = AcquireAuxiliaryResource(&resource, 0);
 		m_vertexBufferCapacity = 0x2420;
-		m_streamingIndexBuffer = m_vtable->m_createIndexBuffer(this, NULL, 1, 0x4a60);
+		m_streamingIndexBuffer = DecompThiscall(&m_vtable->m_createIndexBuffer, this, 1, 0x4a60);
 		const StreamingIndexDispatch* dispatch = (const StreamingIndexDispatch*) m_streamingIndexBuffer->m_vtable;
-		dispatch->m_setPolicy(m_streamingIndexBuffer, NULL, 1);
+		DecompThiscallVoid(&dispatch->m_setPolicy, m_streamingIndexBuffer, 1);
 		return;
 	}
 	const StreamingIndexDispatch* dispatch = (const StreamingIndexDispatch*) m_streamingIndexBuffer->m_vtable;
-	dispatch->m_setPolicy(m_streamingIndexBuffer, NULL, 0);
+	DecompThiscallVoid(&dispatch->m_setPolicy, m_streamingIndexBuffer, 0);
 	// Reload after the policy callback as the original does.
 	dispatch = (const StreamingIndexDispatch*) m_streamingIndexBuffer->m_vtable;
-	dispatch->m_release(m_streamingIndexBuffer, NULL);
+	DecompThiscallVoid(&dispatch->m_release, m_streamingIndexBuffer);
 }

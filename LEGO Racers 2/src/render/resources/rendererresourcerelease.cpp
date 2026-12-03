@@ -47,7 +47,7 @@ void DisplayRenderer::ReleaseTextureResourceReference(LegoS32 p_id, LegoU32 p_ty
 	ResourceIdentity* resource = (ResourceIdentity*) reference->m_resource;
 	if ((resource->m_flags & 1) != 0) {
 		const ResourceLifetimeDispatch* dispatch = (const ResourceLifetimeDispatch*) resource->m_vtable;
-		if (dispatch->m_isAnimated(resource, NULL) != 0) {
+		if (DecompThiscall(&dispatch->m_isAnimated, resource) != 0) {
 			for (LegoS32 animated = 0; animated < m_resourceCount0x9c; animated++) {
 				if (m_resources0x98[animated] == reference) {
 					m_resourceCount0x9c--;
@@ -69,7 +69,7 @@ void DisplayRenderer::ReleaseTextureResourceReference(LegoS32 p_id, LegoU32 p_ty
 			m_textureHash[hash] = NULL;
 		}
 		dispatch = (const ResourceLifetimeDispatch*) resource->m_vtable;
-		dispatch->m_release(resource, NULL);
+		DecompThiscallVoid(&dispatch->m_release, resource);
 		// An animation's callback can release other references recursively,
 		// moving entries. Retail looks this reference up again afterwards.
 		reference = FindTextureReferenceById(p_id, p_type);
@@ -80,7 +80,7 @@ void DisplayRenderer::ReleaseTextureResourceReference(LegoS32 p_id, LegoU32 p_ty
 		*reference = *last;
 		ResourceIdentity* moved = (ResourceIdentity*) last->m_resource;
 		const ResourceLifetimeDispatch* dispatch = (const ResourceLifetimeDispatch*) moved->m_vtable;
-		if (dispatch->m_isAnimated(moved, NULL) != 0) {
+		if (DecompThiscall(&dispatch->m_isAnimated, moved) != 0) {
 			for (LegoS32 index = 0; index < m_resourceCount0x9c; index++) {
 				if (m_resources0x98[index] == last) {
 					m_resources0x98[index] = reference;

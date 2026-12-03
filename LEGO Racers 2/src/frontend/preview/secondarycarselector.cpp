@@ -1137,8 +1137,8 @@ LegoBool32 SecondaryBrickBuilder::TakeSecondaryBrick(LegoS32 p_type, LegoU32 p_r
 				position.m_z = origin.m_z + (z + m_offset.m_z);
 				GameObject* wheel = m_wheels[kind * 4 + corner];
 				CarDisplayTransformTarget* target = GetSecondaryBuilderTransform(wheel);
-				target->m_dispatch->m_setPosition(target, NULL, &position);
-				target->m_dispatch->m_setOrientation(target, NULL, (corner & 1) != 0 ? upright : turned);
+				DecompThiscallVoid(&target->m_dispatch->m_setPosition, target, &position);
+				DecompThiscallVoid(&target->m_dispatch->m_setOrientation, target, (corner & 1) != 0 ? upright : turned);
 				ShowSecondaryBuilderObject(wheel);
 			}
 		}

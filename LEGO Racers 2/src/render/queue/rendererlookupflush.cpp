@@ -80,7 +80,7 @@ void RendererLookupTableState::FlushDeferredDrawResources()
 	}
 
 	RendererMainDispatch* dispatch = (RendererMainDispatch*) g_displayRenderer->m_vtable;
-	if (dispatch->m_supportsExtendedTextureStages(g_displayRenderer, NULL) != 1) {
+	if (DecompThiscall(&dispatch->m_supportsExtendedTextureStages, g_displayRenderer) != 1) {
 		Entry** bucket = m_bucketTails;
 		while (*bucket != NULL) {
 			Entry* entry = *bucket;
@@ -110,7 +110,7 @@ void RendererLookupTableState::FlushDeferredDrawResources()
 		++bucket;
 	}
 
-	dispatch->m_applyTextureOperation(g_displayRenderer, NULL, 3);
+	DecompThiscallVoid(&dispatch->m_applyTextureOperation, g_displayRenderer, 3);
 
 	bucket = m_bucketTails;
 	while (*bucket != NULL) {
@@ -127,8 +127,8 @@ void RendererLookupTableState::FlushDeferredDrawResources()
 		++bucket;
 	}
 
-	dispatch->m_drawStencilOverlay(g_displayRenderer, NULL);
-	dispatch->m_applyTextureOperation(g_displayRenderer, NULL, 4);
+	DecompThiscallVoid(&dispatch->m_drawStencilOverlay, g_displayRenderer);
+	DecompThiscallVoid(&dispatch->m_applyTextureOperation, g_displayRenderer, 4);
 }
 
 // FUNCTION length: 0x305 bytes (0x004c6980-0x004c6c84).

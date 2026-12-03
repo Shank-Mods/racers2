@@ -10,7 +10,7 @@ struct RendererBufferReleaseDispatch {
 };
 } // namespace
 
-// STUB: LEGORACERS2 0x004ad060
+// FUNCTION: LEGORACERS2 0x004ad060
 void DisplayRenderer::Shutdown()
 {
 	ConfigureStreamResources(0);
@@ -18,18 +18,18 @@ void DisplayRenderer::Shutdown()
 		RendererVertexBuffer* buffer = &m_vertexRecords[i];
 		if (buffer->m_storage != NULL) {
 			const RendererBufferReleaseDispatch* dispatch = (const RendererBufferReleaseDispatch*) buffer->m_vtable;
-			dispatch->m_release(buffer, NULL);
+			DecompThiscallVoid(&dispatch->m_release, buffer);
 		}
 	}
 	for (LegoS32 index = 0; index < 5000; index++) {
 		RendererIndexBuffer* buffer = &m_indexRecords[index];
 		if ((buffer->m_flags & 1) != 0) {
 			const RendererBufferReleaseDispatch* dispatch = (const RendererBufferReleaseDispatch*) buffer->m_vtable;
-			dispatch->m_release(buffer, NULL);
+			DecompThiscallVoid(&dispatch->m_release, buffer);
 		}
 	}
 	for (LegoS32 viewport = 0; viewport < 16; viewport++) {
-		m_vtable->m_releaseViewport(this, NULL, viewport);
+		DecompThiscallVoid(&m_vtable->m_releaseViewport, this, viewport);
 	}
 	if (m_device != NULL) {
 		m_device->Release();
