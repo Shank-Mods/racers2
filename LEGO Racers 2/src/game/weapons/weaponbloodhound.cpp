@@ -20,6 +20,9 @@
 #include <math.h>
 #include <string.h>
 
+// The model object's removal, shared with the pits (game/world/checkpoints.cpp).
+void __fastcall RemoveThePits(GameObject*, void*);
+
 // The bloodhound's routines (kind 3, PS2 WeaponBloodhound). Its constructor
 // and setup are in weaponclasses.cpp; its tables come from weapontables.cpp.
 
@@ -117,7 +120,7 @@ void __fastcall RemoveWeaponBloodhound(GameObject* p_object, void*)
 {
 	WeaponBloodhound* weapon = (WeaponBloodhound*) p_object;
 	((GameObjectModelBinding*) weapon->m_unk0x48)->ReleaseCharacterVisualModelBinding(0, 0, 1);
-	CarDisplayModelRemove(weapon, NULL);
+	DecompThiscallFunctionVoid(&RemoveThePits, weapon);
 	AudioService* audio = GetAudioService(1);
 	for (LegoS32 sound = 2; sound >= 0; sound--) {
 		DecompThiscallVoid(&audio->m_vtable->m_releaseSource, audio, weapon->m_sounds[sound]);

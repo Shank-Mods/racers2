@@ -194,7 +194,9 @@ void __fastcall FireWeapon(GameObject*, void*, void*);          // 4814b0
 void __fastcall StopWeapon(GameObject*, void*);                  // 481500
 
 // The base weapon's Remove slot (+0x1c, retail 0x00451be0, a jump to
-// 0x004bcef0): the model object's removal.
+// 0x004bcef0): the model object's removal, shared with the pits
+// (game/world/checkpoints.cpp).
 void __fastcall CarDisplayModelRemove(GameObject* p_object, void*);
+void __fastcall RemoveThePits(GameObject* p_object, void*);
 
 #endif // LR2_WEAPONSLOTHELPERS_H

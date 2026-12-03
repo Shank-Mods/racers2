@@ -6,6 +6,9 @@
 #include "math/quaternion.h"
 #include "physics/collision/collisioncontacts.h"
 
+// The model object's removal, shared with the pits (game/world/checkpoints.cpp).
+void __fastcall RemoveThePits(GameObject*, void*);
+
 // The ice spikes (kind 9, PS2 WeaponIcespikes), the berg racer's weapon.
 // Fired, a spike model rises out of the ground at the racer's feet, stands
 // for five seconds and sinks again. A racer that drives into it is sent
@@ -82,10 +85,10 @@ LegoFloat __fastcall GetWeaponFlashTimeOne(GameObject*, void*)
 
 // Slot +0x1c of the oil slick and the ice spikes: the model object's removal,
 // then releases the texture at +0x194.
-// STUB: LEGORACERS2 0x00485f90
+// FUNCTION: LEGORACERS2 0x00485f90
 void __fastcall RemoveWeaponWithTexture(GameObject* p_weapon, void*)
 {
-	DecompThiscallFunctionVoid(&CarDisplayModelRemove, p_weapon);
+	DecompThiscallFunctionVoid(&RemoveThePits, p_weapon);
 	g_displayRenderer->ReleaseTextureResourceReference(WeaponField<LegoS32>(p_weapon, 0x194), 1);
 }
 

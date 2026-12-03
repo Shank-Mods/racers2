@@ -317,10 +317,10 @@ void __fastcall InitializeWeaponThunderBall(GameObject* p_weapon, void*)
 
 // Slot +0x1c: removes the model object and releases the three sounds, the
 // material, both textures and the draw packet.
-// STUB: LEGORACERS2 0x0048efc0
+// FUNCTION: LEGORACERS2 0x0048efc0
 void __fastcall RemoveWeaponThunderBall(GameObject* p_weapon, void*)
 {
-	DecompThiscallFunctionVoid(&CarDisplayModelRemove, p_weapon);
+	DecompThiscallFunctionVoid(&RemoveThePits, p_weapon);
 	AudioService* audio = GetAudioService(1);
 	ReleaseWeaponSound(audio, ThunderBallSound(p_weapon, e_thunderBallFireSound));
 	ReleaseWeaponSound(audio, ThunderBallSound(p_weapon, e_thunderBallDropSound));

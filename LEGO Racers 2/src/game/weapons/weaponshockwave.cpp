@@ -252,7 +252,7 @@ LegoFloat __fastcall GetWeaponShockwaveDuration(GameObject*, void*)
 // STUB: LEGORACERS2 0x0048a1e0
 void __fastcall RemoveWeaponShockwave(GameObject* p_weapon, void*)
 {
-	DecompThiscallFunctionVoid(&CarDisplayModelRemove, p_weapon);
+	DecompThiscallFunctionVoid(&RemoveThePits, p_weapon);
 	AudioService* audio = GetAudioService(1);
 	ReleaseWeaponSound(audio, ShockwaveSound(p_weapon, e_shockwaveRumbleSound));
 	ReleaseWeaponSound(audio, ShockwaveSound(p_weapon, e_shockwaveFireSound));

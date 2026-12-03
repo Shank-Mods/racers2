@@ -175,6 +175,7 @@ void __fastcall InitializeThePits(GameObject* p_object, void*);
 static LegoU32 __fastcall GetThePitsSize(GameObject*, void*);
 static LegoU32 __fastcall TouchThePits(void* p_target, void*, CollisionContact* p_contact);
 static GameObject* __fastcall DestroyThePitsTarget(void* p_target, void*, LegoU32 p_flags);
+void __fastcall RemoveThePits(GameObject*, void*);
 
 // GLOBAL: LEGORACERS2 0x00531cf0
 static const SizedObjectDispatch g_thePitsDispatch = {
@@ -185,7 +186,7 @@ static const SizedObjectDispatch g_thePitsDispatch = {
 	 &InitializeThePits,
 	 &GameObjectBaseTrue,
 	 &GameObjectBaseZeroOneArgument,
-	 &CarDisplayModelRemove,
+	 &RemoveThePits,
 	 &GameObjectBaseZero,
 	 &GameObjectBaseZero,
 	 &GameObjectBaseNoOp,
@@ -269,6 +270,15 @@ void __fastcall InitializeThePits(GameObject* p_object, void*)
 	if ((p_object->m_flags & 8) != 8) {
 		p_object->m_flags |= 8;
 	}
+}
+
+// The pits' remove slot: the model object's removal (a jump to 0x004bcef0).
+// Retail's weapons share this function for their remove slot (+0x1c) and
+// call it from their own remove routines; their identical copy was folded.
+// FUNCTION: LEGORACERS2 0x00451be0
+void __fastcall RemoveThePits(GameObject* p_object, void*)
+{
+	DecompThiscallFunctionVoid(&CarDisplayModelRemove, p_object);
 }
 
 // Retail 0x00451bf0 (target slot +0x34; inside the inventory entry at

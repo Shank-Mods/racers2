@@ -27,6 +27,9 @@
 #include <math.h>
 #include <stddef.h>
 
+// The model object's removal, shared with the pits (game/world/checkpoints.cpp).
+void __fastcall RemoveThePits(GameObject*, void*);
+
 // The slizer (kind 5, PS2 WeaponSlizer): a spinning disk with a trail. It is
 // fired forwards (or backwards while button 0x40 is held), follows the ground
 // under its disk sensor, bounces off what it hits and explodes after five
@@ -293,7 +296,7 @@ void __fastcall RemoveWeaponSlizer(GameObject* p_weapon, void*)
 			g_slizerTextures.m_textures[index] = -1;
 		}
 	}
-	DecompThiscallFunctionVoid(&CarDisplayModelRemove, p_weapon);
+	DecompThiscallFunctionVoid(&RemoveThePits, p_weapon);
 	sensor = slizer->m_sensor;
 	if (sensor != NULL) {
 		DecompThiscall(&sensor->m_vtable->m_destroy, sensor, 1);

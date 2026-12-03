@@ -29,6 +29,9 @@
 #include <stdlib.h>
 #include <string.h>
 
+// The model object's removal, shared with the pits (game/world/checkpoints.cpp).
+void __fastcall RemoveThePits(GameObject*, void*);
+
 extern LegoFloat g_currentSimulationStep; // 0x005790d4, gamemovement.cpp
 struct CharacterCollisionParticleManager;
 void __fastcall AddCharacterCollisionParticle(
@@ -308,7 +311,7 @@ void __fastcall RemoveWeaponCorkscrew(GameObject* p_object, void*)
 	DecompThiscallVoid(&weapon->m_spinner->m_vtable->m_remove, weapon->m_spinner);
 	DecompThiscallVoid(&weapon->m_drill->m_vtable->m_remove, weapon->m_drill);
 	DecompThiscallVoid(&weapon->m_sensor->m_vtable->m_remove, weapon->m_sensor);
-	CarDisplayModelRemove(weapon, NULL);
+	DecompThiscallFunctionVoid(&RemoveThePits, weapon);
 	for (LegoS32 texture = 3; texture >= 0; texture--) {
 		g_displayRenderer->ReleaseTextureResourceReference(weapon->m_trailTextures[texture], 1);
 	}

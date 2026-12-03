@@ -131,10 +131,10 @@ void __fastcall DestructWeaponStealth(GameObject* p_weapon, void*)
 }
 
 // Slot +0x1c: removes the model object and releases both sounds.
-// STUB: LEGORACERS2 0x0048dfe0
+// FUNCTION: LEGORACERS2 0x0048dfe0
 void __fastcall RemoveWeaponStealth(GameObject* p_weapon, void*)
 {
-	DecompThiscallFunctionVoid(&CarDisplayModelRemove, p_weapon);
+	DecompThiscallFunctionVoid(&RemoveThePits, p_weapon);
 	AudioService* audio = GetAudioService(1);
 	ReleaseWeaponSound(audio, StealthStealSound(p_weapon));
 	ReleaseWeaponSound(audio, StealthLoopSound(p_weapon));
