@@ -27,7 +27,7 @@ void ForkTestHooksSceneBegun(LegoBool32 p_began);    // BeginScene bridge
 void ForkTestHooksBeforePresent(DisplayRenderer* p); // Present bridge
 void ForkTestHooksMergeKeyboard(LegoU8* p_keyState); // keyboard read bridge, 256 DIK bytes
 LegoBool32 ForkTestHooksScriptKeyDown(LegoU32 p_dik);
-void ForkTestHooksGuard(LegoU32 p_originalAddress);  // unfinished-function guard
+void ForkTestHooksGuard(LegoU32 p_originalAddress); // unfinished-function guard
 LegoFloat ForkTestHooksTime();
 
 #endif // LR2_FORKTESTHOOKS_H

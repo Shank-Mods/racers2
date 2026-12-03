@@ -170,12 +170,12 @@ struct KeyName {
 };
 
 const KeyName g_keyNames[] = {
-	{"ESCAPE", 0x01}, {"ESC", 0x01},      {"MINUS", 0x0c},    {"EQUALS", 0x0d},   {"BACK", 0x0e},    {"TAB", 0x0f},
-	{"RETURN", 0x1c}, {"ENTER", 0x1c},    {"LCONTROL", 0x1d}, {"CTRL", 0x1d},     {"LSHIFT", 0x2a},  {"RSHIFT", 0x36},
-	{"LALT", 0x38},   {"SPACE", 0x39},    {"UP", 0xc8},       {"DOWN", 0xd0},     {"LEFT", 0xcb},    {"RIGHT", 0xcd},
-	{"HOME", 0xc7},   {"END", 0xcf},      {"PRIOR", 0xc9},    {"PGUP", 0xc9},     {"NEXT", 0xd1},    {"PGDN", 0xd1},
-	{"INSERT", 0xd2}, {"DELETE", 0xd3},   {"RCONTROL", 0x9d}, {"NUMPAD7", 0x47},  {"NUMPAD8", 0x48}, {"NUMPAD9", 0x49},
-	{"NUMPAD4", 0x4b}, {"NUMPAD5", 0x4c}, {"NUMPAD6", 0x4d},  {"NUMPAD1", 0x4f},  {"NUMPAD2", 0x50}, {"NUMPAD3", 0x51},
+	{"ESCAPE", 0x01},  {"ESC", 0x01},     {"MINUS", 0x0c},    {"EQUALS", 0x0d},  {"BACK", 0x0e},    {"TAB", 0x0f},
+	{"RETURN", 0x1c},  {"ENTER", 0x1c},   {"LCONTROL", 0x1d}, {"CTRL", 0x1d},    {"LSHIFT", 0x2a},  {"RSHIFT", 0x36},
+	{"LALT", 0x38},    {"SPACE", 0x39},   {"UP", 0xc8},       {"DOWN", 0xd0},    {"LEFT", 0xcb},    {"RIGHT", 0xcd},
+	{"HOME", 0xc7},    {"END", 0xcf},     {"PRIOR", 0xc9},    {"PGUP", 0xc9},    {"NEXT", 0xd1},    {"PGDN", 0xd1},
+	{"INSERT", 0xd2},  {"DELETE", 0xd3},  {"RCONTROL", 0x9d}, {"NUMPAD7", 0x47}, {"NUMPAD8", 0x48}, {"NUMPAD9", 0x49},
+	{"NUMPAD4", 0x4b}, {"NUMPAD5", 0x4c}, {"NUMPAD6", 0x4d},  {"NUMPAD1", 0x4f}, {"NUMPAD2", 0x50}, {"NUMPAD3", 0x51},
 	{"NUMPAD0", 0x52},
 };
 
@@ -609,8 +609,8 @@ void WriteStateLine(double p_time)
 	used += sprintf(
 		line + used,
 		" window=%s scenes=%lu/%lu",
-		g_mainWindow == NULL                  ? "none"
-		: IsIconic(g_mainWindow)              ? "minimised"
+		g_mainWindow == NULL                    ? "none"
+		: IsIconic(g_mainWindow)                ? "minimised"
 		: GetForegroundWindow() == g_mainWindow ? "foreground"
 												: "background",
 		s_scenesBegun,
@@ -625,7 +625,7 @@ void WriteStateLine(double p_time)
 			used += sprintf(
 				line + used,
 				" device=%s",
-				cooperative == D3D_OK                ? "ok"
+				cooperative == D3D_OK                  ? "ok"
 				: cooperative == D3DERR_DEVICELOST     ? "lost"
 				: cooperative == D3DERR_DEVICENOTRESET ? "notreset"
 													   : "error"
@@ -682,7 +682,8 @@ void WriteStateLine(double p_time)
 			double dx = position.m_x - s_lastPosition.m_x;
 			double dy = position.m_y - s_lastPosition.m_y;
 			double dz = position.m_z - s_lastPosition.m_z;
-			used += sprintf(line + used, " speed=%.1f", sqrt(dx * dx + dy * dy + dz * dz) / (p_time - s_lastPositionTime));
+			used +=
+				sprintf(line + used, " speed=%.1f", sqrt(dx * dx + dy * dy + dz * dz) / (p_time - s_lastPositionTime));
 		}
 		s_lastRacer = racer;
 		s_lastPosition = position;
