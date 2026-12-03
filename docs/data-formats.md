@@ -34,7 +34,7 @@ never swapped.
 | Saved game | `<user>\Saved Games\GameSave` | `frontend/secondary/secondarymanagerlifecycle.cpp`: `SecondaryManager::LoadSavedGame`, `ValidateSavedGame`, `PrepareSavedGame`, `UpdateSpecialMode` (write) | one 0x9df0 record, read and written; byte checksums | **converted** |
 | Built cars | `Game Data\Car Builder\...\*.ccd`, `saved.ccd` | `game/session/gamecontrollerplayers.cpp` `LoadDefaultPlayerCar`; `frontend/preview/secondarycarselector.cpp` `StoreSecondaryBuiltCar` (write) | one 0x2f4 record | **converted** |
 | Language strings | `Game Data\Text\Lego Strings.<dan,dut,bri,ame,fre,ger,ita,spa,swe>` | `io/localization/localizedstringloading.cpp`: `LocalizedStringTable::Load`, `SelectLanguage`; raw copies held by `SecondaryManager::LoadLocalizedMenuResources` | whole file, cast, offsets relocated in place | **converted** |
-| Models | `*.MD2` (the game's own chunked format, not Quake's) | `render/models/modelresourceloading.cpp` `LoadModelResource`, `render/models/modelresourceparser.cpp` `ReadModelResourceGeometry`, `modelshadow.cpp`, `modelskin.cpp`, `physics/collision/collisionresource.cpp` | fields, raw structures, raw vertex/index blobs, an in-place relocated collision blob | to do |
+| Models | `*.MD2` (the game's own chunked format, not Quake's) | `render/models/modelresourceloading.cpp` `LoadModelResource`, `render/models/modelresourceparser.cpp` `ReadModelResourceGeometry`, `modelshadow.cpp`, `modelskin.cpp`, `physics/collision/collisionresource.cpp` | fields, raw structures, raw vertex/index blobs, an in-place relocated collision blob | **converted** |
 | Skeletons | `*.BSB` | `scene/objects/foyertemplateinstance.cpp` `FoyerTemplateInstance::Initialize`, `scene/animation/foyeranimationcontroller.cpp` `LoadTracks`, `scene/animation/foyerskeleton.cpp` | whole file, read at offsets | **converted** |
 | Animations | `*.BSA` | `scene/animation/foyeranimationmaster.cpp` `FoyerAnimationMasterCache::Retain`, `foyeranimationplayer.cpp` `FoyerAnimationPlayer::Update` | header + raw body read every frame | **converted** |
 | Textures | `*.MIP`, `*.tga` (and `.BIF`/`.IFL` text lists) | `render/bitmap/bitmapimage.cpp` `BitmapImage::LoadTga`; `render/resources/renderertexturecallbacks.cpp`, `renderertextureloading.cpp` | header bytes, then raw pixels | **converted** (and the little-endian-only pixel code, the TGA writer) |
@@ -251,9 +251,18 @@ After the geometry, chunks `{u32 tag, u32 size}` until the end or a zero tag:
 - `SHA0` (shadow volume, 11 files): `u32` face count, `f32[3]` per face;
   `u32` edge count, 0x24 per edge: `f32[3]` x 2, `u16[2]` directions,
   `s16[2]` faces, `u32` face count.
-- `SKN0` (skin, 19 files): `u32`; `u32` n and n bytes of blend vertices;
-  `s32` group count, per group `s32` vertex count, `u32` n, n bytes of lookup.
-  The two blobs' layouts are not known yet (no code reads inside them).
+- `SKN0` (skin, 19 files): `u32` blend vertex count B; `u32` n (= 0x30 B)
+  and the blend vertices; `s32` group count (= the model's primitive count),
+  per group `s32` vertex count V (= that primitive's vertex count), `u32` n
+  (= 2 V) and V `u16` lookups (the blend vertex of each primitive vertex).
+  A blend vertex (0x30) is two influences of {`f32[3]` position in the
+  bone's space, `u16` weight in 1/256 (the used weights add up to 256),
+  `u16` bone index (at most 63: the skeleton's bones)}, 12 unused bytes
+  (exporter memory), `u16` influence count (1 or 2; 13328 and 388 in
+  retail), 2 bytes padding; an unused second influence holds exporter
+  memory. Worked out from the data (checked on all 19 files: every count,
+  weight sum and lookup range as described); the recovered code does not
+  read inside the blobs yet (the skinning functions are not recovered).
 - `COLD` (collision, all files): read only when the caller asks for collision
   (`LoadModelResource(..., 1, ...)`), as one blob relocated in place by
   `CollisionResource::Relocate`: a 0x50 header (`u32` 0x82, geometry with
@@ -264,7 +273,22 @@ After the geometry, chunks `{u32 tag, u32 size}` until the end or a zero tag:
   `f32[3]` normal, `f32` distance) and vertices (`f32[6]`), then children
   recursively. Every pointer is a `u32` in the file; convert before the
   relocation, and only on file load (`Relocate` also runs on blocks built in
-  memory).
+  memory). Checked: all 1021 files have a `COLD` chunk, 230 of them empty;
+  the other 791 are one compound block each (no simple meshes, spheres,
+  boxes or children in retail), and the walk above ends exactly at the chunk
+  end. The compound record's last 0x24 bytes are exporter memory. No index
+  tree has an odd length, so the triangles stay 4-byte aligned.
+
+Converted (2026-12-03): every scalar as it is read, and the records with
+`SwapModelBitmaps`, `SwapModelMaterial` (the MDL2 material's last word, the
+writer's callback pointer, is 0 in all 1543 materials), `SwapModelGroup`,
+`SwapModelPrimitive`, `SwapModelVertexDescription`, `SwapModelVertices`,
+indices in `RendererIndexBuffer::ReadIndices`, chunk tags and sizes in
+`LoadModelResource`, `SwapModelShadowEdges`, `SwapModelBlendVertices`,
+`SwapCollisionResource` (all in `io/files/assetbyteorder.h`). The `P2G0`
+packets stay skipped, as on the PC. After the swap the vertex colour is a
+host-order `u32` 0xAARRGGBB, as D3D expects; a GX backend reads it as a
+number.
 
 ## Skeletons (.BSB) and animations (.BSA)
 

@@ -177,6 +177,7 @@ GAMEDATA.GTC (the harness gained `batch` and per-format `swap` commands).
 | `Occlusion Data` (load and `/generateocclusion` save) | `scene/terrain/terrainocclusion.cpp` | 9 files |
 | `.MIP`/`.tga` (load, `.MIP`/`_NM.TGA` writer, LE-only pixel code) | `render/bitmap/bitmapimage.cpp`, `render/resources/renderertextureloading.cpp`, `include/render/bitmap/bitmapimage.h` (bitfield order) | 3507 files |
 | `TerrData.tdf` (load and save; weights-byte trap) | `scene/terrain/terrainobject.cpp` | 9 files |
+| `.MD2` (header, materials, groups, primitives, vertices, indices, SHA0, SKN0, COLD) | `render/models/modelresourceparser.cpp`, `modelresourceloading.cpp`, `modelshadow.cpp`, `modelskin.cpp`, `render/resources/renderermaterialloading.cpp` (`ReadIndices`) | 1021 files |
 
 Verification after each commit: `objcmp.py` 557 objects, 0 with different
 code or data; VC6 `/DLR2_PORTABLE /DLR2_BIG_ENDIAN=1` builds and links;
