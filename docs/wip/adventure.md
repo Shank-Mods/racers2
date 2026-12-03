@@ -120,6 +120,33 @@ Status file for the Adventure-mode effort; update with every commit.
   codes 1 (all tracks won) and 13 (max grip and power), typed by the game's
   own key script (`/inputscript`, reliable), to reach the boss.
 
+- **Dino Island's jump point, saving there, the boss race** (2026-12-03):
+  hot spot 8 is Sparky's way back: `ADVENTURERS\JUMP POINT\SANDY JUMP
+  SHORT.TXT`, "WOULD YOU LIKE TO GO BACK TO SANDY BAY?" (helper-97 shows the
+  next step). NO there calls `CompleteFoyerSessionTransition` (`0x00411e50`,
+  PS2 `AtJumpPointNotTeleporting`): players frozen, selection mode 3, the
+  SAVE GAME YES/NO menu (menu 0x2e, helper-97). YES writes `GameSave`, and
+  CONTINUE GAME with that save **loads straight onto Dino Island** (world 2,
+  Sparky's arrival scene, free driving about 41 s after the start;
+  helper-99). Hot spot 4 (-231.4 151.2 102.8) is the boss race (track 5,
+  2 laps of about 180 s; helper-98): no challenge scene before it in these
+  runs, it loads as soon as the car is there. `/autodrive` lost it (2nd, the
+  boss ahead all the way); with the new fork option `/autowin` (computer
+  racers stay on the grid) it was won 1st, then the End of Race menu and
+  back to the island. Losing plays a 10 s scene and returns to the island.
+  **The cheat code 1 marks every boss beaten too** (`ActivateCheat` modes ->
+  `UnlockSecondaryModeProgress`, +0x1dfc), so after it `IsBossSceneAllowed`
+  (`0x0040ea20`) refuses the boss scenes: the won boss race above played no
+  `BOSSYOUWIN.TXT` and the world did not complete. Retail does the same with
+  the cheat. The story path therefore needs the four tracks won by racing:
+  running (2026-12-03), `/autodrive /autowin` from the Sandy story-7 save.
+- A crash found on the way was the test hook's fault: `/warp` moved the
+  frozen car (jump point question/save menu open) onto the boss hot spot, the
+  race loaded under the open save menu, and its RETURN reached
+  `FinishSecondarySelection` with the island gone (read of 0xaaaa0096 in
+  `SetFoyerSceneTransition`). F8/F6/F5 now do nothing while the story
+  session's selection mode (+0x1de8) is not -1.
+
 ## Fork test option `/warp` (not retail)
 
 `src/frontend/foyer/foyerdebugwarp.cpp`, called at the top of
@@ -155,13 +182,11 @@ reaches `StorySession::RecordRaceResult` (`0x00411b10`), still a guard.
 
 ## Current step / next steps
 
-1. Dino Island: its challenges (the arrow after the intro) and boss race
-   (track 5).
-2. Load the saved game (Adventure > Load Game) using the written save, with
-   the user's `GameSave` backed up and restored afterwards.
-3. The other worlds, the bonus vortex on the island (drafted, untested), the
+1. Dino Island by racing (no cheat): the four tracks and the boss with
+   `/autowin`, the boss win scene and the world's completion.
+2. The other worlds, the bonus vortex on the island (drafted, untested), the
    credits after Xalax.
-4. The held brick in the brick builder hovering high in the 3D view is how the
+3. The held brick in the brick builder hovering high in the 3D view is how the
    original draws it too (compared 2026-12-02, `docs/wip/brick-builder.md`).
 
 ## Open problems

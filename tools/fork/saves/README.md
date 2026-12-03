@@ -20,3 +20,4 @@ these over `Documents\Games\LEGO Racers 2\Saved Games\GameSave`.
 | File | Where it starts | Written by |
 | --- | --- | --- |
 | `adventure-sandy-story7.GameSave` | Sandy Bay, story step 7: all four Sandy Bay challenges won, 4 bricks, arrow at Sparky's jetty (save question, then the jump menu: `tools/fork/keys/adventure-load-dino.keys`) | SAVE GAME YES at the jetty, 2026-12-02 |
+| `adventure-dino-cheat1.GameSave` | Dino Island (loads there, about 40 s after the start: Sparky's arrival scene, then free driving at the temple). The original's cheat codes 1 and 13 were typed on the island before saving: all worlds unlocked and every world's four tracks **and boss marked won** (cheat 1 sets the boss bits too, so a boss race won from here plays no boss scene). Good for reaching any world quickly, not for the story's own boss path | Sparky's "back to Sandy Bay?" NO, then SAVE GAME YES at Dino hot spot 8, 2026-12-03 |

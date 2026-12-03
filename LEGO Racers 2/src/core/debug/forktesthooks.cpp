@@ -755,11 +755,12 @@ HRESULT WINAPI ForkSaveDirFolderPath(HWND, int, HANDLE, DWORD, LPSTR p_path)
 	return S_OK;
 }
 
-// Points this executable's import of SHGetFolderPathA (the only user-folder
-// query, GameController::BuildUserDataPath 0x0040a7d0) at the stand-in, so
-// the retail-matching function itself stays unchanged. Returns FALSE if the
-// import was not found.
-LegoBool32 PatchUserFolderImport()
+// Points this executable's import of p_import (by name) at p_replacement, so
+// the retail-matching callers stay unchanged; the import's previous target goes
+// to p_original when given. Calls made from this file go through the same
+// import, so a replacement must call the previous target, never the import.
+// Returns FALSE if the import was not found.
+LegoBool32 PatchImport(const LegoChar* p_import, void* p_replacement, void** p_original = NULL)
 {
 	LegoU8* base = (LegoU8*) GetModuleHandle(NULL);
 	IMAGE_NT_HEADERS* headers = (IMAGE_NT_HEADERS*) (base + ((IMAGE_DOS_HEADER*) base)->e_lfanew);
@@ -780,19 +781,61 @@ LegoBool32 PatchUserFolderImport()
 				continue;
 			}
 			IMAGE_IMPORT_BY_NAME* name = (IMAGE_IMPORT_BY_NAME*) (base + *names);
-			if (strcmp((const char*) name->Name, "SHGetFolderPathA") != 0) {
+			if (strcmp((const char*) name->Name, p_import) != 0) {
 				continue;
 			}
 			DWORD oldProtect;
 			if (!VirtualProtect(slots, sizeof(*slots), PAGE_READWRITE, &oldProtect)) {
 				return FALSE;
 			}
-			*slots = (DWORD) &ForkSaveDirFolderPath;
+			if (p_original != NULL) {
+				*p_original = (void*) *slots;
+			}
+			*slots = (DWORD) p_replacement;
 			VirtualProtect(slots, sizeof(*slots), oldProtect, &oldProtect);
 			return TRUE;
 		}
 	}
 	return FALSE;
+}
+
+// The user-folder query is SHGetFolderPathA (GameController::BuildUserDataPath
+// 0x0040a7d0 is its only caller).
+LegoBool32 PatchUserFolderImport()
+{
+	return PatchImport("SHGetFolderPathA", (void*) &ForkSaveDirFolderPath);
+}
+
+// "/allowmultiple": the input poll mutex (InputControllerManager, retail
+// "ATDControlInterfacePollMutex", created at 0x004b9500 and opened before
+// every poll at 0x004b94c0) gets a per-process name, as the instance mutex
+// does in gameentry.cpp. With one name for all copies, a copy's poll found
+// the mutex held by another copy's poll and was skipped. The retail callers
+// stay unchanged: the CreateMutexA and OpenMutexA imports are redirected and
+// rename only that mutex.
+const LegoChar s_pollMutexName[] = "ATDControlInterfacePollMutex";
+LegoChar s_processPollMutexName[64];
+typedef HANDLE(WINAPI* CreateMutexFunction)(LPSECURITY_ATTRIBUTES, BOOL, LPCSTR);
+typedef HANDLE(WINAPI* OpenMutexFunction)(DWORD, BOOL, LPCSTR);
+CreateMutexFunction s_createMutex;
+OpenMutexFunction s_openMutex;
+
+LPCSTR ProcessMutexName(LPCSTR p_name)
+{
+	if (p_name != NULL && strcmp(p_name, s_pollMutexName) == 0) {
+		return s_processPollMutexName;
+	}
+	return p_name;
+}
+
+HANDLE WINAPI ForkCreateMutex(LPSECURITY_ATTRIBUTES p_attributes, BOOL p_owned, LPCSTR p_name)
+{
+	return s_createMutex(p_attributes, p_owned, ProcessMutexName(p_name));
+}
+
+HANDLE WINAPI ForkOpenMutex(DWORD p_access, BOOL p_inherit, LPCSTR p_name)
+{
+	return s_openMutex(p_access, p_inherit, ProcessMutexName(p_name));
 }
 
 } // namespace
@@ -901,6 +944,21 @@ void ForkTestHooksStartup()
 		if (!patched) {
 			// Never fall back to the user's real folder.
 			ExitProcess(3);
+		}
+	}
+	if (FindOption(commandLine, "/allowmultiple") != NULL) {
+		sprintf(s_processPollMutexName, "%s %lu", s_pollMutexName, GetCurrentProcessId());
+		// Both or neither: a renamed mutex that the poll opens by the old name
+		// would never be found, and input would stop.
+		LegoBool32 patched = PatchImport("CreateMutexA", (void*) &ForkCreateMutex, (void**) &s_createMutex);
+		if (patched && !PatchImport("OpenMutexA", (void*) &ForkOpenMutex, (void**) &s_openMutex)) {
+			PatchImport("CreateMutexA", (void*) s_createMutex);
+			patched = FALSE;
+		}
+		if (s_log != NULL) {
+			LegoChar line[128];
+			sprintf(line, "t=0.00 event=pollmutex name=\"%s\" patched=%d", s_processPollMutexName, patched ? 1 : 0);
+			WriteLogLine(line);
 		}
 	}
 }

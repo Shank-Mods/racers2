@@ -14,6 +14,8 @@
 //   (the jump points to other worlds and the like), in slot order, and logs
 //   its slot and position. F5 does the same downwards (the first F5 goes to
 //   the highest slot), so a far slot is reached without passing the others.
+// - F8, F6 and F5 do nothing while a jump point's question or the save menu
+//   is open (the players are frozen then).
 // - Every 2 seconds, and on each warp, a line with the car's position, the
 //   goal and the story step goes to %TEMP%\lr2-foyer.log.
 
@@ -109,6 +111,12 @@ static void ForkFoyerDebugUpdateBody(FoyerManager* p_manager)
 	goal.m_z = *(LegoFloat*) &p_manager->m_unk0xd0[2];
 	LegoBool32 hasGoal = p_manager->m_unk0xd0[3] != 0;
 	LegoS32 story = *(LegoS32*) ((LegoU8*) g_gameController.m_unk0x8c + 0x1de4);
+	// The story session's selection mode (+0x1de8) is -1 while the island is
+	// driven freely; otherwise a jump point's question or the save menu is up
+	// and the players are frozen (CompleteFoyerSessionTransition 0x00411e50).
+	// A warp then would drive a frozen car into a hot spot: a race started
+	// under the open menu, and its RETURN crashed in FinishSecondarySelection.
+	LegoBool32 menuOpen = *(LegoS32*) ((LegoU8*) g_gameController.m_unk0x8c + 0x1de8) != -1;
 
 	LegoBool32 keyDown = (GetAsyncKeyState(VK_F8) & 0x8000) != 0 || ForkTestHooksScriptKeyDown(0x42);
 	LegoBool32 pressed = keyDown && !g_foyerWarpKeyDown;
@@ -138,7 +146,7 @@ static void ForkFoyerDebugUpdateBody(FoyerManager* p_manager)
 	LegoBool32 backDown = (GetAsyncKeyState(VK_F5) & 0x8000) != 0 || ForkTestHooksScriptKeyDown(0x3f);
 	LegoBool32 backPressed = backDown && !g_foyerSpotBackKeyDown;
 	g_foyerSpotBackKeyDown = backDown;
-	if ((spotPressed || backPressed) && p_manager->m_state == 1) {
+	if ((spotPressed || backPressed) && p_manager->m_state == 1 && !menuOpen) {
 		// The hot spots (cFoyerHotSpot, foyerhotspot.cpp) sit in m_objectStates
 		// at their slot; their sphere centre is at +0x58. F6 goes up the slots,
 		// F5 down (the first F5 starts from the highest slot).
@@ -161,7 +169,7 @@ static void ForkFoyerDebugUpdateBody(FoyerManager* p_manager)
 			break;
 		}
 	}
-	if (pressed && hasGoal && p_manager->m_state == 1) {
+	if (pressed && hasGoal && p_manager->m_state == 1 && !menuOpen) {
 		Vector3 direction;
 		direction.m_x = goal.m_x - position->m_x;
 		direction.m_y = 0.0f;

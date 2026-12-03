@@ -614,6 +614,19 @@ LegoBool32 IsTestAutoDriveEnabled()
 	return g_testAutoDrive;
 }
 
+// Fork test option, not in retail: with "/autowin" on the command line the
+// computer racers get no controls (they stay on the grid), so a scripted
+// Adventure test driven by "/autodrive" wins its story and boss races and
+// reaches what follows a win.
+static LegoBool32 IsTestAutoWinEnabled()
+{
+	static LegoS32 g_testAutoWin = -1;
+	if (g_testAutoWin < 0) {
+		g_testAutoWin = FUN_004b4a60((LegoChar*) "/autowin") != FALSE ? 1 : 0;
+	}
+	return g_testAutoWin;
+}
+
 static void ApplyTestAutoDrive(LegoRacer* p_racer, RacerControlData* p_input)
 {
 	RacerAIObjectView* ai = (RacerAIObjectView*) p_racer->m_aiObject;
@@ -661,6 +674,9 @@ LegoU32 LegoRacer::Update(LegoFloat p_elapsed)
 		RacerControlData input;
 		RacerAIObjectView* ai = (RacerAIObjectView*) DecompThiscallFunction(&GetAISupervisorObject, m_aiSupervisor, m_mobile);
 		*(LegoU32*) &input = ai->m_control;
+		if (IsTestAutoWinEnabled()) {
+			*(LegoU32*) &input = 0; // fork test option "/autowin", see above
+		}
 		((SecondaryManagerMediaSlot*) &m_aiEdges)->Decode((const LegoU8*) &input);
 		m_aiControl = input;
 	}

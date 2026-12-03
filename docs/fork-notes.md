@@ -373,6 +373,11 @@ the human player presses nothing, the racer drives with its own AI object's
 control word (every racer gets a cCarAIObject in its setup). Any key takes over.
 It lets a scripted test finish a race.
 
+`/autowin` (fork test option, same function, 2026-12-03): the computer racers
+get no controls, so they stay on the grid and a racer driven by `/autodrive`
+wins. Used for Adventure tests that must win story and boss races (the
+autodriver alone lost the Dino boss race, 2nd, even with cheat 13).
+
 Driven on Xalax (2026-11-29): the car accelerates and steers, weapons are
 picked up and fired (held, armed, fired: weapon state 2, 3, 5), ESC opens the
 pause menu, and the race ends with the results screen, then the End of Race
@@ -422,7 +427,13 @@ folder, attached as a debugger):
   windows show whatever was last presented, often black, so their shots
   look frozen or blank. A case may not pass it itself.
 - `/allowmultiple` (fork option, `gameentry.cpp`): the mutex is named after
-  the process id. Retail's `/windowed /width W /height H /windowx X /windowy Y`
+  the process id. So is the input poll mutex (retail
+  "ATDControlInterfacePollMutex", created at `0x004b9500` and opened before
+  every poll at `0x004b94c0`): `forktesthooks.cpp` redirects the
+  executable's CreateMutexA/OpenMutexA imports and renames only that mutex
+  (both imports or neither), so the retail-matching callers are unchanged.
+  With one name for all copies a copy's poll found the mutex held by another
+  copy's poll and was skipped. The test log says `event=pollmutex`. Retail's `/windowed /width W /height H /windowx X /windowy Y`
   (`rendererinitialize.cpp`, `nativewindow.cpp`) give a 4:3 window tiled
   inside the primary monitor's work area (EnumDisplayMonitors; 4 copies:
   2 x 2, 640 x 480 at most, 424 x 318 when the primary is 1024 x 768; too
