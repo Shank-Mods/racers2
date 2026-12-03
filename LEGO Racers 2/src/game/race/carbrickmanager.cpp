@@ -770,14 +770,14 @@ void __fastcall InitializeCarBrick(GameObject* p_object, void*)
 }
 
 // Slot +0x1c.
-// STUB: LEGORACERS2 0x0043f970
+// FUNCTION: LEGORACERS2 0x0043f970
 void __fastcall RemoveCarBrick(GameObject* p_object, void*)
 {
 	CarBrick* brick = (CarBrick*) p_object;
 	if (((LegoRacer*) CarBrickRacer(brick))->CanUseShield() == 1) {
 		g_gameController.UnregisterCharacterVisualBindingAssociation(brick->m_unk0x48);
 	}
-	CarDisplayModelRemove(brick, NULL);
+	DecompThiscallFunctionVoid(&CarDisplayModelRemove, brick);
 }
 
 // Copies the racer's tint onto a model binding, as the car does for itself.
@@ -917,11 +917,11 @@ static LegoU32 __fastcall UpdateCarBrick(GameObject* p_object, void*, LegoU32 p_
 }
 
 // Slot +0x24: only a loose brick takes forces.
-// STUB: LEGORACERS2 0x0043ffc0
+// FUNCTION: LEGORACERS2 0x0043ffc0
 LegoU32 __fastcall ApplyCarBrickForces(GameObject* p_object, void*)
 {
 	if ((((CarBrick*) p_object)->m_state & c_carBrickKnockedOff) != 0) {
-		return ApplyFoyerModelRenderForces(p_object, NULL);
+		return DecompThiscallFunction(&ApplyFoyerModelRenderForces, p_object);
 	}
 	return 0;
 }

@@ -1419,7 +1419,7 @@ static void __fastcall AllocateSecondaryBuilderGrid(SecondaryBrickBuilder* p_bui
 		p_builder->m_gridDimensions.m_z * p_builder->m_gridDimensions.m_y * p_builder->m_gridDimensions.m_x;
 	p_builder->m_grid =
 		(LegoU8*) GetMemoryHeap()->Allocate(p_builder->m_gridSize, "Voxel array for brick builder collision");
-	ClearSecondaryBuilderGrid(p_builder, NULL);
+	DecompThiscallFunctionVoid(&ClearSecondaryBuilderGrid, p_builder);
 }
 
 // STUB: LEGORACERS2 0x004020c0
@@ -2887,7 +2887,7 @@ void __fastcall FinishSecondaryCarSelection(void* p_object, void*)
 	selector->ReleaseSecondaryCarFigure();
 	selector->ReleaseSecondaryCarLighting();
 	selector->ReleaseSecondaryCarCameras();
-	ClearSecondaryPrebuiltCars(selector, NULL);
+	DecompThiscallFunctionVoid(&ClearSecondaryPrebuiltCars, selector);
 }
 
 // STUB: LEGORACERS2 0x00468ee0
@@ -2903,7 +2903,7 @@ void __fastcall ReleaseSecondaryCarSelector(void* p_object, void*)
 	if (selector->m_builder != NULL) {
 		selector->m_builder->m_vtable->m_destroy(selector->m_builder, NULL, 1);
 	}
-	ReleaseSecondaryWheelModels(selector, NULL);
+	DecompThiscallFunctionVoid(&ReleaseSecondaryWheelModels, selector);
 }
 
 // STUB: LEGORACERS2 0x00468f40

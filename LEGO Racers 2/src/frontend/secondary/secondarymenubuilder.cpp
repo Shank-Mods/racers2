@@ -1236,11 +1236,11 @@ LegoU32 __fastcall BeginMenuNetworkDiscovery(GameObject* p_object, void*)
 	return 1;
 }
 
-// STUB: LEGORACERS2 0x00493970
+// FUNCTION: LEGORACERS2 0x00493970
 void __fastcall BeginMenuNetworkHostSetup(GameObject* p_object, void*)
 {
 	*(LegoU32*) ((LegoU8*) p_object + 0x5c) = 3;
-	ReleaseSecondaryObject8c(((SecondaryManager*) g_gameController.m_secondaryManager)->m_unk0x8c, NULL);
+	DecompThiscallFunctionVoid(&ReleaseSecondaryObject8c, ((SecondaryManager*) g_gameController.m_secondaryManager)->m_unk0x8c);
 }
 
 // FUNCTION: LEGORACERS2 0x00493990

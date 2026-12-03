@@ -1478,12 +1478,12 @@ GameObject* __fastcall DestroyWeaponPickup(GameObject* p_object, void*, LegoU32 
 	return p_object;
 }
 
-// STUB: LEGORACERS2 0x00489280
+// FUNCTION: LEGORACERS2 0x00489280
 void __fastcall DestructWeaponPickup(GameObject* p_object, void*)
 {
 	p_object->m_vtable = &g_weaponPickupDispatch.m_base;
 	SetTransformDispatch(p_object, &g_weaponPickupTransformDispatch);
-	DestructCarDisplayModelObject(p_object, NULL);
+	DecompThiscallFunctionVoid(&DestructCarDisplayModelObject, p_object);
 }
 
 // Retail 0x004892a0 (slot +0x10; inside the inventory entry at 0x00489280):

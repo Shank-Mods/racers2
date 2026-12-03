@@ -464,14 +464,14 @@ static void __fastcall CarDisplayNameInitialize(GameObject* p_object, void*)
 	MarkCarDisplayObjectForRemoval(p_object);
 }
 
-// STUB: LEGORACERS2 0x00403a30
+// FUNCTION: LEGORACERS2 0x00403a30
 static void __fastcall CarDisplayNameRemove(GameObject* p_object, void*)
 {
 	CarDisplayNameObject* name = (CarDisplayNameObject*) p_object;
 	if (name->m_originalModel != NULL) {
 		((GameObjectModelBinding*) name->m_unk0x48)->m_model = name->m_originalModel;
 	}
-	CarDisplayModelRemove(p_object, NULL);
+	DecompThiscallFunctionVoid(&CarDisplayModelRemove, p_object);
 }
 
 extern const LegoFloat g_carDisplayBrickPhaseTime;

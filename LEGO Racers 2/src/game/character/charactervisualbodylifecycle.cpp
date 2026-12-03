@@ -193,7 +193,7 @@ static void __fastcall FinishCharacterWalkerLifecycleMotion(PhysicalLifecycleSta
 // STUB: LEGORACERS2 0x0043e9e0
 static LegoU32 __fastcall ApplyCharacterBodyLifecycleForces(PhysicalLifecycleState* p_state, void*)
 {
-	return ApplyCharacterBodyForces((GameObject*) ((LegoU8*) p_state - 0x58), NULL);
+	return DecompThiscallFunction(&ApplyCharacterBodyForces, (GameObject*) ((LegoU8*) p_state - 0x58));
 }
 
 // STUB: LEGORACERS2 0x004403a0
@@ -348,7 +348,7 @@ static void __fastcall UpdateCharacterBodyMotion(GameObject* p_body, void*)
 			}
 		}
 	}
-	FinishCharacterBodyMotion(p_body, NULL);
+	DecompThiscallFunctionVoid(&FinishCharacterBodyMotion, p_body);
 }
 
 static const CharBuffer24* GetCharacterBodyEventName(LegoU32);
@@ -388,7 +388,7 @@ static void __fastcall ForwardCharacterBodyEvent(
 // STUB: LEGORACERS2 0x00451a80
 static void __fastcall UpdateCharacterBodyLifecycleMotion(PhysicalLifecycleState* p_state, void*)
 {
-	UpdateCharacterBodyMotion((GameObject*) ((LegoU8*) p_state - 0x58), NULL);
+	DecompThiscallFunctionVoid(&UpdateCharacterBodyMotion, (GameObject*) ((LegoU8*) p_state - 0x58));
 }
 
 static void __cdecl PrintCharacterContactStatus(ScreenPrinter*, LegoU32, const LegoChar*, ...);

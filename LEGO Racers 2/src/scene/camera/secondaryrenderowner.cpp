@@ -539,7 +539,7 @@ LegoU32 SecondaryRenderOwner::TrackSecondaryRenderOwner(
 // STUB: LEGORACERS2 0x004bb190
 static LegoU32 __fastcall UpdateSecondaryRenderLifecycle(PhysicalLifecycleState* p_state, void*)
 {
-	return UpdateSecondaryRenderOwner((GameObject*) ((LegoU8*) p_state - 0x58), NULL);
+	return DecompThiscallFunction(&UpdateSecondaryRenderOwner, (GameObject*) ((LegoU8*) p_state - 0x58));
 }
 // STUB: LEGORACERS2 0x004bb1a0
 static GameObject* __fastcall DestroySecondaryRenderLifecycle(PhysicalLifecycleState* p_state, void*, LegoU32 p_flags)

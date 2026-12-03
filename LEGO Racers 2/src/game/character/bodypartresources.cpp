@@ -118,7 +118,7 @@ void BodypartManager::InitializeSecondaryCharacterResources()
 	}
 }
 
-// STUB: LEGORACERS2 0x0044e290
+// FUNCTION: LEGORACERS2 0x0044e290
 void BodypartManager::ReleaseSecondaryCharacterResources()
 {
 	LegoS32 count = m_faceTextureCount;
@@ -136,5 +136,5 @@ void BodypartManager::ReleaseSecondaryCharacterResources()
 	for (i = count - 1; i >= count - 9; --i) {
 		SetBodypartTorsoTextureLoaded(i, 0, 0);
 	}
-	ReleaseCharacterVisualHeadModels(this, NULL);
+	DecompThiscallFunctionVoid(&ReleaseCharacterVisualHeadModels, this);
 }

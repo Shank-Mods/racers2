@@ -681,12 +681,12 @@ void __fastcall QuitBonusGame(BonusGameManager* p_manager, void*, LegoU32 p_from
 
 // The award menu (0x30) closed: 3 s later the results menu opens. PS2
 // BonusGameManager::NotifyBonusHasBeenAwarded.
-// STUB: LEGORACERS2 0x00497280
+// FUNCTION: LEGORACERS2 0x00497280
 void BonusGameManager::NotifyBonusGameAwarded()
 {
 	m_state = BonusGameManager::e_stateAfterAward;
 	m_timer = 0;
-	RefreshSecondaryModeWidgets(g_gameController.m_unk0x88, NULL);
+	DecompThiscallFunctionVoid(&RefreshSecondaryModeWidgets, g_gameController.m_unk0x88);
 }
 
 // State 0: waits for the intro event list, then asks for a button press.

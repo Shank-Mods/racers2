@@ -457,11 +457,11 @@ void AudioDeviceRecord::InitializeAudioDeviceRecord()
 	ZeroMemory(this, sizeof(*this));
 }
 
-// STUB: LEGORACERS2 0x004eec30
+// FUNCTION: LEGORACERS2 0x004eec30
 void AudioService::StopAndReleaseAudioMusic()
 {
 	DecompThiscallVoid(&m_vtable->m_stopCdTrack, this);
-	ReleaseDigitalMusic(this, NULL);
+	DecompThiscallFunctionVoid(&ReleaseDigitalMusic, this);
 }
 
 // STUB: LEGORACERS2 0x004eec50

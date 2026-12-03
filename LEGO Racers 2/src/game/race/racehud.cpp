@@ -2673,11 +2673,11 @@ void __fastcall InitializeRaceHudArrow(GameObject* p_object, void*)
 
 void __fastcall SetRaceHudArrowOverlay(GameObject*, void*, LegoU32);
 
-// STUB: LEGORACERS2 0x004332b0
+// FUNCTION: LEGORACERS2 0x004332b0
 void __fastcall RemoveRaceHudArrow(GameObject* p_object, void*)
 {
 	g_displayRenderer->ReleaseAuxiliaryResource(*(LegoS32*) ((LegoU8*) p_object + 0x18c));
-	CarDisplayModelRemove(p_object, NULL);
+	DecompThiscallFunctionVoid(&CarDisplayModelRemove, p_object);
 }
 
 // Draws the arrow; at the camera (+0x190) it is drawn one unit in front of

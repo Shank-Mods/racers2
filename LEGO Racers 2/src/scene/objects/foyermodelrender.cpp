@@ -121,13 +121,13 @@ void ApplyFoyerModelRenderTransform(GameObject* p_object, const LegoFloat* p_pos
 // STUB: LEGORACERS2 0x00433480
 LegoU32 __fastcall IntegrateFoyerLifecycleMotion(PhysicalLifecycleState* p_state, void*)
 {
-	return IntegrateFoyerModelRenderMotion((GameObject*) ((LegoU8*) p_state - 0x58), NULL);
+	return DecompThiscallFunction(&IntegrateFoyerModelRenderMotion, (GameObject*) ((LegoU8*) p_state - 0x58));
 }
 
 // STUB: LEGORACERS2 0x00433490
 LegoU32 __fastcall ApplyFoyerLifecycleForces(PhysicalLifecycleState* p_state, void*)
 {
-	return ApplyFoyerModelRenderForces((GameObject*) ((LegoU8*) p_state - 0x58), NULL);
+	return DecompThiscallFunction(&ApplyFoyerModelRenderForces, (GameObject*) ((LegoU8*) p_state - 0x58));
 }
 
 // FUNCTION: LEGORACERS2 0x00473b10

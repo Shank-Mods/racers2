@@ -259,7 +259,7 @@ void __fastcall RemoveWeaponShockwave(GameObject* p_weapon, void*)
 	ReleaseWeaponSound(audio, ShockwaveSound(p_weapon, e_shockwaveChargeSound));
 	g_displayRenderer->ReleaseTextureResourceReference(WeaponField<LegoS32>(p_weapon, 0x5b0), 1);
 	DecompThiscallFunctionVoid(&ShutdownShockwaveRing, GetShockwaveRing(p_weapon));
-	ShutdownShockwaveSnowCloud(GetShockwaveSnowCloud(p_weapon), NULL);
+	DecompThiscallFunctionVoid(&ShutdownShockwaveSnowCloud, GetShockwaveSnowCloud(p_weapon));
 }
 
 // Slot +0x5c: deploys the weapon and starts the charge sound.
@@ -282,7 +282,7 @@ void __fastcall StopWeaponShockwave(GameObject* p_weapon, void*)
 {
 	HideWeaponObject(p_weapon);
 	DecompThiscallFunctionVoid(&StopWeapon, p_weapon);
-	ShutdownShockwaveSnowCloud(GetShockwaveSnowCloud(p_weapon), NULL);
+	DecompThiscallFunctionVoid(&ShutdownShockwaveSnowCloud, GetShockwaveSnowCloud(p_weapon));
 }
 
 // Slot +0x18: runs the phases. Returns the base update's result until the
@@ -365,7 +365,7 @@ LegoU32 __fastcall UpdateWeaponShockwave(GameObject* p_weapon, void*, LegoFloat 
 			);
 			Vector3 carPosition = GetShockwaveCarPosition(p_weapon);
 			effects->m_explosions->AddFlash(0xffffff00, &carPosition, 2.0f, 500.0f);
-			ShutdownShockwaveSnowCloud(cloud, NULL);
+			DecompThiscallFunctionVoid(&ShutdownShockwaveSnowCloud, cloud);
 			PlayWeaponSound(ShockwaveSound(p_weapon, e_shockwaveFireSound));
 		}
 		break;

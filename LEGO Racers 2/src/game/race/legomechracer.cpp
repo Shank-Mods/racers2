@@ -298,13 +298,13 @@ static void SetLegoMechRacerAction(LegoMechRacer* p_racer, LegoS32 p_action)
 {
 	switch (p_action) {
 	case 6:
-		FUN_00446410(p_racer, NULL);
+		DecompThiscallFunctionVoid(&FUN_00446410, p_racer);
 		break;
 	case 7:
-		FUN_004464c0(p_racer, NULL);
+		DecompThiscallFunctionVoid(&FUN_004464c0, p_racer);
 		break;
 	case 8:
-		SetLegoMechRacerAction8(p_racer, NULL);
+		DecompThiscallFunctionVoid(&SetLegoMechRacerAction8, p_racer);
 		break;
 	}
 }
@@ -320,7 +320,7 @@ static void __fastcall EnterLegoMechRacerBody(GameObject* p_object, void*)
 		*DecompThiscall(&((const LegoRacerDispatch*) racer->m_vtable)->m_orientation, (GameObject*) racer);
 	((GameAnimatedObject*) racer->m_body)->UpdateFacing(&orientation.m_x);
 	ApplyFoyerControllerSceneAction(racer, NULL, racer->m_mobile, racer->m_body);
-	FUN_00446410(racer, NULL);
+	DecompThiscallFunctionVoid(&FUN_00446410, racer);
 }
 
 extern const LegoFloat g_mechRacerRunBlendRate;

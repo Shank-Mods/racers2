@@ -301,10 +301,10 @@ LegoU32 __fastcall UpdateBergWalkerBodyCamera(GameObject* p_body, void*, LegoU32
 static void SetLegoBergRacerAction(LegoBergRacer* p_racer, LegoS32 p_action)
 {
 	if (p_action == 10) {
-		FUN_0043e5b0(p_racer, NULL);
+		DecompThiscallFunctionVoid(&FUN_0043e5b0, p_racer);
 	}
 	else {
-		FUN_0043e500(p_racer, NULL);
+		DecompThiscallFunctionVoid(&FUN_0043e500, p_racer);
 	}
 }
 
@@ -318,7 +318,7 @@ static void __fastcall EnterLegoBergRacerBody(GameObject* p_object, void*)
 		*DecompThiscall(&((const LegoRacerDispatch*) racer->m_vtable)->m_orientation, (GameObject*) racer);
 	((GameAnimatedObject*) racer->m_body)->UpdateFacing(&orientation.m_x);
 	ApplyFoyerControllerSceneAction(racer, NULL, racer->m_mobile, racer->m_body);
-	FUN_0043e500(racer, NULL);
+	DecompThiscallFunctionVoid(&FUN_0043e500, racer);
 }
 
 extern const LegoFloat g_bergRacerRunBlendRate;

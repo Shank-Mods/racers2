@@ -39,13 +39,13 @@ const PhysicalLifecycleDispatch g_foyerTemplateLifecycleDispatch = {
 // STUB: LEGORACERS2 0x00493420
 static LegoU32 __fastcall IntegrateFoyerTemplateLifecycle(PhysicalLifecycleState* p_state, void*)
 {
-	return IntegrateFoyerTemplateMotion((GameObject*) ((LegoU8*) p_state - 0x58), NULL);
+	return DecompThiscallFunction(&IntegrateFoyerTemplateMotion, (GameObject*) ((LegoU8*) p_state - 0x58));
 }
 
 // STUB: LEGORACERS2 0x00493430
 static LegoU32 __fastcall ApplyFoyerTemplateLifecycleForces(PhysicalLifecycleState* p_state, void*)
 {
-	return ApplyFoyerTemplateForces((GameObject*) ((LegoU8*) p_state - 0x58), NULL);
+	return DecompThiscallFunction(&ApplyFoyerTemplateForces, (GameObject*) ((LegoU8*) p_state - 0x58));
 }
 
 // FUNCTION: LEGORACERS2 0x004c1da0
@@ -126,12 +126,12 @@ LegoU32 __fastcall IntegrateFoyerTemplateMotion(GameObject* p_object, void*)
 	return 1;
 }
 
-// STUB: LEGORACERS2 0x004c26c0
+// FUNCTION: LEGORACERS2 0x004c26c0
 LegoU32 __fastcall ApplyFoyerTemplateForces(GameObject* p_object, void*)
 {
 	FoyerTemplateInstance* object = (FoyerTemplateInstance*) p_object;
 	if ((object->m_state & 0x400) == 0) {
-		return ApplyPhysicalLifecycleDampingAndGravity(&object->m_physical, NULL);
+		return DecompThiscallFunction(&ApplyPhysicalLifecycleDampingAndGravity, &object->m_physical);
 	}
 	return 0;
 }

@@ -253,12 +253,12 @@ GameObject* __fastcall DestroyThePits(GameObject* p_object, void*, LegoU32 p_fla
 	return p_object;
 }
 
-// STUB: LEGORACERS2 0x00451b90
+// FUNCTION: LEGORACERS2 0x00451b90
 void ThePits::Destruct()
 {
 	m_vtable = &g_thePitsDispatch.m_base;
 	m_targetDispatch = &g_thePitsTargetDispatch;
-	DestructCarDisplayModelObject(this, NULL);
+	DecompThiscallFunctionVoid(&DestructCarDisplayModelObject, this);
 }
 
 // The pits always collide with racers (flag 8). Retail's inlined flag setter

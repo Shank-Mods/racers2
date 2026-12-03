@@ -1981,13 +1981,13 @@ static const LegoS32* g_secondaryModeRecordTables[16] = {
 	g_secondaryModeRecords15
 };
 
-// STUB: LEGORACERS2 0x00412390
+// FUNCTION: LEGORACERS2 0x00412390
 void __fastcall LoadSecondaryAuxiliaryResources(void* p_object, void*)
 {
 	LegoU32* active = (LegoU32*) ((LegoU8*) p_object + 0x80);
 	if (*active == 0) {
 		*active = 1;
-		LoadSecondaryAuxiliaryTextureRecords(g_gameController.m_unk0x90, NULL);
+		DecompThiscallFunctionVoid(&LoadSecondaryAuxiliaryTextureRecords, g_gameController.m_unk0x90);
 	}
 }
 

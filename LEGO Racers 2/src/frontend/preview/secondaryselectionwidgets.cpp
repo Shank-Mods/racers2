@@ -252,7 +252,7 @@ void SelectionGrid::HideSecondarySelectionGrid()
 	GlobalOverlaySprite** arrows = (GlobalOverlaySprite**) ((LegoU8*) this + 0x1eac);
 	arrows[0]->SetVisible(0);
 	arrows[1]->SetVisible(0);
-	ReleaseSelectionGridCamera(this, NULL);
+	DecompThiscallFunctionVoid(&ReleaseSelectionGridCamera, this);
 }
 
 // FUNCTION: LEGORACERS2 0x00461110

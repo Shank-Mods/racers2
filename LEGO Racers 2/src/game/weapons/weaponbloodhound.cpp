@@ -211,7 +211,7 @@ void __fastcall StopWeaponBloodhound(GameObject* p_object, void*)
 		weapon->m_flare = -1;
 	}
 	weapon->m_target = NULL;
-	StopWeapon(weapon, NULL);
+	DecompThiscallFunctionVoid(&StopWeapon, weapon);
 }
 
 // Slot +0x18. Before firing, the owner can change the target; the result

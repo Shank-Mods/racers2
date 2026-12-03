@@ -443,12 +443,12 @@ struct NestedTextBoxManagerResetView {
 	LegoU32 m_active;
 };
 
-// STUB: LEGORACERS2 0x00439030
+// FUNCTION: LEGORACERS2 0x00439030
 void __fastcall ResetActiveTextBoxManager(GameObject* p_textBoxManager, void*)
 {
 	GameObject* nestedManager = ((TextBoxManagerResetView*) p_textBoxManager)->m_nestedManager;
 	if (((NestedTextBoxManagerResetView*) nestedManager)->m_active != 0) {
-		ClearTextBoxManagerResources(nestedManager, NULL);
+		DecompThiscallFunctionVoid(&ClearTextBoxManagerResources, nestedManager);
 	}
 }
 
