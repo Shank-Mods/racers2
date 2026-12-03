@@ -1274,8 +1274,8 @@ owner test as retail does (the draft kept it inside).
 ## Round 14: constant weapon tables, sound templates, folded copies
 
 Branch `worktree-agent-ac3000f06d75dfa88`, based on round 13
-(`worktree-agent-a2706532a8b19faa4`, b8ed5e55; work/thiscall-windows had
-not moved past 406c2d8b). Baseline 2183 exact, byte-identical 161.0 KB
+(`worktree-agent-a2706532a8b19faa4`, b8ed5e55), rebased at the end onto
+work/thiscall-windows e288f9d3. Baseline 2183 exact, byte-identical 161.0 KB
 (15.3%). Avoid-list as round 13. Scratch scripts in the session scratchpad
 `r14/`: round 13's (paths updated) plus `da.py START END [ours]` (plain
 disassembly; not `dis.py`, which shadows the standard module), `find.py`
@@ -1336,6 +1336,63 @@ from this clang-format, so format only the lines you touch).
   choice). Remaining difference in the initialisers: retail re-takes the
   temporaries' addresses (`lea esi, [esp + x]`) where VC6 here keeps the
   constructors' return values in registers.
+- **Start-up initialisers written as constructed arrays** (a new pattern;
+  `crtdrafts.py` in the scratchpad lists the drafted initialiser bodies).
+  Several large "Initialize..." drafts are really VC6's start-up code for an
+  array defined with constructor calls: VC6 in-lines the constructor for
+  the first entries and calls an out-of-line copy (the inventory entry right
+  after the initialiser) once its in-line budget is spent; elements without
+  an initialiser are zero-filled and run through the default constructor
+  with the array helper 0x00401020. Write the array with its initialiser
+  list and an in-line constructor; put the out-of-line copy's marker in the
+  header as a name marker (`// FUNCTION: ...` + `// Class::Class`), and
+  the initialiser's marker in staticinitializers.h.
+  - Controls menu names (menuinputbindinglabels): controller buttons
+    3.4 -> 100, keyboard names 0.4 -> 97.8, layout translations 55 -> 98,
+    direction fallbacks 3 -> 95, both constructors -> 100.
+  - Character part presets: 1.5 -> 40.8 (we in-line 29 records, retail 20;
+    retail's out-of-line Vector3 constructor is 0x00404100 =
+    Vector3::SetValues, ours is Vector3Value's).
+  - Car builder panel sprites (the dynamic entries of
+    g_carSelectorSpriteDefinitions, named float constants labelled):
+    0.4 -> 36.1 (retail's colour field is four bytes).
+
+### Behaviour difference found in round 14 (needs an in-game check)
+
+- **Key names in the controls menu** (GetMenuInputName, 0x004155b0): for a
+  key with no label of its own (digits, Q/W/Y/A/Z/M, punctuation) the
+  draft returned `translations + 4 + (language + row * 10) * 2`, half
+  retail's offset, so every key but '1' showed a character from an earlier
+  row or nothing (e.g. '2' showed '1' in English and an empty name in the
+  next language). Retail returns the row's character in
+  the menu language. Check: Options > Controls, redefine a key to a digit
+  or Q/W/A/Z/M, in English and in French/German.
+
+### Results
+
+2183 -> **2192 exact** (2218 implemented, 26 near; compare.py exit 0, no
+exact function lost; 47 drafts up, 2 down by alignment noise:
+ParseFoyerSceneMobileBlock 25.5 -> 17.6, an avoid-list draft whose
+call to an empty function is now named, and InitializeWeaponNemesis 39.2
+-> 39.1). Byte-identical 161.0 KB (15.3%) -> **162.8 KB (15.4%)**.
+portable_check: clang-cl 548/551, avr32 176/551, 0 game-code failures.
+Rebased onto work/thiscall-windows e288f9d3 (round 13 merged).
+
+### What is left after round 14
+
+- More initialisers of the same kind: the weapon, character-visual and
+  foyer object templates (`Initialize...Template`, about 20 bodies of
+  50-95 instructions at 2-25%) build a template on the stack from nested
+  temporaries and copy it; InitializeSecondaryCarMenuItems (5.9).
+- Character part presets: match VC6's in-line budget (Vector3 temporaries
+  built by an in-line constructor whose out-of-line copy is 0x00404100).
+- g_carSelectorSpriteDefinitions: give SecondarySelectionSpriteDefinition
+  a four-byte colour (touches the character selector's and the selection
+  grid's tables).
+- GetMenuInputName 55: retail tests the table pointer and reads the entry
+  before the table for code -1 (kept safe here).
+- Weapon tables: the base weapon's +0x54 slot is the only one stored at
+  start-up.
 
 ## Patterns (apply them to other drafts)
 
