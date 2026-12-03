@@ -52,6 +52,7 @@ class CaseListTests(unittest.TestCase):
         self.assertIn("runner", pr.check_case("/demo 1 /Windowed"))
         self.assertIn("runner", pr.check_case("/demo 1 /windowx 5"))
         self.assertIn("runner", pr.check_case("/demo 1 /allowmultiple"))
+        self.assertIn("runner", pr.check_case("/demo 1 /RenderInactive"))
 
     def test_select_and_unique(self):
         cases = pr.default_cases()
@@ -104,9 +105,10 @@ class LayoutTests(unittest.TestCase):
 
     def test_game_arguments(self):
         self.assertEqual(pr.game_arguments("/demo 4", (1, 520, 640, 480)),
-                         "/demo 4 /allowmultiple /windowed /width 640 /height 480 /windowx 1 /windowy 520")
+                         "/demo 4 /allowmultiple /renderinactive /windowed /width 640 /height 480"
+                         " /windowx 1 /windowy 520")
         self.assertEqual(pr.game_arguments("/demo 4", (5, 6, 320, 240), "_nomusic"),
-                         "/demo 4 _nomusic /allowmultiple /windowed /width 320 /height 240 /windowx 5 /windowy 6")
+                         "/demo 4 _nomusic /allowmultiple /renderinactive /windowed /width 320 /height 240 /windowx 5 /windowy 6")
 
     def assert_no_overlap(self, tiles, frame):
         self.assert_boxes_apart([(x, y, x + w + frame[0], y + h + frame[1]) for x, y, w, h in tiles])

@@ -19,6 +19,9 @@ installation folder) with these options added:
 
   /allowmultiple    the rebuild's fork option: the single-instance mutex is
                     named after the process id, so copies do not refuse
+  /renderinactive   the rebuild's fork option: a copy keeps drawing while
+                    another window is active (retail draws nothing then;
+                    only one copy is ever the active window)
   /windowed /width W /height H /windowx X /windowy Y
                     retail's own options: a window of W x H client pixels at
                     X, Y. The windows are tiled inside the primary monitor's
@@ -156,7 +159,7 @@ STATUS_EVERY = 20.0
 
 # Options the runner adds itself, and options a parallel case must not use:
 # they write files, wait for keys, or would break the other copies.
-RUNNER_OPTIONS = ("/allowmultiple", "/windowed", "/width", "/height", "windowx", "windowy")
+RUNNER_OPTIONS = ("/allowmultiple", "/renderinactive", "/windowed", "/width", "/height", "windowx", "windowy")
 REFUSED_OPTIONS = {
     "/options": "opens the display dialog and writes its settings to the registry",
     "/savecontroldata": "writes a control data file",
@@ -323,7 +326,7 @@ def tiles_off_screen(tiles, frame, work_areas):
 
 def game_arguments(case_arguments, tile, extra_args=""):
     x, y, width, height = tile
-    return ("%s %s /allowmultiple /windowed /width %d /height %d /windowx %d /windowy %d"
+    return ("%s %s /allowmultiple /renderinactive /windowed /width %d /height %d /windowx %d /windowy %d"
             % (case_arguments, extra_args, width, height, x, y)).replace("  ", " ").strip()
 
 
