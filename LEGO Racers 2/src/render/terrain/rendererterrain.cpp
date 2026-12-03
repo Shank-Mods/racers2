@@ -434,7 +434,7 @@ void UpdateTerrainGridEdgeSelections(Terrain* p_terrain)
 
 // Selects a terrain vertex stream and its vertex shader (retail writes this
 // out at each use; the shader is only checked when the stream changes).
-LR2_FORCEINLINE void SelectTerrainStream(
+static LR2_FORCEINLINE void SelectTerrainStream(
 	DisplayRenderer* p_renderer,
 	IDirect3DVertexBuffer8* p_buffer,
 	LegoU32 p_stride,
@@ -459,7 +459,7 @@ LR2_FORCEINLINE void SelectTerrainStream(
 
 // Sets texture stage 0 to a terrain layer's texture (retail writes this out
 // at each use).
-LR2_FORCEINLINE void BindTerrainLayerTexture(DisplayRenderer* p_renderer, LegoS32 p_texture)
+static LR2_FORCEINLINE void BindTerrainLayerTexture(DisplayRenderer* p_renderer, LegoS32 p_texture)
 {
 	LegoU32 textureIndex = p_renderer->m_textureIndexMap[p_texture];
 	if (p_renderer->m_cachedTextureHandles[0] != textureIndex) {
@@ -469,7 +469,7 @@ LR2_FORCEINLINE void BindTerrainLayerTexture(DisplayRenderer* p_renderer, LegoS3
 }
 
 // The streaming index buffer's slots (retail calls them through its table).
-LR2_FORCEINLINE const RendererIndexBufferDispatch* IndexBufferSlots(RendererIndexBuffer* p_buffer)
+static LR2_FORCEINLINE const RendererIndexBufferDispatch* IndexBufferSlots(RendererIndexBuffer* p_buffer)
 {
 	return (const RendererIndexBufferDispatch*) p_buffer->m_vtable;
 }

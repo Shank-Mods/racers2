@@ -300,7 +300,7 @@ static inline LegoFloat GetShootingStarsCurvedHeight(const Vector3* p_point)
 		   p_point->m_y;
 }
 
-static void WriteShootingStarsVertex(
+static LR2_FORCEINLINE void WriteShootingStarsVertex(
 	RendererVertexBuffer* p_vertices,
 	const RendererVertexBufferDispatch* p_dispatch,
 	const Vector3* p_position,
