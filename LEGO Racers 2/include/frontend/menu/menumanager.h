@@ -7,6 +7,7 @@
 
 struct MenuWidgetBase;
 struct MenuChoiceSelector;
+struct GlobalOverlayRecord;
 struct GlobalOverlaySprite;
 
 struct MenuManagerDispatchView {
@@ -20,6 +21,7 @@ struct MenuCharacterPreviewChoice;
 struct SecondaryManagerMediaSlot;
 struct SecondaryManagerMediaState;
 struct MenuManager : GameObject {
+	LegoFloat MeasureLocalizedTrackLabelWidth(LegoS32 p_mode, GlobalOverlayRecord* p_record);
 	LegoBool32 CanCancel();
 	LegoU32 UpdateSecondaryMenuManager(
 		LegoFloat p_elapsed,

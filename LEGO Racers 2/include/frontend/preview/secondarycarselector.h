@@ -14,11 +14,13 @@ struct GlobalOverlayRecord;
 struct ModelResource;
 struct SecondaryBrickBuilder;
 struct SecondaryManagerMediaState;
+class Vector3;
 
 // The car builder (PS2 cCarBuilderManager), owned by the secondary manager
 // (+0x6c). Stages: 0 the opening help text, 1 the picker, 2 placing a brick,
 // 3 the finished car on show; -1 when closed.
 struct SecondaryCarSelector {
+	void GetCharacterSelectionPosition(Vector3* p_position);
 	SecondaryCarSelector* Construct(); // 0x00467af0
 	void Destroy();                    // 0x00467b80
 	void LoadSecondaryCarSelector(BitmapFont* p_font, LegoS32 p_carSet);

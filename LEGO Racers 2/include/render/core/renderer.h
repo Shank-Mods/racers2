@@ -77,12 +77,12 @@ struct RendererAuxiliaryResourceRecord;
 struct RendererMaterialProperties;
 class DisplayRenderer {
 public:
+	void RegisterResourceCallback(const LegoChar* p_path, RendererAuxiliaryResourceCallback p_callback);
 	void ReleaseSharedShadowGeometry();
 	void ResampleBitmapImage(const BitmapImage* p_source, BitmapImage* p_destination);
 	void BuildRendererShellPacket(RendererDrawPacketView** p_packet, LegoS32 p_material, LegoS32 p_texture, LegoS32 p_detail, LegoFloat p_radius, LegoFloat p_uScale);
 	void ReleaseSecondaryRendererLight(LegoS32 p_index);
 	LegoS32 LoadRendererMaterial(const RendererMaterialProperties* p_properties, LegoU32 p_resourceType);
-	RendererAuxiliaryResourceRecord* FindAuxiliaryResourceByPath(const LegoChar* p_path);
 	void ApplySpecialDrawPacketEffect(RendererDrawPacketView* p_packet);
 	LegoS32 AllocateSecondaryRendererLight();
 	void AddSecondaryRendererTextureReference(LegoS32 p_index);

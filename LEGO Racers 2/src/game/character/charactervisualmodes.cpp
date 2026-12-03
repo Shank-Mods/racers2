@@ -1,3 +1,4 @@
+#include "frontend/preview/secondarycarselector.h"
 #include "frontend/secondary/secondarymanager.h"
 #include "game/character/charactervisualbehavior.h"
 #include "game/controller/gamecontroller.h"
@@ -421,7 +422,7 @@ void CharacterVisual::EnterCharacterSelectionMode()
 void CharacterVisual::UpdateCharacterSelectionAnimation(LegoFloat)
 {
 	Vector3 position;
-	DecompThiscallFunctionVoid(&GetCharacterSelectionPosition, ((SecondaryManager*) g_gameController.m_secondaryManager)->m_carSelection, &position);
+	((SecondaryManager*) g_gameController.m_secondaryManager)->m_carSelection->GetCharacterSelectionPosition(&position);
 	position.m_y += 0.16f;
 	position.m_z -= 0.1f;
 	SetCharacterPosition(m_body, &position);

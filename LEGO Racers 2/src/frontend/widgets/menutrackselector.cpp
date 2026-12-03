@@ -1,5 +1,6 @@
 #include "frontend/widgets/menutrackselector.h"
 
+#include "frontend/menu/menumanager.h"
 #include "frontend/overlay/globaloverlaymanager.h"
 #include "frontend/secondary/secondarymanager.h"
 #include "game/controller/gamecontroller.h"
@@ -124,7 +125,7 @@ void MenuTrackSelector::Initialize(LegoS32 p_initialValue, const LegoFloat* p_po
 		// The original helper at 0x00423100 checks localized labels for all five
 		// modes when p_mode is -1, retaining the maximum measured width.
 		LegoFloat maximumWidth =
-			DecompThiscallFunction(&MeasureLocalizedTrackLabelWidth, g_gameController.m_menuManager, -1, m_layoutProbe);
+			((MenuManager*) g_gameController.m_menuManager)->MeasureLocalizedTrackLabelWidth(-1, m_layoutProbe);
 		m_leftLabelExtent = maximumWidth * 0.4f;
 		m_layoutProbe->InitializeNarrowText(" 99", 4, 0.0f);
 		m_numberLabelExtent = m_layoutProbe->m_measuredWidth * 0.4f;
@@ -409,7 +410,7 @@ void MenuTrackSelector::SetLayoutPosition(const LegoFloat* p_position)
 }
 
 // STUB: LEGORACERS2 0x00423100
-LegoFloat __fastcall MeasureLocalizedTrackLabelWidth(void*, void*, LegoS32 p_mode, GlobalOverlayRecord* p_record)
+LegoFloat MenuManager::MeasureLocalizedTrackLabelWidth(LegoS32 p_mode, GlobalOverlayRecord* p_record)
 {
 	static const LegoS32 kModeBase[5] = {0x92, 0x8d, 0x97, 0x9c, 0xa1};
 	LegoFloat maximumWidth = 0.0f;

@@ -15,13 +15,6 @@ LegoU32 __cdecl SlowCrystalMaterialResourceCallback(RendererAuxiliaryResourceRec
 LegoU32 __cdecl LightShaftMaterialResourceCallback(RendererAuxiliaryResourceRecord*, LegoU32);
 LegoU32 __cdecl TrackTextureResourceCallback(RendererAuxiliaryResourceRecord*, LegoU32);
 LegoU32 __cdecl PortalMaterialResourceCallback(RendererAuxiliaryResourceRecord*, LegoU32);
-void __fastcall RegisterTrackTextureAnimation(
-	GameController*,
-	void*,
-	GameObjectModelBinding*,
-	PhysicalLifecycleState*,
-	LegoS32
-);
 void __fastcall SelectResourceCacheAnimationFraction(RendererResourceCacheEntry*, void*, LegoU32);
 
 #endif

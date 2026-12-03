@@ -79,11 +79,13 @@ class BitmapFontSet;
 class InputController;
 struct ControllerViewport;
 struct GameObjectModelBinding;
+struct PhysicalLifecycleState;
 struct StoryManager;
 struct ControllerEventRecordTable;
 
 struct GameObject;
 struct GameController : GameObject {
+	void RegisterTrackTextureAnimation(GameObjectModelBinding* p_binding, PhysicalLifecycleState* p_lifecycle, LegoS32 p_resourceId);
 	void UnregisterTrackTextureAnimation(GameObjectModelBinding* p_binding);
 	void RegisterCharacterVisualBindingAssociation(void* p_binding, LegoFloat p_value);
 	void SetCharacterVisualBindingAssociationValue(void* p_binding, LegoFloat p_value);

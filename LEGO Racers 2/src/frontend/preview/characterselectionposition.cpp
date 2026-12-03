@@ -1,4 +1,5 @@
 #include "frontend/preview/characterselectionposition.h"
+#include "frontend/preview/secondarycarselector.h"
 
 #include "frontend/preview/selectiongrid.h"
 #include "game/character/charactervisualbehavior.h"
@@ -202,13 +203,13 @@ struct CharacterSelectionPositionStartup {
 static CharacterSelectionPositionStartup g_characterSelectionPositionStartup;
 
 // STUB: LEGORACERS2 0x0046a100
-void __fastcall GetCharacterSelectionPosition(void* p_selection, void*, Vector3* p_position)
+void SecondaryCarSelector::GetCharacterSelectionPosition(Vector3* p_position)
 {
-	void* builder = SelectionField<void*>(p_selection, 0x20);
+	void* builder = m_builder;
 	LegoBool32 found;
-	if ((SelectionField<LegoU32>(p_selection, 0x10) & 4) != 0) {
+	if ((m_flags & 4) != 0) {
 		LegoU32 action[7];
-		DecompThiscallFunction(&GetSelectionGridChoice, (LegoU8*) p_selection + 0x490, action);
+		DecompThiscallFunction(&GetSelectionGridChoice, &m_grid, action);
 		void* item = (void*) action[5];
 		if (action[0] == 0x0b && item != NULL) {
 			LegoU32 index = SelectionField<LegoU32>(item, 0);
@@ -220,12 +221,12 @@ void __fastcall GetCharacterSelectionPosition(void* p_selection, void*, Vector3*
 		p_position->Add(&g_characterBuilderPositionOffset);
 	}
 	else {
-		LegoS32 index = SelectionField<LegoS32>(p_selection, 0x30);
+		LegoS32 index = m_selectedCar;
 		if (index < 0) {
 			*p_position = g_characterSelectionFallbackPosition;
 			return;
 		}
-		void* item = SelectionField<void*>(p_selection, 0x34 + index * 4);
+		void* item = m_cars[index];
 		if (item == NULL) {
 			*p_position = g_characterSelectionFallbackPosition;
 			return;

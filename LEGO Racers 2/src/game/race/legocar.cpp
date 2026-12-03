@@ -50,13 +50,6 @@ LegoU32 __fastcall UpdateControllerFollowCamera(
 );
 
 // Model-object pieces shared with the character code.
-void __fastcall RegisterTrackTextureAnimation(
-	GameController*,
-	void*,
-	GameObjectModelBinding* p_binding,
-	PhysicalLifecycleState* p_lifecycle,
-	LegoS32 p_resourceId
-);
 extern LegoChar g_carDisplayModelPathStorage[14][128];
 extern LegoU32 g_gameMovementSequence;
 extern LegoFloat g_currentSimulationStep;
@@ -2149,7 +2142,7 @@ void LegoCar::RegisterTrackTextures(LegoU32 p_register, GameObjectModelBinding* 
 				continue;
 			}
 			if (p_register == 1) {
-				DecompThiscallFunctionVoid(&RegisterTrackTextureAnimation, &g_gameController, p_binding, this != NULL ? &m_physical : NULL, *(const LegoS16*) (record + 0x20));
+				g_gameController.RegisterTrackTextureAnimation(p_binding, this != NULL ? &m_physical : NULL, *(const LegoS16*) (record + 0x20));
 			}
 			else {
 				g_gameController.UnregisterTrackTextureAnimation(p_binding);

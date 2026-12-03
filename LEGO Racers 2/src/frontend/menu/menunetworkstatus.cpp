@@ -1,6 +1,7 @@
 #include "frontend/menu/menunetworkstatus.h"
 
 #include "frontend/menu/menulayouttuning.h"
+#include "frontend/menu/menumanager.h"
 #include "frontend/overlay/globaloverlaymanager.h"
 #include "frontend/widgets/menutrackselector.h"
 #include "game/controller/gamecontroller.h"
@@ -351,7 +352,7 @@ void MenuNetworkStatusWidget::UpdateProviderBounds(LegoFloat* p_topLeft, LegoFlo
 		p_bottomRight[1] = labelBottomRight[1];
 	}
 
-	LegoFloat labelWidth = DecompThiscallFunction(&MeasureLocalizedTrackLabelWidth, g_gameController.m_menuManager, -1, label);
+	LegoFloat labelWidth = ((MenuManager*) g_gameController.m_menuManager)->MeasureLocalizedTrackLabelWidth(-1, label);
 	LegoFloat labelHalfExtent = labelWidth * 0.5f;
 	LegoFloat labelLeft = label->m_positionX - labelHalfExtent * 0.5f;
 	LegoFloat labelRight = labelLeft + labelHalfExtent;

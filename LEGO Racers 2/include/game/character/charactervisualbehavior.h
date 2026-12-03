@@ -13,7 +13,6 @@ void __fastcall ApplyCharacterBodyMotion(GameObject*, void*, LegoFloat, LegoU32)
 void __fastcall TurnCharacterBody(GameObject*, void*, LegoFloat);
 void __fastcall UpdateCharacterFootstepAudio(GameObject*, void*, LegoU32);
 void __fastcall GetCharacterBodyHeadTransform(GameObject*, void*, Vector3*, Quaternion*);
-void __fastcall GetCharacterSelectionPosition(void*, void*, Vector3*);
 LegoBool32 __fastcall GetCharacterRaceLookTarget(void*, void*, Vector3*);
 void __fastcall AddCharacterFootstepTrail(
 	void*,

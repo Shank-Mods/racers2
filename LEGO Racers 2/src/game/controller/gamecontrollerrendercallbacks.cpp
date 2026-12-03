@@ -311,13 +311,7 @@ LegoU32 __cdecl TrackTextureResourceCallback(RendererAuxiliaryResourceRecord*, L
 }
 
 // FUNCTION: LEGORACERS2 0x0045edf0
-void __fastcall RegisterTrackTextureAnimation(
-	GameController*,
-	void*,
-	GameObjectModelBinding* p_binding,
-	PhysicalLifecycleState* p_lifecycle,
-	LegoS32 p_resourceId
-)
+void GameController::RegisterTrackTextureAnimation(GameObjectModelBinding* p_binding, PhysicalLifecycleState* p_lifecycle, LegoS32 p_resourceId)
 {
 	if (g_trackTextureAnimationCount != 16) {
 		TrackTextureAnimation* entry = &g_trackTextureAnimations[g_trackTextureAnimationCount++];

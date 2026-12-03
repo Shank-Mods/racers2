@@ -6,14 +6,14 @@
 // FUNCTION: LEGORACERS2 0x0045f610
 void RegisterGameControllerCallbacks()
 {
-	DecompThiscallFunctionVoid(&RegisterResourceCallback, g_displayRenderer, "CRYSTL", (RendererAuxiliaryResourceCallback) &CrystalMaterialResourceCallback);
-	DecompThiscallFunctionVoid(&RegisterResourceCallback, g_displayRenderer, "CRYSTL1", (RendererAuxiliaryResourceCallback) &CrystalVariantMaterialResourceCallback);
-	DecompThiscallFunctionVoid(&RegisterResourceCallback, g_displayRenderer, "CRYSTL2", (RendererAuxiliaryResourceCallback) &SlowCrystalMaterialResourceCallback);
-	DecompThiscallFunctionVoid(&RegisterResourceCallback, g_displayRenderer, "SHIELD", (RendererAuxiliaryResourceCallback) &CharacterShieldResourceCallback);
-	DecompThiscallFunctionVoid(&RegisterResourceCallback, g_displayRenderer, "MSHIELD", (RendererAuxiliaryResourceCallback) &CharacterSheenResourceCallback);
-	DecompThiscallFunctionVoid(&RegisterResourceCallback, g_displayRenderer, "SHAFTS", (RendererAuxiliaryResourceCallback) &LightShaftMaterialResourceCallback);
-	DecompThiscallFunctionVoid(&RegisterResourceCallback, g_displayRenderer, "TRACKS", (RendererAuxiliaryResourceCallback) &TrackTextureResourceCallback);
-	DecompThiscallFunctionVoid(&RegisterResourceCallback, g_displayRenderer, "PORTAL", (RendererAuxiliaryResourceCallback) &PortalMaterialResourceCallback);
+	g_displayRenderer->RegisterResourceCallback("CRYSTL", (RendererAuxiliaryResourceCallback) &CrystalMaterialResourceCallback);
+	g_displayRenderer->RegisterResourceCallback("CRYSTL1", (RendererAuxiliaryResourceCallback) &CrystalVariantMaterialResourceCallback);
+	g_displayRenderer->RegisterResourceCallback("CRYSTL2", (RendererAuxiliaryResourceCallback) &SlowCrystalMaterialResourceCallback);
+	g_displayRenderer->RegisterResourceCallback("SHIELD", (RendererAuxiliaryResourceCallback) &CharacterShieldResourceCallback);
+	g_displayRenderer->RegisterResourceCallback("MSHIELD", (RendererAuxiliaryResourceCallback) &CharacterSheenResourceCallback);
+	g_displayRenderer->RegisterResourceCallback("SHAFTS", (RendererAuxiliaryResourceCallback) &LightShaftMaterialResourceCallback);
+	g_displayRenderer->RegisterResourceCallback("TRACKS", (RendererAuxiliaryResourceCallback) &TrackTextureResourceCallback);
+	g_displayRenderer->RegisterResourceCallback("PORTAL", (RendererAuxiliaryResourceCallback) &PortalMaterialResourceCallback);
 }
 
 // FUNCTION: LEGORACERS2 0x0045f6c0
