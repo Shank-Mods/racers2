@@ -153,13 +153,14 @@ void __fastcall DrawOilslick(GameObject* p_weapon, void*)
 // STUB: LEGORACERS2 0x00488d90
 LegoU32 WeaponOilslick::PlaceOilslick()
 {
-	LegoRacer* owner = m_owner;
-	const LegoRacerDispatch* racerDispatch = (const LegoRacerDispatch*) owner->m_vtable;
-	Vector3 position = *DecompThiscall(&racerDispatch->m_position, owner);
-	if (owner->m_type != 1 && owner->m_type != 5) {
+	const LegoRacerDispatch* racerDispatch = (const LegoRacerDispatch*) m_owner->m_vtable;
+	Vector3 position = *DecompThiscall(&racerDispatch->m_position, m_owner);
+	// Retail starts the surface point from the position.
+	Vector3 surface = position;
+	if (m_owner->m_type != 1 && m_owner->m_type != 5) {
 		return 0;
 	}
-	LegoCar* car = (LegoCar*) ((LegoNormalRacer*) owner)->m_car;
+	LegoCar* car = (LegoCar*) ((LegoNormalRacer*) m_owner)->m_car;
 	if ((car->m_driveFlags & 8) == 0) {
 		return 0;
 	}
@@ -167,12 +168,15 @@ LegoU32 WeaponOilslick::PlaceOilslick()
 	if (terrain == NULL) {
 		return 0;
 	}
-	Vector3 surface;
 	Vector3 normal;
 	terrain->ProjectToSurface(&position, &surface, &normal);
-	m_center.m_x = normal.m_x * 0.1f + surface.m_x;
-	m_center.m_y = normal.m_y * 0.1f + surface.m_y;
-	m_center.m_z = normal.m_z * 0.1f + surface.m_z;
+	m_center = normal;
+	m_center.m_x = m_center.m_x * 0.1f;
+	m_center.m_y = m_center.m_y * 0.1f;
+	m_center.m_z = m_center.m_z * 0.1f;
+	m_center.m_x = surface.m_x + m_center.m_x;
+	m_center.m_y = surface.m_y + m_center.m_y;
+	m_center.m_z = surface.m_z + m_center.m_z;
 	m_normal = normal;
 
 	// side = reference x normal, with the reference (0, 0, 1), or (0, 1, 0)
@@ -188,29 +192,34 @@ LegoU32 WeaponOilslick::PlaceOilslick()
 	side.m_y = normal.m_x * referenceZ;
 	side.m_z = -(normal.m_x * referenceY);
 	Vector3 forward;
-	forward.m_x = (side.m_z * normal.m_y - side.m_y * normal.m_z) * g_oilslickRadius;
-	forward.m_y = (normal.m_z * side.m_x - side.m_z * normal.m_x) * g_oilslickRadius;
-	forward.m_z = (side.m_y * normal.m_x - side.m_x * normal.m_y) * g_oilslickRadius;
-	side.m_x *= g_oilslickRadius;
-	side.m_y *= g_oilslickRadius;
-	side.m_z *= g_oilslickRadius;
+	forward.m_x = side.m_z * normal.m_y - side.m_y * normal.m_z;
+	forward.m_y = normal.m_z * side.m_x - side.m_z * normal.m_x;
+	forward.m_z = side.m_y * normal.m_x - side.m_x * normal.m_y;
+	LegoFloat radius = g_oilslickRadius;
+	forward.m_x = forward.m_x * radius;
+	forward.m_y = radius * forward.m_y;
+	forward.m_z = radius * forward.m_z;
+	side.m_x = side.m_x * radius;
+	side.m_y = side.m_y * radius;
+	side.m_z = side.m_z * radius;
 
-	Vector3* corners[4];
-	for (LegoS32 index = 0; index < 4; index++) {
-		corners[index] = WeaponCornerPosition(&m_quad.m_corners[index]);
-	}
-	corners[0]->m_x = -forward.m_x;
-	corners[0]->m_y = -forward.m_y;
-	corners[0]->m_z = -forward.m_z;
-	corners[1]->m_x = -side.m_x;
-	corners[1]->m_y = -side.m_y;
-	corners[1]->m_z = -side.m_z;
-	*corners[2] = side;
-	*corners[3] = forward;
+	// Corners: -forward, -side, side, forward (retail negates by multiplying
+	// with -1), then moved to the centre.
+	*WeaponCornerPosition(&m_quad.m_corners[3]) = forward;
+	forward.m_x = forward.m_x * -1.0f;
+	forward.m_y = forward.m_y * -1.0f;
+	forward.m_z = forward.m_z * -1.0f;
+	*WeaponCornerPosition(&m_quad.m_corners[0]) = forward;
+	*WeaponCornerPosition(&m_quad.m_corners[2]) = side;
+	side.m_x = side.m_x * -1.0f;
+	side.m_y = side.m_y * -1.0f;
+	side.m_z = side.m_z * -1.0f;
+	*WeaponCornerPosition(&m_quad.m_corners[1]) = side;
 	for (LegoS32 corner = 0; corner < 4; corner++) {
-		corners[corner]->m_x += m_center.m_x;
-		corners[corner]->m_y += m_center.m_y;
-		corners[corner]->m_z += m_center.m_z;
+		Vector3* position = WeaponCornerPosition(&m_quad.m_corners[corner]);
+		position->m_x = position->m_x + m_center.m_x;
+		position->m_y = m_center.m_y + position->m_y;
+		position->m_z = position->m_z + m_center.m_z;
 	}
 	return 1;
 }
