@@ -288,7 +288,11 @@ ControllerStartupScene::ControllerStartupScene()
 	m_notice = NULL;
 	m_vtable = &g_controllerStartupSceneDispatch;
 	SystemClock* clock = GetSystemClock();
-	m_demoIndex = (LegoS32) clock->m_vtable->m_readMilliseconds() % 5;
+	// Fork fix, not retail: retail takes the millisecond clock modulo 5 as a
+	// signed number, so once the PC has been up for more than ~24.8 days
+	// (timeGetTime past 2^31) the first demo index is -4..0 and the attract
+	// demo reads before the demo table and crashes. Taken unsigned here.
+	m_demoIndex = (LegoS32) ((LegoU32) clock->m_vtable->m_readMilliseconds() % 5);
 	ApplyTestDemoOption(this);
 	ApplyTestRaceOption();
 	ApplyTestBonusOption();

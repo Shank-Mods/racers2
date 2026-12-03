@@ -346,8 +346,9 @@ LegoU32 MenuInputBindingWidget::HandleInput(LegoU32* p_result, const LegoU32* p_
 	if (m_selectedAction == 0 && m_primarySelector != NULL) {
 		DecompThiscall(&m_primarySelector->m_vtable->m_unk0x10, m_primarySelector, p_result, p_input);
 		if (*p_result != 0xffffffff) {
-			// The list holds keyboard 0, keyboard 1 and the joystick, without
-			// a keyboard that the other player's binding already uses.
+			// The list holds joystick 1, joystick 2 and the keyboard (mode 3
+			// is a joystick, mode 1 the keyboard), without a joystick that
+			// the other player's binding already uses.
 			LegoS32 selection = m_primarySelector->m_selection;
 			const LegoU32* other = (const LegoU32*) m_bindingSource;
 			LegoS32 listed = 0;
@@ -489,9 +490,11 @@ void MenuInputBindingWidget::UpdateBounds()
 // STUB: LEGORACERS2 0x00416210
 void MenuInputBindingWidget::RefreshRows()
 {
-	static const LegoS32 primaryStrings[3] = {0xe4, 0xe4, 0xe5};
-	static const LegoS32 primaryNumbers[3] = {1, 2, -1};
 	static const LegoS32 secondaryStrings[2] = {0xe6, 0xe7};
+	LegoS32 primaryStrings[3];
+	LegoS32 primaryNumbers[3];
+	LegoS32 primaryCount;
+	LegoS32 primarySelection;
 	LegoU16 titleSuffix[2];
 	LegoFloat position[2];
 	LegoFloat y = m_positionY + 0.02f + g_menuInputRowSpacing;
@@ -512,23 +515,53 @@ void MenuInputBindingWidget::RefreshRows()
 	m_actionRows[0]->SetPosition(position, 0xffffffff);
 	position[0] = m_positionX + m_rightColumnCentre;
 	position[1] = y;
-	if (m_primarySelector != NULL) {
-		if (m_primarySelector->m_state != 0) {
-			m_primarySelector->m_vtable->m_reset(m_primarySelector, NULL);
+	// The device list: joystick 1, joystick 2 (string 0xe4 with the number)
+	// and the keyboard (0xe5), without a joystick that the other player's
+	// binding already uses; HandleInput maps the selection back through the
+	// same list.
+	{
+		const LegoU32* other = (const LegoU32*) m_bindingSource;
+		primaryCount = 0;
+		primarySelection = 0;
+		for (LegoS32 choice = 0; choice < 3; ++choice) {
+			switch (choice) {
+			case 0:
+			case 1:
+				if (other[1] == 3 && other[0] == (LegoU32) choice) {
+					continue;
+				}
+				if (m_bindingData[1] == 3 && m_bindingData[0] == (LegoU32) choice) {
+					primarySelection = primaryCount;
+				}
+				primaryStrings[primaryCount] = 0xe4;
+				primaryNumbers[primaryCount] = choice + 1;
+				break;
+			case 2:
+				if (m_bindingData[1] == 1) {
+					primarySelection = primaryCount;
+				}
+				primaryStrings[primaryCount] = 0xe5;
+				primaryNumbers[primaryCount] = -1;
+				break;
+			}
+			primaryCount++;
 		}
-		m_primarySelector->Initialize(
-			-1,
-			position,
-			primaryStrings,
-			3,
-			m_bindingData[1] == 1 ? 2 : (m_bindingData[0] == 0 ? 0 : 1),
-			primaryNumbers,
-			TRUE,
-			g_menuInputTextScale,
-			m_unk0x184,
-			1
-		);
 	}
+	if (m_primarySelector->m_state != 0) {
+		m_primarySelector->m_vtable->m_reset(m_primarySelector, NULL);
+	}
+	m_primarySelector->Initialize(
+		-1,
+		position,
+		primaryStrings,
+		primaryCount,
+		primarySelection,
+		primaryNumbers,
+		TRUE,
+		g_menuInputTextScale,
+		m_unk0x184,
+		1
+	);
 	y += g_menuInputRowSpacing;
 	if (m_bindingData[1] == 3) {
 		position[0] = m_positionX - m_leftColumnCentre;
