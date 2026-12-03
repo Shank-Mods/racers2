@@ -17,7 +17,7 @@
 #endif
 
 // GLOBAL: LEGORACERS2 0x00572bb8
-GameObjectTemplate g_controllerSceneObjectTemplate;
+GameObjectTemplate g_controllerSceneObjectTemplate = GameObjectTemplate(2, CharBuffer24("NoName"), CharBuffer24(""));
 
 struct ControllerSceneAudioSourceDefinition {
 	LegoChar m_name[24];
@@ -185,21 +185,11 @@ void __cdecl InitializeControllerSceneSoundTemplate()
 	definition->m_range = 150.0f;
 }
 
-// STUB: LEGORACERS2 0x0047e290
-void __cdecl InitializeControllerSceneObjectTemplate()
-{
-	GameObjectTemplate* objectTemplate = &g_controllerSceneObjectTemplate;
-	objectTemplate->m_flags = 2;
-	objectTemplate->m_first = CharBuffer24("NoName");
-	objectTemplate->m_second = CharBuffer24("");
-}
-
 struct ControllerSceneTemplateStartup {
 	ControllerSceneTemplateStartup()
 	{
 		InitializeControllerSceneAngularFrequency();
 		InitializeControllerSceneSoundTemplate();
-		InitializeControllerSceneObjectTemplate();
 	}
 };
 static ControllerSceneTemplateStartup g_controllerSceneTemplateStartup;

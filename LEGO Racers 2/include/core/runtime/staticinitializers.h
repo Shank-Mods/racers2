@@ -1087,6 +1087,10 @@
 // FUNCTION: LEGORACERS2 0x0047ccb0
 // Static initializer for g_animationShortBlendRate
 
+// scene/effects/controllersceneobject.cpp
+// FUNCTION: LEGORACERS2 0x0047e290
+// Static initializer for g_controllerSceneObjectTemplate
+
 // scene/scripts/scripttrigger.cpp
 // FUNCTION: LEGORACERS2 0x0047e7e0
 // Static initializer for g_twoPi
@@ -1422,6 +1426,8 @@
 // Static initializer for g_bonusPickupColor
 // FUNCTION: LEGORACERS2 0x00496670
 // Static initializer for g_bonusTargetColor
+// FUNCTION: LEGORACERS2 0x004966a0
+// Static initializer for g_bonusGameTemplate
 // FUNCTION: LEGORACERS2 0x00498550
 // Static initializer for g_twoPi
 // FUNCTION: LEGORACERS2 0x00498570
@@ -1624,6 +1630,10 @@
 // scene/objects/foyertemplatecallbacks.cpp
 // FUNCTION: LEGORACERS2 0x004c1d90
 // Static initializer for g_twoPi
+
+// frontend/secondary/secondarymanagerlifecycle.cpp
+// FUNCTION: LEGORACERS2 0x004c2ef0
+// Static initializer for g_secondaryLightBaseTemplate
 
 // platform/window/gamewindow.cpp
 // FUNCTION: LEGORACERS2 0x004c2fd0
