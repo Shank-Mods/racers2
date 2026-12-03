@@ -1,5 +1,14 @@
 from pathlib import Path
+import argparse
+import json
+import os
+import shutil
+import struct
+import subprocess
 import sys
+import tempfile
+import threading
+import time
 import unittest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "tools" / "fork"))
@@ -75,6 +84,24 @@ class LayoutTests(unittest.TestCase):
         self.assertFalse(fits)
         self.assertEqual(tiles[0][2:], (320, 240))
 
+    def test_tiles_stay_inside_the_work_area(self):
+        frame = (20, 43)
+        for count in (1, 2, 3, 4, 9, 16, 30):
+            for area in ((0, 0, 1024, 728), (0, 0, 1920, 1040), (0, 0, 800, 560)):
+                tiles, _ = pr.tile_layout(count, area, frame)
+                self.assertEqual(pr.tiles_off_screen(tiles, frame, [area]), [], (count, area))
+        # The first parallel run put a 640 x 480 window at y 844 on this PC's
+        # 1024 x 768 primary monitor: off every monitor.
+        self.assertEqual(pr.tiles_off_screen([(1, 844, 640, 480)], frame, [(0, 0, 1024, 728)]), [0])
+
+    def test_visible_fraction(self):
+        monitors = [(0, 0, 1024, 768), (1024, 8, 2944, 1208)]
+        self.assertEqual(pr.visible_fraction((10, 10, 110, 110), monitors), 1.0)
+        self.assertEqual(pr.visible_fraction((1, 844, 661, 1367), monitors), 0.0)
+        self.assertAlmostEqual(pr.visible_fraction((974, 100, 1074, 200), monitors), 1.0)
+        self.assertAlmostEqual(pr.visible_fraction((-50, 0, 50, 100), monitors), 0.5)
+        self.assertEqual(pr.visible_fraction((5, 5, 5, 50), monitors), 0.0)
+
     def test_game_arguments(self):
         self.assertEqual(pr.game_arguments("/demo 4", (1, 520, 640, 480)),
                          "/demo 4 /allowmultiple /windowed /width 640 /height 480 /windowx 1 /windowy 520")
@@ -136,12 +163,229 @@ class ReportTests(unittest.TestCase):
         _, data, status = pr.build_report([self.result("demo-2", picture="no")], 4, 70.0, 65.0, allow_frozen=True)
         self.assertEqual(status, 0)
 
+    def test_timeline_and_layout_in_report(self):
+        timeline = pr.Timeline(origin=100.0)
+        timeline.add("process found: pid 7", 101.5)
+        timeline.add("launch", 100.0)
+        self.assertEqual(timeline.items(), [(0.0, "launch"), (1.5, "process found: pid 7")])
+        self.assertEqual(pr.format_timeline(timeline.items())[1], "    1.5 s  process found: pid 7")
+        results = [self.result("demo-2", "no-window", timeline=[list(e) for e in timeline.items()])]
+        layout = {"work_area": [0, 0, 1024, 728], "frame": [20, 43], "fits": True, "warnings": ["tile 3 off"]}
+        text, data, status = pr.build_report(results, 4, 70.0, 65.0, layout=layout)
+        self.assertEqual(status, 1)
+        self.assertIn("work area [0, 0, 1024, 728]", text)
+        self.assertIn("layout warning: tile 3 off", text)
+        self.assertIn("    1.5 s  process found: pid 7", text)
+        self.assertEqual(data["layout"]["work_area"], [0, 0, 1024, 728])
+
+    def test_unfinished_run_and_runner_error_fail(self):
+        text, data, status = pr.build_report([self.result("demo-0")], 4, 70.0, 65.0, complete=False,
+                                             total_cases=29)
+        self.assertEqual(status, 1)
+        self.assertIn("RUN NOT FINISHED: 1 of 29", text)
+        self.assertFalse(data["complete"])
+        text, data, status = pr.build_report([self.result("demo-0")], 4, 70.0, 65.0, runner_error="Traceback\nboom")
+        self.assertEqual(status, 1)
+        self.assertIn("RUNNER ERROR", text)
+
     def test_save_change_fails_the_run(self):
         text, data, status = pr.build_report([self.result("demo-0")], 1, 70.0, 65.0,
                                              save_changes=["changed Saved Games\\GameSave"])
         self.assertEqual(status, 1)
         self.assertIn("SAVE FOLDER CHANGED", text)
         self.assertEqual(data["save_changes"], ["changed Saved Games\\GameSave"])
+
+
+# ---------------------------------------------------------------------------
+# Process handling, with stand-ins for the game (tests/parallel_standin.py)
+
+STANDIN = str(Path(__file__).resolve().parent / "parallel_standin.py")
+# A venv's python.exe starts the real interpreter as a child process, whose
+# pid and window would not match; start the base interpreter directly.
+BASE_PYTHON = getattr(sys, "_base_executable", sys.executable)
+CREATE_SUSPENDED = 0x4
+
+
+def can_run_standins():
+    if sys.platform != "win32" or struct.calcsize("P") != 8:
+        return False
+    try:
+        import tkinter  # noqa: F401
+    except ImportError:
+        return False
+    return True
+
+
+class StandinLauncher:
+    """Starts parallel_standin.py per case instead of the game. Behaviour by
+    case name: "suspended" is created suspended (stuck before any window,
+    as the copies at 0 s CPU in the first run); "frozen" is suspended once
+    its window is up (as a copy held by a debug event: calls that wait for
+    its window thread never return); "crash" and "exit" end after 2 s."""
+
+    def __init__(self, desktop):
+        self.d = desktop
+        self.processes = []
+
+    def start(self, instance):
+        kind = instance.name.split("-")[0]
+        command = [BASE_PYTHON, STANDIN, "--x", str(instance.tile[0]), "--y", str(instance.tile[1])]
+        if kind == "crash":
+            command += ["--crash-after", "2"]
+        elif kind == "exit":
+            command += ["--exit-after", "2"]
+        process = subprocess.Popen(command, creationflags=CREATE_SUSPENDED if kind == "suspended" else 0)
+        self.processes.append(process)
+        instance.standin = process
+        if kind == "frozen":
+            threading.Thread(target=self.freeze_when_shown, args=(process.pid,), daemon=True).start()
+
+    def freeze_when_shown(self, pid):
+        ntdll = self.d.ctypes.WinDLL("ntdll")
+        ntdll.NtSuspendProcess.argtypes = [self.d.wintypes.HANDLE]
+        until = time.time() + 20
+        while time.time() < until:
+            by_pid, _ = self.d.windows()
+            if by_pid.get(pid):
+                time.sleep(0.5)
+                process = self.d.open_process(pid)
+                ntdll.NtSuspendProcess(process)
+                self.d.close(process)
+                return
+            time.sleep(0.1)
+
+    def poll(self, instance, claimed):
+        return "pid", instance.standin.pid
+
+    def abandon(self, instance, claimed):
+        instance.standin.kill()
+
+    def cleanup(self):
+        for process in self.processes:
+            if process.poll() is None:
+                process.kill()
+
+
+def blocking_capture_desktop():
+    """A Desktop whose screenshots begin with a plain PrintWindow: that call
+    sends WM_PRINT and waits for the window's thread, so it never returns
+    for a frozen window (as SetWindowPos did for the frozen game copies;
+    PW_RENDERFULLCONTENT fails at once for a suspended Tk window instead,
+    which would not test the limit)."""
+
+    class BlockingCaptureDesktop(pr.Desktop):
+        def capture(self, hwnd, path, cancelled=lambda: False):
+            memory = self.gdi32.CreateCompatibleDC(None)
+            self.user32.PrintWindow(hwnd, memory, 0)
+            self.gdi32.DeleteDC(memory)
+            return pr.Desktop.capture(self, hwnd, path, cancelled)
+
+    return BlockingCaptureDesktop()
+
+
+@unittest.skipUnless(can_run_standins(), "needs Windows, 64-bit Python and tkinter")
+class ProcessHandlingTests(unittest.TestCase):
+    SECONDS = 9.0
+
+    def setUp(self):
+        self.out = tempfile.mkdtemp(prefix="lr2-parallel-test-")
+        self.desktop = blocking_capture_desktop()
+        self.launcher = StandinLauncher(self.desktop)
+
+    def tearDown(self):
+        self.launcher.cleanup()
+        shutil.rmtree(self.out, ignore_errors=True)
+
+    def run_cases(self, names, jobs, deadline_seconds=120.0):
+        args = argparse.Namespace(out=self.out, extra_args="", shots="1,3,5", seconds=self.SECONDS,
+                                  window_timeout=4.0, capture_timeout=2.0, no_debugger=False, map=None,
+                                  allow_frozen=False)
+        cases = [(name, "/demo 0") for name in names]
+        args.case_order = cases
+        monitors = self.desktop.monitors()
+        frame = (16, 39)
+        tiles, _ = pr.tile_layout(jobs, self.desktop.work_area(monitors), frame, (320, 240))
+        runner = pr.Runner(self.desktop, args, cases, tiles, self.launcher, monitors, frame)
+
+        def write(results, complete, save_changes=()):
+            text, data, status = pr.build_report(list(results), jobs, time.time() - started, self.SECONDS,
+                                                 complete=complete, runner_error=runner.error,
+                                                 total_cases=len(cases))
+            with open(os.path.join(self.out, "report.json"), "w", encoding="utf-8") as f:
+                json.dump(data, f)
+            return text, status
+
+        runner.on_result = write
+        started = time.time()
+        try:
+            results = runner.run(started + deadline_seconds)
+        finally:
+            write(runner.results, True)
+        elapsed = time.time() - started
+        with open(os.path.join(self.out, "report.json"), encoding="utf-8") as f:
+            report = json.load(f)
+        return {result["name"]: result for result in results}, report, elapsed
+
+    def assert_all_gone(self):
+        for process in self.launcher.processes:
+            self.assertIsNotNone(process.poll(), "stand-in pid %d still running" % process.pid)
+
+    def timeline_text(self, result):
+        return "\n".join(text for _, text in result["timeline"])
+
+    def test_stuck_frozen_crashing_and_normal_copies(self):
+        names = ["normal", "suspended", "frozen", "crash", "exit"]
+        results, report, elapsed = self.run_cases(names, jobs=5)
+        self.assert_all_gone()
+        self.assertEqual(sorted(results), sorted(names))
+        # Every case ended near its limit even with a frozen copy beside it.
+        self.assertLess(elapsed, self.SECONDS + 25)
+        for result in results.values():
+            self.assertLessEqual(result["seconds"], self.SECONDS + 10, result)
+            self.assertTrue(os.path.exists(os.path.join(self.out, result["name"], "timeline.txt")))
+
+        normal = results["normal"]
+        self.assertEqual(normal["outcome"], "ok", normal)
+        self.assertEqual(normal["picture"], "yes", normal)
+        self.assertTrue(normal["killed"])
+        self.assertIn("debugger attached", self.timeline_text(normal))
+        self.assertIn("game window", self.timeline_text(normal))
+        self.assertGreaterEqual(len(normal["screenshots"]), 3)
+        self.assertGreater(normal["debug_events"].get("load-dll", 0), 0)
+
+        suspended = results["suspended"]
+        self.assertIn(suspended["outcome"], ("no-window", "no-attach"), suspended)
+        self.assertTrue(suspended["killed"])
+        self.assertLess(suspended["seconds"], 10)
+
+        frozen = results["frozen"]
+        self.assertEqual(frozen["outcome"], "ok", frozen)
+        self.assertTrue(frozen["killed"])
+        self.assertTrue(any("did not return" in warning for warning in frozen["warnings"]), frozen)
+
+        crash = results["crash"]
+        self.assertEqual(crash["outcome"], "crash", crash)
+        self.assertIn("access violation", crash["detail"])
+
+        exit_case = results["exit"]
+        self.assertEqual(exit_case["outcome"], "exit", exit_case)
+        self.assertIn("code 3", exit_case["detail"])
+
+        self.assertEqual(len(report["cases"]), 5)
+        self.assertTrue(report["complete"])
+
+    def test_queue_and_overall_deadline(self):
+        # Two slots, frozen copies first: the queue still moves, and the
+        # overall deadline ends whatever runs and writes the report.
+        names = ["frozen", "frozen-b", "normal", "normal-b", "normal-c"]
+        results, report, elapsed = self.run_cases(names, jobs=2, deadline_seconds=self.SECONDS + 6)
+        self.assert_all_gone()
+        self.assertLess(elapsed, self.SECONDS + 6 + pr.END_WAIT + 5)
+        self.assertEqual(results["frozen"]["outcome"], "ok")
+        self.assertEqual(results["frozen-b"]["outcome"], "ok")
+        self.assertEqual(results["normal"]["outcome"], "aborted")
+        self.assertEqual(results["normal-c"]["outcome"], "not-run")
+        self.assertEqual(len(report["cases"]), 5)
 
 
 if __name__ == "__main__":
