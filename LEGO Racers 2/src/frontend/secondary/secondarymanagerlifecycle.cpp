@@ -3418,42 +3418,14 @@ static LegoU32 __fastcall ComputeSecondarySaveChecksum(void*, void*, const LegoU
 }
 
 #if LR2_SWAP_ON_LOAD
-// Big-endian builds (docs/data-formats.md, GameSave). Both checksums are sums
-// over the file's little-endian bytes. On load: check them on the file image,
-// convert the image to host order, then store the checksums of the converted
-// image, which ValidateSavedGame recomputes. On save: convert a copy to file
-// order and checksum that.
-static LegoBool32 ConvertLoadedSavedGame()
-{
-	SecondarySavedGame* save = &g_secondarySavedGame;
-	if (ReadLittleEndian32(&save->m_settingsChecksum) !=
-			ComputeSecondarySaveChecksum(NULL, NULL, (const LegoU8*) save, 0x7fb8) ||
-		ReadLittleEndian32(&save->m_sessionChecksum) !=
-			ComputeSecondarySaveChecksum(NULL, NULL, save->m_session, sizeof(save->m_session))) {
-		return FALSE;
-	}
-	SwapSavedGame(save);
-	save->m_settingsChecksum = ComputeSecondarySaveChecksum(NULL, NULL, (const LegoU8*) save, 0x7fb8);
-	save->m_sessionChecksum = ComputeSecondarySaveChecksum(NULL, NULL, save->m_session, sizeof(save->m_session));
-	return TRUE;
-}
-
+// Big-endian builds: the file stays little-endian, checksums included
+// (io/files/filebyteorder.h, docs/data-formats.md).
 static SecondarySavedGame g_savedGameFileImage;
 
 static BOOL WriteSavedGameFile(WinFile* p_file)
 {
-	SecondarySavedGame* image = &g_savedGameFileImage;
-	memcpy(image, &g_secondarySavedGame, sizeof(*image));
-	SwapSavedGame(image);
-	WriteLittleEndian32(
-		&image->m_settingsChecksum,
-		ComputeSecondarySaveChecksum(NULL, NULL, (const LegoU8*) image, 0x7fb8)
-	);
-	WriteLittleEndian32(
-		&image->m_sessionChecksum,
-		ComputeSecondarySaveChecksum(NULL, NULL, image->m_session, sizeof(image->m_session))
-	);
-	return p_file->WriteExact(image, sizeof(*image));
+	BuildSavedGameFileImage(&g_secondarySavedGame, &g_savedGameFileImage);
+	return p_file->WriteExact(&g_savedGameFileImage, sizeof(g_savedGameFileImage));
 }
 #endif
 
@@ -3483,7 +3455,7 @@ LegoBool32 SecondaryManager::LoadSavedGame()
 			file.CloseManaged();
 #if LR2_SWAP_ON_LOAD
 			if (read) {
-				read = ConvertLoadedSavedGame();
+				read = ConvertSavedGameFromFile(&g_secondarySavedGame);
 			}
 #endif
 			if (read) {

@@ -68,11 +68,10 @@ inline void SwapBuiltCar(void* p_car)
 	SwapArray32(p_car, g_builtCarRecordSize / 4);
 }
 
-// A player name: u16 text[9] and two padding bytes (swapped as a tenth u16;
-// they are not read).
+// A player name: u16 text[9], then two padding bytes left as they are.
 inline void SwapSavedGameName(LegoU8* p_name)
 {
-	SwapArray16(p_name, g_savedGameNameSize / 2);
+	SwapArray16(p_name, 9);
 }
 
 // The whole GameSave image. The two checksums are swapped as plain u32; they
@@ -111,6 +110,63 @@ inline void SwapSavedGame(void* p_save)
 	for (index = 0; index < g_savedGameScoreCount; ++index) {
 		SwapSavedGameName(save + g_savedGameScoresOffset + index * g_savedGameScoreSize);
 	}
+}
+
+// The GameSave checksum (retail ComputeSecondarySaveChecksum, 0x00428620):
+// the sum of the products of neighbouring bytes. It runs over bytes, so it
+// depends on the byte order of the image it is given.
+inline LegoU32 SavedGameChecksum(const LegoU8* p_data, LegoU32 p_bytes)
+{
+	LegoU32 sum = 0;
+	for (LegoU32 index = 0; index + 1 < p_bytes; ++index) {
+		sum += (LegoU32) p_data[index] * p_data[index + 1];
+	}
+	return sum;
+}
+
+static const LegoU32 g_savedGameSettingsChecksumOffset = 0x7fb8; // covers bytes 0..0x7fb7
+static const LegoU32 g_savedGameSessionChecksumOffset = 0x9dec;
+
+// Load: `p_save` holds the file's bytes. The stored checksums are sums over
+// those little-endian bytes, so they are checked first; then the image is
+// converted to host order and given the checksums of the converted image,
+// which SecondaryManager::ValidateSavedGame recomputes and compares. FALSE
+// (image left as read) when a checksum does not match.
+inline LegoBool32 ConvertSavedGameFromFile(void* p_save)
+{
+	LegoU8* save = (LegoU8*) p_save;
+	LegoU8* session = save + g_savedGameSessionOffset;
+	LegoU32 settingsSum;
+	LegoU32 sessionSum;
+	if (ReadLittleEndian32(save + g_savedGameSettingsChecksumOffset) !=
+			SavedGameChecksum(save, g_savedGameSettingsChecksumOffset) ||
+		ReadLittleEndian32(save + g_savedGameSessionChecksumOffset) !=
+			SavedGameChecksum(session, g_savedGameSessionSize)) {
+		return FALSE;
+	}
+	SwapSavedGame(save);
+	settingsSum = SavedGameChecksum(save, g_savedGameSettingsChecksumOffset);
+	sessionSum = SavedGameChecksum(session, g_savedGameSessionSize);
+	memcpy(save + g_savedGameSettingsChecksumOffset, &settingsSum, 4);
+	memcpy(save + g_savedGameSessionChecksumOffset, &sessionSum, 4);
+	return TRUE;
+}
+
+// Save: `p_image` receives the file's bytes for the host-order game
+// `p_save`, with the checksums of the little-endian image.
+inline void BuildSavedGameFileImage(const void* p_save, void* p_image)
+{
+	LegoU8* image = (LegoU8*) p_image;
+	memcpy(image, p_save, g_savedGameSize);
+	SwapSavedGame(image);
+	WriteLittleEndian32(
+		image + g_savedGameSettingsChecksumOffset,
+		SavedGameChecksum(image, g_savedGameSettingsChecksumOffset)
+	);
+	WriteLittleEndian32(
+		image + g_savedGameSessionChecksumOffset,
+		SavedGameChecksum(image + g_savedGameSessionOffset, g_savedGameSessionSize)
+	);
 }
 
 #endif // LR2_FILEBYTEORDER_H
