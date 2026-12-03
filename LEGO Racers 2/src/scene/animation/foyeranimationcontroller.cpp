@@ -8,6 +8,9 @@
 
 #include <new>
 #include <string.h>
+#if LR2_SWAP_ON_LOAD
+#include "io/files/assetbyteorder.h"
+#endif
 
 static GameObject* __fastcall DestroyFoyerAnimationController(GameObject*, void*, LegoU32);
 static LegoU32 __fastcall GetFoyerAnimationControllerSize(GameObject*, void*);
@@ -144,6 +147,9 @@ void FoyerAnimationController::LoadTracks()
 		LegoU32 length = file.GetManagedSize();
 		parsed = GetMemoryHeap()->Allocate(length, "ANIMMASTER buffer");
 		file.Read(parsed, length, 1);
+#if LR2_SWAP_ON_LOAD
+		SwapSkeletonFile(parsed, length); // a template's buffer arrives converted
+#endif
 	}
 	m_trackCount = *(LegoS32*) ((LegoU8*) parsed + 0x18);
 	const LegoU8* records = (LegoU8*) parsed + *(LegoU32*) ((LegoU8*) parsed + 0x1c);

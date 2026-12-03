@@ -76,6 +76,39 @@ def big_endian(fmt, data):
     return bytes(out)
 
 
+def big_endian_parts(data, parts):
+    """`data` with each (offset, fmt) part re-encoded big-endian; the bytes
+    between the parts (names, padding) stay as they are."""
+    out = bytearray(data)
+    for offset, fmt in parts:
+        size = struct.calcsize("<" + fmt.replace("f", "I"))
+        out[offset:offset + size] = big_endian(fmt, data[offset:offset + size])
+    return bytes(out)
+
+
+def archive_files(suffix):
+    """(name, data) of every archived file whose name ends with `suffix`."""
+    sys.path.insert(0, os.path.join(ROOT, "tools", "fork"))
+    import gtc_extract  # opens the game files
+
+    return [(name, gtc_extract.read(offset, size)) for name, offset, size in gtc_extract.entries
+            if name.upper().endswith(suffix.upper())]
+
+
+# Asset layouts (docs/data-formats.md), as lists of (offset, fmt) parts.
+
+
+def skeleton_parts(data):
+    # .BSB: magic, 7 header words; bones s16 index, s16 parent, f32[4], f32[3]
+    bones, bone_offset = struct.unpack_from("<iI", data, 0x10)
+    return [(8, "7I"), (bone_offset, "2h7f" * bones)]
+
+
+def animation_parts(data):
+    # .BSA: 0x20 header, then frames of f32 words
+    return [(8, "2I2hfIf"), (0x20, "%dI" % ((len(data) - 0x20) // 4))]
+
+
 # ---------------------------------------------------------------------------
 # Building the harness.
 
@@ -224,6 +257,32 @@ class EndianSwapTest(unittest.TestCase):
             first = struct.unpack_from("<I", data, words * 4 + 12)[0]
             self.assertLess(first, size, name)
 
+    def check_parts(self, fmt, name, data, parts):
+        swapped = self.swap(fmt, data)
+        expected = big_endian_parts(data, parts)
+        if swapped != expected:
+            first = next(i for i in range(len(data)) if swapped[i] != expected[i])
+            self.fail("%s %s: first difference at 0x%x" % (fmt, name, first))
+
+    def test_skeletons(self):
+        self.need_game()
+        files = archive_files(".BSB")
+        self.assertEqual(len(files), 20)
+        for name, data in files:
+            self.assertEqual(data[:8], b"SKELBIN\0", name)
+            self.assertEqual(struct.unpack_from("<2I", data, 8), (2, len(data)), name)
+            self.check_parts("bsb", name, data, skeleton_parts(data))
+
+    def test_animations(self):
+        self.need_game()
+        files = archive_files(".BSA")
+        self.assertEqual(len(files), 150)
+        for name, data in files:
+            self.assertEqual(data[:8], b"ANIMBIN\0", name)
+            frames, quaternions = struct.unpack_from("<h6xI", data, 0x10)
+            self.assertEqual(len(data), 0x20 + frames * (0x18 + quaternions * 16), name)
+            self.check_parts("bsa", name, data, animation_parts(data))
+
     def test_saved_games(self):
         saves = sorted(glob.glob(os.path.join(SAVES, "*.GameSave")))
         self.assertTrue(saves)
@@ -269,9 +328,12 @@ class EndianSwapTest(unittest.TestCase):
         with open(source, "w") as f:
             f.write(
                 '#include "io/files/filebyteorder.h"\n'
+                '#include "io/files/assetbyteorder.h"\n'
                 "#if !LR2_BIG_ENDIAN || !LR2_SWAP_ON_LOAD\n#error big-endian not detected\n#endif\n"
                 "int Check(void* p_save) { SwapSavedGame(p_save); SwapBuiltCar(p_save);\n"
-                "  SwapArchiveFileEntries(p_save, 1); return ConvertSavedGameFromFile(p_save); }\n"
+                "  SwapArchiveFileEntries(p_save, 1);\n"
+                "  SwapSkeletonFile(p_save, 0x100); SwapAnimationHeader(p_save); SwapAnimationBody(p_save, 8);\n"
+                "  return ConvertSavedGameFromFile(p_save); }\n"
             )
         result = subprocess.run(
             [gcc, "-fsyntax-only", "-Wall", "-I" + os.path.join(ROOT, "LEGO Racers 2", "include"),

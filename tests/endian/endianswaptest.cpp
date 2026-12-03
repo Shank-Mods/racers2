@@ -4,7 +4,8 @@
 // it runs the game's own conversion code (io/files/filebyteorder.h) and the
 // game's GTC block decompressor (io/compression/gtccompression.cpp).
 //
-//   endianswaptest swap <filelist|compress|cfg|ccd|gamesave|strings> <in> <out>
+//   endianswaptest swap <format> <in> <out>
+//       format: filelist compress cfg ccd gamesave strings bsb bsa
 //       Converts a whole file in place, as the loader does after reading it.
 //   endianswaptest loadsave <GameSave> <out>
 //       Big-endian load of a GameSave (checksums checked on the file bytes,
@@ -20,6 +21,7 @@
 //       GtcBlockCache do. Output files are named 0, 1, 2, ...
 
 #include "io/compression/gtccompression.h"
+#include "io/files/assetbyteorder.h"
 #include "io/files/filebyteorder.h"
 
 #include <ctype.h>
@@ -82,6 +84,14 @@ static int SwapCommand(const char* p_format, const char* p_in, const char* p_out
 	}
 	else if (strcmp(p_format, "strings") == 0) {
 		SwapLocalizedStrings(data, size, 0x10);
+	}
+	else if (strcmp(p_format, "bsb") == 0) {
+		SwapSkeletonFile(data, size);
+	}
+	else if (strcmp(p_format, "bsa") == 0 && size >= g_animationHeaderSize) {
+		// Retain reads the header and the body into separate buffers.
+		SwapAnimationHeader(data);
+		SwapAnimationBody(data + g_animationHeaderSize, size - g_animationHeaderSize);
 	}
 	else {
 		fprintf(stderr, "bad format or size: %s %u\n", p_format, size);
