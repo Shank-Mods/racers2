@@ -47,7 +47,10 @@ def main():
         if kind == "crash" and now >= 1.0:
             line("t=%.2f event=crash code=0xc0000005 addr=0x00401234 access=read target=0x00000000 "
                  "stack=00401234,00402000" % now)
-            os._exit(0xC0000005)
+            log.close()
+            # os._exit takes a C int, too small for 0xC0000005.
+            import ctypes
+            ctypes.WinDLL("kernel32").ExitProcess(ctypes.c_uint(0xC0000005))
         if kind == "guard" and now >= 1.0:
             with open(os.path.join(temp, "lr2-unfinished.log"), "w") as f:
                 f.write("Unfinished post-menu controller function at original VA 0x00412345\nstack: 00401000\n")

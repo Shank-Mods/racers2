@@ -442,6 +442,19 @@ folder, attached as a debugger):
   the launch: stuck in start-up; the copy is killed), plus
   `no-start`/`no-attach`/`aborted`/`not-run`. A case also fails if its
   picture never changed between shots (`--allow-frozen` accepts that).
+  `no-window` means no window was ever found: a copy closes its window as
+  it exits, and in the first full hooked run (2026-12-03) race-0-track-4
+  was reported `no-window` at 65.6 s although its test log showed the whole
+  race and `event=exit reason=exitafter` (the window went 0.1 s before the
+  exit-process event; the old check only asked "no window now, 45 s past
+  the launch"). With the hooks, a copy that ended itself at `/exitafter`
+  (exit code 0 and the log's exit line) is `ok` even when the runner was
+  already stopping it as `no-window` or `stalled`; the runner's own
+  TerminateProcess leaves code 1, so a killed copy never passes that way.
+  TerminateProcess on a copy that is already ending answers "access
+  denied" (error 5); that is logged as normal, not as a failure.
+  (`window_missing`, `exit_outcome`, `settled_outcome`; tests in
+  `OutcomeDecisionTests` and `EndOfRunReplayTests`.)
 - Display scaling. The runner makes itself per-monitor DPI aware
   (`SetProcessDpiAwarenessContext(PER_MONITOR_AWARE_V2)`, falling back to
   `SetProcessDpiAwareness` and `SetProcessDPIAware`), so monitors, window

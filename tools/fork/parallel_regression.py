@@ -543,6 +543,64 @@ def picture_changing(fingerprints, threshold=256):
     return "yes" if moving else "no"
 
 
+ERROR_ACCESS_DENIED = 5
+# Outcomes the runner decides from watching the window and the clock; with
+# the hooks the copy's own exit and test log can still overrule them.
+WATCH_OUTCOMES = ("no-window", "stalled")
+
+
+def window_missing(window_seen, elapsed, timeout):
+    """'no-window' (stuck in start-up): no game window was ever seen by the
+    timeout. A window that goes away later is not that: a copy closes it
+    while it exits (at /exitafter the window went 0.1 s before the
+    exit-process event, 65 s after the launch, and race-0-track-4 was
+    reported 'no-window' though its log showed the whole race); how such a
+    copy ended is decided by its exit."""
+    return not window_seen and elapsed >= timeout
+
+
+def exit_outcome(code, summary, hooks):
+    """(outcome, detail) for a copy that ended by itself with exit code code.
+    With the hooks the test log decides first: an 'exit reason=exitafter'
+    line and code 0 is a pass ('ok'), a crash line a crash (detail None: the
+    caller names it from the log). Otherwise the code: 0xC0000000 or above
+    is a crash, anything else an early exit. The runner's TerminateProcess
+    uses code 1, so a copy it killed never counts as ended at /exitafter."""
+    if hooks and summary:
+        if code == 0 and summary.get("exit") == "exitafter":
+            return "ok", ""
+        if summary.get("crash"):
+            return "crash", None
+    if code >= 0xC0000000:
+        return "crash", "ended with exception code 0x%08x" % code
+    return "exit", "the game ended by itself, code %d" % code
+
+
+def settled_outcome(outcome, code, summary, hooks):
+    """The final outcome of a copy the runner was stopping for a watch reason
+    (WATCH_OUTCOMES) when it ended: if it ended itself at /exitafter (exit
+    code 0 and the log's exit line) in the meantime, the test log wins and
+    the case is 'ok'. code is None when the process has not ended (or is
+    unknown). Every other outcome stays."""
+    if outcome in WATCH_OUTCOMES and code is not None and exit_outcome(code, summary, hooks)[0] == "ok":
+        return "ok"
+    return outcome
+
+
+def describe_terminate(done, error, exited):
+    """Timeline text for a TerminateProcess call, or None when there is
+    nothing worth noting. Access denied (5) is what Windows answers for a
+    process that is already ending (its exit-process event not yet
+    continued), so it is normal there, not a failure."""
+    if done:
+        return "TerminateProcess called"
+    if exited:
+        return None
+    if error == ERROR_ACCESS_DENIED:
+        return "TerminateProcess: access denied (normal for a copy that is already ending)"
+    return "TerminateProcess failed: error %d" % error
+
+
 def case_failures(result, allow_frozen=False):
     """Why a finished case counts as failed (empty when it passed)."""
     reasons = []
@@ -1525,6 +1583,7 @@ class Instance:
         self.attached = False
         self.attach_warned = False
         self.hwnd = None
+        self.window_seen = False  # a game window was found at some point
         self.box = window_box(tile, (0, 0))
         self.window_rect = self.client_rect = self.measured_scale = None
         self.screen_checked = False
@@ -1819,19 +1878,7 @@ class Runner:
             elif kind == "exit":
                 self.log(instance, "exit-process debug event, code 0x%x" % values[0], when)
                 if instance.state == "running":
-                    if self.hooks is not None:
-                        self.read_test_log(instance, force=True)
-                    if self.hooks is not None and values[0] == 0 and instance.summary \
-                            and instance.summary["exit"] == "exitafter":
-                        instance.outcome, instance.detail, instance.stop_reason = "ok", "", "exitafter"
-                        self.log(instance, "the copy ended itself at %g test seconds (/exitafter)"
-                                 % self.args.seconds, when)
-                    elif self.hooks is not None and instance.summary and instance.summary["crash"]:
-                        self.hooked_crash(instance)
-                    else:
-                        instance.outcome, instance.detail = "exit", "the game ended by itself, code %d" % values[0]
-                        instance.stop_reason = "exit"
-                    self.end(instance)
+                    self.ended_itself(instance, values[0], when)
             elif kind == "detached":
                 self.log(instance, "debugger detached" if values[0] else "debugger detach failed", when, live=False)
             elif kind == "note":
@@ -1854,26 +1901,8 @@ class Runner:
             self.drain(instance)  # a crash is posted before the copy is ended
             if instance.state == "running":
                 code = self.d.exit_code(instance.process)
-                if self.hooks is not None:
-                    self.read_test_log(instance, force=True)
-                    if code == 0 and instance.summary and instance.summary["exit"] == "exitafter":
-                        instance.outcome, instance.detail = "ok", ""
-                        instance.stop_reason = "exitafter"
-                        self.log(instance, "the copy ended itself at %g test seconds (/exitafter)"
-                                 % self.args.seconds)
-                        self.end(instance)
-                        return
-                    if instance.summary and instance.summary["crash"]:
-                        self.hooked_crash(instance)
-                        self.end(instance)
-                        return
-                if code >= 0xC0000000:
-                    instance.outcome, instance.detail = "crash", "ended with exception code 0x%08x" % code
-                else:
-                    instance.outcome, instance.detail = "exit", "the game ended by itself, code %d" % code
-                instance.stop_reason = instance.outcome
                 self.log(instance, "process ended: code 0x%x" % code)
-                self.end(instance)
+                self.ended_itself(instance, code)
             return
         windows = self.by_pid.get(instance.pid, [])
         if instance.hwnd is not None and not self.d.is_window(instance.hwnd):
@@ -1883,7 +1912,7 @@ class Runner:
             hwnd = self.d.main_window(windows)
             if hwnd:
                 self.window_found(instance, hwnd)
-        if instance.hwnd is None and elapsed >= self.window_timeout:
+        if window_missing(instance.window_seen, elapsed, self.window_timeout):
             self.stop(instance, "no-window", "no game window %.0f s after the launch (stuck in start-up)"
                       % self.window_timeout, shot=False)
             return
@@ -1917,6 +1946,20 @@ class Runner:
             return
         if elapsed >= self.args.seconds:
             self.stop(instance, "ok", "", shot=True)
+
+    def ended_itself(self, instance, code, when=None):
+        """The copy ended without being stopped: judge it (exit_outcome)."""
+        if self.hooks is not None:
+            self.read_test_log(instance, force=True)
+        outcome, detail = exit_outcome(code, instance.summary, self.hooks is not None)
+        if outcome == "crash" and detail is None:
+            self.hooked_crash(instance)
+        else:
+            instance.outcome, instance.detail = outcome, detail
+            instance.stop_reason = "exitafter" if outcome == "ok" else outcome
+            if outcome == "ok":
+                self.log(instance, "the copy ended itself at %g test seconds (/exitafter)" % self.args.seconds, when)
+        self.end(instance)
 
     def read_test_log(self, instance, force=False):
         """Hooks: re-read the copy's test log (at most once a second)."""
@@ -1981,6 +2024,7 @@ class Runner:
 
     def window_found(self, instance, hwnd):
         instance.hwnd = hwnd
+        instance.window_seen = True
         rect = self.d.window_rect(hwnd)
         instance.window_rect = rect
         self.log(instance, "game window 0x%x at %s (physical; expected %s)" % (hwnd, rect, instance.box))
@@ -2082,8 +2126,10 @@ class Runner:
 
     def kill(self, instance):
         done, error = self.d.terminate(instance.process)
-        if instance.process and not self.d.has_exited(instance.process):
-            self.log(instance, "TerminateProcess %s" % ("called" if done else "failed: error %d" % error))
+        if instance.process:
+            text = describe_terminate(done, error, self.d.has_exited(instance.process))
+            if text:
+                self.log(instance, text)
         instance.killed = instance.killed or done
         self.end(instance)
 
@@ -2123,6 +2169,17 @@ class Runner:
                 self.collect_hooked_results(instance)
             except Exception as error:  # a report must still be written
                 instance.warnings.append("could not read the test log: %s" % error)
+            if instance.outcome in WATCH_OUTCOMES:
+                code = None
+                if instance.process and self.d.has_exited(instance.process):
+                    code = self.d.exit_code(instance.process)
+                settled = settled_outcome(instance.outcome, code, instance.summary, True)
+                if settled != instance.outcome:
+                    self.log(instance, "the copy ended itself at /exitafter (exit code 0, test log exit line): "
+                                       "%s overruled, outcome ok" % instance.outcome)
+                    instance.warnings.append("the runner stopped it as %s (%s), but the copy had ended itself "
+                                             "at /exitafter" % (instance.outcome, instance.detail))
+                    instance.outcome, instance.detail, instance.stop_reason = "ok", "", "exitafter"
         if instance.outcome == "guard":
             try:
                 with open(instance.guard_log, errors="replace") as f:
