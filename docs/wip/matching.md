@@ -1828,8 +1828,10 @@ portable_check: clang-cl 548/551, avr32 176/551, 0 game-code failures.
 
 ## Round 18: the inline budget measured, strings, terrain and model drafts
 
-Branch `worktree-agent-ac8da20593be4db63`, based on round 17 (7ef409f9 on
-work/thiscall-windows 91f2e8f6; the base did not move during the round).
+Branch `worktree-agent-ac8da20593be4db63`, based on round 17 (7ef409f9),
+rebased onto work/thiscall-windows be074647 (the round 17 merge and the
+startup movie fix; the only overlap was the parallel regression runner's
+example option, now `/nomovies` and `/nomusic` together).
 Baseline 2225 exact, byte-identical 178.7 KB (17.0%). Avoid-list as round
 17. Scratch scripts in the session scratchpad `r18/`: round 17's (paths
 updated) plus `ib3.py`..`ib11.py` (inline budget experiments), `strdiff.py`
@@ -1993,10 +1995,11 @@ as 1/0.2, 2*pi, 180/pi, 0.85*12000).
 exact function lost; promoted ApplySavedAudioQuality, MenuManager::
 ClearDisplay, EffectsManager::Initialize, GlobalPauseController::
 EnterPause and LeavePause; EffectsManager::Remove was a reviewed near
-match). Byte-identical 178.7 KB (17.0%) -> **180.0 KB (17.1%)**. 16
-drafts up, 2 down (SplinePath::MakeModel 50.3 -> 49.4 after the vector3.h
-addition, BitmapImage::LoadTga 17.5 -> 16.9 after its strings were
-mapped). Datacmp unchanged (216 issues on this base). portable_check:
+match). Byte-identical 178.7 KB (17.0%) -> **180.0 KB (17.1%)**
+(measured against a build of be074647). 17 drafts up, 3 down
+(SplinePath::MakeModel 50.3 -> 49.4 after the vector3.h addition,
+BitmapImage::LoadTga 17.5 -> 16.9 after its strings were mapped, and the
+Berg/Mech ChooseTarget pair swapping as before). Datacmp unchanged (216 issues on this base). portable_check:
 clang-cl 548/551, avr32 176/551, 0 game-code failures. Unit tests: 72 of
 73; the failure is test_parallel_regression's desktop-dependent
 test_stuck_frozen_crashing_and_normal_copies (as in round 17).
