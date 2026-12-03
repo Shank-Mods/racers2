@@ -254,7 +254,7 @@ static void __fastcall RemoveAIQuad(GameObject* p_object, void*)
 {
 	if (ShouldBuildEditorModels() != FALSE && p_object->m_unk0x48 != NULL) {
 		((GameObjectModelBinding*) p_object->m_unk0x48)->ReleaseGameObjectModelBindingResources();
-		DecompThiscallFunctionVoid(&DestroyGameObjectModelBindingForOwner, p_object);
+		p_object->DestroyModelBinding();
 		g_displayRenderer->ReleaseAuxiliaryResource(g_aiQuadMaterial);
 		g_displayRenderer->ReleaseTextureResourceReference(g_aiQuadTexture, 1);
 	}

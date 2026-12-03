@@ -122,7 +122,7 @@ SkyBox::~SkyBox()
 	if (DecompThiscallFunction(&IsGameObjectDevelopmentOnly, &m_flags) == 0) {
 		SetSkyBoxSolidPassScope(0);
 	}
-	DecompThiscallFunctionVoid(&DestroyGameObjectModelBindingForOwner, this);
+	DestroyModelBinding();
 }
 
 #define SKY_BOX_MAX(p_a, p_b) ((p_a) > (p_b) ? (p_a) : (p_b))

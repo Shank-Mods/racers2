@@ -737,7 +737,7 @@ void __fastcall ShutDownTerrain(GameObject* p_object, void*)
 		}
 		g_displayRenderer->ReleaseAuxiliaryResource(terrain->m_material);
 	}
-	DestroyGameObjectModelBindingForOwner(terrain, NULL);
+	terrain->DestroyModelBinding();
 }
 
 // The cTerrain2 destructor: releases the 256 draw records.

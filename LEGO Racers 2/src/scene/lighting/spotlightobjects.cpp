@@ -243,7 +243,7 @@ static void __fastcall InitializeModelAndSpotLight(GameObject* p_object, void*)
 GameObject* __fastcall DestroyModelAndSpotLight(GameObject* p_object, void*, LegoU32 p_flags)
 {
 	p_object->m_vtable = &g_modelAndSpotLightDispatch.m_base;
-	DestroyGameObjectModelBindingForOwner(p_object, NULL);
+	p_object->DestroyModelBinding();
 	return DestroySecondaryDirectionalLight(p_object, NULL, p_flags);
 }
 

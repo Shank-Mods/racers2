@@ -157,6 +157,7 @@ struct GameObject {
 	void ApplyChildTransform(const LegoFloat* p_position, const LegoFloat* p_rotation);
 	void SetParent(GameObject* p_parent, LegoU32 p_flag);
 	void ClearParent(LegoU32 p_flag);
+	void DestroyModelBinding(); // gameobjectmodelbinding.cpp
 	const GameObjectDispatchView* m_vtable;
 	LegoU32 m_type;
 	LegoU32 m_flags;

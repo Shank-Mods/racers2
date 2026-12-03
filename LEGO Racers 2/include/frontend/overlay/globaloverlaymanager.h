@@ -62,6 +62,23 @@ struct GlobalOverlayListNode {
 	GlobalOverlayListNode* m_next;
 };
 
+// The settings a sprite is created from: GlobalOverlaySprite's fields after
+// its flags word, which AllocateSprite copies.
+struct GlobalOverlaySpriteSettings {
+	LegoFloat m_left, m_top, m_right, m_bottom;                 // 0x00
+	LegoFloat m_clipLeft, m_clipTop, m_clipRight, m_clipBottom; // 0x10
+	LegoFloat m_tileWidth, m_tileHeight;                        // 0x20
+	LegoU32 m_color;                                            // 0x28, alpha is its high byte
+	LegoS32 m_texture;                                          // 0x2c
+	LegoFloat m_u, m_v, m_uEnd, m_vEnd;                         // 0x30
+	LegoU32 m_type;                                             // 0x40
+	LegoU32 m_unk0x44;
+	LegoU32 m_alignment; // 0x48
+	LegoU32 m_unk0x4c;
+	LegoS32 m_listId; // 0x50
+};
+DECOMP_SIZE_ASSERT(GlobalOverlaySpriteSettings, 0x54);
+
 struct GlobalOverlaySprite {
 	LegoU32 m_flags;
 	LegoFloat m_left, m_top, m_right, m_bottom;
@@ -119,6 +136,10 @@ struct GlobalOverlayManager : GameObject {
 	GlobalOverlayRecord* AllocateRecord(const LegoU32* p_parameters, LegoS32 p_listId);
 	void MoveRecord(GlobalOverlayRecord* p_record, LegoS32 p_sourceList, LegoS32 p_destinationList);
 	GlobalOverlaySprite* AllocateSprite(const LegoU32* p_parameters);
+	GlobalOverlaySprite* AllocateSprite(const GlobalOverlaySpriteSettings* p_settings)
+	{
+		return AllocateSprite((const LegoU32*) p_settings);
+	}
 	void MoveSprite(GlobalOverlaySprite* p_sprite, LegoS32 p_sourceList, LegoS32 p_destinationList);
 };
 

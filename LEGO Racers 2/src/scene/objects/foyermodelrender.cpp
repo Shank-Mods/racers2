@@ -97,7 +97,7 @@ void ReleaseFoyerModelRenderBase(GameObject* p_object)
 	p_object->m_vtable = &g_foyerModelRenderDispatch.m_object;
 	PhysicalLifecycleState* state = (PhysicalLifecycleState*) ((LegoU8*) p_object + 0x58);
 	state->m_base.m_vtable = (const GameLifecycleDispatchView*) &g_foyerModelLifecycleDispatch;
-	DestroyGameObjectModelBindingForOwner(p_object, NULL);
+	p_object->DestroyModelBinding();
 	state->m_base.m_vtable = (const GameLifecycleDispatchView*) &g_carDisplayBaseTransformDispatch;
 }
 
@@ -178,7 +178,7 @@ void FoyerModelRenderObject::Destruct()
 	m_vtable = &g_foyerModelRenderDispatch.m_object;
 	PhysicalLifecycleState* state = (PhysicalLifecycleState*) ((LegoU8*) this + 0x58);
 	state->m_base.m_vtable = (const GameLifecycleDispatchView*) &g_foyerModelLifecycleDispatch;
-	DecompThiscallFunctionVoid(&DestroyGameObjectModelBindingForOwner, this);
+	DestroyModelBinding();
 	state->m_base.m_vtable = (const GameLifecycleDispatchView*) &g_carDisplayBaseTransformDispatch;
 	this->GameObject::~GameObject();
 }
