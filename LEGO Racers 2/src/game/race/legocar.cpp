@@ -140,10 +140,11 @@ static inline void SetSoundPitch(AudioSourceRecord* p_sound, LegoFloat p_pitch)
 	DecompThiscallVoid(&p_sound->m_vtable->m_setMaximumGain, p_sound, p_pitch);
 }
 
-static LegoBool32 SupportsExtendedTextureStages()
+// Retail calls the renderer slot in line at each use.
+static inline LegoBool32 SupportsExtendedTextureStages()
 {
-	return ((const RendererMainDispatch*) g_displayRenderer->m_vtable)
-		->m_supportsExtendedTextureStages(g_displayRenderer, NULL);
+	const RendererMainDispatch* dispatch = (const RendererMainDispatch*) g_displayRenderer->m_vtable;
+	return DecompThiscall(&dispatch->m_supportsExtendedTextureStages, g_displayRenderer);
 }
 
 static inline void SendRacerMessage(GameObject* p_racer, const CharBuffer24* p_name, LegoU32 p_value)
