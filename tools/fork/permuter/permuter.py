@@ -25,9 +25,24 @@ import traceback
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
+
+def _preset_env(argv):
+    """--results DIR / --state FILE become environment variables before config is
+    imported, so the spawned workers (and search.write_result) see them as well."""
+    for opt, var in (("--results", "LR2_PERMUTER_RESULTS"), ("--state", "LR2_PERMUTER_STATE")):
+        for i, a in enumerate(argv):
+            if a == opt and i + 1 < len(argv):
+                os.environ[var] = os.path.abspath(argv[i + 1])
+            elif a.startswith(opt + "="):
+                os.environ[var] = os.path.abspath(a[len(opt) + 1:])
+
+
+if __name__ == "__main__":
+    _preset_env(sys.argv[1:])
+
 import config  # noqa: E402
 
-STATE = os.path.join(config.WORK, "state.json")
+STATE = config.STATE
 STOP = os.path.join(config.WORK, "STOP")
 LOG = os.path.join(config.WORK, "permuter.log")
 SUMMARY = os.path.join(config.RESULTS, "summary.csv")
@@ -297,8 +312,8 @@ def cmd_run(args):
     if args.limit:
         queue = queue[:args.limit]
     workers = args.workers or max(1, (os.cpu_count() or 8) - 4)
-    log("permuter: %d functions queued, %d workers, %.1f min each, work folder %s" % (
-        len(queue), workers, args.minutes, config.WORK))
+    log("permuter: %d functions queued, %d workers, %.1f min each, work folder %s, results %s, state %s" % (
+        len(queue), workers, args.minutes, config.WORK, config.RESULTS, STATE))
     if not queue:
         return
     rng = random.Random(args.seed)
@@ -383,6 +398,9 @@ def main():
     s.add_argument("--fresh", action="store_true", help="ignore the state file")
     s = sub.add_parser("status", help="summary of the state file")
     s.add_argument("--top", type=int, default=30)
+    for s in sub.choices.values():
+        s.add_argument("--results", default=config.RESULTS, help="results folder (LR2_PERMUTER_RESULTS)")
+        s.add_argument("--state", default=STATE, help="state file of finished functions (LR2_PERMUTER_STATE)")
     args = p.parse_args()
     os.makedirs(config.WORK, exist_ok=True)
     return {"score": cmd_score, "validate": cmd_validate, "one": cmd_one, "run": cmd_run,

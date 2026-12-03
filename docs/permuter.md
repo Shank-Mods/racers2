@@ -123,7 +123,10 @@ P="C:/Users/lab2/Documents/Claude/LR2 Decomp/racers2/.venv/Scripts/python.exe"
 `--minutes` per function, `--min`/`--max` score window, `--functions` explicit
 list, `--avoid FILE` (path prefixes not to search, default
 `D:\lr2-work\permuter\avoid.txt`), `--priority below|idle`, `--max-cost`,
-`--fresh` (ignore the state file).
+`--fresh` (ignore the state file), `--results DIR` / `--state FILE` (keep a
+run's results and finished list apart from an earlier run's; also
+`LR2_PERMUTER_RESULTS` / `LR2_PERMUTER_STATE`). To skip what an earlier run
+already searched, start the new state file as a copy of the old one.
 
 Workers run at below-normal priority (or idle), and so do their compilers, so
 the PC stays usable.
@@ -144,7 +147,12 @@ It works through every candidate (about 630 functions at 75-99.9% on
 Ctrl+C or by creating the file `D:\lr2-work\permuter\STOP` (workers finish
 their current attempt). **Resume** by running the same command again: finished
 functions are recorded in `D:\lr2-work\permuter\state.json` and skipped
-(`--fresh` starts over). Results already written stay.
+(`--fresh` starts over). Results already written stay. Pass the same
+`--results`/`--state` again when resuming; `status` takes `--state` too.
+
+The checkout's `build/msvc` may be a directory junction to another drive
+(`mklink /J build\msvc D:\lr2-work\permuter-build\msvc`) to keep C: free;
+build.py, compare.py and the permuter all go through it unchanged.
 
 ### Files (D:\lr2-work\permuter, `LR2_PERMUTER_WORK`)
 

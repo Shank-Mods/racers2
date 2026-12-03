@@ -17,7 +17,10 @@ TOOLCHAIN = os.environ.get("MSVC6_ROOT", os.path.join(MAIN, ".tools", "msvc6-sp5
 DX_CONFIG = os.path.join(MAIN, "build", "config", "directx8", "directx8-config.json")
 
 WORK = os.environ.get("LR2_PERMUTER_WORK", r"D:\lr2-work\permuter")
-RESULTS = os.path.join(WORK, "results")
+# A second run can keep its results and its list of finished functions apart from
+# an earlier one (permuter.py --results/--state set these for the workers too).
+RESULTS = os.environ.get("LR2_PERMUTER_RESULTS") or os.path.join(WORK, "results")
+STATE = os.environ.get("LR2_PERMUTER_STATE") or os.path.join(WORK, "state.json")
 CAP_BYTES = int(float(os.environ.get("LR2_PERMUTER_CAP_GB", "5")) * (1 << 30))
 MIN_FREE_BYTES = int(float(os.environ.get("LR2_PERMUTER_MIN_FREE_GB", "5")) * (1 << 30))
 
