@@ -1117,7 +1117,7 @@ void AutoSteer(double p_now, LegoRacer* p_racer, const Vector3* p_goal, LegoBool
 		double oz = racer->m_position.m_z - p_racer->m_position.m_z;
 		double away = sqrt(ox * ox + oz * oz);
 		double side = AutoAngle(atan2(ox, oz) - heading);
-		if (away < 30.0 && fabs(side) < 1.2 && away < distance) {
+		if (away < 45.0 && fabs(side) < 1.5 && away < distance) {
 			wanted = heading + (side > 0 ? -1.0 : 1.0);
 			s_autoDodge = other;
 			break;
@@ -1311,10 +1311,10 @@ void UpdateAutoBonus(double p_now)
 			double targetDistance = AutoDistanceXZ(position, &manager->m_targetPosition);
 			// Deliver when full, when nothing is left to take, when the load
 			// finishes the game, or when the target is the nearer stop with
-			// two or more on board (a racer's hit drops the whole load). On
-			// Arctic the fifth balloon floats the car away for 8.5 s, so the
-			// load is delivered at three.
-			LegoS32 full = session->m_selectedMode == 1 ? 3 : manager->m_capacity;
+			// two or more on board. Outside Dino the load is delivered at
+			// three: a chaser's hit drops the whole load (Mars, Xalax), and
+			// on Arctic the fifth balloon floats the car away for 8.5 s.
+			LegoS32 full = session->m_selectedMode == 2 ? manager->m_capacity : 3;
 			LegoBool32 deliver = manager->m_carried > 0 &&
 								 (manager->m_carried >= full || best < 0 ||
 								  manager->m_delivered + manager->m_carried >= manager->m_needed ||

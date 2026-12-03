@@ -1,0 +1,23 @@
+# Slow-speed handling test (retail and rebuild with the same keys): the
+# startup movies (retail, or the rebuild with --movies), then 1 Player >
+# Arcade > Sandy Bay track 1 with the defaults, the race starts at about
+# 185 s. From 200 s, with the car standing on the grid (computer racers
+# gone): a short throttle tap and a coast to a stop, steering at walking
+# pace, a longer throttle and coast, a short reverse.
+125:tap RETURN
+131:tap DOWN
+132:tap RETURN
+138:tap RETURN
+144:tap RETURN
+150:tap RETURN
+156:tap RETURN
+162:tap RETURN
+168:tap RETURN
+174:tap RETURN
+200:hold W 0.4
+208:hold D 4
+208.5:hold W 0.25
+209.5:hold W 0.25
+210.5:hold W 0.25
+214:hold W 2
+224:hold X 1
