@@ -66,7 +66,7 @@ void FoyerTemplateInstance::Initialize()
 	if ((m_flags & 0x800000) == 0) {
 		WinFile file((const LegoChar*) m_templatePayload, 0, NULL);
 		LegoU32 length = file.GetManagedSize();
-		void* parsed = heap->AllocateFromEnd(length, "skeleton_buffer_space");
+		void* parsed = heap->AllocateFromEnd(length, "skeleton buffer space");
 		file.Read(parsed, length, 1);
 		m_skeletonCount = *(LegoS32*) ((LegoU8*) parsed + 0x10);
 		m_attachmentSkeletonIndex = *(LegoS32*) ((LegoU8*) parsed + 0x20);

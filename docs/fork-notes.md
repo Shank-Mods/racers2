@@ -544,7 +544,7 @@ here) and the installation folder. The game opens music
 (`CommentaryAudioStream`) files without sharing, as retail: when two copies
 want the same file at once the second gets no music, or its commentary hits
 `DebugBreak`, which the runner continues and reports as a warning. Launches
-are one at a time, which makes it rare; `--extra-args "_nomusic"` (retail
+are one at a time, which makes it rare; `--extra-args "/nomusic"` (retail
 option) removes the music half. Confirm any failure alone with quick_test.py.
 Do not run a fullscreen copy (quick_test, another session) during a parallel
 run: it switches the display mode (this PC's primary monitor goes from

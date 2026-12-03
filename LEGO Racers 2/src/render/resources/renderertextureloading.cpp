@@ -93,7 +93,7 @@ inline LegoBool32 ReadBitmapInfoFile(const LegoChar* p_sourcePath, BitmapInfoSet
 		LegoS32 slash = (LegoS32) strlen(path);
 		while (--slash >= 0 && path[slash] != '\\') {
 		}
-		strcpy(path + slash + 1, "ALL_FILES.BIF");
+		strcpy(path + slash + 1, "ALL FILES.BIF");
 	}
 	if (ManagedPathExists(path) != TRUE) {
 		return FALSE;

@@ -270,7 +270,7 @@ void GameManager::RenderFrame(LegoFloat p_frameDelta)
 	}
 
 	EndProfileRange(renderingTimeRange);
-	CharBuffer24 finishRenderingName("_Finish_Rendering");
+	CharBuffer24 finishRenderingName("Finish Rendering");
 	void* finishRenderingRange = BeginProfileRange(&finishRenderingName);
 	if (beganScene == 1) {
 		dispatch->m_endScene(renderer, NULL);

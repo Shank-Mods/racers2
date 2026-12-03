@@ -207,7 +207,7 @@ void GameController::Initialize()
 		storage = AllocateHeapMemory(0x68);
 		m_screenPrinter = storage == NULL ? NULL : new (storage) ScreenPrinter(&templates[12]);
 		ActivateStartupObject(m_screenPrinter);
-		if (FUN_004b4a60("_overdraw")) {
+		if (FUN_004b4a60("/overdraw")) {
 			GetApplication()->m_unk0x10 = 1;
 		}
 		RegisterGameControllerCallbacks();

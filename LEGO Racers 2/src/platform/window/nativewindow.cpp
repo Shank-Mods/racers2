@@ -33,11 +33,11 @@ BOOL CreateNativeWindow(WNDPROC p_windowProcedure)
 
 	LONG x = 0;
 	LONG y = 0;
-	if (FUN_004b4a60("windowx")) {
-		x = FUN_004b4b30("windowx");
+	if (FUN_004b4a60("/windowx")) {
+		x = FUN_004b4b30("/windowx");
 	}
-	if (FUN_004b4a60("windowy")) {
-		y = FUN_004b4b30("windowy");
+	if (FUN_004b4a60("/windowy")) {
+		y = FUN_004b4b30("/windowy");
 	}
 
 	return CreateNativeWindowEx(
