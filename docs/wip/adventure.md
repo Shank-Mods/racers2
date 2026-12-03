@@ -92,6 +92,18 @@ Status file for the Adventure-mode effort; update with every commit.
   and car builders are not menu mode 0, so codes typed there are ignored.
   Key script: `tools/fork/keys/adventure-dino.keys` (`--game-args "/warp"`).
 
+- **Loading a saved game works** (2026-12-03): with the save written at
+  Sparky's jetty (story 7) copied over `GameSave`, 1 Player > Adventure >
+  CONTINUE GAME > "ARE YOU SURE?" LEFT (yes) + RETURN loads Sandy Bay at
+  story 7 with the 4 collected bricks, arrow at the jetty, about 28 s after
+  launch (keys 14 RETURN, 17 RETURN, 19 DOWN, 20 RETURN, 23 LEFT, 24 RETURN).
+  This replaces the cheat-code route, whose 0.18 s taps sometimes do not
+  register (one run in two on 2026-12-03 stayed at story 1). From there the
+  Dino jump keys are `tools/fork/keys/adventure-load-dino.keys`; the Dino
+  car builder appears about 255 s in and Sparky's builder tutorial is still
+  typing 75 s later. The tester restores the user's `GameSave`/`LR2.cfg`
+  from the backup after every such run.
+
 ## Fork test option `/warp` (not retail)
 
 `src/frontend/foyer/foyerdebugwarp.cpp`, called at the top of
