@@ -560,7 +560,8 @@ Limits: windowed, not fullscreen as the sequential runs (a mode-specific bug
 shows in only one of them). The copies share the save and settings (read only
 here) and the installation folder. The game opens music
 (`DigitalMusicController::OpenWaveFile`) and commentary
-(`CommentaryAudioStream`) files without sharing, as retail: when two copies
+(`CommentaryAudioStream`) files without sharing, as retail (music: shared
+reading since round 24): when two copies
 want the same file at once the second gets no music, or its commentary hits
 `DebugBreak`, which the runner continues and reports as a warning. Launches
 are one at a time, which makes it rare; `--extra-args "/nomusic"` (retail
@@ -721,6 +722,15 @@ measured separately).
   `StopAndReleasePlaybackBuffer`). Retail runs one copy, so it never shows.
   The runners now pass retail's `/nomusic` to parallel copies (quick_test when
   another copy is running); `parallel_regression.py --music` keeps music.
+  **Fixed in the fork (round 24, 2026-12-03):** the music is opened with
+  `FILE_SHARE_READ`, a failed open clears the worker state
+  (`FailWaveFileOpen` in `audiomusiccontroller.cpp`), and
+  `RestoreDigitalMusicOutput` skips a missing file, buffer or notification
+  interface. Reproduced with one copy while another process held the music
+  files open: the old build hung in `Reopen` at the menu-to-race track change;
+  the fixed build ran and closed normally with the files held shared (music
+  opens) and exclusively (music silent). The runners still add `/nomusic`
+  (their file; harmless now).
 - **`/timescale` (a faster game clock) was tried and dropped.** The game is
   fixed-step: `AdvanceGameFrame` runs `NeedsSimulationStep` until the step
   counter (`m_frame`, 30 steps per second) catches up with
