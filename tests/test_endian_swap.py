@@ -1,0 +1,312 @@
+"""Big-endian loaders, tested on a little-endian PC (docs/data-formats.md).
+
+The game's conversion code (LEGO Racers 2/include/io/files/filebyteorder.h)
+is compiled with VC6 and LR2_SWAP_ON_LOAD=1 into tests/endian/endianswaptest.cpp
+and run on real game files. The expected results come from the format
+descriptions below, written independently of the C++ from
+docs/data-formats.md: unpack each field little-endian, pack it big-endian.
+
+A big-endian CPU sees the file's bytes unchanged; the loader's swap must turn
+them into the big-endian encoding of every field, and leave byte data (names,
+padding) alone. So:
+
+- swap(file) == big-endian re-encoding of the file, for every format;
+- the archive: given index files pre-swapped field by field (what the CPU's
+  native reads of the fields would see), the loader's swap plus the game's
+  decompressor extract the same bytes as tools/fork/gtc_extract.py;
+- GameSave: a big-endian load accepts the real saves (checksums over the file
+  bytes), gives the big-endian encoding, and a big-endian save writes the
+  original file back byte for byte.
+
+Needs the VC6 toolchain (MSVC6_ROOT, or .tools/msvc6-sp5 in this checkout or
+the main one) and the game installation; skipped without them.
+"""
+
+import glob
+import os
+import shutil
+import struct
+import subprocess
+import sys
+import tempfile
+import unittest
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+GAME = r"C:\Program Files (x86)\LEGO Media\LEGO Racers 2"
+SAVES = os.path.join(ROOT, "tools", "fork", "saves")
+AVR32_GXX = r"C:\WinAVR-20100110\bin\avr32-g++.exe"
+
+# ---------------------------------------------------------------------------
+# Format descriptions (struct codes; 'f' fields are swapped as 4 raw bytes).
+
+NAME = "9H2s"  # UTF-16 text[9] + 2 bytes padding
+BUILT_CAR = "iIi3f3f" + "3fII" * 36  # .ccd, 0x2f4 bytes
+
+FORMATS = {
+    "filelist": "128sII",  # FILELIST.INF entry, 0x88
+    "compress": "5I",  # COMPRESS.INF record, 0x14
+    "cfg": "I3i",  # LR2.cfg, 0x10
+    "ccd": BUILT_CAR,
+    "gamesave": (
+        # settings (GameController +0x130), 0x7fbc bytes with cookie and checksum
+        "f" + NAME * 2 + "25I" + "2I2f4Ii"  # 0x00 version, 0x04 names, 0x2c, 0x90..0xb3
+        + "3I" + "2I" * 2 + "2I" * 9 + "2I" * 9  # 0xb4 controller bindings, player 1
+        + "3I" + "2I" * 2 + "2I" * 9 + "2I" * 9  # player 2
+        + "5I" + "8i" + "I"  # 0x20c graphics, 0x220 unlocks, 0x240
+        + (NAME + "f") * 75  # 0x244 best times
+        + BUILT_CAR * 40  # 0x94c garage
+        + "8I4II5I" + "II"  # 0x7f6c, cookie, settings checksum
+        # session (StorySession), 0x1e30 bytes, then its checksum
+        + "Ii" + NAME * 2 + "8I2I" + BUILT_CAR * 10
+        + "IiiII2III8iIfI" + "I"
+    ),
+}
+
+RECORD_SIZES = {"filelist": 0x88, "compress": 0x14, "cfg": 0x10, "ccd": 0x2F4, "gamesave": 0x9DF0}
+
+
+def big_endian(fmt, data):
+    """Re-encode `data` (records of `fmt`, little-endian) field by field."""
+    fmt = fmt.replace("f", "I")
+    size = struct.calcsize("<" + fmt)
+    assert len(data) % size == 0, (len(data), size)
+    out = bytearray()
+    for offset in range(0, len(data), size):
+        out += struct.pack(">" + fmt, *struct.unpack_from("<" + fmt, data, offset))
+    return bytes(out)
+
+
+# ---------------------------------------------------------------------------
+# Building the harness.
+
+
+def find_toolchain():
+    candidates = [os.environ.get("MSVC6_ROOT", ""), os.path.join(ROOT, ".tools", "msvc6-sp5")]
+    try:
+        common = subprocess.run(
+            ["git", "-C", ROOT, "rev-parse", "--git-common-dir"], capture_output=True, text=True, check=True
+        ).stdout.strip()
+        candidates.append(os.path.join(os.path.dirname(os.path.abspath(os.path.join(ROOT, common))), ".tools", "msvc6-sp5"))
+    except (OSError, subprocess.CalledProcessError):
+        pass
+    for path in candidates:
+        if path and os.path.isfile(os.path.join(path, "VC98", "Bin", "cl.exe")):
+            return path
+    return None
+
+
+def build_harness(out_dir):
+    toolchain = find_toolchain()
+    if toolchain is None or os.name != "nt":
+        return None
+    bin_dir = os.path.join(toolchain, "VC98", "Bin")
+    env = os.environ.copy()
+    env["PATH"] = os.pathsep.join([bin_dir, os.path.join(toolchain, "Common", "MSDev98", "Bin"), env["PATH"]])
+    env["INCLUDE"] = os.path.join(toolchain, "VC98", "Include")
+    env["LIB"] = os.path.join(toolchain, "VC98", "Lib")
+    for name in ("CL", "_CL_"):
+        env.pop(name, None)
+    os.makedirs(out_dir, exist_ok=True)
+    env["TMP"] = env["TEMP"] = out_dir
+    exe = os.path.join(out_dir, "endianswaptest.exe")
+    sources = [
+        os.path.join(ROOT, "tests", "endian", "endianswaptest.cpp"),
+        os.path.join(ROOT, "LEGO Racers 2", "src", "io", "compression", "gtccompression.cpp"),
+    ]
+    subprocess.run(
+        [
+            os.path.join(bin_dir, "cl.exe"),
+            "/nologo",
+            "/O2",
+            "/MT",
+            "/W3",
+            "/DLR2_PORTABLE",
+            "/DLR2_SWAP_ON_LOAD=1",
+            "/I" + os.path.join(ROOT, "LEGO Racers 2", "include"),
+            "/I" + os.path.join(ROOT, "util"),
+            "/Fo" + out_dir + "\\",
+            "/Fe" + exe,
+        ]
+        + sources,
+        env=env,
+        check=True,
+        capture_output=True,
+    )
+    return exe
+
+
+class EndianSwapTest(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.tmp = tempfile.mkdtemp(prefix="lr2-endian-")
+        try:
+            cls.exe = build_harness(os.path.join(cls.tmp, "build"))
+        except subprocess.CalledProcessError as error:
+            raise AssertionError("harness build failed:\n" + error.stdout.decode(errors="replace"))
+        cls.have_game = os.path.isfile(os.path.join(GAME, "GAMEDATA.GTC"))
+
+    @classmethod
+    def tearDownClass(cls):
+        shutil.rmtree(cls.tmp, ignore_errors=True)
+
+    def setUp(self):
+        if self.exe is None:
+            self.skipTest("VC6 toolchain not found")
+
+    def need_game(self):
+        if not self.have_game:
+            self.skipTest("game installation not found")
+
+    def run_harness(self, *args):
+        return subprocess.run([self.exe] + list(args), check=True, capture_output=True, text=True).stdout
+
+    def swap(self, fmt, data):
+        src = os.path.join(self.tmp, "in.bin")
+        dst = os.path.join(self.tmp, "out.bin")
+        with open(src, "wb") as f:
+            f.write(data)
+        self.run_harness("swap", fmt, src, dst)
+        with open(dst, "rb") as f:
+            return f.read()
+
+    def check_format(self, fmt, data):
+        swapped = self.swap(fmt, data)
+        self.assertEqual(len(swapped), len(data))
+        expected = big_endian(FORMATS[fmt], data)
+        if swapped != expected:
+            first = next(i for i in range(len(data)) if swapped[i] != expected[i])
+            self.fail("%s: first difference at 0x%x" % (fmt, first))
+        self.assertEqual(self.swap(fmt, swapped), data)
+
+    def test_format_sizes(self):
+        for fmt, size in RECORD_SIZES.items():
+            self.assertEqual(struct.calcsize("<" + FORMATS[fmt]), size, fmt)
+
+    def test_archive_index(self):
+        self.need_game()
+        for fmt, name in (("filelist", "FILELIST.INF"), ("compress", "COMPRESS.INF")):
+            with open(os.path.join(GAME, name), "rb") as f:
+                self.check_format(fmt, f.read())
+
+    def test_display_config(self):
+        self.check_format("cfg", struct.pack("<I3i", 0xC0F1C0F1, 1024, 768, 32))
+
+    def test_default_cars(self):
+        self.need_game()
+        sys.path.insert(0, os.path.join(ROOT, "tools", "fork"))
+        import gtc_extract  # opens the game files
+
+        cars = [e for e in gtc_extract.entries if e[0].upper().endswith(".CCD")]
+        self.assertGreaterEqual(len(cars), 46)
+        for name, offset, size in cars:
+            data = gtc_extract.read(offset, size)
+            self.assertEqual(size, 0x2F4, name)
+            self.check_format("ccd", data)
+            self.assertEqual(struct.unpack_from("<I", data, 4)[0], 0x13, name)
+
+    def test_localized_strings(self):
+        self.need_game()
+        sys.path.insert(0, os.path.join(ROOT, "tools", "fork"))
+        import gtc_extract  # opens the game files
+
+        files = [e for e in gtc_extract.entries if "LEGO STRINGS." in e[0].upper() and not e[0].upper().endswith(".TXT")]
+        self.assertEqual(len(files), 9)
+        for name, offset, size in files:
+            data = gtc_extract.read(offset, size)
+            # u32 N, N + 2 u32, u32 count, count x (char key[12], u32 offset), u16 text
+            words = struct.unpack_from("<I", data)[0] + 4
+            count = struct.unpack_from("<I", data, (words - 1) * 4)[0]
+            text = words * 4 + count * 0x10
+            fmt = "%dI" % words + "12sI" * count + "%dH" % ((size - text) // 2) + "%ds" % ((size - text) % 2)
+            swapped = self.swap("strings", data)
+            self.assertEqual(swapped, big_endian(fmt, data), name)
+            # The first string, read back big-endian, is text.
+            first = struct.unpack_from("<I", data, words * 4 + 12)[0]
+            self.assertLess(first, size, name)
+
+    def test_saved_games(self):
+        saves = sorted(glob.glob(os.path.join(SAVES, "*.GameSave")))
+        self.assertTrue(saves)
+        for path in saves:
+            with open(path, "rb") as f:
+                data = f.read()
+            self.check_format("gamesave", data)
+
+            # Big-endian load: accepted, converted, checksums consistent.
+            converted = os.path.join(self.tmp, "converted.bin")
+            self.assertEqual(self.run_harness("loadsave", path, converted).split(), ["ok", "consistent"], path)
+            with open(converted, "rb") as f:
+                image = f.read()
+            expected = big_endian(FORMATS["gamesave"], data)
+            for offset in range(0, len(image), 4):
+                if offset in (0x7FB8, 0x9DEC):  # checksums of the converted image
+                    continue
+                self.assertEqual(image[offset:offset + 4], expected[offset:offset + 4], "%s 0x%x" % (path, offset))
+
+            # Big-endian save of that image: the original file again.
+            written = os.path.join(self.tmp, "written.bin")
+            self.run_harness("savesave", converted, written)
+            with open(written, "rb") as f:
+                self.assertEqual(f.read(), data, path)
+
+            # A damaged save is refused, as on little-endian.
+            # (a byte next to non-zero ones, so that the sum of products changes)
+            spot = next(i for i in range(1, 0x7FB0) if data[i - 1] and data[i + 1])
+            damaged = bytearray(data)
+            damaged[spot] ^= 0x55
+            bad = os.path.join(self.tmp, "damaged.bin")
+            with open(bad, "wb") as f:
+                f.write(damaged)
+            self.assertEqual(self.run_harness("loadsave", bad, converted).split(), ["bad"])
+
+    def test_big_endian_compiler(self):
+        # avr32-g++ (WinAVR) is big-endian, like the Wii's PowerPC GCC: the
+        # switch must turn on by itself and the conversion code must compile.
+        gcc = os.environ.get("LR2_BIG_ENDIAN_GXX", AVR32_GXX)
+        if not os.path.isfile(gcc):
+            self.skipTest("no big-endian GCC")
+        source = os.path.join(self.tmp, "becheck.cpp")
+        with open(source, "w") as f:
+            f.write(
+                '#include "io/files/filebyteorder.h"\n'
+                "#if !LR2_BIG_ENDIAN || !LR2_SWAP_ON_LOAD\n#error big-endian not detected\n#endif\n"
+                "int Check(void* p_save) { SwapSavedGame(p_save); SwapBuiltCar(p_save);\n"
+                "  SwapArchiveFileEntries(p_save, 1); return ConvertSavedGameFromFile(p_save); }\n"
+            )
+        result = subprocess.run(
+            [gcc, "-fsyntax-only", "-Wall", "-I" + os.path.join(ROOT, "LEGO Racers 2", "include"),
+             "-I" + os.path.join(ROOT, "util"), "-I" + os.path.join(ROOT, "port", "include"), source],
+            capture_output=True, text=True,
+        )
+        self.assertEqual(result.returncode, 0, result.stderr)
+
+    def test_archive_end_to_end(self):
+        self.need_game()
+        sys.path.insert(0, os.path.join(ROOT, "tools", "fork"))
+        import gtc_extract
+
+        index = {}
+        for fmt, name in (("filelist", "FILELIST.INF"), ("compress", "COMPRESS.INF")):
+            with open(os.path.join(GAME, name), "rb") as f:
+                path = os.path.join(self.tmp, name + ".be")
+                with open(path, "wb") as out:
+                    out.write(big_endian(FORMATS[fmt], f.read()))
+                index[fmt] = path
+
+        # A spread of files: first, last, the largest, a few in between.
+        entries = gtc_extract.entries
+        chosen = [entries[0], entries[-1], max(entries, key=lambda e: e[2])]
+        chosen += [entries[i] for i in range(0, len(entries), max(1, len(entries) // 12))]
+        out_dir = os.path.join(self.tmp, "extracted")
+        os.makedirs(out_dir, exist_ok=True)
+        self.run_harness(
+            "gtc", index["filelist"], index["compress"], os.path.join(GAME, "GAMEDATA.GTC"), out_dir,
+            *[e[0] for e in chosen]
+        )
+        for number, (name, offset, size) in enumerate(chosen):
+            with open(os.path.join(out_dir, str(number)), "rb") as f:
+                self.assertEqual(f.read(), gtc_extract.read(offset, size), name)
+
+
+if __name__ == "__main__":
+    unittest.main()

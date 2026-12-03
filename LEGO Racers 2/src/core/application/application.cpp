@@ -12,6 +12,9 @@
 #if LR2_PLATFORM_LAYER
 #include "platform/host/hostfile.h"
 #endif
+#if LR2_SWAP_ON_LOAD
+#include "io/files/filebyteorder.h"
+#endif
 
 struct DisplayConfigRecord {
 	LegoU32 m_marker;
@@ -70,6 +73,9 @@ void Application::LoadDisplayConfig()
 			record.m_display.m_bitDepth = 32;
 			file.Read(&record, sizeof(record), 1);
 			file.CloseManaged();
+#if LR2_SWAP_ON_LOAD
+			SwapDisplayConfigRecord(&record);
+#endif
 			if (record.m_marker == 0xc0f1c0f1) {
 				m_display = record.m_display;
 			}
@@ -104,7 +110,14 @@ void Application::SaveDisplayConfig()
 	g_savedDisplayConfig.m_marker = 0xc0f1c0f1;
 	g_savedDisplayConfig.m_display = m_display;
 	WinFile file(path.m_data, 1, NULL);
+#if LR2_SWAP_ON_LOAD
+	// The file stays little-endian: write a converted copy.
+	DisplayConfigRecord fileRecord = g_savedDisplayConfig;
+	SwapDisplayConfigRecord(&fileRecord);
+	file.WriteExact(&fileRecord, sizeof(fileRecord));
+#else
 	file.WriteExact(&g_savedDisplayConfig, sizeof(g_savedDisplayConfig));
+#endif
 	file.CloseManaged();
 	GetFileManager()->SetFlags(1, FALSE);
 }

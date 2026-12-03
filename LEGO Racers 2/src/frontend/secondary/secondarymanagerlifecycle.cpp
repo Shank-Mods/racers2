@@ -85,6 +85,11 @@ void __fastcall StopControllerCdTrack(GameController*, void*); // 0x0040a3b0, fr
 #if LR2_PLATFORM_LAYER
 #include "platform/host/hostfile.h"
 #endif
+#if LR2_SWAP_ON_LOAD
+#include "io/files/filebyteorder.h"
+
+static BOOL WriteSavedGameFile(WinFile* p_file);
+#endif
 
 struct SecondaryContentArchiveManager;
 struct SecondaryContentArchiveDispatch {
@@ -3315,7 +3320,11 @@ void SecondaryManager::UpdateSpecialMode(LegoFloat p_elapsed)
 			strcat(path.m_data, "\\");
 			strcat(path.m_data, g_secondarySaveFilename);
 			WinFile file(path.m_data, 1, NULL);
+#if LR2_SWAP_ON_LOAD
+			m_saveLoadResult = WriteSavedGameFile(&file);
+#else
 			m_saveLoadResult = file.WriteExact(&g_secondarySavedGame, sizeof(g_secondarySavedGame));
+#endif
 			file.CloseManaged();
 			Application* first = GetApplication();
 			Application* second = GetApplication();
@@ -3408,6 +3417,18 @@ static LegoU32 __fastcall ComputeSecondarySaveChecksum(void*, void*, const LegoU
 	return sum;
 }
 
+#if LR2_SWAP_ON_LOAD
+// Big-endian builds: the file stays little-endian, checksums included
+// (io/files/filebyteorder.h, docs/data-formats.md).
+static SecondarySavedGame g_savedGameFileImage;
+
+static BOOL WriteSavedGameFile(WinFile* p_file)
+{
+	BuildSavedGameFileImage(&g_secondarySavedGame, &g_savedGameFileImage);
+	return p_file->WriteExact(&g_savedGameFileImage, sizeof(g_savedGameFileImage));
+}
+#endif
+
 // FUNCTION: LEGORACERS2 0x004293d0
 void SecondaryManager::EnterSpecialMode()
 {
@@ -3432,6 +3453,11 @@ LegoBool32 SecondaryManager::LoadSavedGame()
 		if (file.GetManagedSize() == sizeof(g_secondarySavedGame)) {
 			LegoBool32 read = file.Read(&g_secondarySavedGame, sizeof(g_secondarySavedGame), 1);
 			file.CloseManaged();
+#if LR2_SWAP_ON_LOAD
+			if (read) {
+				read = ConvertSavedGameFromFile(&g_secondarySavedGame);
+			}
+#endif
 			if (read) {
 				loaded = ValidateSavedGame();
 			}

@@ -35,6 +35,29 @@
 #endif
 #endif
 
+// LR2_BIG_ENDIAN is 1 on big-endian targets (the Wii's PowerPC). Every data
+// file the game reads is little-endian (docs/data-formats.md); a big-endian
+// build swaps each multi-byte field once, right after a loader reads it, and
+// back before a save is written. Detected from the compiler; define it to 0
+// or 1 on the command line to override. Test it with #if.
+//
+// LR2_SWAP_ON_LOAD selects the swapping code in the loaders. It follows
+// LR2_BIG_ENDIAN; the host-side tests (tests/test_endian_swap.py) set it to 1
+// on a little-endian PC to run the swaps on pre-swapped files. Both are 0 in
+// the retail-matching build, where the swaps compile to nothing.
+#ifndef LR2_BIG_ENDIAN
+#if (defined(__BYTE_ORDER__) && defined(__ORDER_BIG_ENDIAN__) && __BYTE_ORDER__ == __ORDER_BIG_ENDIAN__) ||          \
+	defined(__BIG_ENDIAN__) || defined(_BIG_ENDIAN) || defined(__ARMEB__) || defined(__AVR32__)
+#define LR2_BIG_ENDIAN 1
+#else
+#define LR2_BIG_ENDIAN 0
+#endif
+#endif
+
+#ifndef LR2_SWAP_ON_LOAD
+#define LR2_SWAP_ON_LOAD LR2_BIG_ENDIAN
+#endif
+
 // LR2_FORCEINLINE marks the helpers of a few large retail functions that
 // VC6 compiled as one body. VC6 stops expanding ordinary inline functions
 // once a caller grows large, so these need __forceinline to come out in

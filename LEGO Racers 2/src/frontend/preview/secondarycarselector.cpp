@@ -37,6 +37,9 @@
 #include <new.h>
 #include <stdio.h>
 #include <string.h>
+#if LR2_SWAP_ON_LOAD
+#include "io/files/filebyteorder.h"
+#endif
 
 extern LegoChar g_carDisplayModelPathStorage[14][128];
 extern Vector3 g_characterBuilderPositionOffset;
@@ -1895,7 +1898,14 @@ void SecondaryBrickBuilder::StoreSecondaryBuiltCar(LegoU32 p_save)
 	CalculateSecondaryBuiltCarBounds(car);
 	if (p_save != 0) {
 		WinFile file("Game Data\\Car Builder\\saved.ccd", 1, NULL);
+#if LR2_SWAP_ON_LOAD
+		// The file stays little-endian: write a converted copy.
+		SecondaryBuiltCar fileCar = *car;
+		SwapBuiltCar(&fileCar);
+		file.WriteExact(&fileCar, sizeof(SecondaryBuiltCar));
+#else
 		file.WriteExact(car, sizeof(SecondaryBuiltCar));
+#endif
 		file.CloseManaged();
 	}
 }

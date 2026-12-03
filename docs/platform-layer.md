@@ -50,7 +50,8 @@ What else a port must handle, beyond these calls:
 - **Byte order.** Every data file (models, textures, tracks, saves) is read
   by casting a buffer to a structure, little-endian. A big-endian target
   (the Wii) swaps on load: in the readers (`io/files`, model/texture/terrain
-  loaders), never by changing the structures.
+  loaders), never by changing the structures. Formats and loaders:
+  `docs/data-formats.md`.
 - **Paths.** The game writes `Data\Menus\...` with backslashes and the data
   files' names do not always have the case the game asks for. The host layer
   converts (section 3).
@@ -212,7 +213,7 @@ D3D8's coordinate conventions to keep in mind: left-handed, row vectors
 | 5 | Render: the device interface under `DisplayRenderer`; GL 2.1/ES 2 backend with generated shaders; texture format conversion | 3-6 weeks (the big one) | 2 |
 | 6 | Movies: pl_mpeg (single-header MPEG-1 decoder) into the existing movie texture; or skip movies at first (`/nomovies` already exists) | 2-4 days | 5 |
 | 7 | First Linux build (CMake toolchain without the Windows bits); then the Steam Deck (same build) and macOS | 1 week of fixing | 2-5 |
-| 8 | Byte order: swap on load in the data readers; test by running the swapped readers on the PC first | 1-2 weeks | - (can run in parallel) |
+| 8 (started) | Byte order: swap on load in the data readers; test by running the swapped readers on the PC first. Done: archive index, LR2.cfg, GameSave, `.ccd`, language strings (`docs/data-formats.md`) | 1-2 weeks | - (can run in parallel) |
 | 9 | Wii backends: GX renderer, AX audio, WPAD/PAD, libogc clock/threads, libfat files | 4-8 weeks | 1-8 |
 | 10 | Network transport (UDP) when the cut network mode works (`docs/roadmap.md` step 3) | 1-2 weeks | 1 |
 

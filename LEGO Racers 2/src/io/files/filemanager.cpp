@@ -5,6 +5,9 @@
 #include "io/files/winfileutil.h"
 #include "memory/memoryblock.h"
 #include "memory/memoryheap.h"
+#if LR2_SWAP_ON_LOAD
+#include "io/files/filebyteorder.h"
+#endif
 
 #include <string.h>
 
@@ -69,6 +72,9 @@ void FileManager::Initialize(BOOL p_force)
 	m_unk0x20 = GetMemoryHeap()->Allocate(fileListSize, "cFileCat: File entry list");
 	m_unk0x24 = fileListSize / sizeof(ArchiveFileEntry);
 	fileList.Read(m_unk0x20, fileListSize, 1);
+#if LR2_SWAP_ON_LOAD
+	SwapArchiveFileEntries(m_unk0x20, m_unk0x24);
+#endif
 
 	ArchiveFileEntry* entries = (ArchiveFileEntry*) m_unk0x20;
 	for (LegoS32 index = 0; index < m_unk0x24; ++index) {
@@ -268,6 +274,9 @@ GtcBlockCache::GtcBlockCache()
 		m_recordCount = infoSize / sizeof(GtcChunkRecord);
 		m_records = (GtcChunkRecord*) GetMemoryHeap()->Allocate(infoSize, "sCompressedChunkInfo array");
 		compressionInfo.Read(m_records, infoSize, 1);
+#if LR2_SWAP_ON_LOAD
+		SwapGtcChunkRecords(m_records, m_recordCount);
+#endif
 		m_buffer = (LegoU8*) GetMemoryHeap()->Allocate(0x20080, "Compressed data buffer");
 	}
 }

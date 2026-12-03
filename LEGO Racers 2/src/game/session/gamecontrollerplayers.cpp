@@ -3,6 +3,9 @@
 #include "game/controller/gamecontrollerinitialization.h"
 #include "game/session/gamecontrollersession.h"
 #include "io/files/winfile.h"
+#if LR2_SWAP_ON_LOAD
+#include "io/files/filebyteorder.h"
+#endif
 
 // GLOBAL: LEGORACERS2 0x0053ed7c
 const LegoChar* g_defaultPlayerCarPaths[46] = {
@@ -60,6 +63,9 @@ void LoadDefaultPlayerCar(const CharBuffer128* p_path, GameControllerItemBlock* 
 	WinFile file(p_path->m_data, 0, NULL);
 	file.Read(p_configuration, 0x2f4, 1);
 	file.CloseManaged();
+#if LR2_SWAP_ON_LOAD
+	SwapBuiltCar(p_configuration);
+#endif
 }
 
 // STUB: LEGORACERS2 0x0040ac30
