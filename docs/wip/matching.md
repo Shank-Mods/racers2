@@ -964,12 +964,37 @@ before a call both sides make). Now members; a `__stdcall` member would push
 `this`, so they are plain thiscall (the stack cleanup is the same). An
 inline free GetRegistryMediaPath keeps the foyer caller unchanged.
 
-**Smaller.** WorldRainSystem and InputController construct their arrays by
-walking a pointer (retail's strength-reduced pointer starts at the array,
-`leascan.py` lists similar spots); GetDirectSoundErrorText's case order.
+**Shared and jump-only functions.** `thunkscan.py` lists inventory "thunk"
+entries that are a lone `jmp` and that drafted code calls. 0x00451be0 is the
+pits' remove routine (a jump to the model removal); retail's weapons call it
+and use it in their tables (their identical copy was folded), now
+`RemoveThePits` in checkpoints.cpp. 0x004f5a00 is `BitmapImage::Destroy` (a
+jump to ReleaseStorage, probably the destructor), called by terrain and
+texture code. `thunkcallers.py THUNK TARGET` counts retail calls to each.
 
-Results so far: 2168 implemented, **2140 exact**, 28 near; byte-identical
-13.5%+ (see the end of this section for the final figures).
+**Smaller.** WorldRainSystem and InputController construct their arrays by
+walking a pointer (retail's strength-reduced pointer starts at the array;
+`leascan.py` lists similar spots); GetDirectSoundErrorText's case order;
+the AI wrong-way checks read the next checkpoint once (Car/Berg/Mech
+CheckDirection 90 -> 97.5); menu widget bounds compare `value > bound`
+(retail's operand order; `fswap.py` finds float compares loaded the other
+way round and rewrites the source line from the rebuild's line annotation);
+plain `/ 4` and `/ 8` instead of hand-written signed-division forms.
+`dcall.py` and `slotconv.py` also follow tail jumps.
+
+Tried and dropped: `DecompThiscallTable` for the skipped value-returning slot
+calls (`slotconv2.py`, types from explicit casts or a unique owning struct):
+as many drafts down as up. Converting the skipped callers' statement calls
+lowered them again. `CountActiveGameCameras` takes `this` in retail but from
+three unrelated classes; left free.
+
+Results: 2190 implemented, **2162 exact** (base 2039), 28 near;
+byte-identical 148.4 KB = **14.1%** by size (base 129.9 KB, 12.3%). 647
+drafts up, 7 down by 0.1-4 points, no exact function lost. The downs are
+fold-winner flips with no code change (the three selection constructors via
+GameControllerItem::Initialize / ConstructFoyerSkeletonRecord,
+StaticSpatialGrid, GetWorldPosition, BergAIObject::ChooseTarget) and
+PrepareSplash (0.1, alignment).
 
 Behaviour scans this pass: `signpair.py` (signed/unsigned jump, sar/shr,
 movsx/movzx pairs) lists 93 drafts, nearly all loop counters or diff
@@ -979,8 +1004,36 @@ one; same cases), the sar/shr colour extractions (masked to a byte
 afterwards): no behaviour difference. `storescan.py` (member stores made by
 one side only) mostly shows base-register differences; ModelResourceCache
 ::Release, EffectSkidmarks::Initialize (retail constructs the default slots
-through `eh vector constructor iterator` with 0x0043b860) and the input
-controller bindings were checked: same values stored.
+through `eh vector constructor iterator` with 0x0043b860), UpdateOilslick and
+the input controller bindings were checked: same values stored.
+`opcount.py cdq idiv div` (signed division counts per side) found the hue
+bug below. `constscan.py` (immediates used by one side only) is too noisy
+to be useful beyond pointing at the compare-order pattern (`0x41`).
+
+## Behaviour differences found in round 10
+
+- **Hue colours** (`BuildAnimationHueColor`, 0x004be460): retail uses the
+  usual hue/saturation/value sectors. The draft swapped the rising and
+  falling components for hues 0-59 (green), 60-119 (red) and 180-239
+  (green), so colours jumped back and forth instead of cycling smoothly.
+  Used by the character shield, the weapon band and shell colours and the
+  render-cycle hue. Fixed. **Needs an in-game check**: the shield and
+  weapon colour cycling should now sweep evenly through the rainbow.
+
+## What is left after round 10
+
+- 68 direct-call and 69 slot-call callers keep the old form (`dcall_skip.txt`,
+  `slot_skip.txt`): callees taking `GameObjectType` by value (the template
+  copy costs a temporary) and value-returning slots that compile to
+  `add eax, N; call [eax]`.
+- LegoCar::~LegoCar (retail: restore the head tables and jump to
+  FoyerModelRenderObject::Destruct, which ends with ~GameObject) cannot be
+  expressed while CarBase derives from GameObject with a destructor of its
+  own; reccmp also shows no original instructions for it (the inventory
+  entry runs 7200 bytes into an unlisted function at 0x004409a0).
+- Round 9's list otherwise stands (function-local statics with constructors,
+  the AI control-word constructor 0x00427470 without an inventory entry,
+  large differently-shaped drafts).
 
 ## Patterns (apply them to other drafts)
 
