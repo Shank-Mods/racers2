@@ -1394,6 +1394,121 @@ Rebased onto work/thiscall-windows e288f9d3 (round 13 merged).
 - Weapon tables: the base weapon's +0x54 slot is the only one stored at
   start-up.
 
+## Round 15: object templates from constructors, string and float tables
+
+Branch `worktree-agent-a33d982ca7090bae2`, based on round 14
+(`worktree-agent-ac3000f06d75dfa88`, 01cdeaee, on work/thiscall-windows
+e288f9d3; the base had not moved when checked). Baseline 2192 exact,
+byte-identical 162.8 KB (15.4%). Avoid-list as round 14. Scratch scripts in
+the session scratchpad `r15/`: round 14's (paths updated) plus `vc.sh FILE`
+(compiles one test file with VC6 /O2 /Ob1 into `tmp/out.asm`: the quickest
+way to find the source shape of a retail sequence), `si.py AFTER NEW VAR
+[GROUP]` (inserts an initialiser marker into staticinitializers.h),
+`strscan.py` / `fltscan.py [--add]` (original strings / .rdata floats the
+drafts use that reccmp does not know), `elfsyms.py` + `ps2da.py ADDR SIZE`
+(PS2 ELF symbol list and MIPS disassembly with symbol names: the PS2
+sinit functions show which constructors build each template), `oxref.py
+VA` (where our exe uses an address), `genpreset.py` / `genvar.py` (VC6
+in-line budget experiments).
+
+### Object templates (sInitCObject / sInitGeneralMobile)
+
+The PS2 symbols name the template types and their constructors:
+`sInitCObject(const cObjectControl&, const String24*, const String24*)`,
+`sInitAtomPhysics(const Vector&, const Quaternion&, float, float, int)`,
+`sInitMobilePhysics(const sInitAtomPhysics&, float, const MatDiag&)`,
+`sInitGeneralMobile` (object + mobile physics + file name + flag bits),
+`sInitLegoWeapon` (a general mobile renamed "Weapon slizer").
+Retail's template initialisers are file-scope objects built from nested
+temporaries of these in-line constructors, so the source form is:
+
+```cpp
+static LegoWeaponTemplate g_weaponTemplate = FoyerModelRenderTemplate(
+	GameObjectTemplate(0xa),
+	PhysicalLifecycleParameters(
+		AtomPhysicsParameters(Vector3Value(0, 0, 0),
+			QuaternionValue(Vector3Value(0, 0, 0), 1.0f), 0.5f, 0.5f, 0),
+		1.0f, Vector3Value(1, 1, 1)),
+	CharBuffer128("game data\\common\\models\\pickups\\pickup.md2"));
+```
+
+- New in-line constructors: `GameObjectTemplate(flags, name = "NoName",
+  type = "")`, `AtomPhysicsParameters` (new base of
+  PhysicalLifecycleParameters: position, orientation, friction, response,
+  property), `PhysicalLifecycleParameters(body, mass, inertia)`,
+  `FoyerModelRenderTemplate(object, physics, path, sharedModel = TRUE)`,
+  `QuaternionValue(const Vector3&, w)` (copies the vector part whole under
+  LR2_MSVC_X86_TRICKS; component stores change the temporaries' layout),
+  `SkinnedModelTemplate(model, skeleton, skin)` (character bodies, the
+  Berg), `SceneSpinnerTemplate(...)`.
+- **VC6's evaluation order** (found with `vc.sh`, it decides which form
+  retail's source had): in-line temporaries (and default arguments, left
+  to right) are expanded first; plain temporaries such as
+  `CharBuffer128("...")` are then built right to left; a plain string
+  converted to a `const CharBuffer128&` parameter is built before
+  everything. So: names before path = `CharBuffer128("path")`; path first
+  = the path passed as a string; "" before the name = both names explicit
+  (`GameObjectTemplate(2, CharBuffer24("NoName"), CharBuffer24(""))`).
+- A template copied whole into the global after construction is a derived
+  type initialised from the base temporary (`LegoWeaponTemplate`); copying
+  into a temporary of the same slot first = a base-type global initialised
+  from a derived temporary (corkscrew, slizer).
+- The template's last word is a union with bit fields: bit 0 = the object
+  loads its own (uncached) copy of the model (ConstructGameObjectModelBinding
+  / LoadModelResource); retail sets it from a negated argument
+  (`and al, 0xfe; xor eax, 1`), so the constructor takes `p_sharedModel`.
+- The old lazy set-ups (character model templates on first
+  InitializeCharacterVisual, the Berg's body on first use) are start-up
+  objects again, as retail.
+
+Exact (21): the five weapon templates, drill, disk sensor, spinner, power-up
+brick, bonus pickup model, the human/alien/rama bodies and the head, the
+Berg's body, the camera's physical parameters, the controller scene
+object's, bonus game's and secondary light's object templates, the
+character part presets, NormalizeCarDisplayIndexedRecords.
+
+### Other changes
+
+- **reccmp/strings.csv +249, reccmp/floats.csv +211**: original string and
+  .rdata float addresses the drafts use whose text/value the rebuilt side
+  already names (strscan.py / fltscan.py). About 130 drafts up by a few
+  points each; three small alignment drops.
+- **Sprite colours are four bytes** (SecondarySpriteColor: blue, green,
+  red, alpha), as retail's initialiser stores them: car builder panels 36
+  -> 62 (the rest is a register swap).
+- **GetLocalizedStringTable in line** (retail reads the overlay manager's
+  pointer in place; reached through the manager's storage so the header
+  stays DirectX-free): 9 callers up. GetMenuInputName in retail's shape 55
+  -> 85 (code -1 still avoids reading before the table).
+- **Character part presets exact**: the vectors are Vector3Value, retail's
+  in-line Vector constructor, so VC6 expands the same 20 of 40 records.
+  Retail folds that constructor's out-of-line copy into Vector3::SetValues
+  (0x00404100); our linker cannot (SetValues is not in-line), so
+  **reccmp/rebuilt-twins.csv** (new, read by tools/reccmp_asmcmp.py
+  `name_rebuilt_twins`) shows our copy under its identical twin's name.
+  The array helper 0x00401020 has a `SYNTHETIC` marker (`vector constructor
+  iterator'`, library_msvc.h).
+
+### Tried and left
+
+- **The game manager's template** (0x00406ee0): the template is easy, but
+  reccmp pairs the start-up function only through a unique cross reference,
+  and retail's game controller is a real global object whose constructor
+  call also references the template. Ours is storage plus a macro, used by
+  the foyer scene code (avoid-list), so the initialiser was left as a draft.
+- **The base weapon's +0x54 slot** (0x004ba130): filling it statically needs
+  GetSecondaryRenderZero non-static, which the rules forbid (trivial body,
+  linker folding). Still stored at start-up.
+- **Vector3 constructors** (instead of Vector3Value): breaks about 40 brace
+  initialisers, some in avoid-list files.
+
+### Behaviour difference found in round 15 (needs an in-game check)
+
+- **Stencil debug stripes** (GameManager::RenderFrame, application flag
+  set): 32 stripes, each a 32nd of the screen high and 0.0235 wide; the
+  draft used 0.0235 for the heights too, so the stripes covered only the
+  top three quarters of the screen. Debug display only.
+
 ## Patterns (apply them to other drafts)
 
 - **Render-state cache inlined.** Most retail callers test
