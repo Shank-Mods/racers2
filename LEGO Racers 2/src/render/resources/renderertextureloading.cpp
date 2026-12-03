@@ -1,17 +1,17 @@
 #include "io/files/winfile.h"
-#include "math/floatround.h"
 #include "memory/memoryblock.h"
 #include "memory/memoryheap.h"
 #include "render/bitmap/bitmapimage.h"
 #include "render/core/renderer.h"
 #include "render/resources/rendererrecords.h"
+#include "math/floatround.h"
 
 #include <math.h>
+#include <stdlib.h>
+#include <string.h>
 #if LR2_SWAP_ON_LOAD
 #include "io/files/assetbyteorder.h"
 #endif
-#include <stdlib.h>
-#include <string.h>
 
 namespace
 {

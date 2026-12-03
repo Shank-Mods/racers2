@@ -1,3 +1,4 @@
+#include "memory/memoryblock.h"
 #include "scene/terrain/terrainocclusion.h"
 
 #include "core/application/application.h"
@@ -6,7 +7,6 @@
 #include "game/objects/gameobjectrenderprep.h"
 #include "io/files/winfile.h"
 #include "math/scalarutil.h"
-#include "memory/memoryblock.h"
 #include "memory/memoryheap.h"
 #include "physics/dynamics/physicallifecycle.h"
 #include "platform/timing/systemclock.h"
