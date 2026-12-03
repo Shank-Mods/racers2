@@ -17,6 +17,8 @@ struct SecondaryManagerMediaState;
 // stage 4 asks for confirmation, stage 5 is the finished pose.
 struct SelectionGridChoice;
 struct SecondaryCharacterSelector {
+	SecondaryCharacterSelector* Construct(); // 0x00463ec0
+	void Destroy();                          // 0x00463f20
 	void BeginSecondaryCharacterSelection(LegoU32 p_player);
 	void LoadSecondaryCharacterSelector(BitmapFont* p_font);
 	void ReleaseSecondaryCharacterSelector();
