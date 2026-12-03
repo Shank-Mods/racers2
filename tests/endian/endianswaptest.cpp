@@ -106,6 +106,13 @@ static int SwapCommand(const char* p_format, const char* p_in, const char* p_out
 			return 3;
 		}
 	}
+	else if (strcmp(p_format, "wrl") == 0) {
+		LegoU32 unconverted = SwapWorldFile(data, size);
+		if (unconverted == 0xffffffff) {
+			return 3;
+		}
+		printf("%u\n", unconverted); // records whose class has no layout yet
+	}
 	else if (strcmp(p_format, "md2") == 0) {
 		if (!SwapModelFile(data, size)) {
 			return 3;

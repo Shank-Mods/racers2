@@ -692,4 +692,128 @@ inline LegoBool32 SwapModelFile(void* p_data, LegoU32 p_size)
 	return cursor == end ? TRUE : FALSE;
 }
 
+// ---------------------------------------------------------------------------
+// Worlds (.wrl; InitializeLegoWorld). "RC2W", u32 version (11), then records
+// to the end: "OBMG", char[0x1c] class name, u32 body size, the body. Every
+// body starts with the 0x34-byte GameObjectTemplate (u32 flags, two
+// char[0x18] names); the rest is the class's template. The objects keep
+// pointers into the loaded records, so the loader converts each record once,
+// in place, right after reading the file.
+//
+// Class layouts known so far (runs from the body start, after the flags;
+// anything not listed is bytes): 12 of the 61 retail classes, 89% of the
+// 13016 retail records. Other classes get only their size and flags converted;
+// their bodies still need a layout (docs/data-formats.md).
+
+struct WorldClassLayout {
+	const LegoChar* m_className;
+	LegoU32 m_bodySize;         // the size every record of the class has; 0: variable
+	const ByteOrderRun* m_runs; // within the body
+	LegoU32 m_runCount;
+	LegoU32 m_wordsFrom; // non-zero: every byte from here to the body's end is a 4-byte field
+};
+
+// A placed model record (CarDisplayModelObject; 0xdc): f32[3] position,
+// f32[4] rotation, f32[3] scale, char[0x80] model path.
+static const ByteOrderRun g_worldPlacedModelRuns[] = {{0x34, 10, 4}};
+// A physical model record (FoyerModelRenderTemplate; 0xf0): 0x38 bytes of
+// physics parameters (f32 position, rotation, friction, response, u32
+// property, f32 mass, inertia), char[0x80] path, u32 flags.
+static const ByteOrderRun g_worldPhysicalModelRuns[] = {{0x34, 14, 4}, {0xec, 1, 4}};
+// A placed model record and one 4-byte field (cWeaponPickup, cThePits; 0xe0).
+static const ByteOrderRun g_worldPlacedModelWordRuns[] = {{0x34, 10, 4}, {0xdc, 1, 4}};
+// AISectionTemplate (0x1a0): u32 index, u32 next[8], previous[8], u16
+// marked, u16, u32, 8 route points of f32[8] + u32.
+static const ByteOrderRun g_worldAISectionRuns[] = {{0x34, 17, 4}, {0x78, 2, 2}, {0x7c, 73, 4}};
+// AIQuadTemplate (0x98): f32[3] corners[4], f32[3]; 0x70..0x95 not known
+// yet (left as bytes); u16 at 0x96. Retail drops these records.
+static const ByteOrderRun g_worldAIQuadRuns[] = {{0x34, 15, 4}, {0x96, 1, 2}};
+// CheckPointTemplate (0x19c): a placed model record, then s32 index, next[4],
+// f32 scales[4], progress, s32 point count, f32[3] points[10], normal,
+// centre, f32 radius: 4-byte fields.
+static const ByteOrderRun g_worldCheckPointRuns[] = {{0x34, 10, 4}, {0xdc, 0x30, 4}};
+// Templates that are 4-byte fields after the GameObjectTemplate:
+// SceneSpinnerTemplate (0x5c), FoyerStartPositionTemplate (0x54), the race
+// start position and the cinematic camera (0x54), SplineTemplate (s32
+// closed, s32 segment count, u32, f32, then 0x20-byte segments: f32[3] x 2,
+// f32 length, u32 flags).
+static const ByteOrderRun g_worldNoRuns[] = {{0, 0, 4}};
+
+static const WorldClassLayout g_worldClassLayouts[] = {
+	{"cGeneralStatic", 0xdc, g_worldPlacedModelRuns, LR2_BYTE_ORDER_RUN_COUNT(g_worldPlacedModelRuns), 0},
+	{"cMergedGeneralStatic", 0xdc, g_worldPlacedModelRuns, LR2_BYTE_ORDER_RUN_COUNT(g_worldPlacedModelRuns), 0},
+	{"cGeneralMobile", 0xf0, g_worldPhysicalModelRuns, LR2_BYTE_ORDER_RUN_COUNT(g_worldPhysicalModelRuns), 0},
+	{"cWeaponPickup", 0xe0, g_worldPlacedModelWordRuns, LR2_BYTE_ORDER_RUN_COUNT(g_worldPlacedModelWordRuns), 0},
+	{"cThePits", 0xe0, g_worldPlacedModelWordRuns, LR2_BYTE_ORDER_RUN_COUNT(g_worldPlacedModelWordRuns), 0},
+	{"cAISection", 0x1a0, g_worldAISectionRuns, LR2_BYTE_ORDER_RUN_COUNT(g_worldAISectionRuns), 0},
+	{"cAIQuad", 0x98, g_worldAIQuadRuns, LR2_BYTE_ORDER_RUN_COUNT(g_worldAIQuadRuns), 0},
+	{"cCheckPoint", 0x19c, g_worldCheckPointRuns, LR2_BYTE_ORDER_RUN_COUNT(g_worldCheckPointRuns), 0},
+	{"cSpinner", 0x5c, g_worldNoRuns, 0, 0x34},
+	{"cFoyerStartPos", 0x54, g_worldNoRuns, 0, 0x34},
+	{"cRaceStartPos", 0x54, g_worldNoRuns, 0, 0x34},
+	{"cCinematicCamera", 0x54, g_worldNoRuns, 0, 0x34},
+	{"cSpline", 0, g_worldNoRuns, 0, 0x34},
+};
+
+static const LegoU32 g_worldRecordHeaderSize = 0x24;
+static const LegoU32 g_worldClassNameSize = 0x1c;
+
+inline const WorldClassLayout* FindWorldClassLayout(const LegoChar* p_className)
+{
+	for (LegoU32 index = 0; index < LR2_BYTE_ORDER_RUN_COUNT(g_worldClassLayouts); ++index) {
+		if (strncmp(p_className, g_worldClassLayouts[index].m_className, g_worldClassNameSize) == 0) {
+			return &g_worldClassLayouts[index];
+		}
+	}
+	return NULL;
+}
+
+// One record (header and body), from file order.
+inline LegoBool32 SwapWorldRecord(LegoU8* p_record)
+{
+	LegoU32 size = ReadLittleEndian32(p_record + 0x20);
+	LegoU8* body = p_record + g_worldRecordHeaderSize;
+	SwapInPlace32(p_record + 0x20);
+	if (size >= 4) {
+		SwapInPlace32(body); // GameObjectTemplate::m_flags
+	}
+	const WorldClassLayout* layout = FindWorldClassLayout((const LegoChar*) p_record + 4);
+	if (layout == NULL || (layout->m_bodySize != 0 && layout->m_bodySize != size)) {
+		return FALSE;
+	}
+	SwapRuns(body, layout->m_runs, layout->m_runCount);
+	if (layout->m_wordsFrom != 0 && layout->m_wordsFrom < size) {
+		SwapArray32(body + layout->m_wordsFrom, (size - layout->m_wordsFrom) / 4);
+	}
+	return TRUE;
+}
+
+// The whole file. Returns the number of records whose body has no known
+// layout yet (their size and flags are converted, the rest is not), or
+// 0xffffffff when the records do not tile the file (nothing converted past
+// the bad record).
+inline LegoU32 SwapWorldFile(void* p_data, LegoU32 p_size)
+{
+	LegoU8* data = (LegoU8*) p_data;
+	if (p_size < 8) {
+		return 0xffffffff;
+	}
+	SwapInPlace32(data + 4); // version
+	LegoU8* record = data + 8;
+	LegoU8* end = data + p_size;
+	LegoU32 unconverted = 0;
+	while (record < end) {
+		if ((LegoU32) (end - record) < g_worldRecordHeaderSize ||
+			ReadLittleEndian32(record + 0x20) > (LegoU32) (end - record) - g_worldRecordHeaderSize) {
+			return 0xffffffff;
+		}
+		LegoU32 size = ReadLittleEndian32(record + 0x20);
+		if (!SwapWorldRecord(record)) {
+			++unconverted;
+		}
+		record += g_worldRecordHeaderSize + size;
+	}
+	return unconverted;
+}
+
 #endif // LR2_ASSETBYTEORDER_H

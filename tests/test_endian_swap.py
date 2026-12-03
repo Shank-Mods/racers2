@@ -282,6 +282,49 @@ def model_parts(data):
     return parts, tags
 
 
+# World record bodies by class (after the GameObjectTemplate: u32 flags, two
+# char[0x18] names), from the class templates in the source. Classes not
+# listed are converted only as far as their size and flags.
+PLACED_MODEL = "10f128s"  # position, rotation, scale, model path (0x34..0xdc)
+WORLD_CLASSES = {
+    "cGeneralStatic": PLACED_MODEL,
+    "cMergedGeneralStatic": PLACED_MODEL,
+    "cGeneralMobile": "7f2fI4f128sI",  # physics parameters, path, flags
+    "cWeaponPickup": PLACED_MODEL + "I",
+    "cThePits": PLACED_MODEL + "I",
+    "cAISection": "17I2HI" + "8fI" * 8,  # index, next, previous, marked, ?, ?, route points
+    "cAIQuad": "15f38sH",  # corners, a vector, unknown bytes, u16
+    "cCheckPoint": PLACED_MODEL + "i4i4ffi30f3f3ff",
+    "cSpinner": "3ff3f3f",
+    "cFoyerStartPos": "3f4fi",
+    "cRaceStartPos": "8I",
+    "cCinematicCamera": "8I",
+}
+
+
+def world_parts(data):
+    parts = [(4, "I")]  # version after "RC2W"
+    offset, unconverted = 8, 0
+    while offset < len(data):
+        assert data[offset:offset + 4] == b"OBMG"
+        name = data[offset + 4:offset + 0x20].split(b"\0")[0].decode()
+        size = _u32(data, offset + 0x20)
+        parts.append((offset + 0x20, "2I"))  # size, template flags
+        body = offset + 0x24
+        if name == "cSpline":  # s32 closed, count, u32, f32, segments f32[7] + u32
+            count = _u32(data, body + 0x38)
+            assert size == 0x44 + 0x20 * count
+            parts.append((body + 0x34, "iiIf" + "7fI" * count))
+        elif name in WORLD_CLASSES:
+            fmt = WORLD_CLASSES[name]
+            assert struct.calcsize("<" + fmt) == size - 0x34, (name, size)
+            parts.append((body + 0x34, fmt))
+        else:
+            unconverted += 1
+        offset = body + size
+    return parts, unconverted
+
+
 # ---------------------------------------------------------------------------
 # Building the harness.
 
@@ -530,6 +573,20 @@ class EndianSwapTest(unittest.TestCase):
         self.assertEqual((kinds[b"COLD"], kinds[b"SKN0"], kinds[b"SHA0"]), (1021, 19, 11))
         self.check_many("md2", items)
 
+    def test_worlds(self):
+        self.need_game()
+        files = archive_files(".WRL")
+        self.assertEqual(len(files), 5)
+        for name, data in files:
+            self.assertEqual(data[:4], b"RC2W", name)
+            parts, unconverted = world_parts(data)
+            self.check_parts("wrl", name, data, parts)
+            src = os.path.join(self.tmp, "world.bin")
+            with open(src, "wb") as f:
+                f.write(data)
+            reported = self.run_harness("swap", "wrl", src, os.path.join(self.tmp, "world.out"))
+            self.assertEqual(int(reported), unconverted, name)
+
     def test_occlusion(self):
         self.need_game()
         files = archive_files("\\OCCLUSION DATA")
@@ -597,6 +654,9 @@ class EndianSwapTest(unittest.TestCase):
                 "int Check(void* p_save) { SwapSavedGame(p_save); SwapBuiltCar(p_save);\n"
                 "  SwapArchiveFileEntries(p_save, 1);\n"
                 "  SwapSkeletonFile(p_save, 0x100); SwapAnimationHeader(p_save); SwapAnimationBody(p_save, 8);\n"
+                "  SwapOcclusionNodes(p_save, 1); SwapTgaFile(p_save, 0x40);\n"
+                "  SwapTerrainFile(p_save, 0x100, 1, 1); SwapModelFile(p_save, 0x100);\n"
+                "  SwapWorldFile(p_save, 0x100);\n"
                 "  return ConvertSavedGameFromFile(p_save); }\n"
             )
         result = subprocess.run(
