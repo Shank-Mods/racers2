@@ -62,6 +62,7 @@ struct ModelResource {
 	void FinalizeModelDrawPlans();
 	ModelResource* CopySecondaryModelResource(const ModelResource* p_source);
 	void ConfigureModelShadow(LegoU32 p_enable, const LegoChar* p_texture, LegoU32 p_generate);
+	void ReleaseShadowData(); // 0x004c6c90, modelshadow.cpp
 	LegoU32 m_signature;
 	LegoU32 m_hasSpecialPrimitives;
 	LegoU32 m_unk0x08;

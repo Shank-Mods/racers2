@@ -13,10 +13,9 @@
 extern DisplayRenderer* g_displayRenderer;
 
 // STUB: LEGORACERS2 0x004c6c90
-void __fastcall ReleaseModelShadowData(ModelResource* p_model, void* p_unusedEdx)
+void ModelResource::ReleaseShadowData()
 {
-	(void) p_unusedEdx;
-	ModelShadowData* shadow = (ModelShadowData*) p_model->m_unk0x28;
+	ModelShadowData* shadow = (ModelShadowData*) m_unk0x28;
 	if (shadow != NULL) {
 		--shadow->m_referenceCount;
 		if ((LegoS32) shadow->m_referenceCount <= 0x1f) {
@@ -38,7 +37,7 @@ void __fastcall ReleaseModelShadowData(ModelResource* p_model, void* p_unusedEdx
 		}
 		if (shadow->m_referenceCount == 0) {
 			FreeHeapMemory(shadow);
-			p_model->m_unk0x28 = NULL;
+			m_unk0x28 = NULL;
 		}
 		DecompThiscallFunctionVoid(&ReleaseSharedShadowGeometry, g_displayRenderer);
 	}

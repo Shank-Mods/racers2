@@ -45,6 +45,8 @@ struct CharacterVisual {
 	void ReleaseCharacterVisualResources();
 	void ReleaseCharacterVisualAudioSources();
 	void InitializeCharacterVisualResources();
+	void ResetPreviewFrame();     // 0x00451280
+	void ResetAnimationState();   // 0x00451290
 	void EnterCharacterDrivingMode();
 	void BeginCharacterShieldEffect(LegoFloat p_duration);
 	void UpdateCharacterHiddenAnimation(LegoFloat);

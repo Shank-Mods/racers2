@@ -40,6 +40,7 @@ struct CharacterTrailManager {
 		CharacterTrail* p_trail
 	);
 	void UpdateCharacterTrailEdge(const Vector3*, CharacterTrail*);
+	LegoBool32 IsDirectionTooSteep(Vector3 p_delta);
 	LegoU32 m_unk0x00;
 	LegoS32 m_count;
 	CharacterTrail m_trails[32];
@@ -50,7 +51,6 @@ DECOMP_SIZE_ASSERT(CharacterTrailPoint, 0x20);
 DECOMP_SIZE_ASSERT(CharacterTrail, 0x220);
 DECOMP_STATIC_ASSERT(offsetof(CharacterTrailManager, m_dirty) == 0x443c);
 
-static LegoBool32 __fastcall IsCharacterTrailDirectionTooSteep(CharacterTrailManager*, void*, Vector3);
 
 // STUB: LEGORACERS2 0x004766c0
 void __fastcall AddCharacterFootstepTrail(
@@ -130,7 +130,7 @@ void CharacterTrailManager::StartCharacterFootstepTrail(
 		trail->m_points[0] = *last;
 		Vector3 delta = *p_position;
 		delta.Subtract(&last->m_position);
-		if (DecompThiscallFunction(&IsCharacterTrailDirectionTooSteep, this, delta) == 1) {
+		if (IsDirectionTooSteep(delta) == 1) {
 			--m_count;
 			return;
 		}
@@ -168,7 +168,7 @@ void CharacterTrailManager::ExtendCharacterFootstepTrail(
 		delta.Subtract(&previous->m_position);
 		LegoFloat length = (LegoFloat) sqrt(delta.Dot(&delta));
 		if (length > 0.01f && length < g_characterTrailSegmentLength) {
-			if (DecompThiscallFunction(&IsCharacterTrailDirectionTooSteep, this, delta) != 0) {
+			if (IsDirectionTooSteep(delta) != 0) {
 				return;
 			}
 			CharacterTrailPoint* last = previous + 1;
@@ -185,7 +185,7 @@ void CharacterTrailManager::ExtendCharacterFootstepTrail(
 	CharacterTrailPoint* point = &p_trail->m_points[count];
 	Vector3 delta = *p_position;
 	delta.Subtract(&point[-1].m_position);
-	if (DecompThiscallFunction(&IsCharacterTrailDirectionTooSteep, this, delta) == 1) {
+	if (IsDirectionTooSteep(delta) == 1) {
 		return;
 	}
 	point->m_position = *p_position;
@@ -211,7 +211,7 @@ void CharacterTrailManager::ExtendCharacterFootstepTrail(
 }
 
 // STUB: LEGORACERS2 0x00476d40
-static LegoBool32 __fastcall IsCharacterTrailDirectionTooSteep(CharacterTrailManager*, void*, Vector3 p_delta)
+LegoBool32 CharacterTrailManager::IsDirectionTooSteep(Vector3 p_delta)
 {
 	LegoFloat square = p_delta.m_x * p_delta.m_x + p_delta.m_z * p_delta.m_z + p_delta.m_y * p_delta.m_y;
 	return square > 0.0001f && 0.75f < AbsoluteFloat(p_delta.m_y * (1.0f / (LegoFloat) sqrt(square)));

@@ -16,6 +16,7 @@
 struct BonusPickup : GameObject {
 	void SetState(LegoS32 p_state, const Vector3* p_flightStart, const Vector3* p_flightEnd);
 	void Destruct();
+	LegoBool32 IsReturning(); // 0x00496430
 
 	// m_state values (SetBonusPickupState).
 	enum {
@@ -42,6 +43,5 @@ DECOMP_STATIC_ASSERT(offsetof(BonusPickup, m_returnTime) == 0x190);
 DECOMP_STATIC_ASSERT(offsetof(BonusPickup, m_terrainMaximum) == 0x1b8);
 
  // 496250
-LegoBool32 __fastcall IsBonusPickupReturning(BonusPickup* p_pickup, void*); // 496430
 
 #endif // LR2_BONUSPICKUP_H

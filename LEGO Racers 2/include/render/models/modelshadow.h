@@ -55,6 +55,5 @@ DECOMP_STATIC_ASSERT(offsetof(ModelShadowData, m_textureReferenceMask) == 0x2c);
 DECOMP_STATIC_ASSERT(offsetof(ModelShadowData, m_geometryReferenceMask) == 0x30);
 DECOMP_STATIC_ASSERT(offsetof(ModelShadowData, m_referenceCount) == 0x34);
 
-void __fastcall ReleaseModelShadowData(ModelResource* p_model, void* p_unusedEdx);
 
 #endif // LR2_MODELSHADOW_H

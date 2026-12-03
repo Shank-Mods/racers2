@@ -331,7 +331,7 @@ void __fastcall CollectArcticBalloon(BonusGameManager* p_manager, void*, GameObj
 	ArcticBonusGame* arctic = (ArcticBonusGame*) p_manager;
 	BonusPickup* pickup = (BonusPickup*) p_pickup;
 	if (arctic->m_carried < arctic->m_capacity && pickup->m_state == BonusPickup::e_stateShown &&
-		DecompThiscallFunction(&IsBonusPickupReturning, pickup) == FALSE) {
+		pickup->IsReturning() == FALSE) {
 		if (++arctic->m_carried == arctic->m_capacity) {
 			arctic->m_floatTimer = 0;
 			arctic->m_floatStep = 0;
@@ -1298,7 +1298,7 @@ void __fastcall CollectBonusPickup(BonusGameManager* p_manager, void*, GameObjec
 {
 	BonusPickup* pickup = (BonusPickup*) p_pickup;
 	if (p_manager->m_carried < p_manager->m_capacity && pickup->m_state == BonusPickup::e_stateShown &&
-		DecompThiscallFunction(&IsBonusPickupReturning, pickup) == FALSE) {
+		pickup->IsReturning() == FALSE) {
 		p_manager->m_carried++;
 		pickup->SetState(2, NULL, NULL);
 		PlayBonusSound(p_manager->m_scoreSound);

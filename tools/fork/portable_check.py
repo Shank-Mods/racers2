@@ -114,7 +114,11 @@ def main():
 
     failures = []
     ran = 0
-    if args.clang and os.path.isfile(args.clang):
+    if args.clang and os.path.isfile(args.clang) and not os.path.isfile(args.directx8_config):
+        # clang-cl reads VC6's headers and the DirectX SDK from that file.
+        print("clang-cl skipped: no DirectX configuration at", args.directx8_config,
+              "(pass --directx8-config or set LR2_DIRECTX8_CONFIG; in a worktree, use the main checkout's)")
+    elif args.clang and os.path.isfile(args.clang):
         failures += check_clang(args.clang, args.directx8_config, args.jobs)
         ran += 1
     elif args.clang:

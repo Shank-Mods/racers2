@@ -31,7 +31,6 @@ static void __fastcall RemoveNetworkAppLayer(GameObject* p_object, void*)
 	p_object->Remove();
 }
 static void __cdecl OnNetworkPeerDeparture(LegoU32, LegoU32);
-static void __fastcall ClearNetworkChatInput(NetworkChatState*, void*);
 static NetworkTextInputQueue* __fastcall InitializeNetworkTextQueue(NetworkTextInputQueue*, void*);
 static void __fastcall ClearNetworkTextQueue(NetworkTextInputQueue*, void*);
 
@@ -169,7 +168,7 @@ LegoBool32 NetworkAppLayer::HostMenuNetworkSession()
 		m_sessionState = 1;
 		DecompThiscallVoid(&service->m_vtable->m_setCurrentRecordName, service, "TESTNAME");
 		m_chat.ClearNetworkChatHistory();
-		DecompThiscallFunctionVoid(&ClearNetworkChatInput, &m_chat);
+		m_chat.ClearInput();
 		DecompThiscallVoid(&service->m_vtable->m_setUnknownWord0x2c, service, (LegoU32) &OnNetworkPeerDeparture);
 	}
 	return result;
@@ -352,7 +351,7 @@ void NetworkAppLayer::UpdateNetworkClient(LegoFloat p_elapsed)
 			m_discoveryState = 3;
 			m_discoveryTime = 0.0f;
 			m_chat.ClearNetworkChatHistory();
-			DecompThiscallFunctionVoid(&ClearNetworkChatInput, &m_chat);
+			m_chat.ClearInput();
 		}
 		else if (state == 0) {
 			LegoFloat center[2] = {0.5f, 0.5f};
@@ -970,17 +969,17 @@ NetworkChatState* NetworkChatState::InitializeNetworkChat()
 	m_historyIndex = 0;
 	m_changed = 1;
 	DecompThiscallFunction(&InitializeNetworkTextQueue, &m_queue);
-	DecompThiscallFunctionVoid(&ClearNetworkChatInput, this);
+	ClearInput();
 	ClearNetworkChatHistory();
 	return this;
 }
 
 // FUNCTION: LEGORACERS2 0x00495060
-static void __fastcall ClearNetworkChatInput(NetworkChatState* p_chat, void*)
+void NetworkChatState::ClearInput()
 {
-	memset(p_chat->m_input, 0, sizeof(p_chat->m_input));
-	p_chat->m_inputLength = 0;
-	p_chat->m_changed = 1;
+	memset(m_input, 0, sizeof(m_input));
+	m_inputLength = 0;
+	m_changed = 1;
 }
 
 // FUNCTION: LEGORACERS2 0x00495080
@@ -1041,7 +1040,7 @@ void NetworkChatState::SendNetworkChatInput()
 			m_sender,
 			&payloadKey
 		);
-		DecompThiscallFunctionVoid(&ClearNetworkChatInput, this);
+		ClearInput();
 		m_changed = 1;
 	}
 }

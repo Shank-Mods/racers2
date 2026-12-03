@@ -211,8 +211,6 @@ struct CharacterVisualHeadInstance : GameObject {
 DECOMP_SIZE_ASSERT(CharacterVisualHeadInstance, 0x18c);
 
 GameObject* __fastcall DestroyCharacterVisualHead(GameObject*, void*, LegoU32);
-static void __fastcall ResetCharacterVisualPreviewFrame(CharacterVisual*, void*);
-static void __fastcall ResetCharacterVisualAnimationState(CharacterVisual*, void*);
 void __fastcall ConfigureCharacterShadowBounds(ModelShadowData*, void*, ModelBounds*, LegoFloat, LegoFloat);
 
 LegoU32 __fastcall IntegrateFoyerModelRenderMotion(GameObject*, void*);
@@ -545,8 +543,8 @@ static void __fastcall InitializeCharacterVisual(GameObject* p_object, void*)
 		visual->InitializeCharacterVisualResources();
 	}
 	*(LegoU32*) (bytes + 0x170) = 0;
-	DecompThiscallFunctionVoid(&ResetCharacterVisualPreviewFrame, visual);
-	DecompThiscallFunctionVoid(&ResetCharacterVisualAnimationState, visual);
+	visual->ResetPreviewFrame();
+	visual->ResetAnimationState();
 	visual->m_body->m_flags = (visual->m_body->m_flags & 0xffe0dfff) | 0xc000;
 	*(CharacterVisual**) ((LegoU8*) visual->m_body + 0x39c) = visual;
 	ApplyFoyerModelRenderTransform(visual->m_body, (LegoFloat*) (bytes + 0xbc), (LegoFloat*) (bytes + 0xc8));
@@ -791,15 +789,15 @@ static void __fastcall SetCharacterVisualAnimationState(CharacterVisual* p_visua
 }
 
 // FUNCTION: LEGORACERS2 0x00451280
-static void __fastcall ResetCharacterVisualPreviewFrame(CharacterVisual* p_visual, void*)
+void CharacterVisual::ResetPreviewFrame()
 {
-	*(LegoU32*) ((LegoU8*) p_visual + 0x180) = 0xffffffff;
+	*(LegoU32*) ((LegoU8*) this + 0x180) = 0xffffffff;
 }
 
 // FUNCTION: LEGORACERS2 0x00451290
-static void __fastcall ResetCharacterVisualAnimationState(CharacterVisual* p_visual, void*)
+void CharacterVisual::ResetAnimationState()
 {
-	*(LegoU32*) ((LegoU8*) p_visual + 0x188) = 0xffffffff;
+	*(LegoU32*) ((LegoU8*) this + 0x188) = 0xffffffff;
 }
 
 // STUB: LEGORACERS2 0x004512a0
@@ -859,8 +857,8 @@ void CharacterVisual::UpdateCharacterVisualPreviewAnimation()
 			}
 			*(LegoFloat*) (bytes + 0x170) = 0.0f;
 		}
-		DecompThiscallFunctionVoid(&ResetCharacterVisualPreviewFrame, this);
-		DecompThiscallFunctionVoid(&ResetCharacterVisualAnimationState, this);
+		ResetPreviewFrame();
+		ResetAnimationState();
 	}
 }
 

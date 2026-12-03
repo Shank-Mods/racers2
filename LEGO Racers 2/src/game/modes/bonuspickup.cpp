@@ -474,9 +474,9 @@ void BonusPickup::SetState(
 
 // Whether the pickup is still waiting to be shown again (state 4).
 // FUNCTION: LEGORACERS2 0x00496430
-LegoBool32 __fastcall IsBonusPickupReturning(BonusPickup* p_pickup, void*)
+LegoBool32 BonusPickup::IsReturning()
 {
-	return p_pickup->m_returnTime > 0.0f;
+	return m_returnTime > 0.0f;
 }
 
 // Retail 0x00496450 (factory slot +0x04; inside the inventory entry at 0x00496430).
