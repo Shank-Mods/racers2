@@ -18,7 +18,6 @@
 // These controller startup routines are recovered at their callers and remain
 // separate helpers until their full bodies and dependencies are closed.
 void __fastcall PrepareSecondarySessionPlayers(GameObject*, void*);
-void ApplicationNoOp();
 
 struct GameControllerTimedEvents {
 	LegoS32 m_count;
@@ -65,17 +64,6 @@ static inline void SetTimedOverlayActive(GlobalOverlayRecord* p_record, LegoBool
 	else {
 		p_record->m_flags &= ~2;
 	}
-}
-
-static inline void ResetControllerSimulationScheduler()
-{
-	extern LegoU8 g_simulationSchedulerInitialized;
-	if ((g_simulationSchedulerInitialized & 1) == 0) {
-		g_simulationSchedulerInitialized |= 1;
-		g_simulationScheduler.Reset(0);
-		atexit(ApplicationNoOp);
-	}
-	g_simulationScheduler.Reset(0);
 }
 
 // STUB: LEGORACERS2 0x004082a0
@@ -163,7 +151,7 @@ LegoU32 GameController::Update(LegoU32 p_elapsed)
 			return 1;
 		}
 		this->PrepareFoyerControllerScene();
-		ResetControllerSimulationScheduler();
+		GetInitializedSimulationScheduler()->Reset(0);
 		g_gameController.PrepareControllerSceneChildren();
 		DecompThiscallFunctionVoid(&StartFoyerManager, m_foyerManager);
 		break;
@@ -202,7 +190,7 @@ LegoU32 GameController::Update(LegoU32 p_elapsed)
 			return 1;
 		}
 		this->PrepareSelectedGameModeScene();
-		ResetControllerSimulationScheduler();
+		GetInitializedSimulationScheduler()->Reset(0);
 		if (*(LegoU32*) ((LegoU8*) m_networkApp + 0x5c) == 3) {
 			((BattleManager*) m_battleManager)->m_state = BattleManager::e_stateSetUp;
 		}
@@ -213,7 +201,7 @@ LegoU32 GameController::Update(LegoU32 p_elapsed)
 			return 1;
 		}
 		this->PrepareSelectedGameModeScene();
-		ResetControllerSimulationScheduler();
+		GetInitializedSimulationScheduler()->Reset(0);
 		((ControllerTrackDispatch*) ((GameObject*) m_bonusGameManager)->m_vtable)
 			->m_selectTrack((GameObject*) m_bonusGameManager, NULL, GetGameControllerSession()->m_track - 1);
 		break;

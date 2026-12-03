@@ -2305,7 +2305,7 @@ void __fastcall ResetStartOfRace(GameObject* p_start, void*)
 
 // Resets the race objects and the simulation clock for the countdown. PS2
 // StartOfRace::RestartTimersAndObjects.
-// STUB: LEGORACERS2 0x004107c0
+// FUNCTION: LEGORACERS2 0x004107c0
 void StartOfRace::RestartTimersAndObjects()
 {
 	g_gameController.ReinitializeRaceObjects();
