@@ -1,0 +1,11 @@
+# Main menu -> Game Options -> Controls -> Player 1: the CHOOSE BUTTONS
+# screen (MenuInputBindingWidget), with /nomovies. Only navigates: no
+# binding is changed and nothing is saved when the run ends at /exitafter.
+# Checked in-game with /inputscript on 2026-12-03 (menus 1, 5, 9, 17).
+4:tap DOWN
+5:tap DOWN
+6:tap DOWN
+7:tap RETURN
+8.5:tap DOWN
+9.5:tap RETURN
+11:tap RETURN
