@@ -1,12 +1,14 @@
 """A stand-in for one game copy in tests/test_parallel_regression.py.
 
-    python parallel_standin.py [--x X] [--y Y] [--crash-after S] [--exit-after S]
+    python parallel_standin.py [--x X] [--y Y] [--crash-after S] [--exit-after S] [--active-only]
 
 Opens a 320 x 240 window at X, Y whose colour changes five times a second
 (so screenshots differ), until killed. --crash-after starts a thread at an
 unmapped address after S seconds (an access violation nothing handles, as
 a crashing game); --exit-after ends the process with code 3 after S
-seconds. The tests freeze it from outside (created suspended, or suspended
+seconds. --active-only draws only while its window is the active window,
+as the game does (DisplayRenderer::BeginScene): until then it stays black.
+The tests freeze it from outside (created suspended, or suspended
 once its window is up) to stand for a copy held by a debug event.
 """
 import argparse
@@ -29,16 +31,23 @@ def main():
     parser.add_argument("--y", type=int, default=50)
     parser.add_argument("--crash-after", type=float)
     parser.add_argument("--exit-after", type=float)
+    parser.add_argument("--active-only", action="store_true")
     args = parser.parse_args()
     root = tkinter.Tk()
     root.title("lr2 parallel stand-in")
     root.geometry("320x240+%d+%d" % (args.x, args.y))
-    canvas = tkinter.Canvas(root, width=320, height=240, highlightthickness=0)
+    canvas = tkinter.Canvas(root, width=320, height=240, highlightthickness=0, background="#000000")
     canvas.pack()
     colours = ["#c03030", "#30c030", "#3030c0", "#c0c030", "#30c0c0"]
     state = {"frame": 0}
 
+    user32 = ctypes.WinDLL("user32")
+    user32.GetForegroundWindow.restype = ctypes.c_void_p
+
     def paint():
+        if args.active_only and user32.GetForegroundWindow() != int(root.wm_frame(), 16):
+            root.after(50, paint)
+            return
         state["frame"] += 1
         canvas.configure(background=colours[state["frame"] % len(colours)])
         canvas.delete("all")

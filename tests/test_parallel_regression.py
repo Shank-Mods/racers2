@@ -379,7 +379,7 @@ class StandinLauncher:
 
     def start(self, instance):
         kind = instance.name.split("-")[0]
-        command = [BASE_PYTHON, STANDIN, "--x", str(instance.tile[0]), "--y", str(instance.tile[1])]
+        command = [BASE_PYTHON, STANDIN, "--x", str(instance.tile[0]), "--y", str(instance.tile[1]), "--active-only"]
         if kind == "crash":
             command += ["--crash-after", "2"]
         elif kind == "exit":
@@ -424,11 +424,12 @@ def blocking_capture_desktop():
     which would not test the limit)."""
 
     class BlockingCaptureDesktop(pr.Desktop):
-        def capture(self, hwnd, path, cancelled=lambda: False, own_size=None):
+        def capture(self, hwnd, path, cancelled=lambda: False, scale=1.0, note=lambda text: None,
+                    began=lambda: None):
             memory = self.gdi32.CreateCompatibleDC(None)
             self.user32.PrintWindow(hwnd, memory, 0)
             self.gdi32.DeleteDC(memory)
-            return pr.Desktop.capture(self, hwnd, path, cancelled, own_size)
+            return pr.Desktop.capture(self, hwnd, path, cancelled, scale, note, began)
 
     return BlockingCaptureDesktop()
 
