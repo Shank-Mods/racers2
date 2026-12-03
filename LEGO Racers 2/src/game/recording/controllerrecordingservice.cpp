@@ -2163,8 +2163,9 @@ void ControllerRecordingService::SendRequestedInput(const LegoU32* p_command, Le
 			maximumFrame = frame;
 		}
 	}
+	// Only a frame this machine has already sent can be sent again.
 	LegoU32 requestedFrame = p_command[1];
-	if (requestedFrame <= maximumFrame) {
+	if (maximumFrame < requestedFrame) {
 		return;
 	}
 	LegoU32* input = ((InputController*) record->m_ownerKey)->GetRecordedInput(requestedFrame);

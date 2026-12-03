@@ -2387,6 +2387,127 @@ SDK headers only), avr32 176/553, 0 game-code failures. Unit tests pass
 - race-4-track-4's one-off 0xc0000094 at 3 s: not reproduced.
 - semscan's new kinds over avoid-listed files (`--all-files`).
 
+## Round 22: new scan angles (slots, bounds, returns, layouts, copies)
+
+Branch `worktree-agent-ace7663d48c87f144`, based on work/thiscall-windows
+6f0317bc, rebased onto 69b9ebf3 (round 21) and f4f4bf92 (music_to_wav,
+attract-demo and Controls fixes). Baseline 2236 exact. Avoid-list as round
+21 plus round 21's four files (audioservice, gameobjectterrainray,
+localizedstringloading, rendererinitialize). Scratch scripts in the session
+scratchpad `r22/` (round 21's `semscan.py`, `dis2.py`, `ctx.py` plus):
+
+- `scan22.py --kinds K`: one draft at a time, retail against ours.
+  **slot**: dispatch slots (`call [reg+d]`, also `mov reg, [r+d]; call reg`)
+  one side calls and the other never does (ours' `call [eax]` from
+  DecompThiscall counts as a wildcard). **sseq**: the ordered list of slot
+  calls diffed; a replaced run that is not a permutation is a slot misuse.
+  **aslot**: slot calls of aligned code with different offsets (mostly
+  reordered getters). **bound**: aligned `jl`/`jle` (`jb`/`jbe`...) after an
+  aligned compare (count vs count-1). **loopn**: count-down loop counters
+  (`mov r, N ... dec r; jne`) one side has as N and the other as N +- 1.
+  **ret**: per call target, whether eax/st0 is used after the call.
+  **layout**: a field offset whose access sizes are disjoint between the two
+  sides (only real size differences matter: float copies through integer
+  registers are noise). **ctor**: offsets a constructor-like draft writes
+  in retail and never in ours. **fprec**: the same float constant read as
+  float on one side and double on the other; qword stores. **fsub**: aligned
+  `fsub`/`fsubr` (`fdiv`/`fdivr`) swaps on the same operands.
+- `retconst.py`: constant return values one side returns and the other
+  never does. `argorder.py`: the same pushed fields/constants for a call
+  target in a different order. `transpose.py` / `transpose2.py`: copy blocks
+  (fields to locals, locals or fields to fields) whose relative layout
+  differs (transposed matrices). `callctx.py ADDR NAME`, `fieldctx.py ADDR
+  DISP`: both listings around calls to NAME / accesses of +DISP.
+
+Volume and noise: slot 141 hits, 68 after the wildcard and EBP-frame fixes,
+1 real; sseq 1 (PlayMpegMovie, a rewritten DirectShow function, not a slot
+misuse); aslot 37 drafts, all reordered calls; bound 36, 1 real (the rest
+`lea eax, [i-1]; cmp eax, 4; jl` against `cmp i, 4; jle` and operand swaps);
+loopn 6, all unrolled loops; ret 59, all equivalent (out-parameters read
+from the stack instead of the returned pointer, x87 values kept on the
+stack, a getter that always returns TRUE); layout 229, only 20 with a real
+size difference, none a bug (low halves of dwords); ctor 76, none (fields
+set by an inlined member constructor or a later initialiser); fprec 17,
+same values stored as double; fsub 1, equivalent; retconst 86, all shape
+(`setcc`/`sbb` against constant returns); argorder 1 (staged push);
+transpose: the one real case below, nothing else.
+
+### Behaviour differences fixed in round 22
+
+- **DisplayRenderer::ApplySpecialDrawPacketEffect** (0x004de990), dot3
+  path: each vertex's colour comes from its **normal** (vertex-buffer slot
+  +0x60, GetCurrentNormal), turned into the light's frame; the draft read
+  the position (+0x58). The light rotation now calls
+  Matrix3::SetMatrixFromTwoVectors((0, 1, 0), direction) as retail does
+  (the draft had an in-line quaternion copy of it, same result).
+- **ApplySpecialDrawPacketEffect**, texture-animation path (cards without
+  dot3): the light direction is turned by the world rotation **as stored**;
+  only the dot3 path uses the transposed copy. The draft built the
+  transposed matrix once for both, so the animated texture offsets rotated
+  the wrong way on any rotated object. The two dot products are summed in
+  retail's order (z, y, x: x87 rounding). 26.4 -> 28.4 for both changes.
+- **ControllerRecordingService::SendRequestedInput** (0x004f4600): a peer's
+  request for a frame is answered only when the frame is at or below the
+  newest frame this machine has sent (`if (newest < requested) return`);
+  the draft's test was inverted, so it re-sent only frames it had never
+  sent (reading recorded input that does not exist yet) and ignored real
+  resend requests. Network play only. Score unchanged (23.9).
+
+In-game reach: an instrumented copy of this build (not committed: a log
+line in ApplySpecialDrawPacketEffect) ran the 24 tracks and 5 demos for
+25 s each, and the Arcade menus, Adventure start, Brick Builder and Battle
+key scripts for 60 s each: the function was never called (draw packets
+with default flag 8 do not occur there), so neither fix shows on screen in
+those cases. The network fix needs two machines.
+
+### Checked, not changed
+
+TakeWheelContact, RemoveAIQuad, RemoveWaterSheet, DrawFoyerModelRenderObject,
+CarDisplayLifecycleCopyTargetData, MemoryHeap::Allocate,
+InputControllerManager::GetTimingState, RemoveRecordByKey: retail's slot
+call and ours' direct call (or call through a register) reach the same
+method. DrawGlobalOverlayText skips a glyph when GetGlyphMetrics fails;
+ours ignores the result, but GetGlyphMetrics always returns TRUE.
+MenuLabelSelector::UpdateBounds keeps the line height on the x87 stack
+instead of storing it: same values. ChooseNextAISection's 8/7 counters,
+ShowRaceHudDisplay's 6 vs unrolled 5+1, GetRaceHudPlaceStringIndex,
+CheckMediaType, AcquireMenuPreviewCharacter, IsSolidPassOverrideActive,
+GetCurrentRecordValue: same results.
+
+### Results
+
+**2236 exact** (unchanged; compare.py exit 0, no exact function lost).
+ApplySpecialDrawPacketEffect 26.4 -> 28.4, SendRequestedInput 23.9
+(unchanged); the other score moves against the old base come from rounds
+21 and the attract/Controls merge. portable_check: clang-cl 550/553
+(DirectShow SDK headers only), avr32 176/553, 0 game-code failures. Unit
+tests pass (109).
+
+Parallel regression (`--exe` a copy of this build): the first run passed
+28 of 29; race-0-track-3 ended at 4 s (1 test second, still loading) with
+exception 0xc0000094 (integer divide by zero), like round 21's one-off
+race-4-track-4. The runner's debugger names only access violations, so a
+copy of it that also stops on 0xc0000094 ran race-0-track-3 8 times and
+all 24 tracks twice more (56 starts, 4 and 6 at once): none crashed. A
+second full run passed 29 of 29 (8.9 min). Documents\Games\LEGO Racers 2
+unchanged (md5 of all three files before and after).
+
+### What is left after round 22
+
+- The scans' remaining hits are reviewed; repeating them on new drafts is
+  cheap (`scan22.py --kinds slot,sseq,bound`, `transpose.py`), the other
+  kinds were all noise this round.
+- PlayMpegMovie (0x00499500, 34.9) is a rewrite of retail's DirectShow
+  sequence; its interface calls differ in order and number (not reviewed
+  call by call).
+- The two ApplySpecialDrawPacketEffect paths have no in-game case yet:
+  find a model whose material sets default flag 8 to see them.
+- The rare 0xc0000094 while a race loads (2 in about 120 starts over
+  rounds 21-22, both in the first wave of copies, about 1-3 s in): needs
+  the parallel runner's debugger to stop on that exception too (its
+  `exception == ACCESS_VIOLATION` test; the runner is the tester's file),
+  then the named stack.
+
 ## Patterns (apply them to other drafts)
 
 - **Helpers retail wrote in line.** When a draft calls a named helper that
@@ -2427,6 +2548,12 @@ SDK headers only), avr32 176/553, 0 game-code failures. Unit tests pass
   an aligned pair reads from .rdata, and keep only values the other side
   never uses; that drops the folding noise (`a * 0.5 * 0.5` vs `a * 0.25`).
   Clamp limits and epsilons are where real differences show.
+- **Slot sequences and copy layouts** (round 22, scratch `scan22.py
+  --kinds sseq`, `transpose.py`): diff the ordered list of dispatch-slot
+  calls (a replaced slot that is not a reordering is a wrong method, e.g.
+  position for normal), and compare the slot layout of field-to-local copy
+  blocks (a transposed matrix). Both were quiet apart from one real case
+  each, so they are cheap checks for new drafts.
 - **Call-target swaps.** A change block where retail calls A and the draft
   calls B (scratch `callswap.py`) is usually alignment noise, but it found
   four real differences in round 16 (wrong window, heap end, wrapper calls).

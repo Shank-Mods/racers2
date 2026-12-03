@@ -1,6 +1,5 @@
 #include "math/floatround.h"
 #include "math/matrix3.h"
-#include "math/quaternion.h"
 #include "math/vector3.h"
 #include "render/buffers/rendererbufferdispatch.h"
 #include "render/core/renderer.h"
@@ -89,25 +88,6 @@ inline RendererDefaultSlot* FindPacketDefaultSlot(RendererDefaultRecord* p_defau
 		}
 	}
 	return NULL;
-}
-
-inline void MakeQuaternionFromUp(const Vector3* p_direction, Quaternion* p_result)
-{
-	// 0x004de990 supplies (sin(angle), 1, cos(angle)) after normalization,
-	// then calls the quaternion-between-vectors helper with up=(0, 1, 0).
-	// Its finite-input path has a positive dot and uses cross(up, direction),
-	// normalized, times sin(half-angle); the scalar is cos(half-angle).
-	Vector3 axis;
-	axis.m_x = p_direction->m_z;
-	axis.m_y = 0.0f;
-	axis.m_z = -p_direction->m_x;
-	axis.Normalize();
-
-	const LegoFloat halfAngleSine = (LegoFloat) sqrt((1.0f - p_direction->m_y) * 0.5f);
-	p_result->m_x = axis.m_x * halfAngleSine;
-	p_result->m_y = axis.m_y * halfAngleSine;
-	p_result->m_z = axis.m_z * halfAngleSine;
-	p_result->m_w = (LegoFloat) sqrt((1.0f + p_direction->m_y) * 0.5f);
 }
 
 } // namespace
@@ -327,17 +307,18 @@ void DisplayRenderer::ApplySpecialDrawPacketEffect(RendererDrawPacketView* p_pac
 	RendererVertexBuffer* vertices = p_packet->m_vertices;
 	const RendererVertexBufferDispatch* dispatch = (const RendererVertexBufferDispatch*) vertices->m_vtable;
 	Matrix3 world;
-	world.m_values[0][0] = m_worldTransform.m[0][0];
-	world.m_values[0][1] = m_worldTransform.m[1][0];
-	world.m_values[0][2] = m_worldTransform.m[2][0];
-	world.m_values[1][0] = m_worldTransform.m[0][1];
-	world.m_values[1][1] = m_worldTransform.m[1][1];
-	world.m_values[1][2] = m_worldTransform.m[2][1];
-	world.m_values[2][0] = m_worldTransform.m[0][2];
-	world.m_values[2][1] = m_worldTransform.m[1][2];
-	world.m_values[2][2] = m_worldTransform.m[2][2];
 
 	if (SupportsDotProduct3() == 1) {
+		// The dot3 path turns the normals by the transposed world rotation.
+		world.m_values[0][0] = m_worldTransform.m[0][0];
+		world.m_values[0][1] = m_worldTransform.m[1][0];
+		world.m_values[0][2] = m_worldTransform.m[2][0];
+		world.m_values[1][0] = m_worldTransform.m[0][1];
+		world.m_values[1][1] = m_worldTransform.m[1][1];
+		world.m_values[1][2] = m_worldTransform.m[2][1];
+		world.m_values[2][0] = m_worldTransform.m[0][2];
+		world.m_values[2][1] = m_worldTransform.m[1][2];
+		world.m_values[2][2] = m_worldTransform.m[2][2];
 		const LegoS32 vertexCount = DecompThiscall(&dispatch->m_getCount, vertices);
 		Vector3 direction;
 		direction.m_x = (LegoFloat) sin(g_dotProductPacketAngle);
@@ -345,20 +326,25 @@ void DisplayRenderer::ApplySpecialDrawPacketEffect(RendererDrawPacketView* p_pac
 		direction.m_z = (LegoFloat) cos(g_dotProductPacketAngle);
 		direction.Normalize();
 
-		Quaternion quaternion;
-		MakeQuaternionFromUp(&direction, &quaternion);
+		g_dotProductPacketAngle += 0.02f;
+
+		// The light turns from straight up towards the animated direction.
+		Vector3 up;
+		up.m_x = 0.0f;
+		up.m_y = 1.0f;
+		up.m_z = 0.0f;
 		Matrix3 rotation;
-		rotation.FUN_004a4d30(&quaternion.m_x);
+		rotation.SetMatrixFromTwoVectors(&up, &direction);
 		Matrix3 combined;
 		combined.FUN_004a4ea0(&rotation, &world);
-		g_dotProductPacketAngle += 0.02f;
 
 		DecompThiscallVoid(&dispatch->m_setBufferPolicy, vertices, 1);
 		if (DecompThiscall(&dispatch->m_lock, vertices, 0, vertexCount, 0, 0) == 1) {
 			DecompThiscallVoid(&dispatch->m_setCursor, vertices, 0);
 			for (LegoS32 index = 0; index < vertexCount; index++) {
-				Vector3* position = DecompThiscall(&dispatch->m_getCurrentPosition, vertices);
-				Vector3 transformed = *position;
+				// Dot3 lighting: the vertex normal, turned into the light's frame, becomes the colour.
+				Vector3* normal = DecompThiscall(&dispatch->m_getCurrentNormal, vertices);
+				Vector3 transformed = *normal;
 				transformed.FUN_004a4e00(&combined);
 
 				LegoU32 color = (LegoU32) p_packet & 0xff000000;
@@ -377,16 +363,24 @@ void DisplayRenderer::ApplySpecialDrawPacketEffect(RendererDrawPacketView* p_pac
 	RendererDefaultRecord* defaults = &p_packet->m_defaults;
 	RendererDefaultSlot* coordinateSource = FindPacketDefaultSlot(defaults, 0);
 	RendererDefaultSlot* textureSlot = FindPacketDefaultSlot(defaults, 3);
-	if (coordinateSource == NULL || textureSlot == NULL || p_packet->m_payload == NULL) {
+	// Stage 15 means "no stage" (also used when the slot is missing).
+	const LegoU32 sourceStage = coordinateSource != NULL ? coordinateSource->m_kind & 0x0f : 0x0f;
+	const LegoU32 targetStage = textureSlot != NULL ? textureSlot->m_kind & 0x0f : 0x0f;
+
+	// The texture path turns the light direction by the world rotation as stored.
+	world.m_values[0][0] = m_worldTransform.m[0][0];
+	world.m_values[1][0] = m_worldTransform.m[1][0];
+	world.m_values[2][0] = m_worldTransform.m[2][0];
+	world.m_values[0][1] = m_worldTransform.m[0][1];
+	world.m_values[1][1] = m_worldTransform.m[1][1];
+	world.m_values[2][1] = m_worldTransform.m[2][1];
+	world.m_values[0][2] = m_worldTransform.m[0][2];
+	world.m_values[1][2] = m_worldTransform.m[1][2];
+	world.m_values[2][2] = m_worldTransform.m[2][2];
+	if (sourceStage == 0x0f || targetStage == 0x0f || p_packet->m_payload == NULL) {
 		return;
 	}
 
-	// Stage 15 means "no stage": nothing to do either.
-	const LegoU32 sourceStage = coordinateSource->m_kind & 0x0f;
-	const LegoU32 targetStage = textureSlot->m_kind & 0x0f;
-	if (sourceStage == 0x0f || targetStage == 0x0f) {
-		return;
-	}
 	const LegoS16 textureMapIndex = (LegoS16) textureSlot->m_mask;
 	const LegoU32 textureRecordIndex = m_textureIndexMap[textureMapIndex];
 	const RendererTextureRecord* texture = &m_textureRecords[textureRecordIndex];
@@ -405,8 +399,8 @@ void DisplayRenderer::ApplySpecialDrawPacketEffect(RendererDrawPacketView* p_pac
 		DecompThiscallVoid(&dispatch->m_setCursor, vertices, 0);
 		const LegoFloat* input = (const LegoFloat*) p_packet->m_payload;
 		for (LegoU32 index = 0; index < p_packet->m_vertexCount; index++) {
-			const LegoFloat rotatedU = direction.m_x * input[0] + direction.m_y * input[1] + direction.m_z * input[2];
-			const LegoFloat rotatedV = direction.m_x * input[3] + direction.m_y * input[4] + direction.m_z * input[5];
+			const LegoFloat rotatedU = direction.m_z * input[2] + direction.m_y * input[1] + direction.m_x * input[0];
+			const LegoFloat rotatedV = direction.m_z * input[5] + direction.m_y * input[4] + direction.m_x * input[3];
 			RendererTextureCoordinate* base =
 				DecompThiscall(&dispatch->m_getCurrentTextureCoordinate, vertices, sourceStage);
 			RendererTextureCoordinate output;
