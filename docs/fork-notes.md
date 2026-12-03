@@ -286,19 +286,21 @@ by `ConfigureControllerInputBindings` `0x0040ad60` and handed to the racer by
 | --- | --- | --- | --- | --- |
 | steer left / right | LEFT / RIGHT | A / D | NUMPAD4 / NUMPAD6 (0x4b / 0x4d) | axis 0 |
 | 0 | UP | W | NUMPAD8 (0x48) | accelerate (LegoCar pedal, bit 0) |
-| 1 | SPACE | S | NUMPAD5 (0x4c) | not traced |
-| 2 | DOWN | X | NUMPAD2 (0x50) | brake / reverse (pedal, bit 2) |
-| 3 | 1 | SPACE | INSERT (0xd2) | fire weapon (LegoNormalRacer, pressed bit 3) |
-| 4 | 2 | LSHIFT | HOME (0xc7) | power / turbo (raw input bit 0x1000) |
-| 5, 6 | 3, 4 | E, Q | PGUP, DELETE (0xc9, 0xd3) | not traced (the slizer reads bit 6) |
-| 7, 8 | 5, 6 | UP, DOWN | END, PGDN (0xcf, 0xd1) | weapon targeting (bloodhound pressed 0x80 / 0x100) |
+| 1 | SPACE | S | NUMPAD5 (0x4c) | brake (Options > Controls: BRAKE) |
+| 2 | DOWN | X | NUMPAD2 (0x50) | reverse (pedal, bit 2; Controls: REVERSE) |
+| 3 | 1 | SPACE | INSERT (0xd2) | FIRE WEAPON (LegoNormalRacer, pressed bit 3) |
+| 4 | 2 | LSHIFT | HOME (0xc7) | BRICK BOOST: power / turbo (raw input bit 0x1000) |
+| 5, 6 | 3, 4 | E, Q | PGUP, DELETE (0xc9, 0xd3) | TALK (E is the Adventure talk key), LOOK BEHIND (the slizer reads bit 6) |
+| 7, 8 | 5, 6 | UP, DOWN | END, PGDN (0xcf, 0xd1) | NEXT / PREV TARGET: weapon targeting (bloodhound pressed 0x80 / 0x100) |
 | 9 | ESCAPE (always) | ESCAPE | ESCAPE | pause (PauseDetectorUpdate, pressed 0x200) |
 
 Player 2's set is the second record (`GameSave` +0x160, 0xac bytes after
 player 1's at +0xb4; `InitializeControllerBindingProfile` `0x0040a000`
 with index 1). On this PC it is still the fresh default, decoded from the
 file without changing it (2026-12-02). Key scripts can send the numpad keys
-by scan code, e.g. `tap 0x48`.
+by scan code, e.g. `tap 0x48`. The names come from Options > Controls >
+Player 1 (helper-92 in the tester's notes, 2026-12-02: A, D, W, S, X, SPACE,
+LEFT SHIFT, E, Q, UP CURSOR, DOWN CURSOR, all labelled right after round 14).
 
 The saved set comes from `Documents\Games\LEGO Racers 2\Saved Games\GameSave`;
 on this PC it is a WASD layout, so scripts must use W/A/D/SPACE here. F10 saves a
