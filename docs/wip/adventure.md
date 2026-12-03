@@ -152,6 +152,21 @@ Status file for the Adventure-mode effort; update with every commit.
   `adventure-dino-done.GameSave` (loading it plays `world_completed` again).
 - Back to Sandy Bay: Dino hot spot 8, YES: Sandy Bay loads in about 2 s, the
   player at Sparky's jetty with the Sandy car, arrow to the jetty (story 7).
+- **The jump to Mars** (2026-12-03, driven live with `/inputlive`): on
+  Sandy Bay after Dino the arrow points at hot spot 11 (458.9 58.9 431.8),
+  Sparky at the Mars jump point: "TRAVEL TO MARS. DO YOU WANT TO GO NOW?"
+  (helper-102). YES **crashed** 20 s later (call through a null pointer in
+  `InitializeScheduledActionPathProgress` `0x0045c9e0`): the scene's path
+  action aimed at the static default scene target, whose dispatch table had
+  21 slots; retail's (0x005323b8) has 22, slot 21 (+0x54, "has a track") =
+  0x00403910 (returns 0). Fixed in `foyersceneaudiotarget.cpp`. Then the
+  MARS movie (about 55 s, no frames presented meanwhile), the car builder
+  (RIGHT, RETURN x3 for the first garage car), and **Mars loads**: its intro
+  scene (helper-103), free driving about 380 s after the start. Mars hot
+  spots: 4 (160.0 147.3 -435.6, the boss; nothing happens there before the
+  tracks), 8 (31.1 147.7 -500.9, Sparky: back to Sandy Bay / save). Saved
+  there: `adventure-mars-start.GameSave`.
+- Hot spot 9 on Sandy Bay (the helipad Sparky) asks SAVE GAME too.
 - Bonus vortices: Dino's hub has two (-311.7 151.0 116.5 and -312.6 151.0
   87.6), hidden (`GetBonusVortexState` -2) until found in a race; in story
   races they always show. New `/warp` key F4 puts the car on the level's
@@ -199,8 +214,8 @@ reaches `StorySession::RecordRaceResult` (`0x00411b10`), still a guard.
 
 ## Current step / next steps
 
-1. Mars (needs 8 tracks won: Sandy's 4 + Dino's 4), then Arctic (9) and
-   Xalax (16 and three bosses); the jump to Mars is being tried.
+1. Mars's four tracks and boss (running), then Arctic (needs 9 tracks and
+   bonus games) and Xalax (16 and three bosses).
 2. A bonus vortex in a Dino story race (F4), the bonus game and its result.
 3. The other worlds, the bonus vortex on the island (drafted, untested), the
    credits after Xalax.

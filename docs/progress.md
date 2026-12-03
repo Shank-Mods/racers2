@@ -43,6 +43,7 @@ measure runtime completeness.
 | `0x00401020` | ``vector constructor iterator'` | 100.00% | Verified exact |
 | `0x00401020` | ``vector constructor iterator'` | 100.00% | Verified exact |
 | `0x00401020` | ``vector constructor iterator'` | 100.00% | Verified exact |
+| `0x00401020` | ``vector constructor iterator'` | 100.00% | Verified exact |
 | `0x00401050` | `$CRT_CPP_Initializer(3)` | 100.00% | Verified exact |
 | `0x00401060` | `Static initializer for g_defaultBodypartName` | 100.00% | Verified exact |
 | `0x00401070` | `$CRT_CPP_Initializer(5)` | 100.00% | Verified exact |
@@ -1781,9 +1782,8 @@ measure runtime completeness.
 | `0x00453480` | `BergAIObject::BergAIObject` | 42.11% | Work in progress |
 | `0x004534e0` | `GameObjectBaseDestroy` | 100.00% | Verified exact |
 | `0x00453a60` | `BergAIObject::Steer` | 54.27% | Work in progress |
-| `0x00454070` | `BergAIObject::ChooseTarget` | 44.93% | Work in progress |
+| `0x00454070` | `BergAIObject::ChooseTarget` | 44.05% | Work in progress |
 | `0x004541f0` | `BergAIObject::SwerveAroundTarget` | 49.48% | Work in progress |
-| `0x004544a0` | `BergAIObject::PassTarget` | 38.07% | Work in progress |
 | `0x00454990` | `BergAIObject::CheckDirection` | 97.50% | Work in progress |
 | `0x00454b00` | `BergAIObject::ThrowIcicles` | 100.00% | Verified exact |
 | `0x00454be0` | `$CRT_CPP_Initializer(745)` | 100.00% | Verified exact |
@@ -1866,8 +1866,9 @@ measure runtime completeness.
 | `0x00459950` | `MechAIObject::Initialize` | 100.00% | Verified exact |
 | `0x00459ed0` | `MechAIObject::Steer` | 54.27% | Work in progress |
 | `0x0045a4e0` | `MechAIObject::ReturnToRoute` | 46.59% | Work in progress |
-| `0x0045a740` | `MechAIObject::ChooseTarget` | 44.05% | Work in progress |
+| `0x0045a740` | `MechAIObject::ChooseTarget` | 44.93% | Work in progress |
 | `0x0045a8c0` | `MechAIObject::SwerveAroundTarget` | 49.48% | Work in progress |
+| `0x0045ab70` | `BergAIObject::PassTarget` | 38.07% | Work in progress |
 | `0x0045b060` | `MechAIObject::CheckDirection` | 97.50% | Work in progress |
 | `0x0045b1d0` | `$CRT_CPP_Initializer(787)` | 100.00% | Verified exact |
 | `0x0045b1e0` | `Static initializer for g_twoPi` | 100.00% | Verified exact |

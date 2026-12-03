@@ -625,6 +625,7 @@ copies (key-driven ones too) run side by side in the background. User guide:
 | `/testlog FILE` | One `key=value` line per second (and one per event): see the fields below. |
 | `/capture DIR TIMES` | Saves the rendered frame as a 24-bit BMP (`DIR\shot-0010.00s.bmp`) at the given test times (`10,30,60`) or every N seconds (`every:5`), plus `DIR\end.bmp` at `/exitafter`. |
 | `/inputscript FILE` | Plays a key script (the `tools/fork/keyscript.py` format: `5:tap RETURN; 7:hold W 20; 9:press NUMPAD8; ...`, `#` comments) into the game's own keyboard reads. |
+| `/inputlive FILE` | (2026-12-03) Steps appended to FILE while the game runs are played too, their times counted from when they are read (`0:tap DOWN`, `2:tap RETURN`), so a tester can answer what the game shows. A line `shot` captures the next drawn frame as `shot-live-<seconds>.bmp` (needs `/capture`). Read on the main thread every quarter second, whole lines only; the keyboard reads of the poll thread take the same lock. Steps are logged as `event=inputlive`. |
 | `/exitafter SECONDS` | At that test time: last frame (`end.bmp`), a last state line and `event=exit reason=exitafter`, then the process ends with exit code 0 (no shutdown, nothing saved: as when a runner kills it). |
 
 "Test time" is real seconds since the process started (the WinMain adapter

@@ -57,6 +57,21 @@ struct ScriptEvent {
 ScriptEvent* s_events = NULL;
 LegoS32 s_eventCount = 0;
 LegoS32 s_eventLogged = 0;
+// Guards s_events against the keyboard reads of other threads (the input
+// poll timer) while "/inputlive" adds events during the run.
+CRITICAL_SECTION s_scriptLock;
+
+// "/inputlive FILE": steps appended to FILE during the run are played too,
+// their time counted from when they are read ("0:tap DOWN" = now), so a
+// tester can react to what the game shows. Read on the main thread every
+// quarter second, whole lines only.
+LegoChar s_livePath[MAX_PATH];
+long s_liveOffset = 0;
+double s_liveNextPoll = 0.0;
+double s_liveBase = 0.0;
+// A line "shot" in the live file captures the next drawn frame (with
+// "/capture") as shot-live-<seconds>.
+LegoBool32 s_liveShot = FALSE;
 
 double ReadRealSeconds()
 {
@@ -271,7 +286,7 @@ LegoBool32 ParseScriptStep(LegoChar* p_step)
 		return FALSE;
 	}
 	*colon = '\0';
-	when = atof(text);
+	when = s_liveBase + atof(text);
 	fields = sscanf(colon + 1, "%15s %31s %lf", action, key, &duration);
 	if (fields < 2) {
 		return FALSE;
@@ -337,10 +352,73 @@ void LoadInputScript(const LegoChar* p_path)
 	WriteLogLine(line);
 }
 
+void ComputeScriptKeysLocked(double p_time, LegoU8* p_down, LegoBool32 p_consume);
+
+// Reads the steps appended to the "/inputlive" file since the last read.
+void PollLiveInput(double p_now)
+{
+	if (s_livePath[0] == '\0' || p_now < s_liveNextPoll) {
+		return;
+	}
+	s_liveNextPoll = p_now + 0.25;
+	FILE* file = fopen(s_livePath, "rb");
+	if (file == NULL) {
+		return;
+	}
+	LegoChar text[4096];
+	fseek(file, s_liveOffset, SEEK_SET);
+	size_t size = fread(text, 1, sizeof(text) - 1, file);
+	fclose(file);
+	text[size] = '\0';
+	LegoChar* lineEnd = strrchr(text, '\n');
+	if (lineEnd == NULL) {
+		return; // no whole line yet
+	}
+	lineEnd[1] = '\0';
+	s_liveOffset += (long) (lineEnd + 1 - text);
+	LegoChar* step = text;
+	EnterCriticalSection(&s_scriptLock);
+	s_liveBase = p_now;
+	while (*step != '\0') {
+		LegoChar* end = step + strcspn(step, ";\n");
+		LegoChar separator = *end;
+		*end = '\0';
+		LegoChar copy[256];
+		strncpy(copy, step, sizeof(copy) - 1);
+		copy[sizeof(copy) - 1] = '\0';
+		if (strncmp(copy, "shot", 4) == 0) {
+			s_liveShot = TRUE;
+		}
+		else if (ParseScriptStep(step) == FALSE) {
+			LegoChar line[320];
+			sprintf(line, "t=%.2f event=error what=inputlive-step step=\"%.200s\"", p_now, copy);
+			WriteLogLine(line);
+		}
+		else if (copy[0] != '\0' && copy[0] != '\r') {
+			LegoChar line[320];
+			sprintf(line, "t=%.2f event=inputlive step=\"%.200s\"", p_now, copy);
+			WriteLogLine(line);
+		}
+		if (separator == '\0') {
+			break;
+		}
+		step = end + 1;
+	}
+	s_liveBase = 0.0;
+	LeaveCriticalSection(&s_scriptLock);
+}
+
 // The scripted state at test time p_time: the last event of each key up to
 // then, plus any press not yet seen by a read (so a tap shorter than the
 // input poll interval is still read once).
 void ComputeScriptKeys(double p_time, LegoU8* p_down, LegoBool32 p_consume)
+{
+	EnterCriticalSection(&s_scriptLock);
+	ComputeScriptKeysLocked(p_time, p_down, p_consume);
+	LeaveCriticalSection(&s_scriptLock);
+}
+
+void ComputeScriptKeysLocked(double p_time, LegoU8* p_down, LegoBool32 p_consume)
 {
 	LegoS32 index;
 	memset(p_down, 0, 256);
@@ -849,6 +927,7 @@ void ForkTestHooksStartup()
 	QueryPerformanceFrequency(&s_counterFrequency);
 	QueryPerformanceCounter(&s_startCounter);
 	InitializeCriticalSection(&s_logLock);
+	InitializeCriticalSection(&s_scriptLock);
 
 	const LegoChar* commandLine = GetCommandLineA();
 	LegoChar argument[MAX_PATH];
@@ -890,6 +969,11 @@ void ForkTestHooksStartup()
 		WriteLogLine(line);
 		SetUnhandledExceptionFilter(WriteCrashLine);
 		atexit(WriteProcessExitLine);
+	}
+	option = FindOption(commandLine, "/inputlive");
+	if (option != NULL) {
+		ReadArgument(option, argument, sizeof(argument));
+		ResolveTestPath(argument, s_livePath, sizeof(s_livePath));
 	}
 	option = FindOption(commandLine, "/inputscript");
 	if (option != NULL) {
@@ -995,6 +1079,8 @@ void ForkTestHooksBeforePresent(DisplayRenderer* p_renderer)
 		++s_drawnSinceLine;
 	}
 
+	PollLiveInput(now);
+
 	// Key events reached since the last frame (the keys themselves go in at
 	// every keyboard read).
 	while (s_log != NULL && s_eventLogged < s_eventCount && s_events[s_eventLogged].m_time <= now) {
@@ -1026,6 +1112,11 @@ void ForkTestHooksBeforePresent(DisplayRenderer* p_renderer)
 			while (s_captureNext < s_captureCount && now >= s_captureTimes[s_captureNext]) {
 				++s_captureNext;
 			}
+		}
+		if (s_liveShot) {
+			s_liveShot = FALSE;
+			sprintf(name, "shot-live-%07.2fs", now);
+			CaptureFrame(p_renderer, now, name);
 		}
 		if (s_captureEvery > 0.0 && now >= s_captureEveryNext) {
 			sprintf(name, "shot-%07.2fs", s_captureEveryNext);
@@ -1068,7 +1159,7 @@ void ForkTestHooksBeforePresent(DisplayRenderer* p_renderer)
 
 void ForkTestHooksMergeKeyboard(LegoU8* p_keyState)
 {
-	if (s_eventCount == 0) {
+	if (s_eventCount == 0 && s_livePath[0] == '\0') {
 		return;
 	}
 	LegoU8 keys[256];
@@ -1083,7 +1174,7 @@ void ForkTestHooksMergeKeyboard(LegoU8* p_keyState)
 
 LegoBool32 ForkTestHooksScriptKeyDown(LegoU32 p_dik)
 {
-	if (s_eventCount == 0 || p_dik >= 256) {
+	if ((s_eventCount == 0 && s_livePath[0] == '\0') || p_dik >= 256) {
 		return FALSE;
 	}
 	LegoU8 keys[256];

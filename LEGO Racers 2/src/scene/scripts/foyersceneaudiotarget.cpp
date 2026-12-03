@@ -76,14 +76,19 @@ static void __fastcall RegisterControllerFoyerSceneTarget(void*, void*, GameObje
 	 &GameObjectBaseZeroTwoArguments,                                                                                  \
 	 &GameObjectBaseUpdateRegion,                                                                                      \
 	 &GameObjectBaseNoOpOneArgument}
-// Retail pointer tables: base 0x00532310 (22 slots), default 0x005323b8 (21).
+// Retail pointer tables: base 0x00532310 and default 0x005323b8, 22 slots
+// each. The default table's slot 21 (+0x54, "has a track") is 0x00403910
+// (xor eax, eax; ret): the static default target never has one. With only
+// 21 slots here, a scene's path action (InitializeScheduledActionPathProgress
+// 0x0045c9e0) aimed at the default target called a null pointer (the jump to
+// Mars, 2026-12-03).
 extern const FoyerSceneTargetBaseDispatch g_foyerSceneTargetBaseDispatch = {
 	{FOYER_TARGET_OBJECT_INITIALIZER, &TestFoyerSceneTargetPosition},
 	&HasFoyerSceneTargetTrack
 };
-extern const FoyerSceneTargetDispatch g_foyerSceneAudioTargetDispatch = {
-	FOYER_TARGET_OBJECT_INITIALIZER,
-	&AcceptFoyerSceneTargetPosition
+extern const FoyerSceneTargetBaseDispatch g_foyerSceneAudioTargetDispatch = {
+	{FOYER_TARGET_OBJECT_INITIALIZER, &AcceptFoyerSceneTargetPosition},
+	&GameObjectBaseZero
 };
 #undef FOYER_TARGET_OBJECT_INITIALIZER
 
@@ -215,7 +220,7 @@ static FoyerSceneAudioTarget* __fastcall ConstructDefaultFoyerSceneAudioTarget(F
 	objectTemplate.m_orientation.m_w = 1.0f;
 	objectTemplate.m_registrationMode = 1;
 	new (p_target) FoyerSceneAudioTarget(&objectTemplate);
-	p_target->m_vtable = &g_foyerSceneAudioTargetDispatch.m_object;
+	p_target->m_vtable = &g_foyerSceneAudioTargetDispatch.m_base.m_object;
 	return p_target;
 }
 static void ConstructStaticFoyerSceneAudioTarget();

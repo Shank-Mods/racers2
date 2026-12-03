@@ -112,6 +112,15 @@ Ready-made scripts are in `tools/fork/keys/` (Adventure ones were written
 for the old SendInput timing, which measured from the launch; they still
 work, as the process starts within a second of the launch).
 
+Long Adventure tests can be driven by hand instead: start the copy with
+`--game-args "/inputlive live.txt"` (and any `--shots`, so that captures are
+on), then append steps to `<out>\<name>-temp\live.txt` while it runs, e.g.
+`printf '0:tap DOWN\n1:tap RETURN\n' >> live.txt`; their times count from
+when the game reads them (every quarter second). A line `shot` saves the next
+frame as `shots\shot-live-<seconds>.bmp` (convert it with
+`testhooks.bmp_to_png`). Together with the test log's state lines this
+answers whatever menu or question the game shows, at its own pace.
+
 Run one with quick_test (`--keys-file tools\fork\keys\menu-arcade.keys
 --seconds 45`) or as a parallel case (next section). Watch the test log's
 `menu` field (the menu shown), `gc` (4 in a race) and `story` (Adventure
