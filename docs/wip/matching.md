@@ -1547,8 +1547,144 @@ docs and parallel-regression commits; no overlap).
 - GetMenuInputName 85: the safe read for code -1 and the unlabelled static
   buffer.
 
+## Round 16: the last templates, in-line helpers, behaviour checks by call target
+
+Branch `worktree-agent-ac6c210ab6551204d`, based on work/thiscall-windows
+6040efb1 (round 15 merged), rebased onto 45f3a0ec (/renderinactive; no
+overlap). Baseline 2213 exact, byte-identical 173.6 KB (16.5%). Avoid-list as
+round 15 plus `src/render/device/rendererframecontrol.cpp` and the
+application window/focus code. Scratch scripts in the session scratchpad
+`r16/`: round 15's (paths updated; `vc.sh FILE [/DV=n]` now passes extra
+flags, `tv.sh FILE N FROM TO` compiles variants V=1..N), plus `rd.py ADDR
+[N] [s|d|f]` (strings, dwords or floats from the original), `sc.py ADDR...`
+(score and size of report rows), `guardscan.py` (function-local static guard
+bytes our side names and retail shows as `<OFFSET>`), `extracalls.py` (drafts
+that call helpers retail wrote in line), `callswap.py` (change blocks where
+retail calls function A and ours calls B: wrong-call candidates).
+
+### Templates
+
+- **Sound templates** (AudioSourceTemplate): the constructor takes plain
+  strings (VC6 converts them to CharBuffer temporaries and re-takes their
+  addresses with `lea`, as retail does; CharBuffer arguments keep the
+  constructors' return values in registers instead) and stores the fields in
+  declaration order (gains, flags 0..3, ...). Exact: the controller scene's
+  template 0x0047e160 (now a constructed global; its path and the speech
+  bubble texture are retail's `.data` pointers 0x00548620/0x00548624) and
+  the slizer's four.
+- **WaterCourseTemplate** (PS2 sInitWaterCourse): `m_base(0)`, an in-line
+  position, a material member (PS2 cMaterialProps: mode, callback and name
+  cleared by its constructor) whose colours are assigned from `sColour`
+  temporaries, points stepped by a spacing vector. 24.6 -> 88.1.
+- **Explosion boulder** (function-local static, 0x00571d50): a template type
+  with an empty destructor (retail registers it with atexit), path passed as
+  a string. EffectExplosions::Initialize 42.9 -> 49.1.
+- **Car brick template** (sInitLegoCarBrick, 0x0056d148): function-local
+  static of a type with a destructor; the model temporary's flag word folds
+  to a single store of 0. Its code is inside the unsplit entry 0x0043eb40,
+  so it is not measured.
+- **LegoCar::CreateALegoCar**: five function-local statics (body, mobile
+  physics, CarBaseTemplate with an in-line constructor, the three tuning
+  floats, LegoCarTemplate), each type with an empty destructor. 11.4 -> 75.3.
+  The rest is reccmp: VC6 writes no PDB symbol for a function-local static
+  with a dynamic initialiser, so GLOBAL markers on them do not pair (they
+  lowered the score; the addresses are in comments instead).
+- **Guard bytes**: reccmp/compiler-globals.csv names 16 function-local
+  static guards (`?$S<n>@...@4EA`, found with guardscan.py): 13 drafts up
+  1-4 points. The names follow VC6's `$S` numbering, so an edit that adds a
+  static before them in the same file renames them (rerun guardscan.py).
+- Not done: the wheel templates in CarBase/LegoCar (inside unsplit, unmeasured
+  entries), the car builder panel register swap (ecx/edx for 0 and 5; an
+  unsigned list field changed nothing).
+
+### In-line helpers (LR2_FORCEINLINE)
+
+Some large retail functions are one body where the drafts use named helper
+functions. Marking them `inline` is not enough: VC6 stops expanding inline
+functions once the caller is large. `LR2_FORCEINLINE` (util/portable.h) is
+`__forceinline` under LR2_MSVC_X86_TRICKS and plain `inline` elsewhere
+(docs/porting.md). `extracalls.py` lists the candidates.
+
+- GenerateModelShadowData 15.8 -> 36.9 (also: the texture group and shadow
+  record are looked up on every use, ModelShadowData has an in-line
+  constructor, AbsoluteFloat for the vector comparison). Reviewed against
+  retail step by step: no behaviour difference.
+- DrawTerrain 17.1 -> 28.0 (batch, stream selection and layer texture
+  helpers; new in-line `ApplyCachedTextureStageState` in renderer.h; the
+  streaming index buffer is locked, unlocked and read through its table).
+- Sea::CreateGrids 25.7 -> 27.2 (patch helpers).
+
+### Movie renderer
+
+MovieTextureRenderer's offset accessors (`MovieDword`) became members:
+sizes, the eight system/device texture pairs, the screen quad's four
+vertices (with retail's in-line vertex and colour constructors), the pixel
+format, the back-buffer description (GetDesc writes straight into it). Its
+five vtables (CUnknown, IBaseFilter, IAMovieSetup, IQualProp,
+IQualityControl) and class GUID are annotated; the vtable rows show 0%
+because the STRMBASE.LIB functions in them are not annotated. SetMediaType
+11.4 -> 100 and ClearMovieTextures 43.1 -> 100 (promoted), constructor 97.8
+and destructor 97.1 (only the unannotated CBaseVideoRenderer constructor and
+destructor calls differ). DoRenderSample stays low (17): retail's pixel
+copies are inline assembly.
+
+### Behaviour differences found in round 16 (need an in-game check)
+
+- **Intro movies split into texture rows** (MovieTextureRenderer::
+  DoRenderSample): the frame is stored bottom row first; retail draws
+  texture row (rows - 1 - y) at screen row y (the heights already used that
+  order), the draft drew row y, so the halves of a video taller than the
+  largest texture would appear swapped. Check: intro movies on a card or
+  setting limited to 256-pixel textures.
+- **Screenshots in development mode** (CaptureScreenshot): retail measures
+  the view window (g_viewWindow), which in development mode is the editor's
+  child window; the draft measured the main window.
+- **Font page buffer** (BitmapFont::Load): retail takes the temporary page
+  from the end of the heap (AllocateFromEnd), the draft from the start
+  (heap layout only).
+- **Font texture references** (BitmapFont::CopyFrom): retail skips id -1.
+
+Checked and equivalent (no bug): the remaining call-target swaps
+(callswap.py) are alignment noise or in-line copies of the called function;
+InitializeTerrain's Texture/Alpha order; SetTextureRecordDimensions.
+
+### Results
+
+2213 -> **2222 exact** (2248 implemented, 26 near; compare.py exit 0, no
+exact function lost; 36 drafts up, 2 down by alignment noise:
+InitializeControllerSceneObject 26.3 -> 25.4, InitializeWeaponNemesis 39.6
+-> 38.6, whose guard bytes are now named). Byte-identical 173.6 KB (16.5%)
+-> **176.1 KB (16.7%)**. portable_check: clang-cl 548/551, avr32 176/551,
+0 game-code failures.
+
+### What is left after round 16
+
+- The large low drafts with retail-in-line helpers still listed by
+  extracalls.py: ReadModelResourceGeometry (index/vertex buffer calls),
+  BuildTerrainGeometry, RaceHud::UpdateRaceHudArrow, CollisionTriangleRecord
+  ::TestBoxTriangleAxes, UpdateShootingStars, DisplayRenderer::SelectLights,
+  IntersectTerrainTriangle (DotZyx).
+- DoRenderSample: retail's two pixel-copy loops are `__asm` blocks (would
+  need the asm with a portable `#else`).
+- InitializeControllerSceneObject builds its sprite parameters with
+  constructors (two UV pairs through the array helper 0x00401020, a colour
+  constructor 0x0040b840): a sprite-parameter type for AllocateSprite.
+- The wheel templates and the car builder panel swap (above).
+- STRMBASE LIBRARY markers (CBaseVideoRenderer's constructor 0x0049d070 and
+  destructor 0x0049d130 have different sizes from the linked library's, so
+  the versions need checking first).
+
 ## Patterns (apply them to other drafts)
 
+- **Helpers retail wrote in line.** When a draft calls a named helper that
+  retail's code has in place (scratch `extracalls.py`), mark the helper
+  `LR2_FORCEINLINE` and define it before its caller; plain `inline` stops
+  working once the caller is large.
+- **Call-target swaps.** A change block where retail calls A and the draft
+  calls B (scratch `callswap.py`) is usually alignment noise, but it found
+  four real differences in round 16 (wrong window, heap end, wrapper calls).
+- **Template constructors take plain strings** where retail re-takes the
+  temporaries' addresses (`lea esi, [esp + x]` before the copies).
 - **Render-state cache inlined.** Most retail callers test
   `m_cachedRenderStates[state]` in place instead of calling
   `SetCachedRenderState` (0x004adfe0). Use
