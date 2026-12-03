@@ -37,6 +37,14 @@ deterministic simulation. Details: `docs/wip/network.md`.
 Status 2026-12-02: guards drafted, receiver and host states written as fork
 code behind `/network` (plus `/allowmultiple` for one-PC tests); not yet run.
 
+## Alongside: the platform layer (port groundwork)
+
+Started 2026-12-03, in parallel with the above: an operating-system layer
+used only by portable builds, so the matching Windows build is unchanged.
+Stage 1 (clock, threads, files, user folders) is done; next the window and
+app, input, audio, then the renderer (SDL2 + OpenGL for desktop, GX/AX/WPAD
+for the Wii). Design and stages: `docs/platform-layer.md`.
+
 ## 4. Last: static initialisers (matching only)
 
 About 450 tiny functions (13 KB) that store one constant at start-up. The
