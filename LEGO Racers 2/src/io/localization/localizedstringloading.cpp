@@ -29,7 +29,8 @@ void LocalizedStringTable::Load(const CharBuffer128* p_path, const LegoChar* p_s
 	m_path = *p_path;
 	m_languageCount = p_count;
 	m_suffixes = (LegoChar*) GetMemoryHeap()->Allocate(p_count * 4, "Localisation - File extension array space");
-	for (LegoS32 i = 0; i < p_count; ++i) {
+	LegoS32 i;
+	for (i = 0; i < p_count; ++i) {
 		strcpy(m_suffixes + i * 4, p_suffixes + i * 4);
 	}
 	m_bufferSize = 0;

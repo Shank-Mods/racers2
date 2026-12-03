@@ -642,10 +642,14 @@ LegoU32 __fastcall StepEffectDustPuff(void* p_object, void*, void* p_record)
 	// Retail rounds with fistp (round to nearest), not truncation.
 	LegoFloat scaled = level * 255.0f;
 	LegoS32 fade;
+#if LR2_MSVC_X86_TRICKS
 	__asm {
 		fld scaled
 		fistp fade
 	}
+#else
+	fade = RoundToNearestEvenInt(scaled);
+#endif
 	if (fade < 0) {
 		fade = 0;
 	}
@@ -1125,10 +1129,14 @@ static inline LegoFloat MinimumEffectValue(LegoFloat p_first, LegoFloat p_second
 static inline LegoU32 RoundEffectLevel(LegoFloat p_value)
 {
 	LegoS32 level;
+#if LR2_MSVC_X86_TRICKS
 	__asm {
 		fld p_value
 		fistp level
 	}
+#else
+	level = RoundToNearestEvenInt(p_value);
+#endif
 	if (level < 0) {
 		return 0;
 	}

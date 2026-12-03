@@ -13,6 +13,7 @@
 #include "game/session/gamecontrollersession.h"
 #include "game/state/gamerandom.h"
 #include "math/floatabs.h"
+#include "math/floatround.h"
 #include "math/matrix3.h"
 #include "math/quaternion.h"
 #include "physics/collision/collisioncontacts.h"
@@ -615,10 +616,14 @@ void CarWheelSkid::UpdateSkidMark(
 	Vector3 position = *p_position;
 	const LegoU8* input = (const LegoU8*) p_color;
 	LegoS32 alpha;
+#if LR2_MSVC_X86_TRICKS
 	__asm {
 		fld level
 		fistp alpha
 	}
+#else
+	alpha = RoundToNearestEvenInt(level);
+#endif
 	if (alpha < 0) {
 		alpha = 0;
 	}
@@ -669,10 +674,14 @@ void CarWheelSkid::UpdateIceCrack(const Vector3* p_position, const Vector3* p_no
 	color[3] = 0xff;
 	LegoFloat level = DecompThiscallFunction(&GetFoyerSceneRandomUnit, &GetGameRandomState()->m_floatStreams[1]) * 255.0f;
 	LegoS32 brightness;
+#if LR2_MSVC_X86_TRICKS
 	__asm {
 		fld level
 		fistp brightness
 	}
+#else
+	brightness = RoundToNearestEvenInt(level);
+#endif
 	if (brightness < 0) {
 		brightness = 0;
 	}

@@ -1,4 +1,5 @@
 #include "game/objects/gameobjectrenderprep.h"
+#include "math/floatround.h"
 #include "render/models/modelrendering.h"
 
 #include <string.h>
@@ -22,9 +23,13 @@ LegoS32 __fastcall GetModelDepthSortKey(DisplayRenderer*, void*, LegoFloat p_dep
 									1.8189894035458565e-12f;
 	LegoS32 result;
 	// Retail uses FISTP under the current FPU rounding mode, rather than FTOL.
+#if LR2_MSVC_X86_TRICKS
 	__asm {
 		fld value
 		fistp result
 	}
+#else
+	result = RoundToNearestEvenInt(value);
+#endif
 	return result;
 }

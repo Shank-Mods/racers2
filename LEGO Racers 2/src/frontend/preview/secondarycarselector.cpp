@@ -1658,20 +1658,32 @@ void SecondaryBrickBuilder::WorldToCell(const Vector3* p_position, SecondaryBuil
 	LegoS32 y;
 	LegoS32 z;
 	value = relative.m_x * across;
+#if LR2_MSVC_X86_TRICKS
 	__asm {
 		fld value
 		fistp x
 	}
+#else
+	x = RoundToNearestEvenInt(value);
+#endif
 	value = relative.m_y * up;
+#if LR2_MSVC_X86_TRICKS
 	__asm {
 		fld value
 		fistp y
 	}
+#else
+	y = RoundToNearestEvenInt(value);
+#endif
 	value = relative.m_z * across;
+#if LR2_MSVC_X86_TRICKS
 	__asm {
 		fld value
 		fistp z
 	}
+#else
+	z = RoundToNearestEvenInt(value);
+#endif
 	p_cell->m_x = (LegoU8) (m_originCell.m_x + x);
 	p_cell->m_y = (LegoU8) (m_originCell.m_y + y);
 	p_cell->m_z = (LegoU8) (m_originCell.m_z + z);

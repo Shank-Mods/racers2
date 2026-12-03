@@ -1,4 +1,5 @@
 #include "input/feedback/joystickaxis.h"
+#include "math/floatround.h"
 
 // GLOBAL: LEGORACERS2 0x006e4634
 HRESULT g_lastJoystickInputResult = 0;
@@ -37,12 +38,17 @@ LegoU32 JoystickAxis::SetRange(LegoFloat p_min, LegoFloat p_max)
 	property.diph.dwHow = DIPH_BYOFFSET;
 
 	// Retail uses FISTP, so preserve the active x87 rounding mode.
+#if LR2_MSVC_X86_TRICKS
 	__asm {
 		fld p_min
 		fistp integerMin
 		fld p_max
 		fistp integerMax
 	}
+#else
+	integerMin = RoundToNearestEvenInt(p_min);
+	integerMax = RoundToNearestEvenInt(p_max);
+#endif
 
 	property.lMin = integerMin;
 	property.lMax = integerMax;

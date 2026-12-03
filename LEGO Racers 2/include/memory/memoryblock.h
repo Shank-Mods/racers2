@@ -9,6 +9,8 @@
 // therefore keep an EBP frame. The audio code has out-of-line copies at
 // 0x00503390 (CopyAudioBytes) and 0x005033c0 (ClearAudioBytes).
 
+#if LR2_MSVC_X86_TRICKS
+
 #pragma warning(push)
 #pragma warning(disable : 4100) // parameters used only by the assembly
 
@@ -80,5 +82,29 @@ inline void ZeroMemoryBlock(void* p_destination, int p_size)
 }
 
 #pragma warning(pop)
+
+#else // !LR2_MSVC_X86_TRICKS
+
+#include <string.h>
+
+// Portable: the helpers are a forward copy and a byte fill. Retail's callers
+// never pass overlapping blocks, so memcpy is equivalent.
+inline void CopyMemoryBlock(void* p_destination, const void* p_source, int p_size)
+{
+	memcpy(p_destination, p_source, (size_t) p_size);
+}
+
+// Only the low byte of p_value is used, as by memset.
+inline void FillMemoryBlock(void* p_destination, int p_value, int p_size)
+{
+	memset(p_destination, p_value & 0xff, (size_t) p_size);
+}
+
+inline void ZeroMemoryBlock(void* p_destination, int p_size)
+{
+	memset(p_destination, 0, (size_t) p_size);
+}
+
+#endif // LR2_MSVC_X86_TRICKS
 
 #endif // LEGORACERS2_MEMORYBLOCK_H

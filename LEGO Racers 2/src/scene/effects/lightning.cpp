@@ -3,6 +3,7 @@
 #include "game/objects/gameobjectrenderprep.h"
 #include "game/state/gamerandom.h"
 #include "math/floatabs.h"
+#include "math/floatround.h"
 #include "math/matrix3.h"
 #include "math/scalarutil.h"
 #include "math/vector3.h"
@@ -164,10 +165,14 @@ static inline LegoFloat NextLightningRandom()
 static inline LegoS32 RoundLightningValue(LegoFloat p_value)
 {
 	LegoS32 result;
+#if LR2_MSVC_X86_TRICKS
 	__asm {
 		fld p_value
 		fistp result
 	}
+#else
+	result = RoundToNearestEvenInt(p_value);
+#endif
 	return result;
 }
 

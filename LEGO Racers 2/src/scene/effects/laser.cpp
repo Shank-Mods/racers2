@@ -1,5 +1,6 @@
 #include "game/objects/gameobjectdispatch.h"
 #include "game/objects/gameobjectfactoryregistry.h"
+#include "math/floatround.h"
 #include "math/vector3.h"
 #include "memory/memoryheap.h"
 #include "render/core/renderer.h"
@@ -137,10 +138,14 @@ static const GameObjectDispatchView g_laserDispatch = {
 static inline LegoS32 RoundLaserValue(LegoFloat p_value)
 {
 	LegoS32 result;
+#if LR2_MSVC_X86_TRICKS
 	__asm {
 		fld p_value
 		fistp result
 	}
+#else
+	result = RoundToNearestEvenInt(p_value);
+#endif
 	return result;
 }
 

@@ -15,6 +15,7 @@
 #include "game/state/gamerandom.h"
 #include "game/weapons/weaponsmanager.h"
 #include "math/clipplanes.h"
+#include "math/floatround.h"
 #include "math/matrix3.h"
 #include "math/quaternion.h"
 #include "math/scalarutil.h"
@@ -145,10 +146,14 @@ static inline void QueuePickupDraw(LegoU32 p_kind, void* p_resource, void* p_tar
 static inline LegoS32 RoundPickupFloat(LegoFloat p_value)
 {
 	LegoS32 result;
+#if LR2_MSVC_X86_TRICKS
 	__asm {
 		fld p_value
 		fistp result
 	}
+#else
+	result = RoundToNearestEvenInt(p_value);
+#endif
 	return result;
 }
 

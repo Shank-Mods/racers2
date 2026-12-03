@@ -1,3 +1,4 @@
+#include "math/floatround.h"
 #include "scene/effects/steampoint.h"
 
 #include "game/objects/gameobjectdispatch.h"
@@ -48,10 +49,14 @@ DECOMP_STATIC_ASSERT(offsetof(SteamPointParticle, m_age) == 0x4c);
 static inline LegoS32 RoundSteamPointValue(LegoFloat p_value)
 {
 	LegoS32 result;
+#if LR2_MSVC_X86_TRICKS
 	__asm {
 		fld p_value
 		fistp result
 	}
+#else
+	result = RoundToNearestEvenInt(p_value);
+#endif
 	return result;
 }
 

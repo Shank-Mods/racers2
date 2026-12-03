@@ -10,6 +10,7 @@
 #include "game/modes/controllerdeferred.h"
 #include "game/objects/gameobjectdispatch.h"
 #include "math/floatabs.h"
+#include "math/floatround.h"
 #include "memory/memoryheap.h"
 
 // GLOBAL: LEGORACERS2 0x0056b950
@@ -493,8 +494,12 @@ static LegoBool32 __fastcall FindSecondaryPinAnchor(
 static inline LegoS32 RoundSecondaryGridValue(LegoFloat p_value)
 {
 	LegoS32 result;
+#if LR2_MSVC_X86_TRICKS
 	__asm { fld p_value
  fistp result }
+#else
+	result = RoundToNearestEvenInt(p_value);
+#endif
 	return result;
 }
 
@@ -575,10 +580,14 @@ static void __stdcall ProjectSecondaryWheelIcon(LegoFloat, LegoFloat*, LegoFloat
 static inline LegoU8 RoundSecondaryWheelAlpha(LegoFloat p_alpha)
 {
 	LegoS32 alpha;
+#if LR2_MSVC_X86_TRICKS
 	__asm {
 		fld p_alpha
 		fistp alpha
 	}
+#else
+	alpha = RoundToNearestEvenInt(p_alpha);
+#endif
 	return (LegoU8) alpha;
 }
 static void RemoveAndDestroySecondaryObject(void* p_object)
@@ -1870,7 +1879,8 @@ LegoBool32 __fastcall ApplySecondarySessionCheat(void* p_object, void*, LegoU32 
 void* __fastcall ConstructSecondaryAuxiliary(void* p_object, void*)
 {
 	LegoU32* words = (LegoU32*) p_object;
-	for (LegoU32 index = 0; index < 7; ++index) {
+	LegoU32 index;
+	for (index = 0; index < 7; ++index) {
 		words[index] = 0;
 		words[index + 7] = 0;
 	}
@@ -1885,7 +1895,8 @@ void* __fastcall ConstructSecondaryAuxiliary(void* p_object, void*)
 void __fastcall InitializeSecondaryAuxiliary(void* p_object, void*)
 {
 	LegoU32* words = (LegoU32*) p_object;
-	for (LegoU32 index = 0x20; index <= 0x29; ++index) {
+	LegoU32 index;
+	for (index = 0x20; index <= 0x29; ++index) {
 		words[index] = 0;
 	}
 	words[0x26] = 0xffffffff;
@@ -2296,7 +2307,8 @@ LegoS32 SecondaryCategoryWheel::CreateSecondaryWheelIcons(LegoS32 p_mode)
 		break;
 	}
 	LegoS32 skipped = 0;
-	for (LegoS32 icon = 0; icon < 6; ++icon) {
+	LegoS32 icon;
+	for (icon = 0; icon < 6; ++icon) {
 		if (textures[icon] == -1) {
 			++skipped;
 			m_angles[icon] = -1.0f;
@@ -2683,7 +2695,8 @@ void __fastcall InitializeSecondaryMessage(
 		}
 	}
 	LegoS32 cursor = 0;
-	for (LegoS32 character = 0; character <= split; ++character) {
+	LegoS32 character;
+	for (character = 0; character <= split; ++character) {
 		g_secondaryMessageScratch[cursor++] = text[character];
 	}
 	g_secondaryMessageScratch[cursor++] = 0;
@@ -3541,7 +3554,8 @@ void SecondaryManager::LoadMenuResources(LegoS32 p_carSet)
 	ownerTemplate.m_base.m_flags = 0;
 	ownerTemplate.m_base.m_first = CharBuffer24("NoName");
 	ownerTemplate.m_base.m_second = CharBuffer24("");
-	for (LegoU32 index = 0; index < 4; ++index) {
+	LegoU32 index;
+	for (index = 0; index < 4; ++index) {
 		ownerTemplate.m_modelIds[index] = 0;
 	}
 	ownerTemplate.m_orientation.m_x = 0.0f;
@@ -3739,7 +3753,8 @@ void SecondaryManager::ReleaseMenuResources(LegoU32 p_mode)
 	DecompThiscallFunctionVoid(&ReleaseSecondaryCarSelector, m_carSelection);
 	RemoveAndDestroySecondaryObject(m_unk0x74);
 	m_unk0x74 = NULL;
-	for (LegoS32 index = 2; index >= 0; --index) {
+	LegoS32 index;
+	for (index = 2; index >= 0; --index) {
 		RemoveAndDestroySecondaryObject(m_moreResourcePointers[index]);
 		m_moreResourcePointers[index] = NULL;
 	}

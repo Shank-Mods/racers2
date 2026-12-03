@@ -5,6 +5,7 @@
 #include "game/character/charactervisual.h"
 #include "game/controller/gamecontroller.h"
 #include "game/objects/gameobjectrenderprep.h"
+#include "math/floatround.h"
 #include "render/device/displayconfig.h"
 #include "scene/lighting/gamelight.h"
 
@@ -27,10 +28,14 @@ static inline LegoS32 RoundPreviewPixel(LegoFloat p_value)
 {
 	// FISTP observes the current x87 rounding mode; a C++ cast truncates.
 	LegoS32 result;
+#if LR2_MSVC_X86_TRICKS
 	__asm {
 		fld p_value
 		fistp result
 	}
+#else
+	result = RoundToNearestEvenInt(p_value);
+#endif
 	return result;
 }
 

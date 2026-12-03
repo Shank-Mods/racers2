@@ -1,3 +1,4 @@
+#include "math/floatround.h"
 #include "math/scalarutil.h"
 #include "memory/memoryblock.h"
 #include "memory/memoryheap.h"
@@ -51,6 +52,7 @@ inline LegoS32 GetRoundedAtlasRoot(LegoS32 p_width, LegoS32 p_height)
 	LegoS32 roundedRoot;
 	// Retail stores the FSQRT result to float, reloads it, then uses FISTP.
 	// This preserves the active x87 rounding mode and the intermediate store.
+#if LR2_MSVC_X86_TRICKS
 	// clang-format off
 	__asm {
 		fild p_width
@@ -61,6 +63,10 @@ inline LegoS32 GetRoundedAtlasRoot(LegoS32 p_width, LegoS32 p_height)
 		fistp roundedRoot
 	}
 	// clang-format on
+#else
+	root = (LegoFloat) sqrt((double) ((LegoFloat) p_width * (LegoFloat) p_height));
+	roundedRoot = RoundToNearestEvenInt(root);
+#endif
 	return roundedRoot;
 }
 } // namespace

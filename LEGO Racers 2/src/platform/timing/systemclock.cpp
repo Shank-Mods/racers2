@@ -161,6 +161,7 @@ static SystemClockU64 __fastcall PopCycleCounter(SystemClock* p_clock, void* p_e
 // STUB: LEGORACERS2 0x004b2c00
 SystemClockU64 ReadSystemClockCycles()
 {
+#if LR2_MSVC_X86_TRICKS
 	LegoU32 cyclesLow;
 	LegoU32 cyclesHigh;
 	__asm {
@@ -176,6 +177,13 @@ SystemClockU64 ReadSystemClockCycles()
 		pop eax
 	}
 	return ((SystemClockU64) cyclesHigh << 32) | cyclesLow;
+#else
+	// Portable: any steady counter works, because SystemClock::Initialize
+	// measures its rate (m_cyclesPerSecond) over a quarter of a second.
+	LARGE_INTEGER counter;
+	QueryPerformanceCounter(&counter);
+	return (SystemClockU64) counter.QuadPart;
+#endif
 }
 
 // STUB: LEGORACERS2 0x004b2c40

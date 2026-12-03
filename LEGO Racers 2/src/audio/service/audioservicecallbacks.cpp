@@ -2,6 +2,7 @@
 #include "audio/output/audioprovider.h"
 #include "audio/service/audioservice.h"
 #include "audio/streaming/audiocommentary.h"
+#include "math/floatround.h"
 
 // STUB: LEGORACERS2 0x004af7e0
 void AudioService::SetMusicEnabled(LegoU32 p_enabled)
@@ -54,10 +55,14 @@ static inline LegoS32 ConvertAudioScaleToInteger(LegoFloat p_value)
 {
 	volatile LegoFloat storedValue = p_value;
 	LegoS32 result;
+#if LR2_MSVC_X86_TRICKS
 	__asm {
 		fld storedValue
 		fistp result
 	}
+#else
+	result = RoundToNearestEvenInt(storedValue);
+#endif
 	return result;
 }
 

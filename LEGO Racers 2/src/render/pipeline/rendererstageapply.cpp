@@ -1,3 +1,4 @@
+#include "math/floatround.h"
 #include "render/core/renderer.h"
 #include "render/pipeline/rendererstagebuilders.h"
 
@@ -7,10 +8,14 @@ inline LegoU32 MakeStageAlphaColor(LegoFloat p_scaled)
 {
 	volatile LegoFloat stored = p_scaled;
 	LegoS32 rounded;
+#if LR2_MSVC_X86_TRICKS
 	__asm {
 		fld stored
 		fistp rounded
 	}
+#else
+	rounded = RoundToNearestEvenInt(stored);
+#endif
 	return ((LegoU32) rounded << 24) | 0x00ffffff;
 }
 

@@ -15,6 +15,7 @@
 #include "game/session/gamecontrollersession.h"
 #include "io/localization/localizedstringtable.h"
 #include "math/clipplanes.h"
+#include "math/floatround.h"
 #include "platform/window/gamewindow.h"
 #include "render/core/renderer.h"
 #include "render/core/rendererconstructiondispatch.h"
@@ -46,10 +47,14 @@ static inline LegoS32 RoundMenuFloatToInt(LegoFloat p_value)
 {
 	volatile LegoFloat storedValue = p_value;
 	LegoS32 result;
+#if LR2_MSVC_X86_TRICKS
 	__asm {
 		fld storedValue
 		fistp result
 	}
+#else
+	result = RoundToNearestEvenInt(storedValue);
+#endif
 	return result;
 }
 

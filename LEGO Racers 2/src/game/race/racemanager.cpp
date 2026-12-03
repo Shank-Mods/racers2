@@ -29,6 +29,7 @@
 #include "game/world/checkpoints.h"
 #include "input/controller/inputcontrollermanager.h"
 #include "input/service/inputdeviceservice.h"
+#include "math/floatround.h"
 #include "memory/memoryheap.h"
 #include "network/networkdeferred.h"
 #include "physics/dynamics/physicallifecycle.h"
@@ -1489,10 +1490,14 @@ void __fastcall AllocateStartLightParticles(void* p_listener, void*)
 static inline LegoU32 GetStartLightColorLevel(LegoFloat p_value)
 {
 	LegoS32 level;
+#if LR2_MSVC_X86_TRICKS
 	__asm {
 		fld p_value
 		fistp level
 	}
+#else
+	level = RoundToNearestEvenInt(p_value);
+#endif
 	if ((level & 0x80000000) != 0) {
 		return 0;
 	}

@@ -332,28 +332,44 @@ void DisplayRenderer::SetAmbientColorFloats(const LegoFloat* p_color)
 	LegoU8* ambientBytes = (LegoU8*) &m_ambientColor;
 	volatile LegoFloat scaledChannel = p_color[0] * 255.0f;
 	LegoS32 roundedChannel;
+#if LR2_MSVC_X86_TRICKS
 	__asm {
 		fld scaledChannel
 		fistp roundedChannel
 	}
+#else
+	roundedChannel = RoundToNearestEvenInt(scaledChannel);
+#endif
 	ambientBytes[2] = (LegoU8) roundedChannel;
 	scaledChannel = p_color[1] * 255.0f;
+#if LR2_MSVC_X86_TRICKS
 	__asm {
 		fld scaledChannel
 		fistp roundedChannel
 	}
+#else
+	roundedChannel = RoundToNearestEvenInt(scaledChannel);
+#endif
 	ambientBytes[1] = (LegoU8) roundedChannel;
 	scaledChannel = p_color[2] * 255.0f;
+#if LR2_MSVC_X86_TRICKS
 	__asm {
 		fld scaledChannel
 		fistp roundedChannel
 	}
+#else
+	roundedChannel = RoundToNearestEvenInt(scaledChannel);
+#endif
 	ambientBytes[0] = (LegoU8) roundedChannel;
 	scaledChannel = p_color[3] * 255.0f;
+#if LR2_MSVC_X86_TRICKS
 	__asm {
 		fld scaledChannel
 		fistp roundedChannel
 	}
+#else
+	roundedChannel = RoundToNearestEvenInt(scaledChannel);
+#endif
 	ambientBytes[3] = (LegoU8) roundedChannel;
 
 	LegoU32* cachedAmbient = (LegoU32*) ((LegoU8*) this + 0xc7578);

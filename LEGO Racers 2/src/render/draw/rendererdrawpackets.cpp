@@ -1,3 +1,4 @@
+#include "math/floatround.h"
 #include "math/matrix3.h"
 #include "math/quaternion.h"
 #include "math/vector3.h"
@@ -50,10 +51,14 @@ inline LegoU8 ScaleMaterialChannel(LegoFloat p_value)
 	LegoS32 rounded;
 	// The retail conversion is FISTP and follows the active x87 rounding mode.
 	// clang-format off
+#if LR2_MSVC_X86_TRICKS
 	__asm {
 		fld stored
 		fistp rounded
 	}
+#else
+	rounded = RoundToNearestEvenInt(stored);
+#endif
 	// clang-format on
 	return (LegoU8) rounded;
 }
@@ -64,10 +69,14 @@ inline LegoU8 PackSignedDirectionChannel(LegoFloat p_value)
 	LegoS32 rounded;
 	// The retail conversion is FISTP and follows the active x87 rounding mode.
 	// clang-format off
+#if LR2_MSVC_X86_TRICKS
 	__asm {
 		fld stored
 		fistp rounded
 	}
+#else
+	rounded = RoundToNearestEvenInt(stored);
+#endif
 	// clang-format on
 	return (LegoU8) rounded;
 }

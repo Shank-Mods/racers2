@@ -6,6 +6,7 @@
 #include "frontend/secondary/secondarymanagerleases.h"
 #include "game/controller/gamecontroller.h"
 #include "game/objects/gameobjectrenderprep.h"
+#include "math/floatround.h"
 #include "math/vector3.h"
 #include "memory/memoryheap.h"
 #include "render/device/displayconfig.h"
@@ -32,10 +33,14 @@ DECOMP_STATIC_ASSERT(offsetof(PreviewCameraRectangle, m_enabled) == 0x1c0);
 static inline LegoS32 RoundPreviewPixel(LegoFloat p_value)
 {
 	LegoS32 result;
+#if LR2_MSVC_X86_TRICKS
 	__asm {
 		fld p_value
 		fistp result
 	}
+#else
+	result = RoundToNearestEvenInt(p_value);
+#endif
 	return result;
 }
 

@@ -1,3 +1,4 @@
+#include "math/floatround.h"
 #include "render/core/renderer.h"
 
 #include <string.h>
@@ -31,10 +32,14 @@ static inline LegoS32 RoundStoredFloatUsingCurrentFpuMode(LegoFloat p_value)
 	LegoS32 result;
 	// The retail path stores the scaled float before FISTP, which observes the
 	// active x87 rounding mode rather than truncating with a C++ cast.
+#if LR2_MSVC_X86_TRICKS
 	__asm {
 		fld storedValue
 		fistp result
 	}
+#else
+	result = RoundToNearestEvenInt(storedValue);
+#endif
 	return result;
 }
 

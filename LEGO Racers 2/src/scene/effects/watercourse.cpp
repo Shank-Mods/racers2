@@ -3,6 +3,7 @@
 #include "game/objects/gameobjectdispatch.h"
 #include "game/objects/gameobjectfactoryregistry.h"
 #include "game/objects/gameobjectrenderprep.h"
+#include "math/floatround.h"
 #include "math/quaternion.h"
 #include "math/vector3.h"
 #include "memory/memoryblock.h"
@@ -183,10 +184,14 @@ static inline const RendererIndexBufferDispatch* WaterCourseIndices(RendererInde
 static inline LegoS32 RoundWaterCourseAngle(LegoFloat p_value)
 {
 	LegoS32 result;
+#if LR2_MSVC_X86_TRICKS
 	__asm {
 		fld p_value
 		fistp result
 	}
+#else
+	result = RoundToNearestEvenInt(p_value);
+#endif
 	return result;
 }
 

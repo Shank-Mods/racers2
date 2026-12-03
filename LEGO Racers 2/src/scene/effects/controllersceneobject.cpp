@@ -5,12 +5,16 @@
 #include "frontend/overlay/globaloverlaymanager.h"
 #include "game/objects/gamemanager.h"
 #include "game/objects/gameobjectdispatch.h"
+#include "math/floatabs.h"
 #include "memory/memoryheap.h"
 #include "render/core/renderer.h"
 #include "scene/scripts/foyerscenecirclepool.h"
 
 #include <new>
 #include <string.h>
+#if !LR2_MSVC_X86_TRICKS
+#include <math.h>
+#endif
 
 // GLOBAL: LEGORACERS2 0x00572bb8
 GameObjectTemplate g_controllerSceneObjectTemplate;
@@ -72,6 +76,7 @@ LegoFloat AdvanceControllerScenePulse(ControllerSceneObject* p_object, LegoFloat
 	LegoFloat sineValue;
 	LegoFloat* elapsed = &p_object->m_elapsed;
 	LegoFloat* pulse = &p_object->m_pulse;
+#if LR2_MSVC_X86_TRICKS
 	__asm {
 		mov ecx, elapsed
 		mov edx, pulse
@@ -109,6 +114,19 @@ LegoFloat AdvanceControllerScenePulse(ControllerSceneObject* p_object, LegoFloat
 		fstp dword ptr [edx]
 	pulse_complete:
 	}
+#else
+	*elapsed = p_elapsedSeconds + *elapsed;
+	sineValue = (LegoFloat) sin(*elapsed * kControllerScenePi * kControllerSceneQuarter) * kControllerScenePulseAmplitude;
+	LegoFloat value = AbsoluteFloat(sineValue) + *pulse;
+	*pulse = value;
+	if (!(value >= kControllerSceneZero)) {
+		// below zero, or unordered
+		*pulse = value + kControllerSceneOne;
+	}
+	else if (value > kControllerSceneOne) {
+		*pulse = value - kControllerSceneOne;
+	}
+#endif
 	return p_object->m_pulse;
 }
 } // namespace

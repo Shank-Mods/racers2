@@ -115,6 +115,7 @@ void __fastcall TurnCharacterBody(GameObject* p_body, void*, LegoFloat p_degrees
 	LegoFloat angle = 3.1415927410125732f * 0.0055555556900799274f * p_degrees * g_currentSimulationStep * 0.5f;
 	LegoFloat sine;
 	LegoFloat cosine;
+#if LR2_MSVC_X86_TRICKS
 	__asm {
 		fld angle
 		fcos
@@ -123,6 +124,10 @@ void __fastcall TurnCharacterBody(GameObject* p_body, void*, LegoFloat p_degrees
 		fsin
 		fstp sine
 	}
+#else
+	cosine = (LegoFloat) cos(angle);
+	sine = (LegoFloat) sin(angle);
+#endif
 	Vector3 axis = BodyField<Vector3>(p_body, 0x2c4);
 	Quaternion orientation;
 	orientation.m_x = axis.m_x * sine;

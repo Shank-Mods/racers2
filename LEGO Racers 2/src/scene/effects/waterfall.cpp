@@ -4,6 +4,7 @@
 #include "game/objects/gameobjectmodelbinding.h"
 #include "game/objects/gameobjectrenderprep.h"
 #include "game/state/gamerandom.h"
+#include "math/floatround.h"
 #include "math/matrix3.h"
 #include "math/scalarutil.h"
 #include "math/vector3.h"
@@ -131,10 +132,14 @@ inline LegoFloat AbsoluteWaterFallValue(LegoFloat p_value)
 inline LegoS32 RoundWaterFallValue(LegoFloat p_value)
 {
 	LegoS32 result;
+#if LR2_MSVC_X86_TRICKS
 	__asm {
 		fld p_value
 		fistp result
 	}
+#else
+	result = RoundToNearestEvenInt(p_value);
+#endif
 	return result;
 }
 

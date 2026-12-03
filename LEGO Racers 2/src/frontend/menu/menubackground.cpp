@@ -5,6 +5,7 @@
 #include "frontend/resources/controllereventrecords.h"
 #include "game/controller/gamecontroller.h"
 #include "game/session/gamecontrollersession.h"
+#include "math/floatround.h"
 
 #include <string.h>
 
@@ -18,10 +19,14 @@ inline LegoU8 GetBackgroundAlpha(LegoFloat p_value)
 	LegoFloat value = p_value * 255.0f;
 	LegoS32 result;
 	// Retail uses the current FPU rounding mode for alpha conversion.
+#if LR2_MSVC_X86_TRICKS
 	__asm {
 		fld value
 		fistp result
 	}
+#else
+	result = RoundToNearestEvenInt(value);
+#endif
 	return (LegoU8) result;
 }
 

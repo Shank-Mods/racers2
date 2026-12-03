@@ -8,6 +8,7 @@
 #include "game/session/gamecontrollerplayers.h"
 #include "game/session/gamecontrollersession.h"
 #include "game/state/gamerandom.h"
+#include "math/floatround.h"
 #include "memory/memoryheap.h"
 #include "render/fonts/bitmapfontset.h"
 
@@ -29,10 +30,14 @@ namespace
 LegoS32 ConvertTextBoxTimeToInteger(LegoFloat p_time)
 {
 	LegoS32 result;
+#if LR2_MSVC_X86_TRICKS
 	__asm {
 		fld p_time
 		fistp result
 	}
+#else
+	result = RoundToNearestEvenInt(p_time);
+#endif
 	return result;
 }
 } // namespace

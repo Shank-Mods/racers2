@@ -2,6 +2,7 @@
 
 #include "game/objects/gameobjectmodelbinding.h"
 #include "game/state/gamerandom.h"
+#include "math/floatround.h"
 #include "math/matrix3.h"
 #include "physics/dynamics/physicallifecycle.h"
 #include "physics/timing/simulationtiming.h"
@@ -107,6 +108,7 @@ static void AdvanceCrystalMaterial(
 	const LegoFloat baseScale = 0.15f, baseOffset = 0.45f;
 	// The original keeps the phase and sine in x87 precision while storing the
 	// phase for the next update. Both material colors use that same sine.
+#if LR2_MSVC_X86_TRICKS
 	// clang-format off
 	__asm {
 		mov eax, p_phase
@@ -125,6 +127,13 @@ static void AdvanceCrystalMaterial(
 		fstp highlightColor
 	}
 	// clang-format on
+#else
+	LegoFloat phase = *p_phase + (g_materialPi + g_materialPi) / p_period;
+	*p_phase = phase;
+	LegoFloat sine = (LegoFloat) sin(phase);
+	baseColor = sine * baseScale + baseOffset;
+	highlightColor = sine * p_highlightScale + p_highlightOffset;
+#endif
 	for (LegoS32 i = 0; i < 4; ++i)
 	{
 		p_material->m_color0[i] = baseColor;
@@ -271,10 +280,14 @@ LegoU32 __cdecl TrackTextureResourceCallback(RendererAuxiliaryResourceRecord*, L
 				LegoFloat scaled = speed * 65536.0f;
 				LegoS32 increment;
 				// clang-format off
+#if LR2_MSVC_X86_TRICKS
 				__asm {
 					fld scaled
 					fistp increment
 				}
+#else
+				increment = RoundToNearestEvenInt(scaled);
+#endif
 				// clang-format on
 				entry->m_fraction += increment;
 			}
@@ -358,7 +371,8 @@ LegoU32 __cdecl PortalMaterialResourceCallback(RendererAuxiliaryResourceRecord* 
 				Vector3 minimum = {2147483648.0f, 2147483648.0f, 2147483648.0f};
 				Vector3 maximum = {-2147483648.0f, -2147483648.0f, -2147483648.0f};
 				LegoS32 count = (LegoS32) dispatch->m_getCount(buffer, NULL);
-				for (LegoS32 vertex = 0; vertex < count; ++vertex) {
+				LegoS32 vertex;
+				for (vertex = 0; vertex < count; ++vertex) {
 					Vector3* position = dispatch->m_getCurrentPosition(buffer, NULL);
 					if (minimum.m_x > position->m_x) {
 						minimum.m_x = position->m_x;

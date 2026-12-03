@@ -204,6 +204,15 @@ types, and `util/types.h` for `LegoS32`, `LegoU32`, `LegoFloat`, `LegoChar`, etc
 Use original Win32 types at API boundaries and the unsuffixed ANSI API macros.
 Use `NULL` for pointers and `TRUE/FALSE` for Lego boolean types.
 
+Keep the source portable (end goal: a source port, e.g. Wii/GCC; see
+`docs/porting.md`). Any compiler trick for matching goes behind
+`#if LR2_MSVC_X86_TRICKS` with a standard C++ `#else` that behaves the same:
+wrap new `__asm` blocks that way (`fld`/`fistp` -> `RoundToNearestEvenInt`),
+use the `util/decomp.h` thiscall helpers instead of hand-made member-pointer
+casts, and do not rely on VC6's `for`-scope. `tools/fork/portable_check.py`
+compiles everything with clang-cl and a non-x86 GCC; `tools/fork/objcmp.py`
+shows whether a change altered VC6's output.
+
 Unknown functions: `FUN_XXXXXXXX`; globals: `g_unk0xXXXXXXXX`; members:
 `m_unk0xNN`; parameters: `p_...`; virtual slots: `VTable0xNN`. Give semantic
 working names inferred from behavior as described above. Document member and

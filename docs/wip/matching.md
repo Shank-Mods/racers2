@@ -1035,6 +1035,22 @@ to be useful beyond pointing at the compare-order pattern (`0x41`).
   the AI control-word constructor 0x00427470 without an inventory entry,
   large differently-shaped drafts).
 
+## Round 11: portable branch of the matching helpers
+
+Branch `worktree-agent-a8a592fb62ad0a379`, based on round 10 (58d78e8).
+Every helper that only works with 32-bit x86 MSVC now has a standard C++
+`#else` branch, selected by `LR2_MSVC_X86_TRICKS` from `util/portable.h`
+(0 off x86 MSVC or with `/DLR2_PORTABLE`). Details and the list of helpers:
+`docs/porting.md`. VC6's normal output is unchanged: all 551 objects have
+the same code and data (`tools/fork/objcmp.py`), compare.py exit 0 with 2162
+exact. New tools: `tools/build.py --define`, `tools/fork/portable_check.py`,
+`tools/fork/objcmp.py`.
+
+When adding matching tricks from now on, give them a portable branch (see
+the C++ style section of AGENTS.md). A build is not byte-identical to the
+previous build of the same source (data layout, .bss sizes vary), so
+compare objects, not executables, to prove a no-op change.
+
 ## Patterns (apply them to other drafts)
 
 - **Render-state cache inlined.** Most retail callers test

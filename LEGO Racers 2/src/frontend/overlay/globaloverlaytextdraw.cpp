@@ -1,11 +1,15 @@
 #include "frontend/overlay/globaloverlayglyph.h"
 #include "frontend/overlay/globaloverlaymanager.h"
+#include "math/floatround.h"
 #include "render/core/renderer.h"
 #include "render/core/rendererconstructiondispatch.h"
 #include "render/draw/rendererquaddraw.h"
 #include "render/fonts/bitmapfont.h"
 
 #include <string.h>
+#if !LR2_MSVC_X86_TRICKS
+#include <math.h>
+#endif
 
 namespace
 {
@@ -13,21 +17,29 @@ namespace
 inline LegoFloat EvaluateFpuSine(LegoFloat p_angle)
 {
 	LegoFloat result;
+#if LR2_MSVC_X86_TRICKS
 	__asm {
 		fld p_angle
 		fsin
 		fstp result
 	}
+#else
+	result = (LegoFloat) sin(p_angle);
+#endif
 	return result;
 }
 
 inline LegoS32 ConvertFpuRounded(LegoFloat p_value)
 {
 	LegoS32 result;
+#if LR2_MSVC_X86_TRICKS
 	__asm {
 		fld p_value
 		fistp result
 	}
+#else
+	result = RoundToNearestEvenInt(p_value);
+#endif
 	return result;
 }
 

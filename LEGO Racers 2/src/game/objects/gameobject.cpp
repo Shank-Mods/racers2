@@ -4,6 +4,7 @@
 #include "game/objects/gameobjectdispatch.h"
 #include "game/objects/gameobjectgeometry.h"
 #include "game/objects/gameobjectrenderprep.h"
+#include "math/floatround.h"
 #include "math/matrix3.h"
 #include "math/vector3.h"
 #include "memory/memoryheap.h"
@@ -703,12 +704,17 @@ LegoBool32 __fastcall TestGameObjectRegion(
 	LegoFloat scaledZ = position.m_z * p_region->m_inverseCellDepth - 0.5f;
 	LegoS32 cellX;
 	LegoS32 cellZ;
+#if LR2_MSVC_X86_TRICKS
 	__asm {
 		fld scaledX
 		fistp cellX
 		fld scaledZ
 		fistp cellZ
 	}
+#else
+	cellX = RoundToNearestEvenInt(scaledX);
+	cellZ = RoundToNearestEvenInt(scaledZ);
+#endif
 	if (cellX < 0 || cellZ < 0 || cellX >= p_region->m_gridWidth || cellZ >= p_region->m_gridDepth) {
 		return FALSE;
 	}

@@ -1,6 +1,7 @@
 #include "input/feedback/joystickparams.h"
 
 #include "decomp.h"
+#include "math/floatround.h"
 #include "memory/memoryblock.h"
 
 #include <math.h>
@@ -72,10 +73,14 @@ static LegoU32 g_envelopedConstantDescriptionNeedsInit = TRUE;
 static inline LONG RoundEffectFloat(LegoFloat p_value)
 {
 	LONG result;
+#if LR2_MSVC_X86_TRICKS
 	__asm {
 		fld p_value
 		fistp result
 	}
+#else
+	result = RoundToNearestEvenInt(p_value);
+#endif
 	return result;
 }
 

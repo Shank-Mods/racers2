@@ -1,3 +1,4 @@
+#include "math/floatround.h"
 #include "network/networkapplayer.h"
 
 #include "core/debug/diagnostics.h"
@@ -592,10 +593,14 @@ static inline LegoFloat NextNetworkShuffleRandom()
 static inline LegoS32 RoundNetworkValue(LegoFloat p_value)
 {
 	LegoS32 result;
+#if LR2_MSVC_X86_TRICKS
 	__asm {
 		fld p_value
 		fistp result
 	}
+#else
+	result = RoundToNearestEvenInt(p_value);
+#endif
 	return result;
 }
 

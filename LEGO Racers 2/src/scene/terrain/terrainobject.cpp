@@ -7,6 +7,7 @@
 #include "game/objects/gameobjectmodelbinding.h"
 #include "io/files/winfile.h"
 #include "math/floatabs.h"
+#include "math/floatround.h"
 #include "math/matrix3.h"
 #include "math/quaternion.h"
 #include "math/vector3.h"
@@ -91,10 +92,14 @@ static void InterpolateHMapPoints(
 static inline LegoS32 RoundToNearest(LegoFloat p_value)
 {
 	LegoS32 result;
+#if LR2_MSVC_X86_TRICKS
 	__asm {
 		fld p_value
 		fistp result
 	}
+#else
+	result = RoundToNearestEvenInt(p_value);
+#endif
 	return result;
 }
 

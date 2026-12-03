@@ -1,6 +1,8 @@
 #ifndef TYPES_H
 #define TYPES_H
 
+#include "portable.h"
+
 #ifndef TRUE
 #define TRUE 1
 #endif

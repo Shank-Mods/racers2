@@ -2,6 +2,7 @@
 
 #include "game/controller/gamecontroller.h"
 #include "game/state/gamerandom.h"
+#include "math/floatround.h"
 #include "render/core/renderer.h"
 #include "scene/scripts/foyerscenecirclepool.h"
 
@@ -59,10 +60,14 @@ void __fastcall EmitCharacterCollisionDust(
 	}
 	p_brightness = p_brightness * 0.4f * 255.0f;
 	LegoS32 multiplier;
+#if LR2_MSVC_X86_TRICKS
 	__asm {
 		fld p_brightness
 		fistp multiplier
 	}
+#else
+	multiplier = RoundToNearestEvenInt(p_brightness);
+#endif
 	if (multiplier < 0) multiplier = 0;
 	else if (multiplier > 255) multiplier = 255;
 	LegoU8* channels = (LegoU8*) &p_color;

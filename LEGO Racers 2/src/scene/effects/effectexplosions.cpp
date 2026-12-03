@@ -217,10 +217,14 @@ static inline const Vector3* GetExplosionBoulderPosition(GameObject* p_object)
 static inline LegoS32 RoundExplosionValue(LegoFloat p_value)
 {
 	LegoS32 result;
+#if LR2_MSVC_X86_TRICKS
 	__asm {
 		fld p_value
 		fistp result
 	}
+#else
+	result = RoundToNearestEvenInt(p_value);
+#endif
 	return result;
 }
 

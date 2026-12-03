@@ -182,7 +182,7 @@ void FoyerModelRenderObject::Destruct()
 	state->m_base.m_vtable = (const GameLifecycleDispatchView*) &g_foyerModelLifecycleDispatch;
 	DecompThiscallFunctionVoid(&DestroyGameObjectModelBindingForOwner, this);
 	state->m_base.m_vtable = (const GameLifecycleDispatchView*) &g_carDisplayBaseTransformDispatch;
-	GameObject::~GameObject();
+	this->GameObject::~GameObject();
 }
 
 // STUB: LEGORACERS2 0x004bced0

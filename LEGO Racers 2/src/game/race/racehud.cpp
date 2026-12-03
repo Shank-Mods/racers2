@@ -41,6 +41,7 @@
 #include "io/files/winfile.h"
 #include "io/text/token.h"
 #include "math/floatpair.h"
+#include "math/floatround.h"
 #include "math/matrix3.h"
 #include "math/quaternion.h"
 #include "math/vector3.h"
@@ -122,10 +123,14 @@ static LegoFloat g_raceHudFadeRate = 1.0f / g_raceHudFadeSeconds;
 static inline LegoS32 RoundRaceHudValue(LegoFloat p_value)
 {
 	LegoS32 result;
+#if LR2_MSVC_X86_TRICKS
 	__asm {
 		fld p_value
 		fistp result
 	}
+#else
+	result = RoundToNearestEvenInt(p_value);
+#endif
 	return result;
 }
 
