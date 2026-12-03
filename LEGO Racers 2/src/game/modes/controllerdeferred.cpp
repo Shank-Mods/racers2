@@ -1,5 +1,6 @@
 #include "audio/service/audioservice.h"
 #include "core/debug/diagnostics.h"
+#include "core/debug/forktesthooks.h"
 #include "game/controller/gamecontroller.h"
 #include "game/controller/gamecontrollerinitialization.h"
 #include "game/objects/gameobjectrenderprep.h"
@@ -25,6 +26,7 @@
 // the error dialog.
 static __declspec(noreturn) void UnfinishedControllerFunction(LegoU32 p_originalAddress)
 {
+	ForkTestHooksGuard(p_originalAddress); // "/testlog" marker, core/debug/forktesthooks.h
 	LegoChar path[MAX_PATH + 32];
 	DWORD length = GetTempPath(MAX_PATH, path);
 	if (length != 0 && length < MAX_PATH) {

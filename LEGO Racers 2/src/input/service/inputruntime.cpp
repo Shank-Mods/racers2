@@ -1,4 +1,5 @@
 #include "core/application/applicationpolicy.h"
+#include "core/debug/forktesthooks.h"
 #include "input/devices/inputkeyboard.h"
 #include "input/devices/inputmouse.h"
 
@@ -32,9 +33,15 @@ LegoFloat __fastcall InvokeMouseAxis(InputDeviceRecord* p_device, void*, LegoU32
 	return static_cast<MouseInputDevice*>(p_device)->GetAxisValue(p_index);
 }
 
+// Fork test hook: "/inputscript" keys are merged into every keyboard read
+// (core/debug/forktesthooks.h), whether or not DirectInput could read the
+// keyboard (a copy that is not the foreground window reads all keys up).
 LegoBool32 __fastcall InvokeKeyboardReadState(InputDeviceRecord* p_device, void*, LegoU32 p_mode)
 {
-	return static_cast<KeyboardInputDevice*>(p_device)->ReadState(p_mode);
+	KeyboardInputDevice* keyboard = static_cast<KeyboardInputDevice*>(p_device);
+	LegoBool32 result = keyboard->ReadState(p_mode);
+	ForkTestHooksMergeKeyboard(keyboard->m_keyState);
+	return result;
 }
 
 LegoBool32 __fastcall InvokeKeyboardKey(InputDeviceRecord* p_device, void*, LegoU32 p_index)

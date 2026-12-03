@@ -4,6 +4,7 @@
 #include "core/application/applicationdispatch.h"
 #include "core/application/applicationpolicy.h"
 #include "core/application/commandline.h"
+#include "core/debug/forktesthooks.h"
 #include "platform/window/nativewindow.h"
 #include "render/core/renderer.h"
 #include "render/terrain/rendererterrain.h"
@@ -185,7 +186,7 @@ static void ForkApplyRenderInactiveOption()
 	static LegoS32 s_enabled = -1;
 	static ApplicationDispatch s_dispatch;
 	if (s_enabled < 0) {
-		s_enabled = FUN_004b4a60((LegoChar*) "/renderinactive") != FALSE ? 1 : 0;
+		s_enabled = FUN_004b4a60((LegoChar*) "/renderinactive") != FALSE || ForkTestHooksWantRenderInactive() ? 1 : 0;
 	}
 	// Copies whatever table the application has, so "/devmode"'s copy
 	// (controllerstartupscene.cpp, slot 0x14) keeps its slot, and it copies
@@ -201,7 +202,9 @@ static void ForkApplyRenderInactiveOption()
 LegoBool32 __fastcall RendererDispatchBeginScene(DisplayRenderer* p_renderer, void*)
 {
 	ForkApplyRenderInactiveOption(); // fork option "/renderinactive", see above
-	return p_renderer->BeginScene();
+	LegoBool32 began = p_renderer->BeginScene();
+	ForkTestHooksSceneBegun(began); // fork test hooks (/capture), core/debug/forktesthooks.h
+	return began;
 }
 LR2_BRIDGE0_VOID(RendererDispatchEndScene, EndScene)
 
@@ -212,7 +215,15 @@ void __fastcall RendererDispatchNoOp(DisplayRenderer*, void*)
 
 LR2_BRIDGE1_VOID(RendererDispatchSetMaterialColor, SetMaterialColor, LegoU32)
 LR2_BRIDGE1(LegoBool32, RendererDispatchClearBuffers, ClearBuffers, LegoU32)
-LR2_BRIDGE0(LegoBool32, RendererDispatchPresent, Present)
+// Fork test hooks (core/debug/forktesthooks.h): the test log, /capture's
+// back-buffer copy and /exitafter run here, once per main-loop frame, after
+// the frame is drawn and before it is presented. Without their options they
+// do nothing.
+LegoBool32 __fastcall RendererDispatchPresent(DisplayRenderer* p_renderer, void*)
+{
+	ForkTestHooksBeforePresent(p_renderer);
+	return p_renderer->Present();
+}
 LR2_BRIDGE6_VOID(
 	RendererDispatchSetProjection,
 	SetProjection,
