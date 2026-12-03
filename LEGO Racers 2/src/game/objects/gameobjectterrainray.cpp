@@ -1,8 +1,9 @@
 #include "game/objects/gameobjectterrainvisibility.h"
+#include "math/floatabs.h"
+#include "math/floatround.h"
 #include "math/vector3.h"
 #include "render/terrain/rendererterrain.h"
 #include "scene/terrain/terrain.h"
-#include "math/floatround.h"
 
 namespace
 {
@@ -245,67 +246,78 @@ LegoBool32 __cdecl ClipTerrainGridSegment(
 	LegoFloat p_height
 )
 {
-	if ((*p_deltaX <= 0.0001f && *p_deltaX >= -0.0001f) && (*p_deltaY <= 0.0001f && *p_deltaY >= -0.0001f)) {
+	// Clips the segment start + t * delta (t in 0..1) to the map rectangle and
+	// rewrites it as the visible part. A (nearly) zero-length segment is kept
+	// only when its start lies inside the rectangle.
+	LegoFloat deltaX = *p_deltaX;
+	if (AbsoluteFloat(deltaX) <= 0.0001f && AbsoluteFloat(*p_deltaY) <= 0.0001f) {
+		if (*p_startX < 0.0f || *p_startX > p_width || *p_startY < 0.0f || *p_startY > p_height) {
+			return FALSE;
+		}
 		return TRUE;
 	}
 	LegoFloat xEnter;
 	LegoFloat xExit;
 	LegoFloat yEnter;
 	LegoFloat yExit;
-	LegoFloat oldX = *p_startX;
-	LegoFloat oldY = *p_startY;
-	LegoFloat endX = oldX + *p_deltaX;
-	LegoFloat endY = oldY + *p_deltaY;
-	if (!ClipTerrainGridBoundary(oldX, endX, p_width, &xEnter, &xExit) ||
-		!ClipTerrainGridBoundary(oldY, endY, p_height, &yEnter, &yExit)) {
+	if (!ClipTerrainGridBoundary(*p_startX, deltaX, p_width, &xEnter, &xExit)) {
 		return FALSE;
 	}
-	LegoFloat enter = (xEnter < yEnter) ? yEnter : xEnter;
-	LegoFloat exit = (xExit < yExit) ? xExit : yExit;
-	if (!(exit > enter)) {
+	if (!ClipTerrainGridBoundary(*p_startY, *p_deltaY, p_height, &yEnter, &yExit)) {
 		return FALSE;
 	}
-	*p_startX = oldX + *p_deltaX * enter;
-	*p_startY = oldY + *p_deltaY * enter;
-	*p_deltaX *= exit - enter;
-	*p_deltaY *= exit - enter;
+	if (xEnter > yExit || xExit < yEnter) {
+		return FALSE;
+	}
+	LegoFloat enter = xEnter <= yEnter ? yEnter : xEnter;
+	LegoFloat exit = xExit < yExit ? xExit : yExit;
+	*p_startX += enter * *p_deltaX;
+	*p_startY += enter * *p_deltaY;
+	LegoFloat length = exit - enter;
+	*p_deltaX *= length;
+	*p_deltaY *= length;
 	return TRUE;
 }
 
 // STUB: LEGORACERS2 0x004f8c40
 LegoBool32 __cdecl ClipTerrainGridBoundary(
 	LegoFloat p_start,
-	LegoFloat p_end,
-	LegoFloat p_boundary,
+	LegoFloat p_delta,
+	LegoFloat p_size,
 	LegoFloat* p_tEnter,
 	LegoFloat* p_tExit
 )
 {
-	LegoFloat minimum = 0.5f;
-	LegoFloat maximum = p_boundary - 0.5f;
-	LegoFloat delta = p_end - p_start;
-	*p_tEnter = 0.0f;
-	*p_tExit = 1.0f;
-	if (p_start < minimum) {
-		if (p_end < minimum) {
+	// One axis of ClipTerrainGridSegment: the parameter range in which
+	// start + t * delta lies between the first and last cell centre (0.5 and
+	// size - 0.5). The rejections test against 0 and size, as retail does.
+	LegoFloat last = p_size - 0.5f;
+	if (p_delta > 0.001f) {
+		if (p_start > p_size) {
 			return FALSE;
 		}
-		*p_tEnter = (minimum - p_start) / delta;
+		*p_tEnter = p_start < 0.5f ? (0.5f - p_start) / p_delta : 0.0f;
+		*p_tExit = (last - p_start) / p_delta;
+		if (*p_tExit > 1.0f) {
+			*p_tExit = 1.0f;
+		}
+		return TRUE;
 	}
-	else if (p_start > maximum) {
-		if (p_end > maximum) {
+	if (p_delta < -0.001f) {
+		if (p_start < 0.0f) {
 			return FALSE;
 		}
-		*p_tEnter = (maximum - p_start) / delta;
+		*p_tExit = (0.5f - p_start) / p_delta;
+		if (*p_tExit > 1.0f) {
+			*p_tExit = 1.0f;
+		}
+		*p_tEnter = p_start > last ? (last - p_start) / p_delta : 0.0f;
+		return TRUE;
 	}
-	if (p_end < minimum) {
-		*p_tExit = (minimum - p_start) / delta;
-	}
-	else if (p_end > maximum) {
-		*p_tExit = (maximum - p_start) / delta;
-	}
-	if (*p_tEnter > *p_tExit) {
+	if (p_start < 0.0f || p_start > p_size) {
 		return FALSE;
 	}
+	*p_tEnter = 0.0f;
+	*p_tExit = 1.0f;
 	return TRUE;
 }

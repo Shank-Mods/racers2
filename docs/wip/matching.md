@@ -2260,6 +2260,133 @@ capture test failed once, passed on a rerun; it depends on window focus).
   every use, 46 vs 22 global loads) and BuildTerrainGeometry (32.3, a
   different loop shape) are untouched; both are shape-only.
 
+## Round 21: semantic scan extended (constants, globals, thresholds), in-game checks
+
+Branch `worktree-agent-a7005c4f864e33423`, based on work/thiscall-windows
+6b4fb226, rebased onto 6f0317bc (Controls column fix, /savedir). Baseline
+2236 exact. Avoid-list as round 18 plus everything work/thiscall-windows
+changed after the base (menuinputbindings.cpp/.h, forktesthooks.cpp). Scratch
+scripts in the session scratchpad `r21/`:
+
+- `semscan.py` (round 20's, extended). New hint kinds: **const** (an aligned
+  pair of instructions reads .rdata constants with different values, and
+  each value is absent from the other side's whole function: catches wrong
+  float constants, e.g. a clamp to -1 where retail clamps to 0); **arith**
+  (sar/shr, idiv/div, mul/imul swapped in aligned code); **fcmp** (the
+  `test ah, mask` after an x87 compare differs); **obo** (a threshold
+  `x < T`, normalised from cmp + jl/jle/jb/jbe..., that one side has and the
+  other has only as T +- 1); **VOTE** (`--vote`: every aligned pair of
+  global addresses across all drafts votes on which of our globals is
+  retail's; a draft pairing that disagrees in both directions may use the
+  wrong global). Import calls are now named, so ARGS compares constants per
+  Win32/D3D import (no differences found). The rebuilt side is cut at its
+  last `ret` (round 20 decoded padding after it: "write +0x41" noise).
+- `newhits.py OLD NEW` (hints not seen in an earlier run), `ctx.py
+  RET>OURS` (both listings around an aligned pair), `cmpctx.py ADDR V,...`
+  (every `cmp x, V` on both sides), `clipcmp.py` (old and new terrain clip
+  on random segments).
+
+Volume and noise: rerun of round 20's kinds: 48 new lines, all decoded
+padding or round-20 changes. const 128 lines before the value filter, 41
+after, 1 real (SetListenerGains); the rest is folding (`x * 0.5 * 1.1` vs
+`x * 0.55`, `0.0125 * 65536` vs `819.2`), reordered operands and abs via
+branch. arith 17 (colour channels `>> 8` and mip averages: equivalent; one
+signed shift fixed). fcmp 47: operand swaps, `== 0` written as two tests.
+obo 27: loop/switch shapes, `> 0 && < 6` vs `>= 1 && <= 5`; it found the
+Controls device list (below). VOTE 87: mostly float constants paired across
+reordered code; one real (g_viewWindow).
+
+### Behaviour differences fixed in round 21
+
+- **ClipTerrainGridSegment / ClipTerrainGridBoundary** (0x004f8ab0,
+  0x004f8c40, the clip in front of TraverseTerrainGridRay, used by the
+  collision segment query, the terrain collision query and occlusion):
+  rebuilt from retail. A (nearly) zero-length segment is kept only when its
+  start lies inside the map; the draft accepted it anywhere, so the walker
+  tested a cell outside the grid (an out-of-bounds tile read). The boundary
+  now takes start and delta and rejects as retail (start > size for a
+  positive delta, start < 0 for a negative one). clipcmp.py on 20000 random
+  segments of each kind: inside the map and crossing its edge 0.0% differ,
+  zero-length outside the map 100% (draft accepted, retail rejects). Scores
+  33.2 -> 95.0 and 22.6 -> 82.1 (stack slots and branch layout only).
+- **AudioService::SetListenerGains** (0x004b0ce0, dispatch +0x80): both
+  gains clamped to 0..1 (0x52f2f0 is 0.0); the draft clamped to -1..1, so a
+  negative gain reached the listener. 48.8 -> 68.2. No recovered caller.
+- **DisplayRenderer::Initialize** (0x004ac130): hDeviceWindow and the three
+  CreateDevice focus windows are `g_viewWindow` (0x0067a4a4), as retail; the
+  draft used `g_mainWindow`. They are the same window except in development
+  mode, where the view is the editor's static child window. 39.5 -> 37.8.
+- **LocalizedStringTable::SelectLanguage**: the offset halving is a signed
+  shift (retail `sar`); same result for valid string files.
+
+Found, not changed (file changed on work/thiscall-windows after the base):
+**MenuInputBindingWidget::RefreshRows** (0x00416210) builds the device list
+from retail's loop: joystick 1 and joystick 2 (string 0xe4 with the numbers
+1, 2), each left out when the other player's binding (+0x104) already uses
+that joystick, then the keyboard (0xe5, number -1); the selection is the
+entry matching the binding (mode 3 = joystick, index +0x58; mode 1 =
+keyboard). The draft always lists all three, while HandleInput (round 19)
+maps the selection through the filtered list, so with player 1 on joystick
+1 the second player's list and selection disagree. Also mode 3 is a
+joystick, not a keyboard: round 19's comment in HandleInput says keyboard.
+Patch: scratchpad `r21/refreshrows-devicelist.patch` (21.8 -> 22.9). In
+game (Options > Controls > Player 2 with player 1 on the keyboard) the list
+shows KEYBOARD, JOYSTICK 1, JOYSTICK 2 as before; the filtered case needs a
+saved joystick binding for player 1.
+
+### Found in game, not changed (avoid-listed file)
+
+- **The idle attract demo crashes on a PC that has been up for more than
+  24.8 days.** ControllerStartupScene's constructor (0x00406ab0) picks the
+  first demo as `timeGetTime() % 5` with a signed `cdq; idiv` (retail does
+  the same; slot +8 of the clock is timeGetTime). Past 2^31 ms of uptime the
+  value is negative, the index is -4..0, and AdvanceControllerAttractMode
+  reads g_controllerAttractScenes before the table: a garbage world, then a
+  NULL car record (access violation in AssignSecondarySessionPlayers'
+  copy) or a car count of 0 (`i % carCount` in
+  ChooseSecondarySessionCharacters: exception 0xc0000094). On this PC
+  (timeGetTime 2383809735, 27.6 days) four of four idle runs of the base
+  build crashed at about 48 s on the main menu (two of each kind), and the
+  same with this branch's build; `/devmode` crashes the same way a few
+  seconds in (it reaches the attract path sooner). `/demo N` sets the index
+  and is not affected (the regression's five demos pass). Retail has the
+  bug too (index 0 works, so one start in five survives). A fork fix would
+  take the modulo unsigned; controllerstartupscene.cpp is the tester's
+  file.
+- race-4-track-4 crashed once at 3 s with 0xc0000094 in the first
+  regression run (no stack: the copy exited before the debugger named it);
+  four reruns of that case passed. Possibly another signed clock modulo.
+
+### In-game checks (this branch's build)
+
+- Parallel regression (`--exe` a copy of this build): 28 of 29 in the first
+  run (race-4-track-4: the crash above), all races and demos otherwise ok
+  with changing pictures; the four reruns of race-4-track-4 passed, and a
+  second full run of the same build passed 29 of 29 (8.9 min).
+  Documents\Games\LEGO Racers 2 unchanged (md5 of all three files).
+- Options > Controls > Player 2 (key script, pictures in the scratchpad
+  `r21/runs/r21p2-*.png`): the device row cycles KEYBOARD -> JOYSTICK 1 ->
+  JOYSTICK 2 -> KEYBOARD (this was with the RefreshRows patch above).
+- No in-game way to see the g_viewWindow change: it only differs in
+  `/devmode`, which crashes first (above).
+
+### Results
+
+**2236 exact** (unchanged; compare.py exit 0, no exact function lost; the
+menuinputbindings and Berg/Mech score moves come from the base). 3 drafts
+up (ClipTerrainGridSegment 33.2 -> 95.0, ClipTerrainGridBoundary 22.6 ->
+82.1, SetListenerGains 48.8 -> 68.2), 1 down (DisplayRenderer::Initialize
+39.5 -> 37.8, behaviour fix). portable_check: clang-cl 550/553 (DirectShow
+SDK headers only), avr32 176/553, 0 game-code failures. Unit tests pass
+(the desktop capture test failed once, passed on a rerun).
+
+### What is left after round 21
+
+- Apply `r21/refreshrows-devicelist.patch` (Controls device list) and the
+  unsigned attract-demo modulo once their files are free.
+- race-4-track-4's one-off 0xc0000094 at 3 s: not reproduced.
+- semscan's new kinds over avoid-listed files (`--all-files`).
+
 ## Patterns (apply them to other drafts)
 
 - **Helpers retail wrote in line.** When a draft calls a named helper that
@@ -2296,6 +2423,10 @@ capture test failed once, passed on a rerun; it depends on window focus).
   D3D slots, `add reg, offset` on arrays and transposed init tables are
   where its hints turn out real; branch signedness on loop counters,
   merged flag `or`s and field offsets via another base are noise.
+- **Constants by value** (round 21, semscan.py `const`): compare the values
+  an aligned pair reads from .rdata, and keep only values the other side
+  never uses; that drops the folding noise (`a * 0.5 * 0.5` vs `a * 0.25`).
+  Clamp limits and epsilons are where real differences show.
 - **Call-target swaps.** A change block where retail calls A and the draft
   calls B (scratch `callswap.py`) is usually alignment noise, but it found
   four real differences in round 16 (wrong window, heap end, wrapper calls).
