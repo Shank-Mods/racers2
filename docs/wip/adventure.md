@@ -52,18 +52,45 @@ Status file for the Adventure-mode effort; update with every commit.
   plays, his race loads and is won (story 6 -> 7). Losing also works (the
   lose scene plays and the island comes back with the same step; the
   fireman race was lost three times in one run).
-- Story 7 (all four challenges won): the arrow points at Sparky's jetty by
-  the airship (goal 68.7 59.7 -497.6). F8 + E plays a scene that asks a
-  yes/no question with NO preselected (helper-77, the yes/no box and
-  Sparky's subtitle). Answering NO (RETURN) ends the scene and the island
-  goes on. Answering YES (LEFT, RETURN; key script
-  `tools/fork/keys/adventure-sandy-yes.keys`, about 4000 s because
-  `/autodrive` sometimes loses a race and it is replayed) fades out and
-  unloads the island. Twice the fork's `/warp` hook then read the freed
-  player and crashed (fixed in 9fcf72ce: the hook now only reads the player
-  in foyer states 1 and 9). What loads after YES is NOT seen yet: the third
-  run (16:00) lost the fireman race to `/autodrive` four times in a row and
-  was stopped before story 7.
+- Story 7 (all four challenges won). Corrected 2026-12-02 evening: the arrow
+  points at Sparky's jetty (hot spot 10, goal 68.7 59.7 -497.6). Talking to
+  him there first asks **SAVE GAME YES/NO** (NO preselected, helper-86).
+  YES writes `GameSave` (the same 40432 bytes, the settings part unchanged,
+  the Adventure slot from about 0x7f6c on; identical bytes both times, so no
+  clock in it); a copy of the written file is kept in the tester's
+  scratchpad (`GameSave-written-by-test`). The user's file was restored
+  from the backup each time. The earlier "YES unloads the island" runs were
+  probably this save question too.
+- Sparky's jump menu (hot spot 11, 458.9 58.9 431.8, `SPARKY FOYER.TXT`):
+  "CHOOSE JUMP POINT: DINO ISLAND / MARS / ARCTIC / XALAX" (helper-85). Wait
+  until his text has typed out (about 20 s) before RETURN, or the key is lost.
+  RETURN on DINO ISLAND: "OK, BUDDY. JUST ...", and then talking to Sparky at
+  the jetty plays `DINO_JUMP_FULL.TXT`: a yes/no without the SAVE GAME title
+  (helper-87; his subtitle stops at "LI" while the box waits, the scene time
+  stops at `$yesno`). YES: the blimp flies away (helper-84), the island is
+  unloaded, then the **car builder for Dino Island** opens (chassis and
+  garage row, new brick set; building brick by brick there works too).
+  RIGHT, RETURN opens the garage; RIGHT, RIGHT, RETURN, RETURN takes a
+  ready-made car. **Dino Island then loads**: Sparky's intro there
+  (helper-88), then free driving in the Adventurers temple foyer
+  (helper-89; story step still 7, the step counter only matters on Sandy
+  Bay). Whole route in `tools/fork/keys/adventure-dino.keys`
+  (`--game-args "/warp"`, about 640 s): new game (14-67), cheat 6 in the
+  pause menu (175-186), F7, F6 to slot 9, F6 to slot 10 + E + RETURN (says
+  NO to saving), F6 to slot 11 + E + RETURN (Dino Island), F8 + E at the
+  jetty, LEFT + RETURN (yes), garage car (380-395). No save written.
+- Fast route to story 7, retail only (no race needed): the original's cheat
+  code 6 (`docs/cut-content.md`), entered with the menu keys while the pause
+  menu is open on the island (ESC; the code needs every double press within
+  0.3 s, so taps 0.18 s apart and 0.07 s long). In the Adventure it sets the
+  story to 7 and Sandy Bay's four tracks won, exactly what winning the four
+  challenges leaves (+0x1dec is already 10). Entered on a menu screen before
+  the island it does not stick: the first visit to Sandy Bay
+  (`GetFoyerSceneIndex` `0x00411a30`) sets the story back to 1 and plays
+  intro1, in the original too. Afterwards F7 re-points the arrow. Direction
+  mapping confirmed in game: 0 Left, 1 Right, 2 Up, 3 Down. The character
+  and car builders are not menu mode 0, so codes typed there are ignored.
+  Key script: `tools/fork/keys/adventure-dino.keys` (`--game-args "/warp"`).
 
 ## Fork test option `/warp` (not retail)
 
@@ -73,11 +100,18 @@ F8 puts the car 10 units short of the arrow's goal (FoyerManager +0xd0,
 valid flag +0xdc), facing it, while the foyer manager is in state 1; every
 2 s a line (manager state, story step = StorySession +0x1de4, car and goal
 positions) goes to `%TEMP%\lr2-foyer.log`. Delete the log before a run.
-F7 (state 1, story 3-6) skips the current Sandy Bay challenge: marks its
-track (step - 2) won and advances the story step, as a won challenge race
-would, and re-points the arrow. Limited: it skips the win scenes, which
-move the next challenger into place (`FIREMANWIN.TXT` moves the policeman),
-so after F7 to step 6 F8 + E at the arrow did nothing (no policeman there).
+F7 (state 1) re-points the arrow at the current goal; for story 3-6 it
+first skips the current Sandy Bay challenge: marks its track (step - 2) won
+and advances the story step, as a won challenge race would. Limited: it
+skips the win scenes, which move the next challenger into place
+(`FIREMANWIN.TXT` moves the policeman), so after F7 to step 6 F8 + E at the
+arrow did nothing (no policeman there). F6 (state 1) puts the car on the
+next foyer hot spot (`cFoyerHotSpot`, slot order) and logs it; Sandy Bay
+has slots 9 (-501.8 32.2 166.7, a helipad with Sparky), 10 (the jetty
+Sparky: save question), 11 (Sparky's jump menu) and 12 (164.2 92.4 -240.6).
+The hook checks the player with `IsBadReadPtr` before reading it, so a
+debugger attached by quick_test no longer stops on a caught fault while
+the island unloads.
 
 ## Story steps (from the scripts, `tools/fork/gtc_extract.py`)
 
@@ -93,20 +127,13 @@ reaches `StorySession::RecordRaceResult` (`0x00411b10`), still a guard.
 
 ## Current step / next steps
 
-1. See what happens after YES at Sparky (story 7): rerun
-   `adventure-sandy-yes.keys` (`--game-args "/warp /autodrive"`,
-   `--seconds 4000`; it takes 35-65 min because `/autodrive` often loses the
-   fireman race, which is then replayed). A faster route would help: make
-   `/autodrive` win more reliably in story races, or a faithful skip that
-   plays each challenge's win scene (F7 skips without them, so the next
-   challenger is not in place).
-2. Then: the Sandy Bay boss race / next world, Sparky's menu
-   (`SPARKY FOYER.TXT`, `$sparkymenu`), the bonus vortex on the island
-   (drafted, untested), saving. Saves go to
-   `Documents\Games\LEGO Racers 2\Saved Games`: back up GameSave and LR2.cfg
-   first (unchanged so far; backup in
-   `C:\Users\lab2\Documents\Claude\LR2 Decomp\save-backup-adventure`).
-3. The held brick in the brick builder hovering high in the 3D view is how the
+1. Dino Island: its challenges (the arrow after the intro) and boss race
+   (track 5).
+2. Load the saved game (Adventure > Load Game) using the written save, with
+   the user's `GameSave` backed up and restored afterwards.
+3. The other worlds, the bonus vortex on the island (drafted, untested), the
+   credits after Xalax.
+4. The held brick in the brick builder hovering high in the 3D view is how the
    original draws it too (compared 2026-12-02, `docs/wip/brick-builder.md`).
 
 ## Open problems

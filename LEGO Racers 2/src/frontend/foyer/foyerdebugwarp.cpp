@@ -5,10 +5,14 @@
 //   HUD arrow points at (FoyerManager +0xd0, valid while +0xdc is set; see
 //   GetCharacterRaceLookTarget 0x0043abf0), facing it. Only while the foyer
 //   is free to roam (manager state 1).
-// - F7 (rising edge, manager state 1) skips the current Sandy Bay challenge:
-//   for story steps 3-6 it marks that challenge's track (step - 2) won, as
-//   StorySession::RecordRaceResult does, advances the step by one and
-//   points the HUD arrow at the next goal.
+// - F7 (rising edge, manager state 1) points the HUD arrow at the current
+//   story goal again (needed after a retail cheat code changed the step).
+//   For story steps 3-6 it first skips the current Sandy Bay challenge: it
+//   marks that challenge's track (step - 2) won, as
+//   StorySession::RecordRaceResult does, and advances the step by one.
+// - F6 (rising edge, manager state 1) puts the car on the next foyer hot spot
+//   (the jump points to other worlds and the like), in slot order, and logs
+//   its slot and position.
 // - Every 2 seconds, and on each warp, a line with the car's position, the
 //   goal and the story step goes to %TEMP%\lr2-foyer.log.
 
@@ -28,6 +32,8 @@
 static LegoS32 g_foyerWarpEnabled = -1;
 static LegoBool32 g_foyerWarpKeyDown = FALSE;
 static LegoBool32 g_foyerSkipKeyDown = FALSE;
+static LegoBool32 g_foyerSpotKeyDown = FALSE;
+static LegoS32 g_foyerSpotLast = -1;
 static DWORD g_foyerWarpLastLog = 0;
 
 void __fastcall ResetFoyerInputMode(GameObject* p_object, void*, LegoU32 p_mode);
@@ -52,7 +58,7 @@ static void AppendFoyerWarpLog(const LegoChar* p_line)
 static GameObject* GetFoyerWarpPlayer()
 {
 	GameObject* scene = GetControllerSceneObject();
-	if (scene == NULL) {
+	if (scene == NULL || IsBadReadPtr(scene, 0x60)) {
 		return NULL;
 	}
 	return *(GameObject**) ((LegoU8*) scene + 0x5c);
@@ -85,9 +91,11 @@ static void ForkFoyerDebugUpdateBody(FoyerManager* p_manager)
 		return;
 	}
 	GameObject* player = GetFoyerWarpPlayer();
-	// A player being torn down can hold a stale table pointer: the tables live
-	// in the executable image.
-	if (player == NULL || (LegoU32) player->m_vtable < 0x00400000 || (LegoU32) player->m_vtable >= 0x00800000) {
+	// A player being torn down can be freed memory or hold a stale table
+	// pointer (the tables live in the executable image). Checked without
+	// touching it, so that a test run under a debugger sees no exception.
+	if (player == NULL || IsBadReadPtr(player, sizeof(GameObject)) || (LegoU32) player->m_vtable < 0x00400000 ||
+		(LegoU32) player->m_vtable >= 0x00800000) {
 		return;
 	}
 	const LegoNormalRacerDispatch* dispatch = (const LegoNormalRacerDispatch*) player->m_vtable;
@@ -109,14 +117,38 @@ static void ForkFoyerDebugUpdateBody(FoyerManager* p_manager)
 
 	DWORD now = GetTickCount();
 	LegoChar line[256];
-	if (skipPressed && p_manager->m_state == 1 && story >= 3 && story <= 6) {
-		LegoU8* storySession = (LegoU8*) g_gameController.m_unk0x8c;
-		SetSecondaryTrackProgress((LegoU32*) (storySession + 0x1df4), NULL, 0, story - 2);
-		*(LegoS32*) (storySession + 0x1de4) = story + 1;
-		sprintf(line, "skip challenge: story %ld -> %ld\n", story, story + 1);
-		AppendFoyerWarpLog(line);
-		story = story + 1;
+	if (skipPressed && p_manager->m_state == 1) {
+		if (story >= 3 && story <= 6) {
+			LegoU8* storySession = (LegoU8*) g_gameController.m_unk0x8c;
+			SetSecondaryTrackProgress((LegoU32*) (storySession + 0x1df4), NULL, 0, story - 2);
+			*(LegoS32*) (storySession + 0x1de4) = story + 1;
+			sprintf(line, "skip challenge: story %ld -> %ld\n", story, story + 1);
+			AppendFoyerWarpLog(line);
+			story = story + 1;
+		}
 		ResetFoyerInputMode((GameObject*) p_manager, NULL, 1); // point the arrow at the next goal
+	}
+
+	LegoBool32 spotDown = (GetAsyncKeyState(VK_F6) & 0x8000) != 0;
+	LegoBool32 spotPressed = spotDown && !g_foyerSpotKeyDown;
+	g_foyerSpotKeyDown = spotDown;
+	if (spotPressed && p_manager->m_state == 1) {
+		// The hot spots (cFoyerHotSpot, foyerhotspot.cpp) sit in m_objectStates
+		// at their slot; their sphere centre is at +0x58.
+		for (LegoS32 step = 1; step <= 13; ++step) {
+			LegoS32 slot = (g_foyerSpotLast + step) % 13;
+			GameObject* spot = (GameObject*) p_manager->m_objectStates[slot];
+			if (spot == NULL) {
+				continue;
+			}
+			g_foyerSpotLast = slot;
+			Vector3 place = *(const Vector3*) ((const LegoU8*) spot + 0x58);
+			sprintf(line, "hot spot %ld at %.1f %.1f %.1f\n", slot, place.m_x, place.m_y, place.m_z);
+			AppendFoyerWarpLog(line);
+			place.m_y += 2.0f;
+			dispatch->m_setPosition(player, NULL, &place, 1);
+			break;
+		}
 	}
 	if (pressed && hasGoal && p_manager->m_state == 1) {
 		Vector3 direction;
