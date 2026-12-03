@@ -202,7 +202,7 @@ void MenuRangeSlider::UpdateBounds()
 	}
 }
 
-// STUB: LEGORACERS2 0x0041ab60
+// FUNCTION: LEGORACERS2 0x0041ab60
 LegoFloat MenuRangeSlider::GetPointerValue() const
 {
 	LegoFloat pointer[2];
