@@ -431,6 +431,12 @@ folder, attached as a debugger):
   a window that is elsewhere (position only, `SWP_ASYNCWINDOWPOS`). The work
   area, monitors and tiles are in the report; a window not wholly on a
   monitor is a warning, and so is a change of the monitors during the run.
+  The copies still share one other named object: the input poll mutex
+  `ATDControlInterfacePollMutex` (`inputcontrollerpolling.cpp`). A poll that
+  finds it taken by another copy is skipped (the next one catches up), but
+  at start-up it let the main thread be the clock's first reader, which
+  crashed about one start in 100 with an integer divide by zero until
+  round 23's fork fix in `GetSystemClock` (`docs/wip/matching.md`).
 - Its own TMP/TEMP folder (`<out>\<case>\temp`). Every log the fork writes
   (`lr2-unfinished.log`, `lr2-network.log`, `lr2-editorview.log`,
   `lr2-foyer.log`) is found with `GetTempPath`, which reads TMP/TEMP, so they
