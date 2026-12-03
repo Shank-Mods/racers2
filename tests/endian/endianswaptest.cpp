@@ -4,8 +4,13 @@
 // it runs the game's own conversion code (io/files/filebyteorder.h) and the
 // game's GTC block decompressor (io/compression/gtccompression.cpp).
 //
-//   endianswaptest swap <filelist|compress|cfg|ccd|gamesave|strings> <in> <out>
+//   endianswaptest swap <format> <in> <out>
+//       format: filelist compress cfg ccd gamesave strings bsb bsa tga
+//       occlusion (and more below, in SwapCommand)
 //       Converts a whole file in place, as the loader does after reading it.
+//   endianswaptest batch <list>
+//       The same for many files: each line of <list> is "<format> <in> <out>"
+//       (paths without spaces).
 //   endianswaptest loadsave <GameSave> <out>
 //       Big-endian load of a GameSave (checksums checked on the file bytes,
 //       then converted): prints "ok" or "bad", then "consistent" when the
@@ -20,6 +25,7 @@
 //       GtcBlockCache do. Output files are named 0, 1, 2, ...
 
 #include "io/compression/gtccompression.h"
+#include "io/files/assetbyteorder.h"
 #include "io/files/filebyteorder.h"
 
 #include <ctype.h>
@@ -83,11 +89,79 @@ static int SwapCommand(const char* p_format, const char* p_in, const char* p_out
 	else if (strcmp(p_format, "strings") == 0) {
 		SwapLocalizedStrings(data, size, 0x10);
 	}
+	else if (strcmp(p_format, "bsb") == 0) {
+		SwapSkeletonFile(data, size);
+	}
+	else if (strcmp(p_format, "bsa") == 0 && size >= g_animationHeaderSize) {
+		// Retain reads the header and the body into separate buffers.
+		SwapAnimationHeader(data);
+		SwapAnimationBody(data + g_animationHeaderSize, size - g_animationHeaderSize);
+	}
+	else if (strncmp(p_format, "tdf", 3) == 0) {
+		// tdf<tile columns>x<tile rows> (the grid comes from the world file)
+		int tileColumns = 0;
+		int tileRows = 0;
+		if (sscanf(p_format + 3, "%dx%d", &tileColumns, &tileRows) != 2 ||
+			!SwapTerrainFile(data, size, tileColumns, tileRows)) {
+			return 3;
+		}
+	}
+	else if (strcmp(p_format, "wrl") == 0) {
+		LegoU32 unconverted = SwapWorldFile(data, size);
+		if (unconverted == 0xffffffff) {
+			return 3;
+		}
+		printf("%u\n", unconverted); // records whose class has no layout yet
+	}
+	else if (strcmp(p_format, "md2") == 0) {
+		if (!SwapModelFile(data, size)) {
+			return 3;
+		}
+	}
+	else if (strcmp(p_format, "tga") == 0) {
+		SwapTgaFile(data, size);
+	}
+	else if (strcmp(p_format, "occlusion") == 0 && size >= 12) {
+		// TerrainOcclusion::Load: three swapped words, the visibility bytes
+		// (sizes as TerrainOcclusion computes them), the nodes level by level.
+		// This little-endian host takes the sizes from the file order.
+		LegoU32* header = (LegoU32*) data;
+		LegoS32 width = (LegoS32) header[1];
+		LegoS32 depth = (LegoS32) header[2];
+		header[0] = ByteSwap32(header[0]);
+		header[1] = ByteSwap32(header[1]);
+		header[2] = ByteSwap32(header[2]);
+		LegoS32 smallest = width < depth ? width : depth;
+		LegoS32 levels = 1;
+		while (smallest > 1 && (smallest & 1) == 0) {
+			smallest >>= 1;
+			++levels;
+		}
+		LegoU32 visibility = 0;
+		LegoS32 level;
+		for (level = 0; level < levels; ++level) {
+			visibility += (LegoU32) (((depth >> level) * (width >> level) + 3) >> 2);
+		}
+		visibility *= (LegoU32) (width * depth + 1);
+		LegoU8* nodes = data + 12 + visibility;
+		for (level = 0; level < levels; ++level) {
+			LegoU32 count = (LegoU32) ((width >> level) * (depth >> level));
+			if (nodes + count * g_occlusionNodeSize > data + size) {
+				return 3;
+			}
+			SwapOcclusionNodes(nodes, count);
+			nodes += count * g_occlusionNodeSize;
+		}
+		if (nodes != data + size) {
+			return 3;
+		}
+	}
 	else {
 		fprintf(stderr, "bad format or size: %s %u\n", p_format, size);
 		return 2;
 	}
 	WriteWholeFile(p_out, data, size);
+	free(data);
 	return 0;
 }
 
@@ -246,6 +320,24 @@ int main(int p_argc, char** p_argv)
 	}
 	if (p_argc >= 6 && strcmp(p_argv[1], "gtc") == 0) {
 		return GtcCommand(p_argc, p_argv);
+	}
+	if (p_argc == 3 && strcmp(p_argv[1], "batch") == 0) {
+		FILE* list = fopen(p_argv[2], "r");
+		if (list == NULL) {
+			return 2;
+		}
+		char format[64];
+		char in[1024];
+		char out[1024];
+		while (fscanf(list, "%63s %1023s %1023s", format, in, out) == 3) {
+			int result = SwapCommand(format, in, out);
+			if (result != 0) {
+				fprintf(stderr, "%s %s: %d\n", format, in, result);
+				return result;
+			}
+		}
+		fclose(list);
+		return 0;
 	}
 	fprintf(stderr, "usage: see the top of endianswaptest.cpp\n");
 	return 2;

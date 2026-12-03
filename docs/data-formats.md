@@ -19,7 +19,8 @@ structure. A big-endian build must therefore convert each record once, right
 after it is read, according to its layout (and convert a copy back before
 writing a file the game saves). The switch is `LR2_BIG_ENDIAN` / `LR2_SWAP_ON_LOAD`
 (`util/portable.h`), the helpers are in `util/byteorder.h`, and the layouts of
-the converted formats are in `io/files/filebyteorder.h`. Byte data (names,
+the converted formats are in `io/files/filebyteorder.h` (records, saves,
+strings) and `io/files/assetbyteorder.h` (assets). Byte data (names,
 paths, 8-bit pixels, colour bytes, voxel bytes, 2-bit visibility codes) is
 never swapped.
 
@@ -33,14 +34,14 @@ never swapped.
 | Saved game | `<user>\Saved Games\GameSave` | `frontend/secondary/secondarymanagerlifecycle.cpp`: `SecondaryManager::LoadSavedGame`, `ValidateSavedGame`, `PrepareSavedGame`, `UpdateSpecialMode` (write) | one 0x9df0 record, read and written; byte checksums | **converted** |
 | Built cars | `Game Data\Car Builder\...\*.ccd`, `saved.ccd` | `game/session/gamecontrollerplayers.cpp` `LoadDefaultPlayerCar`; `frontend/preview/secondarycarselector.cpp` `StoreSecondaryBuiltCar` (write) | one 0x2f4 record | **converted** |
 | Language strings | `Game Data\Text\Lego Strings.<dan,dut,bri,ame,fre,ger,ita,spa,swe>` | `io/localization/localizedstringloading.cpp`: `LocalizedStringTable::Load`, `SelectLanguage`; raw copies held by `SecondaryManager::LoadLocalizedMenuResources` | whole file, cast, offsets relocated in place | **converted** |
-| Models | `*.MD2` (the game's own chunked format, not Quake's) | `render/models/modelresourceloading.cpp` `LoadModelResource`, `render/models/modelresourceparser.cpp` `ReadModelResourceGeometry`, `modelshadow.cpp`, `modelskin.cpp`, `physics/collision/collisionresource.cpp` | fields, raw structures, raw vertex/index blobs, an in-place relocated collision blob | to do |
-| Skeletons | `*.BSB` | `scene/objects/foyertemplateinstance.cpp` `FoyerTemplateInstance::Initialize`, `scene/animation/foyeranimationcontroller.cpp` `LoadTracks`, `scene/animation/foyerskeleton.cpp` | whole file, read at offsets | to do |
-| Animations | `*.BSA` | `scene/animation/foyeranimationmaster.cpp` `FoyerAnimationMasterCache::Retain`, `foyeranimationplayer.cpp` `FoyerAnimationPlayer::Update` | header + raw body read every frame | to do |
-| Textures | `*.MIP`, `*.tga` (and `.BIF`/`.IFL` text lists) | `render/bitmap/bitmapimage.cpp` `BitmapImage::LoadTga`; `render/resources/renderertexturecallbacks.cpp`, `renderertextureloading.cpp` | header bytes, then raw pixels | to do (small: AIF1 words and 16-bit pixels) |
-| Worlds | `Game Data\Saved Worlds\<sandy,arctic,dino,mars,carcraze>.wrl` | `game/world/legoworld.cpp` `InitializeLegoWorld`; per class `GameObjectFactoryRegistry::ConstructByClassName` | whole file; each record body is a class's template structure, kept and re-read by the objects | to do (largest: one layout per class) |
-| Terrain | `<terrain dir>\TerrData.tdf` | `scene/terrain/terrainobject.cpp` `TerrainObject::ReadTerrainData`, `CreateMip4Accels` | header field by field, then raw blocks with pointer fix-ups | to do |
+| Models | `*.MD2` (the game's own chunked format, not Quake's) | `render/models/modelresourceloading.cpp` `LoadModelResource`, `render/models/modelresourceparser.cpp` `ReadModelResourceGeometry`, `modelshadow.cpp`, `modelskin.cpp`, `physics/collision/collisionresource.cpp` | fields, raw structures, raw vertex/index blobs, an in-place relocated collision blob | **converted** |
+| Skeletons | `*.BSB` | `scene/objects/foyertemplateinstance.cpp` `FoyerTemplateInstance::Initialize`, `scene/animation/foyeranimationcontroller.cpp` `LoadTracks`, `scene/animation/foyerskeleton.cpp` | whole file, read at offsets | **converted** |
+| Animations | `*.BSA` | `scene/animation/foyeranimationmaster.cpp` `FoyerAnimationMasterCache::Retain`, `foyeranimationplayer.cpp` `FoyerAnimationPlayer::Update` | header + raw body read every frame | **converted** |
+| Textures | `*.MIP`, `*.tga` (and `.BIF`/`.IFL` text lists) | `render/bitmap/bitmapimage.cpp` `BitmapImage::LoadTga`; `render/resources/renderertexturecallbacks.cpp`, `renderertextureloading.cpp` | header bytes, then raw pixels | **converted** (and the little-endian-only pixel code, the TGA writer) |
+| Worlds | `Game Data\Saved Worlds\<sandy,arctic,dino,mars,carcraze>.wrl` | `game/world/legoworld.cpp` `InitializeLegoWorld`; per class `GameObjectFactoryRegistry::ConstructByClassName` | whole file; each record body is a class's template structure, kept and re-read by the objects | **partly converted**: framing, size and flags of every record, full bodies of 12 classes (89% of the records) |
+| Terrain | `<terrain dir>\TerrData.tdf` | `scene/terrain/terrainobject.cpp` `TerrainObject::ReadTerrainData`, `CreateMip4Accels` | header field by field, then raw blocks with pointer fix-ups | **converted** (load and save) |
 | Terrain heights | `<terrain dir>\ModData.hmd` | `TerrainObject::ApplyOffsetHeights` (editor: `terraineditor.cpp` writes) | raw `s16` array | to do (build-from-heightmap path only) |
-| Occlusion | `<terrain dir>\Occlusion Data` | `scene/terrain/terrainocclusion.cpp` `TerrainOcclusion::Load` | 3 fields, then raw blocks | to do |
+| Occlusion | `<terrain dir>\Occlusion Data` | `scene/terrain/terrainocclusion.cpp` `TerrainOcclusion::Load` | 3 fields, then raw blocks | **converted** (load and save) |
 | Brick collision | `*.BCD` next to each brick model | `frontend/secondary/secondarymanagerlifecycle.cpp` `LoadSecondaryCarCollisionStore`; read in `secondarycarselector.cpp` | whole file, bytes | nothing to do |
 | Sound effects | `*.aif` (the code names them `.vag`; `audio/sources/audiochannelcache.cpp` rewrites the extension) | `audio/output/audioformat.cpp` `ParseAiffAudioData` | byte by byte; AIFF is big-endian | skip the PC's PCM swap (`ConvertBigEndianPcm`) on big-endian |
 | Music | `<CD>game data\music\<world>.<n>` (RIFF WAVE, MS-ADPCM) | `audio/music/audiomusiccontroller.cpp` `DigitalMusicController::OpenWaveFile`, `DecodeAdpcmBlock` | Win32 reads into `u32` tags and a `WAVEFORMATEX` | to do with the audio stage (stage 4) |
@@ -250,9 +251,18 @@ After the geometry, chunks `{u32 tag, u32 size}` until the end or a zero tag:
 - `SHA0` (shadow volume, 11 files): `u32` face count, `f32[3]` per face;
   `u32` edge count, 0x24 per edge: `f32[3]` x 2, `u16[2]` directions,
   `s16[2]` faces, `u32` face count.
-- `SKN0` (skin, 19 files): `u32`; `u32` n and n bytes of blend vertices;
-  `s32` group count, per group `s32` vertex count, `u32` n, n bytes of lookup.
-  The two blobs' layouts are not known yet (no code reads inside them).
+- `SKN0` (skin, 19 files): `u32` blend vertex count B; `u32` n (= 0x30 B)
+  and the blend vertices; `s32` group count (= the model's primitive count),
+  per group `s32` vertex count V (= that primitive's vertex count), `u32` n
+  (= 2 V) and V `u16` lookups (the blend vertex of each primitive vertex).
+  A blend vertex (0x30) is two influences of {`f32[3]` position in the
+  bone's space, `u16` weight in 1/256 (the used weights add up to 256),
+  `u16` bone index (at most 63: the skeleton's bones)}, 12 unused bytes
+  (exporter memory), `u16` influence count (1 or 2; 13328 and 388 in
+  retail), 2 bytes padding; an unused second influence holds exporter
+  memory. Worked out from the data (checked on all 19 files: every count,
+  weight sum and lookup range as described); the recovered code does not
+  read inside the blobs yet (the skinning functions are not recovered).
 - `COLD` (collision, all files): read only when the caller asks for collision
   (`LoadModelResource(..., 1, ...)`), as one blob relocated in place by
   `CollisionResource::Relocate`: a 0x50 header (`u32` 0x82, geometry with
@@ -263,7 +273,22 @@ After the geometry, chunks `{u32 tag, u32 size}` until the end or a zero tag:
   `f32[3]` normal, `f32` distance) and vertices (`f32[6]`), then children
   recursively. Every pointer is a `u32` in the file; convert before the
   relocation, and only on file load (`Relocate` also runs on blocks built in
-  memory).
+  memory). Checked: all 1021 files have a `COLD` chunk, 230 of them empty;
+  the other 791 are one compound block each (no simple meshes, spheres,
+  boxes or children in retail), and the walk above ends exactly at the chunk
+  end. The compound record's last 0x24 bytes are exporter memory. No index
+  tree has an odd length, so the triangles stay 4-byte aligned.
+
+Converted (2026-12-03): every scalar as it is read, and the records with
+`SwapModelBitmaps`, `SwapModelMaterial` (the MDL2 material's last word, the
+writer's callback pointer, is 0 in all 1543 materials), `SwapModelGroup`,
+`SwapModelPrimitive`, `SwapModelVertexDescription`, `SwapModelVertices`,
+indices in `RendererIndexBuffer::ReadIndices`, chunk tags and sizes in
+`LoadModelResource`, `SwapModelShadowEdges`, `SwapModelBlendVertices`,
+`SwapCollisionResource` (all in `io/files/assetbyteorder.h`). The `P2G0`
+packets stay skipped, as on the PC. After the swap the vertex colour is a
+host-order `u32` 0xAARRGGBB, as D3D expects; a GX backend reads it as a
+number.
 
 ## Skeletons (.BSB) and animations (.BSA)
 
@@ -283,10 +308,14 @@ BSB (20 files): read from a whole-file buffer at fixed offsets.
 | 18 | `s32` | track count |
 | 1c | `u32` | offset of the tracks |
 | 20 | `s32` | attachment bone |
+| 24 | 12 bytes | uninitialised exporter memory (text fragments, 0xc7 fill) |
 
-A bone is 0x20 bytes: `s16` index, `s16` parent, `f32[4]` orientation
+Bones start at 0x30 in every retail file, tracks after them. A bone is 0x20 bytes: `s16` index, `s16` parent, `f32[4]` orientation
 (quaternion), `f32[3]` position. A track is 0x20 bytes: a `char` name (the
-`.bsa` file name without extension); the last 8 bytes are not read.
+`.bsa` file name without extension) padded with exporter garbage; the
+last 8 bytes are not read. Converted: the seven header words and the bones
+(`SwapSkeletonFile`, in `FoyerTemplateInstance::Initialize` and, when it
+reads the file itself, `FoyerAnimationController::LoadTracks`).
 
 BSA (150 files): a 0x20 header then frames.
 
@@ -304,7 +333,9 @@ BSA (150 files): a 0x20 header then frames.
 Each frame: `f32[3]` position, `f32[3]` velocity, then a `f32[4]` quaternion
 per bone. The body is all floats, read in place every frame by
 `FoyerAnimationPlayer::Update`, so a big-endian build converts it once as an
-array of 4-byte words.
+array of 4-byte words (`SwapAnimationHeader`, `SwapAnimationBody` in
+`FoyerAnimationMasterCache::Retain`). Checked: every file is exactly
+0x20 + frames x (0x18 + 16 x quaternions) bytes.
 
 ## Textures (.MIP, .tga)
 
@@ -331,6 +362,21 @@ through an unaligned `u32` (`PrepareBitmapImageForTexture`), the palette
 entry 255 test, `GetPixel`, a byte read of the `u16` image flags
 (`UpdateTextureRecordFormatImpl`), and `WriteBitmapTgaFile`. Texture upload is
 replaced by the GX/GL backends anyway.
+
+Converted (2026-12-03): the AIF1 words and 16-bit pixels on load
+(`SwapTgaImageId`, `SwapTgaPixels`); the palette test compares bytes;
+24-to-32-bit expansion by bytes and 16-to-32-bit results stored as
+little-endian words, so **32-bit pixels are B, G, R, A bytes in memory on
+every host** (the backends must read them as bytes); `GetPixel` returns the
+same little-endian value on any host and `GetPixelColor` stores it back
+little-endian; the alpha flag is read from the `u16`; `WriteBitmapTgaFile`
+writes little-endian (header `u16`, AIF1 words, 16-bit pixels swapped around
+the write). `BitmapImage`'s flag bitfields (`m_paletteEntries : 9`, ...) are
+also read as a `u16` mask (`& 0x1ff`, bits 9 to 11): big-endian GCC
+allocates bitfields from the most significant bit, so `bitmapimage.h` lists
+them in reverse under `LR2_BIG_ENDIAN` (checked with avr32-g++: palette
+entries 1 and bit 11 give 0x0801). Checked on retail: 3504 `.MIP` (all with
+AIF1) and 3 `.TGA`; none has 16-bit pixels.
 
 ## Worlds (.wrl)
 
@@ -362,6 +408,34 @@ model (0x38 physics parameters then `char[0x80]` path, `u32` flags at +0xec;
 0xf0), skinned model (+ `char[0x80]` skeleton and skin paths). Per-class
 offsets: see the class templates in `game/world`, `game/ai`, `scene/effects`,
 `scene/lighting`, `audio/sources/worldsound.cpp`.
+
+Checked on the five retail worlds: 13016 records of 61 classes; every
+record's size is the same for its class except `cSpline` (0x44 + 0x20 per
+segment). Converted (2026-12-03, `SwapWorldFile` in `InitializeLegoWorld`,
+right after the read): the version, every record's size and template flags,
+and the whole body of these classes (layouts from their templates, checked
+against the data):
+
+| Class | Records | Body after the template |
+| --- | --- | --- |
+| `cGeneralStatic` (also `cMergedGeneralStatic`) | 3511 | placed model: `f32[10]`, `char[0x80]` path |
+| `cAISection` | 2089 | `u32` index, `u32 next[8]`, `previous[8]`, `u16`, `u16`, `u32`, 8 route points (`f32[8]`, `u32`) |
+| `cAIQuad` | 2021 | `f32[15]`; 0x70..0x95 not known (left as bytes; three small integers and some text in retail); `u16` at 0x96 |
+| `cGeneralMobile` | 952 | physical model: 0x38 of physics parameters (4-byte fields), `char[0x80]` path, `u32` flags |
+| `cWeaponPickup`, `cThePits` | 708, 117 | placed model, one 4-byte field |
+| `cSpinner` | 594 | 4-byte fields (axis, speed, ...) |
+| `cCinematicCamera`, `cFoyerStartPos`, `cRaceStartPos` | 532, 338, 273 | 8 four-byte fields |
+| `cCheckPoint` | 259 | placed model, then 4-byte fields (index, links, scales, progress, gate polygon, radius) |
+| `cSpline` | 228 | `s32` closed, `s32` count, `u32`, `f32`, segments of `f32[7]` and `u32` flags |
+
+The other 49 classes (1394 records) still need their body layout; the
+word-kind survey (`f` float, `i` small integer, `s` text, `h` two `u16`,
+`?` other) that guided these is easy to redo with a few lines of Python over
+`tools/fork/gtc_extract.py`. In-memory traps met here:
+`FoyerModelRenderTemplate::m_childFlags` is a `u32` in a union with a
+bitfield (`m_flagBits`), and `GameObjectTemplate` flags are tested as masks;
+on a big-endian GCC the bitfield bits move (see `BitmapImage` for the fix
+pattern).
 
 ## Terrain (TerrData.tdf, ModData.hmd)
 
@@ -397,8 +471,18 @@ the weights' first **byte** for layers 0 and 1, the rest of the code reads the
 
 Tile (0x120): `f32[3]` centre, `s16` column, `s16` row, `f32[8][4]` corners,
 4 grids of 0x20 (`u32` vertex offset, `s16` columns, `s16` rows, `u32` edge
-offset, `s16[2][4]` edge offsets, `u8[4]`), 8 unknown bytes, `s8` bytes.
-The offsets become pointers at load: convert before.
+offset, `s16[2][4]` edge offsets, `u8[4]` edge selection, compared as a
+word only for equality), `f32[2]` unknown (floats near 0.5 on Sandy Island,
+zero elsewhere; not read by the code), `s8` bytes (layer textures, level,
+topology, layer count). The offsets become pointers at load: convert before.
+
+Checked on all 9 files: 513 x 513 points, 32 x 32 tiles (17 x 17 points per
+tile), 4 mip levels, 4 detail levels; the sizes add up exactly. Converted
+(load: `ReadTerrainData`, `CreateMip4Accels`; save: `WriteTerrainData`) with
+`SwapTerrainVertices`, `SwapTerrainEdgeHeights`, `SwapTerrainTiles`,
+`SwapTerrainWords`. `BlendSurfaceMaterials` reads the weights from the `u16`
+in the big-endian build. The renderer (`rendererterrain.cpp`) already reads
+the weights as a `u16` and the normals as bytes.
 
 `ModData.hmd`: `columns * rows` `s16`, no header (only when the terrain is
 built from its TGA height map, i.e. without `TerrData.tdf`).
@@ -416,7 +500,8 @@ built from its TGA height map, i.e. without `TerrData.tdf`).
 | 0x20 records | per level `(w >> L) * (d >> L)` nodes: `f32[3]` centre, `f32` radius, `f32[3]` half extent, `u32` state (overwritten at run time) |
 
 The visibility bytes are read as bytes (`bits[i >> 2] >> ((i & 3) * 2)`): no
-conversion.
+conversion. Converted: the three header words and the nodes
+(`SwapOcclusionNodes`) on load and on save (`/generateocclusion`).
 
 ## Brick collision (.BCD)
 

@@ -142,7 +142,7 @@ Verification:
   `LR2_BIG_ENDIAN` on by itself and compiles the conversions. A deliberately
   wrong layout (one field missed) makes the test fail.
 
-What is left (layouts in `docs/data-formats.md`), roughly easiest first:
+What was left after the first part (items 1 to 5 done in the second part, 6 partly; see below):
 
 1. `.BSB` / `.BSA` (header words, bones, an all-float body).
 2. `Occlusion Data` (3 words, then 0x20-byte all-4-byte nodes).
@@ -266,6 +266,62 @@ Not converted in stage 2:
 (2026-12-03): **29 of 29 ok** (24 tracks with /autodrive, 5 attract demos,
 65 s each, picture changing in every case), 8.8 min. The user's
 `Documents\Games\LEGO Racers 2` saves were unchanged (md5 before and after).
+
+## Stage 8: byte order (second part, 2026-12-03)
+
+Branch `worktree-agent-af1347dba12f50be5`, based on the first part
+(7b2250bf). New header `include/io/files/assetbyteorder.h` (asset formats;
+depends on `util/` only, like `filebyteorder.h`). Each format has a test in
+`tests/test_endian_swap.py` on every retail file of its kind from
+GAMEDATA.GTC (the harness gained `batch` and per-format `swap` commands).
+
+| Format | Where | Test |
+| --- | --- | --- |
+| `.BSB` skeletons | `scene/objects/foyertemplateinstance.cpp`, `scene/animation/foyeranimationcontroller.cpp` | 20 files |
+| `.BSA` animations | `scene/animation/foyeranimationmaster.cpp` | 150 files |
+| `Occlusion Data` (load and `/generateocclusion` save) | `scene/terrain/terrainocclusion.cpp` | 9 files |
+| `.MIP`/`.tga` (load, `.MIP`/`_NM.TGA` writer, LE-only pixel code) | `render/bitmap/bitmapimage.cpp`, `render/resources/renderertextureloading.cpp`, `include/render/bitmap/bitmapimage.h` (bitfield order) | 3507 files |
+| `TerrData.tdf` (load and save; weights-byte trap) | `scene/terrain/terrainobject.cpp` | 9 files |
+| `.MD2` (header, materials, groups, primitives, vertices, indices, SHA0, SKN0, COLD) | `render/models/modelresourceparser.cpp`, `modelresourceloading.cpp`, `modelshadow.cpp`, `modelskin.cpp`, `render/resources/renderermaterialloading.cpp` (`ReadIndices`) | 1021 files |
+| `.wrl` (framing, sizes, flags; bodies of 12 classes = 89% of records) | `game/world/legoworld.cpp` | 5 files |
+
+Final check (2026-12-03): `objcmp.py` 557 objects, 0 changed; `compare.py`
+2236 exact, 25 near (unchanged); `portable_check.py` clang-cl 554/557,
+avr32 193/557, 0 game-code failures (unchanged; of the converted units the
+animation/skeleton files and `modelskin.cpp` compile with avr32, the others
+stop at `windows.h`/`d3d8.h`, and `tests/test_endian_swap.py` compiles all of
+`assetbyteorder.h` with avr32); `tests/test_endian_swap.py` 15 tests, about
+2 minutes (most of it extracting the archive in Python).
+
+In-memory byte-order assumptions met (not file formats):
+
+- `BitmapImage` flags: bitfields also read as a `u16` mask. Fixed (reversed
+  bitfield order under `LR2_BIG_ENDIAN`, checked with avr32-g++).
+- `UpdateTextureRecordFormatImpl` read the flags' high byte: fixed.
+- 24/32-bit pixels: now B, G, R, A bytes on every host; the render backends
+  must read them as bytes (the D3D upload path still reads `u32`s).
+- Palette entries are copied as `u32` (`GetPixelColor`): a byte copy, fine.
+- Terrain layer weights: `BlendSurfaceMaterials` byte read, fixed.
+- `TerrainEdgeSelection` (`u8[4]` compared as a `u32`): equality only, fine.
+- `FoyerModelRenderTemplate::m_childFlags` / `m_flagBits` (union of a `u32`
+  and a bitfield) and other `...FlagBits` unions: to fix like `BitmapImage`.
+- COLD triangles would be 2-byte aligned after an odd index-tree length
+  (none in retail); PowerPC handles misaligned float loads slowly.
+
+What is left for stage 8:
+
+1. `.wrl`: the bodies of the other 49 classes (1394 records), and
+   `cAIQuad` 0x70..0x95.
+2. Bitfield/mask unions like `m_childFlags`; a sweep for other `u32` puns.
+3. Music (with the audio stage), `ControlData.dat`, `ModData.hmd`.
+4. Not run on a big-endian machine yet: the tests run the conversions on a
+   little-endian PC.
+
+Verification after each commit: `objcmp.py` 557 objects, 0 with different
+code or data; VC6 `/DLR2_PORTABLE /DLR2_BIG_ENDIAN=1` builds and links;
+unit tests pass. (Formatting: run clang-format through `git clang-format`
+on changed lines only; whole-file clang-format sorts includes, which broke
+`terrainobject.cpp`'s compile once.)
 
 ## Next
 

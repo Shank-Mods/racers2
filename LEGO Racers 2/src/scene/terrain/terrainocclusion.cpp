@@ -21,6 +21,9 @@
 #include <new.h>
 #include <stdlib.h>
 #include <string.h>
+#if LR2_SWAP_ON_LOAD
+#include "io/files/assetbyteorder.h"
+#endif
 
 // The terrain's occlusion determiner (PS2 OcclusionDeterminer). The ground
 // is divided into square cells of m_tilesPerCell x m_tilesPerCell tiles (at
@@ -418,10 +421,8 @@ void TerrainOcclusion::ComputeNodeBounds(Terrain* p_terrain)
 			maximum->m_z = -2147483648.0f;
 			for (LegoS32 tileRow = 0; tileRow < m_tilesPerCell; tileRow++) {
 				for (LegoS32 tileColumn = 0; tileColumn < m_tilesPerCell; tileColumn++) {
-					TerrainTile* tile = p_terrain->GetGridTile(
-						m_tilesPerCell * column + tileColumn,
-						m_tilesPerCell * row + tileRow
-					);
+					TerrainTile* tile =
+						p_terrain->GetGridTile(m_tilesPerCell * column + tileColumn, m_tilesPerCell * row + tileRow);
 					for (LegoS32 corner = 0; corner < 8; corner++) {
 						const LegoFloat* point = tile->m_corners[corner];
 						if (!(minimum->m_x <= point[0])) {
@@ -517,10 +518,8 @@ void TerrainOcclusion::ComputeNodeBounds(Terrain* p_terrain)
 void TerrainOcclusion::CreateStaticInformation(Terrain* p_terrain)
 {
 	Application* application = GetApplication();
-	((OcclusionStatusMessage) application->m_vtable->m_action0x10)(
-		application,
-		"Generating occlusion information, please wait ..."
-	);
+	((OcclusionStatusMessage
+	) application->m_vtable->m_action0x10)(application, "Generating occlusion information, please wait ...");
 	SystemClock* clock = GetSystemClock();
 	LegoFloat startTime = (LegoFloat) (LegoS32) clock->m_vtable->m_readMilliseconds();
 
@@ -541,8 +540,8 @@ void TerrainOcclusion::CreateStaticInformation(Terrain* p_terrain)
 
 			clock = GetSystemClock();
 			LegoFloat fraction = (LegoFloat) cellsDone / cellCount;
-			LegoFloat minutes = ((LegoFloat) (LegoS32) clock->m_vtable->m_readMilliseconds() - startTime) *
-								(1.0f / 60000.0f);
+			LegoFloat minutes =
+				((LegoFloat) (LegoS32) clock->m_vtable->m_readMilliseconds() - startTime) * (1.0f / 60000.0f);
 			if (minutes > 5.0f && fraction > 0.0f) {
 				LegoFloat totalMinutes = 1.0f / fraction * minutes;
 				application = GetApplication();
@@ -756,7 +755,8 @@ LegoS32 TerrainOcclusion::TestCellVisibility(
 		LegoS32 to;
 		for (to = 4; to < 8; to++) {
 			fraction = 1.0f;
-			if (!p_terrain->IntersectSurfaceSegment(&viewerCorners[from], &targetCorners[to], &fraction, &point, &normal)) {
+			if (!p_terrain
+					 ->IntersectSurfaceSegment(&viewerCorners[from], &targetCorners[to], &fraction, &point, &normal)) {
 				break;
 			}
 		}
@@ -772,7 +772,8 @@ LegoS32 TerrainOcclusion::TestCellVisibility(
 	for (from = 4; from < 8; from++) {
 		for (LegoS32 to = 4; to < 8; to++) {
 			fraction = 1.0f;
-			if (!p_terrain->IntersectSurfaceSegment(&viewerCorners[from], &targetCorners[to], &fraction, &point, &normal)) {
+			if (!p_terrain
+					 ->IntersectSurfaceSegment(&viewerCorners[from], &targetCorners[to], &fraction, &point, &normal)) {
 				goto groundRayClear;
 			}
 		}
@@ -806,14 +807,8 @@ void TerrainOcclusion::BuildCellQuads(Terrain* p_terrain, LegoS32 p_column, Lego
 		for (LegoS32 tileColumn = 0; tileColumn < m_tilesPerCell; tileColumn++) {
 			LegoS32 columns;
 			LegoS32 rows;
-			p_terrain->AddTileVertexPositions(
-				m_tileVertices,
-				0,
-				p_column + tileColumn,
-				p_row + tileRow,
-				&columns,
-				&rows
-			);
+			p_terrain
+				->AddTileVertexPositions(m_tileVertices, 0, p_column + tileColumn, p_row + tileRow, &columns, &rows);
 			for (LegoS32 row = 0; row < rows - 1; row++) {
 				for (LegoS32 column = 0; column < columns - 1; column++) {
 					m_quadVertices->AddPosition(m_tileVertices->GetPosition(row * columns + column));
@@ -928,6 +923,24 @@ void TerrainOcclusion::Save(const LegoChar* p_path)
 	LegoS32 width = m_width;
 	LegoS32 depth = m_depth;
 	LegoU32 version = g_terrainOcclusionVersion;
+#if LR2_SWAP_ON_LOAD
+	// The file stays little-endian: the header from swapped copies, each
+	// level's nodes swapped for the write and back.
+	LegoU32 fileWidth = ByteSwap32((LegoU32) m_width);
+	LegoU32 fileDepth = ByteSwap32((LegoU32) m_depth);
+	version = ByteSwap32(version);
+	file.WriteExact(&version, sizeof(version));
+	file.WriteExact(&fileWidth, sizeof(fileWidth));
+	file.WriteExact(&fileDepth, sizeof(fileDepth));
+	file.WriteExact(m_visibilityData, m_visibilityBytes);
+	for (LegoS32 level = 0; level < m_levelCount; level++) {
+		SwapOcclusionNodes(m_levelNodes[level], depth * width);
+		file.WriteExact(m_levelNodes[level], depth * width * sizeof(TerrainOcclusionNode));
+		SwapOcclusionNodes(m_levelNodes[level], depth * width);
+		width >>= 1;
+		depth >>= 1;
+	}
+#else
 	file.WriteExact(&version, sizeof(version));
 	file.WriteExact(&m_width, sizeof(m_width));
 	file.WriteExact(&m_depth, sizeof(m_depth));
@@ -937,6 +950,7 @@ void TerrainOcclusion::Save(const LegoChar* p_path)
 		width >>= 1;
 		depth >>= 1;
 	}
+#endif
 }
 
 // Reads "Occlusion Data"; fails on a missing file, another version or other
@@ -951,6 +965,9 @@ LegoBool32 TerrainOcclusion::Load(const LegoChar* p_path)
 	}
 	LegoU32 version;
 	file.Read(&version, sizeof(version), 1);
+#if LR2_SWAP_ON_LOAD
+	version = ByteSwap32(version);
+#endif
 	if (version != g_terrainOcclusionVersion) {
 		return FALSE;
 	}
@@ -958,12 +975,19 @@ LegoBool32 TerrainOcclusion::Load(const LegoChar* p_path)
 	LegoS32 depth;
 	file.Read(&width, sizeof(width), 1);
 	file.Read(&depth, sizeof(depth), 1);
+#if LR2_SWAP_ON_LOAD
+	width = (LegoS32) ByteSwap32((LegoU32) width);
+	depth = (LegoS32) ByteSwap32((LegoU32) depth);
+#endif
 	if (width != m_width || depth != m_depth) {
 		return FALSE;
 	}
 	file.Read(m_visibilityData, m_visibilityBytes, 1);
 	for (LegoS32 level = 0; level < m_levelCount; level++) {
 		file.Read(m_levelNodes[level], depth * width * sizeof(TerrainOcclusionNode), 1);
+#if LR2_SWAP_ON_LOAD
+		SwapOcclusionNodes(m_levelNodes[level], depth * width);
+#endif
 		width >>= 1;
 		depth >>= 1;
 	}

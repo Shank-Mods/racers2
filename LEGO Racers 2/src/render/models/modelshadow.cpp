@@ -9,6 +9,9 @@
 #include "render/models/modelresourcechunks.h"
 
 #include <string.h>
+#if LR2_SWAP_ON_LOAD
+#include "io/files/assetbyteorder.h"
+#endif
 
 extern DisplayRenderer* g_displayRenderer;
 
@@ -74,12 +77,24 @@ void __fastcall ReadModelShadowChunk(
 	p_model->m_unk0x28 = shadow;
 
 	p_file->Read(&shadow->m_faceRecordCount, sizeof(shadow->m_faceRecordCount), 1);
+#if LR2_SWAP_ON_LOAD
+	SwapInPlace32(&shadow->m_faceRecordCount);
+#endif
 	shadow->m_faceRecords = (Vector3*) GetMemoryHeap()->Allocate(shadow->m_faceRecordCount * 0x0c, "Shadow face info");
 	p_file->Read(shadow->m_faceRecords, shadow->m_faceRecordCount * 0x0c, 1);
+#if LR2_SWAP_ON_LOAD
+	SwapArray32(shadow->m_faceRecords, shadow->m_faceRecordCount * 3);
+#endif
 
 	p_file->Read(&shadow->m_edgeRecordCount, sizeof(shadow->m_edgeRecordCount), 1);
+#if LR2_SWAP_ON_LOAD
+	SwapInPlace32(&shadow->m_edgeRecordCount);
+#endif
 	shadow->m_edgeRecords = (ModelShadowEdge*) GetMemoryHeap()->Allocate(shadow->m_edgeRecordCount * 0x24, "Shadow edge info");
 	p_file->Read(shadow->m_edgeRecords, shadow->m_edgeRecordCount * 0x24, 1);
+#if LR2_SWAP_ON_LOAD
+	SwapModelShadowEdges(shadow->m_edgeRecords, shadow->m_edgeRecordCount);
+#endif
 
 	shadow->m_geometryReferenceMask |= 1u << (shadow->m_referenceCount & 0x1f);
 	++shadow->m_referenceCount;

@@ -15,6 +15,9 @@
 
 #include <new>
 #include <string.h>
+#if LR2_SWAP_ON_LOAD
+#include "io/files/assetbyteorder.h"
+#endif
 
 // Retail object dispatch: 0x00536550. Complete inventory is verified when linked.
 const FoyerTemplateInstanceDispatch g_foyerTemplateInstanceDispatch = {
@@ -68,6 +71,9 @@ void FoyerTemplateInstance::Initialize()
 		LegoU32 length = file.GetManagedSize();
 		void* parsed = heap->AllocateFromEnd(length, "skeleton buffer space");
 		file.Read(parsed, length, 1);
+#if LR2_SWAP_ON_LOAD
+		SwapSkeletonFile(parsed, length); // also read by FoyerAnimationController::LoadTracks
+#endif
 		m_skeletonCount = *(LegoS32*) ((LegoU8*) parsed + 0x10);
 		m_attachmentSkeletonIndex = *(LegoS32*) ((LegoU8*) parsed + 0x20);
 		m_skeletons = (FoyerSkeletonRecord*) AllocateHeapMemory(m_skeletonCount * sizeof(FoyerSkeletonRecord));
@@ -174,7 +180,14 @@ static GameObject* __fastcall ConstructSkeleton(GameObjectFactoryEntry*, void*, 
 // is shortened to the 0x1f0-byte game record; one already 0x1f0 bytes is
 // accepted as it is.
 // Retail 0x004c2dc0 (inside the inventory entry at 0x004c2d70).
-static LegoU32 __fastcall PrepareSkeletonRecord(GameObjectFactoryEntry*, void*, LegoU32, LegoU32 p_recordSize, LegoU32 p_type, LegoU32)
+static LegoU32 __fastcall PrepareSkeletonRecord(
+	GameObjectFactoryEntry*,
+	void*,
+	LegoU32,
+	LegoU32 p_recordSize,
+	LegoU32 p_type,
+	LegoU32
+)
 {
 	if (p_type != 0) {
 		return 0;

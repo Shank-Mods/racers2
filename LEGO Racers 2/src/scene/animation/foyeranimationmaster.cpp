@@ -5,6 +5,9 @@
 
 #include <new>
 #include <string.h>
+#if LR2_SWAP_ON_LOAD
+#include "io/files/assetbyteorder.h"
+#endif
 
 // GLOBAL: LEGORACERS2 0x006e4e98
 static LegoS32 g_foyerAnimationMasterCacheReferences;
@@ -107,6 +110,10 @@ void FoyerAnimationMasterCache::Retain(LegoU32 p_index)
 	entry->m_body = (LegoU8*) GetMemoryHeap()->Allocate(length - 0x20, "ANM Body");
 	file.Read(header, 0x20, 1);
 	file.Read(entry->m_body, length - 0x20, 1);
+#if LR2_SWAP_ON_LOAD
+	SwapAnimationHeader(header);
+	SwapAnimationBody(entry->m_body, length - 0x20);
+#endif
 	entry->m_frameCount = *(LegoS16*) (header + 0x10);
 	entry->m_flags = *(LegoS16*) (header + 0x12);
 	entry->m_quaternionCount = *(LegoU32*) (header + 0x18);

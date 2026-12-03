@@ -4,6 +4,9 @@
 #include "core/debug/diagnostics.h"
 #include "io/files/winfile.h"
 #include "memory/memoryheap.h"
+#if LR2_SWAP_ON_LOAD
+#include "io/files/assetbyteorder.h"
+#endif
 
 namespace
 {
@@ -74,6 +77,9 @@ LegoBool32 BitmapImage::LoadTga(const LegoChar* p_path, LegoU32 p_ignored)
 	}
 
 	file.Read(imageMetadata, imageIdLength, 1);
+#if LR2_SWAP_ON_LOAD
+	SwapTgaImageId(imageMetadata, imageIdLength); // the .MIP "AIF1" words
+#endif
 	bytesRemaining -= 0x12 + imageIdLength;
 	LegoU32* metadata = defaultMetadata;
 	if (imageIdLength == 20 && imageMetadata[0] == 0x31464941) {
@@ -112,9 +118,17 @@ LegoBool32 BitmapImage::LoadTga(const LegoChar* p_path, LegoU32 p_ignored)
 			for (LegoS32 alphaOffset = 3; alphaOffset < 0x400; alphaOffset += 4) {
 				((LegoU8*) m_palette)[alphaOffset] = 0xff;
 			}
+#if LR2_SWAP_ON_LOAD
+			// Entry 255 opaque black (bytes 00 00 00 ff): byte order neutral.
+			const LegoU8* last = (const LegoU8*) m_palette + 0x3fc;
+			if (last[0] == 0 && last[1] == 0 && last[2] == 0 && last[3] == 0xff) {
+				((LegoU8*) m_palette)[0x3ff] = 0;
+			}
+#else
 			if (*(LegoU32*) ((LegoU8*) m_palette + 0x3fc) == 0xff000000) {
 				((LegoU8*) m_palette)[0x3ff] = 0;
 			}
+#endif
 		}
 		else if (colorMapDepth != 32 && GetApplication()->IsDevelopmentMode() && imageType != 3) {
 			ReportFatalError("'%s' has %d bits per colour map entry (which is bad)", p_path, colorMapDepth);
@@ -146,6 +160,9 @@ LegoBool32 BitmapImage::LoadTga(const LegoChar* p_path, LegoU32 p_ignored)
 			readPixelBytes = bytesRemaining;
 		}
 		file.Read(m_pixels, (DWORD) readPixelBytes, 1);
+#if LR2_SWAP_ON_LOAD
+		SwapTgaPixels(m_pixels, (LegoU32) readPixelBytes, pixelDepth);
+#endif
 	}
 
 	return TRUE;
@@ -182,6 +199,14 @@ LegoU32 BitmapImage::GetPixel(LegoS32 p_x, LegoS32 p_y)
 	switch (bytesPerPixel) {
 	case 1:
 		return pixels[rowBytes * p_y + p_x];
+#if LR2_SWAP_ON_LOAD
+	// The same values on any host: the pixel's bytes (B, G, R[, A]) as a
+	// little-endian word, without the unaligned read.
+	case 3:
+		return ReadLittleEndian32(pixels + rowBytes * p_y + p_x) | 0xff000000;
+	case 4:
+		return ReadLittleEndian32(pixels + rowBytes * p_y + p_x);
+#else
 	case 3: {
 		LegoU32 value = *(const LegoU32*) (pixels + rowBytes * p_y + p_x);
 		((LegoU8*) &value)[3] = 0xff;
@@ -189,6 +214,7 @@ LegoU32 BitmapImage::GetPixel(LegoS32 p_x, LegoS32 p_y)
 	}
 	case 4:
 		return *(const LegoU32*) (pixels + rowBytes * p_y + p_x);
+#endif
 	default:
 		ReportFatalError("Type of bitmap Unknown.");
 		return 0xffffffff;
@@ -206,7 +232,11 @@ BitmapPixel BitmapImage::GetPixelColor(LegoS32 p_x, LegoS32 p_y)
 		*(LegoU32*) color.m_channels = ((const LegoU32*) m_palette)[GetPixel(p_x, p_y)];
 	}
 	else if (bytesPerPixel > 2 && bytesPerPixel <= 4) {
+#if LR2_SWAP_ON_LOAD
+		WriteLittleEndian32(color.m_channels, GetPixel(p_x, p_y)); // GetPixel's word is little-endian bytes
+#else
 		*(LegoU32*) color.m_channels = GetPixel(p_x, p_y);
+#endif
 	}
 	else {
 		ReportFatalError("Type of bitmap Unknown.");

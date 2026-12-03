@@ -3,6 +3,9 @@
 #include "io/files/winfile.h"
 #include "render/buffers/rendererbufferobjects.h"
 #include "render/resources/rendererrecords.h"
+#if LR2_SWAP_ON_LOAD
+#include "byteorder.h"
+#endif
 
 // Reads p_count 16-bit indices from the file at the write position of a
 // locked buffer.
@@ -11,6 +14,9 @@ void RendererIndexBuffer::ReadIndices(WinFile* p_file, LegoS32 p_count)
 {
 	LegoS32 bytes = p_count * 2;
 	p_file->Read(m_writtenEnd, bytes, 1);
+#if LR2_SWAP_ON_LOAD
+	SwapArray16(m_writtenEnd, (LegoU32) p_count); // .MD2 indices are little-endian u16
+#endif
 	m_writtenEnd += bytes;
 }
 

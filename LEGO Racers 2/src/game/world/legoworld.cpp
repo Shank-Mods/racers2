@@ -13,6 +13,9 @@
 #include <stdio.h>
 #include <string.h>
 #include "frontend/resources/controllerloadingprogress.h"
+#if LR2_SWAP_ON_LOAD
+#include "io/files/assetbyteorder.h"
+#endif
 
 void __fastcall InitializeLegoWorld(GameObject*, void*);
 void __fastcall RemoveLegoWorld(GameObject*, void*);
@@ -123,6 +126,11 @@ void __fastcall InitializeLegoWorld(GameObject* p_object, void*)
 	sprintf(g_legoWorldHeapLabel, "Loading world %s", world->m_path.m_data);
 	LegoU8* contents = (LegoU8*) GetMemoryHeap()->AllocateFromEnd(fileSize, g_legoWorldHeapLabel);
 	file.Read(contents, fileSize, 1);
+#if LR2_SWAP_ON_LOAD
+	// Every record once, in place, before the keep pass reads sizes and flags
+	// (classes without a known layout yet: only size and flags).
+	SwapWorldFile(contents, fileSize);
+#endif
 
 	LegoU8* end = contents + fileSize;
 	LegoU8* record;
