@@ -25,7 +25,7 @@ void InputControllerManager::InitializeTiming(LegoU32 p_frequency, LegoU32 p_pol
 // STUB: LEGORACERS2 0x004b7c70
 LegoBool32 InputControllerManager::ResetRecording(LegoU32 p_mode)
 {
-	HANDLE mutex = m_vtable->m_acquire(this, NULL);
+	MultimediaMutex mutex = m_vtable->m_acquire(this, NULL);
 	while (mutex == NULL) {
 		mutex = m_vtable->m_acquire(this, NULL);
 	}
@@ -171,7 +171,7 @@ LegoU32 InputControllerManager::GetCurrentFrame()
 // STUB: LEGORACERS2 0x004b85a0
 LegoBool32 InputControllerManager::PollInput(LegoBool32 p_force)
 {
-	HANDLE mutex = DecompThiscall(&m_vtable->m_acquire, this);
+	MultimediaMutex mutex = DecompThiscall(&m_vtable->m_acquire, this);
 	if (mutex == NULL) {
 		return FALSE;
 	}
