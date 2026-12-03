@@ -271,14 +271,14 @@ void RendererResourceCacheEntry::ReleaseAnimationReferences()
 	}
 }
 
-// STUB: LEGORACERS2 0x004c04a0
+// FUNCTION: LEGORACERS2 0x004c04a0
 void __fastcall SelectResourceCacheAnimationFraction(RendererResourceCacheEntry* p_resource, void*, LegoU32 p_fraction)
 {
 	LegoS32 index = (LegoS32) (p_resource->m_frameCount * (p_fraction & 0xffff)) >> 16;
 	const RendererMainDispatch* dispatch = (const RendererMainDispatch*) g_displayRenderer->m_vtable;
-	dispatch->m_setTextureIndexMap(
+	DecompThiscallVoid(
+		&dispatch->m_setTextureIndexMap,
 		g_displayRenderer,
-		NULL,
 		p_resource->m_resourceId,
 		p_resource->m_frameResourceIds[index]
 	);

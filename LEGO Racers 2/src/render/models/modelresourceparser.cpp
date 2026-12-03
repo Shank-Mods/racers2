@@ -88,7 +88,7 @@ LR2_FORCEINLINE void SetModelBoundsFromFile(ModelBounds* p_bounds, const ModelFi
 	const Vector3& minimum = p_box->m_minimum;
 	const Vector3& maximum = p_box->m_maximum;
 	Vector3 corner;
-	p_bounds->m_corners[0] = *corner.SetValues(minimum.m_x, maximum.m_y, minimum.m_z);
+	p_bounds->m_corners[0] = *corner.Set(minimum.m_x, maximum.m_y, minimum.m_z);
 	p_bounds->m_corners[1] = *corner.SetValues(minimum.m_x, minimum.m_y, minimum.m_z);
 	p_bounds->m_corners[2] = *corner.SetValues(maximum.m_x, maximum.m_y, minimum.m_z);
 	p_bounds->m_corners[3] = *corner.SetValues(maximum.m_x, minimum.m_y, minimum.m_z);

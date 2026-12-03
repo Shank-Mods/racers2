@@ -56,7 +56,11 @@ void FileManager::Initialize(BOOL p_force)
 	}
 
 	m_flags = 0;
-	if (m_mode != 3) {
+	// Retail switches on the mode: 2 and 3 load the archive's file list as
+	// below; 1 builds a new archive from the loose files the game opens (the
+	// developers' catalogue builder, not recovered: GetFileStorageMode always
+	// returns 3); 0 uses the loose files.
+	if (m_mode != 2 && m_mode != 3) {
 		return;
 	}
 

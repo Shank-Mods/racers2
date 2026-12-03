@@ -259,9 +259,9 @@ GameObject* __fastcall ConstructSecondaryRenderOwner(
 	owner->m_geometryUsable = 1;
 	owner->m_projectionMode = (p_template->m_flags >> 7) & 1;
 	owner->m_orthographicScale = p_template->m_nearDistance;
-	owner->m_angles.SetValues(0.0f, -1.0f, 0.0f);
-	owner->m_offset.SetValues(0.0f, 0.0f, 0.0f);
-	owner->m_secondOffset.SetValues(0.0f, 0.0f, 0.0f);
+	owner->m_angles.Set(0.0f, -1.0f, 0.0f);
+	owner->m_offset.Set(0.0f, 0.0f, 0.0f);
+	owner->m_secondOffset.Set(0.0f, 0.0f, 0.0f);
 	owner->m_movementSpeed = 0.0f;
 	return p_object;
 }
@@ -403,14 +403,14 @@ static LegoU32 __fastcall UpdateSecondaryRenderOwner(GameObject* p_object, void*
 LegoU32 SecondaryRenderOwner::AttachSecondaryRenderOwner(PhysicalLifecycleState* p_target)
 {
 	const SecondaryRenderOwnerDispatch* dispatch = RenderDispatch(this);
-	const Quaternion* fixed = dispatch->m_fixedOrientation(&m_object, NULL);
+	const Quaternion* fixed = DecompThiscall(&dispatch->m_fixedOrientation, &m_object);
 	Quaternion orientation;
 	if (fixed == NULL) {
 		orientation = *DecompThiscall(&TransformDispatch(p_target)->m_orientation, p_target);
 	}
 	else {
 		orientation = *DecompThiscall(&TransformDispatch(&m_physical)->m_orientation, &m_physical);
-		orientation.Interpolate(fixed, &orientation, dispatch->m_fixedOrientationBlend(&m_object, NULL));
+		orientation.Interpolate(fixed, &orientation, DecompThiscall(&dispatch->m_fixedOrientationBlend, &m_object));
 	}
 	SetRenderPhysicalOrientation(this, &orientation);
 	const Vector3* position = DecompThiscall(&TransformDispatch(p_target)->m_position, p_target);
@@ -474,9 +474,7 @@ LegoU32 SecondaryRenderOwner::FlySecondaryRenderOwner()
 	g_inputControllerManager->GetControllerInputForOwner((LegoU32) this, &input, 0, 0);
 	const LegoU8* bytes = (const LegoU8*) &input;
 	LegoFloat yaw = (LegoS8) bytes[2] * 0.0001230314956046641f;
-	// Retail computes the second axis here but applies the first axis to both angles below.
 	LegoFloat pitch = (LegoS8) bytes[3] * 0.0001230314956046641f;
-	(void) pitch;
 	const Matrix3* rotation = DecompThiscall(&TransformDispatch(&m_physical)->m_rotation, &m_physical);
 	Vector3 forward = {rotation->m_values[0][2], rotation->m_values[1][2], rotation->m_values[2][2]};
 	LegoFloat direction = (input & 0x100) != 0 ? 1.0f : 0.0f;
@@ -493,7 +491,7 @@ LegoU32 SecondaryRenderOwner::FlySecondaryRenderOwner()
 	forward.Add(DecompThiscall(&TransformDispatch(&m_physical)->m_position, &m_physical));
 	SetRenderPhysicalPosition(this, &forward);
 	m_angles.m_y -= yaw;
-	m_angles.m_x += yaw;
+	m_angles.m_x += pitch;
 	Matrix3 angles, transposed;
 	angles.FUN_004a4f60(&m_angles.m_x);
 	transposed.FUN_004a5040(&angles);

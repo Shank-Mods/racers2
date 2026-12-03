@@ -12,7 +12,7 @@ LegoBool32 InitializePlatformServices()
 	if (g_displayRenderer->InitializeResources() == FALSE) {
 		return FALSE;
 	}
-	if (g_inputService->m_vtable->initialize(g_inputService, NULL) == FALSE) {
+	if (DecompThiscall(&g_inputService->m_vtable->initialize, g_inputService) == FALSE) {
 		return FALSE;
 	}
 	Application* application = GetApplication();

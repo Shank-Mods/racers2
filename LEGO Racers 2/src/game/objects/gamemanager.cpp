@@ -79,7 +79,7 @@ void GameManager::RebuildObjectWorkLists()
 
 		if (component != NULL) {
 			const GameLifecycleDispatchView* dispatch = component->m_vtable;
-			componentIsActive = dispatch->m_isActive(component, NULL, 0);
+			componentIsActive = DecompThiscall(&dispatch->m_isActive, component, 0);
 			if (component->m_collisionProxy != NULL && componentIsActive) {
 				g_gameObjectsWithActiveComponents[g_gameObjectsWithActiveComponentsCount++] = object;
 			}
@@ -152,14 +152,14 @@ void ShutdownGameManager()
 	GetGameManager()->RemoveAllObjects();
 }
 
-// STUB: LEGORACERS2 0x004c0910
+// FUNCTION: LEGORACERS2 0x004c0910
 void DisplayRenderer::UpdateAnimatedResources()
 {
 	for (LegoS32 i = 0; i < m_resourceCount0x9c; i++) {
 		RendererResourceRef* reference = m_resources0x98[i];
 		RendererAnimationResourceRecord* animation = (RendererAnimationResourceRecord*) reference->m_resource;
 		RendererAnimationResourceDispatch* dispatch = (RendererAnimationResourceDispatch*) animation->m_vtable;
-		dispatch->m_noOp(animation, NULL);
+		DecompThiscallVoid(&dispatch->m_noOp, animation);
 	}
 
 	typedef void(__cdecl * ResourceModeCallback)(RendererAuxiliaryResourceRecord*, LegoU32);

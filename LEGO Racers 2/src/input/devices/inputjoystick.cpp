@@ -60,7 +60,7 @@ LegoBool32 JoystickInputDevice::Initialize(LPCDIDEVICEINSTANCEA p_instance)
 {
 	SetForegroundWindow(g_mainWindow);
 	if (m_isInitialized != FALSE) {
-		m_vtable->cleanup(this, NULL);
+		DecompThiscallVoid(&m_vtable->cleanup, this);
 	}
 	m_deviceType = 3;
 	m_isInitialized = TRUE;

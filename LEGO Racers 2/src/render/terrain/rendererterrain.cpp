@@ -610,12 +610,12 @@ void DisplayRenderer::DrawTerrain(Terrain* p_terrain)
 	const Vector3* position = (const Vector3*) ((GetTransformValue) (*(void***) transformObject)[0x14 / 4])(transformObject, NULL);
 	transformObject = *(void**) (terrainBytes + 0x54);
 	const Matrix3* rotation = (const Matrix3*) ((GetTransformValue) (*(void***) transformObject)[0x18 / 4])(transformObject, NULL);
-	dispatch->m_setWorldMatrix(this, NULL, rotation, position);
-	dispatch->m_updateTransformCache(this, NULL);
+	DecompThiscallVoid(&dispatch->m_setWorldMatrix, this, rotation, position);
+	DecompThiscallVoid(&dispatch->m_updateTransformCache, this);
 
 	ApplyAuxiliaryMaterial(m_streamResourceId);
 	SetAmbientColorFloats(terrainColor);
-	dispatch->m_setDepthState(this, NULL, 1);
+	DecompThiscallVoid(&dispatch->m_setDepthState, this, 1);
 	ApplyCachedRenderState((D3DRENDERSTATETYPE) 0x93, 1);
 	ApplyCachedRenderState((D3DRENDERSTATETYPE) 0x91, 1);
 	ApplyCachedRenderState((D3DRENDERSTATETYPE) 0x8d, 1);
@@ -635,9 +635,9 @@ void DisplayRenderer::DrawTerrain(Terrain* p_terrain)
 	LegoU8* camera = (LegoU8*) g_unk0x00679ef0;
 	void* cameraPosition = camera + 0x58;
 	const Vector3* eye = (const Vector3*) ((GetTransformValue) (*(void***) cameraPosition)[0x14 / 4])(cameraPosition, NULL);
-	dispatch->m_selectLights(this, NULL, eye, 1000.0f, 0, lights);
+	DecompThiscallVoid(&dispatch->m_selectLights, this, eye, 1000.0f, 0, lights);
 
-	if (dispatch->m_usesHardwareVertexProcessing(this, NULL) == FALSE) {
+	if (DecompThiscall(&dispatch->m_usesHardwareVertexProcessing, this) == FALSE) {
 		LegoFloat intensity = GetMaximumDirectionalLightIntensity();
 		LegoFloat color[4];
 		color[0] = 1.0f;
@@ -785,7 +785,7 @@ void DisplayRenderer::DrawTerrain(Terrain* p_terrain)
 		}
 	}
 
-	dispatch->m_setAlphaBlendMode(this, NULL, 0);
+	DecompThiscallVoid(&dispatch->m_setAlphaBlendMode, this, 0);
 	ApplyCachedRenderState((D3DRENDERSTATETYPE) 0x93, 0);
 	ApplyCachedRenderState((D3DRENDERSTATETYPE) 0x91, 0);
 	ApplyCachedRenderState((D3DRENDERSTATETYPE) 0x8d, 0);
@@ -825,7 +825,7 @@ void DisplayRenderer::BuildTerrainGridStream(
 			// Retail scales x by the z scale as well.
 			output->m_x =
 				(streamColumn + g_terrainStreamScaleState.m_vertexOffsetX) * g_terrainStreamScaleState.m_worldScaleZ;
-			output->m_y = sourceVertex->m_height * g_terrainStreamScaleState.m_worldScaleY;
+			output->m_y = (LegoS16) sourceVertex->m_height * g_terrainStreamScaleState.m_worldScaleY;
 			output->m_z = worldZ;
 			output->m_normalX = normalX * g_terrainStreamScaleState.m_normalScaleX;
 			output->m_normalY = normalY * g_terrainStreamScaleState.m_normalScaleY;

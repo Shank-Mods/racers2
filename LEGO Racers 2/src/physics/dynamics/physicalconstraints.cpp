@@ -9,10 +9,10 @@ void PhysicalLifecycleState::UpdateSleepState()
 		Predicate m_canSleep;
 	};
 	const SleepDispatch* dispatch = (const SleepDispatch*) m_base.m_vtable;
-	if (dispatch->m_canSleep(this, NULL) && m_linearVelocity.m_z * m_linearVelocity.m_z +
-													m_linearVelocity.m_y * m_linearVelocity.m_y +
-													m_linearVelocity.m_x * m_linearVelocity.m_x <=
-												0.2f) {
+	if (DecompThiscall(&dispatch->m_canSleep, this) && m_linearVelocity.m_z * m_linearVelocity.m_z +
+															   m_linearVelocity.m_y * m_linearVelocity.m_y +
+															   m_linearVelocity.m_x * m_linearVelocity.m_x <=
+														   0.2f) {
 		LegoFloat angularSpeedSquared = m_worldAngularVelocity.m_z * m_worldAngularVelocity.m_z +
 										m_worldAngularVelocity.m_y * m_worldAngularVelocity.m_y +
 										m_worldAngularVelocity.m_x * m_worldAngularVelocity.m_x;

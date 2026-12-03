@@ -11,7 +11,7 @@ void GameObjectView::SetGameObjectViewport(LegoS32 p_left, LegoS32 p_top, LegoS3
 {
 	DisplayRenderer* renderer = g_displayRenderer;
 	const RendererMainDispatch* dispatch = (const RendererMainDispatch*) renderer->m_vtable;
-	dispatch->m_updateViewport(renderer, NULL, m_viewportIndex, p_left, p_top, p_width, p_height);
+	DecompThiscallVoid(&dispatch->m_updateViewport, renderer, m_viewportIndex, p_left, p_top, p_width, p_height);
 	m_viewportLeft = p_left;
 	m_viewportTop = p_top;
 	m_projectionWidth = p_width;

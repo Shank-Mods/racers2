@@ -74,7 +74,7 @@ void SecondaryManager::LoadAudioResources(LegoU32 p_loadMode)
 			definition.m_falloff = 30.0f;
 			definition.m_range = 150.0f;
 			definition.m_disableFalloff = 1;
-			audio->m_vtable->m_addSource(audio, NULL, (const LegoU32*) &definition, (LegoU32) this, 0);
+			DecompThiscallVoid(&audio->m_vtable->m_addSource, audio, (const LegoU32*) &definition, (LegoU32) this, 0);
 			resourceIds[index] =
 				(LegoU32) audio->m_vtable
 					->m_findSource(audio, NULL, (LegoU32) this, GetSecondaryManagerAudioNames()[index].m_data);

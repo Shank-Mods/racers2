@@ -125,8 +125,8 @@ void GlobalOverlayManager::RenderGlobalOverlayPass(LegoU32 p_mode)
 	RendererDefaultRecord defaults;
 	InitializeOverlayDefaults(&defaults);
 	RendererMainDispatch* dispatch = (RendererMainDispatch*) g_displayRenderer->m_vtable;
-	dispatch->m_applyTextureOperation(g_displayRenderer, NULL, 9);
-	dispatch->m_setDepthState(g_displayRenderer, NULL, 0);
+	DecompThiscallVoid(&dispatch->m_applyTextureOperation, g_displayRenderer, 9);
+	DecompThiscallVoid(&dispatch->m_setDepthState, g_displayRenderer, 0);
 
 	if (firstBand <= lastBand) {
 		for (LegoS32 band = firstBand; band <= lastBand; ++band) {
@@ -148,6 +148,6 @@ void GlobalOverlayManager::RenderGlobalOverlayPass(LegoU32 p_mode)
 		}
 	}
 
-	dispatch->m_applyTextureOperation(g_displayRenderer, NULL, 10);
-	dispatch->m_setDepthState(g_displayRenderer, NULL, 1);
+	DecompThiscallVoid(&dispatch->m_applyTextureOperation, g_displayRenderer, 10);
+	DecompThiscallVoid(&dispatch->m_setDepthState, g_displayRenderer, 1);
 }

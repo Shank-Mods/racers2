@@ -338,7 +338,7 @@ void DisplayRenderer::ApplySpecialDrawPacketEffect(RendererDrawPacketView* p_pac
 	world.m_values[2][2] = m_worldTransform.m[2][2];
 
 	if (SupportsDotProduct3() == 1) {
-		const LegoS32 vertexCount = dispatch->m_getCount(vertices, NULL);
+		const LegoS32 vertexCount = DecompThiscall(&dispatch->m_getCount, vertices);
 		Vector3 direction;
 		direction.m_x = (LegoFloat) sin(g_dotProductPacketAngle);
 		direction.m_y = 1.0f;
@@ -353,11 +353,11 @@ void DisplayRenderer::ApplySpecialDrawPacketEffect(RendererDrawPacketView* p_pac
 		combined.FUN_004a4ea0(&rotation, &world);
 		g_dotProductPacketAngle += 0.02f;
 
-		dispatch->m_setBufferPolicy(vertices, NULL, 1);
-		if (dispatch->m_lock(vertices, NULL, 0, vertexCount, 0, 0) == 1) {
-			dispatch->m_setCursor(vertices, NULL, 0);
+		DecompThiscallVoid(&dispatch->m_setBufferPolicy, vertices, 1);
+		if (DecompThiscall(&dispatch->m_lock, vertices, 0, vertexCount, 0, 0) == 1) {
+			DecompThiscallVoid(&dispatch->m_setCursor, vertices, 0);
 			for (LegoS32 index = 0; index < vertexCount; index++) {
-				Vector3* position = dispatch->m_getCurrentPosition(vertices, NULL);
+				Vector3* position = DecompThiscall(&dispatch->m_getCurrentPosition, vertices);
 				Vector3 transformed = *position;
 				transformed.FUN_004a4e00(&combined);
 
@@ -365,12 +365,12 @@ void DisplayRenderer::ApplySpecialDrawPacketEffect(RendererDrawPacketView* p_pac
 				color |= (LegoU32) PackSignedDirectionChannel(transformed.m_y);
 				color |= (LegoU32) PackSignedDirectionChannel(transformed.m_z) << 8;
 				color |= (LegoU32) PackSignedDirectionChannel(transformed.m_x) << 16;
-				dispatch->m_setCurrentColor(vertices, NULL, &color);
-				dispatch->m_advanceCursor(vertices, NULL);
+				DecompThiscallVoid(&dispatch->m_setCurrentColor, vertices, &color);
+				DecompThiscallVoid(&dispatch->m_advanceCursor, vertices);
 			}
-			dispatch->m_unlock(vertices, NULL, 1);
+			DecompThiscallVoid(&dispatch->m_unlock, vertices, 1);
 		}
-		dispatch->m_setBufferPolicy(vertices, NULL, 0);
+		DecompThiscallVoid(&dispatch->m_setBufferPolicy, vertices, 0);
 		return;
 	}
 
@@ -381,8 +381,12 @@ void DisplayRenderer::ApplySpecialDrawPacketEffect(RendererDrawPacketView* p_pac
 		return;
 	}
 
+	// Stage 15 means "no stage": nothing to do either.
 	const LegoU32 sourceStage = coordinateSource->m_kind & 0x0f;
 	const LegoU32 targetStage = textureSlot->m_kind & 0x0f;
+	if (sourceStage == 0x0f || targetStage == 0x0f) {
+		return;
+	}
 	const LegoS16 textureMapIndex = (LegoS16) textureSlot->m_mask;
 	const LegoU32 textureRecordIndex = m_textureIndexMap[textureMapIndex];
 	const RendererTextureRecord* texture = &m_textureRecords[textureRecordIndex];
@@ -397,20 +401,21 @@ void DisplayRenderer::ApplySpecialDrawPacketEffect(RendererDrawPacketView* p_pac
 	direction.FUN_004a4e00(&world);
 	g_textureAnimationPacketAngle += 0.002f;
 
-	if (dispatch->m_lock(vertices, NULL, 0, p_packet->m_vertexCount, 0, 0) == 1) {
-		dispatch->m_setCursor(vertices, NULL, 0);
+	if (DecompThiscall(&dispatch->m_lock, vertices, 0, p_packet->m_vertexCount, 0, 0) == 1) {
+		DecompThiscallVoid(&dispatch->m_setCursor, vertices, 0);
 		const LegoFloat* input = (const LegoFloat*) p_packet->m_payload;
 		for (LegoU32 index = 0; index < p_packet->m_vertexCount; index++) {
 			const LegoFloat rotatedU = direction.m_x * input[0] + direction.m_y * input[1] + direction.m_z * input[2];
 			const LegoFloat rotatedV = direction.m_x * input[3] + direction.m_y * input[4] + direction.m_z * input[5];
-			RendererTextureCoordinate* base = dispatch->m_getCurrentTextureCoordinate(vertices, NULL, sourceStage);
+			RendererTextureCoordinate* base =
+				DecompThiscall(&dispatch->m_getCurrentTextureCoordinate, vertices, sourceStage);
 			RendererTextureCoordinate output;
 			output.m_u = rotatedU * inverseWidth + base->m_u;
 			output.m_v = rotatedV * inverseHeight + base->m_v;
-			dispatch->m_setCurrentTextureCoordinate(vertices, NULL, targetStage, &output);
-			dispatch->m_advanceCursor(vertices, NULL);
+			DecompThiscallVoid(&dispatch->m_setCurrentTextureCoordinate, vertices, targetStage, &output);
+			DecompThiscallVoid(&dispatch->m_advanceCursor, vertices);
 			input += 6;
 		}
-		dispatch->m_unlock(vertices, NULL, 1);
+		DecompThiscallVoid(&dispatch->m_unlock, vertices, 1);
 	}
 }

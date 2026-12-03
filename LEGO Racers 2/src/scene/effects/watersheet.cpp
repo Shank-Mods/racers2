@@ -488,14 +488,14 @@ void WaterSheet::BuildVertices()
 	LegoFloat stepV = rowStep * m_data.m_textureSizeZ;
 
 	const RendererVertexBufferDispatch* dispatch = VertexDispatch(m_vertices);
-	if (dispatch->m_lock(m_vertices, NULL, 0, rows * columns, 1, 0) != 1) {
+	if (DecompThiscall(&dispatch->m_lock, m_vertices, 0, rows * columns, 1, 0) != 1) {
 		return;
 	}
-	LegoU32 stride = dispatch->m_getStride(m_vertices, NULL);
-	LegoU8* position = (LegoU8*) dispatch->m_getPosition(m_vertices, NULL, 0);
-	LegoU32 normalOffset = dispatch->m_getNormalOffset(m_vertices, NULL);
-	LegoU32 colorOffset = dispatch->m_getColorOffset(m_vertices, NULL);
-	LegoU32 textureOffset = dispatch->m_getTextureOffset(m_vertices, NULL);
+	LegoU32 stride = DecompThiscall(&dispatch->m_getStride, m_vertices);
+	LegoU8* position = (LegoU8*) DecompThiscall(&dispatch->m_getPosition, m_vertices, 0);
+	LegoU32 normalOffset = DecompThiscall(&dispatch->m_getNormalOffset, m_vertices);
+	LegoU32 colorOffset = DecompThiscall(&dispatch->m_getColorOffset, m_vertices);
+	LegoU32 textureOffset = DecompThiscall(&dispatch->m_getTextureOffset, m_vertices);
 
 	RendererAuxiliaryResourceRecord* material = (RendererAuxiliaryResourceRecord*) m_data.m_material;
 	LegoU8 red = (LegoU8) RoundFloatToInt((material->m_color1[0] > 1.0f ? 1.0f : material->m_color1[0]) * 255.0f);
@@ -550,7 +550,7 @@ void WaterSheet::BuildVertices()
 		v += stepV;
 	} while (rowStart != 0);
 
-	dispatch->m_unlock(m_vertices, NULL, 1);
+	DecompThiscallVoid(&dispatch->m_unlock, m_vertices, 1);
 }
 
 // Retail 0x004f8050 (slot +0x30; inside the inventory entry at 0x004f7d10).

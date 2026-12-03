@@ -226,7 +226,7 @@ void SecondaryManager::AssignSecondarySessionPlayers()
 {
 	LegoU32 parts[8][4] = {{0}};
 	LegoU32 cars[8];
-	LegoBool32 overrideHumans = ChooseSecondarySessionCharacters(this, NULL, parts, cars);
+	LegoBool32 overrideHumans = DecompThiscallFunction(&ChooseSecondarySessionCharacters, this, parts, cars);
 	GameControllerSession* session = GetGameControllerSession();
 	for (LegoS32 i = 0; i < (LegoS32) session->m_unk0x18; ++i) {
 		StartupPlayerSettings* player = GetSecondarySessionPlayer(i);
@@ -238,7 +238,7 @@ void SecondaryManager::AssignSecondarySessionPlayers()
 			if (session->m_unk0x04 != 0) {
 				LegoU32 secondPlayer = i != 0;
 				const LegoU32* savedParts =
-					GetSecondarySessionCharacter(g_gameController.m_unk0x8c, NULL, secondPlayer, &player->m_unk0x334);
+					DecompThiscallFunction(&GetSecondarySessionCharacter, g_gameController.m_unk0x8c, secondPlayer, &player->m_unk0x334);
 				memcpy(player->m_unk0x324, savedParts, 0x10);
 				const void* car;
 				if (session->m_mode == 4 && session->m_selectedMode == 0) {

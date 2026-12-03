@@ -367,11 +367,11 @@ void __cdecl MeasureSelectionGridModel(ModelResource* p_model, SelectionGridEntr
 	for (LegoS32 primitive = 0; primitive < group->m_primitiveCount; ++primitive) {
 		RendererVertexBuffer* buffer = group->m_primitives[primitive].m_vertexBuffer;
 		const RendererVertexBufferDispatch* dispatch = (const RendererVertexBufferDispatch*) buffer->m_vtable;
-		LegoS32 count = dispatch->m_getCount(buffer, NULL);
-		dispatch->m_lock(buffer, NULL, 0, count, 0, 0);
+		LegoS32 count = DecompThiscall(&dispatch->m_getCount, buffer);
+		DecompThiscall(&dispatch->m_lock, buffer, 0, count, 0, 0);
 		for (LegoS32 vertex = 0; vertex < count; ++vertex) {
-			dispatch->m_setCursor(buffer, NULL, vertex);
-			const Vector3* position = dispatch->m_getCurrentPosition(buffer, NULL);
+			DecompThiscallVoid(&dispatch->m_setCursor, buffer, vertex);
+			const Vector3* position = DecompThiscall(&dispatch->m_getCurrentPosition, buffer);
 			if (position->m_x > maximum.m_x) {
 				maximum.m_x = position->m_x;
 			}
@@ -391,7 +391,7 @@ void __cdecl MeasureSelectionGridModel(ModelResource* p_model, SelectionGridEntr
 				minimum.m_z = position->m_z;
 			}
 		}
-		dispatch->m_unlock(buffer, NULL, 0);
+		DecompThiscallVoid(&dispatch->m_unlock, buffer, 0);
 	}
 	LegoFloat height = maximum.m_y - minimum.m_y;
 	p_entry->m_scale = height > 0.24f ? height * 4.1666669845581055f : 1.0f;

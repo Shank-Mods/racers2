@@ -33,6 +33,7 @@ struct RendererViewportRecord {
 DECOMP_SIZE_ASSERT(RendererViewportRecord, 0x1c);
 
 struct RendererLightRecord {
+	void SetEnabled(LegoBool32 p_enabled);
 	LegoU16 m_flags;
 	LegoU16 m_deviceIndex;
 	LegoFloat m_radius;

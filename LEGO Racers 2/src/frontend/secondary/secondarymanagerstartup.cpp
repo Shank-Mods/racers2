@@ -42,11 +42,11 @@ void __fastcall BeginSecondaryManagerFallback(SecondaryManager* p_manager, void*
 {
 	DisplayRenderer* renderer = g_displayRenderer;
 	const RendererMainDispatch* dispatch = (const RendererMainDispatch*) renderer->m_vtable;
-	dispatch->m_setDeviceResourceMode(renderer, NULL, 0);
+	DecompThiscall(&dispatch->m_setDeviceResourceMode, renderer, 0);
 	g_gameController.m_fontSet->Initialize(2);
 	((GlobalOverlayGlyphReplacementManagerView*) g_gameController.m_unk0xb4)->LoadIconTextures();
 	((GameObjectView*) p_manager->m_unk0x110)->UpdateGameObjectRenderGeometry();
-	if (dispatch->m_setDeviceResourceMode(renderer, NULL, 2) == FALSE) {
+	if (DecompThiscall(&dispatch->m_setDeviceResourceMode, renderer, 2) == FALSE) {
 		RequestDeferredWindowDestruction();
 	}
 }

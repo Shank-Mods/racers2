@@ -124,14 +124,14 @@ void CollisionResource::SetBox(const CollisionBox* p_box)
 	half.m_z = (maximum.m_z - minimum.m_z) * 0.5f;
 
 	Vector3 signs[8];
-	signs[0].SetValues(-1.0f, -1.0f, -1.0f);
-	signs[1].SetValues(1.0f, -1.0f, -1.0f);
-	signs[2].SetValues(-1.0f, 1.0f, -1.0f);
-	signs[3].SetValues(1.0f, 1.0f, -1.0f);
-	signs[4].SetValues(-1.0f, -1.0f, 1.0f);
-	signs[5].SetValues(1.0f, -1.0f, 1.0f);
-	signs[6].SetValues(-1.0f, 1.0f, 1.0f);
-	signs[7].SetValues(1.0f, 1.0f, 1.0f);
+	signs[0].Set(-1.0f, -1.0f, -1.0f);
+	signs[1].Set(1.0f, -1.0f, -1.0f);
+	signs[2].Set(-1.0f, 1.0f, -1.0f);
+	signs[3].Set(1.0f, 1.0f, -1.0f);
+	signs[4].Set(-1.0f, -1.0f, 1.0f);
+	signs[5].Set(1.0f, -1.0f, 1.0f);
+	signs[6].Set(-1.0f, 1.0f, 1.0f);
+	signs[7].Set(1.0f, 1.0f, 1.0f);
 	LegoFloat radiusSquared = -1000000.0f;
 	for (LegoS32 index = 0; index < 8; index++) {
 		Vector3 corner;
@@ -189,14 +189,14 @@ CollisionResource::CollisionResource(Terrain* p_terrain)
 
 	// The bounding radius is the farthest corner of the box from the origin.
 	Vector3 signs[8];
-	signs[0].SetValues(-1.0f, -1.0f, -1.0f);
-	signs[1].SetValues(1.0f, -1.0f, -1.0f);
-	signs[2].SetValues(-1.0f, 1.0f, -1.0f);
-	signs[3].SetValues(1.0f, 1.0f, -1.0f);
-	signs[4].SetValues(-1.0f, -1.0f, 1.0f);
-	signs[5].SetValues(1.0f, -1.0f, 1.0f);
-	signs[6].SetValues(-1.0f, 1.0f, 1.0f);
-	signs[7].SetValues(1.0f, 1.0f, 1.0f);
+	signs[0].Set(-1.0f, -1.0f, -1.0f);
+	signs[1].Set(1.0f, -1.0f, -1.0f);
+	signs[2].Set(-1.0f, 1.0f, -1.0f);
+	signs[3].Set(1.0f, 1.0f, -1.0f);
+	signs[4].Set(-1.0f, -1.0f, 1.0f);
+	signs[5].Set(1.0f, -1.0f, 1.0f);
+	signs[6].Set(-1.0f, 1.0f, 1.0f);
+	signs[7].Set(1.0f, 1.0f, 1.0f);
 	LegoFloat radiusSquared = -1000000.0f;
 	for (LegoS32 index = 0; index < 8; index++) {
 		Vector3 corner = center;

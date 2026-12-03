@@ -161,7 +161,7 @@ void GameController::PrepareControllerSelection()
 	}
 	m_unk0xdc = (LegoU32) modeMenu;
 	ControllerModeMenuDispatch* dispatch = (ControllerModeMenuDispatch*) *(void**) modeMenu;
-	dispatch->m_initialize(modeMenu, NULL);
+	DecompThiscallVoid(&dispatch->m_initialize, modeMenu);
 
 	selectionProgress->SetControllerSelectionProgressValue(0.22f);
 	selectionProgress->UpdateControllerSelectionProgress(0);
@@ -176,11 +176,11 @@ void GameController::ResetControllerSelection()
 	void* modeMenu = (void*) m_unk0xdc;
 	if (modeMenu != NULL) {
 		ControllerModeMenuDispatch* dispatch = (ControllerModeMenuDispatch*) *(void**) modeMenu;
-		dispatch->m_update(modeMenu, NULL);
+		DecompThiscallVoid(&dispatch->m_update, modeMenu);
 		modeMenu = (void*) m_unk0xdc;
 		if (modeMenu != NULL) {
 			dispatch = (ControllerModeMenuDispatch*) *(void**) modeMenu;
-			dispatch->m_destroy(modeMenu, NULL, 1);
+			DecompThiscallVoid(&dispatch->m_destroy, modeMenu, 1);
 		}
 		m_unk0xdc = 0;
 	}
@@ -191,7 +191,7 @@ void GameController::ResetControllerSelection()
 	this->ResetControllerSelectionWidgets();
 	ReleaseControllerSceneResources(0);
 	m_unk0xe0 = -1;
-	g_inputService->m_vtable->poll(g_inputService, NULL, 0);
+	DecompThiscall(&g_inputService->m_vtable->poll, g_inputService, 0);
 
 	LegoU32 controllerInput[2] = {0, 0};
 	g_inputControllerManager->GetControllerInputForOwner((LegoU32) this, controllerInput, 0, 1);

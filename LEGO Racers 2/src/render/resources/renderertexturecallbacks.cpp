@@ -208,7 +208,7 @@ LegoBool32 RendererTextureRecord::Load()
 		m_flags0x90 = (m_flags0x90 & 0xfffd) | (strcmp(filename, "DEFAULT SKY BOX.TGA") == 0 ? 2 : 0);
 	}
 
-	if (m_resourceType == 9 && dispatch->m_supportsCubeTextures(renderer, NULL) == TRUE) {
+	if (m_resourceType == 9 && DecompThiscall(&dispatch->m_supportsCubeTextures, renderer) == TRUE) {
 		static const LegoChar* const faces[6] = {"_RT.TGA", "_LF.TGA", "_DN.TGA", "_UP.TGA", "_BK.TGA", "_FR.TGA"};
 		LegoChar facePath[132];
 		const LegoS32 length = strlen(m_resourcePath);
@@ -221,7 +221,7 @@ LegoBool32 RendererTextureRecord::Load()
 				image.ReleaseStorage();
 				return FALSE;
 			}
-			dispatch->m_loadCubeFace(renderer, NULL, m_resourceId, &image, facePath, faceIndex);
+			DecompThiscallVoid(&dispatch->m_loadCubeFace, renderer, m_resourceId, &image, facePath, faceIndex);
 			image.ReleaseStorage();
 		}
 	}
@@ -237,7 +237,14 @@ LegoBool32 RendererTextureRecord::Load()
 			image.ReleaseStorage();
 			return FALSE;
 		}
-		dispatch->m_loadTextureImage(renderer, NULL, m_resourceId, &image, (LegoS16) m_resourceType, m_resourcePath);
+		DecompThiscallVoid(
+			&dispatch->m_loadTextureImage,
+			renderer,
+			m_resourceId,
+			&image,
+			(LegoS16) m_resourceType,
+			m_resourcePath
+		);
 		image.ReleaseStorage();
 	}
 
@@ -250,7 +257,7 @@ void __fastcall ReleaseRendererTextureResource(RendererTextureRecord* p_record, 
 {
 	DisplayRenderer* renderer = g_displayRenderer;
 	DisplayRendererTextureReleaseDispatch* dispatch = (DisplayRendererTextureReleaseDispatch*) renderer->m_vtable;
-	dispatch->m_releaseTextureRecord(renderer, NULL, p_record->m_resourceId);
+	DecompThiscallVoid(&dispatch->m_releaseTextureRecord, renderer, p_record->m_resourceId);
 }
 
 // STUB: LEGORACERS2 0x004da1e0

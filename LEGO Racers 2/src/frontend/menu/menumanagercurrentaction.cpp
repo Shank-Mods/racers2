@@ -469,7 +469,7 @@ LegoU32 __fastcall UpdateMenuResolution(SecondaryManager* p_manager, void*, cons
 	if (p_manager->m_unk0x64 != 0) {
 		drawPolicy = ((MenuDisplayPolicyView*) g_gameController.m_unk0x90)->m_value;
 	}
-	dispatch->m_setUnknownDrawPolicy(renderer, NULL, drawPolicy);
+	DecompThiscallVoid(&dispatch->m_setUnknownDrawPolicy, renderer, drawPolicy);
 	Application* app = GetApplication();
 	ApplicationDisplaySettings* current = DecompThiscall(&app->m_vtable->m_displaySettings, app);
 	LegoU32 oldWidth = (LegoU32) current->m_width;
@@ -478,9 +478,11 @@ LegoU32 __fastcall UpdateMenuResolution(SecondaryManager* p_manager, void*, cons
 	LegoU32 width = p_mode[0];
 	LegoU32 height = p_mode[1];
 	LegoU32 depth = p_mode[2];
-	LegoBool32 requestedModeSucceeded = dispatch->m_reconfigureDisplayMode(renderer, NULL, width, height, depth, 0);
+	LegoBool32 requestedModeSucceeded =
+		DecompThiscall(&dispatch->m_reconfigureDisplayMode, renderer, width, height, depth, 0);
 	if (requestedModeSucceeded == FALSE) {
-		LegoBool32 restored = dispatch->m_reconfigureDisplayMode(renderer, NULL, oldWidth, oldHeight, oldDepth, 0);
+		LegoBool32 restored =
+			DecompThiscall(&dispatch->m_reconfigureDisplayMode, renderer, oldWidth, oldHeight, oldDepth, 0);
 		if (restored == FALSE) {
 			g_deferredWindowDestruction = 1;
 			return 0;
@@ -539,6 +541,6 @@ void DisplayRenderer::ApplyMenuGraphicsQuality(LegoS32 p_detail, LegoS32 p_geome
 		g_unk0x0058a170.m_mode = 0;
 	}
 	const RendererMainDispatch* dispatch = (const RendererMainDispatch*) m_vtable;
-	LegoS32 quality = dispatch->m_getTextureQuality(this, NULL);
-	dispatch->m_setTextureQuality(this, NULL, (LegoU32) quality);
+	LegoS32 quality = DecompThiscall(&dispatch->m_getTextureQuality, this);
+	DecompThiscallVoid(&dispatch->m_setTextureQuality, this, (LegoU32) quality);
 }

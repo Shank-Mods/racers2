@@ -506,13 +506,13 @@ LegoU32 MenuTextEntry::HandleInput(LegoU32* p_result, const LegoU32* p_input)
 // STUB: LEGORACERS2 0x004251e0
 void MenuTextEntry::HandleKeyboardInput(LegoU32* p_result, LegoS32* p_row, LegoS32* p_column)
 {
-	InputDeviceRecord* keyboard = g_inputService->m_vtable->findDevice(g_inputService, NULL, 0, 1);
+	InputDeviceRecord* keyboard = DecompThiscall(&g_inputService->m_vtable->findDevice, g_inputService, 0, 1);
 	if (keyboard == NULL) {
 		return;
 	}
 	LegoS32 scanCode;
 	for (scanCode = 0; scanCode < 0x100; ++scanCode) {
-		if (keyboard->m_vtable->isButtonPressed(keyboard, NULL, scanCode) != FALSE) {
+		if (DecompThiscall(&keyboard->m_vtable->isButtonPressed, keyboard, scanCode) != FALSE) {
 			break;
 		}
 	}

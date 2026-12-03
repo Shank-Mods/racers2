@@ -1563,8 +1563,7 @@ void ControllerRecordingObjectMap::Initialize(LegoS32 p_capacity, LegoS32 p_firs
 
 	LegoU32 allocationSize = (LegoU32) (firstDimension + p_firstSpan + 8) * (LegoU32) quarterCapacity +
 							 (LegoU32) halfCapacity * (LegoU32) secondDimension;
-	const LegoChar allocationTag[] = "Network packets";
-	m_allocation = (ControllerRecordingObjectEntry*) GetMemoryHeap()->Allocate(allocationSize, allocationTag);
+	m_allocation = (ControllerRecordingObjectEntry*) GetMemoryHeap()->Allocate(allocationSize, "Network packets");
 	m_entries = (ControllerRecordingObjectEntry*) AllocateHeapMemory((LegoU32) p_capacity * 0x0c);
 
 	if (m_entries != NULL) {

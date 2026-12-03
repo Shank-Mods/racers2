@@ -229,7 +229,7 @@ GameObject* __fastcall RecordRaceWinner(GameObject*, void*)
 
 // Hands a racer to a controller kind (2 = the computer); a racer newly given
 // to the computer wakes its AI object. PS2 LegoRacer::SetRacerControl.
-// STUB: LEGORACERS2 0x00449640
+// FUNCTION: LEGORACERS2 0x00449640
 void __fastcall SetNetworkRacerState(void* p_racer, void*, LegoU32 p_control)
 {
 	RaceRacer* racer = (RaceRacer*) p_racer;
@@ -240,7 +240,7 @@ void __fastcall SetNetworkRacerState(void* p_racer, void*, LegoU32 p_control)
 	}
 	racer->m_control = p_control;
 	if (g_gameController.m_state != 3) {
-		IgnoreAIObjectSleeping(racer->m_aiSupervisor, NULL, (LegoU32) racer->m_mobile, 0);
+		DecompThiscallFunctionVoid(&IgnoreAIObjectSleeping, racer->m_aiSupervisor, (LegoU32) racer->m_mobile, 0);
 	}
 }
 

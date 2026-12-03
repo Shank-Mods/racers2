@@ -504,7 +504,7 @@ void __fastcall RemoveWaterCourse(GameObject* p_object, void*)
 		for (LegoS32 index = water->m_data.m_pointCount - 1; index >= 0; index--) {
 			WaterCourseSegment* segment = &water->m_segments[index];
 			if (segment->m_vertices != NULL) {
-				WaterCourseVertices(segment->m_vertices)->m_release(segment->m_vertices, NULL);
+				DecompThiscallVoid(&WaterCourseVertices(segment->m_vertices)->m_release, segment->m_vertices);
 			}
 			if (water->m_segments[index].m_heights != NULL) {
 				GetMemoryHeap()->Free(water->m_segments[index].m_heights);

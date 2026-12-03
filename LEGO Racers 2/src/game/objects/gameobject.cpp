@@ -454,7 +454,7 @@ GameObject* GameManager::FindRegisteredGameObjectByName(
 
 		if (nameMatches != FALSE) {
 			LegoU32 bitIndex = object->m_flags >> 5;
-			if (p_typeMask == NULL || IsGameObjectFlagSelected(p_typeMask, NULL, bitIndex) != FALSE) {
+			if (p_typeMask == NULL || DecompThiscallFunction(&IsGameObjectFlagSelected, p_typeMask, bitIndex) != FALSE) {
 				return object;
 			}
 		}
@@ -641,7 +641,7 @@ void GameObject::DrawChild()
 	GameObjectChildBuffer* child = (GameObjectChildBuffer*) m_unk0x48;
 	if (child != NULL && IsVisible() != FALSE) {
 		const GameObjectChildDispatchView* dispatch = *(const GameObjectChildDispatchView**) child;
-		dispatch->m_draw(child, NULL);
+		DecompThiscallVoid(&dispatch->m_draw, child);
 	}
 }
 
