@@ -1205,6 +1205,61 @@ address, to tell a named constant from a shared literal).
   40.7), oil slick placement (22.1 -> 56.7), RemoveLegoCar's nine sound
   releases written out and the preset kind signed (24.1 -> 89.2).
 
+- **Weapon dispatch tables labelled** (weapontables.cpp and its
+  generator): the tables are still built at start-up, but each carries its
+  retail address, so constructors and destructors that store one compare
+  it. DiskSensor's object table stays unlabelled (retail 20 slots, ours
+  26; the overlap swallowed the next file constant and broke a static
+  initialiser pairing). Exact: WeaponCorkscrew::Destruct,
+  ConstructWeaponShockwave, ConstructWeapon0x1b0, DestructWeaponStealth,
+  ConstructWeapon0x258, DestructWeaponThunderBall. Note: the generator had
+  drifted from the file (it would put CarDisplayModelRemove back where the
+  file has RemoveThePits), so the markers were added to both by hand.
+- More shape rewrites: corkscrew trail corners written out (16.7 ->
+  59.5), terrain grid ray walker on float cell centres (39.4 -> 76.2),
+  CollisionBoxRecord::SelectMinimumBoxAxis (35.1 -> 96.7; stays STUB: the
+  rest is a pointer and scheduling choice).
+
+### Tried and reverted
+
+- **AudioSourceTemplate as an inline constructor.** Retail builds the
+  record in line (member copies with `rep movsd`, CharBuffer24() for
+  m_empty, eleven separate zero stores, then "Empty" assigned), i.e. a
+  constructor, not MakeAudioSourceTemplate's default-construct-and-assign.
+  Converting all callers raised StartLightsManager::LoadSounds 34 -> 52 and
+  the bloodhound/thunder ball set-ups a few points but lowered
+  LegoRacer::LoadSounds 62 -> 46 (register choice) and the slizer
+  start-up initialisers 28 -> 15-18 (retail constructs those globals in
+  place in compiler-generated start-up functions; the draft assigns them
+  lazily). Net negative, reverted. Worth redoing together with the slizer
+  globals becoming constructed file-scope objects (staticinitializers.h).
+- Reloading `m_arrow` at every use in RaceHud::UpdateRaceHudArrow (as
+  retail does) lowered the score 25.7 -> 22.2 through reccmp's alignment.
+- Making legocar.cpp's `SupportsExtendedTextureStages` inline (retail calls
+  the renderer slot in line; RemoveLegoCar would be ~96) flips which empty
+  function wins the fold, see the ApplicationNoOp caveat.
+
+### Results
+
+2167 -> **2183 exact** (2211 implemented, 28 near), compare.py exit 0, no
+exact function lost; byte-identical 148.8 KB (14.1%) -> **161.0 KB
+(15.3%)**. 48 drafts up, 6 down: UpdateRaceHudPlace 90.5 -> 72.3
+(register choice after GetRacerPlace became a member call; same
+instructions otherwise), GameController::GameController, StorySession::
+Reset, MechAIObject::ChooseTarget, GetMemoryHeap, UpdateWeaponThunderBall
+(fold winners / alignment noise, code unchanged).
+
+### What is left after round 13
+
+- RaceHud::UpdateRaceHudArrow (logic reviewed, shape only), the weapon
+  set-up routines (InitializeWeaponNemesis/ThunderBall: the function-local
+  static templates need the AudioSourceTemplate constructor, above).
+- LegoCar::~LegoCar (round 10's note stands).
+- Bridges: about 120 remain (round 11's method); BattleManager's are done.
+- Weapon tables: build them as constant data once every slot has a
+  recovered function (the generator says none is guarded now), which
+  would also fix datacmp for them.
+
 ### Reviewed, logic equivalent (no behaviour bug)
 
 RaceHud::UpdateRaceHudArrow (whole function: modes, flags, bob, split
