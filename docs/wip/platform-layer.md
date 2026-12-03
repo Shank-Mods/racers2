@@ -86,7 +86,11 @@ Not converted in stage 1 (they belong to later stages):
 
 ## Regression of the portable build (stage 1)
 
-(filled in below when the run finishes)
+`parallel_regression.py --jobs 4 --exe <copy of the stage-1 portable exe>`
+(2026-12-03): **29 of 29 ok** (24 tracks with /autodrive, 5 attract demos,
+65 s each, picture changing in every case), 8.8 min. The user's
+`Documents\Games\LEGO Racers 2` saves were unchanged (md5 and times before
+and after).
 
 ## Next
 
