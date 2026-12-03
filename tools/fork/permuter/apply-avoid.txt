@@ -1,0 +1,15 @@
+# Files the permuter may search but whose results apply.py leaves as diffs:
+# other people are editing them (the game tester, 2026-12). One path prefix per line,
+# relative to the repository root.
+LEGO Racers 2/src/frontend/foyer/
+LEGO Racers 2/include/frontend/foyer/
+LEGO Racers 2/src/scene/scripts/
+LEGO Racers 2/include/scene/scripts/
+LEGO Racers 2/src/game/session/storysession.cpp
+LEGO Racers 2/include/game/session/storysession.h
+LEGO Racers 2/src/frontend/dialogue/
+LEGO Racers 2/include/frontend/dialogue/
+LEGO Racers 2/src/frontend/menu/controllerstartupscene.cpp
+LEGO Racers 2/src/core/debug/forktesthooks.cpp
+tools/fork/quick_test.py
+tools/fork/parallel_regression.py
