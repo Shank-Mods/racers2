@@ -14,12 +14,12 @@ LegoBool32 InputDeviceService::PollDevices(LegoU32 p_inputState)
 	return TRUE;
 }
 
-// STUB: LEGORACERS2 0x004af050
+// FUNCTION: LEGORACERS2 0x004af050
 void InputDeviceService::Shutdown()
 {
 	for (LegoU32 i = 0; i < m_deviceCount; i++) {
 		InputDeviceRecord* device = m_devices[i];
-		device->m_vtable->cleanup(device, NULL);
+		DecompThiscallVoid(&device->m_vtable->cleanup, device);
 		FreeHeapMemory(m_devices[i]);
 	}
 	m_directInput->Release();

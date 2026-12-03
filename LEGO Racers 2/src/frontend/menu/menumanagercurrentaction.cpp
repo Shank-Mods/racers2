@@ -539,6 +539,6 @@ void DisplayRenderer::ApplyMenuGraphicsQuality(LegoS32 p_detail, LegoS32 p_geome
 		g_unk0x0058a170.m_mode = 0;
 	}
 	const RendererMainDispatch* dispatch = (const RendererMainDispatch*) m_vtable;
-	LegoS32 quality = dispatch->m_getTextureQuality(this, NULL);
-	dispatch->m_setTextureQuality(this, NULL, (LegoU32) quality);
+	LegoS32 quality = DecompThiscall(&dispatch->m_getTextureQuality, this);
+	DecompThiscallVoid(&dispatch->m_setTextureQuality, this, (LegoU32) quality);
 }

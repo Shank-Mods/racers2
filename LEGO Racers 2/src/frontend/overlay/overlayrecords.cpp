@@ -160,7 +160,7 @@ void GlobalOverlayRecord::SetPosition(const LegoFloat* p_position, LegoU32 p_mod
 	}
 
 	GlobalOverlayRecordDispatch* dispatch = (GlobalOverlayRecordDispatch*) m_vtable;
-	LegoFloat width = dispatch->m_measureTextWidth(this, NULL);
+	LegoFloat width = DecompThiscall(&dispatch->m_measureTextWidth, this);
 	m_measuredWidth = width;
 
 	if ((m_animationFlags & 1) != 0) {

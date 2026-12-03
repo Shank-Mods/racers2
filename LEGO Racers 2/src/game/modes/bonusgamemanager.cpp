@@ -603,8 +603,8 @@ void __fastcall BeginBonusGame(BonusGameManager* p_manager, void*, LegoS32 p_var
 // STUB: LEGORACERS2 0x00497090
 void __fastcall RestartBonusGame(BonusGameManager* p_manager, void*)
 {
-	StopControllerCdTrack(&g_gameController, NULL);
-	ResetFoyerSceneStateObjects((GameObject*) g_gameController.m_unk0x88, NULL);
+	DecompThiscallFunctionVoid(&StopControllerCdTrack, &g_gameController);
+	DecompThiscallFunctionVoid(&ResetFoyerSceneStateObjects, (GameObject*) g_gameController.m_unk0x88);
 	FadeBonusScreen(2, g_bonusFadeInTime);
 	AudioService* audio = GetAudioService(1);
 	DecompThiscallVoid(&audio->m_vtable->m_unk0x50, audio, 2);
@@ -615,7 +615,7 @@ void __fastcall RestartBonusGame(BonusGameManager* p_manager, void*)
 	p_manager->m_newlyAwarded = 0;
 	p_manager->m_warningIndex = 0;
 	p_manager->m_racer = (LegoNormalRacer*) g_gameControllerSession->m_unk0x28[0];
-	PrepareFoyerSceneSelection(g_gameController.m_unk0x88, NULL, p_manager->m_racer);
+	DecompThiscallFunctionVoid(&PrepareFoyerSceneSelection, g_gameController.m_unk0x88, p_manager->m_racer);
 	((GameObjectView*) p_manager->m_racer->m_camera)->UpdateGameObjectRenderGeometry();
 	FreezeRacer(p_manager->m_racer, 1);
 	GetInitializedSimulationScheduler()->Reset(0);
@@ -623,7 +623,7 @@ void __fastcall RestartBonusGame(BonusGameManager* p_manager, void*)
 	p_manager->SetUpMap();
 	p_manager->SetUpCounter();
 	DecompThiscallVoid(&GetBonusGameDispatch(p_manager)->m_setUpCarriedIcons, p_manager);
-	ShowNpcHelpText(g_gameController.m_npcTextManager, NULL, 0, 4, -1.0f, 0);
+	DecompThiscallFunctionVoid(&ShowNpcHelpText, g_gameController.m_npcTextManager, 0, 4, -1.0f, 0);
 	p_manager->m_state = BonusGameManager::e_stateWaitStart;
 	p_manager->m_buttonsReleased = 0;
 	FreezeRacer(p_manager->m_racer, 1);
