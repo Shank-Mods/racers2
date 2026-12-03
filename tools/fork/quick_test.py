@@ -306,6 +306,11 @@ def run_hooked(args, script, game_args, exe):
     hooks = testhooks.hook_arguments(shot_times, exit_after=args.seconds, timescale=args.timescale,
                                      script=bool(script.strip()))
     window = "" if args.fullscreen else "/windowed /width 640 /height 480 /renderinactive /allowmultiple"
+    if not args.fullscreen and find_game_pid() is not None and "/nomusic" not in game_args.lower():
+        # Two copies cannot open the same music file (retail opens it without
+        # sharing) and the second then hangs at its next track change.
+        print("another copy of the game is running: adding /nomusic")
+        game_args = (game_args + " /nomusic").strip()
     full = " ".join(part for part in (game_args, window, hooks) if part)
     if len(full) > 250:
         print("outcome: refused (command line of %d characters; the game reads only 255)" % len(full))

@@ -144,9 +144,14 @@ import threading
 import time
 import traceback
 
+import testhooks
+
 DEFAULT_SECONDS = 65.0
 DEFAULT_SHOTS = "10,30,60"
 COMMAND_LINE_LIMIT = 200  # the game copies 256 bytes of its command line when searching it
+HOOKED_LINE_LIMIT = 250    # the same with the test hooks' options at the end
+HOOK_GRACE = 30.0          # hooks: real seconds past --seconds / --timescale before a copy counts as stalled
+STALL_WARNING = 30.0       # hooks: real seconds without a new test log line
 LAUNCH_TIMEOUT = 30.0      # launch to game process found
 WINDOW_TIMEOUT = 45.0      # launch to first game window (--window-timeout)
 CAPTURE_TIMEOUT = 5.0      # one screenshot (--capture-timeout), from its turn
@@ -160,7 +165,8 @@ STATUS_EVERY = 20.0
 
 # Options the runner adds itself, and options a parallel case must not use:
 # they write files, wait for keys, or would break the other copies.
-RUNNER_OPTIONS = ("/allowmultiple", "/renderinactive", "/nomovies", "/windowed", "/width", "/height", "windowx", "windowy")
+RUNNER_OPTIONS = ("/allowmultiple", "/renderinactive", "/nomovies", "/windowed", "/width", "/height", "windowx", "windowy",
+                  "/testlog", "/capture", "/exitafter", "/timescale")
 REFUSED_OPTIONS = {
     "/options": "opens the display dialog and writes its settings to the registry",
     "/savecontroldata": "writes a control data file",
@@ -229,8 +235,25 @@ def has_option(arguments, option):
     return option.lower() in words
 
 
-def check_case(arguments, extra_args=""):
-    """Why a case cannot run in parallel mode, or None when it can."""
+def split_input_script(arguments):
+    """(arguments without "/inputscript FILE", FILE or None). A case may name
+    a key script (tools/fork/keyscript.py format) this way; the runner copies
+    it into the copy's TMP/TEMP folder and passes the game /inputscript."""
+    words = arguments.split()
+    lower = [word.lower() for word in words]
+    if "/inputscript" not in lower:
+        return arguments, None
+    index = lower.index("/inputscript")
+    if index + 1 >= len(words):
+        return " ".join(words[:index]), ""
+    return " ".join(words[:index] + words[index + 2:]), words[index + 1]
+
+
+def check_case(arguments, extra_args="", hooks=False):
+    """Why a case cannot run in parallel mode, or None when it can. With the
+    in-game test hooks (hooks=True) a case may play a key script
+    ("/inputscript FILE"): then it needs no /race, /demo... and no /autodrive."""
+    arguments, script = split_input_script(arguments)
     full = (arguments + " " + extra_args).strip()
     lower = full.lower()
     for option in RUNNER_OPTIONS:
@@ -239,6 +262,12 @@ def check_case(arguments, extra_args=""):
     for option, reason in REFUSED_OPTIONS.items():
         if option in lower:
             return "%s refused: %s" % (option, reason)
+    if script is not None:
+        if not hooks:
+            return "/inputscript needs an executable with the in-game test hooks"
+        if not script:
+            return "/inputscript needs a file name"
+        return None
     if not any(has_option(full, option) for option in START_OPTIONS):
         return "needs /race, /demo, /credits or /bonus (otherwise it waits on the menu for keys)"
     if (has_option(full, "/race") or has_option(full, "/bonus") or has_option(full, "/credits")) \
@@ -325,10 +354,19 @@ def tiles_off_screen(tiles, frame, work_areas):
             if visible_fraction(window_box(tile, frame), work_areas) < 0.999]
 
 
-def game_arguments(case_arguments, tile, extra_args=""):
+def game_arguments(case_arguments, tile, extra_args="", hooks=None):
+    """The copy's command line. hooks: None (the old way), or a dict with
+    shot_times, seconds and timescale for the in-game test hooks, which go
+    at the end (the game reads its own options from the first 255
+    characters; the hooks read the whole line)."""
     x, y, width, height = tile
-    return ("%s %s /allowmultiple /renderinactive /nomovies /windowed /width %d /height %d /windowx %d /windowy %d"
+    case_arguments, script = split_input_script(case_arguments)
+    line = ("%s %s /allowmultiple /renderinactive /nomovies /windowed /width %d /height %d /windowx %d /windowy %d"
             % (case_arguments, extra_args, width, height, x, y)).replace("  ", " ").strip()
+    if hooks is not None:
+        line += " " + testhooks.hook_arguments(hooks["shot_times"], exit_after=hooks["seconds"],
+                                               timescale=hooks.get("timescale", 1.0), script=bool(script))
+    return line
 
 
 # Display scaling. The runner is per-monitor DPI aware, so everything it
@@ -461,6 +499,26 @@ def format_timeline(events):
     return ["%7.1f s  %s" % (seconds, text) for seconds, text in events]
 
 
+def hooked_progress(summary):
+    """A short description of how far a copy got, from its test log."""
+    parts = []
+    last = summary.get("last") or {}
+    if summary.get("race_states"):
+        parts.append("race states %s" % "-".join(summary["race_states"]))
+    if summary.get("max_lap"):
+        parts.append("lap %d" % summary["max_lap"])
+    if "place" in last:
+        parts.append("place %s" % last["place"])
+    if "story" in last and last.get("adventure") == "1":
+        parts.append("story %s" % last["story"])
+    if "menu" in last and not summary.get("race_states"):
+        parts.append("menu %s" % last["menu"])
+    if summary.get("keys"):
+        parts.append("%d key events" % summary["keys"])
+    parts.append("%.0f test s" % summary.get("last_time", 0.0))
+    return ", ".join(parts)
+
+
 def picture_changing(fingerprints, threshold=256):
     """'yes' when two consecutive usable shots differ, 'no' when they all
     match, 'unknown' with fewer than two usable (captured, not black) shots."""
@@ -536,6 +594,8 @@ def build_report(results, jobs, elapsed, seconds, allow_frozen=False, save_chang
     lines.append("%-*s  %-9s  %5s  %-7s  %s" % (width, "case", "outcome", "time", "picture", "detail"))
     for result in results:
         detail = result.get("detail", "")
+        if result.get("progress"):
+            detail = (result["progress"] + "; " + detail) if detail else result["progress"]
         if result.get("warnings"):
             detail = (detail + "; " if detail else "") + "; ".join(result["warnings"])
         lines.append("%-*s  %-9s  %4.0fs  %-7s  %s" % (width, result["name"], result["outcome"],
@@ -1391,17 +1451,55 @@ class ExplorerLauncher:
             self.d.close(process)
 
 
+class HookLauncher(ExplorerLauncher):
+    """As ExplorerLauncher, but the copy is found by the process id in its
+    own test log (/testlog), not by image name: other copies of the game,
+    even a fullscreen one started elsewhere, are never taken for it."""
+
+    def start(self, instance):
+        wrapper = instance.write_wrapper(self.install, self.exe)
+        instance.known_pids = set()
+        subprocess.Popen(["explorer.exe", wrapper])
+
+    def poll(self, instance, claimed):
+        summary = testhooks.summarize(testhooks.read_log(instance.test_log))
+        if summary["pid"] and summary["pid"] not in claimed:
+            return "pid", summary["pid"]
+        if os.path.exists(instance.exit_file):
+            with open(instance.exit_file, errors="replace") as f:
+                code = f.read().strip()
+            if code:
+                return "ended", "the game ended before it was found running, code %s" % code
+        return None, None
+
+    def abandon(self, instance, claimed):
+        pid = testhooks.summarize(testhooks.read_log(instance.test_log))["pid"]
+        if pid and pid not in claimed:
+            process = self.d.open_process(pid)
+            self.d.terminate(process)
+            self.d.close(process)
+
+
 class Instance:
     """One case: its launch, its process and what was seen."""
 
-    def __init__(self, name, arguments, slot, tile, out, extra_args):
+    def __init__(self, name, arguments, slot, tile, out, extra_args, hooks=None):
         self.name, self.arguments, self.slot, self.tile = name, arguments, slot, tile
         self.folder = os.path.join(out, name)
         self.temp = os.path.join(self.folder, "temp")
         self.guard_log = os.path.join(self.temp, "lr2-unfinished.log")
         self.crash_log = os.path.join(self.folder, "lr2-crash.log")
         self.exit_file = os.path.join(self.temp, "lr2-exit.txt")
-        self.game_args = game_arguments(arguments, tile, extra_args)
+        self.test_log = os.path.join(self.temp, testhooks.LOG_NAME)
+        self.hooks = hooks
+        self.summary = None
+        self.picture = None
+        self.progress = ""
+        self.next_log_read = 0.0
+        self.last_log_size = -1
+        self.last_log_change = None
+        self.stall_warned = False
+        self.game_args = game_arguments(arguments, tile, extra_args, hooks)
         self.tag = "lr2-parallel %s" % name
         self.timeline = None
         self.state = "waiting"
@@ -1429,9 +1527,18 @@ class Instance:
         self.stop_reason = None
         self.debug_events = {}
         os.makedirs(self.temp, exist_ok=True)
-        for stale in (self.guard_log, self.crash_log, self.exit_file):
+        for stale in (self.guard_log, self.crash_log, self.exit_file, self.test_log):
             if os.path.exists(stale):
                 os.remove(stale)
+        if hooks is not None:
+            for old in testhooks.shot_files(self.temp):
+                os.remove(old)
+            _, script = split_input_script(arguments)
+            if script:
+                with open(script, encoding="utf-8") as source:
+                    text = source.read()
+                with open(os.path.join(self.temp, testhooks.SCRIPT_NAME), "w", encoding="ascii") as target:
+                    target.write(text.replace(";", "\n") + "\n")
 
     def write_wrapper(self, install, exe):
         wrapper = os.path.join(self.temp, "lr2-parallel-run.cmd")
@@ -1467,7 +1574,11 @@ class Instance:
             "name": self.name, "arguments": self.arguments, "game_arguments": self.game_args,
             "outcome": self.outcome or "aborted", "detail": self.detail,
             "seconds": round(self.elapsed(), 1),
-            "picture": picture_changing(self.fingerprints),
+            "picture": self.picture if self.picture is not None else picture_changing(self.fingerprints),
+            "progress": self.progress, "test_log": self.test_log if self.hooks is not None else None,
+            "test_summary": {key: value for key, value in (self.summary or {}).items()
+                             if key in ("pid", "last_time", "states", "guard", "exit", "keys", "max_lap",
+                                        "race_states", "drawn_frames", "device_lost", "last")},
             "screenshots": [path for path in self.shots if os.path.exists(path)],
             "capture_method": method, "stack": self.stack, "warnings": warnings,
             "pid": self.pid, "temp_folder": self.temp, "tile": list(self.tile),
@@ -1510,6 +1621,10 @@ class Runner:
         self.window_timeout = getattr(args, "window_timeout", WINDOW_TIMEOUT)
         self.capture_timeout = getattr(args, "capture_timeout", CAPTURE_TIMEOUT)
         self.use_debugger = not getattr(args, "no_debugger", False)
+        self.hooks = None
+        if getattr(args, "hooks", False):
+            self.hooks = {"shot_times": self.shot_times, "seconds": args.seconds,
+                          "timescale": getattr(args, "timescale", 1.0) or 1.0}
         self.map_file = getattr(args, "map", None)
         self.on_result = None
         self.error = None
@@ -1607,11 +1722,12 @@ class Runner:
     def start_next(self):
         name, arguments = self.pending.popleft()
         slot = self.free_slots.pop(0)
-        instance = Instance(name, arguments, slot, self.tiles[slot], self.args.out, self.args.extra_args)
+        instance = Instance(name, arguments, slot, self.tiles[slot], self.args.out, self.args.extra_args,
+                            self.hooks)
         instance.box = to_physical(window_box(instance.tile, self.frame), self.scale)
         instance.started = time.time()
         instance.timeline = Timeline(instance.started)
-        instance.shots_left = list(self.shot_times)
+        instance.shots_left = list(self.shot_times) if self.hooks is None else []
         instance.state = "launching"
         self.active.append(instance)
         self.launching = instance
@@ -1691,8 +1807,18 @@ class Runner:
             elif kind == "exit":
                 self.log(instance, "exit-process debug event, code 0x%x" % values[0], when)
                 if instance.state == "running":
-                    instance.outcome, instance.detail = "exit", "the game ended by itself, code %d" % values[0]
-                    instance.stop_reason = "exit"
+                    if self.hooks is not None:
+                        self.read_test_log(instance, force=True)
+                    if self.hooks is not None and values[0] == 0 and instance.summary \
+                            and instance.summary["exit"] == "exitafter":
+                        instance.outcome, instance.detail, instance.stop_reason = "ok", "", "exitafter"
+                        self.log(instance, "the copy ended itself at %g test seconds (/exitafter)"
+                                 % self.args.seconds, when)
+                    elif self.hooks is not None and instance.summary and instance.summary["crash"]:
+                        self.hooked_crash(instance)
+                    else:
+                        instance.outcome, instance.detail = "exit", "the game ended by itself, code %d" % values[0]
+                        instance.stop_reason = "exit"
                     self.end(instance)
             elif kind == "detached":
                 self.log(instance, "debugger detached" if values[0] else "debugger detach failed", when, live=False)
@@ -1716,6 +1842,19 @@ class Runner:
             self.drain(instance)  # a crash is posted before the copy is ended
             if instance.state == "running":
                 code = self.d.exit_code(instance.process)
+                if self.hooks is not None:
+                    self.read_test_log(instance, force=True)
+                    if code == 0 and instance.summary and instance.summary["exit"] == "exitafter":
+                        instance.outcome, instance.detail = "ok", ""
+                        instance.stop_reason = "exitafter"
+                        self.log(instance, "the copy ended itself at %g test seconds (/exitafter)"
+                                 % self.args.seconds)
+                        self.end(instance)
+                        return
+                    if instance.summary and instance.summary["crash"]:
+                        self.hooked_crash(instance)
+                        self.end(instance)
+                        return
                 if code >= 0xC0000000:
                     instance.outcome, instance.detail = "crash", "ended with exception code 0x%08x" % code
                 else:
@@ -1752,8 +1891,81 @@ class Runner:
         if text:
             self.stop(instance, "dialog", text, shot=True)
             return
+        if self.hooks is not None:
+            self.read_test_log(instance)
+            summary = instance.summary
+            if summary and summary["crash"] and not instance.attached:
+                self.hooked_crash(instance)
+                self.stop(instance, "crash", instance.detail, shot=False)
+                return
+            limit = self.args.seconds / self.hooks["timescale"] + HOOK_GRACE
+            if elapsed >= limit:
+                self.stop(instance, "stalled", "did not end itself at %g test seconds; the test log stopped at "
+                          "%.1f" % (self.args.seconds, summary["last_time"] if summary else 0.0), shot=False)
+            return
         if elapsed >= self.args.seconds:
             self.stop(instance, "ok", "", shot=True)
+
+    def read_test_log(self, instance, force=False):
+        """Hooks: re-read the copy's test log (at most once a second)."""
+        now = time.time()
+        if not force and now < instance.next_log_read:
+            return
+        instance.next_log_read = now + 1.0
+        try:
+            size = os.path.getsize(instance.test_log)
+        except OSError:
+            size = -1
+        if size != instance.last_log_size:
+            instance.last_log_size = size
+            instance.last_log_change = now
+            instance.summary = testhooks.summarize(testhooks.read_log(instance.test_log))
+        elif instance.last_log_change and now - instance.last_log_change > STALL_WARNING \
+                and not instance.stall_warned:
+            instance.stall_warned = True
+            warning = "no test log line for %.0f s (loading, a dialog, or hung)" % (now - instance.last_log_change)
+            instance.warnings.append(warning)
+            self.log(instance, warning)
+
+    def hooked_crash(self, instance):
+        crash = instance.summary["crash"]
+        with open(instance.crash_log, "w") as f:
+            f.write(testhooks.crash_log_text(crash))
+        instance.outcome = "crash"
+        instance.detail = "exception %s at %s (from the test log)" % (crash.get("code"), crash.get("addr"))
+        instance.stop_reason = "crash"
+        instance.stack = resolve_stack(instance.crash_log, self.map_file, 14)
+        self.log(instance, instance.detail)
+
+    def collect_hooked_results(self, instance):
+        """Hooks: the shots the copy saved (as PNG beside the case), whether
+        the picture changed, how far it got, and warnings from its log."""
+        self.read_test_log(instance, force=True)
+        summary = instance.summary or testhooks.summarize([])
+        captures = summary["captures"]
+        for _, path in captures:
+            if not path or not os.path.exists(path):
+                continue
+            label = os.path.splitext(os.path.basename(path))[0].replace("shot-", "")
+            png = os.path.join(instance.folder, "%s-%s.png" % (instance.name, label))
+            try:
+                testhooks.bmp_to_png(path, png)
+                instance.shots.append(png)
+                instance.methods["in-game capture"] += 1
+            except (OSError, ValueError) as error:
+                instance.warnings.append("could not convert %s: %s" % (path, error))
+        instance.picture = testhooks.picture_changed(testhooks.distinct_frames(captures))
+        instance.progress = hooked_progress(summary)
+        if summary["device_lost"]:
+            instance.warnings.append("Direct3D device lost (another program had a fullscreen display): frames "
+                                     "were not drawn while it was")
+        for failure in summary["capture_failures"]:
+            instance.warnings.append("capture %s failed (%s)" % (failure.get("name", "?"), failure.get(
+                "reason", failure.get("hr", "?"))))
+        for error in summary["errors"]:
+            instance.warnings.append("test hook error: %s" % " ".join("%s=%s" % item for item in error.items()))
+        if summary["exit"] is None and instance.outcome == "ok":
+            instance.warnings.append("the test log has no exit line")
 
     def window_found(self, instance, hwnd):
         instance.hwnd = hwnd
@@ -1792,6 +2004,8 @@ class Runner:
     # Screenshots -------------------------------------------------------------
 
     def start_capture(self, instance, label):
+        if self.hooks is not None:
+            return  # the copy saves its own frames (/capture)
         if instance.hwnd is None:
             self.log(instance, "screenshot %s skipped: no window" % label)
             instance.fingerprints.append(None)
@@ -1892,6 +2106,11 @@ class Runner:
     def finish(self, instance):
         if instance.capture is not None:
             self.poll_capture(instance, give_up=not instance.capture.done.is_set())
+        if self.hooks is not None and instance.started is not None:
+            try:
+                self.collect_hooked_results(instance)
+            except Exception as error:  # a report must still be written
+                instance.warnings.append("could not read the test log: %s" % error)
         if instance.outcome == "guard":
             try:
                 with open(instance.guard_log, errors="replace") as f:
@@ -1973,7 +2192,9 @@ def main():
     parser.add_argument("--cases-file", help="extra cases, one 'name | game arguments' per line")
     parser.add_argument("--no-default", action="store_true", help="skip the standard 29 cases")
     parser.add_argument("--only", action="append", default=[], help="keep cases whose name contains this text")
-    parser.add_argument("--extra-args", default="", help='added to every case, e.g. "/nomusic"')
+    parser.add_argument("--extra-args", default="", help='added to every case (/nomusic is added unless --music)')
+    parser.add_argument("--music", action="store_true",
+                        help="do not add /nomusic (copies that want the same music file hang: see the notes)")
     parser.add_argument("--out", help="output folder (default %%TEMP%%\\lr2-parallel\\<date-time>)")
     parser.add_argument("--exe", default="rebuild", help="'rebuild' (default) or a path to a rebuilt executable")
     parser.add_argument("--map", help="linker map for naming stacks (default: legoracers2.map beside the exe)")
@@ -1990,6 +2211,12 @@ def main():
                         help="do not attach (crashes are seen only by their exit code, without a stack)")
     parser.add_argument("--allow-frozen", action="store_true", help="a picture that never changed is not a failure")
     parser.add_argument("--list", action="store_true", help="print the cases and the game arguments, then stop")
+    parser.add_argument("--no-hooks", action="store_true",
+                        help="screenshot the windows from outside as before, even when the executable has the "
+                             "in-game test hooks")
+    parser.add_argument("--timescale", type=float, default=1.0,
+                        help="hooks only: the game clock runs N times real time (/timescale); --seconds and "
+                             "--shots are game seconds")
     args = parser.parse_args()
 
     cases = [] if args.no_default else default_cases()
@@ -2004,12 +2231,13 @@ def main():
         parser.error("no cases to run")
     if args.jobs < 1:
         parser.error("--jobs must be at least 1")
-    refused = []
-    for name, arguments in cases:
-        reason = check_case(arguments, args.extra_args)
-        if reason:
-            refused.append("%s (%s): %s" % (name, arguments, reason))
     jobs = min(args.jobs, len(cases))
+    if not args.music and "/nomusic" not in args.extra_args.lower():
+        # Retail DigitalMusicController opens its file without sharing; when a
+        # second copy cannot open the same music, its worker state stays 1 and
+        # the next track change spins for ever in StopAndReleasePlaybackBuffer
+        # (0x004f1bc0, exact match): two Sandy Bay demos hung while loading.
+        args.extra_args = (args.extra_args + " /nomusic").strip()
 
     if sys.platform != "win32" and not args.list:
         print("refused: Windows only")
@@ -2021,6 +2249,22 @@ def main():
     exe = None
     if desktop is not None:
         exe = desktop.qt.resolve_exe(args.exe)
+    args.hooks = bool(exe) and not args.no_hooks and testhooks.exe_supports_hooks(exe)
+    if args.timescale != 1.0 and not args.hooks:
+        parser.error("--timescale needs an executable with the in-game test hooks")
+    hooks_plan = None
+    if args.hooks:
+        hooks_plan = {"shot_times": sorted(float(t) for t in args.shots.split(",") if t.strip()),
+                      "seconds": args.seconds, "timescale": args.timescale}
+    refused = []
+    for name, arguments in cases:
+        reason = check_case(arguments, args.extra_args, args.hooks)
+        script = split_input_script(arguments)[1]
+        if not reason and script and not os.path.exists(script):
+            reason = "no such key script: %s" % script
+        if reason:
+            refused.append("%s (%s): %s" % (name, arguments, reason))
+    if desktop is not None:
         monitors = desktop.monitors()
         work_area = desktop.work_area(monitors)
         dpi = desktop.dpi_info(exe, args.game_scale)
@@ -2044,16 +2288,18 @@ def main():
             if visible_fraction(box, work_areas) < 0.999:
                 layout["warnings"].append("tile %d %s is not wholly on a monitor's work area" % (index, box))
     for name, arguments in cases:
-        full = game_arguments(arguments, tiles[0], args.extra_args)
-        if len(full) > COMMAND_LINE_LIMIT:
-            refused.append("%s: command line longer than %d characters" % (name, COMMAND_LINE_LIMIT))
+        full = game_arguments(arguments, tiles[0], args.extra_args, hooks_plan)
+        limit = HOOKED_LINE_LIMIT if hooks_plan else COMMAND_LINE_LIMIT
+        if len(full) > limit:
+            refused.append("%s: command line longer than %d characters" % (name, limit))
     if args.list:
         print("work area %s (physical), window frame %s (game units)" % (work_area, frame))
         print("display scaling: " + describe_dpi(dpi))
         for warning in layout["warnings"]:
             print("warning: " + warning)
         for index, (name, arguments) in enumerate(cases):
-            print("%-20s %s" % (name, game_arguments(arguments, tiles[index % jobs], args.extra_args)))
+            print("%-20s %s" % (name, game_arguments(arguments, tiles[index % jobs], args.extra_args,
+                                                     hooks_plan)))
         for line in refused:
             print("refused: " + line)
         return 2 if refused else 0
@@ -2078,8 +2324,11 @@ def main():
     install = qt.install_folder()
     image = os.path.basename(exe)
     if desktop.game_pids(image):
-        print("refused: the game is already running; close it first (or wait for the other run)")
-        return 2
+        if not args.hooks:
+            print("refused: the game is already running; close it first (or wait for the other run)")
+            return 2
+        print("warning: another copy of the game is running; if it is fullscreen, the windowed copies draw "
+              "nothing while it holds the display (reported as 'device lost')")
     if not args.out:
         args.out = os.path.join(os.environ.get("TEMP", "."), "lr2-parallel", time.strftime("%Y%m%d-%H%M%S"))
     args.out = os.path.abspath(args.out)
@@ -2089,11 +2338,16 @@ def main():
     save_folder = user_data_folder()
     before = snapshot(save_folder)
     rounds = int(math.ceil(len(cases) / float(jobs)))
-    max_seconds = args.max_minutes * 60 if args.max_minutes > 0 else rounds * (args.seconds + 45) + 120
+    case_seconds = args.seconds / args.timescale + (HOOK_GRACE if args.hooks else 0)
+    max_seconds = args.max_minutes * 60 if args.max_minutes > 0 else rounds * (case_seconds + 45) + 120
     print("%d cases, %d at once, %d s each, work area %s; output in %s"
           % (len(cases), jobs, args.seconds, work_area, args.out), flush=True)
+    print("in-game test hooks: %s" % ("yes (test log, in-game capture%s; no focus changes)"
+                                       % (", timescale %g" % args.timescale if args.timescale != 1 else "")
+                                       if args.hooks else "no (window screenshots)"), flush=True)
     started = time.time()
-    runner = Runner(desktop, args, cases, tiles, ExplorerLauncher(desktop, install, exe), monitors, frame, scale)
+    launcher = (HookLauncher if args.hooks else ExplorerLauncher)(desktop, install, exe)
+    runner = Runner(desktop, args, cases, tiles, launcher, monitors, frame, scale)
 
     def write(results, complete, save_changes=()):
         layout_now = dict(layout, warnings=layout["warnings"] + runner.display_changes)
