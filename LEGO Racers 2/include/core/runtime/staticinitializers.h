@@ -876,7 +876,7 @@
 
 // game/character/characterpartpreset.cpp (retail has the presets in the
 // same file as the car selector)
-// STUB: LEGORACERS2 0x00466470
+// FUNCTION: LEGORACERS2 0x00466470
 // Static initializer for g_characterPartPresets
 
 // frontend/preview/secondarycarselector.cpp

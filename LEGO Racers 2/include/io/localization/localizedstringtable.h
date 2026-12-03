@@ -43,13 +43,14 @@ DECOMP_STATIC_ASSERT(offsetof(LocalizedStringTable, m_emptyString) == 0xa0);
 
 DECOMP_SIZE_ASSERT(LocalizedStringTable, 0xd4);
 
-#include "frontend/overlay/globaloverlaymanager.h"
-
-// The loaded string table. Retail reads the overlay manager's pointer
-// (0x00679b70) in line wherever it needs the table.
+// The loaded string table: the overlay manager's m_localizedStrings (+0x24948,
+// retail 0x00679b70), read in line wherever retail needs the table. Reached
+// through the manager's storage so that this header does not need the
+// manager's (which needs the DirectX types).
+extern LegoU32 g_globalOverlayManagerStorage[];
 inline LocalizedStringTable* GetLocalizedStringTable()
 {
-	return g_globalOverlayManager.m_localizedStrings;
+	return *(LocalizedStringTable**) &g_globalOverlayManagerStorage[0x24948 / sizeof(LegoU32)];
 }
 
 #endif // LR2_LOCALIZEDSTRINGTABLE_H
