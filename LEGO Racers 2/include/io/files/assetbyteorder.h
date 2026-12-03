@@ -700,60 +700,189 @@ inline LegoBool32 SwapModelFile(void* p_data, LegoU32 p_size)
 // pointers into the loaded records, so the loader converts each record once,
 // in place, right after reading the file.
 //
-// Class layouts known so far (runs from the body start, after the flags;
-// anything not listed is bytes): 12 of the 61 retail classes, 89% of the
-// 13016 retail records. Other classes get only their size and flags converted;
-// their bodies still need a layout (docs/data-formats.md).
+// Every one of the 61 retail classes has a layout below (checked on the five
+// retail worlds: 13016 records, none left unconverted). Each layout lists the
+// multi-byte runs of the body (offsets from the body start, i.e. from the
+// template flags); anything not listed is bytes: names and paths (char[0x18],
+// char[0x80]), u8[4] colours, padding. Layouts come from the classes'
+// templates and constructors (docs/data-formats.md lists the fields); spans no
+// code reads were decided from the retail data.
 
 struct WorldClassLayout {
 	const LegoChar* m_className;
 	LegoU32 m_bodySize;         // the size every record of the class has; 0: variable
 	const ByteOrderRun* m_runs; // within the body
 	LegoU32 m_runCount;
-	LegoU32 m_wordsFrom; // non-zero: every byte from here to the body's end is a 4-byte field
+	LegoU32 m_wordsFrom;   // non-zero: every byte from here to the body's end is a 4-byte field
+	LegoU32 m_repeatCount; // 0 or 1: the runs once; n: n times, m_repeatStride apart
+	LegoU32 m_repeatStride;
 };
 
-// A placed model record (CarDisplayModelObject; 0xdc): f32[3] position,
-// f32[4] rotation, f32[3] scale, char[0x80] model path.
-static const ByteOrderRun g_worldPlacedModelRuns[] = {{0x34, 10, 4}};
-// A physical model record (FoyerModelRenderTemplate; 0xf0): 0x38 bytes of
+// Shared prefixes. A placed model record (CarDisplayModelObject; 0xdc):
+// f32[3] position, f32[4] rotation, f32[3] scale, char[0x80] model path. A
+// physical model record (FoyerModelRenderTemplate; 0xf0): 0x38 bytes of
 // physics parameters (f32 position, rotation, friction, response, u32
-// property, f32 mass, inertia), char[0x80] path, u32 flags.
+// property, f32 mass, inertia), char[0x80] path, u32 flags. A skinned model
+// (SkinnedModelTemplate; 0x1f0): a physical model, char[0x80] skeleton and
+// skin paths.
+static const ByteOrderRun g_worldPlacedModelRuns[] = {{0x34, 10, 4}};
 static const ByteOrderRun g_worldPhysicalModelRuns[] = {{0x34, 14, 4}, {0xec, 1, 4}};
-// A placed model record and one 4-byte field (cWeaponPickup, cThePits; 0xe0).
+// A placed model record and one 4-byte field (cWeaponPickup, cThePits,
+// cBonusVortex; 0xe0).
 static const ByteOrderRun g_worldPlacedModelWordRuns[] = {{0x34, 10, 4}, {0xdc, 1, 4}};
 // AISectionTemplate (0x1a0): u32 index, u32 next[8], previous[8], u16
 // marked, u16, u32, 8 route points of f32[8] + u32.
 static const ByteOrderRun g_worldAISectionRuns[] = {{0x34, 17, 4}, {0x78, 2, 2}, {0x7c, 73, 4}};
-// AIQuadTemplate (0x98): f32[3] corners[4], f32[3]; 0x70..0x95 not known
-// yet (left as bytes); u16 at 0x96. Retail drops these records.
-static const ByteOrderRun g_worldAIQuadRuns[] = {{0x34, 15, 4}, {0x96, 1, 2}};
+// AIQuadTemplate (0x98): f32[3] corners[4], f32[3]; then route links like a
+// section's (never read by the PC code): u32 index, u32 next[8], u16 marked;
+// u16 at 0x96 (a speed percentage).
+static const ByteOrderRun g_worldAIQuadRuns[] = {{0x34, 15, 4}, {0x70, 9, 4}, {0x94, 2, 2}};
 // CheckPointTemplate (0x19c): a placed model record, then s32 index, next[4],
 // f32 scales[4], progress, s32 point count, f32[3] points[10], normal,
 // centre, f32 radius: 4-byte fields.
 static const ByteOrderRun g_worldCheckPointRuns[] = {{0x34, 10, 4}, {0xdc, 0x30, 4}};
-// Templates that are 4-byte fields after the GameObjectTemplate:
-// SceneSpinnerTemplate (0x5c), FoyerStartPositionTemplate (0x54), the race
-// start position and the cinematic camera (0x54), SplineTemplate (s32
-// closed, s32 segment count, u32, f32, then 0x20-byte segments: f32[3] x 2,
-// f32 length, u32 flags).
+// GameTemplateInstanceTemplate (cSplineLinker; 0x84): char[0x18] spline,
+// char[0x18] target, f32/u32 values[8].
+static const ByteOrderRun g_worldSplineLinkerRuns[] = {{0x64, 8, 4}};
+// ScriptTriggerTemplate (0x148): f32[3] position, f32 radius, char[0x80]
+// script x 2, u32 enabled.
+static const ByteOrderRun g_worldScriptTriggerRuns[] = {{0x34, 4, 4}, {0x144, 1, 4}};
+// AudioSourceDefinition (Sound; 0x14c): char[0x18] owner, char[0x18] source,
+// char[0x80] path, char[0x18] (unused), then gains, flags, falloff, range and
+// values: 4-byte fields.
+static const ByteOrderRun g_worldSoundRuns[] = {{0xfc, 20, 4}};
+// ThrusterMobileTemplate (0x100): a physical model, u8[4] colours x 3, s32
+// flare kind.
+static const ByteOrderRun g_worldThrusterMobileRuns[] = {{0x34, 14, 4}, {0xec, 1, 4}, {0xfc, 1, 4}};
+// CheckPointSupervisor (0xfc): s32 start, s32 count, char[0x18] x 8.
+static const ByteOrderRun g_worldCheckPointSupervisorRuns[] = {{0x34, 2, 4}};
+// WaterSheetTemplate (0x1d4): char[0x80] texture and environment paths,
+// 4-byte fields, a material record (RendererAuxiliaryResourceRecord: f32[16],
+// f32 power, f32 factor, u32 mode, char[8] path, u32 callback), f32 x 2.
+static const ByteOrderRun g_worldWaterSheetRuns[] = {{0x134, 35, 4}, {0x1c8, 3, 4}};
+// AwardDisplayTemplate (0x160): a placed model, char[0x80] award path, s32.
+static const ByteOrderRun g_worldAwardDisplayRuns[] = {{0x34, 10, 4}, {0x15c, 1, 4}};
+// FoyerSceneEventStateTemplate (cSplineSkeleton; 0x74): char[0x18] x 2,
+// 4-byte values[4].
+static const ByteOrderRun g_worldSplineSkeletonRuns[] = {{0x64, 4, 4}};
+// cLegoTerrain (0x164): a placed model (path = the terrain directory), then
+// 4-byte fields (grid scale, tile counts, material properties with u32
+// colours, flags, surface indices[16]).
+static const ByteOrderRun g_worldLegoTerrainRuns[] = {{0x34, 10, 4}, {0xdc, 34, 4}};
+// cPatch (0x1ac): a placed model; the rest is never read: 7 words,
+// char[0x80] texture path, 5 words, 4 text bytes, 7 words (from the data).
+static const ByteOrderRun g_worldPatchRuns[] = {{0x34, 10, 4}, {0xdc, 7, 4}, {0x178, 5, 4}, {0x190, 7, 4}};
+// LayerManagerTemplate (0x528): u32[8] mask, u32, char[0x18] x 28 (not read),
+// u32[10][8] layer masks, char[0x18] x 10 layer names.
+static const ByteOrderRun g_worldLayerManagerRuns[] = {{0x34, 9, 4}, {0x2f8, 80, 4}};
+// cSurfaceManager (0xb34): 64 surface records of 0x14 (f32[3], u8[4] colour,
+// s16 kind, u16 flags), then char[0x18] x 64 names.
+static const ByteOrderRun g_worldSurfaceRuns[] = {{0x34, 3, 4}, {0x44, 2, 2}};
+// SpotLightTemplate (cModelAndSpotLight; 0x118): 4-byte light fields,
+// char[0x80] model path.
+static const ByteOrderRun g_worldModelAndSpotLightRuns[] = {{0x34, 25, 4}};
+// cSpotLightLinker (0x54): char[0x18] light name, f32 speed, f32 start.
+static const ByteOrderRun g_worldSpotLightLinkerRuns[] = {{0x4c, 2, 4}};
+// WheelObjectTemplate (0x138): a physical model, then 4-byte fields.
+static const ByteOrderRun g_worldWheelRuns[] = {{0x34, 14, 4}, {0xec, 19, 4}};
+// WaterFallTemplate (0x7c): char[0x18] model, s32 direction, u8[4] colour,
+// f32 density, f32[2] speeds, char[0x18] sheet, f32 splash scale.
+static const ByteOrderRun g_worldWaterFallRuns[] = {{0x4c, 1, 4}, {0x54, 3, 4}, {0x78, 1, 4}};
+// SteamPointTemplate (0xa0): f32[3], f32[4], u8[4] colour, f32[9],
+// char[0x18] parent, f32[3] offset, u32 dormant.
+static const ByteOrderRun g_worldSteamPointRuns[] = {{0x34, 7, 4}, {0x54, 9, 4}, {0x90, 4, 4}};
+// SeaTemplate (0x160): char[0x18] terrain, char[0x80] texture and
+// environment paths, f32[3], u8[4] colour, f32 (past the template).
+static const ByteOrderRun g_worldSeaRuns[] = {{0x14c, 3, 4}, {0x15c, 1, 4}};
+// CloudsTemplate (0x180): 4-byte fields, char[0x80] x 2 textures, u32
+// additive, f32[3] intensities.
+static const ByteOrderRun g_worldCloudsRuns[] = {{0x34, 15, 4}, {0x170, 4, 4}};
+// WaterCourseTemplate (0x438): char[0x80] x 2 paths, f32[3], a material
+// record (as cWaterSheet's, its char[8] path at 0x18c), 4-byte fields and 32
+// points of f32[5].
+static const ByteOrderRun g_worldWaterCourseRuns[] = {{0x134, 22, 4}, {0x194, 169, 4}};
+// FlareCircleTemplate (0x54): f32[3], f32, s32, f32, u8[4] colour, s32 kind.
+static const ByteOrderRun g_worldFlareCircleRuns[] = {{0x34, 6, 4}, {0x50, 1, 4}};
+// Classes whose body is bytes only after the GameObjectTemplate:
+// cAmbientLight (u8[4] colour), cSkyBox (char[0x80] model path).
 static const ByteOrderRun g_worldNoRuns[] = {{0, 0, 4}};
 
+#define LR2_WORLD_RUNS(p_runs) p_runs, LR2_BYTE_ORDER_RUN_COUNT(p_runs), 0
+#define LR2_WORLD_WORDS g_worldNoRuns, 0, 0x34
+
 static const WorldClassLayout g_worldClassLayouts[] = {
-	{"cGeneralStatic", 0xdc, g_worldPlacedModelRuns, LR2_BYTE_ORDER_RUN_COUNT(g_worldPlacedModelRuns), 0},
-	{"cMergedGeneralStatic", 0xdc, g_worldPlacedModelRuns, LR2_BYTE_ORDER_RUN_COUNT(g_worldPlacedModelRuns), 0},
-	{"cGeneralMobile", 0xf0, g_worldPhysicalModelRuns, LR2_BYTE_ORDER_RUN_COUNT(g_worldPhysicalModelRuns), 0},
-	{"cWeaponPickup", 0xe0, g_worldPlacedModelWordRuns, LR2_BYTE_ORDER_RUN_COUNT(g_worldPlacedModelWordRuns), 0},
-	{"cThePits", 0xe0, g_worldPlacedModelWordRuns, LR2_BYTE_ORDER_RUN_COUNT(g_worldPlacedModelWordRuns), 0},
-	{"cAISection", 0x1a0, g_worldAISectionRuns, LR2_BYTE_ORDER_RUN_COUNT(g_worldAISectionRuns), 0},
-	{"cAIQuad", 0x98, g_worldAIQuadRuns, LR2_BYTE_ORDER_RUN_COUNT(g_worldAIQuadRuns), 0},
-	{"cCheckPoint", 0x19c, g_worldCheckPointRuns, LR2_BYTE_ORDER_RUN_COUNT(g_worldCheckPointRuns), 0},
-	{"cSpinner", 0x5c, g_worldNoRuns, 0, 0x34},
-	{"cFoyerStartPos", 0x54, g_worldNoRuns, 0, 0x34},
-	{"cRaceStartPos", 0x54, g_worldNoRuns, 0, 0x34},
-	{"cCinematicCamera", 0x54, g_worldNoRuns, 0, 0x34},
-	{"cSpline", 0, g_worldNoRuns, 0, 0x34},
+	// Model objects.
+	{"cGeneralStatic", 0xdc, LR2_WORLD_RUNS(g_worldPlacedModelRuns)},
+	{"cMergedGeneralStatic", 0xdc, LR2_WORLD_RUNS(g_worldPlacedModelRuns)},
+	{"cGoldenBrick", 0xdc, LR2_WORLD_RUNS(g_worldPlacedModelRuns)},
+	{"cGeneralMobile", 0xf0, LR2_WORLD_RUNS(g_worldPhysicalModelRuns)},
+	{"cBonusPickup", 0xf0, LR2_WORLD_RUNS(g_worldPhysicalModelRuns)},
+	{"cSkeleton", 0x1f0, LR2_WORLD_RUNS(g_worldPhysicalModelRuns)},
+	{"cLegoStomperMech", 0x1f0, LR2_WORLD_RUNS(g_worldPhysicalModelRuns)},
+	{"cWeaponPickup", 0xe0, LR2_WORLD_RUNS(g_worldPlacedModelWordRuns)},
+	{"cThePits", 0xe0, LR2_WORLD_RUNS(g_worldPlacedModelWordRuns)},
+	{"cBonusVortex", 0xe0, LR2_WORLD_RUNS(g_worldPlacedModelWordRuns)},
+	{"cAwardDisplay", 0x160, LR2_WORLD_RUNS(g_worldAwardDisplayRuns)},
+	{"cPatch", 0x1ac, LR2_WORLD_RUNS(g_worldPatchRuns)},
+	{"cThrusterMobile", 0x100, LR2_WORLD_RUNS(g_worldThrusterMobileRuns)},
+	{"cWheel", 0x138, LR2_WORLD_RUNS(g_worldWheelRuns)},
+	{"cSkyBox", 0xb4, g_worldNoRuns, 0, 0},
+	{"cLegoTerrain", 0x164, LR2_WORLD_RUNS(g_worldLegoTerrainRuns)},
+	// AI and race.
+	{"cAISection", 0x1a0, LR2_WORLD_RUNS(g_worldAISectionRuns)},
+	{"cAIQuad", 0x98, LR2_WORLD_RUNS(g_worldAIQuadRuns)},
+	{"cAISupervisor", 0x44, LR2_WORLD_WORDS}, // u32 x 3, s32 section count
+	{"cCheckPoint", 0x19c, LR2_WORLD_RUNS(g_worldCheckPointRuns)},
+	{"cCheckPointSupervisor", 0xfc, LR2_WORLD_RUNS(g_worldCheckPointSupervisorRuns)},
+	{"cMapMarker", 0x48, LR2_WORLD_WORDS},       // f32[3], s32 track, s32 index
+	{"cKillBox", 0x4c, LR2_WORLD_WORDS},         // f32[3] position, f32[3] size
+	{"cKillSphere", 0x44, LR2_WORLD_WORDS},      // f32[3] position, f32 radius
+	{"cWorldProperties", 0x38, LR2_WORLD_WORDS}, // f32 gravity
+	// Splines, cameras, scripts.
+	{"cSpline", 0, LR2_WORLD_WORDS}, // s32 closed, s32 count, u32, f32, segments f32[7] + u32
+	{"cSplineLinker", 0x84, LR2_WORLD_RUNS(g_worldSplineLinkerRuns)},
+	{"cSplineSkeleton", 0x74, LR2_WORLD_RUNS(g_worldSplineSkeletonRuns)},
+	{"cSpinner", 0x5c, LR2_WORLD_WORDS},
+	{"cFoyerStartPos", 0x54, LR2_WORLD_WORDS},
+	{"cRaceStartPos", 0x54, LR2_WORLD_WORDS},
+	{"cCinematicCamera", 0x54, LR2_WORLD_WORDS},
+	{"cCinematicTarget", 0x48, LR2_WORLD_WORDS}, // f32[3] position, f32 x 2 (not read)
+	{"cCamera", 0x68, LR2_WORLD_WORDS},          // s32[4] viewport, f32[4], f32[3], u32 flags, f32
+	{"cScriptTrigger", 0x148, LR2_WORLD_RUNS(g_worldScriptTriggerRuns)},
+	{"cFoyerHotSpot", 0x48, LR2_WORLD_WORDS}, // f32[3], f32 radius, s32 slot
+	{"cMiniFig", 0x54, LR2_WORLD_WORDS},      // u32 character, f32[3], f32[4]
+	{"cLayerManager", 0x528, LR2_WORLD_RUNS(g_worldLayerManagerRuns)},
+	{"cSurfaceManager", 0xb34, g_worldSurfaceRuns, LR2_BYTE_ORDER_RUN_COUNT(g_worldSurfaceRuns), 0, 64, 0x14},
+	// Lights.
+	{"cAmbientLight", 0x38, g_worldNoRuns, 0, 0},
+	{"cDirectionalLight", 0x70, LR2_WORLD_WORDS}, // D3DCOLORVALUE x 3, f32[3] direction
+	{"cPointLight", 0x80, LR2_WORLD_WORDS},       // D3DCOLORVALUE x 3, f32 x 6, u32
+	{"cModelAndSpotLight", 0x118, LR2_WORLD_RUNS(g_worldModelAndSpotLightRuns)},
+	{"cSpotLightLinker", 0x54, LR2_WORLD_RUNS(g_worldSpotLightLinkerRuns)},
+	// Sound.
+	{"Sound", 0x14c, LR2_WORLD_RUNS(g_worldSoundRuns)},
+	{"cReverbGateway", 0x5c, LR2_WORLD_WORDS}, // f32[3], f32[4], f32 x 2, u32 mode
+	{"cReverbArea", 0x44, LR2_WORLD_WORDS},    // f32 x 2, u32 x 2
+	{"cReverbInit", 0x58, LR2_WORLD_WORDS},    // 6 words (not read), u32 state, f32 x 2
+	// Effects.
+	{"cWaterSheet", 0x1d4, LR2_WORLD_RUNS(g_worldWaterSheetRuns)},
+	{"cWaterFall", 0x7c, LR2_WORLD_RUNS(g_worldWaterFallRuns)},
+	{"cWaterCourse", 0x438, LR2_WORLD_RUNS(g_worldWaterCourseRuns)},
+	{"cSea", 0x160, LR2_WORLD_RUNS(g_worldSeaRuns)},
+	{"cSteamPoint", 0xa0, LR2_WORLD_RUNS(g_worldSteamPointRuns)},
+	{"cClouds", 0x180, LR2_WORLD_RUNS(g_worldCloudsRuns)},
+	{"cFlareCircle", 0x54, LR2_WORLD_RUNS(g_worldFlareCircleRuns)},
+	{"cSunFlare", 0x50, LR2_WORLD_WORDS},       // f32[4] rotation, f32[3] (not read)
+	{"cLightning", 0x70, LR2_WORLD_WORDS},      // f32[3] x 2, s32 x 2, f32 x 7
+	{"cBoulderSpitter", 0x60, LR2_WORLD_WORDS}, // f32[4] (not read), f32[3], f32 x 4
+	{"cFireWork", 0x44, LR2_WORLD_WORDS},       // f32[3] position, f32
+	{"cWorldSnow", 0x3c, LR2_WORLD_WORDS},      // s32 flakes, u32 straight fall
+	{"cWorldRain", 0x38, LR2_WORLD_WORDS},      // s32 drops
+	{"cShootingStars", 0x3c, LR2_WORLD_WORDS},  // s32 stars, f32 frequency
 };
+
+#undef LR2_WORLD_RUNS
+#undef LR2_WORLD_WORDS
 
 static const LegoU32 g_worldRecordHeaderSize = 0x24;
 static const LegoU32 g_worldClassNameSize = 0x1c;
@@ -781,15 +910,21 @@ inline LegoBool32 SwapWorldRecord(LegoU8* p_record)
 	if (layout == NULL || (layout->m_bodySize != 0 && layout->m_bodySize != size)) {
 		return FALSE;
 	}
-	SwapRuns(body, layout->m_runs, layout->m_runCount);
+	if (layout->m_repeatCount > 1) {
+		SwapRecords(body, layout->m_repeatCount, layout->m_repeatStride, layout->m_runs, layout->m_runCount);
+	}
+	else {
+		SwapRuns(body, layout->m_runs, layout->m_runCount);
+	}
 	if (layout->m_wordsFrom != 0 && layout->m_wordsFrom < size) {
 		SwapArray32(body + layout->m_wordsFrom, (size - layout->m_wordsFrom) / 4);
 	}
 	return TRUE;
 }
 
-// The whole file. Returns the number of records whose body has no known
-// layout yet (their size and flags are converted, the rest is not), or
+// The whole file. Returns the number of records whose class has no layout
+// (none in retail; a modded class would get only its size and flags
+// converted), or
 // 0xffffffff when the records do not tile the file (nothing converted past
 // the bad record).
 inline LegoU32 SwapWorldFile(void* p_data, LegoU32 p_size)

@@ -38,7 +38,7 @@ never swapped.
 | Skeletons | `*.BSB` | `scene/objects/foyertemplateinstance.cpp` `FoyerTemplateInstance::Initialize`, `scene/animation/foyeranimationcontroller.cpp` `LoadTracks`, `scene/animation/foyerskeleton.cpp` | whole file, read at offsets | **converted** |
 | Animations | `*.BSA` | `scene/animation/foyeranimationmaster.cpp` `FoyerAnimationMasterCache::Retain`, `foyeranimationplayer.cpp` `FoyerAnimationPlayer::Update` | header + raw body read every frame | **converted** |
 | Textures | `*.MIP`, `*.tga` (and `.BIF`/`.IFL` text lists) | `render/bitmap/bitmapimage.cpp` `BitmapImage::LoadTga`; `render/resources/renderertexturecallbacks.cpp`, `renderertextureloading.cpp` | header bytes, then raw pixels | **converted** (and the little-endian-only pixel code, the TGA writer) |
-| Worlds | `Game Data\Saved Worlds\<sandy,arctic,dino,mars,carcraze>.wrl` | `game/world/legoworld.cpp` `InitializeLegoWorld`; per class `GameObjectFactoryRegistry::ConstructByClassName` | whole file; each record body is a class's template structure, kept and re-read by the objects | **partly converted**: framing, size and flags of every record, full bodies of 12 classes (89% of the records) |
+| Worlds | `Game Data\Saved Worlds\<sandy,arctic,dino,mars,carcraze>.wrl` | `game/world/legoworld.cpp` `InitializeLegoWorld`; per class `GameObjectFactoryRegistry::ConstructByClassName` | whole file; each record body is a class's template structure, kept and re-read by the objects | **converted** (all 61 classes) |
 | Terrain | `<terrain dir>\TerrData.tdf` | `scene/terrain/terrainobject.cpp` `TerrainObject::ReadTerrainData`, `CreateMip4Accels` | header field by field, then raw blocks with pointer fix-ups | **converted** (load and save) |
 | Terrain heights | `<terrain dir>\ModData.hmd` | `TerrainObject::ApplyOffsetHeights` (editor: `terraineditor.cpp` writes) | raw `s16` array | to do (build-from-heightmap path only) |
 | Occlusion | `<terrain dir>\Occlusion Data` | `scene/terrain/terrainocclusion.cpp` `TerrainOcclusion::Load` | 3 fields, then raw blocks | **converted** (load and save) |
@@ -396,46 +396,88 @@ always keep, bit 4 development only, bits 5..12 layer, 0x0c000000 detail
 level), `char[0x18]` name, `char[0x18]` second name. The loader writes into
 the flags of the loaded records, and objects keep pointers into the loaded
 records, so a big-endian build converts each record once, in place, by class.
-Class bodies seen so far are 4-byte fields (`s32`, `u32`, `f32`) plus
-explicit byte arrays, except: `cSurfaceManager` surface records (`s16` kind
-at +0x10, `u16` flags at +0x12 of each 0x14-byte record, `u8[4]` colour),
-`cAISection` (+0x78, +0x7a `u16`), `cAIQuad` (+0x96 `u16`). Byte colours
-(`u8[4]`) appear in `cSea`, `cWaterFall`, `cFlare`, `cFlareCircle`, `cLaser`,
-`cSteamPoint`, `cThrusterMobile`; `cGeyser` +0x44 is a `u32` colour whose
-byte order is not settled. Common prefixes: placed model (`f32[3]` position,
-`f32[4]` rotation, `f32[3]` scale, `char[0x80]` model path; 0xdc), physical
-model (0x38 physics parameters then `char[0x80]` path, `u32` flags at +0xec;
-0xf0), skinned model (+ `char[0x80]` skeleton and skin paths). Per-class
-offsets: see the class templates in `game/world`, `game/ai`, `scene/effects`,
-`scene/lighting`, `audio/sources/worldsound.cpp`.
-
 Checked on the five retail worlds: 13016 records of 61 classes; every
 record's size is the same for its class except `cSpline` (0x44 + 0x20 per
 segment). Converted (2026-12-03, `SwapWorldFile` in `InitializeLegoWorld`,
 right after the read): the version, every record's size and template flags,
-and the whole body of these classes (layouts from their templates, checked
-against the data):
+and the whole body of **every** class (`g_worldClassLayouts` in
+`io/files/assetbyteorder.h`; no retail record is left unconverted). A class
+missing from the table (a modded world) gets only its size and flags
+converted and is counted by `SwapWorldFile`'s return value.
 
-| Class | Records | Body after the template |
-| --- | --- | --- |
-| `cGeneralStatic` (also `cMergedGeneralStatic`) | 3511 | placed model: `f32[10]`, `char[0x80]` path |
-| `cAISection` | 2089 | `u32` index, `u32 next[8]`, `previous[8]`, `u16`, `u16`, `u32`, 8 route points (`f32[8]`, `u32`) |
-| `cAIQuad` | 2021 | `f32[15]`; 0x70..0x95 not known (left as bytes; three small integers and some text in retail); `u16` at 0x96 |
-| `cGeneralMobile` | 952 | physical model: 0x38 of physics parameters (4-byte fields), `char[0x80]` path, `u32` flags |
-| `cWeaponPickup`, `cThePits` | 708, 117 | placed model, one 4-byte field |
-| `cSpinner` | 594 | 4-byte fields (axis, speed, ...) |
-| `cCinematicCamera`, `cFoyerStartPos`, `cRaceStartPos` | 532, 338, 273 | 8 four-byte fields |
-| `cCheckPoint` | 259 | placed model, then 4-byte fields (index, links, scales, progress, gate polygon, radius) |
-| `cSpline` | 228 | `s32` closed, `s32` count, `u32`, `f32`, segments of `f32[7]` and `u32` flags |
+Body layouts, from offset 0x34 (after the `GameObjectTemplate`) to the end
+of the body, in Python `struct` notation (`f` f32, `I`/`i` u32/s32, `H`/`h`
+u16/s16, `Ns` N bytes that are never swapped). Shared prefixes: placed model
+`10f128s` (0x34..0xdc: position, rotation, scale, model path), physical model
+`3f4f2fIf3f128sI` (0x34..0xf0: position, quaternion, friction, response,
+property index, mass, inertia, path, `m_childFlags`), skinned model = physical
+model + `128s128s` (skeleton, skin path), material = `16f2fI8sI` (0x58,
+`RendererAuxiliaryResourceRecord`: four RGBA float colours, power, factor,
+mode, `char[8]` path, the writer's callback pointer). "Not read" spans were
+decided from the retail data.
 
-The other 49 classes (1394 records) still need their body layout; the
-word-kind survey (`f` float, `i` small integer, `s` text, `h` two `u16`,
-`?` other) that guided these is easy to redo with a few lines of Python over
-`tools/fork/gtc_extract.py`. In-memory traps met here:
-`FoyerModelRenderTemplate::m_childFlags` is a `u32` in a union with a
-bitfield (`m_flagBits`), and `GameObjectTemplate` flags are tested as masks;
-on a big-endian GCC the bitfield bits move (see `BitmapImage` for the fix
-pattern).
+| Class | Records | Size | Body from 0x34 | Fields, source |
+| --- | --- | --- | --- | --- |
+| `cGeneralStatic`, `cMergedGeneralStatic`, `cGoldenBrick` | 3511, 18 | 0xdc | placed model | `ConstructCarDisplayModelObject`, `trackpickups.cpp` |
+| `cGeneralMobile`, `cBonusPickup` | 952, 50 | 0xf0 | physical model | `FoyerModelRenderTemplate` |
+| `cSkeleton`, `cLegoStomperMech` | 21, 12 | 0x1f0 | skinned model | `FoyerTemplateInstance`, `LegoStomperMech` (the skin path is not read) |
+| `cWeaponPickup`, `cThePits`, `cBonusVortex` | 708, 117, 20 | 0xe0 | placed model + `I` | the last word: kind / bonus index |
+| `cAwardDisplay` | 32 | 0x160 | placed model + `128si` | award path, kind (`awarddisplay.cpp`) |
+| `cPatch` | 7 | 0x1ac | placed model + `7I128s2I2fI4s3IfIII` | only the model is read (`ConstructPatch`); the rest from the data (a texture path, words) |
+| `cThrusterMobile` | 93 | 0x100 | physical model + `4s4s4si` | three `u8[4]` colours (thruster flare, steam, flare), `s32` flare kind |
+| `cWheel` | 1 | 0x138 | physical model + `3f3f3ff6fII` | `WheelObjectTemplate`: scales, suspension axis, axle, 7 floats, `u32` axis flags; 0x134 past the template |
+| `cSkyBox` | 28 | 0xb4 | `128s` | model path |
+| `cLegoTerrain` | 12 | 0x164 | placed model + `I3f2i4f4I3fI16I` | the path is the terrain directory; 0xdc not read; grid scale, tile columns and rows, `f32[4]`, `RendererMaterialProperties` (mode, three `u32` colours read with shifts, `f32[3]`), flags, `u32[16]` surface indices |
+| `cAISection` | 2089 | 0x1a0 | `17I2HI` + `8fI` x 8 | index, `next[8]`, `previous[8]`, `u16` marked, `u16`, `u32`, 8 route points |
+| `cAIQuad` | 2021 | 0x98 | `15f9I2H` | corners `f32[3][4]`, `f32[3]`; 0x70 `u32` index (1..n, matches the name), 0x74 `u32 next[8]` (1-based, 0 none; up to three used), 0x94 `u16` marked (0/1), 0x96 `u16` speed percentage (0 or 10..100). Only 0x34..0x6f and 0x96 are read by the PC code; 0x70..0x95 mirror `AISectionTemplate` (checked on all records: no text there) |
+| `cAISupervisor` | 40 | 0x44 | `IIIi` | `AISupervisorTemplate`, section count last |
+| `cCheckPoint` | 259 | 0x19c | placed model + `i4i4ffi30f3f3ff` | index, links, scales, progress, gate polygon, normal, centre, radius |
+| `cCheckPointSupervisor` | 25 | 0xfc | `ii` + `24s` x 8 | start, count; eight names (zero in retail; `PrepareCheckPointRecord` writes them) |
+| `cMapMarker` | 72 | 0x48 | `3fii` | position, track, index (`racehud.cpp`) |
+| `cKillBox`, `cKillSphere` | 64, 37 | 0x4c, 0x44 | `6f`, `4f` | position and size / radius |
+| `cWorldProperties` | 9 | 0x38 | `f` | gravity |
+| `cSpline` | 228 | 0x44 + 0x20 n | `iiIf` + `7fI` x n | closed, count, segments |
+| `cSplineLinker` | 149 | 0x84 | `24s24sfIfffffI` | `GameTemplateInstanceTemplate`: spline, target, speed, orient flag, offsets, percent, flag |
+| `cSplineSkeleton` | 25 | 0x74 | `24s24s4f` | `FoyerSceneEventStateTemplate`: spline, target, 4 values used as floats |
+| `cSpinner` | 594 | 0x5c | `3ff3f3f` | axis, speed, ... |
+| `cFoyerStartPos`, `cRaceStartPos`, `cCinematicCamera` | 338, 273, 532 | 0x54 | 8 four-byte fields | |
+| `cCinematicTarget` | 10 | 0x48 | `5f` | position; two floats not read |
+| `cCamera` | 20 | 0x68 | `4i4f3fIf` | `SecondaryRenderOwnerTemplate`: viewport, quaternion, position, flags, float |
+| `cScriptTrigger` | 128 | 0x148 | `4f128s128sI` | position, radius, two script paths, enabled |
+| `cFoyerHotSpot` | 28 | 0x48 | `3ffi` | position, radius, slot |
+| `cMiniFig` | 81 | 0x54 | `I3f4f` | character, position, quaternion |
+| `cLayerManager` | 5 | 0x528 | `8II` + `24s` x 28 + `80I` + `24s` x 10 | 0x34..0x2f7 not read (a mask, a word, 28 names); `u32[10][8]` layer masks tested as words; 10 layer names |
+| `cSurfaceManager` | 5 | 0xb34 | `3f4shH` x 64 + `24s` x 64 | 64 surfaces: `f32[3]`, `u8[4]` colour, `s16` kind, `u16` flags; 64 names |
+| `cAmbientLight` | 11 | 0x38 | `4s` | `u8[4]` colour (`GameAmbientLight` reads bytes) |
+| `cDirectionalLight` | 76 | 0x70 | `12f3f` | three `D3DCOLORVALUE`, direction |
+| `cPointLight` | 21 | 0x80 | `12f3ffffI` | colours, position, range, (copied only), attenuation, (copied only) |
+| `cModelAndSpotLight` | 4 | 0x118 | `12f3ffIfI3f3f128s` | `SpotLightTemplate`: colours, position, range, ?, attenuation, ?, direction, theta, phi, falloff, model path |
+| `cSpotLightLinker` | 5 | 0x54 | `24s2f` | light name, speed, start |
+| `Sound` | 106 | 0x14c | `24s24s128s24s3f4I2f4I6fI` | `AudioSourceDefinition`: owner, source, path, unused name ("Empty"), gains, flags, falloff, range, flags, six values (floats, copied as words), disable falloff |
+| `cReverbGateway` | 32 | 0x5c | `3f4f2fI` | point, quaternion, half sizes, mode |
+| `cReverbArea` | 9 | 0x44 | `2f2I` | two parameters, `u32`, underground flag |
+| `cReverbInit` | 3 | 0x58 | `6IIff` | 0x34..0x4b not read (zero); state, two floats |
+| `cWaterSheet` | 49 | 0x1d4 | `128s128s3f4f2i4ffif` + material + `2f` | paths, position, quaternion, grid exponents, sizes, ripple, material, reflectivity, stiffness |
+| `cWaterFall` | 17 | 0x7c | `24si4sf2f24sf` | model, direction, `u8[4]` colour, density, speeds, sheet, splash scale |
+| `cWaterCourse` | 5 | 0x438 | `128s128s3f` + material + `4f2iIi` + `5f` x 32 | paths, position, material, speeds, detail, reverse, point count, 32 points |
+| `cSea` | 9 | 0x160 | `24s128s128s3f4sf` | terrain name, texture and environment paths, level, wave height, horizon, `u8[4]` colour, a float past the template |
+| `cSteamPoint` | 11 | 0xa0 | `3f4f4s9f24s3fI` | `SteamPointTemplate`: position, quaternion, `u8[4]` colour, 9 floats, parent, offset, dormant |
+| `cClouds` | 5 | 0x180 | `3i3f3f3f3f256sI3f` | counts, speeds, heights, sizes, 3 floats not read, two texture names, additive, intensities |
+| `cFlareCircle` | 2 | 0x54 | `3ffif4si` | centre, radius, count, size, `u8[4]` colour, kind (read in place at run time) |
+| `cSunFlare` | 12 | 0x50 | `4f3f` | quaternion; 3 floats not read |
+| `cLightning` | 11 | 0x70 | `6f2i7f` | `LightningData` |
+| `cBoulderSpitter` | 4 | 0x60 | `4f3f4f` | a quaternion not read, position, radius, speed, spread, interval |
+| `cFireWork` | 4 | 0x44 | `3ff` | position, a float parameter (declared `u32`) |
+| `cWorldSnow`, `cWorldRain`, `cShootingStars` | 3, 2, 1 | 0x3c, 0x38, 0x3c | `iI`, `i`, `if` | counts, straight-fall flag, frequency |
+
+Byte colours (`u8[4]`, not swapped) in `cAmbientLight`, `cThrusterMobile`,
+`cWaterFall`, `cSea`, `cSteamPoint`, `cFlareCircle`, `cSurfaceManager`; the
+`u32` colours of `cLegoTerrain` (material properties) and `cPatch` are
+swapped as words. The test (`tests/test_endian_swap.py`, `test_worlds`)
+re-encodes every record of the five worlds from the table above (written in
+Python) and compares the C++ conversion, and checks that no record is left
+unconverted. In-memory traps met here are listed under "In-memory byte
+order" below.
 
 ## Terrain (TerrData.tdf, ModData.hmd)
 
