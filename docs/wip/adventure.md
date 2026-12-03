@@ -177,6 +177,20 @@ Status file for the Adventure-mode effort; update with every commit.
 - **Arctic completed** the same way (2026-12-03): four tracks, then the
   boss race (2 laps) opening with the `BERG CHALLENGE` scene and ending with
   its win scene (helper-110). Saved: `adventure-arctic-done.GameSave`.
+- **Xalax and the end of the Adventure** (2026-12-03): back on Sandy Bay
+  the arrow points at hot spot 12 (164.2 92.4 -240.6), Sparky at the Xalax
+  jump gate ("TO XALAX! DO YOU WANT TO GO NOW?", helper-111); YES, the XALAX
+  movie, the car builder, Xalax loads (helper-112; hot spots 4 83.3 254.5
+  -52.3 the boss, 8 -51.8 255.7 -59.6 Sparky). Its four tracks won (each
+  ends with a short win scene in race state 7), then the boss race against
+  Rocket Racer (3 laps, his challenge scene, helper-113), won. Race state 7
+  then plays `END MOVIE.TXT` for about 3.5 minutes (every character in the
+  stadium, helper-114, helper-115), then the **credits roll over a race**
+  (helper-116, about 2 minutes, the race manager's state 12), the End of
+  Race menu, and back on Xalax's hub `world_completed` (helper-117; 20/35
+  bricks). Saved after it: `adventure-complete.GameSave`. No stop, guard or
+  crash anywhere on the way from Dino Island to the credits once the Mars
+  jump fix was in.
 - **Bonus vortices work** (2026-12-03, `adventure-dino-start.GameSave`,
   `/inputlive`): Dino's hub has two (-311.7 151.0 116.5 and -312.6 151.0
   87.6), hidden (`GetBonusVortexState` -2) until found in a race; in story
@@ -234,8 +248,10 @@ reaches `StorySession::RecordRaceResult` (`0x00411b10`), still a guard.
 
 ## Current step / next steps
 
-1. Xalax (needs 16 tracks and bonuses and three bosses: reached now), its
-   boss, the end movie and the credits.
+1. Done: the whole Adventure to the credits. Left: the remaining bricks
+   (golden bricks, bonus game wins) and the world-selection hub after
+   completion, compared with the original; slow-speed car handling after
+   the dispatch-table merge (the "can sleep" slot) against retail.
 2. Winning a bonus game (needs real driving; Arctic needs 9 tracks and
    bonuses, reached here with 12 tracks).
 3. The other worlds, the bonus vortex on the island (drafted, untested), the
