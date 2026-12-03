@@ -30,7 +30,7 @@ void GlobalPauseController::ClearObserver(PauseObserver*)
 	m_observer = NULL;
 }
 
-// STUB: LEGORACERS2 0x004bb7a0
+// FUNCTION: LEGORACERS2 0x004bb7a0
 void GlobalPauseController::EnterPause()
 {
 	m_lastTime = ReadSignedClockSeconds();
@@ -40,11 +40,11 @@ void GlobalPauseController::EnterPause()
 	g_inputControllerManager->SetPaused(1);
 	AudioService* audio = GetAudioService(TRUE);
 	DecompThiscallVoid(&audio->m_vtable->m_setMusicEnabled, audio, 1);
-	g_inputService->m_vtable->poll(g_inputService, NULL, 0);
+	DecompThiscall(&g_inputService->m_vtable->poll, g_inputService, 0);
 	m_paused = 1;
 }
 
-// STUB: LEGORACERS2 0x004bb7f0
+// FUNCTION: LEGORACERS2 0x004bb7f0
 void GlobalPauseController::LeavePause()
 {
 	m_lastTime = ReadSignedClockSeconds();
@@ -55,7 +55,7 @@ void GlobalPauseController::LeavePause()
 	if (m_resumeInput != 0) {
 		AudioService* audio = GetAudioService(TRUE);
 		DecompThiscallVoid(&audio->m_vtable->m_setMusicEnabled, audio, 0);
-		g_inputService->m_vtable->poll(g_inputService, NULL, 1);
+		DecompThiscall(&g_inputService->m_vtable->poll, g_inputService, 1);
 	}
 	m_paused = 0;
 }

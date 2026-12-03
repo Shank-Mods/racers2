@@ -125,7 +125,7 @@ Limits:
   want the same file at the same moment the second gets no music, or its
   commentary stream hits DebugBreak (reported as a warning; the debugger
   continues it). The starts are staggered (one launch at a time), which
-  makes that rare. --extra-args "_nomusic" removes the music half.
+  makes that rare. --extra-args "/nomusic" removes the music half.
 - Only the game windows are positioned; a window put on top of them by the
   user only matters for the last-resort screen capture.
 - Needs 64-bit Python on Windows; the game runs under WOW64. Nothing else
@@ -1973,7 +1973,7 @@ def main():
     parser.add_argument("--cases-file", help="extra cases, one 'name | game arguments' per line")
     parser.add_argument("--no-default", action="store_true", help="skip the standard 29 cases")
     parser.add_argument("--only", action="append", default=[], help="keep cases whose name contains this text")
-    parser.add_argument("--extra-args", default="", help='added to every case, e.g. "_nomusic"')
+    parser.add_argument("--extra-args", default="", help='added to every case, e.g. "/nomusic"')
     parser.add_argument("--out", help="output folder (default %%TEMP%%\\lr2-parallel\\<date-time>)")
     parser.add_argument("--exe", default="rebuild", help="'rebuild' (default) or a path to a rebuilt executable")
     parser.add_argument("--map", help="linker map for naming stacks (default: legoracers2.map beside the exe)")

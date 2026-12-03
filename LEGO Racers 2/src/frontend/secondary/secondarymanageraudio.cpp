@@ -19,12 +19,12 @@ void __fastcall ApplySavedAudioLevels(void*, void*)
 	DecompThiscallVoid(&audio->m_vtable->m_setMixerVolume, audio, musicGain, gain.m_word);
 }
 
-// STUB: LEGORACERS2 0x00427970
+// FUNCTION: LEGORACERS2 0x00427970
 void __fastcall ApplySavedAudioQuality(void*, void*)
 {
 	GameControllerSettings* settings = GetGameControllerSettings();
 	LegoU32 quality = settings->m_audioQuality;
-	if (FUN_004b4a60("_nosfx") != FALSE) {
+	if (FUN_004b4a60("/nosfx") != FALSE) {
 		quality = 3;
 	}
 

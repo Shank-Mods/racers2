@@ -56,16 +56,6 @@ struct ControllerTrackDispatch {
 	void(__fastcall* m_selectTrack)(GameObject*, void*, LegoS32);
 };
 
-static inline void SetTimedOverlayActive(GlobalOverlayRecord* p_record, LegoBool32 p_active)
-{
-	if (p_active != FALSE) {
-		p_record->m_flags |= 2;
-	}
-	else {
-		p_record->m_flags &= ~2;
-	}
-}
-
 // STUB: LEGORACERS2 0x004082a0
 LegoU32 GameController::Update(LegoU32 p_elapsed)
 {
@@ -165,7 +155,7 @@ LegoU32 GameController::Update(LegoU32 p_elapsed)
 				record->Translate(offset);
 				LegoFloat positionY = record->m_positionY;
 				LegoFloat end = record->GetLineHeight() + record->m_positionY;
-				SetTimedOverlayActive(record, end > events->m_upperLimit && positionY < events->m_lowerLimit);
+				record->SetSelectionGridTextVisible(end > events->m_upperLimit && positionY < events->m_lowerLimit);
 			}
 
 			GlobalOverlayRecord* last = ((GlobalOverlayRecord**) events)[events->m_count];

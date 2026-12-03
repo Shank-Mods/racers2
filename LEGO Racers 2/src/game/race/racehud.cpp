@@ -1723,6 +1723,28 @@ void RaceHud::UpdateRaceHudSpeed()
 	}
 }
 
+// Flag 8 hides a game object; showing it again also raises flag 0x2000000.
+// Retail's helper also tests for that after hiding, which cannot apply.
+static inline void HideRaceHudObject(GameObject* p_object)
+{
+	if ((p_object->m_flags & 8) != 8) {
+		p_object->m_flags |= 8;
+		if ((p_object->m_flags & 8) == 0) {
+			p_object->m_flags |= 0x2000000;
+		}
+	}
+}
+
+static inline void ShowRaceHudObject(GameObject* p_object)
+{
+	if ((p_object->m_flags & 8) != 0) {
+		p_object->m_flags &= ~8u;
+		if ((p_object->m_flags & 8) == 0) {
+			p_object->m_flags |= 0x2000000;
+		}
+	}
+}
+
 static inline void* GetRaceHudLifecycle(GameObject* p_object)
 {
 	return p_object->m_lifecycle0x54;
@@ -1793,9 +1815,7 @@ void RaceHud::UpdateRaceHudArrow(LegoFloat p_elapsed)
 	}
 	case 7: {
 		if (!GetCharacterRaceLookTarget(g_gameController.m_foyerManager, NULL, &targetPosition)) {
-			if ((arrow->m_flags & 8) == 0) {
-				arrow->m_flags |= 8;
-			}
+			HideRaceHudObject(arrow);
 			return;
 		}
 		direction = targetPosition;
@@ -1807,9 +1827,7 @@ void RaceHud::UpdateRaceHudArrow(LegoFloat p_elapsed)
 		target = 1;
 		targetRotation = *GetRaceHudStateRotation(GetRaceHudLifecycle(m_racer->m_mobile));
 		reach = 0.0f;
-		if ((arrow->m_flags & 8) != 0) {
-			arrow->m_flags = (arrow->m_flags & ~8u) | 0x2000000;
-		}
+		ShowRaceHudObject(arrow);
 		break;
 	}
 	default: {

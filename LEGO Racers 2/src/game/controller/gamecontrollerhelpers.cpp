@@ -113,7 +113,7 @@ static ControllerHudTemplateView* InitializeControllerHudTemplate(
 )
 {
 	ControllerHudTemplateView* result = (ControllerHudTemplateView*) p_storage->m_bytes;
-	new (&result->m_base.m_first) CharBuffer24("HUD_Manager");
+	new (&result->m_base.m_first) CharBuffer24("HUD Manager");
 	new (&result->m_base.m_second) CharBuffer24("");
 	result->m_base.m_flags = 2;
 	result->m_bonusMode = p_bonusMode;

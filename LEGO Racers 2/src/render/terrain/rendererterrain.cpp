@@ -2,6 +2,7 @@
 
 #include "core/application/application.h"
 #include "game/objects/gameobjectrenderprep.h"
+#include "game/runtime/gamerender.h"
 #include "render/buffers/rendererbufferdispatch.h"
 #include "render/core/rendererconstructiondispatch.h"
 #include "scene/terrain/terrain.h"
@@ -97,57 +98,33 @@ struct TerrainStreamVertex {
 
 DECOMP_SIZE_ASSERT(TerrainStreamVertex, 0x24);
 
+// Terrain 0x178..0x1bb (Terrain::m_placement). Named here rather than in
+// terrain.h: declaring these members there changes VC6's register choice in
+// LoadSecondaryNpcPortraits, an unrelated function in a file that includes
+// terrain.h (round 18 in docs/wip/matching.md).
+struct TerrainPlacement {
+	Vector3 m_origin;           // 0x00 (0x178), subtracted from every world point
+	Vector3 m_tileGridOrigin;   // 0x0c (0x184), the tile corners are relative to it (x and z)
+	Matrix3 m_frameOrientation; // 0x18 (0x190), applied when the terrain follows its frame source
+	LegoFloat m_tilesPerUnitX;  // 0x3c (0x1b4)
+	LegoFloat m_tilesPerUnitZ;  // 0x40 (0x1b8)
+};
+
+DECOMP_SIZE_ASSERT(TerrainPlacement, 0x44);
+
+static inline TerrainPlacement* GetTerrainPlacement(Terrain* p_terrain)
+{
+	return (TerrainPlacement*) p_terrain->m_placement;
+}
+
 static inline TerrainVertexGrid* GetTerrainGrid(TerrainTile* p_tile, LegoS32 p_level)
 {
 	return (TerrainVertexGrid*) ((LegoU8*) p_tile + 0x90 + p_level * 0x20);
 }
 
-static inline TerrainTile* GetTerrainTileByGridIndex(Terrain* p_terrain, LegoS32 p_column, LegoS32 p_row)
-{
-	LegoU8* bytes = (LegoU8*) p_terrain;
-	LegoS32 tileRows = *(LegoS32*) (bytes + 0x1c0);
-	TerrainTile* tiles = *(TerrainTile**) (bytes + 0x1d0);
-	return &tiles[tileRows * p_column + p_row];
-}
-
 static inline LegoS32 RoundToNearestEven(LegoFloat p_value)
 {
 	return RoundFloatToInt(p_value);
-}
-
-static inline LegoS32 Clamp(LegoS32 p_value, LegoS32 p_minimum, LegoS32 p_maximum)
-{
-	if (p_value < p_minimum) {
-		return p_minimum;
-	}
-	if (p_value > p_maximum) {
-		return p_maximum;
-	}
-	return p_value;
-}
-
-static inline void TransformTerrainPoint(Terrain* p_terrain, Vector3* p_point)
-{
-	LegoU8* bytes = (LegoU8*) p_terrain;
-	if (*(LegoS32*) (bytes + 0x174) == 1) {
-		void* positionSource = *(void**) (bytes + 0x54);
-		void** vtable = *(void***) positionSource;
-		typedef Vector3*(__fastcall * GetPosition)(void*, void*);
-		Vector3* sourcePosition = ((GetPosition) vtable[0x14 / 4])(positionSource, NULL);
-		p_point->m_x -= sourcePosition->m_x;
-		p_point->m_y -= sourcePosition->m_y;
-		p_point->m_z -= sourcePosition->m_z;
-		p_point->FUN_004a4e00((const Matrix3*) (bytes + 0x190));
-	}
-	Vector3* terrainOrigin = (Vector3*) (bytes + 0x178);
-	p_point->m_x -= terrainOrigin->m_x;
-	p_point->m_y -= terrainOrigin->m_y;
-	p_point->m_z -= terrainOrigin->m_z;
-}
-
-static inline LegoS32 GetTerrainGridCoordinate(LegoFloat p_value, LegoFloat p_scale)
-{
-	return RoundToNearestEven(p_value * p_scale - 0.5f);
 }
 
 static inline LegoS32 ShiftTerrainCoordinate(LegoS32 p_coordinate, LegoS32 p_shift)
@@ -948,6 +925,22 @@ void DisplayRenderer::BuildTerrainGridStream(
 	*p_vertexBase += (LegoU32) (columns * rows);
 }
 
+
+static inline const RendererVertexBufferDispatch* VertexBufferSlots(RendererVertexBuffer* p_buffer)
+{
+	return (const RendererVertexBufferDispatch*) p_buffer->m_vtable;
+}
+
+// The terrain under a shadow: the tiles that the bounding box of the input
+// points touches, cut down to the height samples inside the box, as a
+// triangle list (two triangles per cell, split along the same diagonals as
+// the drawn terrain, holes left out). p_outputPoint receives the terrain
+// sample nearest to the box centre. p_mode 1 uses every tile's finest level;
+// otherwise each tile's level drawn this frame, and hidden tiles are left out.
+//
+// Retail quirks kept: the 0.01 height offset is set per tile, so with every
+// tile hidden the centre point reads an unset value; a tile whose clamped
+// sample range is empty is not skipped (its vertex count goes negative).
 // STUB: LEGORACERS2 0x004eb9d0
 void __stdcall BuildTerrainGeometry(
 	Terrain* p_terrain,
@@ -958,204 +951,280 @@ void __stdcall BuildTerrainGeometry(
 	LegoS32 p_mode
 )
 {
-	LegoU8* terrainBytes = (LegoU8*) p_terrain;
-	RendererVertexBuffer* vertexBuffer = p_packet->m_vertexBuffer;
-	RendererIndexBuffer* indexBuffer = p_packet->m_indexBuffer;
-	LegoU8* indexOutput = indexBuffer->m_data;
-	LegoS32 maxVertices = vertexBuffer->GetCount();
-	LegoS32 vertexStride = (LegoS32) vertexBuffer->GetStride();
-	p_packet->m_triangleCount = 0;
-	p_packet->m_vertexCount = 0;
-	LegoS32 emittedVertices = 0;
-	LegoS32 emittedIndices = 0;
-
-	Vector3 scale = p_terrain->m_scale;
+	LegoS32 vertexCount = 0;
 	LegoS32 halfColumns = p_terrain->m_columns >> 1;
 	LegoS32 halfRows = p_terrain->m_rows >> 1;
-	Vector3 minimum = {2147483648.0f, 2147483648.0f, 2147483648.0f};
-	Vector3 maximum = {-2147483648.0f, -2147483648.0f, -2147483648.0f};
+	Vector3Value minimum(2147483648.0f, 2147483648.0f, 2147483648.0f);
+	Vector3 scale = p_terrain->m_scale;
+	Vector3Value maximum(-2147483648.0f, -2147483648.0f, -2147483648.0f);
+	RendererVertexBuffer* vertexBuffer = p_packet->m_vertexBuffer;
+	RendererIndexBuffer* indexBuffer = p_packet->m_indexBuffer;
+	LegoS32 maxVertices = DecompThiscall(&VertexBufferSlots(vertexBuffer)->m_getCount, vertexBuffer);
+	LegoS32 vertexStride = DecompThiscall(&VertexBufferSlots(vertexBuffer)->m_getStride, vertexBuffer);
+	p_packet->m_triangleCount = 0;
+	p_packet->m_vertexCount = 0;
+	LegoU16* indices = (LegoU16*) indexBuffer->m_data;
+	LegoU16* firstIndex = indices;
 
+	// Height samples per unit inside a tile (every tile has the same size).
+	TerrainTile* firstTile = p_terrain->GetGridTile(0, 0);
+	LegoFloat gridScaleX = 1.0f / (firstTile->m_corners[2][0] - firstTile->m_corners[0][0]);
+	LegoFloat gridScaleZ = 1.0f / (firstTile->m_corners[4][2] - firstTile->m_corners[0][2]);
+
+	// The bounds of the points in terrain space.
 	for (LegoS32 i = 0; i < p_inputPointCount; i++) {
 		Vector3 point = p_inputPoints[i];
-		TransformTerrainPoint(p_terrain, &point);
-		if (point.m_x < minimum.m_x) {
+		if (p_terrain->m_followsFrame == 1) {
+			void* frame = p_terrain->m_frameSource;
+			const Vector3* framePosition = (const Vector3*) DecompThiscallTable(
+				*(const GameObjectComponentDispatch**) frame,
+				&GameObjectComponentDispatch::m_getPosition,
+				frame
+			);
+			point.m_x -= framePosition->m_x;
+			point.m_y -= framePosition->m_y;
+			point.m_z -= framePosition->m_z;
+			point.FUN_004a4e00(&GetTerrainPlacement(p_terrain)->m_frameOrientation);
+		}
+		point.Subtract(&GetTerrainPlacement(p_terrain)->m_origin);
+		if (minimum.m_x > point.m_x) {
 			minimum.m_x = point.m_x;
 		}
-		if (point.m_y < minimum.m_y) {
+		if (minimum.m_y > point.m_y) {
 			minimum.m_y = point.m_y;
 		}
-		if (point.m_z < minimum.m_z) {
+		if (minimum.m_z > point.m_z) {
 			minimum.m_z = point.m_z;
 		}
-		if (point.m_x > maximum.m_x) {
+		if (maximum.m_x < point.m_x) {
 			maximum.m_x = point.m_x;
 		}
-		if (point.m_y > maximum.m_y) {
+		if (maximum.m_y < point.m_y) {
 			maximum.m_y = point.m_y;
 		}
-		if (point.m_z > maximum.m_z) {
+		if (maximum.m_z < point.m_z) {
 			maximum.m_z = point.m_z;
 		}
 	}
 
-	LegoFloat xScale = *(LegoFloat*) (terrainBytes + 0x1b4);
-	LegoFloat zScale = *(LegoFloat*) (terrainBytes + 0x1b8);
-	LegoS32 tileColumns = *(LegoS32*) (terrainBytes + 0x1bc);
-	LegoS32 tileRows = *(LegoS32*) (terrainBytes + 0x1c0);
-	LegoS32 tileMinColumn = GetTerrainGridCoordinate(minimum.m_x, xScale);
-	LegoS32 tileMinRow = GetTerrainGridCoordinate(minimum.m_z, zScale);
-	// Retail subtracts 0.5 for the maximum too (0x004ebc2d, 0x004ebc4b).
-	LegoS32 tileMaxColumn = GetTerrainGridCoordinate(maximum.m_x, xScale);
-	LegoS32 tileMaxRow = GetTerrainGridCoordinate(maximum.m_z, zScale);
-	LegoBool32 minimumInside =
-		tileMinColumn >= 0 && tileMinColumn < tileColumns && tileMinRow >= 0 && tileMinRow < tileRows;
-	LegoBool32 maximumInside =
-		tileMaxColumn >= 0 && tileMaxColumn < tileColumns && tileMaxRow >= 0 && tileMaxRow < tileRows;
-	tileMinColumn = Clamp(tileMinColumn, 0, tileColumns - 1);
-	tileMinRow = Clamp(tileMinRow, 0, tileRows - 1);
-	tileMaxColumn = Clamp(tileMaxColumn, 0, tileColumns - 1);
-	tileMaxRow = Clamp(tileMaxRow, 0, tileRows - 1);
-
-	if (minimumInside || maximumInside) {
-		LegoFloat halfX = (maximum.m_x + minimum.m_x) * 0.5f;
-		LegoFloat halfZ = (maximum.m_z + minimum.m_z) * 0.5f;
-		LegoFloat tileWidth = 1.0f;
-		TerrainTile* firstTile = GetTerrainTileByGridIndex(p_terrain, 0, 0);
-		LegoFloat gridScaleX =
-			tileWidth / (*(LegoFloat*) ((LegoU8*) firstTile + 0x30) - *(LegoFloat*) ((LegoU8*) firstTile + 0x10));
-		LegoFloat gridScaleZ =
-			tileWidth / (*(LegoFloat*) ((LegoU8*) firstTile + 0x58) - *(LegoFloat*) ((LegoU8*) firstTile + 0x18));
-		LegoFloat verticalBias = 0.01f;
-
-		for (LegoS32 tileRow = tileMinRow; tileRow <= tileMaxRow; tileRow++) {
-			for (LegoS32 tileColumn = tileMinColumn; tileColumn <= tileMaxColumn; tileColumn++) {
-				TerrainTile* tile = GetTerrainTileByGridIndex(p_terrain, tileColumn, tileRow);
-				LegoS32 level = p_mode == 1 ? 0 : (LegoS8) * ((LegoU8*) tile + 0x11c);
-				if (level < 0) {
-					continue;
-				}
-
-				TerrainVertexGrid* grid = GetTerrainGrid(tile, level);
-				LegoS32 lastColumn = grid->m_columns - 1;
-				LegoS32 lastRow = grid->m_rows - 1;
-				LegoFloat originX = *(LegoFloat*) ((LegoU8*) tile + 0x10);
-				LegoFloat originZ = *(LegoFloat*) ((LegoU8*) tile + 0x18);
-				LegoS32 firstGridColumn = RoundToNearestEven(
-					((minimum.m_x - *(LegoFloat*) (terrainBytes + 0x184)) - originX) * gridScaleX * lastColumn - 0.5f
-				);
-				LegoS32 firstGridRow = RoundToNearestEven(
-					((minimum.m_z - *(LegoFloat*) (terrainBytes + 0x18c)) - originZ) * gridScaleZ * lastRow - 0.5f
-				);
-				LegoS32 lastGridColumn = RoundToNearestEven(
-					((maximum.m_x - *(LegoFloat*) (terrainBytes + 0x184)) - originX) * gridScaleX * lastColumn + 0.5f
-				);
-				LegoS32 lastGridRow = RoundToNearestEven(
-					((maximum.m_z - *(LegoFloat*) (terrainBytes + 0x18c)) - originZ) * gridScaleZ * lastRow + 0.5f
-				);
-				firstGridColumn = firstGridColumn < 0 ? 0 : firstGridColumn;
-				firstGridRow = firstGridRow < 0 ? 0 : firstGridRow;
-				lastGridColumn = lastGridColumn > lastColumn ? lastColumn : lastGridColumn;
-				lastGridRow = lastGridRow > lastRow ? lastRow : lastGridRow;
-
-				LegoS32 patchColumns = lastGridColumn - firstGridColumn + 1;
-				LegoS32 patchRows = lastGridRow - firstGridRow + 1;
-				LegoS32 patchVertexCount = patchColumns * patchRows;
-				if (patchVertexCount <= 0 || emittedVertices + patchVertexCount > maxVertices) {
-					continue;
-				}
-
-				LegoU8* output = vertexBuffer->GetVertex(emittedVertices);
-				vertexBuffer->SetCursor(emittedVertices);
-				LegoS32 step = 1 << level;
-				for (LegoS32 vertexRow = firstGridRow; vertexRow <= lastGridRow; vertexRow++) {
-					for (LegoS32 column = firstGridColumn; column <= lastGridColumn; column++) {
-						TerrainVertex* source = &grid->m_vertices[grid->m_columns * vertexRow + column];
-						LegoFloat x =
-							((LegoFloat) (column * step + ((LegoS16*) ((LegoU8*) tile + 0x0c))[0] - halfColumns)) *
-							scale.m_x;
-						LegoFloat y = (LegoFloat) (LegoS16) source->m_height * scale.m_y + verticalBias;
-						LegoFloat z =
-							((LegoFloat) (vertexRow * step + ((LegoS16*) ((LegoU8*) tile + 0x0c))[1] - halfRows)) *
-							scale.m_z;
-						*(LegoFloat*) (output + 0) = x;
-						*(LegoFloat*) (output + 4) = y;
-						*(LegoFloat*) (output + 8) = z;
-						output += vertexStride;
-					}
-				}
-
-				// Two triangles per cell, split along the same diagonal as the
-				// drawn terrain so the shadow lies on the surface. Tiles with
-				// topology 0x0e/0x0f alternate the diagonal on odd grid rows
-				// and have no holes; other tiles always use a-c-b / c-d-b and
-				// skip cells whose lower-right vertex is flagged as a hole.
-				LegoS32 baseVertex = emittedVertices;
-				LegoBool32 alternating = (*((LegoU8*) tile + 0x11e) & 0xfe) == 0x0e;
-				for (LegoS32 gridRow = firstGridRow; gridRow < lastGridRow; gridRow++) {
-					LegoS32 rowStart = baseVertex + (gridRow - firstGridRow) * patchColumns;
-					for (LegoS32 column = 0; column + 1 < patchColumns; column++) {
-						if (!alternating) {
-							const TerrainVertex* lowerRight =
-								&grid->m_vertices[grid->m_columns * (gridRow + 1) + firstGridColumn + column + 1];
-							if ((lowerRight->m_flags & 0x80) != 0) {
-								continue;
-							}
-						}
-						LegoS16 a = (LegoS16) (rowStart + column);
-						LegoS16 b = (LegoS16) (a + 1);
-						LegoS16 c = (LegoS16) (a + patchColumns);
-						LegoS16 d = (LegoS16) (c + 1);
-						LegoS16* indices = (LegoS16*) indexOutput + emittedIndices;
-						if (alternating && (gridRow & 1) != 0) {
-							indices[0] = a;
-							indices[1] = c;
-							indices[2] = d;
-							indices[3] = a;
-							indices[4] = d;
-							indices[5] = b;
-						}
-						else {
-							indices[0] = a;
-							indices[1] = c;
-							indices[2] = b;
-							indices[3] = c;
-							indices[4] = d;
-							indices[5] = b;
-						}
-						emittedIndices += 6;
-					}
-				}
-				emittedVertices += patchVertexCount;
-			}
-		}
-
-		p_packet->m_triangleCount = (LegoS16) (emittedIndices / 3);
-		p_packet->m_vertexCount = (LegoS16) emittedVertices;
-
-		LegoS32 centerColumn = Clamp(RoundToNearestEven(halfX * xScale - 0.5f), 0, tileColumns - 1);
-		LegoS32 centerRow = Clamp(RoundToNearestEven(halfZ * zScale - 0.5f), 0, tileRows - 1);
-		TerrainTile* centerTile = GetTerrainTileByGridIndex(p_terrain, centerColumn, centerRow);
-		TerrainVertexGrid* centerGrid = GetTerrainGrid(centerTile, 0);
-		LegoS32 centerX = Clamp(
-			RoundToNearestEven(
-				(halfX - *(LegoFloat*) (terrainBytes + 0x184) - *(LegoFloat*) ((LegoU8*) centerTile + 0x10)) *
-				gridScaleX * (centerGrid->m_columns - 1)
-			),
-			0,
-			centerGrid->m_columns - 1
-		);
-		LegoS32 centerZ = Clamp(
-			RoundToNearestEven(
-				(halfZ - *(LegoFloat*) (terrainBytes + 0x18c) - *(LegoFloat*) ((LegoU8*) centerTile + 0x18)) *
-				gridScaleZ * (centerGrid->m_rows - 1)
-			),
-			0,
-			centerGrid->m_rows - 1
-		);
-		TerrainVertex* centerVertex = &centerGrid->m_vertices[centerGrid->m_columns * centerZ + centerX];
-		Vector3* result = (Vector3*) p_outputPoint;
-		result->m_x = ((LegoFloat) (centerX + ((LegoS16*) ((LegoU8*) centerTile + 0x0c))[0] - halfColumns)) * scale.m_x;
-		result->m_y = (LegoFloat) (LegoS16) centerVertex->m_height * scale.m_y + verticalBias;
-		result->m_z = ((LegoFloat) (centerZ + ((LegoS16*) ((LegoU8*) centerTile + 0x0c))[1] - halfRows)) * scale.m_z;
+	// The tiles under the corners, clamped to the grid; nothing is built
+	// unless at least one corner lies on the terrain.
+	LegoBool32 minimumInside = TRUE;
+	LegoS32 minColumn = RoundFloatToInt(minimum.m_x * GetTerrainPlacement(p_terrain)->m_tilesPerUnitX - 0.5f);
+	LegoS32 minRow = RoundFloatToInt(minimum.m_z * GetTerrainPlacement(p_terrain)->m_tilesPerUnitZ - 0.5f);
+	if (minColumn < 0) {
+		minColumn = 0;
+		minimumInside = FALSE;
 	}
+	else if (minColumn >= p_terrain->m_tileColumns) {
+		minColumn = p_terrain->m_tileColumns - 1;
+		minimumInside = FALSE;
+	}
+	if (minRow < 0) {
+		minRow = 0;
+		minimumInside = FALSE;
+	}
+	else if (minRow >= p_terrain->m_tileRows) {
+		minRow = p_terrain->m_tileRows - 1;
+		minimumInside = FALSE;
+	}
+	LegoBool32 maximumInside = TRUE;
+	LegoS32 maxColumn = RoundFloatToInt(maximum.m_x * GetTerrainPlacement(p_terrain)->m_tilesPerUnitX - 0.5f);
+	LegoS32 maxRow = RoundFloatToInt(maximum.m_z * GetTerrainPlacement(p_terrain)->m_tilesPerUnitZ - 0.5f);
+	if (maxColumn < 0) {
+		maxColumn = 0;
+		maximumInside = FALSE;
+	}
+	else if (maxColumn >= p_terrain->m_tileColumns) {
+		maxColumn = p_terrain->m_tileColumns - 1;
+		maximumInside = FALSE;
+	}
+	if (maxRow < 0) {
+		maxRow = 0;
+		maximumInside = FALSE;
+	}
+	else if (maxRow >= p_terrain->m_tileRows) {
+		maxRow = p_terrain->m_tileRows - 1;
+		maximumInside = FALSE;
+	}
+	if ((minimumInside | maximumInside) == FALSE) {
+		return;
+	}
+
+	Vector3 center = minimum;
+	center.m_x = (maximum.m_x + minimum.m_x) * 0.5f;
+	center.m_z = (center.m_z + maximum.m_z) * 0.5f;
+	minimum.m_x -= GetTerrainPlacement(p_terrain)->m_tileGridOrigin.m_x;
+	minimum.m_z -= GetTerrainPlacement(p_terrain)->m_tileGridOrigin.m_z;
+	maximum.m_x -= GetTerrainPlacement(p_terrain)->m_tileGridOrigin.m_x;
+	maximum.m_z -= GetTerrainPlacement(p_terrain)->m_tileGridOrigin.m_z;
+
+	LegoFloat heightOffset;
+	for (LegoS32 tileRow = minRow; tileRow <= maxRow; tileRow++) {
+		for (LegoS32 tileColumn = minColumn; tileColumn <= maxColumn; tileColumn++) {
+			TerrainTile* tile = p_terrain->GetGridTile(tileColumn, tileRow);
+			LegoS32 level;
+			if (p_mode == 1) {
+				level = 0;
+			}
+			else {
+				level = tile->m_level;
+				if (level <= -1) {
+					continue; // hidden this frame
+				}
+			}
+
+			// The tile's samples inside the box, widened by half a sample.
+			TerrainVertexGrid* grid = &tile->m_vertexGrids[level];
+			LegoS32 lastColumn = grid->m_columns - 1;
+			LegoFloat columnScale = (LegoFloat) lastColumn;
+			LegoS32 lastRow = grid->m_rows - 1;
+			LegoFloat rowScale = (LegoFloat) lastRow;
+			LegoS32 firstX = RoundFloatToInt((minimum.m_x - tile->m_corners[0][0]) * gridScaleX * columnScale - 0.5f);
+			LegoS32 firstZ = RoundFloatToInt((minimum.m_z - tile->m_corners[0][2]) * gridScaleZ * rowScale - 0.5f);
+			LegoS32 lastX = RoundFloatToInt((maximum.m_x - tile->m_corners[0][0]) * gridScaleX * columnScale + 0.5f);
+			LegoS32 lastZ = RoundFloatToInt((maximum.m_z - tile->m_corners[0][2]) * gridScaleZ * rowScale + 0.5f);
+			heightOffset = 0.01f;
+			LegoFloat tileX = (LegoFloat) (tile->m_column - halfColumns);
+			LegoFloat tileZ = (LegoFloat) (tile->m_row - halfRows);
+			if (firstX < 0) {
+				firstX = 0;
+			}
+			if (firstZ < 0) {
+				firstZ = 0;
+			}
+			if (lastX > lastColumn) {
+				lastX = lastColumn;
+			}
+			if (lastZ > lastRow) {
+				lastZ = lastRow;
+			}
+			LegoS32 columnSpan = lastX - firstX;
+			LegoS32 endVertex = vertexCount + (lastZ - firstZ + 1) * (columnSpan + 1);
+			if (endVertex > maxVertices) {
+				continue;
+			}
+
+			// The vertices, one per sample; a sample is 1 << level grid
+			// steps of the finest level.
+			Vector3* output =
+				(Vector3*) DecompThiscall(&VertexBufferSlots(vertexBuffer)->m_getPosition, vertexBuffer, vertexCount);
+			LegoS32 step = 1 << level;
+			LegoS32 firstStep = firstX << level;
+			LegoS32 lastStep = lastX << level;
+			DecompThiscallVoid(&VertexBufferSlots(vertexBuffer)->m_setCursor, vertexBuffer, vertexCount);
+			for (LegoS32 z = firstZ; z <= lastZ; z++) {
+				TerrainVertex* source = &grid->m_vertices[grid->m_columns * z + firstX];
+				LegoFloat worldZ = ((LegoFloat) (z << level) + tileZ) * scale.m_z;
+				for (LegoS32 x = firstStep; x <= lastStep; x += step) {
+					output->m_y = (LegoS16) source->m_height * scale.m_y + heightOffset;
+					output->m_x = ((LegoFloat) x + tileX) * scale.m_x;
+					output->m_z = worldZ;
+					output = (Vector3*) ((LegoU8*) output + vertexStride);
+					source++;
+				}
+			}
+
+			// Each cell a (top left), b = a + 1, c (below a), d = c + 1.
+			// Tiles with topology 0x0e/0x0f flip the diagonal on odd rows
+			// and have no holes; the others skip cells whose lower-right
+			// sample is flagged as a hole.
+			if ((tile->m_topology & 0xfe) == 0x0e) {
+				for (LegoS32 row = firstZ; row < lastZ; row++) {
+					LegoS32 a = (row - firstZ) * (columnSpan + 1) + vertexCount;
+					LegoS32 c = columnSpan + 1 + a;
+					if ((row & 1) != 0) {
+						for (LegoS32 x = firstX; x < lastX; x++) {
+							*indices++ = (LegoU16) a;
+							*indices++ = (LegoU16) c;
+							c++;
+							*indices++ = (LegoU16) c;
+							*indices++ = (LegoU16) a;
+							a++;
+							*indices++ = (LegoU16) c;
+							*indices++ = (LegoU16) a;
+						}
+					}
+					else {
+						for (LegoS32 x = firstX; x < lastX; x++) {
+							*indices++ = (LegoU16) a;
+							a++;
+							*indices++ = (LegoU16) c;
+							*indices++ = (LegoU16) a;
+							*indices++ = (LegoU16) c;
+							c++;
+							*indices++ = (LegoU16) c;
+							*indices++ = (LegoU16) a;
+						}
+					}
+				}
+			}
+			else {
+				for (LegoS32 row = firstZ; row < lastZ; row++) {
+					LegoS32 a = (row - firstZ) * (columnSpan + 1) + vertexCount;
+					LegoS32 c = columnSpan + 1 + a;
+					TerrainVertex* lowerRight = &grid->m_vertices[grid->m_columns * (row + 1) + firstX + 1];
+					for (LegoS32 x = firstX; x < lastX; x++) {
+						if ((lowerRight->m_flags & 0x80) == 0) {
+							*indices++ = (LegoU16) a;
+							*indices++ = (LegoU16) c;
+							*indices++ = (LegoU16) (a + 1);
+							*indices++ = (LegoU16) c;
+							*indices++ = (LegoU16) (c + 1);
+							*indices++ = (LegoU16) (a + 1);
+						}
+						a++;
+						c++;
+						lowerRight++;
+					}
+				}
+			}
+			vertexCount = endVertex;
+		}
+	}
+	p_packet->m_triangleCount = (LegoS16) ((indices - firstIndex) / 3);
+	p_packet->m_vertexCount = (LegoS16) vertexCount;
+
+	// The finest-level sample nearest to the centre of the box.
+	LegoS32 centerColumn = RoundFloatToInt(center.m_x * GetTerrainPlacement(p_terrain)->m_tilesPerUnitX - 0.5f);
+	LegoS32 centerRow = RoundFloatToInt(center.m_z * GetTerrainPlacement(p_terrain)->m_tilesPerUnitZ - 0.5f);
+	if (centerColumn < 0) {
+		centerColumn = 0;
+	}
+	else if (centerColumn >= p_terrain->m_tileColumns) {
+		centerColumn = p_terrain->m_tileColumns - 1;
+	}
+	if (centerRow < 0) {
+		centerRow = 0;
+	}
+	else if (centerRow >= p_terrain->m_tileRows) {
+		centerRow = p_terrain->m_tileRows - 1;
+	}
+	TerrainTile* centerTile = p_terrain->GetGridTile(centerColumn, centerRow);
+	center.m_x -= GetTerrainPlacement(p_terrain)->m_tileGridOrigin.m_x;
+	center.m_z -= GetTerrainPlacement(p_terrain)->m_tileGridOrigin.m_z;
+	TerrainVertexGrid* centerGrid = &centerTile->m_vertexGrids[0];
+	LegoS32 lastColumn = centerGrid->m_columns - 1;
+	LegoS32 lastRow = centerGrid->m_rows - 1;
+	LegoS32 x = RoundFloatToInt((center.m_x - centerTile->m_corners[0][0]) * gridScaleX * lastColumn);
+	LegoS32 z = RoundFloatToInt((center.m_z - centerTile->m_corners[0][2]) * gridScaleZ * lastRow);
+	LegoFloat tileX = (LegoFloat) (centerTile->m_column - halfColumns);
+	LegoFloat tileZ = (LegoFloat) (centerTile->m_row - halfRows);
+	if (x < 0) {
+		x = 0;
+	}
+	if (z < 0) {
+		z = 0;
+	}
+	if (x > lastColumn) {
+		x = lastColumn;
+	}
+	if (z > lastRow) {
+		z = lastRow;
+	}
+	TerrainVertex* centerVertex = &centerGrid->m_vertices[centerGrid->m_columns * z + x];
+	LegoFloat worldZ = ((LegoFloat) z + tileZ) * scale.m_z;
+	p_outputPoint->m_y = (LegoS16) centerVertex->m_height * scale.m_y + heightOffset;
+	p_outputPoint->m_x = ((LegoFloat) x + tileX) * scale.m_x;
+	p_outputPoint->m_z = worldZ;
 }

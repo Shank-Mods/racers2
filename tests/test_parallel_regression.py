@@ -42,7 +42,7 @@ class CaseListTests(unittest.TestCase):
     def test_check_case(self):
         self.assertIsNone(pr.check_case("/demo 3"))
         self.assertIsNone(pr.check_case("/race 2 /track 5 /autodrive"))
-        self.assertIsNone(pr.check_case("/demo 2", "_nomusic"))
+        self.assertIsNone(pr.check_case("/demo 2", "/nomusic"))
         self.assertIn("autodrive", pr.check_case("/race 2"))
         self.assertIn("autodrive", pr.check_case("/credits"))
         self.assertIn("needs /race", pr.check_case("/racers 4"))
@@ -107,8 +107,8 @@ class LayoutTests(unittest.TestCase):
         self.assertEqual(pr.game_arguments("/demo 4", (1, 520, 640, 480)),
                          "/demo 4 /allowmultiple /renderinactive /nomovies /windowed /width 640 /height 480"
                          " /windowx 1 /windowy 520")
-        self.assertEqual(pr.game_arguments("/demo 4", (5, 6, 320, 240), "_nomusic"),
-                         "/demo 4 _nomusic /allowmultiple /renderinactive /nomovies /windowed /width 320 /height 240 /windowx 5 /windowy 6")
+        self.assertEqual(pr.game_arguments("/demo 4", (5, 6, 320, 240), "/nomusic"),
+                         "/demo 4 /nomusic /allowmultiple /renderinactive /nomovies /windowed /width 320 /height 240 /windowx 5 /windowy 6")
 
     def assert_no_overlap(self, tiles, frame):
         self.assert_boxes_apart([(x, y, x + w + frame[0], y + h + frame[1]) for x, y, w, h in tiles])

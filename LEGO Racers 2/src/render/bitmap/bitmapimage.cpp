@@ -56,10 +56,10 @@ LegoBool32 BitmapImage::LoadTga(const LegoChar* p_path, LegoU32 p_ignored)
 
 	if (GetApplication()->IsDevelopmentMode()) {
 		if (imageType != 1 && imageType != 2 && imageType != 3) {
-			ReportFatalError("%s is not an uncompressed palette TGA file", p_path);
+			ReportFatalError("'%s' is not an uncompressed palettised or true colour TGA", p_path);
 		}
 		if (pixelDepth != 8 && pixelDepth != 16 && pixelDepth != 24 && pixelDepth != 32) {
-			ReportFatalError("%s has %d bits per pixel, which is unsupported", p_path, pixelDepth);
+			ReportFatalError("'%s' has %d bits per pixel (which is bad)", p_path, pixelDepth);
 		}
 	}
 
@@ -90,10 +90,10 @@ LegoBool32 BitmapImage::LoadTga(const LegoChar* p_path, LegoU32 p_ignored)
 		flags = (LegoU16) ((metadataFlags | (originalFlags & 0xf000)) ^ 0x100);
 		*(LegoU16*) ((LegoU8*) this + 0x0e) = flags;
 		m_unk0x10 = 2;
-		m_palette = GetMemoryHeap()->AllocateFromEnd(0x400, "Palette Data TGA: LoadFile");
+		m_palette = GetMemoryHeap()->AllocateFromEnd(0x400, "Palette Data TGA::LoadFile");
 
 		const LegoS32 pixelBytes = GetMipChainByteCount(m_width, m_height, m_mipLevels, pixelDepth >> 3);
-		m_pixels = (LegoU8*) GetMemoryHeap()->AllocateFromEnd((LegoU32) pixelBytes, "BitMap Data TGA: LoadFile");
+		m_pixels = (LegoU8*) GetMemoryHeap()->AllocateFromEnd((LegoU32) pixelBytes, "BitMap Data TGA::LoadFile");
 		LegoS32 paletteBytes = (LegoS32) (flags & 0x1ff) * (colorMapDepth >> 3);
 		file.Read(m_palette, paletteBytes, 1);
 		bytesRemaining -= paletteBytes;
@@ -117,7 +117,7 @@ LegoBool32 BitmapImage::LoadTga(const LegoChar* p_path, LegoU32 p_ignored)
 			}
 		}
 		else if (colorMapDepth != 32 && GetApplication()->IsDevelopmentMode() && imageType != 3) {
-			ReportFatalError("%s has %d bits per colour map entry", p_path, colorMapDepth);
+			ReportFatalError("'%s' has %d bits per colour map entry (which is bad)", p_path, colorMapDepth);
 		}
 
 		LegoS32 expectedPixelBytes = GetMipChainByteCount(m_width, m_height, m_mipLevels, pixelDepth >> 3);
@@ -139,7 +139,7 @@ LegoBool32 BitmapImage::LoadTga(const LegoChar* p_path, LegoU32 p_ignored)
 			m_unk0x0fBits3To7 = (LegoU16) (m_unk0x0fBits3To7 | 1);
 		}
 		const LegoS32 pixelBytes = GetMipChainByteCount(m_width, m_height, m_mipLevels, 4);
-		m_pixels = (LegoU8*) GetMemoryHeap()->AllocateFromEnd((LegoU32) pixelBytes, "BitMap Data TGA: LoadFile");
+		m_pixels = (LegoU8*) GetMemoryHeap()->AllocateFromEnd((LegoU32) pixelBytes, "BitMap Data TGA::LoadFile");
 		const LegoS32 sourcePixelBytes = GetMipChainByteCount(m_width, m_height, m_mipLevels, pixelDepth >> 3);
 		LegoS32 readPixelBytes = sourcePixelBytes;
 		if (bytesRemaining < sourcePixelBytes) {

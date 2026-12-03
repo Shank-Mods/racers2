@@ -11,7 +11,7 @@
 // STUB: LEGORACERS2 0x0040a290
 void __fastcall StartControllerMusic(GameController* p_controller, void*, LegoS32 p_mode, LegoS32 p_track)
 {
-	if (FUN_004b4a60("_nomusic")) {
+	if (FUN_004b4a60("/nomusic")) {
 		return;
 	}
 	AudioService* audio = GetAudioService(TRUE);

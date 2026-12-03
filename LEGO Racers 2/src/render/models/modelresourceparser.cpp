@@ -33,7 +33,7 @@ struct ModelBitmapRecord {
 };
 DECOMP_SIZE_ASSERT(ModelBitmapRecord, 0x108);
 
-LegoS32 GetLegacyModelIndexCount(LegoS32 p_type, LegoS32 p_primitiveCount)
+LR2_FORCEINLINE LegoS32 GetLegacyModelIndexCount(LegoS32 p_type, LegoS32 p_primitiveCount)
 {
 	switch (p_type) {
 	case 0:
@@ -52,7 +52,7 @@ LegoS32 GetLegacyModelIndexCount(LegoS32 p_type, LegoS32 p_primitiveCount)
 	}
 }
 
-LegoS32 GetModelPrimitiveCount(LegoS32 p_type, LegoS32 p_indexCount)
+LR2_FORCEINLINE LegoS32 GetModelPrimitiveCount(LegoS32 p_type, LegoS32 p_indexCount)
 {
 	switch (p_type) {
 	case 0:
@@ -87,14 +87,15 @@ LR2_FORCEINLINE void SetModelBoundsFromFile(ModelBounds* p_bounds, const ModelFi
 	rotation.FUN_004a4f60(angles);
 	const Vector3& minimum = p_box->m_minimum;
 	const Vector3& maximum = p_box->m_maximum;
-	p_bounds->m_corners[0] = Vector3Value(minimum.m_x, maximum.m_y, minimum.m_z);
-	p_bounds->m_corners[1] = Vector3Value(minimum.m_x, minimum.m_y, minimum.m_z);
-	p_bounds->m_corners[2] = Vector3Value(maximum.m_x, maximum.m_y, minimum.m_z);
-	p_bounds->m_corners[3] = Vector3Value(maximum.m_x, minimum.m_y, minimum.m_z);
-	p_bounds->m_corners[4] = Vector3Value(minimum.m_x, maximum.m_y, maximum.m_z);
-	p_bounds->m_corners[5] = Vector3Value(minimum.m_x, minimum.m_y, maximum.m_z);
-	p_bounds->m_corners[6] = Vector3Value(maximum.m_x, maximum.m_y, maximum.m_z);
-	p_bounds->m_corners[7] = Vector3Value(maximum.m_x, minimum.m_y, maximum.m_z);
+	Vector3 corner;
+	p_bounds->m_corners[0] = *corner.SetValues(minimum.m_x, maximum.m_y, minimum.m_z);
+	p_bounds->m_corners[1] = *corner.SetValues(minimum.m_x, minimum.m_y, minimum.m_z);
+	p_bounds->m_corners[2] = *corner.SetValues(maximum.m_x, maximum.m_y, minimum.m_z);
+	p_bounds->m_corners[3] = *corner.SetValues(maximum.m_x, minimum.m_y, minimum.m_z);
+	p_bounds->m_corners[4] = *corner.SetValues(minimum.m_x, maximum.m_y, maximum.m_z);
+	p_bounds->m_corners[5] = *corner.SetValues(minimum.m_x, minimum.m_y, maximum.m_z);
+	p_bounds->m_corners[6] = *corner.SetValues(maximum.m_x, maximum.m_y, maximum.m_z);
+	p_bounds->m_corners[7] = *corner.SetValues(maximum.m_x, minimum.m_y, maximum.m_z);
 	for (LegoS32 index = 0; index < 8; ++index) {
 		p_bounds->m_corners[index].FUN_004a4e00(&rotation);
 		p_bounds->m_corners[index].Add(&p_box->m_origin);
@@ -108,8 +109,27 @@ LR2_FORCEINLINE void SetModelBoundsFromFile(ModelBounds* p_bounds, const ModelFi
 	p_bounds->ClassifyXZAspectRatio();
 }
 
+// The vertex data of one primitive as the model file stores it (its
+// header, then the vertices). It frees the vertices when it goes out of
+// scope if it still owns them; the loader clears the flag and frees them
+// itself.
+struct ModelVertexData : RendererVertexDataView {
+	LegoU16& OwnsData() { return *(LegoU16*) m_unk0x1c; } // 0x1c
+	ModelVertexData()
+	{
+		m_vertexCount = 0;
+		m_data = NULL;
+	}
+	~ModelVertexData()
+	{
+		if (OwnsData() != 0 && m_data != NULL) {
+			GetMemoryHeap()->Free(m_data);
+		}
+	}
+};
+
 // The renderer's dispatch table, read again at every call as retail does.
-RendererMainDispatch* RendererSlots()
+LR2_FORCEINLINE RendererMainDispatch* RendererSlots()
 {
 	return (RendererMainDispatch*) g_displayRenderer->m_vtable;
 }
@@ -374,22 +394,20 @@ void __fastcall ReadModelResourceGeometry(
 				slot->m_coordinateSet = coordinateSet;
 			}
 
-			RendererVertexDataView vertexData;
-			vertexData.m_vertexCount = 0;
-			vertexData.m_data = NULL;
-			p_file->Read(&vertexData, sizeof(vertexData), 1);
+			ModelVertexData vertexData;
+			p_file->Read(&vertexData, sizeof(RendererVertexDataView), 1);
 			if (usePacketVertexData == TRUE) {
 				p_file->SeekManagedCurrent((LONG) (vertexData.m_vertexCount * vertexData.m_stride));
 				primitive->m_vertexBuffer = NULL;
 				vertexData.m_data = NULL;
-				*(LegoU16*) vertexData.m_unk0x1c = 0;
+				vertexData.OwnsData() = 0;
 			}
 			else {
 				LegoU8* data = (LegoU8*) GetMemoryHeap()->AllocateFromEnd(
 					vertexData.m_vertexCount * vertexData.m_stride,
 					"Temporary vertex buffer"
 				);
-				*(LegoU16*) vertexData.m_unk0x1c = 0;
+				vertexData.OwnsData() = 0;
 				vertexData.m_data = data;
 				p_file->Read(data, vertexData.m_vertexCount * vertexData.m_stride, 1);
 				LegoU32 vertexAttributes =

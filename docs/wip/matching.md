@@ -1826,6 +1826,201 @@ portable_check: clang-cl 548/551, avr32 176/551, 0 game-code failures.
 - From round 16: UpdateRaceHudArrow, DisplayRenderer::SelectLights,
   IntersectTerrainTriangle, DoRenderSample's asm copies, the wheel templates.
 
+## Round 18: the inline budget measured, strings, terrain and model drafts
+
+Branch `worktree-agent-ac8da20593be4db63`, based on round 17 (7ef409f9),
+rebased onto work/thiscall-windows be074647 (the round 17 merge and the
+startup movie fix; the only overlap was the parallel regression runner's
+example option, now `/nomovies` and `/nomusic` together).
+Baseline 2225 exact, byte-identical 178.7 KB (17.0%). Avoid-list as round
+17. Scratch scripts in the session scratchpad `r18/`: round 17's (paths
+updated) plus `ib3.py`..`ib11.py` (inline budget experiments), `strdiff.py`
+(string literals one side references and the other does not, per draft),
+`underscore.py` and `nearstr.py` (source strings retail has only in a
+slightly different spelling), `fltall.py` (float constants one side uses
+only), `addaddr.py ADDR...` (map retail strings that occur once),
+`share.py`, `da.sh ADDR` (retail disassembly).
+
+### What controls VC6's inline budget
+
+Measured with generated callers (scratch `ib3.py`, `ib5.py`, `ib8.py`)
+compiled by the project's VC6 with /O2 /Ob1:
+
+- The budget is per calling function; other functions in the file, their
+  order and where the inline function is defined do not change it.
+- A caller may grow by an amount proportional to its own size before
+  inlining (about 3/8 of a 7-argument helper call per call site), with a
+  floor: 64 calls of a 4-store helper -> 24 expanded, 128 -> 48, but any
+  caller with up to about 20 calls still gets 8. Extra code in the caller
+  raises the budget (64 calls plus 160 unrelated calls -> 41 expanded).
+- The callee's size counts: the same caller expands 8 copies of the
+  4-store region helper, 7 when the helper first computes the four values
+  into locals, 13 of the 2-argument full-region helper. Inline calls left
+  in the caller (an accessor, a record setter) count as caller size and
+  so raise the budget.
+- `__forceinline` ignores the budget completely (always expanded); its
+  body's own inline calls still spend the caller's budget (round 17's
+  "force-inlined wrapper" result).
+- /O1 and /Os turn this inlining off entirely; /Ob2, /Ox and /Ot behave
+  as /O2. `#pragma inline_depth` (2 or 255) and `#pragma inline_recursion`
+  change nothing.
+- VC6 emits the out-of-line copy of an inline member right after the first
+  function that calls it out of line. That is why retail's copies sit where
+  they do: SetPixelTextureRegion (0x00434d90) and SetFullTextureRegion
+  (0x00434e00) after LoadHudTextures, ControllerEventRecord::SetFullRegion
+  (0x00434b00) after LoadRaceHudTextures, FUN_004f88c0 (Vector3::AddScaled)
+  after IntersectTerrainTriangle, FUN_004bf680 (a light record's
+  SetEnabled) after SelectLights. An address right after a large draft is
+  a hint that the draft calls an inline helper there.
+
+So retail's smaller counts mean retail's helper bodies were larger, or its
+callers smaller, in VC6's internal measure. Replicas of the five loaders
+from the real sources (scratch `ib8.py`) reproduce our build's counts
+exactly. Retail's counts (HUD 7 of 9, NPC portraits 38 of 51, menu wheel
+17 of 19 full regions, builder 14 full-region calls, race HUD 5 record
+calls) were not all reproduced by any combination tried: region-helper
+bodies (direct, via locals, via a record setter, reference/pointer
+forms), full-region forms, record-level setters and texture-loading
+wrappers. One finding points at the original shape: only when every
+`CreateTextureResource(path, 0, -1, 1, 1)` goes through a small inline
+"load texture" wrapper does the menu wheel stop at 17 of 19 as retail
+does (with it: race HUD, wheel exact; HUD 8, NPC 37, builder 15 calls).
+The helper with the values computed into locals first gives the HUD
+loader 100% and the builder +5, but the NPC loader drops from exact to 71
+(not kept).
+
+### Header changes move LoadSecondaryNpcPortraits
+
+LoadSecondaryNpcPortraits (0x00434ed0, in the very large
+secondarymanagerlifecycle.cpp) is exact only for the current contents of
+its translation unit: naming fields in terrain.h, renaming one member of
+RendererVertexDataView, or adding one member declaration to
+RendererLightRecord in renderer.h each made VC6 swap ECX and EDX for its
+float constants (97.7 or 98.0), even though the function uses none of
+them. Some edits leave it alone (one new member, a forward declaration of
+an existing class). Check it after any header change; this round kept the
+new names in the .cpp files that use them (TerrainPlacement in
+rendererterrain.cpp, ModelVertexData in modelresourceparser.cpp) and
+dropped the SelectLights change (31.6 with a light-record member, but it
+needs renderer.h).
+
+### Changes
+
+- **BuildTerrainGeometry** 11.4 -> 32.3, rewritten in retail's shape: one
+  loop transforms the input points (frame source and orientation when the
+  terrain follows one, then its origin) and bounds them, the tile grid
+  offset is subtracted once, tiles come from Terrain::GetGridTile, the
+  vertex buffer is used through its table (count, stride, position,
+  cursor) and the indices are written cell by cell. Terrain::m_frameSource
+  (0x54) and m_followsFrame (0x174) are named in terrain.h, the rest of
+  0x178..0x1bb is TerrainPlacement in rendererterrain.cpp (see above).
+  The raw-offset helpers it used are gone.
+- **ReadModelResourceGeometry** 23.0 -> 31.6: the primitive's vertex data
+  is a local type with retail's constructor (count and data cleared) and
+  destructor (frees the data while it owns it, retail's check at the end
+  of the primitive loop); the renderer-table accessor and the two
+  index-count switches were plain functions in an unnamed namespace, which
+  /Ob1 never inlines (retail has them in line); the box corners go through
+  one temporary and Vector3::SetValues.
+- **IntersectTerrainTriangle** 19.4 -> 76.2: the first two edge tests are
+  an in-line helper, the third uses Vector3::Dot calls (budget), swaps
+  exchange the floats' bits with three XORs (`SwapFloats`, portable
+  branch a plain swap) and the hit point moves with Vector3::AddScaled,
+  new in vector3.h with a STUB marker for retail's out-of-line copy
+  0x004f88c0 (our build inlines every use, so it has no symbol yet).
+- **UpdateRaceHudArrow** 25.7 -> 26.3: hides and shows the arrow through
+  retail's helper shape. Reading m_arrow at each use as retail does made
+  it worse (23.3).
+- **Strings** (strdiff/underscore/nearstr scans, below): 15 strings mapped
+  in reccmp/strings.csv; ApplySavedAudioQuality exact, CreateNativeWindow
+  99.0 (only the trailing padding nop differs; size recorded).
+- **Calls retail makes** (callscan): GameController::Update sets each
+  credits line's visibility through GlobalOverlayRecord::
+  SetSelectionGridTextVisible (51.0 -> 60.7); MenuManager::ClearDisplay
+  resets the option labels through HighlightMenuOption and calls
+  ApplySavedAudioLevels with the secondary manager in ECX (54.7 -> 100,
+  promoted).
+- **EDX left alone**: the effects manager's call to the empty
+  SecondaryFxManagerDraw and the pause controller's input poll passed
+  NULL in EDX: EffectsManager::Initialize/Remove and GlobalPauseController
+  ::EnterPause/LeavePause exact (three promoted).
+
+### Behaviour differences found in round 18 (need an in-game check)
+
+- **Command-line switches** (StartControllerMusic, ApplySavedAudioQuality,
+  GameController::Initialize, CreateNativeWindow): retail tests
+  `/nomusic`, `/nosfx`, `/overdraw`, `/windowx` and `/windowy`; the drafts
+  tested `_nomusic`, `_nosfx`, `_overdraw`, `windowx`, `windowy`. Check:
+  `/nomusic` and `/nosfx` silence music and effects. The parallel
+  regression runner's example option is now `/nomusic` (tool help, test,
+  fork notes).
+- **Per-folder texture settings** (ReadBitmapInfoSettings): retail looks
+  for `ALL FILES.BIF` next to a texture without its own .BIF; the draft
+  used `ALL_FILES.BIF`. The shipped game has no .BIF files, so this only
+  matters for mods.
+- **HUD manager name** (GameController's HUD template): retail names the
+  object `HUD Manager`, the draft `HUD_Manager` (matters if anything finds
+  it by name).
+- Text only: the TGA loader's error messages and heap labels, the "Finish
+  Rendering" profile range, the skeleton and scList32 heap labels.
+- **BuildTerrainGeometry now follows retail** in two edge cases that the
+  draft handled differently (recorded in round 17, kept as retail's quirks
+  in the comment): a tile whose clamped sample range is empty is not
+  skipped (negative vertex count added), and the 0.01 height offset is set
+  per tile, so with every tile hidden the centre point reads an unset
+  value. Check: shadows on terrain edges and on hidden tiles.
+
+Checked and equivalent: the other strdiff entries (loop bounds at the next
+global, tables, sprintf of "Text Box %d"), MenuNavigationState::Update's
+pointer helper (0x004240e0, same arithmetic; not changed: it is in the
+NPC loader's file), MenuCarPreviewSelector::HandleInput's in-line copy of
+SelectChoice, the float-constant scan (fltall.py: folded expressions such
+as 1/0.2, 2*pi, 180/pi, 0.85*12000).
+
+### Tried and left
+
+- Converting further `(object, NULL, ...)` slot calls to DecompThiscall
+  (CanStopStereoAudioBuffer, GetGameObjectViewDepth, the three network
+  sends, GetButtonValue, CreateVertexBuffers, RemoveCharacterCollision
+  Particle, ShouldUseHighResolutionTextures, two battle/controller polls):
+  every one got worse (network sends 97.4 -> 51.4). CanStopStereoAudio
+  Buffer through DecompThiscallTable becomes an "effective match" but its
+  COM call then uses EAX instead of ECX (97.9 -> 91.3).
+- SelectLights with a RendererLightRecord::SetEnabled inline member: 29.1
+  -> 31.6, but it needs renderer.h (NPC loader, above).
+
+### Results
+
+2225 -> **2231 exact** (2256 implemented, 25 near; compare.py exit 0, no
+exact function lost; promoted ApplySavedAudioQuality, MenuManager::
+ClearDisplay, EffectsManager::Initialize, GlobalPauseController::
+EnterPause and LeavePause; EffectsManager::Remove was a reviewed near
+match). Byte-identical 178.7 KB (17.0%) -> **180.0 KB (17.1%)**
+(measured against a build of be074647). 17 drafts up, 3 down
+(SplinePath::MakeModel 50.3 -> 49.4 after the vector3.h addition,
+BitmapImage::LoadTga 17.5 -> 16.9 after its strings were mapped, and the
+Berg/Mech ChooseTarget pair swapping as before). Datacmp unchanged (216 issues on this base). portable_check:
+clang-cl 548/551, avr32 176/551, 0 game-code failures. Unit tests: 72 of
+73; the failure is test_parallel_regression's desktop-dependent
+test_stuck_frozen_crashing_and_normal_copies (as in round 17).
+
+### What is left after round 18
+
+- The inline budget: retail's exact counts in the five texture loaders
+  (the texture-loading wrapper is the best lead); the NPC loader's
+  register luck limits experiments in its file.
+- Over a hundred drafts still pass NULL in EDX to a bridge or slot (scratch
+  `xoredx.txt` lists the 90%+ ones), but the conversion only helps where
+  retail really calls a member; check each with a build.
+- SelectLights (light record member, blocked by renderer.h),
+  UpdateRaceHudArrow (stack layout), BuildTerrainGeometry (x87
+  scheduling, the height read as a signed word: retail `fild word`),
+  ReadModelResourceGeometry (retail's Vector3::SetValues is an inline
+  member: the first corner in place, seven calls).
+- From round 17: tables retail writes out (BuildCreditsRoll,
+  BuildMenuManagerAction, ShowRaceHudDisplay, BodypartManagerInitialize:
+  keep readable), DoRenderSample's asm copies, the wheel templates.
+
 ## Patterns (apply them to other drafts)
 
 - **Helpers retail wrote in line.** When a draft calls a named helper that
@@ -1837,6 +2032,23 @@ portable_check: clang-cl 548/551, avr32 176/551, 0 game-code failures.
   (definition and FUNCTION marker in the header) and the source simply
   calls it every time. Do not wrap the calls in a force-inlined helper:
   it uses up the same budget (round 17).
+- **What sets the budget** (round 18): the caller's own size (a fraction
+  of it, with a floor of about eight small expansions) and the callee's
+  size; /O1 and /Os switch it off, the pragmas do not matter, and
+  `__forceinline` ignores it. An unexplained function right after a large
+  draft in retail is usually the out-of-line copy of an inline helper that
+  draft calls (VC6 emits it after the first caller left with a call).
+- **Helpers in an unnamed namespace need `inline`.** /Ob1 only expands
+  functions marked inline (or defined in a class); a plain `static` or
+  unnamed-namespace helper is always called (ReadModelResourceGeometry's
+  renderer-table accessor, round 18).
+- **Strings that differ from retail's** (scratch `strdiff.py`,
+  `underscore.py`, `nearstr.py`): command-line switches without their
+  `/`, underscores for spaces in file and object names. They are
+  behaviour bugs and cheap to fix; map the corrected string in
+  reccmp/strings.csv when it occurs once in retail.
+- **Header edits and LoadSecondaryNpcPortraits.** Check this exact
+  function after changing any header its file includes (round 18).
 - **Call-target swaps.** A change block where retail calls A and the draft
   calls B (scratch `callswap.py`) is usually alignment noise, but it found
   four real differences in round 16 (wrong window, heap end, wrapper calls).

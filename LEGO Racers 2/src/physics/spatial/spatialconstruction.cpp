@@ -16,7 +16,7 @@ LegoU32 __fastcall FUN_005078b0(void* p_this, void*)
 SpatialPairList* SpatialPairList::Initialize(LegoU32 p_capacity, SpatialLinkRegistry* p_registry)
 {
 	m_capacity = p_capacity;
-	m_nodes = (SpatialPairNode*) GetMemoryHeap()->Allocate(m_capacity << 3, "New scList32");
+	m_nodes = (SpatialPairNode*) GetMemoryHeap()->Allocate(m_capacity << 3, "New scList32.");
 	m_headIndex = 0xffff;
 	// This fixed sentinel offset is present even when capacity is 512.
 	m_tail = (SpatialPairNode*) ((char*) m_nodes + 0x7fff8);
