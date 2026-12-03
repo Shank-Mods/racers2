@@ -38,7 +38,7 @@ never swapped.
 | Skeletons | `*.BSB` | `scene/objects/foyertemplateinstance.cpp` `FoyerTemplateInstance::Initialize`, `scene/animation/foyeranimationcontroller.cpp` `LoadTracks`, `scene/animation/foyerskeleton.cpp` | whole file, read at offsets | **converted** |
 | Animations | `*.BSA` | `scene/animation/foyeranimationmaster.cpp` `FoyerAnimationMasterCache::Retain`, `foyeranimationplayer.cpp` `FoyerAnimationPlayer::Update` | header + raw body read every frame | **converted** |
 | Textures | `*.MIP`, `*.tga` (and `.BIF`/`.IFL` text lists) | `render/bitmap/bitmapimage.cpp` `BitmapImage::LoadTga`; `render/resources/renderertexturecallbacks.cpp`, `renderertextureloading.cpp` | header bytes, then raw pixels | **converted** (and the little-endian-only pixel code, the TGA writer) |
-| Worlds | `Game Data\Saved Worlds\<sandy,arctic,dino,mars,carcraze>.wrl` | `game/world/legoworld.cpp` `InitializeLegoWorld`; per class `GameObjectFactoryRegistry::ConstructByClassName` | whole file; each record body is a class's template structure, kept and re-read by the objects | to do (largest: one layout per class) |
+| Worlds | `Game Data\Saved Worlds\<sandy,arctic,dino,mars,carcraze>.wrl` | `game/world/legoworld.cpp` `InitializeLegoWorld`; per class `GameObjectFactoryRegistry::ConstructByClassName` | whole file; each record body is a class's template structure, kept and re-read by the objects | **partly converted**: framing, size and flags of every record, full bodies of 12 classes (89% of the records) |
 | Terrain | `<terrain dir>\TerrData.tdf` | `scene/terrain/terrainobject.cpp` `TerrainObject::ReadTerrainData`, `CreateMip4Accels` | header field by field, then raw blocks with pointer fix-ups | **converted** (load and save) |
 | Terrain heights | `<terrain dir>\ModData.hmd` | `TerrainObject::ApplyOffsetHeights` (editor: `terraineditor.cpp` writes) | raw `s16` array | to do (build-from-heightmap path only) |
 | Occlusion | `<terrain dir>\Occlusion Data` | `scene/terrain/terrainocclusion.cpp` `TerrainOcclusion::Load` | 3 fields, then raw blocks | **converted** (load and save) |
@@ -408,6 +408,34 @@ model (0x38 physics parameters then `char[0x80]` path, `u32` flags at +0xec;
 0xf0), skinned model (+ `char[0x80]` skeleton and skin paths). Per-class
 offsets: see the class templates in `game/world`, `game/ai`, `scene/effects`,
 `scene/lighting`, `audio/sources/worldsound.cpp`.
+
+Checked on the five retail worlds: 13016 records of 61 classes; every
+record's size is the same for its class except `cSpline` (0x44 + 0x20 per
+segment). Converted (2026-12-03, `SwapWorldFile` in `InitializeLegoWorld`,
+right after the read): the version, every record's size and template flags,
+and the whole body of these classes (layouts from their templates, checked
+against the data):
+
+| Class | Records | Body after the template |
+| --- | --- | --- |
+| `cGeneralStatic` (also `cMergedGeneralStatic`) | 3511 | placed model: `f32[10]`, `char[0x80]` path |
+| `cAISection` | 2089 | `u32` index, `u32 next[8]`, `previous[8]`, `u16`, `u16`, `u32`, 8 route points (`f32[8]`, `u32`) |
+| `cAIQuad` | 2021 | `f32[15]`; 0x70..0x95 not known (left as bytes; three small integers and some text in retail); `u16` at 0x96 |
+| `cGeneralMobile` | 952 | physical model: 0x38 of physics parameters (4-byte fields), `char[0x80]` path, `u32` flags |
+| `cWeaponPickup`, `cThePits` | 708, 117 | placed model, one 4-byte field |
+| `cSpinner` | 594 | 4-byte fields (axis, speed, ...) |
+| `cCinematicCamera`, `cFoyerStartPos`, `cRaceStartPos` | 532, 338, 273 | 8 four-byte fields |
+| `cCheckPoint` | 259 | placed model, then 4-byte fields (index, links, scales, progress, gate polygon, radius) |
+| `cSpline` | 228 | `s32` closed, `s32` count, `u32`, `f32`, segments of `f32[7]` and `u32` flags |
+
+The other 49 classes (1394 records) still need their body layout; the
+word-kind survey (`f` float, `i` small integer, `s` text, `h` two `u16`,
+`?` other) that guided these is easy to redo with a few lines of Python over
+`tools/fork/gtc_extract.py`. In-memory traps met here:
+`FoyerModelRenderTemplate::m_childFlags` is a `u32` in a union with a
+bitfield (`m_flagBits`), and `GameObjectTemplate` flags are tested as masks;
+on a big-endian GCC the bitfield bits move (see `BitmapImage` for the fix
+pattern).
 
 ## Terrain (TerrData.tdf, ModData.hmd)
 
