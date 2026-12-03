@@ -2630,6 +2630,119 @@ divide by zero in the 24 stressed starts or the 29 regression cases.
   name under `/allowmultiple` would make parallel copies fully independent
   (inputcontrollerpolling.cpp, not changed).
 
+## Round 24: threads, locks, handles and shutdown
+
+Branch `worktree-agent-a0c01c7dfbbbdd82d`, based on work/thiscall-windows
+32ea55c9, rebased onto 2ad34aa0 (round 23 merged). Baseline 2236 exact.
+Scratch in the session scratchpad `r24/`: `impusers.py REGEX` (every
+function calling a matching import, retail and ours side by side: CreateThread,
+events, mutexes, critical sections, Interlocked*, CloseHandle, timeSetEvent,
+CoInitialize...), `acqscan.py` (retail functions calling the poll-mutex
+slots), `dis2.py`, `delta.py`, `stress.py` (below), `holdfile.py` /
+`holdall.py` (keep music files open from another process).
+
+### What runs off the main thread
+
+From the import scan (retail and ours call the same Win32 thread APIs from
+the same game functions; everything else is STRMBASE.LIB and the CRT):
+
+| Thread | Started by | Touches | Locking |
+| --- | --- | --- | --- |
+| multimedia timer (WinMM) | InputControllerManager::InitializePolling, period (multiplier * 1000 / rate) - 5 ms | PollInput: SystemClock, g_inputService (DirectInput find/refresh), the controllers, recorded input | named mutex `ATDControlInterfacePollMutex`, try-lock (PollInput skips a tick when held); ResetRecording and StopPolling spin for it |
+| music worker | DigitalMusicController constructor (CreateThread, HIGHEST priority) | UpdatePlaybackBuffer(2) on each DirectSound notification: decoder ring, file, sound buffer | `m_workerState` try-lock (InterlockedExchange); the main thread waits for it in StopAndReleasePlaybackBuffer |
+| DirectShow streaming | PlayMpegMovie (the filter graph) | MovieTextureRenderer::DoRenderSample: textures, D3D device, Present | none; the main thread only sleeps and polls Escape until the graph ends, then Stop() joins |
+| DirectPlay callbacks | ControllerRecordingService (fork `/network` only) | message queue (Enqueue), records and heap (CREATE_PLAYER) | ControllerRecordingMessageQueue's `m_lock`: test-and-set without an atomic |
+
+Compared with retail, function by function: InitializeMultimediaTimerService
+(period clamp), AcquireNamedMutex (OpenMutex, wait 0 or INFINITE, release and
+close on failure), StopPolling (spin, kill timer, release, close, end period),
+PollInput (every path after the acquire releases the mutex; same frame test),
+RunDigitalMusicWorker (QS_ALLEVENTS since round 20, WM_QUIT), DigitalMusicThreadProc,
+UpdatePlaybackBuffer (same try-lock, same chunk count `(pending + 1) % 8` and
+decrements, same unlock on every path), RestoreDigitalMusicOutput, StartDigitalMusicTrack,
+the queue's Enqueue/Dequeue/Shutdown locks: no rebuild difference in locking,
+handle or reference handling. Shutdown order (ShutdownPlatformServices, exact):
+game manager, audio (music: WM_QUIT, WaitForSingleObject, CloseHandle thread and
+event), input controllers (StopPolling first, then the controllers are freed),
+input service, renderer.
+
+### Retail bugs
+
+- **Fixed (fork, it hangs): the music hang.** OpenWaveFile opened the file
+  without sharing and returned on any failure with `m_workerState` still 1
+  (set by the constructor), so StopAndReleasePlaybackBuffer (exact) spun for
+  ever at the next Reopen (track change), AudioService::Shutdown (sound
+  quality change) or release (quit). Two copies with music, or any program
+  reading the music file, triggered it. Reproduced with one copy of the base
+  build while `holdall.py` held the music files (shared): hung in
+  StopAndReleasePlaybackBuffer < CloseWaveFile < Reopen < StartDigitalMusicTrack
+  at the menu-to-race change. Fix: FILE_SHARE_READ, and a failed open clears
+  the state (`FailWaveFileOpen`). With the fix, the same test with the files
+  held shared (music opens) and exclusively (music fails) ran and closed
+  normally, 2 of 2 each. OpenWaveFile 61.4 -> 59.6.
+- **Fixed (fork, it crashes): RestoreDigitalMusicOutput** (audio restart)
+  used CreateSoundBuffer's buffer and the notification interface unchecked,
+  and after a failed open built a buffer from a stale or never-read format
+  that a later StartPlayback would decode into from the missing PCM ring.
+  Now it keeps the device and returns when no file is open, and returns when
+  either interface is missing. 33.0 -> 32.8. Not reached in game (needs a
+  failed music open plus a sound quality change).
+- Kept, documented: the poll mutex is named, so all copies share it (round
+  23); a copy frozen while holding it would stall the others' input and their
+  exit spin (StopPolling). The debugger runners end a crashed copy at once,
+  which abandons the mutex; AcquireNamedMutex then releases it.
+- Kept: DigitalMusicController::Shutdown posts WM_QUIT with
+  PostThreadMessage without checking it; if the worker had not yet reached
+  its first MsgWaitForMultipleObjects (no message queue yet) the post fails
+  and WaitForSingleObject waits for ever. Needs a release within
+  microseconds of the creation (the worker runs at HIGHEST priority); not
+  seen in any run.
+- Kept: StopAndReset (main thread) moves the decoder positions and the file
+  pointer while the worker may be decoding (it only waits for the worker in
+  StopAndReleasePlaybackBuffer); at worst a burst of wrong samples in a
+  buffer that is being stopped. StartPlayback's own UpdatePlaybackBuffer(1)
+  is skipped when the worker holds the lock (stale first buffer).
+- Kept: ControllerRecordingMessageQueue's lock is `while (m_lock == 1) {}
+  m_lock = 1;`, not atomic, and CREATE_PLAYER allocates from the game heap on
+  the DirectPlay thread (MemoryHeap's overlap guard is fatal). Network play
+  only (fork `/network`, not yet run over a network).
+- Kept: CommentaryAudioStream opens its file without sharing and DebugBreaks
+  on failure; nothing in the rebuild (or, as far as is known, retail) calls
+  the commentary slots.
+
+### Stress tests
+
+`stress.py --exe EXE --runs N --jobs J --close LO,HI [--music] [--cases F]`
+starts copies with the parallel runner's options and debugger but without
+`/exitafter`, then closes each window with WM_CLOSE after a random time and
+expects a clean exit (code 0) within 20 s; a copy still running is a hang
+(every thread's stack is recorded). The regression's copies end with
+TerminateProcess, so this is the only test of the game's own shutdown.
+
+Results with the fixed build (rebased on 2ad34aa0):
+
+- 90 copies, 6 at a time, `/nomusic`, the parallel runner's cases (menu,
+  demos, races), closed between 0.3 and 30 s: 90 ok (11 closed while still
+  loading), every exit within 6 s of WM_CLOSE. 4.2 min.
+- Music on, one copy, `cycle.keys` (arcade race, pause, Quit Race, yes, back
+  to the main menu, three times; track changes menu > race > menu), closed
+  between 20 and 140 s: 6 of 6 ok. A full 150 s run reached the main menu
+  after each race (gc 4 > 0 three times).
+- Music files held by another process: base build hung (above); fixed build
+  2 + 2 ok (shared / exclusive).
+
+No hang, crash or leaked process in any run; the thread review found no
+other difference from retail in locking or handles.
+
+### What is left after round 24
+
+- The poll mutex per process under `/allowmultiple` (round 23's item).
+- The PostThreadMessage race in DigitalMusicController::Shutdown (retail;
+  a fix would wait for the worker's queue with an event before returning
+  from the constructor).
+- Network play's queue lock and heap use on the DirectPlay thread, once
+  `/network` can be tested.
+
 ## Patterns (apply them to other drafts)
 
 - **Helpers retail wrote in line.** When a draft calls a named helper that

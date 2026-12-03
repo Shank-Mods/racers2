@@ -22,6 +22,13 @@ void __fastcall RestoreDigitalMusicOutput(
 {
 	DigitalMusicOutputPrefix* output = (DigitalMusicOutputPrefix*) p_music;
 	output->m_device = p_device;
+	// Fork fix, not retail: after an audio restart (sound quality option)
+	// with no music file open (it failed to open), retail made a buffer from
+	// a stale or never-read format and later decoded from the missing PCM
+	// ring (access violation). The device is still kept for the next track.
+	if (p_music->m_streamHeader == NULL) {
+		return;
+	}
 	ZeroMemory(&output->m_format, sizeof(output->m_format));
 	WAVEFORMATEX& format = output->m_format;
 	format.wFormatTag = WAVE_FORMAT_PCM;
@@ -41,8 +48,18 @@ void __fastcall RestoreDigitalMusicOutput(
 	description.dwBufferBytes = p_music->m_bufferByteCount;
 	description.lpwfxFormat = &format;
 	p_device->CreateSoundBuffer(&description, &p_music->m_playbackBuffer, NULL);
+	// Fork fix, not retail: retail used the buffer and its notification
+	// interface without checking them (a NULL call when DirectSound refused
+	// the buffer). Without a buffer the music stays silent; every other use
+	// checks m_playbackBuffer.
+	if (p_music->m_playbackBuffer == NULL) {
+		return;
+	}
 	IDirectSoundNotify* notification = NULL;
 	p_music->m_playbackBuffer->QueryInterface(IID_IDirectSoundNotify, (void**) &notification);
+	if (notification == NULL) {
+		return;
+	}
 	DSBPOSITIONNOTIFY positions[8];
 	for (LegoU32 i = 0; i < 8; ++i) {
 		positions[i].dwOffset = p_music->m_chunkByteCount * (i + 1) - 1;
