@@ -36,7 +36,7 @@ static const LegoU32 g_savedGameNameSize = 0x14;
 static const LegoU32 g_savedGameSettingsNamesOffset = 0x004; // GameControllerName[2]
 static const LegoU32 g_savedGameScoresOffset = 0x244;        // GameControllerScore[3][25]
 static const LegoU32 g_savedGameScoreCount = 75;
-static const LegoU32 g_savedGameScoreSize = 0x18; // name (0x14) + float
+static const LegoU32 g_savedGameScoreSize = 0x18;          // name (0x14) + float
 static const LegoU32 g_savedGameSessionNamesOffset = 0x08; // StorySession::m_names[2]
 
 // FILELIST.INF entries (FileManager::Initialize): only the two u32 after the
@@ -105,7 +105,9 @@ inline void SwapSavedGame(void* p_save)
 	// The UTF-16 names.
 	for (index = 0; index < 2; ++index) {
 		SwapSavedGameName(save + g_savedGameSettingsNamesOffset + index * g_savedGameNameSize);
-		SwapSavedGameName(save + g_savedGameSessionOffset + g_savedGameSessionNamesOffset + index * g_savedGameNameSize);
+		SwapSavedGameName(
+			save + g_savedGameSessionOffset + g_savedGameSessionNamesOffset + index * g_savedGameNameSize
+		);
 	}
 	for (index = 0; index < g_savedGameScoreCount; ++index) {
 		SwapSavedGameName(save + g_savedGameScoresOffset + index * g_savedGameScoreSize);
