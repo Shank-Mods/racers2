@@ -1376,15 +1376,14 @@ static GameObject* __fastcall CarDisplayIndexedRecordOwnerDestroy(GameObject* p_
 	return p_object;
 }
 
-// STUB: LEGORACERS2 0x004e7ec0
+// FUNCTION: LEGORACERS2 0x004e7ec0
 static void __fastcall NormalizeCarDisplayIndexedRecords(GameObject* p_object, void*)
 {
 	CarDisplayIndexedRecordOwner* owner = (CarDisplayIndexedRecordOwner*) p_object;
-	static const LegoFloat scale = 3.1250002384185791015625f;
-	static const LegoFloat offset = 2.1250002384185791015625f;
 	for (LegoS32 i = 0; i < 0x40; ++i) {
 		LegoFloat* value = (LegoFloat*) &owner->m_records[i * 5];
-		*value = (*value * scale - offset) * *value;
+		LegoFloat original = *value;
+		*value = (original * 3.1250002384185791015625f - 2.1250002384185791015625f) * original;
 	}
 }
 
