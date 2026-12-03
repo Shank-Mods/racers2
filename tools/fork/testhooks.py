@@ -120,6 +120,22 @@ def summarize(entries):
     return summary
 
 
+def crash_log_text(event):
+    """A crash event as a file resolve_stack.py reads (a "stack:" line)."""
+    stack = " ".join(word for word in event.get("stack", "").split(",") if word)
+    return "Crash %s at %s (%s %s)\nstack: %s\n" % (event.get("code", "?"), event.get("addr", "?"),
+                                                    event.get("access", "-"), event.get("target", "-"), stack)
+
+
+def describe_state(state):
+    """A short human summary of one state line."""
+    parts = []
+    for key in ("gc", "menu", "race", "lap", "laps", "place", "story", "foyer", "speed", "fps", "device"):
+        if key in state:
+            parts.append("%s %s" % (key, state[key]))
+    return ", ".join(parts)
+
+
 def read_bmp(path):
     """(width, height, rows) of an uncompressed 24- or 32-bit BMP; rows are
     top-down bytes in B, G, R order (3 bytes a pixel)."""
@@ -184,6 +200,19 @@ def picture_changed(paths):
         if sum(abs(x - y) for x, y in zip(a, b)) > 256:
             return "yes"
     return "no"
+
+
+def distinct_frames(captures):
+    """The files of captures [(time, file)] taken at different moments: a
+    capture that was due while nothing was drawn (device lost, loading) is
+    taken with the next drawn frame, possibly together with others."""
+    seen, files = set(), []
+    for when, path in captures:
+        if when in seen or not path:
+            continue
+        seen.add(when)
+        files.append(path)
+    return files
 
 
 def bmp_to_png(source, target):

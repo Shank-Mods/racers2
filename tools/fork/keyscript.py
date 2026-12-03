@@ -4,7 +4,10 @@ A key script is a list of steps separated by ";" or new lines:
 
     5:hold UP 20; 8:tap SPACE; 12:hold LEFT 1.5; 30:tap ESCAPE; 33:press DOWN; 35:release DOWN
 
-Each step is "<seconds after launch>:<action> <key> [duration]":
+Each step is "<seconds after launch>:<action> <key> [duration]" (a step
+starting with "#" is a comment). The rebuild's /inputscript option reads the
+same format inside the game (src/core/debug/forktesthooks.cpp), timed by its
+test clock: seconds since the process started, times /timescale.
 
     tap KEY [d]    press, then release d seconds later (default 0.15)
     hold KEY d     press, then release d seconds later
@@ -63,7 +66,7 @@ def parse(script):
     """Turn a key script into a time-sorted list of (seconds, code, is_down)."""
     events = []
     for step in re.split(r"[;\n]", script or ""):
-        if not step.strip():
+        if not step.strip() or step.strip().startswith("#"):
             continue
         match = _STEP.match(step)
         if not match:

@@ -58,6 +58,7 @@ from ctypes import wintypes
 
 import _common
 import keyscript
+import testhooks
 
 kernel32 = ctypes.WinDLL("kernel32", use_last_error=True)
 user32 = ctypes.WinDLL("user32", use_last_error=True)
@@ -275,6 +276,182 @@ def record_crash(process, tid, info, first_chance, address, log):
         f.write("stack: " + " ".join("%08x" % w for w in trail[:40]) + "\n")
 
 
+def pid_from_log(log_path):
+    for entry in testhooks.read_log(log_path)[:3]:
+        if entry.get("event") == "start" and entry.get("pid", "").isdigit():
+            return int(entry["pid"])
+    return None
+
+
+def run_hooked(args, script, game_args, exe):
+    """One run driven by the game's own test hooks: no window capture, no
+    SendInput, no focus. Returns the exit status."""
+    temp_dir = os.path.abspath(args.isolate) if args.isolate else os.path.join(os.path.abspath(args.out),
+                                                                               "%s-temp" % args.name)
+    os.makedirs(temp_dir, exist_ok=True)
+    os.makedirs(args.out, exist_ok=True)
+    log_path = os.path.join(temp_dir, testhooks.LOG_NAME)
+    guard_log = os.path.join(temp_dir, "lr2-unfinished.log")
+    crash_log = os.path.join(args.out, "lr2-crash.log")
+    exit_file = os.path.join(temp_dir, "lr2-exit.txt")
+    for stale in (log_path, guard_log, crash_log, exit_file):
+        if os.path.exists(stale):
+            os.remove(stale)
+    for old in testhooks.shot_files(temp_dir):
+        os.remove(old)
+    if script.strip():
+        with open(os.path.join(temp_dir, testhooks.SCRIPT_NAME), "w", encoding="ascii") as f:
+            f.write(script.replace(";", "\n") + "\n")
+    shot_times = sorted(float(t) for t in args.shots.split(",") if t.strip())
+    hooks = testhooks.hook_arguments(shot_times, exit_after=args.seconds, timescale=args.timescale,
+                                     script=bool(script.strip()))
+    window = "" if args.fullscreen else "/windowed /width 640 /height 480 /renderinactive /allowmultiple"
+    full = " ".join(part for part in (game_args, window, hooks) if part)
+    if len(full) > 250:
+        print("outcome: refused (command line of %d characters; the game reads only 255)" % len(full))
+        return 1
+    if args.fullscreen and find_game_pid() is not None:
+        print("outcome: refused (a copy is running and --fullscreen changes the display mode for it)")
+        return 1
+    started = time.time()
+    launch(temp_dir, full, exe)
+    print("launched: %s" % full, flush=True)
+    pid = None
+    while pid is None and time.time() - started < 30:
+        time.sleep(0.2)
+        pid = pid_from_log(log_path)
+        if pid is None and os.path.exists(exit_file) and os.path.getsize(exit_file) > 0:
+            break
+    if pid is None:
+        print("outcome: no-start (no test log with a process id within 30 s; %s)" % log_path)
+        return 1
+    attach = not args.no_attach
+    if attach:
+        if not kernel32.DebugActiveProcess(pid):
+            print("outcome: no-attach (debugger attach failed: %d)" % ctypes.get_last_error())
+            return 1
+        kernel32.DebugSetProcessKillOnExit(False)
+    process = kernel32.OpenProcess(0x1F0FFF, False, pid)
+
+    # The copy ends itself at --seconds test seconds (/exitafter); give it
+    # time to load and to wait for a drawn last frame.
+    deadline = started + args.seconds / args.timescale + 30
+    outcome, detail = None, ""
+    event = ctypes.create_string_buffer(256)
+    attached = attach
+    next_check = next_status = 0.0
+    while outcome is None:
+        now = time.time()
+        if now >= deadline:
+            outcome = "stalled"
+            break
+        if now >= next_check:
+            next_check = now + 0.5
+            if os.path.exists(guard_log) and os.path.getsize(guard_log) > 0:
+                time.sleep(0.3)
+                outcome = "guard"
+                break
+            text = dialog_text(pid)
+            if text:
+                outcome, detail = "dialog", text
+                break
+            summary = testhooks.summarize(testhooks.read_log(log_path))
+            if summary["crash"]:
+                with open(crash_log, "w") as f:
+                    f.write(testhooks.crash_log_text(summary["crash"]))
+                outcome = "crash"
+                break
+            if now >= next_status:
+                next_status = now + 10
+                print("  %5.0f s  test %5.1f s  %s" % (now - started, summary["last_time"],
+                                                       testhooks.describe_state(summary["last"])), flush=True)
+        if not attach:
+            if kernel32.WaitForSingleObject(process, 100) == 0:
+                exit_code = wintypes.DWORD()
+                kernel32.GetExitCodeProcess(process, ctypes.byref(exit_code))
+                outcome, detail = "exit", "code %d" % exit_code.value
+            continue
+        if kernel32.WaitForDebugEvent(event, 100):
+            code, event_pid, tid = struct.unpack_from("<III", event, 0)
+            status = DBG_CONTINUE
+            if code == EXCEPTION_DEBUG_EVENT:
+                exception, _, _, address = struct.unpack_from("<IIQQ", event, 16)
+                first_chance = struct.unpack_from("<I", event, 168)[0]
+                info = struct.unpack_from("<QQ", event, 48)
+                if exception == ACCESS_VIOLATION and (CODE_START <= address < CODE_END or first_chance == 0):
+                    record_crash(process, tid, info, first_chance, address, crash_log)
+                    outcome = "crash"
+                    kernel32.ContinueDebugEvent(event_pid, tid, DBG_CONTINUE)
+                    break
+                if exception not in (0x80000003, 0x4000001F):
+                    status = DBG_EXCEPTION_NOT_HANDLED
+            elif code == EXIT_PROCESS_DEBUG_EVENT:
+                outcome, detail = "exit", "code %d" % struct.unpack_from("<I", event, 16)[0]
+                kernel32.ContinueDebugEvent(event_pid, tid, status)
+                attached = False
+                break
+            kernel32.ContinueDebugEvent(event_pid, tid, status)
+
+    elapsed = time.time() - started
+    summary = testhooks.summarize(testhooks.read_log(log_path))
+    if outcome == "exit" and summary["exit"] == "exitafter" and detail == "code 0":
+        outcome, detail = "timeout", "ran the full %g test seconds and ended itself (/exitafter)" % args.seconds
+    if outcome == "exit" and summary["crash"]:
+        with open(crash_log, "w") as f:
+            f.write(testhooks.crash_log_text(summary["crash"]))
+        outcome = "crash"
+    if outcome == "stalled":
+        detail = "no /exitafter exit; the test log stopped at %.1f test seconds" % summary["last_time"]
+    if outcome != "exit" and outcome != "timeout" and not args.keep:
+        kernel32.TerminateProcess(process, 1)
+    if attached:
+        if args.keep and outcome not in ("crash",):
+            kernel32.DebugActiveProcessStop(pid)
+        else:
+            kernel32.TerminateProcess(process, 1)
+            kernel32.DebugActiveProcessStop(pid)
+
+    print("outcome: %s after %.0f s%s" % (outcome, elapsed, (" (" + detail + ")") if detail else ""))
+    if outcome == "guard":
+        with open(guard_log, errors="replace") as f:
+            print("  " + f.readline().strip())
+        for line in name_stack(guard_log)[:12]:
+            print("  " + line)
+    elif outcome == "crash":
+        for line in name_stack(crash_log)[:14]:
+            print("  " + line)
+    print("test log: %s (%d state lines, last at %.1f test seconds)" % (log_path, summary["states"],
+                                                                       summary["last_time"]))
+    if summary["last"]:
+        print("last state: " + testhooks.describe_state(summary["last"]))
+    if summary["race_states"]:
+        print("race states seen: %s; highest lap %d" % (" ".join(summary["race_states"]), summary["max_lap"]))
+    if summary["keys"]:
+        print("scripted key events played: %d" % summary["keys"])
+    for error in summary["errors"]:
+        print("test hook error: %s" % error)
+    if summary["device_lost"]:
+        print("warning: the Direct3D device was lost (another program had a fullscreen display): "
+              "frames were not drawn while it was")
+    bmps = testhooks.shot_files(temp_dir)
+    pngs = []
+    for bmp in bmps:
+        label = os.path.splitext(os.path.basename(bmp))[0].replace("shot-", "")
+        png = os.path.join(args.out, "%s-%s.png" % (args.name, label))
+        try:
+            testhooks.bmp_to_png(bmp, png)
+            pngs.append(png)
+        except (OSError, ValueError) as error:
+            print("could not convert %s: %s" % (bmp, error))
+    print("picture changing between shots: %s" % testhooks.picture_changed(
+        testhooks.distinct_frames(summary["captures"])))
+    for failure in summary["capture_failures"]:
+        print("capture failed: %s" % " ".join("%s=%s" % item for item in sorted(failure.items())))
+    for path in pngs:
+        print("screenshot: " + path)
+    return 0 if outcome == "timeout" or (outcome == "exit" and detail == "code 0") else 1
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--seconds", type=float, default=85.0, help="give up after this long (default 85)")
@@ -299,6 +476,15 @@ def main():
                         help="do not attach as a debugger (no crash detection); for the original game")
     parser.add_argument("--movies", action="store_true",
                         help="play the startup movies (the rebuild otherwise gets /nomovies)")
+    parser.add_argument("--no-hooks", action="store_true",
+                        help="drive the game from outside (window screenshots, SendInput keys, focus) even when "
+                             "the executable has the in-game test hooks")
+    parser.add_argument("--fullscreen", action="store_true",
+                        help="with the hooks: run fullscreen (changes the display mode; one copy only) instead "
+                             "of a windowed background copy")
+    parser.add_argument("--timescale", type=float, default=1.0,
+                        help="with the hooks: run the game clock N times faster (/timescale; --seconds and "
+                             "--shots are then game seconds)")
     args = parser.parse_args()
     script = args.keys
     if args.keys_file:
@@ -315,6 +501,20 @@ def main():
     except OSError:
         pass
 
+    game_args = args.game_args
+    if args.demo is not None:
+        game_args = (game_args + " /demo %d" % args.demo).strip()
+    if args.race is not None:
+        game_args = (game_args + " /race %d" % args.race).strip()
+    exe = resolve_exe(args.exe)
+    if args.exe != "retail" and not args.movies:
+        game_args = (game_args + " /nomovies").strip()
+    if not os.path.exists(exe):
+        parser.error("no such executable: %s" % exe)
+    if not args.no_hooks and testhooks.exe_supports_hooks(exe):
+        return run_hooked(args, script, game_args, exe)
+    if args.timescale != 1.0:
+        parser.error("--timescale needs an executable with the test hooks")
     if find_game_pid() is not None:
         print("outcome: refused (the game is already running; only one copy can run)")
         return 1
@@ -329,16 +529,6 @@ def main():
     shot_times = sorted(float(t) for t in args.shots.split(",") if t.strip())
 
     started = time.time()
-    game_args = args.game_args
-    if args.demo is not None:
-        game_args = (game_args + " /demo %d" % args.demo).strip()
-    if args.race is not None:
-        game_args = (game_args + " /race %d" % args.race).strip()
-    exe = resolve_exe(args.exe)
-    if args.exe != "retail" and not args.movies:
-        game_args = (game_args + " /nomovies").strip()
-    if not os.path.exists(exe):
-        parser.error("no such executable: %s" % exe)
     launch(temp_dir, game_args, exe)
     pid = None
     while pid is None and time.time() - started < 30:

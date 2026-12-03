@@ -753,6 +753,23 @@ void WriteStateLine(double p_time)
 	WriteLogLine(line);
 }
 
+// The game ended by itself (WM_QUIT, a start-up failure, exit()).
+void __cdecl WriteProcessExitLine()
+{
+	if (s_log != NULL) {
+		// device=0: the game quit during start-up before it had a Direct3D
+		// device (seen while another copy held a fullscreen display).
+		LegoChar line[96];
+		sprintf(
+			line,
+			"t=%.2f event=exit reason=process device=%d",
+			ReadTestSeconds(),
+			g_displayRenderer != NULL && g_displayRenderer->m_device != NULL ? 1 : 0
+		);
+		WriteLogLine(line);
+	}
+}
+
 } // namespace
 
 void ForkTestHooksStartup()
@@ -813,6 +830,7 @@ void ForkTestHooksStartup()
 		);
 		WriteLogLine(line);
 		SetUnhandledExceptionFilter(WriteCrashLine);
+		atexit(WriteProcessExitLine);
 	}
 	option = FindOption(commandLine, "/inputscript");
 	if (option != NULL) {
