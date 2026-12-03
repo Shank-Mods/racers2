@@ -257,12 +257,39 @@ class EndianSwapTest(unittest.TestCase):
             first = struct.unpack_from("<I", data, words * 4 + 12)[0]
             self.assertLess(first, size, name)
 
+    def swap_many(self, fmt, datas):
+        """The harness's conversion of each of `datas`, in one run."""
+        folder = tempfile.mkdtemp(dir=self.tmp)
+        lines = []
+        for number, data in enumerate(datas):
+            src = os.path.join(folder, "%d.in" % number)
+            with open(src, "wb") as f:
+                f.write(data)
+            lines.append("%s %s %s\n" % (fmt, src, os.path.join(folder, "%d.out" % number)))
+        listing = os.path.join(folder, "list.txt")
+        with open(listing, "w") as f:
+            f.writelines(lines)
+        self.run_harness("batch", listing)
+        results = []
+        for number in range(len(datas)):
+            with open(os.path.join(folder, "%d.out" % number), "rb") as f:
+                results.append(f.read())
+        shutil.rmtree(folder, ignore_errors=True)
+        return results
+
     def check_parts(self, fmt, name, data, parts):
-        swapped = self.swap(fmt, data)
-        expected = big_endian_parts(data, parts)
-        if swapped != expected:
-            first = next(i for i in range(len(data)) if swapped[i] != expected[i])
-            self.fail("%s %s: first difference at 0x%x" % (fmt, name, first))
+        self.check_many(fmt, [(name, data, parts)])
+
+    def check_many(self, fmt, items):
+        """items: (name, data, parts); each converted file must equal its
+        big-endian re-encoding."""
+        for start in range(0, len(items), 500):
+            chunk = items[start:start + 500]
+            for (name, data, parts), swapped in zip(chunk, self.swap_many(fmt, [i[1] for i in chunk])):
+                expected = big_endian_parts(data, parts)
+                if swapped != expected:
+                    first = next(i for i in range(len(data)) if swapped[i] != expected[i])
+                    self.fail("%s %s: first difference at 0x%x" % (fmt, name, first))
 
     def test_skeletons(self):
         self.need_game()
@@ -271,7 +298,7 @@ class EndianSwapTest(unittest.TestCase):
         for name, data in files:
             self.assertEqual(data[:8], b"SKELBIN\0", name)
             self.assertEqual(struct.unpack_from("<2I", data, 8), (2, len(data)), name)
-            self.check_parts("bsb", name, data, skeleton_parts(data))
+        self.check_many("bsb", [(name, data, skeleton_parts(data)) for name, data in files])
 
     def test_animations(self):
         self.need_game()
@@ -281,12 +308,31 @@ class EndianSwapTest(unittest.TestCase):
             self.assertEqual(data[:8], b"ANIMBIN\0", name)
             frames, quaternions = struct.unpack_from("<h6xI", data, 0x10)
             self.assertEqual(len(data), 0x20 + frames * (0x18 + quaternions * 16), name)
-            self.check_parts("bsa", name, data, animation_parts(data))
+        self.check_many("bsa", [(name, data, animation_parts(data)) for name, data in files])
+
+    def test_textures(self):
+        self.need_game()
+        files = archive_files(".MIP") + archive_files(".TGA")
+        self.assertGreaterEqual(len(files), 3500)
+        items = []
+        for name, data in files:
+            id_length, image_type, bits = data[0], data[2], data[16]
+            self.assertIn(image_type, (1, 2, 3), name)
+            parts = []
+            if id_length == 20:
+                self.assertEqual(data[18:22], b"AIF1", name)
+                parts.append((18, "5I"))  # magic, mip levels, three flags
+            if bits == 16:  # ARGB1555 words (none in retail)
+                start = 18 + id_length
+                parts.append((start, "%dH" % ((len(data) - start) // 2)))
+            items.append((name, data, parts))
+        self.check_many("tga", items)
 
     def test_occlusion(self):
         self.need_game()
         files = archive_files("\\OCCLUSION DATA")
         self.assertEqual(len(files), 9)
+        items = []
         for name, data in files:
             version, width, depth = struct.unpack_from("<3I", data)
             self.assertEqual(version, 3, name)
@@ -296,7 +342,8 @@ class EndianSwapTest(unittest.TestCase):
             visibility = (width * depth + 1) * sum((s + 3) // 4 for s in sizes)
             self.assertEqual(len(data), 12 + visibility + 0x20 * sum(sizes), name)
             # 2-bit visibility codes are bytes; the nodes are f32[7] + u32 state
-            self.check_parts("occlusion", name, data, [(0, "3I"), (12 + visibility, "7fI" * sum(sizes))])
+            items.append((name, data, [(0, "3I"), (12 + visibility, "7fI" * sum(sizes))]))
+        self.check_many("occlusion", items)
 
     def test_saved_games(self):
         saves = sorted(glob.glob(os.path.join(SAVES, "*.GameSave")))

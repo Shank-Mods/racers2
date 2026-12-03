@@ -1,12 +1,15 @@
 #include "io/files/winfile.h"
+#include "math/floatround.h"
 #include "memory/memoryblock.h"
 #include "memory/memoryheap.h"
 #include "render/bitmap/bitmapimage.h"
 #include "render/core/renderer.h"
 #include "render/resources/rendererrecords.h"
-#include "math/floatround.h"
 
 #include <math.h>
+#if LR2_SWAP_ON_LOAD
+#include "io/files/assetbyteorder.h"
+#endif
 #include <stdlib.h>
 #include <string.h>
 
@@ -131,6 +134,23 @@ inline void PrepareBitmapImageForTexture(BitmapImage* p_image)
 	if (p_image->m_bitsPerPixel == 24) {
 		const LegoS32 pixelCount = GetMipPixelCount(p_image);
 		LegoU8* source = p_image->m_pixels + pixelCount * 3 - 3;
+#if LR2_SWAP_ON_LOAD
+		// B, G, R -> B, G, R, 0xff by bytes (retail reads an unaligned
+		// little-endian word). Backwards, as each pixel's bytes are read
+		// before any are written.
+		LegoU8* destination = p_image->m_pixels + pixelCount * 4 - 4;
+		for (LegoS32 i = pixelCount; i > 0; i--) {
+			LegoU8 blue = source[0];
+			LegoU8 green = source[1];
+			LegoU8 red = source[2];
+			destination[0] = blue;
+			destination[1] = green;
+			destination[2] = red;
+			destination[3] = 0xff;
+			source -= 3;
+			destination -= 4;
+		}
+#else
 		LegoU32* destination = (LegoU32*) (p_image->m_pixels + pixelCount * 4 - 4);
 		for (LegoS32 i = pixelCount; i > 0; i--) {
 			LegoU32 pixel = *(LegoU32*) source;
@@ -138,6 +158,7 @@ inline void PrepareBitmapImageForTexture(BitmapImage* p_image)
 			source -= 3;
 			destination--;
 		}
+#endif
 	}
 	else if (p_image->m_bitsPerPixel == 16) {
 		const LegoS32 pixelCount = GetMipPixelCount(p_image);
@@ -145,8 +166,17 @@ inline void PrepareBitmapImageForTexture(BitmapImage* p_image)
 		LegoU32* destination = (LegoU32*) (p_image->m_pixels + pixelCount * 4 - 4);
 		for (LegoS32 i = pixelCount; i > 0; i--) {
 			const LegoS32 pixel = *source;
+#if LR2_SWAP_ON_LOAD
+			// 32-bit pixels are B, G, R, A bytes in memory on every host.
+			WriteLittleEndian32(
+				destination,
+				((LegoU32) (pixel << 9) & 0x00f80000) | ((LegoU32) (pixel << 6) & 0x0000f800) |
+					((LegoU32) (pixel << 3) & 0x000000f8) | ((LegoU32) ~pixel & 0xff000000)
+			);
+#else
 			*destination = ((LegoU32) (pixel << 9) & 0x00f80000) | ((LegoU32) (pixel << 6) & 0x0000f800) |
 						   ((LegoU32) (pixel << 3) & 0x000000f8) | ((LegoU32) ~pixel & 0xff000000);
+#endif
 			source--;
 			destination--;
 		}
@@ -266,7 +296,10 @@ LegoBool32 DisplayRenderer::LoadTextureImage(
 )
 {
 	DecompThiscallVoid(
-		&((const TextureLoadingRendererDispatch*) m_vtable)->m_setTextureIndexMap, this, (LegoU32) p_id, (LegoU32) p_id
+		&((const TextureLoadingRendererDispatch*) m_vtable)->m_setTextureIndexMap,
+		this,
+		(LegoU32) p_id,
+		(LegoU32) p_id
 	);
 	RendererTextureRecord* record = &m_textureRecords[p_id];
 	if (!SetTextureRecordDimensions(
@@ -316,7 +349,10 @@ LegoBool32 DisplayRenderer::LoadCubeTextureFace(
 )
 {
 	DecompThiscallVoid(
-		&((const TextureLoadingRendererDispatch*) m_vtable)->m_setTextureIndexMap, this, (LegoU32) p_id, (LegoU32) p_id
+		&((const TextureLoadingRendererDispatch*) m_vtable)->m_setTextureIndexMap,
+		this,
+		(LegoU32) p_id,
+		(LegoU32) p_id
 	);
 	RendererTextureRecord* record = &m_textureRecords[p_id];
 	if (p_faceIndex == 0) {
@@ -420,7 +456,11 @@ LegoBool32 DisplayRenderer::BuildMipSidecar(
 	const LegoS32 allocationBytes = GetMipByteCount(&image, image.m_bitsPerPixel >> 3);
 	image.m_pixels = (LegoU8*) GetMemoryHeap()->AllocateFromEnd((LegoU32) allocationBytes, "MipMap Bitmap");
 	FillMemoryBlock(image.m_pixels, 0, allocationBytes);
-	CopyMemoryBlock(image.m_pixels, p_sourceImage->m_pixels, GetMipByteCount(p_sourceImage, p_sourceImage->m_bitsPerPixel >> 3));
+	CopyMemoryBlock(
+		image.m_pixels,
+		p_sourceImage->m_pixels,
+		GetMipByteCount(p_sourceImage, p_sourceImage->m_bitsPerPixel >> 3)
+	);
 	if ((imageFlags[0] & 0x800) != 0 && image.m_bitsPerPixel == 8) {
 		LegoU8* palette = (LegoU8*) image.m_palette;
 		for (LegoS32 i = 0; i < 256; i++) {
@@ -637,8 +677,10 @@ LegoBool32 __stdcall GenerateNormalMap(const LegoChar* p_outputPath, BitmapImage
 			const LegoFloat inverseLength =
 				g_normalMapUnitLength / (LegoFloat) sqrt(dx * dx + dy * dy + g_normalMapUnitLength);
 			LegoU8* output = pixels + (y * width + x) * 4;
-			output[2] = (LegoU8) RoundFloatToInt(-(inverseLength * dx) * g_normalMapChannelScale + g_normalMapChannelCenter);
-			output[1] = (LegoU8) RoundFloatToInt((inverseLength * dy) * g_normalMapChannelScale + g_normalMapChannelCenter);
+			output[2] =
+				(LegoU8) RoundFloatToInt(-(inverseLength * dx) * g_normalMapChannelScale + g_normalMapChannelCenter);
+			output[1] =
+				(LegoU8) RoundFloatToInt((inverseLength * dy) * g_normalMapChannelScale + g_normalMapChannelCenter);
 			output[0] = (LegoU8) RoundFloatToInt(inverseLength * g_normalMapChannelScale + g_normalMapChannelCenter);
 			output[3] = 0xff;
 		}
@@ -671,9 +713,15 @@ inline void UpdateTextureRecordFormatImpl(RendererTextureRecord* p_record, Bitma
 	if ((LegoS32) p_deviceMemory < 0x06400000 && (flags & 0x003fffc0) > 0x40) {
 		flags = (flags & 0xffc0007f) | 0x40;
 	}
+#if LR2_SWAP_ON_LOAD
+	if ((*(LegoU16*) ((LegoU8*) p_image + 0x0e) & 0x800) != 0) { // the flags' high byte, bit 3
+		flags |= 0x100;
+	}
+#else
 	if ((((LegoU8*) p_image)[0x0f] & 8) != 0) {
 		flags |= 0x100;
 	}
+#endif
 	p_record->m_flags0x9c = flags;
 }
 
@@ -752,10 +800,24 @@ LegoBool32 BitmapImage::WriteBitmapTgaFile(const LegoChar* p_path)
 	header[0] = isMip ? 20 : 0;
 	header[1] = m_bitsPerPixel == 8 ? 1 : 0;
 	header[2] = m_bitsPerPixel == 8 ? 1 : 2;
+#if LR2_SWAP_ON_LOAD
+	// The file is little-endian: the u16 fields byte by byte.
+	{
+		LegoU16 colorMapLength = (LegoU16) (*((LegoU16*) ((LegoU8*) this + 0x0e)) & 0x1ff);
+		header[5] = (LegoU8) colorMapLength;
+		header[6] = (LegoU8) (colorMapLength >> 8);
+		header[12] = (LegoU8) m_width;
+		header[13] = (LegoU8) ((LegoU16) m_width >> 8);
+		header[14] = (LegoU8) m_height;
+		header[15] = (LegoU8) ((LegoU16) m_height >> 8);
+	}
+	header[7] = isMip ? 32 : 24;
+#else
 	*(LegoU16*) (header + 5) = *((LegoU16*) ((LegoU8*) this + 0x0e)) & 0x1ff;
 	header[7] = isMip ? 32 : 24;
 	*(LegoU16*) (header + 12) = (LegoU16) m_width;
 	*(LegoU16*) (header + 14) = (LegoU16) m_height;
+#endif
 	header[16] = m_bitsPerPixel;
 	file.WriteExact(header, sizeof(header));
 
@@ -766,6 +828,9 @@ LegoBool32 BitmapImage::WriteBitmapTgaFile(const LegoChar* p_path)
 		metadata[2] = (flags >> 9) & 1;
 		metadata[3] = (flags >> 10) & 1;
 		metadata[4] = (flags >> 11) & 1;
+#if LR2_SWAP_ON_LOAD
+		SwapTgaImageId(metadata, g_tgaMipIdSize);
+#endif
 		file.WriteExact(metadata, 20);
 	}
 
@@ -778,6 +843,14 @@ LegoBool32 BitmapImage::WriteBitmapTgaFile(const LegoChar* p_path)
 		}
 	}
 
+#if LR2_SWAP_ON_LOAD
+	// 16-bit pixels are little-endian in the file: swapped for the write and back.
+	LegoU32 pixelBytes = (LegoU32) GetMipByteCount(this, m_bitsPerPixel >> 3);
+	SwapTgaPixels(m_pixels, pixelBytes, m_bitsPerPixel);
+	file.WriteExact(m_pixels, pixelBytes);
+	SwapTgaPixels(m_pixels, pixelBytes, m_bitsPerPixel);
+#else
 	file.WriteExact(m_pixels, GetMipByteCount(this, m_bitsPerPixel >> 3));
+#endif
 	return TRUE;
 }

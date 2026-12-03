@@ -85,4 +85,51 @@ inline void SwapOcclusionNodes(void* p_nodes, LegoU32 p_count)
 	SwapArray32(p_nodes, p_count * (g_occlusionNodeSize / 4));
 }
 
+// ---------------------------------------------------------------------------
+// Textures (.MIP, .tga; BitmapImage::LoadTga, WriteBitmapTgaFile). The 18-byte
+// TGA header is assembled from bytes by the loader (already portable). A .MIP
+// has a 20-byte image ID of five u32: "AIF1" (0x31464941), mip levels,
+// recommend compression, allow compression, alpha channel. Then the palette
+// (8-bit images only: BGR or BGRA bytes) and the pixels of every mip level:
+// bytes for 8, 24 and 32 bits per pixel, u16 ARGB1555 for 16 (none in the
+// retail archive).
+
+static const LegoU32 g_tgaHeaderSize = 18;
+static const LegoU32 g_tgaMipIdSize = 20;
+static const LegoU32 g_tgaMipIdMagic = 0x31464941; // "AIF1"
+
+inline void SwapTgaImageId(void* p_id, LegoU32 p_length)
+{
+	if (p_length == g_tgaMipIdSize) {
+		SwapArray32(p_id, g_tgaMipIdSize / 4);
+	}
+}
+
+inline void SwapTgaPixels(void* p_pixels, LegoU32 p_bytes, LegoU32 p_bitsPerPixel)
+{
+	if (p_bitsPerPixel == 16) {
+		SwapArray16(p_pixels, p_bytes / 2);
+	}
+}
+
+// A whole file, the way LoadTga walks it (for tests and tools).
+inline void SwapTgaFile(void* p_data, LegoU32 p_size)
+{
+	LegoU8* data = (LegoU8*) p_data;
+	if (p_size < g_tgaHeaderSize) {
+		return;
+	}
+	LegoU32 offset = g_tgaHeaderSize + data[0];
+	if (offset > p_size) {
+		return;
+	}
+	SwapTgaImageId(data + g_tgaHeaderSize, data[0]);
+	if (data[16] == 8) {
+		offset += (LegoU32) (data[5] | ((data[6] & 1) << 8)) * (data[7] >> 3);
+	}
+	if (offset < p_size) {
+		SwapTgaPixels(data + offset, p_size - offset, data[16]);
+	}
+}
+
 #endif // LR2_ASSETBYTEORDER_H

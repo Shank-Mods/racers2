@@ -5,8 +5,12 @@
 // game's GTC block decompressor (io/compression/gtccompression.cpp).
 //
 //   endianswaptest swap <format> <in> <out>
-//       format: filelist compress cfg ccd gamesave strings bsb bsa
+//       format: filelist compress cfg ccd gamesave strings bsb bsa tga
+//       occlusion (and more below, in SwapCommand)
 //       Converts a whole file in place, as the loader does after reading it.
+//   endianswaptest batch <list>
+//       The same for many files: each line of <list> is "<format> <in> <out>"
+//       (paths without spaces).
 //   endianswaptest loadsave <GameSave> <out>
 //       Big-endian load of a GameSave (checksums checked on the file bytes,
 //       then converted): prints "ok" or "bad", then "consistent" when the
@@ -93,6 +97,9 @@ static int SwapCommand(const char* p_format, const char* p_in, const char* p_out
 		SwapAnimationHeader(data);
 		SwapAnimationBody(data + g_animationHeaderSize, size - g_animationHeaderSize);
 	}
+	else if (strcmp(p_format, "tga") == 0) {
+		SwapTgaFile(data, size);
+	}
 	else if (strcmp(p_format, "occlusion") == 0 && size >= 12) {
 		// TerrainOcclusion::Load: three swapped words, the visibility bytes
 		// (sizes as TerrainOcclusion computes them), the nodes level by level.
@@ -133,6 +140,7 @@ static int SwapCommand(const char* p_format, const char* p_in, const char* p_out
 		return 2;
 	}
 	WriteWholeFile(p_out, data, size);
+	free(data);
 	return 0;
 }
 
@@ -291,6 +299,24 @@ int main(int p_argc, char** p_argv)
 	}
 	if (p_argc >= 6 && strcmp(p_argv[1], "gtc") == 0) {
 		return GtcCommand(p_argc, p_argv);
+	}
+	if (p_argc == 3 && strcmp(p_argv[1], "batch") == 0) {
+		FILE* list = fopen(p_argv[2], "r");
+		if (list == NULL) {
+			return 2;
+		}
+		char format[64];
+		char in[1024];
+		char out[1024];
+		while (fscanf(list, "%63s %1023s %1023s", format, in, out) == 3) {
+			int result = SwapCommand(format, in, out);
+			if (result != 0) {
+				fprintf(stderr, "%s %s: %d\n", format, in, result);
+				return result;
+			}
+		}
+		fclose(list);
+		return 0;
 	}
 	fprintf(stderr, "usage: see the top of endianswaptest.cpp\n");
 	return 2;
