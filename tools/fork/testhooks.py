@@ -56,8 +56,29 @@ SAVEDIR_ROOT_LIMIT = 64
 SAVEDIR_BASE_VARIABLE = "LR2_SAVEDIR_BASE"
 
 
+# Where test output goes (run folders, shots, logs, user folders): the
+# folder named by %LR2_WORK_DIR%, else E:\lr2-work when it exists (C: is
+# short of space on the test PC), else the TEMP folder. Keep it short: the
+# user folders below it must stay within SAVEDIR_ROOT_LIMIT characters.
+WORK_DIR_VARIABLE = "LR2_WORK_DIR"
+DEFAULT_WORK_DIR = r"E:\lr2-work"
+
+
+def work_dir():
+    chosen = os.environ.get(WORK_DIR_VARIABLE)
+    if chosen:
+        return chosen
+    if os.path.isdir(DEFAULT_WORK_DIR):
+        return DEFAULT_WORK_DIR
+    return tempfile.gettempdir()
+
+
 def savedir_base():
-    return os.path.join(tempfile.gettempdir(), "lr2u")
+    """The user folders: <work>/u, or TEMP/lr2u when the work folder is TEMP."""
+    base = work_dir()
+    if os.path.normcase(os.path.abspath(base)) == os.path.normcase(os.path.abspath(tempfile.gettempdir())):
+        return os.path.join(base, "lr2u")
+    return os.path.join(base, "u")
 
 
 def savedir_root(name):

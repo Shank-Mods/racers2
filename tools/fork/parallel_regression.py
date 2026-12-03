@@ -2278,7 +2278,8 @@ def main():
     parser.add_argument("--extra-args", default="", help='added to every case (/nomusic is added unless --music)')
     parser.add_argument("--music", action="store_true",
                         help="do not add /nomusic (copies that want the same music file hang: see the notes)")
-    parser.add_argument("--out", help="output folder (default %%TEMP%%\\lr2-parallel\\<date-time>)")
+    parser.add_argument("--out", help="output folder (default <work>\\lr2-parallel\\<date-time>; <work> is "
+                        "%%LR2_WORK_DIR%%, else E:\\lr2-work when it exists, else %%TEMP%%)")
     parser.add_argument("--keep-files", action="store_true",
                         help="keep every case's TEMP folder and user folder, and earlier runs in the default "
                              "output folder (normally only failed cases' files and the latest run are kept)")
@@ -2411,7 +2412,7 @@ def main():
         print("warning: another copy of the game is running; if it is fullscreen, the windowed copies draw "
               "nothing while it holds the display (reported as 'device lost')")
     if not args.out:
-        runs = os.path.join(os.environ.get("TEMP", "."), "lr2-parallel")
+        runs = os.path.join(testhooks.work_dir(), "lr2-parallel")
         args.out = os.path.join(runs, time.strftime("%Y%m%d-%H%M%S"))
         if not args.keep_files and os.path.isdir(runs):
             # Only the latest run is kept in the default folder (disk space).

@@ -13,6 +13,14 @@ Commands below are run from the repository root on Windows, with a 64-bit
 Python (the project's `.venv`). In Git Bash put `MSYS_NO_PATHCONV=1` in front
 of commands that pass game options (otherwise `/autodrive` becomes a path).
 
+## Where output goes
+
+Run folders, shots, logs and the copies' user folders go under the **work
+folder** `<work>`: `%LR2_WORK_DIR%` when set, else `E:\lr2-work` when that
+folder exists (the test PC's C: drive is short of space), else `%TEMP%`
+(`work_dir()` in `tools/fork/testhooks.py`). Keep it short: the user folders
+(`<work>\u\u<8 hex digits>`) must stay within 64 characters.
+
 ## Before you start
 
 - Build the game (`tools/build.py`, see `docs/fork-notes.md`).
@@ -28,7 +36,7 @@ of commands that pass game options (otherwise `/autodrive` becomes a path).
   import at a stand-in (`core/debug/forktesthooks.cpp`; the retail-matching
   `BuildUserDataPath` is unchanged; the copy exits if the patch fails). A
   plain name is a folder under `%LR2_SAVEDIR_BASE%`, which the launch
-  wrappers set to the tools' own `%TEMP%\lr2u` (a sandboxed tool's writes to
+  wrappers set to `<work>\u` (`%TEMP%\lr2u` when the work folder is TEMP; see "Where output goes") (a sandboxed tool's writes to
   `%LOCALAPPDATA%` can be redirected where the game cannot see them; without
   the variable the hook uses `%LOCALAPPDATA%\lr2u`). The folder must stay
   short (at most 64 characters): the game keeps save paths in 128-character
@@ -53,7 +61,7 @@ of commands that pass game options (otherwise `/autodrive` becomes a path).
 
 With a hooked build this starts a windowed 640 x 480 copy in the background
 (`/windowed /renderinactive /allowmultiple /nomovies`), with its own TEMP
-folder under `--out` (default `%TEMP%\lr2-test\<name>-temp`), and the hooks
+folder under `--out` (default `<work>\lr2-test\<name>-temp`), and the hooks
 `/testlog test.log /capture shots <--shots> /exitafter <--seconds>`. It
 stops at the first guard, crash, error dialog or exit, or when the copy ends
 itself at `--seconds`. It prints:
@@ -83,7 +91,7 @@ second copy gets `/nomusic`, see below). Options:
   run also loses its shots folder and its user folder (kept when the game
   saved into it). `--keep-files` keeps everything. `parallel_regression.py`
   likewise deletes a passed case's TEMP and user folders and keeps only the
-  latest run under `%TEMP%\lr2-parallel` (`--keep-files` there too).
+  latest run under `<work>\lr2-parallel` (`--keep-files` there too).
 
 ## Key-driven tests
 
@@ -144,7 +152,7 @@ and no key is sent from outside. Each case ends when its copy ends itself at
 65 s; its report line gives the outcome, how far it got (race states, lap,
 place, key events, test seconds), whether the picture changed, and warnings.
 `report.txt` and `report.json` are in the output folder (default
-`%TEMP%\lr2-parallel\<date-time>`); exit status 0 when every case passed.
+`<work>\lr2-parallel\<date-time>`); exit status 0 when every case passed.
 
 Key-driven cases: a case file line may name a key script:
 

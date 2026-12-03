@@ -558,8 +558,9 @@ def main():
     parser.add_argument("--seconds", type=float, default=85.0, help="give up after this long (default 85)")
     parser.add_argument("--shots", default="10,30,60", help="screenshot times in seconds, comma separated")
     parser.add_argument("--name", default="run", help="prefix for screenshot files")
-    parser.add_argument("--out", default=os.path.join(os.environ.get("TEMP", "."), "lr2-test"),
-                        help="folder for screenshots and the crash log (default %%TEMP%%\\lr2-test)")
+    parser.add_argument("--out", default=os.path.join(testhooks.work_dir(), "lr2-test"),
+                        help="folder for screenshots and the crash log (default <work>\\lr2-test; <work> is "
+                             "%%LR2_WORK_DIR%%, else E:\\lr2-work when it exists, else %%TEMP%%)")
     parser.add_argument("--isolate", help="use this folder as the game's TMP/TEMP (default: the normal TEMP)")
     parser.add_argument("--keep", action="store_true", help="leave the game running at the end")
     parser.add_argument("--game-args", default="",
