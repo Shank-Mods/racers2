@@ -186,12 +186,14 @@ static void ForkApplyRenderInactiveOption()
 	static ApplicationDispatch s_dispatch;
 	if (s_enabled < 0) {
 		s_enabled = FUN_004b4a60((LegoChar*) "/renderinactive") != FALSE ? 1 : 0;
-		s_dispatch = g_applicationPrimaryDispatch;
-		s_dispatch.m_value0x94 = ForkRenderWhileInactive;
 	}
-	// Only the running game's table; the exit table already answers TRUE.
+	// Copies whatever table the application has, so "/devmode"'s copy
+	// (controllerstartupscene.cpp, slot 0x14) keeps its slot, and it copies
+	// this one in turn. The exit table already answers TRUE.
 	Application* application = GetApplication();
-	if (s_enabled != 0 && application->m_vtable == &g_applicationPrimaryDispatch) {
+	if (s_enabled != 0 && application->m_vtable != &s_dispatch && application->m_vtable != &g_applicationExitDispatch) {
+		s_dispatch = *application->m_vtable;
+		s_dispatch.m_value0x94 = ForkRenderWhileInactive;
 		application->m_vtable = &s_dispatch;
 	}
 }
