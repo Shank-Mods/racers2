@@ -107,15 +107,27 @@ def install_folder():
     return os.path.dirname(match.group(1).replace("\\\\", "\\"))
 
 
-def find_game_pid():
+def game_pids():
+    """Process ids of every running "LEGO Racers 2.exe" (any build, any agent)."""
     output = subprocess.run(
         ["tasklist", "/FI", "IMAGENAME eq LEGO Racers 2.exe", "/FO", "CSV", "/NH"],
         capture_output=True, text=True,
     ).stdout
+    pids = []
     for line in output.splitlines():
         fields = [field.strip('"') for field in line.split('","')]
         if len(fields) > 1 and fields[1].isdigit():
-            return int(fields[1])
+            pids.append(int(fields[1]))
+    return pids
+
+
+def find_game_pid(ignore=()):
+    """A running copy of the game that is not in `ignore`. Pass the copies
+    that ran before the launch, so that another agent's copy is never taken
+    for ours (and never attached to or terminated)."""
+    for pid in game_pids():
+        if pid not in ignore:
+            return pid
     return None
 
 
@@ -543,11 +555,12 @@ def main():
     shot_times = sorted(float(t) for t in args.shots.split(",") if t.strip())
 
     started = time.time()
+    already_running = set(game_pids())
     launch(temp_dir, game_args, exe)
     pid = None
     while pid is None and time.time() - started < 30:
         time.sleep(0.2)
-        pid = find_game_pid()
+        pid = find_game_pid(already_running)
     if pid is None:
         print("outcome: no-start (the game process did not appear within 30 s)")
         return 1
