@@ -166,42 +166,6 @@ static const GameObjectDispatchView g_sceneSpinnerDispatch = {
 // Templates. Retail fills each in a start-up initialiser.
 // GLOBAL: LEGORACERS2 0x00573a80
 static SceneSpinnerTemplate g_corkscrewSpinnerTemplate;
-// GLOBAL: LEGORACERS2 0x00573eb8
-static FoyerModelRenderTemplate g_corkscrewDrillTemplate;
-// GLOBAL: LEGORACERS2 0x00576000
-static FoyerModelRenderTemplate g_diskSensorTemplate;
-
-inline void FillCorkscrewModelTemplate(
-	FoyerModelRenderTemplate* p_template,
-	LegoU32 p_flags,
-	LegoFloat p_z,
-	LegoFloat p_friction,
-	const LegoChar* p_modelPath
-)
-{
-	p_template->m_base.m_flags = p_flags;
-	p_template->m_base.m_first = CharBuffer24("NoName");
-	p_template->m_base.m_second = CharBuffer24(g_corkscrewEmptyName);
-	p_template->m_physical.m_position.m_x = 0.0f;
-	p_template->m_physical.m_position.m_y = 0.0f;
-	p_template->m_physical.m_position.m_z = p_z;
-	p_template->m_physical.m_orientation.m_x = 0.0f;
-	p_template->m_physical.m_orientation.m_y = 0.0f;
-	p_template->m_physical.m_orientation.m_z = 0.0f;
-	p_template->m_physical.m_orientation.m_w = 1.0f;
-	p_template->m_physical.m_contactFriction = p_friction;
-	p_template->m_physical.m_contactResponse = 0.5f;
-	p_template->m_physical.m_propertyIndex = 0;
-	p_template->m_physical.m_mass = 1.0f;
-	p_template->m_physical.m_inertia.m_x = 1.0f;
-	p_template->m_physical.m_inertia.m_y = 1.0f;
-	p_template->m_physical.m_inertia.m_z = 1.0f;
-	CharBuffer128 path(p_modelPath);
-	memcpy(p_template->m_path, path.m_data, sizeof(p_template->m_path));
-	p_template->m_childFlags &= ~1;
-	p_template->m_childFlags &= ~2;
-	p_template->m_childFlags &= 3;
-}
 
 // Axis (0, 0, 1) and speed 600; everything else zero.
 // STUB: LEGORACERS2 0x004835e0
@@ -222,17 +186,24 @@ static void InitializeCorkscrewSpinnerTemplate()
 	g_corkscrewSpinnerTemplate.m_unk0x58 = 0.0f;
 }
 
-// STUB: LEGORACERS2 0x004836e0
-static void InitializeCorkscrewDrillTemplate()
-{
-	FillCorkscrewModelTemplate(
-		&g_corkscrewDrillTemplate,
-		0,
-		2.67f,
-		0.0f,
-		"game data\\common\\weapons\\corkscrew\\models\\corkscrew_drill.md2"
-	);
-}
+// The drill at the rocket's tip, 2.67 ahead; built by its start-up
+// initialiser (staticinitializers.h).
+// GLOBAL: LEGORACERS2 0x00573eb8
+static ModelTemplateFromFlags g_corkscrewDrillTemplate = ModelTemplateFromFlags(
+	0,
+	PhysicalLifecycleParameters(
+		AtomPhysicsParameters(
+			Vector3Value(0.0f, 0.0f, 2.67f),
+			QuaternionValue(Vector3Value(0.0f, 0.0f, 0.0f), 1.0f),
+			0.0f,
+			0.5f,
+			0
+		),
+		1.0f,
+		Vector3Value(1.0f, 1.0f, 1.0f)
+	),
+	CharBuffer128("game data\\common\\weapons\\corkscrew\\models\\corkscrew_drill.md2")
+);
 
 // Weapon slot +0x54. Retail loads 0 from 0x00533660 and adds 4.5 from
 // 0x0053365c. The meaning of the value is not established (the bloodhound
@@ -887,25 +858,29 @@ GameObject* __fastcall WeaponCorkscrewLifecycleDestroy(PhysicalLifecycleState* p
 	return DestroyWeaponCorkscrew(GetStateObject(p_state), NULL, p_flags);
 }
 
-// STUB: LEGORACERS2 0x0048d410
-static void InitializeDiskSensorTemplate()
-{
-	FillCorkscrewModelTemplate(
-		&g_diskSensorTemplate,
-		2,
-		0.0f,
-		0.5f,
-		"game data\\common\\weapons\\slizer disk\\disk sensor.md2"
-	);
-}
+// The disk sensor; built by its start-up initialiser (staticinitializers.h).
+// GLOBAL: LEGORACERS2 0x00576000
+static FoyerModelRenderTemplate g_diskSensorTemplate = FoyerModelRenderTemplate(
+	GameObjectTemplate(2),
+	PhysicalLifecycleParameters(
+		AtomPhysicsParameters(
+			Vector3Value(0.0f, 0.0f, 0.0f),
+			QuaternionValue(Vector3Value(0.0f, 0.0f, 0.0f), 1.0f),
+			0.5f,
+			0.5f,
+			0
+		),
+		1.0f,
+		Vector3Value(1.0f, 1.0f, 1.0f)
+	),
+	CharBuffer128("game data\\common\\weapons\\slizer disk\\disk sensor.md2")
+);
 
 // ---------------------------------------------------------------------------
 struct CorkscrewTemplateStartup {
 	CorkscrewTemplateStartup()
 	{
 		InitializeCorkscrewSpinnerTemplate();
-		InitializeCorkscrewDrillTemplate();
-		InitializeDiskSensorTemplate();
 	}
 };
 static CorkscrewTemplateStartup g_corkscrewTemplateStartup;

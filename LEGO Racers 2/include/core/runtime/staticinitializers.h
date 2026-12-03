@@ -1149,6 +1149,10 @@
 // FUNCTION: LEGORACERS2 0x004835b0
 // Static initializer for g_animationShortBlendRate
 
+// game/weapons/weaponcorkscrew.cpp
+// STUB: LEGORACERS2 0x004836e0
+// Static initializer for g_corkscrewDrillTemplate
+
 // game/weapons/weaponsmanager.cpp
 // FUNCTION: LEGORACERS2 0x00483880
 // Static initializer for g_weaponCorkscrewTemplate
@@ -1192,6 +1196,10 @@
 // Static initializer for g_animationBlendRate
 // FUNCTION: LEGORACERS2 0x00488920
 // Static initializer for g_animationShortBlendRate
+
+// game/world/trackpickups.cpp
+// STUB: LEGORACERS2 0x00489090
+// Static initializer for g_powerupBrickTemplate
 
 // game/world/trackpickups.cpp
 // FUNCTION: LEGORACERS2 0x004899b0
@@ -1246,6 +1254,10 @@
 // Static initializer for g_slizerFireSound
 // STUB: LEGORACERS2 0x0048d1f0
 // Static initializer for g_slizerExplodeSound
+
+// game/weapons/weaponcorkscrew.cpp
+// FUNCTION: LEGORACERS2 0x0048d410
+// Static initializer for g_diskSensorTemplate
 
 // game/weapons/weaponstealth.cpp
 // FUNCTION: LEGORACERS2 0x0048da60
@@ -1370,6 +1382,8 @@
 // Static initializer for g_bonusPickupBobRate
 // FUNCTION: LEGORACERS2 0x00495af0
 // Static initializer for g_bonusPickupFlightRate
+// STUB: LEGORACERS2 0x00495ba0
+// Static initializer for g_bonusPickupModelTemplate
 // FUNCTION: LEGORACERS2 0x00496490
 // Static initializer for g_bonusPickupFactoryRegistration
 
