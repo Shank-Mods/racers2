@@ -5,10 +5,12 @@
 #include "game/objects/gamemanager.h"
 #include "physics/dynamics/physicallifecycle.h"
 
-// The flag word at the end of a model template. Bit 0 is passed to the model
-// binding (retail cRenderObject's last argument); the others are unknown.
+// The flag word at the end of a model template. Bit 0 goes to the model
+// binding (retail cRenderObject's last argument): the object loads its own
+// copy of the model instead of sharing the cached one (characters, whose
+// models are recoloured). The other bits are unknown.
 struct FoyerModelRenderFlagBits {
-	LegoU32 m_bindingFlag : 1;
+	LegoU32 m_uncachedModel : 1;
 	LegoU32 m_unk0x01 : 1;
 	LegoU32 m_unk0x02 : 30;
 };
@@ -29,18 +31,18 @@ struct FoyerModelRenderTemplate {
 		const GameObjectTemplate& p_base,
 		const PhysicalLifecycleParameters& p_physical,
 		const CharBuffer128& p_path,
-		LegoU32 p_bindingFlag = 0
+		LegoU32 p_sharedModel = TRUE
 	)
 		: m_base(p_base), m_physical(p_physical)
 	{
 		SetPath(p_path);
-		SetFlagBits(p_bindingFlag);
+		SetFlagBits(p_sharedModel);
 	}
 	// The path array is copied as a whole, as the CharBuffer128 it came from.
 	void SetPath(const CharBuffer128& p_path) { *(CharBuffer128*) m_path = p_path; }
-	void SetFlagBits(LegoU32 p_bindingFlag)
+	void SetFlagBits(LegoU32 p_sharedModel)
 	{
-		m_flagBits.m_bindingFlag = p_bindingFlag;
+		m_flagBits.m_uncachedModel = !p_sharedModel;
 		m_flagBits.m_unk0x01 = 0;
 		m_flagBits.m_unk0x02 = 0;
 	}

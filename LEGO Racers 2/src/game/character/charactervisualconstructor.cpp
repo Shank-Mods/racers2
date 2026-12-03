@@ -70,17 +70,17 @@ static LegoU8 g_characterShieldInitialized;
 // GLOBAL: LEGORACERS2 0x00570c24
 static LegoU32 g_characterShieldHue;
 
-struct CharacterVisualModelTemplate : GameObjectTemplate {
-	LegoU32 m_properties[14];
-	CharBuffer128 m_modelPath;
-	LegoU32 m_unk0xec;
-};
-DECOMP_SIZE_ASSERT(CharacterVisualModelTemplate, 0xf0);
-DECOMP_STATIC_ASSERT(offsetof(CharacterVisualModelTemplate, m_properties) == 0x34);
-DECOMP_STATIC_ASSERT(offsetof(CharacterVisualModelTemplate, m_modelPath) == 0x6c);
-DECOMP_STATIC_ASSERT(offsetof(CharacterVisualModelTemplate, m_unk0xec) == 0xec);
-
-struct CharacterVisualBodyTemplate : CharacterVisualModelTemplate {
+// A character body's template: a model template (a mass-100 body with its
+// own copy of the model) plus the skeleton and skin paths.
+struct CharacterVisualBodyTemplate : FoyerModelRenderTemplate {
+	CharacterVisualBodyTemplate(
+		const FoyerModelRenderTemplate& p_model,
+		const CharBuffer128& p_skeletonPath,
+		const CharBuffer128& p_skinPath
+	)
+		: FoyerModelRenderTemplate(p_model), m_skeletonPath(p_skeletonPath), m_skinPath(p_skinPath)
+	{
+	}
 	CharBuffer128 m_skeletonPath;
 	CharBuffer128 m_skinPath;
 };
@@ -88,55 +88,88 @@ DECOMP_SIZE_ASSERT(CharacterVisualBodyTemplate, 0x1f0);
 DECOMP_STATIC_ASSERT(offsetof(CharacterVisualBodyTemplate, m_skeletonPath) == 0xf0);
 DECOMP_STATIC_ASSERT(offsetof(CharacterVisualBodyTemplate, m_skinPath) == 0x170);
 
+// The four templates are built by their start-up initialisers
+// (staticinitializers.h); the head's model path is replaced before each use.
 // GLOBAL: LEGORACERS2 0x0056f020
-static CharacterVisualBodyTemplate g_humanCharacterVisualBodyTemplate;
-// GLOBAL: LEGORACERS2 0x0056ed10
-static CharacterVisualBodyTemplate g_alienCharacterVisualBodyTemplate;
-// GLOBAL: LEGORACERS2 0x0056f218
-static CharacterVisualBodyTemplate g_ramaCharacterVisualBodyTemplate;
+static CharacterVisualBodyTemplate g_humanCharacterVisualBodyTemplate = CharacterVisualBodyTemplate(
+	FoyerModelRenderTemplate(
+		GameObjectTemplate(0),
+		PhysicalLifecycleParameters(
+			AtomPhysicsParameters(
+				Vector3Value(0.0f, 0.0f, 0.0f),
+				QuaternionValue(Vector3Value(0.0f, 0.0f, 0.0f), 1.0f),
+				0.5f,
+				0.2f,
+				0
+			),
+			100.0f,
+			Vector3Value(0.01f, 0.01f, 0.01f)
+		),
+		"game data\\characters\\bodies\\models\\minifig body.md2",
+		FALSE
+	),
+	"game data\\characters\\bodies\\models\\minifig body.bsb",
+	"game data\\characters\\bodies\\models\\minifig body.skn"
+);
 // GLOBAL: LEGORACERS2 0x0056f530
-static CharacterVisualModelTemplate g_characterVisualHeadTemplate;
-
-static void InitializeCharacterVisualModelTemplate(
-	CharacterVisualModelTemplate* p_template,
-	const LegoChar* p_name,
-	const LegoChar* p_modelPath,
-	LegoU32 p_secondProperty
-)
-{
-	p_template->m_flags = 0;
-	p_template->m_first = CharBuffer24(p_name);
-	p_template->m_second = CharBuffer24("");
-	for (LegoU32 i = 0; i < 14; ++i) {
-		p_template->m_properties[i] = 0;
-	}
-	p_template->m_properties[6] = 0x3f800000;
-	p_template->m_properties[7] = 0x3f000000;
-	p_template->m_properties[8] = p_secondProperty;
-	p_template->m_properties[10] = 0x42c80000;
-	p_template->m_properties[11] = 0x3c23d70a;
-	p_template->m_properties[12] = 0x3c23d70a;
-	p_template->m_properties[13] = 0x3c23d70a;
-	p_template->m_modelPath = CharBuffer128(p_modelPath);
-	p_template->m_unk0xec = 1;
-}
-
-static void InitializeHumanCharacterVisualBodyTemplate();
-static void InitializeHeadCharacterVisualTemplate();
-static void InitializeAlienCharacterVisualBodyTemplate();
-static void InitializeRamaCharacterVisualBodyTemplate();
-
-static void InitializeCharacterVisualModelTemplates()
-{
-	static LegoU32 initialized;
-	if (initialized == 0) {
-		InitializeHumanCharacterVisualBodyTemplate();
-		InitializeHeadCharacterVisualTemplate();
-		InitializeAlienCharacterVisualBodyTemplate();
-		InitializeRamaCharacterVisualBodyTemplate();
-		initialized = 1;
-	}
-}
+static FoyerModelRenderTemplate g_characterVisualHeadTemplate = FoyerModelRenderTemplate(
+	GameObjectTemplate(2, CharBuffer24("MiniFigHead")),
+	PhysicalLifecycleParameters(
+		AtomPhysicsParameters(
+			Vector3Value(0.0f, 0.0f, 0.0f),
+			QuaternionValue(Vector3Value(0.0f, 0.0f, 0.0f), 1.0f),
+			0.5f,
+			0.5f,
+			0
+		),
+		1.0f,
+		Vector3Value(1.0f, 1.0f, 1.0f)
+	),
+	"game data\\characters\\heads\\models\\alexis.md2",
+	FALSE
+);
+// GLOBAL: LEGORACERS2 0x0056ed10
+static CharacterVisualBodyTemplate g_alienCharacterVisualBodyTemplate = CharacterVisualBodyTemplate(
+	FoyerModelRenderTemplate(
+		GameObjectTemplate(0),
+		PhysicalLifecycleParameters(
+			AtomPhysicsParameters(
+				Vector3Value(0.0f, 0.0f, 0.0f),
+				QuaternionValue(Vector3Value(0.0f, 0.0f, 0.0f), 1.0f),
+				0.5f,
+				0.2f,
+				0
+			),
+			100.0f,
+			Vector3Value(0.01f, 0.01f, 0.01f)
+		),
+		"game data\\aliens\\alien bodies\\models\\alien body.md2",
+		FALSE
+	),
+	"game data\\aliens\\alien bodies\\models\\alien body.bsb",
+	"game data\\aliens\\alien bodies\\models\\alien body.skn"
+);
+// GLOBAL: LEGORACERS2 0x0056f218
+static CharacterVisualBodyTemplate g_ramaCharacterVisualBodyTemplate = CharacterVisualBodyTemplate(
+	FoyerModelRenderTemplate(
+		GameObjectTemplate(0),
+		PhysicalLifecycleParameters(
+			AtomPhysicsParameters(
+				Vector3Value(0.0f, 0.0f, 0.0f),
+				QuaternionValue(Vector3Value(0.0f, 0.0f, 0.0f), 1.0f),
+				0.5f,
+				0.2f,
+				0
+			),
+			100.0f,
+			Vector3Value(0.01f, 0.01f, 0.01f)
+		),
+		"game data\\ramas\\rama bodies\\models\\rama body.md2",
+		FALSE
+	),
+	"game data\\ramas\\rama bodies\\models\\rama body.bsb",
+	"game data\\ramas\\rama bodies\\models\\rama body.skn"
+);
 
 static void __fastcall SetCharacterVisualBodyPreviewAngle(GameObject*, void*, LegoFloat);
 
@@ -352,66 +385,6 @@ void CharacterVisualTemplate::Initialize(
 	m_bodypartName = *p_bodypartName;
 }
 
-// STUB: LEGORACERS2 0x0044e4c0
-static void InitializeHumanCharacterVisualBodyTemplate()
-{
-	InitializeCharacterVisualModelTemplate(
-		&g_humanCharacterVisualBodyTemplate,
-		"NoName",
-		"game data\\characters\\bodies\\models\\minifig body.md2",
-		0x3e4ccccd
-	);
-	g_humanCharacterVisualBodyTemplate.m_skeletonPath =
-		CharBuffer128("game data\\characters\\bodies\\models\\minifig body.bsb");
-	g_humanCharacterVisualBodyTemplate.m_skinPath =
-		CharBuffer128("game data\\characters\\bodies\\models\\minifig body.skn");
-}
-
-// STUB: LEGORACERS2 0x0044e6b0
-static void InitializeHeadCharacterVisualTemplate()
-{
-	InitializeCharacterVisualModelTemplate(
-		&g_characterVisualHeadTemplate,
-		"MiniFigHead",
-		"game data\\characters\\heads\\models\\alexis.md2",
-		0x3f000000
-	);
-	for (LegoU32 i = 10; i < 14; ++i) {
-		g_characterVisualHeadTemplate.m_properties[i] = 0x3f800000;
-	}
-	g_characterVisualHeadTemplate.m_flags = 2;
-}
-
-// STUB: LEGORACERS2 0x0044e850
-static void InitializeAlienCharacterVisualBodyTemplate()
-{
-	InitializeCharacterVisualModelTemplate(
-		&g_alienCharacterVisualBodyTemplate,
-		"NoName",
-		"game data\\aliens\\alien bodies\\models\\alien body.md2",
-		0x3e4ccccd
-	);
-	g_alienCharacterVisualBodyTemplate.m_skeletonPath =
-		CharBuffer128("game data\\aliens\\alien bodies\\models\\alien body.bsb");
-	g_alienCharacterVisualBodyTemplate.m_skinPath =
-		CharBuffer128("game data\\aliens\\alien bodies\\models\\alien body.skn");
-}
-
-// STUB: LEGORACERS2 0x0044ea40
-static void InitializeRamaCharacterVisualBodyTemplate()
-{
-	InitializeCharacterVisualModelTemplate(
-		&g_ramaCharacterVisualBodyTemplate,
-		"NoName",
-		"game data\\ramas\\rama bodies\\models\\rama body.md2",
-		0x3e4ccccd
-	);
-	g_ramaCharacterVisualBodyTemplate.m_skeletonPath =
-		CharBuffer128("game data\\ramas\\rama bodies\\models\\rama body.bsb");
-	g_ramaCharacterVisualBodyTemplate.m_skinPath =
-		CharBuffer128("game data\\ramas\\rama bodies\\models\\rama body.skn");
-}
-
 // FUNCTION: LEGORACERS2 0x0044ec20
 CharacterVisualBodyInstance::CharacterVisualBodyInstance(GameObjectTemplate* p_template) : CharacterWalker(p_template)
 {
@@ -448,7 +421,6 @@ static void __fastcall InitializeCharacterVisual(GameObject* p_object, void*)
 	LegoU8* bytes = (LegoU8*) visual;
 	LegoBool32 created = FALSE;
 	if ((p_object->m_flags & 0x800000) == 0) {
-		InitializeCharacterVisualModelTemplates();
 		void* controller = *(void**) (bytes + 0x5c);
 		if (controller != NULL) {
 			LegoU32 index = *(LegoU32*) ((LegoU8*) controller + 0x58);
@@ -464,7 +436,7 @@ static void __fastcall InitializeCharacterVisual(GameObject* p_object, void*)
 			*(LegoU32*) (bytes + 0x88) = *(LegoU32*) (bytes + 0x78);
 			*(LegoU32*) (bytes + 0x8c) = *(LegoU32*) (bytes + 0x7c);
 		}
-		CharacterVisualModelTemplate* bodyTemplate = &g_humanCharacterVisualBodyTemplate;
+		FoyerModelRenderTemplate* bodyTemplate = &g_humanCharacterVisualBodyTemplate;
 		LegoU32 species = 0;
 		if (*(LegoS32*) (bytes + 0x90) == -1) {
 			species = 1;
@@ -477,18 +449,18 @@ static void __fastcall InitializeCharacterVisual(GameObject* p_object, void*)
 			bodyTemplate = &g_ramaCharacterVisualBodyTemplate;
 		}
 		*(LegoU32*) (bytes + 0x80) = species;
-		memcpy(bodyTemplate->m_first.m_data, bytes + 0xa4, 0x18);
+		memcpy(bodyTemplate->m_base.m_first.m_data, bytes + 0xa4, 0x18);
 		void* bodyStorage = AllocateHeapMemory(0x3a0);
-		visual->m_body = bodyStorage == NULL ? NULL : new (bodyStorage) CharacterVisualBodyInstance(bodyTemplate);
+		visual->m_body = bodyStorage == NULL ? NULL : new (bodyStorage) CharacterVisualBodyInstance(&bodyTemplate->m_base);
 		visual->m_body->m_flags |= 0x400000;
 		BodypartManager* manager = (BodypartManager*) g_gameController.m_bodypartManager;
 		const CharBuffer128* head = manager->GetHeadModelPath(*(LegoS32*) (bytes + 0x84), species);
-		memcpy(g_characterVisualHeadTemplate.m_modelPath.m_data, head, 0x80);
+		memcpy(g_characterVisualHeadTemplate.m_path, head, 0x80);
 		void* headStorage = AllocateHeapMemory(0x18c);
 		visual->m_head =
 			headStorage == NULL
 				? NULL
-				: new (headStorage) CharacterVisualHeadInstance(e_gameObjectClass8, &g_characterVisualHeadTemplate);
+				: new (headStorage) CharacterVisualHeadInstance(e_gameObjectClass8, &g_characterVisualHeadTemplate.m_base);
 		visual->m_head->m_flags |= 0x400000;
 		DecompThiscallFunctionVoid(&SetCharacterVisualBodyPreviewAngle, visual->m_body, 70.0f);
 		LegoS32* textures = (LegoS32*) (bytes + 0xd8);

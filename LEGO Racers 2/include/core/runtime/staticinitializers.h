@@ -654,6 +654,16 @@
 // FUNCTION: LEGORACERS2 0x0044e400
 // Static initializer for g_raceStartPowerScale
 
+// game/character/charactervisualconstructor.cpp
+// FUNCTION: LEGORACERS2 0x0044e4c0
+// Static initializer for g_humanCharacterVisualBodyTemplate
+// FUNCTION: LEGORACERS2 0x0044e6b0
+// Static initializer for g_characterVisualHeadTemplate
+// FUNCTION: LEGORACERS2 0x0044e850
+// Static initializer for g_alienCharacterVisualBodyTemplate
+// FUNCTION: LEGORACERS2 0x0044ea40
+// Static initializer for g_ramaCharacterVisualBodyTemplate
+
 // game/world/checkpoints.cpp
 // FUNCTION: LEGORACERS2 0x00451aa0
 // Static initializer for g_twoPi
