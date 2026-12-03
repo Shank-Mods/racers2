@@ -102,10 +102,10 @@ void MenuLabelSelector::UpdateBounds()
 		if (top < m_bounds[1]) {
 			m_bounds[1] = top;
 		}
-		if (m_bounds[2] < width + left) {
+		if (width + left > m_bounds[2]) {
 			m_bounds[2] = width + left;
 		}
-		if (m_bounds[3] < top + height) {
+		if (top + height > m_bounds[3]) {
 			m_bounds[3] = top + height;
 		}
 	}

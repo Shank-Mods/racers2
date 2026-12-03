@@ -172,7 +172,7 @@ void MenuRangeSlider::SetClipRectangle(const LegoFloat* p_topLeft, const LegoFlo
 	}
 }
 
-// STUB: LEGORACERS2 0x0041aab0
+// FUNCTION: LEGORACERS2 0x0041aab0
 void MenuRangeSlider::UpdateBounds()
 {
 	MenuWidgetBase::UpdateBounds();
@@ -193,10 +193,10 @@ void MenuRangeSlider::UpdateBounds()
 		if (topLeft[1] < m_bounds[1]) {
 			m_bounds[1] = topLeft[1];
 		}
-		if (m_bounds[2] < bottomRight[0]) {
+		if (bottomRight[0] > m_bounds[2]) {
 			m_bounds[2] = bottomRight[0];
 		}
-		if (m_bounds[3] < bottomRight[1]) {
+		if (bottomRight[1] > m_bounds[3]) {
 			m_bounds[3] = bottomRight[1];
 		}
 	}

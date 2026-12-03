@@ -363,7 +363,7 @@ void MenuTrackSelector::UpdateBounds()
 			if (topLeft[1] < m_bounds[1]) {
 				m_bounds[1] = topLeft[1];
 			}
-			if (m_bounds[3] < bottomRight[1]) {
+			if (bottomRight[1] > m_bounds[3]) {
 				m_bounds[3] = bottomRight[1];
 			}
 		}

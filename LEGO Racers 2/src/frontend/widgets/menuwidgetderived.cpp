@@ -248,10 +248,10 @@ void MenuVolumeSlider::UpdateBounds()
 	if (top < m_bounds[1]) {
 		m_bounds[1] = top;
 	}
-	if (m_bounds[2] < right) {
+	if (right > m_bounds[2]) {
 		m_bounds[2] = right;
 	}
-	if (m_bounds[3] < bottom) {
+	if (bottom > m_bounds[3]) {
 		m_bounds[3] = bottom;
 	}
 	for (LegoU32 index = 0; index < 4; ++index) {
@@ -266,10 +266,10 @@ void MenuVolumeSlider::UpdateBounds()
 		if (spriteTop < m_bounds[1]) {
 			m_bounds[1] = spriteTop;
 		}
-		if (m_bounds[2] < spriteLeft + size[0]) {
+		if (spriteLeft + size[0] > m_bounds[2]) {
 			m_bounds[2] = spriteLeft + size[0];
 		}
-		if (m_bounds[3] < spriteTop + size[1]) {
+		if (spriteTop + size[1] > m_bounds[3]) {
 			m_bounds[3] = spriteTop + size[1];
 		}
 	}
@@ -388,10 +388,10 @@ void MenuChoiceSelector::UpdateBounds()
 			if (top < m_bounds[1]) {
 				m_bounds[1] = top;
 			}
-			if (m_bounds[2] < right) {
+			if (right > m_bounds[2]) {
 				m_bounds[2] = right;
 			}
-			if (m_bounds[3] < bottom) {
+			if (bottom > m_bounds[3]) {
 				m_bounds[3] = bottom;
 			}
 		}
@@ -469,10 +469,10 @@ void MenuTextGroup::UpdateBounds()
 			if (topLeft[1] < m_bounds[1]) {
 				m_bounds[1] = topLeft[1];
 			}
-			if (m_bounds[2] < bottomRight[0]) {
+			if (bottomRight[0] > m_bounds[2]) {
 				m_bounds[2] = bottomRight[0];
 			}
-			if (m_bounds[3] < bottomRight[1]) {
+			if (bottomRight[1] > m_bounds[3]) {
 				m_bounds[3] = bottomRight[1];
 			}
 		}

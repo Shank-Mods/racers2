@@ -253,10 +253,10 @@ void MenuCarPreviewSelector::UpdateBounds()
 		if (top < m_bounds[1]) {
 			m_bounds[1] = top;
 		}
-		if (m_bounds[2] < right) {
+		if (right > m_bounds[2]) {
 			m_bounds[2] = right;
 		}
-		if (m_bounds[3] < bottom) {
+		if (bottom > m_bounds[3]) {
 			m_bounds[3] = bottom;
 		}
 	}
