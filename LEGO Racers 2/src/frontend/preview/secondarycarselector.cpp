@@ -163,14 +163,12 @@ static void __fastcall AllocateSecondaryBuilderGrid(SecondaryBrickBuilder*, void
 static GameObject* __fastcall DestroySecondaryBrickBuilder(GameObject*, void*, LegoU32);
 static LegoU32 __fastcall GetSecondaryBrickBuilderSize(GameObject*, void*);
 static void InitializeSecondaryCarMenuItems();
-static void InitializeSecondaryCarPanelSprites();
 static void InitializeSecondaryBuilderGridDimensions();
 static void InitializeSecondaryBuilderCellDimensions();
 struct SecondaryBuilderTuningStartup {
 	SecondaryBuilderTuningStartup()
 	{
 		InitializeSecondaryCarMenuItems();
-		InitializeSecondaryCarPanelSprites();
 		InitializeSecondaryBuilderGridDimensions();
 		InitializeSecondaryBuilderCellDimensions();
 	}
@@ -209,6 +207,41 @@ extern const SecondaryBrickBuilderDispatch g_secondaryBrickBuilderDispatch = {
 	&GetSecondaryBrickBuilderSize
 };
 
+// The car builder's two views (top-down and 3D) are framed by 3x3 sprite
+// panels: the corners and edges are a border wide, a fraction of the
+// panel's size. Retail reads these from memory, so the table below is
+// filled in by its start-up initialiser (0x004658f0, marker in
+// core/runtime/staticinitializers.h).
+// GLOBAL: LEGORACERS2 0x0053277c
+static const LegoFloat c_topDownLeft = 0.015f;
+// GLOBAL: LEGORACERS2 0x00532780
+static const LegoFloat c_topDownTop = 0.315f;
+// GLOBAL: LEGORACERS2 0x00532784
+static const LegoFloat c_topDownWidth = 0.585f;
+// GLOBAL: LEGORACERS2 0x00532788
+static const LegoFloat c_topDownHeight = 0.5f;
+// GLOBAL: LEGORACERS2 0x0053278c
+static const LegoFloat c_threeDLeft = 0.615f;
+// GLOBAL: LEGORACERS2 0x00532790
+static const LegoFloat c_threeDTop = 0.36f;
+// GLOBAL: LEGORACERS2 0x00532794
+static const LegoFloat c_threeDWidth = 0.365f;
+// GLOBAL: LEGORACERS2 0x00532798
+static const LegoFloat c_threeDHeight = 0.455f;
+// GLOBAL: LEGORACERS2 0x0053279c
+static const LegoFloat c_threeDBorder = 0.07f;
+
+#define PANEL_SPRITE(p_name, p_texture, p_left, p_top, p_right, p_bottom)                                              \
+	{p_name,                                                                                                           \
+	 {p_left, p_top, p_right, p_bottom},                                                                               \
+	 {0.0f, 0.0f},                                                                                                     \
+	 0xffffffff,                                                                                                       \
+	 "Game Data\\Frontend\\Ch Builder Bits\\" p_texture ".tga",                                                        \
+	 {0.0f, 1.0f, 1.0f, 0.0f},                                                                                         \
+	 0,                                                                                                                \
+	 7,                                                                                                                \
+	 0,                                                                                                                \
+	 5}
 // GLOBAL: LEGORACERS2 0x005461b8
 static SecondarySelectionSpriteDefinition g_carSelectorSpriteDefinitions[26] = {
 	{"BackBottom",
@@ -291,187 +324,152 @@ static SecondarySelectionSpriteDefinition g_carSelectorSpriteDefinitions[26] = {
 	 0x00000000,
 	 0x00000000,
 	 0x00000006},
-	{"TopDown0",
-	 {0.0f, 0.0f, 0.0f, 0.0f},
-	 {0.0f, 0.0f},
-	 0x00000000,
-	 NULL,
-	 {0.0f, 0.0f, 0.0f, 0.0f},
-	 0x00000000,
-	 0x00000000,
-	 0x00000000,
-	 0x00000000},
-	{NULL,
-	 {0.0f, 0.0f, 0.0f, 0.0f},
-	 {0.0f, 0.0f},
-	 0x00000000,
-	 NULL,
-	 {0.0f, 0.0f, 0.0f, 0.0f},
-	 0x00000000,
-	 0x00000000,
-	 0x00000000,
-	 0x00000000},
-	{NULL,
-	 {0.0f, 0.0f, 0.0f, 0.0f},
-	 {0.0f, 0.0f},
-	 0x00000000,
-	 NULL,
-	 {0.0f, 0.0f, 0.0f, 0.0f},
-	 0x00000000,
-	 0x00000000,
-	 0x00000000,
-	 0x00000000},
-	{NULL,
-	 {0.0f, 0.0f, 0.0f, 0.0f},
-	 {0.0f, 0.0f},
-	 0x00000000,
-	 NULL,
-	 {0.0f, 0.0f, 0.0f, 0.0f},
-	 0x00000000,
-	 0x00000000,
-	 0x00000000,
-	 0x00000000},
-	{NULL,
-	 {0.0f, 0.0f, 0.0f, 0.0f},
-	 {0.0f, 0.0f},
-	 0x00000000,
-	 NULL,
-	 {0.0f, 0.0f, 0.0f, 0.0f},
-	 0x00000000,
-	 0x00000000,
-	 0x00000000,
-	 0x00000000},
-	{NULL,
-	 {0.0f, 0.0f, 0.0f, 0.0f},
-	 {0.0f, 0.0f},
-	 0x00000000,
-	 NULL,
-	 {0.0f, 0.0f, 0.0f, 0.0f},
-	 0x00000000,
-	 0x00000000,
-	 0x00000000,
-	 0x00000000},
-	{NULL,
-	 {0.0f, 0.0f, 0.0f, 0.0f},
-	 {0.0f, 0.0f},
-	 0x00000000,
-	 NULL,
-	 {0.0f, 0.0f, 0.0f, 0.0f},
-	 0x00000000,
-	 0x00000000,
-	 0x00000000,
-	 0x00000000},
-	{NULL,
-	 {0.0f, 0.0f, 0.0f, 0.0f},
-	 {0.0f, 0.0f},
-	 0x00000000,
-	 NULL,
-	 {0.0f, 0.0f, 0.0f, 0.0f},
-	 0x00000000,
-	 0x00000000,
-	 0x00000000,
-	 0x00000000},
-	{NULL,
-	 {0.0f, 0.0f, 0.0f, 0.0f},
-	 {0.0f, 0.0f},
-	 0x00000000,
-	 NULL,
-	 {0.0f, 0.0f, 0.0f, 0.0f},
-	 0x00000000,
-	 0x00000000,
-	 0x00000000,
-	 0x00000000},
-	{NULL,
-	 {0.0f, 0.0f, 0.0f, 0.0f},
-	 {0.0f, 0.0f},
-	 0x00000000,
-	 NULL,
-	 {0.0f, 0.0f, 0.0f, 0.0f},
-	 0x00000000,
-	 0x00000000,
-	 0x00000000,
-	 0x00000000},
-	{NULL,
-	 {0.0f, 0.0f, 0.0f, 0.0f},
-	 {0.0f, 0.0f},
-	 0x00000000,
-	 NULL,
-	 {0.0f, 0.0f, 0.0f, 0.0f},
-	 0x00000000,
-	 0x00000000,
-	 0x00000000,
-	 0x00000000},
-	{NULL,
-	 {0.0f, 0.0f, 0.0f, 0.0f},
-	 {0.0f, 0.0f},
-	 0x00000000,
-	 NULL,
-	 {0.0f, 0.0f, 0.0f, 0.0f},
-	 0x00000000,
-	 0x00000000,
-	 0x00000000,
-	 0x00000000},
-	{NULL,
-	 {0.0f, 0.0f, 0.0f, 0.0f},
-	 {0.0f, 0.0f},
-	 0x00000000,
-	 NULL,
-	 {0.0f, 0.0f, 0.0f, 0.0f},
-	 0x00000000,
-	 0x00000000,
-	 0x00000000,
-	 0x00000000},
-	{NULL,
-	 {0.0f, 0.0f, 0.0f, 0.0f},
-	 {0.0f, 0.0f},
-	 0x00000000,
-	 NULL,
-	 {0.0f, 0.0f, 0.0f, 0.0f},
-	 0x00000000,
-	 0x00000000,
-	 0x00000000,
-	 0x00000000},
-	{NULL,
-	 {0.0f, 0.0f, 0.0f, 0.0f},
-	 {0.0f, 0.0f},
-	 0x00000000,
-	 NULL,
-	 {0.0f, 0.0f, 0.0f, 0.0f},
-	 0x00000000,
-	 0x00000000,
-	 0x00000000,
-	 0x00000000},
-	{NULL,
-	 {0.0f, 0.0f, 0.0f, 0.0f},
-	 {0.0f, 0.0f},
-	 0x00000000,
-	 NULL,
-	 {0.0f, 0.0f, 0.0f, 0.0f},
-	 0x00000000,
-	 0x00000000,
-	 0x00000000,
-	 0x00000000},
-	{NULL,
-	 {0.0f, 0.0f, 0.0f, 0.0f},
-	 {0.0f, 0.0f},
-	 0x00000000,
-	 NULL,
-	 {0.0f, 0.0f, 0.0f, 0.0f},
-	 0x00000000,
-	 0x00000000,
-	 0x00000000,
-	 0x00000000},
-	{NULL,
-	 {0.0f, 0.0f, 0.0f, 0.0f},
-	 {0.0f, 0.0f},
-	 0x00000000,
-	 NULL,
-	 {0.0f, 0.0f, 0.0f, 0.0f},
-	 0x00000000,
-	 0x00000000,
-	 0x00000000,
-	 0x00000000},
+	PANEL_SPRITE(
+		"TopDown0",
+		"ch top left",
+		c_topDownLeft,
+		c_topDownTop,
+		c_topDownLeft + c_topDownWidth * 0.05f,
+		c_topDownTop + c_topDownWidth * 0.05f
+	),
+	PANEL_SPRITE(
+		"TopDown1",
+		"ch top mid",
+		c_topDownLeft + c_topDownWidth * 0.05f,
+		c_topDownTop,
+		c_topDownLeft + c_topDownWidth - c_topDownWidth * 0.05f,
+		c_topDownTop + c_topDownWidth * 0.05f
+	),
+	PANEL_SPRITE(
+		"TopDown2",
+		"ch top right",
+		c_topDownLeft + c_topDownWidth - c_topDownWidth * 0.05f,
+		c_topDownTop,
+		c_topDownLeft + c_topDownWidth,
+		c_topDownTop + c_topDownWidth * 0.05f
+	),
+	PANEL_SPRITE(
+		"TopDown3",
+		"ch left",
+		c_topDownLeft,
+		c_topDownTop + c_topDownWidth * 0.05f,
+		c_topDownLeft + c_topDownWidth * 0.05f,
+		c_topDownTop + c_topDownHeight - c_topDownWidth * 0.05f
+	),
+	PANEL_SPRITE(
+		"TopDown4",
+		"ch middle",
+		c_topDownLeft + c_topDownWidth * 0.05f,
+		c_topDownTop + c_topDownWidth * 0.05f,
+		c_topDownLeft + c_topDownWidth - c_topDownWidth * 0.05f,
+		c_topDownTop + c_topDownHeight - c_topDownWidth * 0.05f
+	),
+	PANEL_SPRITE(
+		"TopDown5",
+		"ch right",
+		c_topDownLeft + c_topDownWidth - c_topDownWidth * 0.05f,
+		c_topDownTop + c_topDownWidth * 0.05f,
+		c_topDownLeft + c_topDownWidth,
+		c_topDownTop + c_topDownHeight - c_topDownWidth * 0.05f
+	),
+	PANEL_SPRITE(
+		"TopDown6",
+		"ch bottom left",
+		c_topDownLeft,
+		c_topDownTop + c_topDownHeight - c_topDownWidth * 0.05f,
+		c_topDownLeft + c_topDownWidth * 0.05f,
+		c_topDownTop + c_topDownHeight
+	),
+	PANEL_SPRITE(
+		"TopDown7",
+		"ch bottom mid",
+		c_topDownLeft + c_topDownWidth * 0.05f,
+		c_topDownTop + c_topDownHeight - c_topDownWidth * 0.05f,
+		c_topDownLeft + c_topDownWidth - c_topDownWidth * 0.05f,
+		c_topDownTop + c_topDownHeight
+	),
+	PANEL_SPRITE(
+		"TopDown8",
+		"ch bottom right",
+		c_topDownLeft + c_topDownWidth - c_topDownWidth * 0.05f,
+		c_topDownTop + c_topDownHeight - c_topDownWidth * 0.05f,
+		c_topDownLeft + c_topDownWidth,
+		c_topDownTop + c_topDownHeight
+	),
+	PANEL_SPRITE(
+		"ThreeD0",
+		"ch top left",
+		c_threeDLeft,
+		c_threeDTop,
+		c_threeDLeft + c_threeDWidth * c_threeDBorder,
+		c_threeDTop + c_threeDHeight * c_threeDBorder
+	),
+	PANEL_SPRITE(
+		"ThreeD1",
+		"ch top mid",
+		c_threeDLeft + c_threeDWidth * c_threeDBorder,
+		c_threeDTop,
+		c_threeDLeft + c_threeDWidth - c_threeDWidth * c_threeDBorder,
+		c_threeDTop + c_threeDHeight * c_threeDBorder
+	),
+	PANEL_SPRITE(
+		"ThreeD2",
+		"ch top right",
+		c_threeDLeft + c_threeDWidth - c_threeDWidth * c_threeDBorder,
+		c_threeDTop,
+		c_threeDLeft + c_threeDWidth,
+		c_threeDTop + c_threeDHeight * c_threeDBorder
+	),
+	PANEL_SPRITE(
+		"ThreeD3",
+		"ch left",
+		c_threeDLeft,
+		c_threeDTop + c_threeDHeight * c_threeDBorder,
+		c_threeDLeft + c_threeDWidth * c_threeDBorder,
+		c_threeDTop + c_threeDHeight - c_threeDHeight * c_threeDBorder
+	),
+	PANEL_SPRITE(
+		"ThreeD4",
+		"ch middle",
+		c_threeDLeft + c_threeDWidth * c_threeDBorder,
+		c_threeDTop + c_threeDHeight * c_threeDBorder,
+		c_threeDLeft + c_threeDWidth - c_threeDWidth * c_threeDBorder,
+		c_threeDTop + c_threeDHeight - c_threeDHeight * c_threeDBorder
+	),
+	PANEL_SPRITE(
+		"ThreeD5",
+		"ch right",
+		c_threeDLeft + c_threeDWidth - c_threeDWidth * c_threeDBorder,
+		c_threeDTop + c_threeDHeight * c_threeDBorder,
+		c_threeDLeft + c_threeDWidth,
+		c_threeDTop + c_threeDHeight - c_threeDHeight * c_threeDBorder
+	),
+	PANEL_SPRITE(
+		"ThreeD6",
+		"ch bottom left",
+		c_threeDLeft,
+		c_threeDTop + c_threeDHeight - c_threeDHeight * c_threeDBorder,
+		c_threeDLeft + c_threeDWidth * c_threeDBorder,
+		c_threeDTop + c_threeDHeight
+	),
+	PANEL_SPRITE(
+		"ThreeD7",
+		"ch bottom mid",
+		c_threeDLeft + c_threeDWidth * c_threeDBorder,
+		c_threeDTop + c_threeDHeight - c_threeDHeight * c_threeDBorder,
+		c_threeDLeft + c_threeDWidth - c_threeDWidth * c_threeDBorder,
+		c_threeDTop + c_threeDHeight
+	),
+	PANEL_SPRITE(
+		"ThreeD8",
+		"ch bottom right",
+		c_threeDLeft + c_threeDWidth - c_threeDWidth * c_threeDBorder,
+		c_threeDTop + c_threeDHeight - c_threeDHeight * c_threeDBorder,
+		c_threeDLeft + c_threeDWidth,
+		c_threeDTop + c_threeDHeight
+	)
 };
+#undef PANEL_SPRITE
 // GLOBAL: LEGORACERS2 0x00545b70
 static const SecondarySelectionCategoryDefinition g_carSelectorCategories[12] = {
 	{{0x00000000, 0xffffffff, 0x00000003, 0x00000000}},
@@ -2071,67 +2069,6 @@ static void InitializeSecondaryCarMenuItems()
 	g_carSelectorItems.m_actions[0] = accept;
 	g_carSelectorItems.m_actions[1] = save;
 	g_carSelectorItems.m_actions[2] = cancel;
-}
-
-static void DefineSecondaryCarPanelSprites(
-	LegoU32 p_first,
-	const LegoChar* const* p_names,
-	LegoFloat p_left,
-	LegoFloat p_top,
-	LegoFloat p_width,
-	LegoFloat p_height,
-	LegoFloat p_borderX,
-	LegoFloat p_borderY
-)
-{
-	static const LegoChar* const paths[9] = {
-		"Game Data\\Frontend\\Ch Builder Bits\\ch top left.tga",
-		"Game Data\\Frontend\\Ch Builder Bits\\ch top mid.tga",
-		"Game Data\\Frontend\\Ch Builder Bits\\ch top right.tga",
-		"Game Data\\Frontend\\Ch Builder Bits\\ch left.tga",
-		"Game Data\\Frontend\\Ch Builder Bits\\ch middle.tga",
-		"Game Data\\Frontend\\Ch Builder Bits\\ch right.tga",
-		"Game Data\\Frontend\\Ch Builder Bits\\ch bottom left.tga",
-		"Game Data\\Frontend\\Ch Builder Bits\\ch bottom mid.tga",
-		"Game Data\\Frontend\\Ch Builder Bits\\ch bottom right.tga"
-	};
-	// Retail keeps the unrounded sums in x87 while subtracting the borders.
-	double right = (double) p_left + p_width;
-	double bottom = (double) p_top + p_height;
-	LegoFloat columns[4] = {p_left, p_left + p_borderX, (LegoFloat) (right - p_borderX), (LegoFloat) right};
-	LegoFloat rows[4] = {p_top, p_top + p_borderY, (LegoFloat) (bottom - p_borderY), (LegoFloat) bottom};
-	for (LegoU32 row = 0; row < 3; ++row) {
-		for (LegoU32 column = 0; column < 3; ++column) {
-			LegoU32 index = row * 3 + column;
-			SecondarySelectionSpriteDefinition definition = {
-				p_names[index],
-				{columns[column], rows[row], columns[column + 1], rows[row + 1]},
-				{0.0f, 0.0f},
-				0xffffffff,
-				paths[index],
-				{0.0f, 1.0f, 1.0f, 0.0f},
-				0,
-				7,
-				0,
-				5
-			};
-			g_carSelectorSpriteDefinitions[p_first + index] = definition;
-		}
-	}
-}
-
-// STUB: LEGORACERS2 0x004658f0
-static void InitializeSecondaryCarPanelSprites()
-{
-	static const LegoChar* const topDownNames[9] =
-		{"TopDown0", "TopDown1", "TopDown2", "TopDown3", "TopDown4", "TopDown5", "TopDown6", "TopDown7", "TopDown8"};
-	static const LegoChar* const threeDNames[9] =
-		{"ThreeD0", "ThreeD1", "ThreeD2", "ThreeD3", "ThreeD4", "ThreeD5", "ThreeD6", "ThreeD7", "ThreeD8"};
-	LegoFloat topDownBorder = 0.585f * 0.05f;
-	DefineSecondaryCarPanelSprites(8, topDownNames, 0.015f, 0.315f, 0.585f, 0.5f, topDownBorder, topDownBorder);
-	LegoFloat threeDBorderX = 0.365f * 0.07f;
-	LegoFloat threeDBorderY = 0.455f * 0.07f;
-	DefineSecondaryCarPanelSprites(17, threeDNames, 0.615f, 0.36f, 0.365f, 0.455f, threeDBorderX, threeDBorderY);
 }
 
 // FUNCTION: LEGORACERS2 0x00467520

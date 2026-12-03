@@ -847,6 +847,8 @@
 // frontend/preview/secondarycarselector.cpp
 // FUNCTION: LEGORACERS2 0x004654c0
 // Static initializer for g_twoPi
+// STUB: LEGORACERS2 0x004658f0
+// Static initializer for g_carSelectorSpriteDefinitions
 
 // game/character/characterpartpreset.cpp
 // FUNCTION: LEGORACERS2 0x004663d0
