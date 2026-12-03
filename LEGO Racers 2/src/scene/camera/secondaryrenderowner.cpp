@@ -474,9 +474,7 @@ LegoU32 SecondaryRenderOwner::FlySecondaryRenderOwner()
 	g_inputControllerManager->GetControllerInputForOwner((LegoU32) this, &input, 0, 0);
 	const LegoU8* bytes = (const LegoU8*) &input;
 	LegoFloat yaw = (LegoS8) bytes[2] * 0.0001230314956046641f;
-	// Retail computes the second axis here but applies the first axis to both angles below.
 	LegoFloat pitch = (LegoS8) bytes[3] * 0.0001230314956046641f;
-	(void) pitch;
 	const Matrix3* rotation = DecompThiscall(&TransformDispatch(&m_physical)->m_rotation, &m_physical);
 	Vector3 forward = {rotation->m_values[0][2], rotation->m_values[1][2], rotation->m_values[2][2]};
 	LegoFloat direction = (input & 0x100) != 0 ? 1.0f : 0.0f;
@@ -493,7 +491,7 @@ LegoU32 SecondaryRenderOwner::FlySecondaryRenderOwner()
 	forward.Add(DecompThiscall(&TransformDispatch(&m_physical)->m_position, &m_physical));
 	SetRenderPhysicalPosition(this, &forward);
 	m_angles.m_y -= yaw;
-	m_angles.m_x += yaw;
+	m_angles.m_x += pitch;
 	Matrix3 angles, transposed;
 	angles.FUN_004a4f60(&m_angles.m_x);
 	transposed.FUN_004a5040(&angles);

@@ -91,7 +91,7 @@ void CaptureScreenshot()
 	char path[128];
 	char name[32];
 	LegoBool32 available = FALSE;
-	LegoU32 number = firstY;
+	LegoU32 number = 0;
 	do {
 		strcpy(path, g_screenshotDirectory.m_data);
 		sprintf(name, "\\Photo%03d.bmp", number++);

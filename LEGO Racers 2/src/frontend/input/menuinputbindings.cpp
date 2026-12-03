@@ -303,6 +303,14 @@ LegoU32 MenuInputBindingWidget::HandleInput(LegoU32* p_result, const LegoU32* p_
 			targetSlot = m_pendingAction - 2;
 		}
 		target = (LegoS32*) ((LegoU8*) this + pairBase + targetSlot * 8);
+		{
+			// A button or axis without a name is not taken; capture goes on.
+			LegoS32 captured[2] = {capturedMode, capturedCode};
+			label = GetMenuInputName(mode, captured);
+			if (label == NULL || label[0] == 0) {
+				return 0;
+			}
+		}
 		firstSlot = mode == 1 ? 0 : 2;
 		for (slot = firstSlot; slot < 11; ++slot) {
 			LegoS32* candidate;
@@ -319,7 +327,7 @@ LegoU32 MenuInputBindingWidget::HandleInput(LegoU32* p_result, const LegoU32* p_
 				candidate[0] = target[0];
 				candidate[1] = target[1];
 				label = GetMenuInputName(mode, candidate);
-				if (label != NULL && label[0] != 0) {
+				if (label != NULL) {
 					m_inputRows[slot]->InitializeText(label, 0xd, 0.0f);
 				}
 				break;
@@ -329,7 +337,7 @@ LegoU32 MenuInputBindingWidget::HandleInput(LegoU32* p_result, const LegoU32* p_
 		target[1] = capturedCode;
 		label = GetMenuInputName(mode, target);
 		if (label != NULL) {
-			m_inputRows[m_pendingAction + 2]->InitializeText(label, 0xd, 0.0f);
+			m_inputRows[m_pendingAction]->InitializeText(label, 0xd, 0.0f);
 		}
 		m_pendingAction = -1;
 		*p_result = 0;
@@ -338,22 +346,26 @@ LegoU32 MenuInputBindingWidget::HandleInput(LegoU32* p_result, const LegoU32* p_
 	if (m_selectedAction == 0 && m_primarySelector != NULL) {
 		DecompThiscall(&m_primarySelector->m_vtable->m_unk0x10, m_primarySelector, p_result, p_input);
 		if (*p_result != 0xffffffff) {
+			// The list holds keyboard 0, keyboard 1 and the joystick, without
+			// a keyboard that the other player's binding already uses.
 			LegoS32 selection = m_primarySelector->m_selection;
-			if (selection == 0) {
-				if (m_bindingData[1] != 3 || m_bindingData[0] != 0) {
-					m_bindingData[1] = 3;
-					m_bindingData[0] = 0;
+			const LegoU32* other = (const LegoU32*) m_bindingSource;
+			LegoS32 listed = 0;
+			for (LegoS32 choice = 0; choice < 3; ++choice) {
+				if (choice < 2 && other[1] == 3 && other[0] == (LegoU32) choice) {
+					continue;
 				}
-			}
-			else if (selection == 1) {
-				if (m_bindingData[1] != 3 || m_bindingData[0] != 1) {
-					m_bindingData[1] = 3;
-					m_bindingData[0] = 1;
+				if (selection == listed) {
+					if (choice < 2) {
+						m_bindingData[1] = 3;
+						m_bindingData[0] = (LegoU32) choice;
+					}
+					else {
+						m_bindingData[1] = 1;
+						m_bindingData[0] = 0;
+					}
 				}
-			}
-			else {
-				m_bindingData[1] = 1;
-				m_bindingData[0] = 0;
+				listed++;
 			}
 			RefreshRows();
 			return 0;
@@ -397,51 +409,14 @@ LegoU32 MenuInputBindingWidget::HandleInput(LegoU32* p_result, const LegoU32* p_
 			}
 		}
 		else if (m_selectedAction == 13) {
+			// Back to the default bindings of this device.
 			LegoU32 resetMode = m_bindingData[1];
-			LegoU32 resetDevice = resetMode == 3 ? m_bindingData[0] : m_bindingMode;
-			m_bindingData[0] = resetDevice;
-			m_bindingData[1] = resetMode;
-			m_bindingData[2] = 1;
-			m_bindingData[3] = 0;
-			m_bindingData[5] = 0;
-			for (index = 0; index < 9; ++index) {
-				m_bindingData[7 + index * 2] = 0;
-				m_bindingData[25 + index * 2] = 0;
-			}
-			m_bindingData[0x24] = 1;
-			m_bindingData[0x28] = 1;
-			m_bindingData[0x2a] = 1;
-			m_bindingData[0x29] = 1;
-			m_bindingData[0x1a] = 0;
-			m_bindingData[0x1c] = 3;
-			m_bindingData[0x1e] = 4;
-			m_bindingData[0x20] = 6;
-			m_bindingData[0x22] = 7;
-			m_bindingData[0x26] = 2;
-			m_bindingData[0x27] = 2;
-			if (resetDevice == 0) {
-				m_bindingData[4] = 0xcb;
-				m_bindingData[6] = 0xcd;
-				m_bindingData[8] = 200;
-				m_bindingData[10] = 0x39;
-				m_bindingData[12] = 0xd0;
-				for (index = 0; index < 7; ++index) {
-					m_bindingData[14 + index * 2] = index + 2;
-				}
-			}
-			else {
-				m_bindingData[4] = 0x4b;
-				m_bindingData[6] = 0x4d;
-				m_bindingData[8] = 0x48;
-				m_bindingData[10] = 0x4c;
-				m_bindingData[12] = 0x50;
-				m_bindingData[14] = 0xd2;
-				m_bindingData[16] = 199;
-				m_bindingData[18] = 0xc9;
-				m_bindingData[20] = 0xd3;
-				m_bindingData[22] = 0xcf;
-				m_bindingData[24] = 0xd1;
-			}
+			LegoU32 resetDevice = resetMode == 3 ? m_bindingData[0] : (LegoU32) m_bindingMode;
+			g_gameController.InitializeControllerBindingProfile(
+				(GameControllerPairGroups*) m_bindingData,
+				resetMode,
+				resetDevice
+			);
 			RefreshRows();
 		}
 		else if (m_selectedAction == 14) {

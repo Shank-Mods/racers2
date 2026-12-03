@@ -381,8 +381,12 @@ void DisplayRenderer::ApplySpecialDrawPacketEffect(RendererDrawPacketView* p_pac
 		return;
 	}
 
+	// Stage 15 means "no stage": nothing to do either.
 	const LegoU32 sourceStage = coordinateSource->m_kind & 0x0f;
 	const LegoU32 targetStage = textureSlot->m_kind & 0x0f;
+	if (sourceStage == 0x0f || targetStage == 0x0f) {
+		return;
+	}
 	const LegoS16 textureMapIndex = (LegoS16) textureSlot->m_mask;
 	const LegoU32 textureRecordIndex = m_textureIndexMap[textureMapIndex];
 	const RendererTextureRecord* texture = &m_textureRecords[textureRecordIndex];

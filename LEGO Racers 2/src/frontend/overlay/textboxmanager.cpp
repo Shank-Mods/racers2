@@ -220,9 +220,10 @@ LegoU32 __fastcall NestedTextBoxManagerUpdate(GameObject* p_object, void*, LegoF
 	if (cursor >= numSlots) {
 		for (LegoS32 i = 0; i < numSlots; ++i) {
 			if (i != newSlot) {
-				const LegoFloat position[2] = {0.0f, -lineHeight};
+				// The older lines move up by one line.
+				const LegoFloat offset[2] = {0.0f, -lineHeight};
 				GlobalOverlayRecord* record = *(GlobalOverlayRecord**) (bytes + 0xac + i * 4);
-				record->SetPosition(position, 0xffffffff);
+				record->Translate(offset);
 			}
 		}
 	}
@@ -244,7 +245,8 @@ LegoU32 __fastcall NestedTextBoxManagerUpdate(GameObject* p_object, void*, LegoF
 	currentRecord->InitializeText(currentText, 0, 0.0f);
 	const LegoFloat characterDuration = *(LegoFloat*) (bytes + 0x18dc);
 	*duration = (LegoFloat) currentRecord->GetTextLength() * characterDuration;
-	currentRecord->InitializeText(currentText, 0x10, *duration / *(LegoFloat*) (bytes + 0x6c));
+	// The typewriter effect's time per character.
+	currentRecord->InitializeText(currentText, 0x10, characterDuration / *(LegoFloat*) (bytes + 0x6c));
 	*(LegoS32*) (bytes + 0xbc) = newSlot;
 	*(LegoS32*) (bytes + 0x18c8) = cursor + 1;
 	if (cursor + 1 >= textCount) {
