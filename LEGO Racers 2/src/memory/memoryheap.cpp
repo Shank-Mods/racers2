@@ -179,13 +179,13 @@ void MemoryHeap::Free(void* p_memory)
 }
 
 // FUNCTION: LEGORACERS2 0x004a4190
-void* AllocateHeapMemory(LegoU32 p_bytes)
+void* __cdecl operator new(size_t p_bytes)
 {
 	return GetMemoryHeap()->Allocate(p_bytes, "Memory for New");
 }
 
 // FUNCTION: LEGORACERS2 0x004a41b0
-void FreeHeapMemory(void* p_memory)
+void __cdecl operator delete(void* p_memory)
 {
 	GetMemoryHeap()->Free(p_memory);
 }
