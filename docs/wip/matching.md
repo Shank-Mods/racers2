@@ -1156,6 +1156,66 @@ finds missing constants, globals and calls quickly; note that reccmp
 clips the original side to roughly the recompiled length, so a missing
 call near the end of a long function is not conclusive.
 
+## Round 13: gameplay drafts, BattleManager class, in-line helpers
+
+Branch `worktree-agent-a2706532a8b19faa4`, round 12 rebased onto
+work/thiscall-windows 406c2d8b (round 12 merged). Baseline 2167 exact,
+byte-identical 148.8 KB = 14.1% (tools/fork/scope.py). Avoid-list as round
+12 plus the files the Adventure merge changed (foyerdebugwarp.cpp, docs).
+Scripts in the session scratchpad `r13/`: round 12's `cb.sh`/`show.sh`/
+`consts.py`, plus `rank2.py` (drafts by compared instructions x (1 -
+score); `rank.py` uses the inventory gap, which is wrong for unsplit
+entries such as StopWeaponNemesis, "4160 bytes" for a 70-byte function),
+`side.py ADDR` (multiset of calls, float constants, immediates and member
+displacements over the *whole* original function against the whole
+rebuilt one, from the exe and the linker map; reccmp's diff clips the
+original side) and `xref.py ADDR` (original instructions that use an
+address, to tell a named constant from a shared literal).
+
+### Changes
+
+- **Weapon stop routines** (weaponslothelpers.h): Hide/ShowWeaponObject
+  test the flag again after changing it, as retail's in-line visibility
+  setter; base weapon calls are thiscall; the shockwave cloud and ring shut
+  down through their tables' slot +0x10. Exact: StopWeaponNemesis,
+  RemoveWeaponShockwave, StopWeaponShockwave, StopWeaponStealth,
+  StopWeaponThunderBall.
+- **BattleManager** has its own header (game/modes/battlemanager.h, named
+  states). Bridges became members with the PS2 names: FindOpponent,
+  RestartBattle, QuitBattle, GetRacerPlace; the race HUD, pause detector,
+  follow camera and game controller read the state through the class.
+  controllerdeferred.h is gone. Exact: RestartBattle, UpdateBattleInfo
+  (indexed loops), FindOpponent.
+- **Simulation scheduler set-up in line** (game/runtime/gameframe.h):
+  retail repeats the guard, Reset and atexit at every use; 20 drafts up
+  (StartOfRace::RestartTimersAndObjects 33 -> 100, GlobalPauseController::
+  Update 67 -> 97). The atexit argument is retail's shared empty function
+  0x004038d0, now ApplicationNoOp's **FOLDED** claim (byte-verified,
+  reccmp/folded-functions.csv). Caveat: every empty function folds into one
+  body in our build and the name that wins the fold can change with
+  unrelated edits; when ApplicationNoOp loses, the in-line set-ups compare
+  `push <other name>` and drop ~1 point each (StartOfRace drops to 95.5).
+  Seen when legocar.cpp's out-of-line `SupportsExtendedTextureStages`
+  became inline; that change was left out (RemoveLegoCar stays 89).
+- **Named constants** (retail reads them from memory, so products are not
+  folded): the follow camera's miles-per-hour factor (0x0053189c), the car
+  AI speed band (0x00532090..0x005320a0: coast/brake floors, top speed).
+- **Shape rewrites, logic checked against the disassembly**: ray/triangle
+  test unrolled (7.6 -> 53.6), follow camera vector steps in line (30.5 ->
+  40.7), oil slick placement (22.1 -> 56.7), RemoveLegoCar's nine sound
+  releases written out and the preset kind signed (24.1 -> 89.2).
+
+### Reviewed, logic equivalent (no behaviour bug)
+
+RaceHud::UpdateRaceHudArrow (whole function: modes, flags, bob, split
+offsets; retail leaves the split offset unset for split modes other than
+0..2, the draft uses zero), CollisionTriangleRecord::
+IntersectRayWithCollisionTriangle, UpdateControllerFollowCamera,
+CarAIObject::Steer's speed band and button handling,
+WeaponOilslick::PlaceOilslick, RemoveLegoCar, BattleManager::
+UpdateBattleInfo. The stealth stop clears the owner's flag outside the
+owner test as retail does (the draft kept it inside).
+
 ## Patterns (apply them to other drafts)
 
 - **Render-state cache inlined.** Most retail callers test
