@@ -12,7 +12,7 @@ void GameController::LoadControllerSceneResources(LegoU32 p_mode)
 	ApplyFonts();
 	((GlobalOverlayGlyphReplacementManagerView*) m_unk0xb4)->LoadIconTextures();
 	((SecondaryManager*) m_secondaryManager)->LoadAudioResources(p_mode);
-	((ControllerEventRecordTable*) g_gameController.m_unk0x90)->LoadHudTextures();
+	(g_gameController.m_unk0x90)->LoadHudTextures();
 	((MenuManager*) m_menuManager)->LoadResources(p_mode == 0);
 }
 
@@ -20,7 +20,7 @@ void GameController::LoadControllerSceneResources(LegoU32 p_mode)
 void GameController::ReleaseControllerSceneResources(LegoU32 p_mode)
 {
 	((MenuManager*) m_menuManager)->ReleaseResources(p_mode == 0);
-	((ControllerEventRecordTable*) g_gameController.m_unk0x90)->ReleaseHudTextures();
+	(g_gameController.m_unk0x90)->ReleaseHudTextures();
 	((SecondaryManager*) m_secondaryManager)->ReleaseAudioResources();
 	((GlobalOverlayGlyphReplacementManagerView*) m_unk0xb4)->ReleaseIconTextures();
 	m_fontSet->Release(p_mode != 0);

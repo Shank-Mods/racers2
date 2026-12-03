@@ -27,7 +27,7 @@ void MenuPanelSet::Initialize()
 void MenuPanelSet::Release()
 {
 	if (m_resourceMode != 0) {
-		((ControllerEventRecordTable*) g_gameController.m_unk0x90)->ReleaseControllerBuilderTextures(m_resourceMode);
+		(g_gameController.m_unk0x90)->ReleaseControllerBuilderTextures(m_resourceMode);
 	}
 	for (LegoS32 i = 5; i >= 0; --i) {
 		if (m_panels[i] != NULL) {
@@ -45,7 +45,7 @@ void MenuPanelSet::Begin(LegoU32 p_mode)
 {
 	if (m_resourceMode == 0 && p_mode != 0) {
 		m_resourceMode = p_mode;
-		((ControllerEventRecordTable*) g_gameController.m_unk0x90)->LoadControllerBuilderTextures(p_mode);
+		(g_gameController.m_unk0x90)->LoadControllerBuilderTextures(p_mode);
 		SetActive(1);
 	}
 }
@@ -54,7 +54,7 @@ void MenuPanelSet::Begin(LegoU32 p_mode)
 void MenuPanelSet::End()
 {
 	if (m_resourceMode != 0) {
-		((ControllerEventRecordTable*) g_gameController.m_unk0x90)->ReleaseControllerBuilderTextures(m_resourceMode);
+		(g_gameController.m_unk0x90)->ReleaseControllerBuilderTextures(m_resourceMode);
 		SetActive(0);
 		m_resourceMode = 0;
 	}

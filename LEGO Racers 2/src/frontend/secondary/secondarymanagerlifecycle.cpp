@@ -124,7 +124,6 @@ void __fastcall ResetSecondaryInactivityTimer(void*, void*);
 void __fastcall EnterSecondaryManagerMode(GameObject*, void*, LegoU32);
 
 void __fastcall ClearSecondaryManagerAuxiliaryResources(void*, void*, LegoU32, LegoU32, LegoU32);
-void __fastcall ReleaseSecondaryAuxiliaryModel(void*, void*);
 
 void __fastcall ResetSecondaryInactivityTimer(void* p_timer, void*);
 void* __fastcall ConstructSecondaryAuxiliary(void* p_object, void*);
@@ -350,10 +349,7 @@ static SecondaryLightTemplateStartup g_secondaryLightTemplateStartup;
 
 void __fastcall ReleaseSecondaryAuxiliaryResources(void*, void*);
 void __fastcall LoadSecondaryAuxiliaryResources(void*, void*);
-void __fastcall InitializeSecondaryAuxiliaryModel(void*, void*);
-void __fastcall ReleaseSecondaryModelResources(void*, void*);
 
-void __fastcall LoadSecondaryAuxiliaryTextureRecords(void*, void*);
 // The scratch storage is reserved through the next established pointer-tuning
 // block. The message routine uses it without a length check, as retail does.
 // GLOBAL: LEGORACERS2 0x00561760
@@ -1897,7 +1893,7 @@ void __fastcall ReleaseSecondaryObject88(void* p_object, void*)
 	DecompThiscallFunctionVoid(&ClearSecondaryManagerAuxiliaryResources, p_object, 1, 1, 1);
 	LegoU32* active = (LegoU32*) ((LegoU8*) p_object + 0x80);
 	if (*active != 0) {
-		DecompThiscallFunctionVoid(&ReleaseSecondaryAuxiliaryModel, g_gameController.m_unk0x90);
+		g_gameController.m_unk0x90->ReleaseMenuWheelTextures();
 		*active = 0;
 	}
 }
@@ -1982,7 +1978,7 @@ void __fastcall LoadSecondaryAuxiliaryResources(void* p_object, void*)
 	LegoU32* active = (LegoU32*) ((LegoU8*) p_object + 0x80);
 	if (*active == 0) {
 		*active = 1;
-		DecompThiscallFunctionVoid(&LoadSecondaryAuxiliaryTextureRecords, g_gameController.m_unk0x90);
+		g_gameController.m_unk0x90->LoadMenuWheelTextures();
 	}
 }
 
@@ -1993,7 +1989,7 @@ void __fastcall ReleaseSecondaryAuxiliaryResources(void* p_object, void*)
 	LegoU32* active = (LegoU32*) ((LegoU8*) p_object + 0x80);
 	if (*active != 0) {
 		*active = 0;
-		DecompThiscallFunctionVoid(&ReleaseSecondaryAuxiliaryModel, g_gameController.m_unk0x90);
+		g_gameController.m_unk0x90->ReleaseMenuWheelTextures();
 	}
 }
 
@@ -2032,7 +2028,7 @@ void SecondaryCategoryWheel::CreateSecondaryWheelSprites(LegoU32 p_previous)
 		return;
 	}
 	parameters[17] = 1;
-	ControllerEventRecordTable* resources = (ControllerEventRecordTable*) g_gameController.m_unk0x90;
+	ControllerEventRecordTable* resources = g_gameController.m_unk0x90;
 	if (m_icons[6] == NULL) {
 		GlobalOverlaySprite* header = g_globalOverlayManager.AllocateSprite(parameters);
 		m_icons[6] = header;
@@ -2304,7 +2300,7 @@ LegoS32 SecondaryCategoryWheel::CreateSecondaryWheelIcons(LegoS32 p_mode)
 	}
 	DecompThiscallFunctionVoid(&ClearSecondaryManagerAuxiliaryResources, this, 0, 1, 0);
 	this->CreateSecondaryWheelSprites(0);
-	ControllerEventRecordTable* resources = (ControllerEventRecordTable*) g_gameController.m_unk0x90;
+	ControllerEventRecordTable* resources = g_gameController.m_unk0x90;
 	for (icon = 0; icon < 6; ++icon) {
 		if (m_angles[icon] != -1.0f) {
 			if (m_icons[icon] != NULL) {
@@ -3487,7 +3483,6 @@ void SecondaryManager::BeginCarSelection(LegoU32 p_player, LegoS32 p_carSet)
 }
 
 
-void __fastcall InitializeSecondaryAuxiliaryModel(void*, void*);
 void __fastcall InitializeSecondaryVoiceResources(void*, void*, LegoS32);
 void __fastcall LoadSecondaryAuxiliaryResources(void*, void*);
 void __fastcall InitializeSecondaryPointer(void*, void*);
@@ -3522,7 +3517,7 @@ void SecondaryManager::LoadMenuResources(LegoS32 p_carSet)
 	g_gameController.LoadControllerSceneResources(1);
 	progress->SetControllerSelectionProgressValue(0.05f);
 	progress->UpdateControllerSelectionProgress(0);
-	DecompThiscallFunctionVoid(&InitializeSecondaryAuxiliaryModel, g_gameController.m_unk0x90);
+	g_gameController.m_unk0x90->LoadCursorTextures();
 	progress->SetControllerSelectionProgressValue(0.1f);
 	progress->UpdateControllerSelectionProgress(0);
 	((BodypartManager*) g_gameController.m_bodypartManager)->InitializeSecondaryCharacterResources();
@@ -3647,7 +3642,7 @@ void SecondaryManager::LoadMenuResources(LegoS32 p_carSet)
 		m_characterSelection->LoadSecondaryCharacterSelector(g_gameController.m_fontSet->m_fonts[1]);
 		progress->SetControllerSelectionProgressValue(0.9f);
 		progress->UpdateControllerSelectionProgress(0);
-		((ControllerEventRecordTable*) g_gameController.m_unk0x90)->LoadSecondaryControllerPreview(0);
+		(g_gameController.m_unk0x90)->LoadSecondaryControllerPreview(0);
 		progress->SetControllerSelectionProgressValue(0.95f);
 		progress->UpdateControllerSelectionProgress(0);
 		((MenuBackground*) m_unk0x80)->Load();
@@ -3708,7 +3703,6 @@ static void __fastcall InitializeSecondaryAmbientLight(GameObject* p_object, voi
 void __fastcall PrepareSecondarySessionPlayers(GameObject*, void*);
 void __fastcall ReleaseSecondaryAuxiliaryResources(void*, void*);
 void __fastcall ReleaseSecondaryVoiceResources(void*, void*, LegoS32);
-void __fastcall ReleaseSecondaryModelResources(void*, void*);
 void __fastcall ReleaseSecondaryPointer(void*, void*);
 
 // STUB: LEGORACERS2 0x0042a380
@@ -3729,7 +3723,7 @@ void SecondaryManager::ReleaseMenuResources(LegoU32 p_mode)
 		ReleaseLocalizedMenuResources();
 		DecompThiscallFunctionVoid(&ReleaseSecondaryAuxiliaryResources, m_unk0x88);
 		((MenuBackground*) m_unk0x80)->Release();
-		((ControllerEventRecordTable*) g_gameController.m_unk0x90)->ReleaseSecondaryControllerPreview(0);
+		(g_gameController.m_unk0x90)->ReleaseSecondaryControllerPreview(0);
 		m_characterSelection->ReleaseSecondaryCharacterSelector();
 	}
 	m_carSelection->ReleaseSecondaryCarSelector();
@@ -3750,7 +3744,7 @@ void SecondaryManager::ReleaseMenuResources(LegoU32 p_mode)
 	}
 	DecompThiscallFunctionVoid(&ReleaseSecondaryVoiceResources, g_gameController.m_npcTextManager, -1);
 	((BodypartManager*) g_gameController.m_bodypartManager)->ReleaseSecondaryCharacterResources();
-	DecompThiscallFunctionVoid(&ReleaseSecondaryModelResources, g_gameController.m_unk0x90);
+	g_gameController.m_unk0x90->ReleaseCursorTextures();
 	g_gameController.ReleaseControllerSceneResources(1);
 	audio = GetAudioService(TRUE);
 	DecompThiscallVoid(&audio->m_vtable->m_removeListener, audio, (LegoU32) m_unk0x110);
@@ -3873,7 +3867,7 @@ void __fastcall RefreshSecondaryProgressWidget(void* p_object, void*)
 		records[positionIndex]->SetPosition(position, 0xffffffff);
 	}
 	GlobalOverlaySprite** sprites = (GlobalOverlaySprite**) (widget + 0xb4);
-	ControllerEventRecordTable* resources = (ControllerEventRecordTable*) g_gameController.m_unk0x90;
+	ControllerEventRecordTable* resources = g_gameController.m_unk0x90;
 	for (LegoS32 sprite = 0; sprite < 3; ++sprite) {
 		LegoU32 textureIndex = sprite * 2;
 		if (!DecompThiscallFunction(&IsFoyerModeProgressSet, &progress, sprite)) {
@@ -4054,14 +4048,15 @@ void ControllerEventRecordTable::ReleaseSecondaryControllerPreview(LegoU32 p_mod
 	}
 }
 
+// The main menu wheel (PS2 CircularThing) and its icons: records 249-267,
+// flag 0x80.
 // STUB: LEGORACERS2 0x00436f50
-void __fastcall LoadSecondaryAuxiliaryTextureRecords(void* p_object, void*)
+void ControllerEventRecordTable::LoadMenuWheelTextures()
 {
-	ControllerEventRecordTable* records = (ControllerEventRecordTable*) p_object;
-	if ((records->m_flags & 0x80) != 0) {
+	if ((m_flags & 0x80) != 0) {
 		return;
 	}
-	records->m_flags |= 0x80;
+	m_flags |= 0x80;
 	static const LegoChar* const paths[19] = {
 		"Game Data\\Frontend\\Frontend bits\\Circular Thing\\circular thing.tga",
 		"Game Data\\Frontend\\Frontend bits\\Circular Thing\\one player icon.tga",
@@ -4084,7 +4079,7 @@ void __fastcall LoadSecondaryAuxiliaryTextureRecords(void* p_object, void*)
 		"Game Data\\Frontend\\Frontend bits\\Circular Thing\\Exit Icon.tga",
 	};
 	for (LegoU32 index = 0; index < 19; ++index) {
-		ControllerEventRecord& record = records->m_records[249 + index];
+		ControllerEventRecord& record = m_records[249 + index];
 		record.m_index = g_displayRenderer->CreateTextureResource(paths[index], 0, -1, 1, 1);
 		if (index < 17) {
 			record.m_u = 0.0f;
@@ -4093,18 +4088,17 @@ void __fastcall LoadSecondaryAuxiliaryTextureRecords(void* p_object, void*)
 			record.m_vEnd = 0.0f;
 		}
 		else {
-			records->SetFullTextureRegion(249 + index);
+			SetFullTextureRegion(249 + index);
 		}
 	}
 }
 
 // FUNCTION: LEGORACERS2 0x00437350
-void __fastcall ReleaseSecondaryAuxiliaryModel(void* p_object, void*)
+void ControllerEventRecordTable::ReleaseMenuWheelTextures()
 {
-	LegoU32* flags = (LegoU32*) p_object;
-	if ((*flags & 0x80) != 0) {
-		*flags &= ~0x80;
-		LegoS32* texture = (LegoS32*) ((LegoU8*) p_object + 0x14e0);
+	if ((m_flags & 0x80) != 0) {
+		m_flags &= ~0x80;
+		LegoS32* texture = &m_records[267].m_index;
 		for (LegoS32 index = 0; index < 0x13; ++index) {
 			g_displayRenderer->ReleaseTextureResourceReference(*texture, 1);
 			texture -= 5;
@@ -4112,37 +4106,36 @@ void __fastcall ReleaseSecondaryAuxiliaryModel(void* p_object, void*)
 	}
 }
 
+// The two mouse cursor pictures (records 268 and 269 of one texture), flag
+// 0x100.
 // STUB: LEGORACERS2 0x00437380
-void __fastcall InitializeSecondaryAuxiliaryModel(void* p_object, void*)
+void ControllerEventRecordTable::LoadCursorTextures()
 {
-	LegoU32* words = (LegoU32*) p_object;
-	if ((words[0] & 0x100) == 0) {
-		words[0] |= 0x100;
+	if ((m_flags & 0x100) == 0) {
+		m_flags |= 0x100;
 		LegoS32 texture =
 			g_displayRenderer
 				->CreateTextureResource("Game Data\\Frontend\\Frontend bits\\Misc\\Cursors.tga", 0, -1, 1, 1);
-		LegoU32* records = (LegoU32*) ((LegoU8*) p_object + 0x14f4);
-		records[0] = texture;
-		records[1] = 0x3d97d70a;
-		records[2] = 0x3f7e0a3d;
-		records[3] = 0x3eea0a3d;
-		records[4] = 0x3cbeb852;
-		records[5] = texture;
-		records[6] = 0x3f10fae1;
-		records[7] = 0x3f7e0a3d;
-		records[8] = 0x3f73051f;
-		records[9] = 0x3cbeb852;
+		ControllerEventRecord* cursors = &m_records[268];
+		cursors[0].m_index = texture;
+		cursors[0].m_u = 0.07414062f;
+		cursors[0].m_v = 0.9923437f;
+		cursors[0].m_uEnd = 0.45710936f;
+		cursors[0].m_vEnd = 0.02328125f;
+		cursors[1].m_index = texture;
+		cursors[1].m_u = 0.5663281f;
+		cursors[1].m_v = 0.9923437f;
+		cursors[1].m_uEnd = 0.9492969f;
+		cursors[1].m_vEnd = 0.02328125f;
 	}
 }
 
 // FUNCTION: LEGORACERS2 0x00437400
-void __fastcall ReleaseSecondaryModelResources(void* p_object, void*)
+void ControllerEventRecordTable::ReleaseCursorTextures()
 {
-	LegoU32* words = (LegoU32*) p_object;
-	if ((words[0] & 0x100) != 0) {
-		words[0] &= ~0x100;
-		LegoS32 texture = *(LegoS32*) ((LegoU8*) p_object + 0x1508);
-		g_displayRenderer->ReleaseTextureResourceReference(texture, 1);
+	if ((m_flags & 0x100) != 0) {
+		m_flags &= ~0x100;
+		g_displayRenderer->ReleaseTextureResourceReference(m_records[269].m_index, 1);
 	}
 }
 
@@ -4229,7 +4222,7 @@ static LegoU32 __stdcall GetSecondaryVoiceMask(LegoS32 p_world)
 // STUB: LEGORACERS2 0x00460190
 void __fastcall InitializeSecondaryVoiceResources(void* p_object, void*, LegoS32 p_world)
 {
-	((ControllerEventRecordTable*) g_gameController.m_unk0x90)->LoadSecondaryNpcPortraits(p_world);
+	(g_gameController.m_unk0x90)->LoadSecondaryNpcPortraits(p_world);
 	LegoU32 mask = GetSecondaryVoiceMask(p_world);
 	AudioService* audio = GetAudioService(TRUE);
 	CharBuffer24 name;
@@ -4281,7 +4274,7 @@ void __fastcall ReleaseSecondaryVoiceResources(void* p_object, void*, LegoS32 p_
 			}
 		}
 	}
-	((ControllerEventRecordTable*) g_gameController.m_unk0x90)->ReleaseSecondaryNpcPortraits(p_world);
+	(g_gameController.m_unk0x90)->ReleaseSecondaryNpcPortraits(p_world);
 }
 
 // STUB: LEGORACERS2 0x004609e0

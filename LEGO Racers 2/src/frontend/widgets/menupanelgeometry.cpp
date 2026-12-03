@@ -148,7 +148,7 @@ void MenuPanel::UpdateSpriteGeometry(
 		g_menuPanelShadowOffset.m_values[0] * p_size[0],
 		g_menuPanelShadowOffset.m_values[1] * p_size[1]
 	};
-	ControllerEventRecord* records = ((ControllerEventRecordTable*) g_gameController.m_unk0x90)->m_records;
+	ControllerEventRecord* records = (g_gameController.m_unk0x90)->m_records;
 	LegoFloat position[2] = {0, 0};
 	LegoFloat size[2] = {0, 0};
 	for (LegoS32 i = 0; i < 9; ++i) {

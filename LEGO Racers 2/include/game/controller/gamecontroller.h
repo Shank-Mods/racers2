@@ -80,6 +80,7 @@ class InputController;
 struct ControllerViewport;
 struct GameObjectModelBinding;
 struct StoryManager;
+struct ControllerEventRecordTable;
 
 struct GameObject;
 struct GameController : GameObject {
@@ -145,7 +146,7 @@ struct GameController : GameObject {
 	GameObject* m_foyerManager;               // 0x84
 	void* m_unk0x88;
 	StoryManager* m_unk0x8c; // the Adventure manager (game/session/storymanager.h)
-	void* m_unk0x90;
+	ControllerEventRecordTable* m_unk0x90; // the frontend's texture records
 	GameObject* m_textBoxManager;  // 0x94
 	GameObject* m_npcTextManager;  // 0x98
 	GameObject* m_bodypartManager; // 0x9c

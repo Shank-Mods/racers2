@@ -136,7 +136,7 @@ static inline LegoS32 RoundRaceHudValue(LegoFloat p_value)
 
 static inline ControllerEventRecordTable* GetRaceHudRecords()
 {
-	return (ControllerEventRecordTable*) g_gameController.m_unk0x90;
+	return g_gameController.m_unk0x90;
 }
 
 static inline BitmapFont* GetRaceHudFont()

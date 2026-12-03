@@ -72,7 +72,7 @@ void MenuBackground::Initialize()
 MenuBackground::~MenuBackground()
 {
 	if (m_loaded != 0) {
-		((ControllerEventRecordTable*) g_gameController.m_unk0x90)->ReleaseBackgroundTextures();
+		(g_gameController.m_unk0x90)->ReleaseBackgroundTextures();
 		m_loaded = 0;
 	}
 }
@@ -101,7 +101,7 @@ void MenuBackground::Update(LegoFloat p_elapsed)
 		m_remaining = 0.0f;
 		m_transition = 0;
 	}
-	ControllerEventRecordTable* records = (ControllerEventRecordTable*) g_gameController.m_unk0x90;
+	ControllerEventRecordTable* records = g_gameController.m_unk0x90;
 	LegoFloat previousAlpha = 1.0f;
 	if (m_previous != -1 && g_menuBackgroundFadeDuration >= m_remaining) {
 		previousAlpha = (1.0f / g_menuBackgroundFadeDuration) * m_remaining;
@@ -119,7 +119,7 @@ void MenuBackground::Load()
 {
 	if (m_loaded == 0) {
 		m_loaded = 1;
-		((ControllerEventRecordTable*) g_gameController.m_unk0x90)->LoadControllerBackgroundTextures();
+		(g_gameController.m_unk0x90)->LoadControllerBackgroundTextures();
 		LegoU32 parameters[21];
 		parameters[0] = parameters[1] = 0;
 		parameters[2] = parameters[3] = 0x3f000000;
@@ -151,7 +151,7 @@ void MenuBackground::Release()
 			}
 		}
 		m_loaded = 0;
-		((ControllerEventRecordTable*) g_gameController.m_unk0x90)->ReleaseBackgroundTextures();
+		(g_gameController.m_unk0x90)->ReleaseBackgroundTextures();
 	}
 }
 

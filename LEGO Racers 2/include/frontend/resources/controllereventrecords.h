@@ -35,6 +35,10 @@ struct ControllerEventRecordTable {
 	void ReleaseLoadingTextures(LegoS32);
 	void ReleaseHudTextures();
 	void LoadHudTextures();
+	void LoadMenuWheelTextures();    // 0x00436f50
+	void ReleaseMenuWheelTextures(); // 0x00437350
+	void LoadCursorTextures();       // 0x00437380
+	void ReleaseCursorTextures();    // 0x00437400
 	LegoU32 m_flags;
 	ControllerEventRecord m_records[280];
 	LegoS32 m_firstIndex;
