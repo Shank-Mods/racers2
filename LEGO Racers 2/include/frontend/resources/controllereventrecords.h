@@ -29,6 +29,7 @@ struct ControllerEventRecordTable {
 	void ReleaseControllerBuilderTextures(LegoU32 p_mode);
 	void ReleaseSecondaryControllerPreview(LegoU32 p_mode);
 	void LoadSecondaryPortraitTexture(LegoS32 p_index);
+	void FormatSecondaryPortraitTexturePath(LegoChar* p_destination, LegoS32 p_index);
 	void LoadControllerBackgroundTextures();
 	void ReleaseBackgroundTextures();
 	void LoadLoadingTextures(LegoS32);

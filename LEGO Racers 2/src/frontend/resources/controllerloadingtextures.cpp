@@ -7,14 +7,6 @@
 #include <stdio.h>
 #include <string.h>
 
-namespace
-{
-inline void SetLoadingTextureRegion(ControllerEventRecord* p_record, const LegoU32* p_words)
-{
-	memcpy(&p_record->m_u, p_words, 4 * sizeof(LegoU32));
-}
-} // namespace
-
 // STUB: LEGORACERS2 0x00437430
 void ControllerEventRecordTable::LoadLoadingTextures(LegoS32 p_mode)
 {
@@ -53,22 +45,18 @@ void ControllerEventRecordTable::LoadLoadingTextures(LegoS32 p_mode)
 		LegoS32 index;
 		for (index = 0; index < 4; ++index) {
 			path.m_data[digit] = (LegoChar) ('1' + index);
-			ControllerEventRecord* record = &records->m_records[270 + index];
-			record->m_index = g_displayRenderer->CreateTextureResource(path.m_data, 0, -1, 1, 1);
-			record->m_u = record->m_vEnd = 0.0f;
-			record->m_v = record->m_uEnd = 1.0f;
+			records->m_records[270 + index].m_index =
+				g_displayRenderer->CreateTextureResource(path.m_data, 0, -1, 1, 1);
+			records->SetFullTextureRegion(270 + index);
 		}
 		sprintf(path.m_data, "Game Data\\Frontend\\Frontend bits\\Loading Screens\\Loading bar %s.tga", world);
-		static const LegoU32 regions[3][4] = {
-			{0x3bfae148, 0x3f7e0a3d, 0x3eec147b, 0x3cbeb852},
-			{0x3efbeb85, 0x3f7e0a3d, 0x3efc147b, 0x3cbeb852},
-			{0x3f05f5c3, 0x3f7e0a3d, 0x3f7a0a3d, 0x3cbeb852}
-		};
-		for (index = 0; index < 3; ++index) {
-			records->m_records[274 + index].m_index =
-				g_displayRenderer->CreateTextureResource(path.m_data, 0, -1, 1, 1);
-			SetLoadingTextureRegion(&records->m_records[274 + index], regions[index]);
-		}
+		// The bar's left end, middle and right end (64-pixel texture).
+		records->m_records[274].m_index = g_displayRenderer->CreateTextureResource(path.m_data, 0, -1, 1, 1);
+		records->SetPixelTextureRegion(0, 0, 30, 63, 274, 0.015625f, 0.015625f);
+		records->m_records[275].m_index = g_displayRenderer->CreateTextureResource(path.m_data, 0, -1, 1, 1);
+		records->SetPixelTextureRegion(31, 0, 32, 63, 275, 0.015625f, 0.015625f);
+		records->m_records[276].m_index = g_displayRenderer->CreateTextureResource(path.m_data, 0, -1, 1, 1);
+		records->SetPixelTextureRegion(33, 0, 63, 63, 276, 0.015625f, 0.015625f);
 		const LegoChar* language;
 		switch (GetGameControllerSettings()->m_language) {
 		case 0:
@@ -102,18 +90,13 @@ void ControllerEventRecordTable::LoadLoadingTextures(LegoS32 p_mode)
 			language
 		);
 		records->m_records[277].m_index = g_displayRenderer->CreateTextureResource(path.m_data, 0, -1, 1, 1);
-		records->m_records[277].m_u = records->m_records[277].m_vEnd = 0.0f;
-		records->m_records[277].m_v = records->m_records[277].m_uEnd = 1.0f;
+		records->SetFullTextureRegion(277);
 		sprintf(path.m_data, "Game Data\\Frontend\\Frontend bits\\Loading Screens\\equaliser %s.tga", world);
-		static const LegoU32 equalizerRegions[2][4] = {
-			{0x3bfae148, 0x3f660a3d, 0x3f7a0a3d, 0x3f39f5c3},
-			{0x3bfae148, 0x3f360a3d, 0x3f7a0a3d, 0x3f31f5c3}
-		};
-		for (index = 0; index < 2; ++index) {
-			records->m_records[278 + index].m_index =
-				g_displayRenderer->CreateTextureResource(path.m_data, 0, -1, 1, 1);
-			SetLoadingTextureRegion(&records->m_records[278 + index], equalizerRegions[index]);
-		}
+		// Two bands of the equaliser (64-pixel texture).
+		records->m_records[278].m_index = g_displayRenderer->CreateTextureResource(path.m_data, 0, -1, 1, 1);
+		records->SetPixelTextureRegion(0, 6, 63, 18, 278, 0.015625f, 0.015625f);
+		records->m_records[279].m_index = g_displayRenderer->CreateTextureResource(path.m_data, 0, -1, 1, 1);
+		records->SetPixelTextureRegion(0, 18, 63, 20, 279, 0.015625f, 0.015625f);
 	}
 }
 

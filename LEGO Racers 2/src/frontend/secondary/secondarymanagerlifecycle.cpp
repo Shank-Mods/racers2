@@ -4069,7 +4069,7 @@ void ControllerEventRecordTable::ReleaseSecondaryNpcPortraits(LegoS32 p_world)
 }
 
 // FUNCTION: LEGORACERS2 0x00435970
-static void __stdcall FormatSecondaryPortraitTexturePath(LegoChar* p_destination, LegoS32 p_index)
+void ControllerEventRecordTable::FormatSecondaryPortraitTexturePath(LegoChar* p_destination, LegoS32 p_index)
 {
 	sprintf(p_destination, "Game Data\\HUD\\Text box faces\\Player faces %d.tga", (p_index - 100) / 4 + 1);
 }
@@ -4079,36 +4079,37 @@ void ControllerEventRecordTable::LoadSecondaryPortraitTexture(LegoS32 p_index)
 {
 	CharBuffer128 path;
 	FormatSecondaryPortraitTexturePath(path.m_data, p_index);
-	LegoU8 x = (p_index & 1) * 128;
-	LegoU8 y = ((p_index & 3) >> 1) * 128;
-	ControllerEventRecord& record = m_records[p_index];
-	record.m_index = g_displayRenderer->CreateTextureResource(path.m_data, 0, -1, 1, 1);
-	record.m_u = (x + 0.49f) * 0.00390625f;
-	record.m_v = 1.0f - (y + 0.49f) * 0.00390625f;
-	record.m_uEnd = ((LegoU8) (x + 127) - 0.49f) * 0.00390625f;
-	record.m_vEnd = 1.0f - ((LegoU8) (y + 127) - 0.49f) * 0.00390625f;
+	// Four 128-pixel faces per 256-pixel texture.
+	LegoS32 face = p_index & 3;
+	LegoU8 x = (face & 1) * 128;
+	LegoU8 y = (face >> 1) * 128;
+	m_records[p_index].m_index = g_displayRenderer->CreateTextureResource(path.m_data, 0, -1, 1, 1);
+	SetPixelTextureRegion(x, y, (LegoU8) (x + 127), (LegoU8) (y + 127), p_index, 0.00390625f, 0.00390625f);
 }
 
 // STUB: LEGORACERS2 0x00435b40
 void ControllerEventRecordTable::LoadSecondaryControllerPreview(LegoU32 p_player)
 {
-	if (p_player == 0) {
-		if ((m_flags & 8) == 0) {
-			m_flags |= 8;
-			for (LegoS32 index = 100; index < 164; ++index) {
+	if (p_player != 0) {
+		// One player's face, in the first free of the two slots.
+		if (m_firstIndex == -1 || m_secondIndex == -1) {
+			LegoS32 index = GetNpcTextPlayerPortrait((const LegoU32*) p_player);
+			if (m_firstIndex == -1) {
+				m_firstIndex = index;
+				LoadSecondaryPortraitTexture(index);
+			}
+			else {
+				m_secondIndex = index;
 				LoadSecondaryPortraitTexture(index);
 			}
 		}
 	}
-	else if (m_firstIndex == -1 || m_secondIndex == -1) {
-		LegoS32 index = GetNpcTextPlayerPortrait((const LegoU32*) p_player);
-		if (m_firstIndex == -1) {
-			m_firstIndex = index;
+	else if ((m_flags & 8) == 0) {
+		// Every face (records 100..163).
+		m_flags |= 8;
+		for (LegoS32 index = 100; index <= 163; ++index) {
+			LoadSecondaryPortraitTexture(index);
 		}
-		else {
-			m_secondIndex = index;
-		}
-		LoadSecondaryPortraitTexture(index);
 	}
 }
 
@@ -4308,7 +4309,7 @@ void ControllerEventRecordTable::ReleaseMenuWheelTextures()
 
 // The two mouse cursor pictures (records 268 and 269 of one texture), flag
 // 0x100.
-// STUB: LEGORACERS2 0x00437380
+// FUNCTION: LEGORACERS2 0x00437380
 void ControllerEventRecordTable::LoadCursorTextures()
 {
 	if ((m_flags & 0x100) == 0) {
@@ -4316,17 +4317,11 @@ void ControllerEventRecordTable::LoadCursorTextures()
 		LegoS32 texture =
 			g_displayRenderer
 				->CreateTextureResource("Game Data\\Frontend\\Frontend bits\\Misc\\Cursors.tga", 0, -1, 1, 1);
-		ControllerEventRecord* cursors = &m_records[268];
-		cursors[0].m_index = texture;
-		cursors[0].m_u = 0.07414062f;
-		cursors[0].m_v = 0.9923437f;
-		cursors[0].m_uEnd = 0.45710936f;
-		cursors[0].m_vEnd = 0.02328125f;
-		cursors[1].m_index = texture;
-		cursors[1].m_u = 0.5663281f;
-		cursors[1].m_v = 0.9923437f;
-		cursors[1].m_uEnd = 0.9492969f;
-		cursors[1].m_vEnd = 0.02328125f;
+		// Two pointers side by side on a 128x64 texture.
+		m_records[268].m_index = texture;
+		SetPixelTextureRegion(9, 0, 59, 63, 268, 0.0078125f, 0.015625f);
+		m_records[269].m_index = texture;
+		SetPixelTextureRegion(72, 0, 122, 63, 269, 0.0078125f, 0.015625f);
 	}
 }
 
