@@ -12,7 +12,9 @@
 // Disable "identifier was truncated to '255' characters" warning.
 // Impossible to avoid this if using STL map or set.
 // This removes most (but not all) occurrences of the warning.
+#ifdef _MSC_VER
 #pragma warning(disable : 4786)
+#endif
 
 // We use `override` so newer compilers can tell us our vtables are valid,
 // however this keyword was added in C++11, so we define it as empty for

@@ -51,12 +51,12 @@ LegoBool32 InputControllerManager::InitializePolling()
 // STUB: LEGORACERS2 0x004b9560
 void InputControllerManager::StopPolling()
 {
-	HANDLE mutex = m_vtable->m_acquire(this, NULL);
+	HANDLE mutex = DecompThiscall(&m_vtable->m_acquire, this);
 	while (mutex == NULL) {
-		mutex = m_vtable->m_acquire(this, NULL);
+		mutex = DecompThiscall(&m_vtable->m_acquire, this);
 	}
 	g_multimediaTimerService->KillPeriodicEvent(&m_timerId);
-	m_vtable->m_release(this, NULL, mutex);
+	DecompThiscallVoid(&m_vtable->m_release, this, mutex);
 	g_multimediaTimerService->CloseMutex(&m_pollMutex);
 	ShutdownMultimediaTimerService();
 }

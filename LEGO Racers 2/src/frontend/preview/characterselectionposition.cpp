@@ -1,4 +1,5 @@
 #include "frontend/preview/characterselectionposition.h"
+#include "frontend/preview/secondarycarselector.h"
 
 #include "frontend/preview/selectiongrid.h"
 #include "game/character/charactervisualbehavior.h"
@@ -45,7 +46,7 @@ static LegoBool32 __fastcall GetSelectedBuilderSeatPosition(
 	LegoS32 group = SelectionField<LegoS32>(selection, 0xcc);
 	LegoS32 item = SelectionField<LegoS32>(selection, 0xd0);
 	void* models = SelectionField<void*>(p_builder, 0x1a0);
-	LegoBool32 found = FindBuilderSeatPosition(models, NULL, group, item, p_position, 0);
+	LegoBool32 found = DecompThiscallFunction(&FindBuilderSeatPosition, models, group, item, p_position, 0);
 	if (p_offset != 0 && found) {
 		p_position->Add(&SelectionField<Vector3>(models, group * 0x13c + item * 0x28 + 0x2a4));
 	}
@@ -142,7 +143,7 @@ static LegoU32 __cdecl GetSeatPositionVertexCount(void* p_primitive)
 	RendererTextureRecord* record = renderer->m_getTextureRecord(g_displayRenderer, NULL, texture);
 	if (ContainsSeatPositionTag("SEAT_POS", record->m_resourcePath)) {
 		RendererVertexBuffer* vertices = SelectionField<RendererVertexBuffer*>(p_primitive, 0x0c);
-		return ((const RendererVertexBufferDispatch*) vertices->m_vtable)->m_getCount(vertices, NULL);
+		return DecompThiscall(&((const RendererVertexBufferDispatch*) vertices->m_vtable)->m_getCount, vertices);
 	}
 	return 0;
 }
@@ -202,50 +203,36 @@ struct CharacterSelectionPositionStartup {
 static CharacterSelectionPositionStartup g_characterSelectionPositionStartup;
 
 // STUB: LEGORACERS2 0x0046a100
-void __fastcall GetCharacterSelectionPosition(void* p_selection, void*, Vector3* p_position)
+void SecondaryCarSelector::GetCharacterSelectionPosition(Vector3* p_position)
 {
-	void* builder = SelectionField<void*>(p_selection, 0x20);
+	void* builder = m_builder;
 	LegoBool32 found;
-	if ((SelectionField<LegoU32>(p_selection, 0x10) & 4) != 0) {
+	if ((m_flags & 4) != 0) {
 		LegoU32 action[7];
-		GetSelectionGridChoice((LegoU8*) p_selection + 0x490, NULL, action);
+		DecompThiscallFunction(&GetSelectionGridChoice, &m_grid, action);
 		void* item = (void*) action[5];
 		if (action[0] == 0x0b && item != NULL) {
 			LegoU32 index = SelectionField<LegoU32>(item, 0);
-			found = FindBuilderSeatPosition(
-				SelectionField<void*>(builder, 0x1a0),
-				NULL,
-				SelectionField<LegoS32>(item, index * 0x14 + 0x1c),
-				SelectionField<LegoS32>(item, index * 0x14 + 0x20),
-				p_position,
-				1
-			);
+			found = DecompThiscallFunction(&FindBuilderSeatPosition, SelectionField<void*>(builder, 0x1a0), SelectionField<LegoS32>(item, index * 0x14 + 0x1c), SelectionField<LegoS32>(item, index * 0x14 + 0x20), p_position, 1);
 		}
 		else {
-			found = GetSelectedBuilderSeatPosition(builder, NULL, p_position, 1);
+			found = DecompThiscallFunction(&GetSelectedBuilderSeatPosition, builder, p_position, 1);
 		}
 		p_position->Add(&g_characterBuilderPositionOffset);
 	}
 	else {
-		LegoS32 index = SelectionField<LegoS32>(p_selection, 0x30);
+		LegoS32 index = m_selectedCar;
 		if (index < 0) {
 			*p_position = g_characterSelectionFallbackPosition;
 			return;
 		}
-		void* item = SelectionField<void*>(p_selection, 0x34 + index * 4);
+		void* item = m_cars[index];
 		if (item == NULL) {
 			*p_position = g_characterSelectionFallbackPosition;
 			return;
 		}
 		index = SelectionField<LegoU32>(item, 0);
-		found = FindBuilderSeatPosition(
-			SelectionField<void*>(builder, 0x1a0),
-			NULL,
-			SelectionField<LegoS32>(item, index * 0x14 + 0x1c),
-			SelectionField<LegoS32>(item, index * 0x14 + 0x20),
-			p_position,
-			1
-		);
+		found = DecompThiscallFunction(&FindBuilderSeatPosition, SelectionField<void*>(builder, 0x1a0), SelectionField<LegoS32>(item, index * 0x14 + 0x1c), SelectionField<LegoS32>(item, index * 0x14 + 0x20), p_position, 1);
 		p_position->Add(&g_characterSelectionPositionOffset);
 	}
 	if (!found) {

@@ -1,4 +1,5 @@
 #include "frontend/secondary/secondarymenubuilder.h"
+#include "frontend/secondary/secondarymessagebox.h"
 #include "game/pause/globalpause.h"
 
 #include "core/application/application.h"
@@ -26,6 +27,7 @@
 #include "game/controller/gamecontrollerconfig.h"
 #include "game/recording/controllerrecordingservice.h"
 #include "game/session/gamecontrollersession.h"
+#include "game/session/storymanager.h"
 #include "input/controller/inputcontrollermanager.h"
 #include "physics/timing/simulationscheduler.h"
 #include "render/core/colorbytes.h"
@@ -304,7 +306,7 @@ void MenuManager::BuildMenuManagerAction(LegoU32 p_action, LegoS32 p_selected)
 			const LegoS32 text[] = {6, 0xf, 0, 0x7b, 1, 0x7c, 2, 0x7a};
 			SetMenuActionTextList(this, text, 4);
 			Application* app = GetApplication();
-			if (app->m_vtable->m_value0x7c(app, NULL) == 0) {
+			if (DecompThiscall(&app->m_vtable->m_value0x7c, app) == 0) {
 				SetMenuActionText(this, 3, 0x23d);
 			}
 			SetMenuActionText(this, 4, 10);
@@ -433,10 +435,10 @@ void MenuManager::BuildMenuManagerAction(LegoU32 p_action, LegoS32 p_selected)
 		MenuLabelSelector* widget = (MenuLabelSelector*) GetInactiveWidget(9);
 		if (widget != NULL) {
 			Application* app = GetApplication();
-			LegoBool32 restricted = app->m_vtable->m_value0x7c(app, NULL) != 0;
+			LegoBool32 restricted = DecompThiscall(&app->m_vtable->m_value0x7c, app) != 0;
 			const LegoS32* choices = restricted ? &g_menuRestrictedLanguageChoices[0][0] : &g_menuLanguageChoices[0][0];
 			app = GetApplication();
-			LegoS32 count = app->m_vtable->m_value0x7c(app, NULL) != 0 ? 1 : 8;
+			LegoS32 count = DecompThiscall(&app->m_vtable->m_value0x7c, app) != 0 ? 1 : 8;
 			LegoS32 selected = 0;
 			for (; selected < count; ++selected) {
 				if (choices[selected * 2] == g_gameControllerSettings->m_language) {
@@ -572,7 +574,7 @@ void MenuManager::BuildMenuManagerAction(LegoU32 p_action, LegoS32 p_selected)
 		headerColor = 0;
 		const LegoS32 text[] = {6, 0x67, 0, 0xac, 1, 0x340, 5, 6, 8, 0xa8};
 		SetMenuActionTextList(this, text, 5);
-		if (*(LegoU32*) ((LegoU8*) g_gameController.m_unk0x8c + 0x1e34) != 1) {
+		if (g_gameController.m_unk0x8c->m_saved.m_active != 1) {
 			MenuActionField<LegoU32>(this, 0x1f4) = 1;
 		}
 		break;
@@ -1225,22 +1227,22 @@ LegoFloat MenuManager::MeasureMenuActionWidth(LegoFloat p_headerScale, LegoFloat
 	return width;
 }
 
-// STUB: LEGORACERS2 0x004938f0
+// FUNCTION: LEGORACERS2 0x004938f0
 LegoU32 __fastcall BeginMenuNetworkDiscovery(GameObject* p_object, void*)
 {
-	g_controllerRecordingService->m_vtable->m_enumerateHosts(g_controllerRecordingService, NULL);
+	DecompThiscallVoid(&g_controllerRecordingService->m_vtable->m_enumerateHosts, g_controllerRecordingService);
 	*(LegoU32*) ((LegoU8*) p_object + 0x64) = 1;
 	*(LegoFloat*) ((LegoU8*) p_object + 0xe4c) = 5.0f;
-	RefreshMenuDiscoveredNetworkSessions(p_object, NULL);
-	g_controllerRecordingService->m_vtable->m_setUnknownWord0x2c(g_controllerRecordingService, NULL, 0);
+	DecompThiscallFunctionVoid(&RefreshMenuDiscoveredNetworkSessions, p_object);
+	DecompThiscallVoid(&g_controllerRecordingService->m_vtable->m_setUnknownWord0x2c, g_controllerRecordingService, 0);
 	return 1;
 }
 
-// STUB: LEGORACERS2 0x00493970
+// FUNCTION: LEGORACERS2 0x00493970
 void __fastcall BeginMenuNetworkHostSetup(GameObject* p_object, void*)
 {
 	*(LegoU32*) ((LegoU8*) p_object + 0x5c) = 3;
-	ReleaseSecondaryObject8c(((SecondaryManager*) g_gameController.m_secondaryManager)->m_unk0x8c, NULL);
+	((SecondaryManager*) g_gameController.m_secondaryManager)->m_unk0x8c->Close();
 }
 
 // FUNCTION: LEGORACERS2 0x00493990

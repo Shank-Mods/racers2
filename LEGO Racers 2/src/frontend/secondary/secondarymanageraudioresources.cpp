@@ -82,7 +82,7 @@ void SecondaryManager::LoadAudioResources(LegoU32 p_loadMode)
 	}
 }
 
-// STUB: LEGORACERS2 0x004278d0
+// FUNCTION: LEGORACERS2 0x004278d0
 void SecondaryManager::ReleaseAudioResources()
 {
 	AudioService* audio = GetAudioService(TRUE);
@@ -90,7 +90,7 @@ void SecondaryManager::ReleaseAudioResources()
 	for (index = 9; index >= 0; --index) {
 		if (m_unk0x154[index] != 0) {
 			AudioSourceRecord* source = (AudioSourceRecord*) m_unk0x154[index];
-			audio->m_vtable->m_releaseSource(audio, NULL, source);
+			DecompThiscallVoid(&audio->m_vtable->m_releaseSource, audio, source);
 			m_unk0x154[index] = 0;
 		}
 	}

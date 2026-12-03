@@ -3,6 +3,7 @@ LegoU32 __fastcall GetFoyerModeProgressValue(const LegoU32*, void*, LegoU32);
 
 #include "game/controller/gamecontrollerconfig.h"
 #include "game/session/gamecontrollersession.h"
+#include "game/session/storymanager.h"
 
 #include <string.h>
 LegoU32 __fastcall CountFoyerTrackAndBonusProgress(const LegoU32*, void*);
@@ -19,10 +20,11 @@ GameControllerScore* __fastcall GetControllerWorldScore(void* p_scores, void*, L
 	return (GameControllerScore*) ((LegoU8*) p_scores + (p_index + p_world * 2 + 0x32) * 0x18);
 }
 
+// PS2 StoryData::GetCarCreationData: a player's car for one car set.
 // FUNCTION: LEGORACERS2 0x00410bf0
-GameControllerItemBlock* __fastcall GetSecondarySessionCar(void* p_state, void*, LegoU32 p_player, LegoU32 p_carSet)
+GameControllerItemBlock* StoryManager::GetPlayerCar(LegoU32 p_player, LegoU32 p_carSet)
 {
-	return (GameControllerItemBlock*) ((LegoU8*) p_state + 0x58 + p_carSet * 0x2f4 + p_player * 0xec4);
+	return &m_current.m_cars[p_player * 5 + p_carSet];
 }
 
 // FUNCTION: LEGORACERS2 0x00410c10
@@ -35,7 +37,7 @@ const LegoU32* __fastcall GetSecondarySessionCharacter(void* p_state, void*, Leg
 // STUB: LEGORACERS2 0x00410f10
 void __fastcall IncrementSecondaryModeProgress(LegoU32* p_progress, void*, LegoU32 p_mode)
 {
-	LegoU32 value = GetFoyerModeProgressValue(p_progress, NULL, p_mode);
+	LegoU32 value = DecompThiscallFunction(&GetFoyerModeProgressValue, p_progress, p_mode);
 	if ((LegoS32) value < 10) {
 		LegoU32 shift = (p_mode * 5) & 31;
 		p_progress[0] = (p_progress[0] & ~(0xf << shift)) | (((value + 1) & 0xf) << shift);
@@ -43,24 +45,23 @@ void __fastcall IncrementSecondaryModeProgress(LegoU32* p_progress, void*, LegoU
 }
 
 // FUNCTION: LEGORACERS2 0x00411690
-void __fastcall ApplySecondarySessionData(void* p_object, void*)
+void StoryManager::StartLoadedAdventure()
 {
-	LegoU32* words = (LegoU32*) p_object;
-	memcpy(p_object, (LegoU8*) p_object + 0x1e34, 0x1e34);
-	for (LegoS32 player = 0; player < (LegoS32) words[1]; ++player) {
-		g_gameControllerSettings->SetPlayerName((GameControllerName*) (words + 2 + player * 5), player);
+	memcpy(&m_current, &m_saved, sizeof(StorySession));
+	for (LegoS32 player = 0; player < m_current.m_playerCount; ++player) {
+		g_gameControllerSettings->SetPlayerName(&m_current.m_names[player], player);
 	}
-	g_gameControllerSession->m_selectedMode = words[0x778];
+	g_gameControllerSession->m_selectedMode = m_current.m_unk0x1de0;
 	g_gameControllerSession->m_mode = 7;
-	words[0x77a] = 0;
+	m_current.m_mode = 0;
 }
 
 // STUB: LEGORACERS2 0x00411760
-LegoBool32 __fastcall IsControllerBodyInputEnabled(void* p_state, void*)
+LegoBool32 StoryManager::IsControllerBodyInputEnabled()
 {
 	GameControllerSession* session = GetGameControllerSession();
-	if (session->m_unk0x04 == 0 || session->m_selectedMode != 0 || *(LegoU32*) ((LegoU8*) p_state + 0x1e00) == 0) {
+	if (session->m_unk0x04 == 0 || session->m_selectedMode != 0 || m_current.m_unk0x1e00 == 0) {
 		return FALSE;
 	}
-	return (LegoS32) CountFoyerTrackAndBonusProgress((const LegoU32*) ((LegoU8*) p_state + 0x1df4), NULL) >= 35;
+	return (LegoS32) DecompThiscallFunction(&CountFoyerTrackAndBonusProgress, (const LegoU32*) &m_current.m_unk0x1df4) >= 35;
 }

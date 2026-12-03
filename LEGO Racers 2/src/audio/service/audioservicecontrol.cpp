@@ -12,7 +12,7 @@
 #include <string.h>
 
 
-// STUB: LEGORACERS2 0x004b1020
+// FUNCTION: LEGORACERS2 0x004b1020
 void AudioService::Shutdown()
 {
 	if (m_shutdown != 0 || m_initializationFailed != 0) {
@@ -30,13 +30,13 @@ void AudioService::Shutdown()
 	for (i = 0; i < 512; ++i) {
 		AudioSourceRecord* source = &m_sources[i];
 		if (source->m_unk0x2c != 0) {
-			g_audioBackend->m_vtable->m_releaseSourceBuffer(g_audioBackend, NULL, source);
+			DecompThiscallVoid(&g_audioBackend->m_vtable->m_releaseSourceBuffer, g_audioBackend, source);
 		}
 	}
 	for (i = 0; i < 256; ++i) {
 		AudioChannelRecord* channel = &m_channels[i];
 		if (channel->m_unk0x84 != 0) {
-			g_audioBackend->m_vtable->m_releaseBufferPointer(g_audioBackend, NULL, &channel->m_playbackBuffer);
+			DecompThiscallVoid(&g_audioBackend->m_vtable->m_releaseBufferPointer, g_audioBackend, &channel->m_playbackBuffer);
 		}
 	}
 	for (i = 0; i < 512; ++i) {
@@ -53,7 +53,7 @@ void AudioService::Shutdown()
 	}
 	GetMemoryHeap()->m_useCRT = TRUE;
 	if (g_audioBackend != NULL) {
-		g_audioBackend->m_vtable->m_destroy(g_audioBackend, NULL, 1);
+		DecompThiscall(&g_audioBackend->m_vtable->m_destroy, g_audioBackend, 1);
 		g_audioBackend = NULL;
 	}
 	GetMemoryHeap()->m_useCRT = FALSE;
@@ -73,7 +73,7 @@ void AudioService::Restart()
 		if (g_audioBackend->m_initializationStatus == 0) {
 			m_initializationFailed = 1;
 			if (g_audioBackend != NULL) {
-				g_audioBackend->m_vtable->m_destroy(g_audioBackend, NULL, 1);
+				DecompThiscall(&g_audioBackend->m_vtable->m_destroy, g_audioBackend, 1);
 				g_audioBackend = NULL;
 			}
 		}
@@ -83,7 +83,7 @@ void AudioService::Restart()
 		g_audioBackend =
 			storage != NULL ? (AudioBackendStateView*) ConstructStereoAudioProvider(storage, g_audioWindow) : NULL;
 		if (g_audioBackend->m_initializationStatus == 0) {
-			m_vtable->m_setQuality(this, NULL, 0);
+			DecompThiscallVoid(&m_vtable->m_setQuality, this, 0);
 		}
 		break;
 	case 2:
@@ -92,13 +92,13 @@ void AudioService::Restart()
 							 ? (AudioBackendStateView*) ConstructThreeDimensionalAudioProvider(storage, g_audioWindow)
 							 : NULL;
 		if (g_audioBackend->m_initializationStatus == 0) {
-			m_vtable->m_setQuality(this, NULL, 1);
+			DecompThiscallVoid(&m_vtable->m_setQuality, this, 1);
 		}
 		break;
 	case 3:
 		m_initializationFailed = 1;
 		if (g_audioBackend != NULL) {
-			g_audioBackend->m_vtable->m_destroy(g_audioBackend, NULL, 1);
+			DecompThiscall(&g_audioBackend->m_vtable->m_destroy, g_audioBackend, 1);
 			g_audioBackend = NULL;
 		}
 		break;
@@ -107,7 +107,7 @@ void AudioService::Restart()
 		g_audioBackend =
 			storage != NULL ? (AudioBackendStateView*) ConstructStereoAudioProvider(storage, g_audioWindow) : NULL;
 		if (g_audioBackend->m_initializationStatus == 0) {
-			m_vtable->m_setQuality(this, NULL, 0);
+			DecompThiscallVoid(&m_vtable->m_setQuality, this, 0);
 		}
 		break;
 	}
@@ -121,7 +121,7 @@ void AudioService::Restart()
 		if (channel->m_unk0x84 != 0 && channel != NULL) {
 			CharBuffer128 path;
 			memcpy(path.m_data, channel->m_fileName, sizeof(path.m_data));
-			LoadAudioChannelFile(channel, NULL, path);
+			DecompThiscallFunction(&LoadAudioChannelFile, channel, path);
 			channel->m_playbackBuffer =
 				g_audioBackend->m_vtable
 					->m_createSourceBuffer(g_audioBackend, NULL, channel->m_cachedBuffer, channel->m_unk0x88);
@@ -131,22 +131,18 @@ void AudioService::Restart()
 	for (i = 0; i < 512; ++i) {
 		AudioSourceRecord& source = m_sources[i];
 		if (source.m_channelResource != NULL) {
-			source.m_playbackBuffer = g_audioBackend->m_vtable->m_duplicatePlaybackBuffer(
-				g_audioBackend,
-				NULL,
-				source.m_channelResource->m_playbackBuffer
-			);
+			source.m_playbackBuffer = DecompThiscall(&g_audioBackend->m_vtable->m_duplicatePlaybackBuffer, g_audioBackend, source.m_channelResource->m_playbackBuffer);
 		}
 		if (source.m_unk0x38 != 0) {
-			source.m_vtable->m_resetPlaybackState(&source, NULL);
+			DecompThiscallVoid(&source.m_vtable->m_resetPlaybackState, &source);
 		}
 	}
 	AudioCommentaryState& commentary = *(AudioCommentaryState*) &m_unk0x24ba0;
 	if (commentary.m_active != 0 && commentary.m_stream != NULL) {
-		RestoreCommentaryPlaybackBuffer(commentary.m_stream, NULL, g_audioBackend->m_device, 0x5622, 1);
+		commentary.m_stream->RestorePlaybackBuffer(g_audioBackend->m_device, 0x5622, 1);
 	}
 	if (m_usesDigitalAudio != 0 && m_unk0x249f4 != NULL) {
-		RestoreDigitalMusicOutput((DigitalMusicController*) m_unk0x249f4, NULL, g_audioBackend->m_device, 0x5622, 2);
+		DecompThiscallFunctionVoid(&RestoreDigitalMusicOutput, (DigitalMusicController*) m_unk0x249f4, g_audioBackend->m_device, 0x5622, 2);
 	}
 	m_shutdown = 0;
 }

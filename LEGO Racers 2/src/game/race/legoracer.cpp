@@ -17,6 +17,7 @@
 #include "game/recording/controllerrecordingservice.h"
 #include "game/session/gamecontrollerplayers.h"
 #include "game/session/gamecontrollersession.h"
+#include "game/session/storymanager.h"
 #include "game/weapons/weaponsmanager.h"
 #include "game/world/checkpoints.h"
 #include "input/controller/inputcontrollermanager.h"
@@ -43,8 +44,6 @@ GameObject* __cdecl FindGameObjectByName(const LegoChar* p_name, LegoU32 p_unuse
 void __fastcall ApplyFoyerSceneStateMode(GameObject* p_state, void*, LegoU32 p_mode); // 4496a0, LegoRacer::FreezePlayer
 void __fastcall IgnoreAIObjectSleeping(void*, void*, LegoU32, LegoU32);               // 489970
 LegoU32 __fastcall IsFoyerModeProgressSet(const LegoU32* p_flags, void*, LegoU32 p_mode); // 410e70
-void __fastcall CollectStoryGoldenBrick(LegoU8* p_story, void*, GameObject* p_brick);    // 411260
-void __fastcall ActivateStoryBonusVortex(LegoU8* p_story, void*, GameObject* p_vortex);  // 4113e0
 
 
 // The step the rage runs down by (0x005790d4, game/runtime/gamemovement.cpp).
@@ -342,7 +341,7 @@ LegoRacer* __cdecl CreateARacer(LegoS32 p_player)
 		// The Arctic boss (story boss race only).
 		storage = AllocateHeapMemory(sizeof(LegoBergRacer));
 		racer = storage != NULL
-					? (LegoRacer*) ConstructLegoBergRacer((LegoBergRacer*) storage, NULL, &description->m_base)
+					? (LegoRacer*) DecompThiscallFunction(&ConstructLegoBergRacer, (LegoBergRacer*) storage, &description->m_base)
 					: NULL;
 		break;
 	default:
@@ -421,7 +420,7 @@ void LegoRacer::Initialize()
 			DecompThiscallVoid(&service->m_assignRecordOwner, g_controllerRecordingService, m_networkId, recorded);
 		}
 		if (m_aiSupervisor != NULL) {
-			m_aiObject = AddAISupervisorObject((AISupervisor*) m_aiSupervisor, NULL, m_mobile, m_aiClassName, 1);
+			m_aiObject = DecompThiscallFunction(&AddAISupervisorObject, (AISupervisor*) m_aiSupervisor, m_mobile, m_aiClassName, 1);
 		}
 		LoadSounds();
 		LoadShield();
@@ -445,7 +444,7 @@ void LegoRacer::Initialize()
 	m_unk0x124 = 0;
 	StartupPlayerSettings* record = GetPlayerRecord(m_controllerIndex);
 	m_type = record->m_unk0x08;
-	SetNetworkRacerState(this, NULL, record->m_unk0x0c);
+	DecompThiscallFunctionVoid(&SetNetworkRacerState, this, record->m_unk0x0c);
 	m_unk0xe4 = 1.0f;
 	m_player = record->m_unk0x0c;
 	m_unk0xe8 = 0;
@@ -492,7 +491,7 @@ void LegoRacer::Initialize()
 
 	LegoU32 mode = g_gameController.m_state;
 	if (mode == 4) {
-		ApplyFoyerSceneStateMode(this, NULL, 1);
+		DecompThiscallFunctionVoid(&ApplyFoyerSceneStateMode, this, 1);
 		mode = g_gameController.m_state;
 	}
 	if (mode != 3) {
@@ -531,24 +530,17 @@ void LegoRacer::Initialize()
 		}
 	}
 	else {
-		SetNetworkRacerState(this, NULL, 1);
+		DecompThiscallFunctionVoid(&SetNetworkRacerState, this, 1);
 		if (m_camera != NULL) {
 			m_unk0xac = 1;
 		}
-		ApplyFoyerSceneStateMode(this, NULL, 0);
+		DecompThiscallFunctionVoid(&ApplyFoyerSceneStateMode, this, 0);
 	}
 
 	// The seat position of the selected minifigure in the car.
 	LegoU8* configuration = (LegoU8*) &record->m_carConfiguration;
 	LegoS32 seat = *(LegoS32*) configuration;
-	FindBuilderSeatPosition(
-		g_gameController.m_brickPool,
-		NULL,
-		*(LegoS32*) (configuration + seat * 0x14 + 0x1c),
-		*(LegoS32*) (configuration + seat * 0x14 + 0x20),
-		&record->m_unk0x314,
-		0
-	);
+	DecompThiscallFunction(&FindBuilderSeatPosition, g_gameController.m_brickPool, *(LegoS32*) (configuration + seat * 0x14 + 0x1c), *(LegoS32*) (configuration + seat * 0x14 + 0x20), &record->m_unk0x314, 0);
 	m_unk0x180.m_x = 0.0f;
 	m_unk0x180.m_y = 200.0f;
 	m_unk0x180.m_z = 0.0f;
@@ -667,7 +659,7 @@ LegoU32 LegoRacer::Update(LegoFloat p_elapsed)
 
 	if (m_control != 1 && m_control != 3 && m_control != 4) {
 		RacerControlData input;
-		RacerAIObjectView* ai = (RacerAIObjectView*) GetAISupervisorObject(m_aiSupervisor, NULL, m_mobile);
+		RacerAIObjectView* ai = (RacerAIObjectView*) DecompThiscallFunction(&GetAISupervisorObject, m_aiSupervisor, m_mobile);
 		*(LegoU32*) &input = ai->m_control;
 		((SecondaryManagerMediaSlot*) &m_aiEdges)->Decode((const LegoU8*) &input);
 		m_aiControl = input;
@@ -756,7 +748,7 @@ LegoU32 LegoRacer::Update(LegoFloat p_elapsed)
 		return 1;
 	}
 	LegoU32 lapDone = (m_progress->m_events & 4) >> 2;
-	RacerAIObjectView* ai = (RacerAIObjectView*) GetAISupervisorObject(m_aiSupervisor, NULL, m_mobile);
+	RacerAIObjectView* ai = (RacerAIObjectView*) DecompThiscallFunction(&GetAISupervisorObject, m_aiSupervisor, m_mobile);
 	PhysicalLifecycleState* body = GetMobileBody(m_mobile);
 	const Quaternion* orientation = DecompThiscall(&body->GetTransformDispatch()->m_orientation, body);
 	const Vector3* position = DecompThiscall(&body->GetTransformDispatch()->m_position, body);
@@ -912,10 +904,10 @@ void LegoRacer::ProcessMessage(const CharBuffer24* p_name, void* p_value)
 	}
 	if (IsRacerMessage(p_name, &g_hitGoldenBrickEventName) && m_control == 1) {
 		PlaySoundEffect(e_soundGoldenBrick);
-		CollectStoryGoldenBrick((LegoU8*) g_gameController.m_unk0x8c, NULL, (GameObject*) p_value);
+		g_gameController.m_unk0x8c->CollectGoldenBrick((GameObject*) p_value);
 	}
 	if (IsRacerMessage(p_name, &g_hitBonusVortexEventName) && m_control == 1) {
-		ActivateStoryBonusVortex((LegoU8*) g_gameController.m_unk0x8c, NULL, (GameObject*) p_value);
+		g_gameController.m_unk0x8c->ActivateBonusVortex((GameObject*) p_value);
 	}
 	if (IsRacerMessage(p_name, &g_hitByCorkScrewEventName)) {
 		DecompThiscallVoid(&GetRacerDispatch(this)->m_hit, this, (LegoS32) 4, 255.0f, (const void*) NULL);
@@ -1075,28 +1067,28 @@ void LegoRacer::LoadSounds()
 		}
 		CharBuffer128 path(g_racerSoundPaths[sound]);
 		AudioSourceTemplate source = MakeAudioSourceTemplate(m_first, soundNames[sound], path);
-		audio->m_vtable->m_addSource(audio, NULL, (const LegoU32*) &source, (LegoU32) this, 0);
+		DecompThiscallVoid(&audio->m_vtable->m_addSource, audio, (const LegoU32*) &source, (LegoU32) this, 0);
 		AudioSourceRecord* record =
-			audio->m_vtable->m_findSource(audio, NULL, (LegoU32) this, soundNames[sound].m_data);
+			DecompThiscall(&audio->m_vtable->m_findSource, audio, (LegoU32) this, soundNames[sound].m_data);
 		m_sounds[sound] = record;
 		LegoFloat gain = 0.75f;
 		if (sound != e_soundCheckPoint) {
 			gain = 1.0f;
 		}
-		record->m_vtable->m_setFlagsLow(record, NULL, 6);
-		m_sounds[sound]->m_vtable->m_setPlaybackGains(m_sounds[sound], NULL, gain, gain);
-		m_sounds[sound]->m_vtable->m_setFlagsHigh(m_sounds[sound], NULL, 0x100);
+		DecompThiscallVoid(&record->m_vtable->m_setFlagsLow, record, 6);
+		DecompThiscallVoid(&m_sounds[sound]->m_vtable->m_setPlaybackGains, m_sounds[sound], gain, gain);
+		DecompThiscallVoid(&m_sounds[sound]->m_vtable->m_setFlagsHigh, m_sounds[sound], 0x100);
 	}
 }
 
-// STUB: LEGORACERS2 0x0044ab90
+// FUNCTION: LEGORACERS2 0x0044ab90
 void LegoRacer::ReleaseSounds()
 {
 	AudioService* audio = GetAudioService(TRUE);
 	LegoS32 sound;
 	for (sound = e_soundCount - 1; sound >= 0; sound--) {
 		if (m_sounds[sound] != NULL) {
-			audio->m_vtable->m_releaseSource(audio, NULL, m_sounds[sound]);
+			DecompThiscallVoid(&audio->m_vtable->m_releaseSource, audio, m_sounds[sound]);
 			m_sounds[sound] = NULL;
 		}
 	}
@@ -1110,7 +1102,7 @@ void LegoRacer::PlaySoundEffect(LegoS32 p_sound)
 {
 	AudioSourceRecord* record = m_sounds[p_sound];
 	if (record != NULL) {
-		record->m_vtable->m_resetPlaybackState(record, NULL);
+		DecompThiscallVoid(&record->m_vtable->m_resetPlaybackState, record);
 	}
 	LegoFloat length;
 	switch (p_sound) {
@@ -1136,7 +1128,7 @@ void LegoRacer::PlaySoundEffect(LegoS32 p_sound)
 		g_racerMusicDuckTime = length;
 		AudioService* audio = GetAudioService(TRUE);
 		LegoFloat volume;
-		audio->m_vtable->m_getMixerVolume(audio, NULL, &volume, &volume);
+		DecompThiscallVoid(&audio->m_vtable->m_getMixerVolume, audio, &volume, &volume);
 		g_racerMusicVolume = volume;
 		RacerFloatBits ducked;
 		ducked.m_float = 0.11f;
@@ -1261,7 +1253,7 @@ void LegoRacer::ActivateShield(LegoFloat)
 		return;
 	}
 	if (m_type != 2 &&
-		!IsFoyerModeProgressSet((const LegoU32*) ((LegoU8*) g_gameController.m_unk0x8c + 0x1dfc), NULL, 1)) {
+		!DecompThiscallFunction(&IsFoyerModeProgressSet, &g_gameController.m_unk0x8c->m_current.m_unk0x1dfc, 1)) {
 		return;
 	}
 	if (m_shieldTime > 0.0f) {

@@ -2,6 +2,7 @@
 
 #include "game/controller/gamecontroller.h"
 #include "game/state/gamerandom.h"
+#include "math/floatround.h"
 #include "render/core/renderer.h"
 #include "scene/scripts/foyerscenecirclepool.h"
 
@@ -59,10 +60,14 @@ void __fastcall EmitCharacterCollisionDust(
 	}
 	p_brightness = p_brightness * 0.4f * 255.0f;
 	LegoS32 multiplier;
+#if LR2_MSVC_X86_TRICKS
 	__asm {
 		fld p_brightness
 		fistp multiplier
 	}
+#else
+	multiplier = RoundToNearestEvenInt(p_brightness);
+#endif
 	if (multiplier < 0) multiplier = 0;
 	else if (multiplier > 255) multiplier = 255;
 	LegoU8* channels = (LegoU8*) &p_color;
@@ -76,7 +81,7 @@ void __fastcall EmitCharacterCollisionDust(
 	position.m_y = scale * 0.5f + position.m_y;
 	void* effects = (void*) g_gameController.m_effectsManager;
 	CharacterCollisionParticleManager* manager = *(CharacterCollisionParticleManager**) ((LegoU8*) effects + 0x78);
-	AddCharacterCollisionParticle(manager, NULL, &position, &p_color, scale, 0);
+	DecompThiscallFunctionVoid(&AddCharacterCollisionParticle, manager, &position, &p_color, scale, 0);
 }
 
 LegoU32 __fastcall RemoveCharacterCollisionParticle(CharacterCollisionParticleManager*, void*, LegoU32);
@@ -87,7 +92,7 @@ void __fastcall ClearCharacterCollisionParticles(CharacterCollisionParticleManag
 	p_manager->m_removedCount = 0;
 	for (LegoU32 i = 0; i < 512; ++i) {
 		if (p_manager->m_records[i] != NULL) {
-			RemoveCharacterCollisionParticle(p_manager, NULL, i);
+			DecompThiscallFunction(&RemoveCharacterCollisionParticle, p_manager, i);
 		}
 		p_manager->m_records[i] = NULL;
 	}
@@ -150,7 +155,7 @@ LegoU32 __fastcall RemoveCharacterCollisionParticle(
 	return 1;
 }
 
-// STUB: LEGORACERS2 0x00470c00
+// FUNCTION: LEGORACERS2 0x00470c00
 void* CharacterCollisionParticleManager::AllocateCharacterCollisionParticle()
 {
 	void* record = g_foyerSceneCirclePool.AllocateRecord();
@@ -158,12 +163,12 @@ void* CharacterCollisionParticleManager::AllocateCharacterCollisionParticle()
 		return NULL;
 	}
 	if (m_nextIndex >= 0xffffffff) {
-		ClearCharacterCollisionParticles(this, NULL);
+		DecompThiscallFunctionVoid(&ClearCharacterCollisionParticles, this);
 	}
 	LegoU32 index = m_nextIndex & 0x1ff;
 	++m_nextIndex;
-	if (IsCharacterCollisionParticleActive(this, NULL, m_records[index])) {
-		RemoveCharacterCollisionParticle(this, NULL, index);
+	if (DecompThiscallFunction(&IsCharacterCollisionParticleActive, this, m_records[index])) {
+		DecompThiscallFunction(&RemoveCharacterCollisionParticle, this, index);
 	}
 	m_records[index] = record;
 	return record;

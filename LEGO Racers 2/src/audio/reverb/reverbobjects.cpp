@@ -203,7 +203,7 @@ GameObject* __fastcall DestroyReverbArea(GameObject* p_object, void*, LegoU32 p_
 {
 	p_object->m_vtable = &g_reverbAreaObjectDispatch;
 	((ReverbManager*) g_gameController.m_reverbManager)->Reset();
-	return GameObjectBaseDestroy(p_object, NULL, p_freeMemory);
+	return DecompThiscallFunction(&GameObjectBaseDestroy, p_object, p_freeMemory);
 }
 
 // STUB: LEGORACERS2 0x0043ced0
@@ -290,7 +290,7 @@ GameObject* __fastcall DestroyReverbGateway(GameObject* p_object, void*, LegoU32
 {
 	p_object->m_vtable = &g_reverbGatewayObjectDispatch;
 	((ReverbManager*) g_gameController.m_reverbManager)->Reset();
-	return GameObjectBaseDestroy(p_object, NULL, p_freeMemory);
+	return DecompThiscallFunction(&GameObjectBaseDestroy, p_object, p_freeMemory);
 }
 
 // STUB: LEGORACERS2 0x0043dd20
@@ -319,7 +319,7 @@ void __fastcall InitializeReverbSettingsObject(GameObject* p_object, void*)
 	((ReverbManager*) g_gameController.m_reverbManager)->ResetCameraVolume(0, 1);
 }
 
-// STUB: LEGORACERS2 0x0043dda0
+// FUNCTION: LEGORACERS2 0x0043dda0
 void __fastcall RemoveReverbSettingsObject(GameObject* p_object, void*)
 {
 	p_object->Remove();
@@ -328,5 +328,5 @@ void __fastcall RemoveReverbSettingsObject(GameObject* p_object, void*)
 		manager->m_currentState = g_reverbDefaultState;
 	}
 	AudioService* audio = GetAudioService(TRUE);
-	audio->m_vtable->m_setParameters(audio, NULL, 0.0f, 0.0f);
+	DecompThiscallVoid(&audio->m_vtable->m_setParameters, audio, 0.0f, 0.0f);
 }

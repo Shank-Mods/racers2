@@ -36,7 +36,8 @@ LegoBool32 DisplayRenderer::InitializeTextureFormats()
 		D3DFMT_DXT4,
 		D3DFMT_DXT5
 	};
-	for (LegoS32 i = 0; i < 13; i++) {
+	LegoS32 i;
+	for (i = 0; i < 13; i++) {
 		if (m_direct3D->CheckDeviceFormat(
 				m_selectedAdapter->m_adapterIndex,
 				D3DDEVTYPE_HAL,

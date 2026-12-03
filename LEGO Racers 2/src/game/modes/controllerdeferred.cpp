@@ -91,8 +91,8 @@ void GameController::RefreshControllerSelection()
 {
 	DestroyControllerObject(&m_collisionSfxManager);
 	DestroyControllerObject(&m_bonusGameManager);
-	((ControllerEventRecordTable*) g_gameController.m_unk0x90)->ReleaseSecondaryControllerPreview((LegoU32) ((LegoU8*) g_gameControllerSession + 0x370));
-	ReleaseSecondaryVoiceResources(m_npcTextManager, NULL, m_unk0xe0);
+	(g_gameController.m_unk0x90)->ReleaseSecondaryControllerPreview((LegoU32) ((LegoU8*) g_gameControllerSession + 0x370));
+	DecompThiscallFunctionVoid(&ReleaseSecondaryVoiceResources, m_npcTextManager, m_unk0xe0);
 	DestroyControllerObject(&m_brickPool);
 	DestroyControllerObject(&m_weaponsManager);
 	DestroyControllerObject(&m_effectsManager);
@@ -140,7 +140,7 @@ void GameController::ResetControllerSelectionWidgets()
 		}
 		if (camera->m_unk0x34c != 0) {
 			AudioService* audio = GetAudioService(1);
-			audio->m_vtable->m_removeListener(audio, NULL, (LegoU32) m_cameras[index]);
+			DecompThiscallVoid(&audio->m_vtable->m_removeListener, audio, (LegoU32) m_cameras[index]);
 			camera->m_unk0x34c = 0;
 		}
 		DestroyControllerObject(&m_cameras[index]);

@@ -7,6 +7,7 @@
 #include "game/race/racemanager.h"
 #include "game/recording/controllerrecordingservice.h"
 #include "game/session/gamecontrollersession.h"
+#include "game/session/storymanager.h"
 #include "game/session/storysession.h"
 #include "game/state/gamerandom.h"
 #include "game/weapons/weaponsmanager.h"
@@ -89,7 +90,7 @@ void GameController::DestroyTrack()
 	if (m_raceManager != NULL) {
 		((RaceManager*) m_raceManager)->StopRaceStartSounds();
 	}
-	SetControllerFaceTexturesLoaded(this, NULL, 0);
+	DecompThiscallFunctionVoid(&SetControllerFaceTexturesLoaded, this, 0);
 	LegoS32 index;
 	for (index = (LegoS32) g_gameControllerSession->m_unk0x18 - 1; index >= 0; index--) {
 		GameObject* racer = (GameObject*) g_gameControllerSession->m_unk0x28[index];
@@ -107,7 +108,7 @@ void GameController::DestroyTrack()
 		}
 	}
 	AudioService* audio = GetAudioService(TRUE);
-	audio->m_vtable->m_update(audio, NULL, (LegoU32) -1);
+	DecompThiscallVoid(&audio->m_vtable->m_update, audio, (LegoU32) -1);
 	GameObject* hud = (GameObject*) m_unk0x88;
 	DecompThiscallVoid(&hud->m_vtable->m_remove, hud);
 	hud = (GameObject*) m_unk0x88;
@@ -115,7 +116,7 @@ void GameController::DestroyTrack()
 		DecompThiscall(&hud->m_vtable->m_destroy, hud, (LegoU32) 1);
 	}
 	m_unk0x88 = NULL;
-	RemoveControllerSceneStackObjects((ControllerSceneStack*) m_unk0xdc, NULL);
+	DecompThiscallFunctionVoid(&RemoveControllerSceneStackObjects, (ControllerSceneStack*) m_unk0xdc);
 	LegoChar layer[0x14];
 	if (m_state == 4) {
 		sprintf(layer, "Track %d", g_gameControllerSession->m_track);
@@ -127,9 +128,9 @@ void GameController::DestroyTrack()
 		sprintf(layer, "Bonus");
 	}
 	CharBuffer24 layerName(layer);
-	PopControllerSceneStack((ControllerSceneStack*) m_unk0xdc, NULL, &layerName);
+	DecompThiscallFunctionVoid(&PopControllerSceneStack, (ControllerSceneStack*) m_unk0xdc, &layerName);
 	CharBuffer24 staticName("Static");
-	PopControllerSceneStack((ControllerSceneStack*) m_unk0xdc, NULL, &staticName);
+	DecompThiscallFunctionVoid(&PopControllerSceneStack, (ControllerSceneStack*) m_unk0xdc, &staticName);
 	GameObject* race = m_raceManager;
 	if (race != NULL) {
 		DecompThiscallVoid(&race->m_vtable->m_remove, race);
@@ -220,7 +221,7 @@ GameObject* __fastcall RecordRaceWinner(GameObject*, void*)
 		(*(LegoS32*) ((LegoU8*) session + 0x1a70))++;
 		break;
 	case 6:
-		((StorySession*) g_gameController.m_unk0x8c)->RecordRaceResult(winner);
+		g_gameController.m_unk0x8c->m_current.RecordRaceResult(winner);
 		break;
 	}
 	return winner;
@@ -233,7 +234,7 @@ void __fastcall SetNetworkRacerState(void* p_racer, void*, LegoU32 p_control)
 {
 	RaceRacer* racer = (RaceRacer*) p_racer;
 	if (racer->m_control != 2 && p_control == 2) {
-		GameObject* ai = GetAISupervisorObject(racer->m_aiSupervisor, NULL, racer->m_mobile);
+		GameObject* ai = DecompThiscallFunction(&GetAISupervisorObject, racer->m_aiSupervisor, racer->m_mobile);
 		typedef void(__fastcall * AIObjectAction)(GameObject*, void*);
 		DecompThiscallVoid((const AIObjectAction*) ((const LegoU8*) ai->m_vtable + 0x58), ai);
 	}

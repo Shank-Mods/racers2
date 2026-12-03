@@ -6,6 +6,9 @@
 #include "math/quaternion.h"
 #include "physics/collision/collisioncontacts.h"
 
+// The model object's removal, shared with the pits (game/world/checkpoints.cpp).
+void __fastcall RemoveThePits(GameObject*, void*);
+
 // The ice spikes (kind 9, PS2 WeaponIcespikes), the berg racer's weapon.
 // Fired, a spike model rises out of the ground at the racer's feet, stands
 // for five seconds and sinks again. A racer that drives into it is sent
@@ -82,10 +85,10 @@ LegoFloat __fastcall GetWeaponFlashTimeOne(GameObject*, void*)
 
 // Slot +0x1c of the oil slick and the ice spikes: the model object's removal,
 // then releases the texture at +0x194.
-// STUB: LEGORACERS2 0x00485f90
+// FUNCTION: LEGORACERS2 0x00485f90
 void __fastcall RemoveWeaponWithTexture(GameObject* p_weapon, void*)
 {
-	CarDisplayModelRemove(p_weapon, NULL);
+	DecompThiscallFunctionVoid(&RemoveThePits, p_weapon);
 	g_displayRenderer->ReleaseTextureResourceReference(WeaponField<LegoS32>(p_weapon, 0x194), 1);
 }
 
@@ -115,10 +118,10 @@ void __fastcall FireIceSpikes(GameObject* p_weapon, void*)
 }
 
 // Slot +0x60: the base stop, then flags 4, 8 (hidden) and 2.
-// STUB: LEGORACERS2 0x00486030
+// FUNCTION: LEGORACERS2 0x00486030
 void __fastcall StopIceSpikes(GameObject* p_weapon, void*)
 {
-	StopWeapon(p_weapon, NULL);
+	DecompThiscallFunctionVoid(&StopWeapon, p_weapon);
 	if ((p_weapon->m_flags & 4) != 4) {
 		p_weapon->m_flags |= 4;
 	}
@@ -150,7 +153,7 @@ extern const LegoFloat g_iceSpikesShardSpin;
 LegoU32 __fastcall UpdateIceSpikes(GameObject* p_weapon, void*, LegoFloat p_elapsed)
 {
 	WeaponIcespikes* spikes = (WeaponIcespikes*) p_weapon;
-	LegoU32 result = UpdateWeapon(p_weapon, NULL, p_elapsed);
+	LegoU32 result = DecompThiscallFunction(&UpdateWeapon, p_weapon, p_elapsed);
 	if (spikes->m_state < 4) {
 		return result;
 	}
@@ -238,7 +241,7 @@ LegoU32 __fastcall UpdateIceSpikes(GameObject* p_weapon, void*, LegoFloat p_elap
 	}
 
 	PhysicalLifecycleState* body = &spikes->m_body;
-	body->GetTransformDispatch()->m_setPosition(body, NULL, &spikes->m_top);
+	DecompThiscallVoid(&body->GetTransformDispatch()->m_setPosition, body, &spikes->m_top);
 	return 1;
 }
 
@@ -272,7 +275,7 @@ LegoU32 WeaponIcespikes::PlaceIceSpikes()
 		return 0;
 	}
 	const LegoRacerDispatch* racerDispatch = (const LegoRacerDispatch*) owner->m_vtable;
-	Vector3 position = *racerDispatch->m_position(owner, NULL);
+	Vector3 position = *DecompThiscall(&racerDispatch->m_position, owner);
 	Vector3 ground = *GetBergRacerGroundPoint(owner);
 	Vector3 up = *GetBergRacerGroundNormal(owner);
 	LegoFloat dx = position.m_x - ground.m_x;
@@ -286,7 +289,7 @@ LegoU32 WeaponIcespikes::PlaceIceSpikes()
 	m_base = ground;
 	m_height = 0.0f;
 	m_base.m_y = m_base.m_y - (g_iceSpikesHeight + g_iceSpikesBuryDepth);
-	body->GetTransformDispatch()->m_setPosition(body, NULL, &m_base);
+	DecompThiscallVoid(&body->GetTransformDispatch()->m_setPosition, body, &m_base);
 
 	// Retail keeps these two as function-local statics (0x005744c0 and
 	// 0x005744d0, guard byte 0x0057419c).

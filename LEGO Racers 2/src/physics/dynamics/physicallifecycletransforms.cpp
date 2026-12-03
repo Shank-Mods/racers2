@@ -39,8 +39,8 @@ static void LifecycleWorldOrientationExit();
 // STUB: LEGORACERS2 0x0042f190
 void __fastcall CaptureLifecycleTransform(PhysicalLifecycleState* p_state, void*)
 {
-	p_state->m_savedPosition = *p_state->GetTransformDispatch()->m_position(p_state, NULL);
-	p_state->m_savedOrientation = *p_state->GetTransformDispatch()->m_orientation(p_state, NULL);
+	p_state->m_savedPosition = *DecompThiscall(&p_state->GetTransformDispatch()->m_position, p_state);
+	p_state->m_savedOrientation = *DecompThiscall(&p_state->GetTransformDispatch()->m_orientation, p_state);
 }
 
 // FUNCTION: LEGORACERS2 0x0042f1d0
@@ -150,8 +150,8 @@ void SetPhysicalLifecycleGravity(LegoFloat p_gravity)
 const Vector3* PhysicalLifecycleState::GetWorldPosition()
 {
 	Vector3 position = m_parentOffset;
-	position.FUN_004a4e00(m_parent->GetTransformDispatch()->m_rotation(m_parent, NULL));
-	const Vector3* parentPosition = m_parent->GetTransformDispatch()->m_position(m_parent, NULL);
+	position.FUN_004a4e00(DecompThiscall(&m_parent->GetTransformDispatch()->m_rotation, m_parent));
+	const Vector3* parentPosition = DecompThiscall(&m_parent->GetTransformDispatch()->m_position, m_parent);
 	position.m_x += parentPosition->m_x;
 	position.m_y += parentPosition->m_y;
 	position.m_z += parentPosition->m_z;
@@ -191,7 +191,7 @@ const Quaternion* PhysicalLifecycleState::GetWorldOrientation()
 		g_lifecycleWorldOrientationInitialized |= 1;
 		atexit(LifecycleWorldOrientationExit);
 	}
-	g_lifecycleWorldOrientation = *m_parent->GetTransformDispatch()->m_orientation(m_parent, NULL);
+	g_lifecycleWorldOrientation = *DecompThiscall(&m_parent->GetTransformDispatch()->m_orientation, m_parent);
 	g_lifecycleWorldOrientation.MultiplyRight(&m_parentOrientation);
 	return &g_lifecycleWorldOrientation;
 }
@@ -205,19 +205,19 @@ static void LifecycleWorldOrientationExit()
 void PhysicalLifecycleState::SetWorldPosition(const Vector3* p_position)
 {
 	m_parentOffset = *p_position;
-	const Vector3* parentPosition = m_parent->GetTransformDispatch()->m_position(m_parent, NULL);
+	const Vector3* parentPosition = DecompThiscall(&m_parent->GetTransformDispatch()->m_position, m_parent);
 	m_parentOffset.m_x -= parentPosition->m_x;
 	m_parentOffset.m_y -= parentPosition->m_y;
 	m_parentOffset.m_z -= parentPosition->m_z;
 	Matrix3 rotation;
-	rotation.FUN_004a4d30(&m_parent->GetTransformDispatch()->m_orientation(m_parent, NULL)->m_x);
+	rotation.FUN_004a4d30(&DecompThiscall(&m_parent->GetTransformDispatch()->m_orientation, m_parent)->m_x);
 	m_parentOffset.FUN_004a4e50(&rotation);
 }
 
 // STUB: LEGORACERS2 0x004a7130
 void PhysicalLifecycleState::SetWorldOrientation(const Quaternion* p_orientation)
 {
-	m_parentOrientation = *m_parent->GetTransformDispatch()->m_orientation(m_parent, NULL);
+	m_parentOrientation = *DecompThiscall(&m_parent->GetTransformDispatch()->m_orientation, m_parent);
 	m_parentOrientation.m_x = -m_parentOrientation.m_x;
 	m_parentOrientation.m_y = -m_parentOrientation.m_y;
 	m_parentOrientation.m_z = -m_parentOrientation.m_z;

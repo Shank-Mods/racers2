@@ -3,8 +3,12 @@
 #include "types.h"
 
 #include <windows.h>
-LegoBool32 __stdcall AccessGameLanguagePreference(LegoU32 p_write, LegoS32* p_language);
-LegoBool32 __stdcall GetRegistryMediaPath(const LegoChar** p_path, LegoU32 p_useCdPath);
-LegoBool32 HasCdLanguageExport();
-void ConfigureGameScreenshotDirectory();
+#include "game/controller/gamecontroller.h"
+
+// The language, media path and CD checks are GameController members; this
+// form is for callers outside the controller.
+inline LegoBool32 GetRegistryMediaPath(const LegoChar** p_path, LegoU32 p_useCdPath)
+{
+	return g_gameController.GetRegistryMediaPath(p_path, p_useCdPath);
+}
 #endif

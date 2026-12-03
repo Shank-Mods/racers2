@@ -3,6 +3,4 @@
 
 #include "game/character/bodypartmanager.h"
 
-void __fastcall ReleaseCharacterVisualHeadModels(BodypartManager*, void*);
-
 #endif

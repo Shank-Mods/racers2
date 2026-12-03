@@ -148,7 +148,7 @@ LegoFloat __fastcall GetWeaponNemesisDuration(GameObject*, void*)
 // STUB: LEGORACERS2 0x00487690
 void __fastcall RemoveWeaponNemesis(GameObject* p_weapon, void*)
 {
-	CarDisplayModelRemove(p_weapon, NULL);
+	DecompThiscallFunctionVoid(&RemoveThePits, p_weapon);
 	AudioService* audio = GetAudioService(1);
 	for (LegoS32 sound = 0; sound < 4; sound++) {
 		ReleaseWeaponSound(audio, NemesisSound(p_weapon, sound));

@@ -84,7 +84,7 @@ LegoU32 MenuRangeSlider::HandleInput(LegoU32* p_result, const LegoU32* p_input)
 	*p_result = 0xffffffff;
 	LegoFloat value = m_value;
 	MenuNavigationState* navigation =
-		(MenuNavigationState*) ((SecondaryManager*) g_gameController.m_secondaryManager)->m_unk0x7c;
+		((SecondaryManager*) g_gameController.m_secondaryManager)->m_unk0x7c;
 	if (navigation != NULL && navigation->m_active != 0) {
 		LegoBool32 hit[4];
 		LegoBool32 any = FALSE;
@@ -98,7 +98,7 @@ LegoU32 MenuRangeSlider::HandleInput(LegoU32* p_result, const LegoU32* p_input)
 			navigation->ReadDirectionInput(1);
 		}
 		if (m_dragging == 0) {
-			if (any && (navigation->m_verticalFlags & 1) != 0) {
+			if (any && (navigation->m_pressedButtons & 1) != 0) {
 				LegoFloat pointerValue = GetPointerValue();
 				if (!hit[3]) {
 					SnapValue(pointerValue, &value);
@@ -113,7 +113,7 @@ LegoU32 MenuRangeSlider::HandleInput(LegoU32* p_result, const LegoU32* p_input)
 			navigation->ReadDirectionInput(1);
 			LegoFloat pointerValue = GetPointerValue();
 			value = pointerValue;
-			if ((navigation->m_horizontalFlags & 1) == 0) {
+			if ((navigation->m_heldButtons & 1) == 0) {
 				SnapValue(pointerValue, &value);
 				m_dragging = 0;
 			}
@@ -125,7 +125,7 @@ LegoU32 MenuRangeSlider::HandleInput(LegoU32* p_result, const LegoU32* p_input)
 			value = (LegoFloat) direction * m_step + value;
 		}
 	}
-	if (0 <= value) {
+	if (value >= 0) {
 		if (1 <= value) {
 			value = 1;
 		}
@@ -172,7 +172,7 @@ void MenuRangeSlider::SetClipRectangle(const LegoFloat* p_topLeft, const LegoFlo
 	}
 }
 
-// STUB: LEGORACERS2 0x0041aab0
+// FUNCTION: LEGORACERS2 0x0041aab0
 void MenuRangeSlider::UpdateBounds()
 {
 	MenuWidgetBase::UpdateBounds();
@@ -193,21 +193,21 @@ void MenuRangeSlider::UpdateBounds()
 		if (topLeft[1] < m_bounds[1]) {
 			m_bounds[1] = topLeft[1];
 		}
-		if (m_bounds[2] < bottomRight[0]) {
+		if (bottomRight[0] > m_bounds[2]) {
 			m_bounds[2] = bottomRight[0];
 		}
-		if (m_bounds[3] < bottomRight[1]) {
+		if (bottomRight[1] > m_bounds[3]) {
 			m_bounds[3] = bottomRight[1];
 		}
 	}
 }
 
-// STUB: LEGORACERS2 0x0041ab60
+// FUNCTION: LEGORACERS2 0x0041ab60
 LegoFloat MenuRangeSlider::GetPointerValue() const
 {
 	LegoFloat pointer[2];
 	MenuNavigationState* navigation =
-		(MenuNavigationState*) ((SecondaryManager*) g_gameController.m_secondaryManager)->m_unk0x7c;
+		((SecondaryManager*) g_gameController.m_secondaryManager)->m_unk0x7c;
 	navigation->GetPointerPosition(pointer);
 	LegoFloat width = m_width - g_menuRangeMarkerSize[0];
 	LegoFloat left = m_centerX - width * 0.5f;
@@ -215,7 +215,7 @@ LegoFloat MenuRangeSlider::GetPointerValue() const
 	if (pointer[0] <= left) {
 		return 0;
 	}
-	if (right <= pointer[0]) {
+	if (pointer[0] >= right) {
 		return 1;
 	}
 	return (pointer[0] - left) / (right - left);

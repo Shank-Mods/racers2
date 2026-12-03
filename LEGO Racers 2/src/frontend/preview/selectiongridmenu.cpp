@@ -113,8 +113,6 @@ static inline void HideGridObject(GameObject* p_object)
 	}
 }
 
-static void __fastcall AnimateSelectionGridLabelFade(SelectionGrid*, void*);
-
 // Shows the label of the selected entry, or the category title when the entry
 // has none, on the label that is not currently showing.
 static inline void ShowSelectionGridEntryLabel(SelectionGrid* p_grid)
@@ -455,7 +453,7 @@ LegoU32 SelectionGrid::CheckSelectionGridPointer(MenuNavigationState* p_navigati
 		return 0;
 	}
 	p_navigation->ReadDirectionInput(0);
-	LegoU32 clicked = p_navigation->m_verticalFlags & 1;
+	LegoU32 clicked = p_navigation->m_pressedButtons & 1;
 	LegoU32 result = 0;
 	for (LegoS32 arrow = 0; arrow < 2; ++arrow) {
 		if (p_navigation->IsSpriteUnderPointer(m_arrows[arrow])) {
@@ -513,7 +511,7 @@ static inline void HideUnusedSelectionGridParts(SelectionGrid* p_grid)
 LegoBool32 SelectionGrid::UpdateSelectionGrid(LegoFloat p_elapsed)
 {
 	for (LegoS32 label = 0; label < 2; ++label) {
-		UpdateSecondarySelectionLabel(m_labels[label], NULL, p_elapsed);
+		DecompThiscallFunctionVoid(&UpdateSecondarySelectionLabel, m_labels[label], p_elapsed);
 	}
 	m_spritesUsed = 0;
 	m_modelsUsed = 0;
@@ -535,7 +533,7 @@ LegoBool32 SelectionGrid::UpdateSelectionGrid(LegoFloat p_elapsed)
 			this->AnimateSelectionGridChild();
 			break;
 		case e_selectionGridLabelFade:
-			AnimateSelectionGridLabelFade(this, NULL);
+			AnimateLabelFade();
 			break;
 		}
 		// A label fade leaves the row as it was drawn last.
@@ -885,9 +883,9 @@ void SelectionGrid::AnimateSelectionGridChild()
 }
 
 // FUNCTION: LEGORACERS2 0x004632f0
-static void __fastcall AnimateSelectionGridLabelFade(SelectionGrid* p_grid, void*)
+void SelectionGrid::AnimateLabelFade()
 {
-	p_grid->FadeLabels(p_grid->m_scrollRate * p_grid->m_scrollTime);
+	FadeLabels(m_scrollRate * m_scrollTime);
 }
 
 // The outgoing label keeps p_fraction of full opacity, the incoming one the rest.

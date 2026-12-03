@@ -1,5 +1,6 @@
 #include "game/objects/gameobjectdispatch.h"
 #include "game/objects/gameobjectfactoryregistry.h"
+#include "math/floatround.h"
 #include "math/vector3.h"
 #include "memory/memoryheap.h"
 #include "render/core/renderer.h"
@@ -137,10 +138,14 @@ static const GameObjectDispatchView g_laserDispatch = {
 static inline LegoS32 RoundLaserValue(LegoFloat p_value)
 {
 	LegoS32 result;
+#if LR2_MSVC_X86_TRICKS
 	__asm {
 		fld p_value
 		fistp result
 	}
+#else
+	result = RoundToNearestEvenInt(p_value);
+#endif
 	return result;
 }
 
@@ -389,7 +394,7 @@ void __fastcall DrawLaserSegment(LaserSegment* p_segment, void*)
 	typedef void(__fastcall * Insert)(RendererLookupTableState*, void*, LegoU32, LegoU32, LegoU32, LegoS32);
 	LaserQuad* quad = p_segment->m_quads;
 	for (LegoS32 remaining = 8; remaining > 0; remaining--) {
-		LegoS32 sortKey = GetModelPointSortKey(g_displayRenderer, NULL, &quad->m_corners[0].m_position);
+		LegoS32 sortKey = DecompThiscallFunction(&GetModelPointSortKey, g_displayRenderer, &quad->m_corners[0].m_position);
 		RendererLookupTableState* queue = g_displayRenderer->m_drawLookupTables[0];
 		(*(const Insert*) queue->m_vtable)(queue, NULL, 3, 0, (LegoU32) quad, sortKey);
 		quad++;

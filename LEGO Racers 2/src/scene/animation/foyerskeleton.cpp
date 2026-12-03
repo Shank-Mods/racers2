@@ -78,7 +78,7 @@ void FoyerSkeletonRecord::RebuildFoyerSkeletonRecordTransform()
 		position.m_y += offset->m_y;
 		position.m_z += offset->m_z;
 		PhysicalLifecycleState* state = (PhysicalLifecycleState*) ((LegoU8*) m_owner + 0x58);
-		const Quaternion* orientation = state->GetTransformDispatch()->m_orientation(state, NULL);
+		const Quaternion* orientation = DecompThiscall(&state->GetTransformDispatch()->m_orientation, state);
 		rotation.FUN_004a4d30(&orientation->m_x);
 		position.FUN_004a4e00(&rotation);
 	}

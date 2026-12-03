@@ -211,7 +211,7 @@ LegoU32 DigitalMusicController::OpenWaveFile(const LegoChar* p_path, LegoU32 p_l
 	m_decodedSampleLimit = (dataBytes - m_dataBlockCount * m_blockHeaderBytes) * 2;
 	m_wasPlaying = 0;
 	m_playing = 0;
-	RestoreDigitalMusicOutput(this, NULL, p_device, 0x5622, 1);
+	DecompThiscallFunctionVoid(&RestoreDigitalMusicOutput, this, p_device, 0x5622, 1);
 	m_loopEnabled = p_loop;
 	m_workerState = 0;
 	m_pendingChunkCount = 0;

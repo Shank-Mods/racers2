@@ -109,10 +109,10 @@ LegoFloat __fastcall GetWeaponThunderBallDuration(GameObject*, void*)
 }
 
 // Slot +0x00.
-// STUB: LEGORACERS2 0x0048e530
+// FUNCTION: LEGORACERS2 0x0048e530
 GameObject* __fastcall DestroyWeaponThunderBall(GameObject* p_weapon, void*, LegoU32 p_flags)
 {
-	DestructWeaponThunderBall(p_weapon, NULL);
+	DecompThiscallFunctionVoid(&DestructWeaponThunderBall, p_weapon);
 	if ((p_flags & 1) != 0) {
 		FreeHeapMemory(p_weapon);
 	}
@@ -238,7 +238,7 @@ void __fastcall InitializeWeaponThunderBall(GameObject* p_weapon, void*)
 			defaults->m_unk0x00 |= 0x200;
 		}
 		packet->m_flags |= 0x20;
-		FillThunderBallVertices(p_weapon, NULL, p_weapon->m_unk0x50, 0);
+		DecompThiscallFunctionVoid(&FillThunderBallVertices, p_weapon, p_weapon->m_unk0x50, 0);
 
 		RendererIndexBuffer* indices = packet->m_indices;
 		const RendererIndexBufferDispatch* indexDispatch = (const RendererIndexBufferDispatch*) indices->m_vtable;
@@ -311,16 +311,16 @@ void __fastcall InitializeWeaponThunderBall(GameObject* p_weapon, void*)
 	if ((p_weapon->m_flags & 4) != 4) {
 		p_weapon->m_flags |= 4;
 	}
-	InitializeWeapon(p_weapon, NULL);
+	DecompThiscallFunctionVoid(&InitializeWeapon, p_weapon);
 	p_weapon->m_flags &= 0xffe01fff;
 }
 
 // Slot +0x1c: removes the model object and releases the three sounds, the
 // material, both textures and the draw packet.
-// STUB: LEGORACERS2 0x0048efc0
+// FUNCTION: LEGORACERS2 0x0048efc0
 void __fastcall RemoveWeaponThunderBall(GameObject* p_weapon, void*)
 {
-	CarDisplayModelRemove(p_weapon, NULL);
+	DecompThiscallFunctionVoid(&RemoveThePits, p_weapon);
 	AudioService* audio = GetAudioService(1);
 	ReleaseWeaponSound(audio, ThunderBallSound(p_weapon, e_thunderBallFireSound));
 	ReleaseWeaponSound(audio, ThunderBallSound(p_weapon, e_thunderBallDropSound));
@@ -375,7 +375,7 @@ void __fastcall DeployWeaponThunderBall(GameObject* p_weapon, void*)
 void __fastcall StopWeaponThunderBall(GameObject* p_weapon, void*)
 {
 	HideWeaponObject(p_weapon);
-	StopWeapon(p_weapon, NULL);
+	DecompThiscallFunctionVoid(&StopWeapon, p_weapon);
 	ThunderBallMode(p_weapon) = 0;
 }
 

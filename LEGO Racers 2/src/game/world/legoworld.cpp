@@ -109,7 +109,7 @@ void __fastcall InitializeLegoWorld(GameObject* p_object, void*)
 	LegoWorld* world = (LegoWorld*) p_object;
 	if ((world->m_flags & 0x800000) == 0) {
 		Application* application = GetApplication();
-		LegoU32 bytes = application->m_vtable->m_value0x64(application, NULL) * sizeof(GameObject*);
+		LegoU32 bytes = DecompThiscall(&application->m_vtable->m_value0x64, application) * sizeof(GameObject*);
 		world->m_objectList = (GameObject**) GetMemoryHeap()->Allocate(bytes, "cObject Pointer List");
 		world->m_sortedList = (GameObject**) GetMemoryHeap()->Allocate(bytes, "cObject Pointer sorted List");
 	}
@@ -231,7 +231,7 @@ void __fastcall LoadWorldLayer(LegoWorld* p_world, void*, const CharBuffer24* p_
 	for (LegoS32 index = 0; index < (LegoS32) p_world->m_recordCount; index++) {
 		LegoU8* record = p_world->m_recordTable[index];
 		GameObjectTemplate* data = (GameObjectTemplate*) (record + 0x24);
-		if (IsGameObjectFlagSelected(mask, NULL, (LegoU8) (data->m_flags >> 5))) {
+		if (DecompThiscallFunction(&IsGameObjectFlagSelected, mask, (LegoU8) (data->m_flags >> 5))) {
 			GameObject* object = g_gameObjectFactoryRegistry.ConstructByClassName(
 				(const LegoChar*) record + 4,
 				*(LegoU32*) (record + 0x20),

@@ -1,3 +1,4 @@
+#include "math/floatround.h"
 #include "math/vector3.h"
 #include "physics/collision/collisiongeometry.h"
 #include "physics/collision/collisionresource.h"
@@ -13,10 +14,14 @@ static inline LegoS32 RoundTerrainGridCoordinate(LegoFloat p_value)
 {
 	volatile LegoFloat value = p_value;
 	LegoS32 result;
+#if LR2_MSVC_X86_TRICKS
 	__asm {
 		fld value
 		fistp result
 	}
+#else
+	result = RoundToNearestEvenInt(value);
+#endif
 	return result;
 }
 

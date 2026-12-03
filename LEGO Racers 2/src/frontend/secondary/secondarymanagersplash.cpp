@@ -21,7 +21,7 @@ LegoBool32 SecondaryManager::PrepareSplash(LegoU32 p_enable)
 		}
 	}
 
-	LegoBool32 hasCdLanguage = HasCdLanguageExport();
+	LegoBool32 hasCdLanguage = g_gameController.HasCdLanguageExport();
 	if (p_enable == 0) {
 		return hasCdLanguage;
 	}

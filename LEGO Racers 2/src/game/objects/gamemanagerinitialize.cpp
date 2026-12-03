@@ -29,7 +29,7 @@ void GameManager::ResizeObjectRegistry(LegoS32 p_capacity)
 	}
 	else if (p_capacity == 0) {
 		Application* application = GetApplication();
-		p_capacity = (LegoS32) application->m_vtable->m_value0x64(application, NULL);
+		p_capacity = (LegoS32) DecompThiscall(&application->m_vtable->m_value0x64, application);
 	}
 
 	LegoU32 allocationSize = (LegoU32) p_capacity * sizeof(GameObject*);

@@ -39,7 +39,7 @@ LegoBool32 CachedConstraint::IsInactive()
 {
 	for (LegoS32 i = 0; i < 2; ++i) {
 		PhysicalLifecycleState* body = m_endpoints[i].m_body;
-		if (body->GetTransformDispatch()->m_isActive(body, NULL, 0) && CanApplyConstraint(body)) {
+		if (DecompThiscall(&body->GetTransformDispatch()->m_isActive, body, 0) && CanApplyConstraint(body)) {
 			return FALSE;
 		}
 	}
@@ -126,7 +126,7 @@ void CachedConstraint::CopyContact(const CollisionContact* p_contact)
 		PhysicalLifecycleState* body =
 			(PhysicalLifecycleState*) (index == 0 ? p_contact->m_first : p_contact->m_second);
 		Vector3 point = index == 0 ? p_contact->m_point : p_contact->m_secondOffset;
-		PhysicalLifecycleState* parent = body->GetTransformDispatch()->m_parent(body, NULL);
+		PhysicalLifecycleState* parent = DecompThiscall(&body->GetTransformDispatch()->m_parent, body);
 		while (parent != NULL) {
 			Vector3 offset;
 			body->GetWorldParentOffset(&offset);
@@ -134,16 +134,16 @@ void CachedConstraint::CopyContact(const CollisionContact* p_contact)
 			point.m_y += offset.m_y;
 			point.m_z += offset.m_z;
 			body = parent;
-			parent = body->GetTransformDispatch()->m_parent(body, NULL);
+			parent = DecompThiscall(&body->GetTransformDispatch()->m_parent, body);
 		}
-		if (!body->GetTransformDispatch()->m_isActive(body, NULL, 0)) {
-			const Vector3* position = body->GetTransformDispatch()->m_position(body, NULL);
+		if (!DecompThiscall(&body->GetTransformDispatch()->m_isActive, body, 0)) {
+			const Vector3* position = DecompThiscall(&body->GetTransformDispatch()->m_position, body);
 			point.m_x += position->m_x;
 			point.m_y += position->m_y;
 			point.m_z += position->m_z;
 		}
 		else {
-			point.FUN_004a4e50(body->GetTransformDispatch()->m_rotation(body, NULL));
+			point.FUN_004a4e50(DecompThiscall(&body->GetTransformDispatch()->m_rotation, body));
 		}
 		ConstraintEndpointBinding binding;
 		binding.m_body = body;

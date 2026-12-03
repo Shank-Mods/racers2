@@ -211,8 +211,6 @@ struct CharacterVisualHeadInstance : GameObject {
 DECOMP_SIZE_ASSERT(CharacterVisualHeadInstance, 0x18c);
 
 GameObject* __fastcall DestroyCharacterVisualHead(GameObject*, void*, LegoU32);
-static void __fastcall ResetCharacterVisualPreviewFrame(CharacterVisual*, void*);
-static void __fastcall ResetCharacterVisualAnimationState(CharacterVisual*, void*);
 void __fastcall ConfigureCharacterShadowBounds(ModelShadowData*, void*, ModelBounds*, LegoFloat, LegoFloat);
 
 LegoU32 __fastcall IntegrateFoyerModelRenderMotion(GameObject*, void*);
@@ -492,7 +490,7 @@ static void __fastcall InitializeCharacterVisual(GameObject* p_object, void*)
 				? NULL
 				: new (headStorage) CharacterVisualHeadInstance(e_gameObjectClass8, &g_characterVisualHeadTemplate);
 		visual->m_head->m_flags |= 0x400000;
-		SetCharacterVisualBodyPreviewAngle(visual->m_body, NULL, 70.0f);
+		DecompThiscallFunctionVoid(&SetCharacterVisualBodyPreviewAngle, visual->m_body, 70.0f);
 		LegoS32* textures = (LegoS32*) (bytes + 0xd8);
 		textures[0] = textures[1] = textures[2] = -1;
 		if (species == 1) {
@@ -527,7 +525,7 @@ static void __fastcall InitializeCharacterVisual(GameObject* p_object, void*)
 		manager->SetBodypartTorsoTextureLoaded(*(LegoS32*) (bytes + 0x88), species, 1);
 		if (species == 0) {
 			manager->SetBodypartLegTextureLoaded(*(LegoS32*) (bytes + 0x8c), 1);
-			SetBodypartFaceTextureLoaded(manager, NULL, *(LegoU32*) (bytes + 0x90), 0, 1);
+			DecompThiscallFunctionVoid(&SetBodypartFaceTextureLoaded, manager, *(LegoU32*) (bytes + 0x90), 0, 1);
 		}
 		visual->InitializeCharacterVisualFootstepAudio();
 		created = TRUE;
@@ -536,22 +534,22 @@ static void __fastcall InitializeCharacterVisual(GameObject* p_object, void*)
 	p_object->m_flags = (p_object->m_flags & 0xffe0dfff) | 0xc000;
 	visual->m_savedHeadModel = NULL;
 	*(LegoU32*) (bytes + 0x94) = 0;
-	visual->m_body->m_vtable->m_initialize(visual->m_body, NULL);
+	DecompThiscallVoid(&visual->m_body->m_vtable->m_initialize, visual->m_body);
 	if (created) {
 		GameObjectModelBinding* binding = (GameObjectModelBinding*) visual->m_body->m_unk0x48;
 		ModelResource* model = (ModelResource*) binding->m_model;
 		binding->ReleaseCharacterVisualModelBinding(1, (LegoU32) "game data\\common\\effects\\shadow\\mini_shadow.tga", 0);
-		ConfigureCharacterShadowBounds((ModelShadowData*) model->m_unk0x28, NULL, model->m_bounds, 1.75f, 3.5f);
+		DecompThiscallFunctionVoid(&ConfigureCharacterShadowBounds, (ModelShadowData*) model->m_unk0x28, model->m_bounds, 1.75f, 3.5f);
 		visual->InitializeCharacterVisualResources();
 	}
 	*(LegoU32*) (bytes + 0x170) = 0;
-	ResetCharacterVisualPreviewFrame(visual, NULL);
-	ResetCharacterVisualAnimationState(visual, NULL);
+	visual->ResetPreviewFrame();
+	visual->ResetAnimationState();
 	visual->m_body->m_flags = (visual->m_body->m_flags & 0xffe0dfff) | 0xc000;
 	*(CharacterVisual**) ((LegoU8*) visual->m_body + 0x39c) = visual;
 	ApplyFoyerModelRenderTransform(visual->m_body, (LegoFloat*) (bytes + 0xbc), (LegoFloat*) (bytes + 0xc8));
-	BindCharacterVisualBodyTemplate(visual->m_body, NULL, *(LegoRacer**) (bytes + 0x5c), 0);
-	visual->m_head->m_vtable->m_initialize(visual->m_head, NULL);
+	DecompThiscallFunctionVoid(&BindCharacterVisualBodyTemplate, visual->m_body, *(LegoRacer**) (bytes + 0x5c), 0);
+	DecompThiscallVoid(&visual->m_head->m_vtable->m_initialize, visual->m_head);
 	visual->m_head->m_flags = (visual->m_head->m_flags & 0xffe03fff) | 0x2000;
 	LegoU32 species = *(LegoU32*) (bytes + 0x80);
 	visual->m_torsoTexture = *(LegoS32*) (bytes + 0xd8);
@@ -571,7 +569,7 @@ static void __fastcall InitializeCharacterVisual(GameObject* p_object, void*)
 		*(LegoU32*) ((LegoU8*) visual->m_body + 0xf4) = *(LegoU32*) ((LegoU8*) controller + 0x60);
 	}
 	*(LegoU32*) (bytes + 0x60) = 0;
-	SetCharacterVisualMode(visual, NULL, visual->m_mode);
+	DecompThiscallFunctionVoid(&SetCharacterVisualMode, visual, visual->m_mode);
 	*(LegoU32*) (bytes + 0x18c) = 0;
 	*(LegoU32*) (bytes + 0x190) = 0;
 	*(LegoU32*) (bytes + 0x194) = 0;
@@ -585,13 +583,13 @@ static void __fastcall RemoveCharacterVisual(GameObject* p_object, void*)
 		*(ModelResource**) ((LegoU8*) visual->m_head->m_unk0x48 + 8) = visual->m_savedHeadModel;
 	}
 	if (visual->m_head != NULL) {
-		visual->m_head->m_vtable->m_remove(visual->m_head, NULL);
+		DecompThiscallVoid(&visual->m_head->m_vtable->m_remove, visual->m_head);
 	}
 	visual->ReleaseCharacterVisualResources();
 	if (visual->m_body != NULL) {
 		GameObjectModelBinding* binding = (GameObjectModelBinding*) visual->m_body->m_unk0x48;
 		binding->ReleaseCharacterVisualModelBinding(0, 0, 1);
-		visual->m_body->m_vtable->m_remove(visual->m_body, NULL);
+		DecompThiscallVoid(&visual->m_body->m_vtable->m_remove, visual->m_body);
 	}
 	visual->m_object.GameObject::Remove();
 	visual->ReleaseCharacterVisualAudioSources();
@@ -610,24 +608,24 @@ static void __fastcall RemoveCharacterVisual(GameObject* p_object, void*)
 			LegoU32 index = *(LegoU32*) ((LegoU8*) controller + 0x58);
 			const LegoU8* settings = (const LegoU8*) g_gameControllerSession + index * 0x344;
 			if (species == 0) {
-				SetBodypartFaceTextureLoaded(manager, NULL, *(const LegoU32*) (settings + 0x374), 0, 0);
+				DecompThiscallFunctionVoid(&SetBodypartFaceTextureLoaded, manager, *(const LegoU32*) (settings + 0x374), 0, 0);
 				manager->SetBodypartLegTextureLoaded(*(const LegoS32*) (settings + 0x37c), 0);
 			}
 			manager->SetBodypartTorsoTextureLoaded(*(const LegoS32*) (settings + 0x378), species, 0);
 		}
 		else {
 			if (species == 0) {
-				SetBodypartFaceTextureLoaded(manager, NULL, *(LegoU32*) (bytes + 0x74), 0, 0);
+				DecompThiscallFunctionVoid(&SetBodypartFaceTextureLoaded, manager, *(LegoU32*) (bytes + 0x74), 0, 0);
 				manager->SetBodypartLegTextureLoaded(*(LegoS32*) (bytes + 0x7c), 0);
 			}
 			manager->SetBodypartTorsoTextureLoaded(*(LegoS32*) (bytes + 0x78), species, 0);
 		}
 	}
 	if (visual->m_head != NULL) {
-		visual->m_head->m_vtable->m_destroy(visual->m_head, NULL, 1);
+		DecompThiscall(&visual->m_head->m_vtable->m_destroy, visual->m_head, 1);
 	}
 	if (visual->m_body != NULL) {
-		visual->m_body->m_vtable->m_destroy(visual->m_body, NULL, 1);
+		DecompThiscall(&visual->m_body->m_vtable->m_destroy, visual->m_body, 1);
 	}
 }
 
@@ -764,14 +762,7 @@ static GameObject* __fastcall DestroyCharacterVisual(GameObject* p_object, void*
 // FUNCTION: LEGORACERS2 0x00450e40
 static LegoU32 __fastcall CharacterVisualApplyAnimation(GameObject* p_object, void*, LegoU32 p_first, LegoU32 p_second)
 {
-	UpdateControllerFollowCamera(
-		*(void**) ((LegoU8*) p_object + 0x5c),
-		NULL,
-		(GameObject*) p_first,
-		(LegoU32*) p_second,
-		6.0f,
-		1.0f
-	);
+	DecompThiscallFunction(&UpdateControllerFollowCamera, *(void**) ((LegoU8*) p_object + 0x5c), (GameObject*) p_first, (LegoU32*) p_second, 6.0f, 1.0f);
 	return 1;
 }
 
@@ -780,33 +771,33 @@ void CharacterVisual::ReleaseCharacterVisualAudioSources()
 {
 	AudioService* audio = GetAudioService(1);
 	LegoU8* body = (LegoU8*) m_body;
-	audio->m_vtable->m_releaseSource(audio, NULL, (AudioSourceRecord*) *(LegoU32*) (body + 0x310));
-	audio->m_vtable->m_releaseSource(audio, NULL, (AudioSourceRecord*) *(LegoU32*) (body + 0x30c));
+	DecompThiscallVoid(&audio->m_vtable->m_releaseSource, audio, (AudioSourceRecord*) *(LegoU32*) (body + 0x310));
+	DecompThiscallVoid(&audio->m_vtable->m_releaseSource, audio, (AudioSourceRecord*) *(LegoU32*) (body + 0x30c));
 }
 
 // FUNCTION: LEGORACERS2 0x00451250
-static void __fastcall SetCharacterVisualPreviewFrame(CharacterVisual* p_visual, void*, const LegoU32* p_words)
+void CharacterVisual::SetPreviewFrame(const LegoU32* p_words)
 {
-	*(LegoU32*) ((LegoU8*) p_visual + 0x180) = p_words[0];
-	*(LegoU32*) ((LegoU8*) p_visual + 0x184) = p_words[1];
+	*(LegoU32*) ((LegoU8*) this + 0x180) = p_words[0];
+	*(LegoU32*) ((LegoU8*) this + 0x184) = p_words[1];
 }
 
 // FUNCTION: LEGORACERS2 0x00451270
-static void __fastcall SetCharacterVisualAnimationState(CharacterVisual* p_visual, void*, LegoU32 p_value)
+void CharacterVisual::SetAnimationState(LegoU32 p_value)
 {
-	*(LegoU32*) ((LegoU8*) p_visual + 0x188) = p_value;
+	*(LegoU32*) ((LegoU8*) this + 0x188) = p_value;
 }
 
 // FUNCTION: LEGORACERS2 0x00451280
-static void __fastcall ResetCharacterVisualPreviewFrame(CharacterVisual* p_visual, void*)
+void CharacterVisual::ResetPreviewFrame()
 {
-	*(LegoU32*) ((LegoU8*) p_visual + 0x180) = 0xffffffff;
+	*(LegoU32*) ((LegoU8*) this + 0x180) = 0xffffffff;
 }
 
 // FUNCTION: LEGORACERS2 0x00451290
-static void __fastcall ResetCharacterVisualAnimationState(CharacterVisual* p_visual, void*)
+void CharacterVisual::ResetAnimationState()
 {
-	*(LegoU32*) ((LegoU8*) p_visual + 0x188) = 0xffffffff;
+	*(LegoU32*) ((LegoU8*) this + 0x188) = 0xffffffff;
 }
 
 // STUB: LEGORACERS2 0x004512a0
@@ -866,8 +857,8 @@ void CharacterVisual::UpdateCharacterVisualPreviewAnimation()
 			}
 			*(LegoFloat*) (bytes + 0x170) = 0.0f;
 		}
-		ResetCharacterVisualPreviewFrame(this, NULL);
-		ResetCharacterVisualAnimationState(this, NULL);
+		ResetPreviewFrame();
+		ResetAnimationState();
 	}
 }
 
@@ -879,8 +870,8 @@ void CharacterVisual::BeginCharacterShieldEffect(LegoFloat p_duration)
 		LegoU32 words[2];
 		words[0] = 1;
 		words[1] = *(LegoU16*) (bytes + 0x178);
-		SetCharacterVisualPreviewFrame(this, NULL, words);
-		SetCharacterVisualAnimationState(this, NULL, *(LegoU32*) (bytes + 0x17c));
+		SetPreviewFrame(words);
+		SetAnimationState(*(LegoU32*) (bytes + 0x17c));
 		this->UpdateCharacterVisualPreviewAnimation();
 		*(LegoFloat*) (bytes + 0x170) = p_duration;
 		*(LegoFloat*) (bytes + 0x174) = p_duration;
@@ -1109,7 +1100,7 @@ static void InitializeIntroCharacterVisualTemplate()
 // STUB: LEGORACERS2 0x00493440
 GameObject* __fastcall DestroyCharacterVisualHeadLifecycle(PhysicalLifecycleState* p_state, void*, LegoU32 p_flags)
 {
-	return DestroyCharacterVisualHead((GameObject*) ((LegoU8*) p_state - 0x58), NULL, p_flags);
+	return DecompThiscallFunction(&DestroyCharacterVisualHead, (GameObject*) ((LegoU8*) p_state - 0x58), p_flags);
 }
 
 // FUNCTION: LEGORACERS2 0x004aa260
@@ -1161,7 +1152,7 @@ void __fastcall ConfigureCharacterShadowBounds(
 	maximum.m_x = maximum.m_y = maximum.m_z = -2147483648.0f;
 	for (LegoU32 i = 0; i < 8; ++i) {
 		const Vector3* point = &p_bounds->m_corners[i];
-		if (point->m_x < minimum.m_x) {
+		if (minimum.m_x > point->m_x) {
 			minimum.m_x = point->m_x;
 		}
 		if (point->m_y < minimum.m_y) {

@@ -83,9 +83,9 @@ void DisplayRenderer::ApplyTextureOperation(LegoU32 p_operation)
 	case 0:
 		break;
 	case 1:
-		m_vtable->m_setDepthState(this, NULL, 0);
+		DecompThiscallVoid(&m_vtable->m_setDepthState, this, 0);
 		if (m_unk0xc7ec8 == 0) {
-			m_vtable->m_action0x8c(this, NULL, 0);
+			DecompThiscallVoid(&m_vtable->m_action0x8c, this, 0);
 		}
 		SetCachedRenderState((D3DRENDERSTATETYPE) 0x1b, 0);
 		SetCachedRenderState((D3DRENDERSTATETYPE) 0x1d, 0);
@@ -94,7 +94,7 @@ void DisplayRenderer::ApplyTextureOperation(LegoU32 p_operation)
 		break;
 	case 2:
 		SetCachedRenderState((D3DRENDERSTATETYPE) 0x89, 1);
-		m_vtable->m_setDepthState(this, NULL, 1);
+		DecompThiscallVoid(&m_vtable->m_setDepthState, this, 1);
 		break;
 	case 3: {
 		// Begin stencil shadow volumes: quad buffers bound, no colour or
@@ -132,7 +132,7 @@ void DisplayRenderer::ApplyTextureOperation(LegoU32 p_operation)
 		SetCachedRenderState(D3DRS_LIGHTING, TRUE);
 		break;
 	case 5: {
-		m_vtable->m_uploadDefaultVertexConstants(this, NULL);
+		DecompThiscallVoid(&m_vtable->m_uploadDefaultVertexConstants, this);
 		SetCachedRenderState((D3DRENDERSTATETYPE) 0x16, 1);
 		SetCachedRenderState((D3DRENDERSTATETYPE) 0x1d, 0);
 		SetCachedRenderState((D3DRENDERSTATETYPE) 0x89, 0);
@@ -157,7 +157,7 @@ void DisplayRenderer::ApplyTextureOperation(LegoU32 p_operation)
 		SetCachedRenderState((D3DRENDERSTATETYPE) 0x1d, 0);
 		SetCachedRenderState((D3DRENDERSTATETYPE) 0x89, 0);
 		SetCachedRenderState((D3DRENDERSTATETYPE) 0x16, 1);
-		m_vtable->m_uploadDefaultVertexConstants(this, NULL);
+		DecompThiscallVoid(&m_vtable->m_uploadDefaultVertexConstants, this);
 		BindMappedTexture(-1);
 		break;
 	case 8:
@@ -166,12 +166,12 @@ void DisplayRenderer::ApplyTextureOperation(LegoU32 p_operation)
 		m_unk0xc7a24 = -1;
 		break;
 	case 9:
-		m_vtable->m_setDepthState(this, NULL, 0);
+		DecompThiscallVoid(&m_vtable->m_setDepthState, this, 0);
 		SetCachedRenderState((D3DRENDERSTATETYPE) 0x16, 3);
 		break;
 	case 10:
 		SetCachedRenderState((D3DRENDERSTATETYPE) 0x16, 3 - (m_clockwiseCulling != 0));
-		m_vtable->m_setDepthState(this, NULL, 1);
+		DecompThiscallVoid(&m_vtable->m_setDepthState, this, 1);
 		break;
 	case 11:
 		m_unk0xc7ec8 = 1;

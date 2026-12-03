@@ -78,9 +78,15 @@ struct LocalizedStringTable;
 class BitmapFontSet;
 class InputController;
 struct ControllerViewport;
+struct GameObjectModelBinding;
+struct PhysicalLifecycleState;
+struct StoryManager;
+struct ControllerEventRecordTable;
 
 struct GameObject;
 struct GameController : GameObject {
+	void RegisterTrackTextureAnimation(GameObjectModelBinding* p_binding, PhysicalLifecycleState* p_lifecycle, LegoS32 p_resourceId);
+	void UnregisterTrackTextureAnimation(GameObjectModelBinding* p_binding);
 	void RegisterCharacterVisualBindingAssociation(void* p_binding, LegoFloat p_value);
 	void SetCharacterVisualBindingAssociationValue(void* p_binding, LegoFloat p_value);
 	void UnregisterCharacterVisualBindingAssociation(void* p_binding);
@@ -94,6 +100,14 @@ struct GameController : GameObject {
 	void ResetControllerSelection();
 	void PrepareControllerSelection();
 	void InitializeGameControllerDefaults();
+	// Retail members that never read the controller (game/state/gamepreferences*.cpp,
+	// io/files/userdatapath.cpp): callers pass the controller in ECX.
+	void ConfigureGameScreenshotDirectory();
+	LegoBool32 AccessGameLanguagePreference(LegoU32 p_write, LegoS32* p_language);
+	LegoBool32 GetRegistryMediaPath(const LegoChar** p_path, LegoU32 p_useCdPath);
+	LegoBool32 HasCdLanguageExport();
+	void InitializeLocalizedPlayerNames(); // game/session/gamecontrollerplayernames.cpp
+	void BuildUserDataPath(LegoChar* p_path, LegoBool32 p_createDirectories);
 	void UpdateControllerScene();
 	void ReleaseControllerSceneResources(LegoU32 p_mode);
 	void LoadControllerSceneResources(LegoU32 p_mode);
@@ -133,8 +147,8 @@ struct GameController : GameObject {
 	GameObject* m_battleManager;              // 0x80
 	GameObject* m_foyerManager;               // 0x84
 	void* m_unk0x88;
-	void* m_unk0x8c;
-	void* m_unk0x90;
+	StoryManager* m_unk0x8c; // the Adventure manager (game/session/storymanager.h)
+	ControllerEventRecordTable* m_unk0x90; // the frontend's texture records
 	GameObject* m_textBoxManager;  // 0x94
 	GameObject* m_npcTextManager;  // 0x98
 	GameObject* m_bodypartManager; // 0x9c

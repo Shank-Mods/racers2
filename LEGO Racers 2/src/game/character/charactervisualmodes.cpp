@@ -1,3 +1,4 @@
+#include "frontend/preview/secondarycarselector.h"
 #include "frontend/secondary/secondarymanager.h"
 #include "game/character/charactervisualbehavior.h"
 #include "game/controller/gamecontroller.h"
@@ -131,7 +132,7 @@ void CharacterVisual::SynchronizeHead()
 {
 	Vector3 position;
 	Quaternion orientation;
-	GetCharacterBodyHeadTransform(m_body, NULL, &position, &orientation);
+	DecompThiscallFunctionVoid(&GetCharacterBodyHeadTransform, m_body, &position, &orientation);
 	SetCharacterPosition(m_head, &position);
 	SetCharacterOrientation(m_head, &orientation);
 }
@@ -200,7 +201,7 @@ void CharacterVisual::UpdateCharacterDrivingAnimation(LegoFloat p_elapsed)
 		turn += p_elapsed;
 		if (turn > 0.0f) {
 			turn = 0.0f;
-			ResetFoyerAnimationLayer(animation, NULL, 1);
+			DecompThiscallFunctionVoid(&ResetFoyerAnimationLayer, animation, 1);
 			turnLayer = -1;
 		}
 	}
@@ -212,7 +213,7 @@ void CharacterVisual::UpdateCharacterDrivingAnimation(LegoFloat p_elapsed)
 		turn -= p_elapsed;
 		if (turn < 0.0f) {
 			turn = 0.0f;
-			ResetFoyerAnimationLayer(animation, NULL, 1);
+			DecompThiscallFunctionVoid(&ResetFoyerAnimationLayer, animation, 1);
 			turnLayer = -1;
 		}
 	}
@@ -240,7 +241,7 @@ void CharacterVisual::UpdateCharacterDrivingAnimation(LegoFloat p_elapsed)
 		collision += p_elapsed * 4.0f;
 		if (collision > 0.0f) {
 			collision = 0.0f;
-			ResetFoyerAnimationLayer(animation, NULL, 2);
+			DecompThiscallFunctionVoid(&ResetFoyerAnimationLayer, animation, 2);
 			collisionLayer = -1;
 		}
 	}
@@ -252,21 +253,21 @@ void CharacterVisual::UpdateCharacterDrivingAnimation(LegoFloat p_elapsed)
 		collision -= p_elapsed * 4.0f;
 		if (collision < 0.0f) {
 			collision = 0.0f;
-			ResetFoyerAnimationLayer(animation, NULL, 2);
+			DecompThiscallFunctionVoid(&ResetFoyerAnimationLayer, animation, 2);
 			collisionLayer = -1;
 		}
 	}
 	LegoFloat amount = turn < 0.0f ? -turn : turn;
-	SetFoyerAnimationLayerValueReordered(animation, NULL, CharacterFloatBits(1.0f - amount), 0);
-	SetFoyerAnimationLayerValueReordered(animation, NULL, CharacterFloatBits(amount), 1);
+	DecompThiscallFunctionVoid(&SetFoyerAnimationLayerValueReordered, animation, CharacterFloatBits(1.0f - amount), 0);
+	DecompThiscallFunctionVoid(&SetFoyerAnimationLayerValueReordered, animation, CharacterFloatBits(amount), 1);
 	amount = collision < 0.0f ? -collision : collision;
 	if (amount > 0.0f) {
 		LegoFloat first = animation->GetFoyerAnimationLayerValue(0);
 		LegoFloat second = animation->GetFoyerAnimationLayerValue(1);
-		SetFoyerAnimationLayerValueReordered(animation, NULL, CharacterFloatBits((1.0f - amount) * first), 0);
-		SetFoyerAnimationLayerValueReordered(animation, NULL, CharacterFloatBits(second * (1.0f - amount)), 1);
+		DecompThiscallFunctionVoid(&SetFoyerAnimationLayerValueReordered, animation, CharacterFloatBits((1.0f - amount) * first), 0);
+		DecompThiscallFunctionVoid(&SetFoyerAnimationLayerValueReordered, animation, CharacterFloatBits(second * (1.0f - amount)), 1);
 	}
-	SetFoyerAnimationLayerValueReordered(animation, NULL, CharacterFloatBits(amount), 2);
+	DecompThiscallFunctionVoid(&SetFoyerAnimationLayerValueReordered, animation, CharacterFloatBits(amount), 2);
 }
 
 // Starts the driving minifigure's collision lean (consumed by the driving
@@ -341,7 +342,7 @@ void CharacterVisual::UpdateCharacterIdleAnimation(LegoFloat p_elapsed)
 		if (CharacterField<LegoU32>(this, 0x144) != 1) {
 			blend = 1.0f - blend;
 		}
-		SetFoyerAnimationBlend(animation, NULL, blend);
+		DecompThiscallFunctionVoid(&SetFoyerAnimationBlend, animation, blend);
 	}
 	LegoFloat& blinkTime = CharacterField<LegoFloat>(this, 0x150);
 	blinkTime += p_elapsed;
@@ -386,12 +387,12 @@ void CharacterVisual::StartCharacterIdleAnimation(
 	}
 	FoyerAnimationControllerView* animation = CharacterAnimation(this);
 	LegoU32 layer = CharacterField<LegoU32>(this, 0x144);
-	StartFoyerAnimation(animation, NULL, p_name, layer);
-	SetFoyerAnimationBlend(animation, NULL, layer == 1 ? 1.0f : 0.0f);
+	DecompThiscallFunctionVoid(&StartFoyerAnimation, animation, p_name, layer);
+	DecompThiscallFunctionVoid(&SetFoyerAnimationBlend, animation, layer == 1 ? 1.0f : 0.0f);
 	CharacterField<LegoFloat>(this, 0x138) = 0.0f;
 	const void* track = animation->m_layers[layer]->m_track;
 	CharacterField<LegoFloat>(this, 0x13c) = CharacterField<LegoFloat>((void*) track, 0x144) / p_speed - 0.25f;
-	SetFoyerAnimationLayerValue(animation, NULL, layer, CharacterFloatBits(p_speed));
+	DecompThiscallFunctionVoid(&SetFoyerAnimationLayerValue, animation, layer, CharacterFloatBits(p_speed));
 	CharacterField<LegoU32>(this, 0x144) = layer == 0;
 	if (p_enableTransform != CharacterField<LegoU32>(this, 0x16c)) {
 		((GameAnimatedObject*) m_body)->SetAnimationTransformEnabled(p_enableTransform);
@@ -406,9 +407,9 @@ void CharacterVisual::EnterCharacterSelectionMode()
 	FoyerAnimationControllerView* animation = CharacterAnimation(this);
 	animation->m_enabled = 1;
 	StartFoyerAnimation(animation, NULL, "DRIVE_CENTRE", 0);
-	SetFoyerAnimationLayerValues(animation, NULL, 0, 0x3f800000, 0x3f800000, 0);
+	DecompThiscallFunctionVoid(&SetFoyerAnimationLayerValues, animation, 0, 0x3f800000, 0x3f800000, 0);
 	for (LegoU32 i = 1; i < 4; ++i) {
-		SetFoyerAnimationLayerValues(animation, NULL, i, 0x3f800000, 0, 0);
+		DecompThiscallFunctionVoid(&SetFoyerAnimationLayerValues, animation, i, 0x3f800000, 0, 0);
 	}
 	Vector3 zero;
 	zero.m_x = zero.m_y = zero.m_z = 0.0f;
@@ -421,11 +422,7 @@ void CharacterVisual::EnterCharacterSelectionMode()
 void CharacterVisual::UpdateCharacterSelectionAnimation(LegoFloat)
 {
 	Vector3 position;
-	GetCharacterSelectionPosition(
-		((SecondaryManager*) g_gameController.m_secondaryManager)->m_carSelection,
-		NULL,
-		&position
-	);
+	((SecondaryManager*) g_gameController.m_secondaryManager)->m_carSelection->GetCharacterSelectionPosition(&position);
 	position.m_y += 0.16f;
 	position.m_z -= 0.1f;
 	SetCharacterPosition(m_body, &position);
@@ -438,11 +435,11 @@ void CharacterVisual::EnterCharacterRunningMode()
 	m_mode = 2;
 	FoyerAnimationControllerView* animation = CharacterAnimation(this);
 	animation->m_enabled = 1;
-	StartFoyerAnimation(animation, NULL, "IDLE_LOOP", 0);
-	StartFoyerAnimation(animation, NULL, "INAIR_LOOP", 1);
-	SetFoyerAnimationLayerValues(animation, NULL, 0, 0x3f800000, 0x3f800000, 0);
-	SetFoyerAnimationLayerValues(animation, NULL, 1, 0x3f800000, 0, 0);
-	SetFoyerAnimationBlend(animation, NULL, 0.0f);
+	DecompThiscallFunctionVoid(&StartFoyerAnimation, animation, "IDLE_LOOP", 0);
+	DecompThiscallFunctionVoid(&StartFoyerAnimation, animation, "INAIR_LOOP", 1);
+	DecompThiscallFunctionVoid(&SetFoyerAnimationLayerValues, animation, 0, 0x3f800000, 0x3f800000, 0);
+	DecompThiscallFunctionVoid(&SetFoyerAnimationLayerValues, animation, 1, 0x3f800000, 0, 0);
+	DecompThiscallFunctionVoid(&SetFoyerAnimationBlend, animation, 0.0f);
 	CharacterField<LegoU32>(this, 0x11c) = 1;
 	CharacterField<LegoFloat>(this, 0x120) = 0.0f;
 	CharacterField<LegoFloat>(this, 0x128) = 0.0f;
@@ -487,15 +484,15 @@ void CharacterVisual::UpdateCharacterRunningAnimation(LegoFloat p_elapsed)
 	if (state == 2) {
 		LegoFloat& blend = CharacterField<LegoFloat>(this, 0x120);
 		blend += p_elapsed * 3.0f;
-		SetFoyerAnimationBlend(animation, NULL, blend);
+		DecompThiscallFunctionVoid(&SetFoyerAnimationBlend, animation, blend);
 		if (blend > 1.0f) {
 			animation->ApplyFoyerAnimationTrack(CharacterField<LegoU32>(this, 0x118), 1);
 			animation->ApplyFoyerAnimationTrack(CharacterField<LegoU32>(this, 0x110), 2);
 			animation->ApplyFoyerAnimationTrack(CharacterField<LegoU32>(this, 0x114), 3);
-			SetFoyerAnimationLayerValues(animation, NULL, 1, CharacterFloatBits(1.25f), 0, 0);
-			SetFoyerAnimationLayerValues(animation, NULL, 2, CharacterFloatBits(1.25f), 0, 0);
-			SetFoyerAnimationLayerValues(animation, NULL, 3, CharacterFloatBits(1.25f), 0, 0);
-			SetFoyerAnimationBlend(animation, NULL, 1.0f);
+			DecompThiscallFunctionVoid(&SetFoyerAnimationLayerValues, animation, 1, CharacterFloatBits(1.25f), 0, 0);
+			DecompThiscallFunctionVoid(&SetFoyerAnimationLayerValues, animation, 2, CharacterFloatBits(1.25f), 0, 0);
+			DecompThiscallFunctionVoid(&SetFoyerAnimationLayerValues, animation, 3, CharacterFloatBits(1.25f), 0, 0);
+			DecompThiscallFunctionVoid(&SetFoyerAnimationBlend, animation, 1.0f);
 			state = 3;
 			blend = 0.0f;
 			CharacterField<LegoU32>(m_body, 0xf4) =
@@ -562,11 +559,11 @@ void CharacterVisual::UpdateCharacterRunningAnimation(LegoFloat p_elapsed)
 		if (right < 0.0f) {
 			right = 0.0f;
 		}
-		SetFoyerAnimationLayerValueReordered(animation, NULL, CharacterFloatBits(left), 2);
-		SetFoyerAnimationLayerValueReordered(animation, NULL, CharacterFloatBits(right), 3);
-		SetFoyerAnimationBlend(animation, NULL, 1.0f - run);
+		DecompThiscallFunctionVoid(&SetFoyerAnimationLayerValueReordered, animation, CharacterFloatBits(left), 2);
+		DecompThiscallFunctionVoid(&SetFoyerAnimationLayerValueReordered, animation, CharacterFloatBits(right), 3);
+		DecompThiscallFunctionVoid(&SetFoyerAnimationBlend, animation, 1.0f - run);
 		if (angle != 0.0f) {
-			TurnCharacterBody(m_body, NULL, angle);
+			DecompThiscallFunctionVoid(&TurnCharacterBody, m_body, angle);
 		}
 		LegoFloat mode = CharacterField<LegoFloat>(CharacterField<void*>(this, 0x5c), 0x194);
 		LegoFloat& speed = CharacterField<LegoFloat>(this, 0x12c);
@@ -591,22 +588,15 @@ void CharacterVisual::UpdateCharacterRunningAnimation(LegoFloat p_elapsed)
 			if (direction.m_y > 0.25f) {
 				Vector3 position = CharacterField<Vector3>(this, 0x18c);
 				position.m_y += 0.2f;
-				AddCharacterFootstepTrail(
-					CharacterField<void*>((void*) g_gameController.m_effectsManager, 0x88),
-					NULL,
-					&position,
-					&direction,
-					m_object.m_lifecycle0x54,
-					1
-				);
+				DecompThiscallFunctionVoid(&AddCharacterFootstepTrail, CharacterField<void*>((void*) g_gameController.m_effectsManager, 0x88), &position, &direction, m_object.m_lifecycle0x54, 1);
 			}
 		}
-		SetFoyerAnimationLayerValue(animation, NULL, 1, CharacterFloatBits(speed));
-		SetFoyerAnimationLayerValue(animation, NULL, 2, CharacterFloatBits(speed));
-		SetFoyerAnimationLayerValue(animation, NULL, 3, CharacterFloatBits(speed));
-		ApplyCharacterBodyMotion(m_body, NULL, ((1.75f + 1.25f) / (1.75f + speed)) * 5.0f, 1);
+		DecompThiscallFunctionVoid(&SetFoyerAnimationLayerValue, animation, 1, CharacterFloatBits(speed));
+		DecompThiscallFunctionVoid(&SetFoyerAnimationLayerValue, animation, 2, CharacterFloatBits(speed));
+		DecompThiscallFunctionVoid(&SetFoyerAnimationLayerValue, animation, 3, CharacterFloatBits(speed));
+		DecompThiscallFunctionVoid(&ApplyCharacterBodyMotion, m_body, ((1.75f + 1.25f) / (1.75f + speed)) * 5.0f, 1);
 		if (run > 0.05f) {
-			UpdateCharacterFootstepAudio(m_body, NULL, 1);
+			DecompThiscallFunctionVoid(&UpdateCharacterFootstepAudio, m_body, 1);
 		}
 	}
 	SynchronizeHead();
@@ -621,7 +611,7 @@ void CharacterVisual::UpdateCharacterHiddenAnimation(LegoFloat)
 		CharacterField<void*>(this, 0x5c) == NULL) {
 		LegoU32 state = CharacterField<LegoU32>(g_gameController.m_bonusGameManager, 0xf8);
 		if (state == 1 || state == 2) {
-			ApplyCharacterBodyMotion(m_body, NULL, 1.0f, 1);
+			DecompThiscallFunctionVoid(&ApplyCharacterBodyMotion, m_body, 1.0f, 1);
 		}
 	}
 }
@@ -633,7 +623,7 @@ void CharacterVisual::UpdateLookTarget()
 	body->SetAnimationTransformEnabled(0);
 	Vector3 position;
 	if (g_gameController.m_state == 3) {
-		if (!GetCharacterRaceLookTarget(g_gameController.m_foyerManager, NULL, &position)) {
+		if (!DecompThiscallFunction(&GetCharacterRaceLookTarget, g_gameController.m_foyerManager, &position)) {
 			return;
 		}
 		CharacterField<Vector3>(body, 0x19c) = position;

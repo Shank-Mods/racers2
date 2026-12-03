@@ -27,6 +27,9 @@
 #include <math.h>
 #include <stddef.h>
 
+// The model object's removal, shared with the pits (game/world/checkpoints.cpp).
+void __fastcall RemoveThePits(GameObject*, void*);
+
 // The slizer (kind 5, PS2 WeaponSlizer): a spinning disk with a trail. It is
 // fired forwards (or backwards while button 0x40 is held), follows the ground
 // under its disk sensor, bounces off what it hits and explodes after five
@@ -285,18 +288,18 @@ void __fastcall RemoveWeaponSlizer(GameObject* p_weapon, void*)
 	WeaponSlizer* slizer = AsSlizer(p_weapon);
 	GameObject* sensor = slizer->m_sensor;
 	DecompThiscallVoid(&sensor->m_vtable->m_remove, sensor);
-	RemoveWeaponSlizerSounds(p_weapon, NULL);
-	FreeWeaponSlizerParticles(p_weapon, NULL);
+	DecompThiscallFunctionVoid(&RemoveWeaponSlizerSounds, p_weapon);
+	DecompThiscallFunctionVoid(&FreeWeaponSlizerParticles, p_weapon);
 	for (LegoS32 index = 0; index < 2; index++) {
 		if (g_slizerTextures.m_textures[index] != -1) {
 			g_displayRenderer->ReleaseTextureResourceReference(g_slizerTextures.m_textures[index], 1);
 			g_slizerTextures.m_textures[index] = -1;
 		}
 	}
-	CarDisplayModelRemove(p_weapon, NULL);
+	DecompThiscallFunctionVoid(&RemoveThePits, p_weapon);
 	sensor = slizer->m_sensor;
 	if (sensor != NULL) {
-		sensor->m_vtable->m_destroy(sensor, NULL, 1);
+		DecompThiscall(&sensor->m_vtable->m_destroy, sensor, 1);
 	}
 }
 
@@ -334,7 +337,7 @@ void __fastcall LaunchWeaponSlizer(GameObject* p_weapon, void*)
 {
 	WeaponSlizer* slizer = AsSlizer(p_weapon);
 	PhysicalLifecycleState* carBody = ObjectBody(slizer->m_owner->m_mobile);
-	const Matrix3* carRotation = carBody->GetTransformDispatch()->m_rotation(carBody, NULL);
+	const Matrix3* carRotation = DecompThiscall(&carBody->GetTransformDispatch()->m_rotation, carBody);
 	slizer->m_launchDirection.m_x = carRotation->m_values[0][2];
 	slizer->m_launchDirection.m_y = carRotation->m_values[1][2];
 	slizer->m_launchDirection.m_z = carRotation->m_values[2][2];
@@ -342,7 +345,7 @@ void __fastcall LaunchWeaponSlizer(GameObject* p_weapon, void*)
 	slizer->m_up.m_y = carRotation->m_values[1][1];
 	slizer->m_up.m_z = carRotation->m_values[2][1];
 	slizer->m_body.m_linearVelocity = slizer->m_launchDirection;
-	LegoFloat angle = GetWeaponSlizerLaunchAngle(p_weapon, NULL);
+	LegoFloat angle = DecompThiscallFunction(&GetWeaponSlizerLaunchAngle, p_weapon);
 	if (angle != 0.0f) {
 		RotateVectorAboutAxis(&slizer->m_launchDirection, &slizer->m_up, angle, 0);
 	}
@@ -682,7 +685,7 @@ void __fastcall WeaponSlizerLifecycleContact(
 	if (other == weapon) {
 		other = p_contact->m_second->m_owner;
 	}
-	other->m_vtable->m_action0x3c(other, NULL, (LegoU32) GetSlizerHitMessage(), (LegoU32) weapon);
+	DecompThiscallVoid(&other->m_vtable->m_action0x3c, other, (LegoU32) GetSlizerHitMessage(), (LegoU32) weapon);
 	if (slizer->m_state != 4) {
 		return;
 	}

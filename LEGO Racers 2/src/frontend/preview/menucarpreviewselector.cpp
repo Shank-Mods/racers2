@@ -6,6 +6,7 @@
 #include "frontend/secondary/secondarymanagerleases.h"
 #include "game/controller/gamecontroller.h"
 #include "game/objects/gameobjectrenderprep.h"
+#include "math/floatround.h"
 #include "math/vector3.h"
 #include "memory/memoryheap.h"
 #include "render/device/displayconfig.h"
@@ -32,10 +33,14 @@ DECOMP_STATIC_ASSERT(offsetof(PreviewCameraRectangle, m_enabled) == 0x1c0);
 static inline LegoS32 RoundPreviewPixel(LegoFloat p_value)
 {
 	LegoS32 result;
+#if LR2_MSVC_X86_TRICKS
 	__asm {
 		fld p_value
 		fistp result
 	}
+#else
+	result = RoundToNearestEvenInt(p_value);
+#endif
 	return result;
 }
 
@@ -151,11 +156,11 @@ void MenuCarPreviewSelector::Initialize(
 	}
 	ConfigureViewport(m_position, m_size);
 	if (m_disabled == 0) {
-		m_vtable->m_updateBounds(this, NULL);
+		DecompThiscallVoid(&m_vtable->m_updateBounds, this);
 		LegoFloat center[2] = {(m_bounds[0] + m_bounds[2]) * 0.5f, (m_bounds[1] + m_bounds[3]) * 0.5f};
 		CreateChildSprites(center, center[0] - m_bounds[0], -1, 1.0f);
 	}
-	m_vtable->m_updateBounds(this, NULL);
+	DecompThiscallVoid(&m_vtable->m_updateBounds, this);
 }
 
 // FUNCTION: LEGORACERS2 0x0042b900
@@ -227,7 +232,7 @@ void MenuCarPreviewSelector::SetClipRectangle(const LegoFloat* p_topLeft, const 
 	if (m_size[0] < size[0]) {
 		size[0] = m_size[0];
 	}
-	if (m_size[1] < size[1]) {
+	if (size[1] > m_size[1]) {
 		size[1] = m_size[1];
 	}
 	ConfigureViewport(m_position, size);
@@ -253,10 +258,10 @@ void MenuCarPreviewSelector::UpdateBounds()
 		if (top < m_bounds[1]) {
 			m_bounds[1] = top;
 		}
-		if (m_bounds[2] < right) {
+		if (right > m_bounds[2]) {
 			m_bounds[2] = right;
 		}
-		if (m_bounds[3] < bottom) {
+		if (bottom > m_bounds[3]) {
 			m_bounds[3] = bottom;
 		}
 	}

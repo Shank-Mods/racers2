@@ -2,6 +2,7 @@
 #include "audio/output/audioprovider.h"
 #include "audio/service/audioservice.h"
 #include "audio/streaming/audiocommentary.h"
+#include "math/floatround.h"
 
 // STUB: LEGORACERS2 0x004af7e0
 void AudioService::SetMusicEnabled(LegoU32 p_enabled)
@@ -37,7 +38,7 @@ void AudioService::UpdateAudioDeviceBuffers()
 		AudioSourceRecord* source = &m_sources[i];
 		if (source->m_unk0x2c != 0 && source->m_unk0x38 == 0 && (source->m_unk0x34 == 0 || source->m_unk0x30 == 0)) {
 			LegoU32 flags = source->m_unk0xb8;
-			g_audioBackend->m_vtable->m_stopPlayback(g_audioBackend, NULL, source->m_playbackBuffer);
+			DecompThiscall(&g_audioBackend->m_vtable->m_stopPlayback, g_audioBackend, source->m_playbackBuffer);
 			if (((flags >> 10) & 1) != 0) {
 				source->m_unk0x30 = 1;
 			}
@@ -54,10 +55,14 @@ static inline LegoS32 ConvertAudioScaleToInteger(LegoFloat p_value)
 {
 	volatile LegoFloat storedValue = p_value;
 	LegoS32 result;
+#if LR2_MSVC_X86_TRICKS
 	__asm {
 		fld storedValue
 		fistp result
 	}
+#else
+	result = RoundToNearestEvenInt(storedValue);
+#endif
 	return result;
 }
 
@@ -70,7 +75,7 @@ void AudioService::UpdateAudioSourceOutputs()
 		IDirectSoundBuffer* playback = source->m_playbackBuffer;
 		if (source->m_unk0x3c != 0) {
 			if ((flags & 0x400) == 0) {
-				g_audioBackend->m_vtable->m_resetPlaybackPosition(g_audioBackend, NULL, playback);
+				DecompThiscall(&g_audioBackend->m_vtable->m_resetPlaybackPosition, g_audioBackend, playback);
 			}
 			source->m_unk0x3c = 0;
 		}
@@ -80,7 +85,7 @@ void AudioService::UpdateAudioSourceOutputs()
 				->m_setPlaybackFrequency(g_audioBackend, NULL, playback, ConvertAudioScaleToInteger(scaled));
 		}
 		if (source->m_unk0x30 != 0) {
-			g_audioBackend->m_vtable->m_startPlayback(g_audioBackend, NULL, playback, (flags >> 10) & 1);
+			DecompThiscall(&g_audioBackend->m_vtable->m_startPlayback, g_audioBackend, playback, (flags >> 10) & 1);
 			source->m_unk0x30 = 0;
 		}
 		source = (AudioSourceRecord*) source->m_unk0xd0;

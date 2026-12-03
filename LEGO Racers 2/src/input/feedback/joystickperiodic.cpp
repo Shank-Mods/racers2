@@ -2,6 +2,7 @@
 
 #include "decomp.h"
 #include "input/feedback/joystickparams.h"
+#include "math/floatround.h"
 #include "memory/memoryblock.h"
 
 #include <stddef.h>
@@ -53,10 +54,14 @@ inline LegoFloat ClampSineFrequency(LegoFloat p_frequency)
 inline LegoS32 RoundUsingCurrentFpuMode(LegoFloat p_value)
 {
 	LegoS32 result;
+#if LR2_MSVC_X86_TRICKS
 	__asm {
 		fld p_value
 		fistp result
 	}
+#else
+	result = RoundToNearestEvenInt(p_value);
+#endif
 	return result;
 }
 

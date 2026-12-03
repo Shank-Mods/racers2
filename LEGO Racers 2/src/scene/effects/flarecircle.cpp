@@ -2,6 +2,7 @@
 #include "game/objects/gameobjectdispatch.h"
 #include "game/objects/gameobjectfactoryregistry.h"
 #include "game/state/gamerandom.h"
+#include "math/floatround.h"
 #include "memory/memoryheap.h"
 #include "render/core/renderer.h"
 #include "scene/effects/effectsmanager.h"
@@ -206,10 +207,14 @@ static FlareFactoryRegistration g_flareFactoryRegistration;
 static inline LegoS32 RoundFlareCount(LegoFloat p_value)
 {
 	LegoS32 result;
+#if LR2_MSVC_X86_TRICKS
 	__asm {
 		fld p_value
 		fistp result
 	}
+#else
+	result = RoundToNearestEvenInt(p_value);
+#endif
 	return result;
 }
 
@@ -240,7 +245,7 @@ void __fastcall InitializeFlareCircle(GameObject* p_object, void*)
 			description.m_position = data->m_center;
 			description.m_position.m_x = (LegoFloat) cos(angle) * data->m_radius + description.m_position.m_x;
 			description.m_position.m_z = (LegoFloat) sin(angle) * data->m_radius + description.m_position.m_z;
-			circle->m_flares[index] = AddEffectFlare(GetTrackFlares(), NULL, &description);
+			circle->m_flares[index] = DecompThiscallFunction(&AddEffectFlare, GetTrackFlares(), &description);
 			angle += step;
 		}
 	}

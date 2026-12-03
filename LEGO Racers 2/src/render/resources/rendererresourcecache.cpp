@@ -1,6 +1,7 @@
 #include "core/application/applicationpolicy.h"
 #include "game/controller/gamecontrollerrendercallbacks.h"
 #include "io/files/winfile.h"
+#include "math/floatround.h"
 #include "memory/memoryheap.h"
 #include "physics/timing/simulationtiming.h"
 #include "render/core/renderer.h"
@@ -86,10 +87,14 @@ inline LegoS32 RoundFloatWithCurrentFpuMode(LegoFloat p_value)
 	LegoS32 result;
 	// Retail uses FISTP with the process's current x87 rounding mode.
 	// clang-format off
+#if LR2_MSVC_X86_TRICKS
 	__asm {
 		fld p_value
 		fistp result
 	}
+#else
+	result = RoundToNearestEvenInt(p_value);
+#endif
 	// clang-format on
 	return result;
 }
@@ -198,6 +203,7 @@ LegoBool32 RendererResourceCacheEntry::LoadAnimation()
 	LegoFloat durationScale;
 	// Retail keeps the integer-to-float conversion and both multiplies on the
 	// x87 stack, then rounds once when it stores this scale as a float.
+#if LR2_MSVC_X86_TRICKS
 	// clang-format off
 	__asm {
 		fild frameRate
@@ -206,6 +212,10 @@ LegoBool32 RendererResourceCacheEntry::LoadAnimation()
 		fstp durationScale
 	}
 	// clang-format on
+#else
+	// fild reads the rate as a signed integer.
+	durationScale = (LegoFloat) (LegoS32) frameRate * frameRateScale * stepMilliseconds;
+#endif
 
 	RendererDispatchView* rendererDispatch = (RendererDispatchView*) g_displayRenderer->m_vtable;
 	// The texture-selection callback occupies slot +0x11c and takes the base

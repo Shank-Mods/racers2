@@ -113,10 +113,10 @@ LegoFloat __fastcall GetWeaponStealthDuration(GameObject*, void*)
 }
 
 // Slot +0x00.
-// STUB: LEGORACERS2 0x0048dbb0
+// FUNCTION: LEGORACERS2 0x0048dbb0
 GameObject* __fastcall DestroyWeaponStealth(GameObject* p_weapon, void*, LegoU32 p_flags)
 {
-	DestructWeaponStealth(p_weapon, NULL);
+	DecompThiscallFunctionVoid(&DestructWeaponStealth, p_weapon);
 	if ((p_flags & 1) != 0) {
 		FreeHeapMemory(p_weapon);
 	}
@@ -131,10 +131,10 @@ void __fastcall DestructWeaponStealth(GameObject* p_weapon, void*)
 }
 
 // Slot +0x1c: removes the model object and releases both sounds.
-// STUB: LEGORACERS2 0x0048dfe0
+// FUNCTION: LEGORACERS2 0x0048dfe0
 void __fastcall RemoveWeaponStealth(GameObject* p_weapon, void*)
 {
-	CarDisplayModelRemove(p_weapon, NULL);
+	DecompThiscallFunctionVoid(&RemoveThePits, p_weapon);
 	AudioService* audio = GetAudioService(1);
 	ReleaseWeaponSound(audio, StealthStealSound(p_weapon));
 	ReleaseWeaponSound(audio, StealthLoopSound(p_weapon));
@@ -176,7 +176,7 @@ void __fastcall StopWeaponStealth(GameObject* p_weapon, void*)
 	if ((p_weapon->m_flags & 2) != 2) {
 		p_weapon->m_flags |= 2;
 	}
-	StopWeapon(p_weapon, NULL);
+	DecompThiscallFunctionVoid(&StopWeapon, p_weapon);
 	LegoRacer* owner = GetWeaponOwner(p_weapon);
 	if (owner != NULL) {
 		owner->m_ghostAlpha = 0.0f;
@@ -285,7 +285,7 @@ void __fastcall WeaponStealthProcessMessage(GameObject* p_weapon, void*, const C
 		return;
 	}
 	GameObject* victim = GetStealthWeaponsManager()->FindRacerWeapon(p_value);
-	if (victim == NULL || TakeWeaponFromOwner(victim, NULL) == 0) {
+	if (victim == NULL || DecompThiscallFunction(&TakeWeaponFromOwner, victim) == 0) {
 		return;
 	}
 	LegoRacer* owner = GetWeaponOwner(p_weapon);

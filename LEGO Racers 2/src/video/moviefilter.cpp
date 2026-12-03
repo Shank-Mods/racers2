@@ -332,27 +332,26 @@ HRESULT MovieTextureRenderer::DoRenderSample(IMediaSample* p_sample)
 }
 
 // STUB: LEGORACERS2 0x0049a210
-void __fastcall ClearMovieTextures(MovieTextureRenderer* p_renderer, void* p_edx)
+void MovieTextureRenderer::ClearMovieTextures()
 {
-	(void) p_edx;
-	IDirect3DTexture8** textures = MovieTextureArray(p_renderer, 0x154);
+	IDirect3DTexture8** textures = MovieTextureArray(this, 0x154);
 	if (textures[0] == NULL) {
 		return;
 	}
-	LegoS32 bytesPerRow = (LegoS32) MovieDword(p_renderer, 0x24c) * (LegoS32) MovieDword(p_renderer, 0x1a8);
-	for (LegoS32 i = 0; i < (LegoS32) MovieDword(p_renderer, 0x194); ++i) {
+	LegoS32 bytesPerRow = (LegoS32) MovieDword(this, 0x24c) * (LegoS32) MovieDword(this, 0x1a8);
+	for (LegoS32 i = 0; i < (LegoS32) MovieDword(this, 0x194); ++i) {
 		D3DLOCKED_RECT locked;
 		if (textures[i]->LockRect(0, &locked, NULL, 0) != D3D_OK) {
 			return;
 		}
 		LegoU8* destination = (LegoU8*) locked.pBits;
-		for (LegoS32 row = 0; row < (LegoS32) MovieDword(p_renderer, 0x1ac); ++row) {
+		for (LegoS32 row = 0; row < (LegoS32) MovieDword(this, 0x1ac); ++row) {
 			FillMemoryBlock(destination, 0, bytesPerRow);
 			destination += locked.Pitch;
 		}
 		if (textures[i]->UnlockRect(0) != D3D_OK) {
 			return;
 		}
-		GetStaticDisplayRenderer()->m_device->UpdateTexture(textures[i], MovieTextureArray(p_renderer, 0x174)[i]);
+		GetStaticDisplayRenderer()->m_device->UpdateTexture(textures[i], MovieTextureArray(this, 0x174)[i]);
 	}
 }

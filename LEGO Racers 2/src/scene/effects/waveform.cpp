@@ -1,3 +1,4 @@
+#include "math/floatround.h"
 #include "scene/effects/waveform.h"
 
 #include "game/state/gamerandom.h"
@@ -57,10 +58,14 @@ static const WaveformDispatch g_noisySineWaveformDispatch = {
 static inline LegoS32 RoundWaveformValue(LegoFloat p_value)
 {
 	LegoS32 result;
+#if LR2_MSVC_X86_TRICKS
 	__asm {
 		fld p_value
 		fistp result
 	}
+#else
+	result = RoundToNearestEvenInt(p_value);
+#endif
 	return result;
 }
 

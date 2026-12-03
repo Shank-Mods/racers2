@@ -326,7 +326,7 @@ void DisplayRenderer::DrawLookupEntry(RendererLookupTableState::Entry* p_entry)
 			m_unk0x4c8 = 0;
 			dispatch->m_applyTextureOperation(this, NULL, 14);
 		}
-		ApplyLookupResourceState(object, NULL, resource);
+		DecompThiscallFunctionVoid(&ApplyLookupResourceState, object, resource);
 		m_unk0x4cc = resource;
 		return;
 	}

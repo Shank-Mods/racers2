@@ -40,11 +40,11 @@ void MenuCharacterPreviewSelector::Initialize(
 	((CharacterVisual*) m_previewObject)->PrepareForIdlePreview();
 	GameAnimatedObject* body = (GameAnimatedObject*) ((CharacterVisual*) m_previewObject)->m_body;
 	const PreviewPositionDispatch* transformDispatch = (const PreviewPositionDispatch*) body->m_transform.m_vtable;
-	transformDispatch->m_setPosition(&body->m_transform, NULL, &g_menuCharacterPreviewTuning.m_characterPosition);
+	DecompThiscallVoid(&transformDispatch->m_setPosition, &body->m_transform, &g_menuCharacterPreviewTuning.m_characterPosition);
 	if (m_disabled == 0) {
-		m_vtable->m_updateBounds(this, NULL);
+		DecompThiscallVoid(&m_vtable->m_updateBounds, this);
 		LegoFloat center[2] = {(m_bounds[0] + m_bounds[2]) * 0.5f, (m_bounds[1] + m_bounds[3]) * 0.5f};
 		CreateChildSprites(center, center[0] - m_bounds[0], -1, 1.0f);
 	}
-	m_vtable->m_updateBounds(this, NULL);
+	DecompThiscallVoid(&m_vtable->m_updateBounds, this);
 }

@@ -120,7 +120,6 @@ static inline LegoBool32 IsWalkerMessage(LegoU32 p_name, const CharBuffer24* p_m
 static void SetLegoMechRacerAction(LegoMechRacer* p_racer, LegoS32 p_action);
 static void UpdateLegoMechRacerStanding(LegoMechRacer* p_racer, LegoFloat p_elapsed);
 static void UpdateLegoMechRacerWalking(LegoMechRacer* p_racer, LegoFloat p_elapsed);
-static void __fastcall SetLegoMechRacerAction8(LegoMechRacer* p_racer, void*);
 static void LoadLegoMechRacerSounds(LegoMechRacer* p_racer);
 static void ReleaseLegoMechRacerSounds(LegoMechRacer* p_racer);
 
@@ -298,13 +297,13 @@ static void SetLegoMechRacerAction(LegoMechRacer* p_racer, LegoS32 p_action)
 {
 	switch (p_action) {
 	case 6:
-		FUN_00446410(p_racer, NULL);
+		DecompThiscallFunctionVoid(&FUN_00446410, p_racer);
 		break;
 	case 7:
-		FUN_004464c0(p_racer, NULL);
+		DecompThiscallFunctionVoid(&FUN_004464c0, p_racer);
 		break;
 	case 8:
-		SetLegoMechRacerAction8(p_racer, NULL);
+		p_racer->SetAction8();
 		break;
 	}
 }
@@ -320,7 +319,7 @@ static void __fastcall EnterLegoMechRacerBody(GameObject* p_object, void*)
 		*DecompThiscall(&((const LegoRacerDispatch*) racer->m_vtable)->m_orientation, (GameObject*) racer);
 	((GameAnimatedObject*) racer->m_body)->UpdateFacing(&orientation.m_x);
 	ApplyFoyerControllerSceneAction(racer, NULL, racer->m_mobile, racer->m_body);
-	FUN_00446410(racer, NULL);
+	DecompThiscallFunctionVoid(&FUN_00446410, racer);
 }
 
 extern const LegoFloat g_mechRacerRunBlendRate;
@@ -339,15 +338,8 @@ static void UpdateLegoMechRacerStanding(LegoMechRacer* p_racer, LegoFloat p_elap
 			p_racer->m_runBlend = 0.0f;
 		}
 	}
-	SetFoyerAnimationLayerValues(p_racer->m_animation, NULL, 0, FloatWord(1.0f), FloatWord(1.0f - p_racer->m_runBlend), 0);
-	SetFoyerAnimationLayerValues(
-		p_racer->m_animation,
-		NULL,
-		1,
-		FloatWord(p_racer->m_runSpeed),
-		FloatWord(p_racer->m_runBlend),
-		0
-	);
+	DecompThiscallFunctionVoid(&SetFoyerAnimationLayerValues, p_racer->m_animation, 0, FloatWord(1.0f), FloatWord(1.0f - p_racer->m_runBlend), 0);
+	DecompThiscallFunctionVoid(&SetFoyerAnimationLayerValues, p_racer->m_animation, 1, FloatWord(p_racer->m_runSpeed), FloatWord(p_racer->m_runBlend), 0);
 }
 
 extern const LegoFloat g_mechRacerMaximumRunSpeed;
@@ -365,7 +357,7 @@ static void UpdateLegoMechRacerWalking(LegoMechRacer* p_racer, LegoFloat p_elaps
 		if (p_racer->m_runBlend > 1.0f) {
 			p_racer->m_runBlend = 1.0f;
 		}
-		SetFoyerAnimationLayerValues(p_racer->m_animation, NULL, 0, FloatWord(1.0f), FloatWord(1.0f - p_racer->m_runBlend), 0);
+		DecompThiscallFunctionVoid(&SetFoyerAnimationLayerValues, p_racer->m_animation, 0, FloatWord(1.0f), FloatWord(1.0f - p_racer->m_runBlend), 0);
 	}
 
 	LegoU32 input = *((LegoRacer*) p_racer)->GetCharacterControllerInput(0);
@@ -387,24 +379,17 @@ static void UpdateLegoMechRacerWalking(LegoMechRacer* p_racer, LegoFloat p_elaps
 		p_racer->m_runSpeed = g_mechRacerMinimumRunSpeed;
 		SetLegoMechRacerAction(p_racer, 6);
 	}
-	SetFoyerAnimationLayerValues(
-		p_racer->m_animation,
-		NULL,
-		1,
-		FloatWord(p_racer->m_runSpeed),
-		FloatWord(p_racer->m_runBlend),
-		0
-	);
+	DecompThiscallFunctionVoid(&SetFoyerAnimationLayerValues, p_racer->m_animation, 1, FloatWord(p_racer->m_runSpeed), FloatWord(p_racer->m_runBlend), 0);
 	if (p_racer->m_runSpeed > 0.0f) {
-		UpdateCharacterFootstepAudio(p_racer->m_body, NULL, 1);
+		DecompThiscallFunctionVoid(&UpdateCharacterFootstepAudio, p_racer->m_body, 1);
 	}
 }
 
 // m_action = 8.
 // FUNCTION: LEGORACERS2 0x00446620
-static void __fastcall SetLegoMechRacerAction8(LegoMechRacer* p_racer, void*)
+void LegoMechRacer::SetAction8()
 {
-	p_racer->m_action = 8;
+	m_action = 8;
 }
 
 // Slot +0x7c.
@@ -522,20 +507,20 @@ static void LoadLegoMechRacerSounds(LegoMechRacer* p_racer)
 		}
 	}
 	for (index = 0; index < 6; index++) {
-		audio->m_vtable->m_addSource(audio, NULL, (const LegoU32*) &g_mechFootstepAudio[index], (LegoU32) p_racer->m_body, 0);
+		DecompThiscallVoid(&audio->m_vtable->m_addSource, audio, (const LegoU32*) &g_mechFootstepAudio[index], (LegoU32) p_racer->m_body, 0);
 	}
 	AudioSourceRecord** sources = &WalkerField<AudioSourceRecord*>(body, 0x30c);
 	for (index = 0; index < 6; index++) {
 		sources[index] =
-			audio->m_vtable->m_findSource(audio, NULL, (LegoU32) p_racer->m_body, CharBuffer24(g_mechFootstepNames[index]).m_data);
+			DecompThiscall(&audio->m_vtable->m_findSource, audio, (LegoU32) p_racer->m_body, CharBuffer24(g_mechFootstepNames[index]).m_data);
 	}
 	WalkerField<LegoU32>(body, 0x308) = 6;
 	AudioSourceRecord** source = sources;
 	for (index = 6; index != 0; index--) {
-		(*source)->m_vtable->m_setPlaybackGains(*source, NULL, 0.5f, 0.5f);
-		(*source)->m_vtable->m_setMaximumGain(*source, NULL, 1.0f);
-		(*source)->m_vtable->m_setFlagsHigh(*source, NULL, 0x80);
-		(*source)->m_vtable->m_clearSourceFlag(*source, NULL);
+		DecompThiscallVoid(&(*source)->m_vtable->m_setPlaybackGains, *source, 0.5f, 0.5f);
+		DecompThiscallVoid(&(*source)->m_vtable->m_setMaximumGain, *source, 1.0f);
+		DecompThiscallVoid(&(*source)->m_vtable->m_setFlagsHigh, *source, 0x80);
+		DecompThiscallVoid(&(*source)->m_vtable->m_clearSourceFlag, *source);
 		source++;
 	}
 	WalkerField<LegoU32>(body, 0x338) = 6;
@@ -552,7 +537,7 @@ static void ReleaseLegoMechRacerSounds(LegoMechRacer* p_racer)
 	AudioService* audio = GetAudioService(1);
 	AudioSourceRecord** sources = &WalkerField<AudioSourceRecord*>(p_racer->m_body, 0x30c);
 	for (LegoS32 index = 5; index >= 0; index--) {
-		audio->m_vtable->m_releaseSource(audio, NULL, sources[index]);
+		DecompThiscallVoid(&audio->m_vtable->m_releaseSource, audio, sources[index]);
 	}
 }
 

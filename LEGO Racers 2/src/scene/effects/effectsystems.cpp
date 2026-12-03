@@ -405,7 +405,7 @@ void __fastcall EffectSmokeInitialize(void* p_object, void*)
 	((EffectSmoke*) p_object)->Initialize();
 }
 
-// STUB: LEGORACERS2 0x00470110
+// FUNCTION: LEGORACERS2 0x00470110
 void EffectSmoke::Initialize()
 {
 	m_texture = g_displayRenderer
@@ -519,7 +519,7 @@ void __fastcall EffectSmokeRender(void* p_object, void*, LegoU32)
 }
 
 // Used by the Nemesis tornado. Retail keeps the add's result in eax.
-// STUB: LEGORACERS2 0x004706d0
+// FUNCTION: LEGORACERS2 0x004706d0
 LegoU32 __fastcall AddEffectSmokePuff(
 	EffectSmoke* p_smoke,
 	void*,
@@ -528,7 +528,7 @@ LegoU32 __fastcall AddEffectSmokePuff(
 	LegoU32 p_color
 )
 {
-	return AddFoyerSceneSecondaryFxCircle(p_smoke, NULL, p_position, p_duration, p_color);
+	return DecompThiscallFunction(&AddFoyerSceneSecondaryFxCircle, p_smoke, p_position, p_duration, p_color);
 }
 
 // FUNCTION: LEGORACERS2 0x00470710
@@ -581,7 +581,7 @@ LegoBool32 EffectDustPuffs::IsInitialized()
 void __fastcall EffectDustPuffsShutdown(void* p_object, void*)
 {
 	EffectDustPuffs* puffs = (EffectDustPuffs*) p_object;
-	ClearCharacterCollisionParticles((CharacterCollisionParticleManager*) puffs, NULL);
+	DecompThiscallFunctionVoid(&ClearCharacterCollisionParticles, (CharacterCollisionParticleManager*) puffs);
 	g_foyerSceneCirclePool.RemoveObject(puffs);
 	g_displayRenderer->ReleaseTextureResourceReference(puffs->m_texture, 1);
 	puffs->m_texture = -1;
@@ -622,7 +622,7 @@ LegoU32 __fastcall EffectDustPuffsUpdate(void* p_object, void*)
 // STUB: LEGORACERS2 0x004708c0
 LegoU32 __fastcall StepEffectDustPuff(void* p_object, void*, void* p_record)
 {
-	if (!IsCharacterCollisionParticleActive((CharacterCollisionParticleManager*) p_object, NULL, p_record)) {
+	if (!DecompThiscallFunction(&IsCharacterCollisionParticleActive, (CharacterCollisionParticleManager*) p_object, p_record)) {
 		return 0;
 	}
 	static LegoFloat fadeInRate = 0.2f;
@@ -642,10 +642,14 @@ LegoU32 __fastcall StepEffectDustPuff(void* p_object, void*, void* p_record)
 	// Retail rounds with fistp (round to nearest), not truncation.
 	LegoFloat scaled = level * 255.0f;
 	LegoS32 fade;
+#if LR2_MSVC_X86_TRICKS
 	__asm {
 		fld scaled
 		fistp fade
 	}
+#else
+	fade = RoundToNearestEvenInt(scaled);
+#endif
 	if (fade < 0) {
 		fade = 0;
 	}
@@ -674,12 +678,12 @@ void __fastcall EffectDustPuffsRender(void* p_object, void*, LegoU32)
 	}
 	for (; index < end; index++) {
 		void* record = puffs->m_records[index & 0x1ff];
-		if (IsCharacterCollisionParticleActive(manager, NULL, record)) {
+		if (DecompThiscallFunction(&IsCharacterCollisionParticleActive, manager, record)) {
 			renderer = (const RendererMainDispatch*) g_displayRenderer->m_vtable;
 			BeginEffectSpriteBatch(renderer, record);
 			for (index = puffs->m_removedCount; index < end; index++) {
 				record = puffs->m_records[index & 0x1ff];
-				if (IsCharacterCollisionParticleActive(manager, NULL, record)) {
+				if (DecompThiscallFunction(&IsCharacterCollisionParticleActive, manager, record)) {
 					renderer = (const RendererMainDispatch*) g_displayRenderer->m_vtable;
 					DecompThiscallVoid(&renderer->m_drawSpriteGeometry, g_displayRenderer, (RendererSpriteRecord*) record);
 				}
@@ -812,7 +816,7 @@ void __fastcall FireWorkDraw(void* p_object, void*)
 {
 	FireWork* firework = (FireWork*) p_object;
 	if (firework->m_records[0] != NULL) {
-		QueueEffectDraw(firework, GetModelPointSortKey(g_displayRenderer, NULL, &firework->m_unk0x04));
+		QueueEffectDraw(firework, DecompThiscallFunction(&GetModelPointSortKey, g_displayRenderer, &firework->m_unk0x04));
 	}
 }
 
@@ -1125,10 +1129,14 @@ static inline LegoFloat MinimumEffectValue(LegoFloat p_first, LegoFloat p_second
 static inline LegoU32 RoundEffectLevel(LegoFloat p_value)
 {
 	LegoS32 level;
+#if LR2_MSVC_X86_TRICKS
 	__asm {
 		fld p_value
 		fistp level
 	}
+#else
+	level = RoundToNearestEvenInt(p_value);
+#endif
 	if (level < 0) {
 		return 0;
 	}
@@ -1338,7 +1346,7 @@ void __fastcall EffectFlaresDraw(void* p_object, void*)
 		DecompThiscall(&renderer->m_transformProjectedPoint, g_displayRenderer, &record->m_position, &projected);
 		LegoFloat turn = (projected.m_y + projected.m_x) * 3.14159274f * 0.5f * (256.0f / (3.14159274f + 3.14159274f));
 		record->m_rotationStep = RoundFloatToInt(turn) & 0xff;
-		QueueEffectDrawOfKind(2, record, GetModelPointSortKey(g_displayRenderer, NULL, &record->m_position));
+		QueueEffectDrawOfKind(2, record, DecompThiscallFunction(&GetModelPointSortKey, g_displayRenderer, &record->m_position));
 	}
 }
 
@@ -1649,7 +1657,7 @@ void __fastcall GeyserObjectDraw(void* p_object, void*)
 {
 	GeyserObject* geyser = (GeyserObject*) p_object;
 	if (geyser->m_unk0x38[0] != 0) {
-		QueueEffectDraw(geyser, GetModelPointSortKey(g_displayRenderer, NULL, &geyser->m_position));
+		QueueEffectDraw(geyser, DecompThiscallFunction(&GetModelPointSortKey, g_displayRenderer, &geyser->m_position));
 	}
 }
 

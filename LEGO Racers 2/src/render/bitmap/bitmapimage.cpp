@@ -164,6 +164,12 @@ void BitmapImage::ReleaseStorage()
 	}
 }
 
+// FUNCTION: LEGORACERS2 0x004f5a00
+void BitmapImage::Destroy()
+{
+	ReleaseStorage();
+}
+
 // The raw value of a pixel: the palette index, or the 24-bit colour with an
 // opaque alpha, or the 32-bit colour. Retail does not scale p_x by the bytes
 // per pixel, so it is a byte offset into the row for colour images.

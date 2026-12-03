@@ -93,8 +93,8 @@ void ContactCacheController::CollectContacts(CollisionContact* p_contacts, LegoS
 		if ((contact.m_flags & 0x40) == 0) {
 			if (contact.m_flags & 0x20) {
 				GameLifecycleComponent* second = contact.m_second;
-				((const Dispatch*) contact.m_first->m_vtable)->m_contact(contact.m_first, NULL, &contact);
-				((const Dispatch*) second->m_vtable)->m_contact(second, NULL, &contact);
+				DecompThiscallVoid(&((const Dispatch*) contact.m_first->m_vtable)->m_contact, contact.m_first, &contact);
+				DecompThiscallVoid(&((const Dispatch*) second->m_vtable)->m_contact, second, &contact);
 			}
 			else if (contact.m_flags & 2) {
 				if (m_count > 127) {

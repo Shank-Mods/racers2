@@ -1,5 +1,6 @@
 #include "frontend/widgets/menutrackselector.h"
 
+#include "frontend/menu/menumanager.h"
 #include "frontend/overlay/globaloverlaymanager.h"
 #include "frontend/secondary/secondarymanager.h"
 #include "game/controller/gamecontroller.h"
@@ -124,7 +125,7 @@ void MenuTrackSelector::Initialize(LegoS32 p_initialValue, const LegoFloat* p_po
 		// The original helper at 0x00423100 checks localized labels for all five
 		// modes when p_mode is -1, retaining the maximum measured width.
 		LegoFloat maximumWidth =
-			MeasureLocalizedTrackLabelWidth(g_gameController.m_menuManager, NULL, -1, m_layoutProbe);
+			((MenuManager*) g_gameController.m_menuManager)->MeasureLocalizedTrackLabelWidth(-1, m_layoutProbe);
 		m_leftLabelExtent = maximumWidth * 0.4f;
 		m_layoutProbe->InitializeNarrowText(" 99", 4, 0.0f);
 		m_numberLabelExtent = m_layoutProbe->m_measuredWidth * 0.4f;
@@ -153,12 +154,12 @@ void MenuTrackSelector::Initialize(LegoS32 p_initialValue, const LegoFloat* p_po
 
 	PopulateRows();
 	SecondaryManager* secondary = (SecondaryManager*) g_gameController.m_secondaryManager;
-	MenuNavigationState* navigation = (MenuNavigationState*) secondary->m_unk0x7c;
+	MenuNavigationState* navigation = secondary->m_unk0x7c;
 	if (navigation != NULL && navigation->m_active != 0) {
 		navigation->GetPointerPosition(&m_pointerX);
 		FindHoveredRow(&m_hoveredRow, navigation);
 	}
-	m_vtable->m_updateBounds(this, NULL);
+	DecompThiscallVoid(&m_vtable->m_updateBounds, this);
 }
 
 // FUNCTION: LEGORACERS2 0x00416da0
@@ -203,10 +204,10 @@ LegoU32 MenuTrackSelector::HandleInput(LegoU32* p_result, const LegoU32* p_input
 		}
 
 		SecondaryManager* secondary = (SecondaryManager*) g_gameController.m_secondaryManager;
-		MenuNavigationState* navigation = (MenuNavigationState*) secondary->m_unk0x7c;
+		MenuNavigationState* navigation = secondary->m_unk0x7c;
 		LegoBool32 pointerSelect = FALSE;
 		if (navigation != NULL && navigation->m_active != 0) {
-			pointerSelect = (navigation->m_verticalFlags & 1) != 0;
+			pointerSelect = (navigation->m_pressedButtons & 1) != 0;
 			FindHoveredRow(&m_hoveredRow, navigation);
 			if (m_hoveredRow != -1) {
 				navigation->ReadDirectionInput(1);
@@ -363,7 +364,7 @@ void MenuTrackSelector::UpdateBounds()
 			if (topLeft[1] < m_bounds[1]) {
 				m_bounds[1] = topLeft[1];
 			}
-			if (m_bounds[3] < bottomRight[1]) {
+			if (bottomRight[1] > m_bounds[3]) {
 				m_bounds[3] = bottomRight[1];
 			}
 		}
@@ -405,11 +406,11 @@ void MenuTrackSelector::SetLayoutPosition(const LegoFloat* p_position)
 		numberPosition[1] += 0.01f;
 	}
 	PopulateRows();
-	m_vtable->m_updateBounds(this, NULL);
+	DecompThiscallVoid(&m_vtable->m_updateBounds, this);
 }
 
 // STUB: LEGORACERS2 0x00423100
-LegoFloat __fastcall MeasureLocalizedTrackLabelWidth(void*, void*, LegoS32 p_mode, GlobalOverlayRecord* p_record)
+LegoFloat MenuManager::MeasureLocalizedTrackLabelWidth(LegoS32 p_mode, GlobalOverlayRecord* p_record)
 {
 	static const LegoS32 kModeBase[5] = {0x92, 0x8d, 0x97, 0x9c, 0xa1};
 	LegoFloat maximumWidth = 0.0f;

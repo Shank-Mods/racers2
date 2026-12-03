@@ -1,0 +1,141 @@
+"""Check that the game compiles without the byte-matching tricks (docs/porting.md).
+
+    python tools/fork/portable_check.py [--clang PATH] [--gcc PATH] [--directx8-config JSON]
+
+Compiles every unit in sources.txt with LR2_PORTABLE defined, syntax only,
+with up to two non-VC6 compilers:
+
+* clang-cl (32-bit, Microsoft-compatible mode, with VC6's own headers and the
+  DirectX 8 SDK), which sees every unit, Windows code included. Default: the
+  copy that comes with Visual Studio Build Tools.
+* a GCC for a non-x86, non-Windows target (default: WinAVR's avr32-g++, a
+  32-bit big-endian GCC 4.3 with newlib, the nearest thing on this PC to
+  devkitPPC). Units that include Windows or DirectX headers cannot compile
+  there and are listed as platform code, not as failures.
+
+Prints a summary and the errors; exit code 1 when a unit fails for any other
+reason. The VC6 compile of the portable branch is a normal build:
+tools/build.py --define LR2_PORTABLE --build-dir build/portable.
+"""
+import argparse
+import concurrent.futures
+import json
+import os
+import re
+import subprocess
+import sys
+
+ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
+INCLUDES = [
+    os.path.join(ROOT, "LEGO Racers 2", "include"),
+    os.path.join(ROOT, "util"),
+    os.path.join(ROOT, "3rdparty", "libogg", "include"),
+    os.path.join(ROOT, "3rdparty", "libvorbis", "include"),
+]
+# Only for non-Microsoft compilers: stand-ins for pre-standard headers (new.h).
+PORT_INCLUDES = [os.path.join(ROOT, "port", "include")]
+DEFAULT_CLANG = r"C:\Program Files (x86)\Microsoft Visual Studio\2022\BuildTools\VC\Tools\Llvm\bin\clang-cl.exe"
+DEFAULT_GCC = r"C:\WinAVR-20100110\bin\avr32-g++.exe"
+DEFAULT_DX_CONFIG = os.path.join(ROOT, "build", "config", "directx8", "directx8-config.json")
+# Headers that mark a unit as Windows/DirectX code.
+PLATFORM_HEADERS = ("windows.h", "streams.h", "d3d8.h", "dinput.h", "dsound.h", "mmsystem.h", "dplay8.h")
+
+
+def sources():
+    with open(os.path.join(ROOT, "sources.txt"), encoding="utf-8") as f:
+        return [line.strip() for line in f if line.strip()]
+
+
+def run_all(command_for, units, jobs):
+    def run(unit):
+        result = subprocess.run(command_for(unit), capture_output=True, text=True, errors="replace")
+        return unit, result.returncode, result.stdout + result.stderr
+
+    with concurrent.futures.ThreadPoolExecutor(jobs) as pool:
+        return list(pool.map(run, units))
+
+
+def check_clang(clang, dx_config, jobs):
+    include_dirs = []
+    if dx_config and os.path.isfile(dx_config):
+        with open(dx_config, encoding="utf-8") as f:
+            include_dirs = json.load(f)["include_dirs"]
+
+    def command(unit):
+        return ([clang, "/nologo", "/Zs", "/X", "-m32", "-fms-compatibility-version=12.00", "-Wno-everything",
+                 "/DLR2_PORTABLE", "/DNDEBUG", "/DWIN32", "/D_WINDOWS"]
+                + ["/I" + d for d in INCLUDES] + ["/imsvc" + d for d in include_dirs]
+                + [os.path.join(ROOT, unit)])
+
+    results = run_all(command, sources(), jobs)
+    failed = [(u, out) for u, rc, out in results if rc != 0]
+    # The DirectShow base-class headers themselves do not parse with clang.
+    sdk_only = [(u, out) for u, out in failed if all(
+        "baseclasses" in line or "VC98" in line for line in out.splitlines() if "error:" in line)]
+    real = [f for f in failed if f not in sdk_only]
+    print(f"clang-cl: {len(results) - len(failed)} of {len(results)} units compile;"
+          f" {len(sdk_only)} fail only inside SDK headers (DirectShow), {len(real)} fail in game code")
+    for unit, _ in sdk_only:
+        print("  SDK header only:", unit)
+    return real
+
+
+def check_gcc(gcc, jobs):
+    gcc_c = re.sub(r"g\+\+(\.exe)?$", r"gcc\1", gcc)
+
+    def command(unit):
+        compiler = gcc_c if unit.endswith(".c") else gcc
+        return ([compiler, "-fsyntax-only", "-w", "-DLR2_PORTABLE", "-DNDEBUG"]
+                + ["-I" + d for d in INCLUDES + PORT_INCLUDES] + [os.path.join(ROOT, unit)])
+
+    results = run_all(command, sources(), jobs)
+    passed = [u for u, rc, _ in results if rc == 0]
+    platform, real = [], []
+    for unit, rc, out in results:
+        if rc == 0:
+            continue
+        missing = re.search(r"([\w.]+): No such file or directory", out)
+        if missing and missing.group(1).lower() in PLATFORM_HEADERS:
+            platform.append(unit)
+        else:
+            real.append((unit, out))
+    print(f"{os.path.basename(gcc)}: {len(passed)} of {len(results)} units compile;"
+          f" {len(platform)} need Windows/DirectX headers, {len(real)} fail in game code")
+    return real
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument("--clang", default=DEFAULT_CLANG, help="clang-cl.exe ('' to skip)")
+    parser.add_argument("--gcc", default=DEFAULT_GCC, help="a GCC C++ driver ('' to skip)")
+    parser.add_argument("--directx8-config", default=os.environ.get("LR2_DIRECTX8_CONFIG", DEFAULT_DX_CONFIG))
+    parser.add_argument("--jobs", type=int, default=os.cpu_count() or 4)
+    args = parser.parse_args()
+
+    failures = []
+    ran = 0
+    if args.clang and os.path.isfile(args.clang) and not os.path.isfile(args.directx8_config):
+        # clang-cl reads VC6's headers and the DirectX SDK from that file.
+        print("clang-cl skipped: no DirectX configuration at", args.directx8_config,
+              "(pass --directx8-config or set LR2_DIRECTX8_CONFIG; in a worktree, use the main checkout's)")
+    elif args.clang and os.path.isfile(args.clang):
+        failures += check_clang(args.clang, args.directx8_config, args.jobs)
+        ran += 1
+    elif args.clang:
+        print("clang-cl not found:", args.clang)
+    if args.gcc and os.path.isfile(args.gcc):
+        failures += check_gcc(args.gcc, args.jobs)
+        ran += 1
+    elif args.gcc:
+        print("GCC not found:", args.gcc)
+    for unit, out in failures:
+        print("=== " + unit)
+        print("\n".join(line for line in out.splitlines() if "error" in line.lower())[:3000])
+    if not ran:
+        print("No compiler ran.")
+        return 1
+    return 1 if failures else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

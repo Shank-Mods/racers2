@@ -1,5 +1,6 @@
 #include "frontend/overlay/textboxfade.h"
 
+#include "audio/service/audioservice.h"
 #include "frontend/overlay/globaloverlaymanager.h"
 #include "frontend/overlay/textboxmanager.h"
 
@@ -8,11 +9,9 @@ namespace
 inline void SetNestedTextBoxFadeImpl(NestedTextBoxManagerPrefix* p_nested, LegoFloat p_fade)
 {
 	p_nested->m_scale = p_fade;
-	if (p_nested->m_unk0x70 != 0) {
-		LegoFloat childFade = p_fade == 0.0f ? 1.0f : p_fade;
-		void* child = (void*) p_nested->m_unk0x70;
-		void** vtable = *(void***) child;
-		((void(__fastcall*)(void*, void*, LegoFloat)) vtable[0x1c / 4])(child, NULL, childFade);
+	if (p_nested->m_voice != NULL) {
+		LegoFloat voiceGain = p_fade == 0.0f ? 1.0f : p_fade;
+		DecompThiscallVoid(&p_nested->m_voice->m_vtable->m_setMaximumGain, p_nested->m_voice, voiceGain);
 	}
 
 	for (LegoU32 i = 0; i < 4; ++i) {

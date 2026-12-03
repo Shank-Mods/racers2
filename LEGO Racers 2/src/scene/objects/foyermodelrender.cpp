@@ -121,13 +121,13 @@ void ApplyFoyerModelRenderTransform(GameObject* p_object, const LegoFloat* p_pos
 // STUB: LEGORACERS2 0x00433480
 LegoU32 __fastcall IntegrateFoyerLifecycleMotion(PhysicalLifecycleState* p_state, void*)
 {
-	return IntegrateFoyerModelRenderMotion((GameObject*) ((LegoU8*) p_state - 0x58), NULL);
+	return DecompThiscallFunction(&IntegrateFoyerModelRenderMotion, (GameObject*) ((LegoU8*) p_state - 0x58));
 }
 
 // STUB: LEGORACERS2 0x00433490
 LegoU32 __fastcall ApplyFoyerLifecycleForces(PhysicalLifecycleState* p_state, void*)
 {
-	return ApplyFoyerModelRenderForces((GameObject*) ((LegoU8*) p_state - 0x58), NULL);
+	return DecompThiscallFunction(&ApplyFoyerModelRenderForces, (GameObject*) ((LegoU8*) p_state - 0x58));
 }
 
 // FUNCTION: LEGORACERS2 0x00473b10
@@ -157,7 +157,7 @@ void __fastcall FUN_0048b0c0(void* p_this, void*, LegoU32 p_value)
 // STUB: LEGORACERS2 0x0048da40
 static GameObject* __fastcall DestroyFoyerLifecycleOwner(PhysicalLifecycleState* p_state, void*, LegoU32 p_flags)
 {
-	return DestroyFoyerModelRenderObject((GameObject*) ((LegoU8*) p_state - 0x58), NULL, p_flags);
+	return DecompThiscallFunction(&DestroyFoyerModelRenderObject, (GameObject*) ((LegoU8*) p_state - 0x58), p_flags);
 }
 
 // STUB: LEGORACERS2 0x004bce10
@@ -180,9 +180,9 @@ void FoyerModelRenderObject::Destruct()
 	m_vtable = &g_foyerModelRenderDispatch.m_object;
 	PhysicalLifecycleState* state = (PhysicalLifecycleState*) ((LegoU8*) this + 0x58);
 	state->m_base.m_vtable = (const GameLifecycleDispatchView*) &g_foyerModelLifecycleDispatch;
-	DestroyGameObjectModelBindingForOwner(this, NULL);
+	DecompThiscallFunctionVoid(&DestroyGameObjectModelBindingForOwner, this);
 	state->m_base.m_vtable = (const GameLifecycleDispatchView*) &g_carDisplayBaseTransformDispatch;
-	GameObject::~GameObject();
+	this->GameObject::~GameObject();
 }
 
 // STUB: LEGORACERS2 0x004bced0

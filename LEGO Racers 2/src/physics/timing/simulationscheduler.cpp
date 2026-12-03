@@ -15,7 +15,7 @@ LegoU32 g_forceInitialSimulationStep = 1;
 // GLOBAL: LEGORACERS2 0x00578c10
 static LegoU32 g_developmentSimulationToggle;
 
-// STUB: LEGORACERS2 0x004a3810
+// FUNCTION: LEGORACERS2 0x004a3810
 void SimulationScheduler::Reset(LegoU32 p_recordingMode)
 {
 	m_frame = 0;
@@ -24,7 +24,7 @@ void SimulationScheduler::Reset(LegoU32 p_recordingMode)
 	m_lastMicroseconds = 0;
 	m_lastSeconds = 0;
 	SystemClock* clock = GetSystemClock();
-	clock->m_vtable->m_reset(clock, NULL);
+	DecompThiscallVoid(&clock->m_vtable->m_reset, clock);
 	g_inputControllerManager->ResetRecording(p_recordingMode);
 }
 
@@ -40,7 +40,7 @@ LegoBool32 SimulationScheduler::NeedsSimulationStep(LegoFloat* p_interpolation)
 	LegoU32 frame;
 	g_inputControllerManager->GetElapsedTime(&seconds, &microseconds, &frame);
 	Application* application = GetApplication();
-	if (application->m_vtable->m_developmentMode(application, NULL) != 0) {
+	if (DecompThiscall(&application->m_vtable->m_developmentMode, application) != 0) {
 		g_developmentSimulationToggle ^= 1;
 		*p_interpolation = 0.0f;
 		return g_developmentSimulationToggle;

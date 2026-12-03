@@ -18,6 +18,7 @@
 #include "game/race/racesupport.h"
 #include "game/runtime/gameframe.h"
 #include "game/session/gamecontrollersession.h"
+#include "game/session/storymanager.h"
 #include "game/state/gamerandom.h"
 #include "input/controller/inputcontrollermanager.h"
 #include "input/service/inputdeviceservice.h"
@@ -59,7 +60,6 @@ GameObject* __cdecl FindGameObjectByName(const LegoChar*, LegoU32, const LegoU32
 LegoU32 __fastcall FoyerManagerGetObjectSize(GameObject*, void*);                                   // 4954a0
 GameControllerScore* __fastcall GetControllerWorldScore(void*, void*, LegoU32, LegoU32);            // 40afe0
 void __fastcall SetControllerWorldScore(void*, void*, LegoU32, LegoU32, const GameControllerScore*); // 40af90
-LegoU32 __fastcall NotifyBonusGameWon(void* p_story, void*);                                        // 4114a0
 void __fastcall LoadFoyerScene(FoyerSceneResourceView*, void*, GameObject*, LegoU32);              // 47fa00
 
 // Retail passes the writable empty string at 0x00553888; its extent is unknown.
@@ -242,10 +242,10 @@ void __fastcall BeginDinoBonusGame(BonusGameManager* p_manager, void*, LegoS32 p
 	p_manager->m_showTarget = 1;
 }
 
-// STUB: LEGORACERS2 0x00495540
+// FUNCTION: LEGORACERS2 0x00495540
 void __fastcall RestartDinoBonusGame(BonusGameManager* p_manager, void*)
 {
-	RestartBonusGame(p_manager, NULL);
+	DecompThiscallFunctionVoid(&RestartBonusGame, p_manager);
 	if (p_manager->m_variant != 0) {
 		p_manager->m_timeLimit = 270.0f;
 		p_manager->m_needed = 8;
@@ -262,7 +262,7 @@ void __fastcall RestartDinoBonusGame(BonusGameManager* p_manager, void*)
 // STUB: LEGORACERS2 0x00495590
 void __fastcall LoadDinoBonusTextures(BonusGameManager* p_manager, void*)
 {
-	LoadBonusGameTextures(p_manager, NULL);
+	DecompThiscallFunctionVoid(&LoadBonusGameTextures, p_manager);
 	p_manager->m_fullIconTexture =
 		g_displayRenderer->CreateTextureResource("Game Data\\HUD\\Bonus Games\\PC\\barrel.tga", 0, -1, 1, 1);
 	p_manager->m_emptyIconTexture =
@@ -296,10 +296,10 @@ void __fastcall BeginArcticBonusGame(BonusGameManager* p_manager, void*, LegoS32
 	((ArcticBonusGame*) p_manager)->m_gravity = g_physicalLifecycleGravity;
 }
 
-// STUB: LEGORACERS2 0x00495730
+// FUNCTION: LEGORACERS2 0x00495730
 void __fastcall RestartArcticBonusGame(BonusGameManager* p_manager, void*)
 {
-	RestartBonusGame(p_manager, NULL);
+	DecompThiscallFunctionVoid(&RestartBonusGame, p_manager);
 	if (p_manager->m_variant != 0) {
 		p_manager->m_timeLimit = 300.0f;
 	}
@@ -316,7 +316,7 @@ void __fastcall RestartArcticBonusGame(BonusGameManager* p_manager, void*)
 // STUB: LEGORACERS2 0x00495780
 void __fastcall LoadArcticBonusTextures(BonusGameManager* p_manager, void*)
 {
-	LoadBonusGameTextures(p_manager, NULL);
+	DecompThiscallFunctionVoid(&LoadBonusGameTextures, p_manager);
 	p_manager->m_fullIconTexture =
 		g_displayRenderer->CreateTextureResource("Game Data\\HUD\\Bonus Games\\PC\\balloon.tga", 0, -1, 1, 1);
 	p_manager->m_emptyIconTexture =
@@ -325,13 +325,13 @@ void __fastcall LoadArcticBonusTextures(BonusGameManager* p_manager, void*)
 
 // Slot +0x68 (Arctic): takes a shown pickup while there is room; the last
 // balloon starts the float timer.
-// STUB: LEGORACERS2 0x004957d0
+// FUNCTION: LEGORACERS2 0x004957d0
 void __fastcall CollectArcticBalloon(BonusGameManager* p_manager, void*, GameObject* p_pickup)
 {
 	ArcticBonusGame* arctic = (ArcticBonusGame*) p_manager;
 	BonusPickup* pickup = (BonusPickup*) p_pickup;
 	if (arctic->m_carried < arctic->m_capacity && pickup->m_state == BonusPickup::e_stateShown &&
-		IsBonusPickupReturning(pickup, NULL) == FALSE) {
+		pickup->IsReturning() == FALSE) {
 		if (++arctic->m_carried == arctic->m_capacity) {
 			arctic->m_floatTimer = 0;
 			arctic->m_floatStep = 0;
@@ -533,15 +533,15 @@ void __fastcall InitializeBonusGameManager(GameObject* p_object, void*)
 
 // PS2 BonusGameManager::ShutDownObject (slot +0x1c): stops the three sounds,
 // frees the message text and the class's textures (slot +0x64).
-// STUB: LEGORACERS2 0x00496e10
+// FUNCTION: LEGORACERS2 0x00496e10
 void __fastcall RemoveBonusGameManager(GameObject* p_object, void*)
 {
 	BonusGameManager* manager = (BonusGameManager*) p_object;
 	manager->GameObject::Remove();
 	AudioService* audio = GetAudioService(1);
-	audio->m_vtable->m_releaseSource(audio, NULL, manager->m_warnSound);
-	audio->m_vtable->m_releaseSource(audio, NULL, manager->m_guardSound);
-	audio->m_vtable->m_releaseSource(audio, NULL, manager->m_scoreSound);
+	DecompThiscallVoid(&audio->m_vtable->m_releaseSource, audio, manager->m_warnSound);
+	DecompThiscallVoid(&audio->m_vtable->m_releaseSource, audio, manager->m_guardSound);
+	DecompThiscallVoid(&audio->m_vtable->m_releaseSource, audio, manager->m_scoreSound);
 	manager->m_message->Release();
 	DecompThiscallVoid(&GetBonusGameDispatch(manager)->m_releaseTextures, manager);
 }
@@ -584,7 +584,7 @@ void __fastcall BeginBonusGame(BonusGameManager* p_manager, void*, LegoS32 p_var
 {
 	FadeBonusScreen(2, g_bonusFadeInTime);
 	AudioService* audio = GetAudioService(1);
-	audio->m_vtable->m_setMusicEnabled(audio, NULL, 0);
+	DecompThiscallVoid(&audio->m_vtable->m_setMusicEnabled, audio, 0);
 	p_manager->m_timer = 0;
 	p_manager->m_deliveryDelay = 0;
 	p_manager->m_delivered = 0;
@@ -593,7 +593,7 @@ void __fastcall BeginBonusGame(BonusGameManager* p_manager, void*, LegoS32 p_var
 	p_manager->m_newlyAwarded = 0;
 	p_manager->m_warningIndex = 0;
 	p_manager->m_racer = (LegoNormalRacer*) g_gameControllerSession->m_unk0x28[0];
-	PrepareFoyerSceneSelection(g_gameController.m_unk0x88, NULL, p_manager->m_racer);
+	DecompThiscallFunctionVoid(&PrepareFoyerSceneSelection, g_gameController.m_unk0x88, p_manager->m_racer);
 	((GameObjectView*) p_manager->m_racer->m_camera)->UpdateGameObjectRenderGeometry();
 	FreezeRacer(p_manager->m_racer, 1);
 	if (g_gameControllerSession->m_unk0x04 != 0) {
@@ -608,11 +608,11 @@ void __fastcall BeginBonusGame(BonusGameManager* p_manager, void*, LegoS32 p_var
 		p_manager->m_eventList = FindFoyerSceneResource(name);
 	}
 	if (p_manager->m_eventList != NULL) {
-		LoadFoyerScene(p_manager->m_eventList, NULL, p_manager->m_racer, 1);
+		DecompThiscallFunctionVoid(&LoadFoyerScene, p_manager->m_eventList, p_manager->m_racer, 1);
 		p_manager->m_state = BonusGameManager::e_stateIntro;
 	}
 	else {
-		ShowNpcHelpText(g_gameController.m_npcTextManager, NULL, 0, 4, -1.0f, 0);
+		DecompThiscallFunctionVoid(&ShowNpcHelpText, g_gameController.m_npcTextManager, 0, 4, -1.0f, 0);
 		p_manager->m_state = BonusGameManager::e_stateWaitStart;
 		FreezeRacer(p_manager->m_racer, 1);
 		p_manager->m_buttonsReleased = 0;
@@ -629,7 +629,7 @@ void __fastcall RestartBonusGame(BonusGameManager* p_manager, void*)
 	ResetFoyerSceneStateObjects((GameObject*) g_gameController.m_unk0x88, NULL);
 	FadeBonusScreen(2, g_bonusFadeInTime);
 	AudioService* audio = GetAudioService(1);
-	audio->m_vtable->m_unk0x50(audio, NULL, 2);
+	DecompThiscallVoid(&audio->m_vtable->m_unk0x50, audio, 2);
 	p_manager->m_timer = 0;
 	p_manager->m_deliveryDelay = 0;
 	p_manager->m_delivered = 0;
@@ -650,7 +650,7 @@ void __fastcall RestartBonusGame(BonusGameManager* p_manager, void*)
 	p_manager->m_buttonsReleased = 0;
 	FreezeRacer(p_manager->m_racer, 1);
 	audio = GetAudioService(1);
-	audio->m_vtable->m_setMusicEnabled(audio, NULL, 0);
+	DecompThiscallVoid(&audio->m_vtable->m_setMusicEnabled, audio, 0);
 }
 
 // Slot +0x5c, the pause and results menus' quit: the track is destroyed. In
@@ -660,14 +660,14 @@ void __fastcall RestartBonusGame(BonusGameManager* p_manager, void*)
 // STUB: LEGORACERS2 0x004971d0
 void __fastcall QuitBonusGame(BonusGameManager* p_manager, void*, LegoU32 p_fromResults)
 {
-	StopControllerCdTrack(&g_gameController, NULL);
-	ResetFoyerSceneStateObjects((GameObject*) g_gameController.m_unk0x88, NULL);
+	DecompThiscallFunctionVoid(&StopControllerCdTrack, &g_gameController);
+	DecompThiscallFunctionVoid(&ResetFoyerSceneStateObjects, (GameObject*) g_gameController.m_unk0x88);
 	g_gameController.DestroyTrack();
 	GameControllerSession* session = g_gameControllerSession;
 	if (session->m_unk0x04 != 0 &&
 		(p_fromResults == 0 || p_manager->m_state != BonusGameManager::e_stateResults)) {
 		session->m_mode = 7;
-		PrepareSecondarySessionPlayers(g_gameController.m_secondaryManager, NULL);
+		DecompThiscallFunctionVoid(&PrepareSecondarySessionPlayers, g_gameController.m_secondaryManager);
 		g_gameController.m_state = 2;
 		g_gameController.m_stateStarted = 0;
 		g_gameController.m_requestedState = g_gameControllerSession->m_selectedMode;
@@ -681,12 +681,12 @@ void __fastcall QuitBonusGame(BonusGameManager* p_manager, void*, LegoU32 p_from
 
 // The award menu (0x30) closed: 3 s later the results menu opens. PS2
 // BonusGameManager::NotifyBonusHasBeenAwarded.
-// STUB: LEGORACERS2 0x00497280
+// FUNCTION: LEGORACERS2 0x00497280
 void BonusGameManager::NotifyBonusGameAwarded()
 {
 	m_state = BonusGameManager::e_stateAfterAward;
 	m_timer = 0;
-	RefreshSecondaryModeWidgets(g_gameController.m_unk0x88, NULL);
+	DecompThiscallFunctionVoid(&RefreshSecondaryModeWidgets, g_gameController.m_unk0x88);
 }
 
 // State 0: waits for the intro event list, then asks for a button press.
@@ -694,12 +694,12 @@ void BonusGameManager::NotifyBonusGameAwarded()
 // STUB: LEGORACERS2 0x004972a0
 LegoU32 __fastcall UpdateBonusIntro(BonusGameManager* p_manager, void*, LegoFloat)
 {
-	LegoU32 running = IsFoyerSceneRunning(p_manager->m_eventList, NULL);
+	LegoU32 running = DecompThiscallFunction(&IsFoyerSceneRunning, p_manager->m_eventList);
 	if (running == 0) {
 		p_manager->m_state = BonusGameManager::e_stateWaitStart;
 		p_manager->m_buttonsReleased = running;
 		FreezeRacer(p_manager->m_racer, 1);
-		ShowNpcHelpText(g_gameController.m_npcTextManager, NULL, 0, 4, -1.0f, 0);
+		DecompThiscallFunctionVoid(&ShowNpcHelpText, g_gameController.m_npcTextManager, 0, 4, -1.0f, 0);
 		return 1;
 	}
 	return 0;
@@ -724,11 +724,11 @@ LegoU32 __fastcall WaitForBonusStart(BonusGameManager* p_manager, void*, LegoFlo
 		return 0;
 	}
 	if (p_manager->m_buttonsReleased != 0) {
-		StartControllerMusic(&g_gameController, NULL, 3, 1);
+		DecompThiscallFunctionVoid(&StartControllerMusic, &g_gameController, 3, 1);
 		g_inputService->m_vtable->poll(g_inputService, NULL, 1);
 		p_manager->m_state = BonusGameManager::e_statePlaying;
 		FreezeRacer(p_manager->m_racer, 0);
-		ClearFoyerNpcText(g_gameController.m_npcTextManager, NULL);
+		DecompThiscallFunctionVoid(&ClearFoyerNpcText, g_gameController.m_npcTextManager);
 		return 1;
 	}
 	return 0;
@@ -845,14 +845,14 @@ LegoU32 BonusGameManager::RecordBonusBestTime()
 {
 	GameControllerSettings* settings = GetGameControllerSettings();
 	void* scores = (LegoU8*) settings + 0x244;
-	LegoFloat best = GetControllerWorldScore(scores, NULL, g_gameControllerSession->m_selectedMode, m_variant)
+	LegoFloat best = DecompThiscallFunction(&GetControllerWorldScore, scores, g_gameControllerSession->m_selectedMode, m_variant)
 						 ->m_value;
 	LegoFloat time = m_timeLimit - m_timeLeft;
 	if (best < 0.0f || time < best) {
 		GameControllerScore score;
 		score.m_name = settings->m_names[0];
 		score.m_value = time;
-		SetControllerWorldScore(scores, NULL, g_gameControllerSession->m_selectedMode, m_variant, &score);
+		DecompThiscallFunctionVoid(&SetControllerWorldScore, scores, g_gameControllerSession->m_selectedMode, m_variant, &score);
 		return 1;
 	}
 	return 0;
@@ -891,7 +891,7 @@ LegoU32 __fastcall UpdateBonusEndPause(BonusGameManager* p_manager, void*, LegoF
 	p_manager->m_eventList = NULL;
 	if (g_gameControllerSession->m_unk0x04 != 0) {
 		if (p_manager->m_won != 0) {
-			p_manager->m_newlyAwarded = NotifyBonusGameWon(g_gameController.m_unk0x8c, NULL);
+			p_manager->m_newlyAwarded = g_gameController.m_unk0x8c->NotifyBonusGameWon();
 			if (p_manager->m_newlyAwarded != 0) {
 				p_manager->m_eventList = FindFoyerSceneResource("bonus_win");
 			}
@@ -901,16 +901,16 @@ LegoU32 __fastcall UpdateBonusEndPause(BonusGameManager* p_manager, void*, LegoF
 		}
 	}
 	if (p_manager->m_eventList != NULL) {
-		LoadFoyerScene(p_manager->m_eventList, NULL, p_manager->m_racer, 1);
+		DecompThiscallFunctionVoid(&LoadFoyerScene, p_manager->m_eventList, p_manager->m_racer, 1);
 		p_manager->m_state = BonusGameManager::e_stateOutro;
 	}
 	else if (p_manager->m_won != 0 && p_manager->m_newlyAwarded != 0) {
 		p_manager->m_state = BonusGameManager::e_stateAwardMenu;
-		EnterSecondaryManagerMode(g_gameController.m_secondaryManager, NULL, 0x30);
+		DecompThiscallFunctionVoid(&EnterSecondaryManagerMode, g_gameController.m_secondaryManager, 0x30);
 		StopRacerControl(p_manager->m_racer);
 	}
 	else {
-		EnterSecondaryManagerMode(g_gameController.m_secondaryManager, NULL, 0x29);
+		DecompThiscallFunctionVoid(&EnterSecondaryManagerMode, g_gameController.m_secondaryManager, 0x29);
 		p_manager->m_state = BonusGameManager::e_stateResults;
 	}
 	p_manager->m_message->SetSelectionGridTextVisible(0);
@@ -922,27 +922,27 @@ LegoU32 __fastcall UpdateBonusEndPause(BonusGameManager* p_manager, void*, LegoF
 // STUB: LEGORACERS2 0x004979d0
 LegoU32 __fastcall UpdateBonusOutro(BonusGameManager* p_manager, void*, LegoFloat)
 {
-	if (IsFoyerSceneRunning(p_manager->m_eventList, NULL) != 0) {
+	if (DecompThiscallFunction(&IsFoyerSceneRunning, p_manager->m_eventList) != 0) {
 		return 0;
 	}
 	StopRacerControl(p_manager->m_racer);
 	if (p_manager->m_won != 0 && p_manager->m_newlyAwarded != 0) {
 		p_manager->m_state = BonusGameManager::e_stateAwardMenu;
-		EnterSecondaryManagerMode(g_gameController.m_secondaryManager, NULL, 0x30);
+		DecompThiscallFunctionVoid(&EnterSecondaryManagerMode, g_gameController.m_secondaryManager, 0x30);
 		return 1;
 	}
-	EnterSecondaryManagerMode(g_gameController.m_secondaryManager, NULL, 0x29);
+	DecompThiscallFunctionVoid(&EnterSecondaryManagerMode, g_gameController.m_secondaryManager, 0x29);
 	p_manager->m_state = BonusGameManager::e_stateResults;
 	return 1;
 }
 
 // State 6: 3 s after the award menu, the results menu.
-// STUB: LEGORACERS2 0x00497a50
+// FUNCTION: LEGORACERS2 0x00497a50
 LegoU32 __fastcall UpdateBonusAfterAward(BonusGameManager* p_manager, void*, LegoFloat p_elapsed)
 {
 	p_manager->m_timer = p_elapsed + p_manager->m_timer;
 	if (p_manager->m_timer > 3.0f) {
-		EnterSecondaryManagerMode(g_gameController.m_secondaryManager, NULL, 0x29);
+		DecompThiscallFunctionVoid(&EnterSecondaryManagerMode, g_gameController.m_secondaryManager, 0x29);
 		p_manager->m_state = BonusGameManager::e_stateResults;
 	}
 	return 1;
@@ -1216,10 +1216,10 @@ void __fastcall BeginXalaxBonusGame(BonusGameManager* p_manager, void*, LegoS32 
 	p_manager->m_showTarget = 1;
 }
 
-// STUB: LEGORACERS2 0x00498360
+// FUNCTION: LEGORACERS2 0x00498360
 void __fastcall RestartXalaxBonusGame(BonusGameManager* p_manager, void*)
 {
-	RestartBonusGame(p_manager, NULL);
+	DecompThiscallFunctionVoid(&RestartBonusGame, p_manager);
 	if (p_manager->m_variant != 0) {
 		p_manager->m_timeLimit = 180.0f;
 		p_manager->m_needed = 10;
@@ -1237,7 +1237,7 @@ void __fastcall RestartXalaxBonusGame(BonusGameManager* p_manager, void*)
 // STUB: LEGORACERS2 0x004983b0
 void __fastcall LoadCrystalBonusTextures(BonusGameManager* p_manager, void*)
 {
-	LoadBonusGameTextures(p_manager, NULL);
+	DecompThiscallFunctionVoid(&LoadBonusGameTextures, p_manager);
 	p_manager->m_fullIconTexture = g_displayRenderer->CreateTextureResource(
 		"Game Data\\HUD\\Bonus Games\\PC\\power crystals full.tga",
 		0,
@@ -1285,7 +1285,7 @@ void __fastcall BeginMarsBonusGame(BonusGameManager* p_manager, void*, LegoS32 p
 // STUB: LEGORACERS2 0x004984c0
 void __fastcall RestartMarsBonusGame(BonusGameManager* p_manager, void*)
 {
-	RestartBonusGame(p_manager, NULL);
+	DecompThiscallFunctionVoid(&RestartBonusGame, p_manager);
 	p_manager->m_needed = 10;
 	p_manager->m_capacity = 5;
 	p_manager->m_timeLeft = p_manager->m_timeLimit;
@@ -1293,12 +1293,12 @@ void __fastcall RestartMarsBonusGame(BonusGameManager* p_manager, void*)
 }
 
 // Slot +0x68 (Dino, Mars, Xalax): takes a shown pickup while there is room.
-// STUB: LEGORACERS2 0x004984f0
+// FUNCTION: LEGORACERS2 0x004984f0
 void __fastcall CollectBonusPickup(BonusGameManager* p_manager, void*, GameObject* p_pickup)
 {
 	BonusPickup* pickup = (BonusPickup*) p_pickup;
 	if (p_manager->m_carried < p_manager->m_capacity && pickup->m_state == BonusPickup::e_stateShown &&
-		IsBonusPickupReturning(pickup, NULL) == FALSE) {
+		pickup->IsReturning() == FALSE) {
 		p_manager->m_carried++;
 		pickup->SetState(2, NULL, NULL);
 		PlayBonusSound(p_manager->m_scoreSound);
@@ -1340,11 +1340,11 @@ void __fastcall BeginSandyBonusGame(BonusGameManager* p_manager, void*, LegoS32 
 	sandy->m_ejectTimer = 0;
 }
 
-// STUB: LEGORACERS2 0x004986b0
+// FUNCTION: LEGORACERS2 0x004986b0
 void __fastcall RestartSandyBonusGame(BonusGameManager* p_manager, void*)
 {
 	SandyBonusGame* sandy = (SandyBonusGame*) p_manager;
-	RestartBonusGame(sandy, NULL);
+	DecompThiscallFunctionVoid(&RestartBonusGame, sandy);
 	if (sandy->m_variant != 0) {
 		sandy->m_timeLimit = 240.0f;
 		sandy->m_needed = 5;
@@ -1366,7 +1366,7 @@ void __fastcall RestartSandyBonusGame(BonusGameManager* p_manager, void*)
 // STUB: LEGORACERS2 0x00498720
 void __fastcall LoadSandyBonusTextures(BonusGameManager* p_manager, void*)
 {
-	LoadBonusGameTextures(p_manager, NULL);
+	DecompThiscallFunctionVoid(&LoadBonusGameTextures, p_manager);
 	p_manager->m_fullIconTexture =
 		g_displayRenderer->CreateTextureResource("Game Data\\HUD\\Bonus Games\\PC\\people full.tga", 0, -1, 1, 1);
 	p_manager->m_emptyIconTexture =
@@ -1500,16 +1500,9 @@ void __fastcall UpdateSandyPickupScene(SandyBonusGame* p_sandy, void*, LegoFloat
 		p_sandy->m_sceneTimer = p_elapsed + p_sandy->m_sceneTimer;
 		if (p_sandy->m_sceneTimer > 0.0f) {
 			if (p_sandy->m_pickupScene != NULL) {
-				LoadFoyerScene(p_sandy->m_pickupScene, NULL, p_sandy->m_racer, 1);
+				DecompThiscallFunctionVoid(&LoadFoyerScene, p_sandy->m_pickupScene, p_sandy->m_racer, 1);
 				FadeBonusScreen(1, 0.0f);
-				SetNpcTextManagerText(
-					g_gameController.m_npcTextManager,
-					NULL,
-					g_sandyPassengerSpeakers[p_sandy->m_passenger],
-					p_sandy->m_passenger + 0x121,
-					7.5f,
-					0
-				);
+				DecompThiscallFunctionVoid(&SetNpcTextManagerText, g_gameController.m_npcTextManager, g_sandyPassengerSpeakers[p_sandy->m_passenger], p_sandy->m_passenger + 0x121, 7.5f, 0);
 				p_sandy->PlayPassengerRide();
 				FreezeRacer(p_sandy->m_racer, 1);
 				p_sandy->m_sceneStep = 1;
@@ -1521,7 +1514,7 @@ void __fastcall UpdateSandyPickupScene(SandyBonusGame* p_sandy, void*, LegoFloat
 		}
 		break;
 	case 1: {
-		LegoU32 running = IsFoyerSceneRunning(p_sandy->m_pickupScene, NULL);
+		LegoU32 running = DecompThiscallFunction(&IsFoyerSceneRunning, p_sandy->m_pickupScene);
 		if (running == 0) {
 			FreezeRacer(p_sandy->m_racer, running);
 			p_sandy->m_taxiState = SandyBonusGame::e_taxiCarrying;
@@ -1544,16 +1537,9 @@ void __fastcall UpdateSandyDropOffScene(SandyBonusGame* p_sandy, void*, LegoFloa
 		p_sandy->m_sceneTimer = p_elapsed + p_sandy->m_sceneTimer;
 		if (p_sandy->m_sceneTimer > 0.0f) {
 			if (p_sandy->m_dropOffScene != NULL) {
-				LoadFoyerScene(p_sandy->m_dropOffScene, NULL, p_sandy->m_racer, 1);
+				DecompThiscallFunctionVoid(&LoadFoyerScene, p_sandy->m_dropOffScene, p_sandy->m_racer, 1);
 				FadeBonusScreen(1, 0.0f);
-				SetNpcTextManagerText(
-					g_gameController.m_npcTextManager,
-					NULL,
-					g_sandyPassengerSpeakers[p_sandy->m_passenger],
-					0x128,
-					4.0f,
-					0
-				);
+				DecompThiscallFunctionVoid(&SetNpcTextManagerText, g_gameController.m_npcTextManager, g_sandyPassengerSpeakers[p_sandy->m_passenger], 0x128, 4.0f, 0);
 				p_sandy->StandSandyPassengerUp();
 				p_sandy->PlacePassengerAtTarget();
 				FreezeRacer(p_sandy->m_racer, 1);
@@ -1568,7 +1554,7 @@ void __fastcall UpdateSandyDropOffScene(SandyBonusGame* p_sandy, void*, LegoFloa
 		p_sandy->SeatPassenger();
 		break;
 	case 1: {
-		LegoU32 running = IsFoyerSceneRunning(p_sandy->m_dropOffScene, NULL);
+		LegoU32 running = DecompThiscallFunction(&IsFoyerSceneRunning, p_sandy->m_dropOffScene);
 		if (running == 0) {
 			FreezeRacer(p_sandy->m_racer, running);
 			p_sandy->m_taxiState = SandyBonusGame::e_taxiEmpty;
@@ -1666,14 +1652,14 @@ void SandyBonusGame::SeatPassenger()
 }
 
 // The passenger's riding animation in its three slots.
-// STUB: LEGORACERS2 0x00499100
+// FUNCTION: LEGORACERS2 0x00499100
 void SandyBonusGame::PlayPassengerRide()
 {
 	FoyerAnimationControllerView* animation =
 		((GameAnimatedObject*) m_pickups[m_passenger])->m_animation;
-	StartFoyerAnimation(animation, NULL, "DRIVE_CENTRE", 0);
-	StartFoyerAnimation(animation, NULL, "DRIVE_CENTRE", 1);
-	StartFoyerAnimation(animation, NULL, "DRIVE_CENTRE", 2);
+	DecompThiscallFunctionVoid(&StartFoyerAnimation, animation, "DRIVE_CENTRE", 0);
+	DecompThiscallFunctionVoid(&StartFoyerAnimation, animation, "DRIVE_CENTRE", 1);
+	DecompThiscallFunctionVoid(&StartFoyerAnimation, animation, "DRIVE_CENTRE", 2);
 }
 
 // The passenger is a walking character again: back in collisions, idle.
@@ -1691,9 +1677,9 @@ void SandyBonusGame::StandSandyPassengerUp()
 	state->m_base.m_stateFlags = ((state->m_base.m_stateFlags ^ active) & 1) ^ state->m_base.m_stateFlags;
 	AttachCollisionProxy(passenger->m_transform.m_collisionProxy);
 	FoyerAnimationControllerView* animation = passenger->m_animation;
-	StartFoyerAnimation(animation, NULL, "IDLE_LOOP", 0);
-	StartFoyerAnimation(animation, NULL, "IDLE_LOOP", 1);
-	StartFoyerAnimation(animation, NULL, "IDLE_LOOP", 2);
+	DecompThiscallFunctionVoid(&StartFoyerAnimation, animation, "IDLE_LOOP", 0);
+	DecompThiscallFunctionVoid(&StartFoyerAnimation, animation, "IDLE_LOOP", 1);
+	DecompThiscallFunctionVoid(&StartFoyerAnimation, animation, "IDLE_LOOP", 2);
 }
 
 // The passenger stands at its target: (0.5, -0.2, 1.5) in the target's
@@ -1768,8 +1754,8 @@ void SandyBonusGame::EjectSandyPassenger()
 	position.m_y = position.m_y + up.m_y;
 	position.m_z = position.m_z + up.m_z;
 	SetObjectPosition(passenger, &position);
-	StartFoyerAnimation(animation, NULL, "INAIR_LOOP", 0);
-	StartFoyerAnimation(animation, NULL, "INAIR_LOOP", 1);
+	DecompThiscallFunctionVoid(&StartFoyerAnimation, animation, "INAIR_LOOP", 0);
+	DecompThiscallFunctionVoid(&StartFoyerAnimation, animation, "INAIR_LOOP", 1);
 }
 
 // Slot +0x6c (Sandy): a racer hit the taxi; a riding passenger is thrown

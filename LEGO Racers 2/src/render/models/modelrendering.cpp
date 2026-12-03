@@ -47,7 +47,7 @@ void ModelResource::DrawModelResource(GameObjectModelBinding* p_binding)
 	else {
 		sortKey = GetModelDepthSortKey(g_displayRenderer, NULL, p_binding->m_unk0xB8);
 	}
-	p_binding->m_owner->m_vtable->m_action0x2c(p_binding->m_owner, NULL);
+	DecompThiscallVoid(&p_binding->m_owner->m_vtable->m_action0x2c, p_binding->m_owner);
 	LegoS32 groupIndex = p_binding->m_unk0xBC < g_modelLodDepthThreshold ? 1 : 0;
 	if (g_unk0x0058a170.m_mode == 1 && *(LegoFloat*) &m_unk0x08 > 25.0f) {
 		groupIndex = 0;

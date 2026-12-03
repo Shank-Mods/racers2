@@ -97,19 +97,12 @@ SkyBox::SkyBox(GameObjectTemplate* p_template) : GameObject(e_gameObjectClass2, 
 {
 	m_cubeTexture = -1;
 	m_vtable = &g_skyBoxDispatch;
-	if (IsGameObjectDevelopmentOnly(&m_flags, NULL) == 0) {
+	if (DecompThiscallFunction(&IsGameObjectDevelopmentOnly, &m_flags) == 0) {
 		SetSkyBoxSolidPassScope(1);
 	}
 	LegoFloat position[3] = {0.0f, 0.0f, 0.0f};
 	LegoFloat rotation[4] = {0.0f, 0.0f, 0.0f, 1.0f};
-	ConstructGameObjectModelBinding(
-		this,
-		NULL,
-		(const LegoU8*) p_template + g_skyBoxModelPathOffset,
-		position,
-		rotation,
-		1
-	);
+	DecompThiscallFunctionVoid(&ConstructGameObjectModelBinding, this, (const LegoU8*) p_template + g_skyBoxModelPathOffset, position, rotation, 1);
 }
 
 // FUNCTION: LEGORACERS2 0x004e8f60
@@ -126,10 +119,10 @@ GameObject* __fastcall DestroySkyBox(GameObject* p_object, void*, LegoU32 p_flag
 SkyBox::~SkyBox()
 {
 	m_vtable = &g_skyBoxDispatch;
-	if (IsGameObjectDevelopmentOnly(&m_flags, NULL) == 0) {
+	if (DecompThiscallFunction(&IsGameObjectDevelopmentOnly, &m_flags) == 0) {
 		SetSkyBoxSolidPassScope(0);
 	}
-	DestroyGameObjectModelBindingForOwner(this, NULL);
+	DecompThiscallFunctionVoid(&DestroyGameObjectModelBindingForOwner, this);
 }
 
 #define SKY_BOX_MAX(p_a, p_b) ((p_a) > (p_b) ? (p_a) : (p_b))

@@ -122,7 +122,7 @@ LegoU32 __fastcall PauseDetectorUpdate(GameObject*, void*, LegoU32)
 			}
 			GameObject* object = (GameObject*) session->m_unk0x28[index];
 			if (object != NULL && ((LegoU32*) object)[0x6c / 4] == 1) {
-				void* selectedData = SelectPauseTargetData(object, NULL, 0);
+				void* selectedData = DecompThiscallFunction(&SelectPauseTargetData, object, 0);
 				if ((((PauseTargetFlagsView*) selectedData)->m_flags & 0x200) != 0) {
 					selectedObject = object;
 					foundInputObject = TRUE;

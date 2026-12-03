@@ -135,11 +135,11 @@ AudioBackendStateView* __fastcall DeleteStereoDirectSoundProvider(
 	return p_provider;
 }
 
-// STUB: LEGORACERS2 0x004f0530
+// FUNCTION: LEGORACERS2 0x004f0530
 void AudioBackendStateView::DestroyStereoDirectSoundProvider()
 {
 	m_vtable = &g_stereoDirectSoundProviderDispatch;
-	ReleaseDirectSoundOutputInterfaces((DirectSoundOutputProviderPrefix*) this, NULL);
+	DecompThiscallFunctionVoid(&ReleaseDirectSoundOutputInterfaces, (DirectSoundOutputProviderPrefix*) this);
 	m_vtable = &g_audioBackendBaseDispatch;
 }
 

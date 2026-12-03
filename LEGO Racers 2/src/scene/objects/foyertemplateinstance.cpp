@@ -85,16 +85,16 @@ void FoyerTemplateInstance::Initialize()
 		void* childStorage = AllocateHeapMemory(0x1ac);
 		m_animationChild =
 			childStorage == NULL ? NULL : (GameObject*) new (childStorage) FoyerAnimationController(this, parsed);
-		m_animationChild->m_vtable->m_initialize(m_animationChild, NULL);
+		DecompThiscallVoid(&m_animationChild->m_vtable->m_initialize, m_animationChild);
 		m_animationChild->m_flags |= 0x400000;
 		heap->Free(parsed);
 	}
-	InitializeFoyerModelRenderObject(this);
+	DecompThiscallFunctionVoid(&InitializeFoyerModelRenderObject, this);
 	m_state &= ~1u;
 	Vector3 zero = {0.0f, 0.0f, 0.0f};
 	m_skeletonOffset = zero;
 	m_localVelocity = zero;
-	RebuildFoyerSkeletonTransforms(this, NULL);
+	DecompThiscallFunctionVoid(&RebuildFoyerSkeletonTransforms, this);
 	GameObject* model = *(GameObject**) ((LegoU8*) m_unk0x48 + 8);
 	m_attachment = *(void**) ((LegoU8*) model + 0x18);
 	if (m_attachment != NULL) {
@@ -131,10 +131,10 @@ void FoyerTemplateInstance::Remove()
 {
 	RemoveFoyerModelRenderObject(this);
 	GameObject* child = m_animationChild;
-	child->m_vtable->m_remove(child, NULL);
+	DecompThiscallVoid(&child->m_vtable->m_remove, child);
 	child = m_animationChild;
 	if (child != NULL) {
-		child->m_vtable->m_destroy(child, NULL, 1);
+		DecompThiscall(&child->m_vtable->m_destroy, child, 1);
 	}
 	FreeHeapMemory(m_skeletons);
 }

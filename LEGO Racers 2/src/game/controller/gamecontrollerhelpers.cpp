@@ -3,11 +3,13 @@
 #include "frontend/foyer/controllerfoyerlifecycle.h"
 #include "frontend/foyer/controllerfoyertaskmanager.h"
 #include "frontend/foyer/foyermanager.h"
+#include "frontend/overlay/textboxmanager.h"
 #include "game/controller/gamecontroller.h"
 #include "game/objects/gameobjectrenderprep.h"
 #include "game/session/gamecontrollerplayers.h"
 #include "game/session/gamecontrollersession.h"
 #include "game/session/gamecontrollersessionqueries.h"
+#include "game/session/storymanager.h"
 #include "game/state/gamerandom.h"
 #include "game/race/racemanager.h"
 #include "game/world/legoworld.h"
@@ -37,7 +39,6 @@ DECOMP_STATIC_ASSERT(offsetof(ControllerModeMenuDispatch, m_update) == 0x1c);
                     // 40a170
                // 408bf0
 void* __cdecl GetControllerTaskManager();                                                         // 45ba20
-void __fastcall ResetActiveTextBoxManager(GameObject*, void*);                                    // 439030
 void __fastcall ClearTextBoxManagerResources(GameObject*, void*);                                 // 438540
 void __cdecl ResetControllerInputState();                                                         // 47e3b0
 void __cdecl ResetControllerTaskOverlayState();                                                   // 45ba70
@@ -129,16 +130,16 @@ void GameController::PrepareControllerSelection()
 {
 	const RendererMainDispatch* rendererDispatch = (const RendererMainDispatch*) g_displayRenderer->m_vtable;
 	LegoU32 selectionQuality = g_gameController.m_unk0x348;
-	rendererDispatch->m_setTextureQuality(g_displayRenderer, NULL, selectionQuality);
-	rendererDispatch->m_setDeviceResourceMode(g_displayRenderer, NULL, 0);
+	DecompThiscallVoid(&rendererDispatch->m_setTextureQuality, g_displayRenderer, selectionQuality);
+	DecompThiscall(&rendererDispatch->m_setDeviceResourceMode, g_displayRenderer, 0);
 
 	ControllerLoadingProgress* selectionProgress = (ControllerLoadingProgress*) g_gameController.m_unk0xd4;
 	selectionProgress->InitializeControllerSelectionProgress(0);
-	if (rendererDispatch->m_setDeviceResourceMode(g_displayRenderer, NULL, 2) == 0) {
+	if (DecompThiscall(&rendererDispatch->m_setDeviceResourceMode, g_displayRenderer, 2) == 0) {
 		RequestDeferredWindowDestruction();
 	}
 	selectionProgress->UpdateControllerSelectionProgress(1);
-	rendererDispatch->m_setDeviceResourceMode(g_displayRenderer, NULL, 1);
+	DecompThiscall(&rendererDispatch->m_setDeviceResourceMode, g_displayRenderer, 1);
 	LoadControllerSceneResources(0);
 	selectionProgress->SetControllerSelectionProgressValue(0.05f);
 	selectionProgress->UpdateControllerSelectionProgress(0);
@@ -170,7 +171,7 @@ void GameController::PrepareControllerSelection()
 // STUB: LEGORACERS2 0x00408850
 void GameController::ResetControllerSelection()
 {
-	ResetActiveTextBoxManager(m_textBoxManager, NULL);
+	((TextBoxManager*) m_textBoxManager)->ResetActive();
 
 	void* modeMenu = (void*) m_unk0xdc;
 	if (modeMenu != NULL) {
@@ -196,9 +197,9 @@ void GameController::ResetControllerSelection()
 	g_inputControllerManager->GetControllerInputForOwner((LegoU32) this, controllerInput, 0, 1);
 
 	AudioService* audio = GetAudioService(TRUE);
-	audio->m_vtable->m_update(audio, NULL, 0xffffffff);
+	DecompThiscallVoid(&audio->m_vtable->m_update, audio, 0xffffffff);
 	audio = GetAudioService(TRUE);
-	audio->m_vtable->m_unk0x50(audio, NULL, 0);
+	DecompThiscallVoid(&audio->m_vtable->m_unk0x50, audio, 0);
 }
 
 struct GameControllerSceneChildrenView {
@@ -225,7 +226,7 @@ void GameController::PrepareFoyerControllerScene()
 	ControllerFoyerModeView* foyerManager = (ControllerFoyerModeView*) m_foyerManager;
 	const LegoChar* title = (foyerManager->m_isExploreMode != 0) ? "Explore" : "Foyer";
 	CharBuffer24 titleBuffer(title);
-	LoadWorldLayer((LegoWorld*) m_unk0xdc, NULL, &titleBuffer, 1);
+	DecompThiscallFunctionVoid(&LoadWorldLayer, (LegoWorld*) m_unk0xdc, &titleBuffer, 1);
 
 	ControllerLoadingProgress* selectionProgress = (ControllerLoadingProgress*) g_gameController.m_unk0xd4;
 	selectionProgress->SetControllerSelectionProgressValue(0.25f);
@@ -237,9 +238,9 @@ void GameController::PrepareFoyerControllerScene()
 	void* hudStorage = AllocateHeapMemory(0x3f4);
 	GameObject* hudManager = (hudStorage == NULL)
 								 ? NULL
-								 : (GameObject*) ConstructControllerHudManager(hudStorage, NULL, &hudTemplate->m_base);
+								 : (GameObject*) DecompThiscallFunction(&ConstructControllerHudManager, hudStorage, &hudTemplate->m_base);
 	m_unk0x88 = hudManager;
-	hudManager->m_vtable->m_initialize(hudManager, NULL);
+	DecompThiscallVoid(&hudManager->m_vtable->m_initialize, hudManager);
 	hudManager->m_flags |= 0x400000;
 
 	selectionProgress->SetControllerSelectionProgressValue(0.9f);
@@ -252,11 +253,11 @@ void GameController::PrepareFoyerControllerScene()
 
 	selectionProgress->SetControllerSelectionProgressValue(0.95f);
 	selectionProgress->UpdateControllerSelectionProgress(0);
-	SetControllerFaceTexturesLoaded(this, NULL, 1);
+	DecompThiscallFunctionVoid(&SetControllerFaceTexturesLoaded, this, 1);
 	selectionProgress->SetControllerSelectionProgressValue(0.97f);
 	selectionProgress->UpdateControllerSelectionProgress(0);
 	if (foyerManager->m_isExploreMode == 0) {
-		PreloadOtherFoyerSceneResources((FoyerManager*) m_foyerManager, NULL, m_unk0xe0);
+		DecompThiscallFunctionVoid(&PreloadOtherFoyerSceneResources, (FoyerManager*) m_foyerManager, m_unk0xe0);
 	}
 
 	ControllerSceneObjectStateView* sceneObject = (ControllerSceneObjectStateView*) GetControllerSceneObject();
@@ -265,22 +266,22 @@ void GameController::PrepareFoyerControllerScene()
 	selectionProgress->SetControllerSelectionProgressValue(0.99f);
 	selectionProgress->UpdateControllerSelectionProgress(0);
 
-	LegoU32 sceneInput = IsControllerBodyInputEnabled(m_unk0x8c, NULL);
+	LegoU32 sceneInput = m_unk0x8c->IsControllerBodyInputEnabled();
 	void* inputOwner = ((EffectsManager*) m_effectsManager)->m_fireworks;
-	SetControllerBodyInputEnabled(inputOwner, NULL, sceneInput);
+	DecompThiscallFunctionVoid(&SetControllerBodyInputEnabled, inputOwner, sceneInput);
 	selectionProgress->SetControllerSelectionProgressValue(1.0f);
 	selectionProgress->UpdateControllerSelectionProgress(0);
 	selectionProgress->FinalizeControllerSelectionProgress();
 
 	const RendererMainDispatch* rendererDispatch = (const RendererMainDispatch*) g_displayRenderer->m_vtable;
-	if (rendererDispatch->m_setDeviceResourceMode(g_displayRenderer, NULL, 2) == 0) {
+	if (DecompThiscall(&rendererDispatch->m_setDeviceResourceMode, g_displayRenderer, 2) == 0) {
 		RequestDeferredWindowDestruction();
 	}
 	UpdateControllerScene();
-	g_gameController.m_unk0x348 = g_displayRenderer->m_vtable->m_textureQuality(g_displayRenderer, NULL);
+	g_gameController.m_unk0x348 = DecompThiscall(&g_displayRenderer->m_vtable->m_textureQuality, g_displayRenderer);
 
 	AudioService* audio = GetAudioService(TRUE);
-	audio->m_vtable->m_unk0x38(audio, NULL);
+	DecompThiscallVoid(&audio->m_vtable->m_unk0x38, audio);
 	MemoryHeap* heap = GetMemoryHeap();
 	heap->WalkAddressRange();
 }
@@ -301,14 +302,14 @@ void GameController::PrepareSelectedGameModeScene()
 		GameObject* raceManager = (raceStorage == NULL) ? NULL : new (raceStorage) RaceManager(raceTemplate);
 		m_raceManager = raceManager;
 		raceManager->m_flags |= 0x400000;
-		raceManager->m_vtable->m_initialize(raceManager, NULL);
+		DecompThiscallVoid(&raceManager->m_vtable->m_initialize, raceManager);
 	}
 
 	ControllerLoadingProgress* selectionProgress = (ControllerLoadingProgress*) g_gameController.m_unk0xd4;
 	selectionProgress->SetControllerSelectionProgressValue(0.23f);
 	selectionProgress->UpdateControllerSelectionProgress(0);
 	CharBuffer24 staticLabel("Static");
-	LoadWorldLayer((LegoWorld*) m_unk0xdc, NULL, &staticLabel, 1);
+	DecompThiscallFunctionVoid(&LoadWorldLayer, (LegoWorld*) m_unk0xdc, &staticLabel, 1);
 	selectionProgress->SetControllerSelectionProgressValue(0.24f);
 	selectionProgress->UpdateControllerSelectionProgress(0);
 
@@ -323,7 +324,7 @@ void GameController::PrepareSelectedGameModeScene()
 		sprintf(modeText, "Bonus");
 	}
 	CharBuffer24 modeLabel(modeText);
-	LoadWorldLayer((LegoWorld*) m_unk0xdc, NULL, &modeLabel, 0);
+	DecompThiscallFunctionVoid(&LoadWorldLayer, (LegoWorld*) m_unk0xdc, &modeLabel, 0);
 	selectionProgress->SetControllerSelectionProgressValue(0.25f);
 	selectionProgress->UpdateControllerSelectionProgress(0);
 	((LegoWorld*) m_unk0xdc)->InitializeWorldObjects(0.25f, 0.85f);
@@ -334,9 +335,9 @@ void GameController::PrepareSelectedGameModeScene()
 	void* hudStorage = AllocateHeapMemory(0x3f4);
 	GameObject* hudManager =
 		(hudStorage == NULL) ? NULL
-							 : (GameObject*) ConstructControllerHudManager(hudStorage, NULL, &hudTemplateView->m_base);
+							 : (GameObject*) DecompThiscallFunction(&ConstructControllerHudManager, hudStorage, &hudTemplateView->m_base);
 	m_unk0x88 = hudManager;
-	hudManager->m_vtable->m_initialize(hudManager, NULL);
+	DecompThiscallVoid(&hudManager->m_vtable->m_initialize, hudManager);
 	hudManager->m_flags |= 0x400000;
 	selectionProgress->SetControllerSelectionProgressValue(0.9f);
 	selectionProgress->UpdateControllerSelectionProgress(0);
@@ -367,7 +368,7 @@ void GameController::PrepareSelectedGameModeScene()
 		*(LegoU32*) ((LegoU8*) checkpointSupervisor + 0x60) = session->m_unk0x14;
 		*(LegoU32*) ((LegoU8*) checkpointSupervisor + 0x64) = (session->m_mode == 5);
 		if (session->m_mode == 6) {
-			((StorySession*) m_unk0x8c)->UpdateSessionScale();
+			m_unk0x8c->m_current.UpdateSessionScale();
 		}
 		else if (session->m_selectedMode == 0) {
 			session->m_unk0x20 = 0.35f;
@@ -396,7 +397,7 @@ void GameController::PrepareSelectedGameModeScene()
 
 	selectionProgress->SetControllerSelectionProgressValue(0.95f);
 	selectionProgress->UpdateControllerSelectionProgress(0);
-	SetControllerFaceTexturesLoaded(this, NULL, 1);
+	DecompThiscallFunctionVoid(&SetControllerFaceTexturesLoaded, this, 1);
 	selectionProgress->SetControllerSelectionProgressValue(0.98f);
 	selectionProgress->UpdateControllerSelectionProgress(0);
 
@@ -408,47 +409,37 @@ void GameController::PrepareSelectedGameModeScene()
 	else {
 		sceneObject->m_active = 0;
 	}
-	LegoU32 sceneInput = IsControllerBodyInputEnabled(m_unk0x8c, NULL);
+	LegoU32 sceneInput = m_unk0x8c->IsControllerBodyInputEnabled();
 	void* inputOwner = ((EffectsManager*) m_effectsManager)->m_fireworks;
-	SetControllerBodyInputEnabled(inputOwner, NULL, sceneInput);
+	DecompThiscallFunctionVoid(&SetControllerBodyInputEnabled, inputOwner, sceneInput);
 	if (((ControllerNetworkStateView*) m_networkApp)->m_state != 3) {
-		CompleteNetworkLoading((NetworkAppLayer*) m_networkApp, NULL);
+		DecompThiscallFunctionVoid(&CompleteNetworkLoading, (NetworkAppLayer*) m_networkApp);
 	}
 
 	selectionProgress->SetControllerSelectionProgressValue(1.0f);
 	selectionProgress->UpdateControllerSelectionProgress(0);
 	selectionProgress->FinalizeControllerSelectionProgress();
 	const RendererMainDispatch* rendererDispatch = (const RendererMainDispatch*) g_displayRenderer->m_vtable;
-	if (rendererDispatch->m_setDeviceResourceMode(g_displayRenderer, NULL, 2) == 0) {
+	if (DecompThiscall(&rendererDispatch->m_setDeviceResourceMode, g_displayRenderer, 2) == 0) {
 		RequestDeferredWindowDestruction();
 	}
 	this->UpdateControllerScene();
-	g_gameController.m_unk0x348 = g_displayRenderer->m_vtable->m_textureQuality(g_displayRenderer, NULL);
+	g_gameController.m_unk0x348 = DecompThiscall(&g_displayRenderer->m_vtable->m_textureQuality, g_displayRenderer);
 	if (m_state == 4) {
 		((RaceManager*) m_raceManager)->LoadRaceStartSounds();
 	}
 	AudioService* audio = GetAudioService(TRUE);
-	audio->m_vtable->m_unk0x38(audio, NULL);
+	DecompThiscallVoid(&audio->m_vtable->m_unk0x38, audio);
 	MemoryHeap* heap = GetMemoryHeap();
 	heap->WalkAddressRange();
 }
 
-struct TextBoxManagerResetView {
-	undefined m_prefix[0x58];
-	GameObject* m_nestedManager;
-};
-
-struct NestedTextBoxManagerResetView {
-	undefined m_prefix[0x58];
-	LegoU32 m_active;
-};
-
-// STUB: LEGORACERS2 0x00439030
-void __fastcall ResetActiveTextBoxManager(GameObject* p_textBoxManager, void*)
+// FUNCTION: LEGORACERS2 0x00439030
+void TextBoxManager::ResetActive()
 {
-	GameObject* nestedManager = ((TextBoxManagerResetView*) p_textBoxManager)->m_nestedManager;
-	if (((NestedTextBoxManagerResetView*) nestedManager)->m_active != 0) {
-		ClearTextBoxManagerResources(nestedManager, NULL);
+	GameObject* nestedManager = m_nestedManager;
+	if (((NestedTextBoxManagerPrefix*) nestedManager)->m_active != 0) {
+		DecompThiscallFunctionVoid(&ClearTextBoxManagerResources, nestedManager);
 	}
 }
 

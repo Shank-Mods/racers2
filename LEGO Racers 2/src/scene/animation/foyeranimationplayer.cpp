@@ -1,3 +1,4 @@
+#include "math/floatround.h"
 #include "memory/memoryheap.h"
 #include "scene/animation/foyeranimationmaster.h"
 
@@ -21,6 +22,7 @@ static inline LegoS32 GetPlayerAnimationFrameIndex(LegoFloat p_phase)
 	LegoU16 status;
 	// Retail rounds with the current x87 control word and then corrects the
 	// rounded integer downward when it lies above the phase.
+#if LR2_MSVC_X86_TRICKS
 	// clang-format off
 	__asm {
 		fld p_phase
@@ -30,6 +32,12 @@ static inline LegoS32 GetPlayerAnimationFrameIndex(LegoFloat p_phase)
 		fnstsw status
 	}
 	// clang-format on
+#else
+	// Status bits as fcomp would set them: C0 (0x0100) below, C3 (0x4000)
+	// equal, all of C0/C2/C3 when unordered.
+	frame = RoundToNearestEvenInt(p_phase);
+	status = ((double) frame > p_phase) ? 0 : 0x4100;
+#endif
 	if ((status & 0x4100) == 0)
 	{
 		--frame;
@@ -42,6 +50,7 @@ static inline LegoBool32 PlayerAnimationEqualOrUnordered(LegoFloat p_first, Lego
 	LegoU16 status;
 	// VC6 lowers a C++ less-than branch using C0 alone, accepting unordered
 	// operands. Inspect C3 directly for the retail equal-or-unordered branch.
+#if LR2_MSVC_X86_TRICKS
 	// clang-format off
 	__asm {
 		fld p_first
@@ -49,6 +58,9 @@ static inline LegoBool32 PlayerAnimationEqualOrUnordered(LegoFloat p_first, Lego
 		fnstsw status
 	}
 	// clang-format on
+#else
+	status = (p_first < p_second || p_first > p_second) ? 0 : 0x4000;
+#endif
 	return (status & 0x4000) != 0;
 }
 
@@ -63,6 +75,7 @@ static LegoBool32 CalculatePlayerAnimationAdvance(
 	LegoU16 status;
 	// Keep the computed advance in x87 precision for the comparison, while
 	// storing the float used by the subsequent phase and velocity operations.
+#if LR2_MSVC_X86_TRICKS
 	// clang-format off
 	__asm {
 		mov eax, p_advance
@@ -74,6 +87,13 @@ static LegoBool32 CalculatePlayerAnimationAdvance(
 		fnstsw status
 	}
 	// clang-format on
+#else
+	// The stored advance is rounded to float; the zero test uses the
+	// unrounded product, which only differs when the float underflows.
+	*p_advance = p_frameRate * p_rate * p_step;
+	double exactAdvance = (double) p_frameRate * p_rate * p_step;
+	status = (exactAdvance < zero || exactAdvance > zero) ? 0 : 0x4000;
+#endif
 	return (status & 0x4000) == 0;
 }
 

@@ -112,14 +112,14 @@ void MenuInputBindingWidget::SetFontAndCreateSelectors(BitmapFont* p_font)
 		new (selector) MenuLabelSelector();
 	}
 	m_primarySelector = selector;
-	selector->m_vtable->m_setFont(selector, NULL, p_font);
+	DecompThiscallVoid(&selector->m_vtable->m_setFont, selector, p_font);
 
 	selector = (MenuLabelSelector*) AllocateHeapMemory(sizeof(MenuLabelSelector));
 	if (selector != NULL) {
 		new (selector) MenuLabelSelector();
 	}
 	m_secondarySelector = selector;
-	selector->m_vtable->m_setFont(selector, NULL, p_font);
+	DecompThiscallVoid(&selector->m_vtable->m_setFont, selector, p_font);
 }
 
 // STUB: LEGORACERS2 0x004158b0
@@ -127,14 +127,14 @@ void MenuInputBindingWidget::DestroySelectors()
 {
 	MenuLabelSelector* selector = m_secondarySelector;
 	if (selector != NULL) {
-		selector->m_vtable->m_unk0x08(selector, NULL);
+		DecompThiscallVoid(&selector->m_vtable->m_unk0x08, selector);
 		selector->RestoreBaseDispatch();
 		FreeHeapMemory(selector);
 		m_secondarySelector = NULL;
 	}
 	selector = m_primarySelector;
 	if (selector != NULL) {
-		selector->m_vtable->m_unk0x08(selector, NULL);
+		DecompThiscallVoid(&selector->m_vtable->m_unk0x08, selector);
 		selector->RestoreBaseDispatch();
 		FreeHeapMemory(selector);
 		m_primarySelector = NULL;
@@ -191,19 +191,19 @@ void MenuInputBindingWidget::Initialize(
 			m_inputRows[index] = g_globalOverlayManager.AllocateRecord(recordParameters, -1);
 		}
 	}
-	m_vtable->m_updateBounds(this, NULL);
+	DecompThiscallVoid(&m_vtable->m_updateBounds, this);
 	RefreshRows();
 }
 
-// STUB: LEGORACERS2 0x00415a60
+// FUNCTION: LEGORACERS2 0x00415a60
 void MenuInputBindingWidget::Reset()
 {
 	LegoS32 index;
 	if (m_secondarySelector != NULL) {
-		m_secondarySelector->m_vtable->m_reset(m_secondarySelector, NULL);
+		DecompThiscallVoid(&m_secondarySelector->m_vtable->m_reset, m_secondarySelector);
 	}
 	if (m_primarySelector != NULL) {
-		m_primarySelector->m_vtable->m_reset(m_primarySelector, NULL);
+		DecompThiscallVoid(&m_primarySelector->m_vtable->m_reset, m_primarySelector);
 	}
 	for (index = 10; index >= 0; --index) {
 		if (m_inputRows[index] != NULL) {
@@ -336,7 +336,7 @@ LegoU32 MenuInputBindingWidget::HandleInput(LegoU32* p_result, const LegoU32* p_
 		return 0;
 	}
 	if (m_selectedAction == 0 && m_primarySelector != NULL) {
-		m_primarySelector->m_vtable->m_unk0x10(m_primarySelector, NULL, p_result, p_input);
+		DecompThiscall(&m_primarySelector->m_vtable->m_unk0x10, m_primarySelector, p_result, p_input);
 		if (*p_result != 0xffffffff) {
 			LegoS32 selection = m_primarySelector->m_selection;
 			if (selection == 0) {
@@ -360,7 +360,7 @@ LegoU32 MenuInputBindingWidget::HandleInput(LegoU32* p_result, const LegoU32* p_
 		}
 	}
 	else if (m_selectedAction == 1 && m_secondarySelector != NULL) {
-		m_secondarySelector->m_vtable->m_unk0x10(m_secondarySelector, NULL, p_result, p_input);
+		DecompThiscall(&m_secondarySelector->m_vtable->m_unk0x10, m_secondarySelector, p_result, p_input);
 		if (*p_result != 0xffffffff) {
 			m_bindingData[2] = m_secondarySelector->m_selection == 0;
 		}
@@ -460,7 +460,7 @@ LegoU32 MenuInputBindingWidget::HandleInput(LegoU32* p_result, const LegoU32* p_
 	return 0;
 }
 
-// STUB: LEGORACERS2 0x00416090
+// FUNCTION: LEGORACERS2 0x00416090
 void MenuInputBindingWidget::SetClipRectangle(const LegoFloat* p_topLeft, const LegoFloat* p_bottomRight)
 {
 	LegoU32 index;
@@ -476,10 +476,10 @@ void MenuInputBindingWidget::SetClipRectangle(const LegoFloat* p_topLeft, const 
 		}
 	}
 	if (m_primarySelector != NULL && m_primarySelector->m_state != 0) {
-		m_primarySelector->m_vtable->m_setClipRectangle(m_primarySelector, NULL, p_topLeft, p_bottomRight);
+		DecompThiscallVoid(&m_primarySelector->m_vtable->m_setClipRectangle, m_primarySelector, p_topLeft, p_bottomRight);
 	}
 	if (m_secondarySelector != NULL && m_secondarySelector->m_state != 0) {
-		m_secondarySelector->m_vtable->m_setClipRectangle(m_secondarySelector, NULL, p_topLeft, p_bottomRight);
+		DecompThiscallVoid(&m_secondarySelector->m_vtable->m_setClipRectangle, m_secondarySelector, p_topLeft, p_bottomRight);
 	}
 }
 

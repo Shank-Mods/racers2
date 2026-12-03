@@ -10,7 +10,7 @@
 // STUB: LEGORACERS2 0x0041c500
 void MenuManager::LoadResources(LegoU32 p_mode)
 {
-	((ControllerEventRecordTable*) g_gameController.m_unk0x90)->LoadControllerPauseMenuTextures(p_mode);
+	(g_gameController.m_unk0x90)->LoadControllerPauseMenuTextures(p_mode);
 	this->CreateMenuManagerWidgets(p_mode);
 	SecondaryManager* secondary = (SecondaryManager*) g_gameController.m_secondaryManager;
 	((MenuPanelSet*) secondary->m_unk0x84)->Begin((p_mode != 0) + 1);
@@ -41,7 +41,7 @@ void MenuManager::ReleaseResources(LegoU32 p_mode)
 	SecondaryManager* secondary = (SecondaryManager*) g_gameController.m_secondaryManager;
 	((MenuPanelSet*) secondary->m_unk0x84)->End();
 	this->DestroyMenuManagerWidgets(p_mode);
-	((ControllerEventRecordTable*) g_gameController.m_unk0x90)->ReleaseControllerPauseMenuTextures(p_mode);
+	(g_gameController.m_unk0x90)->ReleaseControllerPauseMenuTextures(p_mode);
 }
 
 // FUNCTION: LEGORACERS2 0x0041c710

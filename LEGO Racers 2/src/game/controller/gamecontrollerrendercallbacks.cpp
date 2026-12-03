@@ -1,7 +1,9 @@
 #include "game/controller/gamecontrollerrendercallbacks.h"
 
+#include "game/controller/gamecontroller.h"
 #include "game/objects/gameobjectmodelbinding.h"
 #include "game/state/gamerandom.h"
+#include "math/floatround.h"
 #include "math/matrix3.h"
 #include "physics/dynamics/physicallifecycle.h"
 #include "physics/timing/simulationtiming.h"
@@ -107,6 +109,7 @@ static void AdvanceCrystalMaterial(
 	const LegoFloat baseScale = 0.15f, baseOffset = 0.45f;
 	// The original keeps the phase and sine in x87 precision while storing the
 	// phase for the next update. Both material colors use that same sine.
+#if LR2_MSVC_X86_TRICKS
 	// clang-format off
 	__asm {
 		mov eax, p_phase
@@ -125,6 +128,13 @@ static void AdvanceCrystalMaterial(
 		fstp highlightColor
 	}
 	// clang-format on
+#else
+	LegoFloat phase = *p_phase + (g_materialPi + g_materialPi) / p_period;
+	*p_phase = phase;
+	LegoFloat sine = (LegoFloat) sin(phase);
+	baseColor = sine * baseScale + baseOffset;
+	highlightColor = sine * p_highlightScale + p_highlightOffset;
+#endif
 	for (LegoS32 i = 0; i < 4; ++i)
 	{
 		p_material->m_color0[i] = baseColor;
@@ -249,7 +259,7 @@ LegoU32 __cdecl TrackTextureResourceCallback(RendererAuxiliaryResourceRecord*, L
 					velocity.m_z * velocity.m_z + velocity.m_y * velocity.m_y + velocity.m_x * velocity.m_x;
 				LegoFloat speed;
 				if (square > 0.001f) {
-					const Matrix3* rotation = state->GetTransformDispatch()->m_rotation(state, NULL);
+					const Matrix3* rotation = DecompThiscall(&state->GetTransformDispatch()->m_rotation, state);
 					double length = sqrt(square);
 					double inverse = 1.0 / length;
 					velocity.m_x = (LegoFloat) (velocity.m_x * inverse);
@@ -271,10 +281,14 @@ LegoU32 __cdecl TrackTextureResourceCallback(RendererAuxiliaryResourceRecord*, L
 				LegoFloat scaled = speed * 65536.0f;
 				LegoS32 increment;
 				// clang-format off
+#if LR2_MSVC_X86_TRICKS
 				__asm {
 					fld scaled
 					fistp increment
 				}
+#else
+				increment = RoundToNearestEvenInt(scaled);
+#endif
 				// clang-format on
 				entry->m_fraction += increment;
 			}
@@ -297,13 +311,7 @@ LegoU32 __cdecl TrackTextureResourceCallback(RendererAuxiliaryResourceRecord*, L
 }
 
 // FUNCTION: LEGORACERS2 0x0045edf0
-void __fastcall RegisterTrackTextureAnimation(
-	GameController*,
-	void*,
-	GameObjectModelBinding* p_binding,
-	PhysicalLifecycleState* p_lifecycle,
-	LegoS32 p_resourceId
-)
+void GameController::RegisterTrackTextureAnimation(GameObjectModelBinding* p_binding, PhysicalLifecycleState* p_lifecycle, LegoS32 p_resourceId)
 {
 	if (g_trackTextureAnimationCount != 16) {
 		TrackTextureAnimation* entry = &g_trackTextureAnimations[g_trackTextureAnimationCount++];
@@ -315,7 +323,7 @@ void __fastcall RegisterTrackTextureAnimation(
 }
 
 // STUB: LEGORACERS2 0x0045ee30
-void __fastcall UnregisterTrackTextureAnimation(GameController*, void*, GameObjectModelBinding* p_binding)
+void GameController::UnregisterTrackTextureAnimation(GameObjectModelBinding* p_binding)
 {
 	LegoS32 count = g_trackTextureAnimationCount;
 	for (LegoS32 i = 0; i < count; ++i) {
@@ -358,7 +366,8 @@ LegoU32 __cdecl PortalMaterialResourceCallback(RendererAuxiliaryResourceRecord* 
 				Vector3 minimum = {2147483648.0f, 2147483648.0f, 2147483648.0f};
 				Vector3 maximum = {-2147483648.0f, -2147483648.0f, -2147483648.0f};
 				LegoS32 count = (LegoS32) dispatch->m_getCount(buffer, NULL);
-				for (LegoS32 vertex = 0; vertex < count; ++vertex) {
+				LegoS32 vertex;
+				for (vertex = 0; vertex < count; ++vertex) {
 					Vector3* position = dispatch->m_getCurrentPosition(buffer, NULL);
 					if (minimum.m_x > position->m_x) {
 						minimum.m_x = position->m_x;

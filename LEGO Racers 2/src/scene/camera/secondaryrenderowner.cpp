@@ -259,10 +259,10 @@ GameObject* __fastcall ConstructSecondaryRenderOwner(
 	owner->m_viewportTop = p_template->m_modelIds[1];
 	owner->m_viewportWidth = p_template->m_modelIds[2];
 	owner->m_viewportHeight = p_template->m_modelIds[3];
-	SetLifecyclePosition(physical, NULL, &p_template->m_position);
+	DecompThiscallFunctionVoid(&SetLifecyclePosition, physical, &p_template->m_position);
 	SetLifecycleOrientation(physical, NULL, &p_template->m_orientation);
-	physical->m_savedPosition = *physical->GetTransformDispatch()->m_position(physical, NULL);
-	physical->m_savedOrientation = *physical->GetTransformDispatch()->m_orientation(physical, NULL);
+	physical->m_savedPosition = *DecompThiscall(&physical->GetTransformDispatch()->m_position, physical);
+	physical->m_savedOrientation = *DecompThiscall(&physical->GetTransformDispatch()->m_orientation, physical);
 	owner->m_geometryUsable = 1;
 	owner->m_projectionMode = (p_template->m_flags >> 7) & 1;
 	owner->m_orthographicScale = p_template->m_nearDistance;
@@ -413,14 +413,14 @@ LegoU32 SecondaryRenderOwner::AttachSecondaryRenderOwner(PhysicalLifecycleState*
 	const Quaternion* fixed = dispatch->m_fixedOrientation(&m_object, NULL);
 	Quaternion orientation;
 	if (fixed == NULL) {
-		orientation = *TransformDispatch(p_target)->m_orientation(p_target, NULL);
+		orientation = *DecompThiscall(&TransformDispatch(p_target)->m_orientation, p_target);
 	}
 	else {
-		orientation = *TransformDispatch(&m_physical)->m_orientation(&m_physical, NULL);
+		orientation = *DecompThiscall(&TransformDispatch(&m_physical)->m_orientation, &m_physical);
 		orientation.Interpolate(fixed, &orientation, dispatch->m_fixedOrientationBlend(&m_object, NULL));
 	}
 	SetRenderPhysicalOrientation(this, &orientation);
-	const Vector3* position = TransformDispatch(p_target)->m_position(p_target, NULL);
+	const Vector3* position = DecompThiscall(&TransformDispatch(p_target)->m_position, p_target);
 	SetRenderPhysicalPosition(this, position);
 	return 1;
 }
@@ -484,7 +484,7 @@ LegoU32 SecondaryRenderOwner::FlySecondaryRenderOwner()
 	// Retail computes the second axis here but applies the first axis to both angles below.
 	LegoFloat pitch = (LegoS8) bytes[3] * 0.0001230314956046641f;
 	(void) pitch;
-	const Matrix3* rotation = TransformDispatch(&m_physical)->m_rotation(&m_physical, NULL);
+	const Matrix3* rotation = DecompThiscall(&TransformDispatch(&m_physical)->m_rotation, &m_physical);
 	Vector3 forward = {rotation->m_values[0][2], rotation->m_values[1][2], rotation->m_values[2][2]};
 	LegoFloat direction = (input & 0x100) != 0 ? 1.0f : 0.0f;
 	if ((input & 0x200) != 0) {
@@ -497,7 +497,7 @@ LegoU32 SecondaryRenderOwner::FlySecondaryRenderOwner()
 		m_movementSpeed += 0.002f;
 	}
 	forward.Scale(direction * m_movementSpeed);
-	forward.Add(TransformDispatch(&m_physical)->m_position(&m_physical, NULL));
+	forward.Add(DecompThiscall(&TransformDispatch(&m_physical)->m_position, &m_physical));
 	SetRenderPhysicalPosition(this, &forward);
 	m_angles.m_y -= yaw;
 	m_angles.m_x += yaw;
@@ -515,34 +515,34 @@ LegoU32 SecondaryRenderOwner::TrackSecondaryRenderOwner(
 	PhysicalLifecycleState* p_lookTarget
 )
 {
-	Vector3 position = *TransformDispatch(p_positionTarget)->m_position(p_positionTarget, NULL);
+	Vector3 position = *DecompThiscall(&TransformDispatch(p_positionTarget)->m_position, p_positionTarget);
 	PhysicalLifecycleState* second = (PhysicalLifecycleState*) m_secondTarget->m_lifecycle0x54;
-	TransformDispatch(second)->m_position(second, NULL);
+	DecompThiscall(&TransformDispatch(second)->m_position, second);
 	if (p_positionTarget != &m_physical) {
 		Vector3 offset = m_secondOffset;
 		Matrix3 rotation;
-		rotation.FUN_004a4d30(&TransformDispatch(p_positionTarget)->m_orientation(p_positionTarget, NULL)->m_x);
+		rotation.FUN_004a4d30(&DecompThiscall(&TransformDispatch(p_positionTarget)->m_orientation, p_positionTarget)->m_x);
 		offset.FUN_004a4e00(&rotation);
 		position.Add(&offset);
 	}
 	SetRenderPhysicalPosition(this, &position);
-	Vector3 target = *TransformDispatch(p_lookTarget)->m_position(p_lookTarget, NULL);
-	Quaternion orientation = *TransformDispatch(&m_physical)->m_orientation(&m_physical, NULL);
-	Quaternion previous = *TransformDispatch(&m_physical)->m_orientation(&m_physical, NULL);
+	Vector3 target = *DecompThiscall(&TransformDispatch(p_lookTarget)->m_position, p_lookTarget);
+	Quaternion orientation = *DecompThiscall(&TransformDispatch(&m_physical)->m_orientation, &m_physical);
+	Quaternion previous = *DecompThiscall(&TransformDispatch(&m_physical)->m_orientation, &m_physical);
 	Vector3 up = {0.0f, 1.0f, 0.0f};
 	orientation.LookAt(&target, &position, &up, 0);
 	orientation
-		.Interpolate(&orientation, &previous, RenderDispatch(this)->m_orientationBlend(&m_object, NULL));
+		.Interpolate(&orientation, &previous, DecompThiscall(&RenderDispatch(this)->m_orientationBlend, &m_object));
 	SetRenderPhysicalOrientation(this, &orientation);
 	return 1;
 }
 // STUB: LEGORACERS2 0x004bb190
 static LegoU32 __fastcall UpdateSecondaryRenderLifecycle(PhysicalLifecycleState* p_state, void*)
 {
-	return UpdateSecondaryRenderOwner((GameObject*) ((LegoU8*) p_state - 0x58), NULL);
+	return DecompThiscallFunction(&UpdateSecondaryRenderOwner, (GameObject*) ((LegoU8*) p_state - 0x58));
 }
 // STUB: LEGORACERS2 0x004bb1a0
 static GameObject* __fastcall DestroySecondaryRenderLifecycle(PhysicalLifecycleState* p_state, void*, LegoU32 p_flags)
 {
-	return DestroySecondaryRenderOwner((GameObject*) ((LegoU8*) p_state - 0x58), NULL, p_flags);
+	return DecompThiscallFunction(&DestroySecondaryRenderOwner, (GameObject*) ((LegoU8*) p_state - 0x58), p_flags);
 }

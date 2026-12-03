@@ -54,7 +54,7 @@ void MenuLabelSelector::Initialize(
 	m_label->SetScale(p_scale);
 	SelectLabel(m_selection);
 	m_label->SetPosition(p_position, 0xffffffff);
-	m_vtable->m_updateBounds(this, NULL);
+	DecompThiscallVoid(&m_vtable->m_updateBounds, this);
 
 	position[0] = p_position[0];
 	position[1] = p_position[1];
@@ -67,5 +67,5 @@ void MenuLabelSelector::Initialize(
 		position[1] += m_label->GetLineHeight() * 0.5f;
 		CreateChildSprites(position, width, -1, p_scale);
 	}
-	m_vtable->m_updateBounds(this, NULL);
+	DecompThiscallVoid(&m_vtable->m_updateBounds, this);
 }

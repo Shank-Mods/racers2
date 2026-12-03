@@ -43,7 +43,7 @@ void __fastcall ApplyCharacterBodyMotion(GameObject* p_body, void*, LegoFloat p_
 {
 	Vector3 target = BodyField<Vector3>(p_body, 0x1f8);
 	PhysicalLifecycleState* transform = BodyTransform(p_body);
-	const Quaternion* orientation = transform->GetTransformDispatch()->m_orientation(transform, NULL);
+	const Quaternion* orientation = DecompThiscall(&transform->GetTransformDispatch()->m_orientation, transform);
 	Matrix3 rotation;
 	rotation.FUN_004a4d30(&orientation->m_x);
 	target.FUN_004a4e00(&rotation);
@@ -115,6 +115,7 @@ void __fastcall TurnCharacterBody(GameObject* p_body, void*, LegoFloat p_degrees
 	LegoFloat angle = 3.1415927410125732f * 0.0055555556900799274f * p_degrees * g_currentSimulationStep * 0.5f;
 	LegoFloat sine;
 	LegoFloat cosine;
+#if LR2_MSVC_X86_TRICKS
 	__asm {
 		fld angle
 		fcos
@@ -123,6 +124,10 @@ void __fastcall TurnCharacterBody(GameObject* p_body, void*, LegoFloat p_degrees
 		fsin
 		fstp sine
 	}
+#else
+	cosine = (LegoFloat) cos(angle);
+	sine = (LegoFloat) sin(angle);
+#endif
 	Vector3 axis = BodyField<Vector3>(p_body, 0x2c4);
 	Quaternion orientation;
 	orientation.m_x = axis.m_x * sine;
@@ -155,7 +160,7 @@ void __fastcall UpdateCharacterFootstepAudio(GameObject* p_body, void*, LegoU32 
 	LegoFloat* event = &BodyField<LegoFloat>(p_body, (index + 0x45) * 0x0c);
 	if (event[0] <= frame && completed == 0) {
 		PhysicalLifecycleState* transform = BodyTransform(p_body);
-		transform->GetTransformDispatch()->m_position(transform, NULL);
+		DecompThiscall(&transform->GetTransformDispatch()->m_position, transform);
 		++index;
 		if ((LegoS32) index >= BodyField<LegoS32>(p_body, 0x338)) {
 			index = 0;
@@ -165,7 +170,7 @@ void __fastcall UpdateCharacterFootstepAudio(GameObject* p_body, void*, LegoU32 
 		LegoS32 sourceIndex = ((LegoS32*) event)[2];
 		if (BodyField<LegoU32>(p_body, 0x2fc) != 0 && sourceIndex >= 0) {
 			AudioSourceRecord* source = BodyField<AudioSourceRecord*>(p_body, 0x30c + sourceIndex * 4);
-			source->m_vtable->m_resetPlaybackState(source, NULL);
+			DecompThiscallVoid(&source->m_vtable->m_resetPlaybackState, source);
 		}
 	}
 }
@@ -174,7 +179,7 @@ void __fastcall UpdateCharacterFootstepAudio(GameObject* p_body, void*, LegoU32 
 void __fastcall GetCharacterBodyHeadTransform(GameObject* p_body, void*, Vector3* p_position, Quaternion* p_orientation)
 {
 	PhysicalLifecycleState* transform = BodyTransform(p_body);
-	Quaternion bodyOrientation = *transform->GetTransformDispatch()->m_orientation(transform, NULL);
+	Quaternion bodyOrientation = *DecompThiscall(&transform->GetTransformDispatch()->m_orientation, transform);
 	void* bones = BodyField<void*>(p_body, 0x194);
 	LegoS32 index = BodyField<LegoS32>(p_body, 0x198);
 	void* bone = (LegoU8*) bones + index * 0x48;
@@ -184,7 +189,7 @@ void __fastcall GetCharacterBodyHeadTransform(GameObject* p_body, void*, Vector3
 	Matrix3 rotation;
 	rotation.FUN_004a4d30(&bodyOrientation.m_x);
 	position.FUN_004a4e00(&rotation);
-	position.Add(transform->GetTransformDispatch()->m_position(transform, NULL));
+	position.Add(DecompThiscall(&transform->GetTransformDispatch()->m_position, transform));
 	rotation.FUN_004a4d30(&headOrientation.m_x);
 	for (LegoU32 row = 0; row < 3; ++row) {
 		LegoFloat first = rotation.m_values[row][0];

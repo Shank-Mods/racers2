@@ -99,12 +99,8 @@ LegoBool32 ParseAiffAudioData(
 	g_aiffPcmFormat.wFormatTag = WAVE_FORMAT_PCM;
 	g_aiffPcmFormat.nChannels = 1;
 	g_aiffPcmFormat.nSamplesPerSec = sampleRate;
-	LegoS32 averageByteRate = (LegoS32) ((LegoU32) bitsPerSample * sampleRate);
-	averageByteRate = (averageByteRate + ((averageByteRate >> 31) & 7)) >> 3;
-	g_aiffPcmFormat.nAvgBytesPerSec = (LegoU32) averageByteRate;
-	LegoS32 blockAlign = (LegoS32) bitsPerSample;
-	blockAlign = (blockAlign + ((blockAlign >> 31) & 7)) >> 3;
-	g_aiffPcmFormat.nBlockAlign = (LegoU16) blockAlign;
+	g_aiffPcmFormat.nAvgBytesPerSec = (LegoS32) (bitsPerSample * sampleRate) / 8;
+	g_aiffPcmFormat.nBlockAlign = (LegoU16) ((LegoS32) bitsPerSample / 8);
 	g_aiffPcmFormat.wBitsPerSample = bitsPerSample;
 	g_aiffPcmFormat.cbSize = 0;
 

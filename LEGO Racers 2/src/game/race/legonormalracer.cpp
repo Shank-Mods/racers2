@@ -396,13 +396,13 @@ void __fastcall EnterLegoNormalRacerCar(GameObject* p_object, void*)
 }
 
 // The car broke apart: the minifigure runs (mode 2) and becomes the mobile.
-// STUB: LEGORACERS2 0x00447930
+// FUNCTION: LEGORACERS2 0x00447930
 void __fastcall EjectNormalRacerFromCar(LegoNormalRacer* p_racer, void*)
 {
 	((LegoCar*) p_racer->m_car)->DisableCollisions();
-	SetCharacterVisualMode(p_racer->m_miniFig, NULL, 2);
+	DecompThiscallFunctionVoid(&SetCharacterVisualMode, p_racer->m_miniFig, 2);
 	p_racer->m_action = 2;
-	ApplyFoyerControllerSceneAction(p_racer, NULL, p_racer->m_mobile, p_racer->m_miniFig->m_body);
+	DecompThiscallFunctionVoid(&ApplyFoyerControllerSceneAction, p_racer, p_racer->m_mobile, p_racer->m_miniFig->m_body);
 	if (p_racer->m_camera != NULL) {
 		*(CharacterVisual**) ((LegoU8*) p_racer->m_camera + 0x180) = p_racer->m_miniFig;
 	}

@@ -5,13 +5,13 @@
 #include "io/localization/localizedstringtable.h"
 
 // STUB: LEGORACERS2 0x0040a3d0
-void InitializeLocalizedPlayerNames()
+void GameController::InitializeLocalizedPlayerNames()
 {
 	const LegoU16* text;
 	GameControllerName name;
-	g_gameController.m_localizedStrings->GetString(0x391, &text);
+	m_localizedStrings->GetString(0x391, &text);
 	g_gameControllerSettings->SetPlayerName(name.SetWideText(text), 0);
-	g_gameController.m_localizedStrings->GetString(0x392, &text);
+	m_localizedStrings->GetString(0x392, &text);
 	g_gameControllerSettings->SetPlayerName(name.SetWideText(text), 1);
 }
 

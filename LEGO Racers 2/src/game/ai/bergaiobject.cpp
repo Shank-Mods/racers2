@@ -846,13 +846,14 @@ void BergAIObject::CheckDirection(LegoFloat p_elapsed)
 		m_forward = 1;
 		return;
 	}
-	if (progress->m_nextCheckPoint == 0) {
+	LegoS32 nextCheckPoint = progress->m_nextCheckPoint;
+	if (nextCheckPoint == 0) {
 		return;
 	}
 
 	AISection* section = m_section;
 	LegoS32 record = m_unk0x6c;
-	GameObject* gate = (GameObject*) checkPoints->GetCheckPoint(progress->m_nextCheckPoint);
+	GameObject* gate = (GameObject*) checkPoints->GetCheckPoint(nextCheckPoint);
 	Vector3 gatePosition = *GetBodyPosition(GetObjectBody(gate));
 	m_supervisor->FindAIRoutePosition(&section, &record, &gatePosition);
 	LegoBool32 ahead =

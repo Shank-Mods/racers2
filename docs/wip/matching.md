@@ -916,6 +916,246 @@ plain function pointers, so these cannot simply become members.
   archive's zero-padded uppercase names; a name with different bytes after
   its terminator would be found by the draft but not by retail.
 
+## Tenth pass (direct thiscall calls, slot calls, strings, controller members)
+
+Branch `worktree-agent-abd7e8c40d2ac9907`, round 9 rebased onto
+work/thiscall-windows 1ac9f373 (round 9 merged). Baseline 2075 implemented,
+**2039 exact**, byte-identical 129.9 KB = 12.3%. Avoid-list as round 9.
+Scripts in the session scratchpad `r10/` (round 9's plus the ones named
+below; `cb.sh BASE` builds, compares and diffs against a saved report;
+`near.py MIN` lists non-exact drafts above a score by size). Build with
+`--jobs 4`.
+
+**Direct calls of table functions (round 9 leftover 1, biggest win).**
+`util/decomp.h` has `DecompThiscallFunction(&F, object, args...)` and
+`DecompThiscallFunctionVoid(...)` (0 to 6 arguments): F is a `__fastcall
+(object, void*, ...)` bridge that the project's dispatch tables need, but
+retail calls it as a thiscall member. The helper reinterprets the constant
+function pointer as a member pointer; VC6 folds it to a plain `call F` with
+no `xor edx, edx`. The object converts implicitly to F's first parameter
+type. `dcall.py` finds every rebuild-only `xor edx, edx` before a direct
+call, rewrites `F(obj, NULL, ...)` / `F(obj)` in that caller's body, skips
+NULL objects and callers listed in `dcall_skip.txt` (the 68 whose score
+dropped on a first run: callees taking `GameObjectType` by value, whose
+template copy costs a temporary, and a few reschedules). About 700 call
+sites: 333 drafts up, 60 newly exact (InitializeCarBase, RemoveBonusVortex,
+CollisionTriangleTree::IntersectCollisionTreeSegment, ...).
+
+**Slot calls (`call [reg + N]`).** `slotconv.py` does the same for
+`table->m_slot(obj, NULL, ...)` in functions whose rebuild clears EDX
+before an indirect call: statement calls become `DecompThiscallVoid`,
+`fixvoid.py` switches the ones that fail to compile (non-void slots) to
+`DecompThiscall`. Five- and six-argument forms were added. 566 sites, 225
+drafts up, none down after skipping 69 callers (`slot_skip.txt`) whose
+value-returning slots compile to `add eax, N; call [eax]`
+(DecompThiscallTable would fix them but needs the table type written out).
+32 more exact.
+
+**Strings.** `strscan.py` pairs original raw `.rdata` operands with the
+rebuild's `(STRING)` operand at the same spot and checks the original C
+string: 95 strings recorded (93 drafts up). Two values retail stores twice
+(blue_peg_tile.tga, cBonusAIObject) left out, as before.
+
+**GameController members.** Retail passes the controller in ECX to
+BuildUserDataPath, ConfigureGameScreenshotDirectory,
+AccessGameLanguagePreference, GetRegistryMediaPath, HasCdLanguageExport and
+InitializeLocalizedPlayerNames (`ecxscan.py`: original-only `mov ecx, ...`
+before a call both sides make). Now members; a `__stdcall` member would push
+`this`, so they are plain thiscall (the stack cleanup is the same). An
+inline free GetRegistryMediaPath keeps the foyer caller unchanged.
+
+**Shared and jump-only functions.** `thunkscan.py` lists inventory "thunk"
+entries that are a lone `jmp` and that drafted code calls. 0x00451be0 is the
+pits' remove routine (a jump to the model removal); retail's weapons call it
+and use it in their tables (their identical copy was folded), now
+`RemoveThePits` in checkpoints.cpp. 0x004f5a00 is `BitmapImage::Destroy` (a
+jump to ReleaseStorage, probably the destructor), called by terrain and
+texture code. `thunkcallers.py THUNK TARGET` counts retail calls to each.
+
+**Smaller.** WorldRainSystem and InputController construct their arrays by
+walking a pointer (retail's strength-reduced pointer starts at the array;
+`leascan.py` lists similar spots); GetDirectSoundErrorText's case order;
+the AI wrong-way checks read the next checkpoint once (Car/Berg/Mech
+CheckDirection 90 -> 97.5); menu widget bounds compare `value > bound`
+(retail's operand order; `fswap.py` finds float compares loaded the other
+way round and rewrites the source line from the rebuild's line annotation);
+plain `/ 4` and `/ 8` instead of hand-written signed-division forms.
+`dcall.py` and `slotconv.py` also follow tail jumps.
+
+Tried and dropped: `DecompThiscallTable` for the skipped value-returning slot
+calls (`slotconv2.py`, types from explicit casts or a unique owning struct):
+as many drafts down as up. Converting the skipped callers' statement calls
+lowered them again. `CountActiveGameCameras` takes `this` in retail but from
+three unrelated classes; left free.
+
+Results: 2190 implemented, **2162 exact** (base 2039), 28 near;
+byte-identical 148.4 KB = **14.1%** by size (base 129.9 KB, 12.3%). 647
+drafts up, 7 down by 0.1-4 points, no exact function lost. The downs are
+fold-winner flips with no code change (the three selection constructors via
+GameControllerItem::Initialize / ConstructFoyerSkeletonRecord,
+StaticSpatialGrid, GetWorldPosition, BergAIObject::ChooseTarget) and
+PrepareSplash (0.1, alignment).
+
+Behaviour scans this pass: `signpair.py` (signed/unsigned jump, sar/shr,
+movsx/movzx pairs) lists 93 drafts, nearly all loop counters or diff
+mispairing; checked GetPixelColor (0..4 range), UpdateAutoRange,
+CheckAudioMediaResult (a signed switch on HRESULT vs the draft's unsigned
+one; same cases), the sar/shr colour extractions (masked to a byte
+afterwards): no behaviour difference. `storescan.py` (member stores made by
+one side only) mostly shows base-register differences; ModelResourceCache
+::Release, EffectSkidmarks::Initialize (retail constructs the default slots
+through `eh vector constructor iterator` with 0x0043b860), UpdateOilslick and
+the input controller bindings were checked: same values stored.
+`opcount.py cdq idiv div` (signed division counts per side) found the hue
+bug below. `constscan.py` (immediates used by one side only) is too noisy
+to be useful beyond pointing at the compare-order pattern (`0x41`).
+
+## Behaviour differences found in round 10
+
+- **Hue colours** (`BuildAnimationHueColor`, 0x004be460): retail uses the
+  usual hue/saturation/value sectors. The draft swapped the rising and
+  falling components for hues 0-59 (green), 60-119 (red) and 180-239
+  (green), so colours jumped back and forth instead of cycling smoothly.
+  Used by the character shield, the weapon band and shell colours and the
+  render-cycle hue. Fixed. **Needs an in-game check**: the shield and
+  weapon colour cycling should now sweep evenly through the rainbow.
+
+## What is left after round 10
+
+- 68 direct-call and 69 slot-call callers keep the old form (`dcall_skip.txt`,
+  `slot_skip.txt`): callees taking `GameObjectType` by value (the template
+  copy costs a temporary) and value-returning slots that compile to
+  `add eax, N; call [eax]`.
+- LegoCar::~LegoCar (retail: restore the head tables and jump to
+  FoyerModelRenderObject::Destruct, which ends with ~GameObject) cannot be
+  expressed while CarBase derives from GameObject with a destructor of its
+  own; reccmp also shows no original instructions for it (the inventory
+  entry runs 7200 bytes into an unlisted function at 0x004409a0).
+- Round 9's list otherwise stands (function-local statics with constructors,
+  the AI control-word constructor 0x00427470 without an inventory entry,
+  large differently-shaped drafts).
+
+## Round 11: portable branch of the matching helpers
+
+Branch `worktree-agent-a8a592fb62ad0a379`, based on round 10 (58d78e8).
+Every helper that only works with 32-bit x86 MSVC now has a standard C++
+`#else` branch, selected by `LR2_MSVC_X86_TRICKS` from `util/portable.h`
+(0 off x86 MSVC or with `/DLR2_PORTABLE`). Details and the list of helpers:
+`docs/porting.md`. VC6's normal output is unchanged: all 551 objects have
+the same code and data (`tools/fork/objcmp.py`), compare.py exit 0 with 2162
+exact. New tools: `tools/build.py --define`, `tools/fork/portable_check.py`,
+`tools/fork/objcmp.py`.
+
+When adding matching tricks from now on, give them a portable branch (see
+the C++ style section of AGENTS.md). A build is not byte-identical to the
+previous build of the same source (data layout, .bss sizes vary), so
+compare objects, not executables, to prove a no-op change.
+
+### Round 11 matching: bridges turned into member functions
+
+Preferring readable code at equal score: 29 `__fastcall` bridges that were
+only ever called through `DecompThiscallFunction` became real member
+functions, so their callers read `object->F(args)` (DecompThiscallFunction
+uses 753 -> 713). VC6 emits the same code for a member call as for the
+helper, and every score stayed the same (2162 exact). Converted:
+BonusPickup::IsReturning, ModelResource::ReleaseShadowData,
+CharacterTrailManager::IsDirectionTooSteep, CharacterVisual (Reset/Set
+PreviewFrame, Reset/Set AnimationState), NetworkChatState::ClearInput,
+SecondaryBrickBuilder (ClearGrid, FreeGrid, SettleBuiltCar),
+SecondaryCarSelector (ClearPrebuiltCars, ReleaseWheelModels),
+AudioSourceRecord::Dispose, GameController::UnregisterTrackTextureAnimation,
+SelectionGrid (AllocateEntry, ReleaseCamera, AnimateLabelFade), AudioService
+(CheckMediaResult, ReleaseDigitalMusic), CommentaryAudioStream::
+RestorePlaybackBuffer, MenuManager::CanCancel, GlobalPauseController::
+ClearEnterRequest, GamePauseObserver::SetMode, BodypartManager::
+ReleaseCharacterVisualHeadModels, DisplayRenderer::ReleaseSharedShadowGeometry,
+MovieTextureRenderer::ClearMovieTextures, SecondaryCarCollisionStore::Release,
+LegoMechRacer::SetAction8.
+
+Kept as bridges: SecondaryManager's fallback start (0x0042a6f0; 56% -> 52%
+as a member), the network text-queue helpers (NetworkTextInputQueue is a
+typedef of ApplicationCharacterQueue), FoyerMeshAttachment (only defined
+inside foyermesh.cpp), ClearCharacterCollisionParticles (called on objects of
+other types through casts). A bridge whose body forwards its EDX parameter
+(AudioSourceRecord::Dispose -> ReleaseAudioSourceRecordResources) keeps that
+inner call as DecompThiscallFunction.
+
+How to find more: a callee is a candidate when its name appears only in its
+declarations, its definition and DecompThiscallFunction calls (not in a
+dispatch table), and its first parameter is a real class. About 130 such
+callees remain, most with a `void*` or `GameObject*` first parameter, which
+need their real class recovered first.
+
+## Round 12: real classes behind untyped pointers, box collision
+
+Branch `worktree-agent-a4a886d5f7dce657b`, based on round 11 (6ff6d09a).
+Exact matches 2162 -> 2167 (promoted: StoryManager::UnregisterGoldenBrick,
+CollectGoldenBrick, NotifyBonusGameWon, SecondaryCategoryWheel::Initialize,
+DisplayRenderer::RegisterResourceCallback), compare.py exit 0, no exact
+function lost. DecompThiscallFunction lines 713 -> 644.
+
+### Classes recovered (PS2 names from research/ps2-symbols)
+
+| Owner | Was | Now | PS2 |
+| --- | --- | --- | --- |
+| GameController +0x8c | `void*` | `StoryManager*` (game/session/storymanager.h): running StorySession, saved copy at +0x1e34, three golden-brick slots at +0x3c68 | StoryManager / StoryData |
+| GameController +0x90 | `void*` | `ControllerEventRecordTable*` | - |
+| SecondaryManager +0x6c / +0x70 | `void*` | `SecondaryCarSelector*` (moved to its header) / `SecondaryCharacterSelector*` | cCarBuilderManager / cCharacterBuilderManager |
+| SecondaryManager +0x7c | `void*` | `MenuNavigationState*` (button words renamed m_heldButtons / m_pressedButtons) | MouseControl |
+| SecondaryManager +0x88 | `void*` | `SecondaryCategoryWheel*` | CircularThing |
+| SecondaryManager +0x8c | `void*` | `SecondaryMessageBox*` (frontend/secondary/secondarymessagebox.h) | MessageBox |
+| NestedTextBoxManagerPrefix +0x70 | `LegoU32` | `AudioSourceRecord* m_voice` (union with the old name, still used by npctextsetup.cpp) | - |
+
+Member names stay `m_unk0x..` where a file the Adventure tester owns uses
+them (GameController +0x8c/+0x90, SecondaryManager +0x88); rename them
+when those files are free. About 45 bridges were turned into members
+(story manager 14, car/character builders 9, wheel 5, message box 3,
+pointer 3, event-record textures 4, text box 3, and RegisterResourceCallback,
+RegisterTrackTextureAnimation, MeasureLocalizedTrackLabelWidth,
+GetCharacterSelectionPosition). Thiscall calls raised several drafts
+(UpdateSecondaryCarSelection 20 -> 25, UpdateBattleManager 57 -> 60,
+UpdateVoiceResource 40 -> 70). SecondaryManager::Update moved 74.6 -> 71.6
+from register allocation only (the calls are identical).
+
+### Box collision rewritten in the original's shape
+
+- `CollisionBoxRecord::TestOrientedBoxAxes` (0x00505ae0, 2.7 KB) is
+  Gottschalk's separating-axis test, unrolled, with the |a_i . b_j| table
+  kept in nine locals and an early return per axis: 4.7% -> 60.9%. The edge
+  pairs are ordered by the other box's axis first (index 6 + j * 3 + i,
+  direction b_j x a_i).
+- `TestBoxAgainstBoxRecord` (0x005066f0) follows retail's switch: 13% ->
+  77%.
+
+### Behaviour differences found in round 12 (need an in-game check)
+
+- **Box-box edge contact** (0x005066f0): retail places the contact on this
+  box's edge line where it crosses the plane through the other edge and the
+  normal, i.e. on the box itself; the draft averaged the closest points of
+  both edges (half the penetration away). For parallel edges retail records
+  no contact and returns FALSE; the draft recorded the midpoint. Affects
+  car-to-car and car-to-object box collisions.
+- **Contact flag word** (0x00505630 box-sphere, 0x005066f0 box-box,
+  0x00509600 sphere-sphere): retail clears bit 2 of the contact's second
+  flag word (+0x4a, the triangle contact flags); the drafts cleared bit 2
+  of m_flags (+0x48), which the contact solver and SeparateContactBodies
+  read. A stale +0x4a bit from an earlier triangle contact in the same
+  record could survive.
+- **Resource callbacks** (0x004c10d0/0x004c1150): the drafts used a private
+  copy of DisplayRenderer::FindAuxiliaryResource; same behaviour, removed.
+- Checked equal: the text box voice code's private copy of the speakers'
+  voice categories matched g_npcTextSpeakers[].m_voiceCategory; it now
+  reads the real table.
+
+### Tools (scratch, not committed)
+
+`tomember.py` (round 11) now also accepts `void*`/`GameObject*` first
+parameters and inserts after `public:`. A constant/call multiset diff of a
+function's two sides (`consts.py` over a `reccmp_asmcmp --verbose` dump)
+finds missing constants, globals and calls quickly; note that reccmp
+clips the original side to roughly the recompiled length, so a missing
+call near the end of a long function is not conclusive.
+
 ## Patterns (apply them to other drafts)
 
 - **Render-state cache inlined.** Most retail callers test

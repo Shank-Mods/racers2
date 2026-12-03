@@ -8,6 +8,7 @@
 #include "game/objects/gameobjectfactoryregistry.h"
 #include "game/objects/gameobjectrenderprep.h"
 #include "game/state/gamerandom.h"
+#include "math/floatround.h"
 #include "math/matrix3.h"
 #include "math/quaternion.h"
 #include "math/vector3.h"
@@ -167,10 +168,14 @@ static const GameObjectDispatchView g_worldRainDispatch = {
 static inline LegoS32 RoundWorldRainValue(LegoFloat p_value)
 {
 	LegoS32 result;
+#if LR2_MSVC_X86_TRICKS
 	__asm {
 		fld p_value
 		fistp result
 	}
+#else
+	result = RoundToNearestEvenInt(p_value);
+#endif
 	return result;
 }
 
@@ -251,13 +256,15 @@ void WorldRainLensDrop::Start(LegoFloat p_aspect)
 	m_targetSize = 0;
 }
 
-// STUB: LEGORACERS2 0x0046b470
+// FUNCTION: LEGORACERS2 0x0046b470
 WorldRainSystem::WorldRainSystem(WorldRainTemplate* p_template, GameObject* p_camera)
 {
 	m_vtable = &g_effectSystemBaseDispatch;
-	for (LegoS32 index = 0; index < c_worldRainLensDrops; index++) {
-		m_lensDrops[index].m_sprites[0] = NULL;
-		m_lensDrops[index].m_sprites[1] = NULL;
+	WorldRainLensDrop* lens = m_lensDrops;
+	for (LegoS32 count = c_worldRainLensDrops; count != 0; count--) {
+		lens->m_sprites[0] = NULL;
+		lens->m_sprites[1] = NULL;
+		lens++;
 	}
 	m_drops = NULL;
 	m_flash = NULL;

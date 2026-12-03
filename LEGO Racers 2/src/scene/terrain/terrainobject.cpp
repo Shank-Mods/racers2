@@ -7,6 +7,7 @@
 #include "game/objects/gameobjectmodelbinding.h"
 #include "io/files/winfile.h"
 #include "math/floatabs.h"
+#include "math/floatround.h"
 #include "math/matrix3.h"
 #include "math/quaternion.h"
 #include "math/vector3.h"
@@ -91,10 +92,14 @@ static void InterpolateHMapPoints(
 static inline LegoS32 RoundToNearest(LegoFloat p_value)
 {
 	LegoS32 result;
+#if LR2_MSVC_X86_TRICKS
 	__asm {
 		fld p_value
 		fistp result
 	}
+#else
+	result = RoundToNearestEvenInt(p_value);
+#endif
 	return result;
 }
 
@@ -264,10 +269,10 @@ GameObject* __fastcall DestroyLegoTerrain(GameObject* p_object, void*, LegoU32 p
 	return terrain;
 }
 
-// STUB: LEGORACERS2 0x0044b1b0
+// FUNCTION: LEGORACERS2 0x0044b1b0
 void __fastcall InitializeLegoTerrain(GameObject* p_object, void*)
 {
-	InitializeTerrain(p_object, NULL);
+	DecompThiscallFunctionVoid(&InitializeTerrain, p_object);
 	*(GameObject**) ((LegoU8*) g_gameControllerSession + 0x48) = p_object;
 }
 
@@ -370,8 +375,8 @@ TerrainObject::TerrainObject(GameObjectTemplate* p_template) : GameObject(0x900,
 	m_offsetHeightsChanged = 0;
 	m_vtable = &g_terrainDispatch.m_base;
 	m_transform.m_dispatch = g_terrainTransformDispatch;
-	CarDisplayLifecycleSetPosition(&m_transform, NULL, (const Vector3*) (source + 0x34));
-	CarDisplayLifecycleSetRotation(&m_transform, NULL, (const LegoFloat*) (source + 0x40));
+	DecompThiscallFunctionVoid(&CarDisplayLifecycleSetPosition, &m_transform, (const Vector3*) (source + 0x34));
+	DecompThiscallFunctionVoid(&CarDisplayLifecycleSetRotation, &m_transform, (const LegoFloat*) (source + 0x40));
 
 	m_scale = *(const Vector3*) (source + g_terrainGridScaleOffset);
 	m_inverseScale.m_x = 1.0f / m_scale.m_x;
@@ -582,8 +587,7 @@ void __fastcall InitializeTerrain(GameObject* p_object, void*)
 					? new (occlusionStorage) TerrainOcclusion(occlusionPath.m_data, p_terrain->AsTerrain(), 0x20, 0)
 					: NULL;
 			p_terrain->WriteTerrainData();
-			// Retail calls 0x004f5a00 here, a jump to ReleaseStorage.
-			heightMap.ReleaseStorage();
+			heightMap.Destroy();
 		}
 
 		// Placement: the tile spans, the world rotation, and the offset that
@@ -592,14 +596,14 @@ void __fastcall InitializeTerrain(GameObject* p_object, void*)
 		p_terrain->m_inverseSpanX = 1.0f / ((LegoFloat) (p_terrain->m_tileColumnSpan - 1) * p_terrain->m_scale.m_x);
 		p_terrain->m_inverseSpanZ = 1.0f / ((LegoFloat) (p_terrain->m_tileRowSpan - 1) * p_terrain->m_scale.m_z);
 		p_terrain->m_rotationMatrix.FUN_004a5040(
-			p_terrain->LifecycleDispatch()->m_rotation(p_terrain->Lifecycle(), NULL)
+			DecompThiscall(&p_terrain->LifecycleDispatch()->m_rotation, p_terrain->Lifecycle())
 		);
 		p_terrain->m_halfExtent.m_y = 0.0f;
 		p_terrain->m_halfExtent.m_x = (LegoFloat) (p_terrain->m_tileColumnSpan - 1) * p_terrain->m_tileColumns *
 									  p_terrain->m_scale.m_x * 0.5f;
 		p_terrain->m_halfExtent.m_z = (LegoFloat) (p_terrain->m_tileRowSpan - 1) * p_terrain->m_tileRows *
 									  p_terrain->m_scale.m_z * 0.5f;
-		const Quaternion* orientation = p_terrain->LifecycleDispatch()->m_orientation(p_terrain->Lifecycle(), NULL);
+		const Quaternion* orientation = DecompThiscall(&p_terrain->LifecycleDispatch()->m_orientation, p_terrain->Lifecycle());
 		LegoBool32 identity = orientation->m_w == 1.0f && AbsoluteFloat(-orientation->m_x) <= 0.0001f &&
 							  AbsoluteFloat(-orientation->m_y) <= 0.0001f && AbsoluteFloat(-orientation->m_z) <= 0.0001f;
 		p_terrain->m_rotated = identity == FALSE;
@@ -607,7 +611,7 @@ void __fastcall InitializeTerrain(GameObject* p_object, void*)
 			p_terrain->m_offset = p_terrain->m_halfExtent;
 		}
 		else {
-			p_terrain->m_offset = *p_terrain->LifecycleDispatch()->m_position(p_terrain->Lifecycle(), NULL);
+			p_terrain->m_offset = *DecompThiscall(&p_terrain->LifecycleDispatch()->m_position, p_terrain->Lifecycle());
 			p_terrain->m_offset.Subtract(&p_terrain->m_halfExtent);
 		}
 		g_displayRenderer->RegisterRendererTerrain(p_terrain);
@@ -813,9 +817,9 @@ void TerrainObject::LoadAlphaLevels(LegoU8** p_alphaLevels)
 		}
 	}
 
-	// Retail calls 0x004f5a00 (a jump to ReleaseStorage) for each image.
+	// The images are destroyed last to first.
 	for (layer = 15; layer >= 0; layer--) {
-		images[layer].ReleaseStorage();
+		images[layer].Destroy();
 	}
 }
 
@@ -1831,8 +1835,7 @@ void TerrainObject::GetTerrainHoles()
 			}
 		}
 	}
-	// Retail calls 0x004f5a00 (a jump to ReleaseStorage) here.
-	holes.ReleaseStorage();
+	holes.Destroy();
 }
 
 // Saves the ground built from the height map as "TerrData.tdf", the file

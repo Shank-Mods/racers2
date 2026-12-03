@@ -557,7 +557,7 @@ LegoU32 __fastcall UpdateCarBrickManager(GameObject* p_object, void*, LegoU32 p_
 			brick->m_attachTime -= delta;
 			if (brick->m_attachTime < 0.0f) {
 				brick->m_state = (brick->m_state & ~c_carBrickFlyingIn) | c_carBrickAttached;
-				FUN_004447d0(manager->m_car, NULL);
+				DecompThiscallFunction(&FUN_004447d0, manager->m_car);
 			}
 		}
 	}
@@ -762,7 +762,7 @@ static inline GameObject* CarBrickRacer(CarBrick* p_brick)
 void __fastcall InitializeCarBrick(GameObject* p_object, void*)
 {
 	CarBrick* brick = (CarBrick*) p_object;
-	InitializeFoyerModelRenderObject(brick);
+	DecompThiscallFunctionVoid(&InitializeFoyerModelRenderObject, brick);
 	brick->m_flags = (brick->m_flags & 0xffe03fff) | 0x2000;
 	if ((brick->m_flags & 0x800000) == 0 && ((LegoRacer*) CarBrickRacer(brick))->CanUseShield() == 1) {
 		g_gameController.RegisterCharacterVisualBindingAssociation(brick->m_unk0x48, 0.0f);
@@ -770,14 +770,14 @@ void __fastcall InitializeCarBrick(GameObject* p_object, void*)
 }
 
 // Slot +0x1c.
-// STUB: LEGORACERS2 0x0043f970
+// FUNCTION: LEGORACERS2 0x0043f970
 void __fastcall RemoveCarBrick(GameObject* p_object, void*)
 {
 	CarBrick* brick = (CarBrick*) p_object;
 	if (((LegoRacer*) CarBrickRacer(brick))->CanUseShield() == 1) {
 		g_gameController.UnregisterCharacterVisualBindingAssociation(brick->m_unk0x48);
 	}
-	CarDisplayModelRemove(brick, NULL);
+	DecompThiscallFunctionVoid(&CarDisplayModelRemove, brick);
 }
 
 // Copies the racer's tint onto a model binding, as the car does for itself.
@@ -917,11 +917,11 @@ static LegoU32 __fastcall UpdateCarBrick(GameObject* p_object, void*, LegoU32 p_
 }
 
 // Slot +0x24: only a loose brick takes forces.
-// STUB: LEGORACERS2 0x0043ffc0
+// FUNCTION: LEGORACERS2 0x0043ffc0
 LegoU32 __fastcall ApplyCarBrickForces(GameObject* p_object, void*)
 {
 	if ((((CarBrick*) p_object)->m_state & c_carBrickKnockedOff) != 0) {
-		return ApplyFoyerModelRenderForces(p_object, NULL);
+		return DecompThiscallFunction(&ApplyFoyerModelRenderForces, p_object);
 	}
 	return 0;
 }
@@ -992,7 +992,7 @@ LegoU32 __fastcall MoveCarBrick(GameObject* p_object, void*)
 		}
 		brick->m_pendingFlags = 0;
 	}
-	return IntegrateFoyerModelRenderMotion(p_object, NULL);
+	return DecompThiscallFunction(&IntegrateFoyerModelRenderMotion, p_object);
 }
 
 // Physical-state slot +0x10: dust where a brick hits something, in the
@@ -1094,7 +1094,7 @@ CarShellManager::CarShellManager()
 	m_radius = 0.0f;
 }
 
-// STUB: LEGORACERS2 0x004451e0
+// FUNCTION: LEGORACERS2 0x004451e0
 CarShellManager::~CarShellManager()
 {
 	if (!IsShellEmpty(this)) {
@@ -1103,7 +1103,7 @@ CarShellManager::~CarShellManager()
 }
 
 // PS2 CarShellManager::ShutDownObject's check.
-// STUB: LEGORACERS2 0x00445210
+// FUNCTION: LEGORACERS2 0x00445210
 void CarShellManager::CheckInitialised()
 {
 	if (IsShellEmpty(this)) {

@@ -151,14 +151,7 @@ SplineObject::SplineObject(SplineTemplate* p_template) : GameObject(0x700, &p_te
 		position[0] = 0.0f;
 		position[1] = 0.0f;
 		position[2] = 0.0f;
-		ConstructGameObjectModelBinding(
-			this,
-			NULL,
-			(const LegoU8*) g_splineControlPointModelPath.m_data,
-			position,
-			g_editorModelRotation,
-			1
-		);
+		DecompThiscallFunctionVoid(&ConstructGameObjectModelBinding, this, (const LegoU8*) g_splineControlPointModelPath.m_data, position, g_editorModelRotation, 1);
 		void* storage = AllocateHeapMemory(sizeof(ModelResource));
 		m_editorModel = storage != NULL ? InitializeEditorModel((ModelResource*) storage) : NULL;
 		AsPath()->MakeModel(m_editorModel);
@@ -195,7 +188,7 @@ SplineObject::~SplineObject()
 	// Fork change: ShouldBuildEditorModels in place of development mode.
 	if (ShouldBuildEditorModels() != FALSE && m_unk0x48 != NULL) {
 		((GameObjectModelBinding*) m_unk0x48)->ReleaseGameObjectModelBindingResources();
-		DestroyGameObjectModelBindingForOwner(this, NULL);
+		DecompThiscallFunctionVoid(&DestroyGameObjectModelBindingForOwner, this);
 		g_displayRenderer->ReleaseAuxiliaryResource(g_splineArrowMaterial);
 		g_displayRenderer->ReleaseTextureResourceReference(g_splineArrowTexture, 1);
 	}

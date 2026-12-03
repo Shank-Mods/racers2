@@ -17,7 +17,7 @@ void GameManager::RegisterObject(GameObject* p_object)
 	LegoS32 count = g_gameObjectCount;
 	if ((LegoU32) count >= (LegoU32) g_gameObjectCapacity) {
 		Application* application = GetApplication();
-		if (application->m_vtable->m_value0x68(application, NULL) != 0) {
+		if (DecompThiscall(&application->m_vtable->m_value0x68, application) != 0) {
 			ResizeObjectRegistry(g_gameObjectCapacity + 0x100);
 		}
 		count = g_gameObjectCount;

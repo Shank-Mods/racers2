@@ -318,7 +318,7 @@ void DisplayRenderer::ApplyAuxiliaryMaterial(LegoS32 p_index)
 		*cachedSpecular = specularEnabled;
 		m_device->SetRenderState((D3DRENDERSTATETYPE) 0x1d, specularEnabled);
 	}
-	m_vtable->m_action0xc8(this, NULL, auxiliary->m_mode);
+	DecompThiscallVoid(&m_vtable->m_action0xc8, this, auxiliary->m_mode);
 }
 
 // STUB: LEGORACERS2 0x004dfec0
@@ -332,28 +332,44 @@ void DisplayRenderer::SetAmbientColorFloats(const LegoFloat* p_color)
 	LegoU8* ambientBytes = (LegoU8*) &m_ambientColor;
 	volatile LegoFloat scaledChannel = p_color[0] * 255.0f;
 	LegoS32 roundedChannel;
+#if LR2_MSVC_X86_TRICKS
 	__asm {
 		fld scaledChannel
 		fistp roundedChannel
 	}
+#else
+	roundedChannel = RoundToNearestEvenInt(scaledChannel);
+#endif
 	ambientBytes[2] = (LegoU8) roundedChannel;
 	scaledChannel = p_color[1] * 255.0f;
+#if LR2_MSVC_X86_TRICKS
 	__asm {
 		fld scaledChannel
 		fistp roundedChannel
 	}
+#else
+	roundedChannel = RoundToNearestEvenInt(scaledChannel);
+#endif
 	ambientBytes[1] = (LegoU8) roundedChannel;
 	scaledChannel = p_color[2] * 255.0f;
+#if LR2_MSVC_X86_TRICKS
 	__asm {
 		fld scaledChannel
 		fistp roundedChannel
 	}
+#else
+	roundedChannel = RoundToNearestEvenInt(scaledChannel);
+#endif
 	ambientBytes[0] = (LegoU8) roundedChannel;
 	scaledChannel = p_color[3] * 255.0f;
+#if LR2_MSVC_X86_TRICKS
 	__asm {
 		fld scaledChannel
 		fistp roundedChannel
 	}
+#else
+	roundedChannel = RoundToNearestEvenInt(scaledChannel);
+#endif
 	ambientBytes[3] = (LegoU8) roundedChannel;
 
 	LegoU32* cachedAmbient = (LegoU32*) ((LegoU8*) this + 0xc7578);
@@ -766,7 +782,7 @@ void DisplayRenderer::DrawTerrainBatch(
 
 	// The development build's wireframe overlay.
 	Application* application = GetApplication();
-	if (application->m_vtable->m_value0x30(application, NULL) == 0) {
+	if (DecompThiscall(&application->m_vtable->m_value0x30, application) == 0) {
 		return;
 	}
 	SetCachedRenderState(D3DRS_FILLMODE, D3DFILL_WIREFRAME);
@@ -806,7 +822,7 @@ void DisplayRenderer::BuildTerrainGridStream(
 	LegoU8* vertexCursor = *p_vertexCursor;
 	TerrainVertex* sourceVertex = p_grid->m_vertices;
 
-	LegoBool32 hardwareVertexProcessing = m_vtable->m_usesHardwareVertexProcessing(this, NULL) == 1;
+	LegoBool32 hardwareVertexProcessing = DecompThiscall(&m_vtable->m_usesHardwareVertexProcessing, this) == 1;
 	for (LegoS32 streamRow = 0; streamRow < scaledRows; streamRow += step) {
 		LegoFloat worldZ =
 			(streamRow + g_terrainStreamScaleState.m_vertexOffsetZ) * g_terrainStreamScaleState.m_worldScaleZ;

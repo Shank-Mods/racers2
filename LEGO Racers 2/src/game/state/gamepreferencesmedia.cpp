@@ -10,7 +10,7 @@
 static LegoChar g_registryMediaPath[0x100];
 
 // STUB: LEGORACERS2 0x0040a600
-LegoBool32 __stdcall GetRegistryMediaPath(const LegoChar** p_path, LegoU32 p_useCdPath)
+LegoBool32 GameController::GetRegistryMediaPath(const LegoChar** p_path, LegoU32 p_useCdPath)
 {
 	HKEY key = NULL;
 	DWORD disposition = 0;
@@ -46,7 +46,7 @@ LegoBool32 __stdcall GetRegistryMediaPath(const LegoChar** p_path, LegoU32 p_use
 }
 
 // STUB: LEGORACERS2 0x0040a6d0
-LegoBool32 HasCdLanguageExport()
+LegoBool32 GameController::HasCdLanguageExport()
 {
 	const LegoChar* mediaPath;
 	LegoBool32 result = FALSE;

@@ -14,6 +14,7 @@ struct NetworkChatState {
 	void AdvanceNetworkChatHistory();
 	NetworkChatState* InitializeNetworkChat();
 	void ClearNetworkChatHistory();
+	void ClearInput(); // 0x00495060
 	void UpdateNetworkChat();
 	LegoU16 m_input[24];
 	LegoS32 m_inputLength;

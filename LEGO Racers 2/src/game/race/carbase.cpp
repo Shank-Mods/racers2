@@ -207,11 +207,11 @@ static void __fastcall SetCarStallTime(GameObject* p_object, void*, LegoFloat p_
 }
 
 // Slot +0x10.
-// STUB: LEGORACERS2 0x004c7cb0
+// FUNCTION: LEGORACERS2 0x004c7cb0
 void __fastcall InitializeCarBase(GameObject* p_object, void*)
 {
 	CarBase* car = (CarBase*) p_object;
-	InitializeFoyerModelRenderObject(car);
+	DecompThiscallFunctionVoid(&InitializeFoyerModelRenderObject, car);
 	const CarBaseTemplate* record = (const CarBaseTemplate*) car->m_template;
 	car->m_maxSteering = record->m_maxSteering;
 	car->m_steeringRate = record->m_steeringRate;
@@ -363,12 +363,12 @@ LegoBool32 CarBase::PollCarHornButton()
 	}
 	AudioService* audio = GetAudioService(1);
 	CharBuffer24 first("Bill");
-	AudioSourceRecord* source = audio->m_vtable->m_findSource(audio, NULL, (LegoU32) this, first.m_data);
-	source->m_vtable->m_clearSourceFlag(source, NULL);
+	AudioSourceRecord* source = DecompThiscall(&audio->m_vtable->m_findSource, audio, (LegoU32) this, first.m_data);
+	DecompThiscallVoid(&source->m_vtable->m_clearSourceFlag, source);
 	audio = GetAudioService(1);
 	CharBuffer24 second("Frank");
-	source = audio->m_vtable->m_findSource(audio, NULL, (LegoU32) this, second.m_data);
-	source->m_vtable->m_clearSourceFlag(source, NULL);
+	source = DecompThiscall(&audio->m_vtable->m_findSource, audio, (LegoU32) this, second.m_data);
+	DecompThiscallVoid(&source->m_vtable->m_clearSourceFlag, source);
 	return TRUE;
 }
 
@@ -376,7 +376,7 @@ LegoBool32 CarBase::PollCarHornButton()
 // STUB: LEGORACERS2 0x004c80d0
 void __fastcall ClearCarMotion(PhysicalLifecycleState* p_state, void*)
 {
-	ClearLifecycleMotion(p_state, NULL);
+	DecompThiscallFunctionVoid(&ClearLifecycleMotion, p_state);
 	((CarBase*) ((LegoU8*) p_state - offsetof(CarBase, m_physical)))->m_drive = 0.0f;
 }
 

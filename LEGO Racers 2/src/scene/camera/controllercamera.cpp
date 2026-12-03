@@ -47,7 +47,7 @@ LegoU32 __fastcall UpdateControllerFollowCamera(
 )
 {
 	void* manager = GetControllerTaskManager();
-	if (GetControllerTaskActionStatus(manager, NULL, CameraField<LegoU32>(p_controller, 0x58)) == 1) {
+	if (DecompThiscallFunction(&GetControllerTaskActionStatus, manager, CameraField<LegoU32>(p_controller, 0x58)) == 1) {
 		return 0;
 	}
 	GameObject* subject = CameraField<GameObject*>(p_controller, 0x1e8);
@@ -89,7 +89,7 @@ LegoU32 __fastcall UpdateControllerFollowCamera(
 				p_distance = 32.0f;
 			}
 			position.m_y += p_distance;
-			SetGameObjectLookAt(p_camera, NULL, &position, &target, &up);
+			DecompThiscallFunction(&SetGameObjectLookAt, p_camera, &position, &target, &up);
 			const Matrix3* rotation = CameraObjectRotation(subject);
 			LegoFloat x = rotation->m_values[2][0] * p_distance * 0.5f;
 			LegoFloat z = rotation->m_values[0][0] * p_distance * 0.6666600108146667f;
@@ -114,7 +114,7 @@ LegoU32 __fastcall UpdateControllerFollowCamera(
 				CameraField<LegoU32>(p_controller, 0xac) = 0;
 			}
 			PhysicalLifecycleState* transform = CameraTransform(p_camera);
-			transform->GetTransformDispatch()->m_setPosition(transform, NULL, &position);
+			DecompThiscallVoid(&transform->GetTransformDispatch()->m_setPosition, transform, &position);
 			CameraField<Vector3>(p_controller, 0x180) = position;
 			CameraField<Vector3>(p_controller, 0x180) = *CameraObjectPosition(p_camera);
 			CameraField<Vector3>(p_controller, 0x168) = position;
@@ -199,7 +199,7 @@ LegoU32 __fastcall UpdateControllerFollowCamera(
 	else {
 		CameraField<LegoU32>(p_controller, 0xac) = 0;
 	}
-	SetGameObjectLookAt(p_camera, NULL, &position, &target, &up);
+	DecompThiscallFunction(&SetGameObjectLookAt, p_camera, &position, &target, &up);
 	CameraField<Vector3>(p_controller, 0x180) = *CameraObjectPosition(p_camera);
 	if ((CameraField<LegoU32>(p_controller, 0xd8) & 0x100) != 0) {
 		position.m_x = up.m_x * 3.0f + target.m_x;
@@ -208,7 +208,7 @@ LegoU32 __fastcall UpdateControllerFollowCamera(
 		target.m_x -= forward.m_x * 10.0f;
 		target.m_y -= forward.m_y * 10.0f;
 		target.m_z -= forward.m_z * 10.0f;
-		SetGameObjectLookAt(p_camera, NULL, &position, &target, &up);
+		DecompThiscallFunction(&SetGameObjectLookAt, p_camera, &position, &target, &up);
 	}
 	LegoU32 flags = CameraField<LegoU32>(environment, 0x178);
 	if ((flags & 0x1000) != 0 && (flags & 0x400) == 0) {

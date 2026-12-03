@@ -39,23 +39,23 @@ const PhysicalLifecycleDispatch g_foyerTemplateLifecycleDispatch = {
 // STUB: LEGORACERS2 0x00493420
 static LegoU32 __fastcall IntegrateFoyerTemplateLifecycle(PhysicalLifecycleState* p_state, void*)
 {
-	return IntegrateFoyerTemplateMotion((GameObject*) ((LegoU8*) p_state - 0x58), NULL);
+	return DecompThiscallFunction(&IntegrateFoyerTemplateMotion, (GameObject*) ((LegoU8*) p_state - 0x58));
 }
 
 // STUB: LEGORACERS2 0x00493430
 static LegoU32 __fastcall ApplyFoyerTemplateLifecycleForces(PhysicalLifecycleState* p_state, void*)
 {
-	return ApplyFoyerTemplateForces((GameObject*) ((LegoU8*) p_state - 0x58), NULL);
+	return DecompThiscallFunction(&ApplyFoyerTemplateForces, (GameObject*) ((LegoU8*) p_state - 0x58));
 }
 
-// STUB: LEGORACERS2 0x004c1da0
+// FUNCTION: LEGORACERS2 0x004c1da0
 LegoU32 __fastcall UpdateFoyerTemplateInstance(GameObject* p_object, void*, LegoFloat p_step)
 {
 	FoyerTemplateInstance* object = (FoyerTemplateInstance*) p_object;
 	if ((object->m_state & 1) == 0) {
 		return 0;
 	}
-	RebuildFoyerSkeletonTransforms(object, NULL);
+	DecompThiscallFunctionVoid(&RebuildFoyerSkeletonTransforms, object);
 	if (object->m_lookEnabled == 1) {
 		object->UpdateFoyerTemplateLookOrientation(p_step);
 	}
@@ -77,8 +77,8 @@ void __fastcall UpdateFoyerTemplateAttachment(GameObject* p_object, void*)
 	if ((state & 0x2000) != 0 && (state & 0x1000) != 0) {
 		if (object->m_attachment != NULL &&
 			TryUpdateFoyerMeshWithRenderer((FoyerMeshAttachment*) object->m_attachment) == FALSE) {
-			UpdateFoyerMeshVertices((FoyerMeshAttachment*) object->m_attachment, NULL);
-			UploadFoyerMeshVertices((FoyerMeshAttachment*) object->m_attachment, NULL);
+			DecompThiscallFunctionVoid(&UpdateFoyerMeshVertices, (FoyerMeshAttachment*) object->m_attachment);
+			DecompThiscallFunctionVoid(&UploadFoyerMeshVertices, (FoyerMeshAttachment*) object->m_attachment);
 		}
 		object->m_state &= ~0x2000u;
 	}
@@ -100,18 +100,18 @@ LegoU32 __fastcall IntegrateFoyerTemplateMotion(GameObject* p_object, void*)
 			object->m_physical.m_force.m_z += object->m_impulse.m_z;
 			object->m_state &= ~0x20000u;
 		}
-		return IntegratePhysicalLifecycleMotion(&object->m_physical, NULL);
+		return DecompThiscallFunction(&IntegratePhysicalLifecycleMotion, &object->m_physical);
 	}
 	if ((object->m_state & 0x10000) == 0) {
 		object->m_state |= 0x10000;
 		PhysicalLifecycleState* state = (PhysicalLifecycleState*) object->m_lifecycle0x54;
-		object->m_movementStart = *state->GetTransformDispatch()->m_position(state, NULL);
+		object->m_movementStart = *DecompThiscall(&state->GetTransformDispatch()->m_position, state);
 		object->m_movementInitialized = 0;
 	}
 	PhysicalLifecycleState* state = &object->m_physical;
-	Vector3 position = *state->GetTransformDispatch()->m_position(state, NULL);
+	Vector3 position = *DecompThiscall(&state->GetTransformDispatch()->m_position, state);
 	Vector3 velocity = object->m_localVelocity;
-	const Quaternion* orientation = state->GetTransformDispatch()->m_orientation(state, NULL);
+	const Quaternion* orientation = DecompThiscall(&state->GetTransformDispatch()->m_orientation, state);
 	Matrix3 rotation;
 	rotation.FUN_004a4d30(&orientation->m_x);
 	velocity.FUN_004a4e00(&rotation);
@@ -122,16 +122,16 @@ LegoU32 __fastcall IntegrateFoyerTemplateMotion(GameObject* p_object, void*)
 	position.m_y += velocity.m_y;
 	position.m_z += velocity.m_z;
 	state = (PhysicalLifecycleState*) object->m_lifecycle0x54;
-	state->GetTransformDispatch()->m_setPosition(state, NULL, &position);
+	DecompThiscallVoid(&state->GetTransformDispatch()->m_setPosition, state, &position);
 	return 1;
 }
 
-// STUB: LEGORACERS2 0x004c26c0
+// FUNCTION: LEGORACERS2 0x004c26c0
 LegoU32 __fastcall ApplyFoyerTemplateForces(GameObject* p_object, void*)
 {
 	FoyerTemplateInstance* object = (FoyerTemplateInstance*) p_object;
 	if ((object->m_state & 0x400) == 0) {
-		return ApplyPhysicalLifecycleDampingAndGravity(&object->m_physical, NULL);
+		return DecompThiscallFunction(&ApplyPhysicalLifecycleDampingAndGravity, &object->m_physical);
 	}
 	return 0;
 }
@@ -145,11 +145,11 @@ void FoyerTemplateInstance::UpdateFoyerTemplateLookOrientation(LegoFloat p_step)
 	FoyerSkeletonRecord* record = m_skeletons + m_attachmentSkeletonIndex;
 	FoyerSkeletonRecord* parent = m_skeletons + record->m_parentIndex;
 	Vector3 target = m_lookTarget;
-	const Vector3* position = m_physical.GetTransformDispatch()->m_position(&m_physical, NULL);
+	const Vector3* position = DecompThiscall(&m_physical.GetTransformDispatch()->m_position, &m_physical);
 	target.m_x -= position->m_x;
 	target.m_y -= position->m_y;
 	target.m_z -= position->m_z;
-	const Quaternion* orientation = m_physical.GetTransformDispatch()->m_orientation(&m_physical, NULL);
+	const Quaternion* orientation = DecompThiscall(&m_physical.GetTransformDispatch()->m_orientation, &m_physical);
 	Quaternion inverse = *orientation;
 	inverse.m_x = -inverse.m_x;
 	inverse.m_y = -inverse.m_y;

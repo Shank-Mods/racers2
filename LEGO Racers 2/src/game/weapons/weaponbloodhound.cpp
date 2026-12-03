@@ -20,6 +20,9 @@
 #include <math.h>
 #include <string.h>
 
+// The model object's removal, shared with the pits (game/world/checkpoints.cpp).
+void __fastcall RemoveThePits(GameObject*, void*);
+
 // The bloodhound's routines (kind 3, PS2 WeaponBloodhound). Its constructor
 // and setup are in weaponclasses.cpp; its tables come from weapontables.cpp.
 
@@ -117,7 +120,7 @@ void __fastcall RemoveWeaponBloodhound(GameObject* p_object, void*)
 {
 	WeaponBloodhound* weapon = (WeaponBloodhound*) p_object;
 	((GameObjectModelBinding*) weapon->m_unk0x48)->ReleaseCharacterVisualModelBinding(0, 0, 1);
-	CarDisplayModelRemove(weapon, NULL);
+	DecompThiscallFunctionVoid(&RemoveThePits, weapon);
 	AudioService* audio = GetAudioService(1);
 	for (LegoS32 sound = 2; sound >= 0; sound--) {
 		DecompThiscallVoid(&audio->m_vtable->m_releaseSource, audio, weapon->m_sounds[sound]);
@@ -208,7 +211,7 @@ void __fastcall StopWeaponBloodhound(GameObject* p_object, void*)
 		weapon->m_flare = -1;
 	}
 	weapon->m_target = NULL;
-	StopWeapon(weapon, NULL);
+	DecompThiscallFunctionVoid(&StopWeapon, weapon);
 }
 
 // Slot +0x18. Before firing, the owner can change the target; the result
@@ -435,7 +438,7 @@ LegoU32 __fastcall IntegrateWeaponBloodhoundMotion(GameObject* p_object, void*)
 		state->m_angularMomentum = zero;
 		state->m_worldAngularVelocity = zero;
 	}
-	return IntegrateFoyerModelRenderMotion(weapon, NULL);
+	return DecompThiscallFunction(&IntegrateFoyerModelRenderMotion, weapon);
 }
 
 // Slot +0x30: once fired and lifting, draws the model, sets the flare's

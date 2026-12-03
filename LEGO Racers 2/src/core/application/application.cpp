@@ -51,7 +51,7 @@ void Application::LoadDisplayConfig()
 	GetFileManager()->SetFlags(1, TRUE);
 
 	CharBuffer128 path;
-	BuildUserDataPath(path.m_data, FALSE);
+	g_gameController.BuildUserDataPath(path.m_data, FALSE);
 	strcat(path.m_data, "\\");
 	strcat(path.m_data, g_savedGamesDirectory);
 	strcat(path.m_data, "\\");
@@ -79,7 +79,7 @@ void Application::SaveDisplayConfig()
 {
 	GetFileManager()->SetFlags(1, TRUE);
 	CharBuffer128 path;
-	BuildUserDataPath(path.m_data, FALSE);
+	g_gameController.BuildUserDataPath(path.m_data, FALSE);
 	strcat(path.m_data, "\\");
 	strcat(path.m_data, g_savedGamesDirectory);
 	CreateDirectory(path.m_data, NULL);

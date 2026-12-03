@@ -1,11 +1,13 @@
 #include "math/clipplanes.h"
 
-// STUB: LEGORACERS2 0x004a3120
+#include "decomp.h"
+
+// FUNCTION: LEGORACERS2 0x004a3120
 void __fastcall SetFoyerSceneTargetAnimation(void* p_target, void*, LegoU32 p_state)
 {
 	void* clipPlanes = *(void**) ((LegoU8*) p_target + 0x48);
 	if (clipPlanes != NULL) {
-		SetClipPlanesForFoyerTarget(clipPlanes, NULL, p_state);
+		DecompThiscallFunctionVoid(&SetClipPlanesForFoyerTarget, clipPlanes, p_state);
 	}
 }
 

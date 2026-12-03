@@ -64,7 +64,7 @@ RendererVertexBuffer* DisplayRenderer::CreateVertexBuffer(
 )
 {
 	Application* application = GetApplication();
-	if (application->m_vtable->m_developmentMode(application, NULL) != 0) {
+	if (DecompThiscall(&application->m_vtable->m_developmentMode, application) != 0) {
 		p_mode = 1;
 	}
 	for (LegoS32 i = 0; i < 5000; i++) {

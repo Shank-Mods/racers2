@@ -40,11 +40,15 @@ GameObject* __fastcall DestroyCharacterVisualHeadLifecycle(PhysicalLifecycleStat
 
 class Vector3;
 struct CharacterVisual {
+	void SetPreviewFrame(const LegoU32* p_words);
+	void SetAnimationState(LegoU32 p_value);
 	void UpdateCharacterVisualPreviewAnimation();
 	void SetCharacterVisualPosition(const Vector3* p_position);
 	void ReleaseCharacterVisualResources();
 	void ReleaseCharacterVisualAudioSources();
 	void InitializeCharacterVisualResources();
+	void ResetPreviewFrame();     // 0x00451280
+	void ResetAnimationState();   // 0x00451290
 	void EnterCharacterDrivingMode();
 	void BeginCharacterShieldEffect(LegoFloat p_duration);
 	void UpdateCharacterHiddenAnimation(LegoFloat);

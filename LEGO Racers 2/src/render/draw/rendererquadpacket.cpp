@@ -183,7 +183,7 @@ void DisplayRenderer::DrawQuadPacket(const void* p_packetData)
 			SelectPacketTexture(this, textureIndex, 0);
 		}
 		else {
-			m_vtable->m_action0xc8(this, NULL, ReadPacketWord(packet, 4));
+			DecompThiscallVoid(&m_vtable->m_action0xc8, this, ReadPacketWord(packet, 4));
 			BindMappedTexture(textureIndex);
 		}
 		EnterQuadVertexMode(this, 4, 0x142);
@@ -211,7 +211,7 @@ void DisplayRenderer::DrawQuadPacket(const void* p_packetData)
 			SelectPacketTexture(this, textureIndex, 0);
 		}
 		else {
-			m_vtable->m_action0xc8(this, NULL, ReadPacketWord(packet, 4));
+			DecompThiscallVoid(&m_vtable->m_action0xc8, this, ReadPacketWord(packet, 4));
 			BindMappedTexture(textureIndex);
 		}
 		EnterQuadVertexMode(this, 0, 0x144);

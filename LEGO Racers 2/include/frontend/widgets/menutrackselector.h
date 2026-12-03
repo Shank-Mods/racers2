@@ -45,6 +45,5 @@ DECOMP_STATIC_ASSERT(offsetof(MenuTrackSelector, m_layoutProbe) == 0xac);
 DECOMP_STATIC_ASSERT(offsetof(MenuTrackSelector, m_hoveredRow) == 0xc0);
 
 extern const MenuWidgetDispatch g_menuTrackSelectorDispatch;
-LegoFloat __fastcall MeasureLocalizedTrackLabelWidth(void*, void*, LegoS32 p_mode, GlobalOverlayRecord* p_record);
 
 #endif // LR2_MENUTRACKSELECTOR_H

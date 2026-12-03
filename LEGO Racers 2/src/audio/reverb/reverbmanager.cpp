@@ -186,17 +186,17 @@ void ReverbManager::ResetCameraVolume(LegoS32 p_index, LegoU32 p_force)
 		if (p_force != 0 || (p_index == 0 && GetGameControllerSession()->m_unk0x00 != 1)) {
 			m_currentState = m_defaultState;
 			AudioService* audio = GetAudioService(TRUE);
-			audio->m_vtable->m_setParameters(audio, NULL, m_defaultFirstParameter, m_defaultSecondParameter);
+			DecompThiscallVoid(&audio->m_vtable->m_setParameters, audio, m_defaultFirstParameter, m_defaultSecondParameter);
 		}
 	}
 }
 
-// STUB: LEGORACERS2 0x0043dba0
+// FUNCTION: LEGORACERS2 0x0043dba0
 void ReverbManager::DisableOutput()
 {
 	m_currentState = 1;
 	AudioService* audio = GetAudioService(TRUE);
-	audio->m_vtable->m_setParameters(audio, NULL, 0.0f, 0.0f);
+	DecompThiscallVoid(&audio->m_vtable->m_setParameters, audio, 0.0f, 0.0f);
 }
 
 // FUNCTION: LEGORACERS2 0x0043dbc0

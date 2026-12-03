@@ -1308,7 +1308,7 @@ LegoBool32 CarAIObject::PassTarget()
 	toTarget.m_x -= position->m_x;
 	toTarget.m_y -= position->m_y;
 	toTarget.m_z -= position->m_z;
-	if (ClassifyAIObjectDirection(this, NULL, &forward, &toTarget, &up) != 0) {
+	if (DecompThiscallFunction(&ClassifyAIObjectDirection, this, &forward, &toTarget, &up) != 0) {
 		return result;
 	}
 
@@ -1324,7 +1324,7 @@ LegoBool32 CarAIObject::PassTarget()
 	back.m_x = -toTarget.m_x;
 	back.m_y = -toTarget.m_y;
 	back.m_z = -toTarget.m_z;
-	if (ClassifyAIObjectDirection(this, NULL, &targetForward, &back, &up) != 0) {
+	if (DecompThiscallFunction(&ClassifyAIObjectDirection, this, &targetForward, &back, &up) != 0) {
 		return result;
 	}
 
@@ -1567,13 +1567,14 @@ void CarAIObject::CheckDirection(LegoFloat p_elapsed)
 		m_forward = 1;
 		return;
 	}
-	if (progress->m_nextCheckPoint == 0) {
+	LegoS32 nextCheckPoint = progress->m_nextCheckPoint;
+	if (nextCheckPoint == 0) {
 		return;
 	}
 
 	AISection* section = m_section;
 	LegoS32 record = m_unk0x6c;
-	GameObject* gate = (GameObject*) checkPoints->GetCheckPoint(progress->m_nextCheckPoint);
+	GameObject* gate = (GameObject*) checkPoints->GetCheckPoint(nextCheckPoint);
 	Vector3 gatePosition = *GetBodyPosition(GetObjectBody(gate));
 	m_supervisor->FindAIRoutePosition(&section, &record, &gatePosition);
 	LegoBool32 ahead =

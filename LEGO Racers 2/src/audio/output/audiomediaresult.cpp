@@ -1,8 +1,9 @@
+#include "audio/service/audioservice.h"
 #include "audio/streaming/audiocommentary.h"
 #include "core/debug/diagnostics.h"
 
 // STUB: LEGORACERS2 0x004ef630
-LegoBool32 __fastcall CheckAudioMediaResult(AudioService*, void*, HRESULT p_result)
+LegoBool32 AudioService::CheckMediaResult(HRESULT p_result)
 {
 	if (p_result == 0) {
 		return FALSE;

@@ -15,7 +15,7 @@ void ModelBounds::ClassifyXZAspectRatio()
 		if (corner->m_x < minimumX) {
 			minimumX = corner->m_x;
 		}
-		if (corner->m_y < minimumY) {
+		if (minimumY > corner->m_y) {
 			minimumY = corner->m_y;
 		}
 		if (corner->m_z < minimumZ) {

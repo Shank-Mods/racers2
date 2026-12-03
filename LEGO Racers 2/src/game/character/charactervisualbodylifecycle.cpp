@@ -193,7 +193,7 @@ static void __fastcall FinishCharacterWalkerLifecycleMotion(PhysicalLifecycleSta
 // STUB: LEGORACERS2 0x0043e9e0
 static LegoU32 __fastcall ApplyCharacterBodyLifecycleForces(PhysicalLifecycleState* p_state, void*)
 {
-	return ApplyCharacterBodyForces((GameObject*) ((LegoU8*) p_state - 0x58), NULL);
+	return DecompThiscallFunction(&ApplyCharacterBodyForces, (GameObject*) ((LegoU8*) p_state - 0x58));
 }
 
 // STUB: LEGORACERS2 0x004403a0
@@ -254,7 +254,7 @@ static void __fastcall HandleCharacterBodyImpact(PhysicalLifecycleState* p_state
 		second = other;
 	}
 	Vector3 position = p_contact->m_point;
-	position.Add(first->GetTransformDispatch()->m_position(first, NULL));
+	position.Add(DecompThiscall(&first->GetTransformDispatch()->m_position, first));
 	typedef void(__fastcall * GetMaterial)(
 		PhysicalLifecycleState*,
 		void*,
@@ -265,7 +265,7 @@ static void __fastcall HandleCharacterBodyImpact(PhysicalLifecycleState* p_state
 	GetMaterial getMaterial = *(GetMaterial*) ((const LegoU8*) second->m_base.m_vtable + 0x0c);
 	getMaterial(second, NULL, &material, &position, 1.0f);
 	LegoU32 color;
-	ReorderCharacterCollisionColor(&color, NULL, &material.m_color);
+	DecompThiscallFunction(&ReorderCharacterCollisionColor, &color, &material.m_color);
 	EmitCharacterCollisionDust(
 		NULL,
 		NULL,
@@ -276,14 +276,14 @@ static void __fastcall HandleCharacterBodyImpact(PhysicalLifecycleState* p_state
 	);
 	CharacterVisual* visual = CharacterBodyField<CharacterVisual*>(p_state, 0x344);
 	if (visual != NULL) {
-		if (second->GetTransformDispatch()->m_isActive(second, NULL, 0) &&
+		if (DecompThiscall(&second->GetTransformDispatch()->m_isActive, second, 0) &&
 			p_contact->m_normal.Dot(&p_contact->m_relativeVelocity) < -10.0f) {
 			visual->BeginCharacterShieldEffect(5.0f);
 		}
 		if (p_contact->m_point.m_y < -0.4f) {
 			position = p_contact->m_point;
 			PhysicalLifecycleState* owner = (PhysicalLifecycleState*) p_contact->m_first;
-			position.Add(owner->GetTransformDispatch()->m_position(owner, NULL));
+			position.Add(DecompThiscall(&owner->GetTransformDispatch()->m_position, owner));
 			CharacterBodyField<Vector3>(visual, 0x18c) = position;
 		}
 	}
@@ -348,7 +348,7 @@ static void __fastcall UpdateCharacterBodyMotion(GameObject* p_body, void*)
 			}
 		}
 	}
-	FinishCharacterBodyMotion(p_body, NULL);
+	DecompThiscallFunctionVoid(&FinishCharacterBodyMotion, p_body);
 }
 
 static const CharBuffer24* GetCharacterBodyEventName(LegoU32);
@@ -388,7 +388,7 @@ static void __fastcall ForwardCharacterBodyEvent(
 // STUB: LEGORACERS2 0x00451a80
 static void __fastcall UpdateCharacterBodyLifecycleMotion(PhysicalLifecycleState* p_state, void*)
 {
-	UpdateCharacterBodyMotion((GameObject*) ((LegoU8*) p_state - 0x58), NULL);
+	DecompThiscallFunctionVoid(&UpdateCharacterBodyMotion, (GameObject*) ((LegoU8*) p_state - 0x58));
 }
 
 static void __cdecl PrintCharacterContactStatus(ScreenPrinter*, LegoU32, const LegoChar*, ...);
@@ -417,7 +417,7 @@ static LegoU32 __fastcall RegisterCharacterBodyContact(
 		PrintCharacterContactStatus((ScreenPrinter*) g_gameController.m_screenPrinter, 0, "");
 		GameObject* terrain = *(GameObject**) ((LegoU8*) g_gameControllerSession + 0x48);
 		if (object == terrain) {
-			Vector3 position = *p_state->GetTransformDispatch()->m_position(p_state, NULL);
+			Vector3 position = *DecompThiscall(&p_state->GetTransformDispatch()->m_position, p_state);
 			Vector3 projected;
 			((Terrain*) terrain)->ProjectToSurface(&position, &projected, &normal);
 			flags |= 2;
@@ -453,7 +453,7 @@ static LegoU32 __fastcall RegisterCharacterBodyContact(
 			}
 		}
 	}
-	CharacterBodyField<Vector3>(p_state, 0x284) = *p_state->GetTransformDispatch()->m_position(p_state, NULL);
+	CharacterBodyField<Vector3>(p_state, 0x284) = *DecompThiscall(&p_state->GetTransformDispatch()->m_position, p_state);
 	Vector3 up;
 	up.m_x = up.m_z = 0.0f;
 	up.m_y = 1.0f;
@@ -506,7 +506,7 @@ static LegoU32 __fastcall ApplyCharacterBodyForces(GameObject* p_body, void*)
 		state->m_force.m_y = (1.0f - blend) * gravity + state->m_force.m_y;
 		return 0;
 	}
-	ApplyPhysicalLifecycleDampingAndGravity(state, NULL);
+	DecompThiscallFunction(&ApplyPhysicalLifecycleDampingAndGravity, state);
 	return 0;
 }
 
@@ -549,7 +549,7 @@ static void __fastcall FinishCharacterBodyMotion(GameObject* p_body, void*)
 		elapsed = 0.0f;
 		contact = 0;
 		startUp = up;
-		IntegratePhysicalLifecycleMotion((PhysicalLifecycleState*) ((LegoU8*) p_body + 0x58), NULL);
+		DecompThiscallFunction(&IntegratePhysicalLifecycleMotion, (PhysicalLifecycleState*) ((LegoU8*) p_body + 0x58));
 		return;
 	}
 	elapsed += g_currentSimulationStep;
@@ -562,7 +562,7 @@ static void __fastcall FinishCharacterBodyMotion(GameObject* p_body, void*)
 	vertical.m_y = 1.0f;
 	up.FUN_004a4ce0(&vertical, &startUp, blend);
 	contact = 0;
-	IntegratePhysicalLifecycleMotion((PhysicalLifecycleState*) ((LegoU8*) p_body + 0x58), NULL);
+	DecompThiscallFunction(&IntegratePhysicalLifecycleMotion, (PhysicalLifecycleState*) ((LegoU8*) p_body + 0x58));
 }
 
 // FUNCTION: LEGORACERS2 0x0045f950

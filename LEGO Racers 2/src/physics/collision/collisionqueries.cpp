@@ -441,7 +441,7 @@ LegoBool32 CollisionSimpleTriangles::CollectTerrainBoxContacts(
 }
 
 // Tests the sphere against each listed triangle whose plane it reaches.
-// STUB: LEGORACERS2 0x004fb180
+// FUNCTION: LEGORACERS2 0x004fb180
 LegoBool32 CollisionTriangleRecordBase::CollectIndexedTriangleSphereContacts(
 	const CollisionSphereRecord* p_sphere,
 	const CollisionTriangleIndexList* p_indices,
@@ -457,7 +457,7 @@ LegoBool32 CollisionTriangleRecordBase::CollectIndexedTriangleSphereContacts(
 							 triangle->m_normal.m_y * p_sphere->m_center.m_y +
 							 triangle->m_normal.m_x * p_sphere->m_center.m_x - triangle->m_planeDistance;
 		if (AbsoluteFloat(distance) < p_sphere->m_radius &&
-			AddTriangleSphereContact(triangle, NULL, p_sphere, distance, p_contacts) != FALSE) {
+			DecompThiscallFunction(&AddTriangleSphereContact, triangle, p_sphere, distance, p_contacts) != FALSE) {
 			touched = TRUE;
 		}
 		node = p_indices->m_nodes + node->m_nextIndex;
@@ -754,7 +754,7 @@ LegoBool32 CollisionBoxRecord::TestBoxAgainstSphereRecord(const CollisionSphereR
 		contact->m_point.m_z = p_sphere->m_center.m_z + distance * normalZ;
 	}
 
-	contact->m_flags &= (LegoU16) ~2;
+	contact->m_unk0x4a &= (LegoU16) ~2;
 	contact->m_normal.m_x = normalX;
 	contact->m_normal.m_y = normalY;
 	contact->m_normal.m_z = normalZ;
@@ -775,6 +775,36 @@ LegoBool32 CollisionBoxRecord::TestBoxAgainstSphereRecord(const CollisionSphereR
 	return TRUE;
 }
 
+// The dot product of two box axes or of an axis and the centre offset.
+static inline LegoFloat DotBoxAxes(const Vector3* p_first, const Vector3* p_second)
+{
+	return p_first->m_x * p_second->m_x + p_first->m_y * p_second->m_y + p_first->m_z * p_second->m_z;
+}
+
+// Stores p_secondAxis x p_firstAxis in p_axis, the direction of an edge
+// pair, and returns the length of the centre offset projected on it.
+static inline LegoFloat SetEdgePairAxis(
+	Vector3* p_axis,
+	const Vector3* p_firstAxis,
+	const Vector3* p_secondAxis,
+	const Vector3* p_centerDelta
+)
+{
+	LegoFloat x = p_firstAxis->m_z * p_secondAxis->m_y - p_firstAxis->m_y * p_secondAxis->m_z;
+	LegoFloat y = p_firstAxis->m_x * p_secondAxis->m_z - p_secondAxis->m_x * p_firstAxis->m_z;
+	p_axis->m_z = p_secondAxis->m_x * p_firstAxis->m_y - p_firstAxis->m_x * p_secondAxis->m_y;
+	p_axis->m_x = x;
+	p_axis->m_y = y;
+	return AbsoluteFloat(y * p_centerDelta->m_y + p_centerDelta->m_z * p_axis->m_z + x * p_centerDelta->m_x);
+}
+
+// The separating-axis test of two oriented boxes (Gottschalk's OBB test).
+// The fifteen candidate axes, written to p_axes in this order, are this
+// box's three face axes, p_second's three, then the nine edge pairs
+// p_second axis j x this box's axis i at index 6 + j * 3 + i. For each axis
+// p_overlaps receives how far the two boxes' projections overlap (in units
+// of the axis length); the test stops with FALSE at the first axis that
+// separates them. rIJ below is |this axis I . p_second axis J|.
 // STUB: LEGORACERS2 0x00505ae0
 LegoBool32 CollisionBoxRecord::TestOrientedBoxAxes(
 	const CollisionBoxRecord* p_second,
@@ -783,69 +813,145 @@ LegoBool32 CollisionBoxRecord::TestOrientedBoxAxes(
 	LegoFloat* p_overlaps
 ) const
 {
-	const LegoFloat* a = m_values;
-	const LegoFloat* b = p_second->m_values;
-	Vector3 firstAxes[3];
-	Vector3 secondAxes[3];
-	Vector3 axis;
-	LegoS32 i;
-	LegoS32 j;
-	LegoS32 outIndex = 0;
+	const Vector3* a = (const Vector3*) &m_values[3];
+	const Vector3* b = (const Vector3*) &p_second->m_values[3];
+	const LegoFloat* extentA = &m_values[12];
+	const LegoFloat* extentB = &p_second->m_values[12];
+	Vector3* axis = p_axes;
+	LegoFloat* overlap = p_overlaps;
 
-	p_centerDelta->m_x = b[0] - a[0];
-	p_centerDelta->m_y = b[1] - a[1];
-	p_centerDelta->m_z = b[2] - a[2];
-	for (i = 0; i < 3; ++i) {
-		firstAxes[i].m_x = a[3 + i * 3];
-		firstAxes[i].m_y = a[4 + i * 3];
-		firstAxes[i].m_z = a[5 + i * 3];
-		secondAxes[i].m_x = b[3 + i * 3];
-		secondAxes[i].m_y = b[4 + i * 3];
-		secondAxes[i].m_z = b[5 + i * 3];
+	*p_centerDelta = *(const Vector3*) &p_second->m_values[0];
+	p_centerDelta->m_x -= m_values[0];
+	p_centerDelta->m_y -= m_values[1];
+	p_centerDelta->m_z -= m_values[2];
+
+	// This box's face axes.
+	LegoFloat r00 = AbsoluteFloat(DotBoxAxes(&a[0], &b[0]));
+	LegoFloat r01 = AbsoluteFloat(DotBoxAxes(&a[0], &b[1]));
+	LegoFloat r02 = AbsoluteFloat(DotBoxAxes(&a[0], &b[2]));
+	*axis = a[0];
+	*overlap = r02 * extentB[2] + r01 * extentB[1] + r00 * extentB[0] + extentA[0] -
+			   AbsoluteFloat(DotBoxAxes(axis, p_centerDelta));
+	if (*overlap < 0.0f) {
+		return FALSE;
+	}
+	axis++;
+	overlap++;
+	LegoFloat r10 = AbsoluteFloat(DotBoxAxes(&a[1], &b[0]));
+	LegoFloat r11 = AbsoluteFloat(DotBoxAxes(&a[1], &b[1]));
+	LegoFloat r12 = AbsoluteFloat(DotBoxAxes(&a[1], &b[2]));
+	*axis = a[1];
+	*overlap = r12 * extentB[2] + r11 * extentB[1] + r10 * extentB[0] + extentA[1] -
+			   AbsoluteFloat(DotBoxAxes(axis, p_centerDelta));
+	if (*overlap < 0.0f) {
+		return FALSE;
+	}
+	axis++;
+	overlap++;
+	LegoFloat r20 = AbsoluteFloat(DotBoxAxes(&a[2], &b[0]));
+	LegoFloat r21 = AbsoluteFloat(DotBoxAxes(&a[2], &b[1]));
+	LegoFloat r22 = AbsoluteFloat(DotBoxAxes(&a[2], &b[2]));
+	*axis = a[2];
+	*overlap = r22 * extentB[2] + r21 * extentB[1] + r20 * extentB[0] + extentA[2] -
+			   AbsoluteFloat(DotBoxAxes(axis, p_centerDelta));
+	if (*overlap < 0.0f) {
+		return FALSE;
 	}
 
-	for (i = 0; i < 3; ++i) {
-		axis = firstAxes[i];
-		p_axes[outIndex] = axis;
-		++outIndex;
+	// p_second's face axes.
+	axis++;
+	overlap++;
+	*axis = b[0];
+	*overlap = r00 * extentA[0] + r20 * extentA[2] + r10 * extentA[1] + extentB[0] -
+			   AbsoluteFloat(DotBoxAxes(axis, p_centerDelta));
+	if (*overlap < 0.0f) {
+		return FALSE;
 	}
-	for (i = 0; i < 3; ++i) {
-		axis = secondAxes[i];
-		p_axes[outIndex] = axis;
-		++outIndex;
+	axis++;
+	overlap++;
+	*axis = b[1];
+	*overlap = r01 * extentA[0] + r21 * extentA[2] + r11 * extentA[1] + extentB[1] -
+			   AbsoluteFloat(DotBoxAxes(axis, p_centerDelta));
+	if (*overlap < 0.0f) {
+		return FALSE;
 	}
-	for (i = 0; i < 3; ++i) {
-		for (j = 0; j < 3; ++j) {
-			axis.m_x = firstAxes[i].m_y * secondAxes[j].m_z - firstAxes[i].m_z * secondAxes[j].m_y;
-			axis.m_y = firstAxes[i].m_z * secondAxes[j].m_x - firstAxes[i].m_x * secondAxes[j].m_z;
-			axis.m_z = firstAxes[i].m_x * secondAxes[j].m_y - firstAxes[i].m_y * secondAxes[j].m_x;
-			p_axes[outIndex] = axis;
-			++outIndex;
-		}
+	axis++;
+	overlap++;
+	*axis = b[2];
+	*overlap = r02 * extentA[0] + r22 * extentA[2] + r12 * extentA[1] + extentB[2] -
+			   AbsoluteFloat(DotBoxAxes(axis, p_centerDelta));
+	if (*overlap < 0.0f) {
+		return FALSE;
 	}
 
-	for (i = 0; i < 15; ++i) {
-		const Vector3* testAxis = &p_axes[i];
-		const LegoFloat distance = AbsoluteFloat(
-			p_centerDelta->m_x * testAxis->m_x + p_centerDelta->m_y * testAxis->m_y + p_centerDelta->m_z * testAxis->m_z
-		);
-		LegoFloat firstRadius = 0.0f;
-		LegoFloat secondRadius = 0.0f;
-		for (j = 0; j < 3; ++j) {
-			const LegoFloat firstProjection = AbsoluteFloat(
-				firstAxes[j].m_x * testAxis->m_x + firstAxes[j].m_y * testAxis->m_y + firstAxes[j].m_z * testAxis->m_z
-			);
-			const LegoFloat secondProjection = AbsoluteFloat(
-				secondAxes[j].m_x * testAxis->m_x + secondAxes[j].m_y * testAxis->m_y +
-				secondAxes[j].m_z * testAxis->m_z
-			);
-			firstRadius += firstProjection * a[12 + j];
-			secondRadius += secondProjection * b[12 + j];
-		}
-		p_overlaps[i] = firstRadius + secondRadius - distance;
-		if (p_overlaps[i] < 0.0f) {
-			return FALSE;
-		}
+	// Edge pairs with p_second's axis 0.
+	LegoFloat distance;
+	axis++;
+	overlap++;
+	distance = SetEdgePairAxis(axis, &a[0], &b[0], p_centerDelta);
+	*overlap = r01 * extentB[2] + r02 * extentB[1] + (r10 * extentA[2] + r20 * extentA[1]) - distance;
+	if (*overlap < 0.0f) {
+		return FALSE;
+	}
+	axis++;
+	overlap++;
+	distance = SetEdgePairAxis(axis, &a[1], &b[0], p_centerDelta);
+	*overlap = r11 * extentB[2] + r12 * extentB[1] + (r20 * extentA[0] + r00 * extentA[2]) - distance;
+	if (*overlap < 0.0f) {
+		return FALSE;
+	}
+	axis++;
+	overlap++;
+	distance = SetEdgePairAxis(axis, &a[2], &b[0], p_centerDelta);
+	*overlap = r10 * extentA[0] + r00 * extentA[1] + (r21 * extentB[2] + r22 * extentB[1]) - distance;
+	if (*overlap < 0.0f) {
+		return FALSE;
+	}
+
+	// Edge pairs with p_second's axis 1.
+	axis++;
+	overlap++;
+	distance = SetEdgePairAxis(axis, &a[0], &b[1], p_centerDelta);
+	*overlap = r00 * extentB[2] + r02 * extentB[0] + (r11 * extentA[2] + r21 * extentA[1]) - distance;
+	if (*overlap < 0.0f) {
+		return FALSE;
+	}
+	axis++;
+	overlap++;
+	distance = SetEdgePairAxis(axis, &a[1], &b[1], p_centerDelta);
+	*overlap = r10 * extentB[2] + r12 * extentB[0] + (r21 * extentA[0] + r01 * extentA[2]) - distance;
+	if (*overlap < 0.0f) {
+		return FALSE;
+	}
+	axis++;
+	overlap++;
+	distance = SetEdgePairAxis(axis, &a[2], &b[1], p_centerDelta);
+	*overlap = r11 * extentA[0] + r01 * extentA[1] + (r20 * extentB[2] + r22 * extentB[0]) - distance;
+	if (*overlap < 0.0f) {
+		return FALSE;
+	}
+
+	// Edge pairs with p_second's axis 2.
+	axis++;
+	overlap++;
+	distance = SetEdgePairAxis(axis, &a[0], &b[2], p_centerDelta);
+	*overlap = r00 * extentB[1] + r01 * extentB[0] + (r12 * extentA[2] + r22 * extentA[1]) - distance;
+	if (*overlap < 0.0f) {
+		return FALSE;
+	}
+	axis++;
+	overlap++;
+	distance = SetEdgePairAxis(axis, &a[1], &b[2], p_centerDelta);
+	*overlap = r10 * extentB[1] + r11 * extentB[0] + (r22 * extentA[0] + r02 * extentA[2]) - distance;
+	if (*overlap < 0.0f) {
+		return FALSE;
+	}
+	axis++;
+	overlap++;
+	distance = SetEdgePairAxis(axis, &a[2], &b[2], p_centerDelta);
+	*overlap = r12 * extentA[0] + r02 * extentA[1] + (r20 * extentB[1] + r21 * extentB[0]) - distance;
+	if (*overlap < 0.0f) {
+		return FALSE;
 	}
 	return TRUE;
 }
@@ -898,92 +1004,81 @@ LegoBool32 CollisionBoxRecord::SelectMinimumBoxAxis(
 	return TRUE;
 }
 
+// Records the contact of two overlapping boxes along the axis that
+// separates them least (TestOrientedBoxAxes' order). For a face of this box
+// the contact point is p_other's deepest corner moved back by the
+// penetration, for a face of p_other it is this box's deepest corner. For
+// an edge pair it is the point on this box's edge line nearest to p_other's
+// edge line (the edge line crossing the plane through p_other's edge and
+// the normal); parallel edges record no contact and return FALSE.
 // STUB: LEGORACERS2 0x005066f0
 LegoBool32 CollisionBoxRecord::TestBoxAgainstBoxRecord(const CollisionBoxRecord* p_other) const
 {
-	CollisionPairQueryState* state = g_collisionServiceState;
-	CollisionContact* contact;
 	Vector3 centerDelta;
 	Vector3 normal;
-	Vector3 firstPoint;
-	Vector3 secondPoint;
 	LegoFloat penetration;
 	LegoS32 axisIndex;
-	if (this->SelectMinimumBoxAxis(p_other, &centerDelta, &normal, &penetration, &axisIndex) == FALSE) {
+	if (SelectMinimumBoxAxis(p_other, &centerDelta, &normal, &penetration, &axisIndex) == FALSE) {
 		return FALSE;
 	}
-	contact = &state->m_records[state->m_currentLinkCount];
-	if (axisIndex < 3) {
+	CollisionContact* contact = &g_collisionServiceState->m_records[g_collisionServiceState->m_currentLinkCount];
+	switch (axisIndex) {
+	case 0:
+	case 1:
+	case 2:
 		p_other->GetOpposingBoxSupportPoint(&normal, &contact->m_point);
-		contact->m_point.m_x -= penetration * normal.m_x;
-		contact->m_point.m_y -= penetration * normal.m_y;
-		contact->m_point.m_z -= penetration * normal.m_z;
-	}
-	else if (axisIndex < 6) {
-		this->GetBoxSupportPoint(&normal, &contact->m_point);
-	}
-	else {
-		const LegoS32 firstAxisIndex = (axisIndex - 6) / 3;
-		const LegoS32 secondAxisIndex = (axisIndex - 6) % 3;
-		const LegoFloat* a = m_values;
-		const LegoFloat* b = p_other->m_values;
-		Vector3 axisA = {a[3 + firstAxisIndex * 3], a[4 + firstAxisIndex * 3], a[5 + firstAxisIndex * 3]};
-		Vector3 axisB = {b[3 + secondAxisIndex * 3], b[4 + secondAxisIndex * 3], b[5 + secondAxisIndex * 3]};
-		LegoFloat aa;
-		LegoFloat ab;
-		LegoFloat bb;
-		LegoFloat aw;
-		LegoFloat bw;
-		LegoFloat denominator;
-		LegoFloat firstDistance;
-		LegoFloat secondDistance;
-		this->GetBoxSupportPoint(&normal, &firstPoint);
-		p_other->GetOpposingBoxSupportPoint(&normal, &secondPoint);
-		{
-			const LegoFloat offsetA = (firstPoint.m_x - a[0]) * axisA.m_x + (firstPoint.m_y - a[1]) * axisA.m_y +
-									  (firstPoint.m_z - a[2]) * axisA.m_z;
-			const LegoFloat offsetB = (secondPoint.m_x - b[0]) * axisB.m_x + (secondPoint.m_y - b[1]) * axisB.m_y +
-									  (secondPoint.m_z - b[2]) * axisB.m_z;
-			firstPoint.m_x -= offsetA * axisA.m_x;
-			firstPoint.m_y -= offsetA * axisA.m_y;
-			firstPoint.m_z -= offsetA * axisA.m_z;
-			secondPoint.m_x -= offsetB * axisB.m_x;
-			secondPoint.m_y -= offsetB * axisB.m_y;
-			secondPoint.m_z -= offsetB * axisB.m_z;
-		}
-		aa = axisA.m_x * axisA.m_x + axisA.m_y * axisA.m_y + axisA.m_z * axisA.m_z;
-		ab = axisA.m_x * axisB.m_x + axisA.m_y * axisB.m_y + axisA.m_z * axisB.m_z;
-		bb = axisB.m_x * axisB.m_x + axisB.m_y * axisB.m_y + axisB.m_z * axisB.m_z;
-		aw = axisA.m_x * (firstPoint.m_x - secondPoint.m_x) + axisA.m_y * (firstPoint.m_y - secondPoint.m_y) +
-			 axisA.m_z * (firstPoint.m_z - secondPoint.m_z);
-		bw = axisB.m_x * (firstPoint.m_x - secondPoint.m_x) + axisB.m_y * (firstPoint.m_y - secondPoint.m_y) +
-			 axisB.m_z * (firstPoint.m_z - secondPoint.m_z);
-		denominator = aa * bb - ab * ab;
+		contact->m_unk0x4a &= (LegoU16) ~2;
+		contact->m_normal = normal;
+		contact->m_separationAxis = normal;
+		contact->m_penetration = penetration;
+		contact->m_point.m_x += -penetration * contact->m_normal.m_x;
+		contact->m_point.m_y += -penetration * contact->m_normal.m_y;
+		contact->m_point.m_z += -penetration * contact->m_normal.m_z;
+		break;
+	case 3:
+	case 4:
+	case 5:
+		GetBoxSupportPoint(&normal, &contact->m_point);
+		contact->m_unk0x4a &= (LegoU16) ~2;
+		contact->m_normal = normal;
+		contact->m_separationAxis = normal;
+		contact->m_penetration = penetration;
+		break;
+	default: {
+		LegoS32 otherAxisIndex = (axisIndex - 6) / 3;
+		LegoS32 axisIndexA = axisIndex - 6 - otherAxisIndex * 3;
+		Vector3 point;
+		Vector3 otherPoint;
+		contact->m_unk0x4a &= (LegoU16) ~2;
+		contact->m_normal = normal;
+		contact->m_separationAxis = normal;
+		contact->m_penetration = penetration;
+		GetBoxSupportPoint(&contact->m_normal, &point);
+		p_other->GetOpposingBoxSupportPoint(&contact->m_normal, &otherPoint);
+
+		// The normal of the plane through p_other's edge and the contact normal.
+		const Vector3* otherAxis = (const Vector3*) &p_other->m_values[3 + otherAxisIndex * 3];
+		const Vector3* n = &contact->m_normal;
+		LegoFloat planeZ = otherAxis->m_y * n->m_x - otherAxis->m_x * n->m_y;
+		LegoFloat planeX = n->m_y * otherAxis->m_z - otherAxis->m_y * n->m_z;
+		LegoFloat planeY = otherAxis->m_x * n->m_z - otherAxis->m_z * n->m_x;
+		const Vector3* axis = (const Vector3*) &m_values[3 + axisIndexA * 3];
+		LegoFloat denominator = planeZ * axis->m_z + planeY * axis->m_y + planeX * axis->m_x;
 		if (AbsoluteFloat(denominator) < 0.0000001f) {
-			contact->m_point.m_x = (firstPoint.m_x + secondPoint.m_x) * 0.5f;
-			contact->m_point.m_y = (firstPoint.m_y + secondPoint.m_y) * 0.5f;
-			contact->m_point.m_z = (firstPoint.m_z + secondPoint.m_z) * 0.5f;
+			return FALSE;
 		}
-		else {
-			firstDistance = (ab * bw - bb * aw) / denominator;
-			secondDistance = (aa * bw - ab * aw) / denominator;
-			firstPoint.m_x += firstDistance * axisA.m_x;
-			firstPoint.m_y += firstDistance * axisA.m_y;
-			firstPoint.m_z += firstDistance * axisA.m_z;
-			secondPoint.m_x += secondDistance * axisB.m_x;
-			secondPoint.m_y += secondDistance * axisB.m_y;
-			secondPoint.m_z += secondDistance * axisB.m_z;
-			contact->m_point.m_x = (firstPoint.m_x + secondPoint.m_x) * 0.5f;
-			contact->m_point.m_y = (firstPoint.m_y + secondPoint.m_y) * 0.5f;
-			contact->m_point.m_z = (firstPoint.m_z + secondPoint.m_z) * 0.5f;
-		}
+		contact->m_point = point;
+		LegoFloat distance = ((otherPoint.m_z * planeZ + otherPoint.m_y * planeY + otherPoint.m_x * planeX) -
+							  (point.m_z * planeZ + point.m_y * planeY + point.m_x * planeX)) /
+							 denominator;
+		contact->m_point.m_x += distance * axis->m_x;
+		contact->m_point.m_y += distance * axis->m_y;
+		contact->m_point.m_z += distance * axis->m_z;
+		break;
 	}
-	contact->m_flags &= (LegoU16) ~2;
-	contact->m_normal = normal;
-	contact->m_separationAxis = normal;
-	contact->m_penetration = penetration;
-	if (state->m_currentLinkCount < 0xff) {
-		++state->m_currentLinkCount;
+	}
+	if (g_collisionServiceState->m_currentLinkCount < 0xff) {
+		++g_collisionServiceState->m_currentLinkCount;
 	}
 	return TRUE;
 }
@@ -1257,7 +1352,7 @@ LegoBool32 CollisionSphereRecord::AppendSphereSphereContact(const CollisionSpher
 
 	CollisionPairQueryState* state = g_collisionServiceState;
 	CollisionContact* contact = &state->m_records[state->m_currentLinkCount];
-	contact->m_flags &= (LegoU16) ~2;
+	contact->m_unk0x4a &= (LegoU16) ~2;
 	const LegoFloat inverseDistance = 1.0f / (LegoFloat) sqrt(distanceSquared);
 	contact->m_normal.m_x = inverseDistance * deltaX;
 	contact->m_normal.m_y = inverseDistance * deltaY;

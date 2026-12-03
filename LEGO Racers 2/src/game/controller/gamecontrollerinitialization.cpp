@@ -109,14 +109,14 @@ void GameController::Initialize()
 		GameObjectTemplate templates[13];
 		SetTemplate(&templates[0], "Pause Detector", 10);
 		storage = AllocateHeapMemory(0x58);
-		m_pauseDetector = storage == NULL ? NULL : ConstructPauseDetector(storage, NULL, &templates[0]);
+		m_pauseDetector = storage == NULL ? NULL : DecompThiscallFunction(&ConstructPauseDetector, storage, &templates[0]);
 		ActivateStartupObject(m_pauseDetector);
 
 		storage = AllocateHeapMemory(0x1c);
 		m_unk0x70 = storage == NULL ? NULL : ConstructGamePauseObserver(storage);
 		InitializeAuxiliaryObject(m_unk0x70);
 		AudioService* audio = GetAudioService(TRUE);
-		audio->m_vtable->m_unk0x54(audio, NULL, (LegoU32) "host0:..\\");
+		DecompThiscallVoid(&audio->m_vtable->m_unk0x54, audio, (LegoU32) "host0:..\\");
 
 		BodypartManagerTemplate bodyparts;
 		SetTemplate(&bodyparts.m_base, "Bodypart Manager", 2);
@@ -129,12 +129,12 @@ void GameController::Initialize()
 		bodyparts.m_paths[6] = CharBuffer128("game data\\Ramas\\rama heads\\heads.txt");
 		bodyparts.m_paths[7] = CharBuffer128("game data\\Ramas\\Rama bodies\\torsos.txt");
 		storage = AllocateHeapMemory(0x49c);
-		m_bodypartManager = storage == NULL ? NULL : ConstructBodypartManager(storage, NULL, &bodyparts);
+		m_bodypartManager = storage == NULL ? NULL : DecompThiscallFunction(&ConstructBodypartManager, storage, &bodyparts);
 		ActivateStartupObject(m_bodypartManager);
 		storage = AllocateHeapMemory(0x15ec);
-		m_unk0x90 = storage == NULL ? NULL : ((ControllerEventRecordTable*) storage)->ConstructControllerEventRecords();
+		m_unk0x90 = storage == NULL ? NULL : (ControllerEventRecordTable*) ((ControllerEventRecordTable*) storage)->ConstructControllerEventRecords();
 		storage = AllocateHeapMemory(0x3c74);
-		m_unk0x8c = storage == NULL ? NULL : ConstructControllerSaveRecords(storage, NULL);
+		m_unk0x8c = storage == NULL ? NULL : (StoryManager*) DecompThiscallFunction(&ConstructControllerSaveRecords, storage);
 
 		SetTemplate(&templates[2], "Secondary Manager", 2);
 		storage = AllocateHeapMemory(0x4f8);
@@ -146,11 +146,11 @@ void GameController::Initialize()
 		ActivateStartupObject(m_killSphereSupervisor);
 		SetTemplate(&templates[4], "ReverbManager", 10);
 		storage = AllocateHeapMemory(0xbc);
-		m_reverbManager = storage == NULL ? NULL : ConstructReverbManager(storage, NULL, &templates[4]);
+		m_reverbManager = storage == NULL ? NULL : DecompThiscallFunction(&ConstructReverbManager, storage, &templates[4]);
 		ActivateStartupObject(m_reverbManager);
 		SetTemplate(&templates[5], "Battle Manager", 2);
 		storage = AllocateHeapMemory(0xc4);
-		m_battleManager = storage == NULL ? NULL : ConstructBattleManager(storage, NULL, &templates[5]);
+		m_battleManager = storage == NULL ? NULL : DecompThiscallFunction(&ConstructBattleManager, storage, &templates[5]);
 		ActivateStartupObject(m_battleManager);
 		SetTemplate(&templates[6], "Foyer Manager", 2);
 		storage = AllocateHeapMemory(0x15c);
@@ -178,10 +178,10 @@ void GameController::Initialize()
 		InitializeAuxiliaryObject(m_unk0xb4);
 		SetTemplate(&templates[11], "Network App Layer", 2);
 		storage = AllocateHeapMemory(0x2b0c);
-		m_networkApp = storage == NULL ? NULL : ConstructNetworkAppLayer(storage, NULL, &templates[11]);
+		m_networkApp = storage == NULL ? NULL : DecompThiscallFunction(&ConstructNetworkAppLayer, storage, &templates[11]);
 		ActivateStartupObject(m_networkApp);
 		storage = AllocateHeapMemory(0x6c);
-		m_unk0xc8 = storage == NULL ? NULL : ConstructControllerStartupScene(storage, NULL);
+		m_unk0xc8 = storage == NULL ? NULL : DecompThiscallFunction(&ConstructControllerStartupScene, storage);
 		ActivateStartupObject(m_unk0xc8);
 
 		StartupPlayerSettings* playerSettings = (StartupPlayerSettings*) ((LegoU8*) GetGameControllerSession() + 0x4c);

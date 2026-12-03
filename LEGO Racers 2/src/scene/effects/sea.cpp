@@ -1,6 +1,7 @@
 #include "core/strings/charbuffer128.h"
 #include "game/objects/gameobjectdispatch.h"
 #include "game/objects/gameobjectfactoryregistry.h"
+#include "math/floatround.h"
 #include "math/matrix3.h"
 #include "math/vector3.h"
 #include "memory/memoryheap.h"
@@ -186,10 +187,14 @@ static const GameObjectDispatchView g_seaDispatch = {
 static inline LegoS32 RoundSeaValue(LegoFloat p_value)
 {
 	LegoS32 result;
+#if LR2_MSVC_X86_TRICKS
 	__asm {
 		fld p_value
 		fistp result
 	}
+#else
+	result = RoundToNearestEvenInt(p_value);
+#endif
 	return result;
 }
 

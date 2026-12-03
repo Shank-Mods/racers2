@@ -4,6 +4,7 @@
 #include "game/objects/gameobjectdispatch.h"
 #include "game/objects/gameobjectgeometry.h"
 #include "game/objects/gameobjectrenderprep.h"
+#include "math/floatround.h"
 #include "math/matrix3.h"
 #include "math/vector3.h"
 #include "memory/memoryheap.h"
@@ -295,14 +296,14 @@ GameObject::GameObject(GameObjectType p_type, GameObjectTemplate* p_template, vo
 	GetGameManager()->RegisterObject(this);
 }
 
-// STUB: LEGORACERS2 0x004a2ed0
+// FUNCTION: LEGORACERS2 0x004a2ed0
 GameObject::~GameObject()
 {
 	m_vtable = &g_gameObjectBaseDispatch;
 	if (GetMemoryHeap()->m_unk0x0c == 0) {
 		AudioService* service = GetAudioService(FALSE);
 		if (service != NULL) {
-			service->m_vtable->m_removeSource(service, NULL, (LegoU32) this);
+			DecompThiscallVoid(&service->m_vtable->m_removeSource, service, (LegoU32) this);
 		}
 	}
 
@@ -376,14 +377,14 @@ void GameObject::ApplyChildTransform(const LegoFloat* p_position, const LegoFloa
 void GameObject::SetParent(GameObject* p_parent, LegoU32 p_flag)
 {
 	GameLifecycleComponent* lifecycle = m_lifecycle0x54;
-	if (lifecycle != NULL && lifecycle->m_vtable->m_isActive(lifecycle, NULL, 0) != FALSE) {
+	if (lifecycle != NULL && DecompThiscall(&lifecycle->m_vtable->m_isActive, lifecycle, 0) != FALSE) {
 		if (p_parent->m_lifecycle0x54 != NULL) {
 			lifecycle->SetLifecycleParent(p_parent->m_lifecycle0x54, p_flag);
 		}
 	}
 	m_parent = p_parent;
 	if (p_flag == 0) {
-		m_vtable->m_action0x08(this, NULL);
+		DecompThiscallVoid(&m_vtable->m_action0x08, this);
 	}
 }
 
@@ -410,7 +411,7 @@ void GameObject::UpdateRegion(void* p_region)
 	if (child != NULL && child->m_mesh != NULL) {
 		GameObjectRegionKey* key = (GameObjectRegionKey*) &m_unk0x4c;
 		m_unk0x50 = child->m_mesh->m_radius;
-		TestGameObjectRegion((GameObjectRegion*) p_region, NULL, &child->m_position, m_unk0x50, key);
+		DecompThiscallFunction(&TestGameObjectRegion, (GameObjectRegion*) p_region, &child->m_position, m_unk0x50, key);
 	}
 }
 
@@ -493,14 +494,14 @@ void GameLifecycleComponent::SetLifecycleParent(GameLifecycleComponent* p_parent
 	}
 
 	const LifecycleTransformDispatch* lifecycleDispatch = (const LifecycleTransformDispatch*) m_vtable;
-	const Vector3* position = lifecycleDispatch->m_position((PhysicalLifecycleState*) this, NULL);
+	const Vector3* position = DecompThiscall(&lifecycleDispatch->m_position, (PhysicalLifecycleState*) this);
 	lifecycle->m_parentOffset = *position;
 
-	const Quaternion* orientation = lifecycleDispatch->m_orientation((PhysicalLifecycleState*) this, NULL);
+	const Quaternion* orientation = DecompThiscall(&lifecycleDispatch->m_orientation, (PhysicalLifecycleState*) this);
 	lifecycle->m_parentOrientation = *orientation;
 
 	const LifecycleTransformDispatch* parentDispatch = (const LifecycleTransformDispatch*) p_parent->m_vtable;
-	LegoU32 parentValue = parentDispatch->m_value0x04((PhysicalLifecycleState*) p_parent, NULL);
+	LegoU32 parentValue = DecompThiscall(&parentDispatch->m_value0x04, (PhysicalLifecycleState*) p_parent);
 	lifecycle->m_savedParentValue = lifecycle->m_parentValue;
 	lifecycle->m_parent = (PhysicalLifecycleState*) p_parent;
 	lifecycle->m_parentValue = parentValue;
@@ -532,7 +533,7 @@ LegoBool32 GameObject::IsVisible()
 {
 	GameObjectChildBuffer* child = (GameObjectChildBuffer*) m_unk0x48;
 	void* camera = g_unk0x00679ef0;
-	LegoFloat depth = GetGameObjectViewDepth(camera, NULL, &child->m_position);
+	LegoFloat depth = DecompThiscallFunction(&GetGameObjectViewDepth, camera, &child->m_position);
 	child->m_projectedDepth = depth;
 	if (!(m_unk0x50 + depth > 0.1f)) {
 		return FALSE;
@@ -545,13 +546,13 @@ LegoBool32 GameObject::IsVisible()
 		return FALSE;
 	}
 
-	if (IsPointWithinGameObjectView((LegoU8*) camera + 0x270, NULL, &child->m_position, m_unk0x50) == FALSE) {
+	if (DecompThiscallFunction(&IsPointWithinGameObjectView, (LegoU8*) camera + 0x270, &child->m_position, m_unk0x50) == FALSE) {
 		return FALSE;
 	}
 
 	GameObjectShadowState* shadowState = (GameObjectShadowState*) g_unk0x0067bafc;
 	if (shadowState != NULL) {
-		m_vtable->m_action0x4c(this, NULL, (LegoU32) shadowState);
+		DecompThiscallVoid(&m_vtable->m_action0x4c, this, (LegoU32) shadowState);
 		if ((LegoS8) m_unk0x4c >= 0) {
 			LegoU8* map = shadowState->m_objectMaps[(LegoS8) m_unk0x4c].m_bytes;
 			LegoU8 state = map[(LegoS16) m_unk0x4e];
@@ -564,12 +565,7 @@ LegoBool32 GameObject::IsVisible()
 
 	GameObjectTransformedBuffer* transformed = (GameObjectTransformedBuffer*) child->m_transformedVertices;
 	if (transformed != NULL) {
-		if (IsPointWithinGameObjectView(
-				(LegoU8*) camera + 0x270,
-				NULL,
-				&transformed->m_center,
-				transformed->m_unk0x70
-			) == FALSE) {
+		if (DecompThiscallFunction(&IsPointWithinGameObjectView, (LegoU8*) camera + 0x270, &transformed->m_center, transformed->m_unk0x70) == FALSE) {
 			return FALSE;
 		}
 
@@ -671,13 +667,7 @@ LegoFloat __fastcall GetGameObjectViewDepth(void* p_camera, void*, const Vector3
 LegoBool32 __fastcall UpdateFoyerModelRenderRegion(GameObject* p_object, void*, void* p_region)
 {
 	GameObjectChildBuffer* child = (GameObjectChildBuffer*) p_object->m_unk0x48;
-	return TestGameObjectRegion(
-		(GameObjectRegion*) p_region,
-		NULL,
-		&child->m_position,
-		p_object->m_unk0x50,
-		(GameObjectRegionKey*) &p_object->m_unk0x4c
-	);
+	return DecompThiscallFunction(&TestGameObjectRegion, (GameObjectRegion*) p_region, &child->m_position, p_object->m_unk0x50, (GameObjectRegionKey*) &p_object->m_unk0x4c);
 }
 
 // STUB: LEGORACERS2 0x004d40a0
@@ -714,12 +704,17 @@ LegoBool32 __fastcall TestGameObjectRegion(
 	LegoFloat scaledZ = position.m_z * p_region->m_inverseCellDepth - 0.5f;
 	LegoS32 cellX;
 	LegoS32 cellZ;
+#if LR2_MSVC_X86_TRICKS
 	__asm {
 		fld scaledX
 		fistp cellX
 		fld scaledZ
 		fistp cellZ
 	}
+#else
+	cellX = RoundToNearestEvenInt(scaledX);
+	cellZ = RoundToNearestEvenInt(scaledZ);
+#endif
 	if (cellX < 0 || cellZ < 0 || cellX >= p_region->m_gridWidth || cellZ >= p_region->m_gridDepth) {
 		return FALSE;
 	}

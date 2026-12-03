@@ -127,7 +127,7 @@ LegoS32 MenuWidgetBase::GetNavigationDirection(const LegoU32* p_input, LegoU32 p
 	}
 	if (direction != 0) {
 		navigation->ReadDirectionInput(1);
-		LegoU32 flags = p_axis == 0 ? navigation->m_horizontalFlags : navigation->m_verticalFlags;
+		LegoU32 flags = p_axis == 0 ? navigation->m_heldButtons : navigation->m_pressedButtons;
 		if ((flags & 1) == 0) {
 			direction = 0;
 		}
@@ -164,10 +164,10 @@ void MenuWidgetBase::UpdateBounds()
 			if (sprite->m_top < m_bounds[1]) {
 				m_bounds[1] = sprite->m_top;
 			}
-			if (m_bounds[2] < sprite->m_left + size[0]) {
+			if (sprite->m_left + size[0] > m_bounds[2]) {
 				m_bounds[2] = sprite->m_left + size[0];
 			}
-			if (m_bounds[3] < sprite->m_top + size[1]) {
+			if (sprite->m_top + size[1] > m_bounds[3]) {
 				m_bounds[3] = sprite->m_top + size[1];
 			}
 		}

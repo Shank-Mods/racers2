@@ -26,6 +26,9 @@ struct SecondaryDisplayMode {
 };
 DECOMP_SIZE_ASSERT(SecondaryDisplayMode, 0x0c);
 
+struct SecondaryCarSelector;
+struct SecondaryCharacterSelector;
+
 struct SecondaryManager : GameObject {
 	void BeginSecondaryLoad();
 	void BeginSecondarySave();
@@ -49,15 +52,15 @@ struct SecondaryManager : GameObject {
 	LegoS32 m_requestedState; // 0x60
 	LegoU32 m_unk0x64;
 	LegoS32 m_loadedCarSet;     // 0x68
-	void* m_carSelection;       // 0x6c
-	void* m_characterSelection; // 0x70
+	SecondaryCarSelector* m_carSelection;             // 0x6c
+	SecondaryCharacterSelector* m_characterSelection; // 0x70
 	void* m_unk0x74;
 	struct SecondaryManagerMediaState* m_unk0x78;
-	void* m_unk0x7c;
+	struct MenuNavigationState* m_unk0x7c; // 0x7c, the menu mouse pointer
 	void* m_unk0x80;
 	void* m_unk0x84;
-	void* m_unk0x88;
-	void* m_unk0x8c;
+	struct SecondaryCategoryWheel* m_unk0x88; // 0x88, the main menu wheel
+	struct SecondaryMessageBox* m_unk0x8c; // 0x8c, the centred message
 	CharBuffer128 m_startupPath; // 0x90
 	void* m_unk0x110;
 	void* m_resourcePointers[3]; // 0x114

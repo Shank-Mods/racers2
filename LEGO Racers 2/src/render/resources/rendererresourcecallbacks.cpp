@@ -4,17 +4,6 @@
 
 #include <string.h>
 
-RendererAuxiliaryResourceRecord* DisplayRenderer::FindAuxiliaryResourceByPath(const LegoChar* p_path)
-{
-	for (LegoS32 index = 0; index < 125; ++index) {
-		RendererAuxiliaryResourceRecord* record = &m_auxiliaryResources[index];
-		if (record->m_inUse != 0 && strcmp(record->m_path, p_path) == 0) {
-			return record;
-		}
-	}
-	return NULL;
-}
-
 LegoBool32 RendererAuxiliaryResourceRecord::ClearAuxiliaryResourceCallback(RendererAuxiliaryResourceCallback p_callback)
 {
 	if (m_path[0] == '\0' || m_callback != p_callback) {
@@ -24,20 +13,14 @@ LegoBool32 RendererAuxiliaryResourceRecord::ClearAuxiliaryResourceCallback(Rende
 	return TRUE;
 }
 
-// STUB: LEGORACERS2 0x004c10d0
-void __fastcall RegisterResourceCallback(
-	DisplayRenderer* p_renderer,
-	void*,
-	const LegoChar* p_path,
-	RendererAuxiliaryResourceCallback p_callback
-)
+// FUNCTION: LEGORACERS2 0x004c10d0
+void DisplayRenderer::RegisterResourceCallback(const LegoChar* p_path, RendererAuxiliaryResourceCallback p_callback)
 {
-	RendererResourceLookupEntry* entry = &p_renderer->m_resourceLookup[p_renderer->m_resourceLookupCount];
-	entry->m_callback = p_callback;
-	memcpy(entry->m_path, p_path, strlen(p_path) + 1);
-	p_renderer->m_resourceLookupCount++;
+	m_resourceLookup[m_resourceLookupCount].m_callback = p_callback;
+	strcpy(m_resourceLookup[m_resourceLookupCount].m_path, p_path);
+	m_resourceLookupCount++;
 
-	RendererAuxiliaryResourceRecord* record = p_renderer->FindAuxiliaryResourceByPath(p_path);
+	RendererAuxiliaryResourceRecord* record = FindAuxiliaryResource(p_path);
 	if (record != NULL) {
 		record->SetCallback(p_callback);
 	}
@@ -55,7 +38,7 @@ void DisplayRenderer::UnregisterResourceCallback(RendererAuxiliaryResourceCallba
 	}
 
 	RendererResourceLookupEntry* entry = &m_resourceLookup[index];
-	RendererAuxiliaryResourceRecord* record = this->FindAuxiliaryResourceByPath(entry->m_path);
+	RendererAuxiliaryResourceRecord* record = FindAuxiliaryResource(entry->m_path);
 	if (record != NULL) {
 		record->ClearAuxiliaryResourceCallback(p_callback);
 	}

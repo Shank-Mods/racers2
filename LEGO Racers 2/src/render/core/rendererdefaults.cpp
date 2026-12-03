@@ -70,12 +70,12 @@ void DisplayRenderer::InitializeDefaultRenderStates()
 		}
 
 		SetTextureFiltering(1);
-		m_vtable->m_setDepthState(this, NULL, 1);
-		m_vtable->m_action0xc8(this, NULL, 0);
+		DecompThiscallVoid(&m_vtable->m_setDepthState, this, 1);
+		DecompThiscallVoid(&m_vtable->m_action0xc8, this, 0);
 	}
 
 	ResetTextureStages();
-	m_vtable->m_action0x124(this, NULL, 0);
+	DecompThiscallVoid(&m_vtable->m_action0x124, this, 0);
 }
 
 // STUB: LEGORACERS2 0x004dc590

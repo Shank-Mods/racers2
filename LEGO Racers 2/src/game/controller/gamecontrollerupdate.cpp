@@ -104,7 +104,7 @@ LegoU32 GameController::Update(LegoU32 p_elapsed)
 			}
 			secondary->ReleaseMenuResources(1);
 		}
-		PrepareSecondarySessionPlayers(secondary, NULL);
+		DecompThiscallFunctionVoid(&PrepareSecondarySessionPlayers, secondary);
 
 		if (FUN_004b4a60((LegoChar*) "/foyer") != FALSE) {
 			m_state = 3;
@@ -134,7 +134,7 @@ LegoU32 GameController::Update(LegoU32 p_elapsed)
 		SecondaryManagerModeState* modeState = (SecondaryManagerModeState*) secondary->m_unk0x17c;
 		LegoU32 culling = (modeState->m_flags >> 11) & 1;
 		const RendererMainDispatch* rendererDispatch = (const RendererMainDispatch*) g_displayRenderer->m_vtable;
-		rendererDispatch->m_setClockwiseCulling(g_displayRenderer, NULL, culling);
+		DecompThiscallVoid(&rendererDispatch->m_setClockwiseCulling, g_displayRenderer, culling);
 		g_inputControllerManager->m_unk0x68 = culling;
 		return 1;
 	}
@@ -153,7 +153,7 @@ LegoU32 GameController::Update(LegoU32 p_elapsed)
 		}
 		m_state = 0;
 		m_stateStarted = 0;
-		((const RendererMainDispatch*) g_displayRenderer->m_vtable)->m_setClockwiseCulling(g_displayRenderer, NULL, 0);
+		DecompThiscallVoid(&((const RendererMainDispatch*) g_displayRenderer->m_vtable)->m_setClockwiseCulling, g_displayRenderer, 0);
 		g_inputControllerManager->m_unk0x68 = 0;
 		return 1;
 
@@ -164,7 +164,7 @@ LegoU32 GameController::Update(LegoU32 p_elapsed)
 		this->PrepareFoyerControllerScene();
 		ResetControllerSimulationScheduler();
 		g_gameController.PrepareControllerSceneChildren();
-		StartFoyerManager(m_foyerManager, NULL);
+		DecompThiscallFunctionVoid(&StartFoyerManager, m_foyerManager);
 		break;
 
 	case 4: {

@@ -153,10 +153,10 @@ void __fastcall InitializeAudioPcmBuffer(AudioService* p_service, void*, WAVEFOR
 		void* data = NULL;
 		DWORD bytes = 0;
 		HRESULT result = state.m_pcmBuffer->Lock(0, 0, &data, &bytes, NULL, NULL, DSBLOCK_ENTIREBUFFER);
-		CheckAudioMediaResult(p_service, NULL, result);
+		p_service->CheckMediaResult(result);
 		ClearAudioBytes(data, bytes);
 		result = state.m_pcmBuffer->Unlock(data, bytes, NULL, 0);
-		CheckAudioMediaResult(p_service, NULL, result);
+		p_service->CheckMediaResult(result);
 		g_audioBackend->m_device->Compact();
 	}
 }

@@ -117,42 +117,42 @@ void RendererVertexBuffer::CopyVerticesFrom(RendererVertexBuffer* p_source, Lego
 {
 	const VertexBufferCopyDispatch* destinationDispatch = GetVertexBufferDispatch(this);
 	const VertexBufferCopyDispatch* sourceDispatch = GetVertexBufferDispatch(p_source);
-	LegoS32 sourceCount = (LegoS32) sourceDispatch->m_getCount(p_source, NULL);
-	if (destinationDispatch->m_lock(this, NULL, p_start, sourceCount, 1, 0) != 1) {
+	LegoS32 sourceCount = (LegoS32) DecompThiscall(&sourceDispatch->m_getCount, p_source);
+	if (DecompThiscall(&destinationDispatch->m_lock, this, p_start, sourceCount, 1, 0) != 1) {
 		return;
 	}
 
-	if (sourceDispatch->m_getAttributes(p_source, NULL) == destinationDispatch->m_getAttributes(this, NULL) &&
-		sourceDispatch->m_getTextureCount(p_source, NULL) == destinationDispatch->m_getTextureCount(this, NULL)) {
-		LegoU32 byteCount = sourceDispatch->m_getStride(p_source, NULL) * sourceDispatch->m_getCount(p_source, NULL);
+	if (DecompThiscall(&sourceDispatch->m_getAttributes, p_source) == DecompThiscall(&destinationDispatch->m_getAttributes, this) &&
+		DecompThiscall(&sourceDispatch->m_getTextureCount, p_source) == DecompThiscall(&destinationDispatch->m_getTextureCount, this)) {
+		LegoU32 byteCount = DecompThiscall(&sourceDispatch->m_getStride, p_source) * DecompThiscall(&sourceDispatch->m_getCount, p_source);
 		CopyMemoryBlock(
-			destinationDispatch->m_getVertex(this, NULL, p_start),
-			sourceDispatch->m_getVertex(p_source, NULL, 0),
+			DecompThiscall(&destinationDispatch->m_getVertex, this, p_start),
+			DecompThiscall(&sourceDispatch->m_getVertex, p_source, 0),
 			byteCount
 		);
-		destinationDispatch->m_unlock(this, NULL, 1);
+		DecompThiscallVoid(&destinationDispatch->m_unlock, this, 1);
 		return;
 	}
 
 	LegoU32 attributes =
-		sourceDispatch->m_getAttributes(p_source, NULL) & destinationDispatch->m_getAttributes(this, NULL);
-	LegoS32 textureCount = sourceDispatch->m_getTextureCount(p_source, NULL);
-	LegoS32 destinationTextureCount = destinationDispatch->m_getTextureCount(this, NULL);
+		DecompThiscall(&sourceDispatch->m_getAttributes, p_source) & DecompThiscall(&destinationDispatch->m_getAttributes, this);
+	LegoS32 textureCount = DecompThiscall(&sourceDispatch->m_getTextureCount, p_source);
+	LegoS32 destinationTextureCount = DecompThiscall(&destinationDispatch->m_getTextureCount, this);
 	if (destinationTextureCount < textureCount) {
 		textureCount = destinationTextureCount;
 	}
-	destinationDispatch->m_setCursor(this, NULL, p_start);
-	sourceDispatch->m_setCursor(p_source, NULL, 0);
-	LegoS32 vertexCount = (LegoS32) sourceDispatch->m_getCount(p_source, NULL);
+	DecompThiscallVoid(&destinationDispatch->m_setCursor, this, p_start);
+	DecompThiscallVoid(&sourceDispatch->m_setCursor, p_source, 0);
+	LegoS32 vertexCount = (LegoS32) DecompThiscall(&sourceDispatch->m_getCount, p_source);
 	for (LegoS32 vertex = 0; vertex < vertexCount; vertex++) {
 		if ((attributes & 1) != 0) {
-			destinationDispatch->m_setCurrentPosition(this, NULL, sourceDispatch->m_getCurrentPosition(p_source, NULL));
+			destinationDispatch->m_setCurrentPosition(this, NULL, DecompThiscall(&sourceDispatch->m_getCurrentPosition, p_source));
 		}
 		if ((attributes & 2) != 0) {
-			destinationDispatch->m_setCurrentNormal(this, NULL, sourceDispatch->m_getCurrentNormal(p_source, NULL));
+			destinationDispatch->m_setCurrentNormal(this, NULL, DecompThiscall(&sourceDispatch->m_getCurrentNormal, p_source));
 		}
 		if ((attributes & 0x14) != 0) {
-			destinationDispatch->m_setCurrentColor(this, NULL, sourceDispatch->m_getCurrentColor(p_source, NULL));
+			destinationDispatch->m_setCurrentColor(this, NULL, DecompThiscall(&sourceDispatch->m_getCurrentColor, p_source));
 		}
 		if ((attributes & 8) != 0) {
 			for (LegoS32 stage = 0; stage < textureCount; stage++) {
@@ -160,14 +160,14 @@ void RendererVertexBuffer::CopyVerticesFrom(RendererVertexBuffer* p_source, Lego
 					this,
 					NULL,
 					stage,
-					sourceDispatch->m_getCurrentTexture(p_source, NULL, stage)
+					DecompThiscall(&sourceDispatch->m_getCurrentTexture, p_source, stage)
 				);
 			}
 		}
-		destinationDispatch->m_advanceCursor(this, NULL);
-		sourceDispatch->m_advanceCursor(p_source, NULL);
+		DecompThiscallVoid(&destinationDispatch->m_advanceCursor, this);
+		DecompThiscallVoid(&sourceDispatch->m_advanceCursor, p_source);
 	}
-	destinationDispatch->m_unlock(this, NULL, 1);
+	DecompThiscallVoid(&destinationDispatch->m_unlock, this, 1);
 }
 
 // STUB: LEGORACERS2 0x004e9d00

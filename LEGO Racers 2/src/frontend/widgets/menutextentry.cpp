@@ -178,7 +178,7 @@ void MenuTextEntry::Initialize(
 		digitX += g_menuTextEntryTuning[2];
 	}
 
-	ControllerEventRecordTable* spriteTable = (ControllerEventRecordTable*) g_gameController.m_unk0x90;
+	ControllerEventRecordTable* spriteTable = g_gameController.m_unk0x90;
 	LegoU32 spriteParameters[21];
 	spriteParameters[0] = 0;
 	spriteParameters[1] = 0;
@@ -250,12 +250,12 @@ void MenuTextEntry::Initialize(
 	SetKeyboardSelectionColor(TRUE);
 	SetTextCursorColor(TRUE);
 	SecondaryManager* secondary = (SecondaryManager*) g_gameController.m_secondaryManager;
-	MenuNavigationState* navigation = (MenuNavigationState*) secondary->m_unk0x7c;
+	MenuNavigationState* navigation = secondary->m_unk0x7c;
 	if (navigation != NULL && navigation->m_active != 0) {
 		navigation->GetPointerPosition(&m_pointerX);
 		FindPointerSelection(&m_pointerRow, &m_pointerColumn, navigation);
 	}
-	m_vtable->m_updateBounds(this, NULL);
+	DecompThiscallVoid(&m_vtable->m_updateBounds, this);
 }
 
 // FUNCTION: LEGORACERS2 0x00424b10
@@ -355,10 +355,10 @@ LegoU32 MenuTextEntry::HandleInput(LegoU32* p_result, const LegoU32* p_input)
 	LegoU32 mouseClick = 0;
 	LegoU32 mouseAction = 0;
 	SecondaryManager* secondary = (SecondaryManager*) g_gameController.m_secondaryManager;
-	MenuNavigationState* navigation = (MenuNavigationState*) secondary->m_unk0x7c;
+	MenuNavigationState* navigation = secondary->m_unk0x7c;
 	if (navigation != NULL && navigation->m_active != 0) {
-		mouseClick = navigation->m_verticalFlags & 1;
-		mouseAction = navigation->m_verticalFlags & 2;
+		mouseClick = navigation->m_pressedButtons & 1;
+		mouseAction = navigation->m_pressedButtons & 2;
 		FindPointerSelection(&m_pointerRow, &m_pointerColumn, navigation);
 		if (m_pointerRow != -1) {
 			navigation->ReadDirectionInput(1);
@@ -748,10 +748,10 @@ void MenuTextEntry::UpdateBounds()
 		if (topLeft[1] < m_bounds[1]) {
 			m_bounds[1] = topLeft[1];
 		}
-		if (m_bounds[2] < bottomRight[0]) {
+		if (bottomRight[0] > m_bounds[2]) {
 			m_bounds[2] = bottomRight[0];
 		}
-		if (m_bounds[3] < bottomRight[1]) {
+		if (bottomRight[1] > m_bounds[3]) {
 			m_bounds[3] = bottomRight[1];
 		}
 	}

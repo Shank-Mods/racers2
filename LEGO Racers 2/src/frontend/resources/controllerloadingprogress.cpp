@@ -51,7 +51,7 @@ void ControllerLoadingProgress::InitializeControllerSelectionProgress(LegoU32 p_
 		m_values[index] = value;
 		m_velocities[index] = 0.0f;
 	}
-	((ControllerEventRecordTable*) g_gameController.m_unk0x90)->LoadLoadingTextures(m_mode);
+	(g_gameController.m_unk0x90)->LoadLoadingTextures(m_mode);
 	CreateControllerLoadingSprites();
 }
 
@@ -65,7 +65,7 @@ void ControllerLoadingProgress::FinalizeControllerSelectionProgress()
 			m_sprites[index] = NULL;
 		}
 	}
-	((ControllerEventRecordTable*) g_gameController.m_unk0x90)->ReleaseLoadingTextures(m_mode);
+	(g_gameController.m_unk0x90)->ReleaseLoadingTextures(m_mode);
 }
 
 // STUB: LEGORACERS2 0x004339e0
@@ -89,7 +89,7 @@ void ControllerLoadingProgress::UpdateControllerSelectionProgress(LegoU32 p_forc
 		UpdateControllerLoadingSprites();
 		const RendererMainDispatch* dispatch = (const RendererMainDispatch*) g_displayRenderer->m_vtable;
 		if (dispatch->m_beginScene(g_displayRenderer, NULL) == 1) {
-			PrepareGameObjectForRendering(((SecondaryManager*) g_gameController.m_secondaryManager)->m_unk0x110, NULL);
+			DecompThiscallFunctionVoid(&PrepareGameObjectForRendering, ((SecondaryManager*) g_gameController.m_secondaryManager)->m_unk0x110);
 			g_globalOverlayManager.RenderGlobalOverlayPass(0);
 			dispatch = (const RendererMainDispatch*) g_displayRenderer->m_vtable;
 			dispatch->m_endScene(g_displayRenderer, NULL);
@@ -149,7 +149,7 @@ void ControllerLoadingProgress::AdvanceControllerLoadingEqualizer(LegoFloat p_de
 // STUB: LEGORACERS2 0x00433c50
 void ControllerLoadingProgress::CreateControllerLoadingSprites()
 {
-	ControllerEventRecordTable* records = (ControllerEventRecordTable*) g_gameController.m_unk0x90;
+	ControllerEventRecordTable* records = g_gameController.m_unk0x90;
 	LegoU32 parameters[21];
 	parameters[0] = parameters[1] = parameters[2] = parameters[3] = 0;
 	parameters[4] = parameters[5] = 0;

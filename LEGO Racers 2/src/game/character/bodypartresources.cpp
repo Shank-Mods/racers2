@@ -47,17 +47,17 @@ void BodypartManager::LoadCharacterVisualHeadModels()
 }
 
 // STUB: LEGORACERS2 0x0044d9e0
-void __fastcall ReleaseCharacterVisualHeadModels(BodypartManager* p_manager, void*)
+void BodypartManager::ReleaseCharacterVisualHeadModels()
 {
-	for (LegoS32 i = p_manager->m_headModelCount - 1; i >= 0; --i) {
-		CharacterHeadResourceEntry* entry = (CharacterHeadResourceEntry*) p_manager->m_headModels + i;
+	for (LegoS32 i = m_headModelCount - 1; i >= 0; --i) {
+		CharacterHeadResourceEntry* entry = (CharacterHeadResourceEntry*) m_headModels + i;
 		if ((entry->m_flags & 2) != 0) {
 			if (entry->m_model != NULL) {
 				ModelResource* model = entry->m_model;
 				model->~ModelResource();
 				FreeHeapMemory(model);
 			}
-			entry = (CharacterHeadResourceEntry*) p_manager->m_headModels + i;
+			entry = (CharacterHeadResourceEntry*) m_headModels + i;
 			entry->m_model = NULL;
 			entry->m_flags &= ~2;
 		}
@@ -97,7 +97,7 @@ void BodypartManager::SetBodypartTorsoTextureLoaded(LegoS32 p_index, LegoU32 p_s
 	}
 }
 
-// STUB: LEGORACERS2 0x0044e210
+// FUNCTION: LEGORACERS2 0x0044e210
 void BodypartManager::InitializeSecondaryCharacterResources()
 {
 	LoadCharacterVisualHeadModels();
@@ -112,21 +112,21 @@ void BodypartManager::InitializeSecondaryCharacterResources()
 	}
 	count = m_faceTextureCount;
 	for (i = count - 9; i < count; ++i) {
-		SetBodypartFaceTextureLoaded(this, NULL, i, 0, 1);
-		SetBodypartFaceTextureLoaded(this, NULL, i, 1, 1);
-		SetBodypartFaceTextureLoaded(this, NULL, i, 6, 1);
+		DecompThiscallFunctionVoid(&SetBodypartFaceTextureLoaded, this, i, 0, 1);
+		DecompThiscallFunctionVoid(&SetBodypartFaceTextureLoaded, this, i, 1, 1);
+		DecompThiscallFunctionVoid(&SetBodypartFaceTextureLoaded, this, i, 6, 1);
 	}
 }
 
-// STUB: LEGORACERS2 0x0044e290
+// FUNCTION: LEGORACERS2 0x0044e290
 void BodypartManager::ReleaseSecondaryCharacterResources()
 {
 	LegoS32 count = m_faceTextureCount;
 	LegoS32 i;
 	for (i = count - 1; i >= count - 9; --i) {
-		SetBodypartFaceTextureLoaded(this, NULL, i, 6, 0);
-		SetBodypartFaceTextureLoaded(this, NULL, i, 1, 0);
-		SetBodypartFaceTextureLoaded(this, NULL, i, 0, 0);
+		DecompThiscallFunctionVoid(&SetBodypartFaceTextureLoaded, this, i, 6, 0);
+		DecompThiscallFunctionVoid(&SetBodypartFaceTextureLoaded, this, i, 1, 0);
+		DecompThiscallFunctionVoid(&SetBodypartFaceTextureLoaded, this, i, 0, 0);
 	}
 	count = m_legTextureCount;
 	for (i = count - 1; i >= count - 9; --i) {
@@ -136,5 +136,5 @@ void BodypartManager::ReleaseSecondaryCharacterResources()
 	for (i = count - 1; i >= count - 9; --i) {
 		SetBodypartTorsoTextureLoaded(i, 0, 0);
 	}
-	ReleaseCharacterVisualHeadModels(this, NULL);
+	ReleaseCharacterVisualHeadModels();
 }

@@ -111,7 +111,7 @@ void EffectsManager::Initialize()
 	m_skidmarks->Reset();
 	m_iceCracks->Reset();
 	m_furrows->Reset();
-	ClearCharacterCollisionParticles((CharacterCollisionParticleManager*) m_dustPuffs, NULL);
+	DecompThiscallFunctionVoid(&ClearCharacterCollisionParticles, (CharacterCollisionParticleManager*) m_dustPuffs);
 }
 
 void __fastcall EffectsManagerRemove(GameObject* p_object, void*)

@@ -68,7 +68,7 @@ LegoFloat GlobalOverlayGlyphReplacementManagerView::MeasureGlobalOverlayGlyphRep
 {
 	for (LegoS32 index = 0; index < m_entryCount; ++index) {
 		GlobalOverlayGlyphEntryView* entry = m_entries[index];
-		if (CompareOverlayTextPrefix(this, NULL, entry->m_text, p_text, p_matchedLength)) {
+		if (DecompThiscallFunction(&CompareOverlayTextPrefix, this, entry->m_text, p_text, p_matchedLength)) {
 			return *(LegoFloat*) ((LegoU8*) p_font + 0x20) * p_font->m_scaleY * entry->m_heightScale *
 				   entry->m_widthScale;
 		}

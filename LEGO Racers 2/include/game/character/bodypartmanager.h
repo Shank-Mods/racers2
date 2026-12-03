@@ -8,6 +8,7 @@ struct ModelResource;
 
 class BodypartManager : public GameObject {
 public:
+	void ReleaseCharacterVisualHeadModels();
 	void InitializeSecondaryCharacterResources();
 	void ReleaseSecondaryCharacterResources();
 	void FindNamedCharacterBodyparts(const LegoChar* p_name, LegoU32* p_parts);

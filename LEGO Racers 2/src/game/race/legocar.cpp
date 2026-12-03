@@ -50,14 +50,6 @@ LegoU32 __fastcall UpdateControllerFollowCamera(
 );
 
 // Model-object pieces shared with the character code.
-void __fastcall RegisterTrackTextureAnimation(
-	GameController*,
-	void*,
-	GameObjectModelBinding* p_binding,
-	PhysicalLifecycleState* p_lifecycle,
-	LegoS32 p_resourceId
-);
-void __fastcall UnregisterTrackTextureAnimation(GameController*, void*, GameObjectModelBinding* p_binding);
 extern LegoChar g_carDisplayModelPathStorage[14][128];
 extern LegoU32 g_gameMovementSequence;
 extern LegoFloat g_currentSimulationStep;
@@ -825,7 +817,7 @@ void __fastcall RemoveLegoCar(GameObject* p_object, void*)
 	if (((LegoRacer*) car->m_racer)->CanUseShield() == 1) {
 		g_gameController.UnregisterCharacterVisualBindingAssociation(car->m_unk0x48);
 	}
-	CarDisplayModelRemove(car, NULL);
+	DecompThiscallFunctionVoid(&CarDisplayModelRemove, car);
 	AudioService* audio = GetAudioService(1);
 	for (index = 8; index >= 0; index--) {
 		AudioSourceRecord* sound = (&car->m_idleSound)[index];
@@ -1734,7 +1726,7 @@ void LegoCar::RepairChassisDamage()
 // STUB: LEGORACERS2 0x004449a0
 void __fastcall ClearLegoCarMotion(PhysicalLifecycleState* p_state, void*)
 {
-	ClearCarMotion(p_state, NULL);
+	DecompThiscallFunctionVoid(&ClearCarMotion, p_state);
 	LegoCar* car = CarFromState(p_state);
 	for (LegoS32 index = 0; index < 4; index++) {
 		ClearStateMotion(ObjectState(car->m_wheels[index]));
@@ -2150,16 +2142,10 @@ void LegoCar::RegisterTrackTextures(LegoU32 p_register, GameObjectModelBinding* 
 				continue;
 			}
 			if (p_register == 1) {
-				RegisterTrackTextureAnimation(
-					&g_gameController,
-					NULL,
-					p_binding,
-					this != NULL ? &m_physical : NULL,
-					*(const LegoS16*) (record + 0x20)
-				);
+				g_gameController.RegisterTrackTextureAnimation(p_binding, this != NULL ? &m_physical : NULL, *(const LegoS16*) (record + 0x20));
 			}
 			else {
-				UnregisterTrackTextureAnimation(&g_gameController, NULL, p_binding);
+				g_gameController.UnregisterTrackTextureAnimation(p_binding);
 			}
 			return;
 		}

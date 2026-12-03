@@ -1,3 +1,4 @@
+#include "math/floatround.h"
 #include "math/matrix3.h"
 #include "math/quaternion.h"
 #include "math/vector3.h"
@@ -50,10 +51,14 @@ inline LegoU8 ScaleMaterialChannel(LegoFloat p_value)
 	LegoS32 rounded;
 	// The retail conversion is FISTP and follows the active x87 rounding mode.
 	// clang-format off
+#if LR2_MSVC_X86_TRICKS
 	__asm {
 		fld stored
 		fistp rounded
 	}
+#else
+	rounded = RoundToNearestEvenInt(stored);
+#endif
 	// clang-format on
 	return (LegoU8) rounded;
 }
@@ -64,10 +69,14 @@ inline LegoU8 PackSignedDirectionChannel(LegoFloat p_value)
 	LegoS32 rounded;
 	// The retail conversion is FISTP and follows the active x87 rounding mode.
 	// clang-format off
+#if LR2_MSVC_X86_TRICKS
 	__asm {
 		fld stored
 		fistp rounded
 	}
+#else
+	rounded = RoundToNearestEvenInt(stored);
+#endif
 	// clang-format on
 	return (LegoU8) rounded;
 }
@@ -198,7 +207,7 @@ void DisplayRenderer::DrawRendererPacket(RendererDrawPacketView* p_packet)
 	const RendererIndexBufferDispatch* indexDispatch = (const RendererIndexBufferDispatch*) indices->m_vtable;
 	const LegoS32 baseVertex = vertices->m_baseVertex;
 	const LegoU32 vertexFormat = vertexStorage->m_format;
-	const LegoU32 stride = vertexDispatch->m_getStride(vertices, NULL);
+	const LegoU32 stride = DecompThiscall(&vertexDispatch->m_getStride, vertices);
 	if (m_cachedStreamBuffer != vertexStorage->m_deviceBuffer) {
 		m_cachedStreamBuffer = vertexStorage->m_deviceBuffer;
 		m_device->SetStreamSource(0, vertexStorage->m_deviceBuffer, stride);
@@ -207,7 +216,7 @@ void DisplayRenderer::DrawRendererPacket(RendererDrawPacketView* p_packet)
 			m_device->SetVertexShader(vertexFormat);
 		}
 	}
-	deviceIndices = indexDispatch->m_getDeviceBuffer(indices, NULL);
+	deviceIndices = DecompThiscall(&indexDispatch->m_getDeviceBuffer, indices);
 	m_device->SetIndices(deviceIndices, baseVertex);
 
 	if ((p_packet->m_flags & 0x0004) == 0) {
@@ -287,7 +296,7 @@ void DisplayRenderer::DrawIndexedPacket(RendererDrawPacketView* p_packet)
 	IDirect3DVertexBuffer8* deviceVertices = storage->m_deviceBuffer;
 	LegoS32 baseVertex = vertices->m_baseVertex;
 	const RendererVertexBufferDispatch* vertexDispatch = (const RendererVertexBufferDispatch*) vertices->m_vtable;
-	LegoU32 stride = vertexDispatch->m_getStride(vertices, NULL);
+	LegoU32 stride = DecompThiscall(&vertexDispatch->m_getStride, vertices);
 	LegoU32 vertexFormat = storage->m_format;
 	RendererIndexBuffer* indexBuffer = p_packet->m_indices;
 	const RendererIndexBufferDispatch* indexDispatch = (const RendererIndexBufferDispatch*) indexBuffer->m_vtable;
@@ -300,7 +309,7 @@ void DisplayRenderer::DrawIndexedPacket(RendererDrawPacketView* p_packet)
 			m_device->SetVertexShader(vertexFormat);
 		}
 	}
-	IDirect3DIndexBuffer8* indices = indexDispatch->m_getDeviceBuffer(indexBuffer, NULL);
+	IDirect3DIndexBuffer8* indices = DecompThiscall(&indexDispatch->m_getDeviceBuffer, indexBuffer);
 	m_device->SetIndices(indices, baseVertex);
 
 	g_clearBuffersResult = m_device->DrawIndexedPrimitive(

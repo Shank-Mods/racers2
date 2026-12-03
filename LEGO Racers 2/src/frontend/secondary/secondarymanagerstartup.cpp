@@ -25,7 +25,7 @@ void SecondaryManager::BeginStartup()
 	if (g_gameController.m_unk0x68 == 0) {
 		if (PrepareSplash(0) == FALSE) {
 			m_state = 1;
-			BeginSecondaryManagerFallback(this, NULL);
+			DecompThiscallFunctionVoid(&BeginSecondaryManagerFallback, this);
 			return;
 		}
 		g_gameController.PlayStartupMovies();

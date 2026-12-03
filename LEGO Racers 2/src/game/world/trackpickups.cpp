@@ -12,9 +12,11 @@
 #include "game/objects/gameobjectmodelbinding.h"
 #include "game/race/racemanager.h"
 #include "game/session/gamecontrollersession.h"
+#include "game/session/storymanager.h"
 #include "game/state/gamerandom.h"
 #include "game/weapons/weaponsmanager.h"
 #include "math/clipplanes.h"
+#include "math/floatround.h"
 #include "math/matrix3.h"
 #include "math/quaternion.h"
 #include "math/scalarutil.h"
@@ -145,10 +147,14 @@ static inline void QueuePickupDraw(LegoU32 p_kind, void* p_resource, void* p_tar
 static inline LegoS32 RoundPickupFloat(LegoFloat p_value)
 {
 	LegoS32 result;
+#if LR2_MSVC_X86_TRICKS
 	__asm {
 		fld p_value
 		fistp result
 	}
+#else
+	result = RoundToNearestEvenInt(p_value);
+#endif
 	return result;
 }
 
@@ -177,9 +183,9 @@ static GameObject* __fastcall DestroyPickupFromTransform(void* p_target, void*, 
 // ---------------------------------------------------------------------------
 // Story manager (GameController +0x8c) helpers used by the bonus objects.
 
-static inline LegoU8* GetStoryManager()
+static inline StoryManager* GetStoryManager()
 {
-	return (LegoU8*) g_gameController.m_unk0x8c;
+	return g_gameController.m_unk0x8c;
 }
 
 // Remembers a golden brick that is still to be collected. The brick's name
@@ -187,7 +193,7 @@ static inline LegoU8* GetStoryManager()
 // already taken. Returns whether the brick should show.
 // PS2 StoryManager::RegisterGoldenBrick (inferred).
 // STUB: LEGORACERS2 0x004111b0
-LegoBool32 __fastcall RegisterStoryGoldenBrick(LegoU8* p_story, void*, GameObject* p_brick)
+LegoBool32 StoryManager::RegisterGoldenBrick(GameObject* p_brick)
 {
 	GameControllerSession* session = g_gameControllerSession;
 	if (session->m_unk0x04 == 0) {
@@ -203,20 +209,19 @@ LegoBool32 __fastcall RegisterStoryGoldenBrick(LegoU8* p_story, void*, GameObjec
 	}
 	LegoS32 index = last - '1';
 	LegoU32 collected =
-		IsFoyerBonusProgressSet((const LegoU32*) (p_story + 0x1df4), NULL, session->m_selectedMode, index);
+		IsFoyerBonusProgressSet((const LegoU32*) &m_current.m_unk0x1df4, NULL, session->m_selectedMode, index);
 	if (collected == 0) {
-		((GameObject**) (p_story + 0x3c68))[index] = p_brick;
+		m_goldenBricks[index] = p_brick;
 	}
 	return collected == 0;
 }
 
-// STUB: LEGORACERS2 0x00411230
-void __fastcall UnregisterStoryGoldenBrick(LegoU8* p_story, void*, GameObject* p_brick)
+// FUNCTION: LEGORACERS2 0x00411230
+void StoryManager::UnregisterGoldenBrick(GameObject* p_brick)
 {
-	GameObject** bricks = (GameObject**) (p_story + 0x3c68);
 	for (LegoS32 index = 0; index < 3; index++) {
-		if (bricks[index] == p_brick) {
-			bricks[index] = NULL;
+		if (m_goldenBricks[index] == p_brick) {
+			m_goldenBricks[index] = NULL;
 			return;
 		}
 	}
@@ -226,21 +231,20 @@ void __fastcall UnregisterStoryGoldenBrick(LegoU8* p_story, void*, GameObject* p
 // registered bricks, its bit in the story's bonus progress (+0x1df4) is set
 // for the selected world and the brick goes (0x0043c190).
 // PS2 StoryManager::GoldenBrickCollected.
-// STUB: LEGORACERS2 0x00411260
-void __fastcall CollectStoryGoldenBrick(LegoU8* p_story, void*, GameObject* p_brick)
+// FUNCTION: LEGORACERS2 0x00411260
+void StoryManager::CollectGoldenBrick(GameObject* p_brick)
 {
-	GameObject** bricks = (GameObject**) (p_story + 0x3c68);
 	LegoS32 index;
 	for (index = 0; index < 3; index++) {
-		if (bricks[index] == p_brick) {
+		if (m_goldenBricks[index] == p_brick) {
 			break;
 		}
 	}
 	if (index >= 3) {
 		return;
 	}
-	SetSecondaryBonusProgress((LegoU32*) (p_story + 0x1df4), NULL, g_gameControllerSession->m_selectedMode, index);
-	RestoreSecondaryBonusObject(p_brick, NULL);
+	DecompThiscallFunctionVoid(&SetSecondaryBonusProgress, (LegoU32*) &m_current.m_unk0x1df4, g_gameControllerSession->m_selectedMode, index);
+	DecompThiscallFunctionVoid(&RestoreSecondaryBonusObject, p_brick);
 }
 
 // How a bonus vortex shows: -2 not at all, -1 or 1 in the "already
@@ -248,13 +252,13 @@ void __fastcall CollectStoryGoldenBrick(LegoU8* p_story, void*, GameObject* p_br
 // can also return the vortex's own index. The body continues at 0x004112ca
 // (a separate inventory entry). PS2 StoryManager::IsBonusVortexActive.
 // STUB: LEGORACERS2 0x004112b0
-LegoS32 __fastcall GetStoryBonusVortexState(LegoU8* p_story, void*, GameObject* p_vortex)
+LegoS32 StoryManager::GetBonusVortexState(GameObject* p_vortex)
 {
 	GameControllerSession* session = g_gameControllerSession;
 	if (session->m_unk0x04 == 0) {
 		return -2;
 	}
-	GameControllerSelection* storySelection = (GameControllerSelection*) (p_story + 0x1e04);
+	GameControllerSelection* storySelection = &m_current.m_trackLocks;
 	GameControllerSelection selection = *storySelection;
 	LegoU32 index = *(LegoU32*) ((LegoU8*) p_vortex + 0xb4);
 	LegoS32 unlockOrder = -1;
@@ -301,11 +305,11 @@ LegoS32 __fastcall GetStoryBonusVortexState(LegoU8* p_story, void*, GameObject* 
 // the world hub through the foyer manager (0x0043ab40), from a story race
 // through the race manager (0x0040e970).
 // PS2 StoryManager::BonusVortexActivated.
-// STUB: LEGORACERS2 0x004113e0
-void __fastcall ActivateStoryBonusVortex(LegoU8* p_story, void*, GameObject* p_vortex)
+// FUNCTION: LEGORACERS2 0x004113e0
+void StoryManager::ActivateBonusVortex(GameObject* p_vortex)
 {
 	LegoU32 bonus = *(LegoU32*) ((LegoU8*) p_vortex + 0xb8) == 1;
-	GameControllerSelection* storySelection = (GameControllerSelection*) (p_story + 0x1e04);
+	GameControllerSelection* storySelection = &m_current.m_trackLocks;
 	if (!storySelection->HasReward(g_gameControllerSession->m_selectedMode, bonus)) {
 		storySelection->UnlockReward(
 			g_gameControllerSession->m_selectedMode,
@@ -318,12 +322,7 @@ void __fastcall ActivateStoryBonusVortex(LegoU8* p_story, void*, GameObject* p_v
 	}
 	if (g_gameControllerSession->m_mode == 7) {
 		if (*(LegoU32*) ((LegoU8*) g_gameController.m_foyerManager + 0x58) == 1) {
-			GoToFoyerBonusGame(
-				g_gameController.m_foyerManager,
-				NULL,
-				bonus,
-				*(LegoU32*) ((LegoU8*) p_vortex + 0xb4)
-			);
+			DecompThiscallFunctionVoid(&GoToFoyerBonusGame, g_gameController.m_foyerManager, bonus, *(LegoU32*) ((LegoU8*) p_vortex + 0xb4));
 		}
 	}
 	else if (g_gameControllerSession->m_mode == 6) {
@@ -525,7 +524,7 @@ void __fastcall InitializeBonusVortex(GameObject* p_object, void*)
 	}
 	CarDisplayModelInitialize(vortex, NULL);
 
-	LegoS32 state = GetStoryBonusVortexState(GetStoryManager(), NULL, vortex);
+	LegoS32 state = GetStoryManager()->GetBonusVortexState(vortex);
 	vortex->m_storyState = state;
 	LegoU32 enabled = state != -2;
 	LegoU32 funnelColor;
@@ -586,11 +585,11 @@ void __fastcall InitializeBonusVortex(GameObject* p_object, void*)
 	vortex->m_active = enabled != 0 ? 1 : 0;
 }
 
-// STUB: LEGORACERS2 0x004399d0
+// FUNCTION: LEGORACERS2 0x004399d0
 void __fastcall RemoveBonusVortex(GameObject* p_object, void*)
 {
 	BonusVortex* vortex = (BonusVortex*) p_object;
-	CarDisplayModelRemove(vortex, NULL);
+	DecompThiscallFunctionVoid(&CarDisplayModelRemove, vortex);
 	LegoS32 texture;
 	for (texture = 5; texture >= 0; texture--) {
 		g_displayRenderer->ReleaseTextureResourceReference(vortex->m_whispTextures[texture], 1);
@@ -956,7 +955,7 @@ static void __fastcall InitializeGoldenBrick(GameObject* p_object, void*)
 {
 	GoldenBrick* brick = (GoldenBrick*) p_object;
 	if ((brick->m_flags & 0x800000) == 0) {
-		if (RegisterStoryGoldenBrick(GetStoryManager(), NULL, brick)) {
+		if (GetStoryManager()->RegisterGoldenBrick(brick)) {
 			SetSecondaryBonusObjectState(brick, NULL, 1);
 			brick->m_shardBinding = CreateGoldenBrickShardBinding(brick);
 			LegoChar shardPath[] = "game data\\common\\models\\Pickups\\gbshard_01.MD2";
@@ -1026,7 +1025,7 @@ static void __fastcall InitializeGoldenBrick(GameObject* p_object, void*)
 void __fastcall RemoveGoldenBrick(GameObject* p_object, void*)
 {
 	GoldenBrick* brick = (GoldenBrick*) p_object;
-	CarDisplayModelRemove(brick, NULL);
+	DecompThiscallFunctionVoid(&CarDisplayModelRemove, brick);
 	g_displayRenderer->ReleaseTextureResourceReference(brick->m_dustTexture, 1);
 	for (LegoS32 dust = 0; dust < brick->m_dustCount; dust++) {
 		g_foyerSceneCirclePool.FreeRecord(brick->m_dust[dust]);
@@ -1040,11 +1039,11 @@ void __fastcall RemoveGoldenBrick(GameObject* p_object, void*)
 		}
 	}
 	if (brick->m_shardBinding != NULL) {
-		brick->m_shardBinding->m_vtable->m_destroy(brick->m_shardBinding, NULL, 1);
+		DecompThiscall(&brick->m_shardBinding->m_vtable->m_destroy, brick->m_shardBinding, 1);
 		brick->m_shardBinding = NULL;
 	}
 	if (GetStoryManager() != NULL) {
-		UnregisterStoryGoldenBrick(GetStoryManager(), NULL, brick);
+		GetStoryManager()->UnregisterGoldenBrick(brick);
 	}
 }
 
@@ -1083,8 +1082,8 @@ LegoU32 __fastcall UpdateGoldenBrick(GameObject* p_object, void*, LegoFloat p_el
 		if (dust == NULL) {
 			continue;
 		}
-		LegoFloat around = GetFoyerSceneRandomUnit(&GetGameRandomState()->m_floatStreams[1], NULL) * fullTurn;
-		LegoFloat tilt = GetFoyerSceneRandomUnit(&GetGameRandomState()->m_floatStreams[1], NULL) * fullTurn;
+		LegoFloat around = DecompThiscallFunction(&GetFoyerSceneRandomUnit, &GetGameRandomState()->m_floatStreams[1]) * fullTurn;
+		LegoFloat tilt = DecompThiscallFunction(&GetFoyerSceneRandomUnit, &GetGameRandomState()->m_floatStreams[1]) * fullTurn;
 		LegoFloat sinTilt = (LegoFloat) sin(tilt);
 		Vector3 offset;
 		offset.m_x = (LegoFloat) sin(around) * sinTilt * 1.5f;
@@ -1127,7 +1126,7 @@ LegoU32 __fastcall UpdateGoldenBrick(GameObject* p_object, void*, LegoFloat p_el
 		if (brick->m_fade > 1.0f) {
 			brick->m_state = 0;
 			brick->m_fade = 1.0f;
-			SetSecondaryObjectEnabled(brick, NULL, 0);
+			DecompThiscallFunctionVoid(&SetSecondaryObjectEnabled, brick, 0);
 		}
 	}
 	return 0;
@@ -1265,7 +1264,7 @@ void __fastcall DrawGoldenBrickShard(
 			binding->m_unk0xB8
 		);
 		((GameObjectModelBinding*) p_brick->m_unk0x48)->m_unk0xD4 = 0xffffffff;
-		ApplyLookupResourceState(p_model, NULL, p_brick->m_unk0x48);
+		DecompThiscallFunctionVoid(&ApplyLookupResourceState, p_model, p_brick->m_unk0x48);
 	}
 	((GameObjectModelBinding*) p_brick->m_unk0x48)->m_model = NULL;
 	p_brick->m_unk0x48 = saved;
@@ -1278,7 +1277,7 @@ static LegoU32 __fastcall TouchGoldenBrick(void* p_target, void*, CollisionConta
 	GoldenBrick* brick = (GoldenBrick*) ((LegoU8*) p_target - 0x58);
 	if (brick->m_state == 1) {
 		GameObject* other = GetContactOther(brick, p_contact);
-		other->m_vtable->m_action0x3c(other, NULL, (LegoU32) GetGoldenBrickEventName(), (LegoU32) brick);
+		DecompThiscallVoid(&other->m_vtable->m_action0x3c, other, (LegoU32) GetGoldenBrickEventName(), (LegoU32) brick);
 	}
 	return 1;
 }
@@ -1473,22 +1472,22 @@ static LegoU32 __fastcall GetWeaponPickupSize(GameObject*, void*)
 	return sizeof(WeaponPickup);
 }
 
-// STUB: LEGORACERS2 0x00489260
+// FUNCTION: LEGORACERS2 0x00489260
 GameObject* __fastcall DestroyWeaponPickup(GameObject* p_object, void*, LegoU32 p_flags)
 {
-	DestructWeaponPickup(p_object, NULL);
+	DecompThiscallFunctionVoid(&DestructWeaponPickup, p_object);
 	if ((p_flags & 1) != 0) {
 		FreeHeapMemory(p_object);
 	}
 	return p_object;
 }
 
-// STUB: LEGORACERS2 0x00489280
+// FUNCTION: LEGORACERS2 0x00489280
 void __fastcall DestructWeaponPickup(GameObject* p_object, void*)
 {
 	p_object->m_vtable = &g_weaponPickupDispatch.m_base;
 	SetTransformDispatch(p_object, &g_weaponPickupTransformDispatch);
-	DestructCarDisplayModelObject(p_object, NULL);
+	DecompThiscallFunctionVoid(&DestructCarDisplayModelObject, p_object);
 }
 
 // Retail 0x004892a0 (slot +0x10; inside the inventory entry at 0x00489280):
@@ -1549,12 +1548,12 @@ void __fastcall RemoveWeaponPickup(GameObject* p_object, void*)
 {
 	WeaponPickup* pickup = (WeaponPickup*) p_object;
 	DetachCollisionProxy(GetPickupCollisionProxy(pickup));
-	pickup->m_brick->m_vtable->m_remove(pickup->m_brick, NULL);
-	CarDisplayModelRemove(pickup, NULL);
+	DecompThiscallVoid(&pickup->m_brick->m_vtable->m_remove, pickup->m_brick);
+	DecompThiscallFunctionVoid(&CarDisplayModelRemove, pickup);
 	AudioService* audio = GetAudioService(1);
-	audio->m_vtable->m_releaseSource(audio, NULL, pickup->m_sound);
+	DecompThiscallVoid(&audio->m_vtable->m_releaseSource, audio, pickup->m_sound);
 	if (pickup->m_brick != NULL) {
-		pickup->m_brick->m_vtable->m_destroy(pickup->m_brick, NULL, 1);
+		DecompThiscall(&pickup->m_brick->m_vtable->m_destroy, pickup->m_brick, 1);
 	}
 }
 
@@ -1644,10 +1643,10 @@ void __fastcall SetWeaponPickupState(WeaponPickup* p_pickup, void*, LegoU32 p_st
 
 // Restarts the pickup sound; the weapons manager calls it when a racer takes
 // a weapon from the pickup.
-// STUB: LEGORACERS2 0x00489850
+// FUNCTION: LEGORACERS2 0x00489850
 void __fastcall PlayWeaponPickupSound(WeaponPickup* p_pickup, void*)
 {
-	p_pickup->m_sound->m_vtable->m_resetPlaybackState(p_pickup->m_sound, NULL);
+	DecompThiscallVoid(&p_pickup->m_sound->m_vtable->m_resetPlaybackState, p_pickup->m_sound);
 }
 
 // Retail 0x00489860 (transform slot +0x34; inside the inventory entry at
@@ -1659,7 +1658,7 @@ static LegoU32 __fastcall TouchWeaponPickup(void* p_target, void*, CollisionCont
 {
 	WeaponPickup* pickup = (WeaponPickup*) ((LegoU8*) p_target - 0x58);
 	GameObject* other = GetContactOther(pickup, p_contact);
-	other->m_vtable->m_action0x3c(other, NULL, (LegoU32) GetPickupEventName(), (LegoU32) pickup);
+	DecompThiscallVoid(&other->m_vtable->m_action0x3c, other, (LegoU32) GetPickupEventName(), (LegoU32) pickup);
 	return 1;
 }
 
@@ -1759,7 +1758,7 @@ void __fastcall RegisterWeaponPickup(WeaponsManager* p_manager, void*, GameObjec
 // STUB: LEGORACERS2 0x004911e0
 void WeaponsManager::QueueWeaponPickupDraw(GameObject* p_pickup)
 {
-	LegoS32 sortKey = GetModelPointSortKey(g_displayRenderer, NULL, GetPickupPosition(p_pickup));
+	LegoS32 sortKey = DecompThiscallFunction(&GetModelPointSortKey, g_displayRenderer, GetPickupPosition(p_pickup));
 	QueuePickupDraw(4, p_pickup, &m_pickupBands, sortKey);
 }
 

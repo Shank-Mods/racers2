@@ -70,7 +70,7 @@ void GameObjectModelBinding::InitializeGameObjectModelBinding()
 		model->ConfigureModelShadow(1, NULL, 1);
 	}
 	if (model->m_unk0x24 == 0 || GetApplication()->IsDevelopmentMode()) {
-		SetClipPlanesForFoyerTarget(this, NULL, 0);
+		DecompThiscallFunctionVoid(&SetClipPlanesForFoyerTarget, this, 0);
 	}
 	if (model->m_bounds != NULL) {
 		ModelBounds* bounds = (ModelBounds*) AllocateHeapMemory(sizeof(ModelBounds));

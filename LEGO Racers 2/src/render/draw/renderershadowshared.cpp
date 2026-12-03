@@ -76,17 +76,16 @@ void __fastcall EnsureSharedShadowGeometry(DisplayRenderer* p_renderer, void* p_
 }
 
 // STUB: LEGORACERS2 0x004be860
-void __fastcall ReleaseSharedShadowGeometry(DisplayRenderer* p_renderer, void* p_unusedEdx)
+void DisplayRenderer::ReleaseSharedShadowGeometry()
 {
-	(void) p_unusedEdx;
-	RendererShadowSharedState* state = GetShadowState(p_renderer);
+	RendererShadowSharedState* state = GetShadowState(this);
 	if (--state->m_referenceCount == 0) {
 		if (state->m_packet != NULL) {
 			state->m_packet->ReleaseRendererDrawPacket();
 			FreeHeapMemory(state->m_packet);
 			state->m_packet = NULL;
 		}
-		p_renderer->ReleaseTextureResourceReference(state->m_textureId, 1);
-		p_renderer->ReleaseAuxiliaryResource(state->m_materialId);
+		ReleaseTextureResourceReference(state->m_textureId, 1);
+		ReleaseAuxiliaryResource(state->m_materialId);
 	}
 }

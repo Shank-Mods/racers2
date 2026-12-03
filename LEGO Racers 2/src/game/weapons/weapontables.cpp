@@ -19,6 +19,7 @@ __declspec(noreturn) void ReportUnfinishedFunction(LegoU32 p_originalAddress);
 void __fastcall InitializeWeapon(GameObject*, void*);
 LegoU32 __fastcall UpdateWeapon(GameObject*, void*, LegoFloat);
 void __fastcall CarDisplayModelRemove(GameObject*, void*);
+void __fastcall RemoveThePits(GameObject*, void*);
 extern void* const g_getSecondaryRenderZero;
 void __fastcall FireWeapon(GameObject*, void*, void*);
 void __fastcall StopWeapon(GameObject*, void*);
@@ -184,7 +185,7 @@ struct WeaponSlotOverride {
 static const WeaponSlotOverride g_weaponBaseObjectOverrides[] = {
 	{0x10, (void*) &InitializeWeapon}, // 0x00481410
 	{0x18, (void*) &UpdateWeapon}, // 0x00481470
-	{0x1c, (void*) &CarDisplayModelRemove}, // 0x00451be0
+	{0x1c, (void*) &RemoveThePits}, // 0x00451be0
 	{0x50, (void*) &WeaponReturn_00481400}, // 0x00481400
 	{0x54, g_getSecondaryRenderZero}, // 0x004ba130
 	{0x58, (void*) &FireWeapon}, // 0x004814b0
@@ -421,7 +422,7 @@ PhysicalLifecycleDispatch g_weaponIcespikesLifecycleDispatch;
 static const WeaponSlotOverride g_weaponDiskSensorObjectOverrides[] = {
 	{0x00, (void*) &DestroyDiskSensor}, // 0x0048d5c0
 	{0x10, (void*) &InitializeDiskSensor}, // 0x0048d600
-	{0x1c, (void*) &CarDisplayModelRemove}, // 0x00451be0
+	{0x1c, (void*) &RemoveThePits}, // 0x00451be0
 	{0x20, (void*) &GameObjectBaseZero}, // 0x00473140
 	{0x24, (void*) &GameObjectBaseZero}, // 0x00403910
 	{0x30, (void*) &GameObjectBaseNoOp}, // 0x004038d0

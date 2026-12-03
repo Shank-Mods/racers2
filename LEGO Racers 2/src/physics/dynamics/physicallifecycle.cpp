@@ -51,8 +51,8 @@ void GameLifecycleComponent::ClearLifecycleParent(LegoU32 p_flag)
 {
 	PhysicalLifecycleState* state = (PhysicalLifecycleState*) this;
 	if (p_flag == 0) {
-		state->m_position = *state->GetTransformDispatch()->m_position(state, NULL);
-		state->m_orientation = *state->GetTransformDispatch()->m_orientation(state, NULL);
+		state->m_position = *DecompThiscall(&state->GetTransformDispatch()->m_position, state);
+		state->m_orientation = *DecompThiscall(&state->GetTransformDispatch()->m_orientation, state);
 		state->m_rotation.FUN_004a4d30(&state->m_orientation.m_x);
 		Vector3 zero = {0, 0, 0};
 		state->m_torque = zero;
@@ -65,8 +65,8 @@ void GameLifecycleComponent::ClearLifecycleParent(LegoU32 p_flag)
 		state->m_linearMomentum.m_z = velocity.m_z * state->m_mass;
 		state->m_angularMomentum = zero;
 		state->RebuildInverseInertiaTensor();
-		PhysicalLifecycleState* parent = state->GetTransformDispatch()->m_parent(state, NULL);
-		if (parent->GetTransformDispatch()->m_isActive(parent, NULL, 0) == FALSE) {
+		PhysicalLifecycleState* parent = DecompThiscall(&state->GetTransformDispatch()->m_parent, state);
+		if (DecompThiscall(&parent->GetTransformDispatch()->m_isActive, parent, 0) == FALSE) {
 			state->m_worldAngularVelocity = zero;
 		}
 		else {
@@ -85,13 +85,13 @@ void GameLifecycleComponent::ClearLifecycleParent(LegoU32 p_flag)
 void PhysicalLifecycleState::GetParentVelocityAtOffset(const Vector3* p_offset, Vector3* p_result)
 {
 	PhysicalLifecycleState* parent = m_parent;
-	if (parent->GetTransformDispatch()->m_isActive(parent, NULL, 0) == FALSE) {
+	if (DecompThiscall(&parent->GetTransformDispatch()->m_isActive, parent, 0) == FALSE) {
 		p_result->m_x = p_result->m_y = p_result->m_z = 0;
 		return;
 	}
 	parent = m_parent;
 	Vector3 offset = *p_offset;
-	offset.FUN_004a4e00(parent->GetTransformDispatch()->m_rotation(parent, NULL));
+	offset.FUN_004a4e00(DecompThiscall(&parent->GetTransformDispatch()->m_rotation, parent));
 	LegoFloat x = offset.m_z * parent->m_worldAngularVelocity.m_y - offset.m_y * parent->m_worldAngularVelocity.m_z;
 	LegoFloat y = offset.m_x * parent->m_worldAngularVelocity.m_z - offset.m_z * parent->m_worldAngularVelocity.m_x;
 	p_result->m_z = offset.m_y * parent->m_worldAngularVelocity.m_x - offset.m_x * parent->m_worldAngularVelocity.m_y;

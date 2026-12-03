@@ -273,7 +273,7 @@ LegoS32 CompactShadowNormals(
 void ModelResource::ConfigureModelShadow(LegoU32 p_enable, const LegoChar* p_texture, LegoU32 p_generate)
 {
 	if (p_enable == 0) {
-		ReleaseModelShadowData(this, NULL);
+		ReleaseShadowData();
 	}
 	else {
 		if (((const RendererMainDispatch*) g_displayRenderer->m_vtable)

@@ -17,21 +17,6 @@ struct GameObjectTransformDispatch {
 
 DECOMP_STATIC_ASSERT(offsetof(GameObjectTransformDispatch, m_applyTransform) == 0x04);
 
-LegoS32 FixedPointFloor(LegoU32 p_value)
-{
-	LegoU32 rounded = p_value + ((p_value >> 31) & 0x3ff);
-	LegoU32 shifted = rounded >> 10;
-	if ((rounded & 0x80000000) != 0) {
-		shifted |= 0xffc00000;
-	}
-	return (LegoS32) shifted;
-}
-
-LegoU32 WrapMultiply(LegoS32 p_first, LegoS32 p_second)
-{
-	return (LegoU32) p_first * (LegoU32) p_second;
-}
-
 } // namespace
 
 // FUNCTION: LEGORACERS2 0x004a5780
@@ -75,89 +60,98 @@ void GameManager::UpdateComponents(LegoFloat p_frameDelta)
 		const GameObjectComponentDispatch* componentDispatch = (const GameObjectComponentDispatch*) *(void**) component;
 		Vector3 previousPosition;
 		Quaternion previousOrientation;
-		componentDispatch->m_getTransforms(component, NULL, &previousPosition, &previousOrientation);
+		DecompThiscallVoid(&componentDispatch->m_getTransforms, component, &previousPosition, &previousOrientation);
 
 		flags = object->m_flags;
 		if ((flags & 0x02000000) != 0) {
 			object->m_flags = flags & 0xfdffffff;
-			void* orientation = componentDispatch->m_getOrientation(component, NULL);
-			void* position = componentDispatch->m_getPosition(component, NULL);
+			void* orientation = DecompThiscall(&componentDispatch->m_getOrientation, component);
+			void* position = DecompThiscall(&componentDispatch->m_getPosition, component);
 			((const GameObjectTransformDispatch*) object->m_vtable)
 				->m_applyTransform(object, NULL, (const Vector3*) position, (const Quaternion*) orientation);
-			componentDispatch->m_finishTransform(component, NULL);
+			DecompThiscallVoid(&componentDispatch->m_finishTransform, component);
 			continue;
 		}
 
 		if (interpolate) {
-			const Vector3* position = (const Vector3*) componentDispatch->m_getPosition(component, NULL);
+			const Vector3* position = (const Vector3*) DecompThiscall(&componentDispatch->m_getPosition, component);
 			Vector3 interpolatedPosition;
 			interpolatedPosition.FUN_004a4ce0(&previousPosition, position, p_frameDelta);
 
-			const Quaternion* orientation = (const Quaternion*) componentDispatch->m_getOrientation(component, NULL);
+			const Quaternion* orientation = (const Quaternion*) DecompThiscall(&componentDispatch->m_getOrientation, component);
 			Quaternion interpolatedOrientation;
 			interpolatedOrientation.Interpolate(&previousOrientation, orientation, p_frameDelta);
 			((const GameObjectTransformDispatch*) object->m_vtable)
 				->m_applyTransform(object, NULL, &interpolatedPosition, &interpolatedOrientation);
 		}
 		else {
-			void* previousOrientation = componentDispatch->m_getOrientation(component, NULL);
-			const Vector3* position = (const Vector3*) componentDispatch->m_getPosition(component, NULL);
+			void* previousOrientation = DecompThiscall(&componentDispatch->m_getOrientation, component);
+			const Vector3* position = (const Vector3*) DecompThiscall(&componentDispatch->m_getPosition, component);
 			((const GameObjectTransformDispatch*) object->m_vtable)
 				->m_applyTransform(object, NULL, position, (const Quaternion*) previousOrientation);
 		}
 	}
 }
+// The animation colour for a hue (0..359 degrees) at full alpha: the usual
+// hue/saturation/value sectors, with saturation and value in 0..1024 fixed
+// point. A hue outside 0..359 gives grey at the saturation level.
 // STUB: LEGORACERS2 0x004be460
 LegoU32* __stdcall BuildAnimationHueColor(LegoU32* p_color, LegoS32 p_degrees, LegoS32 p_saturation, LegoS32 p_value)
 {
-	LegoS32 sector = (p_degrees / 60) * 1024;
-	LegoS32 fraction = (p_degrees * 1024) / 60 - (p_degrees / 60) * 1024;
-	LegoS32 valueComponent = FixedPointFloor(WrapMultiply(1024 - p_saturation, p_value));
-	LegoS32 qComponent =
-		FixedPointFloor(WrapMultiply(1024 - FixedPointFloor(WrapMultiply(fraction, p_saturation)), p_value));
-	LegoS32 tComponent =
-		FixedPointFloor(WrapMultiply(1024 - FixedPointFloor(WrapMultiply(1024 - fraction, p_saturation)), p_value));
+	LegoS32 sector = p_degrees / 60;
+	LegoS32 fraction = p_degrees * 1024 / 60;
+	sector *= 1024;
+	fraction -= sector;
+	LegoS32 lowest = (1024 - p_saturation) * p_value / 1024;
+	LegoS32 falling = (1024 - fraction * p_saturation / 1024) * p_value / 1024;
+	LegoS32 rising = (1024 - (1024 - fraction) * p_saturation / 1024) * p_value / 1024;
 
-	LegoS32 blue;
-	LegoS32 green;
 	LegoS32 red;
-	if (sector == 0) {
-		blue = valueComponent;
-		green = qComponent;
+	LegoS32 green;
+	LegoS32 blue;
+	switch (sector) {
+	case 0x000:
 		red = p_value;
-	}
-	else if (sector == 1024) {
-		blue = qComponent;
-		green = tComponent;
-		red = p_value;
-	}
-	else if (sector == 2048) {
-		blue = tComponent;
+		green = rising;
+		blue = lowest;
+		break;
+	case 0x400:
+		red = falling;
 		green = p_value;
-		red = valueComponent;
-	}
-	else if (sector == 3072) {
+		blue = lowest;
+		break;
+	case 0x800:
+		red = lowest;
+		green = p_value;
+		blue = rising;
+		break;
+	case 0xc00:
+		red = lowest;
+		green = falling;
 		blue = p_value;
-		green = valueComponent;
-		red = tComponent;
-	}
-	else if (sector == 4096) {
+		break;
+	case 0x1000:
+		red = rising;
+		green = lowest;
 		blue = p_value;
-		green = valueComponent;
-		red = tComponent;
-	}
-	else if (sector == 5120) {
-		blue = qComponent;
-		green = valueComponent;
+		break;
+	case 0x1400:
 		red = p_value;
-	}
-	else {
-		blue = p_saturation;
-		green = p_saturation;
+		green = lowest;
+		blue = falling;
+		break;
+	default:
 		red = p_saturation;
+		green = p_saturation;
+		blue = p_saturation;
+		break;
 	}
 
-	*p_color =
-		((LegoU32) 0xff << 24) | ((LegoU32) (red >> 2) << 16) | ((LegoU32) (green >> 2) << 8) | (LegoU32) (blue >> 2);
+	LegoU8 bytes[4];
+	bytes[0] = (LegoU8) (blue >> 2);
+	bytes[2] = (LegoU8) (red >> 2);
+	bytes[1] = (LegoU8) (green >> 2);
+	bytes[3] = 0xff;
+	*p_color = *(LegoU32*) bytes;
 	return p_color;
 }

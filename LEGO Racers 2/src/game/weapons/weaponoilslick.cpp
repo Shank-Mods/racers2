@@ -75,10 +75,10 @@ void __fastcall FireOilslick(GameObject* p_weapon, void*)
 }
 
 // Slot +0x60: the base stop, then hidden (flag 8) with flag 4 set.
-// STUB: LEGORACERS2 0x00488b70
+// FUNCTION: LEGORACERS2 0x00488b70
 void __fastcall StopOilslick(GameObject* p_weapon, void*)
 {
-	StopWeapon(p_weapon, NULL);
+	DecompThiscallFunctionVoid(&StopWeapon, p_weapon);
 	if ((p_weapon->m_flags & 4) != 4) {
 		p_weapon->m_flags |= 4;
 	}
@@ -155,7 +155,7 @@ LegoU32 WeaponOilslick::PlaceOilslick()
 {
 	LegoRacer* owner = m_owner;
 	const LegoRacerDispatch* racerDispatch = (const LegoRacerDispatch*) owner->m_vtable;
-	Vector3 position = *racerDispatch->m_position(owner, NULL);
+	Vector3 position = *DecompThiscall(&racerDispatch->m_position, owner);
 	if (owner->m_type != 1 && owner->m_type != 5) {
 		return 0;
 	}

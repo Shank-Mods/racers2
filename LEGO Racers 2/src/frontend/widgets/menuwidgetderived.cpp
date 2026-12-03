@@ -199,11 +199,11 @@ LegoU32 MenuVolumeSlider::HandleInput(LegoU32* p_result, const LegoU32* p_input)
 				LegoU32 m_bits;
 			} value;
 			value.m_float = m_value;
-			audio->m_vtable->m_setMixerVolume(audio, NULL, m_value, value.m_bits);
+			DecompThiscallVoid(&audio->m_vtable->m_setMixerVolume, audio, m_value, value.m_bits);
 		}
 		if ((m_audioTargets & 2) != 0) {
 			audio = GetAudioService(TRUE);
-			audio->m_vtable->m_setVolumes(audio, NULL, m_value, m_value);
+			DecompThiscallVoid(&audio->m_vtable->m_setVolumes, audio, m_value, m_value);
 		}
 		*p_result = 3;
 	}
@@ -248,10 +248,10 @@ void MenuVolumeSlider::UpdateBounds()
 	if (top < m_bounds[1]) {
 		m_bounds[1] = top;
 	}
-	if (m_bounds[2] < right) {
+	if (right > m_bounds[2]) {
 		m_bounds[2] = right;
 	}
-	if (m_bounds[3] < bottom) {
+	if (bottom > m_bounds[3]) {
 		m_bounds[3] = bottom;
 	}
 	for (LegoU32 index = 0; index < 4; ++index) {
@@ -266,10 +266,10 @@ void MenuVolumeSlider::UpdateBounds()
 		if (spriteTop < m_bounds[1]) {
 			m_bounds[1] = spriteTop;
 		}
-		if (m_bounds[2] < spriteLeft + size[0]) {
+		if (spriteLeft + size[0] > m_bounds[2]) {
 			m_bounds[2] = spriteLeft + size[0];
 		}
-		if (m_bounds[3] < spriteTop + size[1]) {
+		if (spriteTop + size[1] > m_bounds[3]) {
 			m_bounds[3] = spriteTop + size[1];
 		}
 	}
@@ -341,7 +341,7 @@ LegoU32 MenuChoiceSelector::HandleInput(LegoU32* p_result, const LegoU32* p_inpu
 			m_positionX = pointerPosition[0];
 			m_positionY = pointerPosition[1];
 		}
-		if ((navigation->m_verticalFlags & 1) != 0 && hovered != -1) {
+		if ((navigation->m_pressedButtons & 1) != 0 && hovered != -1) {
 			m_selection = hovered;
 			result = 2;
 		}
@@ -388,10 +388,10 @@ void MenuChoiceSelector::UpdateBounds()
 			if (top < m_bounds[1]) {
 				m_bounds[1] = top;
 			}
-			if (m_bounds[2] < right) {
+			if (right > m_bounds[2]) {
 				m_bounds[2] = right;
 			}
-			if (m_bounds[3] < bottom) {
+			if (bottom > m_bounds[3]) {
 				m_bounds[3] = bottom;
 			}
 		}
@@ -469,10 +469,10 @@ void MenuTextGroup::UpdateBounds()
 			if (topLeft[1] < m_bounds[1]) {
 				m_bounds[1] = topLeft[1];
 			}
-			if (m_bounds[2] < bottomRight[0]) {
+			if (bottomRight[0] > m_bounds[2]) {
 				m_bounds[2] = bottomRight[0];
 			}
-			if (m_bounds[3] < bottomRight[1]) {
+			if (bottomRight[1] > m_bounds[3]) {
 				m_bounds[3] = bottomRight[1];
 			}
 		}

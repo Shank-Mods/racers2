@@ -175,6 +175,7 @@ void __fastcall InitializeThePits(GameObject* p_object, void*);
 static LegoU32 __fastcall GetThePitsSize(GameObject*, void*);
 static LegoU32 __fastcall TouchThePits(void* p_target, void*, CollisionContact* p_contact);
 static GameObject* __fastcall DestroyThePitsTarget(void* p_target, void*, LegoU32 p_flags);
+void __fastcall RemoveThePits(GameObject*, void*);
 
 // GLOBAL: LEGORACERS2 0x00531cf0
 static const SizedObjectDispatch g_thePitsDispatch = {
@@ -185,7 +186,7 @@ static const SizedObjectDispatch g_thePitsDispatch = {
 	 &InitializeThePits,
 	 &GameObjectBaseTrue,
 	 &GameObjectBaseZeroOneArgument,
-	 &CarDisplayModelRemove,
+	 &RemoveThePits,
 	 &GameObjectBaseZero,
 	 &GameObjectBaseZero,
 	 &GameObjectBaseNoOp,
@@ -252,12 +253,12 @@ GameObject* __fastcall DestroyThePits(GameObject* p_object, void*, LegoU32 p_fla
 	return p_object;
 }
 
-// STUB: LEGORACERS2 0x00451b90
+// FUNCTION: LEGORACERS2 0x00451b90
 void ThePits::Destruct()
 {
 	m_vtable = &g_thePitsDispatch.m_base;
 	m_targetDispatch = &g_thePitsTargetDispatch;
-	DestructCarDisplayModelObject(this, NULL);
+	DecompThiscallFunctionVoid(&DestructCarDisplayModelObject, this);
 }
 
 // The pits always collide with racers (flag 8). Retail's inlined flag setter
@@ -265,10 +266,19 @@ void ThePits::Destruct()
 // STUB: LEGORACERS2 0x00451bb0
 void __fastcall InitializeThePits(GameObject* p_object, void*)
 {
-	CarDisplayModelInitialize(p_object, NULL);
+	DecompThiscallFunctionVoid(&CarDisplayModelInitialize, p_object);
 	if ((p_object->m_flags & 8) != 8) {
 		p_object->m_flags |= 8;
 	}
+}
+
+// The pits' remove slot: the model object's removal (a jump to 0x004bcef0).
+// Retail's weapons share this function for their remove slot (+0x1c) and
+// call it from their own remove routines; their identical copy was folded.
+// FUNCTION: LEGORACERS2 0x00451be0
+void __fastcall RemoveThePits(GameObject* p_object, void*)
+{
+	DecompThiscallFunctionVoid(&CarDisplayModelRemove, p_object);
 }
 
 // Retail 0x00451bf0 (target slot +0x34; inside the inventory entry at
@@ -443,7 +453,7 @@ CheckPoint* CheckPoint::Construct(CheckPointTemplate* p_template)
 	LegoU32 mask[8];
 	memset(mask, layer == 0xfc ? 0xff : 0, sizeof(mask));
 	if (layer != 0xfc) {
-		ToggleGameObjectFlag(mask, NULL, layer);
+		DecompThiscallFunctionVoid(&ToggleGameObjectFlag, mask, layer);
 	}
 	m_supervisor = (CheckPointSupervisor*) FindGameObjectByName(p_template->m_base.m_second.m_data, 1, mask);
 	m_supervisor->RegisterCheckPoint(this);
@@ -460,7 +470,7 @@ static LegoU32 __fastcall GetCheckPointSize(GameObject*, void*)
 void __fastcall InitializeCheckPoint(GameObject* p_object, void*)
 {
 	CheckPoint* gate = (CheckPoint*) p_object;
-	CarDisplayModelInitialize(gate, NULL);
+	DecompThiscallFunctionVoid(&CarDisplayModelInitialize, gate);
 	gate->m_flags = (gate->m_flags & 0xffe0bfff) | 0xa000;
 	gate->m_model = gate->GetBinding()->m_model;
 	gate->m_highlightModel = gate->m_model;
@@ -657,11 +667,11 @@ void __fastcall RemoveCheckPointSupervisor(GameObject* p_object, void*)
 {
 	CheckPointSupervisor* supervisor = (CheckPointSupervisor*) p_object;
 	if (GetApplication()->IsDevelopmentMode() == FALSE) {
-		supervisor->m_lapTimers->m_vtable->m_remove(supervisor->m_lapTimers, NULL);
+		DecompThiscallVoid(&supervisor->m_lapTimers->m_vtable->m_remove, supervisor->m_lapTimers);
 	}
 	supervisor->Remove();
 	if (GetApplication()->IsDevelopmentMode() == FALSE && supervisor->m_lapTimers != NULL) {
-		supervisor->m_lapTimers->m_vtable->m_destroy(supervisor->m_lapTimers, NULL, 1);
+		DecompThiscall(&supervisor->m_lapTimers->m_vtable->m_destroy, supervisor->m_lapTimers, 1);
 	}
 }
 

@@ -114,7 +114,7 @@ void GameObject::RefreshCollisionState()
 		filter = -2;
 	}
 	else {
-		LegoBool32 active = component->m_vtable->m_isActive(component, NULL, 0);
+		LegoBool32 active = DecompThiscall(&component->m_vtable->m_isActive, component, 0);
 		if (active && ((component->m_owner->m_flags & 2) != 0 || ((component->m_owner->m_flags >> 3) & 2) != 0)) {
 			filter = -1;
 		}

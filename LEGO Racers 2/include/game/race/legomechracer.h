@@ -19,6 +19,7 @@ struct FoyerAnimationControllerView;
 // LegoBergRacer (the Arctic boss) derives from it with other constants.
 struct GameObjectTemplate;
 struct LegoMechRacer : LegoRacer {
+	void SetAction8();
 	LegoMechRacer* ConstructLegoMechRacer(GameObjectTemplate* p_template);
 	BossWalkerBody* m_body;                     // 0x1f4
 	FoyerAnimationControllerView* m_animation;  // 0x1f8, the body's animation (+0x1e4)

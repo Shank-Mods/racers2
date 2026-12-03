@@ -44,7 +44,7 @@ int WINAPI RunGameInstance(HINSTANCE p_instance, HINSTANCE p_previous, LPSTR p_c
 	HANDLE instanceMutex = CreateMutex(NULL, FALSE, GetInstanceMutexName(p_commandLine));
 	if (instanceMutex == NULL || GetLastError() == ERROR_ALREADY_EXISTS) {
 		Application* application = GetApplication();
-		const LegoChar* title = application->m_vtable->m_title(application, NULL);
+		const LegoChar* title = DecompThiscall(&application->m_vtable->m_title, application);
 		HWND previousWindow = FindWindow("Saracen II", title);
 		if (previousWindow != NULL) {
 			if (IsIconic(previousWindow)) {
@@ -62,7 +62,7 @@ int WINAPI RunGameInstance(HINSTANCE p_instance, HINSTANCE p_previous, LPSTR p_c
 		return 0;
 	}
 	Application* application = GetApplication();
-	application->m_vtable->m_beforeStartup(application, NULL);
+	DecompThiscallVoid(&application->m_vtable->m_beforeStartup, application);
 	if (FUN_004b4690(p_instance, GameWindowProc, p_commandLine) == FALSE) {
 		return 0;
 	}
@@ -73,16 +73,16 @@ int WINAPI RunGameInstance(HINSTANCE p_instance, HINSTANCE p_previous, LPSTR p_c
 		return 0;
 	}
 	application = GetApplication();
-	application->m_vtable->m_afterStartup(application, NULL);
+	DecompThiscallVoid(&application->m_vtable->m_afterStartup, application);
 	GetAudioService(TRUE);
 	if (FUN_004b4a60("/highqualitysound") == FALSE || FUN_004b4a60("/lowqualitysound") == FALSE) {
 		if (FUN_004b4a60("/highqualitysound") != FALSE) {
 			AudioService* audio = GetAudioService(TRUE);
-			audio->m_vtable->m_setQuality(audio, NULL, 2);
+			DecompThiscallVoid(&audio->m_vtable->m_setQuality, audio, 2);
 		}
 		else if (FUN_004b4a60("/lowqualitysound") != FALSE) {
 			AudioService* audio = GetAudioService(TRUE);
-			audio->m_vtable->m_setQuality(audio, NULL, 0);
+			DecompThiscallVoid(&audio->m_vtable->m_setQuality, audio, 0);
 		}
 	}
 
@@ -93,7 +93,7 @@ int WINAPI RunGameInstance(HINSTANCE p_instance, HINSTANCE p_previous, LPSTR p_c
 	while (message.message != WM_QUIT) {
 		application = GetApplication();
 		BOOL received;
-		if (application->m_vtable->m_pollMessages(application, NULL) == FALSE) {
+		if (DecompThiscall(&application->m_vtable->m_pollMessages, application) == FALSE) {
 			received = GetMessage(&message, NULL, 0, 0);
 		}
 		else {
@@ -102,12 +102,12 @@ int WINAPI RunGameInstance(HINSTANCE p_instance, HINSTANCE p_previous, LPSTR p_c
 		LegoBool32 update;
 		if (received != FALSE) {
 			application = GetApplication();
-			if (application->m_vtable->m_dispatchMessage(application, NULL, &message) != FALSE) {
+			if (DecompThiscall(&application->m_vtable->m_dispatchMessage, application, &message) != FALSE) {
 				TranslateMessage(&message);
 				DispatchMessage(&message);
 			}
 			application = GetApplication();
-			update = application->m_vtable->m_updateAfterMessage(application, NULL);
+			update = DecompThiscall(&application->m_vtable->m_updateAfterMessage, application);
 		}
 		else {
 			update = TRUE;

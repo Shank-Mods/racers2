@@ -131,7 +131,7 @@ void GameController::CreateInGameManagers(LegoFloat p_progressStart, LegoFloat p
 	m_brickPool = pool;
 	DecompThiscallVoid(&pool->m_vtable->m_initialize, pool);
 
-	InitializeSecondaryVoiceResources(m_npcTextManager, NULL, g_gameControllerSession->m_selectedMode);
+	DecompThiscallFunctionVoid(&InitializeSecondaryVoiceResources, m_npcTextManager, g_gameControllerSession->m_selectedMode);
 	((ControllerLoadingProgress*) m_unk0xd4)->SetControllerSelectionProgressValue(range * 0.75f + p_progressStart);
 	((ControllerLoadingProgress*) m_unk0xd4)->UpdateControllerSelectionProgress(0);
 

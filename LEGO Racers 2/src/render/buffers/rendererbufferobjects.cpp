@@ -306,7 +306,7 @@ LegoBool32 RendererVertexStorage::Initialize(
 	m_available = bytes;
 	m_nextVertex = 0;
 	Application* application = GetApplication();
-	application->m_vtable->m_action0x58(application, NULL);
+	DecompThiscallVoid(&application->m_vtable->m_action0x58, application);
 	m_base = (LegoU8*) GetMemoryHeap()->Allocate(m_capacity, "Local copy of vertex buffer");
 	return TRUE;
 }
@@ -357,7 +357,7 @@ void RendererVertexStorage::ReleaseReference()
 	if (m_deviceBuffer != NULL && --m_references < 1) {
 		ReleaseDeviceBuffer();
 		Application* application = GetApplication();
-		application->m_vtable->m_action0x58(application, NULL);
+		DecompThiscallVoid(&application->m_vtable->m_action0x58, application);
 		GetMemoryHeap()->Free(m_base);
 		m_base = NULL;
 		m_flags &= ~1;
@@ -373,14 +373,14 @@ void RendererVertexStorage::ReleaseDeviceBuffer()
 	}
 }
 
-// STUB: LEGORACERS2 0x004ea360
+// FUNCTION: LEGORACERS2 0x004ea360
 LegoBool32 RendererIndexStorage::Initialize(LegoU32 p_bytes)
 {
 	m_references = 0;
 	m_available = p_bytes;
 	m_capacity = p_bytes;
 	Application* application = GetApplication();
-	application->m_vtable->m_action0x58(application, NULL);
+	DecompThiscallVoid(&application->m_vtable->m_action0x58, application);
 	m_base = (LegoU8*) GetMemoryHeap()->Allocate(p_bytes, "D3D buffer allocation");
 	m_cursor = m_base;
 	return TRUE;
@@ -400,7 +400,7 @@ void RendererIndexStorage::ReleaseReference()
 {
 	if (m_base != NULL && --m_references < 1) {
 		Application* application = GetApplication();
-		application->m_vtable->m_action0x58(application, NULL);
+		DecompThiscallVoid(&application->m_vtable->m_action0x58, application);
 		GetMemoryHeap()->Free(m_base);
 		m_base = NULL;
 	}

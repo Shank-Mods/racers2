@@ -165,7 +165,7 @@ static inline void ShowBonusPickupObject(GameObject* p_object)
 // STUB: LEGORACERS2 0x004917c0
 void WeaponsManager::QueueBonusPickupDraw(GameObject* p_pickup)
 {
-	LegoS32 sortKey = GetModelPointSortKey(g_displayRenderer, NULL, GetObjectPosition(p_pickup));
+	LegoS32 sortKey = DecompThiscallFunction(&GetModelPointSortKey, g_displayRenderer, GetObjectPosition(p_pickup));
 	RendererLookupTableState* queue = g_displayRenderer->m_drawLookupTables[0];
 	typedef void(__fastcall * Insert)(RendererLookupTableState*, void*, LegoU32, LegoU32, LegoU32, LegoS32);
 	(*(const Insert*) queue->m_vtable)(queue, NULL, 4, (LegoU32) p_pickup, (LegoU32) &m_bonusPickup, sortKey);
@@ -279,10 +279,10 @@ static void __fastcall InitializeBonusPickup(GameObject* p_object, void*)
 void __fastcall RemoveBonusPickup(GameObject* p_object, void*)
 {
 	BonusPickup* pickup = (BonusPickup*) p_object;
-	CarDisplayModelRemove(pickup, NULL);
-	pickup->m_bonusModel->m_vtable->m_remove(pickup->m_bonusModel, NULL);
+	DecompThiscallFunctionVoid(&CarDisplayModelRemove, pickup);
+	DecompThiscallVoid(&pickup->m_bonusModel->m_vtable->m_remove, pickup->m_bonusModel);
 	if (pickup->m_bonusModel != NULL) {
-		pickup->m_bonusModel->m_vtable->m_destroy(pickup->m_bonusModel, NULL, 1);
+		DecompThiscall(&pickup->m_bonusModel->m_vtable->m_destroy, pickup->m_bonusModel, 1);
 	}
 }
 
@@ -474,9 +474,9 @@ void BonusPickup::SetState(
 
 // Whether the pickup is still waiting to be shown again (state 4).
 // FUNCTION: LEGORACERS2 0x00496430
-LegoBool32 __fastcall IsBonusPickupReturning(BonusPickup* p_pickup, void*)
+LegoBool32 BonusPickup::IsReturning()
 {
-	return p_pickup->m_returnTime > 0.0f;
+	return m_returnTime > 0.0f;
 }
 
 // Retail 0x00496450 (factory slot +0x04; inside the inventory entry at 0x00496430).

@@ -1,3 +1,4 @@
+#include "math/floatround.h"
 #include "scene/effects/steampoint.h"
 
 #include "game/objects/gameobjectdispatch.h"
@@ -48,10 +49,14 @@ DECOMP_STATIC_ASSERT(offsetof(SteamPointParticle, m_age) == 0x4c);
 static inline LegoS32 RoundSteamPointValue(LegoFloat p_value)
 {
 	LegoS32 result;
+#if LR2_MSVC_X86_TRICKS
 	__asm {
 		fld p_value
 		fistp result
 	}
+#else
+	result = RoundToNearestEvenInt(p_value);
+#endif
 	return result;
 }
 
@@ -366,7 +371,7 @@ void SteamPoint::FollowParent()
 	Matrix3 matrix;
 	matrix.FUN_004a4d30(&orientation->m_x);
 	m_data.m_position.FUN_004a4e00(&matrix);
-	const Vector3* origin = m_followed->GetTransformDispatch()->m_position(m_followed, NULL);
+	const Vector3* origin = DecompThiscall(&m_followed->GetTransformDispatch()->m_position, m_followed);
 	m_data.m_position.m_x = origin->m_x + m_data.m_position.m_x;
 	m_data.m_position.m_y = origin->m_y + m_data.m_position.m_y;
 	m_data.m_position.m_z = origin->m_z + m_data.m_position.m_z;

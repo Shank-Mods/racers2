@@ -91,7 +91,7 @@ LegoU32 __fastcall ClassifyTerrainRegionCell(void* p_owner, void*, void* p_cell)
 
 	g_terrainVisibilityUnionPlaneMask = 0;
 	g_terrainVisibilityCommonPlaneMask = 0xffffffff;
-	BuildTerrainCellCorners(cell, NULL, g_terrainCellCornerSamples);
+	DecompThiscallFunctionVoid(&BuildTerrainCellCorners, cell, g_terrainCellCornerSamples);
 
 	for (LegoS32 sample = 0; sample < 8; ++sample) {
 		Vector3* point = &g_terrainCellCornerSamples[sample];
@@ -132,10 +132,10 @@ void __fastcall UpdateTerrainRegionCellNeighbors(void* p_owner, void*, LegoS32 p
 	for (LegoS32 row = 0; row < 2; ++row) {
 		for (LegoS32 column = 0; column < 2; ++column) {
 			LegoU8* current = cell + row * rowStride * 0x20 + column * 0x20;
-			LegoU32 state = ClassifyTerrainRegionCell(p_owner, NULL, current);
+			LegoU32 state = DecompThiscallFunction(&ClassifyTerrainRegionCell, p_owner, current);
 			*(LegoU32*) (current + 0x1c) = state;
 			if (state == 8 && childLevel >= 0) {
-				UpdateTerrainRegionCellNeighbors(p_owner, NULL, childLevel, childColumn + column, childRow + row);
+				DecompThiscallFunctionVoid(&UpdateTerrainRegionCellNeighbors, p_owner, childLevel, childColumn + column, childRow + row);
 			}
 		}
 	}

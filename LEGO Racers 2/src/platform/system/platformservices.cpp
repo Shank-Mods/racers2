@@ -16,7 +16,7 @@ LegoBool32 InitializePlatformServices()
 		return FALSE;
 	}
 	Application* application = GetApplication();
-	LegoU32 pollMultiplier = application->m_vtable->m_value0x74(application, NULL);
+	LegoU32 pollMultiplier = DecompThiscall(&application->m_vtable->m_value0x74, application);
 	g_inputControllerManager->InitializeTiming(g_simulationFrameRate, pollMultiplier);
 	return TRUE;
 }

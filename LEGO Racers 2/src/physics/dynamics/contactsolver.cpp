@@ -59,18 +59,18 @@ LegoS32 GameManager::SolveContacts(CollisionContact** p_contacts)
 	}
 	LegoS32 count =
 		(LegoS32)
-			g_collisionProxyService->m_vtable->m_prepareQuery(g_collisionProxyService, NULL, (LegoU32*) p_contacts);
+			DecompThiscall(&g_collisionProxyService->m_vtable->m_prepareQuery, g_collisionProxyService, (LegoU32*) p_contacts);
 	for (LegoS32 i = 0; i < count; ++i) {
 		CollisionContact& contact = (*p_contacts)[i];
 		PhysicalLifecycleState* first = (PhysicalLifecycleState*) contact.m_first;
 		PhysicalLifecycleState* second = (PhysicalLifecycleState*) contact.m_second;
-		if (!ContactDispatch(first)->m_isActive(first, NULL, 1)) {
+		if (!DecompThiscall(&ContactDispatch(first)->m_isActive, first, 1)) {
 			contact.SwapParticipants(NULL, contact.m_first, contact.m_second);
 			second = first;
 			first = (PhysicalLifecycleState*) contact.m_first;
 		}
-		contact.m_secondOffset = *ContactDispatch(first)->m_position(first, NULL);
-		const Vector3* secondPosition = ContactDispatch(second)->m_position(second, NULL);
+		contact.m_secondOffset = *DecompThiscall(&ContactDispatch(first)->m_position, first);
+		const Vector3* secondPosition = DecompThiscall(&ContactDispatch(second)->m_position, second);
 		contact.m_secondOffset.m_x -= secondPosition->m_x;
 		contact.m_secondOffset.m_y -= secondPosition->m_y;
 		contact.m_secondOffset.m_z -= secondPosition->m_z;
@@ -91,7 +91,7 @@ LegoS32 GameManager::SolveContacts(CollisionContact** p_contacts)
 			contact.m_relativeVelocity.m_x += first->m_linearVelocity.m_x;
 			contact.m_relativeVelocity.m_y += first->m_linearVelocity.m_y;
 			contact.m_relativeVelocity.m_z += first->m_linearVelocity.m_z;
-			if (ContactDispatch(second)->m_isActive(second, NULL, 0)) {
+			if (DecompThiscall(&ContactDispatch(second)->m_isActive, second, 0)) {
 				Vector3 velocity;
 				velocity.Cross(&second->m_worldAngularVelocity, &contact.m_secondOffset);
 				contact.m_relativeVelocity.m_x -= velocity.m_x + second->m_linearVelocity.m_x;
@@ -109,41 +109,41 @@ LegoS32 GameManager::SolveContacts(CollisionContact** p_contacts)
 				first->m_base.m_stateFlags &= ~2;
 				second->m_base.m_stateFlags &= ~2;
 			}
-			LegoBool32 firstFiltered = ContactDispatch(first)->m_filter(first, NULL, &contact);
-			LegoBool32 secondFiltered = ContactDispatch(second)->m_filter(second, NULL, &contact);
+			LegoBool32 firstFiltered = DecompThiscall(&ContactDispatch(first)->m_filter, first, &contact);
+			LegoBool32 secondFiltered = DecompThiscall(&ContactDispatch(second)->m_filter, second, &contact);
 			if (firstFiltered || secondFiltered) {
 				contact.m_flags &= 0x40;
 				continue;
 			}
-			ContactDispatch(first)->m_contact(first, NULL, &contact);
-			ContactDispatch(second)->m_contact(second, NULL, &contact);
+			DecompThiscallVoid(&ContactDispatch(first)->m_contact, first, &contact);
+			DecompThiscallVoid(&ContactDispatch(second)->m_contact, second, &contact);
 			if (contact.m_flags != 1) {
 				continue;
 			}
 			ContactImpulseBody firstBody;
 			SnapshotImpulseBody(firstBody, first);
 			applied = true;
-			if (!ContactDispatch(second)->m_isActive(second, NULL, 0)) {
+			if (!DecompThiscall(&ContactDispatch(second)->m_isActive, second, 0)) {
 				SeparateContactFromStaticBody(first, &contact);
 				firstBody.m_restitution *= second->m_contactResponse;
 				ComputeSingleBodyContactImpulse(&firstBody, &contact);
-				ContactDispatch(first)->m_impulse(first, NULL, &contact, &firstBody);
+				DecompThiscallVoid(&ContactDispatch(first)->m_impulse, first, &contact, &firstBody);
 			}
-			else if (!ContactDispatch(second)->m_isActive(second, NULL, 1)) {
+			else if (!DecompThiscall(&ContactDispatch(second)->m_isActive, second, 1)) {
 				SeparateContactFromStaticBody(first, &contact);
 				ContactImpulseBody secondBody;
 				SnapshotImpulseBody(secondBody, second);
 				ComputeTwoBodyContactImpulse(&firstBody, &secondBody, &contact);
-				ContactDispatch(first)->m_impulse(first, NULL, &contact, &firstBody);
-				ContactDispatch(second)->m_impulse(second, NULL, &contact, &secondBody);
+				DecompThiscallVoid(&ContactDispatch(first)->m_impulse, first, &contact, &firstBody);
+				DecompThiscallVoid(&ContactDispatch(second)->m_impulse, second, &contact, &secondBody);
 			}
 			else {
 				SeparateContactBodies(first, second, &contact);
 				ContactImpulseBody secondBody;
 				SnapshotImpulseBody(secondBody, second);
 				ComputeTwoBodyContactImpulse(&firstBody, &secondBody, &contact);
-				ContactDispatch(first)->m_impulse(first, NULL, &contact, &firstBody);
-				ContactDispatch(second)->m_impulse(second, NULL, &contact, &secondBody);
+				DecompThiscallVoid(&ContactDispatch(first)->m_impulse, first, &contact, &firstBody);
+				DecompThiscallVoid(&ContactDispatch(second)->m_impulse, second, &contact, &secondBody);
 				ApplyImpulseBody(second, secondBody);
 			}
 			ApplyImpulseBody(first, firstBody);

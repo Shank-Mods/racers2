@@ -32,7 +32,7 @@ void DisplayRenderer::DrawGuiRectangle(const RendererGuiRectangle* p_rectangle, 
 	if (blendMode == 7 && (rectangle.m_color >> 24) == 0xff) {
 		blendMode = 0;
 	}
-	m_vtable->m_action0xc8(this, NULL, blendMode);
+	DecompThiscallVoid(&m_vtable->m_action0xc8, this, blendMode);
 
 	if (m_cachedRenderStates[14] != 0) {
 		m_cachedRenderStates[14] = 0;

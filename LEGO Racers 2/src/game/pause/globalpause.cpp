@@ -6,13 +6,13 @@
 #include "input/service/inputdeviceservice.h"
 #include "platform/timing/systemclock.h"
 
-// STUB: LEGORACERS2 0x00434150
+// FUNCTION: LEGORACERS2 0x00434150
 LegoFloat ReadSignedClockSeconds()
 {
 	LegoS32 seconds;
 	LegoS32 microseconds;
 	SystemClock* clock = GetSystemClock();
-	clock->m_vtable->m_queryTime(clock, NULL, &seconds, &microseconds);
+	DecompThiscallVoid(&clock->m_vtable->m_queryTime, clock, &seconds, &microseconds);
 	// Retail wraps the integer sum to 32 bits, then uses signed FILD DWORD.
 	LegoU32 elapsed = (LegoU32) seconds * 1000000 + (LegoU32) microseconds;
 	return (LegoS32) elapsed * 0.000001f;
@@ -35,11 +35,11 @@ void GlobalPauseController::EnterPause()
 {
 	m_lastTime = ReadSignedClockSeconds();
 	if (m_observer != NULL) {
-		m_observer->m_vtable->m_enter(m_observer, NULL, m_observerMode);
+		DecompThiscallVoid(&m_observer->m_vtable->m_enter, m_observer, m_observerMode);
 	}
 	g_inputControllerManager->SetPaused(1);
 	AudioService* audio = GetAudioService(TRUE);
-	audio->m_vtable->m_setMusicEnabled(audio, NULL, 1);
+	DecompThiscallVoid(&audio->m_vtable->m_setMusicEnabled, audio, 1);
 	g_inputService->m_vtable->poll(g_inputService, NULL, 0);
 	m_paused = 1;
 }
@@ -49,12 +49,12 @@ void GlobalPauseController::LeavePause()
 {
 	m_lastTime = ReadSignedClockSeconds();
 	if (m_observer != NULL) {
-		m_observer->m_vtable->m_leave(m_observer, NULL);
+		DecompThiscallVoid(&m_observer->m_vtable->m_leave, m_observer);
 	}
 	g_inputControllerManager->SetPaused(0);
 	if (m_resumeInput != 0) {
 		AudioService* audio = GetAudioService(TRUE);
-		audio->m_vtable->m_setMusicEnabled(audio, NULL, 0);
+		DecompThiscallVoid(&audio->m_vtable->m_setMusicEnabled, audio, 0);
 		g_inputService->m_vtable->poll(g_inputService, NULL, 1);
 	}
 	m_paused = 0;
@@ -76,11 +76,11 @@ void GlobalPauseController::Update()
 		LegoFloat delta = time - m_lastTime;
 		m_lastTime = time;
 		if (m_observer != NULL) {
-			m_observer->m_vtable->m_update(m_observer, NULL, delta);
+			DecompThiscallVoid(&m_observer->m_vtable->m_update, m_observer, delta);
 		}
 		SimulationScheduler* scheduler = GetInitializedSimulationScheduler();
 		AudioService* audio = GetAudioService(TRUE);
-		audio->m_vtable->m_update(audio, NULL, scheduler->m_frame);
+		DecompThiscallVoid(&audio->m_vtable->m_update, audio, scheduler->m_frame);
 	}
 }
 

@@ -62,13 +62,7 @@ void DigitalMusicController::SetDigitalMusicBufferGain(LegoFloat p_gain)
 }
 
 // STUB: LEGORACERS2 0x004f2ec0
-void __fastcall RestoreCommentaryPlaybackBuffer(
-	CommentaryAudioStream* p_stream,
-	void*,
-	IDirectSound8* p_device,
-	LegoU32 p_rate,
-	LegoU32 p_channels
-)
+void CommentaryAudioStream::RestorePlaybackBuffer(IDirectSound8* p_device, LegoU32 p_rate, LegoU32 p_channels)
 {
 	WAVEFORMATEX format;
 	ZeroMemory(&format, sizeof(format));
@@ -85,14 +79,14 @@ void __fastcall RestoreCommentaryPlaybackBuffer(
 	description.dwFlags = 0x10080;
 	description.dwBufferBytes = 0x5622;
 	description.lpwfxFormat = &format;
-	if (p_device->CreateSoundBuffer(&description, &p_stream->m_buffer, NULL) != DS_OK) {
+	if (p_device->CreateSoundBuffer(&description, &m_buffer, NULL) != DS_OK) {
 		DebugBreak();
 	}
 	void* data = NULL;
 	DWORD bytes = 0;
-	if (p_stream->m_buffer->Lock(0, 0, &data, &bytes, NULL, NULL, DSBLOCK_ENTIREBUFFER) == DS_OK) {
+	if (m_buffer->Lock(0, 0, &data, &bytes, NULL, NULL, DSBLOCK_ENTIREBUFFER) == DS_OK) {
 		ClearAudioBytes(data, bytes);
-		p_stream->m_buffer->Unlock(data, bytes, NULL, 0);
+		m_buffer->Unlock(data, bytes, NULL, 0);
 	}
-	p_stream->Play(0, (DWORD) -1);
+	Play(0, (DWORD) -1);
 }

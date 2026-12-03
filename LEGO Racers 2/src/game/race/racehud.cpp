@@ -41,6 +41,7 @@
 #include "io/files/winfile.h"
 #include "io/text/token.h"
 #include "math/floatpair.h"
+#include "math/floatround.h"
 #include "math/matrix3.h"
 #include "math/quaternion.h"
 #include "math/vector3.h"
@@ -122,16 +123,20 @@ static LegoFloat g_raceHudFadeRate = 1.0f / g_raceHudFadeSeconds;
 static inline LegoS32 RoundRaceHudValue(LegoFloat p_value)
 {
 	LegoS32 result;
+#if LR2_MSVC_X86_TRICKS
 	__asm {
 		fld p_value
 		fistp result
 	}
+#else
+	result = RoundToNearestEvenInt(p_value);
+#endif
 	return result;
 }
 
 static inline ControllerEventRecordTable* GetRaceHudRecords()
 {
-	return (ControllerEventRecordTable*) g_gameController.m_unk0x90;
+	return g_gameController.m_unk0x90;
 }
 
 static inline BitmapFont* GetRaceHudFont()
@@ -989,7 +994,7 @@ GameObject* __fastcall ConstructRaceHudArrow(
 	GameObjectTemplate* p_template
 )
 {
-	GameObject* arrow = ConstructFoyerModelRenderObject((GameObject*) p_storage, NULL, p_type, p_template);
+	GameObject* arrow = DecompThiscallFunction(&ConstructFoyerModelRenderObject, (GameObject*) p_storage, p_type, p_template);
 	LegoU8* bytes = (LegoU8*) arrow;
 	*(LegoU32*) (bytes + 0x184) = 1;
 	*(LegoU32*) (bytes + 0x180) = 0;
@@ -1002,7 +1007,7 @@ GameObject* __fastcall ConstructRaceHudArrow(
 }
 
 // PS2 HUD::ShutDownObject.
-// STUB: LEGORACERS2 0x0042f3f0
+// FUNCTION: LEGORACERS2 0x0042f3f0
 void __fastcall RemoveRaceHud(GameObject* p_object, void*)
 {
 	RaceHud* hud = (RaceHud*) p_object;
@@ -1022,9 +1027,9 @@ void __fastcall RemoveRaceHud(GameObject* p_object, void*)
 		hud->m_texts[text] = NULL;
 	}
 	if (hud->m_arrow != NULL) {
-		hud->m_arrow->m_vtable->m_remove(hud->m_arrow, NULL);
+		DecompThiscallVoid(&hud->m_arrow->m_vtable->m_remove, hud->m_arrow);
 		if (hud->m_arrow != NULL) {
-			hud->m_arrow->m_vtable->m_destroy(hud->m_arrow, NULL, 1);
+			DecompThiscall(&hud->m_arrow->m_vtable->m_destroy, hud->m_arrow, 1);
 		}
 	}
 	hud->GameObject::Remove();
@@ -1675,7 +1680,7 @@ void RaceHud::UpdateRaceHudPlace()
 	}
 	LegoS32 place;
 	if (session->m_mode == 3) {
-		place = GetBattleRacerPlace(g_gameController.m_battleManager, NULL, m_racer);
+		place = DecompThiscallFunction(&GetBattleRacerPlace, g_gameController.m_battleManager, m_racer);
 	}
 	else {
 		place = m_progress->m_place;
@@ -2123,7 +2128,7 @@ void RaceHud::UpdateRaceHudPowerBar(LegoFloat p_elapsed)
 }
 
 // Story mode: the gold bricks found, "n/35" (text 16).
-// STUB: LEGORACERS2 0x004321f0
+// FUNCTION: LEGORACERS2 0x004321f0
 void RaceHud::UpdateRaceHudBrickCount()
 {
 	if (GetGameControllerSession()->m_unk0x04 == 0) {
@@ -2133,7 +2138,7 @@ void RaceHud::UpdateRaceHudBrickCount()
 	LegoU32 progress[2];
 	progress[0] = *(LegoU32*) (foyer + 0x1df4);
 	progress[1] = *(LegoU32*) (foyer + 0x1df8);
-	LegoU32 found = CountFoyerTrackAndBonusProgress(progress, NULL);
+	LegoU32 found = DecompThiscallFunction(&CountFoyerTrackAndBonusProgress, progress);
 	CharBuffer24 text;
 	sprintf(text.m_data, "%d/%d", found, 0x23);
 	m_texts[16]->InitializeNarrowText(text.m_data, 0xc, 0.0f);
@@ -2495,7 +2500,7 @@ void RaceHud::UpdateRaceHudTarget()
 // STUB: LEGORACERS2 0x00432c30
 LegoU32 RaceHud::ProjectRaceHudPoint(GameObject* p_object, LegoFloat* p_screen, LegoFloat* p_depth)
 {
-	PrepareGameObjectForRendering(m_camera, NULL);
+	DecompThiscallFunctionVoid(&PrepareGameObjectForRendering, m_camera);
 	if (!p_object->IsVisible()) {
 		return 0;
 	}
@@ -2673,11 +2678,11 @@ void __fastcall InitializeRaceHudArrow(GameObject* p_object, void*)
 
 void __fastcall SetRaceHudArrowOverlay(GameObject*, void*, LegoU32);
 
-// STUB: LEGORACERS2 0x004332b0
+// FUNCTION: LEGORACERS2 0x004332b0
 void __fastcall RemoveRaceHudArrow(GameObject* p_object, void*)
 {
 	g_displayRenderer->ReleaseAuxiliaryResource(*(LegoS32*) ((LegoU8*) p_object + 0x18c));
-	CarDisplayModelRemove(p_object, NULL);
+	DecompThiscallFunctionVoid(&CarDisplayModelRemove, p_object);
 }
 
 // Draws the arrow; at the camera (+0x190) it is drawn one unit in front of

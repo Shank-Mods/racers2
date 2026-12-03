@@ -96,7 +96,7 @@ void PhysicalLifecycleState::ResetPhysicalLifecycleState(GameObject*)
 	AdvancePhysicalLifecycleParentValue();
 	if (m_parameters != NULL) {
 		if (m_parameters->m_mass > 999999.875f) {
-			LegoU32 active = GetTransformDispatch()->m_isActive(this, NULL, 0) != 0;
+			LegoU32 active = DecompThiscall(&GetTransformDispatch()->m_isActive, this, 0) != 0;
 			m_base.m_stateFlags =
 				((m_base.m_stateFlags ^ active) & 1u) ^ m_base.m_stateFlags;
 		}

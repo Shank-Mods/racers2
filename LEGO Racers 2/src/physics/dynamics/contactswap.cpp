@@ -12,8 +12,8 @@ void CollisionContact::SwapParticipants(
 	if (p_offset == NULL) {
 		PhysicalLifecycleState* first = (PhysicalLifecycleState*) p_first;
 		PhysicalLifecycleState* second = (PhysicalLifecycleState*) p_second;
-		offset = *first->GetTransformDispatch()->m_position(first, NULL);
-		const Vector3* position = second->GetTransformDispatch()->m_position(second, NULL);
+		offset = *DecompThiscall(&first->GetTransformDispatch()->m_position, first);
+		const Vector3* position = DecompThiscall(&second->GetTransformDispatch()->m_position, second);
 		offset.m_x -= position->m_x;
 		offset.m_y -= position->m_y;
 		offset.m_z -= position->m_z;

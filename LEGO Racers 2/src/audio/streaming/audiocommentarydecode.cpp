@@ -1,5 +1,6 @@
 #include "audio/streaming/audiocommentary.h"
 #include "audio/streaming/audioreadrequests.h"
+#include "math/floatround.h"
 
 #include <stdlib.h>
 
@@ -9,10 +10,14 @@ inline LegoS32 RoundPcmSample(LegoFloat p_sample)
 {
 	double scaled = p_sample * 32767.0f;
 	LegoS32 value;
+#if LR2_MSVC_X86_TRICKS
 	__asm {
   fld scaled
   fistp value
 	}
+#else
+	value = RoundToNearestEvenInt(scaled);
+#endif
 	if (value > 32767)
 	{
 		value = 32767;

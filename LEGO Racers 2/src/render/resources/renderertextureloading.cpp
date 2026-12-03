@@ -446,7 +446,7 @@ LegoBool32 DisplayRenderer::BuildMipSidecar(
 	strcpy(outputPath + extension, ".NOMIP");
 	image.m_mipLevels = 1;
 	image.WriteBitmapTgaFile(outputPath);
-	image.ReleaseStorage();
+	image.Destroy();
 	return TRUE;
 }
 
@@ -644,7 +644,7 @@ LegoBool32 __stdcall GenerateNormalMap(const LegoChar* p_outputPath, BitmapImage
 	}
 
 	normalMap.WriteBitmapTgaFile(p_outputPath);
-	normalMap.ReleaseStorage();
+	normalMap.Destroy();
 	return TRUE;
 }
 

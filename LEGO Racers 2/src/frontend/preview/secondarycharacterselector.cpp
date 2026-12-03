@@ -910,7 +910,7 @@ LegoS32 SecondaryCharacterSelector::UpdateSecondaryCharacterSelection(LegoFloat 
 			}
 		}
 	}
-	MenuNavigationState* navigation = (MenuNavigationState*) secondary->m_unk0x7c;
+	MenuNavigationState* navigation = secondary->m_unk0x7c;
 	if (navigation != NULL) {
 		navigation->ReadDirectionInput(0);
 	}
@@ -938,7 +938,7 @@ LegoS32 SecondaryCharacterSelector::UpdateSecondaryCharacterSelection(LegoFloat 
 		return 0;
 	}
 	SelectionGridChoice choice;
-	GetSelectionGridChoice(grid, NULL, (LegoU32*) &choice);
+	DecompThiscallFunction(&GetSelectionGridChoice, grid, (LegoU32*) &choice);
 	if (m_partPending != 0) {
 		m_partPending = 0;
 		ApplySecondaryCharacterPart(&choice);
@@ -1006,7 +1006,7 @@ LegoS32 SecondaryCharacterSelector::UpdateSecondaryCharacterSelection(LegoFloat 
 			grid->SelectParentGridCategory();
 			StartSecondaryCharacterPartSlide(3, 0.4f);
 			--m_state;
-			ShowNpcHelpText(g_gameController.m_npcTextManager, NULL, 0, 2, -1.0f, m_player);
+			DecompThiscallFunctionVoid(&ShowNpcHelpText, g_gameController.m_npcTextManager, 0, 2, -1.0f, m_player);
 		}
 		break;
 	}
@@ -1026,7 +1026,7 @@ void SecondaryCharacterSelector::BeginSecondaryCharacterSelection(LegoU32 p_play
 {
 	m_state = 0;
 	m_player = p_player;
-	ShowNpcHelpText(g_gameController.m_npcTextManager, NULL, 0, 2, -1.0f, p_player);
+	DecompThiscallFunctionVoid(&ShowNpcHelpText, g_gameController.m_npcTextManager, 0, 2, -1.0f, p_player);
 	((SecondarySpriteSet*) m_spriteSet)->ShowSecondarySpriteSet();
 	SetUpSecondaryCharacterCamera();
 	SetUpSecondaryCharacterLighting();
@@ -1035,7 +1035,7 @@ void SecondaryCharacterSelector::BeginSecondaryCharacterSelection(LegoU32 p_play
 	m_sprites[0]->SetVisible(1);
 	m_slideTime = 0.0f;
 	SelectionGridChoice choice;
-	GetSelectionGridChoice(&m_grid, NULL, (LegoU32*) &choice);
+	DecompThiscallFunction(&GetSelectionGridChoice, &m_grid, (LegoU32*) &choice);
 	m_partTextures[0] = choice.m_texture;
 	m_partTextures[1] = -1;
 	m_sprites[0]->SetTexture(choice.m_texture);
@@ -1078,7 +1078,7 @@ void SecondaryCharacterSelector::FinishSecondaryCharacterSelection()
 {
 	m_state = -1;
 	if (((NpcTextManager*) g_gameController.m_npcTextManager)->m_selectedIndex == 0) {
-		ClearSecondaryNpcTextMode(g_gameController.m_npcTextManager, NULL, 0);
+		DecompThiscallFunctionVoid(&ClearSecondaryNpcTextMode, g_gameController.m_npcTextManager, 0);
 	}
 	((SecondarySpriteSet*) m_spriteSet)->HideSecondarySpriteSet();
 	m_grid.HideSecondarySelectionGrid();
@@ -1106,12 +1106,12 @@ void SecondaryCharacterSelector::ReleaseSecondaryCharacterSelector()
 	g_displayRenderer->ReleaseTextureResourceReference(m_backgroundTexture, 1);
 }
 
-// STUB: LEGORACERS2 0x00464840
+// FUNCTION: LEGORACERS2 0x00464840
 void SecondaryCharacterSelector::InitializeSecondaryCharacterSelectorGrid()
 {
 	((SelectionGrid*) &m_grid)->InitializeSecondarySelectionGrid();
 	for (LegoS32 i = 0; i < g_characterSelectorCategoryCount; ++i) {
-		DefineSecondarySelectionCategory(&m_grid, NULL, &g_characterSelectorCategories[i]);
+		DecompThiscallFunctionVoid(&DefineSecondarySelectionCategory, &m_grid, &g_characterSelectorCategories[i]);
 	}
 	for (LegoS32 j = 0; j < g_characterSelectorItemCount; ++j) {
 		((SelectionGrid*) &m_grid)->AddSecondarySelectionItem((const SecondarySelectionItemDefinition*) &g_characterSelectorItems[j], 1);
@@ -1163,7 +1163,7 @@ void SecondaryCharacterSelector::SetUpSecondaryCharacterFigure()
 	(&m_grid)->SetSelectionGridDefault(1, head, 0);
 	(&m_grid)->SetSelectionGridDefault(2, torso, 0);
 	(&m_grid)->SetSelectionGridDefault(3, legs, 0);
-	SetCharacterVisualMode(figure, NULL, 3);
+	DecompThiscallFunctionVoid(&SetCharacterVisualMode, figure, 3);
 }
 
 // FUNCTION: LEGORACERS2 0x00464a60
@@ -1338,7 +1338,7 @@ void SecondaryCharacterSelector::UpdateSecondaryCharacterPartSlide(LegoFloat p_e
 			m_slideTime = m_slideDuration;
 			m_slideRate = 1.0f / m_slideDuration;
 			SelectionGridChoice choice;
-			GetSelectionGridChoice(&m_grid, NULL, (LegoU32*) &choice);
+			DecompThiscallFunction(&GetSelectionGridChoice, &m_grid, (LegoU32*) &choice);
 			m_partTextures[0] = choice.m_texture;
 		}
 	}

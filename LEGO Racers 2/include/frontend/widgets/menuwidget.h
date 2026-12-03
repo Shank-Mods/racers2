@@ -13,13 +13,17 @@ struct MenuWidgetBase;
 
 struct GameController;
 
-// A navigation record shared by the secondary manager's menu widgets. Only
-// the fields read or written by these helpers are established here.
+// The menu mouse pointer (PS2 MouseControl), owned by the secondary manager
+// (+0x7c) and read by its menu widgets. The pointer is an overlay sprite;
+// the button words hold bit 0 for the left and bit 1 for the right button.
 struct MenuNavigationState {
-	LegoU32 m_active;
-	struct MenuPointerState* m_pointer;
-	LegoU32 m_horizontalFlags;
-	LegoU32 m_verticalFlags;
+	void Begin();                       // 0x00423ec0
+	void End();                         // 0x00423fd0
+	void Update(const LegoU8* p_input); // 0x00423ff0
+	LegoU32 m_active;                   // 0x00, a mouse is enabled
+	struct MenuPointerState* m_pointer; // 0x04, the pointer sprite
+	LegoU32 m_heldButtons;              // 0x08
+	LegoU32 m_pressedButtons;           // 0x0c, pressed since the last update
 
 	void GetPointerPosition(LegoFloat* p_position) const;
 	void ReadDirectionInput(LegoU32 p_direction);

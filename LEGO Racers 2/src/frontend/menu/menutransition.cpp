@@ -8,7 +8,6 @@ extern LegoU32 g_menuChoiceColorA;
 extern LegoU32 g_menuChoiceColorB;
 void __fastcall ApplySavedAudioLevels(void*, void*);
 void __fastcall BeginMenuManagerMode(MenuManager*, void*, LegoU32, LegoU32);
-static void __fastcall ClearGlobalPauseEnterRequest(GlobalPauseController*, void*);
 
 // STUB: LEGORACERS2 0x0041dcc0
 void MenuManager::PopSecondaryMenuActions(LegoU32 p_update, LegoS32 p_count)
@@ -18,7 +17,7 @@ void MenuManager::PopSecondaryMenuActions(LegoU32 p_update, LegoS32 p_count)
 		return;
 	}
 	if (p_update != 0) {
-		UpdateMenuManagerCurrentAction(this, NULL);
+		DecompThiscallFunctionVoid(&UpdateMenuManagerCurrentAction, this);
 	}
 	m_unk0x1a8 = 1;
 	*(LegoU32*) m_unk0x1ac = 0;
@@ -46,12 +45,12 @@ void MenuManager::PopMenuManagerAction()
 	} while (*(LegoU32*) (menu + 0x60 + *depth * 0x14) == 0);
 }
 
-// STUB: LEGORACERS2 0x0041dd80
+// FUNCTION: LEGORACERS2 0x0041dd80
 void MenuManager::ResetSecondaryMenuAction(LegoU32 p_action)
 {
 	ClearDisplay(1);
 	PopMenuManagerAction();
-	BeginMenuManagerMode(this, NULL, p_action, 0);
+	DecompThiscallFunctionVoid(&BeginMenuManagerMode, this, p_action, 0);
 }
 
 // STUB: LEGORACERS2 0x0041de70
@@ -65,14 +64,14 @@ void __fastcall BeginMenuTransition(GameObject* p_object, void*, LegoU32 p_pop)
 	menu->m_unk0x1a8 = 1;
 	*(LegoU32*) menu->m_unk0x1ac = 0;
 	menu->m_unk0x1a0 = -1;
-	ClearGlobalPauseEnterRequest(&g_globalPauseController, NULL);
+	g_globalPauseController.ClearEnterRequest();
 }
 
 // STUB: LEGORACERS2 0x00420be0
 void MenuManager::ClearDisplay(LegoU32 p_update)
 {
 	if (p_update != 0) {
-		UpdateMenuManagerCurrentAction(this, NULL);
+		DecompThiscallFunctionVoid(&UpdateMenuManagerCurrentAction, this);
 	}
 	else if (
 		m_unk0x19c == 13 || m_unk0x19c == 14 || m_unk0x19c == 39 || m_unk0x19c == 38
@@ -94,13 +93,13 @@ void MenuManager::ClearDisplay(LegoU32 p_update)
 	for (LegoU32 k = 0; k < 18; ++k) {
 		MenuWidgetBase* widget = m_widgets[k];
 		if (widget != NULL) {
-			widget->m_vtable->m_reset(widget, NULL);
+			DecompThiscallVoid(&widget->m_vtable->m_reset, widget);
 		}
 	}
 }
 
 // FUNCTION: LEGORACERS2 0x004bb970
-static void __fastcall ClearGlobalPauseEnterRequest(GlobalPauseController* p_pause, void*)
+void GlobalPauseController::ClearEnterRequest()
 {
-	p_pause->m_enterRequested = 0;
+	m_enterRequested = 0;
 }

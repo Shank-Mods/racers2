@@ -108,17 +108,17 @@ void KillSphereSupervisor::Initialize()
 	GameObject::Initialize();
 }
 
-// STUB: LEGORACERS2 0x004b54c0
+// FUNCTION: LEGORACERS2 0x004b54c0
 void KillSphereSupervisor::Remove()
 {
 	for (LegoS32 index = 0; index < 64; ++index) {
 		if (m_firstObjects[index] != NULL) {
-			m_firstObjects[index]->m_vtable->m_remove(m_firstObjects[index], NULL);
+			DecompThiscallVoid(&m_firstObjects[index]->m_vtable->m_remove, m_firstObjects[index]);
 		}
 	}
 	for (LegoS32 second = 0; second < 64; ++second) {
 		if (m_secondObjects[second] != NULL) {
-			m_secondObjects[second]->m_vtable->m_remove(m_secondObjects[second], NULL);
+			DecompThiscallVoid(&m_secondObjects[second]->m_vtable->m_remove, m_secondObjects[second]);
 		}
 	}
 	GameObject::Remove();

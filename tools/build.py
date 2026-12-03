@@ -104,7 +104,7 @@ def dependency_signature(source, include_dirs):
 
 
 def build(build_dir, toolchain, source_list=None, shfolder_lib=None, directx8_config=None, resources=None,
-          jobs=1, incremental=False):
+          jobs=1, incremental=False, extra_defines=()):
     """Compile and link. jobs > 1 compiles that many units at once; incremental
     recompiles only units whose source or included project headers are newer
     than their object (and skips the link when nothing changed). The defaults
@@ -160,6 +160,7 @@ def build(build_dir, toolchain, source_list=None, shfolder_lib=None, directx8_co
         "/nologo", "/c", "/W3", "/O2", "/Ob1", "/MT", "/Z7", "/DNDEBUG",
         "/DWIN32", "/D_WINDOWS", "/DENABLE_DECOMP_ASSERTS",
         *dx_defines,
+        *["/D" + define for define in extra_defines],
         *["/I" + windows_path(directory) for directory in project_include_dirs],
     ]
     units = []
@@ -288,11 +289,14 @@ def main():
                         help="Compile this many units at once (0 = one per CPU). Default 1")
     parser.add_argument("--incremental", action="store_true",
                         help="Recompile only units whose source or included project headers changed")
+    parser.add_argument("--define", "-D", action="append", default=[], metavar="NAME[=VALUE]",
+                        help="Extra preprocessor definition, e.g. LR2_PORTABLE to compile the portable "
+                             "branch of the matching helpers (docs/porting.md). Use with --build-dir")
     args = parser.parse_args()
     jobs = args.jobs if args.jobs > 0 else (os.cpu_count() or 1)
     try:
         build(args.build_dir.resolve(), args.toolchain.resolve(), args.source_list, args.shfolder_lib,
-              args.directx8_config, args.resources, jobs, args.incremental)
+              args.directx8_config, args.resources, jobs, args.incremental, args.define)
     except (OSError, ValueError, KeyError, subprocess.CalledProcessError) as error:
         parser.exit(1, f"Build failed: {error}\n")
 

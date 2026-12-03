@@ -123,7 +123,7 @@ void __fastcall AddAudioSource(AudioService* p_service, void*, const LegoU32* p_
 	AudioChannelRecord* channel = p_service->FindOrCreateAudioChannel(definition->m_audioPath);
 	if (channel != NULL) {
 		IDirectSoundBuffer* buffer =
-			g_audioBackend->m_vtable->m_duplicatePlaybackBuffer(g_audioBackend, NULL, channel->m_playbackBuffer);
+			DecompThiscall(&g_audioBackend->m_vtable->m_duplicatePlaybackBuffer, g_audioBackend, channel->m_playbackBuffer);
 		source->m_playbackBuffer = buffer;
 		source->m_unk0xcc = channel->m_unk0x94;
 		source->m_channelResource = channel;
@@ -131,15 +131,15 @@ void __fastcall AddAudioSource(AudioService* p_service, void*, const LegoU32* p_
 	}
 }
 
-// STUB: LEGORACERS2 0x004b01e0
+// FUNCTION: LEGORACERS2 0x004b01e0
 void __fastcall ReleaseAudioSourceRecord(AudioService*, void*, AudioSourceRecord* p_source)
 {
 	if (p_source != NULL) {
-		ReleaseAudioSourceRecordResources(p_source, NULL);
+		DecompThiscallFunctionVoid(&ReleaseAudioSourceRecordResources, p_source);
 	}
 }
 
-// STUB: LEGORACERS2 0x004b01f0
+// FUNCTION: LEGORACERS2 0x004b01f0
 void __fastcall RemoveAudioSource(AudioService* p_service, void*, LegoU32 p_sourceId)
 {
 	if (p_sourceId == 0) {
@@ -148,7 +148,7 @@ void __fastcall RemoveAudioSource(AudioService* p_service, void*, LegoU32 p_sour
 	for (LegoU32 i = 0; i < 512; ++i) {
 		AudioSourceRecord* source = &p_service->m_sources[i];
 		if (source->m_unk0x44 == p_sourceId) {
-			ReleaseAudioSourceRecordResources(source, NULL);
+			DecompThiscallFunctionVoid(&ReleaseAudioSourceRecordResources, source);
 		}
 	}
 }
@@ -181,12 +181,12 @@ LegoU32 __fastcall IsAudioSourcePlaying(AudioService* p_service, void*, LegoU32 
 	return status & DSBSTATUS_PLAYING;
 }
 
-// STUB: LEGORACERS2 0x004b0300
+// FUNCTION: LEGORACERS2 0x004b0300
 void AudioService::ReleaseAudioSources()
 {
 	AudioSourceRecord* source = m_sources;
 	for (LegoS32 i = 512; i != 0; --i, ++source) {
-		ReleaseAudioSourceRecordResources(source, NULL);
+		DecompThiscallFunctionVoid(&ReleaseAudioSourceRecordResources, source);
 	}
 }
 

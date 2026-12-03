@@ -171,7 +171,7 @@ LegoU32 InputControllerManager::GetCurrentFrame()
 // STUB: LEGORACERS2 0x004b85a0
 LegoBool32 InputControllerManager::PollInput(LegoBool32 p_force)
 {
-	HANDLE mutex = m_vtable->m_acquire(this, NULL);
+	HANDLE mutex = DecompThiscall(&m_vtable->m_acquire, this);
 	if (mutex == NULL) {
 		return FALSE;
 	}
@@ -212,7 +212,7 @@ LegoBool32 InputControllerManager::PollInput(LegoBool32 p_force)
 			}
 		}
 	}
-	m_vtable->m_release(this, NULL, mutex);
+	DecompThiscallVoid(&m_vtable->m_release, this, mutex);
 	return changed;
 }
 

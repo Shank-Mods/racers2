@@ -10,7 +10,7 @@ void GameManager::PrepareComponents()
 	while (remaining != 0) {
 		GameLifecycleComponent* component = (*current)->m_lifecycle0x54;
 		if (component != NULL) {
-			component->m_vtable->m_prepare(component, NULL);
+			DecompThiscallVoid(&component->m_vtable->m_prepare, component);
 		}
 		++current;
 		--remaining;

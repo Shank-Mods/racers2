@@ -1,6 +1,7 @@
 #include "frontend/menu/menunetworkstatus.h"
 
 #include "frontend/menu/menulayouttuning.h"
+#include "frontend/menu/menumanager.h"
 #include "frontend/overlay/globaloverlaymanager.h"
 #include "frontend/widgets/menutrackselector.h"
 #include "game/controller/gamecontroller.h"
@@ -176,7 +177,7 @@ void MenuNetworkStatusWidget::Initialize(LegoS32 p_initialValue, const LegoFloat
 		m_records[9]->SetPosition(position, 0xffffffff);
 		m_records[9]->SetScale(0.5f);
 
-		m_vtable->m_updateBounds(this, NULL);
+		DecompThiscallVoid(&m_vtable->m_updateBounds, this);
 		spritePosition[0] = (m_providerBounds[2] - m_providerBounds[0]) * 0.5f + m_bounds[2] + g_menuLayoutMarginX;
 		spritePosition[1] = spriteSize[1] * 0.5f + m_statusSprite->m_top;
 		m_statusSprite->SetPosition(spritePosition);
@@ -194,7 +195,7 @@ void MenuNetworkStatusWidget::Initialize(LegoS32 p_initialValue, const LegoFloat
 			m_records[statusRecordIndex]->SetColor(&color);
 			m_records[statusRecordIndex]->SetScale(0.75f);
 		}
-		m_vtable->m_updateBounds(this, NULL);
+		DecompThiscallVoid(&m_vtable->m_updateBounds, this);
 	}
 	else if (m_mode == 2) {
 		LegoFloat position[2] = {m_position[0], m_position[1]};
@@ -203,10 +204,10 @@ void MenuNetworkStatusWidget::Initialize(LegoS32 p_initialValue, const LegoFloat
 			m_records[rowIndex]->SetPosition(position, 0xffffffff);
 			position[1] = position[1] + 0.05f;
 		}
-		m_vtable->m_updateBounds(this, NULL);
+		DecompThiscallVoid(&m_vtable->m_updateBounds, this);
 	}
 	else {
-		m_vtable->m_updateBounds(this, NULL);
+		DecompThiscallVoid(&m_vtable->m_updateBounds, this);
 	}
 }
 
@@ -351,7 +352,7 @@ void MenuNetworkStatusWidget::UpdateProviderBounds(LegoFloat* p_topLeft, LegoFlo
 		p_bottomRight[1] = labelBottomRight[1];
 	}
 
-	LegoFloat labelWidth = MeasureLocalizedTrackLabelWidth(g_gameController.m_menuManager, NULL, -1, label);
+	LegoFloat labelWidth = ((MenuManager*) g_gameController.m_menuManager)->MeasureLocalizedTrackLabelWidth(-1, label);
 	LegoFloat labelHalfExtent = labelWidth * 0.5f;
 	LegoFloat labelLeft = label->m_positionX - labelHalfExtent * 0.5f;
 	LegoFloat labelRight = labelLeft + labelHalfExtent;

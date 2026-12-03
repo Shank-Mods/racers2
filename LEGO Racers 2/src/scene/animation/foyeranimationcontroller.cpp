@@ -240,6 +240,7 @@ void FoyerAnimationController::ApplyPose(LegoU32 p_quaternions, const FoyerAnima
 static LegoU32 EqualOrUnordered(LegoFloat p_first, LegoFloat p_second)
 {
 	LegoU32 status;
+#if LR2_MSVC_X86_TRICKS
 	__asm {
 		fld p_first
 		fcomp p_second
@@ -248,6 +249,10 @@ static LegoU32 EqualOrUnordered(LegoFloat p_first, LegoFloat p_second)
 		and eax, 40h
 		mov status, eax
 	}
+#else
+	// C3 (0x40 in the high byte) is set for equal and for unordered (NaN).
+	status = (p_first < p_second || p_first > p_second) ? 0 : 0x40;
+#endif
 	return status;
 }
 
@@ -295,10 +300,10 @@ void FoyerAnimationController::EnsureRunLoop()
 {
 	if (m_defaultAnimationBound != 1) {
 		FoyerAnimationControllerView* view = (FoyerAnimationControllerView*) this;
-		StartFoyerAnimation(view, NULL, "RUN_LOOP", 0);
+		DecompThiscallFunctionVoid(&StartFoyerAnimation, view, "RUN_LOOP", 0);
 		LegoU32 rate;
 		memcpy(&rate, &m_rate, sizeof(rate));
-		SetFoyerAnimationLayerValue(view, NULL, 0, rate);
+		DecompThiscallFunctionVoid(&SetFoyerAnimationLayerValue, view, 0, rate);
 		m_defaultAnimationBound = 1;
 	}
 }

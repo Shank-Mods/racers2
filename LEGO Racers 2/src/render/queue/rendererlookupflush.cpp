@@ -120,7 +120,7 @@ void RendererLookupTableState::FlushDeferredDrawResources()
 			void* object = *(void**) ((LegoU8*) resource + 8);
 			ModelShadowData* shadow = *(ModelShadowData**) ((LegoU8*) object + 0x28);
 			if (shadow != NULL && shadow->m_faceRecords != NULL) {
-				RenderInitializedResource(object, NULL, resource);
+				DecompThiscallFunctionVoid(&RenderInitializedResource, object, resource);
 			}
 			entry = entry->m_next;
 		}
@@ -381,8 +381,8 @@ void DisplayRenderer::RenderDeferredResource(void* p_resource)
 	groundPoint.m_x = 0.0f;
 	groundPoint.m_y = 0.0f;
 	groundPoint.m_z = 0.0f;
-	((RendererVertexBufferDispatch*) vertexBuffer->m_vtable)->m_setBufferPolicy(vertexBuffer, NULL, 1);
-	((RendererIndexBufferDispatch*) indexBuffer->m_vtable)->m_setBufferPolicy(indexBuffer, NULL, 1);
+	DecompThiscallVoid(&((RendererVertexBufferDispatch*) vertexBuffer->m_vtable)->m_setBufferPolicy, vertexBuffer, 1);
+	DecompThiscallVoid(&((RendererIndexBufferDispatch*) indexBuffer->m_vtable)->m_setBufferPolicy, indexBuffer, 1);
 
 	for (LegoS32 itemIndex = 0; itemIndex < (LegoS32) m_resourceWorkList->m_count; ++itemIndex) {
 		// The list holds pointers to the shadow-receiving objects (the ground).
@@ -398,8 +398,8 @@ void DisplayRenderer::RenderDeferredResource(void* p_resource)
 
 		packet->m_primitiveCount = 0;
 		RendererVertexBufferDispatch* vertexDispatch = (RendererVertexBufferDispatch*) vertexBuffer->m_vtable;
-		if (vertexDispatch->m_lock(vertexBuffer, NULL, 0, 0, 0, 0) == 1) {
-			if (((RendererIndexBufferDispatch*) indexBuffer->m_vtable)->m_lock(indexBuffer, NULL, 0, 0, 1) == 1) {
+		if (DecompThiscall(&vertexDispatch->m_lock, vertexBuffer, 0, 0, 0, 0) == 1) {
+			if (DecompThiscall(&((RendererIndexBufferDispatch*) indexBuffer->m_vtable)->m_lock, indexBuffer, 0, 0, 1) == 1) {
 				RendererMainDispatch* dispatch = (RendererMainDispatch*) m_vtable;
 				dispatch->m_buildTerrainGeometry(
 					(Terrain*) item,
@@ -432,10 +432,10 @@ void DisplayRenderer::RenderDeferredResource(void* p_resource)
 
 
 					vertexDispatch = (RendererVertexBufferDispatch*) vertexBuffer->m_vtable;
-					vertexDispatch->m_setCursor(vertexBuffer, NULL, 0);
+					DecompThiscallVoid(&vertexDispatch->m_setCursor, vertexBuffer, 0);
 					do {
 						// Vertex relative to the model, in world orientation.
-						Vector3 offset = *vertexDispatch->m_getCurrentPosition(vertexBuffer, NULL);
+						Vector3 offset = *DecompThiscall(&vertexDispatch->m_getCurrentPosition, vertexBuffer);
 						offset.FUN_004a4e00(&receiverRotation);
 						offset.m_x += receiverOffset.m_x;
 						offset.m_y += receiverOffset.m_y;
@@ -447,9 +447,9 @@ void DisplayRenderer::RenderDeferredResource(void* p_resource)
 							(offset.m_y * forward.m_y + offset.m_x * forward.m_x + offset.m_z * forward.m_z) *
 								inverseDepth +
 							0.5f;
-						vertexDispatch->m_setCurrentTextureCoordinate(vertexBuffer, NULL, 0, &uv);
-						vertexDispatch->m_setCurrentColor(vertexBuffer, NULL, &color);
-						vertexDispatch->m_advanceCursor(vertexBuffer, NULL);
+						DecompThiscallVoid(&vertexDispatch->m_setCurrentTextureCoordinate, vertexBuffer, 0, &uv);
+						DecompThiscallVoid(&vertexDispatch->m_setCurrentColor, vertexBuffer, &color);
+						DecompThiscallVoid(&vertexDispatch->m_advanceCursor, vertexBuffer);
 					} while (--vertexCount != 0);
 				}
 				else {
@@ -457,9 +457,9 @@ void DisplayRenderer::RenderDeferredResource(void* p_resource)
 					// the fetched triangles must not be drawn.
 					packet->m_primitiveCount = 0;
 				}
-				((RendererIndexBufferDispatch*) indexBuffer->m_vtable)->m_unlock(indexBuffer, NULL, 1, 0);
+				DecompThiscallVoid(&((RendererIndexBufferDispatch*) indexBuffer->m_vtable)->m_unlock, indexBuffer, 1, 0);
 			}
-			((RendererVertexBufferDispatch*) vertexBuffer->m_vtable)->m_unlock(vertexBuffer, NULL, 1);
+			DecompThiscallVoid(&((RendererVertexBufferDispatch*) vertexBuffer->m_vtable)->m_unlock, vertexBuffer, 1);
 		}
 		if (packet->m_primitiveCount != 0) {
 			RendererMainDispatch* dispatch = (RendererMainDispatch*) m_vtable;
@@ -469,6 +469,6 @@ void DisplayRenderer::RenderDeferredResource(void* p_resource)
 			dispatch->m_drawRendererPacket(this, NULL, packet);
 		}
 	}
-	((RendererIndexBufferDispatch*) indexBuffer->m_vtable)->m_setBufferPolicy(indexBuffer, NULL, 0);
-	((RendererVertexBufferDispatch*) vertexBuffer->m_vtable)->m_setBufferPolicy(vertexBuffer, NULL, 0);
+	DecompThiscallVoid(&((RendererIndexBufferDispatch*) indexBuffer->m_vtable)->m_setBufferPolicy, indexBuffer, 0);
+	DecompThiscallVoid(&((RendererVertexBufferDispatch*) vertexBuffer->m_vtable)->m_setBufferPolicy, vertexBuffer, 0);
 }

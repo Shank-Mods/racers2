@@ -19,7 +19,7 @@ void GameController::InitializeGameControllerDefaults()
 {
 	GameControllerSettings* settings = (GameControllerSettings*) ((LegoU8*) this + 0x130);
 	Application* application = GetApplication();
-	settings->m_version = application->m_vtable->m_float0x0c(application, NULL);
+	settings->m_version = DecompThiscall(&application->m_vtable->m_float0x0c, application);
 	m_settingsCookie = 0xf00cf00c;
 	GameControllerName name;
 	g_gameControllerSettings->SetPlayerName(name.SetNarrowText("1UP"), 0);
@@ -37,7 +37,7 @@ void GameController::InitializeGameControllerDefaults()
 	settings->m_unk0xac = 0;
 	settings->m_language = 2;
 	application = GetApplication();
-	if (application->m_vtable->m_value0x7c(application, NULL)) {
+	if (DecompThiscall(&application->m_vtable->m_value0x7c, application)) {
 		settings->m_language = 3;
 	}
 	settings->m_unk0xa8 = 1;
@@ -49,9 +49,9 @@ void GameController::InitializeGameControllerDefaults()
 	m_unk0x340 = 8;
 	m_unk0x344 = 3;
 	SystemClock* clock = GetSystemClock();
-	LegoS32 calibration = (LegoS32) clock->m_vtable->m_getCalibration(clock, NULL);
+	LegoS32 calibration = (LegoS32) DecompThiscall(&clock->m_vtable->m_getCalibration, clock);
 	DisplayRenderer* renderer = g_displayRenderer;
-	if (renderer->m_vtable->m_usesHardwareVertexProcessing(renderer, NULL) == 1) {
+	if (DecompThiscall(&renderer->m_vtable->m_usesHardwareVertexProcessing, renderer) == 1) {
 		calibration += 10;
 	}
 	if (calibration < 10) {
@@ -83,9 +83,9 @@ void GameController::InitializeGameControllerDefaults()
 			m_blockState[block][word] = (LegoU32) -1;
 		}
 	}
-	StartControllerMusic(this, NULL, 0, -1);
-	ApplySavedAudioLevels(this, NULL);
-	ApplySavedAudioQuality(this, NULL);
+	DecompThiscallFunctionVoid(&StartControllerMusic, this, 0, -1);
+	DecompThiscallFunctionVoid(&ApplySavedAudioLevels, this);
+	DecompThiscallFunctionVoid(&ApplySavedAudioQuality, this);
 	AudioService* audio = GetAudioService(TRUE);
-	audio->m_vtable->m_setParameters(audio, NULL, 0.0f, 0.0f);
+	DecompThiscallVoid(&audio->m_vtable->m_setParameters, audio, 0.0f, 0.0f);
 }

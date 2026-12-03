@@ -35,7 +35,9 @@ enum EditorModelPlacement {
 	e_editorModelPlacement
 };
 
+#ifdef _MSC_VER
 #pragma warning(disable : 4291) // no matching operator delete, on purpose
+#endif
 inline void* operator new(size_t, void* p_storage, EditorModelPlacement)
 {
 	return p_storage;

@@ -35,7 +35,7 @@ void AdvanceGameFrame()
 	CharBuffer24 totalName("Total Time");
 	void* totalRange = BeginProfileRange(&totalName);
 	Application* application = GetApplication();
-	if (application->m_vtable->m_value0x1c(application, NULL) != 0) {
+	if (DecompThiscall(&application->m_vtable->m_value0x1c, application) != 0) {
 		return;
 	}
 
@@ -78,7 +78,7 @@ void AdvanceGameFrame()
 	CharBuffer24 soundName("Update Sound Time");
 	void* soundRange = BeginProfileRange(&soundName);
 	AudioService* audio = GetAudioService(TRUE);
-	audio->m_vtable->m_update(audio, NULL, scheduler->m_frame);
+	DecompThiscallVoid(&audio->m_vtable->m_update, audio, scheduler->m_frame);
 	EndProfileRange(soundRange);
 	g_globalPauseController.Update();
 	if (g_gameObjectWorkListsValid != 1) {
@@ -86,7 +86,7 @@ void AdvanceGameFrame()
 	}
 	manager->RenderFrame(interpolation);
 	application = GetApplication();
-	application->m_vtable->m_action0x28(application, NULL);
+	DecompThiscallVoid(&application->m_vtable->m_action0x28, application);
 	g_initializeGameObjects = 0;
 	EndProfileRange(totalRange);
 }

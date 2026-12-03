@@ -13,7 +13,7 @@ LegoBool32 BitmapFont::GetTextAdvance(const LegoU16* p_text, LegoU32* p_matchedL
 	GlobalOverlayGlyphReplacementManagerView* replacements =
 		(GlobalOverlayGlyphReplacementManagerView*) g_globalOverlayManager.m_unk0x2494c;
 	if (replacements != NULL &&
-		HasGlobalOverlayGlyphReplacement(replacements, NULL, p_text, p_matchedLength) != FALSE) {
+		DecompThiscallFunction(&HasGlobalOverlayGlyphReplacement, replacements, p_text, p_matchedLength) != FALSE) {
 		*p_advance = replacements->MeasureGlobalOverlayGlyphReplacement(p_text, p_matchedLength, this);
 		return TRUE;
 	}

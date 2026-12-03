@@ -32,14 +32,15 @@ InputController::InputController(LegoBool32 p_recordInput)
 	m_unk0x10 = 0;
 	m_unk0x11 = 0;
 	m_bindingCount = 0;
-	for (LegoU32 index = 0; index < sizeOfArray(m_bindings); index++) {
-		ControllerBinding& binding = m_bindings[index];
-		binding.m_unk0x00 = 3;
-		binding.m_unk0x04 = 0;
-		binding.m_deviceType = 1;
-		binding.m_deviceIndex = 0;
-		binding.m_controlKind = 6;
-		binding.m_controlIndex = 0;
+	ControllerBinding* binding = m_bindings;
+	for (LegoS32 count = sizeOfArray(m_bindings); count != 0; count--) {
+		binding->m_unk0x00 = 3;
+		binding->m_unk0x04 = 0;
+		binding->m_deviceType = 1;
+		binding->m_deviceIndex = 0;
+		binding->m_controlKind = 6;
+		binding->m_controlIndex = 0;
+		binding++;
 	}
 	m_unk0x168 = 0;
 	m_recordedFrame = -1;
