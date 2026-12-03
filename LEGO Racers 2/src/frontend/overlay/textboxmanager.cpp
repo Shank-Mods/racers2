@@ -27,6 +27,33 @@ TextBoxFormattingState g_textBoxFormattingState;
 
 namespace
 {
+// The overlay text records (+0xa8..+0xb8) and sprites (+0x7c..+0xa4), released
+// from the last to the first as retail does.
+inline void ReleaseTextBoxOverlays(GameObject* p_object)
+{
+	LegoU8* bytes = (LegoU8*) p_object;
+	LegoS32 offset;
+	for (offset = 0xb8; offset >= 0xac; offset -= 4) {
+		GlobalOverlayRecord** record = (GlobalOverlayRecord**) (bytes + offset);
+		if (*record != NULL) {
+			(*record)->Release();
+			*record = NULL;
+		}
+	}
+	GlobalOverlayRecord** record = (GlobalOverlayRecord**) (bytes + 0xa8);
+	if (*record != NULL) {
+		(*record)->Release();
+		*record = NULL;
+	}
+	for (offset = 0xa4; offset >= 0x7c; offset -= 4) {
+		GlobalOverlaySprite** sprite = (GlobalOverlaySprite**) (bytes + offset);
+		if (*sprite != NULL) {
+			(*sprite)->Release();
+			*sprite = NULL;
+		}
+	}
+}
+
 LegoS32 ConvertTextBoxTimeToInteger(LegoFloat p_time)
 {
 	LegoS32 result;
@@ -155,7 +182,9 @@ void __fastcall NestedTextBoxManagerInitialize(GameObject* p_object, void*)
 // STUB: LEGORACERS2 0x00437a50
 void __fastcall NestedTextBoxManagerRemove(GameObject* p_object, void*)
 {
-	DecompThiscallFunctionVoid(&ClearTextBoxManagerResources, p_object);
+	// Only the overlays: retail leaves the speaker's voice resource and the
+	// active speaker (+0x58) alone here, unlike ClearTextBoxManagerResources.
+	ReleaseTextBoxOverlays(p_object);
 	p_object->GameObject::Remove();
 }
 
@@ -262,30 +291,9 @@ LegoU32 __fastcall NestedTextBoxManagerUpdate(GameObject* p_object, void*, LegoF
 // STUB: LEGORACERS2 0x00438540
 void __fastcall ClearTextBoxManagerResources(GameObject* p_object, void*)
 {
-	LegoU8* bytes = (LegoU8*) p_object;
-	LegoS32 offset;
-	*(GameObject**) (bytes + 0x58) = NULL;
+	*(GameObject**) ((LegoU8*) p_object + 0x58) = NULL;
 	DecompThiscallFunctionVoid(&ReleaseTextBoxManagerResource, p_object);
-
-	for (offset = 0xb8; offset >= 0xac; offset -= 4) {
-		GlobalOverlayRecord** record = (GlobalOverlayRecord**) (bytes + offset);
-		if (*record != NULL) {
-			(*record)->Release();
-			*record = NULL;
-		}
-	}
-	GlobalOverlayRecord** record = (GlobalOverlayRecord**) (bytes + 0xa8);
-	if (*record != NULL) {
-		(*record)->Release();
-		*record = NULL;
-	}
-	for (offset = 0xa4; offset >= 0x7c; offset -= 4) {
-		GlobalOverlaySprite** sprite = (GlobalOverlaySprite**) (bytes + offset);
-		if (*sprite != NULL) {
-			(*sprite)->Release();
-			*sprite = NULL;
-		}
-	}
+	ReleaseTextBoxOverlays(p_object);
 }
 
 // STUB: LEGORACERS2 0x00438be0
