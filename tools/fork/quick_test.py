@@ -303,8 +303,7 @@ def run_hooked(args, script, game_args, exe):
         with open(os.path.join(temp_dir, testhooks.SCRIPT_NAME), "w", encoding="ascii") as f:
             f.write(script.replace(";", "\n") + "\n")
     shot_times = sorted(float(t) for t in args.shots.split(",") if t.strip())
-    hooks = testhooks.hook_arguments(shot_times, exit_after=args.seconds, timescale=args.timescale,
-                                     script=bool(script.strip()))
+    hooks = testhooks.hook_arguments(shot_times, exit_after=args.seconds, script=bool(script.strip()))
     window = "" if args.fullscreen else "/windowed /width 640 /height 480 /renderinactive /allowmultiple"
     if not args.fullscreen and find_game_pid() is not None and "/nomusic" not in game_args.lower():
         # Two copies cannot open the same music file (retail opens it without
@@ -340,7 +339,7 @@ def run_hooked(args, script, game_args, exe):
 
     # The copy ends itself at --seconds test seconds (/exitafter); give it
     # time to load and to wait for a drawn last frame.
-    deadline = started + args.seconds / args.timescale + 30
+    deadline = started + args.seconds + 30
     outcome, detail = None, ""
     event = ctypes.create_string_buffer(256)
     attached = attach
@@ -487,9 +486,6 @@ def main():
     parser.add_argument("--fullscreen", action="store_true",
                         help="with the hooks: run fullscreen (changes the display mode; one copy only) instead "
                              "of a windowed background copy")
-    parser.add_argument("--timescale", type=float, default=1.0,
-                        help="with the hooks: run the game clock N times faster (/timescale; --seconds and "
-                             "--shots are then game seconds)")
     args = parser.parse_args()
     script = args.keys
     if args.keys_file:
@@ -518,8 +514,6 @@ def main():
         parser.error("no such executable: %s" % exe)
     if not args.no_hooks and testhooks.exe_supports_hooks(exe):
         return run_hooked(args, script, game_args, exe)
-    if args.timescale != 1.0:
-        parser.error("--timescale needs an executable with the test hooks")
     if find_game_pid() is not None:
         print("outcome: refused (the game is already running; only one copy can run)")
         return 1

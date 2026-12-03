@@ -150,7 +150,7 @@ DEFAULT_SECONDS = 65.0
 DEFAULT_SHOTS = "10,30,60"
 COMMAND_LINE_LIMIT = 200  # the game copies 256 bytes of its command line when searching it
 HOOKED_LINE_LIMIT = 250    # the same with the test hooks' options at the end
-HOOK_GRACE = 30.0          # hooks: real seconds past --seconds / --timescale before a copy counts as stalled
+HOOK_GRACE = 30.0          # hooks: seconds past --seconds before a copy counts as stalled
 STALL_WARNING = 30.0       # hooks: real seconds without a new test log line
 LAUNCH_TIMEOUT = 30.0      # launch to game process found
 WINDOW_TIMEOUT = 45.0      # launch to first game window (--window-timeout)
@@ -166,7 +166,7 @@ STATUS_EVERY = 20.0
 # Options the runner adds itself, and options a parallel case must not use:
 # they write files, wait for keys, or would break the other copies.
 RUNNER_OPTIONS = ("/allowmultiple", "/renderinactive", "/nomovies", "/windowed", "/width", "/height", "windowx", "windowy",
-                  "/testlog", "/capture", "/exitafter", "/timescale")
+                  "/testlog", "/capture", "/exitafter")
 REFUSED_OPTIONS = {
     "/options": "opens the display dialog and writes its settings to the registry",
     "/savecontroldata": "writes a control data file",
@@ -356,7 +356,7 @@ def tiles_off_screen(tiles, frame, work_areas):
 
 def game_arguments(case_arguments, tile, extra_args="", hooks=None):
     """The copy's command line. hooks: None (the old way), or a dict with
-    shot_times, seconds and timescale for the in-game test hooks, which go
+    shot_times and seconds for the in-game test hooks, which go
     at the end (the game reads its own options from the first 255
     characters; the hooks read the whole line)."""
     x, y, width, height = tile
@@ -365,7 +365,7 @@ def game_arguments(case_arguments, tile, extra_args="", hooks=None):
             % (case_arguments, extra_args, width, height, x, y)).replace("  ", " ").strip()
     if hooks is not None:
         line += " " + testhooks.hook_arguments(hooks["shot_times"], exit_after=hooks["seconds"],
-                                               timescale=hooks.get("timescale", 1.0), script=bool(script))
+                                               script=bool(script))
     return line
 
 
@@ -1623,8 +1623,7 @@ class Runner:
         self.use_debugger = not getattr(args, "no_debugger", False)
         self.hooks = None
         if getattr(args, "hooks", False):
-            self.hooks = {"shot_times": self.shot_times, "seconds": args.seconds,
-                          "timescale": getattr(args, "timescale", 1.0) or 1.0}
+            self.hooks = {"shot_times": self.shot_times, "seconds": args.seconds}
         self.map_file = getattr(args, "map", None)
         self.on_result = None
         self.error = None
@@ -1898,7 +1897,7 @@ class Runner:
                 self.hooked_crash(instance)
                 self.stop(instance, "crash", instance.detail, shot=False)
                 return
-            limit = self.args.seconds / self.hooks["timescale"] + HOOK_GRACE
+            limit = self.args.seconds + HOOK_GRACE
             if elapsed >= limit:
                 self.stop(instance, "stalled", "did not end itself at %g test seconds; the test log stopped at "
                           "%.1f" % (self.args.seconds, summary["last_time"] if summary else 0.0), shot=False)
@@ -2214,9 +2213,6 @@ def main():
     parser.add_argument("--no-hooks", action="store_true",
                         help="screenshot the windows from outside as before, even when the executable has the "
                              "in-game test hooks")
-    parser.add_argument("--timescale", type=float, default=1.0,
-                        help="hooks only: the game clock runs N times real time (/timescale); --seconds and "
-                             "--shots are game seconds")
     args = parser.parse_args()
 
     cases = [] if args.no_default else default_cases()
@@ -2250,12 +2246,10 @@ def main():
     if desktop is not None:
         exe = desktop.qt.resolve_exe(args.exe)
     args.hooks = bool(exe) and not args.no_hooks and testhooks.exe_supports_hooks(exe)
-    if args.timescale != 1.0 and not args.hooks:
-        parser.error("--timescale needs an executable with the in-game test hooks")
     hooks_plan = None
     if args.hooks:
         hooks_plan = {"shot_times": sorted(float(t) for t in args.shots.split(",") if t.strip()),
-                      "seconds": args.seconds, "timescale": args.timescale}
+                      "seconds": args.seconds}
     refused = []
     for name, arguments in cases:
         reason = check_case(arguments, args.extra_args, args.hooks)
@@ -2338,12 +2332,11 @@ def main():
     save_folder = user_data_folder()
     before = snapshot(save_folder)
     rounds = int(math.ceil(len(cases) / float(jobs)))
-    case_seconds = args.seconds / args.timescale + (HOOK_GRACE if args.hooks else 0)
+    case_seconds = args.seconds + (HOOK_GRACE if args.hooks else 0)
     max_seconds = args.max_minutes * 60 if args.max_minutes > 0 else rounds * (case_seconds + 45) + 120
     print("%d cases, %d at once, %d s each, work area %s; output in %s"
           % (len(cases), jobs, args.seconds, work_area, args.out), flush=True)
-    print("in-game test hooks: %s" % ("yes (test log, in-game capture%s; no focus changes)"
-                                       % (", timescale %g" % args.timescale if args.timescale != 1 else "")
+    print("in-game test hooks: %s" % ("yes (test log, in-game capture, no focus changes)"
                                        if args.hooks else "no (window screenshots)"), flush=True)
     started = time.time()
     launcher = (HookLauncher if args.hooks else ExplorerLauncher)(desktop, install, exe)

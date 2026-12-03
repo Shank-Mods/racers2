@@ -5,7 +5,6 @@ The rebuild (fork code, src/core/debug/forktesthooks.cpp) accepts:
     /testlog FILE             key=value lines: one per test second, plus events
     /capture DIR TIMES        BMP frames at test times ("10,30,60" or "every:5")
     /inputscript FILE         a keyscript.py script, fed to its keyboard reads
-    /timescale N              the game clock runs N times real time
     /exitafter SECONDS        the copy ends itself (exit code 0) at that time
 
 Relative paths are taken inside the copy's TMP/TEMP folder (keep the command
@@ -19,7 +18,7 @@ import re
 import struct
 import zlib
 
-HOOK_OPTIONS = ("/testlog", "/capture", "/inputscript", "/timescale", "/exitafter")
+HOOK_OPTIONS = ("/testlog", "/capture", "/inputscript", "/exitafter")
 LOG_NAME = "test.log"
 SHOT_DIR = "shots"
 SCRIPT_NAME = "keys.txt"
@@ -38,7 +37,7 @@ def exe_supports_hooks(exe):
     return b"/inputscript" in data and b"/testlog" in data
 
 
-def hook_arguments(shot_times=None, every=None, exit_after=None, timescale=None, script=False):
+def hook_arguments(shot_times=None, every=None, exit_after=None, script=False):
     """The command-line text for a run whose TMP/TEMP folder will hold the
     log, the shots and (with script=True) the key script keys.txt."""
     parts = ["/testlog " + LOG_NAME]
@@ -51,8 +50,6 @@ def hook_arguments(shot_times=None, every=None, exit_after=None, timescale=None,
         parts.append("/capture %s %s" % (SHOT_DIR, times or "every:0"))
     if script:
         parts.append("/inputscript " + SCRIPT_NAME)
-    if timescale and timescale != 1:
-        parts.append("/timescale %g" % timescale)
     if exit_after is not None:
         parts.append("/exitafter %g" % exit_after)
     return " ".join(parts)

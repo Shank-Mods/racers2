@@ -11,10 +11,11 @@
 //                            ("10,30,60" or "every:5") and at /exitafter
 //   /testlog <file>          one key=value line per test second, plus events
 //   /inputscript <file>      timed keys merged into the DirectInput keyboard
-//   /timescale <N>           the game's clock runs N times real time
 //   /exitafter <seconds>     end the process (exit code 0) at that test time
 //
-// "Test time" is seconds since the process started, times /timescale.
+// "Test time" is real seconds since the process started (a /timescale
+// option was tried and dropped: it changed race results; docs/fork-notes.md).
+// Relative paths are taken inside the TMP/TEMP folder.
 // None of these functions has a retail address; they are called from dispatch
 // bridges and fork code only, so no retail function changes shape.
 

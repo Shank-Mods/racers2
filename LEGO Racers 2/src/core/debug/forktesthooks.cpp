@@ -17,7 +17,6 @@
 #include "game/world/checkpoints.h"
 #include "physics/timing/simulationscheduler.h"
 #include "physics/timing/simulationtiming.h"
-#include "platform/timing/systemclock.h"
 #include "platform/window/nativewindow.h"
 #include "render/core/renderer.h"
 
@@ -36,7 +35,6 @@ namespace
 LegoBool32 s_started = FALSE;
 LARGE_INTEGER s_startCounter;
 LARGE_INTEGER s_counterFrequency;
-double s_timeScale = 1.0;
 double s_exitAfter = -1.0;
 CRITICAL_SECTION s_logLock;
 FILE* s_log = NULL;
@@ -69,7 +67,7 @@ double ReadRealSeconds()
 
 double ReadTestSeconds()
 {
-	return ReadRealSeconds() * s_timeScale;
+	return ReadRealSeconds();
 }
 
 // Finds "/name" followed by a space or the end in the full command line (the
@@ -360,35 +358,6 @@ void ComputeScriptKeys(double p_time, LegoU8* p_down, LegoBool32 p_consume)
 			InterlockedExchange((LONG*) &event->m_delivered, 1);
 		}
 	}
-}
-
-// ---------------------------------------------------------------------------
-// Scaled clock (/timescale): the game's clock is SystemClock's query slot
-// (InputControllerManager::GetTimingState, the simulation scheduler, the
-// pause controller and the profiler all read it). A copy of its table answers
-// N times the elapsed time since the clock's last reset.
-
-SystemClockDispatch s_scaledClockDispatch;
-SystemClockDispatch::QueryTime s_retailQueryTime = NULL;
-
-void __fastcall QueryScaledClockTime(SystemClock* p_clock, void* p_edx, LegoS32* p_seconds, LegoS32* p_microseconds)
-{
-	LegoS32 seconds;
-	LegoS32 microseconds;
-	s_retailQueryTime(p_clock, p_edx, &seconds, &microseconds);
-	double total = ((double) seconds * 1000000.0 + (double) microseconds) * s_timeScale;
-	__int64 scaled = (__int64) total;
-	*p_seconds = (LegoS32) (scaled / 1000000);
-	*p_microseconds = (LegoS32) (scaled % 1000000);
-}
-
-void InstallScaledClock()
-{
-	SystemClock* clock = GetSystemClock();
-	s_scaledClockDispatch = *clock->m_vtable;
-	s_retailQueryTime = s_scaledClockDispatch.m_queryTime;
-	s_scaledClockDispatch.m_queryTime = QueryScaledClockTime;
-	clock->m_vtable = &s_scaledClockDispatch;
 }
 
 // ---------------------------------------------------------------------------
@@ -793,14 +762,6 @@ void ForkTestHooksStartup()
 		ResolveTestPath(argument, path, sizeof(path));
 		s_log = fopen(path, "w");
 	}
-	option = FindOption(commandLine, "/timescale");
-	if (option != NULL) {
-		ReadArgument(option, argument, sizeof(argument));
-		double scale = atof(argument);
-		if (scale >= 0.1 && scale <= 64.0) {
-			s_timeScale = scale;
-		}
-	}
 	option = FindOption(commandLine, "/exitafter");
 	if (option != NULL) {
 		ReadArgument(option, argument, sizeof(argument));
@@ -820,9 +781,8 @@ void ForkTestHooksStartup()
 		LegoChar line[MAX_PATH + 256];
 		sprintf(
 			line,
-			"t=0.00 event=start pid=%lu timescale=%.3f exitafter=%.2f capture=\"%s\" captures=%ld every=%.2f",
+			"t=0.00 event=start pid=%lu exitafter=%.2f capture=\"%s\" captures=%ld every=%.2f",
 			GetCurrentProcessId(),
-			s_timeScale,
 			s_exitAfter,
 			s_captureDir,
 			s_captureCount,
@@ -837,9 +797,6 @@ void ForkTestHooksStartup()
 		ReadArgument(option, argument, sizeof(argument));
 		ResolveTestPath(argument, path, sizeof(path));
 		LoadInputScript(path);
-	}
-	if (s_timeScale != 1.0) {
-		InstallScaledClock();
 	}
 }
 
