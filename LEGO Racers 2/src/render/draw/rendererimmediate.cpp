@@ -61,7 +61,7 @@ void DisplayRenderer::DrawUnlitLines(const Vector3* p_vertices, LegoS32 p_count)
 }
 
 // STUB: LEGORACERS2 0x004e03d0
-void DisplayRenderer::DrawUnlitTriangles(const void* p_vertices, LegoS32 p_count)
+void DisplayRenderer::DrawLitTriangles(const void* p_vertices, LegoS32 p_count)
 {
 	SelectImmediateVertexShader(this, D3DFVF_XYZ | D3DFVF_NORMAL);
 	BindMappedTexture(-1);
@@ -74,7 +74,9 @@ void DisplayRenderer::DrawUnlitTriangles(const void* p_vertices, LegoS32 p_count
 	material->Emissive.r = material->Emissive.g = material->Emissive.b = material->Emissive.a = 0.0f;
 	m_device->SetMaterial(material);
 	ApplyCachedRenderState(D3DRS_SPECULARENABLE, 0);
-	ApplyCachedRenderState(D3DRS_LIGHTING, 0);
+	// Lit with the material above: retail turns off the vertex colour source
+	// (D3DRS_COLORVERTEX), not lighting; the vertices have normals, no colour.
+	ApplyCachedRenderState(D3DRS_COLORVERTEX, 0);
 	m_vtable->m_action0xc8(this, NULL, 0);
 	g_clearBuffersResult = m_device->DrawPrimitiveUP(D3DPT_TRIANGLELIST, p_count / 3, p_vertices, 0x18);
 }

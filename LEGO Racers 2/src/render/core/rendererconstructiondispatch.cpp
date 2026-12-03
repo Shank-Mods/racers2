@@ -339,7 +339,7 @@ LR2_BRIDGE1_VOID(RendererDispatchSetStageBlend, SetStageBlend, LegoFloat)
 LR2_BRIDGE1_VOID(RendererDispatchGetTimingMetrics, GetTimingMetrics, LegoFloat*)
 LR2_BRIDGE0(LegoU32, RendererDispatchGetMaximumTextureDimension, GetMaximumTextureDimension)
 LR2_BRIDGE2_VOID(RendererDispatchDrawUnlitLines, DrawUnlitLines, const Vector3*, LegoS32)
-LR2_BRIDGE2_VOID(RendererDispatchDrawUnlitTriangles, DrawUnlitTriangles, const void*, LegoS32)
+LR2_BRIDGE2_VOID(RendererDispatchDrawLitTriangles, DrawLitTriangles, const void*, LegoS32)
 LR2_BRIDGE1_VOID(RendererDispatchDrawQuadPacket, DrawQuadPacket, const void*)
 LR2_BRIDGE4_VOID(RendererDispatchBeginSpriteBatch, BeginSpriteBatch, LegoS32, LegoU32, LegoFloat, LegoFloat)
 LR2_BRIDGE1_VOID(RendererDispatchDrawSpriteGeometry, DrawSpriteGeometry, RendererSpriteRecord*)
@@ -582,7 +582,7 @@ const RendererMainDispatch g_rendererDerivedDispatch = {
 	RendererDispatchGetTimingMetrics,
 	RendererDispatchGetMaximumTextureDimension,
 	RendererDispatchDrawUnlitLines,
-	RendererDispatchDrawUnlitTriangles,
+	RendererDispatchDrawLitTriangles,
 	RendererDispatchDrawQuadPacket,
 	RendererDispatchBeginSpriteBatch,
 	RendererDispatchDrawSpriteGeometry,

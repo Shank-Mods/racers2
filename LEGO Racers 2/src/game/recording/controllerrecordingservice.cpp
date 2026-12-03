@@ -2235,7 +2235,7 @@ LegoBool32 ControllerRecordingService::PollRequestedInput(LegoU32)
 	}
 
 	for (LegoS32 index = 0x3f; index >= 0; --index) {
-		if (record->m_frameNumbers[index] == m_requestedFrame) {
+		if (record->m_inputValues[index] == m_requestedFrame) {
 			m_currentRecord = NULL;
 			return TRUE;
 		}
