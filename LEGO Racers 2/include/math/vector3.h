@@ -15,6 +15,17 @@ public:
 	LegoFloat m_z; // 0x08
 
 	Vector3* SetValues(LegoFloat p_x, LegoFloat p_y, LegoFloat p_z);
+	// SetValues in line. Retail's SetValues is an inline member: most callers
+	// expand it, a few (where VC6's inline budget ran out) call the copy at
+	// 0x00404100. The rebuild's budget differs, so the source names the two
+	// outcomes: Set where retail expands it, SetValues where it calls.
+	Vector3* Set(LegoFloat p_x, LegoFloat p_y, LegoFloat p_z)
+	{
+		m_x = p_x;
+		m_y = p_y;
+		m_z = p_z;
+		return this;
+	}
 	LegoFloat Dot(const Vector3* p_other) const;
 	Vector3* Scale(LegoFloat p_scale);
 	Vector3* Add(const Vector3* p_other);

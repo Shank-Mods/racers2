@@ -259,9 +259,9 @@ GameObject* __fastcall ConstructSecondaryRenderOwner(
 	owner->m_geometryUsable = 1;
 	owner->m_projectionMode = (p_template->m_flags >> 7) & 1;
 	owner->m_orthographicScale = p_template->m_nearDistance;
-	owner->m_angles.SetValues(0.0f, -1.0f, 0.0f);
-	owner->m_offset.SetValues(0.0f, 0.0f, 0.0f);
-	owner->m_secondOffset.SetValues(0.0f, 0.0f, 0.0f);
+	owner->m_angles.Set(0.0f, -1.0f, 0.0f);
+	owner->m_offset.Set(0.0f, 0.0f, 0.0f);
+	owner->m_secondOffset.Set(0.0f, 0.0f, 0.0f);
 	owner->m_movementSpeed = 0.0f;
 	return p_object;
 }

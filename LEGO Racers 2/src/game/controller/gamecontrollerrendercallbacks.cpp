@@ -154,10 +154,10 @@ static inline LegoFloat NextMaterialRandom()
 LegoU32 __cdecl CrystalMaterialResourceCallback(RendererAuxiliaryResourceRecord* p_material, LegoU32 p_phase)
 {
 	if ((g_crystalInitialized & 2) == 0) {
-		g_crystalTexturePosition.SetValues(0.0f, 0.0f, 0.0f);
+		g_crystalTexturePosition.Set(0.0f, 0.0f, 0.0f);
 	}
 	if ((g_crystalInitialized & 4) == 0) {
-		g_crystalTextureAngles.SetValues(0.0f, 0.0f, 0.0f);
+		g_crystalTextureAngles.Set(0.0f, 0.0f, 0.0f);
 	}
 	// Matrix and vector exit callbacks are empty in the retail executable.
 	g_crystalInitialized |= 7;
@@ -184,10 +184,10 @@ LegoU32 __cdecl CrystalVariantMaterialResourceCallback(RendererAuxiliaryResource
 LegoU32 __cdecl SlowCrystalMaterialResourceCallback(RendererAuxiliaryResourceRecord* p_material, LegoU32 p_phase)
 {
 	if ((g_slowCrystalInitialized & 2) == 0) {
-		g_slowCrystalTexturePosition.SetValues(0.0f, 0.0f, 0.0f);
+		g_slowCrystalTexturePosition.Set(0.0f, 0.0f, 0.0f);
 	}
 	if ((g_slowCrystalInitialized & 4) == 0) {
-		g_slowCrystalTextureAngles.SetValues(0.0f, 0.0f, 0.0f);
+		g_slowCrystalTextureAngles.Set(0.0f, 0.0f, 0.0f);
 	}
 	g_slowCrystalInitialized |= 7;
 	if (p_phase == 0) {
@@ -338,10 +338,10 @@ void GameController::UnregisterTrackTextureAnimation(GameObjectModelBinding* p_b
 LegoU32 __cdecl PortalMaterialResourceCallback(RendererAuxiliaryResourceRecord* p_material, LegoU32 p_phase)
 {
 	if ((g_portalInitialized & 4) == 0) {
-		g_portalTexturePosition.SetValues(0.0f, 0.0f, 0.0f);
+		g_portalTexturePosition.Set(0.0f, 0.0f, 0.0f);
 	}
 	if ((g_portalInitialized & 8) == 0) {
-		g_portalTextureAngles.SetValues(0.0f, 0.0f, 0.0f);
+		g_portalTextureAngles.Set(0.0f, 0.0f, 0.0f);
 	}
 	g_portalInitialized |= 0x3f;
 	if (p_phase == 0) {
@@ -417,12 +417,12 @@ LegoU32 __cdecl PortalMaterialResourceCallback(RendererAuxiliaryResourceRecord* 
 		g_portalTextureRotation.FUN_004a4f60(&g_portalTextureAngles.m_x);
 		Vector3 projectionAngles = {0.0f, 0.0f, g_portalTextureAngles.m_z * -3.0f};
 		g_portalProjectionRotation.FUN_004a4f60(&projectionAngles.m_x);
-		g_portalTextureAxisU.SetValues(
+		g_portalTextureAxisU.Set(
 			g_portalProjectionRotation.m_values[0][0],
 			g_portalProjectionRotation.m_values[1][0],
 			g_portalProjectionRotation.m_values[2][0]
 		);
-		g_portalTextureAxisV.SetValues(
+		g_portalTextureAxisV.Set(
 			g_portalProjectionRotation.m_values[0][1],
 			g_portalProjectionRotation.m_values[1][1],
 			g_portalProjectionRotation.m_values[2][1]
