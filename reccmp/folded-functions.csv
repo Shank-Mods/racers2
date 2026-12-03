@@ -5,6 +5,7 @@ address,symbol,bytes,name
 00406cd0,?IsMenuPlayerAvailable@@YGII@Z,b801000000c20400,IsMenuPlayerAvailable
 00409190,?Initialize@GameControllerItem@@QAEPAU1@XZ,8bc1c3,GameControllerItem::Initialize
 0040b340,?InitializeGameControllerWord@@YIXPAIPAX@Z,c70100000000c3,InitializeGameControllerWord
+0040b840,?FUN_0040b840@@YIPAXPAX0@Z,8bc1c70000000000c3,FUN_0040b840
 0040ec90,?GetDisplaySettings@Application@@QAEPAUApplicationDisplaySettings@@XZ,8d4104c3,Application::GetDisplaySettings
 00416b80,?SetMenuWidgetFont@@YIXPAUMenuWidgetBase@@PAXPAVBitmapFont@@@Z,8b442404894118c20400,SetMenuWidgetFont
 00419720,?SetFont@MenuWidgetBase@@QAEXPAVBitmapFont@@@Z,8b442404894118c20400,MenuWidgetBase::SetFont
@@ -49,3 +50,4 @@ address,symbol,bytes,name
 00501e20,?FUN_00501e20@@YAXXZ,c3,FUN_00501e20
 00501e40,?FUN_00501e40@@YAXXZ,c3,FUN_00501e40
 00501e60,?FUN_00501e60@@YAXXZ,c3,FUN_00501e60
+005084b0,?Initialize@SpatialGridCell@@QAEPAU1@XZ,8bc1c70000000000c3,SpatialGridCell::Initialize

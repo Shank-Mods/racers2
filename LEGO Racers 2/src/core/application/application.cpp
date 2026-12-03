@@ -74,7 +74,7 @@ void Application::LoadDisplayConfig()
 	GetFileManager()->SetFlags(1, FALSE);
 }
 
-// STUB: LEGORACERS2 0x0049b780
+// FUNCTION: LEGORACERS2 0x0049b780
 void Application::SaveDisplayConfig()
 {
 	GetFileManager()->SetFlags(1, TRUE);

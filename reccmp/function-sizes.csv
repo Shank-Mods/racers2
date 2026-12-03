@@ -154,6 +154,7 @@ address,type,size
 0040b680,function,31
 0040b6a0,function,74
 0040b6f0,function,322
+0040b840,function,9
 0040b850,function,105
 0040b9c0,function,61
 0040e830,function,61

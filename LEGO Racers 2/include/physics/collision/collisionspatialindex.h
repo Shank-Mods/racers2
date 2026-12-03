@@ -71,7 +71,9 @@ struct CollisionQueryBounds;
 struct CollisionQueryResult;
 
 struct SpatialGridCell {
-	void Initialize();
+	// Retail's constructor (it returns the cell); StaticSpatialGrid runs it
+	// over the freshly allocated cells.
+	SpatialGridCell* Initialize();
 	void Insert(void* p_value, SpatialSlotAllocator* p_allocator);
 	void Remove(void* p_value, SpatialSlotAllocator* p_allocator);
 	SpatialSlotNode* m_head;

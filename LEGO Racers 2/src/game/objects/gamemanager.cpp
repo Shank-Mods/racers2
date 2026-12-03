@@ -47,7 +47,7 @@ LegoU8 g_gameManagerInitializationFlag = 0;
 
 static void GameManagerStaticDestructor();
 
-// STUB: LEGORACERS2 0x004a2dd0
+// FUNCTION: LEGORACERS2 0x004a2dd0
 GameManager* GetGameManager()
 {
 	if ((g_gameManagerInitializationFlag & 1) == 0) {

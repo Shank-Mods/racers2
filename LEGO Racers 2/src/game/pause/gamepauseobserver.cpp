@@ -127,7 +127,7 @@ static void __fastcall EnterGamePauseObserver(GamePauseObserver* p_observer, voi
 	g_inputControllerManager->m_unk0x68 = 0;
 }
 // Retail: mov eax, ecx ; mov dword ptr [eax], 0 ; ret
-// FUNCTION: LEGORACERS2 0x0040b840
+// FUNCTION: LEGORACERS2 0x0040b840 FOLDED
 void* __fastcall FUN_0040b840(void* p_this, void*)
 {
 	*(LegoU32*) p_this = 0;

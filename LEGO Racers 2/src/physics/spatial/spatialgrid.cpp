@@ -19,10 +19,11 @@ LegoS32 __cdecl GetSpatialGridShift(LegoS32 p_size)
 	return result;
 }
 
-// STUB: LEGORACERS2 0x005084b0
-void SpatialGridCell::Initialize()
+// FUNCTION: LEGORACERS2 0x005084b0 FOLDED
+SpatialGridCell* SpatialGridCell::Initialize()
 {
 	m_head = NULL;
+	return this;
 }
 
 // FUNCTION: LEGORACERS2 0x005084c0
