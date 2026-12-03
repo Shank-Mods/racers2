@@ -134,6 +134,16 @@ DECOMP_STATIC_ASSERT(offsetof(LegoCar, m_impactSound) == 0x2cc);
 // template, the racer, the car's bricks and a pointer to three tuning
 // floats.
 struct LegoCarTemplate : CarBaseTemplate {
+	LegoCarTemplate(
+		const CarBaseTemplate& p_base,
+		GameObject* p_racer,
+		GameControllerItemBlock* p_configuration,
+		const LegoFloat* p_tuning
+	)
+		: CarBaseTemplate(p_base), m_racer(p_racer), m_configuration(p_configuration), m_tuning(p_tuning)
+	{
+	}
+
 	GameObject* m_racer;                      // 0x104
 	GameControllerItemBlock* m_configuration; // 0x108
 	const LegoFloat* m_tuning;                // 0x10c
