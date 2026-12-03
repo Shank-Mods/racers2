@@ -138,8 +138,24 @@ Status file for the Adventure-mode effort; update with every commit.
   `UnlockSecondaryModeProgress`, +0x1dfc), so after it `IsBossSceneAllowed`
   (`0x0040ea20`) refuses the boss scenes: the won boss race above played no
   `BOSSYOUWIN.TXT` and the world did not complete. Retail does the same with
-  the cheat. The story path therefore needs the four tracks won by racing:
-  running (2026-12-03), `/autodrive /autowin` from the Sandy story-7 save.
+  the cheat. The story path therefore needs the four tracks won by racing.
+- **Dino Island completed by racing** (2026-12-03, `/autodrive /autowin`,
+  `adventure-dino-start.GameSave`, key script: F6, E, RETURN, LEFT, RETURN
+  every 25 s from 70 s, about 1800 s): hot spots 0-3 load tracks 1-4 (3 laps,
+  about 280 s each, all won 1st; the standard win needs no scene), then hot
+  spot 4 the boss race (won). After the boss's finish the race stays in race
+  state 7 for 40 s while `BOSSYOUWIN.TXT` plays on the track (Sanister
+  crying, Sparky, helper-100), then the End of Race menu; back on the island
+  `world_completed` (`WORLD COMPLETE.TXT`, Sparky, helper-101) plays, as
+  `GetFoyerSceneIndex` (`0x00411a30`, checked against retail) returns 13 for
+  a world whose boss is beaten. 8/35 bricks. Saved there:
+  `adventure-dino-done.GameSave` (loading it plays `world_completed` again).
+- Back to Sandy Bay: Dino hot spot 8, YES: Sandy Bay loads in about 2 s, the
+  player at Sparky's jetty with the Sandy car, arrow to the jetty (story 7).
+- Bonus vortices: Dino's hub has two (-311.7 151.0 116.5 and -312.6 151.0
+  87.6), hidden (`GetBonusVortexState` -2) until found in a race; in story
+  races they always show. New `/warp` key F4 puts the car on the level's
+  next vortex (positions noted by `InitializeBonusVortex`).
 - A crash found on the way was the test hook's fault: `/warp` moved the
   frozen car (jump point question/save menu open) onto the boss hot spot, the
   race loaded under the open save menu, and its RETURN reached
@@ -160,7 +176,8 @@ first skips the current Sandy Bay challenge: marks its track (step - 2) won
 and advances the story step, as a won challenge race would. Limited: it
 skips the win scenes, which move the next challenger into place
 (`FIREMANWIN.TXT` moves the policeman), so after F7 to step 6 F8 + E at the
-arrow did nothing (no policeman there). F6 (state 1) puts the car on the
+arrow did nothing (no policeman there). F4 (state 1 or 9) puts the car on the level's next bonus vortex. F8, F6
+and F5 do nothing while a jump point question or the save menu is open. F6 (state 1) puts the car on the
 next foyer hot spot (`cFoyerHotSpot`, slot order) and logs it; Sandy Bay
 has slots 9 (-501.8 32.2 166.7, a helipad with Sparky), 10 (the jetty
 Sparky: save question), 11 (Sparky's jump menu) and 12 (164.2 92.4 -240.6).
@@ -182,11 +199,12 @@ reaches `StorySession::RecordRaceResult` (`0x00411b10`), still a guard.
 
 ## Current step / next steps
 
-1. Dino Island by racing (no cheat): the four tracks and the boss with
-   `/autowin`, the boss win scene and the world's completion.
-2. The other worlds, the bonus vortex on the island (drafted, untested), the
+1. Mars (needs 8 tracks won: Sandy's 4 + Dino's 4), then Arctic (9) and
+   Xalax (16 and three bosses); the jump to Mars is being tried.
+2. A bonus vortex in a Dino story race (F4), the bonus game and its result.
+3. The other worlds, the bonus vortex on the island (drafted, untested), the
    credits after Xalax.
-3. The held brick in the brick builder hovering high in the 3D view is how the
+4. The held brick in the brick builder hovering high in the 3D view is how the
    original draws it too (compared 2026-12-02, `docs/wip/brick-builder.md`).
 
 ## Open problems

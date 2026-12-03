@@ -402,6 +402,7 @@ static Vector3 g_bonusVortexWhisps[5][14];
 
 GameObject* __fastcall ConstructBonusVortexObject(BonusVortex* p_object, void*, GameObjectTemplate* p_template);
 void __fastcall InitializeBonusVortex(GameObject* p_object, void*);
+void ForkFoyerDebugNoteBonusVortex(const Vector3* p_position, LegoS32 p_state); // foyerdebugwarp.cpp
 void __fastcall RemoveBonusVortex(GameObject* p_object, void*);
 static LegoU32 __fastcall UpdateBonusVortex(GameObject* p_object, void*, LegoFloat p_elapsed);
 static void __fastcall DrawBonusVortex(GameObject* p_object, void*);
@@ -583,6 +584,7 @@ void __fastcall InitializeBonusVortex(GameObject* p_object, void*)
 	}
 	SetSecondaryObjectEnabled(vortex, NULL, enabled);
 	vortex->m_active = enabled != 0 ? 1 : 0;
+	ForkFoyerDebugNoteBonusVortex(GetPickupPosition(vortex), state); // fork test option "/warp", not retail
 }
 
 // FUNCTION: LEGORACERS2 0x004399d0

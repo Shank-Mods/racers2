@@ -16,6 +16,10 @@
 //   the highest slot), so a far slot is reached without passing the others.
 // - F8, F6 and F5 do nothing while a jump point's question or the save menu
 //   is open (the players are frozen then).
+// - F4 (rising edge, manager state 1 or 9, i.e. on the island or in a story
+//   race) puts the car next to the next bonus vortex of the level, in the
+//   order they were set up (ForkFoyerDebugNoteBonusVortex below, called by
+//   InitializeBonusVortex), and logs its position and story state (-2 hidden).
 // - Every 2 seconds, and on each warp, a line with the car's position, the
 //   goal and the story step goes to %TEMP%\lr2-foyer.log.
 
@@ -40,6 +44,32 @@ static LegoBool32 g_foyerSpotKeyDown = FALSE;
 static LegoBool32 g_foyerSpotBackKeyDown = FALSE;
 static LegoS32 g_foyerSpotLast = -1;
 static DWORD g_foyerWarpLastLog = 0;
+static LegoBool32 g_foyerVortexKeyDown = FALSE;
+
+// Bonus vortices of the current level (positions only, so nothing dangles
+// when the level goes). A level sets all its vortices up within one load,
+// so a note more than 5 s after the previous one starts a new list.
+#define FORK_WARP_MAX_VORTICES 8
+static Vector3 g_foyerVortexPositions[FORK_WARP_MAX_VORTICES];
+static LegoS32 g_foyerVortexStates[FORK_WARP_MAX_VORTICES];
+static LegoS32 g_foyerVortexCount = 0;
+static LegoS32 g_foyerVortexNext = 0;
+static DWORD g_foyerVortexNoted = 0;
+
+void ForkFoyerDebugNoteBonusVortex(const Vector3* p_position, LegoS32 p_state)
+{
+	DWORD now = GetTickCount();
+	if (now - g_foyerVortexNoted > 5000) {
+		g_foyerVortexCount = 0;
+		g_foyerVortexNext = 0;
+	}
+	g_foyerVortexNoted = now;
+	if (g_foyerVortexCount < FORK_WARP_MAX_VORTICES) {
+		g_foyerVortexPositions[g_foyerVortexCount] = *p_position;
+		g_foyerVortexStates[g_foyerVortexCount] = p_state;
+		++g_foyerVortexCount;
+	}
+}
 
 void __fastcall ResetFoyerInputMode(GameObject* p_object, void*, LegoU32 p_mode);
 void __fastcall SetSecondaryTrackProgress(LegoU32* p_progress, void*, LegoU32 p_world, LegoU32 p_track);
@@ -168,6 +198,27 @@ static void ForkFoyerDebugUpdateBody(FoyerManager* p_manager)
 			dispatch->m_setPosition(player, NULL, &place, 1);
 			break;
 		}
+	}
+	LegoBool32 vortexDown = (GetAsyncKeyState(VK_F4) & 0x8000) != 0 || ForkTestHooksScriptKeyDown(0x3e);
+	LegoBool32 vortexPressed = vortexDown && !g_foyerVortexKeyDown;
+	g_foyerVortexKeyDown = vortexDown;
+	if (vortexPressed && !menuOpen && g_foyerVortexCount > 0) {
+		LegoS32 index = g_foyerVortexNext % g_foyerVortexCount;
+		g_foyerVortexNext = index + 1;
+		Vector3 place = g_foyerVortexPositions[index];
+		sprintf(
+			line,
+			"bonus vortex %ld of %ld at %.1f %.1f %.1f state %ld\n",
+			index,
+			g_foyerVortexCount,
+			place.m_x,
+			place.m_y,
+			place.m_z,
+			g_foyerVortexStates[index]
+		);
+		AppendFoyerWarpLog(line);
+		place.m_y += 2.0f;
+		dispatch->m_setPosition(player, NULL, &place, 1);
 	}
 	if (pressed && hasGoal && p_manager->m_state == 1 && !menuOpen) {
 		Vector3 direction;
