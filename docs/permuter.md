@@ -36,8 +36,14 @@ is a suggestion to review like any other change.
    folder at once; equal scores are accepted as the current point (plateau
    walk), occasionally a slightly worse one, and the walk returns to the best
    after 80 attempts without progress. Duplicate sources are never compiled
-   twice. At the end, every changed hunk that is not needed for the score is
-   reverted again (`minimize`), so diffs stay small.
+   twice. At the end, `minimize` switches unneeded inline toggles back and
+   applies further single mutations that keep the score while lowering the
+   readability cost or the number of changed lines. It never splices diff
+   hunks: reverting half of a moved statement would duplicate or drop it.
+
+Speed: a compile takes 0.1-0.5 s, so one worker makes 250-450 attempts a
+minute on small files with the PC otherwise idle; the trial run averaged
+175 per worker-minute and 4,450 per minute overall with 28 workers.
 
 ### Mutations (tools/fork/permuter/mutate.py)
 
@@ -80,7 +86,11 @@ arithmetic instead of indexing +2, a constant on the left of a comparison +1,
 `result` temporary +0.5, each added line +0.25. A result below 100% is only
 accepted with cost <= 3 (`--max-cost`); a result that reaches 100% is always
 kept, but still read it before applying. When two candidates score the same,
-the cheaper one wins, and `minimize` drops unneeded hunks.
+the cheaper one wins, and `minimize` tidies the winner. Even so, read each
+result: the trial's winners still carried noise such as `*(p + i)` or
+`(LegoS32)i` that a hand edit removed while keeping 100% (check each edit with
+`permuter.py score <address>`, a few seconds). Some odd-looking forms are
+load-bearing: `8 > corner`, or explicit parentheses around float products.
 
 ## Portability rule
 

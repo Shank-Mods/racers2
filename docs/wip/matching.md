@@ -2876,6 +2876,12 @@ the matched tables (every length difference above was explained), but the
   original side for `jecxz`).
 - **Absolute value through memory.** `and reg, 0x7fffffff` on a float's bits
   stored back to the stack is an inline integer abs, not `fabs`.
+- **Automatic search** (2026-12-03): `tools/fork/permuter/` tries
+  behaviour-preserving rewrites (statement order, loop forms, operand order,
+  ...) per function and keeps what scores better; docs/permuter.md. Its trial
+  made 13 functions exact. Findings: VC6 compiles `((a * b) * c) * d` and
+  `a * b * c * d` differently for floats; `8 > i` and `i < 8` can differ; a
+  `do`/`while` without an entry test often matches retail's rotated loops.
 
 ## Functions improved
 
