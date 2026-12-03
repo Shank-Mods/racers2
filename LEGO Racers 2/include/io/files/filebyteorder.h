@@ -112,6 +112,34 @@ inline void SwapSavedGame(void* p_save)
 	}
 }
 
+// Lego Strings.<language> (LocalizedStringTable::SelectLanguage): u32 N,
+// N + 2 u32 (unknown), u32 string count, then the entries (p_stride bytes:
+// a char key, the last 4 bytes a u32 offset), then the UTF-16 text to the end.
+// Converts the header words, each entry's offset and the text; the keys are
+// bytes. `p_size` bytes of `p_data` are valid; the counts are read before the
+// conversion, so this works in either direction only from file order.
+inline void SwapLocalizedStrings(void* p_data, LegoU32 p_size, LegoU32 p_stride)
+{
+	LegoU8* data = (LegoU8*) p_data;
+	if (p_size < 4) {
+		return;
+	}
+	LegoU32 headerWords = ReadLittleEndian32(data) + 4;
+	if (headerWords > p_size / 4) {
+		return;
+	}
+	LegoU32 count = ReadLittleEndian32(data + (headerWords - 1) * 4);
+	LegoU8* entry = data + headerWords * 4;
+	SwapArray32(data, headerWords);
+	if (p_stride < 4 || count > (p_size - headerWords * 4) / p_stride) {
+		return;
+	}
+	for (LegoU32 index = 0; index < count; ++index, entry += p_stride) {
+		SwapInPlace32(entry + p_stride - 4);
+	}
+	SwapArray16(entry, (p_size - (LegoU32) (entry - data)) / 2);
+}
+
 // The GameSave checksum (retail ComputeSecondarySaveChecksum, 0x00428620):
 // the sum of the products of neighbouring bytes. It runs over bytes, so it
 // depends on the byte order of the image it is given.

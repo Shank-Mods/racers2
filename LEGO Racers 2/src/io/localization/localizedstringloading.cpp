@@ -5,6 +5,9 @@
 
 #include <stdio.h>
 #include <string.h>
+#if LR2_SWAP_ON_LOAD
+#include "io/files/filebyteorder.h"
+#endif
 
 // FUNCTION: LEGORACERS2 0x004b7550
 LocalizedStringTable::LocalizedStringTable() : m_suffixes(NULL), m_languageCount(0), m_path()
@@ -47,10 +50,17 @@ void LocalizedStringTable::Load(const CharBuffer128* p_path, const LegoChar* p_s
 	WinFile file(m_path.m_data, 0, NULL);
 	LegoU32 headerCount;
 	file.Read(&headerCount, 4, 1);
+#if LR2_SWAP_ON_LOAD
+	headerCount = ByteSwap32(headerCount);
+#endif
 	LegoU32 tableEnd = headerCount * 4 + 8;
 	file.Read(m_buffer, tableEnd + 4, 1);
 	file.CloseManaged();
+#if LR2_SWAP_ON_LOAD
+	LegoU32 stringCount = ReadLittleEndian32(m_buffer + tableEnd);
+#else
 	LegoU32 stringCount = *(LegoU32*) (m_buffer + tableEnd);
+#endif
 	m_order =
 		(LocalizedStringOrderEntry*) GetMemoryHeap()->Allocate(stringCount * 8, "Localisation strings order lookup");
 }
@@ -78,20 +88,30 @@ void LocalizedStringTable::Release()
 void LocalizedStringTable::SelectLanguage(LegoS32 p_language, const void* p_source, LegoU32 p_stride)
 {
 	m_offsetStride = p_stride;
+#if LR2_SWAP_ON_LOAD
+	LegoU32 loadedSize = m_bufferSize;
+#endif
 	if (p_source == NULL) {
 		BuildLanguagePath(p_language);
 		WinFile file(m_path.m_data, 0, NULL);
 		LegoU32 size = file.GetManagedSize();
 		file.Read(m_buffer, size, 1);
 		file.CloseManaged();
+#if LR2_SWAP_ON_LOAD
+		loadedSize = size;
+#endif
 	}
 	else {
+		// p_source: a raw language file held by the menus (file order).
 		const LegoU32* input = (const LegoU32*) p_source;
 		LegoU32* output = (LegoU32*) m_buffer;
 		for (LegoS32 i = 0; i < (m_bufferSize + 3) >> 2; ++i) {
 			*output++ = *input++;
 		}
 	}
+#if LR2_SWAP_ON_LOAD
+	SwapLocalizedStrings(m_buffer, loadedSize, p_stride);
+#endif
 	LegoU32* header = (LegoU32*) m_buffer;
 	m_stringCount = header[header[0] + 3];
 	LegoU8* entry = (LegoU8*) (header + header[0] + 4);

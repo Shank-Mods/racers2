@@ -4,7 +4,7 @@
 // it runs the game's own conversion code (io/files/filebyteorder.h) and the
 // game's GTC block decompressor (io/compression/gtccompression.cpp).
 //
-//   endianswaptest swap <filelist|compress|cfg|ccd|gamesave> <in> <out>
+//   endianswaptest swap <filelist|compress|cfg|ccd|gamesave|strings> <in> <out>
 //       Converts a whole file in place, as the loader does after reading it.
 //   endianswaptest loadsave <GameSave> <out>
 //       Big-endian load of a GameSave (checksums checked on the file bytes,
@@ -79,6 +79,9 @@ static int SwapCommand(const char* p_format, const char* p_in, const char* p_out
 	}
 	else if (strcmp(p_format, "gamesave") == 0 && size == g_savedGameSize) {
 		SwapSavedGame(data);
+	}
+	else if (strcmp(p_format, "strings") == 0) {
+		SwapLocalizedStrings(data, size, 0x10);
 	}
 	else {
 		fprintf(stderr, "bad format or size: %s %u\n", p_format, size);

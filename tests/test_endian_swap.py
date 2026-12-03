@@ -204,6 +204,26 @@ class EndianSwapTest(unittest.TestCase):
             self.check_format("ccd", data)
             self.assertEqual(struct.unpack_from("<I", data, 4)[0], 0x13, name)
 
+    def test_localized_strings(self):
+        self.need_game()
+        sys.path.insert(0, os.path.join(ROOT, "tools", "fork"))
+        import gtc_extract  # opens the game files
+
+        files = [e for e in gtc_extract.entries if "LEGO STRINGS." in e[0].upper() and not e[0].upper().endswith(".TXT")]
+        self.assertEqual(len(files), 9)
+        for name, offset, size in files:
+            data = gtc_extract.read(offset, size)
+            # u32 N, N + 2 u32, u32 count, count x (char key[12], u32 offset), u16 text
+            words = struct.unpack_from("<I", data)[0] + 4
+            count = struct.unpack_from("<I", data, (words - 1) * 4)[0]
+            text = words * 4 + count * 0x10
+            fmt = "%dI" % words + "12sI" * count + "%dH" % ((size - text) // 2) + "%ds" % ((size - text) % 2)
+            swapped = self.swap("strings", data)
+            self.assertEqual(swapped, big_endian(fmt, data), name)
+            # The first string, read back big-endian, is text.
+            first = struct.unpack_from("<I", data, words * 4 + 12)[0]
+            self.assertLess(first, size, name)
+
     def test_saved_games(self):
         saves = sorted(glob.glob(os.path.join(SAVES, "*.GameSave")))
         self.assertTrue(saves)
