@@ -1,0 +1,19 @@
+12:tap DOWN
+14:tap RETURN
+17:tap DOWN
+18:tap DOWN
+19:tap RETURN
+23:tap RETURN
+27:tap RETURN
+31:tap RETURN
+35:tap RETURN
+39:tap RETURN
+48:tap RETURN
+53:tap RETURN
+58:tap RETURN
+63:tap RETURN
+68:tap RETURN
+73:tap RETURN
+85:hold 0x48 12
+88:hold 0x4d 1
+92:tap 0xd2

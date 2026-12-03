@@ -1158,10 +1158,14 @@ Roughly from smallest to largest:
   `SetPan` values range about -2700..+5600 during a race, so sounds pan left and right.
   `/profiler` draws its time bars; `/editorview` draws the AI quads, spline ribbons and
   checkpoint rods (its log: 221 AI quads kept, 32 objects with a model, 8 kill zones).
-  Battle: 2 PLAYER > BATTLE > world > CHOOSE RACER works with the keyboard, but the 2UP
-  name entry needs player 2's own key set, so the fork option `/battle W` (in
-  `controllerstartupscene.cpp`) starts a two-player battle directly (session mode 3,
-  two players, world W).
+  Battle: 2 PLAYER > BATTLE > world > CHOOSE RACER works with the keyboard. The fork
+  option `/battle W` (in `controllerstartupscene.cpp`) starts a two-player battle
+  directly (session mode 3, two players, world W). Correction (2026-12-02 evening): the
+  2UP name entry and player 2's racer and car screens take the menu keys (RETURN) as
+  in the original (checked against it), so the whole menu path runs:
+  `tools/fork/keys/battle-menu.keys` (no game args, 100 s). In the battle player 2
+  drives with the numpad (NUMPAD8 accelerate, NUMPAD4/6 steer, INSERT fire) and picks
+  up a weapon and a brick (helper-93 in the tester's notes).
 - NPC text box (subtitles, "press a button", Sparky's help; 2026-12-02): the box was drawn
   as a solid blue block left of a bare frame. `InitializeNestedNpcTextBox` (`0x00437dc0`) put
   7 in sprite parameter word 18 (sprite +0x4c, `m_alignment`, bit 0 = centre based) instead
