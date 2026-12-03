@@ -32,9 +32,11 @@ skips the debugger (no crash detection; the exit is still seen) for a program
 that should not be debugged; screenshots, keys and dialogs work as before.
 
 --isolate DIR points the game's TMP/TEMP at DIR, so its logs
-(lr2-unfinished.log, lr2-debug.log) do not collide with another run. Only one
-copy of the game can run at a time (it holds the "Saracen II" mutex), so this is
-for keeping results apart, not for running copies side by side.
+(lr2-unfinished.log and the other lr2-*.log files: the game finds them all
+with GetTempPath, which reads TMP/TEMP) do not collide with another run.
+quick_test runs one copy and refuses while any copy is running; to run several
+side by side use parallel_regression.py (/allowmultiple, windowed, one TMP/TEMP
+folder per copy).
 
 Exit status: 0 for timeout or exit 0 (ran without stopping), 1 otherwise.
 Needs a 64-bit Python; the game runs under WOW64. Windows only.
@@ -201,7 +203,12 @@ def capture(hwnd, path):
     gdi32.DeleteObject(bitmap)
     gdi32.DeleteDC(memory)
     user32.ReleaseDC(None, screen)
-    raw = pixels.raw
+    write_png(path, pixels.raw, width, height)
+    return fingerprint(pixels.raw, width, height)
+
+
+def write_png(path, raw, width, height):
+    """Write top-down 32-bit BGRX pixels (GetDIBits output) as an RGB PNG."""
     rows = []
     for row in range(height):
         line = raw[row * width * 4:(row + 1) * width * 4]
@@ -220,12 +227,16 @@ def capture(hwnd, path):
         f.write(chunk(b"IHDR", struct.pack(">IIBBBBB", width, height, 8, 2, 0, 0, 0)))
         f.write(chunk(b"IDAT", zlib.compress(b"".join(rows), 6)))
         f.write(chunk(b"IEND", b""))
-    fingerprint = []
+
+
+def fingerprint(raw, width, height):
+    """A coarse 16x16 grey sample of 32-bit BGRX pixels, for motion checks."""
+    values = []
     for gy in range(16):
         for gx in range(16):
             offset = ((gy * height // 16) * width + gx * width // 16) * 4
-            fingerprint.append(sum(raw[offset:offset + 3]) // 3)
-    return fingerprint
+            values.append(sum(raw[offset:offset + 3]) // 3)
+    return values
 
 
 def name_stack(log_path):
