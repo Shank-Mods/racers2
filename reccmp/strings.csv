@@ -245,6 +245,17 @@ address,type,size
 00540824,string,7
 0054082c,string,6
 00540834,string,7
+0054083c,string,44
+00540868,string,52
+0054089c,string,58
+005408d8,string,54
+00540910,string,53
+00540948,string,58
+00540984,string,57
+005409c0,string,49
+005409f4,string,48
+00540a24,string,52
+00540a58,string,44
 00540a84,string,61
 00540b00,string,61
 00540b40,string,60
