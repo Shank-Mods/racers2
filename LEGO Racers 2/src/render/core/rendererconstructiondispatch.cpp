@@ -1,6 +1,10 @@
 #include "render/core/rendererconstructiondispatch.h"
 
+#include "core/application/application.h"
+#include "core/application/applicationdispatch.h"
 #include "core/application/applicationpolicy.h"
+#include "core/application/commandline.h"
+#include "platform/window/nativewindow.h"
 #include "render/core/renderer.h"
 #include "render/terrain/rendererterrain.h"
 
@@ -160,7 +164,43 @@ LegoBool32 __stdcall GenerateNormalMap(const LegoChar*, BitmapImage*);
 LR2_BRIDGE0(LegoBool32, RendererDispatchInitialize, Initialize)
 LR2_BRIDGE0_VOID(RendererDispatchShutdown, Shutdown)
 LR2_BRIDGE1(LegoBool32, RendererDispatchSetDeviceResourceMode, SetDeviceResourceMode, LegoU32)
-LR2_BRIDGE0(LegoBool32, RendererDispatchBeginScene, BeginScene)
+// Fork option, not in retail: "/renderinactive" on the command line lets a
+// windowed copy keep drawing while another window is active, so several
+// copies side by side (e.g. the parallel regression runner's) all show their
+// pictures. Retail's BeginScene (0x004dd130) draws nothing while the game
+// window is not the active one or is minimised, unless the application's
+// slot 0x94 answers nonzero (retail: always 0). The game keeps updating
+// either way; only the drawing stops. With the option, the application gets
+// a copy of its dispatch table whose slot 0x94 answers "not minimised", so
+// BeginScene itself stays as retail and a minimised window still draws
+// nothing. The option is read once; without "/renderinactive" nothing
+// changes. Fork code, no retail address.
+static LegoU32 __fastcall ForkRenderWhileInactive(Application*, void*)
+{
+	return IsIconic(g_mainWindow) == FALSE ? 1 : 0;
+}
+
+static void ForkApplyRenderInactiveOption()
+{
+	static LegoS32 s_enabled = -1;
+	static ApplicationDispatch s_dispatch;
+	if (s_enabled < 0) {
+		s_enabled = FUN_004b4a60((LegoChar*) "/renderinactive") != FALSE ? 1 : 0;
+		s_dispatch = g_applicationPrimaryDispatch;
+		s_dispatch.m_value0x94 = ForkRenderWhileInactive;
+	}
+	// Only the running game's table; the exit table already answers TRUE.
+	Application* application = GetApplication();
+	if (s_enabled != 0 && application->m_vtable == &g_applicationPrimaryDispatch) {
+		application->m_vtable = &s_dispatch;
+	}
+}
+
+LegoBool32 __fastcall RendererDispatchBeginScene(DisplayRenderer* p_renderer, void*)
+{
+	ForkApplyRenderInactiveOption(); // fork option "/renderinactive", see above
+	return p_renderer->BeginScene();
+}
 LR2_BRIDGE0_VOID(RendererDispatchEndScene, EndScene)
 
 void __fastcall RendererDispatchNoOp(DisplayRenderer*, void*)
