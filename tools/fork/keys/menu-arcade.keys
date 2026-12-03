@@ -1,0 +1,14 @@
+# Main menu -> 1 Player -> Arcade -> world, track, laps, name, racer, car,
+# "happy with your choices" -> race (with /nomovies). Checked in-game with
+# /inputscript on 2026-12-03 (window in the background from 9 s): menus
+# 1, 2, 27, 28, 29, 31, 32, 33, 34, then the race (gc 4, race state 1 at 23 s).
+5:tap RETURN
+7:tap DOWN
+8:tap RETURN
+10:tap RETURN
+12:tap RETURN
+14:tap RETURN
+16:tap RETURN
+18:tap RETURN
+20:tap RETURN
+22:tap RETURN

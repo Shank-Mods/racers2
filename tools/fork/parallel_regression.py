@@ -116,6 +116,19 @@ PC keeps up; the copies share the CPU and GPU, so frame rates drop and a
 copy covers less of its race in 65 s than alone. Use --jobs 2 or 3 on a
 slower PC, and confirm a suspicious case alone with quick_test.py.
 
+In-game test hooks (docs/testing.md, docs/fork-notes.md): with an executable
+that has them (unless --no-hooks), each copy also gets /testlog test.log
+/capture shots <--shots> /exitafter <--seconds>. The runner then finds it by
+the pid in its test log (never by image name), takes no screenshots and
+activates no window: the copy saves its own frames (converted to PNG beside
+the case) and ends itself (outcome "ok"; "stalled" when it has not 30 s
+later). Guards, crashes and progress (race states, lap, place, key events)
+come from the log; a lost Direct3D device (another program fullscreen) is a
+warning. Cases may then play a key script: "name | args /inputscript FILE"
+(copied into the copy's TEMP folder); such a case needs no /race or /demo.
+Every copy gets /nomusic unless --music (two copies that want the same
+music file hang at the next track change).
+
 Limits:
 - Windowed mode, not the fullscreen mode the sequential runs use. A bug
   that only shows in one of the two modes shows in only one of the runs.

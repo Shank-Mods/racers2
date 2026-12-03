@@ -3,6 +3,21 @@
     python tools/fork/quick_test.py [--seconds 85] [--shots 10,30,60] [--name run]
                                     [--isolate DIR] [--keep] [--demo N | --race N] [--game-args ARGS]
                                     [--keys SCRIPT | --keys-file FILE] [--exe rebuild|retail|PATH] [--no-attach]
+                                    [--fullscreen] [--no-hooks]
+
+IN-GAME TEST HOOKS (docs/testing.md): when the executable has them (fork
+builds from 2026-12-03), the run is a windowed copy in the background
+(/windowed /renderinactive /allowmultiple) with its own TEMP folder
+(--isolate, default <out>/<name>-temp) and /testlog test.log /capture shots
+<--shots> /exitafter <--seconds>: the game logs its state every second,
+saves its own frames (converted to PNG in --out), plays --keys itself
+(/inputscript, works in the background) and ends itself at --seconds
+(outcome "timeout", status 0). No window is activated or screenshotted and no
+key is sent; other copies may run (a second one gets /nomusic). It is found
+by the pid in its test log. Outcome "stalled": it did not end itself within
+--seconds + 30 s. --fullscreen keeps the hooks but runs fullscreen (changes
+the display mode; one copy only). --no-hooks (or an executable without the
+hooks, e.g. --exe retail) gives the old behaviour described below.
 
 Launches the rebuilt game the way tools/fork/run_game.ps1 does (through
 Explorer, from the installation folder), attaches as a debugger and watches,
