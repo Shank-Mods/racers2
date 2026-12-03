@@ -85,7 +85,11 @@ public:
 		Vector3* p_normal
 	); // 0x004d6160
 
-	LegoU8 m_unk0x00[0x134];
+	LegoU8 m_unk0x00[0x54];
+	// A game object component (GameObjectComponentDispatch: position at slot
+	// 0x14) that the terrain follows when m_followsFrame is 1.
+	void* m_frameSource; // 0x54
+	LegoU8 m_unk0x58[0x134 - 0x58];
 	LegoS32 m_textureLayerCount; // 0x134
 	Vector3 m_scale;             // 0x138
 	LegoFloat m_inverseScaleX; // 0x144
@@ -98,7 +102,9 @@ public:
 	LegoFloat m_rowOrigin;    // 0x168
 	LegoS32 m_minHeight;      // 0x16c
 	LegoS32 m_maxHeight;      // 0x170
-	LegoU8 m_unk0x174[0x1bc - 0x174];
+	LegoS32 m_followsFrame;   // 0x174, 1: points are first made relative to m_frameSource
+	// 0x178: the terrain's placement (see TerrainPlacement in rendererterrain.cpp).
+	LegoU8 m_placement[0x1bc - 0x178];
 	LegoS32 m_tileColumns; // 0x1bc
 	LegoS32 m_tileRows;    // 0x1c0
 	LegoS32 m_tileCount;  // 0x1c4
