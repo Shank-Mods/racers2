@@ -354,10 +354,14 @@ folder, attached as a debugger):
 
 - `/allowmultiple` (fork option, `gameentry.cpp`): the mutex is named after
   the process id. Retail's `/windowed /width W /height H /windowx X /windowy Y`
-  (`rendererinitialize.cpp`, `nativewindow.cpp`) give a 4:3 window tiled over
-  the work area (4 copies: 2 x 2; 424 x 318 on this PC's 1024 x 768 screen,
-  640 x 480 at most). The game reads `windowx 0` as "let Windows choose", so
-  tiles start at 1. The runner moves a window that is elsewhere (position only).
+  (`rendererinitialize.cpp`, `nativewindow.cpp`) give a 4:3 window tiled
+  inside the primary monitor's work area (EnumDisplayMonitors; 4 copies:
+  2 x 2, 640 x 480 at most, 424 x 318 when the primary is 1024 x 768; too
+  many copies overlap rather than leave the work area). The game reads
+  `windowx 0` as "let Windows choose", so tiles start at 1. The runner moves
+  a window that is elsewhere (position only, `SWP_ASYNCWINDOWPOS`). The work
+  area, monitors and tiles are in the report; a window not wholly on a
+  monitor is a warning, and so is a change of the monitors during the run.
 - Its own TMP/TEMP folder (`<out>\<case>\temp`). Every log the fork writes
   (`lr2-unfinished.log`, `lr2-network.log`, `lr2-editorview.log`,
   `lr2-foyer.log`) is found with `GetTempPath`, which reads TMP/TEMP, so they
@@ -365,12 +369,35 @@ folder, attached as a debugger):
 - Outcomes as quick_test: `guard`, `crash` (access violation in the game's
   code, or any second-chance one), `dialog` (error box), `exit` (the game ended
   by itself: a failure here, a race or demo should not), `ok` (ran the full
-  65 s), plus `no-start`/`no-attach`/`aborted`/`not-run`. A case also fails if
-  its picture never changed between shots (`--allow-frozen` accepts that).
+  65 s), `no-window` (no game window `--window-timeout`, default 45 s, after
+  the launch: stuck in start-up; the copy is killed), plus
+  `no-start`/`no-attach`/`aborted`/`not-run`. A case also fails if its
+  picture never changed between shots (`--allow-frozen` accepts that).
 - Screenshots by window handle: `PrintWindow` with `PW_CLIENTONLY |
   PW_RENDERFULLCONTENT` (DWM's copy, so a covered window still comes out),
   then a copy from the window's DC, then the screen area; an all-black result
-  moves on to the next method. The report names the method used.
+  moves on to the next method. Each one runs on its own thread; one that has
+  not returned after `--capture-timeout` (5 s) is a warning ("the window is
+  not answering") and the next shots of that copy are skipped until it does.
+- Threads. One debugger thread per copy calls `DebugActiveProcess` itself
+  (Windows delivers a process's debug events only to the attaching thread,
+  and only that thread may continue them or `DebugActiveProcessStop`), runs
+  that copy's event loop, records a crash with registers and the named stack,
+  and never touches a window. The main thread only uses window calls that
+  send nothing to the copy (`EnumWindows`, `GetWindowRect`,
+  `InternalGetWindowText`) or are asynchronous (`SWP_ASYNCWINDOWPOS`,
+  `ShowWindowAsync`), and ends copies with `TerminateProcess`, which works on
+  a frozen copy. Every case is closed a few seconds after its 65 s whatever
+  the copy does, and the whole run at `--max-minutes`. `--no-debugger`
+  runs without attaching (a crash is then only an exit code of 0xC0000000 or
+  above, without a stack).
+- Timeline: each case folder gets `timeline.txt` (launched, process found,
+  debugger attached, first window and its position, screenshots with method
+  and duration, stop reason, `TerminateProcess`, debug-event counts); the same
+  list is in `report.json`, and in `report.txt` for failed cases. The main
+  events are printed live, with a status line every 20 s. The report is
+  rewritten after every case (marked unfinished until the end), so a run
+  that is killed still leaves one.
 - No key is ever sent. Cases that need keys or could write files are refused
   (`/options`, `/savecontroldata`, `/generateocclusion`, `/network`,
   `/devmode`, `/foyer`, `/warp`, `/explore`; a race without `/autodrive`; a
@@ -396,6 +423,27 @@ want the same file at once the second gets no music, or its commentary hits
 `DebugBreak`, which the runner continues and reports as a warning. Launches
 are one at a time, which makes it rare; `--extra-args "_nomusic"` (retail
 option) removes the music half. Confirm any failure alone with quick_test.py.
+Do not run a fullscreen copy (quick_test, another session) during a parallel
+run: it switches the display mode (this PC's primary monitor goes from
+3072 x 1728 to 1024 x 768), which moves or hides the tiled windows, and the
+runner finds copies by image name while launching, so it could take that copy
+for its own.
+
+The first version (2026-12-01) hung: after 19 minutes only 3 of 29 case
+folders existed, two copies sat at 0 s CPU, one ran 16 minutes past its
+65 s, and no report was written. It ran the debug-event loop and the window
+work on one thread. A copy is frozen while one of its debug events waits to
+be continued, and `SetWindowPos` (moving a new window to its tile) waits for
+the window's thread, so the runner waited on a frozen copy forever and never
+continued its events, checked a time limit or wrote the report. Checked with
+a suspended Tk window: `SetWindowPos` and a plain `PrintWindow` never return,
+`SWP_ASYNCWINDOWPOS` returns at once, and `PrintWindow` with
+`PW_RENDERFULLCONTENT` fails at once. The tile at `/windowy 844` was right for
+the 3072 x 1688 work area of the time; the primary monitor later became
+1024 x 768. `tests/test_parallel_regression.py` runs stand-ins
+(`tests/parallel_standin.py`) created suspended, suspended once their window
+is up, crashing and exiting beside a normal one, and checks that every case
+ends at its limit and the report is written (about 25 s).
 
 ## Lessons learned
 
