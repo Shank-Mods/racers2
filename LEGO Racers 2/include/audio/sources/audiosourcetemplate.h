@@ -20,12 +20,12 @@ struct AudioSourceTemplate {
 	AudioSourceTemplate(const CharBuffer24& p_sourceName, const CharBuffer128& p_path, const CharBuffer24& p_ownerName)
 		: m_ownerName(p_ownerName), m_sourceName(p_sourceName), m_path(p_path)
 	{
-		m_flags[1] = 1;
-		m_flags[2] = 1;
 		m_gain[0] = 1.0f;
 		m_gain[1] = 1.0f;
 		m_gain[2] = 1.0f;
 		m_flags[0] = 0;
+		m_flags[1] = 1;
+		m_flags[2] = 1;
 		m_flags[3] = 5;
 		m_falloff = 30.0f;
 		m_range = 150.0f;

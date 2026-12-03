@@ -485,21 +485,9 @@ void __fastcall InitializeBonusGameManager(GameObject* p_object, void*)
 
 		// Function-local statics in retail (0x00578260, 0x00578380, 0x005784d0,
 		// guard byte 0x00578258); the second flag word is cleared every time.
-		static AudioSourceTemplate score(
-			CharBuffer24("BONUS_SCORE"),
-			CharBuffer128("game data\\sounds\\common\\checkpt.vag"),
-			CharBuffer24("noname")
-		);
-		static AudioSourceTemplate guard(
-			CharBuffer24("BONUS_GUARD"),
-			CharBuffer128("game data\\sounds\\weapons\\ststeal.vag"),
-			CharBuffer24("noname")
-		);
-		static AudioSourceTemplate warn(
-			CharBuffer24("TIMER_WARN"),
-			CharBuffer128("game data\\sounds\\common\\timeout.vag"),
-			CharBuffer24("noname")
-		);
+		static AudioSourceTemplate score("BONUS_SCORE", "game data\\sounds\\common\\checkpt.vag", "noname");
+		static AudioSourceTemplate guard("BONUS_GUARD", "game data\\sounds\\weapons\\ststeal.vag", "noname");
+		static AudioSourceTemplate warn("TIMER_WARN", "game data\\sounds\\common\\timeout.vag", "noname");
 		score.m_flags[1] = 0;
 		guard.m_flags[1] = 0;
 		warn.m_flags[1] = 0;

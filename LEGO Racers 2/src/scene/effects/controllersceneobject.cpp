@@ -1,6 +1,7 @@
 #include "scene/effects/controllersceneobject.h"
 
 #include "audio/service/audioservice.h"
+#include "audio/sources/audiosourcetemplate.h"
 #include "core/strings/charbuffer128.h"
 #include "frontend/overlay/globaloverlaymanager.h"
 #include "game/objects/gamemanager.h"
@@ -19,33 +20,18 @@
 // GLOBAL: LEGORACERS2 0x00572bb8
 GameObjectTemplate g_controllerSceneObjectTemplate = GameObjectTemplate(2, CharBuffer24("NoName"), CharBuffer24(""));
 
-struct ControllerSceneAudioSourceDefinition {
-	LegoChar m_name[24];
-	LegoChar m_secondaryName[24];
-	LegoChar m_path[128];
-	LegoChar m_unk0xb0[24];
-	LegoFloat m_gainA;
-	LegoFloat m_gainB;
-	LegoFloat m_maximumGain;
-	LegoU32 m_musicFlag;
-	LegoU32 m_spatialFlag;
-	LegoU32 m_distanceFlag;
-	LegoU32 m_lowFlags;
-	LegoFloat m_falloff;
-	LegoFloat m_range;
-	LegoU32 m_unk0xec;
-	LegoU32 m_unk0xf0;
-	LegoU32 m_unk0xf4;
-	LegoU32 m_unk0xf8;
-	LegoU32 m_audioValues[6];
-	LegoU32 m_disableFalloff;
-};
-DECOMP_SIZE_ASSERT(ControllerSceneAudioSourceDefinition, 0x118);
-DECOMP_STATIC_ASSERT(offsetof(ControllerSceneAudioSourceDefinition, m_spatialFlag) == 0xd8);
-DECOMP_STATIC_ASSERT(offsetof(ControllerSceneAudioSourceDefinition, m_unk0xf0) == 0xf0);
+// The looping fast-forward sound and the speech bubble texture are named
+// through pointer variables (retail loads both pointers from .data).
+// GLOBAL: LEGORACERS2 0x00548620
+const LegoChar* g_controllerSceneSoundPath = "game data\\sounds\\common\\looped\\fastfwrd.vag";
 
+// GLOBAL: LEGORACERS2 0x00548624
+const LegoChar* g_controllerSceneBubbleTexture = "game data\\common\\textures\\speech bubble.ifl";
+
+// Constructed at start-up (initialiser 0x0047e160, in
+// core/runtime/staticinitializers.h).
 // GLOBAL: LEGORACERS2 0x00572bf0
-ControllerSceneAudioSourceDefinition g_controllerSceneSoundTemplate;
+AudioSourceTemplate g_controllerSceneSoundTemplate = AudioSourceTemplate("FFSND", g_controllerSceneSoundPath, "noname");
 
 // GLOBAL: LEGORACERS2 0x00572bec
 LegoFloat g_controllerSceneAngularFrequency;
@@ -162,35 +148,8 @@ void __cdecl InitializeControllerSceneAngularFrequency()
 	g_controllerSceneAngularFrequency = kControllerScenePi * 2.0f;
 }
 
-// STUB: LEGORACERS2 0x0047e160
-void __cdecl InitializeControllerSceneSoundTemplate()
-{
-	CharBuffer24 name("noname");
-	CharBuffer24 secondaryName("FFSND");
-	CharBuffer128 path("game data\\sounds\\common\\looped\\fastfwrd.vag");
-	CharBuffer24 empty("Empty");
-	ControllerSceneAudioSourceDefinition* definition = &g_controllerSceneSoundTemplate;
-	memset(definition, 0, sizeof(*definition));
-	memcpy(definition->m_name, name.m_data, sizeof(definition->m_name));
-	memcpy(definition->m_secondaryName, secondaryName.m_data, sizeof(definition->m_secondaryName));
-	memcpy(definition->m_path, path.m_data, sizeof(definition->m_path));
-	memcpy(definition->m_unk0xb0, empty.m_data, sizeof(definition->m_unk0xb0));
-	definition->m_gainA = 1.0f;
-	definition->m_gainB = 1.0f;
-	definition->m_maximumGain = 1.0f;
-	definition->m_spatialFlag = 1;
-	definition->m_distanceFlag = 1;
-	definition->m_lowFlags = 5;
-	definition->m_falloff = 30.0f;
-	definition->m_range = 150.0f;
-}
-
 struct ControllerSceneTemplateStartup {
-	ControllerSceneTemplateStartup()
-	{
-		InitializeControllerSceneAngularFrequency();
-		InitializeControllerSceneSoundTemplate();
-	}
+	ControllerSceneTemplateStartup() { InitializeControllerSceneAngularFrequency(); }
 };
 static ControllerSceneTemplateStartup g_controllerSceneTemplateStartup;
 
@@ -278,8 +237,8 @@ void __fastcall InitializeControllerSceneObject(GameObject* p_object, void*)
 			((GlobalOverlaySprite*) object->m_unk0x6c[i])->SetList(0);
 		}
 		AudioService* audio = GetAudioService(TRUE);
-		g_controllerSceneSoundTemplate.m_spatialFlag = 0;
-		g_controllerSceneSoundTemplate.m_unk0xf0 = 1;
+		g_controllerSceneSoundTemplate.m_flags[1] = 0;
+		g_controllerSceneSoundTemplate.m_values[1] = 1;
 		audio->m_vtable
 			->m_addSource(audio, NULL, (const LegoU32*) &g_controllerSceneSoundTemplate, (LegoU32) object, 0);
 		CharBuffer24 sourceName("FFSND");
@@ -296,8 +255,7 @@ void __fastcall InitializeControllerSceneObject(GameObject* p_object, void*)
 		*(LegoFloat*) (record + 0x38) = 1.0f;
 		*(LegoFloat*) (record + 0x3c) = 1.0f;
 		*(LegoU32*) (record + 0x48) = 0;
-		object->m_texture =
-			g_displayRenderer->CreateTextureResource("game data\\common\\textures\\speech bubble.ifl", 0, -1, 1, 1);
+		object->m_texture = g_displayRenderer->CreateTextureResource(g_controllerSceneBubbleTexture, 0, -1, 1, 1);
 		LegoU32* textureState = (LegoU32*) (record + 0x20);
 		textureState[0] = object->m_texture;
 		textureState[1] = 0;
