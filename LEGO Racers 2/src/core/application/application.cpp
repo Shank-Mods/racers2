@@ -9,6 +9,10 @@
 #include <string.h>
 #include <windows.h>
 
+#if LR2_PLATFORM_LAYER
+#include "platform/host/hostfile.h"
+#endif
+
 struct DisplayConfigRecord {
 	LegoU32 m_marker;
 	ApplicationDisplaySettings m_display;
@@ -82,7 +86,11 @@ void Application::SaveDisplayConfig()
 	g_gameController.BuildUserDataPath(path.m_data, FALSE);
 	strcat(path.m_data, "\\");
 	strcat(path.m_data, g_savedGamesDirectory);
+#if LR2_PLATFORM_LAYER
+	HostCreateDirectory(path.m_data);
+#else
 	CreateDirectory(path.m_data, NULL);
+#endif
 	strcat(path.m_data, "\\");
 	strcat(path.m_data, g_displayConfigFilename);
 

@@ -3,7 +3,17 @@
 
 #include "types.h"
 
+#if LR2_PLATFORM_LAYER
+// Portable builds: the handle is a host-layer file (docs/platform-layer.md).
+#include "platform/host/hostfile.h"
+#include "platform/host/hostwintypes.h"
+
+typedef HostFile* WinFileHandle;
+#else
 #include <windows.h>
+
+typedef HANDLE WinFileHandle;
+#endif
 
 class WinFile {
 public:
@@ -32,7 +42,7 @@ public:
 	DWORD SeekCurrent(LONG p_offset);
 	DWORD SeekManagedCurrent(LONG p_offset);
 
-	HANDLE m_handle;       // 0x00
+	WinFileHandle m_handle; // 0x00
 	DWORD m_cachedSize;    // 0x04
 	DWORD m_archiveOffset; // 0x08
 	DWORD m_position;      // 0x0c

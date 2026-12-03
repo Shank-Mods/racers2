@@ -10,6 +10,10 @@
 #include <stdlib.h>
 #include <string.h>
 
+#if LR2_PLATFORM_LAYER
+#include "platform/host/hostfile.h"
+#endif
+
 extern CharBuffer128 g_screenshotDirectory;
 extern LegoBool32 g_screenshotEnabled;
 
@@ -86,7 +90,11 @@ void CaptureScreenshot()
 	info.biCompression = info.biSizeImage = 0;
 	info.biXPelsPerMeter = info.biYPelsPerMeter = 0xb12;
 	info.biClrUsed = info.biClrImportant = 0;
+#if LR2_PLATFORM_LAYER
+	HostCreateDirectory(g_screenshotDirectory.m_data);
+#else
 	CreateDirectory(g_screenshotDirectory.m_data, NULL);
+#endif
 	GetFileManager()->SetFlags(1, TRUE);
 	char path[128];
 	char name[32];
