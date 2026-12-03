@@ -2021,6 +2021,143 @@ test_stuck_frozen_crashing_and_normal_copies (as in round 17).
   BuildMenuManagerAction, ShowRaceHudDisplay, BodypartManagerInitialize:
   keep readable), DoRenderSample's asm copies, the wheel templates.
 
+## Round 19: string scans everywhere, EDX conversions, call-scan behaviour fixes
+
+Branch `worktree-agent-aab3ddb1f588503c0`, based on round 18 (ca9f5702;
+work/thiscall-windows 45a0eaf0 is the same tree). Baseline 2231 exact,
+byte-identical 180.0 KB (17.1%). Avoid-list as round 18. Scratch scripts in
+the session scratchpad `r19/`: round 18's plus `strchk.py` (every source
+literal, C escapes decoded, adjacent literals joined, that retail's exe lacks
+NUL-terminated, with the nearest retail string), `exegrep.py WORD...` (retail
+ASCII and UTF-16 strings containing WORD), `edxscan.py` (drafts whose build
+has more `xor edx, edx` before a call than retail), `edxconv.py` /
+`slotconv.py` (convert direct / slot calls with a NULL second argument to
+DecompThiscallFunction / DecompThiscall in the listed drafts, logging each
+edit), `fixslot.py` and `undo.py` (turn a conversion into its Void form or
+undo it from the build's error lines), `cfdiff.py` (clang-format only the
+changed lines).
+
+### String scans over all sources and drafts
+
+strdiff.py (all 543 drafts), underscore.py, nearstr.py and the new
+strchk.py. Every literal not in retail is a fork option or log message
+(`/demo`, `/race`, `/bonus`, `/battle`, `/credits`, `/devmode`, `/profiler`,
+`/allowmultiple`, `/autodrive`, `/renderinactive`, `/generateocclusion`,
+`/editorview`, `/network`, `/nomovies`), a comment in a header, a
+DirectShow/DirectPlay wide string (retail has them as UTF-16) or a FourCC.
+No new misspelled switch, file or object name. The strdiff entries were
+checked: string tables read through pointers, loop bounds, duplicated
+retail strings, messages retail passes per case. Two small fixes:
+FileManager::Initialize loads the file list in storage modes 2 and 3 as
+retail's switch does (mode 1, the developers' archive builder, is not
+recovered; GetFileStorageMode always returns 3), and the network packet
+heap label is passed directly.
+
+### EDX conversions (measured, kept only where a build improved)
+
+- Hand-picked batch (17 calls): 6 kept; SetNetworkRacerState and
+  InputDeviceService::Shutdown exact.
+- Direct calls, all drafts (edxconv.py, 113 calls in 60 drafts): almost
+  everything got worse (constructors through ConstructFoyerModelRenderObject
+  or ConstructCarDisplayModelObject -20 to -30, bonus game constructors
+  -10); 3 drafts kept (+0.3..+2.0).
+- Slot calls, all drafts (slotconv.py, 463 calls): 47 drafts kept (each
+  +0.3 or more), e.g. CarDisplayNameObject::TranslateBrick 51.5 -> 92.1,
+  WaterSheet::BuildVertices 29.8 -> 40.9, ControllerLoadingProgress::
+  UpdateControllerSelectionProgress 76.4 -> 86.8, InputControllerManager::
+  PollInput 48.8 -> 59.4; exact and promoted: DisplayRenderer::Shutdown,
+  UpdateAnimatedResources, SelectResourceCacheAnimationFraction.
+- Rule of thumb: slot calls through a dispatch table usually gain, direct
+  calls to `__fastcall` constructors and helpers usually lose.
+
+### LoadSecondaryNpcPortraits in its own file
+
+The loader (and its atlas-mask helper, 0x00434e70) moved from
+secondarymanagerlifecycle.cpp to frontend/resources/controllernpcportraits.cpp.
+In a file of its own it was the same code with ECX/EDX swapped (97.7);
+including gamecontroller.h (not needed by the code) brings back retail's
+choice, exact. Edits to secondarymanagerlifecycle.cpp or renderer.h no
+longer move it (checked with both). This unblocked:
+
+- **SelectLights** with RendererLightRecord::SetEnabled (retail's inline
+  helper, STUB marker at its out-of-line copy 0x004bf680): 29.1 -> 31.6.
+
+### Vector3::Set and SetValues
+
+Retail's SetValues (0x00404100) is an inline member: retail calls the copy
+only from CreateCarDisplayNameObject (2), ReadModelResourceGeometry (7, the
+first corner in place), SetCollisionProxyBeam (8) and the
+g_characterPartPresets initializer (57); every other caller expands it.
+Making it inline in our build expanded it everywhere (no symbol left for
+the FUNCTION marker; the presets initializer lost its exact match). So
+vector3.h now has `Vector3::Set` (the same body, in line) for the callers
+where retail expands it, and SetValues stays out of line for the callers
+where retail calls it: CollisionResource::SetBox 8.3 -> 22.0, the terrain
+CollisionResource constructor 6.1 -> 24.4, ConstructSecondaryRenderOwner
+38.1 -> 47.6, the three material callbacks +5..+9, ReadModelResourceGeometry
+31.6 -> 33.9. (Callers in avoid-listed foyer/script files not changed.)
+
+### Behaviour differences found in round 19 (need an in-game check)
+
+Found by callscan2.py (calls retail makes that a draft never makes) and a
+read-only review of 44 such drafts against retail; 39 were equivalent
+(helpers written in place).
+
+- **Controls menu** (MenuInputBindingWidget::HandleInput, 0x00415ae0):
+  after a key was rebound, the draft wrote its name two rows further down
+  (past the row array for the last two actions) and left the rebound row
+  blank; it accepted keys that have no name (retail keeps waiting); the
+  device list did not leave out a keyboard the other player already uses,
+  so with two players the wrong device could be picked; "reset to
+  defaults" set one gamepad binding to button 8 (now calls
+  GameController::InitializeControllerBindingProfile as retail). Check:
+  rebind keys for both players, pick devices, reset to defaults.
+- **Nested text boxes** (NestedTextBoxManagerUpdate, 0x00437ac0): once a box
+  had more lines than slots, older lines jumped off the top instead of
+  scrolling up one line (SetPosition for retail's Translate), and the
+  typewriter effect was slower by the line's length. Check: long NPC help
+  texts in nested boxes.
+- **Debug fly camera** (FlySecondaryRenderOwner, 0x004bade0): the second
+  stick axis turns the pitch (the draft used the first axis for both).
+- **Screenshots** (CaptureScreenshot, 0x004bb210): the file number starts at
+  0 (the draft started at the title-bar height in windowed mode, about
+  Photo020).
+- **Special draw packet effect** (ApplySpecialDrawPacketEffect, 0x004de990):
+  returns when either slot's stage is 15 ("none"), as retail; only on
+  hardware without DOT3 (animated texture-coordinate effect).
+- **Terrain stream heights** (BuildTerrainGridStream, 0x004eb530): heights
+  are read as signed 16-bit as retail (the draft read them unsigned, so a
+  height below 0 became about 65000). Check: terrain below height 0, if any.
+- Not changed: NestedTextBoxManagerRemove also releases the speaker's
+  voice resource and clears the active flag (through
+  ClearTextBoxManagerResources); retail's Remove does neither.
+  DisplayRenderer::Initialize's adapter-index test is unsigned (retail
+  signed: only differs for a `/device` below -1). DrawRendererPacket stores
+  the draw results in a global retail leaves alone (rewritten before read).
+
+### Results
+
+2231 -> **2236 exact** (2261 implemented, 25 near; compare.py exit 0; no
+exact function lost; promoted SetNetworkRacerState, InputDeviceService::
+Shutdown, DisplayRenderer::Shutdown, UpdateAnimatedResources,
+SelectResourceCacheAnimationFraction). Byte-identical 180.0 KB (17.1%) ->
+**180.6 KB (17.1%)**. 68 drafts up, 4 down: CaptureScreenshot 46.5 -> 45.6
+and ApplySpecialDrawPacketEffect 26.5 -> 26.4 (behaviour fixes),
+FileManager::Initialize 9.2 -> 9.1 (mode fix), MechAIObject::ChooseTarget
+(the known Berg/Mech pair swap). portable_check: clang-cl 549/552, avr32
+176/552, 0 game-code failures.
+
+### What is left after round 19
+
+- More slot conversions: re-run edxscan.py after other changes; drafts in
+  avoid-listed files were not converted.
+- SetValues: the inline budget itself is still unexplained (round 18); the
+  source now names the outcome per caller.
+- callscan2.py entries in avoid-listed files (foyer, scene scripts) were
+  not reviewed.
+- From round 18: UpdateRaceHudArrow (stack layout), BuildTerrainGeometry
+  (x87 order), the texture loaders' inline budget, tables retail writes out.
+
 ## Patterns (apply them to other drafts)
 
 - **Helpers retail wrote in line.** When a draft calls a named helper that
@@ -2047,8 +2184,12 @@ test_stuck_frozen_crashing_and_normal_copies (as in round 17).
   `/`, underscores for spaces in file and object names. They are
   behaviour bugs and cheap to fix; map the corrected string in
   reccmp/strings.csv when it occurs once in retail.
-- **Header edits and LoadSecondaryNpcPortraits.** Check this exact
-  function after changing any header its file includes (round 18).
+- **Header edits and LoadSecondaryNpcPortraits.** Since round 19 the
+  loader has its own file (controllernpcportraits.cpp) and no longer moves
+  with secondarymanagerlifecycle.cpp or renderer.h edits.
+- **EDX: slot calls gain, direct calls lose** (round 19): convert dispatch
+  slot calls with DecompThiscall; direct __fastcall helper calls mostly get
+  worse with DecompThiscallFunction. Measure each.
 - **Call-target swaps.** A change block where retail calls A and the draft
   calls B (scratch `callswap.py`) is usually alignment noise, but it found
   four real differences in round 16 (wrong window, heap end, wrapper calls).
