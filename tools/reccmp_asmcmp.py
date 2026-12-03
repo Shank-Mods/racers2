@@ -28,6 +28,7 @@ import shared_constants  # noqa: E402
 ROOT = Path(__file__).resolve().parent.parent
 
 _match_crt_startup = core.match_crt_startup
+_match_symbols = core.match_symbols
 _name_thunks = core.name_thunks
 
 
@@ -138,6 +139,57 @@ def name_rebuilt_twins(db, build_dir):
             batch.set(ImageId.RECOMP, copy, name=twin_entity.best_name())
 
 
+def claim_folded_symbols(db, build_dir):
+    """Let an annotation name any symbol of a body our linker folded.
+
+    reccmp keeps one PDB symbol per rebuilt address. Identical library bodies
+    (the DirectShow base classes' constructors, deleting destructors and
+    QueryInterface forwarders of several classes) fold into one address, and
+    which of their names reccmp keeps changes with unrelated edits. Retail keeps
+    each body once under one of those names. For every unmatched original
+    entity whose symbol is not kept but is in our linker map, the rebuilt entity
+    at that symbol's address takes the symbol, unless another annotation wants
+    the symbol it already has.
+    """
+    link_map = build_dir / "legoracers2.map"
+    if not link_map.exists():
+        return
+    kept = {}
+    for ent in db.all(ImageId.RECOMP):
+        if ent.get("symbol"):
+            kept[ent.get("symbol")] = ent.recomp_addr
+    wanted = {}
+    for ent in db.unmatched(ImageId.ORIG):
+        symbol = ent.get("symbol")
+        if symbol and symbol not in kept:
+            wanted[symbol] = ent.orig_addr
+    if not wanted:
+        return
+    claimed = {ent.get("symbol") for ent in db.all(ImageId.ORIG) if ent.get("symbol")}
+    addresses = {}
+    for line in link_map.read_text(encoding="latin-1").splitlines():
+        match = re.match(r"\s+[0-9a-fA-F]{4}:[0-9a-fA-F]+\s+(\S+)\s+([0-9a-fA-F]{8})\b", line)
+        if match and match.group(1) in wanted:
+            addresses.setdefault(match.group(1), int(match.group(2), 16))
+    taken = set()
+    with db.batch() as batch:
+        for symbol, recomp in sorted(addresses.items()):
+            ent = db.get(ImageId.RECOMP, recomp, exact=True)
+            if ent is None or ent.orig_addr is not None or recomp in taken:
+                continue
+            if ent.get("symbol") in claimed:
+                continue
+            taken.add(recomp)
+            batch.set(ImageId.RECOMP, recomp, symbol=symbol)
+
+
+def match_symbols(db, report=None, **kwargs):
+    claim_folded_symbols(db, Path.cwd())
+    if report is None:
+        return _match_symbols(db, **kwargs)
+    return _match_symbols(db, report, **kwargs)
+
+
 def name_thunks(db):
     name_folded_aliases(db, Path.cwd())
     name_rebuilt_twins(db, Path.cwd())
@@ -145,6 +197,7 @@ def name_thunks(db):
 
 
 core.match_crt_startup = match_crt_startup
+core.match_symbols = match_symbols
 core.name_thunks = name_thunks
 
 if __name__ == "__main__":

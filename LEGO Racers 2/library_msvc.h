@@ -47,6 +47,10 @@
 // LIBRARY: LEGORACERS2 0x0051a870
 // __alldiv
 
+// llshl.obj: all 31 bytes raw-identical (called by DirectShow's llMulDiv).
+// LIBRARY: LEGORACERS2 0x0051a920
+// __allshl
+
 // LIBRARY: LEGORACERS2 0x0051a940
 // __aullrem
 

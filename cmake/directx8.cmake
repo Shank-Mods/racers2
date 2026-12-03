@@ -127,6 +127,34 @@ function(lr2_configure_directx8 target)
     list(APPEND _library_dirs "${_directory}")
   endforeach()
 
+  # Retail links the DirectShow base classes built from the DirectX 8.0 SDK
+  # sample with its Release flags, not VC98's STRMBASE.LIB. Keep in sync with
+  # tools/strmbase.py and tools/build.py.
+  string(JSON _directshow_root ERROR_VARIABLE _error GET "${_json}" directshow_sdk_root)
+  if(NOT _error AND _directshow_root)
+    _lr2_directx8_convert_path(_directshow_root "${_directshow_root}")
+    set(_baseclasses "${_directshow_root}/samples/multimedia/directshow/baseclasses")
+    set(_strmbase_sources)
+    foreach(_name amextra amfilter amvideo combase cprop ctlutil ddmm dllentry dllsetup mtype
+                  outputq pstream pullpin refclock renbase schedule seekpt source strmctl sysclock
+                  transfrm transip videoctl vtrans winctrl winutil wxdebug wxlist wxutil)
+      list(APPEND _strmbase_sources "${_baseclasses}/${_name}.cpp")
+    endforeach()
+    if(NOT TARGET lr2_strmbase)
+      add_library(lr2_strmbase STATIC ${_strmbase_sources})
+      set_target_properties(lr2_strmbase PROPERTIES
+        OUTPUT_NAME STRMBASE
+        MSVC_RUNTIME_LIBRARY "MultiThreaded"
+        MSVC_DEBUG_INFORMATION_FORMAT "")
+      target_include_directories(lr2_strmbase PRIVATE "${_baseclasses}" "${_directshow_root}/include")
+      target_compile_definitions(lr2_strmbase PRIVATE NDEBUG WIN32 _MBCS _LIB _WIN32_DCOM)
+      target_compile_options(lr2_strmbase PRIVATE /GX /O2)
+      target_link_libraries(lr2_strmbase INTERFACE "${_directshow_root}/lib/strmiids.lib" oleaut32)
+    endif()
+    target_link_libraries("${target}" PRIVATE lr2_strmbase)
+    list(FILTER _raw_libraries EXCLUDE REGEX "^[Ss][Tt][Rr][Mm][Bb][Aa][Ss][Ee]\\.[Ll][Ii][Bb]$")
+  endif()
+
   set(_libraries)
   foreach(_library IN LISTS _raw_libraries)
     set(_resolved_library "")
