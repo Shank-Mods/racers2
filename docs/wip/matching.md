@@ -1271,6 +1271,72 @@ WeaponOilslick::PlaceOilslick, RemoveLegoCar, BattleManager::
 UpdateBattleInfo. The stealth stop clears the owner's flag outside the
 owner test as retail does (the draft kept it inside).
 
+## Round 14: constant weapon tables, sound templates, folded copies
+
+Branch `worktree-agent-ac3000f06d75dfa88`, based on round 13
+(`worktree-agent-a2706532a8b19faa4`, b8ed5e55; work/thiscall-windows had
+not moved past 406c2d8b). Baseline 2183 exact, byte-identical 161.0 KB
+(15.3%). Avoid-list as round 13. Scratch scripts in the session scratchpad
+`r14/`: round 13's (paths updated) plus `da.py START END [ours]` (plain
+disassembly; not `dis.py`, which shadows the standard module), `find.py`
+(report rows by name or address in two reports), `folds.py [BYTES]` (every
+rebuilt address holding a body, with its map symbols and report rows),
+`cfcheck.sh` (lines clang-format would change; most files already differ
+from this clang-format, so format only the lines you touch).
+
+### Changes
+
+- **Weapon table generator** (tools/fork/gen_weapon_tables.py): its entry
+  for 0x00451be0 now names `RemoveThePits`, so regenerating reproduces the
+  committed file exactly.
+- **Weapon tables are constant data**: the generator writes all 26 / 20
+  slots of every class (foyer slots by name, from FOYER_OBJECT_NAMES /
+  FOYER_LIFECYCLE_NAMES) instead of copying the foyer tables at start-up.
+  One slot is still stored at start-up: the base weapon's +0x54
+  (0x004ba130, static in secondaryrenderowner.cpp, exported as a pointer;
+  making it non-static would let the linker fold it). The disk sensor's
+  object table has its own 20-slot type and is labelled (0x00533cf4).
+  `DestroyFoyerLifecycleOwner` is no longer static (it is a forwarder, not
+  a trivial body). datacmp: the tables now hold values; their remaining
+  DIFF lines are reccmp naming (unsplit inventory entries show as
+  `StopWeaponNemesis+80`, shared trivial functions as `ApplicationNoOp+16`).
+  DiskSensor::Destruct 66.7 -> 100 (promoted).
+- **Folded copies compare equal whichever copy our linker keeps**
+  (tools/reccmp_asmcmp.py, `name_folded_aliases`). Retail has several
+  copies of tiny bodies; our linker folds them into one, reccmp pairs only
+  one retail address with it (the one whose source line survives in the
+  PDB, i.e. whichever object's copy the linker kept), and calls to the
+  other retail copies showed as `<OFFSET>` against a named function. The
+  step names every unpaired address of reccmp/folded-functions.csv after
+  the function reccmp shows at the rebuilt symbol (marked `skip`, so it is
+  not a report row; folded_functions.py still adds the verified rows).
+  About 25 callers up; Application::SaveDisplayConfig, GetGameManager
+  promoted; GetWorldRotation/GetWorldOrientation near -> exact. This is
+  the fix for round 13's ApplicationNoOp caveat: it no longer matters
+  which empty function wins. It only covers addresses listed in the csv:
+  a retail copy that is only a STUB (not in the csv) can still lose its
+  pairing when an edit changes the kept copy (seen: SpatialGridCell::
+  Initialize). Remedy: once the body is exact, record the pair in the csv
+  with `FUNCTION ... FOLDED` on both markers.
+- **SpatialGridCell::Initialize** returns the cell (retail: `mov eax, ecx;
+  mov [eax], 0; ret`, a constructor run over the allocated cells); exact
+  and folded with FUN_0040b840 (both recorded in the csv).
+- **RemoveLegoCar** calls the extended-stage slot in line (round 13 left
+  this out because of the fold flip): 89.2 -> 95.6.
+- **AudioSourceTemplate constructor** (audiosourcetemplate.h): retail
+  builds the record in place; parameter order (sound name, path, owner)
+  because retail callers construct the temporary owner name first, then
+  the path, then the sound name (arguments are evaluated right to left).
+  The slizer's four templates are constructed file-scope objects again
+  (`T g_x = T(...)` so reccmp reads the GLOBAL name); their initialisers
+  moved to staticinitializers.h: 28 -> 74-76. Function-local statics in
+  the weapon set-ups use the constructor (bloodhound +4, thunder ball +4,
+  LoadSlizerSounds +5). LegoRacer::LoadSounds keeps
+  MakeAudioSourceTemplate (46 with the constructor, 62 without: register
+  choice). Remaining difference in the initialisers: retail re-takes the
+  temporaries' addresses (`lea esi, [esp + x]`) where VC6 here keeps the
+  constructors' return values in registers.
+
 ## Patterns (apply them to other drafts)
 
 - **Render-state cache inlined.** Most retail callers test
