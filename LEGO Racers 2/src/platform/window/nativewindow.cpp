@@ -83,12 +83,10 @@ BOOL CreateNativeWindowEx(LONG p_unused, LONG p_x, LONG p_y, LONG p_width, LONG 
 		p_y = CW_USEDEFAULT;
 	}
 	if (p_width == 0) {
-		LONG screenWidth = GetSystemMetrics(SM_CXSCREEN);
-		p_width = ((screenWidth + ((screenWidth >> 31) & 3)) >> 2) * 3;
+		p_width = GetSystemMetrics(SM_CXSCREEN) / 4 * 3;
 	}
 	if (p_height == 0) {
-		LONG screenHeight = GetSystemMetrics(SM_CYSCREEN);
-		p_height = ((screenHeight + ((screenHeight >> 31) & 3)) >> 2) * 3;
+		p_height = GetSystemMetrics(SM_CYSCREEN) / 4 * 3;
 	}
 
 	DWORD extendedStyle;
