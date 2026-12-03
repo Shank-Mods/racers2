@@ -127,7 +127,7 @@ LegoS32 MenuWidgetBase::GetNavigationDirection(const LegoU32* p_input, LegoU32 p
 	}
 	if (direction != 0) {
 		navigation->ReadDirectionInput(1);
-		LegoU32 flags = p_axis == 0 ? navigation->m_horizontalFlags : navigation->m_verticalFlags;
+		LegoU32 flags = p_axis == 0 ? navigation->m_heldButtons : navigation->m_pressedButtons;
 		if ((flags & 1) == 0) {
 			direction = 0;
 		}

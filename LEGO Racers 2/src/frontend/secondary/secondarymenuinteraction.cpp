@@ -68,14 +68,14 @@ LegoU32 MenuManager::UpdateSecondaryMenuManager(
 		input.MergeSecondaryMediaSlot((const SecondaryManagerMediaSlot*) p_manualInputAddress);
 	}
 	MenuNavigationState* navigation =
-		(MenuNavigationState*) ((SecondaryManager*) g_gameController.m_secondaryManager)->m_unk0x7c;
+		((SecondaryManager*) g_gameController.m_secondaryManager)->m_unk0x7c;
 	if (navigation != NULL) {
 		navigation->ReadDirectionInput(0);
 	}
 	m_unk0x228 = -1;
 	if ((m_unk0x1e0 & 2) != 0 &&
 		(input.m_resourceChangeMask != 0 ||
-		 (navigation != NULL && navigation->m_active != 0 && navigation->m_verticalFlags != 0))) {
+		 (navigation != NULL && navigation->m_active != 0 && navigation->m_pressedButtons != 0))) {
 		SetMenuManagerWaitForInput(0);
 		DecompThiscallFunctionVoid(&ReleaseSecondaryObject8c, ((SecondaryManager*) g_gameController.m_secondaryManager)->m_unk0x8c);
 		return 0;
@@ -160,8 +160,8 @@ LegoU32 MenuManager::UpdateSecondaryMenuManager(
 			navigation = NULL;
 		}
 		else {
-			leftClick = (navigation->m_verticalFlags & 1) != 0;
-			rightClick = (navigation->m_verticalFlags & 2) != 0;
+			leftClick = (navigation->m_pressedButtons & 1) != 0;
+			rightClick = (navigation->m_pressedButtons & 2) != 0;
 			for (LegoS32 option = 0; option < 6; ++option) {
 				if (IsOptionEnabled(option) &&
 					navigation->IsRecordUnderPointer((GlobalOverlayRecord*) m_overlayRecords[option])) {

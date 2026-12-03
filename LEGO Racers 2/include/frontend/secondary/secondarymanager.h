@@ -56,7 +56,7 @@ struct SecondaryManager : GameObject {
 	SecondaryCharacterSelector* m_characterSelection; // 0x70
 	void* m_unk0x74;
 	struct SecondaryManagerMediaState* m_unk0x78;
-	void* m_unk0x7c;
+	struct MenuNavigationState* m_unk0x7c; // 0x7c, the menu mouse pointer
 	void* m_unk0x80;
 	void* m_unk0x84;
 	struct SecondaryCategoryWheel* m_unk0x88; // 0x88, the main menu wheel

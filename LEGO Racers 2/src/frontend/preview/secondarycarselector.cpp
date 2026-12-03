@@ -2454,7 +2454,7 @@ LegoS32 SecondaryCarSelector::UpdateSecondaryCarSelection(LegoFloat p_elapsed, S
 			}
 		}
 	}
-	MenuNavigationState* navigation = (MenuNavigationState*) secondary->m_unk0x7c;
+	MenuNavigationState* navigation = secondary->m_unk0x7c;
 	if (navigation != NULL) {
 		navigation->ReadDirectionInput(0);
 	}

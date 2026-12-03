@@ -910,7 +910,7 @@ LegoS32 SecondaryCharacterSelector::UpdateSecondaryCharacterSelection(LegoFloat 
 			}
 		}
 	}
-	MenuNavigationState* navigation = (MenuNavigationState*) secondary->m_unk0x7c;
+	MenuNavigationState* navigation = secondary->m_unk0x7c;
 	if (navigation != NULL) {
 		navigation->ReadDirectionInput(0);
 	}

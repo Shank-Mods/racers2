@@ -453,7 +453,7 @@ LegoU32 SelectionGrid::CheckSelectionGridPointer(MenuNavigationState* p_navigati
 		return 0;
 	}
 	p_navigation->ReadDirectionInput(0);
-	LegoU32 clicked = p_navigation->m_verticalFlags & 1;
+	LegoU32 clicked = p_navigation->m_pressedButtons & 1;
 	LegoU32 result = 0;
 	for (LegoS32 arrow = 0; arrow < 2; ++arrow) {
 		if (p_navigation->IsSpriteUnderPointer(m_arrows[arrow])) {

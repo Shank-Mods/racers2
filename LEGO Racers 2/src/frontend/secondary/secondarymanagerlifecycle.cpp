@@ -116,7 +116,6 @@ SecondaryContentArchiveManager* GetSecondaryContentArchiveManager();
 void* __fastcall ConstructSecondaryTextOverlays(void*, void*);
 void __fastcall InitializeSecondaryModeState(void*, void*);
 void __fastcall ResetSecondaryManagerModeStateAtEntry(void*, void*);
-void __fastcall UpdateSecondaryPointer(void*, void*, const LegoU8*);
 void __fastcall ResetSecondaryInactivityTimer(void*, void*);
 void __fastcall EnterSecondaryManagerMode(GameObject*, void*, LegoU32);
 
@@ -124,7 +123,6 @@ void __fastcall ClearSecondaryManagerAuxiliaryResources(void*, void*, LegoU32, L
 
 void __fastcall ResetSecondaryInactivityTimer(void* p_timer, void*);
 void* __fastcall ConstructSecondaryTextOverlays(void* p_object, void*);
-void __fastcall UpdateSecondaryPointer(void* p_object, void*, const LegoU8* p_input);
 static void* __fastcall ConstructSecondarySelectionGrid(void* p_object, void*, LegoU32 p_capacity);
 static void __fastcall DestroySecondarySelectionGrid(void* p_object, void*);
 static SecondaryContentArchiveManager* __fastcall ConstructSecondaryContentArchiveManager(
@@ -2715,10 +2713,9 @@ static void InitializeSecondaryPointerOrigin()
 }
 
 // STUB: LEGORACERS2 0x00423ec0
-void __fastcall InitializeSecondaryPointer(void* p_object, void*)
+void MenuNavigationState::Begin()
 {
-	LegoU32* words = (LegoU32*) p_object;
-	words[0] = ((SecondaryManager*) g_gameController.m_secondaryManager)->m_unk0x78->IsSlotEnabled(3) != 0;
+	m_active = ((SecondaryManager*) g_gameController.m_secondaryManager)->m_unk0x78->IsSlotEnabled(3) != 0;
 	union PointerParameters {
 		LegoU32 m_words[21];
 		LegoFloat m_values[21];
@@ -2730,38 +2727,36 @@ void __fastcall InitializeSecondaryPointer(void* p_object, void*)
 	parameters.m_values[4] = parameters.m_values[5] = 0.0f;
 	parameters.m_values[6] = parameters.m_values[7] = 1.0f;
 	parameters.m_words[10] = 0xffffffff;
-	memcpy(&parameters.m_words[11], (LegoU8*) g_gameController.m_unk0x90 + 0x1508, 5 * 4);
+	memcpy(&parameters.m_words[11], &g_gameController.m_unk0x90->m_records[269], sizeof(ControllerEventRecord));
 	for (LegoU32 index = 16; index < 21; ++index) {
 		parameters.m_words[index] = 0;
 	}
 	parameters.m_words[20] = 15;
 	// Retail leaves tile size words 8 and 9 untouched.
 	GlobalOverlaySprite* sprite = g_globalOverlayManager.AllocateSprite(parameters.m_words);
-	words[1] = (LegoU32) sprite;
-	sprite->SetVisible(words[0]);
+	m_pointer = (MenuPointerState*) sprite;
+	sprite->SetVisible(m_active);
 }
 
 // FUNCTION: LEGORACERS2 0x00423fd0
-void __fastcall ReleaseSecondaryPointer(void* p_object, void*)
+void MenuNavigationState::End()
 {
-	LegoU32* words = (LegoU32*) p_object;
-	if (words[1] != 0) {
-		((GlobalOverlaySprite*) words[1])->Release();
-		words[1] = 0;
+	if (m_pointer != NULL) {
+		((GlobalOverlaySprite*) m_pointer)->Release();
+		m_pointer = NULL;
 	}
-	words[0] = 0;
+	m_active = 0;
 }
 
 extern const LegoFloat g_secondaryPointerSpeed;
 
 // STUB: LEGORACERS2 0x00423ff0
-void __fastcall UpdateSecondaryPointer(void* p_object, void*, const LegoU8* p_input)
+void MenuNavigationState::Update(const LegoU8* p_input)
 {
-	LegoU32* words = (LegoU32*) p_object;
-	if (words[0] == 0) {
+	if (m_active == 0) {
 		return;
 	}
-	GlobalOverlaySprite* pointer = (GlobalOverlaySprite*) words[1];
+	GlobalOverlaySprite* pointer = (GlobalOverlaySprite*) m_pointer;
 	LegoFloat position[2];
 	position[0] = pointer->m_left + g_menuPointerOffsetX;
 	position[1] = pointer->m_top + g_menuPointerOffsetY;
@@ -2782,9 +2777,9 @@ void __fastcall UpdateSecondaryPointer(void* p_object, void*, const LegoU8* p_in
 	position[0] -= g_menuPointerOffsetX;
 	position[1] -= g_menuPointerOffsetY;
 	pointer->SetPosition(position);
-	LegoU32 previous = words[2];
-	words[2] = ((LegoU32) p_input[0] << 8) | p_input[1];
-	words[3] = ~previous & words[2];
+	LegoU32 previous = m_heldButtons;
+	m_heldButtons = ((LegoU32) p_input[0] << 8) | p_input[1];
+	m_pressedButtons = ~previous & m_heldButtons;
 }
 
 // FUNCTION: LEGORACERS2 0x00426f00
@@ -2820,9 +2815,9 @@ void SecondaryManager::Initialize()
 		m_unk0x78->m_currentSlot = 0;
 	}
 	m_unk0x78->InitializeBindings();
-	m_unk0x7c = AllocateHeapMemory(0x10);
+	m_unk0x7c = (MenuNavigationState*) AllocateHeapMemory(sizeof(MenuNavigationState));
 	if (m_unk0x7c != NULL) {
-		memset(m_unk0x7c, 0, 0x10);
+		memset(m_unk0x7c, 0, sizeof(MenuNavigationState));
 	}
 	GameObjectBaseNoOp((GameObject*) m_unk0x7c, NULL);
 
@@ -2985,7 +2980,7 @@ LegoU32 SecondaryManager::Update(LegoFloat p_elapsed)
 	}
 	LegoU32 handled = 1;
 	m_unk0x78->Refresh(0xffffffff);
-	DecompThiscallFunctionVoid(&UpdateSecondaryPointer, m_unk0x7c, (const LegoU8*) &m_unk0x78->m_currentSlot);
+	m_unk0x7c->Update((const LegoU8*) &m_unk0x78->m_currentSlot);
 	if (m_unk0x78->HasActiveSlot()) {
 		DecompThiscallFunctionVoid(&ResetSecondaryInactivityTimer, g_gameController.m_unk0xc8);
 	}
@@ -3480,7 +3475,6 @@ void SecondaryManager::BeginCarSelection(LegoU32 p_player, LegoS32 p_carSet)
 
 
 void __fastcall InitializeSecondaryVoiceResources(void*, void*, LegoS32);
-void __fastcall InitializeSecondaryPointer(void*, void*);
 
 // STUB: LEGORACERS2 0x004297d0
 void SecondaryManager::LoadMenuResources(LegoS32 p_carSet)
@@ -3656,7 +3650,7 @@ void SecondaryManager::LoadMenuResources(LegoS32 p_carSet)
 	this->RefreshSecondaryResolution();
 	rendererDispatch = (const RendererMainDispatch*) g_displayRenderer->m_vtable;
 	((LegoU32*) g_gameControllerSettings)[0x21c / 4] = DecompThiscall(&rendererDispatch->m_getTextureQuality, g_displayRenderer);
-	DecompThiscallFunctionVoid(&InitializeSecondaryPointer, m_unk0x7c);
+	m_unk0x7c->Begin();
 	audio = GetAudioService(TRUE);
 	DecompThiscallVoid(&audio->m_vtable->m_setMusicEnabled, audio, 0);
 	DecompThiscallFunctionVoid(&StartControllerMusic, &g_gameController, 0, 1);
@@ -3697,7 +3691,6 @@ static void __fastcall InitializeSecondaryAmbientLight(GameObject* p_object, voi
 
 void __fastcall PrepareSecondarySessionPlayers(GameObject*, void*);
 void __fastcall ReleaseSecondaryVoiceResources(void*, void*, LegoS32);
-void __fastcall ReleaseSecondaryPointer(void*, void*);
 
 // STUB: LEGORACERS2 0x0042a380
 void SecondaryManager::ReleaseMenuResources(LegoU32 p_mode)
@@ -3712,7 +3705,7 @@ void SecondaryManager::ReleaseMenuResources(LegoU32 p_mode)
 	g_globalOverlayManager.SetGlobalOverlayRecordListCount(0);
 	AudioService* audio = GetAudioService(TRUE);
 	DecompThiscallVoid(&audio->m_vtable->m_stopCdTrack, audio);
-	DecompThiscallFunctionVoid(&ReleaseSecondaryPointer, m_unk0x7c);
+	m_unk0x7c->End();
 	if (m_loadedCarSet == -1) {
 		ReleaseLocalizedMenuResources();
 		m_unk0x88->ReleaseTextures();

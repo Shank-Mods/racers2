@@ -341,7 +341,7 @@ LegoU32 MenuChoiceSelector::HandleInput(LegoU32* p_result, const LegoU32* p_inpu
 			m_positionX = pointerPosition[0];
 			m_positionY = pointerPosition[1];
 		}
-		if ((navigation->m_verticalFlags & 1) != 0 && hovered != -1) {
+		if ((navigation->m_pressedButtons & 1) != 0 && hovered != -1) {
 			m_selection = hovered;
 			result = 2;
 		}

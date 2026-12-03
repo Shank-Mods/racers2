@@ -250,7 +250,7 @@ void MenuTextEntry::Initialize(
 	SetKeyboardSelectionColor(TRUE);
 	SetTextCursorColor(TRUE);
 	SecondaryManager* secondary = (SecondaryManager*) g_gameController.m_secondaryManager;
-	MenuNavigationState* navigation = (MenuNavigationState*) secondary->m_unk0x7c;
+	MenuNavigationState* navigation = secondary->m_unk0x7c;
 	if (navigation != NULL && navigation->m_active != 0) {
 		navigation->GetPointerPosition(&m_pointerX);
 		FindPointerSelection(&m_pointerRow, &m_pointerColumn, navigation);
@@ -355,10 +355,10 @@ LegoU32 MenuTextEntry::HandleInput(LegoU32* p_result, const LegoU32* p_input)
 	LegoU32 mouseClick = 0;
 	LegoU32 mouseAction = 0;
 	SecondaryManager* secondary = (SecondaryManager*) g_gameController.m_secondaryManager;
-	MenuNavigationState* navigation = (MenuNavigationState*) secondary->m_unk0x7c;
+	MenuNavigationState* navigation = secondary->m_unk0x7c;
 	if (navigation != NULL && navigation->m_active != 0) {
-		mouseClick = navigation->m_verticalFlags & 1;
-		mouseAction = navigation->m_verticalFlags & 2;
+		mouseClick = navigation->m_pressedButtons & 1;
+		mouseAction = navigation->m_pressedButtons & 2;
 		FindPointerSelection(&m_pointerRow, &m_pointerColumn, navigation);
 		if (m_pointerRow != -1) {
 			navigation->ReadDirectionInput(1);

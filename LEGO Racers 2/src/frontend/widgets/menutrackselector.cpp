@@ -153,7 +153,7 @@ void MenuTrackSelector::Initialize(LegoS32 p_initialValue, const LegoFloat* p_po
 
 	PopulateRows();
 	SecondaryManager* secondary = (SecondaryManager*) g_gameController.m_secondaryManager;
-	MenuNavigationState* navigation = (MenuNavigationState*) secondary->m_unk0x7c;
+	MenuNavigationState* navigation = secondary->m_unk0x7c;
 	if (navigation != NULL && navigation->m_active != 0) {
 		navigation->GetPointerPosition(&m_pointerX);
 		FindHoveredRow(&m_hoveredRow, navigation);
@@ -203,10 +203,10 @@ LegoU32 MenuTrackSelector::HandleInput(LegoU32* p_result, const LegoU32* p_input
 		}
 
 		SecondaryManager* secondary = (SecondaryManager*) g_gameController.m_secondaryManager;
-		MenuNavigationState* navigation = (MenuNavigationState*) secondary->m_unk0x7c;
+		MenuNavigationState* navigation = secondary->m_unk0x7c;
 		LegoBool32 pointerSelect = FALSE;
 		if (navigation != NULL && navigation->m_active != 0) {
-			pointerSelect = (navigation->m_verticalFlags & 1) != 0;
+			pointerSelect = (navigation->m_pressedButtons & 1) != 0;
 			FindHoveredRow(&m_hoveredRow, navigation);
 			if (m_hoveredRow != -1) {
 				navigation->ReadDirectionInput(1);
