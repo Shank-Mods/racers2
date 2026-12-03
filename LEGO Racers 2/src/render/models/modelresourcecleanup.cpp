@@ -41,8 +41,8 @@ ModelResource::~ModelResource()
 		ReleaseCollisionResource(&m_collisionData);
 		m_collisionData = NULL;
 	}
-	// Retail calls 4a9630(0, 0, 1); its zero first argument takes this release path.
-	ReleaseShadowData();
+	// A zero first argument releases the shadow data.
+	ConfigureModelShadow(0, NULL, 1);
 	if (m_skin != NULL) {
 		m_skin->ReleaseStorage();
 		FreeHeapMemory(m_skin);

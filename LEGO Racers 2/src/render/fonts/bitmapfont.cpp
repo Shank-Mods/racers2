@@ -21,16 +21,13 @@ LegoBool32 BitmapFont::GetGlyphMetrics(LegoU16 p_character, BitmapGlyphQuad* p_q
 	return TRUE;
 }
 
-// STUB: LEGORACERS2 0x004c3ed0
+// FUNCTION: LEGORACERS2 0x004c3ed0
 void BitmapFont::CopyFrom(LegoU32 p_resourceType, const BitmapFont* p_source)
 {
 	memcpy(this, p_source, sizeof(BitmapFont));
 	m_fontIndex = p_resourceType;
 
 	for (LegoS32 index = 0; index < m_textureCount; index++) {
-		RendererResourceRef* reference = g_displayRenderer->FindTextureReferenceById(m_textureIds[index], 1);
-		if (reference != NULL) {
-			reference->m_referenceCount++;
-		}
+		g_displayRenderer->AddSecondaryRendererTextureReference(m_textureIds[index]);
 	}
 }
