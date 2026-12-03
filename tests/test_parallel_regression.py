@@ -109,10 +109,104 @@ class LayoutTests(unittest.TestCase):
                          "/demo 4 _nomusic /allowmultiple /windowed /width 320 /height 240 /windowx 5 /windowy 6")
 
     def assert_no_overlap(self, tiles, frame):
-        boxes = [(x, y, x + w + frame[0], y + h + frame[1]) for x, y, w, h in tiles]
+        self.assert_boxes_apart([(x, y, x + w + frame[0], y + h + frame[1]) for x, y, w, h in tiles])
+
+    def assert_boxes_apart(self, boxes):
         for i, a in enumerate(boxes):
             for b in boxes[i + 1:]:
                 self.assertTrue(a[2] <= b[0] or b[2] <= a[0] or a[3] <= b[1] or b[3] <= a[1], (a, b))
+
+
+class DisplayScalingTests(unittest.TestCase):
+    # The tester's PC: 3840 x 2160 at 125% (3072 x 1728 logical). A DPI-unaware
+    # runner read a 640 x 480 window of the (system-aware) game as 512 x 384.
+    WORK = (0, 0, 3840, 2110)
+    assert_boxes_apart = LayoutTests.assert_boxes_apart
+
+    def test_dpi_mode_from_layers(self):
+        self.assertEqual(pr.dpi_mode_from_layers("HIGHDPIAWARE"), "system")
+        self.assertEqual(pr.dpi_mode_from_layers("DWM8And16BitMitigation HIGHDPIAWARE "), "system")
+        self.assertEqual(pr.dpi_mode_from_layers("~ DPIUNAWARE"), "unaware")
+        self.assertEqual(pr.dpi_mode_from_layers("GDIDPISCALING DPIUNAWARE"), "unaware")
+        self.assertIsNone(pr.dpi_mode_from_layers("$ DWM8And16BitMitigation"))
+        self.assertIsNone(pr.dpi_mode_from_layers(None))
+
+    def test_game_scale(self):
+        self.assertEqual(pr.game_scale("unaware", 120, 120), 1.25)
+        self.assertEqual(pr.game_scale("system", 120, 120), 1.0)
+        self.assertEqual(pr.game_scale("system", 144, 120), 1.2)
+        self.assertEqual(pr.game_scale("unaware", 96, 96), 1.0)
+        self.assertEqual(pr.game_scale("permonitor", 144, 96), 1.0)
+
+    def test_unit_conversion(self):
+        self.assertEqual(pr.to_game_units((0, 0, 3840, 2110), 1.25), (0, 0, 3072, 1688))
+        self.assertEqual(pr.to_game_units((1, 3, 1001, 1003), 1.25), (1, 3, 800, 802))
+        self.assertEqual(pr.to_game_units((10, 20, 30, 40), 1.0), (10, 20, 30, 40))
+        self.assertEqual(pr.to_physical((1, 1, 657, 520), 1.25), (1, 1, 821, 650))
+        self.assertEqual(pr.to_physical((4, 8, 12, 16), 1.5), (6, 12, 18, 24))
+
+    def test_unaware_game_at_125_percent(self):
+        frame = (16, 39)  # an unaware game's frame, in its own (96 dpi) units
+        tiles, fits, boxes = pr.plan_layout(4, self.WORK, frame, scale=1.25)
+        self.assertTrue(fits)
+        self.assertEqual(tiles[0][2:], (640, 480))
+        self.assertEqual([t[:2] for t in tiles], [(1, 1), (1536, 1), (1, 844), (1536, 844)])
+        # On the screen each window is 1.25 times its size, and the windows
+        # still fit the physical work area without touching.
+        self.assertEqual(boxes[0], (1, 1, 821, 650))
+        self.assertEqual(pr.tiles_off_screen([(b[0], b[1], b[2] - b[0], b[3] - b[1]) for b in boxes], (0, 0),
+                                             [self.WORK]), [])
+        self.assert_boxes_apart(boxes)
+
+    def test_aware_game_uses_physical_pixels(self):
+        frame = (20, 48)  # AdjustWindowRectEx at 120 dpi
+        tiles, fits, boxes = pr.plan_layout(4, self.WORK, frame, scale=1.0)
+        self.assertTrue(fits)
+        self.assertEqual(tiles[0][2:], (640, 480))
+        self.assertEqual([t[:2] for t in tiles], [(1, 1), (1920, 1), (1, 1055), (1920, 1055)])
+        self.assertEqual(boxes[1], (1920, 1, 2580, 529))
+
+    def test_tiles_fit_at_every_scale(self):
+        for scale in (1.0, 1.25, 1.5, 1.75, 2.0):
+            for count in (1, 2, 4, 9):
+                for area in ((0, 0, 1024, 728), (0, 0, 1920, 1040), (0, 0, 3840, 2110), (0, 0, 2560, 1400)):
+                    tiles, fits, boxes = pr.plan_layout(count, area, (16, 39), scale=scale)
+                    for box in boxes:
+                        self.assertGreaterEqual(pr.visible_fraction(box, [area]), 0.999, (scale, count, area, box))
+                    if fits:
+                        self.assert_boxes_apart(boxes)
+
+    def test_is_blank(self):
+        def image(width, height, pixel):
+            return bytes(pixel) * (width * height)
+
+        self.assertTrue(pr.is_blank(image(64, 48, (0, 0, 0, 0)), 64, 48))
+        self.assertTrue(pr.is_blank(image(64, 48, (10, 12, 8, 255)), 64, 48))  # near black
+        self.assertTrue(pr.is_blank(image(64, 48, (200, 200, 200, 0)), 64, 48))  # one colour
+        self.assertTrue(pr.is_blank(b"", 64, 48))
+        mixed = bytearray(image(64, 48, (0, 0, 0, 0)))
+        for index in range(0, len(mixed), 4 * 7):
+            mixed[index:index + 3] = b"\x80\x90\xa0"
+        self.assertFalse(pr.is_blank(bytes(mixed), 64, 48))
+        # A single bright pixel in a black picture is still blank.
+        one = bytearray(image(640, 480, (0, 0, 0, 0)))
+        one[0:3] = b"\xff\xff\xff"
+        self.assertTrue(pr.is_blank(bytes(one), 640, 480))
+
+    def test_overlaps(self):
+        self.assertTrue(pr.overlaps((0, 0, 10, 10), [(5, 5, 20, 20)]))
+        self.assertFalse(pr.overlaps((0, 0, 10, 10), [(10, 0, 20, 10), (0, 10, 10, 20)]))
+        self.assertFalse(pr.overlaps((0, 0, 10, 10), []))
+
+    def test_scaling_in_report(self):
+        dpi = {"runner": "per-monitor aware v2", "monitor_dpi": 120, "system_dpi": 120, "game": "unaware",
+               "game_source": "no DPI compatibility layer, no manifest", "scale": 1.25,
+               "game_work_area": [0, 0, 3072, 1688]}
+        layout = {"work_area": [0, 0, 3840, 2110], "frame": [16, 39], "fits": True, "dpi": dpi}
+        text, data, _ = pr.build_report([], 4, 70.0, 65.0, layout=layout)
+        self.assertIn("display scaling: runner per-monitor aware v2; primary monitor 120 dpi (125%)", text)
+        self.assertIn("1.25 physical pixels per game pixel", text)
+        self.assertEqual(data["layout"]["dpi"]["scale"], 1.25)
 
 
 class ReportTests(unittest.TestCase):
@@ -206,6 +300,11 @@ BASE_PYTHON = getattr(sys, "_base_executable", sys.executable)
 CREATE_SUSPENDED = 0x4
 
 
+def png_size(path):
+    with open(path, "rb") as f:
+        return struct.unpack(">II", f.read(24)[16:24])
+
+
 def can_run_standins():
     if sys.platform != "win32" or struct.calcsize("P") != 8:
         return False
@@ -274,11 +373,11 @@ def blocking_capture_desktop():
     which would not test the limit)."""
 
     class BlockingCaptureDesktop(pr.Desktop):
-        def capture(self, hwnd, path, cancelled=lambda: False):
+        def capture(self, hwnd, path, cancelled=lambda: False, own_size=None):
             memory = self.gdi32.CreateCompatibleDC(None)
             self.user32.PrintWindow(hwnd, memory, 0)
             self.gdi32.DeleteDC(memory)
-            return pr.Desktop.capture(self, hwnd, path, cancelled)
+            return pr.Desktop.capture(self, hwnd, path, cancelled, own_size)
 
     return BlockingCaptureDesktop()
 
@@ -304,8 +403,11 @@ class ProcessHandlingTests(unittest.TestCase):
         args.case_order = cases
         monitors = self.desktop.monitors()
         frame = (16, 39)
-        tiles, _ = pr.tile_layout(jobs, self.desktop.work_area(monitors), frame, (320, 240))
-        runner = pr.Runner(self.desktop, args, cases, tiles, self.launcher, monitors, frame)
+        # The stand-ins (Tk in python.exe) are DPI-unaware, as the game without
+        # a compatibility layer: Windows scales them by the monitor's scale.
+        self.scale = pr.game_scale("unaware", *self.desktop.monitor_dpi())
+        tiles, _, _ = pr.plan_layout(jobs, self.desktop.work_area(monitors), frame, (320, 240), self.scale)
+        runner = pr.Runner(self.desktop, args, cases, tiles, self.launcher, monitors, frame, self.scale)
 
         def write(results, complete, save_changes=()):
             text, data, status = pr.build_report(list(results), jobs, time.time() - started, self.SECONDS,
@@ -351,6 +453,13 @@ class ProcessHandlingTests(unittest.TestCase):
         self.assertIn("debugger attached", self.timeline_text(normal))
         self.assertIn("game window", self.timeline_text(normal))
         self.assertGreaterEqual(len(normal["screenshots"]), 3)
+        # Uncovered: quick_test's screen-area copy, in physical pixels.
+        self.assertTrue(normal["capture_method"].startswith("screen area x"), normal["capture_method"])
+        self.assertAlmostEqual(normal["measured_scale"], self.scale, delta=0.03)
+        self.assertFalse(any("layout assumed" in warning for warning in normal["warnings"]), normal["warnings"])
+        width, height = png_size(normal["screenshots"][0])
+        self.assertAlmostEqual(width, 320 * self.scale, delta=2)
+        self.assertAlmostEqual(height, 240 * self.scale, delta=2)
         self.assertGreater(normal["debug_events"].get("load-dll", 0), 0)
 
         suspended = results["suspended"]
