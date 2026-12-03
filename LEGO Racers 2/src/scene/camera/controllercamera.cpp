@@ -3,6 +3,7 @@
 #include "audio/reverb/reverbmanager.h"
 #include "frontend/foyer/controllerfoyertaskmanager.h"
 #include "game/controller/gamecontroller.h"
+#include "game/modes/battlemanager.h"
 #include "game/objects/gameobjectrenderprep.h"
 #include "game/race/legoracer.h"
 #include "game/session/gamecontrollersession.h"
@@ -157,7 +158,8 @@ LegoU32 __fastcall UpdateControllerFollowCamera(
 		p_height *= 0.7f;
 	}
 	if ((g_gameController.m_state == 4 && CameraField<LegoS32>(g_gameController.m_raceManager, 0x58) < 2) ||
-		(g_gameController.m_state == 5 && CameraField<LegoS32>(g_gameController.m_battleManager, 0x58) < 3)) {
+		(g_gameController.m_state == 5 &&
+		 ((BattleManager*) g_gameController.m_battleManager)->m_state < BattleManager::e_stateFighting)) {
 		p_distance *= 1.5f;
 		p_height = 0.0f;
 	}

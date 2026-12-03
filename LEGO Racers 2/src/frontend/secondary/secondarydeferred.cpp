@@ -13,7 +13,7 @@ static inline void FailDeferredSecondaryPath(const LegoChar* p_name)
 	ExitProcess(1);
 }
 
-// RestartSecondaryBattle (0x00406930) is in game/modes/battlemanager.cpp.
+// BattleManager::RestartBattle (0x00406930) is in game/modes/battlemanager.cpp.
 
 // StartSecondarySessionRace (0x0040e870) is in game/race/racemanager.cpp.
 

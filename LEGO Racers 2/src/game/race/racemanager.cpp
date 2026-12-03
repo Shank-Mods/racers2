@@ -15,7 +15,6 @@
 #include "game/controller/gamecontroller.h"
 #include "game/controller/gamecontrollerconfig.h"
 #include "game/controller/gamecontrollerinitialization.h"
-#include "game/modes/controllerdeferred.h"
 #include "game/objects/gameobjectdispatch.h"
 #include "game/objects/gameobjectrenderprep.h"
 #include "game/race/legoracer.h"

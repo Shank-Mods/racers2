@@ -2,6 +2,7 @@
 
 #include "frontend/secondary/secondarymanager.h"
 #include "game/controller/gamecontroller.h"
+#include "game/modes/battlemanager.h"
 #include "game/controller/gamecontrollerinitialization.h"
 #include "game/objects/gameobjectdispatch.h"
 #include "game/pause/globalpause.h"
@@ -90,7 +91,7 @@ LegoU32 __fastcall PauseDetectorUpdate(GameObject*, void*, LegoU32)
 		break;
 	}
 	case 5:
-		shouldRequestPause = ((PauseManagerStateView*) g_gameController.m_battleManager)->m_state == 3;
+		shouldRequestPause = ((BattleManager*) g_gameController.m_battleManager)->m_state == BattleManager::e_stateFighting;
 		break;
 	case 6:
 		shouldRequestPause = *(LegoU32*) ((LegoU8*) g_gameController.m_bonusGameManager + 0xf8) == 2;

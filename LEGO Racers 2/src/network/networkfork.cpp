@@ -23,7 +23,7 @@
 #include "core/application/commandline.h"
 #include "frontend/secondary/secondarydeferred.h"
 #include "frontend/secondary/secondarymanager.h"
-#include "game/modes/controllerdeferred.h"
+#include "game/modes/battlemanager.h"
 #include "game/objects/gameobjectdispatch.h"
 #include "game/recording/controllerrecordingservice.h"
 #include "input/controller/inputcontrollermanager.h"
@@ -297,7 +297,7 @@ static void ReceiveRaceSetup(NetworkAppLayer* p_network, const NetworkRaceSetupM
 static inline void ReceiveQuit(NetworkAppLayer* p_network)
 {
 	if (g_gameController.m_state == 5) {
-		FinishSecondaryBattle(g_gameController.m_battleManager, NULL);
+		((BattleManager*) g_gameController.m_battleManager)->QuitBattle();
 	}
 	else if (g_gameController.m_state == 4) {
 		((RaceManager*) g_gameController.m_raceManager)->FinishSecondaryRace(1);
@@ -336,7 +336,7 @@ static inline void ReceiveRaceAgain(NetworkAppLayer* p_network)
 {
 	ResumeNetworkRacing(p_network);
 	if (g_gameControllerSession->m_mode == 3) {
-		RestartSecondaryBattle(g_gameController.m_battleManager, NULL);
+		((BattleManager*) g_gameController.m_battleManager)->RestartBattle();
 	}
 	else {
 		RestartSecondaryRace(g_gameController.m_raceManager, NULL, 0);

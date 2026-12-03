@@ -3,6 +3,7 @@
 #include "frontend/overlay/globaloverlaymanager.h"
 #include "frontend/secondary/secondarymanager.h"
 #include "game/controller/gamecontroller.h"
+#include "game/modes/battlemanager.h"
 #include "game/runtime/gameframe.h"
 #include "game/session/gamecontrollersession.h"
 #include "input/controller/inputcontrollermanager.h"
@@ -203,7 +204,7 @@ LegoU32 GameController::Update(LegoU32 p_elapsed)
 		this->PrepareSelectedGameModeScene();
 		ResetControllerSimulationScheduler();
 		if (*(LegoU32*) ((LegoU8*) m_networkApp + 0x5c) == 3) {
-			((ControllerStateObject*) m_battleManager)->m_state = 0;
+			((BattleManager*) m_battleManager)->m_state = BattleManager::e_stateSetUp;
 		}
 		break;
 
