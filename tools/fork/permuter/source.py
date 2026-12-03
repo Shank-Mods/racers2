@@ -45,6 +45,33 @@ def type_names():
     return _TYPES
 
 
+_UNION = None
+
+
+def union_members():
+    """Names of every member declared inside a union in the project (they may overlap other members)."""
+    global _UNION
+    if _UNION is None:
+        names = set()
+        for base in (os.path.join(config.SRC_ROOT, "include"), os.path.join(config.ROOT, "util"),
+                     os.path.join(config.SRC_ROOT, "src")):
+            for dp, _, files in os.walk(base):
+                for fn in files:
+                    if not fn.endswith((".h", ".cpp")):
+                        continue
+                    with open(os.path.join(dp, fn), encoding="latin-1") as f:
+                        text = f.read()
+                    for m in re.finditer(r"\bunion\b[^{;]*\{", text):
+                        depth, i = 1, m.end()
+                        while i < len(text) and depth:
+                            depth += {"{": 1, "}": -1}.get(text[i], 0)
+                            i += 1
+                        for d in re.finditer(r"(\w+)\s*(?:\[[^\]]*\])?\s*;", text[m.end():i]):
+                            names.add(d.group(1))
+        _UNION = names
+    return _UNION
+
+
 class FunctionSource:
     """One function inside its translation unit: text = prefix + body + suffix."""
 

@@ -62,12 +62,12 @@ does nothing when it cannot prove them.
 | ternary_to_if / if_to_ternary | `x = c ? a : b;` <-> if/else | pure target; local scalar for the reverse |
 | split_chain | `a = b = c;` -> `b = c; a = b;` | pure locals |
 | signedness | `LegoS32` <-> `LegoU32` (and int/unsigned) for a local | every use is `++`, `--`, `+= n`, `-= n`, `== n`, `!= n` or `= n` |
+| inline_toggle (search.py) | a helper called by the function and defined above it in the same file: plain / `inline` / `LR2_FORCEINLINE` | only `static` helpers (any of the three) or helpers that are already inline (inline <-> force), so linkage never changes; the attempt is rejected if any other annotated function of the file scores lower |
 
 Not implemented: changing `char`/`short`/`float`/`double` types (they change
-results in general), toggling `inline`/`LR2_FORCEINLINE` on helpers (it changes
-other functions too), introducing temporaries for arbitrary sub-expressions
-(the type is unknown without a real front end). These remain manual tricks
-(see docs/wip/matching.md, "Patterns").
+results in general), introducing temporaries for arbitrary sub-expressions
+(the type is unknown without a real front end), functions defined in headers.
+These remain manual tricks (see docs/wip/matching.md, "Patterns").
 
 A compile error simply rejects the attempt. There is no runtime test: the
 guards above are the safety net, plus review when applying.
@@ -117,6 +117,11 @@ list, `--avoid FILE` (path prefixes not to search, default
 
 Workers run at below-normal priority (or idle), and so do their compilers, so
 the PC stays usable.
+
+Do not rebuild the checkout the permuter reads (its `build/msvc`) while it
+runs: the baseline would no longer match. The workers notice a changed exe
+within a minute and stop. Apply results after the run, or in another worktree
+(`apply.py --root`).
 
 **Unattended (overnight):** open a terminal in the checkout and run, e.g.
 

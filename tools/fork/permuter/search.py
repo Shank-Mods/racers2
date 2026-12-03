@@ -72,20 +72,89 @@ class FunctionSearch:
         self.compile_failures = 0
         self.seen = {}
         self.name = baseline.report.get(address, {}).get("name", "0x%08x" % address)
+        self.helpers = self.find_helpers()
+        self.orig_states = tuple(h["state"] for h in self.helpers)
+        self._others = None
+
+    # --- helpers defined in the same file before the function (inline toggles)
+    _QUALS = ("static", "inline", "__inline", "__forceinline", "LR2_FORCEINLINE")
+
+    def find_helpers(self):
+        """Free functions of this file, defined above the target and called by it, whose inlining can be
+        toggled without changing linkage: `static` ones (plain/inline/LR2_FORCEINLINE) and ones that are
+        already inline (inline/LR2_FORCEINLINE)."""
+        try:
+            toks = cparse.tokenize(self.fs.body)
+        except cparse.ParseError:
+            return []
+        calls = {toks[i].text for i in range(len(toks) - 1)
+                 if toks[i].kind == "id" and toks[i + 1].text == "(" and (i == 0 or toks[i - 1].text not in
+                                                                          (".", "->", "::"))}
+        helpers = []
+        prefix = self.fs.prefix
+        for name in sorted(calls):
+            pat = re.compile(r"^((?:(?:static|inline|__inline|__forceinline|LR2_FORCEINLINE)[ \t]+)*)"
+                             r"(?:const[ \t]+)?[A-Za-z_][\w]*(?:[ \t]*\*)*[ \t\*&]+" + re.escape(name) +
+                             r"[ \t]*\([^;{]*\)[ \t\r\n]*\{", re.M)
+            m = None
+            for m in pat.finditer(prefix):
+                pass
+            if m is None:
+                continue
+            quals = m.group(1).split()
+            static = "static" in quals
+            state = "force" if ("LR2_FORCEINLINE" in quals or "__forceinline" in quals) else \
+                ("inline" if ("inline" in quals or "__inline" in quals) else "plain")
+            if not static and state == "plain":
+                continue
+            helpers.append(dict(name=name, start=m.start(1), end=m.end(1), static=static, state=state,
+                                options=["plain", "inline", "force"] if static else ["inline", "force"]))
+        return helpers
+
+    def prefix_for(self, states):
+        if states is None or states == self.orig_states:
+            return self.fs.prefix
+        out = self.fs.prefix
+        for h, st in sorted(zip(self.helpers, states), key=lambda x: x[0]["start"], reverse=True):
+            quals = ("static " if h["static"] else "") + {"plain": "", "inline": "inline ",
+                                                          "force": "LR2_FORCEINLINE "}[st]
+            out = out[:h["start"]] + quals + out[h["end"]:]
+        return out
+
+    def others(self):
+        """(address, symbol, recomp, report score) of the other annotated functions of this file."""
+        if self._others is None:
+            self._others = []
+            for a, path in source.annotation_index().items():
+                if path != self.fs.path or a == self.address:
+                    continue
+                info = self.baseline.function_symbol(a)
+                rep_score = self.baseline.report.get(a, {}).get("matching")
+                if info and rep_score is not None:
+                    self._others.append((a, info[0], info[2], rep_score))
+        return self._others
 
     # --- one evaluation
-    def evaluate(self, body):
-        key = _hash(body)
+    def evaluate(self, body, states=None):
+        states = states or self.orig_states
+        key = _hash(repr(states) + body)
         if key in self.seen:
             return self.seen[key]
         self.attempts += 1
-        obj, out = compiler.compile_tu(self.fs.unit(body), self.fs.path, self.work_dir)
+        obj, out = compiler.compile_tu(self.fs.unit(body, self.prefix_for(states)), self.fs.path, self.work_dir)
         score = None
         if obj:
             try:
                 code = self.baseline.extract(obj, self.symbol, self.objname, self.recomp)
                 if code is not None:
                     score = self.baseline.score(self.address, self.recomp, code)
+                if score is not None and states != self.orig_states:
+                    # an inline toggle also changes the helper's other callers: none may get worse
+                    for a, sym, rec, old in self.others():
+                        other = self.baseline.extract(obj, sym, self.objname, rec)
+                        if other is not None and self.baseline.score(a, rec, other) < old - 1e-9:
+                            score = None
+                            break
             finally:
                 _cleanup(self.work_dir)
         else:
@@ -101,7 +170,7 @@ class FunctionSearch:
         if base_score is None:
             raise RuntimeError("0x%08x does not compile or is missing from the object" % self.address)
         self.base_score = base_score
-        best = dict(body=orig, score=base_score, cost=0.0, steps=[])
+        best = dict(body=orig, score=base_score, cost=0.0, steps=[], states=self.orig_states)
         cur = dict(best)
         stale = 0
         while best["score"] < 1.0:
@@ -110,30 +179,37 @@ class FunctionSearch:
             if should_stop():
                 raise Stopped()
             body = cur["body"]
+            states = cur["states"]
             steps = list(cur["steps"])
             n = 1 + (self.rng.random() < 0.35) + (self.rng.random() < 0.15)
             for _ in range(n):
+                if self.helpers and self.rng.random() < 0.12:
+                    k = self.rng.randrange(len(self.helpers))
+                    choices = [o for o in self.helpers[k]["options"] if o != states[k]]
+                    states = states[:k] + (self.rng.choice(choices),) + states[k + 1:]
+                    steps.append("inline_toggle")
+                    continue
                 r = mutate.random_mutation(body, self.types, self.params, self.ret_type, self.rng)
                 if r:
                     body, name, _ = r
                     steps.append(name)
-            if body == cur["body"]:
+            if body == cur["body"] and states == cur["states"]:
                 stale += 1
                 if stale > 200:
                     break  # nothing applies
                 continue
-            if _hash(body) in self.seen:
+            if _hash(repr(states) + body) in self.seen:
                 stale += 1
                 if stale > 400:
                     break
                 continue
-            score = self.evaluate(body)
+            score = self.evaluate(body, states)
             if score is None:
                 continue
-            cost = readability_cost(orig, body)
-            cand = dict(body=body, score=score, cost=cost, steps=steps)
+            cost = self.cost(body, states)
+            cand = dict(body=body, score=score, cost=cost, steps=steps, states=states)
             better = score > best["score"] + 1e-9 or (abs(score - best["score"]) < 1e-9 and cost < best["cost"]
-                                                       and best["body"] != orig)
+                                                       and (best["body"] != orig or best["states"] != self.orig_states))
             if better and (cost <= self.max_cost or score >= 1.0):
                 best = cand
                 stale = 0
@@ -149,7 +225,7 @@ class FunctionSearch:
             if stale > 80:
                 cur = dict(best)
                 stale = 0
-        if best["body"] != orig:
+        if best["body"] != orig or best["states"] != self.orig_states:
             best = self.minimize(best, should_stop)
             if on_best:
                 on_best(self, best)
@@ -157,8 +233,22 @@ class FunctionSearch:
         self.seconds = time.time() - start
         return best
 
+    def cost(self, body, states):
+        c = readability_cost(self.fs.body, body)
+        for h, st, o in zip(self.helpers, states, self.orig_states):
+            if st != o:
+                c += 1.0 if st == "force" else 0.5
+        return c
+
     def minimize(self, best, should_stop):
         """Revert each changed hunk that is not needed for the score (keeps diffs small)."""
+        for k, h in enumerate(self.helpers):
+            if best["states"][k] != self.orig_states[k]:
+                states = best["states"][:k] + (self.orig_states[k],) + best["states"][k + 1:]
+                score = self.evaluate(best["body"], states)
+                if score is not None and score >= best["score"] - 1e-9:
+                    best = dict(best, states=states, score=score, cost=self.cost(best["body"], states),
+                                steps=best["steps"] + ["minimize"])
         orig_lines = self.fs.body.splitlines(True)
         changed = True
         while changed:
@@ -172,9 +262,9 @@ class FunctionSearch:
                 if should_stop():
                     return best
                 trial = "".join(new_lines[:j1] + orig_lines[i1:i2] + new_lines[j2:])
-                score = self.evaluate(trial)
+                score = self.evaluate(trial, best["states"])
                 if score is not None and score >= best["score"] - 1e-9:
-                    best = dict(body=trial, score=score, cost=readability_cost(self.fs.body, trial),
+                    best = dict(best, body=trial, score=score, cost=self.cost(trial, best["states"]),
                                 steps=best["steps"] + ["minimize"])
                     changed = True
                     break
@@ -186,19 +276,19 @@ class FunctionSearch:
             if not r:
                 continue
             body = r[0]
-            cost = readability_cost(self.fs.body, body)
+            cost = self.cost(body, best["states"])
             if cost >= best["cost"]:
                 continue
-            score = self.evaluate(body)
+            score = self.evaluate(body, best["states"])
             if score is not None and score >= best["score"] - 1e-9:
-                best = dict(body=body, score=score, cost=cost, steps=best["steps"] + ["polish"])
+                best = dict(best, body=body, score=score, cost=cost, steps=best["steps"] + ["polish"])
         return best
 
     # --- results
-    def unified_diff(self, body):
+    def unified_diff(self, body, states=None):
         rel = os.path.relpath(self.fs.path, config.ROOT).replace("\\", "/")
         a = self.fs.text.splitlines(True)
-        b = self.fs.unit(body).splitlines(True)
+        b = self.fs.unit(body, self.prefix_for(states)).splitlines(True)
         return "".join(difflib.unified_diff(a, b, "a/" + rel, "b/" + rel, n=3))
 
 
@@ -234,7 +324,7 @@ def write_result(search, best, results_dir=config.RESULTS, base_commit=None):
     os.makedirs(results_dir, exist_ok=True)
     stem = os.path.join(results_dir, "%08x_%s" % (search.address, safe_name(search.name)))
     with open(stem + ".diff", "w", encoding="latin-1", newline="\n") as f:
-        f.write(search.unified_diff(best["body"]))
+        f.write(search.unified_diff(best["body"], best.get("states")))
     with open(stem + ".cpp", "w", encoding="latin-1", newline="\n") as f:
         f.write(search.fs.full_function(best["body"]))
     meta = dict(address="0x%08x" % search.address, name=search.name,

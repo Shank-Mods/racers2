@@ -12,6 +12,7 @@ import random
 import re
 
 import cparse
+import source
 from cparse import Expr, ExprParser, ParseError
 
 COMMUTATIVE = {"+", "*", "&", "|", "^", "==", "!="}
@@ -153,6 +154,8 @@ def _location(ctx, e):
         member = toks[e.b - 1].text
         while base.kind == "paren":
             base = base.kids[0]
+        if member in source.union_members():
+            return ("mem",)  # may overlap any other member
         if cparse.is_pure(base, toks):
             if base.kind == "id" and ctx.locals.get(toks[base.a].text):
                 key = "T:" + ctx.locals[toks[base.a].text].replace(" ", "").rstrip("*&")

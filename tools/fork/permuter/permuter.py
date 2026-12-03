@@ -144,6 +144,14 @@ def init_worker(priority, max_cost, work_root):
     _W["commit"] = head_commit()
     os.makedirs(_W["work"], exist_ok=True)
     _W["disk_checked"] = 0
+    _W["exe_mtime"] = baseline_mtime()
+
+
+def baseline_mtime():
+    try:
+        return os.path.getmtime(os.path.join(config.BUILD_DIR, "LEGO Racers 2.exe"))
+    except OSError:
+        return None
 
 
 def _should_stop():
@@ -152,6 +160,11 @@ def _should_stop():
     now = time.time()
     if now - _W.get("disk_checked", 0) > 60:
         _W["disk_checked"] = now
+        if baseline_mtime() != _W["exe_mtime"]:
+            log("the baseline build in %s changed (rebuilt?); stopping: scores would be wrong. "
+                "Rebuild, run compare.py, then run the permuter again." % config.BUILD_DIR)
+            open(STOP, "w").close()
+            return True
         while not config.disk_ok():
             log("disk cap reached or D: nearly full; worker %d paused" % os.getpid())
             for _ in range(60):
