@@ -1086,6 +1086,76 @@ dispatch table), and its first parameter is a real class. About 130 such
 callees remain, most with a `void*` or `GameObject*` first parameter, which
 need their real class recovered first.
 
+## Round 12: real classes behind untyped pointers, box collision
+
+Branch `worktree-agent-a4a886d5f7dce657b`, based on round 11 (6ff6d09a).
+Exact matches 2162 -> 2167 (promoted: StoryManager::UnregisterGoldenBrick,
+CollectGoldenBrick, NotifyBonusGameWon, SecondaryCategoryWheel::Initialize,
+DisplayRenderer::RegisterResourceCallback), compare.py exit 0, no exact
+function lost. DecompThiscallFunction lines 713 -> 644.
+
+### Classes recovered (PS2 names from research/ps2-symbols)
+
+| Owner | Was | Now | PS2 |
+| --- | --- | --- | --- |
+| GameController +0x8c | `void*` | `StoryManager*` (game/session/storymanager.h): running StorySession, saved copy at +0x1e34, three golden-brick slots at +0x3c68 | StoryManager / StoryData |
+| GameController +0x90 | `void*` | `ControllerEventRecordTable*` | - |
+| SecondaryManager +0x6c / +0x70 | `void*` | `SecondaryCarSelector*` (moved to its header) / `SecondaryCharacterSelector*` | cCarBuilderManager / cCharacterBuilderManager |
+| SecondaryManager +0x7c | `void*` | `MenuNavigationState*` (button words renamed m_heldButtons / m_pressedButtons) | MouseControl |
+| SecondaryManager +0x88 | `void*` | `SecondaryCategoryWheel*` | CircularThing |
+| SecondaryManager +0x8c | `void*` | `SecondaryMessageBox*` (frontend/secondary/secondarymessagebox.h) | MessageBox |
+| NestedTextBoxManagerPrefix +0x70 | `LegoU32` | `AudioSourceRecord* m_voice` (union with the old name, still used by npctextsetup.cpp) | - |
+
+Member names stay `m_unk0x..` where a file the Adventure tester owns uses
+them (GameController +0x8c/+0x90, SecondaryManager +0x88); rename them
+when those files are free. About 45 bridges were turned into members
+(story manager 14, car/character builders 9, wheel 5, message box 3,
+pointer 3, event-record textures 4, text box 3, and RegisterResourceCallback,
+RegisterTrackTextureAnimation, MeasureLocalizedTrackLabelWidth,
+GetCharacterSelectionPosition). Thiscall calls raised several drafts
+(UpdateSecondaryCarSelection 20 -> 25, UpdateBattleManager 57 -> 60,
+UpdateVoiceResource 40 -> 70). SecondaryManager::Update moved 74.6 -> 71.6
+from register allocation only (the calls are identical).
+
+### Box collision rewritten in the original's shape
+
+- `CollisionBoxRecord::TestOrientedBoxAxes` (0x00505ae0, 2.7 KB) is
+  Gottschalk's separating-axis test, unrolled, with the |a_i . b_j| table
+  kept in nine locals and an early return per axis: 4.7% -> 60.9%. The edge
+  pairs are ordered by the other box's axis first (index 6 + j * 3 + i,
+  direction b_j x a_i).
+- `TestBoxAgainstBoxRecord` (0x005066f0) follows retail's switch: 13% ->
+  77%.
+
+### Behaviour differences found in round 12 (need an in-game check)
+
+- **Box-box edge contact** (0x005066f0): retail places the contact on this
+  box's edge line where it crosses the plane through the other edge and the
+  normal, i.e. on the box itself; the draft averaged the closest points of
+  both edges (half the penetration away). For parallel edges retail records
+  no contact and returns FALSE; the draft recorded the midpoint. Affects
+  car-to-car and car-to-object box collisions.
+- **Contact flag word** (0x00505630 box-sphere, 0x005066f0 box-box,
+  0x00509600 sphere-sphere): retail clears bit 2 of the contact's second
+  flag word (+0x4a, the triangle contact flags); the drafts cleared bit 2
+  of m_flags (+0x48), which the contact solver and SeparateContactBodies
+  read. A stale +0x4a bit from an earlier triangle contact in the same
+  record could survive.
+- **Resource callbacks** (0x004c10d0/0x004c1150): the drafts used a private
+  copy of DisplayRenderer::FindAuxiliaryResource; same behaviour, removed.
+- Checked equal: the text box voice code's private copy of the speakers'
+  voice categories matched g_npcTextSpeakers[].m_voiceCategory; it now
+  reads the real table.
+
+### Tools (scratch, not committed)
+
+`tomember.py` (round 11) now also accepts `void*`/`GameObject*` first
+parameters and inserts after `public:`. A constant/call multiset diff of a
+function's two sides (`consts.py` over a `reccmp_asmcmp --verbose` dump)
+finds missing constants, globals and calls quickly; note that reccmp
+clips the original side to roughly the recompiled length, so a missing
+call near the end of a long function is not conclusive.
+
 ## Patterns (apply them to other drafts)
 
 - **Render-state cache inlined.** Most retail callers test
