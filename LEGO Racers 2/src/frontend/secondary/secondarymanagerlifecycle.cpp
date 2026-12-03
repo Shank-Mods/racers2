@@ -3888,7 +3888,7 @@ static LegoU32 __stdcall GetSecondaryPortraitAtlasMask(LegoS32 p_world)
 
 // Each atlas holds up to four 128-pixel faces (left/right, top/bottom).
 // Frame 12's second face replaces record 81 (frame 8's second face).
-// STUB: LEGORACERS2 0x00434ed0
+// FUNCTION: LEGORACERS2 0x00434ed0
 void ControllerEventRecordTable::LoadSecondaryNpcPortraits(LegoS32 p_world)
 {
 	if ((m_flags & 4) != 0) {
