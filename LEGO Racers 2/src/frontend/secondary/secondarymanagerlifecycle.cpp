@@ -8,7 +8,7 @@
 #include "frontend/secondary/secondarymessagebox.h"
 #include "frontend/secondary/secondarysavedgame.h"
 #include "game/modes/bonusgamemanager.h"
-#include "game/modes/controllerdeferred.h"
+#include "game/modes/battlemanager.h"
 #include "game/objects/gameobjectdispatch.h"
 #include "game/session/storymanager.h"
 #include "math/floatabs.h"
@@ -3175,7 +3175,7 @@ void SecondaryManager::UpdateMenuMode(LegoU32 p_mode, LegoFloat p_elapsed)
 		}
 		if (*(LegoU32*) ((LegoU8*) g_gameController.m_networkApp + 0x5c) == 3) {
 			if (g_gameControllerSession->m_mode == 3) {
-				DecompThiscallFunctionVoid(&RestartSecondaryBattle, g_gameController.m_battleManager);
+				((BattleManager*) g_gameController.m_battleManager)->RestartBattle();
 			}
 			else if (g_gameControllerSession->m_mode == 4) {
 				GameObject* target = g_gameController.m_bonusGameManager;
@@ -3246,7 +3246,7 @@ void SecondaryManager::UpdateMenuMode(LegoU32 p_mode, LegoFloat p_elapsed)
 		}
 		if (*(LegoU32*) ((LegoU8*) g_gameController.m_networkApp + 0x5c) == 3) {
 			if (g_gameController.m_state == 5) {
-				DecompThiscallFunctionVoid(&FinishSecondaryBattle, g_gameController.m_battleManager);
+				((BattleManager*) g_gameController.m_battleManager)->QuitBattle();
 			}
 			else if (g_gameController.m_state == 4) {
 				((RaceManager*) g_gameController.m_raceManager)->FinishSecondaryRace(1);

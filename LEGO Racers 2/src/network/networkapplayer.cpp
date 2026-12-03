@@ -8,7 +8,7 @@
 #include "frontend/secondary/secondarymanager.h"
 #include "frontend/secondary/secondarymenuinteraction.h"
 #include "game/controller/gamecontrollerconfig.h"
-#include "game/modes/controllerdeferred.h"
+#include "game/modes/battlemanager.h"
 #include "game/objects/gameobjectdispatch.h"
 #include "game/race/legoracer.h"
 #include "game/recording/controllerrecordingservice.h"
@@ -394,7 +394,7 @@ void NetworkAppLayer::UpdateNetworkClient(LegoFloat p_elapsed)
 	case 10: {
 		if (m_hostLost != 0) {
 			if (g_gameControllerSession->m_mode == 3) {
-				DecompThiscallFunctionVoid(&FinishSecondaryBattle, g_gameController.m_battleManager);
+				((BattleManager*) g_gameController.m_battleManager)->QuitBattle();
 			}
 			else {
 				((RaceManager*) g_gameController.m_raceManager)->FinishSecondaryRace(1);

@@ -57,6 +57,7 @@
 #include <new.h>
 #include <stdio.h>
 #include <string.h>
+#include "game/modes/battlemanager.h"
 #include "game/modes/bonusgamemanager.h"
 
 // Defined with the older names listed above.
@@ -67,9 +68,6 @@ GameObject* __cdecl FindGameObjectByName(const LegoChar*, LegoU32, const LegoU32
 LegoU32 __fastcall CountFoyerTrackAndBonusProgress(const LegoU32*, void*);                   // 410cb0
 void* __fastcall FUN_0040b840(void*, void*);                                                 // 40b840
 
-// In game/modes/battlemanager.cpp.
-GameObject* __fastcall FindBattleOpponent(GameObject*, void*, GameObject*); // 4067e0
-LegoS32 __fastcall GetBattleRacerPlace(GameObject*, void*, GameObject*);    // 406980
 // In game/modes/bonusgamemanager.cpp.
 void __fastcall SetBonusGameHudObjects(GameObject*, void*, const void*); // 497a90
 // In frontend/resources/controllerhudtextures.cpp.
@@ -205,6 +203,11 @@ static inline const Matrix3* GetRaceHudStateRotation(void* p_state)
 static inline const Vector3* GetRaceHudObjectPosition(GameObject* p_object)
 {
 	return GetRaceHudStatePosition(GetRaceHudObjectState(p_object));
+}
+
+static inline BattleManager* GetRaceHudBattleManager()
+{
+	return (BattleManager*) g_gameController.m_battleManager;
 }
 
 static inline GameObject* GetRaceHudRacerMobile(RaceRacer* p_racer)
@@ -1356,7 +1359,7 @@ LegoU32 __fastcall UpdateRaceHud(GameObject* p_object, void*, LegoFloat p_elapse
 			break;
 		}
 		if (g_gameController.m_state == 5) {
-			if (*(LegoS32*) ((LegoU8*) g_gameController.m_battleManager + 0x58) < 4) {
+			if (GetRaceHudBattleManager()->m_state < BattleManager::e_stateOver) {
 				if (GetGameControllerSession()->m_unk0x18 == 2) {
 					hud->UpdateRaceHudArrow(p_elapsed);
 				}
@@ -1395,7 +1398,7 @@ LegoU32 __fastcall UpdateRaceHud(GameObject* p_object, void*, LegoFloat p_elapse
 			hud->ShowRaceHudNetworkResults();
 		}
 		if (GetGameControllerSession()->m_unk0x00 == 2 && g_gameController.m_state != 4) {
-			finished = *(LegoS32*) ((LegoU8*) g_gameController.m_battleManager + 0x58) == 6;
+			finished = GetRaceHudBattleManager()->m_state == BattleManager::e_stateResults;
 		}
 		else if (g_gameController.m_state == 4) {
 			finished = GetRaceHudRaceManager()->m_state == 6;
@@ -1404,7 +1407,7 @@ LegoU32 __fastcall UpdateRaceHud(GameObject* p_object, void*, LegoFloat p_elapse
 			}
 		}
 		else {
-			finished = *(LegoS32*) ((LegoU8*) g_gameController.m_battleManager + 0x58) == 6;
+			finished = GetRaceHudBattleManager()->m_state == BattleManager::e_stateResults;
 		}
 		if (finished) {
 			GlobalOverlayRecord* prompt = hud->m_texts[2];
@@ -1680,7 +1683,7 @@ void RaceHud::UpdateRaceHudPlace()
 	}
 	LegoS32 place;
 	if (session->m_mode == 3) {
-		place = DecompThiscallFunction(&GetBattleRacerPlace, g_gameController.m_battleManager, m_racer);
+		place = GetRaceHudBattleManager()->GetRacerPlace(m_racer);
 	}
 	else {
 		place = m_progress->m_place;
@@ -1773,7 +1776,7 @@ void RaceHud::UpdateRaceHudArrow(LegoFloat p_elapsed)
 	GameObject* arrow = m_arrow;
 	switch (GetGameControllerSession()->m_mode) {
 	case 3: {
-		RaceRacer* opponent = (RaceRacer*) FindBattleOpponent(g_gameController.m_battleManager, NULL, m_racer);
+		RaceRacer* opponent = (RaceRacer*) GetRaceHudBattleManager()->FindOpponent(m_racer);
 		direction = *GetRaceHudObjectPosition(opponent->m_mobile);
 		const Vector3* own = GetRaceHudObjectPosition(m_racer->m_mobile);
 		direction.m_x = direction.m_x - own->m_x;

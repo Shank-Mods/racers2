@@ -119,7 +119,7 @@ GameObject* __fastcall DestroyWeaponThunderBall(GameObject* p_weapon, void*, Leg
 	return p_weapon;
 }
 
-// STUB: LEGORACERS2 0x0048e550
+// FUNCTION: LEGORACERS2 0x0048e550
 void __fastcall DestructWeaponThunderBall(GameObject* p_weapon, void*)
 {
 	SetWeaponTables(p_weapon, &g_weaponThunderBallObjectDispatch, &g_weaponThunderBallLifecycleDispatch);
@@ -342,7 +342,7 @@ void __fastcall RemoveWeaponThunderBall(GameObject* p_weapon, void*)
 // at 0x0048efc0.
 void __fastcall FireWeaponThunderBall(GameObject* p_weapon, void*, void* p_owner)
 {
-	FireWeapon(p_weapon, NULL, p_owner);
+	DecompThiscallFunctionVoid(&FireWeapon, p_weapon, p_owner);
 	ThunderBallRadius(p_weapon) = 2.0f;
 	WeaponField<LegoU32>(p_weapon, 0x214) = 0x801010ff;
 	WeaponField<LegoU32>(p_weapon, 0x210) = 0x808080ff;
@@ -371,7 +371,7 @@ void __fastcall DeployWeaponThunderBall(GameObject* p_weapon, void*)
 }
 
 // Slot +0x60: hides and stops the weapon.
-// STUB: LEGORACERS2 0x0048f190
+// FUNCTION: LEGORACERS2 0x0048f190
 void __fastcall StopWeaponThunderBall(GameObject* p_weapon, void*)
 {
 	HideWeaponObject(p_weapon);
@@ -390,7 +390,7 @@ LegoU32 __fastcall HitRacersInThunderBall(GameObject* p_weapon, void*, LegoS32 p
 // STUB: LEGORACERS2 0x0048f1d0
 LegoU32 __fastcall UpdateWeaponThunderBall(GameObject* p_weapon, void*, LegoFloat p_elapsed)
 {
-	LegoU32 result = UpdateWeapon(p_weapon, NULL, p_elapsed);
+	LegoU32 result = DecompThiscallFunction(&UpdateWeapon, p_weapon, p_elapsed);
 	LegoU32 hit = 0;
 	LegoRacer* owner = GetWeaponOwner(p_weapon);
 	const LegoU8* control = (const LegoU8*) ((LegoRacer*) owner)->GetCharacterControllerInput(0);

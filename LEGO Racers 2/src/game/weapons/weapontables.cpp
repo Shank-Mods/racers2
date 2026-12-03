@@ -4,7 +4,9 @@
 //
 // Each weapon class's two dispatch tables are built at start-up from the foyer
 // model object's tables plus the overrides listed here. Retail has them as
-// constant data, so none of these tables is labelled.
+// constant data; each table carries its retail address so that the
+// constructors and destructors storing it compare (datacmp sees the rebuilt
+// tables as uninitialised data).
 #include "game/weapons/weapontables.h"
 
 #include "game/objects/gameobjectdispatch.h"
@@ -194,10 +196,12 @@ static const WeaponSlotOverride g_weaponBaseObjectOverrides[] = {
 	{0x64, (void*) &GameObjectBaseZeroOneArgument}, // 0x00403900
 	{0xff, NULL}
 };
+// GLOBAL: LEGORACERS2 0x005334ec
 WeaponObjectDispatch g_weaponBaseObjectDispatch;
 static const WeaponSlotOverride g_weaponBaseLifecycleOverrides[] = {
 	{0xff, NULL}
 };
+// GLOBAL: LEGORACERS2 0x0053349c
 PhysicalLifecycleDispatch g_weaponBaseLifecycleDispatch;
 
 // Class Nemesis: object table 0x00533898, physical-state table 0x00533848.
@@ -216,11 +220,13 @@ static const WeaponSlotOverride g_weaponNemesisObjectOverrides[] = {
 	{0x64, (void*) &GameObjectBaseZeroOneArgument}, // 0x00403900
 	{0xff, NULL}
 };
+// GLOBAL: LEGORACERS2 0x00533898
 WeaponObjectDispatch g_weaponNemesisObjectDispatch;
 static const WeaponSlotOverride g_weaponNemesisLifecycleOverrides[] = {
 	{0x30, (void*) &ApplyWeaponNemesisLifecycleForces}, // 0x00488890
 	{0xff, NULL}
 };
+// GLOBAL: LEGORACERS2 0x00533848
 PhysicalLifecycleDispatch g_weaponNemesisLifecycleDispatch;
 
 // Class Shockwave: object table 0x00533b08, physical-state table 0x00533ab8.
@@ -238,10 +244,12 @@ static const WeaponSlotOverride g_weaponShockwaveObjectOverrides[] = {
 	{0x64, (void*) &GameObjectBaseZeroOneArgument}, // 0x00403900
 	{0xff, NULL}
 };
+// GLOBAL: LEGORACERS2 0x00533b08
 WeaponObjectDispatch g_weaponShockwaveObjectDispatch;
 static const WeaponSlotOverride g_weaponShockwaveLifecycleOverrides[] = {
 	{0xff, NULL}
 };
+// GLOBAL: LEGORACERS2 0x00533ab8
 PhysicalLifecycleDispatch g_weaponShockwaveLifecycleDispatch;
 
 // Class ThunderBall: object table 0x00533ed8, physical-state table 0x00533e88.
@@ -260,11 +268,13 @@ static const WeaponSlotOverride g_weaponThunderBallObjectOverrides[] = {
 	{0x64, (void*) &GameObjectBaseZeroOneArgument}, // 0x00403900
 	{0xff, NULL}
 };
+// GLOBAL: LEGORACERS2 0x00533ed8
 WeaponObjectDispatch g_weaponThunderBallObjectDispatch;
 static const WeaponSlotOverride g_weaponThunderBallLifecycleOverrides[] = {
 	{0x48, (void*) &DestroyWeaponThunderBallLifecycle}, // 0x0048fd20
 	{0xff, NULL}
 };
+// GLOBAL: LEGORACERS2 0x00533e88
 PhysicalLifecycleDispatch g_weaponThunderBallLifecycleDispatch;
 
 // Class Corkscrew: object table 0x005336b4, physical-state table 0x00533664.
@@ -284,6 +294,7 @@ static const WeaponSlotOverride g_weaponCorkscrewObjectOverrides[] = {
 	{0x64, (void*) &GameObjectBaseZeroOneArgument}, // 0x00403900
 	{0xff, NULL}
 };
+// GLOBAL: LEGORACERS2 0x005336b4
 WeaponObjectDispatch g_weaponCorkscrewObjectDispatch;
 static const WeaponSlotOverride g_weaponCorkscrewLifecycleOverrides[] = {
 	{0x2c, (void*) &WeaponCorkscrewLifecycleIntegrate}, // 0x004859e0
@@ -293,6 +304,7 @@ static const WeaponSlotOverride g_weaponCorkscrewLifecycleOverrides[] = {
 	{0x48, (void*) &WeaponCorkscrewLifecycleDestroy}, // 0x00485a00
 	{0xff, NULL}
 };
+// GLOBAL: LEGORACERS2 0x00533664
 PhysicalLifecycleDispatch g_weaponCorkscrewLifecycleDispatch;
 
 // Class Slizer: object table 0x00533c34, physical-state table 0x00533be4.
@@ -312,6 +324,7 @@ static const WeaponSlotOverride g_weaponSlizerObjectOverrides[] = {
 	{0x64, (void*) &GameObjectBaseZeroOneArgument}, // 0x00403900
 	{0xff, NULL}
 };
+// GLOBAL: LEGORACERS2 0x00533c34
 WeaponObjectDispatch g_weaponSlizerObjectDispatch;
 static const WeaponSlotOverride g_weaponSlizerLifecycleOverrides[] = {
 	{0x2c, (void*) &WeaponSlizerLifecycleIntegrate}, // 0x0048da20
@@ -320,6 +333,7 @@ static const WeaponSlotOverride g_weaponSlizerLifecycleOverrides[] = {
 	{0x3c, (void*) &WeaponSlizerLifecycleContact}, // 0x0048c880
 	{0xff, NULL}
 };
+// GLOBAL: LEGORACERS2 0x00533be4
 PhysicalLifecycleDispatch g_weaponSlizerLifecycleDispatch;
 
 // Class Bloodhound: object table 0x005335e0, physical-state table 0x00533590.
@@ -339,6 +353,7 @@ static const WeaponSlotOverride g_weaponBloodhoundObjectOverrides[] = {
 	{0x64, (void*) &GetWeaponBloodhoundTarget}, // 0x004834c0
 	{0xff, NULL}
 };
+// GLOBAL: LEGORACERS2 0x005335e0
 WeaponObjectDispatch g_weaponBloodhoundObjectDispatch;
 static const WeaponSlotOverride g_weaponBloodhoundLifecycleOverrides[] = {
 	{0x2c, (void*) &WeaponBloodhoundLifecycleIntegrate}, // 0x00483510
@@ -346,6 +361,7 @@ static const WeaponSlotOverride g_weaponBloodhoundLifecycleOverrides[] = {
 	{0x3c, (void*) &WeaponBloodhoundLifecycleContact}, // 0x00483460
 	{0xff, NULL}
 };
+// GLOBAL: LEGORACERS2 0x00533590
 PhysicalLifecycleDispatch g_weaponBloodhoundLifecycleDispatch;
 
 // Class Stealth: object table 0x00533df0, physical-state table 0x00533da0.
@@ -364,11 +380,13 @@ static const WeaponSlotOverride g_weaponStealthObjectOverrides[] = {
 	{0x64, (void*) &GameObjectBaseZeroOneArgument}, // 0x00403900
 	{0xff, NULL}
 };
+// GLOBAL: LEGORACERS2 0x00533df0
 WeaponObjectDispatch g_weaponStealthObjectDispatch;
 static const WeaponSlotOverride g_weaponStealthLifecycleOverrides[] = {
 	{0x48, (void*) &DestroyWeaponStealthLifecycle}, // 0x0048e460
 	{0xff, NULL}
 };
+// GLOBAL: LEGORACERS2 0x00533da0
 PhysicalLifecycleDispatch g_weaponStealthLifecycleDispatch;
 
 // Class Oilslick: object table 0x0053396c, physical-state table 0x0053391c.
@@ -386,10 +404,12 @@ static const WeaponSlotOverride g_weaponOilslickObjectOverrides[] = {
 	{0x64, (void*) &GameObjectBaseZeroOneArgument}, // 0x00403900
 	{0xff, NULL}
 };
+// GLOBAL: LEGORACERS2 0x0053396c
 WeaponObjectDispatch g_weaponOilslickObjectDispatch;
 static const WeaponSlotOverride g_weaponOilslickLifecycleOverrides[] = {
 	{0xff, NULL}
 };
+// GLOBAL: LEGORACERS2 0x0053391c
 PhysicalLifecycleDispatch g_weaponOilslickLifecycleDispatch;
 
 // Class Icespikes: object table 0x005337b4, physical-state table 0x00533764.
@@ -409,6 +429,7 @@ static const WeaponSlotOverride g_weaponIcespikesObjectOverrides[] = {
 	{0x64, (void*) &GameObjectBaseZeroOneArgument}, // 0x00403900
 	{0xff, NULL}
 };
+// GLOBAL: LEGORACERS2 0x005337b4
 WeaponObjectDispatch g_weaponIcespikesObjectDispatch;
 static const WeaponSlotOverride g_weaponIcespikesLifecycleOverrides[] = {
 	{0x2c, (void*) &GameObjectBaseTrue}, // 0x00486a80
@@ -416,6 +437,7 @@ static const WeaponSlotOverride g_weaponIcespikesLifecycleOverrides[] = {
 	{0x34, (void*) &IceSpikesLifecycleContact}, // 0x00486a20
 	{0xff, NULL}
 };
+// GLOBAL: LEGORACERS2 0x00533764
 PhysicalLifecycleDispatch g_weaponIcespikesLifecycleDispatch;
 
 // Class DiskSensor: object table 0x00533cf4, physical-state table 0x00533ca4.
@@ -428,6 +450,7 @@ static const WeaponSlotOverride g_weaponDiskSensorObjectOverrides[] = {
 	{0x30, (void*) &GameObjectBaseNoOp}, // 0x004038d0
 	{0xff, NULL}
 };
+// Not labelled: retail's table has only 20 slots, ours 26.
 WeaponObjectDispatch g_weaponDiskSensorObjectDispatch;
 static const WeaponSlotOverride g_weaponDiskSensorLifecycleOverrides[] = {
 	{0x2c, (void*) &GameObjectBaseZero}, // 0x0048d9f0
@@ -436,6 +459,7 @@ static const WeaponSlotOverride g_weaponDiskSensorLifecycleOverrides[] = {
 	{0x48, (void*) &DiskSensorLifecycleDestroy}, // 0x0048da10
 	{0xff, NULL}
 };
+// GLOBAL: LEGORACERS2 0x00533ca4
 PhysicalLifecycleDispatch g_weaponDiskSensorLifecycleDispatch;
 
 static void BuildWeaponDispatch(

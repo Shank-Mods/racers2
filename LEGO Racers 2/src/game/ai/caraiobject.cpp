@@ -110,6 +110,16 @@ LegoFloat g_carAILaneBlockDistanceSquared = g_carAILaneBlockDistance * g_carAILa
 // GLOBAL: LEGORACERS2 0x0056f7dc
 LegoFloat g_carAIAheadCosine = (LegoFloat) cos(20.0f * (g_pi * (1.0f / 180.0f)));
 
+// The route speed band (retail .rdata, defined after CarAIObject::Steer so
+// that their differences are computed at run time as retail does): the top
+// speed and the lowest coast and brake speeds, the easier pair for selected
+// mode 1.
+extern const LegoFloat g_carAITopSpeed;
+extern const LegoFloat g_carAICoastFloor;
+extern const LegoFloat g_carAIBrakeFloor;
+extern const LegoFloat g_carAIEasyCoastFloor;
+extern const LegoFloat g_carAIEasyBrakeFloor;
+
 // Retail 0x005320b8: the order in which ChooseTarget considers the kinds of
 // neighbour (GameObject flag byte at bit 13; 3 is a car).
 static const LegoS32 g_carAITargetKinds[6] = {2, 5, 3, 4, 6, 0};
@@ -331,7 +341,7 @@ void CarAIObject::Reset()
 		m_unk0x6c = 0;
 	}
 
-	LegoFloat halfSpeed = 60.0f * 0.5f;
+	LegoFloat halfSpeed = g_carAITopSpeed * 0.5f;
 	m_bonusInterval = 10000.0f;
 	m_straightTime = 0.0f;
 	m_wrongWayTime = 0.0f;
@@ -833,7 +843,7 @@ void CarAIObject::Steer(LegoFloat p_elapsed)
 		if (absoluteOffset < 0.0f) {
 			absoluteOffset = -absoluteOffset;
 		}
-		if (distance < 10.0f && absoluteOffset > 0.9f && m_speed > 20.0f) {
+		if (distance < 10.0f && absoluteOffset > 0.9f && m_speed > g_carAICoastFloor) {
 			Buttons() |= e_buttonBrake;
 			steer = (m_traitSteering + 1.0f) * steer;
 			m_timer += p_elapsed;
@@ -864,12 +874,12 @@ void CarAIObject::Steer(LegoFloat p_elapsed)
 		LegoFloat coastSpeed;
 		LegoFloat brakeSpeed;
 		if (GetGameControllerSession()->m_selectedMode == 1) {
-			coastSpeed = (60.0f - 15.0f) * slowness + 15.0f;
-			brakeSpeed = (60.0f - 25.0f) * slowness + 25.0f;
+			coastSpeed = (g_carAITopSpeed - g_carAIEasyCoastFloor) * slowness + g_carAIEasyCoastFloor;
+			brakeSpeed = (g_carAITopSpeed - g_carAIEasyBrakeFloor) * slowness + g_carAIEasyBrakeFloor;
 		}
 		else {
-			coastSpeed = (60.0f - 20.0f) * slowness + 20.0f;
-			brakeSpeed = (60.0f - 35.0f) * slowness + 35.0f;
+			coastSpeed = (g_carAITopSpeed - g_carAICoastFloor) * slowness + g_carAICoastFloor;
+			brakeSpeed = (g_carAITopSpeed - g_carAIBrakeFloor) * slowness + g_carAIBrakeFloor;
 		}
 		if (share > 0) {
 			if (share > 50) {
@@ -914,6 +924,17 @@ void CarAIObject::Steer(LegoFloat p_elapsed)
 	}
 	SetSteering(GetControl(), steer);
 }
+
+// GLOBAL: LEGORACERS2 0x00532090
+extern const LegoFloat g_carAICoastFloor = 20.0f;
+// GLOBAL: LEGORACERS2 0x00532094
+extern const LegoFloat g_carAIBrakeFloor = 35.0f;
+// GLOBAL: LEGORACERS2 0x00532098
+extern const LegoFloat g_carAIEasyCoastFloor = 15.0f;
+// GLOBAL: LEGORACERS2 0x0053209c
+extern const LegoFloat g_carAIEasyBrakeFloor = 25.0f;
+// GLOBAL: LEGORACERS2 0x005320a0
+extern const LegoFloat g_carAITopSpeed = 60.0f;
 
 // Moves the smoothed lane 5% of the way to the target lane, unless a car
 // beside the mobile (within 6 units) is on the side the lane would move to.
@@ -1210,7 +1231,7 @@ LegoBool32 CarAIObject::SwerveAroundTarget()
 	Buttons() |= e_buttonAccelerate;
 	Buttons() &= ~e_buttonBrake;
 	Buttons() &= ~e_buttonReverse;
-	if (m_speed > 35.0f) {
+	if (m_speed > g_carAIBrakeFloor) {
 		if (closeness > 0.5f) {
 			Buttons() &= ~e_buttonAccelerate;
 		}

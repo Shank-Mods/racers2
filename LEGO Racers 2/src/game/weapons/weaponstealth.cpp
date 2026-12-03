@@ -123,7 +123,7 @@ GameObject* __fastcall DestroyWeaponStealth(GameObject* p_weapon, void*, LegoU32
 	return p_weapon;
 }
 
-// STUB: LEGORACERS2 0x0048dbd0
+// FUNCTION: LEGORACERS2 0x0048dbd0
 void __fastcall DestructWeaponStealth(GameObject* p_weapon, void*)
 {
 	SetWeaponTables(p_weapon, &g_weaponStealthObjectDispatch, &g_weaponStealthLifecycleDispatch);
@@ -146,7 +146,7 @@ void __fastcall RemoveWeaponStealth(GameObject* p_weapon, void*)
 // at 0x0048dfe0.
 void __fastcall FireDeployableWeapon(GameObject* p_weapon, void*, void* p_owner)
 {
-	FireWeapon(p_weapon, NULL, p_owner);
+	DecompThiscallFunctionVoid(&FireWeapon, p_weapon, p_owner);
 }
 
 // Slot +0x5c: deploys the weapon. The owner starts invisible (alpha 0) and is
@@ -169,7 +169,7 @@ void __fastcall DeployWeaponStealth(GameObject* p_weapon, void*)
 }
 
 // Slot +0x60: hides and stops the weapon and makes its owner visible again.
-// STUB: LEGORACERS2 0x0048e090
+// FUNCTION: LEGORACERS2 0x0048e090
 void __fastcall StopWeaponStealth(GameObject* p_weapon, void*)
 {
 	HideWeaponObject(p_weapon);
@@ -177,13 +177,12 @@ void __fastcall StopWeaponStealth(GameObject* p_weapon, void*)
 		p_weapon->m_flags |= 2;
 	}
 	DecompThiscallFunctionVoid(&StopWeapon, p_weapon);
-	LegoRacer* owner = GetWeaponOwner(p_weapon);
-	if (owner != NULL) {
-		owner->m_ghostAlpha = 0.0f;
-		owner->m_unk0x80 = 1;
-		// Retail dereferences the owner here without the test.
-		owner->m_racerFlags &= ~0x80u;
+	if (GetWeaponOwner(p_weapon) != NULL) {
+		GetWeaponOwner(p_weapon)->m_ghostAlpha = 0.0f;
+		GetWeaponOwner(p_weapon)->m_unk0x80 = 1;
 	}
+	// Retail clears the owner's flag outside the test.
+	GetWeaponOwner(p_weapon)->m_racerFlags &= ~0x80u;
 	StopWeaponSound(StealthLoopSound(p_weapon));
 	StopWeaponSound(StealthStealSound(p_weapon));
 }
@@ -194,7 +193,7 @@ void __fastcall StopWeaponStealth(GameObject* p_weapon, void*)
 // at 0x0048e090.
 LegoU32 __fastcall UpdateWeaponStealth(GameObject* p_weapon, void*, LegoFloat p_elapsed)
 {
-	LegoU32 result = UpdateWeapon(p_weapon, NULL, p_elapsed);
+	LegoU32 result = DecompThiscallFunction(&UpdateWeapon, p_weapon, p_elapsed);
 	if ((LegoS32) WeaponField<LegoU32>(p_weapon, 0x184) < 5) {
 		return result;
 	}

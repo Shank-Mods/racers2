@@ -186,56 +186,51 @@ LegoU32 __cdecl TraverseTerrainGridRay(
 	LegoBool32(__cdecl* p_testCell)(LegoS32, LegoS32)
 )
 {
-	// The retail walker first clips the ray to the map rectangle, then visits
-	// cell centers in increasing parametric distance. Keep the helper calls
-	// explicit because they also preserve the original boundary behavior.
-	LegoFloat maxX = (LegoFloat) p_width;
-	LegoFloat maxY = (LegoFloat) p_height;
-	LegoFloat tEnter = 0.0f;
-	LegoFloat tExit = 1.0f;
-	if (!ClipTerrainGridSegment(&p_startX, &p_startY, &p_deltaX, &p_deltaY, maxX, maxY)) {
+	// The walker clips the ray to the map rectangle, then visits the cells in
+	// increasing parametric distance. Retail keeps the current cell's centre
+	// as floats and rounds it back to the cell for each test.
+	if (!ClipTerrainGridSegment(&p_startX, &p_startY, &p_deltaX, &p_deltaY, (LegoFloat) p_width, (LegoFloat) p_height)) {
 		return 1;
 	}
-	LegoS32 column = RoundFloatUsingCurrentFpuMode(p_startX - 0.5f);
-	LegoS32 row = RoundFloatUsingCurrentFpuMode(p_startY - 0.5f);
-	if (p_testCell(column, row) == FALSE) {
-		return 1;
-	}
+	LegoFloat centerX = (LegoFloat) RoundFloatUsingCurrentFpuMode(p_startX - 0.5f) + 0.5f;
+	LegoFloat centerY = (LegoFloat) RoundFloatUsingCurrentFpuMode(p_startY - 0.5f) + 0.5f;
 	for (;;) {
-		LegoFloat tx = 1000.0f;
-		LegoFloat ty = 1000.0f;
-		LegoS32 stepX = 0;
-		LegoS32 stepY = 0;
-		if (p_deltaX > 0.001f) {
-			stepX = 1;
-			tx = ((LegoFloat) column + 1.0f - p_startX) / p_deltaX;
-		}
-		else if (p_deltaX < -0.001f) {
-			stepX = -1;
-			tx = ((LegoFloat) column - p_startX) / p_deltaX;
-		}
-		if (p_deltaY > 0.001f) {
-			stepY = 1;
-			ty = ((LegoFloat) row + 1.0f - p_startY) / p_deltaY;
-		}
-		else if (p_deltaY < -0.001f) {
-			stepY = -1;
-			ty = ((LegoFloat) row - p_startY) / p_deltaY;
-		}
-		if (tx <= ty) {
-			if (tx > 1000.0f || tx > 1.0f) {
-				return 1;
-			}
-			column += stepX;
-		}
-		else {
-			if (ty > 1000.0f || ty > 1.0f) {
-				return 1;
-			}
-			row += stepY;
-		}
+		LegoS32 column = RoundFloatUsingCurrentFpuMode(centerX - 0.5f);
+		LegoS32 row = RoundFloatUsingCurrentFpuMode(centerY - 0.5f);
 		if (p_testCell(column, row) == FALSE) {
 			return 1;
+		}
+		LegoFloat ty = 1000.0f;
+		LegoFloat tx = 1000.0f;
+		LegoFloat halfStepX = 0.0f;
+		LegoFloat halfStepY = 0.0f;
+		if (p_deltaX < -0.001f) {
+			halfStepX = -0.5f;
+			tx = (centerX - 0.5f - p_startX) / p_deltaX;
+		}
+		else if (p_deltaX > 0.001f) {
+			halfStepX = 0.5f;
+			tx = (centerX + 0.5f - p_startX) / p_deltaX;
+		}
+		if (p_deltaY < -0.001f) {
+			halfStepY = -0.5f;
+			ty = (centerY - 0.5f - p_startY) / p_deltaY;
+		}
+		else if (p_deltaY > 0.001f) {
+			halfStepY = 0.5f;
+			ty = (centerY + 0.5f - p_startY) / p_deltaY;
+		}
+		if (ty < tx) {
+			if (ty > 1.0f) {
+				return 1;
+			}
+			centerY = halfStepY + halfStepY + centerY;
+		}
+		else {
+			if (tx > 1.0f) {
+				return 1;
+			}
+			centerX = halfStepX + halfStepX + centerX;
 		}
 	}
 }

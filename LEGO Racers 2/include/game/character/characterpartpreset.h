@@ -6,7 +6,7 @@
 // The exact interpretation of the three vectors is still being traced.
 // Character/player setup selects these records at a 0x28-byte stride.
 struct CharacterPartPreset {
-	LegoU32 m_kind;
+	LegoS32 m_kind; // retail compares it signed
 	Vector3 m_first;
 	Vector3 m_second;
 	Vector3 m_third;

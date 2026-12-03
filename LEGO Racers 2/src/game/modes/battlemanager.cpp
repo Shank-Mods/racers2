@@ -4,7 +4,7 @@
 #include "frontend/secondary/secondarymanager.h"
 #include "frontend/secondary/secondarymessagebox.h"
 #include "game/controller/gamecontrollerinitialization.h"
-#include "game/modes/controllerdeferred.h"
+#include "game/modes/battlemanager.h"
 #include "game/objects/gameobjectdispatch.h"
 #include "game/race/racesupport.h"
 #include "game/recording/controllerrecordingservice.h"
@@ -18,30 +18,6 @@
 #include <new>
 #include "game/weapons/weaponsmanager.h"
 
-// The battle arena mode (PS2 BattleManager): the racers start at full
-// health; a racer whose car is wrecked is knocked out, and the last one left
-// wins.
-
-// One racer's standing, in session order.
-struct BattleRacerRecord {
-	LegoFloat m_score;    // 0x00, health fraction while in, then the knock-out order
-	LegoU32 m_knockedOut; // 0x04
-	LegoS32 m_place;      // 0x08, 1 for the leader; the race HUD shows it
-};
-DECOMP_SIZE_ASSERT(BattleRacerRecord, 0x0c);
-
-struct BattleManager : GameObject {
-	LegoU32 m_state;                // 0x58: 0 setup, 1 get ready, 2 fight, 3 fighting, 4 over,
-	                                // 5 network wait, 6 results, 7 left, 8 idle
-	LegoFloat m_elapsed;            // 0x5c, seconds in the state
-	BattleRacerRecord m_racers[8];  // 0x60
-	LegoFloat m_nextKnockoutScore;  // 0xc0, -1000 for the first racer out, then +100 each
-	BattleManager(GameObjectTemplate*);
-	~BattleManager();
-	void UpdateBattleInfo();
-	void EndBattle(LegoU32 p_destroyTrack);
-};
-DECOMP_SIZE_ASSERT(BattleManager, 0xc4);
 static LegoU32 __fastcall GetBattleManagerSize(GameObject*, void*);
 static GameObject* __fastcall DestroyBattleManager(GameObject*, void*, LegoU32);
 static LegoU32 __fastcall UpdateBattleManager(GameObject*, void*, LegoU32);
@@ -309,16 +285,15 @@ static LegoU32 __fastcall UpdateBattleManager(GameObject* p_object, void*, LegoU
 // Racers still in score their car's health fraction (the mobile's +0x2bc
 // over +0x2b0); then the places go by score, highest first, which puts the
 // knocked-out racers last, the first one out last of all.
-// STUB: LEGORACERS2 0x00406710
+// FUNCTION: LEGORACERS2 0x00406710
 void BattleManager::UpdateBattleInfo()
 {
-	BattleRacerRecord* record = m_racers;
 	LegoS32 index;
-	for (index = 0; index < GetBattleRacerCount(); index++, record++) {
-		record->m_place = -1;
-		if (record->m_knockedOut == 0) {
+	for (index = 0; index < GetBattleRacerCount(); index++) {
+		m_racers[index].m_place = -1;
+		if (m_racers[index].m_knockedOut == 0) {
 			LegoU8* mobile = (LegoU8*) GetBattleRacer(index)->m_mobile;
-			record->m_score = *(LegoFloat*) (mobile + 0x2bc) / *(LegoFloat*) (mobile + 0x2b0);
+			m_racers[index].m_score = *(LegoFloat*) (mobile + 0x2bc) / *(LegoFloat*) (mobile + 0x2b0);
 		}
 	}
 	LegoS32 place = 1;
@@ -326,10 +301,9 @@ void BattleManager::UpdateBattleInfo()
 		LegoFloat best = -1100.0f;
 		LegoS32 chosen = 0;
 		LegoBool32 found = FALSE;
-		record = m_racers;
-		for (index = 0; index < GetBattleRacerCount(); index++, record++) {
-			if (record->m_place < 0 && best < record->m_score) {
-				best = record->m_score;
+		for (index = 0; index < GetBattleRacerCount(); index++) {
+			if (m_racers[index].m_place < 0 && best < m_racers[index].m_score) {
+				best = m_racers[index].m_score;
 				chosen = index;
 				found = TRUE;
 			}
@@ -344,13 +318,12 @@ void BattleManager::UpdateBattleInfo()
 
 // The racer that is not p_racer (the last such in the session list): the
 // two-player battle's opponent.
-// STUB: LEGORACERS2 0x004067e0
-GameObject* __fastcall FindBattleOpponent(GameObject*, void*, GameObject* p_racer)
+// FUNCTION: LEGORACERS2 0x004067e0
+GameObject* BattleManager::FindOpponent(GameObject* p_racer)
 {
-	GameControllerSession* session = GetGameControllerSession();
 	GameObject* opponent = NULL;
-	for (LegoS32 index = 0; index < (LegoS32) session->m_unk0x18; ++index) {
-		GameObject* racer = (GameObject*) session->m_unk0x28[index];
+	for (LegoS32 index = 0; index < GetBattleRacerCount(); index++) {
+		GameObject* racer = GetBattleRacer(index);
 		if (racer != p_racer) {
 			opponent = racer;
 		}
@@ -386,12 +359,11 @@ void BattleManager::EndBattle(LegoU32 p_destroyTrack)
 
 // The menu's "restart": end the battle, keep the track, set up again, and
 // call the audio service's slot +0x50 with 2. PS2 BattleManager::RestartBattle.
-// STUB: LEGORACERS2 0x00406930
-void __fastcall RestartSecondaryBattle(void* p_manager, void*)
+// FUNCTION: LEGORACERS2 0x00406930
+void BattleManager::RestartBattle()
 {
-	BattleManager* manager = (BattleManager*) p_manager;
-	manager->EndBattle(0);
-	manager->m_state = 0;
+	EndBattle(0);
+	m_state = e_stateSetUp;
 	AudioService* audio = GetAudioService(TRUE);
 	DecompThiscallVoid(&audio->m_vtable->m_unk0x50, audio, 2);
 }
@@ -399,22 +371,22 @@ void __fastcall RestartSecondaryBattle(void* p_manager, void*)
 // The menu's "quit": end the battle, unload the track and put the game
 // controller in state 2 (back to the menus). PS2 BattleManager::QuitBattle.
 // FUNCTION: LEGORACERS2 0x00406960
-void __fastcall FinishSecondaryBattle(void* p_manager, void*)
+void BattleManager::QuitBattle()
 {
-	((BattleManager*) p_manager)->EndBattle(1);
+	EndBattle(1);
 	g_gameController.m_state = 2;
 	g_gameController.m_stateStarted = 0;
 }
 
-// The battle's per-racer word at +0x68 (12 bytes per session racer), 0 for
-// a racer not in the session. The race HUD shows it as the place.
+// The racer's place, 0 for a racer not in the session. The race HUD shows
+// it.
 // FUNCTION: LEGORACERS2 0x00406980
-LegoS32 __fastcall GetBattleRacerPlace(GameObject* p_manager, void*, GameObject* p_racer)
+LegoS32 BattleManager::GetRacerPlace(GameObject* p_racer)
 {
 	GameControllerSession* session = GetGameControllerSession();
 	for (LegoS32 index = 0; index < (LegoS32) session->m_unk0x18; ++index) {
 		if ((GameObject*) session->m_unk0x28[index] == p_racer) {
-			return *(LegoS32*) ((LegoU8*) p_manager + 0x68 + index * 12);
+			return m_racers[index].m_place;
 		}
 	}
 	return 0;

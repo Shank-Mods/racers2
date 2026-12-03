@@ -3,6 +3,7 @@
 #include "audio/reverb/reverbmanager.h"
 #include "frontend/foyer/controllerfoyertaskmanager.h"
 #include "game/controller/gamecontroller.h"
+#include "game/modes/battlemanager.h"
 #include "game/objects/gameobjectrenderprep.h"
 #include "game/race/legoracer.h"
 #include "game/session/gamecontrollersession.h"
@@ -12,6 +13,10 @@
 #include <math.h>
 
 LegoU32 __fastcall GetControllerTaskActionStatus(void*, void*, LegoU32);
+
+// Metres per second to miles per hour. Retail reads it from memory (defined
+// after the camera update), so its products are not folded.
+extern const LegoFloat g_cameraMilesPerHour;
 
 template <class T>
 static T& CameraField(void* p_object, LegoU32 p_offset)
@@ -27,13 +32,35 @@ static inline PhysicalLifecycleState* CameraTransform(GameObject* p_object)
 static inline const Vector3* CameraObjectPosition(GameObject* p_object)
 {
 	PhysicalLifecycleState* transform = CameraTransform(p_object);
-	return transform->GetTransformDispatch()->m_position(transform, NULL);
+	return DecompThiscall(&transform->GetTransformDispatch()->m_position, transform);
 }
 
 static inline const Matrix3* CameraObjectRotation(GameObject* p_object)
 {
 	PhysicalLifecycleState* transform = CameraTransform(p_object);
-	return transform->GetTransformDispatch()->m_rotation(transform, NULL);
+	return DecompThiscall(&transform->GetTransformDispatch()->m_rotation, transform);
+}
+
+// The object the camera follows (+0x1e8); retail reads it again at each use.
+static inline GameObject* CameraSubject(void* p_controller)
+{
+	return CameraField<GameObject*>(p_controller, 0x1e8);
+}
+
+// The scene's environment flags (secondary manager +0x17c, +0x178).
+static inline LegoU32 CameraEnvironmentFlags()
+{
+	return CameraField<LegoU32>(CameraField<void*>(g_gameController.m_secondaryManager, 0x17c), 0x178);
+}
+
+// The camera's offset from its target (+0x168).
+static inline void SetCameraOffset(void* p_controller, const Vector3* p_position, const Vector3* p_target)
+{
+	Vector3* offset = &CameraField<Vector3>(p_controller, 0x168);
+	*offset = *p_position;
+	offset->m_x = offset->m_x - p_target->m_x;
+	offset->m_y = offset->m_y - p_target->m_y;
+	offset->m_z = offset->m_z - p_target->m_z;
 }
 
 // STUB: LEGORACERS2 0x00449750
@@ -50,24 +77,22 @@ LegoU32 __fastcall UpdateControllerFollowCamera(
 	if (DecompThiscallFunction(&GetControllerTaskActionStatus, manager, CameraField<LegoU32>(p_controller, 0x58)) == 1) {
 		return 0;
 	}
-	GameObject* subject = CameraField<GameObject*>(p_controller, 0x1e8);
-	void* environment = CameraField<void*>(g_gameController.m_secondaryManager, 0x17c);
 	Vector3 position;
 	Vector3 target;
 	Vector3 up;
-	if ((CameraField<LegoU32>(environment, 0x178) & 0x400) != 0) {
-		target = *CameraObjectPosition(subject);
+	if ((CameraEnvironmentFlags() & 0x400) != 0) {
+		target = *CameraObjectPosition(CameraSubject(p_controller));
 		LegoU32 overhead = ((ReverbManager*) g_gameController.m_reverbManager)->FindVolume(&target) == NULL &&
 						   (CameraField<LegoU32>(p_controller, 0xd8) & 4) == 0;
-		if (overhead == CameraField<LegoU32>(p_controller, 0x1bc)) {
-			if (CameraField<LegoS32>(p_controller, 0x1c0) > 0) {
-				--CameraField<LegoS32>(p_controller, 0x1c0);
+		if (overhead != CameraField<LegoU32>(p_controller, 0x1bc)) {
+			if (++CameraField<LegoS32>(p_controller, 0x1c0) >= 5) {
+				CameraField<LegoU32>(p_controller, 0x1c0) = 0;
+				CameraField<LegoU32>(p_controller, 0x1bc) = CameraField<LegoU32>(p_controller, 0x1bc) == 0;
+				CameraField<LegoU32>(p_controller, 0xac) = 1;
 			}
 		}
-		else if (++CameraField<LegoS32>(p_controller, 0x1c0) >= 5) {
-			CameraField<LegoU32>(p_controller, 0x1c0) = 0;
-			CameraField<LegoU32>(p_controller, 0x1bc) = CameraField<LegoU32>(p_controller, 0x1bc) == 0;
-			CameraField<LegoU32>(p_controller, 0xac) = 1;
+		else if (CameraField<LegoS32>(p_controller, 0x1c0) > 0) {
+			--CameraField<LegoS32>(p_controller, 0x1c0);
 		}
 		if (CameraField<LegoU32>(p_controller, 0x1bc) != 0) {
 			up.m_x = -1.0f;
@@ -83,14 +108,14 @@ LegoU32 __fastcall UpdateControllerFollowCamera(
 				}
 			}
 			position = target;
-			const Vector3* velocity = &CameraField<Vector3>(subject, 0x118);
-			p_distance = (LegoFloat) sqrt(velocity->Dot(velocity)) * 2.237414598464966f * 0.4f + 24.0f;
+			const Vector3* velocity = &CameraField<Vector3>(CameraSubject(p_controller), 0x118);
+			p_distance = (LegoFloat) sqrt(velocity->Dot(velocity)) * g_cameraMilesPerHour * 0.4f + 24.0f;
 			if (g_gameControllerSession->m_selectedMode == 2 && p_distance > 32.0f) {
 				p_distance = 32.0f;
 			}
 			position.m_y += p_distance;
 			DecompThiscallFunction(&SetGameObjectLookAt, p_camera, &position, &target, &up);
-			const Matrix3* rotation = CameraObjectRotation(subject);
+			const Matrix3* rotation = CameraObjectRotation(CameraSubject(p_controller));
 			LegoFloat x = rotation->m_values[2][0] * p_distance * 0.5f;
 			LegoFloat z = rotation->m_values[0][0] * p_distance * 0.6666600108146667f;
 			if (g_gameControllerSession->m_unk0x00 == 1) {
@@ -106,9 +131,16 @@ LegoU32 __fastcall UpdateControllerFollowCamera(
 				position.m_z -= z;
 			}
 			if (CameraField<LegoU32>(p_controller, 0xac) == 0) {
-				position.Scale(0.1f);
-				CameraField<Vector3>(p_controller, 0x180).Scale(0.9f);
-				position.Add(&CameraField<Vector3>(p_controller, 0x180));
+				Vector3* previous = &CameraField<Vector3>(p_controller, 0x180);
+				position.m_x = position.m_x * 0.1f;
+				position.m_y = position.m_y * 0.1f;
+				position.m_z = position.m_z * 0.1f;
+				previous->m_x = previous->m_x * 0.9f;
+				previous->m_y = previous->m_y * 0.9f;
+				previous->m_z = previous->m_z * 0.9f;
+				position.m_x = position.m_x + previous->m_x;
+				position.m_y = position.m_y + previous->m_y;
+				position.m_z = position.m_z + previous->m_z;
 			}
 			else {
 				CameraField<LegoU32>(p_controller, 0xac) = 0;
@@ -117,8 +149,7 @@ LegoU32 __fastcall UpdateControllerFollowCamera(
 			DecompThiscallVoid(&transform->GetTransformDispatch()->m_setPosition, transform, &position);
 			CameraField<Vector3>(p_controller, 0x180) = position;
 			CameraField<Vector3>(p_controller, 0x180) = *CameraObjectPosition(p_camera);
-			CameraField<Vector3>(p_controller, 0x168) = position;
-			CameraField<Vector3>(p_controller, 0x168).Subtract(&target);
+			SetCameraOffset(p_controller, &position, &target);
 			*p_updated = 1;
 			return 1;
 		}
@@ -127,12 +158,13 @@ LegoU32 __fastcall UpdateControllerFollowCamera(
 		p_height *= 0.7f;
 	}
 	if ((g_gameController.m_state == 4 && CameraField<LegoS32>(g_gameController.m_raceManager, 0x58) < 2) ||
-		(g_gameController.m_state == 5 && CameraField<LegoS32>(g_gameController.m_battleManager, 0x58) < 3)) {
+		(g_gameController.m_state == 5 &&
+		 ((BattleManager*) g_gameController.m_battleManager)->m_state < BattleManager::e_stateFighting)) {
 		p_distance *= 1.5f;
 		p_height = 0.0f;
 	}
-	target = *CameraObjectPosition(subject);
-	const Matrix3* rotation = CameraObjectRotation(subject);
+	target = *CameraObjectPosition(CameraSubject(p_controller));
+	const Matrix3* rotation = CameraObjectRotation(CameraSubject(p_controller));
 	Vector3 forward;
 	forward.m_x = rotation->m_values[0][2];
 	forward.m_y = rotation->m_values[1][2];
@@ -174,10 +206,14 @@ LegoU32 __fastcall UpdateControllerFollowCamera(
 	position.m_x = vertical.m_x * height + -p_distance * forward.m_x + target.m_x;
 	position.m_y = vertical.m_y * height + -p_distance * forward.m_y + target.m_y;
 	position.m_z = vertical.m_z * height + -p_distance * forward.m_z + target.m_z;
+	Vector3 previous = CameraField<Vector3>(p_controller, 0x180);
 	if (CameraField<LegoU32>(p_controller, 0xac) == 0) {
-		const Vector3* velocity = &CameraField<Vector3>(subject, 0x118);
-		LegoFloat speed = forward.Dot(velocity);
+		const Vector3* velocity = &CameraField<Vector3>(CameraSubject(p_controller), 0x118);
+		position.m_x = position.m_x - previous.m_x;
+		position.m_y = position.m_y - previous.m_y;
+		position.m_z = position.m_z - previous.m_z;
 		LegoFloat factor = 0.04f;
+		LegoFloat speed = forward.m_z * velocity->m_z + forward.m_y * velocity->m_y + forward.m_x * velocity->m_x;
 		if (speed < 0.0f) {
 			factor = speed * -0.01f;
 			if (factor > 0.4f) {
@@ -185,16 +221,27 @@ LegoU32 __fastcall UpdateControllerFollowCamera(
 			}
 			factor += 0.04f;
 		}
-		Vector3 previous = CameraField<Vector3>(p_controller, 0x180);
-		position.Subtract(&previous);
-		position.Scale(factor);
-		position.Add(&previous);
-		position.Subtract(&target);
-		LegoFloat length = (LegoFloat) sqrt(position.Dot(&position));
-		if (length > p_distance * 1.5f) {
-			position.Scale(p_distance * 1.5f / length);
+		position.m_x = position.m_x * factor;
+		position.m_y = position.m_y * factor;
+		position.m_z = position.m_z * factor;
+		position.m_x = previous.m_x + position.m_x;
+		position.m_y = position.m_y + previous.m_y;
+		position.m_z = position.m_z + previous.m_z;
+		position.m_x = position.m_x - target.m_x;
+		position.m_y = position.m_y - target.m_y;
+		position.m_z = position.m_z - target.m_z;
+		LegoFloat length =
+			(LegoFloat) sqrt(position.m_x * position.m_x + position.m_y * position.m_y + position.m_z * position.m_z);
+		LegoFloat limit = p_distance * 1.5f;
+		if (length > limit) {
+			LegoFloat scale = limit / length;
+			position.m_x = position.m_x * scale;
+			position.m_y = position.m_y * scale;
+			position.m_z = position.m_z * scale;
 		}
-		position.Add(&target);
+		position.m_x = position.m_x + target.m_x;
+		position.m_y = position.m_y + target.m_y;
+		position.m_z = position.m_z + target.m_z;
 	}
 	else {
 		CameraField<LegoU32>(p_controller, 0xac) = 0;
@@ -210,10 +257,12 @@ LegoU32 __fastcall UpdateControllerFollowCamera(
 		target.m_z -= forward.m_z * 10.0f;
 		DecompThiscallFunction(&SetGameObjectLookAt, p_camera, &position, &target, &up);
 	}
-	LegoU32 flags = CameraField<LegoU32>(environment, 0x178);
+	LegoU32 flags = CameraEnvironmentFlags();
 	if ((flags & 0x1000) != 0 && (flags & 0x400) == 0) {
-		const Vector3* velocity = &CameraField<Vector3>(subject, 0x118);
-		LegoFloat speed = (LegoFloat) sqrt(velocity->Dot(velocity)) * 2.237414598464966f * 0.007692307699471712f;
+		const Vector3* velocity = &CameraField<Vector3>(CameraSubject(p_controller), 0x118);
+		LegoFloat speed =
+			(LegoFloat) sqrt(velocity->m_x * velocity->m_x + velocity->m_y * velocity->m_y + velocity->m_z * velocity->m_z) *
+			g_cameraMilesPerHour * 0.007692307699471712f;
 		if (speed > 1.0f) {
 			speed = 1.0f;
 		}
@@ -224,11 +273,13 @@ LegoU32 __fastcall UpdateControllerFollowCamera(
 	else {
 		CameraField<LegoFloat>(p_camera, 0x1a4) = 90.0f;
 	}
-	CameraField<Vector3>(p_controller, 0x168) = position;
-	CameraField<Vector3>(p_controller, 0x168).Subtract(&target);
+	SetCameraOffset(p_controller, &position, &target);
 	*p_updated = 1;
 	return 1;
 }
+
+// GLOBAL: LEGORACERS2 0x0053189c
+const LegoFloat g_cameraMilesPerHour = 2.237414598464966f;
 
 // The control data the racer acts on: the player's, for a player (control 1
 // or 3) or when p_forceLive is set, otherwise the AI's.

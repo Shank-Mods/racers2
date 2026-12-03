@@ -196,14 +196,14 @@ void __fastcall DeployWeaponNemesis(GameObject* p_weapon, void*)
 }
 
 // Slot +0x60: hides and stops the weapon and stops the loop sound.
-// STUB: LEGORACERS2 0x00487860
+// FUNCTION: LEGORACERS2 0x00487860
 void __fastcall StopWeaponNemesis(GameObject* p_weapon, void*)
 {
 	HideWeaponObject(p_weapon);
 	if ((p_weapon->m_flags & 2) != 2) {
 		p_weapon->m_flags |= 2;
 	}
-	StopWeapon(p_weapon, NULL);
+	DecompThiscallFunctionVoid(&StopWeapon, p_weapon);
 	StopWeaponSound(NemesisSound(p_weapon, e_nemesisLoopSound));
 }
 
@@ -213,7 +213,7 @@ void __fastcall StopWeaponNemesis(GameObject* p_weapon, void*)
 // at 0x00487860.
 LegoU32 __fastcall UpdateWeaponNemesis(GameObject* p_weapon, void*, LegoFloat p_elapsed)
 {
-	LegoU32 result = UpdateWeapon(p_weapon, NULL, p_elapsed);
+	LegoU32 result = DecompThiscallFunction(&UpdateWeapon, p_weapon, p_elapsed);
 	if ((LegoS32) WeaponField<LegoU32>(p_weapon, 0x184) < 5) {
 		return result;
 	}

@@ -258,7 +258,7 @@ GameObject* __fastcall DestroyWeaponCorkscrew(GameObject* p_weapon, void*, LegoU
 
 // Puts the class tables back and runs the model object's destructor. The
 // child objects are destroyed by RemoveWeaponCorkscrew, not here.
-// STUB: LEGORACERS2 0x00483b00
+// FUNCTION: LEGORACERS2 0x00483b00
 void WeaponCorkscrew::Destruct()
 {
 	SetWeaponTables(this, &g_weaponCorkscrewObjectDispatch, &g_weaponCorkscrewLifecycleDispatch);
@@ -676,29 +676,44 @@ void __fastcall ResetCorkscrewTrail(GameObject* p_weapon, void*)
 // of half size 0.75 shrinking by 0.09 each, starting two units behind and
 // spaced by a random 16..47 / 256. All use the texture of the current frame,
 // which advances 0..7 (two frames per texture).
+// One trail corner: (p_x, p_y, p_depth) in the drill's axes, moved to its
+// position.
+static inline void SetCorkscrewTrailCorner(
+	WeaponCorkscrew* p_weapon,
+	ExplosionQuadCorner* p_corner,
+	const Matrix3* p_axes,
+	LegoFloat p_x,
+	LegoFloat p_y,
+	LegoFloat p_depth
+)
+{
+	Vector3 point;
+	point.m_x = p_x;
+	point.m_y = p_y;
+	point.m_z = p_depth;
+	point.FUN_004a4e00(p_axes);
+	point.m_x = point.m_x + p_weapon->m_physical.m_position.m_x;
+	point.m_y = point.m_y + p_weapon->m_physical.m_position.m_y;
+	point.m_z = point.m_z + p_weapon->m_physical.m_position.m_z;
+	*(Vector3*) p_corner = point;
+}
+
 // STUB: LEGORACERS2 0x004852e0
 void __fastcall UpdateCorkscrewTrail(WeaponCorkscrew* p_weapon, void*)
 {
 	Matrix3 axes = *GetStateRotation(&p_weapon->m_physical);
-	LegoFloat spacing = (LegoFloat) ((rand() & 0x1f) + 0x10) * (1.0f / 256.0f);
-	LegoFloat half = 0.75f;
+	LegoS32 random = rand();
 	LegoFloat depth = -2.0f;
-	const Vector3* position = &p_weapon->m_physical.m_position;
+	LegoFloat half = 0.75f;
+	LegoFloat spacing = (LegoFloat) ((random & 0x1f) + 0x10) * (1.0f / 256.0f);
 	for (LegoS32 index = 0; index < 8; index++) {
 		ExplosionQuad* quad = &p_weapon->m_trail[index];
 		quad->m_texture = p_weapon->m_trailTextures[p_weapon->m_trailFrame >> 1];
-		static const LegoFloat signs[4][2] = {{-1.0f, 1.0f}, {1.0f, 1.0f}, {-1.0f, -1.0f}, {1.0f, -1.0f}};
-		for (LegoS32 corner = 0; corner < 4; corner++) {
-			Vector3 point;
-			point.m_x = signs[corner][0] * half;
-			point.m_y = signs[corner][1] * half;
-			point.m_z = depth;
-			point.FUN_004a4e00(&axes);
-			Vector3* target = (Vector3*) &quad->m_corners[corner];
-			target->m_x = point.m_x + position->m_x;
-			target->m_y = point.m_y + position->m_y;
-			target->m_z = point.m_z + position->m_z;
-		}
+		LegoFloat negativeHalf = -half;
+		SetCorkscrewTrailCorner(p_weapon, &quad->m_corners[0], &axes, negativeHalf, half, depth);
+		SetCorkscrewTrailCorner(p_weapon, &quad->m_corners[1], &axes, half, half, depth);
+		SetCorkscrewTrailCorner(p_weapon, &quad->m_corners[2], &axes, negativeHalf, negativeHalf, depth);
+		SetCorkscrewTrailCorner(p_weapon, &quad->m_corners[3], &axes, half, negativeHalf, depth);
 		depth -= spacing;
 		half -= 0.09f;
 	}
