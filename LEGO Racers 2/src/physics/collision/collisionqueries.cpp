@@ -967,39 +967,35 @@ LegoBool32 CollisionBoxRecord::SelectMinimumBoxAxis(
 {
 	Vector3 axes[15];
 	LegoFloat overlaps[15];
-	LegoFloat minimum = 1000000.0f;
-	LegoS32 index = 0;
-	LegoS32 i;
 	if (TestOrientedBoxAxes(p_second, p_centerDelta, axes, overlaps) == FALSE) {
 		return FALSE;
 	}
-	for (i = 0; i < 15; ++i) {
+	// Retail keeps the running minimum in *p_penetration and the chosen
+	// axis's length for the normalization below (1 when no axis is usable).
+	LegoFloat bestLength = 1.0f;
+	*p_penetration = 1000000.0f;
+	for (LegoS32 i = 0; i < 15; ++i) {
 		const LegoFloat lengthSquared =
-			axes[i].m_x * axes[i].m_x + axes[i].m_y * axes[i].m_y + axes[i].m_z * axes[i].m_z;
+			axes[i].m_x * axes[i].m_x + axes[i].m_z * axes[i].m_z + axes[i].m_y * axes[i].m_y;
 		if (lengthSquared >= 0.0000001f) {
 			const LegoFloat length = (LegoFloat) sqrt(lengthSquared);
-			const LegoFloat penetration = overlaps[i] / length;
-			if (penetration < minimum) {
-				minimum = penetration;
-				index = i;
-				*p_axis = axes[i];
+			overlaps[i] = overlaps[i] / length;
+			if (overlaps[i] < *p_penetration) {
+				*p_penetration = overlaps[i];
 				*p_axisIndex = i;
+				bestLength = length;
 			}
 		}
 	}
-	*p_penetration = minimum;
-	{
-		const LegoFloat lengthSquared =
-			p_axis->m_x * p_axis->m_x + p_axis->m_y * p_axis->m_y + p_axis->m_z * p_axis->m_z;
-		const LegoFloat inverseLength = 1.0f / (LegoFloat) sqrt(lengthSquared);
-		p_axis->m_x *= inverseLength;
-		p_axis->m_y *= inverseLength;
-		p_axis->m_z *= inverseLength;
-	}
-	if (p_axis->m_x * p_centerDelta->m_x + p_axis->m_y * p_centerDelta->m_y + p_axis->m_z * p_centerDelta->m_z > 0.0f) {
-		p_axis->m_x = -p_axis->m_x;
-		p_axis->m_y = -p_axis->m_y;
-		p_axis->m_z = -p_axis->m_z;
+	*p_axis = axes[*p_axisIndex];
+	const LegoFloat inverseLength = 1.0f / bestLength;
+	p_axis->m_x = inverseLength * p_axis->m_x;
+	p_axis->m_y = inverseLength * p_axis->m_y;
+	p_axis->m_z = inverseLength * p_axis->m_z;
+	if (p_axis->m_z * p_centerDelta->m_z + p_axis->m_y * p_centerDelta->m_y + p_axis->m_x * p_centerDelta->m_x > 0.0f) {
+		p_axis->m_x = p_axis->m_x * -1.0f;
+		p_axis->m_y = p_axis->m_y * -1.0f;
+		p_axis->m_z = p_axis->m_z * -1.0f;
 	}
 	return TRUE;
 }
