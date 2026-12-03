@@ -2508,6 +2508,128 @@ unchanged (md5 of all three files before and after).
   `exception == ACCESS_VIOLATION` test; the runner is the tester's file),
   then the named stack.
 
+## Round 23: the start-up divide by zero, PlayMpegMovie, scans on new drafts
+
+Branch `worktree-agent-ac20a613ceceb5951`, based on work/thiscall-windows
+41e4ecb5, rebased onto 69b9b887 (runners stop on every fatal exception)
+and 32ea55c9 (round 22 merged; the tests below ran before that rebase, on
+a build without round 22's two draw-packet/recording fixes). Baseline 2236
+exact. Scratch in the session scratchpad `r23/`:
+`divscan.py` (every `div`/`idiv` and 64-bit division helper call per
+function, ours against retail), `callers.py ADDR` (direct calls of ADDR in
+retail or, with `--ours`, our frozen build), `holdmutex.py` (below),
+`prtool/pr23.py` (a private copy of the parallel runner that also stops on
+0xc0000094/0xc0000095; no longer needed, the committed runner now does).
+
+### The rare 0xc0000094 while a race loads: found and fixed
+
+Caught with a named stack in a run of 192 short race starts (8 at once,
+9 s each, round 22's debugger change): 1 crash, race-0-track-3 at 3 s,
+first wave, like the two earlier cases:
+
+    __alldiv  <- QueryClockTime  <- InputControllerManager::GetTimingState
+    <- GetElapsedTime <- GetCurrentFrame <- PollInput
+    <- ControllerPollTimerCallback   (the multimedia timer thread)
+
+QueryClockTime divides by `m_cyclesPerSecond`, which was still 0.
+GetSystemClock (0x004b2960, retail does the same) sets its "initialised"
+flag first and then runs SystemClock::Initialize, which busy-waits 250 ms
+to measure the cycle rate and then runs a benchmark. A second thread that
+asks for the clock in that window gets the half-made clock. In a single
+copy the first reader is normally InputControllerManager::InitializePolling's
+PollInput, which holds the poll mutex, so the timer thread cannot poll
+during the calibration. But that mutex is **named**
+(`ATDControlInterfacePollMutex`) and every copy of the game opens the same
+one: with several copies (the parallel tests, `/allowmultiple`) another copy
+holds it while it calibrates its own clock, the start-up poll is skipped,
+the main thread becomes the clock's first reader later (race set-up), and
+the timer thread gets the mutex during that calibration. Retail's code has
+the same race, but retail allows only one copy (the "Saracen II" mutex;
+the fork's `/allowmultiple` lifts it); with one copy it needs the timer
+thread to win against InitializePolling's own poll (very unlikely).
+
+Reproduced at will: `holdmutex.py` holds the named mutex 200 ms out of
+every 220 ms, like a calibrating copy. Old build: 4 of 12 race starts
+crashed with the same stack at 2 s; also a single old copy started next to
+a movie test crashed (exit code 0xc0000094). Fixed build: 0 of 24 with the
+mutex holder. **Fork fix** in GetSystemClock (commented): one thread claims
+the initialisation (InterlockedExchange), any other thread waits with
+Sleep(1) until the clock is ready. Score 92.9 -> 28.0 (the wait). Behaviour
+in a single copy is unchanged.
+
+Other divisions reviewed for race start (`divscan.py`, 82 functions with a
+`div`/`idiv`, same count as retail except shape differences): the divisors
+are constants (360, 10, 3, 5, `% 16`), loaded data fields (terrain tile
+spans, font cell sizes, ADPCM block sizes, Ogg channels: zero only for a
+broken file, same as retail), guarded counts (rain/snow, occlusion cells,
+resource cache, all with retail's guard), or the SystemClock rate (the bug
+above). SystemClock::Initialize's benchmark is guarded (`<= 1000` cycles
+gives 10000). Divisions retail could reach with 0 and ours too, not
+changed: LightningBolt::Update divides by `segments - 1` (1-segment bolt);
+ChooseSecondarySessionCharacters `i % carCount` (attract path, round 21).
+
+Note: the shared poll mutex also means a copy's input poll is skipped while
+another copy holds it (the next poll catches up the missed frames). Not
+changed; noted in `docs/fork-notes.md` under the parallel regression.
+
+### PlayMpegMovie (0x00499500), call by call
+
+Retail: CoCreateInstance graph, MPEG splitter, DirectSound renderer (each
+failure unwinds what exists); AddFilter splitter `MPEGSPLITTER`, audio
+`ATDAUDIORENDERER`; `new MovieTextureRenderer` (game heap, hr ignored);
+AddFilter video `ATDTEXTURERENDERER`; AddSourceFilter `SOURCE`; EnumPins on
+the audio renderer, Next/QueryPinInfo/Release until an input pin; FindPin
+splitter `Input`, video `In`, audio by the enumerated name, source `Output`;
+Connect source -> splitter; FindPin splitter `Audio`, `Video`; Connect both
+(**no result is tested** from EnumPins on); QueryInterface IMediaControl,
+IMediaEvent (skip playback if either fails); ClearMovieTextures, Run, the
+Escape poll loop, Stop; Release events, control, the six pins; RemoveFilter
+source, Release source; RemoveFilter video, audio, splitter; Release audio,
+splitter, graph.
+
+Differences in the draft (now fixed): it gave up on the whole movie when
+any pin look-up or connection failed (retail plays the pictures without
+sound when the audio cannot connect: no sound device, or a stream without
+audio), and its order of creation and release differed. Retail's own leaks,
+kept fixed in ours and commented as fork fixes: QueryPinInfo's reference on
+the DirectSound renderer is never released (the renderer object outlives
+each movie), and a renderer the graph refuses is never deleted. Pins are
+connected only when both were found (retail passes NULL to Connect, which
+quartz answers with E_POINTER; Wine may not). IsMoviePlaybackIncomplete
+(0x0049a1e0) matches retail's behaviour (no FreeEventParams in either).
+In game: the three start-up movies play to the end and the main menu
+appears at 113 s, as before. 34.9 -> 39.7.
+
+### Scans on drafts changed since round 22
+
+Changed since round 22's scan: systemclock.cpp and moviedirectshow.cpp
+(this round), forktesthooks.cpp (avoid-listed). `scan22.py --kinds
+slot,sseq,bound` and `transpose.py` over the whole build: no hit in the two
+changed drafts (PlayMpegMovie's sseq hit from round 22 is gone); the rest
+are round 22's reviewed noise (operand-swapped bounds, `cmp 8; jl` vs
+`cmp 7; jle`) and round 22's two fixes (merged after the scan).
+
+### Results
+
+**2236 exact** (unchanged; compare.py exit 0, no exact function lost).
+PlayMpegMovie 34.9 -> 39.7, GetSystemClock 92.9 -> 28.0 (fork fix).
+portable_check: clang-cl 550/553 (DirectShow SDK headers only), avr32
+176/553, 0 game-code failures. Unit tests: 109 pass (with TEMP set to a
+deep worktree folder the savedir tests fail on their 64-character limit;
+with the normal TEMP they pass).
+
+Parallel regression (`--exe` a copy of the final build, the committed runner
+that now stops on every fatal exception): **29 of 29** ok in about 9 min.
+Documents\Games\LEGO Racers 2 unchanged (md5 before and after all runs).
+Before the fix: 1 crash in 192 short race starts (above); after it, no
+divide by zero in the 24 stressed starts or the 29 regression cases.
+
+### What is left after round 23
+
+- The input poll mutex is shared by all copies of the game; a per-process
+  name under `/allowmultiple` would make parallel copies fully independent
+  (inputcontrollerpolling.cpp, not changed).
+
 ## Patterns (apply them to other drafts)
 
 - **Helpers retail wrote in line.** When a draft calls a named helper that

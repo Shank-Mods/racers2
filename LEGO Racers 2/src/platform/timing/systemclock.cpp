@@ -36,15 +36,38 @@ static SystemClock g_systemClockStorage;
 // GLOBAL: LEGORACERS2 0x00654c18
 static LegoU8 g_systemClockInitialized;
 
+// Fork fix (not retail), see GetSystemClock: set by the thread that
+// initialises the clock (claimed) and once the clock is usable (ready).
+static LONG g_systemClockClaimed;
+static volatile LONG g_systemClockReady;
+
 // The retail routine preserves the general-purpose registers around RDTSC.
 // Keep this as the genuine instruction rather than substituting a wall clock.
 // STUB: LEGORACERS2 0x004b2960
 SystemClock* GetSystemClock()
 {
-	if ((g_systemClockInitialized & 1) == 0) {
-		g_systemClockInitialized |= 1;
-		g_systemClockStorage.Initialize();
-		atexit(SystemClockProcessExit);
+	// Fork fix, not retail: retail sets the "initialised" flag and then
+	// spends at least 250 ms measuring the cycle rate. The input poll timer
+	// (ControllerPollTimerCallback, a multimedia timer thread) also reads the
+	// clock, so when the first reader is the main thread, a poll in that
+	// window got the clock with m_cyclesPerSecond still 0 and QueryClockTime
+	// divided by zero (exception 0xc0000094 while a race loads). Retail's
+	// first reader is normally the poll start-up itself, which holds the poll
+	// mutex; but that mutex is named, so another copy of the game (the
+	// parallel tests, /allowmultiple) can hold it and the main thread gets
+	// there first. Here one thread initialises and any other waits for it.
+	if (g_systemClockReady == 0) {
+		if (InterlockedExchange(&g_systemClockClaimed, 1) == 0) {
+			g_systemClockInitialized |= 1;
+			g_systemClockStorage.Initialize();
+			atexit(SystemClockProcessExit);
+			InterlockedExchange((LONG*) &g_systemClockReady, 1);
+		}
+		else {
+			while (g_systemClockReady == 0) {
+				Sleep(1); // not Sleep(0): the waiter may be a time-critical thread
+			}
+		}
 	}
 	return &g_systemClockStorage;
 }
