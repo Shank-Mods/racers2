@@ -37,6 +37,31 @@
 #include <string.h>
 #include <windows.h>
 
+#if LR2_PLATFORM_LAYER
+#include "platform/host/hostapp.h"
+#include "platform/host/hostclock.h"
+#endif
+
+// The keys and the clock of the warp (fork code): through the host layer in
+// portable builds, the Win32 calls otherwise.
+static LegoBool32 IsWarpKeyDown(LegoS32 p_virtualKey)
+{
+#if LR2_PLATFORM_LAYER
+	return (HostGetAsyncKeyState(p_virtualKey) & 0x8000) != 0;
+#else
+	return (GetAsyncKeyState(p_virtualKey) & 0x8000) != 0;
+#endif
+}
+
+static DWORD ReadWarpMilliseconds()
+{
+#if LR2_PLATFORM_LAYER
+	return HostReadMilliseconds();
+#else
+	return GetTickCount();
+#endif
+}
+
 static LegoS32 g_foyerWarpEnabled = -1;
 static LegoBool32 g_foyerWarpKeyDown = FALSE;
 static LegoBool32 g_foyerSkipKeyDown = FALSE;
@@ -58,7 +83,7 @@ static DWORD g_foyerVortexNoted = 0;
 
 void ForkFoyerDebugNoteBonusVortex(const Vector3* p_position, LegoS32 p_state)
 {
-	DWORD now = GetTickCount();
+	DWORD now = ReadWarpMilliseconds();
 	if (now - g_foyerVortexNoted > 5000) {
 		g_foyerVortexCount = 0;
 		g_foyerVortexNext = 0;
@@ -110,7 +135,7 @@ static void ForkFoyerDebugUpdateBody(FoyerManager* p_manager)
 	// Only while the island is up and driven (free roaming or a story race):
 	// during a scene the island may be unloading (after Sparky's "yes").
 	if (p_manager->m_state != 1 && p_manager->m_state != 9) {
-		DWORD tick = GetTickCount();
+		DWORD tick = ReadWarpMilliseconds();
 		if (tick - g_foyerWarpLastLog >= 2000) {
 			g_foyerWarpLastLog = tick;
 			LegoChar stateLine[96];
@@ -148,15 +173,15 @@ static void ForkFoyerDebugUpdateBody(FoyerManager* p_manager)
 	// under the open menu, and its RETURN crashed in FinishSecondarySelection.
 	LegoBool32 menuOpen = *(LegoS32*) ((LegoU8*) g_gameController.m_unk0x8c + 0x1de8) != -1;
 
-	LegoBool32 keyDown = (GetAsyncKeyState(VK_F8) & 0x8000) != 0 || ForkTestHooksScriptKeyDown(0x42);
+	LegoBool32 keyDown = IsWarpKeyDown(VK_F8) || ForkTestHooksScriptKeyDown(0x42);
 	LegoBool32 pressed = keyDown && !g_foyerWarpKeyDown;
 	g_foyerWarpKeyDown = keyDown;
 
-	LegoBool32 skipDown = (GetAsyncKeyState(VK_F7) & 0x8000) != 0 || ForkTestHooksScriptKeyDown(0x41);
+	LegoBool32 skipDown = IsWarpKeyDown(VK_F7) || ForkTestHooksScriptKeyDown(0x41);
 	LegoBool32 skipPressed = skipDown && !g_foyerSkipKeyDown;
 	g_foyerSkipKeyDown = skipDown;
 
-	DWORD now = GetTickCount();
+	DWORD now = ReadWarpMilliseconds();
 	LegoChar line[256];
 	if (skipPressed && p_manager->m_state == 1) {
 		if (story >= 3 && story <= 6) {
@@ -170,10 +195,10 @@ static void ForkFoyerDebugUpdateBody(FoyerManager* p_manager)
 		ResetFoyerInputMode((GameObject*) p_manager, NULL, 1); // point the arrow at the next goal
 	}
 
-	LegoBool32 spotDown = (GetAsyncKeyState(VK_F6) & 0x8000) != 0 || ForkTestHooksScriptKeyDown(0x40);
+	LegoBool32 spotDown = IsWarpKeyDown(VK_F6) || ForkTestHooksScriptKeyDown(0x40);
 	LegoBool32 spotPressed = spotDown && !g_foyerSpotKeyDown;
 	g_foyerSpotKeyDown = spotDown;
-	LegoBool32 backDown = (GetAsyncKeyState(VK_F5) & 0x8000) != 0 || ForkTestHooksScriptKeyDown(0x3f);
+	LegoBool32 backDown = IsWarpKeyDown(VK_F5) || ForkTestHooksScriptKeyDown(0x3f);
 	LegoBool32 backPressed = backDown && !g_foyerSpotBackKeyDown;
 	g_foyerSpotBackKeyDown = backDown;
 	if ((spotPressed || backPressed) && p_manager->m_state == 1 && !menuOpen) {
@@ -199,7 +224,7 @@ static void ForkFoyerDebugUpdateBody(FoyerManager* p_manager)
 			break;
 		}
 	}
-	LegoBool32 vortexDown = (GetAsyncKeyState(VK_F4) & 0x8000) != 0 || ForkTestHooksScriptKeyDown(0x3e);
+	LegoBool32 vortexDown = IsWarpKeyDown(VK_F4) || ForkTestHooksScriptKeyDown(0x3e);
 	LegoBool32 vortexPressed = vortexDown && !g_foyerVortexKeyDown;
 	g_foyerVortexKeyDown = vortexDown;
 	if (vortexPressed && !menuOpen && g_foyerVortexCount > 0) {
