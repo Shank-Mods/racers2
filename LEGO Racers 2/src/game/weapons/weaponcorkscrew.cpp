@@ -1068,7 +1068,7 @@ GameObject* __fastcall DestroyDiskSensor(GameObject* p_sensor, void*, LegoU32 p_
 	return p_sensor;
 }
 
-// STUB: LEGORACERS2 0x0048d5e0
+// FUNCTION: LEGORACERS2 0x0048d5e0
 void DiskSensor::Destruct()
 {
 	SetWeaponTables(this, &g_weaponDiskSensorObjectDispatch, &g_weaponDiskSensorLifecycleDispatch);

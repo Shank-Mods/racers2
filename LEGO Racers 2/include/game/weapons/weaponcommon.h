@@ -51,6 +51,16 @@ inline void SetWeaponTables(
 	WeaponField<const PhysicalLifecycleDispatch*>(p_weapon, 0x58) = p_lifecycle;
 }
 
+inline void SetWeaponTables(
+	GameObject* p_object,
+	const WeaponSensorObjectDispatch* p_dispatch,
+	const PhysicalLifecycleDispatch* p_lifecycle
+)
+{
+	p_object->m_vtable = (const GameObjectDispatchView*) p_dispatch;
+	WeaponField<const PhysicalLifecycleDispatch*>(p_object, 0x58) = p_lifecycle;
+}
+
 inline void ConstructWeaponQuads(GameObject* p_weapon, LegoU32 p_offset, LegoS32 p_count)
 {
 	for (LegoS32 index = 0; index < p_count; index++) {
@@ -59,6 +69,6 @@ inline void ConstructWeaponQuads(GameObject* p_weapon, LegoU32 p_offset, LegoS32
 	}
 }
 
-void __fastcall InitializeWeapon(GameObject*, void*);     // 481410
+void __fastcall InitializeWeapon(GameObject*, void*); // 481410
 
 #endif // LR2_WEAPONCOMMON_H

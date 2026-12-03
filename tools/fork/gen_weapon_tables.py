@@ -4,19 +4,21 @@
 
 Every weapon class has two dispatch tables: a 26-slot object table and a
 20-slot physical-state table. Most slots hold the same functions as the foyer
-model object's tables (retail 0x005362b4 and 0x00536264), which the rebuild
-already has. This script reads each weapon table from the configured original
-and emits, per class, the list of slots that differ:
+model object's tables (retail 0x005362b4 and 0x00536264). This script reads
+each weapon table from the configured original and writes every slot out as
+constant data, as retail has them:
 
-  * a shared trivial function (return, return 0, return 1 ...) maps to the
-    rebuild's existing one;
+  * a slot equal to the foyer table's uses the foyer function (FOYER_OBJECT_
+    NAMES, FOYER_LIFECYCLE_NAMES below, in the order of foyermodelrender.cpp);
+  * a recovered function (RECOVERED) or shared trivial function (TRIVIAL)
+    maps to the rebuild's;
   * "mov eax, imm32; ret" in slot +0x50 becomes a size function;
   * anything else becomes a guard that stops the game and reports the retail
-    address of the missing function.
+    address of the missing function (none are left).
 
-The generated file builds the tables at start-up by copying the foyer tables
-and applying those lists. Replace a guard by adding the recovered function to
-RECOVERED below and regenerating. Nothing is executed from the original.
+Slots whose function the rebuild can only reach through a pointer variable
+(RUNTIME) are stored at start-up. Replace a guard by adding the recovered
+function to RECOVERED and regenerating. Nothing is executed from the original.
 """
 import os
 import struct
@@ -29,14 +31,31 @@ FOYER_LIFECYCLE = 0x00536264
 OBJECT_SLOTS = 26
 LIFECYCLE_SLOTS = 20
 
-# Retail targets of the plain GameObject table (GAME_OBJECT_BASE_DISPATCH_
-# INITIALIZER), the reference for classes that are not model objects. Slot
-# +0x10 is never shared, so its entry does not matter.
-GAMEOBJECT_OBJECT = [
-    0x004534E0, 0x004A3010, 0x004038D0, 0x004038D0, 0x00000000, 0x00403920, 0x00403900, 0x004BA270,
-    0x00403910, 0x00403910, 0x004038D0, 0x004038D0, 0x004AA790, 0x00403930, 0x00403910, 0x004038E0,
-    0x00403910, 0x004038F0, 0x004A30E0, 0x00403930,
+# The foyer model object's tables in the rebuild (foyermodelrender.cpp), slot
+# by slot. A weapon slot equal to retail's foyer slot uses these.
+FOYER_OBJECT_NAMES = [
+    "DestroyFoyerModelRenderObject", "GameObjectBaseApplyChildTransform", "GameObjectBaseNoOp",
+    "GameObjectBaseNoOp", "InitializeFoyerModelRenderObject", "GameObjectBaseTrue",
+    "GameObjectBaseZeroOneArgument", "CarDisplayModelRemove", "IntegrateFoyerModelRenderMotion",
+    "ApplyFoyerModelRenderForces", "GameObjectBaseNoOp", "GameObjectBaseNoOp", "GameObjectBaseDrawChild",
+    "GameObjectBaseNoOpOneArgument", "GameObjectBaseZero", "GameObjectBaseNoOpTwoArguments",
+    "GameObjectBaseZero", "GameObjectBaseZeroTwoArguments", "GameObjectBaseUpdateRegion",
+    "UpdateFoyerModelRenderRegion",
 ]
+FOYER_LIFECYCLE_NAMES = [
+    "IsLifecycleActive", "GetLifecycleParentValue", "GameObjectBaseTrue", "CarDisplayLifecycleCopyTargetData",
+    "GameObjectBaseNoOpOneArgument", "GetLifecyclePosition", "GetLifecycleRotation", "GetLifecycleOrientation",
+    "SetLifecyclePosition", "SetLifecycleOrientation", "GetLifecycleParent", "IntegrateFoyerLifecycleMotion",
+    "ApplyFoyerLifecycleForces", "GameObjectBaseZeroOneArgument", "GameObjectBaseNoOpOneArgument",
+    "GameObjectBaseNoOpTwoArguments", "CaptureLifecycleTransform", "GetCapturedLifecycleTransform",
+    "DestroyFoyerLifecycleOwner", "ClearLifecycleMotion",
+]
+
+# Slot functions the rebuild keeps static in another file (so that the
+# linker does not fold them); that file exports a pointer, stored at start-up.
+RUNTIME = {
+    0x004BA130: ("extern void* const g_getSecondaryRenderZero;", "g_getSecondaryRenderZero"),
+}
 
 CLASSES = [
     ("Base", 0x005334EC, 0x0053349C),
@@ -105,7 +124,6 @@ RECOVERED = {
     # Weapon drafts, 2026-11-29: base, slizer, oilslick, icespikes.
     # A jump to CarDisplayModelRemove (0x004bcef0); checkpoints.cpp recovers it.
     0x00451BE0: ("void __fastcall RemoveThePits(GameObject*, void*);", "(void*) &RemoveThePits"),
-    0x004BA130: ("extern void* const g_getSecondaryRenderZero;", "g_getSecondaryRenderZero"),
     0x00473140: ("", "(void*) &GameObjectBaseZero"),
     0x0048D9F0: ("", "(void*) &GameObjectBaseZero"),
     0x0048DA00: ("", "(void*) &GameObjectBaseZero"),
@@ -207,6 +225,12 @@ def identifier(name):
     return name.replace("0x", "X")
 
 
+def object_type(entry_class):
+    if len(entry_class) > 3 and entry_class[3] != OBJECT_SLOTS:
+        return "WeaponSensorObjectDispatch", entry_class[3]
+    return "WeaponObjectDispatch", OBJECT_SLOTS
+
+
 def main():
     image = disasm.Image(_common.original_exe())
 
@@ -218,58 +242,68 @@ def main():
     guards = set()
     sizes = {}
     declarations = []
+    runtime = []
     blocks = []
 
-    def entry(target, slot, reference):
-        if reference is not None and slot < len(reference) and target == reference[slot]:
-            return None
+    def declare(declaration):
+        if declaration and declaration not in declarations:
+            declarations.append(declaration)
+
+    def entry(target, slot, reference, names):
+        # The rebuild's function for one slot, as "&Name".
+        if slot < len(reference) and target == reference[slot]:
+            return "&" + names[slot]
         if target in RECOVERED:
             declaration, expression = RECOVERED[target]
-            if declaration and declaration not in declarations:
-                declarations.append(declaration)
-            return expression
+            declare(declaration)
+            return expression.replace("(void*) ", "")
         if target in TRIVIAL:
-            return "(void*) &%s" % TRIVIAL[target]
+            return "&%s" % TRIVIAL[target]
         code = image.read(target, 6)
         if code[0] == 0xB8 and code[5] == 0xC3:
-            value = struct.unpack("<I", code[1:5])[0]
-            sizes[target] = value
-            return "(void*) &WeaponReturn_%08x" % target
+            sizes[target] = struct.unpack("<I", code[1:5])[0]
+            return "&WeaponReturn_%08x" % target
         guards.add(target)
-        return "(void*) &WeaponGuard_%08x" % target
+        return "&WeaponGuard_%08x" % target
+
+    def is_patched(address, count):
+        return any(target in RUNTIME for target in table(address, count))
+
+    def slots(variable, address, count, reference, names, cast):
+        lines = []
+        for slot, target in enumerate(table(address, count)):
+            if target in RUNTIME:
+                declare(RUNTIME[target][0])
+                runtime.append((variable, slot, RUNTIME[target][1], target))
+                lines.append(["NULL", "0x%02x: 0x%08x, stored at start-up" % (slot * 4, target)])
+                continue
+            expression = entry(target, slot, reference, names)
+            lines.append(["%s(%s)" % (cast, expression), "0x%02x: 0x%08x" % (slot * 4, target)])
+        text = []
+        for index, (expression, comment) in enumerate(lines):
+            prefix = "\t{" if index == 0 else "\t "
+            suffix = "}" if index == len(lines) - 1 else ","
+            text.append("%s%s%s // %s" % (prefix, expression, suffix, comment))
+        return text
 
     for entry_class in CLASSES:
         name, object_table, lifecycle_table = entry_class[:3]
-        object_slots = entry_class[3] if len(entry_class) > 3 else OBJECT_SLOTS
+        type_name, object_slots = object_type(entry_class)
         ident = identifier(name)
-        if lifecycle_table is None:
-            lines = ["// Class %s: object table 0x%08x (plain GameObject)." % (name, object_table)]
-            reference = GAMEOBJECT_OBJECT
-        else:
-            lines = ["// Class %s: object table 0x%08x, physical-state table 0x%08x." % (name, object_table, lifecycle_table)]
-            reference = foyer_object
-        lines.append("static const WeaponSlotOverride g_weapon%sObjectOverrides[] = {" % ident)
-        for slot, target in enumerate(table(object_table, object_slots)):
-            expression = entry(target, slot, reference)
-            if expression is not None:
-                lines.append("\t{0x%02x, %s}, // 0x%08x" % (slot * 4, expression, target))
-        lines.append("\t{0xff, NULL}")
+        object_variable = "g_weapon%sObjectDispatch" % ident
+        constant = "" if is_patched(object_table, object_slots) else "const "
+        lines = ["// Class %s." % name]
+        lines.append("// GLOBAL: LEGORACERS2 0x%08x" % object_table)
+        lines.append("%s%s %s = {" % (constant, type_name, object_variable))
+        lines.extend(slots(object_variable, object_table, object_slots, foyer_object, FOYER_OBJECT_NAMES, "WEAPON_SLOT"))
         lines.append("};")
-        if object_slots == OBJECT_SLOTS:
-            lines.append("// GLOBAL: LEGORACERS2 0x%08x" % object_table)
-        else:
-            lines.append("// Not labelled: retail's table has only %d slots, ours %d." % (object_slots, OBJECT_SLOTS))
-        lines.append("WeaponObjectDispatch g_weapon%sObjectDispatch;" % ident)
-        if lifecycle_table is not None:
-            lines.append("static const WeaponSlotOverride g_weapon%sLifecycleOverrides[] = {" % ident)
-            for slot, target in enumerate(table(lifecycle_table, LIFECYCLE_SLOTS)):
-                expression = entry(target, slot, foyer_lifecycle)
-                if expression is not None:
-                    lines.append("\t{0x%02x, %s}, // 0x%08x" % (slot * 4, expression, target))
-            lines.append("\t{0xff, NULL}")
-            lines.append("};")
-            lines.append("// GLOBAL: LEGORACERS2 0x%08x" % lifecycle_table)
-            lines.append("PhysicalLifecycleDispatch g_weapon%sLifecycleDispatch;" % ident)
+        lifecycle_variable = "g_weapon%sLifecycleDispatch" % ident
+        lines.append("// GLOBAL: LEGORACERS2 0x%08x" % lifecycle_table)
+        lines.append("const PhysicalLifecycleDispatch %s = {" % lifecycle_variable)
+        lines.extend(
+            slots(lifecycle_variable, lifecycle_table, LIFECYCLE_SLOTS, foyer_lifecycle, FOYER_LIFECYCLE_NAMES, "LIFECYCLE_SLOT")
+        )
+        lines.append("};")
         blocks.append("\n".join(lines))
 
     out = []
@@ -277,35 +311,35 @@ def main():
     out.append("// Do not edit by hand: add recovered functions to RECOVERED in that script")
     out.append("// and regenerate.")
     out.append("//")
-    out.append("// Each weapon class's two dispatch tables are built at start-up from the foyer")
-    out.append("// model object's tables plus the overrides listed here. Retail has them as")
-    out.append("// constant data; each table carries its retail address so that the")
-    out.append("// constructors and destructors storing it compare (datacmp sees the rebuilt")
-    out.append("// tables as uninitialised data).")
+    out.append("// Each weapon class's two dispatch tables, as the constant data retail has:")
+    out.append("// an object table (the twenty GameObject slots, the object size at +0x50")
+    out.append("// and five weapon slots) and a physical-state table (twenty slots). Slots")
+    out.append("// the weapon does not replace are the foyer model object's")
+    out.append("// (foyermodelrender.cpp). Each comment gives the slot offset and the")
+    out.append("// retail function.")
     out.append('#include "game/weapons/weapontables.h"')
     out.append("")
+    out.append('#include "frontend/preview/cardisplay.h"')
     out.append('#include "game/objects/gameobjectdispatch.h"')
     out.append('#include "game/objects/gamemanager.h"')
     out.append('#include "scene/objects/foyermodelrender.h"')
     out.append("")
-    out.append("#include <string.h>")
-    out.append("")
-    out.append("extern const PhysicalLifecycleDispatch g_foyerModelLifecycleDispatch;")
-    out.append("extern const GameObjectDispatchView g_gameObjectBaseDispatch;")
-    out.append("__declspec(noreturn) void ReportUnfinishedFunction(LegoU32 p_originalAddress);")
+    if guards:
+        out.append("__declspec(noreturn) void ReportUnfinishedFunction(LegoU32 p_originalAddress);")
     for declaration in declarations:
         out.append(declaration)
     out.append("")
-    out.append("// One stop marker per missing slot function; the number is its retail address.")
-    out.append("#define WEAPON_GUARD(p_address)                                                                                \\")
-    out.append("\tstatic void __fastcall WeaponGuard_##p_address(void*, void*)                                                 \\")
-    out.append("\t{                                                                                                          \\")
-    out.append("\t\tReportUnfinishedFunction(0x##p_address);                                                                 \\")
-    out.append("\t}")
-    for target in sorted(guards):
-        out.append("WEAPON_GUARD(%08x)" % target)
-    out.append("#undef WEAPON_GUARD")
-    out.append("")
+    if guards:
+        out.append("// One stop marker per missing slot function; the number is its retail address.")
+        out.append("#define WEAPON_GUARD(p_address)                                                                                \\")
+        out.append("\tstatic void __fastcall WeaponGuard_##p_address(void*, void*)                                                 \\")
+        out.append("\t{                                                                                                          \\")
+        out.append("\t\tReportUnfinishedFunction(0x##p_address);                                                                 \\")
+        out.append("\t}")
+        for target in sorted(guards):
+            out.append("WEAPON_GUARD(%08x)" % target)
+        out.append("#undef WEAPON_GUARD")
+        out.append("")
     out.append("// Slot +0x50 of each object table returns the class's size in bytes.")
     for target in sorted(sizes):
         out.append("static LegoU32 __fastcall WeaponReturn_%08x(void*, void*)" % target)
@@ -313,52 +347,24 @@ def main():
         out.append("\treturn 0x%x;" % sizes[target])
         out.append("}")
     out.append("")
-    out.append("struct WeaponSlotOverride {")
-    out.append("\tLegoU8 m_offset; // 0xff ends the list")
-    out.append("\tvoid* m_function;")
-    out.append("};")
+    out.append("#define WEAPON_SLOT(p_function) ((void*) (p_function))")
+    out.append("#define LIFECYCLE_SLOT(p_function) ((void(__cdecl*)())(p_function))")
     out.append("")
     out.append("\n\n".join(blocks))
     out.append("")
-    out.append("static void BuildWeaponDispatch(")
-    out.append("\tWeaponObjectDispatch* p_object,")
-    out.append("\tconst void* p_base,")
-    out.append("\tconst WeaponSlotOverride* p_objectOverrides,")
-    out.append("\tPhysicalLifecycleDispatch* p_lifecycle,")
-    out.append("\tconst WeaponSlotOverride* p_lifecycleOverrides")
-    out.append(")")
-    out.append("{")
-    out.append("\tmemcpy(p_object->m_slots, p_base, 20 * sizeof(void*));")
-    out.append("\tfor (; p_objectOverrides->m_offset != 0xff; p_objectOverrides++) {")
-    out.append("\t\tp_object->m_slots[p_objectOverrides->m_offset / 4] = p_objectOverrides->m_function;")
-    out.append("\t}")
-    out.append("\tif (p_lifecycle == NULL) {")
-    out.append("\t\treturn;")
-    out.append("\t}")
-    out.append("\t*p_lifecycle = g_foyerModelLifecycleDispatch;")
-    out.append("\tfor (; p_lifecycleOverrides->m_offset != 0xff; p_lifecycleOverrides++) {")
-    out.append("\t\tp_lifecycle->m_slots[p_lifecycleOverrides->m_offset / 4] =")
-    out.append("\t\t\t(void(__cdecl*)()) p_lifecycleOverrides->m_function;")
-    out.append("\t}")
-    out.append("}")
-    out.append("")
-    out.append("struct WeaponDispatchStartup {")
-    out.append("\tWeaponDispatchStartup()")
-    out.append("\t{")
-    for entry_class in CLASSES:
-        name = entry_class[0]
-        ident = identifier(name)
-        plain = entry_class[2] is None
-        out.append("\t\tBuildWeaponDispatch(")
-        out.append("\t\t\t&g_weapon%sObjectDispatch," % ident)
-        out.append("\t\t\t%s," % ("&g_gameObjectBaseDispatch" if plain else "&g_foyerModelRenderDispatch"))
-        out.append("\t\t\tg_weapon%sObjectOverrides," % ident)
-        out.append("\t\t\t%s," % ("NULL" if plain else "&g_weapon%sLifecycleDispatch" % ident))
-        out.append("\t\t\t%s" % ("NULL" if plain else "g_weapon%sLifecycleOverrides" % ident))
-        out.append("\t\t);")
-    out.append("\t}")
-    out.append("};")
-    out.append("static WeaponDispatchStartup g_weaponDispatchStartup;")
+    out.append("#undef WEAPON_SLOT")
+    out.append("#undef LIFECYCLE_SLOT")
+    if runtime:
+        out.append("")
+        out.append("// The slots whose function another file exports only through a pointer.")
+        out.append("struct WeaponDispatchStartup {")
+        out.append("\tWeaponDispatchStartup()")
+        out.append("\t{")
+        for variable, slot, expression, target in runtime:
+            out.append("\t\t%s.m_slots[0x%02x / 4] = %s; // 0x%08x" % (variable, slot * 4, expression, target))
+        out.append("\t}")
+        out.append("};")
+        out.append("static WeaponDispatchStartup g_weaponDispatchStartup;")
     out.append("")
 
     path = os.path.join(_common.SRC, "game", "weapons", "weapontables.cpp")
@@ -381,19 +387,27 @@ def main():
     header.append("};")
     header.append("DECOMP_SIZE_ASSERT(WeaponObjectDispatch, 0x%x);" % (OBJECT_SLOTS * 4))
     header.append("")
+    header.append("// The corkscrew's disk sensor is not a weapon: its object table has only")
+    header.append("// the twenty GameObject slots.")
+    header.append("struct WeaponSensorObjectDispatch {")
+    header.append("\tvoid* m_slots[20];")
+    header.append("};")
+    header.append("DECOMP_SIZE_ASSERT(WeaponSensorObjectDispatch, 0x50);")
+    header.append("")
     for entry_class in CLASSES:
-        name = entry_class[0]
+        name, object_table = entry_class[0], entry_class[1]
+        type_name, object_slots = object_type(entry_class)
         ident = identifier(name)
-        header.append("extern WeaponObjectDispatch g_weapon%sObjectDispatch;" % ident)
-        if entry_class[2] is not None:
-            header.append("extern PhysicalLifecycleDispatch g_weapon%sLifecycleDispatch;" % ident)
+        constant = "" if is_patched(object_table, object_slots) else "const "
+        header.append("extern %s%s g_weapon%sObjectDispatch;" % (constant, type_name, ident))
+        header.append("extern const PhysicalLifecycleDispatch g_weapon%sLifecycleDispatch;" % ident)
     header.append("")
     header.append("#endif // LR2_WEAPONTABLES_H")
     header.append("")
     header_path = os.path.join(_common.ROOT, "LEGO Racers 2", "include", "game", "weapons", "weapontables.h")
     with open(header_path, "w", newline="\n") as f:
         f.write("\n".join(header))
-    print("%d guards, %d size functions" % (len(guards), len(sizes)))
+    print("%d guards, %d size functions, %d slots stored at start-up" % (len(guards), len(sizes), len(runtime)))
 
 
 if __name__ == "__main__":

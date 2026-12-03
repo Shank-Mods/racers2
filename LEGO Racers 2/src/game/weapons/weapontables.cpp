@@ -2,22 +2,19 @@
 // Do not edit by hand: add recovered functions to RECOVERED in that script
 // and regenerate.
 //
-// Each weapon class's two dispatch tables are built at start-up from the foyer
-// model object's tables plus the overrides listed here. Retail has them as
-// constant data; each table carries its retail address so that the
-// constructors and destructors storing it compare (datacmp sees the rebuilt
-// tables as uninitialised data).
+// Each weapon class's two dispatch tables, as the constant data retail has:
+// an object table (the twenty GameObject slots, the object size at +0x50
+// and five weapon slots) and a physical-state table (twenty slots). Slots
+// the weapon does not replace are the foyer model object's
+// (foyermodelrender.cpp). Each comment gives the slot offset and the
+// retail function.
 #include "game/weapons/weapontables.h"
 
+#include "frontend/preview/cardisplay.h"
 #include "game/objects/gameobjectdispatch.h"
 #include "game/objects/gamemanager.h"
 #include "scene/objects/foyermodelrender.h"
 
-#include <string.h>
-
-extern const PhysicalLifecycleDispatch g_foyerModelLifecycleDispatch;
-extern const GameObjectDispatchView g_gameObjectBaseDispatch;
-__declspec(noreturn) void ReportUnfinishedFunction(LegoU32 p_originalAddress);
 void __fastcall InitializeWeapon(GameObject*, void*);
 LegoU32 __fastcall UpdateWeapon(GameObject*, void*, LegoFloat);
 void __fastcall RemoveThePits(GameObject*, void*);
@@ -123,14 +120,6 @@ void __fastcall InitializeDiskSensor(GameObject*, void*);
 LegoU32 __fastcall DiskSensorLifecycleCollide(PhysicalLifecycleState*, void*, struct CollisionContact*);
 GameObject* __fastcall DiskSensorLifecycleDestroy(PhysicalLifecycleState*, void*, LegoU32);
 
-// One stop marker per missing slot function; the number is its retail address.
-#define WEAPON_GUARD(p_address)                                                                                \
-	static void __fastcall WeaponGuard_##p_address(void*, void*)                                                 \
-	{                                                                                                          \
-		ReportUnfinishedFunction(0x##p_address);                                                                 \
-	}
-#undef WEAPON_GUARD
-
 // Slot +0x50 of each object table returns the class's size in bytes.
 static LegoU32 __fastcall WeaponReturn_00481400(void*, void*)
 {
@@ -177,392 +166,605 @@ static LegoU32 __fastcall WeaponReturn_0048e510(void*, void*)
 	return 0x258;
 }
 
-struct WeaponSlotOverride {
-	LegoU8 m_offset; // 0xff ends the list
-	void* m_function;
-};
+#define WEAPON_SLOT(p_function) ((void*) (p_function))
+#define LIFECYCLE_SLOT(p_function) ((void(__cdecl*)())(p_function))
 
-// Class Base: object table 0x005334ec, physical-state table 0x0053349c.
-static const WeaponSlotOverride g_weaponBaseObjectOverrides[] = {
-	{0x10, (void*) &InitializeWeapon}, // 0x00481410
-	{0x18, (void*) &UpdateWeapon}, // 0x00481470
-	{0x1c, (void*) &RemoveThePits}, // 0x00451be0
-	{0x50, (void*) &WeaponReturn_00481400}, // 0x00481400
-	{0x54, g_getSecondaryRenderZero}, // 0x004ba130
-	{0x58, (void*) &FireWeapon}, // 0x004814b0
-	{0x5c, (void*) &GameObjectBaseNoOp}, // 0x00479030
-	{0x60, (void*) &StopWeapon}, // 0x00481500
-	{0x64, (void*) &GameObjectBaseZeroOneArgument}, // 0x00403900
-	{0xff, NULL}
-};
+// Class Base.
 // GLOBAL: LEGORACERS2 0x005334ec
-WeaponObjectDispatch g_weaponBaseObjectDispatch;
-static const WeaponSlotOverride g_weaponBaseLifecycleOverrides[] = {
-	{0xff, NULL}
+WeaponObjectDispatch g_weaponBaseObjectDispatch = {
+	{WEAPON_SLOT(&DestroyFoyerModelRenderObject), // 0x00: 0x00473b10
+	 WEAPON_SLOT(&GameObjectBaseApplyChildTransform), // 0x04: 0x004a3010
+	 WEAPON_SLOT(&GameObjectBaseNoOp), // 0x08: 0x004038d0
+	 WEAPON_SLOT(&GameObjectBaseNoOp), // 0x0c: 0x004038d0
+	 WEAPON_SLOT(&InitializeWeapon), // 0x10: 0x00481410
+	 WEAPON_SLOT(&GameObjectBaseTrue), // 0x14: 0x00403920
+	 WEAPON_SLOT(&UpdateWeapon), // 0x18: 0x00481470
+	 WEAPON_SLOT(&RemoveThePits), // 0x1c: 0x00451be0
+	 WEAPON_SLOT(&IntegrateFoyerModelRenderMotion), // 0x20: 0x004bcf10
+	 WEAPON_SLOT(&ApplyFoyerModelRenderForces), // 0x24: 0x004bcf20
+	 WEAPON_SLOT(&GameObjectBaseNoOp), // 0x28: 0x004038d0
+	 WEAPON_SLOT(&GameObjectBaseNoOp), // 0x2c: 0x004038d0
+	 WEAPON_SLOT(&GameObjectBaseDrawChild), // 0x30: 0x004aa790
+	 WEAPON_SLOT(&GameObjectBaseNoOpOneArgument), // 0x34: 0x00403930
+	 WEAPON_SLOT(&GameObjectBaseZero), // 0x38: 0x00403910
+	 WEAPON_SLOT(&GameObjectBaseNoOpTwoArguments), // 0x3c: 0x004038e0
+	 WEAPON_SLOT(&GameObjectBaseZero), // 0x40: 0x00403910
+	 WEAPON_SLOT(&GameObjectBaseZeroTwoArguments), // 0x44: 0x004038f0
+	 WEAPON_SLOT(&GameObjectBaseUpdateRegion), // 0x48: 0x004a30e0
+	 WEAPON_SLOT(&UpdateFoyerModelRenderRegion), // 0x4c: 0x004bcf30
+	 WEAPON_SLOT(&WeaponReturn_00481400), // 0x50: 0x00481400
+	 NULL, // 0x54: 0x004ba130, stored at start-up
+	 WEAPON_SLOT(&FireWeapon), // 0x58: 0x004814b0
+	 WEAPON_SLOT(&GameObjectBaseNoOp), // 0x5c: 0x00479030
+	 WEAPON_SLOT(&StopWeapon), // 0x60: 0x00481500
+	 WEAPON_SLOT(&GameObjectBaseZeroOneArgument)} // 0x64: 0x00403900
 };
 // GLOBAL: LEGORACERS2 0x0053349c
-PhysicalLifecycleDispatch g_weaponBaseLifecycleDispatch;
-
-// Class Nemesis: object table 0x00533898, physical-state table 0x00533848.
-static const WeaponSlotOverride g_weaponNemesisObjectOverrides[] = {
-	{0x10, (void*) &InitializeWeaponNemesis}, // 0x00486c60
-	{0x14, (void*) &GameObjectBaseZero}, // 0x00403910
-	{0x18, (void*) &UpdateWeaponNemesis}, // 0x004878b0
-	{0x1c, (void*) &RemoveWeaponNemesis}, // 0x00487690
-	{0x24, (void*) &ApplyWeaponNemesisForces}, // 0x00487e20
-	{0x30, (void*) &QueueWeaponNemesisDraw}, // 0x004882e0
-	{0x50, (void*) &WeaponReturn_00486c30}, // 0x00486c30
-	{0x54, (void*) &GetWeaponNemesisDuration}, // 0x00486c40
-	{0x58, (void*) &FireDeployableWeapon}, // 0x0048e020
-	{0x5c, (void*) &DeployWeaponNemesis}, // 0x00487730
-	{0x60, (void*) &StopWeaponNemesis}, // 0x00487860
-	{0x64, (void*) &GameObjectBaseZeroOneArgument}, // 0x00403900
-	{0xff, NULL}
+const PhysicalLifecycleDispatch g_weaponBaseLifecycleDispatch = {
+	{LIFECYCLE_SLOT(&IsLifecycleActive), // 0x00: 0x0042f210
+	 LIFECYCLE_SLOT(&GetLifecycleParentValue), // 0x04: 0x0042f230
+	 LIFECYCLE_SLOT(&GameObjectBaseTrue), // 0x08: 0x00403920
+	 LIFECYCLE_SLOT(&CarDisplayLifecycleCopyTargetData), // 0x0c: 0x004a6460
+	 LIFECYCLE_SLOT(&GameObjectBaseNoOpOneArgument), // 0x10: 0x00403930
+	 LIFECYCLE_SLOT(&GetLifecyclePosition), // 0x14: 0x0042f2b0
+	 LIFECYCLE_SLOT(&GetLifecycleRotation), // 0x18: 0x0042f2d0
+	 LIFECYCLE_SLOT(&GetLifecycleOrientation), // 0x1c: 0x0042f2f0
+	 LIFECYCLE_SLOT(&SetLifecyclePosition), // 0x20: 0x0042f310
+	 LIFECYCLE_SLOT(&SetLifecycleOrientation), // 0x24: 0x0042f350
+	 LIFECYCLE_SLOT(&GetLifecycleParent), // 0x28: 0x00496120
+	 LIFECYCLE_SLOT(&IntegrateFoyerLifecycleMotion), // 0x2c: 0x00433480
+	 LIFECYCLE_SLOT(&ApplyFoyerLifecycleForces), // 0x30: 0x00433490
+	 LIFECYCLE_SLOT(&GameObjectBaseZeroOneArgument), // 0x34: 0x00403900
+	 LIFECYCLE_SLOT(&GameObjectBaseNoOpOneArgument), // 0x38: 0x00403930
+	 LIFECYCLE_SLOT(&GameObjectBaseNoOpTwoArguments), // 0x3c: 0x004038e0
+	 LIFECYCLE_SLOT(&CaptureLifecycleTransform), // 0x40: 0x0042f190
+	 LIFECYCLE_SLOT(&GetCapturedLifecycleTransform), // 0x44: 0x0042f1d0
+	 LIFECYCLE_SLOT(&DestroyFoyerLifecycleOwner), // 0x48: 0x0048da40
+	 LIFECYCLE_SLOT(&ClearLifecycleMotion)} // 0x4c: 0x0042f240
 };
+
+// Class Nemesis.
 // GLOBAL: LEGORACERS2 0x00533898
-WeaponObjectDispatch g_weaponNemesisObjectDispatch;
-static const WeaponSlotOverride g_weaponNemesisLifecycleOverrides[] = {
-	{0x30, (void*) &ApplyWeaponNemesisLifecycleForces}, // 0x00488890
-	{0xff, NULL}
+const WeaponObjectDispatch g_weaponNemesisObjectDispatch = {
+	{WEAPON_SLOT(&DestroyFoyerModelRenderObject), // 0x00: 0x00473b10
+	 WEAPON_SLOT(&GameObjectBaseApplyChildTransform), // 0x04: 0x004a3010
+	 WEAPON_SLOT(&GameObjectBaseNoOp), // 0x08: 0x004038d0
+	 WEAPON_SLOT(&GameObjectBaseNoOp), // 0x0c: 0x004038d0
+	 WEAPON_SLOT(&InitializeWeaponNemesis), // 0x10: 0x00486c60
+	 WEAPON_SLOT(&GameObjectBaseZero), // 0x14: 0x00403910
+	 WEAPON_SLOT(&UpdateWeaponNemesis), // 0x18: 0x004878b0
+	 WEAPON_SLOT(&RemoveWeaponNemesis), // 0x1c: 0x00487690
+	 WEAPON_SLOT(&IntegrateFoyerModelRenderMotion), // 0x20: 0x004bcf10
+	 WEAPON_SLOT(&ApplyWeaponNemesisForces), // 0x24: 0x00487e20
+	 WEAPON_SLOT(&GameObjectBaseNoOp), // 0x28: 0x004038d0
+	 WEAPON_SLOT(&GameObjectBaseNoOp), // 0x2c: 0x004038d0
+	 WEAPON_SLOT(&QueueWeaponNemesisDraw), // 0x30: 0x004882e0
+	 WEAPON_SLOT(&GameObjectBaseNoOpOneArgument), // 0x34: 0x00403930
+	 WEAPON_SLOT(&GameObjectBaseZero), // 0x38: 0x00403910
+	 WEAPON_SLOT(&GameObjectBaseNoOpTwoArguments), // 0x3c: 0x004038e0
+	 WEAPON_SLOT(&GameObjectBaseZero), // 0x40: 0x00403910
+	 WEAPON_SLOT(&GameObjectBaseZeroTwoArguments), // 0x44: 0x004038f0
+	 WEAPON_SLOT(&GameObjectBaseUpdateRegion), // 0x48: 0x004a30e0
+	 WEAPON_SLOT(&UpdateFoyerModelRenderRegion), // 0x4c: 0x004bcf30
+	 WEAPON_SLOT(&WeaponReturn_00486c30), // 0x50: 0x00486c30
+	 WEAPON_SLOT(&GetWeaponNemesisDuration), // 0x54: 0x00486c40
+	 WEAPON_SLOT(&FireDeployableWeapon), // 0x58: 0x0048e020
+	 WEAPON_SLOT(&DeployWeaponNemesis), // 0x5c: 0x00487730
+	 WEAPON_SLOT(&StopWeaponNemesis), // 0x60: 0x00487860
+	 WEAPON_SLOT(&GameObjectBaseZeroOneArgument)} // 0x64: 0x00403900
 };
 // GLOBAL: LEGORACERS2 0x00533848
-PhysicalLifecycleDispatch g_weaponNemesisLifecycleDispatch;
-
-// Class Shockwave: object table 0x00533b08, physical-state table 0x00533ab8.
-static const WeaponSlotOverride g_weaponShockwaveObjectOverrides[] = {
-	{0x10, (void*) &InitializeWeaponShockwave}, // 0x00489b60
-	{0x14, (void*) &GameObjectBaseZero}, // 0x00403910
-	{0x18, (void*) &UpdateWeaponShockwave}, // 0x0048a2f0
-	{0x1c, (void*) &RemoveWeaponShockwave}, // 0x0048a1e0
-	{0x30, (void*) &QueueWeaponShockwaveDraw}, // 0x0048a650
-	{0x50, (void*) &WeaponReturn_00489b40}, // 0x00489b40
-	{0x54, (void*) &GetWeaponShockwaveDuration}, // 0x00489b50
-	{0x58, (void*) &FireDeployableWeapon}, // 0x0048e020
-	{0x5c, (void*) &DeployWeaponShockwave}, // 0x0048a260
-	{0x60, (void*) &StopWeaponShockwave}, // 0x0048a2b0
-	{0x64, (void*) &GameObjectBaseZeroOneArgument}, // 0x00403900
-	{0xff, NULL}
+const PhysicalLifecycleDispatch g_weaponNemesisLifecycleDispatch = {
+	{LIFECYCLE_SLOT(&IsLifecycleActive), // 0x00: 0x0042f210
+	 LIFECYCLE_SLOT(&GetLifecycleParentValue), // 0x04: 0x0042f230
+	 LIFECYCLE_SLOT(&GameObjectBaseTrue), // 0x08: 0x00403920
+	 LIFECYCLE_SLOT(&CarDisplayLifecycleCopyTargetData), // 0x0c: 0x004a6460
+	 LIFECYCLE_SLOT(&GameObjectBaseNoOpOneArgument), // 0x10: 0x00403930
+	 LIFECYCLE_SLOT(&GetLifecyclePosition), // 0x14: 0x0042f2b0
+	 LIFECYCLE_SLOT(&GetLifecycleRotation), // 0x18: 0x0042f2d0
+	 LIFECYCLE_SLOT(&GetLifecycleOrientation), // 0x1c: 0x0042f2f0
+	 LIFECYCLE_SLOT(&SetLifecyclePosition), // 0x20: 0x0042f310
+	 LIFECYCLE_SLOT(&SetLifecycleOrientation), // 0x24: 0x0042f350
+	 LIFECYCLE_SLOT(&GetLifecycleParent), // 0x28: 0x00496120
+	 LIFECYCLE_SLOT(&IntegrateFoyerLifecycleMotion), // 0x2c: 0x00433480
+	 LIFECYCLE_SLOT(&ApplyWeaponNemesisLifecycleForces), // 0x30: 0x00488890
+	 LIFECYCLE_SLOT(&GameObjectBaseZeroOneArgument), // 0x34: 0x00403900
+	 LIFECYCLE_SLOT(&GameObjectBaseNoOpOneArgument), // 0x38: 0x00403930
+	 LIFECYCLE_SLOT(&GameObjectBaseNoOpTwoArguments), // 0x3c: 0x004038e0
+	 LIFECYCLE_SLOT(&CaptureLifecycleTransform), // 0x40: 0x0042f190
+	 LIFECYCLE_SLOT(&GetCapturedLifecycleTransform), // 0x44: 0x0042f1d0
+	 LIFECYCLE_SLOT(&DestroyFoyerLifecycleOwner), // 0x48: 0x0048da40
+	 LIFECYCLE_SLOT(&ClearLifecycleMotion)} // 0x4c: 0x0042f240
 };
+
+// Class Shockwave.
 // GLOBAL: LEGORACERS2 0x00533b08
-WeaponObjectDispatch g_weaponShockwaveObjectDispatch;
-static const WeaponSlotOverride g_weaponShockwaveLifecycleOverrides[] = {
-	{0xff, NULL}
+const WeaponObjectDispatch g_weaponShockwaveObjectDispatch = {
+	{WEAPON_SLOT(&DestroyFoyerModelRenderObject), // 0x00: 0x00473b10
+	 WEAPON_SLOT(&GameObjectBaseApplyChildTransform), // 0x04: 0x004a3010
+	 WEAPON_SLOT(&GameObjectBaseNoOp), // 0x08: 0x004038d0
+	 WEAPON_SLOT(&GameObjectBaseNoOp), // 0x0c: 0x004038d0
+	 WEAPON_SLOT(&InitializeWeaponShockwave), // 0x10: 0x00489b60
+	 WEAPON_SLOT(&GameObjectBaseZero), // 0x14: 0x00403910
+	 WEAPON_SLOT(&UpdateWeaponShockwave), // 0x18: 0x0048a2f0
+	 WEAPON_SLOT(&RemoveWeaponShockwave), // 0x1c: 0x0048a1e0
+	 WEAPON_SLOT(&IntegrateFoyerModelRenderMotion), // 0x20: 0x004bcf10
+	 WEAPON_SLOT(&ApplyFoyerModelRenderForces), // 0x24: 0x004bcf20
+	 WEAPON_SLOT(&GameObjectBaseNoOp), // 0x28: 0x004038d0
+	 WEAPON_SLOT(&GameObjectBaseNoOp), // 0x2c: 0x004038d0
+	 WEAPON_SLOT(&QueueWeaponShockwaveDraw), // 0x30: 0x0048a650
+	 WEAPON_SLOT(&GameObjectBaseNoOpOneArgument), // 0x34: 0x00403930
+	 WEAPON_SLOT(&GameObjectBaseZero), // 0x38: 0x00403910
+	 WEAPON_SLOT(&GameObjectBaseNoOpTwoArguments), // 0x3c: 0x004038e0
+	 WEAPON_SLOT(&GameObjectBaseZero), // 0x40: 0x00403910
+	 WEAPON_SLOT(&GameObjectBaseZeroTwoArguments), // 0x44: 0x004038f0
+	 WEAPON_SLOT(&GameObjectBaseUpdateRegion), // 0x48: 0x004a30e0
+	 WEAPON_SLOT(&UpdateFoyerModelRenderRegion), // 0x4c: 0x004bcf30
+	 WEAPON_SLOT(&WeaponReturn_00489b40), // 0x50: 0x00489b40
+	 WEAPON_SLOT(&GetWeaponShockwaveDuration), // 0x54: 0x00489b50
+	 WEAPON_SLOT(&FireDeployableWeapon), // 0x58: 0x0048e020
+	 WEAPON_SLOT(&DeployWeaponShockwave), // 0x5c: 0x0048a260
+	 WEAPON_SLOT(&StopWeaponShockwave), // 0x60: 0x0048a2b0
+	 WEAPON_SLOT(&GameObjectBaseZeroOneArgument)} // 0x64: 0x00403900
 };
 // GLOBAL: LEGORACERS2 0x00533ab8
-PhysicalLifecycleDispatch g_weaponShockwaveLifecycleDispatch;
-
-// Class ThunderBall: object table 0x00533ed8, physical-state table 0x00533e88.
-static const WeaponSlotOverride g_weaponThunderBallObjectOverrides[] = {
-	{0x00, (void*) &DestroyWeaponThunderBall}, // 0x0048e530
-	{0x10, (void*) &InitializeWeaponThunderBall}, // 0x0048e570
-	{0x18, (void*) &UpdateWeaponThunderBall}, // 0x0048f1d0
-	{0x1c, (void*) &RemoveWeaponThunderBall}, // 0x0048efc0
-	{0x30, (void*) &QueueWeaponThunderBallDraw}, // 0x0048fbf0
-	{0x34, (void*) &DrawWeaponThunderBall}, // 0x0048fc80
-	{0x50, (void*) &WeaponReturn_0048e510}, // 0x0048e510
-	{0x54, (void*) &GetWeaponThunderBallDuration}, // 0x0048e520
-	{0x58, (void*) &FireWeaponThunderBall}, // 0x0048f060
-	{0x5c, (void*) &DeployWeaponThunderBall}, // 0x0048f0d0
-	{0x60, (void*) &StopWeaponThunderBall}, // 0x0048f190
-	{0x64, (void*) &GameObjectBaseZeroOneArgument}, // 0x00403900
-	{0xff, NULL}
+const PhysicalLifecycleDispatch g_weaponShockwaveLifecycleDispatch = {
+	{LIFECYCLE_SLOT(&IsLifecycleActive), // 0x00: 0x0042f210
+	 LIFECYCLE_SLOT(&GetLifecycleParentValue), // 0x04: 0x0042f230
+	 LIFECYCLE_SLOT(&GameObjectBaseTrue), // 0x08: 0x00403920
+	 LIFECYCLE_SLOT(&CarDisplayLifecycleCopyTargetData), // 0x0c: 0x004a6460
+	 LIFECYCLE_SLOT(&GameObjectBaseNoOpOneArgument), // 0x10: 0x00403930
+	 LIFECYCLE_SLOT(&GetLifecyclePosition), // 0x14: 0x0042f2b0
+	 LIFECYCLE_SLOT(&GetLifecycleRotation), // 0x18: 0x0042f2d0
+	 LIFECYCLE_SLOT(&GetLifecycleOrientation), // 0x1c: 0x0042f2f0
+	 LIFECYCLE_SLOT(&SetLifecyclePosition), // 0x20: 0x0042f310
+	 LIFECYCLE_SLOT(&SetLifecycleOrientation), // 0x24: 0x0042f350
+	 LIFECYCLE_SLOT(&GetLifecycleParent), // 0x28: 0x00496120
+	 LIFECYCLE_SLOT(&IntegrateFoyerLifecycleMotion), // 0x2c: 0x00433480
+	 LIFECYCLE_SLOT(&ApplyFoyerLifecycleForces), // 0x30: 0x00433490
+	 LIFECYCLE_SLOT(&GameObjectBaseZeroOneArgument), // 0x34: 0x00403900
+	 LIFECYCLE_SLOT(&GameObjectBaseNoOpOneArgument), // 0x38: 0x00403930
+	 LIFECYCLE_SLOT(&GameObjectBaseNoOpTwoArguments), // 0x3c: 0x004038e0
+	 LIFECYCLE_SLOT(&CaptureLifecycleTransform), // 0x40: 0x0042f190
+	 LIFECYCLE_SLOT(&GetCapturedLifecycleTransform), // 0x44: 0x0042f1d0
+	 LIFECYCLE_SLOT(&DestroyFoyerLifecycleOwner), // 0x48: 0x0048da40
+	 LIFECYCLE_SLOT(&ClearLifecycleMotion)} // 0x4c: 0x0042f240
 };
+
+// Class ThunderBall.
 // GLOBAL: LEGORACERS2 0x00533ed8
-WeaponObjectDispatch g_weaponThunderBallObjectDispatch;
-static const WeaponSlotOverride g_weaponThunderBallLifecycleOverrides[] = {
-	{0x48, (void*) &DestroyWeaponThunderBallLifecycle}, // 0x0048fd20
-	{0xff, NULL}
+const WeaponObjectDispatch g_weaponThunderBallObjectDispatch = {
+	{WEAPON_SLOT(&DestroyWeaponThunderBall), // 0x00: 0x0048e530
+	 WEAPON_SLOT(&GameObjectBaseApplyChildTransform), // 0x04: 0x004a3010
+	 WEAPON_SLOT(&GameObjectBaseNoOp), // 0x08: 0x004038d0
+	 WEAPON_SLOT(&GameObjectBaseNoOp), // 0x0c: 0x004038d0
+	 WEAPON_SLOT(&InitializeWeaponThunderBall), // 0x10: 0x0048e570
+	 WEAPON_SLOT(&GameObjectBaseTrue), // 0x14: 0x00403920
+	 WEAPON_SLOT(&UpdateWeaponThunderBall), // 0x18: 0x0048f1d0
+	 WEAPON_SLOT(&RemoveWeaponThunderBall), // 0x1c: 0x0048efc0
+	 WEAPON_SLOT(&IntegrateFoyerModelRenderMotion), // 0x20: 0x004bcf10
+	 WEAPON_SLOT(&ApplyFoyerModelRenderForces), // 0x24: 0x004bcf20
+	 WEAPON_SLOT(&GameObjectBaseNoOp), // 0x28: 0x004038d0
+	 WEAPON_SLOT(&GameObjectBaseNoOp), // 0x2c: 0x004038d0
+	 WEAPON_SLOT(&QueueWeaponThunderBallDraw), // 0x30: 0x0048fbf0
+	 WEAPON_SLOT(&DrawWeaponThunderBall), // 0x34: 0x0048fc80
+	 WEAPON_SLOT(&GameObjectBaseZero), // 0x38: 0x00403910
+	 WEAPON_SLOT(&GameObjectBaseNoOpTwoArguments), // 0x3c: 0x004038e0
+	 WEAPON_SLOT(&GameObjectBaseZero), // 0x40: 0x00403910
+	 WEAPON_SLOT(&GameObjectBaseZeroTwoArguments), // 0x44: 0x004038f0
+	 WEAPON_SLOT(&GameObjectBaseUpdateRegion), // 0x48: 0x004a30e0
+	 WEAPON_SLOT(&UpdateFoyerModelRenderRegion), // 0x4c: 0x004bcf30
+	 WEAPON_SLOT(&WeaponReturn_0048e510), // 0x50: 0x0048e510
+	 WEAPON_SLOT(&GetWeaponThunderBallDuration), // 0x54: 0x0048e520
+	 WEAPON_SLOT(&FireWeaponThunderBall), // 0x58: 0x0048f060
+	 WEAPON_SLOT(&DeployWeaponThunderBall), // 0x5c: 0x0048f0d0
+	 WEAPON_SLOT(&StopWeaponThunderBall), // 0x60: 0x0048f190
+	 WEAPON_SLOT(&GameObjectBaseZeroOneArgument)} // 0x64: 0x00403900
 };
 // GLOBAL: LEGORACERS2 0x00533e88
-PhysicalLifecycleDispatch g_weaponThunderBallLifecycleDispatch;
-
-// Class Corkscrew: object table 0x005336b4, physical-state table 0x00533664.
-static const WeaponSlotOverride g_weaponCorkscrewObjectOverrides[] = {
-	{0x00, (void*) &DestroyWeaponCorkscrew}, // 0x00483ae0
-	{0x10, (void*) &InitializeWeaponCorkscrew}, // 0x00483b20
-	{0x18, (void*) &UpdateWeaponCorkscrew}, // 0x00484a60
-	{0x1c, (void*) &RemoveWeaponCorkscrew}, // 0x004845b0
-	{0x20, (void*) &IntegrateWeaponCorkscrewMotion}, // 0x004857b0
-	{0x24, (void*) &ApplyWeaponCorkscrewForces}, // 0x00485520
-	{0x30, (void*) &DrawWeaponCorkscrew}, // 0x00485110
-	{0x50, (void*) &WeaponReturn_00483ac0}, // 0x00483ac0
-	{0x54, (void*) &GetWeaponCorkscrewSlot0x54Value}, // 0x00483ad0
-	{0x58, (void*) &GiveWeaponCorkscrew}, // 0x004846c0
-	{0x5c, (void*) &FireWeaponCorkscrew}, // 0x00484750
-	{0x60, (void*) &StopWeaponCorkscrew}, // 0x00484960
-	{0x64, (void*) &GameObjectBaseZeroOneArgument}, // 0x00403900
-	{0xff, NULL}
+const PhysicalLifecycleDispatch g_weaponThunderBallLifecycleDispatch = {
+	{LIFECYCLE_SLOT(&IsLifecycleActive), // 0x00: 0x0042f210
+	 LIFECYCLE_SLOT(&GetLifecycleParentValue), // 0x04: 0x0042f230
+	 LIFECYCLE_SLOT(&GameObjectBaseTrue), // 0x08: 0x00403920
+	 LIFECYCLE_SLOT(&CarDisplayLifecycleCopyTargetData), // 0x0c: 0x004a6460
+	 LIFECYCLE_SLOT(&GameObjectBaseNoOpOneArgument), // 0x10: 0x00403930
+	 LIFECYCLE_SLOT(&GetLifecyclePosition), // 0x14: 0x0042f2b0
+	 LIFECYCLE_SLOT(&GetLifecycleRotation), // 0x18: 0x0042f2d0
+	 LIFECYCLE_SLOT(&GetLifecycleOrientation), // 0x1c: 0x0042f2f0
+	 LIFECYCLE_SLOT(&SetLifecyclePosition), // 0x20: 0x0042f310
+	 LIFECYCLE_SLOT(&SetLifecycleOrientation), // 0x24: 0x0042f350
+	 LIFECYCLE_SLOT(&GetLifecycleParent), // 0x28: 0x00496120
+	 LIFECYCLE_SLOT(&IntegrateFoyerLifecycleMotion), // 0x2c: 0x00433480
+	 LIFECYCLE_SLOT(&ApplyFoyerLifecycleForces), // 0x30: 0x00433490
+	 LIFECYCLE_SLOT(&GameObjectBaseZeroOneArgument), // 0x34: 0x00403900
+	 LIFECYCLE_SLOT(&GameObjectBaseNoOpOneArgument), // 0x38: 0x00403930
+	 LIFECYCLE_SLOT(&GameObjectBaseNoOpTwoArguments), // 0x3c: 0x004038e0
+	 LIFECYCLE_SLOT(&CaptureLifecycleTransform), // 0x40: 0x0042f190
+	 LIFECYCLE_SLOT(&GetCapturedLifecycleTransform), // 0x44: 0x0042f1d0
+	 LIFECYCLE_SLOT(&DestroyWeaponThunderBallLifecycle), // 0x48: 0x0048fd20
+	 LIFECYCLE_SLOT(&ClearLifecycleMotion)} // 0x4c: 0x0042f240
 };
+
+// Class Corkscrew.
 // GLOBAL: LEGORACERS2 0x005336b4
-WeaponObjectDispatch g_weaponCorkscrewObjectDispatch;
-static const WeaponSlotOverride g_weaponCorkscrewLifecycleOverrides[] = {
-	{0x2c, (void*) &WeaponCorkscrewLifecycleIntegrate}, // 0x004859e0
-	{0x30, (void*) &WeaponCorkscrewLifecycleApplyForces}, // 0x004859f0
-	{0x34, (void*) &WeaponCorkscrewLifecycleCollide}, // 0x00485990
-	{0x3c, (void*) &WeaponCorkscrewLifecycleContact}, // 0x00485980
-	{0x48, (void*) &WeaponCorkscrewLifecycleDestroy}, // 0x00485a00
-	{0xff, NULL}
+const WeaponObjectDispatch g_weaponCorkscrewObjectDispatch = {
+	{WEAPON_SLOT(&DestroyWeaponCorkscrew), // 0x00: 0x00483ae0
+	 WEAPON_SLOT(&GameObjectBaseApplyChildTransform), // 0x04: 0x004a3010
+	 WEAPON_SLOT(&GameObjectBaseNoOp), // 0x08: 0x004038d0
+	 WEAPON_SLOT(&GameObjectBaseNoOp), // 0x0c: 0x004038d0
+	 WEAPON_SLOT(&InitializeWeaponCorkscrew), // 0x10: 0x00483b20
+	 WEAPON_SLOT(&GameObjectBaseTrue), // 0x14: 0x00403920
+	 WEAPON_SLOT(&UpdateWeaponCorkscrew), // 0x18: 0x00484a60
+	 WEAPON_SLOT(&RemoveWeaponCorkscrew), // 0x1c: 0x004845b0
+	 WEAPON_SLOT(&IntegrateWeaponCorkscrewMotion), // 0x20: 0x004857b0
+	 WEAPON_SLOT(&ApplyWeaponCorkscrewForces), // 0x24: 0x00485520
+	 WEAPON_SLOT(&GameObjectBaseNoOp), // 0x28: 0x004038d0
+	 WEAPON_SLOT(&GameObjectBaseNoOp), // 0x2c: 0x004038d0
+	 WEAPON_SLOT(&DrawWeaponCorkscrew), // 0x30: 0x00485110
+	 WEAPON_SLOT(&GameObjectBaseNoOpOneArgument), // 0x34: 0x00403930
+	 WEAPON_SLOT(&GameObjectBaseZero), // 0x38: 0x00403910
+	 WEAPON_SLOT(&GameObjectBaseNoOpTwoArguments), // 0x3c: 0x004038e0
+	 WEAPON_SLOT(&GameObjectBaseZero), // 0x40: 0x00403910
+	 WEAPON_SLOT(&GameObjectBaseZeroTwoArguments), // 0x44: 0x004038f0
+	 WEAPON_SLOT(&GameObjectBaseUpdateRegion), // 0x48: 0x004a30e0
+	 WEAPON_SLOT(&UpdateFoyerModelRenderRegion), // 0x4c: 0x004bcf30
+	 WEAPON_SLOT(&WeaponReturn_00483ac0), // 0x50: 0x00483ac0
+	 WEAPON_SLOT(&GetWeaponCorkscrewSlot0x54Value), // 0x54: 0x00483ad0
+	 WEAPON_SLOT(&GiveWeaponCorkscrew), // 0x58: 0x004846c0
+	 WEAPON_SLOT(&FireWeaponCorkscrew), // 0x5c: 0x00484750
+	 WEAPON_SLOT(&StopWeaponCorkscrew), // 0x60: 0x00484960
+	 WEAPON_SLOT(&GameObjectBaseZeroOneArgument)} // 0x64: 0x00403900
 };
 // GLOBAL: LEGORACERS2 0x00533664
-PhysicalLifecycleDispatch g_weaponCorkscrewLifecycleDispatch;
-
-// Class Slizer: object table 0x00533c34, physical-state table 0x00533be4.
-static const WeaponSlotOverride g_weaponSlizerObjectOverrides[] = {
-	{0x10, (void*) &InitializeWeaponSlizer}, // 0x0048b8d0
-	{0x14, (void*) &GameObjectBaseZero}, // 0x00403910
-	{0x18, (void*) &UpdateWeaponSlizer}, // 0x0048c060
-	{0x1c, (void*) &RemoveWeaponSlizer}, // 0x0048ba20
-	{0x20, (void*) &IntegrateWeaponSlizerMotion}, // 0x0048c740
-	{0x24, (void*) &ApplyWeaponSlizerForces}, // 0x0048c540
-	{0x30, (void*) &DrawWeaponSlizer}, // 0x0048c340
-	{0x50, (void*) &WeaponReturn_0048b8c0}, // 0x0048b8c0
-	{0x54, (void*) &GetWeaponFlashTimeOne}, // 0x00485d30
-	{0x58, (void*) &GiveWeaponSlizerToRacer}, // 0x0048baa0
-	{0x5c, (void*) &FireWeaponSlizer}, // 0x0048bae0
-	{0x60, (void*) &StopWeaponSlizer}, // 0x0048bf10
-	{0x64, (void*) &GameObjectBaseZeroOneArgument}, // 0x00403900
-	{0xff, NULL}
+const PhysicalLifecycleDispatch g_weaponCorkscrewLifecycleDispatch = {
+	{LIFECYCLE_SLOT(&IsLifecycleActive), // 0x00: 0x0042f210
+	 LIFECYCLE_SLOT(&GetLifecycleParentValue), // 0x04: 0x0042f230
+	 LIFECYCLE_SLOT(&GameObjectBaseTrue), // 0x08: 0x00403920
+	 LIFECYCLE_SLOT(&CarDisplayLifecycleCopyTargetData), // 0x0c: 0x004a6460
+	 LIFECYCLE_SLOT(&GameObjectBaseNoOpOneArgument), // 0x10: 0x00403930
+	 LIFECYCLE_SLOT(&GetLifecyclePosition), // 0x14: 0x0042f2b0
+	 LIFECYCLE_SLOT(&GetLifecycleRotation), // 0x18: 0x0042f2d0
+	 LIFECYCLE_SLOT(&GetLifecycleOrientation), // 0x1c: 0x0042f2f0
+	 LIFECYCLE_SLOT(&SetLifecyclePosition), // 0x20: 0x0042f310
+	 LIFECYCLE_SLOT(&SetLifecycleOrientation), // 0x24: 0x0042f350
+	 LIFECYCLE_SLOT(&GetLifecycleParent), // 0x28: 0x00496120
+	 LIFECYCLE_SLOT(&WeaponCorkscrewLifecycleIntegrate), // 0x2c: 0x004859e0
+	 LIFECYCLE_SLOT(&WeaponCorkscrewLifecycleApplyForces), // 0x30: 0x004859f0
+	 LIFECYCLE_SLOT(&WeaponCorkscrewLifecycleCollide), // 0x34: 0x00485990
+	 LIFECYCLE_SLOT(&GameObjectBaseNoOpOneArgument), // 0x38: 0x00403930
+	 LIFECYCLE_SLOT(&WeaponCorkscrewLifecycleContact), // 0x3c: 0x00485980
+	 LIFECYCLE_SLOT(&CaptureLifecycleTransform), // 0x40: 0x0042f190
+	 LIFECYCLE_SLOT(&GetCapturedLifecycleTransform), // 0x44: 0x0042f1d0
+	 LIFECYCLE_SLOT(&WeaponCorkscrewLifecycleDestroy), // 0x48: 0x00485a00
+	 LIFECYCLE_SLOT(&ClearLifecycleMotion)} // 0x4c: 0x0042f240
 };
+
+// Class Slizer.
 // GLOBAL: LEGORACERS2 0x00533c34
-WeaponObjectDispatch g_weaponSlizerObjectDispatch;
-static const WeaponSlotOverride g_weaponSlizerLifecycleOverrides[] = {
-	{0x2c, (void*) &WeaponSlizerLifecycleIntegrate}, // 0x0048da20
-	{0x30, (void*) &WeaponSlizerLifecycleApplyForces}, // 0x0048da30
-	{0x34, (void*) &WeaponSlizerLifecycleIsIdle}, // 0x0048c8f0
-	{0x3c, (void*) &WeaponSlizerLifecycleContact}, // 0x0048c880
-	{0xff, NULL}
+const WeaponObjectDispatch g_weaponSlizerObjectDispatch = {
+	{WEAPON_SLOT(&DestroyFoyerModelRenderObject), // 0x00: 0x00473b10
+	 WEAPON_SLOT(&GameObjectBaseApplyChildTransform), // 0x04: 0x004a3010
+	 WEAPON_SLOT(&GameObjectBaseNoOp), // 0x08: 0x004038d0
+	 WEAPON_SLOT(&GameObjectBaseNoOp), // 0x0c: 0x004038d0
+	 WEAPON_SLOT(&InitializeWeaponSlizer), // 0x10: 0x0048b8d0
+	 WEAPON_SLOT(&GameObjectBaseZero), // 0x14: 0x00403910
+	 WEAPON_SLOT(&UpdateWeaponSlizer), // 0x18: 0x0048c060
+	 WEAPON_SLOT(&RemoveWeaponSlizer), // 0x1c: 0x0048ba20
+	 WEAPON_SLOT(&IntegrateWeaponSlizerMotion), // 0x20: 0x0048c740
+	 WEAPON_SLOT(&ApplyWeaponSlizerForces), // 0x24: 0x0048c540
+	 WEAPON_SLOT(&GameObjectBaseNoOp), // 0x28: 0x004038d0
+	 WEAPON_SLOT(&GameObjectBaseNoOp), // 0x2c: 0x004038d0
+	 WEAPON_SLOT(&DrawWeaponSlizer), // 0x30: 0x0048c340
+	 WEAPON_SLOT(&GameObjectBaseNoOpOneArgument), // 0x34: 0x00403930
+	 WEAPON_SLOT(&GameObjectBaseZero), // 0x38: 0x00403910
+	 WEAPON_SLOT(&GameObjectBaseNoOpTwoArguments), // 0x3c: 0x004038e0
+	 WEAPON_SLOT(&GameObjectBaseZero), // 0x40: 0x00403910
+	 WEAPON_SLOT(&GameObjectBaseZeroTwoArguments), // 0x44: 0x004038f0
+	 WEAPON_SLOT(&GameObjectBaseUpdateRegion), // 0x48: 0x004a30e0
+	 WEAPON_SLOT(&UpdateFoyerModelRenderRegion), // 0x4c: 0x004bcf30
+	 WEAPON_SLOT(&WeaponReturn_0048b8c0), // 0x50: 0x0048b8c0
+	 WEAPON_SLOT(&GetWeaponFlashTimeOne), // 0x54: 0x00485d30
+	 WEAPON_SLOT(&GiveWeaponSlizerToRacer), // 0x58: 0x0048baa0
+	 WEAPON_SLOT(&FireWeaponSlizer), // 0x5c: 0x0048bae0
+	 WEAPON_SLOT(&StopWeaponSlizer), // 0x60: 0x0048bf10
+	 WEAPON_SLOT(&GameObjectBaseZeroOneArgument)} // 0x64: 0x00403900
 };
 // GLOBAL: LEGORACERS2 0x00533be4
-PhysicalLifecycleDispatch g_weaponSlizerLifecycleDispatch;
-
-// Class Bloodhound: object table 0x005335e0, physical-state table 0x00533590.
-static const WeaponSlotOverride g_weaponBloodhoundObjectOverrides[] = {
-	{0x10, (void*) &InitializeWeaponBloodhound}, // 0x004819f0
-	{0x14, (void*) &GameObjectBaseZero}, // 0x00403910
-	{0x18, (void*) &UpdateWeaponBloodhound}, // 0x00482400
-	{0x1c, (void*) &RemoveWeaponBloodhound}, // 0x00482100
-	{0x20, (void*) &IntegrateWeaponBloodhoundMotion}, // 0x004829a0
-	{0x24, (void*) &ApplyWeaponBloodhoundForces}, // 0x004828f0
-	{0x30, (void*) &DrawWeaponBloodhound}, // 0x00482b00
-	{0x50, (void*) &WeaponReturn_004819d0}, // 0x004819d0
-	{0x54, (void*) &GetWeaponBloodhoundSlot0x54Value}, // 0x004819e0
-	{0x58, (void*) &GiveWeaponBloodhound}, // 0x00482180
-	{0x5c, (void*) &FireWeaponBloodhound}, // 0x004821d0
-	{0x60, (void*) &StopWeaponBloodhound}, // 0x00482380
-	{0x64, (void*) &GetWeaponBloodhoundTarget}, // 0x004834c0
-	{0xff, NULL}
+const PhysicalLifecycleDispatch g_weaponSlizerLifecycleDispatch = {
+	{LIFECYCLE_SLOT(&IsLifecycleActive), // 0x00: 0x0042f210
+	 LIFECYCLE_SLOT(&GetLifecycleParentValue), // 0x04: 0x0042f230
+	 LIFECYCLE_SLOT(&GameObjectBaseTrue), // 0x08: 0x00403920
+	 LIFECYCLE_SLOT(&CarDisplayLifecycleCopyTargetData), // 0x0c: 0x004a6460
+	 LIFECYCLE_SLOT(&GameObjectBaseNoOpOneArgument), // 0x10: 0x00403930
+	 LIFECYCLE_SLOT(&GetLifecyclePosition), // 0x14: 0x0042f2b0
+	 LIFECYCLE_SLOT(&GetLifecycleRotation), // 0x18: 0x0042f2d0
+	 LIFECYCLE_SLOT(&GetLifecycleOrientation), // 0x1c: 0x0042f2f0
+	 LIFECYCLE_SLOT(&SetLifecyclePosition), // 0x20: 0x0042f310
+	 LIFECYCLE_SLOT(&SetLifecycleOrientation), // 0x24: 0x0042f350
+	 LIFECYCLE_SLOT(&GetLifecycleParent), // 0x28: 0x00496120
+	 LIFECYCLE_SLOT(&WeaponSlizerLifecycleIntegrate), // 0x2c: 0x0048da20
+	 LIFECYCLE_SLOT(&WeaponSlizerLifecycleApplyForces), // 0x30: 0x0048da30
+	 LIFECYCLE_SLOT(&WeaponSlizerLifecycleIsIdle), // 0x34: 0x0048c8f0
+	 LIFECYCLE_SLOT(&GameObjectBaseNoOpOneArgument), // 0x38: 0x00403930
+	 LIFECYCLE_SLOT(&WeaponSlizerLifecycleContact), // 0x3c: 0x0048c880
+	 LIFECYCLE_SLOT(&CaptureLifecycleTransform), // 0x40: 0x0042f190
+	 LIFECYCLE_SLOT(&GetCapturedLifecycleTransform), // 0x44: 0x0042f1d0
+	 LIFECYCLE_SLOT(&DestroyFoyerLifecycleOwner), // 0x48: 0x0048da40
+	 LIFECYCLE_SLOT(&ClearLifecycleMotion)} // 0x4c: 0x0042f240
 };
+
+// Class Bloodhound.
 // GLOBAL: LEGORACERS2 0x005335e0
-WeaponObjectDispatch g_weaponBloodhoundObjectDispatch;
-static const WeaponSlotOverride g_weaponBloodhoundLifecycleOverrides[] = {
-	{0x2c, (void*) &WeaponBloodhoundLifecycleIntegrate}, // 0x00483510
-	{0x30, (void*) &WeaponBloodhoundLifecycleApplyForces}, // 0x00483520
-	{0x3c, (void*) &WeaponBloodhoundLifecycleContact}, // 0x00483460
-	{0xff, NULL}
+const WeaponObjectDispatch g_weaponBloodhoundObjectDispatch = {
+	{WEAPON_SLOT(&DestroyFoyerModelRenderObject), // 0x00: 0x00473b10
+	 WEAPON_SLOT(&GameObjectBaseApplyChildTransform), // 0x04: 0x004a3010
+	 WEAPON_SLOT(&GameObjectBaseNoOp), // 0x08: 0x004038d0
+	 WEAPON_SLOT(&GameObjectBaseNoOp), // 0x0c: 0x004038d0
+	 WEAPON_SLOT(&InitializeWeaponBloodhound), // 0x10: 0x004819f0
+	 WEAPON_SLOT(&GameObjectBaseZero), // 0x14: 0x00403910
+	 WEAPON_SLOT(&UpdateWeaponBloodhound), // 0x18: 0x00482400
+	 WEAPON_SLOT(&RemoveWeaponBloodhound), // 0x1c: 0x00482100
+	 WEAPON_SLOT(&IntegrateWeaponBloodhoundMotion), // 0x20: 0x004829a0
+	 WEAPON_SLOT(&ApplyWeaponBloodhoundForces), // 0x24: 0x004828f0
+	 WEAPON_SLOT(&GameObjectBaseNoOp), // 0x28: 0x004038d0
+	 WEAPON_SLOT(&GameObjectBaseNoOp), // 0x2c: 0x004038d0
+	 WEAPON_SLOT(&DrawWeaponBloodhound), // 0x30: 0x00482b00
+	 WEAPON_SLOT(&GameObjectBaseNoOpOneArgument), // 0x34: 0x00403930
+	 WEAPON_SLOT(&GameObjectBaseZero), // 0x38: 0x00403910
+	 WEAPON_SLOT(&GameObjectBaseNoOpTwoArguments), // 0x3c: 0x004038e0
+	 WEAPON_SLOT(&GameObjectBaseZero), // 0x40: 0x00403910
+	 WEAPON_SLOT(&GameObjectBaseZeroTwoArguments), // 0x44: 0x004038f0
+	 WEAPON_SLOT(&GameObjectBaseUpdateRegion), // 0x48: 0x004a30e0
+	 WEAPON_SLOT(&UpdateFoyerModelRenderRegion), // 0x4c: 0x004bcf30
+	 WEAPON_SLOT(&WeaponReturn_004819d0), // 0x50: 0x004819d0
+	 WEAPON_SLOT(&GetWeaponBloodhoundSlot0x54Value), // 0x54: 0x004819e0
+	 WEAPON_SLOT(&GiveWeaponBloodhound), // 0x58: 0x00482180
+	 WEAPON_SLOT(&FireWeaponBloodhound), // 0x5c: 0x004821d0
+	 WEAPON_SLOT(&StopWeaponBloodhound), // 0x60: 0x00482380
+	 WEAPON_SLOT(&GetWeaponBloodhoundTarget)} // 0x64: 0x004834c0
 };
 // GLOBAL: LEGORACERS2 0x00533590
-PhysicalLifecycleDispatch g_weaponBloodhoundLifecycleDispatch;
-
-// Class Stealth: object table 0x00533df0, physical-state table 0x00533da0.
-static const WeaponSlotOverride g_weaponStealthObjectOverrides[] = {
-	{0x00, (void*) &DestroyWeaponStealth}, // 0x0048dbb0
-	{0x10, (void*) &InitializeWeaponStealth}, // 0x0048dbf0
-	{0x14, (void*) &GameObjectBaseZero}, // 0x00403910
-	{0x18, (void*) &UpdateWeaponStealth}, // 0x0048e120
-	{0x1c, (void*) &RemoveWeaponStealth}, // 0x0048dfe0
-	{0x3c, (void*) &WeaponStealthProcessMessage}, // 0x0048e3a0
-	{0x50, (void*) &WeaponReturn_0048db80}, // 0x0048db80
-	{0x54, (void*) &GetWeaponStealthDuration}, // 0x0048db90
-	{0x58, (void*) &FireDeployableWeapon}, // 0x0048e020
-	{0x5c, (void*) &DeployWeaponStealth}, // 0x0048e030
-	{0x60, (void*) &StopWeaponStealth}, // 0x0048e090
-	{0x64, (void*) &GameObjectBaseZeroOneArgument}, // 0x00403900
-	{0xff, NULL}
+const PhysicalLifecycleDispatch g_weaponBloodhoundLifecycleDispatch = {
+	{LIFECYCLE_SLOT(&IsLifecycleActive), // 0x00: 0x0042f210
+	 LIFECYCLE_SLOT(&GetLifecycleParentValue), // 0x04: 0x0042f230
+	 LIFECYCLE_SLOT(&GameObjectBaseTrue), // 0x08: 0x00403920
+	 LIFECYCLE_SLOT(&CarDisplayLifecycleCopyTargetData), // 0x0c: 0x004a6460
+	 LIFECYCLE_SLOT(&GameObjectBaseNoOpOneArgument), // 0x10: 0x00403930
+	 LIFECYCLE_SLOT(&GetLifecyclePosition), // 0x14: 0x0042f2b0
+	 LIFECYCLE_SLOT(&GetLifecycleRotation), // 0x18: 0x0042f2d0
+	 LIFECYCLE_SLOT(&GetLifecycleOrientation), // 0x1c: 0x0042f2f0
+	 LIFECYCLE_SLOT(&SetLifecyclePosition), // 0x20: 0x0042f310
+	 LIFECYCLE_SLOT(&SetLifecycleOrientation), // 0x24: 0x0042f350
+	 LIFECYCLE_SLOT(&GetLifecycleParent), // 0x28: 0x00496120
+	 LIFECYCLE_SLOT(&WeaponBloodhoundLifecycleIntegrate), // 0x2c: 0x00483510
+	 LIFECYCLE_SLOT(&WeaponBloodhoundLifecycleApplyForces), // 0x30: 0x00483520
+	 LIFECYCLE_SLOT(&GameObjectBaseZeroOneArgument), // 0x34: 0x00403900
+	 LIFECYCLE_SLOT(&GameObjectBaseNoOpOneArgument), // 0x38: 0x00403930
+	 LIFECYCLE_SLOT(&WeaponBloodhoundLifecycleContact), // 0x3c: 0x00483460
+	 LIFECYCLE_SLOT(&CaptureLifecycleTransform), // 0x40: 0x0042f190
+	 LIFECYCLE_SLOT(&GetCapturedLifecycleTransform), // 0x44: 0x0042f1d0
+	 LIFECYCLE_SLOT(&DestroyFoyerLifecycleOwner), // 0x48: 0x0048da40
+	 LIFECYCLE_SLOT(&ClearLifecycleMotion)} // 0x4c: 0x0042f240
 };
+
+// Class Stealth.
 // GLOBAL: LEGORACERS2 0x00533df0
-WeaponObjectDispatch g_weaponStealthObjectDispatch;
-static const WeaponSlotOverride g_weaponStealthLifecycleOverrides[] = {
-	{0x48, (void*) &DestroyWeaponStealthLifecycle}, // 0x0048e460
-	{0xff, NULL}
+const WeaponObjectDispatch g_weaponStealthObjectDispatch = {
+	{WEAPON_SLOT(&DestroyWeaponStealth), // 0x00: 0x0048dbb0
+	 WEAPON_SLOT(&GameObjectBaseApplyChildTransform), // 0x04: 0x004a3010
+	 WEAPON_SLOT(&GameObjectBaseNoOp), // 0x08: 0x004038d0
+	 WEAPON_SLOT(&GameObjectBaseNoOp), // 0x0c: 0x004038d0
+	 WEAPON_SLOT(&InitializeWeaponStealth), // 0x10: 0x0048dbf0
+	 WEAPON_SLOT(&GameObjectBaseZero), // 0x14: 0x00403910
+	 WEAPON_SLOT(&UpdateWeaponStealth), // 0x18: 0x0048e120
+	 WEAPON_SLOT(&RemoveWeaponStealth), // 0x1c: 0x0048dfe0
+	 WEAPON_SLOT(&IntegrateFoyerModelRenderMotion), // 0x20: 0x004bcf10
+	 WEAPON_SLOT(&ApplyFoyerModelRenderForces), // 0x24: 0x004bcf20
+	 WEAPON_SLOT(&GameObjectBaseNoOp), // 0x28: 0x004038d0
+	 WEAPON_SLOT(&GameObjectBaseNoOp), // 0x2c: 0x004038d0
+	 WEAPON_SLOT(&GameObjectBaseDrawChild), // 0x30: 0x004aa790
+	 WEAPON_SLOT(&GameObjectBaseNoOpOneArgument), // 0x34: 0x00403930
+	 WEAPON_SLOT(&GameObjectBaseZero), // 0x38: 0x00403910
+	 WEAPON_SLOT(&WeaponStealthProcessMessage), // 0x3c: 0x0048e3a0
+	 WEAPON_SLOT(&GameObjectBaseZero), // 0x40: 0x00403910
+	 WEAPON_SLOT(&GameObjectBaseZeroTwoArguments), // 0x44: 0x004038f0
+	 WEAPON_SLOT(&GameObjectBaseUpdateRegion), // 0x48: 0x004a30e0
+	 WEAPON_SLOT(&UpdateFoyerModelRenderRegion), // 0x4c: 0x004bcf30
+	 WEAPON_SLOT(&WeaponReturn_0048db80), // 0x50: 0x0048db80
+	 WEAPON_SLOT(&GetWeaponStealthDuration), // 0x54: 0x0048db90
+	 WEAPON_SLOT(&FireDeployableWeapon), // 0x58: 0x0048e020
+	 WEAPON_SLOT(&DeployWeaponStealth), // 0x5c: 0x0048e030
+	 WEAPON_SLOT(&StopWeaponStealth), // 0x60: 0x0048e090
+	 WEAPON_SLOT(&GameObjectBaseZeroOneArgument)} // 0x64: 0x00403900
 };
 // GLOBAL: LEGORACERS2 0x00533da0
-PhysicalLifecycleDispatch g_weaponStealthLifecycleDispatch;
-
-// Class Oilslick: object table 0x0053396c, physical-state table 0x0053391c.
-static const WeaponSlotOverride g_weaponOilslickObjectOverrides[] = {
-	{0x10, (void*) &InitializeWeaponOilslick}, // 0x004889f0
-	{0x14, (void*) &GameObjectBaseZero}, // 0x00403910
-	{0x18, (void*) &UpdateOilslick}, // 0x00488bb0
-	{0x1c, (void*) &RemoveWeaponWithTexture}, // 0x00485f90
-	{0x30, (void*) &DrawOilslick}, // 0x00488d60
-	{0x50, (void*) &WeaponReturn_004889e0}, // 0x004889e0
-	{0x54, (void*) &GetWeaponFlashTimeOne}, // 0x00485d30
-	{0x58, (void*) &GiveDroppedWeaponToRacer}, // 0x00488b00
-	{0x5c, (void*) &FireOilslick}, // 0x00488b20
-	{0x60, (void*) &StopOilslick}, // 0x00488b70
-	{0x64, (void*) &GameObjectBaseZeroOneArgument}, // 0x00403900
-	{0xff, NULL}
+const PhysicalLifecycleDispatch g_weaponStealthLifecycleDispatch = {
+	{LIFECYCLE_SLOT(&IsLifecycleActive), // 0x00: 0x0042f210
+	 LIFECYCLE_SLOT(&GetLifecycleParentValue), // 0x04: 0x0042f230
+	 LIFECYCLE_SLOT(&GameObjectBaseTrue), // 0x08: 0x00403920
+	 LIFECYCLE_SLOT(&CarDisplayLifecycleCopyTargetData), // 0x0c: 0x004a6460
+	 LIFECYCLE_SLOT(&GameObjectBaseNoOpOneArgument), // 0x10: 0x00403930
+	 LIFECYCLE_SLOT(&GetLifecyclePosition), // 0x14: 0x0042f2b0
+	 LIFECYCLE_SLOT(&GetLifecycleRotation), // 0x18: 0x0042f2d0
+	 LIFECYCLE_SLOT(&GetLifecycleOrientation), // 0x1c: 0x0042f2f0
+	 LIFECYCLE_SLOT(&SetLifecyclePosition), // 0x20: 0x0042f310
+	 LIFECYCLE_SLOT(&SetLifecycleOrientation), // 0x24: 0x0042f350
+	 LIFECYCLE_SLOT(&GetLifecycleParent), // 0x28: 0x00496120
+	 LIFECYCLE_SLOT(&IntegrateFoyerLifecycleMotion), // 0x2c: 0x00433480
+	 LIFECYCLE_SLOT(&ApplyFoyerLifecycleForces), // 0x30: 0x00433490
+	 LIFECYCLE_SLOT(&GameObjectBaseZeroOneArgument), // 0x34: 0x00403900
+	 LIFECYCLE_SLOT(&GameObjectBaseNoOpOneArgument), // 0x38: 0x00403930
+	 LIFECYCLE_SLOT(&GameObjectBaseNoOpTwoArguments), // 0x3c: 0x004038e0
+	 LIFECYCLE_SLOT(&CaptureLifecycleTransform), // 0x40: 0x0042f190
+	 LIFECYCLE_SLOT(&GetCapturedLifecycleTransform), // 0x44: 0x0042f1d0
+	 LIFECYCLE_SLOT(&DestroyWeaponStealthLifecycle), // 0x48: 0x0048e460
+	 LIFECYCLE_SLOT(&ClearLifecycleMotion)} // 0x4c: 0x0042f240
 };
+
+// Class Oilslick.
 // GLOBAL: LEGORACERS2 0x0053396c
-WeaponObjectDispatch g_weaponOilslickObjectDispatch;
-static const WeaponSlotOverride g_weaponOilslickLifecycleOverrides[] = {
-	{0xff, NULL}
+const WeaponObjectDispatch g_weaponOilslickObjectDispatch = {
+	{WEAPON_SLOT(&DestroyFoyerModelRenderObject), // 0x00: 0x00473b10
+	 WEAPON_SLOT(&GameObjectBaseApplyChildTransform), // 0x04: 0x004a3010
+	 WEAPON_SLOT(&GameObjectBaseNoOp), // 0x08: 0x004038d0
+	 WEAPON_SLOT(&GameObjectBaseNoOp), // 0x0c: 0x004038d0
+	 WEAPON_SLOT(&InitializeWeaponOilslick), // 0x10: 0x004889f0
+	 WEAPON_SLOT(&GameObjectBaseZero), // 0x14: 0x00403910
+	 WEAPON_SLOT(&UpdateOilslick), // 0x18: 0x00488bb0
+	 WEAPON_SLOT(&RemoveWeaponWithTexture), // 0x1c: 0x00485f90
+	 WEAPON_SLOT(&IntegrateFoyerModelRenderMotion), // 0x20: 0x004bcf10
+	 WEAPON_SLOT(&ApplyFoyerModelRenderForces), // 0x24: 0x004bcf20
+	 WEAPON_SLOT(&GameObjectBaseNoOp), // 0x28: 0x004038d0
+	 WEAPON_SLOT(&GameObjectBaseNoOp), // 0x2c: 0x004038d0
+	 WEAPON_SLOT(&DrawOilslick), // 0x30: 0x00488d60
+	 WEAPON_SLOT(&GameObjectBaseNoOpOneArgument), // 0x34: 0x00403930
+	 WEAPON_SLOT(&GameObjectBaseZero), // 0x38: 0x00403910
+	 WEAPON_SLOT(&GameObjectBaseNoOpTwoArguments), // 0x3c: 0x004038e0
+	 WEAPON_SLOT(&GameObjectBaseZero), // 0x40: 0x00403910
+	 WEAPON_SLOT(&GameObjectBaseZeroTwoArguments), // 0x44: 0x004038f0
+	 WEAPON_SLOT(&GameObjectBaseUpdateRegion), // 0x48: 0x004a30e0
+	 WEAPON_SLOT(&UpdateFoyerModelRenderRegion), // 0x4c: 0x004bcf30
+	 WEAPON_SLOT(&WeaponReturn_004889e0), // 0x50: 0x004889e0
+	 WEAPON_SLOT(&GetWeaponFlashTimeOne), // 0x54: 0x00485d30
+	 WEAPON_SLOT(&GiveDroppedWeaponToRacer), // 0x58: 0x00488b00
+	 WEAPON_SLOT(&FireOilslick), // 0x5c: 0x00488b20
+	 WEAPON_SLOT(&StopOilslick), // 0x60: 0x00488b70
+	 WEAPON_SLOT(&GameObjectBaseZeroOneArgument)} // 0x64: 0x00403900
 };
 // GLOBAL: LEGORACERS2 0x0053391c
-PhysicalLifecycleDispatch g_weaponOilslickLifecycleDispatch;
-
-// Class Icespikes: object table 0x005337b4, physical-state table 0x00533764.
-static const WeaponSlotOverride g_weaponIcespikesObjectOverrides[] = {
-	{0x10, (void*) &InitializeWeaponIcespikes}, // 0x00485d40
-	{0x14, (void*) &GameObjectBaseZero}, // 0x00403910
-	{0x18, (void*) &UpdateIceSpikes}, // 0x00486080
-	{0x1c, (void*) &RemoveWeaponWithTexture}, // 0x00485f90
-	{0x20, (void*) &WeaponReturn_00486a70}, // 0x00486a70
-	{0x24, (void*) &GameObjectBaseZero}, // 0x00473140
-	{0x30, (void*) &DrawIceSpikes}, // 0x004864c0
-	{0x50, (void*) &WeaponReturn_00485d20}, // 0x00485d20
-	{0x54, (void*) &GetWeaponFlashTimeOne}, // 0x00485d30
-	{0x58, (void*) &GiveDroppedWeaponToRacer}, // 0x00488b00
-	{0x5c, (void*) &FireIceSpikes}, // 0x00485fb0
-	{0x60, (void*) &StopIceSpikes}, // 0x00486030
-	{0x64, (void*) &GameObjectBaseZeroOneArgument}, // 0x00403900
-	{0xff, NULL}
+const PhysicalLifecycleDispatch g_weaponOilslickLifecycleDispatch = {
+	{LIFECYCLE_SLOT(&IsLifecycleActive), // 0x00: 0x0042f210
+	 LIFECYCLE_SLOT(&GetLifecycleParentValue), // 0x04: 0x0042f230
+	 LIFECYCLE_SLOT(&GameObjectBaseTrue), // 0x08: 0x00403920
+	 LIFECYCLE_SLOT(&CarDisplayLifecycleCopyTargetData), // 0x0c: 0x004a6460
+	 LIFECYCLE_SLOT(&GameObjectBaseNoOpOneArgument), // 0x10: 0x00403930
+	 LIFECYCLE_SLOT(&GetLifecyclePosition), // 0x14: 0x0042f2b0
+	 LIFECYCLE_SLOT(&GetLifecycleRotation), // 0x18: 0x0042f2d0
+	 LIFECYCLE_SLOT(&GetLifecycleOrientation), // 0x1c: 0x0042f2f0
+	 LIFECYCLE_SLOT(&SetLifecyclePosition), // 0x20: 0x0042f310
+	 LIFECYCLE_SLOT(&SetLifecycleOrientation), // 0x24: 0x0042f350
+	 LIFECYCLE_SLOT(&GetLifecycleParent), // 0x28: 0x00496120
+	 LIFECYCLE_SLOT(&IntegrateFoyerLifecycleMotion), // 0x2c: 0x00433480
+	 LIFECYCLE_SLOT(&ApplyFoyerLifecycleForces), // 0x30: 0x00433490
+	 LIFECYCLE_SLOT(&GameObjectBaseZeroOneArgument), // 0x34: 0x00403900
+	 LIFECYCLE_SLOT(&GameObjectBaseNoOpOneArgument), // 0x38: 0x00403930
+	 LIFECYCLE_SLOT(&GameObjectBaseNoOpTwoArguments), // 0x3c: 0x004038e0
+	 LIFECYCLE_SLOT(&CaptureLifecycleTransform), // 0x40: 0x0042f190
+	 LIFECYCLE_SLOT(&GetCapturedLifecycleTransform), // 0x44: 0x0042f1d0
+	 LIFECYCLE_SLOT(&DestroyFoyerLifecycleOwner), // 0x48: 0x0048da40
+	 LIFECYCLE_SLOT(&ClearLifecycleMotion)} // 0x4c: 0x0042f240
 };
+
+// Class Icespikes.
 // GLOBAL: LEGORACERS2 0x005337b4
-WeaponObjectDispatch g_weaponIcespikesObjectDispatch;
-static const WeaponSlotOverride g_weaponIcespikesLifecycleOverrides[] = {
-	{0x2c, (void*) &GameObjectBaseTrue}, // 0x00486a80
-	{0x30, (void*) &GameObjectBaseZero}, // 0x0048d9f0
-	{0x34, (void*) &IceSpikesLifecycleContact}, // 0x00486a20
-	{0xff, NULL}
+const WeaponObjectDispatch g_weaponIcespikesObjectDispatch = {
+	{WEAPON_SLOT(&DestroyFoyerModelRenderObject), // 0x00: 0x00473b10
+	 WEAPON_SLOT(&GameObjectBaseApplyChildTransform), // 0x04: 0x004a3010
+	 WEAPON_SLOT(&GameObjectBaseNoOp), // 0x08: 0x004038d0
+	 WEAPON_SLOT(&GameObjectBaseNoOp), // 0x0c: 0x004038d0
+	 WEAPON_SLOT(&InitializeWeaponIcespikes), // 0x10: 0x00485d40
+	 WEAPON_SLOT(&GameObjectBaseZero), // 0x14: 0x00403910
+	 WEAPON_SLOT(&UpdateIceSpikes), // 0x18: 0x00486080
+	 WEAPON_SLOT(&RemoveWeaponWithTexture), // 0x1c: 0x00485f90
+	 WEAPON_SLOT(&WeaponReturn_00486a70), // 0x20: 0x00486a70
+	 WEAPON_SLOT(&GameObjectBaseZero), // 0x24: 0x00473140
+	 WEAPON_SLOT(&GameObjectBaseNoOp), // 0x28: 0x004038d0
+	 WEAPON_SLOT(&GameObjectBaseNoOp), // 0x2c: 0x004038d0
+	 WEAPON_SLOT(&DrawIceSpikes), // 0x30: 0x004864c0
+	 WEAPON_SLOT(&GameObjectBaseNoOpOneArgument), // 0x34: 0x00403930
+	 WEAPON_SLOT(&GameObjectBaseZero), // 0x38: 0x00403910
+	 WEAPON_SLOT(&GameObjectBaseNoOpTwoArguments), // 0x3c: 0x004038e0
+	 WEAPON_SLOT(&GameObjectBaseZero), // 0x40: 0x00403910
+	 WEAPON_SLOT(&GameObjectBaseZeroTwoArguments), // 0x44: 0x004038f0
+	 WEAPON_SLOT(&GameObjectBaseUpdateRegion), // 0x48: 0x004a30e0
+	 WEAPON_SLOT(&UpdateFoyerModelRenderRegion), // 0x4c: 0x004bcf30
+	 WEAPON_SLOT(&WeaponReturn_00485d20), // 0x50: 0x00485d20
+	 WEAPON_SLOT(&GetWeaponFlashTimeOne), // 0x54: 0x00485d30
+	 WEAPON_SLOT(&GiveDroppedWeaponToRacer), // 0x58: 0x00488b00
+	 WEAPON_SLOT(&FireIceSpikes), // 0x5c: 0x00485fb0
+	 WEAPON_SLOT(&StopIceSpikes), // 0x60: 0x00486030
+	 WEAPON_SLOT(&GameObjectBaseZeroOneArgument)} // 0x64: 0x00403900
 };
 // GLOBAL: LEGORACERS2 0x00533764
-PhysicalLifecycleDispatch g_weaponIcespikesLifecycleDispatch;
-
-// Class DiskSensor: object table 0x00533cf4, physical-state table 0x00533ca4.
-static const WeaponSlotOverride g_weaponDiskSensorObjectOverrides[] = {
-	{0x00, (void*) &DestroyDiskSensor}, // 0x0048d5c0
-	{0x10, (void*) &InitializeDiskSensor}, // 0x0048d600
-	{0x1c, (void*) &RemoveThePits}, // 0x00451be0
-	{0x20, (void*) &GameObjectBaseZero}, // 0x00473140
-	{0x24, (void*) &GameObjectBaseZero}, // 0x00403910
-	{0x30, (void*) &GameObjectBaseNoOp}, // 0x004038d0
-	{0xff, NULL}
+const PhysicalLifecycleDispatch g_weaponIcespikesLifecycleDispatch = {
+	{LIFECYCLE_SLOT(&IsLifecycleActive), // 0x00: 0x0042f210
+	 LIFECYCLE_SLOT(&GetLifecycleParentValue), // 0x04: 0x0042f230
+	 LIFECYCLE_SLOT(&GameObjectBaseTrue), // 0x08: 0x00403920
+	 LIFECYCLE_SLOT(&CarDisplayLifecycleCopyTargetData), // 0x0c: 0x004a6460
+	 LIFECYCLE_SLOT(&GameObjectBaseNoOpOneArgument), // 0x10: 0x00403930
+	 LIFECYCLE_SLOT(&GetLifecyclePosition), // 0x14: 0x0042f2b0
+	 LIFECYCLE_SLOT(&GetLifecycleRotation), // 0x18: 0x0042f2d0
+	 LIFECYCLE_SLOT(&GetLifecycleOrientation), // 0x1c: 0x0042f2f0
+	 LIFECYCLE_SLOT(&SetLifecyclePosition), // 0x20: 0x0042f310
+	 LIFECYCLE_SLOT(&SetLifecycleOrientation), // 0x24: 0x0042f350
+	 LIFECYCLE_SLOT(&GetLifecycleParent), // 0x28: 0x00496120
+	 LIFECYCLE_SLOT(&GameObjectBaseTrue), // 0x2c: 0x00486a80
+	 LIFECYCLE_SLOT(&GameObjectBaseZero), // 0x30: 0x0048d9f0
+	 LIFECYCLE_SLOT(&IceSpikesLifecycleContact), // 0x34: 0x00486a20
+	 LIFECYCLE_SLOT(&GameObjectBaseNoOpOneArgument), // 0x38: 0x00403930
+	 LIFECYCLE_SLOT(&GameObjectBaseNoOpTwoArguments), // 0x3c: 0x004038e0
+	 LIFECYCLE_SLOT(&CaptureLifecycleTransform), // 0x40: 0x0042f190
+	 LIFECYCLE_SLOT(&GetCapturedLifecycleTransform), // 0x44: 0x0042f1d0
+	 LIFECYCLE_SLOT(&DestroyFoyerLifecycleOwner), // 0x48: 0x0048da40
+	 LIFECYCLE_SLOT(&ClearLifecycleMotion)} // 0x4c: 0x0042f240
 };
-// Not labelled: retail's table has only 20 slots, ours 26.
-WeaponObjectDispatch g_weaponDiskSensorObjectDispatch;
-static const WeaponSlotOverride g_weaponDiskSensorLifecycleOverrides[] = {
-	{0x2c, (void*) &GameObjectBaseZero}, // 0x0048d9f0
-	{0x30, (void*) &GameObjectBaseZero}, // 0x0048da00
-	{0x34, (void*) &DiskSensorLifecycleCollide}, // 0x0048d6c0
-	{0x48, (void*) &DiskSensorLifecycleDestroy}, // 0x0048da10
-	{0xff, NULL}
+
+// Class DiskSensor.
+// GLOBAL: LEGORACERS2 0x00533cf4
+const WeaponSensorObjectDispatch g_weaponDiskSensorObjectDispatch = {
+	{WEAPON_SLOT(&DestroyDiskSensor), // 0x00: 0x0048d5c0
+	 WEAPON_SLOT(&GameObjectBaseApplyChildTransform), // 0x04: 0x004a3010
+	 WEAPON_SLOT(&GameObjectBaseNoOp), // 0x08: 0x004038d0
+	 WEAPON_SLOT(&GameObjectBaseNoOp), // 0x0c: 0x004038d0
+	 WEAPON_SLOT(&InitializeDiskSensor), // 0x10: 0x0048d600
+	 WEAPON_SLOT(&GameObjectBaseTrue), // 0x14: 0x00403920
+	 WEAPON_SLOT(&GameObjectBaseZeroOneArgument), // 0x18: 0x00403900
+	 WEAPON_SLOT(&RemoveThePits), // 0x1c: 0x00451be0
+	 WEAPON_SLOT(&GameObjectBaseZero), // 0x20: 0x00473140
+	 WEAPON_SLOT(&GameObjectBaseZero), // 0x24: 0x00403910
+	 WEAPON_SLOT(&GameObjectBaseNoOp), // 0x28: 0x004038d0
+	 WEAPON_SLOT(&GameObjectBaseNoOp), // 0x2c: 0x004038d0
+	 WEAPON_SLOT(&GameObjectBaseNoOp), // 0x30: 0x004038d0
+	 WEAPON_SLOT(&GameObjectBaseNoOpOneArgument), // 0x34: 0x00403930
+	 WEAPON_SLOT(&GameObjectBaseZero), // 0x38: 0x00403910
+	 WEAPON_SLOT(&GameObjectBaseNoOpTwoArguments), // 0x3c: 0x004038e0
+	 WEAPON_SLOT(&GameObjectBaseZero), // 0x40: 0x00403910
+	 WEAPON_SLOT(&GameObjectBaseZeroTwoArguments), // 0x44: 0x004038f0
+	 WEAPON_SLOT(&GameObjectBaseUpdateRegion), // 0x48: 0x004a30e0
+	 WEAPON_SLOT(&UpdateFoyerModelRenderRegion)} // 0x4c: 0x004bcf30
 };
 // GLOBAL: LEGORACERS2 0x00533ca4
-PhysicalLifecycleDispatch g_weaponDiskSensorLifecycleDispatch;
+const PhysicalLifecycleDispatch g_weaponDiskSensorLifecycleDispatch = {
+	{LIFECYCLE_SLOT(&IsLifecycleActive), // 0x00: 0x0042f210
+	 LIFECYCLE_SLOT(&GetLifecycleParentValue), // 0x04: 0x0042f230
+	 LIFECYCLE_SLOT(&GameObjectBaseTrue), // 0x08: 0x00403920
+	 LIFECYCLE_SLOT(&CarDisplayLifecycleCopyTargetData), // 0x0c: 0x004a6460
+	 LIFECYCLE_SLOT(&GameObjectBaseNoOpOneArgument), // 0x10: 0x00403930
+	 LIFECYCLE_SLOT(&GetLifecyclePosition), // 0x14: 0x0042f2b0
+	 LIFECYCLE_SLOT(&GetLifecycleRotation), // 0x18: 0x0042f2d0
+	 LIFECYCLE_SLOT(&GetLifecycleOrientation), // 0x1c: 0x0042f2f0
+	 LIFECYCLE_SLOT(&SetLifecyclePosition), // 0x20: 0x0042f310
+	 LIFECYCLE_SLOT(&SetLifecycleOrientation), // 0x24: 0x0042f350
+	 LIFECYCLE_SLOT(&GetLifecycleParent), // 0x28: 0x00496120
+	 LIFECYCLE_SLOT(&GameObjectBaseZero), // 0x2c: 0x0048d9f0
+	 LIFECYCLE_SLOT(&GameObjectBaseZero), // 0x30: 0x0048da00
+	 LIFECYCLE_SLOT(&DiskSensorLifecycleCollide), // 0x34: 0x0048d6c0
+	 LIFECYCLE_SLOT(&GameObjectBaseNoOpOneArgument), // 0x38: 0x00403930
+	 LIFECYCLE_SLOT(&GameObjectBaseNoOpTwoArguments), // 0x3c: 0x004038e0
+	 LIFECYCLE_SLOT(&CaptureLifecycleTransform), // 0x40: 0x0042f190
+	 LIFECYCLE_SLOT(&GetCapturedLifecycleTransform), // 0x44: 0x0042f1d0
+	 LIFECYCLE_SLOT(&DiskSensorLifecycleDestroy), // 0x48: 0x0048da10
+	 LIFECYCLE_SLOT(&ClearLifecycleMotion)} // 0x4c: 0x0042f240
+};
 
-static void BuildWeaponDispatch(
-	WeaponObjectDispatch* p_object,
-	const void* p_base,
-	const WeaponSlotOverride* p_objectOverrides,
-	PhysicalLifecycleDispatch* p_lifecycle,
-	const WeaponSlotOverride* p_lifecycleOverrides
-)
-{
-	memcpy(p_object->m_slots, p_base, 20 * sizeof(void*));
-	for (; p_objectOverrides->m_offset != 0xff; p_objectOverrides++) {
-		p_object->m_slots[p_objectOverrides->m_offset / 4] = p_objectOverrides->m_function;
-	}
-	if (p_lifecycle == NULL) {
-		return;
-	}
-	*p_lifecycle = g_foyerModelLifecycleDispatch;
-	for (; p_lifecycleOverrides->m_offset != 0xff; p_lifecycleOverrides++) {
-		p_lifecycle->m_slots[p_lifecycleOverrides->m_offset / 4] =
-			(void(__cdecl*)()) p_lifecycleOverrides->m_function;
-	}
-}
+#undef WEAPON_SLOT
+#undef LIFECYCLE_SLOT
 
+// The slots whose function another file exports only through a pointer.
 struct WeaponDispatchStartup {
 	WeaponDispatchStartup()
 	{
-		BuildWeaponDispatch(
-			&g_weaponBaseObjectDispatch,
-			&g_foyerModelRenderDispatch,
-			g_weaponBaseObjectOverrides,
-			&g_weaponBaseLifecycleDispatch,
-			g_weaponBaseLifecycleOverrides
-		);
-		BuildWeaponDispatch(
-			&g_weaponNemesisObjectDispatch,
-			&g_foyerModelRenderDispatch,
-			g_weaponNemesisObjectOverrides,
-			&g_weaponNemesisLifecycleDispatch,
-			g_weaponNemesisLifecycleOverrides
-		);
-		BuildWeaponDispatch(
-			&g_weaponShockwaveObjectDispatch,
-			&g_foyerModelRenderDispatch,
-			g_weaponShockwaveObjectOverrides,
-			&g_weaponShockwaveLifecycleDispatch,
-			g_weaponShockwaveLifecycleOverrides
-		);
-		BuildWeaponDispatch(
-			&g_weaponThunderBallObjectDispatch,
-			&g_foyerModelRenderDispatch,
-			g_weaponThunderBallObjectOverrides,
-			&g_weaponThunderBallLifecycleDispatch,
-			g_weaponThunderBallLifecycleOverrides
-		);
-		BuildWeaponDispatch(
-			&g_weaponCorkscrewObjectDispatch,
-			&g_foyerModelRenderDispatch,
-			g_weaponCorkscrewObjectOverrides,
-			&g_weaponCorkscrewLifecycleDispatch,
-			g_weaponCorkscrewLifecycleOverrides
-		);
-		BuildWeaponDispatch(
-			&g_weaponSlizerObjectDispatch,
-			&g_foyerModelRenderDispatch,
-			g_weaponSlizerObjectOverrides,
-			&g_weaponSlizerLifecycleDispatch,
-			g_weaponSlizerLifecycleOverrides
-		);
-		BuildWeaponDispatch(
-			&g_weaponBloodhoundObjectDispatch,
-			&g_foyerModelRenderDispatch,
-			g_weaponBloodhoundObjectOverrides,
-			&g_weaponBloodhoundLifecycleDispatch,
-			g_weaponBloodhoundLifecycleOverrides
-		);
-		BuildWeaponDispatch(
-			&g_weaponStealthObjectDispatch,
-			&g_foyerModelRenderDispatch,
-			g_weaponStealthObjectOverrides,
-			&g_weaponStealthLifecycleDispatch,
-			g_weaponStealthLifecycleOverrides
-		);
-		BuildWeaponDispatch(
-			&g_weaponOilslickObjectDispatch,
-			&g_foyerModelRenderDispatch,
-			g_weaponOilslickObjectOverrides,
-			&g_weaponOilslickLifecycleDispatch,
-			g_weaponOilslickLifecycleOverrides
-		);
-		BuildWeaponDispatch(
-			&g_weaponIcespikesObjectDispatch,
-			&g_foyerModelRenderDispatch,
-			g_weaponIcespikesObjectOverrides,
-			&g_weaponIcespikesLifecycleDispatch,
-			g_weaponIcespikesLifecycleOverrides
-		);
-		BuildWeaponDispatch(
-			&g_weaponDiskSensorObjectDispatch,
-			&g_foyerModelRenderDispatch,
-			g_weaponDiskSensorObjectOverrides,
-			&g_weaponDiskSensorLifecycleDispatch,
-			g_weaponDiskSensorLifecycleOverrides
-		);
+		g_weaponBaseObjectDispatch.m_slots[0x54 / 4] = g_getSecondaryRenderZero; // 0x004ba130
 	}
 };
 static WeaponDispatchStartup g_weaponDispatchStartup;

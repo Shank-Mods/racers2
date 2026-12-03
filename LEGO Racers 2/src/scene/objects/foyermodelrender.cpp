@@ -10,10 +10,8 @@
 
 #include <new>
 
-
 LegoU32 __fastcall IntegrateFoyerLifecycleMotion(PhysicalLifecycleState*, void*);
 LegoU32 __fastcall ApplyFoyerLifecycleForces(PhysicalLifecycleState*, void*);
-static GameObject* __fastcall DestroyFoyerLifecycleOwner(PhysicalLifecycleState*, void*, LegoU32);
 LegoU32 __fastcall IntegrateFoyerModelRenderMotion(GameObject*, void*);
 LegoU32 __fastcall ApplyFoyerModelRenderForces(GameObject*, void*);
 
@@ -155,7 +153,7 @@ void __fastcall FUN_0048b0c0(void* p_this, void*, LegoU32 p_value)
 }
 
 // STUB: LEGORACERS2 0x0048da40
-static GameObject* __fastcall DestroyFoyerLifecycleOwner(PhysicalLifecycleState* p_state, void*, LegoU32 p_flags)
+GameObject* __fastcall DestroyFoyerLifecycleOwner(PhysicalLifecycleState* p_state, void*, LegoU32 p_flags)
 {
 	return DecompThiscallFunction(&DestroyFoyerModelRenderObject, (GameObject*) ((LegoU8*) p_state - 0x58), p_flags);
 }
@@ -270,7 +268,10 @@ static const GameObjectFactoryDispatch g_generalMobileFactoryDispatch = {
 };
 
 struct GeneralMobileFactoryRegistration : GameObjectFactoryEntry {
-	GeneralMobileFactoryRegistration() : GameObjectFactoryEntry("cGeneralMobile") { m_vtable = &g_generalMobileFactoryDispatch; }
+	GeneralMobileFactoryRegistration() : GameObjectFactoryEntry("cGeneralMobile")
+	{
+		m_vtable = &g_generalMobileFactoryDispatch;
+	}
 };
 
 // Registered by the static initializer at 0x004bd020.

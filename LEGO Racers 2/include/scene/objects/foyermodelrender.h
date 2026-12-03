@@ -36,6 +36,8 @@ void InitializeFoyerModelRenderBase(GameObject*, GameObjectTemplate*);
 void ReleaseFoyerModelRenderBase(GameObject*);
 LegoU32 __fastcall IntegrateFoyerLifecycleMotion(PhysicalLifecycleState*, void*);
 LegoU32 __fastcall ApplyFoyerLifecycleForces(PhysicalLifecycleState*, void*);
+// Slot +0x48 of the physical-state table: destroys the owning object.
+GameObject* __fastcall DestroyFoyerLifecycleOwner(PhysicalLifecycleState*, void*, LegoU32);
 LegoU32 __fastcall IntegrateFoyerModelRenderMotion(GameObject*, void*);
 LegoU32 __fastcall ApplyFoyerModelRenderForces(GameObject*, void*);
 void __fastcall DrawFoyerModelRenderObject(GameObject*, void*);
