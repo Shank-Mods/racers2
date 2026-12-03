@@ -41,8 +41,8 @@ For a local genuine SDK, generate the configuration with
 `python tools/directx8.py --mode sdk --sdk-root <path>`. CMake reads the same
 JSON path from `LR2_DIRECTX8_CONFIG`. Use `util/directx8.h` for the real
 SDK/Wine interfaces; never define replacement COM tables. Startup movie rendering
-uses the VC6-compatible SDK DirectShow BaseClasses headers and genuine
-STRMBASE.LIB; see `docs/work-directshow.md`. Both builders must put project
+uses the VC6-compatible SDK DirectShow BaseClasses headers and a STRMBASE.lib
+built from the DirectX 8.0 SDK sample, as retail's; see `docs/work-directshow.md`. Both builders must put project
 headers before the external SDK paths so `util/d3dx8.h` is selected.
 
 Game source/header files live in matching subsystem directories under

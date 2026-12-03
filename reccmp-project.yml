@@ -9,3 +9,4 @@ targets:
       - reccmp/floats.csv
       - reccmp/strings.csv
       - reccmp/compiler-globals.csv
+      - reccmp/strmbase-data.csv

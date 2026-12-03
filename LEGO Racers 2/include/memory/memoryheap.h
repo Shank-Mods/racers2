@@ -43,7 +43,12 @@ DECOMP_SIZE_ASSERT(MemoryHeap, 0x24);
 
 // Accessor for the process-wide arena and its simple allocation facade.
 MemoryHeap* GetMemoryHeap();
-void* AllocateHeapMemory(LegoU32 p_bytes);
-void FreeHeapMemory(void* p_memory);
+
+// Retail's global operator new and delete are the game's (0x004a4190 and
+// 0x004a41b0, in memoryheap.cpp): every `new` in the executable, the linked
+// DirectShow base classes included, allocates from this arena. The game's own
+// code calls them through these names.
+#define AllocateHeapMemory(p_bytes) (operator new(p_bytes))
+#define FreeHeapMemory(p_memory) (operator delete(p_memory))
 
 #endif // LR2_MEMORYHEAP_H

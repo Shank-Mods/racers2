@@ -7,9 +7,6 @@
 // SYNTHETIC: LEGORACERS2 0x00401020
 // `vector constructor iterator'
 
-// LIBRARY: LEGORACERS2 0x004a2050
-// ?DeleteMediaType@@YGXPAU_AMMediaType@@@Z
-
 // LIBRARY: LEGORACERS2 0x00519ee0
 // __onexit
 
@@ -49,6 +46,10 @@
 
 // LIBRARY: LEGORACERS2 0x0051a870
 // __alldiv
+
+// llshl.obj: all 31 bytes raw-identical (called by DirectShow's llMulDiv).
+// LIBRARY: LEGORACERS2 0x0051a920
+// __allshl
 
 // LIBRARY: LEGORACERS2 0x0051a940
 // __aullrem

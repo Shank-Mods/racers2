@@ -141,19 +141,17 @@ def configure(mode, output_dir, toolchain, sdk_root=None, wine_include=None, win
 
     # Movie rendering derives from the genuine SDK CBaseVideoRenderer. Keep
     # Wine's selected DX8 declarations first, then the matching BaseClasses
-    # sample/SDK headers, and finally the VC6 platform headers.
+    # sample/SDK headers, and finally the VC6 platform headers. The builders
+    # compile STRMBASE.lib from this sample (tools/strmbase.py), as retail did;
+    # VC98's 1997 STRMBASE.LIB is a different version and is not linked.
     if directshow_sdk_root is not None:
         baseclasses, directshow_include = _directshow_paths(directshow_sdk_root)
-        strmbase = _find_case_insensitive(vc_lib, "strmbase.lib")
-        if strmbase is None:
-            raise ValueError(f"VC6 DirectShow static base-class library not found under {vc_lib}")
         insert_at = 1 if mode == "wine" else 0
         for directory in (str(baseclasses), str(directshow_include)):
             if directory in config["include_dirs"]:
                 config["include_dirs"].remove(directory)
             config["include_dirs"].insert(insert_at, directory)
             insert_at += 1
-        config["libraries"].append(strmbase.name)
         config["directshow_sdk_root"] = str(Path(directshow_sdk_root).expanduser().resolve())
 
     config_path = output_dir / "directx8-config.json"

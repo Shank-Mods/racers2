@@ -16,7 +16,7 @@ static const GUID kVideoInfoFormat = {0x05589f80, 0xc356, 0x11ce, {0xbf, 0x01, 0
 static const GUID kVideoMediaType = {0x73646976, 0x0000, 0x0010, {0x80, 0x00, 0x00, 0xaa, 0x00, 0x38, 0x9b, 0x71}};
 static const GUID kRgb24Subtype = {0xe436eb7d, 0x524f, 0x11ce, {0x9f, 0x53, 0x00, 0x20, 0xaf, 0x0b, 0xa7, 0x70}};
 
-// STUB: LEGORACERS2 0x00499920
+// FUNCTION: LEGORACERS2 0x00499920
 MovieTextureRenderer::MovieTextureRenderer(LPUNKNOWN p_outer, HRESULT* p_result)
 	: CBaseVideoRenderer(kMovieRendererClass, NULL, p_outer, p_result), m_textureCount(0)
 {
@@ -28,7 +28,7 @@ MovieTextureRenderer::MovieTextureRenderer(LPUNKNOWN p_outer, HRESULT* p_result)
 	*p_result = S_OK;
 }
 
-// STUB: LEGORACERS2 0x00499a00
+// FUNCTION: LEGORACERS2 0x00499a00
 MovieTextureRenderer::~MovieTextureRenderer()
 {
 	LegoS32 count = (LegoS32) m_textureCount;

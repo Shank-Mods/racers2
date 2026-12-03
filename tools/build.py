@@ -16,6 +16,7 @@ from toolchain import (
 )
 from originals import REFERENCE_SHA256, SUPPORTED_ORIGINALS, configured_original, sha256_of
 from platform_imports import shfolder_library
+import strmbase
 
 
 
@@ -103,6 +104,51 @@ def dependency_signature(source, include_dirs):
     return combined.hexdigest()
 
 
+def build_strmbase(build_dir, toolchain, sdk_root, env, wine, jobs):
+    """Compile the DirectX 8 SDK BaseClasses sample into build/.../strmbase/STRMBASE.lib
+    with the sample's Release flags (tools/strmbase.py). Rebuilt when the
+    toolchain, flags or any sample source/header changes."""
+    baseclasses, include, strmiids = strmbase.sdk_inputs(sdk_root)
+    library = strmbase.library_path(build_dir)
+    obj_dir = library.parent / "obj"
+    obj_dir.mkdir(parents=True, exist_ok=True)
+    digest = hashlib.sha1("\n".join(strmbase.COMPILE_FLAGS + [str(toolchain), str(strmiids)]).encode("utf-8"))
+    for path in sorted(baseclasses.iterdir(), key=lambda p: p.name.lower()):
+        if path.suffix.lower() in (".cpp", ".h"):
+            digest.update(path.name.lower().encode("utf-8") + path.read_bytes())
+    record = library.parent / "inputs.sha1"
+    if library.is_file() and record.is_file() and record.read_text(encoding="utf-8") == digest.hexdigest():
+        return library
+    lib_env = dict(env)
+    lib_env["INCLUDE"] = ";".join(windows_path(path) for path in
+                                  (baseclasses, include, toolchain / "VC98" / "Include"))
+    cl = str(toolchain / "VC98" / "Bin" / "CL.EXE")
+
+    def compile_one(name):
+        obj = obj_dir / Path(name).with_suffix(".obj")
+        return subprocess.run(wine + [cl] + strmbase.COMPILE_FLAGS + ["/Fo" + windows_path(obj),
+                              windows_path(baseclasses / name)], cwd=obj_dir, env=lib_env,
+                              capture_output=True, text=True, errors="replace")
+
+    from concurrent.futures import ThreadPoolExecutor
+    with ThreadPoolExecutor(max_workers=max(1, jobs)) as pool:
+        results = list(pool.map(compile_one, strmbase.SOURCES))
+    for name, result in zip(strmbase.SOURCES, results):
+        if result.returncode != 0:
+            print((result.stdout + result.stderr).strip())
+            raise subprocess.CalledProcessError(result.returncode, result.args)
+    if library.is_file():
+        library.unlink()
+    # As the sample project: strmiids.lib is archived into STRMBASE.lib.
+    objects = [windows_path(obj_dir / Path(name).with_suffix(".obj")) for name in strmbase.SOURCES]
+    subprocess.run(wine + [str(toolchain / "VC98" / "Bin" / "LIB.EXE"), "/nologo", "/nodefaultlib",
+                           "/out:" + windows_path(library), windows_path(strmiids), *objects],
+                   cwd=obj_dir, env=lib_env, check=True)
+    record.write_text(digest.hexdigest(), encoding="utf-8")
+    print(f"Built {library} from {baseclasses}")
+    return library
+
+
 def build(build_dir, toolchain, source_list=None, shfolder_lib=None, directx8_config=None, resources=None,
           jobs=1, incremental=False, extra_defines=()):
     """Compile and link. jobs > 1 compiles that many units at once; incremental
@@ -127,6 +173,7 @@ def build(build_dir, toolchain, source_list=None, shfolder_lib=None, directx8_co
     env["LIB"] = windows_path(toolchain / "VC98" / "Lib")
     dx_defines = []
     dx_link_args = []
+    built_libraries = []
     if directx8_config:
         config = json.loads(Path(directx8_config).read_text(encoding="utf-8"))
         include_dirs = [Path(path) for path in config["include_dirs"]]
@@ -137,7 +184,15 @@ def build(build_dir, toolchain, source_list=None, shfolder_lib=None, directx8_co
         env["INCLUDE"] = ";".join(windows_path(path) for path in include_dirs) + ";" + env["INCLUDE"]
         dx_defines = ["/D" + define for define in config["defines"]]
         dx_link_args = ["/LIBPATH:" + windows_path(path) for path in library_dirs]
-        dx_link_args.extend(config["libraries"])
+        libraries = list(config["libraries"])
+        if config.get("directshow_sdk_root"):
+            # Link the DX8 SDK BaseClasses as retail did, not VC98's STRMBASE.LIB.
+            built = build_strmbase(build_dir, toolchain, Path(config["directshow_sdk_root"]), env, wine,
+                                   jobs)
+            built_libraries.append(built)
+            libraries = ([windows_path(built)] + [name for name in libraries if not strmbase.is_strmbase(name)]
+                         + strmbase.SYSTEM_LIBRARIES)
+        dx_link_args.extend(libraries)
         dx_link_args.extend(config["link_options"])
     # Prevent inherited developer-shell options from silently changing the build.
     for name in ("CL", "_CL_", "LINK", "_LINK_"):
@@ -234,7 +289,7 @@ def build(build_dir, toolchain, source_list=None, shfolder_lib=None, directx8_co
     link_needed = not (
         incremental and not stale and exe.is_file() and objects_record.is_file()
         and objects_record.read_text(encoding="utf-8") == objects_text
-        and exe.stat().st_mtime >= max(obj.stat().st_mtime for _, obj in units)
+        and exe.stat().st_mtime >= max(path.stat().st_mtime for path in [obj for _, obj in units] + built_libraries)
     )
     pdb = build_dir / "LEGO Racers 2.pdb"
     resource_args = []

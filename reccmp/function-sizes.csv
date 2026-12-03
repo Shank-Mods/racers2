@@ -2728,6 +2728,7 @@ address,type,size
 00507740,function,38
 00507770,function,16
 00507780,function,16
+005078b0,function,3
 005078c0,function,73
 00507910,function,235
 00507a00,function,119

@@ -10,6 +10,9 @@ WEAPON_GUARD guard. An entry is also drafted when a source comment names an addr
 inside it (an unsplit function). A STUB/FUNCTION body that reports its own address counts
 as untouched only when the guard is all it does (at most two statements);
 otherwise the guard stands for one unfinished path of a drafted function.
+An entry is matched when its FUNCTION row is exact, or when it starts with a
+LIBRARY row and every LIBRARY/FUNCTION marker inside it is exact (library rows
+from compare.py's <report>-library.json, e.g. the DirectShow base classes).
 
 With --list: the untouched functions with sizes, grouped by address range.
 A group is a run of untouched entries; runs separated by at most N touched
@@ -43,7 +46,15 @@ try:
 except Exception:
     pass
 report = {int(e["address"], 16): e for e in json.load(open(sys.argv[2]))["data"]}
-marked = set(); func = set(); guards = set(); partial = set()
+# compare.py writes the LIBRARY rows (CRT, Ogg/Vorbis, DirectShow base classes)
+# to <report>-library.json. An entry counts as matched when it starts with
+# exact library or FUNCTION rows and every marker inside it is exact.
+library_exact = set()
+library_report = os.path.splitext(sys.argv[2])[0] + "-library.json"
+if os.path.exists(library_report):
+    library_exact = {int(e["address"], 16) for e in json.load(open(library_report))["data"]
+                     if e.get("matching") == 1.0 and not e.get("stub")}
+marked = set(); func = set(); guards = set(); partial = set(); library = set()
 marker_re = re.compile(r"//\s*(FUNCTION|STUB|SYNTHETIC|LIBRARY):\s*LEGORACERS2\s+0x([0-9a-fA-F]+)")
 for p in glob.glob(root + "/LEGO Racers 2/**/*.cpp", recursive=True) + glob.glob(root + "/LEGO Racers 2/**/*.h", recursive=True):
     t = open(p, encoding="utf-8", errors="replace").read()
@@ -51,6 +62,7 @@ for p in glob.glob(root + "/LEGO Racers 2/**/*.cpp", recursive=True) + glob.glob
     for n, m in enumerate(found):
         a = int(m.group(2), 16); marked.add(a)
         if m.group(1) == "FUNCTION": func.add(a)
+        if m.group(1) == "LIBRARY": library.add(a)
         body = t[m.end(): found[n + 1].start() if n + 1 < len(found) else len(t)]
         if re.search(r"ReportUnfinishedFunction\(0x0*%x\b" % a, body, re.I):
             code = re.sub(r"//[^\n]*", "", body)
@@ -72,6 +84,22 @@ def inside(start, end):
     return i < len(mentioned) and mentioned[i] < end
 
 
+def exact_marker(a):
+    if a in library:
+        return a in library_exact
+    e = report.get(a)
+    return a in func and e is not None and not e.get("stub") and e.get("matching", 0) >= 1.0
+
+
+def library_matched(start, end):
+    """The entry starts with a LIBRARY row and all markers inside are exact."""
+    if start not in library:
+        return False
+    lo, hi = bisect.bisect_left(mentioned, start), bisect.bisect_left(mentioned, end)
+    inner = [a for a in mentioned[lo:hi] if a in library or a in func]
+    return all(exact_marker(a) for a in inner)
+
+
 tot = {"untouched": 0, "drafted": 0, "matched": 0}
 kind = {}
 sizes = {}
@@ -80,6 +108,7 @@ for i, (a, th) in enumerate(inv):
     size = (inv[i + 1][0] if i + 1 < len(inv) else a) - a
     e = report.get(a)
     if a in func and e is not None and not e.get("stub") and e.get("matching", 0) >= 1.0: k = "matched"
+    elif library_matched(a, a + size): k = "matched"
     elif a in guards and a not in partial: k = "untouched"
     elif a in marked: k = "drafted"
     elif inside(a, a + size): k = "drafted"
