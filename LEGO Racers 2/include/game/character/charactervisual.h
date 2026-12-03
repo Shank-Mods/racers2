@@ -40,6 +40,8 @@ GameObject* __fastcall DestroyCharacterVisualHeadLifecycle(PhysicalLifecycleStat
 
 class Vector3;
 struct CharacterVisual {
+	void SetPreviewFrame(const LegoU32* p_words);
+	void SetAnimationState(LegoU32 p_value);
 	void UpdateCharacterVisualPreviewAnimation();
 	void SetCharacterVisualPosition(const Vector3* p_position);
 	void ReleaseCharacterVisualResources();

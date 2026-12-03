@@ -776,16 +776,16 @@ void CharacterVisual::ReleaseCharacterVisualAudioSources()
 }
 
 // FUNCTION: LEGORACERS2 0x00451250
-static void __fastcall SetCharacterVisualPreviewFrame(CharacterVisual* p_visual, void*, const LegoU32* p_words)
+void CharacterVisual::SetPreviewFrame(const LegoU32* p_words)
 {
-	*(LegoU32*) ((LegoU8*) p_visual + 0x180) = p_words[0];
-	*(LegoU32*) ((LegoU8*) p_visual + 0x184) = p_words[1];
+	*(LegoU32*) ((LegoU8*) this + 0x180) = p_words[0];
+	*(LegoU32*) ((LegoU8*) this + 0x184) = p_words[1];
 }
 
 // FUNCTION: LEGORACERS2 0x00451270
-static void __fastcall SetCharacterVisualAnimationState(CharacterVisual* p_visual, void*, LegoU32 p_value)
+void CharacterVisual::SetAnimationState(LegoU32 p_value)
 {
-	*(LegoU32*) ((LegoU8*) p_visual + 0x188) = p_value;
+	*(LegoU32*) ((LegoU8*) this + 0x188) = p_value;
 }
 
 // FUNCTION: LEGORACERS2 0x00451280
@@ -870,8 +870,8 @@ void CharacterVisual::BeginCharacterShieldEffect(LegoFloat p_duration)
 		LegoU32 words[2];
 		words[0] = 1;
 		words[1] = *(LegoU16*) (bytes + 0x178);
-		DecompThiscallFunctionVoid(&SetCharacterVisualPreviewFrame, this, words);
-		DecompThiscallFunctionVoid(&SetCharacterVisualAnimationState, this, *(LegoU32*) (bytes + 0x17c));
+		SetPreviewFrame(words);
+		SetAnimationState(*(LegoU32*) (bytes + 0x17c));
 		this->UpdateCharacterVisualPreviewAnimation();
 		*(LegoFloat*) (bytes + 0x170) = p_duration;
 		*(LegoFloat*) (bytes + 0x174) = p_duration;

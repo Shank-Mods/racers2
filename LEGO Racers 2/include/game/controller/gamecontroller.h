@@ -78,9 +78,11 @@ struct LocalizedStringTable;
 class BitmapFontSet;
 class InputController;
 struct ControllerViewport;
+struct GameObjectModelBinding;
 
 struct GameObject;
 struct GameController : GameObject {
+	void UnregisterTrackTextureAnimation(GameObjectModelBinding* p_binding);
 	void RegisterCharacterVisualBindingAssociation(void* p_binding, LegoFloat p_value);
 	void SetCharacterVisualBindingAssociationValue(void* p_binding, LegoFloat p_value);
 	void UnregisterCharacterVisualBindingAssociation(void* p_binding);

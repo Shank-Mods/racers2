@@ -5,7 +5,6 @@ extern "C" int __cdecl _purecall(void);
 
 AudioSourceRecord* __fastcall DeleteBaseAudioSourceRecord(AudioSourceRecord* p_record, void*, LegoU32 p_delete);
 AudioSourceRecord* __fastcall DeleteAudioSourceRecord(AudioSourceRecord* p_record, void*, LegoU32 p_delete);
-void __fastcall DisposeAudioSourceRecord(AudioSourceRecord* p_record, void*);
 void __fastcall ReleaseAudioSourceRecordResources(AudioSourceRecord* p_record, void*);
 LegoU32 __fastcall GetAudioSourceRecordIndex(AudioSourceRecord* p_record, void*);
 void __fastcall SetAudioSourceRecordValues0x10(AudioSourceRecord* p_record, void*, LegoU32, LegoU32, LegoU32);
@@ -76,7 +75,7 @@ AudioSourceRecord* __fastcall DeleteBaseAudioSourceRecord(AudioSourceRecord* p_r
 // FUNCTION: LEGORACERS2 0x004b0390
 AudioSourceRecord* __fastcall DeleteAudioSourceRecord(AudioSourceRecord* p_record, void*, LegoU32 p_delete)
 {
-	DecompThiscallFunctionVoid(&DisposeAudioSourceRecord, p_record);
+	p_record->Dispose();
 	if ((p_delete & 1) != 0) {
 		FreeHeapMemory(p_record);
 	}
@@ -84,11 +83,11 @@ AudioSourceRecord* __fastcall DeleteAudioSourceRecord(AudioSourceRecord* p_recor
 }
 
 // FUNCTION: LEGORACERS2 0x004b04c0
-void __fastcall DisposeAudioSourceRecord(AudioSourceRecord* p_record, void* p_edx)
+void AudioSourceRecord::Dispose()
 {
-	p_record->m_vtable = &g_audioSourceRecordOperationalDispatch;
-	ReleaseAudioSourceRecordResources(p_record, p_edx);
-	p_record->m_vtable = &g_audioSourceRecordBaseDispatch;
+	m_vtable = &g_audioSourceRecordOperationalDispatch;
+	DecompThiscallFunctionVoid(&ReleaseAudioSourceRecordResources, this);
+	m_vtable = &g_audioSourceRecordBaseDispatch;
 }
 
 // FUNCTION: LEGORACERS2 0x004b04e0

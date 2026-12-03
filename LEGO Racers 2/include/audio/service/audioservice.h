@@ -44,6 +44,7 @@ struct AudioSourceRecordDispatch {
 };
 
 struct AudioSourceRecord {
+	void Dispose();
 	void ReleaseAudioSourcePlayback();
 	AudioSourceRecord* ConstructAudioSourceRecord();
 	void InitializeAudioSourceRecordFields();
@@ -369,7 +370,6 @@ AudioService* GetAudioService(LegoBool32 p_create);
 void DestroyAudioService();
 LegoU32 __fastcall GetAudioServiceShutdownStatus(AudioService* p_service, void* p_edx);
 void __fastcall ReleaseAudioSourceRecordResources(AudioSourceRecord* p_record, void* p_edx);
-void __fastcall DisposeAudioSourceRecord(AudioSourceRecord* p_record, void* p_edx);
 AudioService* __fastcall DeleteAudioService(AudioService* p_service, void* p_edx, LegoU32 p_flags);
 void __fastcall ReleaseDigitalMusic(AudioService* p_service, void* p_edx);
 extern AudioService* g_audioService;

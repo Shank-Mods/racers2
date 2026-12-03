@@ -57,7 +57,6 @@ void __fastcall RegisterTrackTextureAnimation(
 	PhysicalLifecycleState* p_lifecycle,
 	LegoS32 p_resourceId
 );
-void __fastcall UnregisterTrackTextureAnimation(GameController*, void*, GameObjectModelBinding* p_binding);
 extern LegoChar g_carDisplayModelPathStorage[14][128];
 extern LegoU32 g_gameMovementSequence;
 extern LegoFloat g_currentSimulationStep;
@@ -2153,7 +2152,7 @@ void LegoCar::RegisterTrackTextures(LegoU32 p_register, GameObjectModelBinding* 
 				DecompThiscallFunctionVoid(&RegisterTrackTextureAnimation, &g_gameController, p_binding, this != NULL ? &m_physical : NULL, *(const LegoS16*) (record + 0x20));
 			}
 			else {
-				DecompThiscallFunctionVoid(&UnregisterTrackTextureAnimation, &g_gameController, p_binding);
+				g_gameController.UnregisterTrackTextureAnimation(p_binding);
 			}
 			return;
 		}

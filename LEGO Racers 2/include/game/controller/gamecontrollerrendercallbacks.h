@@ -22,7 +22,6 @@ void __fastcall RegisterTrackTextureAnimation(
 	PhysicalLifecycleState*,
 	LegoS32
 );
-void __fastcall UnregisterTrackTextureAnimation(GameController*, void*, GameObjectModelBinding*);
 void __fastcall SelectResourceCacheAnimationFraction(RendererResourceCacheEntry*, void*, LegoU32);
 
 #endif

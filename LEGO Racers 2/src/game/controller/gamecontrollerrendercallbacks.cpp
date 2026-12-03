@@ -1,5 +1,6 @@
 #include "game/controller/gamecontrollerrendercallbacks.h"
 
+#include "game/controller/gamecontroller.h"
 #include "game/objects/gameobjectmodelbinding.h"
 #include "game/state/gamerandom.h"
 #include "math/floatround.h"
@@ -328,7 +329,7 @@ void __fastcall RegisterTrackTextureAnimation(
 }
 
 // STUB: LEGORACERS2 0x0045ee30
-void __fastcall UnregisterTrackTextureAnimation(GameController*, void*, GameObjectModelBinding* p_binding)
+void GameController::UnregisterTrackTextureAnimation(GameObjectModelBinding* p_binding)
 {
 	LegoS32 count = g_trackTextureAnimationCount;
 	for (LegoS32 i = 0; i < count; ++i) {
