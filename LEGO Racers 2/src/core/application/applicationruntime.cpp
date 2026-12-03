@@ -39,7 +39,7 @@ Application* __fastcall DeleteApplicationObject(Application* p_app, void*, LegoU
 // The no-op targets do not define a result in EAX; do not invent one.
 // Retail's shared empty function: the application tables' no-op slots and
 // the atexit entry of the lazily set-up simulation scheduler.
-// FUNCTION: LEGORACERS2 0x004038d0
+// FUNCTION: LEGORACERS2 0x004038d0 FOLDED
 void ApplicationNoOp()
 {
 }

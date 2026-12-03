@@ -819,10 +819,15 @@ void __fastcall RemoveLegoCar(GameObject* p_object, void*)
 	}
 	DecompThiscallFunctionVoid(&CarDisplayModelRemove, car);
 	AudioService* audio = GetAudioService(1);
-	for (index = 8; index >= 0; index--) {
-		AudioSourceRecord* sound = (&car->m_idleSound)[index];
-		DecompThiscallVoid(&audio->m_vtable->m_releaseSource, audio, sound);
-	}
+	DecompThiscallVoid(&audio->m_vtable->m_releaseSource, audio, car->m_brokenSound);
+	DecompThiscallVoid(&audio->m_vtable->m_releaseSource, audio, car->m_lostBrickSound);
+	DecompThiscallVoid(&audio->m_vtable->m_releaseSource, audio, car->m_addBrickSound);
+	DecompThiscallVoid(&audio->m_vtable->m_releaseSource, audio, car->m_pitHumSound);
+	DecompThiscallVoid(&audio->m_vtable->m_releaseSource, audio, car->m_boomSound);
+	DecompThiscallVoid(&audio->m_vtable->m_releaseSource, audio, car->m_whooshSound);
+	DecompThiscallVoid(&audio->m_vtable->m_releaseSource, audio, car->m_skidSound);
+	DecompThiscallVoid(&audio->m_vtable->m_releaseSource, audio, car->m_revSound);
+	DecompThiscallVoid(&audio->m_vtable->m_releaseSource, audio, car->m_idleSound);
 	if (car->m_brickManager != NULL) {
 		DecompThiscall(&car->m_brickManager->m_vtable->m_destroy, car->m_brickManager, (LegoU32) 1);
 	}

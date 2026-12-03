@@ -1,4 +1,5 @@
 address,symbol,bytes,name
+004038d0,?ApplicationNoOp@@YAXXZ,c3,ApplicationNoOp
 00403930,?OnApplicationDiagnostic@@YGXPBD@Z,c20400,OnApplicationDiagnostic
 004047a0,?IsCollisionSweepPositionClear@@YGIPAVCollisionProxy@@@Z,33c0c20400,IsCollisionSweepPositionClear
 00406cd0,?IsMenuPlayerAvailable@@YGII@Z,b801000000c20400,IsMenuPlayerAvailable
