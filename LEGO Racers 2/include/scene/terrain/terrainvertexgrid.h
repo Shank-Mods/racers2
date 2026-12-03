@@ -5,6 +5,8 @@
 #include "types.h"
 
 struct TerrainVertex {
+	// Retail reads the height as signed in the renderer (BuildTerrainGeometry,
+	// BuildTerrainGridStream) and as unsigned in Terrain::GetCellVertices.
 	LegoU16 m_height; // 0x00
 	LegoU8 m_unk0x02[5 - 2];
 	LegoU8 m_flags;         // 0x05

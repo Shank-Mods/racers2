@@ -825,7 +825,7 @@ void DisplayRenderer::BuildTerrainGridStream(
 			// Retail scales x by the z scale as well.
 			output->m_x =
 				(streamColumn + g_terrainStreamScaleState.m_vertexOffsetX) * g_terrainStreamScaleState.m_worldScaleZ;
-			output->m_y = sourceVertex->m_height * g_terrainStreamScaleState.m_worldScaleY;
+			output->m_y = (LegoS16) sourceVertex->m_height * g_terrainStreamScaleState.m_worldScaleY;
 			output->m_z = worldZ;
 			output->m_normalX = normalX * g_terrainStreamScaleState.m_normalScaleX;
 			output->m_normalY = normalY * g_terrainStreamScaleState.m_normalScaleY;
