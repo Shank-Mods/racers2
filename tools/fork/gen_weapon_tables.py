@@ -103,7 +103,8 @@ RECOVERED = {
     ),
     0x00489b60: ("void __fastcall InitializeWeaponShockwave(GameObject*, void*);", "(void*) &InitializeWeaponShockwave"),
     # Weapon drafts, 2026-11-29: base, slizer, oilslick, icespikes.
-    0x00451BE0: ("void __fastcall CarDisplayModelRemove(GameObject*, void*);", "(void*) &CarDisplayModelRemove"),
+    # A jump to CarDisplayModelRemove (0x004bcef0); checkpoints.cpp recovers it.
+    0x00451BE0: ("void __fastcall RemoveThePits(GameObject*, void*);", "(void*) &RemoveThePits"),
     0x004BA130: ("extern void* const g_getSecondaryRenderZero;", "g_getSecondaryRenderZero"),
     0x00473140: ("", "(void*) &GameObjectBaseZero"),
     0x0048D9F0: ("", "(void*) &GameObjectBaseZero"),

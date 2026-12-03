@@ -20,7 +20,6 @@ extern const GameObjectDispatchView g_gameObjectBaseDispatch;
 __declspec(noreturn) void ReportUnfinishedFunction(LegoU32 p_originalAddress);
 void __fastcall InitializeWeapon(GameObject*, void*);
 LegoU32 __fastcall UpdateWeapon(GameObject*, void*, LegoFloat);
-void __fastcall CarDisplayModelRemove(GameObject*, void*);
 void __fastcall RemoveThePits(GameObject*, void*);
 extern void* const g_getSecondaryRenderZero;
 void __fastcall FireWeapon(GameObject*, void*, void*);
