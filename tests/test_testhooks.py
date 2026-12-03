@@ -227,5 +227,33 @@ class ParallelHookTests(unittest.TestCase):
         self.assertEqual(status, 0)
 
 
+class SaveDirTests(unittest.TestCase):
+    """The private user folder (/savedir) must stay short: the game keeps the
+    save and settings paths in 128-character buffers (a long --out folder
+    overflowed one)."""
+
+    def test_name_is_short_and_stable(self):
+        deep = os.path.join(tempfile.gettempdir(), "x" * 150, "run-temp")
+        name = testhooks.savedir_name(deep)
+        self.assertEqual(name, testhooks.savedir_name(deep))
+        self.assertNotEqual(name, testhooks.savedir_name(deep + "2"))
+        self.assertRegex(name, r"^u[0-9a-f]{8}$")
+        root = testhooks.savedir_root(name)
+        self.assertLessEqual(len(root), testhooks.SAVEDIR_ROOT_LIMIT)
+        save_path = os.path.join(root, "Games", "LEGO Racers 2", "Saved Games", "GameSave")
+        self.assertLess(len(save_path), 128)
+
+    def test_game_arguments_carry_the_name(self):
+        hooks = {"shot_times": [10.0], "seconds": 65.0, "savedir": "u0123abcd"}
+        line = pr.game_arguments("/demo 1", (1, 1, 424, 318), "", hooks)
+        self.assertTrue(line.endswith("/exitafter 65 /savedir u0123abcd"))
+
+    def test_hook_refuses_long_roots(self):
+        source = (ROOT / "LEGO Racers 2" / "src" / "core" / "debug" / "forktesthooks.cpp").read_text()
+        match = re.search(r"#define FORK_SAVEDIR_ROOT_LIMIT (\d+)", source)
+        self.assertIsNotNone(match)
+        self.assertEqual(int(match.group(1)), testhooks.SAVEDIR_ROOT_LIMIT)
+
+
 if __name__ == "__main__":
     unittest.main()

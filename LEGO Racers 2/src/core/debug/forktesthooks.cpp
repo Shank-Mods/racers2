@@ -741,6 +741,9 @@ void __cdecl WriteProcessExitLine()
 }
 
 // "/savedir DIR": the folder that stands in for the user's documents folder.
+// At most this long, so the game's 128-character save paths still fit
+// (tools/fork/testhooks.py SAVEDIR_ROOT_LIMIT must agree).
+#define FORK_SAVEDIR_ROOT_LIMIT 64
 LegoChar s_saveRoot[MAX_PATH];
 
 // Stands in for SHFOLDER's SHGetFolderPathA once "/savedir" patched the
@@ -853,12 +856,32 @@ void ForkTestHooksStartup()
 	}
 	// "/savedir DIR": the game's user folder (saves, LR2.cfg, photos) becomes
 	// DIR\Games\LEGO Racers 2, so a test never touches the user's own saves.
+	// A name without a drive or leading slash is a folder under
+	// %LOCALAPPDATA%\lr2u (not the copy's TEMP, which is too deep): the game
+	// keeps the save paths in 128-character buffers (CharBuffer128), so a
+	// root longer than FORK_SAVEDIR_ROOT_LIMIT is refused.
 	option = FindOption(commandLine, "/savedir");
 	if (option != NULL) {
 		ReadArgument(option, argument, sizeof(argument));
-		ResolveTestPath(argument, s_saveRoot, sizeof(s_saveRoot));
-		CreateDirectory(s_saveRoot, NULL);
-		LegoBool32 patched = s_saveRoot[0] != '\0' && PatchUserFolderImport();
+		LegoBool32 absolute = argument[0] == '\\' || argument[0] == '/' || (argument[0] != '\0' && argument[1] == ':');
+		s_saveRoot[0] = '\0';
+		if (absolute) {
+			strncpy(s_saveRoot, argument, sizeof(s_saveRoot) - 1);
+			s_saveRoot[sizeof(s_saveRoot) - 1] = '\0';
+		}
+		else {
+			DWORD length = GetEnvironmentVariable("LOCALAPPDATA", path, sizeof(path));
+			if (length != 0 && length + strlen(argument) + 8 < sizeof(path)) {
+				strcat(path, "\\lr2u");
+				CreateDirectory(path, NULL);
+				sprintf(s_saveRoot, "%s\\%s", path, argument);
+			}
+		}
+		LegoBool32 fits = s_saveRoot[0] != '\0' && strlen(s_saveRoot) <= FORK_SAVEDIR_ROOT_LIMIT;
+		if (fits) {
+			CreateDirectory(s_saveRoot, NULL);
+		}
+		LegoBool32 patched = fits && PatchUserFolderImport();
 		if (s_log != NULL) {
 			LegoChar line[MAX_PATH + 64];
 			sprintf(line, "t=0.00 event=savedir dir=\"%s\" patched=%d", s_saveRoot, patched ? 1 : 0);

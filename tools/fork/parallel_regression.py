@@ -379,6 +379,8 @@ def game_arguments(case_arguments, tile, extra_args="", hooks=None):
     if hooks is not None:
         line += " " + testhooks.hook_arguments(hooks["shot_times"], exit_after=hooks["seconds"],
                                                script=bool(script))
+        if hooks.get("savedir"):
+            line += " " + testhooks.savedir_argument(hooks["savedir"])  # the copy's own user folder
     return line
 
 
@@ -1562,6 +1564,8 @@ class Instance:
         self.crash_log = os.path.join(self.folder, "lr2-crash.log")
         self.exit_file = os.path.join(self.temp, "lr2-exit.txt")
         self.test_log = os.path.join(self.temp, testhooks.LOG_NAME)
+        if hooks is not None:
+            hooks = dict(hooks, savedir=testhooks.savedir_name(self.temp))
         self.hooks = hooks
         self.summary = None
         self.picture = None
@@ -1603,6 +1607,7 @@ class Instance:
             if os.path.exists(stale):
                 os.remove(stale)
         if hooks is not None:
+            testhooks.prepare_user_folder(testhooks.savedir_name(self.temp))
             for old in testhooks.shot_files(self.temp):
                 os.remove(old)
             _, script = split_input_script(arguments)
@@ -2319,7 +2324,7 @@ def main():
     hooks_plan = None
     if args.hooks:
         hooks_plan = {"shot_times": sorted(float(t) for t in args.shots.split(",") if t.strip()),
-                      "seconds": args.seconds}
+                      "seconds": args.seconds, "savedir": "u00000000"}  # length check only
     refused = []
     for name, arguments in cases:
         reason = check_case(arguments, args.extra_args, args.hooks)

@@ -21,13 +21,17 @@ of commands that pass game options (otherwise `/autodrive` becomes a path).
 - Saves and settings (`Documents\Games\LEGO Racers 2`) are never written by
   the standard tests. The parallel runner checks that and fails if they
   changed.
-- `quick_test.py` (with the hooks) gives every copy its own user folder: the
-  fork option `/savedir DIR` makes the game build `Games\LEGO Racers 2`
-  (saves, `LR2.cfg`, photos) inside `DIR` (relative to the copy's TEMP)
+- `quick_test.py` and `parallel_regression.py` (with the hooks) give every
+  copy its own user folder: the fork option `/savedir DIR` makes the game
+  build `Games\LEGO Racers 2` (saves, `LR2.cfg`, photos) inside `DIR`
   instead of Documents, by pointing the executable's `SHGetFolderPathA`
   import at a stand-in (`core/debug/forktesthooks.cpp`; the retail-matching
-  `BuildUserDataPath` is unchanged; the copy exits if the patch fails).
-  quick_test seeds `<out>\<name>-temp\user\Games\LEGO Racers 2\Saved Games`
+  `BuildUserDataPath` is unchanged; the copy exits if the patch fails). A
+  plain name is a folder under `%LOCALAPPDATA%\lr2u`. The folder must stay
+  short (at most 64 characters): the game keeps save paths in 128-character
+  buffers, and a deep folder overflowed one (a crash 2 s in with a long
+  `--out`). The tools name it `u` + 8 hex digits from the run folder and
+  seed its `Games\LEGO Racers 2\Saved Games` (printed by quick_test)
   with copies of the user's `GameSave` and `LR2.cfg`; `--save FILE` starts
   from another `GameSave` (an Adventure milestone from `tools/fork/saves/`),
   and whatever the run saves stays there. `--real-saves` turns this off.

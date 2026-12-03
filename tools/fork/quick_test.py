@@ -335,19 +335,10 @@ def run_hooked(args, script, game_args, exe):
     saved_games = None
     if not args.real_saves:
         # The copy gets its own user folder (fork option /savedir), seeded with
-        # copies of the user's settings and save (or --save FILE), so nothing
-        # it saves can reach Documents\Games\LEGO Racers 2.
-        saved_games = os.path.join(temp_dir, "user", "Games", "LEGO Racers 2", "Saved Games")
-        if os.path.isdir(os.path.join(temp_dir, "user")):
-            shutil.rmtree(os.path.join(temp_dir, "user"))
-        os.makedirs(saved_games)
-        real = os.path.join(os.path.expanduser("~"), "Documents", "Games", "LEGO Racers 2", "Saved Games")
-        for name in ("LR2.cfg", "GameSave"):
-            if os.path.exists(os.path.join(real, name)):
-                shutil.copyfile(os.path.join(real, name), os.path.join(saved_games, name))
-        if args.save:
-            shutil.copyfile(args.save, os.path.join(saved_games, "GameSave"))
-        hooks = (hooks + " /savedir user").strip()
+        # copies of the user's settings and save (or --save FILE).
+        user_folder = testhooks.savedir_name(temp_dir)
+        saved_games = testhooks.prepare_user_folder(user_folder, args.save)
+        hooks = (hooks + " " + testhooks.savedir_argument(user_folder)).strip()
     window = "" if args.fullscreen else "/windowed /width 640 /height 480 /renderinactive /allowmultiple"
     if not args.fullscreen and find_game_pid() is not None and "/nomusic" not in game_args.lower():
         # Two copies cannot open the same music file (retail opens it without

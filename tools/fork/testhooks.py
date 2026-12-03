@@ -15,6 +15,7 @@ arguments, reads the test log and the captured BMP files and judges a run.
 """
 import os
 import re
+import shutil
 import struct
 import zlib
 
@@ -35,6 +36,54 @@ def exe_supports_hooks(exe):
     except OSError:
         return False
     return b"/inputscript" in data and b"/testlog" in data
+
+
+# The copy's own user folder (fork option /savedir): the game builds
+# Games\LEGO Racers 2 (saves, LR2.cfg, photos) inside it instead of the
+# user's Documents, so no test can change the user's saves. A name without a
+# drive or leading slash is a folder under %LOCALAPPDATA%\lr2u: the game
+# keeps those paths in 128-character buffers, so the folder must stay short
+# (the hook refuses more than SAVEDIR_ROOT_LIMIT characters; a copy's TEMP
+# folder is too deep for it).
+SAVEDIR_ROOT_LIMIT = 64
+
+
+def savedir_root(name):
+    return os.path.join(os.environ.get("LOCALAPPDATA", os.path.expanduser("~")), "lr2u", name)
+
+
+def savedir_name(key):
+    """A short, stable folder name for one run folder (its path as key)."""
+    return "u%08x" % (zlib.crc32(os.path.normcase(os.path.abspath(key)).encode("utf-8")) & 0xffffffff)
+
+
+def savedir_argument(name):
+    return "/savedir " + name
+
+
+def real_saved_games():
+    """The user's own Saved Games folder (read only by the test tools)."""
+    return os.path.join(os.path.expanduser("~"), "Documents", "Games", "LEGO Racers 2", "Saved Games")
+
+
+def prepare_user_folder(name, save=None):
+    """Creates the user folder for /savedir `name` afresh, with copies of the
+    user's GameSave and LR2.cfg (or `save` as GameSave) in its Saved Games
+    folder, and returns that Saved Games folder."""
+    root = savedir_root(name)
+    if len(root) > SAVEDIR_ROOT_LIMIT:
+        raise ValueError("user folder %s is longer than %d characters" % (root, SAVEDIR_ROOT_LIMIT))
+    if os.path.isdir(root):
+        shutil.rmtree(root)
+    saved_games = os.path.join(root, "Games", "LEGO Racers 2", "Saved Games")
+    os.makedirs(saved_games)
+    for file_name in ("LR2.cfg", "GameSave"):
+        source = os.path.join(real_saved_games(), file_name)
+        if os.path.exists(source):
+            shutil.copyfile(source, os.path.join(saved_games, file_name))
+    if save:
+        shutil.copyfile(save, os.path.join(saved_games, "GameSave"))
+    return saved_games
 
 
 def hook_arguments(shot_times=None, every=None, exit_after=None, script=False):
