@@ -21,162 +21,137 @@ static const IID kBaseFilterInterface = {0x56a86895, 0x0ad4, 0x11ce, {0xb0, 0x3a
 static const IID kMediaControlInterface =
 	{0x56a868b1, 0x0ad4, 0x11ce, {0xb0, 0x3a, 0x00, 0x20, 0xaf, 0x0b, 0xa7, 0x70}};
 static const IID kMediaEventInterface = {0x56a868b6, 0x0ad4, 0x11ce, {0xb0, 0x3a, 0x00, 0x20, 0xaf, 0x0b, 0xa7, 0x70}};
+
+// Builds the graph source -> MPEG splitter -> DirectSound renderer (audio)
+// and MovieTextureRenderer (video), plays it to the end (Escape skips when
+// allowed) and takes it down again, in retail's order. Like retail, the pin
+// look-ups and connections are not checked: a movie whose audio cannot be
+// connected (no sound device, no audio stream) still plays its pictures.
 // STUB: LEGORACERS2 0x00499500
 LegoU32 __cdecl PlayMpegMovie(const LegoChar* p_path, LegoBool32 p_allowSkip)
 {
-	WCHAR widePath[MAX_PATH];
 	IGraphBuilder* graph = NULL;
-	IMediaControl* control = NULL;
-	IMediaEvent* events = NULL;
-	IBaseFilter* source = NULL;
 	IBaseFilter* splitter = NULL;
 	IBaseFilter* audio = NULL;
-	MovieTextureRenderer* video = NULL;
-	HRESULT result;
-	LegoBool32 sourceAdded = FALSE;
-	LegoBool32 splitterAdded = FALSE;
-	LegoBool32 audioAdded = FALSE;
-	LegoBool32 videoAdded = FALSE;
-	IPin* sourceOutput = NULL;
+	MovieTextureRenderer* video;
+	IBaseFilter* source = NULL;
+	IMediaControl* control = NULL;
+	IMediaEvent* events = NULL;
+	IEnumPins* audioPins = NULL;
+	IPin* pin = NULL;
+	PIN_INFO audioPinInfo;
 	IPin* splitterInput = NULL;
+	IPin* videoInput = NULL;
+	IPin* audioInput = NULL;
+	IPin* sourceOutput = NULL;
 	IPin* splitterAudio = NULL;
 	IPin* splitterVideo = NULL;
-	IPin* audioInput = NULL;
-	IPin* videoInput = NULL;
-	IEnumPins* audioPins = NULL;
-	IPin* audioPin = NULL;
-	PIN_INFO audioPinInfo;
-	ULONG pinsFetched = 0;
+	HRESULT result;
+	WCHAR widePath[MAX_PATH];
 
-	memset(widePath, 0, sizeof(widePath));
 	MultiByteToWideChar(CP_ACP, 0, p_path, -1, widePath, MAX_PATH);
-
 	if (FUN_004b4a60("fol") != FALSE) {
 		p_allowSkip = TRUE;
 	}
-	if (FAILED(
-			CoCreateInstance(kFilterGraphClass, NULL, CLSCTX_INPROC_SERVER, kGraphBuilderInterface, (void**) &graph)
+	if (FAILED(CoCreateInstance(kFilterGraphClass, NULL, CLSCTX_INPROC_SERVER, kGraphBuilderInterface, (void**) &graph)
 		)) {
-		goto cleanup;
+		return 1;
 	}
-
-	graph->QueryInterface(kMediaControlInterface, (void**) &control);
-	graph->QueryInterface(kMediaEventInterface, (void**) &events);
-	if (FAILED(graph->AddSourceFilter(widePath, L"SOURCE", &source))) {
-		goto cleanup;
-	}
-	sourceAdded = TRUE;
-
 	if (FAILED(
 			CoCreateInstance(kMpegSplitterClass, NULL, CLSCTX_INPROC_SERVER, kBaseFilterInterface, (void**) &splitter)
 		)) {
-		goto cleanup;
+		goto releaseGraph;
 	}
-	if (FAILED(CoCreateInstance(
-			kDirectSoundRendererClass,
-			NULL,
-			CLSCTX_INPROC_SERVER,
-			kBaseFilterInterface,
-			(void**) &audio
-		))) {
-		goto cleanup;
+	if (FAILED(
+			CoCreateInstance(kDirectSoundRendererClass, NULL, CLSCTX_INPROC_SERVER, kBaseFilterInterface, (void**) &audio)
+		)) {
+		goto releaseSplitter;
 	}
 	if (FAILED(graph->AddFilter(splitter, L"MPEGSPLITTER"))) {
-		goto cleanup;
+		goto releaseAudio;
 	}
-	splitterAdded = TRUE;
 	if (FAILED(graph->AddFilter(audio, L"ATDAUDIORENDERER"))) {
-		goto cleanup;
+		goto removeSplitter;
 	}
-	audioAdded = TRUE;
 
+	// The graph holds the only reference to the video renderer: removing it
+	// from the graph deletes it. (The constructor always reports S_OK.)
 	video = new MovieTextureRenderer(NULL, &result);
-	if (video != NULL && SUCCEEDED(result)) {
-		if (FAILED(graph->AddFilter(video, L"ATDTEXTURERENDERER"))) {
-			delete video;
-			video = NULL;
-			goto cleanup;
-		}
-		videoAdded = TRUE;
+	if (video == NULL || FAILED(graph->AddFilter(video, L"ATDTEXTURERENDERER"))) {
+		// Fork fix, not retail: retail leaks the renderer here.
+		delete video;
+		goto removeAudio;
+	}
+	if (FAILED(graph->AddSourceFilter(widePath, L"SOURCE", &source))) {
+		goto removeVideo;
 	}
 
-	if (control != NULL && events != NULL && video != NULL && SUCCEEDED(result)) {
-		if (FAILED(splitter->FindPin(L"Input", &splitterInput)) || FAILED(video->FindPin(L"In", &videoInput)) ||
-			FAILED(audio->EnumPins(&audioPins))) {
-			goto cleanup;
-		}
-
-		/* Retail asks the audio renderer for its input pin name at run time. */
-		for (;;) {
-			pinsFetched = 0;
-			if (audioPins->Next(1, &audioPin, &pinsFetched) != S_OK) {
-				goto cleanup;
-			}
-			memset(&audioPinInfo, 0, sizeof(audioPinInfo));
-			if (FAILED(audioPin->QueryPinInfo(&audioPinInfo))) {
-				goto cleanup;
-			}
-			if (audioPinInfo.dir == PINDIR_INPUT) {
-				result = audio->FindPin(audioPinInfo.achName, &audioInput);
-				if (audioPinInfo.pFilter != NULL) {
-					audioPinInfo.pFilter->Release();
-				}
-				audioPinInfo.pFilter = NULL;
-				audioPin->Release();
-				audioPin = NULL;
-				if (FAILED(result)) {
-					goto cleanup;
-				}
-				break;
-			}
+	// The DirectSound renderer's input pin name is looked up at run time.
+	memset(&audioPinInfo, 0, sizeof(audioPinInfo));
+	if (SUCCEEDED(audio->EnumPins(&audioPins))) {
+		while (audioPins->Next(1, &pin, NULL) == S_OK) {
+			pin->QueryPinInfo(&audioPinInfo);
+			pin->Release();
+			// Fork fix, not retail: QueryPinInfo adds a reference to the
+			// renderer, which retail never releases (the DirectSound renderer
+			// then outlives every movie).
 			if (audioPinInfo.pFilter != NULL) {
 				audioPinInfo.pFilter->Release();
+				audioPinInfo.pFilter = NULL;
 			}
-			audioPinInfo.pFilter = NULL;
-			audioPin->Release();
-			audioPin = NULL;
-		}
-
-		// The MPEG splitter creates its Audio and Video output pins only once its
-		// input is connected, so retail (0x00499733-0x004997a0) connects the source
-		// first and only then looks the output pins up.
-		if (FAILED(source->FindPin(L"Output", &sourceOutput)) || FAILED(graph->Connect(sourceOutput, splitterInput))) {
-			goto cleanup;
-		}
-		if (FAILED(splitter->FindPin(L"Audio", &splitterAudio)) || FAILED(splitter->FindPin(L"Video", &splitterVideo))) {
-			goto cleanup;
-		}
-		if (FAILED(graph->Connect(splitterAudio, audioInput)) || FAILED(graph->Connect(splitterVideo, videoInput))) {
-			goto cleanup;
-		}
-
-		video->ClearMovieTextures();
-		control->Run();
-		GetAsyncKeyState(VK_ESCAPE);
-		while (IsMoviePlaybackIncomplete(events)) {
-			Sleep(100);
-			if (p_allowSkip != FALSE && (GetAsyncKeyState(VK_ESCAPE) & 1) != 0) {
+			if (audioPinInfo.dir == PINDIR_INPUT) {
 				break;
 			}
 		}
-		control->Stop();
+		audioPins->Release();
 	}
 
-cleanup:
-	if (audioPin != NULL) {
-		audioPin->Release();
+	// The splitter creates its Audio and Video pins only once its input is
+	// connected, so the source is connected first.
+	splitter->FindPin(L"Input", &splitterInput);
+	video->FindPin(L"In", &videoInput);
+	audio->FindPin(audioPinInfo.achName, &audioInput);
+	source->FindPin(L"Output", &sourceOutput);
+	if (sourceOutput != NULL && splitterInput != NULL) {
+		graph->Connect(sourceOutput, splitterInput);
 	}
-	if (audioPins != NULL) {
-		audioPins->Release();
+	splitter->FindPin(L"Audio", &splitterAudio);
+	splitter->FindPin(L"Video", &splitterVideo);
+	if (splitterAudio != NULL && audioInput != NULL) {
+		graph->Connect(splitterAudio, audioInput);
+	}
+	if (splitterVideo != NULL && videoInput != NULL) {
+		graph->Connect(splitterVideo, videoInput);
+	}
+
+	if (SUCCEEDED(graph->QueryInterface(kMediaControlInterface, (void**) &control))) {
+		if (SUCCEEDED(graph->QueryInterface(kMediaEventInterface, (void**) &events))) {
+			video->ClearMovieTextures();
+			control->Run();
+			GetAsyncKeyState(VK_ESCAPE);
+			while (IsMoviePlaybackIncomplete(events) == TRUE) {
+				Sleep(100);
+				if (p_allowSkip == TRUE && (GetAsyncKeyState(VK_ESCAPE) & 1) != 0) {
+					break;
+				}
+			}
+			control->Stop();
+			events->Release();
+		}
+		control->Release();
+	}
+
+	if (sourceOutput != NULL) {
+		sourceOutput->Release();
 	}
 	if (videoInput != NULL) {
 		videoInput->Release();
 	}
-	if (splitterVideo != NULL) {
-		splitterVideo->Release();
-	}
 	if (audioInput != NULL) {
 		audioInput->Release();
+	}
+	if (splitterVideo != NULL) {
+		splitterVideo->Release();
 	}
 	if (splitterAudio != NULL) {
 		splitterAudio->Release();
@@ -184,47 +159,20 @@ cleanup:
 	if (splitterInput != NULL) {
 		splitterInput->Release();
 	}
-	if (sourceOutput != NULL) {
-		sourceOutput->Release();
-	}
-	if (sourceAdded != FALSE) {
-		graph->RemoveFilter(source);
-		sourceAdded = FALSE;
-	}
-	if (source != NULL) {
-		source->Release();
-		source = NULL;
-	}
-	if (videoAdded != FALSE) {
-		graph->RemoveFilter(video);
-		videoAdded = FALSE;
-		video = NULL;
-	}
-	else if (video != NULL) {
-		delete video;
-		video = NULL;
-	}
-	if (audioAdded != FALSE) {
-		graph->RemoveFilter(audio);
-	}
-	if (splitterAdded != FALSE) {
-		graph->RemoveFilter(splitter);
-	}
-	if (audio != NULL) {
-		audio->Release();
-	}
-	if (splitter != NULL) {
-		splitter->Release();
-	}
-	if (events != NULL) {
-		events->Release();
-	}
-	if (control != NULL) {
-		control->Release();
-	}
-	if (graph != NULL) {
-		graph->Release();
-	}
+	graph->RemoveFilter(source);
+	source->Release();
+removeVideo:
+	graph->RemoveFilter(video);
+removeAudio:
+	graph->RemoveFilter(audio);
+removeSplitter:
+	graph->RemoveFilter(splitter);
+releaseAudio:
+	audio->Release();
+releaseSplitter:
+	splitter->Release();
+releaseGraph:
+	graph->Release();
 	return 1;
 }
 
