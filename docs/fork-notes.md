@@ -391,14 +391,48 @@ folder, attached as a debugger):
   scaling" line, `layout.dpi` in `report.json`), measures every window's
   client area and warns when its scale differs from the plan; `--game-scale`
   overrides the prediction.
-- Screenshots: first quick_test's method (BitBlt `SRCCOPY | CAPTUREBLT` from
-  the screen DC) on the client area in physical pixels, then `PrintWindow`
-  with `PW_CLIENTONLY | PW_RENDERFULLCONTENT` (DWM's copy), then a copy from
-  the window's DC (these two at the game's own size). A black (fewer than 1%
-  of 64 x 64 samples brighter than 24) or one-colour picture moves on to the
-  next method; when another window covers the client area the screen copy
-  goes last ("screen area (window covered)"). If every method is blank the
-  first picture is kept as "<method>, blank". Each one runs on its own thread; one that has
+- Screenshots, as quick_test does them. A copy draws nothing while it is
+  not the active window: `DisplayRenderer::BeginScene` (`0x004dd130`)
+  returns FALSE unless `GetActiveWindow()` is the game's window (outside
+  development mode). quick_test calls `SetForegroundWindow`, so its pictures
+  show the race; the runner did not, and on 2026-12-02 (2 copies, 30 s)
+  every screen-area copy was black, `PrintWindow` too, and the window-DC
+  copy (black, 640 x 480, with a white line along the client area's right
+  and bottom edges) was accepted because those lines lit 1.6% of the blank
+  check's samples: "window DC x3", picture "unknown". Now, one copy at a
+  time (a lock; a shot waits at most 10 s for its turn, and
+  `--capture-timeout` counts from its turn), the runner raises the copy
+  (`SetWindowPos` `SWP_ASYNCWINDOWPOS | SWP_NOACTIVATE`) and makes it the
+  foreground window (`SetForegroundWindow`, which does not wait for the
+  copy; Windows allows it because the foreground process is a copy being
+  debugged, or the runner's console was in front), waits up to 1 s for it
+  to be active and 0.5 s for it to draw, and copies the screen under its
+  client area (BitBlt `SRCCOPY | CAPTUREBLT` from the screen DC, physical
+  pixels); a blank one is taken again 0.5 s later. Only when that is
+  impossible (another window still covers the client area: "screen area
+  (covered by ...)") or blank are `PrintWindow` (`PW_CLIENTONLY |
+  PW_RENDERFULLCONTENT`) and a copy from the window's DC tried, at the
+  client size in the game's units, and kept only when they show at least
+  16 colours. Blank (`is_blank`) looks at the client area only, less a 2%
+  margin and without up to four straight bright one-colour rows or columns
+  (frame and border lines): fewer than 1% of 64 x 64 samples brighter than
+  24, or one colour. When nothing gives a picture the screen-area copy is
+  kept as "screen area, blank". Blank, covered and "not the active window"
+  shots do not count for "picture changed"; when every shot is one of
+  those the case gets a warning. Each step is in the timeline
+  ("screenshot 010s: screen area: blank, again in 0.5 s", "... covered by
+  ConsoleWindowClass 'cmd.exe'", "... did not become the active window").
+  The copy last screenshotted stays the active window, so between shots
+  only that copy draws; the others show their last frame (whether their
+  game goes on while they draw nothing is not established; compare the
+  shots' race positions). Checked 2026-12-02 (2 copies, 30 s, main
+  checkout's build): `race-0-track-1` "screen area x3", the race at 10 s
+  (start line) and 20 s (lap 1, race clock 6.87 s), picture "yes";
+  `demo-0` (at 1920, 1) became the active window at each shot but stayed
+  black on the screen, in `PrintWindow` and in the window DC for over 1 s
+  each time ("screen area, blank x3", picture "unknown", the warning
+  above). That is the game's picture, not the capture; a windowed
+  `/demo 0` alone is the next thing to check. Each shot runs on its own thread; one that has
   not returned after `--capture-timeout` (5 s) is a warning ("the window is
   not answering") and the next shots of that copy are skipped until it does.
 - Threads. One debugger thread per copy calls `DebugActiveProcess` itself

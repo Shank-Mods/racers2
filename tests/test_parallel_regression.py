@@ -193,6 +193,57 @@ class DisplayScalingTests(unittest.TestCase):
         one[0:3] = b"\xff\xff\xff"
         self.assertTrue(pr.is_blank(bytes(one), 640, 480))
 
+    @staticmethod
+    def picture(width, height, colour_at):
+        raw = bytearray(width * height * 4)
+        for y in range(height):
+            for x in range(width):
+                offset = (y * width + x) * 4
+                raw[offset:offset + 3] = bytes(colour_at(x, y))
+        return bytes(raw)
+
+    def test_border_lines_alone_are_blank(self):
+        # What the window-DC copy of a game copy gave (2026-12-02): 640 x 480,
+        # black, with white lines at x = 630 and y = 441 (the client area's
+        # edges); and a picture with a light frame all round.
+        white, black = (255, 255, 255), (0, 0, 0)
+        edges = self.picture(640, 480, lambda x, y: white if x == 630 and y <= 441 or y == 441 and x <= 630
+                             else black)
+        self.assertTrue(pr.is_blank(edges, 640, 480))
+        framed = self.picture(320, 240, lambda x, y: (200, 200, 200) if x in (0, 1, 318, 319) or y in (0, 1, 238, 239)
+                              else black)
+        self.assertTrue(pr.is_blank(framed, 320, 240))
+        # A line inside the client area (not at the margin) is left out too.
+        crossed = self.picture(320, 240, lambda x, y: white if x == 160 or y == 120 else black)
+        self.assertTrue(pr.is_blank(crossed, 320, 240))
+
+    def test_client_area_only(self):
+        # Bright outside the client area (the frame), black inside: blank.
+        outside = self.picture(200, 150, lambda x, y: (180, 90, 30) if x < 20 or y < 30 else (0, 0, 0))
+        self.assertTrue(pr.is_blank(outside, 200, 150, client=(20, 30, 200, 150)))
+        self.assertFalse(pr.is_blank(outside, 200, 150))
+
+    def test_game_pictures_are_not_blank(self):
+        scene = self.picture(320, 240, lambda x, y: ((x * 7 + y) % 256, (y * 3) % 256, (x ^ y) % 256))
+        self.assertFalse(pr.is_blank(scene, 320, 240))
+        self.assertFalse(pr.is_blank(scene, 320, 240, min_colours=16))
+        # The same with a white border line along two edges.
+        lined = self.picture(320, 240, lambda x, y: (255, 255, 255) if x == 315 or y == 230
+                             else ((x * 7 + y) % 256, (y * 3) % 256, (x ^ y) % 256))
+        self.assertFalse(pr.is_blank(lined, 320, 240, min_colours=16))
+        # A sky: every row one colour (bands, not lines).
+        sky = self.picture(320, 240, lambda x, y: (255 - y, 128, y))
+        self.assertFalse(pr.is_blank(sky, 320, 240))
+        # Dark, but with a lit object in the middle.
+        dark = self.picture(320, 240, lambda x, y: (40 + x % 50, 60, 90) if 100 < x < 220 and 80 < y < 160
+                            else (2, 2, 3))
+        self.assertFalse(pr.is_blank(dark, 320, 240))
+
+    def test_fallbacks_need_varied_pictures(self):
+        two = self.picture(320, 240, lambda x, y: (200, 30, 30) if (x // 40 + y // 40) % 2 else (30, 30, 200))
+        self.assertFalse(pr.is_blank(two, 320, 240))
+        self.assertTrue(pr.is_blank(two, 320, 240, min_colours=16))
+
     def test_overlaps(self):
         self.assertTrue(pr.overlaps((0, 0, 10, 10), [(5, 5, 20, 20)]))
         self.assertFalse(pr.overlaps((0, 0, 10, 10), [(10, 0, 20, 10), (0, 10, 10, 20)]))
@@ -328,7 +379,7 @@ class StandinLauncher:
 
     def start(self, instance):
         kind = instance.name.split("-")[0]
-        command = [BASE_PYTHON, STANDIN, "--x", str(instance.tile[0]), "--y", str(instance.tile[1])]
+        command = [BASE_PYTHON, STANDIN, "--x", str(instance.tile[0]), "--y", str(instance.tile[1]), "--active-only"]
         if kind == "crash":
             command += ["--crash-after", "2"]
         elif kind == "exit":
@@ -373,11 +424,12 @@ def blocking_capture_desktop():
     which would not test the limit)."""
 
     class BlockingCaptureDesktop(pr.Desktop):
-        def capture(self, hwnd, path, cancelled=lambda: False, own_size=None):
+        def capture(self, hwnd, path, cancelled=lambda: False, scale=1.0, note=lambda text: None,
+                    began=lambda: None):
             memory = self.gdi32.CreateCompatibleDC(None)
             self.user32.PrintWindow(hwnd, memory, 0)
             self.gdi32.DeleteDC(memory)
-            return pr.Desktop.capture(self, hwnd, path, cancelled, own_size)
+            return pr.Desktop.capture(self, hwnd, path, cancelled, scale, note, began)
 
     return BlockingCaptureDesktop()
 

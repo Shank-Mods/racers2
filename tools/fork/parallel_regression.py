@@ -57,11 +57,15 @@ in start-up), or the --seconds limit counted from the launch (outcome
 "ok"). Whatever the copy does, it is closed at most a few seconds after
 the limit, and the whole run stops at --max-minutes.
 
-The window is screenshotted at the --shots times and at the end: first the
-screen area under its client area (quick_test.py's method), then
-PrintWindow with PW_RENDERFULLCONTENT, then the window's DC; a black or
-one-colour picture moves on to the next. When another window covers it the
-screen area goes last. The method and duration are in the timeline.
+The window is screenshotted at the --shots times and at the end, one copy
+at a time, as quick_test.py does: the copy is made the active window and
+raised (a copy draws nothing while it is not the active window), and the
+screen area under its client area is copied. Only when that is impossible
+(the copy could not be made active, another window still covers it) or
+blank are PrintWindow and the window's DC tried, and kept only when they
+show a varied picture. "Blank" looks at the client area only, ignoring
+frame and border lines. A blank shot does not count for "picture changed".
+Each step, the method and the duration are in the timeline.
 
 Display scaling: the runner makes itself per-monitor DPI aware, so the
 monitors, window rectangles and the screen are all physical pixels. The
@@ -141,7 +145,8 @@ DEFAULT_SHOTS = "10,30,60"
 COMMAND_LINE_LIMIT = 200  # the game copies 256 bytes of its command line when searching it
 LAUNCH_TIMEOUT = 30.0      # launch to game process found
 WINDOW_TIMEOUT = 45.0      # launch to first game window (--window-timeout)
-CAPTURE_TIMEOUT = 5.0      # one screenshot (--capture-timeout)
+CAPTURE_TIMEOUT = 5.0      # one screenshot (--capture-timeout), from its turn
+LOCK_WAIT = 10.0           # a screenshot waiting for the other copies' (one at a time)
 ATTACH_WARNING = 15.0      # the debugger thread has not attached yet
 DEBUGGER_STOP_WAIT = 5.0   # stop requested to detach without an exit event
 END_WAIT = 15.0            # TerminateProcess to the process and its debugger thread gone
@@ -378,21 +383,46 @@ def plan_layout(count, work_area, frame, max_client=(640, 480), scale=1.0, min_c
     return tiles, fits, [to_physical(window_box(tile, frame), scale) for tile in tiles]
 
 
-def is_blank(raw, width, height, level=24, share=0.01):
-    """True when 32-bit BGRX pixels look like a failed capture: almost no
-    sample brighter than level (black), or every sample the same colour."""
+def is_blank(raw, width, height, level=24, share=0.01, client=None, min_colours=2, grid=64):
+    """True when 32-bit BGRX pixels look like a failed capture rather than a
+    game picture. Only the client area counts: client (left, top, right,
+    bottom) inside the picture (default all of it), less a 2% margin, and
+    without straight lines: a grid row or column whose samples are mostly
+    one bright colour (a window's frame or border line, as a window-DC copy
+    of a Direct3D window gives: black with a white line at its right and
+    bottom edge) is left out. Blank: fewer than share of the remaining
+    samples brighter than level (black), or fewer than min_colours colours
+    (one colour; the fallback methods ask for more, see Desktop.capture)."""
     if width <= 0 or height <= 0 or len(raw) < width * height * 4:
         return True
-    samples = []
-    for gy in range(64):
-        row = (gy * height // 64) * width
-        for gx in range(64):
-            offset = (row + gx * width // 64) * 4
-            samples.append(bytes(raw[offset:offset + 3]))
-    if len(set(samples)) == 1:
+    left, top, right, bottom = client or (0, 0, width, height)
+    left, top = max(0, left), max(0, top)
+    right, bottom = min(width, right), min(height, bottom)
+    inset_x, inset_y = (right - left) // 50, (bottom - top) // 50
+    left, top, right, bottom = left + inset_x, top + inset_y, right - inset_x, bottom - inset_y
+    if right <= left or bottom <= top:
         return True
-    bright = sum(1 for sample in samples if max(sample) > level)
-    return bright < share * len(samples)
+    columns = sorted(set(left + gx * (right - left) // grid for gx in range(grid)))
+    rows = sorted(set(top + gy * (bottom - top) // grid for gy in range(grid)))
+    samples = [[bytes(raw[(y * width + x) * 4:(y * width + x) * 4 + 3]) for x in columns] for y in rows]
+
+    def line(values):
+        """Mostly (3/4) one colour that is not dark: a drawn line."""
+        top_colour = max(set(values), key=values.count)
+        return max(top_colour) > level and values.count(top_colour) * 4 >= len(values) * 3
+
+    def without_lines(count, values_of):
+        """Indexes to keep; more than 4 lines are bands of the picture."""
+        lines = [i for i in range(count) if line(values_of(i))]
+        return [i for i in range(count) if len(lines) > 4 or i not in lines]
+
+    keep_rows = without_lines(len(rows), lambda i: samples[i])
+    keep_columns = without_lines(len(columns), lambda j: [values[j] for values in samples])
+    kept = [samples[i][j] for i in keep_rows for j in keep_columns]
+    if not kept or len(set(kept)) < min_colours:
+        return True
+    bright = sum(1 for sample in kept if max(sample) > level)
+    return bright < share * len(kept)
 
 
 def overlaps(rect, others):
@@ -594,6 +624,8 @@ def _windows():
     kernel32.ContinueDebugEvent.argtypes = [DWORD, DWORD, DWORD]
     user32.GetWindow.restype = HWND
     user32.GetWindow.argtypes = [HWND, wintypes.UINT]
+    user32.GetForegroundWindow.restype = HWND
+    user32.SetForegroundWindow.argtypes = [HWND]
     user32.IsIconic.argtypes = [HWND]
     user32.MonitorFromPoint.restype = wintypes.HMONITOR
     user32.MonitorFromPoint.argtypes = [wintypes.POINT, DWORD]
@@ -654,10 +686,18 @@ class Desktop:
     SWP_NOSIZE, SWP_NOZORDER, SWP_NOACTIVATE, SWP_ASYNCWINDOWPOS = 0x0001, 0x0004, 0x0010, 0x4000
     SW_SHOWMINNOACTIVE = 7
 
+    SWP_NOMOVE = 0x0002
+    # Screenshots: how long to wait for a copy to become the active window,
+    # then for it to draw (it draws nothing while inactive), and once more
+    # when its first picture was blank.
+    ACTIVATE_WAIT, DRAW_WAIT, BLANK_RETRY_WAIT = 1.0, 0.5, 0.5
+
     def __init__(self):
         self.dpi_awareness = make_dpi_aware()
         (self.ctypes, self.wintypes, self.user32, self.gdi32,
          self.kernel32, self.qt) = _windows()
+        # One screenshot at a time: each makes its copy the active window.
+        self.capture_lock = threading.Lock()
 
     # Display scaling -------------------------------------------------------
 
@@ -886,10 +926,11 @@ class Desktop:
             pass
         return self.window_rect(hwnd)
 
-    def covered(self, hwnd, rect):
-        """Whether a visible window above hwnd in the z-order overlaps rect,
-        so that a copy of the screen area would show that window."""
-        above, current = [], hwnd
+    def covering(self, hwnd, rect):
+        """The visible windows above hwnd in the z-order that overlap rect
+        (so that a copy of the screen area would show them), as
+        "class 'title'" texts."""
+        found, current = [], hwnd
         for _ in range(2000):
             current = self.user32.GetWindow(current, 3)  # GW_HWNDPREV
             if not current:
@@ -897,9 +938,12 @@ class Desktop:
             if self.user32.IsWindowVisible(current) and not self.user32.IsIconic(current) \
                     and not self.cloaked(current):
                 box = self.visible_rect(current)
-                if box:
-                    above.append(box)
-        return overlaps(rect, above)
+                if box and overlaps(rect, [box]):
+                    found.append("%s '%s'" % (self.class_name(current), self.text(current)[:40]))
+        return found
+
+    def covered(self, hwnd, rect):
+        return bool(self.covering(hwnd, rect))
 
     def main_window(self, hwnds):
         """The largest of the windows that is not a dialog."""
@@ -944,33 +988,69 @@ class Desktop:
 
     # Screenshots (CaptureJob thread only) ------------------------------------
 
-    def capture(self, hwnd, path, cancelled=lambda: False, own_size=None):
+    def activate(self, hwnd, wait):
+        """Make hwnd the active (foreground) window and raise it, as
+        quick_test.py does before its screenshots: a copy draws nothing
+        while it is not the active window (DisplayRenderer::BeginScene,
+        0x004dd130, returns FALSE unless GetActiveWindow() is the game's
+        window). The raise is asynchronous (SWP_ASYNCWINDOWPOS |
+        SWP_NOACTIVATE); SetForegroundWindow on another thread's window
+        does not wait for it. Windows allows the change because the
+        foreground process is a copy being debugged, or the runner was
+        started from the foreground console. Returns whether hwnd became
+        the foreground window within wait seconds."""
+        user32 = self.user32
+        if user32.IsIconic(hwnd):
+            user32.ShowWindowAsync(hwnd, 9)  # SW_RESTORE
+        user32.SetWindowPos(hwnd, None, 0, 0, 0, 0, self.SWP_NOSIZE | self.SWP_NOMOVE | self.SWP_NOACTIVATE
+                            | self.SWP_ASYNCWINDOWPOS)  # HWND_TOP
+        user32.SetForegroundWindow(hwnd)
+        until = time.time() + wait
+        while user32.GetForegroundWindow() != hwnd:
+            if time.time() >= until:
+                return False
+            time.sleep(0.05)
+        return True
+
+    def capture(self, hwnd, path, cancelled=lambda: False, scale=1.0, note=lambda text: None,
+                began=lambda: None):
         """Screenshot the window's client area. Returns (fingerprint or None,
-        method or None). Methods, each checked with is_blank (a black or
-        one-colour picture moves on to the next):
+        method or None); the fingerprint is None for a blank picture.
+        note(text) records each step for the timeline; began() is called
+        once this screenshot has its turn (one copy at a time).
 
-        - "screen area": quick_test.py's method (BitBlt with SRCCOPY |
-          CAPTUREBLT from the screen DC), on the client area in physical
-          pixels. Only right when nothing covers the window, so when
-          something does it is tried last, as "screen area (window covered)".
-        - "PrintWindow": PW_CLIENTONLY | PW_RENDERFULLCONTENT (DWM's copy,
-          also works for a covered window).
-        - "window DC": BitBlt from the window's own DC.
+        - "screen area" (always first): quick_test.py's method. The copy is
+          made the active window and raised (activate), and after
+          DRAW_WAIT the screen under its client area is copied (BitBlt with
+          SRCCOPY | CAPTUREBLT from the screen DC, physical pixels). A
+          blank picture is taken once more after BLANK_RETRY_WAIT. This
+          part never waits for the copy's thread and runs under
+          capture_lock (or without it after waiting LOCK_WAIT).
+        - Only when that is impossible (no screen DC, the copy did not
+          become the active window, another window still covers it) or
+          blank: "PrintWindow" (PW_CLIENTONLY | PW_RENDERFULLCONTENT) and
+          "window DC" (BitBlt from the window's DC), drawn at the client
+          size in the game's own units (physical / scale). A Direct3D
+          window usually gives black here (with a window-DC copy, black
+          and a white line along two edges), so these are kept only when
+          is_blank, with at least 16 colours, says they are a picture.
 
-        The last two draw the window at its own size: own_size (the game's
-        /width and /height) when given, else the physical client size; for
-        a DPI-unaware window that is smaller than on the screen. When every
-        method is blank the first picture read is kept, as "<method>, blank".
-        May wait on the window's thread: run it on a CaptureJob. Nothing is
-        written once cancelled() is true (the runner gave up on this shot)."""
+        The blank check looks at the client area only (is_blank). When no
+        method gives a picture the screen-area one is kept as
+        "<method>, blank". The fallbacks may wait on the window's thread:
+        run this on a CaptureJob. Nothing is written once cancelled() is
+        true (the runner gave up on this shot)."""
         ctypes, user32, gdi32 = self.ctypes, self.user32, self.gdi32
         if not self.is_window(hwnd):
+            began()
             return None, None
         client = self.client_rect(hwnd)
         if client is None or client[2] <= client[0] or client[3] <= client[1]:
+            began()
+            note("no client area")
             return None, None
         screen_size = (client[2] - client[0], client[3] - client[1])
-        drawn_size = tuple(own_size) if own_size else screen_size
+        drawn_size = (max(1, int(round(screen_size[0] / scale))), max(1, int(round(screen_size[1] / scale))))
 
         def grab(size, source, draw):
             """Draw into a bitmap of size, compatible with the source DC;
@@ -991,13 +1071,13 @@ class Desktop:
             gdi32.DeleteDC(memory)
             return pixels.raw if read else None
 
-        def screen_area():
+        def screen_area(area):
             screen = user32.GetDC(None)
             if not screen:
                 return None
             try:
                 return grab(screen_size, screen, lambda memory, width, height: gdi32.BitBlt(
-                    memory, 0, 0, width, height, screen, client[0], client[1], 0x00CC0020 | 0x40000000))
+                    memory, 0, 0, width, height, screen, area[0], area[1], 0x00CC0020 | 0x40000000))
             finally:
                 user32.ReleaseDC(None, screen)
 
@@ -1011,35 +1091,88 @@ class Desktop:
             finally:
                 user32.ReleaseDC(hwnd, window_dc)
 
-        def print_window():
-            return from_window(lambda memory, _dc, _width, _height: user32.PrintWindow(hwnd, memory, 0x1 | 0x2))
+        first_blank = covered_shot = None
+        locked = self.capture_lock.acquire(timeout=LOCK_WAIT)
+        began()
+        try:
+            if not locked:
+                note("another copy's screenshot still had its turn after %.0f s; going ahead" % LOCK_WAIT)
+            if cancelled() or not self.is_window(hwnd):
+                return None, None
+            active = self.activate(hwnd, self.ACTIVATE_WAIT)
+            if not active:
+                note("the window did not become the active window in %.1f s (Windows refused the change); "
+                     "the copy draws only while active" % self.ACTIVATE_WAIT)
+            time.sleep(self.DRAW_WAIT)
+            for attempt in range(2):
+                client = self.client_rect(hwnd) or client
+                if (client[2] - client[0], client[3] - client[1]) != screen_size:
+                    note("the client area changed size during the screenshot")
+                    break
+                covers = self.covering(hwnd, client)
+                raw = screen_area(client)
+                if raw is None:
+                    note("screen area: copying the screen failed")
+                    break
+                if covers:
+                    note("screen area: covered by %s" % ", ".join(covers[:3]))
+                    name = "screen area (covered by %s)" % covers[0]
+                    if is_blank(raw, screen_size[0], screen_size[1]):
+                        first_blank = first_blank or (name + ", blank", raw, screen_size)
+                    else:
+                        covered_shot = (name, raw, screen_size)
+                    break
+                if not is_blank(raw, screen_size[0], screen_size[1]):
+                    # An inactive copy shows an old frame: kept, not compared.
+                    return self.keep(path, raw, screen_size,
+                                     "screen area" if active else "screen area (not the active window)",
+                                     cancelled, active)
+                if first_blank is None:
+                    first_blank = ("screen area, blank", raw, screen_size)
+                if attempt == 0:
+                    note("screen area: blank, again in %.1f s" % self.BLANK_RETRY_WAIT)
+                    time.sleep(self.BLANK_RETRY_WAIT)
+                    if cancelled() or not self.is_window(hwnd):
+                        return None, None
+                else:
+                    note("screen area: blank")
+        finally:
+            if locked:
+                self.capture_lock.release()
 
-        def window_dc_copy():
-            return from_window(lambda memory, dc, width, height: gdi32.BitBlt(memory, 0, 0, width, height, dc, 0, 0,
-                                                                             0x00CC0020))
-
-        methods = [("screen area", screen_area, screen_size), ("PrintWindow", print_window, drawn_size),
-                   ("window DC", window_dc_copy, drawn_size)]
-        if self.covered(hwnd, client):
-            methods = methods[1:] + [("screen area (window covered)", screen_area, screen_size)]
-        chosen = blank = None
-        for name, method, size in methods:
+        fallbacks = [("PrintWindow", lambda: from_window(
+                         lambda memory, _dc, _width, _height: user32.PrintWindow(hwnd, memory, 0x1 | 0x2))),
+                     ("window DC", lambda: from_window(
+                         lambda memory, dc, width, height: gdi32.BitBlt(memory, 0, 0, width, height, dc, 0, 0,
+                                                                        0x00CC0020)))]
+        for name, method in fallbacks:
             if cancelled() or not self.is_window(hwnd):
                 return None, None
             raw = method()
             if raw is None:
+                note("%s: failed" % name)
                 continue
-            if not is_blank(raw, size[0], size[1]):
-                chosen = (name, raw, size)
-                break
-            if blank is None:
-                blank = (name + ", blank", raw, size)
-        chosen = chosen or blank
-        if chosen is None or cancelled():
+            if not is_blank(raw, drawn_size[0], drawn_size[1], min_colours=16):
+                return self.keep(path, raw, drawn_size, name, cancelled, True)
+            note("%s: blank" % name)
+            if first_blank is None:
+                first_blank = (name + ", blank", raw, drawn_size)
+        # A covered screen area is kept as the picture but not compared:
+        # it may show the covering window.
+        last = covered_shot or first_blank
+        if last is None:
             return None, None
-        name, raw, (width, height) = chosen
+        name, raw, size = last
+        return self.keep(path, raw, size, name, cancelled, False)
+
+    def keep(self, path, raw, size, name, cancelled, usable):
+        """Write the picture; (fingerprint, method), the fingerprint None
+        for a blank picture, so that picture_changing ignores it."""
+        if cancelled():
+            return None, None
+        width, height = size
         self.qt.write_png(path, raw, width, height)
-        return self.qt.fingerprint(raw, width, height), name
+        return (self.qt.fingerprint(raw, width, height) if usable else None), name
 
 
 def user_data_folder():
@@ -1176,21 +1309,42 @@ class CaptureJob(threading.Thread):
     """One screenshot on its own thread: PrintWindow can wait for the
     window's thread, which never answers while the copy is frozen."""
 
-    def __init__(self, desktop, hwnd, path, label, own_size=None):
+    def __init__(self, desktop, hwnd, path, label, scale=1.0, timeline=None):
         super().__init__(name="capture-%s" % label, daemon=True)
         self.d, self.hwnd, self.path, self.label = desktop, hwnd, path, label
-        self.own_size = own_size
+        self.scale, self.timeline = scale, timeline
         self.done = threading.Event()
         self.abandoned = False
         self.result, self.error, self.duration = (None, None), None, None
-        self.started_at = time.time()
+        self.created_at = time.time()
+        self.started_at = None  # its turn (after the other copies' screenshots)
+
+    def overdue(self, timeout):
+        """Running longer than timeout since its turn, or still waiting for
+        its turn after LOCK_WAIT plus timeout."""
+        if self.started_at is None:
+            return time.time() - self.created_at >= LOCK_WAIT + timeout
+        return time.time() - self.started_at >= timeout
+
+    def note(self, text):
+        if self.timeline is not None:
+            self.timeline.add("screenshot %s: %s" % (self.label, text))
+
+    def begin(self):
+        if self.started_at is None:
+            self.started_at = time.time()
+            waited = self.started_at - self.created_at
+            if waited >= 0.5:
+                self.note("waited %.1f s for its turn" % waited)
 
     def run(self):
         try:
-            self.result = self.d.capture(self.hwnd, self.path, lambda: self.abandoned, self.own_size)
+            self.result = self.d.capture(self.hwnd, self.path, lambda: self.abandoned, self.scale, self.note,
+                                         self.begin)
         except Exception as error:  # a failed screenshot must not stop the other copies
             self.error = "%s: %s" % (type(error).__name__, error)
         finally:
+            self.begin()
             self.duration = time.time() - self.started_at
             self.done.set()
 
@@ -1302,6 +1456,9 @@ class Instance:
         hits = self.breakpoint_hits()
         if hits:
             warnings.append("DebugBreak hit %d time(s) (a file held by another copy?)" % hits)
+        if self.methods and all("blank" in name or "covered" in name or "not the active" in name
+                                for name in self.methods):
+            warnings.append("no screenshot showed the game's picture (blank or covered; see the timeline)")
         return {
             "name": self.name, "arguments": self.arguments, "game_arguments": self.game_args,
             "outcome": self.outcome or "aborted", "detail": self.detail,
@@ -1640,7 +1797,7 @@ class Runner:
             instance.fingerprints.append(None)
             return
         path = os.path.join(instance.folder, "%s-%s.png" % (instance.name, label))
-        instance.capture = CaptureJob(self.d, instance.hwnd, path, label, (instance.tile[2], instance.tile[3]))
+        instance.capture = CaptureJob(self.d, instance.hwnd, path, label, self.scale, instance.timeline)
         instance.capture.start()
 
     def poll_capture(self, instance, give_up=False):
@@ -1660,13 +1817,13 @@ class Runner:
                 self.log(instance, "screenshot %s failed after %.2f s: %s" % (job.label, job.duration, detail))
                 if job.error:
                     instance.warnings.append("screenshot %s failed: %s" % (job.label, job.error))
-        elif give_up or time.time() - job.started_at >= self.capture_timeout:
+        elif give_up or job.overdue(self.capture_timeout):
             instance.capture = None
             job.abandoned = True
             instance.hung_captures.append(job)
             instance.fingerprints.append(None)
             warning = ("screenshot %s did not return in %.0f s (the window is not answering)"
-                       % (job.label, time.time() - job.started_at))
+                       % (job.label, time.time() - (job.started_at or job.created_at)))
             instance.warnings.append(warning)
             self.log(instance, warning)
 
@@ -1688,7 +1845,7 @@ class Runner:
         if instance.state != "stopping":
             return
         job = instance.capture
-        if job is not None and not job.done.is_set() and time.time() - job.started_at < self.capture_timeout:
+        if job is not None and not job.done.is_set() and not job.overdue(self.capture_timeout):
             return
         self.poll_capture(instance)
         self.kill(instance)
