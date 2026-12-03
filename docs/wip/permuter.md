@@ -78,3 +78,13 @@ results-trial1/ = the first trial's raw results before the minimiser fix,
 not to be applied). Rerun `permuter.py run ...` to continue (finished
 functions are skipped); `status` for a summary; `apply.py --dry-run` to see
 what would be applied.
+
+## Run 2 (prepared 2026-12-03)
+
+Checkout: worktree `agent-ac35d56a645f678a1` on work/thiscall-windows acb4ccfa,
+`build/msvc` a junction to `D:\lr2-work\permuter-build\msvc` (2251 exact, as
+the main checkout). `--results D:\lr2-work\permuter\results-run2`, `--state
+D:\lr2-work\permuter\state-run2.json` (seeded with the trial's 205 finished
+functions, so they are skipped). Queue: 417 functions at 75-89.9% (everything
+at 90%+ was in the trial; functions now at 100% are outside the window).
+42 of them are in apply-avoid.txt files: searched, left as diffs.
