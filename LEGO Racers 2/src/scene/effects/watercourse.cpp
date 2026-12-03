@@ -59,25 +59,65 @@ struct WaterCoursePoint {
 };
 DECOMP_SIZE_ASSERT(WaterCoursePoint, 0x14);
 
+// A material colour (PS2 sColour). Retail assigns the template's colours
+// from temporaries built by this in-line constructor.
+struct WaterCourseColor {
+	WaterCourseColor() {}
+	WaterCourseColor(LegoFloat p_red, LegoFloat p_green, LegoFloat p_blue, LegoFloat p_alpha)
+	{
+		m_red = p_red;
+		m_green = p_green;
+		m_blue = p_blue;
+		m_alpha = p_alpha;
+	}
+
+	LegoFloat m_red;
+	LegoFloat m_green;
+	LegoFloat m_blue;
+	LegoFloat m_alpha;
+};
+
+// The material settings saved with the record (PS2 cMaterialProps): the
+// first 0x58 bytes of a RendererAuxiliaryResourceRecord.
+struct WaterCourseMaterial {
+	WaterCourseMaterial()
+	{
+		m_mode = 0;
+		m_callback = NULL;
+		m_path[0] = '\0';
+	}
+
+	WaterCourseColor m_color0;                    // 0x00
+	WaterCourseColor m_color1;                    // 0x10
+	WaterCourseColor m_color2;                    // 0x20
+	WaterCourseColor m_scaledColor1;              // 0x30
+	LegoFloat m_power;                            // 0x40
+	LegoFloat m_modeFactor;                       // 0x44
+	LegoU32 m_mode;                               // 0x48, 0 = sorted drawing
+	LegoChar m_path[8];                           // 0x4c
+	RendererAuxiliaryResourceCallback m_callback; // 0x54
+};
+DECOMP_SIZE_ASSERT(WaterCourseMaterial, 0x58);
+
 // The saved record, kept whole at +0x58 of the object.
 struct WaterCourseTemplate {
 	WaterCourseTemplate();
-	RendererAuxiliaryResourceRecord* Material() { return (RendererAuxiliaryResourceRecord*) m_material; }
+	RendererAuxiliaryResourceRecord* Material() { return (RendererAuxiliaryResourceRecord*) &m_material; }
 
-	GameObjectTemplate m_base;                 // 0x000
-	CharBuffer128 m_texturePath;                // 0x034, the water texture (stage 0)
-	CharBuffer128 m_overlayPath;                // 0x0b4, empty or a second texture (stage 1)
-	Vector3 m_position;                         // 0x134, the curve's origin
-	LegoU8 m_material[0x58];                    // 0x140, a RendererAuxiliaryResourceRecord prefix; m_mode (0x188) picks sorted drawing
-	LegoFloat m_scrollSpeed;                    // 0x198, first texture layer, per thousand frames
-	LegoFloat m_overlayScrollSpeed;             // 0x19c, second texture layer
-	LegoFloat m_waveHeight;                     // 0x1a0, tenths of a unit
-	LegoFloat m_textureWobble;                  // 0x1a4, twentieths
-	LegoS32 m_detail;                           // 0x1a8, unused by the game code
-	LegoS32 m_gridDetail;                       // 0x1ac, n = 2^(m_gridDetail + 2) + 1
-	LegoU32 m_reverse;                          // 0x1b0, scroll the textures the other way
-	LegoS32 m_pointCount;                       // 0x1b4
-	WaterCoursePoint m_points[32];              // 0x1b8
+	GameObjectTemplate m_base;      // 0x000
+	CharBuffer128 m_texturePath;    // 0x034, the water texture (stage 0)
+	CharBuffer128 m_overlayPath;    // 0x0b4, empty or a second texture (stage 1)
+	Vector3Value m_position;        // 0x134, the curve's origin
+	WaterCourseMaterial m_material; // 0x140
+	LegoFloat m_scrollSpeed;        // 0x198, first texture layer, per thousand frames
+	LegoFloat m_overlayScrollSpeed; // 0x19c, second texture layer
+	LegoFloat m_waveHeight;         // 0x1a0, tenths of a unit
+	LegoFloat m_textureWobble;      // 0x1a4, twentieths
+	LegoS32 m_detail;               // 0x1a8, unused by the game code
+	LegoS32 m_gridDetail;           // 0x1ac, n = 2^(m_gridDetail + 2) + 1
+	LegoU32 m_reverse;              // 0x1b0, scroll the textures the other way
+	LegoS32 m_pointCount;           // 0x1b4
+	WaterCoursePoint m_points[32];  // 0x1b8
 };
 DECOMP_SIZE_ASSERT(WaterCourseTemplate, 0x438);
 DECOMP_STATIC_ASSERT(offsetof(WaterCourseTemplate, m_material) == 0x140);
@@ -219,61 +259,35 @@ static inline void AddWaterCourseTextureStage(
 // The record's defaults: an eight-point straight line along x from -15, ten
 // units apart, one texture length and five units wide; a grey material.
 // STUB: LEGORACERS2 0x00500290
-WaterCourseTemplate::WaterCourseTemplate()
+WaterCourseTemplate::WaterCourseTemplate() : m_base(0), m_position(0.0f, 0.0f, 0.0f)
 {
-	WaterCourseTemplate* p_template = this;
-	p_template->m_base.m_flags = 0;
-	p_template->m_base.m_first = CharBuffer24("NoName");
-	p_template->m_base.m_second = CharBuffer24("");
-	p_template->m_position.m_x = 0.0f;
-	p_template->m_position.m_y = 0.0f;
-	p_template->m_position.m_z = 0.0f;
-	p_template->Material()->m_mode = 0;
-	p_template->Material()->m_callback = NULL;
-	p_template->Material()->m_path[0] = '\0';
-	p_template->m_pointCount = 8;
-	Vector3 position;
-	position.m_x = -15.0f;
-	position.m_y = 0.0f;
-	position.m_z = 0.0f;
-	for (LegoS32 index = 0; index < p_template->m_pointCount; index++) {
-		p_template->m_points[index].m_position = position;
-		p_template->m_points[index].m_textureLength = 1.0f;
-		p_template->m_points[index].m_width = 5.0f;
-		position.m_x = position.m_x + 10.0f;
+	m_pointCount = 8;
+	Vector3Value position(-15.0f, 0.0f, 0.0f);
+	Vector3Value spacing(10.0f, 0.0f, 0.0f);
+	for (LegoS32 index = 0; index < m_pointCount; index++) {
+		m_points[index].m_position = position;
+		m_points[index].m_textureLength = 1.0f;
+		m_points[index].m_width = 5.0f;
+		position.m_x += spacing.m_x;
+		position.m_y += spacing.m_y;
+		position.m_z += spacing.m_z;
 	}
-	LegoFloat* color = p_template->Material()->m_color0;
-	color[0] = 0.5f;
-	color[1] = 0.5f;
-	color[2] = 0.5f;
-	color[3] = 0.0f;
-	color = p_template->Material()->m_color1;
-	color[0] = 1.0f;
-	color[1] = 1.0f;
-	color[2] = 1.0f;
-	color[3] = 0.0f;
-	color = p_template->Material()->m_color2;
-	color[0] = 0.2f;
-	color[1] = 0.2f;
-	color[2] = 0.2f;
-	color[3] = 0.0f;
-	color = p_template->Material()->m_scaledColor1;
-	color[0] = 0.0f;
-	color[1] = 0.0f;
-	color[2] = 0.0f;
-	color[3] = 0.0f;
-	p_template->Material()->m_power = 10.0f;
-	p_template->Material()->m_modeFactor = 0.0f;
-	p_template->Material()->m_mode = 0;
-	p_template->m_texturePath.m_data[0] = '\0';
-	p_template->m_scrollSpeed = 1.0f;
-	p_template->m_overlayScrollSpeed = 1.0f;
-	p_template->m_waveHeight = 1.0f;
-	p_template->m_textureWobble = 1.0f;
-	p_template->m_detail = 0;
-	p_template->m_overlayPath.m_data[0] = '\0';
-	p_template->m_gridDetail = 1;
-	p_template->m_reverse = 0;
+	m_material.m_color0 = WaterCourseColor(0.5f, 0.5f, 0.5f, 0.0f);
+	m_material.m_color1 = WaterCourseColor(1.0f, 1.0f, 1.0f, 0.0f);
+	m_material.m_color2 = WaterCourseColor(0.2f, 0.2f, 0.2f, 0.0f);
+	m_material.m_scaledColor1 = WaterCourseColor(0.0f, 0.0f, 0.0f, 0.0f);
+	m_material.m_power = 10.0f;
+	m_material.m_modeFactor = 0.0f;
+	m_material.m_mode = 0;
+	m_texturePath.m_data[0] = '\0';
+	m_scrollSpeed = 1.0f;
+	m_overlayScrollSpeed = 1.0f;
+	m_waveHeight = 1.0f;
+	m_textureWobble = 1.0f;
+	m_detail = 0;
+	m_overlayPath.m_data[0] = '\0';
+	m_gridDetail = 1;
+	m_reverse = 0;
 }
 
 // Retail builds the type word with GameObjectType's constructor (0x00401410) and
