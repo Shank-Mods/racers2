@@ -162,6 +162,28 @@ The game also runs on in-memory data with byte-order assumptions that are
 not file formats (bitfields set through C bitfields and read as masks, `u32`
 puns of colour bytes); they are listed with the formats they touch.
 
+## Stage 8: byte order (second part, 2026-12-03)
+
+Branch `worktree-agent-af1347dba12f50be5`, based on the first part
+(7b2250bf). New header `include/io/files/assetbyteorder.h` (asset formats;
+depends on `util/` only, like `filebyteorder.h`). Each format has a test in
+`tests/test_endian_swap.py` on every retail file of its kind from
+GAMEDATA.GTC (the harness gained `batch` and per-format `swap` commands).
+
+| Format | Where | Test |
+| --- | --- | --- |
+| `.BSB` skeletons | `scene/objects/foyertemplateinstance.cpp`, `scene/animation/foyeranimationcontroller.cpp` | 20 files |
+| `.BSA` animations | `scene/animation/foyeranimationmaster.cpp` | 150 files |
+| `Occlusion Data` (load and `/generateocclusion` save) | `scene/terrain/terrainocclusion.cpp` | 9 files |
+| `.MIP`/`.tga` (load, `.MIP`/`_NM.TGA` writer, LE-only pixel code) | `render/bitmap/bitmapimage.cpp`, `render/resources/renderertextureloading.cpp`, `include/render/bitmap/bitmapimage.h` (bitfield order) | 3507 files |
+| `TerrData.tdf` (load and save; weights-byte trap) | `scene/terrain/terrainobject.cpp` | 9 files |
+
+Verification after each commit: `objcmp.py` 557 objects, 0 with different
+code or data; VC6 `/DLR2_PORTABLE /DLR2_BIG_ENDIAN=1` builds and links;
+unit tests pass. (Formatting: run clang-format through `git clang-format`
+on changed lines only; whole-file clang-format sorts includes, which broke
+`terrainobject.cpp`'s compile once.)
+
 ## Next
 
 Stage 2, window and app (`docs/platform-layer.md` section 5): a
