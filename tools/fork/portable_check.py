@@ -13,6 +13,12 @@ with up to two non-VC6 compilers:
   devkitPPC). Units that include Windows or DirectX headers cannot compile
   there and are listed as platform code, not as failures.
 
+Then the host-layer backends that the normal pass does not select
+(docs/platform-layer.md): the SDL2 application backend against the SDL2
+stand-in header in port/sdl2-stub (no SDL2 needed), with GCC as a generic
+and as a POSIX host and with clang-cl on Windows, and the settings-file
+backend with clang-cl.
+
 Prints a summary and the errors; exit code 1 when a unit fails for any other
 reason. The VC6 compile of the portable branch is a normal build:
 tools/build.py --define LR2_PORTABLE --build-dir build/portable.
@@ -104,6 +110,44 @@ def check_gcc(gcc, jobs):
     return real
 
 
+# Backend variants: (unit, extra defines, which compilers).
+SDL_STUB = os.path.join(ROOT, "port", "sdl2-stub")
+BACKEND_VARIANTS = [
+    ("LEGO Racers 2/src/platform/host/hostappsdl.cpp", ["LR2_HOST_SDL=1"], ("gcc", "clang")),
+    ("LEGO Racers 2/src/platform/host/hostappsdl.cpp", ["LR2_HOST_SDL=1", "LR2_HOST_POSIX=1"], ("gcc",)),
+    ("LEGO Racers 2/src/platform/host/hostappwin32.cpp", ["LR2_HOST_SETTINGS_FILE=1"], ("clang",)),
+    ("LEGO Racers 2/src/platform/host/hostsettingsfile.cpp", ["LR2_HOST_SETTINGS_FILE=1"], ("clang",)),
+    ("LEGO Racers 2/src/core/runtime/bootstrap.cpp", ["LR2_HOST_SDL=1"], ("gcc",)),
+]
+
+
+def check_backends(clang, gcc, dx_config):
+    include_dirs = []
+    if dx_config and os.path.isfile(dx_config):
+        with open(dx_config, encoding="utf-8") as f:
+            include_dirs = json.load(f)["include_dirs"]
+    failures = []
+    count = 0
+    for unit, defines, compilers in BACKEND_VARIANTS:
+        for compiler in compilers:
+            if compiler == "gcc" and gcc and os.path.isfile(gcc):
+                command = ([gcc, "-fsyntax-only", "-w", "-DLR2_PORTABLE", "-DNDEBUG"] + ["-D" + d for d in defines]
+                           + ["-I" + d for d in INCLUDES + PORT_INCLUDES + [SDL_STUB]] + [os.path.join(ROOT, unit)])
+            elif compiler == "clang" and clang and os.path.isfile(clang) and include_dirs:
+                command = ([clang, "/nologo", "/Zs", "/X", "-m32", "-fms-compatibility-version=12.00",
+                            "-Wno-everything", "/DLR2_PORTABLE", "/DNDEBUG", "/DWIN32", "/D_WINDOWS"]
+                           + ["/D" + d for d in defines] + ["/I" + d for d in INCLUDES + [SDL_STUB]]
+                           + ["/imsvc" + d for d in include_dirs] + [os.path.join(ROOT, unit)])
+            else:
+                continue
+            count += 1
+            result = subprocess.run(command, capture_output=True, text=True, errors="replace")
+            if result.returncode != 0:
+                failures.append((f"{unit} [{compiler} {' '.join(defines)}]", result.stdout + result.stderr))
+    print(f"backend variants: {count - len(failures)} of {count} compile")
+    return failures
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--clang", default=DEFAULT_CLANG, help="clang-cl.exe ('' to skip)")
@@ -128,6 +172,8 @@ def main():
         ran += 1
     elif args.gcc:
         print("GCC not found:", args.gcc)
+    if ran:
+        failures += check_backends(args.clang, args.gcc, args.directx8_config)
     for unit, out in failures:
         print("=== " + unit)
         print("\n".join(line for line in out.splitlines() if "error" in line.lower())[:3000])

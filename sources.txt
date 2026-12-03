@@ -555,3 +555,6 @@ LEGO Racers 2/src/platform/host/hostwin32.cpp
 LEGO Racers 2/src/platform/host/hostposix.cpp
 LEGO Racers 2/src/platform/host/hostgeneric.cpp
 LEGO Racers 2/src/platform/host/hoststdiofile.cpp
+LEGO Racers 2/src/platform/host/hostappwin32.cpp
+LEGO Racers 2/src/platform/host/hostappsdl.cpp
+LEGO Racers 2/src/platform/host/hostsettingsfile.cpp

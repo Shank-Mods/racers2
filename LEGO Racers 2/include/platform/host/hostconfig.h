@@ -37,6 +37,27 @@
 #define LR2_HOST_GENERIC 0
 #endif
 
+// Window and application (platform/host/hostapp.h, stage 2): the window,
+// message loop, message boxes and process services come from
+//   LR2_HOST_SDL = 1  SDL2 (src/platform/host/hostappsdl.cpp), on any system;
+//   otherwise         the system's own: Win32 (hostappwin32.cpp) on Windows,
+//                     none yet elsewhere (an SDL2 build is the desktop path).
+#ifndef LR2_HOST_SDL
+#define LR2_HOST_SDL 0
+#endif
+
+// Settings store (platform/host/hostsettings.h): the registry on Windows,
+// as retail; a settings file (settings.ini in the user folder,
+// hostsettingsfile.cpp) elsewhere. Define LR2_HOST_SETTINGS_FILE=1 to use
+// the file on Windows too.
+#ifndef LR2_HOST_SETTINGS_FILE
+#if LR2_HOST_WIN32
+#define LR2_HOST_SETTINGS_FILE 0
+#else
+#define LR2_HOST_SETTINGS_FILE 1
+#endif
+#endif
+
 // 64-bit integers: VC6 has no `long long`.
 #if defined(_MSC_VER)
 typedef unsigned __int64 HostU64;
