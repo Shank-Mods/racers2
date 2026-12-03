@@ -38,7 +38,9 @@ def main():
     root.geometry("320x240+%d+%d" % (args.x, args.y))
     canvas = tkinter.Canvas(root, width=320, height=240, highlightthickness=0, background="#000000")
     canvas.pack()
-    colours = ["#c03030", "#30c030", "#3030c0", "#c0c030", "#30c0c0"]
+    # Seven colours at five frames a second: a period of 1.4 s, so shots a whole
+    # number of seconds apart (the tests take them at 1, 3 and 5 s) still differ.
+    colours = ["#c03030", "#30c030", "#3030c0", "#c0c030", "#30c0c0", "#c030c0", "#808080"]
     state = {"frame": 0}
 
     user32 = ctypes.WinDLL("user32")
