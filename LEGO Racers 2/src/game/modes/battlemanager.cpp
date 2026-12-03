@@ -285,16 +285,15 @@ static LegoU32 __fastcall UpdateBattleManager(GameObject* p_object, void*, LegoU
 // Racers still in score their car's health fraction (the mobile's +0x2bc
 // over +0x2b0); then the places go by score, highest first, which puts the
 // knocked-out racers last, the first one out last of all.
-// STUB: LEGORACERS2 0x00406710
+// FUNCTION: LEGORACERS2 0x00406710
 void BattleManager::UpdateBattleInfo()
 {
-	BattleRacerRecord* record = m_racers;
 	LegoS32 index;
-	for (index = 0; index < GetBattleRacerCount(); index++, record++) {
-		record->m_place = -1;
-		if (record->m_knockedOut == 0) {
+	for (index = 0; index < GetBattleRacerCount(); index++) {
+		m_racers[index].m_place = -1;
+		if (m_racers[index].m_knockedOut == 0) {
 			LegoU8* mobile = (LegoU8*) GetBattleRacer(index)->m_mobile;
-			record->m_score = *(LegoFloat*) (mobile + 0x2bc) / *(LegoFloat*) (mobile + 0x2b0);
+			m_racers[index].m_score = *(LegoFloat*) (mobile + 0x2bc) / *(LegoFloat*) (mobile + 0x2b0);
 		}
 	}
 	LegoS32 place = 1;
@@ -302,10 +301,9 @@ void BattleManager::UpdateBattleInfo()
 		LegoFloat best = -1100.0f;
 		LegoS32 chosen = 0;
 		LegoBool32 found = FALSE;
-		record = m_racers;
-		for (index = 0; index < GetBattleRacerCount(); index++, record++) {
-			if (record->m_place < 0 && best < record->m_score) {
-				best = record->m_score;
+		for (index = 0; index < GetBattleRacerCount(); index++) {
+			if (m_racers[index].m_place < 0 && best < m_racers[index].m_score) {
+				best = m_racers[index].m_score;
 				chosen = index;
 				found = TRUE;
 			}
@@ -320,13 +318,12 @@ void BattleManager::UpdateBattleInfo()
 
 // The racer that is not p_racer (the last such in the session list): the
 // two-player battle's opponent.
-// STUB: LEGORACERS2 0x004067e0
+// FUNCTION: LEGORACERS2 0x004067e0
 GameObject* BattleManager::FindOpponent(GameObject* p_racer)
 {
-	GameControllerSession* session = GetGameControllerSession();
 	GameObject* opponent = NULL;
-	for (LegoS32 index = 0; index < (LegoS32) session->m_unk0x18; ++index) {
-		GameObject* racer = (GameObject*) session->m_unk0x28[index];
+	for (LegoS32 index = 0; index < GetBattleRacerCount(); index++) {
+		GameObject* racer = GetBattleRacer(index);
 		if (racer != p_racer) {
 			opponent = racer;
 		}
