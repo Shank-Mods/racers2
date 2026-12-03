@@ -137,13 +137,16 @@ LegoU32 __cdecl PlayMpegMovie(const LegoChar* p_path, LegoBool32 p_allowSkip)
 			audioPin = NULL;
 		}
 
-		if (FAILED(source->FindPin(L"Output", &sourceOutput)) || FAILED(splitter->FindPin(L"Audio", &splitterAudio)) ||
-			FAILED(splitter->FindPin(L"Video", &splitterVideo))) {
+		// The MPEG splitter creates its Audio and Video output pins only once its
+		// input is connected, so retail (0x00499733-0x004997a0) connects the source
+		// first and only then looks the output pins up.
+		if (FAILED(source->FindPin(L"Output", &sourceOutput)) || FAILED(graph->Connect(sourceOutput, splitterInput))) {
 			goto cleanup;
 		}
-
-		if (FAILED(graph->Connect(sourceOutput, splitterInput)) || FAILED(graph->Connect(splitterAudio, audioInput)) ||
-			FAILED(graph->Connect(splitterVideo, videoInput))) {
+		if (FAILED(splitter->FindPin(L"Audio", &splitterAudio)) || FAILED(splitter->FindPin(L"Video", &splitterVideo))) {
+			goto cleanup;
+		}
+		if (FAILED(graph->Connect(splitterAudio, audioInput)) || FAILED(graph->Connect(splitterVideo, videoInput))) {
 			goto cleanup;
 		}
 

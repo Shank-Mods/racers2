@@ -25,6 +25,10 @@ frame shows as "no"). The game is closed at the end unless --keep is given.
 and key names); --keys-file reads the same script from a file. Keys still held
 when the run ends are released.
 
+The rebuild is started with the fork option /nomovies (no startup movies, so
+key scripts reach the menu at once); --movies plays them as retail does
+(about 110 s before the menu).
+
 --exe retail starts the original game from the installation folder instead of
 the rebuild (--exe PATH starts any executable). The original is never
 modified; it has no /demo, /race or /autodrive and no guard log. --no-attach
@@ -293,6 +297,8 @@ def main():
                         help="'rebuild' (default), 'retail' (the installed original) or a path to an executable")
     parser.add_argument("--no-attach", action="store_true",
                         help="do not attach as a debugger (no crash detection); for the original game")
+    parser.add_argument("--movies", action="store_true",
+                        help="play the startup movies (the rebuild otherwise gets /nomovies)")
     args = parser.parse_args()
     script = args.keys
     if args.keys_file:
@@ -329,6 +335,8 @@ def main():
     if args.race is not None:
         game_args = (game_args + " /race %d" % args.race).strip()
     exe = resolve_exe(args.exe)
+    if args.exe != "retail" and not args.movies:
+        game_args = (game_args + " /nomovies").strip()
     if not os.path.exists(exe):
         parser.error("no such executable: %s" % exe)
     launch(temp_dir, game_args, exe)

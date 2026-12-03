@@ -207,6 +207,20 @@ despite the "Saracen II" mutex, for host + join on one PC. Both drafted,
 not yet run; test steps and the log file (`%TEMP%\lr2-network.log`) in
 `docs/wip/network.md`.
 
+`/nomovies` (fork code in `GameController::PlayStartupMovies`,
+`game/controller/gamecontrollermovies.cpp`) skips the three startup movies
+(LEGO Software, ATD, the LR2 intro: about 110 s before the menu, and the first
+cannot be skipped with ESC). The audio restart and scheduler reset after them
+still run; the world-jump movies are unaffected. `quick_test.py` and
+`parallel_regression.py` pass it to the rebuild unless `quick_test.py
+--movies` is given, so the timed key scripts keep their timing. Until
+2026-12-03 the movies never played in the rebuild: `PlayMpegMovie`
+(`0x00499500`) looked up the MPEG splitter's Audio and Video pins before
+connecting its input, but the splitter only creates them once its input is
+connected (retail connects source -> splitter first, `0x00499733`), so
+`FindPin` failed and the graph was dropped. Fixed; the movies now play with
+their tile rows the right way up (helper images 94-96).
+
 `/renderinactive` (fork code beside the BeginScene dispatch bridge in
 `render/core/rendererconstructiondispatch.cpp`) lets a windowed copy keep
 drawing while another window is active. Retail `DisplayRenderer::BeginScene`

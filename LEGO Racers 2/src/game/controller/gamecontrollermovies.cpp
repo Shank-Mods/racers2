@@ -1,4 +1,5 @@
 #include "audio/service/audioservice.h"
+#include "core/application/commandline.h"
 #include "core/strings/charbuffer128.h"
 #include "game/controller/gamecontroller.h"
 #include "game/runtime/gameframe.h"
@@ -6,6 +7,15 @@
 #include "video/movieplayer.h"
 
 #include <stdio.h>
+
+// Fork test option, not in retail: "/nomovies" skips the three startup movies
+// (about 110 s, the first one cannot be skipped with ESC), so that timed test
+// scripts reach the menu at once. Audio and the scheduler are still reset as
+// after the movies. The world-jump movies are not affected.
+static LegoBool32 ForkSkipStartupMovies()
+{
+	return FUN_004b4a60((LegoChar*) "/nomovies");
+}
 
 // STUB: LEGORACERS2 0x0040a440
 void GameController::PlayStartupMovies()
@@ -24,7 +34,7 @@ void GameController::PlayStartupMovies()
 	}
 	MoviePlayer* player = GetMoviePlayer();
 	CharBuffer128 path;
-	for (LegoS32 i = 0; i < 3; ++i) {
+	for (LegoS32 i = 0; i < 3 && !ForkSkipStartupMovies(); ++i) { // fork option "/nomovies", see above
 		sprintf(path.m_data, "%s%s", prefix, movies[i]);
 		player->m_vtable->m_play(player, NULL, path.m_data, i != 0);
 	}

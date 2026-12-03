@@ -12,6 +12,10 @@ splitter's Input/Audio/Video pins, the source's Output pin and the custom
 renderer's In pin. The audio renderer's input pin name is obtained by enumerating
 its pins and reading PIN_INFO.achName. Three Connect calls join source to
 splitter, splitter audio to audio input, and splitter video to the custom input.
+The splitter's Audio and Video pins exist only after its input is connected,
+so (as retail, 0x00499733-0x004997a0) the source is connected before they are
+looked up; the earlier order made FindPin fail and no movie ever played
+(fixed and seen in game 2026-12-03).
 The command-line `fol` option enables skipping; the helper at 4b4a60 is the
 already reconstructed command-line search, not COM initialization.
 
