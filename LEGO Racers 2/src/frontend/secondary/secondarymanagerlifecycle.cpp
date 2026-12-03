@@ -438,7 +438,6 @@ static SecondaryCarCollisionStore* __fastcall ConstructSecondaryCarCollisionStor
 	void*,
 	GameObject*
 );
-static void __fastcall ReleaseSecondaryCarCollisionStore(SecondaryCarCollisionStore*, void*);
 static bool ParseSecondaryBrickLine(LegoChar**, const LegoChar*, SecondaryBrickParameters*, LegoU32);
 
 struct SecondaryVoiceBank {
@@ -697,9 +696,9 @@ static SecondaryCarCollisionStore* __fastcall ConstructSecondaryCarCollisionStor
 }
 
 // STUB: LEGORACERS2 0x00403510
-static void __fastcall ReleaseSecondaryCarCollisionStore(SecondaryCarCollisionStore* p_store, void*)
+void SecondaryCarCollisionStore::Release()
 {
-	GetMemoryHeap()->Free(p_store->m_collisionData);
+	GetMemoryHeap()->Free(m_collisionData);
 }
 
 // STUB: LEGORACERS2 0x004035d0
@@ -768,7 +767,7 @@ void __fastcall ReleaseSecondaryCarResources(GameObject* p_object, void*)
 	SecondaryCarResourcePool* pool = (SecondaryCarResourcePool*) p_object;
 	pool->ReleaseSecondaryBrickModels();
 	if (pool->m_collisionStore != NULL) {
-		DecompThiscallFunctionVoid(&ReleaseSecondaryCarCollisionStore, pool->m_collisionStore);
+		pool->m_collisionStore->Release();
 		FreeHeapMemory(pool->m_collisionStore);
 	}
 	pool->Remove();

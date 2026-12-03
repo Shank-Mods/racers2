@@ -8,7 +8,6 @@ extern LegoU32 g_menuChoiceColorA;
 extern LegoU32 g_menuChoiceColorB;
 void __fastcall ApplySavedAudioLevels(void*, void*);
 void __fastcall BeginMenuManagerMode(MenuManager*, void*, LegoU32, LegoU32);
-static void __fastcall ClearGlobalPauseEnterRequest(GlobalPauseController*, void*);
 
 // STUB: LEGORACERS2 0x0041dcc0
 void MenuManager::PopSecondaryMenuActions(LegoU32 p_update, LegoS32 p_count)
@@ -65,7 +64,7 @@ void __fastcall BeginMenuTransition(GameObject* p_object, void*, LegoU32 p_pop)
 	menu->m_unk0x1a8 = 1;
 	*(LegoU32*) menu->m_unk0x1ac = 0;
 	menu->m_unk0x1a0 = -1;
-	DecompThiscallFunctionVoid(&ClearGlobalPauseEnterRequest, &g_globalPauseController);
+	g_globalPauseController.ClearEnterRequest();
 }
 
 // STUB: LEGORACERS2 0x00420be0
@@ -100,7 +99,7 @@ void MenuManager::ClearDisplay(LegoU32 p_update)
 }
 
 // FUNCTION: LEGORACERS2 0x004bb970
-static void __fastcall ClearGlobalPauseEnterRequest(GlobalPauseController* p_pause, void*)
+void GlobalPauseController::ClearEnterRequest()
 {
-	p_pause->m_enterRequested = 0;
+	m_enterRequested = 0;
 }

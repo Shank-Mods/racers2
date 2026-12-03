@@ -20,6 +20,7 @@ struct MenuCharacterPreviewChoice;
 struct SecondaryManagerMediaSlot;
 struct SecondaryManagerMediaState;
 struct MenuManager : GameObject {
+	LegoBool32 CanCancel();
 	LegoU32 UpdateSecondaryMenuManager(
 		LegoFloat p_elapsed,
 		LegoU32 p_owner,

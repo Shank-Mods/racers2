@@ -461,7 +461,7 @@ void AudioDeviceRecord::InitializeAudioDeviceRecord()
 void AudioService::StopAndReleaseAudioMusic()
 {
 	DecompThiscallVoid(&m_vtable->m_stopCdTrack, this);
-	DecompThiscallFunctionVoid(&ReleaseDigitalMusic, this);
+	ReleaseDigitalMusic();
 }
 
 // STUB: LEGORACERS2 0x004eec50

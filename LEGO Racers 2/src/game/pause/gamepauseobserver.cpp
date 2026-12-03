@@ -11,6 +11,7 @@
 void __fastcall EnterSecondaryManagerMode(GameObject*, void*, LegoU32);
 
 struct GamePauseObserver : PauseObserver {
+	void SetMode(LegoU32 p_mode);
 	LegoU32 m_mode;
 	LegoU32 m_inputLatch[4];
 	GlobalOverlaySprite* m_cover;
@@ -30,7 +31,6 @@ static void __fastcall EnterGamePauseObserver(GamePauseObserver*, void*, LegoU32
 static void __fastcall LeaveGamePauseObserver(GamePauseObserver*, void*);
 static void __fastcall RegisterGamePauseObserver(GamePauseObserver*);
 static void __fastcall ClearGamePauseObserver(GamePauseObserver*);
-static void __fastcall SetGamePauseObserverMode(GamePauseObserver*, void*, LegoU32);
 static void __stdcall AdvancePauseOverlays(LegoFloat);
 // Retail52f5d8 completefive-callbackobserverinterface.
 extern const GamePauseObserverDispatch g_gamePauseObserverDispatch = {
@@ -93,7 +93,7 @@ static void __fastcall UpdateGamePauseObserver(GamePauseObserver*, void*, LegoFl
 // STUB: LEGORACERS2 0x0040b6f0
 static void __fastcall EnterGamePauseObserver(GamePauseObserver* p_observer, void*, LegoU32 p_mode)
 {
-	DecompThiscallFunctionVoid(&SetGamePauseObserverMode, p_observer, p_mode);
+	p_observer->SetMode(p_mode);
 	for (LegoU32 i = 0; i < 4; ++i) {
 		p_observer->m_inputLatch[i] = 0;
 	}
@@ -161,9 +161,9 @@ static void __fastcall ClearGamePauseObserver(GamePauseObserver* p_observer)
 	((GlobalPauseController*) g_globalPauseStorage)->ClearObserver(p_observer);
 }
 // FUNCTION: LEGORACERS2 0x004bb9a0
-static void __fastcall SetGamePauseObserverMode(GamePauseObserver* p_observer, void*, LegoU32 p_mode)
+void GamePauseObserver::SetMode(LegoU32 p_mode)
 {
-	p_observer->m_mode = p_mode;
+	m_mode = p_mode;
 }
 // FUNCTION: LEGORACERS2 0x004bb9b0
 static void __stdcall AdvancePauseOverlays(LegoFloat p_elapsed)

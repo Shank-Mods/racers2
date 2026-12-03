@@ -87,20 +87,20 @@ void AudioService::StopDigitalMusic()
 }
 
 // FUNCTION: LEGORACERS2 0x004ef5c0
-void __fastcall ReleaseDigitalMusic(AudioService* p_service, void*)
+void AudioService::ReleaseDigitalMusic()
 {
-	if (p_service->m_usesDigitalAudio == 0 || p_service->m_unk0x24870 == 0) {
+	if (m_usesDigitalAudio == 0 || m_unk0x24870 == 0) {
 		return;
 	}
 
-	p_service->StopDigitalMusic();
+	StopDigitalMusic();
 	GetMemoryHeap()->m_useCRT = TRUE;
-	DigitalMusicController* music = (DigitalMusicController*) p_service->m_unk0x249f4;
+	DigitalMusicController* music = (DigitalMusicController*) m_unk0x249f4;
 	if (music != NULL) {
 		music->Shutdown();
 		FreeHeapMemory(music);
 	}
 	GetMemoryHeap()->m_useCRT = FALSE;
-	p_service->m_unk0x249f4 = NULL;
-	p_service->m_unk0x24870 = 0;
+	m_unk0x249f4 = NULL;
+	m_unk0x24870 = 0;
 }

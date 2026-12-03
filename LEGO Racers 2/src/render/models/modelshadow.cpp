@@ -39,7 +39,7 @@ void ModelResource::ReleaseShadowData()
 			FreeHeapMemory(shadow);
 			m_unk0x28 = NULL;
 		}
-		DecompThiscallFunctionVoid(&ReleaseSharedShadowGeometry, g_displayRenderer);
+		g_displayRenderer->ReleaseSharedShadowGeometry();
 	}
 }
 

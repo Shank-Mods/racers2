@@ -120,7 +120,6 @@ static inline LegoBool32 IsWalkerMessage(LegoU32 p_name, const CharBuffer24* p_m
 static void SetLegoMechRacerAction(LegoMechRacer* p_racer, LegoS32 p_action);
 static void UpdateLegoMechRacerStanding(LegoMechRacer* p_racer, LegoFloat p_elapsed);
 static void UpdateLegoMechRacerWalking(LegoMechRacer* p_racer, LegoFloat p_elapsed);
-static void __fastcall SetLegoMechRacerAction8(LegoMechRacer* p_racer, void*);
 static void LoadLegoMechRacerSounds(LegoMechRacer* p_racer);
 static void ReleaseLegoMechRacerSounds(LegoMechRacer* p_racer);
 
@@ -304,7 +303,7 @@ static void SetLegoMechRacerAction(LegoMechRacer* p_racer, LegoS32 p_action)
 		DecompThiscallFunctionVoid(&FUN_004464c0, p_racer);
 		break;
 	case 8:
-		DecompThiscallFunctionVoid(&SetLegoMechRacerAction8, p_racer);
+		p_racer->SetAction8();
 		break;
 	}
 }
@@ -388,9 +387,9 @@ static void UpdateLegoMechRacerWalking(LegoMechRacer* p_racer, LegoFloat p_elaps
 
 // m_action = 8.
 // FUNCTION: LEGORACERS2 0x00446620
-static void __fastcall SetLegoMechRacerAction8(LegoMechRacer* p_racer, void*)
+void LegoMechRacer::SetAction8()
 {
-	p_racer->m_action = 8;
+	m_action = 8;
 }
 
 // Slot +0x7c.

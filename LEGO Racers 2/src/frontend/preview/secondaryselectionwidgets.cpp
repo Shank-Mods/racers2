@@ -16,11 +16,7 @@
 
 #include <float.h>
 #include <string.h>
-
-static SelectionGridEntry* __fastcall AllocateSelectionGridEntry(SelectionGrid*, void*);
 void __cdecl MeasureSelectionGridModel(ModelResource*, SelectionGridEntry*);
-
-static void __fastcall ReleaseSelectionGridCamera(SelectionGrid*, void*);
 // GLOBAL: LEGORACERS2 0x005447f8
 static const SecondarySelectionSpriteDefinition g_selectionGridSpriteDefinitions[3] = {
 	{"icon_background",
@@ -164,7 +160,7 @@ void __fastcall DefineSecondarySelectionCategory(
 void SelectionGrid::AddSecondarySelectionItem(const SecondarySelectionItemDefinition* p_definition, LegoU32 p_worldMask)
 {
 	const LegoU32* values = p_definition->m_values;
-	SelectionGridEntry* entry = DecompThiscallFunction(&AllocateSelectionGridEntry, this);
+	SelectionGridEntry* entry = AllocateEntry();
 	RegisterSelectionGridEntry(values[0], entry, p_worldMask);
 	entry->m_texture =
 		values[3] == 0 ? -1 : g_displayRenderer->CreateTextureResource((const LegoChar*) values[3], 0, -1, 1, 1);
@@ -252,15 +248,15 @@ void SelectionGrid::HideSecondarySelectionGrid()
 	GlobalOverlaySprite** arrows = (GlobalOverlaySprite**) ((LegoU8*) this + 0x1eac);
 	arrows[0]->SetVisible(0);
 	arrows[1]->SetVisible(0);
-	DecompThiscallFunctionVoid(&ReleaseSelectionGridCamera, this);
+	ReleaseCamera();
 }
 
 // FUNCTION: LEGORACERS2 0x00461110
-static void __fastcall ReleaseSelectionGridCamera(SelectionGrid* p_grid, void*)
+void SelectionGrid::ReleaseCamera()
 {
-	LegoS32& key = *(LegoS32*) ((LegoU8*) p_grid + 0x1ec4);
+	LegoS32& key = *(LegoS32*) ((LegoU8*) this + 0x1ec4);
 	if (key != -1) {
-		void** camera = (void**) ((LegoU8*) p_grid + 0x1ec0);
+		void** camera = (void**) ((LegoU8*) this + 0x1ec0);
 		((SecondaryManager*) g_gameController.m_secondaryManager)->ReleasePreviewCamera(camera, key);
 		*camera = NULL;
 		key = -1;
@@ -321,9 +317,9 @@ void SelectionGrid::ReleaseSecondarySelectionGrid()
 }
 
 // FUNCTION: LEGORACERS2 0x004621b0
-static SelectionGridEntry* __fastcall AllocateSelectionGridEntry(SelectionGrid* p_grid, void*)
+SelectionGridEntry* SelectionGrid::AllocateEntry()
 {
-	return &p_grid->m_entries[p_grid->m_entryCount++];
+	return &m_entries[m_entryCount++];
 }
 
 // STUB: LEGORACERS2 0x004621e0

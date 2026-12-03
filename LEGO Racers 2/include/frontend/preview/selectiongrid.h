@@ -86,6 +86,9 @@ enum SelectionGridScroll {
 class Quaternion;
 struct SecondarySelectionItemDefinition;
 struct SelectionGrid {
+	void AnimateLabelFade();
+	void ReleaseCamera();
+	SelectionGridEntry* AllocateEntry();
 	void FinalizeSecondarySelectionGrid();
 	void HideSecondarySelectionGrid();
 	void InitializeSecondarySelectionGrid();

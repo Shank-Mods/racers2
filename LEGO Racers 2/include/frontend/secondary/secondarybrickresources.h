@@ -29,6 +29,7 @@ struct SecondaryBrickResource {
 };
 struct SecondaryBuilderCell;
 struct SecondaryCarCollisionStore {
+	void Release();
 	void LoadSecondaryCarCollisionStore();
 	LegoU8* GetSecondaryBrickVoxel(LegoU32 p_type, LegoU32 p_rotation, const SecondaryBuilderCell* p_cell);
 	GameObject* m_owner;

@@ -17,7 +17,6 @@ extern LegoU32 g_menuChoiceColorA;
 extern LegoU32 g_menuChoiceColorB;
 void __stdcall PlayMenuInteractionSound(LegoS32);
 LegoBool32 __fastcall ApplyMenuConfirmAction(MenuManager*, void*);
-LegoBool32 __fastcall CanMenuCancel(MenuManager*, void*);
 
 static inline LegoS32 GetMenuSelectedOption(MenuManager* p_menu)
 {
@@ -215,7 +214,7 @@ LegoU32 MenuManager::UpdateSecondaryMenuManager(
 				DecompThiscallFunction(&ApplyMenuConfirmAction, this)) {
 				PlayMenuInteractionSound(0);
 			}
-			else if (((input.m_resourceChangeMask & 0x202) != 0 || rightClick) && DecompThiscallFunction(&CanMenuCancel, this)) {
+			else if (((input.m_resourceChangeMask & 0x202) != 0 || rightClick) && CanCancel()) {
 				PopSecondaryMenuActions(0, 1);
 				PlayMenuInteractionSound(1);
 			}
@@ -312,10 +311,10 @@ void MenuManager::ResetMenuSelectionWidgets(LegoU32 p_measure)
 }
 
 // FUNCTION: LEGORACERS2 0x0041de40
-LegoBool32 __fastcall CanMenuCancel(MenuManager* p_menu, void*)
+LegoBool32 MenuManager::CanCancel()
 {
-	return p_menu->m_unk0x1e8 != 0 && (LegoS32) p_menu->m_unk0x198 >= 2 &&
-		   *(LegoU32*) ((LegoU8*) p_menu + 0x4c + p_menu->m_unk0x198 * 0x14) == 0;
+	return m_unk0x1e8 != 0 && (LegoS32) m_unk0x198 >= 2 &&
+		   *(LegoU32*) ((LegoU8*) this + 0x4c + m_unk0x198 * 0x14) == 0;
 }
 
 // STUB: LEGORACERS2 0x00422b30

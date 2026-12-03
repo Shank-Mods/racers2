@@ -113,8 +113,6 @@ static inline void HideGridObject(GameObject* p_object)
 	}
 }
 
-static void __fastcall AnimateSelectionGridLabelFade(SelectionGrid*, void*);
-
 // Shows the label of the selected entry, or the category title when the entry
 // has none, on the label that is not currently showing.
 static inline void ShowSelectionGridEntryLabel(SelectionGrid* p_grid)
@@ -535,7 +533,7 @@ LegoBool32 SelectionGrid::UpdateSelectionGrid(LegoFloat p_elapsed)
 			this->AnimateSelectionGridChild();
 			break;
 		case e_selectionGridLabelFade:
-			DecompThiscallFunctionVoid(&AnimateSelectionGridLabelFade, this);
+			AnimateLabelFade();
 			break;
 		}
 		// A label fade leaves the row as it was drawn last.
@@ -885,9 +883,9 @@ void SelectionGrid::AnimateSelectionGridChild()
 }
 
 // FUNCTION: LEGORACERS2 0x004632f0
-static void __fastcall AnimateSelectionGridLabelFade(SelectionGrid* p_grid, void*)
+void SelectionGrid::AnimateLabelFade()
 {
-	p_grid->FadeLabels(p_grid->m_scrollRate * p_grid->m_scrollTime);
+	FadeLabels(m_scrollRate * m_scrollTime);
 }
 
 // The outgoing label keeps p_fraction of full opacity, the incoming one the rest.

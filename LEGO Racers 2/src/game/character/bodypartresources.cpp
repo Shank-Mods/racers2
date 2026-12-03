@@ -47,17 +47,17 @@ void BodypartManager::LoadCharacterVisualHeadModels()
 }
 
 // STUB: LEGORACERS2 0x0044d9e0
-void __fastcall ReleaseCharacterVisualHeadModels(BodypartManager* p_manager, void*)
+void BodypartManager::ReleaseCharacterVisualHeadModels()
 {
-	for (LegoS32 i = p_manager->m_headModelCount - 1; i >= 0; --i) {
-		CharacterHeadResourceEntry* entry = (CharacterHeadResourceEntry*) p_manager->m_headModels + i;
+	for (LegoS32 i = m_headModelCount - 1; i >= 0; --i) {
+		CharacterHeadResourceEntry* entry = (CharacterHeadResourceEntry*) m_headModels + i;
 		if ((entry->m_flags & 2) != 0) {
 			if (entry->m_model != NULL) {
 				ModelResource* model = entry->m_model;
 				model->~ModelResource();
 				FreeHeapMemory(model);
 			}
-			entry = (CharacterHeadResourceEntry*) p_manager->m_headModels + i;
+			entry = (CharacterHeadResourceEntry*) m_headModels + i;
 			entry->m_model = NULL;
 			entry->m_flags &= ~2;
 		}
@@ -136,5 +136,5 @@ void BodypartManager::ReleaseSecondaryCharacterResources()
 	for (i = count - 1; i >= count - 9; --i) {
 		SetBodypartTorsoTextureLoaded(i, 0, 0);
 	}
-	DecompThiscallFunctionVoid(&ReleaseCharacterVisualHeadModels, this);
+	ReleaseCharacterVisualHeadModels();
 }

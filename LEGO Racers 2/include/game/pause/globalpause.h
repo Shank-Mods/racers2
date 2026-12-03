@@ -23,6 +23,7 @@ struct PauseObserver {
 struct GameObject;
 class GlobalPauseController : public GameObject {
 public:
+	void ClearEnterRequest();
 	void RequestPauseForObject(GameObject* p_object);
 	void RequestSecondaryPauseLeave(LegoU32 p_resumeInput);
 	GlobalPauseController(GameObjectTemplate* p_template);

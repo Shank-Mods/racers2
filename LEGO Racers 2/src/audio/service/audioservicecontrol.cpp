@@ -139,7 +139,7 @@ void AudioService::Restart()
 	}
 	AudioCommentaryState& commentary = *(AudioCommentaryState*) &m_unk0x24ba0;
 	if (commentary.m_active != 0 && commentary.m_stream != NULL) {
-		DecompThiscallFunctionVoid(&RestoreCommentaryPlaybackBuffer, commentary.m_stream, g_audioBackend->m_device, 0x5622, 1);
+		commentary.m_stream->RestorePlaybackBuffer(g_audioBackend->m_device, 0x5622, 1);
 	}
 	if (m_usesDigitalAudio != 0 && m_unk0x249f4 != NULL) {
 		DecompThiscallFunctionVoid(&RestoreDigitalMusicOutput, (DigitalMusicController*) m_unk0x249f4, g_audioBackend->m_device, 0x5622, 2);

@@ -271,6 +271,8 @@ extern const AudioBackendStateDispatch g_audioBackendBaseDispatch;
 struct CharBuffer128;
 class AudioService {
 public:
+	void ReleaseDigitalMusic();
+	LegoBool32 CheckMediaResult(HRESULT p_result);
 	void BuildAudioChannelFileName(CharBuffer128* p_output, const LegoChar* p_path);
 	LegoFloat GetAudioFrameDuration();
 	AudioChannelRecord* FindAvailableAudioChannel();
@@ -371,7 +373,6 @@ void DestroyAudioService();
 LegoU32 __fastcall GetAudioServiceShutdownStatus(AudioService* p_service, void* p_edx);
 void __fastcall ReleaseAudioSourceRecordResources(AudioSourceRecord* p_record, void* p_edx);
 AudioService* __fastcall DeleteAudioService(AudioService* p_service, void* p_edx, LegoU32 p_flags);
-void __fastcall ReleaseDigitalMusic(AudioService* p_service, void* p_edx);
 extern AudioService* g_audioService;
 extern AudioBackendStateView* g_audioBackend;
 extern HWND g_audioWindow;

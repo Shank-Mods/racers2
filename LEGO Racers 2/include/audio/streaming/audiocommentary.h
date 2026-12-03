@@ -12,6 +12,7 @@ class AudioService;
 
 class CommentaryAudioStream {
 public:
+	void RestorePlaybackBuffer(IDirectSound8* p_device, LegoU32 p_rate, LegoU32 p_channels);
 	CommentaryAudioStream(LPCSTR p_path, IDirectSound8* p_device, LegoU32 p_rate, LegoU32 p_channels);
 	~CommentaryAudioStream();
 	void Play(LONG p_offset, DWORD p_bytes);
@@ -90,7 +91,6 @@ void __fastcall StopAudioCommentary(AudioService*, void*, LegoU32 p_clearQueue);
 void __fastcall InitializeAudioPcmBuffer(AudioService*, void*, WAVEFORMATEX* p_format);
 void __fastcall ShutdownAudioPcmBuffer(AudioService*, void*);
 void __fastcall AppendAudioPcmData(AudioService*, void*, const void* p_data, LegoS32 p_bytes);
-LegoBool32 __fastcall CheckAudioMediaResult(AudioService*, void*, HRESULT p_result);
 
 void CopyAudioBytes(void* p_destination, const void* p_source, DWORD p_bytes);
 void ClearAudioBytes(void* p_destination, DWORD p_bytes);

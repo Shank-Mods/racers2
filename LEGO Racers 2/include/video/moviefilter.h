@@ -8,6 +8,7 @@
 
 class MovieTextureRenderer : public CBaseVideoRenderer {
 public:
+	void ClearMovieTextures();
 	MovieTextureRenderer(LPUNKNOWN p_outer, HRESULT* p_result);
 	virtual ~MovieTextureRenderer();
 
@@ -20,7 +21,5 @@ private:
 };
 
 DECOMP_SIZE_ASSERT(MovieTextureRenderer, 0x278);
-
-void __fastcall ClearMovieTextures(MovieTextureRenderer* p_renderer, void* p_edx);
 
 #endif // LR2_MOVIEFILTER_H
