@@ -345,6 +345,15 @@ public:
 	}
 	void ResetTextureStages();
 	void SetCachedTextureStageState(LegoU32 p_stage, D3DTEXTURESTAGESTATETYPE p_state, LegoU32 p_value);
+	// The same check written in place, as most retail callers have it.
+	inline void ApplyCachedTextureStageState(LegoU32 p_stage, D3DTEXTURESTAGESTATETYPE p_state, LegoU32 p_value)
+	{
+		LegoU32 index = (p_stage << 5) | (LegoU32) p_state;
+		if (m_cachedTextureStageStates[index] != p_value) {
+			m_cachedTextureStageStates[index] = p_value;
+			m_device->SetTextureStageState(p_stage, p_state, p_value);
+		}
+	}
 	void SetTextureFiltering(LegoU32 p_linear);
 	LegoBool32 FindBestDisplayMode(LegoU32* p_width, LegoU32* p_height, LegoU32* p_bitDepth, LegoU32* p_refreshRate);
 	LegoU32 GetSelectedAdapterModeCount();
