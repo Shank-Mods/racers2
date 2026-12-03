@@ -197,12 +197,123 @@ Not converted in stage 2:
 65 s each, picture changing in every case), 8.8 min. The user's
 `Documents\Games\LEGO Racers 2` saves were unchanged (md5 before and after).
 
+## Stage 3: input (done 2026-12-03)
+
+Branch `worktree-agent-a3829097928400914`, based on stage 2
+(`worktree-agent-a3fa56f336f4bce29`, 2efc18fd). Design notes and the key and
+button mapping: `docs/platform-layer.md`, "Input (stage 3)". Commits:
+
+1. New interface `platform/host/hostinput.h` (DirectInput 8's subset on
+   opaque handles) and `hostinputtypes.h` (`<dinput.h>` on Windows; the same
+   records, constants, DIK codes and GUIDs elsewhere). Backends:
+   `hostinputdinput.cpp` (retail's DirectInput calls), `hostinputsdl.cpp`
+   (SDL2: keyboard by scancode, mouse, game controllers, rumble, hot-plug),
+   `hostinputcommon.cpp` (scancode to DIK table, controller to `DIJOYSTATE`,
+   GUIDs and formats off Windows); a private `hostsdl.h` through which the
+   stage-2 pump hands events to the input backend. `hostapp.h` gains
+   `HostSetForegroundWindow` / `HostSetActiveWindow`. The game's input
+   files on the interface (below). `input/devices/inputhandles.h`: the handle
+   typedefs (`InputSystemHandle`, `InputDeviceHandle`, `InputEffectHandle`:
+   retail's interface pointers in the matching build). SDL2 stub
+   (`port/sdl2-stub/SDL.h`: controllers, mouse events, rumble, subsystems),
+   `portable_check.py` variants, `hostselftest.cpp` input checks.
+2. Documentation.
+
+Converted call sites (each keeps retail's call in its `#else`):
+
+| File | What |
+| --- | --- |
+| `input/service/inputservice.cpp` | `SetActiveWindow`, `DirectInput8Create`, keyboard and mouse `CreateDevice`/`SetCooperativeLevel`/`SetDataFormat`, mouse `EnumObjects`, `EnumDevices` (game controllers) |
+| `input/service/inputlifecycle.cpp` | `IDirectInput8::Release` |
+| `input/service/inputsetup.cpp` | `GetForceFeedbackState` (result check), `GetCapabilities`, `GetDeviceInfo`, mouse `SetProperty(DIPROP_RANGE)` |
+| `input/devices/inputdevice.cpp` | `Acquire` (all devices), mouse and keyboard `GetDeviceState`/`Acquire` |
+| `input/devices/inputjoystick.cpp` | `SetForegroundWindow` (twice), `CreateDevice`, `SetDataFormat`, `SetCooperativeLevel`, `GetCapabilities`, `EnumObjects`, `Release` |
+| `input/feedback/joystickaxis.cpp` | `SetProperty(DIPROP_RANGE)` |
+| `input/feedback/joystickqueries.cpp` | `GetCapabilities`, `Poll`, `Acquire`, `GetDeviceState`, `Unacquire` |
+| `input/feedback/joystickeffect.cpp` | `CreateEffect` (7 kinds), `SetParameters` (7), `Stop`, `Unload`, `Release` |
+| `input/feedback/joystickfeedback.cpp` | `SendForceFeedbackCommand` (reset, stop all), `SetProperty(DIPROP_AUTOCENTER)` |
+| headers | `inputdevice.h`, `inputdeviceservice.h`, `joystickaxis.h`, `joystickeffect.h`, `inputsetup.h` (handle typedefs); `inputformats.h`, `joystickparams.h`, `joystickperiodic.h` (types only); `core/application/applicationpolicy.h` (`hostwintypes.h` in portable builds) |
+
+Not touched: the keyboard-read bridge with the `/inputscript` hook
+(`inputruntime.cpp`, unchanged: it merges the script after
+`KeyboardInputDevice::ReadState` whichever backend filled the state), the
+controller manager and its poll timer (stage 1), the avoid-listed files.
+
+Verification:
+
+- VC6 matching build: `objcmp.py` 560 objects, 0 with different code or
+  data (`.bss` sizes only: `cardisplay.obj`, `joystickperiodic.obj` (known)
+  and `rendererterrain.obj`, none of them edited); the 3 new backend objects
+  are empty (their headers are only included in portable builds, so they add
+  no start-up code). `compare.py`: 2236 exact, 25 near, all 5406 report
+  entries' scores identical to the stage-2 baseline.
+- Portable build (VC6 `/DLR2_PORTABLE`): builds; the 9 converted input
+  objects, `hostappwin32.obj` and `inputformats.obj` (types.h now included
+  through the host headers: `g_pi`/`g_twoPi`) differ from the stage-2
+  portable build.
+- `portable_check.py`: clang-cl 560/563 (the 3 DirectShow SDK-header units
+  as before), avr32 GCC 233/563 (was 204/560: the input subsystem now
+  compiles without Windows or DirectX headers: all 22 `input/` units, the
+  two input backends and `hostinputcommon.cpp`), 0 game-code failures;
+  backend variants 9 of 9 (the SDL2 input backend against the stub with
+  avr32 GCC as a generic and a POSIX host and with clang-cl).
+- `hostselftest.cpp` (VC6, Win32 backend + settings file + input helpers,
+  `/DHOSTSELFTEST_INPUT` and the DirectX SDK include folder): every check
+  passes, the 22 new input checks included (letters, digits, F keys, arrows,
+  modifiers, numpad, editing block, every key of a 105-key keyboard mapped,
+  only the 3 deliberate aliases shared, 139 scancodes; pad centring in the
+  default and the game's range, stick ends, both triggers on Z, buttons,
+  POV directions).
+- In game, portable exe, windowed in the background with the test hooks:
+  `quick_test --keys-file tools/fork/keys/menu-arcade.keys --seconds 45`
+  went 1 Player > Arcade through menus 1, 2, 27-34 into the race (gc 4,
+  race states 0 1 2, lap 1), 20 scripted key events; the stage-2 exe on the
+  same script: the same. (A first run of the new exe started 3 s late, cold
+  disk, so the first keys came before the menu was up and it ended in the
+  character builder: timing of the script, not the input path.) The test
+  log shows the `/savedir` and poll-mutex patches applied.
+- Parallel regression of the portable exe: 29 of 29 ok (below).
+
+Finding (not fixed: it would change the matching build): the rebuild's
+`JoystickAxis::SetRange` (`0x004edc50`, STUB, 53.7%) has its two branches
+the wrong way round. Retail (`test eax, eax; je`) takes the success of
+`SetProperty(DIPROP_RANGE)` as the software-range case: `m_softwareRange`
+= 1 and min/max = the rounded integers; on failure it stores the float
+limits and 0. The rebuild does the opposite, so with a joystick whose
+range is accepted (DirectInput, and the SDL2 backend) `GetNormalizedValue`
+returns 0 for every axis: joystick axes are dead in the rebuild, retail
+and portable alike, until that function is fixed (swapping the branches
+should also raise its match).
+
+Not done in stage 3:
+
+- The SDL2 backend has not been built against the real SDL2 or run (no
+  SDL2 on this PC), nor tried with a pad. Rumble needs SDL 2.0.9.
+- No mouse capture (relative mode) in SDL2; motion stops at the screen
+  edge. Whether the game needs more than relative motion and buttons
+  (it reads `DIMOUSESTATE` only) is not checked in game.
+- A controller connected after start-up is opened but the game only
+  enumerates at start-up (retail's behaviour); re-plugging into an
+  existing slot works.
+- Menus with only a pad (console): pad 1 into the keyboard state, planned
+  for the Wii backend (see the design page).
+- The port's own fresh controller bindings (proposed table on the design
+  page) are game code (`gamecontrollerbindings.cpp`), not done.
+
+## Regression of the portable build (stage 3)
+
+`parallel_regression.py --jobs 4 --exe <copy of the stage-3 portable exe>`
+(2026-12-03): **29 of 29 ok** (24 tracks with /autodrive, 5 attract demos,
+65 s each, picture changing in every case), 8.9 min. The user's
+`Documents\Games\LEGO Racers 2` saves were unchanged (md5 before and after).
+
 ## Next
 
-Stage 3, input (`docs/platform-layer.md` section 5): a `hostinput.h` under
-`InputDeviceService` and the keyboard/mouse/joystick device records, with a
-DirectInput backend (retail's calls) and SDL2 (keyboard scancodes to DIK
-codes, game controllers, rumble); move the two window calls there
-(`SetForegroundWindow`, `SetActiveWindow`). Before that, a first real SDL2
-build on Linux would check the stage-2 skeleton (window, events, message
-boxes) with the game's Direct3D-free parts.
+Stage 4, audio (`docs/platform-layer.md` section 5): a buffer/voice
+interface under the three output providers, DirectSound backend (retail's
+calls) and SDL2 audio with a small mixer; the music thread, its event and
+the streamed files on the host threads and files; the MCI CD calls. Before
+or alongside: a first real SDL2 build on Linux to check the stage-2 and
+stage-3 SDL2 backends (window, events, keyboard, pads, rumble) with the
+game's Direct3D-free parts, and the `JoystickAxis::SetRange` fix above so
+that joystick axes work at all.
