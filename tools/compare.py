@@ -2,6 +2,7 @@
 """Lint annotations, generate per-function accuracy reports, and check claims."""
 
 import argparse
+import json
 from pathlib import Path
 import re
 import subprocess
@@ -29,6 +30,26 @@ def run_comparison(arguments, build_dir):
                 print(line, end="", flush=True)
         if process.wait():
             raise subprocess.CalledProcessError(process.returncode, command)
+
+
+def split_library_rows(path):
+    """Move the LIBRARY rows (CRT, Ogg/Vorbis, DirectShow base classes) of the
+    report into a separate <name>-library.json. The game report and its totals
+    stay as with reccmp's --nolib; the library rows are still measured."""
+    report = json.loads(path.read_text())
+    library = [row for row in report["data"] if row.get("library")]
+    report["data"] = [row for row in report["data"] if not row.get("library")]
+    path.write_text(json.dumps(report, separators=(",", ":")))
+    library_path = path.with_name(path.stem + "-library.json")
+    library_path.write_text(json.dumps({"file": report.get("file"), "data": library}, separators=(",", ":")))
+    return library
+
+
+def library_summary(rows):
+    functions = [row for row in rows if row.get("type", 1) == 1 and not row.get("stub")]
+    exact = sum(row.get("matching") == 1.0 for row in functions)
+    return (f"Libraries:    {exact} / {len(functions)} annotated library functions exact "
+            f"(measured separately, not in the totals above)")
 
 
 def summary_lines(report, inventory):
@@ -67,18 +88,19 @@ def main():
     reports.mkdir(exist_ok=True)
     prefix = reports / "LEGORACERS2"
     run_comparison([
-        "--target", "LEGORACERS2", "--nolib", "--print-rec-addr",
+        "--target", "LEGORACERS2", "--print-rec-addr",
         "--total", str(inventory.total),
         "--json", str(prefix.with_suffix(".json")),
         "--html", str(prefix.with_suffix(".html")),
         "--svg", str(prefix.with_suffix(".svg")),
     ], build_dir)
+    library = split_library_rows(prefix.with_suffix(".json"))
     restore_initializer_names(ROOT / "LEGO Racers 2", prefix.with_suffix(".json"))
     report = supplement_report(ROOT, build_dir, inventory)
     summary = summary_lines(report, inventory)
     subprocess.run([sys.executable, str(ROOT / "tools" / "check_matches.py"),
                     str(prefix.with_suffix(".json"))], check=True)
-    print("\n" + "\n".join(summary))
+    print("\n" + "\n".join(summary + [library_summary(library)]))
     print(f"Reports: {reports}")
 
 

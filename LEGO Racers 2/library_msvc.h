@@ -7,9 +7,6 @@
 // SYNTHETIC: LEGORACERS2 0x00401020
 // `vector constructor iterator'
 
-// LIBRARY: LEGORACERS2 0x004a2050
-// ?DeleteMediaType@@YGXPAU_AMMediaType@@@Z
-
 // LIBRARY: LEGORACERS2 0x00519ee0
 // __onexit
 
