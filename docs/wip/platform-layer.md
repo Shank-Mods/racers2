@@ -92,11 +92,117 @@ Not converted in stage 1 (they belong to later stages):
 `Documents\Games\LEGO Racers 2` saves were unchanged (md5 and times before
 and after).
 
+## Stage 2: window and app, settings (done 2026-12-03)
+
+Branch `worktree-agent-a3fa56f336f4bce29`, based on stage 1
+(`worktree-agent-a46e53cda14cef43b`, 09e33af8). Design notes:
+`docs/platform-layer.md`, "Window and app (stage 2)". Commits:
+
+1. New interfaces `platform/host/hostapp.h` (process, messages, windows,
+   geometry, cursor, message boxes, the options dialog) and
+   `platform/host/hostsettings.h` (the registry groups). Backends:
+   `hostappwin32.cpp` (retail's Win32 calls and arguments; the registry),
+   `hostappsdl.cpp` (SDL2 skeleton, `LR2_HOST_SDL=1`),
+   `hostsettingsfile.cpp` (`settings.ini` in the user folder; default off
+   Windows, `LR2_HOST_SETTINGS_FILE=1` on Windows). `hostwintypes.h` gains
+   the window and message types and the few `WM_*` numbers for non-Windows
+   compilers; `hostconfig.h` the two backend switches. `port/sdl2-stub/SDL.h`
+   (the SDL2 declarations the backend uses) for compile checks;
+   `portable_check.py` compiles the backend variants; `hostselftest.cpp`
+   tests the settings file.
+2. The game on `hostapp.h` (below).
+3. The registry readers and the `/options` dialog on `hostsettings.h`.
+
+Converted call sites (each keeps retail's call in its `#else`):
+
+| File | What |
+| --- | --- |
+| `core/runtime/gameentry.cpp` | instance mutex + `FindWindow`/restore, crash filter + `CoInitializeEx`/`CoUninitialize`, `SetCurrentDirectory` (`/backlevel`), `PeekMessage`/`GetMessage`/`TranslateMessage`/`DispatchMessage`, `GetAsyncKeyState(VK_F10)`, `DestroyWindow`; the `/allowmultiple` name (`wsprintf`, `GetCurrentProcessId`) |
+| `core/runtime/bootstrap.cpp` | `main` for non-Windows builds (WinMain unchanged) |
+| `platform/window/gamewindow.cpp` | `PostQuitMessage`, `DestroyWindow`, `DefWindowProc` |
+| `platform/window/nativewindow.cpp` | `GetStockObject`, `RegisterClassEx` (+ `LoadIcon`/`LoadCursor`), `GetSystemMetrics`, `AdjustWindowRectEx`, `CreateWindowEx` (main window and the editor's child), `ShowWindow`/`SetForegroundWindow`/`SetFocus`, `LoadAccelerators` |
+| `platform/window/windowutil.cpp` | `GetWindowRect`, `GetWindowLong`, `MoveWindow`, `GetParent`, `EnumChildWindows`, `GetMenu` + `AdjustWindowRectEx`, `ScreenToClient` |
+| `render/device/rendererframecontrol.cpp` | `GetActiveWindow`, `IsIconic` (BeginScene) |
+| `render/core/rendererconstructiondispatch.cpp` (fork code) | `IsIconic` (`/renderinactive`) |
+| `render/core/rendererinitialize.cpp`, `renderershutdown.cpp` | `GlobalMemoryStatus`, `ShowCursor`, `GetClientRect` |
+| `render/capture/screenshotcapture.cpp` | `GetSystemMetrics`, `GetClientRect` |
+| `core/debug/diagnostics.cpp`, `audio/service/audioservicemedia.cpp` | `MessageBox` |
+| `frontend/secondary/secondarydeferred.cpp` (fork code) | `ExitProcess` |
+| `game/state/gamepreferences.cpp`, `gamepreferencesmedia.cpp` | `RegCreateKeyEx`/`RegQueryValueEx`/`RegSetValueEx`/`RegCloseKey` (Language; CDpath, moviespath) |
+| `core/application/applicationdialog.cpp` | the Rendering Options registry key, `DialogBoxParam`, `SendDlgItemMessage`, `EndDialog` |
+
+Headers that only need the types now include `hostwintypes.h` in portable
+builds (`gameentry.h`, `startup.h`, `gamewindow.h`, `nativewindow.h`,
+`windowutil.h`, `applicationdialog.h`, `gamepreferences.h`); in the matching
+build they include `portable.h` + `<windows.h>` (not `types.h`: that adds a
+static initialiser to units that had none, which changed `windowutil.obj`).
+
+Verification:
+
+- VC6 matching build, after each of the three commits: `objcmp.py` 557
+  objects, 0 with different code or data (one `.bss`-size-only difference,
+  `joystickperiodic.obj`, the known build-to-build noise); `compare.py` on
+  the final build: 2236 exact, 25 near, all 5406 report entries' scores
+  identical to the stage-1 baseline.
+- Portable build (VC6 `/DLR2_PORTABLE`): builds after each commit; 14
+  objects differ from the stage-1 portable build (the converted files).
+- `portable_check.py`: clang-cl 557/560 (the 3 DirectShow SDK-header units
+  as before), avr32 GCC 204/560 (was 193/557: the settings-file backend and
+  8 more game units: bootstrap, startup, windowutil, commandline,
+  applicationdialog, gamepreferences, gamepreferencesmedia,
+  secondarydeferred; gameentry, gamewindow, nativewindow and diagnostics
+  still reach `<windows.h>` through other headers), 0 game-code
+  failures; backend variants 6 of 6 (SDL2 backend against the stub with
+  avr32 GCC as a generic and as a POSIX host and with clang-cl; the
+  settings-file backend and the Win32 backend without the registry with
+  clang-cl; `main` with avr32 GCC).
+- `hostselftest.cpp` (VC6, Win32 backend + settings file,
+  `LR2_SETTINGS_FILE` set to a scratch file): every check passes, the 12
+  new settings checks included (new and existing groups, numbers replaced in
+  place, two groups side by side, user and machine groups apart, a
+  hand-written section with spaces and CRLF, a string that does not fit).
+- In game, portable exe, windowed in the background with the test hooks:
+  quick_test race 0 /autodrive 40 s ran to the end (race state 2, picture
+  changing); the test log shows the `/savedir` and poll-mutex patches
+  applied.
+- Parallel regression of the portable exe: see below.
+
+Not converted in stage 2:
+
+- Avoid-listed files (another branch edits them): `core/debug/
+  forktesthooks.cpp` (Windows-only test hooks: `IsIconic`/
+  `GetForegroundWindow` on `g_mainWindow` for the log, its crash filter,
+  import patching; nothing needed for the portable Windows build),
+  `frontend/foyer/foyerdebugwarp.cpp` (fork debug keys: `GetAsyncKeyState`,
+  `GetTickCount`, `IsBadReadPtr`), `frontend/menu/controllerstartupscene.cpp`
+  (`timeGetTime`). Patch for later, when those branches are merged: replace
+  the calls with `HostGetAsyncKeyState`, `HostReadMilliseconds` and
+  `HostIsWindowMinimised`/`HostGetActiveWindow` under `#if LR2_PLATFORM_LAYER`.
+- Input: `SetForegroundWindow` (`inputjoystick.cpp`) and `SetActiveWindow`
+  (`inputservice.cpp`) sit next to the DirectInput calls: stage 3.
+- Audio: the MCI CD-player calls and the music thread's `PeekMessage`/
+  `PostThreadMessage`: stage 4.
+- Movies (`GetAsyncKeyState`, `CoCreateInstance`, `Sleep`): stage 6;
+  DirectPlay's `CoCreateInstance` (`controllerrecordingservice.cpp`): stage 7.
+- Fork debug scaffolding: `controllerdeferred.cpp` (`GetModuleHandle`),
+  `networkfork.cpp` (`GetCurrentProcessId`).
+- Display modes: Direct3D 8 changes them itself (render stage).
+- The SDL2 backend has not been built against the real SDL2 or run: no SDL2
+  on this PC. Its known gaps are listed in `docs/platform-layer.md`.
+
+## Regression of the portable build (stage 2)
+
+`parallel_regression.py --jobs 4 --exe <copy of the stage-2 portable exe>`
+(2026-12-03): **29 of 29 ok** (24 tracks with /autodrive, 5 attract demos,
+65 s each, picture changing in every case), 8.8 min. The user's
+`Documents\Games\LEGO Racers 2` saves were unchanged (md5 before and after).
+
 ## Next
 
-Stage 2, window and app (`docs/platform-layer.md` section 5): a
-`hostapp.h` with window creation, the message pump as "poll events",
-activation/focus, display modes, message boxes and a settings store; move
-`RunGameInstance`, `GameWindow`, `NativeWindow`, `windowutil` and the
-registry readers onto it with the Win32 backend first (portable Windows build
-must still pass the regression), then an SDL2 backend.
+Stage 3, input (`docs/platform-layer.md` section 5): a `hostinput.h` under
+`InputDeviceService` and the keyboard/mouse/joystick device records, with a
+DirectInput backend (retail's calls) and SDL2 (keyboard scancodes to DIK
+codes, game controllers, rumble); move the two window calls there
+(`SetForegroundWindow`, `SetActiveWindow`). Before that, a first real SDL2
+build on Linux would check the stage-2 skeleton (window, events, message
+boxes) with the game's Direct3D-free parts.

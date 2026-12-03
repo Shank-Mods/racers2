@@ -69,7 +69,8 @@ classes listed as seams above call the interface; nothing else does.
 | Clock | `platform/host/hostclock.h` | `timeGetTime`, `QueryPerformance*`, `rdtsc`, `Sleep`, `SetPriorityClass`, timer resolution | Win32 / POSIX / generic (done) |
 | Threads | `platform/host/hostthread.h` | threads, recursive and named locks, auto-reset events, atomics, periodic timers | Win32 / POSIX / generic (done) |
 | Files | `platform/host/hostfile.h` | `CreateFile`..., `FindFirstFile`, `CreateDirectory`, `GetDriveType`, `GetTempPath`, `SHGetFolderPath` | Win32 / C stdio (done) |
-| Window and app | `platform/host/hostapp.h` (stage 2) | window, message loop, focus/activation, display modes, message boxes, command line, settings storage (registry) | Win32, SDL2 |
+| Window and app | `platform/host/hostapp.h` | window, message loop, focus/activation, cursor, message boxes, the options dialog, single instance, COM and crash filter, current folder, memory size | Win32 (done), SDL2 (skeleton, compile-checked) |
+| Settings | `platform/host/hostsettings.h` | the registry (`RegCreateKeyEx`, `RegQueryValueEx`, `RegSetValueEx`) | registry on Windows, `settings.ini` elsewhere (done) |
 | Input | `platform/host/hostinput.h` (stage 3) | DirectInput devices and force feedback | DirectInput, SDL2 (keyboard, game controller, rumble), WPAD/PAD on the Wii |
 | Audio | `platform/host/hostaudio.h` (stage 4) | DirectSound buffers, 3D, streaming | DirectSound, SDL2 audio + a small mixer, AX on the Wii |
 | Render device | `platform/host/hostrender.h` (stage 5) | Direct3D 8 | Direct3D 8, OpenGL 2.1 / GLES 2, GX on the Wii |
@@ -79,7 +80,8 @@ classes listed as seams above call the interface; nothing else does.
 Style: plain functions and opaque handles (`HostFile*`, `HostMutex*`), C++98,
 no exceptions, no STL, no virtual interfaces. A backend is chosen when
 compiling (`platform/host/hostconfig.h`: `LR2_HOST_WIN32`, `LR2_HOST_POSIX`,
-`LR2_HOST_GENERIC`, later `LR2_HOST_SDL`, `LR2_HOST_WII`), not at run time:
+`LR2_HOST_GENERIC`; `LR2_HOST_SDL` for the window and app, `LR2_HOST_SETTINGS_FILE`
+for the settings; later `LR2_HOST_WII`), not at run time:
 there is only ever one, and the console toolchains strip what is not used.
 
 ### How the matching build stays matching
@@ -134,6 +136,62 @@ compile error, not a silent stand-in). Headers that only need the types
 include it instead of `<windows.h>` in portable builds; each converted header
 lets more units compile on a non-Windows compiler (the avr32 check went from
 176 to 193 units in stage 1).
+
+### Window and app (stage 2)
+
+The game's window procedure (`GameWindowProc`), its application dispatch
+slots (`m_windowMessage`, `m_dispatchMessage`) and the loop in
+`RunGameInstance` keep Win32's vocabulary: `HWND`, `MSG`, `WM_*`. Rather
+than invent a new event type that every one of those would translate,
+`hostapp.h` keeps it, and `hostwintypes.h` defines those types and the
+handful of message numbers on non-Windows compilers. A backend:
+
+- hands out the main window as an opaque `HWND` (Win32: the real one; SDL2:
+  the `SDL_Window` pointer), which the game stores in `g_mainWindow`;
+- delivers its own events as the few messages the game reads: `WM_CLOSE`,
+  `WM_DESTROY` (sent by `HostDestroyWindow`), `WM_ACTIVATEAPP` and
+  `WM_ACTIVATE` (focus), `WM_SIZE` (minimise/restore), `WM_CHAR` (the
+  name entry), `WM_QUIT`;
+- answers the state queries the game makes each frame: active window and
+  minimised (BeginScene draws nothing otherwise; `/renderinactive`).
+
+The Win32 backend (`hostappwin32.cpp`) is the original calls with the
+original arguments (window class, styles `0x00cb0000`/`0x300` or a topmost
+popup, `AdjustWindowRectEx`, the editor's "static" child, the hide /
+foreground / focus / show sequence, the "Saracen II" mutex and `FindWindow`,
+the quiet crash filter, `CoInitializeEx`), so the portable Windows build
+behaves as the matching one and the fork's test hooks keep working.
+
+SDL2 skeleton (`hostappsdl.cpp`, `LR2_HOST_SDL=1`), not yet built against
+the real SDL2 (none on the development PC):
+
+- one window, created hidden and shown by `HostShowMainWindow`; fullscreen
+  is `SDL_WINDOW_FULLSCREEN_DESKTOP` for now. The render stage adds
+  `SDL_WINDOW_OPENGL` and the mode switch.
+- events: quit / window close -> `WM_CLOSE` (once), focus gained/lost ->
+  `WM_ACTIVATE` + `WM_ACTIVATEAPP`, minimised/restored -> `WM_SIZE`, text
+  input (UTF-8, Latin-1 characters only) -> `WM_CHAR`; F10 (screenshot)
+  through `HostGetAsyncKeyState`. Keyboard, mouse and controllers: stage 3.
+- no single-instance lock, no child view (development mode draws into the
+  main window), no options dialog (`/options` returns at once; the values
+  stay as the settings store has them), message boxes through
+  `SDL_ShowMessageBox`.
+- on Windows an SDL2 build would still render through Direct3D 8, which
+  needs the real `HWND` (`SDL_GetWindowWMInfo`) and SDL2's `SDL_main`;
+  neither is done: SDL2 is meant for the non-Windows builds.
+- building: `-DLR2_HOST_SDL=1`, SDL2's include folder (`SDL.h` is included
+  as `<SDL.h>`, as `sdl2-config --cflags` sets it up) and `-lSDL2`; off
+  Windows `bootstrap.cpp` provides `main`, which joins the arguments into
+  the command line the game parses.
+
+Settings (`hostsettings.h`): retail keeps the language (user), the CD and
+movie paths and the hidden rendering options (machine) in the registry.
+The Windows backend keeps the registry (same keys, `KEY_ALL_ACCESS`, so a
+machine key still fails without administrator rights, as in retail);
+`hostsettingsfile.cpp` keeps them in `settings.ini` in the user folder
+(`[HKCU\...]` / `[HKLM\...]` sections named after the keys, decimal
+numbers, case-insensitive names; `LR2_SETTINGS_FILE` names another file).
+It goes through `hostfile.h`, so it works on every file backend.
 
 ## 3. First portable backend: SDL2 + OpenGL (desktop), then the Wii
 
@@ -206,7 +264,7 @@ D3D8's coordinate conventions to keep in mind: left-handed, row vectors
 | Stage | What | Rough effort | Depends on |
 | --- | --- | --- | --- |
 | 1 (done) | Clock, threads/locks/timer, files and user folders; `LR2_PLATFORM_LAYER`; backends Win32/POSIX/generic; self-test | done | - |
-| 2 | Window and app: `RunGameInstance` loop, `GameWindow`/`NativeWindow`, focus and activation, settings (registry -> a small `settings.ini` on non-Windows), message boxes, command line; SDL2 backend | 3-5 days | 1 |
+| 2 (done) | Window and app: `RunGameInstance` loop, `GameWindow`/`NativeWindow`, focus and activation, settings (registry -> a small `settings.ini` on non-Windows), message boxes, command line; SDL2 backend (skeleton) | done | 1 |
 | 3 | Input: device records fed from SDL2 (keyboard scancodes to DIK codes, game controllers to joystick records, rumble to the force-feedback calls) | 3-5 days | 2 |
 | 4 | Audio: buffer/voice interface under the three output providers; SDL2 audio with a software mixer (mono/stereo/3D gain and pan), the music thread and commentary on the host threads/files | 1-2 weeks | 1, 2 |
 | 5 | Render: the device interface under `DisplayRenderer`; GL 2.1/ES 2 backend with generated shaders; texture format conversion | 3-6 weeks (the big one) | 2 |
@@ -250,9 +308,13 @@ largest unknown for the Wii.
 - **Compilers:** `tools/fork/portable_check.py` (clang-cl, avr32 GCC) must
   stay at 0 game-code failures; its unit counts show progress.
 - **Backends on their own:** `tools/fork/hostselftest.cpp` (clock, threads,
-  events, atomics, named locks, periodic timer, files, folders); build and
-  run it for each backend (Win32 with VC6; POSIX with GCC/Clang on Linux or
-  macOS).
+  events, atomics, named locks, periodic timer, files, folders, the settings
+  file); build and run it for each backend (Win32 with VC6; POSIX with
+  GCC/Clang on Linux or macOS).
+- **Backends without their library:** `portable_check.py` also compiles the
+  SDL2 backend against `port/sdl2-stub/SDL.h` (the SDL2 declarations it
+  uses, with SDL2's signatures) as a generic and a POSIX host and with
+  clang-cl, and the settings-file backend on Windows.
 - **In game:** the portable build (`tools/build.py --define LR2_PORTABLE
   --build-dir build/portable`) runs with the same in-game test hooks as the
   normal build: `quick_test.py --exe build/portable/"LEGO Racers 2.exe"`
