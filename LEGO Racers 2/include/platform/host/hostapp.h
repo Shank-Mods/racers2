@@ -26,7 +26,8 @@
 //   WM_CHAR         typed characters (the name entry's text queue)
 //   WM_QUIT         after HostPostQuitMessage
 //
-// Keyboard, mouse and joystick input itself is stage 3 (hostinput.h).
+// Keyboard, mouse and joystick input are stage 3 (hostinput.h; the SDL2
+// backend's events reach hostinputsdl.cpp from this backend's pump).
 
 #include "platform/host/hostconfig.h"
 #include "platform/host/hostwintypes.h"
@@ -114,6 +115,13 @@ LegoBool32 HostIsWindowMinimised(HWND p_window);
 // The window that has the keyboard focus in this program (GetActiveWindow),
 // NULL when the program is in the background.
 HWND HostGetActiveWindow();
+// Brings the window to the front (SetForegroundWindow; the system may
+// refuse when another program is in front). The input devices do this before
+// taking a joystick exclusively.
+LegoBool32 HostSetForegroundWindow(HWND p_window);
+// Makes the window this program's active one (SetActiveWindow); returns the
+// previously active window.
+HWND HostSetActiveWindow(HWND p_window);
 // Size of the primary screen in pixels (GetSystemMetrics SM_CXSCREEN and
 // SM_CYSCREEN).
 LegoS32 HostGetScreenWidth();

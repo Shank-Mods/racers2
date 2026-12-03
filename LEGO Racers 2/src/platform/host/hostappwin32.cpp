@@ -237,6 +237,16 @@ HWND HostGetActiveWindow()
 	return GetActiveWindow();
 }
 
+LegoBool32 HostSetForegroundWindow(HWND p_window)
+{
+	return SetForegroundWindow(p_window);
+}
+
+HWND HostSetActiveWindow(HWND p_window)
+{
+	return SetActiveWindow(p_window);
+}
+
 LegoS32 HostGetScreenWidth()
 {
 	return GetSystemMetrics(SM_CXSCREEN);

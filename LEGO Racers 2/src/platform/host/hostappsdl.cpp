@@ -3,8 +3,8 @@
 // A skeleton: one main window, the event pump turned into the messages the
 // game's window procedure and loop expect (close, activate/deactivate,
 // minimise/restore, typed characters, quit), message boxes, the cursor.
-// Keyboard, mouse and controllers are stage 3, the renderer (and so the
-// window's OpenGL flag) stage 5.
+// Keyboard, mouse and controllers (stage 3) are hostinputsdl.cpp, fed from
+// this pump; the renderer (and so the window's OpenGL flag) is stage 5.
 //
 // Compiled when LR2_HOST_SDL is 1 (with SDL2's include folder on the path
 // and SDL2 linked). This PC has no SDL2: tools/fork/portable_check.py
@@ -13,6 +13,8 @@
 #include "platform/host/hostapp.h"
 
 #if LR2_PLATFORM_LAYER && LR2_HOST_SDL
+
+#include "hostsdl.h"
 
 #include <SDL.h>
 #include <stdlib.h>
@@ -81,9 +83,11 @@ static void HostSdlPostText(const char* p_text)
 	}
 }
 
-// Turns one SDL event into messages for the game.
+// Turns one SDL event into messages for the game; the input backend
+// (hostinputsdl.cpp) sees every event first.
 static void HostSdlTranslate(const SDL_Event* p_event)
 {
+	HostSdlInputEvent(p_event);
 	switch (p_event->type) {
 	case SDL_QUIT:
 		if (s_window != NULL && !s_closeQueued) {
@@ -125,7 +129,8 @@ static void HostSdlTranslate(const SDL_Event* p_event)
 		HostSdlPostText(p_event->text.text);
 		break;
 	case SDL_KEYDOWN:
-		// The main loop's screenshot key; the game's keyboard is stage 3.
+		// The main loop's screenshot key; the game's keyboard reads the same
+		// events through HostSdlInputEvent.
 		if (p_event->key.keysym.scancode == SDL_SCANCODE_F10) {
 			s_f10Pressed = 1;
 		}
@@ -139,6 +144,7 @@ static void HostSdlPump()
 	while (SDL_PollEvent(&event)) {
 		HostSdlTranslate(&event);
 	}
+	HostSdlInputUpdate();
 }
 
 static LegoBool32 HostSdlTake(MSG* p_message, LegoBool32 p_remove)
@@ -377,6 +383,23 @@ HWND HostGetActiveWindow()
 		return HostSdlHandle();
 	}
 	return NULL;
+}
+
+LegoBool32 HostSetForegroundWindow(HWND p_window)
+{
+	if (p_window == NULL || p_window != HostSdlHandle()) {
+		return FALSE;
+	}
+	SDL_RaiseWindow(s_window);
+	return TRUE;
+}
+
+HWND HostSetActiveWindow(HWND p_window)
+{
+	// One window: it is the active one whenever the program has the focus.
+	HWND previous = HostGetActiveWindow();
+	(void) p_window;
+	return previous;
 }
 
 LegoS32 HostGetScreenWidth()

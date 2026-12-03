@@ -32,7 +32,7 @@ public:
 	InputDeviceRecord* FindDeviceByType(LegoU32 p_index, LegoU32 p_type);
 
 	const InputServiceDispatch* m_vtable; // 0x00
-	LPDIRECTINPUT8A m_directInput;        // 0x04
+	InputSystemHandle m_directInput;      // 0x04
 	LegoU32 m_deviceCount;                // 0x08
 	InputDeviceRecord* m_devices[32];     // 0x0c
 	InputDeviceRecord* m_firstDevice;     // 0x8c

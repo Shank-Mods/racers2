@@ -1,7 +1,7 @@
 #ifndef LR2_JOYSTICKPARAMS_H
 #define LR2_JOYSTICKPARAMS_H
 
-#include "directx8.h"
+#include "input/devices/inputhandles.h"
 #include "types.h"
 
 extern DWORD g_forceFeedbackAxisOffsets[2];

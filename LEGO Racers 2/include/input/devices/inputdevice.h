@@ -2,7 +2,7 @@
 #define LR2_INPUTDEVICE_H
 
 #include "decomp.h"
-#include "directx8.h"
+#include "input/devices/inputhandles.h"
 #include "input/service/inputdispatch.h"
 #include "types.h"
 
@@ -16,7 +16,7 @@ struct InputDeviceRecord {
 	LegoU32 m_isAvailable;               // 0x04
 	LegoU32 m_deviceType;                // 0x08
 	LegoChar m_productName[0x80];        // 0x0c
-	LPDIRECTINPUTDEVICE8A m_device;      // 0x8c
+	InputDeviceHandle m_device;          // 0x8c
 	DIDEVCAPS m_capabilities;            // 0x90
 };
 

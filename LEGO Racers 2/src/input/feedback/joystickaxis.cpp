@@ -1,4 +1,5 @@
 #include "input/feedback/joystickaxis.h"
+
 #include "math/floatround.h"
 
 // GLOBAL: LEGORACERS2 0x006e4634
@@ -17,7 +18,7 @@ JoystickAxis::JoystickAxis()
 }
 
 // FUNCTION: LEGORACERS2 0x004edc10
-void JoystickAxis::Bind(LegoS32* p_stateBuffer, LegoU32 p_byteOffset, LPDIRECTINPUTDEVICE8A p_device)
+void JoystickAxis::Bind(LegoS32* p_stateBuffer, LegoU32 p_byteOffset, InputDeviceHandle p_device)
 {
 	m_device = p_device;
 	m_objectOffset = p_byteOffset;
@@ -52,7 +53,11 @@ LegoU32 JoystickAxis::SetRange(LegoFloat p_min, LegoFloat p_max)
 
 	property.lMin = integerMin;
 	property.lMax = integerMax;
+#if LR2_PLATFORM_LAYER
+	g_lastJoystickInputResult = HostInputDeviceSetProperty(m_device, DIPROP_RANGE, &property.diph);
+#else
 	g_lastJoystickInputResult = m_device->SetProperty(DIPROP_RANGE, &property.diph);
+#endif
 
 	if (g_lastJoystickInputResult == DI_OK) {
 		m_max = p_max;

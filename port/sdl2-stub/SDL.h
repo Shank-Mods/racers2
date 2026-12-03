@@ -3,7 +3,8 @@
  * (tools/fork/portable_check.py; docs/platform-layer.md, stage 2).
  *
  * It declares just the SDL2 types, constants and functions that the SDL2
- * backend (LEGO Racers 2/src/platform/host/hostappsdl.cpp) uses, with
+ * backends (LEGO Racers 2/src/platform/host/hostappsdl.cpp and
+ * hostinputsdl.cpp) use, with
  * SDL2's own names, values, structure layouts and signatures (SDL 2.0.x),
  * so that code that compiles against it compiles against the real SDL2.
  * There is no implementation: never put this folder on the include path of
@@ -18,15 +19,21 @@ extern "C" {
 
 typedef unsigned char Uint8;
 typedef unsigned short Uint16;
+typedef short Sint16;
 typedef unsigned int Uint32;
 typedef int Sint32;
 
 typedef enum { SDL_FALSE = 0, SDL_TRUE = 1 } SDL_bool;
 
 #define SDL_INIT_VIDEO 0x00000020u
+#define SDL_INIT_JOYSTICK 0x00000200u
+#define SDL_INIT_HAPTIC 0x00001000u
+#define SDL_INIT_GAMECONTROLLER 0x00002000u
 #define SDL_INIT_EVENTS 0x00004000u
 
 int SDL_Init(Uint32 flags);
+int SDL_InitSubSystem(Uint32 flags);
+void SDL_QuitSubSystem(Uint32 flags);
 void SDL_Quit(void);
 Uint32 SDL_WasInit(Uint32 flags);
 Uint32 SDL_GetTicks(void);
@@ -99,6 +106,14 @@ int SDL_GetDesktopDisplayMode(int displayIndex, SDL_DisplayMode* mode);
 
 int SDL_ShowCursor(int toggle);
 
+#define SDL_BUTTON_LEFT 1
+#define SDL_BUTTON_MIDDLE 2
+#define SDL_BUTTON_RIGHT 3
+#define SDL_BUTTON_X1 4
+#define SDL_BUTTON_X2 5
+
+typedef enum { SDL_MOUSEWHEEL_NORMAL, SDL_MOUSEWHEEL_FLIPPED } SDL_MouseWheelDirection;
+
 /* Keyboard */
 
 typedef enum { SDL_SCANCODE_UNKNOWN = 0, SDL_SCANCODE_F10 = 67, SDL_NUM_SCANCODES = 512 } SDL_Scancode;
@@ -113,8 +128,64 @@ typedef struct SDL_Keysym {
 } SDL_Keysym;
 
 const Uint8* SDL_GetKeyboardState(int* numkeys);
+SDL_Window* SDL_GetKeyboardFocus(void);
 void SDL_StartTextInput(void);
 void SDL_StopTextInput(void);
+
+/* Joysticks and game controllers */
+
+typedef struct _SDL_Joystick SDL_Joystick;
+typedef struct _SDL_GameController SDL_GameController;
+typedef Sint32 SDL_JoystickID;
+
+typedef enum {
+	SDL_CONTROLLER_AXIS_INVALID = -1,
+	SDL_CONTROLLER_AXIS_LEFTX,
+	SDL_CONTROLLER_AXIS_LEFTY,
+	SDL_CONTROLLER_AXIS_RIGHTX,
+	SDL_CONTROLLER_AXIS_RIGHTY,
+	SDL_CONTROLLER_AXIS_TRIGGERLEFT,
+	SDL_CONTROLLER_AXIS_TRIGGERRIGHT,
+	SDL_CONTROLLER_AXIS_MAX
+} SDL_GameControllerAxis;
+
+/* SDL 2.0.14 adds MISC1, PADDLE1-4 and TOUCHPAD before MAX. */
+typedef enum {
+	SDL_CONTROLLER_BUTTON_INVALID = -1,
+	SDL_CONTROLLER_BUTTON_A,
+	SDL_CONTROLLER_BUTTON_B,
+	SDL_CONTROLLER_BUTTON_X,
+	SDL_CONTROLLER_BUTTON_Y,
+	SDL_CONTROLLER_BUTTON_BACK,
+	SDL_CONTROLLER_BUTTON_GUIDE,
+	SDL_CONTROLLER_BUTTON_START,
+	SDL_CONTROLLER_BUTTON_LEFTSTICK,
+	SDL_CONTROLLER_BUTTON_RIGHTSTICK,
+	SDL_CONTROLLER_BUTTON_LEFTSHOULDER,
+	SDL_CONTROLLER_BUTTON_RIGHTSHOULDER,
+	SDL_CONTROLLER_BUTTON_DPAD_UP,
+	SDL_CONTROLLER_BUTTON_DPAD_DOWN,
+	SDL_CONTROLLER_BUTTON_DPAD_LEFT,
+	SDL_CONTROLLER_BUTTON_DPAD_RIGHT,
+	SDL_CONTROLLER_BUTTON_MAX
+} SDL_GameControllerButton;
+
+int SDL_NumJoysticks(void);
+SDL_JoystickID SDL_JoystickInstanceID(SDL_Joystick* joystick);
+SDL_bool SDL_IsGameController(int joystick_index);
+SDL_GameController* SDL_GameControllerOpen(int joystick_index);
+void SDL_GameControllerClose(SDL_GameController* gamecontroller);
+const char* SDL_GameControllerName(SDL_GameController* gamecontroller);
+SDL_Joystick* SDL_GameControllerGetJoystick(SDL_GameController* gamecontroller);
+Sint16 SDL_GameControllerGetAxis(SDL_GameController* gamecontroller, SDL_GameControllerAxis axis);
+Uint8 SDL_GameControllerGetButton(SDL_GameController* gamecontroller, SDL_GameControllerButton button);
+/* SDL 2.0.9 and later. */
+int SDL_GameControllerRumble(
+	SDL_GameController* gamecontroller,
+	Uint16 low_frequency_rumble,
+	Uint16 high_frequency_rumble,
+	Uint32 duration_ms
+);
 
 /* Events */
 
@@ -126,7 +197,17 @@ typedef enum {
 	SDL_KEYDOWN = 0x300,
 	SDL_KEYUP,
 	SDL_TEXTEDITING,
-	SDL_TEXTINPUT
+	SDL_TEXTINPUT,
+	SDL_MOUSEMOTION = 0x400,
+	SDL_MOUSEBUTTONDOWN,
+	SDL_MOUSEBUTTONUP,
+	SDL_MOUSEWHEEL,
+	SDL_CONTROLLERAXISMOTION = 0x650,
+	SDL_CONTROLLERBUTTONDOWN,
+	SDL_CONTROLLERBUTTONUP,
+	SDL_CONTROLLERDEVICEADDED,
+	SDL_CONTROLLERDEVICEREMOVED,
+	SDL_CONTROLLERDEVICEREMAPPED
 } SDL_EventType;
 
 typedef struct SDL_WindowEvent {
@@ -161,11 +242,81 @@ typedef struct SDL_TextInputEvent {
 	char text[SDL_TEXTINPUTEVENT_TEXT_SIZE];
 } SDL_TextInputEvent;
 
+typedef struct SDL_MouseMotionEvent {
+	Uint32 type;
+	Uint32 timestamp;
+	Uint32 windowID;
+	Uint32 which;
+	Uint32 state;
+	Sint32 x;
+	Sint32 y;
+	Sint32 xrel;
+	Sint32 yrel;
+} SDL_MouseMotionEvent;
+
+typedef struct SDL_MouseButtonEvent {
+	Uint32 type;
+	Uint32 timestamp;
+	Uint32 windowID;
+	Uint32 which;
+	Uint8 button;
+	Uint8 state;
+	Uint8 clicks;
+	Uint8 padding1;
+	Sint32 x;
+	Sint32 y;
+} SDL_MouseButtonEvent;
+
+/* SDL 2.0.18 and 2.26 append preciseX/preciseY and mouseX/mouseY. */
+typedef struct SDL_MouseWheelEvent {
+	Uint32 type;
+	Uint32 timestamp;
+	Uint32 windowID;
+	Uint32 which;
+	Sint32 x;
+	Sint32 y;
+	Uint32 direction;
+} SDL_MouseWheelEvent;
+
+typedef struct SDL_ControllerAxisEvent {
+	Uint32 type;
+	Uint32 timestamp;
+	SDL_JoystickID which;
+	Uint8 axis;
+	Uint8 padding1;
+	Uint8 padding2;
+	Uint8 padding3;
+	Sint16 value;
+	Uint16 padding4;
+} SDL_ControllerAxisEvent;
+
+typedef struct SDL_ControllerButtonEvent {
+	Uint32 type;
+	Uint32 timestamp;
+	SDL_JoystickID which;
+	Uint8 button;
+	Uint8 state;
+	Uint8 padding1;
+	Uint8 padding2;
+} SDL_ControllerButtonEvent;
+
+typedef struct SDL_ControllerDeviceEvent {
+	Uint32 type;
+	Uint32 timestamp;
+	Sint32 which;
+} SDL_ControllerDeviceEvent;
+
 typedef union SDL_Event {
 	Uint32 type;
 	SDL_WindowEvent window;
 	SDL_KeyboardEvent key;
 	SDL_TextInputEvent text;
+	SDL_MouseMotionEvent motion;
+	SDL_MouseButtonEvent button;
+	SDL_MouseWheelEvent wheel;
+	SDL_ControllerAxisEvent caxis;
+	SDL_ControllerButtonEvent cbutton;
+	SDL_ControllerDeviceEvent cdevice;
 	Uint8 padding[56];
 } SDL_Event;
 
