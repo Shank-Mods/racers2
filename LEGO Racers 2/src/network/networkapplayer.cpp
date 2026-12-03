@@ -1,4 +1,5 @@
 #include "math/floatround.h"
+#include "frontend/secondary/secondarymessagebox.h"
 #include "network/networkapplayer.h"
 
 #include "core/debug/diagnostics.h"
@@ -34,7 +35,6 @@ static void __cdecl OnNetworkPeerDeparture(LegoU32, LegoU32);
 static NetworkTextInputQueue* __fastcall InitializeNetworkTextQueue(NetworkTextInputQueue*, void*);
 static void __fastcall ClearNetworkTextQueue(NetworkTextInputQueue*, void*);
 
-void __fastcall InitializeSecondaryMessage(void*, void*, LegoU32, const LegoFloat*, LegoFloat);
 void __fastcall RefreshMenuDiscoveredNetworkSessions(GameObject*, void*);
 
 static LegoU16 __fastcall DequeueNetworkTextCharacter(NetworkTextInputQueue*, void*);
@@ -209,7 +209,7 @@ LegoBool32 NetworkAppLayer::JoinMenuNetworkSession(LegoS32 p_selected)
 	DecompThiscall(&service->m_vtable->m_connectToSession, service, p_selected);
 	m_discoveryState = 2;
 	LegoFloat center[2] = {0.5f, 0.5f};
-	DecompThiscallFunctionVoid(&InitializeSecondaryMessage, ((SecondaryManager*) g_gameController.m_secondaryManager)->m_unk0x8c, 0x10e, center, 0.8f);
+	((SecondaryManager*) g_gameController.m_secondaryManager)->m_unk0x8c->Show(0x10e, center, 0.8f);
 	m_messageTime = 10000.0f;
 	return TRUE;
 }
@@ -226,7 +226,7 @@ static LegoU32 __fastcall UpdateNetworkAppLayer(GameObject* p_object, void*, Leg
 	if (network->m_messageTime >= 0.0f) {
 		network->m_messageTime -= p_elapsed;
 		if (network->m_messageTime <= 0.0f) {
-			DecompThiscallFunctionVoid(&ReleaseSecondaryObject8c, ((SecondaryManager*) g_gameController.m_secondaryManager)->m_unk0x8c);
+			((SecondaryManager*) g_gameController.m_secondaryManager)->m_unk0x8c->Close();
 		}
 	}
 	if (((LegoS32) network->m_sessionState >= 7 && (LegoS32) network->m_sessionState < 10) ||
@@ -355,7 +355,7 @@ void NetworkAppLayer::UpdateNetworkClient(LegoFloat p_elapsed)
 		}
 		else if (state == 0) {
 			LegoFloat center[2] = {0.5f, 0.5f};
-			DecompThiscallFunctionVoid(&InitializeSecondaryMessage, ((SecondaryManager*) g_gameController.m_secondaryManager)->m_unk0x8c, 0x10d, center, 0.8f);
+			((SecondaryManager*) g_gameController.m_secondaryManager)->m_unk0x8c->Show(0x10d, center, 0.8f);
 			m_messageTime = 5.0f;
 			this->LeaveMenuNetworkBrowser();
 			((MenuManager*) g_gameController.m_menuManager)->PopSecondaryMenuActions(1, 1);
@@ -672,13 +672,7 @@ void NetworkAppLayer::BroadcastNetworkRaceSetup()
 static inline void ShowNetworkMessage(LegoU32 p_text)
 {
 	LegoFloat center[2] = {0.5f, 0.5f};
-	InitializeSecondaryMessage(
-		((SecondaryManager*) g_gameController.m_secondaryManager)->m_unk0x8c,
-		NULL,
-		p_text,
-		center,
-		0.8f
-	);
+	((SecondaryManager*) g_gameController.m_secondaryManager)->m_unk0x8c->Show(p_text, center, 0.8f);
 }
 
 // Keeps the player records in step with the service's player list: a

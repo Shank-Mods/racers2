@@ -5,6 +5,7 @@
 #include "frontend/secondary/secondarymanager.h"
 #include "frontend/secondary/secondarymenuactions.h"
 #include "frontend/secondary/secondarymenuinteraction.h"
+#include "frontend/secondary/secondarymessagebox.h"
 #include "frontend/secondary/secondarysavedgame.h"
 #include "game/modes/bonusgamemanager.h"
 #include "game/modes/controllerdeferred.h"
@@ -113,7 +114,6 @@ struct SecondaryContentArchiveManager {
 	const SecondaryContentArchiveDispatch* m_vtable;
 };
 SecondaryContentArchiveManager* GetSecondaryContentArchiveManager();
-void* __fastcall ConstructSecondaryTextOverlays(void*, void*);
 void __fastcall InitializeSecondaryModeState(void*, void*);
 void __fastcall ResetSecondaryManagerModeStateAtEntry(void*, void*);
 void __fastcall ResetSecondaryInactivityTimer(void*, void*);
@@ -122,7 +122,6 @@ void __fastcall EnterSecondaryManagerMode(GameObject*, void*, LegoU32);
 void __fastcall ClearSecondaryManagerAuxiliaryResources(void*, void*, LegoU32, LegoU32, LegoU32);
 
 void __fastcall ResetSecondaryInactivityTimer(void* p_timer, void*);
-void* __fastcall ConstructSecondaryTextOverlays(void* p_object, void*);
 static void* __fastcall ConstructSecondarySelectionGrid(void* p_object, void*, LegoU32 p_capacity);
 static void __fastcall DestroySecondarySelectionGrid(void* p_object, void*);
 static SecondaryContentArchiveManager* __fastcall ConstructSecondaryContentArchiveManager(
@@ -2523,7 +2522,7 @@ void MenuPanelSet::UpdateSecondaryPanels(LegoFloat p_elapsed)
 	}
 	SecondaryManager* secondary = (SecondaryManager*) g_gameController.m_secondaryManager;
 	MenuPanel* message = m_panels[1];
-	if (((GlobalOverlayRecord**) secondary->m_unk0x8c)[0] == NULL) {
+	if (secondary->m_unk0x8c->m_records[0] == NULL) {
 		if (message->m_contextType != -1 && message->m_transition != 1 && message->m_transition != 2) {
 			message->BeginClosing();
 		}
@@ -2607,23 +2606,17 @@ LegoS32 MenuManager::GetSecondaryNestedMenuAction()
 }
 
 // STUB: LEGORACERS2 0x004239f0
-void* __fastcall ConstructSecondaryTextOverlays(void* p_object, void*)
+SecondaryMessageBox* SecondaryMessageBox::Construct()
 {
-	((GlobalOverlayRecord**) p_object)[0] = NULL;
-	((GlobalOverlayRecord**) p_object)[1] = NULL;
-	return p_object;
+	m_records[0] = NULL;
+	m_records[1] = NULL;
+	return this;
 }
 
 // STUB: LEGORACERS2 0x00423a30
-void __fastcall InitializeSecondaryMessage(
-	void* p_object,
-	void*,
-	LegoU32 p_stringIndex,
-	const LegoFloat* p_position,
-	LegoFloat p_maximumWidth
-)
+void SecondaryMessageBox::Show(LegoU32 p_stringIndex, const LegoFloat* p_position, LegoFloat p_maximumWidth)
 {
-	GlobalOverlayRecord** records = (GlobalOverlayRecord**) p_object;
+	GlobalOverlayRecord** records = m_records;
 	for (LegoU32 index = 0; index < 2; ++index) {
 		if (records[index] == NULL) {
 			LegoU32 parameters[13];
@@ -2874,9 +2867,9 @@ void SecondaryManager::Initialize()
 		m_unk0x88 = m_unk0x88->Construct();
 	}
 	m_unk0x88->Initialize();
-	m_unk0x8c = AllocateHeapMemory(8);
+	m_unk0x8c = (SecondaryMessageBox*) AllocateHeapMemory(sizeof(SecondaryMessageBox));
 	if (m_unk0x8c != NULL) {
-		m_unk0x8c = ConstructSecondaryTextOverlays(m_unk0x8c, NULL);
+		m_unk0x8c = m_unk0x8c->Construct();
 	}
 	GameObjectBaseNoOp((GameObject*) m_unk0x8c, NULL);
 	m_unk0x17c = AllocateHeapMemory(0x17c);
@@ -2911,7 +2904,7 @@ void SecondaryManager::Remove()
 		m_unk0x17c = NULL;
 	}
 
-	DecompThiscallFunctionVoid(&ReleaseSecondaryObject8c, m_unk0x8c);
+	m_unk0x8c->Close();
 	if (m_unk0x8c != NULL) {
 		GameObjectBaseNoOp((GameObject*) m_unk0x8c, NULL);
 		FreeHeapMemory(m_unk0x8c);
@@ -3287,7 +3280,6 @@ void SecondaryManager::UpdateMenuMode(LegoU32 p_mode, LegoFloat p_elapsed)
 	m_unk0x88->UpdateSecondaryAuxiliary(p_elapsed);
 }
 
-void __fastcall InitializeSecondaryMessage(void*, void*, LegoU32, const LegoFloat*, LegoFloat);
 
 // STUB: LEGORACERS2 0x00428270
 void SecondaryManager::UpdateSpecialMode(LegoFloat p_elapsed)
@@ -3318,7 +3310,7 @@ void SecondaryManager::UpdateSpecialMode(LegoFloat p_elapsed)
 			m_unk0x5c = 10;
 			message = 0x119 - (m_saveLoadResult != 0);
 		}
-		DecompThiscallFunctionVoid(&InitializeSecondaryMessage, m_unk0x8c, message, g_secondarySaveMessagePosition, 0.8f);
+		m_unk0x8c->Show(message, g_secondarySaveMessagePosition, 0.8f);
 	}
 	else if (m_unk0x5c == 10) {
 		GlobalOverlayRecord** records = (GlobalOverlayRecord**) &m_unk0x258;
@@ -3329,7 +3321,7 @@ void SecondaryManager::UpdateSpecialMode(LegoFloat p_elapsed)
 			}
 		}
 		if (m_state == 5) {
-			DecompThiscallFunctionVoid(&ReleaseSecondaryObject8c, m_unk0x8c);
+			m_unk0x8c->Close();
 			DecompThiscallFunctionVoid(&EnterSecondaryManagerMode, this, 1);
 		}
 		else {
@@ -3355,7 +3347,7 @@ void SecondaryManager::UpdateSpecialMode(LegoFloat p_elapsed)
 				}
 			}
 			((MenuManager*) g_gameController.m_menuManager)->CompleteSecondaryMenuAction(m_saveLoadResult);
-			DecompThiscallFunctionVoid(&ReleaseSecondaryObject8c, m_unk0x8c);
+			m_unk0x8c->Close();
 			m_state = 2;
 		}
 	}

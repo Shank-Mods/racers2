@@ -60,7 +60,7 @@ struct SecondaryManager : GameObject {
 	void* m_unk0x80;
 	void* m_unk0x84;
 	struct SecondaryCategoryWheel* m_unk0x88; // 0x88, the main menu wheel
-	void* m_unk0x8c;
+	struct SecondaryMessageBox* m_unk0x8c; // 0x8c, the centred message
 	CharBuffer128 m_startupPath; // 0x90
 	void* m_unk0x110;
 	void* m_resourcePointers[3]; // 0x114

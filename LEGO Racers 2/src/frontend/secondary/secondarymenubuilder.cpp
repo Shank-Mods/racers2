@@ -1,4 +1,5 @@
 #include "frontend/secondary/secondarymenubuilder.h"
+#include "frontend/secondary/secondarymessagebox.h"
 #include "game/pause/globalpause.h"
 
 #include "core/application/application.h"
@@ -1241,7 +1242,7 @@ LegoU32 __fastcall BeginMenuNetworkDiscovery(GameObject* p_object, void*)
 void __fastcall BeginMenuNetworkHostSetup(GameObject* p_object, void*)
 {
 	*(LegoU32*) ((LegoU8*) p_object + 0x5c) = 3;
-	DecompThiscallFunctionVoid(&ReleaseSecondaryObject8c, ((SecondaryManager*) g_gameController.m_secondaryManager)->m_unk0x8c);
+	((SecondaryManager*) g_gameController.m_secondaryManager)->m_unk0x8c->Close();
 }
 
 // FUNCTION: LEGORACERS2 0x00493990

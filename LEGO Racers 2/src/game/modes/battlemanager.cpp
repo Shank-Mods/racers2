@@ -2,6 +2,7 @@
 #include "frontend/foyer/foyermanager.h"
 #include "frontend/secondary/secondarydeferred.h"
 #include "frontend/secondary/secondarymanager.h"
+#include "frontend/secondary/secondarymessagebox.h"
 #include "game/controller/gamecontrollerinitialization.h"
 #include "game/modes/controllerdeferred.h"
 #include "game/objects/gameobjectdispatch.h"
@@ -46,8 +47,6 @@ static GameObject* __fastcall DestroyBattleManager(GameObject*, void*, LegoU32);
 static LegoU32 __fastcall UpdateBattleManager(GameObject*, void*, LegoU32);
                        // 4095b0
 void __fastcall StopControllerCdTrack(GameController*, void*);                                // 40a3b0
-void __fastcall ReleaseSecondaryObject8c(void*, void*);                                       // 423a00
-void __fastcall InitializeSecondaryMessage(void*, void*, LegoU32, const LegoFloat*, LegoFloat); // 423a30
 void __fastcall EnterSecondaryManagerMode(GameObject*, void*, LegoU32);                       // 427d90
 void __fastcall PrepareFoyerSceneSelection(void*, void*, GameObject*);                        // 433050
 void __fastcall ResetFoyerSceneStateObjects(GameObject*, void*);                              // 433090
@@ -82,7 +81,7 @@ static inline LegoS32 GetBattleRacerCount()
 	return (LegoS32) g_gameControllerSession->m_unk0x18;
 }
 
-static inline void* GetBattleMessageBox()
+static inline SecondaryMessageBox* GetBattleMessageBox()
 {
 	return ((SecondaryManager*) g_gameController.m_secondaryManager)->m_unk0x8c;
 }
@@ -93,7 +92,7 @@ static inline void ShowBattleMessage(LegoU32 p_message, LegoFloat p_y)
 	LegoFloat position[2];
 	position[0] = 0.5f;
 	position[1] = p_y;
-	InitializeSecondaryMessage(GetBattleMessageBox(), NULL, p_message, position, 0.8f);
+	GetBattleMessageBox()->Show(p_message, position, 0.8f);
 }
 
 static inline NetworkAppLayer* GetBattleNetwork()
@@ -198,7 +197,7 @@ static LegoU32 __fastcall UpdateBattleManager(GameObject* p_object, void*, LegoU
 		if (elapsed >= 1.0f) {
 			manager->m_elapsed = 0.0f;
 			manager->m_state = 3;
-			DecompThiscallFunctionVoid(&ReleaseSecondaryObject8c, GetBattleMessageBox());
+			GetBattleMessageBox()->Close();
 		}
 		// fall through
 	case 3: {
@@ -293,7 +292,7 @@ static LegoU32 __fastcall UpdateBattleManager(GameObject* p_object, void*, LegoU
 		if (DecompThiscallFunction(&IsAnyPlayerButtonPressed, manager, 0xffffffff) == 0) {
 			break;
 		}
-		DecompThiscallFunctionVoid(&ReleaseSecondaryObject8c, GetBattleMessageBox());
+		GetBattleMessageBox()->Close();
 		DecompThiscallFunctionVoid(&ResetFoyerSceneStateObjects, (GameObject*) g_gameController.m_unk0x88);
 		DecompThiscallFunctionVoid(&EnterSecondaryManagerMode, g_gameController.m_secondaryManager, 0x29);
 		manager->m_state = 7;
@@ -366,7 +365,7 @@ GameObject* __fastcall FindBattleOpponent(GameObject*, void*, GameObject* p_race
 // FUNCTION: LEGORACERS2 0x00406880
 void BattleManager::EndBattle(LegoU32 p_destroyTrack)
 {
-	DecompThiscallFunctionVoid(&ReleaseSecondaryObject8c, GetBattleMessageBox());
+	GetBattleMessageBox()->Close();
 	DecompThiscallFunctionVoid(&ResetFoyerSceneStateObjects, (GameObject*) g_gameController.m_unk0x88);
 	if (g_gameControllerSession->m_unk0x00 == 2) {
 		DecompThiscallVoid(&g_controllerRecordingService->m_vtable->m_clearOrSetMode, g_controllerRecordingService, 0);

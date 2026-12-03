@@ -3,6 +3,7 @@
 #include "audio/service/audioservice.h"
 #include "frontend/menu/menulayouttuning.h"
 #include "frontend/overlay/globaloverlaymanager.h"
+#include "frontend/secondary/secondarymessagebox.h"
 #include "frontend/widgets/menuchoiceselector.h"
 #include "frontend/widgets/menuwidget.h"
 #include "game/controller/gamecontroller.h"
@@ -77,7 +78,7 @@ LegoU32 MenuManager::UpdateSecondaryMenuManager(
 		(input.m_resourceChangeMask != 0 ||
 		 (navigation != NULL && navigation->m_active != 0 && navigation->m_pressedButtons != 0))) {
 		SetMenuManagerWaitForInput(0);
-		DecompThiscallFunctionVoid(&ReleaseSecondaryObject8c, ((SecondaryManager*) g_gameController.m_secondaryManager)->m_unk0x8c);
+		((SecondaryManager*) g_gameController.m_secondaryManager)->m_unk0x8c->Close();
 		return 0;
 	}
 	if (*(LegoU32*) (menu + 0x1e4) != 0) {
@@ -465,13 +466,12 @@ void MenuManager::HighlightMenuOption(LegoS32 p_option, LegoU32 p_selected)
 }
 
 // FUNCTION: LEGORACERS2 0x00423a00
-void __fastcall ReleaseSecondaryObject8c(void* p_object, void*)
+void SecondaryMessageBox::Close()
 {
-	GlobalOverlayRecord** records = (GlobalOverlayRecord**) p_object;
 	for (LegoS32 index = 1; index >= 0; --index) {
-		if (records[index] != NULL) {
-			records[index]->Release();
-			records[index] = NULL;
+		if (m_records[index] != NULL) {
+			m_records[index]->Release();
+			m_records[index] = NULL;
 		}
 	}
 }
