@@ -135,6 +135,6 @@ DECOMP_STATIC_ASSERT(offsetof(WeaponsManager, m_pickupBands) == 0x220);
 DECOMP_STATIC_ASSERT(offsetof(WeaponsManager, m_bonusPickup) == 0x2f8);
 DECOMP_STATIC_ASSERT(offsetof(WeaponsManager, m_unk0x394) == 0x394);
 
-extern const GameObjectDispatchView g_weaponsManagerDispatch;
+extern const GameObjectSizedDispatchView g_weaponsManagerDispatch;
 
 #endif // LR2_WEAPONSMANAGER_H

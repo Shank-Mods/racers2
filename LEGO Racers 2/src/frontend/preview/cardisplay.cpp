@@ -174,7 +174,7 @@ void __fastcall DestructCarDisplayModelObject(GameObject*, void*);
 void* __fastcall DestroyCarDisplayBaseTransform(void*, void*, LegoU32);
 
 extern const GameObjectDispatchView g_carDisplayModelObjectDispatch;
-extern const GameObjectDispatchView g_carDisplayNameObjectDispatch;
+extern const GameObjectSizedDispatchView g_carDisplayNameObjectDispatch;
 extern const CarDisplayTransformFunctionTable g_carDisplayTransformDispatch;
 extern const CarDisplayTransformFunctionTable g_carDisplayNameTransformDispatch;
 extern const CarDisplayTransformFunctionTable g_carDisplayBaseTransformDispatch;
@@ -313,9 +313,16 @@ const CarDisplayTransformFunctionTable g_carDisplayBaseTransformDispatch = {
 	 CAR_DISPLAY_CALLBACK(&GameObjectBaseNoOp)}
 };
 
-// Retail ABI function-pointer table: 0x0052f368 (verified in scene-dispatch.csv).
-const GameObjectDispatchView g_carDisplayNameObjectDispatch = {
-	&CarDisplayNameDestroy,
+// Retail 0x00403970: slot +0x50, the object size.
+static LegoU32 __fastcall GetCarDisplayNameObjectSize(GameObject*, void*)
+{
+	return sizeof(CarDisplayNameObject);
+}
+
+// Retail ABI function-pointer table: 0x0052f368 (verified in scene-dispatch.csv),
+// 21 slots with the object size at +0x50.
+const GameObjectSizedDispatchView g_carDisplayNameObjectDispatch = {
+	{&CarDisplayNameDestroy,
 	&GameObjectBaseApplyChildTransform,
 	&GameObjectBaseNoOp,
 	&GameObjectBaseNoOp,
@@ -334,7 +341,8 @@ const GameObjectDispatchView g_carDisplayNameObjectDispatch = {
 	&GameObjectBaseZero,
 	&GameObjectBaseZeroTwoArguments,
 	&GameObjectBaseUpdateRegion,
-	&GameObjectBaseNoOpOneArgument
+	&GameObjectBaseNoOpOneArgument},
+	&GetCarDisplayNameObjectSize
 };
 
 // Retail ABI function-pointer table: 0x005352ec (verified in scene-dispatch.csv).
@@ -411,7 +419,7 @@ void CarDisplayNameObject::SetCarDisplayBrickPosition(const Vector3* p_position)
 CarDisplayNameObject* CarDisplayNameObject::ConstructCarDisplayNameObject(GameObjectTemplate* p_template)
 {
 	ConstructCarDisplayModelObject((CarDisplayModelObject*) this, NULL, e_gameObjectClass9, p_template);
-	m_vtable = &g_carDisplayNameObjectDispatch;
+	m_vtable = &g_carDisplayNameObjectDispatch.m_base;
 	m_transform.m_dispatch = (const GameTemplateInstanceTargetDispatch*) &g_carDisplayNameTransformDispatch;
 	m_originalModel = NULL;
 	return this;
@@ -438,7 +446,7 @@ const LegoFloat* __fastcall CarDisplayLifecycleGetRotation(void* p_target, void*
 // STUB: LEGORACERS2 0x00403980
 static GameObject* __fastcall CarDisplayNameDestroy(GameObject* p_object, void*, LegoU32 p_flags)
 {
-	p_object->m_vtable = &g_carDisplayNameObjectDispatch;
+	p_object->m_vtable = &g_carDisplayNameObjectDispatch.m_base;
 	((CarDisplayNameObject*) p_object)->m_transform.m_dispatch =
 		(const GameTemplateInstanceTargetDispatch*) &g_carDisplayNameTransformDispatch;
 	DecompThiscallFunctionVoid(&DestructCarDisplayModelObject, p_object);

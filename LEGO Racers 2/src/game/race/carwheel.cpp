@@ -107,7 +107,7 @@ static const WheelDispatch g_carWheelDispatch = {
 static const PhysicalLifecycleDispatch g_carWheelLifecycleDispatch = {
 	{CAR_WHEEL_CALLBACK(&IsLifecycleActive),
 	 CAR_WHEEL_CALLBACK(&GetLifecycleParentValue),
-	 CAR_WHEEL_CALLBACK(&GameObjectBaseTrue),
+	 CAR_WHEEL_CALLBACK(&GameObjectBaseZero), // 0x08 can sleep: 0x00403910, never
 	 CAR_WHEEL_CALLBACK(&CarDisplayLifecycleCopyTargetData),
 	 CAR_WHEEL_CALLBACK(&EmitCarWheelContactDust),
 	 CAR_WHEEL_CALLBACK(&GetLifecyclePosition),

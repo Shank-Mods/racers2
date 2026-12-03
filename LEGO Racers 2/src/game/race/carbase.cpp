@@ -63,7 +63,7 @@ extern const CarBaseDispatch g_carBaseDispatch = {
 extern const PhysicalLifecycleDispatch g_carBaseLifecycleDispatch = {
 	{CAR_CALLBACK(&IsLifecycleActive),
 	 CAR_CALLBACK(&GetLifecycleParentValue),
-	 CAR_CALLBACK(&GameObjectBaseTrue),
+	 CAR_CALLBACK(&GameObjectBaseZero), // 0x08 can sleep: 0x00403910, never
 	 CAR_CALLBACK(&CarDisplayLifecycleCopyTargetData),
 	 CAR_CALLBACK(&GameObjectBaseNoOpOneArgument),
 	 CAR_CALLBACK(&GetLifecyclePosition),

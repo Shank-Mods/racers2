@@ -22,6 +22,6 @@ struct CollisionSfxManager : GameObject {
 };
 DECOMP_SIZE_ASSERT(CollisionSfxManager, 0xdc);
 
-extern const GameObjectDispatchView g_collisionSfxManagerDispatch;
+extern const GameObjectSizedDispatchView g_collisionSfxManagerDispatch;
 
 #endif // LR2_COLLISIONSFXMANAGER_H
