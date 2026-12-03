@@ -1,0 +1,80 @@
+# Permuter: work log
+
+Tool: `tools/fork/permuter/` (user guide: docs/permuter.md). Branch
+`worktree-agent-ad45ce16a047f6139`, based on work/thiscall-windows 93cf67dc.
+
+## Done (2026-12-03)
+
+- Single-file scorer: compiles one .cpp with the project's VC6 flags, takes the
+  function from the .obj (COMDAT section + CodeView length), resolves
+  relocations to the baseline exe's addresses (link map, ICF-folded statics,
+  PDB section contributions for file statics, string contents) and scores with
+  reccmp's own FunctionComparator. Agrees with compare.py on every function
+  checked (163 from baseline objects, 150 recompiled, `validate` 20/20, all to
+  the hundredth of a percent).
+- Parser (cparse.py): parses 609 of 637 candidate bodies, 99% of their
+  expressions.
+- Mutations (mutate.py, 25 kinds + inline toggles), search with plateau walk
+  and mutation-only minimisation (search.py), parallel runner with state file,
+  stop file, disk cap, below-normal/idle priority (permuter.py), apply.py with
+  full-build verification.
+- Safety fix during the trial: the first minimiser reverted single diff hunks;
+  for a moved statement that can duplicate or drop it (EffectSmokeRender got
+  a second `renderer = ...` load). Replaced by mutation-only polishing. All
+  applied results were regenerated with the fixed version and reviewed.
+
+## Trial run
+
+`run --min 0.9 --max 0.999 --minutes 5`, 28 workers: 205 functions in 21.4
+minutes, 95,073 compiles (4,450 per minute overall, about 175 per worker
+minute; 250-450 per worker minute for small files when the PC is otherwise
+idle). 16 improved, 13 of them to 100%. All 16 confirmed by apply.py (full
+build + compare.py), nothing else changed score. Tidied by hand where a more
+readable form kept the score, then 11 STUBs promoted (the other two exact ones
+were already FUNCTION). Implemented 3047 -> 3058, exact 3016 -> 3029.
+
+| Address | Function | Before | After |
+| --- | --- | --- | --- |
+| 0x0040abc0 | GameController::ResetGameControllerSession | 95.83 | 100 |
+| 0x00463060 | SelectionGrid::AnimateSelectionGridPrevious | 92.59 | 100 |
+| 0x004630c0 | SelectionGrid::AnimateSelectionGridNext | 92.31 | 100 |
+| 0x00478890 | SetLaserSegmentQuads | 97.73 | 100 |
+| 0x004c06f0 | DisplayRenderer::FindAuxiliaryResource | 98.25 | 100 |
+| 0x004c5030 | GlobalOverlayGlyphReplacementManagerView::MeasureGlobalOverlayGlyphReplacement | 90.24 | 100 |
+| 0x004d0940 | RenderSteamPoint | 97.56 | 100 |
+| 0x004d5c30 | TerrainOcclusion::GetCellCorners | 92.73 | 100 |
+| 0x004dd0b0 | DisplayRenderer::ApplyAuxiliaryMaterial | 92.68 | 100 |
+| 0x004e1c30 | RendererTextureStageManager::MaskWithoutHighestPriorityStage | 96.97 | 100 |
+| 0x004e8d60 | VizIsViewerInsideSphere | 95.56 | 100 |
+| 0x004f8ab0 | ClipTerrainGridSegment | 95.04 | 100 |
+| 0x004f90e0 | GetSpatialGridShift | 90.91 | 100 |
+| 0x004f53e0 | CollisionSpatialIndex::QuerySegment | 94.74 | 98.25 |
+| 0x004d0400 | RemoveSteamPoint | 91.89 | 94.59 |
+| 0x004703b0 | EffectSmokeRender | 92.31 | 94.51 |
+
+What the wins were (useful by hand too):
+
+- `for` -> `while` with the counter declared before the loop, or a `do`/`while`
+  when retail has no entry test: most of the loop wins.
+- Store order of independent field writes and declaration order of locals.
+- Operand order of commutative float operations (`a * b` vs `b * a`).
+- Explicit parentheses around float products: `((a * b) * c) * d` is not the
+  same code as `a * b * c * d` in VC6 (MeasureGlobalOverlayGlyphReplacement);
+  `8 > corner` vs `corner < 8` also changed GetCellCorners.
+
+## Left
+
+- Run it on everything (about 630 functions at 75-99.9%; overnight, see
+  docs/permuter.md). The trial covered only 90-99.9% for 5 minutes each.
+- Temporaries for arbitrary sub-expressions (needs expression types).
+- Functions defined in headers (no .cpp annotation) are not searched.
+- No differential runtime test; behaviour rests on the mutation guards plus
+  review.
+
+## Resume
+
+Results and state live in `D:\lr2-work\permuter` (state.json, results/,
+results-trial1/ = the first trial's raw results before the minimiser fix,
+not to be applied). Rerun `permuter.py run ...` to continue (finished
+functions are skipped); `status` for a summary; `apply.py --dry-run` to see
+what would be applied.

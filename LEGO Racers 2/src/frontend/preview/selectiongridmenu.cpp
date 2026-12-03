@@ -812,20 +812,20 @@ void SelectionGrid::DrawRow(
 }
 
 // Scroll animations. t runs from 1 down to 0 over the scroll.
-// STUB: LEGORACERS2 0x00463060
+// FUNCTION: LEGORACERS2 0x00463060
 void SelectionGrid::AnimateSelectionGridPrevious()
 {
 	LegoFloat t = m_scrollRate * m_scrollTime;
-	LegoFloat x = -((g_gridIconGap + g_gridIconSize) * m_scrollDistance * t);
+	LegoFloat x = -((g_gridIconSize + g_gridIconGap) * m_scrollDistance * t);
 	DrawRow(m_currentCategory, m_currentEntry, x, 0.0f);
 	FadeLabels(t);
 }
 
-// STUB: LEGORACERS2 0x004630c0
+// FUNCTION: LEGORACERS2 0x004630c0
 void SelectionGrid::AnimateSelectionGridNext()
 {
 	LegoFloat t = m_scrollRate * m_scrollTime;
-	LegoFloat x = (g_gridIconGap + g_gridIconSize) * m_scrollDistance * t;
+	LegoFloat x = (g_gridIconSize + g_gridIconGap) * m_scrollDistance * t;
 	DrawRow(m_currentCategory, m_currentEntry, x, 0.0f);
 	FadeLabels(t);
 }

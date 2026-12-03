@@ -503,15 +503,17 @@ LegoU32 __fastcall EffectSmokeUpdate(void* p_object, void*)
 // STUB: LEGORACERS2 0x004703b0
 void __fastcall EffectSmokeRender(void* p_object, void*, LegoU32)
 {
-	EffectSmoke* system = (EffectSmoke*) p_object;
 	const RendererMainDispatch* renderer = (const RendererMainDispatch*) g_displayRenderer->m_vtable;
 	DecompThiscallVoid(&renderer->m_applyTextureOperation, g_displayRenderer, 5);
+	EffectSmoke* system = (EffectSmoke*) p_object;
 	void** record = system->m_records;
 	renderer = (const RendererMainDispatch*) g_displayRenderer->m_vtable;
 	BeginEffectSpriteBatch(renderer, *record);
-	for (LegoS32 index = 0; index < system->m_count; index++) {
+	LegoS32 index = 0;
+	while (index < system->m_count) {
 		renderer = (const RendererMainDispatch*) g_displayRenderer->m_vtable;
 		DecompThiscallVoid(&renderer->m_drawSpriteGeometry, g_displayRenderer, (RendererSpriteRecord*) *record);
+		index++;
 		record++;
 	}
 	renderer = (const RendererMainDispatch*) g_displayRenderer->m_vtable;

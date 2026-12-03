@@ -403,7 +403,7 @@ void __fastcall DrawLaserSegment(LaserSegment* p_segment, void*)
 
 // Quad k joins point k and the point before it (wrapping round) on both
 // rings, fully opaque in the laser's colour.
-// STUB: LEGORACERS2 0x00478890
+// FUNCTION: LEGORACERS2 0x00478890
 void __fastcall SetLaserSegmentQuads(
 	LaserSegment* p_segment,
 	void*,
@@ -413,7 +413,8 @@ void __fastcall SetLaserSegmentQuads(
 )
 {
 	LaserQuad* quad = p_segment->m_quads;
-	for (LegoS32 point = 0; point < 8; point++) {
+	LegoS32 point = 0;
+	do {
 		LegoS32 previous = point - 1;
 		if (point == 0) {
 			previous = 7;
@@ -441,8 +442,9 @@ void __fastcall SetLaserSegmentQuads(
 		quad->m_corners[2].m_v = g_laserQuadFrame.m_uv[1][1];
 		quad->m_corners[3].m_v = g_laserQuadFrame.m_uv[1][1];
 		quad->m_mode = 1;
+		point++;
 		quad++;
-	}
+	} while (point < 8);
 }
 
 // Eight points p_radius from p_center round p_axis, an eighth of a turn apart.
