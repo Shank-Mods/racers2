@@ -326,13 +326,11 @@ CharBuffer128 g_secondaryWorldBrickPaths[5] = {
 // GLOBAL: LEGORACERS2 0x00561b48
 static CharBuffer24 g_secondaryDefaultBodypartName = CharBuffer24("noname");
 // GLOBAL: LEGORACERS2 0x0067a418
-static GameObjectTemplate g_secondaryLightBaseTemplate;
-static void InitializeSecondaryLightTemplate();
+static GameObjectTemplate g_secondaryLightBaseTemplate = GameObjectTemplate(2, CharBuffer24("NoName"), CharBuffer24(""));
 static void InitializeSecondarySaveMessagePosition();
 struct SecondaryLightTemplateStartup {
 	SecondaryLightTemplateStartup()
 	{
-		InitializeSecondaryLightTemplate();
 		InitializeSecondarySaveMessagePosition();
 	}
 };
@@ -4645,14 +4643,6 @@ SecondaryContentArchiveManager* GetSecondaryContentArchiveManager()
 static void OnSecondaryContentArchiveExit()
 {
 	g_secondaryContentArchive.m_vtable = &g_secondaryContentArchiveBaseDispatch;
-}
-
-// STUB: LEGORACERS2 0x004c2ef0
-static void InitializeSecondaryLightTemplate()
-{
-	g_secondaryLightBaseTemplate.m_flags = 2;
-	g_secondaryLightBaseTemplate.m_first = CharBuffer24("NoName");
-	g_secondaryLightBaseTemplate.m_second = CharBuffer24("");
 }
 
 // STUB: LEGORACERS2 0x004c6d60

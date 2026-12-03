@@ -27,7 +27,20 @@ const LegoFloat g_raceStartLightBestTime = g_raceStartLightInterval * 3.0f - g_r
 const LegoFloat g_raceStartPowerWindow = 0.25f;
 const LegoFloat g_raceStartPowerScale = 1.0f / g_raceStartPowerWindow;
 
+// Construction parameters every game object starts from (retail
+// sInitCObject): flags, name and type name. The constructor is in line;
+// retail templates built from it construct both default names (left to
+// right) before copying them.
 struct GameObjectTemplate {
+	GameObjectTemplate() {}
+	GameObjectTemplate(
+		LegoU32 p_flags,
+		const CharBuffer24& p_first = CharBuffer24("NoName"),
+		const CharBuffer24& p_second = CharBuffer24("")
+	)
+		: m_flags(p_flags), m_first(p_first), m_second(p_second)
+	{
+	}
 	void NormalizeDevelopmentFlags();
 	LegoU32 m_flags;
 	CharBuffer24 m_first;

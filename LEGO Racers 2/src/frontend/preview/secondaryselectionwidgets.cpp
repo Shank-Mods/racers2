@@ -22,7 +22,7 @@ static const SecondarySelectionSpriteDefinition g_selectionGridSpriteDefinitions
 	{"icon_background",
 	 {0.0f, 0.129999995f, 1.0f, 0.379999995f},
 	 {0.100000001f, 0.125f},
-	 0xffffffff,
+	 {0xff, 0xff, 0xff, 0xff},
 	 "Game Data\\Frontend\\Ch Builder Bits\\red_peg_tile.tga",
 	 {0.0f, 1.0f, 1.0f, 0.0f},
 	 0x00000000,
@@ -32,7 +32,7 @@ static const SecondarySelectionSpriteDefinition g_selectionGridSpriteDefinitions
 	{"icon_background_trans0",
 	 {0.0f, 0.129999995f, 1.0f, 0.25f},
 	 {0.0f, 0.0f},
-	 0xc0ffffff,
+	 {0xff, 0xff, 0xff, 0xc0},
 	 "Game Data\\Frontend\\Ch Builder Bits\\ch middle.tga",
 	 {0.0f, 1.0f, 1.0f, 0.0f},
 	 0x00000000,
@@ -42,7 +42,7 @@ static const SecondarySelectionSpriteDefinition g_selectionGridSpriteDefinitions
 	{"string_background",
 	 {0.0f, 0.25f, 1.0f, 0.300000012f},
 	 {0.0f, 0.0f},
-	 0xffffffff,
+	 {0xff, 0xff, 0xff, 0xff},
 	 "Game Data\\Common\\Textures\\bricktile_1_black.tga",
 	 {0.0f, 1.0f, 1.0f, 0.0f},
 	 0x00000000,
@@ -62,7 +62,7 @@ void SecondarySpriteSet::InitializeSecondarySpriteSet(const SecondarySelectionSp
 		const SecondarySelectionSpriteDefinition& definition = p_definitions[index];
 		memcpy(parameters, definition.m_rectangle, 4 * sizeof(LegoFloat));
 		memcpy(parameters + 8, definition.m_tileSize, 2 * sizeof(LegoFloat));
-		parameters[10] = definition.m_color;
+		memcpy(parameters + 10, &definition.m_color, sizeof(definition.m_color));
 		parameters[11] = g_displayRenderer->CreateTextureResource(definition.m_texturePath, 0, -1, 1, 1);
 		memcpy(parameters + 12, definition.m_textureRegion, 4 * sizeof(LegoFloat));
 		parameters[16] = definition.m_unk0x34;

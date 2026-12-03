@@ -11,15 +11,22 @@ struct CharacterPartPreset {
 	// budget is spent).
 	// FUNCTION: LEGORACERS2 0x00467380
 	// CharacterPartPreset::CharacterPartPreset
-	CharacterPartPreset(LegoS32 p_kind, const Vector3& p_first, const Vector3& p_second, const Vector3& p_third)
+	CharacterPartPreset(
+		LegoS32 p_kind,
+		const Vector3Value& p_first,
+		const Vector3Value& p_second,
+		const Vector3Value& p_third
+	)
 		: m_kind(p_kind), m_first(p_first), m_second(p_second), m_third(p_third)
 	{
 	}
 
+	// The vectors have retail's in-line Vector constructor (Vector3Value);
+	// it decides how much of the table's initialiser VC6 expands in line.
 	LegoS32 m_kind; // retail compares it signed
-	Vector3 m_first;
-	Vector3 m_second;
-	Vector3 m_third;
+	Vector3Value m_first;
+	Vector3Value m_second;
+	Vector3Value m_third;
 };
 DECOMP_SIZE_ASSERT(CharacterPartPreset, 0x28);
 extern CharacterPartPreset g_characterPartPresets[41];

@@ -37,10 +37,26 @@ static const LegoFloat g_bonusPickupFlightTime = 1.0f;
 // GLOBAL: LEGORACERS2 0x005780d0
 LegoFloat g_bonusPickupFlightRate = 1.0f / g_bonusPickupFlightTime;
 
-// The record the bobbing model is built from; its path is set from the bonus
+// The record the bobbing model is built from: a "NoName" physical model
+// without a parent, at the origin, mass 1, unit inertia; built by its
+// start-up initialiser (staticinitializers.h). Its path is set from the bonus
 // game manager (+0xdc) before each build.
 // GLOBAL: LEGORACERS2 0x005780e0
-FoyerModelRenderTemplate g_bonusPickupModelTemplate;
+FoyerModelRenderTemplate g_bonusPickupModelTemplate = FoyerModelRenderTemplate(
+	GameObjectTemplate(2),
+	PhysicalLifecycleParameters(
+		AtomPhysicsParameters(
+			Vector3Value(0.0f, 0.0f, 0.0f),
+			QuaternionValue(Vector3Value(0.0f, 0.0f, 0.0f), 1.0f),
+			0.5f,
+			0.5f,
+			0
+		),
+		1.0f,
+		Vector3Value(1.0f, 1.0f, 1.0f)
+	),
+	""
+);
 
 GameObject* __fastcall DestroyBonusPickup(GameObject* p_object, void*, LegoU32 p_flags);
 static void __fastcall InitializeBonusPickup(GameObject* p_object, void*);
@@ -200,39 +216,6 @@ void BonusPickup::Destruct()
 	GetObjectLifecycle(this)->m_base.m_vtable = (const GameLifecycleDispatchView*) &g_bonusPickupLifecycleDispatch;
 	((FoyerModelRenderObject*) this)->Destruct();
 }
-
-// A "NoName" physical model without a parent, at the origin, mass 1, unit
-// inertia; the path is filled in later.
-// STUB: LEGORACERS2 0x00495ba0
-void InitializeBonusPickupModelTemplate()
-{
-	FoyerModelRenderTemplate* model = &g_bonusPickupModelTemplate;
-	model->m_base.m_flags = 2;
-	model->m_base.m_first = CharBuffer24("NoName");
-	model->m_base.m_second = CharBuffer24("");
-	model->m_physical.m_position.m_x = 0.0f;
-	model->m_physical.m_position.m_y = 0.0f;
-	model->m_physical.m_position.m_z = 0.0f;
-	model->m_physical.m_orientation.m_x = 0.0f;
-	model->m_physical.m_orientation.m_y = 0.0f;
-	model->m_physical.m_orientation.m_z = 0.0f;
-	model->m_physical.m_orientation.m_w = 1.0f;
-	model->m_physical.m_contactFriction = 0.5f;
-	model->m_physical.m_contactResponse = 0.5f;
-	model->m_physical.m_propertyIndex = 0;
-	model->m_physical.m_mass = 1.0f;
-	model->m_physical.m_inertia.m_x = 1.0f;
-	model->m_physical.m_inertia.m_y = 1.0f;
-	model->m_physical.m_inertia.m_z = 1.0f;
-	CharBuffer128 path("");
-	memcpy(model->m_path, path.m_data, sizeof(model->m_path));
-	model->m_childFlags &= ~3u;
-}
-
-struct BonusPickupModelTemplateStartup {
-	BonusPickupModelTemplateStartup() { InitializeBonusPickupModelTemplate(); }
-};
-static BonusPickupModelTemplateStartup g_bonusPickupModelTemplateStartup;
 
 // Slot +0x10. On the first setup builds the bobbing model from the bonus
 // game manager's model path and lifts the pickup half a unit. Every setup

@@ -220,12 +220,15 @@ void GameManager::RenderFrame(LegoFloat p_frameDelta)
 				colorWords[9] = 0x3f800000;
 
 				dispatch->m_setDepthState(renderer, NULL, 0);
-				const LegoFloat step = 0.02349624f;
+				// One stripe per stencil value, a 32nd of the screen high and
+				// 0.0235 wide; word 9 takes the row number's raw bits (retail).
+				const LegoFloat width = 0.02349624f;
 				for (LegoS32 row = 0; row < 32; ++row) {
-					LegoFloat lower = (LegoFloat) row * step;
-					LegoFloat upper = (LegoFloat) (row + 1) * step;
+					LegoFloat lower = (LegoFloat) row * 0.03125f;
+					LegoFloat upper = (LegoFloat) (row + 1) * 0.03125f;
+					stripeWords[9] = (LegoU32) row;
 					memcpy(&stripeWords[10], &lower, sizeof(lower));
-					memcpy(&stripeWords[11], &step, sizeof(step));
+					memcpy(&stripeWords[11], &width, sizeof(width));
 					memcpy(&stripeWords[12], &upper, sizeof(upper));
 					dispatch->m_setStencilOperation(renderer, NULL, 2, 2, (LegoU32) row);
 					dispatch->m_setStencilOperation(renderer, NULL, 1, 2, (LegoU32) row);

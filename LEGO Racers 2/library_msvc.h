@@ -1,6 +1,12 @@
 #if 0
 // Identified library routines; measured separately from reconstructed game code.
 
+// The compiler-generated array constructor helper (no exception handling):
+// calls the constructor on each element. Generated in every object that
+// needs it; the linker keeps one copy.
+// SYNTHETIC: LEGORACERS2 0x00401020
+// `vector constructor iterator'
+
 // LIBRARY: LEGORACERS2 0x004a2050
 // ?DeleteMediaType@@YGXPAU_AMMediaType@@@Z
 

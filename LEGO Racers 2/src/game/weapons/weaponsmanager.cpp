@@ -22,139 +22,100 @@
 
 #include <string.h>
 
-// Retail passes the writable empty string at 0x00553888; its extent is unknown.
-static LegoChar g_weaponEmptyName[8] = "";
-
-// The weapon templates. Retail fills each one in its own start-up
-// initialiser; all are named "Weapon slizer" and differ in flags, model and
-// physical settings. Five weapon classes share the first.
-// GLOBAL: LEGORACERS2 0x00572fc0
-static FoyerModelRenderTemplate g_weaponTemplate;
-// GLOBAL: LEGORACERS2 0x00573580
-static FoyerModelRenderTemplate g_weaponTemplate0x4f0;
-// GLOBAL: LEGORACERS2 0x00573fb0
-static FoyerModelRenderTemplate g_weaponCorkscrewTemplate;
-// GLOBAL: LEGORACERS2 0x005740a8
-static FoyerModelRenderTemplate g_weaponTemplate0x9f8;
-// GLOBAL: LEGORACERS2 0x00576490
-static FoyerModelRenderTemplate g_weaponSlizerTemplate;
-
-inline void FillWeaponTemplate(
-	FoyerModelRenderTemplate* p_template,
-	LegoU32 p_flags,
-	LegoFloat p_friction,
-	LegoFloat p_response,
-	LegoFloat p_mass,
-	LegoFloat p_inertia,
-	const LegoChar* p_modelPath
-)
-{
-	p_template->m_base.m_flags = p_flags;
-	p_template->m_base.m_first = CharBuffer24("NoName");
-	p_template->m_base.m_second = CharBuffer24(g_weaponEmptyName);
-	p_template->m_physical.m_position.m_x = 0.0f;
-	p_template->m_physical.m_position.m_y = 0.0f;
-	p_template->m_physical.m_position.m_z = 0.0f;
-	p_template->m_physical.m_orientation.m_x = 0.0f;
-	p_template->m_physical.m_orientation.m_y = 0.0f;
-	p_template->m_physical.m_orientation.m_z = 0.0f;
-	p_template->m_physical.m_orientation.m_w = 1.0f;
-	p_template->m_physical.m_contactFriction = p_friction;
-	p_template->m_physical.m_contactResponse = p_response;
-	p_template->m_physical.m_propertyIndex = 0;
-	p_template->m_physical.m_mass = p_mass;
-	p_template->m_physical.m_inertia.m_x = p_inertia;
-	p_template->m_physical.m_inertia.m_y = p_inertia;
-	p_template->m_physical.m_inertia.m_z = p_inertia;
-	CharBuffer128 path(p_modelPath);
-	memcpy(p_template->m_path, path.m_data, sizeof(p_template->m_path));
-	p_template->m_childFlags = 0;
-	p_template->m_base.m_first = CharBuffer24("Weapon slizer");
-}
-
-// The five retail initialisers write every field in line; these drafts share
-// one helper.
-// STUB: LEGORACERS2 0x00481050
-static void InitializeWeaponTemplate()
-{
-	FillWeaponTemplate(
-		&g_weaponTemplate,
-		0xa,
-		0.5f,
-		0.5f,
-		1.0f,
-		1.0f,
-		"game data\\common\\models\\pickups\\pickup.md2"
-	);
-}
-
-// STUB: LEGORACERS2 0x00481760
-static void InitializeWeaponTemplate0x4f0()
-{
-	FillWeaponTemplate(
-		&g_weaponTemplate0x4f0,
-		0xa,
-		0.5f,
-		0.5f,
-		1.0f,
-		1.0f,
-		"game data\\common\\weapons\\bloodhound\\models\\bloodhound_weapon.md2"
-	);
-}
-
-// STUB: LEGORACERS2 0x00483880
-static void InitializeWeaponCorkscrewTemplate()
-{
-	FillWeaponTemplate(
-		&g_weaponCorkscrewTemplate,
-		0,
-		0.0f,
-		1.0f,
-		1.0f,
-		1.0f,
-		"game data\\common\\weapons\\corkscrew\\models\\corkscrew_rocket.md2"
-	);
-}
-
-// STUB: LEGORACERS2 0x00485ae0
-static void InitializeWeaponTemplate0x9f8()
-{
-	FillWeaponTemplate(
-		&g_weaponTemplate0x9f8,
-		0xa,
-		0.5f,
-		0.5f,
-		10.0f,
-		0.1f,
-		"game data\\arctic\\objects\\models\\bergs_icicle.md2"
-	);
-}
-
-// STUB: LEGORACERS2 0x0048b540
-static void InitializeWeaponSlizerTemplate()
-{
-	FillWeaponTemplate(
-		&g_weaponSlizerTemplate,
-		2,
-		0.0f,
-		1.0f,
-		1.0f,
-		1.0f,
-		"game data\\common\\weapons\\slizer disk\\slizer disk.md2"
-	);
-}
-
-struct WeaponTemplateStartup {
-	WeaponTemplateStartup()
+// A weapon's template (retail sInitLegoWeapon): a physical model template
+// renamed "Weapon slizer", whatever the weapon (retail names all five so).
+struct LegoWeaponTemplate : FoyerModelRenderTemplate {
+	LegoWeaponTemplate(const FoyerModelRenderTemplate& p_template) : FoyerModelRenderTemplate(p_template)
 	{
-		InitializeWeaponTemplate();
-		InitializeWeaponTemplate0x4f0();
-		InitializeWeaponCorkscrewTemplate();
-		InitializeWeaponTemplate0x9f8();
-		InitializeWeaponSlizerTemplate();
+		m_base.m_first = CharBuffer24("Weapon slizer");
 	}
 };
-static WeaponTemplateStartup g_weaponTemplateStartup;
+
+// The weapon templates, each built by its own start-up initialiser
+// (staticinitializers.h): at the origin, unrotated, contact property 0. Five
+// weapon classes share the first.
+// GLOBAL: LEGORACERS2 0x00572fc0
+static LegoWeaponTemplate g_weaponTemplate = FoyerModelRenderTemplate(
+	GameObjectTemplate(0xa),
+	PhysicalLifecycleParameters(
+		AtomPhysicsParameters(
+			Vector3Value(0.0f, 0.0f, 0.0f),
+			QuaternionValue(Vector3Value(0.0f, 0.0f, 0.0f), 1.0f),
+			0.5f,
+			0.5f,
+			0
+		),
+		1.0f,
+		Vector3Value(1.0f, 1.0f, 1.0f)
+	),
+	CharBuffer128("game data\\common\\models\\pickups\\pickup.md2")
+);
+// GLOBAL: LEGORACERS2 0x00573580
+static LegoWeaponTemplate g_weaponTemplate0x4f0 = FoyerModelRenderTemplate(
+	GameObjectTemplate(0xa),
+	PhysicalLifecycleParameters(
+		AtomPhysicsParameters(
+			Vector3Value(0.0f, 0.0f, 0.0f),
+			QuaternionValue(Vector3Value(0.0f, 0.0f, 0.0f), 1.0f),
+			0.5f,
+			0.5f,
+			0
+		),
+		1.0f,
+		Vector3Value(1.0f, 1.0f, 1.0f)
+	),
+	CharBuffer128("game data\\common\\weapons\\bloodhound\\models\\bloodhound_weapon.md2")
+);
+// The corkscrew and the slizer copy a weapon template into a plain one
+// (retail: their weapons have template types of their own).
+// GLOBAL: LEGORACERS2 0x00573fb0
+static FoyerModelRenderTemplate g_weaponCorkscrewTemplate = LegoWeaponTemplate(FoyerModelRenderTemplate(
+	GameObjectTemplate(0),
+	PhysicalLifecycleParameters(
+		AtomPhysicsParameters(
+			Vector3Value(0.0f, 0.0f, 0.0f),
+			QuaternionValue(Vector3Value(0.0f, 0.0f, 0.0f), 1.0f),
+			0.0f,
+			1.0f,
+			0
+		),
+		1.0f,
+		Vector3Value(1.0f, 1.0f, 1.0f)
+	),
+	CharBuffer128("game data\\common\\weapons\\corkscrew\\models\\corkscrew_rocket.md2")
+));
+// GLOBAL: LEGORACERS2 0x005740a8
+static LegoWeaponTemplate g_weaponTemplate0x9f8 = FoyerModelRenderTemplate(
+	GameObjectTemplate(0xa),
+	PhysicalLifecycleParameters(
+		AtomPhysicsParameters(
+			Vector3Value(0.0f, 0.0f, 0.0f),
+			QuaternionValue(Vector3Value(0.0f, 0.0f, 0.0f), 1.0f),
+			0.5f,
+			0.5f,
+			0
+		),
+		10.0f,
+		Vector3Value(0.1f, 0.1f, 0.1f)
+	),
+	CharBuffer128("game data\\arctic\\objects\\models\\bergs_icicle.md2")
+);
+// GLOBAL: LEGORACERS2 0x00576490
+static FoyerModelRenderTemplate g_weaponSlizerTemplate = LegoWeaponTemplate(FoyerModelRenderTemplate(
+	GameObjectTemplate(2),
+	PhysicalLifecycleParameters(
+		AtomPhysicsParameters(
+			Vector3Value(0.0f, 0.0f, 0.0f),
+			QuaternionValue(Vector3Value(0.0f, 0.0f, 0.0f), 1.0f),
+			0.0f,
+			1.0f,
+			0
+		),
+		1.0f,
+		Vector3Value(1.0f, 1.0f, 1.0f)
+	),
+	CharBuffer128("game data\\common\\weapons\\slizer disk\\slizer disk.md2")
+));
 
 GameObject* __fastcall WeaponsManagerDestroy(GameObject*, void*, LegoU32);
 void __fastcall WeaponsManagerInitialize(GameObject*, void*);

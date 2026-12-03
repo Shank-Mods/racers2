@@ -8,14 +8,39 @@
 
 struct PhysicalLifecycleState;
 
-struct PhysicalLifecycleParameters {
+// Rigid-body start-up parameters (retail sInitAtomPhysics): placement and
+// contact behaviour.
+struct AtomPhysicsParameters {
+	AtomPhysicsParameters() {}
+	AtomPhysicsParameters(
+		const Vector3& p_position,
+		const Quaternion& p_orientation,
+		LegoFloat p_contactFriction,
+		LegoFloat p_contactResponse,
+		LegoU32 p_propertyIndex
+	)
+		: m_position(p_position), m_orientation(p_orientation), m_contactFriction(p_contactFriction),
+		  m_contactResponse(p_contactResponse), m_propertyIndex(p_propertyIndex)
+	{
+	}
 	Vector3 m_position;          // 0x00
 	Quaternion m_orientation;    // 0x0c
 	LegoFloat m_contactFriction; // 0x1c
 	LegoFloat m_contactResponse; // 0x20
 	LegoU32 m_propertyIndex;     // 0x24
-	LegoFloat m_mass;            // 0x28
-	Vector3 m_inertia;           // 0x2c
+};
+DECOMP_SIZE_ASSERT(AtomPhysicsParameters, 0x28);
+
+// A moving body's parameters (retail sInitMobilePhysics): the rigid body plus
+// mass and the diagonal of its inertia tensor.
+struct PhysicalLifecycleParameters : AtomPhysicsParameters {
+	PhysicalLifecycleParameters() {}
+	PhysicalLifecycleParameters(const AtomPhysicsParameters& p_body, LegoFloat p_mass, const Vector3& p_inertia)
+		: AtomPhysicsParameters(p_body), m_mass(p_mass), m_inertia(p_inertia)
+	{
+	}
+	LegoFloat m_mass;  // 0x28
+	Vector3 m_inertia; // 0x2c
 };
 DECOMP_SIZE_ASSERT(PhysicalLifecycleParameters, 0x38);
 DECOMP_STATIC_ASSERT(offsetof(PhysicalLifecycleParameters, m_mass) == 0x28);

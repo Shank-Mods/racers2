@@ -1357,9 +1357,25 @@ struct WeaponPickup : GameObject {
 DECOMP_SIZE_ASSERT(WeaponPickup, 0xd0);
 DECOMP_STATIC_ASSERT(offsetof(WeaponPickup, m_brick) == 0xc0);
 
-// The floating brick's record, built at start-up by 0x00489090.
+// The floating brick's record: a "PowerupBrick" without a parent, at the
+// origin, mass 1, unit inertia; built by its start-up initialiser
+// (staticinitializers.h).
 // GLOBAL: LEGORACERS2 0x00575920
-static FoyerModelRenderTemplate g_powerupBrickTemplate;
+static FoyerModelRenderTemplate g_powerupBrickTemplate = FoyerModelRenderTemplate(
+	GameObjectTemplate(2, CharBuffer24("PowerupBrick")),
+	PhysicalLifecycleParameters(
+		AtomPhysicsParameters(
+			Vector3Value(0.0f, 0.0f, 0.0f),
+			QuaternionValue(Vector3Value(0.0f, 0.0f, 0.0f), 1.0f),
+			0.5f,
+			0.5f,
+			0
+		),
+		1.0f,
+		Vector3Value(1.0f, 1.0f, 1.0f)
+	),
+	"game data\\common\\models\\pickups\\yellow_brick.md2"
+);
 
 GameObject* __fastcall ConstructWeaponPickupObject(WeaponPickup* p_object, void*, GameObjectTemplate* p_template);
 GameObject* __fastcall DestroyWeaponPickup(GameObject* p_object, void*, LegoU32 p_flags);
@@ -1424,38 +1440,6 @@ static const TrackPickupTransformDispatch g_weaponPickupTransformDispatch = {
 };
 
 #undef PICKUP_CALLBACK
-
-// A "PowerupBrick" without a parent, at the origin, mass 1, unit inertia.
-// STUB: LEGORACERS2 0x00489090
-void InitializePowerupBrickTemplate()
-{
-	FoyerModelRenderTemplate* brick = &g_powerupBrickTemplate;
-	brick->m_base.m_flags = 2;
-	brick->m_base.m_first = CharBuffer24("PowerupBrick");
-	brick->m_base.m_second = CharBuffer24("");
-	brick->m_physical.m_position.m_x = 0.0f;
-	brick->m_physical.m_position.m_y = 0.0f;
-	brick->m_physical.m_position.m_z = 0.0f;
-	brick->m_physical.m_orientation.m_x = 0.0f;
-	brick->m_physical.m_orientation.m_y = 0.0f;
-	brick->m_physical.m_orientation.m_z = 0.0f;
-	brick->m_physical.m_orientation.m_w = 1.0f;
-	brick->m_physical.m_contactFriction = 0.5f;
-	brick->m_physical.m_contactResponse = 0.5f;
-	brick->m_physical.m_propertyIndex = 0;
-	brick->m_physical.m_mass = 1.0f;
-	brick->m_physical.m_inertia.m_x = 1.0f;
-	brick->m_physical.m_inertia.m_y = 1.0f;
-	brick->m_physical.m_inertia.m_z = 1.0f;
-	CharBuffer128 path("game data\\common\\models\\pickups\\yellow_brick.md2");
-	memcpy(brick->m_path, path.m_data, sizeof(brick->m_path));
-	brick->m_childFlags &= ~3u;
-}
-
-struct PowerupBrickTemplateStartup {
-	PowerupBrickTemplateStartup() { InitializePowerupBrickTemplate(); }
-};
-static PowerupBrickTemplateStartup g_powerupBrickTemplateStartup;
 
 // STUB: LEGORACERS2 0x00489220
 GameObject* __fastcall ConstructWeaponPickupObject(WeaponPickup* p_object, void*, GameObjectTemplate* p_template)

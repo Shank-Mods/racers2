@@ -43,7 +43,6 @@ struct ControllerSceneDispatch {
 extern const ControllerSceneDispatch g_controllerSceneObjectDispatch;
 void __cdecl InitializeControllerSceneAngularFrequency();
 void __cdecl InitializeControllerSceneSoundTemplate();
-void __cdecl InitializeControllerSceneObjectTemplate();
 GameObject* __cdecl GetControllerSceneObject();
 void __cdecl ResetControllerInputState();
 void __fastcall InitializeControllerSceneObject(GameObject*, void*);

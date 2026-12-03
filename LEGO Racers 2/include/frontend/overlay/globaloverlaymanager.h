@@ -141,6 +141,7 @@ DECOMP_STATIC_ASSERT(offsetof(GlobalOverlayManager, m_recordNodeRoot) == 0x248fc
 DECOMP_STATIC_ASSERT(offsetof(GlobalOverlayManager, m_recordHeads) == 0x24900);
 DECOMP_STATIC_ASSERT(offsetof(GlobalOverlayManager, m_recordListCount) == 0x24940);
 DECOMP_STATIC_ASSERT(offsetof(GlobalOverlayManager, m_unk0x24944) == 0x24944);
+DECOMP_STATIC_ASSERT(offsetof(GlobalOverlayManager, m_localizedStrings) == 0x24948); // GetLocalizedStringTable
 DECOMP_STATIC_ASSERT(offsetof(GlobalOverlayManager, m_unk0x2494c) == 0x2494c);
 
 // Retail constructs the manager in place in static storage at 0x00655228 and

@@ -33,6 +33,7 @@ DECOMP_SIZE_ASSERT(Vector3, 0x0c);
 // this shape: each gets a start-up routine that stores the three values.
 class Vector3Value : public Vector3 {
 public:
+	Vector3Value() {}
 	Vector3Value(LegoFloat p_x, LegoFloat p_y, LegoFloat p_z)
 	{
 		m_x = p_x;

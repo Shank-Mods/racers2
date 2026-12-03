@@ -62,8 +62,6 @@ GameControllerScore* __fastcall GetControllerWorldScore(void*, void*, LegoU32, L
 void __fastcall SetControllerWorldScore(void*, void*, LegoU32, LegoU32, const GameControllerScore*); // 40af90
 void __fastcall LoadFoyerScene(FoyerSceneResourceView*, void*, GameObject*, LegoU32);              // 47fa00
 
-// Retail passes the writable empty string at 0x00553888; its extent is unknown.
-static LegoChar g_bonusEmptyName[8] = "";
 
 // The deadlines of the clock's warning beeps (TIMER_WARN): one beep each
 // time the clock drops below the next entry.
@@ -401,20 +399,7 @@ LegoU32 __fastcall UpdateArcticBonusGame(BonusGameManager* p_manager, void*, Leg
 }
 
 // GLOBAL: LEGORACERS2 0x00578218
-static GameObjectTemplate g_bonusGameTemplate;
-
-// STUB: LEGORACERS2 0x004966a0
-static void InitializeBonusGameTemplate()
-{
-	g_bonusGameTemplate.m_flags = 2;
-	g_bonusGameTemplate.m_first = CharBuffer24("NoName");
-	g_bonusGameTemplate.m_second = CharBuffer24(g_bonusEmptyName);
-}
-
-struct BonusGameTemplateStartup {
-	BonusGameTemplateStartup() { InitializeBonusGameTemplate(); }
-};
-static BonusGameTemplateStartup g_bonusGameTemplateStartup;
+static GameObjectTemplate g_bonusGameTemplate = GameObjectTemplate(2, CharBuffer24("NoName"), CharBuffer24(""));
 
 // Retail builds the type word with GameObjectType's constructor (0x00401410).
 // STUB: LEGORACERS2 0x00496700

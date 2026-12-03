@@ -2,6 +2,7 @@
 #define LEGORACERS2_QUATERNION_H
 
 #include "decomp.h"
+#include "math/vector3.h"
 #include "types.h"
 
 class PackedQuaternion;
@@ -37,6 +38,20 @@ public:
 		m_x = p_x;
 		m_y = p_y;
 		m_z = p_z;
+		m_w = p_w;
+	}
+	// Retail's Quaternion(const Vector&, float): vector part and scalar part.
+	QuaternionValue(const Vector3& p_vector, LegoFloat p_w)
+	{
+#if LR2_MSVC_X86_TRICKS
+		// Retail copies the vector part as a whole Vector (its quaternion
+		// holds one); component stores change how VC6 lays out the temporaries.
+		*(Vector3*) this = p_vector;
+#else
+		m_x = p_vector.m_x;
+		m_y = p_vector.m_y;
+		m_z = p_vector.m_z;
+#endif
 		m_w = p_w;
 	}
 };

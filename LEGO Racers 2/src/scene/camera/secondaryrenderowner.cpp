@@ -100,8 +100,20 @@ const PhysicalLifecycleDispatch g_secondaryRenderPhysicalDispatch = {
 };
 #undef RENDER_PHYSICAL_CALLBACK
 
+// At the origin, unrotated, unit mass and inertia; built by its start-up
+// initialiser (staticinitializers.h).
 // GLOBAL: LEGORACERS2 0x00679eb8
-static PhysicalLifecycleParameters g_secondaryRenderPhysicalParameters;
+static PhysicalLifecycleParameters g_secondaryRenderPhysicalParameters = PhysicalLifecycleParameters(
+	AtomPhysicsParameters(
+		Vector3Value(0.0f, 0.0f, 0.0f),
+		QuaternionValue(Vector3Value(0.0f, 0.0f, 0.0f), 1.0f),
+		0.5f,
+		0.5f,
+		0
+	),
+	1.0f,
+	Vector3Value(1.0f, 1.0f, 1.0f)
+);
 
 static inline const SecondaryRenderOwnerDispatch* RenderDispatch(SecondaryRenderOwner* p_owner)
 {
@@ -205,25 +217,6 @@ struct CameraFactoryRegistration : GameObjectFactoryEntry {
 // Registered by the static initializer at 0x004b9a50.
 // GLOBAL: LEGORACERS2 0x00679e98
 static CameraFactoryRegistration g_cameraFactoryRegistration;
-
-// STUB: LEGORACERS2 0x004b9d50
-static void InitializeSecondaryRenderParameters()
-{
-	g_secondaryRenderPhysicalParameters.m_position.SetValues(0.0f, 0.0f, 0.0f);
-	g_secondaryRenderPhysicalParameters.m_orientation.m_x = 0.0f;
-	g_secondaryRenderPhysicalParameters.m_orientation.m_y = 0.0f;
-	g_secondaryRenderPhysicalParameters.m_orientation.m_z = 0.0f;
-	g_secondaryRenderPhysicalParameters.m_orientation.m_w = 1.0f;
-	g_secondaryRenderPhysicalParameters.m_contactFriction = 0.5f;
-	g_secondaryRenderPhysicalParameters.m_contactResponse = 0.5f;
-	g_secondaryRenderPhysicalParameters.m_propertyIndex = 0;
-	g_secondaryRenderPhysicalParameters.m_mass = 1.0f;
-	g_secondaryRenderPhysicalParameters.m_inertia.SetValues(1.0f, 1.0f, 1.0f);
-}
-struct SecondaryRenderParameterInitializer {
-	SecondaryRenderParameterInitializer() { InitializeSecondaryRenderParameters(); }
-};
-static SecondaryRenderParameterInitializer g_secondaryRenderParameterInitializer;
 
 // STUB: LEGORACERS2 0x004b9e40
 GameObject* __fastcall ConstructSecondaryRenderOwner(

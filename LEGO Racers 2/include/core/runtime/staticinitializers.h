@@ -523,6 +523,8 @@
 // Static initializer for g_raceStartLightBestTime
 // FUNCTION: LEGORACERS2 0x0043deb0
 // Static initializer for g_raceStartPowerScale
+// FUNCTION: LEGORACERS2 0x0043dee0
+// Static initializer for g_bergRacerBodyTemplate
 
 // game/race/carbrickmanager.cpp
 // FUNCTION: LEGORACERS2 0x0043ea00
@@ -653,6 +655,16 @@
 // Static initializer for g_raceStartLightBestTime
 // FUNCTION: LEGORACERS2 0x0044e400
 // Static initializer for g_raceStartPowerScale
+
+// game/character/charactervisualconstructor.cpp
+// FUNCTION: LEGORACERS2 0x0044e4c0
+// Static initializer for g_humanCharacterVisualBodyTemplate
+// FUNCTION: LEGORACERS2 0x0044e6b0
+// Static initializer for g_characterVisualHeadTemplate
+// FUNCTION: LEGORACERS2 0x0044e850
+// Static initializer for g_alienCharacterVisualBodyTemplate
+// FUNCTION: LEGORACERS2 0x0044ea40
+// Static initializer for g_ramaCharacterVisualBodyTemplate
 
 // game/world/checkpoints.cpp
 // FUNCTION: LEGORACERS2 0x00451aa0
@@ -864,7 +876,7 @@
 
 // game/character/characterpartpreset.cpp (retail has the presets in the
 // same file as the car selector)
-// STUB: LEGORACERS2 0x00466470
+// FUNCTION: LEGORACERS2 0x00466470
 // Static initializer for g_characterPartPresets
 
 // frontend/preview/secondarycarselector.cpp
@@ -1075,6 +1087,10 @@
 // FUNCTION: LEGORACERS2 0x0047ccb0
 // Static initializer for g_animationShortBlendRate
 
+// scene/effects/controllersceneobject.cpp
+// FUNCTION: LEGORACERS2 0x0047e290
+// Static initializer for g_controllerSceneObjectTemplate
+
 // scene/scripts/scripttrigger.cpp
 // FUNCTION: LEGORACERS2 0x0047e7e0
 // Static initializer for g_twoPi
@@ -1108,6 +1124,10 @@
 // Static initializer for g_twoPi
 
 // game/weapons/weaponsmanager.cpp
+// FUNCTION: LEGORACERS2 0x00481050
+// Static initializer for g_weaponTemplate
+
+// game/weapons/weaponsmanager.cpp
 // FUNCTION: LEGORACERS2 0x004815b0
 // Static initializer for g_twoPi
 
@@ -1131,6 +1151,10 @@
 // FUNCTION: LEGORACERS2 0x00481740
 // Static initializer for g_bloodhoundBurstColor
 
+// game/weapons/weaponsmanager.cpp
+// FUNCTION: LEGORACERS2 0x00481760
+// Static initializer for g_weaponTemplate0x4f0
+
 // game/weapons/weaponcorkscrew.cpp
 // FUNCTION: LEGORACERS2 0x00483540
 // Static initializer for g_twoPi
@@ -1140,6 +1164,18 @@
 // Static initializer for g_animationBlendRate
 // FUNCTION: LEGORACERS2 0x004835b0
 // Static initializer for g_animationShortBlendRate
+
+// game/weapons/weaponcorkscrew.cpp
+// FUNCTION: LEGORACERS2 0x004835e0
+// Static initializer for g_corkscrewSpinnerTemplate
+
+// game/weapons/weaponcorkscrew.cpp
+// FUNCTION: LEGORACERS2 0x004836e0
+// Static initializer for g_corkscrewDrillTemplate
+
+// game/weapons/weaponsmanager.cpp
+// FUNCTION: LEGORACERS2 0x00483880
+// Static initializer for g_weaponCorkscrewTemplate
 
 // game/weapons/weaponicespikes.cpp
 // FUNCTION: LEGORACERS2 0x00485a20
@@ -1152,6 +1188,10 @@
 // Static initializer for g_animationBlendRate
 // FUNCTION: LEGORACERS2 0x00485a90
 // Static initializer for g_animationShortBlendRate
+
+// game/weapons/weaponsmanager.cpp
+// FUNCTION: LEGORACERS2 0x00485ae0
+// Static initializer for g_weaponTemplate0x9f8
 
 // game/weapons/weaponnemesis.cpp
 // FUNCTION: LEGORACERS2 0x00486aa0
@@ -1178,6 +1218,10 @@
 // Static initializer for g_animationShortBlendRate
 
 // game/world/trackpickups.cpp
+// FUNCTION: LEGORACERS2 0x00489090
+// Static initializer for g_powerupBrickTemplate
+
+// game/world/trackpickups.cpp
 // FUNCTION: LEGORACERS2 0x004899b0
 // Static initializer for g_weaponPickupFactoryRegistration
 
@@ -1202,6 +1246,12 @@
 // Static initializer for g_animationBlendRate
 // FUNCTION: LEGORACERS2 0x0048b510
 // Static initializer for g_animationShortBlendRate
+
+// game/weapons/weaponsmanager.cpp
+// FUNCTION: LEGORACERS2 0x0048b540
+// Static initializer for g_weaponSlizerTemplate
+
+// game/weapons/weaponslizer.cpp
 // FUNCTION: LEGORACERS2 0x0048b720
 // Static initializer for g_slizerSpinRate
 // FUNCTION: LEGORACERS2 0x0048b750
@@ -1224,6 +1274,10 @@
 // Static initializer for g_slizerFireSound
 // STUB: LEGORACERS2 0x0048d1f0
 // Static initializer for g_slizerExplodeSound
+
+// game/weapons/weaponcorkscrew.cpp
+// FUNCTION: LEGORACERS2 0x0048d410
+// Static initializer for g_diskSensorTemplate
 
 // game/weapons/weaponstealth.cpp
 // FUNCTION: LEGORACERS2 0x0048da60
@@ -1348,6 +1402,8 @@
 // Static initializer for g_bonusPickupBobRate
 // FUNCTION: LEGORACERS2 0x00495af0
 // Static initializer for g_bonusPickupFlightRate
+// FUNCTION: LEGORACERS2 0x00495ba0
+// Static initializer for g_bonusPickupModelTemplate
 // FUNCTION: LEGORACERS2 0x00496490
 // Static initializer for g_bonusPickupFactoryRegistration
 
@@ -1374,6 +1430,8 @@
 // Static initializer for g_bonusPickupColor
 // FUNCTION: LEGORACERS2 0x00496670
 // Static initializer for g_bonusTargetColor
+// FUNCTION: LEGORACERS2 0x004966a0
+// Static initializer for g_bonusGameTemplate
 // FUNCTION: LEGORACERS2 0x00498550
 // Static initializer for g_twoPi
 // FUNCTION: LEGORACERS2 0x00498570
@@ -1529,6 +1587,10 @@
 // FUNCTION: LEGORACERS2 0x004b9a30
 // Static initializer for g_twoPi
 
+// scene/camera/secondaryrenderowner.cpp
+// FUNCTION: LEGORACERS2 0x004b9d50
+// Static initializer for g_secondaryRenderPhysicalParameters
+
 // render/capture/screenshot.cpp
 // FUNCTION: LEGORACERS2 0x004bb1c0
 // Static initializer for g_twoPi
@@ -1572,6 +1634,10 @@
 // scene/objects/foyertemplatecallbacks.cpp
 // FUNCTION: LEGORACERS2 0x004c1d90
 // Static initializer for g_twoPi
+
+// frontend/secondary/secondarymanagerlifecycle.cpp
+// FUNCTION: LEGORACERS2 0x004c2ef0
+// Static initializer for g_secondaryLightBaseTemplate
 
 // platform/window/gamewindow.cpp
 // FUNCTION: LEGORACERS2 0x004c2fd0
