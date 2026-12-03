@@ -3,7 +3,14 @@
 #include "core/runtime/startup.h"
 #include "render/device/displayconfig.h"
 
+#if LR2_PLATFORM_LAYER
+// Portable builds: the dialog and the registry through the host layer
+// (docs/platform-layer.md, stage 2).
+#include "platform/host/hostapp.h"
+#include "platform/host/hostsettings.h"
+#else
 #include <winreg.h>
+#endif
 
 // GLOBAL: LEGORACERS2 0x00549780
 static const DWORD g_dialogCheckboxStates[2] = {BST_UNCHECKED, BST_CHECKED};
@@ -29,6 +36,7 @@ const DisplaySetting k_displaySettings[] = {
 
 const char k_registryPath[] = "Software\\Attention To Detail\\Rendering Options";
 
+#if !LR2_PLATFORM_LAYER
 inline HKEY OpenDisplaySettingsKey(HKEY p_initialKey)
 {
 	// Retail reuses the wParam slot for the output and ignores API failure.
@@ -47,17 +55,72 @@ inline HKEY OpenDisplaySettingsKey(HKEY p_initialKey)
 	);
 	return key;
 }
+#endif
 } // namespace
 
 // FUNCTION: LEGORACERS2 0x0049a800
 INT_PTR ShowApplicationSettingsDialog()
 {
+#if LR2_PLATFORM_LAYER
+	return HostRunDialog(g_hInstance, 0x66, ApplicationSettingsDialogProc);
+#else
 	return DialogBoxParam(g_hInstance, MAKEINTRESOURCE(0x66), NULL, ApplicationSettingsDialogProc, 0);
+#endif
 }
 
 // STUB: LEGORACERS2 0x0049a820
 INT_PTR CALLBACK ApplicationSettingsDialogProc(HWND p_window, UINT p_message, WPARAM p_wParam, LPARAM p_lParam)
 {
+#if LR2_PLATFORM_LAYER
+	const unsigned int settingCount = sizeof(k_displaySettings) / sizeof(k_displaySettings[0]);
+	(void) p_lParam;
+	if (p_message == WM_INITDIALOG) {
+		HostSettings* key = HostOpenSettings(e_hostSettingsMachine, k_registryPath, NULL);
+		for (unsigned int index = 0; index < settingCount; ++index) {
+			const DisplaySetting& setting = k_displaySettings[index];
+			LegoU32 value;
+			if (HostReadSettingNumber(key, setting.m_registryName, &value)) {
+				g_displayConfiguration->*(setting.m_member) = value;
+			}
+		}
+		for (unsigned int stateIndex = 0; stateIndex < settingCount; ++stateIndex) {
+			const DisplaySetting& setting = k_displaySettings[stateIndex];
+			HostSetDialogCheck(
+				p_window,
+				setting.m_controlId,
+				g_dialogCheckboxStates[g_displayConfiguration->*(setting.m_member)]
+			);
+		}
+		HostCloseSettings(key);
+		return TRUE;
+	}
+
+	if (p_message == WM_COMMAND) {
+		switch (LOWORD(p_wParam)) {
+		case IDOK: {
+			HostSettings* key = HostOpenSettings(e_hostSettingsMachine, k_registryPath, NULL);
+			for (unsigned int index = 0; index < settingCount; ++index) {
+				const DisplaySetting& setting = k_displaySettings[index];
+				LegoU32 value = HostGetDialogCheck(p_window, setting.m_controlId) == BST_CHECKED;
+				g_displayConfiguration->*(setting.m_member) = value;
+			}
+			for (unsigned int valueIndex = 0; valueIndex < settingCount; ++valueIndex) {
+				const DisplaySetting& setting = k_displaySettings[valueIndex];
+				HostWriteSettingNumber(key, setting.m_registryName, g_displayConfiguration->*(setting.m_member));
+			}
+			HostCloseSettings(key);
+			HostEndDialog(p_window, IDOK);
+			return TRUE;
+		}
+		case IDCANCEL:
+			HostEndDialog(p_window, IDCANCEL);
+			return TRUE;
+		}
+		return TRUE;
+	}
+
+	return FALSE;
+#else
 	if (p_message == WM_INITDIALOG) {
 		HKEY key = OpenDisplaySettingsKey((HKEY) p_wParam);
 		DWORD value = p_message;
@@ -111,4 +174,5 @@ INT_PTR CALLBACK ApplicationSettingsDialogProc(HWND p_window, UINT p_message, WP
 	}
 
 	return FALSE;
+#endif
 }
