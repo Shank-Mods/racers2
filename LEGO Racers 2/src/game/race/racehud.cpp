@@ -501,7 +501,10 @@ void RaceHudPositions::GetRaceHudPositionsFileName(LegoChar* p_path)
 
 
 // One entry per line with at least one number: up to two numbers, then an
-// optional "POS" word. "//" ends a line. PS2 HUDPositions::ReadHUDPositionsFromFile.
+// optional "POS" word. "//" ends a line. FUN_0045dcb0 moves the file cursor
+// past a line and says whether it holds tokens; the tokens are then read
+// with a second cursor from the line's start (retail keeps the copy at
+// [esp+0x20], 0x0042dbbb). PS2 HUDPositions::ReadHUDPositionsFromFile.
 // STUB: LEGORACERS2 0x0042db40
 void RaceHudPositions::ReadRaceHudPositions(const LegoChar* p_path)
 {
@@ -515,6 +518,7 @@ void RaceHudPositions::ReadRaceHudPositions(const LegoChar* p_path)
 	LegoFloat* value = m_values[0];
 	LegoU32* flag = m_isPosition;
 	while (cursor < end) {
+		LegoChar* line = cursor;
 		if (FUN_0045dcb0(&cursor, end) != 0) {
 			continue;
 		}
@@ -522,7 +526,7 @@ void RaceHudPositions::ReadRaceHudPositions(const LegoChar* p_path)
 		while (TRUE) {
 			LegoChar token[256];
 			token[0] = 0;
-			FUN_0045de20(&cursor, end, token, FALSE, TRUE, TRUE);
+			FUN_0045de20(&line, end, token, FALSE, TRUE, TRUE);
 			LegoChar first = token[0];
 			if (first == 0) {
 				break;

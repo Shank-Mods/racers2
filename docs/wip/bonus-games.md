@@ -110,3 +110,36 @@ balloons drop ("BONUS_ARC1" text after 1 s).
 - A full build, `tools/compare.py`, and a run of `/bonus W N` per world.
 - Check the results/award menus (0x29, 0x30) and their mode-4 options at
   runtime.
+
+## Played to a win (2026-12-03)
+
+Driven by the fork option `/autobonus` (`docs/fork-notes.md`, in-game test
+hooks: a key-pressing driver with the real physics), started with `/bonus W
+N` (not Adventure) or from an Adventure story race through a bonus vortex.
+
+- **HUD positions reader fixed** (`ReadRaceHudPositions`, `0x0042db40`):
+  `FUN_0045dcb0` moves the file cursor past a line; retail then reads the
+  line's tokens with a second cursor from the line's start (the copy at
+  [esp+0x20], `0x0042dbbb`). The rebuild read them with the file cursor, so
+  after a line that ended without a comment the next line was skipped: from
+  entry 0x3f on the table was shifted by three (68 entries instead of 73).
+  Only the bonus game HUD uses those entries: the map (0x41/0x42) was drawn
+  as a strip along the top of the screen, and the "TIME LEFT" text, the
+  carried icons and the "0/6" counter were missing. Now all show (map
+  bottom right with the pickups, the arrow and the target; helper-118). The
+  race HUD's entries (0x00-0x3e) were not affected.
+- Won so far: Dino 1 (6/6) and Dino 2 (8/8), both also in the Adventure;
+  Xalax 1 (8/8). Each: the won message (blinking 5 s), then in the
+  Adventure the `bonus_win` scene, **CHOOSE AWARD (GRIP / SHIELD / POWER)**,
+  3 s, **END OF BONUS GAME (CONTINUE / PLAY AGAIN / EXPLORE / QUIT
+  ADVENTURE)**, CONTINUE back to the world's hub. Outside the Adventure the
+  results menu comes at once (menu 0x29).
+- Award recorded: after Dino 1 (SHIELD chosen) the story's award levels
+  (StorySession +0x1dfc) went 0,0,0 -> 0,1,0 and the reward word gained
+  bit 19 (world 2, game 1 completed); after Dino 2 (SHIELD again) 0,2,0 and
+  bit 20. The island HUD's shield counter showed 1, then 2.
+- Winning Dino 1 a second time: no award menu and no `bonus_win` scene
+  (`NotifyBonusGameWon` says already won), straight to END OF BONUS GAME;
+  the award levels stayed the same.
+- Racers that touch the player make him drop his whole load (Mars especially).
+- Key script for the Adventure route: `tools/fork/keys/adventure-bonus-dino.keys`.

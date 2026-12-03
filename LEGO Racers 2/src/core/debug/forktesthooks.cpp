@@ -9,16 +9,21 @@
 #include "frontend/foyer/foyermanager.h"
 #include "frontend/menu/menumanager.h"
 #include "game/controller/gamecontroller.h"
+#include "game/modes/bonusgamemanager.h"
+#include "game/modes/bonuspickup.h"
 #include "game/pause/globalpause.h"
 #include "game/race/legoracer.h"
 #include "game/race/racemanager.h"
 #include "game/session/gamecontrollersession.h"
 #include "game/session/storymanager.h"
 #include "game/world/checkpoints.h"
+#include "math/matrix3.h"
+#include "physics/dynamics/physicallifecycle.h"
 #include "physics/timing/simulationscheduler.h"
 #include "physics/timing/simulationtiming.h"
 #include "platform/window/nativewindow.h"
 #include "render/core/renderer.h"
+#include "decomp.h"
 
 #include <math.h>
 #include <stdio.h>
@@ -648,6 +653,35 @@ GameObject* s_lastRacer = NULL;
 Vector3 s_lastPosition;
 double s_lastPositionTime = 0.0;
 
+// "/autobonus" state (the driver is further down).
+LegoBool32 s_autoBonus = FALSE;
+LegoU8 s_autoKeys[256]; // read by the keyboard merge
+LegoU8 s_autoNext[256];
+LegoS32 s_autoBonusState = -1;
+double s_autoStateStart = 0.0;
+LegoS32 s_autoAward = 0;
+double s_autoShotAt = 0.0;
+LegoU8 s_autoLogged[256];
+double s_autoLast = 0.0;
+Vector3 s_autoLastPosition;
+double s_autoForwardSign = 1.0; // the car's local +Z is its front (checked in game)
+double s_autoStuckTime = 0.0;
+double s_autoReverseUntil = 0.0;
+double s_autoReverseSteer = 0.0;
+double s_autoGoalSince = 0.0;
+double s_autoBestDistance = 0.0;
+double s_autoBestTime = 0.0;
+double s_autoDetourUntil = 0.0;
+double s_autoDetourSide = 1.0;
+LegoS32 s_autoDetours = 0;
+LegoS32 s_autoDodge = 0;
+LegoS32 s_autoGoal = -2; // pickup index, -1 the target, -2 none
+double s_autoSkipUntil[16]; // pickups given up on until this test second
+double s_autoSpeed = 0.0;
+double s_autoHeading = 0.0;
+double s_autoError = 0.0;
+Vector3 s_autoGoalPosition;
+
 LegoBool32 IsReadableObject(const void* p_object, LegoU32 p_size)
 {
 	if (p_object == NULL || IsBadReadPtr(p_object, p_size)) {
@@ -659,7 +693,7 @@ LegoBool32 IsReadableObject(const void* p_object, LegoU32 p_size)
 
 void WriteStateLine(double p_time)
 {
-	LegoChar line[1024];
+	LegoChar line[2048];
 	size_t used;
 	double real = ReadRealSeconds();
 	double interval = real - s_lastLineReal;
@@ -731,6 +765,18 @@ void WriteStateLine(double p_time)
 	StoryManager* story = g_gameController.m_unk0x8c;
 	if (story != NULL && !IsBadReadPtr(story, sizeof(StorySession))) {
 		used += sprintf(line + used, " story=%ld", story->m_current.m_unk0x1de4);
+		// The three award levels (+0x1dfc, 5 bits each: grip, shield,
+		// power as chosen in the award menu) and the reward word with the
+		// won bonus games (bit world * 2 + game + 15).
+		LegoU32 levels = story->m_current.m_unk0x1dfc;
+		used += sprintf(
+			line + used,
+			" awards=%lu,%lu,%lu rewards=0x%08lx",
+			levels & 0xf,
+			(levels >> 5) & 0xf,
+			(levels >> 10) & 0xf,
+			(LegoU32) story->m_current.m_trackLocks.m_values[1]
+		);
 	}
 	FoyerManager* foyer = (FoyerManager*) g_gameController.m_foyerManager;
 	if (IsReadableObject(foyer, sizeof(FoyerManager))) {
@@ -739,6 +785,46 @@ void WriteStateLine(double p_time)
 	RaceManager* race = (RaceManager*) g_gameController.m_raceManager;
 	if (IsReadableObject(race, sizeof(RaceManager))) {
 		used += sprintf(line + used, " race=%lu racetime=%.2f", race->m_state, (double) race->m_time);
+	}
+	// A bonus game (session mode 4): manager state, deliveries, load, clock.
+	BonusGameManager* bonus = (BonusGameManager*) g_gameController.m_bonusGameManager;
+	if (session != NULL && !IsBadReadPtr(session, sizeof(GameControllerSession)) && session->m_mode == 4 &&
+		IsReadableObject(bonus, sizeof(BonusGameManager))) {
+		used += sprintf(
+			line + used,
+			" bonus=%lu delivered=%ld/%ld carried=%ld/%ld left=%.1f won=%lu awarded=%lu",
+			bonus->m_state,
+			bonus->m_delivered,
+			bonus->m_needed,
+			bonus->m_carried,
+			bonus->m_capacity,
+			(double) bonus->m_timeLeft,
+			bonus->m_won,
+			bonus->m_newlyAwarded
+		);
+		if (session->m_selectedMode == 0) {
+			SandyBonusGame* taxi = (SandyBonusGame*) bonus;
+			used += sprintf(
+				line + used,
+				" taxi=%ld passenger=%ld marked=%ld",
+				taxi->m_taxiState,
+				taxi->m_passenger,
+				taxi->m_markedPassenger
+			);
+		}
+		if (s_autoBonus) {
+			used += sprintf(
+				line + used,
+				" auto-goal=%ld goalpos=%.1f,%.1f,%.1f err=%.2f heading=%.2f dodge=%ld",
+				s_autoGoal,
+				(double) s_autoGoalPosition.m_x,
+				(double) s_autoGoalPosition.m_y,
+				(double) s_autoGoalPosition.m_z,
+				s_autoError,
+				s_autoHeading,
+				s_autoDodge
+			);
+		}
 	}
 	// The first session racer is player 1 (the human in a 1-player race).
 	GameObject* racer = NULL;
@@ -916,6 +1002,344 @@ HANDLE WINAPI ForkOpenMutex(DWORD p_access, BOOL p_inherit, LPCSTR p_name)
 	return s_openMutex(p_access, p_inherit, ProcessMutexName(p_name));
 }
 
+// ---------------------------------------------------------------------------
+// "/autobonus": a test driver for the bonus games. While a bonus game is
+// being played (bonus game manager state 2) it presses player 1's keys (this
+// PC's WASD set: W accelerate, A/D steer, S brake, X reverse, E talk) to
+// drive to the nearest shown pickup, then to the target, and stops there
+// until the load is delivered; in the Sandy taxi game it drives to the
+// nearest waiting passenger, presses E, and drives to his drop-off. In the
+// "press a button" state it taps SPACE. The game itself is untouched: the
+// keys go in through the same keyboard read as "/inputscript", and every
+// change of the keys is logged (event=autokey) so a run can be turned into a
+// key script. Real driving with the real physics, not a teleport.
+
+
+enum {
+	e_dikW = 0x11,
+	e_dikE = 0x12,
+	e_dikA = 0x1e,
+	e_dikS = 0x1f,
+	e_dikD = 0x20,
+	e_dikX = 0x2d,
+	e_dikSpace = 0x39
+};
+
+const Vector3* GetAutoObjectPosition(GameObject* p_object)
+{
+	PhysicalLifecycleState* state = (PhysicalLifecycleState*) ((LegoU8*) p_object + 0x58);
+	return DecompThiscall(&state->GetTransformDispatch()->m_position, state);
+}
+
+double AutoDistanceXZ(const Vector3* p_a, const Vector3* p_b)
+{
+	double dx = p_a->m_x - p_b->m_x;
+	double dz = p_a->m_z - p_b->m_z;
+	return sqrt(dx * dx + dz * dz);
+}
+
+void LogAutoKeys(double p_now)
+{
+	// Built in s_autoNext, published whole for the input poll thread.
+	memcpy(s_autoKeys, s_autoNext, sizeof(s_autoKeys));
+	LegoS32 code;
+	for (code = 0; code < 256; ++code) {
+		if (s_autoKeys[code] != s_autoLogged[code]) {
+			LegoChar line[96];
+			sprintf(line, "t=%.2f event=autokey code=0x%02lx down=%ld", p_now, code, (LegoS32) s_autoKeys[code]);
+			WriteLogLine(line);
+			s_autoLogged[code] = s_autoKeys[code];
+		}
+	}
+}
+
+double AutoAngle(double p_angle)
+{
+	while (p_angle > 3.14159265) {
+		p_angle -= 2 * 3.14159265;
+	}
+	while (p_angle < -3.14159265) {
+		p_angle += 2 * 3.14159265;
+	}
+	return p_angle;
+}
+
+// Steers towards p_goal: W (unless p_stop), A or D by the heading error.
+// Stuck (no speed for 1.5 s): back off for 1.5 s. No progress towards the
+// goal for 8 s: a detour, 5 s at 80 degrees to the goal's direction,
+// alternating sides.
+void AutoSteer(double p_now, LegoRacer* p_racer, const Vector3* p_goal, LegoBool32 p_stop)
+{
+	Matrix3 matrix;
+	matrix.FUN_004a4d30(&p_racer->m_orientation.m_x);
+	double fx = matrix.m_values[0][2] * s_autoForwardSign;
+	double fz = matrix.m_values[2][2] * s_autoForwardSign;
+	double gx = p_goal->m_x - p_racer->m_position.m_x;
+	double gz = p_goal->m_z - p_racer->m_position.m_z;
+	double distance = sqrt(gx * gx + gz * gz);
+	double heading = atan2(fx, fz);
+	double wanted = atan2(gx, gz);
+
+	// Progress check (a new goal resets it).
+	if (p_goal->m_x != s_autoGoalPosition.m_x || p_goal->m_z != s_autoGoalPosition.m_z) {
+		s_autoBestDistance = distance;
+		s_autoBestTime = p_now;
+	}
+	else if (distance < s_autoBestDistance - 5.0) {
+		s_autoBestDistance = distance;
+		s_autoBestTime = p_now;
+		s_autoDetours = 0;
+	}
+	else if (!p_stop && p_now - s_autoBestTime > 8.0 && p_now >= s_autoDetourUntil) {
+		// Back off (longer each time in a row), then drive across.
+		double back = 1.5 + (s_autoDetours < 4 ? s_autoDetours : 4);
+		++s_autoDetours;
+		s_autoDetourSide = -s_autoDetourSide;
+		s_autoReverseUntil = p_now + back;
+		s_autoReverseSteer = s_autoDetourSide;
+		s_autoDetourUntil = p_now + back + 5.0;
+		s_autoBestTime = p_now + back + 5.0;
+		s_autoBestDistance = distance;
+	}
+	if (p_now < s_autoDetourUntil) {
+		wanted += s_autoDetourSide * 1.4;
+	}
+	// Keep away from the other racers (the chasers): a hit drops the load.
+	GameControllerSession* session = g_gameControllerSession;
+	s_autoDodge = 0;
+	for (LegoS32 other = 1; other < 8 && distance > 15.0; ++other) {
+		LegoRacer* racer = (LegoRacer*) session->m_unk0x28[other];
+		if (racer == NULL || (GameObject*) racer == (GameObject*) p_racer ||
+			!IsReadableObject(racer, sizeof(LegoRacer))) {
+			continue;
+		}
+		double ox = racer->m_position.m_x - p_racer->m_position.m_x;
+		double oz = racer->m_position.m_z - p_racer->m_position.m_z;
+		double away = sqrt(ox * ox + oz * oz);
+		double side = AutoAngle(atan2(ox, oz) - heading);
+		if (away < 30.0 && fabs(side) < 1.2 && away < distance) {
+			wanted = heading + (side > 0 ? -1.0 : 1.0);
+			s_autoDodge = other;
+			break;
+		}
+	}
+	double error = AutoAngle(wanted - heading);
+	s_autoHeading = heading;
+	s_autoError = error;
+	s_autoGoalPosition = *p_goal;
+
+	if (p_now < s_autoReverseUntil) {
+		s_autoNext[e_dikX] = 1;
+		s_autoNext[s_autoReverseSteer > 0 ? e_dikD : e_dikA] = 1;
+		return;
+	}
+	if (p_stop) {
+		if (s_autoSpeed > 3.0) {
+			s_autoNext[e_dikS] = 1;
+		}
+		s_autoStuckTime = 0.0;
+		return;
+	}
+	// Positive error: the goal is to the car's right (A lowers the heading
+	// atan2(x, z), D raises it; checked in game).
+	// Small errors: steer for part of each 0.2 s (less weaving).
+	LegoBool32 steer = fabs(error) >= 0.4 || fmod(p_now, 0.2) < 0.2 * fabs(error) / 0.4;
+	if (error > 0.05 && steer) {
+		s_autoNext[e_dikD] = 1;
+	}
+	else if (error < -0.05 && steer) {
+		s_autoNext[e_dikA] = 1;
+	}
+	if (fabs(error) > 2.0 && s_autoSpeed > 25.0) {
+		s_autoNext[e_dikS] = 1; // a tight turn: slow down first
+	}
+	else if (distance < 30.0 && fabs(error) > 0.7 && p_now >= s_autoDetourUntil) {
+		// Close but facing away: turn slowly instead of circling it.
+		if (s_autoSpeed > 12.0) {
+			s_autoNext[e_dikS] = 1;
+		}
+		else if (fmod(p_now, 0.5) < 0.25) {
+			s_autoNext[e_dikW] = 1;
+		}
+	}
+	else {
+		s_autoNext[e_dikW] = 1;
+	}
+	// Stuck against something: back off for 1.5 s, steering the other way.
+	if (s_autoSpeed < 2.5) {
+		s_autoStuckTime += p_now - s_autoLast;
+		if (s_autoStuckTime > 1.5) {
+			s_autoStuckTime = 0.0;
+			s_autoReverseUntil = p_now + 1.5;
+			s_autoReverseSteer = error > 0 ? -1.0 : 1.0;
+		}
+	}
+	else {
+		s_autoStuckTime = 0.0;
+	}
+}
+
+void UpdateAutoBonus(double p_now)
+{
+	memset(s_autoNext, 0, sizeof(s_autoNext));
+	double elapsed = p_now - s_autoLast;
+	BonusGameManager* manager = (BonusGameManager*) g_gameController.m_bonusGameManager;
+	GameControllerSession* session = g_gameControllerSession;
+	// Every change of the manager's state is logged, and a frame is saved
+	// 1.2 s later (the won message, which blinks, the award menu, the results).
+	if (session != NULL && session->m_mode == 4 && IsReadableObject(manager, sizeof(BonusGameManager)) &&
+		manager->m_state != s_autoBonusState) {
+		LegoChar line[160];
+		sprintf(
+			line,
+			"t=%.2f event=bonus-state from=%ld to=%lu delivered=%ld/%ld left=%.1f",
+			p_now,
+			s_autoBonusState,
+			manager->m_state,
+			manager->m_delivered,
+			manager->m_needed,
+			(double) manager->m_timeLeft
+		);
+		WriteLogLine(line);
+		s_autoBonusState = (LegoS32) manager->m_state;
+		s_autoStateStart = p_now;
+		s_autoShotAt = p_now + 1.2;
+	}
+	if (session != NULL && session->m_mode == 4 && IsReadableObject(manager, sizeof(BonusGameManager))) {
+		// The menus after a game: in the award menu (state 5) DOWN K times,
+		// then RETURN; in the Adventure's results menu (state 7) RETURN
+		// (CONTINUE: back to the island). 3 s after the menu opens.
+		double since = p_now - s_autoStateStart - 3.0;
+		if (manager->m_state == BonusGameManager::e_stateAwardMenu && since >= 0.0) {
+			LegoS32 step = (LegoS32) (since / 0.5);
+			LegoBool32 pressed = since - step * 0.5 < 0.2;
+			if (step < s_autoAward) {
+				s_autoNext[0xd0] = pressed ? 1 : 0; // DOWN
+			}
+			else if (step == s_autoAward + 1) {
+				s_autoNext[0x1c] = pressed ? 1 : 0; // RETURN
+			}
+		}
+		else if (manager->m_state == BonusGameManager::e_stateResults && session->m_unk0x04 != 0 && since >= 0.0 &&
+				 since < 0.2) {
+			s_autoNext[0x1c] = 1;
+		}
+	}
+	if (s_autoShotAt > 0.0 && p_now >= s_autoShotAt) {
+		s_liveShot = TRUE;
+		s_autoShotAt = 0.0;
+	}
+	if (session == NULL || session->m_mode != 4 || !IsReadableObject(manager, sizeof(BonusGameManager)) ||
+		!IsReadableObject(manager->m_racer, sizeof(LegoRacer))) {
+		s_autoLast = p_now;
+		LogAutoKeys(p_now);
+		return;
+	}
+	LegoRacer* racer = (LegoRacer*) manager->m_racer;
+	if (elapsed > 0.0) {
+		double dx = racer->m_position.m_x - s_autoLastPosition.m_x;
+		double dz = racer->m_position.m_z - s_autoLastPosition.m_z;
+		double speed = sqrt(dx * dx + dz * dz) / elapsed;
+		s_autoSpeed = s_autoSpeed * 0.8 + speed * 0.2;
+	}
+	s_autoLastPosition = racer->m_position;
+
+	if (manager->m_state == BonusGameManager::e_stateWaitStart) {
+		// A press after a release: tap W (accelerate).
+		s_autoNext[e_dikW] = fmod(p_now, 0.6) < 0.3 ? 1 : 0;
+	}
+	else if (manager->m_state == BonusGameManager::e_statePlaying) {
+		LegoBool32 sandy = session->m_selectedMode == 0;
+		const Vector3* position = &racer->m_position;
+		if (sandy) {
+			SandyBonusGame* taxi = (SandyBonusGame*) manager;
+			if (taxi->m_taxiState == SandyBonusGame::e_taxiEmpty) {
+				LegoS32 best = -1;
+				double bestDistance = 1e30;
+				for (LegoS32 i = 0; i < taxi->m_pickupCount && i < 16; ++i) {
+					LegoS32 state = taxi->m_passengerStates[i];
+					if ((state == 0 || state == 1) && p_now >= s_autoSkipUntil[i]) {
+						// The whole trip: to the passenger, then to his drop-off.
+						const Vector3* at = GetAutoObjectPosition(taxi->m_pickups[i]);
+						double distance = AutoDistanceXZ(position, at);
+						if (taxi->m_targets[i] != NULL) {
+							distance += AutoDistanceXZ(at, GetAutoObjectPosition(taxi->m_targets[i]));
+						}
+						if (distance < bestDistance) {
+							bestDistance = distance;
+							best = i;
+						}
+					}
+				}
+				if (best != s_autoGoal) {
+					s_autoGoal = best;
+					s_autoGoalSince = p_now;
+				}
+				if (best >= 0) {
+					Vector3 goal = *GetAutoObjectPosition(taxi->m_pickups[best]);
+					LegoBool32 atPassenger = taxi->m_markedPassenger != -1 && AutoDistanceXZ(position, &goal) < 12.0;
+					AutoSteer(p_now, racer, &goal, atPassenger);
+					if (atPassenger && s_autoSpeed < 4.0) {
+						s_autoNext[e_dikE] = fmod(p_now, 0.6) < 0.3 ? 1 : 0;
+					}
+					if (p_now - s_autoGoalSince > 60.0) {
+						s_autoSkipUntil[best] = p_now + 60.0;
+					}
+				}
+			}
+			else if (taxi->m_taxiState == SandyBonusGame::e_taxiCarrying && taxi->m_passenger >= 0 &&
+					 taxi->m_passenger < 16 && taxi->m_targets[taxi->m_passenger] != NULL) {
+				Vector3 goal = *GetAutoObjectPosition(taxi->m_targets[taxi->m_passenger]);
+				AutoSteer(p_now, racer, &goal, AutoDistanceXZ(position, &goal) < 8.0);
+				s_autoGoal = -1;
+			}
+		}
+		else {
+			LegoS32 best = -1;
+			double bestDistance = 1e30;
+			for (LegoS32 i = 0; i < manager->m_pickupCount && i < 16; ++i) {
+				BonusPickup* pickup = (BonusPickup*) manager->m_pickups[i];
+				if (pickup != NULL && pickup->m_state == BonusPickup::e_stateShown && p_now >= s_autoSkipUntil[i]) {
+					const Vector3* at = GetAutoObjectPosition(pickup);
+					double distance = AutoDistanceXZ(position, at) + 3.0 * fabs(at->m_y - position->m_y);
+					if (distance < bestDistance) {
+						bestDistance = distance;
+						best = i;
+					}
+				}
+			}
+			double targetDistance = AutoDistanceXZ(position, &manager->m_targetPosition);
+			// Deliver when full, when nothing is left to take, when the load
+			// finishes the game, or when the target is the nearer stop with
+			// two or more on board (a racer's hit drops the whole load). On
+			// Arctic the fifth balloon floats the car away for 8.5 s, so the
+			// load is delivered at three.
+			LegoS32 full = session->m_selectedMode == 1 ? 3 : manager->m_capacity;
+			LegoBool32 deliver = manager->m_carried > 0 &&
+								 (manager->m_carried >= full || best < 0 ||
+								  manager->m_delivered + manager->m_carried >= manager->m_needed ||
+								  (manager->m_carried >= 2 && targetDistance < bestDistance * 1.2) ||
+								  targetDistance < bestDistance * 0.5);
+			LegoS32 goalIndex = deliver ? -1 : best;
+			if (goalIndex != s_autoGoal) {
+				s_autoGoal = goalIndex;
+				s_autoGoalSince = p_now;
+			}
+			if (deliver) {
+				AutoSteer(p_now, racer, &manager->m_targetPosition, targetDistance < 10.0);
+			}
+			else if (best >= 0) {
+				AutoSteer(p_now, racer, GetAutoObjectPosition(manager->m_pickups[best]), FALSE);
+				if (p_now - s_autoGoalSince > 30.0) {
+					s_autoSkipUntil[best] = p_now + 60.0; // unreachable for now: try another
+				}
+			}
+		}
+	}
+	s_autoLast = p_now;
+	LogAutoKeys(p_now);
+}
+
 } // namespace
 
 void ForkTestHooksStartup()
@@ -974,6 +1398,16 @@ void ForkTestHooksStartup()
 	if (option != NULL) {
 		ReadArgument(option, argument, sizeof(argument));
 		ResolveTestPath(argument, s_livePath, sizeof(s_livePath));
+	}
+	option = FindOption(commandLine, "/autobonus");
+	s_autoBonus = option != NULL;
+	if (option != NULL) {
+		// "/autobonus K": the award to take in the Adventure's award menu
+		// (0 the first option, 1 the second, 2 the third); default 0.
+		ReadArgument(option, argument, sizeof(argument));
+		if (argument[0] >= '0' && argument[0] <= '2' && strlen(argument) == 1) {
+			s_autoAward = argument[0] - '0';
+		}
 	}
 	option = FindOption(commandLine, "/inputscript");
 	if (option != NULL) {
@@ -1080,6 +1514,9 @@ void ForkTestHooksBeforePresent(DisplayRenderer* p_renderer)
 	}
 
 	PollLiveInput(now);
+	if (s_autoBonus) {
+		UpdateAutoBonus(now);
+	}
 
 	// Key events reached since the last frame (the keys themselves go in at
 	// every keyboard read).
@@ -1159,14 +1596,15 @@ void ForkTestHooksBeforePresent(DisplayRenderer* p_renderer)
 
 void ForkTestHooksMergeKeyboard(LegoU8* p_keyState)
 {
-	if (s_eventCount == 0 && s_livePath[0] == '\0') {
+	if (s_eventCount == 0 && s_livePath[0] == '\0' && !s_autoBonus) {
 		return;
 	}
 	LegoU8 keys[256];
 	LegoS32 code;
 	ComputeScriptKeys(ReadTestSeconds(), keys, TRUE);
 	for (code = 0; code < 256; ++code) {
-		if (keys[code] != 0) {
+		// "/autobonus" keys too (s_autoKeys, set on the main thread).
+		if (keys[code] != 0 || (s_autoBonus && s_autoKeys[code] != 0)) {
 			p_keyState[code] |= 0x80;
 		}
 	}

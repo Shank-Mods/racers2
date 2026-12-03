@@ -627,6 +627,7 @@ copies (key-driven ones too) run side by side in the background. User guide:
 | `/inputscript FILE` | Plays a key script (the `tools/fork/keyscript.py` format: `5:tap RETURN; 7:hold W 20; 9:press NUMPAD8; ...`, `#` comments) into the game's own keyboard reads. |
 | `/inputlive FILE` | (2026-12-03) Steps appended to FILE while the game runs are played too, their times counted from when they are read (`0:tap DOWN`, `2:tap RETURN`), so a tester can answer what the game shows. A line `shot` captures the next drawn frame as `shot-live-<seconds>.bmp` (needs `/capture`). Read on the main thread every quarter second, whole lines only; the keyboard reads of the poll thread take the same lock. Steps are logged as `event=inputlive`. |
 | `/exitafter SECONDS` | At that test time: last frame (`end.bmp`), a last state line and `event=exit reason=exitafter`, then the process ends with exit code 0 (no shutdown, nothing saved: as when a runner kills it). |
+| `/autobonus [K]` | (2026-12-03) A test driver for the bonus games: while a bonus game is played (manager state 2) it presses player 1's keys (this PC's WASD set) to drive to the nearest shown pickup and on to the target, stopping there until the load is delivered; in the Sandy taxi game it drives to a waiting passenger (chosen by the whole trip), presses E, and drives to his drop-off. Real driving with the game's physics: it steers by the car's orientation, backs off when stuck, takes a detour when it makes no progress for 8 s, swerves from the chasers (a hit drops the load), gives up on a pickup after 30 s; on Arctic it delivers at three balloons (the fifth floats the car away). It taps W at "press a button", in the award menu takes option K (0 GRIP, 1 SHIELD, 2 POWER) and in the Adventure's End of Bonus Game menu CONTINUE. Every key change is logged (`event=autokey`), every manager state change too (`event=bonus-state`) with a frame saved 1.2 s later (`shot-live-*`). Not a guaranteed win: its success depends on the map (see `docs/wip/bonus-games.md`). |
 
 "Test time" is real seconds since the process started (the WinMain adapter
 starts the clock before anything else). A path that is not absolute is taken
@@ -691,7 +692,7 @@ second, 30), `paused` (`g_globalPauseController.m_paused`), `gc` / `req`
 and seconds in that state: 0 setup, 1 countdown, 2 race, 3 demo race, 4-8
 end), for the session's first racer (player 1): `control`, `pos`, `speed`
 (units per second between two lines), `lap`, `laps`, `place`, `progress`,
-`checkpoint` (its `CheckPointRacer`), and `keys` (scripted keys down).
+`checkpoint` (its `CheckPointRacer`), and `keys` (scripted keys down); `awards` (the three award levels, StorySession +0x1dfc: grip, shield, power) and `rewards` (the story's reward word with the won bonus games, bit world * 2 + game + 15); in a bonus game `bonus` (manager state), `delivered`, `carried`, `left`, `won`, `awarded`, Sandy's `taxi`/`passenger`/`marked`, and with `/autobonus` its goal.
 Events: `start` (with `pid`), `inputscript` (events, bad steps), `key`,
 `capture`, `capture-failed`, `guard`, `crash`, `exit`, `error`.
 

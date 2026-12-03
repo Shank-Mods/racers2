@@ -1,0 +1,19 @@
+# Adventure bonus game from a story race, won by the "/autobonus" driver
+# (checked 2026-12-03). Run with
+#   quick_test.py --save tools/fork/saves/adventure-dino-start.GameSave
+#     --game-args "/warp /autobonus 1" --keys-file tools/fork/keys/adventure-bonus-dino.keys --seconds 420
+# CONTINUE GAME loads Dino Island (free driving at about 45 s); F6 puts the
+# car on hot spot 0, which loads Dino track 1 at once (race running at about
+# 80 s); F4 puts the car on the race's first bonus vortex: the race is left
+# for Dino bonus game 1 (intro scene until about 170 s). "/autobonus" then
+# presses W to start, drives the pickups to the target, and in the award
+# menu takes option 1 (SHIELD; 0 GRIP, 2 POWER), then CONTINUE in the End of
+# Bonus Game menu: back on Dino's hub with the award counter at 1.
+14:tap RETURN
+17:tap RETURN
+19:tap DOWN
+20:tap RETURN
+23:tap LEFT
+24:tap RETURN
+55:tap F6
+90:tap F4
