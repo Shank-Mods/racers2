@@ -191,6 +191,14 @@
 // frontend/input/menuinputbindinglabels.cpp
 // FUNCTION: LEGORACERS2 0x004131c0
 // Static initializer for g_twoPi
+// FUNCTION: LEGORACERS2 0x004131e0
+// Static initializer for g_menuInputMode3Names
+// STUB: LEGORACERS2 0x00413310
+// Static initializer for g_menuInputMode1Names
+// STUB: LEGORACERS2 0x00414b00
+// Static initializer for g_menuInputTranslations
+// STUB: LEGORACERS2 0x004154f0
+// Static initializer for g_menuInputFallbackNames
 // FUNCTION: LEGORACERS2 0x00415740
 // Static initializer for g_menuInputRowSpacing
 
