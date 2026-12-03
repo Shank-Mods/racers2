@@ -77,11 +77,14 @@ def big_endian(fmt, data):
 
 
 def big_endian_parts(data, parts):
-    """`data` with each (offset, fmt) part re-encoded big-endian; the bytes
-    between the parts (names, padding) stay as they are."""
+    """`data` with each (offset, fmt[, count]) part (count records of fmt,
+    default 1) re-encoded big-endian; the bytes between the parts (names,
+    padding) stay as they are."""
     out = bytearray(data)
-    for offset, fmt in parts:
-        size = struct.calcsize("<" + fmt.replace("f", "I"))
+    for part in parts:
+        offset, fmt = part[:2]
+        count = part[2] if len(part) > 2 else 1
+        size = struct.calcsize("<" + fmt.replace("f", "I")) * count
         out[offset:offset + size] = big_endian(fmt, data[offset:offset + size])
     return bytes(out)
 
@@ -101,12 +104,45 @@ def archive_files(suffix):
 def skeleton_parts(data):
     # .BSB: magic, 7 header words; bones s16 index, s16 parent, f32[4], f32[3]
     bones, bone_offset = struct.unpack_from("<iI", data, 0x10)
-    return [(8, "7I"), (bone_offset, "2h7f" * bones)]
+    return [(8, "7I"), (bone_offset, "2h7f", bones)]
 
 
 def animation_parts(data):
     # .BSA: 0x20 header, then frames of f32 words
-    return [(8, "2I2hfIf"), (0x20, "%dI" % ((len(data) - 0x20) // 4))]
+    return [(8, "2I2hfIf"), (0x20, "I", (len(data) - 0x20) // 4)]
+
+
+# centre, column, row, corners; 4 grids: u32 vertex offset, s16 columns, rows,
+# u32 edge offset, s16[8] edge offsets, u8[4] selection; f32[2]; s8 bytes
+TERRAIN_TILE = "3f2h32f" + "IhhI8h4s" * 4 + "2f" + "8s"  # 0x120
+
+
+def terrain_parts(data, tile_columns, tile_rows):
+    """TerrData.tdf for a tile grid, or None when the sizes do not fit."""
+    layers, columns, rows, scale, mips, details, edges = struct.unpack_from("<3ifi2i", data, 4)
+    tiles = tile_columns * tile_rows
+    width, height = columns // tile_columns + 1, rows // tile_rows + 1
+    parts = [(0, "8I")]
+    offset = 32
+    w, h = width, height
+    for level in range(mips):  # height points: u16 height, s8[3] normal, u8 flags, u16 weights
+        if level:
+            w, h = (w - 1) // 2 + 1, (h - 1) // 2 + 1
+        parts.append((offset, "H4sH", w * h * tiles))
+        offset += w * h * tiles * 8
+    w, h = width, height
+    for level in range(1, min(details, 5)):  # edge heights
+        parts.append((offset, "H", 2 * (w + h) * tiles))
+        offset += 4 * (w + h) * tiles
+        w, h = (w - 1) // 2 + 1, (h - 1) // 2 + 1
+    parts.append((offset, TERRAIN_TILE, tiles))
+    offset += 0x120 * tiles
+    parts.append((offset, "I", tiles))  # draw order
+    offset += 4 * tiles
+    distant = (columns // 128 + 1) * (rows // 128 + 1) * 256  # 16 x 16 regions
+    parts.append((offset, "8f", distant))  # position, normal, u, v
+    offset += 0x20 * distant
+    return parts if offset == len(data) else None
 
 
 # ---------------------------------------------------------------------------
@@ -327,6 +363,19 @@ class EndianSwapTest(unittest.TestCase):
                 parts.append((start, "%dH" % ((len(data) - start) // 2)))
             items.append((name, data, parts))
         self.check_many("tga", items)
+
+    def test_terrain(self):
+        self.need_game()
+        files = archive_files("\\TERRDATA.TDF")
+        self.assertEqual(len(files), 9)
+        grids = {}
+        for name, data in files:
+            fits = [(c, r) for c in (8, 16, 32, 64) for r in (8, 16, 32, 64)
+                    if terrain_parts(data, c, r) is not None]
+            self.assertEqual(len(fits), 1, name)  # the tile grid is not in the file
+            grids.setdefault(fits[0], []).append((name, data, terrain_parts(data, *fits[0])))
+        for grid, items in grids.items():
+            self.check_many("tdf%dx%d" % grid, items)
 
     def test_occlusion(self):
         self.need_game()

@@ -132,4 +132,134 @@ inline void SwapTgaFile(void* p_data, LegoU32 p_size)
 	}
 }
 
+// ---------------------------------------------------------------------------
+// Terrain (TerrData.tdf; TerrainObject::ReadTerrainData / WriteTerrainData,
+// CreateMip4Accels). Header of eight 4-byte fields: "TDF1", s32 layers,
+// columns, rows, f32 height scale, s32 mip levels, detail levels, edge
+// levels (the loader swaps each as it reads it). Then, with the tile grid
+// from the world's cTerrain2 record:
+// - height points of every mip level, 8 bytes each: u16 height, s8[3]
+//   normal, u8 flags, u16 layer weights (4 bits per layer, layer 0 lowest);
+// - edge heights (u16) of detail levels 1.. (at most 4);
+// - tiles of 0x120: f32[3] centre, s16 column, s16 row, f32[8][4] corners,
+//   4 vertex grids of 0x20 (u32 vertex offset, s16 columns, s16 rows, u32
+//   edge offset, s16[2][4] edge offsets, u8[4] edge selection), f32[2]
+//   (unknown, zero in most files), s8 bytes;
+// - u32 tile order (byte offsets into the tiles);
+// - the distant view, 0x20-byte vertices: f32[3] position, f32[3] normal,
+//   f32 u, f32 v.
+// The offsets become pointers right after the read: convert before that.
+
+static const LegoU32 g_terrainHeaderSize = 0x20;
+static const LegoU32 g_terrainVertexSize = 8;
+static const LegoU32 g_terrainTileSize = 0x120;
+static const LegoU32 g_terrainGridOffset = 0x90;
+static const LegoU32 g_terrainGridSize = 0x20;
+
+inline void SwapTerrainVertices(void* p_vertices, LegoU32 p_count)
+{
+	static const ByteOrderRun runs[] = {{0x00, 1, 2}, {0x06, 1, 2}};
+	SwapRecords(p_vertices, p_count, g_terrainVertexSize, runs, LR2_BYTE_ORDER_RUN_COUNT(runs));
+}
+
+inline void SwapTerrainEdgeHeights(void* p_edges, LegoU32 p_bytes)
+{
+	SwapArray16(p_edges, p_bytes / 2);
+}
+
+inline void SwapTerrainTiles(void* p_tiles, LegoU32 p_count)
+{
+	static const ByteOrderRun runs[] = {
+		{0x00, 3, 4},  {0x0c, 2, 2}, {0x10, 32, 4},               // centre, column and row, corners
+		{0x90, 1, 4},  {0x94, 2, 2}, {0x98, 1, 4},  {0x9c, 8, 2}, // grid 0
+		{0xb0, 1, 4},  {0xb4, 2, 2}, {0xb8, 1, 4},  {0xbc, 8, 2}, // grid 1
+		{0xd0, 1, 4},  {0xd4, 2, 2}, {0xd8, 1, 4},  {0xdc, 8, 2}, // grid 2
+		{0xf0, 1, 4},  {0xf4, 2, 2}, {0xf8, 1, 4},  {0xfc, 8, 2}, // grid 3
+		{0x110, 2, 4},
+	};
+	SwapRecords(p_tiles, p_count, g_terrainTileSize, runs, LR2_BYTE_ORDER_RUN_COUNT(runs));
+}
+
+// The tile order (u32) and the distant view (f32): 4-byte words.
+inline void SwapTerrainWords(void* p_words, LegoU32 p_bytes)
+{
+	SwapArray32(p_words, p_bytes / 4);
+}
+
+// A whole file, walked the way ReadTerrainData reads it (for tests and
+// tools); the tile grid is not in the file. FALSE when the sizes do not add
+// up to `p_size` (nothing past the header converted then).
+inline LegoBool32 SwapTerrainFile(void* p_data, LegoU32 p_size, LegoS32 p_tileColumns, LegoS32 p_tileRows)
+{
+	LegoU8* data = (LegoU8*) p_data;
+	if (p_size < g_terrainHeaderSize || p_tileColumns <= 0 || p_tileRows <= 0) {
+		return FALSE;
+	}
+	LegoS32 columns = (LegoS32) ReadLittleEndian32(data + 0x08);
+	LegoS32 rows = (LegoS32) ReadLittleEndian32(data + 0x0c);
+	LegoS32 mipLevels = (LegoS32) ReadLittleEndian32(data + 0x14);
+	LegoS32 detailLevels = (LegoS32) ReadLittleEndian32(data + 0x18);
+	SwapArray32(data, g_terrainHeaderSize / 4);
+
+	LegoU32 tiles = (LegoU32) (p_tileColumns * p_tileRows);
+	LegoS32 tileWidth = columns / p_tileColumns + 1;
+	LegoS32 tileHeight = rows / p_tileRows + 1;
+	LegoS32 distantColumns = columns / 16 / 8 + 1;
+	LegoS32 distantRows = rows / 16 / 8 + 1;
+	LegoU32 total = g_terrainHeaderSize;
+	LegoS32 width = tileWidth;
+	LegoS32 height = tileHeight;
+	LegoS32 level;
+	for (level = 0; level < mipLevels; level++) {
+		if (level > 0) {
+			width = (width - 1) / 2 + 1;
+			height = (height - 1) / 2 + 1;
+		}
+		total += (LegoU32) (width * height) * tiles * g_terrainVertexSize;
+	}
+	width = tileWidth;
+	height = tileHeight;
+	for (level = 1; level < detailLevels; level++) {
+		total += (LegoU32) (width + height) * tiles * 4;
+		width = (width - 1) / 2 + 1;
+		height = (height - 1) / 2 + 1;
+		if (level >= 4) {
+			break;
+		}
+	}
+	total += tiles * (g_terrainTileSize + 4) + (LegoU32) (distantColumns * distantRows) * 0x2000;
+	if (total != p_size) {
+		return FALSE;
+	}
+
+	LegoU8* cursor = data + g_terrainHeaderSize;
+	width = tileWidth;
+	height = tileHeight;
+	for (level = 0; level < mipLevels; level++) {
+		if (level > 0) {
+			width = (width - 1) / 2 + 1;
+			height = (height - 1) / 2 + 1;
+		}
+		LegoU32 count = (LegoU32) (width * height) * tiles;
+		SwapTerrainVertices(cursor, count);
+		cursor += count * g_terrainVertexSize;
+	}
+	width = tileWidth;
+	height = tileHeight;
+	for (level = 1; level < detailLevels; level++) {
+		LegoU32 bytes = (LegoU32) (width + height) * tiles * 4;
+		SwapTerrainEdgeHeights(cursor, bytes);
+		cursor += bytes;
+		width = (width - 1) / 2 + 1;
+		height = (height - 1) / 2 + 1;
+		if (level >= 4) {
+			break;
+		}
+	}
+	SwapTerrainTiles(cursor, tiles);
+	cursor += tiles * g_terrainTileSize;
+	SwapTerrainWords(cursor, (LegoU32) (data + p_size - cursor));
+	return TRUE;
+}
+
 #endif // LR2_ASSETBYTEORDER_H

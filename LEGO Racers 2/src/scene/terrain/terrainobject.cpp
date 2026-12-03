@@ -35,6 +35,9 @@
 #include <new.h>
 #include <stdio.h>
 #include <string.h>
+#if LR2_SWAP_ON_LOAD
+#include "io/files/assetbyteorder.h"
+#endif
 
 void __fastcall CarDisplayLifecycleSetPosition(void* p_target, void*, const Vector3* p_position);
 void __fastcall CarDisplayLifecycleSetRotation(void* p_target, void*, const LegoFloat* p_rotation);
@@ -1160,6 +1163,9 @@ void TerrainObject::CreateMip4Accels(WinFile* p_file)
 		LegoU32 bytes = (rows * columns) << 0xd;
 		fileCursor = (LegoU8*) GetMemoryHeap()->AllocateFromEnd(bytes, "Temporary file Mip4 data");
 		p_file->Read(fileCursor, bytes, 1);
+#if LR2_SWAP_ON_LOAD
+		SwapTerrainWords(fileCursor, bytes);
+#endif
 		fileData = fileCursor;
 	}
 
@@ -1642,12 +1648,23 @@ void TerrainObject::BlendSurfaceMaterials(
 					break;
 				}
 				switch (layer) {
+#if LR2_SWAP_ON_LOAD
+				// Retail reads the low byte of the weights word as its first
+				// byte; on a big-endian host that byte is the second.
+				case 0:
+					weight = *(const LegoU16*) vertex->m_unk0x06 & 0xf;
+					break;
+				case 1:
+					weight = (*(const LegoU16*) vertex->m_unk0x06 >> 4) & 0xf;
+					break;
+#else
 				case 0:
 					weight = vertex->m_unk0x06[0] & 0xf;
 					break;
 				case 1:
 					weight = (vertex->m_unk0x06[0] >> 4) & 0xf;
 					break;
+#endif
 				case 2:
 					weight = (*(const LegoU16*) vertex->m_unk0x06 >> 8) & 0xf;
 					break;
@@ -1850,6 +1867,24 @@ void TerrainObject::WriteTerrainData()
 	m_directory.CopyPathWithSeparatorTo(path.m_data, "TerrData.tdf");
 	WinFile file(path.m_data, 1, NULL);
 	LegoU32 version = 0x31464454; // "TDF1"
+#if LR2_SWAP_ON_LOAD
+	// The file stays little-endian: the header from swapped copies, the
+	// arrays swapped around their writes.
+	{
+		LegoU32 header[8];
+		LegoFloat heightScale = m_scale.m_y / m_baseScale.m_y;
+		header[0] = version;
+		header[1] = (LegoU32) m_textureLayerCount;
+		header[2] = (LegoU32) m_columns;
+		header[3] = (LegoU32) m_rows;
+		memcpy(&header[4], &heightScale, 4);
+		header[5] = (LegoU32) m_mipLevels;
+		header[6] = (LegoU32) m_detailLevels;
+		header[7] = (LegoU32) m_edgeLevels;
+		SwapTerrainWords(header, sizeof(header));
+		file.WriteExact(header, sizeof(header));
+	}
+#else
 	file.WriteExact(&version, 4);
 	file.WriteExact(&m_textureLayerCount, 4);
 	file.WriteExact(&m_columns, 4);
@@ -1859,28 +1894,52 @@ void TerrainObject::WriteTerrainData()
 	file.WriteExact(&m_mipLevels, 4);
 	file.WriteExact(&m_detailLevels, 4);
 	file.WriteExact(&m_edgeLevels, 4);
+#endif
 
 	void* levels[4] = {NULL, NULL, NULL, NULL};
 	levels[0] = m_mip0Data;
+#if LR2_SWAP_ON_LOAD
+	{
+		LegoU32 count = (m_rows / m_tileRows + 1) * (m_columns / m_tileColumns + 1) * m_tileCount;
+		SwapTerrainVertices(m_mip0Data, count);
+		file.WriteExact(m_mip0Data, count * sizeof(TerrainVertex));
+		SwapTerrainVertices(m_mip0Data, count);
+	}
+#else
 	file.WriteExact(
 		m_mip0Data,
 		(m_rows / m_tileRows + 1) * (m_columns / m_tileColumns + 1) * m_tileCount * sizeof(TerrainVertex)
 	);
+#endif
 	LegoS32 level;
 	for (level = 1; level < m_mipLevels; level++) {
 		TerrainVertexGrid* grid = &m_tiles->m_vertexGrids[level];
 		levels[level] = grid->m_vertices;
+#if LR2_SWAP_ON_LOAD
+		LegoU32 count = ((grid[-1].m_rows - 1) / 2 + 1) * ((grid[-1].m_columns - 1) / 2 + 1) * m_tileCount;
+		SwapTerrainVertices(grid->m_vertices, count);
+		file.WriteExact(grid->m_vertices, count * sizeof(TerrainVertex));
+		SwapTerrainVertices(grid->m_vertices, count);
+#else
 		file.WriteExact(
 			grid->m_vertices,
 			((grid[-1].m_rows - 1) / 2 + 1) * ((grid[-1].m_columns - 1) / 2 + 1) * m_tileCount * sizeof(TerrainVertex)
 		);
+#endif
 	}
 
 	void* edges[4] = {NULL, NULL, NULL, NULL};
 	for (level = 0; level + 1 < m_detailLevels && level < 4; level++) {
 		TerrainVertexGrid* grid = &m_tiles->m_vertexGrids[level];
 		edges[level] = (void*) grid->m_edgeHeights;
+#if LR2_SWAP_ON_LOAD
+		LegoU32 bytes = (grid->m_rows + grid->m_columns) * m_tileCount * 4;
+		SwapTerrainEdgeHeights((void*) grid->m_edgeHeights, bytes);
+		file.WriteExact(grid->m_edgeHeights, bytes);
+		SwapTerrainEdgeHeights((void*) grid->m_edgeHeights, bytes);
+#else
 		file.WriteExact(grid->m_edgeHeights, (grid->m_rows + grid->m_columns) * m_tileCount * 4);
+#endif
 	}
 
 	LegoS32 tile;
@@ -1891,7 +1950,13 @@ void TerrainObject::WriteTerrainData()
 			*(LegoU32*) &grid->m_edgeHeights -= (LegoU32) edges[level];
 		}
 	}
+#if LR2_SWAP_ON_LOAD
+	SwapTerrainTiles(m_tiles, m_tileCount);
 	file.WriteExact(m_tiles, m_tileCount * sizeof(TerrainTile));
+	SwapTerrainTiles(m_tiles, m_tileCount);
+#else
+	file.WriteExact(m_tiles, m_tileCount * sizeof(TerrainTile));
+#endif
 	for (level = 0; level < m_detailLevels; level++) {
 		for (tile = 0; tile < m_tileCount; tile++) {
 			TerrainVertexGrid* grid = &m_tiles[tile].m_vertexGrids[level];
@@ -1904,7 +1969,13 @@ void TerrainObject::WriteTerrainData()
 	for (order = 0; order < m_tileCount; order++) {
 		*(LegoU32*) &m_tileOrder[order] -= (LegoU32) m_tiles;
 	}
+#if LR2_SWAP_ON_LOAD
+	SwapTerrainWords(m_tileOrder, m_tileCount * sizeof(TerrainTile*));
 	file.WriteExact(m_tileOrder, m_tileCount * sizeof(TerrainTile*));
+	SwapTerrainWords(m_tileOrder, m_tileCount * sizeof(TerrainTile*));
+#else
+	file.WriteExact(m_tileOrder, m_tileCount * sizeof(TerrainTile*));
+#endif
 	for (order = 0; order < m_tileCount; order++) {
 		*(LegoU32*) &m_tileOrder[order] += (LegoU32) m_tiles;
 	}
@@ -1914,12 +1985,25 @@ void TerrainObject::WriteTerrainData()
 		const RendererVertexBufferDispatch* dispatch = (const RendererVertexBufferDispatch*) vertices->m_vtable;
 		DecompThiscallVoid(&dispatch->m_setCursor, vertices, 0);
 		for (LegoS32 vertex = 0; vertex < (LegoS32) DecompThiscall(&dispatch->m_getCount, vertices); vertex++) {
+#if LR2_SWAP_ON_LOAD
+			LegoU8 record[0x20]; // position, normal, texture coordinate
+			memcpy(record, DecompThiscall(&dispatch->m_getCurrentPosition, vertices), sizeof(Vector3));
+			memcpy(record + 0x0c, DecompThiscall(&dispatch->m_getCurrentNormal, vertices), sizeof(Vector3));
+			memcpy(
+				record + 0x18,
+				DecompThiscall(&dispatch->m_getCurrentTextureCoordinate, vertices, 0),
+				sizeof(RendererTextureCoordinate)
+			);
+			SwapTerrainWords(record, sizeof(record));
+			file.WriteExact(record, sizeof(record));
+#else
 			file.WriteExact(DecompThiscall(&dispatch->m_getCurrentPosition, vertices), sizeof(Vector3));
 			file.WriteExact(DecompThiscall(&dispatch->m_getCurrentNormal, vertices), sizeof(Vector3));
 			file.WriteExact(
 				DecompThiscall(&dispatch->m_getCurrentTextureCoordinate, vertices, 0),
 				sizeof(RendererTextureCoordinate)
 			);
+#endif
 			DecompThiscallVoid(&dispatch->m_advanceCursor, vertices);
 		}
 	}
@@ -1940,18 +2024,31 @@ void TerrainObject::ReadTerrainData()
 	file.Read(&m_textureLayerCount, 4, 1);
 	file.Read(&m_columns, 4, 1);
 	file.Read(&m_rows, 4, 1);
+#if LR2_SWAP_ON_LOAD
+	SwapInPlace32(&m_textureLayerCount);
+	SwapInPlace32(&m_columns);
+	SwapInPlace32(&m_rows);
+#endif
 	m_columnOrigin = (LegoFloat) (m_columns >> 1);
 	m_rowOrigin = (LegoFloat) (m_rows >> 1);
 	m_tileColumnSpan = (m_columns - 1) / m_tileColumns + 1;
 	m_tileRowSpan = (m_rows - 1) / m_tileRows + 1;
 	LegoFloat heightScale;
 	file.Read(&heightScale, 4, 1);
+#if LR2_SWAP_ON_LOAD
+	heightScale = ByteSwapFloat(heightScale);
+#endif
 	m_baseScale = m_scale;
 	m_scale.m_y = heightScale * m_scale.m_y;
 	m_inverseScale.m_y = 1.0f / m_scale.m_y;
 	file.Read(&m_mipLevels, 4, 1);
 	file.Read(&m_detailLevels, 4, 1);
 	file.Read(&m_edgeLevels, 4, 1);
+#if LR2_SWAP_ON_LOAD
+	SwapInPlace32(&m_mipLevels);
+	SwapInPlace32(&m_detailLevels);
+	SwapInPlace32(&m_edgeLevels);
+#endif
 
 	LegoU32 tileBytes = m_tileCount * 0x120;
 	m_tiles = (TerrainTile*) AllocateHeapMemory(tileBytes);
@@ -1971,12 +2068,18 @@ void TerrainObject::ReadTerrainData()
 		levels[level] = GetMemoryHeap()->Allocate(m_tileCount * height * width * 8, "MipX sHMapPoint Data - loaded");
 	}
 	file.Read(m_mip0Data, mip0Bytes, 1);
+#if LR2_SWAP_ON_LOAD
+	SwapTerrainVertices(m_mip0Data, mip0Bytes / g_terrainVertexSize);
+#endif
 	width = tileWidth;
 	height = tileHeight;
 	for (LegoS32 readLevel = 1; readLevel < m_mipLevels; readLevel++) {
 		width = (width - 1) / 2 + 1;
 		height = (height - 1) / 2 + 1;
 		file.Read(levels[readLevel], m_tileCount * height * width * 8, 1);
+#if LR2_SWAP_ON_LOAD
+		SwapTerrainVertices(levels[readLevel], m_tileCount * height * width);
+#endif
 	}
 
 	void* edges[4] = {NULL, NULL, NULL, NULL};
@@ -1986,6 +2089,9 @@ void TerrainObject::ReadTerrainData()
 		LegoU32 bytes = (width + height) * m_tileCount * 4;
 		edges[edgeLevel - 1] = GetMemoryHeap()->Allocate(bytes, "Terrain Edge Mip Data - loaded");
 		file.Read(edges[edgeLevel - 1], bytes, 1);
+#if LR2_SWAP_ON_LOAD
+		SwapTerrainEdgeHeights(edges[edgeLevel - 1], bytes);
+#endif
 		width = (width - 1) / 2 + 1;
 		height = (height - 1) / 2 + 1;
 		if (edgeLevel >= 4) {
@@ -1994,6 +2100,9 @@ void TerrainObject::ReadTerrainData()
 	}
 
 	file.Read(m_tiles, tileBytes, 1);
+#if LR2_SWAP_ON_LOAD
+	SwapTerrainTiles(m_tiles, m_tileCount); // the offsets, before they become pointers
+#endif
 	for (LegoS32 fixLevel = 0; fixLevel < m_detailLevels; fixLevel++) {
 		LegoU8* grid = (LegoU8*) m_tiles + 0x90 + fixLevel * 0x20;
 		for (LegoS32 tile = 0; tile < m_tileCount; tile++, grid += 0x120) {
@@ -2002,6 +2111,9 @@ void TerrainObject::ReadTerrainData()
 		}
 	}
 	file.Read(m_tileOrder, m_tileCount * 4, 1);
+#if LR2_SWAP_ON_LOAD
+	SwapTerrainWords(m_tileOrder, m_tileCount * 4);
+#endif
 	for (LegoS32 order = 0; order < m_tileCount; order++) {
 		m_tileOrder[order] = (TerrainTile*) ((LegoU8*) m_tileOrder[order] + (LegoU32) m_tiles);
 	}

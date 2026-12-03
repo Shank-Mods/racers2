@@ -97,6 +97,15 @@ static int SwapCommand(const char* p_format, const char* p_in, const char* p_out
 		SwapAnimationHeader(data);
 		SwapAnimationBody(data + g_animationHeaderSize, size - g_animationHeaderSize);
 	}
+	else if (strncmp(p_format, "tdf", 3) == 0) {
+		// tdf<tile columns>x<tile rows> (the grid comes from the world file)
+		int tileColumns = 0;
+		int tileRows = 0;
+		if (sscanf(p_format + 3, "%dx%d", &tileColumns, &tileRows) != 2 ||
+			!SwapTerrainFile(data, size, tileColumns, tileRows)) {
+			return 3;
+		}
+	}
 	else if (strcmp(p_format, "tga") == 0) {
 		SwapTgaFile(data, size);
 	}
