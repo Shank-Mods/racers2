@@ -2,6 +2,7 @@
 #include "frontend/menu/menumanagercurrentaction.h"
 #include "frontend/overlay/globaloverlaymanager.h"
 #include "frontend/widgets/menuwidget.h"
+#include "game/controller/gamecontroller.h"
 #include "game/pause/globalpause.h"
 
 extern LegoU32 g_menuChoiceColorA;
@@ -67,7 +68,7 @@ void __fastcall BeginMenuTransition(GameObject* p_object, void*, LegoU32 p_pop)
 	g_globalPauseController.ClearEnterRequest();
 }
 
-// STUB: LEGORACERS2 0x00420be0
+// FUNCTION: LEGORACERS2 0x00420be0
 void MenuManager::ClearDisplay(LegoU32 p_update)
 {
 	if (p_update != 0) {
@@ -76,7 +77,7 @@ void MenuManager::ClearDisplay(LegoU32 p_update)
 	else if (
 		m_unk0x19c == 13 || m_unk0x19c == 14 || m_unk0x19c == 39 || m_unk0x19c == 38
 	) {
-		ApplySavedAudioLevels(NULL, NULL);
+		DecompThiscallFunctionVoid(&ApplySavedAudioLevels, g_gameController.m_secondaryManager);
 	}
 	for (LegoS32 i = 0; i < 14; ++i) {
 		HighlightMenuOption(i, 0); // white, not flashing
