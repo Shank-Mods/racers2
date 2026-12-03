@@ -78,11 +78,8 @@ void MenuManager::ClearDisplay(LegoU32 p_update)
 	) {
 		ApplySavedAudioLevels(NULL, NULL);
 	}
-	for (LegoU32 i = 0; i < 14; ++i) {
-		GlobalOverlayRecord* record = (GlobalOverlayRecord*) m_overlayRecords[i];
-		LegoU32 white = -1;
-		record->SetColor(&white);
-		record->m_animationFlags &= ~0x40u;
+	for (LegoS32 i = 0; i < 14; ++i) {
+		HighlightMenuOption(i, 0); // white, not flashing
 	}
 	for (LegoU32 j = 0; j < 14; ++j) {
 		((GlobalOverlayRecord*) m_overlayRecords[j])->InitializeTextByIndex(-1, 0, 0.0f);
