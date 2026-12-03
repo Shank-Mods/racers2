@@ -1613,6 +1613,12 @@ functions once the caller is large. `LR2_FORCEINLINE` (util/portable.h) is
   helpers; new in-line `ApplyCachedTextureStageState` in renderer.h; the
   streaming index buffer is locked, unlocked and read through its table).
 - Sea::CreateGrids 25.7 -> 27.2 (patch helpers).
+- UpdateShootingStars 23.4 -> 34.7 (vertex writer). Not kept: DisplayRenderer::
+  SelectLights and IntersectTerrainTriangle got worse with their helpers in
+  line (29.1 -> 23.3, 19.4 -> 10.2).
+- ReadModelResourceGeometry: the saved box is a ModelFileBox and the eight
+  corners come from Vector3 temporaries in retail's order (21.1 -> 21.2;
+  VC6 expands all eight constructors here, retail only the first).
 
 ### Movie renderer
 
@@ -1651,11 +1657,14 @@ InitializeTerrain's Texture/Alpha order; SetTextureRecordDimensions.
 ### Results
 
 2213 -> **2222 exact** (2248 implemented, 26 near; compare.py exit 0, no
-exact function lost; 36 drafts up, 2 down by alignment noise:
+exact function lost; 39 drafts up, 3 down by alignment noise:
 InitializeControllerSceneObject 26.3 -> 25.4, InitializeWeaponNemesis 39.6
--> 38.6, whose guard bytes are now named). Byte-identical 173.6 KB (16.5%)
+-> 38.6, whose guard bytes are now named, and MechAIObject::ChooseTarget
+44.9 -> 44.1, which swaps with its Berg twin from build to build). Byte-identical 173.6 KB (16.5%)
 -> **176.1 KB (16.7%)**. portable_check: clang-cl 548/551, avr32 176/551,
-0 game-code failures.
+0 game-code failures. Unit tests: 72 of 73 pass; the failure is
+test_parallel_regression's screen-capture method check (the desktop
+capture path of tools/fork/parallel_regression.py, not touched here).
 
 ### What is left after round 16
 
