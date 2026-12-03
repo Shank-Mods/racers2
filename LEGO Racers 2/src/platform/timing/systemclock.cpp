@@ -1,7 +1,13 @@
 #include "platform/timing/systemclock.h"
 
-#include <mmsystem.h>
 #include <stdlib.h>
+
+#if LR2_PLATFORM_LAYER
+#include "platform/host/hostclock.h"
+#include "platform/host/hostthread.h"
+#else
+#include <mmsystem.h>
+#endif
 
 static void __fastcall PushCycleCounter(SystemClock* p_clock, void* p_edx);
 static SystemClockU64 __fastcall PopCycleCounter(SystemClock* p_clock, void* p_edx);
@@ -16,7 +22,11 @@ static void __cdecl SystemClockProcessExit();
 // function address in its initializer otherwise produces CRT-time writes.
 static inline DWORD WINAPI ReadClockMilliseconds()
 {
+#if LR2_PLATFORM_LAYER
+	return HostReadMilliseconds();
+#else
 	return timeGetTime();
+#endif
 }
 
 const SystemClockDispatch g_systemClockDispatch = {
@@ -38,8 +48,13 @@ static LegoU8 g_systemClockInitialized;
 
 // Fork fix (not retail), see GetSystemClock: set by the thread that
 // initialises the clock (claimed) and once the clock is usable (ready).
+#if LR2_PLATFORM_LAYER
+static volatile LegoS32 g_systemClockClaimed;
+static volatile LegoS32 g_systemClockReady;
+#else
 static LONG g_systemClockClaimed;
 static volatile LONG g_systemClockReady;
+#endif
 
 // The retail routine preserves the general-purpose registers around RDTSC.
 // Keep this as the genuine instruction rather than substituting a wall clock.
@@ -57,6 +72,19 @@ SystemClock* GetSystemClock()
 	// parallel tests, /allowmultiple) can hold it and the main thread gets
 	// there first. Here one thread initialises and any other waits for it.
 	if (g_systemClockReady == 0) {
+#if LR2_PLATFORM_LAYER
+		if (HostAtomicExchange(&g_systemClockClaimed, 1) == 0) {
+			g_systemClockInitialized |= 1;
+			g_systemClockStorage.Initialize();
+			atexit(SystemClockProcessExit);
+			HostAtomicExchange(&g_systemClockReady, 1);
+		}
+		else {
+			while (g_systemClockReady == 0) {
+				HostSleep(1); // not 0: the waiter may be a time-critical thread
+			}
+		}
+#else
 		if (InterlockedExchange(&g_systemClockClaimed, 1) == 0) {
 			g_systemClockInitialized |= 1;
 			g_systemClockStorage.Initialize();
@@ -68,6 +96,7 @@ SystemClock* GetSystemClock()
 				Sleep(1); // not Sleep(0): the waiter may be a time-critical thread
 			}
 		}
+#endif
 	}
 	return &g_systemClockStorage;
 }
@@ -83,6 +112,37 @@ void SystemClock::Initialize()
 	m_vtable = &g_systemClockDispatch;
 	m_stackDepth = 0;
 
+#if LR2_PLATFORM_LAYER
+	// The same measurement through the host layer (docs/platform-layer.md).
+	HostSetHighPriority(TRUE);
+
+	HostU64 frequency = HostReadCounterFrequency();
+	if (frequency == 0) {
+		LegoU32 start = HostReadMilliseconds();
+		LegoU32 now;
+		do {
+			now = HostReadMilliseconds();
+		} while (now == start);
+
+		DecompThiscallFunctionVoid(&PushCycleCounter, this);
+		LegoU32 deadline = now + 250;
+		while (HostReadMilliseconds() < deadline) {
+		}
+	}
+	else {
+		HostU64 initial = HostReadCounter();
+		HostU64 current;
+		do {
+			current = HostReadCounter();
+		} while (current == initial);
+
+		DecompThiscallFunctionVoid(&PushCycleCounter, this);
+		HostU64 deadline = current + frequency / 4;
+		do {
+			current = HostReadCounter();
+		} while (current < deadline);
+	}
+#else
 	HANDLE process = GetCurrentProcess();
 	SetPriorityClass(process, HIGH_PRIORITY_CLASS);
 
@@ -114,6 +174,7 @@ void SystemClock::Initialize()
 			QueryPerformanceCounter(&current);
 		} while (current.QuadPart < deadline.QuadPart);
 	}
+#endif
 
 	m_cyclesPerSecond = DecompThiscallFunction(&PopCycleCounter, this) * 4;
 
@@ -134,7 +195,11 @@ void SystemClock::Initialize()
 		m_calibrationRate = (LegoU32) (10000000 / (SystemClockS64) benchmarkCycles);
 	}
 
+#if LR2_PLATFORM_LAYER
+	HostSetHighPriority(FALSE);
+#else
 	SetPriorityClass(process, NORMAL_PRIORITY_CLASS);
+#endif
 	DecompThiscallFunctionVoid(&ResetClock, this);
 }
 
@@ -200,9 +265,12 @@ SystemClockU64 ReadSystemClockCycles()
 		pop eax
 	}
 	return ((SystemClockU64) cyclesHigh << 32) | cyclesLow;
-#else
+#elif LR2_PLATFORM_LAYER
 	// Portable: any steady counter works, because SystemClock::Initialize
 	// measures its rate (m_cyclesPerSecond) over a quarter of a second.
+	return HostReadCounter();
+#else
+	// Portable branch without the host layer: the same with Win32.
 	LARGE_INTEGER counter;
 	QueryPerformanceCounter(&counter);
 	return (SystemClockU64) counter.QuadPart;

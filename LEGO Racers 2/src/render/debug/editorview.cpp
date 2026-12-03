@@ -15,6 +15,11 @@
 #include "render/models/modelresource.h"
 #include "render/resources/rendererrecords.h"
 
+#if LR2_PLATFORM_LAYER
+#include "platform/host/hostclock.h"
+#include "platform/host/hostfile.h"
+#endif
+
 #include <new.h>
 #include <stdio.h>
 #include <string.h>
@@ -277,13 +282,21 @@ static inline LegoS32 GetDebugVisualisationTriangles()
 static void WriteEditorViewLog()
 {
 	EditorViewStats* stats = &g_editorViewStats;
+#if LR2_PLATFORM_LAYER
+	DWORD now = HostReadMilliseconds();
+#else
 	DWORD now = GetTickCount();
+#endif
 	if (stats->m_logStarted && now - stats->m_lastWrite < 1000) {
 		return;
 	}
 
 	LegoChar path[MAX_PATH + 32];
+#if LR2_PLATFORM_LAYER
+	DWORD length = HostGetTempPath(path, MAX_PATH);
+#else
 	DWORD length = GetTempPathA(MAX_PATH, path);
+#endif
 	if (length == 0 || length > MAX_PATH) {
 		strcpy(path, ".\\");
 	}
