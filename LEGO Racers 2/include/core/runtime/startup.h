@@ -1,7 +1,13 @@
 #ifndef LR2_STARTUP_H
 #define LR2_STARTUP_H
 
+#include "portable.h"
+
+#if LR2_PLATFORM_LAYER
+#include "platform/host/hostwintypes.h"
+#else
 #include <windows.h>
+#endif
 
 extern HINSTANCE g_hInstance;
 extern WNDPROC g_startupWndProc;

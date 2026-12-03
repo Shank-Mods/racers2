@@ -1,7 +1,13 @@
 #ifndef LR2_NATIVEWINDOW_H
 #define LR2_NATIVEWINDOW_H
 
+#include "portable.h"
+
+#if LR2_PLATFORM_LAYER
+#include "platform/host/hostwintypes.h"
+#else
 #include <windows.h>
+#endif
 
 extern HWND g_mainWindow;
 extern HWND g_viewWindow;

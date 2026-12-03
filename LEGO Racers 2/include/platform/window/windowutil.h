@@ -1,7 +1,13 @@
 #ifndef LR2_WINDOWUTIL_H
 #define LR2_WINDOWUTIL_H
 
+#include "portable.h"
+
+#if LR2_PLATFORM_LAYER
+#include "platform/host/hostwintypes.h"
+#else
 #include <windows.h>
+#endif
 
 LONG GetWindowWidth(HWND p_window);
 LONG GetWindowHeight(HWND p_window);

@@ -3,7 +3,11 @@
 
 #include "types.h"
 
+#if LR2_PLATFORM_LAYER
+#include "platform/host/hostwintypes.h"
+#else
 #include <windows.h>
+#endif
 
 extern LegoU32 g_messageLoopActive;
 extern LegoU32 g_deferredWindowDestruction;

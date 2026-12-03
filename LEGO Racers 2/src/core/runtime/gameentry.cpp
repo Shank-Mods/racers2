@@ -14,7 +14,15 @@
 #include "platform/window/nativewindow.h"
 #include "render/capture/screenshot.h"
 
+#if LR2_PLATFORM_LAYER
+// Portable builds: start-up, message loop and process services through the
+// host layer (docs/platform-layer.md, stage 2).
+#include "platform/host/hostapp.h"
+
+#include <stdio.h>
+#else
 #include <objbase.h>
+#endif
 
 // The actual frame path must link before replacing the temporary entry point.
 void AdvanceGameFrame(); // retail 0x004a3aa0
@@ -33,7 +41,11 @@ static const LegoChar* GetInstanceMutexName(LPSTR p_commandLine)
 	if (p_commandLine == NULL || FUN_004b49e0(p_commandLine, (LegoChar*) "/allowmultiple") == NULL) {
 		return "Saracen II";
 	}
+#if LR2_PLATFORM_LAYER
+	sprintf(name, "Saracen II %lu", (unsigned long) HostGetProcessId());
+#else
 	wsprintf(name, "Saracen II %lu", GetCurrentProcessId());
+#endif
 	return name;
 }
 
@@ -41,6 +53,16 @@ static const LegoChar* GetInstanceMutexName(LPSTR p_commandLine)
 int WINAPI RunGameInstance(HINSTANCE p_instance, HINSTANCE p_previous, LPSTR p_commandLine, int p_showCommand)
 {
 	// Retail names the mutex "Saracen II"; fork test option "/allowmultiple", see above.
+#if LR2_PLATFORM_LAYER
+	if (HostClaimSingleInstance(GetInstanceMutexName(p_commandLine)) == FALSE) {
+		Application* application = GetApplication();
+		const LegoChar* title = DecompThiscall(&application->m_vtable->m_title, application);
+		HostActivateOtherInstance("Saracen II", title);
+		return 0;
+	}
+
+	HostStartProcessServices();
+#else
 	HANDLE instanceMutex = CreateMutex(NULL, FALSE, GetInstanceMutexName(p_commandLine));
 	if (instanceMutex == NULL || GetLastError() == ERROR_ALREADY_EXISTS) {
 		Application* application = GetApplication();
@@ -57,6 +79,7 @@ int WINAPI RunGameInstance(HINSTANCE p_instance, HINSTANCE p_previous, LPSTR p_c
 
 	SetUnhandledExceptionFilter(FUN_004c32b0);
 	CoInitializeEx(NULL, 0);
+#endif
 	GetMemoryHeap();
 	if (g_heapInitializationSucceeded == FALSE) {
 		return 0;
@@ -67,7 +90,11 @@ int WINAPI RunGameInstance(HINSTANCE p_instance, HINSTANCE p_previous, LPSTR p_c
 		return 0;
 	}
 	if (FUN_004b4a60("/backlevel") != FALSE) {
+#if LR2_PLATFORM_LAYER
+		HostSetCurrentDirectory("..\\");
+#else
 		SetCurrentDirectory("..\\");
+#endif
 	}
 	if (InitializePlatformServices() == FALSE) {
 		return 0;
@@ -86,25 +113,44 @@ int WINAPI RunGameInstance(HINSTANCE p_instance, HINSTANCE p_previous, LPSTR p_c
 		}
 	}
 
+#if LR2_PLATFORM_LAYER
+	HostGetAsyncKeyState(VK_F10);
+	MSG message;
+	HostPeekMessage(&message, FALSE);
+#else
 	GetAsyncKeyState(VK_F10);
 	MSG message;
 	PeekMessage(&message, NULL, 0, 0, PM_NOREMOVE);
+#endif
 	g_messageLoopActive = 1;
 	while (message.message != WM_QUIT) {
 		application = GetApplication();
 		BOOL received;
+#if LR2_PLATFORM_LAYER
+		if (DecompThiscall(&application->m_vtable->m_pollMessages, application) == FALSE) {
+			received = HostWaitMessage(&message);
+		}
+		else {
+			received = HostPeekMessage(&message, TRUE);
+		}
+#else
 		if (DecompThiscall(&application->m_vtable->m_pollMessages, application) == FALSE) {
 			received = GetMessage(&message, NULL, 0, 0);
 		}
 		else {
 			received = PeekMessage(&message, NULL, 0, 0, PM_REMOVE);
 		}
+#endif
 		LegoBool32 update;
 		if (received != FALSE) {
 			application = GetApplication();
 			if (DecompThiscall(&application->m_vtable->m_dispatchMessage, application, &message) != FALSE) {
+#if LR2_PLATFORM_LAYER
+				HostDispatchMessage(&message);
+#else
 				TranslateMessage(&message);
 				DispatchMessage(&message);
+#endif
 			}
 			application = GetApplication();
 			update = DecompThiscall(&application->m_vtable->m_updateAfterMessage, application);
@@ -113,17 +159,29 @@ int WINAPI RunGameInstance(HINSTANCE p_instance, HINSTANCE p_previous, LPSTR p_c
 			update = TRUE;
 		}
 		if (update != FALSE && g_messageLoopActive != 0) {
+#if LR2_PLATFORM_LAYER
+			if ((HostGetAsyncKeyState(VK_F10) & 1) != 0) {
+#else
 			if ((GetAsyncKeyState(VK_F10) & 1) != 0) {
+#endif
 				CaptureScreenshot();
 			}
 			AdvanceGameFrame();
 		}
 		if (g_deferredWindowDestruction == 1) {
 			StopNativeGame();
+#if LR2_PLATFORM_LAYER
+			HostDestroyWindow(g_mainWindow);
+#else
 			DestroyWindow(g_mainWindow);
+#endif
 			g_deferredWindowDestruction = 0;
 		}
 	}
+#if LR2_PLATFORM_LAYER
+	HostStopProcessServices();
+#else
 	CoUninitialize();
+#endif
 	return (int) message.wParam;
 }

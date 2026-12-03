@@ -11,6 +11,7 @@
 #include <string.h>
 
 #if LR2_PLATFORM_LAYER
+#include "platform/host/hostapp.h"
 #include "platform/host/hostfile.h"
 #endif
 
@@ -21,8 +22,13 @@ extern LegoBool32 g_screenshotEnabled;
 void CaptureScreenshot()
 {
 	IDirect3DSurface8* surface = NULL;
+#if LR2_PLATFORM_LAYER
+	LegoS32 screenWidth = HostGetScreenWidth();
+	LegoS32 screenHeight = HostGetScreenHeight();
+#else
 	LegoS32 screenWidth = GetSystemMetrics(SM_CXSCREEN);
 	LegoS32 screenHeight = GetSystemMetrics(SM_CYSCREEN);
+#endif
 	if (g_screenshotEnabled == FALSE) {
 		return;
 	}
@@ -36,7 +42,11 @@ void CaptureScreenshot()
 	LegoS32 lastY;
 	if (g_displayConfiguration->m_fullscreen == 0) {
 		RECT client;
+#if LR2_PLATFORM_LAYER
+		HostGetClientRect(g_viewWindow, &client);
+#else
 		GetClientRect(g_viewWindow, &client);
+#endif
 		LegoS32 outerWidth = GetWindowWidth(g_viewWindow) & 0xffff;
 		LegoS32 outerHeight = GetWindowHeight(g_viewWindow) & 0xffff;
 		firstX = (outerWidth - client.right) / 2;

@@ -3,6 +3,10 @@
 #include "render/core/renderer.h"
 #include "render/device/displayconfig.h"
 
+#if LR2_PLATFORM_LAYER
+#include "platform/host/hostapp.h"
+#endif
+
 namespace
 {
 struct RendererBufferReleaseDispatch {
@@ -41,7 +45,11 @@ void DisplayRenderer::Shutdown()
 	}
 	RestoreFloatingPointControl();
 	if (m_restoreCursorOnShutdown == 1) {
+#if LR2_PLATFORM_LAYER
+		HostShowCursor(TRUE);
+#else
 		ShowCursor(TRUE);
+#endif
 	}
 	if (g_displayConfiguration != NULL) {
 		FreeHeapMemory(g_displayConfiguration);
