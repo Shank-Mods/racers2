@@ -1620,6 +1620,7 @@ class Instance:
     def write_wrapper(self, install, exe):
         wrapper = os.path.join(self.temp, "lr2-parallel-run.cmd")
         lines = ["@echo off", "title %s" % self.tag, 'set "TMP=%s"' % self.temp, 'set "TEMP=%s"' % self.temp,
+                 'set "%s=%s"' % (testhooks.SAVEDIR_BASE_VARIABLE, testhooks.savedir_base()),
                  'cd /d "%s"' % install, 'start /wait "" "%s" %s' % (exe, self.game_args),
                  'echo %%errorlevel%% > "%s"' % self.exit_file]
         with open(wrapper, "w", encoding="ascii") as f:

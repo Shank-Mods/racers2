@@ -857,7 +857,8 @@ void ForkTestHooksStartup()
 	// "/savedir DIR": the game's user folder (saves, LR2.cfg, photos) becomes
 	// DIR\Games\LEGO Racers 2, so a test never touches the user's own saves.
 	// A name without a drive or leading slash is a folder under
-	// %LOCALAPPDATA%\lr2u (not the copy's TEMP, which is too deep): the game
+	// %LR2_SAVEDIR_BASE% (set by the test tools; not the copy's TEMP, which is
+	// too deep), else %LOCALAPPDATA%\lr2u: the game
 	// keeps the save paths in 128-character buffers (CharBuffer128), so a
 	// root longer than FORK_SAVEDIR_ROOT_LIMIT is refused.
 	option = FindOption(commandLine, "/savedir");
@@ -870,9 +871,19 @@ void ForkTestHooksStartup()
 			s_saveRoot[sizeof(s_saveRoot) - 1] = '\0';
 		}
 		else {
-			DWORD length = GetEnvironmentVariable("LOCALAPPDATA", path, sizeof(path));
-			if (length != 0 && length + strlen(argument) + 8 < sizeof(path)) {
-				strcat(path, "\\lr2u");
+			// The test tools name the base folder in LR2_SAVEDIR_BASE (under
+			// their own TEMP); without it, %LOCALAPPDATA%\lr2u.
+			DWORD length = GetEnvironmentVariable("LR2_SAVEDIR_BASE", path, sizeof(path));
+			if (length == 0 || length >= sizeof(path)) {
+				length = GetEnvironmentVariable("LOCALAPPDATA", path, sizeof(path));
+				if (length != 0 && length + 6 < sizeof(path)) {
+					strcat(path, "\\lr2u");
+				}
+				else {
+					length = 0;
+				}
+			}
+			if (length != 0 && strlen(path) + strlen(argument) + 2 < sizeof(path)) {
 				CreateDirectory(path, NULL);
 				sprintf(s_saveRoot, "%s\\%s", path, argument);
 			}

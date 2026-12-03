@@ -17,6 +17,7 @@ import os
 import re
 import shutil
 import struct
+import tempfile
 import zlib
 
 HOOK_OPTIONS = ("/testlog", "/capture", "/inputscript", "/exitafter")
@@ -41,15 +42,26 @@ def exe_supports_hooks(exe):
 # The copy's own user folder (fork option /savedir): the game builds
 # Games\LEGO Racers 2 (saves, LR2.cfg, photos) inside it instead of the
 # user's Documents, so no test can change the user's saves. A name without a
-# drive or leading slash is a folder under %LOCALAPPDATA%\lr2u: the game
+# drive or leading slash is a folder under %LR2_SAVEDIR_BASE%: the game
 # keeps those paths in 128-character buffers, so the folder must stay short
 # (the hook refuses more than SAVEDIR_ROOT_LIMIT characters; a copy's TEMP
 # folder is too deep for it).
 SAVEDIR_ROOT_LIMIT = 64
 
 
+# The folder that holds the user folders, passed to the copy in this
+# environment variable (the launch wrappers set it). It is under the tools'
+# own TEMP: a sandboxed tool's writes to %LOCALAPPDATA% can be redirected to
+# a private store the game (started through Explorer) does not see.
+SAVEDIR_BASE_VARIABLE = "LR2_SAVEDIR_BASE"
+
+
+def savedir_base():
+    return os.path.join(tempfile.gettempdir(), "lr2u")
+
+
 def savedir_root(name):
-    return os.path.join(os.environ.get("LOCALAPPDATA", os.path.expanduser("~")), "lr2u", name)
+    return os.path.join(savedir_base(), name)
 
 
 def savedir_name(key):

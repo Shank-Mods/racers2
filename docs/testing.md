@@ -27,7 +27,10 @@ of commands that pass game options (otherwise `/autodrive` becomes a path).
   instead of Documents, by pointing the executable's `SHGetFolderPathA`
   import at a stand-in (`core/debug/forktesthooks.cpp`; the retail-matching
   `BuildUserDataPath` is unchanged; the copy exits if the patch fails). A
-  plain name is a folder under `%LOCALAPPDATA%\lr2u`. The folder must stay
+  plain name is a folder under `%LR2_SAVEDIR_BASE%`, which the launch
+  wrappers set to the tools' own `%TEMP%\lr2u` (a sandboxed tool's writes to
+  `%LOCALAPPDATA%` can be redirected where the game cannot see them; without
+  the variable the hook uses `%LOCALAPPDATA%\lr2u`). The folder must stay
   short (at most 64 characters): the game keeps save paths in 128-character
   buffers, and a deep folder overflowed one (a crash 2 s in with a long
   `--out`). The tools name it `u` + 8 hex digits from the run folder and

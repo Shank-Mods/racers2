@@ -147,6 +147,7 @@ def launch(temp_dir, game_args="", exe=REBUILT_EXE):
     wrapper = os.path.join(temp_dir, "lr2-quick-run.cmd")
     exit_file = os.path.join(temp_dir, "lr2-exit.txt")
     lines = ["@echo off", 'set "TMP=%s"' % temp_dir, 'set "TEMP=%s"' % temp_dir,
+             'set "%s=%s"' % (testhooks.SAVEDIR_BASE_VARIABLE, testhooks.savedir_base()),
              'cd /d "%s"' % install_folder(), ('start /wait "" "%s" %s' % (exe, game_args)).rstrip(),
              'echo %%errorlevel%% > "%s"' % exit_file]
     with open(wrapper, "w", encoding="ascii") as f:
