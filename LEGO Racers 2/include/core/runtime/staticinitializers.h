@@ -1150,7 +1150,7 @@
 // Static initializer for g_animationShortBlendRate
 
 // game/weapons/weaponcorkscrew.cpp
-// STUB: LEGORACERS2 0x004836e0
+// FUNCTION: LEGORACERS2 0x004836e0
 // Static initializer for g_corkscrewDrillTemplate
 
 // game/weapons/weaponsmanager.cpp
@@ -1198,7 +1198,7 @@
 // Static initializer for g_animationShortBlendRate
 
 // game/world/trackpickups.cpp
-// STUB: LEGORACERS2 0x00489090
+// FUNCTION: LEGORACERS2 0x00489090
 // Static initializer for g_powerupBrickTemplate
 
 // game/world/trackpickups.cpp
@@ -1382,7 +1382,7 @@
 // Static initializer for g_bonusPickupBobRate
 // FUNCTION: LEGORACERS2 0x00495af0
 // Static initializer for g_bonusPickupFlightRate
-// STUB: LEGORACERS2 0x00495ba0
+// FUNCTION: LEGORACERS2 0x00495ba0
 // Static initializer for g_bonusPickupModelTemplate
 // FUNCTION: LEGORACERS2 0x00496490
 // Static initializer for g_bonusPickupFactoryRegistration

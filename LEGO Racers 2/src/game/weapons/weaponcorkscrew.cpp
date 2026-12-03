@@ -189,8 +189,8 @@ static void InitializeCorkscrewSpinnerTemplate()
 // The drill at the rocket's tip, 2.67 ahead; built by its start-up
 // initialiser (staticinitializers.h).
 // GLOBAL: LEGORACERS2 0x00573eb8
-static ModelTemplateFromFlags g_corkscrewDrillTemplate = ModelTemplateFromFlags(
-	0,
+static FoyerModelRenderTemplate g_corkscrewDrillTemplate = FoyerModelRenderTemplate(
+	GameObjectTemplate(0),
 	PhysicalLifecycleParameters(
 		AtomPhysicsParameters(
 			Vector3Value(0.0f, 0.0f, 2.67f),
@@ -202,7 +202,7 @@ static ModelTemplateFromFlags g_corkscrewDrillTemplate = ModelTemplateFromFlags(
 		1.0f,
 		Vector3Value(1.0f, 1.0f, 1.0f)
 	),
-	CharBuffer128("game data\\common\\weapons\\corkscrew\\models\\corkscrew_drill.md2")
+	"game data\\common\\weapons\\corkscrew\\models\\corkscrew_drill.md2"
 );
 
 // Weapon slot +0x54. Retail loads 0 from 0x00533660 and adds 4.5 from

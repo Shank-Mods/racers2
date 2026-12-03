@@ -42,8 +42,8 @@ LegoFloat g_bonusPickupFlightRate = 1.0f / g_bonusPickupFlightTime;
 // start-up initialiser (staticinitializers.h). Its path is set from the bonus
 // game manager (+0xdc) before each build.
 // GLOBAL: LEGORACERS2 0x005780e0
-ModelTemplateFromFlags g_bonusPickupModelTemplate = ModelTemplateFromFlags(
-	2,
+FoyerModelRenderTemplate g_bonusPickupModelTemplate = FoyerModelRenderTemplate(
+	GameObjectTemplate(2),
 	PhysicalLifecycleParameters(
 		AtomPhysicsParameters(
 			Vector3Value(0.0f, 0.0f, 0.0f),
@@ -55,7 +55,7 @@ ModelTemplateFromFlags g_bonusPickupModelTemplate = ModelTemplateFromFlags(
 		1.0f,
 		Vector3Value(1.0f, 1.0f, 1.0f)
 	),
-	CharBuffer128("")
+	""
 );
 
 GameObject* __fastcall DestroyBonusPickup(GameObject* p_object, void*, LegoU32 p_flags);

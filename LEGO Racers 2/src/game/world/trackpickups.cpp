@@ -1361,9 +1361,8 @@ DECOMP_STATIC_ASSERT(offsetof(WeaponPickup, m_brick) == 0xc0);
 // origin, mass 1, unit inertia; built by its start-up initialiser
 // (staticinitializers.h).
 // GLOBAL: LEGORACERS2 0x00575920
-static ModelTemplateFromFlags g_powerupBrickTemplate = ModelTemplateFromFlags(
-	2,
-	CharBuffer24("PowerupBrick"),
+static FoyerModelRenderTemplate g_powerupBrickTemplate = FoyerModelRenderTemplate(
+	GameObjectTemplate(2, CharBuffer24("PowerupBrick")),
 	PhysicalLifecycleParameters(
 		AtomPhysicsParameters(
 			Vector3Value(0.0f, 0.0f, 0.0f),
@@ -1375,7 +1374,7 @@ static ModelTemplateFromFlags g_powerupBrickTemplate = ModelTemplateFromFlags(
 		1.0f,
 		Vector3Value(1.0f, 1.0f, 1.0f)
 	),
-	CharBuffer128("game data\\common\\models\\pickups\\yellow_brick.md2")
+	"game data\\common\\models\\pickups\\yellow_brick.md2"
 );
 
 GameObject* __fastcall ConstructWeaponPickupObject(WeaponPickup* p_object, void*, GameObjectTemplate* p_template);

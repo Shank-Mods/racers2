@@ -20,8 +20,9 @@ struct FoyerModelRenderFlagBits {
 //     PhysicalLifecycleParameters(AtomPhysicsParameters(position,
 //       orientation, friction, response, index), mass, inertia), path)
 // VC6 expands in-line temporaries (with their default arguments) before it
-// constructs plain ones such as the path; templates whose path retail builds
-// first are ModelTemplateFromFlags (below).
+// constructs plain ones such as CharBuffer128("..."), but converts a plain
+// string argument before either: retail templates whose path is built first
+// pass the path as a string.
 struct FoyerModelRenderTemplate {
 	FoyerModelRenderTemplate() {}
 	FoyerModelRenderTemplate(
@@ -56,28 +57,6 @@ DECOMP_SIZE_ASSERT(FoyerModelRenderTemplate, 0xf0);
 DECOMP_STATIC_ASSERT(offsetof(FoyerModelRenderTemplate, m_physical) == 0x34);
 DECOMP_STATIC_ASSERT(offsetof(FoyerModelRenderTemplate, m_path) == 0x6c);
 DECOMP_STATIC_ASSERT(offsetof(FoyerModelRenderTemplate, m_childFlags) == 0xec);
-
-// A model template given its object flags (and name) instead of a
-// GameObjectTemplate: the object template is built inside, after the path.
-struct ModelTemplateFromFlags : FoyerModelRenderTemplate {
-	ModelTemplateFromFlags(
-		LegoU32 p_flags,
-		const PhysicalLifecycleParameters& p_physical,
-		const CharBuffer128& p_path
-	)
-		: FoyerModelRenderTemplate(GameObjectTemplate(p_flags), p_physical, p_path)
-	{
-	}
-	ModelTemplateFromFlags(
-		LegoU32 p_flags,
-		const CharBuffer24& p_name,
-		const PhysicalLifecycleParameters& p_physical,
-		const CharBuffer128& p_path
-	)
-		: FoyerModelRenderTemplate(GameObjectTemplate(p_flags, p_name), p_physical, p_path)
-	{
-	}
-};
 
 struct FoyerModelRenderDispatch {
 	GameObjectDispatchView m_object;
