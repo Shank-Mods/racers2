@@ -3,7 +3,11 @@
 
 #include "types.h"
 
+#if LR2_PLATFORM_LAYER
+#include "platform/host/hostwintypes.h"
+#else
 #include <windows.h>
+#endif
 
 // Recovered leaf policies bound into the complete application dispatch tables.
 // FUNCTION: LEGORACERS2 0x00403910 FOLDED

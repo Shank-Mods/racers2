@@ -14,6 +14,42 @@ LegoBool32 JoystickInputDevice::HasForceFeedbackAxes()
 LegoBool32 JoystickInputDevice::ReadState(LegoU32 p_mode)
 {
 	(void) p_mode;
+#if LR2_PLATFORM_LAYER
+	if (m_device != NULL) {
+		FillMemoryBlock(&m_capabilities, 0, sizeof(m_capabilities));
+		m_capabilities.dwSize = sizeof(m_capabilities);
+		g_lastJoystickInputResult = HostInputDeviceGetCapabilities(m_device, &m_capabilities);
+
+		if (g_lastJoystickInputResult != DI_OK || (m_capabilities.dwFlags & 1) == 0) {
+			FillMemoryBlock(&m_state, 0, sizeof(m_state));
+		}
+		else {
+			if ((m_capabilities.dwFlags & 2) != 0 && (m_capabilities.dwFlags & 8) != 0) {
+				g_lastJoystickInputResult = HostInputDevicePoll(m_device);
+				if (g_lastJoystickInputResult != DI_OK) {
+					g_lastJoystickInputResult = HostInputDeviceAcquire(m_device);
+					if (g_lastJoystickInputResult != DI_OK) {
+						goto update_auto_range;
+					}
+					g_lastJoystickInputResult = HostInputDevicePoll(m_device);
+					if (g_lastJoystickInputResult != DI_OK) {
+						goto update_auto_range;
+					}
+				}
+			}
+
+			g_lastJoystickInputResult = HostInputDeviceGetState(m_device, sizeof(m_state), &m_state);
+			if (g_lastJoystickInputResult != DI_OK) {
+				g_lastJoystickInputResult = HostInputDeviceAcquire(m_device);
+				if (g_lastJoystickInputResult != DI_OK) {
+					goto update_auto_range;
+				}
+				g_lastJoystickInputResult = HostInputDeviceGetState(m_device, sizeof(m_state), &m_state);
+			}
+		}
+	}
+
+#else
 	if (m_device != NULL) {
 		FillMemoryBlock(&m_capabilities, 0, sizeof(m_capabilities));
 		m_capabilities.dwSize = sizeof(m_capabilities);
@@ -48,6 +84,7 @@ LegoBool32 JoystickInputDevice::ReadState(LegoU32 p_mode)
 		}
 	}
 
+#endif
 update_auto_range:
 	UpdateAutoRange();
 	return TRUE;
@@ -95,7 +132,11 @@ LegoFloat JoystickInputDevice::GetAxisValue(LegoS32 p_axisIndex)
 // FUNCTION: LEGORACERS2 0x004ee0c0
 LegoBool32 JoystickInputDevice::Acquire()
 {
+#if LR2_PLATFORM_LAYER
+	g_lastJoystickInputResult = HostInputDeviceAcquire(m_device);
+#else
 	g_lastJoystickInputResult = m_device->Acquire();
+#endif
 	m_isAcquired = TRUE;
 	CheckDirectInputResult(m_device, g_lastJoystickInputResult, "IDirectInputDevice8_Acquire");
 	return g_lastJoystickInputResult == DI_OK;
@@ -105,7 +146,11 @@ LegoBool32 JoystickInputDevice::Acquire()
 LegoBool32 JoystickInputDevice::Unacquire()
 {
 	m_isAcquired = FALSE;
+#if LR2_PLATFORM_LAYER
+	g_lastJoystickInputResult = HostInputDeviceUnacquire(m_device);
+#else
 	g_lastJoystickInputResult = m_device->Unacquire();
+#endif
 	CheckDirectInputResult(m_device, g_lastJoystickInputResult, "IDirectInputDevice8_Unacquire");
 	return g_lastJoystickInputResult == DI_OK;
 }

@@ -72,7 +72,7 @@ classes listed as seams above call the interface; nothing else does.
 | Files | `platform/host/hostfile.h` | `CreateFile`..., `FindFirstFile`, `CreateDirectory`, `GetDriveType`, `GetTempPath`, `SHGetFolderPath` | Win32 / C stdio (done) |
 | Window and app | `platform/host/hostapp.h` | window, message loop, focus/activation, cursor, message boxes, the options dialog, single instance, COM and crash filter, current folder, memory size | Win32 (done), SDL2 (skeleton, compile-checked) |
 | Settings | `platform/host/hostsettings.h` | the registry (`RegCreateKeyEx`, `RegQueryValueEx`, `RegSetValueEx`) | registry on Windows, `settings.ini` elsewhere (done) |
-| Input | `platform/host/hostinput.h` (stage 3) | DirectInput devices and force feedback | DirectInput, SDL2 (keyboard, game controller, rumble), WPAD/PAD on the Wii |
+| Input | `platform/host/hostinput.h` | DirectInput devices and force feedback | DirectInput (done), SDL2 (keyboard, mouse, game controllers, rumble, hot-plug; compile-checked), WPAD/PAD on the Wii (planned) |
 | Audio | `platform/host/hostaudio.h` (stage 4) | DirectSound buffers, 3D, streaming | DirectSound, SDL2 audio + a small mixer, AX on the Wii |
 | Render device | `platform/host/hostrender.h` (stage 5) | Direct3D 8 | Direct3D 8, OpenGL 2.1 / GLES 2, GX on the Wii |
 | Movies | `platform/host/hostmovie.h` (stage 6) | DirectShow | DirectShow, a portable MPEG-1 decoder (pl_mpeg) |
@@ -172,7 +172,8 @@ the real SDL2 (none on the development PC):
 - events: quit / window close -> `WM_CLOSE` (once), focus gained/lost ->
   `WM_ACTIVATE` + `WM_ACTIVATEAPP`, minimised/restored -> `WM_SIZE`, text
   input (UTF-8, Latin-1 characters only) -> `WM_CHAR`; F10 (screenshot)
-  through `HostGetAsyncKeyState`. Keyboard, mouse and controllers: stage 3.
+  through `HostGetAsyncKeyState`. Keyboard, mouse and controllers: the
+  input backend, fed from the same pump (stage 3, below).
 - no single-instance lock, no child view (development mode draws into the
   main window), no options dialog (`/options` returns at once; the values
   stay as the settings store has them), message boxes through
@@ -193,6 +194,169 @@ machine key still fails without administrator rights, as in retail);
 (`[HKCU\...]` / `[HKLM\...]` sections named after the keys, decimal
 numbers, case-insensitive names; `LR2_SETTINGS_FILE` names another file).
 It goes through `hostfile.h`, so it works on every file backend.
+
+### Input (stage 3)
+
+The game's input records are DirectInput's: `KeyboardInputDevice` keeps the
+256-byte state indexed by DIK scan code, `MouseInputDevice` a
+`DIMOUSESTATE`, `JoystickInputDevice` a `DIJOYSTATE` with `DIDEVCAPS`, axis
+ranges set with `DIPROP_RANGE` and seven force-feedback effects built as
+`DIEFFECT` descriptions (`input/feedback/joystickparams.cpp`,
+`joystickperiodic.cpp`). The saved key bindings (`GameSave`, `LR2.cfg`),
+the binding menus and the fork's key scripts all use DIK numbers. So, as in
+stage 2, the interface keeps the vocabulary:
+
+- `platform/host/hostinput.h` is DirectInput 8's subset as functions on
+  three opaque handles (`HostInput`, `HostInputDevice`, `HostInputEffect`):
+  create, enumerate devices and objects, data format, cooperative level,
+  capabilities, device info, properties, acquire/unacquire/poll, read the
+  state, force-feedback state and commands, create/set/stop/unload/release
+  effects. Each game call site is a one-for-one translation of retail's call.
+- `platform/host/hostinputtypes.h` is `<dinput.h>` (through `directx8.h`) on
+  Windows; elsewhere it defines the same records with the same layout, the
+  constants, `HRESULT` codes and the DIK numbers, and declares the GUIDs and
+  the two predefined formats (`hostinputcommon.cpp` defines them with
+  DirectInput's values).
+- The game headers keep the records; the handle members are typedefs
+  (`input/devices/inputhandles.h`: `InputDeviceHandle` is
+  `LPDIRECTINPUTDEVICE8A` in the matching build, `HostInputDevice*`
+  otherwise; same size, same layout).
+- Backends: `hostinputdinput.cpp` (Windows without SDL: DirectInput itself,
+  retail's calls with retail's arguments) and `hostinputsdl.cpp`
+  (`LR2_HOST_SDL`). Shared, backend-neutral: `hostinputcommon.cpp` (the
+  scancode table, the controller-to-`DIJOYSTATE` mapping), which a Wii
+  backend reuses.
+- `SetForegroundWindow` (joystick start-up and shut-down) and
+  `SetActiveWindow` (input start-up) are `HostSetForegroundWindow` /
+  `HostSetActiveWindow` in `hostapp.h`.
+
+The fork's `/inputscript` hook sits in the keyboard-read bridge
+(`InvokeKeyboardReadState`, `input/service/inputruntime.cpp`), after
+`KeyboardInputDevice::ReadState`, whichever backend filled the state: it
+works unchanged in every build.
+
+**SDL2 backend.** SDL delivers events on the main thread (the stage-2 pump
+in `hostappsdl.cpp` hands every event to `HostSdlInputEvent`); the game
+reads its devices on the input timer thread; one lock guards the state in
+between. It answers the game's calls as DirectInput does:
+
+- Foreground devices (`DISCL_FOREGROUND`, all three) cannot be acquired
+  without the keyboard focus and lose acquisition when the window loses it,
+  so with the window in the background the keyboard reads fail and the game
+  clears its keys, as with DirectInput. Acquiring an acquired device answers
+  `DI_NOEFFECT`, reading an unacquired one `DIERR_NOTACQUIRED`.
+- Keyboard: `SDL_KEYDOWN`/`SDL_KEYUP` by scancode, through
+  `HostInputUsbKeyToDik` (SDL2's scancodes are the USB HID keyboard usages)
+  into the 256-byte state (0x80 = down).
+- Mouse: relative motion and wheel (120 per notch, flipped wheels
+  corrected) summed between reads and cleared by each read; buttons left,
+  right, middle, X1 as buttons 0-3. Motion stops at the screen edge (no
+  relative mouse mode: the cursor is not captured).
+- Controllers: every `SDL_GameController` is a `DI8DEVCLASS_GAMECTRL`
+  device (`DI8DEVTYPE_GAMEPAD`, its SDL name), with 5 axes, 14 buttons and
+  one POV, read as in the table below. Ranges: `DIPROP_RANGE` per axis
+  offset or for the device (the game asks for -255..255), DirectInput's
+  0..65535 until then.
+- Hot-plug: up to 8 slots. Unplugging a pad makes its slot detached
+  (`DIDC_ATTACHED` clear: the game zeroes the joystick state; reads fail);
+  a pad plugged in takes the first slot that had a pad before, else a new
+  slot. So a pad can be re-plugged or swapped during play. The game itself
+  lists its devices once, at start-up: a pad first connected later is
+  opened but the game does not see it until the next start.
+- Force feedback: a pad that accepts `SDL_GameControllerRumble` reports
+  `DIDC_FORCEFEEDBACK` and X/Y as actuators (the game then makes its seven
+  effects with two axes). Constant forces drive the low-frequency motor,
+  periodic effects (sine, square) the high-frequency one; strength =
+  magnitude x gain; the effect's duration (microseconds, or `INFINITE`,
+  renewed every 0.5 s) is the rumble's; `DIEP_START` starts it, `Stop`,
+  `Unload`, `DISFFC_STOPALL`/`RESET` stop it. Spring and friction (wheel
+  effects) and envelopes are accepted and have no effect.
+
+Controller to `DIJOYSTATE` (`HostInputFillJoystickState`), the same layout
+as Windows' own driver gives an Xbox pad through DirectInput, so bindings
+saved on Windows mean the same on the port:
+
+| `DIJOYSTATE` | SDL2 game controller (Xbox names) | Wii backend (planned) |
+| --- | --- | --- |
+| `lX`, `lY` (axes 0, 1) | left stick | Nunchuk stick / Classic left stick / GameCube main stick |
+| `lZ` (axis 2) | both triggers on one axis: left trigger towards the maximum, right towards the minimum, rest in the middle | Classic L/R analog / GameCube L/R analog; Wii Remote B = right trigger |
+| `lRx`, `lRy` (axes 3, 4) | right stick | Classic right stick / GameCube C-stick |
+| `lRz`, sliders | at rest | at rest |
+| button 0, 1, 2, 3 | A, B, X, Y | Classic b, a, y, x (by position: bottom, right, left, top) / GameCube A, X, B, Y (by position) / Wii Remote A, Nunchuk C, 1, 2 |
+| button 4, 5 | left, right shoulder | Classic ZL, ZR / GameCube Z as right / Nunchuk Z as left |
+| button 6, 7 | Back, Start | Classic and Remote minus, plus / GameCube Start only |
+| button 8, 9 | left, right stick click | - |
+| button 10-13 | D-pad up, down, left, right | Classic, GameCube and Remote D-pad |
+| POV 0 | D-pad (hundredths of a degree, `0xffffffff` centred) | the same D-pad |
+
+The D-pad is reported twice because the game binds buttons and axes but
+never reads the POV (`JoystickInputDevice` binds axes 0-5 and
+`rgbButtons`). The Guide/Home button is left to the system.
+
+Keyboard: SDL2 scancode (= USB HID usage) to DIK, `hostinputcommon.cpp`,
+139 codes: letters, digits, punctuation (`;` `'` `` ` `` `,` `.` `/` `[`
+`]` `\` `-` `=`), F1-F15, the editing block, the arrows, the whole numpad
+(Enter = `DIK_NUMPADENTER`, `/` = `DIK_DIVIDE`, `=` and `,` too), both
+Ctrl/Shift/Alt/Windows keys, Application, Caps/Num/Scroll Lock, Print Screen
+and SysReq (`DIK_SYSRQ`), Pause, the ISO keys (`#` = `DIK_BACKSLASH` as on
+Windows, `\` left of Z = `DIK_OEM_102`), the Japanese and Brazilian keys
+(Ro/ABNT C1, Kana, Yen, Henkan, Muhenkan, Zenkaku), media and browser keys
+(`DIK_MUTE`, `DIK_VOLUMEUP`, `DIK_PLAYPAUSE`, `DIK_WEBHOME`...), Power and
+Sleep. Keys DirectInput has no code for give 0 and are ignored.
+
+**The port's default controls.** The game's own defaults stay: a fresh
+profile (`InitializeControllerBindingProfile`, `0x0040a000`) puts player 1
+on the arrow keys (UP accelerate, SPACE brake, DOWN reverse, 1 fire, 2
+boost, 3 talk, 4 look behind, 5/6 next/previous target, ESCAPE pause) and
+player 2 on the numpad (`docs/fork-notes.md` has the table); saved sets
+(WASD on this PC) are read as they are. Its controller column, as far as
+the stub reads (to confirm in game with a pad), binds accelerate to button
+0, brake 3, reverse 4, fire 6, boost 7, talk 1, look behind 2 and the
+targets to the second axis' halves: on an Xbox-layout pad that is A
+accelerate, Y brake, LB reverse, Back fire, Start boost, B talk, X look
+behind. A port that wants the usual racing layout ships its own fresh
+controller column (game code, `gamecontrollerbindings.cpp`, behind a port
+switch), proposed:
+
+| Action | Pad (Xbox names) | Wii Remote + Nunchuk | Classic / GameCube |
+| --- | --- | --- | --- |
+| steer | left stick X, D-pad left/right | Nunchuk stick | left stick / main stick |
+| accelerate | A or right trigger (Z negative half) | A | b / A |
+| brake | B or left trigger (Z positive half) | B (trigger) | a, L / B, L |
+| reverse | X | Nunchuk C | y / X |
+| fire weapon | right shoulder | Nunchuk Z | ZR / Z |
+| brick boost | left shoulder | 1 | ZL / Y |
+| look behind | Y | 2 | x / D-pad down |
+| next / previous target | right stick, D-pad up/down | D-pad up/down | right stick / C-stick |
+| pause | Start | plus | plus / Start |
+
+Menus: the menus read the keyboard (RETURN, ESCAPE, arrows). Whether they
+also take a pad through the controller bindings is not yet checked; a
+console backend therefore also feeds pad 1 into the keyboard state
+(D-pad = arrows, A = RETURN, B = ESCAPE, Start = ESCAPE) while no USB
+keyboard is attached. The SDL2 backend does not do this yet (a desktop has
+a keyboard).
+
+**Wii backend (planned, `hostinputwii.cpp`).** The same three device kinds:
+
+- Controllers: one slot per Wii Remote channel (WPAD 0-3) plus one per
+  GameCube port (PAD 0-3), each filled into a `HostPadState` every poll
+  (`WPAD_ScanPads` / `PAD_ScanPads` from the input timer, which on the Wii
+  is an alarm) and turned into `DIJOYSTATE` by `HostInputFillJoystickState`,
+  per the tables above: the extension decides the layout (Nunchuk, Classic,
+  none: the Remote held sideways, D-pad as steering, 2 = A, 1 = B). Stick
+  values are scaled from their calibrated ranges to -32768..32767; the
+  Classic's and GameCube's analog shoulders to 0..32767. Hot-plug: an
+  extension or pad that appears or disappears changes the slot's attached
+  flag as on SDL2.
+- Rumble: the Wii Remote and the GameCube pad have one on/off motor:
+  either motor above about a quarter is "on" (`WPAD_Rumble`,
+  `PAD_ControlMotor`), with the same effect bookkeeping as the SDL2 backend.
+  The Classic Controller has none.
+- Keyboard: a USB keyboard through libogc's keyboard driver (USB HID
+  usages, so `HostInputUsbKeyToDik` maps them), plus the pad-to-keyboard
+  fallback above for the menus. Mouse: none (the Wii Remote pointer could
+  stand in later).
 
 ## 3. First portable backend: SDL2 + OpenGL (desktop), then the Wii
 
@@ -227,7 +391,8 @@ a future headless test build need no SDL.
   anyway; music and commentary stream into a voice's ring buffer.
 - **Input: WPAD** (Wii Remote, Nunchuk, Classic Controller) and **PAD**
   (GameCube pads), mapped onto the game's keyboard/joystick device records
-  (`InputDeviceRecord`), so the binding menus keep working.
+  (`InputDeviceRecord`), so the binding menus keep working; the mapping is
+  in section 2, "Input (stage 3)".
 - **Files:** libfat (SD/USB) through the C library: the stdio file backend
   works as is; the user folder is a fixed `sd:/apps/lr2/save`.
 - **Clock/threads:** libogc `gettime()`/`ticks_to_microsecs`, LWP threads,
@@ -266,7 +431,7 @@ D3D8's coordinate conventions to keep in mind: left-handed, row vectors
 | --- | --- | --- | --- |
 | 1 (done) | Clock, threads/locks/timer, files and user folders; `LR2_PLATFORM_LAYER`; backends Win32/POSIX/generic; self-test | done | - |
 | 2 (done) | Window and app: `RunGameInstance` loop, `GameWindow`/`NativeWindow`, focus and activation, settings (registry -> a small `settings.ini` on non-Windows), message boxes, command line; SDL2 backend (skeleton) | done | 1 |
-| 3 | Input: device records fed from SDL2 (keyboard scancodes to DIK codes, game controllers to joystick records, rumble to the force-feedback calls) | 3-5 days | 2 |
+| 3 (done) | Input: `hostinput.h` under `InputDeviceService` and the device records; DirectInput backend; SDL2 backend (keyboard scancodes to DIK codes, mouse, game controllers to joystick records, rumble for the force-feedback effects, hot-plug) | done | 2 |
 | 4 | Audio: buffer/voice interface under the three output providers; SDL2 audio with a software mixer (mono/stereo/3D gain and pan), the music thread and commentary on the host threads/files | 1-2 weeks | 1, 2 |
 | 5 | Render: the device interface under `DisplayRenderer`; GL 2.1/ES 2 backend with generated shaders; texture format conversion | 3-6 weeks (the big one) | 2 |
 | 6 | Movies: pl_mpeg (single-header MPEG-1 decoder) into the existing movie texture; or skip movies at first (`/nomovies` already exists) | 2-4 days | 5 |
@@ -313,9 +478,11 @@ largest unknown for the Wii.
   file); build and run it for each backend (Win32 with VC6; POSIX with
   GCC/Clang on Linux or macOS).
 - **Backends without their library:** `portable_check.py` also compiles the
-  SDL2 backend against `port/sdl2-stub/SDL.h` (the SDL2 declarations it
-  uses, with SDL2's signatures) as a generic and a POSIX host and with
-  clang-cl, and the settings-file backend on Windows.
+  SDL2 backends (application and input) against `port/sdl2-stub/SDL.h` (the
+  SDL2 declarations they use, with SDL2's signatures) as a generic and a
+  POSIX host and with clang-cl, and the settings-file backend on Windows.
+  `hostselftest.cpp` with `/DHOSTSELFTEST_INPUT` checks the scancode table
+  and the controller mapping.
 - **In game:** the portable build (`tools/build.py --define LR2_PORTABLE
   --build-dir build/portable`) runs with the same in-game test hooks as the
   normal build: `quick_test.py --exe build/portable/"LEGO Racers 2.exe"`

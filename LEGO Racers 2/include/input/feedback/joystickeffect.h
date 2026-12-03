@@ -2,7 +2,7 @@
 #define LR2_JOYSTICKEFFECT_H
 
 #include "decomp.h"
-#include "directx8.h"
+#include "input/devices/inputhandles.h"
 #include "types.h"
 
 #include <stddef.h>
@@ -10,7 +10,7 @@
 class JoystickEffect {
 public:
 	JoystickEffect();
-	JoystickEffect(LPDIRECTINPUTDEVICE8A p_device, LegoU32 p_effectKind, LegoU32 p_axisMode);
+	JoystickEffect(InputDeviceHandle p_device, LegoU32 p_effectKind, LegoU32 p_axisMode);
 	~JoystickEffect();
 
 	void SetConstantForce(LegoFloat p_x, LegoFloat p_y);
@@ -23,12 +23,12 @@ public:
 	LegoBool32 Stop();
 	LegoBool32 Release();
 
-	LPDIRECTINPUTDEVICE8A m_device; // 0x00
-	LPDIRECTINPUTEFFECT m_effect;   // 0x04
-	LegoU32 m_isPlaying;            // 0x08
-	LegoU32 m_axisMode;             // 0x0c
-	undefined m_unk0x10[0xd0];      // 0x10
-	LegoU32 m_unk0xe0;              // 0xe0
+	InputDeviceHandle m_device; // 0x00
+	InputEffectHandle m_effect; // 0x04
+	LegoU32 m_isPlaying;        // 0x08
+	LegoU32 m_axisMode;         // 0x0c
+	undefined m_unk0x10[0xd0];  // 0x10
+	LegoU32 m_unk0xe0;          // 0xe0
 };
 
 DECOMP_SIZE_ASSERT(JoystickEffect, 0xe4);

@@ -24,7 +24,11 @@ void JoystickInputDevice::EnableForceFeedback(LegoU32 p_enabled)
 // FUNCTION: LEGORACERS2 0x004ee160
 void JoystickInputDevice::ResetForceFeedback()
 {
+#if LR2_PLATFORM_LAYER
+	g_lastJoystickInputResult = HostInputDeviceSendForceFeedbackCommand(m_device, DISFFC_RESET);
+#else
 	g_lastJoystickInputResult = m_device->SendForceFeedbackCommand(DISFFC_RESET);
+#endif
 	CheckDirectInputResult(m_device, g_lastJoystickInputResult, "IDirectInputDevice8_SendForceFeedbackCommand");
 }
 
@@ -172,7 +176,11 @@ void JoystickInputDevice::StopEnvelopedConstantForce()
 // FUNCTION: LEGORACERS2 0x004ee600
 void JoystickInputDevice::ReleaseEffects()
 {
+#if LR2_PLATFORM_LAYER
+	g_lastJoystickInputResult = HostInputDeviceSendForceFeedbackCommand(m_device, DISFFC_STOPALL);
+#else
 	g_lastJoystickInputResult = m_device->SendForceFeedbackCommand(DISFFC_STOPALL);
+#endif
 	CheckDirectInputResult(m_device, g_lastJoystickInputResult, "IDirectInputDevice8_SendForceFeedbackCommand");
 	for (LegoU32 i = 0; i < 7; i++) {
 		m_effects[i].Release();
@@ -189,5 +197,9 @@ void JoystickInputDevice::SetAutoCenter(LegoBool32 p_enabled)
 	property.diph.dwObj = 0;
 	property.diph.dwHow = DIPH_DEVICE;
 	property.dwData = p_enabled != FALSE;
+#if LR2_PLATFORM_LAYER
+	g_lastJoystickInputResult = HostInputDeviceSetProperty(m_device, DIPROP_AUTOCENTER, &property.diph);
+#else
 	g_lastJoystickInputResult = m_device->SetProperty(DIPROP_AUTOCENTER, &property.diph);
+#endif
 }

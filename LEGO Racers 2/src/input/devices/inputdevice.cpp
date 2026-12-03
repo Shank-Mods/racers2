@@ -22,7 +22,11 @@ void InputDeviceService::AcquireAvailableDevices()
 	for (LegoU32 i = 0; i < m_deviceCount; i++) {
 		InputDeviceRecord* device = m_devices[i];
 		if (device->m_isAvailable) {
+#if LR2_PLATFORM_LAYER
+			g_lastDirectInputResult = HostInputDeviceAcquire(device->m_device);
+#else
 			g_lastDirectInputResult = device->m_device->Acquire();
+#endif
 		}
 	}
 }
@@ -50,6 +54,15 @@ LegoBool32 MouseInputDevice::ReadState(LegoU32 p_unk0x4)
 {
 	(void) p_unk0x4;
 	if (m_device != NULL) {
+#if LR2_PLATFORM_LAYER
+		g_lastMouseInputResult = HostInputDeviceGetState(m_device, sizeof(m_state), &m_state);
+		if (g_lastMouseInputResult != 0) {
+			g_lastMouseInputResult = HostInputDeviceAcquire(m_device);
+			if (g_lastMouseInputResult == 0) {
+				g_lastMouseInputResult = HostInputDeviceGetState(m_device, sizeof(m_state), &m_state);
+			}
+		}
+#else
 		g_lastMouseInputResult = m_device->GetDeviceState(sizeof(m_state), &m_state);
 		if (g_lastMouseInputResult != 0) {
 			g_lastMouseInputResult = m_device->Acquire();
@@ -57,6 +70,7 @@ LegoBool32 MouseInputDevice::ReadState(LegoU32 p_unk0x4)
 				g_lastMouseInputResult = m_device->GetDeviceState(sizeof(m_state), &m_state);
 			}
 		}
+#endif
 	}
 	return TRUE;
 }
@@ -66,6 +80,18 @@ LegoBool32 KeyboardInputDevice::ReadState(LegoU32 p_unk0x4)
 {
 	(void) p_unk0x4;
 	if (m_device != NULL) {
+#if LR2_PLATFORM_LAYER
+		g_lastKeyboardInputResult = HostInputDeviceGetState(m_device, sizeof(m_keyState), m_keyState);
+		if (g_lastKeyboardInputResult != 0) {
+			g_lastKeyboardInputResult = HostInputDeviceAcquire(m_device);
+			if (g_lastKeyboardInputResult == 0) {
+				g_lastKeyboardInputResult = HostInputDeviceGetState(m_device, sizeof(m_keyState), m_keyState);
+			}
+			else {
+				FillMemoryBlock(m_keyState, 0, sizeof(m_keyState));
+			}
+		}
+#else
 		g_lastKeyboardInputResult = m_device->GetDeviceState(sizeof(m_keyState), m_keyState);
 		if (g_lastKeyboardInputResult != 0) {
 			g_lastKeyboardInputResult = m_device->Acquire();
@@ -76,6 +102,7 @@ LegoBool32 KeyboardInputDevice::ReadState(LegoU32 p_unk0x4)
 				FillMemoryBlock(m_keyState, 0, sizeof(m_keyState));
 			}
 		}
+#endif
 	}
 	return TRUE;
 }

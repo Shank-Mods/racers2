@@ -123,7 +123,9 @@ mostly through about 30 headers such as `render/core/renderer.h`,
 - **DirectSound** and the Windows multimedia timer (`audio/`,
   `platform/timing/multimediatimer`): sound buffers, 3D sound, streaming.
   The Ogg Vorbis decoder (`3rdparty/`) is portable C.
-- **DirectInput 8** (`input/`): keyboard, joysticks, force feedback.
+- **DirectInput 8** (`input/`): keyboard, joysticks, force feedback. Since
+  stage 3 portable builds reach it through `platform/host/hostinput.h`
+  (DirectInput on Windows, SDL2 elsewhere; `docs/platform-layer.md`).
 - **DirectPlay 8** (`network/`): the cut network mode; behind a 34-slot service
   table, so it can be replaced as a whole.
 - **DirectShow** (`video/`, `STRMBASE.LIB`): intro movies; replace with a

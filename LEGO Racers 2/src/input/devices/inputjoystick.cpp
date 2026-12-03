@@ -6,6 +6,10 @@
 #include "memory/memoryheap.h"
 #include "platform/window/nativewindow.h"
 
+#if LR2_PLATFORM_LAYER
+#include "platform/host/hostapp.h"
+#endif
+
 #include <new.h>
 #include <string.h>
 
@@ -15,13 +19,21 @@ JoystickInputDevice* g_lastJoystickDevice = NULL;
 // FUNCTION: LEGORACERS2 0x004ed850
 void JoystickInputDevice::Shutdown()
 {
+#if LR2_PLATFORM_LAYER
+	HostSetForegroundWindow(g_mainWindow);
+#else
 	SetForegroundWindow(g_mainWindow);
+#endif
 	Acquire();
 	ReleaseEffects();
 	SetAutoCenter(TRUE);
 	Unacquire();
 	if (m_device != NULL) {
+#if LR2_PLATFORM_LAYER
+		HostInputDeviceRelease(m_device);
+#else
 		m_device->Release();
+#endif
 		m_device = NULL;
 	}
 	m_isInitialized = FALSE;
@@ -58,7 +70,11 @@ void JoystickInputDevice::BindAxes()
 // STUB: LEGORACERS2 0x004ed9a0
 LegoBool32 JoystickInputDevice::Initialize(LPCDIDEVICEINSTANCEA p_instance)
 {
+#if LR2_PLATFORM_LAYER
+	HostSetForegroundWindow(g_mainWindow);
+#else
 	SetForegroundWindow(g_mainWindow);
+#endif
 	if (m_isInitialized != FALSE) {
 		DecompThiscallVoid(&m_vtable->cleanup, this);
 	}
@@ -66,6 +82,27 @@ LegoBool32 JoystickInputDevice::Initialize(LPCDIDEVICEINSTANCEA p_instance)
 	m_isInitialized = TRUE;
 	m_autoRangeInitialized = FALSE;
 	m_forceFeedbackEnabled = FALSE;
+#if LR2_PLATFORM_LAYER
+	InputDeviceHandle device;
+	g_lastJoystickInputResult =
+		HostInputCreateDevice(g_inputDeviceService.m_directInput, p_instance->guidInstance, &device);
+	CheckDirectInputResult(device, g_lastJoystickInputResult, "CreateDevice");
+	m_device = device;
+	g_lastJoystickInputResult = HostInputDeviceSetDataFormat(m_device, &c_dfDIJoystick);
+	CheckDirectInputResult(m_device, g_lastJoystickInputResult, "IDirectInputDevice8_SetDataFormat");
+	g_lastJoystickInputResult =
+		HostInputDeviceSetCooperativeLevel(m_device, g_mainWindow, DISCL_FOREGROUND | DISCL_EXCLUSIVE);
+	CheckDirectInputResult(m_device, g_lastJoystickInputResult, "IDirectInputDevice8_SetCooperativeLevel");
+	FillMemoryBlock(&m_capabilities, 0, sizeof(m_capabilities));
+	m_capabilities.dwSize = sizeof(m_capabilities);
+	g_lastJoystickInputResult = HostInputDeviceGetCapabilities(m_device, &m_capabilities);
+	CheckDirectInputResult(m_device, g_lastJoystickInputResult, "IDirectInputDevice8_GetCapabilities");
+	m_axisCount = 0;
+	m_forceFeedbackAxisCount = 0;
+	Acquire();
+	g_lastJoystickInputResult = HostInputDeviceEnumObjects(m_device, EnumerateJoystickAxisObject, this, DIDFT_AXIS);
+	CheckDirectInputResult(m_device, g_lastJoystickInputResult, "IDirectInputDevice8_EnumObjects");
+#else
 	LPDIRECTINPUTDEVICE8A device;
 	g_lastJoystickInputResult =
 		g_inputDeviceService.m_directInput->CreateDevice(p_instance->guidInstance, &device, NULL);
@@ -84,6 +121,7 @@ LegoBool32 JoystickInputDevice::Initialize(LPCDIDEVICEINSTANCEA p_instance)
 	Acquire();
 	g_lastJoystickInputResult = m_device->EnumObjects(EnumerateJoystickAxisObject, this, DIDFT_AXIS);
 	CheckDirectInputResult(m_device, g_lastJoystickInputResult, "IDirectInputDevice8_EnumObjects");
+#endif
 	g_lastJoystickDevice = this;
 	BindAxes();
 	if (m_capabilities.dwFlags & DIDC_FORCEFEEDBACK) {

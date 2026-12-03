@@ -22,7 +22,11 @@ void InputDeviceService::Shutdown()
 		DecompThiscallVoid(&device->m_vtable->cleanup, device);
 		FreeHeapMemory(m_devices[i]);
 	}
+#if LR2_PLATFORM_LAYER
+	HostInputRelease(m_directInput);
+#else
 	m_directInput->Release();
+#endif
 }
 
 // FUNCTION: LEGORACERS2 0x004af170
