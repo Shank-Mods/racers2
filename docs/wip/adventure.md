@@ -166,11 +166,28 @@ Status file for the Adventure-mode effort; update with every commit.
   spots: 4 (160.0 147.3 -435.6, the boss; nothing happens there before the
   tracks), 8 (31.1 147.7 -500.9, Sparky: back to Sandy Bay / save). Saved
   there: `adventure-mars-start.GameSave`.
-- Hot spot 9 on Sandy Bay (the helipad Sparky) asks SAVE GAME too.
-- Bonus vortices: Dino's hub has two (-311.7 151.0 116.5 and -312.6 151.0
+- Hot spot 9 on Sandy Bay (the helipad Sparky) asks SAVE GAME too, until
+  Mars is done; then it is the **Arctic** jump point (by helicopter,
+  helper-106): YES, the ARCTIC movie, the car builder, and Arctic loads
+  (Sparky's intro, helper-107). Mars was completed the same way as Dino
+  (four tracks and the boss won with `/autowin`; the boss race opens with
+  Riegel's scene, helper-104; the win scene, helper-105). Saves
+  `adventure-mars-done` and `adventure-arctic-start` (Arctic hot spots: 4
+  591.9 81.0 -250.0, 8 579.5 78.1 -124.5).
+- **Bonus vortices work** (2026-12-03, `adventure-dino-start.GameSave`,
+  `/inputlive`): Dino's hub has two (-311.7 151.0 116.5 and -312.6 151.0
   87.6), hidden (`GetBonusVortexState` -2) until found in a race; in story
-  races they always show. New `/warp` key F4 puts the car on the level's
-  next vortex (positions noted by `InitializeBonusVortex`).
+  races they always show (Dino track 1: -116.0 39.8 109.8 and 397.3 38.2
+  307.7). New `/warp` key F4 puts the car on the level's next vortex
+  (positions noted by `InitializeBonusVortex`); F4 three times in track 1
+  took the player into the bonus game (`QuitToBonusGame`, game state 6,
+  session mode 4): `DINOBONUS1.TXT` intro with Pippin and Thunder
+  (helper-108), "PRESS A BUTTON TO START" (SPACE; RETURN does nothing), a
+  5:30 timer. Left alone it timed out: the End of Bonus Game menu
+  (CONTINUE / PLAY AGAIN / EXPLORE / QUIT ADVENTURE, helper-109), CONTINUE
+  returns to Dino's hub. There the vortex now shows (state 0) and touching
+  it (F4) starts the bonus game again from the hub (`GoToFoyerBonusGame`).
+  Winning a bonus game is not tried yet (it needs real driving).
 - A crash found on the way was the test hook's fault: `/warp` moved the
   frozen car (jump point question/save menu open) onto the boss hot spot, the
   race loaded under the open save menu, and its RETURN reached
@@ -216,7 +233,8 @@ reaches `StorySession::RecordRaceResult` (`0x00411b10`), still a guard.
 
 1. Mars's four tracks and boss (running), then Arctic (needs 9 tracks and
    bonus games) and Xalax (16 and three bosses).
-2. A bonus vortex in a Dino story race (F4), the bonus game and its result.
+2. Winning a bonus game (needs real driving; Arctic needs 9 tracks and
+   bonuses, reached here with 12 tracks).
 3. The other worlds, the bonus vortex on the island (drafted, untested), the
    credits after Xalax.
 4. The held brick in the brick builder hovering high in the 3D view is how the
