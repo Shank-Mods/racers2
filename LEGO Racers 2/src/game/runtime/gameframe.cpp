@@ -16,19 +16,6 @@ LegoU32 g_initializeGameObjects = 1;
 // GLOBAL: LEGORACERS2 0x006ff500
 LegoU8 g_simulationSchedulerInitialized;
 
-void ApplicationNoOp();
-
-// Source helper for the repeated retail lazy-initialization sequences.
-SimulationScheduler* GetInitializedSimulationScheduler()
-{
-	if ((g_simulationSchedulerInitialized & 1) == 0) {
-		g_simulationSchedulerInitialized |= 1;
-		g_simulationScheduler.Reset(0);
-		atexit(ApplicationNoOp);
-	}
-	return &g_simulationScheduler;
-}
-
 // STUB: LEGORACERS2 0x004a3aa0
 void AdvanceGameFrame()
 {
