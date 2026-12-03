@@ -67,10 +67,10 @@ void MenuToggle::GetLabelRectangle(LegoFloat* p_topLeft, LegoFloat* p_bottomRigh
 		if (topLeft[1] < p_topLeft[1]) {
 			p_topLeft[1] = topLeft[1];
 		}
-		if (p_bottomRight[0] < bottomRight[0]) {
+		if (bottomRight[0] > p_bottomRight[0]) {
 			p_bottomRight[0] = bottomRight[0];
 		}
-		if (p_bottomRight[1] < bottomRight[1]) {
+		if (bottomRight[1] > p_bottomRight[1]) {
 			p_bottomRight[1] = bottomRight[1];
 		}
 	}

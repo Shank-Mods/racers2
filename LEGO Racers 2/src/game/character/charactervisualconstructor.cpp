@@ -1154,7 +1154,7 @@ void __fastcall ConfigureCharacterShadowBounds(
 	maximum.m_x = maximum.m_y = maximum.m_z = -2147483648.0f;
 	for (LegoU32 i = 0; i < 8; ++i) {
 		const Vector3* point = &p_bounds->m_corners[i];
-		if (point->m_x < minimum.m_x) {
+		if (minimum.m_x > point->m_x) {
 			minimum.m_x = point->m_x;
 		}
 		if (point->m_y < minimum.m_y) {

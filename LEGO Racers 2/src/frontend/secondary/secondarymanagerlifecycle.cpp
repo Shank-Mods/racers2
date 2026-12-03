@@ -1403,7 +1403,7 @@ static void __stdcall CalculateSecondaryBrickBounds(SecondaryBrickResource* p_en
 			if (position->m_z < minimum.m_z) {
 				minimum.m_z = position->m_z;
 			}
-			if (maximum.m_z < position->m_z) {
+			if (position->m_z > maximum.m_z) {
 				maximum.m_z = position->m_z;
 			}
 			dispatch = (const RendererVertexBufferDispatch*) vertices->m_vtable;

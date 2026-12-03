@@ -125,7 +125,7 @@ LegoU32 MenuRangeSlider::HandleInput(LegoU32* p_result, const LegoU32* p_input)
 			value = (LegoFloat) direction * m_step + value;
 		}
 	}
-	if (0 <= value) {
+	if (value >= 0) {
 		if (1 <= value) {
 			value = 1;
 		}
@@ -215,7 +215,7 @@ LegoFloat MenuRangeSlider::GetPointerValue() const
 	if (pointer[0] <= left) {
 		return 0;
 	}
-	if (right <= pointer[0]) {
+	if (pointer[0] >= right) {
 		return 1;
 	}
 	return (pointer[0] - left) / (right - left);

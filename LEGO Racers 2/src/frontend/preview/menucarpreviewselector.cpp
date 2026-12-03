@@ -227,7 +227,7 @@ void MenuCarPreviewSelector::SetClipRectangle(const LegoFloat* p_topLeft, const 
 	if (m_size[0] < size[0]) {
 		size[0] = m_size[0];
 	}
-	if (m_size[1] < size[1]) {
+	if (size[1] > m_size[1]) {
 		size[1] = m_size[1];
 	}
 	ConfigureViewport(m_position, size);
