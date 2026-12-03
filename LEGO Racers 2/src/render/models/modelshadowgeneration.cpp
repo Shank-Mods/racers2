@@ -1,3 +1,4 @@
+#include "math/floatabs.h"
 #include "math/vector3.h"
 #include "memory/memoryheap.h"
 #include "render/buffers/rendererbufferdispatch.h"
@@ -8,6 +9,7 @@
 #include "render/models/modelshadow.h"
 
 #include <math.h>
+#include <new.h>
 #include <string.h>
 
 namespace
@@ -33,7 +35,9 @@ DECOMP_SIZE_ASSERT(ShadowTemporaryEdge, 0x3c);
 DECOMP_STATIC_ASSERT(offsetof(ShadowTemporaryEdge, m_directions) == 0x24);
 DECOMP_STATIC_ASSERT(offsetof(ShadowTemporaryEdge, m_count) == 0x38);
 
-inline ModelTextureGroup* FindShadowGeometryGroup(ModelResource* p_model, LegoU32 p_type)
+// The model's first texture group of a type (1 = plain, 2 = the low-detail
+// shadow geometry), looked up afresh on every use as retail does.
+LR2_FORCEINLINE ModelTextureGroup* FindShadowGeometryGroup(ModelResource* p_model, LegoU32 p_type)
 {
 	for (LegoS32 index = 0; index < p_model->m_groupCount; ++index) {
 		if (p_model->m_groups[index].m_type == p_type) {
@@ -43,18 +47,35 @@ inline ModelTextureGroup* FindShadowGeometryGroup(ModelResource* p_model, LegoU3
 	return NULL;
 }
 
-LegoBool32 ShadowVectorsEqual(const Vector3* p_first, const Vector3* p_second)
+LR2_FORCEINLINE LegoS32 GetShadowPrimitiveCount(ModelResource* p_model, LegoU32 p_type)
 {
-	// Retail rounds each subtraction to float before clearing its sign bit.
-	// Its x87 status-word test also accepts unordered comparisons.
-	LegoFloat x = p_first->m_x - p_second->m_x;
-	LegoFloat y = p_first->m_y - p_second->m_y;
-	LegoFloat z = p_first->m_z - p_second->m_z;
-	return !(fabs(x) > 0.0001f) && !(fabs(y) > 0.0001f) && !(fabs(z) > 0.0001f);
+	ModelTextureGroup* group = FindShadowGeometryGroup(p_model, p_type);
+	return group != NULL ? group->m_primitiveCount : 0;
 }
 
-void ReadShadowGeometry(
-	ModelTextureGroup* p_group,
+LR2_FORCEINLINE ModelPrimitiveTextureRecord* GetShadowPrimitives(ModelResource* p_model, LegoU32 p_type)
+{
+	ModelTextureGroup* group = FindShadowGeometryGroup(p_model, p_type);
+	return group != NULL ? group->m_primitives : NULL;
+}
+
+// The model's shadow record (ModelResource +0x28), read afresh on every use.
+LR2_FORCEINLINE ModelShadowData* ShadowOf(ModelResource* p_model)
+{
+	return (ModelShadowData*) p_model->m_unk0x28;
+}
+
+LR2_FORCEINLINE LegoBool32 ShadowVectorsEqual(const Vector3* p_first, const Vector3* p_second)
+{
+	// The x87 status-word test retail uses also accepts unordered comparisons.
+	return !(AbsoluteFloat(p_first->m_x - p_second->m_x) > 0.0001f) &&
+		   !(AbsoluteFloat(p_first->m_y - p_second->m_y) > 0.0001f) &&
+		   !(AbsoluteFloat(p_first->m_z - p_second->m_z) > 0.0001f);
+}
+
+LR2_FORCEINLINE void ReadShadowGeometry(
+	ModelResource* p_model,
+	LegoU32 p_type,
 	ShadowTemporaryFace* p_faces,
 	Vector3* p_vertices,
 	LegoS32* p_faceCount,
@@ -64,13 +85,10 @@ void ReadShadowGeometry(
 	*p_faceCount = 0;
 	*p_vertexCount = 0;
 	LegoS32 indexBase = 0;
-	if (p_group == NULL) {
-		return;
-	}
-	for (LegoS32 primitiveIndex = 0; primitiveIndex < p_group->m_primitiveCount; ++primitiveIndex) {
-		ModelPrimitiveTextureRecord* primitive = &p_group->m_primitives[primitiveIndex];
-		RendererVertexBuffer* vertices = primitive->m_vertexBuffer;
-		RendererIndexBuffer* indices = primitive->m_indexBuffer;
+	for (LegoS32 primitiveIndex = 0; primitiveIndex < GetShadowPrimitiveCount(p_model, p_type); ++primitiveIndex) {
+		RendererVertexBuffer* vertices = GetShadowPrimitives(p_model, p_type)[primitiveIndex].m_vertexBuffer;
+		RendererIndexBuffer* indices = GetShadowPrimitives(p_model, p_type)[primitiveIndex].m_indexBuffer;
+		LegoS32 faceCount = GetShadowPrimitives(p_model, p_type)[primitiveIndex].m_primitiveCount;
 		const RendererVertexBufferDispatch* vertexDispatch = (const RendererVertexBufferDispatch*) vertices->m_vtable;
 		LegoS32 count = vertexDispatch->m_getCount(vertices, NULL);
 		if (indices->m_unk0x0c != 0) {
@@ -93,7 +111,7 @@ void ReadShadowGeometry(
 		}
 		const RendererIndexBufferDispatch* indexDispatch = (const RendererIndexBufferDispatch*) indices->m_vtable;
 		if (indexDispatch->m_lock(indices, NULL, 0, (indices->m_writtenEnd - indices->m_data) / 2, 0) == 1) {
-			for (LegoS32 faceIndex = 0; faceIndex < primitive->m_primitiveCount; ++faceIndex) {
+			for (LegoS32 faceIndex = 0; faceIndex < faceCount; ++faceIndex) {
 				ShadowTemporaryFace* face = &p_faces[(*p_faceCount)++];
 				const LegoU16* triangle = (const LegoU16*) indices->m_data + faceIndex * 3;
 				for (LegoS32 corner = 0; corner < 3; ++corner) {
@@ -123,7 +141,12 @@ void ReadShadowGeometry(
 	}
 }
 
-inline void WeldShadowVertices(ShadowTemporaryFace* p_faces, LegoS32 p_faceCount, Vector3* p_vertices, LegoS32 p_vertexCount)
+LR2_FORCEINLINE void WeldShadowVertices(
+	ShadowTemporaryFace* p_faces,
+	LegoS32 p_faceCount,
+	Vector3* p_vertices,
+	LegoS32 p_vertexCount
+)
 {
 	for (LegoS32 first = 0; first < p_vertexCount; ++first) {
 		for (LegoS32 second = first + 1; second < p_vertexCount; ++second) {
@@ -140,7 +163,7 @@ inline void WeldShadowVertices(ShadowTemporaryFace* p_faces, LegoS32 p_faceCount
 	}
 }
 
-inline void RemoveDuplicateShadowFaces(ShadowTemporaryFace* p_faces, LegoS32 p_faceCount)
+LR2_FORCEINLINE void RemoveDuplicateShadowFaces(ShadowTemporaryFace* p_faces, LegoS32 p_faceCount)
 {
 	for (LegoS32 first = 0; first < p_faceCount; ++first) {
 		if (p_faces[first].m_used == 0) {
@@ -171,7 +194,8 @@ inline void RemoveDuplicateShadowFaces(ShadowTemporaryFace* p_faces, LegoS32 p_f
 	}
 }
 
-inline LegoS32 BuildShadowEdges(ShadowTemporaryFace* p_faces, LegoS32 p_faceCount, ShadowTemporaryEdge* p_edges)
+LR2_FORCEINLINE LegoS32
+BuildShadowEdges(ShadowTemporaryFace* p_faces, LegoS32 p_faceCount, ShadowTemporaryEdge* p_edges)
 {
 	LegoS32 count = 0;
 	for (LegoS32 face = 0; face < p_faceCount; ++face) {
@@ -205,7 +229,11 @@ inline LegoS32 BuildShadowEdges(ShadowTemporaryFace* p_faces, LegoS32 p_faceCoun
 	return count;
 }
 
-inline void RemoveCoplanarShadowEdges(ShadowTemporaryFace* p_faces, ShadowTemporaryEdge* p_edges, LegoS32* p_edgeCount)
+LR2_FORCEINLINE void RemoveCoplanarShadowEdges(
+	ShadowTemporaryFace* p_faces,
+	ShadowTemporaryEdge* p_edges,
+	LegoS32* p_edgeCount
+)
 {
 	for (LegoS32 edge = 0; edge < *p_edgeCount; ++edge) {
 		ShadowTemporaryEdge* record = &p_edges[edge];
@@ -222,7 +250,7 @@ inline void RemoveCoplanarShadowEdges(ShadowTemporaryFace* p_faces, ShadowTempor
 	}
 }
 
-LegoS32 CompactShadowNormals(
+LR2_FORCEINLINE LegoS32 CompactShadowNormals(
 	ShadowTemporaryFace* p_faces,
 	LegoS32 p_faceCount,
 	ShadowTemporaryEdge* p_edges,
@@ -290,38 +318,30 @@ void ModelResource::ConfigureModelShadow(LegoU32 p_enable, const LegoChar* p_tex
 // STUB: LEGORACERS2 0x004c5bb0
 void ModelResource::GenerateModelShadowData(LegoU32 p_generate, const LegoChar* p_texture)
 {
-	EnsureSharedShadowGeometry(g_displayRenderer, NULL);
+	LegoU32 type = 2;
+	LegoBool32 retried = FALSE;
+	DecompThiscallFunctionVoid(&EnsureSharedShadowGeometry, g_displayRenderer);
 	if (m_unk0x28 == NULL) {
-		ModelShadowData* storage = (ModelShadowData*) AllocateHeapMemory(sizeof(ModelShadowData));
-		if (storage != NULL) {
-			memset(storage, 0, sizeof(*storage));
-			storage->m_enabled = 1;
-			storage->m_scaleX = storage->m_scaleY = 1.0f;
-			storage->m_textureId = -1;
-		}
-		m_unk0x28 = storage;
+		void* storage = AllocateHeapMemory(sizeof(ModelShadowData));
+		m_unk0x28 = storage != NULL ? new (storage) ModelShadowData() : NULL;
 	}
-	ModelShadowData* shadow = (ModelShadowData*) m_unk0x28;
-	LegoS32 reference = (LegoS32) shadow->m_referenceCount++;
+	LegoS32 reference = (LegoS32) ShadowOf(this)->m_referenceCount++;
 	if (p_texture != NULL) {
-		shadow->m_textureId = g_displayRenderer->CreateTextureResource(p_texture, 0, -1, 1, 1);
+		ShadowOf(this)->m_textureId = g_displayRenderer->CreateTextureResource(p_texture, 0, -1, 1, 1);
 		if (reference < 32) {
-			shadow->m_textureReferenceMask |= 1u << (reference & 31);
+			ShadowOf(this)->m_textureReferenceMask |= 1 << reference;
 		}
 	}
 	if (p_generate == 0) {
 		return;
 	}
-	if (shadow->m_faceRecords == NULL) {
-		ModelTextureGroup* group = FindShadowGeometryGroup(this, 2);
-		if (group == NULL) {
-			group = FindShadowGeometryGroup(this, 1);
+	if (ShadowOf(this)->m_faceRecords == NULL) {
+		if (FindShadowGeometryGroup(this, 2) == NULL) {
+			type = 1;
 		}
 		LegoS32 maximumFaces = 0;
-		if (group != NULL) {
-			for (LegoS32 index = 0; index < group->m_primitiveCount; ++index) {
-				maximumFaces += group->m_primitives[index].m_primitiveCount;
-			}
+		for (LegoS32 index = 0; index < GetShadowPrimitiveCount(this, type); ++index) {
+			maximumFaces += GetShadowPrimitives(this, type)[index].m_primitiveCount;
 		}
 		if (maximumFaces > 1000) {
 			return;
@@ -334,9 +354,8 @@ void ModelResource::GenerateModelShadowData(LegoU32 p_generate, const LegoChar* 
 		LegoS32 faceCount;
 		LegoS32 vertexCount;
 		LegoS32 edgeCount;
-		LegoBool32 retried = FALSE;
 		for (;;) {
-			ReadShadowGeometry(group, faces, vertices, &faceCount, &vertexCount);
+			ReadShadowGeometry(this, type, faces, vertices, &faceCount, &vertexCount);
 			if (!retried) {
 				WeldShadowVertices(faces, faceCount, vertices, vertexCount);
 			}
@@ -362,14 +381,17 @@ void ModelResource::GenerateModelShadowData(LegoU32 p_generate, const LegoChar* 
 		for (edge = 0; edge < edgeCount; ++edge) {
 			outputCount += edges[edge].m_count < 3 ? 1 : edges[edge].m_count;
 		}
-		shadow->m_faceRecords = (Vector3*) GetMemoryHeap()->Allocate(normalCount * 0x0c, "Shadow face info");
-		shadow->m_edgeRecords = (ModelShadowEdge*) GetMemoryHeap()->Allocate(outputCount * 0x24, "Shadow edge info");
-		shadow->m_edgeRecordCount = outputCount;
-		shadow->m_faceRecordCount = normalCount;
+		ShadowOf(this)->m_faceRecords =
+			(Vector3*) GetMemoryHeap()->Allocate(normalCount * sizeof(Vector3), "Shadow face info");
+		Vector3* normals = ShadowOf(this)->m_faceRecords;
+		ShadowOf(this)->m_edgeRecords =
+			(ModelShadowEdge*) GetMemoryHeap()->Allocate(outputCount * sizeof(ModelShadowEdge), "Shadow edge info");
+		ModelShadowEdge* output = ShadowOf(this)->m_edgeRecords;
+		ShadowOf(this)->m_edgeRecordCount = outputCount;
+		ShadowOf(this)->m_faceRecordCount = normalCount;
 		for (LegoS32 normal = 0; normal < normalCount; ++normal) {
-			shadow->m_faceRecords[normal] = faces[normal].m_normal;
+			normals[normal] = faces[normal].m_normal;
 		}
-		ModelShadowEdge* output = shadow->m_edgeRecords;
 		for (edge = 0; edge < edgeCount; ++edge) {
 			ShadowTemporaryEdge* input = &edges[edge];
 			LegoS32 records = input->m_count < 3 ? 1 : input->m_count;
@@ -390,6 +412,6 @@ void ModelResource::GenerateModelShadowData(LegoU32 p_generate, const LegoChar* 
 		GetMemoryHeap()->Free(faces);
 	}
 	if (reference < 32) {
-		shadow->m_geometryReferenceMask |= 1u << (reference & 31);
+		ShadowOf(this)->m_geometryReferenceMask |= 1 << reference;
 	}
 }

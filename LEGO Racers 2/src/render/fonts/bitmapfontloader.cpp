@@ -165,7 +165,7 @@ LegoBool32 BitmapFont::Load(
 	LegoU32 bytesPerPixel = image.m_bitsPerPixel >> 3;
 	MemoryHeap* heap = GetMemoryHeap();
 	LegoU32 pageBytes = (LegoU32) (dimension * dimension) * bytesPerPixel;
-	LegoU8* page = (LegoU8*) heap->Allocate(pageBytes, "Temp Font Bitmap");
+	LegoU8* page = (LegoU8*) heap->AllocateFromEnd(pageBytes, "Temp Font Bitmap");
 	FillMemoryBlock(page, 0, pageBytes);
 
 	BitmapImage pageImage;

@@ -1088,6 +1088,8 @@
 // Static initializer for g_animationShortBlendRate
 
 // scene/effects/controllersceneobject.cpp
+// FUNCTION: LEGORACERS2 0x0047e160
+// Static initializer for g_controllerSceneSoundTemplate
 // FUNCTION: LEGORACERS2 0x0047e290
 // Static initializer for g_controllerSceneObjectTemplate
 
@@ -1266,13 +1268,13 @@
 // Static initializer for g_slizerSlowdownRate
 // FUNCTION: LEGORACERS2 0x0048b830
 // Static initializer for g_slizerLaunchImpulse
-// STUB: LEGORACERS2 0x0048ce60
+// FUNCTION: LEGORACERS2 0x0048ce60
 // Static initializer for g_slizerFlySound
-// STUB: LEGORACERS2 0x0048cf90
+// FUNCTION: LEGORACERS2 0x0048cf90
 // Static initializer for g_slizerBounceSound
-// STUB: LEGORACERS2 0x0048d0c0
+// FUNCTION: LEGORACERS2 0x0048d0c0
 // Static initializer for g_slizerFireSound
-// STUB: LEGORACERS2 0x0048d1f0
+// FUNCTION: LEGORACERS2 0x0048d1f0
 // Static initializer for g_slizerExplodeSound
 
 // game/weapons/weaponcorkscrew.cpp

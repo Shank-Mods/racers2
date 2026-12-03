@@ -252,16 +252,26 @@ static inline LegoBool32 IsChassisRecord(const CarBrickConfiguration* p_configur
 	return p_index == p_configuration->m_count - 1;
 }
 
-// Construction template of a brick (0xf8 bytes).
+// Construction template of a brick (PS2 sInitLegoCarBrick, 0xf8 bytes). Its
+// type has an (empty) destructor: retail registers one with atexit when the
+// function-local static is built.
 struct CarBrickTemplate {
-	FoyerModelRenderTemplate m_model;  // 0x00
-	CarBrickManager* m_manager;        // 0xf0
-	const CarBrickRecord* m_record;    // 0xf4
+	CarBrickTemplate(
+		const FoyerModelRenderTemplate& p_model,
+		CarBrickManager* p_manager,
+		const CarBrickRecord* p_record
+	)
+		: m_model(p_model), m_manager(p_manager), m_record(p_record)
+	{
+	}
+	~CarBrickTemplate() {}
+
+	FoyerModelRenderTemplate m_model; // 0x00
+	CarBrickManager* m_manager;       // 0xf0
+	const CarBrickRecord* m_record;   // 0xf4
 };
 DECOMP_SIZE_ASSERT(CarBrickTemplate, 0xf8);
 
-// GLOBAL: LEGORACERS2 0x0056d148
-static CarBrickTemplate g_carBrickTemplate;
 // GLOBAL: LEGORACERS2 0x0056d2e8
 static LegoS32 g_carBrickNameCounter;
 
@@ -277,41 +287,6 @@ static const LegoChar* const g_flyingChassisNames[4] = {
 void KeepVector3Minimum(Vector3* p_value, const Vector3* p_other);
 void KeepVector3Maximum(Vector3* p_value, const Vector3* p_other);
 void __fastcall RegisterCarBrickTextures(CarBrick* p_brick, void*, LegoU32 p_register, LegoCar* p_car);
-
-// Fills the shared brick template on first use. Retail keeps it as a
-// function-local static (guard 0x0056d260 bit 0) and captures the manager
-// that set it up first.
-static void InitializeCarBrickTemplate(CarBrickManager* p_manager)
-{
-	static LegoBool32 initialized = FALSE;
-	if (initialized) {
-		return;
-	}
-	initialized = TRUE;
-	CarBrickTemplate* brick = &g_carBrickTemplate;
-	brick->m_model.m_base.m_flags = 0;
-	brick->m_model.m_base.m_first = CharBuffer24("LegoBrick");
-	brick->m_model.m_base.m_second = CharBuffer24("");
-	PhysicalLifecycleParameters* physical = &brick->m_model.m_physical;
-	physical->m_position.m_x = 0.0f;
-	physical->m_position.m_y = 0.0f;
-	physical->m_position.m_z = 0.0f;
-	physical->m_orientation.m_x = 0.0f;
-	physical->m_orientation.m_y = 0.0f;
-	physical->m_orientation.m_z = 0.0f;
-	physical->m_orientation.m_w = 1.0f;
-	physical->m_contactFriction = 1.5f;
-	physical->m_contactResponse = 0.8f;
-	physical->m_propertyIndex = 0;
-	physical->m_mass = 10.0f;
-	physical->m_inertia.m_x = 0.1f;
-	physical->m_inertia.m_y = 0.1f;
-	physical->m_inertia.m_z = 0.1f;
-	strcpy(brick->m_model.m_path, "game data\\objects\\bricks\\square\\1X1 black.MD2");
-	brick->m_model.m_childFlags = 0;
-	brick->m_manager = p_manager;
-	brick->m_record = NULL;
-}
 
 // Puts the chassis model on the car and gives it a shadow sized from the
 // model's bounds; hover chassis get the round flying shadow.
@@ -379,9 +354,13 @@ static void SetUpCarChassis(CarBrickManager* p_manager, const CarBrickRecord* p_
 }
 
 // Creates one brick object for a record.
-static CarBrick* CreateCarBrick(CarBrickManager* p_manager, const CarBrickRecord* p_record)
+static CarBrick* CreateCarBrick(
+	CarBrickTemplate* p_template,
+	CarBrickManager* p_manager,
+	const CarBrickRecord* p_record
+)
 {
-	CarBrickTemplate* brickTemplate = &g_carBrickTemplate;
+	CarBrickTemplate* brickTemplate = p_template;
 	brickTemplate->m_record = p_record;
 	brickTemplate->m_manager = p_manager;
 	LegoChar name[0x20];
@@ -415,7 +394,27 @@ void __fastcall InitializeCarBrickManager(GameObject* p_object, void*)
 {
 	CarBrickManager* manager = (CarBrickManager*) p_object;
 	g_looseBricks.Reset();
-	InitializeCarBrickTemplate(manager);
+	// The shared brick template; it keeps the manager that built it first.
+	// GLOBAL: LEGORACERS2 0x0056d148
+	static CarBrickTemplate brickTemplate = CarBrickTemplate(
+		FoyerModelRenderTemplate(
+			GameObjectTemplate(0, CharBuffer24("LegoBrick")),
+			PhysicalLifecycleParameters(
+				AtomPhysicsParameters(
+					Vector3Value(0.0f, 0.0f, 0.0f),
+					QuaternionValue(Vector3Value(0.0f, 0.0f, 0.0f), 1.0f),
+					1.5f,
+					0.8f,
+					0
+				),
+				10.0f,
+				Vector3Value(0.1f, 0.1f, 0.1f)
+			),
+			"game data\\objects\\bricks\\square\\1X1 black.MD2"
+		),
+		manager,
+		NULL
+	);
 	const CarBrickConfiguration* configuration = manager->m_configuration;
 	if ((manager->m_flags & 0x800000) == 0) {
 		manager->m_brickCount = 0;
@@ -430,7 +429,7 @@ void __fastcall InitializeCarBrickManager(GameObject* p_object, void*)
 				SetUpCarChassis(manager, record);
 			}
 			else {
-				*slot = CreateCarBrick(manager, record);
+				*slot = CreateCarBrick(&brickTemplate, manager, record);
 				manager->m_brickCount++;
 			}
 			slot++;

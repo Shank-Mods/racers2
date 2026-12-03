@@ -1126,55 +1126,79 @@ static LegoU32 __fastcall MoveLegoCar(GameObject* p_object, void*)
 	return IntegrateFoyerModelRenderMotion(car, NULL);
 }
 
-// PS2 cLegoCar::CreateALegoCar: fills the car template (retail keeps it and
+// The parts of the car template below, kept as function-local statics.
+// Their types have (empty) destructors: retail registers one with atexit for
+// each part.
+struct LegoCarBodyParameters : AtomPhysicsParameters {
+	LegoCarBodyParameters(
+		const Vector3& p_position,
+		const Quaternion& p_orientation,
+		LegoFloat p_contactFriction,
+		LegoFloat p_contactResponse,
+		LegoU32 p_propertyIndex
+	)
+		: AtomPhysicsParameters(p_position, p_orientation, p_contactFriction, p_contactResponse, p_propertyIndex)
+	{
+	}
+	~LegoCarBodyParameters() {}
+};
+
+struct LegoCarPhysicalParameters : PhysicalLifecycleParameters {
+	LegoCarPhysicalParameters(const AtomPhysicsParameters& p_body, LegoFloat p_mass, const Vector3& p_inertia)
+		: PhysicalLifecycleParameters(p_body, p_mass, p_inertia)
+	{
+	}
+	~LegoCarPhysicalParameters() {}
+};
+
+// Three handling values the car reads through LegoCarTemplate::m_tuning.
+struct LegoCarTuning {
+	LegoCarTuning(LegoFloat p_first, LegoFloat p_second, LegoFloat p_third)
+	{
+		m_values[0] = p_first;
+		m_values[1] = p_second;
+		m_values[2] = p_third;
+	}
+	~LegoCarTuning() {}
+
+	LegoFloat m_values[3];
+};
+
+// PS2 cLegoCar::CreateALegoCar: builds the car template (retail keeps it and
 // its parts as function-local statics, guard 0x0056e290) and creates a
 // "cLegoCar". As in retail the start position is taken from the first call
 // only.
 // STUB: LEGORACERS2 0x00443360
 GameObject* LegoCar::CreateALegoCar(GameObject* p_racer, const LegoChar* p_name, const Vector3* p_position)
 {
-	static LegoCarTemplate car;     // 0x0056d758
-	static LegoCarTemplate model;   // 0x0056d370
-	static LegoFloat tuning[3];     // 0x0056d868
-	static LegoBool32 initialized = FALSE;
-	FoyerModelRenderTemplate* base = &model.m_model;
-	if (!initialized) {
-		initialized = TRUE;
-		PhysicalLifecycleParameters* physical = &base->m_physical;
-		physical->m_position = *p_position;
-		physical->m_orientation.m_x = 0.0f;
-		physical->m_orientation.m_y = 0.0f;
-		physical->m_orientation.m_z = 0.0f;
-		physical->m_orientation.m_w = 1.0f;
-		physical->m_contactFriction = 0.05f;
-		physical->m_contactResponse = 0.0f;
-		physical->m_propertyIndex = 0;
-		physical->m_mass = 1000.0f;
-		physical->m_inertia.m_x = 0.001f;
-		physical->m_inertia.m_y = 0.001f;
-		physical->m_inertia.m_z = 0.001f;
-		base->m_base.m_flags = 0;
-		base->m_base.m_first = CharBuffer24("NoName");
-		base->m_base.m_second = CharBuffer24("");
-		strcpy(base->m_path, "game data\\objects\\bricks\\arctic\\Chassis\\arctic buggy chassis.MD2");
-		base->m_childFlags = 0;
-		model.m_maxDrive = 10000.0f;
-		model.m_driveRate = 1.0f;
-		model.m_maxSteering = 0.8f;
-		model.m_steeringRate = 1.0f;
-		model.m_maxBrake = 2000.0f;
-		tuning[0] = 2.4f;
-		tuning[1] = 2.4f;
-		tuning[2] = 0.7f;
-		memcpy(&car, &model, 0x104);
-		car.m_racer = p_racer;
-		car.m_configuration = NULL;
-		car.m_tuning = tuning;
-	}
+	// Retail 0x0056d4f8.
+	static LegoCarBodyParameters body =
+		LegoCarBodyParameters(*p_position, QuaternionValue(Vector3Value(0.0f, 0.0f, 0.0f), 1.0f), 0.05f, 0.0f, 0);
+	// Retail 0x0056e258.
+	static LegoCarPhysicalParameters physical =
+		LegoCarPhysicalParameters(body, 1000.0f, Vector3Value(0.001f, 0.001f, 0.001f));
+	// Retail 0x0056d370.
+	static CarBaseTemplate model = CarBaseTemplate(
+		FoyerModelRenderTemplate(
+			GameObjectTemplate(0, "NoName", ""),
+			physical,
+			"game data\\objects\\bricks\\arctic\\Chassis\\arctic buggy chassis.MD2"
+		),
+		10000.0f,
+		1.0f,
+		0.8f,
+		1.0f,
+		2000.0f
+	);
+	// Retail 0x0056d868.
+	static LegoCarTuning tuning = LegoCarTuning(2.4f, 2.4f, 0.7f);
+	// Retail 0x0056d758.
+	static LegoCarTemplate car = LegoCarTemplate(model, p_racer, NULL, tuning.m_values);
+
 	GameControllerItemBlock* configuration = (GameControllerItemBlock*) ((LegoU8*) g_gameControllerSession +
 																		  CarField<LegoS32>(p_racer, 0x58) * 0x344 +
 																		  0x6c);
-	base->m_base.m_first = CharBuffer24(p_name);
+	model.m_model.m_base.m_first = CharBuffer24(p_name);
 	car.m_model.m_base.m_first = CharBuffer24(p_name);
 	model.m_maxDrive = 10000.0f;
 	car.m_configuration = configuration;

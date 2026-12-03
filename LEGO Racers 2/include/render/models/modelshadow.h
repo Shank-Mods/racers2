@@ -29,6 +29,24 @@ DECOMP_STATIC_ASSERT(offsetof(ModelShadowEdge, m_faceCount) == 0x20);
 // (m_faceRecords != NULL), otherwise the projected texture rectangle
 // m_center +/- (m_scaleX, m_scaleY) in the model's x/z plane.
 struct ModelShadowData {
+	// No shadow geometry yet, unit scale, the shared texture.
+	ModelShadowData()
+	{
+		m_edgeRecords = NULL;
+		m_faceRecords = NULL;
+		m_edgeRecordCount = 0;
+		m_faceRecordCount = 0;
+		m_enabled = 1;
+		m_scaleX = 1.0f;
+		m_scaleY = 1.0f;
+		m_center.m_x = 0.0f;
+		m_center.m_y = 0.0f;
+		m_center.m_z = 0.0f;
+		m_textureId = -1;
+		m_textureReferenceMask = 0;
+		m_geometryReferenceMask = 0;
+		m_referenceCount = 0;
+	}
 	ModelShadowData* CopySecondaryModelShadow(const ModelShadowData* p_source);
 	ModelShadowEdge* m_edgeRecords;  // 0x00
 	Vector3* m_faceRecords;          // 0x04, face normals

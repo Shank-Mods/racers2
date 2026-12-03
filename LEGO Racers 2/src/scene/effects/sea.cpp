@@ -249,7 +249,7 @@ static inline void AddSeaTextureSlot(ModelPrimitiveTextureRecord* p_packet, Lego
 	}
 }
 
-static inline SeaPatch* AddSeaEdgePatch(SeaPatch* p_patch, LegoFloat p_x, LegoFloat p_z, LegoFloat p_sizeX, LegoFloat p_sizeZ, LegoU8 p_flags)
+static LR2_FORCEINLINE SeaPatch* AddSeaEdgePatch(SeaPatch* p_patch, LegoFloat p_x, LegoFloat p_z, LegoFloat p_sizeX, LegoFloat p_sizeZ, LegoU8 p_flags)
 {
 	p_patch->m_x = p_x;
 	p_patch->m_z = p_z;
@@ -261,7 +261,7 @@ static inline SeaPatch* AddSeaEdgePatch(SeaPatch* p_patch, LegoFloat p_x, LegoFl
 	return p_patch + 1;
 }
 
-static SeaPatch* AddSeaHorizonPatch(
+static LR2_FORCEINLINE SeaPatch* AddSeaHorizonPatch(
 	SeaPatch* p_patch,
 	LegoFloat p_x,
 	LegoFloat p_z,

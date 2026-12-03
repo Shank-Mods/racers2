@@ -8,8 +8,23 @@
 #include <stddef.h>
 
 // Construction record of a car: a physical model template followed by the
-// control limits.
+// control limits. Retail's are function-local statics; the type has an
+// (empty) destructor, which retail registers with atexit.
 struct CarBaseTemplate {
+	CarBaseTemplate(
+		const FoyerModelRenderTemplate& p_model,
+		LegoFloat p_maxDrive,
+		LegoFloat p_driveRate,
+		LegoFloat p_maxSteering,
+		LegoFloat p_steeringRate,
+		LegoFloat p_maxBrake
+	)
+		: m_model(p_model), m_maxDrive(p_maxDrive), m_driveRate(p_driveRate), m_maxSteering(p_maxSteering),
+		  m_steeringRate(p_steeringRate), m_maxBrake(p_maxBrake)
+	{
+	}
+	~CarBaseTemplate() {}
+
 	FoyerModelRenderTemplate m_model;
 	LegoFloat m_maxDrive;     // 0xf0
 	LegoFloat m_driveRate;    // 0xf4

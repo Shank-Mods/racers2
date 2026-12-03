@@ -22,6 +22,7 @@ static void* g_secondaryLanguageRecord;
 // Their implementations are recovered in their owning resource units.
 void __fastcall ReleaseSecondaryObject84(void*, void*);
 void __fastcall ReleaseSecondaryObject80(void*, void*);
+void __fastcall StopControllerCdTrack(GameController*, void*); // 0x0040a3b0, frontend/foyer/controllerfoyerlifecycle.cpp
 
 #include "audio/reverb/reverbmanager.h"
 #include "audio/service/audioservice.h"
@@ -3693,8 +3694,7 @@ void SecondaryManager::ReleaseMenuResources(LegoU32 p_mode)
 		DecompThiscallFunctionVoid(&PrepareSecondarySessionPlayers, this);
 	}
 	g_globalOverlayManager.SetGlobalOverlayRecordListCount(0);
-	AudioService* audio = GetAudioService(TRUE);
-	DecompThiscallVoid(&audio->m_vtable->m_stopCdTrack, audio);
+	DecompThiscallFunctionVoid(&StopControllerCdTrack, &g_gameController);
 	m_unk0x7c->End();
 	if (m_loadedCarSet == -1) {
 		ReleaseLocalizedMenuResources();
@@ -3723,7 +3723,7 @@ void SecondaryManager::ReleaseMenuResources(LegoU32 p_mode)
 	((BodypartManager*) g_gameController.m_bodypartManager)->ReleaseSecondaryCharacterResources();
 	g_gameController.m_unk0x90->ReleaseCursorTextures();
 	g_gameController.ReleaseControllerSceneResources(1);
-	audio = GetAudioService(TRUE);
+	AudioService* audio = GetAudioService(TRUE);
 	DecompThiscallVoid(&audio->m_vtable->m_removeListener, audio, (LegoU32) m_unk0x110);
 	*(LegoU32*) ((LegoU8*) m_unk0x110 + 0x1c0) = 0;
 	DecompThiscallFunctionVoid(&DisableSecondaryInactivityTimer, g_gameController.m_unk0xc8);

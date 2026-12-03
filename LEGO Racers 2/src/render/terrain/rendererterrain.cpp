@@ -2,6 +2,7 @@
 
 #include "core/application/application.h"
 #include "game/objects/gameobjectrenderprep.h"
+#include "render/buffers/rendererbufferdispatch.h"
 #include "render/core/rendererconstructiondispatch.h"
 #include "scene/terrain/terrain.h"
 #include "math/matrix3.h"
@@ -433,7 +434,7 @@ void UpdateTerrainGridEdgeSelections(Terrain* p_terrain)
 
 // Selects a terrain vertex stream and its vertex shader (retail writes this
 // out at each use; the shader is only checked when the stream changes).
-static void SelectTerrainStream(
+static LR2_FORCEINLINE void SelectTerrainStream(
 	DisplayRenderer* p_renderer,
 	IDirect3DVertexBuffer8* p_buffer,
 	LegoU32 p_stride,
@@ -458,13 +459,148 @@ static void SelectTerrainStream(
 
 // Sets texture stage 0 to a terrain layer's texture (retail writes this out
 // at each use).
-static inline void BindTerrainLayerTexture(DisplayRenderer* p_renderer, LegoS32 p_texture)
+static LR2_FORCEINLINE void BindTerrainLayerTexture(DisplayRenderer* p_renderer, LegoS32 p_texture)
 {
 	LegoU32 textureIndex = p_renderer->m_textureIndexMap[p_texture];
 	if (p_renderer->m_cachedTextureHandles[0] != textureIndex) {
 		p_renderer->m_cachedTextureHandles[0] = textureIndex;
 		p_renderer->m_device->SetTexture(0, p_renderer->m_textureRecords[textureIndex].m_texture);
 	}
+}
+
+// The streaming index buffer's slots (retail calls them through its table).
+static LR2_FORCEINLINE const RendererIndexBufferDispatch* IndexBufferSlots(RendererIndexBuffer* p_buffer)
+{
+	return (const RendererIndexBufferDispatch*) p_buffer->m_vtable;
+}
+
+// One batch of DrawTerrain (written out in line in retail): streams the
+// tiles, then draws each texture layer.
+// Retail 0x004eacec (inside the inventory entry at 0x004ea690).
+LR2_FORCEINLINE void DisplayRenderer::DrawTerrainBatch(
+	TerrainTile** p_batch,
+	LegoS32 p_count,
+	LegoS32 p_vertices,
+	const LegoS32* p_textures,
+	LegoS32 p_indexCapacity,
+	LegoS32 p_halfColumns,
+	LegoS32 p_halfRows,
+	LegoU32* p_indexCount,
+	LegoU32* p_vertexCount
+)
+{
+	const RendererMainDispatch* dispatch = (const RendererMainDispatch*) m_vtable;
+	TerrainTile** end = p_batch + p_count;
+	TerrainTile** entry;
+	LegoS32 layerCount = p_batch[0]->m_layerCount;
+	RendererIndexBuffer* indexBuffer = m_streamingIndexBuffer;
+	if (DecompThiscall(&IndexBufferSlots(indexBuffer)->m_lock, indexBuffer, 0, p_indexCapacity, 1) != 1) {
+		return;
+	}
+	BindTerrainLayerTexture(this, p_textures[p_batch[0]->m_layerTextures[0]]);
+	LegoU32 normalSize = p_vertices * sizeof(TerrainStreamVertex);
+	LegoU8* vertices;
+	if (m_normalVertexBuffer->Lock(0, normalSize, &vertices, D3DLOCK_DISCARD | D3DLOCK_NOSYSLOCK) == D3D_OK) {
+		LegoU8* cursor = vertices;
+		for (entry = p_batch; entry < end; entry++) {
+			TerrainTile* tile = *entry;
+			g_terrainStreamScaleState.m_vertexOffsetX = (LegoFloat) (tile->m_column - p_halfColumns);
+			g_terrainStreamScaleState.m_vertexOffsetZ = (LegoFloat) (tile->m_row - p_halfRows);
+			BuildTerrainGridStream(
+				&cursor,
+				&tile->m_vertexGrids[tile->m_level],
+				tile->m_level,
+				p_indexCount,
+				p_vertexCount,
+				tile->m_topology >> 1
+			);
+		}
+		m_normalVertexBuffer->Unlock();
+	}
+	indexBuffer = m_streamingIndexBuffer;
+	DecompThiscallVoid(&IndexBufferSlots(indexBuffer)->m_unlock, indexBuffer, 1, 1);
+	LegoS32 primitives = (LegoS32) *p_indexCount - 3;
+	if (primitives <= 0) {
+		return;
+	}
+
+	LegoS32 layer;
+	if (dispatch->m_usesHardwareVertexProcessing(this, NULL) == TRUE) {
+		ApplyCachedRenderState(D3DRS_ALPHABLENDENABLE, FALSE);
+		m_device->DrawIndexedPrimitive(D3DPT_TRIANGLESTRIP, 0, *p_vertexCount, 0, primitives);
+		ApplyCachedRenderState(D3DRS_ALPHABLENDENABLE, TRUE);
+		for (layer = 1; layer < layerCount; layer++) {
+			BindTerrainLayerTexture(this, p_textures[p_batch[0]->m_layerTextures[layer]]);
+			if (m_normalVertexBuffer->Lock(0, normalSize, &vertices, D3DLOCK_NOSYSLOCK) != D3D_OK) {
+				continue;
+			}
+			// Retail keeps the layer's nibble shift (layer * 4) in a local.
+			LegoU32 shift = layer * 4;
+			TerrainStreamVertex* vertex = (TerrainStreamVertex*) vertices;
+			for (entry = p_batch; entry < end; entry++) {
+				TerrainVertexGrid* grid = &(*entry)->m_vertexGrids[(*entry)->m_level];
+				const TerrainVertex* source = grid->m_vertices;
+				TerrainStreamVertex* gridEnd = vertex + grid->m_rows * grid->m_columns;
+				for (; vertex < gridEnd; vertex++, source++) {
+					vertex->m_diffuse =
+						g_terrainLayerColors[(*(const LegoU16*) source->m_unk0x06 >> shift) & 0x0f];
+				}
+			}
+			m_normalVertexBuffer->Unlock();
+			m_device->DrawIndexedPrimitive(D3DPT_TRIANGLESTRIP, 0, *p_vertexCount, 0, primitives);
+		}
+	}
+	else {
+		// Software vertex processing: light the batch into the transformed
+		// buffer once, then rewrite only its alphas per layer.
+		m_device->ProcessVertices(0, 0, *p_vertexCount, m_transformedVertexBuffer, 0);
+		SelectTerrainStream(this, m_transformedVertexBuffer, 0x1c, 0x144);
+		ApplyCachedRenderState(D3DRS_DESTBLEND, D3DBLEND_ZERO);
+		m_device->DrawIndexedPrimitive(D3DPT_TRIANGLESTRIP, 0, *p_vertexCount, 0, primitives);
+		ApplyCachedRenderState(D3DRS_DESTBLEND, D3DBLEND_ONE);
+		for (layer = 1; layer < layerCount; layer++) {
+			BindTerrainLayerTexture(this, p_textures[p_batch[0]->m_layerTextures[layer]]);
+			if (m_transformedVertexBuffer->Lock(0, p_vertices * 0x1c, &vertices, D3DLOCK_NOSYSLOCK) != D3D_OK) {
+				continue;
+			}
+			// Retail keeps the layer's nibble shift (layer * 4) in a local.
+			LegoU32 shift = layer * 4;
+			LegoU8* vertex = vertices;
+			for (entry = p_batch; entry < end; entry++) {
+				TerrainVertexGrid* grid = &(*entry)->m_vertexGrids[(*entry)->m_level];
+				const TerrainVertex* source = grid->m_vertices;
+				LegoU8* gridEnd = vertex + grid->m_rows * grid->m_columns * 0x1c;
+				for (; vertex < gridEnd; vertex += 0x1c, source++) {
+					vertex[0x13] = (LegoU8) ((*(const LegoU16*) source->m_unk0x06 >> shift) << 4);
+				}
+			}
+			m_transformedVertexBuffer->Unlock();
+			m_device->DrawIndexedPrimitive(D3DPT_TRIANGLESTRIP, 0, *p_vertexCount, 0, primitives);
+		}
+		SelectTerrainStream(this, m_normalVertexBuffer, sizeof(TerrainStreamVertex), 0x152);
+	}
+
+	// The development build's wireframe overlay.
+	Application* application = GetApplication();
+	if (DecompThiscall(&application->m_vtable->m_value0x30, application) == 0) {
+		return;
+	}
+	ApplyCachedRenderState(D3DRS_FILLMODE, D3DFILL_WIREFRAME);
+	dispatch->m_setColorOverride(this, NULL, 0xff00ffff);
+	ApplyAuxiliaryMaterial(m_streamResourceId);
+	ApplyCachedRenderState(D3DRS_ALPHABLENDENABLE, FALSE);
+	if (m_cachedTextureHandles[0] != m_defaultTextureIndex) {
+		m_cachedTextureHandles[0] = m_defaultTextureIndex;
+		m_device->SetTexture(0, m_textureRecords[m_defaultTextureIndex].m_texture);
+	}
+	dispatch->m_setDepthBias(this, NULL, 2);
+	m_device->DrawIndexedPrimitive(D3DPT_TRIANGLESTRIP, 0, *p_vertexCount, 0, primitives);
+	dispatch->m_setDepthBias(this, NULL, 0);
+	dispatch->m_disableColorOverride(this, NULL);
+	ApplyAuxiliaryMaterial(m_streamResourceId);
+	ApplyCachedRenderState((D3DRENDERSTATETYPE) 0x8d, 1);
+	dispatch->m_setDepthState(this, NULL, 1);
+	ApplyCachedRenderState(D3DRS_FILLMODE, m_fillMode);
 }
 
 // Draws the ground. Each visible tile gets a detail level from its view
@@ -508,11 +644,14 @@ void DisplayRenderer::DrawTerrain(Terrain* p_terrain)
 	ApplyCachedRenderState((D3DRENDERSTATETYPE) 0x8d, 1);
 
 	SelectTerrainStream(this, m_normalVertexBuffer, sizeof(TerrainStreamVertex), 0x152);
-	m_device->SetIndices(m_streamingIndexBuffer->GetDeviceBuffer(), 0);
+	m_device->SetIndices(
+		DecompThiscall(&IndexBufferSlots(m_streamingIndexBuffer)->m_getDeviceBuffer, m_streamingIndexBuffer),
+		0
+	);
 	BindMappedTexture(-1);
 	for (LegoU32 stage = 0; stage < 8; stage++) {
-		SetCachedTextureStageState(stage, D3DTSS_ADDRESSU, D3DTADDRESS_WRAP);
-		SetCachedTextureStageState(stage, D3DTSS_ADDRESSV, D3DTADDRESS_WRAP);
+		ApplyCachedTextureStageState(stage, D3DTSS_ADDRESSU, D3DTADDRESS_WRAP);
+		ApplyCachedTextureStageState(stage, D3DTSS_ADDRESSV, D3DTADDRESS_WRAP);
 	}
 
 	// Lights within 1000 units of the camera.
@@ -674,133 +813,6 @@ void DisplayRenderer::DrawTerrain(Terrain* p_terrain)
 	ApplyCachedRenderState((D3DRENDERSTATETYPE) 0x91, 0);
 	ApplyCachedRenderState((D3DRENDERSTATETYPE) 0x8d, 0);
 	SetAmbientColorFloats(savedAmbient);
-}
-
-// One batch of DrawTerrain (written out in line in retail): streams the
-// tiles, then draws each texture layer.
-// Retail 0x004eacec (inside the inventory entry at 0x004ea690).
-void DisplayRenderer::DrawTerrainBatch(
-	TerrainTile** p_batch,
-	LegoS32 p_count,
-	LegoS32 p_vertices,
-	const LegoS32* p_textures,
-	LegoS32 p_indexCapacity,
-	LegoS32 p_halfColumns,
-	LegoS32 p_halfRows,
-	LegoU32* p_indexCount,
-	LegoU32* p_vertexCount
-)
-{
-	const RendererMainDispatch* dispatch = (const RendererMainDispatch*) m_vtable;
-	TerrainTile** end = p_batch + p_count;
-	TerrainTile** entry;
-	LegoS32 layerCount = p_batch[0]->m_layerCount;
-	if (m_streamingIndexBuffer->Lock(0, p_indexCapacity, 1) != 1) {
-		return;
-	}
-	BindTerrainLayerTexture(this, p_textures[p_batch[0]->m_layerTextures[0]]);
-	LegoU32 normalSize = p_vertices * sizeof(TerrainStreamVertex);
-	LegoU8* vertices;
-	if (m_normalVertexBuffer->Lock(0, normalSize, &vertices, D3DLOCK_DISCARD | D3DLOCK_NOSYSLOCK) == D3D_OK) {
-		LegoU8* cursor = vertices;
-		for (entry = p_batch; entry < end; entry++) {
-			TerrainTile* tile = *entry;
-			g_terrainStreamScaleState.m_vertexOffsetX = (LegoFloat) (tile->m_column - p_halfColumns);
-			g_terrainStreamScaleState.m_vertexOffsetZ = (LegoFloat) (tile->m_row - p_halfRows);
-			BuildTerrainGridStream(
-				&cursor,
-				&tile->m_vertexGrids[tile->m_level],
-				tile->m_level,
-				p_indexCount,
-				p_vertexCount,
-				tile->m_topology >> 1
-			);
-		}
-		m_normalVertexBuffer->Unlock();
-	}
-	m_streamingIndexBuffer->Unlock(1, 1);
-	LegoS32 primitives = (LegoS32) *p_indexCount - 3;
-	if (primitives <= 0) {
-		return;
-	}
-
-	LegoS32 layer;
-	if (dispatch->m_usesHardwareVertexProcessing(this, NULL) == TRUE) {
-		SetCachedRenderState(D3DRS_ALPHABLENDENABLE, FALSE);
-		m_device->DrawIndexedPrimitive(D3DPT_TRIANGLESTRIP, 0, *p_vertexCount, 0, primitives);
-		SetCachedRenderState(D3DRS_ALPHABLENDENABLE, TRUE);
-		for (layer = 1; layer < layerCount; layer++) {
-			BindTerrainLayerTexture(this, p_textures[p_batch[0]->m_layerTextures[layer]]);
-			if (m_normalVertexBuffer->Lock(0, normalSize, &vertices, D3DLOCK_NOSYSLOCK) != D3D_OK) {
-				continue;
-			}
-			// Retail keeps the layer's nibble shift (layer * 4) in a local.
-			LegoU32 shift = layer * 4;
-			TerrainStreamVertex* vertex = (TerrainStreamVertex*) vertices;
-			for (entry = p_batch; entry < end; entry++) {
-				TerrainVertexGrid* grid = &(*entry)->m_vertexGrids[(*entry)->m_level];
-				const TerrainVertex* source = grid->m_vertices;
-				TerrainStreamVertex* gridEnd = vertex + grid->m_rows * grid->m_columns;
-				for (; vertex < gridEnd; vertex++, source++) {
-					vertex->m_diffuse =
-						g_terrainLayerColors[(*(const LegoU16*) source->m_unk0x06 >> shift) & 0x0f];
-				}
-			}
-			m_normalVertexBuffer->Unlock();
-			m_device->DrawIndexedPrimitive(D3DPT_TRIANGLESTRIP, 0, *p_vertexCount, 0, primitives);
-		}
-	}
-	else {
-		// Software vertex processing: light the batch into the transformed
-		// buffer once, then rewrite only its alphas per layer.
-		m_device->ProcessVertices(0, 0, *p_vertexCount, m_transformedVertexBuffer, 0);
-		SelectTerrainStream(this, m_transformedVertexBuffer, 0x1c, 0x144);
-		SetCachedRenderState(D3DRS_DESTBLEND, D3DBLEND_ZERO);
-		m_device->DrawIndexedPrimitive(D3DPT_TRIANGLESTRIP, 0, *p_vertexCount, 0, primitives);
-		SetCachedRenderState(D3DRS_DESTBLEND, D3DBLEND_ONE);
-		for (layer = 1; layer < layerCount; layer++) {
-			BindTerrainLayerTexture(this, p_textures[p_batch[0]->m_layerTextures[layer]]);
-			if (m_transformedVertexBuffer->Lock(0, p_vertices * 0x1c, &vertices, D3DLOCK_NOSYSLOCK) != D3D_OK) {
-				continue;
-			}
-			// Retail keeps the layer's nibble shift (layer * 4) in a local.
-			LegoU32 shift = layer * 4;
-			LegoU8* vertex = vertices;
-			for (entry = p_batch; entry < end; entry++) {
-				TerrainVertexGrid* grid = &(*entry)->m_vertexGrids[(*entry)->m_level];
-				const TerrainVertex* source = grid->m_vertices;
-				LegoU8* gridEnd = vertex + grid->m_rows * grid->m_columns * 0x1c;
-				for (; vertex < gridEnd; vertex += 0x1c, source++) {
-					vertex[0x13] = (LegoU8) ((*(const LegoU16*) source->m_unk0x06 >> shift) << 4);
-				}
-			}
-			m_transformedVertexBuffer->Unlock();
-			m_device->DrawIndexedPrimitive(D3DPT_TRIANGLESTRIP, 0, *p_vertexCount, 0, primitives);
-		}
-		SelectTerrainStream(this, m_normalVertexBuffer, sizeof(TerrainStreamVertex), 0x152);
-	}
-
-	// The development build's wireframe overlay.
-	Application* application = GetApplication();
-	if (DecompThiscall(&application->m_vtable->m_value0x30, application) == 0) {
-		return;
-	}
-	SetCachedRenderState(D3DRS_FILLMODE, D3DFILL_WIREFRAME);
-	dispatch->m_setColorOverride(this, NULL, 0xff00ffff);
-	ApplyAuxiliaryMaterial(m_streamResourceId);
-	SetCachedRenderState(D3DRS_ALPHABLENDENABLE, FALSE);
-	if (m_cachedTextureHandles[0] != m_defaultTextureIndex) {
-		m_cachedTextureHandles[0] = m_defaultTextureIndex;
-		m_device->SetTexture(0, m_textureRecords[m_defaultTextureIndex].m_texture);
-	}
-	dispatch->m_setDepthBias(this, NULL, 2);
-	m_device->DrawIndexedPrimitive(D3DPT_TRIANGLESTRIP, 0, *p_vertexCount, 0, primitives);
-	dispatch->m_setDepthBias(this, NULL, 0);
-	dispatch->m_disableColorOverride(this, NULL);
-	ApplyAuxiliaryMaterial(m_streamResourceId);
-	SetCachedRenderState((D3DRENDERSTATETYPE) 0x8d, 1);
-	dispatch->m_setDepthState(this, NULL, 1);
-	SetCachedRenderState(D3DRS_FILLMODE, m_fillMode);
 }
 
 // STUB: LEGORACERS2 0x004eb530

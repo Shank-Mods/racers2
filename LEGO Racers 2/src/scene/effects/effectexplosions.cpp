@@ -29,8 +29,20 @@
 #include <stdio.h>
 #include <string.h>
 
-// Retail passes the writable empty string at 0x00553888; its extent is unknown.
-static LegoChar g_explosionEmptyName[8] = "";
+// The boulders' model template, a function-local static of
+// EffectExplosions::Initialize. Its type has an (empty) destructor: retail
+// registers one with atexit when the template is built.
+struct ExplosionBoulderTemplate : FoyerModelRenderTemplate {
+	ExplosionBoulderTemplate(
+		const GameObjectTemplate& p_base,
+		const PhysicalLifecycleParameters& p_physical,
+		const CharBuffer128& p_path
+	)
+		: FoyerModelRenderTemplate(p_base, p_physical, p_path)
+	{
+	}
+	~ExplosionBoulderTemplate() {}
+};
 
 void __fastcall FUN_00471180(void*, void*); // pool 0 slot 0: clears +0x08
 void __fastcall ExplosionParticleBurstInitialize(void*, void*);
@@ -1406,8 +1418,9 @@ GameObject* __fastcall ConstructExplosionBoulderObject(GameObject*, void*, GameO
 //
 // Retail keeps the boulder template (0x00571d50), the sound name (0x00571cb8)
 // and the sound path (0x00571cd0) as function-local statics behind guard byte
-// 0x00571cac, and writes the pool set-up in line seven times. This draft is a
-// behavioural reconstruction, not a match attempt.
+// 0x00571cac (bits 0, 1 and 2), and writes the pool set-up in line seven
+// times. The template is built as retail builds it; the pool set-up is still
+// a behavioural reconstruction.
 // STUB: LEGORACERS2 0x00473250
 void EffectExplosions::Initialize()
 {
@@ -1437,33 +1450,21 @@ void EffectExplosions::Initialize()
 		return;
 	}
 
-	static FoyerModelRenderTemplate boulderTemplate;
-	static LegoBool32 boulderTemplateReady = FALSE;
-	if (!boulderTemplateReady) {
-		boulderTemplateReady = TRUE;
-		boulderTemplate.m_base.m_flags = 2;
-		boulderTemplate.m_base.m_first = CharBuffer24("Explosion Object");
-		boulderTemplate.m_base.m_second = CharBuffer24(g_explosionEmptyName);
-		boulderTemplate.m_physical.m_position.m_x = 0.0f;
-		boulderTemplate.m_physical.m_position.m_y = 0.0f;
-		boulderTemplate.m_physical.m_position.m_z = 0.0f;
-		boulderTemplate.m_physical.m_orientation.m_x = 0.0f;
-		boulderTemplate.m_physical.m_orientation.m_y = 0.0f;
-		boulderTemplate.m_physical.m_orientation.m_z = 0.0f;
-		boulderTemplate.m_physical.m_orientation.m_w = 1.0f;
-		boulderTemplate.m_physical.m_contactFriction = 2.0f;
-		boulderTemplate.m_physical.m_contactResponse = 0.8f;
-		boulderTemplate.m_physical.m_propertyIndex = 0;
-		boulderTemplate.m_physical.m_mass = 1000.0f;
-		boulderTemplate.m_physical.m_inertia.m_x = 1.0f;
-		boulderTemplate.m_physical.m_inertia.m_y = 1.0f;
-		boulderTemplate.m_physical.m_inertia.m_z = 1.0f;
-		CharBuffer128 modelPath("game data\\common\\effects\\explosions\\models\\rock.md2");
-		memcpy(boulderTemplate.m_path, modelPath.m_data, sizeof(boulderTemplate.m_path));
-		boulderTemplate.m_childFlags &= ~1;
-		boulderTemplate.m_childFlags &= ~2;
-		boulderTemplate.m_childFlags &= 3;
-	}
+	static ExplosionBoulderTemplate boulderTemplate(
+		GameObjectTemplate(2, CharBuffer24("Explosion Object")),
+		PhysicalLifecycleParameters(
+			AtomPhysicsParameters(
+				Vector3Value(0.0f, 0.0f, 0.0f),
+				QuaternionValue(Vector3Value(0.0f, 0.0f, 0.0f), 1.0f),
+				2.0f,
+				0.8f,
+				0
+			),
+			1000.0f,
+			Vector3Value(1.0f, 1.0f, 1.0f)
+		),
+		"game data\\common\\effects\\explosions\\models\\rock.md2"
+	);
 
 	m_activeCount = 0;
 	m_activeCapacity = 0x69;

@@ -4,13 +4,13 @@
 #include "audio/streaming/audiocommentary.h"
 #include "math/floatround.h"
 
-// STUB: LEGORACERS2 0x004af7e0
+// FUNCTION: LEGORACERS2 0x004af7e0
 void AudioService::SetMusicEnabled(LegoU32 p_enabled)
 {
 	LegoU32 enabled = p_enabled != 0;
 	m_musicEnabled = enabled;
 	if (m_unk0x249f4 != NULL) {
-		((DigitalMusicController*) m_unk0x249f4)->SetDigitalMusicControllerEnabled(p_enabled);
+		((DigitalMusicController*) m_unk0x249f4)->SetEnabled(p_enabled);
 	}
 }
 

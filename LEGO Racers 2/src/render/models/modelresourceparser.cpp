@@ -69,36 +69,41 @@ LegoS32 GetModelPrimitiveCount(LegoS32 p_type, LegoS32 p_indexCount)
 	}
 }
 
-void SetModelBoundsFromFile(ModelBounds* p_bounds, const LegoFloat* p_box, LegoFloat p_yaw)
+// The bounding box saved in the model file (MDL1 and later): its two
+// corners and the offset of the box, turned by a yaw angle.
+struct ModelFileBox {
+	Vector3 m_minimum; // 0x00
+	Vector3 m_maximum; // 0x0c
+	Vector3 m_origin;  // 0x18
+};
+DECOMP_SIZE_ASSERT(ModelFileBox, 0x24);
+
+// The eight corners of the turned box, its centre and radius.
+LR2_FORCEINLINE void SetModelBoundsFromFile(ModelBounds* p_bounds, const ModelFileBox* p_box, LegoFloat p_yaw)
 {
 	Matrix3 rotation;
 	LegoFloat angles[3] = {0.0f, p_yaw, 0.0f};
 	rotation.FUN_004a4f60(angles);
-	LegoFloat minimumX = p_box[0];
-	LegoFloat minimumY = p_box[1];
-	LegoFloat minimumZ = p_box[2];
-	LegoFloat maximumX = p_box[3];
-	LegoFloat maximumY = p_box[4];
-	LegoFloat maximumZ = p_box[5];
-	LegoFloat x[8] = {minimumX, minimumX, maximumX, maximumX, minimumX, minimumX, maximumX, maximumX};
-	LegoFloat y[8] = {maximumY, minimumY, maximumY, minimumY, maximumY, minimumY, maximumY, minimumY};
-	LegoFloat z[8] = {minimumZ, minimumZ, minimumZ, minimumZ, maximumZ, maximumZ, maximumZ, maximumZ};
-	Vector3 translation;
-	translation.SetValues(p_box[6], p_box[7], p_box[8]);
-	LegoS32 index;
-	for (index = 0; index < 8; ++index) {
-		p_bounds->m_corners[index].SetValues(x[index], y[index], z[index]);
+	const Vector3& minimum = p_box->m_minimum;
+	const Vector3& maximum = p_box->m_maximum;
+	p_bounds->m_corners[0] = Vector3Value(minimum.m_x, maximum.m_y, minimum.m_z);
+	p_bounds->m_corners[1] = Vector3Value(minimum.m_x, minimum.m_y, minimum.m_z);
+	p_bounds->m_corners[2] = Vector3Value(maximum.m_x, maximum.m_y, minimum.m_z);
+	p_bounds->m_corners[3] = Vector3Value(maximum.m_x, minimum.m_y, minimum.m_z);
+	p_bounds->m_corners[4] = Vector3Value(minimum.m_x, maximum.m_y, maximum.m_z);
+	p_bounds->m_corners[5] = Vector3Value(minimum.m_x, minimum.m_y, maximum.m_z);
+	p_bounds->m_corners[6] = Vector3Value(maximum.m_x, maximum.m_y, maximum.m_z);
+	p_bounds->m_corners[7] = Vector3Value(maximum.m_x, minimum.m_y, maximum.m_z);
+	for (LegoS32 index = 0; index < 8; ++index) {
 		p_bounds->m_corners[index].FUN_004a4e00(&rotation);
-		p_bounds->m_corners[index].Add(&translation);
+		p_bounds->m_corners[index].Add(&p_box->m_origin);
 	}
-	Vector3& center = p_bounds->m_center;
-	center.m_x = (p_bounds->m_corners[6].m_x - p_bounds->m_corners[1].m_x) * 0.5f;
-	center.m_y = (p_bounds->m_corners[6].m_y - p_bounds->m_corners[1].m_y) * 0.5f;
-	center.m_z = (p_bounds->m_corners[6].m_z - p_bounds->m_corners[1].m_z) * 0.5f;
-	p_bounds->m_radius = center.Dot(&center) > 0.0f ? (LegoFloat) sqrt(center.Dot(&center)) : 0.0f;
-	center.m_x += p_bounds->m_corners[1].m_x;
-	center.m_y += p_bounds->m_corners[1].m_y;
-	center.m_z += p_bounds->m_corners[1].m_z;
+	Vector3* center = &p_bounds->m_center;
+	*center = p_bounds->m_corners[6];
+	center->Subtract(&p_bounds->m_corners[1]);
+	center->Scale(0.5f);
+	p_bounds->m_radius = center->Dot(center) > 0.0f ? (LegoFloat) sqrt(center->Dot(center)) : 0.0f;
+	center->Add(&p_bounds->m_corners[1]);
 	p_bounds->ClassifyXZAspectRatio();
 }
 
@@ -148,7 +153,7 @@ void __fastcall ReadModelResourceGeometry(
 	}
 	else {
 		LegoU32 boundsPresent;
-		LegoFloat boxAndOrigin[9];
+		ModelFileBox box;
 		LegoFloat boundsYaw;
 		p_file->Read(&model->m_unk0x24, 4, 1);
 		p_file->Read(&boundsPresent, 4, 1);
@@ -158,9 +163,9 @@ void __fastcall ReadModelResourceGeometry(
 				model->m_bounds->m_isElongatedXZ = 1;
 				model->m_bounds->m_radius = 0.0f;
 			}
-			p_file->Read(boxAndOrigin, sizeof(boxAndOrigin), 1);
+			p_file->Read(&box, sizeof(box), 1);
 			p_file->Read(&boundsYaw, 4, 1);
-			SetModelBoundsFromFile(model->m_bounds, boxAndOrigin, boundsYaw);
+			SetModelBoundsFromFile(model->m_bounds, &box, boundsYaw);
 		}
 	}
 	RendererAuxiliaryResourceRecord material;

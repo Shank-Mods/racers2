@@ -855,29 +855,17 @@ void __fastcall UpdateWeaponSlizerTrail(GameObject* p_weapon, void*, LegoFloat p
 // settings. Constructed at start-up (initialisers 0x0048ce60, 0x0048cf90,
 // 0x0048d0c0 and 0x0048d1f0, in core/runtime/staticinitializers.h).
 // GLOBAL: LEGORACERS2 0x00576228
-static AudioSourceTemplate g_slizerFlySound = AudioSourceTemplate(
-	CharBuffer24("SL_FLY"),
-	CharBuffer128("game data\\sounds\\weapons\\loops\\slfly.vag"),
-	CharBuffer24("noname")
-);
+static AudioSourceTemplate g_slizerFlySound =
+	AudioSourceTemplate("SL_FLY", "game data\\sounds\\weapons\\loops\\slfly.vag", "noname");
 // GLOBAL: LEGORACERS2 0x00576370
-static AudioSourceTemplate g_slizerBounceSound = AudioSourceTemplate(
-	CharBuffer24("SL_BOUNCE"),
-	CharBuffer128("game data\\sounds\\weapons\\slbounce.vag"),
-	CharBuffer24("noname")
-);
+static AudioSourceTemplate g_slizerBounceSound =
+	AudioSourceTemplate("SL_BOUNCE", "game data\\sounds\\weapons\\slbounce.vag", "noname");
 // GLOBAL: LEGORACERS2 0x005760f8
-static AudioSourceTemplate g_slizerFireSound = AudioSourceTemplate(
-	CharBuffer24("SL_FIRE"),
-	CharBuffer128("game data\\sounds\\weapons\\slfire.vag"),
-	CharBuffer24("noname")
-);
+static AudioSourceTemplate g_slizerFireSound =
+	AudioSourceTemplate("SL_FIRE", "game data\\sounds\\weapons\\slfire.vag", "noname");
 // GLOBAL: LEGORACERS2 0x00576580
-static AudioSourceTemplate g_slizerExplodeSound = AudioSourceTemplate(
-	CharBuffer24("SL_EXPLODE"),
-	CharBuffer128("game data\\sounds\\weapons\\slhit.vag"),
-	CharBuffer24("noname")
-);
+static AudioSourceTemplate g_slizerExplodeSound =
+	AudioSourceTemplate("SL_EXPLODE", "game data\\sounds\\weapons\\slhit.vag", "noname");
 
 // Registers the four sounds and keeps their records. PS2
 // WeaponSlizer::LoadSounds.

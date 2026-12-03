@@ -633,7 +633,6 @@ void MenuInputBindingWidget::SetActionRowSelected(LegoS32 p_index, LegoBool32 p_
 // STUB: LEGORACERS2 0x00416780
 LegoFloat MenuInputBindingWidget::GetMenuActionHeadingTextWidth()
 {
-	static const LegoU16 oneSuffix[2] = {'1', 0};
 	LegoFloat width = 0.0f;
 	LegoS32 index;
 	GlobalOverlayRecord* probe = m_actionRows[14];
@@ -643,7 +642,7 @@ LegoFloat MenuInputBindingWidget::GetMenuActionHeadingTextWidth()
 	for (index = 0; index < 15; ++index) {
 		probe->InitializeTextByIndex(g_menuInputActionStringIds[index], 0xc, 0.0f);
 		if (index == 0) {
-			probe->AppendText(oneSuffix, 1);
+			probe->AppendNarrowText("1", 1);
 		}
 		if (probe->m_measuredWidth > width) {
 			width = probe->m_measuredWidth;
@@ -675,7 +674,6 @@ static inline const LegoU16* GetMenuInputEntryNameForSizing(const MenuInputNameE
 LegoFloat MenuInputBindingWidget::GetMenuInputLabelTextWidth()
 {
 	static const LegoS32 extraStringIds[4] = {0xe5, 0xe4, 0xe6, 0xe7};
-	static const LegoU16 oneSuffix[2] = {'1', 0};
 	LegoFloat width = 0.0f;
 	LegoFloat extraWidth = 0.0f;
 	LegoU32 index;
@@ -717,7 +715,7 @@ LegoFloat MenuInputBindingWidget::GetMenuInputLabelTextWidth()
 	for (index = 0; index < 4; ++index) {
 		probe->InitializeTextByIndex(extraStringIds[index], 0xc, 0.0f);
 		if (index == 1) {
-			probe->AppendText(oneSuffix, 1);
+			probe->AppendNarrowText("1", 1);
 		}
 		if (probe->m_measuredWidth > m_unk0x184) {
 			m_unk0x184 = probe->m_measuredWidth;

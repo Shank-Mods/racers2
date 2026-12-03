@@ -3,58 +3,41 @@
 #include "decomp.h"
 #include "memory/memoryblock.h"
 #include "render/core/renderer.h"
+#include "render/core/rendererconstructiondispatch.h"
 
 #include <math.h>
+#include <stdlib.h>
 #include <string.h>
 
+// GLOBAL: LEGORACERS2 0x00549770
 static const GUID kMovieRendererClass = {0x71771540, 0x2017, 0x11cf, {0xae, 0x26, 0x00, 0x20, 0xaf, 0xd7, 0x97, 0x67}};
 
 static const GUID kVideoInfoFormat = {0x05589f80, 0xc356, 0x11ce, {0xbf, 0x01, 0x00, 0xaa, 0x00, 0x55, 0x59, 0x5a}};
 static const GUID kVideoMediaType = {0x73646976, 0x0000, 0x0010, {0x80, 0x00, 0x00, 0xaa, 0x00, 0x38, 0x9b, 0x71}};
 static const GUID kRgb24Subtype = {0xe436eb7d, 0x524f, 0x11ce, {0x9f, 0x53, 0x00, 0x20, 0xaf, 0x0b, 0xa7, 0x70}};
 
-static LegoU32& MovieDword(MovieTextureRenderer* p_this, LegoU32 p_offset)
-{
-	return *(LegoU32*) (((LegoU8*) p_this) + p_offset);
-}
-
-static LegoU32 MovieDword(const MovieTextureRenderer* p_this, LegoU32 p_offset)
-{
-	return *(const LegoU32*) (((const LegoU8*) p_this) + p_offset);
-}
-
-static IDirect3DTexture8** MovieTextureArray(MovieTextureRenderer* p_this, LegoU32 p_offset)
-{
-	return (IDirect3DTexture8**) (((LegoU8*) p_this) + p_offset);
-}
-
 // STUB: LEGORACERS2 0x00499920
 MovieTextureRenderer::MovieTextureRenderer(LPUNKNOWN p_outer, HRESULT* p_result)
-	: CBaseVideoRenderer(kMovieRendererClass, NULL, p_outer, p_result)
+	: CBaseVideoRenderer(kMovieRendererClass, NULL, p_outer, p_result), m_textureCount(0)
 {
-	MovieDword(this, 0x194) = 0;
 	for (LegoU32 textureSlot = 0; textureSlot < 8; ++textureSlot) {
-		MovieTextureArray(this, 0x154)[textureSlot] = NULL;
-		MovieTextureArray(this, 0x174)[textureSlot] = NULL;
+		m_systemTextures[textureSlot] = NULL;
+		m_deviceTextures[textureSlot] = NULL;
 	}
-	for (LegoU32 vertexSlot = 0; vertexSlot < 4; ++vertexSlot) {
-		memset(((LegoU8*) this) + 0x1b8 + vertexSlot * 0x20, 0, 0x10);
-	}
-	if (p_result != NULL) {
-		*p_result = S_OK;
-	}
+	// Retail stores the result without checking the pointer.
+	*p_result = S_OK;
 }
 
 // STUB: LEGORACERS2 0x00499a00
 MovieTextureRenderer::~MovieTextureRenderer()
 {
-	LegoS32 count = (LegoS32) MovieDword(this, 0x194);
+	LegoS32 count = (LegoS32) m_textureCount;
 	for (LegoS32 i = count - 1; i >= 0; --i) {
-		IUnknown* texture = (IUnknown*) MovieTextureArray(this, 0x174)[i];
+		IUnknown* texture = (IUnknown*) m_deviceTextures[i];
 		if (texture != NULL) {
 			texture->Release();
 		}
-		texture = (IUnknown*) MovieTextureArray(this, 0x154)[i];
+		texture = (IUnknown*) m_systemTextures[i];
 		if (texture != NULL) {
 			texture->Release();
 		}
@@ -76,25 +59,25 @@ HRESULT MovieTextureRenderer::CheckMediaType(const CMediaType* p_mediaType)
 	return S_OK;
 }
 
-// STUB: LEGORACERS2 0x00499ac0
+// FUNCTION: LEGORACERS2 0x00499ac0
 HRESULT MovieTextureRenderer::SetMediaType(const CMediaType* p_mediaType)
 {
-	MovieDword(this, 0x250) = 0;
 	const VIDEOINFOHEADER* videoInfo = (const VIDEOINFOHEADER*) p_mediaType->Format();
-	const BITMAPINFOHEADER* bitmap = &videoInfo->bmiHeader;
-	LegoU32 bitCount = bitmap->biBitCount;
-	if (bitCount == 24) {
-		MovieDword(this, 0x1a0) = 3;
-	}
-	else if (bitCount == 32) {
-		MovieDword(this, 0x1a0) = 4;
-	}
-	else {
+	DisplayRenderer* renderer = GetStaticDisplayRenderer();
+	IDirect3DDevice8* device = renderer->m_device;
+	m_ready = 0;
+	switch (videoInfo->bmiHeader.biBitCount) {
+	case 24:
+		m_sourceBytesPerPixel = 3;
+		break;
+	case 32:
+		m_sourceBytesPerPixel = 4;
+		break;
+	default:
 		return S_OK;
 	}
 
-	DisplayRenderer* renderer = GetStaticDisplayRenderer();
-	static const D3DFORMAT formats[7] = {
+	D3DFORMAT formats[7] = {
 		(D3DFORMAT) 0x16,
 		(D3DFORMAT) 0x15,
 		(D3DFORMAT) 0x17,
@@ -103,10 +86,10 @@ HRESULT MovieTextureRenderer::SetMediaType(const CMediaType* p_mediaType)
 		(D3DFORMAT) 0x1a,
 		(D3DFORMAT) 0x1e
 	};
-	LegoU32 formatIndex;
+	LegoS32 formatIndex;
 	for (formatIndex = 0; formatIndex < 7; ++formatIndex) {
-		if (renderer->IsTextureFormatSupported(formats[formatIndex])) {
-			MovieDword(this, 0x1a4) = formats[formatIndex];
+		if (renderer->IsTextureFormatSupported(formats[formatIndex]) == TRUE) {
+			m_textureFormat = formats[formatIndex];
 			break;
 		}
 	}
@@ -114,100 +97,90 @@ HRESULT MovieTextureRenderer::SetMediaType(const CMediaType* p_mediaType)
 		return S_OK;
 	}
 
-	((PixelFormatDescription*) (((LegoU8*) this) + 0x230))->Initialize((D3DFORMAT) MovieDword(this, 0x1a4));
-	MovieDword(this, 0x148) = bitmap->biWidth;
-	LegoS32 imageHeight = bitmap->biHeight;
-	if (imageHeight < 0) {
-		imageHeight = -imageHeight;
-	}
-	MovieDword(this, 0x14c) = imageHeight;
-	MovieDword(this, 0x150) = (MovieDword(this, 0x1a0) * MovieDword(this, 0x148) + 3) & 0xfffffffc;
-	MovieDword(this, 0x1a8) = MovieDword(this, 0x148);
-	MovieDword(this, 0x1ac) = MovieDword(this, 0x14c);
-	renderer->AdjustTextureDimensions((LegoU32*) (((LegoU8*) this) + 0x1a8), (LegoU32*) (((LegoU8*) this) + 0x1ac), 0);
+	m_textureFormatDescription.Initialize(m_textureFormat);
+	m_sourceWidth = videoInfo->bmiHeader.biWidth;
+	m_sourceHeight = abs(videoInfo->bmiHeader.biHeight);
+	m_sourcePitch = (m_sourceBytesPerPixel * m_sourceWidth + 3) & 0xfffffffc;
+	m_textureWidth = m_sourceWidth;
+	m_textureHeight = m_sourceHeight;
+	renderer->AdjustTextureDimensions(&m_textureWidth, &m_textureHeight, 0);
 
-	MovieDword(this, 0x198) = 0;
-	MovieDword(this, 0x19c) = 0;
-	if ((LegoS32) MovieDword(this, 0x148) > 0) {
+	m_tileRows = 0;
+	m_tileColumns = 0;
+	if ((LegoS32) m_sourceWidth > 0) {
 		LegoS32 extent = 0;
 		do {
-			++MovieDword(this, 0x198);
-			extent += (LegoS32) MovieDword(this, 0x1a8);
-		} while (extent < (LegoS32) MovieDword(this, 0x148));
+			++m_tileColumns;
+			extent += (LegoS32) m_textureWidth;
+		} while (extent < (LegoS32) m_sourceWidth);
 	}
-	if ((LegoS32) MovieDword(this, 0x14c) > 0) {
+	if ((LegoS32) m_sourceHeight > 0) {
 		LegoS32 extent = 0;
 		do {
-			++MovieDword(this, 0x19c);
-			extent += (LegoS32) MovieDword(this, 0x1ac);
-		} while (extent < (LegoS32) MovieDword(this, 0x14c));
+			++m_tileRows;
+			extent += (LegoS32) m_textureHeight;
+		} while (extent < (LegoS32) m_sourceHeight);
 	}
-	LegoS32 textureCount = (LegoS32) MovieDword(this, 0x198) * (LegoS32) MovieDword(this, 0x19c);
-	MovieDword(this, 0x194) = textureCount;
-
-	IDirect3DDevice8* device = renderer->m_device;
-	for (LegoS32 i = 0; i < textureCount; ++i) {
+	m_textureCount = m_tileColumns * m_tileRows;
+	for (LegoS32 i = 0; i < m_textureCount; ++i) {
 		device->CreateTexture(
-			MovieDword(this, 0x1a8),
-			MovieDword(this, 0x1ac),
+			m_textureWidth,
+			m_textureHeight,
 			1,
 			0,
-			(D3DFORMAT) MovieDword(this, 0x1a4),
+			m_textureFormat,
 			D3DPOOL_SYSTEMMEM,
-			&MovieTextureArray(this, 0x154)[i]
+			&m_systemTextures[i]
 		);
 		device->CreateTexture(
-			MovieDword(this, 0x1a8),
-			MovieDword(this, 0x1ac),
+			m_textureWidth,
+			m_textureHeight,
 			1,
 			0,
-			(D3DFORMAT) MovieDword(this, 0x1a4),
+			m_textureFormat,
 			D3DPOOL_DEFAULT,
-			&MovieTextureArray(this, 0x174)[i]
+			&m_deviceTextures[i]
 		);
 	}
 
 	IDirect3DSurface8* backBuffer = NULL;
-	D3DSURFACE_DESC backBufferDescription;
 	device->GetBackBuffer(0, D3DBACKBUFFER_TYPE_MONO, &backBuffer);
-	backBuffer->GetDesc(&backBufferDescription);
-	MovieDword(this, 0x26c) = backBufferDescription.Width;
-	MovieDword(this, 0x270) = backBufferDescription.Height;
+	backBuffer->GetDesc(&m_backBufferDescription);
 	backBuffer->Release();
 
-	LegoU8* vertices = ((LegoU8*) this) + 0x1bc;
+	MovieVertexColor black;
+
 	for (LegoU32 vertexSlot = 0; vertexSlot < 4; ++vertexSlot) {
-		*(LegoU32*) (vertices - 4) = 0x3f000000;
-		*(LegoU32*) vertices = 0x40000000;
-		*(LegoU32*) (vertices + 4) = 0xffffffff;
-		*(LegoU32*) (vertices + 8) = 0;
-		vertices += 0x20;
+		m_vertices[vertexSlot].m_z = 0.5f;
+		m_vertices[vertexSlot].m_rhw = 2.0f;
+		m_vertices[vertexSlot].m_diffuse.SetValue(0xffffffff);
+		m_vertices[vertexSlot].m_specular = black;
 	}
-	MovieDword(this, 0x250) = 1;
+	m_ready = 1;
 	return S_OK;
 }
 
 // STUB: LEGORACERS2 0x00499d30
 HRESULT MovieTextureRenderer::DoRenderSample(IMediaSample* p_sample)
 {
-	IDirect3DTexture8** systemTextures = MovieTextureArray(this, 0x154);
+	IDirect3DTexture8** systemTextures = m_systemTextures;
 	if (systemTextures[0] == NULL) {
 		return S_OK;
 	}
 
-	PixelFormatDescription format = *(PixelFormatDescription*) (((LegoU8*) this) + 0x230);
-	LegoU32 sourceBytesPerPixel = MovieDword(this, 0x1a0);
+	PixelFormatDescription format = m_textureFormatDescription;
+	LegoU32 sourceBytesPerPixel = m_sourceBytesPerPixel;
 	BYTE* sampleData = NULL;
 	p_sample->GetPointer(&sampleData);
 
-	LegoS32 sourceWidth = (LegoS32) MovieDword(this, 0x148);
-	LegoS32 sourceHeight = (LegoS32) MovieDword(this, 0x14c);
-	LegoS32 textureWidth = (LegoS32) MovieDword(this, 0x1a8);
-	LegoS32 textureHeight = (LegoS32) MovieDword(this, 0x1ac);
-	LegoS32 sourcePitch = (LegoS32) MovieDword(this, 0x150);
+	LegoS32 sourceWidth = (LegoS32) m_sourceWidth;
+	LegoS32 sourceHeight = (LegoS32) m_sourceHeight;
+	LegoS32 textureWidth = (LegoS32) m_textureWidth;
+	LegoS32 textureHeight = (LegoS32) m_textureHeight;
+	LegoS32 sourcePitch = (LegoS32) m_sourcePitch;
 	LegoS32 tileIndex = 0;
-	for (LegoS32 tileY = 0; tileY < (LegoS32) MovieDword(this, 0x19c); ++tileY) {
-		for (LegoS32 tileX = 0; tileX < (LegoS32) MovieDword(this, 0x198); ++tileX, ++tileIndex) {
+	for (LegoS32 tileY = 0; tileY < (LegoS32) m_tileRows; ++tileY) {
+		for (LegoS32 tileX = 0; tileX < (LegoS32) m_tileColumns; ++tileX, ++tileIndex) {
 			D3DLOCKED_RECT locked;
 			HRESULT result = systemTextures[tileIndex]->LockRect(0, &locked, NULL, 0);
 			if (result != D3D_OK) {
@@ -283,38 +256,40 @@ HRESULT MovieTextureRenderer::DoRenderSample(IMediaSample* p_sample)
 			device->SetVertexShader(0x1c4);
 		}
 
-		float pixelsPerX = (float) MovieDword(this, 0x26c) / (float) sourceWidth;
-		float pixelsPerY = (float) MovieDword(this, 0x270) / (float) sourceHeight;
+		float pixelsPerX = (float) (LegoS32) m_backBufferDescription.Width / (float) sourceWidth;
+		float pixelsPerY = (float) (LegoS32) m_backBufferDescription.Height / (float) sourceHeight;
+		// The frame is stored bottom row first, so the screen's top row of
+		// quads shows the last row of tiles.
 		float yStart = 0.0f;
-		for (LegoS32 tileY = 0; tileY < (LegoS32) MovieDword(this, 0x19c); ++tileY) {
-			LegoS32 remainingHeight = sourceHeight - ((LegoS32) MovieDword(this, 0x19c) - tileY - 1) * textureHeight;
+		for (LegoS32 tileY = 0; tileY < (LegoS32) m_tileRows; ++tileY) {
+			LegoS32 tileRow = (LegoS32) m_tileRows - tileY - 1;
+			LegoS32 remainingHeight = sourceHeight - tileRow * textureHeight;
 			float vExtent = remainingHeight < textureHeight ? (float) remainingHeight / (float) textureHeight : 1.0f;
 			float yExtent = textureHeight * vExtent * pixelsPerY;
 			float xStart = 0.0f;
-			for (LegoS32 tileX = 0; tileX < (LegoS32) MovieDword(this, 0x198); ++tileX) {
+			for (LegoS32 tileX = 0; tileX < (LegoS32) m_tileColumns; ++tileX) {
 				LegoS32 remainingWidth = sourceWidth - textureWidth * tileX;
 				float uExtent = remainingWidth < textureWidth ? (float) remainingWidth / (float) textureWidth : 1.0f;
 				float xExtent = textureWidth * uExtent * pixelsPerX;
-				LegoU32 index = tileX + tileY * MovieDword(this, 0x198);
-				LegoU8* vertices = ((LegoU8*) this) + 0x1b0;
-				*(float*) (vertices + 0x00) = xStart;
-				*(float*) (vertices + 0x04) = yStart;
-				*(float*) (vertices + 0x20) = xExtent + xStart;
-				*(float*) (vertices + 0x24) = yStart;
-				*(float*) (vertices + 0x40) = xStart;
-				*(float*) (vertices + 0x44) = yStart + yExtent;
-				*(float*) (vertices + 0x60) = xExtent + xStart;
-				*(float*) (vertices + 0x64) = yStart + yExtent;
-				*(float*) (vertices + 0x18) = 0.0f;
-				*(float*) (vertices + 0x38) = uExtent;
-				*(float*) (vertices + 0x58) = 0.0f;
-				*(float*) (vertices + 0x78) = uExtent;
-				*(float*) (vertices + 0x1c) = vExtent;
-				*(float*) (vertices + 0x3c) = vExtent;
-				*(float*) (vertices + 0x5c) = 0.0f;
-				*(float*) (vertices + 0x7c) = 0.0f;
-				device->SetTexture(0, MovieTextureArray(this, 0x174)[index]);
-				device->DrawPrimitiveUP(D3DPT_TRIANGLESTRIP, 2, vertices, 0x20);
+				LegoU32 index = tileX + tileRow * m_tileColumns;
+				m_vertices[0].m_x = xStart;
+				m_vertices[0].m_y = yStart;
+				m_vertices[1].m_x = xExtent + xStart;
+				m_vertices[1].m_y = yStart;
+				m_vertices[2].m_x = xStart;
+				m_vertices[2].m_y = yStart + yExtent;
+				m_vertices[3].m_x = xExtent + xStart;
+				m_vertices[3].m_y = yStart + yExtent;
+				m_vertices[0].m_u = 0.0f;
+				m_vertices[1].m_u = uExtent;
+				m_vertices[2].m_u = 0.0f;
+				m_vertices[3].m_u = uExtent;
+				m_vertices[0].m_v = vExtent;
+				m_vertices[1].m_v = vExtent;
+				m_vertices[2].m_v = 0.0f;
+				m_vertices[3].m_v = 0.0f;
+				device->SetTexture(0, m_deviceTextures[index]);
+				device->DrawPrimitiveUP(D3DPT_TRIANGLESTRIP, 2, m_vertices, sizeof(MovieScreenVertex));
 				xStart += xExtent;
 			}
 			yStart += yExtent;
@@ -322,36 +297,37 @@ HRESULT MovieTextureRenderer::DoRenderSample(IMediaSample* p_sample)
 		device->SetTexture(0, NULL);
 	}
 	device->EndScene();
-	renderer->Present();
+	DecompThiscall(&((const RendererMainDispatch*) g_displayRenderer->m_vtable)->m_present, g_displayRenderer);
 
-	IDirect3DTexture8** defaultTextures = MovieTextureArray(this, 0x174);
-	for (LegoS32 i = 0; i < (LegoS32) MovieDword(this, 0x194); ++i) {
+	IDirect3DTexture8** defaultTextures = m_deviceTextures;
+	for (LegoS32 i = 0; i < (LegoS32) m_textureCount; ++i) {
 		device->UpdateTexture(systemTextures[i], defaultTextures[i]);
 	}
 	return S_OK;
 }
 
-// STUB: LEGORACERS2 0x0049a210
+// FUNCTION: LEGORACERS2 0x0049a210
 void MovieTextureRenderer::ClearMovieTextures()
 {
-	IDirect3DTexture8** textures = MovieTextureArray(this, 0x154);
-	if (textures[0] == NULL) {
+	// Each system texture is followed, eight slots on, by its device texture.
+	IDirect3DTexture8** texture = m_systemTextures;
+	if (*texture == NULL) {
 		return;
 	}
-	LegoS32 bytesPerRow = (LegoS32) MovieDword(this, 0x24c) * (LegoS32) MovieDword(this, 0x1a8);
-	for (LegoS32 i = 0; i < (LegoS32) MovieDword(this, 0x194); ++i) {
+	LegoS32 bytesPerRow = m_textureFormatDescription.m_bytesPerPixel * (LegoS32) m_textureWidth;
+	for (LegoS32 i = 0; i < m_textureCount; ++i, ++texture) {
 		D3DLOCKED_RECT locked;
-		if (textures[i]->LockRect(0, &locked, NULL, 0) != D3D_OK) {
+		if ((*texture)->LockRect(0, &locked, NULL, 0) != D3D_OK) {
 			return;
 		}
 		LegoU8* destination = (LegoU8*) locked.pBits;
-		for (LegoS32 row = 0; row < (LegoS32) MovieDword(this, 0x1ac); ++row) {
-			FillMemoryBlock(destination, 0, bytesPerRow);
+		for (LegoS32 row = 0; row < (LegoS32) m_textureHeight; ++row) {
+			ZeroMemoryBlock(destination, bytesPerRow);
 			destination += locked.Pitch;
 		}
-		if (textures[i]->UnlockRect(0) != D3D_OK) {
+		if ((*texture)->UnlockRect(0) != D3D_OK) {
 			return;
 		}
-		GetStaticDisplayRenderer()->m_device->UpdateTexture(textures[i], MovieTextureArray(this, 0x174)[i]);
+		GetStaticDisplayRenderer()->m_device->UpdateTexture(*texture, texture[8]);
 	}
 }
