@@ -554,9 +554,9 @@ void __fastcall InitializeWorldRainSystem(void* p_object, void*)
 		CharBuffer128("Game Data\\sounds\\common\\weather\\thund_04.vag")
 	};
 	static AudioSourceTemplate thunderSounds[3] = {
-		MakeAudioSourceTemplate(CharBuffer24("NON C OBJECT"), thunderNames[0], thunderPaths[0]),
-		MakeAudioSourceTemplate(CharBuffer24("NON C OBJECT"), thunderNames[1], thunderPaths[1]),
-		MakeAudioSourceTemplate(CharBuffer24("NON C OBJECT"), thunderNames[2], thunderPaths[2])
+		AudioSourceTemplate(thunderNames[0], thunderPaths[0], CharBuffer24("NON C OBJECT")),
+		AudioSourceTemplate(thunderNames[1], thunderPaths[1], CharBuffer24("NON C OBJECT")),
+		AudioSourceTemplate(thunderNames[2], thunderPaths[2], CharBuffer24("NON C OBJECT"))
 	};
 	AudioService* audio = GetAudioService(1);
 	for (index = 0; index < 3; index++) {

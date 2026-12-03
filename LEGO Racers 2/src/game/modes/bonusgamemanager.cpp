@@ -474,15 +474,6 @@ GameObject* __cdecl CreateBonusGameManager(LegoS32 p_world)
 	return manager;
 }
 
-// Retail keeps the three sound templates as function-local statics
-// (0x00578260, 0x00578380, 0x005784d0, guard byte 0x00578258) and clears
-// their second flag word every time.
-static inline AudioSourceTemplate MakeBonusSound(const LegoChar* p_name, const LegoChar* p_path)
-{
-	AudioSourceTemplate source = MakeAudioSourceTemplate(CharBuffer24("noname"), CharBuffer24(p_name), CharBuffer128(p_path));
-	return source;
-}
-
 // The shared setup: a centred message text record in the second font and
 // the three sounds. PS2 BonusGameManager::InitialiseObject.
 // Retail 0x00496860. Not annotated: the address is missing from the tracked function
@@ -507,9 +498,23 @@ void __fastcall InitializeBonusGameManager(GameObject* p_object, void*)
 		record->SetPosition(position, 0xffffffff);
 		manager->m_message->SetFont(g_gameController.m_fontSet->m_fonts[1]);
 
-		static AudioSourceTemplate score = MakeBonusSound("BONUS_SCORE", "game data\\sounds\\common\\checkpt.vag");
-		static AudioSourceTemplate guard = MakeBonusSound("BONUS_GUARD", "game data\\sounds\\weapons\\ststeal.vag");
-		static AudioSourceTemplate warn = MakeBonusSound("TIMER_WARN", "game data\\sounds\\common\\timeout.vag");
+		// Function-local statics in retail (0x00578260, 0x00578380, 0x005784d0,
+		// guard byte 0x00578258); the second flag word is cleared every time.
+		static AudioSourceTemplate score(
+			CharBuffer24("BONUS_SCORE"),
+			CharBuffer128("game data\\sounds\\common\\checkpt.vag"),
+			CharBuffer24("noname")
+		);
+		static AudioSourceTemplate guard(
+			CharBuffer24("BONUS_GUARD"),
+			CharBuffer128("game data\\sounds\\weapons\\ststeal.vag"),
+			CharBuffer24("noname")
+		);
+		static AudioSourceTemplate warn(
+			CharBuffer24("TIMER_WARN"),
+			CharBuffer128("game data\\sounds\\common\\timeout.vag"),
+			CharBuffer24("noname")
+		);
 		score.m_flags[1] = 0;
 		guard.m_flags[1] = 0;
 		warn.m_flags[1] = 0;

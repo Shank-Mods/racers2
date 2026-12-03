@@ -204,13 +204,6 @@ static struct {
 	{-1, -1}
 };
 
-// The four sound templates. Retail fills each in its own start-up
-// initialiser; all use the owner name "noname" and the usual settings.
-static AudioSourceTemplate g_slizerFlySound;     // 0x00576228
-static AudioSourceTemplate g_slizerBounceSound;  // 0x00576370
-static AudioSourceTemplate g_slizerFireSound;    // 0x005760f8
-static AudioSourceTemplate g_slizerExplodeSound; // 0x00576580
-
 void __fastcall LoadSlizerSounds(GameObject*, void*);
 
 // Retail 0x0048b8d0. Not annotated: the address is missing from the tracked function
@@ -858,56 +851,33 @@ void __fastcall UpdateWeaponSlizerTrail(GameObject* p_weapon, void*, LegoFloat p
 	}
 }
 
-// STUB: LEGORACERS2 0x0048ce60
-static void InitializeSlizerFlySound()
-{
-	g_slizerFlySound = MakeAudioSourceTemplate(
-		CharBuffer24("noname"),
-		CharBuffer24("SL_FLY"),
-		CharBuffer128("game data\\sounds\\weapons\\loops\\slfly.vag")
-	);
-}
-
-// STUB: LEGORACERS2 0x0048cf90
-static void InitializeSlizerBounceSound()
-{
-	g_slizerBounceSound = MakeAudioSourceTemplate(
-		CharBuffer24("noname"),
-		CharBuffer24("SL_BOUNCE"),
-		CharBuffer128("game data\\sounds\\weapons\\slbounce.vag")
-	);
-}
-
-// STUB: LEGORACERS2 0x0048d0c0
-static void InitializeSlizerFireSound()
-{
-	g_slizerFireSound = MakeAudioSourceTemplate(
-		CharBuffer24("noname"),
-		CharBuffer24("SL_FIRE"),
-		CharBuffer128("game data\\sounds\\weapons\\slfire.vag")
-	);
-}
-
-// STUB: LEGORACERS2 0x0048d1f0
-static void InitializeSlizerExplodeSound()
-{
-	g_slizerExplodeSound = MakeAudioSourceTemplate(
-		CharBuffer24("noname"),
-		CharBuffer24("SL_EXPLODE"),
-		CharBuffer128("game data\\sounds\\weapons\\slhit.vag")
-	);
-}
-
-struct SlizerSoundStartup {
-	SlizerSoundStartup()
-	{
-		InitializeSlizerFlySound();
-		InitializeSlizerBounceSound();
-		InitializeSlizerFireSound();
-		InitializeSlizerExplodeSound();
-	}
-};
-static SlizerSoundStartup g_slizerSoundStartup;
+// The four sound templates, all with the owner name "noname" and the usual
+// settings. Constructed at start-up (initialisers 0x0048ce60, 0x0048cf90,
+// 0x0048d0c0 and 0x0048d1f0, in core/runtime/staticinitializers.h).
+// GLOBAL: LEGORACERS2 0x00576228
+static AudioSourceTemplate g_slizerFlySound = AudioSourceTemplate(
+	CharBuffer24("SL_FLY"),
+	CharBuffer128("game data\\sounds\\weapons\\loops\\slfly.vag"),
+	CharBuffer24("noname")
+);
+// GLOBAL: LEGORACERS2 0x00576370
+static AudioSourceTemplate g_slizerBounceSound = AudioSourceTemplate(
+	CharBuffer24("SL_BOUNCE"),
+	CharBuffer128("game data\\sounds\\weapons\\slbounce.vag"),
+	CharBuffer24("noname")
+);
+// GLOBAL: LEGORACERS2 0x005760f8
+static AudioSourceTemplate g_slizerFireSound = AudioSourceTemplate(
+	CharBuffer24("SL_FIRE"),
+	CharBuffer128("game data\\sounds\\weapons\\slfire.vag"),
+	CharBuffer24("noname")
+);
+// GLOBAL: LEGORACERS2 0x00576580
+static AudioSourceTemplate g_slizerExplodeSound = AudioSourceTemplate(
+	CharBuffer24("SL_EXPLODE"),
+	CharBuffer128("game data\\sounds\\weapons\\slhit.vag"),
+	CharBuffer24("noname")
+);
 
 // Registers the four sounds and keeps their records. PS2
 // WeaponSlizer::LoadSounds.

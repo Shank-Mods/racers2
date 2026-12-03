@@ -10,6 +10,39 @@
 // one on the stack per sound. Field meanings beyond the names are inferred
 // from the values the callers store and are not confirmed against the reader.
 struct AudioSourceTemplate {
+	AudioSourceTemplate() {}
+
+	// The settings every recovered in-game caller uses: unit gains, flags
+	// {0, 1, 1, 5}, falloff 30, range 150, zeroed values and the name
+	// "Empty". Retail builds the record in place (the names and path copied,
+	// each value stored separately). The owner comes last: retail callers
+	// build a temporary owner name before the path and the sound name.
+	AudioSourceTemplate(const CharBuffer24& p_sourceName, const CharBuffer128& p_path, const CharBuffer24& p_ownerName)
+		: m_ownerName(p_ownerName), m_sourceName(p_sourceName), m_path(p_path)
+	{
+		m_flags[1] = 1;
+		m_flags[2] = 1;
+		m_gain[0] = 1.0f;
+		m_gain[1] = 1.0f;
+		m_gain[2] = 1.0f;
+		m_flags[0] = 0;
+		m_flags[3] = 5;
+		m_falloff = 30.0f;
+		m_range = 150.0f;
+		m_values[0] = 0;
+		m_values[1] = 0;
+		m_values[2] = 0;
+		m_values[3] = 0;
+		m_values[4] = 0;
+		m_values[5] = 0;
+		m_values[6] = 0;
+		m_values[7] = 0;
+		m_values[8] = 0;
+		m_values[9] = 0;
+		m_values[10] = 0;
+		m_empty = CharBuffer24("Empty");
+	}
+
 	CharBuffer24 m_ownerName;  // 0x00, the owning GameObject's first name
 	CharBuffer24 m_sourceName; // 0x18, name later passed to find-source (+0x44)
 	CharBuffer128 m_path;      // 0x30
@@ -22,8 +55,8 @@ struct AudioSourceTemplate {
 };
 DECOMP_SIZE_ASSERT(AudioSourceTemplate, 0x118);
 
-// The settings every recovered in-game caller uses: unit gains, flags
-// {0, 1, 1, 5}, falloff 30, range 150, zeroed values and the name "Empty".
+// The same record built on the caller's stack and copied out (the shape
+// several retail callers have).
 inline AudioSourceTemplate MakeAudioSourceTemplate(
 	const CharBuffer24& p_ownerName,
 	const CharBuffer24& p_sourceName,

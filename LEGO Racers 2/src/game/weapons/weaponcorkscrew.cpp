@@ -950,10 +950,10 @@ void __fastcall InitializeWeaponCorkscrew(GameObject* p_weapon, void*)
 		static CharBuffer128 flyPath("Game Data\\sounds\\weapons\\loops\\CSfly.vag");
 		static CharBuffer128 explodePath("Game Data\\sounds\\weapons\\bhhit.vag");
 		static CharBuffer128 drillPath("Game Data\\sounds\\weapons\\loops\\CSDrill.vag");
-		static AudioSourceTemplate launch = MakeAudioSourceTemplate(p_weapon->m_first, names[0], launchPath);
-		static AudioSourceTemplate fly = MakeAudioSourceTemplate(p_weapon->m_first, names[1], flyPath);
-		static AudioSourceTemplate explode = MakeAudioSourceTemplate(p_weapon->m_first, names[2], explodePath);
-		static AudioSourceTemplate drillSound = MakeAudioSourceTemplate(p_weapon->m_first, names[3], drillPath);
+		static AudioSourceTemplate launch(names[0], launchPath, p_weapon->m_first);
+		static AudioSourceTemplate fly(names[1], flyPath, p_weapon->m_first);
+		static AudioSourceTemplate explode(names[2], explodePath, p_weapon->m_first);
+		static AudioSourceTemplate drillSound(names[3], drillPath, p_weapon->m_first);
 		DecompThiscallVoid(&audio->m_vtable->m_addSource, audio, (const LegoU32*) &launch, (LegoU32) p_weapon, 0);
 		DecompThiscallVoid(&audio->m_vtable->m_addSource, audio, (const LegoU32*) &fly, (LegoU32) p_weapon, 0);
 		DecompThiscallVoid(&audio->m_vtable->m_addSource, audio, (const LegoU32*) &explode, (LegoU32) p_weapon, 0);

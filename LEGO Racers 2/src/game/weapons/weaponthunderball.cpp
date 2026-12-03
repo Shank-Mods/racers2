@@ -276,9 +276,9 @@ void __fastcall InitializeWeaponThunderBall(GameObject* p_weapon, void*)
 		static CharBuffer128 firePath("Game Data\\sounds\\weapons\\tbfire.vag");
 		static CharBuffer128 dropPath("Game Data\\sounds\\weapons\\tbdrop.vag");
 		static CharBuffer128 chargePath("Game Data\\sounds\\weapons\\loops\\tbcharge.vag");
-		static AudioSourceTemplate fire = MakeAudioSourceTemplate(p_weapon->m_first, fireName, firePath);
-		static AudioSourceTemplate drop = MakeAudioSourceTemplate(p_weapon->m_first, dropName, dropPath);
-		static AudioSourceTemplate charge = MakeAudioSourceTemplate(p_weapon->m_first, chargeName, chargePath);
+		static AudioSourceTemplate fire(fireName, firePath, p_weapon->m_first);
+		static AudioSourceTemplate drop(dropName, dropPath, p_weapon->m_first);
+		static AudioSourceTemplate charge(chargeName, chargePath, p_weapon->m_first);
 		DecompThiscallVoid(&audio->m_vtable->m_addSource, audio, (const LegoU32*) &fire, (LegoU32) p_weapon, 0);
 		DecompThiscallVoid(&audio->m_vtable->m_addSource, audio, (const LegoU32*) &drop, (LegoU32) p_weapon, 0);
 		DecompThiscallVoid(&audio->m_vtable->m_addSource, audio, (const LegoU32*) &charge, (LegoU32) p_weapon, 0);

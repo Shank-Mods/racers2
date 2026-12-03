@@ -607,7 +607,7 @@ static void CreateLegoCarParts(LegoCar* p_car)
 		else {
 			path = CharBuffer128(sounds[sound].m_path);
 		}
-		AudioSourceTemplate source = MakeAudioSourceTemplate(p_car->m_first, CharBuffer24(sounds[sound].m_name), path);
+		AudioSourceTemplate source(CharBuffer24(sounds[sound].m_name), path, p_car->m_first);
 		DecompThiscallVoid(&audio->m_vtable->m_addSource, audio, (const LegoU32*) &source, (LegoU32) p_car, 0);
 	}
 	for (sound = 0; sound < 9; sound++) {

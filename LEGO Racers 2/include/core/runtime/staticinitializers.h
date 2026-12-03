@@ -1199,6 +1199,14 @@
 // Static initializer for g_slizerSlowdownRate
 // FUNCTION: LEGORACERS2 0x0048b830
 // Static initializer for g_slizerLaunchImpulse
+// STUB: LEGORACERS2 0x0048ce60
+// Static initializer for g_slizerFlySound
+// STUB: LEGORACERS2 0x0048cf90
+// Static initializer for g_slizerBounceSound
+// STUB: LEGORACERS2 0x0048d0c0
+// Static initializer for g_slizerFireSound
+// STUB: LEGORACERS2 0x0048d1f0
+// Static initializer for g_slizerExplodeSound
 
 // game/weapons/weaponstealth.cpp
 // FUNCTION: LEGORACERS2 0x0048da60

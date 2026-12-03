@@ -1512,7 +1512,7 @@ static void __fastcall InitializeWeaponPickup(GameObject* p_object, void*)
 		// Retail function statics at 0x00575a18 and 0x00575a30.
 		static CharBuffer24 soundName("Rev");
 		static CharBuffer128 soundPath("Game Data\\sounds\\common\\weppick.vag");
-		AudioSourceTemplate source = MakeAudioSourceTemplate(pickup->m_first, soundName, soundPath);
+		AudioSourceTemplate source(soundName, soundPath, pickup->m_first);
 		audio->m_vtable->m_addSource(audio, NULL, (const LegoU32*) &source, (LegoU32) pickup, 0);
 		AudioSourceRecord* sound = audio->m_vtable->m_findSource(audio, NULL, (LegoU32) pickup, soundName.m_data);
 		pickup->m_sound = sound;

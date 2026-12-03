@@ -140,7 +140,7 @@ static void PrepareLegoStomperSound(
 		return;
 	}
 	*p_guard |= p_bit;
-	*p_sound = MakeAudioSourceTemplate(p_owner->m_first, CharBuffer24(p_name), CharBuffer128(p_path));
+	*p_sound = AudioSourceTemplate(CharBuffer24(p_name), CharBuffer128(p_path), p_owner->m_first);
 }
 
 static inline void AddLegoStomperSound(AudioService* p_audio, AudioSourceTemplate* p_sound, GameObject* p_owner)
