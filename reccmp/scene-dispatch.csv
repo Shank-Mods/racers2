@@ -89,7 +89,7 @@ pause,00,004534e0,GameObjectBaseDestroy
 pause,04,004a3010,GameObjectBaseApplyChildTransform
 pause,08,004038d0,GameObjectBaseNoOp
 pause,0c,004038d0,GameObjectBaseNoOp
-pause,10,004a2f10,GameObjectBaseInitialize
+pause,10,004a2f10,FoyerManagerInitialize
 pause,14,00403920,GameObjectBaseTrue
 pause,18,0040b4e0,PauseDetectorUpdate
 pause,1c,004a2fe0,GameObjectBaseRemove
@@ -109,7 +109,7 @@ pause_initial,00,004534e0,GameObjectBaseDestroy
 pause_initial,04,004a3010,GameObjectBaseApplyChildTransform
 pause_initial,08,004038d0,GameObjectBaseNoOp
 pause_initial,0c,004038d0,GameObjectBaseNoOp
-pause_initial,10,004a2f10,GameObjectBaseInitialize
+pause_initial,10,004a2f10,FoyerManagerInitialize
 pause_initial,14,00403920,GameObjectBaseTrue
 pause_initial,18,00403900,GameObjectBaseZeroOneArgument
 pause_initial,1c,004a2fe0,GameObjectBaseRemove
@@ -270,7 +270,7 @@ car_records,00,004e7e90,CarDisplayIndexedRecordOwnerDestroy
 car_records,04,004a3010,GameObjectBaseApplyChildTransform
 car_records,08,004038d0,GameObjectBaseNoOp
 car_records,0c,004038d0,GameObjectBaseNoOp
-car_records,10,004a2f10,GameObjectBaseInitialize
+car_records,10,004a2f10,FoyerManagerInitialize
 car_records,14,00403920,GameObjectBaseTrue
 car_records,18,00403900,GameObjectBaseZeroOneArgument
 car_records,1c,004a2fe0,GameObjectBaseRemove
@@ -295,7 +295,7 @@ car_records_base,00,004e7e90,CarDisplayIndexedRecordOwnerDestroy
 car_records_base,04,004a3010,GameObjectBaseApplyChildTransform
 car_records_base,08,004038d0,GameObjectBaseNoOp
 car_records_base,0c,004038d0,GameObjectBaseNoOp
-car_records_base,10,004a2f10,GameObjectBaseInitialize
+car_records_base,10,004a2f10,FoyerManagerInitialize
 car_records_base,14,00403920,GameObjectBaseTrue
 car_records_base,18,00403900,GameObjectBaseZeroOneArgument
 car_records_base,1c,004a2fe0,GameObjectBaseRemove
@@ -317,7 +317,7 @@ reverb_manager,00,004534e0,GameObjectBaseDestroy
 reverb_manager,04,004a3010,GameObjectBaseApplyChildTransform
 reverb_manager,08,004038d0,GameObjectBaseNoOp
 reverb_manager,0c,004038d0,GameObjectBaseNoOp
-reverb_manager,10,004a2f10,GameObjectBaseInitialize
+reverb_manager,10,004a2f10,FoyerManagerInitialize
 reverb_manager,14,00403920,GameObjectBaseTrue
 reverb_manager,18,0043d8d0,UpdateReverbManager
 reverb_manager,1c,004a2fe0,GameObjectBaseRemove
@@ -349,7 +349,7 @@ race_start,00,004534e0,GameObjectBaseDestroy
 race_start,04,004a3010,GameObjectBaseApplyChildTransform
 race_start,08,004038d0,GameObjectBaseNoOp
 race_start,0c,004038d0,GameObjectBaseNoOp
-race_start,10,004a2f10,GameObjectBaseInitialize
+race_start,10,004a2f10,FoyerManagerInitialize
 race_start,14,00403920,GameObjectBaseTrue
 race_start,18,00403900,GameObjectBaseZeroOneArgument
 race_start,1c,004a2fe0,GameObjectBaseRemove
@@ -370,7 +370,7 @@ race_start_base,00,004534e0,GameObjectBaseDestroy
 race_start_base,04,004a3010,GameObjectBaseApplyChildTransform
 race_start_base,08,004038d0,GameObjectBaseNoOp
 race_start_base,0c,004038d0,GameObjectBaseNoOp
-race_start_base,10,004a2f10,GameObjectBaseInitialize
+race_start_base,10,004a2f10,FoyerManagerInitialize
 race_start_base,14,00403920,GameObjectBaseTrue
 race_start_base,18,00403900,GameObjectBaseZeroOneArgument
 race_start_base,1c,004a2fe0,GameObjectBaseRemove
@@ -391,7 +391,7 @@ reverb_area,00,0043ce60,DestroyReverbArea
 reverb_area,04,004a3010,GameObjectBaseApplyChildTransform
 reverb_area,08,004038d0,GameObjectBaseNoOp
 reverb_area,0c,004038d0,GameObjectBaseNoOp
-reverb_area,10,004a2f10,GameObjectBaseInitialize
+reverb_area,10,004a2f10,FoyerManagerInitialize
 reverb_area,14,00403920,GameObjectBaseTrue
 reverb_area,18,00403900,GameObjectBaseZeroOneArgument
 reverb_area,1c,004a2fe0,GameObjectBaseRemove
@@ -411,7 +411,7 @@ reverb_gateway,00,0043d290,DestroyReverbGateway
 reverb_gateway,04,004a3010,GameObjectBaseApplyChildTransform
 reverb_gateway,08,004038d0,GameObjectBaseNoOp
 reverb_gateway,0c,004038d0,GameObjectBaseNoOp
-reverb_gateway,10,004a2f10,GameObjectBaseInitialize
+reverb_gateway,10,004a2f10,FoyerManagerInitialize
 reverb_gateway,14,00403920,GameObjectBaseTrue
 reverb_gateway,18,0049a640,ReverbGatewayIsActive
 reverb_gateway,1c,004a2fe0,GameObjectBaseRemove
@@ -953,6 +953,7 @@ foyer_audio_target,44,004038f0,GameObjectBaseZeroTwoArguments
 foyer_audio_target,48,004a30e0,GameObjectBaseUpdateRegion
 foyer_audio_target,4c,00403930,GameObjectBaseNoOpOneArgument
 foyer_audio_target,50,0049a640,AcceptFoyerSceneTargetPosition
+foyer_audio_target,54,00403910,GameObjectBaseZero
 secondary_manager,00,00427070,SecondaryManagerDestroyBridge
 secondary_manager,04,004a3010,GameObjectBaseApplyChildTransform
 secondary_manager,08,004038d0,GameObjectBaseNoOp
@@ -978,7 +979,7 @@ network,00,00493690,DestroyNetworkAppLayer
 network,04,004a3010,GameObjectBaseApplyChildTransform
 network,08,004038d0,GameObjectBaseNoOp
 network,0c,004038d0,GameObjectBaseNoOp
-network,10,0043a3c0,FoyerManagerInitialize
+network,10,0043a3c0,InitializeNetworkAppLayer
 network,14,00403910,GameObjectBaseZero
 network,18,00493a40,UpdateNetworkAppLayer
 network,1c,004ba270,RemoveNetworkAppLayer
@@ -1045,7 +1046,7 @@ global_pause,00,004534e0,GameObjectBaseDestroy
 global_pause,04,004a3010,GameObjectBaseApplyChildTransform
 global_pause,08,004038d0,GameObjectBaseNoOp
 global_pause,0c,004038d0,GameObjectBaseNoOp
-global_pause,10,004a2f10,GameObjectBaseInitialize
+global_pause,10,004a2f10,FoyerManagerInitialize
 global_pause,14,00403920,GameObjectBaseTrue
 global_pause,18,00403900,GameObjectBaseZeroOneArgument
 global_pause,1c,004a2fe0,GameObjectBaseRemove

@@ -44,6 +44,7 @@ measure runtime completeness.
 | `0x00401020` | ``vector constructor iterator'` | 100.00% | Verified exact |
 | `0x00401020` | ``vector constructor iterator'` | 100.00% | Verified exact |
 | `0x00401020` | ``vector constructor iterator'` | 100.00% | Verified exact |
+| `0x00401020` | ``vector constructor iterator'` | 100.00% | Verified exact |
 | `0x00401050` | `$CRT_CPP_Initializer(3)` | 100.00% | Verified exact |
 | `0x00401060` | `Static initializer for g_defaultBodypartName` | 100.00% | Verified exact |
 | `0x00401070` | `$CRT_CPP_Initializer(5)` | 100.00% | Verified exact |

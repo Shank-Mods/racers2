@@ -49,11 +49,17 @@ void __fastcall FUN_0043a420(void* p_this, void*, void* p_entry); // foyermanage
 void __fastcall InitializeFoyerHotSpot(GameObject* p_object, void*);
 void __fastcall RemoveFoyerHotSpot(GameObject* p_object, void*);
 
-// Retail table 0x00530fc4. Retail has a 21st slot (+0x50, the object size
-// 0x6c), shared through code folding with cMapMarker's 0x0042d260; nothing in
-// the rebuild reads slot +0x50 of a hot spot, so the table stops at 20.
-static const GameObjectDispatchView g_foyerHotSpotDispatch = {
-	&GameObjectBaseDestroy,
+// Retail 0x0042d260 (shared through code folding with cMapMarker's size
+// slot): slot +0x50, the object size 0x6c.
+static LegoU32 __fastcall GetFoyerHotSpotSize(GameObject*, void*)
+{
+	return sizeof(FoyerHotSpot);
+}
+
+// Retail table 0x00530fc4: 21 slots, with the object size at +0x50. Keep
+// retail's length: a call through a missing slot reads whatever follows.
+static const GameObjectSizedDispatchView g_foyerHotSpotDispatch = {
+	{&GameObjectBaseDestroy,
 	&GameObjectBaseApplyChildTransform,
 	&GameObjectBaseNoOp,
 	&GameObjectBaseNoOp,
@@ -72,7 +78,8 @@ static const GameObjectDispatchView g_foyerHotSpotDispatch = {
 	&GameObjectBaseZero,
 	&GameObjectBaseZeroTwoArguments,
 	&GameObjectBaseUpdateRegion,
-	&GameObjectBaseNoOpOneArgument
+	&GameObjectBaseNoOpOneArgument},
+	&GetFoyerHotSpotSize
 };
 
 static const LegoChar* __fastcall GetFoyerHotSpotFactoryClassName(GameObjectFactoryEntry* p_factory, void*)
@@ -95,7 +102,7 @@ static GameObject* __fastcall ConstructFoyerHotSpot(GameObjectFactoryEntry*, voi
 	spot->m_position = source->m_position;
 	spot->m_radiusSquared = source->m_radius * source->m_radius;
 	spot->m_slot = source->m_slot;
-	spot->m_vtable = &g_foyerHotSpotDispatch;
+	spot->m_vtable = &g_foyerHotSpotDispatch.m_base;
 	return spot;
 }
 

@@ -174,6 +174,9 @@ Status file for the Adventure-mode effort; update with every commit.
   Riegel's scene, helper-104; the win scene, helper-105). Saves
   `adventure-mars-done` and `adventure-arctic-start` (Arctic hot spots: 4
   591.9 81.0 -250.0, 8 579.5 78.1 -124.5).
+- **Arctic completed** the same way (2026-12-03): four tracks, then the
+  boss race (2 laps) opening with the `BERG CHALLENGE` scene and ending with
+  its win scene (helper-110). Saved: `adventure-arctic-done.GameSave`.
 - **Bonus vortices work** (2026-12-03, `adventure-dino-start.GameSave`,
   `/inputlive`): Dino's hub has two (-311.7 151.0 116.5 and -312.6 151.0
   87.6), hidden (`GetBonusVortexState` -2) until found in a race; in story
@@ -231,8 +234,8 @@ reaches `StorySession::RecordRaceResult` (`0x00411b10`), still a guard.
 
 ## Current step / next steps
 
-1. Mars's four tracks and boss (running), then Arctic (needs 9 tracks and
-   bonus games) and Xalax (16 and three bosses).
+1. Xalax (needs 16 tracks and bonuses and three bosses: reached now), its
+   boss, the end movie and the credits.
 2. Winning a bonus game (needs real driving; Arctic needs 9 tracks and
    bonuses, reached here with 12 tracks).
 3. The other worlds, the bonus vortex on the island (drafted, untested), the
