@@ -20,8 +20,18 @@ of commands that pass game options (otherwise `/autodrive` becomes a path).
   rebuild from the installation folder next to it.
 - Saves and settings (`Documents\Games\LEGO Racers 2`) are never written by
   the standard tests. The parallel runner checks that and fails if they
-  changed. Key scripts that open the Save menu can write them; back the
-  folder up before such a run.
+  changed.
+- `quick_test.py` (with the hooks) gives every copy its own user folder: the
+  fork option `/savedir DIR` makes the game build `Games\LEGO Racers 2`
+  (saves, `LR2.cfg`, photos) inside `DIR` (relative to the copy's TEMP)
+  instead of Documents, by pointing the executable's `SHGetFolderPathA`
+  import at a stand-in (`core/debug/forktesthooks.cpp`; the retail-matching
+  `BuildUserDataPath` is unchanged; the copy exits if the patch fails).
+  quick_test seeds `<out>\<name>-temp\user\Games\LEGO Racers 2\Saved Games`
+  with copies of the user's `GameSave` and `LR2.cfg`; `--save FILE` starts
+  from another `GameSave` (an Adventure milestone from `tools/fork/saves/`),
+  and whatever the run saves stays there. `--real-saves` turns this off.
+  Never copy a test save over the user's own.
 - A copy that runs **fullscreen** switches the display mode for the whole PC:
   every windowed copy then draws nothing until it ends (the test log says
   `device=lost`; the game itself goes on). Do not run fullscreen copies while

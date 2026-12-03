@@ -1,0 +1,22 @@
+# Adventure milestone saves (test data)
+
+`GameSave` files written by the rebuild during Adventure tests, so a test can
+start at a point in the story instead of playing up to it. They hold no
+names or other personal text; besides the Adventure slot they carry the
+settings block (unlocks, options) of the PC the test ran on.
+
+Load one without touching the user's own save:
+
+```powershell
+.venv\Scripts\python.exe tools\fork\quick_test.py --save tools\fork\saves\adventure-sandy-story7.GameSave `
+    --game-args "/warp" --keys "14:tap RETURN; 17:tap RETURN; 19:tap DOWN; 20:tap RETURN; 23:tap LEFT; 24:tap RETURN" --seconds 60
+```
+
+quick_test copies the file into the run's own user folder (fork option
+`/savedir`, see `docs/testing.md`); the keys pick 1 Player > Adventure >
+CONTINUE GAME > yes. The island is up about 26 s after the start. Never copy
+these over `Documents\Games\LEGO Racers 2\Saved Games\GameSave`.
+
+| File | Where it starts | Written by |
+| --- | --- | --- |
+| `adventure-sandy-story7.GameSave` | Sandy Bay, story step 7: all four Sandy Bay challenges won, 4 bricks, arrow at Sparky's jetty (save question, then the jump menu: `tools/fork/keys/adventure-load-dino.keys`) | SAVE GAME YES at the jetty, 2026-12-02 |

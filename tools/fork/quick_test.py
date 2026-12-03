@@ -64,6 +64,7 @@ import argparse
 import ctypes
 import os
 import re
+import shutil
 import struct
 import subprocess
 import sys
@@ -331,6 +332,22 @@ def run_hooked(args, script, game_args, exe):
             f.write(script.replace(";", "\n") + "\n")
     shot_times = sorted(float(t) for t in args.shots.split(",") if t.strip())
     hooks = testhooks.hook_arguments(shot_times, exit_after=args.seconds, script=bool(script.strip()))
+    saved_games = None
+    if not args.real_saves:
+        # The copy gets its own user folder (fork option /savedir), seeded with
+        # copies of the user's settings and save (or --save FILE), so nothing
+        # it saves can reach Documents\Games\LEGO Racers 2.
+        saved_games = os.path.join(temp_dir, "user", "Games", "LEGO Racers 2", "Saved Games")
+        if os.path.isdir(os.path.join(temp_dir, "user")):
+            shutil.rmtree(os.path.join(temp_dir, "user"))
+        os.makedirs(saved_games)
+        real = os.path.join(os.path.expanduser("~"), "Documents", "Games", "LEGO Racers 2", "Saved Games")
+        for name in ("LR2.cfg", "GameSave"):
+            if os.path.exists(os.path.join(real, name)):
+                shutil.copyfile(os.path.join(real, name), os.path.join(saved_games, name))
+        if args.save:
+            shutil.copyfile(args.save, os.path.join(saved_games, "GameSave"))
+        hooks = (hooks + " /savedir user").strip()
     window = "" if args.fullscreen else "/windowed /width 640 /height 480 /renderinactive /allowmultiple"
     if not args.fullscreen and find_game_pid() is not None and "/nomusic" not in game_args.lower():
         # Two copies cannot open the same music file (retail opens it without
@@ -464,6 +481,8 @@ def run_hooked(args, script, game_args, exe):
     if summary["device_lost"]:
         print("warning: the Direct3D device was lost (another program had a fullscreen display): "
               "frames were not drawn while it was")
+    if saved_games is not None:
+        print("saves of this run (not the user's): %s" % saved_games)
     bmps = testhooks.shot_files(temp_dir)
     pngs = []
     for bmp in bmps:
@@ -513,6 +532,11 @@ def main():
     parser.add_argument("--fullscreen", action="store_true",
                         help="with the hooks: run fullscreen (changes the display mode; one copy only) instead "
                              "of a windowed background copy")
+    parser.add_argument("--save",
+                        help="with the hooks: start with this file as GameSave (in the run's own user folder)")
+    parser.add_argument("--real-saves", action="store_true",
+                        help="with the hooks: use the user's real Documents/Games/LEGO Racers 2 folder instead of "
+                             "a private copy (/savedir); saving then changes the user's files")
     args = parser.parse_args()
     script = args.keys
     if args.keys_file:

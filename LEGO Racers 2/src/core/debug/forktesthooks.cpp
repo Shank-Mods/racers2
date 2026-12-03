@@ -740,6 +740,58 @@ void __cdecl WriteProcessExitLine()
 	}
 }
 
+// "/savedir DIR": the folder that stands in for the user's documents folder.
+LegoChar s_saveRoot[MAX_PATH];
+
+// Stands in for SHFOLDER's SHGetFolderPathA once "/savedir" patched the
+// import: every user-folder query answers the test folder, so the game's
+// "Games\LEGO Racers 2" (saves, settings, photos) is built inside it.
+HRESULT WINAPI ForkSaveDirFolderPath(HWND, int, HANDLE, DWORD, LPSTR p_path)
+{
+	strcpy(p_path, s_saveRoot);
+	return S_OK;
+}
+
+// Points this executable's import of SHGetFolderPathA (the only user-folder
+// query, GameController::BuildUserDataPath 0x0040a7d0) at the stand-in, so
+// the retail-matching function itself stays unchanged. Returns FALSE if the
+// import was not found.
+LegoBool32 PatchUserFolderImport()
+{
+	LegoU8* base = (LegoU8*) GetModuleHandle(NULL);
+	IMAGE_NT_HEADERS* headers = (IMAGE_NT_HEADERS*) (base + ((IMAGE_DOS_HEADER*) base)->e_lfanew);
+	IMAGE_DATA_DIRECTORY* directory = &headers->OptionalHeader.DataDirectory[IMAGE_DIRECTORY_ENTRY_IMPORT];
+	if (directory->VirtualAddress == 0) {
+		return FALSE;
+	}
+	for (IMAGE_IMPORT_DESCRIPTOR* module = (IMAGE_IMPORT_DESCRIPTOR*) (base + directory->VirtualAddress); module->Name != 0;
+		 ++module) {
+		if (module->OriginalFirstThunk == 0) {
+			continue;
+		}
+		// 32-bit thunks: a name entry's offset (or an ordinal) and the bound slot.
+		DWORD* names = (DWORD*) (base + module->OriginalFirstThunk);
+		DWORD* slots = (DWORD*) (base + module->FirstThunk);
+		for (; *names != 0; ++names, ++slots) {
+			if ((*names & 0x80000000) != 0) {
+				continue;
+			}
+			IMAGE_IMPORT_BY_NAME* name = (IMAGE_IMPORT_BY_NAME*) (base + *names);
+			if (strcmp((const char*) name->Name, "SHGetFolderPathA") != 0) {
+				continue;
+			}
+			DWORD oldProtect;
+			if (!VirtualProtect(slots, sizeof(*slots), PAGE_READWRITE, &oldProtect)) {
+				return FALSE;
+			}
+			*slots = (DWORD) &ForkSaveDirFolderPath;
+			VirtualProtect(slots, sizeof(*slots), oldProtect, &oldProtect);
+			return TRUE;
+		}
+	}
+	return FALSE;
+}
+
 } // namespace
 
 void ForkTestHooksStartup()
@@ -798,6 +850,24 @@ void ForkTestHooksStartup()
 		ReadArgument(option, argument, sizeof(argument));
 		ResolveTestPath(argument, path, sizeof(path));
 		LoadInputScript(path);
+	}
+	// "/savedir DIR": the game's user folder (saves, LR2.cfg, photos) becomes
+	// DIR\Games\LEGO Racers 2, so a test never touches the user's own saves.
+	option = FindOption(commandLine, "/savedir");
+	if (option != NULL) {
+		ReadArgument(option, argument, sizeof(argument));
+		ResolveTestPath(argument, s_saveRoot, sizeof(s_saveRoot));
+		CreateDirectory(s_saveRoot, NULL);
+		LegoBool32 patched = s_saveRoot[0] != '\0' && PatchUserFolderImport();
+		if (s_log != NULL) {
+			LegoChar line[MAX_PATH + 64];
+			sprintf(line, "t=0.00 event=savedir dir=\"%s\" patched=%d", s_saveRoot, patched ? 1 : 0);
+			WriteLogLine(line);
+		}
+		if (!patched) {
+			// Never fall back to the user's real folder.
+			ExitProcess(3);
+		}
 	}
 }
 
