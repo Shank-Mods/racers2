@@ -14,8 +14,13 @@ struct MenuInputBindingWidget : MenuWidgetBase {
 	undefined m_gap0x38[0x10];
 	LegoFloat m_positionX; // +0x48
 	LegoFloat m_positionY; // +0x4c
-	LegoFloat m_unk0x50;
-	LegoFloat m_unk0x54;
+	// Distances from m_positionX to the centres of the two columns (rows are
+	// placed by their centre): the action names left of it, the inputs and
+	// selectors right of it. The whole block (both widths plus a 0.1 gap) is
+	// centred on m_positionX, so the left centre depends on the input width
+	// and the right centre on the action width (UpdateBounds).
+	LegoFloat m_leftColumnCentre;           // +0x50: halfGap + inputWidth / 2
+	LegoFloat m_rightColumnCentre;          // +0x54: halfGap + actionWidth / 2
 	LegoU32 m_bindingData[43];              // +0x58..+0x103, copied from caller
 	void* m_bindingSource;                  // +0x104
 	LegoS32 m_bindingMode;                  // +0x108

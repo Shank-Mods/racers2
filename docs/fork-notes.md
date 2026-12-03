@@ -442,6 +442,19 @@ folder, attached as a debugger):
   the launch: stuck in start-up; the copy is killed), plus
   `no-start`/`no-attach`/`aborted`/`not-run`. A case also fails if its
   picture never changed between shots (`--allow-frozen` accepts that).
+  `no-window` means no window was ever found: a copy closes its window as
+  it exits, and in the first full hooked run (2026-12-03) race-0-track-4
+  was reported `no-window` at 65.6 s although its test log showed the whole
+  race and `event=exit reason=exitafter` (the window went 0.1 s before the
+  exit-process event; the old check only asked "no window now, 45 s past
+  the launch"). With the hooks, a copy that ended itself at `/exitafter`
+  (exit code 0 and the log's exit line) is `ok` even when the runner was
+  already stopping it as `no-window` or `stalled`; the runner's own
+  TerminateProcess leaves code 1, so a killed copy never passes that way.
+  TerminateProcess on a copy that is already ending answers "access
+  denied" (error 5); that is logged as normal, not as a failure.
+  (`window_missing`, `exit_outcome`, `settled_outcome`; tests in
+  `OutcomeDecisionTests` and `EndOfRunReplayTests`.)
 - Display scaling. The runner makes itself per-monitor DPI aware
   (`SetProcessDpiAwarenessContext(PER_MONITOR_AWARE_V2)`, falling back to
   `SetProcessDpiAwareness` and `SetProcessDPIAware`), so monitors, window
@@ -677,6 +690,21 @@ measured separately).
   This explains black parallel shots taken while the tester ran fullscreen.
   Starting a windowed copy at the moment a fullscreen one switches the
   display mode sometimes ended it in start-up (exit code 0, about 1 s).
+- **Options > Controls > CHOOSE BUTTONS: the key names ran past the
+  panel.** `MenuInputBindingWidget::RefreshRows` (`0x00416210`) placed the
+  action names at `m_positionX - [+0x54]` and the inputs at
+  `+ [+0x50]`; retail uses `- [+0x50]` and `+ [+0x54]` (the two column
+  centres from `UpdateBounds`, now `m_leftColumnCentre` /
+  `m_rightColumnCentre`). The inputs being wider than the actions, the right
+  column sat (input - action) / 2 too far right (about 19 px in a 640 x 480
+  window) and "DOWN CURSOR" was cut at the panel's edge. Also,
+  `GetMenuInputLabelTextWidth` (`0x004167e0`) measured the numbered
+  controller buttons ("BUTTON 16") for the keyboard too; retail numbers
+  them only when the widget shows a controller (`m_bindingData[1] == 3`).
+  Checked 2026-12-03 with `quick_test.py --keys-file
+  tools/fork/keys/menu-controls.keys --seconds 15 --shots 14` (windowed,
+  in the background): "DOWN CURSOR" and the selector's right arrow now fit
+  inside the panel (before the fix both were cut).
 - **Two copies hang when they want the same music file.** Retail's
   `DigitalMusicController::OpenWaveFile` opens the file without sharing; the
   constructor sets `m_workerState = 1` and only a successful open clears it,

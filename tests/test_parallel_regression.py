@@ -343,6 +343,177 @@ class ReportTests(unittest.TestCase):
         self.assertEqual(data["save_changes"], ["changed Saved Games\\GameSave"])
 
 
+class OutcomeDecisionTests(unittest.TestCase):
+    """How a copy's end is judged (no processes; see EndOfRunReplayTests for
+    the runner itself)."""
+
+    EXITAFTER = {"exit": "exitafter", "crash": None}
+
+    def test_window_missing_only_before_any_window(self):
+        self.assertFalse(pr.window_missing(False, 10.0, 45.0))
+        self.assertTrue(pr.window_missing(False, 45.0, 45.0))
+        # race-0-track-4: window found at 0.7 s, closed at 65.6 s while the
+        # copy ended itself; that is not "stuck in start-up".
+        self.assertFalse(pr.window_missing(True, 65.6, 45.0))
+
+    def test_exit_outcome(self):
+        self.assertEqual(pr.exit_outcome(0, self.EXITAFTER, True), ("ok", ""))
+        # The runner's own TerminateProcess leaves code 1: never a pass.
+        self.assertEqual(pr.exit_outcome(1, self.EXITAFTER, True)[0], "exit")
+        # Without the hooks the log is not read.
+        self.assertEqual(pr.exit_outcome(0, self.EXITAFTER, False)[0], "exit")
+        self.assertEqual(pr.exit_outcome(0, {"exit": "process", "crash": None}, True)[0], "exit")
+        self.assertEqual(pr.exit_outcome(0, None, True)[0], "exit")
+        self.assertEqual(pr.exit_outcome(0xC0000005, {"exit": None, "crash": {"code": "0xc0000005"}}, True),
+                         ("crash", None))
+        outcome, detail = pr.exit_outcome(0xC0000005, None, False)
+        self.assertEqual(outcome, "crash")
+        self.assertIn("0xc0000005", detail)
+        self.assertIn("code 3", pr.exit_outcome(3, None, False)[1])
+
+    def test_settled_outcome(self):
+        # Stopped as no-window or stalled, but the copy had ended itself.
+        self.assertEqual(pr.settled_outcome("no-window", 0, self.EXITAFTER, True), "ok")
+        self.assertEqual(pr.settled_outcome("stalled", 0, self.EXITAFTER, True), "ok")
+        # Still running, killed by the runner (code 1), or no exit line: stays.
+        self.assertEqual(pr.settled_outcome("no-window", None, self.EXITAFTER, True), "no-window")
+        self.assertEqual(pr.settled_outcome("stalled", 1, self.EXITAFTER, True), "stalled")
+        self.assertEqual(pr.settled_outcome("no-window", 0, {"exit": None, "crash": None}, True), "no-window")
+        self.assertEqual(pr.settled_outcome("no-window", 0, self.EXITAFTER, False), "no-window")
+        # Outcomes from the copy itself are never overruled.
+        for outcome in ("guard", "dialog", "crash", "exit", "aborted"):
+            self.assertEqual(pr.settled_outcome(outcome, 0, self.EXITAFTER, True), outcome)
+
+    def test_describe_terminate(self):
+        self.assertEqual(pr.describe_terminate(True, 0, False), "TerminateProcess called")
+        self.assertIsNone(pr.describe_terminate(False, 5, True))
+        text = pr.describe_terminate(False, pr.ERROR_ACCESS_DENIED, False)
+        self.assertNotIn("failed", text)
+        self.assertIn("already ending", text)
+        self.assertIn("failed: error 6", pr.describe_terminate(False, 6, False))
+
+
+class ReplayDesktop:
+    """A Desktop whose process and window are set by the test."""
+
+    def __init__(self):
+        self.exited, self.code, self.window = False, 259, None
+
+    def has_exited(self, process):
+        return self.exited
+
+    def exit_code(self, process):
+        return self.code
+
+    def terminate(self, process):
+        return (False, 5) if self.exited or self.code != 259 else (True, 0)
+
+    def close(self, process):
+        pass
+
+    def is_window(self, hwnd):
+        return hwnd == self.window
+
+    def main_window(self, hwnds):
+        return hwnds[0] if hwnds else None
+
+    def window_rect(self, hwnd):
+        return (1, 1, 657, 520)
+
+    def client_rect(self, hwnd):
+        return (9, 32, 649, 512)
+
+    def move_async(self, hwnd, x, y):
+        return True
+
+    def minimize_async(self, hwnd):
+        return True
+
+    def dialog_text(self, hwnds):
+        return None
+
+
+class EndOfRunReplayTests(unittest.TestCase):
+    """The runner's steps for race-0-track-4 of the first hooked run: window
+    found at 0.7 s, the race ran its 65 s, the copy closed its window and
+    then ended itself; reported 'no-window' and 'TerminateProcess failed:
+    error 5'."""
+
+    def setUp(self):
+        self.out = tempfile.mkdtemp(prefix="lr2-parallel-replay-")
+
+    def tearDown(self):
+        shutil.rmtree(self.out, ignore_errors=True)
+
+    def replay(self, exit_line, code, exited_before_step):
+        args = argparse.Namespace(out=self.out, extra_args="", shots="10,30,60", seconds=65.0, window_timeout=45.0,
+                                  capture_timeout=5.0, no_debugger=True, map=None, allow_frozen=False, hooks=True)
+        cases = [("race-0-track-4", "/race 0 /track 4 /autodrive")]
+        args.case_order = cases
+        desktop = ReplayDesktop()
+        runner = pr.Runner(desktop, args, cases, [(1, 1, 640, 480)], launcher=None)
+        instance = pr.Instance(cases[0][0], cases[0][1], 0, (1, 1, 640, 480), self.out, "", runner.hooks)
+        instance.started = time.time() - 0.7
+        instance.timeline = pr.Timeline(instance.started)
+        instance.state, instance.pid, instance.process = "running", 4242, 1
+        runner.active.append(instance)
+        runner.free_slots.remove(0)
+        with open(instance.test_log, "w") as log:
+            log.write("t=0.00 event=start pid=4242 exitafter=65.00\n")
+        desktop.window = 0x4E8406E
+        runner.by_pid = {4242: [desktop.window]}
+        runner.step(instance)
+        self.assertTrue(instance.window_seen)
+        # 65 s later: the window is gone before the process has ended.
+        instance.started -= 65.0
+        with open(instance.test_log, "a") as log:
+            log.write("t=64.00 gc=4 race=2 lap=1 place=1\n")
+            log.write(exit_line)
+        desktop.window, runner.by_pid = None, {}
+        if exited_before_step:
+            desktop.exited, desktop.code = True, code
+        runner.step(instance)
+        if not exited_before_step:
+            self.assertEqual(instance.state, "running")  # waits for the exit, no 'no-window'
+            desktop.exited, desktop.code = True, code
+            runner.step(instance)
+        for _ in range(3):
+            if instance.state != "done":
+                runner.step(instance)
+        self.assertEqual(instance.state, "done")
+        return runner.results[0], "\n".join(text for _, text in instance.timeline.items())
+
+    def test_window_closed_then_exitafter_is_ok(self):
+        result, timeline = self.replay("t=65.00 event=exit reason=exitafter\n", 0, exited_before_step=False)
+        self.assertEqual(result["outcome"], "ok", timeline)
+        self.assertIn("window 0x4e8406e gone", timeline)
+        self.assertNotIn("no-window", timeline)
+        self.assertNotIn("TerminateProcess failed", timeline)
+
+    def test_exit_in_the_same_step(self):
+        result, timeline = self.replay("t=65.00 event=exit reason=exitafter\n", 0, exited_before_step=True)
+        self.assertEqual(result["outcome"], "ok", timeline)
+
+    def test_early_exit_still_fails(self):
+        result, timeline = self.replay("t=64.50 event=exit reason=process device=1\n", 0, exited_before_step=False)
+        self.assertEqual(result["outcome"], "exit", timeline)
+
+    def test_no_window_ever_is_still_no_window(self):
+        args = argparse.Namespace(out=self.out, extra_args="", shots="10", seconds=65.0, window_timeout=45.0,
+                                  capture_timeout=5.0, no_debugger=True, map=None, allow_frozen=False, hooks=True)
+        cases = [("demo-0", "/demo 0")]
+        args.case_order = cases
+        desktop = ReplayDesktop()
+        runner = pr.Runner(desktop, args, cases, [(1, 1, 640, 480)], launcher=None)
+        instance = pr.Instance("demo-0", "/demo 0", 0, (1, 1, 640, 480), self.out, "", runner.hooks)
+        instance.started = time.time() - 46.0
+        instance.timeline = pr.Timeline(instance.started)
+        instance.state, instance.pid, instance.process = "running", 4243, 1
+        runner.active.append(instance)
+        runner.step(instance)
+        self.assertEqual((instance.state, instance.outcome), ("stopping", "no-window"))
+
+
 # ---------------------------------------------------------------------------
 # Process handling, with stand-ins for the game (tests/parallel_standin.py)
 
@@ -438,7 +609,18 @@ def blocking_capture_desktop():
 
 @unittest.skipUnless(can_run_standins(), "needs Windows, 64-bit Python and tkinter")
 class ProcessHandlingTests(unittest.TestCase):
-    SECONDS = 9.0
+    """The runner with stand-in copies on the real desktop. The limits are
+    generous so that a loaded PC (a build, other copies of the game) does not
+    fail them: a stand-in (python.exe + Tk) can take several seconds to show
+    its window. What depends on the desktop itself (another program going
+    fullscreen, a window covering a tile, Windows refusing to bring a copy to
+    the front) is checked only when the run saw no such disturbance; the
+    process handling is checked every time."""
+
+    SECONDS = 16.0
+    WINDOW_TIMEOUT = 10.0    # the 'suspended' copy's limit; the others show a window well before
+    SHOTS = "4,8,12"         # at least two after WINDOW_TIMEOUT, one after a frozen copy froze
+    CAPTURE_TIMEOUT = 3.0
 
     def setUp(self):
         self.out = tempfile.mkdtemp(prefix="lr2-parallel-test-")
@@ -449,22 +631,25 @@ class ProcessHandlingTests(unittest.TestCase):
         self.launcher.cleanup()
         shutil.rmtree(self.out, ignore_errors=True)
 
-    def run_cases(self, names, jobs, deadline_seconds=120.0):
-        args = argparse.Namespace(out=self.out, extra_args="", shots="1,3,5", seconds=self.SECONDS,
-                                  window_timeout=4.0, capture_timeout=2.0, no_debugger=False, map=None,
-                                  allow_frozen=False)
+    def run_cases(self, names, jobs, deadline_seconds=120.0, seconds=None):
+        seconds = seconds or self.SECONDS
+        args = argparse.Namespace(out=self.out, extra_args="", shots=self.SHOTS, seconds=seconds,
+                                  window_timeout=self.WINDOW_TIMEOUT, capture_timeout=self.CAPTURE_TIMEOUT,
+                                  no_debugger=False, map=None, allow_frozen=False)
         cases = [(name, "/demo 0") for name in names]
         args.case_order = cases
         monitors = self.desktop.monitors()
         frame = (16, 39)
         # The stand-ins (Tk in python.exe) are DPI-unaware, as the game without
         # a compatibility layer: Windows scales them by the monitor's scale.
-        self.scale = pr.game_scale("unaware", *self.desktop.monitor_dpi())
+        self.dpi_at_start = self.desktop.monitor_dpi()
+        self.scale = pr.game_scale("unaware", *self.dpi_at_start)
         tiles, _, _ = pr.plan_layout(jobs, self.desktop.work_area(monitors), frame, (320, 240), self.scale)
         runner = pr.Runner(self.desktop, args, cases, tiles, self.launcher, monitors, frame, self.scale)
+        self.runner = runner
 
         def write(results, complete, save_changes=()):
-            text, data, status = pr.build_report(list(results), jobs, time.time() - started, self.SECONDS,
+            text, data, status = pr.build_report(list(results), jobs, time.time() - started, seconds,
                                                  complete=complete, runner_error=runner.error,
                                                  total_cases=len(cases))
             with open(os.path.join(self.out, "report.json"), "w", encoding="utf-8") as f:
@@ -480,6 +665,7 @@ class ProcessHandlingTests(unittest.TestCase):
         elapsed = time.time() - started
         with open(os.path.join(self.out, "report.json"), encoding="utf-8") as f:
             report = json.load(f)
+        self.assertIsNone(runner.error)
         return {result["name"]: result for result in results}, report, elapsed
 
     def assert_all_gone(self):
@@ -489,37 +675,69 @@ class ProcessHandlingTests(unittest.TestCase):
     def timeline_text(self, result):
         return "\n".join(text for _, text in result["timeline"])
 
+    def desktop_disturbance(self, result):
+        """Why the desktop kept the runner from seeing a copy's picture, or
+        '' when it did not: the monitors or their scale changed during the
+        run, or a shot was not a plain screen-area copy (covered, blank
+        because Windows did not let the copy become the active window, or a
+        fallback method)."""
+        if self.runner.display_changes:
+            return self.runner.display_changes[0]
+        if self.desktop.monitor_dpi() != self.dpi_at_start:
+            return "the display scale changed during the run"
+        method = result["capture_method"] or ""
+        if not method or any(not part.startswith("screen area x") for part in method.split(", ")):
+            return "capture methods %r" % method
+        return ""
+
     def test_stuck_frozen_crashing_and_normal_copies(self):
         names = ["normal", "suspended", "frozen", "crash", "exit"]
         results, report, elapsed = self.run_cases(names, jobs=5)
         self.assert_all_gone()
         self.assertEqual(sorted(results), sorted(names))
         # Every case ended near its limit even with a frozen copy beside it.
-        self.assertLess(elapsed, self.SECONDS + 25)
+        # A frozen copy's hung screenshot is given up LOCK_WAIT plus the
+        # capture timeout after it was asked for; then END_WAIT at most.
+        hung_limit = max(self.SECONDS, max(float(t) for t in self.SHOTS.split(","))
+                         + pr.LOCK_WAIT + self.CAPTURE_TIMEOUT)
+        self.assertLess(elapsed, hung_limit + pr.END_WAIT + 10)
         for result in results.values():
-            self.assertLessEqual(result["seconds"], self.SECONDS + 10, result)
+            self.assertLessEqual(result["seconds"], hung_limit + 10, result)
             self.assertTrue(os.path.exists(os.path.join(self.out, result["name"], "timeline.txt")))
 
         normal = results["normal"]
         self.assertEqual(normal["outcome"], "ok", normal)
-        self.assertEqual(normal["picture"], "yes", normal)
         self.assertTrue(normal["killed"])
         self.assertIn("debugger attached", self.timeline_text(normal))
         self.assertIn("game window", self.timeline_text(normal))
         self.assertGreaterEqual(len(normal["screenshots"]), 3)
-        # Uncovered: quick_test's screen-area copy, in physical pixels.
-        self.assertTrue(normal["capture_method"].startswith("screen area x"), normal["capture_method"])
-        self.assertAlmostEqual(normal["measured_scale"], self.scale, delta=0.03)
-        self.assertFalse(any("layout assumed" in warning for warning in normal["warnings"]), normal["warnings"])
-        width, height = png_size(normal["screenshots"][0])
-        self.assertAlmostEqual(width, 320 * self.scale, delta=2)
-        self.assertAlmostEqual(height, 240 * self.scale, delta=2)
         self.assertGreater(normal["debug_events"].get("load-dll", 0), 0)
+        self.assertIsNotNone(normal["measured_scale"])
+        # A scale other than the planned one is always reported.
+        if abs(normal["measured_scale"] - self.scale) > 0.03 * self.scale:
+            self.assertTrue(any("layout assumed" in warning for warning in normal["warnings"]), normal)
+        disturbed = self.desktop_disturbance(normal)
+        if not disturbed:
+            # Uncovered: quick_test's screen-area copy, in physical pixels.
+            self.assertEqual(normal["picture"], "yes", normal)
+            self.assertAlmostEqual(normal["measured_scale"], self.scale, delta=0.03)
+            self.assertFalse(any("layout assumed" in warning for warning in normal["warnings"]),
+                             normal["warnings"])
+            width, height = png_size(normal["screenshots"][0])
+            self.assertAlmostEqual(width, 320 * self.scale, delta=2)
+            self.assertAlmostEqual(height, 240 * self.scale, delta=2)
+        else:
+            # The pictures are what the desktop allowed: they must still not
+            # look frozen, and a run without a usable picture is reported.
+            print("ProcessHandlingTests: picture checks relaxed: %s" % disturbed)
+            self.assertIn(normal["picture"], ("yes", "unknown"), normal)
+            if normal["picture"] == "unknown":
+                self.assertTrue(normal["warnings"], normal)
 
         suspended = results["suspended"]
         self.assertIn(suspended["outcome"], ("no-window", "no-attach"), suspended)
         self.assertTrue(suspended["killed"])
-        self.assertLess(suspended["seconds"], 10)
+        self.assertLess(suspended["seconds"], self.WINDOW_TIMEOUT + 6)
 
         frozen = results["frozen"]
         self.assertEqual(frozen["outcome"], "ok", frozen)
@@ -540,14 +758,21 @@ class ProcessHandlingTests(unittest.TestCase):
     def test_queue_and_overall_deadline(self):
         # Two slots, frozen copies first: the queue still moves, and the
         # overall deadline ends whatever runs and writes the report.
+        # The frozen pair ends after about `seconds` (their hung shots are
+        # given up by then), so 'normal' starts then and runs `seconds`; the
+        # deadline lies halfway, with room for a slow PC on both sides.
+        seconds = 24.0
+        frozen_end = max(seconds, max(float(t) for t in self.SHOTS.split(",")) + pr.LOCK_WAIT
+                         + self.CAPTURE_TIMEOUT)
+        deadline = frozen_end + 0.5 * seconds
         names = ["frozen", "frozen-b", "normal", "normal-b", "normal-c"]
-        results, report, elapsed = self.run_cases(names, jobs=2, deadline_seconds=self.SECONDS + 6)
+        results, report, elapsed = self.run_cases(names, jobs=2, deadline_seconds=deadline, seconds=seconds)
         self.assert_all_gone()
-        self.assertLess(elapsed, self.SECONDS + 6 + pr.END_WAIT + 5)
-        self.assertEqual(results["frozen"]["outcome"], "ok")
-        self.assertEqual(results["frozen-b"]["outcome"], "ok")
-        self.assertEqual(results["normal"]["outcome"], "aborted")
-        self.assertEqual(results["normal-c"]["outcome"], "not-run")
+        self.assertLess(elapsed, deadline + pr.END_WAIT + 5)
+        self.assertEqual(results["frozen"]["outcome"], "ok", results["frozen"])
+        self.assertEqual(results["frozen-b"]["outcome"], "ok", results["frozen-b"])
+        self.assertEqual(results["normal"]["outcome"], "aborted", results["normal"])
+        self.assertEqual(results["normal-c"]["outcome"], "not-run", results["normal-c"])
         self.assertEqual(len(report["cases"]), 5)
 
 

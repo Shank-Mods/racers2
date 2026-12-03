@@ -472,8 +472,13 @@ void MenuInputBindingWidget::UpdateBounds()
 	actionWidth = this->GetMenuActionHeadingTextWidth();
 	inputWidth = GetMenuInputLabelTextWidth();
 	halfDifference = (actionWidth - inputWidth) * 0.5f;
-	m_unk0x50 = actionWidth * 0.5f + halfGap - halfDifference;
-	m_unk0x54 = inputWidth * 0.5f + halfGap + halfDifference;
+	// Left centre = halfGap + inputWidth / 2, right centre = halfGap +
+	// actionWidth / 2 (retail's expression order). RefreshRows used to put
+	// the actions at -0x54 and the inputs at +0x50, so with inputs wider than
+	// the actions the right column sat (input - action) / 2 too far right and
+	// long key names ("DOWN CURSOR") ran past the panel's edge.
+	m_leftColumnCentre = actionWidth * 0.5f + halfGap - halfDifference;
+	m_rightColumnCentre = inputWidth * 0.5f + halfGap + halfDifference;
 	m_bounds[0] = m_positionX - (halfGap + actionWidth - halfDifference);
 	m_bounds[1] = m_positionY;
 	m_bounds[2] = halfGap + halfDifference + inputWidth + m_positionX;
@@ -497,7 +502,7 @@ void MenuInputBindingWidget::RefreshRows()
 	for (index = 0; index < 11; ++index) {
 		m_inputRows[index]->InitializeTextByIndex(-1, 0, 0.0f);
 	}
-	position[0] = m_positionX - m_unk0x54;
+	position[0] = m_positionX - m_leftColumnCentre;
 	position[1] = y;
 	m_actionRows[0]->InitializeTextByIndex(0xa9, 0xd, 0.0f);
 	m_actionRows[0]->SetPosition(position, 0xffffffff);
@@ -505,7 +510,7 @@ void MenuInputBindingWidget::RefreshRows()
 	titleSuffix[1] = 0;
 	m_actionRows[0]->AppendText(titleSuffix, 1);
 	m_actionRows[0]->SetPosition(position, 0xffffffff);
-	position[0] = m_positionX + m_unk0x50;
+	position[0] = m_positionX + m_rightColumnCentre;
 	position[1] = y;
 	if (m_primarySelector != NULL) {
 		if (m_primarySelector->m_state != 0) {
@@ -526,11 +531,11 @@ void MenuInputBindingWidget::RefreshRows()
 	}
 	y += g_menuInputRowSpacing;
 	if (m_bindingData[1] == 3) {
-		position[0] = m_positionX - m_unk0x54;
+		position[0] = m_positionX - m_leftColumnCentre;
 		position[1] = y;
 		m_actionRows[1]->InitializeTextByIndex(0x33d, 9, 0.0f);
 		m_actionRows[1]->SetPosition(position, 0xffffffff);
-		position[0] = m_positionX + m_unk0x50;
+		position[0] = m_positionX + m_rightColumnCentre;
 		if (m_secondarySelector != NULL && m_secondarySelector->m_state != 0) {
 			m_secondarySelector->m_vtable->m_reset(m_secondarySelector, NULL);
 		}
@@ -545,11 +550,11 @@ void MenuInputBindingWidget::RefreshRows()
 			if (index != 0) {
 				y += g_menuInputRowSpacing;
 			}
-			position[0] = m_positionX - m_unk0x54;
+			position[0] = m_positionX - m_leftColumnCentre;
 			position[1] = y;
 			m_actionRows[index + 2]->InitializeTextByIndex(index == 0 ? 0xe8 : 0xe9, 9, 0.0f);
 			m_actionRows[index + 2]->SetPosition(position, 0xffffffff);
-			position[0] = m_positionX + m_unk0x50;
+			position[0] = m_positionX + m_rightColumnCentre;
 			position[1] = y;
 			m_inputRows[index]->InitializeText(GetMenuInputName(1, (LegoS32*) &m_bindingData[3 + index * 2]), 9, 0.0f);
 			m_inputRows[index]->SetPosition(position, 0xffffffff);
@@ -558,17 +563,17 @@ void MenuInputBindingWidget::RefreshRows()
 	for (index = 0; index < 9; ++index) {
 		y += g_menuInputRowSpacing;
 		LegoS32 pairIndex = m_bindingData[1] == 1 ? 7 + index * 2 : 25 + index * 2;
-		position[0] = m_positionX - m_unk0x54;
+		position[0] = m_positionX - m_leftColumnCentre;
 		position[1] = y;
 		m_actionRows[index + 4]->InitializeTextByIndex(g_menuInputBindingStringIds[index], 9, 0.0f);
 		m_actionRows[index + 4]->SetPosition(position, 0xffffffff);
-		position[0] = m_positionX + m_unk0x50;
+		position[0] = m_positionX + m_rightColumnCentre;
 		m_inputRows[index + 2]
 			->InitializeText(GetMenuInputName(m_bindingData[1], (LegoS32*) &m_bindingData[pairIndex]), 0xd, 0.0f);
 		m_inputRows[index + 2]->SetPosition(position, 0xffffffff);
 	}
 	y += g_menuInputRowSpacing;
-	position[0] = m_positionX - m_unk0x54;
+	position[0] = m_positionX - m_leftColumnCentre;
 	position[1] = y;
 	m_actionRows[13]->InitializeTextByIndex(0x39c, 9, 0.0f);
 	m_actionRows[13]->SetPosition(position, 0xffffffff);
@@ -626,14 +631,10 @@ LegoFloat MenuInputBindingWidget::GetMenuActionHeadingTextWidth()
 	return width;
 }
 
-static inline const LegoU16* GetMenuInputEntryNameForSizing(const MenuInputNameEntry* p_entry, LegoS32 p_mode, LegoS32 p_index)
+static inline const LegoU16* GetMenuInputEntryNameForSizing(const MenuInputNameEntry* p_entry)
 {
 	if (p_entry->m_stringIndex == -1) {
 		return p_entry->m_text;
-	}
-	if (p_mode == 3 && (p_entry->m_stringIndex == 0x23c || p_entry->m_stringIndex == 0x390)) {
-		LegoS32 binding[2] = {0, p_index};
-		return GetMenuInputName(p_mode, binding);
 	}
 	{
 		const LegoU16* text = NULL;
@@ -656,9 +657,22 @@ LegoFloat MenuInputBindingWidget::GetMenuInputLabelTextWidth()
 	if (probe == NULL) {
 		return width;
 	}
+	// The controller buttons get their numbers only while this widget shows a
+	// controller (retail tests m_bindingData[1] == 3, +0x5c); for the keyboard
+	// the plain "BUTTON" string is measured.
 	for (index = 0; index < 16; ++index) {
 		const MenuInputNameEntry* entry = &g_menuInputMode3Names[index];
-		const LegoU16* name = GetMenuInputEntryNameForSizing(entry, 3, (LegoS32) index);
+		const LegoU16* name = NULL;
+		if (entry->m_stringIndex == -1) {
+			name = entry->m_text;
+		}
+		else {
+			GetLocalizedStringTable()->GetString(entry->m_stringIndex, &name);
+			if ((entry->m_stringIndex == 0x23c || entry->m_stringIndex == 0x390) && m_bindingData[1] == 3) {
+				LegoS32 binding[2] = {0, (LegoS32) index};
+				name = GetMenuInputName(3, binding);
+			}
+		}
 		if (name != NULL && name[0] != 0) {
 			probe->InitializeText(name, 0xc, 0.0f);
 			if (probe->m_measuredWidth > width) {
@@ -668,7 +682,7 @@ LegoFloat MenuInputBindingWidget::GetMenuInputLabelTextWidth()
 	}
 	for (index = 0; index < 256; ++index) {
 		const MenuInputNameEntry* entry = &g_menuInputMode1Names[index];
-		const LegoU16* name = GetMenuInputEntryNameForSizing(entry, 1, (LegoS32) index);
+		const LegoU16* name = GetMenuInputEntryNameForSizing(entry);
 		if (name != NULL && name[0] != 0) {
 			probe->InitializeText(name, 8, 0.0f);
 			if (probe->m_measuredWidth > width) {
@@ -678,7 +692,7 @@ LegoFloat MenuInputBindingWidget::GetMenuInputLabelTextWidth()
 	}
 	for (index = 0; index < 2; ++index) {
 		const MenuInputNameEntry* entry = &g_menuInputFallbackNames[index];
-		const LegoU16* name = GetMenuInputEntryNameForSizing(entry, 1, (LegoS32) index);
+		const LegoU16* name = GetMenuInputEntryNameForSizing(entry);
 		if (name != NULL && name[0] != 0) {
 			probe->InitializeText(name, 0xc, 0.0f);
 			if (probe->m_measuredWidth > width) {
