@@ -1051,6 +1051,41 @@ the C++ style section of AGENTS.md). A build is not byte-identical to the
 previous build of the same source (data layout, .bss sizes vary), so
 compare objects, not executables, to prove a no-op change.
 
+### Round 11 matching: bridges turned into member functions
+
+Preferring readable code at equal score: 29 `__fastcall` bridges that were
+only ever called through `DecompThiscallFunction` became real member
+functions, so their callers read `object->F(args)` (DecompThiscallFunction
+uses 753 -> 713). VC6 emits the same code for a member call as for the
+helper, and every score stayed the same (2162 exact). Converted:
+BonusPickup::IsReturning, ModelResource::ReleaseShadowData,
+CharacterTrailManager::IsDirectionTooSteep, CharacterVisual (Reset/Set
+PreviewFrame, Reset/Set AnimationState), NetworkChatState::ClearInput,
+SecondaryBrickBuilder (ClearGrid, FreeGrid, SettleBuiltCar),
+SecondaryCarSelector (ClearPrebuiltCars, ReleaseWheelModels),
+AudioSourceRecord::Dispose, GameController::UnregisterTrackTextureAnimation,
+SelectionGrid (AllocateEntry, ReleaseCamera, AnimateLabelFade), AudioService
+(CheckMediaResult, ReleaseDigitalMusic), CommentaryAudioStream::
+RestorePlaybackBuffer, MenuManager::CanCancel, GlobalPauseController::
+ClearEnterRequest, GamePauseObserver::SetMode, BodypartManager::
+ReleaseCharacterVisualHeadModels, DisplayRenderer::ReleaseSharedShadowGeometry,
+MovieTextureRenderer::ClearMovieTextures, SecondaryCarCollisionStore::Release,
+LegoMechRacer::SetAction8.
+
+Kept as bridges: SecondaryManager's fallback start (0x0042a6f0; 56% -> 52%
+as a member), the network text-queue helpers (NetworkTextInputQueue is a
+typedef of ApplicationCharacterQueue), FoyerMeshAttachment (only defined
+inside foyermesh.cpp), ClearCharacterCollisionParticles (called on objects of
+other types through casts). A bridge whose body forwards its EDX parameter
+(AudioSourceRecord::Dispose -> ReleaseAudioSourceRecordResources) keeps that
+inner call as DecompThiscallFunction.
+
+How to find more: a callee is a candidate when its name appears only in its
+declarations, its definition and DecompThiscallFunction calls (not in a
+dispatch table), and its first parameter is a real class. About 130 such
+callees remain, most with a `void*` or `GameObject*` first parameter, which
+need their real class recovered first.
+
 ## Patterns (apply them to other drafts)
 
 - **Render-state cache inlined.** Most retail callers test
