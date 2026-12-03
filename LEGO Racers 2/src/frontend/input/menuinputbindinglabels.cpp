@@ -149,29 +149,34 @@ MenuInputNameEntry g_menuInputFallbackNames[2] = {
 const LegoU16* GetMenuInputName(LegoS32 p_mode, const LegoS32* p_binding)
 {
 	const MenuInputNameEntry* table = p_mode == 3 ? g_menuInputMode3Names : g_menuInputMode1Names;
-	LegoS32 index = p_binding[1];
-	const LegoU16* text = NULL;
-	if (p_binding[0] != 0) {
+	LegoS32 code = p_binding[1];
+	LegoS32 fallback = p_binding[0];
+	const LegoU16* name = NULL;
+	if (fallback != 0) {
 		// Retail does not check the range.
-		const MenuInputNameEntry* entry = &g_menuInputFallbackNames[p_binding[0] - 1];
+		const MenuInputNameEntry* entry = &g_menuInputFallbackNames[fallback - 1];
+		const LegoU16* text = NULL;
 		if (entry->m_stringIndex == -1) {
 			text = entry->m_text;
 		}
 		else {
 			GetLocalizedStringTable()->GetString(entry->m_stringIndex, &text);
 		}
+		name = text;
 	}
-	else {
+	else if (table != NULL) {
+		const MenuInputNameEntry* entry = &table[code];
+		const LegoU16* text = NULL;
 		// Retail reads the entry before the table for code -1 (the word
 		// there is zero, so it shows string 0); do the same without reading
 		// outside the table.
-		LegoS32 stringIndex = index < 0 ? 0 : table[index].m_stringIndex;
+		LegoS32 stringIndex = code != -1 ? entry->m_stringIndex : 0;
 		if (stringIndex == -1) {
-			text = table[index].m_text;
+			text = entry->m_text;
 		}
 		else {
 			GetLocalizedStringTable()->GetString(stringIndex, &text);
-			if ((stringIndex == 0x23c || stringIndex == 0x390) && p_mode == 3 && index != -1) {
+			if ((stringIndex == 0x23c || stringIndex == 0x390) && p_mode == 3 && code != -1) {
 				// The name, a space and the button number.
 				static LegoU16 numberedName[256];
 				LegoU16* target = numberedName;
@@ -181,7 +186,7 @@ const LegoU16* GetMenuInputName(LegoS32 p_mode, const LegoS32* p_binding)
 				} while (*source++ != 0);
 				target--; // back over the terminator
 				*target++ = ' ';
-				LegoS32 number = index + 1;
+				LegoS32 number = code + 1;
 				if (number > 9) {
 					*target++ = (LegoU16) ('0' + number / 10 % 10);
 				}
@@ -190,17 +195,18 @@ const LegoU16* GetMenuInputName(LegoS32 p_mode, const LegoS32* p_binding)
 				text = numberedName;
 			}
 		}
+		name = text;
 	}
-	if (text != NULL && text[0] != 0) {
-		return text;
+	if (name != NULL && name[0] != 0) {
+		return name;
 	}
 	LegoS32 language = ((SecondaryManager*) g_gameController.m_secondaryManager)->m_unk0x4cc;
 	for (LegoS32 i = 0; i < 28; i++) {
-		if (g_menuInputTranslations[i].m_inputCode == index) {
+		if (g_menuInputTranslations[i].m_inputCode == code) {
 			return &g_menuInputTranslations[i].m_languages[language].m_character;
 		}
 	}
-	return text;
+	return name;
 }
 
 extern const LegoFloat g_menuInputTextScale; // menuinputbindings.cpp

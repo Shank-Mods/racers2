@@ -43,6 +43,13 @@ DECOMP_STATIC_ASSERT(offsetof(LocalizedStringTable, m_emptyString) == 0xa0);
 
 DECOMP_SIZE_ASSERT(LocalizedStringTable, 0xd4);
 
-LocalizedStringTable* GetLocalizedStringTable();
+#include "frontend/overlay/globaloverlaymanager.h"
+
+// The loaded string table. Retail reads the overlay manager's pointer
+// (0x00679b70) in line wherever it needs the table.
+inline LocalizedStringTable* GetLocalizedStringTable()
+{
+	return g_globalOverlayManager.m_localizedStrings;
+}
 
 #endif // LR2_LOCALIZEDSTRINGTABLE_H
