@@ -14,6 +14,9 @@
 #include "render/pipeline/rendererstageplan.h"
 
 #include <new.h>
+#if LR2_SWAP_ON_LOAD
+#include "io/files/assetbyteorder.h"
+#endif
 
 namespace
 {
@@ -116,6 +119,10 @@ ModelResource* __cdecl LoadModelResource(
 	LegoU32 tag;
 	LegoU32 bytes;
 	while (file.Read(&tag, 4, 1) != FALSE && tag != 0 && file.Read(&bytes, 4, 1) != FALSE) {
+#if LR2_SWAP_ON_LOAD
+		tag = ByteSwap32(tag); // the zero test above does not depend on byte order
+		bytes = ByteSwap32(bytes);
+#endif
 		if (tag == 0x30414853) {
 			DecompThiscallFunctionVoid(&ReadModelShadowChunk, model, &file, tag, bytes);
 		}
@@ -163,6 +170,13 @@ LegoU8 ModelResource::ReadModelCollisionChunk(WinFile* p_file, LegoU32 p_tag, Le
 	}
 	m_collisionData = GetMemoryHeap()->Allocate(m_collisionDataSize, "New Collision Data");
 	p_file->Read(m_collisionData, m_collisionDataSize, 1);
+#if LR2_SWAP_ON_LOAD
+	// Before Relocate turns the stored offsets into pointers. (Relocate also
+	// runs on blocks built in memory, which are in host order already.)
+	if (SwapCollisionResource((LegoU8*) m_collisionData, (LegoU8*) m_collisionData + m_collisionDataSize) == NULL) {
+		return 0;
+	}
+#endif
 	return LoadCollisionResource(m_collisionData) != NULL;
 }
 

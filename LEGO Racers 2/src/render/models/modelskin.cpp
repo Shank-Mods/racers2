@@ -2,6 +2,9 @@
 
 #include "io/files/winfile.h"
 #include "memory/memoryheap.h"
+#if LR2_SWAP_ON_LOAD
+#include "io/files/assetbyteorder.h"
+#endif
 
 // STUB: LEGORACERS2 0x004e7f10
 ModelSkin::ModelSkin(ModelResource* p_model, WinFile* p_file)
@@ -12,16 +15,31 @@ ModelSkin::ModelSkin(ModelResource* p_model, WinFile* p_file)
 	p_file->Read(&m_unk0x0c, 4, 1);
 	LegoU32 bytes;
 	p_file->Read(&bytes, 4, 1);
+#if LR2_SWAP_ON_LOAD
+	SwapInPlace32(&m_unk0x0c); // the blend vertex count
+	SwapInPlace32(&bytes);
+#endif
 	m_blendVertices = GetMemoryHeap()->Allocate(bytes, "blend vertices");
 	p_file->Read(m_blendVertices, bytes, 1);
 	p_file->Read(&m_groupCount, 4, 1);
+#if LR2_SWAP_ON_LOAD
+	SwapModelBlendVertices(m_blendVertices, bytes / g_modelBlendVertexSize);
+	SwapInPlace32(&m_groupCount);
+#endif
 	m_groups = (ModelSkinGroup*) AllocateHeapMemory(m_groupCount * sizeof(ModelSkinGroup));
 	for (LegoS32 index = 0; index < m_groupCount; ++index) {
 		ModelSkinGroup* group = &m_groups[index];
 		p_file->Read(&group->m_vertexCount, 4, 1);
 		p_file->Read(&bytes, 4, 1);
+#if LR2_SWAP_ON_LOAD
+		SwapInPlace32(&group->m_vertexCount);
+		SwapInPlace32(&bytes);
+#endif
 		group->m_lookupData = GetMemoryHeap()->Allocate(bytes, "BlendVertex lookup array");
 		p_file->Read(group->m_lookupData, bytes, 1);
+#if LR2_SWAP_ON_LOAD
+		SwapArray16(group->m_lookupData, bytes / 2); // u16 blend vertex index per vertex
+#endif
 		group->m_positions =
 			(Vector3*) GetMemoryHeap()->Allocate(group->m_vertexCount * sizeof(Vector3), "Vector positions");
 	}

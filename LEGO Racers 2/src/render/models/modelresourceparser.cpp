@@ -16,6 +16,9 @@
 #include <math.h>
 #include <new>
 #include <string.h>
+#if LR2_SWAP_ON_LOAD
+#include "io/files/assetbyteorder.h"
+#endif
 
 namespace
 {
@@ -163,11 +166,20 @@ void __fastcall ReadModelResourceGeometry(
 	(void) p_flags;
 
 	p_file->Read(&model->m_signature, 4, 1);
+#if LR2_SWAP_ON_LOAD
+	// Each field is swapped as it is read (the version is compared as a
+	// number); the records below with assetbyteorder.h.
+	SwapInPlace32(&model->m_signature);
+#endif
 	if (model->m_signature > kLegacyModelVersion) {
 		p_file->Read(&legacyHeader, 4, 1);
 	}
 	p_file->Read(&model->m_origin, 0x0c, 1);
 	p_file->Read(&model->m_unk0x08, 4, 1);
+#if LR2_SWAP_ON_LOAD
+	SwapArray32(&model->m_origin, 3);
+	SwapInPlace32(&model->m_unk0x08);
+#endif
 	if (model->m_signature < kModelVersion1) {
 		model->m_unk0x24 = 0;
 	}
@@ -177,6 +189,10 @@ void __fastcall ReadModelResourceGeometry(
 		LegoFloat boundsYaw;
 		p_file->Read(&model->m_unk0x24, 4, 1);
 		p_file->Read(&boundsPresent, 4, 1);
+#if LR2_SWAP_ON_LOAD
+		SwapInPlace32(&model->m_unk0x24);
+		SwapInPlace32(&boundsPresent);
+#endif
 		if (boundsPresent != 0) {
 			model->m_bounds = (ModelBounds*) AllocateHeapMemory(sizeof(ModelBounds));
 			if (model->m_bounds != NULL) {
@@ -185,6 +201,10 @@ void __fastcall ReadModelResourceGeometry(
 			}
 			p_file->Read(&box, sizeof(box), 1);
 			p_file->Read(&boundsYaw, 4, 1);
+#if LR2_SWAP_ON_LOAD
+			SwapArray32(&box, sizeof(box) / 4);
+			SwapInPlace32(&boundsYaw);
+#endif
 			SetModelBoundsFromFile(model->m_bounds, &box, boundsYaw);
 		}
 	}
@@ -195,6 +215,9 @@ void __fastcall ReadModelResourceGeometry(
 	}
 
 	p_file->Read(&bitmapCount, 4, 1);
+#if LR2_SWAP_ON_LOAD
+	SwapInPlace32(&bitmapCount);
+#endif
 	ModelBitmapRecord* bitmaps = (ModelBitmapRecord*) GetMemoryHeap()->AllocateFromEnd(
 		(LegoU32) bitmapCount * sizeof(ModelBitmapRecord),
 		"Temporary model bitmaps"
@@ -204,6 +227,9 @@ void __fastcall ReadModelResourceGeometry(
 		"Temporary model bitmap indices"
 	);
 	p_file->Read(bitmaps, (DWORD) bitmapCount * sizeof(ModelBitmapRecord), 1);
+#if LR2_SWAP_ON_LOAD
+	SwapModelBitmaps(bitmaps, (LegoU32) bitmapCount);
+#endif
 	for (index = 0; index < bitmapCount; ++index) {
 		ModelBitmapRecord* bitmap = &bitmaps[index];
 		if (DecompThiscall(&RendererSlots()->m_acceptUnusedRendererPolicy, g_displayRenderer, bitmap->m_resourceKind) ==
@@ -226,6 +252,9 @@ void __fastcall ReadModelResourceGeometry(
 	}
 
 	p_file->Read(&materialCount, 4, 1);
+#if LR2_SWAP_ON_LOAD
+	SwapInPlace32(&materialCount);
+#endif
 	model->m_resources.Allocate((LegoS16) bitmapCount, (LegoS16) materialCount);
 	for (index = 0; index < bitmapCount; ++index) {
 		model->m_resources.SetTexture(index, (LegoS16) textureIds[index]);
@@ -241,6 +270,9 @@ void __fastcall ReadModelResourceGeometry(
 		if (model->m_signature < kModelVersion2) {
 			LegoU32 data[7];
 			p_file->Read(data, sizeof(data), 1);
+#if LR2_SWAP_ON_LOAD
+			SwapModelMaterial(data, model->m_signature);
+#endif
 			material.InitializeMaterial(
 				data[0],
 				data[1],
@@ -253,6 +285,9 @@ void __fastcall ReadModelResourceGeometry(
 		}
 		else {
 			p_file->Read(&material, 0x58, 1);
+#if LR2_SWAP_ON_LOAD
+			SwapModelMaterial(&material, model->m_signature);
+#endif
 		}
 		model->m_resources.SetMaterial(index, (LegoS16) g_displayRenderer->AcquireAuxiliaryResource(&material, 1));
 	}
@@ -263,6 +298,10 @@ void __fastcall ReadModelResourceGeometry(
 	else {
 		p_file->Read(&geometrySignature, 4, 1);
 		p_file->Read(&geometryBytes, 4, 1);
+#if LR2_SWAP_ON_LOAD
+		SwapInPlace32(&geometrySignature);
+		SwapInPlace32(&geometryBytes);
+#endif
 		if (geometrySignature == kGeometryPacketVersion0) {
 			// This option dispatch is the renderer's existing six-argument
 			// geometry policy. A rejected packet chunk is skipped verbatim.
@@ -281,6 +320,10 @@ void __fastcall ReadModelResourceGeometry(
 			}
 			p_file->Read(&geometrySignature, 4, 1);
 			p_file->Read(&geometryBytes, 4, 1);
+#if LR2_SWAP_ON_LOAD
+			SwapInPlace32(&geometrySignature);
+			SwapInPlace32(&geometryBytes);
+#endif
 		}
 		if (geometrySignature != kGeometryVersion0 && geometrySignature != kGeometryVersion1) {
 			goto selectSpecialGroup;
@@ -288,6 +331,9 @@ void __fastcall ReadModelResourceGeometry(
 	}
 
 	p_file->Read(&model->m_groupCount, 4, 1);
+#if LR2_SWAP_ON_LOAD
+	SwapInPlace32(&model->m_groupCount);
+#endif
 	model->m_groups = (ModelTextureGroup*) AllocateHeapMemory(model->m_groupCount * sizeof(ModelTextureGroup));
 	if (model->m_groups != NULL) {
 		for (groupIndex = 0; groupIndex < model->m_groupCount; ++groupIndex) {
@@ -302,14 +348,23 @@ void __fastcall ReadModelResourceGeometry(
 		LegoS32 groupVertexCount = 0;
 		if (geometrySignature == kGeometryVersion1) {
 			p_file->Read(group, sizeof(ModelTextureGroup), 1);
+#if LR2_SWAP_ON_LOAD
+			SwapModelGroup(group);
+#endif
 			groupVertexCount = group->m_primitiveCount;
 			if (group->m_primitiveVectors != NULL) {
 				group->m_primitiveVectors = (Vector3*) AllocateHeapMemory(groupVertexCount * sizeof(Vector3));
 				p_file->Read(group->m_primitiveVectors, groupVertexCount * sizeof(Vector3), 1);
+#if LR2_SWAP_ON_LOAD
+				SwapArray32(group->m_primitiveVectors, groupVertexCount * 3);
+#endif
 			}
 		}
 		else {
 			p_file->Read(&groupVertexCount, 4, 1);
+#if LR2_SWAP_ON_LOAD
+			SwapInPlace32(&groupVertexCount);
+#endif
 			group->m_primitiveCount = groupVertexCount;
 		}
 		ModelPrimitiveTextureRecord* allocation = (ModelPrimitiveTextureRecord*) AllocateHeapMemory(
@@ -329,6 +384,9 @@ void __fastcall ReadModelResourceGeometry(
 		for (primitiveIndex = 0; primitiveIndex < groupVertexCount; ++primitiveIndex) {
 			ModelPrimitiveTextureRecord* primitive = &group->m_primitives[primitiveIndex];
 			p_file->Read(primitive, sizeof(ModelPrimitiveTextureRecord), 1);
+#if LR2_SWAP_ON_LOAD
+			SwapModelPrimitive(primitive);
+#endif
 			primitive->m_heapData = NULL;
 			primitive->m_vertexBuffer = NULL;
 			primitive->m_indexBuffer = NULL;
@@ -396,6 +454,9 @@ void __fastcall ReadModelResourceGeometry(
 
 			ModelVertexData vertexData;
 			p_file->Read(&vertexData, sizeof(RendererVertexDataView), 1);
+#if LR2_SWAP_ON_LOAD
+			SwapModelVertexDescription(&vertexData);
+#endif
 			if (usePacketVertexData == TRUE) {
 				p_file->SeekManagedCurrent((LONG) (vertexData.m_vertexCount * vertexData.m_stride));
 				primitive->m_vertexBuffer = NULL;
@@ -410,6 +471,9 @@ void __fastcall ReadModelResourceGeometry(
 				vertexData.OwnsData() = 0;
 				vertexData.m_data = data;
 				p_file->Read(data, vertexData.m_vertexCount * vertexData.m_stride, 1);
+#if LR2_SWAP_ON_LOAD
+				SwapModelVertices(data, vertexData.m_vertexCount * vertexData.m_stride);
+#endif
 				LegoU32 vertexAttributes =
 					vertexData.m_attributes |
 					DecompThiscall(&RendererSlots()->m_getDotProductStageFlag, g_displayRenderer, primitive->m_unk0x14);
@@ -435,11 +499,17 @@ void __fastcall ReadModelResourceGeometry(
 			LegoS32 indexCount;
 			if (model->m_signature < kModelVersion1) {
 				p_file->Read(&indexType, 4, 1);
+#if LR2_SWAP_ON_LOAD
+				SwapInPlace32(&indexType);
+#endif
 				indexCount = GetLegacyModelIndexCount(indexType, primitive->m_primitiveCount);
 			}
 			else {
 				LegoS32 indexInfo[3];
 				p_file->Read(indexInfo, sizeof(indexInfo), 1);
+#if LR2_SWAP_ON_LOAD
+				SwapArray32(indexInfo, 3);
+#endif
 				indexType = indexInfo[1];
 				indexCount = indexInfo[2];
 				primitive->m_primitiveCount = (LegoU16) GetModelPrimitiveCount(indexType, indexCount);

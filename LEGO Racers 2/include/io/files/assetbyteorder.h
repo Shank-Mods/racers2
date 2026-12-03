@@ -262,4 +262,434 @@ inline LegoBool32 SwapTerrainFile(void* p_data, LegoU32 p_size, LegoS32 p_tileCo
 	return TRUE;
 }
 
+// ---------------------------------------------------------------------------
+// Models (.MD2; ReadModelResourceGeometry, LoadModelResource,
+// ReadModelShadowChunk, ModelSkin, ReadModelCollisionChunk). The loader reads
+// field by field and record by record; it swaps each scalar as it reads it
+// and calls these for the records. Layouts in docs/data-formats.md.
+
+static const LegoU32 g_modelVersion0 = 0x304c444d;        // MDL0
+static const LegoU32 g_modelLegacyVersion = 0x314c444c;   // LDL1
+static const LegoU32 g_modelVersion1 = 0x314c444d;        // MDL1
+static const LegoU32 g_modelVersion2 = 0x324c444d;        // MDL2
+static const LegoU32 g_modelGeometry0 = 0x304f4547;       // GEO0
+static const LegoU32 g_modelGeometry1 = 0x314f4547;       // GEO1
+static const LegoU32 g_modelGeometryPackets = 0x30473250; // P2G0 (PS2, skipped)
+static const LegoU32 g_modelShadowTag = 0x30414853;       // SHA0
+static const LegoU32 g_modelSkinTag = 0x304e4b53;         // SKN0
+static const LegoU32 g_modelCollisionTag = 0x444c4f43;    // COLD
+
+static const LegoU32 g_modelBitmapSize = 0x108;
+static const LegoU32 g_modelGroupSize = 0x14;
+static const LegoU32 g_modelPrimitiveSize = 0x3c;
+static const LegoU32 g_modelVertexDescriptionSize = 0x28;
+static const LegoU32 g_modelShadowEdgeSize = 0x24;
+static const LegoU32 g_modelBlendVertexSize = 0x30;
+
+// Bitmap records: char[0x100] path, u32 resource kind, u32 source index.
+inline void SwapModelBitmaps(void* p_bitmaps, LegoU32 p_count)
+{
+	static const ByteOrderRun runs[] = {{0x100, 2, 4}};
+	SwapRecords(p_bitmaps, p_count, g_modelBitmapSize, runs, LR2_BYTE_ORDER_RUN_COUNT(runs));
+}
+
+// Material size by version: before MDL2 seven 4-byte words; from MDL2 0x58
+// bytes: f32[4] x 4 colours, f32 power, f32 mode factor, u32 mode, char[8]
+// name, u32 (the writer's callback pointer, always 0 in retail).
+inline LegoU32 GetModelMaterialSize(LegoU32 p_signature)
+{
+	return p_signature < g_modelVersion2 ? 0x1c : 0x58;
+}
+
+inline void SwapModelMaterial(void* p_material, LegoU32 p_signature)
+{
+	LegoU8* material = (LegoU8*) p_material;
+	if (p_signature < g_modelVersion2) {
+		SwapArray32(material, 7);
+	}
+	else {
+		SwapArray32(material, 0x4c / 4);
+		SwapInPlace32(material + 0x54);
+	}
+}
+
+// GEO1 group record: u32 type, u32, s32 primitive count, u32 vectors
+// present (a pointer in the writer), u32 (pointer, ignored).
+inline void SwapModelGroup(void* p_group)
+{
+	SwapArray32(p_group, g_modelGroupSize / 4);
+}
+
+// Primitive record (ModelPrimitiveTextureRecord): u16 primitive count,
+// u16 vertex count, s16 material, u16 flags, three pointers (ignored), u32
+// flags, s16 slot count, u8, u8, then 4 slots of {s32 resource kind, s16
+// texture, u8 coordinate set, u8 flags}.
+inline void SwapModelPrimitive(void* p_primitive)
+{
+	static const ByteOrderRun runs[] = {
+		{0x00, 4, 2},
+		{0x08, 4, 4},
+		{0x18, 1, 2},
+		{0x1c, 1, 4},
+		{0x20, 1, 2},
+		{0x24, 1, 4},
+		{0x28, 1, 2},
+		{0x2c, 1, 4},
+		{0x30, 1, 2},
+		{0x34, 1, 4},
+		{0x38, 1, 2},
+	};
+	SwapRuns(p_primitive, runs, LR2_BYTE_ORDER_RUN_COUNT(runs));
+}
+
+// Vertex description (RendererVertexDataView): u32 position, normal, colour
+// and texture coordinate offsets, s32 stride, s32 texture coordinate count,
+// u16 attributes, u16 vertex count, 4 bytes (loader state), two pointers.
+inline void SwapModelVertexDescription(void* p_description)
+{
+	static const ByteOrderRun runs[] = {{0x00, 6, 4}, {0x18, 2, 2}, {0x20, 2, 4}};
+	SwapRuns(p_description, runs, LR2_BYTE_ORDER_RUN_COUNT(runs));
+}
+
+// Vertices: every field is 4 bytes wide (f32 position, normal, texture
+// coordinates; the colour a u32 D3DCOLOR 0xAARRGGBB).
+inline void SwapModelVertices(void* p_vertices, LegoU32 p_bytes)
+{
+	SwapArray32(p_vertices, p_bytes / 4);
+}
+
+// The index count of an MDL0 primitive (no stored count): from the index
+// type and the primitive count, as ReadModelResourceGeometry computes it.
+inline LegoS32 GetModelLegacyIndexCount(LegoS32 p_type, LegoS32 p_primitiveCount)
+{
+	switch (p_type) {
+	case 0:
+		return p_primitiveCount * 3;
+	case 1:
+	case 2:
+		return p_primitiveCount + 2;
+	case 3:
+		return p_primitiveCount * 2;
+	case 4:
+		return p_primitiveCount + 1;
+	default:
+		return p_primitiveCount;
+	}
+}
+
+// SHA0 edges (ModelShadowEdge): f32[3] x 2, u16[2] directions, s16[2]
+// faces, u32 face count. (The faces are f32[3] normals: SwapArray32.)
+inline void SwapModelShadowEdges(void* p_edges, LegoU32 p_count)
+{
+	static const ByteOrderRun runs[] = {{0x00, 6, 4}, {0x18, 4, 2}, {0x20, 1, 4}};
+	SwapRecords(p_edges, p_count, g_modelShadowEdgeSize, runs, LR2_BYTE_ORDER_RUN_COUNT(runs));
+}
+
+// SKN0 blend vertices (0x30, worked out from the 19 retail files): two
+// influences of {f32[3] position in the bone's space, u16 weight (256 =
+// 1.0; the used weights add up to 256), u16 bone index}, 12 unused bytes
+// (exporter memory), u16 influence count (1 or 2), 2 bytes padding. The
+// group lookups that follow are u16 blend vertex indices, one per vertex of
+// the matching primitive.
+inline void SwapModelBlendVertices(void* p_vertices, LegoU32 p_count)
+{
+	static const ByteOrderRun runs[] =
+		{{0x00, 3, 4}, {0x0c, 2, 2}, {0x10, 3, 4}, {0x1c, 2, 2}, {0x20, 3, 4}, {0x2c, 2, 2}};
+	SwapRecords(p_vertices, p_count, g_modelBlendVertexSize, runs, LR2_BYTE_ORDER_RUN_COUNT(runs));
+}
+
+// COLD: one CollisionResource block as the file stores it (before
+// CollisionResource::Relocate turns its offsets into pointers):
+// - 0x50 header, all 4-byte fields: u32 0x82, geometry (u32 compound and
+//   simple flags, two pointers, s32 sphere and box counts, f32 radius,
+//   f32[3] minimum and maximum), children (pointer, pointer, s32 transform
+//   count, pointer, s32 child count), u32 runtime state;
+// - a 0x100 compound record if the compound flag is set (4-byte fields:
+//   pointer, s32 index count, mesh {pointer, pointer, s32 vertex count, s32
+//   triangle count}, f32 centre, half extents, corners, ...; the last 0x24
+//   bytes are exporter memory);
+// - a 0x14 simple record if the simple flag is set (pointer, mesh);
+// - spheres (5 f32), boxes (15 f32);
+// - compound: u16 index tree, then its mesh; simple: its mesh. A mesh is
+//   triangles (0x1c: three vertex pointers, f32[3] normal, f32 distance)
+//   then vertices (f32[6]);
+// - children: 0x30-byte transforms (f32[12]), u32 indices, u32 child
+//   pointers, then each child block.
+// Returns the block's end, or NULL when it does not fit in p_end (nothing
+// past the failing part converted).
+inline LegoU8* SwapCollisionResource(LegoU8* p_block, const LegoU8* p_end)
+{
+	LegoU8* cursor = p_block;
+	if (p_end - cursor < 0x50 || ReadLittleEndian32(cursor) != 0x82) {
+		return NULL;
+	}
+	LegoU32 compound = ReadLittleEndian32(cursor + 0x04);
+	LegoU32 simple = ReadLittleEndian32(cursor + 0x08);
+	LegoU32 sphereCount = ReadLittleEndian32(cursor + 0x14);
+	LegoU32 boxCount = ReadLittleEndian32(cursor + 0x18);
+	LegoU32 transformCount = ReadLittleEndian32(cursor + 0x40);
+	LegoU32 childCount = ReadLittleEndian32(cursor + 0x48);
+	SwapArray32(cursor, 0x50 / 4);
+	cursor += 0x50;
+
+	LegoU32 meshes[2][3]; // index count, triangle count, vertex count
+	LegoU32 meshCount = 0;
+	if (compound != 0) {
+		if (p_end - cursor < 0x100) {
+			return NULL;
+		}
+		meshes[meshCount][0] = ReadLittleEndian32(cursor + 0x04);
+		meshes[meshCount][1] = ReadLittleEndian32(cursor + 0x14);
+		meshes[meshCount][2] = ReadLittleEndian32(cursor + 0x10);
+		++meshCount;
+		SwapArray32(cursor, 0x100 / 4);
+		cursor += 0x100;
+	}
+	if (simple != 0) {
+		if (p_end - cursor < 0x14) {
+			return NULL;
+		}
+		meshes[meshCount][0] = 0;
+		meshes[meshCount][1] = ReadLittleEndian32(cursor + 0x10);
+		meshes[meshCount][2] = ReadLittleEndian32(cursor + 0x0c);
+		++meshCount;
+		SwapArray32(cursor, 0x14 / 4);
+		cursor += 0x14;
+	}
+	if (sphereCount > (LegoU32) (p_end - cursor) / 0x14) {
+		return NULL;
+	}
+	SwapArray32(cursor, sphereCount * 5);
+	cursor += sphereCount * 0x14;
+	if (boxCount > (LegoU32) (p_end - cursor) / 0x3c) {
+		return NULL;
+	}
+	SwapArray32(cursor, boxCount * 15);
+	cursor += boxCount * 0x3c;
+	for (LegoU32 mesh = 0; mesh < meshCount; ++mesh) {
+		if (meshes[mesh][0] > (LegoU32) (p_end - cursor) / 2) {
+			return NULL;
+		}
+		SwapArray16(cursor, meshes[mesh][0]);
+		cursor += meshes[mesh][0] * 2;
+		if (meshes[mesh][1] > (LegoU32) (p_end - cursor) / 0x1c) {
+			return NULL;
+		}
+		SwapArray32(cursor, meshes[mesh][1] * 7);
+		cursor += meshes[mesh][1] * 0x1c;
+		if (meshes[mesh][2] > (LegoU32) (p_end - cursor) / 0x18) {
+			return NULL;
+		}
+		SwapArray32(cursor, meshes[mesh][2] * 6);
+		cursor += meshes[mesh][2] * 0x18;
+	}
+	if (childCount != 0) {
+		if (transformCount > (LegoU32) (p_end - cursor) / 0x34 ||
+			childCount > ((LegoU32) (p_end - cursor) - transformCount * 0x34) / 4) {
+			return NULL;
+		}
+		SwapArray32(cursor, transformCount * 13 + childCount); // transforms, indices, child pointers
+		cursor += transformCount * 0x34 + childCount * 4;
+		for (LegoU32 child = 0; child < childCount; ++child) {
+			cursor = SwapCollisionResource(cursor, p_end);
+			if (cursor == NULL) {
+				return NULL;
+			}
+		}
+	}
+	return cursor;
+}
+
+// A whole .MD2 file, walked the way the loaders read it, with the same
+// conversions (for tests and tools). The PS2 packet chunk is left as it is
+// (the PC and console builds skip it). FALSE when the walk does not end at
+// p_size (a zero tag ends the chunks, as in LoadModelResource).
+inline LegoBool32 SwapModelFile(void* p_data, LegoU32 p_size)
+{
+	LegoU8* data = (LegoU8*) p_data;
+	LegoU8* end = data + p_size;
+	LegoU8* cursor = data;
+#define LR2_MODEL_NEED(p_bytes)                                                                                        \
+	if ((LegoU32) (end - cursor) < (LegoU32) (p_bytes)) {                                                              \
+		return FALSE;                                                                                                  \
+	}
+	LR2_MODEL_NEED(4);
+	LegoU32 signature = ReadLittleEndian32(cursor);
+	SwapInPlace32(cursor);
+	cursor += 4;
+	if (signature > g_modelLegacyVersion) {
+		LR2_MODEL_NEED(4);
+		SwapInPlace32(cursor);
+		cursor += 4;
+	}
+	LR2_MODEL_NEED(0x10);
+	SwapArray32(cursor, 4); // origin, unknown
+	cursor += 0x10;
+	if (signature >= g_modelVersion1) {
+		LR2_MODEL_NEED(8);
+		LegoU32 boundsPresent = ReadLittleEndian32(cursor + 4);
+		SwapArray32(cursor, 2);
+		cursor += 8;
+		if (boundsPresent != 0) {
+			LR2_MODEL_NEED(0x28);
+			SwapArray32(cursor, 10); // box, yaw
+			cursor += 0x28;
+		}
+		LR2_MODEL_NEED(0x40);
+		SwapArray32(cursor, 16); // unused colours
+		cursor += 0x40;
+	}
+	LR2_MODEL_NEED(4);
+	LegoU32 bitmapCount = ReadLittleEndian32(cursor);
+	SwapInPlace32(cursor);
+	cursor += 4;
+	LR2_MODEL_NEED(bitmapCount * g_modelBitmapSize);
+	SwapModelBitmaps(cursor, bitmapCount);
+	cursor += bitmapCount * g_modelBitmapSize;
+	LR2_MODEL_NEED(4);
+	LegoU32 materialCount = ReadLittleEndian32(cursor);
+	SwapInPlace32(cursor);
+	cursor += 4;
+	LegoU32 materialSize = GetModelMaterialSize(signature);
+	LR2_MODEL_NEED(materialCount * materialSize);
+	for (LegoU32 material = 0; material < materialCount; ++material, cursor += materialSize) {
+		SwapModelMaterial(cursor, signature);
+	}
+
+	LegoU32 geometry = g_modelGeometry0;
+	if (signature >= g_modelVersion1) {
+		LR2_MODEL_NEED(8);
+		geometry = ReadLittleEndian32(cursor);
+		LegoU32 geometryBytes = ReadLittleEndian32(cursor + 4);
+		SwapArray32(cursor, 2);
+		cursor += 8;
+		if (geometry == g_modelGeometryPackets) {
+			LR2_MODEL_NEED(geometryBytes + 8);
+			cursor += geometryBytes;
+			geometry = ReadLittleEndian32(cursor);
+			SwapArray32(cursor, 2);
+			cursor += 8;
+		}
+	}
+	if (geometry == g_modelGeometry0 || geometry == g_modelGeometry1) {
+		LR2_MODEL_NEED(4);
+		LegoU32 groupCount = ReadLittleEndian32(cursor);
+		SwapInPlace32(cursor);
+		cursor += 4;
+		for (LegoU32 group = 0; group < groupCount; ++group) {
+			LegoU32 primitiveCount;
+			if (geometry == g_modelGeometry1) {
+				LR2_MODEL_NEED(g_modelGroupSize);
+				primitiveCount = ReadLittleEndian32(cursor + 8);
+				LegoU32 vectors = ReadLittleEndian32(cursor + 12);
+				SwapModelGroup(cursor);
+				cursor += g_modelGroupSize;
+				if (vectors != 0) {
+					LR2_MODEL_NEED(primitiveCount * 12);
+					SwapArray32(cursor, primitiveCount * 3);
+					cursor += primitiveCount * 12;
+				}
+			}
+			else {
+				LR2_MODEL_NEED(4);
+				primitiveCount = ReadLittleEndian32(cursor);
+				SwapInPlace32(cursor);
+				cursor += 4;
+			}
+			for (LegoU32 primitive = 0; primitive < primitiveCount; ++primitive) {
+				LR2_MODEL_NEED(g_modelPrimitiveSize + g_modelVertexDescriptionSize);
+				LegoU32 primitives = ReadLittleEndian16(cursor);
+				SwapModelPrimitive(cursor);
+				cursor += g_modelPrimitiveSize;
+				LegoU32 vertexBytes = ReadLittleEndian32(cursor + 0x10) * ReadLittleEndian16(cursor + 0x1a);
+				SwapModelVertexDescription(cursor);
+				cursor += g_modelVertexDescriptionSize;
+				LR2_MODEL_NEED(vertexBytes);
+				SwapModelVertices(cursor, vertexBytes);
+				cursor += vertexBytes;
+				LegoU32 indexCount;
+				if (signature < g_modelVersion1) {
+					LR2_MODEL_NEED(4);
+					indexCount = (LegoU32) GetModelLegacyIndexCount((LegoS32) ReadLittleEndian32(cursor), primitives);
+					SwapInPlace32(cursor);
+					cursor += 4;
+				}
+				else {
+					LR2_MODEL_NEED(12);
+					indexCount = ReadLittleEndian32(cursor + 8);
+					SwapArray32(cursor, 3);
+					cursor += 12;
+				}
+				LR2_MODEL_NEED(indexCount * 2);
+				SwapArray16(cursor, indexCount);
+				cursor += indexCount * 2;
+			}
+		}
+	}
+
+	while (end - cursor >= 4) {
+		LegoU32 tag = ReadLittleEndian32(cursor);
+		if (tag == 0) {
+			cursor += 4;
+			break;
+		}
+		LR2_MODEL_NEED(8);
+		LegoU32 bytes = ReadLittleEndian32(cursor + 4);
+		SwapArray32(cursor, 2);
+		cursor += 8;
+		LR2_MODEL_NEED(bytes);
+		LegoU8* chunkEnd = cursor + bytes;
+		if (tag == g_modelShadowTag) {
+			LR2_MODEL_NEED(4);
+			LegoU32 faces = ReadLittleEndian32(cursor);
+			SwapInPlace32(cursor);
+			cursor += 4;
+			LR2_MODEL_NEED(faces * 12 + 4);
+			SwapArray32(cursor, faces * 3);
+			cursor += faces * 12;
+			LegoU32 edges = ReadLittleEndian32(cursor);
+			SwapInPlace32(cursor);
+			cursor += 4;
+			LR2_MODEL_NEED(edges * g_modelShadowEdgeSize);
+			SwapModelShadowEdges(cursor, edges);
+			cursor += edges * g_modelShadowEdgeSize;
+		}
+		else if (tag == g_modelSkinTag) {
+			LR2_MODEL_NEED(8);
+			LegoU32 blendBytes = ReadLittleEndian32(cursor + 4);
+			SwapArray32(cursor, 2);
+			cursor += 8;
+			LR2_MODEL_NEED(blendBytes + 4);
+			SwapModelBlendVertices(cursor, blendBytes / g_modelBlendVertexSize);
+			cursor += blendBytes;
+			LegoU32 groups = ReadLittleEndian32(cursor);
+			SwapInPlace32(cursor);
+			cursor += 4;
+			for (LegoU32 group = 0; group < groups; ++group) {
+				LR2_MODEL_NEED(8);
+				LegoU32 lookupBytes = ReadLittleEndian32(cursor + 4);
+				SwapArray32(cursor, 2);
+				cursor += 8;
+				LR2_MODEL_NEED(lookupBytes);
+				SwapArray16(cursor, lookupBytes / 2);
+				cursor += lookupBytes;
+			}
+		}
+		else if (tag == g_modelCollisionTag) {
+			if (bytes != 0 && SwapCollisionResource(cursor, chunkEnd) != chunkEnd) {
+				return FALSE;
+			}
+			cursor = chunkEnd;
+		}
+		else {
+			cursor = chunkEnd;
+		}
+		if (cursor != chunkEnd) {
+			return FALSE;
+		}
+	}
+#undef LR2_MODEL_NEED
+	return cursor == end ? TRUE : FALSE;
+}
+
 #endif // LR2_ASSETBYTEORDER_H

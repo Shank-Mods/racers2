@@ -145,6 +145,143 @@ def terrain_parts(data, tile_columns, tile_rows):
     return parts if offset == len(data) else None
 
 
+MDL1, LDL1, MDL2 = 0x314C444D, 0x314C444C, 0x324C444D
+GEO0, GEO1, P2G0 = 0x304F4547, 0x314F4547, 0x30473250
+MODEL_PRIMITIVE = "4H3IIh2B" + "ih2B" * 4  # 0x3c
+MODEL_VERTEX_DESCRIPTION = "4I2i2H4s2I"  # 0x28
+BLEND_VERTEX = ("3f2H" * 2) + "3fHH"  # 0x30: two influences, unused, count, padding
+
+
+def _u32(data, offset):
+    return struct.unpack_from("<I", data, offset)[0]
+
+
+def collision_parts(data, offset, parts):
+    """COLD block (CollisionResource as stored); returns its end."""
+    compound, simple = struct.unpack_from("<2I", data, offset + 4)
+    spheres, boxes = struct.unpack_from("<2i", data, offset + 0x14)
+    transforms, children = _u32(data, offset + 0x40), _u32(data, offset + 0x48)
+    parts.append((offset, "I4I2if6f2Ii2IiI", 1))  # 0x50
+    offset += 0x50
+    meshes = []
+    if compound:
+        indices, vertices, triangles = struct.unpack_from("<i8x2i", data, offset + 4)
+        meshes.append((indices, triangles, vertices))
+        parts.append((offset, "Ii2I2i" + "6f24f3I6f8f2f" + "9I", 1))  # 0x100
+        offset += 0x100
+    if simple:
+        vertices, triangles = struct.unpack_from("<2i", data, offset + 0xC)
+        meshes.append((0, triangles, vertices))
+        parts.append((offset, "I2I2i", 1))
+        offset += 0x14
+    parts.append((offset, "5f", spheres)); offset += 0x14 * spheres
+    parts.append((offset, "15f", boxes)); offset += 0x3C * boxes
+    for indices, triangles, vertices in meshes:
+        parts.append((offset, "H", indices)); offset += 2 * indices
+        parts.append((offset, "3I4f", triangles)); offset += 0x1C * triangles
+        parts.append((offset, "6f", vertices)); offset += 0x18 * vertices
+    if children:
+        parts.append((offset, "12f", transforms)); offset += 0x30 * transforms
+        parts.append((offset, "I", transforms + children)); offset += 4 * (transforms + children)
+        for _ in range(children):
+            offset = collision_parts(data, offset, parts)
+    return offset
+
+
+def model_parts(data):
+    """.MD2 (docs/data-formats.md) as (offset, fmt, count) parts, and the
+    chunk tags seen."""
+    parts, tags = [], []
+    signature = _u32(data, 0)
+    parts.append((0, "I"))
+    offset = 4
+    if signature > LDL1:
+        parts.append((offset, "I")); offset += 4
+    parts.append((offset, "3fI")); offset += 16  # origin, unknown
+    if signature >= MDL1:
+        present = _u32(data, offset + 4)
+        parts.append((offset, "2I")); offset += 8
+        if present:
+            parts.append((offset, "10f")); offset += 40  # box, yaw
+        parts.append((offset, "16f")); offset += 64  # colours, unused
+    bitmaps = _u32(data, offset)
+    parts.append((offset, "i")); offset += 4
+    parts.append((offset, "256s2I", bitmaps)); offset += 0x108 * bitmaps
+    materials = _u32(data, offset)
+    parts.append((offset, "i")); offset += 4
+    if signature < MDL2:
+        parts.append((offset, "7I", materials)); offset += 0x1C * materials
+    else:
+        parts.append((offset, "18fI8sI", materials)); offset += 0x58 * materials
+    geometry = GEO0
+    if signature >= MDL1:
+        geometry, size = struct.unpack_from("<2I", data, offset)
+        parts.append((offset, "2I")); offset += 8
+        if geometry == P2G0:  # PS2 packets: skipped, left as they are
+            offset += size
+            geometry = _u32(data, offset)
+            parts.append((offset, "2I")); offset += 8
+    if geometry in (GEO0, GEO1):
+        groups = _u32(data, offset)
+        parts.append((offset, "i")); offset += 4
+        for _ in range(groups):
+            if geometry == GEO1:
+                primitives, vectors = struct.unpack_from("<iI", data, offset + 8)
+                parts.append((offset, "5I")); offset += 0x14
+                if vectors:
+                    parts.append((offset, "3f", primitives)); offset += 12 * primitives
+            else:
+                primitives = _u32(data, offset)
+                parts.append((offset, "i")); offset += 4
+            for _ in range(primitives):
+                count = struct.unpack_from("<H", data, offset)[0]
+                parts.append((offset, MODEL_PRIMITIVE)); offset += 0x3C
+                stride, vertices = struct.unpack_from("<i6xH", data, offset + 0x10)
+                parts.append((offset, MODEL_VERTEX_DESCRIPTION)); offset += 0x28
+                parts.append((offset, "I", stride * vertices // 4)); offset += stride * vertices
+                if signature < MDL1:
+                    kind = _u32(data, offset)
+                    indices = {0: 3 * count, 1: count + 2, 2: count + 2, 3: 2 * count, 4: count + 1}.get(kind, count)
+                    parts.append((offset, "i")); offset += 4
+                else:
+                    indices = _u32(data, offset + 8)
+                    parts.append((offset, "3i")); offset += 12
+                parts.append((offset, "H", indices)); offset += 2 * indices
+    while offset + 4 <= len(data):
+        tag, = struct.unpack_from("<4s", data, offset)
+        if tag == b"\0\0\0\0":
+            offset += 4
+            break
+        size = _u32(data, offset + 4)
+        tags.append(tag)
+        parts.append((offset, "2I")); offset += 8
+        end = offset + size
+        if tag == b"SHA0":
+            faces = _u32(data, offset)
+            parts.append((offset, "I")); parts.append((offset + 4, "3f", faces)); offset += 4 + 12 * faces
+            edges = _u32(data, offset)
+            parts.append((offset, "I")); parts.append((offset + 4, "6f2H2hI", edges)); offset += 4 + 0x24 * edges
+        elif tag == b"SKN0":
+            blend, blend_bytes = struct.unpack_from("<2I", data, offset)
+            assert blend_bytes == 0x30 * blend
+            parts.append((offset, "2I")); parts.append((offset + 8, BLEND_VERTEX, blend))
+            offset += 8 + blend_bytes
+            groups = _u32(data, offset)
+            parts.append((offset, "i")); offset += 4
+            for _ in range(groups):
+                vertices, lookup = struct.unpack_from("<iI", data, offset)
+                assert lookup == 2 * vertices
+                parts.append((offset, "iI")); parts.append((offset + 8, "H", vertices))
+                offset += 8 + lookup
+        elif tag == b"COLD" and size:
+            offset = collision_parts(data, offset, parts)
+        else:
+            offset = end
+        assert offset == end, (tag, offset, end)
+    assert offset == len(data), (offset, len(data))
+    return parts, tags
+
+
 # ---------------------------------------------------------------------------
 # Building the harness.
 
@@ -376,6 +513,22 @@ class EndianSwapTest(unittest.TestCase):
             grids.setdefault(fits[0], []).append((name, data, terrain_parts(data, *fits[0])))
         for grid, items in grids.items():
             self.check_many("tdf%dx%d" % grid, items)
+
+    def test_models(self):
+        self.need_game()
+        files = archive_files(".MD2")
+        self.assertEqual(len(files), 1021)
+        items = []
+        kinds = {}
+        for name, data in files:
+            parts, tags = model_parts(data)
+            for key in [data[:4]] + tags:
+                kinds[key] = kinds.get(key, 0) + 1
+            items.append((name, data, parts))
+        # 1003 MDL2, 14 MDL0, 4 MDL1; collision in all, skins in 19, shadows in 11
+        self.assertEqual((kinds[b"MDL2"], kinds[b"MDL0"], kinds[b"MDL1"]), (1003, 14, 4))
+        self.assertEqual((kinds[b"COLD"], kinds[b"SKN0"], kinds[b"SHA0"]), (1021, 19, 11))
+        self.check_many("md2", items)
 
     def test_occlusion(self):
         self.need_game()
