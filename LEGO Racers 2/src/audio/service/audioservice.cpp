@@ -386,25 +386,9 @@ void AudioService::SetListenerGains(LegoU32 p_listenerId, LegoFloat p_gainA, Leg
 		return;
 	}
 
-	if (!(p_gainA >= -1.0f)) {
-		listener->m_gainA = -1.0f;
-	}
-	else if (p_gainA <= 1.0f) {
-		listener->m_gainA = p_gainA;
-	}
-	else {
-		listener->m_gainA = 1.0f;
-	}
-
-	if (!(p_gainB >= -1.0f)) {
-		listener->m_gainB = -1.0f;
-	}
-	else if (p_gainB <= 1.0f) {
-		listener->m_gainB = p_gainB;
-	}
-	else {
-		listener->m_gainB = 1.0f;
-	}
+	// Both gains are clamped to 0..1.
+	listener->m_gainA = p_gainA < 0.0f ? 0.0f : (p_gainA > 1.0f ? 1.0f : p_gainA);
+	listener->m_gainB = p_gainB < 0.0f ? 0.0f : (p_gainB > 1.0f ? 1.0f : p_gainB);
 }
 
 // STUB: LEGORACERS2 0x004b0d80

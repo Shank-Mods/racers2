@@ -232,7 +232,7 @@ LegoBool32 DisplayRenderer::Initialize()
 	m_presentationParameters.Windowed = windowed;
 	m_presentationParameters.EnableAutoDepthStencil = TRUE;
 	m_presentationParameters.SwapEffect = D3DSWAPEFFECT_DISCARD;
-	m_presentationParameters.hDeviceWindow = g_mainWindow;
+	m_presentationParameters.hDeviceWindow = g_viewWindow;
 	m_presentationParameters.BackBufferWidth = m_modeWidth;
 	m_presentationParameters.BackBufferHeight = m_modeHeight;
 	m_presentationParameters.BackBufferFormat = m_modeFormat;
@@ -245,7 +245,7 @@ LegoBool32 DisplayRenderer::Initialize()
 		g_lastDirect3DResult = m_direct3D->CreateDevice(
 			m_selectedAdapter->m_adapterIndex,
 			D3DDEVTYPE_HAL,
-			g_mainWindow,
+			g_viewWindow,
 			m_deviceBehaviorFlags,
 			&m_presentationParameters,
 			&m_device
@@ -280,7 +280,7 @@ LegoBool32 DisplayRenderer::Initialize()
 		g_lastDirect3DResult = m_direct3D->CreateDevice(
 			m_selectedAdapter->m_adapterIndex,
 			D3DDEVTYPE_HAL,
-			g_mainWindow,
+			g_viewWindow,
 			m_deviceBehaviorFlags,
 			&m_presentationParameters,
 			&m_device
@@ -304,7 +304,7 @@ LegoBool32 DisplayRenderer::Initialize()
 			g_lastDirect3DResult = m_direct3D->CreateDevice(
 				m_selectedAdapter->m_adapterIndex,
 				D3DDEVTYPE_HAL,
-				g_mainWindow,
+				g_viewWindow,
 				m_deviceBehaviorFlags,
 				&m_presentationParameters,
 				&m_device

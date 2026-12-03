@@ -99,7 +99,7 @@ void LocalizedStringTable::SelectLanguage(LegoS32 p_language, const void* p_sour
 	for (LegoS32 i = 0; i < m_stringCount; ++i) {
 		LegoS32* offset = (LegoS32*) (entry + m_offsetStride - 4);
 		*offset -= (m_stringCount - i) * m_offsetStride;
-		*offset = (*offset + m_offsetStride - 4) >> 1;
+		*offset = (*offset + (LegoS32) m_offsetStride - 4) >> 1;
 		entry = (LegoU8*) (offset + 1);
 	}
 	m_stringData = (const LegoU16*) entry;
