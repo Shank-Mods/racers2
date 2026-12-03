@@ -79,6 +79,11 @@ second copy gets `/nomusic`, see below). Options:
   executable without the hooks, e.g. `--exe retail`.
 - `--keep`: leave the copy running. `--name`, `--out`, `--isolate DIR` as
   before.
+- Disk space: each shot's BMP is deleted once its PNG is written; a passed
+  run also loses its shots folder and its user folder (kept when the game
+  saved into it). `--keep-files` keeps everything. `parallel_regression.py`
+  likewise deletes a passed case's TEMP and user folders and keeps only the
+  latest run under `%TEMP%\lr2-parallel` (`--keep-files` there too).
 
 ## Key-driven tests
 
