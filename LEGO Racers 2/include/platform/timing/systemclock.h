@@ -5,10 +5,18 @@
 #include "types.h"
 
 #include <stddef.h>
+
+#if LR2_PLATFORM_LAYER
+#include "platform/host/hostwintypes.h"
+
+typedef HostU64 SystemClockU64;
+typedef HostS64 SystemClockS64;
+#else
 #include <windows.h>
 
 typedef unsigned __int64 SystemClockU64;
 typedef __int64 SystemClockS64;
+#endif
 
 class SystemClock;
 

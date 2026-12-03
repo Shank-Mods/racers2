@@ -551,3 +551,7 @@ LEGO Racers 2/src/game/ai/bonusaiobject.cpp
 LEGO Racers 2/src/game/ai/bergaiobject.cpp
 LEGO Racers 2/src/game/ai/mechaiobject.cpp
 LEGO Racers 2/src/core/debug/forktesthooks.cpp
+LEGO Racers 2/src/platform/host/hostwin32.cpp
+LEGO Racers 2/src/platform/host/hostposix.cpp
+LEGO Racers 2/src/platform/host/hostgeneric.cpp
+LEGO Racers 2/src/platform/host/hoststdiofile.cpp

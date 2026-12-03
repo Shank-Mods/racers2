@@ -7,7 +7,11 @@
 #include "memory/memoryheap.h"
 #include "physics/collision/collisionqueries.h"
 
+#if LR2_PLATFORM_LAYER
+#include "platform/host/hostclock.h"
+#else
 #include <mmsystem.h>
+#endif
 #include <stdlib.h>
 #include <string.h>
 
@@ -1694,7 +1698,11 @@ void ControllerRecordingProviderEntry::CancelPending(IDirectPlay8Peer* p_peer)
 void ControllerRecordingProviderEntry::SetKey(LegoU16 p_key)
 {
 	m_key = p_key;
+#if LR2_PLATFORM_LAYER
+	DWORD now = HostReadMilliseconds();
+#else
 	DWORD now = timeGetTime();
+#endif
 	m_timestamp = now;
 	m_state = 1;
 }
@@ -1815,7 +1823,11 @@ void ControllerRecordingProviderMap::Remove(LegoS16 p_key)
 // STUB: LEGORACERS2 0x004f3dd0
 void ControllerRecordingProviderMap::PruneExpiredEntries()
 {
+#if LR2_PLATFORM_LAYER
+	DWORD now = HostReadMilliseconds();
+#else
 	DWORD now = timeGetTime();
+#endif
 	while (m_lock == 1) {
 	}
 	m_lock = 1;

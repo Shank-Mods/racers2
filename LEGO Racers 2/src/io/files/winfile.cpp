@@ -5,6 +5,23 @@
 
 #include <string.h>
 
+#if LR2_PLATFORM_LAYER
+#include "platform/host/hostclock.h"
+
+// Portable builds: opens with the host layer and, like retail, waits half a
+// second and tries again while another process holds a lock on the file.
+static HostFile* OpenHostFileRetrying(const LegoChar* p_path, LegoS32 p_mode)
+{
+	LegoS32 status;
+	HostFile* file = HostOpenFile(p_path, p_mode, &status);
+	while (file == NULL && status == e_hostFileLocked) {
+		HostSleep(500);
+		file = HostOpenFile(p_path, p_mode, &status);
+	}
+	return file;
+}
+#endif
+
 BOOL __stdcall ReadCompressedData(LPVOID p_buffer, DWORD p_bytes, DWORD p_offset, DWORD p_flags);
 
 // GLOBAL: LEGORACERS2 0x00549b58
@@ -106,6 +123,16 @@ BOOL WinFile::OpenPath(LPCSTR p_path)
 		}
 	}
 
+#if LR2_PLATFORM_LAYER
+	LegoS32 status;
+	m_handle = HostOpenFile(openPath, e_hostFileRead, &status);
+	while (m_handle == NULL && status == e_hostFileLocked) {
+		HostSleep(500);
+		// Retail retries the originally requested name, even after the GTC redirect.
+		m_handle = HostOpenFile(p_path, e_hostFileRead, &status);
+	}
+	return m_handle != NULL;
+#else
 	m_handle = CreateFile(
 		openPath,
 		GENERIC_READ,
@@ -129,11 +156,16 @@ BOOL WinFile::OpenPath(LPCSTR p_path)
 		);
 	}
 	return m_handle != INVALID_HANDLE_VALUE;
+#endif
 }
 
 // FUNCTION: LEGORACERS2 0x004a4620
 BOOL WinFile::CreateAlways(LPCSTR p_path)
 {
+#if LR2_PLATFORM_LAYER
+	m_handle = OpenHostFileRetrying(p_path, e_hostFileCreateAlways);
+	return m_handle != NULL;
+#else
 	m_handle = CreateFile(p_path, GENERIC_READ | GENERIC_WRITE, 0, NULL, CREATE_ALWAYS, FILE_ATTRIBUTE_NORMAL, NULL);
 	while (m_handle == INVALID_HANDLE_VALUE && GetLastError() == ERROR_LOCK_VIOLATION) {
 		Sleep(500);
@@ -141,23 +173,33 @@ BOOL WinFile::CreateAlways(LPCSTR p_path)
 			CreateFile(p_path, GENERIC_READ | GENERIC_WRITE, 0, NULL, CREATE_ALWAYS, FILE_ATTRIBUTE_NORMAL, NULL);
 	}
 	return m_handle != INVALID_HANDLE_VALUE;
+#endif
 }
 
 // FUNCTION: LEGORACERS2 0x004a46a0
 BOOL WinFile::OpenOrCreate(LPCSTR p_path)
 {
+#if LR2_PLATFORM_LAYER
+	m_handle = OpenHostFileRetrying(p_path, e_hostFileOpenAlways);
+	return m_handle != NULL;
+#else
 	m_handle = CreateFile(p_path, GENERIC_READ | GENERIC_WRITE, 0, NULL, OPEN_ALWAYS, FILE_ATTRIBUTE_NORMAL, NULL);
 	while (m_handle == INVALID_HANDLE_VALUE && GetLastError() == ERROR_LOCK_VIOLATION) {
 		Sleep(500);
 		m_handle = CreateFile(p_path, GENERIC_READ | GENERIC_WRITE, 0, NULL, OPEN_ALWAYS, FILE_ATTRIBUTE_NORMAL, NULL);
 	}
 	return m_handle != INVALID_HANDLE_VALUE;
+#endif
 }
 
 // FUNCTION: LEGORACERS2 0x004a4720
 DWORD WinFile::SeekEnd()
 {
+#if LR2_PLATFORM_LAYER
+	DWORD position = HostSeekFile(m_handle, 0, e_hostSeekEnd);
+#else
 	DWORD position = SetFilePointer(m_handle, 0, NULL, FILE_END);
+#endif
 	if (position == (DWORD) -1) {
 		return 0;
 	}
@@ -175,12 +217,21 @@ DWORD WinFile::SeekBounded(LONG p_offset)
 		p_offset = size;
 	}
 	DWORD position;
+#if LR2_PLATFORM_LAYER
+	if (p_offset >= 0) {
+		position = HostSeekFile(m_handle, p_offset, e_hostSeekBegin);
+	}
+	else {
+		position = HostSeekFile(m_handle, p_offset, e_hostSeekEnd);
+	}
+#else
 	if (p_offset >= 0) {
 		position = SetFilePointer(m_handle, p_offset, NULL, FILE_BEGIN);
 	}
 	else {
 		position = SetFilePointer(m_handle, p_offset, NULL, FILE_END);
 	}
+#endif
 	if (position == (DWORD) -1) {
 		return 0;
 	}
@@ -190,7 +241,11 @@ DWORD WinFile::SeekBounded(LONG p_offset)
 // FUNCTION: LEGORACERS2 0x004a4790
 DWORD WinFile::SeekCurrent(LONG p_offset)
 {
+#if LR2_PLATFORM_LAYER
+	DWORD position = HostSeekFile(m_handle, p_offset, e_hostSeekCurrent);
+#else
 	DWORD position = SetFilePointer(m_handle, p_offset, NULL, FILE_CURRENT);
+#endif
 	if (position == (DWORD) -1) {
 		return 0;
 	}
@@ -222,28 +277,47 @@ BOOL WinFile::ReadAt(LPVOID p_buffer, DWORD p_bytes, DWORD p_offset, DWORD p_fla
 // FUNCTION: LEGORACERS2 0x004a4ac0
 BOOL WinFile::ReadExact(LPVOID p_buffer, DWORD p_bytes, DWORD p_unk1, DWORD p_unk2)
 {
+#if LR2_PLATFORM_LAYER
+	LegoU32 bytesRead;
+	if (!HostReadFile(m_handle, p_buffer, p_bytes, &bytesRead)) {
+		return FALSE;
+	}
+#else
 	DWORD bytesRead;
 	if (!ReadFile(m_handle, p_buffer, p_bytes, &bytesRead, NULL)) {
 		return FALSE;
 	}
+#endif
 	return bytesRead == p_bytes;
 }
 
 // FUNCTION: LEGORACERS2 0x004a4b00
 BOOL WinFile::WriteExact(LPCVOID p_buffer, DWORD p_bytes)
 {
+#if LR2_PLATFORM_LAYER
+	LegoU32 bytesWritten;
+	if (!HostWriteFile(m_handle, p_buffer, p_bytes, &bytesWritten)) {
+		return FALSE;
+	}
+#else
 	DWORD bytesWritten;
 	if (!WriteFile(m_handle, p_buffer, p_bytes, &bytesWritten, NULL)) {
 		return FALSE;
 	}
+#endif
 	return bytesWritten == p_bytes;
 }
 
 // FUNCTION: LEGORACERS2 0x004a4b40
 DWORD WinFile::GetSize()
 {
+#if LR2_PLATFORM_LAYER
+	DWORD size = HostGetFileSize(m_handle);
+	if (size == 0xffffffff) {
+#else
 	DWORD size = GetFileSize(m_handle, NULL);
 	if (size == INVALID_FILE_SIZE) {
+#endif
 		size = 0;
 	}
 	return size;
@@ -252,8 +326,16 @@ DWORD WinFile::GetSize()
 // FUNCTION: LEGORACERS2 0x004a4b60
 void WinFile::Close()
 {
+#if LR2_PLATFORM_LAYER
+	// A closed host file is NULL, the value a new WinFile starts with.
+	if (m_handle != NULL) {
+		HostCloseFile(m_handle);
+	}
+	m_handle = NULL;
+#else
 	if (m_handle != INVALID_HANDLE_VALUE) {
 		CloseHandle(m_handle);
 	}
 	m_handle = INVALID_HANDLE_VALUE;
+#endif
 }

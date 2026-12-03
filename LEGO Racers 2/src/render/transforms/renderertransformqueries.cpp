@@ -6,7 +6,11 @@
 #include "render/device/displayconfig.h"
 #include "render/device/renderertimingstatistics.h"
 
+#if LR2_PLATFORM_LAYER
+#include "platform/host/hostclock.h"
+#else
 #include <mmsystem.h>
+#endif
 #include <string.h>
 
 // GLOBAL: LEGORACERS2 0x0067bc78
@@ -42,7 +46,11 @@ void DisplayRenderer::EndScene()
 // FUNCTION: LEGORACERS2 0x004dd240
 void RendererTimingStatisticsState::GetMetrics(LegoFloat p_metrics[6])
 {
+#if LR2_PLATFORM_LAYER
+	DWORD now = HostReadMilliseconds();
+#else
 	DWORD now = timeGetTime();
+#endif
 	if (g_rendererTimingMetricsSampleTime == 0) {
 		FillMemoryBlock(g_rendererTimingMetrics, 0, sizeof(g_rendererTimingMetrics));
 	}

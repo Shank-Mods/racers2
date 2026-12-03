@@ -27,6 +27,10 @@
 #include "frontend/resources/controllereventrecords.h"
 #include "frontend/resources/controllerloadingprogress.h"
 
+#if LR2_PLATFORM_LAYER
+#include "platform/host/hostfile.h"
+#endif
+
 namespace
 {
 struct StartupPlayerProfile {
@@ -228,7 +232,11 @@ void GameController::Initialize()
 // FUNCTION: LEGORACERS2 0x0042af30
 LegoBool32 IsRunningFromOpticalMedia()
 {
+#if LR2_PLATFORM_LAYER
+	if (HostGetDriveKind(NULL) == e_hostDriveOptical) {
+#else
 	if (GetDriveType(NULL) == DRIVE_CDROM) {
+#endif
 		extern void RequestDeferredWindowDestruction();
 		RequestDeferredWindowDestruction();
 		return TRUE;

@@ -13,8 +13,8 @@ struct CharBuffer128;
 struct ControllerManagerDispatch {
 	typedef LegoBool32(__fastcall* Initialize)(InputControllerManager*, void*);
 	typedef void(__fastcall* Shutdown)(InputControllerManager*, void*);
-	typedef HANDLE(__fastcall* Acquire)(InputControllerManager*, void*);
-	typedef void(__fastcall* Release)(InputControllerManager*, void*, HANDLE);
+	typedef MultimediaMutex(__fastcall* Acquire)(InputControllerManager*, void*);
+	typedef void(__fastcall* Release)(InputControllerManager*, void*, MultimediaMutex);
 	Initialize m_initialize;
 	Shutdown m_shutdown;
 	Acquire m_acquire;
@@ -61,8 +61,8 @@ public:
 	);
 	LegoBool32 InitializePolling();
 	void StopPolling();
-	HANDLE AcquirePollMutex();
-	void ReleasePollMutex(HANDLE p_mutex);
+	MultimediaMutex AcquirePollMutex();
+	void ReleasePollMutex(MultimediaMutex p_mutex);
 	void SaveControlData(LegoU32 p_unused, const CharBuffer128* p_path);
 	void LoadControlData(LegoU32 p_unused, const CharBuffer128* p_path);
 
@@ -94,9 +94,9 @@ public:
 	LegoU32 m_unk0x90;
 	LegoU32 m_originFrame; // 0x94
 	LegoU32 m_unk0x98[0x34 / 4];
-	MMRESULT m_timerId; // 0xcc
+	MultimediaTimerId m_timerId; // 0xcc
 	LegoU32 m_unk0xd0[2];
-	HANDLE m_pollMutex; // 0xd8
+	MultimediaMutex m_pollMutex; // 0xd8
 };
 
 // The visible layout extends through the mutex handle; no larger size is claimed.

@@ -82,6 +82,10 @@ void __fastcall StopControllerCdTrack(GameController*, void*); // 0x0040a3b0, fr
 #include "network/networkapplayer.h"
 #include "game/race/racemanager.h"
 
+#if LR2_PLATFORM_LAYER
+#include "platform/host/hostfile.h"
+#endif
+
 struct SecondaryContentArchiveManager;
 struct SecondaryContentArchiveDispatch {
 	typedef void(__fastcall* Action)(SecondaryContentArchiveManager*, void*);
@@ -3303,7 +3307,11 @@ void SecondaryManager::UpdateSpecialMode(LegoFloat p_elapsed)
 			g_gameController.BuildUserDataPath(path.m_data, FALSE);
 			strcat(path.m_data, "\\");
 			strcat(path.m_data, g_secondarySaveDirectory);
+#if LR2_PLATFORM_LAYER
+			HostCreateDirectory(path.m_data);
+#else
 			CreateDirectory(path.m_data, NULL);
+#endif
 			strcat(path.m_data, "\\");
 			strcat(path.m_data, g_secondarySaveFilename);
 			WinFile file(path.m_data, 1, NULL);

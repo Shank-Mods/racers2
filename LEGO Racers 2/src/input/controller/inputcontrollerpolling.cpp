@@ -12,12 +12,12 @@ void __fastcall StopControllerPolling(InputControllerManager* p_manager, void*)
 	p_manager->StopPolling();
 }
 
-HANDLE __fastcall AcquireControllerPollMutex(InputControllerManager* p_manager, void*)
+MultimediaMutex __fastcall AcquireControllerPollMutex(InputControllerManager* p_manager, void*)
 {
 	return p_manager->AcquirePollMutex();
 }
 
-void __fastcall ReleaseControllerPollMutex(InputControllerManager* p_manager, void*, HANDLE p_mutex)
+void __fastcall ReleaseControllerPollMutex(InputControllerManager* p_manager, void*, MultimediaMutex p_mutex)
 {
 	p_manager->ReleasePollMutex(p_mutex);
 }
@@ -26,13 +26,13 @@ const ControllerManagerDispatch g_controllerManagerDispatch =
 	{InitializeControllerPolling, StopControllerPolling, AcquireControllerPollMutex, ReleaseControllerPollMutex};
 
 // FUNCTION: LEGORACERS2 0x004b94c0
-HANDLE InputControllerManager::AcquirePollMutex()
+MultimediaMutex InputControllerManager::AcquirePollMutex()
 {
 	return g_multimediaTimerService->AcquireNamedMutex("ATDControlInterfacePollMutex", FALSE);
 }
 
 // FUNCTION: LEGORACERS2 0x004b94e0
-void InputControllerManager::ReleasePollMutex(HANDLE p_mutex)
+void InputControllerManager::ReleasePollMutex(MultimediaMutex p_mutex)
 {
 	g_multimediaTimerService->ReleaseNamedMutex(&p_mutex);
 }
@@ -51,7 +51,7 @@ LegoBool32 InputControllerManager::InitializePolling()
 // STUB: LEGORACERS2 0x004b9560
 void InputControllerManager::StopPolling()
 {
-	HANDLE mutex = DecompThiscall(&m_vtable->m_acquire, this);
+	MultimediaMutex mutex = DecompThiscall(&m_vtable->m_acquire, this);
 	while (mutex == NULL) {
 		mutex = DecompThiscall(&m_vtable->m_acquire, this);
 	}

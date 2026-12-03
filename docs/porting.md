@@ -23,6 +23,13 @@ that does the same thing in standard C++98. Test it with `#if`, never
 objects are identical before and after the portable branches were added
 (`tools/fork/objcmp.py`, below).
 
+A second switch, `LR2_PLATFORM_LAYER` (same file, follows
+`LR2_MSVC_X86_TRICKS`), selects the operating-system layer: in portable
+builds the game reaches the clock, threads, files and user folders through
+`platform/host/*.h` instead of Win32. Design, inventory of every OS and
+DirectX call, and the stages: `docs/platform-layer.md`; progress:
+`docs/wip/platform-layer.md`.
+
 ## The helpers
 
 | Helper | Where | Why it exists (matching) | Portable branch |
@@ -122,9 +129,10 @@ mostly through about 30 headers such as `render/core/renderer.h`,
 - **DirectShow** (`video/`, `STRMBASE.LIB`): intro movies; replace with a
   portable decoder rather than porting (see `docs/roadmap.md`).
 - **Win32**: window and message loop (`platform/window`, `core/application`),
-  file access (`io/files/winfile` uses `CreateFile`), the user-data folder
-  (`SHGetFolderPath`), registry and preferences, dialog resources,
-  `timeGetTime`/`QueryPerformanceCounter`, `MessageBox`.
+  registry and preferences, dialog resources, `MessageBox`. Since
+  2026-12-03 the clock and timers, the input poll lock, game file access
+  (`WinFile`) and the user-data folder go through the host layer in
+  portable builds (`docs/platform-layer.md`, stage 1).
 
 Beyond compiling:
 
