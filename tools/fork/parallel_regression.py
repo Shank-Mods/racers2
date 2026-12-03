@@ -378,21 +378,46 @@ def plan_layout(count, work_area, frame, max_client=(640, 480), scale=1.0, min_c
     return tiles, fits, [to_physical(window_box(tile, frame), scale) for tile in tiles]
 
 
-def is_blank(raw, width, height, level=24, share=0.01):
-    """True when 32-bit BGRX pixels look like a failed capture: almost no
-    sample brighter than level (black), or every sample the same colour."""
+def is_blank(raw, width, height, level=24, share=0.01, client=None, min_colours=2, grid=64):
+    """True when 32-bit BGRX pixels look like a failed capture rather than a
+    game picture. Only the client area counts: client (left, top, right,
+    bottom) inside the picture (default all of it), less a 2% margin, and
+    without straight lines: a grid row or column whose samples are mostly
+    one bright colour (a window's frame or border line, as a window-DC copy
+    of a Direct3D window gives: black with a white line at its right and
+    bottom edge) is left out. Blank: fewer than share of the remaining
+    samples brighter than level (black), or fewer than min_colours colours
+    (one colour; the fallback methods ask for more, see Desktop.capture)."""
     if width <= 0 or height <= 0 or len(raw) < width * height * 4:
         return True
-    samples = []
-    for gy in range(64):
-        row = (gy * height // 64) * width
-        for gx in range(64):
-            offset = (row + gx * width // 64) * 4
-            samples.append(bytes(raw[offset:offset + 3]))
-    if len(set(samples)) == 1:
+    left, top, right, bottom = client or (0, 0, width, height)
+    left, top = max(0, left), max(0, top)
+    right, bottom = min(width, right), min(height, bottom)
+    inset_x, inset_y = (right - left) // 50, (bottom - top) // 50
+    left, top, right, bottom = left + inset_x, top + inset_y, right - inset_x, bottom - inset_y
+    if right <= left or bottom <= top:
         return True
-    bright = sum(1 for sample in samples if max(sample) > level)
-    return bright < share * len(samples)
+    columns = sorted(set(left + gx * (right - left) // grid for gx in range(grid)))
+    rows = sorted(set(top + gy * (bottom - top) // grid for gy in range(grid)))
+    samples = [[bytes(raw[(y * width + x) * 4:(y * width + x) * 4 + 3]) for x in columns] for y in rows]
+
+    def line(values):
+        """Mostly (3/4) one colour that is not dark: a drawn line."""
+        top_colour = max(set(values), key=values.count)
+        return max(top_colour) > level and values.count(top_colour) * 4 >= len(values) * 3
+
+    def without_lines(count, values_of):
+        """Indexes to keep; more than 4 lines are bands of the picture."""
+        lines = [i for i in range(count) if line(values_of(i))]
+        return [i for i in range(count) if len(lines) > 4 or i not in lines]
+
+    keep_rows = without_lines(len(rows), lambda i: samples[i])
+    keep_columns = without_lines(len(columns), lambda j: [values[j] for values in samples])
+    kept = [samples[i][j] for i in keep_rows for j in keep_columns]
+    if not kept or len(set(kept)) < min_colours:
+        return True
+    bright = sum(1 for sample in kept if max(sample) > level)
+    return bright < share * len(kept)
 
 
 def overlaps(rect, others):
