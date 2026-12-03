@@ -92,6 +92,76 @@ Not converted in stage 1 (they belong to later stages):
 `Documents\Games\LEGO Racers 2` saves were unchanged (md5 and times before
 and after).
 
+## Stage 8: byte order (first part, 2026-12-03)
+
+Branch `worktree-agent-a8baa5e86decc4956`, based on stage 1 (09e33af8).
+Format inventory and layouts: `docs/data-formats.md`.
+
+- Switch: `LR2_BIG_ENDIAN` (detected from the compiler: `__BYTE_ORDER__`,
+  `__BIG_ENDIAN__`, `_BIG_ENDIAN`, `__ARMEB__`, `__AVR32__`; or set on the
+  command line) and `LR2_SWAP_ON_LOAD` (follows it; the host test sets it
+  alone), both in `util/portable.h`, both 0 in the matching build.
+- Helpers: `util/byteorder.h` (value swaps, byte-wise in-place swaps of
+  fields and arrays, little-endian reads/writes, `ByteOrderRun` layout tables
+  and `SwapRecords`). Layouts of converted formats:
+  `include/io/files/filebyteorder.h` (header-only, depends on `util/` only).
+- Converted (each call behind `#if LR2_SWAP_ON_LOAD`; the `#else` is
+  retail's code):
+
+| Format | Where |
+| --- | --- |
+| FILELIST.INF, COMPRESS.INF | `io/files/filemanager.cpp` (`FileManager::Initialize`, `GtcBlockCache`) |
+| LR2.cfg (load, save from a converted copy) | `core/application/application.cpp` |
+| default cars `.ccd` (load), `saved.ccd` (save from a copy) | `game/session/gamecontrollerplayers.cpp`, `frontend/preview/secondarycarselector.cpp` |
+| GameSave (load: checksums checked on the file bytes, converted, re-summed for `ValidateSavedGame`; save: converted image with little-endian checksums) | `frontend/secondary/secondarymanagerlifecycle.cpp` |
+| Lego Strings language files (before the offset relocation; both the file and the menus' raw store) | `io/localization/localizedstringloading.cpp` |
+
+Verification:
+
+- VC6 matching build: `objcmp.py` 557 objects, 0 with different code or data
+  after each commit (one `.bss`-size-only difference in the untouched
+  `rendererterrain.obj`, which varies between builds); `compare.py` 2236
+  exact, 25 near, as before.
+- VC6 `/DLR2_PORTABLE /DLR2_BIG_ENDIAN=1` builds and links (compile check of
+  every swap branch; the exe is not runnable on x86, never run it).
+- `portable_check.py`: clang-cl 554/557, avr32 GCC 193/557, 0 game-code
+  failures (as in stage 1). With avr32-g++ (big-endian, so the swap branches
+  are active) `filemanager.cpp`, `localizedstringloading.cpp` and
+  `gamecontrollerplayers.cpp` compile; the other three converted units stop
+  at `windows.h`/`d3d8.h` as before.
+- `tests/test_endian_swap.py` (8 tests, about 4 s): builds
+  `tests/endian/endianswaptest.cpp` with VC6 and `LR2_SWAP_ON_LOAD=1` and
+  runs the game's conversion code on the real files: the swap of FILELIST,
+  COMPRESS, the 46 default cars, the nine language files, LR2.cfg and the ten
+  `tools/fork/saves` GameSaves equals the big-endian re-encoding from
+  independent Python format descriptions; the archive end to end (index files
+  pre-swapped as a big-endian CPU would see them, converted by the loader's
+  code, files extracted with the game's decompressor equal `gtc_extract.py`);
+  GameSave big-endian load accepts the saves and a big-endian save writes them
+  back byte for byte, damaged ones are refused; avr32-g++ (big-endian) turns
+  `LR2_BIG_ENDIAN` on by itself and compiles the conversions. A deliberately
+  wrong layout (one field missed) makes the test fail.
+
+What is left (layouts in `docs/data-formats.md`), roughly easiest first:
+
+1. `.BSB` / `.BSA` (header words, bones, an all-float body).
+2. `Occlusion Data` (3 words, then 0x20-byte all-4-byte nodes).
+3. `.MIP`/`.tga` (`AIF1` words, 16-bit pixels; fix the LE-only pixel code in
+   `PrepareBitmapImageForTexture`, `GetPixel`, the palette test, the image
+   flags byte read; disable or convert `WriteBitmapTgaFile`).
+4. `TerrData.tdf` (header, vertices with the weights-byte trap, edge `u16`,
+   tiles, offsets before the pointer fix-up, distant view floats).
+5. `.MD2` (version compare after the swap, raw structures, vertex and index
+   blobs before they reach the buffers, `SHA0`, `COLD` blob before
+   `Relocate`, `SKN0` blobs of unknown layout).
+6. `.wrl` (one layout per class, converted once in place before the keep
+   pass; the in-code templates' `m_childFlags` bitfield).
+7. Music (with the audio stage), `ControlData.dat`, `ModData.hmd`.
+
+The game also runs on in-memory data with byte-order assumptions that are
+not file formats (bitfields set through C bitfields and read as masks, `u32`
+puns of colour bytes); they are listed with the formats they touch.
+
 ## Next
 
 Stage 2, window and app (`docs/platform-layer.md` section 5): a
