@@ -5,89 +5,12 @@
 #include <stdio.h>
 #include <string.h>
 
-// The race HUD's textures (flag 1 of the record table): the panels of "HUD
-// Graphics 1" (records 0..5, 21..27, 29), the gold brick (6), the weapon
-// icons (7..14), the weapon timers (15..20), the map (28) and the digits
-// 0..9 (30..39). Retail writes every record in line, loading each texture just
-// before the records that use it; the same values are listed here.
-struct RaceHudTextureRegion {
-	LegoU8 m_record;
-	LegoU8 m_texture;
-	LegoFloat m_u;
-	LegoFloat m_v;
-	LegoFloat m_uEnd;
-	LegoFloat m_vEnd;
-};
-
-static const LegoChar* const g_raceHudTexturePaths[26] = {
-	"Game Data\\HUD\\HUD Graphics 1.tga",
-	"Game Data\\Fonts\\numbers1.tga",
-	"Game Data\\Fonts\\numbers1.tga",
-	"Game Data\\Fonts\\numbers1.tga",
-	"Game Data\\Fonts\\numbers1.tga",
-	"Game Data\\Fonts\\numbers2.tga",
-	"Game Data\\Fonts\\numbers2.tga",
-	"Game Data\\Fonts\\numbers2.tga",
-	"Game Data\\Fonts\\numbers2.tga",
-	"Game Data\\Fonts\\numbers3.tga",
-	"Game Data\\Fonts\\numbers3.tga",
-	"Game Data\\HUD\\Pause menu system\\pa gold brick icon.tga",
-	"Game Data\\HUD\\Weapon icon targas\\no weapon.tga",
-	"Game Data\\HUD\\Weapon icon targas\\nemesis.tga",
-	"Game Data\\HUD\\Weapon icon targas\\shockwave.tga",
-	"Game Data\\HUD\\Weapon icon targas\\bloodhound.tga",
-	"Game Data\\HUD\\Weapon icon targas\\corkscrew.tga",
-	"Game Data\\HUD\\Weapon icon targas\\slizer disc.tga",
-	"Game Data\\HUD\\Weapon icon targas\\thunderball.tga",
-	"Game Data\\HUD\\Weapon icon targas\\stealth.tga",
-	"Game Data\\HUD\\Weapon icon targas\\timer 01.tga",
-	"Game Data\\HUD\\Weapon icon targas\\timer 02.tga",
-	"Game Data\\HUD\\Weapon icon targas\\timer 03.tga",
-	"Game Data\\HUD\\Weapon icon targas\\timer 04.tga",
-	"Game Data\\HUD\\Weapon icon targas\\timer 05.tga",
-	"Game Data\\HUD\\Weapon icon targas\\timer 06.tga",
-};
-
-static const RaceHudTextureRegion g_raceHudTextureRegions[] = {
-	{0, 0, 0.00191406254f, 0.998085916f, 0.271523446f, 0.712851584f},
-	{1, 0, 0.275351554f, 0.998085916f, 0.544960916f, 0.712851584f},
-	{2, 0, 0.00191406254f, 0.697304666f, 0.279335946f, 0.419882804f},
-	{3, 0, 0.283164054f, 0.701210916f, 0.560585916f, 0.423789054f},
-	{4, 0, 0.00191406254f, 0.416054696f, 0.291054696f, 0.123007812f},
-	{5, 0, 0.298789054f, 0.416054696f, 0.587929666f, 0.126914069f},
-	{6, 11, 0.0f, 1.0f, 1.0f, 0.0f},
-	{7, 12, 0.0f, 1.0f, 1.0f, 0.0f},
-	{8, 13, 0.0f, 1.0f, 1.0f, 0.0f},
-	{9, 14, 0.0f, 1.0f, 1.0f, 0.0f},
-	{10, 15, 0.0f, 1.0f, 1.0f, 0.0f},
-	{11, 16, 0.0f, 1.0f, 1.0f, 0.0f},
-	{12, 17, 0.0f, 1.0f, 1.0f, 0.0f},
-	{13, 18, 0.0f, 1.0f, 1.0f, 0.0f},
-	{14, 19, 0.0f, 1.0f, 1.0f, 0.0f},
-	{15, 20, 0.0f, 1.0f, 1.0f, 0.0f},
-	{16, 21, 0.0f, 1.0f, 1.0f, 0.0f},
-	{21, 0, 0.591757834f, 0.998085916f, 0.779335916f, 0.798789084f},
-	{22, 0, 0.798789084f, 0.994179666f, 0.986367166f, 0.794882834f},
-	{23, 0, 0.580039084f, 0.791054666f, 0.767617166f, 0.591757834f},
-	{24, 0, 0.790976584f, 0.787148416f, 0.978554666f, 0.587851584f},
-	{25, 0, 0.576132834f, 0.576210916f, 0.763710916f, 0.376914054f},
-	{26, 0, 0.802695334f, 0.584023416f, 0.990273416f, 0.384726554f},
-	{27, 0, 0.654257834f, 0.326210946f, 0.966835916f, 0.0409765616f},
-	{29, 0, 0.107382812f, 0.0723046884f, 0.146523431f, 0.0331640616f},
-	{30, 10, 0.519453108f, 0.898593724f, 0.949296892f, 0.132656246f},
-	{31, 1, 0.0175390616f, 0.898593724f, 0.232460931f, 0.132656246f},
-	{32, 2, 0.259726554f, 0.898593724f, 0.474648446f, 0.132656246f},
-	{33, 3, 0.486289054f, 0.898593724f, 0.701210916f, 0.132656246f},
-	{34, 4, 0.720664084f, 0.898593724f, 0.935585916f, 0.132656246f},
-	{35, 5, 0.0331640616f, 0.898593724f, 0.255898446f, 0.163906246f},
-	{36, 6, 0.275351554f, 0.898593724f, 0.490273446f, 0.132656246f},
-	{37, 7, 0.505820334f, 0.898593724f, 0.720742166f, 0.132656246f},
-	{38, 8, 0.744101584f, 0.898593724f, 0.959023416f, 0.132656246f},
-	{39, 9, 0.0428906232f, 0.898593724f, 0.472734362f, 0.132656246f},
-};
-
 // PS2 OverlayTextureManager::LoadHUDTextures. The argument (the HUD
-// manager's mode) is not read.
+// manager's mode) is not read. The panels of "HUD Graphics 1" (a 256-pixel
+// texture) are records 0..5, 21..27 and 29; the digits 0..9 (each loading
+// its font texture again) 30..39; the gold brick 6, the weapon icons 7..14,
+// the weapon timers 15..20 and the map 28 are whole textures. Retail uses
+// the record's own SetFullRegion for the last four timers and the map.
 // STUB: LEGORACERS2 0x004342a0
 void __fastcall LoadRaceHudTextures(ControllerEventRecordTable* p_records, void*, LegoU32)
 {
@@ -95,25 +18,111 @@ void __fastcall LoadRaceHudTextures(ControllerEventRecordTable* p_records, void*
 		return;
 	}
 	p_records->m_flags |= 1;
-	LegoS32 textures[26];
-	LegoU32 index;
-	for (index = 0; index < 22; ++index) {
-		textures[index] = g_displayRenderer->CreateTextureResource(g_raceHudTexturePaths[index], 0, -1, 1, 1);
-	}
-	for (index = 0; index < sizeof(g_raceHudTextureRegions) / sizeof(g_raceHudTextureRegions[0]); ++index) {
-		const RaceHudTextureRegion* region = &g_raceHudTextureRegions[index];
-		ControllerEventRecord* record = &p_records->m_records[region->m_record];
-		record->m_index = textures[region->m_texture];
-		record->m_u = region->m_u;
-		record->m_v = region->m_v;
-		record->m_uEnd = region->m_uEnd;
-		record->m_vEnd = region->m_vEnd;
-	}
-	for (LegoU32 timer = 22; timer < 26; ++timer) {
-		ControllerEventRecord* timerRecord = &p_records->m_records[timer - 5];
-		timerRecord->m_index = g_displayRenderer->CreateTextureResource(g_raceHudTexturePaths[timer], 0, -1, 1, 1);
-		timerRecord->SetFullRegion();
-	}
+	LegoS32 texture = g_displayRenderer->CreateTextureResource("Game Data\\HUD\\HUD Graphics 1.tga", 0, -1, 1, 1);
+	p_records->m_records[0].m_index = texture;
+	p_records->SetPixelTextureRegion(0, 0, 70, 74, 0, 0.00390625f, 0.00390625f);
+	p_records->m_records[1].m_index = texture;
+	p_records->SetPixelTextureRegion(70, 0, 140, 74, 1, 0.00390625f, 0.00390625f);
+	p_records->m_records[2].m_index = texture;
+	p_records->SetPixelTextureRegion(0, 77, 72, 149, 2, 0.00390625f, 0.00390625f);
+	p_records->m_records[3].m_index = texture;
+	p_records->SetPixelTextureRegion(72, 76, 144, 148, 3, 0.00390625f, 0.00390625f);
+	p_records->m_records[4].m_index = texture;
+	p_records->SetPixelTextureRegion(0, 149, 75, 225, 4, 0.00390625f, 0.00390625f);
+	p_records->m_records[5].m_index = texture;
+	p_records->SetPixelTextureRegion(76, 149, 151, 224, 5, 0.00390625f, 0.00390625f);
+	p_records->m_records[29].m_index = texture;
+	p_records->SetPixelTextureRegion(27, 237, 38, 248, 29, 0.00390625f, 0.00390625f);
+	p_records->m_records[21].m_index = texture;
+	p_records->SetPixelTextureRegion(151, 0, 200, 52, 21, 0.00390625f, 0.00390625f);
+	p_records->m_records[22].m_index = texture;
+	p_records->SetPixelTextureRegion(204, 1, 253, 53, 22, 0.00390625f, 0.00390625f);
+	p_records->m_records[23].m_index = texture;
+	p_records->SetPixelTextureRegion(148, 53, 197, 105, 23, 0.00390625f, 0.00390625f);
+	p_records->m_records[24].m_index = texture;
+	p_records->SetPixelTextureRegion(202, 54, 251, 106, 24, 0.00390625f, 0.00390625f);
+	p_records->m_records[25].m_index = texture;
+	p_records->SetPixelTextureRegion(147, 108, 196, 160, 25, 0.00390625f, 0.00390625f);
+	p_records->m_records[26].m_index = texture;
+	p_records->SetPixelTextureRegion(205, 106, 254, 158, 26, 0.00390625f, 0.00390625f);
+	p_records->m_records[27].m_index = texture;
+	p_records->SetPixelTextureRegion(167, 172, 248, 246, 27, 0.00390625f, 0.00390625f);
+	p_records->m_records[31].m_index =
+		g_displayRenderer->CreateTextureResource("Game Data\\Fonts\\numbers1.tga", 0, -1, 1, 1);
+	p_records->SetPixelTextureRegion(4, 6, 60, 56, 31, 0.00390625f, 0.015625f);
+	p_records->m_records[32].m_index =
+		g_displayRenderer->CreateTextureResource("Game Data\\Fonts\\numbers1.tga", 0, -1, 1, 1);
+	p_records->SetPixelTextureRegion(66, 6, 122, 56, 32, 0.00390625f, 0.015625f);
+	p_records->m_records[33].m_index =
+		g_displayRenderer->CreateTextureResource("Game Data\\Fonts\\numbers1.tga", 0, -1, 1, 1);
+	p_records->SetPixelTextureRegion(124, 6, 180, 56, 33, 0.00390625f, 0.015625f);
+	p_records->m_records[34].m_index =
+		g_displayRenderer->CreateTextureResource("Game Data\\Fonts\\numbers1.tga", 0, -1, 1, 1);
+	p_records->SetPixelTextureRegion(184, 6, 240, 56, 34, 0.00390625f, 0.015625f);
+	p_records->m_records[35].m_index =
+		g_displayRenderer->CreateTextureResource("Game Data\\Fonts\\numbers2.tga", 0, -1, 1, 1);
+	p_records->SetPixelTextureRegion(8, 6, 66, 54, 35, 0.00390625f, 0.015625f);
+	p_records->m_records[36].m_index =
+		g_displayRenderer->CreateTextureResource("Game Data\\Fonts\\numbers2.tga", 0, -1, 1, 1);
+	p_records->SetPixelTextureRegion(70, 6, 126, 56, 36, 0.00390625f, 0.015625f);
+	p_records->m_records[37].m_index =
+		g_displayRenderer->CreateTextureResource("Game Data\\Fonts\\numbers2.tga", 0, -1, 1, 1);
+	p_records->SetPixelTextureRegion(129, 6, 185, 56, 37, 0.00390625f, 0.015625f);
+	p_records->m_records[38].m_index =
+		g_displayRenderer->CreateTextureResource("Game Data\\Fonts\\numbers2.tga", 0, -1, 1, 1);
+	p_records->SetPixelTextureRegion(190, 6, 246, 56, 38, 0.00390625f, 0.015625f);
+	p_records->m_records[39].m_index =
+		g_displayRenderer->CreateTextureResource("Game Data\\Fonts\\numbers3.tga", 0, -1, 1, 1);
+	p_records->SetPixelTextureRegion(5, 6, 61, 56, 39, 0.0078125f, 0.015625f);
+	p_records->m_records[30].m_index =
+		g_displayRenderer->CreateTextureResource("Game Data\\Fonts\\numbers3.tga", 0, -1, 1, 1);
+	p_records->SetPixelTextureRegion(66, 6, 122, 56, 30, 0.0078125f, 0.015625f);
+	p_records->m_records[6].m_index =
+		g_displayRenderer
+			->CreateTextureResource("Game Data\\HUD\\Pause menu system\\pa gold brick icon.tga", 0, -1, 1, 1);
+	p_records->SetFullTextureRegion(6);
+	p_records->m_records[7].m_index =
+		g_displayRenderer->CreateTextureResource("Game Data\\HUD\\Weapon icon targas\\no weapon.tga", 0, -1, 1, 1);
+	p_records->SetFullTextureRegion(7);
+	p_records->m_records[8].m_index =
+		g_displayRenderer->CreateTextureResource("Game Data\\HUD\\Weapon icon targas\\nemesis.tga", 0, -1, 1, 1);
+	p_records->SetFullTextureRegion(8);
+	p_records->m_records[9].m_index =
+		g_displayRenderer->CreateTextureResource("Game Data\\HUD\\Weapon icon targas\\shockwave.tga", 0, -1, 1, 1);
+	p_records->SetFullTextureRegion(9);
+	p_records->m_records[10].m_index =
+		g_displayRenderer->CreateTextureResource("Game Data\\HUD\\Weapon icon targas\\bloodhound.tga", 0, -1, 1, 1);
+	p_records->SetFullTextureRegion(10);
+	p_records->m_records[11].m_index =
+		g_displayRenderer->CreateTextureResource("Game Data\\HUD\\Weapon icon targas\\corkscrew.tga", 0, -1, 1, 1);
+	p_records->SetFullTextureRegion(11);
+	p_records->m_records[12].m_index =
+		g_displayRenderer->CreateTextureResource("Game Data\\HUD\\Weapon icon targas\\slizer disc.tga", 0, -1, 1, 1);
+	p_records->SetFullTextureRegion(12);
+	p_records->m_records[13].m_index =
+		g_displayRenderer->CreateTextureResource("Game Data\\HUD\\Weapon icon targas\\thunderball.tga", 0, -1, 1, 1);
+	p_records->SetFullTextureRegion(13);
+	p_records->m_records[14].m_index =
+		g_displayRenderer->CreateTextureResource("Game Data\\HUD\\Weapon icon targas\\stealth.tga", 0, -1, 1, 1);
+	p_records->SetFullTextureRegion(14);
+	p_records->m_records[15].m_index =
+		g_displayRenderer->CreateTextureResource("Game Data\\HUD\\Weapon icon targas\\timer 01.tga", 0, -1, 1, 1);
+	p_records->SetFullTextureRegion(15);
+	p_records->m_records[16].m_index =
+		g_displayRenderer->CreateTextureResource("Game Data\\HUD\\Weapon icon targas\\timer 02.tga", 0, -1, 1, 1);
+	p_records->SetFullTextureRegion(16);
+	p_records->m_records[17].m_index =
+		g_displayRenderer->CreateTextureResource("Game Data\\HUD\\Weapon icon targas\\timer 03.tga", 0, -1, 1, 1);
+	p_records->m_records[17].SetFullRegion();
+	p_records->m_records[18].m_index =
+		g_displayRenderer->CreateTextureResource("Game Data\\HUD\\Weapon icon targas\\timer 04.tga", 0, -1, 1, 1);
+	p_records->m_records[18].SetFullRegion();
+	p_records->m_records[19].m_index =
+		g_displayRenderer->CreateTextureResource("Game Data\\HUD\\Weapon icon targas\\timer 05.tga", 0, -1, 1, 1);
+	p_records->m_records[19].SetFullRegion();
+	p_records->m_records[20].m_index =
+		g_displayRenderer->CreateTextureResource("Game Data\\HUD\\Weapon icon targas\\timer 06.tga", 0, -1, 1, 1);
+	p_records->m_records[20].SetFullRegion();
 
 	// Retail 0x0056be90.
 	static LegoChar mapPath[128];
