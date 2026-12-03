@@ -1509,6 +1509,44 @@ character part presets, NormalizeCarDisplayIndexedRecords.
   draft used 0.0235 for the heights too, so the stripes covered only the
   top three quarters of the screen. Debug display only.
 
+Float-constant scan of the 200 largest drafts (side.py over rank2's list,
+`fltdiff.py`): the other differences are VC6 folding (0.07 * 3.5, 1536 * 4,
+x * 0.0625 twice), immediates against loads, or sign-folded subtractions; no
+other behaviour difference found that way.
+
+### Results
+
+2192 -> **2213 exact** (2239 implemented, 26 near; compare.py exit 0, no
+exact function lost). 154 drafts up, 5 down by alignment noise (the
+largest InitializeCharacterVisual 54.4 -> 51.5, code unchanged apart from
+the removed lazy template set-up that retail does not have; StartOfRace::
+GetStartScript 63.6 -> 61.7 from a newly named string). Byte-identical
+162.8 KB (15.4%) -> **173.6 KB (16.5%)** (tools/fork/scope.py).
+portable_check: clang-cl 548/551, avr32 176/551, 0 game-code failures;
+tests OK. Rebased onto work/thiscall-windows 6b1fae2a (round 14 merged plus
+docs and parallel-regression commits; no overlap).
+
+### What is left after round 15
+
+- **Templates still drafted**: the game manager's (above), the controller
+  scene's sound template 0x0047e160 (sInitSoundEffect, PS2 signature
+  `(String24, sFileName, String24, 6 ints, 5 floats, int, String24*, int,
+  6 floats, int)`), WaterCourseTemplate::WaterCourseTemplate (explicit
+  names, members built in place), the explosion boulder (a function-local
+  static, path as a string; retail registers an empty destructor with
+  atexit, so its template type has a user-declared destructor), the
+  wheel and brick templates built inside LegoCar / CarBase / the brick
+  manager (sInitWheel, sInitLegoCarBrick: same constructor pattern, inside
+  large unsplit drafts), and the avoid-list foyer templates
+  (InitializeDefaultSizeFoyerTemplate, InitializePlayerFoyerTemplate,
+  ControllerStartupScene: SkinnedModelTemplate fits them).
+- foyercachemodeltemplate.h duplicates SkinnedModelTemplate (used by the
+  foyer asset cache, avoid-list).
+- The car builder panel initialiser (62.5): a register swap (ecx/edx for 0
+  and 5).
+- GetMenuInputName 85: the safe read for code -1 and the unlabelled static
+  buffer.
+
 ## Patterns (apply them to other drafts)
 
 - **Render-state cache inlined.** Most retail callers test
