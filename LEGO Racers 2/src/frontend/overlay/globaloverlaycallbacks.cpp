@@ -157,7 +157,7 @@ LegoFloat __fastcall MeasureGlobalOverlayText(GlobalOverlayRecord* p_record, voi
 			}
 			if (replacements != NULL) {
 				advance =
-					GetGlobalOverlayGlyphReplacementAdvance(replacements, NULL, (LegoU32) character - 0xd903, font);
+					DecompThiscallFunction(&GetGlobalOverlayGlyphReplacementAdvance, replacements, (LegoU32) character - 0xd903, font);
 			}
 		}
 		else if (character == 0x20) {
