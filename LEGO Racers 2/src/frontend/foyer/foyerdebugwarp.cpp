@@ -12,7 +12,8 @@
 //   StorySession::RecordRaceResult does, and advances the step by one.
 // - F6 (rising edge, manager state 1) puts the car on the next foyer hot spot
 //   (the jump points to other worlds and the like), in slot order, and logs
-//   its slot and position.
+//   its slot and position. F5 does the same downwards (the first F5 goes to
+//   the highest slot), so a far slot is reached without passing the others.
 // - Every 2 seconds, and on each warp, a line with the car's position, the
 //   goal and the story step goes to %TEMP%\lr2-foyer.log.
 
@@ -34,6 +35,7 @@ static LegoS32 g_foyerWarpEnabled = -1;
 static LegoBool32 g_foyerWarpKeyDown = FALSE;
 static LegoBool32 g_foyerSkipKeyDown = FALSE;
 static LegoBool32 g_foyerSpotKeyDown = FALSE;
+static LegoBool32 g_foyerSpotBackKeyDown = FALSE;
 static LegoS32 g_foyerSpotLast = -1;
 static DWORD g_foyerWarpLastLog = 0;
 
@@ -133,11 +135,19 @@ static void ForkFoyerDebugUpdateBody(FoyerManager* p_manager)
 	LegoBool32 spotDown = (GetAsyncKeyState(VK_F6) & 0x8000) != 0 || ForkTestHooksScriptKeyDown(0x40);
 	LegoBool32 spotPressed = spotDown && !g_foyerSpotKeyDown;
 	g_foyerSpotKeyDown = spotDown;
-	if (spotPressed && p_manager->m_state == 1) {
+	LegoBool32 backDown = (GetAsyncKeyState(VK_F5) & 0x8000) != 0 || ForkTestHooksScriptKeyDown(0x3f);
+	LegoBool32 backPressed = backDown && !g_foyerSpotBackKeyDown;
+	g_foyerSpotBackKeyDown = backDown;
+	if ((spotPressed || backPressed) && p_manager->m_state == 1) {
 		// The hot spots (cFoyerHotSpot, foyerhotspot.cpp) sit in m_objectStates
-		// at their slot; their sphere centre is at +0x58.
+		// at their slot; their sphere centre is at +0x58. F6 goes up the slots,
+		// F5 down (the first F5 starts from the highest slot).
+		LegoS32 from = g_foyerSpotLast;
+		if (!spotPressed && from < 0) {
+			from = 0;
+		}
 		for (LegoS32 step = 1; step <= 13; ++step) {
-			LegoS32 slot = (g_foyerSpotLast + step) % 13;
+			LegoS32 slot = spotPressed ? (from + step) % 13 : (from + 13 * 2 - step) % 13;
 			GameObject* spot = (GameObject*) p_manager->m_objectStates[slot];
 			if (spot == NULL) {
 				continue;
