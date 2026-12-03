@@ -26,6 +26,7 @@ DECOMP_STATIC_ASSERT(sizeof(TextBoxFormattingState) == 0x2c0);
 extern TextBoxFormattingState g_textBoxFormattingState;
 
 struct TextBoxManager : GameObject {
+	void ResetActive();
 	void UpdateFade(LegoFloat p_fade);
 	TextBoxManager(GameObjectTemplate* p_template);
 	void Initialize();
@@ -37,6 +38,8 @@ DECOMP_SIZE_ASSERT(TextBoxManager, 0x5c);
 DECOMP_STATIC_ASSERT(offsetof(TextBoxManager, m_nestedManager) == 0x58);
 
 struct NestedTextBoxManagerPrefix : GameObject {
+	LegoBool32 HasActivePauseTarget();
+	void UpdateVoiceResource(LegoFloat p_elapsedSeconds);
 	NestedTextBoxManagerPrefix(GameObjectTemplate* p_template);
 	LegoU32 m_active;   // 0x58
 	LegoS32 m_selected; // 0x5c
@@ -44,7 +47,12 @@ struct NestedTextBoxManagerPrefix : GameObject {
 	LegoU32 m_unk0x64;
 	LegoU32 m_unk0x68;
 	LegoFloat m_scale; // 0x6c
-	LegoU32 m_unk0x70;
+	// 0x70, the speaking voice. m_unk0x70 is its old name, still used by
+	// frontend/dialogue/npctextsetup.cpp; drop it once that file is updated.
+	union {
+		AudioSourceRecord* m_voice;
+		LegoU32 m_unk0x70;
+	};
 	LegoS32 m_selectedResource;  // 0x74
 	LegoFloat m_resourceElapsed; // 0x78
 	GlobalOverlaySprite* m_sprites0x7c[11];
@@ -118,9 +126,6 @@ LegoU32 __fastcall NestedTextBoxManagerGetObjectSize(GameObject*, void*);
 LegoU32 __fastcall NestedTextBoxManagerUpdate(GameObject*, void*, LegoFloat p_elapsedSeconds);
 void __fastcall ClearTextBoxManagerResources(GameObject*, void*);
 void __fastcall ReleaseTextBoxManagerResource(GameObject*, void*);
-void __fastcall UpdateTextBoxVoiceResource(GameObject*, void*, LegoFloat p_elapsedSeconds);
-void __fastcall ResetActiveTextBoxManager(GameObject*, void*);
-LegoBool32 __fastcall HasActiveTextBoxPauseTarget(GameObject*, void*);
 AudioSourceRecord* __fastcall SelectTextBoxVoice(
 	NestedTextBoxManagerPrefix*,
 	void*,

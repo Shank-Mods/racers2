@@ -3,6 +3,7 @@
 #include "frontend/foyer/controllerfoyerlifecycle.h"
 #include "frontend/foyer/controllerfoyertaskmanager.h"
 #include "frontend/foyer/foyermanager.h"
+#include "frontend/overlay/textboxmanager.h"
 #include "game/controller/gamecontroller.h"
 #include "game/objects/gameobjectrenderprep.h"
 #include "game/session/gamecontrollerplayers.h"
@@ -38,7 +39,6 @@ DECOMP_STATIC_ASSERT(offsetof(ControllerModeMenuDispatch, m_update) == 0x1c);
                     // 40a170
                // 408bf0
 void* __cdecl GetControllerTaskManager();                                                         // 45ba20
-void __fastcall ResetActiveTextBoxManager(GameObject*, void*);                                    // 439030
 void __fastcall ClearTextBoxManagerResources(GameObject*, void*);                                 // 438540
 void __cdecl ResetControllerInputState();                                                         // 47e3b0
 void __cdecl ResetControllerTaskOverlayState();                                                   // 45ba70
@@ -171,7 +171,7 @@ void GameController::PrepareControllerSelection()
 // STUB: LEGORACERS2 0x00408850
 void GameController::ResetControllerSelection()
 {
-	DecompThiscallFunctionVoid(&ResetActiveTextBoxManager, m_textBoxManager);
+	((TextBoxManager*) m_textBoxManager)->ResetActive();
 
 	void* modeMenu = (void*) m_unk0xdc;
 	if (modeMenu != NULL) {
@@ -434,21 +434,11 @@ void GameController::PrepareSelectedGameModeScene()
 	heap->WalkAddressRange();
 }
 
-struct TextBoxManagerResetView {
-	undefined m_prefix[0x58];
-	GameObject* m_nestedManager;
-};
-
-struct NestedTextBoxManagerResetView {
-	undefined m_prefix[0x58];
-	LegoU32 m_active;
-};
-
 // FUNCTION: LEGORACERS2 0x00439030
-void __fastcall ResetActiveTextBoxManager(GameObject* p_textBoxManager, void*)
+void TextBoxManager::ResetActive()
 {
-	GameObject* nestedManager = ((TextBoxManagerResetView*) p_textBoxManager)->m_nestedManager;
-	if (((NestedTextBoxManagerResetView*) nestedManager)->m_active != 0) {
+	GameObject* nestedManager = m_nestedManager;
+	if (((NestedTextBoxManagerPrefix*) nestedManager)->m_active != 0) {
 		DecompThiscallFunctionVoid(&ClearTextBoxManagerResources, nestedManager);
 	}
 }
