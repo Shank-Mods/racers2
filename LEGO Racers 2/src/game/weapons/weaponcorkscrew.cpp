@@ -45,9 +45,6 @@ void __fastcall AddCharacterCollisionParticle(
 LegoS32 __fastcall GetModelPointSortKey(DisplayRenderer*, void*, const Vector3*);                  // 4bdf00
  // 4a5b90
 
-// Retail passes the writable empty string at 0x00553888; its extent is unknown.
-static LegoChar g_corkscrewEmptyName[8] = "";
-
 void __fastcall UpdateFoyerSceneTargetOscillation(void*, void*); // 4d7460
 
 // ---------------------------------------------------------------------------
@@ -56,6 +53,19 @@ void __fastcall UpdateFoyerSceneTargetOscillation(void*, void*); // 4d7460
 // its helper at 0x004d7460 "target oscillation". Field meanings beyond the
 // axis and speed are not established.
 struct SceneSpinnerTemplate {
+	SceneSpinnerTemplate(
+		const GameObjectTemplate& p_base,
+		const Vector3& p_axis,
+		LegoFloat p_speed,
+		const Vector3& p_unk0x44,
+		LegoFloat p_unk0x50,
+		LegoFloat p_unk0x54,
+		LegoFloat p_unk0x58
+	)
+		: m_base(p_base), m_axis(p_axis), m_speed(p_speed), m_unk0x44(p_unk0x44), m_unk0x50(p_unk0x50),
+		  m_unk0x54(p_unk0x54), m_unk0x58(p_unk0x58)
+	{
+	}
 	GameObjectTemplate m_base; // 0x00
 	Vector3 m_axis;            // 0x34
 	LegoFloat m_speed;         // 0x40
@@ -163,28 +173,18 @@ static const GameObjectDispatchView g_sceneSpinnerDispatch = {
 };
 
 // ---------------------------------------------------------------------------
-// Templates. Retail fills each in a start-up initialiser.
+// Templates, each built by its start-up initialiser (staticinitializers.h).
+// The drill's spinner: axis (0, 0, 1) and speed 600, everything else zero.
 // GLOBAL: LEGORACERS2 0x00573a80
-static SceneSpinnerTemplate g_corkscrewSpinnerTemplate;
-
-// Axis (0, 0, 1) and speed 600; everything else zero.
-// STUB: LEGORACERS2 0x004835e0
-static void InitializeCorkscrewSpinnerTemplate()
-{
-	g_corkscrewSpinnerTemplate.m_base.m_flags = 0;
-	g_corkscrewSpinnerTemplate.m_base.m_first = CharBuffer24("NoName");
-	g_corkscrewSpinnerTemplate.m_base.m_second = CharBuffer24(g_corkscrewEmptyName);
-	g_corkscrewSpinnerTemplate.m_axis.m_x = 0.0f;
-	g_corkscrewSpinnerTemplate.m_axis.m_y = 0.0f;
-	g_corkscrewSpinnerTemplate.m_axis.m_z = 1.0f;
-	g_corkscrewSpinnerTemplate.m_speed = 600.0f;
-	g_corkscrewSpinnerTemplate.m_unk0x44.m_x = 0.0f;
-	g_corkscrewSpinnerTemplate.m_unk0x44.m_y = 0.0f;
-	g_corkscrewSpinnerTemplate.m_unk0x44.m_z = 0.0f;
-	g_corkscrewSpinnerTemplate.m_unk0x50 = 0.0f;
-	g_corkscrewSpinnerTemplate.m_unk0x54 = 0.0f;
-	g_corkscrewSpinnerTemplate.m_unk0x58 = 0.0f;
-}
+static SceneSpinnerTemplate g_corkscrewSpinnerTemplate = SceneSpinnerTemplate(
+	GameObjectTemplate(0),
+	Vector3Value(0.0f, 0.0f, 1.0f),
+	600.0f,
+	Vector3Value(0.0f, 0.0f, 0.0f),
+	0.0f,
+	0.0f,
+	0.0f
+);
 
 // The drill at the rocket's tip, 2.67 ahead; built by its start-up
 // initialiser (staticinitializers.h).
@@ -877,14 +877,6 @@ static FoyerModelRenderTemplate g_diskSensorTemplate = FoyerModelRenderTemplate(
 );
 
 // ---------------------------------------------------------------------------
-struct CorkscrewTemplateStartup {
-	CorkscrewTemplateStartup()
-	{
-		InitializeCorkscrewSpinnerTemplate();
-	}
-};
-static CorkscrewTemplateStartup g_corkscrewTemplateStartup;
-
 GameObject* __fastcall ConstructSceneSpinner(void*, void*, SceneSpinnerTemplate*);
 GameObject* __fastcall ConstructDiskSensor(void*, void*);
 

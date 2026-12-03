@@ -1166,6 +1166,10 @@
 // Static initializer for g_animationShortBlendRate
 
 // game/weapons/weaponcorkscrew.cpp
+// FUNCTION: LEGORACERS2 0x004835e0
+// Static initializer for g_corkscrewSpinnerTemplate
+
+// game/weapons/weaponcorkscrew.cpp
 // FUNCTION: LEGORACERS2 0x004836e0
 // Static initializer for g_corkscrewDrillTemplate
 
