@@ -108,6 +108,7 @@ and the configured executable themselves, so run them from anywhere.
 | `sweep_constants.py [out.json]` | Find unmapped strings and floats used by drafts, verified in both executables. |
 | `catch_crash.py [seconds]` | Attach to the running game and log the first access violation in its code (`%TEMP%\lr2-crash.log`, read with `resolve_stack.py`). |
 | `quick_test.py [--seconds 85] [--shots 10,30,60]` | One test run in one command: launches the game, stops at the first guard, crash, error dialog or exit (no fixed wait), prints the outcome with the named stack or the dialog's text, screenshots the game window at the given times and says whether the picture changed between shots. `--isolate DIR` gives the run its own TMP/TEMP for logs. |
+| `parallel_regression.py [--jobs 4] [--cases-file FILE]` | The standard regression (24 tracks with `/autodrive`, 5 demos, 65 s each) with several windowed copies at once, one combined report; see "Parallel regression" below. |
 | `d3dlog/` | Proxy `d3d8.dll` (VC6, `build.cmd`) that logs whole frames of Direct3D 8 calls with the back buffer, per-draw pixel probes and vertex/index dumps, for the rebuild or an unchanged copy of the original in `build
 etail-copy`. `d3dlog_state.py` summarises each draw's state. See `tools/fork/d3dlog/README.md`. |
 
@@ -130,8 +131,9 @@ link when nothing changed. It compares file contents, not timestamps
 copy or edited during a build is still recompiled; a plain build clears the
 record. A change in the compiler flags or toolchain forces
 a full rebuild. Run a plain full build (no `--incremental`) before compare.py
-when in doubt. Only one copy of the game can run at a time: it holds the
-"Saracen II" mutex (`gameentry.cpp`), and quick_test refuses to start while one
+when in doubt. Normally only one copy of the game can run at a time: it holds the
+"Saracen II" mutex (`gameentry.cpp`; `/allowmultiple` lifts that, see the
+parallel regression below), and quick_test refuses to start while one
 is running. The attract demo only starts after about 45 s idle on the main
 menu, so give quick_test at least `--seconds 70` to see a race, or use the
 fork test option below.
@@ -321,6 +323,73 @@ it work:
   name. Without the fix no head model was loaded and Choose Racer crashed.
 On this PC's save, Arcade offers Sandy Bay, Dino Island, Mars and Arctic.
 Xalax is locked by the save, not by a bug.
+
+### Parallel regression
+
+```powershell
+.venv\Scripts\python.exe tools\fork\parallel_regression.py            # 29 cases, 4 at once
+.venv\Scripts\python.exe tools\fork\parallel_regression.py --list     # cases and full command lines only
+.venv\Scripts\python.exe tools\fork\parallel_regression.py --jobs 2 --only demo --cases-file my-cases.txt
+```
+
+`tools/fork/parallel_regression.py` runs the regression used since
+2026-11-29 (`/race 0 /track 1-4` and `/race 1-4 /track 1-5`, all with
+`/autodrive`, then `/demo 0-4`; 65 s each) with `--jobs` copies of the rebuild
+at once (default 4). `--cases-file` adds cases, one `name | game arguments`
+(or just the arguments) per line; `--no-default` drops the standard 29;
+`--only TEXT` keeps matching names. It writes `report.txt` and `report.json`
+in the output folder (default `%TEMP%\lr2-parallel\<date-time>`; per case:
+outcome, detail, time, picture changing, screenshots, named guard/crash stack,
+capture method, warnings), prints the report, and exits 1 when any case
+failed (2 when it refused to start).
+
+How each copy runs (as quick_test.py, through Explorer from the installation
+folder, attached as a debugger):
+
+- `/allowmultiple` (fork option, `gameentry.cpp`): the mutex is named after
+  the process id. Retail's `/windowed /width W /height H /windowx X /windowy Y`
+  (`rendererinitialize.cpp`, `nativewindow.cpp`) give a 4:3 window tiled over
+  the work area (4 copies: 2 x 2; 424 x 318 on this PC's 1024 x 768 screen,
+  640 x 480 at most). The game reads `windowx 0` as "let Windows choose", so
+  tiles start at 1. The runner moves a window that is elsewhere (position only).
+- Its own TMP/TEMP folder (`<out>\<case>\temp`). Every log the fork writes
+  (`lr2-unfinished.log`, `lr2-network.log`, `lr2-editorview.log`,
+  `lr2-foyer.log`) is found with `GetTempPath`, which reads TMP/TEMP, so they
+  are per copy without a game change; quick_test's `--isolate` uses the same.
+- Outcomes as quick_test: `guard`, `crash` (access violation in the game's
+  code, or any second-chance one), `dialog` (error box), `exit` (the game ended
+  by itself: a failure here, a race or demo should not), `ok` (ran the full
+  65 s), plus `no-start`/`no-attach`/`aborted`/`not-run`. A case also fails if
+  its picture never changed between shots (`--allow-frozen` accepts that).
+- Screenshots by window handle: `PrintWindow` with `PW_CLIENTONLY |
+  PW_RENDERFULLCONTENT` (DWM's copy, so a covered window still comes out),
+  then a copy from the window's DC, then the screen area; an all-black result
+  moves on to the next method. The report names the method used.
+- No key is ever sent. Cases that need keys or could write files are refused
+  (`/options`, `/savecontroldata`, `/generateocclusion`, `/network`,
+  `/devmode`, `/foyer`, `/warp`, `/explore`; a race without `/autodrive`; a
+  case without `/race`, `/demo`, `/credits` or `/bonus`), as are the options the
+  runner sets itself. Saves: the GameSave file is written only by
+  `SecondaryManager::UpdateSpecialMode` (`0x00428270`, Save menu); the registry
+  only by the `/options` dialog and the first-start language menu; photos need
+  F10. None is reachable without keys. As a check the runner compares
+  `Documents\Games\LEGO Racers 2` before and after and fails the run if
+  anything there changed.
+
+Expected time: one at a time the 29 cases take about 34 minutes (65 s plus
+about 5 s each); with 4 copies about 9-10 minutes if the PC keeps up. The
+copies share CPU and GPU, so each runs at a lower frame rate and covers less
+of its race in 65 s; use `--jobs 2` on a slow PC.
+
+Limits: windowed, not fullscreen as the sequential runs (a mode-specific bug
+shows in only one of them). The copies share the save and settings (read only
+here) and the installation folder. The game opens music
+(`DigitalMusicController::OpenWaveFile`) and commentary
+(`CommentaryAudioStream`) files without sharing, as retail: when two copies
+want the same file at once the second gets no music, or its commentary hits
+`DebugBreak`, which the runner continues and reports as a warning. Launches
+are one at a time, which makes it rare; `--extra-args "_nomusic"` (retail
+option) removes the music half. Confirm any failure alone with quick_test.py.
 
 ## Lessons learned
 
