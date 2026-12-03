@@ -1409,9 +1409,8 @@ class DebuggerThread(threading.Thread):
                 elif code == self.EXCEPTION:
                     exception, _, _, address = struct.unpack_from("<IIQQ", event, 16)
                     first_chance = struct.unpack_from("<I", event, 168)[0]
-                    if exception == ACCESS_VIOLATION and (self.d.qt.CODE_START <= address < self.d.qt.CODE_END
-                                                          or first_chance == 0):
-                        self.crash(pid, tid, event, first_chance, address)
+                    if self.d.qt.is_fatal(exception, address, first_chance):
+                        self.crash(pid, tid, event, first_chance, address, exception)
                         continue
                     if exception in (BREAKPOINT, WX86_BREAKPOINT):
                         self.breakpoints[exception] += 1
@@ -1428,15 +1427,15 @@ class DebuggerThread(threading.Thread):
             if not exited:
                 self.post("detached", bool(kernel32.DebugActiveProcessStop(self.pid)))
 
-    def crash(self, pid, tid, event, first_chance, address):
+    def crash(self, pid, tid, event, first_chance, address, exception=ACCESS_VIOLATION):
         """Record registers and stack, tell the main thread, end the copy,
         then name the stack (the copy is already gone by then)."""
         info = struct.unpack_from("<QQ", event, 48)
         try:
-            self.d.qt.record_crash(self.process, tid, info, first_chance, address, self.crash_log)
+            self.d.qt.record_crash(self.process, tid, info, first_chance, address, self.crash_log, exception)
         except Exception as error:
             self.post("note", "crash record failed: %s" % error)
-        self.post("crash", address, first_chance)  # before the copy ends: see Runner.step_running
+        self.post("crash", address, first_chance, self.d.qt.exception_name(exception))  # before the copy ends: see Runner.step_running
         self.d.terminate(self.process)
         self.d.kernel32.ContinueDebugEvent(pid, tid, self.DBG_CONTINUE)
         self.post("crash-stack", resolve_stack(self.crash_log, self.map_file))
@@ -1870,11 +1869,11 @@ class Runner:
                 if instance.state == "running":
                     self.stop(instance, "no-attach", "debugger attach failed: %d" % values[0], shot=False)
             elif kind == "crash":
-                address, first_chance = values
-                self.log(instance, "access violation at 0x%08x (first chance %d); the debugger thread ends the copy"
-                         % (address, first_chance), when)
+                address, first_chance, name = values
+                self.log(instance, "%s at 0x%08x (first chance %d); the debugger thread ends the copy"
+                         % (name, address, first_chance), when)
                 if instance.state in ("running", "stopping"):
-                    instance.outcome, instance.detail = "crash", "access violation at 0x%08x" % address
+                    instance.outcome, instance.detail = "crash", "%s at 0x%08x" % (name, address)
                     instance.stop_reason = "crash"
                     instance.killed = True
                     self.end(instance)

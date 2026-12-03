@@ -24,7 +24,8 @@ Explorer, from the installation folder), attaches as a debugger and watches,
 stopping at the FIRST of:
 
   guard    an unfinished-function guard wrote its log (address + named stack)
-  crash    an access violation in the game's code (registers + named stack)
+  crash    an access violation, divide by zero or other fatal exception in the
+           game's code (registers + named stack)
   dialog   an error message box (its text is printed, e.g. "Unknown object
            class name 'cFoo'")
   exit     the game exited (exit code)
@@ -92,6 +93,34 @@ DBG_CONTINUE = 0x00010002
 DBG_EXCEPTION_NOT_HANDLED = 0x80010001
 ACCESS_VIOLATION = 0xC0000005
 CODE_START, CODE_END = 0x00401000, 0x00600000
+# Exceptions that end the game when nobody handles them: a run stops on the
+# first one in the game's code (or on any second-chance one) and records the
+# registers and the stack, as for an access violation.
+FATAL_EXCEPTIONS = {
+    ACCESS_VIOLATION: "access violation",
+    0xC000001D: "illegal instruction",
+    0xC000008C: "array bounds exceeded",
+    0xC000008D: "float denormal operand",
+    0xC000008E: "float divide by zero",
+    0xC000008F: "float inexact result",
+    0xC0000090: "float invalid operation",
+    0xC0000091: "float overflow",
+    0xC0000092: "float stack check",
+    0xC0000093: "float underflow",
+    0xC0000094: "integer divide by zero",
+    0xC0000095: "integer overflow",
+    0xC0000096: "privileged instruction",
+    0xC00000FD: "stack overflow",
+}
+
+
+def is_fatal(exception, address, first_chance):
+    """Whether a debug exception is one a run should stop on."""
+    return exception in FATAL_EXCEPTIONS and (CODE_START <= address < CODE_END or first_chance == 0)
+
+
+def exception_name(exception):
+    return FATAL_EXCEPTIONS.get(exception, "exception 0x%08x" % exception)
 WOW64_CONTEXT_FULL = 0x10003
 WOW64_CONTEXT_SIZE = 0x2CC
 REGISTERS_OFFSET = 0x9C  # Edi, Esi, Ebx, Edx, Ecx, Eax, Ebp, Eip, SegCs, EFlags, Esp
@@ -288,7 +317,7 @@ def read(process, address, size):
     return buffer.raw[:done.value]
 
 
-def record_crash(process, tid, info, first_chance, address, log):
+def record_crash(process, tid, info, first_chance, address, log, exception=ACCESS_VIOLATION):
     thread = kernel32.OpenThread(0x1FFFFF, False, tid)
     context = ctypes.create_string_buffer(WOW64_CONTEXT_SIZE)
     struct.pack_into("<I", context, 0, WOW64_CONTEXT_FULL)
@@ -299,8 +328,12 @@ def record_crash(process, tid, info, first_chance, address, log):
     words = [struct.unpack_from("<I", stack, i)[0] for i in range(0, len(stack) - 3, 4)]
     trail = [registers["eip"]] + [w for w in words if CODE_START <= w < CODE_END]
     with open(log, "w") as f:
-        f.write("Access violation (%s 0x%08x, first chance %d) at 0x%08x\n"
-                % ("write" if info[0] else "read", info[1], first_chance, address))
+        if exception == ACCESS_VIOLATION:
+            f.write("Access violation (%s 0x%08x, first chance %d) at 0x%08x\n"
+                    % ("write" if info[0] else "read", info[1], first_chance, address))
+        else:
+            f.write("%s (0x%08x, first chance %d) at 0x%08x\n"
+                    % (exception_name(exception).capitalize(), exception, first_chance, address))
         f.write(" ".join("%s=%08x" % (n, registers[n]) for n in names if n not in ("cs", "eflags")) + "\n")
         f.write("stack: " + " ".join("%08x" % w for w in trail[:40]) + "\n")
 
@@ -418,8 +451,8 @@ def run_hooked(args, script, game_args, exe):
                 exception, _, _, address = struct.unpack_from("<IIQQ", event, 16)
                 first_chance = struct.unpack_from("<I", event, 168)[0]
                 info = struct.unpack_from("<QQ", event, 48)
-                if exception == ACCESS_VIOLATION and (CODE_START <= address < CODE_END or first_chance == 0):
-                    record_crash(process, tid, info, first_chance, address, crash_log)
+                if is_fatal(exception, address, first_chance):
+                    record_crash(process, tid, info, first_chance, address, crash_log, exception)
                     outcome = "crash"
                     kernel32.ContinueDebugEvent(event_pid, tid, DBG_CONTINUE)
                     break
@@ -458,6 +491,9 @@ def run_hooked(args, script, game_args, exe):
         for line in name_stack(guard_log)[:12]:
             print("  " + line)
     elif outcome == "crash":
+        if os.path.exists(crash_log):
+            with open(crash_log, errors="replace") as f:
+                print("  " + f.readline().strip())
         for line in name_stack(crash_log)[:14]:
             print("  " + line)
     print("test log: %s (%d state lines, last at %.1f test seconds)" % (log_path, summary["states"],
@@ -641,8 +677,8 @@ def main():
                 info = struct.unpack_from("<QQ", event, 48)
                 # In the game's code at once; anywhere else (a DLL, a bad jump) once
                 # the game did not handle it (second chance).
-                if exception == ACCESS_VIOLATION and (CODE_START <= address < CODE_END or first_chance == 0):
-                    record_crash(process, tid, info, first_chance, address, crash_log)
+                if is_fatal(exception, address, first_chance):
+                    record_crash(process, tid, info, first_chance, address, crash_log, exception)
                     outcome = "crash"
                     kernel32.ContinueDebugEvent(event_pid, tid, DBG_CONTINUE)
                     break
@@ -679,6 +715,9 @@ def main():
         for line in name_stack(guard_log)[:12]:
             print("  " + line)
     elif outcome == "crash":
+        if os.path.exists(crash_log):
+            with open(crash_log, errors="replace") as f:
+                print("  " + f.readline().strip())
         for line in name_stack(crash_log)[:14]:
             print("  " + line)
     valid = [f for f in fingerprints if f]

@@ -227,6 +227,20 @@ class ParallelHookTests(unittest.TestCase):
         self.assertEqual(status, 0)
 
 
+class FatalExceptionTests(unittest.TestCase):
+    """The runners stop on any fatal exception in the game's code, not only
+    on access violations (a rare divide by zero while a race loads)."""
+
+    def test_is_fatal(self):
+        import quick_test as qt
+        self.assertTrue(qt.is_fatal(0xC0000094, 0x00414312, 1))
+        self.assertTrue(qt.is_fatal(0xC0000005, 0x00414312, 1))
+        self.assertTrue(qt.is_fatal(0xC00000FD, 0x7FFE0000, 0))  # second chance anywhere
+        self.assertFalse(qt.is_fatal(0xC0000094, 0x7FFE0000, 1))  # first chance in a DLL
+        self.assertFalse(qt.is_fatal(0x80000003, 0x00414312, 1))  # breakpoint
+        self.assertEqual(qt.exception_name(0xC0000094), "integer divide by zero")
+
+
 class SaveDirTests(unittest.TestCase):
     """The private user folder (/savedir) must stay short: the game keeps the
     save and settings paths in 128-character buffers (a long --out folder
