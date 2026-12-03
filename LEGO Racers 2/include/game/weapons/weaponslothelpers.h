@@ -15,16 +15,26 @@
 // routines (weaponnemesis.cpp, weaponshockwave.cpp, weaponstealth.cpp,
 // weaponthunderball.cpp). Retail writes all of these out in line.
 
-// Flag 8 hides an object; clearing it also raises flag 0x2000000.
+// Flag 8 hides an object; clearing it also raises flag 0x2000000. Retail
+// tests the flag again after changing it (one visibility setter written out
+// in line); the second test after hiding can never pass.
 inline void HideWeaponObject(GameObject* p_weapon)
 {
-	p_weapon->m_flags |= 8;
+	if ((p_weapon->m_flags & 8) != 8) {
+		p_weapon->m_flags |= 8;
+		if ((p_weapon->m_flags & 8) == 0) {
+			p_weapon->m_flags |= 0x2000000;
+		}
+	}
 }
 
 inline void ShowWeaponObject(GameObject* p_weapon)
 {
 	if ((p_weapon->m_flags & 8) != 0) {
-		p_weapon->m_flags = (p_weapon->m_flags & ~8u) | 0x2000000;
+		p_weapon->m_flags &= ~8;
+		if ((p_weapon->m_flags & 8) == 0) {
+			p_weapon->m_flags |= 0x2000000;
+		}
 	}
 }
 

@@ -179,6 +179,19 @@ const ShockwaveRingDispatch g_shockwaveRingDispatch = {
 	(void(__fastcall*)(ShockwaveRingPart*, void*)) & ShockwavePartNoOp
 };
 
+// Retail shuts the parts down through their tables' slot +0x10.
+static inline void ShutdownSnowCloudPart(ShockwaveSnowCloud* p_cloud)
+{
+	const ShockwaveSnowCloudDispatch* dispatch = (const ShockwaveSnowCloudDispatch*) p_cloud->m_vtable;
+	DecompThiscallVoid(&dispatch->m_shutdown, p_cloud);
+}
+
+static inline void ShutdownRingPart(ShockwaveRingPart* p_ring)
+{
+	const ShockwaveRingDispatch* dispatch = (const ShockwaveRingDispatch*) p_ring->m_ring.m_vtable;
+	DecompThiscallVoid(&dispatch->m_shutdown, p_ring);
+}
+
 // GLOBAL: LEGORACERS2 0x00533aac
 static const LegoFloat g_shockwaveGatherTime = 3.0f;
 // GLOBAL: LEGORACERS2 0x00533ab0
@@ -249,7 +262,7 @@ LegoFloat __fastcall GetWeaponShockwaveDuration(GameObject*, void*)
 
 // Slot +0x1c: removes the model object and releases the three sounds, the
 // snowflake texture, the ring and the snowflakes.
-// STUB: LEGORACERS2 0x0048a1e0
+// FUNCTION: LEGORACERS2 0x0048a1e0
 void __fastcall RemoveWeaponShockwave(GameObject* p_weapon, void*)
 {
 	DecompThiscallFunctionVoid(&RemoveThePits, p_weapon);
@@ -258,8 +271,8 @@ void __fastcall RemoveWeaponShockwave(GameObject* p_weapon, void*)
 	ReleaseWeaponSound(audio, ShockwaveSound(p_weapon, e_shockwaveFireSound));
 	ReleaseWeaponSound(audio, ShockwaveSound(p_weapon, e_shockwaveChargeSound));
 	g_displayRenderer->ReleaseTextureResourceReference(WeaponField<LegoS32>(p_weapon, 0x5b0), 1);
-	DecompThiscallFunctionVoid(&ShutdownShockwaveRing, GetShockwaveRing(p_weapon));
-	DecompThiscallFunctionVoid(&ShutdownShockwaveSnowCloud, GetShockwaveSnowCloud(p_weapon));
+	ShutdownRingPart(GetShockwaveRing(p_weapon));
+	ShutdownSnowCloudPart(GetShockwaveSnowCloud(p_weapon));
 }
 
 // Slot +0x5c: deploys the weapon and starts the charge sound.
@@ -277,12 +290,12 @@ void __fastcall DeployWeaponShockwave(GameObject* p_weapon, void*)
 }
 
 // Slot +0x60: hides and stops the weapon and frees the snowflakes.
-// STUB: LEGORACERS2 0x0048a2b0
+// FUNCTION: LEGORACERS2 0x0048a2b0
 void __fastcall StopWeaponShockwave(GameObject* p_weapon, void*)
 {
 	HideWeaponObject(p_weapon);
 	DecompThiscallFunctionVoid(&StopWeapon, p_weapon);
-	DecompThiscallFunctionVoid(&ShutdownShockwaveSnowCloud, GetShockwaveSnowCloud(p_weapon));
+	ShutdownSnowCloudPart(GetShockwaveSnowCloud(p_weapon));
 }
 
 // Slot +0x18: runs the phases. Returns the base update's result until the
@@ -291,7 +304,7 @@ void __fastcall StopWeaponShockwave(GameObject* p_weapon, void*)
 // at 0x0048a2b0.
 LegoU32 __fastcall UpdateWeaponShockwave(GameObject* p_weapon, void*, LegoFloat p_elapsed)
 {
-	LegoU32 result = UpdateWeapon(p_weapon, NULL, p_elapsed);
+	LegoU32 result = DecompThiscallFunction(&UpdateWeapon, p_weapon, p_elapsed);
 	if ((LegoS32) WeaponField<LegoU32>(p_weapon, 0x184) < 5) {
 		return result;
 	}
@@ -365,7 +378,7 @@ LegoU32 __fastcall UpdateWeaponShockwave(GameObject* p_weapon, void*, LegoFloat 
 			);
 			Vector3 carPosition = GetShockwaveCarPosition(p_weapon);
 			effects->m_explosions->AddFlash(0xffffff00, &carPosition, 2.0f, 500.0f);
-			DecompThiscallFunctionVoid(&ShutdownShockwaveSnowCloud, cloud);
+			ShutdownSnowCloudPart(cloud);
 			PlayWeaponSound(ShockwaveSound(p_weapon, e_shockwaveFireSound));
 		}
 		break;
@@ -551,7 +564,7 @@ void __fastcall StartShockwaveSnowCloud(ShockwaveSnowCloud* p_cloud, void*, Lego
 	frame.m_uv[0][1] = 1.0f;
 	frame.m_uv[1][0] = 1.0f;
 	frame.m_uv[1][1] = 0.0f;
-	ShutdownShockwaveSnowCloud(p_cloud, NULL);
+	ShutdownSnowCloudPart(p_cloud);
 	p_cloud->m_position.m_x = 0.0f;
 	p_cloud->m_position.m_y = 0.0f;
 	p_cloud->m_position.m_z = 0.0f;
