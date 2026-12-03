@@ -601,7 +601,17 @@ class Runner:
         instance.next_poll = time.time() + 0.3
         new = self.d.game_pids(self.image) - self.known_pids - set(self.running)
         if not new:
-            if instance.elapsed() > LAUNCH_TIMEOUT:
+            if os.path.exists(instance.exit_file):
+                # The wrapper saw the game end before it was ever found running
+                # (e.g. it refused to start).
+                time.sleep(0.2)
+                with open(instance.exit_file, errors="replace") as f:
+                    code = f.read().strip()
+                instance.outcome = "exit"
+                instance.detail = "the game ended before the debugger attached, code %s" % code
+                self.finish(instance)
+                self.launching = None
+            elif instance.elapsed() > LAUNCH_TIMEOUT:
                 instance.outcome, instance.detail = "no-start", "no game process within %d s" % LAUNCH_TIMEOUT
                 self.finish(instance)
                 self.launching = None
