@@ -21,7 +21,7 @@ its own address only on one path (for example the terrain editor path in
 
 | Area | Bytes | Status |
 | --- | ---: | --- |
-| DirectShow base classes `0x0049b940`-`0x004a21b0` ("AMUnblock", "LoadRegTypeLib", called from `MovieTextureRenderer`) | 26,528 | **Not game code.** This is `STRMBASE.LIB`, which the rebuild links (`docs/work-directshow.md`). Nothing to draft. |
+| DirectShow base classes `0x0049b940`-`0x004a21b0` ("AMUnblock", "LoadRegTypeLib", called from `MovieTextureRenderer`) | 26,528 | **Not game code.** The DirectX 8.0 SDK BaseClasses sample, which the rebuild builds and links; annotated as LIBRARY in `library_strmbase.h`, 267 of 272 bodies exact (`docs/library-identification.md`). Nothing to draft. |
 | Boss racers: `LegoBergRacer` / `cBergAIObject` (`0x0043dde0`-`0x0043e9b0`, `0x00453330`-`0x00454c80`), `LegoMechRacer` / `cMechAIObject` (`0x00445be0`-`0x00447290`, `0x004597c0`-`0x0045b1f0`), walker helper `0x00452460` | 19,264 | **Skipped: owned by another agent** (boss races; drafted on another branch, being merged). |
 | Static initialisers of header constants and factory names (16-32 byte functions writing one float or "noname"; about 450 of them) | 12,976 | Not needed: the rebuild's own static initialisation produces the values. Matching work only. |
 | Bonus games: `BonusGameManager` states, Sandy taxi game, Arctic balloon/barrel game (`0x004954e0`-`0x00499a00`) | 9,664 | **Skipped: owned by another agent** (bonus games; drafted on another branch, being merged). |
