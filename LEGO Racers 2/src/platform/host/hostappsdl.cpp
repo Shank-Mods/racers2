@@ -1,0 +1,556 @@
+// Host layer, SDL2 backend of the application and window interface
+// (docs/platform-layer.md, stage 2; interface in platform/host/hostapp.h).
+// A skeleton: one main window, the event pump turned into the messages the
+// game's window procedure and loop expect (close, activate/deactivate,
+// minimise/restore, typed characters, quit), message boxes, the cursor.
+// Keyboard, mouse and controllers are stage 3, the renderer (and so the
+// window's OpenGL flag) stage 5.
+//
+// Compiled when LR2_HOST_SDL is 1 (with SDL2's include folder on the path
+// and SDL2 linked). This PC has no SDL2: tools/fork/portable_check.py
+// compile-checks this file against port/sdl2-stub/SDL.h, which declares the
+// SDL2 functions used here with SDL2's signatures.
+#include "platform/host/hostapp.h"
+
+#if LR2_PLATFORM_LAYER && LR2_HOST_SDL
+
+#include <SDL.h>
+#include <stdlib.h>
+#include <string.h>
+
+#if LR2_HOST_POSIX
+#include <unistd.h>
+#endif
+
+// The game has one window (the development-mode child view is the window
+// itself here). Its handle is the SDL_Window pointer.
+static SDL_Window* s_window = NULL;
+static WNDPROC s_windowProcedure = NULL;
+static LegoBool32 s_closeQueued = FALSE;
+static LegoS32 s_cursorCount = 0;
+static LegoS16 s_f10Pressed = 0;
+
+// Posted messages waiting for the loop (a ring).
+#define HOST_SDL_QUEUE_SIZE 64
+static MSG s_queue[HOST_SDL_QUEUE_SIZE];
+static LegoU32 s_queueRead = 0;
+static LegoU32 s_queueWrite = 0;
+static LegoBool32 s_quitPosted = FALSE;
+static LegoS32 s_quitCode = 0;
+
+static HWND HostSdlHandle()
+{
+	return (HWND) s_window;
+}
+
+static void HostSdlPost(UINT p_message, WPARAM p_wParam, LPARAM p_lParam)
+{
+	LegoU32 next = (s_queueWrite + 1) % HOST_SDL_QUEUE_SIZE;
+	if (next == s_queueRead) {
+		return; // full: drop, as a full Win32 queue does
+	}
+	MSG* message = &s_queue[s_queueWrite];
+	memset(message, 0, sizeof(*message));
+	message->hwnd = HostSdlHandle();
+	message->message = p_message;
+	message->wParam = p_wParam;
+	message->lParam = p_lParam;
+	message->time = SDL_GetTicks();
+	s_queueWrite = next;
+}
+
+// One UTF-8 character of typed text as the game's single-byte character
+// (Latin-1); others are dropped.
+static void HostSdlPostText(const char* p_text)
+{
+	const unsigned char* cursor = (const unsigned char*) p_text;
+	while (*cursor != 0) {
+		LegoU32 character = *cursor++;
+		if (character >= 0xc0 && character < 0xe0 && (*cursor & 0xc0) == 0x80) {
+			character = ((character & 0x1f) << 6) | (*cursor++ & 0x3f);
+		}
+		else if (character >= 0x80) {
+			while ((*cursor & 0xc0) == 0x80) {
+				++cursor;
+			}
+			continue;
+		}
+		if (character < 0x100) {
+			HostSdlPost(WM_CHAR, (WPARAM) character, 1);
+		}
+	}
+}
+
+// Turns one SDL event into messages for the game.
+static void HostSdlTranslate(const SDL_Event* p_event)
+{
+	switch (p_event->type) {
+	case SDL_QUIT:
+		if (s_window != NULL && !s_closeQueued) {
+			s_closeQueued = TRUE;
+			HostSdlPost(WM_CLOSE, 0, 0);
+		}
+		break;
+	case SDL_WINDOWEVENT:
+		switch (p_event->window.event) {
+		case SDL_WINDOWEVENT_CLOSE:
+			if (s_window != NULL && !s_closeQueued) {
+				s_closeQueued = TRUE;
+				HostSdlPost(WM_CLOSE, 0, 0);
+			}
+			break;
+		case SDL_WINDOWEVENT_FOCUS_GAINED:
+			HostSdlPost(WM_ACTIVATE, WA_ACTIVE, 0);
+			HostSdlPost(WM_ACTIVATEAPP, 1, 0);
+			break;
+		case SDL_WINDOWEVENT_FOCUS_LOST:
+			HostSdlPost(WM_ACTIVATE, WA_INACTIVE, 0);
+			HostSdlPost(WM_ACTIVATEAPP, 0, 0);
+			break;
+		case SDL_WINDOWEVENT_MINIMIZED:
+			HostSdlPost(WM_SIZE, SIZE_MINIMIZED, 0);
+			break;
+		case SDL_WINDOWEVENT_RESTORED: {
+			int width = 0;
+			int height = 0;
+			if (s_window != NULL) {
+				SDL_GetWindowSize(s_window, &width, &height);
+			}
+			HostSdlPost(WM_SIZE, SIZE_RESTORED, (LPARAM) ((width & 0xffff) | ((height & 0xffff) << 16)));
+			break;
+		}
+		}
+		break;
+	case SDL_TEXTINPUT:
+		HostSdlPostText(p_event->text.text);
+		break;
+	case SDL_KEYDOWN:
+		// The main loop's screenshot key; the game's keyboard is stage 3.
+		if (p_event->key.keysym.scancode == SDL_SCANCODE_F10) {
+			s_f10Pressed = 1;
+		}
+		break;
+	}
+}
+
+static void HostSdlPump()
+{
+	SDL_Event event;
+	while (SDL_PollEvent(&event)) {
+		HostSdlTranslate(&event);
+	}
+}
+
+static LegoBool32 HostSdlTake(MSG* p_message, LegoBool32 p_remove)
+{
+	if (s_queueRead != s_queueWrite) {
+		*p_message = s_queue[s_queueRead];
+		if (p_remove) {
+			s_queueRead = (s_queueRead + 1) % HOST_SDL_QUEUE_SIZE;
+		}
+		return TRUE;
+	}
+	if (s_quitPosted) {
+		memset(p_message, 0, sizeof(*p_message));
+		p_message->message = WM_QUIT;
+		p_message->wParam = (WPARAM) s_quitCode;
+		if (p_remove) {
+			s_quitPosted = FALSE;
+		}
+		return TRUE;
+	}
+	return FALSE;
+}
+
+// Process.
+
+LegoBool32 HostClaimSingleInstance(const LegoChar*)
+{
+	// No system-wide lock here: several copies may run (a lock file in the
+	// user folder would go here).
+	return TRUE;
+}
+
+void HostActivateOtherInstance(const LegoChar*, const LegoChar*)
+{
+}
+
+void HostStartProcessServices()
+{
+	SDL_Init(SDL_INIT_VIDEO | SDL_INIT_EVENTS);
+}
+
+void HostStopProcessServices()
+{
+	SDL_Quit();
+}
+
+LegoU32 HostGetProcessId()
+{
+#if LR2_HOST_POSIX
+	return (LegoU32) getpid();
+#else
+	return 0;
+#endif
+}
+
+void HostSetCurrentDirectory(const LegoChar* p_path)
+{
+#if LR2_HOST_POSIX
+	LegoChar path[HOST_MAX_PATH];
+	size_t length = strlen(p_path);
+	if (length >= sizeof(path)) {
+		return;
+	}
+	for (size_t i = 0; i <= length; ++i) {
+		path[i] = p_path[i] == '\\' ? '/' : p_path[i];
+	}
+	if (chdir(path) != 0) {
+		return;
+	}
+#else
+	(void) p_path;
+#endif
+}
+
+void HostExitProcess(LegoU32 p_exitCode)
+{
+	exit((int) p_exitCode);
+}
+
+LegoU32 HostGetTotalPhysicalMemory()
+{
+	int megabytes = SDL_GetSystemRAM();
+	if (megabytes <= 0) {
+		return 0;
+	}
+	if (megabytes >= 4096) {
+		return 0xffffffff;
+	}
+	return (LegoU32) megabytes * 1024 * 1024;
+}
+
+// Messages.
+
+LegoBool32 HostPeekMessage(MSG* p_message, LegoBool32 p_remove)
+{
+	if (s_queueRead == s_queueWrite) {
+		HostSdlPump();
+	}
+	return HostSdlTake(p_message, p_remove);
+}
+
+LegoS32 HostWaitMessage(MSG* p_message)
+{
+	for (;;) {
+		if (HostPeekMessage(p_message, TRUE)) {
+			return p_message->message == WM_QUIT ? 0 : 1;
+		}
+		SDL_Event event;
+		if (!SDL_WaitEvent(&event)) {
+			return -1;
+		}
+		HostSdlTranslate(&event);
+	}
+}
+
+void HostDispatchMessage(MSG* p_message)
+{
+	if (p_message->message == WM_QUIT || s_windowProcedure == NULL || p_message->hwnd == NULL ||
+		p_message->hwnd != HostSdlHandle()) {
+		return;
+	}
+	s_windowProcedure(p_message->hwnd, p_message->message, p_message->wParam, p_message->lParam);
+}
+
+void HostPostQuitMessage(LegoS32 p_exitCode)
+{
+	s_quitPosted = TRUE;
+	s_quitCode = p_exitCode;
+}
+
+LRESULT HostDefaultWindowProc(HWND, UINT, WPARAM, LPARAM)
+{
+	return 0;
+}
+
+LegoS16 HostGetAsyncKeyState(LegoS32 p_virtualKey)
+{
+	if (p_virtualKey != VK_F10) {
+		return 0;
+	}
+	HostSdlPump();
+	LegoS16 state = s_f10Pressed;
+	s_f10Pressed = 0;
+	const Uint8* keys = SDL_GetKeyboardState(NULL);
+	if (keys != NULL && keys[SDL_SCANCODE_F10]) {
+		state = (LegoS16) (state | 0x8000);
+	}
+	return state;
+}
+
+// Windows.
+
+LegoBool32 HostRegisterWindowClass(HINSTANCE, const LegoChar*, WNDPROC p_windowProcedure, LegoU32, LegoBool32)
+{
+	// SDL has no window classes: keep the procedure for the main window.
+	if (!SDL_WasInit(SDL_INIT_VIDEO) && SDL_Init(SDL_INIT_VIDEO | SDL_INIT_EVENTS) != 0) {
+		return FALSE;
+	}
+	s_windowProcedure = p_windowProcedure;
+	return TRUE;
+}
+
+HWND HostCreateMainWindow(
+	HINSTANCE,
+	const LegoChar*,
+	const LegoChar* p_title,
+	LegoS32 p_x,
+	LegoS32 p_y,
+	LegoS32 p_width,
+	LegoS32 p_height,
+	LegoBool32 p_fullscreen,
+	LegoBool32
+)
+{
+	// Hidden until HostShowMainWindow. Fullscreen uses the desktop's mode;
+	// the render backend (stage 5) adds SDL_WINDOW_OPENGL and its own
+	// display-mode switch.
+	Uint32 flags = SDL_WINDOW_HIDDEN;
+	if (p_fullscreen) {
+		flags |= SDL_WINDOW_FULLSCREEN_DESKTOP;
+	}
+	int x = p_x == HOST_DEFAULT_POSITION ? (int) SDL_WINDOWPOS_UNDEFINED : (int) p_x;
+	int y = p_y == HOST_DEFAULT_POSITION ? (int) SDL_WINDOWPOS_UNDEFINED : (int) p_y;
+	s_window = SDL_CreateWindow(p_title, x, y, (int) p_width, (int) p_height, flags);
+	s_closeQueued = FALSE;
+	if (s_window != NULL) {
+		// Typed characters for the name entry (WM_CHAR).
+		SDL_StartTextInput();
+	}
+	return HostSdlHandle();
+}
+
+HWND HostCreateViewWindow(HINSTANCE, HWND p_parent, LegoS32, LegoS32)
+{
+	return p_parent;
+}
+
+void HostShowMainWindow(HWND p_window)
+{
+	if (p_window != NULL && p_window == HostSdlHandle()) {
+		SDL_ShowWindow(s_window);
+		SDL_RaiseWindow(s_window);
+	}
+}
+
+HACCEL HostLoadAccelerators(HINSTANCE, LegoU32)
+{
+	return NULL;
+}
+
+LegoBool32 HostDestroyWindow(HWND p_window)
+{
+	if (p_window == NULL || p_window != HostSdlHandle()) {
+		return FALSE;
+	}
+	if (s_windowProcedure != NULL) {
+		s_windowProcedure(p_window, WM_DESTROY, 0, 0);
+	}
+	SDL_StopTextInput();
+	SDL_DestroyWindow(s_window);
+	s_window = NULL;
+	return TRUE;
+}
+
+LegoBool32 HostIsWindowMinimised(HWND p_window)
+{
+	if (p_window == NULL || p_window != HostSdlHandle()) {
+		return FALSE;
+	}
+	return (SDL_GetWindowFlags(s_window) & SDL_WINDOW_MINIMIZED) != 0;
+}
+
+HWND HostGetActiveWindow()
+{
+	if (s_window != NULL && (SDL_GetWindowFlags(s_window) & SDL_WINDOW_INPUT_FOCUS) != 0) {
+		return HostSdlHandle();
+	}
+	return NULL;
+}
+
+LegoS32 HostGetScreenWidth()
+{
+	SDL_DisplayMode mode;
+	if (SDL_GetDesktopDisplayMode(0, &mode) != 0) {
+		return 640;
+	}
+	return mode.w;
+}
+
+LegoS32 HostGetScreenHeight()
+{
+	SDL_DisplayMode mode;
+	if (SDL_GetDesktopDisplayMode(0, &mode) != 0) {
+		return 480;
+	}
+	return mode.h;
+}
+
+LegoS32 HostShowCursor(LegoBool32 p_show)
+{
+	s_cursorCount += p_show ? 1 : -1;
+	SDL_ShowCursor(s_cursorCount >= 0 ? SDL_ENABLE : SDL_DISABLE);
+	return s_cursorCount;
+}
+
+// Geometry: SDL reports the client area; the frame is the window manager's,
+// so the window rectangle is the client area in screen coordinates.
+
+LegoBool32 HostGetWindowRect(HWND p_window, RECT* p_rect)
+{
+	if (p_window == NULL || p_window != HostSdlHandle()) {
+		return FALSE;
+	}
+	int x = 0;
+	int y = 0;
+	int width = 0;
+	int height = 0;
+	SDL_GetWindowPosition(s_window, &x, &y);
+	SDL_GetWindowSize(s_window, &width, &height);
+	p_rect->left = x;
+	p_rect->top = y;
+	p_rect->right = x + width;
+	p_rect->bottom = y + height;
+	return TRUE;
+}
+
+LegoBool32 HostGetClientRect(HWND p_window, RECT* p_rect)
+{
+	if (p_window == NULL || p_window != HostSdlHandle()) {
+		return FALSE;
+	}
+	int width = 0;
+	int height = 0;
+	SDL_GetWindowSize(s_window, &width, &height);
+	p_rect->left = 0;
+	p_rect->top = 0;
+	p_rect->right = width;
+	p_rect->bottom = height;
+	return TRUE;
+}
+
+LegoBool32 HostMoveWindow(HWND p_window, LegoS32 p_x, LegoS32 p_y, LegoS32 p_width, LegoS32 p_height)
+{
+	if (p_window == NULL || p_window != HostSdlHandle()) {
+		return FALSE;
+	}
+	SDL_SetWindowPosition(s_window, (int) p_x, (int) p_y);
+	SDL_SetWindowSize(s_window, (int) p_width, (int) p_height);
+	return TRUE;
+}
+
+void HostScreenToClient(HWND p_window, POINT* p_point)
+{
+	if (p_window == NULL || p_window != HostSdlHandle()) {
+		return;
+	}
+	int x = 0;
+	int y = 0;
+	SDL_GetWindowPosition(s_window, &x, &y);
+	p_point->x -= x;
+	p_point->y -= y;
+}
+
+HWND HostGetWindowParent(HWND)
+{
+	return NULL;
+}
+
+HWND HostGetWindowOwner(HWND)
+{
+	return NULL;
+}
+
+LegoS32 HostGetWindowStyle(HWND)
+{
+	return 0;
+}
+
+LegoBool32 HostEnumChildWindows(HWND, WNDENUMPROC, LPARAM)
+{
+	return FALSE;
+}
+
+void HostAdjustWindowRect(HWND, RECT*)
+{
+}
+
+// Message boxes and the options dialog.
+
+LegoS32 HostShowMessageBox(const LegoChar* p_text, const LegoChar* p_caption, LegoU32 p_flags)
+{
+	SDL_MessageBoxButtonData buttons[2];
+	int buttonCount = 1;
+	buttons[0].flags = SDL_MESSAGEBOX_BUTTON_RETURNKEY_DEFAULT;
+	buttons[0].buttonid = IDOK;
+	buttons[0].text = "OK";
+	if ((p_flags & 0x0f) == MB_OKCANCEL) {
+		buttons[1].flags = SDL_MESSAGEBOX_BUTTON_ESCAPEKEY_DEFAULT;
+		buttons[1].buttonid = IDCANCEL;
+		buttons[1].text = "Cancel";
+		buttonCount = 2;
+	}
+
+	SDL_MessageBoxData box;
+	memset(&box, 0, sizeof(box));
+	switch (p_flags & 0xf0) {
+	case MB_ICONERROR:
+		box.flags = SDL_MESSAGEBOX_ERROR;
+		break;
+	case 0x30: // MB_ICONWARNING
+		box.flags = SDL_MESSAGEBOX_WARNING;
+		break;
+	default:
+		box.flags = SDL_MESSAGEBOX_INFORMATION;
+		break;
+	}
+	box.window = s_window;
+	box.title = p_caption;
+	box.message = p_text;
+	box.numbuttons = buttonCount;
+	box.buttons = buttons;
+
+	int pressed = 0;
+	if (SDL_ShowMessageBox(&box, &pressed) != 0) {
+		return 0;
+	}
+	// Closing the box without a button counts as Cancel (or OK when it is
+	// the only one), as on Windows.
+	if (pressed < 0) {
+		pressed = buttonCount == 2 ? IDCANCEL : IDOK;
+	}
+	return pressed;
+}
+
+INT_PTR HostRunDialog(HINSTANCE, LegoU32, HostDialogProc)
+{
+	// No dialog resources: the rendering options stay as the settings store
+	// has them (settings.ini, platform/host/hostsettings.h).
+	return -1;
+}
+
+void HostEndDialog(HWND, INT_PTR)
+{
+}
+
+LegoU32 HostGetDialogCheck(HWND, LegoS32)
+{
+	return BST_UNCHECKED;
+}
+
+void HostSetDialogCheck(HWND, LegoS32, LegoU32)
+{
+}
+
+#endif // LR2_PLATFORM_LAYER && LR2_HOST_SDL

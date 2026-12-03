@@ -2,7 +2,11 @@
 #define LR2_GAMEPREFERENCES_H
 #include "types.h"
 
+#if LR2_PLATFORM_LAYER
+#include "platform/host/hostwintypes.h"
+#else
 #include <windows.h>
+#endif
 #include "game/controller/gamecontroller.h"
 
 // The language, media path and CD checks are GameController members; this

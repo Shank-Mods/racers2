@@ -8,6 +8,12 @@
 #include "render/device/displayconfig.h"
 #include "types.h"
 
+#if LR2_PLATFORM_LAYER
+// Portable builds: the window through the host layer (docs/platform-layer.md,
+// stage 2). The Win32 backend makes the calls below with the same arguments.
+#include "platform/host/hostapp.h"
+#endif
+
 // GLOBAL: LEGORACERS2 0x0067a4a0
 HWND g_mainWindow = NULL;
 
@@ -25,8 +31,13 @@ HACCEL g_windowAccelerators = NULL;
 // STUB: LEGORACERS2 0x004b46c0
 BOOL CreateNativeWindow(WNDPROC p_windowProcedure)
 {
+#if LR2_PLATFORM_LAYER
+	// The backend gives the class its black background itself.
+	ATOM windowClass = RegisterNativeWindowClass(p_windowProcedure, NULL);
+#else
 	HBRUSH backgroundBrush = (HBRUSH) GetStockObject(4);
 	ATOM windowClass = RegisterNativeWindowClass(p_windowProcedure, backgroundBrush);
+#endif
 	if ((SHORT) windowClass == 0) {
 		return FALSE;
 	}
@@ -53,6 +64,13 @@ BOOL CreateNativeWindow(WNDPROC p_windowProcedure)
 // STUB: LEGORACERS2 0x004b4750
 ATOM RegisterNativeWindowClass(WNDPROC p_windowProcedure, HBRUSH p_backgroundBrush)
 {
+#if LR2_PLATFORM_LAYER
+	// Nonzero when registered (the caller only tests that).
+	(void) p_backgroundBrush;
+	LegoU32 iconResource = GetApplication()->GetIconResourceId();
+	LegoBool32 arrowCursor = GetApplication()->IsDevelopmentMode() ? FALSE : TRUE;
+	return HostRegisterWindowClass(g_hInstance, "Saracen II", p_windowProcedure, iconResource, arrowCursor) ? 1 : 0;
+#else
 	WNDCLASSEX windowClass;
 	ZeroMemory(&windowClass, sizeof(windowClass));
 
@@ -71,11 +89,63 @@ ATOM RegisterNativeWindowClass(WNDPROC p_windowProcedure, HBRUSH p_backgroundBru
 	windowClass.hbrBackground = p_backgroundBrush;
 
 	return RegisterClassEx(&windowClass);
+#endif
 }
 
 // STUB: LEGORACERS2 0x004b4800
 BOOL CreateNativeWindowEx(LONG p_unused, LONG p_x, LONG p_y, LONG p_width, LONG p_height, LONG p_fullscreen)
 {
+#if LR2_PLATFORM_LAYER
+	if (p_x == 0) {
+		p_x = HOST_DEFAULT_POSITION;
+	}
+	if (p_y == 0) {
+		p_y = HOST_DEFAULT_POSITION;
+	}
+	if (p_width == 0) {
+		p_width = HostGetScreenWidth() / 4 * 3;
+	}
+	if (p_height == 0) {
+		p_height = HostGetScreenHeight() / 4 * 3;
+	}
+
+	// Windowed: a caption and border around a p_width x p_height client
+	// area; fullscreen: a topmost popup over the whole screen.
+	HWND window = HostCreateMainWindow(
+		g_hInstance,
+		"Saracen II",
+		g_windowTitle,
+		p_x,
+		p_y,
+		p_width,
+		p_height,
+		p_fullscreen != 0,
+		GetApplication()->IsDevelopmentMode()
+	);
+	if (window == NULL) {
+		return FALSE;
+	}
+
+	HWND viewWindow = window;
+	if (GetApplication()->IsDevelopmentMode()) {
+		viewWindow = HostCreateViewWindow(g_hInstance, window, p_width, p_height);
+		if (viewWindow == NULL) {
+			ReportFatalError("Could not make view window");
+		}
+	}
+
+	HostShowMainWindow(window);
+	FitWindowToChildren(window);
+
+	g_mainWindow = window;
+	g_viewWindow = viewWindow;
+
+	if (GetApplication()->IsDevelopmentMode()) {
+		g_windowAccelerators = HostLoadAccelerators(g_hInstance, GetApplication()->GetAcceleratorResourceId());
+	}
+
+	return TRUE;
+#else
 	if (p_x == 0) {
 		p_x = CW_USEDEFAULT;
 	}
@@ -169,4 +239,5 @@ BOOL CreateNativeWindowEx(LONG p_unused, LONG p_x, LONG p_y, LONG p_width, LONG 
 	}
 
 	return TRUE;
+#endif
 }

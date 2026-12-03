@@ -132,7 +132,10 @@ mostly through about 30 headers such as `render/core/renderer.h`,
   registry and preferences, dialog resources, `MessageBox`. Since
   2026-12-03 the clock and timers, the input poll lock, game file access
   (`WinFile`) and the user-data folder go through the host layer in
-  portable builds (`docs/platform-layer.md`, stage 1).
+  portable builds (`docs/platform-layer.md`, stage 1); so do the start-up
+  and message loop, the game window, message boxes, the registry
+  (`settings.ini` off Windows) and the remaining process calls (stage 2;
+  Win32 and an SDL2 skeleton as backends).
 
 Beyond compiling:
 

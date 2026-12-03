@@ -5,7 +5,14 @@
 #include <stdarg.h>
 #include <stdio.h>
 #include <string.h>
+
+#if LR2_PLATFORM_LAYER
+// Portable builds: the message box through the host layer
+// (docs/platform-layer.md, stage 2).
+#include "platform/host/hostapp.h"
+#else
 #include <windows.h>
+#endif
 
 // GLOBAL: LEGORACERS2 0x006843b0
 LegoBool32 g_diagnosticDialogAccepted = FALSE;
@@ -43,7 +50,11 @@ void PrintDiagnostic(const LegoChar* p_format, ...)
 // FUNCTION: LEGORACERS2 0x004e7b50
 LegoBool32 ShowDiagnosticDialog(const LegoChar* p_message)
 {
+#if LR2_PLATFORM_LAYER
+	LegoBool32 accepted = HostShowMessageBox(p_message, "Error", 0x11041) == IDOK;
+#else
 	LegoBool32 accepted = MessageBox(NULL, p_message, "Error", 0x11041) == IDOK;
+#endif
 	g_diagnosticDialogAccepted = accepted;
 	return accepted;
 }

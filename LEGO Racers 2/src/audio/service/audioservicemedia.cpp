@@ -7,6 +7,10 @@
 #include <new.h>
 #include <stdlib.h>
 
+#if LR2_PLATFORM_LAYER
+#include "platform/host/hostapp.h"
+#endif
+
 #include <string.h>
 
 // STUB: LEGORACERS2 0x004ef2a0
@@ -21,7 +25,11 @@ void AudioService::SetCdPlayerMode(LegoU32 p_mode)
 
 	m_mciOpenParameters.lpstrDeviceType = (LPCSTR) 0x204;
 	if (mciSendCommandA(0, MCI_OPEN, MCI_OPEN_TYPE | MCI_OPEN_TYPE_ID, (DWORD_PTR) &m_mciOpenParameters) != 0) {
+#if LR2_PLATFORM_LAYER
+		HostShowMessageBox("Couldn't open CD player", "Error", MB_ICONERROR);
+#else
 		MessageBoxA(NULL, "Couldn't open CD player", "Error", MB_ICONERROR);
+#endif
 		return;
 	}
 

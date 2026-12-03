@@ -6,6 +6,10 @@
 #include "platform/system/platformservices.h"
 #include "platform/window/nativewindow.h"
 
+#if LR2_PLATFORM_LAYER
+#include "platform/host/hostapp.h"
+#endif
+
 // GLOBAL: LEGORACERS2 0x0067a4fc
 LegoU32 g_messageLoopActive;
 
@@ -29,11 +33,19 @@ LRESULT CALLBACK GameWindowProc(HWND p_window, UINT p_message, WPARAM p_wParam, 
 	}
 	switch (p_message) {
 	case WM_DESTROY:
+#if LR2_PLATFORM_LAYER
+		HostPostQuitMessage(0);
+#else
 		PostQuitMessage(0);
+#endif
 		return 0;
 	case WM_CLOSE:
 		StopNativeGame();
+#if LR2_PLATFORM_LAYER
+		HostDestroyWindow(g_mainWindow);
+#else
 		DestroyWindow(g_mainWindow);
+#endif
 		return 0;
 	case WM_GETMINMAXINFO:
 		FUN_004c33b0(p_window, (MINMAXINFO*) p_lParam);
@@ -49,7 +61,11 @@ LRESULT CALLBACK GameWindowProc(HWND p_window, UINT p_message, WPARAM p_wParam, 
 		HandlePrivateAudioMessage(p_wParam, p_lParam);
 		return 0;
 	}
+#if LR2_PLATFORM_LAYER
+	return HostDefaultWindowProc(p_window, p_message, p_wParam, p_lParam);
+#else
 	return DefWindowProc(p_window, p_message, p_wParam, p_lParam);
+#endif
 }
 
 // STUB: LEGORACERS2 0x004c33f0

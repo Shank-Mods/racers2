@@ -9,6 +9,10 @@
 #include "render/core/renderer.h"
 #include "render/terrain/rendererterrain.h"
 
+#if LR2_PLATFORM_LAYER
+#include "platform/host/hostapp.h"
+#endif
+
 extern "C" int __cdecl _purecall(void);
 extern LegoU32 ApplicationTruePolicy();
 void ApplicationNoOp();
@@ -178,7 +182,11 @@ LR2_BRIDGE1(LegoBool32, RendererDispatchSetDeviceResourceMode, SetDeviceResource
 // changes. Fork code, no retail address.
 static LegoU32 __fastcall ForkRenderWhileInactive(Application*, void*)
 {
+#if LR2_PLATFORM_LAYER
+	return HostIsWindowMinimised(g_mainWindow) == FALSE ? 1 : 0;
+#else
 	return IsIconic(g_mainWindow) == FALSE ? 1 : 0;
+#endif
 }
 
 static void ForkApplyRenderInactiveOption()

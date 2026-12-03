@@ -13,11 +13,17 @@
 //      -lpthread -o /tmp/hostselftest
 // Run it with the working folder set to a scratch folder: it leaves an empty
 // "hostselftest-dir" there.
+// The settings file (platform/host/hostsettings.h): add
+// "LEGO Racers 2/src/platform/host/hostsettingsfile.cpp" and, on Windows,
+// /DLR2_HOST_SETTINGS_FILE=1, and set LR2_SETTINGS_FILE to a scratch file
+// (it is created and deleted); without the variable those checks are skipped.
 #include "platform/host/hostclock.h"
 #include "platform/host/hostfile.h"
+#include "platform/host/hostsettings.h"
 #include "platform/host/hostthread.h"
 
 #include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 
 static int g_failures = 0;
@@ -151,6 +157,69 @@ int main()
 	printf("      (temp: %s)\n", folder);
 	Check("temp folder ends with a separator", length > 0 && (folder[length - 1] == '\\' || folder[length - 1] == '/'));
 	printf("      (drive kind of the current folder: %d)\n", (int) HostGetDriveKind(NULL));
+
+#if LR2_HOST_SETTINGS_FILE
+	// The settings file (stage 2). Only with $LR2_SETTINGS_FILE set, so the
+	// test never writes the user's own settings.ini.
+	const char* settingsFile = getenv("LR2_SETTINGS_FILE");
+	if (settingsFile != NULL && settingsFile[0] != '\0') {
+		remove(settingsFile);
+		const char* user = "Software\\LEGO media\\games\\LEGO Racers 2";
+		const char* options = "Software\\Attention To Detail\\Rendering Options";
+		LegoBool32 existed = TRUE;
+		HostSettings* settings = HostOpenSettings(e_hostSettingsUser, user, &existed);
+		LegoU32 number = 0;
+		Check("settings: new group did not exist", settings != NULL && !existed);
+		Check("settings: missing value", !HostReadSettingNumber(settings, "Language", &number));
+		HostWriteSettingNumber(settings, "Language", 3);
+		HostCloseSettings(settings);
+		settings = HostOpenSettings(e_hostSettingsUser, user, &existed);
+		Check("settings: group exists after a write", existed);
+		Check("settings: number read back", HostReadSettingNumber(settings, "language", &number) && number == 3);
+		HostCloseSettings(settings);
+		settings = HostOpenSettings(e_hostSettingsMachine, options, &existed);
+		Check("settings: other group is new", !existed);
+		HostWriteSettingNumber(settings, "VSync", 1);
+		HostWriteSettingNumber(settings, "Dithering", 0);
+		HostCloseSettings(settings);
+		settings = HostOpenSettings(e_hostSettingsUser, user, NULL);
+		HostWriteSettingNumber(settings, "Language", 5);
+		Check("settings: number replaced", HostReadSettingNumber(settings, "Language", &number) && number == 5);
+		HostCloseSettings(settings);
+		settings = HostOpenSettings(e_hostSettingsMachine, options, NULL);
+		Check(
+			"settings: second group kept",
+			HostReadSettingNumber(settings, "VSYNC", &number) && number == 1 &&
+				HostReadSettingNumber(settings, "Dithering", &number) && number == 0
+		);
+		Check("settings: machine and user groups differ", !HostReadSettingNumber(settings, "Language", &number));
+		HostCloseSettings(settings);
+
+		FILE* text = fopen(settingsFile, "ab");
+		if (text != NULL) {
+			fputs("\r\n[HKLM\\SOFTWARE\\LEGO media\\games\\LEGO Racers 2]\r\n  CDpath = D:\\lr2\r\n", text);
+			fclose(text);
+		}
+		settings = HostOpenSettings(e_hostSettingsMachine, "SOFTWARE\\LEGO media\\games\\LEGO Racers 2", &existed);
+		char path[16];
+		LegoU32 bytes = sizeof(path);
+		Check("settings: hand-written group found", existed);
+		Check(
+			"settings: string read (spaces, CRLF)",
+			HostReadSettingString(settings, "CDpath", path, &bytes) && strcmp(path, "D:\\lr2") == 0 && bytes == 7
+		);
+		bytes = 4;
+		Check("settings: string too long fails", !HostReadSettingString(settings, "CDpath", path, &bytes));
+		HostCloseSettings(settings);
+		settings = HostOpenSettings(e_hostSettingsUser, user, NULL);
+		Check("settings: earlier group intact", HostReadSettingNumber(settings, "Language", &number) && number == 5);
+		HostCloseSettings(settings);
+		remove(settingsFile);
+	}
+	else {
+		printf("      (settings file not tested: set LR2_SETTINGS_FILE to a scratch file)\n");
+	}
+#endif
 
 	printf("host self-test: %d failed\n", g_failures);
 	return g_failures;

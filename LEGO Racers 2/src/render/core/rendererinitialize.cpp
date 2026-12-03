@@ -12,6 +12,10 @@
 
 #include <string.h>
 
+#if LR2_PLATFORM_LAYER
+#include "platform/host/hostapp.h"
+#endif
+
 extern HRESULT g_lastDirect3DResult;
 LegoU32 __stdcall GetDisplayFormatBitDepth(D3DFORMAT p_format);
 
@@ -85,6 +89,10 @@ LegoBool32 DisplayRenderer::Initialize()
 	LegoS32 requestedBitDepth = displaySettings->m_bitDepth;
 	LegoS32 requestedRefreshRate = 60;
 	LegoS32 windowed;
+#if LR2_PLATFORM_LAYER
+	m_requestedAdapterIndex = -1;
+	m_totalPhysicalMemory = HostGetTotalPhysicalMemory();
+#else
 	MEMORYSTATUS memoryStatus;
 
 	m_requestedAdapterIndex = -1;
@@ -92,6 +100,7 @@ LegoBool32 DisplayRenderer::Initialize()
 	memoryStatus.dwLength = sizeof(memoryStatus);
 	GlobalMemoryStatus(&memoryStatus);
 	m_totalPhysicalMemory = memoryStatus.dwTotalPhys;
+#endif
 
 	g_displayConfiguration = (DisplayConfiguration*) AllocateHeapMemory(sizeof(DisplayConfiguration));
 	if (g_displayConfiguration != NULL) {
@@ -141,7 +150,11 @@ LegoBool32 DisplayRenderer::Initialize()
 
 	CreateNativeWindow(g_startupWndProc);
 	if (windowed == 0) {
+#if LR2_PLATFORM_LAYER
+		HostShowCursor(FALSE);
+#else
 		ShowCursor(FALSE);
+#endif
 	}
 	SaveFloatingPointControl();
 	InitializeRendererFloatingPoint();
@@ -179,7 +192,11 @@ LegoBool32 DisplayRenderer::Initialize()
 			(LegoU32*) &requestedRefreshRate
 		);
 		RECT clientRect;
+#if LR2_PLATFORM_LAYER
+		HostGetClientRect(g_viewWindow, &clientRect);
+#else
 		GetClientRect(g_viewWindow, &clientRect);
+#endif
 		m_modeWidth = clientRect.right;
 		m_modeHeight = clientRect.bottom;
 		if (application->IsDevelopmentMode() == 0) {

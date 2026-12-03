@@ -2,6 +2,10 @@
 #include "platform/window/nativewindow.h"
 #include "render/core/renderer.h"
 
+#if LR2_PLATFORM_LAYER
+#include "platform/host/hostapp.h"
+#endif
+
 // STUB: LEGORACERS2 0x004bf6e0
 void DisplayRenderer::ReapplyLights()
 {
@@ -35,7 +39,11 @@ LegoBool32 DisplayRenderer::BeginScene()
 
 	Application* application = GetApplication();
 	if (DecompThiscall(&application->m_vtable->m_value0x94, application) == 0) {
+#if LR2_PLATFORM_LAYER
+		if (HostGetActiveWindow() != g_mainWindow || HostIsWindowMinimised(g_mainWindow) != FALSE) {
+#else
 		if (GetActiveWindow() != g_mainWindow || IsIconic(g_mainWindow) != FALSE) {
+#endif
 			return FALSE;
 		}
 	}
