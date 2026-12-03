@@ -582,8 +582,7 @@ void __fastcall InitializeTerrain(GameObject* p_object, void*)
 					? new (occlusionStorage) TerrainOcclusion(occlusionPath.m_data, p_terrain->AsTerrain(), 0x20, 0)
 					: NULL;
 			p_terrain->WriteTerrainData();
-			// Retail calls 0x004f5a00 here, a jump to ReleaseStorage.
-			heightMap.ReleaseStorage();
+			heightMap.Destroy();
 		}
 
 		// Placement: the tile spans, the world rotation, and the offset that
@@ -813,9 +812,9 @@ void TerrainObject::LoadAlphaLevels(LegoU8** p_alphaLevels)
 		}
 	}
 
-	// Retail calls 0x004f5a00 (a jump to ReleaseStorage) for each image.
+	// The images are destroyed last to first.
 	for (layer = 15; layer >= 0; layer--) {
-		images[layer].ReleaseStorage();
+		images[layer].Destroy();
 	}
 }
 
@@ -1831,8 +1830,7 @@ void TerrainObject::GetTerrainHoles()
 			}
 		}
 	}
-	// Retail calls 0x004f5a00 (a jump to ReleaseStorage) here.
-	holes.ReleaseStorage();
+	holes.Destroy();
 }
 
 // Saves the ground built from the height map as "TerrData.tdf", the file
