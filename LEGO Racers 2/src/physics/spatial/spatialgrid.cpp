@@ -6,14 +6,16 @@
 // GLOBAL: LEGORACERS2 0x006e66d0
 static Vector3Value g_spatialGridOrigin(0.0f, 0.0f, 0.0f);
 
-// STUB: LEGORACERS2 0x004f90e0
+// FUNCTION: LEGORACERS2 0x004f90e0
 LegoS32 __cdecl GetSpatialGridShift(LegoS32 p_size)
 {
 	LegoS32 result = -1;
-	for (LegoS32 shift = 0; shift < 32; ++shift) {
+	LegoS32 shift = 0;
+	while (shift < 32) {
 		if (p_size == 1) {
 			result = shift;
 		}
+		++shift;
 		p_size >>= 1;
 	}
 	return result;

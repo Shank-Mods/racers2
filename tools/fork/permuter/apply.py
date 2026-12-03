@@ -127,13 +127,11 @@ def main():
     kept, rejected = [], []
     for meta, diff in results:
         a = int(meta["address"], 16)
-        with open(diff, encoding="latin-1") as f:
-            patch = f.read()
-        if git(root, "apply", "--check", "-", input_text=patch).returncode:
+        if git(root, "apply", "--check", diff).returncode:
             rejected.append((meta, "diff no longer applies"))
             print("REJECT %s %s: diff no longer applies" % (meta["address"], meta["name"]))
             continue
-        git(root, "apply", "-", input_text=patch)
+        git(root, "apply", diff)
         after = build_and_compare(root, log_path)
         reason = None
         if after is None:
@@ -146,7 +144,7 @@ def main():
             if worse:
                 reason = "exact functions got worse: " + ", ".join("0x%08x" % x for x in worse[:5])
         if reason:
-            git(root, "apply", "-R", "-", input_text=patch)
+            git(root, "apply", "-R", diff)
             rejected.append((meta, reason))
             print("REJECT %s %s: %s" % (meta["address"], meta["name"], reason))
             after = build_and_compare(root, log_path)

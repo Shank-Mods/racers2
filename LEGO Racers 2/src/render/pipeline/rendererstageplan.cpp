@@ -7,10 +7,10 @@
 // FUNCTION: LEGORACERS2 0x004e1c30
 LegoU32 RendererTextureStageManager::MaskWithoutHighestPriorityStage(LegoU32 p_stageMask) const
 {
-	LegoU32 highestPriority = 0;
 	LegoU32 selectedStage = 0;
+	LegoU32 highestPriority = 0;
 	for (LegoU32 stage = 0; stage < sizeOfArray(m_stageRoutes); stage++) {
-		if (highestPriority <= m_stageRoutes[stage].m_priority && (p_stageMask & (1 << stage)) != 0) {
+		if (highestPriority <= m_stageRoutes[stage].m_priority && (p_stageMask & (1 << stage))) {
 			highestPriority = m_stageRoutes[stage].m_priority;
 			selectedStage = stage;
 		}

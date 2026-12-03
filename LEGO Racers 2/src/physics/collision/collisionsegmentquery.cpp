@@ -63,8 +63,9 @@ LegoU32 CollisionSpatialIndex::QuerySegment(
 	p_result->m_penetration = 1.0f;
 	LegoU32 dynamicHit = m_dynamicIndex->IntersectSegment(&bounds, p_start, &delta, p_result);
 	LegoU32 staticHit = m_staticGrid->IntersectSegment(&bounds, p_start, &delta, p_result);
+	LegoU32 result = staticHit | dynamicHit;
 	((SpatialIndexLink*) &bounds)->Detach();
-	return staticHit | dynamicHit;
+	return result;
 }
 
 LegoU32 __cdecl TraverseTerrainGridRay(

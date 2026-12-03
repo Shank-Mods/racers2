@@ -203,10 +203,14 @@ void __fastcall RemoveSteamPoint(GameObject* p_object, void*)
 {
 	SteamPoint* steam = (SteamPoint*) p_object;
 	void** particle = steam->m_particles;
-	for (LegoS32 index = 0; index < steam->m_particleCount; index++) {
-		g_foyerSceneCirclePool.FreeRecord(*particle);
-		*particle = NULL;
-		particle++;
+	LegoS32 index = 0;
+	if (index < steam->m_particleCount) {
+		do {
+			g_foyerSceneCirclePool.FreeRecord(*particle);
+			index++;
+			*particle = NULL;
+			particle++;
+		} while (index < steam->m_particleCount);
 	}
 	steam->m_particleCount = 0;
 	GetMemoryHeap()->Free(steam->m_particles);
@@ -332,20 +336,23 @@ static void __fastcall DrawSteamPoint(GameObject* p_object, void*)
 }
 
 // Draws every live puff as one sprite batch between texture operations 5 and 6.
-// STUB: LEGORACERS2 0x004d0940
+// FUNCTION: LEGORACERS2 0x004d0940
 void __fastcall RenderSteamPoint(GameObject* p_object, void*, LegoU32)
 {
-	SteamPoint* steam = (SteamPoint*) p_object;
+	SteamPoint* steam;
 	const RendererMainDispatch* renderer = (const RendererMainDispatch*) g_displayRenderer->m_vtable;
 	DecompThiscallVoid(&renderer->m_applyTextureOperation, g_displayRenderer, 5);
 	renderer = (const RendererMainDispatch*) g_displayRenderer->m_vtable;
+	steam = (SteamPoint*) p_object;
 	DecompThiscallVoid(&renderer->m_beginSpriteBatch, g_displayRenderer, steam->m_texture, 2, 1.0f, 1.0f);
 	void** particle = steam->m_particles;
-	for (LegoS32 index = 0; index < steam->m_particleCount; index++) {
+	LegoS32 index = 0;
+	while (index < steam->m_particleCount) {
 		if (*particle != NULL) {
 			renderer = (const RendererMainDispatch*) g_displayRenderer->m_vtable;
 			DecompThiscallVoid(&renderer->m_drawSpriteGeometry, g_displayRenderer, (RendererSpriteRecord*) *particle);
 		}
+		++index;
 		particle++;
 	}
 	renderer = (const RendererMainDispatch*) g_displayRenderer->m_vtable;

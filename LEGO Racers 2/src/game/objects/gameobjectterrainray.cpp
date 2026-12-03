@@ -236,7 +236,7 @@ LegoU32 __cdecl TraverseTerrainGridRay(
 	}
 }
 
-// STUB: LEGORACERS2 0x004f8ab0
+// FUNCTION: LEGORACERS2 0x004f8ab0
 LegoBool32 __cdecl ClipTerrainGridSegment(
 	LegoFloat* p_startX,
 	LegoFloat* p_startY,
@@ -269,8 +269,10 @@ LegoBool32 __cdecl ClipTerrainGridSegment(
 	if (xEnter > yExit || xExit < yEnter) {
 		return FALSE;
 	}
-	LegoFloat enter = xEnter <= yEnter ? yEnter : xEnter;
-	LegoFloat exit = xExit < yExit ? xExit : yExit;
+	LegoFloat enter;
+	LegoFloat exit;
+	enter = !(xEnter <= yEnter) ? xEnter : yEnter;
+	exit = xExit < yExit ? xExit : yExit;
 	*p_startX += enter * *p_deltaX;
 	*p_startY += enter * *p_deltaY;
 	LegoFloat length = exit - enter;

@@ -281,16 +281,17 @@ LegoU32 TerrainVisibilityContext::GetCellState(LegoU32 p_column, LegoS32 p_row)
 	return code | cellState;
 }
 
-// STUB: LEGORACERS2 0x004dd0b0
+// FUNCTION: LEGORACERS2 0x004dd0b0
 void DisplayRenderer::ApplyAuxiliaryMaterial(LegoS32 p_index)
 {
 	RendererAuxiliaryResourceRecord* auxiliary = GetAuxiliaryResource(p_index);
 	D3DMATERIAL8* material = (D3DMATERIAL8*) ((LegoU8*) this + 0x24528);
+	LegoU8* rendererBytes;
 	auxiliary->CopyToDeviceMaterial(material);
 	m_device->SetMaterial(material);
 
-	LegoU8* rendererBytes = (LegoU8*) this;
-	LegoU32 specularEnabled = *(LegoU32*) (rendererBytes + 0x24568) != 0 ? *(LegoU32*) (rendererBytes + 0xc6270) : 0;
+	rendererBytes = (LegoU8*) this;
+	LegoU32 specularEnabled = *(LegoU32*) (rendererBytes + 0x24568) == 0 ? 0 : *(LegoU32*) (rendererBytes + 0xc6270);
 	LegoU32* cachedSpecular = (LegoU32*) (rendererBytes + 0xc73c0);
 	if (*cachedSpecular != specularEnabled) {
 		*cachedSpecular = specularEnabled;

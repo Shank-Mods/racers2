@@ -346,7 +346,7 @@ LegoU32 VizIsViewerInsideCylinder(
 	return 0;
 }
 
-// STUB: LEGORACERS2 0x004e8d60
+// FUNCTION: LEGORACERS2 0x004e8d60
 LegoU32 VizIsViewerInsideSphere(const Vector3* p_position, LegoFloat p_radius)
 {
 	if (p_radius < 0.0001f) {
@@ -364,7 +364,7 @@ LegoU32 VizIsViewerInsideSphere(const Vector3* p_position, LegoFloat p_radius)
 	SetIdentityRotation(&rotation);
 	VizTransform local(&position, &rotation, &scale);
 	local.ApplyInverse(&viewer);
-	if (viewer.m_z * viewer.m_z + viewer.m_y * viewer.m_y + viewer.m_x * viewer.m_x <= 1.0f) {
+	if (viewer.m_x * viewer.m_x + (viewer.m_y * viewer.m_y + viewer.m_z * viewer.m_z) <= 1.0f) {
 		return 1;
 	}
 	return 0;

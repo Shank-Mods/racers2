@@ -882,18 +882,21 @@ LegoBool32 TerrainOcclusion::IsPointBehindQuad(LegoS32 p_quad, const Vector3* p_
 
 // The corners of the level-0 box over a tile, turned and moved into the
 // world. Retail returns 1.
-// STUB: LEGORACERS2 0x004d5c30
+// FUNCTION: LEGORACERS2 0x004d5c30
 LegoBool32 TerrainOcclusion::GetCellCorners(LegoS32 p_column, LegoS32 p_row, Vector3* p_corners)
 {
-	LegoS32 index = ((p_row >> m_tileShift) << m_gridShift) + (p_column >> m_tileShift);
+	LegoS32 index;
+	LegoS32 corner = 0;
+	index = (p_column >> m_tileShift) + ((p_row >> m_tileShift) << m_gridShift);
 	m_levelNodes[0][index].GetCorners(p_corners, m_raise);
-	for (LegoS32 corner = 0; corner < 8; corner++) {
+	while (8 > corner) {
 		Matrix3 matrix;
 		matrix.FUN_004a4d30(&m_orientation.m_x);
 		p_corners[corner].FUN_004a4e00(&matrix);
 		p_corners[corner].m_x += m_position.m_x;
 		p_corners[corner].m_y += m_position.m_y;
 		p_corners[corner].m_z += m_position.m_z;
+		corner++;
 	}
 	return TRUE;
 }
