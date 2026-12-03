@@ -207,6 +207,54 @@ despite the "Saracen II" mutex, for host + join on one PC. Both drafted,
 not yet run; test steps and the log file (`%TEMP%\lr2-network.log`) in
 `docs/wip/network.md`.
 
+`/renderinactive` (fork code beside the BeginScene dispatch bridge in
+`render/core/rendererconstructiondispatch.cpp`) lets a windowed copy keep
+drawing while another window is active. Retail `DisplayRenderer::BeginScene`
+(`0x004dd130`) returns FALSE, so nothing is drawn or presented, while
+`GetActiveWindow()` is not the game window or the window is minimised,
+unless application dispatch slot 0x94 answers nonzero (the primary table's
+slot is `0x00403910`, return 0; only the exit table answers TRUE). With the
+option the bridge gives the application a copy of its current table whose
+slot 0x94 answers "not minimised" (copied from whatever table it has, so
+`/devmode`'s copy keeps its slot 0x14 and the other way round); BeginScene
+itself is unchanged (70.37%, as before). A minimised window still draws
+nothing. Everything else already runs while inactive in retail: the message
+loop polls (`PeekMessage`, slot 0x24 TRUE), `AdvanceGameFrame` moves and
+updates every object and only `GameManager::RenderFrame`'s drawing depends
+on BeginScene (its `UpdateComponents` runs either way), so menu timers, the
+attract countdown, loading and races go on. The loading screen and movie
+frames use the same dispatch slot. Nothing handles `WM_ACTIVATE`/
+`WM_ACTIVATEAPP` (`GameWindowProc`, `FilterApplicationWindowMessage`). Input
+is foreground-only: keyboard and mice are `DISCL_FOREGROUND |
+DISCL_NONEXCLUSIVE`, joysticks `DISCL_FOREGROUND | DISCL_EXCLUSIVE`, so an
+inactive copy reads no keys (the keyboard state is cleared when reading
+fails; the mouse keeps its last state), which is what side-by-side test
+copies want; the option does not change that. Whether an inactive copy
+is heard depends on DirectSound focus flags, not checked (the source
+names no `DSBCAPS_GLOBALFOCUS`; the flags may be written as numbers).
+
+Black `/demo` copies in the parallel runner (2026-12-02, static reading
+only): nothing on the demo's path depends on the window being active except
+BeginScene. The 1 s `/demo` countdown (`CountDownControllerAttractMode`)
+runs in the object updates; `AdvanceControllerAttractMode` sets mode 8, the
+loading screen draws through the same BeginScene slot, and in the race mode 8
+only turns on the camera director's cinematics (`SetCinematicsEnabled`,
+also used by replays) and skips the input poll. A windowed `/demo 0` that is
+the active window draws (tester, 2026-12-02), so the demo's cameras work
+windowed. So an inactive demo copy should be running its race undrawn, and
+`/renderinactive` should show it. Not explained statically: that a demo
+copy stayed black even after being activated. Things to check: whether it
+really became the active window (`GetActiveWindow` is per thread; another
+process's `SetForegroundWindow` may only flash the taskbar button), and
+whether the race copies, which did show pictures, were active when shot.
+One way the demo could fail to start: `SecondaryManager::Update` resets the
+idle timer to 45 s on every frame a menu input slot is active
+(`HasActiveSlot`); `/demo` clamps it back to 1 s, but a slot active on
+every frame would keep it from ever reaching 0. While inactive the keyboard
+reads as empty; the mouse keeps its last state (`MouseInputDevice::ReadState`
+does not clear it when reading fails). Unlikely, but a demo copy still on
+the main menu at 65 s would point there.
+
 Developer tools (roadmap step 2, drafted but not yet run; user guide in
 `docs/modding-tools.md`, status in `docs/wip/dev-tools.md`). Six fork
 options switch them on; without them nothing differs from retail:
@@ -354,6 +402,11 @@ failed (2 when it refused to start).
 How each copy runs (as quick_test.py, through Explorer from the installation
 folder, attached as a debugger):
 
+- `/renderinactive` (fork option, see above): every copy keeps drawing
+  while it is not the active window. Without it only the one active copy
+  (usually the last one started) draws; the others keep running but their
+  windows show whatever was last presented, often black, so their shots
+  look frozen or blank. A case may not pass it itself.
 - `/allowmultiple` (fork option, `gameentry.cpp`): the mutex is named after
   the process id. Retail's `/windowed /width W /height H /windowx X /windowy Y`
   (`rendererinitialize.cpp`, `nativewindow.cpp`) give a 4:3 window tiled
