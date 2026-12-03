@@ -163,8 +163,10 @@ struct WeaponRacerDispatch {
 
 // Retail table 0x00534150. It is not labelled as data: the rebuild's slots
 // are fastcall bridges.
-extern const GameObjectDispatchView g_weaponsManagerDispatch = {
-	&WeaponsManagerDestroy,
+LegoU32 __fastcall WeaponsManagerGetObjectSize(GameObject*, void*);
+// Retail's 21 slots, with the object size at +0x50.
+extern const GameObjectSizedDispatchView g_weaponsManagerDispatch = {
+	{&WeaponsManagerDestroy,
 	&GameObjectBaseApplyChildTransform,
 	&GameObjectBaseNoOp,
 	&GameObjectBaseNoOp,
@@ -183,7 +185,8 @@ extern const GameObjectDispatchView g_weaponsManagerDispatch = {
 	&GameObjectBaseZero,
 	&GameObjectBaseZeroTwoArguments,
 	&GameObjectBaseUpdateRegion,
-	&GameObjectBaseNoOpOneArgument
+	&GameObjectBaseNoOpOneArgument},
+	&WeaponsManagerGetObjectSize
 };
 
 // Retail tables 0x005341b8 and 0x005341a4, five slots each (the second ends
@@ -224,12 +227,12 @@ WeaponsManager::WeaponsManager(GameObjectTemplate* p_template) : GameObject(e_ga
 	m_bonusPickup.m_packet = NULL;
 	m_bonusPickup.m_vtable = g_weaponsManagerPartDispatch;
 	m_unk0x394 = 0;
-	m_vtable = &g_weaponsManagerDispatch;
+	m_vtable = &g_weaponsManagerDispatch.m_base;
 }
 
 // Retail 0x0048fe60. Not annotated: the address is missing from the tracked function
 // inventory (see docs/fork-notes.md).
-LegoU32 WeaponsManagerGetObjectSize()
+LegoU32 __fastcall WeaponsManagerGetObjectSize(GameObject*, void*)
 {
 	return sizeof(WeaponsManager);
 }
@@ -247,7 +250,7 @@ GameObject* __fastcall WeaponsManagerDestroy(GameObject* p_object, void*, LegoU3
 // STUB: LEGORACERS2 0x0048fe90
 WeaponsManager::~WeaponsManager()
 {
-	m_vtable = &g_weaponsManagerDispatch;
+	m_vtable = &g_weaponsManagerDispatch.m_base;
 }
 
 void __fastcall WeaponsManagerInitialize(GameObject* p_object, void*)

@@ -201,7 +201,8 @@ static const TerrainTransformSlot g_legoTerrainTransformDispatch[20] = {
 	TERRAIN_SLOT(&GameObjectBaseNoOp)
 };
 
-// Retail table 0x00536794
+// Retail table 0x00536744 (the transform at +0x58; 0x00536794 is the object
+// table above).
 static const TerrainTransformSlot g_terrainTransformDispatch[20] = {
 	TERRAIN_SLOT(&GameObjectBaseZeroOneArgument),
 	TERRAIN_SLOT(&GameObjectBaseZero),

@@ -237,8 +237,14 @@ extern const GameObjectDispatchView g_secondaryDirectionalLightDispatch = {
 	&GameObjectBaseUpdateRegion,
 	&GameObjectBaseNoOpOneArgument
 };
-extern const GameObjectDispatchView g_secondaryCarResourceDispatch = {
-	&GameObjectBaseDestroy,
+// Retail 0x00409180: slot +0x50, the object size (0x27a10 bytes).
+static LegoU32 __fastcall GetSecondaryCarResourceSize(GameObject*, void*)
+{
+	return 0x27a10;
+}
+// Retail table 0x0052f68c: 21 slots, with the object size at +0x50.
+extern const GameObjectSizedDispatchView g_secondaryCarResourceDispatch = {
+	{&GameObjectBaseDestroy,
 	&GameObjectBaseApplyChildTransform,
 	&GameObjectBaseNoOp,
 	&GameObjectBaseNoOp,
@@ -257,7 +263,8 @@ extern const GameObjectDispatchView g_secondaryCarResourceDispatch = {
 	&GameObjectBaseZero,
 	&GameObjectBaseZeroTwoArguments,
 	&GameObjectBaseUpdateRegion,
-	&GameObjectBaseNoOpOneArgument
+	&GameObjectBaseNoOpOneArgument},
+	&GetSecondaryCarResourceSize
 };
 
 static GameObject* ConstructSecondaryAmbientLight(SecondaryAmbientLightTemplate* p_template)
@@ -309,7 +316,7 @@ GameObject* ConstructSecondaryCarResources(SecondaryCarResourceTemplate* p_templ
 	}
 	*(LegoFloat*) (bytes + 0x279fc) = p_template->m_progressStart;
 	*(LegoFloat*) (bytes + 0x27a00) = p_template->m_progressEnd;
-	object->m_vtable = &g_secondaryCarResourceDispatch;
+	object->m_vtable = &g_secondaryCarResourceDispatch.m_base;
 	return object;
 }
 // GLOBAL: LEGORACERS2 0x005538c8

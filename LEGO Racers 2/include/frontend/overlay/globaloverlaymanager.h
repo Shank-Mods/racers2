@@ -178,6 +178,8 @@ struct GlobalOverlayRecordDispatch {
 	void(__fastcall* m_advanceTextAnimation)(GlobalOverlayRecord*, void*, LegoFloat);
 	void(__fastcall* m_draw)(GlobalOverlayRecord*, void*, RendererDefaultRecord*);
 	GameObjectDispatchView m_managerDispatch;
+	// The manager table's 21st slot (+0x50, retail 0x004b3320): the object size.
+	LegoU32(__fastcall* m_managerSize)(GameObject*, void*);
 };
 
 extern const GlobalOverlayRecordDispatch g_globalOverlayRecordDispatch;

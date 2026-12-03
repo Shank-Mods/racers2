@@ -8,10 +8,12 @@
 
 void __fastcall CollisionSfxManagerInitialize(GameObject*, void*);
 void __fastcall CollisionSfxManagerRemove(GameObject*, void*);
+LegoU32 __fastcall CollisionSfxManagerGetObjectSize(GameObject*, void*);
 
+// Retail's 21 slots, with the object size at +0x50.
 // GLOBAL: LEGORACERS2 0x00531120
-extern const GameObjectDispatchView g_collisionSfxManagerDispatch = {
-	&GameObjectBaseDestroy,
+extern const GameObjectSizedDispatchView g_collisionSfxManagerDispatch = {
+	{&GameObjectBaseDestroy,
 	&GameObjectBaseApplyChildTransform,
 	&GameObjectBaseNoOp,
 	&GameObjectBaseNoOp,
@@ -30,7 +32,8 @@ extern const GameObjectDispatchView g_collisionSfxManagerDispatch = {
 	&GameObjectBaseZero,
 	&GameObjectBaseZeroTwoArguments,
 	&GameObjectBaseUpdateRegion,
-	&GameObjectBaseNoOpOneArgument
+	&GameObjectBaseNoOpOneArgument},
+	&CollisionSfxManagerGetObjectSize
 };
 
 // Retail builds the type word with GameObjectType's constructor (0x00401410).
@@ -39,12 +42,12 @@ CollisionSfxManager::CollisionSfxManager(GameObjectTemplate* p_template)
 	: GameObject(e_gameObjectClass9, p_template, NULL)
 {
 	m_soundCount = 0;
-	m_vtable = &g_collisionSfxManagerDispatch;
+	m_vtable = &g_collisionSfxManagerDispatch.m_base;
 }
 
 // Retail 0x0043ca00. Not annotated: the address is missing from the tracked function
 // inventory (see docs/fork-notes.md).
-LegoU32 CollisionSfxManagerGetObjectSize()
+LegoU32 __fastcall CollisionSfxManagerGetObjectSize(GameObject*, void*)
 {
 	return sizeof(CollisionSfxManager);
 }

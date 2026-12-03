@@ -106,6 +106,17 @@ DECOMP_STATIC_ASSERT(offsetof(GameObjectDispatchView, m_isActive) == 0x14);
 DECOMP_STATIC_ASSERT(offsetof(GameObjectDispatchView, m_update) == 0x18);
 extern const GameObjectDispatchView g_gameObjectBaseDispatch;
 
+// A game object table with the 21st slot many retail classes append: +0x50
+// returns the object's size in bytes. Install it through m_base. Keep tables
+// as long as retail's: a call through a slot the table lacks reads whatever
+// follows it (the jump to Mars crash, 2026-12-03).
+struct GameObjectSizedDispatchView {
+	typedef LegoU32(__fastcall* Size)(GameObject*, void*);
+	GameObjectDispatchView m_base; // 0x00
+	Size m_getAllocationSize;      // 0x50
+};
+DECOMP_SIZE_ASSERT(GameObjectSizedDispatchView, 0x54);
+
 // The class of a game object, stored in bits 8..15 of GameObject::m_type.
 // LegoWorld keeps its object list sorted by it (lower classes first). The
 // names only record the value; the users seen are listed beside each one.

@@ -22,14 +22,22 @@ DECOMP_SIZE_ASSERT(LayerManager, 0x288);
 static const LegoU32 g_layerMasksOffset = 0x2f8;
 static const LegoU32 g_layerNamesOffset = 0x438;
 
-// Retail builds the type word (9 << 8) with GameObjectType's constructor (0x00401410). Its
-// table 0x00536bf0 matches the plain GameObject table apart from a size slot
-// at +0x50 (0x004e6600, returning 0x288).
+// Retail 0x004e6600: slot +0x50 of the layer manager's table.
+static LegoU32 __fastcall GetLayerManagerSize(GameObject*, void*)
+{
+	return sizeof(LayerManager);
+}
+
+// Retail table 0x00536bf0: the plain GameObject table plus the size slot at
+// +0x50 (21 slots).
+static const GameObjectSizedDispatchView g_layerManagerDispatch = {GAME_OBJECT_BASE_DISPATCH_INITIALIZER, &GetLayerManagerSize};
+
+// Retail builds the type word (9 << 8) with GameObjectType's constructor (0x00401410).
 // STUB: LEGORACERS2 0x004e6540
 LayerManager::LayerManager(GameObjectTemplate* p_template) : GameObject(e_gameObjectClass9, p_template, NULL)
 {
 	memset(m_layerMasks, 0, sizeof(m_layerMasks));
-	m_vtable = &g_gameObjectBaseDispatch;
+	m_vtable = &g_layerManagerDispatch.m_base;
 	const LegoU8* source = (const LegoU8*) p_template;
 	for (LegoS32 layer = 0; layer < 10; layer++) {
 		memcpy(m_layerMasks[layer], source + g_layerMasksOffset + layer * 0x20, 0x20);

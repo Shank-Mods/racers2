@@ -34,6 +34,12 @@ void __fastcall GlobalOverlayManagerNoOpWithTwoArguments(GameObject*, void*, Leg
 {
 }
 
+// Retail 0x004b3320: slot +0x50 of the manager table.
+LegoU32 __fastcall GetGlobalOverlayManagerSize(GameObject*, void*)
+{
+	return sizeof(GlobalOverlayManager);
+}
+
 } // namespace
 
 // The record table begins with the three text-record callbacks. The manager's
@@ -55,7 +61,8 @@ const GlobalOverlayRecordDispatch g_globalOverlayRecordDispatch = {
 		&GlobalOverlayManagerZero,          &GlobalOverlayManagerNoOpWithTwoArguments,
 		&GlobalOverlayManagerZero,          &GameObjectBaseZeroTwoArguments,
 		&GameObjectBaseUpdateRegion,        &GameObjectBaseNoOpOneArgument,
-	}
+	},
+	&GetGlobalOverlayManagerSize
 };
 
 // STUB: LEGORACERS2 0x004b3330
