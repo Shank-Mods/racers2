@@ -87,23 +87,39 @@ void DigitalMusicController::Shutdown()
 	}
 }
 
+// Fork fix, not retail: retail returns from a failed OpenWaveFile with the
+// worker state still 1 (the constructor sets it to keep the worker out while
+// the file opens). StopAndReleasePlaybackBuffer waits for that state to drop
+// to 0, so the next track change (Reopen), an audio restart (sound quality
+// option) or the music's release hung for ever after a music file could not
+// be opened. Nothing is open or playing then, so the worker may run.
+static inline LegoU32 FailWaveFileOpen(DigitalMusicController* p_music)
+{
+	p_music->m_workerState = 0;
+	return 0;
+}
+
 // Reads the RIFF/WAVE header of an MS-ADPCM file up to its data chunk,
 // allocates the decode buffers and creates the looping output buffer.
 // STUB: LEGORACERS2 0x004f14e0
 LegoU32 DigitalMusicController::OpenWaveFile(const LegoChar* p_path, LegoU32 p_loop, IDirectSound8* p_device)
 {
 	LegoU32 found = 0; // bit 0: `fmt `, bit 1: `data`
+	// Fork fix, not retail: retail opens the music without sharing, so a
+	// second copy of the game (fork option /allowmultiple) or any program
+	// reading the file made the open fail (and then hang, see above). The
+	// file is only ever read, so other readers are allowed.
 	m_file = CreateFileA(
 		p_path,
 		GENERIC_READ,
-		0,
+		FILE_SHARE_READ,
 		NULL,
 		OPEN_EXISTING,
 		FILE_ATTRIBUTE_NORMAL | FILE_FLAG_SEQUENTIAL_SCAN,
 		NULL
 	);
 	if (m_file == INVALID_HANDLE_VALUE) {
-		return 0;
+		return FailWaveFileOpen(this);
 	}
 
 	m_filePosition = 0;
@@ -112,12 +128,12 @@ LegoU32 DigitalMusicController::OpenWaveFile(const LegoChar* p_path, LegoU32 p_l
 	LegoU32 chunkSize;
 	ReadFileBytes(&tag, 4);
 	if (tag != 0x46464952) { // "RIFF"
-		return 0;
+		return FailWaveFileOpen(this);
 	}
 	ReadFileBytes(&riffSize, 4);
 	ReadFileBytes(&tag, 4);
 	if (tag != 0x45564157) { // "WAVE"
-		return 0;
+		return FailWaveFileOpen(this);
 	}
 
 	if (ReadFileBytes(&tag, 4)) {
@@ -146,7 +162,7 @@ LegoU32 DigitalMusicController::OpenWaveFile(const LegoChar* p_path, LegoU32 p_l
 					}
 					// Only 4-bit mono or stereo ADPCM is supported.
 					if (m_waveFormat.wBitsPerSample != 4 || m_waveFormat.nChannels < 1 || m_waveFormat.nChannels > 2) {
-						return 0;
+						return FailWaveFileOpen(this);
 					}
 					if (m_coefficientCount > 7) {
 						m_coefficientCount = 7;
@@ -195,7 +211,7 @@ LegoU32 DigitalMusicController::OpenWaveFile(const LegoChar* p_path, LegoU32 p_l
 	LegoU32 headerBytes = blockAlign + samplesPerBlock * 4 + 0x1c;
 	m_streamHeader = (DigitalMusicPcmRing*) GlobalAlloc(GMEM_FIXED, headerBytes);
 	if (m_streamHeader == NULL) {
-		return 0;
+		return FailWaveFileOpen(this);
 	}
 	ClearAudioBytes(m_streamHeader, headerBytes);
 	ResetFileAndStreamState();
