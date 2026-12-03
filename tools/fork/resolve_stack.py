@@ -1,11 +1,12 @@
 """Name the code addresses the unfinished-function guard logged.
 
-    python tools/fork/resolve_stack.py [log file]
+    python tools/fork/resolve_stack.py [log file] [--map legoracers2.map]
 
 Reads the "stack:" line of %TEMP%/lr2-unfinished.log (or the given file) and
 looks each address up in the rebuilt executable's linker map, printing the
 function that contains it. Addresses are in the REBUILT executable, not the
-original. The list is every stack word that points into code, so it holds the
+original. --map names another linker map (default build/msvc/legoracers2.map,
+e.g. the map beside an executable built in another checkout). The list is every stack word that points into code, so it holds the
 callers' return addresses in order, possibly mixed with stale values.
 """
 import os
@@ -16,9 +17,15 @@ import _common
 
 
 def main():
-    path = sys.argv[1] if len(sys.argv) > 1 else os.path.join(os.environ.get("TEMP", "."), "lr2-unfinished.log")
+    arguments = sys.argv[1:]
+    map_file = os.path.join(_common.ROOT, "build", "msvc", "legoracers2.map")
+    if "--map" in arguments:
+        index = arguments.index("--map")
+        map_file = arguments[index + 1]
+        del arguments[index:index + 2]
+    path = arguments[0] if arguments else os.path.join(os.environ.get("TEMP", "."), "lr2-unfinished.log")
     symbols = []
-    with open(os.path.join(_common.ROOT, "build", "msvc", "legoracers2.map"), errors="replace") as f:
+    with open(map_file, errors="replace") as f:
         for line in f:
             match = re.match(r"\s*[0-9a-f]{4}:[0-9a-f]{8}\s+(\S+)\s+([0-9a-f]{8})\s+(?:f\s+)?(?:i\s+)?(\S+)", line)
             if match:
