@@ -235,7 +235,7 @@ static const LegoFloat c_threeDBorder = 0.07f;
 	{p_name,                                                                                                           \
 	 {p_left, p_top, p_right, p_bottom},                                                                               \
 	 {0.0f, 0.0f},                                                                                                     \
-	 0xffffffff,                                                                                                       \
+	 {0xff, 0xff, 0xff, 0xff},                                                                                                       \
 	 "Game Data\\Frontend\\Ch Builder Bits\\" p_texture ".tga",                                                        \
 	 {0.0f, 1.0f, 1.0f, 0.0f},                                                                                         \
 	 0,                                                                                                                \
@@ -247,7 +247,7 @@ static SecondarySelectionSpriteDefinition g_carSelectorSpriteDefinitions[26] = {
 	{"BackBottom",
 	 {0.0f, 0.25f, 1.0f, 1.0f},
 	 {0.100000001f, 0.125f},
-	 0xffffffff,
+	 {0xff, 0xff, 0xff, 0xff},
 	 "Game Data\\Frontend\\Ch Builder Bits\\blue_peg_tile.tga",
 	 {0.0f, 1.0f, 1.0f, 0.0f},
 	 0x00000000,
@@ -257,7 +257,7 @@ static SecondarySelectionSpriteDefinition g_carSelectorSpriteDefinitions[26] = {
 	{"BackTop",
 	 {0.0f, 0.0f, 1.0f, 0.129999995f},
 	 {0.100000001f, 0.129999995f},
-	 0xffffffff,
+	 {0xff, 0xff, 0xff, 0xff},
 	 "Game Data\\Frontend\\Ch Builder Bits\\blue_peg_tile.tga",
 	 {0.0f, 1.0f, 1.0f, 0.0f},
 	 0x00000000,
@@ -267,7 +267,7 @@ static SecondarySelectionSpriteDefinition g_carSelectorSpriteDefinitions[26] = {
 	{"RacersLogo1",
 	 {0.0f, 0.0f, 0.100000001f, 0.129999995f},
 	 {0.0f, 0.0f},
-	 0xffffffff,
+	 {0xff, 0xff, 0xff, 0xff},
 	 "Game Data\\Frontend\\Car Builder Bits\\LR2 Logo\\Car Builder logo 01.tga",
 	 {0.0f, 1.0f, 1.0f, 0.0f},
 	 0x00000000,
@@ -277,7 +277,7 @@ static SecondarySelectionSpriteDefinition g_carSelectorSpriteDefinitions[26] = {
 	{"RacersLogo2",
 	 {0.100000001f, 0.0f, 0.200000003f, 0.129999995f},
 	 {0.0f, 0.0f},
-	 0xffffffff,
+	 {0xff, 0xff, 0xff, 0xff},
 	 "Game Data\\Frontend\\Car Builder Bits\\LR2 Logo\\Car Builder logo 02.tga",
 	 {0.0f, 1.0f, 1.0f, 0.0f},
 	 0x00000000,
@@ -287,7 +287,7 @@ static SecondarySelectionSpriteDefinition g_carSelectorSpriteDefinitions[26] = {
 	{"RacersLogo3",
 	 {0.200000003f, 0.0f, 0.300000012f, 0.129999995f},
 	 {0.0f, 0.0f},
-	 0xffffffff,
+	 {0xff, 0xff, 0xff, 0xff},
 	 "Game Data\\Frontend\\Car Builder Bits\\LR2 Logo\\Car Builder logo 03.tga",
 	 {0.0f, 1.0f, 1.0f, 0.0f},
 	 0x00000000,
@@ -297,7 +297,7 @@ static SecondarySelectionSpriteDefinition g_carSelectorSpriteDefinitions[26] = {
 	{"RacersLogo4",
 	 {0.300000012f, 0.0f, 0.400000006f, 0.129999995f},
 	 {0.0f, 0.0f},
-	 0xffffffff,
+	 {0xff, 0xff, 0xff, 0xff},
 	 "Game Data\\Frontend\\Car Builder Bits\\LR2 Logo\\Car Builder logo 04.tga",
 	 {0.0f, 1.0f, 1.0f, 0.0f},
 	 0x00000000,
@@ -307,7 +307,7 @@ static SecondarySelectionSpriteDefinition g_carSelectorSpriteDefinitions[26] = {
 	{"RacersLogo5",
 	 {0.400000006f, 0.0f, 0.5f, 0.129999995f},
 	 {0.0f, 0.0f},
-	 0xffffffff,
+	 {0xff, 0xff, 0xff, 0xff},
 	 "Game Data\\Frontend\\Car Builder Bits\\LR2 Logo\\Car builder logo 05.tga",
 	 {0.0f, 1.0f, 1.0f, 0.0f},
 	 0x00000000,
@@ -317,7 +317,7 @@ static SecondarySelectionSpriteDefinition g_carSelectorSpriteDefinitions[26] = {
 	{"BricksLeft",
 	 {0.0299999993f, 0.819999993f, 0.0799999982f, 0.887000024f},
 	 {0.0f, 0.0f},
-	 0xffffffff,
+	 {0xff, 0xff, 0xff, 0xff},
 	 "Game Data\\Frontend\\Car Builder Bits\\square brick logo.tga",
 	 {0.0f, 1.0f, 1.0f, 0.0f},
 	 0x00000000,
