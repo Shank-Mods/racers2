@@ -2743,6 +2743,73 @@ other difference from retail in locking or handles.
 - Network play's queue lock and heap use on the DirectPlay thread, once
   `/network` can be tested.
 
+## vtscan: every dispatch table against retail (2026-12-03)
+
+Started from the jump-to-Mars crash: the static default scene target's table
+had 21 slots where retail's 0x005323b8 has 22, so a scene path action called
+whatever followed the table. `tools/fork/vtscan.py` now compares every
+function-pointer table of the original with the rebuild's:
+
+- Retail tables: runs of code pointers in .rdata/.data whose address code
+  takes (`mov [reg], imm`, `push imm`, `lea`) or data points at; a table ends
+  at the next such label or at the first word that is not a code pointer.
+  Reads through a table (`call [table+N]`) are not labels: VC6 turns calls
+  through a constant table into them, and treating them as labels cut
+  LegoCar's 22-slot table short.
+- Matching: the rebuild table referenced by the counterpart (compare.py
+  report) of the function that installs the retail one, else the best
+  rebuild table of similar length. A slot agrees when it is the mapped
+  function, an identical copy (the folded constant returns), a forwarding
+  bridge, or a small wrapper with the same calls, pushes and constants.
+- `call [reg+N]` sites: every matched function pair's set of indirect call
+  offsets was compared; the differences were all `DecompThiscall` (offset 0),
+  inlined callees (FreezePlayer's +0x74/0x78/0x7c on the racer table), D3D
+  surface calls, or inventory-boundary splits. None reads past a table.
+
+Result: 460 retail labels; 342 agree outright, 63 have no rebuild
+counterpart (STRMBASE C++ vtables, CRT/Vorbis tables: library code, not
+hand-written), 55 differ. Of the 55, the real mismatches:
+
+- Fixed: car, car wheel and wheel lifecycle tables (0x00536680, 0x00531a38,
+  0x00536814) slot +0x08, "can sleep" (read by
+  PhysicalLifecycleState::UpdateSleepState from cached constraints), is
+  0x00403910 = return 0; the rebuild returned 1. A slow car or wheel touching
+  fixed geometry was flagged asleep and had its spin damped (angular momentum
+  x0.7, angular velocity x0.5 when 5 <= w^2 < 50). Needs an in-game look:
+  slow turning or rolling near standstill.
+- Fixed: six 20-slot tables lacked retail's 21st slot (+0x50, object size):
+  collision SFX manager 0x00531120, weapons manager 0x00534150, global overlay
+  manager 0x00535cac, car display name object 0x0052f368, secondary car
+  resources 0x0052f68c, layer manager 0x00536bf0 (it used the plain base
+  table). Nothing in the rebuild reads +0x50 of these classes today, but a
+  scene action aimed at such an object would call past the table (as at
+  Mars). Shared type `GameObjectSizedDispatchView` (gamemanager.h).
+- Patch for the tester (avoid-listed file): the foyer hot spot table
+  0x00530fc4 likewise lacks its +0x50 size slot (0x0042d260, 0x6c);
+  `foyerhotspot-size-slot.patch` in the session's vtscan/patches folder.
+
+The other differences are verified false alarms: constructor-transient
+tables (LegoWorld 0x00534b18), abstract `_purecall` bases (controller task
+source, rain, waveform, input device, audio backend, renderer resource),
+runtime-filled tables (weapon base, explosion boulder copies), deliberate
+fork changes (renderer BeginScene/Present hooks, the per-process poll mutex,
+the fork's network layer initialiser, the North America +0x7c region slot),
+rebuild tables longer than retail (start lights, foyer event state, game
+template instance: extra slots are harmless), and wrappers whose callee is
+an unannotated equivalent (bonus game destructors, CarWheel ClearMotion,
+ThunderBall fire, pickup transform destroy).
+
+Also: the terrain transform table's comment named the object table
+(0x00536794); it is 0x00536744. tools/check_scene_dispatch.py already fails
+before these changes ('GameObjectBaseInitialize' is no longer a symbol) and
+still lists 20 slots for car_name/secondary_car_resources and 21 for
+foyer_audio_target; it needs its inventory refreshed.
+
+Uncertain lengths: a retail table followed directly by another table that
+nothing references by address would merge into it; the scan found none among
+the matched tables (every length difference above was explained), but the
+63 library/unmatched tables were not checked slot by slot.
+
 ## Patterns (apply them to other drafts)
 
 - **Helpers retail wrote in line.** When a draft calls a named helper that
