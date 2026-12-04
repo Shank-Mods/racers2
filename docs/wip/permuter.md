@@ -156,3 +156,18 @@ Left as diffs for the tester (files on apply-avoid.txt):
   `D:\lr2-work\permuter\results-run2\0043aaf0_ApplyFoyerSceneSelection.diff`
 
 Both are against base a7313659; `git apply --check` them first.
+
+Rebased onto work/thiscall-windows 1ef40346 without conflicts (the music
+worker change sits in the retail `#else` branch of RunDigitalMusicWorker).
+Full build + compare.py there: base 2251 exact, branch 2267 (+16, the same
+16), 56 scores up. Two stubs moved, both an ICF artefact and not a code change:
+BergAIObject::PassTarget (0x004544a0) and MechAIObject::PassTarget
+(0x0045ab70) have identical bodies and fold into one; in this link the folded
+body is attributed to the Mech address, so 0x004544a0 shows as missing and
+0x0045ab70 appears with the same 38.07%, and BergAIObject::ChooseTarget
+(0x00454070, which calls it) reads 44.05 instead of 44.93. Which address wins
+depends on layout; neither file was touched.
+
+Builds: VC6 hit internal compiler errors and "IL mismatch between P1 and P2"
+when the build's TMP folder (D:\lr2-work\permuter\buildtmp) was shared with
+another build running at the same time; a private TMP per build fixed it.
