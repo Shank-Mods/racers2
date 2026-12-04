@@ -324,13 +324,29 @@ HWND HostCreateMainWindow(
 	LegoBool32
 )
 {
-	// Hidden until HostShowMainWindow. Fullscreen uses the desktop's mode;
-	// the render backend (stage 5) adds SDL_WINDOW_OPENGL and its own
-	// display-mode switch.
+	// Hidden until HostShowMainWindow. Fullscreen uses the desktop's mode
+	// for now (the display-mode switch belongs to the render backend).
 	Uint32 flags = SDL_WINDOW_HIDDEN;
 	if (p_fullscreen) {
 		flags |= SDL_WINDOW_FULLSCREEN_DESKTOP;
 	}
+#if !LR2_HOST_RENDER_D3D8
+	// The OpenGL render backend (hostrendergl.cpp) makes its context on this
+	// window: the pixel format (Direct3D's D24S8 depth-stencil, double
+	// buffered) is fixed when the window is created.
+	SDL_GL_SetAttribute(SDL_GL_DOUBLEBUFFER, 1);
+	SDL_GL_SetAttribute(SDL_GL_DEPTH_SIZE, 24);
+	SDL_GL_SetAttribute(SDL_GL_STENCIL_SIZE, 8);
+#if LR2_HOST_RENDER_GLES
+	SDL_GL_SetAttribute(SDL_GL_CONTEXT_PROFILE_MASK, SDL_GL_CONTEXT_PROFILE_ES);
+	SDL_GL_SetAttribute(SDL_GL_CONTEXT_MAJOR_VERSION, 2);
+	SDL_GL_SetAttribute(SDL_GL_CONTEXT_MINOR_VERSION, 0);
+#else
+	SDL_GL_SetAttribute(SDL_GL_CONTEXT_MAJOR_VERSION, 2);
+	SDL_GL_SetAttribute(SDL_GL_CONTEXT_MINOR_VERSION, 1);
+#endif
+	flags |= SDL_WINDOW_OPENGL;
+#endif
 	int x = p_x == HOST_DEFAULT_POSITION ? (int) SDL_WINDOWPOS_UNDEFINED : (int) p_x;
 	int y = p_y == HOST_DEFAULT_POSITION ? (int) SDL_WINDOWPOS_UNDEFINED : (int) p_y;
 	s_window = SDL_CreateWindow(p_title, x, y, (int) p_width, (int) p_height, flags);

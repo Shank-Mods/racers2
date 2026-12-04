@@ -83,6 +83,12 @@
 #define LR2_HOST_RENDER_D3D8 0
 #endif
 #endif
+// With OpenGL: LR2_HOST_RENDER_GLES = 1 asks for an OpenGL ES 2.0 context
+// (handhelds, the Steam Deck's GLES drivers) instead of desktop OpenGL 2.1;
+// the shaders are the same.
+#ifndef LR2_HOST_RENDER_GLES
+#define LR2_HOST_RENDER_GLES 0
+#endif
 
 // 64-bit integers: VC6 has no `long long`.
 #if defined(_MSC_VER)
