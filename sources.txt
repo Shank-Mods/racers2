@@ -567,3 +567,5 @@ LEGO Racers 2/src/platform/host/hostaudiosdl.cpp
 LEGO Racers 2/src/platform/host/hostaudionull.cpp
 LEGO Racers 2/src/platform/host/hostrenderd3d8.cpp
 LEGO Racers 2/src/platform/host/hostrendergl.cpp
+LEGO Racers 2/src/platform/host/hostmovienull.cpp
+LEGO Racers 2/src/video/movieportable.cpp

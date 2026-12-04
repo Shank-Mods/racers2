@@ -1,5 +1,13 @@
 #include "video/moviedirectshow.h"
 
+#if LR2_PLATFORM_LAYER
+#include "platform/host/hostconfig.h"
+#endif
+
+// Retail's DirectShow movie path: the matching build and portable builds
+// with LR2_HOST_MOVIE_DSHOW (platform/host/hostconfig.h); other portable
+// builds use the portable player (video/movieportable.cpp) instead.
+#if !LR2_PLATFORM_LAYER || LR2_HOST_MOVIE_DSHOW
 #include "core/application/commandline.h"
 #include "video/moviefilter.h"
 
@@ -62,9 +70,13 @@ LegoU32 __cdecl PlayMpegMovie(const LegoChar* p_path, LegoBool32 p_allowSkip)
 		)) {
 		goto releaseGraph;
 	}
-	if (FAILED(
-			CoCreateInstance(kDirectSoundRendererClass, NULL, CLSCTX_INPROC_SERVER, kBaseFilterInterface, (void**) &audio)
-		)) {
+	if (FAILED(CoCreateInstance(
+			kDirectSoundRendererClass,
+			NULL,
+			CLSCTX_INPROC_SERVER,
+			kBaseFilterInterface,
+			(void**) &audio
+		))) {
 		goto releaseSplitter;
 	}
 	if (FAILED(graph->AddFilter(splitter, L"MPEGSPLITTER"))) {
@@ -185,3 +197,5 @@ LegoBool32 __stdcall IsMoviePlaybackIncomplete(IMediaEvent* p_eventSource)
 	p_eventSource->GetEvent(&eventCode, &param1, &param2, 0);
 	return eventCode != EC_COMPLETE;
 }
+
+#endif // !LR2_PLATFORM_LAYER || LR2_HOST_MOVIE_DSHOW
