@@ -72,7 +72,7 @@ void AudioService::UpdateAudioSourceOutputs()
 	AudioSourceRecord* source = (AudioSourceRecord*) m_unk0x20;
 	while (source != NULL) {
 		LegoU32 flags = source->m_unk0xb8;
-		IDirectSoundBuffer* playback = source->m_playbackBuffer;
+		AudioBufferHandle playback = source->m_playbackBuffer;
 		if (source->m_unk0x3c != 0) {
 			if ((flags & 0x400) == 0) {
 				DecompThiscall(&g_audioBackend->m_vtable->m_resetPlaybackPosition, g_audioBackend, playback);

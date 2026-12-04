@@ -122,8 +122,11 @@ void __fastcall AddAudioSource(AudioService* p_service, void*, const LegoU32* p_
 
 	AudioChannelRecord* channel = p_service->FindOrCreateAudioChannel(definition->m_audioPath);
 	if (channel != NULL) {
-		IDirectSoundBuffer* buffer =
-			DecompThiscall(&g_audioBackend->m_vtable->m_duplicatePlaybackBuffer, g_audioBackend, channel->m_playbackBuffer);
+		AudioBufferHandle buffer = DecompThiscall(
+			&g_audioBackend->m_vtable->m_duplicatePlaybackBuffer,
+			g_audioBackend,
+			channel->m_playbackBuffer
+		);
 		source->m_playbackBuffer = buffer;
 		source->m_unk0xcc = channel->m_unk0x94;
 		source->m_channelResource = channel;
@@ -175,7 +178,11 @@ LegoU32 __fastcall IsAudioSourcePlaying(AudioService* p_service, void*, LegoU32 
 {
 	AudioSourceRecord* source = &p_service->m_sources[p_sourceIndex];
 	DWORD status;
+#if LR2_PLATFORM_LAYER
+	if (HostAudioBufferGetStatus(source->m_playbackBuffer, &status) != DS_OK) {
+#else
 	if (source->m_playbackBuffer->GetStatus(&status) != DS_OK) {
+#endif
 		ReportFatalError("Invalid Parameter");
 	}
 	return status & DSBSTATUS_PLAYING;

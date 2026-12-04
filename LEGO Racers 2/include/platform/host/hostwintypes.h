@@ -15,6 +15,7 @@
 #else
 
 #include <stddef.h>
+#include <string.h>
 
 typedef int BOOL;
 typedef unsigned char BYTE;
@@ -107,6 +108,9 @@ typedef struct _EXCEPTION_POINTERS EXCEPTION_POINTERS;
 
 #define LOWORD(value) ((WORD) (((DWORD_PTR) (value)) & 0xffff))
 #define HIWORD(value) ((WORD) ((((DWORD_PTR) (value)) >> 16) & 0xffff))
+// Not an operating-system call: a memset, as in <winnt.h>.
+#define ZeroMemory(destination, length) memset((destination), 0, (length))
+
 #define MAKEINTRESOURCE(id) ((LPSTR) ((ULONG_PTR) ((WORD) (id))))
 
 // The messages the game's window procedure and loop look at.
@@ -148,6 +152,35 @@ typedef struct _EXCEPTION_POINTERS EXCEPTION_POINTERS;
 // Dialog check boxes.
 #define BST_UNCHECKED 0x0000
 #define BST_CHECKED 0x0001
+
+// COM identifiers and results (stages 3 and 4: the DirectInput and
+// DirectSound vocabularies, platform/host/hostinputtypes.h and
+// hostaudiotypes.h).
+typedef struct _GUID {
+	DWORD Data1;
+	WORD Data2;
+	WORD Data3;
+	BYTE Data4[8];
+} GUID;
+typedef GUID IID;
+#ifdef __cplusplus
+typedef const GUID& REFGUID;
+typedef const IID& REFIID;
+inline bool IsEqualGUID(REFGUID p_a, REFGUID p_b)
+{
+	return memcmp(&p_a, &p_b, sizeof(GUID)) == 0;
+}
+#endif
+
+#define S_OK ((HRESULT) 0)
+#define S_FALSE ((HRESULT) 1)
+#define SUCCEEDED(result) ((HRESULT) (result) >= 0)
+#define FAILED(result) ((HRESULT) (result) < 0)
+#define E_NOTIMPL ((HRESULT) 0x80004001L)
+#define E_NOINTERFACE ((HRESULT) 0x80004002L)
+#define E_FAIL ((HRESULT) 0x80004005L)
+#define E_OUTOFMEMORY ((HRESULT) 0x8007000EL)
+#define E_INVALIDARG ((HRESULT) 0x80070057L)
 
 #endif // !_WIN32
 

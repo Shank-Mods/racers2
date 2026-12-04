@@ -8,8 +8,8 @@ extern "C" int __cdecl _purecall(void);
 
 // Provider operations whose bodies are shared between the three output
 // implementations or reconstructed in the adjacent callback unit.
-IDirectSoundBuffer* __fastcall CreatePcmSourceBuffer(AudioBackendStateView*, void*, const void*, LegoU32);
-IDirectSoundBuffer* __fastcall CreateThreeDimensionalSourceBuffer(AudioBackendStateView*, void*, const void*, LegoU32);
+AudioBufferHandle __fastcall CreatePcmSourceBuffer(AudioBackendStateView*, void*, const void*, LegoU32);
+AudioBufferHandle __fastcall CreateThreeDimensionalSourceBuffer(AudioBackendStateView*, void*, const void*, LegoU32);
 void __fastcall ReleaseStereoSourceBuffer(AudioBackendStateView*, void*, AudioSourceRecord*);
 void __fastcall ReleaseThreeDimensionalSourceBuffer(AudioBackendStateView*, void*, AudioSourceRecord*);
 void __fastcall UpdateMonoAudioSource(AudioBackendStateView*, void*, AudioSourceRecord*);
@@ -61,20 +61,20 @@ static void __fastcall ReleaseThreeDimensionalProviderInterfaces(AudioBackendSta
 	((ThreeDimensionalDirectSoundProvider*) p_provider)->ReleaseDeviceInterfaces();
 }
 
-static void __fastcall ReleaseMonoBufferPointer(AudioBackendStateView* p_provider, void*, IDirectSoundBuffer** p_buffer)
+static void __fastcall ReleaseMonoBufferPointer(AudioBackendStateView* p_provider, void*, AudioBufferHandle* p_buffer)
 {
 	((MonoDirectSoundProvider*) p_provider)->ReleasePlaybackObject(p_buffer);
 }
 
-static void __fastcall ReleaseStereoBufferPointer(
-	AudioBackendStateView* p_provider,
-	void*,
-	IDirectSoundBuffer** p_buffer
-)
+static void __fastcall ReleaseStereoBufferPointer(AudioBackendStateView* p_provider, void*, AudioBufferHandle* p_buffer)
 {
 	if (*p_buffer != NULL) {
 		StopAudioPlaybackObject(*p_buffer);
+#if LR2_PLATFORM_LAYER
+		HostAudioBufferRelease(*p_buffer);
+#else
 		(*p_buffer)->Release();
+#endif
 		*p_buffer = NULL;
 	}
 }
@@ -82,56 +82,82 @@ static void __fastcall ReleaseStereoBufferPointer(
 static void __fastcall ReleaseThreeDimensionalBufferPointer(
 	AudioBackendStateView* p_provider,
 	void*,
-	IDirectSoundBuffer** p_buffer
+	AudioBufferHandle* p_buffer
 )
 {
 	if (*p_buffer != NULL) {
 		StopAudioPlaybackObject(*p_buffer);
+#if LR2_PLATFORM_LAYER
+		HostAudioBufferRelease(*p_buffer);
+#else
 		(*p_buffer)->Release();
+#endif
 		*p_buffer = NULL;
 	}
 }
 
-static IDirectSoundBuffer* __fastcall DuplicateMonoPlaybackBuffer(
+static AudioBufferHandle __fastcall DuplicateMonoPlaybackBuffer(
 	AudioBackendStateView* p_provider,
 	void*,
-	IDirectSoundBuffer* p_source
+	AudioBufferHandle p_source
 )
 {
-	IDirectSoundBuffer* result = p_source;
+	AudioBufferHandle result = p_source;
+#if LR2_PLATFORM_LAYER
+	if (HostAudioDuplicateBuffer(((MonoDirectSoundProvider*) p_provider)->m_device, p_source, &result) != DS_OK) {
+		return NULL;
+	}
+	HostAudioCompact(((MonoDirectSoundProvider*) p_provider)->m_device);
+#else
 	if (((MonoDirectSoundProvider*) p_provider)->m_device->DuplicateSoundBuffer(p_source, &result) != DS_OK) {
 		return NULL;
 	}
 	((MonoDirectSoundProvider*) p_provider)->m_device->Compact();
+#endif
 	return result;
 }
 
-static IDirectSoundBuffer* __fastcall DuplicateStereoPlaybackBuffer(
+static AudioBufferHandle __fastcall DuplicateStereoPlaybackBuffer(
 	AudioBackendStateView* p_provider,
 	void*,
-	IDirectSoundBuffer* p_source
+	AudioBufferHandle p_source
 )
 {
-	IDirectSoundBuffer* result = p_source;
+	AudioBufferHandle result = p_source;
+#if LR2_PLATFORM_LAYER
+	if (HostAudioDuplicateBuffer(((StereoDirectSoundProvider*) p_provider)->m_device, p_source, &result) != DS_OK) {
+		return NULL;
+	}
+	HostAudioCompact(((StereoDirectSoundProvider*) p_provider)->m_device);
+#else
 	if (((StereoDirectSoundProvider*) p_provider)->m_device->DuplicateSoundBuffer(p_source, &result) != DS_OK) {
 		return NULL;
 	}
 	((StereoDirectSoundProvider*) p_provider)->m_device->Compact();
+#endif
 	return result;
 }
 
-static IDirectSoundBuffer* __fastcall DuplicateThreeDimensionalPlaybackBuffer(
+static AudioBufferHandle __fastcall DuplicateThreeDimensionalPlaybackBuffer(
 	AudioBackendStateView* p_provider,
 	void*,
-	IDirectSoundBuffer* p_source
+	AudioBufferHandle p_source
 )
 {
-	IDirectSoundBuffer* result = p_source;
+	AudioBufferHandle result = p_source;
+#if LR2_PLATFORM_LAYER
+	if (HostAudioDuplicateBuffer(((ThreeDimensionalDirectSoundProvider*) p_provider)->m_device, p_source, &result) !=
+		DS_OK) {
+		return NULL;
+	}
+	HostAudioCompact(((ThreeDimensionalDirectSoundProvider*) p_provider)->m_device);
+#else
 	if (((ThreeDimensionalDirectSoundProvider*) p_provider)->m_device->DuplicateSoundBuffer(p_source, &result) !=
 		DS_OK) {
 		return NULL;
 	}
 	((ThreeDimensionalDirectSoundProvider*) p_provider)->m_device->Compact();
+#endif
 	return result;
 }
 
@@ -147,19 +173,19 @@ static void __fastcall ProviderNoOp(AudioBackendStateView*, void*)
 static LegoBool32 __fastcall StartProviderPlayback(
 	AudioBackendStateView*,
 	void*,
-	IDirectSoundBuffer* p_buffer,
+	AudioBufferHandle p_buffer,
 	LegoU32 p_loop
 )
 {
 	return StartAudioPlaybackObject(p_buffer, p_loop);
 }
 
-static LegoBool32 __fastcall StopProviderPlayback(AudioBackendStateView*, void*, IDirectSoundBuffer* p_buffer)
+static LegoBool32 __fastcall StopProviderPlayback(AudioBackendStateView*, void*, AudioBufferHandle p_buffer)
 {
 	return StopAudioPlaybackObject(p_buffer);
 }
 
-static LegoBool32 __fastcall IsProviderPlaybackActive(AudioBackendStateView*, void*, IDirectSoundBuffer* p_buffer)
+static LegoBool32 __fastcall IsProviderPlaybackActive(AudioBackendStateView*, void*, AudioBufferHandle p_buffer)
 {
 	return IsAudioPlaybackObjectActive(p_buffer);
 }
@@ -167,7 +193,7 @@ static LegoBool32 __fastcall IsProviderPlaybackActive(AudioBackendStateView*, vo
 static LegoBool32 __fastcall SetProviderPlaybackFrequency(
 	AudioBackendStateView*,
 	void*,
-	IDirectSoundBuffer* p_buffer,
+	AudioBufferHandle p_buffer,
 	LegoS32 p_frequency
 )
 {
@@ -177,14 +203,14 @@ static LegoBool32 __fastcall SetProviderPlaybackFrequency(
 static LegoBool32 __fastcall SetThreeDimensionalProviderPlaybackFrequency(
 	AudioBackendStateView*,
 	void*,
-	IDirectSoundBuffer* p_buffer,
+	AudioBufferHandle p_buffer,
 	LegoS32 p_frequency
 )
 {
 	return SetThreeDimensionalPlaybackFrequency(p_buffer, p_frequency);
 }
 
-static LegoBool32 __fastcall ResetProviderPlaybackPosition(AudioBackendStateView*, void*, IDirectSoundBuffer* p_buffer)
+static LegoBool32 __fastcall ResetProviderPlaybackPosition(AudioBackendStateView*, void*, AudioBufferHandle p_buffer)
 {
 	return ResetAudioPlaybackPosition(p_buffer);
 }

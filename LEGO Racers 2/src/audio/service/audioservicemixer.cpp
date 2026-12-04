@@ -2,6 +2,38 @@
 #include "audio/sources/audiochannelreload.h"
 #include "core/debug/diagnostics.h"
 
+#if LR2_PLATFORM_LAYER
+// Portable builds: the CD line's volume through the host layer
+// (docs/platform-layer.md, stage 4), which names the step that failed;
+// reported with retail's messages.
+#include "platform/host/hostaudio.h"
+
+static void ReportCdVolumeResult(LegoS32 p_result, const LegoChar* p_valueMessage)
+{
+	switch (p_result) {
+	case e_hostCdVolumeCapsFailed:
+		ReportFatalError("Unable to open mixer device (CAPS)");
+		break;
+	case e_hostCdVolumeOpenFailed:
+	case e_hostCdVolumeControlsFailed:
+		ReportFatalError("Unable to open mixer device (OPEN)");
+		break;
+	case e_hostCdVolumeLineFailed:
+		ReportFatalError("Unable to get line info - CDSETVOL");
+		break;
+	case e_hostCdVolumeGetFailed:
+		ReportFatalError("Unable to get volume from mixer device");
+		break;
+	case e_hostCdVolumeSetFailed:
+		ReportFatalError(p_valueMessage);
+		break;
+	case e_hostCdVolumeCloseFailed:
+		ReportFatalError("Unable to close mixer device");
+		break;
+	}
+}
+#endif
+
 // FUNCTION: LEGORACERS2 0x004eedf0
 void AudioService::SetMixerVolume(LegoFloat p_volume, LegoU32 p_unused)
 {
@@ -15,6 +47,14 @@ void AudioService::SetMixerVolume(LegoFloat p_volume, LegoU32 p_unused)
 		this->SetDigitalMusicGain(p_volume, p_unused);
 		return;
 	}
+#if LR2_PLATFORM_LAYER
+	// Retail checks the range between reading and writing the control.
+	LegoU32 volume = (LegoU32) (p_volume * 65535.0f);
+	if (volume > 0xffff) {
+		ReportFatalError("Range check failed %u", volume);
+	}
+	ReportCdVolumeResult(HostCdAudioVolume(TRUE, &volume), "Unable to set volume from mixer device");
+#else
 	HMIXER mixer = NULL;
 	UINT devices = mixerGetNumDevs();
 	if (devices == 0 || devices > 1) {
@@ -67,6 +107,7 @@ void AudioService::SetMixerVolume(LegoFloat p_volume, LegoU32 p_unused)
 	if (mixerClose(mixer) != MMSYSERR_NOERROR) {
 		ReportFatalError("Unable to close mixer device");
 	}
+#endif
 }
 
 // STUB: LEGORACERS2 0x004ef060
@@ -79,6 +120,20 @@ void AudioService::GetMixerVolume(LegoFloat* p_volumeA, LegoFloat* p_volumeB)
 		this->GetDigitalMusicGain(p_volumeA, p_volumeB);
 		return;
 	}
+#if LR2_PLATFORM_LAYER
+	LegoU32 channelValue = 0;
+	LegoS32 result = HostCdAudioVolume(FALSE, &channelValue);
+	if (result == e_hostCdVolumeNoMixer) {
+		return;
+	}
+	ReportCdVolumeResult(result, "");
+	LegoFloat value = (LegoFloat) channelValue * (1.0f / 65535.0f);
+	*p_volumeA = value;
+	*p_volumeB = value;
+	if (1.0f < *p_volumeA || *p_volumeA < 0.0f) {
+		ReportFatalError("FPU precision prob %f", (double) *p_volumeA);
+	}
+#else
 	HMIXER mixer = NULL;
 	UINT devices = mixerGetNumDevs();
 	if (devices == 0 || devices > 1) {
@@ -130,4 +185,5 @@ void AudioService::GetMixerVolume(LegoFloat* p_volumeA, LegoFloat* p_volumeB)
 	if (mixerClose(mixer) != MMSYSERR_NOERROR) {
 		ReportFatalError("Unable to close mixer device");
 	}
+#endif
 }

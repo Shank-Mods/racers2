@@ -149,15 +149,31 @@ void __fastcall InitializeAudioPcmBuffer(AudioService* p_service, void*, WAVEFOR
 	description.dwFlags = 0x10180;
 	description.dwBufferBytes = state.m_pcmBufferSize;
 	description.lpwfxFormat = p_format;
+#if LR2_PLATFORM_LAYER
+	if (HostAudioCreateBuffer(g_audioBackend->m_device, &description, &state.m_pcmBuffer) == DS_OK) {
+#else
 	if (g_audioBackend->m_device->CreateSoundBuffer(&description, &state.m_pcmBuffer, NULL) == DS_OK) {
+#endif
 		void* data = NULL;
 		DWORD bytes = 0;
+#if LR2_PLATFORM_LAYER
+		HRESULT result = HostAudioBufferLock(state.m_pcmBuffer, 0, 0, &data, &bytes, NULL, NULL, DSBLOCK_ENTIREBUFFER);
+#else
 		HRESULT result = state.m_pcmBuffer->Lock(0, 0, &data, &bytes, NULL, NULL, DSBLOCK_ENTIREBUFFER);
+#endif
 		p_service->CheckMediaResult(result);
 		ClearAudioBytes(data, bytes);
+#if LR2_PLATFORM_LAYER
+		result = HostAudioBufferUnlock(state.m_pcmBuffer, data, bytes, NULL, 0);
+#else
 		result = state.m_pcmBuffer->Unlock(data, bytes, NULL, 0);
+#endif
 		p_service->CheckMediaResult(result);
+#if LR2_PLATFORM_LAYER
+		HostAudioCompact(g_audioBackend->m_device);
+#else
 		g_audioBackend->m_device->Compact();
+#endif
 	}
 }
 
@@ -165,8 +181,13 @@ void __fastcall InitializeAudioPcmBuffer(AudioService* p_service, void*, WAVEFOR
 void __fastcall ShutdownAudioPcmBuffer(AudioService* p_service, void*)
 {
 	AudioCommentaryState& state = CommentaryState(p_service);
+#if LR2_PLATFORM_LAYER
+	HostAudioBufferStop(state.m_pcmBuffer);
+	HostAudioBufferRelease(state.m_pcmBuffer);
+#else
 	state.m_pcmBuffer->Stop();
 	state.m_pcmBuffer->Release();
+#endif
 	state.m_pcmPlaying = 0;
 	state.m_pcmWritePosition = 0;
 }
@@ -186,14 +207,32 @@ void __fastcall AppendAudioPcmData(AudioService* p_service, void*, const void* p
 		DWORD firstBytes;
 		DWORD secondBytes;
 		g_audioPcmInitialFill = 0;
+#if LR2_PLATFORM_LAYER
+		HostAudioBufferLock(
+			state.m_pcmBuffer,
+			0,
+			state.m_pcmWritePosition,
+			&first,
+			&firstBytes,
+			&second,
+			&secondBytes,
+			DSBLOCK_ENTIREBUFFER
+		);
+#else
 		state.m_pcmBuffer
 			->Lock(0, state.m_pcmWritePosition, &first, &firstBytes, &second, &secondBytes, DSBLOCK_ENTIREBUFFER);
+#endif
 		CopyAudioBytes(first, state.m_pcmStaging, firstBytes);
 		if (second != NULL) {
 			CopyAudioBytes(second, state.m_pcmStaging + firstBytes, secondBytes);
 		}
+#if LR2_PLATFORM_LAYER
+		HostAudioBufferUnlock(state.m_pcmBuffer, first, firstBytes, second, secondBytes);
+		HostAudioBufferPlay(state.m_pcmBuffer, 0, 0, DSBPLAY_LOOPING);
+#else
 		state.m_pcmBuffer->Unlock(first, firstBytes, second, secondBytes);
 		state.m_pcmBuffer->Play(0, 0, DSBPLAY_LOOPING);
+#endif
 		state.m_pcmPlaying = 1;
 		return;
 	}

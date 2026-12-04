@@ -9,6 +9,7 @@
 
 #if LR2_PLATFORM_LAYER
 #include "platform/host/hostapp.h"
+#include "platform/host/hostaudio.h"
 #endif
 
 #include <string.h>
@@ -24,7 +25,11 @@ void AudioService::SetCdPlayerMode(LegoU32 p_mode)
 	}
 
 	m_mciOpenParameters.lpstrDeviceType = (LPCSTR) 0x204;
+#if LR2_PLATFORM_LAYER
+	if (HostCdAudioCommand(0, MCI_OPEN, MCI_OPEN_TYPE | MCI_OPEN_TYPE_ID, (DWORD_PTR) &m_mciOpenParameters) != 0) {
+#else
 	if (mciSendCommandA(0, MCI_OPEN, MCI_OPEN_TYPE | MCI_OPEN_TYPE_ID, (DWORD_PTR) &m_mciOpenParameters) != 0) {
+#endif
 #if LR2_PLATFORM_LAYER
 		HostShowMessageBox("Couldn't open CD player", "Error", MB_ICONERROR);
 #else
@@ -33,8 +38,13 @@ void AudioService::SetCdPlayerMode(LegoU32 p_mode)
 		return;
 	}
 
+#if LR2_PLATFORM_LAYER
+	HostCdAudioCommand(m_mciOpenParameters.wDeviceID, p_mode == 0 ? 0x855 : 0x809, 0, 0);
+	HostCdAudioCommand(m_mciOpenParameters.wDeviceID, MCI_CLOSE, 0, 0);
+#else
 	mciSendCommandA(m_mciOpenParameters.wDeviceID, p_mode == 0 ? 0x855 : 0x809, 0, 0);
 	mciSendCommandA(m_mciOpenParameters.wDeviceID, MCI_CLOSE, 0, 0);
+#endif
 }
 
 // FUNCTION: LEGORACERS2 0x004ef360
@@ -60,7 +70,18 @@ void AudioService::StartDigitalMusicTrack(LegoS32 p_track)
 	strcat(path, ".");
 	strcat(path, _itoa(p_track, number, 10));
 	// Wide copy of the path after the narrow one (0x24874 + 0x80); unused here.
+#if LR2_PLATFORM_LAYER
+	// The game's paths are ASCII, where the ANSI code page and UTF-16 agree.
+	LegoU16* wide = (LegoU16*) (m_unk0x24874 + 0x80);
+	for (LegoS32 i = 0; i < 0xff; ++i) {
+		wide[i] = (LegoU8) path[i];
+		if (path[i] == '\0') {
+			break;
+		}
+	}
+#else
 	MultiByteToWideChar(CP_ACP, 0, path, -1, (LPWSTR) (m_unk0x24874 + 0x80), 0xff);
+#endif
 
 	DigitalMusicController* music = (DigitalMusicController*) m_unk0x249f4;
 	if (music == NULL) {

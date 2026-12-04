@@ -72,6 +72,11 @@ void HostExitProcess(LegoU32 p_exitCode)
 	ExitProcess(p_exitCode);
 }
 
+void HostDebugBreak()
+{
+	DebugBreak();
+}
+
 LegoU32 HostGetTotalPhysicalMemory()
 {
 	MEMORYSTATUS memoryStatus;

@@ -2,8 +2,13 @@
 #define LR2_AUDIOFORMAT_H
 
 #include "decomp.h"
+#if !LR2_PLATFORM_LAYER
 #include "directx8.h"
+#endif
 #include "types.h"
+// Portable builds: DirectSound's types through the host layer
+// (docs/platform-layer.md, stage 4).
+#include "audio/output/audiohandles.h"
 
 LegoU32 SwapBigEndianDword(LegoU32 p_value);
 LegoU32 SwapBigEndianWord(LegoU32 p_value);

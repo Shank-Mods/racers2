@@ -561,3 +561,7 @@ LEGO Racers 2/src/platform/host/hostsettingsfile.cpp
 LEGO Racers 2/src/platform/host/hostinputcommon.cpp
 LEGO Racers 2/src/platform/host/hostinputdinput.cpp
 LEGO Racers 2/src/platform/host/hostinputsdl.cpp
+LEGO Racers 2/src/platform/host/hostaudiodsound.cpp
+LEGO Racers 2/src/platform/host/hostaudiomixer.cpp
+LEGO Racers 2/src/platform/host/hostaudiosdl.cpp
+LEGO Racers 2/src/platform/host/hostaudionull.cpp

@@ -10,8 +10,8 @@ public:
 	void ReleaseDeviceInterfaces();
 
 	const AudioBackendStateDispatch* m_vtable; // 0x00
-	IDirectSound8* m_device;                   // 0x04
-	IDirectSoundBuffer* m_primaryBuffer;       // 0x08
+	AudioDeviceHandle m_device;                // 0x04
+	AudioBufferHandle m_primaryBuffer;         // 0x08
 	LegoU32 m_initializationStatus;            // 0x0c
 };
 

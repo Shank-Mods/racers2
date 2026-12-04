@@ -4,6 +4,10 @@
 
 #include <stdlib.h>
 
+#if LR2_PLATFORM_LAYER
+#include "platform/host/hostapp.h"
+#endif
+
 namespace
 {
 inline LegoS32 RoundPcmSample(LegoFloat p_sample)
@@ -127,7 +131,11 @@ void CommentaryAudioStream::StartRead()
 		m_input = ogg_sync_buffer(&m_sync, 0x1000);
 		request = BeginAudioRead(m_file, m_filePosition, m_input, 0x1000);
 		if (!WaitForAudioRead(request, &bytesRead)) {
+#if LR2_PLATFORM_LAYER
+			HostDebugBreak();
+#else
 			DebugBreak();
+#endif
 			return;
 		}
 		m_filePosition += bytesRead;
@@ -198,7 +206,12 @@ LegoS32 CommentaryAudioStream::DecodePcm(void* p_output, LegoS32 p_capacity)
 // FUNCTION: LEGORACERS2 0x004f2ea0
 void CommentaryAudioStream::ReleasePlaybackBuffer()
 {
+#if LR2_PLATFORM_LAYER
+	Stop();
+	HostAudioBufferRelease(m_buffer);
+#else
 	Stop();
 	m_buffer->Release();
+#endif
 	m_buffer = NULL;
 }

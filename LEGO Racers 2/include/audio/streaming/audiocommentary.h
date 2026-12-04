@@ -2,8 +2,13 @@
 #define LR2_AUDIOCOMMENTARY_H
 
 #include "decomp.h"
+#if !LR2_PLATFORM_LAYER
 #include "directx8.h"
+#endif
 #include "types.h"
+// Portable builds: DirectSound's types through the host layer
+// (docs/platform-layer.md, stage 4).
+#include "audio/output/audiohandles.h"
 
 #include <stddef.h>
 #include <vorbis/codec.h>
@@ -12,8 +17,8 @@ class AudioService;
 
 class CommentaryAudioStream {
 public:
-	void RestorePlaybackBuffer(IDirectSound8* p_device, LegoU32 p_rate, LegoU32 p_channels);
-	CommentaryAudioStream(LPCSTR p_path, IDirectSound8* p_device, LegoU32 p_rate, LegoU32 p_channels);
+	void RestorePlaybackBuffer(AudioDeviceHandle p_device, LegoU32 p_rate, LegoU32 p_channels);
+	CommentaryAudioStream(LPCSTR p_path, AudioDeviceHandle p_device, LegoU32 p_rate, LegoU32 p_channels);
 	~CommentaryAudioStream();
 	void Play(LONG p_offset, DWORD p_bytes);
 	void Stop();
@@ -29,9 +34,9 @@ public:
 	LegoU32 m_playing;            // 0x04
 	LONG m_startOffset;           // 0x08
 	DWORD m_byteLength;           // 0x0c
-	IDirectSoundBuffer* m_buffer; // 0x10
+	AudioBufferHandle m_buffer;   // 0x10
 	LegoU32 m_reading;            // 0x14
-	HANDLE m_file;                // 0x18
+	AudioFileHandle m_file;       // 0x18
 	DWORD m_filePosition;         // 0x1c
 	LegoU32 m_unk0x20;
 	LegoU32 m_unk0x24;
@@ -72,7 +77,7 @@ struct AudioCommentaryState {
 	DWORD m_byteCounts[8];
 	LONG m_fileOffsets[8];
 	LegoU32 m_tags[8];
-	IDirectSoundBuffer* m_pcmBuffer; // +0x70
+	AudioBufferHandle m_pcmBuffer; // +0x70
 	LegoU32 m_pcmPlaying;
 	LegoU32 m_pcmPhase;
 	DWORD m_pcmBufferSize;

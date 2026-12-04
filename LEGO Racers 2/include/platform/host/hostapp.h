@@ -48,6 +48,10 @@ LegoU32 HostGetProcessId();
 // Changes the current folder; the path is the game's (backslashes).
 void HostSetCurrentDirectory(const LegoChar* p_path);
 void HostExitProcess(LegoU32 p_exitCode);
+// A breakpoint (DebugBreak): retail's reaction to a failed commentary
+// stream. Without a debugger the process ends (Win32: an unhandled
+// breakpoint; SDL builds: abort()).
+void HostDebugBreak();
 // Installed physical memory in bytes, at most 0xffffffff (GlobalMemoryStatus).
 LegoU32 HostGetTotalPhysicalMemory();
 

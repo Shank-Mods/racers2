@@ -4,7 +4,7 @@
 
 #include <string.h>
 
-static IDirectSoundBuffer* CreateOutputBuffer(
+static AudioBufferHandle CreateOutputBuffer(
 	AudioBackendStateView* p_provider,
 	const void* p_audioFile,
 	DWORD p_flags,
@@ -30,8 +30,12 @@ static IDirectSoundBuffer* CreateOutputBuffer(
 		description.guid3DAlgorithm = *p_algorithm;
 	}
 
-	IDirectSoundBuffer* buffer = NULL;
+	AudioBufferHandle buffer = NULL;
+#if LR2_PLATFORM_LAYER
+	if (HostAudioCreateBuffer(p_provider->m_device, &description, &buffer) != DS_OK) {
+#else
 	if (p_provider->m_device->CreateSoundBuffer(&description, &buffer, NULL) != DS_OK) {
+#endif
 		return NULL;
 	}
 
@@ -39,8 +43,17 @@ static IDirectSoundBuffer* CreateOutputBuffer(
 	void* secondRegion = NULL;
 	DWORD firstBytes = 0;
 	DWORD secondBytes = 0;
+#if LR2_PLATFORM_LAYER
+	if (HostAudioBufferLock(buffer, 0, sampleByteCount, &firstRegion, &firstBytes, &secondRegion, &secondBytes, 2) !=
+		DS_OK) {
+#else
 	if (buffer->Lock(0, sampleByteCount, &firstRegion, &firstBytes, &secondRegion, &secondBytes, 2) != DS_OK) {
+#endif
+#if LR2_PLATFORM_LAYER
+		HostAudioBufferRelease(buffer);
+#else
 		buffer->Release();
+#endif
 		return NULL;
 	}
 
@@ -70,15 +83,23 @@ static IDirectSoundBuffer* CreateOutputBuffer(
 		}
 	}
 
+#if LR2_PLATFORM_LAYER
+	if (HostAudioBufferUnlock(buffer, firstRegion, firstBytes, secondRegion, secondBytes) != DS_OK) {
+#else
 	if (buffer->Unlock(firstRegion, firstBytes, secondRegion, secondBytes) != DS_OK) {
+#endif
+#if LR2_PLATFORM_LAYER
+		HostAudioBufferRelease(buffer);
+#else
 		buffer->Release();
+#endif
 		return NULL;
 	}
 	return buffer;
 }
 
 // STUB: LEGORACERS2 0x004efb20
-IDirectSoundBuffer* __fastcall CreateThreeDimensionalSourceBuffer(
+AudioBufferHandle __fastcall CreateThreeDimensionalSourceBuffer(
 	AudioBackendStateView* p_provider,
 	void*,
 	const void* p_audioFile,
@@ -101,6 +122,15 @@ void __fastcall ReleaseThreeDimensionalSourceBuffer(
 {
 	if (p_source->m_playbackBuffer != NULL) {
 		DecompThiscall(&p_provider->m_vtable->m_stopPlayback, p_provider, p_source->m_playbackBuffer);
+#if LR2_PLATFORM_LAYER
+		// m_unk0xc8 is never set (always 0).
+		p_source->m_unk0xc8 = 0;
+		if (p_source->m_spatialBuffer != NULL) {
+			HostAudio3DBufferRelease(p_source->m_spatialBuffer);
+			p_source->m_spatialBuffer = NULL;
+		}
+		HostAudioBufferRelease(p_source->m_playbackBuffer);
+#else
 		if (p_source->m_unk0xc8 != 0) {
 			((IUnknown*) p_source->m_unk0xc8)->Release();
 			p_source->m_unk0xc8 = 0;
@@ -110,6 +140,7 @@ void __fastcall ReleaseThreeDimensionalSourceBuffer(
 			p_source->m_unk0xc4 = 0;
 		}
 		p_source->m_playbackBuffer->Release();
+#endif
 		p_source->m_playbackBuffer = NULL;
 	}
 }
@@ -120,25 +151,33 @@ void __fastcall ReleaseStereoSourceBuffer(AudioBackendStateView* p_provider, voi
 {
 	if (p_source->m_playbackBuffer != NULL) {
 		p_provider->CanStopStereoAudioBuffer(p_source->m_playbackBuffer);
+#if LR2_PLATFORM_LAYER
+		HostAudioBufferRelease(p_source->m_playbackBuffer);
+#else
 		p_source->m_playbackBuffer->Release();
+#endif
 		p_source->m_playbackBuffer = NULL;
 	}
 }
 
 // FUNCTION: LEGORACERS2 0x004f06f0
-LegoBool32 AudioBackendStateView::CanStopStereoAudioBuffer(IDirectSoundBuffer* p_buffer)
+LegoBool32 AudioBackendStateView::CanStopStereoAudioBuffer(AudioBufferHandle p_buffer)
 {
 	if (p_buffer == NULL) {
 		return FALSE;
 	}
+#if LR2_PLATFORM_LAYER
+	if (m_vtable->m_isPlaybackActive(this, NULL, p_buffer) != FALSE && HostAudioBufferStop(p_buffer) != DS_OK) {
+#else
 	if (m_vtable->m_isPlaybackActive(this, NULL, p_buffer) != FALSE && p_buffer->Stop() != DS_OK) {
+#endif
 		return FALSE;
 	}
 	return TRUE;
 }
 
 // STUB: LEGORACERS2 0x004f0c50
-IDirectSoundBuffer* __fastcall CreatePcmSourceBuffer(
+AudioBufferHandle __fastcall CreatePcmSourceBuffer(
 	AudioBackendStateView* p_provider,
 	void*,
 	const void* p_audioFile,

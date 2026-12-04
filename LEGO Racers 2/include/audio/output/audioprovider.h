@@ -2,13 +2,18 @@
 #define LR2_AUDIOPROVIDER_H
 
 #include "decomp.h"
+#if !LR2_PLATFORM_LAYER
 #include "directx8.h"
+#endif
 #include "types.h"
+// Portable builds: DirectSound's types through the host layer
+// (docs/platform-layer.md, stage 4).
+#include "audio/output/audiohandles.h"
 
 #include <stddef.h>
 
 struct AudioSourceRecord;
-typedef IDirectSoundBuffer AudioPlaybackObjectView;
+typedef AudioBufferObject AudioPlaybackObjectView;
 class MonoDirectSoundProvider;
 struct AudioBackendStateView;
 
@@ -23,8 +28,8 @@ public:
 	void ReleaseSourcePlaybackBuffer(struct AudioSourceRecord* p_source);
 
 	const AudioBackendStateDispatch* m_vtable; // 0x00, 15-slot provider table
-	IDirectSound8* m_device;                   // 0x04
-	IDirectSoundBuffer* m_primaryBuffer;       // 0x08; temporary during initialization
+	AudioDeviceHandle m_device;                // 0x04
+	AudioBufferHandle m_primaryBuffer;         // 0x08; temporary during initialization
 	LegoU32 m_initializationStatus;            // 0x0c
 };
 
@@ -57,8 +62,8 @@ LegoU32 __fastcall GetWaveSampleRate(
 // the stereo format. On failure, the state retains the same device pointer
 // state the retail setup path leaves behind after any COM Release calls.
 LegoBool32 InitializeDirectSoundOutput(
-	IDirectSound8** p_device,
-	IDirectSoundBuffer** p_primaryBuffer,
+	AudioDeviceHandle* p_device,
+	AudioBufferHandle* p_primaryBuffer,
 	LegoU32* p_initializationStatus,
 	HWND p_window,
 	LegoBool32 p_mono

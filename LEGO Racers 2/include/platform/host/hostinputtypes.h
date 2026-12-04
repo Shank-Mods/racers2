@@ -18,34 +18,12 @@
 #include "directx8.h"
 #else
 
-#include <string.h>
-
 typedef LONG* LPLONG;
 typedef unsigned short WCHAR;
-
-typedef struct _GUID {
-	DWORD Data1;
-	WORD Data2;
-	WORD Data3;
-	BYTE Data4[8];
-} GUID;
-typedef GUID IID;
-#ifdef __cplusplus
-typedef const GUID& REFGUID;
-typedef const IID& REFIID;
-inline bool IsEqualGUID(REFGUID p_a, REFGUID p_b)
-{
-	return memcmp(&p_a, &p_b, sizeof(GUID)) == 0;
-}
-#endif
 
 #define DIRECTINPUT_VERSION 0x0800
 
 // Results.
-#define S_OK ((HRESULT) 0)
-#define S_FALSE ((HRESULT) 1)
-#define SUCCEEDED(result) ((HRESULT) (result) >= 0)
-#define FAILED(result) ((HRESULT) (result) < 0)
 #define DI_OK S_OK
 #define DI_NOEFFECT S_FALSE
 #define DI_PROPNOEFFECT S_FALSE

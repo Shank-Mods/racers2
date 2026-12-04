@@ -70,6 +70,11 @@ DirectX call, and the stages: `docs/platform-layer.md`; progress:
   rely on it now declare the variable before the loop (same code from VC6).
 - `GameObject::~GameObject();` inside a derived destructor is now
   `this->GameObject::~GameObject();` (GCC rejects the first form).
+- Explicit constructor calls (`this->LegoRacer::LegoRacer(template)`, in the
+  Berg and Mech racer constructors) are Microsoft C++; under `#if
+  defined(_MSC_VER)` they stay, elsewhere they are the same construction in
+  place (`new (this) LegoRacer(template)`). Found in stage 4, when the two
+  units stopped needing `<windows.h>` and reached GCC's parser.
 - Microsoft C runtime names (`_stricmp`, `_strnicmp`, `_vsnprintf`, `_strupr`,
   `_strlwr`, `_itoa`) are mapped to standard or inline equivalents in
   `util/portable.h` on non-Windows targets.
@@ -120,9 +125,13 @@ mostly through about 30 headers such as `render/core/renderer.h`,
 - **Direct3D 8** (`render/`): device, textures, vertex buffers, render states,
   D3DX helpers. A port needs a renderer back end with the same dispatch
   tables (GX on the Wii).
-- **DirectSound** and the Windows multimedia timer (`audio/`,
-  `platform/timing/multimediatimer`): sound buffers, 3D sound, streaming.
-  The Ogg Vorbis decoder (`3rdparty/`) is portable C.
+- **DirectSound** (`audio/`): sound buffers, 3D sound, streaming. Since
+  stage 4 portable builds reach it through `platform/host/hostaudio.h`
+  (DirectSound on Windows, a software mixer with SDL2 output elsewhere;
+  `docs/platform-layer.md`); the whole `audio/` folder but
+  `audioservice.cpp` (through `core/application/application.h`) compiles
+  without Windows headers. The Ogg Vorbis decoder (`3rdparty/`) is
+  portable C.
 - **DirectInput 8** (`input/`): keyboard, joysticks, force feedback. Since
   stage 3 portable builds reach it through `platform/host/hostinput.h`
   (DirectInput on Windows, SDL2 elsewhere; `docs/platform-layer.md`).

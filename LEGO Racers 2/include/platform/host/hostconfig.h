@@ -58,6 +58,20 @@
 #endif
 #endif
 
+// Sound (platform/host/hostaudio.h, stage 4):
+//   LR2_HOST_AUDIO_DSOUND = 1  DirectSound 8 and MCI (hostaudiodsound.cpp):
+//                              the default on Windows without SDL;
+//   otherwise                  the software mixer (hostaudiomixer.cpp) with
+//                              SDL2 audio (LR2_HOST_SDL, hostaudiosdl.cpp) or
+//                              no output (hostaudionull.cpp).
+#ifndef LR2_HOST_AUDIO_DSOUND
+#if LR2_HOST_WIN32 && !LR2_HOST_SDL
+#define LR2_HOST_AUDIO_DSOUND 1
+#else
+#define LR2_HOST_AUDIO_DSOUND 0
+#endif
+#endif
+
 // 64-bit integers: VC6 has no `long long`.
 #if defined(_MSC_VER)
 typedef unsigned __int64 HostU64;
