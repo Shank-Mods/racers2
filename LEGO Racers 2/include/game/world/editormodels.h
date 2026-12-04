@@ -62,10 +62,10 @@ inline LegoU32 MakeEditorModelColor(LegoU8 p_red, LegoU8 p_green, LegoU8 p_blue,
 		LegoU8 m_bytes[4];
 		LegoU32 m_value;
 	} color;
-	color.m_bytes[0] = p_red;
-	color.m_bytes[1] = p_green;
-	color.m_bytes[2] = p_blue;
-	color.m_bytes[3] = p_alpha;
+	color.m_bytes[LR2_WORD_BYTE(0)] = p_red;
+	color.m_bytes[LR2_WORD_BYTE(1)] = p_green;
+	color.m_bytes[LR2_WORD_BYTE(2)] = p_blue;
+	color.m_bytes[LR2_WORD_BYTE(3)] = p_alpha;
 	return color.m_value;
 }
 

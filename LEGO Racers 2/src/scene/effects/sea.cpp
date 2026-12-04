@@ -132,7 +132,7 @@ struct Sea : GameObject {
 	void Flush();
 	void DrawPatch(const SeaPatch* p_patch);
 
-	void SetAlpha(LegoU8 p_alpha) { ((LegoU8*) &m_color)[3] = p_alpha; }
+	void SetAlpha(LegoU8 p_alpha) { ((LegoU8*) &m_color)[LR2_WORD_BYTE(3)] = p_alpha; }
 	void WriteVertex(LegoFloat p_x, LegoFloat p_y, LegoFloat p_z, LegoFloat p_u, LegoFloat p_v)
 	{
 		LegoFloat* position = (LegoFloat*) m_vertexCursor;
@@ -311,11 +311,11 @@ void __fastcall InitializeSea(GameObject* p_object, void*)
 	sea->m_phase = 0.0f;
 	sea->m_shallowDepth = 2.0f;
 	LegoU8* color = (LegoU8*) &sea->m_color;
-	color[2] = sea->m_data.m_color[0];
-	color[1] = sea->m_data.m_color[1];
-	color[0] = sea->m_data.m_color[2];
-	color[3] = sea->m_data.m_color[3];
-	color[3] = 0xff;
+	color[LR2_WORD_BYTE(2)] = sea->m_data.m_color[0];
+	color[LR2_WORD_BYTE(1)] = sea->m_data.m_color[1];
+	color[LR2_WORD_BYTE(0)] = sea->m_data.m_color[2];
+	color[LR2_WORD_BYTE(3)] = sea->m_data.m_color[3];
+	color[LR2_WORD_BYTE(3)] = 0xff;
 	sea->m_fadeShallows = 1;
 	sea->m_coarseGrid.m_columns = 3;
 	sea->m_coarseGrid.m_rows = 3;

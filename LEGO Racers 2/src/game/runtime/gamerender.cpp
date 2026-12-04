@@ -148,10 +148,10 @@ LegoU32* __stdcall BuildAnimationHueColor(LegoU32* p_color, LegoS32 p_degrees, L
 	}
 
 	LegoU8 bytes[4];
-	bytes[0] = (LegoU8) (blue >> 2);
-	bytes[2] = (LegoU8) (red >> 2);
-	bytes[1] = (LegoU8) (green >> 2);
-	bytes[3] = 0xff;
+	bytes[LR2_WORD_BYTE(0)] = (LegoU8) (blue >> 2);
+	bytes[LR2_WORD_BYTE(2)] = (LegoU8) (red >> 2);
+	bytes[LR2_WORD_BYTE(1)] = (LegoU8) (green >> 2);
+	bytes[LR2_WORD_BYTE(3)] = 0xff;
 	*p_color = *(LegoU32*) bytes;
 	return p_color;
 }

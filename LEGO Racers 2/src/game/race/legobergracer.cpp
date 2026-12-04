@@ -324,7 +324,7 @@ extern const LegoFloat g_bergRacerRunBlendRate;
 // STUB: LEGORACERS2 0x0043e510
 static void UpdateLegoBergRacerStanding(LegoBergRacer* p_racer, LegoFloat p_elapsed)
 {
-	if ((*((LegoRacer*) p_racer)->GetCharacterControllerInput(0) & 0x100) != 0) {
+	if ((LR2_LE_WORD(*((LegoRacer*) p_racer)->GetCharacterControllerInput(0)) & 0x100) != 0) {
 		SetLegoBergRacerAction(p_racer, 10);
 	}
 	if (p_racer->m_runBlend > 0.0f) {
@@ -354,7 +354,7 @@ static void UpdateLegoBergRacerWalking(LegoBergRacer* p_racer, LegoFloat p_elaps
 		DecompThiscallFunctionVoid(&SetFoyerAnimationLayerValues, p_racer->m_animation, 0, FloatWord(1.0f), FloatWord(1.0f - p_racer->m_runBlend), 0);
 	}
 
-	LegoU32 input = *((LegoRacer*) p_racer)->GetCharacterControllerInput(0);
+	LegoU32 input = LR2_LE_WORD(*((LegoRacer*) p_racer)->GetCharacterControllerInput(0));
 	if ((input & 0x200) != 0) {
 		p_racer->m_runSpeed -= g_bergRacerRunAcceleration * 3.0f;
 	}

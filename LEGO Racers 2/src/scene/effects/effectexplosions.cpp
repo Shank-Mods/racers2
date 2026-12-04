@@ -595,7 +595,7 @@ void ExplosionParticleBurst::Start(
 	LegoFloat size = p_size * 0.25f;
 	m_color = p_color;
 	m_lifetime = p_lifetime;
-	((LegoU8*) &m_color)[3] = 0xff;
+	((LegoU8*) &m_color)[LR2_WORD_BYTE(3)] = 0xff;
 	m_age = 0.0f;
 	m_phase = 0.0f;
 	m_phaseStep = 3.14159274f * 4.0f * g_simulationStepSeconds;

@@ -1434,7 +1434,7 @@ void __fastcall UpdateSandyTaxiEmpty(SandyBonusGame* p_sandy, void*, LegoFloat p
 		}
 	}
 	if (p_sandy->m_markedPassenger != -1 &&
-		(*((LegoRacer*) p_sandy->m_racer)->GetCharacterControllerInput(1) & 0x2000) != 0) {
+		(LR2_LE_WORD(*((LegoRacer*) p_sandy->m_racer)->GetCharacterControllerInput(1)) & 0x2000) != 0) {
 		p_sandy->m_passenger = p_sandy->m_markedPassenger;
 		LegoChar name[16];
 		p_sandy->m_taxiState = SandyBonusGame::e_taxiPickupScene;

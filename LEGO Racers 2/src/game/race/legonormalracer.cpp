@@ -326,7 +326,7 @@ LegoU32 __fastcall UpdateLegoNormalRacer(GameObject* p_object, void*, LegoFloat 
 		if (car->m_health / car->m_maxHealth != 0.0f) {
 			SetFoyerControllerRunMenu(racer);
 		}
-		if ((*((LegoRacer*) racer)->GetCharacterControllerInput(0) & 0x1000) != 0) {
+		if ((LR2_LE_WORD(*((LegoRacer*) racer)->GetCharacterControllerInput(0)) & 0x1000) != 0) {
 			racer->m_powerRequest = 1.0f;
 		}
 	}
@@ -351,7 +351,7 @@ LegoU32 __fastcall UpdateLegoNormalRacer(GameObject* p_object, void*, LegoFloat 
 			);
 			SetRacerWeaponDelay(racer, NULL);
 		}
-		if ((*((LegoRacer*) racer)->GetCharacterControllerInput(0) & 0x1000) != 0) {
+		if ((LR2_LE_WORD(*((LegoRacer*) racer)->GetCharacterControllerInput(0)) & 0x1000) != 0) {
 			racer->m_powerRequest = 1.0f;
 		}
 		if (car->m_health / car->m_maxHealth == 0.0f) {

@@ -282,23 +282,76 @@ def model_parts(data):
     return parts, tags
 
 
-# World record bodies by class (after the GameObjectTemplate: u32 flags, two
-# char[0x18] names), from the class templates in the source. Classes not
-# listed are converted only as far as their size and flags.
+# World record bodies by class, from 0x34 to the end of the body (after the
+# GameObjectTemplate: u32 flags, two char[0x18] names), from the class
+# templates and constructors in the source (docs/data-formats.md); "Ns" is
+# bytes (names, paths, u8[4] colours). Every retail class is listed.
 PLACED_MODEL = "10f128s"  # position, rotation, scale, model path (0x34..0xdc)
+PHYSICAL_MODEL = "3f4f2fIf3f128sI"  # physics parameters, path, flags (0x34..0xf0)
+SKINNED_MODEL = PHYSICAL_MODEL + "128s128s"  # skeleton and skin paths
+MATERIAL = "16f2fI8sI"  # RendererAuxiliaryResourceRecord, 0x58
 WORLD_CLASSES = {
     "cGeneralStatic": PLACED_MODEL,
     "cMergedGeneralStatic": PLACED_MODEL,
-    "cGeneralMobile": "7f2fI4f128sI",  # physics parameters, path, flags
+    "cGoldenBrick": PLACED_MODEL,
+    "cGeneralMobile": PHYSICAL_MODEL,
+    "cBonusPickup": PHYSICAL_MODEL,
+    "cSkeleton": SKINNED_MODEL,
+    "cLegoStomperMech": SKINNED_MODEL,
     "cWeaponPickup": PLACED_MODEL + "I",
     "cThePits": PLACED_MODEL + "I",
+    "cBonusVortex": PLACED_MODEL + "I",
+    "cAwardDisplay": PLACED_MODEL + "128si",
+    "cPatch": PLACED_MODEL + "7I128s2I2fI4s3IfIII",  # after the model: never read
+    "cThrusterMobile": PHYSICAL_MODEL + "4s4s4si",  # three byte colours, flare kind
+    "cWheel": PHYSICAL_MODEL + "3f3f3ff6fII",
+    "cSkyBox": "128s",
+    "cLegoTerrain": PLACED_MODEL + "I3f2i4f" + "4I3f" + "I16I",  # ..., material properties, flags, surfaces
     "cAISection": "17I2HI" + "8fI" * 8,  # index, next, previous, marked, ?, ?, route points
-    "cAIQuad": "15f38sH",  # corners, a vector, unknown bytes, u16
+    "cAIQuad": "15f9I2H",  # corners, a vector, index, next[8], marked, speed
+    "cAISupervisor": "IIIi",
     "cCheckPoint": PLACED_MODEL + "i4i4ffi30f3f3ff",
+    "cCheckPointSupervisor": "ii" + "24s" * 8,
+    "cMapMarker": "3fii",
+    "cKillBox": "6f",
+    "cKillSphere": "4f",
+    "cWorldProperties": "f",
+    "cSplineLinker": "24s24sfIfffffI",
+    "cSplineSkeleton": "24s24s4f",
     "cSpinner": "3ff3f3f",
     "cFoyerStartPos": "3f4fi",
     "cRaceStartPos": "8I",
     "cCinematicCamera": "8I",
+    "cCinematicTarget": "5f",
+    "cCamera": "4i4f3fIf",
+    "cScriptTrigger": "4f128s128sI",
+    "cFoyerHotSpot": "3ffi",
+    "cMiniFig": "I3f4f",
+    "cLayerManager": "8II" + "24s" * 28 + "80I" + "24s" * 10,
+    "cSurfaceManager": "3f4shH" * 64 + "24s" * 64,
+    "cAmbientLight": "4s",
+    "cDirectionalLight": "12f3f",
+    "cPointLight": "12f3ffffI",
+    "cModelAndSpotLight": "12f3ffIfI3f3f128s",
+    "cSpotLightLinker": "24s2f",
+    "Sound": "24s24s128s24s3f4I2f4I6fI",
+    "cReverbGateway": "3f4f2fI",
+    "cReverbArea": "2f2I",
+    "cReverbInit": "6IIff",
+    "cWaterSheet": "128s128s3f4f2i4ffif" + MATERIAL + "2f",
+    "cWaterFall": "24si4sf2f24sf",
+    "cWaterCourse": "128s128s3f" + MATERIAL + "4f2iIi" + "5f" * 32,
+    "cSea": "24s128s128s3f4sf",
+    "cSteamPoint": "3f4f4s9f24s3fI",
+    "cClouds": "3i3f3f3f3f256sI3f",
+    "cFlareCircle": "3ffif4si",
+    "cSunFlare": "4f3f",
+    "cLightning": "6f2i7f",
+    "cBoulderSpitter": "4f3f4f",
+    "cFireWork": "3ff",
+    "cWorldSnow": "iI",
+    "cWorldRain": "i",
+    "cShootingStars": "if",
 }
 
 
@@ -577,15 +630,23 @@ class EndianSwapTest(unittest.TestCase):
         self.need_game()
         files = archive_files(".WRL")
         self.assertEqual(len(files), 5)
+        records, classes = 0, set()
         for name, data in files:
             self.assertEqual(data[:4], b"RC2W", name)
             parts, unconverted = world_parts(data)
+            self.assertEqual(unconverted, 0, name)  # every record has a layout
             self.check_parts("wrl", name, data, parts)
             src = os.path.join(self.tmp, "world.bin")
             with open(src, "wb") as f:
                 f.write(data)
             reported = self.run_harness("swap", "wrl", src, os.path.join(self.tmp, "world.out"))
-            self.assertEqual(int(reported), unconverted, name)
+            self.assertEqual(int(reported), 0, name)
+            offset = 8
+            while offset < len(data):
+                classes.add(data[offset + 4:offset + 0x20].split(b"\0")[0])
+                records += 1
+                offset += 0x24 + _u32(data, offset + 0x20)
+        self.assertEqual((records, len(classes)), (13016, 61))
 
     def test_occlusion(self):
         self.need_game()

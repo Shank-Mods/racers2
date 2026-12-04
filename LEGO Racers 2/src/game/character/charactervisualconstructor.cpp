@@ -931,10 +931,10 @@ LegoU32 __cdecl CharacterShieldResourceCallback(RendererAuxiliaryResourceRecord*
 		LegoU32 color;
 		BuildAnimationHueColor(&color, (g_characterShieldHue >> 16) % 360, 0x3ff, 0x3ff);
 		const LegoU8* channels = (const LegoU8*) &color;
-		p_material->m_scaledColor1[0] = channels[2] * (1.0f / 255.0f);
-		p_material->m_scaledColor1[1] = channels[1] * (1.0f / 255.0f);
-		p_material->m_scaledColor1[2] = channels[0] * (1.0f / 255.0f);
-		p_material->m_scaledColor1[3] = channels[3] * (1.0f / 255.0f);
+		p_material->m_scaledColor1[0] = channels[LR2_WORD_BYTE(2)] * (1.0f / 255.0f);
+		p_material->m_scaledColor1[1] = channels[LR2_WORD_BYTE(1)] * (1.0f / 255.0f);
+		p_material->m_scaledColor1[2] = channels[LR2_WORD_BYTE(0)] * (1.0f / 255.0f);
+		p_material->m_scaledColor1[3] = channels[LR2_WORD_BYTE(3)] * (1.0f / 255.0f);
 	}
 	return 1;
 }

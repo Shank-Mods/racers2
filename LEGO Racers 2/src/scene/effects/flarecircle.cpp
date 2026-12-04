@@ -158,10 +158,10 @@ static void __fastcall InitializeFlare(GameObject* p_object, void*)
 		description.m_object = NULL;
 		description.m_position = data->m_position;
 		description.m_size = data->m_size;
-		color[2] = data->m_color[0];
-		color[1] = data->m_color[1];
-		color[0] = data->m_color[2];
-		color[3] = data->m_color[3];
+		color[LR2_WORD_BYTE(2)] = data->m_color[0];
+		color[LR2_WORD_BYTE(1)] = data->m_color[1];
+		color[LR2_WORD_BYTE(0)] = data->m_color[2];
+		color[LR2_WORD_BYTE(3)] = data->m_color[3];
 		description.m_kind = data->m_kind;
 		flare->m_flare = AddEffectFlare(GetTrackFlares(), NULL, &description);
 	}
@@ -229,10 +229,10 @@ void __fastcall InitializeFlareCircle(GameObject* p_object, void*)
 		LegoU8* color = (LegoU8*) &description.m_color;
 		description.m_object = NULL;
 		description.m_size = data->m_size;
-		color[2] = data->m_color[0];
-		color[1] = data->m_color[1];
-		color[0] = data->m_color[2];
-		color[3] = data->m_color[3];
+		color[LR2_WORD_BYTE(2)] = data->m_color[0];
+		color[LR2_WORD_BYTE(1)] = data->m_color[1];
+		color[LR2_WORD_BYTE(0)] = data->m_color[2];
+		color[LR2_WORD_BYTE(3)] = data->m_color[3];
 		description.m_kind = data->m_kind;
 		circle->m_count = data->m_count;
 		LegoS32 level = g_displayRenderer->m_unk0x4d0;

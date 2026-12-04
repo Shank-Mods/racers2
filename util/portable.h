@@ -58,6 +58,28 @@
 #define LR2_SWAP_ON_LOAD LR2_BIG_ENDIAN
 #endif
 
+// In-memory byte order (docs/data-formats.md, "In-memory byte order"). Some
+// game data is a 4-byte memory image written byte by byte and read as a word,
+// or the reverse: D3D colours (0xAARRGGBB, so bytes B, G, R, A on a
+// little-endian CPU) built or patched through a byte pointer, controller
+// input words ({u8 buttons, u8 buttons, s8 axis, s8 axis}) tested with masks.
+// LR2_WORD_BYTE(n) is the byte offset of bits 8n..8n+7 within a 32-bit word,
+// LR2_HALF_BYTE(n) the same within a 16-bit word, and LR2_LE_WORD(value)
+// converts between a word's value and the value a little-endian CPU reads
+// from the same four bytes (a byte swap on big-endian). All three are the
+// identity on little-endian builds, so retail's code is unchanged there.
+#if LR2_BIG_ENDIAN
+#define LR2_WORD_BYTE(p_index) (3 - (p_index))
+#define LR2_HALF_BYTE(p_index) (1 - (p_index))
+#define LR2_LE_WORD(p_value)                                                                                           \
+	((((unsigned long) (p_value)) >> 24) | ((((unsigned long) (p_value)) >> 8) & 0x0000ff00UL) |                       \
+	 ((((unsigned long) (p_value)) << 8) & 0x00ff0000UL) | (((unsigned long) (p_value)) << 24))
+#else
+#define LR2_WORD_BYTE(p_index) (p_index)
+#define LR2_HALF_BYTE(p_index) (p_index)
+#define LR2_LE_WORD(p_value) (p_value)
+#endif
+
 // LR2_FORCEINLINE marks the helpers of a few large retail functions that
 // VC6 compiled as one body. VC6 stops expanding ordinary inline functions
 // once a caller grows large, so these need __forceinline to come out in

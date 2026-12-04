@@ -20,12 +20,24 @@ struct ControllerViewport {
 
 // Retail updates the template's flag word field by field and leaves its upper
 // bits as they were on the stack.
+// The fields are the low byte of the word (read elsewhere as masks); big-endian
+// GCC allocates bitfields from the most significant bit, so they are listed in
+// reverse there, after the untouched upper 24 bits.
 struct ControllerCameraFlags {
+#if LR2_BIG_ENDIAN
+	LegoU32 m_upper : 24;
+	LegoU32 m_unk7 : 1;
+	LegoU32 m_unk5 : 2;
+	LegoU32 m_unk4 : 1;
+	LegoU32 m_unk3 : 1;
+	LegoU32 m_index : 3;
+#else
 	LegoU32 m_index : 3;
 	LegoU32 m_unk3 : 1;
 	LegoU32 m_unk4 : 1;
 	LegoU32 m_unk5 : 2;
 	LegoU32 m_unk7 : 1;
+#endif
 };
 
 // Creates one in-game camera (the 0x350-byte render owner) for a viewport and

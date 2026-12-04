@@ -19,7 +19,7 @@ void GlobalOverlayRecord::SetColor(const LegoU32* p_color)
 // FUNCTION: LEGORACERS2 0x004b3e00
 void GlobalOverlayRecord::SetAlpha(LegoU8 p_alpha)
 {
-	((LegoU8*) &m_color)[3] = p_alpha;
+	((LegoU8*) &m_color)[LR2_WORD_BYTE(3)] = p_alpha;
 }
 
 // FUNCTION: LEGORACERS2 0x004b3e10

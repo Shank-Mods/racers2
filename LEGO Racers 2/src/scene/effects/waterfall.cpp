@@ -706,7 +706,7 @@ void WaterFall::CreateWaterSplashes()
 				position.m_z = (position.m_z - from->m_z) * fraction + from->m_z;
 				particle->m_frame = frame;
 				particle->m_position = position;
-				particle->m_color = *(LegoU32*) m_color;
+				particle->m_color = LR2_LE_WORD(*(LegoU32*) m_color);
 				particle->m_age = RoundWaterFallValue(StepWaterFallRandom() * 65536.0f);
 				LegoFloat step = 1000.0f / g_simulationStepMilliseconds * 0.0025f;
 				particle->m_ageStep = RoundWaterFallValue(
@@ -735,7 +735,7 @@ void WaterFall::UpdateWaterSplashes()
 		}
 		LegoS32 age = particle->m_age + particle->m_ageStep;
 		particle->m_age = age;
-		LegoU32 color = *(LegoU32*) m_color;
+		LegoU32 color = LR2_LE_WORD(*(LegoU32*) m_color);
 		if (age < 0x8000) {
 			color = ScaleEffectColor(color, (LegoU32) ((age * 510) >> 16));
 		}
@@ -764,7 +764,7 @@ void WaterFall::UpdateWaterSplashes()
 		}
 		LegoS32 age = particle->m_age + particle->m_ageStep;
 		particle->m_age = age;
-		LegoU32 angle = ((LegoU8*) &age)[2];
+		LegoU32 angle = ((LegoU8*) &age)[LR2_WORD_BYTE(2)];
 		if (g_spriteSineTableInitialized == 0) {
 			BuildSineTable(g_spriteSineTable, 0x100);
 			g_spriteSineTableInitialized = 1;
@@ -817,7 +817,7 @@ void WaterFall::CreateWaterDrops()
 		particle->m_frame = frame;
 		particle->m_position = position;
 		particle->m_velocity = velocity;
-		particle->m_color = *(LegoU32*) m_color;
+		particle->m_color = LR2_LE_WORD(*(LegoU32*) m_color);
 		particle->m_unk0x34 = 0.005f;
 		particle->m_width = 0.1f;
 		particle->m_height = 0.1f;

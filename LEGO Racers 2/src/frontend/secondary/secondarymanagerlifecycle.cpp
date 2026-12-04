@@ -2843,7 +2843,7 @@ void SecondaryManager::Initialize()
 	ownerTemplate.m_position.m_x = 0.0f;
 	ownerTemplate.m_position.m_y = 0.0f;
 	ownerTemplate.m_position.m_z = 0.0f;
-	*(LegoU8*) &ownerTemplate.m_flags = 0x80;
+	((LegoU8*) &ownerTemplate.m_flags)[LR2_WORD_BYTE(0)] = 0x80;
 	ownerTemplate.m_nearDistance = 0.01f;
 	GameObject* owner = (GameObject*) AllocateHeapMemory(0x350);
 	if (owner != NULL) {
@@ -3563,7 +3563,7 @@ void SecondaryManager::LoadMenuResources(LegoS32 p_carSet)
 	ownerTemplate.m_position.m_x = 0.0f;
 	ownerTemplate.m_position.m_y = 0.0f;
 	ownerTemplate.m_position.m_z = 0.0f;
-	*(LegoU8*) &ownerTemplate.m_flags = 0x80;
+	((LegoU8*) &ownerTemplate.m_flags)[LR2_WORD_BYTE(0)] = 0x80;
 	ownerTemplate.m_nearDistance = 0.01f;
 	for (index = 0; index < 3; ++index) {
 		GameObject* object = (GameObject*) AllocateHeapMemory(0x350);
@@ -3593,7 +3593,8 @@ void SecondaryManager::LoadMenuResources(LegoS32 p_carSet)
 	ambientTemplate.m_base.m_flags = 0;
 	ambientTemplate.m_base.m_first = CharBuffer24("NoName");
 	ambientTemplate.m_base.m_second = CharBuffer24("");
-	ambientTemplate.m_color = 0xff969696;
+	// m_color is read as bytes (GameAmbientLight::m_color[4]): 96 96 96 ff.
+	ambientTemplate.m_color = LR2_LE_WORD(0xff969696);
 	GameObject* ambient = ConstructSecondaryAmbientLight(&ambientTemplate);
 	m_unk0x134 = ambient;
 	DecompThiscallVoid(&ambient->m_vtable->m_initialize, ambient);

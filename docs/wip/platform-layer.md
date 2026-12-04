@@ -308,20 +308,55 @@ In-memory byte-order assumptions met (not file formats):
 - COLD triangles would be 2-byte aligned after an odd index-tree length
   (none in retail); PowerPC handles misaligned float loads slowly.
 
+What was left after the second part (items 1 to 3 done in the third part,
+below): `.wrl` bodies of 49 classes; bitfield/mask unions and other `u32`
+puns; `ControlData.dat`, `ModData.hmd`; music (with the audio stage).
+
+## Stage 8: byte order (third part, 2026-12-03)
+
+Branch `worktree-agent-a74da6a61e9eae881`, based on the second part
+(4d6b7610).
+
+- `.wrl`: every one of the 61 retail classes has a body layout
+  (`g_worldClassLayouts`, `io/files/assetbyteorder.h`; table in
+  `docs/data-formats.md`), worked out from each class's template, constructor
+  or loader, unread spans from the data. `cAIQuad` 0x70..0x95 is route
+  linkage (`u32` index, `u32 next[8]`, `u16` marked). `test_worlds`: every
+  record of the five worlds converted, none left, equal to the Python
+  re-encoding.
+- `ModData.hmd`: swapped after the read and around the editor's write
+  (`terrainobject.cpp`, `terraineditor.cpp`).
+- `ControlData.dat`: header and present flags only (the input words are
+  byte images). `src/input` is owned by the input-stage branch, so this is a
+  ready patch, `controldata-byte-order.patch`, in
+  `C:\Users\lab2\AppData\Local\Temp\claude\dd7d975426a1a994\be3edf5c-1200-4e14-8370-2d51820ae852\scratchpad\endian3\patches\`
+  (copy them somewhere durable before that folder is cleared).
+- In-memory byte order: `LR2_WORD_BYTE`, `LR2_HALF_BYTE`, `LR2_LE_WORD` in
+  `util/portable.h` (identity on little-endian); the bitfields of
+  `FoyerModelRenderFlagBits`, `PackedQuaternion`, `ControllerCameraFlags`
+  reversed under `LR2_BIG_ENDIAN` (bit positions checked in avr32-g++
+  assembly); byte access to numeric colours and controller input words
+  fixed. Full list, conventions, and what is fine as it is:
+  `docs/data-formats.md`, "In-memory byte order". The script trigger's input
+  test (`scene/scripts`, owned by another branch) is the ready patch
+  `scripttrigger-input-word.patch` in the same folder.
+
+Verification (2026-12-03, after the last commit): `objcmp.py` 557 objects,
+0 with different code or data (2 with `.bss` sizes only, the known
+`cardisplay.obj` / `joystickperiodic.obj` noise); `compare.py` 2236 exact,
+25 near (unchanged); VC6 `/DLR2_PORTABLE /DLR2_BIG_ENDIAN=1` builds and
+links (not runnable); `portable_check.py` clang-cl 554/557, avr32 193/557,
+0 game-code failures (unchanged); `tests/test_endian_swap.py` 15 tests OK
+(about 2.5 minutes).
+
 What is left for stage 8:
 
-1. `.wrl`: the bodies of the other 49 classes (1394 records), and
-   `cAIQuad` 0x70..0x95.
-2. Bitfield/mask unions like `m_childFlags`; a sweep for other `u32` puns.
-3. Music (with the audio stage), `ControlData.dat`, `ModData.hmd`.
+1. Apply the two ready patches when their folders are free.
+2. Music (with the audio stage).
+3. The renderer back end must read vertex colours by kind (numeric `u32`
+   or `B, G, R, A` bytes; `docs/data-formats.md`).
 4. Not run on a big-endian machine yet: the tests run the conversions on a
-   little-endian PC.
-
-Verification after each commit: `objcmp.py` 557 objects, 0 with different
-code or data; VC6 `/DLR2_PORTABLE /DLR2_BIG_ENDIAN=1` builds and links;
-unit tests pass. (Formatting: run clang-format through `git clang-format`
-on changed lines only; whole-file clang-format sorts includes, which broke
-`terrainobject.cpp`'s compile once.)
+   little-endian PC, and avr32-g++ only compiles.
 
 ## Stage 3: input (done 2026-12-03)
 

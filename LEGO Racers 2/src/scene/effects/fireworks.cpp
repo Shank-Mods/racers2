@@ -231,7 +231,7 @@ LegoU32 __fastcall FireWorkUpdate(void* p_object, void*)
 					direction.m_z = -((LegoFloat) cos(azimuth) * radius);
 					direction.Normalize();
 					FireWorkSpark* star = (FireWorkSpark*) *record;
-					*(LegoU32*) star->m_color = firework->m_color;
+					*(LegoU32*) star->m_color = LR2_LE_WORD(firework->m_color);
 					star->m_position = firework->m_position;
 					record++;
 					star->m_velocity = direction;
