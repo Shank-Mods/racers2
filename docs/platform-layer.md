@@ -639,9 +639,17 @@ largest unknown for the Wii.
   output) against `port/sdl2-stub/SDL.h` (the
   SDL2 declarations they use, with SDL2's signatures) as a generic and a
   POSIX host and with clang-cl, and the settings-file backend on Windows;
-  since stage 5 also the OpenGL render backend and two renderer units
-  through the render facade without Direct3D 8 (clang-cl only until the
-  Direct3D records exist off Windows).
+  since stage 5 also the OpenGL render backend (both compilers) and two
+  renderer units through the render facade without Direct3D 8, and every
+  renderer unit with clang-cl and the host layer's own Direct3D 8 records
+  without the DirectX SDK on the include path (`LR2_HOST_RENDER_OWN_TYPES`).
+- **The GL backend without GL:** `tests/test_render_gl.py` (VC6 harnesses)
+  unit-tests its pure logic, drives `hostrendergl.cpp` through the render
+  interface against recording SDL2/GL stand-ins, and replays the traced
+  draw states through the program generator; `--programs <folder>` writes
+  the generated programs and a page that compiles them with WebGL.
+  `tests/test_render_types.py` checks the own Direct3D 8 records and
+  constants against the SDK (`docs/renderer-port.md` 3.9).
 - **The render device in game:** the Direct3D 8 backend's trace
   (`LR2_RENDER_TRACE=<file>`, or an existing `lr2-render-trace.txt` in the
   game's TEMP folder, which `quick_test.py --isolate` makes per run) lists
