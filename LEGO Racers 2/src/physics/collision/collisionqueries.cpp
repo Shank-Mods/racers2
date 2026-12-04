@@ -500,9 +500,9 @@ LegoBool32 CollisionTriangleArrayView::CollectTriangleArraySphereContacts(
 	const CollisionTriangleRecord* triangle = m_records;
 	const CollisionTriangleRecord* end = triangle + m_count;
 	for (; triangle != end; ++triangle) {
-		LegoFloat distance = triangle->m_normal.m_z * p_sphere->m_center.m_z +
-							 triangle->m_normal.m_x * p_sphere->m_center.m_x +
-							 triangle->m_normal.m_y * p_sphere->m_center.m_y - triangle->m_planeDistance;
+		const Vector3* normal = &triangle->m_normal;
+		LegoFloat distance = normal->m_z * p_sphere->m_center.m_z + normal->m_x * p_sphere->m_center.m_x +
+							 normal->m_y * p_sphere->m_center.m_y - triangle->m_planeDistance;
 		if (AbsoluteFloat(distance) < p_sphere->m_radius &&
 			AddTriangleSphereContact(triangle, NULL, p_sphere, distance, p_contacts) != FALSE) {
 			touched = TRUE;

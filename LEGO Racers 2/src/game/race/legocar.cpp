@@ -307,9 +307,13 @@ static GameObject* __fastcall ConstructLegoCarFromFactory(
 {
 	LegoCarTemplate* source = (LegoCarTemplate*) p_template;
 	Vector3 inertia;
-	inertia.m_x = 0.44036487f;
-	inertia.m_y = 0.35294119f;
-	inertia.m_z = 1.0666667f;
+	// Retail's words 0x3ee177c7, 0x3eb4b4b4, 0x3f888888 (the drafted
+	// 0.44036487f, 0.35294119f and 1.0666667f were 70, 1 and 1 ulp off and
+	// changed every car's handling slightly; see docs/wip/matching.md,
+	// "Handling").
+	inertia.m_x = 0.440366954f;
+	inertia.m_y = 0.352941155f;
+	inertia.m_z = 1.0666666f;
 	source->m_maxSteering = 0.5f;
 	source->m_model.m_physical.m_inertia = inertia;
 	void* storage = AllocateHeapMemory(sizeof(LegoCar));

@@ -2810,6 +2810,46 @@ nothing references by address would merge into it; the scan found none among
 the matched tables (every length difference above was explained), but the
 63 library/unmatched tables were not checked slot by slot.
 
+## Handling: slow-speed driving against retail (2026-12-03, in progress)
+
+The tester's slow-speed run (`tools/fork/keys/slowspeed-arcade.keys`,
+docs/wip/adventure.md) showed the rebuild's car rolling off the Sandy Bay
+grid more slowly, drifting left and stopping, where retail's kept going.
+
+Method: a debugger script (scratch `tracer.py`) attaches to either game,
+sets int3 breakpoints at physics functions (UpdateLegoCar, ApplyLegoCarForces,
+MoveLegoCar, MoveCarWheel, CarWheel::UpdateSpin, TakeCarWheelContact,
+TestCollisionGeometryAgainstSphere, AddTriangleSphereContact) and dumps the
+player's car, racer and wheels per simulation step (the physics runs at a
+fixed 30 steps per second, so step N of both games can be compared bit for
+bit). Retail's keys are written into its DirectInput keyboard buffer at the
+end of `KeyboardInputDevice::ReadState` (0x004ec590), so retail runs windowed
+in the background like the rebuild. Retail is deterministic (two runs
+identical); the rebuild's `/race 0` gives the same race as the menu path.
+
+Found, in order of the first differing step:
+
+- Car inertia (step 0): `ConstructLegoCarFromFactory` set 0.44036487,
+  0.35294119, 1.0666667; retail's words are 0x3ee177c7, 0x3eb4b4b4,
+  0x3f888888 (0.440366954, 0.352941155, 1.0666666). Fixed in legocar.cpp.
+- Float grouping (steps 1-61): VC6 without /Op regroups float sums of three
+  terms, even across statements, so a STUB written in retail's order can
+  still round differently by one ulp. That was enough: the car left the
+  grid one step late and the run diverged. Fixed by pinning retail's
+  grouping (a two-statement sum, or `KeepFloatOrder` from the new
+  `util/floatorder.h`, a volatile round trip) in
+  `CollectTriangleArraySphereContacts` (distance: (z + x) + y),
+  `Terrain::FillCollisionTriangles` (length (z + y) + x, plane distance
+  (z + y) + x), `MoveCarWheel` (suspension length, closing speed, normal
+  test, slip normal part, torque, traction product order) and
+  `GameManager::SolveContacts` (second offset ((first - second) + point) +
+  depth * axis). `#pragma optimize("p", on)` did not stop the regrouping.
+  Defining the helper in util/portable.h flipped a register in the exact
+  LoadSecondaryNpcPortraits, hence the separate header.
+- With these the player's car is bit-identical to retail through step 272
+  (the start); the catch-up scale (racer +0x128) already differs in the
+  7th digit, because the computer racers' AI steering differs from step 248.
+
 ## Patterns (apply them to other drafts)
 
 - **Helpers retail wrote in line.** When a draft calls a named helper that
