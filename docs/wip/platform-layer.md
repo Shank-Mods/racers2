@@ -588,8 +588,8 @@ Not done in stage 4:
 - Byte order: WAVE sounds are copied as they are; a big-endian host needs
   the swap in the loader (byte-order stage).
 
-Finding (not fixed: it changes the matching build; a fork bug left by
-round 24's fix): when the music's first open fails (`OpenWaveFile` returns
+Finding (fixed after the merge, see below; a fork bug left by round
+24's fix): when the music's first open fails (`OpenWaveFile` returns
 through `FailWaveFileOpen` before `RestoreDigitalMusicOutput`), the
 controller's `m_device` stays NULL (the constructor's value), and the next
 track change, `Reopen`, passes that NULL to `OpenWaveFile`; if the new file
@@ -601,6 +601,9 @@ on, while another program held a music file: stack `HostAudioCreateBuffer`
 matching build makes the same call on NULL). Retail hung at that point
 instead (round 24). Fix: `FailWaveFileOpen` (or `OpenWaveFile` on entry)
 keeps the device, `m_device = p_device`, so a later track still has it.
+Fixed that way in the matching build (`FailWaveFileOpen` takes the
+device; `OpenWaveFile` is a STUB, 59.57% -> 55.94%; compare 2251 exact
+unchanged; objcmp: only `audiomusiccontroller.obj` differs).
 
 ## Regression of the portable build (stage 4)
 
@@ -624,5 +627,5 @@ Stage 5, render (`docs/platform-layer.md` section 5): the device interface
 under `DisplayRenderer`, the Direct3D 8 backend, then GL 2.1/ES 2. Before
 or alongside: a first real SDL2 build on Linux to check the stage-2, 3 and
 4 SDL2 backends (window, events, keyboard, pads, rumble, and now sound
-through the mixer); the `JoystickAxis::SetRange` fix (stage 3) and the
-music `m_device` fix above, both of which change the matching build.
+through the mixer). (The `JoystickAxis::SetRange` fix of stage 3 and the
+music `m_device` fix above are both in the matching build now.)

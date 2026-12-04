@@ -4914,7 +4914,7 @@ measure runtime completeness.
 | `0x004f1340` | `RunDigitalMusicWorker` | 77.59% | Work in progress |
 | `0x004f13e0` | `DigitalMusicController::DigitalMusicController` | 100.00% | Verified exact |
 | `0x004f1470` | `DigitalMusicController::Shutdown` | 100.00% | Verified exact |
-| `0x004f14e0` | `DigitalMusicController::OpenWaveFile` | 59.57% | Work in progress |
+| `0x004f14e0` | `DigitalMusicController::OpenWaveFile` | 55.94% | Work in progress |
 | `0x004f1800` | `DigitalMusicController::CloseWaveFile` | 100.00% | Verified exact |
 | `0x004f1860` | `DigitalMusicController::StartPlayback` | 92.59% | Work in progress |
 | `0x004f18c0` | `DigitalMusicController::StopPlaybackIfActive` | 100.00% | Verified exact |

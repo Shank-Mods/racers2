@@ -144,8 +144,12 @@ void DigitalMusicController::Shutdown()
 // to 0, so the next track change (Reopen), an audio restart (sound quality
 // option) or the music's release hung for ever after a music file could not
 // be opened. Nothing is open or playing then, so the worker may run.
-static inline LegoU32 FailWaveFileOpen(DigitalMusicController* p_music)
+// It also keeps the device: retail stores it only once a file has opened
+// (RestoreDigitalMusicOutput), so after a failed first open m_device stayed
+// NULL and the next track change (Reopen) created its buffer on NULL.
+static inline LegoU32 FailWaveFileOpen(DigitalMusicController* p_music, AudioDeviceHandle p_device)
 {
+	p_music->m_device = p_device;
 	p_music->m_workerState = 0;
 	return 0;
 }
@@ -175,7 +179,7 @@ LegoU32 DigitalMusicController::OpenWaveFile(const LegoChar* p_path, LegoU32 p_l
 	);
 	if (m_file == INVALID_HANDLE_VALUE) {
 #endif
-		return FailWaveFileOpen(this);
+		return FailWaveFileOpen(this, p_device);
 	}
 
 	m_filePosition = 0;
@@ -184,12 +188,12 @@ LegoU32 DigitalMusicController::OpenWaveFile(const LegoChar* p_path, LegoU32 p_l
 	LegoU32 chunkSize;
 	ReadFileBytes(&tag, 4);
 	if (tag != 0x46464952) { // "RIFF"
-		return FailWaveFileOpen(this);
+		return FailWaveFileOpen(this, p_device);
 	}
 	ReadFileBytes(&riffSize, 4);
 	ReadFileBytes(&tag, 4);
 	if (tag != 0x45564157) { // "WAVE"
-		return FailWaveFileOpen(this);
+		return FailWaveFileOpen(this, p_device);
 	}
 
 	if (ReadFileBytes(&tag, 4)) {
@@ -222,7 +226,7 @@ LegoU32 DigitalMusicController::OpenWaveFile(const LegoChar* p_path, LegoU32 p_l
 					}
 					// Only 4-bit mono or stereo ADPCM is supported.
 					if (m_waveFormat.wBitsPerSample != 4 || m_waveFormat.nChannels < 1 || m_waveFormat.nChannels > 2) {
-						return FailWaveFileOpen(this);
+						return FailWaveFileOpen(this, p_device);
 					}
 					if (m_coefficientCount > 7) {
 						m_coefficientCount = 7;
@@ -275,7 +279,7 @@ LegoU32 DigitalMusicController::OpenWaveFile(const LegoChar* p_path, LegoU32 p_l
 	m_streamHeader = (DigitalMusicPcmRing*) GlobalAlloc(GMEM_FIXED, headerBytes);
 #endif
 	if (m_streamHeader == NULL) {
-		return FailWaveFileOpen(this);
+		return FailWaveFileOpen(this, p_device);
 	}
 	ClearAudioBytes(m_streamHeader, headerBytes);
 	ResetFileAndStreamState();
