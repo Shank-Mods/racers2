@@ -116,7 +116,7 @@ DIEFFECT* BuildEnvelopedSineDescription(
 	static DIPERIODIC* periodic = (DIPERIODIC*) (g_envelopedSineEffect + 1);
 	static DIENVELOPE* envelope = (DIENVELOPE*) (periodic + 1);
 	static LONG* direction = (LONG*) (envelope + 1);
-	if (g_envelopedSineDescriptionNeedsInitialization != FALSE) {
+	if (g_envelopedSineDescriptionNeedsInitialization != 0) {
 		g_envelopedSineDescriptionNeedsInitialization = FALSE;
 		ZeroMemoryBlock(g_envelopedSineEffect, sizeof(DIEFFECT));
 		g_envelopedSineEffect->dwSize = sizeof(DIEFFECT);
@@ -149,10 +149,12 @@ DIEFFECT* BuildEnvelopedSineDescription(
 		envelope->dwFadeLevel = 100;
 	}
 
-	LegoFloat frequency = ClampSineFrequency(p_frequency);
+	LegoFloat duration = p_duration;
+	LegoFloat frequency;
+	duration *= 1000000.0f;
+	frequency = ClampSineFrequency(p_frequency);
 	periodic->dwPeriod = RoundUsingCurrentFpuMode(((1.0f / frequency) * 1000.0f) * 10000.0f);
 	periodic->dwMagnitude = RoundUsingCurrentFpuMode(p_magnitude * 10000.0f);
-	LegoFloat duration = p_duration * 1000000.0f;
 	g_envelopedSineEffect->dwDuration = RoundUsingCurrentFpuMode(duration);
 	envelope->dwAttackTime = RoundUsingCurrentFpuMode(duration * 0.2f);
 	envelope->dwFadeTime = RoundUsingCurrentFpuMode(duration * 0.33333334f);

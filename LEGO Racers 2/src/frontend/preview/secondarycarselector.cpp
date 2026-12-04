@@ -2174,10 +2174,15 @@ void SecondaryCarSelector::LoadSecondaryWheelModels()
 {
 	m_wheelModels =
 		(ModelResource**) GetMemoryHeap()->Allocate(14 * 4, "Stored wheel models for car builder");
-	for (LegoS32 index = 0; index < 14; ++index) {
-		m_wheelModels[index] = g_carDisplayModelPathStorage[index][0] == 0
-											   ? NULL
-											   : LoadModelResource(g_carDisplayModelPathStorage[index], 0, 0, 0);
+	LegoS32 index = 0;
+	while (index < 14) {
+		if (g_carDisplayModelPathStorage[index][0]) {
+			m_wheelModels[index] = LoadModelResource(g_carDisplayModelPathStorage[index], 0, 0, 0);
+		}
+		else {
+			m_wheelModels[index] = NULL;
+		}
+		index++;
 	}
 }
 

@@ -1231,8 +1231,8 @@ void RaceManager::UpdateCatchUp()
 	if (session->m_unk0x24 == 0) {
 		return;
 	}
-	LegoFloat lowest = 99999.9f;
 	LegoFloat highest = -1.0f;
+	LegoFloat lowest = 99999.9f;
 	LegoS32 count = (LegoS32) session->m_unk0x18;
 	LegoS32 index;
 	for (index = 0; index < count; index++) {

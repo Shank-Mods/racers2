@@ -11,10 +11,12 @@ LegoS32 BeginAudioRead(AudioFileHandle p_file, LONG p_offset, void* p_destinatio
 	// Retail ignores the supplied file offset; callers position the handle.
 	(void) p_offset;
 	LegoS32 index = 0;
-	while (g_audioReadRequests[index].m_active != 0) {
-		if (++index >= 32) {
-			return -1;
-		}
+	if (g_audioReadRequests[index].m_active != 0) {
+		do {
+			if (++index >= 32) {
+				return -1;
+			}
+		} while (g_audioReadRequests[index].m_active != 0);
 	}
 	AudioReadRequest& request = g_audioReadRequests[index];
 	request.m_file = p_file;

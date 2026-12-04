@@ -14,9 +14,9 @@ void InputControllerManager::SetPaused(LegoU32 p_paused)
 
 	ControllerTimingState state = {0, 0, 0, 0, 0, 0};
 	GetTimingState(&state);
-	LegoU32 microseconds = state.m_absoluteMicroseconds - m_unk0x70;
 	LegoU32 seconds = state.m_absoluteSeconds;
-	while ((microseconds & 0x80000000) != 0) {
+	LegoU32 microseconds = state.m_absoluteMicroseconds - m_unk0x70;
+	while (microseconds & 0x80000000) {
 		microseconds += 1000000;
 		seconds--;
 	}

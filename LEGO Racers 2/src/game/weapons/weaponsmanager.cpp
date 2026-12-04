@@ -496,20 +496,20 @@ void WeaponsManager::DestroyAllWeapons()
 LegoU32 WeaponsManager::PickRandomWeaponForRacer(void* p_racer)
 {
 	LegoFloat chances[7];
+	LegoFloat roll;
 	GetWeaponChances(chances, p_racer);
 	GameRandomState* random = GetGameRandomState();
-	LegoFloat roll;
 	if (random->m_unk0x48 == 0) {
 		roll = 0.0f;
 	}
 	else {
 		GameFloatRandom* stream = &random->m_floatStreams[0];
 		stream->m_frame = stream->m_frame * stream->m_multiplier + stream->m_increment;
-		LegoU32 bits = (stream->m_frame & stream->m_mantissaMask) | stream->m_state;
+		LegoU32 bits = (stream->m_mantissaMask & stream->m_frame) | stream->m_state;
 		roll = (*(LegoFloat*) &bits - 1.0f) * 100.0f;
 	}
-	GameObject* found = NULL;
 	LegoS32 kind = 0;
+	GameObject* found = NULL;
 	for (LegoS32 step = 0; step <= 20; step++) {
 		if (roll < chances[kind] && chances[kind] != 0.0f) {
 			for (LegoS32 index = 0; index < m_weaponCount; index++) {
@@ -521,7 +521,7 @@ LegoU32 WeaponsManager::PickRandomWeaponForRacer(void* p_racer)
 			}
 		}
 		roll -= chances[kind];
-		if (found != NULL) {
+		if (found) {
 			DecompThiscallVoid(&((const WeaponRacerDispatch*) found->m_vtable)->m_giveToRacer, found, p_racer);
 			return 1;
 		}

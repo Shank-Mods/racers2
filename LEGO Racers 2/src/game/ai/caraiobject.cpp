@@ -1624,8 +1624,7 @@ void CarAIObject::UpdatePower()
 {
 	LegoRacer* racer = (LegoRacer*) ((LegoCar*) m_mobile)->m_racer;
 	GameObject* weapon = GetWeaponsManager()->FindRacerWeapon(racer);
-	if (weapon != NULL && *(LegoS32*) ((LegoU8*) weapon + 0x180) == 4 && (Buttons() & e_buttonFire) != 0 &&
-		CarAIRandom() < 0.2f) {
+	if (weapon && *(LegoS32*) ((LegoU8*) weapon + 0x180) == 4 && (Buttons() & e_buttonFire) && CarAIRandom() < 0.2f) {
 		Buttons() &= ~e_buttonFire;
 	}
 
@@ -1636,7 +1635,7 @@ void CarAIObject::UpdatePower()
 	}
 	else if (g_carAIStraightTimeUnit * m_traitSteering + g_carAIStraightTimeUnit * 0.5f < m_straightTime) {
 		racer = (LegoRacer*) ((LegoCar*) m_mobile)->m_racer;
-		if (m_traitSkill * 0.5f < racer->m_power) {
+		if (racer->m_power > 0.5f * m_traitSkill) {
 			m_usingPower = 1;
 		}
 	}
@@ -1745,9 +1744,10 @@ void CarAIObject::UseWeaponKind5(LegoBool32)
 // STUB: LEGORACERS2 0x00458e70
 void CarAIObject::UseWeaponInTraffic(LegoBool32 p_skilled)
 {
-	LegoFloat farCars = 0.0f;
 	LegoFloat nearCars = 0.0f;
-	for (LegoS32 index = 0; index < m_neighbourCount; index++) {
+	LegoFloat farCars = 0.0f;
+	LegoS32 index = 0;
+	while (index < m_neighbourCount) {
 		if (GetObjectKind(m_neighbours[index].m_body->m_base.m_owner) == 3) {
 			if (m_neighbours[index].m_distance < 4096.0f) {
 				nearCars += 1.0f;
@@ -1756,9 +1756,10 @@ void CarAIObject::UseWeaponInTraffic(LegoBool32 p_skilled)
 				farCars += 1.0f;
 			}
 		}
+		++index;
 	}
 	LegoFloat crowd = (farCars * 5.0f + nearCars * 10.0f) * (1.0f / 70.0f);
-	if (m_traitPatience * 0.25f + m_traitAggression * 0.25f < crowd) {
+	if (crowd > m_traitPatience * 0.25f + m_traitAggression * 0.25f) {
 		Buttons() |= e_buttonFire;
 		if (p_skilled && CarAIRandom() >= 0.3f) {
 			m_fireTime = CarAIRandom() + 1.0f;

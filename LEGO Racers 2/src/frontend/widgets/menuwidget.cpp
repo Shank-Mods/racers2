@@ -200,7 +200,7 @@ void MenuNavigationState::ReadDirectionInput(LegoU32 p_direction)
 	}
 }
 
-// STUB: LEGORACERS2 0x004241a0
+// FUNCTION: LEGORACERS2 0x004241a0
 LegoBool32 MenuNavigationState::IsRecordUnderPointer(const GlobalOverlayRecord* p_record) const
 {
 	LegoFloat recordTopLeft[2];
@@ -208,11 +208,11 @@ LegoBool32 MenuNavigationState::IsRecordUnderPointer(const GlobalOverlayRecord* 
 	LegoFloat pointerPosition[2];
 	p_record->GetRectangle(recordTopLeft, recordBottomRight);
 	GetPointerPosition(pointerPosition);
-	return recordTopLeft[0] <= pointerPosition[0] && pointerPosition[0] <= recordBottomRight[0] &&
-		   recordTopLeft[1] <= pointerPosition[1] && pointerPosition[1] <= recordBottomRight[1];
+	return recordTopLeft[0] <= pointerPosition[0] && recordBottomRight[0] >= pointerPosition[0] &&
+		   recordTopLeft[1] <= pointerPosition[1] && recordBottomRight[1] >= pointerPosition[1];
 }
 
-// STUB: LEGORACERS2 0x00424220
+// FUNCTION: LEGORACERS2 0x00424220
 LegoBool32 MenuNavigationState::IsSpriteUnderPointer(const GlobalOverlaySprite* p_sprite) const
 {
 	LegoFloat spriteTopLeft[2];
@@ -220,8 +220,9 @@ LegoBool32 MenuNavigationState::IsSpriteUnderPointer(const GlobalOverlaySprite* 
 	LegoFloat pointerPosition[2];
 	p_sprite->GetRectangle(spriteTopLeft, spriteBottomRight);
 	GetPointerPosition(pointerPosition);
-	return spriteTopLeft[0] <= pointerPosition[0] && pointerPosition[0] <= spriteBottomRight[0] &&
-		   spriteTopLeft[1] <= pointerPosition[1] && pointerPosition[1] <= spriteBottomRight[1];
+	LegoBool32 result = spriteTopLeft[0] <= pointerPosition[0] && spriteBottomRight[0] >= pointerPosition[0] &&
+						spriteTopLeft[1] <= pointerPosition[1] && spriteBottomRight[1] >= pointerPosition[1];
+	return result;
 }
 
 static void __fastcall MenuWidgetUpdateBoundsBridge(MenuWidgetBase* p_widget, void*)

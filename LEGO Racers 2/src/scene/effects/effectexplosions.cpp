@@ -1679,8 +1679,8 @@ LegoU32 EffectExplosions::Update()
 			if (entry < end - 1) {
 				*entry = *(end - 1);
 			}
-			end--;
 			m_activeCount--;
+			end--;
 		}
 		else {
 			entry++;

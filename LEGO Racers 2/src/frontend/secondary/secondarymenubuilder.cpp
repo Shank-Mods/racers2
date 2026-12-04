@@ -1219,7 +1219,7 @@ LegoFloat MenuManager::MeasureMenuActionWidth(LegoFloat p_headerScale, LegoFloat
 			else if (index == 7) {
 				measured *= p_secondaryScale;
 			}
-			if (width < measured) {
+			if (measured > width) {
 				width = measured;
 			}
 		}

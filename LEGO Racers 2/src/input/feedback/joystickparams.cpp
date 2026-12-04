@@ -250,14 +250,14 @@ DIEFFECT* BuildEnvelopedConstantDescription(LegoU32 p_axes, LegoFloat p_x, LegoF
 		envelope->dwFadeLevel = 100;
 	}
 	g_envelopedConstantEffect->cAxes = p_axes;
-	if (p_axes == 1) {
-		g_envelopedConstantEffect->rglDirection[0] = 0;
-		force->lMagnitude = RoundEffectFloat(p_x * 10000.0f);
-	}
-	else {
+	if (p_axes != 1) {
 		force->lMagnitude = RoundEffectFloat((LegoFloat) (sqrt(p_x * p_x + p_y * p_y) * 10000.0f));
 		g_envelopedConstantEffect->rglDirection[0] = RoundEffectFloat(p_x * 10000.0f);
 		g_envelopedConstantEffect->rglDirection[1] = RoundEffectFloat(p_y * 10000.0f);
+	}
+	else {
+		g_envelopedConstantEffect->rglDirection[0] = 0;
+		force->lMagnitude = RoundEffectFloat(p_x * 10000.0f);
 	}
 	return g_envelopedConstantEffect;
 }

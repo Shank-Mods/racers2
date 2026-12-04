@@ -12,7 +12,7 @@ static void InitializeSecondaryStaticSubsystems();
 
 // Original 0x0049a490. Its constructed static dispatch targets have no
 // observable effects; see docs/work-game-manager-static-passes.md.
-static void InitializeRegisteredStaticSubsystems()
+inline static void InitializeRegisteredStaticSubsystems()
 {
 	// The 31 indirect slot-8 calls in retail resolve to 0x00403910, a bare
 	// `xor eax,eax; ret`; the leading 0x00479030 call is a bare `ret`.

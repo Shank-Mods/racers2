@@ -305,7 +305,7 @@ LegoBool32 __cdecl ClipTerrainGridBoundary(
 		}
 		return TRUE;
 	}
-	if (p_delta < -0.001f) {
+	if (-0.001f > p_delta) {
 		if (p_start < 0.0f) {
 			return FALSE;
 		}

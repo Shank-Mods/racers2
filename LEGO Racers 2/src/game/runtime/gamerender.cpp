@@ -100,14 +100,14 @@ LegoU32* __stdcall BuildAnimationHueColor(LegoU32* p_color, LegoS32 p_degrees, L
 {
 	LegoS32 sector = p_degrees / 60;
 	LegoS32 fraction = p_degrees * 1024 / 60;
+	LegoS32 green;
 	sector *= 1024;
 	fraction -= sector;
+	LegoS32 rising;
 	LegoS32 lowest = (1024 - p_saturation) * p_value / 1024;
 	LegoS32 falling = (1024 - fraction * p_saturation / 1024) * p_value / 1024;
-	LegoS32 rising = (1024 - (1024 - fraction) * p_saturation / 1024) * p_value / 1024;
-
 	LegoS32 red;
-	LegoS32 green;
+	rising = (1024 - (1024 - fraction) * p_saturation / 1024) * p_value / 1024;
 	LegoS32 blue;
 	switch (sector) {
 	case 0x000:
@@ -132,8 +132,8 @@ LegoU32* __stdcall BuildAnimationHueColor(LegoU32* p_color, LegoS32 p_degrees, L
 		break;
 	case 0x1000:
 		red = rising;
-		green = lowest;
 		blue = p_value;
+		green = lowest;
 		break;
 	case 0x1400:
 		red = p_value;

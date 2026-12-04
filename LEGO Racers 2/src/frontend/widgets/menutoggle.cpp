@@ -36,14 +36,19 @@ void MenuToggle::Reset()
 	ResetState();
 }
 
-// STUB: LEGORACERS2 0x0041ae70
+// FUNCTION: LEGORACERS2 0x0041ae70
 LegoU32 MenuToggle::HandleInput(LegoU32* p_result, const LegoU32* p_input)
 {
 	*p_result = 0xffffffff;
 	LegoS32 direction = GetNavigationDirection(p_input, 1);
 	if (direction != 0) {
 		LegoU32 previous = m_value;
-		m_value = m_unk0x14 == 0 ? direction == -1 : previous != 1;
+		if (m_unk0x14 != 0) {
+			m_value = previous != 1;
+		}
+		else {
+			m_value = direction == -1;
+		}
 		if (m_value != previous) {
 			m_label->InitializeTextByIndex(m_value == 0, 1, 0);
 			*p_result = 3;

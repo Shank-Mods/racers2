@@ -140,11 +140,13 @@ void AudioService::GetMixerVolume(LegoFloat* p_volumeA, LegoFloat* p_volumeB)
 		return;
 	}
 	MIXERCAPSA capabilities;
-	for (UINT i = 0; i < devices; ++i) {
+	UINT i = 0;
+	while (i < devices) {
 		if (mixerGetDevCapsA(i, &capabilities, sizeof(capabilities)) != MMSYSERR_NOERROR) {
 			ReportFatalError("Unable to open mixer device (CAPS)");
 			return;
 		}
+		i += 1;
 	}
 	if (mixerOpen(&mixer, 0, 0, 0, 0x10000) != MMSYSERR_NOERROR) {
 		ReportFatalError("Unable to open mixer device (OPEN)");
@@ -179,7 +181,7 @@ void AudioService::GetMixerVolume(LegoFloat* p_volumeA, LegoFloat* p_volumeB)
 	LegoFloat value = (LegoFloat) channelValues[0] * (1.0f / 65535.0f);
 	*p_volumeA = value;
 	*p_volumeB = value;
-	if (1.0f < *p_volumeA || *p_volumeA < 0.0f) {
+	if (*p_volumeA > 1.0f || *p_volumeA < 0.0f) {
 		ReportFatalError("FPU precision prob %f", (double) *p_volumeA);
 	}
 	if (mixerClose(mixer) != MMSYSERR_NOERROR) {

@@ -221,13 +221,13 @@ LegoFloat MenuRangeSlider::GetPointerValue() const
 	return (pointer[0] - left) / (right - left);
 }
 
-// STUB: LEGORACERS2 0x0041abf0
+// FUNCTION: LEGORACERS2 0x0041abf0
 LegoS32 MenuRangeSlider::SnapValue(LegoFloat p_value, LegoFloat* p_result) const
 {
 	LegoFloat candidate = 0;
-	LegoFloat closestDistance = 1000;
 	LegoS32 index = 0, closest = 0;
 	*p_result = 0;
+	LegoFloat closestDistance = 1000;
 	do {
 		LegoFloat distance = (LegoFloat) fabs(candidate - p_value);
 		if (distance < closestDistance) {

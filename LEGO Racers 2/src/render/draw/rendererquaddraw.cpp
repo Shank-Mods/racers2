@@ -106,27 +106,29 @@ void DisplayRenderer::DrawGuiRectangle(const RendererGuiRectangle* p_rectangle, 
 // STUB: LEGORACERS2 0x004fb880
 LegoBool32 ClipGuiRectangle(RendererGuiRectangle* p_rectangle)
 {
-	LegoFloat width = p_rectangle->m_right - p_rectangle->m_left;
-	LegoFloat height = p_rectangle->m_bottom - p_rectangle->m_top;
-	LegoFloat horizontalScale;
 	LegoFloat verticalScale;
+	LegoFloat width;
+	LegoFloat horizontalScale;
+	LegoFloat height;
+	width = p_rectangle->m_right - p_rectangle->m_left;
+	height = p_rectangle->m_bottom - p_rectangle->m_top;
 
-	if (p_rectangle->m_rotation != 0.0f && p_rectangle->m_rotation == p_rectangle->m_rotation) {
+	if (p_rectangle->m_rotation != 0 && p_rectangle->m_rotation == p_rectangle->m_rotation) {
 		return FALSE;
 	}
 
-	if (width > 0.0f) {
-		horizontalScale = 1.0f / width;
-	}
-	else {
+	if (!(width > 0.0f)) {
 		horizontalScale = 0.0f;
 	}
+	else {
+		horizontalScale = 1.0f / width;
+	}
 
-	if (height > 0.0f) {
-		verticalScale = 1.0f / height;
+	if (!(height > 0.0f)) {
+		verticalScale = 0.0f;
 	}
 	else {
-		verticalScale = 0.0f;
+		verticalScale = 1.0f / height;
 	}
 
 	// The original unordered compare sets the carry bit for these lower-edge

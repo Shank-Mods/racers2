@@ -676,6 +676,7 @@ void GameObjectModelBinding::ConstructTerrainModelBinding(
 // STUB: LEGORACERS2 0x004c8fe0
 void __fastcall ShutDownTerrain(GameObject* p_object, void*)
 {
+	LegoS32 shared;
 	TerrainObject* terrain = (TerrainObject*) p_object;
 	terrain->Remove();
 	if ((terrain->m_flags & 1) == 0) {
@@ -693,7 +694,6 @@ void __fastcall ShutDownTerrain(GameObject* p_object, void*)
 		ReleaseCollisionResource(&terrain->m_collisionModel);
 
 		// The records share the first record's index buffer.
-		LegoS32 shared;
 		for (shared = 1; shared < 0x100; shared++) {
 			terrain->DrawRecord(shared)->m_indexBuffer = NULL;
 		}
@@ -708,9 +708,11 @@ void __fastcall ShutDownTerrain(GameObject* p_object, void*)
 		terrain->DrawRecord(0)->m_indexBuffer = NULL;
 
 		// The first tile's pointers are the starts of the shared blocks.
+		LegoS32 edgeLevel = terrain->m_edgeLevels - 1;
 		TerrainVertexGrid* grids = terrain->m_tiles->m_vertexGrids;
-		for (LegoS32 edgeLevel = terrain->m_edgeLevels - 1; edgeLevel >= 0; edgeLevel--) {
+		while (edgeLevel >= 0) {
 			GetMemoryHeap()->Free((void*) grids[edgeLevel].m_edgeHeights);
+			edgeLevel -= 1;
 		}
 		for (LegoS32 mipLevel = terrain->m_mipLevels - 1; mipLevel >= 1; mipLevel--) {
 			GetMemoryHeap()->Free(grids[mipLevel].m_vertices);
@@ -718,12 +720,14 @@ void __fastcall ShutDownTerrain(GameObject* p_object, void*)
 		GetMemoryHeap()->Free(terrain->m_tileOrder);
 		GetMemoryHeap()->Free(terrain->m_mip0Data);
 		FreeHeapMemory(terrain->m_tiles);
-		for (LegoS32 layer = terrain->m_textureLayerCount - 1; layer >= 0; layer--) {
+		LegoS32 layer = terrain->m_textureLayerCount - 1;
+		while (layer >= 0) {
 			g_displayRenderer->ReleaseTextureResourceReference(terrain->m_layerTextures[layer], 1);
+			layer -= 1;
 		}
 		g_displayRenderer->ReleaseTextureResourceReference(terrain->m_rockTexture, 1);
 		// The editor data exists only in development mode.
-		if (terrain->m_preOffsetHeights != NULL) {
+		if (terrain->m_preOffsetHeights) {
 			if (terrain->m_offsetHeightsChanged != 0) {
 				terrain->SaveOffsetHeights(FALSE);
 			}
@@ -1375,17 +1379,19 @@ static void InterpolateHMapPoints(
 	LegoS32 p_center
 )
 {
-	LegoS32 height = 0;
+	LegoS32 weight;
 	LegoS32 normalX = 0;
 	LegoS32 normalY = 0;
+	LegoS32 height = 0;
+	LegoS32 index = 0;
 	LegoS32 normalZ = 0;
-	LegoS32 layer3 = 0;
+	LegoS32 layer0 = 0;
 	LegoS32 layer2 = 0;
 	LegoS32 layer1 = 0;
-	LegoS32 layer0 = 0;
+	LegoS32 layer3 = 0;
 	LegoS32 total = 0;
-	for (LegoS32 index = 0; index < p_count; index++) {
-		LegoS32 weight = p_weights[index];
+	while (index < p_count) {
+		weight = p_weights[index];
 		const TerrainVertex* point = p_points[index];
 		total += weight;
 		height += point->m_height * weight;
@@ -1397,15 +1403,16 @@ static void InterpolateHMapPoints(
 		layer1 += ((layers >> 4) & 0xf) * weight;
 		layer2 += ((layers >> 8) & 0xf) * weight;
 		layer3 += (layers >> 12) * weight;
+		index += 1;
 	}
 	p_result->m_height = (LegoU16) (height / total);
 	p_result->m_unk0x02[0] = (LegoU8) (normalX / total);
 	p_result->m_unk0x02[1] = (LegoU8) (normalY / total);
 	p_result->m_unk0x02[2] = (LegoU8) (normalZ / total);
 	LegoS32 layers = layer3 / total;
-	layers = (layers << 4) | ((layer2 / total) & 0xf);
-	layers = (layers << 4) | ((layer1 / total) & 0xf);
-	layers = (layers << 4) | ((layer0 / total) & 0xf);
+	layers = (0xf & (layer2 / total)) | (layers << 4);
+	layers = (0xf & (layer1 / total)) | (layers << 4);
+	layers = (0xf & (layer0 / total)) | (layers << 4);
 	*(LegoU16*) p_result->m_unk0x06 = (LegoU16) layers;
 	p_result->m_flags = (p_points[p_center]->m_flags & 0x80) | (p_result->m_flags & 0x7f);
 }

@@ -73,12 +73,16 @@ void AudioService::BuildAudioChannelFileName(CharBuffer128* p_output, const Lego
 {
 	memcpy(p_output->m_data, p_path, sizeof(p_output->m_data));
 	LegoChar* extension = NULL;
-	for (LegoU32 i = 0; p_output->m_data[i] != '\0' && i < 0x7e; ++i) {
-		if (p_output->m_data[i] == '.') {
-			extension = p_output->m_data + i + 1;
-		}
+	LegoU32 i = 0;
+	if (p_output->m_data[i] != '\0' && i < 0x7e) {
+		do {
+			if (p_output->m_data[i] == '.') {
+				extension = p_output->m_data + i + 1;
+			}
+			i++;
+		} while (p_output->m_data[i] != '\0' && i < 0x7e);
 	}
-	if (extension != NULL) {
+	if (extension) {
 		strcpy(extension, "aif");
 	}
 	_strlwr(p_output->m_data);
