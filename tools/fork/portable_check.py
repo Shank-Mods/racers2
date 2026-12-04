@@ -55,10 +55,6 @@ PLATFORM_HEADERS = ("windows.h", "streams.h", "d3d8.h", "dinput.h", "dsound.h", 
 # portability fixes waiting for code that other work is editing. Keep this
 # short, with the reason, and remove an entry once its unit is fixed.
 GCC_DEFERRED = {
-    "LEGO Racers 2/src/game/race/legonormalracer.cpp":
-        "explicit constructor call this->LegoRacer::LegoRacer(...) in ConstructLegoNormalRacer (standard C++ has"
-        " none); game/race is being edited by other work. Exposed in stage 5 when the renderer headers stopped"
-        " needing the DirectX SDK.",
 }
 
 
