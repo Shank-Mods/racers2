@@ -384,6 +384,24 @@ static void TestTextureFormats()
 		CHECK(out[0] == 1 && out[1] == 2 && out[2] == 3 && out[3] == 4);
 	}
 	{
+		// D3DXLoadSurfaceFromSurface stand-in: format conversion, scaling.
+		LegoU32 argb[4] = {0xffff0000, 0x8000ff00, 0x000000ff, 0xffffffff};
+		LegoU16 r565[4];
+		LegoU32 back[4];
+		LegoU32 one;
+		CHECK(HostGlConvertSurface(D3DFMT_A8R8G8B8, (const BYTE*) argb, 8, 2, 2, D3DFMT_R5G6B5, (BYTE*) r565, 4, 2, 2));
+		CHECK(r565[0] == 0xf800 && r565[1] == 0x07e0 && r565[2] == 0x001f && r565[3] == 0xffff);
+		CHECK(HostGlConvertSurface(D3DFMT_R5G6B5, (const BYTE*) r565, 4, 2, 2, D3DFMT_A8R8G8B8, (BYTE*) back, 8, 2, 2));
+		CHECK(back[0] == 0xffff0000 && back[1] == 0xff00ff00 && back[3] == 0xffffffff);
+		CHECK(HostGlConvertSurface(D3DFMT_A8R8G8B8, (const BYTE*) argb, 8, 2, 2, D3DFMT_A4R4G4B4, (BYTE*) r565, 4, 2, 2)
+		);
+		CHECK(r565[1] == 0x80f0 && r565[2] == 0x000f);
+		CHECK(HostGlConvertSurface(D3DFMT_A8R8G8B8, (const BYTE*) argb, 8, 2, 2, D3DFMT_A8R8G8B8, (BYTE*) &one, 4, 1, 1)
+		);
+		CHECK(one == 0xffff0000);
+		CHECK(!HostGlConvertSurface(D3DFMT_A8R8G8B8, (const BYTE*) argb, 8, 2, 2, D3DFMT_DXT3, (BYTE*) back, 8, 2, 2));
+	}
+	{
 		LegoU32 pitch;
 		CHECK(HostGlSurfaceBytes(D3DFMT_A8R8G8B8, 16, 8, &pitch) == 512 && pitch == 64);
 		CHECK(HostGlSurfaceBytes(D3DFMT_DXT1, 16, 8, &pitch) == 64 && pitch == 32);

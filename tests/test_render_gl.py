@@ -1,6 +1,8 @@
-"""The OpenGL render backend's pure logic (src/platform/host/hostrenderglprogram.cpp)
-without a GL context: the C++ unit checks of tests/render/glprogram_test.cpp,
-and a replay of the traced draw states (tests/render/render-trace-draws.txt,
+"""The OpenGL render backend without a GL context: the C++ unit checks of
+its pure logic (src/platform/host/hostrenderglprogram.cpp,
+tests/render/glprogram_test.cpp), the backend (hostrendergl.cpp) driven
+through the render interface against recording SDL2 / OpenGL stand-ins
+(tests/render/glbackend_test.cpp), and a replay of the traced draw states (tests/render/render-trace-draws.txt,
 docs/renderer-port.md 1) through the program generator.
 
     python -m unittest tests.test_render_gl
@@ -27,6 +29,12 @@ TESTS = os.path.join(render_harness.ROOT, "tests", "render")
 SOURCES = [os.path.join(TESTS, "glprogram_test.cpp"),
            os.path.join(render_harness.ROOT, "LEGO Racers 2", "src", "platform", "host", "hostrenderglprogram.cpp")]
 DEFINES = ["LR2_HOST_RENDER_OWN_TYPES=1", "LR2_HOST_RENDER_D3D8=0"]
+# The backend itself against recording SDL2 / OpenGL stand-ins.
+BACKEND_SOURCES = [os.path.join(TESTS, "glbackend_test.cpp"),
+                   os.path.join(render_harness.ROOT, "LEGO Racers 2", "src", "platform", "host", "hostrendergl.cpp"),
+                   SOURCES[1]]
+BACKEND_DEFINES = ["LR2_HOST_RENDER_OWN_TYPES=1", "LR2_HOST_SDL=1"]
+SDL_STUB = os.path.join(render_harness.ROOT, "port", "sdl2-stub")
 EXTRACT = os.path.join(TESTS, "render-trace-draws.txt")
 
 # Direct3D 8 numbers used below.
@@ -242,6 +250,13 @@ document.title = "GLSL check: " + (programs.length - failed) + " of " + programs
 class RenderGlTest(unittest.TestCase):
     def test_unit(self):
         code, out = render_harness.build_and_run(SOURCES, DEFINES, args=["unit"])
+        failures = [line for line in out.splitlines() if line.startswith("FAIL")]
+        self.assertEqual(failures, [])
+        self.assertEqual(code, 0, out)
+        self.assertRegex(out, r"checks \d+ failures 0")
+
+    def test_backend_calls(self):
+        code, out = render_harness.build_and_run(BACKEND_SOURCES, BACKEND_DEFINES, [SDL_STUB])
         failures = [line for line in out.splitlines() if line.startswith("FAIL")]
         self.assertEqual(failures, [])
         self.assertEqual(code, 0, out)

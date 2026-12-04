@@ -290,6 +290,23 @@ LegoBool32 HostGlConvertReadback(
 	LegoU32 p_pitch
 );
 
+// D3DXLoadSurfaceFromSurface for the uncompressed formats (A8R8G8B8,
+// X8R8G8B8, R5G6B5, X1R5G5B5, A1R5G5B5, A4R4G4B4, X4R4G4B4): converts the
+// whole source into the destination's format, point-sampled when the sizes
+// differ. FALSE for other formats (DXT is not reported, so not asked for).
+LegoBool32 HostGlConvertSurface(
+	D3DFORMAT p_sourceFormat,
+	const BYTE* p_source,
+	LegoU32 p_sourcePitch,
+	LegoU32 p_sourceWidth,
+	LegoU32 p_sourceHeight,
+	D3DFORMAT p_destinationFormat,
+	BYTE* p_destination,
+	LegoU32 p_destinationPitch,
+	LegoU32 p_destinationWidth,
+	LegoU32 p_destinationHeight
+);
+
 // ---------------------------------------------------------------------------
 // Caps and format answers.
 

@@ -9,6 +9,8 @@
 // the compile checks need nothing but the SDL2 stub (port/sdl2-stub).
 // Only functions that exist in both GL 2.1 and GLES 2.0 are listed.
 
+#include <stddef.h>
+
 #if defined(_WIN32) && !defined(_WIN64)
 #define HOST_GL_APIENTRY __stdcall
 #else
@@ -25,6 +27,8 @@ typedef unsigned int GLbitfield;
 typedef char GLchar;
 typedef unsigned char GLubyte;
 typedef void GLvoid;
+typedef ptrdiff_t GLsizeiptr; // pointer-sized, as GL's own headers
+typedef ptrdiff_t GLintptr;
 
 #define GL_FALSE 0
 #define GL_TRUE 1
@@ -145,6 +149,7 @@ typedef void GLvoid;
 #define GL_FILL 0x1B02
 #define GL_FRONT_AND_BACK 0x0408
 
+#define GL_STENCIL_BITS 0x0D57
 #define GL_VENDOR 0x1F00
 #define GL_RENDERER 0x1F01
 #define GL_VERSION 0x1F02
@@ -215,6 +220,64 @@ struct HostGlFunctions {
 		const GLvoid* pointer
 	);
 	void(HOST_GL_APIENTRY* m_vertexAttrib4f)(GLuint index, GLfloat x, GLfloat y, GLfloat z, GLfloat w);
+	// Part 2: textures, buffer objects, more uniforms and state.
+	void(HOST_GL_APIENTRY* m_getIntegerv)(GLenum pname, GLint* params);
+	void(HOST_GL_APIENTRY* m_scissor)(GLint x, GLint y, GLsizei width, GLsizei height);
+	void(HOST_GL_APIENTRY* m_blendEquation)(GLenum mode);
+	void(HOST_GL_APIENTRY* m_genTextures)(GLsizei n, GLuint* textures);
+	void(HOST_GL_APIENTRY* m_deleteTextures)(GLsizei n, const GLuint* textures);
+	void(HOST_GL_APIENTRY* m_bindTexture)(GLenum target, GLuint texture);
+	void(HOST_GL_APIENTRY* m_activeTexture)(GLenum texture);
+	void(HOST_GL_APIENTRY* m_texParameteri)(GLenum target, GLenum pname, GLint param);
+	void(HOST_GL_APIENTRY* m_texImage2D)(
+		GLenum target,
+		GLint level,
+		GLint internalformat,
+		GLsizei width,
+		GLsizei height,
+		GLint border,
+		GLenum format,
+		GLenum type,
+		const GLvoid* pixels
+	);
+	void(HOST_GL_APIENTRY* m_genBuffers)(GLsizei n, GLuint* buffers);
+	void(HOST_GL_APIENTRY* m_deleteBuffers)(GLsizei n, const GLuint* buffers);
+	void(HOST_GL_APIENTRY* m_bufferData)(GLenum target, GLsizeiptr size, const GLvoid* data, GLenum usage);
+	void(HOST_GL_APIENTRY* m_bufferSubData)(GLenum target, GLintptr offset, GLsizeiptr size, const GLvoid* data);
+	void(HOST_GL_APIENTRY* m_uniform1i)(GLint location, GLint value);
+	void(HOST_GL_APIENTRY* m_uniform1f)(GLint location, GLfloat value);
+	void(HOST_GL_APIENTRY*
+			 m_uniformMatrix3fv)(GLint location, GLsizei count, GLboolean transpose, const GLfloat* value);
+	// Optional (NULL when the context lacks them): S3TC uploads, wireframe
+	// (desktop only), frame buffer objects (GL 3 / ARB_framebuffer_object /
+	// EXT_framebuffer_object on GL 2.1; core in ES 2).
+	void(HOST_GL_APIENTRY* m_compressedTexImage2D)(
+		GLenum target,
+		GLint level,
+		GLenum internalformat,
+		GLsizei width,
+		GLsizei height,
+		GLint border,
+		GLsizei imageSize,
+		const GLvoid* data
+	);
+	void(HOST_GL_APIENTRY* m_polygonMode)(GLenum face, GLenum mode);
+	void(HOST_GL_APIENTRY* m_genFramebuffers)(GLsizei n, GLuint* framebuffers);
+	void(HOST_GL_APIENTRY* m_deleteFramebuffers)(GLsizei n, const GLuint* framebuffers);
+	void(HOST_GL_APIENTRY* m_bindFramebuffer)(GLenum target, GLuint framebuffer);
+	void(HOST_GL_APIENTRY*
+			 m_framebufferTexture2D)(GLenum target, GLenum attachment, GLenum textarget, GLuint texture, GLint level);
+	GLenum(HOST_GL_APIENTRY* m_checkFramebufferStatus)(GLenum target);
+	void(HOST_GL_APIENTRY* m_genRenderbuffers)(GLsizei n, GLuint* renderbuffers);
+	void(HOST_GL_APIENTRY* m_deleteRenderbuffers)(GLsizei n, const GLuint* renderbuffers);
+	void(HOST_GL_APIENTRY* m_bindRenderbuffer)(GLenum target, GLuint renderbuffer);
+	void(HOST_GL_APIENTRY* m_renderbufferStorage)(GLenum target, GLenum internalformat, GLsizei width, GLsizei height);
+	void(HOST_GL_APIENTRY* m_framebufferRenderbuffer)(
+		GLenum target,
+		GLenum attachment,
+		GLenum renderbuffertarget,
+		GLuint renderbuffer
+	);
 };
 
 // Loads every function through p_getProcAddress (SDL_GL_GetProcAddress);

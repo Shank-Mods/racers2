@@ -4,14 +4,28 @@
 // (hostappsdl.cpp creates the window with SDL_WINDOW_OPENGL; the game's
 // HWND is the SDL_Window pointer).
 //
-// SKELETON (stage 5, part 1): the objects, the adapter, caps and format
-// answers, the context, clears, viewports, transforms, the depth / blend /
-// cull / stencil state, vertex and index buffers in CPU memory and draws of
-// UNTEXTURED triangles (vertex colour, or white) with one program, present,
-// and the back-buffer read-back for captures. Not yet: the generated
-// fixed-function programs (texture stages, lighting, fog, alpha test),
-// GL textures, render targets, display modes. Every call the game makes is
-// answered so that the game runs its normal path on it.
+// The fixed-function pipeline is emulated with generated programs, one per
+// state combination (hostrenderglprogram.cpp: the key, the GLSL, the state
+// tables, formats and caps, all without GL calls and unit-tested in
+// tests/test_render_gl.py). This file makes the GL calls:
+//
+//   objects      textures (GL textures for DEFAULT / MANAGED pools, CPU
+//                levels for SYSTEMMEM and locked levels), cube textures,
+//                surfaces, vertex and index buffers (buffer objects with a
+//                CPU copy; locked ranges uploaded on Unlock, DISCARD
+//                re-specifies), a streaming buffer for DrawPrimitiveUP
+//   programs     a cache keyed by HostGlProgramKey; uniforms uploaded when
+//                their group changed since the program last saw it
+//   state        blend, depth, cull (with the winding rule), stencil
+//                (INCR / DECR wrap), z bias, fill mode, dither, colour mask
+//   targets      frame buffer objects for render-target textures (drawn
+//                upside down so they sample as Direct3D's), the window
+//   frame        clears (of the viewport, as Direct3D), present, vsync,
+//                display modes and fullscreen through SDL, the back-buffer
+//                read for captures (F10 and the test hooks)
+//
+// Not built against a real SDL2 or run yet (none on the PC this was written
+// on): docs/renderer-port.md lists what the first run has to check.
 #include "portable.h"
 
 #if LR2_PLATFORM_LAYER
@@ -21,9 +35,11 @@
 #if LR2_HOST_SDL && !LR2_HOST_RENDER_D3D8
 
 #include "hostgl.h"
+#include "hostrenderglprogram.h"
 #include "platform/host/hostrender.h"
 
 #include <SDL.h>
+#include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 
@@ -37,39 +53,94 @@ enum GlSurfaceKind {
 	e_glSurfaceDepth       // the window's depth-stencil buffer
 };
 
+struct GlDevice;
 struct GlTexture;
 
 struct GlSurface {
 	LegoU32 m_refs;
 	GlSurfaceKind m_kind;
 	GlTexture* m_texture; // levels: the owner (holds the references)
+	UINT m_face;
+	UINT m_level;
 	D3DFORMAT m_format;
 	UINT m_width;
 	UINT m_height;
 	UINT m_pitch;
-	BYTE* m_bits;
+	UINT m_size;
+	BYTE* m_bits; // levels of GL textures: allocated on the first lock
 };
 
 struct GlTexture {
 	LegoU32 m_refs;
+	GlDevice* m_device;
 	LegoBool32 m_cube;
 	D3DFORMAT m_format;
 	D3DPOOL m_pool;
+	DWORD m_usage;
 	UINT m_levels;
 	UINT m_faces;
-	GlSurface* m_surfaces; // m_faces * m_levels, face-major
+	LegoBool32 m_completeChain; // levels down to 1 x 1 (GLES 2 mipmapping needs it)
+	GlSurface* m_surfaces;      // m_faces * m_levels, face-major
+	GLuint m_name;              // 0: CPU only (SYSTEMMEM)
+	GLenum m_appliedWrapS;      // sampler state last set on the GL texture
+	GLenum m_appliedWrapT;
+	GLenum m_appliedMin;
+	GLenum m_appliedMag;
+	GLuint m_framebuffer; // as a render target (level 0)
+	GLuint m_depthbuffer;
 };
 
 struct GlBuffer {
 	LegoU32 m_refs;
+	GlDevice* m_device;
 	UINT m_length;
 	DWORD m_usage;
 	DWORD m_format; // FVF (vertex buffers) or D3DFORMAT (index buffers)
+	GLenum m_target;
 	BYTE* m_bits;
+	GLuint m_name;
+	UINT m_lockOffset;
+	UINT m_lockSize;
+	DWORD m_lockFlags;
+	LegoBool32 m_specified; // glBufferData done
 };
 
 struct GlRender {
 	LegoU32 m_refs;
+};
+
+// Uniform groups: a program re-uploads a group when the device's version of
+// it is newer than the one it last saw.
+enum GlUniformGroup {
+	e_glGroupTransforms, // world-view, projection, normal matrix
+	e_glGroupViewport,   // viewport, depth range
+	e_glGroupTextureTransforms,
+	e_glGroupLights,
+	e_glGroupMaterial,
+	e_glGroupConstants, // texture factor, ambient, fog, alpha reference
+	e_glGroupCount
+};
+
+struct GlProgram {
+	HostGlProgramKey m_key;
+	LegoU32 m_hash;
+	GLuint m_program;
+	LegoU8 m_attributes[HOST_GL_MAX_ATTRIBUTES];
+	LegoU32 m_attributeCount;
+	GLint m_worldView;
+	GLint m_projection;
+	GLint m_normalMatrix;
+	GLint m_viewport;
+	GLint m_depthRange;
+	GLint m_textureMatrices[HOST_GL_STAGES];
+	GLint m_textureFactor;
+	GLint m_ambient;
+	GLint m_material;
+	GLint m_light;
+	GLint m_fog;
+	GLint m_fogColor;
+	GLint m_alphaReference;
+	LegoU32 m_seen[e_glGroupCount];
 };
 
 struct GlDevice {
@@ -77,23 +148,20 @@ struct GlDevice {
 	SDL_Window* m_window;
 	SDL_GLContext m_context;
 	HostGlFunctions m_gl;
+	HostGlFeatures m_features;
 	D3DPRESENT_PARAMETERS m_parameters;
-	GLuint m_program;
-	GLint m_matrixLocation;
-	GLint m_viewportLocation;
-	GLint m_pretransformedLocation;
 
 	DWORD m_renderStates[256];
-	DWORD m_stageStates[8][32];
+	DWORD m_stageStates[HOST_GL_STAGES][32];
 	D3DMATRIX m_world;
 	D3DMATRIX m_view;
 	D3DMATRIX m_projection;
-	D3DMATRIX m_textureTransforms[8];
+	D3DMATRIX m_textureTransforms[HOST_GL_STAGES];
 	D3DVIEWPORT8 m_viewport;
 	D3DMATERIAL8 m_material;
-	D3DLIGHT8 m_lights[8];
-	BOOL m_lightEnabled[8];
-	GlTexture* m_textures[8];
+	D3DLIGHT8 m_lights[HOST_GL_LIGHTS];
+	BOOL m_lightEnabled[HOST_GL_LIGHTS];
+	GlTexture* m_textures[HOST_GL_STAGES];
 	DWORD m_fvf;
 	GlBuffer* m_stream;
 	UINT m_streamStride;
@@ -101,11 +169,27 @@ struct GlDevice {
 	UINT m_baseVertex;
 	GlSurface m_backBuffer;
 	GlSurface m_depthBuffer;
-};
+	GlSurface* m_renderTarget; // m_backBuffer or a texture's level 0
 
-// The attribute slots of the program.
-#define GL_ATTRIBUTE_POSITION 0
-#define GL_ATTRIBUTE_COLOR 1
+	// Programs.
+	GlProgram* m_programs;
+	LegoU32 m_programCount;
+	LegoU32 m_programCapacity;
+	GlProgram* m_program; // for the current key
+	LegoBool32 m_keyDirty;
+	LegoBool32 m_stateDirty;
+	LegoU32 m_versions[e_glGroupCount];
+
+	// GL bindings this backend tracks.
+	GLuint m_streamBuffer; // DrawPrimitiveUP
+	GLuint m_boundTextures[HOST_GL_STAGES];
+	GLenum m_boundTargets[HOST_GL_STAGES];
+	LegoU32 m_enabledAttributes; // bit per slot
+	GLuint m_usedProgram;
+
+	BYTE* m_scratch; // texel conversions
+	UINT m_scratchSize;
+};
 
 static GlRender* GlRenderOf(HostRender* p_render)
 {
@@ -137,31 +221,58 @@ static GlBuffer* GlIndexBufferOf(HostRenderIndexBuffer* p_buffer)
 	return reinterpret_cast<GlBuffer*>(p_buffer);
 }
 
-// ---------------------------------------------------------------------------
-// Formats.
-
-static UINT GlBytesPerPixel(D3DFORMAT p_format)
+static LegoBool32 GlBigEndian()
 {
-	switch (p_format) {
-	case D3DFMT_A8R8G8B8:
-	case D3DFMT_X8R8G8B8:
-		return 4;
-	case D3DFMT_R5G6B5:
-	case D3DFMT_X1R5G5B5:
-	case D3DFMT_A1R5G5B5:
-	case D3DFMT_A4R4G4B4:
-	case D3DFMT_X4R4G4B4:
-		return 2;
-	default:
-		return 0;
-	}
+	const LegoU16 probe = 0x0102;
+	return *(const LegoU8*) &probe == 0x01;
 }
 
-static LegoBool32 GlIsTextureFormat(D3DFORMAT p_format)
+// What the adapter is assumed to offer before a context exists (the game
+// asks for caps and formats before it creates the device): the window is
+// created with a 24-bit depth and 8-bit stencil buffer (hostappsdl.cpp).
+static void GlAssumedFeatures(HostGlFeatures* p_features)
 {
-	// DXT and R8G8B8 are reported unsupported for now: the game then keeps
-	// its textures uncompressed (docs/renderer-port.md, 3.5).
-	return GlBytesPerPixel(p_format) != 0;
+	memset(p_features, 0, sizeof(*p_features));
+	p_features->m_gles = LR2_HOST_RENDER_GLES;
+	p_features->m_bgra = !LR2_HOST_RENDER_GLES;
+	p_features->m_packedDepthStencil = TRUE;
+	p_features->m_mirroredRepeat = TRUE;
+	p_features->m_maxTextureSize = 2048;
+	p_features->m_textureUnits = 8;
+	p_features->m_bigEndian = GlBigEndian();
+}
+
+static LegoBool32 GlHasExtension(const char* p_extensions, const char* p_name)
+{
+	size_t length = strlen(p_name);
+	const char* at = p_extensions;
+	while (at != NULL && (at = strstr(at, p_name)) != NULL) {
+		if ((at == p_extensions || at[-1] == ' ') && (at[length] == ' ' || at[length] == '\0')) {
+			return TRUE;
+		}
+		at += length;
+	}
+	return FALSE;
+}
+
+static void GlDetectFeatures(GlDevice* p_device)
+{
+	HostGlFunctions* gl = &p_device->m_gl;
+	HostGlFeatures* features = &p_device->m_features;
+	const char* version = (const char*) gl->m_getString(GL_VERSION);
+	const char* extensions = (const char*) gl->m_getString(GL_EXTENSIONS);
+	GLint value = 0;
+	GlAssumedFeatures(features);
+	features->m_gles = version != NULL && strstr(version, "OpenGL ES") != NULL;
+	features->m_bgra = !features->m_gles || GlHasExtension(extensions, "GL_EXT_texture_format_BGRA8888");
+	features->m_s3tc =
+		gl->m_compressedTexImage2D != NULL && GlHasExtension(extensions, "GL_EXT_texture_compression_s3tc");
+	gl->m_getIntegerv(GL_STENCIL_BITS, &value);
+	features->m_packedDepthStencil = value >= 8;
+	gl->m_getIntegerv(GL_MAX_TEXTURE_SIZE, &value);
+	features->m_maxTextureSize = value > 0 ? (LegoU32) value : 2048;
+	gl->m_getIntegerv(GL_MAX_TEXTURE_IMAGE_UNITS, &value);
+	features->m_textureUnits = value > 0 ? (LegoU32) value : 8;
 }
 
 // ---------------------------------------------------------------------------
@@ -202,29 +313,48 @@ HRESULT HostRenderGetAdapterIdentifier(HostRender*, UINT p_adapter, DWORD, D3DAD
 	if (p_adapter != 0) {
 		return D3DERR_INVALIDCALL;
 	}
+	// A vendor that is not NVIDIA: ConfigureNvidiaWorkaround stays off.
 	memset(p_identifier, 0, sizeof(*p_identifier));
 	strcpy(p_identifier->Driver, "opengl");
-	strcpy(p_identifier->Description, "OpenGL");
+	strcpy(p_identifier->Description, LR2_HOST_RENDER_GLES ? "OpenGL ES 2.0" : "OpenGL 2.1");
 	return D3D_OK;
 }
 
-// The modes the game may choose from: common sizes in 32 and 16 bits. The
-// display-mode switch itself is not done yet (the window keeps its size).
-static const LegoU32 g_glModeSizes[][2] = {{640, 480}, {800, 600}, {1024, 768}, {1280, 1024}, {1600, 1200}};
+// Display modes: SDL's for display 0, each in 32 and 16 bits (the game picks
+// its colour depth from the mode's format); a fixed list when SDL has none.
+static const LegoU32 g_glFallbackModes[][2] = {{640, 480}, {800, 600}, {1024, 768}, {1280, 1024}, {1600, 1200}};
+
+static UINT GlBaseModeCount()
+{
+	int count = SDL_GetNumDisplayModes(0);
+	return count > 0 ? (UINT) count : (UINT) (sizeof(g_glFallbackModes) / sizeof(g_glFallbackModes[0]));
+}
+
+static void GlBaseMode(UINT p_index, D3DDISPLAYMODE* p_mode)
+{
+	SDL_DisplayMode mode;
+	if (SDL_GetNumDisplayModes(0) > 0 && SDL_GetDisplayMode(0, (int) p_index, &mode) == 0) {
+		p_mode->Width = (UINT) mode.w;
+		p_mode->Height = (UINT) mode.h;
+		p_mode->RefreshRate = (UINT) mode.refresh_rate;
+		return;
+	}
+	p_mode->Width = g_glFallbackModes[p_index][0];
+	p_mode->Height = g_glFallbackModes[p_index][1];
+	p_mode->RefreshRate = 60;
+}
 
 UINT HostRenderGetAdapterModeCount(HostRender*, UINT p_adapter)
 {
-	return p_adapter == 0 ? 2 * (UINT) (sizeof(g_glModeSizes) / sizeof(g_glModeSizes[0])) : 0;
+	return p_adapter == 0 ? 2 * GlBaseModeCount() : 0;
 }
 
 HRESULT HostRenderEnumAdapterModes(HostRender*, UINT p_adapter, UINT p_mode, D3DDISPLAYMODE* p_displayMode)
 {
-	if (p_adapter != 0 || p_mode >= 2 * (UINT) (sizeof(g_glModeSizes) / sizeof(g_glModeSizes[0]))) {
+	if (p_adapter != 0 || p_mode >= 2 * GlBaseModeCount()) {
 		return D3DERR_INVALIDCALL;
 	}
-	p_displayMode->Width = g_glModeSizes[p_mode >> 1][0];
-	p_displayMode->Height = g_glModeSizes[p_mode >> 1][1];
-	p_displayMode->RefreshRate = 60;
+	GlBaseMode(p_mode >> 1, p_displayMode);
 	p_displayMode->Format = (p_mode & 1) != 0 ? D3DFMT_R5G6B5 : D3DFMT_X8R8G8B8;
 	return D3D_OK;
 }
@@ -239,11 +369,12 @@ HRESULT HostRenderGetAdapterDisplayMode(HostRender*, UINT p_adapter, D3DDISPLAYM
 		mode.w = 1024;
 		mode.h = 768;
 		mode.refresh_rate = 60;
+		mode.format = 0;
 	}
-	p_displayMode->Width = mode.w;
-	p_displayMode->Height = mode.h;
-	p_displayMode->RefreshRate = mode.refresh_rate;
-	p_displayMode->Format = D3DFMT_X8R8G8B8;
+	p_displayMode->Width = (UINT) mode.w;
+	p_displayMode->Height = (UINT) mode.h;
+	p_displayMode->RefreshRate = (UINT) mode.refresh_rate;
+	p_displayMode->Format = mode.format != 0 && SDL_BITSPERPIXEL(mode.format) == 16 ? D3DFMT_R5G6B5 : D3DFMT_X8R8G8B8;
 	return D3D_OK;
 }
 
@@ -253,162 +384,69 @@ HRESULT HostRenderCheckDeviceFormat(
 	D3DDEVTYPE,
 	D3DFORMAT,
 	DWORD p_usage,
-	D3DRESOURCETYPE,
+	D3DRESOURCETYPE p_resourceType,
 	D3DFORMAT p_checkFormat
 )
 {
+	HostGlFeatures features;
 	if (p_adapter != 0) {
 		return D3DERR_INVALIDCALL;
 	}
-	if ((p_usage & D3DUSAGE_DEPTHSTENCIL) != 0) {
-		return p_checkFormat == D3DFMT_D24S8 || p_checkFormat == D3DFMT_D16 ? D3D_OK : D3DERR_NOTAVAILABLE;
-	}
-	return GlIsTextureFormat(p_checkFormat) ? D3D_OK : D3DERR_NOTAVAILABLE;
+	GlAssumedFeatures(&features);
+	return HostGlCheckFormat(&features, p_usage, p_resourceType, p_checkFormat);
 }
 
 HRESULT HostRenderCheckDeviceMultiSampleType(HostRender*, UINT, D3DDEVTYPE, D3DFORMAT, BOOL, D3DMULTISAMPLE_TYPE)
 {
+	// The context's samples are chosen with the window (SDL attributes);
+	// the game then draws without Direct3D's multisample types.
 	return D3DERR_NOTAVAILABLE;
 }
 
 HRESULT HostRenderGetDeviceCaps(HostRender*, UINT p_adapter, D3DDEVTYPE, D3DCAPS8* p_caps)
 {
+	HostGlFeatures features;
 	if (p_adapter != 0) {
 		return D3DERR_INVALIDCALL;
 	}
-	// docs/renderer-port.md, 3.7: what the game reads steers its paths.
-	memset(p_caps, 0, sizeof(*p_caps));
-	p_caps->DeviceType = D3DDEVTYPE_HAL;
-	p_caps->DevCaps = D3DDEVCAPS_HWTRANSFORMANDLIGHT | D3DDEVCAPS_PUREDEVICE | D3DDEVCAPS_DRAWPRIMTLVERTEX |
-					  D3DDEVCAPS_HWRASTERIZATION | D3DDEVCAPS_TEXTUREVIDEOMEMORY;
-	p_caps->PrimitiveMiscCaps =
-		D3DPMISCCAPS_MASKZ | D3DPMISCCAPS_CULLNONE | D3DPMISCCAPS_CULLCW | D3DPMISCCAPS_CULLCCW | D3DPMISCCAPS_BLENDOP;
-	p_caps->RasterCaps = D3DPRASTERCAPS_DITHER | D3DPRASTERCAPS_ZTEST | D3DPRASTERCAPS_FOGTABLE | D3DPRASTERCAPS_ZBIAS |
-						 D3DPRASTERCAPS_MIPMAPLODBIAS;
-	p_caps->ZCmpCaps = 0xff;
-	p_caps->AlphaCmpCaps = 0xff;
-	p_caps->SrcBlendCaps = 0x1fff;
-	p_caps->DestBlendCaps = 0x1fff;
-	p_caps->ShadeCaps = D3DPSHADECAPS_COLORGOURAUDRGB | D3DPSHADECAPS_SPECULARGOURAUDRGB |
-						D3DPSHADECAPS_ALPHAGOURAUDBLEND | D3DPSHADECAPS_FOGGOURAUD;
-	p_caps->TextureCaps = D3DPTEXTURECAPS_PERSPECTIVE | D3DPTEXTURECAPS_ALPHA | D3DPTEXTURECAPS_POW2 |
-						  D3DPTEXTURECAPS_CUBEMAP | D3DPTEXTURECAPS_MIPMAP | D3DPTEXTURECAPS_MIPCUBEMAP |
-						  D3DPTEXTURECAPS_CUBEMAP_POW2 | D3DPTEXTURECAPS_PROJECTED;
-	p_caps->TextureFilterCaps = D3DPTFILTERCAPS_MINFPOINT | D3DPTFILTERCAPS_MINFLINEAR | D3DPTFILTERCAPS_MIPFPOINT |
-								D3DPTFILTERCAPS_MIPFLINEAR | D3DPTFILTERCAPS_MAGFPOINT | D3DPTFILTERCAPS_MAGFLINEAR;
-	p_caps->CubeTextureFilterCaps = p_caps->TextureFilterCaps;
-	p_caps->TextureAddressCaps = D3DPTADDRESSCAPS_WRAP | D3DPTADDRESSCAPS_MIRROR | D3DPTADDRESSCAPS_CLAMP;
-	p_caps->MaxTextureWidth = 2048;
-	p_caps->MaxTextureHeight = 2048;
-	p_caps->MaxTextureRepeat = 8192;
-	p_caps->MaxTextureAspectRatio = 2048;
-	p_caps->StencilCaps = D3DSTENCILCAPS_KEEP | D3DSTENCILCAPS_ZERO | D3DSTENCILCAPS_REPLACE | D3DSTENCILCAPS_INCRSAT |
-						  D3DSTENCILCAPS_DECRSAT | D3DSTENCILCAPS_INVERT | D3DSTENCILCAPS_INCR | D3DSTENCILCAPS_DECR;
-	p_caps->FVFCaps = 8;
-	p_caps->TextureOpCaps =
-		D3DTEXOPCAPS_DISABLE | D3DTEXOPCAPS_SELECTARG1 | D3DTEXOPCAPS_SELECTARG2 | D3DTEXOPCAPS_MODULATE |
-		D3DTEXOPCAPS_MODULATE2X | D3DTEXOPCAPS_MODULATE4X | D3DTEXOPCAPS_ADD | D3DTEXOPCAPS_ADDSIGNED |
-		D3DTEXOPCAPS_ADDSIGNED2X | D3DTEXOPCAPS_SUBTRACT | D3DTEXOPCAPS_ADDSMOOTH | D3DTEXOPCAPS_BLENDDIFFUSEALPHA |
-		D3DTEXOPCAPS_BLENDTEXTUREALPHA | D3DTEXOPCAPS_BLENDFACTORALPHA | D3DTEXOPCAPS_BLENDTEXTUREALPHAPM |
-		D3DTEXOPCAPS_BLENDCURRENTALPHA | D3DTEXOPCAPS_MODULATEALPHA_ADDCOLOR | D3DTEXOPCAPS_MODULATECOLOR_ADDALPHA |
-		D3DTEXOPCAPS_MODULATEINVALPHA_ADDCOLOR | D3DTEXOPCAPS_MODULATEINVCOLOR_ADDALPHA | D3DTEXOPCAPS_DOTPRODUCT3 |
-		D3DTEXOPCAPS_MULTIPLYADD | D3DTEXOPCAPS_LERP;
-	p_caps->MaxTextureBlendStages = 4;
-	p_caps->MaxSimultaneousTextures = 4;
-	p_caps->VertexProcessingCaps = D3DVTXPCAPS_TEXGEN | D3DVTXPCAPS_MATERIALSOURCE7 | D3DVTXPCAPS_DIRECTIONALLIGHTS |
-								   D3DVTXPCAPS_POSITIONALLIGHTS | D3DVTXPCAPS_LOCALVIEWER;
-	p_caps->MaxActiveLights = 8;
-	p_caps->MaxVertexBlendMatrices = 1;
-	p_caps->MaxPointSize = 1.0f;
-	p_caps->MaxPrimitiveCount = 0xffff;
-	p_caps->MaxVertexIndex = 0xffff;
-	p_caps->MaxStreams = 1;
-	p_caps->MaxStreamStride = 256;
+	GlAssumedFeatures(&features);
+	HostGlFillCaps(&features, p_caps);
 	return D3D_OK;
+}
+
+// Fullscreen with the chosen mode, or windowed at the back buffer's size;
+// vsync as Direct3D 8 (fullscreen with INTERVAL_ONE only).
+static void GlApplyPresentation(GlDevice* p_device, const D3DPRESENT_PARAMETERS* p_parameters)
+{
+	if (!p_parameters->Windowed) {
+		SDL_DisplayMode mode;
+		memset(&mode, 0, sizeof(mode));
+		mode.w = (int) p_parameters->BackBufferWidth;
+		mode.h = (int) p_parameters->BackBufferHeight;
+		mode.refresh_rate = (int) p_parameters->FullScreen_RefreshRateInHz;
+		SDL_SetWindowDisplayMode(p_device->m_window, &mode);
+		SDL_SetWindowFullscreen(p_device->m_window, SDL_WINDOW_FULLSCREEN);
+	}
+	else {
+		SDL_SetWindowFullscreen(p_device->m_window, 0);
+		SDL_SetWindowSize(
+			p_device->m_window,
+			(int) p_parameters->BackBufferWidth,
+			(int) p_parameters->BackBufferHeight
+		);
+	}
+	SDL_GL_SetSwapInterval(
+		!p_parameters->Windowed && p_parameters->FullScreen_PresentationInterval == D3DPRESENT_INTERVAL_ONE ? 1 : 0
+	);
+	p_device->m_backBuffer.m_width = p_device->m_depthBuffer.m_width = p_parameters->BackBufferWidth;
+	p_device->m_backBuffer.m_height = p_device->m_depthBuffer.m_height = p_parameters->BackBufferHeight;
+	p_device->m_backBuffer.m_format = p_parameters->BackBufferFormat == D3DFMT_R5G6B5 ? D3DFMT_R5G6B5 : D3DFMT_X8R8G8B8;
 }
 
 static void GlSetIdentity(D3DMATRIX* p_matrix)
 {
 	memset(p_matrix, 0, sizeof(*p_matrix));
 	p_matrix->_11 = p_matrix->_22 = p_matrix->_33 = p_matrix->_44 = 1.0f;
-}
-
-static const char* const g_glVertexShader =
-	"attribute vec4 a_position;\n"
-	"attribute vec4 a_color;\n"
-	"uniform mat4 u_worldViewProjection;\n"
-	"uniform vec4 u_viewport;\n"       // x, y, width, height (pixels)
-	"uniform vec4 u_pretransformed;\n" // x: 1 for XYZRHW vertices
-	"varying vec4 v_color;\n"
-	"void main()\n"
-	"{\n"
-	"	vec4 position;\n"
-	"	if (u_pretransformed.x > 0.5) {\n"
-	// Direct3D 8 pixel centres are on integer coordinates (+0.5).
-	"		float w = 1.0 / a_position.w;\n"
-	"		position = vec4(((a_position.x - u_viewport.x + 0.5) / u_viewport.z * 2.0 - 1.0) * w,\n"
-	"			(1.0 - (a_position.y - u_viewport.y + 0.5) / u_viewport.w * 2.0) * w,\n"
-	"			a_position.z * w, w);\n"
-	"	}\n"
-	"	else {\n"
-	"		position = u_worldViewProjection * vec4(a_position.xyz, 1.0);\n"
-	"	}\n"
-	// Direct3D clips z to 0..w, OpenGL to -w..w.
-	"	position.z = 2.0 * position.z - position.w;\n"
-	"	gl_Position = position;\n"
-	// D3DCOLOR 0xAARRGGBB is B, G, R, A in memory on a little-endian host
-	// (a big-endian host swizzles .gbar instead).
-	"	v_color = a_color.bgra;\n"
-	"}\n";
-
-static const char* const g_glFragmentShader = "#ifdef GL_ES\n"
-											  "precision mediump float;\n"
-											  "#endif\n"
-											  "varying vec4 v_color;\n"
-											  "void main()\n"
-											  "{\n"
-											  "	gl_FragColor = v_color;\n"
-											  "}\n";
-
-static GLuint GlCompile(HostGlFunctions* p_gl, GLenum p_type, const char* p_source)
-{
-	GLuint shader = p_gl->m_createShader(p_type);
-	GLint status = 0;
-	p_gl->m_shaderSource(shader, 1, &p_source, NULL);
-	p_gl->m_compileShader(shader);
-	p_gl->m_getShaderiv(shader, GL_COMPILE_STATUS, &status);
-	if (status == 0) {
-		p_gl->m_deleteShader(shader);
-		return 0;
-	}
-	return shader;
-}
-
-static LegoBool32 GlCreateProgram(GlDevice* p_device)
-{
-	HostGlFunctions* gl = &p_device->m_gl;
-	GLuint vertex = GlCompile(gl, GL_VERTEX_SHADER, g_glVertexShader);
-	GLuint fragment = GlCompile(gl, GL_FRAGMENT_SHADER, g_glFragmentShader);
-	GLint status = 0;
-	if (vertex == 0 || fragment == 0) {
-		return FALSE;
-	}
-	p_device->m_program = gl->m_createProgram();
-	gl->m_attachShader(p_device->m_program, vertex);
-	gl->m_attachShader(p_device->m_program, fragment);
-	gl->m_bindAttribLocation(p_device->m_program, GL_ATTRIBUTE_POSITION, "a_position");
-	gl->m_bindAttribLocation(p_device->m_program, GL_ATTRIBUTE_COLOR, "a_color");
-	gl->m_linkProgram(p_device->m_program);
-	gl->m_deleteShader(vertex);
-	gl->m_deleteShader(fragment);
-	gl->m_getProgramiv(p_device->m_program, GL_LINK_STATUS, &status);
-	if (status == 0) {
-		return FALSE;
-	}
-	p_device->m_matrixLocation = gl->m_getUniformLocation(p_device->m_program, "u_worldViewProjection");
-	p_device->m_viewportLocation = gl->m_getUniformLocation(p_device->m_program, "u_viewport");
-	p_device->m_pretransformedLocation = gl->m_getUniformLocation(p_device->m_program, "u_pretransformed");
-	return TRUE;
 }
 
 HRESULT HostRenderCreateDevice(
@@ -435,37 +473,25 @@ HRESULT HostRenderCreateDevice(
 	device->m_window = (SDL_Window*) p_focusWindow;
 	device->m_parameters = *p_presentationParameters;
 	device->m_context = SDL_GL_CreateContext(device->m_window);
-	if (device->m_context == NULL || !HostGlLoad(&device->m_gl, (HostGlGetProcAddress) SDL_GL_GetProcAddress) ||
-		!GlCreateProgram(device)) {
+	if (device->m_context == NULL || !HostGlLoad(&device->m_gl, (HostGlGetProcAddress) SDL_GL_GetProcAddress)) {
 		if (device->m_context != NULL) {
 			SDL_GL_DeleteContext(device->m_context);
 		}
 		free(device);
 		return D3DERR_NOTAVAILABLE;
 	}
-	SDL_GL_SetSwapInterval(
-		p_presentationParameters->Windowed == 0 &&
-				p_presentationParameters->FullScreen_PresentationInterval == D3DPRESENT_INTERVAL_ONE
-			? 1
-			: 0
-	);
+	GlDetectFeatures(device);
 
-	// Direct3D's defaults for what the game relies on.
-	device->m_renderStates[D3DRS_ZENABLE] = D3DZB_TRUE;
-	device->m_renderStates[D3DRS_ZWRITEENABLE] = TRUE;
-	device->m_renderStates[D3DRS_ZFUNC] = D3DCMP_LESSEQUAL;
-	device->m_renderStates[D3DRS_SRCBLEND] = D3DBLEND_ONE;
-	device->m_renderStates[D3DRS_DESTBLEND] = D3DBLEND_ZERO;
-	device->m_renderStates[D3DRS_CULLMODE] = D3DCULL_CCW;
-	device->m_renderStates[D3DRS_STENCILFUNC] = D3DCMP_ALWAYS;
-	device->m_renderStates[D3DRS_STENCILFAIL] = D3DSTENCILOP_KEEP;
-	device->m_renderStates[D3DRS_STENCILZFAIL] = D3DSTENCILOP_KEEP;
-	device->m_renderStates[D3DRS_STENCILPASS] = D3DSTENCILOP_KEEP;
-	device->m_renderStates[D3DRS_STENCILMASK] = 0xffffffff;
-	device->m_renderStates[D3DRS_STENCILWRITEMASK] = 0xffffffff;
-	for (stage = 0; stage < 8; ++stage) {
-		device->m_stageStates[stage][D3DTSS_COLOROP] = stage == 0 ? D3DTOP_MODULATE : D3DTOP_DISABLE;
-		device->m_stageStates[stage][D3DTSS_ALPHAOP] = stage == 0 ? D3DTOP_SELECTARG1 : D3DTOP_DISABLE;
+	device->m_backBuffer.m_refs = 1;
+	device->m_backBuffer.m_kind = e_glSurfaceBackBuffer;
+	device->m_depthBuffer.m_refs = 1;
+	device->m_depthBuffer.m_kind = e_glSurfaceDepth;
+	device->m_depthBuffer.m_format = p_presentationParameters->AutoDepthStencilFormat;
+	device->m_renderTarget = &device->m_backBuffer;
+	GlApplyPresentation(device, p_presentationParameters);
+
+	HostGlDefaultStates(device->m_renderStates, device->m_stageStates);
+	for (stage = 0; stage < HOST_GL_STAGES; ++stage) {
 		GlSetIdentity(&device->m_textureTransforms[stage]);
 	}
 	GlSetIdentity(&device->m_world);
@@ -474,18 +500,15 @@ HRESULT HostRenderCreateDevice(
 	device->m_viewport.Width = p_presentationParameters->BackBufferWidth;
 	device->m_viewport.Height = p_presentationParameters->BackBufferHeight;
 	device->m_viewport.MaxZ = 1.0f;
+	device->m_keyDirty = TRUE;
+	device->m_stateDirty = TRUE;
+	for (stage = 0; stage < e_glGroupCount; ++stage) {
+		device->m_versions[stage] = 1;
+	}
 
-	device->m_backBuffer.m_refs = 1;
-	device->m_backBuffer.m_kind = e_glSurfaceBackBuffer;
-	device->m_backBuffer.m_format = D3DFMT_X8R8G8B8;
-	device->m_backBuffer.m_width = p_presentationParameters->BackBufferWidth;
-	device->m_backBuffer.m_height = p_presentationParameters->BackBufferHeight;
-	device->m_depthBuffer.m_refs = 1;
-	device->m_depthBuffer.m_kind = e_glSurfaceDepth;
-	device->m_depthBuffer.m_format = p_presentationParameters->AutoDepthStencilFormat;
-	device->m_depthBuffer.m_width = p_presentationParameters->BackBufferWidth;
-	device->m_depthBuffer.m_height = p_presentationParameters->BackBufferHeight;
-
+	device->m_gl.m_genBuffers(1, &device->m_streamBuffer);
+	device->m_gl.m_pixelStorei(GL_UNPACK_ALIGNMENT, 1);
+	device->m_gl.m_pixelStorei(GL_PACK_ALIGNMENT, 1);
 	device->m_gl.m_viewport(0, 0, device->m_viewport.Width, device->m_viewport.Height);
 	*p_device = reinterpret_cast<HostRenderDevice*>(device);
 	return D3D_OK;
@@ -505,11 +528,15 @@ ULONG HostRenderDeviceRelease(HostRenderDevice* p_device)
 {
 	GlDevice* device = GlDeviceOf(p_device);
 	ULONG refs = --device->m_refs;
+	LegoU32 i;
 	if (refs == 0) {
 		GlReleaseBindings(device);
-		if (device->m_program != 0) {
-			device->m_gl.m_deleteProgram(device->m_program);
+		for (i = 0; i < device->m_programCount; ++i) {
+			device->m_gl.m_deleteProgram(device->m_programs[i].m_program);
 		}
+		free(device->m_programs);
+		device->m_gl.m_deleteBuffers(1, &device->m_streamBuffer);
+		free(device->m_scratch);
 		SDL_GL_DeleteContext(device->m_context);
 		free(device);
 	}
@@ -528,12 +555,11 @@ UINT HostRenderDeviceGetAvailableTextureMem(HostRenderDevice*)
 
 HRESULT HostRenderDeviceReset(HostRenderDevice* p_device, D3DPRESENT_PARAMETERS* p_presentationParameters)
 {
-	// Nothing is lost; a new size only changes the back buffer (the mode
-	// switch itself is to do).
+	// Nothing is lost (the game re-creates its default-pool resources
+	// anyway); the mode, size and vsync change.
 	GlDevice* device = GlDeviceOf(p_device);
 	device->m_parameters = *p_presentationParameters;
-	device->m_backBuffer.m_width = device->m_depthBuffer.m_width = p_presentationParameters->BackBufferWidth;
-	device->m_backBuffer.m_height = device->m_depthBuffer.m_height = p_presentationParameters->BackBufferHeight;
+	GlApplyPresentation(device, p_presentationParameters);
 	return D3D_OK;
 }
 
@@ -560,40 +586,126 @@ HRESULT HostRenderDeviceGetBackBuffer(
 	return D3D_OK;
 }
 
+// ---------------------------------------------------------------------------
+// Textures.
+
+static BYTE* GlScratch(GlDevice* p_device, UINT p_size)
+{
+	if (p_size > p_device->m_scratchSize) {
+		BYTE* scratch = (BYTE*) realloc(p_device->m_scratch, p_size);
+		if (scratch == NULL) {
+			return NULL;
+		}
+		p_device->m_scratch = scratch;
+		p_device->m_scratchSize = p_size;
+	}
+	return p_device->m_scratch;
+}
+
+static GLenum GlTextureTarget(const GlTexture* p_texture)
+{
+	return p_texture->m_cube ? GL_TEXTURE_CUBE_MAP : GL_TEXTURE_2D;
+}
+
+// Binds on unit 0 for uploads (the draw-time binding cache learns of it).
+static void GlBindForUpload(GlDevice* p_device, GlTexture* p_texture)
+{
+	HostGlFunctions* gl = &p_device->m_gl;
+	gl->m_activeTexture(GL_TEXTURE0);
+	gl->m_bindTexture(GlTextureTarget(p_texture), p_texture->m_name);
+	p_device->m_boundTextures[0] = p_texture->m_name;
+	p_device->m_boundTargets[0] = GlTextureTarget(p_texture);
+}
+
+// One level of a GL texture from Direct3D-format bits (NULL: storage only).
+static void GlUploadLevel(GlTexture* p_texture, UINT p_face, UINT p_level, const BYTE* p_bits, UINT p_pitch)
+{
+	GlDevice* device = p_texture->m_device;
+	HostGlFunctions* gl = &device->m_gl;
+	const GlSurface* surface = &p_texture->m_surfaces[p_face * p_texture->m_levels + p_level];
+	GLenum target = p_texture->m_cube ? GL_TEXTURE_CUBE_MAP_POSITIVE_X + p_face : GL_TEXTURE_2D;
+	HostGlTextureFormat info;
+	const BYTE* data = p_bits;
+	if (p_texture->m_name == 0 || !HostGlDescribeTextureFormat(p_texture->m_format, &device->m_features, &info)) {
+		return;
+	}
+	GlBindForUpload(device, p_texture);
+	if (info.m_blockBytes != 0) {
+		if (p_bits != NULL && gl->m_compressedTexImage2D != NULL) {
+			gl->m_compressedTexImage2D(
+				target,
+				(GLint) p_level,
+				info.m_internalFormat,
+				(GLsizei) surface->m_width,
+				(GLsizei) surface->m_height,
+				0,
+				(GLsizei) surface->m_size,
+				p_bits
+			);
+		}
+		return;
+	}
+	if (p_bits != NULL &&
+		(info.m_conversion != e_hostGlTexelsAsTheyAre || p_pitch != surface->m_width * info.m_bytesPerPixel)) {
+		BYTE* scratch = GlScratch(device, surface->m_width * surface->m_height * info.m_uploadBytesPerPixel);
+		if (scratch == NULL) {
+			return;
+		}
+		HostGlConvertTexels(&info, p_bits, p_pitch, surface->m_width, surface->m_height, scratch);
+		data = scratch;
+	}
+	gl->m_texImage2D(
+		target,
+		(GLint) p_level,
+		(GLint) info.m_internalFormat,
+		(GLsizei) surface->m_width,
+		(GLsizei) surface->m_height,
+		0,
+		info.m_format,
+		info.m_type,
+		data
+	);
+}
+
 static GlTexture* GlCreateTexture(
+	GlDevice* p_device,
 	UINT p_width,
 	UINT p_height,
 	UINT p_levels,
+	DWORD p_usage,
 	D3DFORMAT p_format,
 	D3DPOOL p_pool,
 	UINT p_faces
 )
 {
 	GlTexture* texture;
-	UINT bytes = GlBytesPerPixel(p_format);
-	UINT size;
+	UINT largest = p_width > p_height ? p_width : p_height;
+	UINT fullChain = 1;
 	UINT level;
 	UINT face;
-	if (bytes == 0 || p_width == 0 || p_height == 0) {
+	if (HostGlSurfaceBytes(p_format, 1, 1, NULL) == 0 || p_width == 0 || p_height == 0) {
 		return NULL;
 	}
-	if (p_levels == 0) {
-		// All levels down to 1 x 1.
-		UINT largest = p_width > p_height ? p_width : p_height;
-		for (p_levels = 1; largest > 1; largest >>= 1) {
-			++p_levels;
-		}
+	while (largest > 1) {
+		largest >>= 1;
+		++fullChain;
+	}
+	if (p_levels == 0 || p_levels > fullChain) {
+		p_levels = fullChain; // all levels down to 1 x 1
 	}
 	texture = (GlTexture*) calloc(1, sizeof(GlTexture));
 	if (texture == NULL) {
 		return NULL;
 	}
 	texture->m_refs = 1;
+	texture->m_device = p_device;
 	texture->m_cube = p_faces == 6;
 	texture->m_format = p_format;
 	texture->m_pool = p_pool;
+	texture->m_usage = p_usage;
 	texture->m_levels = p_levels;
 	texture->m_faces = p_faces;
+	texture->m_completeChain = p_levels == fullChain;
 	texture->m_surfaces = (GlSurface*) calloc(p_faces * p_levels, sizeof(GlSurface));
 	if (texture->m_surfaces == NULL) {
 		free(texture);
@@ -606,14 +718,35 @@ static GlTexture* GlCreateTexture(
 			GlSurface* surface = &texture->m_surfaces[face * p_levels + level];
 			surface->m_kind = e_glSurfaceLevel;
 			surface->m_texture = texture;
+			surface->m_face = face;
+			surface->m_level = level;
 			surface->m_format = p_format;
 			surface->m_width = width;
 			surface->m_height = height;
-			surface->m_pitch = width * bytes;
-			size = surface->m_pitch * height;
-			surface->m_bits = (BYTE*) calloc(1, size);
+			surface->m_size = HostGlSurfaceBytes(p_format, width, height, &surface->m_pitch);
 			width = width > 1 ? width >> 1 : 1;
 			height = height > 1 ? height >> 1 : 1;
+		}
+	}
+	if (p_pool != D3DPOOL_SYSTEMMEM) {
+		// A GL texture with every level's storage; SYSTEMMEM textures (the
+		// game's "primary" copies) stay in CPU memory.
+		HostGlFunctions* gl = &p_device->m_gl;
+		HostGlTextureFormat info;
+		if (!HostGlDescribeTextureFormat(p_format, &p_device->m_features, &info)) {
+			free(texture->m_surfaces);
+			free(texture);
+			return NULL;
+		}
+		gl->m_genTextures(1, &texture->m_name);
+		GlBindForUpload(p_device, texture);
+		if (!p_device->m_features.m_gles) {
+			gl->m_texParameteri(GlTextureTarget(texture), GL_TEXTURE_MAX_LEVEL, (GLint) (p_levels - 1));
+		}
+		for (face = 0; face < p_faces; ++face) {
+			for (level = 0; level < p_levels; ++level) {
+				GlUploadLevel(texture, face, level, NULL, 0);
+			}
 		}
 	}
 	return texture;
@@ -621,46 +754,66 @@ static GlTexture* GlCreateTexture(
 
 static void GlDestroyTexture(GlTexture* p_texture)
 {
+	GlDevice* device = p_texture->m_device;
 	UINT i;
 	for (i = 0; i < p_texture->m_faces * p_texture->m_levels; ++i) {
 		free(p_texture->m_surfaces[i].m_bits);
+	}
+	if (p_texture->m_name != 0) {
+		for (i = 0; i < HOST_GL_STAGES; ++i) {
+			if (device->m_boundTextures[i] == p_texture->m_name) {
+				device->m_boundTextures[i] = 0;
+			}
+		}
+		device->m_gl.m_deleteTextures(1, &p_texture->m_name);
+	}
+	if (p_texture->m_framebuffer != 0) {
+		device->m_gl.m_deleteFramebuffers(1, &p_texture->m_framebuffer);
+	}
+	if (p_texture->m_depthbuffer != 0) {
+		device->m_gl.m_deleteRenderbuffers(1, &p_texture->m_depthbuffer);
 	}
 	free(p_texture->m_surfaces);
 	free(p_texture);
 }
 
 HRESULT HostRenderDeviceCreateTexture(
-	HostRenderDevice*,
+	HostRenderDevice* p_device,
 	UINT p_width,
 	UINT p_height,
 	UINT p_levels,
-	DWORD,
+	DWORD p_usage,
 	D3DFORMAT p_format,
 	D3DPOOL p_pool,
 	HostRenderTexture** p_texture
 )
 {
-	GlTexture* texture = GlCreateTexture(p_width, p_height, p_levels, p_format, p_pool, 1);
+	GlTexture* texture =
+		GlCreateTexture(GlDeviceOf(p_device), p_width, p_height, p_levels, p_usage, p_format, p_pool, 1);
 	*p_texture = reinterpret_cast<HostRenderTexture*>(texture);
 	return texture != NULL ? D3D_OK : D3DERR_INVALIDCALL;
 }
 
 HRESULT HostRenderDeviceCreateCubeTexture(
-	HostRenderDevice*,
+	HostRenderDevice* p_device,
 	UINT p_edgeLength,
 	UINT p_levels,
-	DWORD,
+	DWORD p_usage,
 	D3DFORMAT p_format,
 	D3DPOOL p_pool,
 	HostRenderCubeTexture** p_texture
 )
 {
-	GlTexture* texture = GlCreateTexture(p_edgeLength, p_edgeLength, p_levels, p_format, p_pool, 6);
+	GlTexture* texture =
+		GlCreateTexture(GlDeviceOf(p_device), p_edgeLength, p_edgeLength, p_levels, p_usage, p_format, p_pool, 6);
 	*p_texture = reinterpret_cast<HostRenderCubeTexture*>(texture);
 	return texture != NULL ? D3D_OK : D3DERR_INVALIDCALL;
 }
 
-static GlBuffer* GlCreateBuffer(UINT p_length, DWORD p_usage, DWORD p_format)
+// ---------------------------------------------------------------------------
+// Vertex and index buffers: buffer objects with a CPU copy.
+
+static GlBuffer* GlCreateBuffer(GlDevice* p_device, UINT p_length, DWORD p_usage, DWORD p_format, GLenum p_target)
 {
 	GlBuffer* buffer = (GlBuffer*) calloc(1, sizeof(GlBuffer));
 	if (buffer == NULL) {
@@ -672,9 +825,12 @@ static GlBuffer* GlCreateBuffer(UINT p_length, DWORD p_usage, DWORD p_format)
 		return NULL;
 	}
 	buffer->m_refs = 1;
+	buffer->m_device = p_device;
 	buffer->m_length = p_length;
 	buffer->m_usage = p_usage;
 	buffer->m_format = p_format;
+	buffer->m_target = p_target;
+	p_device->m_gl.m_genBuffers(1, &buffer->m_name);
 	return buffer;
 }
 
@@ -682,6 +838,7 @@ static ULONG GlReleaseBuffer(GlBuffer* p_buffer)
 {
 	ULONG refs = --p_buffer->m_refs;
 	if (refs == 0) {
+		p_buffer->m_device->m_gl.m_deleteBuffers(1, &p_buffer->m_name);
 		free(p_buffer->m_bits);
 		free(p_buffer);
 	}
@@ -689,7 +846,7 @@ static ULONG GlReleaseBuffer(GlBuffer* p_buffer)
 }
 
 HRESULT HostRenderDeviceCreateVertexBuffer(
-	HostRenderDevice*,
+	HostRenderDevice* p_device,
 	UINT p_length,
 	DWORD p_usage,
 	DWORD p_fvf,
@@ -697,13 +854,13 @@ HRESULT HostRenderDeviceCreateVertexBuffer(
 	HostRenderVertexBuffer** p_buffer
 )
 {
-	GlBuffer* buffer = GlCreateBuffer(p_length, p_usage, p_fvf);
+	GlBuffer* buffer = GlCreateBuffer(GlDeviceOf(p_device), p_length, p_usage, p_fvf, GL_ARRAY_BUFFER);
 	*p_buffer = reinterpret_cast<HostRenderVertexBuffer*>(buffer);
 	return buffer != NULL ? D3D_OK : E_OUTOFMEMORY;
 }
 
 HRESULT HostRenderDeviceCreateIndexBuffer(
-	HostRenderDevice*,
+	HostRenderDevice* p_device,
 	UINT p_length,
 	DWORD p_usage,
 	D3DFORMAT p_format,
@@ -714,12 +871,98 @@ HRESULT HostRenderDeviceCreateIndexBuffer(
 	GlBuffer* buffer;
 	if (p_format != D3DFMT_INDEX16) {
 		*p_buffer = NULL;
-		return D3DERR_INVALIDCALL; // the game only makes 16-bit indices
+		return D3DERR_INVALIDCALL; // the game only makes 16-bit indices (and GLES 2 has no others)
 	}
-	buffer = GlCreateBuffer(p_length, p_usage, p_format);
+	buffer = GlCreateBuffer(GlDeviceOf(p_device), p_length, p_usage, p_format, GL_ELEMENT_ARRAY_BUFFER);
 	*p_buffer = reinterpret_cast<HostRenderIndexBuffer*>(buffer);
 	return buffer != NULL ? D3D_OK : E_OUTOFMEMORY;
 }
+
+static HRESULT GlLockBuffer(GlBuffer* p_buffer, UINT p_offset, UINT p_size, BYTE** p_data, DWORD p_flags)
+{
+	if (p_offset > p_buffer->m_length || (p_size != 0 && p_offset + p_size > p_buffer->m_length)) {
+		*p_data = NULL;
+		return D3DERR_INVALIDCALL;
+	}
+	p_buffer->m_lockOffset = p_offset;
+	p_buffer->m_lockSize = p_size != 0 ? p_size : p_buffer->m_length - p_offset;
+	p_buffer->m_lockFlags = p_flags;
+	*p_data = p_buffer->m_bits + p_offset;
+	return D3D_OK;
+}
+
+static HRESULT GlUnlockBuffer(GlBuffer* p_buffer)
+{
+	HostGlFunctions* gl = &p_buffer->m_device->m_gl;
+	gl->m_bindBuffer(p_buffer->m_target, p_buffer->m_name);
+	if (!p_buffer->m_specified || (p_buffer->m_lockFlags & D3DLOCK_DISCARD) != 0 ||
+		p_buffer->m_lockSize == p_buffer->m_length) {
+		// The whole buffer (re-specifying lets the driver hand out new storage
+		// instead of waiting for draws still reading the old).
+		gl->m_bufferData(
+			p_buffer->m_target,
+			(GLsizeiptr) p_buffer->m_length,
+			p_buffer->m_bits,
+			(p_buffer->m_usage & D3DUSAGE_DYNAMIC) != 0 ? GL_DYNAMIC_DRAW : GL_STATIC_DRAW
+		);
+		p_buffer->m_specified = TRUE;
+	}
+	else if (p_buffer->m_lockSize != 0) {
+		gl->m_bufferSubData(
+			p_buffer->m_target,
+			(GLintptr) p_buffer->m_lockOffset,
+			(GLsizeiptr) p_buffer->m_lockSize,
+			p_buffer->m_bits + p_buffer->m_lockOffset
+		);
+	}
+	p_buffer->m_lockSize = 0;
+	return D3D_OK;
+}
+
+ULONG HostRenderVertexBufferRelease(HostRenderVertexBuffer* p_buffer)
+{
+	return GlReleaseBuffer(GlVertexBufferOf(p_buffer));
+}
+
+HRESULT HostRenderVertexBufferLock(
+	HostRenderVertexBuffer* p_buffer,
+	UINT p_offset,
+	UINT p_size,
+	BYTE** p_data,
+	DWORD p_flags
+)
+{
+	return GlLockBuffer(GlVertexBufferOf(p_buffer), p_offset, p_size, p_data, p_flags);
+}
+
+HRESULT HostRenderVertexBufferUnlock(HostRenderVertexBuffer* p_buffer)
+{
+	return GlUnlockBuffer(GlVertexBufferOf(p_buffer));
+}
+
+ULONG HostRenderIndexBufferRelease(HostRenderIndexBuffer* p_buffer)
+{
+	return GlReleaseBuffer(GlIndexBufferOf(p_buffer));
+}
+
+HRESULT HostRenderIndexBufferLock(
+	HostRenderIndexBuffer* p_buffer,
+	UINT p_offset,
+	UINT p_size,
+	BYTE** p_data,
+	DWORD p_flags
+)
+{
+	return GlLockBuffer(GlIndexBufferOf(p_buffer), p_offset, p_size, p_data, p_flags);
+}
+
+HRESULT HostRenderIndexBufferUnlock(HostRenderIndexBuffer* p_buffer)
+{
+	return GlUnlockBuffer(GlIndexBufferOf(p_buffer));
+}
+
+// ---------------------------------------------------------------------------
+// Surfaces, copies and captures.
 
 HRESULT HostRenderDeviceCreateImageSurface(
 	HostRenderDevice*,
@@ -730,9 +973,11 @@ HRESULT HostRenderDeviceCreateImageSurface(
 )
 {
 	GlSurface* surface;
-	UINT bytes = GlBytesPerPixel(p_format);
+	UINT size;
+	UINT pitch;
 	*p_surface = NULL;
-	if (bytes == 0) {
+	size = HostGlSurfaceBytes(p_format, p_width, p_height, &pitch);
+	if (size == 0) {
 		return D3DERR_INVALIDCALL;
 	}
 	surface = (GlSurface*) calloc(1, sizeof(GlSurface));
@@ -744,8 +989,9 @@ HRESULT HostRenderDeviceCreateImageSurface(
 	surface->m_format = p_format;
 	surface->m_width = p_width;
 	surface->m_height = p_height;
-	surface->m_pitch = p_width * bytes;
-	surface->m_bits = (BYTE*) calloc(1, surface->m_pitch * p_height);
+	surface->m_pitch = pitch;
+	surface->m_size = size;
+	surface->m_bits = (BYTE*) calloc(1, size);
 	if (surface->m_bits == NULL) {
 		free(surface);
 		return E_OUTOFMEMORY;
@@ -754,16 +1000,28 @@ HRESULT HostRenderDeviceCreateImageSurface(
 	return D3D_OK;
 }
 
-// The colour buffer into a CPU surface (A8R8G8B8 or X8R8G8B8, or 16-bit
-// 565): the captures (F10 and the test hooks). Rows come bottom-up.
+static BYTE* GlSurfaceBits(GlSurface* p_surface)
+{
+	if (p_surface->m_bits == NULL && p_surface->m_size != 0) {
+		p_surface->m_bits = (BYTE*) calloc(1, p_surface->m_size);
+	}
+	return p_surface->m_bits;
+}
+
+static void GlBindTarget(GlDevice* p_device, GlSurface* p_target);
+
+// The window's colour buffer into a CPU surface (A8R8G8B8, X8R8G8B8,
+// R5G6B5, X1R5G5B5): the captures (F10 and the test hooks). The top-left
+// part when the surface is smaller.
 static HRESULT GlReadBackBuffer(GlDevice* p_device, GlSurface* p_destination)
 {
 	UINT width = p_device->m_backBuffer.m_width;
 	UINT height = p_device->m_backBuffer.m_height;
+	GlSurface* target = p_device->m_renderTarget;
 	BYTE* rgba;
-	UINT x;
-	UINT y;
-	if (p_destination->m_bits == NULL || GlBytesPerPixel(p_destination->m_format) == 0) {
+	BYTE* bits = GlSurfaceBits(p_destination);
+	LegoBool32 converted;
+	if (bits == NULL) {
 		return D3DERR_INVALIDCALL;
 	}
 	if (width > p_destination->m_width) {
@@ -772,40 +1030,44 @@ static HRESULT GlReadBackBuffer(GlDevice* p_device, GlSurface* p_destination)
 	if (height > p_destination->m_height) {
 		height = p_destination->m_height;
 	}
-	rgba = (BYTE*) malloc(width * height * 4);
+	rgba = GlScratch(p_device, width * height * 4);
 	if (rgba == NULL) {
 		return E_OUTOFMEMORY;
 	}
-	p_device->m_gl.m_pixelStorei(GL_PACK_ALIGNMENT, 1);
-	p_device->m_gl.m_readPixels(0, 0, width, height, GL_RGBA, GL_UNSIGNED_BYTE, rgba);
-	for (y = 0; y < height; ++y) {
-		const BYTE* source = rgba + (height - 1 - y) * width * 4;
-		BYTE* row = p_destination->m_bits + y * p_destination->m_pitch;
-		for (x = 0; x < width; ++x, source += 4) {
-			if (GlBytesPerPixel(p_destination->m_format) == 4) {
-				((LegoU32*) row)[x] =
-					0xff000000 | ((LegoU32) source[0] << 16) | ((LegoU32) source[1] << 8) | (LegoU32) source[2];
-			}
-			else {
-				((LegoU16*) row)[x] = (LegoU16) (((source[0] >> 3) << 11) | ((source[1] >> 2) << 5) | (source[2] >> 3));
-			}
-		}
+	if (target != &p_device->m_backBuffer) {
+		GlBindTarget(p_device, &p_device->m_backBuffer);
 	}
-	free(rgba);
-	return D3D_OK;
+	p_device->m_gl.m_readPixels(
+		0,
+		(GLint) (p_device->m_backBuffer.m_height - height),
+		(GLsizei) width,
+		(GLsizei) height,
+		GL_RGBA,
+		GL_UNSIGNED_BYTE,
+		rgba
+	);
+	if (target != &p_device->m_backBuffer) {
+		GlBindTarget(p_device, target);
+	}
+	converted = HostGlConvertReadback(rgba, width, height, p_destination->m_format, bits, p_destination->m_pitch);
+	return converted ? D3D_OK : D3DERR_INVALIDCALL;
 }
 
 static HRESULT GlCopySurface(GlSurface* p_source, GlSurface* p_destination)
 {
+	const BYTE* source = GlSurfaceBits(p_source);
+	BYTE* destination = GlSurfaceBits(p_destination);
 	UINT y;
+	UINT rows;
 	UINT bytes;
-	if (p_source->m_bits == NULL || p_destination->m_bits == NULL || p_source->m_format != p_destination->m_format ||
+	if (source == NULL || destination == NULL || p_source->m_format != p_destination->m_format ||
 		p_source->m_width != p_destination->m_width || p_source->m_height != p_destination->m_height) {
 		return D3DERR_INVALIDCALL;
 	}
-	bytes = p_source->m_width * GlBytesPerPixel(p_source->m_format);
-	for (y = 0; y < p_source->m_height; ++y) {
-		memcpy(p_destination->m_bits + y * p_destination->m_pitch, p_source->m_bits + y * p_source->m_pitch, bytes);
+	rows = p_source->m_size / p_source->m_pitch;
+	bytes = p_source->m_pitch < p_destination->m_pitch ? p_source->m_pitch : p_destination->m_pitch;
+	for (y = 0; y < rows; ++y) {
+		memcpy(destination + y * p_destination->m_pitch, source + y * p_source->m_pitch, bytes);
 	}
 	return D3D_OK;
 }
@@ -835,20 +1097,30 @@ HRESULT HostRenderDeviceUpdateTexture(
 	HostRenderBaseTexture* p_destination
 )
 {
-	// The CPU copy of each level (uploading to a GL texture is to do).
+	// The system-memory copy's levels into the GL texture (and its CPU levels,
+	// when the game has locked them before).
 	GlTexture* source = GlTextureOf(p_source);
 	GlTexture* destination = GlTextureOf(p_destination);
 	UINT face;
 	UINT level;
+	UINT skip;
 	if (source->m_faces != destination->m_faces || source->m_format != destination->m_format) {
 		return D3DERR_INVALIDCALL;
 	}
+	// Direct3D matches levels by size: a source with more levels skips its
+	// largest.
+	skip = source->m_levels > destination->m_levels ? source->m_levels - destination->m_levels : 0;
 	for (face = 0; face < source->m_faces; ++face) {
-		for (level = 0; level < source->m_levels && level < destination->m_levels; ++level) {
-			GlCopySurface(
-				&source->m_surfaces[face * source->m_levels + level],
-				&destination->m_surfaces[face * destination->m_levels + level]
-			);
+		for (level = 0; level < destination->m_levels && level + skip < source->m_levels; ++level) {
+			GlSurface* from = &source->m_surfaces[face * source->m_levels + level + skip];
+			GlSurface* to = &destination->m_surfaces[face * destination->m_levels + level];
+			if (from->m_bits == NULL) {
+				continue; // never written
+			}
+			if (to->m_bits != NULL) {
+				GlCopySurface(from, to);
+			}
+			GlUploadLevel(destination, face, level, from->m_bits, from->m_pitch);
 		}
 	}
 	return D3D_OK;
@@ -861,21 +1133,129 @@ HRESULT HostRenderDeviceGetFrontBuffer(HostRenderDevice* p_device, HostRenderSur
 	return GlReadBackBuffer(GlDeviceOf(p_device), GlSurfaceOf(p_destination));
 }
 
+// ---------------------------------------------------------------------------
+// Render targets.
+
+static LegoBool32 GlHasFramebuffers(GlDevice* p_device)
+{
+	return p_device->m_gl.m_genFramebuffers != NULL;
+}
+
+// A frame buffer object on a texture's level 0, with a depth(-stencil)
+// buffer of its size (Direct3D would share the window's: the game clears
+// what it renders into).
+static LegoBool32 GlEnsureFramebuffer(GlDevice* p_device, GlTexture* p_texture)
+{
+	HostGlFunctions* gl = &p_device->m_gl;
+	const GlSurface* level = &p_texture->m_surfaces[0];
+	if (p_texture->m_framebuffer != 0) {
+		return TRUE;
+	}
+	if (!GlHasFramebuffers(p_device) || p_texture->m_name == 0 || p_texture->m_cube) {
+		return FALSE;
+	}
+	gl->m_genFramebuffers(1, &p_texture->m_framebuffer);
+	gl->m_bindFramebuffer(GL_FRAMEBUFFER, p_texture->m_framebuffer);
+	gl->m_framebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D, p_texture->m_name, 0);
+	gl->m_genRenderbuffers(1, &p_texture->m_depthbuffer);
+	gl->m_bindRenderbuffer(GL_RENDERBUFFER, p_texture->m_depthbuffer);
+	if (p_device->m_features.m_packedDepthStencil) {
+		gl->m_renderbufferStorage(
+			GL_RENDERBUFFER,
+			GL_DEPTH24_STENCIL8,
+			(GLsizei) level->m_width,
+			(GLsizei) level->m_height
+		);
+		gl->m_framebufferRenderbuffer(GL_FRAMEBUFFER, GL_DEPTH_ATTACHMENT, GL_RENDERBUFFER, p_texture->m_depthbuffer);
+		gl->m_framebufferRenderbuffer(GL_FRAMEBUFFER, GL_STENCIL_ATTACHMENT, GL_RENDERBUFFER, p_texture->m_depthbuffer);
+	}
+	else {
+		gl->m_renderbufferStorage(
+			GL_RENDERBUFFER,
+			GL_DEPTH_COMPONENT16,
+			(GLsizei) level->m_width,
+			(GLsizei) level->m_height
+		);
+		gl->m_framebufferRenderbuffer(GL_FRAMEBUFFER, GL_DEPTH_ATTACHMENT, GL_RENDERBUFFER, p_texture->m_depthbuffer);
+	}
+	if (gl->m_checkFramebufferStatus(GL_FRAMEBUFFER) != GL_FRAMEBUFFER_COMPLETE) {
+		gl->m_bindFramebuffer(GL_FRAMEBUFFER, 0);
+		gl->m_deleteFramebuffers(1, &p_texture->m_framebuffer);
+		gl->m_deleteRenderbuffers(1, &p_texture->m_depthbuffer);
+		p_texture->m_framebuffer = p_texture->m_depthbuffer = 0;
+		return FALSE;
+	}
+	return TRUE;
+}
+
+static void GlBindTarget(GlDevice* p_device, GlSurface* p_target)
+{
+	if (!GlHasFramebuffers(p_device)) {
+		return;
+	}
+	p_device->m_gl.m_bindFramebuffer(
+		GL_FRAMEBUFFER,
+		p_target->m_kind == e_glSurfaceLevel ? p_target->m_texture->m_framebuffer : 0
+	);
+}
+
+static LegoBool32 GlDrawingIntoTexture(const GlDevice* p_device)
+{
+	return p_device->m_renderTarget->m_kind == e_glSurfaceLevel;
+}
+
+static void GlApplyViewport(GlDevice* p_device)
+{
+	const D3DVIEWPORT8* viewport = &p_device->m_viewport;
+	p_device->m_gl.m_viewport(
+		(GLint) viewport->X,
+		HostGlViewportY(
+			viewport->Y,
+			viewport->Height,
+			p_device->m_renderTarget->m_height,
+			GlDrawingIntoTexture(p_device)
+		),
+		(GLsizei) viewport->Width,
+		(GLsizei) viewport->Height
+	);
+}
+
 HRESULT
 HostRenderDeviceSetRenderTarget(HostRenderDevice* p_device, HostRenderSurface* p_renderTarget, HostRenderSurface*)
 {
 	GlDevice* device = GlDeviceOf(p_device);
-	if (p_renderTarget != NULL && GlSurfaceOf(p_renderTarget) != &device->m_backBuffer) {
-		return D3DERR_INVALIDCALL; // render to texture (frame buffer objects) is to do
+	GlSurface* target = GlSurfaceOf(p_renderTarget);
+	if (target == NULL) {
+		return D3D_OK; // keep the current target (Direct3D 8: NULL keeps it)
 	}
+	if (target->m_kind == e_glSurfaceLevel) {
+		if (target->m_level != 0 || !GlEnsureFramebuffer(device, target->m_texture)) {
+			return D3DERR_INVALIDCALL;
+		}
+	}
+	else if (target != &device->m_backBuffer) {
+		return D3DERR_INVALIDCALL;
+	}
+	device->m_renderTarget = target;
+	GlBindTarget(device, target);
+	// Direct3D 8 resets the viewport to the whole new target.
+	device->m_viewport.X = device->m_viewport.Y = 0;
+	device->m_viewport.Width = target->m_width;
+	device->m_viewport.Height = target->m_height;
+	device->m_viewport.MinZ = 0.0f;
+	device->m_viewport.MaxZ = 1.0f;
+	GlApplyViewport(device);
+	++device->m_versions[e_glGroupViewport];
+	device->m_keyDirty = TRUE;   // the y flip
+	device->m_stateDirty = TRUE; // the winding rule
 	return D3D_OK;
 }
 
 HRESULT HostRenderDeviceGetRenderTarget(HostRenderDevice* p_device, HostRenderSurface** p_renderTarget)
 {
 	GlDevice* device = GlDeviceOf(p_device);
-	++device->m_backBuffer.m_refs;
-	*p_renderTarget = reinterpret_cast<HostRenderSurface*>(&device->m_backBuffer);
+	*p_renderTarget = reinterpret_cast<HostRenderSurface*>(device->m_renderTarget);
+	HostRenderSurfaceAddRef(*p_renderTarget);
 	return D3D_OK;
 }
 
@@ -886,6 +1266,9 @@ HRESULT HostRenderDeviceGetDepthStencilSurface(HostRenderDevice* p_device, HostR
 	*p_depthStencil = reinterpret_cast<HostRenderSurface*>(&device->m_depthBuffer);
 	return D3D_OK;
 }
+
+// ---------------------------------------------------------------------------
+// Frame.
 
 HRESULT HostRenderDeviceBeginScene(HostRenderDevice*)
 {
@@ -907,23 +1290,22 @@ HRESULT HostRenderDeviceClear(
 	DWORD p_stencil
 )
 {
-	// Direct3D clears regardless of the write masks; GL obeys them. The
-	// depth clear value stays GL's default, 1.0, which is the only value
-	// the game uses (and GL 2.1 and GLES 2 name its setter differently).
+	// Direct3D clears the viewport, regardless of the write masks; GL clears
+	// the scissor box and obeys them. The depth clear value stays GL's
+	// default, 1.0, the only one the game uses (GL 2.1 and GLES 2 name its
+	// setter differently).
 	GlDevice* device = GlDeviceOf(p_device);
 	HostGlFunctions* gl = &device->m_gl;
+	const D3DVIEWPORT8* viewport = &device->m_viewport;
 	GLbitfield mask = 0;
+	GLfloat color[4];
 	if (p_count != 0) {
-		return D3DERR_INVALIDCALL; // the game always clears whole targets
+		return D3DERR_INVALIDCALL; // the game always clears whole viewports
 	}
 	if ((p_flags & D3DCLEAR_TARGET) != 0) {
+		HostGlColorValue(p_color, color);
 		gl->m_colorMask(GL_TRUE, GL_TRUE, GL_TRUE, GL_TRUE);
-		gl->m_clearColor(
-			((p_color >> 16) & 0xff) / 255.0f,
-			((p_color >> 8) & 0xff) / 255.0f,
-			(p_color & 0xff) / 255.0f,
-			(p_color >> 24) / 255.0f
-		);
+		gl->m_clearColor(color[0], color[1], color[2], color[3]);
 		mask |= GL_COLOR_BUFFER_BIT;
 	}
 	if ((p_flags & D3DCLEAR_ZBUFFER) != 0) {
@@ -935,8 +1317,16 @@ HRESULT HostRenderDeviceClear(
 		gl->m_clearStencil((GLint) p_stencil);
 		mask |= GL_STENCIL_BUFFER_BIT;
 	}
-	gl->m_disable(GL_SCISSOR_TEST);
+	gl->m_enable(GL_SCISSOR_TEST);
+	gl->m_scissor(
+		(GLint) viewport->X,
+		HostGlViewportY(viewport->Y, viewport->Height, device->m_renderTarget->m_height, GlDrawingIntoTexture(device)),
+		(GLsizei) viewport->Width,
+		(GLsizei) viewport->Height
+	);
 	gl->m_clear(mask);
+	gl->m_disable(GL_SCISSOR_TEST);
+	device->m_stateDirty = TRUE; // the masks
 	return D3D_OK;
 }
 
@@ -949,15 +1339,20 @@ HRESULT HostRenderDeviceSetTransform(
 	GlDevice* device = GlDeviceOf(p_device);
 	if (p_state == D3DTS_WORLD) {
 		device->m_world = *p_matrix;
+		++device->m_versions[e_glGroupTransforms];
 	}
 	else if (p_state == D3DTS_VIEW) {
 		device->m_view = *p_matrix;
+		++device->m_versions[e_glGroupTransforms];
+		++device->m_versions[e_glGroupLights]; // lights are uploaded in view space
 	}
 	else if (p_state == D3DTS_PROJECTION) {
 		device->m_projection = *p_matrix;
+		++device->m_versions[e_glGroupTransforms];
 	}
 	else if (p_state >= D3DTS_TEXTURE0 && p_state <= D3DTS_TEXTURE7) {
 		device->m_textureTransforms[p_state - D3DTS_TEXTURE0] = *p_matrix;
+		++device->m_versions[e_glGroupTextureTransforms];
 	}
 	return D3D_OK;
 }
@@ -967,25 +1362,28 @@ HRESULT HostRenderDeviceSetViewport(HostRenderDevice* p_device, const D3DVIEWPOR
 	// Direct3D's viewport is measured from the top, GL's from the bottom.
 	GlDevice* device = GlDeviceOf(p_device);
 	device->m_viewport = *p_viewport;
-	device->m_gl.m_viewport(
-		(GLint) p_viewport->X,
-		(GLint) device->m_backBuffer.m_height - (GLint) (p_viewport->Y + p_viewport->Height),
-		(GLsizei) p_viewport->Width,
-		(GLsizei) p_viewport->Height
-	);
+	GlApplyViewport(device);
+	++device->m_versions[e_glGroupViewport];
 	return D3D_OK;
 }
 
 HRESULT HostRenderDeviceSetMaterial(HostRenderDevice* p_device, const D3DMATERIAL8* p_material)
 {
-	GlDeviceOf(p_device)->m_material = *p_material;
+	GlDevice* device = GlDeviceOf(p_device);
+	device->m_material = *p_material;
+	++device->m_versions[e_glGroupMaterial];
 	return D3D_OK;
 }
 
 HRESULT HostRenderDeviceSetLight(HostRenderDevice* p_device, DWORD p_index, const D3DLIGHT8* p_light)
 {
-	if (p_index < 8) {
-		GlDeviceOf(p_device)->m_lights[p_index] = *p_light;
+	GlDevice* device = GlDeviceOf(p_device);
+	if (p_index < HOST_GL_LIGHTS) {
+		if (device->m_lights[p_index].Type != p_light->Type && device->m_lightEnabled[p_index]) {
+			device->m_keyDirty = TRUE;
+		}
+		device->m_lights[p_index] = *p_light;
+		++device->m_versions[e_glGroupLights];
 	}
 	return D3D_OK;
 }
@@ -993,16 +1391,54 @@ HRESULT HostRenderDeviceSetLight(HostRenderDevice* p_device, DWORD p_index, cons
 HRESULT HostRenderDeviceLightEnable(HostRenderDevice* p_device, DWORD p_index, BOOL p_enable)
 {
 	// Slot 31 is toggled once at start-up; only 8 lights are active at once.
-	if (p_index < 8) {
-		GlDeviceOf(p_device)->m_lightEnabled[p_index] = p_enable;
+	GlDevice* device = GlDeviceOf(p_device);
+	if (p_index < HOST_GL_LIGHTS && (device->m_lightEnabled[p_index] != 0) != (p_enable != 0)) {
+		device->m_lightEnabled[p_index] = p_enable;
+		device->m_keyDirty = TRUE;
+		++device->m_versions[e_glGroupLights];
 	}
 	return D3D_OK;
 }
 
 HRESULT HostRenderDeviceSetRenderState(HostRenderDevice* p_device, D3DRENDERSTATETYPE p_state, DWORD p_value)
 {
-	if ((DWORD) p_state < 256) {
-		GlDeviceOf(p_device)->m_renderStates[p_state] = p_value;
+	GlDevice* device = GlDeviceOf(p_device);
+	if ((DWORD) p_state >= 256 || device->m_renderStates[p_state] == p_value) {
+		return D3D_OK;
+	}
+	device->m_renderStates[p_state] = p_value;
+	switch (p_state) {
+	// In the program key.
+	case D3DRS_LIGHTING:
+	case D3DRS_COLORVERTEX:
+	case D3DRS_DIFFUSEMATERIALSOURCE:
+	case D3DRS_AMBIENTMATERIALSOURCE:
+	case D3DRS_SPECULARMATERIALSOURCE:
+	case D3DRS_EMISSIVEMATERIALSOURCE:
+	case D3DRS_SPECULARENABLE:
+	case D3DRS_LOCALVIEWER:
+	case D3DRS_NORMALIZENORMALS:
+	case D3DRS_ALPHATESTENABLE:
+	case D3DRS_ALPHAFUNC:
+	case D3DRS_FOGENABLE:
+	case D3DRS_FOGTABLEMODE:
+	case D3DRS_FOGVERTEXMODE:
+		device->m_keyDirty = TRUE;
+		break;
+	// Uniforms.
+	case D3DRS_TEXTUREFACTOR:
+	case D3DRS_AMBIENT:
+	case D3DRS_FOGCOLOR:
+	case D3DRS_FOGSTART:
+	case D3DRS_FOGEND:
+	case D3DRS_FOGDENSITY:
+	case D3DRS_ALPHAREF:
+		++device->m_versions[e_glGroupConstants];
+		break;
+	// GL state.
+	default:
+		device->m_stateDirty = TRUE;
+		break;
 	}
 	return D3D_OK;
 }
@@ -1012,16 +1448,24 @@ HRESULT HostRenderDeviceSetTexture(HostRenderDevice* p_device, DWORD p_stage, Ho
 	// As Direct3D, a bound texture holds a reference.
 	GlDevice* device = GlDeviceOf(p_device);
 	GlTexture* texture = GlTextureOf(p_texture);
-	if (p_stage >= 8) {
+	GlTexture* previous;
+	if (p_stage >= HOST_GL_STAGES) {
 		return D3DERR_INVALIDCALL;
+	}
+	previous = device->m_textures[p_stage];
+	if (texture == previous) {
+		return D3D_OK;
 	}
 	if (texture != NULL) {
 		++texture->m_refs;
 	}
-	if (device->m_textures[p_stage] != NULL) {
-		HostRenderBaseTextureRelease(reinterpret_cast<HostRenderBaseTexture*>(device->m_textures[p_stage]));
+	if (previous == NULL || texture == NULL || previous->m_cube != texture->m_cube) {
+		device->m_keyDirty = TRUE; // the sampler kind
 	}
 	device->m_textures[p_stage] = texture;
+	if (previous != NULL) {
+		HostRenderBaseTextureRelease(reinterpret_cast<HostRenderBaseTexture*>(previous));
+	}
 	return D3D_OK;
 }
 
@@ -1032,8 +1476,26 @@ HRESULT HostRenderDeviceSetTextureStageState(
 	DWORD p_value
 )
 {
-	if (p_stage < 8 && (DWORD) p_type < 32) {
-		GlDeviceOf(p_device)->m_stageStates[p_stage][p_type] = p_value;
+	GlDevice* device = GlDeviceOf(p_device);
+	if (p_stage >= HOST_GL_STAGES || (DWORD) p_type >= 32 || device->m_stageStates[p_stage][p_type] == p_value) {
+		return D3D_OK;
+	}
+	device->m_stageStates[p_stage][p_type] = p_value;
+	switch (p_type) {
+	case D3DTSS_ADDRESSU:
+	case D3DTSS_ADDRESSV:
+	case D3DTSS_ADDRESSW:
+	case D3DTSS_MAGFILTER:
+	case D3DTSS_MINFILTER:
+	case D3DTSS_MIPFILTER:
+	case D3DTSS_MIPMAPLODBIAS:
+	case D3DTSS_MAXMIPLEVEL:
+	case D3DTSS_MAXANISOTROPY:
+	case D3DTSS_BORDERCOLOR:
+		break; // sampler state, applied per draw
+	default:
+		device->m_keyDirty = TRUE;
+		break;
 	}
 	return D3D_OK;
 }
@@ -1044,89 +1506,296 @@ HRESULT HostRenderDeviceValidateDevice(HostRenderDevice*, DWORD* p_passes)
 	return D3D_OK;
 }
 
-// D3DMATRIX product for row vectors (Direct3D's order).
-static void GlMultiply(D3DMATRIX* p_result, const D3DMATRIX* p_left, const D3DMATRIX* p_right)
+// ---------------------------------------------------------------------------
+// Programs.
+
+static GLuint GlCompile(HostGlFunctions* p_gl, GLenum p_type, const char* p_source)
 {
-	D3DMATRIX result;
-	int row;
-	int column;
-	for (row = 0; row < 4; ++row) {
-		for (column = 0; column < 4; ++column) {
-			result.m[row][column] =
-				p_left->m[row][0] * p_right->m[0][column] + p_left->m[row][1] * p_right->m[1][column] +
-				p_left->m[row][2] * p_right->m[2][column] + p_left->m[row][3] * p_right->m[3][column];
+	GLuint shader = p_gl->m_createShader(p_type);
+	GLint status = 0;
+	p_gl->m_shaderSource(shader, 1, &p_source, NULL);
+	p_gl->m_compileShader(shader);
+	p_gl->m_getShaderiv(shader, GL_COMPILE_STATUS, &status);
+	if (status == 0) {
+		char log[1024];
+		log[0] = '\0';
+		p_gl->m_getShaderInfoLog(shader, sizeof(log), NULL, log);
+		SDL_Log("LR2 GL: shader compile failed: %s\n%s", log, p_source);
+		p_gl->m_deleteShader(shader);
+		return 0;
+	}
+	return shader;
+}
+
+static char g_glVertexSource[16384];
+static char g_glFragmentSource[16384];
+
+static LegoBool32 GlLinkProgram(GlDevice* p_device, GlProgram* p_program)
+{
+	HostGlFunctions* gl = &p_device->m_gl;
+	GLuint vertex;
+	GLuint fragment;
+	GLint status = 0;
+	LegoU32 i;
+	char name[32];
+	if (HostGlWriteVertexShader(&p_program->m_key, g_glVertexSource, sizeof(g_glVertexSource)) == 0 ||
+		HostGlWriteFragmentShader(&p_program->m_key, g_glFragmentSource, sizeof(g_glFragmentSource)) == 0) {
+		return FALSE;
+	}
+	vertex = GlCompile(gl, GL_VERTEX_SHADER, g_glVertexSource);
+	fragment = GlCompile(gl, GL_FRAGMENT_SHADER, g_glFragmentSource);
+	if (vertex == 0 || fragment == 0) {
+		if (vertex != 0) {
+			gl->m_deleteShader(vertex);
+		}
+		if (fragment != 0) {
+			gl->m_deleteShader(fragment);
+		}
+		return FALSE;
+	}
+	p_program->m_program = gl->m_createProgram();
+	gl->m_attachShader(p_program->m_program, vertex);
+	gl->m_attachShader(p_program->m_program, fragment);
+	p_program->m_attributeCount = HostGlProgramAttributes(&p_program->m_key, p_program->m_attributes);
+	for (i = 0; i < p_program->m_attributeCount; ++i) {
+		gl->m_bindAttribLocation(p_program->m_program, i, HostGlAttributeName(p_program->m_attributes[i]));
+	}
+	gl->m_linkProgram(p_program->m_program);
+	gl->m_deleteShader(vertex);
+	gl->m_deleteShader(fragment);
+	gl->m_getProgramiv(p_program->m_program, GL_LINK_STATUS, &status);
+	if (status == 0) {
+		gl->m_deleteProgram(p_program->m_program);
+		p_program->m_program = 0;
+		return FALSE;
+	}
+	p_program->m_worldView = gl->m_getUniformLocation(p_program->m_program, HOST_GL_U_WORLD_VIEW);
+	p_program->m_projection = gl->m_getUniformLocation(p_program->m_program, HOST_GL_U_PROJECTION);
+	p_program->m_normalMatrix = gl->m_getUniformLocation(p_program->m_program, HOST_GL_U_NORMAL_MATRIX);
+	p_program->m_viewport = gl->m_getUniformLocation(p_program->m_program, HOST_GL_U_VIEWPORT);
+	p_program->m_depthRange = gl->m_getUniformLocation(p_program->m_program, HOST_GL_U_DEPTH_RANGE);
+	p_program->m_textureFactor = gl->m_getUniformLocation(p_program->m_program, HOST_GL_U_TEXTURE_FACTOR);
+	p_program->m_ambient = gl->m_getUniformLocation(p_program->m_program, HOST_GL_U_AMBIENT);
+	p_program->m_material = gl->m_getUniformLocation(p_program->m_program, HOST_GL_U_MATERIAL);
+	p_program->m_light = gl->m_getUniformLocation(p_program->m_program, HOST_GL_U_LIGHT);
+	p_program->m_fog = gl->m_getUniformLocation(p_program->m_program, HOST_GL_U_FOG);
+	p_program->m_fogColor = gl->m_getUniformLocation(p_program->m_program, HOST_GL_U_FOG_COLOR);
+	p_program->m_alphaReference = gl->m_getUniformLocation(p_program->m_program, HOST_GL_U_ALPHA_REFERENCE);
+	gl->m_useProgram(p_program->m_program);
+	p_device->m_usedProgram = p_program->m_program;
+	for (i = 0; i < HOST_GL_STAGES; ++i) {
+		GLint sampler;
+		sprintf(name, HOST_GL_U_TEXTURE_MATRIX "%d", (int) i);
+		p_program->m_textureMatrices[i] = gl->m_getUniformLocation(p_program->m_program, name);
+		sprintf(name, HOST_GL_U_TEXTURE "%d", (int) i);
+		sampler = gl->m_getUniformLocation(p_program->m_program, name);
+		if (sampler != -1) {
+			gl->m_uniform1i(sampler, (GLint) i); // stage i samples texture unit i
 		}
 	}
-	*p_result = result;
+	return TRUE;
 }
 
-static GLenum GlCompare(DWORD p_function)
+static void GlCurrentKey(GlDevice* p_device, HostGlProgramKey* p_key)
 {
-	// D3DCMP_NEVER (1) ... D3DCMP_ALWAYS (8) = GL_NEVER ... GL_ALWAYS in order.
-	return p_function >= D3DCMP_NEVER && p_function <= D3DCMP_ALWAYS ? GL_NEVER + (p_function - D3DCMP_NEVER)
-																	 : GL_ALWAYS;
+	HostGlFixedFunctionState state;
+	UINT i;
+	memset(&state, 0, sizeof(state));
+	state.m_renderStates = p_device->m_renderStates;
+	state.m_stageStates = p_device->m_stageStates;
+	for (i = 0; i < HOST_GL_STAGES; ++i) {
+		GlTexture* texture = p_device->m_textures[i];
+		state.m_textureKinds[i] = (LegoU8) (texture == NULL   ? e_hostGlTextureNone
+											: texture->m_cube ? e_hostGlTextureCube
+															  : e_hostGlTexture2D);
+	}
+	for (i = 0; i < HOST_GL_LIGHTS; ++i) {
+		state.m_lightTypes[i] = (LegoU8) (p_device->m_lightEnabled[i] ? p_device->m_lights[i].Type : 0);
+	}
+	state.m_fvf = p_device->m_fvf;
+	state.m_renderTarget = GlDrawingIntoTexture(p_device);
+	state.m_bigEndian = p_device->m_features.m_bigEndian;
+	HostGlBuildProgramKey(&state, p_key);
 }
 
-static GLenum GlBlendFactor(DWORD p_blend)
+// The program for the current state: from the cache, or generated.
+static GlProgram* GlFindProgram(GlDevice* p_device)
 {
-	switch (p_blend) {
-	case D3DBLEND_ZERO:
-		return GL_ZERO;
-	case D3DBLEND_ONE:
-		return GL_ONE;
-	case D3DBLEND_SRCCOLOR:
-		return GL_SRC_COLOR;
-	case D3DBLEND_INVSRCCOLOR:
-		return GL_ONE_MINUS_SRC_COLOR;
-	case D3DBLEND_SRCALPHA:
-		return GL_SRC_ALPHA;
-	case D3DBLEND_INVSRCALPHA:
-		return GL_ONE_MINUS_SRC_ALPHA;
-	case D3DBLEND_DESTALPHA:
-		return GL_DST_ALPHA;
-	case D3DBLEND_INVDESTALPHA:
-		return GL_ONE_MINUS_DST_ALPHA;
-	case D3DBLEND_DESTCOLOR:
-		return GL_DST_COLOR;
-	case D3DBLEND_INVDESTCOLOR:
-		return GL_ONE_MINUS_DST_COLOR;
-	case D3DBLEND_SRCALPHASAT:
-		return GL_SRC_ALPHA_SATURATE;
-	default:
-		return GL_ONE;
+	HostGlProgramKey key;
+	LegoU32 hash;
+	LegoU32 i;
+	GlProgram* program;
+	if (!p_device->m_keyDirty && p_device->m_program != NULL) {
+		return p_device->m_program;
+	}
+	GlCurrentKey(p_device, &key);
+	hash = HostGlHashProgramKey(&key);
+	for (i = 0; i < p_device->m_programCount; ++i) {
+		program = &p_device->m_programs[i];
+		if (program->m_hash == hash && HostGlProgramKeysEqual(&program->m_key, &key)) {
+			p_device->m_program = program;
+			p_device->m_keyDirty = FALSE;
+			return program;
+		}
+	}
+	if (p_device->m_programCount == p_device->m_programCapacity) {
+		LegoU32 capacity = p_device->m_programCapacity != 0 ? p_device->m_programCapacity * 2 : 32;
+		GlProgram* programs = (GlProgram*) realloc(p_device->m_programs, capacity * sizeof(GlProgram));
+		if (programs == NULL) {
+			return NULL;
+		}
+		p_device->m_programs = programs;
+		p_device->m_programCapacity = capacity;
+	}
+	program = &p_device->m_programs[p_device->m_programCount];
+	memset(program, 0, sizeof(*program));
+	program->m_key = key;
+	program->m_hash = hash;
+	if (!GlLinkProgram(p_device, program)) {
+		return NULL;
+	}
+	++p_device->m_programCount;
+	p_device->m_program = program;
+	p_device->m_keyDirty = FALSE;
+	return program;
+}
+
+static float GlFloatState(const GlDevice* p_device, D3DRENDERSTATETYPE p_state)
+{
+	float value;
+	memcpy(&value, &p_device->m_renderStates[p_state], sizeof(value));
+	return value;
+}
+
+static void GlUploadUniforms(GlDevice* p_device, GlProgram* p_program)
+{
+	HostGlFunctions* gl = &p_device->m_gl;
+	const LegoU32* versions = p_device->m_versions;
+	LegoU32 i;
+	if (p_program->m_seen[e_glGroupTransforms] != versions[e_glGroupTransforms]) {
+		D3DMATRIX worldView;
+		GLfloat normal[9];
+		HostGlMultiply(&worldView, &p_device->m_world, &p_device->m_view);
+		// Direct3D's row-major matrices for row vectors are, read
+		// column-major, GL's for column vectors: uploaded as they are.
+		if (p_program->m_worldView != -1) {
+			gl->m_uniformMatrix4fv(p_program->m_worldView, 1, GL_FALSE, &worldView._11);
+		}
+		if (p_program->m_projection != -1) {
+			gl->m_uniformMatrix4fv(p_program->m_projection, 1, GL_FALSE, &p_device->m_projection._11);
+		}
+		if (p_program->m_normalMatrix != -1) {
+			HostGlNormalMatrix(&worldView, normal);
+			gl->m_uniformMatrix3fv(p_program->m_normalMatrix, 1, GL_FALSE, normal);
+		}
+		p_program->m_seen[e_glGroupTransforms] = versions[e_glGroupTransforms];
+	}
+	if (p_program->m_seen[e_glGroupViewport] != versions[e_glGroupViewport]) {
+		GLfloat viewport[4];
+		GLfloat depthRange[4];
+		viewport[0] = (GLfloat) p_device->m_viewport.X;
+		viewport[1] = (GLfloat) p_device->m_viewport.Y;
+		viewport[2] = (GLfloat) p_device->m_viewport.Width;
+		viewport[3] = (GLfloat) p_device->m_viewport.Height;
+		depthRange[0] = p_device->m_viewport.MinZ;
+		depthRange[1] = p_device->m_viewport.MaxZ - p_device->m_viewport.MinZ;
+		depthRange[2] = depthRange[3] = 0.0f;
+		if (p_program->m_viewport != -1) {
+			gl->m_uniform4fv(p_program->m_viewport, 1, viewport);
+		}
+		if (p_program->m_depthRange != -1) {
+			gl->m_uniform4fv(p_program->m_depthRange, 1, depthRange);
+		}
+		p_program->m_seen[e_glGroupViewport] = versions[e_glGroupViewport];
+	}
+	if (p_program->m_seen[e_glGroupTextureTransforms] != versions[e_glGroupTextureTransforms]) {
+		for (i = 0; i < HOST_GL_STAGES; ++i) {
+			if (p_program->m_textureMatrices[i] != -1) {
+				gl->m_uniformMatrix4fv(
+					p_program->m_textureMatrices[i],
+					1,
+					GL_FALSE,
+					&p_device->m_textureTransforms[i]._11
+				);
+			}
+		}
+		p_program->m_seen[e_glGroupTextureTransforms] = versions[e_glGroupTextureTransforms];
+	}
+	if (p_program->m_seen[e_glGroupLights] != versions[e_glGroupLights]) {
+		if (p_program->m_light != -1) {
+			GLfloat lights[HOST_GL_LIGHTS * HOST_GL_LIGHT_VECTORS * 4];
+			memset(lights, 0, sizeof(lights));
+			for (i = 0; i < HOST_GL_LIGHTS; ++i) {
+				if (p_device->m_lightEnabled[i]) {
+					HostGlLightUniforms(
+						&p_device->m_lights[i],
+						&p_device->m_view,
+						lights + i * HOST_GL_LIGHT_VECTORS * 4
+					);
+				}
+			}
+			gl->m_uniform4fv(p_program->m_light, HOST_GL_LIGHTS * HOST_GL_LIGHT_VECTORS, lights);
+		}
+		p_program->m_seen[e_glGroupLights] = versions[e_glGroupLights];
+	}
+	if (p_program->m_seen[e_glGroupMaterial] != versions[e_glGroupMaterial]) {
+		if (p_program->m_material != -1) {
+			GLfloat material[5 * 4];
+			HostGlMaterialUniforms(&p_device->m_material, material);
+			gl->m_uniform4fv(p_program->m_material, 5, material);
+		}
+		p_program->m_seen[e_glGroupMaterial] = versions[e_glGroupMaterial];
+	}
+	if (p_program->m_seen[e_glGroupConstants] != versions[e_glGroupConstants]) {
+		GLfloat vector[4];
+		if (p_program->m_textureFactor != -1) {
+			HostGlColorValue(p_device->m_renderStates[D3DRS_TEXTUREFACTOR], vector);
+			gl->m_uniform4fv(p_program->m_textureFactor, 1, vector);
+		}
+		if (p_program->m_ambient != -1) {
+			HostGlColorValue(p_device->m_renderStates[D3DRS_AMBIENT], vector);
+			gl->m_uniform4fv(p_program->m_ambient, 1, vector);
+		}
+		if (p_program->m_fogColor != -1) {
+			HostGlColorValue(p_device->m_renderStates[D3DRS_FOGCOLOR], vector);
+			gl->m_uniform4fv(p_program->m_fogColor, 1, vector);
+		}
+		if (p_program->m_fog != -1) {
+			vector[0] = GlFloatState(p_device, D3DRS_FOGSTART);
+			vector[1] = GlFloatState(p_device, D3DRS_FOGEND);
+			if (vector[1] == vector[0]) {
+				vector[1] = vector[0] + 1e-6f;
+			}
+			vector[2] = GlFloatState(p_device, D3DRS_FOGDENSITY);
+			vector[3] = 0.0f;
+			gl->m_uniform4fv(p_program->m_fog, 1, vector);
+		}
+		if (p_program->m_alphaReference != -1) {
+			gl->m_uniform1f(p_program->m_alphaReference, (GLfloat) (p_device->m_renderStates[D3DRS_ALPHAREF] & 0xff));
+		}
+		p_program->m_seen[e_glGroupConstants] = versions[e_glGroupConstants];
 	}
 }
 
-static GLenum GlStencilOperation(DWORD p_operation)
-{
-	switch (p_operation) {
-	case D3DSTENCILOP_ZERO:
-		return GL_ZERO;
-	case D3DSTENCILOP_REPLACE:
-		return GL_REPLACE;
-	case D3DSTENCILOP_INCRSAT:
-		return GL_INCR;
-	case D3DSTENCILOP_DECRSAT:
-		return GL_DECR;
-	case D3DSTENCILOP_INVERT:
-		return GL_INVERT;
-	case D3DSTENCILOP_INCR:
-		return GL_INCR_WRAP;
-	case D3DSTENCILOP_DECR:
-		return GL_DECR_WRAP;
-	default:
-		return GL_KEEP;
-	}
-}
+// ---------------------------------------------------------------------------
+// Draws.
 
 // The fixed-function state that stays GL state (docs/renderer-port.md 3.4).
 static void GlApplyState(GlDevice* p_device)
 {
 	HostGlFunctions* gl = &p_device->m_gl;
 	const DWORD* rs = p_device->m_renderStates;
+	GLenum source;
+	GLenum destination;
+	GLenum front;
+	DWORD mask;
+	if (!p_device->m_stateDirty) {
+		return;
+	}
+	p_device->m_stateDirty = FALSE;
 	if (rs[D3DRS_ZENABLE] != D3DZB_FALSE) {
 		gl->m_enable(GL_DEPTH_TEST);
-		gl->m_depthFunc(GlCompare(rs[D3DRS_ZFUNC]));
+		gl->m_depthFunc(HostGlCompareFunction(rs[D3DRS_ZFUNC]));
 	}
 	else {
 		gl->m_disable(GL_DEPTH_TEST);
@@ -1134,29 +1803,42 @@ static void GlApplyState(GlDevice* p_device)
 	gl->m_depthMask(rs[D3DRS_ZWRITEENABLE] != 0 ? GL_TRUE : GL_FALSE);
 	if (rs[D3DRS_ALPHABLENDENABLE] != 0) {
 		gl->m_enable(GL_BLEND);
-		gl->m_blendFunc(GlBlendFactor(rs[D3DRS_SRCBLEND]), GlBlendFactor(rs[D3DRS_DESTBLEND]));
+		HostGlBlendFactors(rs[D3DRS_SRCBLEND], rs[D3DRS_DESTBLEND], &source, &destination);
+		gl->m_blendFunc(source, destination);
+		if (p_device->m_features.m_gles &&
+			(rs[D3DRS_BLENDOP] == D3DBLENDOP_MIN || rs[D3DRS_BLENDOP] == D3DBLENDOP_MAX)) {
+			gl->m_blendEquation(GL_FUNC_ADD); // not in GLES 2 (and not reported in the caps)
+		}
+		else {
+			gl->m_blendEquation(HostGlBlendEquation(rs[D3DRS_BLENDOP]));
+		}
 	}
 	else {
 		gl->m_disable(GL_BLEND);
 	}
-	// Both APIs see the same screen (their y axes agree in clip space), so
-	// Direct3D's "cull counter-clockwise" is GL's "front = clockwise, cull
-	// back" (docs/renderer-port.md 3.2).
-	if (rs[D3DRS_CULLMODE] == D3DCULL_NONE) {
+	// The same screen picture in both APIs: Direct3D's "cull
+	// counter-clockwise" is GL's "front = clockwise, cull back"; render
+	// targets are drawn upside down, which turns the rule round.
+	front = HostGlFrontFace(rs[D3DRS_CULLMODE], GlDrawingIntoTexture(p_device));
+	if (front == 0) {
 		gl->m_disable(GL_CULL_FACE);
 	}
 	else {
 		gl->m_enable(GL_CULL_FACE);
 		gl->m_cullFace(GL_BACK);
-		gl->m_frontFace(rs[D3DRS_CULLMODE] == D3DCULL_CCW ? GL_CW : GL_CCW);
+		gl->m_frontFace(front);
 	}
 	if (rs[D3DRS_STENCILENABLE] != 0) {
 		gl->m_enable(GL_STENCIL_TEST);
-		gl->m_stencilFunc(GlCompare(rs[D3DRS_STENCILFUNC]), (GLint) rs[D3DRS_STENCILREF], rs[D3DRS_STENCILMASK]);
+		gl->m_stencilFunc(
+			HostGlCompareFunction(rs[D3DRS_STENCILFUNC]),
+			(GLint) rs[D3DRS_STENCILREF],
+			rs[D3DRS_STENCILMASK]
+		);
 		gl->m_stencilOp(
-			GlStencilOperation(rs[D3DRS_STENCILFAIL]),
-			GlStencilOperation(rs[D3DRS_STENCILZFAIL]),
-			GlStencilOperation(rs[D3DRS_STENCILPASS])
+			HostGlStencilOperation(rs[D3DRS_STENCILFAIL]),
+			HostGlStencilOperation(rs[D3DRS_STENCILZFAIL]),
+			HostGlStencilOperation(rs[D3DRS_STENCILPASS])
 		);
 		gl->m_stencilMask(rs[D3DRS_STENCILWRITEMASK]);
 	}
@@ -1165,118 +1847,157 @@ static void GlApplyState(GlDevice* p_device)
 	}
 	if (rs[D3DRS_ZBIAS] != 0) {
 		gl->m_enable(GL_POLYGON_OFFSET_FILL);
-		gl->m_polygonOffset(-1.0f, -(GLfloat) rs[D3DRS_ZBIAS]);
+		gl->m_polygonOffset(-1.0f, HostGlDepthBiasUnits(rs[D3DRS_ZBIAS]));
 	}
 	else {
 		gl->m_disable(GL_POLYGON_OFFSET_FILL);
 	}
+	if (rs[D3DRS_DITHERENABLE] != 0) {
+		gl->m_enable(GL_DITHER);
+	}
+	else {
+		gl->m_disable(GL_DITHER);
+	}
+	mask = rs[D3DRS_COLORWRITEENABLE];
+	gl->m_colorMask(
+		(mask & D3DCOLORWRITEENABLE_RED) != 0 ? GL_TRUE : GL_FALSE,
+		(mask & D3DCOLORWRITEENABLE_GREEN) != 0 ? GL_TRUE : GL_FALSE,
+		(mask & D3DCOLORWRITEENABLE_BLUE) != 0 ? GL_TRUE : GL_FALSE,
+		(mask & D3DCOLORWRITEENABLE_ALPHA) != 0 ? GL_TRUE : GL_FALSE
+	);
+	if (gl->m_polygonMode != NULL) {
+		// /wireframe (desktop GL only; GLES 2 has no polygon mode).
+		gl->m_polygonMode(GL_FRONT_AND_BACK, rs[D3DRS_FILLMODE] == D3DFILL_WIREFRAME ? GL_LINE : GL_FILL);
+	}
 }
 
-// Vertex attributes from the FVF: position (XYZ or XYZRHW) and the diffuse
-// colour; the rest (normals, specular, texture sets) is skipped by offset.
-static LegoBool32 GlBindVertices(GlDevice* p_device, const BYTE* p_vertices, UINT p_stride)
+// Binds each stage's texture to its unit and sets the GL texture's sampler
+// state from the stage's (GL 2.1 / GLES 2 keep it in the texture).
+static void GlBindTextures(GlDevice* p_device, const GlProgram* p_program)
 {
 	HostGlFunctions* gl = &p_device->m_gl;
-	DWORD fvf = p_device->m_fvf;
-	DWORD position = fvf & D3DFVF_POSITION_MASK;
-	UINT offset;
-	GLfloat viewport[4];
-	GLfloat pretransformed[4] = {0.0f, 0.0f, 0.0f, 0.0f};
-	if (position == D3DFVF_XYZRHW) {
-		pretransformed[0] = 1.0f;
-		offset = 16;
+	LegoU32 stage;
+	for (stage = 0; stage < p_program->m_key.m_stageCount; ++stage) {
+		GlTexture* texture = p_device->m_textures[stage];
+		const DWORD* ss = p_device->m_stageStates[stage];
+		GLenum target;
+		GLenum wrapS;
+		GLenum wrapT;
+		GLenum minFilter;
+		GLenum magFilter;
+		LegoBool32 mipmapped;
+		if (p_program->m_key.m_stages[stage].m_texture == e_hostGlTextureNone || texture == NULL ||
+			texture->m_name == 0) {
+			continue;
+		}
+		target = GlTextureTarget(texture);
+		if (p_device->m_boundTextures[stage] != texture->m_name || p_device->m_boundTargets[stage] != target) {
+			gl->m_activeTexture(GL_TEXTURE0 + stage);
+			gl->m_bindTexture(target, texture->m_name);
+			p_device->m_boundTextures[stage] = texture->m_name;
+			p_device->m_boundTargets[stage] = target;
+		}
+		// GLES 2 samples an incomplete mipmap chain as black: no mipmaps then.
+		mipmapped = texture->m_levels > 1 && (texture->m_completeChain || !p_device->m_features.m_gles);
+		wrapS = HostGlTextureWrap(ss[D3DTSS_ADDRESSU]);
+		wrapT = HostGlTextureWrap(ss[D3DTSS_ADDRESSV]);
+		minFilter = HostGlMinFilter(ss[D3DTSS_MINFILTER], ss[D3DTSS_MIPFILTER], mipmapped);
+		magFilter = HostGlMagFilter(ss[D3DTSS_MAGFILTER]);
+		if (texture->m_cube) {
+			wrapS = wrapT = GL_CLAMP_TO_EDGE; // seamless enough, and what GLES 2 requires
+		}
+		if (wrapS != texture->m_appliedWrapS || wrapT != texture->m_appliedWrapT ||
+			minFilter != texture->m_appliedMin || magFilter != texture->m_appliedMag) {
+			gl->m_activeTexture(GL_TEXTURE0 + stage);
+			gl->m_texParameteri(target, GL_TEXTURE_WRAP_S, (GLint) wrapS);
+			gl->m_texParameteri(target, GL_TEXTURE_WRAP_T, (GLint) wrapT);
+			gl->m_texParameteri(target, GL_TEXTURE_MIN_FILTER, (GLint) minFilter);
+			gl->m_texParameteri(target, GL_TEXTURE_MAG_FILTER, (GLint) magFilter);
+			texture->m_appliedWrapS = wrapS;
+			texture->m_appliedWrapT = wrapT;
+			texture->m_appliedMin = minFilter;
+			texture->m_appliedMag = magFilter;
+		}
 	}
-	else if (position == D3DFVF_XYZ) {
-		offset = 12;
-	}
-	else if (position >= D3DFVF_XYZB1 && position <= D3DFVF_XYZB5) {
-		offset = 12 + 4 * ((position - D3DFVF_XYZ) / 2);
-	}
-	else {
+}
+
+// A byte offset into the bound buffer object, as GL takes it.
+static const BYTE* GlBufferOffset(size_t p_offset)
+{
+	return reinterpret_cast<const BYTE*>(p_offset);
+}
+
+// Attribute pointers for the program's inputs, from p_base (a buffer offset
+// when a buffer object is bound, else a client pointer).
+static LegoBool32 GlBindAttributes(GlDevice* p_device, const GlProgram* p_program, const BYTE* p_base, UINT p_stride)
+{
+	HostGlFunctions* gl = &p_device->m_gl;
+	HostGlVertexLayout layout;
+	LegoU32 needed = 0;
+	LegoU32 slot;
+	if (!HostGlDescribeVertexFormat(p_device->m_fvf, &layout)) {
 		return FALSE;
 	}
-	gl->m_bindBuffer(GL_ARRAY_BUFFER, 0);
-	gl->m_enableVertexAttribArray(GL_ATTRIBUTE_POSITION);
-	gl->m_vertexAttribPointer(
-		GL_ATTRIBUTE_POSITION,
-		position == D3DFVF_XYZRHW ? 4 : 3,
-		GL_FLOAT,
-		GL_FALSE,
-		(GLsizei) p_stride,
-		p_vertices
-	);
-	if ((fvf & D3DFVF_NORMAL) != 0) {
-		offset += 12;
+	for (slot = 0; slot < p_program->m_attributeCount; ++slot) {
+		LegoU32 attribute = p_program->m_attributes[slot];
+		GLint size;
+		GLenum type = GL_FLOAT;
+		GLboolean normalized = GL_FALSE;
+		LegoS32 offset;
+		if (attribute == e_hostGlAttributePosition) {
+			size = layout.m_positionComponents;
+			offset = 0;
+		}
+		else if (attribute == e_hostGlAttributeNormal) {
+			size = 3;
+			offset = layout.m_normal;
+		}
+		else if (attribute == e_hostGlAttributeDiffuse || attribute == e_hostGlAttributeSpecular) {
+			// D3DCOLOR: four normalised bytes; the program swizzles them.
+			size = 4;
+			type = GL_UNSIGNED_BYTE;
+			normalized = GL_TRUE;
+			offset = attribute == e_hostGlAttributeDiffuse ? layout.m_diffuse : layout.m_specular;
+		}
+		else {
+			LegoU32 set = attribute - e_hostGlAttributeTexture0;
+			size = layout.m_setSizes[set];
+			offset = layout.m_sets[set];
+		}
+		if (offset < 0) {
+			return FALSE;
+		}
+		gl->m_vertexAttribPointer(slot, size, type, normalized, (GLsizei) p_stride, p_base + offset);
+		needed |= 1u << slot;
 	}
-	if ((fvf & D3DFVF_PSIZE) != 0) {
-		offset += 4;
+	for (slot = 0; slot < 16; ++slot) {
+		LegoU32 bit = 1u << slot;
+		if ((needed & bit) != 0 && (p_device->m_enabledAttributes & bit) == 0) {
+			gl->m_enableVertexAttribArray(slot);
+		}
+		else if ((needed & bit) == 0 && (p_device->m_enabledAttributes & bit) != 0) {
+			gl->m_disableVertexAttribArray(slot);
+		}
 	}
-	if ((fvf & D3DFVF_DIFFUSE) != 0) {
-		gl->m_enableVertexAttribArray(GL_ATTRIBUTE_COLOR);
-		gl->m_vertexAttribPointer(
-			GL_ATTRIBUTE_COLOR,
-			4,
-			GL_UNSIGNED_BYTE,
-			GL_TRUE,
-			(GLsizei) p_stride,
-			p_vertices + offset
-		);
-	}
-	else {
-		gl->m_disableVertexAttribArray(GL_ATTRIBUTE_COLOR);
-		gl->m_vertexAttrib4f(GL_ATTRIBUTE_COLOR, 1.0f, 1.0f, 1.0f, 1.0f);
-	}
-
-	gl->m_useProgram(p_device->m_program);
-	if (position != D3DFVF_XYZRHW) {
-		D3DMATRIX worldView;
-		D3DMATRIX worldViewProjection;
-		GlMultiply(&worldView, &p_device->m_world, &p_device->m_view);
-		GlMultiply(&worldViewProjection, &worldView, &p_device->m_projection);
-		// Direct3D's row-major matrix for row vectors is, read column-major,
-		// GL's matrix for column vectors: uploaded as it is.
-		gl->m_uniformMatrix4fv(p_device->m_matrixLocation, 1, GL_FALSE, &worldViewProjection._11);
-	}
-	viewport[0] = (GLfloat) p_device->m_viewport.X;
-	viewport[1] = (GLfloat) p_device->m_viewport.Y;
-	viewport[2] = (GLfloat) p_device->m_viewport.Width;
-	viewport[3] = (GLfloat) p_device->m_viewport.Height;
-	gl->m_uniform4fv(p_device->m_viewportLocation, 1, viewport);
-	gl->m_uniform4fv(p_device->m_pretransformedLocation, 1, pretransformed);
-	GlApplyState(p_device);
+	p_device->m_enabledAttributes = needed;
 	return TRUE;
 }
 
-static LegoBool32 GlPrimitive(D3DPRIMITIVETYPE p_type, UINT p_primitives, GLenum* p_mode, GLsizei* p_count)
+// Everything but the attributes: program, uniforms, textures, GL state.
+static GlProgram* GlPrepareDraw(GlDevice* p_device)
 {
-	switch (p_type) {
-	case D3DPT_POINTLIST:
-		*p_mode = GL_POINTS;
-		*p_count = (GLsizei) p_primitives;
-		return TRUE;
-	case D3DPT_LINELIST:
-		*p_mode = GL_LINES;
-		*p_count = (GLsizei) (p_primitives * 2);
-		return TRUE;
-	case D3DPT_LINESTRIP:
-		*p_mode = GL_LINE_STRIP;
-		*p_count = (GLsizei) (p_primitives + 1);
-		return TRUE;
-	case D3DPT_TRIANGLELIST:
-		*p_mode = GL_TRIANGLES;
-		*p_count = (GLsizei) (p_primitives * 3);
-		return TRUE;
-	case D3DPT_TRIANGLESTRIP:
-		*p_mode = GL_TRIANGLE_STRIP;
-		*p_count = (GLsizei) (p_primitives + 2);
-		return TRUE;
-	case D3DPT_TRIANGLEFAN:
-		*p_mode = GL_TRIANGLE_FAN;
-		*p_count = (GLsizei) (p_primitives + 2);
-		return TRUE;
-	default:
-		return FALSE;
+	GlProgram* program = GlFindProgram(p_device);
+	if (program == NULL) {
+		return NULL;
 	}
+	if (p_device->m_usedProgram != program->m_program) {
+		p_device->m_gl.m_useProgram(program->m_program);
+		p_device->m_usedProgram = program->m_program;
+	}
+	GlUploadUniforms(p_device, program);
+	GlBindTextures(p_device, program);
+	GlApplyState(p_device);
+	return program;
 }
 
 HRESULT HostRenderDeviceDrawIndexedPrimitive(
@@ -1289,22 +2010,30 @@ HRESULT HostRenderDeviceDrawIndexedPrimitive(
 )
 {
 	GlDevice* device = GlDeviceOf(p_device);
+	HostGlFunctions* gl = &device->m_gl;
+	GlProgram* program;
 	GLenum mode;
 	GLsizei count;
 	if (device->m_stream == NULL || device->m_indices == NULL ||
-		!GlPrimitive(p_type, p_primitiveCount, &mode, &count)) {
+		!HostGlPrimitive(p_type, p_primitiveCount, &mode, &count)) {
 		return D3DERR_INVALIDCALL;
 	}
-	// GLES 2 has no base-vertex draws: the attribute pointers carry it.
-	if (!GlBindVertices(
+	program = GlPrepareDraw(device);
+	if (program == NULL) {
+		return D3DERR_INVALIDCALL;
+	}
+	// GLES 2 has no base-vertex draws: the attribute offsets carry it.
+	gl->m_bindBuffer(GL_ARRAY_BUFFER, device->m_stream->m_name);
+	if (!GlBindAttributes(
 			device,
-			device->m_stream->m_bits + device->m_baseVertex * device->m_streamStride,
+			program,
+			GlBufferOffset(device->m_baseVertex * device->m_streamStride),
 			device->m_streamStride
 		)) {
 		return D3DERR_INVALIDCALL;
 	}
-	device->m_gl.m_bindBuffer(GL_ELEMENT_ARRAY_BUFFER, 0);
-	device->m_gl.m_drawElements(mode, count, GL_UNSIGNED_SHORT, device->m_indices->m_bits + p_startIndex * 2);
+	gl->m_bindBuffer(GL_ELEMENT_ARRAY_BUFFER, device->m_indices->m_name);
+	gl->m_drawElements(mode, count, GL_UNSIGNED_SHORT, GlBufferOffset(p_startIndex * 2));
 	return D3D_OK;
 }
 
@@ -1317,13 +2046,24 @@ HRESULT HostRenderDeviceDrawPrimitiveUP(
 )
 {
 	GlDevice* device = GlDeviceOf(p_device);
+	HostGlFunctions* gl = &device->m_gl;
+	GlProgram* program;
 	GLenum mode;
 	GLsizei count;
-	if (!GlPrimitive(p_type, p_primitiveCount, &mode, &count) ||
-		!GlBindVertices(device, (const BYTE*) p_vertices, p_stride)) {
+	if (!HostGlPrimitive(p_type, p_primitiveCount, &mode, &count)) {
 		return D3DERR_INVALIDCALL;
 	}
-	device->m_gl.m_drawArrays(mode, 0, count);
+	program = GlPrepareDraw(device);
+	if (program == NULL) {
+		return D3DERR_INVALIDCALL;
+	}
+	// A streaming buffer, re-specified for each draw.
+	gl->m_bindBuffer(GL_ARRAY_BUFFER, device->m_streamBuffer);
+	gl->m_bufferData(GL_ARRAY_BUFFER, (GLsizeiptr) (count * p_stride), p_vertices, GL_STREAM_DRAW);
+	if (!GlBindAttributes(device, program, NULL, p_stride)) {
+		return D3DERR_INVALIDCALL;
+	}
+	gl->m_drawArrays(mode, 0, count);
 	return D3D_OK;
 }
 
@@ -1335,7 +2075,11 @@ HRESULT HostRenderDeviceProcessVertices(HostRenderDevice*, UINT, UINT, UINT, Hos
 
 HRESULT HostRenderDeviceSetVertexShader(HostRenderDevice* p_device, DWORD p_fvf)
 {
-	GlDeviceOf(p_device)->m_fvf = p_fvf;
+	GlDevice* device = GlDeviceOf(p_device);
+	if (device->m_fvf != p_fvf) {
+		device->m_fvf = p_fvf;
+		device->m_keyDirty = TRUE;
+	}
 	return D3D_OK;
 }
 
@@ -1380,7 +2124,7 @@ HRESULT HostRenderDeviceSetIndices(HostRenderDevice* p_device, HostRenderIndexBu
 static void GlReleaseBindings(GlDevice* p_device)
 {
 	UINT stage;
-	for (stage = 0; stage < 8; ++stage) {
+	for (stage = 0; stage < HOST_GL_STAGES; ++stage) {
 		HostRenderDeviceSetTexture(reinterpret_cast<HostRenderDevice*>(p_device), stage, NULL);
 	}
 	HostRenderDeviceSetStreamSource(reinterpret_cast<HostRenderDevice*>(p_device), 0, NULL, 0);
@@ -1425,7 +2169,7 @@ HRESULT HostRenderTextureGetSurfaceLevel(HostRenderTexture* p_texture, UINT p_le
 
 HRESULT HostRenderTextureAddDirtyRect(HostRenderTexture*, const RECT*)
 {
-	return D3D_OK; // UpdateTexture copies every level
+	return D3D_OK; // UpdateTexture uploads every level
 }
 
 HRESULT HostRenderCubeTextureGetCubeMapSurface(
@@ -1435,6 +2179,7 @@ HRESULT HostRenderCubeTextureGetCubeMapSurface(
 	HostRenderSurface** p_surface
 )
 {
+	// Direct3D's face order (+X, -X, +Y, -Y, +Z, -Z) is GL's.
 	return GlTextureSurface(GlTextureOf(p_texture), (UINT) p_face, p_level, p_surface);
 }
 
@@ -1473,12 +2218,23 @@ HRESULT HostRenderSurfaceGetDesc(HostRenderSurface* p_surface, D3DSURFACE_DESC* 
 	GlSurface* surface = GlSurfaceOf(p_surface);
 	memset(p_description, 0, sizeof(*p_description));
 	p_description->Format = surface->m_format;
-	p_description->Type = surface->m_kind == e_glSurfaceLevel ? D3DRTYPE_SURFACE : D3DRTYPE_SURFACE;
-	p_description->Usage = surface->m_kind == e_glSurfaceBackBuffer ? D3DUSAGE_RENDERTARGET
-						   : surface->m_kind == e_glSurfaceDepth    ? D3DUSAGE_DEPTHSTENCIL
-																	: 0;
-	p_description->Pool = surface->m_kind == e_glSurfaceImage ? D3DPOOL_SYSTEMMEM : D3DPOOL_DEFAULT;
-	p_description->Size = surface->m_pitch * surface->m_height;
+	p_description->Type = D3DRTYPE_SURFACE;
+	if (surface->m_kind == e_glSurfaceBackBuffer) {
+		p_description->Usage = D3DUSAGE_RENDERTARGET;
+		p_description->Pool = D3DPOOL_DEFAULT;
+	}
+	else if (surface->m_kind == e_glSurfaceDepth) {
+		p_description->Usage = D3DUSAGE_DEPTHSTENCIL;
+		p_description->Pool = D3DPOOL_DEFAULT;
+	}
+	else if (surface->m_kind == e_glSurfaceLevel) {
+		p_description->Usage = surface->m_texture->m_usage;
+		p_description->Pool = surface->m_texture->m_pool;
+	}
+	else {
+		p_description->Pool = D3DPOOL_SYSTEMMEM;
+	}
+	p_description->Size = surface->m_size;
 	p_description->Width = surface->m_width;
 	p_description->Height = surface->m_height;
 	return D3D_OK;
@@ -1487,70 +2243,58 @@ HRESULT HostRenderSurfaceGetDesc(HostRenderSurface* p_surface, D3DSURFACE_DESC* 
 HRESULT HostRenderSurfaceLockRect(HostRenderSurface* p_surface, D3DLOCKED_RECT* p_locked, const RECT* p_rect, DWORD)
 {
 	GlSurface* surface = GlSurfaceOf(p_surface);
-	UINT bytes = GlBytesPerPixel(surface->m_format);
-	if (surface->m_bits == NULL || bytes == 0) {
-		return D3DERR_INVALIDCALL; // the back and depth buffers are not lockable (as Direct3D 8 by default)
+	BYTE* bits;
+	UINT bytes = HostGlSurfaceBytes(surface->m_format, 1, 1, NULL);
+	if (surface->m_kind == e_glSurfaceBackBuffer || surface->m_kind == e_glSurfaceDepth) {
+		return D3DERR_INVALIDCALL; // not lockable (as Direct3D 8 by default); the hooks copy them first
+	}
+	bits = GlSurfaceBits(surface);
+	if (bits == NULL) {
+		return E_OUTOFMEMORY;
 	}
 	p_locked->Pitch = (INT) surface->m_pitch;
-	p_locked->pBits = surface->m_bits;
-	if (p_rect != NULL) {
-		p_locked->pBits = surface->m_bits + p_rect->top * surface->m_pitch + p_rect->left * bytes;
+	p_locked->pBits = bits;
+	if (p_rect != NULL && bytes != 0) {
+		p_locked->pBits = bits + p_rect->top * surface->m_pitch + p_rect->left * bytes;
 	}
 	return D3D_OK;
 }
 
-HRESULT HostRenderSurfaceUnlockRect(HostRenderSurface*)
+HRESULT HostRenderSurfaceUnlockRect(HostRenderSurface* p_surface)
 {
-	return D3D_OK; // uploading a DEFAULT texture's level is to do
+	// A level of a GL texture written directly: upload it (Direct3D's
+	// default and managed pools; system-memory levels wait for UpdateTexture).
+	GlSurface* surface = GlSurfaceOf(p_surface);
+	if (surface->m_kind == e_glSurfaceLevel && surface->m_texture->m_name != 0 && surface->m_bits != NULL) {
+		GlUploadLevel(surface->m_texture, surface->m_face, surface->m_level, surface->m_bits, surface->m_pitch);
+	}
+	return D3D_OK;
 }
 
 HRESULT HostRenderLoadSurfaceFromSurface(HostRenderSurface* p_destination, HostRenderSurface* p_source, DWORD, D3DCOLOR)
 {
-	// Only reached for DXT targets, which this backend does not report.
-	return GlCopySurface(GlSurfaceOf(p_source), GlSurfaceOf(p_destination));
-}
-
-// ---------------------------------------------------------------------------
-// Vertex and index buffers: CPU memory, drawn from client arrays.
-
-ULONG HostRenderVertexBufferRelease(HostRenderVertexBuffer* p_buffer)
-{
-	return GlReleaseBuffer(GlVertexBufferOf(p_buffer));
-}
-
-static HRESULT GlLockBuffer(GlBuffer* p_buffer, UINT p_offset, UINT p_size, BYTE** p_data)
-{
-	if (p_offset > p_buffer->m_length || (p_size != 0 && p_offset + p_size > p_buffer->m_length)) {
-		*p_data = NULL;
+	// D3DXLoadSurfaceFromSurface: a format conversion (DXT targets are not
+	// reported, so not asked for); the destination's GL level is uploaded.
+	GlSurface* destination = GlSurfaceOf(p_destination);
+	GlSurface* source = GlSurfaceOf(p_source);
+	BYTE* from = GlSurfaceBits(source);
+	BYTE* to = GlSurfaceBits(destination);
+	if (from == NULL || to == NULL ||
+		!HostGlConvertSurface(
+			source->m_format,
+			from,
+			source->m_pitch,
+			source->m_width,
+			source->m_height,
+			destination->m_format,
+			to,
+			destination->m_pitch,
+			destination->m_width,
+			destination->m_height
+		)) {
 		return D3DERR_INVALIDCALL;
 	}
-	*p_data = p_buffer->m_bits + p_offset;
-	return D3D_OK;
-}
-
-HRESULT HostRenderVertexBufferLock(HostRenderVertexBuffer* p_buffer, UINT p_offset, UINT p_size, BYTE** p_data, DWORD)
-{
-	return GlLockBuffer(GlVertexBufferOf(p_buffer), p_offset, p_size, p_data);
-}
-
-HRESULT HostRenderVertexBufferUnlock(HostRenderVertexBuffer*)
-{
-	return D3D_OK;
-}
-
-ULONG HostRenderIndexBufferRelease(HostRenderIndexBuffer* p_buffer)
-{
-	return GlReleaseBuffer(GlIndexBufferOf(p_buffer));
-}
-
-HRESULT HostRenderIndexBufferLock(HostRenderIndexBuffer* p_buffer, UINT p_offset, UINT p_size, BYTE** p_data, DWORD)
-{
-	return GlLockBuffer(GlIndexBufferOf(p_buffer), p_offset, p_size, p_data);
-}
-
-HRESULT HostRenderIndexBufferUnlock(HostRenderIndexBuffer*)
-{
-	return D3D_OK;
+	return HostRenderSurfaceUnlockRect(p_destination);
 }
 
 // ---------------------------------------------------------------------------
@@ -1560,9 +2304,12 @@ int HostGlLoad(HostGlFunctions* p_functions, HostGlGetProcAddress p_getProcAddre
 {
 	struct Entry {
 		const char* m_name;
+		const char* m_alternative; // EXT name on GL 2.1 drivers, or NULL
 		void** m_slot;
+		int m_optional;
 	};
-#define HOST_GL_ENTRY(name, member) {name, (void**) &p_functions->member}
+#define HOST_GL_ENTRY(name, member) {name, NULL, (void**) &p_functions->member, 0}
+#define HOST_GL_OPTIONAL(name, alternative, member) {name, alternative, (void**) &p_functions->member, 1}
 	Entry entries[] = {
 		HOST_GL_ENTRY("glGetError", m_getError),
 		HOST_GL_ENTRY("glGetString", m_getString),
@@ -1608,14 +2355,55 @@ int HostGlLoad(HostGlFunctions* p_functions, HostGlGetProcAddress p_getProcAddre
 		HOST_GL_ENTRY("glDisableVertexAttribArray", m_disableVertexAttribArray),
 		HOST_GL_ENTRY("glVertexAttribPointer", m_vertexAttribPointer),
 		HOST_GL_ENTRY("glVertexAttrib4f", m_vertexAttrib4f),
+		HOST_GL_ENTRY("glGetIntegerv", m_getIntegerv),
+		HOST_GL_ENTRY("glScissor", m_scissor),
+		HOST_GL_ENTRY("glBlendEquation", m_blendEquation),
+		HOST_GL_ENTRY("glGenTextures", m_genTextures),
+		HOST_GL_ENTRY("glDeleteTextures", m_deleteTextures),
+		HOST_GL_ENTRY("glBindTexture", m_bindTexture),
+		HOST_GL_ENTRY("glActiveTexture", m_activeTexture),
+		HOST_GL_ENTRY("glTexParameteri", m_texParameteri),
+		HOST_GL_ENTRY("glTexImage2D", m_texImage2D),
+		HOST_GL_ENTRY("glGenBuffers", m_genBuffers),
+		HOST_GL_ENTRY("glDeleteBuffers", m_deleteBuffers),
+		HOST_GL_ENTRY("glBufferData", m_bufferData),
+		HOST_GL_ENTRY("glBufferSubData", m_bufferSubData),
+		HOST_GL_ENTRY("glUniform1i", m_uniform1i),
+		HOST_GL_ENTRY("glUniform1f", m_uniform1f),
+		HOST_GL_ENTRY("glUniformMatrix3fv", m_uniformMatrix3fv),
+		HOST_GL_OPTIONAL("glCompressedTexImage2D", NULL, m_compressedTexImage2D),
+		HOST_GL_OPTIONAL("glPolygonMode", NULL, m_polygonMode),
+		HOST_GL_OPTIONAL("glGenFramebuffers", "glGenFramebuffersEXT", m_genFramebuffers),
+		HOST_GL_OPTIONAL("glDeleteFramebuffers", "glDeleteFramebuffersEXT", m_deleteFramebuffers),
+		HOST_GL_OPTIONAL("glBindFramebuffer", "glBindFramebufferEXT", m_bindFramebuffer),
+		HOST_GL_OPTIONAL("glFramebufferTexture2D", "glFramebufferTexture2DEXT", m_framebufferTexture2D),
+		HOST_GL_OPTIONAL("glCheckFramebufferStatus", "glCheckFramebufferStatusEXT", m_checkFramebufferStatus),
+		HOST_GL_OPTIONAL("glGenRenderbuffers", "glGenRenderbuffersEXT", m_genRenderbuffers),
+		HOST_GL_OPTIONAL("glDeleteRenderbuffers", "glDeleteRenderbuffersEXT", m_deleteRenderbuffers),
+		HOST_GL_OPTIONAL("glBindRenderbuffer", "glBindRenderbufferEXT", m_bindRenderbuffer),
+		HOST_GL_OPTIONAL("glRenderbufferStorage", "glRenderbufferStorageEXT", m_renderbufferStorage),
+		HOST_GL_OPTIONAL("glFramebufferRenderbuffer", "glFramebufferRenderbufferEXT", m_framebufferRenderbuffer),
 	};
 #undef HOST_GL_ENTRY
+#undef HOST_GL_OPTIONAL
 	size_t i;
+	memset(p_functions, 0, sizeof(*p_functions));
 	for (i = 0; i < sizeof(entries) / sizeof(entries[0]); ++i) {
 		*entries[i].m_slot = p_getProcAddress(entries[i].m_name);
-		if (*entries[i].m_slot == NULL) {
+		if (*entries[i].m_slot == NULL && entries[i].m_alternative != NULL) {
+			*entries[i].m_slot = p_getProcAddress(entries[i].m_alternative);
+		}
+		if (*entries[i].m_slot == NULL && !entries[i].m_optional) {
 			return 0;
 		}
+	}
+	// Frame buffer objects only as a complete set.
+	if (p_functions->m_genFramebuffers == NULL || p_functions->m_deleteFramebuffers == NULL ||
+		p_functions->m_bindFramebuffer == NULL || p_functions->m_framebufferTexture2D == NULL ||
+		p_functions->m_checkFramebufferStatus == NULL || p_functions->m_genRenderbuffers == NULL ||
+		p_functions->m_deleteRenderbuffers == NULL || p_functions->m_bindRenderbuffer == NULL ||
+		p_functions->m_renderbufferStorage == NULL || p_functions->m_framebufferRenderbuffer == NULL) {
+		p_functions->m_genFramebuffers = NULL;
 	}
 	return 1;
 }

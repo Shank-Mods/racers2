@@ -1597,6 +1597,115 @@ LegoBool32 HostGlConvertReadback(
 	return TRUE;
 }
 
+// One texel as 0xAARRGGBB (8 bits a channel, the high bits repeated into
+// the low ones); FALSE for a format this does not handle.
+static LegoBool32 HostGlDecodeTexel(D3DFORMAT p_format, const BYTE* p_texel, LegoU32* p_argb)
+{
+	LegoU32 p;
+	LegoU32 a;
+	LegoU32 r;
+	LegoU32 g;
+	LegoU32 b;
+	switch ((DWORD) p_format) {
+	case D3DFMT_A8R8G8B8:
+		*p_argb = *(const LegoU32*) p_texel;
+		return TRUE;
+	case D3DFMT_X8R8G8B8:
+		*p_argb = *(const LegoU32*) p_texel | 0xff000000u;
+		return TRUE;
+	case D3DFMT_R5G6B5:
+		p = *(const LegoU16*) p_texel;
+		r = (p >> 11) & 0x1f;
+		g = (p >> 5) & 0x3f;
+		b = p & 0x1f;
+		*p_argb = 0xff000000u | (((r << 3) | (r >> 2)) << 16) | (((g << 2) | (g >> 4)) << 8) | ((b << 3) | (b >> 2));
+		return TRUE;
+	case D3DFMT_X1R5G5B5:
+	case D3DFMT_A1R5G5B5:
+		p = *(const LegoU16*) p_texel;
+		a = p_format == D3DFMT_X1R5G5B5 || (p & 0x8000) != 0 ? 0xff : 0;
+		r = (p >> 10) & 0x1f;
+		g = (p >> 5) & 0x1f;
+		b = p & 0x1f;
+		*p_argb = (a << 24) | (((r << 3) | (r >> 2)) << 16) | (((g << 3) | (g >> 2)) << 8) | ((b << 3) | (b >> 2));
+		return TRUE;
+	case D3DFMT_A4R4G4B4:
+	case D3DFMT_X4R4G4B4:
+		p = *(const LegoU16*) p_texel;
+		a = p_format == D3DFMT_X4R4G4B4 ? 0xf : (p >> 12) & 0xf;
+		r = (p >> 8) & 0xf;
+		g = (p >> 4) & 0xf;
+		b = p & 0xf;
+		*p_argb = ((a * 0x11) << 24) | ((r * 0x11) << 16) | ((g * 0x11) << 8) | (b * 0x11);
+		return TRUE;
+	default:
+		return FALSE;
+	}
+}
+
+static LegoBool32 HostGlEncodeTexel(D3DFORMAT p_format, LegoU32 p_argb, BYTE* p_texel)
+{
+	LegoU32 a = p_argb >> 24;
+	LegoU32 r = (p_argb >> 16) & 0xff;
+	LegoU32 g = (p_argb >> 8) & 0xff;
+	LegoU32 b = p_argb & 0xff;
+	switch ((DWORD) p_format) {
+	case D3DFMT_A8R8G8B8:
+	case D3DFMT_X8R8G8B8:
+		*(LegoU32*) p_texel = p_argb;
+		return TRUE;
+	case D3DFMT_R5G6B5:
+		*(LegoU16*) p_texel = (LegoU16) (((r >> 3) << 11) | ((g >> 2) << 5) | (b >> 3));
+		return TRUE;
+	case D3DFMT_X1R5G5B5:
+	case D3DFMT_A1R5G5B5:
+		*(LegoU16*) p_texel = (LegoU16) (((a >= 0x80 || p_format == D3DFMT_X1R5G5B5) ? 0x8000 : 0) | ((r >> 3) << 10) |
+										 ((g >> 3) << 5) | (b >> 3));
+		return TRUE;
+	case D3DFMT_A4R4G4B4:
+	case D3DFMT_X4R4G4B4:
+		*(LegoU16*) p_texel = (LegoU16) (((p_format == D3DFMT_X4R4G4B4 ? 0xf : a >> 4) << 12) | ((r >> 4) << 8) |
+										 ((g >> 4) << 4) | (b >> 4));
+		return TRUE;
+	default:
+		return FALSE;
+	}
+}
+
+LegoBool32 HostGlConvertSurface(
+	D3DFORMAT p_sourceFormat,
+	const BYTE* p_source,
+	LegoU32 p_sourcePitch,
+	LegoU32 p_sourceWidth,
+	LegoU32 p_sourceHeight,
+	D3DFORMAT p_destinationFormat,
+	BYTE* p_destination,
+	LegoU32 p_destinationPitch,
+	LegoU32 p_destinationWidth,
+	LegoU32 p_destinationHeight
+)
+{
+	LegoU32 sourceBytes = HostGlSurfaceBytes(p_sourceFormat, 1, 1, NULL);
+	LegoU32 destinationBytes = HostGlSurfaceBytes(p_destinationFormat, 1, 1, NULL);
+	LegoU32 x;
+	LegoU32 y;
+	LegoU32 argb;
+	if (sourceBytes == 0 || destinationBytes == 0 || p_sourceWidth == 0 || p_sourceHeight == 0 ||
+		!HostGlDecodeTexel(p_sourceFormat, p_source, &argb) || (DWORD) p_destinationFormat == D3DFMT_DXT1 ||
+		!HostGlEncodeTexel(p_destinationFormat, argb, p_destination)) {
+		return FALSE;
+	}
+	for (y = 0; y < p_destinationHeight; ++y) {
+		const BYTE* row = p_source + (y * p_sourceHeight / p_destinationHeight) * p_sourcePitch;
+		BYTE* out = p_destination + y * p_destinationPitch;
+		for (x = 0; x < p_destinationWidth; ++x) {
+			HostGlDecodeTexel(p_sourceFormat, row + (x * p_sourceWidth / p_destinationWidth) * sourceBytes, &argb);
+			HostGlEncodeTexel(p_destinationFormat, argb, out + x * destinationBytes);
+		}
+	}
+	return TRUE;
+}
+
 // ---------------------------------------------------------------------------
 // Caps.
 
