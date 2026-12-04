@@ -21,7 +21,8 @@ backend (stage 3) and the software audio mixer with its SDL2 output (stage 4),
 and the settings-file backend and the mixer without output with clang-cl;
 the OpenGL render backend (stage 5) with both compilers, and every renderer
 unit with clang-cl and the host layer's own Direct3D 8 records, without the
-DirectX SDK on the include path.
+DirectX SDK on the include path; the movie player and its decoders (stage
+6), pl_mpeg's against the stand-in in port/plmpeg-stub.
 
 Prints a summary and the errors; exit code 1 when a unit fails for any other
 reason. The VC6 compile of the portable branch is a normal build:
@@ -131,6 +132,7 @@ def check_gcc(gcc, jobs):
 
 # Backend variants: (unit, extra defines, which compilers).
 SDL_STUB = os.path.join(ROOT, "port", "sdl2-stub")
+PLMPEG_STUB = os.path.join(ROOT, "port", "plmpeg-stub")
 BACKEND_VARIANTS = [
     ("LEGO Racers 2/src/platform/host/hostappsdl.cpp", ["LR2_HOST_SDL=1"], ("gcc", "clang")),
     ("LEGO Racers 2/src/platform/host/hostappsdl.cpp", ["LR2_HOST_SDL=1", "LR2_HOST_POSIX=1"], ("gcc",)),
@@ -154,6 +156,19 @@ BACKEND_VARIANTS = [
     ("LEGO Racers 2/src/platform/host/hostrendergl.cpp", ["LR2_HOST_SDL=1", "LR2_HOST_POSIX=1"], ("gcc",)),
     ("LEGO Racers 2/src/render/core/rendererinitialize.cpp", ["LR2_HOST_SDL=1"], ("clang",)),
     ("LEGO Racers 2/src/render/resources/renderertextureupload.cpp", ["LR2_HOST_SDL=1"], ("clang",)),
+    # Stage 6 (movies): the portable player (without DirectShow, with the
+    # Direct3D 8 and the OpenGL render backends), the pl_mpeg decoder
+    # against port/plmpeg-stub/pl_mpeg.h, the raw test decoder.
+    ("LEGO Racers 2/src/video/movieportable.cpp", ["LR2_HOST_MOVIE_DSHOW=0"], ("clang",)),
+    ("LEGO Racers 2/src/video/movieportable.cpp", ["LR2_HOST_SDL=1"], ("clang",)),
+    ("LEGO Racers 2/src/platform/host/hostmovieplmpeg.cpp", ["LR2_HOST_MOVIE_PLMPEG=1"], ("gcc",)),
+    ("LEGO Racers 2/src/platform/host/hostmovieplmpeg.cpp", ["LR2_HOST_MOVIE_PLMPEG=1", "LR2_HOST_POSIX=1"],
+     ("gcc",)),
+    ("LEGO Racers 2/src/platform/host/hostmovieplmpeg.cpp", ["LR2_HOST_MOVIE_PLMPEG=1", "LR2_HOST_MOVIE_DSHOW=0"],
+     ("clang",)),
+    ("LEGO Racers 2/src/platform/host/hostmovieraw.cpp", ["LR2_HOST_MOVIE_RAW=1"], ("gcc",)),
+    ("LEGO Racers 2/src/platform/host/hostmovieraw.cpp", ["LR2_HOST_MOVIE_RAW=1", "LR2_HOST_MOVIE_DSHOW=0"],
+     ("clang",)),
 ]
 
 # Stage 5: every renderer unit (and the lights and render backends) with
@@ -175,11 +190,11 @@ def check_backends(clang, gcc, dx_config):
         for compiler in compilers:
             if compiler == "gcc" and gcc and os.path.isfile(gcc):
                 command = ([gcc, "-fsyntax-only", "-w", "-DLR2_PORTABLE", "-DNDEBUG"] + ["-D" + d for d in defines]
-                           + ["-I" + d for d in INCLUDES + PORT_INCLUDES + [SDL_STUB]] + [os.path.join(ROOT, unit)])
+                           + ["-I" + d for d in INCLUDES + PORT_INCLUDES + [SDL_STUB, PLMPEG_STUB]] + [os.path.join(ROOT, unit)])
             elif compiler == "clang" and clang and os.path.isfile(clang) and include_dirs:
                 command = ([clang, "/nologo", "/Zs", "/X", "-m32", "-fms-compatibility-version=12.00",
                             "-Wno-everything", "/DLR2_PORTABLE", "/DNDEBUG", "/DWIN32", "/D_WINDOWS"]
-                           + ["/D" + d for d in defines] + ["/I" + d for d in INCLUDES + [SDL_STUB]]
+                           + ["/D" + d for d in defines] + ["/I" + d for d in INCLUDES + [SDL_STUB, PLMPEG_STUB]]
                            + ["/imsvc" + d for d in include_dirs] + [os.path.join(ROOT, unit)])
             else:
                 continue

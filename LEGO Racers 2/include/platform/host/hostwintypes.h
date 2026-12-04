@@ -139,6 +139,7 @@ typedef struct _EXCEPTION_POINTERS EXCEPTION_POINTERS;
 
 #define WS_CHILD 0x40000000L
 
+#define VK_ESCAPE 0x1b
 #define VK_F10 0x79
 
 // Message boxes (HostShowMessageBox takes Win32's flags).

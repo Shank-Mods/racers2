@@ -31,6 +31,7 @@ static WNDPROC s_windowProcedure = NULL;
 static LegoBool32 s_closeQueued = FALSE;
 static LegoS32 s_cursorCount = 0;
 static LegoS16 s_f10Pressed = 0;
+static LegoS16 s_escapePressed = 0;
 
 // Posted messages waiting for the loop (a ring).
 #define HOST_SDL_QUEUE_SIZE 64
@@ -133,6 +134,10 @@ static void HostSdlTranslate(const SDL_Event* p_event)
 		// events through HostSdlInputEvent.
 		if (p_event->key.keysym.scancode == SDL_SCANCODE_F10) {
 			s_f10Pressed = 1;
+		}
+		// The movie player's skip key (video/movieportable.cpp).
+		if (p_event->key.keysym.scancode == SDL_SCANCODE_ESCAPE) {
+			s_escapePressed = 1;
 		}
 		break;
 	}
@@ -287,14 +292,24 @@ LRESULT HostDefaultWindowProc(HWND, UINT, WPARAM, LPARAM)
 
 LegoS16 HostGetAsyncKeyState(LegoS32 p_virtualKey)
 {
-	if (p_virtualKey != VK_F10) {
+	LegoS16* pressed;
+	SDL_Scancode scancode;
+	if (p_virtualKey == VK_F10) {
+		pressed = &s_f10Pressed;
+		scancode = SDL_SCANCODE_F10;
+	}
+	else if (p_virtualKey == VK_ESCAPE) {
+		pressed = &s_escapePressed;
+		scancode = SDL_SCANCODE_ESCAPE;
+	}
+	else {
 		return 0;
 	}
 	HostSdlPump();
-	LegoS16 state = s_f10Pressed;
-	s_f10Pressed = 0;
+	LegoS16 state = *pressed;
+	*pressed = 0;
 	const Uint8* keys = SDL_GetKeyboardState(NULL);
-	if (keys != NULL && keys[SDL_SCANCODE_F10]) {
+	if (keys != NULL && keys[scancode]) {
 		state = (LegoS16) (state | 0x8000);
 	}
 	return state;
