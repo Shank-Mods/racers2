@@ -4,8 +4,8 @@ Matching work is **paused at the user's request** on 2026-10-20. The latest batc
 promoted **213 STUBs** (195 exact, 18 reviewed near matches) and recovered one
 additional exact helper. No game runs were performed for these batches.
 
-Both 465-unit SP5 builds agree on all **5,406 measured scores and statuses**:
-**3003 exact functions, 49 reviewed near matches and 2,354 STUB reconstructions**.
+Both 465-unit SP5 builds agree on all **5,428 measured scores and statuses**:
+**3034 exact functions, 53 reviewed near matches and 2,341 STUB reconstructions**.
 All 619 previously implemented functions retain their raw accuracy or improve.
 Forty-nine complete folded aliases, twelve dispatch inventories per build
 (including 1,321 scene pointers), 307 input-format records and 29 tooling/library
@@ -15,7 +15,7 @@ tests pass. Source STUBs without a separate matched report row remain unimplemen
 and **5,647 bodies**, for console, JSON, HTML and SVG coverage:
 
 ```text
-Implemented:  46.16%  (3052 / 6612)
+Implemented:  46.69%  (3087 / 6612)
 Accuracy:     99.84%
 Progress:     15.13%
 ```
@@ -40,6 +40,7 @@ measure runtime completeness.
 
 | Original VA | Function | Instruction accuracy | Status |
 | --- | --- | ---: | --- |
+| `0x00401020` | ``vector constructor iterator'` | 100.00% | Verified exact |
 | `0x00401020` | ``vector constructor iterator'` | 100.00% | Verified exact |
 | `0x00401020` | ``vector constructor iterator'` | 100.00% | Verified exact |
 | `0x00401020` | ``vector constructor iterator'` | 100.00% | Verified exact |
@@ -284,7 +285,7 @@ measure runtime completeness.
 | `0x0040a940` | `$CRT_CPP_Initializer(82)` | 100.00% | Verified exact |
 | `0x0040a950` | `Static initializer for g_animationShortBlendRate` | 100.00% | Verified exact |
 | `0x0040a970` | `GameController::InitializeGameControllerDefaults` | 59.33% | Work in progress |
-| `0x0040abc0` | `GameController::ResetGameControllerSession` | 95.83% | Reviewed near match |
+| `0x0040abc0` | `GameController::ResetGameControllerSession` | 100.00% | Verified exact |
 | `0x0040ac30` | `InitializeGameControllerPlayers` | 29.20% | Work in progress |
 | `0x0040ad30` | `GameControllerSettings::SetPlayerName` | 100.00% | Verified exact |
 | `0x0040ad60` | `GameControllerPairGroups::ConfigureControllerInputBindings` | 38.97% | Work in progress |
@@ -2109,8 +2110,8 @@ measure runtime completeness.
 | `0x004624c0` | `InitializeSelectionGridModels` | 19.05% | Work in progress |
 | `0x00462680` | `InitializeSelectionGridCarDisplays` | 75.41% | Work in progress |
 | `0x004626e0` | `SelectionGrid::DrawRow` | 20.86% | Work in progress |
-| `0x00463060` | `SelectionGrid::AnimateSelectionGridPrevious` | 92.59% | Work in progress |
-| `0x004630c0` | `SelectionGrid::AnimateSelectionGridNext` | 92.31% | Work in progress |
+| `0x00463060` | `SelectionGrid::AnimateSelectionGridPrevious` | 100.00% | Verified exact |
+| `0x004630c0` | `SelectionGrid::AnimateSelectionGridNext` | 100.00% | Verified exact |
 | `0x00463120` | `SelectionGrid::AnimateSelectionGridParent` | 29.36% | Work in progress |
 | `0x00463200` | `SelectionGrid::AnimateSelectionGridChild` | 40.74% | Work in progress |
 | `0x004632f0` | `SelectionGrid::AnimateLabelFade` | 100.00% | Verified exact |
@@ -2315,7 +2316,7 @@ measure runtime completeness.
 | `0x00470100` | `Static initializer for g_twoPi` | 100.00% | Verified exact |
 | `0x00470110` | `EffectSmoke::Initialize` | 100.00% | Verified exact |
 | `0x00470190` | `EffectSmokeUpdate` | 82.39% | Work in progress |
-| `0x004703b0` | `EffectSmokeRender` | 92.31% | Work in progress |
+| `0x004703b0` | `EffectSmokeRender` | 94.51% | Work in progress |
 | `0x00470430` | `AddFoyerSceneSecondaryFxCircle` | 18.57% | Work in progress |
 | `0x00470630` | `DrawFoyerSceneCircles` | 46.34% | Work in progress |
 | `0x004706d0` | `AddEffectSmokePuff` | 100.00% | Verified exact |
@@ -2461,7 +2462,7 @@ measure runtime completeness.
 | `0x00478650` | `UpdateLaser` | 74.07% | Work in progress |
 | `0x004787b0` | `LaserSegment::SetLaserSegmentAlpha` | 100.00% | Verified exact |
 | `0x004787e0` | `DrawLaserSegment` | 70.59% | Work in progress |
-| `0x00478890` | `SetLaserSegmentQuads` | 97.73% | Work in progress |
+| `0x00478890` | `SetLaserSegmentQuads` | 100.00% | Verified exact |
 | `0x004789b0` | `BuildLaserRing` | 80.85% | Work in progress |
 | `0x00478a70` | `MakeLaserPerpendicular` | 43.17% | Work in progress |
 | `0x00478b90` | `$CRT_CPP_Initializer(1038)` | 100.00% | Verified exact |
@@ -3248,9 +3249,9 @@ measure runtime completeness.
 | `0x00499410` | `HitSandyTaxi` | 100.00% | Verified exact |
 | `0x004994e0` | `$CRT_CPP_Initializer(1422)` | 100.00% | Verified exact |
 | `0x004994f0` | `Static initializer for g_twoPi` | 100.00% | Verified exact |
-| `0x00499500` | `PlayMpegMovie` | 39.69% | Work in progress |
-| `0x00499920` | `MovieTextureRenderer::MovieTextureRenderer` | 97.78% | Work in progress |
-| `0x00499a00` | `MovieTextureRenderer::~MovieTextureRenderer` | 97.14% | Work in progress |
+| `0x00499500` | `PlayMpegMovie` | 39.95% | Work in progress |
+| `0x00499920` | `MovieTextureRenderer::MovieTextureRenderer` | 100.00% | Verified exact |
+| `0x00499a00` | `MovieTextureRenderer::~MovieTextureRenderer` | 100.00% | Verified exact |
 | `0x00499a70` | `MovieTextureRenderer::CheckMediaType` | 30.00% | Work in progress |
 | `0x00499ac0` | `MovieTextureRenderer::SetMediaType` | 100.00% | Verified exact |
 | `0x00499d30` | `MovieTextureRenderer::DoRenderSample` | 16.99% | Work in progress |
@@ -3369,8 +3370,8 @@ measure runtime completeness.
 | `0x004a4050` | `MemoryHeap::Allocate` | 79.17% | Work in progress |
 | `0x004a40d0` | `MemoryHeap::AllocateFromEnd` | 79.17% | Work in progress |
 | `0x004a4150` | `MemoryHeap::Free` | 100.00% | Verified exact |
-| `0x004a4190` | `AllocateHeapMemory` | 100.00% | Verified exact |
-| `0x004a41b0` | `FreeHeapMemory` | 100.00% | Verified exact |
+| `0x004a4190` | `operator new` | 100.00% | Verified exact |
+| `0x004a41b0` | `operator delete` | 100.00% | Verified exact |
 | `0x004a41d0` | `MemoryHeap::AllocateBlock` | 67.84% | Work in progress |
 | `0x004a4350` | `MemoryHeap::FreeBlock` | 79.67% | Work in progress |
 | `0x004a4480` | `MemoryHeap::UpdateCursor` | 95.83% | Reviewed near match |
@@ -4151,7 +4152,7 @@ measure runtime completeness.
 | `0x004c05e0` | `RendererAuxiliaryResourceRecord::Matches` | 47.93% | Work in progress |
 | `0x004c0670` | `RendererAuxiliaryResourceRecord::SetCallback` | 61.54% | Work in progress |
 | `0x004c06d0` | `DisplayRenderer::GetAuxiliaryResource` | 100.00% | Verified exact |
-| `0x004c06f0` | `DisplayRenderer::FindAuxiliaryResource` | 98.25% | Work in progress |
+| `0x004c06f0` | `DisplayRenderer::FindAuxiliaryResource` | 100.00% | Verified exact |
 | `0x004c0770` | `DisplayRenderer::AcquireAuxiliaryResource` | 36.24% | Work in progress |
 | `0x004c0910` | `DisplayRenderer::UpdateAnimatedResources` | 100.00% | Verified exact |
 | `0x004c09a0` | `DisplayRenderer::FindOrAllocateTextureResource` | 44.59% | Work in progress |
@@ -4247,7 +4248,7 @@ measure runtime completeness.
 | `0x004c4f30` | `CompareOverlayTextPrefix` | 58.33% | Work in progress |
 | `0x004c4f70` | `HasGlobalOverlayGlyphReplacement` | 93.33% | Work in progress |
 | `0x004c4fc0` | `ApplyGlobalOverlayGlyphReplacement` | 54.05% | Work in progress |
-| `0x004c5030` | `GlobalOverlayGlyphReplacementManagerView::MeasureGlobalOverlayGlyphReplacement` | 90.24% | Work in progress |
+| `0x004c5030` | `GlobalOverlayGlyphReplacementManagerView::MeasureGlobalOverlayGlyphReplacement` | 100.00% | Verified exact |
 | `0x004c5090` | `GetGlobalOverlayGlyphReplacementAdvance` | 50.00% | Work in progress |
 | `0x004c50b0` | `FindOverlayGlyphSequence` | 57.53% | Work in progress |
 | `0x004c5100` | `GlobalOverlayGlyphReplacementManagerView::GetIconKeyword` | 100.00% | Verified exact |
@@ -4387,9 +4388,9 @@ measure runtime completeness.
 | `0x004cfe00` | `$CRT_CPP_Initializer(1628)` | 100.00% | Verified exact |
 | `0x004cfe10` | `Static initializer for g_waterFallFactoryRegistration` | 100.00% | Verified exact |
 | `0x004cfe60` | `SteamPoint::SteamPoint` | 53.10% | Work in progress |
-| `0x004d0400` | `RemoveSteamPoint` | 91.89% | Work in progress |
+| `0x004d0400` | `RemoveSteamPoint` | 94.59% | Work in progress |
 | `0x004d0480` | `UpdateSteamPoint` | 46.42% | Work in progress |
-| `0x004d0940` | `RenderSteamPoint` | 97.56% | Work in progress |
+| `0x004d0940` | `RenderSteamPoint` | 100.00% | Verified exact |
 | `0x004d09d0` | `SteamPoint::Attach` | 100.00% | Verified exact |
 | `0x004d0a00` | `SteamPoint::FollowParent` | 32.88% | Work in progress |
 | `0x004d0ae0` | `$CRT_CPP_Initializer(1630)` | 100.00% | Verified exact |
@@ -4442,7 +4443,7 @@ measure runtime completeness.
 | `0x004d54f0` | `TerrainOcclusion::BuildCellQuads` | 35.16% | Work in progress |
 | `0x004d5720` | `TerrainOcclusion::IsPointBehindQuad` | 23.57% | Work in progress |
 | `0x004d5be0` | `Vector3::Cross` | 17.02% | Work in progress |
-| `0x004d5c30` | `TerrainOcclusion::GetCellCorners` | 92.73% | Work in progress |
+| `0x004d5c30` | `TerrainOcclusion::GetCellCorners` | 100.00% | Verified exact |
 | `0x004d5cd0` | `BuildTerrainCellCorners` | 17.60% | Work in progress |
 | `0x004d5da0` | `TerrainOcclusionNode::GetCorners` | 17.50% | Work in progress |
 | `0x004d5e50` | `TerrainOcclusion::Save` | 100.00% | Verified exact |
@@ -4554,7 +4555,7 @@ measure runtime completeness.
 | `0x004dc9b0` | `DisplayRenderer::ClearBuffers` | 60.32% | Work in progress |
 | `0x004dccc0` | `DisplayRenderer::SetAlphaBlendMode` | 69.41% | Work in progress |
 | `0x004dcf30` | `DisplayRenderer::PrepareDrawPacketState` | 47.41% | Work in progress |
-| `0x004dd0b0` | `DisplayRenderer::ApplyAuxiliaryMaterial` | 92.68% | Work in progress |
+| `0x004dd0b0` | `DisplayRenderer::ApplyAuxiliaryMaterial` | 100.00% | Verified exact |
 | `0x004dd130` | `DisplayRenderer::BeginScene` | 70.37% | Work in progress |
 | `0x004dd230` | `DisplayRenderer::EndScene` | 100.00% | Verified exact |
 | `0x004dd240` | `RendererTimingStatisticsState::GetMetrics` | 100.00% | Verified exact |
@@ -4607,7 +4608,7 @@ measure runtime completeness.
 | `0x004e1940` | `Static initializer for g_twoPi` | 100.00% | Verified exact |
 | `0x004e1950` | `PassThroughStageValidationResult` | 100.00% | Verified exact |
 | `0x004e1960` | `RendererTextureStageManager::Initialize` | 92.36% | Work in progress |
-| `0x004e1c30` | `RendererTextureStageManager::MaskWithoutHighestPriorityStage` | 96.97% | Reviewed near match |
+| `0x004e1c30` | `RendererTextureStageManager::MaskWithoutHighestPriorityStage` | 100.00% | Verified exact |
 | `0x004e1dd0` | `RendererTextureStageManager::AreTextureOperationsSupported` | 37.74% | Work in progress |
 | `0x004e1e20` | `RendererTextureStageManager::ApplyStagePlanSubrecord` | 34.62% | Work in progress |
 | `0x004e1e60` | `DisplayRenderer::BindMappedTexture` | 46.81% | Work in progress |
@@ -4712,7 +4713,7 @@ measure runtime completeness.
 | `0x004e8b60` | `VizSetTransparent` | 100.00% | Verified exact |
 | `0x004e8b80` | `VizResetState` | 82.14% | Work in progress |
 | `0x004e8c00` | `VizIsViewerInsideCylinder` | 61.36% | Work in progress |
-| `0x004e8d60` | `VizIsViewerInsideSphere` | 95.56% | Work in progress |
+| `0x004e8d60` | `VizIsViewerInsideSphere` | 100.00% | Verified exact |
 | `0x004e8e80` | `$CRT_CPP_Initializer(1711)` | 100.00% | Verified exact |
 | `0x004e8e90` | `Static initializer for g_twoPi` | 100.00% | Verified exact |
 | `0x004e8ea0` | `SkyBox::SkyBox` | 72.73% | Work in progress |
@@ -5038,7 +5039,7 @@ measure runtime completeness.
 | `0x004f5340` | `CollisionSpatialIndex::UpdateDynamic` | 100.00% | Verified exact |
 | `0x004f5370` | `PrepareCollisionSpatialQueries` | 100.00% | Verified exact |
 | `0x004f53a0` | `CollisionSpatialIndex::QuerySphere` | 100.00% | Verified exact |
-| `0x004f53e0` | `CollisionSpatialIndex::QuerySegment` | 94.74% | Work in progress |
+| `0x004f53e0` | `CollisionSpatialIndex::QuerySegment` | 98.25% | Work in progress |
 | `0x004f5480` | `$CRT_CPP_Initializer(1765)` | 100.00% | Verified exact |
 | `0x004f5490` | `Static initializer for g_twoPi` | 100.00% | Verified exact |
 | `0x004f54a0` | `BitmapImage::LoadTga` | 16.92% | Work in progress |
@@ -5098,7 +5099,7 @@ measure runtime completeness.
 | `0x004f8460` | `Static initializer for g_twoPi` | 100.00% | Verified exact |
 | `0x004f8470` | `IntersectTerrainTriangle` | 76.23% | Work in progress |
 | `0x004f88f0` | `TraverseTerrainGridRay` | 77.74% | Work in progress |
-| `0x004f8ab0` | `ClipTerrainGridSegment` | 95.04% | Work in progress |
+| `0x004f8ab0` | `ClipTerrainGridSegment` | 100.00% | Verified exact |
 | `0x004f8c40` | `ClipTerrainGridBoundary` | 82.05% | Work in progress |
 | `0x004f8da0` | `TraverseCollisionGridRay` | 78.79% | Work in progress |
 | `0x004f8e30` | `FUN_004f8e30` | 100.00% | Verified exact |
@@ -5113,7 +5114,7 @@ measure runtime completeness.
 | `0x004f9040` | `Static initializer for g_spatialGridOrigin` | 100.00% | Verified exact |
 | `0x004f90c0` | `$CRT_CPP_Initializer(1809)` | 100.00% | Verified exact |
 | `0x004f90d0` | `Static initializer for g_twoPi` | 100.00% | Verified exact |
-| `0x004f90e0` | `GetSpatialGridShift` | 90.91% | Work in progress |
+| `0x004f90e0` | `GetSpatialGridShift` | 100.00% | Verified exact |
 | `0x004f9110` | `CollisionGeometryStorage::InitializeTerrain` | 100.00% | Verified exact |
 | `0x004f9150` | `CollisionGeometryStorage::Clear` | 100.00% | Verified exact |
 | `0x004f9170` | `MinimizeCollisionVector` | 100.00% | Verified exact |

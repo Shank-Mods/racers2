@@ -128,8 +128,16 @@ N` (not Adventure) or from an Adventure story race through a bonus vortex.
   carried icons and the "0/6" counter were missing. Now all show (map
   bottom right with the pickups, the arrow and the target; helper-118). The
   race HUD's entries (0x00-0x3e) were not affected.
-- Won so far: Dino 1 (6/6) and Dino 2 (8/8), both also in the Adventure;
-  Xalax 1 (8/8). Each: the won message (blinking 5 s), then in the
+- Won (2026-12-03, `/bonus W N /autobonus`): Dino 1 (6/6), Dino 2 (8/8),
+  Xalax 1 (8/8), Sandy 1 (3 passengers, the taxi pick-up with E and the
+  drop-off scenes work; helper-119), Arctic 1 (8/8 with 0.6 s left: the
+  balloons lift the car, the float ends after 8.5 s; helper-120); Dino 1 and
+  2 also in the Adventure.
+- Not won by the driver in 3-4 tries each (game logic seen working, the
+  driver too weak): Sandy 2 (2/5 in 240 s), Arctic 2 (best 7/8), Mars 1 (best
+  6/10: the chasers knock the load off again and again), Mars 2 (best 3/10:
+  the target sits behind ridges the straight-line driver does not get round),
+  Xalax 2 (best 9/10). Wins there need route planning (or a person). Each: the won message (blinking 5 s), then in the
   Adventure the `bonus_win` scene, **CHOOSE AWARD (GRIP / SHIELD / POWER)**,
   3 s, **END OF BONUS GAME (CONTINUE / PLAY AGAIN / EXPLORE / QUIT
   ADVENTURE)**, CONTINUE back to the world's hub. Outside the Adventure the

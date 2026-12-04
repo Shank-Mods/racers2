@@ -249,14 +249,36 @@ reaches `StorySession::RecordRaceResult` (`0x00411b10`), still a guard.
 ## Current step / next steps
 
 1. Done: the whole Adventure to the credits. Left: the remaining bricks
-   (golden bricks, bonus game wins) and the world-selection hub after
-   completion, compared with the original; slow-speed car handling after
-   the dispatch-table merge (the "can sleep" slot) against retail.
-2. Winning a bonus game (needs real driving; Arctic needs 9 tracks and
-   bonuses, reached here with 12 tracks).
-3. The other worlds, the bonus vortex on the island (drafted, untested), the
+   (golden bricks) and the world-selection hub after completion, compared
+   with the original.
+2. Bonus games (2026-12-03, `docs/wip/bonus-games.md`): won in the
+   Adventure from a story race's vortex (Dino 1 and 2,
+   `tools/fork/keys/adventure-bonus-dino.keys`, `--save
+   adventure-dino-start.GameSave`, `/warp /autobonus 1`): won message,
+   `bonus_win` scene, CHOOSE AWARD (GRIP/SHIELD/POWER), END OF BONUS GAME,
+   CONTINUE back to the hub; the award levels (StorySession +0x1dfc) 0,1,0
+   then 0,2,0, the reward word's bonus bits 19 and 20, the hub's shield
+   counter 1 then 2. A second win of the same game: no award, straight to
+   END OF BONUS GAME. Outside the Adventure also won: Xalax 1, Sandy 1,
+   Arctic 1. Fixed on the way: the bonus HUD (map, counter, carried icons,
+   TIME LEFT) was misplaced by a HUD positions reader bug.
+3. Slow-speed handling against retail (2026-12-03, same keys,
+   `tools/fork/keys/slowspeed-arcade.keys`: 1 Player > Arcade > Sandy Bay
+   track 1, race at about 184 s): **not the same**. In both games the
+   player's car rolls off the grid by itself at the start with no key
+   pressed, but retail's keeps 30-39 mph for 14 s and stays on the track
+   (helper-123, helper-125), while the rebuild's peaks lower, slows
+   steadily, drifts left into the hillside and stops 13.7 s in (helper-124;
+   identical in three runs). The rebuild built from the commit before the
+   "cars and wheels never sleep" fix (3d5fd920~1) does exactly the same, so
+   that fix did not cause it. What drives the car at the start, and why the
+   rebuild loses speed and drifts, is not traced yet. The key inputs later
+   in the script (a 0.4 s throttle tap, steering at walking pace, a 2 s
+   throttle, reverse) were therefore applied from different places and are
+   not compared.
+4. The other worlds, the bonus vortex on the island (drafted, untested), the
    credits after Xalax.
-4. The held brick in the brick builder hovering high in the 3D view is how the
+5. The held brick in the brick builder hovering high in the 3D view is how the
    original draws it too (compared 2026-12-02, `docs/wip/brick-builder.md`).
 
 ## Open problems
