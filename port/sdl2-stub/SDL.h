@@ -117,7 +117,7 @@ typedef enum { SDL_MOUSEWHEEL_NORMAL, SDL_MOUSEWHEEL_FLIPPED } SDL_MouseWheelDir
 
 /* Keyboard */
 
-typedef enum { SDL_SCANCODE_UNKNOWN = 0, SDL_SCANCODE_F10 = 67, SDL_NUM_SCANCODES = 512 } SDL_Scancode;
+typedef enum { SDL_SCANCODE_UNKNOWN = 0, SDL_SCANCODE_ESCAPE = 41, SDL_SCANCODE_F10 = 67, SDL_NUM_SCANCODES = 512 } SDL_Scancode;
 
 typedef Sint32 SDL_Keycode;
 

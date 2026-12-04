@@ -507,6 +507,25 @@ static LegoU32 GetPortableMovieSoundMilliseconds(const PortableMovieSound* p_sou
 
 // ---------------------------------------------------------------------------
 
+// Hands the window's messages to the game's window procedure, so the
+// window stays responsive (retail's main thread only sleeps while
+// DirectShow plays: Windows shows the window as not responding after five
+// seconds, and an SDL2 window would not be drawn at all). FALSE when the
+// game is to quit: the quit message is posted again for the main loop and
+// the movie ends.
+static LegoBool32 PumpPortableMovieMessages()
+{
+	MSG message;
+	while (HostPeekMessage(&message, TRUE)) {
+		if (message.message == WM_QUIT) {
+			HostPostQuitMessage((LegoS32) message.wParam);
+			return FALSE;
+		}
+		HostDispatchMessage(&message);
+	}
+	return TRUE;
+}
+
 static LegoBool32 IsPortableMovieSkipped(LegoBool32 p_allowSkip)
 {
 	return p_allowSkip == TRUE && (HostGetAsyncKeyState(VK_ESCAPE) & 1) != 0;
@@ -582,7 +601,7 @@ LegoU32 __cdecl PlayMpegMovie(const LegoChar* p_path, LegoBool32 p_allowSkip)
 		if (!haveFrame && (!soundActive || IsPortableMovieSoundDone(&sound))) {
 			break;
 		}
-		if (IsPortableMovieSkipped(p_allowSkip)) {
+		if (!PumpPortableMovieMessages() || IsPortableMovieSkipped(p_allowSkip)) {
 			break;
 		}
 		HostSleep(2);
