@@ -3,8 +3,8 @@
  * (tools/fork/portable_check.py; docs/platform-layer.md, stage 2).
  *
  * It declares just the SDL2 types, constants and functions that the SDL2
- * backends (LEGO Racers 2/src/platform/host/hostappsdl.cpp and
- * hostinputsdl.cpp) use, with
+ * backends (LEGO Racers 2/src/platform/host/hostappsdl.cpp,
+ * hostinputsdl.cpp and hostaudiosdl.cpp) use, with
  * SDL2's own names, values, structure layouts and signatures (SDL 2.0.x),
  * so that code that compiles against it compiles against the real SDL2.
  * There is no implementation: never put this folder on the include path of
@@ -25,6 +25,7 @@ typedef int Sint32;
 
 typedef enum { SDL_FALSE = 0, SDL_TRUE = 1 } SDL_bool;
 
+#define SDL_INIT_AUDIO 0x00000010u
 #define SDL_INIT_VIDEO 0x00000020u
 #define SDL_INIT_JOYSTICK 0x00000200u
 #define SDL_INIT_HAPTIC 0x00001000u
@@ -355,6 +356,43 @@ typedef struct SDL_MessageBoxData {
 } SDL_MessageBoxData;
 
 int SDL_ShowMessageBox(const SDL_MessageBoxData* messageboxdata, int* buttonid);
+
+/* Audio (SDL_audio.h) */
+
+#define SDLCALL
+typedef Uint16 SDL_AudioFormat;
+#define AUDIO_S16LSB 0x8010
+#define AUDIO_S16MSB 0x9010
+#if defined(__BIG_ENDIAN__) || defined(__AVR32__) || defined(__PPC__) || defined(__ppc__) || defined(__powerpc__)
+#define AUDIO_S16SYS AUDIO_S16MSB
+#else
+#define AUDIO_S16SYS AUDIO_S16LSB
+#endif
+typedef void(SDLCALL* SDL_AudioCallback)(void* userdata, Uint8* stream, int len);
+typedef struct SDL_AudioSpec {
+	int freq;
+	SDL_AudioFormat format;
+	Uint8 channels;
+	Uint8 silence;
+	Uint16 samples;
+	Uint16 padding;
+	Uint32 size;
+	SDL_AudioCallback callback;
+	void* userdata;
+} SDL_AudioSpec;
+typedef Uint32 SDL_AudioDeviceID;
+SDL_AudioDeviceID SDL_OpenAudioDevice(
+	const char* device,
+	int iscapture,
+	const SDL_AudioSpec* desired,
+	SDL_AudioSpec* obtained,
+	int allowed_changes
+);
+void SDL_PauseAudioDevice(SDL_AudioDeviceID dev, int pause_on);
+void SDL_LockAudioDevice(SDL_AudioDeviceID dev);
+void SDL_UnlockAudioDevice(SDL_AudioDeviceID dev);
+void SDL_CloseAudioDevice(SDL_AudioDeviceID dev);
+const char* SDL_GetError(void);
 
 #ifdef __cplusplus
 }

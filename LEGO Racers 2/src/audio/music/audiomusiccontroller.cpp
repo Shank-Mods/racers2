@@ -4,7 +4,13 @@
 #include "decomp.h"
 
 #include <string.h>
+#if LR2_PLATFORM_LAYER
+// Portable builds: the worker thread, its event, the file and the sound
+// buffer through the host layer (docs/platform-layer.md, stage 4).
+#include <stdlib.h>
+#else
 #include <windows.h>
+#endif
 
 // GLOBAL: LEGORACERS2 0x0054b6b0
 const LegoS32 g_msAdpcmAdaptation[16] =
@@ -18,6 +24,15 @@ const LegoS32 g_msAdpcmCoefficient2[7] = {0, -256, 0, 64, 0, -208, -232};
 
 static DWORD __stdcall RunDigitalMusicWorker(DigitalMusicController* p_controller, void* p_unused);
 
+#if LR2_PLATFORM_LAYER
+static LegoU32 DigitalMusicThreadProc(void* p_parameter)
+{
+	if (p_parameter == NULL) {
+		return 0;
+	}
+	return RunDigitalMusicWorker((DigitalMusicController*) p_parameter, p_parameter);
+}
+#else
 // STUB: LEGORACERS2 0x004f1320
 static DWORD WINAPI DigitalMusicThreadProc(LPVOID p_parameter)
 {
@@ -26,12 +41,27 @@ static DWORD WINAPI DigitalMusicThreadProc(LPVOID p_parameter)
 	}
 	return RunDigitalMusicWorker((DigitalMusicController*) p_parameter, p_parameter);
 }
+#endif
 
 // Streaming thread: refills the next chunk of the looping buffer each time
 // DirectSound signals a notification position, until WM_QUIT is posted.
+// Portable builds: until Shutdown sets m_workerQuit and signals the event
+// (no thread message queue; this also closes retail's window in which a
+// WM_QUIT posted before the worker's first wait was lost).
 // STUB: LEGORACERS2 0x004f1340
 static DWORD __stdcall RunDigitalMusicWorker(DigitalMusicController* p_controller, void*)
 {
+#if LR2_PLATFORM_LAYER
+	for (;;) {
+		HostWaitEvent(p_controller->m_workerEvent, INFINITE);
+		if (p_controller->m_workerQuit != 0) {
+			return 0;
+		}
+		if (p_controller->m_playing == 1) {
+			p_controller->UpdatePlaybackBuffer(2);
+		}
+	}
+#else
 	LegoU32 quit = FALSE;
 	do {
 		DWORD wait = MsgWaitForMultipleObjects(1, &p_controller->m_workerEvent, FALSE, INFINITE, QS_ALLEVENTS);
@@ -50,12 +80,17 @@ static DWORD __stdcall RunDigitalMusicWorker(DigitalMusicController* p_controlle
 		}
 	} while (!quit);
 	return 0;
+#endif
 }
 
 // FUNCTION: LEGORACERS2 0x004f13e0
-DigitalMusicController::DigitalMusicController(const LegoChar* p_path, LegoU32 p_loop, IDirectSound8* p_device)
+DigitalMusicController::DigitalMusicController(const LegoChar* p_path, LegoU32 p_loop, AudioDeviceHandle p_device)
 {
+#if LR2_PLATFORM_LAYER
+	m_file = NULL;
+#else
 	m_file = INVALID_HANDLE_VALUE;
+#endif
 	m_unk0x04 = NULL;
 	m_streamHeader = NULL;
 	m_formatExtensionSize = 0;
@@ -65,9 +100,15 @@ DigitalMusicController::DigitalMusicController(const LegoChar* p_path, LegoU32 p
 	m_workerEvent = NULL;
 	m_workerThread = NULL;
 	m_workerState = 1; // keeps the worker out until OpenWaveFile finishes
+#if LR2_PLATFORM_LAYER
+	m_workerEvent = HostCreateEvent();
+	m_workerQuit = 0;
+	m_workerThread = HostCreateThread(DigitalMusicThreadProc, this, e_hostThreadPriorityHighest);
+#else
 	m_workerEvent = CreateEventA(NULL, FALSE, FALSE, NULL);
 	m_workerThread = CreateThread(NULL, 0, DigitalMusicThreadProc, this, 0, &m_workerThreadId);
 	SetThreadPriority(m_workerThread, THREAD_PRIORITY_HIGHEST);
+#endif
 	OpenWaveFile(p_path, p_loop, p_device);
 }
 
@@ -76,13 +117,23 @@ void DigitalMusicController::Shutdown()
 {
 	CloseWaveFile();
 	if (m_workerThread != NULL) {
+#if LR2_PLATFORM_LAYER
+		HostAtomicExchange(&m_workerQuit, 1);
+		HostSignalEvent(m_workerEvent);
+		HostJoinThread(m_workerThread);
+#else
 		PostThreadMessageA(m_workerThreadId, WM_QUIT, 0, 0);
 		WaitForSingleObject(m_workerThread, INFINITE);
 		CloseHandle(m_workerThread);
+#endif
 		m_workerThread = NULL;
 	}
 	if (m_workerEvent != NULL) {
+#if LR2_PLATFORM_LAYER
+		HostDestroyEvent(m_workerEvent);
+#else
 		CloseHandle(m_workerEvent);
+#endif
 		m_workerEvent = NULL;
 	}
 }
@@ -102,13 +153,17 @@ static inline LegoU32 FailWaveFileOpen(DigitalMusicController* p_music)
 // Reads the RIFF/WAVE header of an MS-ADPCM file up to its data chunk,
 // allocates the decode buffers and creates the looping output buffer.
 // STUB: LEGORACERS2 0x004f14e0
-LegoU32 DigitalMusicController::OpenWaveFile(const LegoChar* p_path, LegoU32 p_loop, IDirectSound8* p_device)
+LegoU32 DigitalMusicController::OpenWaveFile(const LegoChar* p_path, LegoU32 p_loop, AudioDeviceHandle p_device)
 {
 	LegoU32 found = 0; // bit 0: `fmt `, bit 1: `data`
 	// Fork fix, not retail: retail opens the music without sharing, so a
 	// second copy of the game (fork option /allowmultiple) or any program
 	// reading the file made the open fail (and then hang, see above). The
 	// file is only ever read, so other readers are allowed.
+#if LR2_PLATFORM_LAYER
+	m_file = HostOpenFile(p_path, e_hostFileRead, NULL);
+	if (m_file == NULL) {
+#else
 	m_file = CreateFileA(
 		p_path,
 		GENERIC_READ,
@@ -119,6 +174,7 @@ LegoU32 DigitalMusicController::OpenWaveFile(const LegoChar* p_path, LegoU32 p_l
 		NULL
 	);
 	if (m_file == INVALID_HANDLE_VALUE) {
+#endif
 		return FailWaveFileOpen(this);
 	}
 
@@ -151,7 +207,11 @@ LegoU32 DigitalMusicController::OpenWaveFile(const LegoChar* p_path, LegoU32 p_l
 						m_formatExtensionSize = chunkSize - 0x34;
 					}
 					if ((LegoS32) m_formatExtensionSize > 0) {
+#if LR2_PLATFORM_LAYER
+						m_formatExtensionData = malloc(m_formatExtensionSize);
+#else
 						m_formatExtensionData = GlobalAlloc(GMEM_FIXED, m_formatExtensionSize);
+#endif
 						if (m_formatExtensionData == NULL) {
 							m_formatExtensionSize = 0;
 							SkipFileBytes(0); // retail skips nothing here
@@ -209,7 +269,11 @@ LegoU32 DigitalMusicController::OpenWaveFile(const LegoChar* p_path, LegoU32 p_l
 	m_blockHeaderBytes = blockAlign - samplesPerBlock;
 	m_samplesPerBlockTwice = samplesPerBlock * 2;
 	LegoU32 headerBytes = blockAlign + samplesPerBlock * 4 + 0x1c;
+#if LR2_PLATFORM_LAYER
+	m_streamHeader = (DigitalMusicPcmRing*) malloc(headerBytes);
+#else
 	m_streamHeader = (DigitalMusicPcmRing*) GlobalAlloc(GMEM_FIXED, headerBytes);
+#endif
 	if (m_streamHeader == NULL) {
 		return FailWaveFileOpen(this);
 	}
@@ -239,13 +303,31 @@ LegoU32 DigitalMusicController::CloseWaveFile()
 {
 	StopAndReleasePlaybackBuffer();
 	if (m_streamHeader != NULL) {
+#if LR2_PLATFORM_LAYER
+		free(m_streamHeader);
+#else
 		GlobalFree(m_streamHeader);
+#endif
 		m_streamHeader = NULL;
 	}
 	if (m_formatExtensionData != NULL) {
+#if LR2_PLATFORM_LAYER
+		free(m_formatExtensionData);
+#else
 		GlobalFree(m_formatExtensionData);
+#endif
 		m_formatExtensionData = NULL;
 	}
+#if LR2_PLATFORM_LAYER
+	if (m_unk0x04 != NULL) {
+		HostCloseFile(m_unk0x04);
+		m_unk0x04 = NULL;
+	}
+	if (m_file != NULL) {
+		HostCloseFile(m_file);
+		m_file = NULL;
+	}
+#else
 	if (m_unk0x04 != NULL) {
 		CloseHandle(m_unk0x04);
 		m_unk0x04 = NULL;
@@ -254,6 +336,7 @@ LegoU32 DigitalMusicController::CloseWaveFile()
 		CloseHandle(m_file);
 		m_file = INVALID_HANDLE_VALUE;
 	}
+#endif
 	return 1;
 }
 
@@ -264,8 +347,13 @@ LegoU32 DigitalMusicController::StartPlayback(LegoU32, LegoU32)
 		UpdatePlaybackBuffer(1);
 		m_wasPlaying = 1;
 		m_playing = 1;
+#if LR2_PLATFORM_LAYER
+		HostAudioBufferSetCurrentPosition(m_playbackBuffer, 0);
+		HostAudioBufferPlay(m_playbackBuffer, 0, 0, DSBPLAY_LOOPING);
+#else
 		m_playbackBuffer->SetCurrentPosition(0);
 		m_playbackBuffer->Play(0, 0, DSBPLAY_LOOPING);
+#endif
 	}
 	return 1;
 }
@@ -276,7 +364,11 @@ LegoU32 DigitalMusicController::StopPlaybackIfActive()
 	// Shared with the streaming thread, so retail rereads it from memory.
 	if (*(volatile LegoU32*) &m_playing == 1) {
 		if (m_playbackBuffer != NULL) {
+#if LR2_PLATFORM_LAYER
+			HostAudioBufferStop(m_playbackBuffer);
+#else
 			m_playbackBuffer->Stop();
+#endif
 		}
 		m_wasPlaying = 0;
 		m_playing = 0;
@@ -291,7 +383,11 @@ LegoU32 DigitalMusicController::SetEnabled(LegoU32 p_enabled)
 		m_wasPlaying = m_playing;
 		if (m_playing == 1) {
 			if (m_playbackBuffer != NULL) {
+#if LR2_PLATFORM_LAYER
+				HostAudioBufferStop(m_playbackBuffer);
+#else
 				m_playbackBuffer->Stop();
+#endif
 			}
 			m_playing = 0;
 		}
@@ -313,7 +409,11 @@ LegoU32 DigitalMusicController::ResetFileAndStreamState()
 	m_streamHeader->m_pcmReadPosition = 0;
 	m_streamHeader->m_fileSamplePosition = 0;
 	if (m_filePosition != m_fileDataOffset) {
+#if LR2_PLATFORM_LAYER
+		HostSeekFile(m_file, (LegoS32) m_fileDataOffset, e_hostSeekBegin);
+#else
 		SetFilePointer(m_file, m_fileDataOffset, NULL, FILE_BEGIN);
+#endif
 	}
 	return 1;
 }
@@ -330,10 +430,17 @@ LegoU32 DigitalMusicController::StopAndReset()
 LegoU32 DigitalMusicController::UpdatePlaybackBuffer(LegoU32 p_mode)
 {
 	LONG* state = (LONG*) &m_workerState;
+#if LR2_PLATFORM_LAYER
+	if (HostAtomicExchange((volatile LegoS32*) state, 1) != 0) {
+		if (p_mode == 2) {
+			HostAtomicIncrement(&m_pendingChunkCount);
+		}
+#else
 	if (InterlockedExchange(state, 1) != 0) {
 		if (p_mode == 2) {
 			InterlockedIncrement((LONG*) &m_pendingChunkCount);
 		}
+#endif
 		return 0;
 	}
 
@@ -348,7 +455,11 @@ LegoU32 DigitalMusicController::UpdatePlaybackBuffer(LegoU32 p_mode)
 			}
 			else if (p_mode == 0) {
 				DWORD writeCursor = 0;
+#if LR2_PLATFORM_LAYER
+				if (HostAudioBufferGetCurrentPosition(m_playbackBuffer, (DWORD*) &playCursor, &writeCursor) != DS_OK) {
+#else
 				if (m_playbackBuffer->GetCurrentPosition((DWORD*) &playCursor, &writeCursor) != DS_OK) {
+#endif
 					goto done;
 				}
 				if (playCursor > m_playbackCursor) {
@@ -365,7 +476,11 @@ LegoU32 DigitalMusicController::UpdatePlaybackBuffer(LegoU32 p_mode)
 				}
 				bytesToLock = m_chunkByteCount * chunks;
 				for (LegoU32 i = 1; i < chunks; ++i) {
+#if LR2_PLATFORM_LAYER
+					HostAtomicDecrement(&m_pendingChunkCount);
+#else
 					InterlockedDecrement((LONG*) &m_pendingChunkCount);
+#endif
 				}
 			}
 			else {
@@ -386,9 +501,22 @@ LegoU32 DigitalMusicController::UpdatePlaybackBuffer(LegoU32 p_mode)
 			void* secondRegion = NULL;
 			DWORD firstBytes = 0;
 			DWORD secondBytes = 0;
+#if LR2_PLATFORM_LAYER
+			if (HostAudioBufferLock(
+					m_playbackBuffer,
+					m_playbackCursor,
+					bytesToLock,
+					&firstRegion,
+					&firstBytes,
+					&secondRegion,
+					&secondBytes,
+					0
+				) == DS_OK) {
+#else
 			if (m_playbackBuffer
 					->Lock(m_playbackCursor, bytesToLock, &firstRegion, &firstBytes, &secondRegion, &secondBytes, 0) ==
 				DS_OK) {
+#endif
 				if (firstRegion != NULL) {
 					CopyDecodedSamples((LegoS16*) firstRegion, firstBytes >> 1);
 				}
@@ -396,10 +524,18 @@ LegoU32 DigitalMusicController::UpdatePlaybackBuffer(LegoU32 p_mode)
 					CopyDecodedSamples((LegoS16*) secondRegion, secondBytes >> 1);
 				}
 				// Retail ignores the Unlock result.
+#if LR2_PLATFORM_LAYER
+				HostAudioBufferUnlock(m_playbackBuffer, firstRegion, firstBytes, secondRegion, secondBytes);
+#else
 				m_playbackBuffer->Unlock(firstRegion, firstBytes, secondRegion, secondBytes);
+#endif
 				if (p_mode == 0) {
 					m_playbackCursor = playCursor;
+#if LR2_PLATFORM_LAYER
+					HostAtomicExchange((volatile LegoS32*) state, 0);
+#else
 					InterlockedExchange(state, 0);
+#endif
 					return 1;
 				}
 				if (p_mode == 2) {
@@ -412,8 +548,13 @@ LegoU32 DigitalMusicController::UpdatePlaybackBuffer(LegoU32 p_mode)
 		}
 	}
 
+#if LR2_PLATFORM_LAYER
+done:
+	HostAtomicExchange((volatile LegoS32*) state, 0);
+#else
 done:
 	InterlockedExchange(state, 0);
+#endif
 	return 1;
 }
 
@@ -424,7 +565,11 @@ void DigitalMusicController::StopAndReleasePlaybackBuffer()
 	while (m_workerState == 1) {
 	}
 	if (m_playbackBuffer != NULL) {
+#if LR2_PLATFORM_LAYER
+		HostAudioBufferRelease(m_playbackBuffer);
+#else
 		m_playbackBuffer->Release();
+#endif
 		m_playbackBuffer = NULL;
 	}
 }
@@ -565,8 +710,13 @@ LegoS32 DigitalMusicController::CopyDecodedSamples(LegoS16* p_destination, LegoS
 // STUB: LEGORACERS2 0x004f2070
 LegoU32 DigitalMusicController::ReadFileBytes(void* p_destination, LegoU32 p_bytes)
 {
+#if LR2_PLATFORM_LAYER
+	LegoU32 bytesRead = 0;
+	if (!HostReadFile(m_file, p_destination, p_bytes, &bytesRead)) {
+#else
 	DWORD bytesRead = 0;
 	if (!ReadFile(m_file, p_destination, p_bytes, &bytesRead, NULL)) {
+#endif
 		return 0;
 	}
 	if (bytesRead != p_bytes) {
@@ -579,7 +729,11 @@ LegoU32 DigitalMusicController::ReadFileBytes(void* p_destination, LegoU32 p_byt
 // FUNCTION: LEGORACERS2 0x004f20c0
 void DigitalMusicController::SkipFileBytes(LegoU32 p_bytes)
 {
+#if LR2_PLATFORM_LAYER
+	HostSeekFile(m_file, (LegoS32) p_bytes, e_hostSeekCurrent);
+#else
 	SetFilePointer(m_file, p_bytes, NULL, FILE_CURRENT);
+#endif
 	m_filePosition += p_bytes;
 }
 

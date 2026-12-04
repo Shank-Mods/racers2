@@ -10,6 +10,12 @@
 #include <new.h>
 #include <stdlib.h>
 
+#if LR2_PLATFORM_LAYER
+// Portable builds: the CD player through the host layer
+// (docs/platform-layer.md, stage 4).
+#include "platform/host/hostaudio.h"
+#endif
+
 extern LegoU32 g_audioServiceExitCallbackRegistered;
 
 // This accessor is recovered in the application/configuration slice. The
@@ -462,15 +468,29 @@ void AudioService::PlayCdTrack(LegoS32 p_track)
 
 	m_mciOpenParameters.lpstrDeviceType = "cdaudio";
 	if (m_mciPlaybackStarted == 0) {
+#if LR2_PLATFORM_LAYER
+		if (HostCdAudioCommand(0, MCI_OPEN, MCI_OPEN_TYPE, (DWORD_PTR) &m_mciOpenParameters) != 0) {
+#else
 		if (mciSendCommandA(0, MCI_OPEN, MCI_OPEN_TYPE, (DWORD_PTR) &m_mciOpenParameters) != 0) {
+#endif
 			return;
 		}
 
 		MCI_SET_PARMS setTimeFormat;
 		setTimeFormat.dwTimeFormat = MCI_FORMAT_TMSF;
+#if LR2_PLATFORM_LAYER
+		if (HostCdAudioCommand(
+				m_mciOpenParameters.wDeviceID,
+				MCI_SET,
+				MCI_SET_TIME_FORMAT,
+				(DWORD_PTR) &setTimeFormat
+			) != 0) {
+			HostCdAudioCommand(m_mciOpenParameters.wDeviceID, MCI_CLOSE, 0, 0);
+#else
 		if (mciSendCommandA(m_mciOpenParameters.wDeviceID, MCI_SET, MCI_SET_TIME_FORMAT, (DWORD_PTR) &setTimeFormat) !=
 			0) {
 			mciSendCommandA(m_mciOpenParameters.wDeviceID, MCI_CLOSE, 0, 0);
+#endif
 			return;
 		}
 	}
@@ -484,8 +504,17 @@ void AudioService::PlayCdTrack(LegoS32 p_track)
 		play.dwFrom = (LegoU8) p_track;
 	}
 	play.dwTo = (LegoU8) (play.dwFrom + 1);
+#if LR2_PLATFORM_LAYER
+	if (HostCdAudioCommand(
+			m_mciOpenParameters.wDeviceID,
+			MCI_PLAY,
+			MCI_NOTIFY | MCI_FROM | MCI_TO,
+			(DWORD_PTR) &play
+		) == 0) {
+#else
 	if (mciSendCommandA(m_mciOpenParameters.wDeviceID, MCI_PLAY, MCI_NOTIFY | MCI_FROM | MCI_TO, (DWORD_PTR) &play) ==
 		0) {
+#endif
 		m_mciPlaybackStarted = 1;
 		if (p_track != -1) {
 			m_currentCdTrack = p_track;
@@ -503,8 +532,13 @@ void AudioService::StopCdTrack()
 		this->StopDigitalMusic();
 		return;
 	}
+#if LR2_PLATFORM_LAYER
+	HostCdAudioCommand(m_mciOpenParameters.wDeviceID, MCI_STOP, 0, 0);
+	HostCdAudioCommand(m_mciOpenParameters.wDeviceID, MCI_CLOSE, 0, 0);
+#else
 	mciSendCommandA(m_mciOpenParameters.wDeviceID, MCI_STOP, 0, 0);
 	mciSendCommandA(m_mciOpenParameters.wDeviceID, MCI_CLOSE, 0, 0);
+#endif
 	m_mciPlaybackStarted = 0;
 }
 

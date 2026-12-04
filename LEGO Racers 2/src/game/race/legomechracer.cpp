@@ -138,7 +138,13 @@ extern const LegoFloat g_mechRacerMinimumRunSpeed;
 // FUNCTION: LEGORACERS2 0x00445ef0
 LegoMechRacer* LegoMechRacer::ConstructLegoMechRacer(GameObjectTemplate* p_template)
 {
+#if defined(_MSC_VER)
 	this->LegoRacer::LegoRacer((LegoRacerTemplate*) p_template);
+#else
+	// An explicit constructor call is Microsoft C++; elsewhere the same
+	// construction in place.
+	new (((LegoRacer*) this)) LegoRacer((LegoRacerTemplate*) p_template);
+#endif
 	m_vtable = &g_legoMechRacerDispatch.m_base;
 	return this;
 }

@@ -224,6 +224,11 @@ void HostExitProcess(LegoU32 p_exitCode)
 	exit((int) p_exitCode);
 }
 
+void HostDebugBreak()
+{
+	abort();
+}
+
 LegoU32 HostGetTotalPhysicalMemory()
 {
 	int megabytes = SDL_GetSystemRAM();

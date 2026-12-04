@@ -2,12 +2,21 @@
 #define LR2_AUDIOMUSICCONTROLLER_H
 
 #include "decomp.h"
+#if !LR2_PLATFORM_LAYER
 #include "directx8.h"
+#endif
 #include "types.h"
 
+#if !LR2_PLATFORM_LAYER
 #include <mmsystem.h>
+#endif
 #include <stddef.h>
+#if !LR2_PLATFORM_LAYER
 #include <windows.h>
+#endif
+// Portable builds: DirectSound, files, the event and the thread through the
+// host layer (docs/platform-layer.md, stage 4).
+#include "audio/output/audiohandles.h"
 
 struct DigitalMusicPcmRing {
 	LegoU32 m_blockCount;
@@ -31,9 +40,9 @@ class DigitalMusicController {
 public:
 	void SetDigitalMusicBufferGain(LegoFloat p_gain);
 	void SetDigitalMusicControllerEnabled(LegoU32 p_enabled);
-	DigitalMusicController(const LegoChar* p_path, LegoU32 p_loop, IDirectSound8* p_device);
+	DigitalMusicController(const LegoChar* p_path, LegoU32 p_loop, AudioDeviceHandle p_device);
 	void Shutdown();
-	LegoU32 OpenWaveFile(const LegoChar* p_path, LegoU32 p_loop, IDirectSound8* p_device);
+	LegoU32 OpenWaveFile(const LegoChar* p_path, LegoU32 p_loop, AudioDeviceHandle p_device);
 	LegoU32 CloseWaveFile();
 	void Reopen(const LegoChar* p_path);
 	LegoU32 StartPlayback(LegoU32 p_ignored0, LegoU32 p_ignored1);
@@ -48,8 +57,8 @@ public:
 	void SkipFileBytes(LegoU32 p_bytes);
 	void StopAndReleasePlaybackBuffer();
 
-	HANDLE m_file;                        // 0x00
-	HANDLE m_unk0x04;                     // 0x04; closed with the file, never opened here
+	AudioFileHandle m_file;               // 0x00; portable builds: NULL when closed
+	AudioFileHandle m_unk0x04;            // 0x04; closed with the file, never opened here
 	LegoU32 m_filePosition;               // 0x08
 	WAVEFORMATEX m_waveFormat;            // 0x0c; MS-ADPCM format read from the `fmt ` chunk
 	LegoU16 m_samplesPerBlock;            // 0x1e; ADPCMWAVEFORMAT wSamplesPerBlock
@@ -63,14 +72,18 @@ public:
 	LegoU32 m_formatExtensionSize;        // 0x60
 	void* m_formatExtensionData;          // 0x64
 	LegoU32 m_waveDataBytes;              // 0x68
-	IDirectSound8* m_device;              // 0x6c; set by RestoreDigitalMusicOutput
-	IDirectSoundBuffer* m_playbackBuffer; // 0x70
+	AudioDeviceHandle m_device;           // 0x6c; set by RestoreDigitalMusicOutput
+	AudioBufferHandle m_playbackBuffer;   // 0x70
 	LegoU32 m_bufferByteCount;            // 0x74
 	LegoU32 m_chunkByteCount;             // 0x78
 	volatile LegoS32 m_pendingChunkCount; // 0x7c; incremented by the worker if the update lock is held
-	HANDLE m_workerEvent;                 // 0x80
-	HANDLE m_workerThread;                // 0x84
-	DWORD m_workerThreadId;               // 0x88
+	AudioEventHandle m_workerEvent;       // 0x80
+	AudioThreadHandle m_workerThread;     // 0x84
+#if LR2_PLATFORM_LAYER
+	volatile LegoS32 m_workerQuit; // 0x88; portable builds: set to end the worker (retail posts WM_QUIT)
+#else
+	DWORD m_workerThreadId; // 0x88
+#endif
 	LegoU32 m_playbackCursor;             // 0x8c
 	volatile LegoU32 m_workerState;       // 0x90; worker-shared, shutdown waits while equal to 1
 	LegoU32 m_playing;                    // 0x94
@@ -100,7 +113,7 @@ DECOMP_SIZE_ASSERT(DigitalMusicController, 0xb0);
 void __fastcall RestoreDigitalMusicOutput(
 	DigitalMusicController* p_music,
 	void* p_edx,
-	IDirectSound8* p_device,
+	AudioDeviceHandle p_device,
 	LegoU32 p_unused0,
 	LegoU32 p_unused1
 );

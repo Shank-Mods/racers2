@@ -6,8 +6,8 @@
 
 struct DirectSoundOutputProviderPrefix {
 	const void* m_vtable;
-	IDirectSound8* m_device;
-	IDirectSoundBuffer* m_primaryBuffer;
+	AudioDeviceHandle m_device;
+	AudioBufferHandle m_primaryBuffer;
 	LegoU32 m_initializationStatus;
 };
 
@@ -17,14 +17,18 @@ DECOMP_STATIC_ASSERT(offsetof(DirectSoundOutputProviderPrefix, m_initializationS
 // This is a source-level helper for the shared setup sequence used by the
 // stereo and mono DirectSound providers; it does not claim either retail ABI.
 LegoBool32 InitializeDirectSoundOutput(
-	IDirectSound8** p_device,
-	IDirectSoundBuffer** p_primaryBuffer,
+	AudioDeviceHandle* p_device,
+	AudioBufferHandle* p_primaryBuffer,
 	LegoU32* p_initializationStatus,
 	HWND p_window,
 	LegoBool32 p_mono
 )
 {
+#if LR2_PLATFORM_LAYER
+	HRESULT result = HostAudioCreate(p_device);
+#else
 	HRESULT result = DirectSoundCreate8(NULL, p_device, NULL);
+#endif
 	if (result != DS_OK) {
 		if (p_mono == FALSE) {
 			*p_device = NULL;
@@ -32,10 +36,18 @@ LegoBool32 InitializeDirectSoundOutput(
 		return FALSE;
 	}
 
-	IDirectSound8* device = *p_device;
+	AudioDeviceHandle device = *p_device;
+#if LR2_PLATFORM_LAYER
+	result = HostAudioSetCooperativeLevel(device, p_window, DSSCL_PRIORITY);
+#else
 	result = device->SetCooperativeLevel(p_window, DSSCL_PRIORITY);
+#endif
 	if (result != DS_OK) {
+#if LR2_PLATFORM_LAYER
+		HostAudioRelease(device);
+#else
 		device->Release();
+#endif
 		return FALSE;
 	}
 
@@ -44,10 +56,18 @@ LegoBool32 InitializeDirectSoundOutput(
 	description.dwSize = 0x24;
 	description.dwFlags = DSBCAPS_PRIMARYBUFFER;
 
-	IDirectSoundBuffer* primaryBuffer;
+	AudioBufferHandle primaryBuffer;
+#if LR2_PLATFORM_LAYER
+	result = HostAudioCreateBuffer(device, &description, p_primaryBuffer);
+#else
 	result = device->CreateSoundBuffer(&description, p_primaryBuffer, NULL);
+#endif
 	if (result != DS_OK) {
+#if LR2_PLATFORM_LAYER
+		HostAudioRelease(device);
+#else
 		device->Release();
+#endif
 		return FALSE;
 	}
 
@@ -61,15 +81,35 @@ LegoBool32 InitializeDirectSoundOutput(
 	format.cbSize = 0;
 
 	primaryBuffer = *p_primaryBuffer;
+#if LR2_PLATFORM_LAYER
+	result = HostAudioBufferSetFormat(primaryBuffer, &format);
+#else
 	result = primaryBuffer->SetFormat(&format);
+#endif
 	if (result != DS_OK) {
+#if LR2_PLATFORM_LAYER
+		HostAudioBufferRelease(primaryBuffer);
+#else
 		primaryBuffer->Release();
+#endif
+#if LR2_PLATFORM_LAYER
+		HostAudioRelease(device);
+#else
 		device->Release();
+#endif
 		return FALSE;
 	}
 
+#if LR2_PLATFORM_LAYER
+	if (HostAudioBufferRelease(primaryBuffer) != 0) {
+#else
 	if (primaryBuffer->Release() != 0) {
+#endif
+#if LR2_PLATFORM_LAYER
+		HostAudioRelease(device);
+#else
 		device->Release();
+#endif
 		return FALSE;
 	}
 	*p_primaryBuffer = NULL;
@@ -98,7 +138,11 @@ LegoBool32 __stdcall StopAudioPlaybackObject(AudioPlaybackObjectView* p_object)
 	}
 
 	if (IsAudioPlaybackObjectActive(p_object) != FALSE) {
+#if LR2_PLATFORM_LAYER
+		if (HostAudioBufferStop(p_object) != DS_OK) {
+#else
 		if (p_object->Stop() != DS_OK) {
+#endif
 			return FALSE;
 		}
 	}
@@ -123,7 +167,11 @@ LegoBool32 __stdcall SetThreeDimensionalPlaybackFrequency(AudioPlaybackObjectVie
 		p_frequency = 100000;
 	}
 
+#if LR2_PLATFORM_LAYER
+	if (HostAudioBufferSetFrequency(p_object, p_frequency) != DS_OK) {
+#else
 	if (p_object->SetFrequency(p_frequency) != DS_OK) {
+#endif
 		ReportFatalError("DXS_SetBufferFrequency:IDirectSoundBuffer_SetFrequency, frequency=%d", p_frequency);
 		result = FALSE;
 	}
@@ -134,12 +182,20 @@ LegoBool32 __stdcall SetThreeDimensionalPlaybackFrequency(AudioPlaybackObjectVie
 void __fastcall ReleaseDirectSoundOutputInterfaces(DirectSoundOutputProviderPrefix* p_provider, void*)
 {
 	if (p_provider->m_primaryBuffer != NULL) {
+#if LR2_PLATFORM_LAYER
+		HostAudioBufferRelease(p_provider->m_primaryBuffer);
+#else
 		p_provider->m_primaryBuffer->Release();
+#endif
 		p_provider->m_primaryBuffer = NULL;
 	}
 
 	if (p_provider->m_device != NULL) {
+#if LR2_PLATFORM_LAYER
+		HostAudioRelease(p_provider->m_device);
+#else
 		p_provider->m_device->Release();
+#endif
 		p_provider->m_device = NULL;
 	}
 }
@@ -170,7 +226,11 @@ void MonoDirectSoundProvider::ReleasePlaybackObject(AudioPlaybackObjectView** p_
 {
 	if (*p_object != NULL) {
 		StopAudioPlaybackObject(*p_object);
+#if LR2_PLATFORM_LAYER
+		HostAudioBufferRelease(*p_object);
+#else
 		(*p_object)->Release();
+#endif
 		*p_object = NULL;
 	}
 }
@@ -181,7 +241,11 @@ void MonoDirectSoundProvider::ReleaseSourcePlaybackBuffer(AudioSourceRecord* p_s
 	if (p_source->m_playbackBuffer != NULL) {
 		AudioBackendStateView* provider = (AudioBackendStateView*) this;
 		DecompThiscall(&provider->m_vtable->m_stopPlayback, provider, p_source->m_playbackBuffer);
+#if LR2_PLATFORM_LAYER
+		HostAudioBufferRelease(p_source->m_playbackBuffer);
+#else
 		p_source->m_playbackBuffer->Release();
+#endif
 		p_source->m_playbackBuffer = NULL;
 	}
 }
@@ -193,8 +257,13 @@ LegoBool32 __stdcall StartAudioPlaybackObject(AudioPlaybackObjectView* p_object,
 		return FALSE;
 	}
 
+#if LR2_PLATFORM_LAYER
+	if (IsAudioPlaybackObjectActive(p_object) == FALSE &&
+		HostAudioBufferPlay(p_object, 0, 0, p_loop != 0 ? DSBPLAY_LOOPING : 0) != DS_OK) {
+#else
 	if (IsAudioPlaybackObjectActive(p_object) == FALSE &&
 		p_object->Play(0, 0, p_loop != 0 ? DSBPLAY_LOOPING : 0) != DS_OK) {
+#endif
 		return FALSE;
 	}
 	return TRUE;
@@ -208,7 +277,11 @@ LegoBool32 __stdcall IsAudioPlaybackObjectActive(AudioPlaybackObjectView* p_obje
 	}
 
 	DWORD state;
+#if LR2_PLATFORM_LAYER
+	if (HostAudioBufferGetStatus(p_object, &state) != DS_OK) {
+#else
 	if (p_object->GetStatus(&state) != DS_OK) {
+#endif
 		return FALSE;
 	}
 
@@ -231,8 +304,16 @@ LegoBool32 __stdcall SetAudioPlaybackFrequency(AudioPlaybackObjectView* p_object
 	}
 
 	DWORD currentFrequency;
+#if LR2_PLATFORM_LAYER
+	if (HostAudioBufferGetFrequency(p_object, &currentFrequency) != DS_OK || currentFrequency != (LegoU32) frequency) {
+#else
 	if (p_object->GetFrequency(&currentFrequency) != DS_OK || currentFrequency != (LegoU32) frequency) {
+#endif
+#if LR2_PLATFORM_LAYER
+		if (HostAudioBufferSetFrequency(p_object, (LegoU32) frequency) != DS_OK) {
+#else
 		if (p_object->SetFrequency((LegoU32) frequency) != DS_OK) {
+#endif
 			return FALSE;
 		}
 	}
@@ -247,5 +328,9 @@ LegoBool32 __stdcall ResetAudioPlaybackPosition(AudioPlaybackObjectView* p_objec
 		return FALSE;
 	}
 
+#if LR2_PLATFORM_LAYER
+	return HostAudioBufferSetCurrentPosition(p_object, 0) == DS_OK;
+#else
 	return p_object->SetCurrentPosition(0) == DS_OK;
+#endif
 }

@@ -2,13 +2,20 @@
 #define LR2_AUDIOSERVICE_H
 
 #include "decomp.h"
+#if !LR2_PLATFORM_LAYER
 #include "directx8.h"
+#endif
 #include "types.h"
 
 #include <stddef.h>
+#if !LR2_PLATFORM_LAYER
 #include <windows.h>
 // The WinMM declarations depend on the Win32 types above.
 #include <mmsystem.h>
+#endif
+// Portable builds: DirectSound's and MCI's types through the host layer
+// (docs/platform-layer.md, stage 4).
+#include "audio/output/audiohandles.h"
 
 // Embedded records are constructed in arrays at fixed strides. The source
 // record's operational virtual slots are recovered below.
@@ -81,9 +88,9 @@ struct AudioSourceRecord {
 	LegoFloat m_unk0xb4;
 	LegoU32 m_unk0xb8;
 	struct AudioChannelRecord* m_channelResource; // 0xbc, reference-counted cleanup record
-	IDirectSoundBuffer* m_playbackBuffer;         // 0xc0
+	AudioBufferHandle m_playbackBuffer;           // 0xc0
 	union {
-		IDirectSound3DBuffer* m_spatialBuffer; // 0xc4, queried from the 3D source buffer
+		Audio3DBufferHandle m_spatialBuffer; // 0xc4, queried from the 3D source buffer
 		LegoU32 m_unk0xc4;
 	};
 	LegoU32 m_unk0xc8;
@@ -102,7 +109,7 @@ struct AudioChannelRecord {
 	LegoU32 m_unk0x84;
 	LegoU32 m_unk0x88;
 	void* m_cachedBuffer;                 // 0x8c, source audio data owned through the heap
-	IDirectSoundBuffer* m_playbackBuffer; // 0x90, released through provider slot +0x10
+	AudioBufferHandle m_playbackBuffer;   // 0x90, released through provider slot +0x10
 	LegoU32 m_unk0x94;
 };
 
@@ -219,12 +226,12 @@ struct AudioBackendStateDispatch;
 
 struct AudioBackendStateView {
 	void EnsureThreeDimensionalBuffer(AudioSourceRecord* p_source);
-	LegoBool32 CanStopStereoAudioBuffer(IDirectSoundBuffer* p_buffer);
+	LegoBool32 CanStopStereoAudioBuffer(AudioBufferHandle p_buffer);
 	void DestroyStereoDirectSoundProvider();
 	void DestroyThreeDimensionalDirectSoundProvider();
 	const AudioBackendStateDispatch* m_vtable; // 0x00
-	IDirectSound8* m_device;                   // 0x04
-	IDirectSoundBuffer* m_primaryBuffer;       // 0x08; temporary during initialization
+	AudioDeviceHandle m_device;                // 0x04
+	AudioBufferHandle m_primaryBuffer;         // 0x08; temporary during initialization
 	LegoU32 m_initializationStatus;            // 0x0c
 };
 
@@ -232,17 +239,16 @@ struct AudioBackendStateDispatch {
 	typedef AudioBackendStateView*(__fastcall* DeleteObject)(AudioBackendStateView*, void*, LegoU32);
 	typedef void(__fastcall* Action)(AudioBackendStateView*, void*);
 	typedef void(__fastcall* Initialize)(AudioBackendStateView*, void*, HWND);
-	typedef IDirectSoundBuffer*(__fastcall* CreateSourceBuffer)(AudioBackendStateView*, void*, const void*, LegoU32);
-	typedef void(__fastcall* ReleaseBufferPointer)(AudioBackendStateView*, void*, IDirectSoundBuffer**);
-	typedef IDirectSoundBuffer*(__fastcall*
-									DuplicatePlaybackBuffer)(AudioBackendStateView*, void*, IDirectSoundBuffer*);
+	typedef AudioBufferHandle(__fastcall* CreateSourceBuffer)(AudioBackendStateView*, void*, const void*, LegoU32);
+	typedef void(__fastcall* ReleaseBufferPointer)(AudioBackendStateView*, void*, AudioBufferHandle*);
+	typedef AudioBufferHandle(__fastcall* DuplicatePlaybackBuffer)(AudioBackendStateView*, void*, AudioBufferHandle);
 	typedef void(__fastcall* ReleaseSourceBuffer)(AudioBackendStateView*, void*, AudioSourceRecord*);
 	typedef LegoU32(__fastcall* GetSourceSampleRate)(AudioBackendStateView*, void*, const void*, LegoU32);
-	typedef LegoBool32(__fastcall* StartPlayback)(AudioBackendStateView*, void*, IDirectSoundBuffer*, LegoU32);
-	typedef LegoBool32(__fastcall* StopPlayback)(AudioBackendStateView*, void*, IDirectSoundBuffer*);
-	typedef LegoBool32(__fastcall* IsPlaybackActive)(AudioBackendStateView*, void*, IDirectSoundBuffer*);
-	typedef LegoBool32(__fastcall* SetPlaybackFrequency)(AudioBackendStateView*, void*, IDirectSoundBuffer*, LegoS32);
-	typedef LegoBool32(__fastcall* PlaybackAction)(AudioBackendStateView*, void*, IDirectSoundBuffer*);
+	typedef LegoBool32(__fastcall* StartPlayback)(AudioBackendStateView*, void*, AudioBufferHandle, LegoU32);
+	typedef LegoBool32(__fastcall* StopPlayback)(AudioBackendStateView*, void*, AudioBufferHandle);
+	typedef LegoBool32(__fastcall* IsPlaybackActive)(AudioBackendStateView*, void*, AudioBufferHandle);
+	typedef LegoBool32(__fastcall* SetPlaybackFrequency)(AudioBackendStateView*, void*, AudioBufferHandle, LegoS32);
+	typedef LegoBool32(__fastcall* PlaybackAction)(AudioBackendStateView*, void*, AudioBufferHandle);
 	typedef void(__fastcall* UpdateSource)(AudioBackendStateView*, void*, AudioSourceRecord*);
 
 	DeleteObject m_destroy;                            // 0x00

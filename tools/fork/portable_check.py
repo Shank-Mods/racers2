@@ -17,7 +17,8 @@ Then the host-layer backends that the normal pass does not select
 (docs/platform-layer.md): the SDL2 application backend against the SDL2
 stand-in header in port/sdl2-stub (no SDL2 needed), with GCC as a generic
 and as a POSIX host and with clang-cl on Windows, likewise the SDL2 input
-backend (stage 3), and the settings-file backend with clang-cl.
+backend (stage 3) and the software audio mixer with its SDL2 output (stage 4),
+and the settings-file backend and the mixer without output with clang-cl.
 
 Prints a summary and the errors; exit code 1 when a unit fails for any other
 reason. The VC6 compile of the portable branch is a normal build:
@@ -120,6 +121,14 @@ BACKEND_VARIANTS = [
     ("LEGO Racers 2/src/platform/host/hostappwin32.cpp", ["LR2_HOST_SETTINGS_FILE=1"], ("clang",)),
     ("LEGO Racers 2/src/platform/host/hostsettingsfile.cpp", ["LR2_HOST_SETTINGS_FILE=1"], ("clang",)),
     ("LEGO Racers 2/src/core/runtime/bootstrap.cpp", ["LR2_HOST_SDL=1"], ("gcc",)),
+    # Stage 4 (audio): the software mixer with SDL2 output, as a generic and
+    # a POSIX host and on Windows; the mixer with no output on Windows.
+    ("LEGO Racers 2/src/platform/host/hostaudiomixer.cpp", ["LR2_HOST_SDL=1"], ("gcc", "clang")),
+    ("LEGO Racers 2/src/platform/host/hostaudiomixer.cpp", ["LR2_HOST_SDL=1", "LR2_HOST_POSIX=1"], ("gcc",)),
+    ("LEGO Racers 2/src/platform/host/hostaudiosdl.cpp", ["LR2_HOST_SDL=1"], ("gcc", "clang")),
+    ("LEGO Racers 2/src/platform/host/hostaudiosdl.cpp", ["LR2_HOST_SDL=1", "LR2_HOST_POSIX=1"], ("gcc",)),
+    ("LEGO Racers 2/src/platform/host/hostaudiomixer.cpp", ["LR2_HOST_AUDIO_DSOUND=0"], ("clang",)),
+    ("LEGO Racers 2/src/platform/host/hostaudionull.cpp", ["LR2_HOST_AUDIO_DSOUND=0"], ("clang",)),
 ]
 
 

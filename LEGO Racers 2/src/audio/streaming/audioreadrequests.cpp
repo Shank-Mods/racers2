@@ -6,7 +6,7 @@
 AudioReadRequest g_audioReadRequests[32];
 
 // STUB: LEGORACERS2 0x004f25a0
-LegoS32 BeginAudioRead(HANDLE p_file, LONG p_offset, void* p_destination, DWORD p_bytes)
+LegoS32 BeginAudioRead(AudioFileHandle p_file, LONG p_offset, void* p_destination, DWORD p_bytes)
 {
 	// Retail ignores the supplied file offset; callers position the handle.
 	(void) p_offset;
@@ -25,7 +25,11 @@ LegoS32 BeginAudioRead(HANDLE p_file, LONG p_offset, void* p_destination, DWORD 
 		request.m_destination = request.m_buffer;
 	}
 	request.m_active = 1;
+#if LR2_PLATFORM_LAYER
+	if (!HostReadFile(p_file, request.m_buffer, p_bytes, (LegoU32*) &request.m_bytesRead)) {
+#else
 	if (!ReadFile(p_file, request.m_buffer, p_bytes, &request.m_bytesRead, NULL)) {
+#endif
 		return -1;
 	}
 	return index;
@@ -39,8 +43,14 @@ LegoBool32 WaitForAudioRead(LegoS32 p_index, DWORD* p_bytesRead)
 		return FALSE;
 	}
 	AudioReadRequest& request = g_audioReadRequests[p_index];
+#if LR2_PLATFORM_LAYER
+	// Reads are never overlapped (m_overlapped is only ever 0): nothing to
+	// wait for.
+	if (request.m_overlapped == 1) {
+#else
 	if (request.m_overlapped == 1 &&
 		!GetOverlappedResult(request.m_file, &request.m_operation, &request.m_bytesRead, TRUE)) {
+#endif
 		request.m_active = 0;
 		return FALSE;
 	}
@@ -70,11 +80,16 @@ LegoBool32 FindCompletedAudioRead(LegoS32* p_index)
 	for (LegoS32 index = *p_index; index < 32; ++index) {
 		AudioReadRequest& request = g_audioReadRequests[index];
 		if (request.m_active == 1) {
+#if LR2_PLATFORM_LAYER
+			// Reads are never overlapped (m_overlapped is only ever 0).
+			if (request.m_overlapped == 1) {
+#else
 			if (request.m_overlapped == 1 &&
 				!GetOverlappedResult(request.m_file, &request.m_operation, &request.m_bytesRead, FALSE)) {
 				if (GetLastError() == ERROR_IO_PENDING) {
 					continue;
 				}
+#endif
 				request.m_bytesRead = 0;
 			}
 			request.m_active = 0;

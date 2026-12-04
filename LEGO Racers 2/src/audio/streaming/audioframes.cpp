@@ -118,7 +118,11 @@ void AudioService::ProcessAudioSourceFrames()
 			continue;
 		}
 		if (source->m_unk0x40 != 0) {
+#if LR2_PLATFORM_LAYER
+			HostAudioBufferSetVolume(source->m_playbackBuffer, -8000);
+#else
 			source->m_playbackBuffer->SetVolume(-8000);
+#endif
 			if (source->m_unk0x44 == 0) {
 				CharBuffer24 name;
 				memcpy(name.m_data, source->m_unkName0x4c, sizeof(name.m_data));
