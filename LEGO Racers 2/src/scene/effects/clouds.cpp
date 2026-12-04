@@ -195,7 +195,7 @@ GameObject* __fastcall DestroyClouds(GameObject* p_object, void*, LegoU32 p_flag
 void Clouds::Destruct()
 {
 	m_vtable = &g_cloudsDispatch;
-	GameObject::~GameObject();
+	this->GameObject::~GameObject();
 }
 
 // Retail 0x0046aab0 (slot +0x10; inside the inventory entry at 0x0046aaa0).

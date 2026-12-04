@@ -1,7 +1,14 @@
 #ifndef LR2_GAMELIGHT_H
 #define LR2_GAMELIGHT_H
 
+// Off Windows (and in the render-types check, LR2_HOST_RENDER_OWN_TYPES) the
+// Direct3D records come from the host layer (docs/renderer-port.md). Tested
+// without portable.h, which this header does not include first.
+#if defined(_WIN32) && !(defined(LR2_HOST_RENDER_OWN_TYPES) && LR2_HOST_RENDER_OWN_TYPES)
 #include "directx8.h"
+#else
+#include "platform/host/hostrendertypes.h"
+#endif
 #include "game/objects/gamemanager.h"
 #include "math/vector3.h"
 

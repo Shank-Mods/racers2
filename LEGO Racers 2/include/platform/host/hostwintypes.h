@@ -182,6 +182,33 @@ inline bool IsEqualGUID(REFGUID p_a, REFGUID p_b)
 #define E_OUTOFMEMORY ((HRESULT) 0x8007000EL)
 #define E_INVALIDARG ((HRESULT) 0x80070057L)
 
+// The two headers of a .bmp file (render/capture/screenshotcapture.cpp
+// writes them as they are: little-endian hosts only, until the byte-order
+// work covers it).
+#pragma pack(push, 2)
+typedef struct tagBITMAPFILEHEADER {
+	WORD bfType;
+	DWORD bfSize;
+	WORD bfReserved1;
+	WORD bfReserved2;
+	DWORD bfOffBits;
+} BITMAPFILEHEADER;
+#pragma pack(pop)
+
+typedef struct tagBITMAPINFOHEADER {
+	DWORD biSize;
+	LONG biWidth;
+	LONG biHeight;
+	WORD biPlanes;
+	WORD biBitCount;
+	DWORD biCompression;
+	DWORD biSizeImage;
+	LONG biXPelsPerMeter;
+	LONG biYPelsPerMeter;
+	DWORD biClrUsed;
+	DWORD biClrImportant;
+} BITMAPINFOHEADER;
+
 #endif // !_WIN32
 
 #endif // LR2_HOSTWINTYPES_H

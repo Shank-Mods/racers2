@@ -23,7 +23,9 @@
 #include <new.h>
 #include <stdio.h>
 #include <string.h>
+#if !LR2_PLATFORM_LAYER
 #include <windows.h>
+#endif
 
 // Fork code, not in retail (no retail addresses in this file). See
 // editorview.h for the options and docs/wip/dev-tools-viz.md for the design.

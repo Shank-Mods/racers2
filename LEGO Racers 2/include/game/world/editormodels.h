@@ -53,6 +53,14 @@ inline void* operator new(size_t p_bytes, EditorModelHeap)
 {
 	return AllocateHeapMemory(p_bytes);
 }
+#if !defined(_MSC_VER)
+// VC6 sends array new expressions to operator new; standard C++ needs the
+// array form as well.
+inline void* operator new[](size_t p_bytes, EditorModelHeap)
+{
+	return AllocateHeapMemory(p_bytes);
+}
+#endif
 
 // A 32-bit material colour built from its four bytes (retail writes the bytes
 // to a stack word and reads the word back).

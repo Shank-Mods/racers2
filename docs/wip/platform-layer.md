@@ -713,6 +713,77 @@ Not done in stage 5 part 1 (next agent: part 2):
 - The test hooks' frame capture through the backend (portable form).
 - The movie player (stage 6) still uses Direct3D 8 directly.
 
+## Stage 5: render, part 2 (types off Windows, GL backend, done 2026-12-03)
+
+Branch `worktree-agent-a1a00ebfb98f05947`, based on part 1
+(`worktree-agent-a6aee28e0fc5b2524`, 574f0b9e). Details:
+`docs/renderer-port.md` 3.9. Commits:
+
+1. `hostrendertypes.h`: Direct3D 8's records (SDK layout, pack 4) and the
+   fixed-function enums and constants (values generated from the SDK) when
+   `LR2_HOST_RENDER_OWN_TYPES` is 1 (default off Windows). The renderer
+   headers and `gamelight.h` include it instead of `directx8.h` in portable
+   builds; `util/d3dx8.h` is empty off Windows; BMP headers in
+   `hostwintypes.h` (non-Windows part). Portability fixes the switch
+   exposed: `visualisation.cpp` (explicit constructor call, `#if
+   LR2_MSVC_X86_TRICKS`), `clouds.cpp`/`laser.cpp`/`controllersceneobject.cpp`
+   (`this->GameObject::~GameObject()`), `editormodels.h` (array new for GCC),
+   `renderershadowshared.h` and `secondaryselectionvisuals.h` (`portable.h`
+   for `__fastcall`), `_strupr` declarations, `editorview.cpp`
+   (`<windows.h>` only in the matching build). `tests/test_render_types.py`;
+   `portable_check.py`: render without the DirectX SDK (clang-cl), the GL
+   backend with GCC, a deferred list (one unit).
+2. `hostrenderglprogram.cpp/.h`: the GL backend's pure logic (program key,
+   generated GLSL, default states, state tables, FVF layouts, texture formats
+   and conversions, read-back, caps) and `tests/test_render_gl.py` with
+   `tests/render/glprogram_test.cpp` and the trace extract.
+3. `hostrendergl.cpp` on that logic: program cache with versioned uniform
+   groups, GL textures/cube maps/uploads, buffer objects, render targets
+   (FBOs, flipped), viewport clears, modes and vsync through SDL, captures,
+   caps from the context; `hostgl.h` (textures, buffers, FBOs, optional
+   entry points), SDL2 stub (display modes, fullscreen, `SDL_Log`);
+   `tests/render/glbackend_test.cpp` (the backend against recording SDL2/GL
+   stand-ins).
+4. Documentation.
+
+Header trap: obeyed (no new include in a header the matching build reads;
+`#if LR2_PLATFORM_LAYER` around the switched includes; `renderershadowshared.h`
+and `secondaryselectionvisuals.h` gained `#include "portable.h"`, a header
+their units already include later, and objcmp shows no change).
+
+Verification:
+
+- VC6 matching build: `objcmp.py` 569 objects, 0 with different code or
+  data after each commit (`.bss` sizes only, the known noise in
+  `rendererterrain.obj`, `cardisplay.obj`, `joystickperiodic.obj`,
+  `simulationtiming.obj`, which vary between builds of the same source).
+  `compare.py`: 2236 exact, 25 near; all 5406 report entries' scores
+  identical to the part-1 baseline.
+- Portable build (VC6 `/DLR2_PORTABLE`, Direct3D 8 backend): builds.
+- `portable_check.py`: clang-cl 567/570 (the 3 DirectShow units), avr32 GCC
+  500/570 (was 287/569: `render/` and everything that only needed the
+  Direct3D records), 69 platform, 1 deferred (`game/race/legonormalracer.cpp`,
+  explicit constructor call; `game/race` belongs to other work), 0 failures;
+  backend variants 22/22; render without the DirectX SDK 104/104.
+- `tests/test_render_types.py`: every size, offset and ~700 constants equal
+  to the SDK's. `tests/test_render_gl.py`: 282 logic checks, 114 backend
+  call checks, the trace replay (4059 cases, 541 programs); all 541 programs
+  compile and link in WebGL 1 (ANGLE, GLSL ES 1.00).
+- Not run in game (no SDL2/GL build possible on this PC); the D3D8 path is
+  unchanged in code (the portable exe builds; no regression run this
+  part).
+
+Not done (next):
+
+- A real SDL2 + GL build and run (`docs/renderer-port.md` 3.8, 3.9 "needs a
+  real run"): Windows SDL2 build first, picture comparison with the D3D8
+  exe.
+- The test hooks' frame capture through the backend (portable form).
+- `core/application/applicationdispatch.h` off `<windows.h>` (12 render
+  units wait on it for GCC; it exposes 9 portability bugs elsewhere, one in
+  `game/race`), and `legonormalracer.cpp`'s explicit constructor call.
+- Movies (stage 6).
+
 ## Regression of the portable build (stage 5 part 1)
 
 `parallel_regression.py --jobs 4 --exe <copy of the stage-5 portable exe>`
@@ -723,8 +794,8 @@ after).
 
 ## Next
 
-Stage 5 part 2 (`docs/renderer-port.md` section 5): the non-Windows
-Direct3D records, then the GL backend proper and a first SDL2 + GL run.
+Stage 5 part 2 is done without a GL run (above); next a first SDL2 + GL
+build and run (`docs/renderer-port.md` 3.8 and 3.9).
 Also pending: a first real SDL2 build on Linux to check the stage-2, 3 and
 4 SDL2 backends (window, events, keyboard, pads, rumble, and sound through
 the mixer). (The `JoystickAxis::SetRange` fix of stage 3 and the music

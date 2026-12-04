@@ -98,6 +98,11 @@ void SDL_SetWindowSize(SDL_Window* window, int w, int h);
 void SDL_GetWindowPosition(SDL_Window* window, int* x, int* y);
 void SDL_SetWindowPosition(SDL_Window* window, int x, int y);
 int SDL_GetDesktopDisplayMode(int displayIndex, SDL_DisplayMode* mode);
+int SDL_GetNumDisplayModes(int displayIndex);
+int SDL_GetDisplayMode(int displayIndex, int modeIndex, SDL_DisplayMode* mode);
+int SDL_SetWindowDisplayMode(SDL_Window* window, const SDL_DisplayMode* mode);
+int SDL_SetWindowFullscreen(SDL_Window* window, Uint32 flags);
+#define SDL_BITSPERPIXEL(format) (((format) >> 8) & 0xFF)
 
 /* Mouse */
 
@@ -393,6 +398,7 @@ void SDL_LockAudioDevice(SDL_AudioDeviceID dev);
 void SDL_UnlockAudioDevice(SDL_AudioDeviceID dev);
 void SDL_CloseAudioDevice(SDL_AudioDeviceID dev);
 const char* SDL_GetError(void);
+void SDL_Log(const char* fmt, ...);
 
 /* OpenGL (stage 5: the render backend, hostrendergl.cpp) */
 

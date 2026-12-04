@@ -6,7 +6,6 @@
 #include "render/buffers/rendererbufferobjects.h"
 #include "render/models/modelresource.h"
 
-
 // Debug visualisation, per-frame part (PS2 vizAddMesh and its helpers).
 // The file-scope state below is built by start-up routines, one per
 // variable (markers in core/runtime/staticinitializers.h).
@@ -37,7 +36,13 @@ struct VizIdentityTransform : VizTransform {
 		translation.m_z = 0.0f;
 		// The real constructor runs on this object directly (VC6 accepts the
 		// explicit call), as retail's start-up code calls it on the global.
+#if LR2_MSVC_X86_TRICKS
 		this->VizTransform::VizTransform(&translation, &rotation, &scale);
+#else
+		// Standard C++ has no explicit constructor call; VizTransform has no
+		// virtual functions, so assigning a constructed one is the same.
+		*static_cast<VizTransform*>(this) = VizTransform(&translation, &rotation, &scale);
+#endif
 	}
 	VizIdentityTransform& operator=(const VizTransform& p_transform)
 	{

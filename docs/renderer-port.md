@@ -153,8 +153,8 @@ fallback.
 | 0x142 `XYZ|DIFFUSE|TEX1` | 24 | particles, effects, unlit coloured quads (`DrawPrimitiveUP` strips) |
 | 0x152 `XYZ|NORMAL|DIFFUSE|TEX1` | 36 | terrain, vertex-coloured models |
 | 0x212 `XYZ|NORMAL|TEX2` | 40 | two-coordinate models (lightmap/detail) |
-| 0x1c4 `XYZRHW|DIFFUSE|SPECULAR|TEX1` | 28 | 2D: HUD, menus, sprites, text; the specular stream; the stencil overlay |
-| 0x144 `XYZRHW|DIFFUSE|TEX1` | 24 | terrain after `ProcessVertices` (software T&L only) |
+| 0x1c4 `XYZRHW|DIFFUSE|SPECULAR|TEX1` | 32 | 2D: HUD, menus, sprites, text; the specular stream; the stencil overlay |
+| 0x144 `XYZRHW|DIFFUSE|TEX1` | 28 | terrain after `ProcessVertices` (software T&L only) |
 
 Colours are `D3DCOLOR` (`0xAARRGGBB` as a 32-bit number); positions and
 normals floats; texture coordinates float pairs (three for the reflection
@@ -241,7 +241,7 @@ draw with.
 Same shape as input (stage 3) and sound (stage 4): Direct3D 8's own subset
 as **plain functions on opaque handles**, with Direct3D's records, numbers
 and HRESULTs as the vocabulary (`hostrendertypes.h` = `<d3d8.h>` on
-Windows; the same records elsewhere, part 2). Handles: `HostRender`
+Windows; elsewhere the same records and constants, see 3.9). Handles: `HostRender`
 (IDirect3D8), `HostRenderDevice`, `HostRenderBaseTexture` with
 `HostRenderTexture` and `HostRenderCubeTexture` derived from it,
 `HostRenderSurface`, `HostRenderVertexBuffer`, `HostRenderIndexBuffer`.
@@ -319,7 +319,7 @@ core only; extensions optional: S3TC, anisotropy).
 | `CheckDeviceFormat` | the table in 3.5; depth: D24S8 yes (GL 2.1 and ES 2 with `OES_packed_depth_stencil`, else D16 only: no stencil shadows) |
 | `CreateDevice`, `Reset` | the context exists already (SDL); `Reset` = resize/mode change, objects are never lost: `TestCooperativeLevel` always `D3D_OK` |
 | `HostRenderDevice` | state: the render-state and stage-state arrays as Direct3D numbers, transforms, lights, material, viewport, bound textures/streams/indices; a "dirty" mask |
-| vertex buffer | CPU memory (the game writes into it between Lock and Unlock), plus a GL buffer object for `WRITEONLY` static buffers, refreshed on Unlock (`glBufferSubData`; `DISCARD`: `glBufferData(NULL)` then data); dynamic ones may draw from client memory |
+| vertex buffer | CPU memory (the game writes into it between Lock and Unlock) plus a GL buffer object, refreshed on Unlock (`glBufferSubData` of the locked range; whole and `DISCARD` locks: `glBufferData`) |
 | index buffer | the same (`GL_UNSIGNED_SHORT`) |
 | texture | CPU copies of each level for `SYSTEMMEM` ones; `DEFAULT` ones a GL texture; `UpdateTexture` uploads; `LockRect`/`UnlockRect` on a level surface of a `DEFAULT` texture uploads that level on unlock |
 | surface | a level of a texture, a cube face, the back buffer, the depth buffer or a CPU image surface (`CreateImageSurface`) |
@@ -542,6 +542,105 @@ vendor so `ConfigureNvidiaWorkaround` stays off.
 - A render trace of the GL build (the same trace code moved into a shared
   helper) must show the same state stream as the D3D8 build.
 
+### 3.9 Implementation status (part 2, 2026-12-03)
+
+**Types off Windows.** `platform/host/hostrendertypes.h` defines, when
+`LR2_HOST_RENDER_OWN_TYPES` is 1 (the default off Windows; selectable on
+Windows for checks), Direct3D 8's records with the SDK's layout (packed to
+4 like the SDK: `D3DADAPTER_IDENTIFIER8` is 1068 bytes) and the SDK's enums
+and constants for the fixed-function pipeline (about 700: render and stage
+states, operations, arguments, FVF bits, formats, pools, usages, locks,
+caps bits, creation flags, `D3DERR_*`, the D3DX filters; values generated
+from the SDK; programmable-shader tokens, patches and clip status left
+out). No COM interfaces. `tests/test_render_types.py` compiles a dump of
+every size, offset and constant against the SDK and against the own
+definitions (VC6) and compares them: identical. The renderer headers
+(`renderer.h`, `rendererbufferobjects.h`, `pixelformat.h`,
+`renderertexturemanager.h`, `rendererrecords.h`, `gamelight.h`) include it
+instead of `directx8.h` in portable builds; `util/d3dx8.h` is empty off
+Windows. Matching build: preprocessor only, objcmp unchanged.
+
+Result: all 98 `render/` units (plus the lights and the render backends,
+104 with the new logic unit) compile with clang-cl and no DirectX SDK on the include path
+(`portable_check.py`, "render without the DirectX SDK"), and 86 of 98 with
+avr32-g++; the other 12 include `core/application/application.h`, whose
+`applicationdispatch.h` still includes `<windows.h>` (stage 2's window
+code). Making that header portable lets 9 more game units reach GCC, which
+then fail on portability bugs outside the renderer (explicit constructor and
+destructor calls, `__fastcall` headers without `portable.h`, extern/static
+mismatches), one of them in `game/race`: left for the owners of that code.
+The header switch already exposed one such unit, `legonormalracer.cpp`
+(`this->LegoRacer::LegoRacer(...)`), listed as deferred in
+`portable_check.py`; the other five were fixed.
+
+**The GL backend.** Two files: `hostrenderglprogram.cpp/.h` (the pure logic,
+no GL calls, unit-tested) and `hostrendergl.cpp` (the GL calls).
+
+| Part | Status |
+| --- | --- |
+| Program key | FVF class and attributes, lighting with the type of each of 8 enabled slots, material sources (COLOR1/COLOR2 resolved against the vertex format), specular, local viewer, normalisation; up to 8 stages until the first `DISABLE`: colour and alpha operation, ARG0/1/2 with modifiers (only the ones the operation reads), `RESULTARG` TEMP, texture kind (none/2D/cube, and only for stages that read the texture), coordinate source (pass-through set, camera-space normal, position, reflection vector), texture-transform count and projection; alpha test function; fog mode (table, else vertex); render-target y flip; host byte order. Hashed (FNV-1a) and cached per device |
+| Generated GLSL | GLSL 1.10 / ES 1.00 common subset. Vertex: world-view and projection as uploaded (no transposes), Direct3D's depth range folded in (`z' = 2(MinZ w + (MaxZ - MinZ) z) - w`), XYZRHW with the +0.5 pixel-centre rule, colour swizzle `.bgra` (`.gbar` big-endian), Direct3D 8 lighting per vertex (directional, point with range and attenuation, spot with the theta/phi/falloff cone, ambient, specular with the local-viewer half vector, clamped sums, material sources), texture coordinates with Direct3D's padding ((u, v) is (u, v, 1, 0)), generation and transform. Fragment: every `D3DTOP_*` except PREMODULATE and the bump-map ones (passed through; not in the caps), `COMPLEMENT`/`ALPHAREPLICATE`, TEMP, clamp per stage, DOT3 in all four channels, the specular add, linear/exp/exp2 fog on eye depth, alpha test on 8-bit alpha with `discard`. A stage that reads TEXTURE with nothing bound reads white |
+| State | blend (factors incl. BOTHSRCALPHA, equation; MIN/MAX not on ES), depth test/func/write, cull by the screen-picture rule (flipped in render targets), stencil with INCR/DECR as wrap and INCRSAT/DECRSAT as clamp, z bias as polygon offset, dither, colour mask, wireframe (desktop). Applied only when a state changed |
+| Uniforms | six groups (transforms, viewport, texture matrices, lights, material, constants), each re-uploaded to a program only when its version changed since that program last drew; lights in view space with the current view |
+| Buffers | vertex/index buffers are buffer objects with a CPU copy; Unlock uploads the locked range (`glBufferSubData`), whole or DISCARD locks re-specify (`glBufferData`, DYNAMIC or STATIC usage); `DrawIndexedPrimitive` puts the base vertex in the attribute offsets (GLES 2 has no base-vertex draws); `DrawPrimitiveUP` streams through one buffer (`GL_STREAM_DRAW`) |
+| Textures | SYSTEMMEM textures are CPU levels; DEFAULT/MANAGED ones a GL texture with every level's storage made at creation (`GL_TEXTURE_MAX_LEVEL` on desktop), plus CPU levels only once locked. `UpdateTexture` uploads the source's written levels (matched by size); Unlock of a GL texture's level uploads it; `D3DXLoadSurfaceFromSurface` converts on the CPU (uncompressed formats, point-sampled scaling) and uploads. Formats per 3.5 (conversions on ES 2; X formats forced opaque); DXT reported unsupported unless `EXT_texture_compression_s3tc` (then uploaded as blocks). Cube maps in Direct3D's face order. Sampler state from the stage, set on the texture when it changes; GLES 2 drops mipmapping for incomplete chains; cube maps clamp |
+| Render targets | a frame buffer object per render-target texture (level 0) with its own D24S8 (or D16) renderbuffer, the image drawn upside down (clip y negated, winding flipped, viewport y not flipped) so it samples as Direct3D's; `SetRenderTarget` resets the viewport as Direct3D 8 does; FBO functions loaded from the core or EXT names, optional |
+| Frame | `Clear` clears the viewport (scissor), as Direct3D; `Present` swaps; fullscreen through `SDL_SetWindowDisplayMode` + `SDL_SetWindowFullscreen`, windowed through `SDL_SetWindowSize`; vsync only fullscreen with `INTERVAL_ONE` (Direct3D 8 windowed never waits); display modes from SDL (each in 32 and 16 bits) |
+| Captures | `CopyRects`/`GetFrontBuffer` from the back buffer: `glReadPixels` of the window's buffer (bound temporarily when a texture is the target), rows flipped, into A8R8G8B8/X8R8G8B8/R5G6B5/X1R5G5B5 |
+| Caps | 3.7, from the context's features once it exists (version, extensions, stencil bits, texture size and units); before it exists (the game asks first) the assumed features of the window SDL was asked for (24-bit depth, 8-bit stencil, BGRA on desktop) |
+
+Still to do: the test hooks' capture through the backend (they call
+Direct3D's `CaptureBackBuffer` in `forktesthooks.cpp`, not edited here; the
+backend's `CopyRects` path is what they would use), `ProcessVertices`
+(software T&L only; the caps report hardware), anisotropy, PREMODULATE and
+bump mapping, the depth clear value (always 1.0 in the game), the movie
+player (stage 6).
+
+**Tested without SDL2 or GL** (`tests/test_render_gl.py`, VC6 harnesses):
+
+- `tests/render/glprogram_test.cpp`: 282 checks of the pure logic: every
+  state table (compare, blend pairs of the trace, stencil wrap, cull with
+  and without flip, address, filters, primitives, z bias), matrices
+  (GLSL's `M * v` on the uploaded floats equals Direct3D's `v * M`; the row
+  product order; normal matrix of scales and rotations), depth (0..w to
+  -w..w, MinZ/MaxZ), pre-transformed vertices (pixel centres, viewport
+  offsets, flip), the viewport y, all eight traced FVF layouts, texture
+  formats for GL 2.1 and ES 2 with and without BGRA and on big-endian
+  hosts, every texel conversion, surface conversion, read-back, caps and
+  format answers, light uniforms, and the generated programs of the traced
+  combinations (expected GLSL fragments).
+- A replay of the traced draws: the [draw stages] and [draw states] rows
+  of the six traces (`tests/render/render-trace-draws.txt`: 10 stage rows,
+  55 state rows) combined into every stage chain they can form with every
+  state row, with two light sets and two material-source sets, plus every
+  texture operation, fog mode and alpha function, coordinate source and
+  transform: 4059 cases, 541 distinct programs, all generated.
+- All 541 programs compiled and linked by WebGL 1 (ANGLE over Direct3D
+  11, GLSL ES 1.00, the GLES 2 dialect) in a browser:
+  `python tests/test_render_gl.py --programs <folder>` writes them and a
+  page (`glsl-check.html`) that compiles each; 541 of 541 ok. No offline
+  GLSL validator (glslang) is on this PC; the desktop GLSL 1.10 dialect
+  differs only in the `#ifdef GL_ES` precision lines.
+- `tests/render/glbackend_test.cpp`: `hostrendergl.cpp` itself, driven
+  through the render interface against recording SDL2 / GL stand-ins: 114
+  checks of the calls it makes (adapter and caps, fullscreen/windowed mode
+  and vsync, texture creation/upload/`UpdateTexture`/locked-level upload,
+  cube faces, buffer `BufferData`/`BufferSubData`/DISCARD, a lit textured
+  indexed draw: attribute slots and base-vertex offsets, index offset,
+  blend, winding, z bias, sampler state; program and state caching; a
+  `DrawPrimitiveUP` 2D quad; stencil volumes INCR/DECR wrap with
+  `ZERO/ONE`; viewport and clear scissor y; render target FBO, flipped
+  winding and back; the hooks' capture with the row flip).
+
+**Needs a real SDL2 + GL run** (none on this PC): that the context, window
+and swap work; the pictures: sky box and cube-map reflections (face
+orientation and the reflection-vector convention, written as Direct3D's
+documented formula with the local viewer the game uses), the stencil
+shadows, render-to-texture orientation, half-pixel HUD alignment, the
+lighting against the Direct3D picture (3.8); GLES 2 drivers' behaviour
+(precision, incomplete mip chains); performance (per-draw uniform and state
+traffic, the streaming buffer for 1 million UP draws per run).
+
 ## 4. Wii: GX backend notes
 
 GX is fixed-function like Direct3D 8, so it maps more directly than GL:
@@ -619,15 +718,12 @@ GX is fixed-function like Direct3D 8, so it maps more directly than GL:
 ## 5. Order of work
 
 1. (done) Seam, D3D8 backend, trace, inventory; this page.
-2. `hostrendertypes.h` for non-Windows hosts: the Direct3D 8 records and
-   constants the renderer uses (D3DCAPS8, D3DLIGHT8, D3DMATERIAL8,
-   D3DMATRIX, D3DVIEWPORT8, D3DPRESENT_PARAMETERS, D3DSURFACE_DESC,
-   D3DLOCKED_RECT, D3DDISPLAYMODE, D3DADAPTER_IDENTIFIER8, the enums and
-   `D3D*` constants, `D3DERR_*`), so `render/` compiles with GCC (the avr32
-   check) as `input/` and `audio/` do. Then the renderer headers include
-   `hostrendertypes.h` instead of `directx8.h` in portable builds (watch the
-   header trap: portable builds only).
-3. GL backend. **Skeleton done** (`src/platform/host/hostrendergl.cpp`,
+2. (done, part 2) `hostrendertypes.h` for non-Windows hosts; the renderer
+   headers include it in portable builds (3.9).
+3. GL backend. **Part 2 done** (3.9): generated programs for the whole
+   operation set, lighting, alpha test, fog, GL textures and formats,
+   buffer objects, render targets, modes, captures, caps; tested without
+   GL. Part 1, the skeleton (`src/platform/host/hostrendergl.cpp`,
    part 1): every interface function answered (one adapter, the caps of
    3.7, the formats of 3.5 without DXT), the context on the SDL2 window,
    clears, viewports, transforms, depth/blend/cull/stencil/z-bias state,
@@ -639,11 +735,9 @@ GX is fixed-function like Direct3D 8, so it maps more directly than GL:
    ES 2 subset through `SDL_GL_GetProcAddress`, so no GL header or library
    is needed to build; `portable_check.py` compiles it (and two renderer
    units without the Direct3D 8 backend) against the SDL2 stub with
-   clang-cl. Not built against a real SDL2 or run yet. Next: the generated
-   programs (start with the ten traced combinations, then the whole
-   operation set), GL textures, lighting, alpha test, fog, render targets,
-   modes.
-4. SDL2 app backend: `SDL_WINDOW_OPENGL`, context, swap, mode switching.
+   clang-cl. Not built against a real SDL2 or run yet.
+4. SDL2 app backend: `SDL_WINDOW_OPENGL`, context, swap (done in part 1);
+   mode switching is in the render backend's `Reset` (part 2).
 5. A Windows SDL2+GL build running the test hooks and the regression; a
    Linux build (stage 7).
 6. GX backend with the Wii stages.

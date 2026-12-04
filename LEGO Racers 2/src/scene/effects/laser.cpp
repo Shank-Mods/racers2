@@ -215,7 +215,7 @@ GameObject* __fastcall DestroyLaser(GameObject* p_object, void*, LegoU32 p_flags
 void Laser::Destruct()
 {
 	m_vtable = &g_laserDispatch;
-	GameObject::~GameObject();
+	this->GameObject::~GameObject();
 }
 
 // Slot +0x10. On the first setup builds the segments: segment i runs from

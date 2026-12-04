@@ -2,7 +2,11 @@
 #define LR2_PIXELFORMAT_H
 
 #include "decomp.h"
+#if LR2_PLATFORM_LAYER
+#include "platform/host/hostrendertypes.h"
+#else
 #include "directx8.h"
+#endif
 #include "types.h"
 
 #include <stddef.h>
