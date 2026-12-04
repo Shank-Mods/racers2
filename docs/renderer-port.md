@@ -153,8 +153,8 @@ fallback.
 | 0x142 `XYZ|DIFFUSE|TEX1` | 24 | particles, effects, unlit coloured quads (`DrawPrimitiveUP` strips) |
 | 0x152 `XYZ|NORMAL|DIFFUSE|TEX1` | 36 | terrain, vertex-coloured models |
 | 0x212 `XYZ|NORMAL|TEX2` | 40 | two-coordinate models (lightmap/detail) |
-| 0x1c4 `XYZRHW|DIFFUSE|SPECULAR|TEX1` | 28 | 2D: HUD, menus, sprites, text; the specular stream; the stencil overlay |
-| 0x144 `XYZRHW|DIFFUSE|TEX1` | 24 | terrain after `ProcessVertices` (software T&L only) |
+| 0x1c4 `XYZRHW|DIFFUSE|SPECULAR|TEX1` | 32 | 2D: HUD, menus, sprites, text; the specular stream; the stencil overlay |
+| 0x144 `XYZRHW|DIFFUSE|TEX1` | 28 | terrain after `ProcessVertices` (software T&L only) |
 
 Colours are `D3DCOLOR` (`0xAARRGGBB` as a 32-bit number); positions and
 normals floats; texture coordinates float pairs (three for the reflection
