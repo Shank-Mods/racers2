@@ -207,10 +207,10 @@ LegoU32* __fastcall ReorderCharacterCollisionColor(LegoU32* p_output, void*, con
 {
 	LegoU8* output = (LegoU8*) p_output;
 	const LegoU8* input = (const LegoU8*) p_input;
-	output[2] = input[0];
-	output[1] = input[1];
-	output[0] = input[2];
-	output[3] = input[3];
+	output[LR2_WORD_BYTE(2)] = input[0];
+	output[LR2_WORD_BYTE(1)] = input[1];
+	output[LR2_WORD_BYTE(0)] = input[2];
+	output[LR2_WORD_BYTE(3)] = input[3];
 	return p_output;
 }
 

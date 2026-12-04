@@ -318,7 +318,7 @@ void DisplayRenderer::SetAmbientColorFloats(const LegoFloat* p_color)
 #else
 	roundedChannel = RoundToNearestEvenInt(scaledChannel);
 #endif
-	ambientBytes[2] = (LegoU8) roundedChannel;
+	ambientBytes[LR2_WORD_BYTE(2)] = (LegoU8) roundedChannel;
 	scaledChannel = p_color[1] * 255.0f;
 #if LR2_MSVC_X86_TRICKS
 	__asm {
@@ -328,7 +328,7 @@ void DisplayRenderer::SetAmbientColorFloats(const LegoFloat* p_color)
 #else
 	roundedChannel = RoundToNearestEvenInt(scaledChannel);
 #endif
-	ambientBytes[1] = (LegoU8) roundedChannel;
+	ambientBytes[LR2_WORD_BYTE(1)] = (LegoU8) roundedChannel;
 	scaledChannel = p_color[2] * 255.0f;
 #if LR2_MSVC_X86_TRICKS
 	__asm {
@@ -338,7 +338,7 @@ void DisplayRenderer::SetAmbientColorFloats(const LegoFloat* p_color)
 #else
 	roundedChannel = RoundToNearestEvenInt(scaledChannel);
 #endif
-	ambientBytes[0] = (LegoU8) roundedChannel;
+	ambientBytes[LR2_WORD_BYTE(0)] = (LegoU8) roundedChannel;
 	scaledChannel = p_color[3] * 255.0f;
 #if LR2_MSVC_X86_TRICKS
 	__asm {

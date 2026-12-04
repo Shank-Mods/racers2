@@ -140,7 +140,11 @@ Beyond compiling:
   save data) by casting buffers to structures. All files are little-endian;
   a big-endian port (Wii) must swap on load. `LR2_BIG_ENDIAN` /
   `LR2_SWAP_ON_LOAD` (`util/portable.h`) and `util/byteorder.h` do this; the
-  formats and their status are in `docs/data-formats.md`.
+  formats and their status are in `docs/data-formats.md`. Data the game
+  writes with one width and reads with another in memory (colour bytes of a
+  `u32`, controller input words, bitfields read as masks) uses
+  `LR2_WORD_BYTE` / `LR2_LE_WORD` from `util/portable.h` or reversed
+  bitfields; list in `docs/data-formats.md`, "In-memory byte order".
 - **Pointer size.** The code assumes 32-bit pointers in places (pointers
   stored in `LegoU32` fields and table words, structure sizes from retail).
   A 64-bit port needs those found and fixed; 32-bit targets (Wii) do not.

@@ -844,10 +844,10 @@ LegoU32 WeaponPickupBandRenderer::Update()
 	m_bandRotation.m_z += m_bandRotationStep.m_z;
 	m_bandMatrix.FUN_004a4f60(&m_bandRotation.m_x);
 	bytes = (LegoU8*) BuildAnimationHueColor(&color, m_bandHue >> 16, 0x3ff, 0x3ff);
-	m_bandColor[0] = bytes[2] * (1.0f / 255.0f);
-	m_bandColor[1] = bytes[1] * (1.0f / 255.0f);
-	m_bandColor[2] = bytes[0] * (1.0f / 255.0f);
-	m_bandColor[3] = bytes[3] * (1.0f / 255.0f);
+	m_bandColor[0] = bytes[LR2_WORD_BYTE(2)] * (1.0f / 255.0f);
+	m_bandColor[1] = bytes[LR2_WORD_BYTE(1)] * (1.0f / 255.0f);
+	m_bandColor[2] = bytes[LR2_WORD_BYTE(0)] * (1.0f / 255.0f);
+	m_bandColor[3] = bytes[LR2_WORD_BYTE(3)] * (1.0f / 255.0f);
 	m_bandMaterialRecord->m_scaledColor1[0] = m_bandColor[0];
 	m_bandMaterialRecord->m_scaledColor1[1] = m_bandColor[1];
 	m_bandMaterialRecord->m_scaledColor1[2] = m_bandColor[2];
@@ -862,10 +862,10 @@ LegoU32 WeaponPickupBandRenderer::Update()
 	m_shellRotation.m_z += m_shellRotationStep.m_z;
 	m_shellMatrix.FUN_004a4f60(&m_shellRotation.m_x);
 	bytes = (LegoU8*) BuildAnimationHueColor(&color, m_shellHue >> 16, 0x3ff, 0x3ff);
-	m_shellColor[0] = bytes[2] * (1.0f / 255.0f);
-	m_shellColor[1] = bytes[1] * (1.0f / 255.0f);
-	m_shellColor[2] = bytes[0] * (1.0f / 255.0f);
-	m_shellColor[3] = bytes[3] * (1.0f / 255.0f);
+	m_shellColor[0] = bytes[LR2_WORD_BYTE(2)] * (1.0f / 255.0f);
+	m_shellColor[1] = bytes[LR2_WORD_BYTE(1)] * (1.0f / 255.0f);
+	m_shellColor[2] = bytes[LR2_WORD_BYTE(0)] * (1.0f / 255.0f);
+	m_shellColor[3] = bytes[LR2_WORD_BYTE(3)] * (1.0f / 255.0f);
 	m_shellScaleA = (LegoFloat) sin(m_shellRotation.m_y) * 0.25f + 0.75f;
 	m_shellScaleB = (LegoFloat) cos(m_shellRotation.m_y) * 0.25f + 0.75f;
 	return 1;
@@ -1049,15 +1049,15 @@ LegoU32 BonusPickupRenderer::Update()
 
 	LegoU32 color;
 	LegoU8* bytes = (LegoU8*) BuildAnimationHueColor(&color, m_hue >> 16, 0x3ff, 0x3ff);
-	m_color[0] = bytes[2] * (1.0f / 255.0f);
-	m_color[1] = bytes[1] * (1.0f / 255.0f);
-	m_color[2] = bytes[0] * (1.0f / 255.0f);
-	m_color[3] = bytes[3] * (1.0f / 255.0f);
+	m_color[0] = bytes[LR2_WORD_BYTE(2)] * (1.0f / 255.0f);
+	m_color[1] = bytes[LR2_WORD_BYTE(1)] * (1.0f / 255.0f);
+	m_color[2] = bytes[LR2_WORD_BYTE(0)] * (1.0f / 255.0f);
+	m_color[3] = bytes[LR2_WORD_BYTE(3)] * (1.0f / 255.0f);
 	bytes = (LegoU8*) BuildAnimationHueColor(&color, opposite >> 16, 0x3ff, 0x3ff);
-	m_oppositeColor[0] = bytes[2] * (1.0f / 255.0f);
-	m_oppositeColor[1] = bytes[1] * (1.0f / 255.0f);
-	m_oppositeColor[2] = bytes[0] * (1.0f / 255.0f);
-	m_oppositeColor[3] = bytes[3] * (1.0f / 255.0f);
+	m_oppositeColor[0] = bytes[LR2_WORD_BYTE(2)] * (1.0f / 255.0f);
+	m_oppositeColor[1] = bytes[LR2_WORD_BYTE(1)] * (1.0f / 255.0f);
+	m_oppositeColor[2] = bytes[LR2_WORD_BYTE(0)] * (1.0f / 255.0f);
+	m_oppositeColor[3] = bytes[LR2_WORD_BYTE(3)] * (1.0f / 255.0f);
 	return 1;
 }
 

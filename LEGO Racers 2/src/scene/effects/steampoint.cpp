@@ -104,11 +104,11 @@ SteamPoint::SteamPoint(SteamPointTemplate* p_template) : GameObject(e_gameObject
 	memcpy(&m_data, p_template, sizeof(m_data));
 	m_vtable = &g_steamPointDispatch;
 	LegoU8* color = (LegoU8*) &m_color;
-	color[2] = m_data.m_color[0];
-	color[1] = m_data.m_color[1];
-	color[0] = m_data.m_color[2];
-	color[3] = m_data.m_color[3];
-	color[3] = 0xff;
+	color[LR2_WORD_BYTE(2)] = m_data.m_color[0];
+	color[LR2_WORD_BYTE(1)] = m_data.m_color[1];
+	color[LR2_WORD_BYTE(0)] = m_data.m_color[2];
+	color[LR2_WORD_BYTE(3)] = m_data.m_color[3];
+	color[LR2_WORD_BYTE(3)] = 0xff;
 	m_fullColor = m_color;
 	LegoS32 alpha = RoundSteamPointValue(m_data.m_alpha * 255.0f);
 	if (alpha < 0) {

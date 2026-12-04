@@ -206,10 +206,10 @@ static inline LegoU32 PackThrusterFlareColor(const LegoU8* p_color)
 {
 	LegoU32 color;
 	LegoU8* bytes = (LegoU8*) &color;
-	bytes[0] = p_color[2];
-	bytes[1] = p_color[1];
-	bytes[2] = p_color[0];
-	bytes[3] = p_color[3];
+	bytes[LR2_WORD_BYTE(0)] = p_color[2];
+	bytes[LR2_WORD_BYTE(1)] = p_color[1];
+	bytes[LR2_WORD_BYTE(2)] = p_color[0];
+	bytes[LR2_WORD_BYTE(3)] = p_color[3];
 	return color;
 }
 

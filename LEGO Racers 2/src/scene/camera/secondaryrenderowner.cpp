@@ -477,8 +477,8 @@ LegoU32 SecondaryRenderOwner::FlySecondaryRenderOwner()
 	LegoFloat pitch = (LegoS8) bytes[3] * 0.0001230314956046641f;
 	const Matrix3* rotation = DecompThiscall(&TransformDispatch(&m_physical)->m_rotation, &m_physical);
 	Vector3 forward = {rotation->m_values[0][2], rotation->m_values[1][2], rotation->m_values[2][2]};
-	LegoFloat direction = (input & 0x100) != 0 ? 1.0f : 0.0f;
-	if ((input & 0x200) != 0) {
+	LegoFloat direction = (LR2_LE_WORD(input) & 0x100) != 0 ? 1.0f : 0.0f;
+	if ((LR2_LE_WORD(input) & 0x200) != 0) {
 		direction -= 1.0f;
 	}
 	if (direction == 0.0f) {

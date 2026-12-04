@@ -9,10 +9,19 @@
 // binding (retail cRenderObject's last argument): the object loads its own
 // copy of the model instead of sharing the cached one (characters, whose
 // models are recoloured). The other bits are unknown.
+// The fields are also read as the word m_childFlags (bit 0 = m_uncachedModel);
+// big-endian GCC allocates bitfields from the most significant bit, so they
+// are listed in reverse there to keep the same bits.
 struct FoyerModelRenderFlagBits {
+#if LR2_BIG_ENDIAN
+	LegoU32 m_unk0x02 : 30;
+	LegoU32 m_unk0x01 : 1;
+	LegoU32 m_uncachedModel : 1;
+#else
 	LegoU32 m_uncachedModel : 1;
 	LegoU32 m_unk0x01 : 1;
 	LegoU32 m_unk0x02 : 30;
+#endif
 };
 
 // Construction parameters of a physical model object (retail

@@ -402,20 +402,20 @@ void MenuChoiceSelector::UpdateBounds()
 void InitializeMenuChoiceColorA()
 {
 	LegoU8* color = (LegoU8*) &g_menuChoiceColorA;
-	color[0] = 0x62;
-	color[1] = 0x6a;
-	color[2] = 0xff;
-	color[3] = 0xff;
+	color[LR2_WORD_BYTE(0)] = 0x62;
+	color[LR2_WORD_BYTE(1)] = 0x6a;
+	color[LR2_WORD_BYTE(2)] = 0xff;
+	color[LR2_WORD_BYTE(3)] = 0xff;
 }
 
 // FUNCTION: LEGORACERS2 0x0041c240
 void InitializeMenuChoiceColorB()
 {
 	LegoU8* color = (LegoU8*) &g_menuChoiceColorB;
-	color[0] = 0xc8;
-	color[1] = 0x6a;
-	color[2] = 0x62;
-	color[3] = 0xff;
+	color[LR2_WORD_BYTE(0)] = 0xc8;
+	color[LR2_WORD_BYTE(1)] = 0x6a;
+	color[LR2_WORD_BYTE(2)] = 0x62;
+	color[LR2_WORD_BYTE(3)] = 0xff;
 }
 
 // FUNCTION: LEGORACERS2 0x00426430

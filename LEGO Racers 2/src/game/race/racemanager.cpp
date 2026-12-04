@@ -2257,11 +2257,11 @@ LegoU32 __fastcall UpdateStartOfRace(GameObject* p_object, void*, LegoU32 p_fram
 		for (index = 0; index < GetRaceRacerCount(); index++) {
 			RaceRacer* racer = GetRaceRacer(index);
 			if (*GetRacerStartPower(racer) == 0.0f) {
-				if ((*((LegoRacer*) racer)->GetCharacterControllerInput(0) & 0x100) != 0) {
+				if ((LR2_LE_WORD(*((LegoRacer*) racer)->GetCharacterControllerInput(0)) & 0x100) != 0) {
 					*GetRacerStartPower(racer) = start->m_startLights->GetStartPower();
 				}
 			}
-			else if ((*((LegoRacer*) racer)->GetCharacterControllerInput(0) & 0x100) == 0) {
+			else if ((LR2_LE_WORD(*((LegoRacer*) racer)->GetCharacterControllerInput(0)) & 0x100) == 0) {
 				*GetRacerStartPower(racer) = 0.0f;
 			}
 		}

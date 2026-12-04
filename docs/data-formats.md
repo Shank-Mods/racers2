@@ -40,14 +40,14 @@ never swapped.
 | Textures | `*.MIP`, `*.tga` (and `.BIF`/`.IFL` text lists) | `render/bitmap/bitmapimage.cpp` `BitmapImage::LoadTga`; `render/resources/renderertexturecallbacks.cpp`, `renderertextureloading.cpp` | header bytes, then raw pixels | **converted** (and the little-endian-only pixel code, the TGA writer) |
 | Worlds | `Game Data\Saved Worlds\<sandy,arctic,dino,mars,carcraze>.wrl` | `game/world/legoworld.cpp` `InitializeLegoWorld`; per class `GameObjectFactoryRegistry::ConstructByClassName` | whole file; each record body is a class's template structure, kept and re-read by the objects | **converted** (all 61 classes) |
 | Terrain | `<terrain dir>\TerrData.tdf` | `scene/terrain/terrainobject.cpp` `TerrainObject::ReadTerrainData`, `CreateMip4Accels` | header field by field, then raw blocks with pointer fix-ups | **converted** (load and save) |
-| Terrain heights | `<terrain dir>\ModData.hmd` | `TerrainObject::ApplyOffsetHeights` (editor: `terraineditor.cpp` writes) | raw `s16` array | to do (build-from-heightmap path only) |
+| Terrain heights | `<terrain dir>\ModData.hmd` | `TerrainObject::ApplyOffsetHeights` (editor: `terraineditor.cpp` writes) | raw `s16` array | **converted** (load and the editor's save) |
 | Occlusion | `<terrain dir>\Occlusion Data` | `scene/terrain/terrainocclusion.cpp` `TerrainOcclusion::Load` | 3 fields, then raw blocks | **converted** (load and save) |
 | Brick collision | `*.BCD` next to each brick model | `frontend/secondary/secondarymanagerlifecycle.cpp` `LoadSecondaryCarCollisionStore`; read in `secondarycarselector.cpp` | whole file, bytes | nothing to do |
 | Sound effects | `*.aif` (the code names them `.vag`; `audio/sources/audiochannelcache.cpp` rewrites the extension) | `audio/output/audioformat.cpp` `ParseAiffAudioData` | byte by byte; AIFF is big-endian | skip the PC's PCM swap (`ConvertBigEndianPcm`) on big-endian |
 | Music | `<CD>game data\music\<world>.<n>` (RIFF WAVE, MS-ADPCM) | `audio/music/audiomusiccontroller.cpp` `DigitalMusicController::OpenWaveFile`, `DecodeAdpcmBlock` | Win32 reads into `u32` tags and a `WAVEFORMATEX` | to do with the audio stage (stage 4) |
 | Commentary | Ogg Vorbis | `audio/streaming/audiocommentary*.cpp` (libogg/libvorbis) | endian-safe libraries; apparently never started | nothing to do |
 | Movies | `Game Data\Movies\*.mpg` | DirectShow (`video/moviedirectshow.cpp`) | not parsed by the game | the port's own decoder (stage 6) |
-| Input recording | `ControlData.dat` (`/savecontroldata`, `/loadcontroldata`) | `input/controller/inputcontrollermanager.cpp` `SaveControlData` / `LoadControlData` | `u32` header, raw blocks | to do (debug feature) |
+| Input recording | `ControlData.dat` (`/savecontroldata`, `/loadcontroldata`) | `input/controller/inputcontrollermanager.cpp` `SaveControlData` / `LoadControlData` | `u32` header, raw blocks | ready patch (the file is in `input/`, owned by another branch) |
 | Text files | HUD positions, body-part lists, unique bricks, scene scripts, `.IFL`, `.BIF` | tokenizers (`io/text/token.cpp` and others) | text | nothing to do |
 
 Written by the game at run time: `GameSave`, `LR2.cfg`, `saved.ccd`, `.MIP`
@@ -479,6 +479,77 @@ Python) and compares the C++ conversion, and checks that no record is left
 unconverted. In-memory traps met here are listed under "In-memory byte
 order" below.
 
+## In-memory byte order
+
+Not file formats: places where the game writes 4 (or 2) bytes with one width
+and reads them with another. On a little-endian CPU byte `n` of a word holds
+bits `8n..8n+7`; on a big-endian CPU it holds bits `8(3-n)..`. Found with a
+source scanner (byte pointers taken from the address of wider objects, word
+pointers into byte arrays, unions of bytes or bitfields with words,
+bitfield declarations, colour packing with shifts) and checked by hand;
+bitfield layouts checked with avr32-g++ (big-endian).
+
+Conventions (2026-12-03):
+
+- A **numeric colour** (`LegoU32`, D3D `0xAARRGGBB`) is a value: the same
+  number on every host. Code that patches or reads its bytes through a byte
+  pointer uses `LR2_WORD_BYTE(n)` (`util/portable.h`; `n` on little-endian,
+  `3 - n` on big-endian).
+- A **byte colour** (`u8[4]` arrays such as the `.wrl` colours or the
+  particles' `B, G, R, A` arrays) is bytes on every host. Moving one into or
+  out of a numeric colour through a `u32` cast uses `LR2_LE_WORD` (identity
+  on little-endian, a byte swap on big-endian).
+- **Controller input words** are byte images `{u8 buttons, u8 buttons, s8
+  axis, s8 axis}` (`InputController` +0x10..0x13, filled byte by byte, stored
+  and recorded as `u32`s, read mostly as bytes). Code that tests one as a
+  number (`& 0x100`, `>> 16`) reads `LR2_LE_WORD(word)`.
+- **Bitfields that are also read as a word** are declared in reverse under
+  `LR2_BIG_ENDIAN` (GCC on big-endian allocates from the most significant
+  bit).
+
+All three macros are the identity in the matching build (objcmp: 0 changed
+objects). Fixed:
+
+| Where | What |
+| --- | --- |
+| `render/bitmap/bitmapimage.h` | flags bitfield vs `u16` mask (second part) |
+| `scene/objects/foyermodelrender.h` | `FoyerModelRenderFlagBits` (union with `m_childFlags`): reversed |
+| `math/packedquaternion.h` | 10/10/10/2 bitfield in a union with `m_bits`: reversed |
+| `game/controller/gamecontrollercameras.cpp` | `ControllerCameraFlags` cast onto the template's flag word: reversed after a 24-bit pad |
+| `frontend/secondary/secondarymanagerlifecycle.cpp` | menu camera flags written through a byte pointer (`0x80` = bit 7); menu ambient light template colour `0xff969696` stored as a `u32` but read as `u8[4]` (`LR2_LE_WORD`) |
+| `frontend/overlay/globaloverlayspritegeometry.cpp`, `globaloverlaytextgeometry.cpp`, `scene/effects/effectexplosions.cpp`, `sea.cpp` | alpha byte of a numeric colour |
+| `frontend/widgets/menuwidgetderived.cpp` | menu choice colours built byte by byte |
+| `game/runtime/gamerender.cpp` (`BuildAnimationHueColor`), `game/character/charactervisualconstructor.cpp`, `game/weapons/weaponsmanager.cpp` | hue colour built from bytes, channels read back as bytes |
+| `game/character/charactervisualbodylifecycle.cpp` (`ReorderCharacterCollisionColor`) | surface `u8[4]` R, G, B, A into a numeric colour |
+| `game/race/carwheel.cpp` | skid mark colour; ice-crack colour array passed as a `u32` |
+| `render/terrain/rendererterrain.cpp` | ambient colour packed from floats through a byte pointer |
+| `scene/effects/effectsystems.cpp` | geyser droplets: fade of the colour channels, random blue byte |
+| `scene/effects/flarecircle.cpp`, `steampoint.cpp`, `objects/thrustermobile.cpp` | template `u8[4]` R, G, B, A packed into a numeric colour |
+| `scene/effects/waterfall.cpp` | `B, G, R, A` array read as a numeric colour (`LR2_LE_WORD`); particle age's third byte (`LR2_WORD_BYTE(2)`) |
+| `scene/effects/fireworks.cpp` | numeric firework colour stored into a star's `B, G, R, A` array (`LR2_LE_WORD`) |
+| `game/world/editormodels.h` | `MakeEditorModelColor` (bytes in a union, read as the word) |
+| `game/character/charactervisualmodes.cpp`, `game/race/legobergracer.cpp`, `legomechracer.cpp`, `legonormalracer.cpp`, `racemanager.cpp`, `game/modes/bonusgamemanager.cpp`, `scene/camera/secondaryrenderowner.cpp` | controller input word tested as a number |
+| `scene/scripts/scripttrigger.cpp` | the same; not edited here (another branch owns `scene/scripts`): ready patch `scripttrigger-input-word.patch` |
+
+Checked and fine as they are: float/`u32` unions (same byte order for both
+on every host), pointer/`u32` unions (32-bit targets), byte-wise colour scaling
+where every byte gets the same factor (`ScaleEffectColor`, the steam fade,
+collision dust, sun flare scale, skid fade) or the four bytes are equal (grey
+helpers in `sunflare.cpp`, `worldrain.cpp`, `worldsnow.cpp`),
+`TerrainEdgeSelection` (equality only), `u8[4]` copies through `u32`
+(`laser.cpp`, `fireworks.cpp` sparks), `PhysicalLifecycle::m_unk0xa0` (only
+ever written and read as bytes), registry `DWORD`s (Windows only), the input
+`m_unk0x12` axis bytes and `SecondaryManagerMediaSlot::Decode` (bytes),
+colour packing with shifts (values).
+
+Left for the renderer back end (the GX/GL port): structures the
+game hands to the renderer as vertex memory carry colours in both forms:
+numeric `u32` (model vertices after the `.MD2` swap, `m_setCurrentColor`
+arguments, `Sea::m_color`) and `B, G, R, A` byte arrays (cloud and laser quad
+corners, particle records). A GX/GL back end must read each kind its own way
+(the D3D one reads them all as little-endian `u32`s). The cut network mode
+sends input words and other values in packets in host order.
+
 ## Terrain (TerrData.tdf, ModData.hmd)
 
 `TerrData.tdf` (9 files) is read by `TerrainObject::ReadTerrainData`. The
@@ -527,7 +598,10 @@ in the big-endian build. The renderer (`rendererterrain.cpp`) already reads
 the weights as a `u16` and the normals as bytes.
 
 `ModData.hmd`: `columns * rows` `s16`, no header (only when the terrain is
-built from its TGA height map, i.e. without `TerrData.tdf`).
+built from its TGA height map, i.e. without `TerrData.tdf`; none in the
+retail archive). Converted: `TerrainObject::ApplyOffsetHeights` swaps the
+array after the read; `SaveOffsetHeights` (`terraineditor.cpp`) swaps it
+around the write, since the editor keeps using it.
 
 ## Occlusion Data
 
@@ -574,5 +648,10 @@ is a Python decoder. This moves with the audio stage.
 
 `u32[4]` header `{0x12344321, 1, controller count, frame count}`, then per
 controller a `u32` present flag and, if present, `u32[0x4000]` per-frame
-input words. The words are written from a `{u8, u8, u16}` structure and read
-back as a `u32`, so their byte order needs a decision before conversion.
+input words. Each input word is a byte image `{u8 buttons, u8 buttons, s8
+axis, s8 axis}` (the declared `u16` at +0x12 is written as two axis bytes,
+`inputcontrollermapping.cpp`), so the recorded blocks are the same on every
+host and are not swapped; only the header and the present flags are
+(`SaveControlData` / `LoadControlData`). `src/input` belongs to another
+branch, so this is a ready patch (`controldata-byte-order.patch`) rather than
+a commit. Not in the retail archive (written by `/savecontroldata`).

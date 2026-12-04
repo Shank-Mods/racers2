@@ -1583,14 +1583,14 @@ LegoU32 GeyserObject::Update()
 				continue;
 			}
 			LegoU8* color = (LegoU8*) &droplet->m_color;
-			if (color[2] > 0) {
-				color[2]--;
+			if (color[LR2_WORD_BYTE(2)] > 0) {
+				color[LR2_WORD_BYTE(2)]--;
 			}
-			if (color[1] > 0) {
-				color[1]--;
+			if (color[LR2_WORD_BYTE(1)] > 0) {
+				color[LR2_WORD_BYTE(1)]--;
 			}
-			if (color[0] > 0) {
-				color[0]--;
+			if (color[LR2_WORD_BYTE(0)] > 0) {
+				color[LR2_WORD_BYTE(0)]--;
 			}
 
 			Vector3 previous = droplet->m_position;
@@ -1634,7 +1634,7 @@ LegoU32 GeyserObject::Update()
 			integers = &GetGameRandomState()->m_integerStreams[1];
 			integers->m_state = integers->m_state * integers->m_multiplier + integers->m_increment;
 			LegoU32 color = droplet->m_baseColor;
-			*(LegoU8*) &color = (LegoU8) ((integers->m_state & 0x7f) + 0x80);
+			((LegoU8*) &color)[LR2_WORD_BYTE(0)] = (LegoU8) ((integers->m_state & 0x7f) + 0x80);
 			droplet->m_color = color;
 			if ((index & 0xf) == 0) {
 				AddGeyserSpray(&vent, 2.0f);
