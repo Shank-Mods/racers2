@@ -2810,6 +2810,75 @@ nothing references by address would merge into it; the scan found none among
 the matched tables (every length difference above was explained), but the
 63 library/unmatched tables were not checked slot by slot.
 
+## Handling: slow-speed driving against retail (2026-12-03)
+
+The tester's slow-speed run (`tools/fork/keys/slowspeed-arcade.keys`,
+docs/wip/adventure.md) showed the rebuild's car rolling off the Sandy Bay
+grid differently, drifting left into the hillside and stopping 13 s in,
+where retail's kept 27-42 mph and stayed on the road.
+
+Method: `tools/fork/phystrace.py` attaches to either game as a debugger,
+breaks at physics functions (UpdateLegoCar, ApplyLegoCarForces,
+MoveLegoCar, MoveCarWheel, CarWheel::UpdateSpin, TakeCarWheelContact, the
+collision tests, AI steering points) and dumps the car, its racer, wheels
+and AI object per simulation step. The physics runs 30 fixed steps a second,
+so step N of both games can be compared bit for bit. Retail runs windowed
+(`/windowed /width 640 /height 480`), its keys written into the DirectInput
+keyboard buffer at the end of `KeyboardInputDevice::ReadState` (0x004ec590),
+so it needs no focus. Retail is deterministic (two runs identical until the
+real-time keys), and the rebuild's `/race 0` gives the same race as the
+menus. `--inject-control` copies retail's per-step control word (racer
++0xb0) into the rebuild, so both cars get the same inputs per step whatever
+the load times; `tools/fork/physcompare.py` prints the distance between the
+cars per second.
+
+Found and fixed, in the order of the first differing step:
+
+1. Car inertia (step 0): `ConstructLegoCarFromFactory` set 0.44036487,
+   0.35294119, 1.0666667; retail's words are 0x3ee177c7, 0x3eb4b4b4,
+   0x3f888888 (0.440366954, 0.352941155, 1.0666666).
+2. Float grouping (steps 1-61): VC6 without /Op regroups float sums of
+   three terms, even across statements, so a STUB written in retail's order
+   can still round differently by one ulp, and the car then left the grid
+   one step late. Retail's grouping is now pinned (a two-statement sum, or
+   `KeepFloatOrder` from the new `util/floatorder.h`, a volatile round trip)
+   in `CollectTriangleArraySphereContacts` (distance (z + x) + y),
+   `Terrain::FillCollisionTriangles` (length and plane distance (z + y) +
+   x), `MoveCarWheel` (suspension length, closing speed, normal test, slip
+   normal part, torque, traction product order), `GameManager::
+   SolveContacts` (second offset ((first - second) + point) + depth * axis)
+   and `ComputeTwoBodyContactImpulse` ((second + mass) + (first + mass)).
+   `#pragma optimize("p", on)` did not stop the regrouping; defining the
+   helper in util/portable.h flipped a register in the exact
+   LoadSecondaryNpcPortraits, hence the separate header. Check a fix by
+   disassembling the rebuild (the compare.py listing, or capstone on the
+   exe): VC6 keeps a two-term sum and a local's statement order, but merged
+   three `+=` on one struct field into one regrouped expression.
+3. The cause of the drift (step 248): `ClassifyAIObjectDirection`
+   (0x004b73d0) had its two sides swapped: retail tests the +45-degree
+   product first (ahead 0, side 1 when the -45 product is negative, behind
+   2, side 3), the draft the other way round. `CarAIObject::UpdateLane` then
+   looked for blocking cars on the wrong side, so every computer car kept
+   its starting lane offset instead of easing to the middle, and steered
+   differently from the start (car 1: -20 in retail, +10 in the rebuild).
+   The computer cars changed the player's start (catch-up scale, racer
+   +0x128, from all racers' progress; the grid neighbour) and from there
+   the whole run. Also the 45-degree angle is retail's run-time product
+   0x3f490fdc (the folded constant was one ulp less). This changes how the
+   computer racers drive in every race.
+
+Result (same per-step inputs as retail's keyed run): the player's car is
+bit-identical to retail through the start (step 272) and within 0.005
+units for 15 s, 0.05 for 21 s; it then drifts apart slowly (0.2 at 25 s,
+2 at 30 s, after the car has hit the hillside under full steering). Before
+these fixes it was 3 units off after 2 s, 15 after 10 s, and stopped at
+13 s (2.4 mph against retail's 27). All eight cars match retail through
+the start; the small differences left (one ulp from step 273 in the moving
+car's contact and tyre paths, and in a computer car's neighbour distance
+from step 173) are more float grouping in drafts not traced yet
+(`SolveContacts`' impulse loop, `UpdateSpin`, the AI's neighbour search).
+compare.py: no exact function lost (3047 before and after).
+
 ## Patterns (apply them to other drafts)
 
 - **Helpers retail wrote in line.** When a draft calls a named helper that

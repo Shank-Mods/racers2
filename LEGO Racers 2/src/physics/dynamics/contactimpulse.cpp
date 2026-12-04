@@ -1,5 +1,7 @@
 #include "physics/dynamics/contactimpulse.h"
 
+#include "floatorder.h"
+
 namespace
 {
 inline LegoFloat DotContactVectors(const Vector3& p_first, const Vector3& p_second)
@@ -72,7 +74,10 @@ void ComputeTwoBodyContactImpulse(
 			&p_contact->m_normal,
 			p_second->m_inverseInertia
 		);
-		LegoFloat denominator = secondDenominator + p_second->m_inverseMass + firstDenominator + p_first->m_inverseMass;
+		// Retail adds each body's inverse mass to its own term first:
+		// (second + second mass) + (first + first mass).
+		LegoFloat firstTerm = KeepFloatOrder(firstDenominator + p_first->m_inverseMass);
+		LegoFloat denominator = KeepFloatOrder(secondDenominator + p_second->m_inverseMass) + firstTerm;
 		LegoFloat impulse = -(restitution * velocity) / denominator;
 		StoreContactImpulse(p_first, p_contact->m_normal, &p_contact->m_point, impulse);
 		p_second->m_linearImpulse.m_x -= p_first->m_linearImpulse.m_x;

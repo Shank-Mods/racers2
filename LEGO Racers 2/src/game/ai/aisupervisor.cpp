@@ -1165,30 +1165,39 @@ LegoS32 __fastcall ClassifyAIObjectDirection(
 	const Vector3* p_axis
 )
 {
-	LegoFloat angle = 3.14159274f * 0.00555555569f * 45.0f;
+	// Retail multiplies pi by 1/180 and by 45 at run time, in single
+	// precision: 0x3f490fdc. Folded by the compiler the product rounds to
+	// 0x3f490fdb, one ulp less.
+	LegoFloat angle = 0.785398245f;
 	Vector3 forward = *p_forward;
 	forward.Normalize();
 	Vector3 turned = forward;
 	Vector3 opposite = forward;
 	RotateVectorAboutAxis(&turned, p_axis, angle, FALSE);
 	RotateVectorAboutAxis(&opposite, p_axis, -angle, FALSE);
-	LegoFloat first =
-		turned.m_y * p_direction->m_y + turned.m_z * p_direction->m_z + turned.m_x * p_direction->m_x;
-	LegoFloat second =
-		opposite.m_y * p_direction->m_y + opposite.m_z * p_direction->m_z + opposite.m_x * p_direction->m_x;
-	if (second > 0.0f) {
-		if (first > 0.0f) {
+	// (y + z) + x as retail; VC6 regroups a single three-term sum.
+	LegoFloat first = turned.m_y * p_direction->m_y + turned.m_z * p_direction->m_z;
+	first += turned.m_x * p_direction->m_x;
+	LegoFloat second = opposite.m_y * p_direction->m_y + opposite.m_z * p_direction->m_z;
+	second += opposite.m_x * p_direction->m_x;
+	// Retail tests the first (+45 degrees) product outside: positive with the
+	// second positive is ahead (0) and with it negative side 1; negative with
+	// the second negative is behind (2) and with it positive side 3. The
+	// draft had the two sides swapped, so a computer car looked for blocking
+	// cars on the wrong side and kept its lane on the starting grid.
+	if (first > 0.0f) {
+		if (second > 0.0f) {
 			return 0;
 		}
-		if (first < 0.0f) {
+		if (second < 0.0f) {
 			return 1;
 		}
 	}
-	if (second < 0.0f) {
-		if (first < 0.0f) {
+	if (first < 0.0f) {
+		if (second < 0.0f) {
 			return 2;
 		}
-		if (first > 0.0f) {
+		if (second > 0.0f) {
 			return 3;
 		}
 	}

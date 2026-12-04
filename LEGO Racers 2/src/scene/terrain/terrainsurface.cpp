@@ -292,13 +292,19 @@ void Terrain::FillCollisionTriangles(CollisionSimpleTriangles* p_shape, LegoS32 
 				LegoFloat nx = cz * by - cy * bz;
 				LegoFloat ny = cx * bz - cz * bx;
 				LegoFloat nz = cy * bx - cx * by;
-				LegoFloat inverse = 1.0f / (LegoFloat) sqrt(nz * nz + ny * ny + nx * nx);
+				// Retail adds (z, y) first, then x; VC6 reorders a single sum of
+				// three terms (no /Op), so the order is kept by two statements.
+				LegoFloat lengthSquared = nz * nz + ny * ny;
+				lengthSquared += nx * nx;
+				LegoFloat inverse = 1.0f / (LegoFloat) sqrt(lengthSquared);
 				nx = inverse * nx;
 				ny = inverse * ny;
 				nz = inverse * nz;
 				triangle->m_normal.m_y = ny;
 				triangle->m_normal.m_z = nz;
-				triangle->m_planeDistance = nz * originZ + ny * originY + nx * origin->m_x;
+				LegoFloat plane = nz * originZ + ny * originY;
+				plane += nx * origin->m_x;
+				triangle->m_planeDistance = plane;
 				triangle->m_normal.m_x = nx;
 				triangle++;
 
@@ -308,13 +314,17 @@ void Terrain::FillCollisionTriangles(CollisionSimpleTriangles* p_shape, LegoS32 
 				nx = cy * az - cz * ay;
 				ny = cz * ax - cx * az;
 				nz = cx * ay - cy * ax;
-				inverse = 1.0f / (LegoFloat) sqrt(nz * nz + ny * ny + nx * nx);
+				lengthSquared = nz * nz + ny * ny;
+				lengthSquared += nx * nx;
+				inverse = 1.0f / (LegoFloat) sqrt(lengthSquared);
 				nx = inverse * nx;
 				ny = inverse * ny;
 				nz = inverse * nz;
 				triangle->m_normal.m_y = ny;
 				triangle->m_normal.m_z = nz;
-				triangle->m_planeDistance = nz * originZ + ny * originY + nx * origin->m_x;
+				plane = nz * originZ + ny * originY;
+				plane += nx * origin->m_x;
+				triangle->m_planeDistance = plane;
 				triangle->m_normal.m_x = nx;
 				triangle++;
 			}

@@ -1,3 +1,4 @@
+#include "floatorder.h"
 #include "physics/collision/collisioncontacts.h"
 #include "physics/collision/collisionservice.h"
 #include "physics/dynamics/contactimpulse.h"
@@ -69,17 +70,17 @@ LegoS32 GameManager::SolveContacts(CollisionContact** p_contacts)
 			second = first;
 			first = (PhysicalLifecycleState*) contact.m_first;
 		}
-		contact.m_secondOffset = *DecompThiscall(&ContactDispatch(first)->m_position, first);
+		// ((first - second) + point) + penetration * axis, in this grouping
+		// as retail (VC6 merged the three updates and regrouped them).
+		const Vector3* firstPosition = DecompThiscall(&ContactDispatch(first)->m_position, first);
+		Vector3 offset = *firstPosition;
 		const Vector3* secondPosition = DecompThiscall(&ContactDispatch(second)->m_position, second);
-		contact.m_secondOffset.m_x -= secondPosition->m_x;
-		contact.m_secondOffset.m_y -= secondPosition->m_y;
-		contact.m_secondOffset.m_z -= secondPosition->m_z;
-		contact.m_secondOffset.m_x += contact.m_point.m_x;
-		contact.m_secondOffset.m_y += contact.m_point.m_y;
-		contact.m_secondOffset.m_z += contact.m_point.m_z;
-		contact.m_secondOffset.m_x += contact.m_penetration * contact.m_separationAxis.m_x;
-		contact.m_secondOffset.m_y += contact.m_penetration * contact.m_separationAxis.m_y;
-		contact.m_secondOffset.m_z += contact.m_penetration * contact.m_separationAxis.m_z;
+		offset.m_x = KeepFloatOrder(KeepFloatOrder(offset.m_x - secondPosition->m_x) + contact.m_point.m_x);
+		offset.m_y = KeepFloatOrder(KeepFloatOrder(offset.m_y - secondPosition->m_y) + contact.m_point.m_y);
+		offset.m_z = KeepFloatOrder(KeepFloatOrder(offset.m_z - secondPosition->m_z) + contact.m_point.m_z);
+		contact.m_secondOffset.m_x = contact.m_penetration * contact.m_separationAxis.m_x + offset.m_x;
+		contact.m_secondOffset.m_y = contact.m_penetration * contact.m_separationAxis.m_y + offset.m_y;
+		contact.m_secondOffset.m_z = contact.m_penetration * contact.m_separationAxis.m_z + offset.m_z;
 	}
 	for (LegoU32 pass = 0; pass < 2; ++pass) {
 		bool applied = false;

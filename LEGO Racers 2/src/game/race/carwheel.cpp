@@ -240,7 +240,11 @@ LegoU32 __fastcall MoveCarWheel(GameObject* p_object, void*)
 	delta.m_x = offset.m_x + carPosition.m_x - groundPosition.m_x;
 	delta.m_y = offset.m_y + carPosition.m_y - groundPosition.m_y;
 	delta.m_z = offset.m_z + carPosition.m_z - groundPosition.m_z;
-	LegoFloat length = axis.m_x * delta.m_x + delta.m_z * axis.m_z + delta.m_y * axis.m_y;
+	// The sums of three products below are split into two statements: VC6
+	// (no /Op) reorders a single three-term sum, and retail's order (x, z,
+	// then y here) decides the rounding the physics depends on.
+	LegoFloat length = axis.m_x * delta.m_x + delta.m_z * axis.m_z;
+	length += delta.m_y * axis.m_y;
 	if (length < 0.0f) {
 		length = 0.0f;
 	}
@@ -255,9 +259,9 @@ LegoU32 __fastcall MoveCarWheel(GameObject* p_object, void*)
 	anchorVelocity.m_z = linear->m_z + (offset.m_y * angular->m_x - offset.m_x * angular->m_y);
 	Vector3 groundVelocity;
 	ground->GetPointVelocity(&groundVelocity);
-	LegoFloat closing = (anchorVelocity.m_x - groundVelocity.m_x) * axis.m_x +
-						(anchorVelocity.m_z - groundVelocity.m_z) * axis.m_z +
-						(anchorVelocity.m_y - groundVelocity.m_y) * axis.m_y;
+	LegoFloat closing =
+		(anchorVelocity.m_x - groundVelocity.m_x) * axis.m_x + (anchorVelocity.m_z - groundVelocity.m_z) * axis.m_z;
+	closing += (anchorVelocity.m_y - groundVelocity.m_y) * axis.m_y;
 	LegoFloat force = closing * wheel->m_damping + (length - wheel->m_restLength) * wheel->m_springRate;
 	if (force > 0.0f) {
 		if (force > 25000.0f) {
@@ -267,9 +271,10 @@ LegoU32 __fastcall MoveCarWheel(GameObject* p_object, void*)
 		suspensionForce.m_y = axis.m_y * force;
 		suspensionForce.m_z = axis.m_z * force;
 	}
-	if (suspensionForce.m_z * wheel->m_contactNormal.m_z + suspensionForce.m_y * wheel->m_contactNormal.m_y +
-			suspensionForce.m_x * wheel->m_contactNormal.m_x <=
-		0.0f) {
+	LegoFloat along =
+		suspensionForce.m_z * wheel->m_contactNormal.m_z + suspensionForce.m_y * wheel->m_contactNormal.m_y;
+	along += suspensionForce.m_x * wheel->m_contactNormal.m_x;
+	if (along <= 0.0f) {
 		suspensionForce.m_x = 0.0f;
 		suspensionForce.m_y = 0.0f;
 		suspensionForce.m_z = 0.0f;
@@ -306,8 +311,9 @@ LegoU32 __fastcall MoveCarWheel(GameObject* p_object, void*)
 	slip.m_x += wheel->m_rollingVelocity.m_x;
 	slip.m_y += wheel->m_rollingVelocity.m_y;
 	slip.m_z += wheel->m_rollingVelocity.m_z;
-	LegoFloat normalPart = -(slip.m_z * wheel->m_contactNormal.m_z + slip.m_y * wheel->m_contactNormal.m_y +
-							 slip.m_x * wheel->m_contactNormal.m_x);
+	LegoFloat normalPart = slip.m_z * wheel->m_contactNormal.m_z + slip.m_y * wheel->m_contactNormal.m_y;
+	normalPart += slip.m_x * wheel->m_contactNormal.m_x;
+	normalPart = -normalPart;
 	slip.m_x = normalPart * wheel->m_contactNormal.m_x + slip.m_x;
 	slip.m_y = normalPart * wheel->m_contactNormal.m_y + slip.m_y;
 	slip.m_z = normalPart * wheel->m_contactNormal.m_z + slip.m_z;
@@ -324,7 +330,10 @@ LegoU32 __fastcall MoveCarWheel(GameObject* p_object, void*)
 	if (slipSpeed > 0.0001f) {
 		LegoFloat catchUp = *(LegoFloat*) ((LegoU8*) racer + 0x128);
 		LegoFloat carGrip = ((LegoCar*) car)->GetGripScale();
-		LegoFloat traction = grip * force * catchUp * carGrip;
+		// Retail multiplies in this order: ((grip * force) * catch-up) * car grip.
+		LegoFloat traction = grip * force;
+		traction *= catchUp;
+		traction *= carGrip;
 		if (slipSpeed < 2.0f) {
 			traction *= slipSpeed * 0.5f;
 		}
@@ -332,8 +341,9 @@ LegoU32 __fastcall MoveCarWheel(GameObject* p_object, void*)
 		sideForce.m_x = traction * slip.m_x;
 		sideForce.m_y = slip.m_y * traction;
 		sideForce.m_z = slip.m_z * traction;
-		torque = -((sideForce.m_x * rolling.m_x + sideForce.m_z * rolling.m_z + sideForce.m_y * rolling.m_y) *
-				   wheel->m_radius);
+		torque = sideForce.m_x * rolling.m_x + sideForce.m_z * rolling.m_z;
+		torque += sideForce.m_y * rolling.m_y;
+		torque = -(torque * wheel->m_radius);
 	}
 
 	Vector3 anchorPosition = anchor->m_localPosition;
