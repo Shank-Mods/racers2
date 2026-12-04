@@ -202,7 +202,7 @@ static LegoU32 __fastcall UpdateScriptTrigger(GameObject* p_object, void*, LegoF
 		}
 		LegoU32 input = 0;
 		g_inputControllerManager->GetControllerInputForOwner((LegoU32) player, &input, 0, 1);
-		if ((input & 0x2000) != 0) {
+		if ((LR2_LE_WORD(input) & 0x2000) != 0) {
 			trigger->Activate();
 			return 1;
 		}

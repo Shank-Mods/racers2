@@ -6,6 +6,9 @@
 #include "platform/timing/systemclock.h"
 
 #include <new.h>
+#if LR2_SWAP_ON_LOAD
+#include "byteorder.h"
+#endif
 
 // GLOBAL: LEGORACERS2 0x00679d48
 InputControllerManager g_inputControllerManagerStorage;
@@ -235,12 +238,20 @@ void InputControllerManager::SaveControlData(LegoU32 p_unused, const CharBuffer1
 			header[2] = m_controllerCount;
 			header[3] = m_currentFrame + 1;
 		}
+#if LR2_SWAP_ON_LOAD
+		// ControlData.dat stays little-endian. The recorded input words are
+		// byte images ({u8, u8, s8, s8}) and are written as they are.
+		SwapArray32(header, 4);
+#endif
 		file.WriteExact(header, 0x10);
 		LegoS32 index;
 		for (index = 0; index < m_controllerCount; index++) {
 			InputController* controller = m_controllers[index];
 			if (controller->m_state == 1 && controller->m_recordedInput != NULL) {
 				p_unused = 1;
+#if LR2_SWAP_ON_LOAD
+				SwapInPlace32(&p_unused);
+#endif
 				file.WriteExact(&p_unused, 4);
 				file.WriteExact(m_controllers[index]->m_recordedInput, 0x10000);
 			}
@@ -262,11 +273,17 @@ void InputControllerManager::LoadControlData(LegoU32 p_unused, const CharBuffer1
 	if (p_unused != 0) {
 		LegoU32 header[4];
 		file.Read(header, 0x10, 1);
+#if LR2_SWAP_ON_LOAD
+		SwapArray32(header, 4);
+#endif
 		if (header[0] == 0x12344321 && header[1] == 1 && (LegoS32) header[2] == m_controllerCount) {
 			ResetRecording(0);
 			LegoS32 index;
 			for (index = 0; index < m_controllerCount; index++) {
 				file.Read(header, 4, 1);
+#if LR2_SWAP_ON_LOAD
+				SwapInPlace32(&header[0]);
+#endif
 				if (header[0] == 1) {
 					m_controllers[index]->m_recordInput = 0;
 					file.Read(m_controllers[index]->m_recordedInput, 0x10000, 1);
