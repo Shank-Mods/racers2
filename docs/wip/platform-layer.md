@@ -444,13 +444,18 @@ keeps the device, `m_device = p_device`, so a later track still has it.
 ## Regression of the portable build (stage 4)
 
 `parallel_regression.py --jobs 4 --exe <copy of the stage-4 portable exe>`
-(2026-12-03, evening): in progress. While it ran, another program kept
-taking a fullscreen display (copies then start without a Direct3D device:
-the test log's `event=exit reason=process device=0` at about 2 s, the
-game's own start-up failure, which the stage-3 exe shows the same way at
-the same time). The cases that failed that way are rerun when a short
-probe race starts normally. The user's `Documents\Games\LEGO Racers 2`
-saves were unchanged (md5 before and after the first pass).
+(2026-12-03, evening): **29 of 29 ok** (24 tracks with /autodrive, 5
+attract demos, 65 s each), in three passes. While it ran another program
+kept taking a fullscreen display, and copies started then got no Direct3D
+device (test log `event=exit reason=process device=0` at about 2 s, the
+game's own start-up failure; the stage-3 exe did the same at the same
+time). Those cases were rerun after a short probe race started normally
+(`regloop.py` in the session's work folder): pass 1 race-0 tracks 1-4 ok
+(picture "unknown": the display was taken during the run, which the runner
+does not count as a failure), pass 2 race-1 tracks 1-4 ok, pass 3 the
+other 21 ok, picture changing in every case of passes 2 and 3. No crash,
+guard or hang in any pass. The user's `Documents\Games\LEGO Racers 2`
+saves were unchanged (md5 before and after).
 
 ## Next
 
