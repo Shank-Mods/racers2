@@ -33,6 +33,7 @@
 
 #include <stdlib.h>
 #include <string.h>
+#include <stdio.h> /* pl_mpeg.h names FILE in its declarations */
 
 #ifndef LR2_PLMPEG_EXTERNAL_IMPLEMENTATION
 #define PL_MPEG_IMPLEMENTATION

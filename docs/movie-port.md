@@ -180,7 +180,7 @@ The portable player (`video/movieportable.cpp`, fork code):
 - A movie that cannot be opened, or has neither usable pictures nor sound,
   returns at once; pictures without a sound device play on the host clock.
 
-## 4. The portable decoder: pl_mpeg (needs a download)
+## 4. The portable decoder: pl_mpeg
 
 Recommended: **pl_mpeg** by Dominic Szablewski
 (`https://github.com/phoboslab/pl_mpeg`, file `pl_mpeg.h`), **MIT licence**
@@ -192,10 +192,18 @@ load callback, so `hostmovieplmpeg.cpp` streams the file through the host
 file functions (never more than a ring buffer in memory: these files are up
 to 55 MB and the Wii has 88 MB in all).
 
-**What is needed:** the single file `pl_mpeg.h` from that repository
-(pinned to one commit, with its SHA-256 recorded in `3rdparty/README.md`,
-placed e.g. in `3rdparty/pl_mpeg/`). Nothing was downloaded for this stage;
-main has to ask the user. After adding it: build with
+**Added (2026-12-04, with the user's approval):** `3rdparty/pl_mpeg/pl_mpeg.h`,
+pinned to commit `c871f2be`, SHA-256 in `3rdparty/README.md`.
+`tools/fork/portable_check.py` now compiles the backend against it (GCC
+big-endian and clang-cl: OK; the backend needed `<stdio.h>` because the real
+header names `FILE`). `tools/fork/plmpeg_check.c` decodes a movie with it
+and compares against ffmpeg's frames and samples (`movietool.py decode`).
+Result on the three splashes (100-300 frames each): video mean difference
+0.2-0.6 levels of 255, largest single pixel 16 (IDCT rounding); audio
+correlation 0.9997 (LEGO) and 0.9967 (LR2) at -0.3 / -0.9 dB; the ATD splash
+has a silent track. Not yet run in game through `hostmovieplmpeg.cpp` (needs
+a portable build with `LR2_HOST_MOVIE_PLMPEG=1`, which VC6 cannot compile:
+pl_mpeg is C99). To build with it: After adding it: build with
 `LR2_HOST_MOVIE_PLMPEG=1` (and `LR2_HOST_MOVIE_DSHOW=0` on Windows) and the
 folder on the include path; the backend compiles pl_mpeg's implementation
 itself (`PL_MPEG_IMPLEMENTATION`) unless `LR2_PLMPEG_EXTERNAL_IMPLEMENTATION`

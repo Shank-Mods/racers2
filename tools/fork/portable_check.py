@@ -132,7 +132,7 @@ def check_gcc(gcc, jobs):
 
 # Backend variants: (unit, extra defines, which compilers).
 SDL_STUB = os.path.join(ROOT, "port", "sdl2-stub")
-PLMPEG_STUB = os.path.join(ROOT, "port", "plmpeg-stub")
+PLMPEG_STUB = os.path.join(ROOT, "3rdparty", "pl_mpeg")  # the real header (was port/plmpeg-stub)
 BACKEND_VARIANTS = [
     ("LEGO Racers 2/src/platform/host/hostappsdl.cpp", ["LR2_HOST_SDL=1"], ("gcc", "clang")),
     ("LEGO Racers 2/src/platform/host/hostappsdl.cpp", ["LR2_HOST_SDL=1", "LR2_HOST_POSIX=1"], ("gcc",)),
