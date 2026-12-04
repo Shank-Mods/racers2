@@ -17,7 +17,7 @@ public:
 
 	InputDeviceHandle m_device; // 0x00
 	LegoU32 m_objectOffset;     // 0x04
-	LegoU32 m_softwareRange;    // 0x08
+	LegoU32 m_softwareRange;    // 0x08, 1 when the device accepted the range (the axis is read)
 	LegoS32* m_state;           // 0x0c
 	LegoFloat m_range;          // 0x10
 	LegoFloat m_min;            // 0x14

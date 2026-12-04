@@ -59,7 +59,11 @@ LegoU32 JoystickAxis::SetRange(LegoFloat p_min, LegoFloat p_max)
 	g_lastJoystickInputResult = m_device->SetProperty(DIPROP_RANGE, &property.diph);
 #endif
 
-	if (g_lastJoystickInputResult == DI_OK) {
+	// Retail (0x004edc9a): the device accepted the range -> the axis is
+	// usable (+0x08 = 1) with the rounded limits; refused -> +0x08 = 0 and
+	// GetNormalizedValue answers 0. The rebuild had the two branches
+	// swapped, so every accepted joystick axis read 0.
+	if (g_lastJoystickInputResult != DI_OK) {
 		m_max = p_max;
 		m_min = p_min;
 		m_softwareRange = FALSE;
