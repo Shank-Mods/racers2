@@ -296,26 +296,33 @@ void WaterFall::FreeParticles()
 // missing (or always in development mode); a new model rebuilds the edges.
 // While there is a model its texture scrolls and the particles move, expire
 // and are replaced.
-// STUB: LEGORACERS2 0x004ce6c0
+// FUNCTION: LEGORACERS2 0x004ce6c0
 LegoU32 __fastcall UpdateWaterFall(GameObject* p_object, void*, LegoU32)
 {
+	GameObject* previousModel;
 	WaterFall* water = (WaterFall*) p_object;
-	GameObject* previousModel = water->m_model;
+	previousModel = water->m_model;
 	if (previousModel == NULL || water->m_developmentMode != FALSE) {
-		water->m_model = water->m_data.m_modelName.m_data[0] != '\0'
-							 ? FindGameObjectByName(water->m_data.m_modelName.m_data, 1, NULL)
-							 : NULL;
+		if (water->m_data.m_modelName.m_data[0] != '\0') {
+			water->m_model = FindGameObjectByName(water->m_data.m_modelName.m_data, 1, NULL);
+		}
+		else {
+			water->m_model = NULL;
+		}
 	}
-	if (water->m_sheet == NULL || water->m_developmentMode != FALSE) {
-		water->m_sheet = water->m_data.m_sheetName.m_data[0] != '\0'
-							 ? FindGameObjectByName(water->m_data.m_sheetName.m_data, 1, NULL)
-							 : NULL;
+	if (water->m_sheet == NULL || water->m_developmentMode) {
+		if (water->m_data.m_sheetName.m_data[0] != '\0') {
+			water->m_sheet = FindGameObjectByName(water->m_data.m_sheetName.m_data, 1, NULL);
+		}
+		else {
+			water->m_sheet = NULL;
+		}
 	}
 	if (previousModel != water->m_model) {
 		water->FreeParticles();
 		water->FindEdges(water->m_data.m_scrollDirection);
 	}
-	if (water->m_model != NULL) {
+	if (water->m_model) {
 		water->UpdateModel();
 		water->UpdateWaterSplashes();
 		water->CreateWaterSplashes();

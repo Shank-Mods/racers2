@@ -562,27 +562,27 @@ void RaceHudPositions::ReadRaceHudPositions(const LegoChar* p_path)
 	GetMemoryHeap()->Free(data);
 }
 
-// STUB: LEGORACERS2 0x0042dcb0
+// FUNCTION: LEGORACERS2 0x0042dcb0
 LegoFloat RaceHudPositions::ParseRaceHudPositionNumber(const LegoChar* p_text)
 {
 	LegoFloat whole = 0.0f;
 	while (*p_text != '.' && *p_text != 0 && *p_text >= '0' && *p_text <= '9') {
 		LegoS32 digit = *p_text - '0';
-		++p_text;
 		whole = whole * 10.0f + (LegoFloat) digit;
+		p_text += 1;
 	}
 	LegoFloat fraction = 0.0f;
 	LegoFloat scale = 1.0f;
 	if (*p_text == '.') {
-		++p_text;
+		p_text += 1;
 		while (*p_text != 0 && *p_text >= '0' && *p_text <= '9') {
-			scale = scale * 0.1f;
 			LegoS32 fractionDigit = *p_text - '0';
-			++p_text;
+			scale *= 0.1f;
 			fraction = fraction + (LegoFloat) fractionDigit * scale;
+			p_text++;
 		}
 	}
-	return whole + fraction;
+	return fraction + whole;
 }
 
 struct RaceHudDispatch {

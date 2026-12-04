@@ -753,8 +753,8 @@ static void __fastcall EmitCarWheelContactDust(PhysicalLifecycleState* p_state, 
 void CarWheel::UpdateSpin(LegoFloat p_length, LegoFloat p_torque)
 {
 	const LegoFloat pi = 3.14159265f;
-	LegoFloat drive = 0.0f;
 	LegoFloat friction = 0.0f;
+	LegoFloat drive = 0.0f;
 	CarBase* car = (CarBase*) GetWheelParent(this, NULL);
 	if (car != NULL) {
 		friction = car->GetCarBrake(m_brakeScale);
@@ -765,7 +765,7 @@ void CarWheel::UpdateSpin(LegoFloat p_length, LegoFloat p_torque)
 		friction = -friction;
 	}
 	LegoFloat net = p_torque - friction;
-	if (car != NULL) {
+	if (car) {
 		drive = -car->GetCarDrive(m_driveScale, spin);
 	}
 	if (m_inContact == 1) {
@@ -790,7 +790,7 @@ void CarWheel::UpdateSpin(LegoFloat p_length, LegoFloat p_torque)
 		m_spinAngle = pi + pi + m_spinAngle;
 	}
 	LegoFloat drawnAngle = m_spinAngle;
-	if ((m_axisFlags & 0x50) != 0) {
+	if (m_axisFlags & 0x50) {
 		drawnAngle = pi + pi - m_spinAngle;
 	}
 

@@ -545,20 +545,24 @@ void LightningBolt::FillVertices()
 // Skips the bolt when its bounding sphere is wholly outside one of the
 // camera's view planes (camera +0x270: normals, then points at +0x48; the
 // end of the normals is stored at +0x90), else draws its packet.
-// STUB: LEGORACERS2 0x004fd580
+// FUNCTION: LEGORACERS2 0x004fd580
 void LightningBolt::Render()
 {
+	LegoFloat distance;
 	const LegoU8* planes = (const LegoU8*) g_unk0x00679ef0 + 0x270;
+	const LegoU8* plane = planes;
+	LegoFloat outside;
 	const LegoU8* end = *(const LegoU8* const*) (planes + 0x90);
-	LegoFloat outside = -m_radius;
-	for (const LegoU8* plane = planes; plane < end; plane += 0x0c) {
+	outside = -m_radius;
+	while (plane < end) {
 		const LegoFloat* normal = (const LegoFloat*) plane;
 		const LegoFloat* origin = (const LegoFloat*) (plane + 0x48);
-		LegoFloat distance = (m_center.m_x - origin[0]) * normal[0] + (m_center.m_y - origin[1]) * normal[1] +
-							 (m_center.m_z - origin[2]) * normal[2];
+		distance = (m_center.m_z - origin[2]) * normal[2] +
+				   ((m_center.m_x - origin[0]) * normal[0] + (m_center.m_y - origin[1]) * normal[1]);
 		if (!(distance > outside)) {
 			return;
 		}
+		plane += 0x0c;
 	}
 	FillVertices();
 	const RendererMainDispatch* renderer = (const RendererMainDispatch*) g_displayRenderer->m_vtable;

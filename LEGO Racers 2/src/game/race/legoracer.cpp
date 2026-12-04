@@ -980,7 +980,7 @@ void RacerGhost::Replay(LegoRacer* p_racer)
 		p_racer->m_ghostAlpha = 1.0f;
 		return;
 	}
-	LegoU32 interval = m_index < m_count - 1 ? 3 : m_interval;
+	LegoU32 interval = m_index >= m_count - 1 ? m_interval : 3;
 	if (m_tick % interval == 0) {
 		m_position = m_frames[m_index].m_position;
 		m_orientation.Decode(&m_frames[m_index].m_orientation);

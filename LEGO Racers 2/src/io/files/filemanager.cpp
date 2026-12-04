@@ -324,8 +324,8 @@ BOOL __stdcall ReadCompressedData(LPVOID p_buffer, DWORD p_bytes, DWORD p_offset
 	LegoS32 blockIndex = (LegoS32) p_offset >> 17;
 	DWORD offsetInBlock = p_offset & 0x1ffff;
 	DWORD bytesUntilBlockEnd = 0x20000 - offsetInBlock;
-	LegoU8* output = (LegoU8*) p_buffer;
 	LegoS32 bytesRemaining = p_bytes;
+	LegoU8* output = (LegoU8*) p_buffer;
 
 	(void) p_flags;
 	if (bytesRemaining > 0) {

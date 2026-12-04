@@ -460,16 +460,18 @@ void __fastcall BuildLaserRing(
 	LegoFloat step = g_twoPi * 0.125f;
 	Vector3 side;
 	MakeLaserPerpendicular(&side, p_axis);
+	LegoS32 index = 0;
 	Vector3* point = p_ring;
-	for (LegoS32 index = 0; index < 8; index++) {
+	while (index < 8) {
 		*point = side;
 		RotateVectorAboutAxis(point, p_axis, (LegoFloat) index * step, 0);
-		point->m_x = p_radius * point->m_x;
 		point->m_y = p_radius * point->m_y;
+		point->m_x = p_radius * point->m_x;
 		point->m_z = p_radius * point->m_z;
 		point->m_x = p_center->m_x + point->m_x;
 		point->m_y = point->m_y + p_center->m_y;
-		point->m_z = p_center->m_z + point->m_z;
+		point->m_z = point->m_z + p_center->m_z;
+		index += 1;
 		point++;
 	}
 }

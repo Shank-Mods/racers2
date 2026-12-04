@@ -415,14 +415,14 @@ void MenuManager::SetInputEnabled(LegoU32 p_enabled)
 	HighlightMenuOption(GetMenuSelectedOption(this), 1);
 }
 
-// STUB: LEGORACERS2 0x00422fa0
+// FUNCTION: LEGORACERS2 0x00422fa0
 void MenuManager::SetMenuManagerWaitForInput(LegoU32 p_wait)
 {
-	if (p_wait == 0) {
-		m_unk0x1e0 &= ~2u;
+	if (p_wait) {
+		m_unk0x1e0 |= 2;
 	}
 	else {
-		m_unk0x1e0 |= 2;
+		m_unk0x1e0 &= ~2u;
 	}
 	SetInputEnabled(p_wait == 0);
 }

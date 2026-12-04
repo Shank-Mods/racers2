@@ -14,11 +14,12 @@
 // STUB: LEGORACERS2 0x004342a0
 void __fastcall LoadRaceHudTextures(ControllerEventRecordTable* p_records, void*, LegoU32)
 {
-	if ((p_records->m_flags & 1) != 0) {
+	if (p_records->m_flags & 1) {
 		return;
 	}
+	LegoS32 texture;
 	p_records->m_flags |= 1;
-	LegoS32 texture = g_displayRenderer->CreateTextureResource("Game Data\\HUD\\HUD Graphics 1.tga", 0, -1, 1, 1);
+	texture = g_displayRenderer->CreateTextureResource("Game Data\\HUD\\HUD Graphics 1.tga", 0, -1, 1, 1);
 	p_records->m_records[0].m_index = texture;
 	p_records->SetPixelTextureRegion(0, 0, 70, 74, 0, 0.00390625f, 0.00390625f);
 	p_records->m_records[1].m_index = texture;
@@ -127,10 +128,7 @@ void __fastcall LoadRaceHudTextures(ControllerEventRecordTable* p_records, void*
 	// Retail 0x0056be90.
 	static LegoChar mapPath[128];
 	GameControllerSession* session = GetGameControllerSession();
-	if (session->m_mode == 3) {
-		sprintf(mapPath, "Game Data\\HUD\\Bonus Games\\Map.tga");
-	}
-	else {
+	if (session->m_mode != 3) {
 		// Retail 0x0056bfb0.
 		static LegoChar world[16];
 		switch (session->m_selectedMode) {
@@ -151,6 +149,9 @@ void __fastcall LoadRaceHudTextures(ControllerEventRecordTable* p_records, void*
 			break;
 		}
 		sprintf(mapPath, "Game Data\\HUD\\Maps\\%s%d.tga", world, session->m_track);
+	}
+	else {
+		sprintf(mapPath, "Game Data\\HUD\\Bonus Games\\Map.tga");
 	}
 	p_records->m_records[28].m_index = g_displayRenderer->CreateTextureResource(mapPath, 0, -1, 1, 1);
 	p_records->m_records[28].SetFullRegion();

@@ -450,18 +450,19 @@ void __fastcall EffectSmokeDraw(void* p_object, void*)
 LegoU32 __fastcall EffectSmokeUpdate(void* p_object, void*)
 {
 	EffectSmoke* smoke = (EffectSmoke*) p_object;
+	LegoFloat scaled;
 	EffectRandomVectors* wind = ((EffectsManager*) g_gameController.m_effectsManager)->m_randomVectors;
 	Vector3 previous = wind->m_previous;
 	Vector3 current = wind->m_current;
 	void** slot = smoke->m_records;
-	for (LegoS32 index = 0; index < smoke->m_count; index++) {
+	for (LegoS32 index = 0; index < smoke->m_count; ++index) {
 		EffectParticle* particle = (EffectParticle*) *slot;
 		particle->m_width += 0.005f;
 		particle->m_height += 0.005f;
 		Vector3 velocity = particle->m_velocity;
-		velocity.m_x = velocity.m_x - previous.m_x + current.m_x;
 		velocity.m_y = velocity.m_y - previous.m_y + current.m_y;
 		velocity.m_z = velocity.m_z - previous.m_z + current.m_z;
+		velocity.m_x = velocity.m_x - previous.m_x + current.m_x;
 		particle->m_velocity = velocity;
 
 		if (particle->m_state == 1) {
@@ -480,7 +481,7 @@ LegoU32 __fastcall EffectSmokeUpdate(void* p_object, void*)
 				g_foyerSceneCirclePool.FreeRecord(particle);
 				continue;
 			}
-			LegoFloat scaled = remaining / particle->m_duration * 255.0f;
+			scaled = remaining / particle->m_duration * 255.0f;
 			LegoS32 fade = RoundFloatToInt(scaled);
 			if (fade < 0) {
 				fade = 0;
@@ -1023,7 +1024,8 @@ void EffectFlameTrails::Reset()
 {
 	m_trailCount = 0;
 	m_frame = 0;
-	LegoFloat step = g_simulationStepMilliseconds * 0.0125f * 65536.0f;
+	// The parentheses are not redundant for VC6: they change the generated code.
+	LegoFloat step = (g_simulationStepMilliseconds * 0.0125f) * 65536.0f;
 	m_frameLimit = 0x80000;
 	m_frameStep = RoundFloatToInt(step);
 	m_fadesDirty = 0;

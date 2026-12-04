@@ -1700,42 +1700,45 @@ void LegoCar::Repair(LegoFloat p_amount)
 
 // Takes damage: bricks fall off first, one per m_healthPerBrick; what is
 // left over damages the chassis. Not while being repaired in the pits.
-// STUB: LEGORACERS2 0x004447f0
+// FUNCTION: LEGORACERS2 0x004447f0
 void LegoCar::Damage(LegoFloat p_amount)
 {
 	if (!(m_health > 0.0f)) {
 		return;
 	}
-	if (m_pitContactTime != 0.0f) {
+	if (m_pitContactTime != 0) {
 		return;
 	}
 	LegoFloat health = m_health - p_amount;
 	LegoFloat chassis = 0.0f;
-	if (m_health < m_chassisHealth) {
-		chassis = p_amount;
-	}
-	else {
+	if (!(m_health < m_chassisHealth)) {
+		LegoFloat current;
 		if (health < m_chassisHealth) {
 			chassis = m_chassisHealth - health;
 			health = m_chassisHealth;
 		}
-		LegoFloat current = m_health - m_chassisHealth;
+		current = m_health - m_chassisHealth;
 		LegoFloat goal = health - m_chassisHealth;
 		LegoFloat threshold = (LegoFloat) (m_brickManager->m_attachedCount - 1) * m_healthPerBrick;
-		while (current != goal) {
-			LegoFloat step = current - goal;
-			if (step > m_healthPerBrick) {
-				step = m_healthPerBrick;
-			}
-			current -= step;
-			if (!(current > threshold)) {
-				m_brickManager->DetachFirstBrick(5.0f);
-				threshold -= m_healthPerBrick;
-			}
+		if (current != goal) {
+			do {
+				LegoFloat step = current - goal;
+				if (step > m_healthPerBrick) {
+					step = m_healthPerBrick;
+				}
+				current -= step;
+				if (!(current > threshold)) {
+					m_brickManager->DetachFirstBrick(5.0f);
+					threshold -= m_healthPerBrick;
+				}
+			} while (current != goal);
 		}
 		m_health = health;
 	}
-	if (chassis != 0.0f) {
+	else {
+		chassis = p_amount;
+	}
+	if (chassis != 0) {
 		DamageChassis(chassis);
 	}
 }

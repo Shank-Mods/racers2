@@ -922,12 +922,12 @@ LegoBool32 ControllerRecordingService::HostSession(const LegoChar* p_sessionName
 LegoBool32 ControllerRecordingService::ConnectToSession(LegoS32 p_sessionIndex)
 {
 	DecompThiscallVoid(&m_vtable->m_cancelPeerOperation, this);
-	if (m_selectedServiceProvider == -1 || m_sessionCount <= p_sessionIndex) {
+	if (m_selectedServiceProvider == -1 || p_sessionIndex >= m_sessionCount) {
 		return FALSE;
 	}
 
 	ControllerRecordingSessionRecord* record =
-		(ControllerRecordingSessionRecord*) ((LegoU8*) m_sessionRecords + p_sessionIndex * 0xd0);
+		(ControllerRecordingSessionRecord*) (p_sessionIndex * 0xd0 + (LegoU8*) m_sessionRecords);
 	HRESULT result = ((IDirectPlay8Peer*) m_primaryProvider)
 						 ->Connect(
 							 (DPN_APPLICATION_DESC*) record,
@@ -1839,9 +1839,9 @@ void ControllerRecordingProviderMap::PruneExpiredEntries()
 				ControllerRecordingProviderEntry* entry = &m_entries[index];
 				if (entry->m_state != 0) {
 					DWORD age = now - entry->m_timestamp;
-					if (age > greatestAge) {
-						oldestIndex = index;
+					if (greatestAge < age) {
 						greatestAge = age;
+						oldestIndex = index;
 					}
 				}
 			}

@@ -101,9 +101,9 @@ LegoBool32 ReverbManager::CameraHasNoVolume(GameObject* p_camera) const
 // STUB: LEGORACERS2 0x0043d870
 LegoBool32 ReverbManager::HasCameraMoved(LegoS32 p_index, LegoFloat p_x, LegoFloat p_y, LegoFloat p_z) const
 {
+	LegoFloat dz = p_z - m_lastPositions[p_index].m_z;
 	LegoFloat dx = p_x - m_lastPositions[p_index].m_x;
 	LegoFloat dy = p_y - m_lastPositions[p_index].m_y;
-	LegoFloat dz = p_z - m_lastPositions[p_index].m_z;
 	return dz * dz + dy * dy + dx * dx > 4.0f;
 }
 

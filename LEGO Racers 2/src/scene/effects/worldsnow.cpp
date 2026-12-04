@@ -246,10 +246,11 @@ static inline void SetWorldSnowSpriteTurn(GlobalOverlaySprite* p_sprite, LegoFlo
 
 // A lens position, -0.12 to 1.08 of the screen. Retail calls it on the lens
 // flake but does not read it.
-// STUB: LEGORACERS2 0x0046d7f0
+// FUNCTION: LEGORACERS2 0x0046d7f0
 LegoFloat WorldSnowLensFlake::RandomPosition()
 {
-	return (NextWorldSnowRandom() - 0.1f) * 1.2f;
+	LegoFloat result = (NextWorldSnowRandom() - 0.1f) * 1.2f;
+	return result;
 }
 
 // FUNCTION: LEGORACERS2 0x0046d830
@@ -295,10 +296,11 @@ void WorldSnowLensFlake::Start(LegoFloat p_aspect)
 
 // An offset of -25 to 25 units. Retail calls it on the system but does not
 // read it.
-// STUB: LEGORACERS2 0x0046d9e0
+// FUNCTION: LEGORACERS2 0x0046d9e0
 LegoFloat WorldSnowSystem::RandomOffset()
 {
-	return (NextWorldSnowRandom() - 0.5f) * 50.0f;
+	LegoFloat result = (NextWorldSnowRandom() - 0.5f) * 50.0f;
+	return result;
 }
 
 // Retail 0x0046da20 (slot 0; inside the inventory entry at 0x0046d9e0).

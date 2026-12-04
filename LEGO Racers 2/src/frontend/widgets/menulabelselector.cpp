@@ -50,7 +50,7 @@ void MenuLabelSelector::Reset()
 	ResetState();
 }
 
-// STUB: LEGORACERS2 0x0041be30
+// FUNCTION: LEGORACERS2 0x0041be30
 LegoU32 MenuLabelSelector::HandleInput(LegoU32* p_result, const LegoU32* p_input)
 {
 	*p_result = 0xffffffff;
@@ -59,10 +59,20 @@ LegoU32 MenuLabelSelector::HandleInput(LegoU32* p_result, const LegoU32* p_input
 		LegoS32 previous = m_selection;
 		m_selection += direction;
 		if (m_selection < 0) {
-			m_selection = m_unk0x14 == 0 ? 0 : m_count - 1;
+			if (m_unk0x14) {
+				m_selection = m_count - 1;
+			}
+			else {
+				m_selection = 0;
+			}
 		}
-		else if (m_count - 1 < m_selection) {
-			m_selection = m_unk0x14 == 0 ? m_count - 1 : 0;
+		else if (m_selection > m_count - 1) {
+			if (m_unk0x14) {
+				m_selection = 0;
+			}
+			else {
+				m_selection = m_count - 1;
+			}
 		}
 		if (m_selection != previous) {
 			SelectLabel(m_selection);

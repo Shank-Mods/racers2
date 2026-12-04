@@ -143,12 +143,14 @@ void LocalizedStringTable::BuildLanguagePath(LegoS32 p_language)
 // STUB: LEGORACERS2 0x004b7a60
 void LocalizedStringTable::BuildSortedIndex()
 {
+	LegoS32 middle;
+	LegoS32 index = 0;
 	const LegoChar* key = (const LegoChar*) m_stringOffsets;
-	for (LegoS32 index = 0; index < m_stringCount; ++index) {
+	while (index < m_stringCount) {
 		LegoS32 lower = 0;
 		LegoS32 upper = index;
 		while (lower < upper) {
-			LegoS32 middle = lower + ((upper - lower) >> 1);
+			middle = lower + ((upper - lower) >> 1);
 			LegoS32 order = strcmp(m_order[middle].m_key, key);
 			if (order == 0) {
 				lower = middle;
@@ -166,6 +168,7 @@ void LocalizedStringTable::BuildSortedIndex()
 		}
 		m_order[lower].m_key = key;
 		m_order[lower].m_stringIndex = index;
+		index++;
 		key += m_offsetStride;
 	}
 }

@@ -335,7 +335,7 @@ void Terrain::FillCollisionTriangles(CollisionSimpleTriangles* p_shape, LegoS32 
 // Fills the mesh with the cells p_minColumn..p_maxColumn x p_minRow..
 // p_maxRow, at most 9 x 8 of them about the middle of the range; empty
 // when nothing there reaches p_bottom.
-// STUB: LEGORACERS2 0x004c4bf0
+// FUNCTION: LEGORACERS2 0x004c4bf0
 void Terrain::FillCollisionCells(
 	CollisionSimpleTriangles* p_shape,
 	LegoS32 p_minColumn,
@@ -347,8 +347,9 @@ void Terrain::FillCollisionCells(
 {
 	p_shape->m_mesh.m_triangleCount = 0;
 	p_shape->m_mesh.m_vertexCount = 0;
-	LegoS32 rows = p_maxRow - p_minRow;
+	LegoS32 rows;
 	LegoS32 columns = p_maxColumn - p_minColumn;
+	rows = p_maxRow - p_minRow;
 	if (rows * columns > 0x48) {
 		if (columns > 9) {
 			p_minColumn = (p_maxColumn + p_minColumn - 9) / 2;
@@ -356,12 +357,12 @@ void Terrain::FillCollisionCells(
 			p_maxColumn = p_minColumn + 9;
 		}
 		if (rows > 8) {
-			p_minRow = (p_minRow + p_maxRow - 8) / 2;
+			p_minRow = (p_maxRow + p_minRow - 8) / 2;
 			rows = 8;
 			p_maxRow = p_minRow + 8;
 		}
 	}
-	if (FillCollisionVertices(p_shape, p_minColumn, p_minRow, p_maxColumn, p_maxRow, p_bottom) == FALSE) {
+	if (FillCollisionVertices(p_shape, p_minColumn, p_minRow, p_maxColumn, p_maxRow, p_bottom) == 0) {
 		p_shape->m_mesh.m_vertexCount = 0;
 		p_shape->m_mesh.m_triangleCount = 0;
 		return;

@@ -203,15 +203,15 @@ static LegoBool32 __cdecl IntersectTerrainTriangle(
 	secondEdge.m_y = secondEdge.m_y - p_second->m_y;
 	secondEdge.m_z = secondEdge.m_z - p_second->m_z;
 	p_normal->m_z = secondEdge.m_y * firstEdge.m_x - firstEdge.m_y * secondEdge.m_x;
-	p_normal->m_x = secondEdge.m_z * firstEdge.m_y - secondEdge.m_y * firstEdge.m_z;
-	p_normal->m_y = firstEdge.m_z * secondEdge.m_x - secondEdge.m_z * firstEdge.m_x;
+	p_normal->m_x = secondEdge.m_z * firstEdge.m_y - firstEdge.m_z * secondEdge.m_y;
+	p_normal->m_y = secondEdge.m_x * firstEdge.m_z - firstEdge.m_x * secondEdge.m_z;
 
 	// The segment's ends must lie on either side of the triangle's plane.
-	LegoFloat startPlane = p_normal->m_y * p_start->m_y + p_normal->m_x * p_start->m_x + p_normal->m_z * p_start->m_z;
-	LegoFloat endPlane =
-		(p_normal->m_x * p_delta->m_x + p_normal->m_z * p_delta->m_z + p_normal->m_y * p_delta->m_y) * *p_fraction +
-		startPlane;
-	LegoFloat plane = p_normal->m_x * p_first->m_x + p_normal->m_y * p_first->m_y + p_normal->m_z * p_first->m_z;
+	LegoFloat startPlane = p_normal->m_x * p_start->m_x + p_start->m_y * p_normal->m_y + p_normal->m_z * p_start->m_z;
+	LegoFloat endPlane = startPlane;
+	endPlane +=
+		(((p_normal->m_z * p_delta->m_z + p_delta->m_x * p_normal->m_x) + p_normal->m_y * p_delta->m_y) * *p_fraction);
+	LegoFloat plane = p_normal->m_z * p_first->m_z + (p_first->m_y * p_normal->m_y + p_first->m_x * p_normal->m_x);
 	if (startPlane > endPlane) {
 		SwapFloats(startPlane, endPlane);
 	}
@@ -235,7 +235,7 @@ static LegoBool32 __cdecl IntersectTerrainTriangle(
 	axis.m_z = thirdEdge.m_y * p_delta->m_x - thirdEdge.m_x * p_delta->m_y;
 	axis.m_x = thirdEdge.m_z * p_delta->m_y - thirdEdge.m_y * p_delta->m_z;
 	axis.m_y = thirdEdge.m_x * p_delta->m_z - thirdEdge.m_z * p_delta->m_x;
-	LegoFloat origin = axis.m_y * p_start->m_y + axis.m_z * p_start->m_z + axis.m_x * p_start->m_x;
+	LegoFloat origin = axis.m_x * p_start->m_x + (p_start->m_y * axis.m_y + axis.m_z * p_start->m_z);
 	LegoFloat minimum = p_third->Dot(&axis);
 	LegoFloat maximum = p_second->Dot(&axis);
 	if (minimum > maximum) {

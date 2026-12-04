@@ -36,20 +36,27 @@ inline void CopyLoadingTexture(GlobalOverlaySprite* p_sprite, const ControllerEv
 }
 } // namespace
 
-// STUB: LEGORACERS2 0x004338f0
+// FUNCTION: LEGORACERS2 0x004338f0
 void ControllerLoadingProgress::InitializeControllerSelectionProgress(LegoU32 p_frontend)
 {
 	m_active = 1;
-	m_mode = p_frontend != 0 ? -1 : g_gameControllerSession->m_selectedMode;
+	if (p_frontend) {
+		m_mode = -1;
+	}
+	else {
+		m_mode = g_gameControllerSession->m_selectedMode;
+	}
 	SecondaryFxState* effects = ((SecondaryFxManager*) g_gameController.m_secondaryFxManager)->m_state;
 	effects->SetMode(0, 0.0f);
 	m_progress = 0.0f;
+	LegoS32 index = 0;
 	m_elapsed = 0.0f;
-	for (LegoS32 index = 0; index < 5; ++index) {
+	while (index < 5) {
 		LegoFloat value = NextLoadingRandom();
 		m_targets[index] = value;
 		m_values[index] = value;
 		m_velocities[index] = 0.0f;
+		index += 1;
 	}
 	(g_gameController.m_unk0x90)->LoadLoadingTextures(m_mode);
 	CreateControllerLoadingSprites();
@@ -106,12 +113,14 @@ extern const LegoFloat g_loadingEqualizerSpread;
 // STUB: LEGORACERS2 0x00433aa0
 void ControllerLoadingProgress::AdvanceControllerLoadingEqualizer(LegoFloat p_delta)
 {
-	for (LegoS32 index = 0; index < 5; ++index) {
+	LegoS32 index = 0;
+	LegoFloat direction;
+	LegoFloat candidate;
+	while (index < 5) {
 		LegoFloat* target = &m_targets[index];
 		LegoFloat* value = &m_values[index];
 		if (*value == *target) {
 			LegoFloat distance = NextLoadingRandom() * g_loadingEqualizerSpread + 0.05f;
-			LegoFloat direction;
 			if (*target > 0.99f) {
 				direction = -1.0f;
 			}
@@ -121,10 +130,11 @@ void ControllerLoadingProgress::AdvanceControllerLoadingEqualizer(LegoFloat p_de
 			else {
 				GameIntegerRandom* stream = &GetGameRandomState()->m_integerStreams[1];
 				stream->m_state = stream->m_multiplier * stream->m_state + stream->m_increment;
-				direction = (stream->m_state & 0x1000000) != 0 ? -1.0f : 1.0f;
+				direction = (stream->m_state & 0x1000000) ? -1.0f : 1.0f;
 			}
 			distance *= direction;
-			LegoFloat candidate = distance + *target;
+			candidate = distance;
+			candidate += *target;
 			*target = candidate;
 			if (candidate > 1.0f) {
 				distance = (1.0f - candidate) + distance;
@@ -143,6 +153,7 @@ void ControllerLoadingProgress::AdvanceControllerLoadingEqualizer(LegoFloat p_de
 		else {
 			*value += step;
 		}
+		++index;
 	}
 }
 

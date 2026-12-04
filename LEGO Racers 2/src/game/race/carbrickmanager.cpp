@@ -174,15 +174,17 @@ void LooseBrickRing::Add(CarBrick* p_brick)
 }
 
 // As in retail, only the slot at m_next is examined (sixteen times).
-// STUB: LEGORACERS2 0x0043eb10
+// FUNCTION: LEGORACERS2 0x0043eb10
 void LooseBrickRing::Remove(CarBrick* p_brick)
 {
+	LegoS32 attempt = 0;
 	CarBrick** slot = &m_bricks[m_next];
-	for (LegoS32 attempt = 0; attempt < 16; attempt++) {
+	while (attempt < 16) {
 		if (*slot == p_brick) {
 			*slot = NULL;
 			return;
 		}
+		attempt++;
 	}
 }
 

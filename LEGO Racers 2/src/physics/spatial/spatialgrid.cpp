@@ -75,8 +75,8 @@ StaticSpatialGrid::StaticSpatialGrid(
 // STUB: LEGORACERS2 0x00508740
 void StaticSpatialGrid::Insert(SpatialIndexLink* p_link)
 {
-	LegoFloat inverse = m_inverseCellSize;
 	LegoS32 size = m_size;
+	LegoFloat inverse = m_inverseCellSize;
 	p_link->m_gridMinX = RoundGridCoordinate((p_link->m_minX - m_origin.m_x) * inverse - 0.5f);
 	p_link->m_gridMinZ = RoundGridCoordinate((p_link->m_minZ - m_origin.m_z) * inverse - 0.5f);
 	p_link->m_gridMaxX = RoundGridCoordinate((p_link->m_maxX - m_origin.m_x) * inverse + 0.5f);
@@ -94,8 +94,10 @@ void StaticSpatialGrid::Insert(SpatialIndexLink* p_link)
 		p_link->m_gridMaxZ = size - 1;
 	}
 	for (LegoS32 x = p_link->m_gridMinX; x < p_link->m_gridMaxX; ++x) {
-		for (LegoS32 z = p_link->m_gridMinZ; z < p_link->m_gridMaxZ; ++z) {
+		LegoS32 z = p_link->m_gridMinZ;
+		while (z < p_link->m_gridMaxZ) {
 			GetCell(x, z)->Insert(p_link, m_allocator);
+			++z;
 		}
 	}
 }

@@ -300,10 +300,7 @@ LR2_FORCEINLINE LegoS32 CompactShadowNormals(
 // STUB: LEGORACERS2 0x004a9630
 void ModelResource::ConfigureModelShadow(LegoU32 p_enable, const LegoChar* p_texture, LegoU32 p_generate)
 {
-	if (p_enable == 0) {
-		ReleaseShadowData();
-	}
-	else {
+	if (p_enable) {
 		if (((const RendererMainDispatch*) g_displayRenderer->m_vtable)
 				->m_supportsExtendedTextureStages(g_displayRenderer, NULL) == 0) {
 			p_generate = 0;
@@ -312,6 +309,9 @@ void ModelResource::ConfigureModelShadow(LegoU32 p_enable, const LegoChar* p_tex
 		if (p_generate == 1) {
 			m_hasSpecialPrimitives = 1;
 		}
+	}
+	else {
+		ReleaseShadowData();
 	}
 }
 

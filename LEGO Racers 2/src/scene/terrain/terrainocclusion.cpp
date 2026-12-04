@@ -96,9 +96,9 @@ void Terrain::AddTileVertexPositions(
 	TerrainTile* tile = GetGridTile(p_tileColumn, p_tileRow);
 	LegoS32 level = p_level < 0 ? 0 : p_level;
 	const TerrainVertexGrid* grid = &tile->m_vertexGrids[level];
+	const TerrainVertex* vertex = grid->m_vertices;
 	LegoS32 originColumn = tile->m_column - (m_columns >> 1);
 	LegoS32 originRow = tile->m_row - (m_rows >> 1);
-	const TerrainVertex* vertex = grid->m_vertices;
 	*p_columns = grid->m_columns;
 	*p_rows = grid->m_rows;
 	p_buffer->Rewind();
@@ -124,14 +124,18 @@ void Terrain::AddTileVertexPositions(
 		return;
 	}
 
-	for (LegoS32 row = 0; row < *p_rows; row++) {
-		for (LegoS32 column = 0; column < *p_columns; column++) {
+	LegoS32 row = 0;
+	while (row < *p_rows) {
+		LegoS32 column = 0;
+		while (column < *p_columns) {
 			position.m_x = (LegoFloat) ((column << level) + originColumn) * m_scale.m_x;
 			position.m_y = (LegoFloat) vertex->m_height * m_scale.m_y;
-			vertex++;
-			position.m_z = (LegoFloat) ((row << level) + originRow) * m_scale.m_z;
+			position.m_z = (LegoFloat) (originRow + (row << level)) * m_scale.m_z;
+			vertex += 1;
 			p_buffer->AddPosition(&position);
+			column += 1;
 		}
+		row++;
 	}
 }
 

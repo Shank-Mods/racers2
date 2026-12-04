@@ -1010,11 +1010,12 @@ LegoBool32 CollisionBoxRecord::SelectMinimumBoxAxis(
 // STUB: LEGORACERS2 0x005066f0
 LegoBool32 CollisionBoxRecord::TestBoxAgainstBoxRecord(const CollisionBoxRecord* p_other) const
 {
+	LegoFloat planeX;
 	Vector3 centerDelta;
 	Vector3 normal;
 	LegoFloat penetration;
 	LegoS32 axisIndex;
-	if (SelectMinimumBoxAxis(p_other, &centerDelta, &normal, &penetration, &axisIndex) == FALSE) {
+	if (SelectMinimumBoxAxis(p_other, &centerDelta, &normal, &penetration, &axisIndex) == 0) {
 		return FALSE;
 	}
 	CollisionContact* contact = &g_collisionServiceState->m_records[g_collisionServiceState->m_currentLinkCount];
@@ -1027,8 +1028,8 @@ LegoBool32 CollisionBoxRecord::TestBoxAgainstBoxRecord(const CollisionBoxRecord*
 		contact->m_normal = normal;
 		contact->m_separationAxis = normal;
 		contact->m_penetration = penetration;
-		contact->m_point.m_x += -penetration * contact->m_normal.m_x;
-		contact->m_point.m_y += -penetration * contact->m_normal.m_y;
+		contact->m_point.m_x += contact->m_normal.m_x * -penetration;
+		contact->m_point.m_y += contact->m_normal.m_y * -penetration;
 		contact->m_point.m_z += -penetration * contact->m_normal.m_z;
 		break;
 	case 3:
@@ -1042,7 +1043,9 @@ LegoBool32 CollisionBoxRecord::TestBoxAgainstBoxRecord(const CollisionBoxRecord*
 		break;
 	default: {
 		LegoS32 otherAxisIndex = (axisIndex - 6) / 3;
-		LegoS32 axisIndexA = axisIndex - 6 - otherAxisIndex * 3;
+		LegoFloat planeY;
+		LegoS32 axisIndexA = axisIndex - 6 - 3 * otherAxisIndex;
+		LegoFloat denominator;
 		Vector3 point;
 		Vector3 otherPoint;
 		contact->m_unk0x4a &= (LegoU16) ~2;
@@ -1056,20 +1059,20 @@ LegoBool32 CollisionBoxRecord::TestBoxAgainstBoxRecord(const CollisionBoxRecord*
 		const Vector3* otherAxis = (const Vector3*) &p_other->m_values[3 + otherAxisIndex * 3];
 		const Vector3* n = &contact->m_normal;
 		LegoFloat planeZ = otherAxis->m_y * n->m_x - otherAxis->m_x * n->m_y;
-		LegoFloat planeX = n->m_y * otherAxis->m_z - otherAxis->m_y * n->m_z;
-		LegoFloat planeY = otherAxis->m_x * n->m_z - otherAxis->m_z * n->m_x;
+		planeX = n->m_y * otherAxis->m_z - n->m_z * otherAxis->m_y;
+		planeY = n->m_z * otherAxis->m_x - otherAxis->m_z * n->m_x;
 		const Vector3* axis = (const Vector3*) &m_values[3 + axisIndexA * 3];
-		LegoFloat denominator = planeZ * axis->m_z + planeY * axis->m_y + planeX * axis->m_x;
+		denominator = axis->m_y * planeY + axis->m_z * planeZ + planeX * axis->m_x;
 		if (AbsoluteFloat(denominator) < 0.0000001f) {
 			return FALSE;
 		}
 		contact->m_point = point;
-		LegoFloat distance = ((otherPoint.m_z * planeZ + otherPoint.m_y * planeY + otherPoint.m_x * planeX) -
-							  (point.m_z * planeZ + point.m_y * planeY + point.m_x * planeX)) /
+		LegoFloat distance = ((otherPoint.m_x * planeX + (planeY * otherPoint.m_y + planeZ * otherPoint.m_z)) -
+							  (point.m_x * planeX + (point.m_y * planeY + planeZ * point.m_z))) /
 							 denominator;
-		contact->m_point.m_x += distance * axis->m_x;
+		contact->m_point.m_x += axis->m_x * distance;
 		contact->m_point.m_y += distance * axis->m_y;
-		contact->m_point.m_z += distance * axis->m_z;
+		contact->m_point.m_z += axis->m_z * distance;
 		break;
 	}
 	}

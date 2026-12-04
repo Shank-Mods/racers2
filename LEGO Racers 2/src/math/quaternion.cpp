@@ -5,10 +5,10 @@
 #include <math.h>
 
 // FUNCTION length: 0x66 bytes (0x004a5310-0x004a5375).
-// STUB: LEGORACERS2 0x004a5310
+// FUNCTION: LEGORACERS2 0x004a5310
 LegoFloat Quaternion::Normalize()
 {
-	LegoFloat magnitude = (LegoFloat) sqrt(m_x * m_x + m_y * m_y + m_z * m_z + m_w * m_w);
+	LegoFloat magnitude = (LegoFloat) sqrt(m_w * m_w + (m_y * m_y + m_x * m_x + m_z * m_z));
 
 	if (magnitude == 0.0f) {
 		return 0.0f;
@@ -29,10 +29,10 @@ Quaternion* Quaternion::Decode(const PackedQuaternion* p_source)
 	const LegoFloat componentScale = 0.001956947147846222f;
 	m_x = p_source->m_fields.m_x * componentScale;
 	m_y = p_source->m_fields.m_y * componentScale;
-	m_z = p_source->m_fields.m_z * componentScale;
-
-	LegoFloat squaredW = 1.0f - (m_x * m_x + m_y * m_y + m_z * m_z);
 	LegoFloat w;
+
+	m_z = componentScale * p_source->m_fields.m_z;
+	LegoFloat squaredW = 1.0f - (m_z * m_z + (m_y * m_y + m_x * m_x));
 	if (!(squaredW > 0.0f)) {
 		w = 0.0f;
 		m_w = w;
