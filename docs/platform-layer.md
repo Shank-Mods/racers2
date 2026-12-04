@@ -73,7 +73,7 @@ classes listed as seams above call the interface; nothing else does.
 | Settings | `platform/host/hostsettings.h` | the registry (`RegCreateKeyEx`, `RegQueryValueEx`, `RegSetValueEx`) | registry on Windows, `settings.ini` elsewhere (done) |
 | Input | `platform/host/hostinput.h` | DirectInput devices and force feedback | DirectInput (done), SDL2 (keyboard, mouse, game controllers, rumble, hot-plug; compile-checked), WPAD/PAD on the Wii (planned) |
 | Audio | `platform/host/hostaudio.h` | DirectSound buffers, 3D, streaming notifications, the MCI CD player | DirectSound (done), software mixer with SDL2 output (compile-checked; run in game on Windows with a WAV-capture output), AX on the Wii (planned) |
-| Render device | `platform/host/hostrender.h` (stage 5) | Direct3D 8 | Direct3D 8, OpenGL 2.1 / GLES 2, GX on the Wii |
+| Render device | `platform/host/hostrender.h` | Direct3D 8 | Direct3D 8 (done), OpenGL 2.1 / GLES 2 (skeleton, compile-checked), GX on the Wii (planned); `docs/renderer-port.md` |
 | Movies | `platform/host/hostmovie.h` (stage 6) | DirectShow | DirectShow, a portable MPEG-1 decoder (pl_mpeg) |
 | Network transport | (stage 7, with the network mode) | DirectPlay 8 | DirectPlay, plain UDP sockets |
 
@@ -550,6 +550,15 @@ a future headless test build need no SDL.
 
 ## 4. Direct3D 8 fixed-function state on OpenGL / GX
 
+Stage 5 part 1 replaced this outline with a full inventory (from the source
+and a trace of real runs) and the detailed design: `docs/renderer-port.md`.
+The interface keeps Direct3D's vocabulary as stages 3 and 4 do, with one
+addition: the handle classes also carry Direct3D's method calls (a
+non-virtual inline facade over the functions), so the renderer's ~290 COM
+call sites are unchanged and only the types of its records and locals
+change (`render/core/rendererhandles.h`; in the matching build macros in
+`util/directx8.h`). The outline as first written:
+
 The renderer already funnels states through two caches
 (`SetCachedRenderState`, `SetCachedTextureStageState`) and draws through a
 few functions (`DrawIndexedPacket`, `DrawQuadPacket`, `DrawTerrainBatch`,
@@ -581,7 +590,7 @@ D3D8's coordinate conventions to keep in mind: left-handed, row vectors
 | 2 (done) | Window and app: `RunGameInstance` loop, `GameWindow`/`NativeWindow`, focus and activation, settings (registry -> a small `settings.ini` on non-Windows), message boxes, command line; SDL2 backend (skeleton) | done | 1 |
 | 3 (done) | Input: `hostinput.h` under `InputDeviceService` and the device records; DirectInput backend; SDL2 backend (keyboard scancodes to DIK codes, mouse, game controllers to joystick records, rumble for the force-feedback effects, hot-plug) | done | 2 |
 | 4 (done) | Audio: `hostaudio.h` under the three output providers, the music streamer and the commentary; DirectSound backend; software mixer (volume/pan/pitch, DirectSound 3D distance, side and Doppler, streams with notifications) with SDL2 output; the music thread and files on the host threads/files | done | 1, 2 |
-| 5 | Render: the device interface under `DisplayRenderer`; GL 2.1/ES 2 backend with generated shaders; texture format conversion | 3-6 weeks (the big one) | 2 |
+| 5 | Render: the device interface under `DisplayRenderer` (part 1 done: seam, Direct3D 8 backend, trace, inventory and design in `docs/renderer-port.md`, GL skeleton); GL 2.1/ES 2 backend with generated shaders; texture format conversion | 3-6 weeks (the big one) | 2 |
 | 6 | Movies: pl_mpeg (single-header MPEG-1 decoder) into the existing movie texture; or skip movies at first (`/nomovies` already exists) | 2-4 days | 5 |
 | 7 | First Linux build (CMake toolchain without the Windows bits); then the Steam Deck (same build) and macOS | 1 week of fixing | 2-5 |
 | 8 | Byte order: swap on load in the data readers; test by running the swapped readers on the PC first | 1-2 weeks | - (can run in parallel) |
@@ -629,7 +638,15 @@ largest unknown for the Wii.
   SDL2 backends (application, input, and the audio mixer with its SDL2
   output) against `port/sdl2-stub/SDL.h` (the
   SDL2 declarations they use, with SDL2's signatures) as a generic and a
-  POSIX host and with clang-cl, and the settings-file backend on Windows.
+  POSIX host and with clang-cl, and the settings-file backend on Windows;
+  since stage 5 also the OpenGL render backend and two renderer units
+  through the render facade without Direct3D 8 (clang-cl only until the
+  Direct3D records exist off Windows).
+- **The render device in game:** the Direct3D 8 backend's trace
+  (`LR2_RENDER_TRACE=<file>`, or an existing `lr2-render-trace.txt` in the
+  game's TEMP folder, which `quick_test.py --isolate` makes per run) lists
+  every state value, vertex format, texture/buffer kind and stage
+  combination the game used (`docs/renderer-port.md`).
   `hostselftest.cpp` with `/DHOSTSELFTEST_INPUT` checks the scancode table
   and the controller mapping, with `/DHOSTSELFTEST_AUDIO` the software
   mixer (laws, mixing, pan, pitch, one-shot ends, duplicates, a streamed

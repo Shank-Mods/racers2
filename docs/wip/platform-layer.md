@@ -457,11 +457,110 @@ other 21 ok, picture changing in every case of passes 2 and 3. No crash,
 guard or hang in any pass. The user's `Documents\Games\LEGO Racers 2`
 saves were unchanged (md5 before and after).
 
+## Stage 5: render, part 1 (seam and design, done 2026-12-03)
+
+Branch `worktree-agent-a6aee28e0fc5b2524`, based on stage 4
+(`worktree-agent-a334cfbbcd62b98c7`, 6855fa94). Inventory, design of the
+interface and of the GL and GX backends: `docs/renderer-port.md`.
+Commits:
+
+1. `platform/host/hostrender.h` (Direct3D 8's subset as functions on
+   opaque handles, plus a facade of inline methods with Direct3D's names on
+   each handle class), `hostrendertypes.h` (`<d3d8.h>` on Windows; the
+   non-Windows records are part 2), `hostrenderd3d8.cpp` (retail's calls;
+   the render trace), `render/core/rendererhandles.h` (portable builds) and
+   the matching build's handle macros in `util/directx8.h`; the renderer on
+   the interface.
+2. `hostrendergl.cpp` (GL 2.1 / ES 2 skeleton), `hostgl.h` (GL loader
+   subset), `hostappsdl.cpp` (OpenGL window), SDL2 stub (`SDL_GL_*`),
+   `portable_check.py` variants.
+3. Documentation (`docs/renderer-port.md`, this section, the design page).
+
+How the renderer moved: its ~290 calls are COM method calls, so instead of
+an `#if` per call site, the handle classes carry the same methods
+(non-virtual, inline, forwarding to the functions) and only the types of
+the records and locals change, through the handle names:
+
+| File | What |
+| --- | --- |
+| `render/core/renderer.h`, `render/buffers/rendererbufferobjects.h`, `rendererbufferdispatch.h`, `render/resources/rendererrecords.h` | `m_direct3D`, `m_device`, the stream and vertex-buffer members, the device buffers of vertex/index records and their dispatch slots, the texture records' two textures: handle names |
+| `render/**.cpp` (14 files) | local and parameter types and casts (`IDirect3DSurface8*` -> `RenderSurfaceHandle`, ...): the same tokens in the matching build |
+| `render/core/rendererinitialize.cpp` | `Direct3DCreate8` -> `HostRenderCreate` (`#if`) |
+| `render/resources/renderertextureupload.cpp` | `D3DXLoadSurfaceFromSurface` -> `HostRenderLoadSurfaceFromSurface` (`#if`) |
+| `video/moviefilter.cpp` | the movie player keeps Direct3D 8 through `HostRenderD3D8Device` (`#if`, stage 6) |
+| `util/directx8.h` | the matching build's handle macros |
+
+So every device-level call (creation, adapters and modes, caps, reset and
+lost-device handling, present, clear, viewport, transforms, lights,
+material, the two state caches, textures and surfaces, buffers and their
+locks, draws, render targets, captures) goes through `hostrender.h` in
+portable builds; the facade has only the methods the game calls, and
+every render unit also compiles through it without the Direct3D 8
+backend (clang-cl, `LR2_HOST_SDL=1`: all 98 render units).
+
+Header trap (new this stage): the first version included
+`rendererhandles.h` (macros only, in the matching build) from `renderer.h`;
+that alone changed `controllernpcportraits.obj` and `effectexplosions.obj`
+(same sizes, other register choices), even with the header emptied to its
+include guard. The same macros written into `util/directx8.h`, which every
+renderer unit already includes, leave every object identical. So: in a
+header the matching build shares, do not add even an `#include` of a new
+file; `rendererhandles.h` is included under `#if LR2_PLATFORM_LAYER` only.
+
+Test hooks: `forktesthooks.cpp` (not edited) passes `m_device` to its own
+`CaptureBackBuffer(IDirect3DDevice8*, ...)` in its unnamed namespace;
+`rendererhandles.h` declares an overload for `HostRenderDevice*` in the
+unnamed namespace that hands it `HostRenderD3D8Device(...)`. Its
+`TestCooperativeLevel` and `m_device != NULL` work through the facade.
+The BeginScene/Present dispatch bridges are untouched.
+
+Verification:
+
+- VC6 matching build: `objcmp.py` 567 objects, 0 with different code or
+  data (`.bss` sizes only: `cardisplay.obj`, `joystickperiodic.obj`, the
+  known noise); the two new backend objects are empty. `compare.py`: 2236
+  exact, 25 near, all 5406 report entries' scores identical to the stage-4
+  baseline.
+- Portable build (VC6 `/DLR2_PORTABLE`, Direct3D 8 backend): builds.
+- `portable_check.py`: clang-cl 566/569 (the 3 DirectShow SDK-header units
+  as before), avr32 GCC 287/569 (the two render backends compile empty;
+  `render/` itself still needs the non-Windows Direct3D records, part 2),
+  0 game-code failures; backend variants 20 of 20 (new: the GL backend and
+  two renderer units through the facade without Direct3D 8, clang-cl).
+- In game, portable exe, windowed in the background with the test hooks:
+  the start screen at 8 s is **pixel-identical** to the matching exe's
+  (`pixdiff.py` in the work folder: 100.00% of pixels); later menu frames
+  and race frames (race 2, both exes at once) show the same scene and
+  differ only where things animate (rain, start lights, the menu's 3D
+  figures), as two runs of one exe do. Traced runs (`/race 0..4
+  /autodrive`, the `menu-arcade.keys` walk) all reached race state 2.
+- Render trace (`LR2_RENDER_TRACE` / `%TEMP%\lr2-render-trace.txt`): 6
+  runs, 9.0 million draws; summary in `docs/renderer-port.md` section 1.
+- Parallel regression of the portable exe: 29 of 29 ok (below).
+
+Not done in stage 5 part 1 (next agent: part 2):
+
+- `hostrendertypes.h` off Windows (the Direct3D 8 records and constants),
+  so `render/` compiles with GCC; then the renderer headers can include it
+  instead of `directx8.h` in portable builds.
+- The GL backend beyond the skeleton (generated programs for the texture
+  stages, lighting, alpha test and fog; GL textures; render targets; modes)
+  and a first run (needs a real SDL2 build: none on this PC).
+- The test hooks' frame capture through the backend (portable form).
+- The movie player (stage 6) still uses Direct3D 8 directly.
+
+## Regression of the portable build (stage 5 part 1)
+
+`parallel_regression.py --jobs 4 --exe <copy of the stage-5 portable exe>`
+(2026-12-03, evening): **29 of 29 ok** (24 tracks with /autodrive, 5
+attract demos, 65 s each, picture changing in every case), 8.8 min. The
+user's `Documents\Games\LEGO Racers 2` saves were unchanged (md5 before and
+after).
+
 ## Next
 
-Stage 5, render (`docs/platform-layer.md` section 5): the device interface
-under `DisplayRenderer`, the Direct3D 8 backend, then GL 2.1/ES 2. Before
-or alongside: a first real SDL2 build on Linux to check the stage-2, 3 and
-4 SDL2 backends (window, events, keyboard, pads, rumble, and now sound
-through the mixer); the `JoystickAxis::SetRange` fix (stage 3) and the
-music `m_device` fix above, both of which change the matching build.
+Stage 5 part 2 (`docs/renderer-port.md` section 5): the non-Windows
+Direct3D records, then the GL backend proper and a first SDL2 + GL run.
+Also pending: a first real SDL2 build on Linux to check the stage-2, 3 and
+4 SDL2 backends; the `JoystickAxis::SetRange` fix (stage 3) and the music
+`m_device` fix (stage 4), both of which change the matching build.

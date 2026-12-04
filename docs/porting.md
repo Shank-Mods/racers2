@@ -123,8 +123,11 @@ mostly through about 30 headers such as `render/core/renderer.h`,
 `io/files/winfile.h` and `platform/window/*.h`):
 
 - **Direct3D 8** (`render/`): device, textures, vertex buffers, render states,
-  D3DX helpers. A port needs a renderer back end with the same dispatch
-  tables (GX on the Wii).
+  D3DX helpers. Since stage 5 (part 1) portable builds reach it through
+  `platform/host/hostrender.h` (Direct3D 8 on Windows; an OpenGL 2.1 / GLES
+  2 skeleton for SDL2 builds; GX planned); inventory and design in
+  `docs/renderer-port.md`. `render/` still needs the Direct3D 8 records off
+  Windows (part 2).
 - **DirectSound** (`audio/`): sound buffers, 3D sound, streaming. Since
   stage 4 portable builds reach it through `platform/host/hostaudio.h`
   (DirectSound on Windows, a software mixer with SDL2 output elsewhere;
