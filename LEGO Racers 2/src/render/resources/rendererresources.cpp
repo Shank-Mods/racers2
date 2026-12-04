@@ -4,7 +4,9 @@
 
 #include <string.h>
 
+#if defined(_MSC_VER)
 extern "C" char* __cdecl _strupr(char* p_text);
+#endif
 
 namespace
 {

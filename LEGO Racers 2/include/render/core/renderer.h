@@ -2,9 +2,11 @@
 #define LR2_RENDERER_H
 
 #include "decomp.h"
-#include "directx8.h"
 #if LR2_PLATFORM_LAYER
+#include "platform/host/hostrendertypes.h"
 #include "render/core/rendererhandles.h"
+#else
+#include "directx8.h"
 #endif
 #include "render/buffers/rendererbuffer.h"
 #include "render/buffers/rendererbufferobjects.h"

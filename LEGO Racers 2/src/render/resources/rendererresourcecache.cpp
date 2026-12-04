@@ -12,7 +12,9 @@
 #include <stdlib.h>
 #include <string.h>
 
+#if defined(_MSC_VER)
 extern "C" char* __cdecl _strupr(char* p_text);
+#endif
 extern LegoU32 ApplicationTruePolicy();
 
 typedef LegoBool32(__fastcall* CacheSetPath)(RendererResourceCacheEntry*, void*, const LegoChar*);

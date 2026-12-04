@@ -177,7 +177,7 @@ GameObject* __fastcall DestroyControllerSceneObject(GameObject* p_object, void*,
 void ControllerSceneObject::Destruct()
 {
 	m_vtable = (const GameObjectDispatchView*) &g_controllerSceneObjectDispatch;
-	GameObject::~GameObject();
+	this->GameObject::~GameObject();
 }
 
 // FUNCTION: LEGORACERS2 0x0047e360
