@@ -307,13 +307,156 @@ Not done in stage 3:
 65 s each, picture changing in every case), 8.9 min. The user's
 `Documents\Games\LEGO Racers 2` saves were unchanged (md5 before and after).
 
+## Stage 4: audio (done 2026-12-03)
+
+Branch `worktree-agent-a334cfbbcd62b98c7`, based on stage 3
+(`worktree-agent-a3829097928400914`, 90fe054b). Design notes and the
+DirectSound-to-mixer mapping: `docs/platform-layer.md`, "Audio (stage 4)".
+Commits:
+
+1. New interface `platform/host/hostaudio.h` (DirectSound 8's subset on
+   opaque handles, the MCI CD player, the CD line volume) and
+   `hostaudiotypes.h` (`<dsound.h>`/`<mmsystem.h>` on Windows; the records
+   and numbers elsewhere); `hostaudiomixer.h` (the mixer's render entry,
+   output-driver hooks, its laws). Backends: `hostaudiodsound.cpp`
+   (retail's DirectSound, MCI and mixer calls), `hostaudiomixer.cpp` (the
+   software mixer), output drivers `hostaudiosdl.cpp` (SDL2) and
+   `hostaudionull.cpp` (none; real-time WAV capture with
+   `LR2_AUDIO_CAPTURE`). `hostconfig.h`: `LR2_HOST_AUDIO_DSOUND`.
+   `hostwintypes.h` gains `GUID`, `S_OK`/`E_*`, `ZeroMemory` (moved from
+   `hostinputtypes.h` / new); `hostapp.h` gains `HostDebugBreak`. The game's
+   audio on the interface (below), `audio/output/audiohandles.h`. SDL2 stub:
+   the audio API (`SDL_OpenAudioDevice` ..., real signatures and
+   `SDL_AudioSpec` layout). `portable_check.py`: 6 new variants.
+   `hostselftest.cpp`: `/DHOSTSELFTEST_AUDIO`, 60 mixer checks.
+2. Documentation, `tools/fork/audiocheck.py` (measures a mixer capture
+   against the music files).
+
+Converted call sites (each keeps retail's call in its `#else`):
+
+| File | What |
+| --- | --- |
+| `audio/output/audioprovider.cpp` | mono/stereo setup (`DirectSoundCreate8`, `SetCooperativeLevel`, primary buffer, `SetFormat`, `Release` checks), `Stop`, `Play`, `GetStatus`, `GetFrequency`/`SetFrequency` (both slots), `SetCurrentPosition`, interface releases |
+| `audio/output/audiooutputproviders.cpp` | 3D provider setup (listener `QueryInterface`, `SetDopplerFactor`), its releases (the three never-set `IUnknown` slots are not released in portable builds) |
+| `audio/output/audiooutputdispatch.cpp` | buffer releases, `DuplicateSoundBuffer` + `Compact` (three providers) |
+| `audio/output/audiooutputcallbacks.cpp` | `CreateSoundBuffer`, `Lock`/`Unlock` of loaded sounds, 3D source release (`m_unk0xc8` is never set), stereo `Stop` |
+| `audio/output/audiooutputupdates.cpp` | 3D buffer `QueryInterface`, `SetMin/MaxDistance`, `SetPosition`/`SetVelocity` (7), listener position/velocity/orientation/commit, `SetVolume` (5), `SetPan` |
+| `audio/music/audiomusiccontroller.cpp` | worker thread (`CreateThread` + priority -> `HostCreateThread`), event, `MsgWaitForMultipleObjects`/`PeekMessage` -> `HostWaitEvent` + quit flag, `PostThreadMessage`/`WaitForSingleObject`/`CloseHandle` -> quit + `HostJoinThread`, `CreateFile`/`ReadFile`/`SetFilePointer`/`CloseHandle` -> `hostfile.h`, `GlobalAlloc`/`GlobalFree` -> `malloc`/`free`, `Interlocked*` -> `HostAtomic*`, buffer `Play`/`Stop`/`SetCurrentPosition`/`GetCurrentPosition`/`Lock`/`Unlock`/`Release` |
+| `audio/music/audiomusicoutput.cpp` | the music buffer, its notification positions, `SetVolume`; the commentary buffer restore |
+| `audio/streaming/audiocommentarystream.cpp`, `audiocommentarydecode.cpp`, `audiocommentary.cpp`, `audioreadrequests.cpp` | commentary file (`e_hostFileReadExclusive`), buffer calls, `DebugBreak` -> `HostDebugBreak`; PCM stream buffer; the read requests (`ReadFile`; `GetOverlappedResult` never reached: reads are never overlapped) |
+| `audio/sources/audiosourceservice.cpp`, `audio/streaming/audioframes.cpp` | `GetStatus`, `SetVolume(-8000)` |
+| `audio/service/audioservice.cpp`, `audioservicemedia.cpp` | MCI (`mciSendCommandA` -> `HostCdAudioCommand`), `MultiByteToWideChar` (the unused wide music path) |
+| `audio/service/audioservicemixer.cpp` | the CD line volume (`mixerOpen` ... `mixerClose` -> `HostCdAudioVolume`, failures reported with retail's messages) |
+| `game/race/legobergracer.cpp`, `legomechracer.cpp` | explicit `LegoRacer` constructor calls: placement new off MSVC (GCC) |
+| headers | `audioservice.h`, `audioprovider.h`, `stereoaudioprovider.h`, `threedimensionalaudioprovider.h`, `audiomusiccontroller.h`, `audiocommentary.h`, `audioreadrequests.h`, `audioformat.h`, `audiochannelreload.h` (handle names; Windows headers only in the matching build) |
+
+Verification:
+
+- VC6 matching build: `objcmp.py` 563 objects, 0 with different code or
+  data (`.bss` sizes only: `cardisplay.obj`, `joystickperiodic.obj`,
+  `simulationtiming.obj`, none edited); the 4 new backend objects are
+  empty. `compare.py`: 2236 exact, 25 near, all 5406 report entries' scores
+  identical to the stage-3 baseline. A first version with typedefs in
+  `audiohandles.h` changed `effectexplosions.obj` (two loads swapped);
+  macros fixed it (design page).
+- Portable build (VC6 `/DLR2_PORTABLE`): builds; 18 objects differ from the
+  stage-3 portable build (the converted files, `hostappwin32.obj`, and
+  `audioservicecontrol.obj` / `effectexplosions.obj`, which only include
+  the converted headers). Also built with `/DLR2_HOST_AUDIO_DSOUND=0`
+  (the mixer on Windows).
+- `portable_check.py`: clang-cl 564/567 (the 3 DirectShow SDK-header units
+  as before), avr32 GCC 285/567 (was 233/563: the whole `audio/` folder
+  but `audioservice.cpp`, which reaches `<windows.h>` through
+  `core/application/application.h`, the mixer and null backends, and the
+  units that included `audioservice.h` only for the service), 0 game-code
+  failures (two were new: the explicit constructor calls, fixed);
+  backend variants 17 of 17 (the mixer with SDL2 output as a generic and a
+  POSIX host and with clang-cl; the mixer without output with clang-cl).
+- `hostselftest.cpp` (VC6, Win32 backend + settings file + input helpers +
+  the mixer with the null output, `/DHOSTSELFTEST_INPUT /DHOSTSELFTEST_AUDIO
+  /DLR2_HOST_AUDIO_DSOUND=0`): every check passes, the 60 new audio checks
+  included: the laws (volume, pan, distance with rolloff and clamping,
+  side, Doppler), two voices summed, -6 dB, pan, saturation, refused
+  controls and ranges, half-speed pitch and the write cursor, a one-shot
+  stopping at its end with its stop notification, duplicates sharing
+  samples, a stream of 4 chunks refilled behind the cursor on each
+  notification playing 20 chunks as one unbroken ramp, two-region and
+  whole-buffer locks, 3D (deferred until commit, half level at twice the
+  minimum distance, right/left side, listener turned round, held at the
+  maximum distance, Doppler 9% slower), reference counts.
+- In game, portable exe (DirectSound backend), windowed in the background,
+  **music on** (`parallel_regression.py --music`, one case, the round-24
+  `cycle.keys` without `/autodrive`, 150 s): 1 Player > Arcade > race >
+  pause > Quit Race > main menu, three times (gc 0 > 4 > 0 at 24, 43, 72,
+  91, 120, 139 s; menus 1-2-27-34, race menus 35/40), so the music
+  changed track menu > race > menu three times with no hang; picture
+  changing. (With `/autodrive` added the same script ended in the
+  character builder: the case timing, not audio; `menu-arcade.keys` alone
+  with music reached the race, race states 0-1-2.)
+- In game, the **software mixer** (portable exe with
+  `/DLR2_HOST_AUDIO_DSOUND=0`, null output capturing to WAV), same script
+  and length, started as the runner does (an Explorer-launched `.cmd`):
+  three menu > race > menu cycles, race states 0 1 0 1 0 1 2, picture
+  changing. The capture (148 s): menu music at -22..-25 dBFS, the race at
+  -6..-12 with the left and right levels apart (panned sounds), 1 s of
+  silence at each race-to-menu load. `tools/fork/audiocheck.py`: the
+  loudness envelope of `menu.1` (decoded independently in Python) matches
+  the capture with r = 1.000, i.e. the streamed music (worker woken by the
+  mixer's notifications, ADPCM decode, refills, resampling) plays as the
+  file. (A copy started directly from Python instead, which then had the
+  foreground, never left the start screen and captured silence; the
+  DirectSound exe started that way stops there too: the launch, not the
+  mixer.)
+- Parallel regression of the portable exe: see below.
+
+Not done in stage 4:
+
+- The SDL2 output has not been built against the real SDL2 or heard (no
+  SDL2 on this PC); the mixer behind it is tested (self-test, in game with
+  the capture driver).
+- 3D in game: the runs used the configured sound quality (the stereo
+  provider: panned sounds seen in the capture). The 3D provider
+  (`/highqualitysound`) on the mixer is covered by the self-test only.
+- Whether the 3D velocities are velocities: the game passes the listener's
+  and sources' `+0xc0` vector, named `m_worldPosition` in the draft, to
+  `SetVelocity`. If it is a position, DirectSound and the mixer both shift
+  the pitch by the Doppler formula from it (the mixer limits the shift to
+  0.5..2). To check against retail with the 3D provider.
+- The CD player and its mixer volume have no portable backend (the game
+  uses its digital music).
+- Byte order: WAVE sounds are copied as they are; a big-endian host needs
+  the swap in the loader (byte-order stage).
+
+Finding (not fixed: it changes the matching build; a fork bug left by
+round 24's fix): when the music's first open fails (`OpenWaveFile` returns
+through `FailWaveFileOpen` before `RestoreDigitalMusicOutput`), the
+controller's `m_device` stays NULL (the constructor's value), and the next
+track change, `Reopen`, passes that NULL to `OpenWaveFile`; if the new file
+opens, `RestoreDigitalMusicOutput` calls `CreateSoundBuffer` on NULL: an
+access violation (seen once in this stage's testing, portable exe, music
+on, while another program held a music file: stack `HostAudioCreateBuffer`
+< `RestoreDigitalMusicOutput` < `OpenWaveFile` < `Reopen` <
+`StartDigitalMusicTrack` < `PlayCdTrack` < `StartControllerMusic`; the
+matching build makes the same call on NULL). Retail hung at that point
+instead (round 24). Fix: `FailWaveFileOpen` (or `OpenWaveFile` on entry)
+keeps the device, `m_device = p_device`, so a later track still has it.
+
+## Regression of the portable build (stage 4)
+
+`parallel_regression.py --jobs 4 --exe <copy of the stage-4 portable exe>`
+(2026-12-03, evening): in progress. While it ran, another program kept
+taking a fullscreen display (copies then start without a Direct3D device:
+the test log's `event=exit reason=process device=0` at about 2 s, the
+game's own start-up failure, which the stage-3 exe shows the same way at
+the same time). The cases that failed that way are rerun when a short
+probe race starts normally. The user's `Documents\Games\LEGO Racers 2`
+saves were unchanged (md5 before and after the first pass).
+
 ## Next
 
-Stage 4, audio (`docs/platform-layer.md` section 5): a buffer/voice
-interface under the three output providers, DirectSound backend (retail's
-calls) and SDL2 audio with a small mixer; the music thread, its event and
-the streamed files on the host threads and files; the MCI CD calls. Before
-or alongside: a first real SDL2 build on Linux to check the stage-2 and
-stage-3 SDL2 backends (window, events, keyboard, pads, rumble) with the
-game's Direct3D-free parts, and the `JoystickAxis::SetRange` fix above so
-that joystick axes work at all.
+Stage 5, render (`docs/platform-layer.md` section 5): the device interface
+under `DisplayRenderer`, the Direct3D 8 backend, then GL 2.1/ES 2. Before
+or alongside: a first real SDL2 build on Linux to check the stage-2, 3 and
+4 SDL2 backends (window, events, keyboard, pads, rumble, and now sound
+through the mixer); the `JoystickAxis::SetRange` fix (stage 3) and the
+music `m_device` fix above, both of which change the matching build.

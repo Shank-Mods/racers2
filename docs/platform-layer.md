@@ -72,7 +72,7 @@ classes listed as seams above call the interface; nothing else does.
 | Window and app | `platform/host/hostapp.h` | window, message loop, focus/activation, cursor, message boxes, the options dialog, single instance, COM and crash filter, current folder, memory size | Win32 (done), SDL2 (skeleton, compile-checked) |
 | Settings | `platform/host/hostsettings.h` | the registry (`RegCreateKeyEx`, `RegQueryValueEx`, `RegSetValueEx`) | registry on Windows, `settings.ini` elsewhere (done) |
 | Input | `platform/host/hostinput.h` | DirectInput devices and force feedback | DirectInput (done), SDL2 (keyboard, mouse, game controllers, rumble, hot-plug; compile-checked), WPAD/PAD on the Wii (planned) |
-| Audio | `platform/host/hostaudio.h` (stage 4) | DirectSound buffers, 3D, streaming | DirectSound, SDL2 audio + a small mixer, AX on the Wii |
+| Audio | `platform/host/hostaudio.h` | DirectSound buffers, 3D, streaming notifications, the MCI CD player | DirectSound (done), software mixer with SDL2 output (compile-checked; run in game on Windows with a WAV-capture output), AX on the Wii (planned) |
 | Render device | `platform/host/hostrender.h` (stage 5) | Direct3D 8 | Direct3D 8, OpenGL 2.1 / GLES 2, GX on the Wii |
 | Movies | `platform/host/hostmovie.h` (stage 6) | DirectShow | DirectShow, a portable MPEG-1 decoder (pl_mpeg) |
 | Network transport | (stage 7, with the network mode) | DirectPlay 8 | DirectPlay, plain UDP sockets |
@@ -107,6 +107,14 @@ The rules that keep VC6's output identical:
   matching build (`WinFileHandle` = `HANDLE`, `MultimediaMutex` = `HANDLE`,
   `MultimediaTimerId` = `MMRESULT`, `SystemClockU64` = `unsigned __int64`):
   same layout, same mangled names, same code.
+- But new declarations in a widely included header can still move VC6's
+  code: nine typedefs added to `audioservice.h` (stage 4) swapped two
+  loads in `effectexplosions.obj`, which only includes it. VC6's register
+  choice depends on the compiler's symbol tables, not only on the code. In
+  such headers the matching build gets **macros** for the new names
+  (`audio/output/audiohandles.h`), which declare nothing; and, as before,
+  `portable.h` rather than `types.h` (which adds a static initialiser).
+  objcmp finds these at once.
 - The backends (`src/platform/host/*.cpp`) are wrapped whole in
   `#if LR2_PLATFORM_LAYER && LR2_HOST_...`; in the matching build they are
   empty objects at the end of `sources.txt`.
@@ -357,6 +365,147 @@ a keyboard).
   fallback above for the menus. Mouse: none (the Wii Remote pointer could
   stand in later).
 
+### Audio (stage 4)
+
+The game's audio speaks DirectSound: `AudioService` keeps 512 source
+records and 256 channel records with `IDirectSoundBuffer` pointers, three
+output providers (mono, stereo, 3D) behind a 15-slot table
+(`audio/output/audiooutputdispatch.cpp`) create, duplicate, play and steer
+the buffers, the music streamer (`DigitalMusicController`) decodes
+MS-ADPCM into a looping buffer refilled by a worker thread on DirectSound
+position notifications, and the commentary (Ogg Vorbis) and PCM streams
+fill looping buffers by hand. Volumes and pans are hundredths of a
+decibel computed by the game itself. So, as for input, the interface keeps
+the vocabulary:
+
+- `platform/host/hostaudio.h`: DirectSound 8's subset as functions on four
+  opaque handles (`HostAudio` the device, `HostAudioBuffer`,
+  `HostAudio3DBuffer`, `HostAudioListener`), COM reference counts
+  included (the game checks that releasing the primary buffer leaves 0).
+  `QueryInterface` becomes `HostAudioBufferGet3DBuffer` /
+  `HostAudioBufferGetListener`; the music's
+  QueryInterface(`IDirectSoundNotify`) + `SetNotificationPositions` +
+  Release is one call, `HostAudioBufferSetNotificationPositions`, whose
+  events are `HostEvent*` (on Windows a `HostEvent*` is the Win32 event
+  handle, so DirectSound takes it as it is). The CD player keeps MCI's
+  vocabulary: `HostCdAudioCommand` is `mciSendCommandA`; the CD line's
+  volume (retail's `mixerOpen` ... `mixerClose` sequence) is one call,
+  `HostCdAudioVolume`, that names the step that failed so the game reports
+  it with retail's message.
+- `platform/host/hostaudiotypes.h`: `<dsound.h>` and `<mmsystem.h>` on
+  Windows; elsewhere the same records (`WAVEFORMATEX` packed to 18 bytes,
+  as the music reads the `fmt ` chunk straight over it and the fields
+  after it; `DSBUFFERDESC`, `DSBPOSITIONNOTIFY`, the MCI records), flags,
+  limits and `DS_OK`/`DSERR_*` codes.
+- The game's records keep their layout through
+  `audio/output/audiohandles.h` (`AudioBufferHandle`, `AudioDeviceHandle`,
+  `AudioFileHandle`, ...: the host handles in portable builds, retail's
+  pointers and `HANDLE`s in the matching build). In the matching build
+  these are **macros, not typedefs**: adding nine typedef names to
+  `audioservice.h` changed VC6's register order in one function of
+  `effectexplosions.obj`, a unit that only includes the header (the same
+  declarations as macros leave every object identical). A header that the
+  matching build shares must not declare anything new; see "How the
+  matching build stays matching".
+- Other OS calls in the audio code: the music thread and its event
+  (`hostthread.h`: `HostCreateThread` at the highest priority,
+  `HostCreateEvent`, atomics for the worker's try-lock), its file
+  (`hostfile.h`, `e_hostFileRead` = the fork's `FILE_SHARE_READ` open),
+  `GlobalAlloc` -> `malloc`, the commentary file (`e_hostFileReadExclusive`,
+  retail's share mode 0), `DebugBreak` -> `HostDebugBreak` (hostapp.h),
+  the unused wide copy of the music path (`MultiByteToWideChar` -> a plain
+  widening: the paths are ASCII).
+- The worker's end: retail posts `WM_QUIT` to the thread
+  (`PostThreadMessage`) and waits; a portable build sets `m_workerQuit`
+  (the slot of the thread id) and signals the worker's event, which also
+  closes retail's window in which a quit posted before the worker's first
+  wait was lost (`docs/wip/matching.md`, round 24).
+
+How each DirectSound feature the game uses maps onto the software mixer:
+
+| DirectSound (where the game uses it) | Software mixer (`hostaudiomixer.cpp`) |
+| --- | --- |
+| `DirectSoundCreate8`, `SetCooperativeLevel(DSSCL_PRIORITY)` | a device with one output stream (driver: SDL2, or none); the level is accepted |
+| primary buffer (`DSBCAPS_PRIMARYBUFFER`, with `DSBCAPS_CTRL3D` for the 3D provider), `SetFormat` 22050 Hz 16-bit | one primary object per device (a second create returns it with another reference); the format is accepted, the output keeps its own (44100 Hz stereo) and every voice is converted to it |
+| secondary buffers: sounds (`CTRLFREQUENCY|CTRLPAN|CTRLVOLUME`, mono/stereo providers), 3D sounds (`CTRL3D|CTRLFREQUENCY|CTRLVOLUME|LOCDEFER`, `DS3DALG_NO_VIRTUALIZATION`), music and PCM streams (`GETCURRENTPOSITION2|CTRLPOSITIONNOTIFY|CTRLVOLUME`), commentary (`GETCURRENTPOSITION2|CTRLVOLUME`) | a voice: 8- or 16-bit PCM, 1 or 2 channels, any rate 100..100000 Hz; DirectSound's checks (3D buffers mono and without pan, a control missing -> `DSERR_CONTROLUNAVAIL`, values out of range -> `DSERR_INVALIDPARAM`) |
+| `Lock`/`Unlock` (whole buffer for sounds, `DSBLOCK_ENTIREBUFFER`, ring regions for the streams) | pointers into the voice's samples, one region or two when the range wraps; the game writes straight into them as with DirectSound |
+| `DuplicateSoundBuffer` + `Compact` (every playing source is a duplicate of its channel's buffer) | a second voice sharing the samples (reference-counted); `Compact` does nothing |
+| `Play` (looping or not), `Stop`, `GetStatus`, `SetCurrentPosition` | the voice's flags and cursor (frames + 1/65536); a one-shot voice stops at its end and its cursor goes back to 0 |
+| `SetVolume` | amplitude 10^(v/2000), 0 at -10000 |
+| `SetPan` (stereo provider: sign-kept square of the side, times 10000) | DirectSound's law: the other side is attenuated by |pan| hundredths of a dB, the panned-to side stays at full level |
+| `SetFrequency`/`GetFrequency` (engine pitch, 100..100000) | the resampling step (frequency x Doppler / output rate); linear interpolation |
+| 3D buffer: `SetMinDistance`/`SetMaxDistance` (the source's 30/150 falloff and range), `SetPosition`, `SetVelocity`, all `DS3D_DEFERRED` | per-voice 3D state, pending and current; distance gain = min / (min + rolloff (d - min)) between the minimum and maximum distance (rolloff 1: 6 dB per doubling; held at the maximum's level beyond it, `MUTE3DATMAXDISTANCE` not used) |
+| listener: `SetPosition`, `SetVelocity`, `SetOrientation` (front, top), `SetDopplerFactor(0.75)`, `CommitDeferredSettings` once per audio frame | the listener state, pending and current; the commit copies every pending 3D setting; the side a source is heard on is its direction along top x front (the listener's right in DirectSound's left-handed space): the far side falls as sqrt(1 - |side|), the near side stays at full level; Doppler: (c + D v_listener) / (c + D v_source) along the line, c = 343.3, limited to 0.5..2 |
+| `SetNotificationPositions` (8 positions at the ends of the music's 1/16-second chunks, one auto-reset event) | each position's event is signalled when the play cursor passes its frame (checked per mix block of 256 frames, 5.8 ms); `DSBPN_OFFSETSTOP` when the voice stops |
+| `GetCurrentPosition` (commentary refill, music mode 0) | play cursor = the mixed position; write cursor about 10 ms ahead |
+| MCI `cdaudio` (open, TMSF, play from/to with notify, stop, close, pause/resume) and the CD line volume | none: `MCIERR_DEVICE_NOT_INSTALLED` / `e_hostCdVolumeNoMixer` (the game plays its digital music; with a CD path it shows retail's "Couldn't open CD player") |
+
+The mixer, in more detail:
+
+- Threads: the output driver's thread mixes; the game calls from the main
+  thread and the music worker. One recursive `HostMutex` per device covers
+  the voice list and every parameter; mixing holds it for one render call.
+  Data written between Lock and Unlock is not locked, as with DirectSound.
+  Notifications are signalled from the mixing thread (`HostSignalEvent`).
+- Lifetime: buffers, 3D buffers and the listener are reference-counted as
+  COM objects; releasing the device stops the output first (the driver's
+  thread takes the lock), and its memory stays until its last buffer is
+  released.
+- Mixing: float accumulation of every playing voice per block, then
+  saturation to 16 bits. 3D voices are mono (as DirectSound requires);
+  their gain, side and pitch are recomputed per block from the committed
+  state.
+- Byte order: 16-bit samples are read in the host's order. On the PC that
+  is DirectSound's little-endian; on a big-endian host the game's own
+  decoders (music, commentary) already write native samples, and the
+  sounds loaded from WAVE files must be swapped by the loader
+  (`CreateOutputBuffer` copies them; AIFF sounds go through
+  `ConvertBigEndianPcm`): the byte-order stage.
+- Its laws are exported (`HostAudioVolumeToGain`, `HostAudioPanToGains`,
+  `HostAudioDistanceGain`, `HostAudioSideToGains`, `HostAudioDopplerFactor`)
+  for the self-test and for a console backend that drives hardware voices.
+
+Output drivers (`platform/host/hostaudiomixer.h`): `hostaudiosdl.cpp`
+opens one SDL audio device, 44100 Hz stereo signed 16-bit, 1024-frame
+periods (23 ms), and renders from SDL's callback; `hostaudionull.cpp` has
+no device: buffers advance only when someone renders (the self-test),
+unless `LR2_AUDIO_CAPTURE` names a file, in which case a thread renders in
+real time and writes the mix to that WAVE file (used to check the mixer in
+game on Windows, below).
+
+Backends are chosen when compiling (`hostconfig.h`): `LR2_HOST_AUDIO_DSOUND`
+is 1 on Windows without SDL (DirectSound itself, retail's calls with
+retail's arguments: the portable Windows build sounds as the matching one),
+0 elsewhere (the mixer; SDL2 output with `LR2_HOST_SDL`, else none). A
+Windows build can use the mixer with `/DLR2_HOST_AUDIO_DSOUND=0`.
+
+**Wii plan (AX).** The Wii's DSP mixes up to 64 hardware voices (AX:
+PCM8/PCM16/ADPCM, per-voice volume, left/right/surround mix, sample-rate
+conversion, looping) in 3 ms frames at 32 kHz. Two ways to use it, in
+order:
+
+1. **Reuse the mixer** (first): a `hostaudioax.cpp` output driver with one
+   stereo stream: two AX voices (left, right) looping over a ring of
+   PCM16 in MEM1, `AXRegisterCallback` (every 3 ms frame) wakes a driver
+   thread that renders the next 96-frame block at 32000 Hz
+   (`HostAudioMixerRender`, output rate 32000) and flushes it
+   (`DCFlushRange`). Everything above (notifications, 3D, the music worker)
+   works unchanged; the CPU cost is the mixer's (about 20 voices playing in
+   a race; one interpolated multiply-add per voice and output sample).
+   The SDL driver is the template.
+2. **Hardware voices** (if the CPU is short): `HostAudioBuffer` becomes an
+   AX voice (PCM16 in MEM2, big-endian = the host order), volume and pan
+   from the same laws (`HostAudioVolumeToGain`, `HostAudioPanToGains`,
+   and for 3D voices `HostAudioDistanceGain`, `HostAudioSideToGains`,
+   `HostAudioDopplerFactor` into the SRC ratio), recomputed on
+   `CommitDeferredSettings`; notifications by comparing each streaming
+   voice's current address with its positions in the AX callback; at most
+   64 voices (the game rarely has more than about 30 playing; a voice
+   steal of the quietest otherwise).
+
+Either way the game code does not change; libogc's ASND/AESND layers can
+stand in for raw AX during bring-up.
+
 ## 3. First portable backend: SDL2 + OpenGL (desktop), then the Wii
 
 Recommended: **SDL2** for window, input, audio output and threads where it
@@ -385,9 +534,9 @@ a future headless test build need no SDL.
   Stencil shadows (detail 10) have no GX equivalent; the game's own
   fallback (flat shadows below detail 10) is the Wii path. Memory: 24 MB +
   64 MB; HighRes textures off, compression on (the game's own settings).
-- **Audio: AX** (libogc/libaesnd or ASND): voices with volume and pan; 3D
-  is done in software as the game's own 3D provider computes gain and pan
-  anyway; music and commentary stream into a voice's ring buffer.
+- **Audio: AX** (libogc): first the software mixer feeding one stereo AX
+  stream, later hardware voices with the mixer's laws if the CPU is short;
+  see "Audio (stage 4)" above.
 - **Input: WPAD** (Wii Remote, Nunchuk, Classic Controller) and **PAD**
   (GameCube pads), mapped onto the game's keyboard/joystick device records
   (`InputDeviceRecord`), so the binding menus keep working; the mapping is
@@ -431,7 +580,7 @@ D3D8's coordinate conventions to keep in mind: left-handed, row vectors
 | 1 (done) | Clock, threads/locks/timer, files and user folders; `LR2_PLATFORM_LAYER`; backends Win32/POSIX/generic; self-test | done | - |
 | 2 (done) | Window and app: `RunGameInstance` loop, `GameWindow`/`NativeWindow`, focus and activation, settings (registry -> a small `settings.ini` on non-Windows), message boxes, command line; SDL2 backend (skeleton) | done | 1 |
 | 3 (done) | Input: `hostinput.h` under `InputDeviceService` and the device records; DirectInput backend; SDL2 backend (keyboard scancodes to DIK codes, mouse, game controllers to joystick records, rumble for the force-feedback effects, hot-plug) | done | 2 |
-| 4 | Audio: buffer/voice interface under the three output providers; SDL2 audio with a software mixer (mono/stereo/3D gain and pan), the music thread and commentary on the host threads/files | 1-2 weeks | 1, 2 |
+| 4 (done) | Audio: `hostaudio.h` under the three output providers, the music streamer and the commentary; DirectSound backend; software mixer (volume/pan/pitch, DirectSound 3D distance, side and Doppler, streams with notifications) with SDL2 output; the music thread and files on the host threads/files | done | 1, 2 |
 | 5 | Render: the device interface under `DisplayRenderer`; GL 2.1/ES 2 backend with generated shaders; texture format conversion | 3-6 weeks (the big one) | 2 |
 | 6 | Movies: pl_mpeg (single-header MPEG-1 decoder) into the existing movie texture; or skip movies at first (`/nomovies` already exists) | 2-4 days | 5 |
 | 7 | First Linux build (CMake toolchain without the Windows bits); then the Steam Deck (same build) and macOS | 1 week of fixing | 2-5 |
@@ -477,11 +626,19 @@ largest unknown for the Wii.
   file); build and run it for each backend (Win32 with VC6; POSIX with
   GCC/Clang on Linux or macOS).
 - **Backends without their library:** `portable_check.py` also compiles the
-  SDL2 backends (application and input) against `port/sdl2-stub/SDL.h` (the
+  SDL2 backends (application, input, and the audio mixer with its SDL2
+  output) against `port/sdl2-stub/SDL.h` (the
   SDL2 declarations they use, with SDL2's signatures) as a generic and a
   POSIX host and with clang-cl, and the settings-file backend on Windows.
   `hostselftest.cpp` with `/DHOSTSELFTEST_INPUT` checks the scancode table
-  and the controller mapping.
+  and the controller mapping, with `/DHOSTSELFTEST_AUDIO` the software
+  mixer (laws, mixing, pan, pitch, one-shot ends, duplicates, a streamed
+  ramp refilled on notifications, 3D distance/side/Doppler, reference
+  counts).
+- **The mixer in game on Windows:** a portable build with
+  `/DLR2_HOST_AUDIO_DSOUND=0` and `LR2_AUDIO_CAPTURE=<file.wav>` in the
+  game's environment runs the whole mixer in real time and writes what it
+  mixed; measure it (level per second, the music's envelope) or listen.
 - **In game:** the portable build (`tools/build.py --define LR2_PORTABLE
   --build-dir build/portable`) runs with the same in-game test hooks as the
   normal build: `quick_test.py --exe build/portable/"LEGO Racers 2.exe"`

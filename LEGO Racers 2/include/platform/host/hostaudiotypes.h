@@ -181,10 +181,6 @@ typedef struct tagMCI_PLAY_PARMS {
 #define MCIERR_BASE 256
 #define MCIERR_DEVICE_NOT_INSTALLED (MCIERR_BASE + 50)
 
-// Code page conversion: the game keeps an (unused) wide copy of the music
-// path.
-#define CP_ACP 0
-
 #endif // !_WIN32
 
 #endif // LR2_HOSTAUDIOTYPES_H
