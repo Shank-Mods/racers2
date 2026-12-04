@@ -51,4 +51,22 @@
 #define DIDFT_OPTIONAL 0x80000000
 #endif
 
+// The renderer's handle names for Direct3D's objects
+// (render/core/rendererhandles.h, docs/renderer-port.md). Portable builds
+// make them the host render interface's handles; in the retail-matching
+// build they are the Direct3D 8 interface pointers, as these macros. They
+// are defined here, in a header every renderer unit already includes,
+// because adding a header of their own to renderer.h changed VC6's code
+// for two units that include it.
+#if !defined(LR2_PLATFORM_LAYER) || !LR2_PLATFORM_LAYER
+#define RenderSystemHandle IDirect3D8*
+#define RenderDeviceHandle IDirect3DDevice8*
+#define RenderBaseTextureHandle IDirect3DBaseTexture8*
+#define RenderTextureHandle IDirect3DTexture8*
+#define RenderCubeTextureHandle IDirect3DCubeTexture8*
+#define RenderSurfaceHandle IDirect3DSurface8*
+#define RenderVertexBufferHandle IDirect3DVertexBuffer8*
+#define RenderIndexBufferHandle IDirect3DIndexBuffer8*
+#endif
+
 #endif // LR2_DIRECTX8_H

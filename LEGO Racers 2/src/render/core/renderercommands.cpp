@@ -7,7 +7,7 @@
 extern HRESULT g_clearBuffersResult;
 
 // GLOBAL: LEGORACERS2 0x0067bd68
-IDirect3DSurface8* g_savedRendererTarget;
+RenderSurfaceHandle g_savedRendererTarget;
 // GLOBAL: LEGORACERS2 0x0067bd6c
 D3DVIEWPORT8* g_savedRendererViewport;
 
@@ -33,7 +33,7 @@ LegoBool32 DisplayRenderer::SupportsUnknownDrawFeature(LegoU32, LegoU32, LegoU32
 // STUB: LEGORACERS2 0x004dfd80
 void DisplayRenderer::SetTextureRenderTarget(RendererTextureRecord* p_record)
 {
-	IDirect3DSurface8* depthStencil;
+	RenderSurfaceHandle depthStencil;
 	m_device->GetDepthStencilSurface(&depthStencil);
 	if (p_record == NULL) {
 		m_device->SetRenderTarget(g_savedRendererTarget, depthStencil);
@@ -49,8 +49,8 @@ void DisplayRenderer::SetTextureRenderTarget(RendererTextureRecord* p_record)
 	if (g_savedRendererViewport == NULL) {
 		g_savedRendererViewport = &m_viewports[m_currentViewportIndex].m_viewport;
 	}
-	IDirect3DSurface8* target;
-	((IDirect3DTexture8*) p_record->m_texture)->GetSurfaceLevel(0, &target);
+	RenderSurfaceHandle target;
+	((RenderTextureHandle) p_record->m_texture)->GetSurfaceLevel(0, &target);
 	m_device->SetRenderTarget(target, depthStencil);
 	D3DVIEWPORT8 viewport;
 	viewport.X = 0;

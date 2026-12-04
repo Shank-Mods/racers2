@@ -268,7 +268,7 @@ void DisplayRenderer::ReleaseTextureRecord(LegoS32 p_recordIndex)
 	}
 
 	RendererTextureRecord* record = &m_textureRecords[p_recordIndex];
-	IDirect3DBaseTexture8** texture = &record->m_primaryTexture;
+	RenderBaseTextureHandle* texture = &record->m_primaryTexture;
 	for (LegoU32 i = 0; i < 2; i++) {
 		if (texture[i] != NULL) {
 			if ((record->m_flags0x9c & 8) != 0) {

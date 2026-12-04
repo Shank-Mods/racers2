@@ -6,7 +6,7 @@
 
 namespace
 {
-inline void CopySurfaceRows(IDirect3DSurface8* p_source, IDirect3DSurface8* p_destination, LegoS32 p_height)
+inline void CopySurfaceRows(RenderSurfaceHandle p_source, RenderSurfaceHandle p_destination, LegoS32 p_height)
 {
 	D3DLOCKED_RECT sourceLock;
 	D3DLOCKED_RECT destinationLock;
@@ -28,8 +28,8 @@ inline void CopySurfaceRows(IDirect3DSurface8* p_source, IDirect3DSurface8* p_de
 }
 
 void CopyTextureMip(
-	IDirect3DBaseTexture8* p_sourceTexture,
-	IDirect3DBaseTexture8* p_destinationTexture,
+	RenderBaseTextureHandle p_sourceTexture,
+	RenderBaseTextureHandle p_destinationTexture,
 	LegoBool32 p_cube,
 	LegoU32 p_face,
 	LegoU32 p_sourceLevel,
@@ -37,17 +37,17 @@ void CopyTextureMip(
 	LegoS32 p_height
 )
 {
-	IDirect3DSurface8* sourceSurface;
-	IDirect3DSurface8* destinationSurface;
+	RenderSurfaceHandle sourceSurface;
+	RenderSurfaceHandle destinationSurface;
 	if (p_cube) {
-		((IDirect3DCubeTexture8*) p_sourceTexture)
+		((RenderCubeTextureHandle) p_sourceTexture)
 			->GetCubeMapSurface((D3DCUBEMAP_FACES) p_face, p_sourceLevel, &sourceSurface);
-		((IDirect3DCubeTexture8*) p_destinationTexture)
+		((RenderCubeTextureHandle) p_destinationTexture)
 			->GetCubeMapSurface((D3DCUBEMAP_FACES) p_face, p_destinationLevel, &destinationSurface);
 	}
 	else {
-		((IDirect3DTexture8*) p_sourceTexture)->GetSurfaceLevel(p_sourceLevel, &sourceSurface);
-		((IDirect3DTexture8*) p_destinationTexture)->GetSurfaceLevel(p_destinationLevel, &destinationSurface);
+		((RenderTextureHandle) p_sourceTexture)->GetSurfaceLevel(p_sourceLevel, &sourceSurface);
+		((RenderTextureHandle) p_destinationTexture)->GetSurfaceLevel(p_destinationLevel, &destinationSurface);
 	}
 	CopySurfaceRows(sourceSurface, destinationSurface, p_height);
 	sourceSurface->Release();
@@ -56,23 +56,23 @@ void CopyTextureMip(
 // Format refresh uses whole-surface byte copies, including compressed blocks.
 // Its source faces are separate 2D textures even when the destination is a cube.
 void CopyFormatRefreshMip(
-	IDirect3DBaseTexture8* p_sourceTexture,
-	IDirect3DBaseTexture8* p_destinationTexture,
+	RenderBaseTextureHandle p_sourceTexture,
+	RenderBaseTextureHandle p_destinationTexture,
 	LegoBool32 p_destinationCube,
 	LegoU32 p_face,
 	LegoU32 p_sourceLevel,
 	LegoU32 p_destinationLevel
 )
 {
-	IDirect3DSurface8* source;
-	IDirect3DSurface8* destination;
-	((IDirect3DTexture8*) p_sourceTexture)->GetSurfaceLevel(p_sourceLevel, &source);
+	RenderSurfaceHandle source;
+	RenderSurfaceHandle destination;
+	((RenderTextureHandle) p_sourceTexture)->GetSurfaceLevel(p_sourceLevel, &source);
 	if (p_destinationCube) {
-		((IDirect3DCubeTexture8*) p_destinationTexture)
+		((RenderCubeTextureHandle) p_destinationTexture)
 			->GetCubeMapSurface((D3DCUBEMAP_FACES) p_face, p_destinationLevel, &destination);
 	}
 	else {
-		((IDirect3DTexture8*) p_destinationTexture)->GetSurfaceLevel(p_destinationLevel, &destination);
+		((RenderTextureHandle) p_destinationTexture)->GetSurfaceLevel(p_destinationLevel, &destination);
 	}
 	D3DLOCKED_RECT sourceLock;
 	D3DLOCKED_RECT destinationLock;
@@ -110,7 +110,7 @@ void RendererTextureRecord::DropTopMip()
 	m_flags0x90 = (mipBits - 0x200) | (m_flags0x90 & 0x01ff);
 	m_flags0x9c = oldFlags | 0x20;
 
-	IDirect3DBaseTexture8* oldPrimary = m_primaryTexture;
+	RenderBaseTextureHandle oldPrimary = m_primaryTexture;
 	const LegoBool32 cube = (oldFlags & 0x08) != 0 ? TRUE : FALSE;
 	GetStaticDisplayRenderer()->CreatePrimaryTexture(this, (oldFlags & 0x10) >> 4);
 	if (oldPrimary == NULL) {
@@ -206,7 +206,7 @@ void DisplayRenderer::RefreshTextureFormats()
 // STUB: LEGORACERS2 0x004dbfb0
 void RendererTextureRecord::ReleaseTexture(LegoU32 p_slot)
 {
-	IDirect3DBaseTexture8** textureSlot = (IDirect3DBaseTexture8**) (&m_primaryTexture + p_slot);
+	RenderBaseTextureHandle* textureSlot = (RenderBaseTextureHandle*) (&m_primaryTexture + p_slot);
 	if (*textureSlot != NULL) {
 		(*textureSlot)->Release();
 		*textureSlot = NULL;

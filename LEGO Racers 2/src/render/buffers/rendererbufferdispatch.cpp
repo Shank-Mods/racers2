@@ -132,7 +132,7 @@ void __fastcall RendererVertexBufferDispatchSetPolicy(RendererVertexBuffer* p_bu
 	p_buffer->SetBufferPolicy(p_policy);
 }
 
-IDirect3DVertexBuffer8* __fastcall RendererVertexBufferDispatchGetDeviceBuffer(RendererVertexBuffer* p_buffer, void*)
+RenderVertexBufferHandle __fastcall RendererVertexBufferDispatchGetDeviceBuffer(RendererVertexBuffer* p_buffer, void*)
 {
 	return p_buffer->GetDeviceBuffer();
 }
@@ -355,7 +355,7 @@ void __fastcall RendererIndexBufferDispatchSetPolicy(RendererIndexBuffer* p_buff
 	p_buffer->SetBufferPolicy(p_policy);
 }
 
-IDirect3DIndexBuffer8* __fastcall RendererIndexBufferDispatchGetDeviceBuffer(RendererIndexBuffer* p_buffer, void*)
+RenderIndexBufferHandle __fastcall RendererIndexBufferDispatchGetDeviceBuffer(RendererIndexBuffer* p_buffer, void*)
 {
 	return p_buffer->GetDeviceBuffer();
 }

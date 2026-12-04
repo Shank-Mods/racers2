@@ -3,6 +3,9 @@
 
 #include "decomp.h"
 #include "directx8.h"
+#if LR2_PLATFORM_LAYER
+#include "render/core/rendererhandles.h"
+#endif
 #include "render/buffers/rendererbuffer.h"
 #include "render/buffers/rendererbufferobjects.h"
 #include "render/core/rendererdispatch.h"
@@ -310,7 +313,7 @@ public:
 	void DisableColorOverride();
 	void SetBlendModeOverride(LegoU32 p_mode);
 	void ClearBlendModeOverride();
-	void SetVertexStream(IDirect3DVertexBuffer8* p_buffer, LegoU32 p_stride, LegoU32 p_shader);
+	void SetVertexStream(RenderVertexBufferHandle p_buffer, LegoU32 p_stride, LegoU32 p_shader);
 	void ApplyTextureOperation(LegoU32 p_operation);
 	void BindMappedTexture(LegoS32 p_slot);
 	void RestoreTextureStageDefaults();
@@ -417,8 +420,8 @@ public:
 	LegoFloat m_viewportHeight;                     // 0x7a0
 	LegoFloat m_viewportHalfWidth;                  // 0x7a4
 	LegoFloat m_viewportHalfHeight;                 // 0x7a8
-	IDirect3D8* m_direct3D;                         // 0x7ac
-	IDirect3DDevice8* m_device;                     // 0x7b0
+	RenderSystemHandle m_direct3D;                  // 0x7ac
+	RenderDeviceHandle m_device;                    // 0x7b0
 	LegoU32 m_requestedAdapterIndex;                // 0x7b4
 	D3DPRESENT_PARAMETERS m_presentationParameters; // 0x7b8..0x7eb
 	LegoS32 m_textureQuality;                       // 0x7ec
@@ -480,7 +483,7 @@ public:
 	RendererTextureTransform m_textureTransforms[10]; // 0xc70a4
 	LegoU32 m_cachedRenderStates[0xac];               // 0xc734c
 	LegoU32 m_cachedTextureHandles[8];                // 0xc75fc
-	IDirect3DVertexBuffer8* m_cachedStreamBuffer;     // 0xc761c
+	RenderVertexBufferHandle m_cachedStreamBuffer;     // 0xc761c
 	LegoU32 m_cachedVertexShader;                     // 0xc7620
 	LegoU32 m_cachedTextureStageStates[256];          // 0xc7624, (stage << 5) | state
 	LegoS32 m_unk0xc7a24;
@@ -496,13 +499,13 @@ public:
 	LegoU32 m_createDeviceBuffers;                     // 0xc7ed4
 	LegoS32 m_streamResourceId;                        // 0xc7ed8
 	LegoU32 m_vertexBufferCapacity;                    // 0xc7edc
-	IDirect3DVertexBuffer8* m_normalVertexBuffer;      // 0xc7ee0, FVF 0x152
-	IDirect3DVertexBuffer8* m_transformedVertexBuffer; // 0xc7ee4, FVF 0x144
+	RenderVertexBufferHandle m_normalVertexBuffer;      // 0xc7ee0, FVF 0x152
+	RenderVertexBufferHandle m_transformedVertexBuffer; // 0xc7ee4, FVF 0x144
 	RendererIndexBuffer* m_streamingIndexBuffer;       // 0xc7ee8
 	RendererVertexBuffer* m_quadVertexBuffer;          // 0xc7eec
 	RendererIndexBuffer* m_quadIndexBuffer;            // 0xc7ef0
 	LegoU32 m_streamVertexCount;                       // 0xc7ef4
-	IDirect3DVertexBuffer8* m_specularVertexBuffer;    // 0xc7ef8, FVF 0x1c4
+	RenderVertexBufferHandle m_specularVertexBuffer;    // 0xc7ef8, FVF 0x1c4
 	RendererIndexBuffer* m_streamIndexBuffer;          // 0xc7efc
 	BYTE* m_mappedStreamVertices;                      // 0xc7f00
 	RendererDefaultRecord m_drawDefaults;              // 0xc7f04

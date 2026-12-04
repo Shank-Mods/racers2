@@ -2,7 +2,7 @@
 #include "render/buffers/rendererbufferobjects.h"
 
 // FUNCTION: LEGORACERS2 0x004ab590
-IDirect3DVertexBuffer8* RendererVertexBuffer::GetDeviceBuffer()
+RenderVertexBufferHandle RendererVertexBuffer::GetDeviceBuffer()
 {
 	return m_storage->m_deviceBuffer;
 }
@@ -169,7 +169,7 @@ LegoU32 RendererVertexBuffer::GetStride()
 }
 
 // FUNCTION: LEGORACERS2 0x004ab850 FOLDED
-IDirect3DIndexBuffer8* RendererIndexBuffer::GetDeviceBuffer()
+RenderIndexBufferHandle RendererIndexBuffer::GetDeviceBuffer()
 {
 	return m_deviceBuffer;
 }

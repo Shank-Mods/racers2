@@ -129,6 +129,13 @@ BACKEND_VARIANTS = [
     ("LEGO Racers 2/src/platform/host/hostaudiosdl.cpp", ["LR2_HOST_SDL=1", "LR2_HOST_POSIX=1"], ("gcc",)),
     ("LEGO Racers 2/src/platform/host/hostaudiomixer.cpp", ["LR2_HOST_AUDIO_DSOUND=0"], ("clang",)),
     ("LEGO Racers 2/src/platform/host/hostaudionull.cpp", ["LR2_HOST_AUDIO_DSOUND=0"], ("clang",)),
+    # Stage 5 (render): the OpenGL backend (SDL2 builds select it) and two
+    # renderer units through the facade without the Direct3D 8 backend.
+    # Only clang for now: the Direct3D 8 records for other hosts
+    # (hostrendertypes.h) are part 2.
+    ("LEGO Racers 2/src/platform/host/hostrendergl.cpp", ["LR2_HOST_SDL=1"], ("clang",)),
+    ("LEGO Racers 2/src/render/core/rendererinitialize.cpp", ["LR2_HOST_SDL=1"], ("clang",)),
+    ("LEGO Racers 2/src/render/resources/renderertextureupload.cpp", ["LR2_HOST_SDL=1"], ("clang",)),
 ]
 
 

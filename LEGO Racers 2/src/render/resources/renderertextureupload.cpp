@@ -128,7 +128,7 @@ LegoBool32 DisplayRenderer::CreatePrimaryTexture(RendererTextureRecord* p_record
 			0,
 			format->m_format,
 			D3DPOOL_SYSTEMMEM,
-			(IDirect3DCubeTexture8**) &p_record->m_primaryTexture
+			(RenderCubeTextureHandle*) &p_record->m_primaryTexture
 		);
 	}
 	else {
@@ -139,7 +139,7 @@ LegoBool32 DisplayRenderer::CreatePrimaryTexture(RendererTextureRecord* p_record
 			0,
 			format->m_format,
 			D3DPOOL_SYSTEMMEM,
-			(IDirect3DTexture8**) &p_record->m_primaryTexture
+			(RenderTextureHandle*) &p_record->m_primaryTexture
 		);
 	}
 	return g_lastDirect3DResult == D3D_OK ? TRUE : FALSE;
@@ -162,7 +162,7 @@ LegoBool32 DisplayRenderer::CreateSecondaryTexture(RendererTextureRecord* p_reco
 				1,
 				m_modeFormat,
 				D3DPOOL_DEFAULT,
-				(IDirect3DCubeTexture8**) &p_record->m_texture
+				(RenderCubeTextureHandle*) &p_record->m_texture
 			);
 		}
 		else {
@@ -173,7 +173,7 @@ LegoBool32 DisplayRenderer::CreateSecondaryTexture(RendererTextureRecord* p_reco
 				1,
 				m_modeFormat,
 				D3DPOOL_DEFAULT,
-				(IDirect3DTexture8**) &p_record->m_texture
+				(RenderTextureHandle*) &p_record->m_texture
 			);
 		}
 	}
@@ -188,7 +188,7 @@ LegoBool32 DisplayRenderer::CreateSecondaryTexture(RendererTextureRecord* p_reco
 				0,
 				format->m_format,
 				D3DPOOL_DEFAULT,
-				(IDirect3DCubeTexture8**) &p_record->m_texture
+				(RenderCubeTextureHandle*) &p_record->m_texture
 			);
 		}
 		else {
@@ -199,7 +199,7 @@ LegoBool32 DisplayRenderer::CreateSecondaryTexture(RendererTextureRecord* p_reco
 				0,
 				format->m_format,
 				D3DPOOL_DEFAULT,
-				(IDirect3DTexture8**) &p_record->m_texture
+				(RenderTextureHandle*) &p_record->m_texture
 			);
 		}
 	}
@@ -301,13 +301,13 @@ void RendererTextureRecord::UpdateGpuTexture()
 	}
 
 	if ((m_flags0x9c & 0x08) != 0) {
-		IDirect3DCubeTexture8* primary = (IDirect3DCubeTexture8*) m_primaryTexture;
+		RenderCubeTextureHandle primary = (RenderCubeTextureHandle) m_primaryTexture;
 		for (LegoS32 face = 0; face < 6; face++) {
 			primary->AddDirtyRect((D3DCUBEMAP_FACES) face, NULL);
 		}
 	}
 	else {
-		((IDirect3DTexture8*) m_primaryTexture)->AddDirtyRect(NULL);
+		((RenderTextureHandle) m_primaryTexture)->AddDirtyRect(NULL);
 	}
 
 	DisplayRenderer* renderer = GetStaticDisplayRenderer();
@@ -317,13 +317,13 @@ void RendererTextureRecord::UpdateGpuTexture()
 	}
 
 	D3DSURFACE_DESC desc;
-	IDirect3DSurface8* surface = NULL;
-	((IDirect3DTexture8*) m_texture)->GetSurfaceLevel(0, &surface);
+	RenderSurfaceHandle surface = NULL;
+	((RenderTextureHandle) m_texture)->GetSurfaceLevel(0, &surface);
 	surface->GetDesc(&desc);
 	surface->Release();
 
 	const LegoU32 levels = m_flags0x90 >> 9;
-	IDirect3DBaseTexture8* conversionTexture = NULL;
+	RenderBaseTextureHandle conversionTexture = NULL;
 	HRESULT result;
 	if ((m_flags0x9c & 0x08) != 0) {
 		result = renderer->m_device->CreateCubeTexture(
@@ -332,7 +332,7 @@ void RendererTextureRecord::UpdateGpuTexture()
 			0,
 			desc.Format,
 			D3DPOOL_SYSTEMMEM,
-			(IDirect3DCubeTexture8**) &conversionTexture
+			(RenderCubeTextureHandle*) &conversionTexture
 		);
 	}
 	else {
@@ -343,7 +343,7 @@ void RendererTextureRecord::UpdateGpuTexture()
 			0,
 			desc.Format,
 			D3DPOOL_SYSTEMMEM,
-			(IDirect3DTexture8**) &conversionTexture
+			(RenderTextureHandle*) &conversionTexture
 		);
 	}
 	if (result != D3D_OK) {
@@ -352,13 +352,17 @@ void RendererTextureRecord::UpdateGpuTexture()
 
 	if ((m_flags0x90 & 0xfe00) != 0) {
 		for (LegoS32 level = 0; level < levels; level++) {
-			IDirect3DSurface8* source = NULL;
-			IDirect3DSurface8* destination = NULL;
+			RenderSurfaceHandle source = NULL;
+			RenderSurfaceHandle destination = NULL;
 			// Retail uses the 2D surface-level ABI here even when its cube
 			// bit is set. Normal creation disables compression for cubes.
-			((IDirect3DTexture8*) m_primaryTexture)->GetSurfaceLevel(level, &source);
-			((IDirect3DTexture8*) conversionTexture)->GetSurfaceLevel(level, &destination);
+			((RenderTextureHandle) m_primaryTexture)->GetSurfaceLevel(level, &source);
+			((RenderTextureHandle) conversionTexture)->GetSurfaceLevel(level, &destination);
+#if LR2_PLATFORM_LAYER
+			HostRenderLoadSurfaceFromSurface(destination, source, 1, 0);
+#else
 			D3DXLoadSurfaceFromSurface(destination, NULL, NULL, source, NULL, NULL, 1, 0);
+#endif
 			destination->Release();
 			source->Release();
 		}
@@ -374,8 +378,8 @@ void RendererTextureRecord::UploadBitmapImage(BitmapImage* p_image)
 	const LegoU32 formatIndex = (m_flags0x9c >> 6) & 0xffff;
 	DisplayRenderer* renderer = GetStaticDisplayRenderer();
 	const RendererTextureFormat* format = renderer->m_selectedTextureFormats[formatIndex];
-	IDirect3DSurface8* surface = NULL;
-	((IDirect3DTexture8*) m_primaryTexture)->GetSurfaceLevel(0, &surface);
+	RenderSurfaceHandle surface = NULL;
+	((RenderTextureHandle) m_primaryTexture)->GetSurfaceLevel(0, &surface);
 
 	D3DLOCKED_RECT locked;
 	if (surface->LockRect(&locked, NULL, 0) == D3D_OK) {

@@ -47,10 +47,10 @@ void ResampleBitmapImageImpl(const BitmapImage* p_source, BitmapImage* p_destina
 LegoBool32 LockTextureSurface(
 	DisplayRenderer* p_renderer,
 	void*,
-	IDirect3DSurface8* p_surface,
+	RenderSurfaceHandle p_surface,
 	D3DLOCKED_RECT* p_locked
 );
-void UnlockTextureSurface(DisplayRenderer* p_renderer, void*, IDirect3DSurface8* p_surface);
+void UnlockTextureSurface(DisplayRenderer* p_renderer, void*, RenderSurfaceHandle p_surface);
 
 inline LegoS32 GetMipPixelCount(const BitmapImage* p_image)
 {
@@ -242,8 +242,8 @@ LegoBool32 DisplayRenderer::UploadBitmapMipChain(
 	if ((p_record->m_flags0x9c & 8) != 0) {
 		const LegoU32 face = p_cubeFace <= 5 ? p_cubeFace : 0;
 		for (LegoS32 level = 0; level < encodedMipCount; level++) {
-			IDirect3DSurface8* surface;
-			((IDirect3DCubeTexture8*) p_record->m_primaryTexture)
+			RenderSurfaceHandle surface;
+			((RenderCubeTextureHandle) p_record->m_primaryTexture)
 				->GetCubeMapSurface((D3DCUBEMAP_FACES) face, level, &surface);
 			D3DLOCKED_RECT locked;
 			if (LockTextureSurface(this, NULL, surface, &locked)) {
@@ -260,8 +260,8 @@ LegoBool32 DisplayRenderer::UploadBitmapMipChain(
 	}
 	else {
 		for (LegoS32 level = 0; level < encodedMipCount; level++) {
-			IDirect3DSurface8* surface;
-			((IDirect3DTexture8*) p_record->m_primaryTexture)->GetSurfaceLevel(level, &surface);
+			RenderSurfaceHandle surface;
+			((RenderTextureHandle) p_record->m_primaryTexture)->GetSurfaceLevel(level, &surface);
 			D3DLOCKED_RECT locked;
 			if (LockTextureSurface(this, NULL, surface, &locked)) {
 				CopyBitmapMipToLockedSurface(
@@ -725,12 +725,12 @@ inline void UpdateTextureRecordFormatImpl(RendererTextureRecord* p_record, Bitma
 	p_record->m_flags0x9c = flags;
 }
 
-inline LegoBool32 LockTextureSurface(DisplayRenderer*, void*, IDirect3DSurface8* p_surface, D3DLOCKED_RECT* p_locked)
+inline LegoBool32 LockTextureSurface(DisplayRenderer*, void*, RenderSurfaceHandle p_surface, D3DLOCKED_RECT* p_locked)
 {
 	return p_surface != NULL && p_surface->LockRect(p_locked, NULL, 0) == D3D_OK ? TRUE : FALSE;
 }
 
-inline void UnlockTextureSurface(DisplayRenderer*, void*, IDirect3DSurface8* p_surface)
+inline void UnlockTextureSurface(DisplayRenderer*, void*, RenderSurfaceHandle p_surface)
 {
 	p_surface->UnlockRect();
 }

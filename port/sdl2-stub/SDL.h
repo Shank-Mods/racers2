@@ -4,7 +4,7 @@
  *
  * It declares just the SDL2 types, constants and functions that the SDL2
  * backends (LEGO Racers 2/src/platform/host/hostappsdl.cpp,
- * hostinputsdl.cpp and hostaudiosdl.cpp) use, with
+ * hostinputsdl.cpp, hostaudiosdl.cpp and hostrendergl.cpp) use, with
  * SDL2's own names, values, structure layouts and signatures (SDL 2.0.x),
  * so that code that compiles against it compiles against the real SDL2.
  * There is no implementation: never put this folder on the include path of
@@ -393,6 +393,50 @@ void SDL_LockAudioDevice(SDL_AudioDeviceID dev);
 void SDL_UnlockAudioDevice(SDL_AudioDeviceID dev);
 void SDL_CloseAudioDevice(SDL_AudioDeviceID dev);
 const char* SDL_GetError(void);
+
+/* OpenGL (stage 5: the render backend, hostrendergl.cpp) */
+
+typedef void* SDL_GLContext;
+
+typedef enum {
+	SDL_GL_RED_SIZE,
+	SDL_GL_GREEN_SIZE,
+	SDL_GL_BLUE_SIZE,
+	SDL_GL_ALPHA_SIZE,
+	SDL_GL_BUFFER_SIZE,
+	SDL_GL_DOUBLEBUFFER,
+	SDL_GL_DEPTH_SIZE,
+	SDL_GL_STENCIL_SIZE,
+	SDL_GL_ACCUM_RED_SIZE,
+	SDL_GL_ACCUM_GREEN_SIZE,
+	SDL_GL_ACCUM_BLUE_SIZE,
+	SDL_GL_ACCUM_ALPHA_SIZE,
+	SDL_GL_STEREO,
+	SDL_GL_MULTISAMPLEBUFFERS,
+	SDL_GL_MULTISAMPLESAMPLES,
+	SDL_GL_ACCELERATED_VISUAL,
+	SDL_GL_RETAINED_BACKING,
+	SDL_GL_CONTEXT_MAJOR_VERSION,
+	SDL_GL_CONTEXT_MINOR_VERSION,
+	SDL_GL_CONTEXT_EGL,
+	SDL_GL_CONTEXT_FLAGS,
+	SDL_GL_CONTEXT_PROFILE_MASK
+} SDL_GLattr;
+
+typedef enum {
+	SDL_GL_CONTEXT_PROFILE_CORE = 0x0001,
+	SDL_GL_CONTEXT_PROFILE_COMPATIBILITY = 0x0002,
+	SDL_GL_CONTEXT_PROFILE_ES = 0x0004
+} SDL_GLprofile;
+
+int SDL_GL_SetAttribute(SDL_GLattr attr, int value);
+SDL_GLContext SDL_GL_CreateContext(SDL_Window* window);
+int SDL_GL_MakeCurrent(SDL_Window* window, SDL_GLContext context);
+void SDL_GL_DeleteContext(SDL_GLContext context);
+void* SDL_GL_GetProcAddress(const char* proc);
+int SDL_GL_SetSwapInterval(int interval);
+void SDL_GL_SwapWindow(SDL_Window* window);
+void SDL_GL_GetDrawableSize(SDL_Window* window, int* w, int* h);
 
 #ifdef __cplusplus
 }
