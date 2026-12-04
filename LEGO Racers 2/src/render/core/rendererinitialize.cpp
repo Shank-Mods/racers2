@@ -158,7 +158,11 @@ LegoBool32 DisplayRenderer::Initialize()
 	}
 	SaveFloatingPointControl();
 	InitializeRendererFloatingPoint();
+#if LR2_PLATFORM_LAYER
+	m_direct3D = HostRenderCreate(D3D_SDK_VERSION);
+#else
 	m_direct3D = Direct3DCreate8(D3D_SDK_VERSION);
+#endif
 	if (m_direct3D == NULL || !EnumerateSupportedAdapters() || m_adapterCount < 1) {
 		return FALSE;
 	}

@@ -72,6 +72,18 @@
 #endif
 #endif
 
+// Render device (platform/host/hostrender.h, stage 5):
+//   LR2_HOST_RENDER_D3D8 = 1  Direct3D 8 (hostrenderd3d8.cpp): the default on
+//                             Windows without SDL;
+//   otherwise                 OpenGL 2.1 / ES 2 (hostrendergl.cpp).
+#ifndef LR2_HOST_RENDER_D3D8
+#if LR2_HOST_WIN32 && !LR2_HOST_SDL
+#define LR2_HOST_RENDER_D3D8 1
+#else
+#define LR2_HOST_RENDER_D3D8 0
+#endif
+#endif
+
 // 64-bit integers: VC6 has no `long long`.
 #if defined(_MSC_VER)
 typedef unsigned __int64 HostU64;

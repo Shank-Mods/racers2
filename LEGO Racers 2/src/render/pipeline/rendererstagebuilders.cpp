@@ -125,8 +125,8 @@ LegoU32 __fastcall ApplyRendererTextureStagePlan(
 		return 1;
 	}
 
-	IDirect3DVertexBuffer8* temporaryVertices = NULL;
-	IDirect3DIndexBuffer8* temporaryIndices = NULL;
+	RenderVertexBufferHandle temporaryVertices = NULL;
+	RenderIndexBufferHandle temporaryIndices = NULL;
 	D3DMATERIAL8 material;
 	p_renderer->InitializeDefaultRenderStates();
 	material.Diffuse.r = 1.0f;
@@ -173,7 +173,7 @@ LegoU32 __fastcall ApplyRendererTextureStagePlan(
 	}
 	p_renderer->m_device->SetIndices(temporaryIndices, 0);
 
-	IDirect3DBaseTexture8* loadedTextures[4];
+	RenderBaseTextureHandle loadedTextures[4];
 	for (LegoS32 slotIndex = 0; slotIndex < (LegoS16) p_request->m_defaults.m_unk0x04; slotIndex++) {
 		RendererDefaultSlot* slot = &p_request->m_defaults.m_slots[slotIndex];
 		loadedTextures[slotIndex] = NULL;

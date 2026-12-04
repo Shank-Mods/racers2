@@ -104,7 +104,7 @@ void DisplayRenderer::SetMaterialColor(LegoU32 p_color)
 LegoBool32 DisplayRenderer::ClearBuffers(LegoU32 p_flags)
 {
 	if ((p_flags & 8) != 0) {
-		IDirect3DSurface8* renderTarget;
+		RenderSurfaceHandle renderTarget;
 		D3DSURFACE_DESC surfaceDescription;
 		ClearQuadPacket packet;
 		LegoU32 depthWrite = (p_flags >> 1) & 1;

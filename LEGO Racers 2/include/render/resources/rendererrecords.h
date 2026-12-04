@@ -3,6 +3,9 @@
 
 #include "decomp.h"
 #include "directx8.h"
+#if LR2_PLATFORM_LAYER
+#include "render/core/rendererhandles.h"
+#endif
 #include "types.h"
 
 #include <stddef.h>
@@ -23,8 +26,8 @@ struct RendererTextureRecord {
 	LegoU16 m_resourceIndex;
 	LegoU16 m_flags0x90;
 	undefined m_unk0x92[0x94 - 0x92];
-	IDirect3DBaseTexture8* m_primaryTexture;
-	IDirect3DBaseTexture8* m_texture;
+	RenderBaseTextureHandle m_primaryTexture;
+	RenderBaseTextureHandle m_texture;
 	LegoU32 m_flags0x9c;
 
 	RendererTextureRecord();

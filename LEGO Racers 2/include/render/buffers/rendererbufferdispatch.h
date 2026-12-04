@@ -13,7 +13,7 @@ struct RendererVertexBufferDispatch {
 	typedef void(__fastcall* CopyToData)(RendererVertexBuffer*, void*, RendererVertexDataView*);
 	typedef void(__fastcall* SetValue)(RendererVertexBuffer*, void*, LegoU32);
 	typedef int(__cdecl* Purecall)(void);
-	typedef IDirect3DVertexBuffer8*(__fastcall* GetDeviceBuffer)(RendererVertexBuffer*, void*);
+	typedef RenderVertexBufferHandle(__fastcall* GetDeviceBuffer)(RendererVertexBuffer*, void*);
 	typedef LegoU32(__fastcall* GetValue)(RendererVertexBuffer*, void*);
 	typedef LegoS32(__fastcall* GetSignedValue)(RendererVertexBuffer*, void*);
 	typedef LegoU8*(__fastcall* GetVertex)(RendererVertexBuffer*, void*, LegoS32);
@@ -102,7 +102,7 @@ struct RendererIndexBufferDispatch {
 	typedef void(__fastcall* Unlock)(RendererIndexBuffer*, void*, LegoU32, LegoU32);
 	typedef void(__fastcall* SetValue)(RendererIndexBuffer*, void*, LegoU32);
 	typedef int(__cdecl* Purecall)(void);
-	typedef IDirect3DIndexBuffer8*(__fastcall* GetDeviceBuffer)(RendererIndexBuffer*, void*);
+	typedef RenderIndexBufferHandle(__fastcall* GetDeviceBuffer)(RendererIndexBuffer*, void*);
 
 	Release m_release;                 // 0x00
 	Lock m_lock;                       // 0x04

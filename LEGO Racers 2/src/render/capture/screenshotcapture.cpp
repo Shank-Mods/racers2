@@ -21,7 +21,7 @@ extern LegoBool32 g_screenshotEnabled;
 // STUB: LEGORACERS2 0x004bb210
 void CaptureScreenshot()
 {
-	IDirect3DSurface8* surface = NULL;
+	RenderSurfaceHandle surface = NULL;
 #if LR2_PLATFORM_LAYER
 	LegoS32 screenWidth = HostGetScreenWidth();
 	LegoS32 screenHeight = HostGetScreenHeight();

@@ -200,7 +200,7 @@ void DisplayRenderer::ApplyTextureOperation(LegoU32 p_operation)
 }
 
 // STUB: LEGORACERS2 0x004e0d40
-void DisplayRenderer::SetVertexStream(IDirect3DVertexBuffer8* p_buffer, LegoU32 p_stride, LegoU32 p_shader)
+void DisplayRenderer::SetVertexStream(RenderVertexBufferHandle p_buffer, LegoU32 p_stride, LegoU32 p_shader)
 {
 	if (p_buffer == NULL) {
 		m_cachedStreamBuffer = NULL;

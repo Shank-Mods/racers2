@@ -3,6 +3,9 @@
 
 #include "decomp.h"
 #include "directx8.h"
+#if LR2_PLATFORM_LAYER
+#include "render/core/rendererhandles.h"
+#endif
 #include "types.h"
 
 #include <stddef.h>
@@ -14,7 +17,7 @@ struct RendererVertexStorage {
 	void Unlock();
 	void ReleaseReference();
 	void ReleaseDeviceBuffer();
-	IDirect3DVertexBuffer8* m_deviceBuffer; // 0x00
+	RenderVertexBufferHandle m_deviceBuffer; // 0x00
 	LegoU32 m_flags;                        // 0x04
 	LegoU32 m_format;                       // 0x08
 	LegoS32 m_nextVertex;                   // 0x0c
@@ -41,7 +44,7 @@ public:
 	void CopyVerticesFrom(RendererVertexBuffer* p_source, LegoS32 p_start);
 	void CopyToVertexData(RendererVertexDataView* p_target);
 	void SetMode(LegoS32 p_mode);
-	IDirect3DVertexBuffer8* GetDeviceBuffer();
+	RenderVertexBufferHandle GetDeviceBuffer();
 	LegoU32 GetAttributes();
 	LegoU32 GetCount();
 	LegoS32 GetTextureCount();
@@ -129,7 +132,7 @@ public:
 	void Unlock(LegoU32 p_commit, LegoU32 p_mode);
 	void SetFlag4(LegoU32 p_enabled);
 	void ReleaseDeviceBuffer();
-	IDirect3DIndexBuffer8* GetDeviceBuffer();
+	RenderIndexBufferHandle GetDeviceBuffer();
 	void Upload();
 	void ReadIndices(class WinFile* p_file, LegoS32 p_count);
 	void AppendTriangles(
@@ -146,7 +149,7 @@ public:
 	LegoU32 m_unk0x0c;
 	LegoU8* m_data;                        // 0x10, base adjusted while device storage is locked
 	LegoU8* m_writtenEnd;                  // 0x14
-	IDirect3DIndexBuffer8* m_deviceBuffer; // 0x18
+	RenderIndexBufferHandle m_deviceBuffer; // 0x18
 	LegoU8* m_savedData;                   // 0x1c
 	RendererIndexStorage* m_storage;       // 0x20
 	LegoS32 m_lockStart;                   // 0x24

@@ -153,7 +153,7 @@ void DisplayRenderer::DrawRendererPacket(RendererDrawPacketView* p_packet)
 	RendererIndexBuffer* indices = p_packet->m_indices;
 	const RendererDrawPacketDispatch* dispatch = (const RendererDrawPacketDispatch*) m_vtable;
 	const LegoU16 flags = p_packet->m_flags;
-	IDirect3DIndexBuffer8* deviceIndices;
+	RenderIndexBufferHandle deviceIndices;
 
 	m_currentDrawFlags = flags;
 	if ((flags & 0x0100) != 0) {
@@ -273,7 +273,7 @@ void DisplayRenderer::DrawIndexedPacket(RendererDrawPacketView* p_packet)
 {
 	RendererVertexBuffer* vertices = p_packet->m_vertices;
 	RendererVertexStorage* storage = vertices->m_storage;
-	IDirect3DVertexBuffer8* deviceVertices = storage->m_deviceBuffer;
+	RenderVertexBufferHandle deviceVertices = storage->m_deviceBuffer;
 	LegoS32 baseVertex = vertices->m_baseVertex;
 	const RendererVertexBufferDispatch* vertexDispatch = (const RendererVertexBufferDispatch*) vertices->m_vtable;
 	LegoU32 stride = DecompThiscall(&vertexDispatch->m_getStride, vertices);
@@ -289,7 +289,7 @@ void DisplayRenderer::DrawIndexedPacket(RendererDrawPacketView* p_packet)
 			m_device->SetVertexShader(vertexFormat);
 		}
 	}
-	IDirect3DIndexBuffer8* indices = DecompThiscall(&indexDispatch->m_getDeviceBuffer, indexBuffer);
+	RenderIndexBufferHandle indices = DecompThiscall(&indexDispatch->m_getDeviceBuffer, indexBuffer);
 	m_device->SetIndices(indices, baseVertex);
 
 	g_clearBuffersResult = m_device->DrawIndexedPrimitive(

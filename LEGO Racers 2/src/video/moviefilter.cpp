@@ -64,7 +64,12 @@ HRESULT MovieTextureRenderer::SetMediaType(const CMediaType* p_mediaType)
 {
 	const VIDEOINFOHEADER* videoInfo = (const VIDEOINFOHEADER*) p_mediaType->Format();
 	DisplayRenderer* renderer = GetStaticDisplayRenderer();
+#if LR2_PLATFORM_LAYER
+	// The movie player still draws with Direct3D 8 itself (stage 6 replaces it).
+	IDirect3DDevice8* device = HostRenderD3D8Device(renderer->m_device);
+#else
 	IDirect3DDevice8* device = renderer->m_device;
+#endif
 	m_ready = 0;
 	switch (videoInfo->bmiHeader.biBitCount) {
 	case 24:
@@ -242,7 +247,12 @@ HRESULT MovieTextureRenderer::DoRenderSample(IMediaSample* p_sample)
 	}
 
 	DisplayRenderer* renderer = GetStaticDisplayRenderer();
+#if LR2_PLATFORM_LAYER
+	// The movie player still draws with Direct3D 8 itself (stage 6 replaces it).
+	IDirect3DDevice8* device = HostRenderD3D8Device(renderer->m_device);
+#else
 	IDirect3DDevice8* device = renderer->m_device;
+#endif
 	if (device->BeginScene() == D3D_OK) {
 		renderer->SetDepthState(0);
 		renderer->SetAlphaBlendMode(0);
@@ -328,6 +338,10 @@ void MovieTextureRenderer::ClearMovieTextures()
 		if ((*texture)->UnlockRect(0) != D3D_OK) {
 			return;
 		}
+#if LR2_PLATFORM_LAYER
+		HostRenderD3D8Device(GetStaticDisplayRenderer()->m_device)->UpdateTexture(*texture, texture[8]);
+#else
 		GetStaticDisplayRenderer()->m_device->UpdateTexture(*texture, texture[8]);
+#endif
 	}
 }

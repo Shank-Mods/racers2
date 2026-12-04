@@ -74,8 +74,8 @@ LegoBool32 DisplayRenderer::CreateTextureRecord(
 // STUB: LEGORACERS2 0x004da490
 LegoBool32 RendererTextureRecord::LockPrimarySurface(LegoS32* p_pitch, LegoU32 p_ignored, void** p_bits)
 {
-	IDirect3DSurface8* surface = NULL;
-	((IDirect3DTexture8*) m_primaryTexture)->GetSurfaceLevel(0, &surface);
+	RenderSurfaceHandle surface = NULL;
+	((RenderTextureHandle) m_primaryTexture)->GetSurfaceLevel(0, &surface);
 
 	D3DLOCKED_RECT locked;
 	if (surface->LockRect(&locked, NULL, 0) != D3D_OK) {
@@ -91,8 +91,8 @@ LegoBool32 RendererTextureRecord::LockPrimarySurface(LegoS32* p_pitch, LegoU32 p
 // STUB: LEGORACERS2 0x004da500
 void RendererTextureRecord::UnlockPrimarySurface(LegoU32 p_ignored)
 {
-	IDirect3DSurface8* surface = NULL;
-	((IDirect3DTexture8*) m_primaryTexture)->GetSurfaceLevel(0, &surface);
+	RenderSurfaceHandle surface = NULL;
+	((RenderTextureHandle) m_primaryTexture)->GetSurfaceLevel(0, &surface);
 	surface->UnlockRect();
 	surface->Release();
 	UpdateGpuTexture();

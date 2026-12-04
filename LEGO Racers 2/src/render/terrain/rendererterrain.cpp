@@ -413,7 +413,7 @@ void UpdateTerrainGridEdgeSelections(Terrain* p_terrain)
 // out at each use; the shader is only checked when the stream changes).
 static LR2_FORCEINLINE void SelectTerrainStream(
 	DisplayRenderer* p_renderer,
-	IDirect3DVertexBuffer8* p_buffer,
+	RenderVertexBufferHandle p_buffer,
 	LegoU32 p_stride,
 	LegoU32 p_shader
 )
