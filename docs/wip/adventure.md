@@ -264,18 +264,16 @@ reaches `StorySession::RecordRaceResult` (`0x00411b10`), still a guard.
    TIME LEFT) was misplaced by a HUD positions reader bug.
 3. Slow-speed handling against retail (2026-12-03, same keys,
    `tools/fork/keys/slowspeed-arcade.keys`: 1 Player > Arcade > Sandy Bay
-   track 1, race at about 184 s): **not the same**. In both games the
-   player's car rolls off the grid by itself at the start with no key
-   pressed, but retail's keeps 30-39 mph for 14 s and stays on the track
-   (helper-123, helper-125), while the rebuild's peaks lower, slows
-   steadily, drifts left into the hillside and stops 13.7 s in (helper-124;
-   identical in three runs). The rebuild built from the commit before the
-   "cars and wheels never sleep" fix (3d5fd920~1) does exactly the same, so
-   that fix did not cause it. What drives the car at the start, and why the
-   rebuild loses speed and drifts, is not traced yet. The key inputs later
-   in the script (a 0.4 s throttle tap, steering at walking pace, a 2 s
-   throttle, reverse) were therefore applied from different places and are
-   not compared.
+   track 1, race at about 184 s): retail's car rolls off the grid by itself
+   (the grid is on a slope) and keeps 27-42 mph for 14 s; the rebuild's
+   drifted left into the hillside and stopped 13.7 s in (helper-124).
+   **Fixed** (docs/wip/matching.md, "Handling"): the computer cars' lane
+   check had its sides swapped (`ClassifyAIObjectDirection`), so they drove
+   differently from the start and changed the player's start; plus the
+   car's inertia constants and the float grouping of several physics drafts.
+   Traced step by step against retail with `tools/fork/phystrace.py`: with
+   the same per-step inputs the rebuild's car now follows retail's within
+   0.05 units for 21 s (before: 15 units off after 10 s and stopped at 13 s).
 4. The other worlds, the bonus vortex on the island (drafted, untested), the
    credits after Xalax.
 5. The held brick in the brick builder hovering high in the 3D view is how the
