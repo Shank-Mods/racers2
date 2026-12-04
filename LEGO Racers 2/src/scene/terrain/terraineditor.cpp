@@ -3,6 +3,9 @@
 #include "io/files/winfile.h"
 #include "memory/memoryheap.h"
 #include "scene/terrain/terrainobject.h"
+#if LR2_SWAP_ON_LOAD
+#include "byteorder.h"
+#endif
 
 // The terrain editor's data (PS2 "e" functions of Terrain2): the heights
 // before the "ModData.hmd" offsets, kept in development mode so an editor can
@@ -53,5 +56,13 @@ void TerrainObject::SaveOffsetHeights(LegoBool32 p_usePrimaryFile)
 	}
 	LegoU32 bytes = m_rows * m_columns * sizeof(LegoS16);
 	WinFile file(path.m_data, 1, NULL);
+#if LR2_SWAP_ON_LOAD
+	// The file stays little-endian: swap around the write (the editor keeps
+	// using the offsets afterwards).
+	SwapArray16(m_offsetHeights, bytes / sizeof(LegoS16));
 	file.WriteExact(m_offsetHeights, bytes);
+	SwapArray16(m_offsetHeights, bytes / sizeof(LegoS16));
+#else
+	file.WriteExact(m_offsetHeights, bytes);
+#endif
 }

@@ -1780,6 +1780,9 @@ void TerrainObject::ApplyOffsetHeights()
 	WinFile file(path.m_data, 0, &opened);
 	if (opened != FALSE) {
 		file.Read(m_offsetHeights, bytes, 1);
+#if LR2_SWAP_ON_LOAD
+		SwapArray16(m_offsetHeights, bytes / sizeof(LegoS16)); // little-endian s16 in the file
+#endif
 		for (LegoS32 column = 0; column < m_columns; column++) {
 			for (LegoS32 row = 0; row < m_rows; row++) {
 				LegoS32 index = m_columns * row + column;
