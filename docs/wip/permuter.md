@@ -88,3 +88,71 @@ D:\lr2-work\permuter\state-run2.json` (seeded with the trial's 205 finished
 functions, so they are skipped). Queue: 417 functions at 75-89.9% (everything
 at 90%+ was in the trial; functions now at 100% are outside the window).
 42 of them are in apply-avoid.txt files: searched, left as diffs.
+
+## Run 2 results (2026-12-03)
+
+`run --results D:\lr2-work\permuter\results-run2 --state ...\state-run2.json`
+over the 417 functions at 75-89.9%: 578,717 attempts in 137 minutes (4,240 per
+minute), 58 functions improved, 16 of them to 100%.
+
+Applied with `apply.py --root <worktree> --results ...\results-run2 --promote`:
+56 tried (2 on the apply-avoid list), 55 kept, 1 rejected. Then every change
+was read; noise the search left (`&m_next[m_bricks]` for `&m_bricks[m_next]`,
+redundant casts and parentheses, a `scale = scale;` self-assignment, a comma
+statement, `for (; 1;)`, constants on the left, an empty do/while spin) was
+tidied wherever `permuter.py score` kept the score. Three forms are
+load-bearing and stay: `-0.001f > p_delta` (ClipTerrainGridBoundary, 82.05
+without), `candidate = distance; candidate += *target;`
+(AdvanceControllerLoadingEqualizer) and the inverted interval test in
+RacerGhost::Replay (now `m_index >= m_count - 1 ? m_interval : 3`). The
+parentheses in EffectFlameTrails::Reset are the whole gain (81.08 -> 89.47)
+and carry a comment. Float changes are commutations only (`a + b` -> `b + a`),
+never reassociations, so results are bit-identical.
+
+Full build + compare.py: exact 2251 -> 2267, implemented 3060 -> 3076, no
+function or vtable score dropped (55 functions up, two vtables up as a side
+effect).
+
+New exact matches (all promoted from STUB):
+
+| Address | Function | Before |
+| --- | --- | --- |
+| 0x0041abf0 | MenuRangeSlider::SnapValue | 81.82 |
+| 0x0041ae70 | MenuToggle::HandleInput | 84.62 |
+| 0x0041be30 | MenuLabelSelector::HandleInput | 77.42 |
+| 0x00422fa0 | MenuManager::SetMenuManagerWaitForInput | 78.57 |
+| 0x004241a0 | MenuNavigationState::IsRecordUnderPointer | 80.00 |
+| 0x00424220 | MenuNavigationState::IsSpriteUnderPointer | 80.00 |
+| 0x0042dcb0 | RaceHudPositions::ParseRaceHudPositionNumber | 80.85 |
+| 0x004338f0 | ControllerLoadingProgress::InitializeControllerSelectionProgress | 81.82 |
+| 0x0043eb10 | LooseBrickRing::Remove | 78.79 |
+| 0x004447f0 | LegoCar::Damage | 84.66 |
+| 0x0046d7f0 | WorldSnowLensFlake::RandomPosition | 85.71 |
+| 0x0046d9e0 | WorldSnowSystem::RandomOffset | 85.71 |
+| 0x004a5310 | Quaternion::Normalize | 85.37 |
+| 0x004c4bf0 | Terrain::FillCollisionCells | 89.47 |
+| 0x004ce6c0 | UpdateWaterFall | 80.99 |
+| 0x004fd580 | LightningBolt::Render | 85.37 |
+
+Largest partial gains: SecondaryCarSelector::LoadSecondaryWheelModels 76.92 ->
+96.97, StaticSpatialGrid::Insert 82.47 -> 96.91, CarAIObject::UseWeaponInTraffic
+86.17 -> 96.22, Quaternion::Decode 83.87 -> 95.93, ModelResource::ConfigureModelShadow
+79.31 -> 94.92, MenuManager::MeasureMenuActionWidth 76.36 -> 92.59,
+LocalizedStringTable::BuildSortedIndex 87.06 -> 97.65. These stay STUB (below
+100%; promotion as reviewed near matches is a separate review).
+
+Rejected:
+
+- 0x00497b10 BonusGameManager::SetUpMap (82.26 -> 83.02 single-file): the
+  change un-inlines the file-static helper GetBonusLayoutPosition, and in the
+  full build the exact function 0x0049c460 (FUN_0049c460, application.cpp)
+  stopped matching. Reverted by apply.py.
+
+Left as diffs for the tester (files on apply-avoid.txt):
+
+- 0x00411cb0 GetFoyerSelectedObjectIndex, 78.10 -> 80.77:
+  `D:\lr2-work\permuter\results-run2\00411cb0_GetFoyerSelectedObjectIndex.diff`
+- 0x0043aaf0 ApplyFoyerSceneSelection, 80.95 -> 90.48:
+  `D:\lr2-work\permuter\results-run2\0043aaf0_ApplyFoyerSceneSelection.diff`
+
+Both are against base a7313659; `git apply --check` them first.
