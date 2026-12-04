@@ -570,3 +570,4 @@ LEGO Racers 2/src/platform/host/hostrendergl.cpp
 LEGO Racers 2/src/platform/host/hostmovienull.cpp
 LEGO Racers 2/src/video/movieportable.cpp
 LEGO Racers 2/src/platform/host/hostmovieraw.cpp
+LEGO Racers 2/src/platform/host/hostmovieplmpeg.cpp
