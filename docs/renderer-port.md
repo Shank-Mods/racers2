@@ -283,8 +283,13 @@ already includes leave all 567 objects identical (objcmp).
 macros before its typedefs.
 
 **What stays on Direct3D in portable Windows builds.** The movie player
-(`video/moviefilter.cpp`, stage 6) gets the real device through
-`HostRenderD3D8Device` (D3D8 backend only). The fork's test hooks
+(`video/moviefilter.cpp`, retail's DirectShow renderer, kept on Windows by
+the agreed rule) gets the real device through `HostRenderD3D8Device` (D3D8
+backend only). Builds without DirectShow use the portable movie player
+(`video/movieportable.cpp`, stage 6), which draws through this interface:
+`CreateTexture` (system and default pool), `GetSurfaceLevel` + `LockRect`,
+`UpdateTexture`, `GetBackBuffer` + `GetDesc`, `BeginScene`, FVF `0x1c4`
+quads with `DrawPrimitiveUP`, `EndScene` (`docs/movie-port.md`). The fork's test hooks
 (`core/debug/forktesthooks.cpp`, not edited) pass `m_device` to their own
 `CaptureBackBuffer(IDirect3DDevice8*, ...)` in the file's unnamed
 namespace; `rendererhandles.h` declares an overload for

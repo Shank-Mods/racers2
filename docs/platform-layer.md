@@ -75,7 +75,7 @@ classes listed as seams above call the interface; nothing else does.
 | Input | `platform/host/hostinput.h` | DirectInput devices and force feedback | DirectInput (done), SDL2 (keyboard, mouse, game controllers, rumble, hot-plug; compile-checked), WPAD/PAD on the Wii (planned) |
 | Audio | `platform/host/hostaudio.h` | DirectSound buffers, 3D, streaming notifications, the MCI CD player | DirectSound (done), software mixer with SDL2 output (compile-checked; run in game on Windows with a WAV-capture output), AX on the Wii (planned) |
 | Render device | `platform/host/hostrender.h` | Direct3D 8 | Direct3D 8 (done), OpenGL 2.1 / GLES 2 (skeleton, compile-checked), GX on the Wii (planned); `docs/renderer-port.md` |
-| Movies | `platform/host/hostmovie.h` (stage 6) | DirectShow | DirectShow, a portable MPEG-1 decoder (pl_mpeg) |
+| Movies | `platform/host/hostmovie.h` | DirectShow | DirectShow itself on Windows (done); elsewhere the portable player over a decoder: pl_mpeg (written, compile-checked; the library needs a download), a pre-decoded test decoder, none (done); `docs/movie-port.md` |
 | Network transport | (stage 7, with the network mode) | DirectPlay 8 | DirectPlay, plain UDP sockets |
 
 Style: plain functions and opaque handles (`HostFile*`, `HostMutex*`), C++98,
@@ -507,6 +507,37 @@ order:
 Either way the game code does not change; libogc's ASND/AESND layers can
 stand in for raw AX during bring-up.
 
+### Movies (stage 6)
+
+Details, measurements and the decoder choice: `docs/movie-port.md`.
+
+The movies are MPEG-1 system streams (MPEG-1 video 512x384 at 25/30 fps,
+MPEG-1 Layer II stereo 128 kbit/s at 44.1/48 kHz) on the CD. Retail plays
+them with a hand-built DirectShow graph (MPEG-1 splitter, the system's
+decoders, the DirectSound renderer and the game's own video renderer,
+which cuts each RGB24 picture into textures and draws them as screen
+quads). DirectShow pushes samples from its own threads and owns the
+clock, so the seam is the whole `PlayMpegMovie`:
+
+- `LR2_HOST_MOVIE_DSHOW` = 1 (Windows without SDL; always in the matching
+  build): retail's graph, unchanged (`video/moviedirectshow.cpp`,
+  `moviefilter.cpp`, `moviefactoryglue.cpp`, now wrapped in
+  `#if !LR2_PLATFORM_LAYER || LR2_HOST_MOVIE_DSHOW`).
+- otherwise: `video/movieportable.cpp`, a portable player over a pull
+  decoder (`platform/host/hostmovie.h`: open, info, next picture as
+  `0xffRRGGBB` values, interleaved 16-bit sound, close). It draws through
+  the render device (`hostrender.h`) as retail's renderer does, streams the
+  sound through its own `HostAudio` device (the game shuts its audio down
+  around movies, as for DirectShow), keeps time on the sound's play
+  position, drops late pictures, skips on Escape (`HostGetAsyncKeyState`,
+  which the SDL2 backend now answers for `VK_ESCAPE`), and pumps window
+  messages (a quit ends the movie).
+- Decoders: `hostmovieplmpeg.cpp` (pl_mpeg, MIT, one header: needs the
+  download of `pl_mpeg.h`; compile-checked against
+  `port/plmpeg-stub/pl_mpeg.h`), `hostmovieraw.cpp` (test: pictures and
+  sound decoded beforehand by `tools/fork/movietool.py` with an installed
+  ffmpeg), `hostmovienull.cpp` (none: movies skipped, as `/nomovies`).
+
 ## 3. First portable backend: SDL2 + OpenGL (desktop), then the Wii
 
 Recommended: **SDL2** for window, input, audio output and threads where it
@@ -592,7 +623,7 @@ D3D8's coordinate conventions to keep in mind: left-handed, row vectors
 | 3 (done) | Input: `hostinput.h` under `InputDeviceService` and the device records; DirectInput backend; SDL2 backend (keyboard scancodes to DIK codes, mouse, game controllers to joystick records, rumble for the force-feedback effects, hot-plug) | done | 2 |
 | 4 (done) | Audio: `hostaudio.h` under the three output providers, the music streamer and the commentary; DirectSound backend; software mixer (volume/pan/pitch, DirectSound 3D distance, side and Doppler, streams with notifications) with SDL2 output; the music thread and files on the host threads/files | done | 1, 2 |
 | 5 | Render: the device interface under `DisplayRenderer` (part 1 done: seam, Direct3D 8 backend, trace, inventory and design in `docs/renderer-port.md`, GL skeleton); GL 2.1/ES 2 backend with generated shaders; texture format conversion | 3-6 weeks (the big one) | 2 |
-| 6 | Movies: pl_mpeg (single-header MPEG-1 decoder) into the existing movie texture; or skip movies at first (`/nomovies` already exists) | 2-4 days | 5 |
+| 6 (done but the library) | Movies: the seam at `PlayMpegMovie` (DirectShow kept on Windows), the portable player (render device, host audio, clock, skip), decoders: none, pre-decoded test files, pl_mpeg (needs `pl_mpeg.h`, a download) | done; pl_mpeg 1 day once approved | 4, 5 |
 | 7 | First Linux build (CMake toolchain without the Windows bits); then the Steam Deck (same build) and macOS | 1 week of fixing | 2-5 |
 | 8 (started) | Byte order: swap on load in the data readers; test by running the swapped readers on the PC first. Done: archive index, LR2.cfg, GameSave, `.ccd`, language strings (`docs/data-formats.md`) | 1-2 weeks | - (can run in parallel) |
 | 9 | Wii backends: GX renderer, AX audio, WPAD/PAD, libogc clock/threads, libfat files | 4-8 weeks | 1-8 |
@@ -642,7 +673,9 @@ largest unknown for the Wii.
   POSIX host and with clang-cl, and the settings-file backend on Windows;
   since stage 5 also the OpenGL render backend and two renderer units
   through the render facade without Direct3D 8 (clang-cl only until the
-  Direct3D records exist off Windows).
+  Direct3D records exist off Windows); since stage 6 the movie player and
+  its decoders, pl_mpeg's against `port/plmpeg-stub/pl_mpeg.h` (pl_mpeg's
+  API subset, no code).
 - **The render device in game:** the Direct3D 8 backend's trace
   (`LR2_RENDER_TRACE=<file>`, or an existing `lr2-render-trace.txt` in the
   game's TEMP folder, which `quick_test.py --isolate` makes per run) lists
@@ -653,6 +686,12 @@ largest unknown for the Wii.
   mixer (laws, mixing, pan, pitch, one-shot ends, duplicates, a streamed
   ramp refilled on notifications, 3D distance/side/Doppler, reference
   counts).
+- **The movie player in game on Windows:** a portable build with
+  `/DLR2_HOST_MOVIE_DSHOW=0 /DLR2_HOST_MOVIE_RAW=1` plays movies decoded
+  beforehand (`tools/fork/movietool.py decode`, files in `lr2-movies` in the
+  game's TEMP folder or `%LR2_MOVIE_RAW_DIR%`); with
+  `/DLR2_HOST_AUDIO_DSOUND=0` and `LR2_AUDIO_CAPTURE` each movie's sound is
+  captured to its own file (`docs/movie-port.md` section 5).
 - **The mixer in game on Windows:** a portable build with
   `/DLR2_HOST_AUDIO_DSOUND=0` and `LR2_AUDIO_CAPTURE=<file.wav>` in the
   game's environment runs the whole mixer in real time and writes what it

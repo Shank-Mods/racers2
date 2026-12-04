@@ -44,6 +44,9 @@ used only by portable builds, so the matching Windows build is unchanged.
 Stage 1 (clock, threads, files, user folders) is done; next the window and
 app, input, audio, then the renderer (SDL2 + OpenGL for desktop, GX/AX/WPAD
 for the Wii). Design and stages: `docs/platform-layer.md`.
+Movies (stage 6): DirectShow stays on Windows; elsewhere a portable player
+over pl_mpeg, whose single header still needs the user's approval to
+download (`docs/movie-port.md`).
 
 ## 4. Last: static initialisers (matching only)
 
