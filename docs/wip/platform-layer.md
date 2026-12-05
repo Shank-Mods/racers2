@@ -919,6 +919,15 @@ it the SDL build stops at "Insert LEGO Racers 2 CD" (no CD path).
    avoid-listed `testhooks.py`).
 4. `476db00c` GL backend: `LR2_GL_DUMP` draw log (below).
 5. `b25124f0` `build_modern.py`: fixed base 0x00400000.
+6. After the tester's merge check: `bc328563` (`SDL_GetTicks` stand-in in
+   `tests/render/glbackend_test.cpp`, needed by the draw log) and
+   `2c085dbd` (new `platform/host/hosttext.h`: `HostAnsiToWide` /
+   `HostWideToAnsi`, Win32's `MultiByteToWideChar` / `WideCharToMultiByte`
+   with `CP_ACP` on Windows, Latin-1 elsewhere; `controllerrecordingservice.cpp`
+   uses them in portable builds, and converts its twelve provider option
+   names through them instead of `wcscpy` of wide literals, which are not
+   UTF-16 where `wchar_t` is 32 bits). Then merged with work/thiscall-windows
+   58c4272a.
 
 ### What runs (all in the background, windowed 640 x 480, private `/savedir`)
 
@@ -988,9 +997,14 @@ the same day: 29 of 29 ok. The user's saves were unchanged
 
 ### Verification of the matching build
 
-`objcmp.py` 574 objects, 0 with different code or data (after the last
-commit, against a build of cd0c1cea); `compare.py` exit 0, 2267 exact, 23
-near.
+`objcmp.py` 574 objects, 0 with different code or data (after each
+commit, against a build of cd0c1cea; after the merge, against a build of
+58c4272a); `compare.py` exit 0: 2267 exact, 23 near before the merge,
+2276 exact, 23 near, 3085 implemented after it. `portable_check.py`:
+clang-cl 571/574 (the 3 DirectShow units), avr32 GCC 508/574, 0 game-code
+failures; backend variants 29/29; render without the SDK 104/104. Unit
+tests: 130 OK. The GL regression after the two fixes (before the merge):
+29 of 29 ok; after the merge a quick race run ok.
 
 ## Next
 
