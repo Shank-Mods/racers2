@@ -77,9 +77,9 @@ LegoU32 WINAPI GetChannelMaskBitCount(LegoU32 p_mask)
 void DisplayRenderer::SetMaterialColor(LegoU32 p_color)
 {
 	memset(&m_material, 0, sizeof(m_material));
-	LegoFloat red = (LegoFloat) (p_color & 0xff) * (1.0f / 255.0f);
-	LegoFloat green = (LegoFloat) ((p_color >> 8) & 0xff) * (1.0f / 255.0f);
 	LegoFloat blue = (LegoFloat) ((p_color >> 16) & 0xff) * (1.0f / 255.0f);
+	LegoFloat green = (LegoFloat) ((p_color >> 8) & 0xff) * (1.0f / 255.0f);
+	LegoFloat red = (LegoFloat) (p_color & 0xff) * (1.0f / 255.0f);
 
 	m_material.Diffuse.r = red;
 	m_material.Diffuse.g = green;
@@ -107,11 +107,11 @@ LegoBool32 DisplayRenderer::ClearBuffers(LegoU32 p_flags)
 		RenderSurfaceHandle renderTarget;
 		D3DSURFACE_DESC surfaceDescription;
 		ClearQuadPacket packet;
-		LegoU32 depthWrite = (p_flags >> 1) & 1;
-
 		memset(&packet, 0, sizeof(packet));
+
 		m_device->GetRenderTarget(&renderTarget);
 		renderTarget->GetDesc(&surfaceDescription);
+		LegoU32 depthWrite = (p_flags >> 1) & 1;
 
 		DecompThiscallVoid(&m_vtable->m_action0x124, this, 7);
 		DecompThiscallVoid(&m_vtable->m_setDepthState, this, 0);
@@ -181,10 +181,11 @@ LegoBool32 DisplayRenderer::ClearBuffers(LegoU32 p_flags)
 	LegoS32 green = RoundStoredFloatUsingCurrentFpuMode(m_material.Ambient.g * 255.0f);
 	LegoS32 red = RoundStoredFloatUsingCurrentFpuMode(m_material.Ambient.r * 255.0f);
 	LegoS32 alpha = RoundStoredFloatUsingCurrentFpuMode(m_material.Ambient.a * 255.0f);
-	LegoU32 color = ((LegoU32) alpha << 24) | ((LegoU32) red << 16) | ((LegoU32) green << 8) | (LegoU32) blue;
+	LegoU32 color = ((LegoU32) green << 8) | (((LegoU32) alpha << 24) | ((LegoU32) red << 16)) | (LegoU32) blue;
 
 	g_clearBuffersResult = m_device->Clear(0, NULL, clearFlags, color, 1.0f, 0);
-	return g_clearBuffersResult == D3D_OK;
+	LegoBool32 result = g_clearBuffersResult == D3D_OK;
+	return result;
 }
 
 // FUNCTION: LEGORACERS2 0x004dfb20

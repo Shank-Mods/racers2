@@ -105,10 +105,11 @@ GameTemplateInstance::~GameTemplateInstance()
 // STUB: LEGORACERS2 0x004d6c00
 void __fastcall InitializeGameTemplateInstance(GameObject* p_object, void*)
 {
-	GameTemplateInstance* instance = (GameTemplateInstance*) p_object;
 	GameTemplateInstanceTemplate* source;
 	SplinePath* path = NULL;
-	GameObject* target = NULL;
+	GameObject* target;
+	GameTemplateInstance* instance = (GameTemplateInstance*) p_object;
+	target = NULL;
 
 	instance->GameObject::Initialize();
 	source = (GameTemplateInstanceTemplate*) instance->m_template;
@@ -138,23 +139,23 @@ void __fastcall InitializeGameTemplateInstance(GameObject* p_object, void*)
 
 	*(LegoFloat*) &instance->m_unk0x90 = path != NULL ? path->m_totalLength : 0.0f;
 	if ((instance->m_templateFlags & 8) != 0) {
-		if (*(LegoFloat*) &instance->m_templateValues[1] <= 0.0f) {
-			LegoFloat lowerLimit = *(LegoFloat*) &instance->m_unk0x90 * -0.5f;
-			if (*(LegoFloat*) &instance->m_templateValues[1] < lowerLimit) {
-				*(LegoFloat*) &instance->m_templateValues[1] = lowerLimit;
-			}
-		}
-		else {
+		if (!(*(LegoFloat*) &instance->m_templateValues[1] <= 0.0f)) {
 			LegoFloat upperLimit = *(LegoFloat*) &instance->m_unk0x90 * 0.5f;
 			if (upperLimit < *(LegoFloat*) &instance->m_templateValues[1]) {
 				*(LegoFloat*) &instance->m_templateValues[1] = upperLimit;
+			}
+		}
+		else {
+			LegoFloat lowerLimit = *(LegoFloat*) &instance->m_unk0x90 * -0.5f;
+			if (*(LegoFloat*) &instance->m_templateValues[1] < lowerLimit) {
+				*(LegoFloat*) &instance->m_templateValues[1] = lowerLimit;
 			}
 		}
 	}
 	*(LegoFloat*) &instance->m_unk0x98 =
 		*(LegoFloat*) &instance->m_templateValues[4] * *(LegoFloat*) &instance->m_unk0x90 * 0.01f;
 
-	if ((instance->m_templateFlags & 0x10) != 0 && path != NULL && target != NULL && target->m_template != NULL) {
+	if ((instance->m_templateFlags & 0x10) && path != NULL && target && target->m_template != NULL) {
 		Vector3 targetPosition = ((GameTemplateInstanceTemplateTransform*) target->m_template)->m_position;
 		Vector3 pathStart;
 		path->FUN_004d0f60(&pathStart, 0, 0.0f);

@@ -274,18 +274,25 @@ void MenuTrackSelector::SetActive(LegoU32 p_active)
 // STUB: LEGORACERS2 0x00417010
 void MenuTrackSelector::PopulateRows()
 {
+	GlobalOverlayRecord* label;
 	MenuTrackCatalogView* catalog = (MenuTrackCatalogView*) GetGameControllerSession();
-	LegoS32 count = catalog->m_trackCount;
+	LegoS32 count;
 	LegoS32 highlighted = m_active != 0 ? m_selection : -1;
 	LegoFloat labelX = m_positionX - m_numberLabelExtent * 0.5f;
 	LegoFloat numberX = m_leftLabelExtent * 0.5f + m_positionX;
+	count = catalog->m_trackCount;
 	LegoFloat y = m_positionY;
 	LegoFloat labelPosition[2] = {labelX, y};
 	LegoFloat numberPosition[2] = {numberX, y};
-	for (LegoS32 row = 0; row < 10; ++row) {
-		GlobalOverlayRecord* label = m_trackLabels[row];
+	LegoS32 row = 0;
+	while (row < 10) {
 		GlobalOverlayRecord* number = m_trackNumbers[row];
-		if (row < count) {
+		label = m_trackLabels[row];
+		if (!(row < count)) {
+			label->InitializeNarrowText("-------", 1, 0.0f);
+			number->InitializeTextByIndex(-1, 0, 0.0f);
+		}
+		else {
 			label->InitializeTextByIndex(
 				GetTrackNameStringIndex(catalog->m_modes[row], catalog->m_trackIndices[row]),
 				1,
@@ -299,10 +306,6 @@ void MenuTrackSelector::PopulateRows()
 			text[3] = 0;
 			number->InitializeNarrowText(text, 4, 0.0f);
 		}
-		else {
-			label->InitializeNarrowText("-------", 1, 0.0f);
-			number->InitializeTextByIndex(-1, 0, 0.0f);
-		}
 		label->SetScale(0.4f);
 		number->SetScale(0.4f);
 		label->SetPosition(labelPosition, 0xffffffff);
@@ -310,6 +313,7 @@ void MenuTrackSelector::PopulateRows()
 		labelPosition[1] += 0.01f;
 		numberPosition[1] += 0.01f;
 		UpdateRowSelectionVisual(row, row == highlighted);
+		++row;
 	}
 }
 

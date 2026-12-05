@@ -392,6 +392,7 @@ void LightningBolt::UpdateWander(LegoBool32 p_restart)
 // STUB: LEGORACERS2 0x004fce60
 LegoU32 LightningBolt::Update()
 {
+	LegoFloat swirl;
 	LegoFloat halfJitter = m_data->m_jitter * 0.5f;
 	UpdateWander(FALSE);
 
@@ -401,40 +402,42 @@ LegoU32 LightningBolt::Update()
 	step.m_x = m_data->m_end.m_x - m_data->m_start.m_x;
 	step.m_y = m_data->m_end.m_y - m_data->m_start.m_y;
 	step.m_z = m_data->m_end.m_z - m_data->m_start.m_z;
-	Vector3 direction = step;
+	// The redundant cast is load-bearing in VC6 (24.59% without it).
+	Vector3 direction = (Vector3) step;
 	LegoFloat scale = 1.0f / (LegoFloat) m_data->m_pointCount;
 	step.m_x = scale * step.m_x;
 	step.m_y = step.m_y * scale;
 	step.m_z = step.m_z * scale;
 	direction.Normalize();
 	Vector3 position = m_data->m_start;
+	LegoS32 point = 1;
 	m_points[0] = m_data->m_start;
 	m_points[m_data->m_pointCount - 1] = m_data->m_end;
-	LegoS32 point;
-	for (point = 1; point < m_data->m_pointCount - 1; point++) {
+	while (point < m_data->m_pointCount - 1) {
 		position.m_x = step.m_x + position.m_x;
 		position.m_y = step.m_y + position.m_y;
 		position.m_z = step.m_z + position.m_z;
 		m_points[point].m_x = NextLightningRandom() * m_data->m_jitter + position.m_x - halfJitter;
 		m_points[point].m_y = NextLightningRandom() * m_data->m_jitter + position.m_y - halfJitter;
 		m_points[point].m_z = NextLightningRandom() * m_data->m_jitter + position.m_z - halfJitter;
+		point += 1;
 	}
 
 	// The strips' axes: up is +Z, or +Y when the bolt is nearly vertical in Z.
 	Vector3 up;
+	up.m_z = 1.0f;
 	up.m_x = 0.0f;
 	up.m_y = 0.0f;
-	up.m_z = 1.0f;
 	if (AbsoluteFloat(direction.m_z) > 0.9f) {
+		up.m_z = 0.0f;
 		up.m_x = 0.0f;
 		up.m_y = 1.0f;
-		up.m_z = 0.0f;
 	}
 	m_side.m_z = direction.m_y * up.m_x - up.m_y * direction.m_x;
 	m_side.m_x = up.m_y * direction.m_z - up.m_z * direction.m_y;
 	m_side.m_y = up.m_z * direction.m_x - direction.m_z * up.m_x;
 	m_side.Normalize();
-	m_normal.m_x = direction.m_z * m_side.m_y - direction.m_y * m_side.m_z;
+	m_normal.m_x = direction.m_z * m_side.m_y - m_side.m_z * direction.m_y;
 	m_normal.m_y = direction.m_x * m_side.m_z - direction.m_z * m_side.m_x;
 	m_normal.m_z = direction.m_y * m_side.m_x - direction.m_x * m_side.m_y;
 	m_normal.Normalize();
@@ -452,20 +455,23 @@ LegoU32 LightningBolt::Update()
 	// table in 16.16 fixed point.
 	LegoS32 envelope = 0;
 	LegoS32 envelopeStep = 0x800000 / (m_data->m_pointCount - 1);
+	LegoFloat swirlRadius;
 	LegoFloat angle = m_swirlAngle;
-	LegoFloat swirlRadius = m_data->m_swirlRadius;
-	for (point = 0; point < m_data->m_pointCount; point++) {
-		LegoFloat swirl = (LegoFloat) sin(angle) * GetLightningSine(envelope >> 16);
+	swirlRadius = m_data->m_swirlRadius;
+	point = 0;
+	while (point < m_data->m_pointCount) {
+		swirl = (LegoFloat) sin(angle) * GetLightningSine(envelope >> 16);
 		envelope += envelopeStep;
 		angle += m_swirlTwist;
 		Vector3 offset;
 		offset.m_x = (swirlRadius + m_wander[point].m_x) * swirl;
 		offset.m_y = m_wander[point].m_y * swirl;
-		offset.m_z = m_wander[point].m_z * swirl;
+		offset.m_z = swirl * m_wander[point].m_z;
 		offset.FUN_004a4e00(&m_frame);
 		m_points[point].m_x = offset.m_x + m_points[point].m_x;
 		m_points[point].m_y = offset.m_y + m_points[point].m_y;
 		m_points[point].m_z = offset.m_z + m_points[point].m_z;
+		point += 1;
 	}
 	m_swirlAngle = m_swirlStep + m_swirlAngle;
 
@@ -477,10 +483,11 @@ LegoU32 LightningBolt::Update()
 	m_center.m_z -= m_data->m_start.m_z;
 	m_center.m_x *= 0.5f;
 	m_center.m_y *= 0.5f;
+	LegoFloat spread;
 	m_center.m_z *= 0.5f;
-	LegoFloat spread = m_data->m_jitter * 0.5f + m_data->m_wander + m_data->m_swirlRadius;
+	spread = m_data->m_swirlRadius + (m_data->m_jitter * 0.5f + m_data->m_wander);
 	LegoFloat halfLength =
-		(LegoFloat) sqrt(m_center.m_x * m_center.m_x + m_center.m_y * m_center.m_y + m_center.m_z * m_center.m_z);
+		(LegoFloat) sqrt(m_center.m_z * m_center.m_z + (m_center.m_x * m_center.m_x + m_center.m_y * m_center.m_y));
 	if (!(halfLength > spread)) {
 		halfLength = spread;
 	}

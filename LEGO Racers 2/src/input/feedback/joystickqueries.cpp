@@ -100,12 +100,16 @@ LegoS32 JoystickInputDevice::GetAxisCount()
 void JoystickInputDevice::UpdateAutoRange()
 {
 	if (!m_autoRangeInitialized && m_device != NULL &&
-		(m_state.lX != 0 || m_state.lY != 0 || m_state.lZ != 0 || m_state.lRx != 0 || m_state.lRy != 0 ||
-		 m_state.lRz != 0 || m_state.rglSlider[0] != 0 || m_state.rglSlider[1] != 0)) {
+		(m_state.lX != 0 || m_state.lY != 0 || m_state.lZ || m_state.lRx != 0 || m_state.lRy || m_state.lRz ||
+		 m_state.rglSlider[0] || m_state.rglSlider[1])) {
 		m_autoRangeInitialized = TRUE;
 		if (m_capabilities.dwAxes > 2 && m_axisCount > 1) {
-			for (LegoS32 i = 1; i < m_axisCount; i++) {
-				m_axes[i].ExpandRange();
+			LegoS32 i = 1;
+			if (m_axisCount > i) {
+				do {
+					m_axes[i].ExpandRange();
+					i += 1;
+				} while (i < m_axisCount);
 			}
 		}
 	}

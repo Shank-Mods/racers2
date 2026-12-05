@@ -1231,12 +1231,19 @@ void ControllerRecordingService::CopyRecordValues(LegoU32* p_values, LegoU32* p_
 // STUB: LEGORACERS2 0x004b2870
 void ControllerRecordingService::AssignRecordOwner(LegoU32 p_value, InputController* p_controller)
 {
-	for (LegoS32 index = 0; index < m_recordCount; ++index) {
+	LegoS32 index = 0;
+	while (index < m_recordCount) {
 		ControllerRecordingRecord* record = &m_records[index];
 		if (record->m_value == p_value) {
 			record->m_ownerKey = (LegoU32) p_controller;
-			p_controller->m_disabled = p_value == DecompThiscall(&m_vtable->m_getCurrentRecordValue, this) ? 0 : 1;
+			if (p_value != DecompThiscall(&m_vtable->m_getCurrentRecordValue, this)) {
+				p_controller->m_disabled = 1;
+			}
+			else {
+				p_controller->m_disabled = 0;
+			}
 		}
+		++index;
 	}
 }
 
@@ -2264,7 +2271,7 @@ void ControllerRecordingService::SendRequestedInput(const LegoU32* p_command, Le
 // STUB: LEGORACERS2 0x004f46a0
 LegoBool32 ControllerRecordingService::HasInputFrame(InputController* p_controller, LegoU32 p_frame)
 {
-	if (m_recordCount <= 0) {
+	if (0 >= m_recordCount) {
 		return TRUE;
 	}
 

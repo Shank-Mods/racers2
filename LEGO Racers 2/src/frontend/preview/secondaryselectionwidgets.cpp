@@ -162,13 +162,18 @@ void SelectionGrid::AddSecondarySelectionItem(const SecondarySelectionItemDefini
 	const LegoU32* values = p_definition->m_values;
 	SelectionGridEntry* entry = AllocateEntry();
 	RegisterSelectionGridEntry(values[0], entry, p_worldMask);
-	entry->m_texture =
-		values[3] == 0 ? -1 : g_displayRenderer->CreateTextureResource((const LegoChar*) values[3], 0, -1, 1, 1);
+	if (values[3]) {
+		entry->m_texture = g_displayRenderer->CreateTextureResource((const LegoChar*) values[3], 0, -1, 1, 1);
+	}
+	else {
+		entry->m_texture = -1;
+	}
 	const LegoFloat* floats = (const LegoFloat*) values;
 	if (values[4] != 0) {
+		LegoFloat multiplier;
 		entry->m_model = LoadModelResource((const LegoChar*) values[4], 0, 0, 1);
 		MeasureSelectionGridModel(entry->m_model, entry);
-		LegoFloat multiplier = floats[9] != 0.0f ? 1.0f / floats[9] : 1.0f;
+		multiplier = 0.0f != floats[9] ? 1.0f / floats[9] : 1.0f;
 		entry->m_scale *= multiplier;
 		entry->m_offset.m_y += floats[11];
 		m_hasModels = 1;
@@ -178,7 +183,12 @@ void SelectionGrid::AddSecondarySelectionItem(const SecondarySelectionItemDefini
 	}
 	if (values[5] != 0) {
 		entry->m_visualData = (const void*) values[5];
-		entry->m_scale = floats[9] <= 0.001f ? 1.0f : 1.0f / floats[9];
+		if (!(floats[9] <= 0.001f)) {
+			entry->m_scale = 1.0f / floats[9];
+		}
+		else {
+			entry->m_scale = 1.0f;
+		}
 		entry->m_offset.m_x = entry->m_offset.m_z = 0.0f;
 		entry->m_offset.m_y = floats[11];
 		m_hasCarDisplays = 1;
@@ -361,21 +371,25 @@ void SelectionGrid::RegisterSelectionGridEntry(LegoU32 p_category, SelectionGrid
 // STUB: LEGORACERS2 0x00463390
 void __cdecl MeasureSelectionGridModel(ModelResource* p_model, SelectionGridEntry* p_entry)
 {
+	LegoS32 vertex;
+	LegoS32 count;
 	Vector3 minimum = {FLT_MAX, FLT_MAX, FLT_MAX};
 	Vector3 maximum = {-FLT_MAX, -FLT_MAX, -FLT_MAX};
+	LegoS32 primitive = 0;
 	ModelTextureGroup* group = p_model->m_groups;
-	for (LegoS32 primitive = 0; primitive < group->m_primitiveCount; ++primitive) {
+	while (group->m_primitiveCount > primitive) {
 		RendererVertexBuffer* buffer = group->m_primitives[primitive].m_vertexBuffer;
 		const RendererVertexBufferDispatch* dispatch = (const RendererVertexBufferDispatch*) buffer->m_vtable;
-		LegoS32 count = DecompThiscall(&dispatch->m_getCount, buffer);
+		count = DecompThiscall(&dispatch->m_getCount, buffer);
 		DecompThiscall(&dispatch->m_lock, buffer, 0, count, 0, 0);
-		for (LegoS32 vertex = 0; vertex < count; ++vertex) {
+		vertex = 0;
+		while (vertex < count) {
 			DecompThiscallVoid(&dispatch->m_setCursor, buffer, vertex);
 			const Vector3* position = DecompThiscall(&dispatch->m_getCurrentPosition, buffer);
 			if (position->m_x > maximum.m_x) {
 				maximum.m_x = position->m_x;
 			}
-			if (position->m_x < minimum.m_x) {
+			if (minimum.m_x > position->m_x) {
 				minimum.m_x = position->m_x;
 			}
 			if (position->m_y > maximum.m_y) {
@@ -390,11 +404,18 @@ void __cdecl MeasureSelectionGridModel(ModelResource* p_model, SelectionGridEntr
 			if (position->m_z < minimum.m_z) {
 				minimum.m_z = position->m_z;
 			}
+			vertex++;
 		}
 		DecompThiscallVoid(&dispatch->m_unlock, buffer, 0);
+		primitive++;
 	}
 	LegoFloat height = maximum.m_y - minimum.m_y;
-	p_entry->m_scale = height > 0.24f ? height * 4.1666669845581055f : 1.0f;
+	if (height > 0.24f) {
+		p_entry->m_scale = height * 4.1666669845581055f;
+	}
+	else {
+		p_entry->m_scale = 1.0f;
+	}
 	p_entry->m_offset.m_x = (minimum.m_x + maximum.m_x) * -0.5f;
 	p_entry->m_offset.m_y = (minimum.m_y + maximum.m_y) * -0.5f;
 	p_entry->m_offset.m_z = (minimum.m_z + maximum.m_z) * -0.5f;

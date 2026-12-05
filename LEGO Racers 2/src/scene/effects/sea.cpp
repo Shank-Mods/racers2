@@ -198,12 +198,12 @@ static inline LegoS32 RoundSeaValue(LegoFloat p_value)
 	return result;
 }
 
-static const RendererMainDispatch* SeaRenderer()
+inline static const RendererMainDispatch* SeaRenderer()
 {
 	return (const RendererMainDispatch*) g_displayRenderer->m_vtable;
 }
 
-static const RendererVertexBufferDispatch* SeaVertexDispatch(RendererVertexBuffer* p_buffer)
+inline static const RendererVertexBufferDispatch* SeaVertexDispatch(RendererVertexBuffer* p_buffer)
 {
 	return (const RendererVertexBufferDispatch*) p_buffer->m_vtable;
 }

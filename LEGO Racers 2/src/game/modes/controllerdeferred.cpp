@@ -104,8 +104,8 @@ void GameController::RefreshControllerSelection()
 // STUB: LEGORACERS2 0x00409440
 void GameController::UpdateControllerScene()
 {
-	LegoS32 width = (LegoS32) g_displayConfiguration->m_width;
 	LegoS32 height = (LegoS32) g_displayConfiguration->m_height;
+	LegoS32 width = (LegoS32) g_displayConfiguration->m_width;
 	switch (GetGameControllerSession()->m_unk0x1c) {
 	case 0:
 		((GameObjectView*) m_cameras[0])->SetGameObjectViewport(0, 0, width, height);

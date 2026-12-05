@@ -108,20 +108,23 @@ void GameObjectFactoryRegistry::Register(GameObjectFactoryEntry* p_factory)
 // STUB: LEGORACERS2 0x004bd150
 const GameObjectFactoryEntry* GameObjectFactoryRegistry::Find(const LegoChar* p_className) const
 {
+	LegoU32 middle;
+	GameObjectFactoryEntry* entry;
 	LegoU32 low = 0;
 	LegoU32 high = g_registeredGameObjectFactoryCount - 1;
+	LegoS32 order;
 	do {
-		LegoU32 middle = (high + low) >> 1;
-		GameObjectFactoryEntry* entry = g_registeredGameObjectFactories[middle];
-		LegoS32 order = _stricmp(p_className, entry->GetClassName());
+		middle = (high + low) >> 1;
+		entry = g_registeredGameObjectFactories[middle];
+		order = _stricmp(p_className, entry->GetClassName());
 		if (order < 0) {
 			high = middle - 1;
 		}
-		else if (order == 0) {
-			return entry;
+		else if (order != 0) {
+			low = middle + 1;
 		}
 		else {
-			low = middle + 1;
+			return entry;
 		}
 	} while (low <= high);
 	return NULL;

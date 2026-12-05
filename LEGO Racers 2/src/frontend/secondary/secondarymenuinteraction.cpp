@@ -285,22 +285,23 @@ void MenuManager::ResetMenuSelectionWidgets(LegoU32 p_measure)
 		g_menuLayoutMarginY + m_panelTopLeft[1]
 	};
 	LegoFloat size[2];
-	if (p_measure == 0) {
-		size[0] = m_secondaryBottomRight[0] - m_secondaryTopLeft[0];
-		size[1] = m_secondaryBottomRight[1] - m_secondaryTopLeft[1];
-	}
-	else {
+	if (p_measure != 0) {
+		LegoS32 i;
 		LegoFloat maximum[2] = {0.0f, 0.0f};
-		for (LegoS32 i = 0; i < 6; ++i) {
-			if (((GlobalOverlayRecord*) m_overlayRecords[i])->m_text[0] != 0) {
-				LayoutMenuOptionWidgets(0, m_unk0x19c, i, origin, size);
-				if (maximum[0] < size[0]) {
-					maximum[0] = size[0];
+		i = 0;
+		if (i < 6) {
+			do {
+				if (((GlobalOverlayRecord*) m_overlayRecords[i])->m_text[0] != 0) {
+					LayoutMenuOptionWidgets(0, m_unk0x19c, i, origin, size);
+					if (maximum[0] < size[0]) {
+						maximum[0] = size[0];
+					}
+					if (maximum[1] < size[1]) {
+						maximum[1] = size[1];
+					}
 				}
-				if (maximum[1] < size[1]) {
-					maximum[1] = size[1];
-				}
-			}
+				i++;
+			} while (i < 6);
 		}
 		size[0] = maximum[0];
 		size[1] = maximum[1];
@@ -308,6 +309,10 @@ void MenuManager::ResetMenuSelectionWidgets(LegoU32 p_measure)
 		m_secondaryTopLeft[1] = m_secondaryBottomRight[1] = origin[1];
 		m_secondaryBottomRight[0] += maximum[0];
 		m_secondaryBottomRight[1] += maximum[1];
+	}
+	else {
+		size[0] = m_secondaryBottomRight[0] - m_secondaryTopLeft[0];
+		size[1] = m_secondaryBottomRight[1] - m_secondaryTopLeft[1];
 	}
 	LayoutMenuOptionWidgets(1, m_unk0x19c, GetMenuSelectedOption(this), origin, size);
 }
@@ -328,6 +333,7 @@ LegoBool32 MenuManager::ProcessMenuWidgetsInput(
 {
 	LegoBool32 handled = FALSE;
 	LegoS32 selected = *(LegoS32*) ((LegoU8*) this + (m_unk0x198 + 4) * 0x14);
+	LegoS32 sound;
 	*p_changed = 0;
 	*p_sound = -1;
 	for (LegoS32 i = 0; i < 18; ++i) {
@@ -339,20 +345,20 @@ LegoBool32 MenuManager::ProcessMenuWidgetsInput(
 		if (widget->m_initialValue == selected) {
 			input = *p_input;
 		}
-		LegoS32 sound = -1;
+		sound = -1;
 		LegoU32 result = DecompThiscall(&widget->m_vtable->m_unk0x10, widget, (LegoU32*) &sound, (const LegoU32*) &input);
-		if (result == 1) {
-			if (*(LegoU32*) ((LegoU8*) this + 0x4c + m_unk0x198 * 0x14) == 0) {
-				PopSecondaryMenuActions(1, 1);
+		if (result != 1) {
+			if (result == 2) {
+				DecompThiscallFunction(&ApplyMenuConfirmAction, this);
 				handled = TRUE;
 			}
-			else {
-				sound = 2;
-			}
 		}
-		else if (result == 2) {
-			DecompThiscallFunction(&ApplyMenuConfirmAction, this);
+		else if (*(LegoU32*) ((LegoU8*) this + 0x4c + m_unk0x198 * 0x14) == 0) {
+			PopSecondaryMenuActions(1, 1);
 			handled = TRUE;
+		}
+		else {
+			sound = 2;
 		}
 		*p_changed = 1;
 		if (sound != -1) {

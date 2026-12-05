@@ -228,7 +228,7 @@ void SelectionGrid::HideSelectionGridArrows()
 // Moves to the previous selectable entry of the row, skipping locked ones
 // (the scroll then covers twice the distance). Returns FALSE when there is
 // none, or when a scroll is running (the move is then queued).
-static LegoBool32 SelectNeighbourGridEntry(SelectionGrid* p_grid, LegoBool32 p_next)
+inline static LegoBool32 SelectNeighbourGridEntry(SelectionGrid* p_grid, LegoBool32 p_next)
 {
 	if (p_grid->m_scrollState != e_selectionGridIdle) {
 		if (p_grid->m_queuedMove == e_selectionGridIdle) {
@@ -268,7 +268,8 @@ static LegoBool32 SelectNeighbourGridEntry(SelectionGrid* p_grid, LegoBool32 p_n
 // STUB: LEGORACERS2 0x00461410
 LegoBool32 SelectionGrid::SelectPreviousGridEntry()
 {
-	return SelectNeighbourGridEntry(this, FALSE);
+	LegoBool32 result = SelectNeighbourGridEntry(this, FALSE);
+	return result;
 }
 
 // STUB: LEGORACERS2 0x004615a0
@@ -316,6 +317,7 @@ void SelectionGrid::SelectParentGridCategory()
 // STUB: LEGORACERS2 0x004618d0
 void SelectionGrid::SelectChildCategory(LegoS32 p_category)
 {
+	LegoS32 next;
 	if (m_scrollState != e_selectionGridIdle) {
 		if (m_queuedMove == e_selectionGridIdle) {
 			m_queuedMove = e_selectionGridChild;
@@ -325,7 +327,7 @@ void SelectionGrid::SelectChildCategory(LegoS32 p_category)
 	if (p_category == -1) {
 		SelectionGridEntry* entry = m_currentEntry;
 		LegoU32 list = m_categories[m_currentCategory].m_currentList;
-		if ((entry->m_worldMask & (1 << list)) == 0 || entry->m_nextCategory == -1) {
+		if (!(entry->m_worldMask & (1 << list)) || entry->m_nextCategory == -1) {
 			return;
 		}
 	}
@@ -335,8 +337,8 @@ void SelectionGrid::SelectChildCategory(LegoS32 p_category)
 	category.m_selected[category.m_currentList] = m_currentEntry;
 	// Retail repeats an explicit p_category until it reaches a row with more
 	// than one entry, so an explicit row with one entry would never finish.
-	for (;;) {
-		LegoS32 next = p_category != -1 ? p_category : m_currentEntry->m_nextCategory;
+	while (1) {
+		next = p_category == -1 ? m_currentEntry->m_nextCategory : p_category;
 		if (next == -1) {
 			break;
 		}
@@ -844,19 +846,20 @@ static const LegoFloat g_gridRowSwapRate = 1.0f / 0.35f; // 0x5326dc
 void SelectionGrid::AnimateSelectionGridParent()
 {
 	LegoFloat t = m_scrollRate * m_scrollTime;
-	LegoFloat rowHeight = (0.025f + g_gridIconSize) * g_gridAspect;
 	LegoFloat fade;
 	LegoFloat currentY;
 	LegoFloat previousY;
+	LegoFloat rowHeight = (g_gridIconSize + 0.025f) * g_gridAspect;
 	if (t > g_gridRowSwapStart) {
 		fade = (t - g_gridRowSwapStart) * g_gridRowSwapRate;
+		previousY = rowHeight;
+		previousY *= (1.0f - fade);
 		currentY = -(rowHeight * fade);
-		previousY = (1.0f - fade) * rowHeight;
 	}
 	else {
-		fade = (LegoFloat) sin(t * 3.14159274f * (1.0f / 0.65f)) * 0.03f;
+		fade = (LegoFloat) sin((1.0f / 0.65f) * (t * 3.14159274f)) * 0.03f;
+		previousY = fade + rowHeight;
 		currentY = fade;
-		previousY = rowHeight + fade;
 	}
 	DrawRow(m_currentCategory, m_currentEntry, 0.0f, currentY);
 	DrawRow(m_previousCategory, m_previousEntry, 0.0f, previousY);
@@ -867,20 +870,21 @@ void SelectionGrid::AnimateSelectionGridParent()
 // STUB: LEGORACERS2 0x00463200
 void SelectionGrid::AnimateSelectionGridChild()
 {
-	LegoFloat t = m_scrollRate * m_scrollTime;
 	LegoFloat rowHeight = (0.025f + g_gridIconSize) * g_gridAspect;
 	LegoFloat fade;
+	LegoFloat t = m_scrollRate * m_scrollTime;
 	LegoFloat currentY;
 	LegoFloat previousY;
 	if (t > g_gridRowSwapStart) {
+		currentY = rowHeight;
 		fade = (t - g_gridRowSwapStart) * g_gridRowSwapRate;
-		currentY = rowHeight * fade;
+		currentY *= fade;
 		previousY = -((1.0f - fade) * rowHeight);
 	}
 	else {
 		fade = (LegoFloat) sin(t * 3.14159274f * (1.0f / 0.65f)) * 0.03f;
-		currentY = -fade;
 		previousY = -(rowHeight + fade);
+		currentY = -fade;
 	}
 	DrawRow(m_currentCategory, m_currentEntry, 0.0f, currentY);
 	DrawRow(m_previousCategory, m_previousEntry, 0.0f, previousY);
@@ -922,7 +926,7 @@ void SelectionGrid::GetSelectionGridCarCentre(const void* p_visualData, Vector3*
 // STUB: LEGORACERS2 0x004637f0
 void SelectionGrid::MakeSelectionGridYaw(Quaternion* p_result, LegoS32 p_degrees)
 {
-	LegoFloat half = (LegoFloat) (p_degrees % 360) * (1.0f / 360.0f) * (3.14159274f + 3.14159274f) * 0.5f;
+	LegoFloat half = ((1.0f / 360.0f) * (LegoFloat) (p_degrees % 360) * (3.14159274f + 3.14159274f)) * 0.5f;
 	p_result->m_x = 0.0f;
 	p_result->m_y = (LegoFloat) sin(half);
 	p_result->m_z = 0.0f;

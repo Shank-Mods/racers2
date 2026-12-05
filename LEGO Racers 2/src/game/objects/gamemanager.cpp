@@ -73,8 +73,8 @@ void GameManager::RebuildObjectWorkLists()
 	g_gameObjectsWithActiveComponentsCount = 0;
 
 	for (LegoS32 i = 0; i < g_gameObjectCount; i++) {
-		GameObject* object = g_gameObjects[i];
 		LegoBool32 componentIsActive = FALSE;
+		GameObject* object = g_gameObjects[i];
 		GameLifecycleComponent* component = object->m_lifecycle0x54;
 
 		if (component != NULL) {
@@ -115,20 +115,23 @@ void GameManager::UpdateObjects(LegoU32 p_frameParameter)
 void GameManager::RemoveAllObjects()
 {
 	LegoU32 index = 0;
+	LegoU32 currentCount;
+	LegoS32 difference;
 	LegoU32 observedCount = (LegoU32) g_gameObjectCount;
 	while (index < (LegoU32) g_gameObjectCount) {
-		GameObject* object = g_gameObjects[index];
-		LegoU32 currentCount = observedCount;
+		GameObject* object;
+		currentCount = observedCount;
+		object = g_gameObjects[index];
 		if ((object->m_flags & 0x00400000) == 0) {
 			object->m_vtable->m_remove(object, NULL);
 			currentCount = (LegoU32) g_gameObjectCount;
 		}
 
 		if (observedCount != currentCount) {
-			LegoS32 difference = (LegoS32) observedCount - (LegoS32) currentCount;
+			difference = (LegoS32) observedCount - (LegoS32) currentCount;
 			if (difference >= 0) {
 				LegoS32 backwards = 0;
-				while (backwards <= difference) {
+				while (difference >= backwards) {
 					if (index >= (LegoU32) backwards) {
 						LegoU32 candidateIndex = index - (LegoU32) backwards;
 						if (candidateIndex < currentCount && g_gameObjects[candidateIndex] == object) {
@@ -136,12 +139,12 @@ void GameManager::RemoveAllObjects()
 							break;
 						}
 					}
-					++backwards;
+					backwards += 1;
 				}
 			}
 		}
 
-		++index;
+		index += 1;
 		observedCount = currentCount;
 	}
 }

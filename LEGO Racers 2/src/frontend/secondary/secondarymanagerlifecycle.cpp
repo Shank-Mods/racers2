@@ -990,8 +990,10 @@ LegoU32 SecondaryCarResourcePool::GetSecondaryBrickWorldMask(LegoS32 p_index)
 // STUB: LEGORACERS2 0x00404a40
 void SecondaryCarResourcePool::LoadSecondaryBrickModels(LegoU32 p_loadVariants)
 {
+	LegoS32 category;
+	ControllerLoadingProgress* progress;
 	LegoFloat progressRange = m_progressEnd - m_progressStart;
-	ControllerLoadingProgress* progress = NULL;
+	progress = NULL;
 	if (m_progressStart >= 0.0f && m_progressEnd >= 0.0f) {
 		progress = (ControllerLoadingProgress*) g_gameController.m_unk0xd4;
 	}
@@ -1019,21 +1021,16 @@ void SecondaryCarResourcePool::LoadSecondaryBrickModels(LegoU32 p_loadVariants)
 		}
 		SecondaryBrickResource& entry = m_entries[brick];
 		LegoU32 mask = g_secondaryBrickLoadMasks[brick];
-		if (mask == 0) {
-			entry.m_loaded = 0;
-			for (LegoS32 variant = 0; variant < 4; ++variant) {
-				entry.m_models[variant].m_resource = NULL;
-			}
-		}
-		else {
+		if (mask != 0) {
 			entry.m_loaded = 1;
-			LegoS32 category;
 			const LegoChar* path = this->GetSecondaryBrickPath(brick, &category);
 			entry.m_models[0].m_resource = LoadModelResource(path, 1, 0, 1);
 			entry.m_nameId = brick;
+			ModelResource* base;
 			CalculateSecondaryBrickBounds(&entry);
-			ModelResource* base = entry.m_models[0].m_resource;
-			for (LegoS32 variant = 1; variant < 4; ++variant) {
+			base = entry.m_models[0].m_resource;
+			LegoS32 variant = 1;
+			while (variant < 4) {
 				SecondaryCarModel& model = entry.m_models[variant];
 				if (p_loadVariants != 0 && (mask & (1 << variant)) != 0 && category != 0) {
 					model.m_minimum = entry.m_models[0].m_minimum;
@@ -1063,8 +1060,15 @@ void SecondaryCarResourcePool::LoadSecondaryBrickModels(LegoU32 p_loadVariants)
 				else {
 					model.m_resource = NULL;
 				}
+				++variant;
 			}
 			this->AlignSecondaryBrickModel(&entry, 0);
+		}
+		else {
+			entry.m_loaded = 0;
+			for (LegoS32 variant = 0; variant < 4; ++variant) {
+				entry.m_models[variant].m_resource = NULL;
+			}
 		}
 	}
 	if (progress != NULL) {
@@ -1343,11 +1347,14 @@ void SecondaryCarResourcePool::AlignSecondaryBrickModel(SecondaryBrickResource* 
 	}
 	LegoFloat minimumX = centerX + shift.m_x;
 	LegoFloat minimumZ = centerZ + shift.m_z;
-	LegoFloat maximumX = minimumX;
 	LegoFloat maximumZ = minimumZ;
-	for (; target.m_minimum.m_x + 0.01f < minimumX; minimumX -= m_unk0x58) {
+	LegoFloat maximumX = minimumX;
+	for (; minimumX > target.m_minimum.m_x + 0.01f; minimumX -= m_unk0x58) {
 	}
-	for (; target.m_minimum.m_z + 0.01f < minimumZ; minimumZ -= m_unk0x58) {
+	if (target.m_minimum.m_z + 0.01f < minimumZ) {
+		do {
+			minimumZ -= m_unk0x58;
+		} while (target.m_minimum.m_z + 0.01f < minimumZ);
 	}
 	target.m_minimum.m_x = minimumX;
 	target.m_minimum.m_y = originalMinimum.m_y;
@@ -1358,7 +1365,8 @@ void SecondaryCarResourcePool::AlignSecondaryBrickModel(SecondaryBrickResource* 
 	while (maximumY < target.m_maximum.m_y) {
 		maximumY += m_unk0x5c;
 	}
-	for (; maximumZ < target.m_maximum.m_z - 0.01f; maximumZ += m_unk0x58) {
+	while (maximumZ < target.m_maximum.m_z - 0.01f) {
+		maximumZ += m_unk0x58;
 	}
 	target.m_maximum.m_x = maximumX;
 	target.m_maximum.m_y = maximumY;
@@ -1375,19 +1383,22 @@ void SecondaryCarResourcePool::AlignSecondaryBrickModel(SecondaryBrickResource* 
 // STUB: LEGORACERS2 0x00405820
 static void __stdcall CalculateSecondaryBrickBounds(SecondaryBrickResource* p_entry)
 {
+	RendererVertexBuffer* vertices;
 	Vector3 minimum = {9999.9f, 9999.9f, 9999.9f};
 	Vector3 maximum = {-9999.9f, -9999.9f, -9999.9f};
 	ModelResource* model = p_entry->m_models[0].m_resource;
 	ModelTextureGroup* group = &model->m_groups[0];
-	for (LegoS32 primitive = 0; primitive < group->m_primitiveCount; ++primitive) {
-		RendererVertexBuffer* vertices = group->m_primitives[primitive].m_vertexBuffer;
+	LegoS32 primitive = 0;
+	while (primitive < group->m_primitiveCount) {
+		vertices = group->m_primitives[primitive].m_vertexBuffer;
 		const RendererVertexBufferDispatch* dispatch = (const RendererVertexBufferDispatch*) vertices->m_vtable;
 		LegoU32 count = DecompThiscall(&dispatch->m_getCount, vertices);
 		DecompThiscall(&dispatch->m_lock, vertices, 0, count, 0, 0);
 		dispatch = (const RendererVertexBufferDispatch*) vertices->m_vtable;
 		DecompThiscallVoid(&dispatch->m_setCursor, vertices, 0);
 		count = DecompThiscall(&dispatch->m_getCount, vertices);
-		for (LegoS32 index = 0; index < (LegoS32) count; ++index) {
+		LegoS32 index = 0;
+		while (index < (LegoS32) count) {
 			dispatch = (const RendererVertexBufferDispatch*) vertices->m_vtable;
 			Vector3* position = DecompThiscall(&dispatch->m_getCurrentPosition, vertices);
 			if (position->m_x < minimum.m_x) {
@@ -1399,7 +1410,7 @@ static void __stdcall CalculateSecondaryBrickBounds(SecondaryBrickResource* p_en
 			if (position->m_y < minimum.m_y) {
 				minimum.m_y = position->m_y;
 			}
-			if (maximum.m_y < position->m_y) {
+			if (position->m_y > maximum.m_y) {
 				maximum.m_y = position->m_y;
 			}
 			if (position->m_z < minimum.m_z) {
@@ -1410,9 +1421,11 @@ static void __stdcall CalculateSecondaryBrickBounds(SecondaryBrickResource* p_en
 			}
 			dispatch = (const RendererVertexBufferDispatch*) vertices->m_vtable;
 			DecompThiscallVoid(&dispatch->m_advanceCursor, vertices);
+			index += 1;
 		}
 		dispatch = (const RendererVertexBufferDispatch*) vertices->m_vtable;
 		DecompThiscallVoid(&dispatch->m_unlock, vertices, 0);
+		++primitive;
 	}
 	p_entry->m_models[0].m_minimum = minimum;
 	p_entry->m_models[0].m_maximum = maximum;
@@ -1446,7 +1459,9 @@ static LegoBool32 __fastcall FindSecondaryPinAnchor(
 	Vector3* p_anchor
 )
 {
-	RendererVertexBuffer* vertices = p_primitive->m_vertexBuffer;
+	RendererVertexBuffer* vertices;
+	Vector3* position;
+	vertices = p_primitive->m_vertexBuffer;
 	const RendererVertexBufferDispatch* dispatch = (const RendererVertexBufferDispatch*) vertices->m_vtable;
 	LegoU32 count = DecompThiscall(&dispatch->m_getCount, vertices);
 	if (count == 0) {
@@ -1455,11 +1470,12 @@ static LegoBool32 __fastcall FindSecondaryPinAnchor(
 	Vector3 minimum = {3.402823466e+38f, 3.402823466e+38f, 3.402823466e+38f};
 	Vector3 maximum = {-3.402823466e+38f, -3.402823466e+38f, -3.402823466e+38f};
 	DecompThiscall(&dispatch->m_lock, vertices, 0, count, 0, 0);
-	for (LegoS32 index = 0; index < (LegoS32) count; ++index) {
+	LegoS32 index = 0;
+	while (index < (LegoS32) count) {
 		dispatch = (const RendererVertexBufferDispatch*) vertices->m_vtable;
 		DecompThiscallVoid(&dispatch->m_setCursor, vertices, index);
 		dispatch = (const RendererVertexBufferDispatch*) vertices->m_vtable;
-		Vector3* position = DecompThiscall(&dispatch->m_getCurrentPosition, vertices);
+		position = DecompThiscall(&dispatch->m_getCurrentPosition, vertices);
 		if (position->m_x < minimum.m_x) {
 			minimum.m_x = position->m_x;
 		}
@@ -1475,24 +1491,23 @@ static LegoBool32 __fastcall FindSecondaryPinAnchor(
 		if (maximum.m_y < position->m_y) {
 			maximum.m_y = position->m_y;
 		}
-		if (maximum.m_z < position->m_z) {
+		if (position->m_z > maximum.m_z) {
 			maximum.m_z = position->m_z;
 		}
+		index++;
 	}
 	dispatch = (const RendererVertexBufferDispatch*) vertices->m_vtable;
 	DecompThiscallVoid(&dispatch->m_unlock, vertices, 0);
-	LegoFloat centerZ = (minimum.m_z + maximum.m_z) * 0.5f;
 	LegoFloat width = (1.0f / p_pool->m_unk0x58) * (maximum.m_x - minimum.m_x);
+	LegoFloat centerZ = (maximum.m_z + minimum.m_z) * 0.5f;
 	if (width < 0.02f) {
 		return FALSE;
 	}
-	if (width >= 0.9f) {
-		if (fabs(width - RoundSecondaryGridValue(width)) >= 0.05000000074505806) {
-			return FALSE;
-		}
-	}
-	else {
+	if (!(width >= 0.9f)) {
 		minimum.m_x = p_pool->m_unk0x58 * 0.5f + (maximum.m_x + minimum.m_x) * 0.5f;
+	}
+	else if (fabs(width - RoundSecondaryGridValue(width)) >= 0.05000000074505806) {
+		return FALSE;
 	}
 	p_anchor->m_x = minimum.m_x;
 	p_anchor->m_y = maximum.m_y;
@@ -3194,20 +3209,18 @@ void SecondaryManager::UpdateMenuMode(LegoU32 p_mode, LegoFloat p_elapsed)
 		if (g_globalPauseController.m_paused != 0) {
 			g_globalPauseController.RequestSecondaryPauseLeave(0);
 		}
-		if (*(LegoU32*) ((LegoU8*) g_gameController.m_networkApp + 0x5c) == 3) {
-			if (g_gameControllerSession->m_mode == 3) {
-				((BattleManager*) g_gameController.m_battleManager)->RestartBattle();
-			}
-			else if (g_gameControllerSession->m_mode == 4) {
-				GameObject* target = g_gameController.m_bonusGameManager;
-				DecompThiscallVoid(&((const SecondaryNetworkDispatch*) target->m_vtable)->m_action0x58, target);
-			}
-			else {
-				DecompThiscallFunctionVoid(&RestartSecondaryRace, g_gameController.m_raceManager, 0);
-			}
+		if (*(LegoU32*) ((LegoU8*) g_gameController.m_networkApp + 0x5c) != 3) {
+			((NetworkAppLayer*) g_gameController.m_networkApp)->SendSecondaryNetworkContinue();
+		}
+		else if (g_gameControllerSession->m_mode == 3) {
+			((BattleManager*) g_gameController.m_battleManager)->RestartBattle();
+		}
+		else if (g_gameControllerSession->m_mode == 4) {
+			GameObject* target = g_gameController.m_bonusGameManager;
+			DecompThiscallVoid(&((const SecondaryNetworkDispatch*) target->m_vtable)->m_action0x58, target);
 		}
 		else {
-			((NetworkAppLayer*) g_gameController.m_networkApp)->SendSecondaryNetworkContinue();
+			DecompThiscallFunctionVoid(&RestartSecondaryRace, g_gameController.m_raceManager, 0);
 		}
 		finish = TRUE;
 		break;
@@ -3215,24 +3228,31 @@ void SecondaryManager::UpdateMenuMode(LegoU32 p_mode, LegoFloat p_elapsed)
 		if (g_globalPauseController.m_paused != 0) {
 			g_globalPauseController.RequestSecondaryPauseLeave(0);
 		}
-		if (g_gameControllerSession->m_unk0x04 == 0) {
-			if (g_gameControllerSession->m_mode == 2) {
-				if (*(LegoU32*) ((LegoU8*) g_gameController.m_networkApp + 0x5c) == 3) {
-					LegoU8* session = (LegoU8*) g_gameControllerSession;
-					LegoS32 entry = *(LegoS32*) (session + 0x1a70);
-					DecompThiscallFunctionVoid(&StartSecondarySessionRace, g_gameController.m_raceManager, *(LegoU32*) (session + 0x1a78 + entry * 4), *(LegoU32*) (session + 0x1aa0 + entry * 4), *(LegoU32*) (session + 0x1ac8 + entry * 4));
-				}
-				else {
-					((NetworkAppLayer*) g_gameController.m_networkApp)->SendSecondaryNetworkNextRace();
-				}
+		if (g_gameControllerSession->m_unk0x04) {
+			if (g_gameController.m_state == 4) {
+				((RaceManager*) g_gameController.m_raceManager)->FinishSecondaryRace(0);
+			}
+			else if (g_gameController.m_state == 6) {
+				GameObject* target = g_gameController.m_bonusGameManager;
+				DecompThiscallVoid(&((const SecondaryNetworkDispatch*) target->m_vtable)->m_action0x5c, target, 0);
 			}
 		}
-		else if (g_gameController.m_state == 4) {
-			((RaceManager*) g_gameController.m_raceManager)->FinishSecondaryRace(0);
-		}
-		else if (g_gameController.m_state == 6) {
-			GameObject* target = g_gameController.m_bonusGameManager;
-			DecompThiscallVoid(&((const SecondaryNetworkDispatch*) target->m_vtable)->m_action0x5c, target, 0);
+		else if (g_gameControllerSession->m_mode == 2) {
+			if (*(LegoU32*) ((LegoU8*) g_gameController.m_networkApp + 0x5c) != 3) {
+				((NetworkAppLayer*) g_gameController.m_networkApp)->SendSecondaryNetworkNextRace();
+			}
+			else {
+				LegoS32 entry;
+				LegoU8* session = (LegoU8*) g_gameControllerSession;
+				entry = *(LegoS32*) (session + 0x1a70);
+				DecompThiscallFunctionVoid(
+					&StartSecondarySessionRace,
+					g_gameController.m_raceManager,
+					*(LegoU32*) (session + 0x1a78 + entry * 4),
+					*(LegoU32*) (session + 0x1aa0 + entry * 4),
+					*(LegoU32*) (session + 0x1ac8 + entry * 4)
+				);
+			}
 		}
 		finish = TRUE;
 		break;
@@ -4269,11 +4289,15 @@ static LegoU32 __stdcall GetSecondaryVoiceMask(LegoS32 p_world)
 	LegoS32 count;
 	const LegoS32* speakers = GetSecondaryWorldSpeakers(p_world, &count);
 	LegoU32 mask = 0;
-	for (LegoS32 index = 0; index < count; ++index) {
-		LegoS32 category = g_npcTextSpeakers[speakers[index]].m_voiceCategory;
-		if (category != -1) {
-			mask |= 1 << (category & 31);
-		}
+	LegoS32 index = 0;
+	if (index < count) {
+		do {
+			LegoS32 category = g_npcTextSpeakers[speakers[index]].m_voiceCategory;
+			if (category != -1) {
+				mask |= 1 << (category & 31);
+			}
+			++index;
+		} while (index < count);
 	}
 	return p_world == -1 ? 0 : mask | 0x26;
 }
@@ -4517,8 +4541,8 @@ ModelPrimitiveTextureRecord* ModelPrimitiveTextureRecord::CopySecondaryTranslate
 			count = dispatch->m_getCount(vertices, NULL);
 			if (dispatch->m_lock(vertices, NULL, 0, count, 0, 0) == TRUE) {
 				dispatch = (const RendererVertexBufferDispatch*) vertices->m_vtable;
-				dispatch->m_setCursor(vertices, NULL, 0);
 				LegoS32 vertex = 0;
+				dispatch->m_setCursor(vertices, NULL, 0);
 				dispatch = (const RendererVertexBufferDispatch*) vertices->m_vtable;
 				count = dispatch->m_getCount(vertices, NULL);
 				while (vertex < count) {

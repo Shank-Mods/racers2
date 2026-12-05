@@ -339,11 +339,11 @@ void DisplayRenderer::DrawLookupEntry(RendererLookupTableState::Entry* p_entry)
 			DecompThiscallVoid(&dispatch->m_applyTextureOperation, this, state);
 		}
 		m_unk0x4cc = NULL;
-		if (key == 2) {
-			DecompThiscallVoid(&dispatch->m_drawSprite, this, (RendererSpriteRecord*) target);
+		if (key != 2) {
+			DecompThiscallVoid(&dispatch->m_drawQuadPacket, this, target);
 		}
 		else {
-			DecompThiscallVoid(&dispatch->m_drawQuadPacket, this, target);
+			DecompThiscallVoid(&dispatch->m_drawSprite, this, (RendererSpriteRecord*) target);
 		}
 		return;
 	}

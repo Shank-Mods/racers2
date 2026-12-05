@@ -356,16 +356,17 @@ void MenuTextEntry::SetTextCursorColor(LegoBool32 p_selected)
 // STUB: LEGORACERS2 0x00424d70
 LegoU32 MenuTextEntry::HandleInput(LegoU32* p_result, const LegoU32* p_input)
 {
+	LegoS32 columnCount;
 	*p_result = 0xffffffff;
 	LegoS32 row = m_selectedRow;
-	LegoS32 column = m_selectedColumn;
 	LegoU32 mouseClick = 0;
 	LegoU32 mouseAction = 0;
+	LegoS32 column = m_selectedColumn;
 	SecondaryManager* secondary = (SecondaryManager*) g_gameController.m_secondaryManager;
 	MenuNavigationState* navigation = secondary->m_unk0x7c;
 	if (navigation != NULL && navigation->m_active != 0) {
-		mouseClick = navigation->m_pressedButtons & 1;
 		mouseAction = navigation->m_pressedButtons & 2;
+		mouseClick = navigation->m_pressedButtons & 1;
 		FindPointerSelection(&m_pointerRow, &m_pointerColumn, navigation);
 		if (m_pointerRow != -1) {
 			navigation->ReadDirectionInput(1);
@@ -426,41 +427,24 @@ LegoU32 MenuTextEntry::HandleInput(LegoU32* p_result, const LegoU32* p_input)
 			}
 		}
 	}
-	else if ((p_input[3] & 3) != 0) {
-		do {
-			LegoS32 columnCount = 10;
-			LegoS32 wrap = m_unk0x14;
-			if (row == 5) {
-				columnCount = 3;
-				if (m_textLength == 0) {
-					wrap = 0;
-					columnCount = 2;
-				}
+	else if ((p_input[3] & 3) == 0) {
+		if (!(p_input[1] & 1) &&
+			((mouseClick == 0 || m_pointerRow != m_selectedRow || m_pointerColumn != m_selectedColumn))) {
+			if ((p_input[1] & 0x202) != 0 || mouseAction != 0) {
+				*p_result = 1;
+				return 1;
 			}
-			column += (p_input[3] & 1) != 0 ? -1 : 1;
-			if (column < 0) {
-				column = wrap ? columnCount - 1 : m_selectedColumn;
-			}
-			else if (column >= columnCount) {
-				column = wrap ? 0 : m_selectedColumn;
-			}
-		} while (row != 5 && m_keyboardCharacters[row][column] == 0);
-		if (column != m_selectedColumn) {
-			*p_result = 3;
+			HandleKeyboardInput(p_result, &row, &column);
 		}
-	}
-	else if (
-		(p_input[1] & 1) == 0 &&
-		((mouseClick == 0 || m_pointerRow != m_selectedRow || m_pointerColumn != m_selectedColumn))
-	) {
-		if ((p_input[1] & 0x202) != 0 || mouseAction != 0) {
-			*p_result = 1;
-			return 1;
+		else if (row != 5) {
+			*p_result = 0;
+			AppendCharacter(row, column);
+			if (m_textLength > 7) {
+				row = 5;
+				column = 2;
+			}
 		}
-		HandleKeyboardInput(p_result, &row, &column);
-	}
-	else if (row == 5) {
-		if (column == 1) {
+		else if (column == 1) {
 			if (m_textLength != 0) {
 				RemoveLastCharacter();
 				*p_result = 1;
@@ -488,11 +472,26 @@ LegoU32 MenuTextEntry::HandleInput(LegoU32* p_result, const LegoU32* p_input)
 		}
 	}
 	else {
-		*p_result = 0;
-		AppendCharacter(row, column);
-		if (m_textLength > 7) {
-			row = 5;
-			column = 2;
+		do {
+			columnCount = 10;
+			LegoS32 wrap = m_unk0x14;
+			if (row == 5) {
+				columnCount = 3;
+				if (!m_textLength) {
+					wrap = 0;
+					columnCount = 2;
+				}
+			}
+			column += (p_input[3] & 1) != 0 ? -1 : 1;
+			if (column < 0) {
+				column = wrap ? columnCount - 1 : m_selectedColumn;
+			}
+			else if (column >= columnCount) {
+				column = wrap != 0 ? 0 : m_selectedColumn;
+			}
+		} while (row != 5 && m_keyboardCharacters[row][column] == 0);
+		if (column != m_selectedColumn) {
+			*p_result = 3;
 		}
 	}
 

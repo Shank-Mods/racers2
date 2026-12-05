@@ -55,7 +55,7 @@ inline void StoreFloatWord(LegoU32* p_destination, LegoFloat p_value)
 	memcpy(p_destination, &p_value, sizeof(p_value));
 }
 
-inline void SelectPacketTexture(DisplayRenderer* p_renderer, LegoS32 p_index, LegoU32 p_stage)
+LR2_FORCEINLINE void SelectPacketTexture(DisplayRenderer* p_renderer, LegoS32 p_index, LegoU32 p_stage)
 {
 	const LegoU32 textureRecordIndex = p_renderer->m_textureIndexMap[p_index];
 	if (p_renderer->m_cachedTextureHandles[p_stage] != textureRecordIndex) {
@@ -179,7 +179,7 @@ void DisplayRenderer::DrawQuadPacket(const void* p_packetData)
 	case 0:
 	case 2: {
 		const LegoS32 textureIndex = (LegoS32) ReadPacketWord(packet, 0x0c);
-		if ((flags & 0x80) != 0) {
+		if (flags & 0x80) {
 			SelectPacketTexture(this, textureIndex, 0);
 		}
 		else {
@@ -193,7 +193,7 @@ void DisplayRenderer::DrawQuadPacket(const void* p_packetData)
 	case 1:
 	case 3: {
 		EnterQuadVertexMode(this, 5, 0x242);
-		if ((flags & 0x80) != 0) {
+		if (flags & 0x80) {
 			SelectPacketTexturePair(this, packet);
 			m_device->DrawPrimitiveUP(D3DPT_TRIANGLESTRIP, kind == 1 ? 1 : 2, packet + 0x14, 0x20);
 		}
@@ -207,7 +207,7 @@ void DisplayRenderer::DrawQuadPacket(const void* p_packetData)
 	case 6: {
 		RegisterGeneratedVertexCleanup(kind == 4 ? 1 : 4);
 		const LegoS32 textureIndex = (LegoS32) ReadPacketWord(packet, 0x0c);
-		if ((flags & 0x80) != 0) {
+		if (flags & 0x80) {
 			SelectPacketTexture(this, textureIndex, 0);
 		}
 		else {
@@ -226,11 +226,12 @@ void DisplayRenderer::DrawQuadPacket(const void* p_packetData)
 	case 5:
 	case 7: {
 		RegisterGeneratedVertexCleanup(kind == 5 ? 2 : 8);
+		RendererQuadVertex36* vertices;
 		EnterQuadVertexMode(this, 1, 0x244);
-		RendererQuadVertex36* vertices = kind == 5 ? g_quadPacketThreeVertexScratch : g_quadPacketFourVertexScratch;
+		vertices = kind == 5 ? g_quadPacketThreeVertexScratch : g_quadPacketFourVertexScratch;
 		const LegoU32 primitiveCount = kind == 5 ? 1 : 2;
 		DrawGeneratedTextureVertices(this, packet, vertices, kind == 5 ? 3 : 4);
-		if ((flags & 0x80) != 0) {
+		if (flags & 0x80) {
 			SelectPacketTexturePair(this, packet);
 			m_device->DrawPrimitiveUP(D3DPT_TRIANGLESTRIP, primitiveCount, vertices, 0x24);
 		}

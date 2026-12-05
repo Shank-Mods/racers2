@@ -139,55 +139,61 @@ void __fastcall AdvanceGlobalOverlayText(GlobalOverlayRecord* p_record, void*, L
 LegoFloat __fastcall MeasureGlobalOverlayText(GlobalOverlayRecord* p_record, void*)
 {
 	BitmapFont* font = (BitmapFont*) p_record->m_font;
+	LegoU16 character;
 	LegoU32 flags = p_record->m_animationFlags;
-	LegoFloat scale = (flags & 8) != 0 ? *(LegoFloat*) ((LegoU8*) p_record + 0x230) : 1.0f;
-	LegoBool32 scaleBoth = (flags & 8) != 0 ? TRUE : FALSE;
+	LegoFloat scale = (8 & flags) ? *(LegoFloat*) ((LegoU8*) p_record + 0x230) : 1.0f;
+	LegoBool32 scaleBoth = (8 & flags) ? TRUE : FALSE;
 	if (p_record->m_type != 0 && g_globalOverlayManager.m_unk0x24944 == 0) {
 		scale += scale;
 		scaleBoth = TRUE;
 	}
 
-	LegoU32 characterSchedule = p_record->m_textLength != 0 ? p_record->m_characterAnimationIndices[0] : 0xffffffff;
+	LegoU32 scheduleIndex;
 	LegoU32 characterIndex = 0;
-	LegoU32 scheduleIndex = 0;
-	LegoU32 textIndex = 0;
+	LegoU32 characterSchedule = p_record->m_textLength != 0 ? p_record->m_characterAnimationIndices[0] : 0xffffffff;
 	LegoFloat width = 0.0f;
 	GlobalOverlayGlyphReplacementManagerView* replacements =
 		(GlobalOverlayGlyphReplacementManagerView*) g_globalOverlayManager.m_unk0x2494c;
+	scheduleIndex = 0;
+	LegoU32 textIndex = 0;
 
-	while (p_record->m_text[textIndex] != 0) {
-		LegoFloat advance = 0.0f;
-		LegoU32 matchedLength = 1;
-		LegoU16 character = p_record->m_text[textIndex];
-		if (characterIndex == characterSchedule) {
-			++scheduleIndex;
-			if (scheduleIndex < (LegoU32) p_record->m_textLength) {
-				characterSchedule = p_record->m_characterAnimationIndices[scheduleIndex];
+	if (p_record->m_text[textIndex] != 0) {
+		LegoU32 matchedLength;
+		do {
+			LegoFloat advance = 0.0f;
+			character = p_record->m_text[textIndex];
+			matchedLength = 1;
+			if (characterIndex == characterSchedule) {
+				scheduleIndex += 1;
+				characterSchedule = scheduleIndex < (LegoU32) p_record->m_textLength
+										? p_record->m_characterAnimationIndices[scheduleIndex]
+										: 0xffffffff;
+				if (replacements != NULL) {
+					advance = DecompThiscallFunction(
+						&GetGlobalOverlayGlyphReplacementAdvance,
+						replacements,
+						(LegoU32) character - 0xd903,
+						font
+					);
+				}
+			}
+			else if (character == 0x20) {
+				advance = font->m_scaleX * *(LegoFloat*) ((LegoU8*) font + 0x28);
+			}
+			else if ((flags & 4) && character >= '0' && character <= '9') {
+				advance = (*(LegoFloat*) ((LegoU8*) font + 0x24) + font->m_spacing) * font->m_scaleX;
 			}
 			else {
-				characterSchedule = 0xffffffff;
+				font->GetTextAdvance(&p_record->m_text[textIndex], &matchedLength, &advance);
 			}
-			if (replacements != NULL) {
-				advance =
-					DecompThiscallFunction(&GetGlobalOverlayGlyphReplacementAdvance, replacements, (LegoU32) character - 0xd903, font);
-			}
-		}
-		else if (character == 0x20) {
-			advance = *(LegoFloat*) ((LegoU8*) font + 0x28) * font->m_scaleX;
-		}
-		else if ((flags & 4) != 0 && character >= '0' && character <= '9') {
-			advance = (font->m_spacing + *(LegoFloat*) ((LegoU8*) font + 0x24)) * font->m_scaleX;
-		}
-		else {
-			font->GetTextAdvance(&p_record->m_text[textIndex], &matchedLength, &advance);
-		}
 
-		if (scaleBoth != FALSE) {
-			advance *= scale;
-		}
-		width += advance;
-		++characterIndex;
-		textIndex += matchedLength;
+			if (scaleBoth != 0) {
+				advance *= scale;
+			}
+			textIndex += matchedLength;
+			width += advance;
+			++characterIndex;
+		} while (p_record->m_text[textIndex] != 0);
 	}
 	return width;
 }

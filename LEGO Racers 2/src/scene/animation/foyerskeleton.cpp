@@ -50,7 +50,12 @@ void FoyerSkeletonRecord::BindFoyerSkeletonRecord(const FoyerSkeletonDefinition*
 	m_owner = p_owner;
 	m_index = p_definition->m_index;
 	m_parentIndex = p_definition->m_parentIndex;
-	m_parent = m_parentIndex < 0 ? NULL : this + (m_parentIndex - m_index);
+	if (!(m_parentIndex < 0)) {
+		m_parent = this + (m_parentIndex - m_index);
+	}
+	else {
+		m_parent = NULL;
+	}
 	m_localPosition = p_definition->m_position;
 	m_localOrientation = p_definition->m_orientation;
 	m_worldOrientation.m_x = 0.0f;
@@ -62,12 +67,12 @@ void FoyerSkeletonRecord::BindFoyerSkeletonRecord(const FoyerSkeletonDefinition*
 // STUB: LEGORACERS2 0x004f61a0
 void FoyerSkeletonRecord::RebuildFoyerSkeletonRecordTransform()
 {
-	if (m_parentIndex < 0) {
-		Quaternion identity = {0.0f, 0.0f, 0.0f, 1.0f};
-		m_worldOrientation = identity;
+	if (!(m_parentIndex < 0)) {
+		m_worldOrientation = m_parent->m_worldOrientation;
 	}
 	else {
-		m_worldOrientation = m_parent->m_worldOrientation;
+		Quaternion identity = {0.0f, 0.0f, 0.0f, 1.0f};
+		m_worldOrientation = identity;
 	}
 	m_worldOrientation.MultiplyRight(&m_localOrientation);
 	Vector3 position = m_localPosition;

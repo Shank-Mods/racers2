@@ -113,7 +113,12 @@ void SecondaryFxState::SetMode(LegoU32 p_mode, LegoFloat p_duration)
 		m_sprite->SetAlpha(p_mode == 2 ? 255 : 0);
 		m_mode = p_mode;
 		m_elapsed = 0.0f;
-		m_duration = p_duration == 0.0f ? 0.75f : p_duration;
+		if (p_duration == 0.0f) {
+			m_duration = 0.75f;
+		}
+		else {
+			m_duration = p_duration;
+		}
 		m_inverseDuration = 1.0f / m_duration;
 		break;
 	}

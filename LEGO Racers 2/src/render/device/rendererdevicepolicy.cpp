@@ -59,7 +59,7 @@ LegoBool32 DisplayRenderer::ReconfigureDisplayMode(
 		}
 	}
 	ReleaseDeviceResources();
-	for (;;) {
+	while (1) {
 		if (m_device->TestCooperativeLevel() == D3DERR_DEVICELOST) {
 			return TRUE;
 		}
@@ -97,11 +97,12 @@ LegoBool32 DisplayRenderer::ReconfigureDisplayMode(
 		defaults.m_slots[0].m_kind = 0;
 		defaults.m_slots[0].m_flags = 0;
 
-		if (m_unk0x810 != -1 && (m_textureRecords[m_unk0x810].m_flags0x06 & 1) != 0) {
+		if (m_unk0x810 != -1 && (m_textureRecords[m_unk0x810].m_flags0x06 & 1)) {
 			CreateSecondaryTexture(&m_textureRecords[m_unk0x810]);
 			m_textureRecords[m_unk0x810].UpdateGpuTexture();
 		}
-		for (LegoU32 frame = 0; frame < 4; frame++) {
+		LegoU32 frame = 0;
+		while (frame < 4) {
 			m_vtable->m_clearBuffers(this, NULL, 7);
 			if (m_unk0x810 != -1) {
 				m_vtable->m_action0x124(this, NULL, 9);
@@ -109,10 +110,11 @@ LegoBool32 DisplayRenderer::ReconfigureDisplayMode(
 				m_vtable->m_action0x124(this, NULL, 10);
 			}
 			m_vtable->m_present(this, NULL);
+			frame++;
 		}
 		if (m_unk0x810 != -1) {
 			RendererTextureRecord& record = m_textureRecords[m_unk0x810];
-			if ((record.m_flags0x06 & 1) != 0 && record.m_texture != NULL) {
+			if ((record.m_flags0x06 & 1) && record.m_texture) {
 				record.m_texture->Release();
 				record.m_texture = NULL;
 			}
