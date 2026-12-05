@@ -107,7 +107,7 @@ def build(args):
     include_dirs = list(project_include_dirs)
     defines = COMMON_DEFINES + VARIANT_DEFINES[args.variant] + args.define
     libraries = ["kernel32.lib", "user32.lib", "gdi32.lib", "advapi32.lib", "winmm.lib", "ole32.lib",
-                 "shell32.lib", "shfolder.lib"]
+                 "shell32.lib", "shfolder.lib", "ws2_32.lib"]  # ws2_32: hostnetworkudp.cpp
     if args.variant == "sdl":
         sdl = args.sdl2.resolve()
         if not (sdl / "include" / "SDL.h").is_file():
