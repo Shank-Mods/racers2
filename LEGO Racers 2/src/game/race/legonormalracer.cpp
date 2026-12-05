@@ -172,7 +172,13 @@ static void SetNormalRacerCarVelocity(LegoCar* p_car, const Vector3* p_velocity)
 // FUNCTION: LEGORACERS2 0x004472c0
 LegoNormalRacer* LegoNormalRacer::ConstructLegoNormalRacer(GameObjectTemplate* p_template)
 {
+#if defined(_MSC_VER)
 	this->LegoRacer::LegoRacer((LegoRacerTemplate*) p_template);
+#else
+	// An explicit constructor call is Microsoft C++; elsewhere the same
+	// construction in place.
+	new (((LegoRacer*) this)) LegoRacer((LegoRacerTemplate*) p_template);
+#endif
 	m_vtable = &g_legoNormalRacerDispatch.m_base;
 	m_leanTime = 0.0f;
 	m_lean = 0.0f;

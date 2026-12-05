@@ -2879,6 +2879,68 @@ from step 173) are more float grouping in drafts not traced yet
 (`SolveContacts`' impulse loop, `UpdateSpin`, the AI's neighbour search).
 compare.py: no exact function lost (3047 before and after).
 
+### Second round (2026-12-05): all eight cars, step by step
+
+Method additions: `phystrace.py --ai-dump` without `--player-only` records
+every car (racer +0x58 0..7) each step; `--car N` with `--player-only`
+picks one computer car; `--lazy-all` arms every breakpoint but the first
+only in `--frame-lo..hi` (the game runs at normal speed outside);
+`--raw-arg3` dumps a raw breakpoint's third argument (a contact). The
+rebuild's frame counter is `g_simulationScheduler` + 0x10 from the map; it
+moves with every relink, so read it per build. A breakpoint just after a
+call (e.g. retail 0x005065a6, after `TestOrientedBoxAxes`) dumps the
+callee's results from the caller's stack. Compare all cars, not only the
+player: the player's first difference was a contact with a computer car
+whose state had differed for 20 steps. Retail runs are reproducible to the
+step only until the first real-time key (about step 700); for a fine trace
+after that, inject the controls of the same retail run (`--inject-control`
+with the run's own trace).
+
+The first observed difference had moved from step 273 to 276 to 343 and
+now lies beyond the 20 s traces. Causes, in order (all VC6 regrouping
+float sums of three or more terms, or factoring; pinned with
+`KeepFloatOrder` in retail's order, read from the retail disassembly):
+
+1. `UpdateLegoCar`: slowness * 10000 + 10000 became (slowness + 1) *
+   10000; the stick value was multiplied before the maximum steering.
+   Every computer car's maximum drive differed from step 250.
+2. `UpdateGroundContact`: contact normal length (x*x + z*z) + y*y.
+3. `Quaternion::LookAt` / `FromDirection` normalise with `Dot`'s grouping
+   ((z*z + y*y) + x*x), not `Vector3::Normalize`'s ((x*x + y*y) + z*z).
+   The upright correction (LookAt + Interpolate) differed from step 262.
+4. Box collision (the car-to-car contact on the grid, step 275):
+   `TestOrientedBoxAxes`' axis dots, its fifteen overlap sums and edge
+   distance; `SelectMinimumBoxAxis`' axis length; `GetBoxSupportPoint` /
+   `GetOpposingBoxSupportPoint`' projections and corner point (one axis at
+   a time). VC6 grouped the same inline dot differently at different call
+   sites. Also the sphere tests' sums (`AppendSphereSphereContact`, the two
+   ray-sphere routines).
+5. `CachedCollisionContact::UpdateContact` (a body resting on the ground):
+   separation, normal speed and acceleration, correction and friction sums.
+6. `MoveCarWheel`'s mph factor: retail's 2.237414598464966 (0x400f31cd).
+
+Checked and equal to retail (no change needed): `UpdateSpin`,
+`CachedConstraint::ApplyForces`, `ComputeSingle/TwoBodyContactImpulse`,
+`SeparateContact*`, `SolveContacts`' velocity and impulse loop,
+`UpdateAndClampVelocities`, `IntegratePhysicalLifecycleMotion`,
+`Quaternion::MultiplyRight`, the quaternion-to-matrix conversion,
+`FromMatrix`, `GatherAIObjectNeighbours`, `CarAIObject::Steer`,
+`UpdateLane`, `ComputeNormalForce`, `GetCarDrive` / `GetCarBrake`.
+
+Result (retail's per-step inputs, `ret1.bin`'s keyed run): the player's car
+is bit-identical to retail for 20 s (to step 874, beyond the old trace's
+first difference at 273), within 0.004 units for 28 s and 0.08 at 30 s
+(before: 0.22 at 25 s, 2.1 at 30 s). The computer cars stay bit-identical
+to step 445 (first an impact-sound speed, `m_impactSpeed`), physically to
+466. In a fresh run the player meets a computer car around step 827 that
+in retail it does not touch, so the next work is the computer cars from
+step 445/466 (contact generators not checked yet: `TestBoxAgainstSphere
+Record`, `CollectCompoundBoxContacts`, the mesh/segment tests in
+`collisionmodelsegment.cpp`), and car 2's neighbour distance from step 173
+(a static body's position 1 ulp off; no effect seen). compare.py: 3063
+exact before and after; the pinned collision STUBs lose some instruction
+match (TestOrientedBoxAxes 60.9% -> 42.4%) for the volatile round trips.
+
 ## Patterns (apply them to other drafts)
 
 - **Helpers retail wrote in line.** When a draft calls a named helper that

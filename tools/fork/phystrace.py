@@ -125,15 +125,18 @@ def main():
     ap.add_argument("--seconds", type=float, default=300)
     ap.add_argument("--wait", type=float, default=120)
     ap.add_argument("--player-only", action="store_true")
+    ap.add_argument("--car", type=int, default=0, help="with --player-only: the racer (+0x58) to record instead of the player")
     ap.add_argument("--ai-dump", action="store_true")
     ap.add_argument("--inject-control", default=None, help="retail trace: write its player racer+0xb0 control word per frame at bp 0")
     ap.add_argument("--ai-base", type=lambda x: int(x, 16), default=0)
     ap.add_argument("--lazy", action="store_true", help="arm raw bps only within the frame range (after race frame 0)")
+    ap.add_argument("--lazy-all", action="store_true", help="--lazy for every breakpoint but the first (records only in the frame range)")
     ap.add_argument("--inject-map", type=lambda x: dict(tuple(int(v) for v in kv.split(":")) for kv in x.split(",")), default=None)
     ap.add_argument("--inject-catchup", default=None, help="retail probe trace: write its racer+0x128 per (frame, bp, axis)")
     ap.add_argument("--side-glob", type=lambda x: tuple(int(v, 16) for v in x.split(":")), default=None)
     ap.add_argument("--glob-ptr", type=lambda x: int(x, 16), default=0)
     ap.add_argument("--glob-off", type=lambda x: int(x, 16), default=0)
+    ap.add_argument("--raw-arg3", action="store_true", help="raw records: dump the third stack argument instead of the ECX block's three vertices")
     ap.add_argument("--raw-bps", type=lambda x: [int(i) for i in x.split(",")], default=[])
     ap.add_argument("--frame-lo", type=int, default=0)
     ap.add_argument("--frame-hi", type=int, default=0)
@@ -231,7 +234,11 @@ def main():
     perbp = {}
     regs_last = [None]
     race_started = [False]
-    lazy = set(dump_bps[i] for i in a.raw_bps) if a.lazy else set()
+    if a.lazy_all:
+        a.lazy = True
+        lazy = set(dump_bps[1:])
+    else:
+        lazy = set(dump_bps[i] for i in a.raw_bps) if a.lazy else set()
     lazy_on = [False]
     seen_zero = [False]
     nextp = time.time()
@@ -334,18 +341,22 @@ def main():
                                     arg2 = struct.unpack_from("<I", read(h, regs[4], 12) or bytes(12), 8)[0]
                                     a2 = (read(h, arg2, 0x2c8) if 0x10000 < arg2 < 0x80000000 else None) or bytes(0x2c8)
                                     verts = b""
+                                    arg3 = struct.unpack_from("<I", read(h, regs[4], 16) or bytes(16), 12)[0]
+                                    a3 = (read(h, arg3, 0x2c8) if 0x10000 < arg3 < 0x80000000 else None) or bytes(0x2c8)
                                     for vi in range(3):
                                         vp = struct.unpack_from("<I", blk, 4 * vi)[0]
                                         verts += (read(h, vp, 12) if 0x10000 < vp < 0x80000000 else None) or bytes(12)
                                     out.write(b"REC1" + struct.pack("<IdI", dump_bps.index(addr), time.time() - start, frame)
                                               + struct.pack("<8I", *regs) + stack + blk + esiracer()
                                               + a1 + (read(h, regs[4], 0x2c8) or bytes(0x2c8))
-                                              + verts + bytes(0x2c8 - 36) + (globblk() if a.glob_ptr else a2))
+                                              + (a3 if a.raw_arg3 else verts + bytes(0x2c8 - 36)) + (globblk() if a.glob_ptr else a2))
                                     hits += 1
                                 pass
                             objaddr = regs[1] - (0x58 if dump_bps.index(addr) in a.phys_bps else 0)
                             cdata = None if dump_bps.index(addr) in a.raw_bps else read(h, objaddr, 0x2d0)
                             dump = cdata is not None
+                            if a.lazy_all and dump_bps.index(addr) != 0 and not a.frame_lo <= frame <= a.frame_hi:
+                                dump = False
                             rdata = None
                             pdata = None
                             if dump and dump_bps.index(addr) in a.wheel_bps + a.phys_bps:
@@ -358,7 +369,7 @@ def main():
                                 rdata = read(h, racer, 0x200) if racer else None
                                 r58 = struct.unpack_from("<i", rdata, 0x58)[0] if rdata else None
                                 r58s.add(r58)
-                                if a.player_only and r58 != 0:
+                                if a.player_only and r58 != a.car:
                                     dump = False
                                 if control is not None and r58 == 0 and pdata is None and dump_bps.index(addr) == 0                                         and race_started[0] and frame in control:
                                     write(h, racer + 0xb0, control[frame])

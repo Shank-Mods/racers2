@@ -1,3 +1,4 @@
+#include "floatorder.h"
 #include "memory/memoryheap.h"
 #include "physics/dynamics/cachedconstraint.h"
 
@@ -75,8 +76,10 @@ LegoU32 CachedCollisionContact::UpdateContact()
 	m_prepared = 0;
 	Vector3 difference;
 	GetPositionDifference(&difference);
+	// The sums below are pinned in retail's grouping with KeepFloatOrder (VC6
+	// regroups sums of three terms).
 	LegoFloat separation =
-		difference.m_x * m_normal.m_x + difference.m_z * m_normal.m_z + difference.m_y * m_normal.m_y;
+		KeepFloatOrder(difference.m_y * m_normal.m_y + difference.m_z * m_normal.m_z) + difference.m_x * m_normal.m_x;
 	if (separation >= 0.0f) {
 		Vector3 velocity;
 		GetVelocityDifference(&velocity);
@@ -84,7 +87,8 @@ LegoU32 CachedCollisionContact::UpdateContact()
 		correction.m_x = 0;
 		correction.m_y = 0;
 		correction.m_z = 0;
-		LegoFloat normalSpeed = velocity.m_x * m_normal.m_x + velocity.m_y * m_normal.m_y + velocity.m_z * m_normal.m_z;
+		LegoFloat normalSpeed =
+			KeepFloatOrder(velocity.m_z * m_normal.m_z + velocity.m_y * m_normal.m_y) + velocity.m_x * m_normal.m_x;
 		Vector3 normalVelocity;
 		normalVelocity.m_x = m_normal.m_x * normalSpeed;
 		normalVelocity.m_y = m_normal.m_y * normalSpeed;
@@ -96,7 +100,8 @@ LegoU32 CachedCollisionContact::UpdateContact()
 			Vector3 acceleration;
 			GetAccelerationDifference(&acceleration);
 			LegoFloat normalAcceleration =
-				acceleration.m_x * m_normal.m_x + acceleration.m_z * m_normal.m_z + acceleration.m_y * m_normal.m_y;
+				KeepFloatOrder(acceleration.m_y * m_normal.m_y + acceleration.m_z * m_normal.m_z) +
+				acceleration.m_x * m_normal.m_x;
 			if (normalAcceleration < 0.0f) {
 				normalAcceleration = -normalAcceleration;
 				correction.m_x = m_normal.m_x * normalAcceleration;
@@ -117,9 +122,9 @@ LegoU32 CachedCollisionContact::UpdateContact()
 			damping.m_y = normalVelocity.m_y * -7.0f;
 			damping.m_z = normalVelocity.m_z * -7.0f;
 		}
-		correction.m_x = damping.m_x + m_normal.m_x * correctionScale + correction.m_x;
-		correction.m_y = correction.m_y + m_normal.m_y * correctionScale + damping.m_y;
-		correction.m_z = correctionScale * m_normal.m_z + correction.m_z + damping.m_z;
+		correction.m_x = KeepFloatOrder(m_normal.m_x * correctionScale + correction.m_x) + damping.m_x;
+		correction.m_y = KeepFloatOrder(m_normal.m_y * correctionScale + correction.m_y) + damping.m_y;
+		correction.m_z = KeepFloatOrder(m_normal.m_z * correctionScale + correction.m_z) + damping.m_z;
 		ComputeNormalForce(&m_force, &correction, &m_normal);
 		LegoFloat friction = m_endpoints[0].m_body->m_contactFriction;
 		LegoFloat secondFriction = m_endpoints[1].m_body->m_contactFriction;
@@ -127,14 +132,15 @@ LegoU32 CachedCollisionContact::UpdateContact()
 			friction = secondFriction;
 		}
 		LegoFloat speedSquared =
-			velocity.m_x * velocity.m_x + velocity.m_y * velocity.m_y + velocity.m_z * velocity.m_z;
+			KeepFloatOrder(velocity.m_z * velocity.m_z + velocity.m_y * velocity.m_y) + velocity.m_x * velocity.m_x;
 		if (speedSquared < 0.001f) {
 			ApplyForces(0);
 			return 0;
 		}
 		LegoFloat frictionScale =
 			(LegoFloat) sqrt(
-				(m_force.m_z * m_force.m_z + m_force.m_y * m_force.m_y + m_force.m_x * m_force.m_x) / speedSquared
+				(KeepFloatOrder(m_force.m_x * m_force.m_x + m_force.m_y * m_force.m_y) + m_force.m_z * m_force.m_z) /
+				speedSquared
 			) *
 			friction;
 		velocity.m_x *= frictionScale;

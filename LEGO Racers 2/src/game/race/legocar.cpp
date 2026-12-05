@@ -1,5 +1,6 @@
 #include "game/race/legocar.h"
 
+#include "floatorder.h"
 #include "audio/service/audioservice.h"
 #include "audio/sources/audiosourcetemplate.h"
 #include "audio/sources/collisionsfxmanager.h"
@@ -928,8 +929,10 @@ static LegoU32 __fastcall UpdateLegoCar(GameObject* p_object, void*, LegoU32 p_d
 		slowness = (28.0f - speed) * 0.035714287f;
 	}
 	LegoFloat oldSteering = car->m_steering;
-	car->m_steering =
-		(slowness * 0.3f + 0.5f) * car->m_maxSteering * (LegoFloat) (LegoS32) (signed char) control[2] * 0.007874016f;
+	// Retail multiplies by the maximum steering before the stick value; VC6
+	// moved the integer conversion forward, which rounds differently.
+	LegoFloat steeringRange = KeepFloatOrder((slowness * 0.3f + 0.5f) * car->m_maxSteering);
+	car->m_steering = steeringRange * (LegoFloat) (LegoS32) (signed char) control[2] * 0.007874016f;
 	if ((CarField<LegoU32>(racer, 0xd8) & 1) == 1) {
 		car->m_steering = 0.0f;
 	}
@@ -938,7 +941,9 @@ static LegoU32 __fastcall UpdateLegoCar(GameObject* p_object, void*, LegoU32 p_d
 		car->m_drive = 0.0f;
 	}
 	else {
-		LegoFloat maximum = slowness * 10000.0f + 10000.0f;
+		// slowness * 10000 + 10000 as retail; VC6 factored it into
+		// (slowness + 1) * 10000, which rounds differently.
+		LegoFloat maximum = KeepFloatOrder(slowness * 10000.0f) + 10000.0f;
 		car->m_maxDrive = maximum;
 		LegoFloat limit = (car->m_boost + 1.0f) * maximum;
 		LegoFloat pedal = (LegoFloat) ((buttons >> 2) & 1) * 0.1f + (LegoFloat) (buttons & 1) * -0.1f;
@@ -1497,7 +1502,9 @@ void LegoCar::UpdateGroundContact()
 	if (forward.m_z * velocity.m_z + forward.m_y * velocity.m_y + forward.m_x * velocity.m_x < 0.3f) {
 		return;
 	}
-	LegoFloat length = (LegoFloat) sqrt(normal.m_x * normal.m_x + normal.m_y * normal.m_y + normal.m_z * normal.m_z);
+	// (x * x + z * z) + y * y, retail's grouping (VC6 regroups the sum).
+	LegoFloat lengthSquared = KeepFloatOrder(normal.m_x * normal.m_x + normal.m_z * normal.m_z) + normal.m_y * normal.m_y;
+	LegoFloat length = (LegoFloat) sqrt(lengthSquared);
 	if (length < 0.01f) {
 		return;
 	}

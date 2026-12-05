@@ -274,6 +274,10 @@ reaches `StorySession::RecordRaceResult` (`0x00411b10`), still a guard.
    Traced step by step against retail with `tools/fork/phystrace.py`: with
    the same per-step inputs the rebuild's car now follows retail's within
    0.05 units for 21 s (before: 15 units off after 10 s and stopped at 13 s).
+   Second round (2026-12-05): bit-identical for 20 s, within 0.004 units for
+   28 s (drive, ground contact, LookAt, box/sphere collision and resting
+   contact sums pinned to retail's grouping); the computer cars stay
+   identical to step 445.
 4. The other worlds, the bonus vortex on the island (drafted, untested), the
    credits after Xalax.
 5. The held brick in the brick builder hovering high in the 3D view is how the

@@ -7,6 +7,7 @@
 #include "physics/collision/collisionresource.h"
 #include "physics/collision/collisionservice.h"
 #include "scene/terrain/terrain.h"
+#include "floatorder.h"
 
 #include <math.h>
 #include <string.h>
@@ -609,14 +610,39 @@ CollisionQueryBounds* CollisionQueryBounds::InitializeCollisionQueryBoundsFromRa
 	return this;
 }
 
+// The direction projected on a box axis, (z + y) + x as retail (VC6
+// regroups the three-term sum).
+static inline LegoFloat ProjectOnBoxAxis(const Vector3* p_direction, const LegoFloat* p_axis)
+{
+	return KeepFloatOrder(p_direction->m_z * p_axis[2] + p_direction->m_y * p_axis[1]) + p_direction->m_x * p_axis[0];
+}
+
+// The box centre plus the three axes scaled by p_coordinate, added one axis
+// at a time as retail.
+static inline void SetBoxCornerPoint(const LegoFloat* p_values, const LegoFloat* p_coordinate, Vector3* p_point)
+{
+	LegoFloat x = p_values[0];
+	LegoFloat y = p_values[1];
+	LegoFloat z = p_values[2];
+	for (LegoS32 axis = 0; axis < 3; ++axis) {
+		const LegoFloat* direction = &p_values[3 + axis * 3];
+		x = KeepFloatOrder(p_coordinate[axis] * direction[0] + x);
+		y = KeepFloatOrder(p_coordinate[axis] * direction[1] + y);
+		z = KeepFloatOrder(p_coordinate[axis] * direction[2] + z);
+	}
+	p_point->m_x = x;
+	p_point->m_y = y;
+	p_point->m_z = z;
+}
+
 // STUB: LEGORACERS2 0x00505370
 void CollisionBoxRecord::GetBoxSupportPoint(const Vector3* p_direction, Vector3* p_point) const
 {
 	const LegoFloat* values = m_values;
 	const LegoFloat projection[3] = {
-		p_direction->m_x * values[3] + p_direction->m_y * values[4] + p_direction->m_z * values[5],
-		p_direction->m_x * values[6] + p_direction->m_y * values[7] + p_direction->m_z * values[8],
-		p_direction->m_x * values[9] + p_direction->m_y * values[10] + p_direction->m_z * values[11]
+		ProjectOnBoxAxis(p_direction, &values[3]),
+		ProjectOnBoxAxis(p_direction, &values[6]),
+		ProjectOnBoxAxis(p_direction, &values[9])
 	};
 	LegoFloat coordinate[3];
 	LegoS32 axis;
@@ -631,9 +657,7 @@ void CollisionBoxRecord::GetBoxSupportPoint(const Vector3* p_direction, Vector3*
 			coordinate[axis] = -values[12 + axis];
 		}
 	}
-	p_point->m_x = values[0] + coordinate[0] * values[3] + coordinate[1] * values[6] + coordinate[2] * values[9];
-	p_point->m_y = values[1] + coordinate[0] * values[4] + coordinate[1] * values[7] + coordinate[2] * values[10];
-	p_point->m_z = values[2] + coordinate[0] * values[5] + coordinate[1] * values[8] + coordinate[2] * values[11];
+	SetBoxCornerPoint(values, coordinate, p_point);
 }
 
 // STUB: LEGORACERS2 0x005054d0
@@ -641,9 +665,9 @@ void CollisionBoxRecord::GetOpposingBoxSupportPoint(const Vector3* p_direction, 
 {
 	const LegoFloat* values = m_values;
 	const LegoFloat projection[3] = {
-		p_direction->m_x * values[3] + p_direction->m_y * values[4] + p_direction->m_z * values[5],
-		p_direction->m_x * values[6] + p_direction->m_y * values[7] + p_direction->m_z * values[8],
-		p_direction->m_x * values[9] + p_direction->m_y * values[10] + p_direction->m_z * values[11]
+		ProjectOnBoxAxis(p_direction, &values[3]),
+		ProjectOnBoxAxis(p_direction, &values[6]),
+		ProjectOnBoxAxis(p_direction, &values[9])
 	};
 	LegoFloat coordinate[3];
 	LegoS32 axis;
@@ -658,9 +682,7 @@ void CollisionBoxRecord::GetOpposingBoxSupportPoint(const Vector3* p_direction, 
 			coordinate[axis] = values[12 + axis];
 		}
 	}
-	p_point->m_x = values[0] + coordinate[0] * values[3] + coordinate[1] * values[6] + coordinate[2] * values[9];
-	p_point->m_y = values[1] + coordinate[0] * values[4] + coordinate[1] * values[7] + coordinate[2] * values[10];
-	p_point->m_z = values[2] + coordinate[0] * values[5] + coordinate[1] * values[8] + coordinate[2] * values[11];
+	SetBoxCornerPoint(values, coordinate, p_point);
 }
 
 // STUB: LEGORACERS2 0x00505630
@@ -778,7 +800,9 @@ LegoBool32 CollisionBoxRecord::TestBoxAgainstSphereRecord(const CollisionSphereR
 // The dot product of two box axes or of an axis and the centre offset.
 static inline LegoFloat DotBoxAxes(const Vector3* p_first, const Vector3* p_second)
 {
-	return p_first->m_x * p_second->m_x + p_first->m_y * p_second->m_y + p_first->m_z * p_second->m_z;
+	// (z + y) + x as retail; VC6 regroups the three-term sum differently at
+	// different call sites.
+	return KeepFloatOrder(p_first->m_z * p_second->m_z + p_first->m_y * p_second->m_y) + p_first->m_x * p_second->m_x;
 }
 
 // Stores p_secondAxis x p_firstAxis in p_axis, the direction of an edge
@@ -795,7 +819,7 @@ static inline LegoFloat SetEdgePairAxis(
 	p_axis->m_z = p_secondAxis->m_x * p_firstAxis->m_y - p_firstAxis->m_x * p_secondAxis->m_y;
 	p_axis->m_x = x;
 	p_axis->m_y = y;
-	return AbsoluteFloat(y * p_centerDelta->m_y + p_centerDelta->m_z * p_axis->m_z + x * p_centerDelta->m_x);
+	return AbsoluteFloat(KeepFloatOrder(y * p_centerDelta->m_y + p_centerDelta->m_z * p_axis->m_z) + x * p_centerDelta->m_x);
 }
 
 // The separating-axis test of two oriented boxes (Gottschalk's OBB test).
@@ -804,7 +828,8 @@ static inline LegoFloat SetEdgePairAxis(
 // p_second axis j x this box's axis i at index 6 + j * 3 + i. For each axis
 // p_overlaps receives how far the two boxes' projections overlap (in units
 // of the axis length); the test stops with FALSE at the first axis that
-// separates them. rIJ below is |this axis I . p_second axis J|.
+// separates them. rIJ below is |this axis I . p_second axis J|. The sums
+// are pinned in retail's order with KeepFloatOrder (VC6 regroups them).
 // STUB: LEGORACERS2 0x00505ae0
 LegoBool32 CollisionBoxRecord::TestOrientedBoxAxes(
 	const CollisionBoxRecord* p_second,
@@ -830,7 +855,7 @@ LegoBool32 CollisionBoxRecord::TestOrientedBoxAxes(
 	LegoFloat r01 = AbsoluteFloat(DotBoxAxes(&a[0], &b[1]));
 	LegoFloat r02 = AbsoluteFloat(DotBoxAxes(&a[0], &b[2]));
 	*axis = a[0];
-	*overlap = r02 * extentB[2] + r01 * extentB[1] + r00 * extentB[0] + extentA[0] -
+	*overlap = KeepFloatOrder(KeepFloatOrder(KeepFloatOrder(r02 * extentB[2] + r01 * extentB[1]) + r00 * extentB[0]) + extentA[0]) -
 			   AbsoluteFloat(DotBoxAxes(axis, p_centerDelta));
 	if (*overlap < 0.0f) {
 		return FALSE;
@@ -841,7 +866,7 @@ LegoBool32 CollisionBoxRecord::TestOrientedBoxAxes(
 	LegoFloat r11 = AbsoluteFloat(DotBoxAxes(&a[1], &b[1]));
 	LegoFloat r12 = AbsoluteFloat(DotBoxAxes(&a[1], &b[2]));
 	*axis = a[1];
-	*overlap = r12 * extentB[2] + r11 * extentB[1] + r10 * extentB[0] + extentA[1] -
+	*overlap = KeepFloatOrder(KeepFloatOrder(KeepFloatOrder(r12 * extentB[2] + r11 * extentB[1]) + r10 * extentB[0]) + extentA[1]) -
 			   AbsoluteFloat(DotBoxAxes(axis, p_centerDelta));
 	if (*overlap < 0.0f) {
 		return FALSE;
@@ -852,7 +877,7 @@ LegoBool32 CollisionBoxRecord::TestOrientedBoxAxes(
 	LegoFloat r21 = AbsoluteFloat(DotBoxAxes(&a[2], &b[1]));
 	LegoFloat r22 = AbsoluteFloat(DotBoxAxes(&a[2], &b[2]));
 	*axis = a[2];
-	*overlap = r22 * extentB[2] + r21 * extentB[1] + r20 * extentB[0] + extentA[2] -
+	*overlap = KeepFloatOrder(KeepFloatOrder(KeepFloatOrder(r22 * extentB[2] + r21 * extentB[1]) + r20 * extentB[0]) + extentA[2]) -
 			   AbsoluteFloat(DotBoxAxes(axis, p_centerDelta));
 	if (*overlap < 0.0f) {
 		return FALSE;
@@ -862,7 +887,7 @@ LegoBool32 CollisionBoxRecord::TestOrientedBoxAxes(
 	axis++;
 	overlap++;
 	*axis = b[0];
-	*overlap = r00 * extentA[0] + r20 * extentA[2] + r10 * extentA[1] + extentB[0] -
+	*overlap = KeepFloatOrder(KeepFloatOrder(KeepFloatOrder(r00 * extentA[0] + r20 * extentA[2]) + r10 * extentA[1]) + extentB[0]) -
 			   AbsoluteFloat(DotBoxAxes(axis, p_centerDelta));
 	if (*overlap < 0.0f) {
 		return FALSE;
@@ -870,7 +895,7 @@ LegoBool32 CollisionBoxRecord::TestOrientedBoxAxes(
 	axis++;
 	overlap++;
 	*axis = b[1];
-	*overlap = r01 * extentA[0] + r21 * extentA[2] + r11 * extentA[1] + extentB[1] -
+	*overlap = KeepFloatOrder(KeepFloatOrder(KeepFloatOrder(r01 * extentA[0] + r21 * extentA[2]) + r11 * extentA[1]) + extentB[1]) -
 			   AbsoluteFloat(DotBoxAxes(axis, p_centerDelta));
 	if (*overlap < 0.0f) {
 		return FALSE;
@@ -878,7 +903,7 @@ LegoBool32 CollisionBoxRecord::TestOrientedBoxAxes(
 	axis++;
 	overlap++;
 	*axis = b[2];
-	*overlap = r02 * extentA[0] + r22 * extentA[2] + r12 * extentA[1] + extentB[2] -
+	*overlap = KeepFloatOrder(KeepFloatOrder(KeepFloatOrder(r02 * extentA[0] + r22 * extentA[2]) + r12 * extentA[1]) + extentB[2]) -
 			   AbsoluteFloat(DotBoxAxes(axis, p_centerDelta));
 	if (*overlap < 0.0f) {
 		return FALSE;
@@ -889,21 +914,21 @@ LegoBool32 CollisionBoxRecord::TestOrientedBoxAxes(
 	axis++;
 	overlap++;
 	distance = SetEdgePairAxis(axis, &a[0], &b[0], p_centerDelta);
-	*overlap = r01 * extentB[2] + r02 * extentB[1] + (r10 * extentA[2] + r20 * extentA[1]) - distance;
+	*overlap = KeepFloatOrder(r01 * extentB[2] + r02 * extentB[1]) + KeepFloatOrder(r10 * extentA[2] + r20 * extentA[1]) - distance;
 	if (*overlap < 0.0f) {
 		return FALSE;
 	}
 	axis++;
 	overlap++;
 	distance = SetEdgePairAxis(axis, &a[1], &b[0], p_centerDelta);
-	*overlap = r11 * extentB[2] + r12 * extentB[1] + (r20 * extentA[0] + r00 * extentA[2]) - distance;
+	*overlap = KeepFloatOrder(r11 * extentB[2] + r12 * extentB[1]) + KeepFloatOrder(r20 * extentA[0] + r00 * extentA[2]) - distance;
 	if (*overlap < 0.0f) {
 		return FALSE;
 	}
 	axis++;
 	overlap++;
 	distance = SetEdgePairAxis(axis, &a[2], &b[0], p_centerDelta);
-	*overlap = r10 * extentA[0] + r00 * extentA[1] + (r21 * extentB[2] + r22 * extentB[1]) - distance;
+	*overlap = KeepFloatOrder(r10 * extentA[0] + r00 * extentA[1]) + KeepFloatOrder(r21 * extentB[2] + r22 * extentB[1]) - distance;
 	if (*overlap < 0.0f) {
 		return FALSE;
 	}
@@ -912,21 +937,21 @@ LegoBool32 CollisionBoxRecord::TestOrientedBoxAxes(
 	axis++;
 	overlap++;
 	distance = SetEdgePairAxis(axis, &a[0], &b[1], p_centerDelta);
-	*overlap = r00 * extentB[2] + r02 * extentB[0] + (r11 * extentA[2] + r21 * extentA[1]) - distance;
+	*overlap = KeepFloatOrder(r00 * extentB[2] + r02 * extentB[0]) + KeepFloatOrder(r11 * extentA[2] + r21 * extentA[1]) - distance;
 	if (*overlap < 0.0f) {
 		return FALSE;
 	}
 	axis++;
 	overlap++;
 	distance = SetEdgePairAxis(axis, &a[1], &b[1], p_centerDelta);
-	*overlap = r10 * extentB[2] + r12 * extentB[0] + (r21 * extentA[0] + r01 * extentA[2]) - distance;
+	*overlap = KeepFloatOrder(r10 * extentB[2] + r12 * extentB[0]) + KeepFloatOrder(r21 * extentA[0] + r01 * extentA[2]) - distance;
 	if (*overlap < 0.0f) {
 		return FALSE;
 	}
 	axis++;
 	overlap++;
 	distance = SetEdgePairAxis(axis, &a[2], &b[1], p_centerDelta);
-	*overlap = r11 * extentA[0] + r01 * extentA[1] + (r20 * extentB[2] + r22 * extentB[0]) - distance;
+	*overlap = KeepFloatOrder(r11 * extentA[0] + r01 * extentA[1]) + KeepFloatOrder(r20 * extentB[2] + r22 * extentB[0]) - distance;
 	if (*overlap < 0.0f) {
 		return FALSE;
 	}
@@ -935,21 +960,21 @@ LegoBool32 CollisionBoxRecord::TestOrientedBoxAxes(
 	axis++;
 	overlap++;
 	distance = SetEdgePairAxis(axis, &a[0], &b[2], p_centerDelta);
-	*overlap = r00 * extentB[1] + r01 * extentB[0] + (r12 * extentA[2] + r22 * extentA[1]) - distance;
+	*overlap = KeepFloatOrder(r00 * extentB[1] + r01 * extentB[0]) + KeepFloatOrder(r12 * extentA[2] + r22 * extentA[1]) - distance;
 	if (*overlap < 0.0f) {
 		return FALSE;
 	}
 	axis++;
 	overlap++;
 	distance = SetEdgePairAxis(axis, &a[1], &b[2], p_centerDelta);
-	*overlap = r10 * extentB[1] + r11 * extentB[0] + (r22 * extentA[0] + r02 * extentA[2]) - distance;
+	*overlap = KeepFloatOrder(r10 * extentB[1] + r11 * extentB[0]) + KeepFloatOrder(r22 * extentA[0] + r02 * extentA[2]) - distance;
 	if (*overlap < 0.0f) {
 		return FALSE;
 	}
 	axis++;
 	overlap++;
 	distance = SetEdgePairAxis(axis, &a[2], &b[2], p_centerDelta);
-	*overlap = r12 * extentA[0] + r02 * extentA[1] + (r20 * extentB[1] + r21 * extentB[0]) - distance;
+	*overlap = KeepFloatOrder(r12 * extentA[0] + r02 * extentA[1]) + KeepFloatOrder(r20 * extentB[1] + r21 * extentB[0]) - distance;
 	if (*overlap < 0.0f) {
 		return FALSE;
 	}
@@ -975,8 +1000,9 @@ LegoBool32 CollisionBoxRecord::SelectMinimumBoxAxis(
 	LegoFloat bestLength = 1.0f;
 	*p_penetration = 1000000.0f;
 	for (LegoS32 i = 0; i < 15; ++i) {
+		// (x * x + z * z) + y * y as retail; VC6 regroups the three-term sum.
 		const LegoFloat lengthSquared =
-			axes[i].m_x * axes[i].m_x + axes[i].m_z * axes[i].m_z + axes[i].m_y * axes[i].m_y;
+			KeepFloatOrder(axes[i].m_x * axes[i].m_x + axes[i].m_z * axes[i].m_z) + axes[i].m_y * axes[i].m_y;
 		if (lengthSquared >= 0.0000001f) {
 			const LegoFloat length = (LegoFloat) sqrt(lengthSquared);
 			overlaps[i] = overlaps[i] / length;
@@ -1343,7 +1369,8 @@ LegoBool32 CollisionSphereRecord::AppendSphereSphereContact(const CollisionSpher
 	const LegoFloat deltaX = m_center.m_x - p_second->m_center.m_x;
 	const LegoFloat deltaY = m_center.m_y - p_second->m_center.m_y;
 	const LegoFloat deltaZ = m_center.m_z - p_second->m_center.m_z;
-	const LegoFloat distanceSquared = deltaX * deltaX + deltaY * deltaY + deltaZ * deltaZ;
+	// (x * x + y * y) + z * z as retail; VC6 regroups the three-term sum.
+	const LegoFloat distanceSquared = KeepFloatOrder(deltaX * deltaX + deltaY * deltaY) + deltaZ * deltaZ;
 	const LegoFloat radius = p_second->m_radius + m_radius;
 	if (radius * radius < distanceSquared || distanceSquared < 0.000001f) {
 		return FALSE;
@@ -1378,7 +1405,8 @@ LegoBool32 CollisionSphereRecord::IntersectRayWithCollisionSphere(
 	LegoFloat y = p_start->m_y - m_center.m_y;
 	LegoFloat z = p_start->m_z - m_center.m_z;
 	LegoFloat a = p_delta->m_z * p_delta->m_z + p_delta->m_y * p_delta->m_y + p_delta->m_x * p_delta->m_x;
-	LegoFloat b = y * p_delta->m_y + x * p_delta->m_x + z * p_delta->m_z;
+	// (z + x) + y as retail; VC6 regroups the three-term sum.
+	LegoFloat b = KeepFloatOrder(z * p_delta->m_z + x * p_delta->m_x) + y * p_delta->m_y;
 	b += b;
 	LegoFloat radiusSquared = m_radiusSquared;
 	LegoFloat discriminant = b * b - ((x * x + y * y + z * z) - radiusSquared) * a * 4.0f;
@@ -1415,9 +1443,11 @@ LegoFloat CollisionSphereRecord::GetSphereRayDepth(const Vector3* p_point, const
 	LegoFloat z = m_center.m_z - p_point->m_z;
 	LegoFloat a = p_direction->m_x * p_direction->m_x + p_direction->m_y * p_direction->m_y +
 				  p_direction->m_z * p_direction->m_z;
-	LegoFloat b = z * p_direction->m_z + x * p_direction->m_x + y * p_direction->m_y;
+	// (z + x) + y in both sums as retail; VC6 regroups three-term sums.
+	LegoFloat b = KeepFloatOrder(z * p_direction->m_z + x * p_direction->m_x) + y * p_direction->m_y;
 	b += b;
-	LegoFloat discriminant = b * b - (z * z + x * x + y * y - m_radiusSquared) * a * 4.0f;
+	LegoFloat lengthSquared = KeepFloatOrder(z * z + x * x) + y * y;
+	LegoFloat discriminant = b * b - (lengthSquared - m_radiusSquared) * a * 4.0f;
 	if (discriminant < 0.0f) {
 		return 0.0f;
 	}

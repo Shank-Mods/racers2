@@ -391,7 +391,9 @@ LegoU32 __fastcall MoveCarWheel(GameObject* p_object, void*)
 				(const Vector3*) ((LegoU8*) *(GameObject**) ((LegoU8*) racer + 0x1e8) + 0x118);
 			LegoFloat speed = (LegoFloat) sqrt(velocity->m_x * velocity->m_x + velocity->m_y * velocity->m_y +
 											   velocity->m_z * velocity->m_z);
-			if (speed * 2.23741f > 50.0f) {
+			// Metres per second to miles per hour, retail's 0x400f31cd (the
+			// shorter 2.23741f is 0x400f31ba).
+			if (speed * 2.237414598464966f > 50.0f) {
 				style = 1;
 				emit = TRUE;
 			}
