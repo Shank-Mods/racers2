@@ -512,6 +512,10 @@ extern "C"
 	{
 		Log("SDL_GL_SwapWindow");
 	}
+	Uint32 SDL_GetTicks(void)
+	{
+		return 0; // the draw log (LR2_GL_DUMP) reads it; never set in these tests
+	}
 	int SDL_GetDesktopDisplayMode(int, SDL_DisplayMode* p_mode)
 	{
 		p_mode->w = 1920;
