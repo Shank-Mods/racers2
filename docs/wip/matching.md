@@ -2977,6 +2977,29 @@ could not be matched up between the two games by address; no effect on
 any car's physics seen), and two racer fields at +0x170/+0x188 of the
 player from step 503 (not physics; probably display data).
 
+### The long run (2026-12-05): 65 s with boost, fire and walls
+
+`tools/fork/keys/handling-long.keys` (retail recorded with `--ai-dump`,
+L1.bin, race steps 0-2385): full throttle with steering both ways, into
+the hillside and a wall, reversing out, the fire key three times, the
+brick boost three times. Injecting retail's controls needs more than the
+first word now: `--inject-size 12` copies racer +0xb0..+0xbb (held keys
+and the pressed-this-step edges at +0xb8), and `--inject-racer-bps N`
+also writes them at a breakpoint whose ECX is the racer. Use
+`UpdateNormalRacerLean` (rebuild map; called right after
+`LegoRacer::Update`, which copies the controller into +0xb0): the racer
+reads the boost key (+0xb0 bit 0x1000) before the car update, so injecting
+at `UpdateLegoCar` alone lost the boost and the player differed from step
+681. With that, **all eight cars' car and racer blocks are bit-identical to
+retail for the whole run** (2385 steps, about 65 s after the start), the
+largest position difference over all cars is 0. No source change was
+needed for the longer run.
+
+The only fields that differ are the player racer's +0x168..+0x18b from
+step 335 (one or two ulps): the render transform (`RenderableGameObjectView`
+keeps its drawn position at +0x188), interpolated for drawing with the
+real frame time, so it varies between runs and does not feed the physics.
+
 ## Patterns (apply them to other drafts)
 
 - **Helpers retail wrote in line.** When a draft calls a named helper that
