@@ -35,6 +35,7 @@ DECOMP_STATIC_ASSERT(offsetof(RendererDrawPacketDispatch, m_setColorOverride) ==
 DECOMP_STATIC_ASSERT(offsetof(RendererDrawPacketDispatch, m_setAlphaBlendMode) == 0xc8);
 DECOMP_STATIC_ASSERT(offsetof(RendererDrawPacketDispatch, m_clearBlendModeOverride) == 0xd0);
 
+// GLOBAL: LEGORACERS2 0x00536bac
 const D3DPRIMITIVETYPE k_drawPacketPrimitiveTypes[6] = {
 	D3DPT_TRIANGLELIST,
 	D3DPT_TRIANGLESTRIP,

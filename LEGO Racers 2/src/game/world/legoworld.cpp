@@ -60,7 +60,8 @@ LegoWorld::LegoWorld(const CharBuffer128* p_path) : GameObject(e_gameObjectClass
 	m_vtable = &g_legoWorldDispatch;
 }
 
-// Retail formats the heap label into the global buffer at 0x0057865c.
+// Retail formats the heap label into this global buffer.
+// GLOBAL: LEGORACERS2 0x0057865c
 static LegoChar g_legoWorldHeapLabel[160];
 
 // Fork code, not in retail ("/editorview" and "/devmode"; see

@@ -22,6 +22,7 @@ LegoFloat g_networkStatusSecondLabelOffsetX;
 // GLOBAL: LEGORACERS2 0x00561a24
 LegoFloat g_networkStatusSecondLabelOffsetY;
 
+// GLOBAL: LEGORACERS2 0x00530454
 static LegoU32 s_networkStatusProviderLabelIds[3] = {104, 120, 121};
 static const LegoChar s_unavailableProviderLabel[] = "---";
 extern LegoU32 g_menuChoiceColorA;
