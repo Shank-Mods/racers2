@@ -125,7 +125,10 @@ void BodypartManager::FindNamedCharacterBodyparts(const LegoChar* p_name, LegoU3
 		p_parts[3] = FindLegTexture(p_name);
 		p_parts[1] = p_parts[0];
 	}
+	else if (torsoSpecies == 1) {
+		p_parts[1] = -1;
+	}
 	else {
-		p_parts[1] = torsoSpecies == 1 ? -1 : -2;
+		p_parts[1] = -2;
 	}
 }

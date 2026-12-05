@@ -63,16 +63,19 @@ LegoS32 FoyerAnimationMasterCache::FindOrAdd(
 	LegoU32 p_retain
 )
 {
-	LegoS32 i;
-	for (i = 0; i < 128; ++i) {
-		FoyerAnimationMasterEntry* entry = &m_entries[i];
-		if (entry->m_used != 0 && strcmp(p_directory, entry->m_directory) == 0 &&
-			strncmp(entry->m_descriptor.m_data, p_descriptor->m_data, sizeof(entry->m_descriptor.m_data)) == 0) {
-			if (p_retain != 0) {
-				Retain(i);
+	LegoS32 i = 0;
+	if (i < 128) {
+		do {
+			FoyerAnimationMasterEntry* entry = &m_entries[i];
+			if (entry->m_used != 0 && strcmp(p_directory, entry->m_directory) == 0 &&
+				strncmp(entry->m_descriptor.m_data, p_descriptor->m_data, sizeof(entry->m_descriptor.m_data)) == 0) {
+				if (p_retain != 0) {
+					Retain(i);
+				}
+				return i;
 			}
-			return i;
-		}
+			i++;
+		} while (i < 128);
 	}
 	for (i = 0; i < 128; ++i) {
 		FoyerAnimationMasterEntry* entry = &m_entries[i];

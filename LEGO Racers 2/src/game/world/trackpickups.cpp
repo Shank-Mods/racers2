@@ -136,7 +136,7 @@ static inline GameObject* GetContactOther(GameObject* p_object, const CollisionC
 // Queues a draw on the renderer's first sorted list (DisplayRenderer +0x7c):
 // kind 3 draws a quad packet, kind 4 calls the target's slot +0x0c with the
 // resource, kind 5 its slot +0x34.
-static inline void QueuePickupDraw(LegoU32 p_kind, void* p_resource, void* p_target, LegoS32 p_sortKey)
+static void QueuePickupDraw(LegoU32 p_kind, void* p_resource, void* p_target, LegoS32 p_sortKey)
 {
 	RendererLookupTableState* queue = g_displayRenderer->m_drawLookupTables[0];
 	typedef void(__fastcall * Insert)(RendererLookupTableState*, void*, LegoU32, LegoU32, LegoU32, LegoS32);

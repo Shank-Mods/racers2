@@ -222,6 +222,7 @@ static inline LegoS32 RoundFlareCount(LegoFloat p_value)
 // STUB: LEGORACERS2 0x0043c7a0
 void __fastcall InitializeFlareCircle(GameObject* p_object, void*)
 {
+	LegoS32 level;
 	FlareCircle* circle = (FlareCircle*) p_object;
 	if (circle->m_flares[0] == -1) {
 		const FlareCircleTemplate* data = (const FlareCircleTemplate*) circle->m_template;
@@ -235,18 +236,23 @@ void __fastcall InitializeFlareCircle(GameObject* p_object, void*)
 		color[LR2_WORD_BYTE(3)] = data->m_color[3];
 		description.m_kind = data->m_kind;
 		circle->m_count = data->m_count;
-		LegoS32 level = g_displayRenderer->m_unk0x4d0;
+		level = g_displayRenderer->m_unk0x4d0;
 		if (level < 7) {
 			circle->m_count = RoundFlareCount((LegoFloat) ((level + 3) * data->m_count) * 0.1f);
 		}
-		LegoFloat angle = 0.0f;
+		LegoFloat angle;
 		LegoFloat step = (3.14159274f + 3.14159274f) / (LegoFloat) circle->m_count;
-		for (LegoS32 index = 0; index < circle->m_count; index++) {
-			description.m_position = data->m_center;
-			description.m_position.m_x = (LegoFloat) cos(angle) * data->m_radius + description.m_position.m_x;
-			description.m_position.m_z = (LegoFloat) sin(angle) * data->m_radius + description.m_position.m_z;
-			circle->m_flares[index] = DecompThiscallFunction(&AddEffectFlare, GetTrackFlares(), &description);
-			angle += step;
+		angle = 0.0f;
+		LegoS32 index = 0;
+		if (index < circle->m_count) {
+			do {
+				description.m_position = data->m_center;
+				description.m_position.m_x = (LegoFloat) cos(angle) * data->m_radius + description.m_position.m_x;
+				description.m_position.m_z = (LegoFloat) sin(angle) * data->m_radius + description.m_position.m_z;
+				circle->m_flares[index] = DecompThiscallFunction(&AddEffectFlare, GetTrackFlares(), &description);
+				++index;
+				angle += step;
+			} while (index < circle->m_count);
 		}
 	}
 	circle->Initialize();

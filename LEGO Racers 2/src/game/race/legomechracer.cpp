@@ -107,7 +107,7 @@ static inline T& WalkerField(void* p_body, LegoU32 p_offset)
 }
 
 // SetFoyerAnimationLayerValues takes its floats as raw words.
-static inline LegoU32 FloatWord(LegoFloat p_value)
+static LegoU32 FloatWord(LegoFloat p_value)
 {
 	return *(LegoU32*) &p_value;
 }
@@ -335,7 +335,7 @@ extern const LegoFloat g_mechRacerRunBlendRate;
 // STUB: LEGORACERS2 0x00446420
 static void UpdateLegoMechRacerStanding(LegoMechRacer* p_racer, LegoFloat p_elapsed)
 {
-	if ((LR2_LE_WORD(*((LegoRacer*) p_racer)->GetCharacterControllerInput(0)) & 0x100) != 0) {
+	if (LR2_LE_WORD(*((LegoRacer*) p_racer)->GetCharacterControllerInput(0)) & 0x100) {
 		SetLegoMechRacerAction(p_racer, 7);
 	}
 	if (p_racer->m_runBlend > 0.0f) {

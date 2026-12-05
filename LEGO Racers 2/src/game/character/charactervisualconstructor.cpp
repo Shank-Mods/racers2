@@ -400,12 +400,13 @@ extern const CharacterVisualDispatch g_characterVisualDispatch = {
 // STUB: LEGORACERS2 0x0044ec50
 static void __fastcall InitializeCharacterVisual(GameObject* p_object, void*)
 {
+	LegoS32* textures;
 	CharacterVisual* visual = (CharacterVisual*) p_object;
 	LegoU8* bytes = (LegoU8*) visual;
 	LegoBool32 created = FALSE;
 	if ((p_object->m_flags & 0x800000) == 0) {
 		void* controller = *(void**) (bytes + 0x5c);
-		if (controller != NULL) {
+		if (controller) {
 			LegoU32 index = *(LegoU32*) ((LegoU8*) controller + 0x58);
 			const LegoU8* settings = (const LegoU8*) g_gameControllerSession + index * 0x344;
 			*(LegoU32*) (bytes + 0x84) = *(const LegoU32*) (settings + 0x370);
@@ -422,9 +423,9 @@ static void __fastcall InitializeCharacterVisual(GameObject* p_object, void*)
 		FoyerModelRenderTemplate* bodyTemplate = &g_humanSkinnedModelTemplate;
 		LegoU32 species = 0;
 		if (*(LegoS32*) (bytes + 0x90) == -1) {
+			bodyTemplate = &g_alienSkinnedModelTemplate;
 			species = 1;
 			*(LegoU32*) (bytes + 0x90) = 0;
-			bodyTemplate = &g_alienSkinnedModelTemplate;
 		}
 		else if (*(LegoS32*) (bytes + 0x90) == -2) {
 			species = 2;
@@ -446,36 +447,38 @@ static void __fastcall InitializeCharacterVisual(GameObject* p_object, void*)
 				: new (headStorage) CharacterVisualHeadInstance(e_gameObjectClass8, &g_characterVisualHeadTemplate.m_base);
 		visual->m_head->m_flags |= 0x400000;
 		DecompThiscallFunctionVoid(&SetCharacterVisualBodyPreviewAngle, visual->m_body, 70.0f);
-		LegoS32* textures = (LegoS32*) (bytes + 0xd8);
+		textures = (LegoS32*) (bytes + 0xd8);
 		textures[0] = textures[1] = textures[2] = -1;
-		if (species == 1) {
+		if (species != 1) {
+			if (2 != species) {
+				textures[0] = g_displayRenderer->CreateTextureResource(
+					"game data\\characters\\bodies\\textures\\default grey torso.tga",
+					0,
+					-1,
+					1,
+					1
+				);
+				textures[1] =
+					g_displayRenderer
+						->CreateTextureResource("game data\\characters\\heads\\textures\\null face.tga", 0, -1, 1, 1);
+				textures[2] = g_displayRenderer->CreateTextureResource(
+					"game data\\characters\\bodies\\textures\\default grey legs.tga",
+					0,
+					-1,
+					1,
+					1
+				);
+			}
+			else {
+				textures[0] =
+					g_displayRenderer
+						->CreateTextureResource("game data\\ramas\\rama bodies\\textures\\default body.tga", 0, -1, 1, 1);
+			}
+		}
+		else {
 			textures[0] =
 				g_displayRenderer
 					->CreateTextureResource("game data\\Aliens\\alien bodies\\textures\\default body.tga", 0, -1, 1, 1);
-		}
-		else if (species == 2) {
-			textures[0] =
-				g_displayRenderer
-					->CreateTextureResource("game data\\ramas\\rama bodies\\textures\\default body.tga", 0, -1, 1, 1);
-		}
-		else {
-			textures[0] = g_displayRenderer->CreateTextureResource(
-				"game data\\characters\\bodies\\textures\\default grey torso.tga",
-				0,
-				-1,
-				1,
-				1
-			);
-			textures[1] =
-				g_displayRenderer
-					->CreateTextureResource("game data\\characters\\heads\\textures\\null face.tga", 0, -1, 1, 1);
-			textures[2] = g_displayRenderer->CreateTextureResource(
-				"game data\\characters\\bodies\\textures\\default grey legs.tga",
-				0,
-				-1,
-				1,
-				1
-			);
 		}
 		manager->SetBodypartTorsoTextureLoaded(*(LegoS32*) (bytes + 0x88), species, 1);
 		if (species == 0) {
@@ -506,7 +509,7 @@ static void __fastcall InitializeCharacterVisual(GameObject* p_object, void*)
 	DecompThiscallFunctionVoid(&BindCharacterVisualBodyTemplate, visual->m_body, *(LegoRacer**) (bytes + 0x5c), 0);
 	DecompThiscallVoid(&visual->m_head->m_vtable->m_initialize, visual->m_head);
 	visual->m_head->m_flags = (visual->m_head->m_flags & 0xffe03fff) | 0x2000;
-	LegoU32 species = *(LegoU32*) (bytes + 0x80);
+	LegoU32 species = *(LegoU32*) (0x80 + bytes);
 	visual->m_torsoTexture = *(LegoS32*) (bytes + 0xd8);
 	if (species == 0) {
 		visual->m_legTexture = *(LegoS32*) (bytes + 0xe0);
@@ -520,7 +523,7 @@ static void __fastcall InitializeCharacterVisual(GameObject* p_object, void*)
 		visual->SetTorsoTexture(*(LegoS32*) (bytes + 0x88), species);
 	}
 	void* controller = *(void**) (bytes + 0x5c);
-	if (controller != NULL) {
+	if (controller != 0) {
 		*(LegoU32*) ((LegoU8*) visual->m_body + 0xf4) = *(LegoU32*) ((LegoU8*) controller + 0x60);
 	}
 	*(LegoU32*) (bytes + 0x60) = 0;
@@ -1103,28 +1106,32 @@ void __fastcall ConfigureCharacterShadowBounds(
 {
 	Vector3 minimum;
 	Vector3 maximum;
+	LegoU32 i = 0;
 	minimum.m_x = minimum.m_y = minimum.m_z = 2147483648.0f;
 	maximum.m_x = maximum.m_y = maximum.m_z = -2147483648.0f;
-	for (LegoU32 i = 0; i < 8; ++i) {
-		const Vector3* point = &p_bounds->m_corners[i];
-		if (minimum.m_x > point->m_x) {
-			minimum.m_x = point->m_x;
-		}
-		if (point->m_y < minimum.m_y) {
-			minimum.m_y = point->m_y;
-		}
-		if (point->m_z < minimum.m_z) {
-			minimum.m_z = point->m_z;
-		}
-		if (point->m_x > maximum.m_x) {
-			maximum.m_x = point->m_x;
-		}
-		if (point->m_y > maximum.m_y) {
-			maximum.m_y = point->m_y;
-		}
-		if (point->m_z > maximum.m_z) {
-			maximum.m_z = point->m_z;
-		}
+	if (i < 8) {
+		do {
+			const Vector3* point = &p_bounds->m_corners[i];
+			if (minimum.m_x > point->m_x) {
+				minimum.m_x = point->m_x;
+			}
+			if (minimum.m_y > point->m_y) {
+				minimum.m_y = point->m_y;
+			}
+			if (minimum.m_z > point->m_z) {
+				minimum.m_z = point->m_z;
+			}
+			if (maximum.m_x < point->m_x) {
+				maximum.m_x = point->m_x;
+			}
+			if (maximum.m_y < point->m_y) {
+				maximum.m_y = point->m_y;
+			}
+			if (point->m_z > maximum.m_z) {
+				maximum.m_z = point->m_z;
+			}
+			++i;
+		} while (i < 8);
 	}
 	LegoFloat halfX = (maximum.m_x - minimum.m_x) * 0.5f;
 	LegoFloat halfZ = (maximum.m_z - minimum.m_z) * 0.5f;

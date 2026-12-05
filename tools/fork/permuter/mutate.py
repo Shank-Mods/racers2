@@ -227,6 +227,10 @@ def expr_effects(ctx, e, eff, write=False):
                 expr_effects(ctx, c, eff)
         elif inner.kind == "id":
             eff.reads.add(("name", toks[inner.a].text))
+        else:
+            # anything else, e.g. &*(p + i) after index_to_pointer, reads its operands:
+            # run 3 swapped `quad = ...` below a use of `&*(quad->m_corners + 0)`
+            expr_effects(ctx, inner, eff)
         return
     for c in e.kids:
         expr_effects(ctx, c, eff, write and k == "paren")

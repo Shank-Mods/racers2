@@ -262,11 +262,12 @@ void __fastcall LoadWorldLayer(LegoWorld* p_world, void*, const CharBuffer24* p_
 // STUB: LEGORACERS2 0x0049b340
 void LegoWorld::InitializeWorldObjects(LegoFloat p_progressStart, LegoFloat p_progressEnd)
 {
+	LegoS32 index = 0;
 	GameObject** sorted;
 	LegoS32 type;
-	LegoS32 index;
-	for (index = 0; index < (LegoS32) m_objectCount; index++) {
+	while (index < (LegoS32) m_objectCount) {
 		m_sortedList[index] = m_objectList[index];
+		index++;
 	}
 	index = 0;
 	while (index < (LegoS32) m_objectCount) {
@@ -288,15 +289,16 @@ void LegoWorld::InitializeWorldObjects(LegoFloat p_progressStart, LegoFloat p_pr
 	if (count != 0) {
 		step = step / (LegoS32) count;
 	}
+	LegoS32 remaining = m_labelCount;
 	LegoFloat progress = p_progressStart;
 	void* loadingBar = g_gameController.m_unk0xd4;
 	LegoWorldLabel* layer = m_labels;
-	LegoS32 remaining = m_labelCount;
 	while (remaining > 0) {
 		LegoU32 mask[8];
 		GetWorldLayerMask(this, layer, mask);
 		sorted = m_sortedList;
-		for (LegoS32 left = m_objectCount; left > 0; left--, sorted++) {
+		LegoS32 left = m_objectCount;
+		while (left > 0) {
 			GameObject* object = *sorted;
 			if (IsGameObjectFlagSelected(mask, NULL, object->m_flags >> 5)) {
 				DecompThiscallVoid(&object->m_vtable->m_initialize, object);
@@ -304,6 +306,8 @@ void LegoWorld::InitializeWorldObjects(LegoFloat p_progressStart, LegoFloat p_pr
 				((ControllerLoadingProgress*) loadingBar)->SetControllerSelectionProgressValue(progress);
 				((ControllerLoadingProgress*) loadingBar)->UpdateControllerSelectionProgress(0);
 			}
+			left--;
+			sorted++;
 		}
 		remaining--;
 		layer++;

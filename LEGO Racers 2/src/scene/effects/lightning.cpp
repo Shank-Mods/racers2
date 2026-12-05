@@ -260,8 +260,9 @@ void LightningBolt::Initialize(const LightningData* p_data, LegoS32 p_material, 
 	if (DecompThiscall(&indexDispatch->m_lock, indices, 0, 0, 1) == 1) {
 		LegoU32 bytes = indexCount * 2;
 		LegoU16* scratch = (LegoU16*) GetMemoryHeap()->AllocateFromEnd(bytes, "Temp indices");
+		LegoS32 point = 0;
 		LegoU16* cursor = scratch;
-		for (LegoS32 point = 0; point < m_primitiveCount >> 2; point++) {
+		while (m_primitiveCount >> 2 > point) {
 			LegoS32 base = point * 4;
 			*cursor++ = (LegoU16) base;
 			*cursor++ = (LegoU16) (base + 1);
@@ -274,6 +275,7 @@ void LightningBolt::Initialize(const LightningData* p_data, LegoS32 p_material, 
 			*cursor++ = (LegoU16) (base + 6);
 			*cursor++ = (LegoU16) (base + 3);
 			*cursor++ = (LegoU16) (base + 6);
+			point++;
 			*cursor++ = (LegoU16) (base + 7);
 		}
 		CopyMemoryBlock(indices->m_writtenEnd, scratch, bytes);
@@ -287,8 +289,9 @@ void LightningBolt::Initialize(const LightningData* p_data, LegoS32 p_material, 
 	const RendererVertexBufferDispatch* vertexDispatch = (const RendererVertexBufferDispatch*) vertices->m_vtable;
 	if (DecompThiscall(&vertexDispatch->m_lock, vertices, 0, 0, 1, 0) == 1) {
 		vertexDispatch = (const RendererVertexBufferDispatch*) vertices->m_vtable;
+		LegoS32 vertex = 0;
 		DecompThiscallVoid(&vertexDispatch->m_setCursor, vertices, 0);
-		for (LegoS32 vertex = 0; vertex < m_vertexCount >> 2; vertex++) {
+		while (vertex < m_vertexCount >> 2) {
 			RendererTextureCoordinate coordinate;
 			coordinate.m_u = 0.0f;
 			coordinate.m_v = 0.0f;
@@ -314,6 +317,7 @@ void LightningBolt::Initialize(const LightningData* p_data, LegoS32 p_material, 
 			DecompThiscallVoid(&vertexDispatch->m_setCurrentTextureCoordinate, vertices, 0, &coordinate);
 			vertexDispatch = (const RendererVertexBufferDispatch*) vertices->m_vtable;
 			DecompThiscallVoid(&vertexDispatch->m_advanceCursor, vertices);
+			vertex++;
 		}
 		vertexDispatch = (const RendererVertexBufferDispatch*) vertices->m_vtable;
 		DecompThiscallVoid(&vertexDispatch->m_unlock, vertices, 1);

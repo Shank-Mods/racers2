@@ -105,12 +105,13 @@ SteamPoint::SteamPoint(SteamPointTemplate* p_template) : GameObject(e_gameObject
 	m_vtable = &g_steamPointDispatch;
 	LegoU8* color = (LegoU8*) &m_color;
 	color[LR2_WORD_BYTE(2)] = m_data.m_color[0];
+	LegoS32 alpha;
 	color[LR2_WORD_BYTE(1)] = m_data.m_color[1];
 	color[LR2_WORD_BYTE(0)] = m_data.m_color[2];
 	color[LR2_WORD_BYTE(3)] = m_data.m_color[3];
 	color[LR2_WORD_BYTE(3)] = 0xff;
 	m_fullColor = m_color;
-	LegoS32 alpha = RoundSteamPointValue(m_data.m_alpha * 255.0f);
+	alpha = RoundSteamPointValue(m_data.m_alpha * 255.0f);
 	if (alpha < 0) {
 		alpha = 0;
 	}
@@ -124,11 +125,11 @@ SteamPoint::SteamPoint(SteamPointTemplate* p_template) : GameObject(e_gameObject
 	fullColor[3] = (LegoU8) ((fullColor[3] * alpha) >> 8);
 	m_particleCount = RoundSteamPointValue(m_data.m_density * 16.0f);
 	m_riseStep = m_data.m_height / ((LegoS32) g_simulationFrameRate * m_data.m_lifetime);
-	m_fadeInEnd = RoundSteamPointValue(m_data.m_lifetime * 0.2f * 256.0f);
+	m_fadeInEnd = RoundSteamPointValue((m_data.m_lifetime * 0.2f) * 256.0f);
 	m_holdEnd = m_fadeInEnd + RoundSteamPointValue(m_data.m_lifetime * 0.4f * 256.0f);
-	m_fadeOutEnd = m_holdEnd + RoundSteamPointValue(m_data.m_lifetime * 0.4f * 256.0f);
+	m_fadeOutEnd = m_holdEnd + RoundSteamPointValue(0.4f * m_data.m_lifetime * 256.0f);
 	m_fadeInScale = RoundSteamPointValue(1.0f / (m_data.m_lifetime * 0.2f) * 255.0f * m_data.m_alpha * 256.0f);
-	m_fadeOutScale = RoundSteamPointValue(1.0f / (m_data.m_lifetime * 0.4f) * 255.0f * m_data.m_alpha * 256.0f);
+	m_fadeOutScale = RoundSteamPointValue((1.0f / (m_data.m_lifetime * 0.4f) * 255.0f) * m_data.m_alpha * 256.0f);
 	m_velocity.m_x = 0.0f;
 	m_velocity.m_y = 0.0f;
 	m_velocity.m_z = 0.0f;
@@ -138,12 +139,11 @@ SteamPoint::SteamPoint(SteamPointTemplate* p_template) : GameObject(e_gameObject
 	m_center = m_data.m_position;
 	m_center.m_y += m_data.m_height * 0.5f;
 	Vector3 position = m_data.m_position;
-	LegoFloat dx =
-		(position.m_x + m_data.m_radius + m_data.m_size + m_data.m_growth * m_riseStep) * 1.25f - m_center.m_x;
+	LegoFloat dx = (m_data.m_growth * m_riseStep + (m_data.m_size + (m_data.m_radius + position.m_x))) * 1.25f - m_center.m_x;
 	LegoFloat dy = position.m_y - m_center.m_y;
 	LegoFloat dz = position.m_z - m_center.m_z;
-	m_cullRadius = (LegoFloat) sqrt(dx * dx + dy * dy + dz * dz);
-	if (m_data.m_speed != 0.0f) {
+	m_cullRadius = (LegoFloat) sqrt(dy * dy + dx * dx + dz * dz);
+	if (m_data.m_speed != 0) {
 		const Quaternion* orientation = &m_data.m_orientation;
 		if (orientation->m_w != 1.0f || fabs(orientation->m_x) > 0.0001f || fabs(orientation->m_y) > 0.0001f ||
 			fabs(orientation->m_z) > 0.0001f) {

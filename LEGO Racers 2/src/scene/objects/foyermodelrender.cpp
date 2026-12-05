@@ -215,9 +215,10 @@ DECOMP_STATIC_ASSERT(offsetof(FoyerModelRenderDrawState, m_visibilityOverride) =
 void __fastcall DrawFoyerModelRenderObject(GameObject* p_object, void*)
 {
 
+	LegoBool32 visible;
 	FoyerModelRenderDrawState* state = (FoyerModelRenderDrawState*) p_object;
-	if (p_object->m_unk0x48 != NULL && (state->m_anyView != 0 || state->m_view == g_unk0x00679ef0)) {
-		LegoBool32 visible = p_object->IsVisible();
+	if (p_object->m_unk0x48 != 0 && (state->m_anyView || g_unk0x00679ef0 == state->m_view)) {
+		visible = p_object->IsVisible();
 		if (state->m_visibilityOverride > 0.0f) {
 			((GameObjectModelBinding*) p_object->m_unk0x48)->m_unk0xC0 = *(LegoU32*) &state->m_visibilityOverride;
 		}

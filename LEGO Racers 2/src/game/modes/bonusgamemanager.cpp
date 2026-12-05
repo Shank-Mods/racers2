@@ -97,7 +97,7 @@ extern const BonusGameDispatch g_marsBonusGameDispatch;
 extern const BonusGameDispatch g_xalaxBonusGameDispatch;
 extern const BonusGameDispatch g_sandyBonusGameDispatch;
 
-static inline void SetBonusTable(GameObject* p_manager, const BonusGameDispatch* p_table)
+static void SetBonusTable(GameObject* p_manager, const BonusGameDispatch* p_table)
 {
 	p_manager->m_vtable = (const GameObjectDispatchView*) p_table;
 }
@@ -172,7 +172,7 @@ static inline void FadeBonusScreen(LegoU32 p_mode, LegoFloat p_duration)
 	((SecondaryFxManager*) g_gameController.m_secondaryFxManager)->m_state->SetMode(p_mode, p_duration);
 }
 
-static inline const LegoFloat* GetBonusLayoutPosition(LegoU32 p_index)
+static const LegoFloat* GetBonusLayoutPosition(LegoU32 p_index)
 {
 	return GetSecondaryProgressLayoutPosition((LegoU8*) g_gameController.m_unk0x88 + 0x64, NULL, p_index);
 }
@@ -405,7 +405,8 @@ static GameObjectTemplate g_bonusGameTemplate = GameObjectTemplate(2, CharBuffer
 // STUB: LEGORACERS2 0x00496700
 GameObject* __fastcall ConstructBonusGameManager(void* p_storage, void*)
 {
-	GameObject* manager = new (p_storage) GameObject(e_gameObjectClass9, &g_bonusGameTemplate, NULL);
+	GameObject* manager;
+	manager = new (p_storage) GameObject(e_gameObjectClass9, &g_bonusGameTemplate, NULL);
 	((BonusGameManager*) manager)->m_texturesLoaded = 0;
 	SetBonusTable(manager, &g_bonusGameDispatch);
 	return manager;

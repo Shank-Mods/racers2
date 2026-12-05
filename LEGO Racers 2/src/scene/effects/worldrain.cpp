@@ -1001,16 +1001,22 @@ void __fastcall ShutdownWorldRainSystem(void* p_object, void*)
 void WorldRainSystem::ScatterDrops()
 {
 	RefreshWorldRainOutdoors(this);
+	LegoS32 index = 0;
 	m_intensity = m_outdoors != 0 ? 1.0f : 0.0f;
 	Vector3* drop = m_drops;
-	for (LegoS32 index = 0; index < m_dropCount; index++, drop++) {
-		LegoFloat first = NextWorldRainRandom();
-		LegoFloat second = NextWorldRainRandom();
-		LegoFloat third = NextWorldRainRandom();
-		*drop = m_center;
-		drop->m_x = (third - 0.5f) * 20.0f + drop->m_x;
-		drop->m_y = (second - 0.5f) * 20.0f + drop->m_y;
-		drop->m_z = (first - 0.5f) * 20.0f + drop->m_z;
+	if (m_dropCount > index) {
+		LegoFloat second;
+		do {
+			LegoFloat first = NextWorldRainRandom();
+			second = NextWorldRainRandom();
+			LegoFloat third = NextWorldRainRandom();
+			*drop = m_center;
+			drop->m_x = (third - 0.5f) * 20.0f + drop->m_x;
+			drop->m_y = (second - 0.5f) * 20.0f + drop->m_y;
+			drop->m_z = (first - 0.5f) * 20.0f + drop->m_z;
+			index++;
+			drop++;
+		} while (index < m_dropCount);
 	}
 }
 

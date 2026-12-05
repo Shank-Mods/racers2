@@ -99,25 +99,25 @@ void DisplayRenderer::SetProjection(
 	m_nearClip = p_nearPlane;
 	m_clearQuadDepth = p_farPlane;
 
-	if (p_mode == 0) {
-		m_projectionTransform.m[0][0] = g_displayConfiguration->m_heightToWidthRatio * p_orthographicScale;
-		m_projectionTransform.m[1][1] = p_orthographicScale;
-		m_projectionTransform.m[2][2] = 0.0001f;
-		m_projectionTransform.m[3][3] = 1.0f;
-	}
-	else {
+	if (p_mode != 0) {
 		const LegoFloat depthRange = p_farPlane / (p_farPlane - p_nearPlane);
 		const LegoFloat horizontalHalfAngle = p_horizontalFov * 0.5f;
-		const LegoFloat verticalHalfAngle = p_verticalFov * 0.5f;
 		m_projectionTransform.m[0][0] = (LegoFloat) (cos(horizontalHalfAngle) / sin(horizontalHalfAngle));
+		const LegoFloat verticalHalfAngle = p_verticalFov * 0.5f;
 		m_projectionTransform.m[1][1] = (LegoFloat) (cos(verticalHalfAngle) / sin(verticalHalfAngle));
 		m_projectionTransform.m[2][2] = depthRange;
 		m_projectionTransform.m[2][3] = 1.0f;
 		m_projectionTransform.m[3][2] = -(depthRange * p_nearPlane);
 	}
+	else {
+		m_projectionTransform.m[0][0] = g_displayConfiguration->m_heightToWidthRatio * p_orthographicScale;
+		m_projectionTransform.m[1][1] = p_orthographicScale;
+		m_projectionTransform.m[2][2] = 0.0001f;
+		m_projectionTransform.m[3][3] = 1.0f;
+	}
 
 	ApplyCachedRenderState(D3DRS_CULLMODE, 3 - (m_clockwiseCulling != 0));
-	m_projectionPixelScale = (LegoFloat) (LegoS32) g_displayConfiguration->m_width * 0.0015625000232830644f * 400.0f *
+	m_projectionPixelScale = (0.0015625000232830644f * (LegoFloat) (LegoS32) g_displayConfiguration->m_width) * 400.0f *
 							 m_projectionTransform.m[0][0];
 	if (m_clockwiseCulling == 1) {
 		m_projectionTransform.m[0][0] *= -1.0f;

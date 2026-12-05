@@ -52,19 +52,30 @@ void MenuIntegerSelector::Reset()
 	ResetState();
 }
 
-// STUB: LEGORACERS2 0x0041ba30
+// FUNCTION: LEGORACERS2 0x0041ba30
 LegoU32 MenuIntegerSelector::HandleInput(LegoU32* p_result, const LegoU32* p_input)
 {
+	LegoS32 direction;
 	*p_result = 0xffffffff;
-	LegoS32 direction = GetNavigationDirection(p_input, 1);
+	direction = GetNavigationDirection(p_input, 1);
 	if (direction != 0) {
 		LegoS32 previous = m_value;
 		m_value += direction;
 		if (m_value < m_minimum) {
-			m_value = m_unk0x14 != 0 ? m_maximum : m_minimum;
+			if (m_unk0x14 != 0) {
+				m_value = m_maximum;
+			}
+			else {
+				m_value = m_minimum;
+			}
 		}
-		else if (m_maximum < m_value) {
-			m_value = m_unk0x14 != 0 ? m_minimum : m_maximum;
+		else if (m_value > m_maximum) {
+			if (m_unk0x14 != 0) {
+				m_value = m_minimum;
+			}
+			else {
+				m_value = m_maximum;
+			}
 		}
 		if (m_value != previous) {
 			FormatNumber();

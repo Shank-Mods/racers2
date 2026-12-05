@@ -104,19 +104,25 @@ void ModelResource::DrawModelResource(GameObjectModelBinding* p_binding)
 // STUB: LEGORACERS2 0x004a9680
 void ModelResource::UpdateModelResourceVisibility(GameObjectModelBinding* p_binding)
 {
-	if (m_unk0x28 != NULL) {
-		LegoU8* camera = (LegoU8*) g_unk0x00679ef0;
-		LegoU8* end = *(LegoU8**) (camera + 0x300);
+	if (m_unk0x28 != 0) {
+		LegoU8* end;
+		LegoU8* camera;
+		LegoFloat distance;
+		LegoU8* normal;
 		LegoFloat limit = -(*(LegoFloat*) &m_unk0x08 + 50.0f);
-		for (LegoU8* normal = camera + 0x270; normal < end; normal += 0x0c) {
+		camera = (LegoU8*) g_unk0x00679ef0;
+		normal = camera + 0x270;
+		end = *(LegoU8**) (camera + 0x300);
+		while (normal < end) {
 			const LegoFloat* direction = (const LegoFloat*) normal;
 			const LegoFloat* point = (const LegoFloat*) (normal + 0x48);
-			LegoFloat distance = (p_binding->m_position[0] - point[0]) * direction[0];
+			distance = (p_binding->m_position[0] - point[0]) * direction[0];
 			distance += (p_binding->m_position[1] - point[1]) * direction[1];
 			distance += (p_binding->m_position[2] - point[2]) * direction[2];
 			if (!(distance > limit)) {
 				return;
 			}
+			normal += 0x0c;
 		}
 		InsertModelDraw(2, 1, p_binding, NULL, 0);
 	}

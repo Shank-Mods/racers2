@@ -187,5 +187,13 @@ skipped: their results stay as diffs for their owners. `--promote` turns
 Nothing is committed: read `git diff`, reject anything that reads worse than
 it should, run clang-format, and commit.
 
+Post-apply check, after the commit: `python tools/fork/permuter/audit_swaps.py
+<commit>` lists every pair of statements whose order the commit swapped and
+runs each through the permuter's effect analysis (`OK` independent, `FLAG`
+to read by hand; a moved declaration without initialiser is flagged but
+harmless). apply.py cannot catch an order change that alters behaviour (the
+build still scores better: run 3's DrawWeaponCorkscrew), so read every hunk
+as well; flipped conditions and float regrouping are not covered by the script.
+
 Results are diffs against the commit recorded in their .json (`base_commit`);
 after the sources move on, rerun the permuter for stale ones.

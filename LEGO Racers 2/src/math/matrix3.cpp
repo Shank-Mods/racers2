@@ -206,11 +206,11 @@ Matrix3* Matrix3::FUN_004a5150(const Matrix3* p_source)
 // STUB: LEGORACERS2 0x004a5250
 LegoFloat Matrix3::FUN_004a5250() const
 {
-	const LegoFloat firstMinor = m_values[1][1] * m_values[2][2] - m_values[1][2] * m_values[2][1];
-	const LegoFloat firstTerm = firstMinor * m_values[0][0];
+	const LegoFloat thirdMinor = m_values[1][0] * m_values[2][1] - m_values[1][1] * m_values[2][0];
 	const LegoFloat secondMinor = m_values[1][2] * m_values[2][0] - m_values[1][0] * m_values[2][2];
 	const LegoFloat secondTerm = secondMinor * m_values[0][1];
-	const LegoFloat thirdMinor = m_values[1][0] * m_values[2][1] - m_values[1][1] * m_values[2][0];
+	// The float cast (a rounding of the minor, as the named temporary before) is load-bearing.
+	const LegoFloat firstTerm = ((LegoFloat) (m_values[1][1] * m_values[2][2] - m_values[2][1] * m_values[1][2])) * m_values[0][0];
 	const LegoFloat thirdTerm = thirdMinor * m_values[0][2];
 	LegoFloat value = firstTerm;
 	value = value + secondTerm;

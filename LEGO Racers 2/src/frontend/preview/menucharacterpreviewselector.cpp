@@ -128,24 +128,35 @@ void MenuCharacterPreviewSelector::SelectChoice(LegoS32 p_index)
 	ApplyChoice(p_index);
 }
 
-// STUB: LEGORACERS2 0x0042c6d0
+// FUNCTION: LEGORACERS2 0x0042c6d0
 LegoU32 MenuCharacterPreviewSelector::HandleInput(LegoU32* p_result, const LegoU32* p_input)
 {
+	LegoS32 previous;
 	*p_result = 0xffffffff;
 	if (m_disabled == 0) {
 		LegoS32 direction = GetNavigationDirection(p_input, 1);
 		if (direction != 0) {
-			LegoS32 previous = m_selection;
+			previous = m_selection;
 			do {
 				m_selection += direction;
 				if (m_selection < 0) {
-					m_selection = m_unk0x14 == 0 ? 0 : m_count - 1;
+					if (m_unk0x14 != 0) {
+						m_selection = m_count - 1;
+					}
+					else {
+						m_selection = 0;
+					}
 				}
-				else if (m_count - 1 < m_selection) {
-					m_selection = m_unk0x14 == 0 ? m_count - 1 : 0;
+				else if (m_selection > m_count - 1) {
+					if (!m_unk0x14) {
+						m_selection = m_count - 1;
+					}
+					else {
+						m_selection = 0;
+					}
 				}
 				const MenuCharacterPreviewChoice& choice = m_choices[m_selection];
-				if ((choice.m_parts[0] >= 0 && choice.m_parts[1] >= 0 && choice.m_parts[2] >= 0 &&
+				if ((choice.m_parts[0] >= 0 && 0 <= choice.m_parts[1] && choice.m_parts[2] >= 0 &&
 					 choice.m_parts[3] >= 0) ||
 					m_selection == previous) {
 					break;
@@ -187,7 +198,7 @@ void MenuCharacterPreviewSelector::SetClipRectangle(const LegoFloat* p_first, co
 {
 	SetChildClipRectangle(p_first, p_second);
 	LegoFloat size[2] = {p_second[0] - p_first[0], p_second[1] - p_first[1]};
-	if (m_size[0] < size[0]) {
+	if (size[0] > m_size[0]) {
 		size[0] = m_size[0];
 	}
 	if (size[1] > m_size[1]) {
@@ -199,17 +210,23 @@ void MenuCharacterPreviewSelector::SetClipRectangle(const LegoFloat* p_first, co
 // STUB: LEGORACERS2 0x0042c910
 void MenuCharacterPreviewSelector::UpdateBounds()
 {
+	LegoFloat top;
 	MenuWidgetBase::UpdateBounds();
 	LegoFloat width = (LegoFloat) (LegoS32) g_displayConfiguration->m_width;
 	LegoFloat height = (LegoFloat) (LegoS32) g_displayConfiguration->m_height;
-	if (0.001f <= width && 0.001f <= height) {
+	if (width >= 0.001f && height >= 0.001f) {
+		LegoFloat left;
+		LegoFloat scaleY;
+		LegoFloat scaleX;
+		LegoFloat bottom;
+		scaleX = 1.0f / width;
 		MenuPreviewCameraRectangleView* camera = (MenuPreviewCameraRectangleView*) m_camera;
-		LegoFloat scaleX = 1.0f / width;
-		LegoFloat scaleY = 1.0f / height;
-		LegoFloat left = (LegoFloat) camera->m_left * scaleX;
-		LegoFloat top = (LegoFloat) camera->m_top * scaleY;
+		left = (LegoFloat) camera->m_left * scaleX;
+		scaleY = 1.0f / height;
+		top = (LegoFloat) camera->m_top * scaleY;
+		bottom = top;
 		LegoFloat right = (LegoFloat) camera->m_width * scaleX + left;
-		LegoFloat bottom = (LegoFloat) camera->m_height * scaleY + top;
+		bottom += ((LegoFloat) camera->m_height * scaleY);
 		if (left < m_bounds[0]) {
 			m_bounds[0] = left;
 		}
