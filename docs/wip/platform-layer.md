@@ -1006,11 +1006,249 @@ failures; backend variants 29/29; render without the SDK 104/104. Unit
 tests: 130 OK. The GL regression after the two fixes (before the merge):
 29 of 29 ok; after the merge a quick race run ok.
 
+## Stage 7b: the SDL2 + GL build behaving like a port (2026-12-05)
+
+Branch `worktree-agent-ad50a78ccaceda165`, based on stage 7a (f818c346).
+Built and run as in stage 7a (`build_modern.py`, SDL2 2.32.10), every run
+windowed in the background with a private `/savedir` under `E:\lr2-work\u`.
+
+### Commits
+
+1. `0cce8c41` GL backend: the `FrameCap` setting, vsync in a window, a
+   sleeping frame limiter (below; `docs/renderer-port.md` 3.11).
+2. `f4c8ad3a` Portable movie player: reports each picture to the test hooks
+   (`ForkTestHooksSceneBegun`), so `/capture` saves movie pictures and
+   `/exitafter` ends at once during a movie.
+3. `d8c8aef8` SDL input tested against the real SDL2 with injected events
+   (`tests/test_input_sdl.py`); rumble detection fixed;
+   `LR2_SDL_VIRTUAL_PADS`.
+4. `f8b9596d` Command line: retail's option search overran its 256-byte copy
+   with a longer command line (portable branch fixed).
+5. `9ec762b6` Portable movie player: closing the window during a movie
+   corrupted the heap (fixed).
+6. `f5772de9`, `3e175b6a` SDL app backend: `LR2_SDL_EVENTS`, a script of real
+   SDL events (keys, focus, close, quit, virtual pad buttons and axes).
+
+No change to `forktesthooks.cpp` or the test tools was needed.
+
+### 1. Frame pacing and the "stuck" menu flash
+
+**The flash was not stuck.** The highlighted item's alpha is
+`160 + 95 sin(3 pi t)` (`DrawGlobalOverlayText`), `t` the record's
+animation time, which `AdvanceGlobalOverlayText` adds up from the overlay
+manager's update slot. That slot runs once per 30 Hz logic step with the
+fixed step (`AdvanceGameFrame` -> `UpdateObjects(1/30)`), so the frame rate
+cannot change it; a log of every advance (a local build, not committed)
+showed `t` growing by exactly 1/30 per step, 30 steps a second, at 2400 fps.
+The period of the flash is 2/3 s, so pictures taken 2 s apart (the 7a draw
+log at 6 and 8 s; regression shots at 10, 30, 60 s) all see the same
+phase. Captures at 8.00, 8.11 ... 8.55 s of one run: the highlight's red
+mean 28, 50, 78, 94, 78, 41 (one full swing), and 28 again at 10.00 and
+12.00 s. Not a bug, so nothing changed in game code.
+
+Fast-PC timing checked while there: the in-race pause menu's overlays
+advance by real time instead
+(`GlobalPauseController::Update`, `ReadSignedClockSeconds`), a float of
+seconds since the clock's reset; its deltas telescope (each frame's time
+replaces the last), so high frame rates do not lose time. Two limits, both
+unreachable in practice: a record's float animation time stops growing
+once its ulp/2 exceeds the frame time (at 2400 fps after about 2 hours of
+one pause screen, at 60 fps after about 6 days), and the signed microsecond
+count wraps after 35.8 minutes without a clock reset (a one-frame jump).
+The vsync default keeps menus at the display rate anyway.
+
+**Frame cap.** New settings key `FrameCap` in the user group
+(`[HKCU\Software\LEGO media\games\LEGO Racers 2]` in `settings.ini`, or the
+same registry key): `vsync` (default; also when missing) sets swap interval
+1 in a window too (Direct3D 8 never waits there), with a sleeping limiter
+behind it at 5% above the display's refresh rate (`SDL_GetCurrentDisplayMode`)
+when vsync was set, at the refresh rate when it could not be; a number caps
+at that many frames a second without vsync; `off` (or `0`) is the old
+uncapped behaviour. Fullscreen keeps the game's own VSync option
+(`Rendering Options`), with the limiter behind it in `vsync` mode. The
+limiter sleeps in whole milliseconds (`SDL_Delay`; SDL sets a 1 ms timer
+resolution on Windows) and yields for the last 2 ms; it keeps an even
+cadence and restarts it after a frame later than one period (no burst).
+Measured in the menu (test log `fps`): default 60.0 (this PC's display is
+60 Hz), `FrameCap=100` 100.0, `off` 2350-2430. Unit tests: the parsing,
+swap intervals, rates and the pacer's arithmetic (`glprogram_test.cpp`);
+the backend's swap interval and the limiter against a fake counter
+(`glbackend_test.cpp`: 63 frames a second with vsync set but a swap that
+does not wait, 100 with `FrameCap=100`, no sleep with `off`). Not tested:
+a display other than 60 Hz, a driver that ignores the swap interval (only
+the stand-in), fullscreen.
+
+### 2. `/exitafter` during movies; closing the window during a movie
+
+The movie pictures were already presented through the renderer's present
+slot, where the hooks run, but drawn without its BeginScene slot, so the
+hooks saw no drawn frame: `/capture` saved nothing during movies, and
+`/exitafter` waited two more seconds for a game frame and then ended
+without its end capture (the 7a note "does not end the game" was this
+delay). The player now calls `ForkTestHooksSceneBegun` for each picture
+(movieportable.cpp only; the hooks are unchanged). Checked: shots at 4 and
+7 s show the LEGO splash, the end capture at 8 s, exit at 8.05 s; the test
+log's `fps` reads 25 during the splash.
+
+Found with the SDL event script (section 3): **closing the window (or
+SDL_QUIT) during a movie ended the game with 0xc0000374 (heap
+corruption)**. The player pumps the window's messages (stage 6) and
+dispatched WM_CLOSE, whose handler (`GameWindowProc`) shuts the platform
+services down and destroys the window under the playing movie. Retail never
+gets there (its main thread pumps nothing during DirectShow movies). Now
+WM_CLOSE and WM_QUIT end the movie and stay queued for the main loop (later
+movies end at once). Close and quit at 6 s during the splash: exit 0 at
+6.7 s; close in the menu: exit 0 (it was already clean).
+
+### 3. Real input through SDL
+
+**Unit test with the real SDL2** (`tests/test_input_sdl.py`, which builds
+`tests/input/sdlinput_test.cpp` with VS 2022 and the SDL2 VC package named
+by `LR2_SDL2_DIR`, and skips without them): events go into SDL's own queue
+(`SDL_PushEvent`; SDL virtual joysticks, SDL 2.24+) and through
+`HostSdlInputEvent` as the app backend's pump hands them over; SDL's real
+joystick drivers are switched off by hints so a pad on the machine cannot
+change the result. 158 checks: 20 keys by scancode to DIK (arrows, Return,
+Escape, Space, both Ctrls, Shift, Alt, letters, digits, F1, F10, keypad 8
+and Enter, Tab, Backspace), two keys at once, focus loss releasing the keys
+and unacquiring (foreground devices), mouse motion summed and read once,
+wheel (120 a notch), buttons; a virtual Xbox-layout pad plugged in while
+running (listed with its name, `DI8DEVTYPE_GAMEPAD`, 5 axes, 14 buttons, 1
+POV, force feedback), `DIPROP_RANGE` -1000..1000, the left stick, the
+triggers on the shared Z axis (right = minimum, left = maximum), A, Start,
+the D-pad as buttons 10-13 and POV 0 (4500 for up+right), rumble from a
+constant force (low motor at half) and its stop; unplugged (reads
+`DIERR_INPUTLOST`, not listed, an effect on it does not crash), plugged
+back (same slot and GUID, works after re-acquiring, range kept), a second
+pad in the next slot with independent state and no force feedback; a plain
+joystick not listed until a mapping (`SDL_GameControllerAddMapping`) names
+it a controller, then read through the mapping.
+
+Fixed by it: **every pad claimed force feedback**. The backend probed with
+`SDL_GameControllerRumble(c, 0, 0, 0)`, which SDL answers with 0 without
+asking the driver when the motors are already off. Now
+`SDL_GameControllerHasRumble` (SDL 2.0.18+; older SDL: a 1 ms pulse at
+the lowest strength).
+
+Found: SDL2 sends no `SDL_CONTROLLERDEVICEADDED` when a mapping is added
+for a joystick that is already attached, so mappings must be there before
+the pad appears: `SDL_GAMECONTROLLERCONFIG` (Steam sets it for Steam
+Input) or a file named by `SDL_GAMECONTROLLERCONFIG_FILE`, which SDL reads
+at start-up by itself. The backend needs no mapping file of its own.
+
+**In game: `LR2_SDL_EVENTS`** (hostappsdl.cpp, a test aid read from the
+environment, no effect without it): `"<seconds>:<what>; ..."` pushes real
+SDL events at those times (seconds since SDL started): `focus`, `blur`,
+`down`/`up`/`tap <key>` by SDL scancode name (`Return`, `Down`, `Escape`),
+`close`, `quit`, and for the first virtual pad `paddown`/`padup`/`padtap
+<button>` and `padaxis <axis> <value>` (SDL's names: `a`, `dpdown`, `lefty`).
+From a scripted `focus` until a scripted `blur` the system's own focus
+changes are ignored: a background copy gains and loses the real focus as
+other windows come and go, and that had unacquired the keyboard in the
+middle of the first script. `LR2_SDL_VIRTUAL_PADS=<n>` (hostinputsdl.cpp)
+attaches n SDL virtual pads before the game enumerates controllers (this
+PC has no pad).
+
+Results (all via `E:\lr2-work\platform7b\run.py`, `/nomovies` unless said):
+
+| Check | Result |
+| --- | --- |
+| Keyboard: Down x3, Return, Down, Return, Return | menus 1 > 5 > 9 > 17 (Controls, Player 1), as `menu-controls.keys` through `/inputscript` |
+| Pad: left stick down x3, A, stick down, A | menus 1 > 5 > 9, as the keyboard |
+| Pad: D-pad down x3, A | the highlight does not move; A enters 1 Player (menu 2) |
+| Escape every 4 s during the startup movies | menu at 29 s (without skipping: about 110 s) |
+| `close` / `quit` during the LEGO splash | exit 0 at 6.7 s (before the fix: 0xc0000374) |
+| `close` in the main menu | exit 0 at 6.1 s |
+| 2 virtual pads at start, Controls > Player 1 | the device row cycles JOYSTICK 1, JOYSTICK 2, KEYBOARD, the pad's default buttons listed (BUTTON 1/4/5/7/8/2/3, the second axis for the targets) |
+
+**The Controls menu** never names devices: the device row is always
+JOYSTICK 1, JOYSTICK 2 and KEYBOARD (strings 0xe4 + number, 0xe5;
+`menuinputbindings.cpp`), with or without pads (also without any, the same
+on retail); JOYSTICK n is the n-th enumerated controller, which on SDL is
+the n-th slot (a re-plugged pad keeps its slot). Sensible as it is; a port
+could show the SDL name (`tszProductName`) in a later change of that
+widget.
+
+**The D-pad does not move the menus**, and is not bound in races: the game
+binds axes and `rgbButtons` and never reads the POV, and its default pad
+column binds no button 10-13 (`docs/platform-layer.md`, Input). On Windows
+with DirectInput an Xbox pad's D-pad is a POV only, so retail behaves the
+same. For the Steam Deck the port wants the D-pad on the menus: either the
+console backends' plan (pad 1 also fed into the keyboard state: D-pad =
+arrows, A = Return, B = Escape) or default bindings with buttons 10-13;
+not done here.
+
+### 4. A long command line stopped the modern build (fixed)
+
+With `/inputscript` naming a key file in this worktree (a 300-character
+command line) the SDL exe ended at start with 0xc0000409. Retail's option
+search (`FUN_004b49e0`, 0x004b49e0) copies the command line into 256 bytes
+with `strncpy` (no terminator when longer) and lower-cases and searches
+past the copy; the modern build's stack check caught it, VC6's build just
+reads and lower-cases the stack beyond. The portable branch copies the
+whole texts; the matching build keeps retail's code (objcmp: 0 changes).
+
+### 5. Linux on this PC
+
+Checked read-only, nothing installed or enabled:
+
+- **WSL: not installed.** `wsl.exe` is the inbox stub (it prints only the
+  `--install` help; `wsl -l -v` lists nothing), no `LxssManager`/WSL
+  service, no Lxss registry key. `C:\Windows\System32\lxss\lib` exists
+  but only holds the NVIDIA driver's libraries for WSL (`libcuda.so` ...).
+  Windows 10 Home 19045: WSL 2 would need the "Virtual Machine Platform"
+  and WSL features and a distro (the user's decision).
+- No Docker or Podman, no MSYS2, Cygwin, MinGW-w64, no VirtualBox, QEMU,
+  Vagrant or Multipass, no `gcc`/`clang`/`cmake`/`make`/`ninja` on the PATH.
+  Git for Windows' bash (an MSYS2 runtime without a compiler) is there.
+- Present: Visual Studio 2022 Build Tools' LLVM (`clang.exe`, `clang++`,
+  `ld.lld`, `llvm-ar`, 32 and 64 bit), which can target
+  `i686-linux-gnu`, but there is no Linux sysroot (glibc and libstdc++
+  headers and libraries, a Linux SDL2) to compile or link against; and
+  WinAVR's avr32 GCC (used by `portable_check.py`).
+
+What a native Linux build would need (Debian/Ubuntu names; the game is
+32-bit only for now, `docs/porting.md`: pointer size): `build-essential`,
+`gcc-multilib`, `g++-multilib`, `libsdl2-dev:i386` (2.24 or later for the
+input tests' virtual pads; 2.0.18 at least), `libgl-dev:i386` (or
+`libgl1-mesa-dev:i386`; GLES: `libgles-dev:i386`), `pkg-config`,
+`python3`, and the 32-bit architecture enabled (`dpkg
+--add-architecture i386`). A build script for GCC (the counterpart of
+`build_modern.py`) does not exist yet; ffmpeg only for `movietool.py
+decode`. On a 64-bit distro without i386 packages (Steam Deck's SteamOS
+is Arch-based): the Steam Runtime's 32-bit SDL2 and GL, or a 64-bit port
+first.
+
+### Regression
+
+- **Explorer launches were hung on this PC** during the regression (from
+  2:25 on 2026-12-05, every `explorer.exe <file>.cmd`, also other sessions'
+  runs, waited forever without starting the wrapper), so
+  `parallel_regression.py` and `quick_test.py`, which start the game
+  through Explorer, reported "no game process" for every case. Nothing was
+  killed or accepted; the processes were not this session's.
+- GL exe (HEAD 3e175b6a code, `FrameCap` default, so 60 fps): the same 29
+  cases (24 tracks with `/autodrive`, 5 attract demos, 65 s, shots at 10,
+  30, 60 s) started directly, 4 at a time, by a local driver
+  (`E:\lr2-work\platform7b\direct_regression.py` over `run.py`; possible
+  for the SDL build only, as it reads `settings.ini` and needs no registry
+  virtualisation): **29 of 29 ok** (exit 0 at `/exitafter`, race state 4
+  reached, three different pictures).
+- Matching exe: not run as a game this time (it needs the Explorer
+  launch for its CD check). Its code is unchanged: `objcmp.py` 574 objects,
+  0 with different code or data (final build of d742ea45 against the build
+  of f818c346); `compare.py` exit 0, 2276 exact, 23 near, 3085
+  implemented, as before.
+- `portable_check.py`: clang-cl 571/574 (the 3 DirectShow units), avr32
+  GCC 508/574, 0 game-code failures; backend variants 29/29; render without
+  the SDK 104/104. Unit tests: 131 OK (130 + `test_input_sdl`).
+- The user's saves (`Documents\Games\LEGO Racers 2`): md5 unchanged.
+
 ## Next
 
-Stage 7a done (above): the SDL2 + GL build runs on Windows. Next: the
-same build on Linux (POSIX host, GCC, the Linux SDL2), real keyboard and
-pad input, a frame cap, DXT through a CPU encoder or off.
+Stage 7b done (above). Next: the same build on Linux (POSIX host, GCC
+with `-m32`, the Linux SDL2; needs a Linux environment), the D-pad on
+menus for pads, DXT through a CPU encoder or off.
 Also pending: a first real SDL2 build on Linux to check the stage-2, 3 and
 4 SDL2 backends (window, events, keyboard, pads, rumble, and sound through
 the mixer). Stage 6: add pl_mpeg once the user approves the download
