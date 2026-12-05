@@ -98,8 +98,8 @@ struct SecondaryManager : GameObject {
 	void Initialize();
 	void Remove();
 	LegoU32 Update(LegoFloat p_elapsed);
-	void ApplySavedAudioLevels() { ::ApplySavedAudioLevels(this, 0); }
-	void ApplySavedAudioQuality() { ::ApplySavedAudioQuality(this, 0); }
+	void ApplySavedAudioLevels() { DecompThiscallFunctionVoid(&::ApplySavedAudioLevels, this); }
+	void ApplySavedAudioQuality() { DecompThiscallFunctionVoid(&::ApplySavedAudioQuality, this); }
 	LegoBool32 PrepareSplash(LegoU32 p_enable);
 	void BeginStartup();
 	void EnumerateDisplayModes();

@@ -414,7 +414,7 @@ GameObject* WeaponsManager::FindRacerWeapon(void* p_racer)
 	for (index = p_count; index != 0; index--) {                                                                       \
 		void* storage = AllocateHeapMemory(p_size);                                                                    \
 		GameObject* weapon =                                                                                           \
-			(storage != NULL) ? p_construct(storage, NULL, &(p_template).m_base) : NULL;                 \
+			(storage != NULL) ? DecompThiscallFunction(p_construct, storage, &(p_template).m_base) : NULL;             \
 		weapon->m_flags |= 0x400000;                                                                                   \
 		m_weapons[m_weaponCount] = weapon;                                                                             \
 		m_weaponCount++;                                                                                               \
@@ -448,7 +448,7 @@ void WeaponsManager::RemoveActiveWeapon(GameObject* p_weapon, void*)
 // Creates the 42 weapon objects of the nine weapon classes. The two
 // corkscrews are named "CorkScrew1" and "CorkScrew2" in their template before
 // each is built. PS2 WeaponsManager::CreateAllWeaponsForThisGame.
-// STUB: LEGORACERS2 0x00490290
+// FUNCTION: LEGORACERS2 0x00490290
 void WeaponsManager::CreateAllWeapons()
 {
 	LegoS32 index;

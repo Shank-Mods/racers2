@@ -67,7 +67,7 @@ void ReverbManager::Reset()
 	m_countdown = 8;
 }
 
-// STUB: LEGORACERS2 0x0043d7b0
+// FUNCTION: LEGORACERS2 0x0043d7b0
 void ReverbManager::Configure(LegoU32 p_state, LegoFloat p_first, LegoFloat p_second)
 {
 	m_defaultState = p_state;
@@ -77,8 +77,9 @@ void ReverbManager::Configure(LegoU32 p_state, LegoFloat p_first, LegoFloat p_se
 	for (LegoS32 index = 0; index < count; ++index) {
 		m_cameras[index] = (GetGameManager())->FindActiveGameCamera(index);
 	}
-	m_selectedVolumes[0] = NULL;
-	m_selectedVolumes[1] = NULL;
+	for (LegoS32 slot = 0; slot < 2; ++slot) {
+		m_selectedVolumes[slot] = NULL;
+	}
 	m_countdown = 8;
 	m_dirty = 1;
 }
