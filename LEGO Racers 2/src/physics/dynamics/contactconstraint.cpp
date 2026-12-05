@@ -99,8 +99,9 @@ LegoU32 CachedCollisionContact::UpdateContact()
 		if (normalSpeed < g_contactResponseThreshold) {
 			Vector3 acceleration;
 			GetAccelerationDifference(&acceleration);
-			LegoFloat normalAcceleration = KeepFloatOrder(acceleration.m_y * m_normal.m_y + acceleration.m_z * m_normal.m_z) +
-										   acceleration.m_x * m_normal.m_x;
+			LegoFloat normalAcceleration =
+				KeepFloatOrder(acceleration.m_y * m_normal.m_y + acceleration.m_z * m_normal.m_z) +
+				acceleration.m_x * m_normal.m_x;
 			if (normalAcceleration < 0.0f) {
 				normalAcceleration = -normalAcceleration;
 				correction.m_x = m_normal.m_x * normalAcceleration;
