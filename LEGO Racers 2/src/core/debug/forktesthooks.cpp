@@ -523,10 +523,10 @@ void WriteBitmap(const LegoChar* p_path, const LegoU8* p_rgb, LegoS32 p_width, L
 }
 
 // Returns the D3D result (0 on success).
-HRESULT CaptureBackBuffer(IDirect3DDevice8* p_device, const LegoChar* p_path, LegoS32* p_width, LegoS32* p_height)
+HRESULT CaptureBackBuffer(RenderDeviceHandle p_device, const LegoChar* p_path, LegoS32* p_width, LegoS32* p_height)
 {
-	IDirect3DSurface8* backBuffer = NULL;
-	IDirect3DSurface8* copy = NULL;
+	RenderSurfaceHandle backBuffer = NULL;
+	RenderSurfaceHandle copy = NULL;
 	D3DSURFACE_DESC description;
 	D3DLOCKED_RECT locked;
 	HRESULT result = p_device->GetBackBuffer(0, D3DBACKBUFFER_TYPE_MONO, &backBuffer);

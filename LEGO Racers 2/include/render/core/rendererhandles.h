@@ -55,24 +55,6 @@ typedef HostRenderSurface* RenderSurfaceHandle;
 typedef HostRenderVertexBuffer* RenderVertexBufferHandle;
 typedef HostRenderIndexBuffer* RenderIndexBufferHandle;
 
-#if LR2_HOST_RENDER_D3D8
-// The fork's test hooks (core/debug/forktesthooks.cpp, Windows only) copy
-// the back buffer with their own CaptureBackBuffer(IDirect3DDevice8*, ...),
-// defined in that file's unnamed namespace, and pass it the renderer's
-// m_device: this overload, in the same unnamed namespace (one per
-// translation unit), hands that function the Direct3D device behind the
-// handle. In every other unit it is an unused inline function. A portable
-// capture (read back through the render interface) replaces both when the
-// hooks move off Windows (docs/renderer-port.md).
-namespace
-{
-HRESULT CaptureBackBuffer(IDirect3DDevice8* p_device, const char* p_path, int* p_width, int* p_height);
-inline HRESULT CaptureBackBuffer(HostRenderDevice* p_device, const char* p_path, int* p_width, int* p_height)
-{
-	return CaptureBackBuffer(HostRenderD3D8Device(p_device), p_path, p_width, p_height);
-}
-} // namespace
-#endif
 #endif
 
 #endif // LR2_RENDERERHANDLES_H
