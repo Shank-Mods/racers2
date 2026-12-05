@@ -93,7 +93,7 @@ struct WeaponsManager : GameObject {
 	void QueueWeaponPickupDraw(GameObject* p_pickup);
 	void SetWeaponOwnerEntry(GameObject* p_weapon, void* p_owner);
 	void QueueBonusPickupDraw(GameObject* p_pickup);
-	void ClearWeaponOwnerEntry(GameObject* p_weapon);
+	void ClearWeaponOwnerEntry(GameObject* p_weapon, void* p_owner);
 	WeaponsManager(GameObjectTemplate* p_template);
 	~WeaponsManager();
 	void Initialize();
