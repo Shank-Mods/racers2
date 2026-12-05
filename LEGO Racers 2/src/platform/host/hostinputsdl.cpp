@@ -261,8 +261,18 @@ static void HostSdlOpenPad(int p_index)
 	pad->m_controller = controller;
 	pad->m_instance = instance;
 	pad->m_used = TRUE;
-	// Rumble needs SDL 2.0.9; a controller without motors refuses it.
-	pad->m_canRumble = SDL_GameControllerRumble(controller, 0, 0, 0) == 0;
+	// Whether it has motors. Asking for no rumble is no test: SDL answers 0
+	// without asking the driver when the motors are already at that level,
+	// so every pad would claim force feedback (found by
+	// tests/test_input_sdl.py with a virtual pad without motors). Before SDL
+	// 2.0.18 (no SDL_GameControllerHasRumble), a 1 ms pulse at the lowest
+	// strength, then off.
+#if SDL_VERSION_ATLEAST(2, 0, 18)
+	pad->m_canRumble = SDL_GameControllerHasRumble(controller) == SDL_TRUE;
+#else
+	pad->m_canRumble = SDL_GameControllerRumble(controller, 1, 0, 1) == 0;
+	SDL_GameControllerRumble(controller, 0, 0, 0);
+#endif
 	const char* name = SDL_GameControllerName(controller);
 	strncpy(pad->m_name, name != NULL ? name : "Game controller", sizeof(pad->m_name) - 1);
 	for (LegoS32 axis = 0; axis < HOST_PAD_AXIS_COUNT; ++axis) {
@@ -485,6 +495,31 @@ void HostSdlInputUpdate()
 	HostSdlUnlock();
 }
 
+// Test aid, no retail counterpart: LR2_SDL_VIRTUAL_PADS=<n> (1..4) attaches
+// n of SDL's virtual game controllers ("LR2 Virtual Pad 1" ...; SDL 2.24 or
+// later) before the controllers are enumerated, so a run on a machine
+// without a pad shows how the game lists SDL devices (Controls menu). The
+// pads stay at rest and have no motors. docs/wip/platform-layer.md, stage 7b.
+static void HostSdlAttachVirtualPads()
+{
+#if SDL_VERSION_ATLEAST(2, 24, 0)
+	static const char* const names[] =
+		{"LR2 Virtual Pad 1", "LR2 Virtual Pad 2", "LR2 Virtual Pad 3", "LR2 Virtual Pad 4"};
+	const char* text = getenv("LR2_SDL_VIRTUAL_PADS");
+	LegoS32 count = text != NULL ? atoi(text) : 0;
+	for (LegoS32 i = 0; i < count && i < 4; ++i) {
+		SDL_VirtualJoystickDesc description;
+		memset(&description, 0, sizeof(description));
+		description.version = SDL_VIRTUAL_JOYSTICK_DESC_VERSION;
+		description.type = SDL_JOYSTICK_TYPE_GAMECONTROLLER;
+		description.naxes = SDL_CONTROLLER_AXIS_MAX;
+		description.nbuttons = SDL_CONTROLLER_BUTTON_MAX;
+		description.name = names[i];
+		SDL_JoystickAttachVirtualEx(&description);
+	}
+#endif
+}
+
 // The DirectInput object.
 
 HRESULT HostInputCreate(HINSTANCE, HostInput** p_input)
@@ -499,6 +534,7 @@ HRESULT HostInputCreate(HINSTANCE, HostInput** p_input)
 		s_hasFocus = SDL_GetKeyboardFocus() != NULL;
 		s_input.m_controllers = SDL_InitSubSystem(SDL_INIT_GAMECONTROLLER) == 0;
 		if (s_input.m_controllers) {
+			HostSdlAttachVirtualPads();
 			int count = SDL_NumJoysticks();
 			for (int i = 0; i < count; ++i) {
 				HostSdlOpenPad(i);

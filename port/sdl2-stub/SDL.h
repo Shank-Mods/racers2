@@ -30,6 +30,12 @@ typedef unsigned long long Uint64;
 
 typedef enum { SDL_FALSE = 0, SDL_TRUE = 1 } SDL_bool;
 
+/* The oldest SDL2 whose calls this stand-in declares (SDL_version.h). */
+#define SDL_MAJOR_VERSION 2
+#define SDL_MINOR_VERSION 0
+#define SDL_PATCHLEVEL 18
+#define SDL_VERSION_ATLEAST(X, Y, Z)                                                                                   \n	((SDL_MAJOR_VERSION >= X) && (SDL_MAJOR_VERSION > X || SDL_MINOR_VERSION >= Y) &&                                    \n	 (SDL_MAJOR_VERSION > X || SDL_MINOR_VERSION > Y || SDL_PATCHLEVEL >= Z))
+
 #define SDL_INIT_AUDIO 0x00000010u
 #define SDL_INIT_VIDEO 0x00000020u
 #define SDL_INIT_JOYSTICK 0x00000200u
@@ -202,6 +208,8 @@ int SDL_GameControllerRumble(
 	Uint16 high_frequency_rumble,
 	Uint32 duration_ms
 );
+/* SDL 2.0.18 and later. */
+SDL_bool SDL_GameControllerHasRumble(SDL_GameController* gamecontroller);
 
 /* Events */
 
