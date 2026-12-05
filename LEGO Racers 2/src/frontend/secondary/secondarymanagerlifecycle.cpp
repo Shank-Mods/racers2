@@ -3443,11 +3443,11 @@ void SecondaryManager::EnterSpecialMode()
 	m_unk0x250 = 0;
 }
 
-// STUB: LEGORACERS2 0x00429400
+// FUNCTION: LEGORACERS2 0x00429400
 LegoBool32 SecondaryManager::LoadSavedGame()
 {
-	GetFileManager()->SetFlags(1, TRUE);
 	LegoBool32 loaded = FALSE;
+	GetFileManager()->SetFlags(1, TRUE);
 	CharBuffer128 path;
 	g_gameController.BuildUserDataPath(path.m_data, FALSE);
 	strcat(path.m_data, "\\");
@@ -3457,14 +3457,14 @@ LegoBool32 SecondaryManager::LoadSavedGame()
 	if (ManagedPathExists(path.m_data)) {
 		WinFile file(path.m_data, 0, NULL);
 		if (file.GetManagedSize() == sizeof(g_secondarySavedGame)) {
-			LegoBool32 read = file.Read(&g_secondarySavedGame, sizeof(g_secondarySavedGame), 1);
+			loaded = file.Read(&g_secondarySavedGame, sizeof(g_secondarySavedGame), 1);
 			file.CloseManaged();
 #if LR2_SWAP_ON_LOAD
-			if (read) {
-				read = ConvertSavedGameFromFile(&g_secondarySavedGame);
+			if (loaded) {
+				loaded = ConvertSavedGameFromFile(&g_secondarySavedGame);
 			}
 #endif
-			if (read) {
+			if (loaded) {
 				loaded = ValidateSavedGame();
 			}
 		}
