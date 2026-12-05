@@ -104,7 +104,7 @@ void DisplayRenderer::DrawGuiRectangle(const RendererGuiRectangle* p_rectangle, 
 }
 
 // STUB: LEGORACERS2 0x004fb880
-LegoBool32 ClipGuiRectangle(RendererGuiRectangle* p_rectangle)
+LegoBool32 __stdcall ClipGuiRectangle(RendererGuiRectangle* p_rectangle)
 {
 	LegoFloat verticalScale;
 	LegoFloat width;

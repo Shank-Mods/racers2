@@ -75,7 +75,7 @@ LegoBool32 __cdecl ContainsSeatPositionTag(const LegoChar* p_tag, const LegoChar
 	return FALSE;
 }
 
-static LegoU32 __cdecl GetSeatPositionVertexCount(void*);
+static LegoU32 __stdcall GetSeatPositionVertexCount(void*);
 
 // STUB: LEGORACERS2 0x00405cf0
 LegoBool32 __fastcall FindBuilderSeatPosition(
@@ -130,7 +130,7 @@ LegoBool32 __fastcall FindBuilderSeatPosition(
 }
 
 // STUB: LEGORACERS2 0x00405ed0
-static LegoU32 __cdecl GetSeatPositionVertexCount(void* p_primitive)
+static LegoU32 __stdcall GetSeatPositionVertexCount(void* p_primitive)
 {
 	LegoS32 texture = -1;
 	for (LegoS16 i = 0; i < SelectionField<LegoS16>(p_primitive, 0x18); ++i) {

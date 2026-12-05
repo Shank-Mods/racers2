@@ -16,7 +16,7 @@
 
 #include <float.h>
 #include <string.h>
-void __cdecl MeasureSelectionGridModel(ModelResource*, SelectionGridEntry*);
+void __stdcall MeasureSelectionGridModel(ModelResource*, SelectionGridEntry*);
 // GLOBAL: LEGORACERS2 0x005447f8
 static const SecondarySelectionSpriteDefinition g_selectionGridSpriteDefinitions[3] = {
 	{"icon_background",
@@ -359,7 +359,7 @@ void SelectionGrid::RegisterSelectionGridEntry(LegoU32 p_category, SelectionGrid
 }
 
 // STUB: LEGORACERS2 0x00463390
-void __cdecl MeasureSelectionGridModel(ModelResource* p_model, SelectionGridEntry* p_entry)
+void __stdcall MeasureSelectionGridModel(ModelResource* p_model, SelectionGridEntry* p_entry)
 {
 	Vector3 minimum = {FLT_MAX, FLT_MAX, FLT_MAX};
 	Vector3 maximum = {-FLT_MAX, -FLT_MAX, -FLT_MAX};

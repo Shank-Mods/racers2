@@ -38,6 +38,6 @@ DECOMP_STATIC_ASSERT(offsetof(RendererGuiRectangle, m_textureLeft) == 0x30);
 DECOMP_STATIC_ASSERT(offsetof(RendererGuiRectangle, m_rotation) == 0x40);
 DECOMP_STATIC_ASSERT(offsetof(RendererGuiRectangle, m_blendMode) == 0x44);
 
-LegoBool32 ClipGuiRectangle(RendererGuiRectangle* p_rectangle);
+LegoBool32 __stdcall ClipGuiRectangle(RendererGuiRectangle* p_rectangle);
 
 #endif // LR2_RENDERERQUADDRAW_H
