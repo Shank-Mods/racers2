@@ -991,7 +991,10 @@ LegoBool32 ControllerRecordingService::ConnectToSession(LegoS32 p_sessionIndex)
 							 0,
 							 NULL,
 							 NULL,
-							 (DPNHANDLE*) &m_pendingPeerOperation,
+							 // The connect's own handle (+0x5c, retail 0x004b22e9; cleared by
+							 // CONNECT_COMPLETE), not the session search's: cancelling the
+							 // search must not cancel the connect.
+							 (DPNHANDLE*) &m_unk0x5c,
 							 0
 						 );
 	if (result != DPNSUCCESS_PENDING) {
@@ -2201,7 +2204,9 @@ void ControllerRecordingService::ReceiveRemoteInput(const LegoU32* p_command, Le
 	ControllerRecordingRecord* record = NULL;
 	for (; recordIndex < m_recordCount; ++recordIndex) {
 		ControllerRecordingRecord* candidate = &m_records[recordIndex];
-		if (candidate->m_key == p_command[1]) {
+		// The sender's player number (record +0x04, retail 0x004f44d9), not
+		// its DirectPlay id: the -100 message carries the number.
+		if (candidate->m_value == p_command[1]) {
 			record = candidate;
 			break;
 		}
