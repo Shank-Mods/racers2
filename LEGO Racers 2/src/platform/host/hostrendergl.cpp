@@ -37,6 +37,7 @@
 #include "hostgl.h"
 #include "hostrenderglprogram.h"
 #include "platform/host/hostrender.h"
+#include "platform/host/hostsettings.h"
 
 #include <SDL.h>
 #include <stdio.h>
@@ -195,6 +196,11 @@ struct GlDevice {
 	FILE* m_dump;
 	LegoU32 m_dumpAt;     // SDL_GetTicks() after which the next frame is logged
 	LegoBool32 m_dumping; // this frame is being logged
+
+	// Frame pacing (the FrameCap setting; hostrenderglprogram.h).
+	HostGlFrameCap m_frameCap;
+	HostGlFramePacer m_pacer;
+	HostU64 m_counterFrequency;
 };
 
 static GlRender* GlRenderOf(HostRender* p_render)
@@ -420,8 +426,34 @@ HRESULT HostRenderGetDeviceCaps(HostRender*, UINT p_adapter, D3DDEVTYPE, D3DCAPS
 	return D3D_OK;
 }
 
+// The FrameCap setting (user group, next to Language; settings.ini or the
+// registry, whichever the settings backend is).
+static void GlReadFrameCap(HostGlFrameCap* p_cap)
+{
+	LegoChar text[32];
+	LegoU32 bytes = sizeof(text);
+	HostSettings* settings = HostOpenSettings(e_hostSettingsUser, "Software\\LEGO media\\games\\LEGO Racers 2", NULL);
+	LegoBool32 found = settings != NULL && HostReadSettingString(settings, "FrameCap", text, &bytes);
+	HostCloseSettings(settings);
+	HostGlParseFrameCap(found ? text : NULL, p_cap);
+}
+
+// The refresh rate of the display the window is on (0: unknown).
+static LegoS32 GlRefreshRate(SDL_Window* p_window)
+{
+	SDL_DisplayMode mode;
+	LegoS32 display = SDL_GetWindowDisplayIndex(p_window);
+	memset(&mode, 0, sizeof(mode));
+	if (SDL_GetCurrentDisplayMode(display >= 0 ? display : 0, &mode) != 0) {
+		return 0;
+	}
+	return mode.refresh_rate;
+}
+
 // Fullscreen with the chosen mode, or windowed at the back buffer's size;
-// vsync as Direct3D 8 (fullscreen with INTERVAL_ONE only).
+// vsync as Direct3D 8 in fullscreen (INTERVAL_ONE), and in a window as the
+// FrameCap setting says (Direct3D 8 never waits there); the limiter behind
+// it.
 static void GlApplyPresentation(GlDevice* p_device, const D3DPRESENT_PARAMETERS* p_parameters)
 {
 	if (!p_parameters->Windowed) {
@@ -441,8 +473,16 @@ static void GlApplyPresentation(GlDevice* p_device, const D3DPRESENT_PARAMETERS*
 			(int) p_parameters->BackBufferHeight
 		);
 	}
-	SDL_GL_SetSwapInterval(
-		!p_parameters->Windowed && p_parameters->FullScreen_PresentationInterval == D3DPRESENT_INTERVAL_ONE ? 1 : 0
+	LegoS32 interval = HostGlSwapInterval(
+		&p_device->m_frameCap,
+		p_parameters->Windowed,
+		p_parameters->FullScreen_PresentationInterval == D3DPRESENT_INTERVAL_ONE
+	);
+	LegoBool32 vsync = SDL_GL_SetSwapInterval(interval) == 0 && interval != 0;
+	HostGlFramePacerStart(
+		&p_device->m_pacer,
+		p_device->m_counterFrequency,
+		HostGlFrameLimitMillirate(&p_device->m_frameCap, GlRefreshRate(p_device->m_window), vsync)
 	);
 	p_device->m_backBuffer.m_width = p_device->m_depthBuffer.m_width = p_parameters->BackBufferWidth;
 	p_device->m_backBuffer.m_height = p_device->m_depthBuffer.m_height = p_parameters->BackBufferHeight;
@@ -494,6 +534,8 @@ HRESULT HostRenderCreateDevice(
 	device->m_depthBuffer.m_kind = e_glSurfaceDepth;
 	device->m_depthBuffer.m_format = p_presentationParameters->AutoDepthStencilFormat;
 	device->m_renderTarget = &device->m_backBuffer;
+	GlReadFrameCap(&device->m_frameCap);
+	device->m_counterFrequency = SDL_GetPerformanceFrequency();
 	GlApplyPresentation(device, p_presentationParameters);
 
 	HostGlDefaultStates(device->m_renderStates, device->m_stageStates);
@@ -582,9 +624,24 @@ HRESULT HostRenderDeviceReset(HostRenderDevice* p_device, D3DPRESENT_PARAMETERS*
 	return D3D_OK;
 }
 
+// The sleeping limiter: waits until this frame may be shown. Sleeps in
+// whole milliseconds while more than 2 ms are left, then yields.
+static void GlPaceFrame(GlDevice* p_device)
+{
+	HostU64 now = SDL_GetPerformanceCounter();
+	HostU64 wait = HostGlFramePacerWait(&p_device->m_pacer, now);
+	HostU64 end = now + wait;
+	while (wait != 0 && now < end) {
+		HostU64 milliseconds = (end - now) * 1000 / p_device->m_counterFrequency;
+		SDL_Delay(milliseconds > 2 ? (Uint32) (milliseconds - 1) : 0);
+		now = SDL_GetPerformanceCounter();
+	}
+}
+
 HRESULT HostRenderDevicePresent(HostRenderDevice* p_device, const RECT*, const RECT*, HWND, const RGNDATA*)
 {
 	GlDevice* device = GlDeviceOf(p_device);
+	GlPaceFrame(device);
 	SDL_GL_SwapWindow(device->m_window);
 	if (device->m_dumping) {
 		fclose(device->m_dump);

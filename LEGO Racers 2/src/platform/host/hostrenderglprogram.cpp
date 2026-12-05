@@ -1810,6 +1810,76 @@ HRESULT HostGlCheckFormat(const HostGlFeatures* p_features, DWORD p_usage, D3DRE
 	return HostGlDescribeTextureFormat(p_format, p_features, &info) ? D3D_OK : D3DERR_NOTAVAILABLE;
 }
 
+// ---------------------------------------------------------------------------
+// Frame pacing.
+
+void HostGlParseFrameCap(const LegoChar* p_text, HostGlFrameCap* p_cap)
+{
+	p_cap->m_mode = e_hostGlFrameCapVSync;
+	p_cap->m_rate = 0;
+	if (p_text == NULL) {
+		return;
+	}
+	while (*p_text == ' ' || *p_text == '	') {
+		++p_text;
+	}
+	if ((p_text[0] == 'o' || p_text[0] == 'O') && (p_text[1] == 'f' || p_text[1] == 'F') &&
+		(p_text[2] == 'f' || p_text[2] == 'F')) {
+		p_cap->m_mode = e_hostGlFrameCapOff;
+		return;
+	}
+	if (*p_text >= '0' && *p_text <= '9') {
+		LegoU32 rate = 0;
+		while (*p_text >= '0' && *p_text <= '9') {
+			rate = rate < 100000 ? rate * 10 + (LegoU32) (*p_text - '0') : rate;
+			++p_text;
+		}
+		p_cap->m_mode = rate == 0 ? e_hostGlFrameCapOff : e_hostGlFrameCapRate;
+		p_cap->m_rate = rate;
+	}
+}
+
+LegoS32 HostGlSwapInterval(const HostGlFrameCap* p_cap, LegoBool32 p_windowed, LegoBool32 p_fullscreenVSync)
+{
+	if (!p_windowed) {
+		return p_fullscreenVSync ? 1 : 0;
+	}
+	return p_cap->m_mode == e_hostGlFrameCapVSync ? 1 : 0;
+}
+
+LegoU32 HostGlFrameLimitMillirate(const HostGlFrameCap* p_cap, LegoS32 p_refreshRate, LegoBool32 p_vsyncInEffect)
+{
+	LegoU32 refresh = p_refreshRate > 0 ? (LegoU32) p_refreshRate : 60;
+	if (p_cap->m_mode == e_hostGlFrameCapOff) {
+		return 0;
+	}
+	if (p_cap->m_mode == e_hostGlFrameCapRate) {
+		return p_cap->m_rate * 1000;
+	}
+	return p_vsyncInEffect ? refresh * 1050 : refresh * 1000;
+}
+
+void HostGlFramePacerStart(HostGlFramePacer* p_pacer, HostU64 p_frequency, LegoU32 p_millirate)
+{
+	p_pacer->m_period = p_millirate != 0 ? p_frequency * 1000 / p_millirate : 0;
+	p_pacer->m_next = 0;
+}
+
+HostU64 HostGlFramePacerWait(HostGlFramePacer* p_pacer, HostU64 p_now)
+{
+	HostU64 wait;
+	if (p_pacer->m_period == 0) {
+		return 0;
+	}
+	if (p_pacer->m_next == 0 || p_now >= p_pacer->m_next + p_pacer->m_period) {
+		p_pacer->m_next = p_now + p_pacer->m_period;
+		return 0;
+	}
+	wait = p_now < p_pacer->m_next ? p_pacer->m_next - p_now : 0;
+	p_pacer->m_next += p_pacer->m_period;
+	return wait;
+}
+
 #endif // !LR2_HOST_RENDER_D3D8
 
 #endif // LR2_PLATFORM_LAYER

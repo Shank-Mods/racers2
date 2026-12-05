@@ -22,6 +22,11 @@ typedef unsigned short Uint16;
 typedef short Sint16;
 typedef unsigned int Uint32;
 typedef int Sint32;
+#if defined(_MSC_VER)
+typedef unsigned __int64 Uint64; /* VC6 (the test harnesses) has no long long */
+#else
+typedef unsigned long long Uint64;
+#endif
 
 typedef enum { SDL_FALSE = 0, SDL_TRUE = 1 } SDL_bool;
 
@@ -38,6 +43,9 @@ void SDL_QuitSubSystem(Uint32 flags);
 void SDL_Quit(void);
 Uint32 SDL_WasInit(Uint32 flags);
 Uint32 SDL_GetTicks(void);
+Uint64 SDL_GetPerformanceCounter(void);
+Uint64 SDL_GetPerformanceFrequency(void);
+void SDL_Delay(Uint32 ms);
 int SDL_GetSystemRAM(void);
 
 /* Video */
@@ -98,6 +106,8 @@ void SDL_SetWindowSize(SDL_Window* window, int w, int h);
 void SDL_GetWindowPosition(SDL_Window* window, int* x, int* y);
 void SDL_SetWindowPosition(SDL_Window* window, int x, int y);
 int SDL_GetDesktopDisplayMode(int displayIndex, SDL_DisplayMode* mode);
+int SDL_GetCurrentDisplayMode(int displayIndex, SDL_DisplayMode* mode);
+int SDL_GetWindowDisplayIndex(SDL_Window* window);
 int SDL_GetNumDisplayModes(int displayIndex);
 int SDL_GetDisplayMode(int displayIndex, int modeIndex, SDL_DisplayMode* mode);
 int SDL_SetWindowDisplayMode(SDL_Window* window, const SDL_DisplayMode* mode);

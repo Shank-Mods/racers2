@@ -9,6 +9,7 @@
 // tests/test_render_gl.py.
 #include "hostgl.h"
 #include "platform/host/hostrender.h"
+#include "platform/host/hostsettings.h"
 
 #include <SDL.h>
 #include <stdarg.h>
@@ -512,6 +513,34 @@ extern "C"
 	{
 		Log("SDL_GL_SwapWindow");
 	}
+	// A fake performance counter at 1 MHz; SDL_Delay advances it.
+	static Uint64 g_counter = 1000;
+	static Uint32 g_delayed = 0; // milliseconds slept since the last ClearDelays
+	Uint64 SDL_GetPerformanceCounter(void)
+	{
+		return ++g_counter; // a tick per read, so a yielding wait still ends
+	}
+	Uint64 SDL_GetPerformanceFrequency(void)
+	{
+		return 1000000;
+	}
+	void SDL_Delay(Uint32 p_milliseconds)
+	{
+		g_delayed += p_milliseconds;
+		g_counter += (Uint64) p_milliseconds * 1000;
+	}
+	int SDL_GetWindowDisplayIndex(SDL_Window*)
+	{
+		return 0;
+	}
+	int SDL_GetCurrentDisplayMode(int, SDL_DisplayMode* p_mode)
+	{
+		p_mode->w = 1920;
+		p_mode->h = 1080;
+		p_mode->refresh_rate = 60;
+		p_mode->format = 0x16161804;
+		return 0;
+	}
 	Uint32 SDL_GetTicks(void)
 	{
 		return 0; // the draw log (LR2_GL_DUMP) reads it; never set in these tests
@@ -553,6 +582,31 @@ extern "C"
 	{
 		printf("SDL_Log: %s\n", p_format);
 	}
+}
+
+// ---------------------------------------------------------------------------
+// Settings stand-ins: the FrameCap value (NULL: missing).
+
+static const char* g_frameCap = NULL;
+
+HostSettings* HostOpenSettings(LegoS32 p_scope, const LegoChar* p_path, LegoBool32*)
+{
+	Log("HostOpenSettings %ld %s", (long) p_scope, p_path);
+	return (HostSettings*) 1;
+}
+
+void HostCloseSettings(HostSettings*)
+{
+}
+
+LegoBool32 HostReadSettingString(HostSettings*, const LegoChar* p_name, LegoChar* p_buffer, LegoU32* p_bytes)
+{
+	if (g_frameCap == NULL || strcmp(p_name, "FrameCap") != 0 || strlen(g_frameCap) + 1 > *p_bytes) {
+		return FALSE;
+	}
+	strcpy(p_buffer, g_frameCap);
+	*p_bytes = (LegoU32) strlen(g_frameCap) + 1;
+	return TRUE;
 }
 
 // ---------------------------------------------------------------------------
@@ -622,11 +676,65 @@ static void TestCreateAndPresent()
 	parameters.Windowed = TRUE;
 	CHECK(device->Reset(&parameters) == D3D_OK);
 	CHECK(Logged("SDL_SetWindowFullscreen 0") && Logged("SDL_SetWindowSize 800 600"));
-	CHECK(Logged("SDL_GL_SetSwapInterval 0")); // windowed: Direct3D 8 never waits
+	CHECK(Logged("SDL_GL_SetSwapInterval 1")); // windowed: vsync (FrameCap missing), not as Direct3D 8
 	CHECK(device->TestCooperativeLevel() == D3D_OK);
 	ClearLog();
 	CHECK(device->Present(NULL, NULL, NULL, NULL) == D3D_OK && Logged("SDL_GL_SwapWindow"));
 	CHECK(device->Release() == 0);
+}
+
+// The FrameCap setting: the swap interval and the sleeping limiter.
+static void TestFramePacing()
+{
+	HostRenderDevice* device;
+	Uint64 start;
+	int i;
+
+	ClearLog();
+	g_frameCap = NULL;
+	device = CreateDevice(TRUE);
+	CHECK(Logged("HostOpenSettings 0 Software\\LEGO media\\games\\LEGO Racers 2"));
+	CHECK(Logged("SDL_GL_SetSwapInterval 1"));
+	// vsync set: the limiter is a guard at 63 frames a second (the stand-in
+	// swap does not wait, like a driver that ignores the interval).
+	start = g_counter;
+	for (i = 0; i < 64; ++i) {
+		device->Present(NULL, NULL, NULL, NULL);
+	}
+	CHECK(g_counter - start >= 63 * 15873 && g_counter - start < 64 * 15873 + 5000); // 63 periods of 1/63 s
+	CHECK(device->Release() == 0);
+
+	ClearLog();
+	g_frameCap = "100";
+	device = CreateDevice(TRUE);
+	CHECK(Logged("SDL_GL_SetSwapInterval 0"));
+	start = g_counter;
+	g_delayed = 0;
+	for (i = 0; i < 11; ++i) {
+		device->Present(NULL, NULL, NULL, NULL);
+	}
+	CHECK(g_counter - start >= 100000 && g_counter - start < 105000); // 10 periods of 10 ms
+	CHECK(g_delayed >= 70 && g_delayed <= 100);                       // mostly asleep, not spinning
+	CHECK(device->Release() == 0);
+
+	ClearLog();
+	g_frameCap = "off";
+	device = CreateDevice(TRUE);
+	CHECK(Logged("SDL_GL_SetSwapInterval 0"));
+	start = g_counter;
+	g_delayed = 0;
+	for (i = 0; i < 100; ++i) {
+		device->Present(NULL, NULL, NULL, NULL);
+	}
+	CHECK(g_delayed == 0 && g_counter - start < 1000);
+	CHECK(device->Release() == 0);
+
+	// Fullscreen: the game's own VSync (INTERVAL_ONE in CreateDevice) wins.
+	ClearLog();
+	device = CreateDevice(FALSE);
+	CHECK(Logged("SDL_GL_SetSwapInterval 1"));
+	CHECK(device->Release() == 0);
+	g_frameCap = NULL;
 }
 
 static void TestTextures(HostRenderDevice* p_device)
@@ -888,6 +996,8 @@ int main()
 	HostRenderDevice* device;
 	TestAdapter();
 	TestCreateAndPresent();
+	TestFramePacing();
+	g_frameCap = "off"; // the rest presents without waiting
 	device = CreateDevice(TRUE);
 	{
 		// Windowed at 800 x 600 for the rest.

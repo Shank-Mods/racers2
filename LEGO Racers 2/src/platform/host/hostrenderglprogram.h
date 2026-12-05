@@ -19,6 +19,7 @@
 // (OpenGL ES 2.0): no #version line, precision only under GL_ES.
 
 #include "hostgl.h"
+#include "platform/host/hostconfig.h"
 #include "platform/host/hostrendertypes.h"
 #include "types.h"
 
@@ -313,5 +314,61 @@ LegoBool32 HostGlConvertSurface(
 void HostGlFillCaps(const HostGlFeatures* p_features, D3DCAPS8* p_caps);
 // CheckDeviceFormat: D3D_OK or D3DERR_NOTAVAILABLE.
 HRESULT HostGlCheckFormat(const HostGlFeatures* p_features, DWORD p_usage, D3DRESOURCETYPE p_type, D3DFORMAT p_format);
+
+// ---------------------------------------------------------------------------
+// Frame pacing (docs/renderer-port.md 3.11). Direct3D 8 never waits in a
+// window, so the game draws as fast as it can there (menus at thousands of
+// frames per second; the logic itself stays at 30 steps a second). The
+// port waits for vsync instead, with a sleeping limiter behind it.
+//
+// The settings key FrameCap (in the user group, next to Language):
+//   vsync   (also when missing, empty or not understood) wait for vsync in a
+//           window too; in fullscreen the game's own VSync option decides,
+//           as in retail. A sleeping limiter at the display's refresh rate
+//           stands behind it for when the swap does not wait (no vsync from
+//           the driver, the option off, a hidden window).
+//   off     never wait (Direct3D 8's windowed behaviour).
+//   <n>     no vsync in a window; the sleeping limiter at n frames a second.
+//           0 is the same as off.
+
+enum HostGlFrameCapMode {
+	e_hostGlFrameCapVSync = 0,
+	e_hostGlFrameCapOff = 1,
+	e_hostGlFrameCapRate = 2
+};
+
+struct HostGlFrameCap {
+	LegoS32 m_mode; // HostGlFrameCapMode
+	LegoU32 m_rate; // e_hostGlFrameCapRate: frames per second
+};
+
+// The setting's text (NULL: missing) to a cap.
+void HostGlParseFrameCap(const LegoChar* p_text, HostGlFrameCap* p_cap);
+
+// The swap interval a cap asks for: 1 to wait for vsync, else 0.
+// p_fullscreenVSync is the game's choice (FullScreen_PresentationInterval
+// is D3DPRESENT_INTERVAL_ONE).
+LegoS32 HostGlSwapInterval(const HostGlFrameCap* p_cap, LegoBool32 p_windowed, LegoBool32 p_fullscreenVSync);
+
+// The limiter's rate in thousandths of a frame a second (0: no limiter).
+// p_refreshRate is the display's (0: unknown, taken as 60);
+// p_vsyncInEffect is TRUE when the swap interval 1 was set successfully:
+// the limiter then sits 5% above the refresh rate, as a guard only, so
+// that it never delays a frame the vsync wait already paced.
+LegoU32 HostGlFrameLimitMillirate(const HostGlFrameCap* p_cap, LegoS32 p_refreshRate, LegoBool32 p_vsyncInEffect);
+
+// The sleeping limiter, in the ticks of a counter of p_frequency ticks a
+// second (SDL_GetPerformanceCounter).
+struct HostGlFramePacer {
+	HostU64 m_period; // ticks per frame; 0: no limit
+	HostU64 m_next;   // when the next frame may be shown; 0: not started
+};
+
+void HostGlFramePacerStart(HostGlFramePacer* p_pacer, HostU64 p_frequency, LegoU32 p_millirate);
+// Called once per presented frame, at p_now: the ticks to wait before
+// showing it (0: show it now). Frames keep an even cadence; after a frame
+// later than one period the cadence restarts from it (no burst to catch
+// up).
+HostU64 HostGlFramePacerWait(HostGlFramePacer* p_pacer, HostU64 p_now);
 
 #endif // LR2_HOSTRENDERGLPROGRAM_H
