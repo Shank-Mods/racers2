@@ -86,36 +86,39 @@ LegoU32 MenuRangeSlider::HandleInput(LegoU32* p_result, const LegoU32* p_input)
 	MenuNavigationState* navigation =
 		((SecondaryManager*) g_gameController.m_secondaryManager)->m_unk0x7c;
 	if (navigation != NULL && navigation->m_active != 0) {
+		LegoBool32 any;
 		LegoBool32 hit[4];
-		LegoBool32 any = FALSE;
-		for (LegoU32 i = 0; i < 4; ++i) {
-			hit[i] = navigation->IsSpriteUnderPointer(m_sprites[i]) != 0;
-			if (hit[i]) {
-				any = TRUE;
-			}
+		LegoU32 i = 0;
+		any = FALSE;
+		if (i < 4) {
+			do {
+				hit[i] = navigation->IsSpriteUnderPointer(m_sprites[i]) != 0;
+				if (hit[i]) {
+					any = TRUE;
+				}
+				i++;
+			} while (i < 4);
 		}
 		if (any) {
 			navigation->ReadDirectionInput(1);
 		}
-		if (m_dragging == 0) {
-			if (any && (navigation->m_pressedButtons & 1) != 0) {
-				LegoFloat pointerValue = GetPointerValue();
-				if (!hit[3]) {
-					SnapValue(pointerValue, &value);
-				}
-				else {
-					m_dragging = 1;
-					value = pointerValue;
-				}
-			}
-		}
-		else {
+		if (m_dragging != 0) {
 			navigation->ReadDirectionInput(1);
 			LegoFloat pointerValue = GetPointerValue();
 			value = pointerValue;
 			if ((navigation->m_heldButtons & 1) == 0) {
 				SnapValue(pointerValue, &value);
 				m_dragging = 0;
+			}
+		}
+		else if (any != 0 && (1 & navigation->m_pressedButtons) != 0) {
+			LegoFloat pointerValue = GetPointerValue();
+			if (hit[3]) {
+				m_dragging = 1;
+				value = pointerValue;
+			}
+			else {
+				SnapValue(pointerValue, &value);
 			}
 		}
 	}
@@ -126,7 +129,7 @@ LegoU32 MenuRangeSlider::HandleInput(LegoU32* p_result, const LegoU32* p_input)
 		}
 	}
 	if (value >= 0) {
-		if (1 <= value) {
+		if (value >= 1) {
 			value = 1;
 		}
 	}
@@ -148,7 +151,7 @@ LegoU32 MenuRangeSlider::HandleInput(LegoU32* p_result, const LegoU32* p_input)
 			m_displayedValue -= m_displayStep;
 		}
 		else {
-			m_displayedValue = m_displayStep + m_displayedValue;
+			m_displayedValue = m_displayedValue + m_displayStep;
 		}
 		UpdateMarker();
 	}

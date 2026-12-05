@@ -82,20 +82,25 @@ LegoU8* CollisionResourceChildren::Serialize(LegoU8* p_cursor, LegoU32* p_size, 
 	}
 	LegoU32 bytes = m_transformCount * 0x30;
 	CopyMemoryBlock(p_cursor, m_transformRecords, bytes);
-	p_cursor += bytes;
 	*p_size += bytes;
+	p_cursor += bytes;
 	bytes = m_transformCount * 4;
+	LegoS32 index;
 	CopyMemoryBlock(p_cursor, m_indices, bytes);
-	*p_size += bytes;
 	p_cursor += bytes;
+	*p_size += bytes;
 	bytes = m_childCount * 4;
 	CopyMemoryBlock(p_cursor, m_children, bytes);
-	*p_size += bytes;
 	p_cursor += bytes;
-	for (LegoS32 index = 0; index < m_childCount; index++) {
-		LegoU32 childSize;
-		p_cursor = m_children[index]->Serialize((CollisionResource*) p_cursor, &childSize, p_limit);
-		*p_size += childSize;
+	index = 0;
+	*p_size += bytes;
+	if (index < m_childCount) {
+		do {
+			LegoU32 childSize;
+			p_cursor = m_children[index]->Serialize((CollisionResource*) p_cursor, &childSize, p_limit);
+			*p_size += childSize;
+			index += 1;
+		} while (index < m_childCount);
 	}
 	return p_cursor;
 }
@@ -211,28 +216,28 @@ LegoU8* CollisionResource::Serialize(CollisionResource* p_target, LegoU32* p_siz
 // STUB: LEGORACERS2 0x004fab80
 LegoU8* CollisionGeometryStorage::Serialize(LegoU8* p_cursor, LegoU32* p_size, LegoU32 p_limit)
 {
-	if (m_compound != NULL) {
+	if (m_compound) {
 		CopyMemoryBlock(p_cursor, m_compound, sizeof(CollisionCompoundTriangles));
 		p_cursor += sizeof(CollisionCompoundTriangles);
 		*p_size += sizeof(CollisionCompoundTriangles);
 	}
-	if (m_simple != NULL) {
+	if (m_simple != 0) {
 		CopyMemoryBlock(p_cursor, m_simple, sizeof(CollisionSimpleTriangles));
 		p_cursor += sizeof(CollisionSimpleTriangles);
 		*p_size += sizeof(CollisionSimpleTriangles);
 	}
 	LegoU32 bytes = m_sphereCount * sizeof(CollisionSphereRecord);
 	CopyMemoryBlock(p_cursor, m_spheres, bytes);
-	*p_size += bytes;
 	p_cursor += bytes;
+	*p_size += bytes;
 	bytes = m_boxCount * sizeof(CollisionBoxRecord);
 	CopyMemoryBlock(p_cursor, m_boxes, bytes);
-	*p_size += bytes;
 	p_cursor += bytes;
-	if (m_compound != NULL) {
+	*p_size += bytes;
+	if (m_compound) {
 		p_cursor = m_compound->Serialize(p_cursor, p_size, p_limit);
 	}
-	if (m_simple != NULL) {
+	if (m_simple) {
 		p_cursor = m_simple->Serialize(p_cursor, p_size, p_limit);
 	}
 	return p_cursor;

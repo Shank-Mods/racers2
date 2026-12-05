@@ -365,41 +365,47 @@ LegoBool32 MenuManager::ProcessMenuWidgetsInput(
 // STUB: LEGORACERS2 0x00422c60
 void MenuManager::UpdateMenuInteractionWidgets(const SecondaryManagerMediaSlot* p_input)
 {
-	if (m_unk0x198 == 0 || m_unk0x1a8 != 0) {
+	if (!m_unk0x198 || m_unk0x1a8) {
 		return;
 	}
-	if (m_unk0x19c == 22) {
+	if (m_unk0x19c != 22) {
+		if (m_unk0x19c != 23) {
+			if (m_unk0x19c == 26) {
+				MenuWidgetBase* widget = m_widgets[17];
+				LegoU32 output = (LegoU32) p_input;
+				LegoU32 result = DecompThiscall(&widget->m_vtable->m_unk0x10, widget, &output, (const LegoU32*) p_input);
+				if (result == 2) {
+					DecompThiscallFunction(&ApplyMenuConfirmAction, this);
+				}
+				if ((LegoS32) output != -1) {
+					PlayMenuInteractionSound(output);
+				}
+				if ((m_unk0x1e0 & 1) && !(*(LegoU32*) (0x48 + (LegoU8*) widget))) {
+					SetInputEnabled(1);
+				}
+			}
+		}
+		else {
+			LegoS32 i = 14;
+			while (i < 17) {
+				MenuWidgetBase* widget = m_widgets[i];
+				if (widget->m_state) {
+					LegoU32 output;
+					DecompThiscall(&widget->m_vtable->m_unk0x10, widget, &output, (const LegoU32*) p_input);
+				}
+				i += 1;
+			}
+			if (m_unk0x1e0 & 1) {
+				LegoU8* network = (LegoU8*) g_gameController.m_networkApp;
+				if ((*(LegoU32*) (network + 0x60) != 2 && *(LegoU32*) (network + 0x64) != 4) ||
+					!(*(LegoU32*) (network + 0x2a84))) {
+					SetInputEnabled(1);
+				}
+			}
+		}
+	}
+	else {
 		RefreshMenuNetworkList();
-	}
-	else if (m_unk0x19c == 23) {
-		for (LegoS32 i = 14; i < 17; ++i) {
-			MenuWidgetBase* widget = m_widgets[i];
-			if (widget->m_state != 0) {
-				LegoU32 output;
-				DecompThiscall(&widget->m_vtable->m_unk0x10, widget, &output, (const LegoU32*) p_input);
-			}
-		}
-		if ((m_unk0x1e0 & 1) != 0) {
-			LegoU8* network = (LegoU8*) g_gameController.m_networkApp;
-			if ((*(LegoU32*) (network + 0x60) != 2 && *(LegoU32*) (network + 0x64) != 4) ||
-				*(LegoU32*) (network + 0x2a84) == 0) {
-				SetInputEnabled(1);
-			}
-		}
-	}
-	else if (m_unk0x19c == 26) {
-		MenuWidgetBase* widget = m_widgets[17];
-		LegoU32 output = (LegoU32) p_input;
-		LegoU32 result = DecompThiscall(&widget->m_vtable->m_unk0x10, widget, &output, (const LegoU32*) p_input);
-		if (result == 2) {
-			DecompThiscallFunction(&ApplyMenuConfirmAction, this);
-		}
-		if ((LegoS32) output != -1) {
-			PlayMenuInteractionSound(output);
-		}
-		if ((m_unk0x1e0 & 1) != 0 && *(LegoU32*) ((LegoU8*) widget + 0x48) == 0) {
-			SetInputEnabled(1);
-		}
 	}
 }
 

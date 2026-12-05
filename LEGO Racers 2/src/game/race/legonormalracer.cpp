@@ -145,7 +145,7 @@ static inline const Vector3* GetMobilePosition(GameObject* p_mobile)
 	return DecompThiscall(&MobileTransformDispatch(transform)->m_position, transform);
 }
 
-static inline const Quaternion* GetMobileOrientation(GameObject* p_mobile)
+static const Quaternion* GetMobileOrientation(GameObject* p_mobile)
 {
 	PhysicalLifecycleState* transform = MobileTransform(p_mobile);
 	return DecompThiscall(&MobileTransformDispatch(transform)->m_orientation, transform);

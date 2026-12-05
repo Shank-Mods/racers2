@@ -185,16 +185,22 @@ LegoU32 MenuCarPreviewSelector::HandleInput(LegoU32* p_result, const LegoU32* p_
 	if (m_disabled == 0) {
 		LegoS32 direction = GetNavigationDirection(p_input, 1);
 		if (direction != 0) {
+			void* choice;
 			LegoS32 previous = m_selection;
 			do {
 				m_selection += direction;
 				if (m_selection < 0) {
-					m_selection = m_unk0x14 == 0 ? 0 : m_count - 1;
+					if (m_unk0x14 != 0) {
+						m_selection = m_count - 1;
+					}
+					else {
+						m_selection = 0;
+					}
 				}
-				else if (m_count - 1 < m_selection) {
+				else if (m_selection > m_count - 1) {
 					m_selection = m_unk0x14 == 0 ? m_count - 1 : 0;
 				}
-				void* choice = (void*) (size_t) m_choices[m_selection];
+				choice = (void*) (size_t) m_choices[m_selection];
 				if (*(LegoU32*) choice != 0 || m_selection == previous) {
 					break;
 				}
@@ -229,7 +235,7 @@ void MenuCarPreviewSelector::SetClipRectangle(const LegoFloat* p_topLeft, const 
 {
 	SetChildClipRectangle(p_topLeft, p_bottomRight);
 	LegoFloat size[2] = {p_bottomRight[0] - p_topLeft[0], p_bottomRight[1] - p_topLeft[1]};
-	if (m_size[0] < size[0]) {
+	if (size[0] > m_size[0]) {
 		size[0] = m_size[0];
 	}
 	if (size[1] > m_size[1]) {
@@ -241,17 +247,22 @@ void MenuCarPreviewSelector::SetClipRectangle(const LegoFloat* p_topLeft, const 
 // STUB: LEGORACERS2 0x0042bb90
 void MenuCarPreviewSelector::UpdateBounds()
 {
+	LegoFloat right;
 	MenuWidgetBase::UpdateBounds();
 	LegoFloat width = (LegoFloat) (LegoS32) g_displayConfiguration->m_width;
 	LegoFloat height = (LegoFloat) (LegoS32) g_displayConfiguration->m_height;
-	if (0.001f <= width && 0.001f <= height) {
-		PreviewCameraRectangle* camera = (PreviewCameraRectangle*) m_camera;
+	if (width >= 0.001f && height >= 0.001f) {
+		PreviewCameraRectangle* camera;
+		LegoFloat top;
+		LegoFloat bottom;
+		camera = (PreviewCameraRectangle*) m_camera;
 		LegoFloat inverseWidth = 1.0f / width;
-		LegoFloat inverseHeight = 1.0f / height;
 		LegoFloat left = (LegoFloat) camera->m_left * inverseWidth;
-		LegoFloat top = (LegoFloat) camera->m_top * inverseHeight;
-		LegoFloat right = (LegoFloat) camera->m_width * inverseWidth + left;
-		LegoFloat bottom = (LegoFloat) camera->m_height * inverseHeight + top;
+		LegoFloat inverseHeight = 1.0f / height;
+		top = (LegoFloat) camera->m_top * inverseHeight;
+		bottom = top;
+		right = left + ((LegoFloat) camera->m_width * inverseWidth);
+		bottom += ((LegoFloat) camera->m_height * inverseHeight);
 		if (left < m_bounds[0]) {
 			m_bounds[0] = left;
 		}

@@ -327,22 +327,22 @@ void CharacterVisual::UpdateCharacterIdleAnimation(LegoFloat p_elapsed)
 	FoyerAnimationControllerView* animation = CharacterAnimation(this);
 	LegoFloat& elapsed = CharacterField<LegoFloat>(this, 0x138);
 	elapsed += p_elapsed;
-	if (elapsed > 0.25f) {
-		if (elapsed >= CharacterField<LegoFloat>(this, 0x13c)) {
-			StartCharacterIdleAnimation("IDLE_LOOP", 1.0f, 1);
+	if (!(elapsed > 0.25f)) {
+		LegoFloat blend = elapsed * 4.0f;
+		if (CharacterField<LegoU32>(this, 0x144) != 1) {
+			blend = 1.0f - blend;
 		}
-		else if (CharacterField<const LegoChar*>(this, 0x140) != NULL) {
+		DecompThiscallFunctionVoid(&SetFoyerAnimationBlend, animation, blend);
+	}
+	else if (!(elapsed >= CharacterField<LegoFloat>(this, 0x13c))) {
+		if (CharacterField<const LegoChar*>(this, 0x140) != NULL) {
 			const LegoChar* queued = CharacterField<const LegoChar*>(this, 0x140);
 			CharacterField<const LegoChar*>(this, 0x140) = NULL;
 			StartCharacterIdleAnimation(queued, 1.0f, 0);
 		}
 	}
 	else {
-		LegoFloat blend = elapsed * 4.0f;
-		if (CharacterField<LegoU32>(this, 0x144) != 1) {
-			blend = 1.0f - blend;
-		}
-		DecompThiscallFunctionVoid(&SetFoyerAnimationBlend, animation, blend);
+		StartCharacterIdleAnimation("IDLE_LOOP", 1.0f, 1);
 	}
 	LegoFloat& blinkTime = CharacterField<LegoFloat>(this, 0x150);
 	blinkTime += p_elapsed;
@@ -478,10 +478,115 @@ void CharacterVisual::EnterCharacterRunningMode()
 // STUB: LEGORACERS2 0x00450720
 void CharacterVisual::UpdateCharacterRunningAnimation(LegoFloat p_elapsed)
 {
+	LegoFloat angle;
 	FoyerAnimationControllerView* animation = CharacterAnimation(this);
-	LegoU32 input = LR2_LE_WORD(*((LegoRacer*) (CharacterField<void*>(this, 0x5c)))->GetCharacterControllerInput(0));
+	LegoU32 input;
+	input = LR2_LE_WORD(*((LegoRacer*) (CharacterField<void*>(this, 0x5c)))->GetCharacterControllerInput(0));
 	LegoU32& state = CharacterField<LegoU32>(this, 0x11c);
-	if (state == 2) {
+	if (state != 2) {
+		if (state != 3) {
+			if (CharacterField<LegoU32>(m_body, 0x2a8) & 4) {
+				state = 2;
+				CharacterField<LegoFloat>(this, 0x124) = 0.0f;
+				CharacterField<LegoFloat>(this, 0x120) = 0.0f;
+				CharacterField<LegoFloat>(this, 0x12c) = 1.25f;
+			}
+		}
+		else {
+			LegoFloat mode;
+			LegoFloat& run = CharacterField<LegoFloat>(this, 0x124);
+			if (input & 0x100) {
+				run += 0.05f;
+				if (run > 1.0f) {
+					run = 1.0f;
+				}
+			}
+			else {
+				run -= 0.03f;
+				if (run < 0.0f) {
+					run = 0.0f;
+				}
+			}
+			LegoFloat& turn = CharacterField<LegoFloat>(this, 0x128);
+			LegoFloat steer = (LegoS8) (input >> 16) * 0.007874015718698502f;
+			angle = 0.0f;
+			LegoFloat delta = 3.0f * p_elapsed;
+			if (steer > 0.1f) {
+				turn -= delta;
+				angle = 100.0f;
+				if (turn < -1.0f) {
+					turn = -1.0f;
+				}
+			}
+			else if (steer < -0.1f) {
+				turn += delta;
+				angle = -100.0f;
+				if (turn > 1.0f) {
+					turn = 1.0f;
+				}
+			}
+			else if (turn < 0.0f) {
+				turn += delta;
+				if (turn > 0.0f) {
+					turn = 0.0f;
+				}
+			}
+			else if (turn > 0.0f) {
+				turn -= delta;
+				if (turn < 0.0f) {
+					turn = 0.0f;
+				}
+			}
+			LegoFloat left = run * turn;
+			LegoFloat right = -left;
+			if (left < 0.0f) {
+				left = 0.0f;
+			}
+			if (right < 0.0f) {
+				right = 0.0f;
+			}
+			DecompThiscallFunctionVoid(&SetFoyerAnimationLayerValueReordered, animation, CharacterFloatBits(left), 2);
+			DecompThiscallFunctionVoid(&SetFoyerAnimationLayerValueReordered, animation, CharacterFloatBits(right), 3);
+			DecompThiscallFunctionVoid(&SetFoyerAnimationBlend, animation, 1.0f - run);
+			if (angle) {
+				DecompThiscallFunctionVoid(&TurnCharacterBody, m_body, angle);
+			}
+			mode = CharacterField<LegoFloat>(CharacterField<void*>(this, 0x5c), 0x194);
+			LegoFloat& speed = CharacterField<LegoFloat>(this, 0x12c);
+			if (mode) {
+				speed += p_elapsed + p_elapsed;
+				LegoFloat maximum = mode == 0.25f ? 3.0f : 4.0f;
+				if (speed > maximum) {
+					speed = maximum;
+				}
+				Matrix3 rotation;
+				rotation.FUN_004a4d30(&CharacterField<Quaternion>(m_body->m_unk0x48, 0x8c).m_x);
+				Vector3 direction;
+				direction.m_x = rotation.m_values[0][1];
+				direction.m_y = rotation.m_values[1][1];
+				direction.m_z = rotation.m_values[2][1];
+				if (direction.m_y > 0.25f) {
+					Vector3 position = CharacterField<Vector3>(this, 0x18c);
+					position.m_y += 0.2f;
+					DecompThiscallFunctionVoid(&AddCharacterFootstepTrail, CharacterField<void*>((void*) g_gameController.m_effectsManager, 0x88), &position, &direction, m_object.m_lifecycle0x54, 1);
+				}
+			}
+			else {
+				speed -= p_elapsed * 5.0f;
+				if (speed < 1.25f) {
+					speed = 1.25f;
+				}
+			}
+			DecompThiscallFunctionVoid(&SetFoyerAnimationLayerValue, animation, 1, CharacterFloatBits(speed));
+			DecompThiscallFunctionVoid(&SetFoyerAnimationLayerValue, animation, 2, CharacterFloatBits(speed));
+			DecompThiscallFunctionVoid(&SetFoyerAnimationLayerValue, animation, 3, CharacterFloatBits(speed));
+			DecompThiscallFunctionVoid(&ApplyCharacterBodyMotion, m_body, ((1.75f + 1.25f) / (speed + 1.75f)) * 5.0f, 1);
+			if (run > 0.05f) {
+				DecompThiscallFunctionVoid(&UpdateCharacterFootstepAudio, m_body, 1);
+			}
+		}
+	}
+	else {
 		LegoFloat& blend = CharacterField<LegoFloat>(this, 0x120);
 		blend += p_elapsed * 3.0f;
 		DecompThiscallFunctionVoid(&SetFoyerAnimationBlend, animation, blend);
@@ -497,106 +602,6 @@ void CharacterVisual::UpdateCharacterRunningAnimation(LegoFloat p_elapsed)
 			blend = 0.0f;
 			CharacterField<LegoU32>(m_body, 0xf4) =
 				CharacterField<LegoU32>(CharacterField<void*>(this, 0x5c), 0x60) + 1;
-		}
-	}
-	else if (state != 3) {
-		if ((CharacterField<LegoU32>(m_body, 0x2a8) & 4) != 0) {
-			state = 2;
-			CharacterField<LegoFloat>(this, 0x124) = 0.0f;
-			CharacterField<LegoFloat>(this, 0x120) = 0.0f;
-			CharacterField<LegoFloat>(this, 0x12c) = 1.25f;
-		}
-	}
-	else {
-		LegoFloat& run = CharacterField<LegoFloat>(this, 0x124);
-		if ((input & 0x100) != 0) {
-			run += 0.05f;
-			if (run > 1.0f) {
-				run = 1.0f;
-			}
-		}
-		else {
-			run -= 0.03f;
-			if (run < 0.0f) {
-				run = 0.0f;
-			}
-		}
-		LegoFloat& turn = CharacterField<LegoFloat>(this, 0x128);
-		LegoFloat steer = (LegoS8) (input >> 16) * 0.007874015718698502f;
-		LegoFloat angle = 0.0f;
-		LegoFloat delta = p_elapsed * 3.0f;
-		if (steer > 0.1f) {
-			turn -= delta;
-			angle = 100.0f;
-			if (turn < -1.0f) {
-				turn = -1.0f;
-			}
-		}
-		else if (steer < -0.1f) {
-			turn += delta;
-			angle = -100.0f;
-			if (turn > 1.0f) {
-				turn = 1.0f;
-			}
-		}
-		else if (turn < 0.0f) {
-			turn += delta;
-			if (turn > 0.0f) {
-				turn = 0.0f;
-			}
-		}
-		else if (turn > 0.0f) {
-			turn -= delta;
-			if (turn < 0.0f) {
-				turn = 0.0f;
-			}
-		}
-		LegoFloat left = run * turn;
-		LegoFloat right = -left;
-		if (left < 0.0f) {
-			left = 0.0f;
-		}
-		if (right < 0.0f) {
-			right = 0.0f;
-		}
-		DecompThiscallFunctionVoid(&SetFoyerAnimationLayerValueReordered, animation, CharacterFloatBits(left), 2);
-		DecompThiscallFunctionVoid(&SetFoyerAnimationLayerValueReordered, animation, CharacterFloatBits(right), 3);
-		DecompThiscallFunctionVoid(&SetFoyerAnimationBlend, animation, 1.0f - run);
-		if (angle != 0.0f) {
-			DecompThiscallFunctionVoid(&TurnCharacterBody, m_body, angle);
-		}
-		LegoFloat mode = CharacterField<LegoFloat>(CharacterField<void*>(this, 0x5c), 0x194);
-		LegoFloat& speed = CharacterField<LegoFloat>(this, 0x12c);
-		if (mode == 0.0f) {
-			speed -= p_elapsed * 5.0f;
-			if (speed < 1.25f) {
-				speed = 1.25f;
-			}
-		}
-		else {
-			speed += p_elapsed + p_elapsed;
-			LegoFloat maximum = mode == 0.25f ? 3.0f : 4.0f;
-			if (speed > maximum) {
-				speed = maximum;
-			}
-			Matrix3 rotation;
-			rotation.FUN_004a4d30(&CharacterField<Quaternion>(m_body->m_unk0x48, 0x8c).m_x);
-			Vector3 direction;
-			direction.m_x = rotation.m_values[0][1];
-			direction.m_y = rotation.m_values[1][1];
-			direction.m_z = rotation.m_values[2][1];
-			if (direction.m_y > 0.25f) {
-				Vector3 position = CharacterField<Vector3>(this, 0x18c);
-				position.m_y += 0.2f;
-				DecompThiscallFunctionVoid(&AddCharacterFootstepTrail, CharacterField<void*>((void*) g_gameController.m_effectsManager, 0x88), &position, &direction, m_object.m_lifecycle0x54, 1);
-			}
-		}
-		DecompThiscallFunctionVoid(&SetFoyerAnimationLayerValue, animation, 1, CharacterFloatBits(speed));
-		DecompThiscallFunctionVoid(&SetFoyerAnimationLayerValue, animation, 2, CharacterFloatBits(speed));
-		DecompThiscallFunctionVoid(&SetFoyerAnimationLayerValue, animation, 3, CharacterFloatBits(speed));
-		DecompThiscallFunctionVoid(&ApplyCharacterBodyMotion, m_body, ((1.75f + 1.25f) / (1.75f + speed)) * 5.0f, 1);
-		if (run > 0.05f) {
-			DecompThiscallFunctionVoid(&UpdateCharacterFootstepAudio, m_body, 1);
 		}
 	}
 	SynchronizeHead();

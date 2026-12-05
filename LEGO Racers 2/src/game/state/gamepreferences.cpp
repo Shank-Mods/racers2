@@ -12,7 +12,7 @@
 #include "platform/host/hostsettings.h"
 #endif
 
-// STUB: LEGORACERS2 0x0040a540
+// FUNCTION: LEGORACERS2 0x0040a540
 LegoBool32 GameController::AccessGameLanguagePreference(LegoU32 p_write, LegoS32* p_language)
 {
 #if LR2_PLATFORM_LAYER
@@ -52,21 +52,21 @@ LegoBool32 GameController::AccessGameLanguagePreference(LegoU32 p_write, LegoS32
 		&key,
 		&disposition
 	);
-	if (p_write == 0) {
-		if (disposition == REG_OPENED_EXISTING_KEY) {
-			DWORD size = 4;
-			LegoS32 language;
-			if (RegQueryValueEx(key, "Language", NULL, NULL, (BYTE*) &language, &size) == ERROR_SUCCESS) {
-				*p_language = language;
-				if (language >= 0 && language < 9) {
-					result = TRUE;
-				}
-			}
+	if (p_write != 0) {
+		if (*p_language >= 0 && *p_language < 9) {
+			RegSetValueEx(key, "Language", 0, REG_DWORD, (const BYTE*) p_language, 4);
+			result = TRUE;
 		}
 	}
-	else if (*p_language >= 0 && *p_language < 9) {
-		RegSetValueEx(key, "Language", 0, REG_DWORD, (const BYTE*) p_language, 4);
-		result = TRUE;
+	else if (disposition == REG_OPENED_EXISTING_KEY) {
+		DWORD size = 4;
+		LegoS32 language;
+		if (RegQueryValueEx(key, "Language", NULL, NULL, (BYTE*) &language, &size) == ERROR_SUCCESS) {
+			*p_language = language;
+			if (language >= 0 && language < 9) {
+				result = TRUE;
+			}
+		}
 	}
 	RegCloseKey(key);
 	return result;

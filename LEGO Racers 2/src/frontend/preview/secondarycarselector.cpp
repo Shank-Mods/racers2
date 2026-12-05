@@ -2374,7 +2374,7 @@ void SecondaryCarSelector::BeginSecondaryCarSelection(LegoU32 p_player, LegoS32 
 	SetSecondaryBricksLeftText();
 }
 
-static inline void ShowSecondaryCarHelp(SecondaryCarSelector* p_selector)
+static void ShowSecondaryCarHelp(SecondaryCarSelector* p_selector)
 {
 	ShowNpcHelpText(g_gameController.m_npcTextManager, NULL, 0, 3, -1.0f, p_selector->m_player);
 }
@@ -2998,7 +2998,12 @@ static void __cdecl DefineSecondaryBrickSelectionItem(
 	values[10] = p_pool->GetSecondaryBrickOrientation(p_brick);
 	LegoFloat offset = p_pool->GetSecondaryBrickOffset(p_brick);
 	memcpy(values + 11, &offset, 4);
-	values[8] = p_category == 0 ? FindSecondaryChassisTag(p_path) : -1;
+	if (p_category == 0) {
+		values[8] = FindSecondaryChassisTag(p_path);
+	}
+	else {
+		values[8] = -1;
+	}
 	for (LegoS32 index = 12; index < 17; ++index) {
 		values[index] = -1;
 	}
@@ -3013,15 +3018,10 @@ void SecondaryCarSelector::ReturnToSecondaryCarPicker()
 	SelectionGrid* grid = &m_grid;
 	SelectionGridChoice choice;
 	DecompThiscallFunction(&GetSelectionGridChoice, grid, (LegoU32*) &choice);
+	LegoBool32 toParent;
 	UpdateBrickItems();
 	LegoS32 placed = m_builder->m_placedCount;
-	LegoBool32 toParent;
-	if (choice.m_category == 3) {
-		toParent = placed >= 0;
-	}
-	else {
-		toParent = choice.m_category >= 2 && choice.m_category <= 8 && placed == 0;
-	}
+	toParent = 3 == choice.m_category ? placed >= 0 : choice.m_category >= 2 && choice.m_category <= 8 && placed == 0;
 	if (toParent) {
 		grid->SelectParentGridCategory();
 	}

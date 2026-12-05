@@ -178,36 +178,36 @@ LegoFloat DisplayRenderer::GetMaximumDirectionalLightIntensity()
 // STUB: LEGORACERS2 0x004cb530
 void UpdateTerrainLodMetrics(Terrain* p_terrain)
 {
+	LegoFloat zScale;
 	LegoU8* terrainBytes = (LegoU8*) p_terrain;
+	zScale = *(LegoFloat*) (terrainBytes + 0x140);
 	LegoFloat maximumScale = *(LegoFloat*) (terrainBytes + 0x138);
-	LegoFloat zScale = *(LegoFloat*) (terrainBytes + 0x140);
 	if (maximumScale < zScale) {
 		maximumScale = zScale;
 	}
 
-	LegoFloat projectedScale =
-		g_displayRenderer->m_vtable->m_scaleProjectionCoordinate(g_displayRenderer, NULL, maximumScale, 1.0f);
+	LegoFloat minimumScale;
+	LegoFloat projectedScale = g_displayRenderer->m_vtable->m_scaleProjectionCoordinate(g_displayRenderer, NULL, maximumScale, 1.0f);
 	LegoS32 detailLevel = g_displayRenderer->m_unk0x4d0;
 	LegoFloat detailScale;
-	if (detailLevel < 8) {
-		detailScale = 68.0f - (LegoFloat) (8 - detailLevel) * 8.0f;
-	}
-	else {
-		detailScale = (LegoFloat) (detailLevel - 8) * 30.0f + 68.0f;
-	}
-	projectedScale /= 2.0f / detailScale;
+	detailScale = detailLevel < 8 ? 68.0f - (LegoFloat) (8 - detailLevel) * 8.0f : (LegoFloat) (detailLevel - 8) * 30.0f + 68.0f;
 
-	LegoFloat minimumScale = *(LegoFloat*) (terrainBytes + 0x1f0) * 0.5f * 1.1f;
-	if (projectedScale < minimumScale) {
+	projectedScale /= 2.0f / detailScale;
+	minimumScale = (*(LegoFloat*) (terrainBytes + 0x1f0) * 0.5f) * 1.1f;
+	if (minimumScale > projectedScale) {
 		projectedScale = minimumScale;
 	}
+	LegoS32 doubledIndex = 1;
 	LegoFloat* thresholds = (LegoFloat*) (terrainBytes + 0x1dc);
 	thresholds[0] = projectedScale;
-	for (LegoS32 doubledIndex = 1; doubledIndex < 4; doubledIndex++) {
+	while (doubledIndex < 4) {
 		thresholds[doubledIndex] = thresholds[doubledIndex - 1] + thresholds[doubledIndex - 1];
+		++doubledIndex;
 	}
-	for (LegoS32 squaredIndex = 0; squaredIndex < 4; squaredIndex++) {
+	LegoS32 squaredIndex = 0;
+	while (squaredIndex < 4) {
 		thresholds[squaredIndex] *= thresholds[squaredIndex];
+		squaredIndex++;
 	}
 }
 

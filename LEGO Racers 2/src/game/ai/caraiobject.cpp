@@ -727,6 +727,9 @@ static LegoU32 __fastcall UpdateCarAIObject(GameObject* p_object, void*, LegoFlo
 // STUB: LEGORACERS2 0x00456a00
 void CarAIObject::Steer(LegoFloat p_elapsed)
 {
+	LegoFloat distance;
+	LegoFloat brakeSpeed;
+	LegoFloat coastSpeed;
 	const AIRouteRecord* record = NULL;
 	if (m_supervisor->m_sectionCount > 0 && m_section != NULL) {
 		record = &m_section->m_records[m_unk0x6c];
@@ -735,7 +738,7 @@ void CarAIObject::Steer(LegoFloat p_elapsed)
 	Vector3 target;
 	if (m_state == e_stateDriving) {
 		Vector3 heading;
-		if (m_velocityDirection.m_x == 0.0f && m_velocityDirection.m_z == 0.0f) {
+		if (m_velocityDirection.m_x == 0.0f && !m_velocityDirection.m_z) {
 			GetRotationColumn(GetBodyRotation(GetObjectBody(m_mobile)), 2, &heading);
 		}
 		else {
@@ -770,7 +773,7 @@ void CarAIObject::Steer(LegoFloat p_elapsed)
 	}
 	axis.Normalize();
 	target.Normalize();
-	LegoFloat cosine = target.m_x * axis.m_x + target.m_z * axis.m_z + target.m_y * axis.m_y;
+	LegoFloat cosine = target.m_y * axis.m_y + (target.m_x * axis.m_x + target.m_z * axis.m_z);
 	if (cosine > 1.0f) {
 		cosine = 1.0f;
 	}
@@ -820,17 +823,26 @@ void CarAIObject::Steer(LegoFloat p_elapsed)
 			lateral.Normalize();
 		}
 
-		LegoFloat offset = lateral.m_x * toPoint.m_x + lateral.m_z * toPoint.m_z + lateral.m_y * toPoint.m_y;
-		LegoFloat widthB = record->m_widthB;
+		LegoFloat offset = toPoint.m_y * lateral.m_y + (lateral.m_x * toPoint.m_x + lateral.m_z * toPoint.m_z);
 		LegoFloat widthA = record->m_widthA;
-		LegoFloat distance;
+		LegoFloat widthB = record->m_widthB;
 		if (offset >= 0.0f) {
 			distance = offset;
-			m_laneOffset = m_forward == 0 ? offset / widthB : offset / widthA;
+			if (m_forward == 0) {
+				m_laneOffset = offset / widthB;
+			}
+			else {
+				m_laneOffset = offset / widthA;
+			}
 		}
 		else {
 			distance = -offset;
-			m_laneOffset = m_forward != 0 ? offset / widthB : offset / widthA;
+			if (m_forward != 0) {
+				m_laneOffset = offset / widthB;
+			}
+			else {
+				m_laneOffset = offset / widthA;
+			}
 		}
 		if (m_lane > 5.0f) {
 			m_safePosition = *GetBodyPosition(GetObjectBody(m_mobile));
@@ -871,8 +883,6 @@ void CarAIObject::Steer(LegoFloat p_elapsed)
 			scale *= *(LegoFloat*) &racer->m_unk0x7c + 1.0f;
 		}
 		LegoFloat slowness = 1.0f - scale;
-		LegoFloat coastSpeed;
-		LegoFloat brakeSpeed;
 		if (GetGameControllerSession()->m_selectedMode == 1) {
 			coastSpeed = (g_carAITopSpeed - g_carAIEasyCoastFloor) * slowness + g_carAIEasyCoastFloor;
 			brakeSpeed = (g_carAITopSpeed - g_carAIEasyBrakeFloor) * slowness + g_carAIEasyBrakeFloor;
@@ -1270,19 +1280,20 @@ LegoBool32 CarAIObject::OvertakeTarget()
 		velocity.Normalize();
 	}
 	Vector3 targetVelocity = GetObjectBody(m_target->m_base.m_owner)->m_linearVelocity;
-	LegoFloat closing = m_speed - (velocity.m_z * targetVelocity.m_z + velocity.m_y * targetVelocity.m_y +
-								   targetVelocity.m_x * velocity.m_x);
+	LegoFloat closing = m_speed - (velocity.m_y * targetVelocity.m_y + targetVelocity.m_z * velocity.m_z +
+								   velocity.m_x * targetVelocity.m_x);
 	if (LengthSquared(&targetVelocity) >= 0.001f) {
 		targetVelocity.Normalize();
 	}
 
 	if (offset < 1.0) {
+		LegoFloat distance;
 		const Vector3* position = GetBodyPosition(GetObjectBody(m_mobile));
 		Vector3 toTarget;
 		toTarget.m_x = targetPosition.m_x - position->m_x;
 		toTarget.m_y = targetPosition.m_y - position->m_y;
 		toTarget.m_z = targetPosition.m_z - position->m_z;
-		LegoFloat distance = toTarget.Normalize();
+		distance = toTarget.Normalize();
 		if (CarAIRandom() < m_traitPatience) {
 			return result;
 		}
@@ -1843,7 +1854,7 @@ void CarAIObject::FireAtRacerAhead()
 	GetRotationColumn(GetBodyRotation(GetObjectBody(m_mobile)), 2, &forward);
 	GetRotationColumn(GetBodyRotation(GetObjectBody(m_mobile)), 1, &up);
 	GameControllerSession* session = GetGameControllerSession();
-	for (LegoS32 index = 0; index < (LegoS32) session->m_unk0x18; index++) {
+	for (LegoS32 index = 0; (LegoS32) session->m_unk0x18 > index; ++index) {
 		GameObject* mobile = ((LegoRacer*) session->m_unk0x28[index])->m_mobile;
 		Vector3 position = *GetBodyPosition(GetObjectBody(mobile));
 		// Retail classifies the position itself, not its offset from the car.
@@ -1863,13 +1874,14 @@ void CarAIObject::FireAtRacerAhead()
 
 	GetRotationColumn(GetBodyRotation(GetObjectBody(m_mobile)), 2, &forward);
 	forward.m_y = 0.0f;
-	if (forward.m_z * forward.m_z + forward.m_x * forward.m_x < 0.001f) {
+	if (forward.m_x * forward.m_x + forward.m_z * forward.m_z < 0.001f) {
 		SetVector(&forward, 0.0f, 0.0f, 1.0f);
 	}
 	else {
 		forward.Normalize();
 	}
-	for (LegoS32 other = 0; other < count; other++) {
+	LegoS32 other = 0;
+	while (other < count) {
 		Vector3 toRacer = *GetBodyPosition(GetObjectBody(ahead[other]));
 		const Vector3* position = GetBodyPosition(GetObjectBody(m_mobile));
 		toRacer.m_x -= position->m_x;
@@ -1881,7 +1893,7 @@ void CarAIObject::FireAtRacerAhead()
 		else {
 			toRacer.Normalize();
 		}
-		LegoFloat cosine = toRacer.m_z * forward.m_z + toRacer.m_y * forward.m_y + toRacer.m_x * forward.m_x;
+		LegoFloat cosine = toRacer.m_x * forward.m_x + (toRacer.m_z * forward.m_z + toRacer.m_y * forward.m_y);
 		if (cosine > 1.0f) {
 			cosine = 1.0f;
 		}
@@ -1893,6 +1905,7 @@ void CarAIObject::FireAtRacerAhead()
 			m_fireTime = g_carAIFireDelay;
 			return;
 		}
+		other++;
 	}
 }
 

@@ -1565,8 +1565,8 @@ void TerrainVertexGrid::CreateMipEdgeData(const TerrainVertexGrid* p_coarser)
 void ComputeTerrainTileBounds(TerrainObject* p_terrain)
 {
 	LegoFloat largest = 0.0f;
-	LegoFloat widest = 0.0f;
 	LegoU8* tile = (LegoU8*) p_terrain->m_tiles + 0x10;
+	LegoFloat widest = 0.0f;
 	for (LegoS32 count = p_terrain->m_tileCount; count > 0; count--, tile += 0x120) {
 		const Vector3* minimum = (const Vector3*) tile;
 		const Vector3* maximum = (const Vector3*) (tile + 0x70);
@@ -1748,10 +1748,14 @@ void TerrainObject::FillLayerImageBlock(BitmapImage* p_image, LegoS32 p_tile, Le
 	LegoS32 blockHeight = (p_image->m_height - 1) / m_tileRows;
 	LegoS32 blockRow = p_tile % m_tileColumns;
 	LegoS32 blockColumn = p_tile / m_tileColumns;
-	LegoU8* pixel = p_image->m_pixels + p_image->m_width * blockRow * blockHeight + blockColumn * blockWidth;
-	for (LegoS32 line = blockHeight; line > 0; line--) {
-		memset(pixel, p_value, blockWidth);
-		pixel += p_image->m_width;
+	LegoU8* pixel = blockColumn * blockWidth + (p_image->m_pixels + blockRow * p_image->m_width * blockHeight);
+	LegoS32 line = blockHeight;
+	if (line > 0) {
+		do {
+			memset(pixel, p_value, blockWidth);
+			pixel += p_image->m_width;
+			line--;
+		} while (line > 0);
 	}
 }
 

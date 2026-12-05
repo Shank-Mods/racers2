@@ -18,12 +18,15 @@ static inline LegoS32 GenerateMenuPreviewLeaseKey()
 // STUB: LEGORACERS2 0x004290b0
 LegoS32 SecondaryManager::AcquirePreviewCamera(void** p_output)
 {
-	for (LegoS32 index = 0; index < 3; ++index) {
+	LegoS32 index = 0;
+	while (index < 3) {
 		if (m_resourceIds[index] == -1) {
 			m_resourceIds[index] = GenerateMenuPreviewLeaseKey();
 			*p_output = m_resourcePointers[index];
-			return m_resourceIds[index];
+			LegoS32 result = m_resourceIds[index];
+			return result;
 		}
+		index++;
 	}
 	return -1;
 }
@@ -80,5 +83,6 @@ LegoS32 SecondaryManager::AcquireMenuPreviewLight(void** p_output)
 			return m_moreResourceIds[index];
 		}
 	}
-	return -1;
+	LegoS32 result = -1;
+	return result;
 }

@@ -317,18 +317,25 @@ void MenuTextEntry::RemoveLastCharacter()
 void MenuTextEntry::SetKeyboardSelectionColor(LegoBool32 p_selected)
 {
 	LegoU32 color = 0xffffffff;
-	if (p_selected != FALSE) {
+	if (p_selected) {
 		MenuManager* manager = (MenuManager*) g_gameController.m_menuManager;
-		color = ((~manager->m_unk0x218 & 1) != 0) ? g_menuChoiceColorB : g_menuChoiceColorA;
+		if (!(1 & ~manager->m_unk0x218)) {
+			color = g_menuChoiceColorA;
+		}
+		else {
+			color = g_menuChoiceColorB;
+		}
 	}
-	if (m_selectedRow != 5) {
-		m_keyboardRecords[m_selectedRow][m_selectedColumn]->SetColor(&color);
-	}
-	else if (m_selectedColumn == 2) {
-		m_actionSprites[m_selectedColumn]->SetAlpha(p_selected ? 0xff : 0x7f);
+	if (m_selectedRow == 5) {
+		if (m_selectedColumn == 2) {
+			m_actionSprites[m_selectedColumn]->SetAlpha(p_selected != 0 ? 0xff : 0x7f);
+		}
+		else {
+			m_actionSprites[m_selectedColumn]->SetColor(&color);
+		}
 	}
 	else {
-		m_actionSprites[m_selectedColumn]->SetColor(&color);
+		m_keyboardRecords[m_selectedRow][m_selectedColumn]->SetColor(&color);
 	}
 }
 
@@ -686,18 +693,21 @@ void MenuTextEntry::SetClipRectangle(const LegoFloat* p_topLeft, const LegoFloat
 // STUB: LEGORACERS2 0x00425610
 void MenuTextEntry::UpdateBounds()
 {
-	LegoS32 i, j, row, column;
+	GlobalOverlaySprite* sprite;
 	m_bounds[0] = 1.0f;
+	GlobalOverlayRecord* record;
 	m_bounds[1] = 1.0f;
 	m_bounds[2] = 0.0f;
+	LegoS32 i, j, row, column;
 	m_bounds[3] = 0.0f;
 	for (i = 0; i < 8; ++i) {
 		GlobalOverlayRecord* records[2] = {m_textCursorRecords[i], m_textRecords[i]};
 		for (j = 0; j < 2; ++j) {
-			if (records[j] == NULL || records[j]->m_text[0] == 0) {
+			if (!records[j] || records[j]->m_text[0] == 0) {
 				continue;
 			}
-			LegoFloat topLeft[2], bottomRight[2];
+			LegoFloat topLeft[2];
+			LegoFloat bottomRight[2];
 			records[j]->GetRectangle(topLeft, bottomRight);
 			if (topLeft[0] < m_bounds[0]) {
 				m_bounds[0] = topLeft[0];
@@ -705,17 +715,17 @@ void MenuTextEntry::UpdateBounds()
 			if (topLeft[1] < m_bounds[1]) {
 				m_bounds[1] = topLeft[1];
 			}
-			if (m_bounds[2] < bottomRight[0]) {
+			if (bottomRight[0] > m_bounds[2]) {
 				m_bounds[2] = bottomRight[0];
 			}
-			if (m_bounds[3] < bottomRight[1]) {
+			if (bottomRight[1] > m_bounds[3]) {
 				m_bounds[3] = bottomRight[1];
 			}
 		}
 	}
-	for (row = 0; row < 5; ++row) {
+	for (row = 0; row < 5; row += 1) {
 		for (column = 0; column < 10; ++column) {
-			GlobalOverlayRecord* record = m_keyboardRecords[row][column];
+			record = m_keyboardRecords[row][column];
 			if (record == NULL || record->m_text[0] == 0) {
 				continue;
 			}
@@ -736,7 +746,7 @@ void MenuTextEntry::UpdateBounds()
 		}
 	}
 	for (i = 0; i < 3; ++i) {
-		GlobalOverlaySprite* sprite = m_actionSprites[i];
+		sprite = m_actionSprites[i];
 		if (sprite == NULL) {
 			continue;
 		}

@@ -86,43 +86,43 @@ static const CollisionServiceAbstractDispatch g_collisionProxyServiceAbstractDis
 // STUB: LEGORACERS2 0x004b95e0
 void InitializeCollisionServices()
 {
-	if (g_collisionProxyService == NULL) {
+	if (!g_collisionProxyService) {
 		void* storage = AllocateHeapMemory(sizeof(CollisionServiceObject));
-		if (storage == NULL) {
-			g_collisionProxyService = NULL;
-		}
-		else {
+		if (storage != 0) {
 			g_collisionProxyService = (CollisionServiceObject*) storage;
 			g_collisionProxyService->m_vtable = &g_collisionProxyServiceDispatch;
 		}
+		else {
+			g_collisionProxyService = NULL;
+		}
 	}
 
-	if (g_collisionSpatialIndex == NULL) {
+	if (!g_collisionSpatialIndex) {
 		void* storage = AllocateHeapMemory(sizeof(CollisionSpatialIndex));
-		if (storage == NULL) {
-			g_collisionSpatialIndex = NULL;
-		}
-		else {
+		if (storage != NULL) {
 			Vector3 origin;
-			origin.m_x = 0.0f;
 			origin.m_y = 0.0f;
 			origin.m_z = 0.0f;
+			origin.m_x = 0.0f;
 			g_collisionSpatialIndex = new (storage) CollisionSpatialIndex(0x20, &origin, 725.0f, 15000, 0x100, 0x80);
+		}
+		else {
+			g_collisionSpatialIndex = NULL;
 		}
 	}
 
-	if (g_collisionServiceState == NULL) {
+	if (g_collisionServiceState == 0) {
 		void* storage = AllocateHeapMemory(sizeof(CollisionPairQueryState));
-		if (storage == NULL) {
-			g_collisionServiceState = NULL;
-		}
-		else {
+		if (storage) {
 			g_collisionServiceState = (CollisionPairQueryState*) storage;
 			g_collisionServiceState->m_firstTransform.ResetIdentity();
 			g_collisionServiceState->m_secondTransform.ResetIdentity();
 			g_collisionServiceState->m_currentLinkCount = 0;
 			g_collisionServiceState->m_unk0x4c04 = 0;
 			g_collisionServiceState->m_unk0x4c08 = 0;
+		}
+		else {
+			g_collisionServiceState = NULL;
 		}
 	}
 }

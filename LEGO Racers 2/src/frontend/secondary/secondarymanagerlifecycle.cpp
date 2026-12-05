@@ -1393,7 +1393,7 @@ static void __stdcall CalculateSecondaryBrickBounds(SecondaryBrickResource* p_en
 			if (position->m_x < minimum.m_x) {
 				minimum.m_x = position->m_x;
 			}
-			if (maximum.m_x < position->m_x) {
+			if (position->m_x > maximum.m_x) {
 				maximum.m_x = position->m_x;
 			}
 			if (position->m_y < minimum.m_y) {
@@ -2272,17 +2272,17 @@ LegoS32 SecondaryCategoryWheel::CreateSecondaryWheelIcons(LegoS32 p_mode)
 		textures[1] = 0x100;
 		textures[2] = 0x101;
 		textures[3] = 0x102;
+		count = 6;
 		textures[4] = 0x103;
 		textures[5] = 0x10b;
-		count = 6;
 		break;
 	case 0x13:
 	case 0x15:
 		textures[0] = 0x100;
 		textures[1] = 0x105;
+		count = 4;
 		textures[2] = 0x104;
 		textures[5] = 0x10b;
-		count = 4;
 		break;
 	case 0x1b:
 		textures[0] = 0x106;
@@ -2290,13 +2290,13 @@ LegoS32 SecondaryCategoryWheel::CreateSecondaryWheelIcons(LegoS32 p_mode)
 		textures[2] = 0x109;
 		textures[3] = 0x107;
 		textures[4] = 0x10a;
-		textures[5] = 0x10b;
 		count = 6;
+		textures[5] = 0x10b;
 		break;
 	}
 	LegoS32 skipped = 0;
-	LegoS32 icon;
-	for (icon = 0; icon < 6; ++icon) {
+	LegoS32 icon = 0;
+	while (icon < 6) {
 		if (textures[icon] == -1) {
 			++skipped;
 			m_angles[icon] = -1.0f;
@@ -2305,11 +2305,12 @@ LegoS32 SecondaryCategoryWheel::CreateSecondaryWheelIcons(LegoS32 p_mode)
 			m_angles[icon] =
 				((g_secondaryCategoryWheelPi + g_secondaryCategoryWheelPi) / count) * ((LegoS32) icon - skipped);
 		}
+		icon += 1;
 	}
 	DecompThiscallFunctionVoid(&ClearSecondaryManagerAuxiliaryResources, this, 0, 1, 0);
 	this->CreateSecondaryWheelSprites(0);
 	ControllerEventRecordTable* resources = g_gameController.m_unk0x90;
-	for (icon = 0; icon < 6; ++icon) {
+	for (icon = 0; icon < 6; icon += 1) {
 		if (m_angles[icon] != -1.0f) {
 			if (m_icons[icon] != NULL) {
 				memcpy(&m_icons[icon]->m_texture, &resources->m_records[textures[icon]], 0x14);
@@ -2317,7 +2318,7 @@ LegoS32 SecondaryCategoryWheel::CreateSecondaryWheelIcons(LegoS32 p_mode)
 			if (m_shadows[icon] != NULL) {
 				memcpy(&m_shadows[icon]->m_texture, &resources->m_records[textures[icon]], 0x14);
 			}
-			if (m_icons[icon] != NULL) {
+			if (m_icons[icon] != 0) {
 				LegoFloat position[2] = {0.5f, 0.5f};
 				LegoFloat size[2] = {0.2f, 0.2f};
 				m_icons[icon]->SetPosition(position);
@@ -2503,18 +2504,21 @@ void SecondaryInputSequenceState::ApplySecondaryInputSequence(LegoU32 p_sequence
 // STUB: LEGORACERS2 0x00419520
 void MenuPanelSet::UpdateSecondaryPanels(LegoFloat p_elapsed)
 {
+	MenuWidgetBase* control;
 	MenuManager* menu = (MenuManager*) g_gameController.m_menuManager;
-	if (m_active == 0 || m_resourceMode == 0) {
+	if (!m_active || !m_resourceMode) {
 		return;
 	}
 	if (menu->m_unk0x19c != (LegoU32) m_unk0x20) {
 		m_unk0x20 = menu->m_unk0x19c;
 		LegoS32 panel = 3;
-		for (LegoU32 widget = 0; widget < 18; ++widget) {
-			MenuWidgetBase* control = menu->m_widgets[widget];
-			if (control != NULL && control->m_state != 0 && control->m_unk0x1c != 0) {
+		LegoU32 widget = 0;
+		while (widget < 18) {
+			control = menu->m_widgets[widget];
+			if (control && control->m_state && control->m_unk0x1c) {
 				m_panels[panel++]->Activate(1, control);
 			}
+			widget++;
 		}
 		while (panel < 6) {
 			m_panels[panel++]->Deactivate();
@@ -2522,28 +2526,30 @@ void MenuPanelSet::UpdateSecondaryPanels(LegoFloat p_elapsed)
 	}
 	if (menu->m_unk0x1a0 != (LegoU32) m_unk0x24) {
 		m_unk0x24 = menu->m_unk0x1a0;
-		for (LegoU32 panel = 3; panel < 6; ++panel) {
+		LegoU32 panel = 3;
+		while (panel < 6) {
 			m_panels[panel]->BeginClosing();
+			++panel;
 		}
 	}
 	MenuPanel* choices = m_panels[2];
-	if (menu->m_unk0x208 == 0) {
-		if (choices->m_contextType != -1) {
-			choices->Deactivate();
+	if (menu->m_unk0x208) {
+		if (choices->m_contextType == -1) {
+			choices->Activate(2, menu->m_extraChoiceSelector);
 		}
 	}
-	else if (choices->m_contextType == -1) {
-		choices->Activate(2, menu->m_extraChoiceSelector);
+	else if (choices->m_contextType != -1) {
+		choices->Deactivate();
 	}
 	SecondaryManager* secondary = (SecondaryManager*) g_gameController.m_secondaryManager;
 	MenuPanel* message = m_panels[1];
-	if (secondary->m_unk0x8c->m_records[0] == NULL) {
-		if (message->m_contextType != -1 && message->m_transition != 1 && message->m_transition != 2) {
-			message->BeginClosing();
+	if (secondary->m_unk0x8c->m_records[0]) {
+		if (message->m_contextType == -1) {
+			message->Activate(3, secondary->m_unk0x8c);
 		}
 	}
-	else if (message->m_contextType == -1) {
-		message->Activate(3, secondary->m_unk0x8c);
+	else if (message->m_contextType != -1 && message->m_transition != 1 && message->m_transition != 2) {
+		message->BeginClosing();
 	}
 	for (LegoU32 panel = 0; panel < 6; ++panel) {
 		m_panels[panel]->Update(p_elapsed);
@@ -3969,24 +3975,26 @@ void ControllerEventRecordTable::LoadSecondaryControllerPreview(LegoU32 p_player
 	}
 }
 
-// STUB: LEGORACERS2 0x00435bc0
+// FUNCTION: LEGORACERS2 0x00435bc0
 void ControllerEventRecordTable::ReleaseSecondaryControllerPreview(LegoU32 p_mode)
 {
-	if (p_mode == 0) {
-		if ((m_flags & 8) != 0) {
-			m_flags &= ~8u;
-			for (LegoS32 index = 163; index >= 100; --index) {
-				g_displayRenderer->ReleaseTextureResourceReference(m_records[index].m_index, 1);
+	if (p_mode != 0) {
+		if (m_firstIndex != -1) {
+			LegoS32* index = &m_secondIndex;
+			for (LegoS32 count = 0; count < 2; ++count, --index) {
+				if (*index != -1) {
+					g_displayRenderer->ReleaseTextureResourceReference(m_records[*index].m_index, 1);
+					*index = -1;
+				}
 			}
 		}
 	}
-	else if (m_firstIndex != -1) {
-		LegoS32* index = &m_secondIndex;
-		for (LegoS32 count = 0; count < 2; ++count, --index) {
-			if (*index != -1) {
-				g_displayRenderer->ReleaseTextureResourceReference(m_records[*index].m_index, 1);
-				*index = -1;
-			}
+	else if (m_flags & 8) {
+		m_flags &= ~8u;
+		LegoS32 index = 163;
+		while (index >= 100) {
+			g_displayRenderer->ReleaseTextureResourceReference(m_records[index].m_index, 1);
+			--index;
 		}
 	}
 }
@@ -4600,12 +4608,14 @@ LegoS32 DisplayRenderer::AllocateSecondaryRendererLight()
 {
 	LegoS32 index = 0;
 	RendererLightRecord* light = &m_lights[0];
-	while ((light->m_flags & 1) != 0) {
-		++index;
-		++light;
-		if (index >= 32) {
-			return 0;
-		}
+	if (light->m_flags & 1) {
+		do {
+			index += 1;
+			light += 1;
+			if (index >= 32) {
+				return 0;
+			}
+		} while (light->m_flags & 1);
 	}
 	m_lightCount = index + 1;
 	light->m_flags = 1;

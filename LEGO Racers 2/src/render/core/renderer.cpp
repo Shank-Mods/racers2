@@ -108,6 +108,7 @@ LegoBool32 DisplayRenderer::FindBestDisplayMode(
 	LegoU32* p_refreshRate
 )
 {
+	LegoU32 score;
 	LegoU32 modeCount = GetSelectedAdapterModeCount();
 	LegoU32 bestScore = 0x7fffffff;
 	LegoU32 bestWidth = 0;
@@ -120,28 +121,27 @@ LegoBool32 DisplayRenderer::FindBestDisplayMode(
 		return FALSE;
 	}
 
-	for (modeIndex = 0; modeIndex < (LegoS32) modeCount; modeIndex++) {
+	for (modeIndex = 0; (LegoS32) modeCount > modeIndex; modeIndex++) {
 		D3DDISPLAYMODE mode;
-		LegoU32 score;
 
 		FillMemoryBlock(&mode, 0, sizeof(mode));
 		m_direct3D->EnumAdapterModes(m_selectedAdapter->m_adapterIndex, modeIndex, &mode);
 		if (GetDisplayFormatBitDepth(mode.Format) != *p_bitDepth || (LegoS32) mode.Width > (LegoS32) *p_width ||
 			(LegoS32) mode.Height > (LegoS32) *p_height ||
-			(*p_refreshRate != 0 && mode.RefreshRate != *p_refreshRate)) {
+			((*p_refreshRate) && mode.RefreshRate != *p_refreshRate)) {
 			continue;
 		}
 
 		score = (*p_width - mode.Width) + (*p_height - mode.Height);
-		if ((LegoS32) score >= (LegoS32) bestScore) {
+		if ((LegoS32) bestScore <= (LegoS32) score) {
 			continue;
 		}
 
-		bestScore = score;
-		bestWidth = mode.Width;
-		bestHeight = mode.Height;
 		bestRefreshRate = mode.RefreshRate;
 		bestFormat = mode.Format;
+		bestWidth = mode.Width;
+		bestHeight = mode.Height;
+		bestScore = score;
 	}
 
 	if (bestScore == 0x7fffffff) {

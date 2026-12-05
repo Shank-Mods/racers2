@@ -194,24 +194,24 @@ void BitmapImage::Destroy()
 LegoU32 BitmapImage::GetPixel(LegoS32 p_x, LegoS32 p_y)
 {
 	LegoU32 bytesPerPixel = m_bitsPerPixel >> 3;
-	LegoS32 rowBytes = m_width * bytesPerPixel;
 	const LegoU8* pixels = m_pixels;
+	LegoS32 rowBytes = m_width * bytesPerPixel;
 	switch (bytesPerPixel) {
 	case 1:
 		return pixels[rowBytes * p_y + p_x];
 #if LR2_SWAP_ON_LOAD
-	// The same values on any host: the pixel's bytes (B, G, R[, A]) as a
-	// little-endian word, without the unaligned read.
+		// The same values on any host: the pixel's bytes (B, G, R[, A]) as a
+		// little-endian word, without the unaligned read.
 	case 3:
 		return ReadLittleEndian32(pixels + rowBytes * p_y + p_x) | 0xff000000;
 	case 4:
 		return ReadLittleEndian32(pixels + rowBytes * p_y + p_x);
 #else
 	case 3: {
-		LegoU32 value = *(const LegoU32*) (pixels + rowBytes * p_y + p_x);
-		((LegoU8*) &value)[3] = 0xff;
-		return value;
-	}
+			LegoU32 value = *(const LegoU32*) (pixels + rowBytes * p_y + p_x);
+			((LegoU8*) &value)[3] = 0xff;
+			return value;
+		}
 	case 4:
 		return *(const LegoU32*) (pixels + rowBytes * p_y + p_x);
 #endif

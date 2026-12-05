@@ -322,8 +322,8 @@ static void __fastcall InitializeSecondaryRenderOwner(GameObject* p_object, void
 	SecondaryRenderOwner* owner = (SecondaryRenderOwner*) p_object;
 	if ((p_object->m_flags & 0x800000) == 0) {
 		if (owner->m_viewportWidth == 0) {
-			owner->m_viewportLeft = 0;
 			owner->m_viewportTop = 0;
+			owner->m_viewportLeft = 0;
 			owner->m_viewportWidth = g_displayConfiguration->m_width;
 			owner->m_viewportHeight = g_displayConfiguration->m_height;
 		}

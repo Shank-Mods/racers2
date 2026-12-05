@@ -171,3 +171,98 @@ depends on layout; neither file was touched.
 Builds: VC6 hit internal compiler errors and "IL mismatch between P1 and P2"
 when the build's TMP folder (D:\lr2-work\permuter\buildtmp) was shared with
 another build running at the same time; a private TMP per build fixed it.
+apply.py now uses a private `buildtmp-<pid>` folder (run 3).
+
+## Run 3 (2026-12-03 to 12-05)
+
+Worktree `agent-a4883cefb009e5593` on work/thiscall-windows b119c275 (2267
+exact, 23 near, 3076 implemented), rebased before applying onto cd0c1cea
+(pl_mpeg; same baseline). `build/msvc` is a junction to
+`D:\lr2-work\permuter-build\run3\msvc`. Results `D:\lr2-work\permuter\results-run3`,
+state `D:\lr2-work\permuter\state-run3.json` (started empty; the queue was
+passed with `--functions`, so rerunning the same command resumes).
+
+Queue (`D:\lr2-work\permuter\run3\select.py`, list in `run3\sel2.tsv`):
+STUBs not searched by the trial or run 2, plus the 39 that improved there but
+stayed below 100%. Everything at 75%+ had been searched, so the new ones are
+50-75%, best score first: 614 functions (2 over 600 instructions dropped).
+Skipped: the apply-avoid files, src/video, platform, and the handling
+investigation's files (carwheel, legocar, collisionqueries, contactimpulse,
+contactsolver, terrainsurface, aisupervisor, UpdateSpin, CarAIObject's
+neighbour search in UpdateLane).
+
+`run --workers 28 --priority idle --minutes 7`: 495,300 attempts in 103
+minutes (4,800 per minute), 150 functions improved, 9 of them to 100%.
+Applied with `apply.py --results ...\results-run3 --min-gain 2 --promote`
+(111 results; the 39 under 2 points stay as diffs): 109 kept, 2 rejected
+because the diff no longer applied once a neighbour in the same file had been
+applied (UpdateLegoBergRacerWalking, UpdateLegoMechRacerWalking, about +7
+points each; rerun them against the new base).
+
+Review (every hunk read):
+
+- **Rejected, behaviour change:** 0x00485110 DrawWeaponCorkscrew (50 ->
+  54.55). The search moved `quad = &weapon->m_trail[index];` below the call
+  that reads `&quad->m_corners[0]`, so the sort key used the previous (the
+  first time: uninitialised) quad. Cause: after index_to_pointer the argument
+  was `&*(quad->m_corners + 0)`, and the effect analysis of swap_stmts took
+  `&` of anything other than a member, index or name as reading nothing.
+  Fixed in mutate.py (the operand of such a `&` is read now); the change
+  was reverted. apply.py cannot catch this kind (the build still scores
+  better), so the hand review stays necessary.
+- Float changes are commutations only, checked one by one (`a + b` ->
+  `b + a`, `(a + b) + c` -> `c + (a + b)`, `a * b` -> `b * a`); no sum or
+  product was regrouped. Added parentheses around left-associative products
+  spell out the same grouping.
+- Tidied by hand where `permuter.py score` kept the score: index swaps
+  (`m_unk0x6c[m_section->m_records]`, `index[...]`, `(10 + m_sprites)[digit]`),
+  redundant parentheses and casts, `while (0 != TRUE)`, `steer = steer;`,
+  comma statements, constants on the left where they were noise. Bodies of the
+  touched functions re-indented by brace depth (no clang-format on this PC;
+  `run3\reindent.py`), `} else` split as the repo style, and `else { if ... }`
+  blocks that hold only that if chain written as `else if` (`run3\flatten.py`,
+  same AST).
+- Load-bearing forms kept (the score drops without them): the parentheses in
+  GetGlobalOverlayGlyphReplacementAdvance (50% without), the `(LegoFloat)` cast
+  of the first minor in Matrix3::FUN_004a5250 (the rounding the named
+  temporary did before), `0 == (4 & flags)` in GameManager::UpdateObjects,
+  `0 != (m_flags & 4)` in ReleaseGameObjectModelBindingResources,
+  `0 == (8 & ...)` in ReleaseTextureRecord, `while (1)` (not `for (;;)`) in
+  AdvanceGlobalOverlayText, the parentheses in SteamPoint's fade values.
+
+Full build + compare.py (exit 0): exact 2267 -> 2276, implemented 3076 ->
+3085; 119 function scores up, none down except the known ICF artefact (the
+Berg/Mech PassTarget fold, MechAIObject::ChooseTarget 44.93 -> 44.05, as in
+run 2). Libraries read 293/332 instead of 294/333: the fold group of empty
+functions (ApplicationNoOp and about 40 other empty bodies) is now
+represented by applicationruntime.obj's copy instead of analysis.obj's, so the
+ApplicationNoOp library row is not matched. Another ICF attribution change;
+no library or empty function was edited. compare_progress: no drop of ours
+(its SolveContacts line is the contact-impulse work already on the branch).
+Unit tests OK, portable_check clean.
+
+New exact matches (promoted from STUB):
+
+| Address | Function | Before |
+| --- | --- | --- |
+| 0x0040a540 | GameController::AccessGameLanguagePreference | 53.12 |
+| 0x0041ba30 | MenuIntegerSelector::HandleInput | 73.47 |
+| 0x0042c6d0 | MenuCharacterPreviewSelector::HandleInput | 54.41 |
+| 0x00435bc0 | ControllerEventRecordTable::ReleaseSecondaryControllerPreview | 50.00 |
+| 0x004b0870 | AudioService::FindAvailableAudioChannel | 54.55 |
+| 0x004b27d0 | ControllerRecordingService::GetCurrentRecordValue | 61.54 |
+| 0x004c5090 | GetGlobalOverlayGlyphReplacementAdvance | 50.00 |
+| 0x00507420 | SpatialSlotAllocator::AllocateBefore | 68.97 |
+| 0x00507550 | SpatialSlotAllocator::AllocateAfter | 68.97 |
+
+Largest partial gains (stay STUB): MenuTextEntry::SetKeyboardSelectionColor
+51.76 -> 91.76, CollisionTriangleRecord::GetTriangleLowestVertex 59.18 ->
+97.96, BitmapImage::GetPixel 50.00 -> 88.10, DisplayRenderer::ReleaseTextureRecord
+56.25 -> 87.88, MenuCarPreviewSelector::HandleInput 50.38 -> 76.34,
+ConfigureCharacterShadowBounds 69.88 -> 95.18, RendererVertexStorage::Initialize
+66.02 -> 90.20, MenuManager::UpdateMenuInteractionWidgets 55.81 -> 79.77.
+
+Many of the wins jump from about 50% to 100% with one `if` inversion:
+reccmp's diff alignment rewards retail's block order heavily, so small
+functions at 50-60% whose branches are the other way round are worth a
+search (or a hand flip).

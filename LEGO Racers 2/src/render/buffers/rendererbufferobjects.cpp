@@ -182,22 +182,27 @@ void RendererVertexBuffer::Unlock(LegoU32 p_commit)
 		m_flags &= ~0x30;
 		return;
 	}
-	if (p_commit == 1 && m_storage->m_deviceBuffer != NULL) {
+	if (p_commit == 1 && m_storage->m_deviceBuffer) {
 		BYTE* mapped = m_storage->Lock(m_baseVertex + m_lockStart, m_lockCount, 1, 0);
-		if (mapped != NULL) {
+		if (mapped != 0) {
 			const VertexBufferDispatchView* dispatch = (const VertexBufferDispatchView*) m_vtable;
 			if (DecompThiscall(&dispatch->m_getStride, this) == (LegoU32) m_storage->m_stride) {
 				LegoU32 bytes = DecompThiscall(&dispatch->m_getStride, this) * m_lockCount;
 				CopyMemoryBlock(mapped, DecompThiscall(&dispatch->m_getVertex, this, m_lockStart), bytes);
 			}
 			else {
+				LegoS32 destinationStride;
 				BYTE* source = DecompThiscall(&dispatch->m_getVertex, this, m_lockStart);
 				LegoU32 sourceStride = DecompThiscall(&dispatch->m_getStride, this);
-				LegoS32 destinationStride = m_storage->m_stride;
-				for (LegoS32 i = 0; i < m_lockCount; i++) {
-					CopyMemoryBlock(mapped, source, sourceStride);
-					source += sourceStride;
-					mapped += destinationStride;
+				LegoS32 i = 0;
+				destinationStride = m_storage->m_stride;
+				if (m_lockCount > i) {
+					do {
+						CopyMemoryBlock(mapped, source, sourceStride);
+						mapped += destinationStride;
+						source += sourceStride;
+						i++;
+					} while (i < m_lockCount);
 				}
 			}
 			m_storage->Unlock();
@@ -296,9 +301,9 @@ LegoBool32 RendererVertexStorage::Initialize(
 	m_references = 0;
 	m_format = GetVertexFormat((LegoU8) p_attributes, p_textureCount);
 	m_stride = GetVertexFormatStride(m_format);
-	m_flags = ((p_mode & 1) << 1) | (m_flags & ~2);
-	LegoS32 bytes = m_stride * p_count;
+	m_flags = (~2 & m_flags) | ((p_mode & 1) << 1);
 	LegoS32 minimum = g_displayConfiguration->m_largeVBs == 1 ? 0x40000 : 0x10000;
+	LegoS32 bytes = m_stride * p_count;
 	if (bytes <= minimum) {
 		bytes = minimum;
 	}

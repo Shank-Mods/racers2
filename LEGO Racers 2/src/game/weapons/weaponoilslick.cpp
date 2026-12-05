@@ -92,8 +92,11 @@ void __fastcall StopOilslick(GameObject* p_weapon, void*)
 // STUB: LEGORACERS2 0x00488bb0
 LegoU32 __fastcall UpdateOilslick(GameObject* p_weapon, void*, LegoFloat p_elapsed)
 {
+	LegoFloat dx;
+	LegoFloat dy;
 	WeaponOilslick* slick = (WeaponOilslick*) p_weapon;
 	LegoU32 result = UpdateWeapon(p_weapon, NULL, p_elapsed);
+	LegoRacer* racer;
 	if (slick->m_state < 4) {
 		return result;
 	}
@@ -105,10 +108,12 @@ LegoU32 __fastcall UpdateOilslick(GameObject* p_weapon, void*, LegoFloat p_elaps
 	else {
 		slick->m_timer += p_elapsed;
 		if (slick->m_timer > g_oilslickLifetime - g_oilslickFadeTime) {
+			LegoS32 corner = 0;
 			LegoFloat level = (1.0f - (slick->m_timer - g_oilslickFadeTime) * (1.0f / g_oilslickLifetime)) * 255.0f;
 			LegoU32 color = WeaponGreyColor(WeaponColorByte(level));
-			for (LegoS32 corner = 0; corner < 4; corner++) {
+			while (corner < 4) {
 				slick->m_quad.m_corners[corner].m_color = color;
+				corner++;
 			}
 			if (slick->m_timer >= g_oilslickLifetime) {
 				StopWeaponThroughTable(p_weapon);
@@ -118,16 +123,16 @@ LegoU32 __fastcall UpdateOilslick(GameObject* p_weapon, void*, LegoFloat p_elaps
 
 	LegoS32 count = (LegoS32) g_gameControllerSession->m_unk0x18;
 	for (LegoS32 index = 0; index < count; index++) {
-		LegoRacer* racer = (LegoRacer*) g_gameControllerSession->m_unk0x28[index];
+		racer = (LegoRacer*) g_gameControllerSession->m_unk0x28[index];
 		if (racer->m_action != 1 || racer == slick->m_owner) {
 			continue;
 		}
 		PhysicalLifecycleState* body = (PhysicalLifecycleState*) ((LegoU8*) racer->m_mobile + 0x58);
 		const Vector3* position = body->GetTransformDispatch()->m_position(body, NULL);
-		LegoFloat dx = position->m_x - slick->m_center.m_x;
-		LegoFloat dy = position->m_y - slick->m_center.m_y;
+		dx = position->m_x - slick->m_center.m_x;
+		dy = position->m_y - slick->m_center.m_y;
 		LegoFloat dz = position->m_z - slick->m_center.m_z;
-		if (dx * dx + dy * dy + dz * dz <= g_oilslickRadiusSquared && racer->m_unk0x110 < 1.0f) {
+		if (dz * dz + (dx * dx + dy * dy) <= g_oilslickRadiusSquared && racer->m_unk0x110 < 1.0f) {
 			racer->m_unk0x110 = 1.0f;
 		}
 	}

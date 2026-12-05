@@ -99,29 +99,34 @@ LegoU32 __fastcall GlobalOverlayManagerUpdateRecords(GameObject* p_object, void*
 void __fastcall AdvanceGlobalOverlayText(GlobalOverlayRecord* p_record, void*, LegoFloat p_delta)
 {
 	LegoU32 flags = p_record->m_animationFlags;
-	if ((flags & 0x70) == 0 || (p_record->m_flags & 2) == 0) {
+	LegoS32 schedule;
+	if ((flags & 0x70) == 0 || (2 & p_record->m_flags) == 0) {
 		return;
 	}
 
 	p_record->m_animationTime += p_delta;
 	if ((flags & 0x10) == 0 || p_record->m_text[p_record->m_characterIndex + 1] == 0 ||
-		!(p_record->m_elapsed < p_record->m_animationTime)) {
+		!(p_record->m_animationTime > p_record->m_elapsed)) {
 		return;
 	}
 
-	for (;;) {
+	while (1) {
 		LegoS32 index = p_record->m_characterIndex;
 		if (p_record->m_text[index + 1] == 0) {
 			return;
 		}
 		p_record->m_animationTime -= p_record->m_elapsed;
 		p_record->m_text[index] = p_record->m_text[index + 1];
-		p_record->m_characterIndex = index + 1;
 
-		for (LegoS32 schedule = 0; schedule < p_record->m_textLength; ++schedule) {
-			if (p_record->m_characterAnimationIndices[schedule] == (LegoU8) p_record->m_characterIndex) {
-				--p_record->m_characterAnimationIndices[schedule];
-			}
+		schedule = 0;
+		p_record->m_characterIndex = index + 1;
+		if (schedule < p_record->m_textLength) {
+			do {
+				if (p_record->m_characterAnimationIndices[schedule] == (LegoU8) p_record->m_characterIndex) {
+					p_record->m_characterAnimationIndices[schedule] -= 1;
+				}
+				schedule += 1;
+			} while (schedule < p_record->m_textLength);
 		}
 		p_record->m_text[p_record->m_characterIndex] = 0;
 		if (!(p_record->m_animationTime > p_record->m_elapsed)) {
