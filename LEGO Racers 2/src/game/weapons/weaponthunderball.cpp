@@ -79,7 +79,7 @@ static inline LegoS32& ThunderBallButton(GameObject* p_weapon)
 	return WeaponField<LegoS32>(p_weapon, 0x1b4);
 }
 
-static inline LegoU32* ThunderBallHitFlags(GameObject* p_weapon)
+static LegoU32* ThunderBallHitFlags(GameObject* p_weapon)
 {
 	return &WeaponField<LegoU32>(p_weapon, 0x1bc);
 }

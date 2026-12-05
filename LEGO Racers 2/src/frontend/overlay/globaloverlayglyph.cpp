@@ -43,19 +43,22 @@ void __fastcall ApplyGlobalOverlayGlyphReplacement(
 )
 {
 	GlobalOverlayGlyphEntryView* entry = p_manager->m_entries[p_glyphIndex];
-	LegoFloat scale = GetRecordGlyphOffsetScale(p_record);
-	LegoFloat baseHeight =
-		*(LegoFloat*) ((LegoU8*) p_record->m_font + 0x20) * *(LegoFloat*) ((LegoU8*) p_record->m_font + 0x18);
-	LegoFloat scaledHeight = baseHeight * entry->m_heightScale;
-	*p_advance = scaledHeight * entry->m_widthScale;
+	LegoFloat scale;
+	LegoFloat baseHeight;
+	scale = GetRecordGlyphOffsetScale(p_record);
+	baseHeight = *(LegoFloat*) ((LegoU8*) p_record->m_font + 0x18) * *(LegoFloat*) ((LegoU8*) p_record->m_font + 0x20);
+	LegoFloat scaledHeight = entry->m_heightScale * baseHeight;
 	LegoFloat topOffset = ((baseHeight - scaledHeight) * scale) * 0.5f;
+	*p_advance = entry->m_widthScale * scaledHeight;
 	p_quad->m_top += topOffset;
 	p_quad->m_right = p_quad->m_left + *p_advance;
-	p_quad->m_bottom = p_quad->m_top + scaledHeight;
 	LegoU32* destination = (LegoU32*) &p_quad->m_texture;
+	p_quad->m_bottom = p_quad->m_top + scaledHeight;
+	LegoU32 index = 0;
 	const LegoU32* source = (const LegoU32*) &entry->m_texture;
-	for (LegoU32 index = 0; index < 5; ++index) {
+	while (index < 5) {
 		destination[index] = source[index];
+		index += 1;
 	}
 }
 
@@ -78,7 +81,7 @@ LegoFloat GlobalOverlayGlyphReplacementManagerView::MeasureGlobalOverlayGlyphRep
 	return 0.0f;
 }
 
-// STUB: LEGORACERS2 0x004c5090
+// FUNCTION: LEGORACERS2 0x004c5090
 LegoFloat __fastcall GetGlobalOverlayGlyphReplacementAdvance(
 	GlobalOverlayGlyphReplacementManagerView* p_manager,
 	void*,
@@ -87,5 +90,6 @@ LegoFloat __fastcall GetGlobalOverlayGlyphReplacementAdvance(
 )
 {
 	GlobalOverlayGlyphEntryView* entry = p_manager->m_entries[p_glyphIndex];
-	return *(LegoFloat*) ((LegoU8*) p_font + 0x20) * p_font->m_scaleY * entry->m_heightScale * entry->m_widthScale;
+	// The explicit grouping is load-bearing in VC6 (50% without it), the value is the same.
+	return ((*(LegoFloat*) ((LegoU8*) p_font + 0x20) * p_font->m_scaleY) * entry->m_heightScale) * entry->m_widthScale;
 }

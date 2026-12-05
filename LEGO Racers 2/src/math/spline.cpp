@@ -253,8 +253,8 @@ void FUN_004d1800(const Vector3* p_reference, Vector3* p_adjustable)
 	LegoFloat y = xy * p_reference->m_x - yz * p_reference->m_z;
 	LegoFloat z = yz * p_reference->m_y - zx * p_reference->m_x;
 
-	p_adjustable->m_x = x;
 	p_adjustable->m_z = z;
+	p_adjustable->m_x = x;
 	p_adjustable->m_y = y;
 
 	if (x * x + y * y + p_adjustable->m_z * p_adjustable->m_z != 0.0f) {

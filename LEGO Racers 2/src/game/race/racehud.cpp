@@ -552,8 +552,8 @@ void RaceHudPositions::ReadRaceHudPositions(const LegoChar* p_path)
 		}
 		if (numbers > 0) {
 			++entry;
-			++flag;
 			value += 2;
+			++flag;
 			if (entry >= 73) {
 				break;
 			}
@@ -1561,28 +1561,29 @@ void RaceHud::UpdateRaceHudTimes()
 	LapTimer* timer = m_progress->m_timer;
 	MenuTimeText time(0.0f, ':');
 	GetRaceHudPosition(this, 0x1e);
-	for (LegoS32 kind = 0; kind < 3; ++kind) {
+	LegoS32 kind = 0;
+	if (kind < 3) {
 		LegoFloat seconds;
 		LegoS32 text;
-		if (kind == 1) {
-			seconds = timer->m_lapFraction + timer->m_lapSeconds;
-			text = 7;
-		}
-		else if (kind == 2) {
-			if (timer->m_bestCount == 0) {
-				seconds = 0.0f;
+		do {
+			if (kind != 1) {
+				if (kind != 2) {
+					seconds = timer->m_raceSeconds + timer->m_raceFraction;
+					text = 5;
+				}
+				else {
+					text = 9;
+					seconds = timer->m_bestCount == 0 ? 0.0f : timer->m_bestTimes[0];
+				}
 			}
 			else {
-				seconds = timer->m_bestTimes[0];
+				seconds = timer->m_lapFraction + timer->m_lapSeconds;
+				text = 7;
 			}
-			text = 9;
-		}
-		else {
-			seconds = timer->m_raceFraction + timer->m_raceSeconds;
-			text = 5;
-		}
-		time.SetSeconds(seconds);
-		m_texts[text]->InitializeNarrowText(time.m_text, 0xc, 0.0f);
+			time.SetSeconds(seconds);
+			m_texts[text]->InitializeNarrowText(time.m_text, 0xc, 0.0f);
+			kind += 1;
+		} while (kind < 3);
 	}
 }
 
@@ -1704,6 +1705,7 @@ extern const LegoFloat g_raceHudMetresPerSecondToMph;
 // STUB: LEGORACERS2 0x00430f60
 void RaceHud::UpdateRaceHudSpeed()
 {
+	GlobalOverlaySprite* sprite;
 	RaceRacer* racer = m_racer;
 	const Vector3* velocity = (const Vector3*) ((LegoU8*) racer->m_mobile + 0x118);
 	LegoFloat speed = (LegoFloat) sqrt(velocity->m_x * velocity->m_x + velocity->m_y * velocity->m_y + velocity->m_z * velocity->m_z) * g_raceHudMetresPerSecondToMph;
@@ -1717,10 +1719,18 @@ void RaceHud::UpdateRaceHudSpeed()
 		m_shownSpeed = speed;
 		*(LegoU32*) &m_speedHoldTime = 0;
 	}
-	LegoS32 value = racer->m_action < 4 ? RoundRaceHudValue(m_shownSpeed) : 0;
+	LegoS32 value;
+	if (racer->m_action < 4) {
+		value = RoundRaceHudValue(m_shownSpeed);
+	}
+	else {
+		value = 0;
+	}
+	LegoS32 digit = 2;
 	ControllerEventRecordTable* records = GetRaceHudRecords();
-	for (LegoS32 digit = 2; digit >= 0; --digit) {
-		GlobalOverlaySprite* sprite = m_sprites[10 + digit];
+	while (digit >= 0) {
+		sprite = m_sprites[10 + digit];
+		digit -= 1;
 		SetRaceHudSpriteTexture(sprite, &records->m_records[30 + value % 10]);
 		sprite->SetVisible(1);
 		value = value / 10;
@@ -2430,10 +2440,11 @@ extern const LegoFloat g_raceHudTargetMaximumDepth;
 // STUB: LEGORACERS2 0x004328d0
 void RaceHud::UpdateRaceHudOpponentWeapons()
 {
-	WeaponsManager* weapons = (WeaponsManager*) g_gameController.m_weaponsManager;
 	LegoBool32 hide = FALSE;
+	WeaponsManager* weapons = (WeaponsManager*) g_gameController.m_weaponsManager;
+	LegoFloat depth;
 	GameObject* own = weapons->FindRacerWeapon(m_racer);
-	if (own != NULL) {
+	if (own != 0) {
 		if (GetRaceHudWeaponField(own, 0x180) != 7) {
 			hide = TRUE;
 		}
@@ -2443,7 +2454,7 @@ void RaceHud::UpdateRaceHudOpponentWeapons()
 	}
 	GameControllerSession* session = GetGameControllerSession();
 	ControllerEventRecordTable* records = GetRaceHudRecords();
-	for (LegoS32 index = 0; index < session->m_unk0x18; ++index) {
+	for (LegoS32 index = 0; session->m_unk0x18 > index; index++) {
 		RaceRacer* racer = GetRaceHudSessionRacer(session, index);
 		if (racer == m_racer) {
 			continue;
@@ -2452,9 +2463,8 @@ void RaceHud::UpdateRaceHudOpponentWeapons()
 		LegoU32 visible = 0;
 		if (!hide) {
 			GameObject* weapon = weapons->FindRacerWeapon(racer);
-			if (weapon != NULL && GetRaceHudWeaponField(weapon, 0x184) == 3) {
+			if (weapon && GetRaceHudWeaponField(weapon, 0x184) == 3) {
 				LegoFloat screen[2];
-				LegoFloat depth;
 				if (ProjectRaceHudPoint(racer->m_mobile, screen, &depth)) {
 					LegoFloat clamped = depth;
 					if (clamped < g_raceHudTargetMinimumDepth) {
@@ -2463,7 +2473,7 @@ void RaceHud::UpdateRaceHudOpponentWeapons()
 					else if (clamped > g_raceHudTargetMaximumDepth) {
 						clamped = g_raceHudTargetMaximumDepth;
 					}
-					LegoFloat scale = g_raceHudTargetIconScale * g_raceHudTargetMinimumDepth / clamped;
+					LegoFloat scale = g_raceHudTargetMinimumDepth * g_raceHudTargetIconScale / clamped;
 					screen[1] = screen[1] - g_raceHudTargetIconLift * scale;
 					icon->SetPosition(screen);
 					const LegoFloat* base = GetRaceHudPosition(this, 0xd);
@@ -2471,9 +2481,9 @@ void RaceHud::UpdateRaceHudOpponentWeapons()
 					size[0] = base[0] * scale;
 					size[1] = base[1] * scale;
 					icon->SetSize(size);
+					visible = 1;
 					SetRaceHudSpriteTexture(icon, &records->m_records[GetRaceHudWeaponField(weapon, 0x180) + 7]);
 					icon->SetAlpha(0x7f);
-					visible = 1;
 				}
 			}
 		}

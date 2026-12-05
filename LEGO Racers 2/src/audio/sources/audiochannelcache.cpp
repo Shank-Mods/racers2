@@ -19,14 +19,17 @@ AudioChannelRecord* AudioService::FindAudioChannelByName(const LegoChar* p_name)
 	return NULL;
 }
 
-// STUB: LEGORACERS2 0x004b0870
+// FUNCTION: LEGORACERS2 0x004b0870
 AudioChannelRecord* AudioService::FindAvailableAudioChannel()
 {
+	LegoS32 i = 0;
 	AudioChannelRecord* channel = m_channels;
-	for (LegoS32 i = 0; i < 256; ++i, ++channel) {
+	while (i < 256) {
 		if (channel->m_unk0x84 == 0) {
 			return channel;
 		}
+		++i;
+		++channel;
 	}
 	return NULL;
 }

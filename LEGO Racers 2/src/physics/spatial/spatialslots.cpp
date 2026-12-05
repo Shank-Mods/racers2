@@ -68,20 +68,20 @@ void SpatialSlotAllocator::Reset()
 	m_count = 0;
 }
 
-// STUB: LEGORACERS2 0x00507420
+// FUNCTION: LEGORACERS2 0x00507420
 SpatialSlotNode* SpatialSlotAllocator::AllocateBefore(void* p_value, SpatialSlotNode* p_next)
 {
 	SpatialSlotNode* node = m_free;
-	if (node == NULL) {
-		if (m_capacity <= m_count) {
+	if (node != 0) {
+		m_free = node->m_next;
+	}
+	else {
+		if (m_count >= m_capacity) {
 			return NULL;
 		}
 		node = &m_nodes[m_count];
 	}
-	else {
-		m_free = node->m_next;
-	}
-	++m_count;
+	m_count += 1;
 	node->InsertBefore(p_value, p_next);
 	return node;
 }
@@ -147,18 +147,18 @@ static SpatialSlotNode* __stdcall FindSpatialSlot(void* p_value, SpatialSlotNode
 	return NULL;
 }
 
-// STUB: LEGORACERS2 0x00507550
+// FUNCTION: LEGORACERS2 0x00507550
 SpatialSlotNode* SpatialSlotAllocator::AllocateAfter(void* p_value, SpatialSlotNode* p_previous)
 {
 	SpatialSlotNode* node = m_free;
-	if (node == NULL) {
-		if (m_capacity <= m_count) {
+	if (node != 0) {
+		m_free = node->m_next;
+	}
+	else {
+		if (m_count >= m_capacity) {
 			return NULL;
 		}
 		node = &m_nodes[m_count];
-	}
-	else {
-		m_free = node->m_next;
 	}
 	++m_count;
 	node->InsertAfter(p_value, p_previous);

@@ -85,8 +85,8 @@ ControllerBinding* InputController::GetBinding(LegoS32 p_index)
 // STUB: LEGORACERS2 0x004b7e40
 LegoU32* InputController::GetRecordedInput(LegoU32 p_frame)
 {
-	if ((LegoU32) m_recordedFrame < p_frame) {
-		if ((g_missingRecordedControllerInputInitialized & 1) == 0) {
+	if (p_frame > (LegoU32) m_recordedFrame) {
+		if (!(1 & g_missingRecordedControllerInputInitialized)) {
 			g_missingRecordedControllerInputInitialized |= 1;
 			g_missingRecordedControllerInput = 0;
 			atexit(DestroyMissingRecordedControllerInput);

@@ -419,7 +419,7 @@ void WaterSheet::UpdateCell(LegoS32 p_column, LegoS32 p_row, LegoS32 p_left, Leg
 		Cell(p_right, p_row)->m_height;
 	cell->m_speed = (neighbours * 0.25f - cell->m_height) * m_data.m_stiffness + cell->m_speed;
 	cell->m_speed = cell->m_speed * m_data.m_damping;
-	m_meanHeight = cell->m_speed + cell->m_height + m_meanHeight;
+	m_meanHeight = m_meanHeight + (cell->m_height + cell->m_speed);
 }
 
 // Retail 0x004f78b0 (slot +0x18; inside the inventory entry at 0x004f7690).

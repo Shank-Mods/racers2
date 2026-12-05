@@ -79,8 +79,8 @@ LegoBool32 EffectSkidmarkQuad::ComputeSkidSegment(
 	p_step->m_z -= m_center.m_z;
 	LegoFloat sideX = p_normal->m_z * p_step->m_y - p_step->m_z * p_normal->m_y;
 	LegoFloat sideY = p_step->m_z * p_normal->m_x - p_normal->m_z * p_step->m_x;
-	p_side->m_x = sideX;
 	p_side->m_y = sideY;
+	p_side->m_x = sideX;
 	p_side->m_z = p_step->m_x * p_normal->m_y - p_normal->m_x * p_step->m_y;
 	LegoFloat length = (LegoFloat) sqrt(p_side->m_z * p_side->m_z + sideY * sideY + sideX * sideX);
 	if (length < 0.0001f) {
@@ -93,9 +93,9 @@ LegoBool32 EffectSkidmarkQuad::ComputeSkidSegment(
 	p_side->m_y = sideY;
 	p_side->m_z = inverse * p_side->m_z;
 	LegoFloat half = m_width * 0.5f;
+	p_side->m_z = p_side->m_z * half;
 	p_side->m_x = sideX * half;
 	p_side->m_y = sideY * half;
-	p_side->m_z = p_side->m_z * half;
 	if (m_side.m_x * m_side.m_x + m_side.m_y * m_side.m_y +
 			m_side.m_z * m_side.m_z <
 		0.00001f) {

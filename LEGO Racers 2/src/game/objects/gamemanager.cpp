@@ -102,7 +102,7 @@ void GameManager::UpdateObjects(LegoU32 p_frameParameter)
 	while (remaining != 0) {
 		GameObject* object = *current++;
 		LegoU32 flags = object->m_flags;
-		if (((flags >> 2) & 4) == 0 && (flags & 4) == 0) {
+		if (!((flags >> 2) & 4) && 0 == (4 & flags)) {
 			DecompThiscall(&object->m_vtable->m_update, object, p_frameParameter);
 		}
 		--remaining;

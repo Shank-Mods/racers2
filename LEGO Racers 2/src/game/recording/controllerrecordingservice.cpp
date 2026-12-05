@@ -1005,17 +1005,20 @@ LegoBool32 ControllerRecordingService::WaitForInput()
 LegoBool32 ControllerRecordingService::CopyDeviceNames(LegoChar* p_output, LegoS32* p_count)
 {
 	LegoS32 count = *(LegoS32*) ((LegoU8*) this + 0x68);
-	if (*p_count <= count) {
+	if (count >= *p_count) {
 		count = *p_count;
 	}
 	*p_count = count;
 
 	LegoU8* records = *(LegoU8**) ((LegoU8*) this + 0x60);
-	for (LegoS32 index = 0; index < count; ++index) {
+	LegoS32 index = 0;
+	while (index < count) {
 		strcpy(p_output + index * 0x80, (LegoChar*) (records + index * 0x90 + 0x10));
+		index += 1;
 	}
 
-	return (LegoS32) * (LegoS32*) ((LegoU8*) this + 0x68) <= *p_count;
+	LegoBool32 result = *p_count >= (LegoS32) * (LegoS32*) ((LegoU8*) this + 0x68);
+	return result;
 }
 
 // STUB: LEGORACERS2 0x004b24f0
@@ -1136,11 +1139,14 @@ void ControllerRecordingService::SetRecordValue(LegoU32 p_key, LegoU32 p_value)
 	}
 }
 
-// STUB: LEGORACERS2 0x004b27d0
+// FUNCTION: LEGORACERS2 0x004b27d0
 LegoU32 ControllerRecordingService::GetCurrentRecordValue()
 {
-	ControllerRecordingRecord* record = FindRecordForCurrentKey();
-	return record == NULL ? 0 : record->m_value;
+	ControllerRecordingRecord* record;
+	LegoU32 result;
+	record = FindRecordForCurrentKey();
+	result = (record != 0) ? record->m_value : 0;
+	return result;
 }
 
 // FUNCTION: LEGORACERS2 0x004b27e0
@@ -1902,42 +1908,47 @@ LegoBool32 ControllerRecordingMessageQueue::EnsureBytes(LegoU32 p_bytes, LegoU32
 // STUB: LEGORACERS2 0x004f3f20
 LegoBool32 ControllerRecordingMessageQueue::Enqueue(ControllerRecordingMessageRecord* p_message)
 {
-	while (m_lock == 1) {
+	if (m_lock == 1) {
+		do {
+		} while (m_lock == 1);
 	}
 	m_lock = 1;
-	if (m_buffer == NULL) {
+	if (m_buffer == 0) {
 		m_lock = 0;
 		return FALSE;
 	}
 
+	LegoU8* extension;
+	LegoU32 payloadSize;
+	LegoU32 extensionSize;
+	extension = NULL;
+	payloadSize = p_message->m_payloadSize;
 	LegoU32 accountedBytes = m_accountedBytes;
-	LegoU32 payloadSize = p_message->m_payloadSize;
-	LegoU32 extensionSize = 0;
-	LegoU8* extension = NULL;
+	extensionSize = 0;
+	LegoU32 messageSize = sizeof(ControllerRecordingMessageRecord) + payloadSize;
 	LegoU8* payload = (LegoU8*) p_message->m_message;
-	LegoU32 messageSize = payloadSize + sizeof(ControllerRecordingMessageRecord);
 	if (p_message->m_messageId == 0xffff0011) {
-		extension = *(LegoU8**) (payload + 0x0c);
 		extensionSize = *(LegoU32*) (payload + 0x10);
 		messageSize += extensionSize;
+		extension = *(LegoU8**) (payload + 0x0c);
 	}
 
 	LegoU8* write = m_write;
 	if (write + sizeof(LegoU32) > m_end) {
-		if (EnsureBytes((LegoU32) (m_end - write), &accountedBytes) == FALSE) {
+		if (!EnsureBytes((LegoU32) (m_end - write), &accountedBytes)) {
 			m_lock = 0;
 			return FALSE;
 		}
 		write = m_buffer;
 	}
-	if (EnsureBytes(sizeof(LegoU32), &accountedBytes) == FALSE) {
+	if (!EnsureBytes(sizeof(LegoU32), &accountedBytes)) {
 		m_lock = 0;
 		return FALSE;
 	}
 	*(LegoU32*) write = messageSize;
 	write += sizeof(LegoU32);
 	if (write + messageSize > m_end) {
-		if (EnsureBytes((LegoU32) (m_end - write), &accountedBytes) == FALSE) {
+		if (EnsureBytes((LegoU32) (m_end - write), &accountedBytes) == 0) {
 			m_lock = 0;
 			return FALSE;
 		}
@@ -1949,8 +1960,8 @@ LegoBool32 ControllerRecordingMessageQueue::Enqueue(ControllerRecordingMessageRe
 	CopyMemoryBlock(write, p_message, sizeof(ControllerRecordingMessageRecord));
 	CopyMemoryBlock(queuedPayload, payload, payloadSize);
 	if (extensionSize > 0) {
+		write = payloadSize + queuedPayload + extensionSize;
 		CopyMemoryBlock(queuedPayload + payloadSize, extension, extensionSize);
-		write = queuedPayload + payloadSize + extensionSize;
 	}
 	else {
 		write = queuedPayload + payloadSize;

@@ -488,19 +488,19 @@ extern const LegoFloat g_carDisplayBrickPhaseTime;
 static LegoU32 __fastcall CarDisplayNameUpdate(GameObject* p_object, void*, LegoU32 p_delta)
 {
 	CarDisplayNameObject* name = (CarDisplayNameObject*) p_object;
-	if ((name->m_state & 0x80) == 0) {
-		if ((name->m_flags & 8) != 0) {
-			name->m_flags = (name->m_flags & ~8u) | 0x02000000;
+	if ((name->m_state & 0x80) != 0) {
+		if ((8 & name->m_flags) == 0) {
+			name->m_flags |= 8;
 		}
 	}
-	else if ((name->m_flags & 8) == 0) {
-		name->m_flags |= 8;
+	else if ((name->m_flags & 8) != 0) {
+		name->m_flags = (name->m_flags & ~8u) | 0x02000000;
 	}
-	if ((name->m_state & 0x100) != 0) {
-		if (name->m_landingFits == 0 || fabs(name->m_height - name->m_targetLow) >= 0.01f) {
+	if (name->m_state & 0x100) {
+		if ((!name->m_landingFits || fabs(name->m_height - name->m_targetLow) >= 0.01f)) {
 			LegoFloat step;
 			memcpy(&step, &p_delta, sizeof(step));
-			if (name->m_phaseRemaining < step) {
+			if (step > name->m_phaseRemaining) {
 				step = name->m_phaseRemaining;
 			}
 			name->m_phaseRemaining -= step;

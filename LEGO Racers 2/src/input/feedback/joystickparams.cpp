@@ -135,14 +135,14 @@ DIEFFECT* BuildConstantForceDescription(LegoU32 p_axes, LegoFloat p_x, LegoFloat
 		g_constantEffect->rglDirection = direction;
 	}
 	g_constantEffect->cAxes = p_axes;
-	if (p_axes == 1) {
-		g_constantEffect->rglDirection[0] = 0;
-		force->lMagnitude = RoundEffectFloat(p_x * 10000.0f);
-	}
-	else {
-		force->lMagnitude = RoundEffectFloat((LegoFloat) (sqrt(p_x * p_x + p_y * p_y) * 10000.0f));
+	if (p_axes != 1) {
+		force->lMagnitude = RoundEffectFloat((LegoFloat) (sqrt(p_y * p_y + p_x * p_x) * 10000.0f));
 		g_constantEffect->rglDirection[0] = RoundEffectFloat(p_x * 10000.0f);
 		g_constantEffect->rglDirection[1] = RoundEffectFloat(p_y * 10000.0f);
+	}
+	else {
+		g_constantEffect->rglDirection[0] = 0;
+		force->lMagnitude = RoundEffectFloat(p_x * 10000.0f);
 	}
 	return g_constantEffect;
 }

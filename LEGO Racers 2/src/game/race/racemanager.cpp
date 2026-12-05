@@ -1159,40 +1159,47 @@ void CreditsLine::FitWidth()
 // STUB: LEGORACERS2 0x0040e490
 void RaceManager::AdjustStoryDifficulty()
 {
+	LegoFloat fastest;
+	LegoFloat slowest;
 	GameControllerSession* session = g_gameControllerSession;
-	LegoFloat slowestTotal = 0.0f;
 	LegoFloat fastestTotal = 0.0f;
-	LegoFloat bestRace = 1e11f;
-	LegoS32 computers = 0;
-	LegoS32 best = -1;
+	LegoFloat slowestTotal = 0.0f;
 	LegoS32 count = (LegoS32) session->m_unk0x18;
-	LegoS32 index;
-	for (index = 0; index < count; index++) {
-		LapTimer* timer = ((RaceRacer*) session->m_unk0x28[index])->m_progress->m_timer;
-		if (GetSessionPlayerKind(session, index) == 1) {
-			if (timer->m_raceFraction + timer->m_raceSeconds < bestRace) {
-				best = index;
-				bestRace = timer->m_raceFraction + timer->m_raceSeconds;
-			}
-		}
-		else {
-			LegoFloat slowest = 0.0f;
-			LegoFloat fastest = 1e11f;
-			if (timer->m_lapTimeCount > 0) {
-				computers++;
-				LegoS32 lap;
-				for (lap = 0; lap < timer->m_lapTimeCount; lap++) {
-					if (timer->m_lapTimes[lap] > slowest) {
-						slowest = timer->m_lapTimes[lap];
-					}
-					if (fastest > timer->m_lapTimes[lap]) {
-						fastest = timer->m_lapTimes[lap];
-					}
+	LegoS32 lap;
+	LegoS32 computers = 0;
+	LegoFloat bestRace = 1e11f;
+	LegoS32 index = 0;
+	LegoS32 best = -1;
+	if (index < count) {
+		do {
+			LapTimer* timer = ((RaceRacer*) session->m_unk0x28[index])->m_progress->m_timer;
+			if (GetSessionPlayerKind(session, index) == 1) {
+				if (timer->m_raceFraction + timer->m_raceSeconds < bestRace) {
+					best = index;
+					bestRace = timer->m_raceFraction + timer->m_raceSeconds;
 				}
-				fastestTotal += fastest;
-				slowestTotal += slowest;
 			}
-		}
+			else {
+				slowest = 0.0f;
+				fastest = 1e11f;
+				if (timer->m_lapTimeCount > 0) {
+					++computers;
+					lap = 0;
+					while (lap < timer->m_lapTimeCount) {
+						if (timer->m_lapTimes[lap] > slowest) {
+							slowest = timer->m_lapTimes[lap];
+						}
+						if (fastest > timer->m_lapTimes[lap]) {
+							fastest = timer->m_lapTimes[lap];
+						}
+						lap += 1;
+					}
+					slowestTotal += slowest;
+					fastestTotal += fastest;
+				}
+			}
+			++index;
+		} while (count > index);
 	}
 	if (computers == 0) {
 		return;
@@ -1204,11 +1211,12 @@ void RaceManager::AdjustStoryDifficulty()
 	}
 	LegoFloat divisor = (LegoFloat) computers;
 	LegoFloat fastestAverage = fastestTotal / divisor;
-	LegoFloat slowestAverage = slowestTotal / divisor;
 	LegoFloat sum = 0.0f;
-	LegoS32 playerLap;
-	for (playerLap = 0; playerLap < laps; playerLap++) {
+	LegoFloat slowestAverage = slowestTotal / divisor;
+	LegoS32 playerLap = 0;
+	while (laps > playerLap) {
 		sum += player->m_lapTimes[playerLap];
+		++playerLap;
 	}
 	LegoFloat average = sum / (LegoFloat) laps;
 	LegoFloat change = 0.0f;

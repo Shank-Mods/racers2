@@ -136,14 +136,14 @@ void CachedConstraint::CopyContact(const CollisionContact* p_contact)
 			body = parent;
 			parent = DecompThiscall(&body->GetTransformDispatch()->m_parent, body);
 		}
-		if (!DecompThiscall(&body->GetTransformDispatch()->m_isActive, body, 0)) {
+		if (DecompThiscall(&body->GetTransformDispatch()->m_isActive, body, 0) != 0) {
+			point.FUN_004a4e50(DecompThiscall(&body->GetTransformDispatch()->m_rotation, body));
+		}
+		else {
 			const Vector3* position = DecompThiscall(&body->GetTransformDispatch()->m_position, body);
 			point.m_x += position->m_x;
 			point.m_y += position->m_y;
 			point.m_z += position->m_z;
-		}
-		else {
-			point.FUN_004a4e50(DecompThiscall(&body->GetTransformDispatch()->m_rotation, body));
 		}
 		ConstraintEndpointBinding binding;
 		binding.m_body = body;

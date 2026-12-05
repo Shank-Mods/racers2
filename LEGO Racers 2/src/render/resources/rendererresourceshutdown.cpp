@@ -17,30 +17,33 @@ struct RendererShutdownView {
 // STUB: LEGORACERS2 0x004be330
 void DisplayRenderer::ShutdownResources()
 {
-	LegoS32 index;
-	for (index = 0; index < 800; index++) {
-		RendererTextureRecord* texture = DecompThiscall(&m_vtable->m_getTextureRecord, this, index);
-		if ((texture->m_flags0x06 & 1) != 0) {
-			if (FindTextureReferenceById(index, 1) == NULL) {
+	LegoS32 index = 0;
+	RendererTextureRecord* texture;
+	while (index < 800) {
+		texture = DecompThiscall(&m_vtable->m_getTextureRecord, this, index);
+		if (texture->m_flags0x06 & 1) {
+			if (FindTextureReferenceById(index, 1) != 0) {
+				ReleaseTextureResourceReference(index, 1);
+			}
+			else {
 				texture = DecompThiscall(&m_vtable->m_getTextureRecord, this, index);
 				DecompThiscallVoid(&((const TextureLifetimeView*) texture->m_vtable)->m_release, texture);
 				texture = DecompThiscall(&m_vtable->m_getTextureRecord, this, index);
 				texture->m_flags0x06 &= 0xfffe;
 			}
-			else {
-				ReleaseTextureResourceReference(index, 1);
-			}
 		}
+		index++;
 	}
 	for (index = 0; index < 125; index++) {
 		if (GetAuxiliaryResource(index)->m_inUse != 0) {
 			ReleaseAuxiliaryResource(index);
 		}
 	}
+	RendererResourceWorkList* workList;
 	DecompThiscallVoid(&((const RendererShutdownView*) m_vtable)->m_shutdown, this);
-	RendererResourceWorkList* workList = m_resourceWorkList;
+	workList = m_resourceWorkList;
 	if (workList != NULL) {
-		if (workList->m_elements != NULL) {
+		if (workList->m_elements) {
 			GetMemoryHeap()->Free(workList->m_elements);
 			workList->m_elements = NULL;
 		}

@@ -13,15 +13,15 @@ void RendererLookupTableState::Initialize(
 	LegoU32 p_unk0x10
 )
 {
+	LegoU32 entryStorageBytes;
+	LegoU32 bucketArrayBytes = (p_bucketCount << 2) + 4;
 	m_entryCapacity = p_entryCapacity;
 	m_bucketCount = p_bucketCount;
+	entryStorageBytes = p_entryCapacity;
 	m_bucketShift = p_bucketShift;
 	m_unk0x10 = p_unk0x10;
-
-	LegoU32 entryStorageBytes = p_entryCapacity << 4;
+	entryStorageBytes <<= 4;
 	m_entryStorage = (Entry*) AllocateHeapMemory(entryStorageBytes);
-
-	LegoU32 bucketArrayBytes = (p_bucketCount << 2) + 4;
 	m_bucketTails = (Entry**) GetMemoryHeap()->Allocate(bucketArrayBytes, "Render group cache order table");
 	m_bucketHeads = (Entry**) GetMemoryHeap()->Allocate(bucketArrayBytes, "Render group cache lookup table");
 
