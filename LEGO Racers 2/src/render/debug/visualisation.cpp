@@ -340,12 +340,12 @@ LegoU32 VizIsViewerInsideCylinder(
 
 	Vector3 viewer = g_vizViewerPosition;
 	Vector3 scale;
+	scale.m_z = p_radius;
 	scale.m_x = p_radius;
 	scale.m_y = p_length;
-	scale.m_z = p_radius;
 	VizTransform local(&position, &rotation, &scale);
 	local.ApplyInverse(&viewer);
-	if (viewer.m_y >= 0.0f && viewer.m_y <= 1.0f && viewer.m_z * viewer.m_z + viewer.m_x * viewer.m_x <= 1.0f) {
+	if (viewer.m_y >= 0.0f && viewer.m_y <= 1.0f && viewer.m_x * viewer.m_x + viewer.m_z * viewer.m_z <= 1.0f) {
 		return 1;
 	}
 	return 0;

@@ -191,12 +191,12 @@ Laser* __fastcall ConstructLaser(Laser* p_object, void*, LaserTemplate* p_templa
 	p_object->m_waveParameters.m_amplitude = p_template->m_waveAmplitude;
 	p_object->m_waveParameters.m_phase = p_template->m_wavePhase;
 	p_object->m_waveParameters.m_frequency = p_template->m_waveFrequency;
-	if (p_template->m_trailLength == 0.0f) {
-		p_object->m_trailFade = 0;
-	}
-	else {
+	if (p_template->m_trailLength != 0) {
 		p_object->m_trailFade =
 			RoundLaserValue(255.0f / ((LegoFloat) p_object->m_segmentCount * p_template->m_trailLength));
+	}
+	else {
+		p_object->m_trailFade = 0;
 	}
 	return p_object;
 }
@@ -322,8 +322,9 @@ void __fastcall DrawLaserSegment(LaserSegment* p_segment, void*);
 LegoU32 __fastcall UpdateLaser(GameObject* p_object, void*, LegoFloat p_elapsed)
 {
 	Laser* laser = (Laser*) p_object;
+	LegoS32 value;
 	laser->m_time += p_elapsed;
-	LegoS32 value = RoundLaserValue(laser->m_waveform->Evaluate(laser->m_time));
+	value = RoundLaserValue(laser->m_waveform->Evaluate(laser->m_time));
 	if (laser->m_trailFade == 0) {
 		if (value < 0) {
 			value = 0;
@@ -332,8 +333,10 @@ LegoU32 __fastcall UpdateLaser(GameObject* p_object, void*, LegoFloat p_elapsed)
 			value = 0xff;
 		}
 		LaserSegment* segment = laser->m_segments;
-		for (LegoS32 index = 0; index < laser->m_segmentCount; index++) {
+		LegoS32 index = 0;
+		while (index < laser->m_segmentCount) {
 			segment->SetLaserSegmentAlpha((LegoU8) value);
+			index++;
 			segment++;
 		}
 		return 1;
@@ -346,7 +349,7 @@ LegoU32 __fastcall UpdateLaser(GameObject* p_object, void*, LegoFloat p_elapsed)
 		value = laser->m_segmentCount - 1;
 	}
 	LegoS32 alpha = 0xff;
-	for (LegoS32 remaining = laser->m_segmentCount - 1; remaining != 0; remaining--) {
+	for (LegoS32 remaining = laser->m_segmentCount - 1; 0 != remaining; remaining -= 1) {
 		value--;
 		if (value < 0) {
 			value = laser->m_segmentCount - 1;

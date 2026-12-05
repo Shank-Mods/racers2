@@ -51,7 +51,9 @@ def python():
 def build_and_compare(root, log_path):
     env = os.environ.copy()
     env["MSVC6_ROOT"] = config.TOOLCHAIN
-    tmp = os.path.join(config.WORK, "buildtmp")
+    # A private TMP per apply process: VC6 builds sharing one TMP folder with another
+    # build at the same time hit C1001 / "IL mismatch between P1 and P2" (run 2).
+    tmp = os.path.join(config.WORK, "buildtmp-%d" % os.getpid())
     os.makedirs(tmp, exist_ok=True)
     env["TMP"] = env["TEMP"] = tmp
     m = config.MAIN

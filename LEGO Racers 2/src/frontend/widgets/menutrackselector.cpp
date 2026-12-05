@@ -194,17 +194,19 @@ LegoU32 MenuTrackSelector::HandleInput(LegoU32* p_result, const LegoU32* p_input
 	}
 	LegoS32 desired = m_selection;
 	if (selected != 0) {
+		MenuNavigationState* navigation;
+		LegoS32 count;
 		MenuTrackCatalogView* catalog = (MenuTrackCatalogView*) GetGameControllerSession();
-		LegoS32 count = catalog->m_trackCount;
+		count = catalog->m_trackCount;
 		if ((p_input[3] & 4) != 0) {
-			--desired;
+			desired -= 1;
 		}
-		else if ((p_input[3] & 8) != 0) {
-			++desired;
+		else if (8 & p_input[3]) {
+			desired += 1;
 		}
 
 		SecondaryManager* secondary = (SecondaryManager*) g_gameController.m_secondaryManager;
-		MenuNavigationState* navigation = secondary->m_unk0x7c;
+		navigation = secondary->m_unk0x7c;
 		LegoBool32 pointerSelect = FALSE;
 		if (navigation != NULL && navigation->m_active != 0) {
 			pointerSelect = (navigation->m_pressedButtons & 1) != 0;
@@ -229,8 +231,8 @@ LegoU32 MenuTrackSelector::HandleInput(LegoU32* p_result, const LegoU32* p_input
 		if (desired < 0) {
 			desired = m_unk0x14 == 0 ? 0 : count - 1;
 		}
-		else if (count <= desired) {
-			desired = m_unk0x14 == 0 ? count - 1 : 0;
+		else if (desired >= count) {
+			desired = m_unk0x14 ? 0 : count - 1;
 		}
 
 		if ((p_input[1] & 1) != 0 || (pointerSelect && m_hoveredRow == desired)) {
@@ -238,23 +240,21 @@ LegoU32 MenuTrackSelector::HandleInput(LegoU32* p_result, const LegoU32* p_input
 			result = 2;
 			*p_result = 0;
 		}
-		else if ((p_input[1] & 0x202) != 0) {
+		else if (0x202 & p_input[1]) {
 			SetActive(0);
 			desired = -1;
 			*p_result = 1;
 		}
 	}
 
-	if (desired == m_selection) {
-		if (m_active != 0) {
-			return result;
-		}
-	}
-	else {
+	if (m_selection != desired) {
 		m_selection = desired;
 		if (desired != -1) {
 			*p_result = 3;
 		}
+	}
+	else if (m_active) {
+		return result;
 	}
 	PopulateRows();
 	return result;
@@ -412,18 +412,24 @@ void MenuTrackSelector::SetLayoutPosition(const LegoFloat* p_position)
 // STUB: LEGORACERS2 0x00423100
 LegoFloat MenuManager::MeasureLocalizedTrackLabelWidth(LegoS32 p_mode, GlobalOverlayRecord* p_record)
 {
+	LegoS32 variant;
+	LegoS32 variantCount;
 	static const LegoS32 kModeBase[5] = {0x92, 0x8d, 0x97, 0x9c, 0xa1};
 	LegoFloat maximumWidth = 0.0f;
 	for (LegoS32 mode = 0; mode < 5; ++mode) {
 		if (p_mode != -1 && p_mode != mode) {
 			continue;
 		}
-		LegoS32 variantCount = mode == 0 ? 4 : 5;
-		for (LegoS32 variant = 0; variant < variantCount; ++variant) {
-			p_record->InitializeTextByIndex(kModeBase[mode] + variant, 0, 0.0f);
-			if (maximumWidth < p_record->m_measuredWidth) {
-				maximumWidth = p_record->m_measuredWidth;
-			}
+		variantCount = !mode ? 4 : 5;
+		variant = 0;
+		if (variantCount > variant) {
+			do {
+				p_record->InitializeTextByIndex(kModeBase[mode] + variant, 0, 0.0f);
+				if (p_record->m_measuredWidth > maximumWidth) {
+					maximumWidth = p_record->m_measuredWidth;
+				}
+				variant += 1;
+			} while (variantCount > variant);
 		}
 	}
 	return maximumWidth;

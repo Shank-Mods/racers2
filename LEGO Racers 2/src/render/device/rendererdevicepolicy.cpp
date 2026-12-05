@@ -141,45 +141,50 @@ RendererAuxiliaryResourceRecord* DisplayRenderer::GetAuxiliaryResource(LegoS32 p
 LegoBool32 DisplayRenderer::SetDeviceResourceMode(LegoU32 p_mode)
 {
 	if (m_createDeviceBuffers == 0) {
-		if (p_mode == 0) {
+		if (p_mode) {
+			if (p_mode != 1) {
+				if (p_mode == 2) {
+					LegoBool32 restored;
+					if (m_bufferStoragePolicy == 1) {
+						ReleaseDeviceResources();
+					}
+					RefreshTextureFormats();
+					CreateVertexBuffers();
+					restored = RestoreDeviceResources();
+					for (;;) {
+						if (restored != FALSE) {
+							m_bufferStoragePolicy = 1;
+							m_unk0xc7ecc = 0;
+							return TRUE;
+						}
+						ReleaseDeviceResources();
+						if (InvokeDeviceFallback(this) == 1) {
+							if (m_device->TestCooperativeLevel() == D3DERR_DEVICELOST) {
+								return TRUE;
+							}
+							m_device->Reset(&m_presentationParameters);
+							m_device->TestCooperativeLevel();
+							ReapplyLights();
+							InitializeDefaultRenderStates();
+						}
+						if (m_vtable->m_textureQuality(this, NULL) == 8) {
+							return FALSE;
+						}
+						CreateVertexBuffers();
+						restored = RestoreDeviceResources();
+					}
+				}
+			}
+			else {
+				m_unk0xc7ecc = 1;
+				m_bufferStoragePolicy = 1;
+				return TRUE;
+			}
+		}
+		else {
 			ReleaseDeviceResources();
 			m_unk0xc7ecc = 1;
 			m_bufferStoragePolicy = 0;
-		}
-		else if (p_mode == 1) {
-			m_unk0xc7ecc = 1;
-			m_bufferStoragePolicy = 1;
-			return TRUE;
-		}
-		else if (p_mode == 2) {
-			if (m_bufferStoragePolicy == 1) {
-				ReleaseDeviceResources();
-			}
-			RefreshTextureFormats();
-			CreateVertexBuffers();
-			LegoBool32 restored = RestoreDeviceResources();
-			for (;;) {
-				if (restored != FALSE) {
-					m_bufferStoragePolicy = 1;
-					m_unk0xc7ecc = 0;
-					return TRUE;
-				}
-				ReleaseDeviceResources();
-				if (InvokeDeviceFallback(this) == 1) {
-					if (m_device->TestCooperativeLevel() == D3DERR_DEVICELOST) {
-						return TRUE;
-					}
-					m_device->Reset(&m_presentationParameters);
-					m_device->TestCooperativeLevel();
-					ReapplyLights();
-					InitializeDefaultRenderStates();
-				}
-				if (m_vtable->m_textureQuality(this, NULL) == 8) {
-					return FALSE;
-				}
-				CreateVertexBuffers();
-				restored = RestoreDeviceResources();
-			}
 		}
 	}
 	return TRUE;

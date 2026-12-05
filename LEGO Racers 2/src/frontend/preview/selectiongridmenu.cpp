@@ -363,18 +363,23 @@ void SelectionGrid::EnsureEntryEnabled()
 {
 	LegoU32 list = m_categories[m_currentCategory].m_currentList;
 	LegoU32 bit = 1 << list;
-	SelectionGridEntry* entry;
-	for (entry = m_currentEntry; entry != NULL; entry = entry->m_next[list]) {
-		if ((entry->m_worldMask & bit) != 0 && entry->m_lockValues[list] < 0) {
+	SelectionGridEntry* entry = m_currentEntry;
+	while (entry) {
+		if ((bit & entry->m_worldMask) && entry->m_lockValues[list] < 0) {
 			m_currentEntry = entry;
 			return;
 		}
+		entry = entry->m_next[list];
 	}
-	for (entry = m_currentEntry; entry != NULL; entry = entry->m_previous[list]) {
-		if ((entry->m_worldMask & bit) != 0 && entry->m_lockValues[list] < 0) {
-			m_currentEntry = entry;
-			return;
-		}
+	entry = m_currentEntry;
+	if (entry != 0) {
+		do {
+			if ((bit & entry->m_worldMask) && entry->m_lockValues[list] < 0) {
+				m_currentEntry = entry;
+				return;
+			}
+			entry = entry->m_previous[list];
+		} while (entry != 0);
 	}
 }
 

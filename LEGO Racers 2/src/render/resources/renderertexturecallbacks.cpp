@@ -267,11 +267,13 @@ void DisplayRenderer::ReleaseTextureRecord(LegoS32 p_recordIndex)
 		return;
 	}
 
+	RenderBaseTextureHandle* texture;
 	RendererTextureRecord* record = &m_textureRecords[p_recordIndex];
-	RenderBaseTextureHandle* texture = &record->m_primaryTexture;
-	for (LegoU32 i = 0; i < 2; i++) {
-		if (texture[i] != NULL) {
-			if ((record->m_flags0x9c & 8) != 0) {
+	LegoU32 i = 0;
+	texture = &record->m_primaryTexture;
+	while (i < 2) {
+		if (texture[i]) {
+			if (0 == (8 & record->m_flags0x9c)) {
 				texture[i]->Release();
 			}
 			else {
@@ -279,5 +281,6 @@ void DisplayRenderer::ReleaseTextureRecord(LegoS32 p_recordIndex)
 			}
 			texture[i] = NULL;
 		}
+		i += 1;
 	}
 }

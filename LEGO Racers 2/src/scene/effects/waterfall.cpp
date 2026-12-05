@@ -788,21 +788,24 @@ void WaterFall::UpdateWaterSplashes()
 // STUB: LEGORACERS2 0x004cf900
 void WaterFall::CreateWaterDrops()
 {
-	LegoS32 index = 0;
+	LegoS32 edge;
+	LegoFloat fraction;
+	WaterFallParticle* particle;
 	LegoFloat edgeRange = (LegoFloat) (m_edgeCount - 2);
 	void** slot = m_drops;
+	LegoS32 index = 0;
 	LegoFloat scale = m_data.m_splashScale * 0.5f + 0.5f;
 	for (; index < m_dropCount; index++, slot++) {
 		if (*slot != NULL) {
 			continue;
 		}
-		WaterFallParticle* particle = (WaterFallParticle*) g_foyerSceneCirclePool.AllocateRecord();
+		particle = (WaterFallParticle*) g_foyerSceneCirclePool.AllocateRecord();
 		*slot = particle;
 		if (particle == NULL) {
 			continue;
 		}
-		LegoS32 edge = RoundWaterFallValue(NextWaterFallRandomUnit() * edgeRange);
-		LegoFloat fraction = NextWaterFallRandomUnit();
+		edge = RoundWaterFallValue(NextWaterFallRandomUnit() * edgeRange);
+		fraction = NextWaterFallRandomUnit();
 		const WaterFallEdge* from = &m_edges[edge];
 		Vector3 position = m_edges[edge + 1].m_position;
 		position.m_x = (position.m_x - from->m_position.m_x) * fraction + from->m_position.m_x;
@@ -822,8 +825,8 @@ void WaterFall::CreateWaterDrops()
 		velocity.m_y = velocity.m_y * scale;
 		velocity.m_z = velocity.m_z * scale;
 		particle->m_frame = frame;
-		particle->m_position = position;
 		particle->m_velocity = velocity;
+		particle->m_position = position;
 		particle->m_color = LR2_LE_WORD(*(LegoU32*) m_color);
 		particle->m_unk0x34 = 0.005f;
 		particle->m_width = 0.1f;

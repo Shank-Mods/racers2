@@ -170,6 +170,7 @@ LegoS32 VizCubeGeneric(Vector3* p_vertices, LegoS32* p_vertexCount, LegoU16* p_i
 // STUB: LEGORACERS2 0x00502000
 LegoS32 VizConeGeneric(Vector3* p_vertices, LegoS32* p_vertexCount, LegoU16* p_indices, LegoS32* p_indexCount)
 {
+	LegoS32 next;
 	LegoFloat angle = 0.0f;
 	*p_indexCount = 0;
 	Vector3 point;
@@ -186,9 +187,9 @@ LegoS32 VizConeGeneric(Vector3* p_vertices, LegoS32* p_vertexCount, LegoU16* p_i
 	if (*p_vertexCount + 2 > 10) {
 		ReportFatalError("Wrong Number Of Vertices.");
 	}
+	point.m_z = 0.0f;
 	point.m_x = 0.0f;
 	point.m_y = 1.0f;
-	point.m_z = 0.0f;
 	Vector3 apex = point;
 	point.m_x = 0.0f;
 	point.m_y = 0.0f;
@@ -198,12 +199,13 @@ LegoS32 VizConeGeneric(Vector3* p_vertices, LegoS32* p_vertexCount, LegoU16* p_i
 	p_vertices[*p_vertexCount] = point;
 	(*p_vertexCount)++;
 
-	for (LegoS32 corner = 0; corner < 8;) {
+	LegoS32 corner = 0;
+	while (corner < 8) {
 		if (*p_indexCount + 6 > 48) {
 			ReportFatalError("Wrong Number Of Indices.");
 		}
-		LegoS32 next = (corner + 1) % 8;
 		p_indices[(*p_indexCount)++] = (LegoU16) corner;
+		next = (corner + 1) % 8;
 		p_indices[(*p_indexCount)++] = (LegoU16) next;
 		p_indices[(*p_indexCount)++] = 8;
 		p_indices[(*p_indexCount)++] = (LegoU16) next;

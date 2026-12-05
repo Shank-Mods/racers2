@@ -421,8 +421,10 @@ extern const LegoFloat g_mechAIBrakeSpeed;
 // STUB: LEGORACERS2 0x00459ed0
 void MechAIObject::Steer(LegoFloat p_elapsed)
 {
+	LegoFloat distance;
 	const AIRouteRecord* record = NULL;
-	if (m_supervisor->m_sectionCount > 0 && m_section != NULL) {
+	LegoU16 slowShare;
+	if (m_supervisor->m_sectionCount > 0 && m_section != 0) {
 		record = &m_section->m_records[m_unk0x6c];
 	}
 
@@ -430,7 +432,7 @@ void MechAIObject::Steer(LegoFloat p_elapsed)
 	if (m_state == e_stateDriving) {
 		Vector3 heading;
 		GetRotationColumn(GetBodyRotation(GetObjectBody(m_mobile)), 2, &heading);
-		if (m_supervisor->m_sectionCount > 0 && m_section != NULL) {
+		if (m_supervisor->m_sectionCount > 0 && m_section) {
 			m_supervisor->GetAIRouteDirection(
 				&m_section,
 				(const LegoS32*) &m_unk0x6c,
@@ -461,7 +463,7 @@ void MechAIObject::Steer(LegoFloat p_elapsed)
 	}
 	axis.Normalize();
 	target.Normalize();
-	LegoFloat cosine = target.m_z * axis.m_z + target.m_x * axis.m_x + target.m_y * axis.m_y;
+	LegoFloat cosine = axis.m_y * target.m_y + (target.m_x * axis.m_x + axis.m_z * target.m_z);
 	if (cosine > 1.0f) {
 		cosine = 1.0f;
 	}
@@ -476,11 +478,12 @@ void MechAIObject::Steer(LegoFloat p_elapsed)
 		SetVector(&axis, 1.0f, 0.0f, 0.0f);
 	}
 	axis.Normalize();
-	if (target.m_z * axis.m_z + target.m_x * axis.m_x + target.m_y * axis.m_y < 0.0f) {
+	if (target.m_z * axis.m_z + target.m_x * axis.m_x + axis.m_y * target.m_y < 0.0f) {
 		steer = -steer;
 	}
 
-	if (m_state == e_stateDriving && record != NULL) {
+	if (m_state == e_stateDriving && record) {
+		LegoFloat share;
 		Vector3 toPoint = record->m_position;
 		const Vector3* position = GetBodyPosition(GetObjectBody(m_mobile));
 		toPoint.m_x -= position->m_x;
@@ -490,8 +493,8 @@ void MechAIObject::Steer(LegoFloat p_elapsed)
 
 		Vector3 direction = record->m_direction;
 		if (m_forward == 0) {
-			direction.m_x = -direction.m_x;
 			direction.m_z = -direction.m_z;
+			direction.m_x = -direction.m_x;
 		}
 		// The route's sideways axis: up x the direction.
 		Vector3 lateral;
@@ -500,11 +503,9 @@ void MechAIObject::Steer(LegoFloat p_elapsed)
 		lateral.m_z = 0.0f - direction.m_x;
 		lateral.Normalize();
 
-		LegoFloat offset = lateral.m_z * toPoint.m_z + lateral.m_x * toPoint.m_x + lateral.m_y * toPoint.m_y;
-		LegoFloat widthA = record->m_widthA;
+		LegoFloat offset = lateral.m_z * toPoint.m_z + lateral.m_x * toPoint.m_x + toPoint.m_y * lateral.m_y;
 		LegoFloat widthB = record->m_widthB;
-		LegoFloat distance;
-		LegoFloat share;
+		LegoFloat widthA = record->m_widthA;
 		if (offset >= 0.0f) {
 			distance = offset;
 			share = m_forward != 0 ? offset / widthA : offset / widthB;
@@ -513,7 +514,7 @@ void MechAIObject::Steer(LegoFloat p_elapsed)
 		else {
 			distance = -offset;
 			share = m_forward != 0 ? distance / widthB : distance / widthA;
-			steer = steer - (share - share * g_mechAISteerShare);
+			steer -= (share - share * g_mechAISteerShare);
 		}
 
 		if (distance < g_mechAICloseDistance && share > g_mechAISharpTurnShare && m_speed > g_mechAICoastSpeed) {
@@ -523,7 +524,7 @@ void MechAIObject::Steer(LegoFloat p_elapsed)
 		}
 		else if (share > 1.0f) {
 			Buttons() &= ~e_buttonAccelerate;
-			steer = (m_traitSteering + 1.0f) * steer;
+			steer = (1.0f + m_traitSteering) * steer;
 			m_timer += p_elapsed;
 		}
 		else {
@@ -534,9 +535,9 @@ void MechAIObject::Steer(LegoFloat p_elapsed)
 		}
 
 		// The speed band: a route point with share 0 has none.
-		LegoU16 slowShare = (LegoU16) record->m_unk0x20;
+		slowShare = (LegoU16) record->m_unk0x20;
 		if (slowShare > 0) {
-			LegoFloat scale = 1.0f - slowShare * 0.00125f;
+			LegoFloat scale = 1.0f - 0.00125f * slowShare;
 			LegoFloat coastSpeed = (45.0f - g_mechAICoastSpeed) * scale + g_mechAICoastSpeed;
 			LegoFloat brakeSpeed = (45.0f - g_mechAIBrakeSpeed) * scale + g_mechAIBrakeSpeed;
 			if (m_speed > brakeSpeed) {

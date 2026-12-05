@@ -207,35 +207,39 @@ void __fastcall SetAudioSourceRecordGains(AudioSourceRecord* p_record, void*, Le
 	if (!(p_first >= 0.0f)) {
 		p_record->m_unk0x80 = 0.0f;
 	}
-	else if (p_first <= 1.0f) {
-		p_record->m_unk0x80 = p_first;
-	}
-	else {
+	else if (!(p_first <= 1.0f)) {
 		p_record->m_unk0x80 = 1.0f;
 	}
-
-	if (p_second < 0.0f) {
-		p_record->m_unk0x84 = 0.0f;
+	else {
+		p_record->m_unk0x80 = p_first;
 	}
-	else if (p_second <= 1.0f) {
-		p_record->m_unk0x84 = p_second;
+
+	if (!(p_second < 0.0f)) {
+		if ((p_second <= 1.0f)) {
+			p_record->m_unk0x84 = p_second;
+		}
+		else {
+			p_record->m_unk0x84 = 1.0f;
+		}
 	}
 	else {
-		p_record->m_unk0x84 = 1.0f;
+		p_record->m_unk0x84 = 0.0f;
 	}
 }
 
 // STUB: LEGORACERS2 0x004b0700
 void __fastcall SetAudioSourceRecordMaximumGain(AudioSourceRecord* p_record, void*, LegoFloat p_gain)
 {
-	if (p_gain < 0.0f) {
-		p_record->m_unk0x7c = 0.0f;
-	}
-	else if (p_gain > 4.0f) {
-		p_record->m_unk0x7c = 4.0f;
+	if (!(p_gain < 0.0f)) {
+		if (p_gain > 4.0f) {
+			p_record->m_unk0x7c = 4.0f;
+		}
+		else {
+			p_record->m_unk0x7c = p_gain;
+		}
 	}
 	else {
-		p_record->m_unk0x7c = p_gain;
+		p_record->m_unk0x7c = 0.0f;
 	}
 }
 

@@ -9,9 +9,11 @@ void GlobalOverlaySprite::SetPosition(const LegoFloat* p_position)
 	m_top = p_position[1];
 	m_right = p_position[0];
 	m_bottom = p_position[1];
-	if ((m_alignment & 1) != 0) {
-		LegoFloat halfWidth = width * 0.5f;
-		LegoFloat halfHeight = height * 0.5f;
+	if ((m_alignment & 1)) {
+		LegoFloat halfHeight;
+		LegoFloat halfWidth = width;
+		halfHeight = height * 0.5f;
+		halfWidth *= 0.5f;
 		m_left -= halfWidth;
 		m_top -= halfHeight;
 		m_right += halfWidth;

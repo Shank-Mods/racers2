@@ -91,7 +91,7 @@ void LocalizedStringTable::SelectLanguage(LegoS32 p_language, const void* p_sour
 #if LR2_SWAP_ON_LOAD
 	LegoU32 loadedSize = m_bufferSize;
 #endif
-	if (p_source == NULL) {
+	if (!p_source) {
 		BuildLanguagePath(p_language);
 		WinFile file(m_path.m_data, 0, NULL);
 		LegoU32 size = file.GetManagedSize();
@@ -105,8 +105,10 @@ void LocalizedStringTable::SelectLanguage(LegoS32 p_language, const void* p_sour
 		// p_source: a raw language file held by the menus (file order).
 		const LegoU32* input = (const LegoU32*) p_source;
 		LegoU32* output = (LegoU32*) m_buffer;
-		for (LegoS32 i = 0; i < (m_bufferSize + 3) >> 2; ++i) {
+		LegoS32 i = 0;
+		while (i < (m_bufferSize + 3) >> 2) {
 			*output++ = *input++;
+			++i;
 		}
 	}
 #if LR2_SWAP_ON_LOAD
@@ -116,11 +118,13 @@ void LocalizedStringTable::SelectLanguage(LegoS32 p_language, const void* p_sour
 	m_stringCount = header[header[0] + 3];
 	LegoU8* entry = (LegoU8*) (header + header[0] + 4);
 	m_stringOffsets = (LegoU32*) entry;
-	for (LegoS32 i = 0; i < m_stringCount; ++i) {
+	LegoS32 i = 0;
+	while (i < m_stringCount) {
 		LegoS32* offset = (LegoS32*) (entry + m_offsetStride - 4);
+		entry = (LegoU8*) (offset + 1);
 		*offset -= (m_stringCount - i) * m_offsetStride;
 		*offset = (*offset + (LegoS32) m_offsetStride - 4) >> 1;
-		entry = (LegoU8*) (offset + 1);
+		i += 1;
 	}
 	m_stringData = (const LegoU16*) entry;
 	BuildSortedIndex();

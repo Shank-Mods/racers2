@@ -457,7 +457,7 @@ LegoU32 __fastcall ExplosionParticleBurstUpdate(void* p_object, void*)
 	void** record = burst->m_records;
 	LegoS32 index;
 	if (!(burst->m_age < burst->m_lifetime)) {
-		for (index = 0; index < burst->m_count; index++, record++) {
+		for (index = 0; burst->m_count > index; index++, record++) {
 			g_foyerSceneCirclePool.FreeRecord(*record);
 			*record = NULL;
 		}

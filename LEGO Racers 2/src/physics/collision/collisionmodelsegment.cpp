@@ -885,26 +885,27 @@ LegoBool32 __fastcall AddTriangleSphereContact(
 )
 {
 	// The squared radius of the circle the sphere cuts from the plane.
+	LegoFloat crossY;
+	LegoS32 previous = 2;
 	LegoFloat circle = p_sphere->m_radiusSquared - p_distance * p_distance;
 	const Vector3* normal = &p_triangle->m_normal;
-	LegoS32 previous = 2;
 	Vector3 offset = p_sphere->m_center;
 	offset.m_x -= p_triangle->m_vertices[2]->m_x;
 	offset.m_y -= p_triangle->m_vertices[2]->m_y;
 	offset.m_z -= p_triangle->m_vertices[2]->m_z;
 	Vector3 edge;
 	LegoFloat side;
-	LegoS32 index;
-	for (index = 0; index < 3; index++) {
-		const Vector3* vertex = p_triangle->m_vertices[index];
+	LegoS32 index = 0;
+	while (index < 3) {
 		const Vector3* start = p_triangle->m_vertices[previous];
+		const Vector3* vertex = p_triangle->m_vertices[index];
 		edge.m_x = vertex->m_x - start->m_x;
 		edge.m_y = vertex->m_y - start->m_y;
 		edge.m_z = vertex->m_z - start->m_z;
 		// The centre's side of the edge: (edge x normal) . offset.
+		crossY = edge.m_z * normal->m_x - normal->m_z * edge.m_x;
 		LegoFloat crossZ = edge.m_x * normal->m_y - edge.m_y * normal->m_x;
 		LegoFloat crossX = edge.m_y * normal->m_z - edge.m_z * normal->m_y;
-		LegoFloat crossY = edge.m_z * normal->m_x - edge.m_x * normal->m_z;
 		side = crossZ * offset.m_z + crossY * offset.m_y + crossX * offset.m_x;
 		if (side > 0.0f) {
 			break;
@@ -913,6 +914,7 @@ LegoBool32 __fastcall AddTriangleSphereContact(
 		offset.m_y -= edge.m_y;
 		offset.m_z -= edge.m_z;
 		previous = index;
+		index += 1;
 	}
 	if (index == 3) {
 		return AddTriangleFaceContact(p_triangle, normal, p_sphere->m_radius, p_sphere, p_distance, p_contacts);
@@ -923,7 +925,7 @@ LegoBool32 __fastcall AddTriangleSphereContact(
 	if (inverseLengthSquared * side * side > circle) {
 		return FALSE;
 	}
-	LegoFloat along = offset.m_z * edge.m_z + offset.m_y * edge.m_y + edge.m_x * offset.m_x;
+	LegoFloat along = edge.m_x * offset.m_x + (offset.m_y * edge.m_y + offset.m_z * edge.m_z);
 	const Vector3* corner;
 	CollisionContact* contact;
 	if (along < 0.0f) {
@@ -951,11 +953,11 @@ LegoBool32 __fastcall AddTriangleSphereContact(
 			if (offset.Dot(&offset) - projected > p_sphere->m_radiusSquared) {
 				return FALSE;
 			}
-			LegoFloat fraction = along * inverseLengthSquared;
+			LegoFloat fraction = inverseLengthSquared * along;
 			edge.m_x = edge.m_x * fraction;
 			edge.m_y = edge.m_y * fraction;
 			edge.m_z = edge.m_z * fraction;
-			return AddTriangleEdgeContact(
+			LegoBool32 result = AddTriangleEdgeContact(
 				p_triangle,
 				p_sphere,
 				p_triangle->m_vertices[previous],
@@ -965,6 +967,7 @@ LegoBool32 __fastcall AddTriangleSphereContact(
 				fraction,
 				p_contacts
 			);
+			return result;
 		}
 		// Past the edge's end: its second vertex.
 		offset.m_x -= edge.m_x;
@@ -982,7 +985,7 @@ LegoBool32 __fastcall AddTriangleSphereContact(
 		offset.Scale(-1.0f / length);
 		contact = p_contacts->AddVertexContact(corner);
 	}
-	if (contact == NULL) {
+	if (contact == 0) {
 		return FALSE;
 	}
 	contact->m_point = *corner;
@@ -1092,7 +1095,7 @@ LegoBool32 __cdecl AddTriangleFaceContact(
 // STUB: LEGORACERS2 0x0050bbd0
 LegoS32 CollisionSphereContactSet::FindEdgeWithVertex(const Vector3* p_vertex)
 {
-	for (LegoS32 index = 0; index < m_edgeCount; index++) {
+	for (LegoS32 index = 0; m_edgeCount > index; index++) {
 		if (m_edges[index].m_first == p_vertex || m_edges[index].m_second == p_vertex) {
 			return index;
 		}
@@ -1199,7 +1202,7 @@ LegoS32 CollisionSphereContactSet::FindFaceWithVertex(const Vector3* p_first, co
 // STUB: LEGORACERS2 0x0050bef0
 LegoS32 CollisionSphereContactSet::FindEdge(const Vector3* p_first, const Vector3* p_second)
 {
-	for (LegoS32 index = 0; index < m_edgeCount; index++) {
+	for (LegoS32 index = 0; m_edgeCount > index; index++) {
 		if (m_edges[index].m_first == p_first && m_edges[index].m_second == p_second) {
 			return index;
 		}
@@ -1251,16 +1254,16 @@ static LegoBool32 __fastcall IsBoxTriangleAxisSeparating(const CollisionBoxTrian
 const Vector3* CollisionTriangleRecord::GetTriangleLowestVertex(const Vector3* p_direction) const
 {
 	const Vector3* first = m_vertices[0];
-	const Vector3* second = m_vertices[1];
-	const Vector3* third = m_vertices[2];
+	LegoFloat best = p_direction->m_x * first->m_x + (first->m_y * p_direction->m_y + first->m_z * p_direction->m_z);
 	const Vector3* lowest = first;
-	LegoFloat best = first->m_z * p_direction->m_z + first->m_y * p_direction->m_y + first->m_x * p_direction->m_x;
-	LegoFloat dot = second->m_z * p_direction->m_z + second->m_y * p_direction->m_y + second->m_x * p_direction->m_x;
+	const Vector3* second = m_vertices[1];
+	LegoFloat dot = second->m_x * p_direction->m_x + (second->m_y * p_direction->m_y + p_direction->m_z * second->m_z);
+	const Vector3* third = m_vertices[2];
 	if (dot < best) {
 		best = dot;
 		lowest = second;
 	}
-	dot = third->m_z * p_direction->m_z + third->m_y * p_direction->m_y + p_direction->m_x * third->m_x;
+	dot = (p_direction->m_y * third->m_y + p_direction->m_z * third->m_z) + p_direction->m_x * third->m_x;
 	if (dot < best) {
 		return third;
 	}
@@ -1446,11 +1449,13 @@ LegoS32 CollisionSphereContactSet::FindFaceWithCorner(const Vector3* p_vertex)
 // STUB: LEGORACERS2 0x0050ca70
 LegoS32 CollisionSphereContactSet::FindFaceInPlane(const Vector3* p_normal)
 {
-	for (LegoS32 index = 0; index < m_faceCount; index++) {
+	LegoS32 index = 0;
+	while (m_faceCount > index) {
 		const Vector3* normal = &m_faces[index]->m_normal;
 		if (normal->m_z * p_normal->m_z + normal->m_y * p_normal->m_y + normal->m_x * p_normal->m_x > 0.99f) {
 			return index;
 		}
+		index++;
 	}
 	return -1;
 }

@@ -489,10 +489,7 @@ void __fastcall UpdateMonoAudioSource(AudioBackendStateView*, void*, AudioSource
 	}
 
 	LegoFloat volume;
-	if ((p_source->m_unk0xb8 & 0x80) == 0) {
-		volume = g_monoUpdateService->m_volumeB * p_source->m_unk0x84;
-	}
-	else {
+	if (0 != (p_source->m_unk0xb8 & 0x80)) {
 		Vector3 sourcePosition;
 		if (p_source->m_unk0x48 == 0 || !HasAudioGameObjectPosition((GameObject*) p_source->m_unk0x44)) {
 			sourcePosition.m_x = *(LegoFloat*) &p_source->m_unk0x10;
@@ -509,14 +506,15 @@ void __fastcall UpdateMonoAudioSource(AudioBackendStateView*, void*, AudioSource
 		listenerPosition.m_x = 0.0f;
 		listenerPosition.m_y = 0.0f;
 		listenerPosition.m_z = 0.0f;
-		if (listener != NULL) {
+		if (listener) {
 			GetAudioGameObjectPosition((GameObject*) listener->m_listenerId, &listenerPosition);
 		}
 		Vector3 relative;
+		LegoFloat fade;
 		relative.m_x = sourcePosition.m_x - listenerPosition.m_x;
 		relative.m_y = sourcePosition.m_y - listenerPosition.m_y;
 		relative.m_z = sourcePosition.m_z - listenerPosition.m_z;
-		LegoFloat fade = (200.0f - relative.GetAudioVectorLength()) * 0.005f;
+		fade = (200.0f - relative.GetAudioVectorLength()) * 0.005f;
 		if (!(fade <= 1.0f)) {
 			fade = 1.0f;
 		}
@@ -524,6 +522,9 @@ void __fastcall UpdateMonoAudioSource(AudioBackendStateView*, void*, AudioSource
 			fade = 0.0f;
 		}
 		volume = g_monoUpdateService->m_volumeB * p_source->m_unk0xb4 * p_source->m_unk0x84 * fade;
+	}
+	else {
+		volume = g_monoUpdateService->m_volumeB * p_source->m_unk0x84;
 	}
 #if LR2_PLATFORM_LAYER
 	HostAudioBufferSetVolume(playbackBuffer, ConvertAudioVolume(volume, 4.0f));

@@ -128,7 +128,7 @@ static inline GameObject* SlizerFromBody(PhysicalLifecycleState* p_body)
 	return (GameObject*) ((LegoU8*) p_body - offsetof(WeaponSlizer, m_body));
 }
 
-static inline const LegoNormalRacerDispatch* RacerSlots(LegoRacer* p_racer)
+static const LegoNormalRacerDispatch* RacerSlots(LegoRacer* p_racer)
 {
 	return (const LegoNormalRacerDispatch*) p_racer->m_vtable;
 }
@@ -339,10 +339,10 @@ void __fastcall LaunchWeaponSlizer(GameObject* p_weapon, void*)
 	slizer->m_up.m_z = carRotation->m_values[2][1];
 	slizer->m_body.m_linearVelocity = slizer->m_launchDirection;
 	LegoFloat angle = DecompThiscallFunction(&GetWeaponSlizerLaunchAngle, p_weapon);
-	if (angle != 0.0f) {
+	if (angle != 0) {
 		RotateVectorAboutAxis(&slizer->m_launchDirection, &slizer->m_up, angle, 0);
 	}
-	LegoFloat impulse = g_currentSimulationStep * g_slizerLaunchImpulse;
+	LegoFloat impulse = g_slizerLaunchImpulse * g_currentSimulationStep;
 	slizer->m_launchDirection.m_x *= impulse;
 	slizer->m_launchDirection.m_y *= impulse;
 	slizer->m_launchDirection.m_z *= impulse;
@@ -373,7 +373,7 @@ void __fastcall LaunchWeaponSlizer(GameObject* p_weapon, void*)
 
 	if (p_weapon->m_flags & 8) {
 		p_weapon->m_flags &= ~8;
-		if ((p_weapon->m_flags & 8) == 0) {
+		if (!(p_weapon->m_flags & 8)) {
 			p_weapon->m_flags |= 0x2000000;
 		}
 	}
@@ -393,7 +393,7 @@ void __fastcall LaunchWeaponSlizer(GameObject* p_weapon, void*)
 	Vector3 ahead;
 	LegoFloat step = g_currentSimulationStep;
 	ahead.m_x = slizer->m_body.m_position.m_x + step * slizer->m_body.m_linearVelocity.m_x;
-	ahead.m_y = slizer->m_body.m_position.m_y + step * slizer->m_body.m_linearVelocity.m_y;
+	ahead.m_y = slizer->m_body.m_linearVelocity.m_y * step + slizer->m_body.m_position.m_y;
 	ahead.m_z = slizer->m_body.m_position.m_z + step * slizer->m_body.m_linearVelocity.m_z;
 	PlaceDiskSensor(slizer->m_sensor, NULL, &ahead, &slizer->m_up, &slizer->m_body.m_linearVelocity);
 	slizer->m_bounces = 0;

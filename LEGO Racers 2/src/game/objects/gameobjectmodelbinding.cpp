@@ -86,22 +86,22 @@ void GameObjectModelBinding::InitializeGameObjectModelBinding()
 // STUB: LEGORACERS2 0x004a9b40
 void GameObjectModelBinding::ReleaseGameObjectModelBindingResources()
 {
-	if (m_bounds != NULL) {
+	if (m_bounds != 0) {
 		FreeHeapMemory(m_bounds);
 		m_bounds = NULL;
 	}
-	if ((m_flags & 4) != 0) {
+	if (0 != (m_flags & 4)) {
 		m_flags &= ~6u;
 		((ModelResource*) m_model)->ConfigureModelShadow(0, NULL, 1);
 	}
 	if (m_model != NULL) {
 		ModelResource* model = (ModelResource*) m_model;
-		if ((m_flags & 1) == 0) {
-			g_modelResourceCache.Release(model);
-		}
-		else {
+		if (1 & m_flags) {
 			model->~ModelResource();
 			FreeHeapMemory(model);
+		}
+		else {
+			g_modelResourceCache.Release(model);
 		}
 		m_model = NULL;
 	}
