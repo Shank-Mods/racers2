@@ -141,6 +141,7 @@ struct GlProgram {
 	GLint m_fogColor;
 	GLint m_alphaReference;
 	LegoU32 m_seen[e_glGroupCount];
+	LegoBool32 m_dumped; // its source is in the draw log
 };
 
 struct GlDevice {
@@ -189,6 +190,11 @@ struct GlDevice {
 
 	BYTE* m_scratch; // texel conversions
 	UINT m_scratchSize;
+
+	// The draw log (LR2_GL_DUMP, below).
+	FILE* m_dump;
+	LegoU32 m_dumpAt;     // SDL_GetTicks() after which the next frame is logged
+	LegoBool32 m_dumping; // this frame is being logged
 };
 
 static GlRender* GlRenderOf(HostRender* p_render)
@@ -506,6 +512,16 @@ HRESULT HostRenderCreateDevice(
 		device->m_versions[stage] = 1;
 	}
 
+	// LR2_GL_DUMP=<file> (with LR2_GL_DUMP_SECONDS=<s>, default 10): every
+	// draw of the first frame begun that many seconds after the device was
+	// made, with the states it was drawn with, and the source of each
+	// program it used. A diagnostic for comparing with the Direct3D 8
+	// picture (docs/renderer-port.md 3.9).
+	if (getenv("LR2_GL_DUMP") != NULL && getenv("LR2_GL_DUMP")[0] != '\0') {
+		const char* seconds = getenv("LR2_GL_DUMP_SECONDS");
+		device->m_dump = fopen(getenv("LR2_GL_DUMP"), "w");
+		device->m_dumpAt = SDL_GetTicks() + (LegoU32) ((seconds != NULL ? atof(seconds) : 10.0) * 1000.0);
+	}
 	device->m_gl.m_genBuffers(1, &device->m_streamBuffer);
 	device->m_gl.m_pixelStorei(GL_UNPACK_ALIGNMENT, 1);
 	device->m_gl.m_pixelStorei(GL_PACK_ALIGNMENT, 1);
@@ -537,6 +553,9 @@ ULONG HostRenderDeviceRelease(HostRenderDevice* p_device)
 		free(device->m_programs);
 		device->m_gl.m_deleteBuffers(1, &device->m_streamBuffer);
 		free(device->m_scratch);
+		if (device->m_dump != NULL) {
+			fclose(device->m_dump);
+		}
 		SDL_GL_DeleteContext(device->m_context);
 		free(device);
 	}
@@ -565,7 +584,16 @@ HRESULT HostRenderDeviceReset(HostRenderDevice* p_device, D3DPRESENT_PARAMETERS*
 
 HRESULT HostRenderDevicePresent(HostRenderDevice* p_device, const RECT*, const RECT*, HWND, const RGNDATA*)
 {
-	SDL_GL_SwapWindow(GlDeviceOf(p_device)->m_window);
+	GlDevice* device = GlDeviceOf(p_device);
+	SDL_GL_SwapWindow(device->m_window);
+	if (device->m_dumping) {
+		fclose(device->m_dump);
+		device->m_dump = NULL;
+		device->m_dumping = FALSE;
+	}
+	else if (device->m_dump != NULL && SDL_GetTicks() >= device->m_dumpAt) {
+		device->m_dumping = TRUE;
+	}
 	return D3D_OK;
 }
 
@@ -1984,6 +2012,88 @@ static LegoBool32 GlBindAttributes(GlDevice* p_device, const GlProgram* p_progra
 }
 
 // Everything but the attributes: program, uniforms, textures, GL state.
+// One line of the draw log per draw of the logged frame (LR2_GL_DUMP).
+static void GlDumpDraw(
+	GlDevice* p_device,
+	GlProgram* p_program,
+	const char* p_kind,
+	UINT p_count,
+	const void* p_vertices
+)
+{
+	FILE* out = p_device->m_dump;
+	const DWORD* rs = p_device->m_renderStates;
+	UINT stage;
+	if (!p_program->m_dumped) {
+		p_program->m_dumped = TRUE;
+		HostGlWriteVertexShader(&p_program->m_key, g_glVertexSource, sizeof(g_glVertexSource));
+		HostGlWriteFragmentShader(&p_program->m_key, g_glFragmentSource, sizeof(g_glFragmentSource));
+		fprintf(
+			out,
+			"program %08lx\n--- vertex\n%s--- fragment\n%s---\n",
+			(unsigned long) p_program->m_hash,
+			g_glVertexSource,
+			g_glFragmentSource
+		);
+	}
+	fprintf(
+		out,
+		"draw %s n=%u program=%08lx fvf=%03lx target=%s",
+		p_kind,
+		p_count,
+		(unsigned long) p_program->m_hash,
+		(unsigned long) p_device->m_fvf,
+		GlDrawingIntoTexture(p_device) ? "texture" : "window"
+	);
+	fprintf(
+		out,
+		" z=%lu/%lu/%lu blend=%lu:%lu/%lu atest=%lu:%lu/%02lx cull=%lu light=%lu fog=%lu tf=%08lx stencil=%lu",
+		(unsigned long) rs[D3DRS_ZENABLE],
+		(unsigned long) rs[D3DRS_ZWRITEENABLE],
+		(unsigned long) rs[D3DRS_ZFUNC],
+		(unsigned long) rs[D3DRS_ALPHABLENDENABLE],
+		(unsigned long) rs[D3DRS_SRCBLEND],
+		(unsigned long) rs[D3DRS_DESTBLEND],
+		(unsigned long) rs[D3DRS_ALPHATESTENABLE],
+		(unsigned long) rs[D3DRS_ALPHAFUNC],
+		(unsigned long) rs[D3DRS_ALPHAREF],
+		(unsigned long) rs[D3DRS_CULLMODE],
+		(unsigned long) rs[D3DRS_LIGHTING],
+		(unsigned long) rs[D3DRS_FOGENABLE],
+		(unsigned long) rs[D3DRS_TEXTUREFACTOR],
+		(unsigned long) rs[D3DRS_STENCILENABLE]
+	);
+	for (stage = 0; stage < 2; ++stage) {
+		const DWORD* ts = p_device->m_stageStates[stage];
+		GlTexture* texture = p_device->m_textures[stage];
+		fprintf(
+			out,
+			" s%u=%lu(%lx,%lx)/%lu(%lx,%lx)",
+			stage,
+			(unsigned long) ts[D3DTSS_COLOROP],
+			(unsigned long) ts[D3DTSS_COLORARG1],
+			(unsigned long) ts[D3DTSS_COLORARG2],
+			(unsigned long) ts[D3DTSS_ALPHAOP],
+			(unsigned long) ts[D3DTSS_ALPHAARG1],
+			(unsigned long) ts[D3DTSS_ALPHAARG2]
+		);
+		if (texture != NULL) {
+			fprintf(out, "[fmt %lu]", (unsigned long) texture->m_format);
+		}
+	}
+	if (p_vertices != NULL && (p_device->m_fvf & D3DFVF_DIFFUSE) != 0) {
+		// The first vertex's diffuse colour.
+		UINT offset = (p_device->m_fvf & D3DFVF_POSITION_MASK) == D3DFVF_XYZRHW ? 16 : 12;
+		if ((p_device->m_fvf & D3DFVF_NORMAL) != 0) {
+			offset += 12;
+		}
+		DWORD color;
+		memcpy(&color, (const BYTE*) p_vertices + offset, sizeof(color));
+		fprintf(out, " diffuse=%08lx", (unsigned long) color);
+	}
+	fprintf(out, "\n");
+}
+
 static GlProgram* GlPrepareDraw(GlDevice* p_device)
 {
 	GlProgram* program = GlFindProgram(p_device);
@@ -2022,6 +2132,9 @@ HRESULT HostRenderDeviceDrawIndexedPrimitive(
 	if (program == NULL) {
 		return D3DERR_INVALIDCALL;
 	}
+	if (device->m_dumping) {
+		GlDumpDraw(device, program, "indexed", p_primitiveCount, NULL);
+	}
 	// GLES 2 has no base-vertex draws: the attribute offsets carry it.
 	gl->m_bindBuffer(GL_ARRAY_BUFFER, device->m_stream->m_name);
 	if (!GlBindAttributes(
@@ -2056,6 +2169,9 @@ HRESULT HostRenderDeviceDrawPrimitiveUP(
 	program = GlPrepareDraw(device);
 	if (program == NULL) {
 		return D3DERR_INVALIDCALL;
+	}
+	if (device->m_dumping) {
+		GlDumpDraw(device, program, "up", p_primitiveCount, p_vertices);
 	}
 	// A streaming buffer, re-specified for each draw.
 	gl->m_bindBuffer(GL_ARRAY_BUFFER, device->m_streamBuffer);
