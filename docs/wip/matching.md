@@ -3000,6 +3000,60 @@ step 335 (one or two ulps): the render transform (`RenderableGameObjectView`
 keeps its drawn position at +0x188), interpolated for drawing with the
 real frame time, so it varies between runs and does not feed the physics.
 
+### Boss races (2026-12-05)
+
+Retail has no `/race`, and its boss races are only reached from Adventure.
+`tools/fork/keys/boss-race.keys` drives retail's menus to the Sandy Bay
+race of the long run (1 Player > Arcade > defaults) and then about 60 s of
+driving; phystrace's new `--poke BP:PTR:OFF=VAL,...` writes the session
+(`*0x0053e3c0`) at `PrepareSecondarySessionPlayers` (0x00428650): mode 6,
+world W, track 5, which is what the foyer manager's state 4 and the
+rebuild's `/race W /track 5` leave there. Recording (retail):
+
+```text
+phystrace.py --image <retail> --out RA1.bin --frame 0x006ff530
+  --bp 0x00442730 --bp <boss update> --racer-dump-bps 1 --ai-dump
+  --launch "/windowed /width 640 /height 480" --keys tools/fork/keys/boss-race.keys
+  --kbd-entry 0x004ec590 --kbd-exit 0x004ec5e9,0x004ec618
+  --poke 0x00428650:0x0053e3c0:8=6,c=W,10=5 --kill-at 252
+```
+
+The boss update is the walking racer's slot +0x18 (`UpdateLegoBergRacer`
+0x0043e370, `UpdateLegoMechRacer` 0x004461e0); `--racer-dump-bps` records
+such a breakpoint with ECX the racer: the racer (car block), its body
+(racer +0x1f4) in wheels 0-1, the racer's tail in wheel 2 and the AI in
+wheel 3. The rebuild is traced as in the long run (`--inject-control` with
+the retail trace, `--inject-size 12`, `--inject-racer-bps` on
+`UpdateNormalRacerLean`) plus the same boss breakpoint from its map.
+
+Fields that differ but are not physics (leave them out of a comparison):
+the cars' and bodies' +0x4c/+0x50 (drawing distance and level, written
+while drawing), a wheel's +0x23c and the car's +0x290 (copies of
+`g_gameMovementSequence`, whose count before the race differs between the
+menus and `/race`), the car's impact sound fields +0x2c4..+0x2cc (cleared
+every fourth movement sequence, so with another phase) and the body's state
+bit 0x2000 at +0x18c (set by the update, cleared by drawing).
+
+**Arctic (the Berg, LegoBergRacer)**, fixed in the order of the first
+differing step:
+
+1. `FoyerTemplateInstance::Initialize`: the look-up axis is the attachment
+   bone's first matrix column (retail reads matrix +0x0, +0xc, +0x18), not
+   the diagonal. The Berg's body differed at step 0; this is also every
+   minifigure's head look.
+2. `BergAIObject::Reset` / `MechAIObject::Reset`: top speed half x
+   difficulty + half, which VC6 had factored into (difficulty + 1) x half.
+3. `ApplyCharacterBodyMotion`: retail scales the local velocity by the
+   argument, then by the walking speed, and the force is (delta / step) x
+   (mass x 0.4).
+4. `TurnCharacterBody`: pi / 180 x degrees x step x 0.5 in that order, g_pi
+   read at run time; the asm block rounded the sine to a float before the
+   products, retail's intrinsic `sin` keeps it on the stack (plain
+   `cos`/`sin` compile to the same `fcos`/`fsin` under VC6).
+
+Result: the Berg (racer, body, AI) and the player are bit-identical to
+retail for the whole trace (2290 steps, 76 s after the start).
+
 ## Patterns (apply them to other drafts)
 
 - **Helpers retail wrote in line.** When a draft calls a named helper that
