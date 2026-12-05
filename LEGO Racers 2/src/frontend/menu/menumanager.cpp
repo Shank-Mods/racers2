@@ -43,6 +43,7 @@ MenuManager::MenuManager(GameObjectTemplate* p_template)
 	  m_unk0x208(0), m_extraChoiceSelector(NULL), m_unk0x210(0), m_unk0x214(0xffffffff), m_unk0x218(3), m_unk0x21c(0),
 	  m_unk0x220(0xbf800000), m_unk0x224(0xbf800000), m_unk0x228(0xffffffff), m_unk0x22c(0), m_transitionCover(NULL)
 {
+	m_vtable = (const GameObjectDispatchView*) &g_menuManagerDispatch;
 	LegoU32 i;
 	for (i = 0; i < 14; ++i) {
 		m_overlayRecords[i] = NULL;
@@ -50,7 +51,6 @@ MenuManager::MenuManager(GameObjectTemplate* p_template)
 	for (i = 0; i < 0x12; ++i) {
 		m_widgets[i] = NULL;
 	}
-	m_vtable = (const GameObjectDispatchView*) &g_menuManagerDispatch;
 }
 
 // Also the bonus AI object's slot +0x54 (bonusaiobject.cpp).

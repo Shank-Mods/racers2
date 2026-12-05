@@ -93,6 +93,7 @@ const MenuWidgetDispatch g_menuVolumeSliderDispatch = {
 	&MenuVolumeSetClipBridge
 };
 
+// GLOBAL: LEGORACERS2 0x0053025c
 const MenuWidgetDispatch g_menuChoiceSelectorDispatch = {
 	&MenuChoiceUpdateBoundsBridge,
 	&MenuVolumeSetFontBridge,
