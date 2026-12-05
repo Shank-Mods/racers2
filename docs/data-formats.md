@@ -81,7 +81,7 @@ block of the uncompressed stream:
 | 00 | `u32` | block's position in `GAMEDATA.GTC` |
 | 04 | `u32` | where the compressed data starts, counted back from the end of the 0x20040-byte work buffer |
 | 08 | `u32` | stored size; 0x20000 or more means the block is stored uncompressed |
-| 0c, 10 | `u32` | unknown, unused |
+| 0c, 10 | `u32` | unknown, unused (packer statistics?; 0c is 0 for stored blocks) |
 
 **GAMEDATA.GTC**: the blocks. A compressed block is an LZ stream:
 32-bit control words (bit 0 first) select a literal byte or a match; a match
@@ -89,6 +89,15 @@ is either one byte (distance - 256, copy 2 to 5 bytes) or a 16-bit word
 (`distance - 0x2000` in the high 13 bits, count in the low 3, extended by
 following bytes); count byte 1 ends the block. `DecompressGtcBlock` reads all
 of it byte by byte. `tools/fork/gtc_extract.py` is a Python version.
+
+Layout details (checked 2026-12-05, `tools/modding/gtc.py`): files start on
+2048-byte boundaries in `FILELIST.INF` order; the gaps and the stream's tail
+hold the original packer's buffer garbage (mostly 0xc7). A stored block is
+`stored - length` zero bytes and then the LZ data (`length` = field 04), the
+stored size a multiple of 2048. The decoder reads the next control word right
+after the step that used the 32nd bit; a block ends with match word 0000 and
+count byte 01. `tools/modding/` extracts and repacks the archive (byte for
+byte when unchanged) and has its own compressor; see `docs/modding.md`.
 
 ## LR2.cfg (display settings)
 
@@ -115,7 +124,7 @@ the builder writes `Game Data\Car Builder\saved.ccd`. The same record appears
 | 08 | `s32` | chassis preset (index into the character part presets) |
 | 0c | `f32[3]` | bounding box minimum |
 | 18 | `f32[3]` | bounding box maximum |
-| 24 | 36 x 0x14 | bricks: `f32[3]` position relative to the chassis, `u32` brick type (index into the brick pool), `u32` rotation (quarter turns) |
+| 24 | 36 x 0x14 | bricks: `f32[3]` position relative to the chassis, `u32` brick type (index into the brick pool: the model lines of `Game Data\Objects\Bricks\UniqueBricks.txt` in order, checked on all 46 cars), `u32` rotation (quarter turns) |
 
 ## GameSave
 
@@ -187,7 +196,7 @@ not read by the game.
 | Offset | Type | Field |
 | --- | --- | --- |
 | 0 | `u32` | N |
-| 4 | `u32[N + 2]` | unknown |
+| 4 | `u32[N + 2]` | the font's character table: lowest and highest character code, then N `{u16 char, u16 glyph}` sorted by character (glyph = position) |
 | 4 (N + 3) | `u32` | string count C |
 | 4 (N + 4) | C x 0x10 | entries: `char[12]` key (sorted with `strcmp` at load), `u32` offset of the text, counted in bytes from this field |
 | ... | `u16` | UTF-16 text, NUL-terminated strings |
@@ -342,7 +351,12 @@ array of 4-byte words (`SwapAnimationHeader`, `SwapAnimationBody` in
 A `.MIP` is a TGA whose 20-byte image ID holds `AIF1` metadata, followed by
 the whole mip chain (checked: 3504 files: 3022 8-bit with a palette, 123
 24-bit, 359 32-bit; all with the `AIF1` block).
-`BitmapImage::LoadTga` is the only parser.
+`BitmapImage::LoadTga` is the only parser. Rows are stored bottom first; each
+mip level is the previous one shrunk 2 x 2 with the channels averaged and
+rounded down (8-bit: the four palette colours averaged, then the nearest
+palette entry), down to a side of 1 (checked 2026-12-05 with
+`tools/modding/textures.py`: identical for 3132 of 3467 multi-level files,
+a few pixels off in the rest).
 
 | Offset | Field |
 | --- | --- |

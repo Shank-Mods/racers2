@@ -1,5 +1,8 @@
 # Modding tools: the original developers' tools
 
+(To extract, convert and repack the game's data files, see
+`docs/modding.md`.)
+
 LEGO Racers 2 shipped with the code of several tools the original team used
 to build tracks. In the retail game they can never run: they sit behind the
 "development mode" check (application dispatch slot +0x14, which retail
