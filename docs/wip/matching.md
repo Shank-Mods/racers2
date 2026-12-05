@@ -3261,6 +3261,60 @@ Checks: unit tests 131 OK (6 skipped); portable_check clang-cl 571/574
 failures, backends 29/29; parallel regression 29 of 29 ok (8.8 min, report
 in `E:\lr2-work\handmatch\regress`).
 
+## Hand-matching round 2 (2026-12-05, paused by the user)
+
+Branch `worktree-agent-aaa5e09aad4c0e872`: round 1's tip 404d5eb3 merged
+with work/thiscall-windows f6819359 (conflicts in ReverbManager::Update,
+CarDisplay::Reset, PauseDetectorUpdate: the permuter's statement order with
+round 1's member calls). Output in `E:\lr2-work\handmatch2\msvc`, scratch in
+`E:\lr2-work\handmatch2\scr`. **Exact (any kind) 3092 -> 3098**; compare.py
+exit 0 after each commit; no exact function lost.
+
+Done (all behaviour-identical):
+
+- BuildSineDescription, BuildEnvelopedSineDescription (exact, promoted):
+  retail clamps the frequency parameter in place (if/else on the parameter),
+  and computes the envelope duration after period and magnitude.
+- ReverbManager::Configure (exact, promoted): the two selected volumes are
+  cleared in a loop.
+- **NULL EDX to a direct __fastcall bridge** (new scan `xorscan.py`: the
+  rebuild has an `xor edx, edx` retail lacks). DecompThiscallFunction made
+  WeaponsManager::CreateAllWeapons exact (weapon constructors),
+  UpdateBonusIntro exact and the other bonus-game states +2..5 (racer
+  freeze/stop helpers), SecondaryManager::ApplySavedSettings exact (the
+  ApplySavedAudio* wrappers in secondarymanager.h). EndBonusGame 83.33 ->
+  82.86 (register choice).
+- Not helped, measured: bridges taking a GameObjectType by value
+  (ConstructFoyerModelRenderObject, ConstructCarDisplayModelObject: the helper
+  copies the type instead of building it in the argument slot; -15..-38);
+  some slot calls (DecompThiscall reads the slot after the arguments).
+
+Where to resume:
+
+- `scr/sites.py FILE ADDRS [--keep]` tries each NULL-EDX call site of the
+  listed functions alone (DecompThiscall/Function), keeps the ones that raise
+  their function with no drop in the file. `scr/sitejobs2.txt` lists 148
+  files from xorscan; a run was stopped after 15 files and its edits were
+  reverted unverified (it kept 27 sites in secondarymanagerlifecycle.cpp, but
+  the combined result dropped CopySecondaryTranslat... 23.6 -> 8.6: re-run
+  with a combined drop check before keeping).
+- Unannotated dispatch tables that vtscan says agree with retail (e.g.
+  g_textBoxManagerDispatch = 0x00530a68, the weapons manager tables
+  0x00534150/0x005341b8/0x005341a4): add GLOBAL markers after checking
+  slot-for-slot (`scr/vtscan.py --json`, from commit 8b5b22b2).
+- ReadSignedClockSeconds (0x00434150) is called as thiscall everywhere in
+  retail (`mov ecx, esi` before it in GlobalPauseController::Update 97.14,
+  IsBeforeDeadline, AddSecondaryModeInput): probably identical members of
+  several classes folded together; not changed.
+- Near-match candidates: SecondaryCarSelector::LoadSecondaryWheelModels
+  96.97 (only the array-end address of g_carDisplayModelPathStorage, which
+  reccmp cannot map); FireIceSpikes 97.37 (store/load order of m_phase and
+  the flags; six spellings tried).
+- Other leads in the 85-97 band: BitmapFontSet::Release (retail is a switch
+  on 0/2), CharacterVisual::SetHeadModel (retail reads +0xdc as 32 bits),
+  PauseConditionSlotIsSet (sign-extended flag byte & 0x40),
+  ReleaseGamePauseObserver (retail calls then returns, no tail jump).
+
 ## Patterns (apply them to other drafts)
 
 - **Switch tables belong to the function** (hand-matching round): record a
