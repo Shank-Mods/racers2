@@ -278,7 +278,7 @@ void SelectionGrid::ReleaseSecondarySelectionGrid()
 	DecompThiscallFunctionVoid(&ReleaseSelectionGridNavigationArrows, this);
 	for (LegoS32 display = 7; display >= 0; --display) {
 		if (m_displays[display] != NULL) {
-			ReleaseCarDisplay((CarDisplay*) m_displays[display]);
+			((CarDisplay*) m_displays[display])->Release();
 			FreeHeapMemory(m_displays[display]);
 			m_displays[display] = NULL;
 		}

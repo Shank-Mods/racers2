@@ -2144,7 +2144,7 @@ void SecondaryCarSelector::LoadSecondaryCarSelector(BitmapFont* p_font, LegoS32 
 		m_display->m_resourceTable = builder->m_pool;
 		m_display->m_selectedChoice = 0;
 	}
-	InitializeCarDisplay(m_display);
+	m_display->Initialize();
 	((SecondarySpriteSet*) m_spriteSet)->InitializeSecondarySpriteSet(g_carSelectorSpriteDefinitions, 26);
 	BuildSecondaryCarSelectorGrid();
 	m_texture =
@@ -2783,7 +2783,7 @@ void SecondaryCarSelector::ReleaseSecondaryCarSelector()
 	g_displayRenderer->ReleaseTextureResourceReference(m_texture, 1);
 	m_grid.ReleaseSecondarySelectionGrid();
 	((SecondarySpriteSet*) m_spriteSet)->ReleaseSecondarySpriteSet();
-	ReleaseCarDisplay(m_display);
+	m_display->Release();
 	FreeHeapMemory(m_display);
 	m_builder->m_vtable->m_remove(m_builder, NULL);
 	if (m_builder != NULL) {

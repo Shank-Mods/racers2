@@ -942,18 +942,18 @@ void* __fastcall DestroyCarDisplayBaseTransform(void* p_target, void*, LegoU32 p
 }
 
 // STUB: LEGORACERS2 0x0046a2e0
-void InitializeCarDisplay(CarDisplay* p_display)
+void CarDisplay::Initialize()
 {
 	static const LegoFloat zeroPosition[3] = {0.0f, 0.0f, 0.0f};
 	static const LegoFloat identityRotation[4] = {0.0f, 0.0f, 0.0f, 1.0f};
 
-	p_display->m_nameObjects =
+	m_nameObjects =
 		(void**) GetMemoryHeap()->Allocate(0x90, "lego brick array in Car Display in car builder");
 	for (LegoS32 i = 0; i < 36; ++i) {
 		// 0x403fd0 builds and initializes one menu name object from the retail
 		// name template. Its allocator and object constructor are kept in the
 		// adjacent helper source so this loop preserves the retail 36-entry walk.
-		p_display->m_nameObjects[i] = CreateCarDisplayNameObject();
+		m_nameObjects[i] = CreateCarDisplayNameObject();
 	}
 
 	CarDisplayTemplateTransform transform;
@@ -983,7 +983,7 @@ void InitializeCarDisplay(CarDisplay* p_display)
 			// model-object constructor consumes the template path at +0x5c.
 			memcpy(partTemplate.m_modelPath, paths[group].m_data, sizeof(partTemplate.m_modelPath));
 			GameObject* object = CreateCarDisplayPartObject(&partTemplate);
-			p_display->m_parts[group * 4 + item] = object;
+			m_parts[group * 4 + item] = object;
 			object->m_flags |= 0x400000;
 		}
 	}
@@ -991,9 +991,9 @@ void InitializeCarDisplay(CarDisplay* p_display)
 
 // Retail 0x46a500 applies one selected car record to its name and wheel objects.
 // STUB: LEGORACERS2 0x0046a4a0
-void ReleaseCarDisplay(CarDisplay* p_display)
+void CarDisplay::Release()
 {
-	GameObject** part = (GameObject**) &p_display->m_parts[35];
+	GameObject** part = (GameObject**) &m_parts[35];
 	for (LegoS32 group = 0; group < 9; ++group) {
 		for (LegoS32 item = 0; item < 4; ++item) {
 			DeleteCarDisplayObject(*part);
@@ -1001,13 +1001,13 @@ void ReleaseCarDisplay(CarDisplay* p_display)
 		}
 	}
 
-	void** name = (void**) ((LegoU8*) p_display->m_nameObjects + 0x8c);
+	void** name = (void**) ((LegoU8*) m_nameObjects + 0x8c);
 	for (LegoS32 i = 0; i < 36; ++i) {
 		DeleteCarDisplayObject((GameObject*) *name);
 		--name;
 	}
 
-	FreeHeapMemory(p_display->m_nameObjects);
+	FreeHeapMemory(m_nameObjects);
 }
 
 // STUB: LEGORACERS2 0x0046a500

@@ -111,10 +111,10 @@ void MenuCarPreviewSelector::SetFont(BitmapFont* p_font)
 		display->m_activeCount = 0;
 		display->m_selectedChoice = 0;
 	}
-	InitializeCarDisplay((CarDisplay*) m_carDisplay);
+	((CarDisplay*) m_carDisplay)->Initialize();
 }
 
-// STUB: LEGORACERS2 0x0042b770
+// FUNCTION: LEGORACERS2 0x0042b770
 void MenuCarPreviewSelector::ReleaseResources()
 {
 	SecondaryManager* manager = (SecondaryManager*) g_gameController.m_secondaryManager;
@@ -123,7 +123,7 @@ void MenuCarPreviewSelector::ReleaseResources()
 		m_cameraLease = -1;
 	}
 	ReleaseLighting();
-	ReleaseCarDisplay((CarDisplay*) m_carDisplay);
+	((CarDisplay*) m_carDisplay)->Release();
 	FreeHeapMemory(m_carDisplay);
 }
 
