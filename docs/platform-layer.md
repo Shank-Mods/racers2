@@ -201,7 +201,10 @@ machine key still fails without administrator rights, as in retail);
 `hostsettingsfile.cpp` keeps them in `settings.ini` in the user folder
 (`[HKCU\...]` / `[HKLM\...]` sections named after the keys, decimal
 numbers, case-insensitive names; `LR2_SETTINGS_FILE` names another file).
-It goes through `hostfile.h`, so it works on every file backend.
+It goes through `hostfile.h`, so it works on every file backend. The port
+adds one key of its own: `FrameCap` in the user group (`vsync`, a number
+of frames a second, or `off`; the GL backend's frame pacing,
+`docs/renderer-port.md` 3.11).
 
 ### Input (stage 3)
 
@@ -338,12 +341,26 @@ switch), proposed:
 | next / previous target | right stick, D-pad up/down | D-pad up/down | right stick / C-stick |
 | pause | Start | plus | plus / Start |
 
-Menus: the menus read the keyboard (RETURN, ESCAPE, arrows). Whether they
-also take a pad through the controller bindings is not yet checked; a
-console backend therefore also feeds pad 1 into the keyboard state
+Menus: the menus read the keyboard (RETURN, ESCAPE, arrows) and also a
+pad's left stick and button 0 (checked in game with an SDL virtual pad,
+stage 7b: stick down and A walk Main menu > Game Options > Controls), but
+not the D-pad (no button 10-13 is bound and the POV is never read; the
+same on retail with DirectInput, where an Xbox pad's D-pad is a POV only).
+A console backend therefore also feeds pad 1 into the keyboard state
 (D-pad = arrows, A = RETURN, B = ESCAPE, Start = ESCAPE) while no USB
 keyboard is attached. The SDL2 backend does not do this yet (a desktop has
-a keyboard).
+a keyboard; the Steam Deck wants it). The Controls menu names no device:
+its device row is always JOYSTICK 1, JOYSTICK 2, KEYBOARD (the n-th
+enumerated controller, on SDL the n-th slot).
+
+SDL2 details checked against the real SDL2 (`tests/test_input_sdl.py`,
+stage 7b): force feedback is reported from `SDL_GameControllerHasRumble`
+(SDL 2.0.18+; asking for a zero rumble is no test, SDL answers it without
+the driver); a pad unplugged reads `DIERR_INPUTLOST` and a re-plugged one
+gets its slot back; mappings for odd pads must exist before the pad
+appears (`SDL_GAMECONTROLLERCONFIG`, `SDL_GAMECONTROLLERCONFIG_FILE`, read
+by SDL at start-up), since SDL2 announces nothing when a mapping is added
+for an attached joystick.
 
 **Wii backend (planned, `hostinputwii.cpp`).** The same three device kinds:
 

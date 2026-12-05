@@ -33,6 +33,7 @@
 #if !LR2_HOST_MOVIE_DSHOW
 
 #include "core/application/commandline.h"
+#include "core/debug/forktesthooks.h"
 #include "platform/host/hostapp.h"
 #include "platform/host/hostaudio.h"
 #include "platform/host/hostclock.h"
@@ -252,7 +253,8 @@ static void DrawPortableMovieScreen(PortableMovieScreen* p_screen)
 {
 	DisplayRenderer* renderer = GetStaticDisplayRenderer();
 	RenderDeviceHandle device = renderer->m_device;
-	if (device->BeginScene() == D3D_OK) {
+	LegoBool32 began = device->BeginScene() == D3D_OK ? TRUE : FALSE;
+	if (began) {
 		renderer->SetDepthState(0);
 		renderer->SetAlphaBlendMode(0);
 		if (renderer->m_cachedRenderStates[MOVIE_ALPHA_TEST_STATE] != 0) {
@@ -313,6 +315,11 @@ static void DrawPortableMovieScreen(PortableMovieScreen* p_screen)
 		device->SetTexture(0, NULL);
 	}
 	device->EndScene();
+	// The test hooks run in the present slot below; tell them a picture was
+	// drawn, as the renderer's BeginScene slot does for game frames, so that
+	// /capture saves movie pictures and /exitafter ends at once with the last
+	// one instead of waiting two seconds for a game frame.
+	ForkTestHooksSceneBegun(began);
 	DecompThiscall(&((const RendererMainDispatch*) g_displayRenderer->m_vtable)->m_present, g_displayRenderer);
 }
 
@@ -511,15 +518,23 @@ static LegoU32 GetPortableMovieSoundMilliseconds(const PortableMovieSound* p_sou
 // window stays responsive (retail's main thread only sleeps while
 // DirectShow plays: Windows shows the window as not responding after five
 // seconds, and an SDL2 window would not be drawn at all). FALSE when the
-// game is to quit: the quit message is posted again for the main loop and
-// the movie ends.
+// game is to close or quit: the movie ends and the message stays in the
+// queue for the main loop, which shuts the game down once the movie is over
+// (a later movie sees it too and ends at once). WM_CLOSE must not reach the
+// window procedure here: it shuts the game's services down and destroys
+// the window under the playing movie, which corrupted the heap
+// (0xc0000374) when the window was closed during a splash (stage 7b).
+// Retail never gets there: its main thread pumps nothing while a movie
+// plays.
 static LegoBool32 PumpPortableMovieMessages()
 {
 	MSG message;
-	while (HostPeekMessage(&message, TRUE)) {
-		if (message.message == WM_QUIT) {
-			HostPostQuitMessage((LegoS32) message.wParam);
+	while (HostPeekMessage(&message, FALSE)) {
+		if (message.message == WM_QUIT || message.message == WM_CLOSE) {
 			return FALSE;
+		}
+		if (!HostPeekMessage(&message, TRUE)) {
+			break;
 		}
 		HostDispatchMessage(&message);
 	}

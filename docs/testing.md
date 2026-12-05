@@ -129,6 +129,18 @@ frame as `shots\shot-live-<seconds>.bmp` (convert it with
 `testhooks.bmp_to_png`). Together with the test log's state lines this
 answers whatever menu or question the game shows, at its own pace.
 
+The SDL2 build (`tools/fork/build_modern.py`) also takes real SDL
+events from the environment variable `LR2_SDL_EVENTS` (the app backend
+pushes them into SDL's queue, so they take a player's path rather than the
+keyboard merge above): `"2:focus; 4:tap Down; 7:tap Return; 20:close"`;
+`focus`, `blur`, `down`/`up`/`tap <SDL key name>`, `close`, `quit`, and with
+`LR2_SDL_VIRTUAL_PADS=1` (an SDL virtual pad attached at start)
+`paddown`/`padup`/`padtap <button>` and `padaxis <axis> <value>`. Start
+with `focus`: the keyboard is a foreground device, and from a scripted
+focus on the system's own focus changes are ignored. The variables reach
+the game only when it is started directly (not through Explorer as
+quick_test does); details in `docs/wip/platform-layer.md`, stage 7b.
+
 Run one with quick_test (`--keys-file tools\fork\keys\menu-arcade.keys
 --seconds 45`) or as a parallel case (next section). Watch the test log's
 `menu` field (the menu shown), `gc` (4 in a race) and `story` (Adventure

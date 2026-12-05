@@ -669,9 +669,11 @@ Issues found:
   `D3DXLoadSurfaceFromSurface` (DXT3 targets: panel and icons drawn empty),
   because the backend's version converts uncompressed formats only. To
   offer DXT, add a CPU DXT1/3/5 encoder there first.
-- **Frame rate**: menus run at about 2400 fps windowed (no vsync, as
-  Direct3D 8 windowed); the menu highlight's flash was seen stuck at its
-  dimmest phase in some runs. Needs a frame cap or windowed vsync option.
+- **Frame rate** (fixed in stage 7b, 3.11): menus ran at about 2400 fps
+  windowed (no vsync, as Direct3D 8 windowed). The menu highlight's flash
+  "stuck at its dimmest phase" was not a fault: the flash runs on the 30 Hz
+  logic step, its period is 2/3 s, and pictures taken 2 s apart always
+  show the same phase (`docs/wip/platform-layer.md`, stage 7b).
 - Window size: retail's windowed `/width`/`/height` is the outer window
   (client 630 x 447 for 640 x 480); SDL's is the client. Compare captures
   with the Direct3D exe started at `/width 650 /height 513`.
@@ -679,6 +681,32 @@ Issues found:
 - Diagnostic added: `LR2_GL_DUMP=<file>` (+ `LR2_GL_DUMP_SECONDS`, default
   10) logs every draw of one frame with its states, stage operations,
   texture formats, first vertex colour and the programs' source.
+- Movies: the test hooks now see the movie pictures as drawn frames
+  (captures during movies, `/exitafter` at once); closing the window
+  during a movie no longer corrupts the heap (stage 7b).
+
+### 3.11 Frame pacing (stage 7b, 2026-12-05)
+
+Direct3D 8 presents a window without waiting (`FullScreen_PresentationInterval`
+must be 0 there), so retail windowed draws as fast as it can; the logic
+stays at 30 steps a second either way (`docs/wip/high-refresh.md`). The GL
+backend paces frames itself, as the `FrameCap` setting says (user group,
+`[HKCU\Software\LEGO media\games\LEGO Racers 2]` in `settings.ini` or the
+registry):
+
+| `FrameCap` | Window | Fullscreen | Sleeping limiter |
+| --- | --- | --- | --- |
+| `vsync` (default, also missing or not understood) | swap interval 1 | the game's VSync option (interval 1 with `INTERVAL_ONE`) | 5% above the display's refresh rate while vsync is set (a guard for a driver or a hidden window that does not wait); at the refresh rate when it is not |
+| a number n (1 ...) | interval 0 | the game's VSync option | n frames a second |
+| `off` or `0` | interval 0 | the game's VSync option | none (Direct3D 8's behaviour) |
+
+The limiter (`HostGlFramePacerWait`, pure logic in `hostrenderglprogram.cpp`)
+keeps an even cadence on `SDL_GetPerformanceCounter`, waits before
+`SDL_GL_SwapWindow` in whole-millisecond `SDL_Delay`s and yields for the
+last 2 ms, and restarts its cadence after a frame later than one period.
+Unit-tested (parsing, intervals, rates, the pacer; the backend against a
+fake counter); in game: 60.0 fps with the default on this 60 Hz display,
+100.0 with `FrameCap=100`, about 2400 with `off`.
 
 ## 4. Wii: GX backend notes
 

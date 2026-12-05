@@ -22,8 +22,21 @@ typedef unsigned short Uint16;
 typedef short Sint16;
 typedef unsigned int Uint32;
 typedef int Sint32;
+#if defined(_MSC_VER)
+typedef unsigned __int64 Uint64; /* VC6 (the test harnesses) has no long long */
+#else
+typedef unsigned long long Uint64;
+#endif
 
 typedef enum { SDL_FALSE = 0, SDL_TRUE = 1 } SDL_bool;
+
+/* The oldest SDL2 whose calls this stand-in declares (SDL_version.h). */
+#define SDL_MAJOR_VERSION 2
+#define SDL_MINOR_VERSION 0
+#define SDL_PATCHLEVEL 18
+#define SDL_VERSION_ATLEAST(X, Y, Z)                                                                                   \
+	((SDL_MAJOR_VERSION >= X) && (SDL_MAJOR_VERSION > X || SDL_MINOR_VERSION >= Y) &&                                    \
+	 (SDL_MAJOR_VERSION > X || SDL_MINOR_VERSION > Y || SDL_PATCHLEVEL >= Z))
 
 #define SDL_INIT_AUDIO 0x00000010u
 #define SDL_INIT_VIDEO 0x00000020u
@@ -38,6 +51,9 @@ void SDL_QuitSubSystem(Uint32 flags);
 void SDL_Quit(void);
 Uint32 SDL_WasInit(Uint32 flags);
 Uint32 SDL_GetTicks(void);
+Uint64 SDL_GetPerformanceCounter(void);
+Uint64 SDL_GetPerformanceFrequency(void);
+void SDL_Delay(Uint32 ms);
 int SDL_GetSystemRAM(void);
 
 /* Video */
@@ -95,9 +111,12 @@ void SDL_RaiseWindow(SDL_Window* window);
 Uint32 SDL_GetWindowFlags(SDL_Window* window);
 void SDL_GetWindowSize(SDL_Window* window, int* w, int* h);
 void SDL_SetWindowSize(SDL_Window* window, int w, int h);
+Uint32 SDL_GetWindowID(SDL_Window* window);
 void SDL_GetWindowPosition(SDL_Window* window, int* x, int* y);
 void SDL_SetWindowPosition(SDL_Window* window, int x, int y);
 int SDL_GetDesktopDisplayMode(int displayIndex, SDL_DisplayMode* mode);
+int SDL_GetCurrentDisplayMode(int displayIndex, SDL_DisplayMode* mode);
+int SDL_GetWindowDisplayIndex(SDL_Window* window);
 int SDL_GetNumDisplayModes(int displayIndex);
 int SDL_GetDisplayMode(int displayIndex, int modeIndex, SDL_DisplayMode* mode);
 int SDL_SetWindowDisplayMode(SDL_Window* window, const SDL_DisplayMode* mode);
@@ -134,6 +153,9 @@ typedef struct SDL_Keysym {
 } SDL_Keysym;
 
 const Uint8* SDL_GetKeyboardState(int* numkeys);
+SDL_Scancode SDL_GetScancodeFromName(const char* name);
+#define SDL_RELEASED 0
+#define SDL_PRESSED 1
 SDL_Window* SDL_GetKeyboardFocus(void);
 void SDL_StartTextInput(void);
 void SDL_StopTextInput(void);
@@ -192,6 +214,8 @@ int SDL_GameControllerRumble(
 	Uint16 high_frequency_rumble,
 	Uint32 duration_ms
 );
+/* SDL 2.0.18 and later. */
+SDL_bool SDL_GameControllerHasRumble(SDL_GameController* gamecontroller);
 
 /* Events */
 
@@ -327,6 +351,7 @@ typedef union SDL_Event {
 } SDL_Event;
 
 int SDL_PollEvent(SDL_Event* event);
+int SDL_PushEvent(SDL_Event* event);
 int SDL_WaitEvent(SDL_Event* event);
 
 /* Message boxes */

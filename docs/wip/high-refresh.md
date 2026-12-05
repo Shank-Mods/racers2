@@ -25,6 +25,18 @@ unchanged; running the logic itself faster is high effort and high risk.
   0x004ada60 needs an exact match, else falls back); VSync on by default
   (PRESENT_INTERVAL_ONE); windowed uses interval 0 (uncapped, busy loop).
 
+## Checked in stage 7b (2026-12-05)
+- The menu highlight flash (`160 + 95 sin(3 pi t)`) advances on the 30 Hz
+  step, so it is the same at any frame rate; at 2400 fps it only looked
+  stuck because pictures 2 s apart (3 periods) show the same phase.
+- Real-time users (pause overlays: `GlobalPauseController::Update`) take
+  deltas of a float clock that telescope, so high frame rates lose no
+  time; a float animation time stops growing only after hours of one
+  screen at thousands of frames a second.
+- The SDL/GL build now waits for vsync in a window by default (`FrameCap`,
+  `docs/renderer-port.md` 3.11), which is step 1 of option (a) below for
+  that build.
+
 ## Still stepping at 30 Hz (not interpolated)
 Particles (smoke, sparkles, dust, flame trails, fireworks, explosions,
 geysers), skid marks, animated textures / material animators

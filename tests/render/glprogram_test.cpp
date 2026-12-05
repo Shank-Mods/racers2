@@ -519,6 +519,57 @@ static void SetStage(
 	ss[D3DTSS_ALPHAARG2] = p_alphaArg2;
 }
 
+static void TestFramePacing()
+{
+	HostGlFrameCap cap;
+	HostGlFramePacer pacer;
+	HostGlParseFrameCap(NULL, &cap);
+	CHECK(cap.m_mode == e_hostGlFrameCapVSync);
+	HostGlParseFrameCap("vsync", &cap);
+	CHECK(cap.m_mode == e_hostGlFrameCapVSync);
+	HostGlParseFrameCap("rubbish", &cap);
+	CHECK(cap.m_mode == e_hostGlFrameCapVSync);
+	HostGlParseFrameCap(" Off", &cap);
+	CHECK(cap.m_mode == e_hostGlFrameCapOff);
+	HostGlParseFrameCap("0", &cap);
+	CHECK(cap.m_mode == e_hostGlFrameCapOff);
+	HostGlParseFrameCap("144", &cap);
+	CHECK(cap.m_mode == e_hostGlFrameCapRate && cap.m_rate == 144);
+
+	// Swap intervals: windowed as the setting, fullscreen as the game's VSync.
+	HostGlParseFrameCap(NULL, &cap);
+	CHECK(HostGlSwapInterval(&cap, TRUE, FALSE) == 1);
+	CHECK(HostGlSwapInterval(&cap, FALSE, FALSE) == 0 && HostGlSwapInterval(&cap, FALSE, TRUE) == 1);
+	HostGlParseFrameCap("off", &cap);
+	CHECK(HostGlSwapInterval(&cap, TRUE, FALSE) == 0 && HostGlSwapInterval(&cap, FALSE, TRUE) == 1);
+	HostGlParseFrameCap("100", &cap);
+	CHECK(HostGlSwapInterval(&cap, TRUE, FALSE) == 0);
+
+	// Limiter rates.
+	HostGlParseFrameCap(NULL, &cap);
+	CHECK(HostGlFrameLimitMillirate(&cap, 144, FALSE) == 144000); // no vsync: at the refresh rate
+	CHECK(HostGlFrameLimitMillirate(&cap, 60, TRUE) == 63000);    // vsync: a guard 5% above
+	CHECK(HostGlFrameLimitMillirate(&cap, 0, FALSE) == 60000);    // unknown refresh: 60
+	HostGlParseFrameCap("off", &cap);
+	CHECK(HostGlFrameLimitMillirate(&cap, 60, FALSE) == 0);
+	HostGlParseFrameCap("100", &cap);
+	CHECK(HostGlFrameLimitMillirate(&cap, 60, TRUE) == 100000);
+
+	// The pacer: 100 frames a second on a 1 MHz counter = 10000 ticks.
+	HostGlFramePacerStart(&pacer, 1000000, 100000);
+	CHECK(pacer.m_period == 10000);
+	CHECK(HostGlFramePacerWait(&pacer, 5000) == 0);      // first frame: shown, cadence from it
+	CHECK(HostGlFramePacerWait(&pacer, 5100) == 9900);   // early: waits for 15000
+	CHECK(HostGlFramePacerWait(&pacer, 15000) == 10000); // shown at 15000, the next at once: waits for 25000
+	CHECK(HostGlFramePacerWait(&pacer, 37000) == 0);     // 2000 late for 35000: no wait, cadence kept
+	CHECK(pacer.m_next == 45000);
+	CHECK(HostGlFramePacerWait(&pacer, 80000) == 0); // a long stall: restart, no burst
+	CHECK(pacer.m_next == 90000);
+	CHECK(HostGlFramePacerWait(&pacer, 80001) == 9999);
+	HostGlFramePacerStart(&pacer, 1000000, 0);
+	CHECK(pacer.m_period == 0 && HostGlFramePacerWait(&pacer, 1) == 0 && HostGlFramePacerWait(&pacer, 2) == 0);
+}
+
 static void TestPrograms()
 {
 	Device device;
@@ -798,6 +849,7 @@ int main(int p_argc, char** p_argv)
 	TestTextureFormats();
 	TestReadback();
 	TestCaps();
+	TestFramePacing();
 	TestPrograms();
 	printf("checks %d failures %d\n", g_checks, g_failures);
 	return g_failures;

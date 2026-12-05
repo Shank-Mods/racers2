@@ -282,10 +282,19 @@ to 20 s):
   not.
 - Null backend: with movies on, the menu came at 7 s, as with `/nomovies`.
 
-Not tested: Escape skipping in game (needs real key presses in the
+Not tested then: Escape skipping in game (needs real key presses in the
 foreground: the test hooks' key scripts feed DirectInput, not
 `GetAsyncKeyState`); the world movies (same code path); pl_mpeg itself (not
 in the tree); SDL2 and OpenGL (not on this PC); the Wii.
+
+Stage 7b (2026-12-05, the SDL2 + GL + pl_mpeg build of stage 7a): Escape
+skipping works with real SDL key events (`LR2_SDL_EVENTS`, Escape every 4
+s: menu at 29 s instead of about 110 s). The player now reports each
+picture to the test hooks (captures during movies; `/exitafter` ends at
+once). Closing the window or SDL_QUIT during a movie corrupted the heap
+(0xc0000374): the player dispatched WM_CLOSE, whose handler shuts the
+game's services down and destroys the window under the movie; WM_CLOSE and
+WM_QUIT now end the movie and stay queued for the main loop (exit 0).
 
 Once pl_mpeg is added, the planned unit test (`tests/`): decode pictures of
 the real movies (read only, from the CD/install path) with the backend and
