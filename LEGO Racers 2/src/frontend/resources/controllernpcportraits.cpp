@@ -12,7 +12,7 @@
 // to the large secondarymanagerlifecycle.cpp and the headers it includes.
 
 // Which of the thirteen face atlases a world's characters use.
-// STUB: LEGORACERS2 0x00434e70
+// FUNCTION: LEGORACERS2 0x00434e70
 LegoU32 __stdcall GetSecondaryPortraitAtlasMask(LegoS32 p_world)
 {
 	switch (p_world) {
