@@ -72,8 +72,8 @@ GameObject* __fastcall ConstructPauseDetector(void* p_storage, void*, GameObject
 // STUB: LEGORACERS2 0x0040b4e0
 LegoU32 __fastcall PauseDetectorUpdate(GameObject*, void*, LegoU32)
 {
-	if (g_gameControllerSession->m_unk0x00 == 2 || g_globalPauseController.m_paused != 0 ||
-		g_globalPauseController.IsBeforeDeadline() != FALSE) {
+	if (g_gameControllerSession->m_unk0x00 == 2 || GetGlobalPauseController().m_paused != 0 ||
+		GetGlobalPauseController().IsBeforeDeadline() != FALSE) {
 		return 0;
 	}
 
@@ -141,7 +141,7 @@ LegoU32 __fastcall PauseDetectorUpdate(GameObject*, void*, LegoU32)
 		return 0;
 	}
 
-	g_globalPauseController.RequestPauseForObject(selectedObject);
+	GetGlobalPauseController().RequestPauseForObject(selectedObject);
 	return TRUE;
 }
 

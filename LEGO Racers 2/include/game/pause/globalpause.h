@@ -51,6 +51,15 @@ DECOMP_SIZE_ASSERT(GlobalPauseController, 0x78);
 
 extern GlobalPauseController& g_globalPauseController;
 
+// The controller lives in static storage (0x00679f88). Retail passes the
+// storage's address directly; reading g_globalPauseController loads a pointer
+// first, so callers matched against retail use this accessor.
+extern LegoU32 g_globalPauseStorage[sizeof(GlobalPauseController) / sizeof(LegoU32)];
+inline GlobalPauseController& GetGlobalPauseController()
+{
+	return *(GlobalPauseController*) g_globalPauseStorage;
+}
+
 LegoFloat ReadSignedClockSeconds();
 
 #endif // LR2_GLOBALPAUSE_H

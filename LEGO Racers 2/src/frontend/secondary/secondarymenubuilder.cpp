@@ -909,7 +909,7 @@ void MenuManager::BuildMenuManagerAction(LegoU32 p_action, LegoS32 p_selected)
 	}
 	case 0x28: {
 		LegoS32 label = 0x239;
-		if (g_globalPauseController.m_paused == 0) {
+		if (GetGlobalPauseController().m_paused == 0) {
 			if (g_gameControllerSession->m_unk0x04 != 0) {
 				label = 0x23a;
 			}
