@@ -266,3 +266,20 @@ Many of the wins jump from about 50% to 100% with one `if` inversion:
 reccmp's diff alignment rewards retail's block order heavily, so small
 functions at 50-60% whose branches are the other way round are worth a
 search (or a hand flip).
+
+## Safety audit of applied results (2026-12-05)
+
+After run 3's DrawWeaponCorkscrew finding (swap_stmts treated `&*(p + i)` as
+reading nothing; fixed in c27edf21), every source change the trial (9923c8c8)
+and run 2 (b1b7faab) applied was re-checked: 69 changed functions in 60 files.
+All 43 statement pairs whose relative order changed were run through the fixed
+`mutate.independent` (all independent; two flags in FillCollisionCells were a
+script artefact matching an unchanged block against another block), and every
+hunk was read for moved reads/writes, calls, loop forms (each new do/while is
+either guarded by the same condition or starts from a constant that passes it;
+no converted for-loop has a `continue`), flipped if/else and ternaries (exact
+inversions, NaN cases included), `&&`/`||` order (never swapped) and float
+expressions (commutations only; every regrouped sum, e.g. Quaternion::Normalize,
+TestBoxAgainstBoxRecord, IntersectTerrainTriangle, LightningBolt::Render, is the
+same left-to-right association with commuted operands). No behaviour change was
+found, so no source was edited.
