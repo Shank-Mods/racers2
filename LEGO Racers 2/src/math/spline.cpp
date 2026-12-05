@@ -1,4 +1,5 @@
 #include "math/spline.h"
+#include "floatorder.h"
 
 #include "core/strings/charbuffer128.h"
 #include "game/world/editormodels.h"
@@ -383,7 +384,8 @@ LegoFloat SplinePath::FUN_004d1aa0(LegoS32 p_segmentIndex, LegoFloat p_t, LegoFl
 				LegoFloat dx = (nextPosition.m_x - previousPosition.m_x) * p_t;
 				LegoFloat dy = (nextPosition.m_y - previousPosition.m_y) * p_t;
 				LegoFloat dz = (nextPosition.m_z - previousPosition.m_z) * p_t;
-				totalLength = (LegoFloat) sqrt(dy * dy + dz * dz + dx * dx);
+				// Retail sums (x * x + z * z) + y * y here and for every sample below.
+				totalLength = (LegoFloat) sqrt(KeepFloatOrder(dx * dx + dz * dz) + dy * dy);
 				if (p_storeLength != 0) {
 					segment->m_length = totalLength;
 					return totalLength;
@@ -413,7 +415,7 @@ LegoFloat SplinePath::FUN_004d1aa0(LegoS32 p_segmentIndex, LegoFloat p_t, LegoFl
 							LegoFloat dy = position.m_y - previousPosition.m_y;
 							LegoFloat dz = position.m_z - previousPosition.m_z;
 							previousPosition = position;
-							sampleLength = (LegoFloat) sqrt(dy * dy + dz * dz + dx * dx);
+							sampleLength = (LegoFloat) sqrt(KeepFloatOrder(dx * dx + dz * dz) + dy * dy);
 							if (cacheSample != FALSE) {
 								m_cachedPositions[sampleIndex] = position;
 								m_cachedLengths[sampleIndex] = sampleLength;
