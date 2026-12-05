@@ -33,6 +33,7 @@
 #if !LR2_HOST_MOVIE_DSHOW
 
 #include "core/application/commandline.h"
+#include "core/debug/forktesthooks.h"
 #include "platform/host/hostapp.h"
 #include "platform/host/hostaudio.h"
 #include "platform/host/hostclock.h"
@@ -252,7 +253,8 @@ static void DrawPortableMovieScreen(PortableMovieScreen* p_screen)
 {
 	DisplayRenderer* renderer = GetStaticDisplayRenderer();
 	RenderDeviceHandle device = renderer->m_device;
-	if (device->BeginScene() == D3D_OK) {
+	LegoBool32 began = device->BeginScene() == D3D_OK ? TRUE : FALSE;
+	if (began) {
 		renderer->SetDepthState(0);
 		renderer->SetAlphaBlendMode(0);
 		if (renderer->m_cachedRenderStates[MOVIE_ALPHA_TEST_STATE] != 0) {
@@ -313,6 +315,11 @@ static void DrawPortableMovieScreen(PortableMovieScreen* p_screen)
 		device->SetTexture(0, NULL);
 	}
 	device->EndScene();
+	// The test hooks run in the present slot below; tell them a picture was
+	// drawn, as the renderer's BeginScene slot does for game frames, so that
+	// /capture saves movie pictures and /exitafter ends at once with the last
+	// one instead of waiting two seconds for a game frame.
+	ForkTestHooksSceneBegun(began);
 	DecompThiscall(&((const RendererMainDispatch*) g_displayRenderer->m_vtable)->m_present, g_displayRenderer);
 }
 
