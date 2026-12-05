@@ -758,17 +758,15 @@ WorldSnow::WorldSnow(WorldSnowTemplate* p_template) : GameObject(e_gameObjectCla
 
 // Shares the flakes between the active cameras (at most four), scales them
 // with the detail level and creates and sets up one snow system per camera.
-// STUB: LEGORACERS2 0x0046e9b0
+// FUNCTION: LEGORACERS2 0x0046e9b0
 void __fastcall InitializeWorldSnow(GameObject* p_object, void*)
 {
 	WorldSnow* snow = (WorldSnow*) p_object;
 	LegoS32 level = g_displayRenderer->m_unk0x4d0;
 	LegoFloat scale = 1.0f;
-	// Retail passes the manager to CountActiveGameCameras in ECX; the
-	// recovered counter reads the registry directly.
 	GameManager* manager = GetGameManager();
 	snow->Initialize();
-	snow->m_count = CountActiveGameCameras();
+	snow->m_count = CountActiveGameCameras(manager);
 	if (snow->m_count > c_worldSnowCameras) {
 		snow->m_count = c_worldSnowCameras;
 	}

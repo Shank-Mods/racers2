@@ -73,8 +73,7 @@ void ReverbManager::Configure(LegoU32 p_state, LegoFloat p_first, LegoFloat p_se
 	m_defaultState = p_state;
 	m_defaultFirstParameter = p_first;
 	m_defaultSecondParameter = p_second;
-	GetGameManager();
-	LegoS32 count = CountActiveGameCameras();
+	LegoS32 count = CountActiveGameCameras(GetGameManager());
 	for (LegoS32 index = 0; index < count; ++index) {
 		m_cameras[index] = (GetGameManager())->FindActiveGameCamera(index);
 	}
@@ -120,8 +119,7 @@ LegoU32 ReverbManager::Update(LegoU32)
 		}
 		m_dirty = 1;
 	}
-	GetGameManager();
-	LegoS32 count = CountActiveGameCameras();
+	LegoS32 count = CountActiveGameCameras(GetGameManager());
 	for (LegoS32 index = 0; index < count; ++index) {
 		GameObject* camera = (GetGameManager())->FindActiveGameCamera(index);
 		Vector3 position = *GetCameraPosition(camera);
