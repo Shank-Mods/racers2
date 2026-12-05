@@ -1,3 +1,4 @@
+#include "floatorder.h"
 #include "memory/memoryheap.h"
 #include "math/floatabs.h"
 #include "physics/collision/collisiongeometry.h"
@@ -1393,14 +1394,15 @@ LegoBool32 CollisionTriangleRecord::AddTriangleBoxContact(
 	LegoFloat crossX = normal.m_y * axis->m_z - normal.m_z * axis->m_y;
 	LegoFloat crossY = normal.m_z * axis->m_x - normal.m_x * axis->m_z;
 	Vector3 startPoint = *start;
-	LegoFloat plane = support.m_z * crossZ + support.m_y * crossY + support.m_x * crossX;
-	LegoFloat along = (startPoint.m_z - end->m_z) * crossZ + (startPoint.m_y - end->m_y) * crossY +
+	// The sums keep retail's grouping (VC6 regroups three-term sums).
+	LegoFloat plane = KeepFloatOrder(support.m_z * crossZ + support.m_y * crossY) + support.m_x * crossX;
+	LegoFloat along = KeepFloatOrder((startPoint.m_z - end->m_z) * crossZ + (startPoint.m_y - end->m_y) * crossY) +
 					  (startPoint.m_x - end->m_x) * crossX;
 	if (AbsoluteFloat(along) < 0.0000001f) {
 		p_contacts->RemoveEdge(slot);
 		return FALSE;
 	}
-	LegoFloat fraction = (plane - (crossY * end->m_y + crossZ * end->m_z + crossX * end->m_x)) / along;
+	LegoFloat fraction = (plane - (KeepFloatOrder(crossY * end->m_y + crossZ * end->m_z) + crossX * end->m_x)) / along;
 	CollisionVertex point;
 	point.m_position.m_x = 0.0f;
 	point.m_position.m_y = 0.0f;
@@ -1504,8 +1506,7 @@ LegoBool32 CollisionTriangleRecord::FindBoxTriangleOverlap(
 		CollisionBoxTriangleAxis* axis = &axes[index];
 		LegoFloat above = axis->m_max + axis->m_radius;
 		LegoFloat below = axis->m_radius - axis->m_min;
-		LegoFloat facing = axis->m_axis.m_x * m_normal.m_x + axis->m_axis.m_z * m_normal.m_z +
-						   axis->m_axis.m_y * m_normal.m_y;
+		LegoFloat facing = KeepFloatOrder(axis->m_axis.m_x * m_normal.m_x + axis->m_axis.m_z * m_normal.m_z) + axis->m_axis.m_y * m_normal.m_y;
 		if (facing > 0.0f) {
 			if (above < *p_depth - 0.01f) {
 				*p_axisIndex = index;
@@ -1527,7 +1528,7 @@ LegoBool32 CollisionTriangleRecord::FindBoxTriangleOverlap(
 		LegoFloat x = axis->m_axis.m_x;
 		LegoFloat y = axis->m_axis.m_y;
 		LegoFloat z = axis->m_axis.m_z;
-		LegoFloat lengthSquared = z * z + x * x + y * y;
+		LegoFloat lengthSquared = KeepFloatOrder(z * z + x * x) + y * y;
 		if (lengthSquared < 0.0000001f) {
 			continue;
 		}
@@ -1591,6 +1592,8 @@ static LR2_FORCEINLINE void SetBoxTriangleRange(
 
 // Fills the 13 separating axes of the box and triangle, in the order the
 // overlap search reads them; false (at the first) when one separates them.
+// The sums are pinned in retail's grouping with KeepFloatOrder (VC6
+// regroups sums of three terms).
 // STUB: LEGORACERS2 0x0050cdb0
 LegoBool32 CollisionTriangleRecord::TestBoxTriangleAxes(
 	const CollisionBoxRecord* p_box,
@@ -1612,11 +1615,11 @@ LegoBool32 CollisionTriangleRecord::TestBoxTriangleAxes(
 	LegoFloat nx = normal->m_x;
 	LegoFloat ny = normal->m_y;
 	LegoFloat nz = normal->m_z;
-	LegoFloat along0 = AbsoluteFloat(nz * axis0->m_z + nx * axis0->m_x + ny * axis0->m_y);
-	LegoFloat along1 = AbsoluteFloat(ny * axis1->m_y + nx * axis1->m_x + nz * axis1->m_z);
-	LegoFloat along2 = AbsoluteFloat(ny * axis2->m_y + nx * axis2->m_x + nz * axis2->m_z);
-	entry->m_radius = values[12] * along0 + values[14] * along2 + values[13] * along1;
-	LegoFloat distance = m_planeDistance - (nx * center->m_x + ny * center->m_y + nz * center->m_z);
+	LegoFloat along0 = AbsoluteFloat(KeepFloatOrder(nz * axis0->m_z + nx * axis0->m_x) + ny * axis0->m_y);
+	LegoFloat along1 = AbsoluteFloat(KeepFloatOrder(ny * axis1->m_y + nx * axis1->m_x) + nz * axis1->m_z);
+	LegoFloat along2 = AbsoluteFloat(KeepFloatOrder(ny * axis2->m_y + nx * axis2->m_x) + nz * axis2->m_z);
+	entry->m_radius = KeepFloatOrder(values[12] * along0 + values[14] * along2) + values[13] * along1;
+	LegoFloat distance = m_planeDistance - (KeepFloatOrder(nx * center->m_x + ny * center->m_y) + nz * center->m_z);
 	entry->m_min = distance;
 	if (AbsoluteFloat(distance) > entry->m_radius) {
 		return FALSE;
@@ -1645,34 +1648,34 @@ LegoBool32 CollisionTriangleRecord::TestBoxTriangleAxes(
 
 	// The box's three axes.
 	entry++;
-	LegoFloat edge1Axis0 = edge1.m_x * axis0->m_x + edge1.m_y * axis0->m_y + edge1.m_z * axis0->m_z;
-	LegoFloat edge2Axis0 = edge2.m_x * axis0->m_x + edge2.m_y * axis0->m_y + edge2.m_z * axis0->m_z;
+	LegoFloat edge1Axis0 = KeepFloatOrder(edge1.m_x * axis0->m_x + edge1.m_y * axis0->m_y) + edge1.m_z * axis0->m_z;
+	LegoFloat edge2Axis0 = KeepFloatOrder(edge2.m_x * axis0->m_x + edge2.m_y * axis0->m_y) + edge2.m_z * axis0->m_z;
 	entry->m_axis = *axis0;
 	entry->m_radius = extent0;
 	LegoFloat base =
-		offset.m_z * entry->m_axis.m_z + offset.m_y * entry->m_axis.m_y + offset.m_x * entry->m_axis.m_x;
+		KeepFloatOrder(offset.m_z * entry->m_axis.m_z + offset.m_y * entry->m_axis.m_y) + offset.m_x * entry->m_axis.m_x;
 	SetBoxTriangleRange(entry, base, edge1Axis0 + base, edge2Axis0 + base);
 	if (IsBoxTriangleAxisSeparating(entry)) {
 		return FALSE;
 	}
 
 	entry++;
-	LegoFloat edge1Axis1 = edge1.m_z * axis1->m_z + edge1.m_y * axis1->m_y + edge1.m_x * axis1->m_x;
-	LegoFloat edge2Axis1 = edge2.m_z * axis1->m_z + edge2.m_y * axis1->m_y + edge2.m_x * axis1->m_x;
+	LegoFloat edge1Axis1 = KeepFloatOrder(edge1.m_z * axis1->m_z + edge1.m_y * axis1->m_y) + edge1.m_x * axis1->m_x;
+	LegoFloat edge2Axis1 = KeepFloatOrder(edge2.m_z * axis1->m_z + edge2.m_y * axis1->m_y) + edge2.m_x * axis1->m_x;
 	entry->m_axis = *axis1;
 	entry->m_radius = extent1;
-	base = offset.m_z * entry->m_axis.m_z + offset.m_y * entry->m_axis.m_y + offset.m_x * entry->m_axis.m_x;
+	base = KeepFloatOrder(offset.m_z * entry->m_axis.m_z + offset.m_y * entry->m_axis.m_y) + offset.m_x * entry->m_axis.m_x;
 	SetBoxTriangleRange(entry, base, edge1Axis1 + base, edge2Axis1 + base);
 	if (IsBoxTriangleAxisSeparating(entry)) {
 		return FALSE;
 	}
 
 	entry++;
-	LegoFloat edge1Axis2 = edge1.m_y * axis2->m_y + edge1.m_x * axis2->m_x + edge1.m_z * axis2->m_z;
-	LegoFloat edge2Axis2 = edge2.m_y * axis2->m_y + edge2.m_x * axis2->m_x + edge2.m_z * axis2->m_z;
+	LegoFloat edge1Axis2 = KeepFloatOrder(edge1.m_y * axis2->m_y + edge1.m_x * axis2->m_x) + edge1.m_z * axis2->m_z;
+	LegoFloat edge2Axis2 = KeepFloatOrder(edge2.m_y * axis2->m_y + edge2.m_x * axis2->m_x) + edge2.m_z * axis2->m_z;
 	entry->m_axis = *axis2;
 	entry->m_radius = extent2;
-	base = offset.m_z * entry->m_axis.m_z + offset.m_y * entry->m_axis.m_y + offset.m_x * entry->m_axis.m_x;
+	base = KeepFloatOrder(offset.m_z * entry->m_axis.m_z + offset.m_y * entry->m_axis.m_y) + offset.m_x * entry->m_axis.m_x;
 	SetBoxTriangleRange(entry, base, edge1Axis2 + base, edge2Axis2 + base);
 	if (IsBoxTriangleAxisSeparating(entry)) {
 		return FALSE;
@@ -1687,7 +1690,7 @@ LegoBool32 CollisionTriangleRecord::TestBoxTriangleAxes(
 	LegoFloat radius = edge1Axis1 * extent2 + edge1Axis2 * extent1;
 	entry->m_axis.Cross(axis0, &firstEdge);
 	entry->m_radius = radius;
-	base = offset.m_z * entry->m_axis.m_z + offset.m_y * entry->m_axis.m_y + offset.m_x * entry->m_axis.m_x;
+	base = KeepFloatOrder(offset.m_z * entry->m_axis.m_z + offset.m_y * entry->m_axis.m_y) + offset.m_x * entry->m_axis.m_x;
 	SetBoxTriangleSpan(entry, base, secondEdge.Dot(&entry->m_axis));
 	if (IsBoxTriangleAxisSeparating(entry)) {
 		return FALSE;
@@ -1699,7 +1702,7 @@ LegoBool32 CollisionTriangleRecord::TestBoxTriangleAxes(
 	radius = edge2Axis1 * extent2 + edge2Axis2 * extent1;
 	entry->m_axis.Cross(axis0, &secondEdge);
 	entry->m_radius = radius;
-	base = offset.m_z * entry->m_axis.m_z + offset.m_y * entry->m_axis.m_y + offset.m_x * entry->m_axis.m_x;
+	base = KeepFloatOrder(offset.m_z * entry->m_axis.m_z + offset.m_y * entry->m_axis.m_y) + offset.m_x * entry->m_axis.m_x;
 	SetBoxTriangleSpan(entry, base, firstEdge.Dot(&entry->m_axis));
 	if (IsBoxTriangleAxisSeparating(entry)) {
 		return FALSE;
@@ -1710,16 +1713,16 @@ LegoBool32 CollisionTriangleRecord::TestBoxTriangleAxes(
 	thirdEdge.m_y = secondEdge.m_y - firstEdge.m_y;
 	thirdEdge.m_z = secondEdge.m_z - firstEdge.m_z;
 	LegoFloat edge3Axis2 = AbsoluteFloat(
-		thirdEdge.m_y * axis2->m_y + thirdEdge.m_x * axis2->m_x + thirdEdge.m_z * axis2->m_z
+		KeepFloatOrder(thirdEdge.m_y * axis2->m_y + thirdEdge.m_x * axis2->m_x) + thirdEdge.m_z * axis2->m_z
 	);
 	LegoFloat edge3Axis1 = AbsoluteFloat(
-		thirdEdge.m_z * axis1->m_z + thirdEdge.m_y * axis1->m_y + thirdEdge.m_x * axis1->m_x
+		KeepFloatOrder(thirdEdge.m_z * axis1->m_z + thirdEdge.m_y * axis1->m_y) + thirdEdge.m_x * axis1->m_x
 	);
 	entry++;
 	radius = edge3Axis1 * extent2 + edge3Axis2 * extent1;
 	entry->m_axis.Cross(axis0, &thirdEdge);
 	entry->m_radius = radius;
-	base = offset.m_z * entry->m_axis.m_z + offset.m_y * entry->m_axis.m_y + offset.m_x * entry->m_axis.m_x;
+	base = KeepFloatOrder(offset.m_z * entry->m_axis.m_z + offset.m_y * entry->m_axis.m_y) + offset.m_x * entry->m_axis.m_x;
 	SetBoxTriangleSpan(entry, base, firstEdge.Dot(&entry->m_axis));
 	if (IsBoxTriangleAxisSeparating(entry)) {
 		return FALSE;
@@ -1749,7 +1752,7 @@ LegoBool32 CollisionTriangleRecord::TestBoxTriangleAxes(
 	}
 
 	LegoFloat edge3Axis0 = AbsoluteFloat(
-		thirdEdge.m_y * axis0->m_y + thirdEdge.m_x * axis0->m_x + thirdEdge.m_z * axis0->m_z
+		KeepFloatOrder(thirdEdge.m_y * axis0->m_y + thirdEdge.m_x * axis0->m_x) + thirdEdge.m_z * axis0->m_z
 	);
 	entry++;
 	radius = edge3Axis0 * extent2 + edge3Axis2 * extent0;

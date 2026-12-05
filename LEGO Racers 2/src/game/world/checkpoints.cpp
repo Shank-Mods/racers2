@@ -1,3 +1,4 @@
+#include "floatorder.h"
 #include "core/application/application.h"
 #include "core/strings/charbuffer24.h"
 #include "frontend/preview/cardisplay.h"
@@ -503,12 +504,14 @@ LegoU32 CheckPoint::TestCrossing(CheckPointRacer* p_racer, LegoU32, LegoFloat* p
 	Vector3 previous = p_racer->m_position;
 	const Vector3* currentPointer = GetTargetPosition(racer->m_lifecycle0x54);
 	Vector3 current = *currentPointer;
-	LegoFloat previousSide = (m_center.m_x - previous.m_x) * m_normal.m_x +
-							 (m_center.m_y - previous.m_y) * m_normal.m_y +
-							 (m_center.m_z - previous.m_z) * m_normal.m_z;
-	LegoFloat currentSide = (m_center.m_x - current.m_x) * m_normal.m_x +
-							(m_center.m_y - current.m_y) * m_normal.m_y +
-							(m_center.m_z - current.m_z) * m_normal.m_z;
+	// The sums keep retail's grouping, (y + x) + z (VC6 regroups three-term
+	// sums).
+	LegoFloat previousSide =
+		KeepFloatOrder((m_center.m_y - previous.m_y) * m_normal.m_y + (m_center.m_x - previous.m_x) * m_normal.m_x) +
+		(m_center.m_z - previous.m_z) * m_normal.m_z;
+	LegoFloat currentSide =
+		KeepFloatOrder((m_center.m_y - current.m_y) * m_normal.m_y + (m_center.m_x - current.m_x) * m_normal.m_x) +
+		(m_center.m_z - current.m_z) * m_normal.m_z;
 
 	Vector3 hit;
 	if (previousSide == 0.0f) {
@@ -533,7 +536,7 @@ LegoU32 CheckPoint::TestCrossing(CheckPointRacer* p_racer, LegoU32, LegoFloat* p
 		move.m_y = currentPointer->m_y - previous.m_y;
 		move.m_z = currentPointer->m_z - previous.m_z;
 		LegoFloat t =
-			previousSide / (move.m_y * m_normal.m_y + move.m_x * m_normal.m_x + move.m_z * m_normal.m_z);
+			previousSide / (KeepFloatOrder(move.m_y * m_normal.m_y + move.m_x * m_normal.m_x) + move.m_z * m_normal.m_z);
 		hit.m_x = move.m_x * t + previous.m_x;
 		hit.m_y = move.m_y * t + previous.m_y;
 		hit.m_z = move.m_z * t + previous.m_z;
@@ -553,7 +556,7 @@ LegoU32 CheckPoint::TestCrossing(CheckPointRacer* p_racer, LegoU32, LegoFloat* p
 			LegoFloat crossX = a.m_y * b.m_z - a.m_z * b.m_y;
 			LegoFloat crossY = a.m_z * b.m_x - b.m_z * a.m_x;
 			LegoFloat crossZ = a.m_x * b.m_y - a.m_y * b.m_x;
-			if (crossY * m_normal.m_y + crossX * m_normal.m_x + crossZ * m_normal.m_z < 0.0f) {
+			if (KeepFloatOrder(crossY * m_normal.m_y + crossX * m_normal.m_x) + crossZ * m_normal.m_z < 0.0f) {
 				return 0;
 			}
 			last = &m_points[point];

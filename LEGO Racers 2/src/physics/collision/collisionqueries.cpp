@@ -698,8 +698,9 @@ LegoBool32 CollisionBoxRecord::TestBoxAgainstSphereRecord(const CollisionSphereR
 
 	for (axis = 0; axis < 3; ++axis) {
 		const LegoFloat* direction = values + 3 + axis * 3;
+		// (z + x) + y as retail; VC6 regroups the three-term sum.
 		const LegoFloat projection =
-			centerDelta[1] * direction[1] + centerDelta[0] * direction[0] + centerDelta[2] * direction[2];
+			KeepFloatOrder(centerDelta[2] * direction[2] + centerDelta[0] * direction[0]) + centerDelta[1] * direction[1];
 		const LegoFloat magnitude = AbsoluteFloat(projection);
 		const LegoFloat separation = (p_sphere->m_radius + values[12 + axis]) - magnitude;
 		if (separation < 0.0f) {
@@ -761,7 +762,7 @@ LegoBool32 CollisionBoxRecord::TestBoxAgainstSphereRecord(const CollisionSphereR
 				closestZ += distance * direction[2];
 			}
 		}
-		const LegoFloat distanceSquared = closestX * closestX + closestY * closestY + closestZ * closestZ;
+		const LegoFloat distanceSquared = KeepFloatOrder(closestZ * closestZ + closestY * closestY) + closestX * closestX;
 		if (p_sphere->m_radius * p_sphere->m_radius < distanceSquared) {
 			return FALSE;
 		}
@@ -1131,7 +1132,8 @@ LegoFloat CollisionBoxRecord::GetBoxRayDepth(const Vector3* p_point, const Vecto
 		face.m_x = values[3 + axis * 3];
 		face.m_y = values[4 + axis * 3];
 		face.m_z = values[5 + axis * 3];
-		if (face.m_z * p_direction->m_z + face.m_x * p_direction->m_x + face.m_y * p_direction->m_y > 0.0f) {
+		// The sums keep retail's grouping (VC6 regroups three-term sums).
+		if (KeepFloatOrder(face.m_z * p_direction->m_z + face.m_x * p_direction->m_x) + face.m_y * p_direction->m_y > 0.0f) {
 			face.m_x *= -1.0f;
 			face.m_y *= -1.0f;
 			face.m_z *= -1.0f;
@@ -1139,11 +1141,11 @@ LegoFloat CollisionBoxRecord::GetBoxRayDepth(const Vector3* p_point, const Vecto
 		LegoFloat x = p_point->m_x - values[0];
 		LegoFloat y = p_point->m_y - values[1];
 		LegoFloat z = p_point->m_z - values[2];
-		LegoFloat facing = face.m_z * p_direction->m_z + face.m_x * p_direction->m_x + face.m_y * p_direction->m_y;
+		LegoFloat facing = KeepFloatOrder(face.m_z * p_direction->m_z + face.m_x * p_direction->m_x) + face.m_y * p_direction->m_y;
 		if (facing > -0.000001f) {
 			continue;
 		}
-		LegoFloat distance = (-values[12 + axis] - (z * face.m_z + y * face.m_y + x * face.m_x)) / facing;
+		LegoFloat distance = (-values[12 + axis] - (KeepFloatOrder(z * face.m_z + y * face.m_y) + x * face.m_x)) / facing;
 		if (distance < nearest) {
 			nearest = distance;
 			found = TRUE;
@@ -1188,7 +1190,7 @@ LegoBool32 __fastcall FinishMeshEdgeContact(
 		normal->m_z = second->m_z + normal->m_z;
 	}
 	LegoFloat length =
-		(LegoFloat) sqrt(normal->m_x * normal->m_x + normal->m_y * normal->m_y + normal->m_z * normal->m_z);
+		(LegoFloat) sqrt(KeepFloatOrder(normal->m_x * normal->m_x + normal->m_y * normal->m_y) + normal->m_z * normal->m_z);
 	if (length < 0.0001f) {
 		return FALSE;
 	}

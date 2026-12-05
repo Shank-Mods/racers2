@@ -2941,6 +2941,42 @@ Record`, `CollectCompoundBoxContacts`, the mesh/segment tests in
 exact before and after; the pinned collision STUBs lose some instruction
 match (TestOrientedBoxAxes 60.9% -> 42.4%) for the volatile round trips.
 
+### Third round (2026-12-05): the computer cars and the contact generators
+
+Note first: retail runs are only reproducible to the step until the first
+real-time key, so a comparison past about step 700 must inject the controls
+of the very retail run it is compared with (the round-2 "computer cars
+differ from 445/466" partly mixed two runs). Use `--ai-dump` without
+`--player-only` and inject from that same trace.
+
+To find a contact generator: break just after each generator's call
+(retail 0x004f985f box-sphere, 0x004f9dbf box-box, 0x004f9e26 compound
+mesh; the rebuild's from a call-site scan) with `--glob-ptr` on
+`g_collisionServiceState` (retail 0x00679e30), `--glob-off 0x4c00` (the
+contact count) and the new `--glob-last 0x4c` (the last contact appended).
+Then break inside the generator (e.g. after `FindBoxTriangleOverlap`,
+retail 0x0050c434) to split it further.
+
+Pinned in retail's grouping (all checked against the retail disassembly;
+where the draft's source order already was retail's, only the pin was
+missing):
+
+- `TestBoxTriangleAxes` / `FindBoxTriangleOverlap`: every three-term sum;
+- `AddTriangleBoxContact`, edge case: plane, step along it, end point dot
+  (the computer car's step-445 contact point);
+- `FinishMeshEdgeContact`'s normal length, `GetBoxRayDepth`'s sums;
+- `TestBoxAgainstSphereRecord`: projection ((z + x) + y), closest-point
+  length ((z + y) + x);
+- `CheckPoint::TestCrossing`: the side and crossing sums ((y + x) + z).
+
+Result: with the controls of the same retail run injected (R2, every car
+recorded), all eight cars' physical state is bit-identical to retail for
+the whole 20 s trace (875 steps). Not physical and left: car 2's AI
+neighbour distance to a static body is one ulp off from step 173 (the body
+could not be matched up between the two games by address; no effect on
+any car's physics seen), and two racer fields at +0x170/+0x188 of the
+player from step 503 (not physics; probably display data).
+
 ## Patterns (apply them to other drafts)
 
 - **Helpers retail wrote in line.** When a draft calls a named helper that
