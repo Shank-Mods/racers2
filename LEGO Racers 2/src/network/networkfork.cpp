@@ -479,6 +479,11 @@ void __fastcall InitializeNetworkAppLayer(GameObject* p_object, void*)
 		LogNetwork("Network: no DirectPlay TCP/IP service provider; network play stays off");
 		return;
 	}
+	// Empty player slots have key -1 (MaintainNetworkPlayers fills only
+	// those). Retail clears them only when leaving a session; the
+	// constructor leaves key 0, so the first session's joiners never got a
+	// slot (only the host, whose player number is 0, appeared).
+	((NetworkAppLayer*) p_object)->ResetNetworkPlayers();
 	((NetworkAppLayer*) p_object)->m_state = 7;
 	LogNetwork("Network: DirectPlay TCP/IP ready, 2 PLAYER > NETWORK enabled");
 }

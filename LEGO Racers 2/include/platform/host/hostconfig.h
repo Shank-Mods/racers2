@@ -118,12 +118,24 @@
 //   LR2_HOST_NETWORK_DPLAY = 1  DirectPlay 8 (the DirectX 8 SDK's headers,
 //                               retail's CoCreateInstance): the default on
 //                               Windows without SDL;
-//   otherwise                   none yet (no network sessions).
+//   LR2_HOST_NETWORK_UDP = 1    the DirectPlay 8 subset the game uses, over
+//                               UDP sockets (src/platform/host/
+//                               hostnetworkudp.cpp; docs/network-mode.md):
+//                               the default elsewhere on Windows and POSIX;
+//   neither                     no network sessions (consoles until they get
+//                               a socket backend).
 #ifndef LR2_HOST_NETWORK_DPLAY
 #if LR2_HOST_WIN32 && !LR2_HOST_SDL
 #define LR2_HOST_NETWORK_DPLAY 1
 #else
 #define LR2_HOST_NETWORK_DPLAY 0
+#endif
+#endif
+#ifndef LR2_HOST_NETWORK_UDP
+#if !LR2_HOST_NETWORK_DPLAY && (LR2_HOST_WIN32 || LR2_HOST_POSIX)
+#define LR2_HOST_NETWORK_UDP 1
+#else
+#define LR2_HOST_NETWORK_UDP 0
 #endif
 #endif
 

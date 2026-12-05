@@ -165,6 +165,11 @@ BACKEND_VARIANTS = [
     ("LEGO Racers 2/src/platform/host/hostmovieraw.cpp", ["LR2_HOST_MOVIE_RAW=1"], ("gcc",)),
     ("LEGO Racers 2/src/platform/host/hostmovieraw.cpp", ["LR2_HOST_MOVIE_RAW=1", "LR2_HOST_MOVIE_DSHOW=0"],
      ("clang",)),
+    # Stage 10 (network): the UDP stand-in for DirectPlay 8 and the game's
+    # session code over it (Winsock; the GCC target has no sockets, so it
+    # checks the no-backend variant in the full pass).
+    ("LEGO Racers 2/src/platform/host/hostnetworkudp.cpp", ["LR2_HOST_SDL=1"], ("clang",)),
+    ("LEGO Racers 2/src/game/recording/controllerrecordingservice.cpp", ["LR2_HOST_SDL=1"], ("clang",)),
 ]
 
 # Stage 5: every renderer unit (and the lights and render backends) with

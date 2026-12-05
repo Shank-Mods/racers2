@@ -116,7 +116,11 @@ LegoBool32 __fastcall ApplyMenuConfirmAction(MenuManager* p_menu, void*)
 		case 1:
 			value = IsMenuPlayerAvailable(3);
 			if (value != 0) {
-				DecompThiscallFunctionVoid(&PushMenuManagerActionState, p_menu, 0x13, 0xffffffff, 0);
+				// Fork: retail opens the split-screen menu (0x13) at once; nothing
+				// opens the "Splitscreen / Network" menu 3. With network play on
+				// ("/network": NetworkAppLayer m_state 7) open menu 3 instead.
+				LegoU32 next = *(LegoU32*) (networkAddress + 0x58) == 7 ? 3 : 0x13;
+				DecompThiscallFunctionVoid(&PushMenuManagerActionState, p_menu, next, 0xffffffff, 0);
 				DecompThiscallFunctionVoid(&DisableSecondaryInactivityTimer, g_gameController.m_unk0xc8);
 				return 1;
 			}
