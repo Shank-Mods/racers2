@@ -21,7 +21,9 @@ f08f92c5).
 
 Matching build after the C++ change: `objcmp.py` 0 objects with different
 code or data (4 with only `.bss` size noise, known); `compare.py` 2276
-exact, 23 near.
+exact, 23 near; `portable_check.py` clean (clang-cl 572/575, the 3
+DirectShow SDK-header units as before; avr32 0 game-code failures); full
+parallel regression 29 of 29 passed (8.8 min); all 152 unit tests pass.
 
 ## Format findings (added to what `docs/data-formats.md` had)
 
