@@ -947,8 +947,7 @@ void CarDisplay::Initialize()
 	static const LegoFloat zeroPosition[3] = {0.0f, 0.0f, 0.0f};
 	static const LegoFloat identityRotation[4] = {0.0f, 0.0f, 0.0f, 1.0f};
 
-	m_nameObjects =
-		(void**) GetMemoryHeap()->Allocate(0x90, "lego brick array in Car Display in car builder");
+	m_nameObjects = (void**) GetMemoryHeap()->Allocate(0x90, "lego brick array in Car Display in car builder");
 	for (LegoS32 i = 0; i < 36; ++i) {
 		// 0x403fd0 builds and initializes one menu name object from the retail
 		// name template. Its allocator and object constructor are kept in the

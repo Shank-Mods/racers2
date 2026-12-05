@@ -733,13 +733,7 @@ extern const LegoS32 g_secondaryWorldCarStarts[5], g_secondaryWorldCarCounts[5];
 static void __stdcall DefineSecondaryGridRowMarker(LegoU32, SecondarySelectionItemDefinition*);
 static void __stdcall DefineSecondaryCarSelectionItem(LegoU32, LegoS32, void*, SecondarySelectionItemDefinition*);
 static void __stdcall DefineSecondarySavedCarSelectionItem(LegoU32, void*, SecondarySelectionItemDefinition*);
-static void __stdcall DefineSecondaryBrickSelectionItem(
-	SecondaryCarResourcePool*,
-	const CharBuffer128*,
-	LegoS32,
-	LegoS32,
-	SecondarySelectionItemDefinition*
-);
+static void __stdcall DefineSecondaryBrickSelectionItem(SecondaryCarResourcePool*, const CharBuffer128*, LegoS32, LegoS32, SecondarySelectionItemDefinition*);
 static LegoS32 __stdcall FindSecondaryChassisTag(const CharBuffer128*);
 
 // The brick builder's own routines (PS2 BrickManager).
