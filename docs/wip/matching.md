@@ -3126,19 +3126,32 @@ second body). Every retail run reaches the bridge at the same steps
 - `AddTriangleSphereContact`: retail sums the centre's side of an edge as
   (z + y) + x; VC6 had (x + z) + y. Pinned (no change on this difference by
   itself).
-- The extra contact depends on the run, not on the inputs: with the same
-  retail run injected, a rebuild trace with a breakpoint on
-  `AddTriangleSphereContact` (RD8/BD21) is bit-identical for the whole
-  run (4189 steps, through the bridge), one without it (RD7/BD19, BD20)
-  differs at 3536. A debugger breakpoint changes only the stack below ESP
-  (the exception frames), so the rebuild very likely reads an
-  uninitialised stack value somewhere in the wheel-sphere-against-mesh path
-  (`CollectCompoundSphereContacts` / `CollectTriangleArraySphereContacts`
-  / `AddTriangleSphereContact` and its edge, face and vertex helpers, or
-  `CopyMeshContacts`), which retail does not. Retail's runs (RD7 with
-  wheel breakpoints, RD8 with the triangle breakpoint) make the same
-  contacts either way. Next: look for such a read (VC6 /W4 C4701, or fill
-  the stack with a pattern before the query), then recheck RD2 and RD7.
+- Not an uninitialised read (that was the first guess): a /W4 build of
+  the collision, physics, race and world units shows no real C4700/C4701,
+  filling the contact set with 0x00 or 0xff changes nothing, and the same
+  retail run (RD8) injected without the extra breakpoint matches too. The
+  boss's state at the bridge simply differs slightly between retail runs
+  (the player's run moves it by a few hundredths), and only some states
+  hit the case below.
+- The cause: `CollisionBoxRecord::TestBoxAgainstSphereRecord` (retail
+  0x00505630), the sphere-against-box edge case. Retail rejects the contact
+  when the squared distance to the box edge exceeds the sphere record's
+  stored squared radius (record +0x10, `fcom [ebp + 0x10]`); the draft
+  compared with `m_radius * m_radius`. The two differ for the cars'
+  wheel spheres (the boss's wheels: radius 0.5, stored 0.2), so with a
+  squared distance of 0.24995 (found by emulating the test in Python on
+  the dumped box and sphere) retail rejects the contact and the rebuild
+  added one 4.6e-5 deep against one of the Rope_Bridge's boxes. Fixed to
+  use `m_radiusSquared`. This is a real behaviour fix: every wheel that
+  grazes a box edge in a collision model was affected.
+
+Result after the fix: the bridge run RD7 bit-identical for its whole 4187
+steps (it differed from 3536), and the first Adventurers run RD2 for its
+whole 5890 steps. Rechecked with this fix: Arctic, Mars, Xalax and the
+second Adventurers run stay bit-identical for the whole 195 s, and Sandy
+Bay's 65 s run is unchanged (all eight cars' physics identical; car 7's
+block differs only in pointers and two colour-like words at +0x64 and
++0x1b8, as before these changes). All five boss long runs now match.
 Traps seen in this round: `/track 1` on the rebuild's command line changes
 the Sandy Bay race from step 249 (compare `/race 0` alone with the menus'
 race); one rebuild trace of 30 diverged at step 643 for no reason found

@@ -763,7 +763,9 @@ LegoBool32 CollisionBoxRecord::TestBoxAgainstSphereRecord(const CollisionSphereR
 			}
 		}
 		const LegoFloat distanceSquared = KeepFloatOrder(closestZ * closestZ + closestY * closestY) + closestX * closestX;
-		if (p_sphere->m_radius * p_sphere->m_radius < distanceSquared) {
+		// Retail compares with the record's squared radius (+0x10), not with
+		// m_radius squared; a car's wheel spheres keep a smaller value there.
+		if (p_sphere->m_radiusSquared < distanceSquared) {
 			return FALSE;
 		}
 		const LegoFloat distance = (LegoFloat) sqrt(distanceSquared);

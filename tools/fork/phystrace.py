@@ -146,6 +146,8 @@ def main():
                     help="raw records: dump the object whose physical state (object + 0x58) ECX + OFF points to, in place of the second argument's block")
     ap.add_argument("--raw-deref-arg1", type=lambda x: int(x, 16), default=None,
                     help="as --raw-deref, but the pointer is at (first stack argument) + OFF, e.g. a contact's body")
+    ap.add_argument("--raw-deref-sub", type=lambda x: int(x, 16), default=0x58,
+                    help="with --raw-deref*: bytes to step back from the pointer before dumping (default 0x58, a physical state's owner)")
     ap.add_argument("--raw-bps", type=lambda x: [int(i) for i in x.split(",")], default=[])
     ap.add_argument("--frame-lo", type=int, default=0)
     ap.add_argument("--frame-hi", type=int, default=0)
@@ -277,7 +279,7 @@ def main():
 
     def derefblk(base, off=None):
         p = struct.unpack("<I", read(h, base + (a.raw_deref if off is None else off), 4) or bytes(4))[0]
-        return (read(h, p - 0x58, 0x2c8) if 0x10058 < p < 0x80000000 else None) or bytes(0x2c8)
+        return (read(h, p - a.raw_deref_sub, 0x2c8) if 0x10000 + a.raw_deref_sub < p < 0x80000000 else None) or bytes(0x2c8)
 
     def globblk():
         p = struct.unpack("<I", read(h, a.glob_ptr, 4) or bytes(4))[0]
