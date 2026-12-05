@@ -109,6 +109,7 @@ void SDL_RaiseWindow(SDL_Window* window);
 Uint32 SDL_GetWindowFlags(SDL_Window* window);
 void SDL_GetWindowSize(SDL_Window* window, int* w, int* h);
 void SDL_SetWindowSize(SDL_Window* window, int w, int h);
+Uint32 SDL_GetWindowID(SDL_Window* window);
 void SDL_GetWindowPosition(SDL_Window* window, int* x, int* y);
 void SDL_SetWindowPosition(SDL_Window* window, int x, int y);
 int SDL_GetDesktopDisplayMode(int displayIndex, SDL_DisplayMode* mode);
@@ -150,6 +151,9 @@ typedef struct SDL_Keysym {
 } SDL_Keysym;
 
 const Uint8* SDL_GetKeyboardState(int* numkeys);
+SDL_Scancode SDL_GetScancodeFromName(const char* name);
+#define SDL_RELEASED 0
+#define SDL_PRESSED 1
 SDL_Window* SDL_GetKeyboardFocus(void);
 void SDL_StartTextInput(void);
 void SDL_StopTextInput(void);
@@ -345,6 +349,7 @@ typedef union SDL_Event {
 } SDL_Event;
 
 int SDL_PollEvent(SDL_Event* event);
+int SDL_PushEvent(SDL_Event* event);
 int SDL_WaitEvent(SDL_Event* event);
 
 /* Message boxes */

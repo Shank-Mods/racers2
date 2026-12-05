@@ -143,10 +143,171 @@ static void HostSdlTranslate(const SDL_Event* p_event)
 	}
 }
 
+// Test aid, no retail counterpart: LR2_SDL_EVENTS="<seconds>:<what>; ..."
+// pushes real SDL events into SDL's queue at those times (seconds since
+// SDL started), so a test run in the background exercises the same path
+// as a player's keys and window: they reach the input backend and the
+// window messages through this pump, unlike the test hooks' /inputscript,
+// which merges keys into the game's keyboard read. <what> is one of
+//   focus | blur          the window gains / loses the keyboard focus; from
+//                         "focus" to "blur" the script holds the focus: the
+//                         system's own focus changes are ignored (a copy in
+//                         the background gains and loses the real focus
+//                         as other windows come and go)
+//   down <key> | up <key> a key by SDL's scancode name ("Return", "Down")
+//   tap <key>             down, and up 0.1 s later
+//   close | quit          the window's close button / SDL_QUIT
+// docs/wip/platform-layer.md, stage 7b.
+enum HostSdlScriptKind {
+	HOST_SDL_SCRIPT_FOCUS,
+	HOST_SDL_SCRIPT_BLUR,
+	HOST_SDL_SCRIPT_DOWN,
+	HOST_SDL_SCRIPT_UP,
+	HOST_SDL_SCRIPT_CLOSE,
+	HOST_SDL_SCRIPT_QUIT
+};
+
+struct HostSdlScriptEvent {
+	Uint32 m_at; // SDL_GetTicks
+	LegoS32 m_kind;
+	SDL_Scancode m_scancode;
+};
+
+#define HOST_SDL_SCRIPT_EVENTS 128
+static HostSdlScriptEvent s_script[HOST_SDL_SCRIPT_EVENTS];
+static LegoS32 s_scriptCount = -1; // -1: not read yet
+static LegoS32 s_scriptNext = 0;
+static LegoBool32 s_scriptHoldsFocus = FALSE;
+// Marks the window events the script pushes (in data1).
+#define HOST_SDL_SCRIPT_MARK 0x4c523245
+
+static void HostSdlScriptAdd(Uint32 p_at, LegoS32 p_kind, SDL_Scancode p_scancode)
+{
+	// Kept in time order (taps add an "up" that may come after later entries).
+	if (s_scriptCount >= HOST_SDL_SCRIPT_EVENTS) {
+		return;
+	}
+	LegoS32 at = s_scriptCount;
+	while (at > 0 && s_script[at - 1].m_at > p_at) {
+		s_script[at] = s_script[at - 1];
+		--at;
+	}
+	s_script[at].m_at = p_at;
+	s_script[at].m_kind = p_kind;
+	s_script[at].m_scancode = p_scancode;
+	++s_scriptCount;
+}
+
+static void HostSdlReadScript()
+{
+	s_scriptCount = 0;
+	const char* text = getenv("LR2_SDL_EVENTS");
+	while (text != NULL && *text != '\0') {
+		char entry[96];
+		size_t length = strcspn(text, ";");
+		size_t copied = length < sizeof(entry) - 1 ? length : sizeof(entry) - 1;
+		memcpy(entry, text, copied);
+		entry[copied] = '\0';
+		text += length;
+		if (*text == ';') {
+			++text;
+		}
+		char* colon = strchr(entry, ':');
+		if (colon == NULL) {
+			continue;
+		}
+		*colon = '\0';
+		Uint32 at = (Uint32) (atof(entry) * 1000.0);
+		char* what = colon + 1;
+		while (*what == ' ') {
+			++what;
+		}
+		char* name = strchr(what, ' ');
+		if (name != NULL) {
+			*name++ = '\0';
+			while (*name == ' ') {
+				++name;
+			}
+			size_t end = strlen(name);
+			while (end > 0 && name[end - 1] == ' ') {
+				name[--end] = '\0';
+			}
+		}
+		SDL_Scancode scancode = name != NULL ? SDL_GetScancodeFromName(name) : SDL_SCANCODE_UNKNOWN;
+		if (strcmp(what, "focus") == 0) {
+			HostSdlScriptAdd(at, HOST_SDL_SCRIPT_FOCUS, SDL_SCANCODE_UNKNOWN);
+		}
+		else if (strcmp(what, "blur") == 0) {
+			HostSdlScriptAdd(at, HOST_SDL_SCRIPT_BLUR, SDL_SCANCODE_UNKNOWN);
+		}
+		else if (strcmp(what, "close") == 0) {
+			HostSdlScriptAdd(at, HOST_SDL_SCRIPT_CLOSE, SDL_SCANCODE_UNKNOWN);
+		}
+		else if (strcmp(what, "quit") == 0) {
+			HostSdlScriptAdd(at, HOST_SDL_SCRIPT_QUIT, SDL_SCANCODE_UNKNOWN);
+		}
+		else if (scancode != SDL_SCANCODE_UNKNOWN && strcmp(what, "down") == 0) {
+			HostSdlScriptAdd(at, HOST_SDL_SCRIPT_DOWN, scancode);
+		}
+		else if (scancode != SDL_SCANCODE_UNKNOWN && strcmp(what, "up") == 0) {
+			HostSdlScriptAdd(at, HOST_SDL_SCRIPT_UP, scancode);
+		}
+		else if (scancode != SDL_SCANCODE_UNKNOWN && strcmp(what, "tap") == 0) {
+			HostSdlScriptAdd(at, HOST_SDL_SCRIPT_DOWN, scancode);
+			HostSdlScriptAdd(at + 100, HOST_SDL_SCRIPT_UP, scancode);
+		}
+	}
+}
+
+static void HostSdlPushScriptEvents()
+{
+	if (s_scriptCount < 0) {
+		HostSdlReadScript();
+	}
+	Uint32 now = SDL_GetTicks();
+	while (s_scriptNext < s_scriptCount && s_script[s_scriptNext].m_at <= now) {
+		const HostSdlScriptEvent* entry = &s_script[s_scriptNext++];
+		SDL_Event event;
+		memset(&event, 0, sizeof(event));
+		switch (entry->m_kind) {
+		case HOST_SDL_SCRIPT_FOCUS:
+		case HOST_SDL_SCRIPT_BLUR:
+		case HOST_SDL_SCRIPT_CLOSE:
+			event.type = SDL_WINDOWEVENT;
+			event.window.windowID = s_window != NULL ? SDL_GetWindowID(s_window) : 0;
+			event.window.event = entry->m_kind == HOST_SDL_SCRIPT_FOCUS  ? SDL_WINDOWEVENT_FOCUS_GAINED
+								 : entry->m_kind == HOST_SDL_SCRIPT_BLUR ? SDL_WINDOWEVENT_FOCUS_LOST
+																		 : SDL_WINDOWEVENT_CLOSE;
+			event.window.data1 = HOST_SDL_SCRIPT_MARK;
+			if (entry->m_kind != HOST_SDL_SCRIPT_CLOSE) {
+				s_scriptHoldsFocus = entry->m_kind == HOST_SDL_SCRIPT_FOCUS;
+			}
+			break;
+		case HOST_SDL_SCRIPT_QUIT:
+			event.type = SDL_QUIT;
+			break;
+		default:
+			event.type = entry->m_kind == HOST_SDL_SCRIPT_DOWN ? SDL_KEYDOWN : SDL_KEYUP;
+			event.key.windowID = s_window != NULL ? SDL_GetWindowID(s_window) : 0;
+			event.key.state = entry->m_kind == HOST_SDL_SCRIPT_DOWN ? SDL_PRESSED : SDL_RELEASED;
+			event.key.keysym.scancode = entry->m_scancode;
+			break;
+		}
+		SDL_PushEvent(&event);
+	}
+}
+
 static void HostSdlPump()
 {
 	SDL_Event event;
+	if (s_scriptCount != 0) {
+		HostSdlPushScriptEvents();
+	}
 	while (SDL_PollEvent(&event)) {
+		if (s_scriptHoldsFocus && event.type == SDL_WINDOWEVENT && event.window.data1 != HOST_SDL_SCRIPT_MARK &&
+			(event.window.event == SDL_WINDOWEVENT_FOCUS_GAINED || event.window.event == SDL_WINDOWEVENT_FOCUS_LOST)) {
+			continue; // the script holds the focus
+		}
 		HostSdlTranslate(&event);
 	}
 	HostSdlInputUpdate();
