@@ -141,6 +141,9 @@ def main():
     ap.add_argument("--glob-off", type=lambda x: int(x, 16), default=0)
     ap.add_argument("--glob-last", type=lambda x: int(x, 16), default=0, help="with --glob-ptr: dump the count at --glob-off, then record count-1 of this size from the start")
     ap.add_argument("--raw-arg3", action="store_true", help="raw records: dump the third stack argument instead of the ECX block's three vertices")
+    ap.add_argument("--raw-fpu", action="store_true", help="raw records: dump the x87 state (FLOATING_SAVE_AREA, registers in ST order from +0x1c) instead of the vertices")
+    ap.add_argument("--raw-deref", type=lambda x: int(x, 16), default=None,
+                    help="raw records: dump the object whose physical state (object + 0x58) ECX + OFF points to, in place of the second argument's block")
     ap.add_argument("--raw-bps", type=lambda x: [int(i) for i in x.split(",")], default=[])
     ap.add_argument("--frame-lo", type=int, default=0)
     ap.add_argument("--frame-hi", type=int, default=0)
@@ -270,6 +273,10 @@ def main():
         except Exception:
             return bytes(0x200)
 
+    def derefblk(ecx):
+        p = struct.unpack("<I", read(h, ecx + a.raw_deref, 4) or bytes(4))[0]
+        return (read(h, p - 0x58, 0x2c8) if 0x10058 < p < 0x80000000 else None) or bytes(0x2c8)
+
     def globblk():
         p = struct.unpack("<I", read(h, a.glob_ptr, 4) or bytes(4))[0]
         if p and a.glob_last:
@@ -376,7 +383,7 @@ def main():
                                     out.write(b"REC1" + struct.pack("<IdI", dump_bps.index(addr), time.time() - start, frame)
                                               + struct.pack("<8I", *regs) + stack + blk + esiracer()
                                               + a1 + (read(h, regs[4], 0x2c8) or bytes(0x2c8))
-                                              + (a3 if a.raw_arg3 else verts + bytes(0x2c8 - 36)) + (globblk() if a.glob_ptr else a2))
+                                              + (a3 if a.raw_arg3 else (ctx.raw[0x1c:0x1c + 0x70] + bytes(0x2c8 - 0x70)) if a.raw_fpu else verts + bytes(0x2c8 - 36)) + (globblk() if a.glob_ptr else derefblk(regs[1]) if a.raw_deref is not None else a2))
                                     hits += 1
                                 pass
                             objaddr = regs[1] - (0x58 if dump_bps.index(addr) in a.phys_bps else 0)
