@@ -8,6 +8,29 @@
 // FUNCTION: LEGORACERS2 0x004b49e0
 LegoChar* FUN_004b49e0(LegoChar* p_text, LegoChar* p_search)
 {
+#if LR2_PLATFORM_LAYER
+	// Fork fix (not retail; the matching build keeps retail's code below):
+	// retail copies at most 256 characters with strncpy, which leaves no
+	// terminator when the command line is longer, and then lower-cases and
+	// searches past the copy into the stack. Retail's own command lines are
+	// short; the test tools' are not (a long /inputscript path): the modern
+	// build's stack check stopped the game (0xc0000409) in stage 7b. Here
+	// the copies are as long as the texts.
+	size_t textLength = strlen(p_text) + 1;
+	size_t searchLength = strlen(p_search) + 1;
+	LegoChar* copies = (LegoChar*) malloc(textLength + searchLength);
+	if (copies == NULL) {
+		return NULL;
+	}
+	memcpy(copies, p_text, textLength);
+	memcpy(copies + textLength, p_search, searchLength);
+	_strlwr(copies);
+	_strlwr(copies + textLength);
+	LegoChar* found = strstr(copies, copies + textLength);
+	LegoChar* result = found != NULL ? p_text + (found - copies) : NULL;
+	free(copies);
+	return result;
+#else
 	LegoChar textCopy[256];
 	LegoChar searchCopy[256];
 	LegoChar* p_found;
@@ -22,6 +45,7 @@ LegoChar* FUN_004b49e0(LegoChar* p_text, LegoChar* p_search)
 	}
 
 	return p_text + (p_found - textCopy);
+#endif
 }
 
 // FUNCTION: LEGORACERS2 0x004b4a60
