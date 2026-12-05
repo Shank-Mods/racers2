@@ -136,6 +136,7 @@ def main():
     ap.add_argument("--side-glob", type=lambda x: tuple(int(v, 16) for v in x.split(":")), default=None)
     ap.add_argument("--glob-ptr", type=lambda x: int(x, 16), default=0)
     ap.add_argument("--glob-off", type=lambda x: int(x, 16), default=0)
+    ap.add_argument("--glob-last", type=lambda x: int(x, 16), default=0, help="with --glob-ptr: dump the count at --glob-off, then record count-1 of this size from the start")
     ap.add_argument("--raw-arg3", action="store_true", help="raw records: dump the third stack argument instead of the ECX block's three vertices")
     ap.add_argument("--raw-bps", type=lambda x: [int(i) for i in x.split(",")], default=[])
     ap.add_argument("--frame-lo", type=int, default=0)
@@ -260,6 +261,10 @@ def main():
 
     def globblk():
         p = struct.unpack("<I", read(h, a.glob_ptr, 4) or bytes(4))[0]
+        if p and a.glob_last:
+            count = struct.unpack("<I", read(h, p + a.glob_off, 4) or bytes(4))[0]
+            rec = (read(h, p + (count - 1) * a.glob_last, a.glob_last) if 0 < count < 0x1000 else None) or bytes(a.glob_last)
+            return (struct.pack("<I", count) + rec + bytes(0x2c8))[:0x2c8]
         return (read(h, p + a.glob_off, 0x2c8) if p else None) or bytes(0x2c8)
     try:
         while time.time() - start < a.seconds:
