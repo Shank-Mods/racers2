@@ -518,15 +518,23 @@ static LegoU32 GetPortableMovieSoundMilliseconds(const PortableMovieSound* p_sou
 // window stays responsive (retail's main thread only sleeps while
 // DirectShow plays: Windows shows the window as not responding after five
 // seconds, and an SDL2 window would not be drawn at all). FALSE when the
-// game is to quit: the quit message is posted again for the main loop and
-// the movie ends.
+// game is to close or quit: the movie ends and the message stays in the
+// queue for the main loop, which shuts the game down once the movie is over
+// (a later movie sees it too and ends at once). WM_CLOSE must not reach the
+// window procedure here: it shuts the game's services down and destroys
+// the window under the playing movie, which corrupted the heap
+// (0xc0000374) when the window was closed during a splash (stage 7b).
+// Retail never gets there: its main thread pumps nothing while a movie
+// plays.
 static LegoBool32 PumpPortableMovieMessages()
 {
 	MSG message;
-	while (HostPeekMessage(&message, TRUE)) {
-		if (message.message == WM_QUIT) {
-			HostPostQuitMessage((LegoS32) message.wParam);
+	while (HostPeekMessage(&message, FALSE)) {
+		if (message.message == WM_QUIT || message.message == WM_CLOSE) {
 			return FALSE;
+		}
+		if (!HostPeekMessage(&message, TRUE)) {
+			break;
 		}
 		HostDispatchMessage(&message);
 	}
