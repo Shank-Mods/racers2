@@ -299,14 +299,16 @@ void MenuCharacterPreviewSelector::ReleaseLighting()
 // STUB: LEGORACERS2 0x0042cca0
 void MenuCharacterPreviewSelector::ConfigureViewport(const LegoFloat* p_position, const LegoFloat* p_size)
 {
+	LegoS32 viewportHeight;
+	LegoFloat left;
 	if (m_camera != NULL) {
 		MenuPreviewCameraRectangleView* camera = (MenuPreviewCameraRectangleView*) m_camera;
-		if (0.01f <= p_size[0] && 0.01f <= p_size[1]) {
-			LegoFloat left = p_size[0] * -0.5f + p_position[0];
-			LegoFloat top = p_size[1] * -0.5f + p_position[1];
+		if (p_size[0] >= 0.01f && p_size[1] >= 0.01f) {
+			LegoFloat top = p_position[1] + p_size[1] * -0.5f;
+			left = p_position[0] + p_size[0] * -0.5f;
 			LegoFloat width = (LegoFloat) (LegoS32) g_displayConfiguration->m_width;
 			LegoFloat height = (LegoFloat) (LegoS32) g_displayConfiguration->m_height;
-			LegoS32 viewportHeight = RoundPreviewPixel(height * p_size[1]);
+			viewportHeight = RoundPreviewPixel(p_size[1] * height);
 			LegoS32 viewportWidth = RoundPreviewPixel(width * p_size[0]);
 			LegoS32 viewportTop = RoundPreviewPixel(top * height);
 			LegoS32 viewportLeft = RoundPreviewPixel(left * width);
@@ -315,7 +317,7 @@ void MenuCharacterPreviewSelector::ConfigureViewport(const LegoFloat* p_position
 			((GameObjectView*) camera)->UpdateGameObjectRenderGeometry();
 			Vector3 target;
 			target.m_x =
-				g_menuCharacterPreviewTuning.m_cameraPosition.m_x + g_menuCharacterPreviewTuning.m_targetOffset.m_x;
+				g_menuCharacterPreviewTuning.m_targetOffset.m_x + g_menuCharacterPreviewTuning.m_cameraPosition.m_x;
 			target.m_y =
 				g_menuCharacterPreviewTuning.m_cameraPosition.m_y + g_menuCharacterPreviewTuning.m_targetOffset.m_y;
 			target.m_z =

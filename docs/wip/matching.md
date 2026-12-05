@@ -3074,13 +3074,11 @@ driving, retail `--kill-at 372`, about 195 s after the start; the race
 does not end while the player has not finished, checked in the rebuild
 with an idle player for 225 s, so retail never reaches the results or a
 save): Arctic (5860 steps) and Mars (5897) bit-identical for the whole run.
-Adventurers: the boss is identical to step 2614, where its cCarAIObject
-swerves around a body (`SwerveAroundTarget`, the target's radius 10.95);
-the new steer direction (AI +0x278) is 14 ulps off (0.516174, retail
-0x3f042403, rebuild 0x3f042411), and the cars drift apart from step 3539
-(the boss) and 3547 (the player, through the catch-up). Not found yet.
-Fixed on the way (retail's grouping, checked in the retail disassembly; no
-effect on this difference, which therefore lies elsewhere):
+Adventurers: the first long run differed from step 2614, where the boss's
+cCarAIObject swerves around a body (`SwerveAroundTarget`): its new steer
+direction (AI +0x278) was 14 ulps off, and the cars drifted apart from
+step 3539. Fixed on the way (retail's grouping, read from the retail
+disassembly; they did not change this difference):
 
 - `AIObject::GetAIObjectPathOffset`: the mean radius is a x 0.5 + b x 0.5
   (VC6 had factored it into (a + b) x 0.5).
@@ -3089,19 +3087,71 @@ effect on this difference, which therefore lies elsewhere):
   the swerve's share is closeness x 0.5 + 0.5 (VC6 had (closeness + 1) x
   0.5).
 - `CarAIObject::Reset` and `BonusAIObject::Reset`: top speed half x
-  difficulty + half, as the bosses'. (No change on Sandy Bay: all eight
-  cars still bit-identical over the 65 s run, L1.bin.)
+  difficulty + half, as the bosses'. (No change on Sandy Bay.)
 
-Checked equal: `RotateVectorAboutAxis` (sine kept on the stack, as the
-draft), `GetAIRouteDirection`'s sum, `ReturnToRoute`. Since the path
-offset is sqrt(length^2 - along^2) / radius, a one-ulp difference in its
-inputs grows by cancellation; the next step is to dump the swerve's inputs
-in both games at step 2614 (`--raw-bps` on `GetAIObjectPathOffset`
-0x004b7250 and `RotateVectorAboutAxis` 0x004a5d20, `--lazy --frame-lo
-2613 --frame-hi 2614`). Retail cannot be re-recorded to the step (the key
-script is real time), so record a new retail long run with these raw
-breakpoints armed from the start, and inject that run into the rebuild.
+The cause, found with a second retail long run (RD3) recorded with raw
+breakpoints on the swerve (0x00457ab0), just after its path-offset call
+(0x00457b10, with the new `--raw-fpu` the returned ST0), on
+`GetAIObjectPathOffset` (0x004b7250) and `RotateVectorAboutAxis`
+(0x004a5d20), and the rebuild traced with the same breakpoints and RD3's
+controls: the offsets differed because the swerve's target position
+differed by one ulp in x. `--raw-deref 284` (the object whose physical
+state AI +0x284 points to) showed the target is "trex new1", a T-rex moved
+along a track spline (cSplineSkeleton, `UpdateFoyerSceneEventStateObject`
+places it at `SplinePath::FUN_004d1d90(distance)`). The spline's
+arc lengths (`SplinePath::FUN_004d1aa0`, the segment lengths at load and
+each sample) sum (x * x + z * z) + y * y in retail; VC6 had made it
+(z * z + y * y) + x * x, so the distance-to-parameter search landed one
+ulp elsewhere. Pinned with `KeepFloatOrder`. The AI's neighbour
+distances (AI +0x74..), which had differed since early in the race by an
+ulp or two, now match too: they included the T-rex.
 
+Result: Arctic (RA2), Xalax (RX2) and the new Adventurers run (RD3)
+bit-identical to retail for the whole run (about 195 s after the start:
+every car, racer, walker body and AI block); Sandy Bay's 65 s run (L1)
+still identical for all eight cars. The first Adventurers run (RD2) now
+matches through step 2614, but the boss differs from about step 3536,
+where it drives onto the "Rope_Bridge" model (found with the new
+`--raw-deref-arg1 2c` on `HandleLegoCarImpact`, which dumps a contact's
+second body). Every retail run reaches the bridge at the same steps
+(3534-3538), so it can be re-recorded with breakpoints (RD5-RD8). Findings:
+
+- The car-body contacts with the bridge and the solver's inputs
+  (`SolveContacts`, `SeparateContactFromStaticBody`,
+  `ComputeSingleBodyContactImpulse`, checked equal in the disassembly
+  too) are identical; the difference is in the wheels' sphere contacts
+  with the bridge mesh (`TakeCarWheelContact`, retail 0x0044bf50): in
+  the failing rebuild runs one wheel gets an extra contact (depth 4.6e-5,
+  normal (0.51, 0.86, 0.01)) that retail does not make.
+- `AddTriangleSphereContact`: retail sums the centre's side of an edge as
+  (z + y) + x; VC6 had (x + z) + y. Pinned (no change on this difference by
+  itself).
+- Not an uninitialised read (that was the first guess): a /W4 build of
+  the collision, physics, race and world units shows no real C4700/C4701,
+  filling the contact set with 0x00 or 0xff changes nothing, and the same
+  retail run (RD8) injected without the extra breakpoint matches too. The
+  boss's state at the bridge simply differs slightly between retail runs
+  (the player's run moves it by a few hundredths), and only some states
+  hit the case below.
+- The cause: `CollisionBoxRecord::TestBoxAgainstSphereRecord` (retail
+  0x00505630), the sphere-against-box edge case. Retail rejects the contact
+  when the squared distance to the box edge exceeds the sphere record's
+  stored squared radius (record +0x10, `fcom [ebp + 0x10]`); the draft
+  compared with `m_radius * m_radius`. The two differ for the cars'
+  wheel spheres (the boss's wheels: radius 0.5, stored 0.2), so with a
+  squared distance of 0.24995 (found by emulating the test in Python on
+  the dumped box and sphere) retail rejects the contact and the rebuild
+  added one 4.6e-5 deep against one of the Rope_Bridge's boxes. Fixed to
+  use `m_radiusSquared`. This is a real behaviour fix: every wheel that
+  grazes a box edge in a collision model was affected.
+
+Result after the fix: the bridge run RD7 bit-identical for its whole 4187
+steps (it differed from 3536), and the first Adventurers run RD2 for its
+whole 5890 steps. Rechecked with this fix: Arctic, Mars, Xalax and the
+second Adventurers run stay bit-identical for the whole 195 s, and Sandy
+Bay's 65 s run is unchanged (all eight cars' physics identical; car 7's
+block differs only in pointers and two colour-like words at +0x64 and
++0x1b8, as before these changes). All five boss long runs now match.
 Traps seen in this round: `/track 1` on the rebuild's command line changes
 the Sandy Bay race from step 249 (compare `/race 0` alone with the menus'
 race); one rebuild trace of 30 diverged at step 643 for no reason found

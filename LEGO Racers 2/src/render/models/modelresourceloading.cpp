@@ -98,13 +98,13 @@ ModelResource* __cdecl LoadModelResource(
 {
 	if (p_uncached == 0) {
 		ModelResource* cached = g_modelResourceCache.Find(p_path);
-		if (cached != NULL) {
+		if (cached) {
 			g_modelResourceCache.AddReference(cached);
 			return cached;
 		}
 	}
 	ModelResource* model = (ModelResource*) AllocateHeapMemory(sizeof(ModelResource));
-	if (model != NULL) {
+	if (model) {
 		InitializeLoadedModel(model);
 	}
 	BOOL opened;
@@ -113,33 +113,37 @@ ModelResource* __cdecl LoadModelResource(
 		// Retail leaves the allocation unreleased on an open failure.
 		return NULL;
 	}
+	LegoU32 tag;
 	g_displayRenderer->SetResourceLoadMode(1);
+	LegoU32 bytes;
 	DecompThiscallFunctionVoid(&ReadModelResourceGeometry, model, p_path, &file, p_uncached, p_flags);
 	LegoBool32 regenerateCollision = FALSE;
-	LegoU32 tag;
-	LegoU32 bytes;
-	while (file.Read(&tag, 4, 1) != FALSE && tag != 0 && file.Read(&bytes, 4, 1) != FALSE) {
+	while (file.Read(&tag, 4, 1) != 0 && tag != 0 && file.Read(&bytes, 4, 1)) {
 #if LR2_SWAP_ON_LOAD
 		tag = ByteSwap32(tag); // the zero test above does not depend on byte order
 		bytes = ByteSwap32(bytes);
 #endif
-		if (tag == 0x30414853) {
-			DecompThiscallFunctionVoid(&ReadModelShadowChunk, model, &file, tag, bytes);
-		}
-		else if (tag == 0x304e4b53) {
-			void* storage = AllocateHeapMemory(sizeof(ModelSkin));
-			model->m_skin = storage == NULL ? NULL : new (storage) ModelSkin(model, &file);
-			if (model->m_bounds != NULL) {
-				CenterSkinnedModelBounds(model->m_bounds);
+		if (tag != 0x30414853) {
+			if (tag != 0x304e4b53) {
+				if (tag == 0x444c4f43 && p_loadCollision == 1) {
+					if (!model->ReadModelCollisionChunk(&file, tag, bytes)) {
+						regenerateCollision = TRUE;
+					}
+				}
+				else {
+					file.SeekManagedCurrent(bytes);
+				}
 			}
-		}
-		else if (tag == 0x444c4f43 && p_loadCollision == 1) {
-			if (model->ReadModelCollisionChunk(&file, tag, bytes) == 0) {
-				regenerateCollision = TRUE;
+			else {
+				void* storage = AllocateHeapMemory(sizeof(ModelSkin));
+				model->m_skin = storage == NULL ? NULL : new (storage) ModelSkin(model, &file);
+				if (model->m_bounds) {
+					CenterSkinnedModelBounds(model->m_bounds);
+				}
 			}
 		}
 		else {
-			file.SeekManagedCurrent(bytes);
+			DecompThiscallFunctionVoid(&ReadModelShadowChunk, model, &file, tag, bytes);
 		}
 	}
 	file.CloseManaged();

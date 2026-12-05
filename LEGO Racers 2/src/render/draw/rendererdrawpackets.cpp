@@ -278,9 +278,9 @@ void DisplayRenderer::DrawIndexedPacket(RendererDrawPacketView* p_packet)
 	LegoS32 baseVertex = vertices->m_baseVertex;
 	const RendererVertexBufferDispatch* vertexDispatch = (const RendererVertexBufferDispatch*) vertices->m_vtable;
 	LegoU32 stride = DecompThiscall(&vertexDispatch->m_getStride, vertices);
-	LegoU32 vertexFormat = storage->m_format;
 	RendererIndexBuffer* indexBuffer = p_packet->m_indices;
 	const RendererIndexBufferDispatch* indexDispatch = (const RendererIndexBufferDispatch*) indexBuffer->m_vtable;
+	LegoU32 vertexFormat = storage->m_format;
 
 	if (m_cachedStreamBuffer != deviceVertices) {
 		m_cachedStreamBuffer = deviceVertices;

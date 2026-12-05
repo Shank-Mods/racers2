@@ -98,15 +98,16 @@ LegoBool32 InputControllerManager::PollController(InputController* p_controller,
 	}
 	LegoU32 axisFlags[2] = {0, 0};
 	LegoFloat axes[2];
-	LegoU32 axis;
-	for (axis = 0; axis < 2; axis++) {
+	LegoU32 axis = 0;
+	while (axis < 2) {
 		axes[axis] = (LegoFloat) (LegoS8) (previousInput >> (16 + axis * 8)) * 0.007874015718698502f;
+		axis++;
 	}
-	LegoBool32 direct = p_controller->m_liveInput != 0 || g_inputControllerManager->m_paused != 0;
+	LegoBool32 direct = p_controller->m_liveInput || g_inputControllerManager->m_paused;
 	for (LegoU32 index = 0; index < (LegoU32) p_controller->m_bindingCount; index++) {
 		ControllerBinding* binding = p_controller->GetBinding(index);
 		InputDeviceRecord* device = ResolveBindingDevice(this, p_controller, binding);
-		if (device == NULL || binding->m_controlKind > 7) {
+		if (!device || binding->m_controlKind > 7) {
 			continue;
 		}
 		LegoU32 controlKind = binding->m_controlKind;
@@ -118,8 +119,8 @@ LegoBool32 InputControllerManager::PollController(InputController* p_controller,
 			value = device->m_vtable->getButtonValue(device, NULL, binding->m_controlIndex);
 		}
 
-		LegoS32 output = (LegoS32) binding->m_unk0x04;
 		LegoU32 outputKind = binding->m_unk0x00;
+		LegoS32 output = (LegoS32) binding->m_unk0x04;
 		switch (controlKind) {
 		case 0:
 			if (outputKind == 0) {
@@ -199,23 +200,23 @@ LegoBool32 InputControllerManager::PollController(InputController* p_controller,
 		}
 	}
 
-	for (axis = 0; axis < 2; axis++) {
+	for (axis = 0; axis < 2; ++axis) {
 		if (axisFlags[axis] == 1) {
 			if (direct != FALSE) {
 				axes[axis] = 0.0f;
 			}
-			else if (m_unk0x28 == 1) {
-				if (!(axes[axis] >= 0.0f)) {
-					LegoFloat value = axes[axis] + decay;
-					axes[axis] = value >= 0.0f ? 0.0f : value;
-				}
-				else if (axes[axis] > 0.0f) {
-					LegoFloat value = axes[axis] - decay;
-					axes[axis] = value <= 0.0f ? 0.0f : value;
+			else if (m_unk0x28 != 1) {
+				if (m_unk0x28 == 2) {
+					axes[axis] *= 0.5f;
 				}
 			}
-			else if (m_unk0x28 == 2) {
-				axes[axis] *= 0.5f;
+			else if (!(axes[axis] >= 0.0f)) {
+				LegoFloat value = axes[axis] + decay;
+				axes[axis] = value >= 0.0f ? 0.0f : value;
+			}
+			else if (axes[axis] > 0.0f) {
+				LegoFloat value = axes[axis] - decay;
+				axes[axis] = value <= 0.0f ? 0.0f : value;
 			}
 		}
 		if (axisFlags[axis] != 0) {

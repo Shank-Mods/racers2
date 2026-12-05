@@ -70,7 +70,7 @@ static LegoChar g_legoWorldHeapLabel[160];
 // never exist on the PC. With the editor models wanted, the quad records are
 // kept again, as long as the world's record table (3200 entries) has room
 // for them after every other kept record. Runs after retail's keep pass.
-static void KeepEditorAIQuadRecords(LegoU8* p_first, LegoU8* p_end)
+static LR2_FORCEINLINE void KeepEditorAIQuadRecords(LegoU8* p_first, LegoU8* p_end)
 {
 	if (ShouldBuildEditorModels() == FALSE) {
 		return;
@@ -139,14 +139,16 @@ void __fastcall InitializeLegoWorld(GameObject* p_object, void*)
 		LegoU32 size = *(LegoU32*) (record + 0x20);
 		LegoU32* flags = (LegoU32*) (record + 0x24);
 		LegoBool32 keep;
-		if (strcmp((const LegoChar*) record + 4, "cAIQuad") == 0) {
-			keep = FALSE;
-		}
-		else if ((*flags & 0xc000000) == 0) {
-			keep = TRUE;
+		if (strcmp((const LegoChar*) record + 4, "cAIQuad") != 0) {
+			if ((*flags & 0xc000000) != 0) {
+				keep = g_displayRenderer->m_unk0x4d0 > 1;
+			}
+			else {
+				keep = TRUE;
+			}
 		}
 		else {
-			keep = g_displayRenderer->m_unk0x4d0 > 1;
+			keep = FALSE;
 		}
 		if (keep) {
 			*flags &= ~0x1000000;

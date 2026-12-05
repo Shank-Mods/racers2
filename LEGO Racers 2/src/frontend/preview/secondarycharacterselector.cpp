@@ -1138,9 +1138,9 @@ void SecondaryCharacterSelector::SetUpSecondaryCharacterFigure()
 	const LegoS32* saved =
 		(const LegoS32*) ((LegoU8*) g_gameControllerSettings + 0x7f6c + m_player * 16);
 	LegoS32 head = saved[0] - m_partBases[2];
-	LegoS32 face = saved[1] - m_partBases[3];
 	LegoS32 torso = saved[2] - m_partBases[0];
 	LegoS32 legs = saved[3] - m_partBases[1];
+	LegoS32 face = saved[1] - m_partBases[3];
 	if (head < 0 || head >= 8) {
 		head = 0;
 	}

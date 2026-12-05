@@ -150,7 +150,32 @@ void MenuNetworkStatusWidget::Initialize(LegoS32 p_initialValue, const LegoFloat
 	m_statusSprite->SetVisible(0);
 	m_statusSprite->SetList(8);
 
-	if (m_mode == 0) {
+	if (m_mode != 0) {
+		if (m_mode != 1) {
+			if (m_mode == 2) {
+				LegoFloat position[2] = {m_position[0], m_position[1]};
+				for (LegoU32 rowIndex = 0; rowIndex < 10; ++rowIndex) {
+					m_records[rowIndex]->SetScale(0.65f);
+					m_records[rowIndex]->SetPosition(position, 0xffffffff);
+					position[1] = position[1] + 0.05f;
+				}
+				DecompThiscallVoid(&m_vtable->m_updateBounds, this);
+			}
+			else {
+				DecompThiscallVoid(&m_vtable->m_updateBounds, this);
+			}
+		}
+		else {
+			LegoU32 color = g_menuChoiceColorA;
+			for (LegoU32 statusRecordIndex = 0; statusRecordIndex < 2; ++statusRecordIndex) {
+				m_records[statusRecordIndex]->SetPosition(m_position, 0xffffffff);
+				m_records[statusRecordIndex]->SetColor(&color);
+				m_records[statusRecordIndex]->SetScale(0.75f);
+			}
+			DecompThiscallVoid(&m_vtable->m_updateBounds, this);
+		}
+	}
+	else {
 		LegoFloat position[2];
 		position[0] = m_position[0] + 0.05f;
 		position[1] = m_position[1];
@@ -183,32 +208,11 @@ void MenuNetworkStatusWidget::Initialize(LegoS32 p_initialValue, const LegoFloat
 		spritePosition[1] = spriteSize[1] * 0.5f + m_statusSprite->m_top;
 		m_statusSprite->SetPosition(spritePosition);
 
-		for (LegoU32 statusLabelIndex = 8; statusLabelIndex < 10; ++statusLabelIndex) {
+		for (LegoU32 statusLabelIndex = 8; statusLabelIndex < 10; statusLabelIndex += 1) {
 			position[0] = spritePosition[0];
 			position[1] = m_records[statusLabelIndex]->m_positionY;
 			m_records[statusLabelIndex]->SetPosition(position, 0xffffffff);
 		}
-	}
-	else if (m_mode == 1) {
-		LegoU32 color = g_menuChoiceColorA;
-		for (LegoU32 statusRecordIndex = 0; statusRecordIndex < 2; ++statusRecordIndex) {
-			m_records[statusRecordIndex]->SetPosition(m_position, 0xffffffff);
-			m_records[statusRecordIndex]->SetColor(&color);
-			m_records[statusRecordIndex]->SetScale(0.75f);
-		}
-		DecompThiscallVoid(&m_vtable->m_updateBounds, this);
-	}
-	else if (m_mode == 2) {
-		LegoFloat position[2] = {m_position[0], m_position[1]};
-		for (LegoU32 rowIndex = 0; rowIndex < 10; ++rowIndex) {
-			m_records[rowIndex]->SetScale(0.65f);
-			m_records[rowIndex]->SetPosition(position, 0xffffffff);
-			position[1] = position[1] + 0.05f;
-		}
-		DecompThiscallVoid(&m_vtable->m_updateBounds, this);
-	}
-	else {
-		DecompThiscallVoid(&m_vtable->m_updateBounds, this);
 	}
 }
 
@@ -233,8 +237,43 @@ LegoU32 MenuNetworkStatusWidget::HandleInput(LegoU32* p_result, const LegoU32*)
 {
 	*p_result = 0xffffffff;
 	NetworkApplicationMenuView* application = (NetworkApplicationMenuView*) g_gameController.m_networkApp;
-	if (m_mode == 0) {
-		for (LegoS32 index = 0; index < 8; ++index) {
+	if (m_mode != 0) {
+		if (m_mode != 1) {
+			if (m_mode == 2) {
+				for (LegoS32 index = 0; index < 10; ++index) {
+					m_records[index]->InitializeText(application->m_lobbyState.GetLobbyText(index), 8, 0.0f);
+				}
+			}
+		}
+		else {
+			LegoBool32 isReady;
+			const LegoU16* status = application->m_lobbyState.GetLobbyStatus(&isReady);
+			m_records[0]->InitializeText(status, 8, 0.0f);
+			if (isReady != 0 && (application->m_connectionMode == 2 || application->m_lobbyMode == 4) &&
+				application->m_hasLobbyData) {
+				GlobalOverlayRecord* source = m_records[0];
+				GlobalOverlayRecord* target = m_records[1];
+				LegoFloat targetY = target->m_positionY;
+				LegoFloat sourceY = source->m_positionY;
+				LegoFloat targetX = target->m_positionX;
+				LegoFloat sourceX = source->m_positionX;
+				LegoFloat sourceRight = source->m_positionX + source->m_measuredWidth;
+				if (target->m_text[0] == '-' && AbsoluteFloat(targetX - sourceRight) <= 0.0001f &&
+					AbsoluteFloat(targetY - sourceY) <= 0.0001f) {
+					return 0;
+				}
+				LegoFloat position[2] = {sourceRight, sourceY};
+				target->SetPosition(position, 0xffffffff);
+				target->InitializeNarrowText("-", 0x48, 0.0f);
+			}
+			else {
+				m_records[1]->InitializeTextByIndex(-1, 0, 0.0f);
+			}
+		}
+	}
+	else {
+		LegoS32 index = 0;
+		while (index < 8) {
 			const LegoU16* label = application->GetProviderLabel(index);
 			if (label == NULL) {
 				m_records[index]->InitializeNarrowText(s_unavailableProviderLabel, 1, 0.0f);
@@ -242,6 +281,7 @@ LegoU32 MenuNetworkStatusWidget::HandleInput(LegoU32* p_result, const LegoU32*)
 			else {
 				m_records[index]->InitializeText(label, 1, 0.0f);
 			}
+			index++;
 		}
 
 		const LegoS32 provider = application->m_selectedProvider;
@@ -249,8 +289,10 @@ LegoU32 MenuNetworkStatusWidget::HandleInput(LegoU32* p_result, const LegoU32*)
 		if (provider >= 0 && provider < 5 && providerCount > 0 && providerCount < 6) {
 			ProviderSpriteVariantsView* variants = (ProviderSpriteVariantsView*) g_gameController.m_unk0x90;
 			LegoU32* spriteTextureData = (LegoU32*) &m_statusSprite->m_texture;
-			for (LegoU32 word = 0; word < 5; ++word) {
+			LegoU32 word = 0;
+			while (word < 5) {
 				spriteTextureData[word] = variants->m_entries[provider][word];
+				word++;
 			}
 			m_statusSprite->SetVisible(1);
 
@@ -277,36 +319,6 @@ LegoU32 MenuNetworkStatusWidget::HandleInput(LegoU32* p_result, const LegoU32*)
 			m_records[9]->InitializeTextByIndex(-1, 0, 0.0f);
 		}
 	}
-	else if (m_mode == 1) {
-		LegoBool32 isReady;
-		const LegoU16* status = application->m_lobbyState.GetLobbyStatus(&isReady);
-		m_records[0]->InitializeText(status, 8, 0.0f);
-		if (isReady != 0 && (application->m_connectionMode == 2 || application->m_lobbyMode == 4) &&
-			application->m_hasLobbyData != 0) {
-			GlobalOverlayRecord* target = m_records[1];
-			GlobalOverlayRecord* source = m_records[0];
-			LegoFloat targetX = target->m_positionX;
-			LegoFloat targetY = target->m_positionY;
-			LegoFloat sourceX = source->m_positionX;
-			LegoFloat sourceY = source->m_positionY;
-			LegoFloat sourceRight = source->m_measuredWidth + source->m_positionX;
-			if (target->m_text[0] == '-' && AbsoluteFloat(targetX - sourceRight) <= 0.0001f &&
-				AbsoluteFloat(targetY - sourceY) <= 0.0001f) {
-				return 0;
-			}
-			LegoFloat position[2] = {sourceRight, sourceY};
-			target->SetPosition(position, 0xffffffff);
-			target->InitializeNarrowText("-", 0x48, 0.0f);
-		}
-		else {
-			m_records[1]->InitializeTextByIndex(-1, 0, 0.0f);
-		}
-	}
-	else if (m_mode == 2) {
-		for (LegoS32 index = 0; index < 10; ++index) {
-			m_records[index]->InitializeText(application->m_lobbyState.GetLobbyText(index), 8, 0.0f);
-		}
-	}
 	return 0;
 }
 
@@ -315,8 +327,9 @@ void MenuNetworkStatusWidget::UpdateProviderBounds(LegoFloat* p_topLeft, LegoFlo
 {
 	m_statusSprite->GetRectangle(p_topLeft, p_bottomRight);
 
+	LegoS32 index = 0;
 	GlobalOverlayRecord* label = m_records[8];
-	for (LegoS32 index = 0; index < 3; ++index) {
+	while (index < 3) {
 		label->InitializeTextByIndex(s_networkStatusProviderLabelIds[index], 9, 0.0f);
 		LegoFloat labelTopLeft[2];
 		LegoFloat labelBottomRight[2];
@@ -330,9 +343,10 @@ void MenuNetworkStatusWidget::UpdateProviderBounds(LegoFloat* p_topLeft, LegoFlo
 		if (p_bottomRight[0] < labelBottomRight[0]) {
 			p_bottomRight[0] = labelBottomRight[0];
 		}
-		if (p_bottomRight[1] < labelBottomRight[1]) {
+		if (labelBottomRight[1] > p_bottomRight[1]) {
 			p_bottomRight[1] = labelBottomRight[1];
 		}
+		++index;
 	}
 	label->InitializeTextByIndex(-1, 0, 0.0f);
 	label = m_records[9];
@@ -346,15 +360,16 @@ void MenuNetworkStatusWidget::UpdateProviderBounds(LegoFloat* p_topLeft, LegoFlo
 	if (labelTopLeft[1] < p_topLeft[1]) {
 		p_topLeft[1] = labelTopLeft[1];
 	}
-	if (p_bottomRight[0] < labelBottomRight[0]) {
+	if (labelBottomRight[0] > p_bottomRight[0]) {
 		p_bottomRight[0] = labelBottomRight[0];
 	}
 	if (p_bottomRight[1] < labelBottomRight[1]) {
 		p_bottomRight[1] = labelBottomRight[1];
 	}
 
+	LegoFloat labelHalfExtent;
 	LegoFloat labelWidth = ((MenuManager*) g_gameController.m_menuManager)->MeasureLocalizedTrackLabelWidth(-1, label);
-	LegoFloat labelHalfExtent = labelWidth * 0.5f;
+	labelHalfExtent = labelWidth * 0.5f;
 	LegoFloat labelLeft = label->m_positionX - labelHalfExtent * 0.5f;
 	LegoFloat labelRight = labelLeft + labelHalfExtent;
 	if (labelLeft < p_topLeft[0]) {
@@ -369,31 +384,35 @@ void MenuNetworkStatusWidget::UpdateProviderBounds(LegoFloat* p_topLeft, LegoFlo
 // STUB: LEGORACERS2 0x00426330
 void MenuNetworkStatusWidget::UpdateBounds()
 {
-	if (m_mode == 0) {
+	if (m_mode != 0) {
+		if (m_mode != 1) {
+			if (m_mode == 2) {
+				m_bounds[0] = m_position[0];
+				m_bounds[1] = m_position[1];
+				m_bounds[2] = m_position[0];
+				m_bounds[3] = m_position[1];
+				m_bounds[2] = 0.5f + m_bounds[2];
+				m_bounds[3] = (0.05f * 9.0f) + m_bounds[3];
+				m_bounds[3] = m_records[0]->GetLineHeight() + m_bounds[3];
+			}
+		}
+		else {
+			m_bounds[0] = m_position[0];
+			m_bounds[1] = m_position[1];
+			m_bounds[2] = m_position[0];
+			m_bounds[3] = m_position[1];
+			m_bounds[2] = 0.5f + m_bounds[2];
+			m_bounds[3] = m_records[0]->GetLineHeight() + m_bounds[3];
+		}
+	}
+	else {
 		m_bounds[0] = m_position[0];
 		m_bounds[1] = m_position[1];
 		m_bounds[2] = m_position[0];
 		m_bounds[3] = m_position[1];
-		m_bounds[2] = 0.05f + 0.05f + m_bounds[2];
+		m_bounds[2] = m_bounds[2] + (0.05f + 0.05f);
 		m_bounds[3] = 0.05f * 8.0f + m_bounds[3];
 		UpdateProviderBounds(&m_providerBounds[0], &m_providerBounds[2]);
-	}
-	else if (m_mode == 1) {
-		m_bounds[0] = m_position[0];
-		m_bounds[1] = m_position[1];
-		m_bounds[2] = m_position[0];
-		m_bounds[3] = m_position[1];
-		m_bounds[2] = 0.5f + m_bounds[2];
-		m_bounds[3] = m_records[0]->GetLineHeight() + m_bounds[3];
-	}
-	else if (m_mode == 2) {
-		m_bounds[0] = m_position[0];
-		m_bounds[1] = m_position[1];
-		m_bounds[2] = m_position[0];
-		m_bounds[3] = m_position[1];
-		m_bounds[2] = 0.5f + m_bounds[2];
-		m_bounds[3] = (0.05f * 9.0f) + m_bounds[3];
-		m_bounds[3] = m_records[0]->GetLineHeight() + m_bounds[3];
 	}
 }
 

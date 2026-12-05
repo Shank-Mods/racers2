@@ -592,10 +592,10 @@ void MarkCarDisplayObjectForRemoval(GameObject* p_object)
 	LegoU32* state = (LegoU32*) ((LegoU8*) p_object + 0xb4);
 	*state &= ~0x10;
 	LegoU32* flags = &p_object->m_flags;
-	if ((*flags & 8) == 0) {
+	if (!(*flags & 8)) {
 		*flags |= 8;
 	}
-	if ((*flags & 4) == 0) {
+	if (0 == (*flags & 4)) {
 		*flags |= 4;
 	}
 	UpdateCarDisplayRemovalState(p_object);
@@ -615,11 +615,13 @@ void UpdateCarDisplayRemovalState(GameObject* p_object)
 	LegoU32* modelFlags = (LegoU32*) ((LegoU8*) p_object + 0xb4);
 	LegoU32 previous = *modelFlags;
 	*modelFlags &= ~0x20;
-	if ((previous & 0x10) == 0) {
-		p_object->m_flags |= 8;
+	if (previous & 0x10) {
+		if (p_object->m_flags & 8) {
+			p_object->m_flags = 0x02000000 | (p_object->m_flags & ~8u);
+		}
 	}
-	else if ((p_object->m_flags & 8) != 0) {
-		p_object->m_flags = (p_object->m_flags & ~8u) | 0x02000000;
+	else {
+		p_object->m_flags |= 8;
 	}
 }
 
@@ -1123,9 +1125,13 @@ void CarDisplay::UpdateCarDisplayChoice(
 // STUB: LEGORACERS2 0x0046a880
 void CarDisplay::Reset()
 {
-	for (LegoS32 partIndex = 0; partIndex < 36; ++partIndex) {
-		GameObject* part = (GameObject*) m_parts[partIndex];
-		LegoU32* flags = (LegoU32*) ((LegoU8*) part + 8);
+	GameObject* part;
+	LegoU32* flags;
+	LegoS32 partIndex = 0;
+	while (partIndex < 36) {
+		part = (GameObject*) m_parts[partIndex];
+		partIndex += 1;
+		flags = (LegoU32*) ((LegoU8*) part + 8);
 		*flags |= 8;
 	}
 

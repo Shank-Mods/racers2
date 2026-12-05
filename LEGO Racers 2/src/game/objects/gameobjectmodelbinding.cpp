@@ -111,7 +111,7 @@ void GameObjectModelBinding::ReleaseGameObjectModelBindingResources()
 void __fastcall UpdateGameObjectModelBinding(GameObjectModelBinding* p_binding, void*)
 {
 	ModelResource* model = (ModelResource*) p_binding->m_model;
-	if (model == NULL) {
+	if (!model) {
 		return;
 	}
 
@@ -124,8 +124,8 @@ void __fastcall UpdateGameObjectModelBinding(GameObjectModelBinding* p_binding, 
 	);
 	p_binding->m_unk0xD4 = 0xffffffff;
 
-	const Vector3* center = (const Vector3*) p_binding->m_position;
 	LegoFloat radius = *(LegoFloat*) &model->m_unk0x08;
+	const Vector3* center = (const Vector3*) p_binding->m_position;
 	if (p_binding->m_bounds != NULL) {
 		center = (const Vector3*) GetLookupResourceOrigin((LegoU8*) p_binding, NULL);
 		radius = ((ModelBounds*) p_binding->m_bounds)->m_radius;
@@ -133,7 +133,7 @@ void __fastcall UpdateGameObjectModelBinding(GameObjectModelBinding* p_binding, 
 	renderer
 		->m_selectLights(g_displayRenderer, NULL, center, radius, model->m_hasSpecialPrimitives, &p_binding->m_unk0xD4);
 
-	if ((p_binding->m_flags & 2) != 0 && g_modelBindingDepthThreshold < p_binding->m_unk0xBC) {
+	if ((p_binding->m_flags & 2) && p_binding->m_unk0xBC > g_modelBindingDepthThreshold) {
 		model->UpdateModelResourceVisibility(p_binding);
 	}
 	model->DrawModelResource(p_binding);

@@ -12,8 +12,8 @@ ColorBytes g_menuDisabledColor(0xff, 0xff, 0xff, 0x80);
 // STUB: LEGORACERS2 0x00422d60
 void MenuManager::RefreshMenuNetworkList()
 {
-	LegoS32 previous =
-		m_unk0x198 == 0 ? -1 : *(LegoS32*) ((LegoU8*) this + (m_unk0x198 * 5 + 0x14) * 4);
+	LegoU32 color;
+	LegoS32 previous = m_unk0x198 == 0 ? -1 : *(LegoS32*) ((LegoU8*) this + (m_unk0x198 * 5 + 0x14) * 4);
 	LegoS32 selected = -1;
 	LegoU16 oldName[24];
 	if (previous < 0 || previous > 4) {
@@ -30,9 +30,9 @@ void MenuManager::RefreshMenuNetworkList()
 	LegoBool32 found = FALSE;
 	const LegoU8* network = (const LegoU8*) g_gameController.m_networkApp;
 	static const LegoChar emptyName[] = "----------";
-	for (LegoS32 i = 0; i < 5; ++i) {
+	for (LegoS32 i = 0; i < 5; i += 1) {
 		const LegoChar* name = (const LegoChar*) network + 0x89c + i * 0x8c;
-		if (*(const LegoS32*) (network + 0xb58) <= i || name == NULL) {
+		if (i >= *(const LegoS32*) (network + 0xb58) || name == NULL) {
 			name = emptyName;
 		}
 		LegoU16 wideName[24];
@@ -45,20 +45,21 @@ void MenuManager::RefreshMenuNetworkList()
 		if (!found && name != emptyName) {
 			const LegoU16* a = oldName;
 			const LegoU16* b = wideName;
-			while (*a == *b) {
-				if (*a == 0) {
-					found = TRUE;
-					selected = i;
-					break;
-				}
-				++a;
-				++b;
+			if (*a == *b) {
+				do {
+					if (*a == 0) {
+						found = TRUE;
+						selected = i;
+						break;
+					}
+					++a;
+					++b;
+				} while (*a == *b);
 			}
 			if (!found) {
 				unchanged = FALSE;
 			}
 		}
-		LegoU32 color;
 		if (name == emptyName) {
 			*(LegoU32*) ((LegoU8*) this + 0x1f0 + i * 4) = 1;
 			color = *g_menuDisabledColor.GetWord();
@@ -74,11 +75,13 @@ void MenuManager::RefreshMenuNetworkList()
 		}
 	}
 	if (selected == -1) {
-		for (LegoS32 j = 0; j < 6; ++j) {
+		LegoS32 j = 0;
+		while (j < 6) {
 			if (IsOptionEnabled(j)) {
 				selected = j;
 				break;
 			}
+			j++;
 		}
 	}
 	*(LegoS32*) ((LegoU8*) this + (m_unk0x198 + 4) * 0x14) = selected;

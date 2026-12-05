@@ -302,8 +302,8 @@ void MenuCarPreviewSelector::InitializeLighting()
 		ambient->m_color[c] = g_menuCarPreviewTuning.m_ambientColor[c];
 	}
 	ambient->ApplyToRenderer();
-	GameDirectionalLight* first = (GameDirectionalLight*) m_lights[0];
 	GameDirectionalLight* second = (GameDirectionalLight*) m_lights[1];
+	GameDirectionalLight* first = (GameDirectionalLight*) m_lights[0];
 	for (LegoS32 channel = 0; channel < 4; ++channel) {
 		((LegoFloat*) &first->m_properties.m_ambient)[channel] = g_menuCarPreviewTuning.m_firstAmbient[channel];
 		((LegoFloat*) &first->m_properties.m_diffuse)[channel] = g_menuCarPreviewTuning.m_firstDiffuse[channel];
@@ -341,7 +341,7 @@ void MenuCarPreviewSelector::ConfigureViewport(const LegoFloat* p_position, cons
 {
 	if (m_camera != NULL) {
 		PreviewCameraRectangle* camera = (PreviewCameraRectangle*) m_camera;
-		if (0.01f <= p_size[0] && 0.01f <= p_size[1]) {
+		if (p_size[0] >= 0.01f && p_size[1] >= 0.01f) {
 			// p_position is the centre of the preview (Initialize stores the
 			// vertically centred selector position), so the viewport's top-left
 			// corner is the centre minus half the size: retail multiplies the

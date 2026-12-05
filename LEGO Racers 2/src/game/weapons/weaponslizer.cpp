@@ -155,7 +155,7 @@ static inline void SetBodyOrientation(PhysicalLifecycleState* p_body, const Quat
 }
 
 // Weapon slot +0x60 (stop), called through the table as retail does.
-static inline void CallWeaponStop(GameObject* p_weapon)
+static void CallWeaponStop(GameObject* p_weapon)
 {
 	typedef void(__fastcall * Action)(GameObject*, void*);
 	((Action) ((const WeaponObjectDispatch*) p_weapon->m_vtable)->m_slots[0x60 / 4])(p_weapon, NULL);
@@ -753,10 +753,13 @@ void __fastcall FreeWeaponSlizerParticles(GameObject* p_weapon, void*)
 // STUB: LEGORACERS2 0x0048ca50
 void __fastcall UpdateWeaponSlizerTrail(GameObject* p_weapon, void*, LegoFloat p_elapsed)
 {
-	WeaponSlizer* slizer = AsSlizer(p_weapon);
+	LegoS32 level;
+	WeaponSlizer* slizer;
+	LegoFloat move;
+	slizer = AsSlizer(p_weapon);
 	slizer->m_trailHead = (slizer->m_trailHead + 1) % 0x40;
-	slizer->m_particleCounter++;
 	SlizerTrailPoint* point = &slizer->m_trail[slizer->m_trailHead];
+	slizer->m_particleCounter += 1;
 	EffectParticle* spark = slizer->m_particles[slizer->m_particleCounter % 0x30];
 
 	Matrix3 rotation;
@@ -784,7 +787,7 @@ void __fastcall UpdateWeaponSlizerTrail(GameObject* p_weapon, void*, LegoFloat p
 	const Vector3* velocity = &slizer->m_body.m_linearVelocity;
 	Vector3 side;
 	side.m_x = up.m_y * velocity->m_z - up.m_z * velocity->m_y;
-	side.m_y = up.m_z * velocity->m_x - up.m_x * velocity->m_z;
+	side.m_y = up.m_z * velocity->m_x - velocity->m_z * up.m_x;
 	side.m_z = up.m_x * velocity->m_y - up.m_y * velocity->m_x;
 	side.Normalize();
 	side.m_x *= 1.8f;
@@ -804,7 +807,7 @@ void __fastcall UpdateWeaponSlizerTrail(GameObject* p_weapon, void*, LegoFloat p
 		if (particle->m_duration < 0.0f) {
 			particle->m_duration = 0.0f;
 		}
-		LegoS32 level = RoundSlizerFloat(particle->m_duration * 255.0f);
+		level = RoundSlizerFloat(particle->m_duration * 255.0f);
 		if (level < 0) {
 			level = 0;
 		}
@@ -815,13 +818,14 @@ void __fastcall UpdateWeaponSlizerTrail(GameObject* p_weapon, void*, LegoFloat p
 		LegoFloat size = 0.8f * p_elapsed + particle->m_time;
 		particle->m_time = size;
 		particle->m_width = size;
+		move = p_elapsed;
 		particle->m_height = size;
-		LegoFloat move = p_elapsed * 4.0f;
+		move *= 4.0f;
 		particle->m_position.m_x += particle->m_velocity.m_x * move;
 		particle->m_position.m_y += particle->m_velocity.m_y * move;
 		particle->m_position.m_z += particle->m_velocity.m_z * move;
 		particle->m_rotationStep =
-			RoundSlizerFloat(slizer->m_spinAngle * 0.2f * (256.0f / (3.14159274f + 3.14159274f))) & 0xff;
+			RoundSlizerFloat((256.0f / (3.14159274f + 3.14159274f)) * (slizer->m_spinAngle * 0.2f)) & 0xff;
 	}
 
 	for (LegoS32 trail = 0; trail < 0x40; trail++) {

@@ -70,22 +70,28 @@ RendererTextureRecord* DisplayRenderer::FindOrCreateTextureRecord(
 )
 {
 	LegoU32 pathHash = GetTexturePathHash(p_path);
-	if (*p_path == '\0') {
-		p_resourceMode = 0;
-	}
-	else if (p_resourceMode == 1) {
-		RendererTextureRecord* record = m_textureHash[pathHash];
-		if (record != NULL && record->MatchesResource(p_path, pathHash, (LegoS32) p_kind)) {
-			return record;
-		}
-
-		DisplayRendererTextureLookupDispatch* dispatch = (DisplayRendererTextureLookupDispatch*) m_vtable;
-		for (LegoS32 i = 0; i < 800; i++) {
-			record = dispatch->m_getTextureRecord(this, NULL, (LegoU32) i);
-			if (record->MatchesResource(p_path, pathHash, (LegoS32) p_kind)) {
+	if (*p_path != '\0') {
+		if (p_resourceMode == 1) {
+			RendererTextureRecord* record = m_textureHash[pathHash];
+			if (record != NULL && record->MatchesResource(p_path, pathHash, (LegoS32) p_kind)) {
 				return record;
 			}
+
+			DisplayRendererTextureLookupDispatch* dispatch = (DisplayRendererTextureLookupDispatch*) m_vtable;
+			LegoS32 i = 0;
+			if (i < 800) {
+				do {
+					record = dispatch->m_getTextureRecord(this, NULL, (LegoU32) i);
+					if (record->MatchesResource(p_path, pathHash, (LegoS32) p_kind)) {
+						return record;
+					}
+					++i;
+				} while (i < 800);
+			}
 		}
+	}
+	else {
+		p_resourceMode = 0;
 	}
 
 	DisplayRendererTextureLookupDispatch* dispatch = (DisplayRendererTextureLookupDispatch*) m_vtable;
@@ -96,7 +102,8 @@ RendererTextureRecord* DisplayRenderer::FindOrCreateTextureRecord(
 			record->SetResourcePath(p_path, (LegoU16) p_kind, (LegoU8) p_resourceMode);
 			record->m_resourceId = (LegoS16) i;
 
-			if (p_load == FALSE || DecompThiscall(&((RendererTextureRecordDispatch*) record->m_vtable)->m_load, record) != FALSE) {
+			if (p_load == FALSE ||
+				DecompThiscall(&((RendererTextureRecordDispatch*) record->m_vtable)->m_load, record)) {
 				m_textureHash[pathHash] = record;
 				return record;
 			}

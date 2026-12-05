@@ -185,7 +185,7 @@ DECOMP_STATIC_ASSERT(offsetof(GameObjectTransformedBuffer, m_usable) == 0x60);
 DECOMP_STATIC_ASSERT(offsetof(GameObjectTransformedBuffer, m_center) == 0x64);
 DECOMP_STATIC_ASSERT(offsetof(GameObjectTransformedBuffer, m_unk0x70) == 0x70);
 
-static void RefreshChildGeometry(GameObjectChildBuffer* p_child)
+inline static void RefreshChildGeometry(GameObjectChildBuffer* p_child)
 {
 	GameObjectTransformedBuffer* output = (GameObjectTransformedBuffer*) p_child->m_transformedVertices;
 	if (output == NULL) {
@@ -440,16 +440,20 @@ GameObject* GameManager::FindRegisteredGameObjectByName(
 {
 	for (LegoS32 objectIndex = 0; objectIndex < g_gameObjectCount; objectIndex++) {
 		GameObject* object = g_gameObjects[objectIndex];
+		LegoS32 characterIndex = 0;
 		LegoBool32 nameMatches = TRUE;
-		for (LegoS32 characterIndex = 0; characterIndex < sizeof(object->m_first.m_data); characterIndex++) {
-			LegoChar character = object->m_first.m_data[characterIndex];
-			if (p_name[characterIndex] != character) {
-				nameMatches = FALSE;
-				break;
-			}
-			if (character == '\0') {
-				break;
-			}
+		if (characterIndex < sizeof(object->m_first.m_data)) {
+			do {
+				LegoChar character = object->m_first.m_data[characterIndex];
+				if (p_name[characterIndex] != character) {
+					nameMatches = FALSE;
+					break;
+				}
+				if (character == '\0') {
+					break;
+				}
+				characterIndex += 1;
+			} while (characterIndex < sizeof(object->m_first.m_data));
 		}
 
 		if (nameMatches != FALSE) {
@@ -599,11 +603,11 @@ LegoBool32 GameObject::IsVisible()
 	}
 
 	LegoFloat distanceThreshold = g_renderProjectionRatio * child->m_visibilityDistance;
-	if (distanceThreshold >= depthFromCamera) {
-		child->m_visibility = 0.0f;
+	if (!(distanceThreshold >= depthFromCamera)) {
+		child->m_visibility = (depthFromCamera - child->m_visibilityDistance) * child->m_visibilityScale;
 	}
 	else {
-		child->m_visibility = (depthFromCamera - child->m_visibilityDistance) * child->m_visibilityScale;
+		child->m_visibility = 0.0f;
 	}
 	return TRUE;
 }

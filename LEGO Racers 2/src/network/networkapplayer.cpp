@@ -120,9 +120,11 @@ static GameObject* __fastcall DestroyNetworkAppLayer(GameObject* p_object, void*
 // STUB: LEGORACERS2 0x004936d0
 void NetworkAppLayer::ResetNetworkPlayers()
 {
-	for (LegoS32 player = 0; player < 8; ++player) {
+	LegoS32 player = 0;
+	while (player < 8) {
 		NetworkPlayerRecord& record = m_players[player];
 		memset(&record, 0, sizeof(record));
+		player++;
 		record.m_key = -1;
 		record.m_ready = 0;
 		record.m_departureFrame = -1;

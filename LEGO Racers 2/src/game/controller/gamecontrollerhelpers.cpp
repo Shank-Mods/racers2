@@ -107,7 +107,7 @@ static GameObjectTemplate* InitializeControllerTemplate(
 	return result;
 }
 
-static ControllerHudTemplateView* InitializeControllerHudTemplate(
+inline static ControllerHudTemplateView* InitializeControllerHudTemplate(
 	ControllerHudTemplateStorage* p_storage,
 	LegoU32 p_bonusMode
 )

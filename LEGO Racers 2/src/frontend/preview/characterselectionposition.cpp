@@ -93,35 +93,40 @@ LegoBool32 __fastcall FindBuilderSeatPosition(
 		return FALSE;
 	}
 	void* model = SelectionField<void*>(p_models, groupOffset + p_item * 0x28 + 0x288);
-	void* geometry = SelectionField<void*>(model, 0x0c);
+	void* geometry;
+	geometry = SelectionField<void*>(model, 0x0c);
+	LegoS32 i = 0;
 	LegoBool32 found = FALSE;
-	for (LegoS32 i = 0; i < SelectionField<LegoS32>(geometry, 8); ++i) {
-		void* primitive = (LegoU8*) SelectionField<void*>(geometry, 0x10) + i * 0x3c;
-		LegoS32 count = GetSeatPositionVertexCount(primitive);
-		if (count != 0) {
-			RendererVertexBuffer* vertices = SelectionField<RendererVertexBuffer*>(primitive, 0x0c);
-			const RendererVertexBufferDispatch* dispatch = (const RendererVertexBufferDispatch*) vertices->m_vtable;
-			found = TRUE;
-			LegoFloat highest = -FLT_MAX;
-			dispatch->m_lock(vertices, NULL, 0, count, 0, 0);
-			dispatch->m_setCursor(vertices, NULL, 0);
-			for (LegoS32 vertex = 0; vertex < count; ++vertex) {
-				const Vector3* position = dispatch->m_getCurrentPosition(vertices, NULL);
-				p_position->m_x += position->m_x;
-				p_position->m_y += position->m_y;
-				p_position->m_z = position->m_z + p_position->m_z;
-				if (position->m_y > highest) {
-					highest = position->m_y;
+	if (i < SelectionField<LegoS32>(geometry, 8)) {
+		do {
+			void* primitive = (LegoU8*) SelectionField<void*>(geometry, 0x10) + i * 0x3c;
+			LegoS32 count = GetSeatPositionVertexCount(primitive);
+			if (count != 0) {
+				RendererVertexBuffer* vertices = SelectionField<RendererVertexBuffer*>(primitive, 0x0c);
+				const RendererVertexBufferDispatch* dispatch = (const RendererVertexBufferDispatch*) vertices->m_vtable;
+				found = TRUE;
+				LegoFloat highest = -FLT_MAX;
+				dispatch->m_lock(vertices, NULL, 0, count, 0, 0);
+				dispatch->m_setCursor(vertices, NULL, 0);
+				for (LegoS32 vertex = 0; vertex < count; ++vertex) {
+					const Vector3* position = dispatch->m_getCurrentPosition(vertices, NULL);
+					p_position->m_x += position->m_x;
+					p_position->m_y += position->m_y;
+					p_position->m_z = position->m_z + p_position->m_z;
+					if (position->m_y > highest) {
+						highest = position->m_y;
+					}
+					dispatch->m_advanceCursor(vertices, NULL);
 				}
-				dispatch->m_advanceCursor(vertices, NULL);
+				dispatch->m_unlock(vertices, NULL, 0);
+				LegoFloat reciprocal = 1.0f / count;
+				p_position->m_x *= reciprocal;
+				p_position->m_z *= reciprocal;
+				p_position->m_y = highest;
+				break;
 			}
-			dispatch->m_unlock(vertices, NULL, 0);
-			p_position->m_y = highest;
-			LegoFloat reciprocal = 1.0f / count;
-			p_position->m_x *= reciprocal;
-			p_position->m_z *= reciprocal;
-			break;
-		}
+			i += 1;
+		} while (i < SelectionField<LegoS32>(geometry, 8));
 	}
 	if (p_offset != 0 && found) {
 		p_position->Add(&SelectionField<Vector3>(p_models, groupOffset + p_item * 0x28 + 0x2a4));

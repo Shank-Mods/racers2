@@ -27,8 +27,8 @@ void DisplayRenderer::SetStageBlend(LegoFloat p_blend)
 // STUB: LEGORACERS2 0x004ac0a0
 LegoU32 DisplayRenderer::GetMaximumTextureDimension()
 {
-	LegoU32 width = m_selectedAdapter->m_caps.MaxTextureWidth;
 	LegoU32 height = m_selectedAdapter->m_caps.MaxTextureHeight;
+	LegoU32 width = m_selectedAdapter->m_caps.MaxTextureWidth;
 	LegoU32 maximum = width < height ? width : height;
 	return maximum < 1024 ? maximum : 1024;
 }

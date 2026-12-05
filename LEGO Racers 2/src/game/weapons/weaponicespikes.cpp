@@ -317,31 +317,39 @@ LegoU32 WeaponIcespikes::PlaceIceSpikes()
 // STUB: LEGORACERS2 0x00486700
 void __fastcall ShatterIceSpikes(GameObject* p_weapon, void*)
 {
+	LegoFloat z;
+	IceSpikeShard* shard;
 	WeaponIcespikes* spikes = (WeaponIcespikes*) p_weapon;
+	Vector3* position;
 	spikes->m_phase = e_icespikesShattered;
 	spikes->m_timer = 0.0f;
 	spikes->SleepWeaponCollision();
-	for (LegoS32 index = 0; index < 16; index++) {
-		IceSpikeShard* shard = &spikes->m_shards[index];
+	LegoS32 index = 0;
+	while (index < 16) {
 		const Vector3* shape = g_icespikeShape[index];
+		shard = &spikes->m_shards[index];
 		shard->m_position = shape[0];
 		shard->m_position.m_x += spikes->m_top.m_x;
+		LegoS32 corner;
 		shard->m_position.m_y += spikes->m_top.m_y;
+		corner = 0;
 		shard->m_position.m_z += spikes->m_top.m_z;
-		for (LegoS32 corner = 0; corner < 3; corner++) {
+		while (corner < 3) {
 			Vector3 point = shape[corner];
 			point.m_x += NextWeaponRandomSpread(g_iceSpikesCornerJitter);
 			point.m_y += NextWeaponRandomSpread(g_iceSpikesCornerJitter);
-			LegoFloat z = NextWeaponRandomSpread(g_iceSpikesCornerJitter) + point.m_z;
-			Vector3* position = WeaponCornerPosition(&shard->m_corners[corner]);
+			z = NextWeaponRandomSpread(g_iceSpikesCornerJitter) + point.m_z;
+			position = WeaponCornerPosition(&shard->m_corners[corner]);
 			position->m_x = point.m_x + spikes->m_top.m_x;
 			position->m_y = point.m_y + spikes->m_top.m_y;
+			corner++;
 			position->m_z = z + spikes->m_top.m_z;
 		}
 		shard->m_velocity.m_x = NextWeaponRandomSpread(g_iceSpikesShardSpeed);
 		shard->m_velocity.m_y = NextWeaponRandomSpread(g_iceSpikesShardSpeed + g_iceSpikesShardSpeed);
 		shard->m_velocity.m_z = NextWeaponRandomSpread(g_iceSpikesShardSpeed);
 		LegoFloat spin = NextWeaponRandomSpread(g_iceSpikesShardSpin);
+		index++;
 		shard->m_spinSine = (LegoFloat) sin(spin);
 		shard->m_spinCosine = (LegoFloat) cos(spin);
 	}

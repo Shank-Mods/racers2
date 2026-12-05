@@ -114,29 +114,25 @@ LegoU32 ReverbManager::Update(LegoU32)
 	}
 	if (m_countdown > 0) {
 		--m_countdown;
-		if (m_countdown != 0) {
+		if (m_countdown) {
 			return 1;
 		}
 		m_dirty = 1;
 	}
+	LegoS32 index = 0;
 	LegoS32 count = CountActiveGameCameras(GetGameManager());
-	for (LegoS32 index = 0; index < count; ++index) {
+	while (index < count) {
 		GameObject* camera = (GetGameManager())->FindActiveGameCamera(index);
 		Vector3 position = *GetCameraPosition(camera);
-		if (m_dirty != 0 || HasCameraMoved(index, position.m_x, position.m_y, position.m_z)) {
-			RecomputeCameraVolume(index, &position);
-		}
-		else {
+		if (!(m_dirty != 0 || HasCameraMoved(index, position.m_x, position.m_y, position.m_z))) {
 			Vector3 direction = position;
 			direction.Subtract(&m_lastPositions[index]);
-			LegoFloat distance = 0.0f;
-			LegoBool32 intersects = FALSE;
 			LegoS32 volumeIndex = -1;
-			if (m_selectedVolumes[index] != NULL) {
-				intersects = m_selectedVolumes[index]
-								 ->IntersectSegment(&m_lastPositions[index], &direction, &position, &distance);
-			}
-			else {
+			LegoBool32 intersects;
+			LegoFloat distance;
+			intersects = FALSE;
+			distance = 0.0f;
+			if (m_selectedVolumes[index] == NULL) {
 				for (volumeIndex = 0; volumeIndex < m_volumeCount; ++volumeIndex) {
 					if (m_volumes[volumeIndex]
 							->IntersectSegment(&m_lastPositions[index], &direction, &position, &distance)) {
@@ -145,17 +141,27 @@ LegoU32 ReverbManager::Update(LegoU32)
 					}
 				}
 			}
-			if (intersects != FALSE) {
+			else {
+				intersects = m_selectedVolumes[index]
+								 ->IntersectSegment(&m_lastPositions[index], &direction, &position, &distance);
+			}
+			if (intersects) {
 				// Retail treats an unordered distance like a non-positive one.
-				if (!(distance > 0.0f)) {
-					ResetCameraVolume(index, 0);
+				if (distance > 0.0f) {
+					if (volumeIndex >= 0) {
+						SelectCameraVolume(index, m_volumes[volumeIndex]);
+					}
 				}
-				else if (volumeIndex >= 0) {
-					SelectCameraVolume(index, m_volumes[volumeIndex]);
+				else {
+					ResetCameraVolume(index, 0);
 				}
 			}
 		}
+		else {
+			RecomputeCameraVolume(index, &position);
+		}
 		m_lastPositions[index] = position;
+		index += 1;
 	}
 	m_dirty = 0;
 	return 1;

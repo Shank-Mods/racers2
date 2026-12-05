@@ -610,21 +610,25 @@ LegoBool32 __stdcall GenerateBitmapMipLevel(LegoS32 p_level, BitmapImage* p_imag
 // STUB: LEGORACERS2 0x004db5c0
 LegoU8 __stdcall FindClosestPaletteColor(const LegoU8* p_palette, LegoU32 p_color)
 {
+	LegoU32 i;
 	const LegoU8 alpha = (LegoU8) (p_color >> 24);
 	LegoU32 bestDistance = 0xffffffff;
-	LegoU8 bestIndex = 0;
-	for (LegoU32 i = 0; i < 256; i++) {
+	LegoU8 bestIndex;
+	i = 0;
+	bestIndex = 0;
+	while (i < 256) {
 		const LegoU8* candidate = p_palette + i * 4;
 		if (candidate[3] == alpha) {
-			const LegoS32 red = (LegoS32) ((p_color >> 16) & 0xff) - candidate[2];
 			const LegoS32 green = (LegoS32) ((p_color >> 8) & 0xff) - candidate[1];
 			const LegoS32 blue = (LegoS32) (p_color & 0xff) - candidate[0];
-			const LegoU32 distance = (LegoU32) (red * red + green * green + blue * blue);
-			if (distance < bestDistance) {
+			const LegoS32 red = (LegoS32) ((p_color >> 16) & 0xff) - candidate[2];
+			const LegoU32 distance = (LegoU32) (blue * blue + (green * green + red * red));
+			if (bestDistance > distance) {
 				bestDistance = distance;
 				bestIndex = (LegoU8) i;
 			}
 		}
+		i++;
 	}
 	return bestIndex;
 }

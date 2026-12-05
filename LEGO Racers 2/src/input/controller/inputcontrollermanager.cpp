@@ -132,22 +132,22 @@ void InputControllerManager::GetTimingState(ControllerTimingState* p_state)
 		->m_queryTime(clock, NULL, (LegoS32*) &p_state->m_absoluteSeconds, (LegoS32*) &p_state->m_absoluteMicroseconds);
 	p_state->m_absoluteFrame =
 		(p_state->m_absoluteMicroseconds * m_frequency) / 1000000 + p_state->m_absoluteSeconds * m_frequency;
-	if (m_paused != 1) {
+	if (m_paused == 1) {
+		p_state->m_relativeSeconds = m_pausedSeconds;
+		p_state->m_relativeMicroseconds = m_pausedMicroseconds;
+		p_state->m_relativeFrame = m_pausedFrame;
+	}
+	else {
 		p_state->m_relativeSeconds = p_state->m_absoluteSeconds;
 		p_state->m_relativeMicroseconds = p_state->m_absoluteMicroseconds;
 		p_state->m_relativeMicroseconds -= m_originMicroseconds;
 		while ((LegoS32) p_state->m_relativeMicroseconds < 0) {
-			p_state->m_relativeMicroseconds += 1000000;
 			p_state->m_relativeSeconds--;
+			p_state->m_relativeMicroseconds += 1000000;
 		}
 		p_state->m_relativeSeconds -= m_originSeconds;
 		p_state->m_relativeFrame = p_state->m_absoluteFrame;
 		p_state->m_relativeFrame -= m_originFrame;
-	}
-	else {
-		p_state->m_relativeSeconds = m_pausedSeconds;
-		p_state->m_relativeMicroseconds = m_pausedMicroseconds;
-		p_state->m_relativeFrame = m_pausedFrame;
 	}
 }
 

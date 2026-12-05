@@ -468,8 +468,9 @@ void __fastcall DrawWeaponBloodhound(GameObject* p_object, void*)
 	}
 
 	if (weapon->m_volume > 0.0f) {
+		LegoS32 index = 0;
 		WeaponBurstTriangle* previous = &weapon->m_burst[7];
-		for (LegoS32 index = 0; index < 8; index++) {
+		while (index < 8) {
 			WeaponBurstTriangle* triangle = &weapon->m_burst[index];
 			Vector3 rim;
 			rim.m_x = weapon->m_burstRing[index];
@@ -489,13 +490,13 @@ void __fastcall DrawWeaponBloodhound(GameObject* p_object, void*)
 			triangle->m_corners[1].m_color = color;
 			triangle->m_corners[2].m_color = color;
 			Vector3* first = (Vector3*) &triangle->m_corners[0];
-			first->m_x = origin.m_x + rim.m_x;
 			first->m_y = origin.m_y + rim.m_y;
 			first->m_z = origin.m_z + rim.m_z;
+			first->m_x = rim.m_x + origin.m_x;
 			Vector3* last = (Vector3*) &triangle->m_corners[2];
-			last->m_x = origin.m_x + tip.m_x;
+			last->m_z = tip.m_z + origin.m_z;
 			last->m_y = origin.m_y + tip.m_y;
-			last->m_z = origin.m_z + tip.m_z;
+			last->m_x = tip.m_x + origin.m_x;
 			*(Vector3*) &previous->m_corners[1] = *first;
 			if (weapon->m_flicker != 0) {
 				LegoFloat pick = NextWeaponRandom(&GetGameRandomState()->m_floatStreams[1]) * 3.0f;
@@ -505,10 +506,13 @@ void __fastcall DrawWeaponBloodhound(GameObject* p_object, void*)
 				}
 				triangle->m_texture = weapon->m_burstTextures[texture];
 			}
+			index++;
 			previous = triangle;
 		}
-		for (LegoS32 queued = 0; queued < 8; queued++) {
+		LegoS32 queued = 0;
+		while (queued < 8) {
 			QueueWeaponDraw(3, &weapon->m_burst[queued], 100);
+			queued += 1;
 		}
 	}
 	weapon->m_flicker = 0;

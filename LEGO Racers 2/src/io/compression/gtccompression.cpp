@@ -10,7 +10,7 @@ inline static LegoU32 ReadControlWord(const LegoU8*& p_source)
 	return word;
 }
 
-inline static LegoU16 ReadMatchWord(const LegoU8*& p_source)
+static LegoU16 ReadMatchWord(const LegoU8*& p_source)
 {
 	LegoU16 word = p_source[0] + (p_source[1] << 8);
 	p_source += 2;
@@ -30,6 +30,8 @@ inline static void AdvanceControl(LegoU32& p_control, LegoU16& p_remaining, cons
 // STUB: LEGORACERS2 0x004e7bb0
 LegoU8* DecompressGtcBlock(const LegoU8* p_source, LegoU8* p_destination, LegoBool32 p_skipHeader)
 {
+	LegoU16 descriptor;
+	LegoU16 count;
 	if (p_skipHeader) {
 		const LegoU8* lengthField = p_source + 12;
 		LegoU32 prefixLength = ReadControlWord(lengthField);
@@ -39,15 +41,26 @@ LegoU8* DecompressGtcBlock(const LegoU8* p_source, LegoU8* p_destination, LegoBo
 	LegoU32 control = ReadControlWord(p_source);
 	LegoU16 remaining = 32;
 	for (;;) {
-		if ((control & 1) == 0) {
-			*p_destination++ = *p_source++;
-		}
-		else {
+		if (control & 1) {
 			AdvanceControl(control, remaining, p_source);
-			if ((control & 1) != 0) {
-				LegoU16 descriptor = ReadMatchWord(p_source);
+			if (!(control & 1)) {
+				LegoU8* match = p_destination + ((LegoS32) *p_source++ - 256);
+				*p_destination++ = *match++;
+				*p_destination++ = *match++;
+				AdvanceControl(control, remaining, p_source);
+				if (control & 1) {
+					*p_destination++ = *match++;
+					*p_destination++ = *match++;
+				}
+				AdvanceControl(control, remaining, p_source);
+				if (control & 1) {
+					*p_destination++ = *match;
+				}
+			}
+			else {
+				descriptor = ReadMatchWord(p_source);
 				LegoU8* match = p_destination + ((LegoS32) (descriptor >> 3) - 0x2000);
-				LegoU16 count = descriptor & 7;
+				count = descriptor & 7;
 				if (count == 0) {
 					count = *p_source++;
 					if ((count & 0x80) != 0) {
@@ -71,20 +84,9 @@ LegoU8* DecompressGtcBlock(const LegoU8* p_source, LegoU8* p_destination, LegoBo
 					*p_destination++ = *match++;
 				}
 			}
-			else {
-				LegoU8* match = p_destination + ((LegoS32) *p_source++ - 256);
-				*p_destination++ = *match++;
-				*p_destination++ = *match++;
-				AdvanceControl(control, remaining, p_source);
-				if ((control & 1) != 0) {
-					*p_destination++ = *match++;
-					*p_destination++ = *match++;
-				}
-				AdvanceControl(control, remaining, p_source);
-				if ((control & 1) != 0) {
-					*p_destination++ = *match;
-				}
-			}
+		}
+		else {
+			*p_destination++ = *p_source++;
 		}
 		AdvanceControl(control, remaining, p_source);
 	}

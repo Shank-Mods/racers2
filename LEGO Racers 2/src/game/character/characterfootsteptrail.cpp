@@ -221,23 +221,24 @@ LegoBool32 CharacterTrailManager::IsDirectionTooSteep(Vector3 p_delta)
 void CharacterTrailManager::UpdateCharacterTrailEdge(const Vector3*, CharacterTrail* p_trail)
 {
 	CharacterTrailPoint* point = &p_trail->m_points[p_trail->m_count - 1];
-	if (point->m_distance <= 0.01f) {
-		point->m_edge.m_x = point->m_edge.m_y = point->m_edge.m_z = 0.0f;
-	}
-	else {
+	if (!(point->m_distance <= 0.01f)) {
 		LegoFloat inverse = 1.0f / point->m_distance;
 		point->m_edge.m_y = 0.0f;
 		point->m_edge.m_z = (point->m_position.m_x - point[-1].m_position.m_x) * inverse - 0.0f;
+		LegoFloat scale;
 		point->m_edge.m_x = 0.0f - (point->m_position.m_z - point[-1].m_position.m_z) * inverse;
 		point->m_edge.m_y = 0.0f;
-		LegoFloat scale = (LegoFloat) sqrt(
-							  point->m_edge.m_z * point->m_edge.m_z + point->m_edge.m_y * point->m_edge.m_y +
-							  point->m_edge.m_x * point->m_edge.m_x
-						  ) *
-						  0.4f;
+		scale = (LegoFloat) sqrt(
+					point->m_edge.m_y * point->m_edge.m_y + point->m_edge.m_z * point->m_edge.m_z +
+					point->m_edge.m_x * point->m_edge.m_x
+				) *
+				0.4f;
 		point->m_edge.Scale(scale);
 		if (p_trail->m_count == 2) {
 			point[-1].m_edge = point->m_edge;
 		}
+	}
+	else {
+		point->m_edge.m_x = point->m_edge.m_y = point->m_edge.m_z = 0.0f;
 	}
 }

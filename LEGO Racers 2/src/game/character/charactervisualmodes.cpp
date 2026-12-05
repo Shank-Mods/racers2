@@ -18,7 +18,7 @@ static T& CharacterField(void* p_object, LegoU32 p_offset)
 	return *(T*) ((LegoU8*) p_object + p_offset);
 }
 
-static inline LegoU32 CharacterFloatBits(LegoFloat p_value)
+static LegoU32 CharacterFloatBits(LegoFloat p_value)
 {
 	return *(LegoU32*) &p_value;
 }
@@ -389,8 +389,8 @@ void CharacterVisual::StartCharacterIdleAnimation(
 	LegoU32 layer = CharacterField<LegoU32>(this, 0x144);
 	DecompThiscallFunctionVoid(&StartFoyerAnimation, animation, p_name, layer);
 	DecompThiscallFunctionVoid(&SetFoyerAnimationBlend, animation, layer == 1 ? 1.0f : 0.0f);
-	CharacterField<LegoFloat>(this, 0x138) = 0.0f;
 	const void* track = animation->m_layers[layer]->m_track;
+	CharacterField<LegoFloat>(this, 0x138) = 0.0f;
 	CharacterField<LegoFloat>(this, 0x13c) = CharacterField<LegoFloat>((void*) track, 0x144) / p_speed - 0.25f;
 	DecompThiscallFunctionVoid(&SetFoyerAnimationLayerValue, animation, layer, CharacterFloatBits(p_speed));
 	CharacterField<LegoU32>(this, 0x144) = layer == 0;
@@ -484,15 +484,7 @@ void CharacterVisual::UpdateCharacterRunningAnimation(LegoFloat p_elapsed)
 	input = LR2_LE_WORD(*((LegoRacer*) (CharacterField<void*>(this, 0x5c)))->GetCharacterControllerInput(0));
 	LegoU32& state = CharacterField<LegoU32>(this, 0x11c);
 	if (state != 2) {
-		if (state != 3) {
-			if (CharacterField<LegoU32>(m_body, 0x2a8) & 4) {
-				state = 2;
-				CharacterField<LegoFloat>(this, 0x124) = 0.0f;
-				CharacterField<LegoFloat>(this, 0x120) = 0.0f;
-				CharacterField<LegoFloat>(this, 0x12c) = 1.25f;
-			}
-		}
-		else {
+		if (state == 3) {
 			LegoFloat mode;
 			LegoFloat& run = CharacterField<LegoFloat>(this, 0x124);
 			if (input & 0x100) {
@@ -537,8 +529,9 @@ void CharacterVisual::UpdateCharacterRunningAnimation(LegoFloat p_elapsed)
 					turn = 0.0f;
 				}
 			}
+			LegoFloat right;
 			LegoFloat left = run * turn;
-			LegoFloat right = -left;
+			right = -left;
 			if (left < 0.0f) {
 				left = 0.0f;
 			}
@@ -584,6 +577,12 @@ void CharacterVisual::UpdateCharacterRunningAnimation(LegoFloat p_elapsed)
 			if (run > 0.05f) {
 				DecompThiscallFunctionVoid(&UpdateCharacterFootstepAudio, m_body, 1);
 			}
+		}
+		else if (CharacterField<LegoU32>(m_body, 0x2a8) & 4) {
+			state = 2;
+			CharacterField<LegoFloat>(this, 0x124) = 0.0f;
+			CharacterField<LegoFloat>(this, 0x12c) = 1.25f;
+			CharacterField<LegoFloat>(this, 0x120) = 0.0f;
 		}
 	}
 	else {
