@@ -3069,6 +3069,46 @@ demands and fires weapon kind 8 every 10 s, then 0.05 s sooner each time).
 Both cars and the boss's AI are bit-identical for the whole trace with no
 change (Adventurers 2284 steps, Xalax 2300).
 
+**Long runs** (`tools/fork/keys/boss-race-long.keys`, nine 20 s blocks of
+driving, retail `--kill-at 372`, about 195 s after the start; the race
+does not end while the player has not finished, checked in the rebuild
+with an idle player for 225 s, so retail never reaches the results or a
+save): Arctic (5860 steps) and Mars (5897) bit-identical for the whole run.
+Adventurers: the boss is identical to step 2614, where its cCarAIObject
+swerves around a body (`SwerveAroundTarget`, the target's radius 10.95);
+the new steer direction (AI +0x278) is 14 ulps off (0.516174, retail
+0x3f042403, rebuild 0x3f042411), and the cars drift apart from step 3539
+(the boss) and 3547 (the player, through the catch-up). Not found yet.
+Fixed on the way (retail's grouping, checked in the retail disassembly; no
+effect on this difference, which therefore lies elsewhere):
+
+- `AIObject::GetAIObjectPathOffset`: the mean radius is a x 0.5 + b x 0.5
+  (VC6 had factored it into (a + b) x 0.5).
+- `CarAIObject::SwerveAroundTarget` and the Berg's and mech's swerve and
+  pass: pi / 180 is multiplied at run time (g_pi), then by the angle;
+  the swerve's share is closeness x 0.5 + 0.5 (VC6 had (closeness + 1) x
+  0.5).
+- `CarAIObject::Reset` and `BonusAIObject::Reset`: top speed half x
+  difficulty + half, as the bosses'. (No change on Sandy Bay: all eight
+  cars still bit-identical over the 65 s run, L1.bin.)
+
+Checked equal: `RotateVectorAboutAxis` (sine kept on the stack, as the
+draft), `GetAIRouteDirection`'s sum, `ReturnToRoute`. Since the path
+offset is sqrt(length^2 - along^2) / radius, a one-ulp difference in its
+inputs grows by cancellation; the next step is to dump the swerve's inputs
+in both games at step 2614 (`--raw-bps` on `GetAIObjectPathOffset`
+0x004b7250 and `RotateVectorAboutAxis` 0x004a5d20, `--lazy --frame-lo
+2613 --frame-hi 2614`). Retail cannot be re-recorded to the step (the key
+script is real time), so record a new retail long run with these raw
+breakpoints armed from the start, and inject that run into the rebuild.
+
+Traps seen in this round: `/track 1` on the rebuild's command line changes
+the Sandy Bay race from step 249 (compare `/race 0` alone with the menus'
+race); one rebuild trace of 30 diverged at step 643 for no reason found
+while about 30 other processes loaded the PC (repeat a run before chasing
+a difference that appears only once); object +0x50 (the bounding radius)
+is unset (2^31) at a car's first update in one rebuild run.
+
 ## Patterns (apply them to other drafts)
 
 - **Helpers retail wrote in line.** When a draft calls a named helper that

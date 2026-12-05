@@ -726,11 +726,12 @@ LegoBool32 MechAIObject::SwerveAroundTarget()
 	lateral.m_y = 0.0f;
 	lateral.m_z = 0.0f - toTarget.m_x;
 	lateral.Normalize();
-	LegoFloat angle = 3.1415927f * (1.0f / 180.0f) * g_mechAISwerveAngle;
+	// Retail multiplies pi / 180 at run time, then by the angle.
+	LegoFloat angle = KeepFloatOrder(g_pi * (1.0f / 180.0f)) * g_mechAISwerveAngle;
 	if (lateral.m_z * direction.m_z + lateral.m_y * direction.m_y + lateral.m_x * direction.m_x < 0.0f) {
 		angle = -angle;
 	}
-	RotateVectorAboutAxis(&direction, &up, (closeness * 0.5f + 0.5f) * angle, FALSE);
+	RotateVectorAboutAxis(&direction, &up, (KeepFloatOrder(closeness * 0.5f) + 0.5f) * angle, FALSE);
 	m_steerDirection = direction;
 	m_state = e_stateSwerving;
 	m_timer = 0.21f;
@@ -800,7 +801,7 @@ LegoBool32 MechAIObject::PassTarget()
 	Vector3 axis;
 	SetVector(&axis, 0.0f, 1.0f, 0.0f);
 	lateral.Normalize();
-	LegoFloat angle = 3.1415927f * (1.0f / 180.0f);
+	LegoFloat angle = KeepFloatOrder(g_pi * (1.0f / 180.0f));
 	if (lateral.m_z * forward.m_z + lateral.m_y * forward.m_y + lateral.m_x * forward.m_x < 0.0f) {
 		angle *= 90.0f;
 	}

@@ -1,5 +1,7 @@
 #include "game/ai/caraiobject.h"
 
+#include "floatorder.h"
+
 #include "game/controller/gamecontroller.h"
 #include "game/objects/gameeventnames.h"
 #include "game/objects/gameobjectdispatch.h"
@@ -346,7 +348,8 @@ void CarAIObject::Reset()
 	m_straightTime = 0.0f;
 	m_wrongWayTime = 0.0f;
 	m_fireTime = 0.0f;
-	m_topSpeed = halfSpeed * GetGameControllerSession()->m_unk0x20 + halfSpeed;
+	// Retail's grouping (VC6 would factor it into (difficulty + 1) * half).
+	m_topSpeed = KeepFloatOrder(halfSpeed * GetGameControllerSession()->m_unk0x20) + halfSpeed;
 	m_state = e_stateStarting;
 	m_timer = 10000.0f;
 	SetVector(&m_steerDirection, 0.0f, 0.0f, 1.0f);
@@ -1230,11 +1233,12 @@ LegoBool32 CarAIObject::SwerveAroundTarget()
 	else {
 		lateral.Normalize();
 	}
-	LegoFloat angle = 3.1415927f * (1.0f / 180.0f) * 50.0f;
+	// Retail multiplies pi / 180 at run time, then by the angle.
+	LegoFloat angle = KeepFloatOrder(g_pi * (1.0f / 180.0f)) * 50.0f;
 	if (lateral.m_z * direction.m_z + lateral.m_y * direction.m_y + lateral.m_x * direction.m_x < 0.0f) {
 		angle = -angle;
 	}
-	RotateVectorAboutAxis(&direction, &up, (closeness * 0.5f + 0.5f) * angle, FALSE);
+	RotateVectorAboutAxis(&direction, &up, (KeepFloatOrder(closeness * 0.5f) + 0.5f) * angle, FALSE);
 	m_steerDirection = direction;
 	m_state = m_state != e_stateParking ? e_stateSwerving : e_stateSwervingThenParking;
 	m_timer = 0.21f;

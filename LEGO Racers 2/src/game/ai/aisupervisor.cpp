@@ -1,4 +1,5 @@
 #include "game/ai/aisupervisor.h"
+#include "floatorder.h"
 
 #include "core/application/application.h"
 #include "game/objects/gameobjectdispatch.h"
@@ -1124,7 +1125,8 @@ void __fastcall GatherAIObjectNeighbours(AIObject* p_object, void*)
 LegoFloat AIObject::GetAIObjectPathOffset(const Vector3* p_point, LegoFloat p_radius)
 {
 	GameObject* mobile = m_mobile;
-	LegoFloat radius = mobile->m_unk0x50 * 0.5f + p_radius * 0.5f;
+	// Retail halves each radius before the sum (VC6 would factor out the half).
+	LegoFloat radius = KeepFloatOrder(mobile->m_unk0x50 * 0.5f) + p_radius * 0.5f;
 	Vector3 offset = *p_point;
 	PhysicalLifecycleState* body = GetAIObjectMobileBody(this);
 	const Vector3* position = DecompThiscall(&body->GetTransformDispatch()->m_position, body);
