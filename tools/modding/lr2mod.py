@@ -11,6 +11,11 @@
     lr2mod.py strings-to-text IN OUT.txt   /  text-to-strings IN.txt OUT
     lr2mod.py model-to-obj IN.MD2 OUT.obj [--textures DIR]
     lr2mod.py model-to-gltf IN.MD2 OUT.gltf
+    lr2mod.py obj-to-model IN.obj OUT.MD2 --like ORIGINAL.MD2 [--collision box|mesh|keep|none]
+    lr2mod.py world-to-json IN.WRL OUT.json  /  json-to-world IN.json OUT.WRL
+    lr2mod.py sound-to-wav IN.AIF OUT.wav    /  wav-to-sound IN.wav OUT.AIF
+    lr2mod.py music-to-wav IN OUT.wav        /  wav-to-music IN.wav OUT --like ORIGINAL
+    lr2mod.py play [--env NAME=VALUE] FOLDER [quick_test.py options]
 
 --game defaults to the installation named in reccmp-user.yml. Nothing here
 ever writes into the installation folder.
