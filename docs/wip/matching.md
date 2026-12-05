@@ -3054,6 +3054,21 @@ differing step:
 Result: the Berg (racer, body, AI) and the player are bit-identical to
 retail for the whole trace (2290 steps, 76 s after the start).
 
+**Mars (the mech, LegoMechRacer)**: with the fixes above (the mech shares
+the walker body code and the Reset grouping) the mech's racer, body and AI
+and the player are bit-identical for the whole trace (2301 steps, 77 s).
+Inject 20 bytes (`--inject-size 20`, racer +0xb0..+0xc3): the player's
+direction edges at +0xbc/+0xc0 (1 left, 2 right) come from the keys too;
+with 12 they differ from the first steering (no effect on the physics).
+The mech's action 8 calls an empty function in retail (0x004ef550); the
+draft leaves it out, which is the same.
+
+**Adventurers (a car of racer type 5)** and **Xalax (type 6)**: the
+bosses are LegoNormalRacers driven by a cCarAIObject (the Adventurers boss
+demands and fires weapon kind 8 every 10 s, then 0.05 s sooner each time).
+Both cars and the boss's AI are bit-identical for the whole trace with no
+change (Adventurers 2284 steps, Xalax 2300).
+
 ## Patterns (apply them to other drafts)
 
 - **Helpers retail wrote in line.** When a draft calls a named helper that
