@@ -138,7 +138,7 @@ void __stdcall TransformStaticWorldViewPoint(const Vector3* p_source, Vector3* p
 	p_result->m_x = x;
 }
 
-static LegoFloat TransformPointByMatrix(const D3DMATRIX* p_matrix, const Vector3* p_source, Vector3* p_result)
+static inline LegoFloat TransformPointByMatrix(const D3DMATRIX* p_matrix, const Vector3* p_source, Vector3* p_result)
 {
 	LegoFloat x = p_matrix->m[0][0] * p_source->m_x;
 	x += p_matrix->m[2][0] * p_source->m_z;
@@ -177,7 +177,8 @@ static LegoFloat TransformPointByMatrix(const D3DMATRIX* p_matrix, const Vector3
 // STUB: LEGORACERS2 0x004ddc00
 LegoFloat DisplayRenderer::TransformProjectedPoint(const Vector3* p_source, Vector3* p_result)
 {
-	return TransformPointByMatrix(&m_transform0x6bc, p_source, p_result);
+	LegoFloat result = TransformPointByMatrix(&m_transform0x6bc, p_source, p_result);
+	return result;
 }
 
 // STUB: LEGORACERS2 0x004ddce0
