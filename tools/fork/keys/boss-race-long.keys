@@ -1,0 +1,77 @@
+# Long boss race handling test (docs/wip/matching.md, "Boss races"): the
+# menus of boss-race.keys, then nine 20 s blocks of driving (throttle,
+# steering both ways, fire, brick boost, reversing with a turn), about
+# 180 s after the start. Retail: --kill-at 372.
+125:tap RETURN
+131:tap DOWN
+132:tap RETURN
+138:tap RETURN
+144:tap RETURN
+150:tap RETURN
+156:tap RETURN
+162:tap RETURN
+168:tap RETURN
+174:tap RETURN
+184:hold W 16
+187:hold A 0.8
+191:hold D 1.2
+194:tap SPACE
+196:hold LSHIFT 1
+200.5:hold X 2
+201:hold A 1
+204:hold W 16
+207:hold A 0.8
+211:hold D 1.2
+214:tap SPACE
+216:hold LSHIFT 1
+220.5:hold X 2
+221:hold A 1
+224:hold W 16
+227:hold A 0.8
+231:hold D 1.2
+234:tap SPACE
+236:hold LSHIFT 1
+240.5:hold X 2
+241:hold A 1
+244:hold W 16
+247:hold A 0.8
+251:hold D 1.2
+254:tap SPACE
+256:hold LSHIFT 1
+260.5:hold X 2
+261:hold A 1
+264:hold W 16
+267:hold A 0.8
+271:hold D 1.2
+274:tap SPACE
+276:hold LSHIFT 1
+280.5:hold X 2
+281:hold A 1
+284:hold W 16
+287:hold A 0.8
+291:hold D 1.2
+294:tap SPACE
+296:hold LSHIFT 1
+300.5:hold X 2
+301:hold A 1
+304:hold W 16
+307:hold A 0.8
+311:hold D 1.2
+314:tap SPACE
+316:hold LSHIFT 1
+320.5:hold X 2
+321:hold A 1
+324:hold W 16
+327:hold A 0.8
+331:hold D 1.2
+334:tap SPACE
+336:hold LSHIFT 1
+340.5:hold X 2
+341:hold A 1
+344:hold W 16
+347:hold A 0.8
+351:hold D 1.2
+354:tap SPACE
+356:hold LSHIFT 1
+360.5:hold X 2
+361:hold A 1

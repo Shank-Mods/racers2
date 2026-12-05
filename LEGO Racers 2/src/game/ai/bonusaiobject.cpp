@@ -1,5 +1,6 @@
 #include "game/ai/bonusaiobject.h"
 
+#include "floatorder.h"
 #include "game/ai/caraiobject.h"
 #include "game/ai/mechaiobject.h"
 #include "game/objects/gameobjectdispatch.h"
@@ -209,7 +210,8 @@ void BonusAIObject::Reset()
 	m_speed = 0.0f;
 	m_airTime = 0.0f;
 	m_recoverTime = 0.0f;
-	m_topSpeed = halfSpeed * GetGameControllerSession()->m_unk0x20 + halfSpeed;
+	// Retail's grouping (VC6 would factor it into (difficulty + 1) * half).
+	m_topSpeed = KeepFloatOrder(halfSpeed * GetGameControllerSession()->m_unk0x20) + halfSpeed;
 	m_chaseCooldown = 0.0f;
 	m_previousDistance = 0.0f;
 

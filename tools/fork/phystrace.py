@@ -155,6 +155,10 @@ def main():
     ap.add_argument("--kbd-offset", default="0xbc")
     ap.add_argument("--tools", default=os.path.dirname(os.path.abspath(__file__)))
     ap.add_argument("--kill-at", type=float, default=0)
+    ap.add_argument("--racer-dump-bps", type=lambda x: [int(i) for i in x.split(",")], default=[],
+                    help="indexes of --bp whose ECX is a walking boss racer (LegoMechRacer/LegoBergRacer): dump the racer, its body (+0x1f4) and AI")
+    ap.add_argument("--poke", action="append", default=[],
+                    help="BP:PTR:OFF=VAL[,OFF=VAL]: at code address BP write the 32-bit values at *PTR + OFF (all hex), e.g. retail's session at PrepareSecondarySessionPlayers")
     a = ap.parse_args()
     image = os.path.normcase(os.path.abspath(a.image))
     before = set(pids())
@@ -189,7 +193,11 @@ def main():
     kbd_entry = int(a.kbd_entry, 16) if a.kbd_entry else None
     kbd_exits = [int(x, 16) for x in a.kbd_exit.split(",") if x]
     kbd_off = int(a.kbd_offset, 16)
-    all_bps = dump_bps + ([kbd_entry] if kbd_entry else []) + kbd_exits
+    pokes = {}
+    for spec in a.poke:
+        bp_s, ptr_s, vals = spec.split(":")
+        pokes[int(bp_s, 16)] = (int(ptr_s, 16), [tuple(int(v, 16) for v in kv.split("=")) for kv in vals.split(",")])
+    all_bps = dump_bps + ([kbd_entry] if kbd_entry else []) + kbd_exits + list(pokes)
     frame_addr = int(a.frame, 16)
     orig = {b: read(h, b, 1) for b in all_bps}
     armed = False
@@ -312,7 +320,13 @@ def main():
                         regs = [struct.unpack_from("<I", ctx, o)[0] for o in
                                 (O_EAX, O_ECX, O_EDX, O_EBX, O_ESP, O_EBP, O_ESI, O_EDI)]
                         regs_last[0] = regs
-                        if addr == kbd_entry:
+                        if addr in pokes:
+                            ptr_a, vals = pokes[addr]
+                            base = struct.unpack("<I", read(h, ptr_a, 4) or bytes(4))[0]
+                            for off_v, val in vals:
+                                write(h, base + off_v, struct.pack("<I", val))
+                            print("poke %x: %x %s" % (addr, base, vals), flush=True)
+                        elif addr == kbd_entry:
                             kbd_state[tid] = regs[1] + kbd_off
                         elif addr in kbd_exits:
                             st = kbd_state.get(tid)
@@ -377,8 +391,9 @@ def main():
                                 pdata = read(h, parent, 0x2d0) if parent else None
                                 if pdata is None:
                                     dump = False
+                            walker = dump and dump_bps.index(addr) in a.racer_dump_bps
                             if dump:
-                                racer = struct.unpack_from("<I", pdata or cdata, 0x1bc)[0]
+                                racer = regs[1] if walker else struct.unpack_from("<I", pdata or cdata, 0x1bc)[0]
                                 rdata = read(h, racer, 0x200) if racer else None
                                 r58 = struct.unpack_from("<i", rdata, 0x58)[0] if rdata else None
                                 r58s.add(r58)
@@ -405,7 +420,14 @@ def main():
                                     argblk = (read(h, arg1, 0x100) if 0x10000 < arg1 < 0x80000000 else None) or bytes(0x100)
                                     wdata = [pdata[:0x2c8], read(h, regs[4], 0x2c8) or bytes(0x2c8),
                                              argblk + bytes(0x2c8 - 0x100), bytes(0x2c8)]
-                                for i in range(4 if pdata is None else 0):
+                                if walker:
+                                    # a walking boss racer: its body (+0x1f4) in two blocks, the racer's tail
+                                    body = struct.unpack_from("<I", cdata, 0x1f4)[0]
+                                    for off in (0, WHL):
+                                        wdata.append((read(h, body + off, WHL) if body else None) or bytes(WHL))
+                                    wdata.append(cdata[0x200:0x2d0] + bytes(WHL - 0xd0))
+                                    wdata.append(bytes(WHL))
+                                for i in range(4 if pdata is None and not walker else 0):
                                     w = struct.unpack_from("<I", cdata, 0x1c0 + 4 * i)[0]
                                     wdata.append((read(h, w, 0x2c8) if w else None) or b"\0" * 0x2c8)
                                 if a.ai_dump and pdata is None and rdata is not None:

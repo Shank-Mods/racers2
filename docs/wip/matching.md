@@ -3000,6 +3000,115 @@ step 335 (one or two ulps): the render transform (`RenderableGameObjectView`
 keeps its drawn position at +0x188), interpolated for drawing with the
 real frame time, so it varies between runs and does not feed the physics.
 
+### Boss races (2026-12-05)
+
+Retail has no `/race`, and its boss races are only reached from Adventure.
+`tools/fork/keys/boss-race.keys` drives retail's menus to the Sandy Bay
+race of the long run (1 Player > Arcade > defaults) and then about 60 s of
+driving; phystrace's new `--poke BP:PTR:OFF=VAL,...` writes the session
+(`*0x0053e3c0`) at `PrepareSecondarySessionPlayers` (0x00428650): mode 6,
+world W, track 5, which is what the foyer manager's state 4 and the
+rebuild's `/race W /track 5` leave there. Recording (retail):
+
+```text
+phystrace.py --image <retail> --out RA1.bin --frame 0x006ff530
+  --bp 0x00442730 --bp <boss update> --racer-dump-bps 1 --ai-dump
+  --launch "/windowed /width 640 /height 480" --keys tools/fork/keys/boss-race.keys
+  --kbd-entry 0x004ec590 --kbd-exit 0x004ec5e9,0x004ec618
+  --poke 0x00428650:0x0053e3c0:8=6,c=W,10=5 --kill-at 252
+```
+
+The boss update is the walking racer's slot +0x18 (`UpdateLegoBergRacer`
+0x0043e370, `UpdateLegoMechRacer` 0x004461e0); `--racer-dump-bps` records
+such a breakpoint with ECX the racer: the racer (car block), its body
+(racer +0x1f4) in wheels 0-1, the racer's tail in wheel 2 and the AI in
+wheel 3. The rebuild is traced as in the long run (`--inject-control` with
+the retail trace, `--inject-size 12`, `--inject-racer-bps` on
+`UpdateNormalRacerLean`) plus the same boss breakpoint from its map.
+
+Fields that differ but are not physics (leave them out of a comparison):
+the cars' and bodies' +0x4c/+0x50 (drawing distance and level, written
+while drawing), a wheel's +0x23c and the car's +0x290 (copies of
+`g_gameMovementSequence`, whose count before the race differs between the
+menus and `/race`), the car's impact sound fields +0x2c4..+0x2cc (cleared
+every fourth movement sequence, so with another phase) and the body's state
+bit 0x2000 at +0x18c (set by the update, cleared by drawing).
+
+**Arctic (the Berg, LegoBergRacer)**, fixed in the order of the first
+differing step:
+
+1. `FoyerTemplateInstance::Initialize`: the look-up axis is the attachment
+   bone's first matrix column (retail reads matrix +0x0, +0xc, +0x18), not
+   the diagonal. The Berg's body differed at step 0; this is also every
+   minifigure's head look.
+2. `BergAIObject::Reset` / `MechAIObject::Reset`: top speed half x
+   difficulty + half, which VC6 had factored into (difficulty + 1) x half.
+3. `ApplyCharacterBodyMotion`: retail scales the local velocity by the
+   argument, then by the walking speed, and the force is (delta / step) x
+   (mass x 0.4).
+4. `TurnCharacterBody`: pi / 180 x degrees x step x 0.5 in that order, g_pi
+   read at run time; the asm block rounded the sine to a float before the
+   products, retail's intrinsic `sin` keeps it on the stack (plain
+   `cos`/`sin` compile to the same `fcos`/`fsin` under VC6).
+
+Result: the Berg (racer, body, AI) and the player are bit-identical to
+retail for the whole trace (2290 steps, 76 s after the start).
+
+**Mars (the mech, LegoMechRacer)**: with the fixes above (the mech shares
+the walker body code and the Reset grouping) the mech's racer, body and AI
+and the player are bit-identical for the whole trace (2301 steps, 77 s).
+Inject 20 bytes (`--inject-size 20`, racer +0xb0..+0xc3): the player's
+direction edges at +0xbc/+0xc0 (1 left, 2 right) come from the keys too;
+with 12 they differ from the first steering (no effect on the physics).
+The mech's action 8 calls an empty function in retail (0x004ef550); the
+draft leaves it out, which is the same.
+
+**Adventurers (a car of racer type 5)** and **Xalax (type 6)**: the
+bosses are LegoNormalRacers driven by a cCarAIObject (the Adventurers boss
+demands and fires weapon kind 8 every 10 s, then 0.05 s sooner each time).
+Both cars and the boss's AI are bit-identical for the whole trace with no
+change (Adventurers 2284 steps, Xalax 2300).
+
+**Long runs** (`tools/fork/keys/boss-race-long.keys`, nine 20 s blocks of
+driving, retail `--kill-at 372`, about 195 s after the start; the race
+does not end while the player has not finished, checked in the rebuild
+with an idle player for 225 s, so retail never reaches the results or a
+save): Arctic (5860 steps) and Mars (5897) bit-identical for the whole run.
+Adventurers: the boss is identical to step 2614, where its cCarAIObject
+swerves around a body (`SwerveAroundTarget`, the target's radius 10.95);
+the new steer direction (AI +0x278) is 14 ulps off (0.516174, retail
+0x3f042403, rebuild 0x3f042411), and the cars drift apart from step 3539
+(the boss) and 3547 (the player, through the catch-up). Not found yet.
+Fixed on the way (retail's grouping, checked in the retail disassembly; no
+effect on this difference, which therefore lies elsewhere):
+
+- `AIObject::GetAIObjectPathOffset`: the mean radius is a x 0.5 + b x 0.5
+  (VC6 had factored it into (a + b) x 0.5).
+- `CarAIObject::SwerveAroundTarget` and the Berg's and mech's swerve and
+  pass: pi / 180 is multiplied at run time (g_pi), then by the angle;
+  the swerve's share is closeness x 0.5 + 0.5 (VC6 had (closeness + 1) x
+  0.5).
+- `CarAIObject::Reset` and `BonusAIObject::Reset`: top speed half x
+  difficulty + half, as the bosses'. (No change on Sandy Bay: all eight
+  cars still bit-identical over the 65 s run, L1.bin.)
+
+Checked equal: `RotateVectorAboutAxis` (sine kept on the stack, as the
+draft), `GetAIRouteDirection`'s sum, `ReturnToRoute`. Since the path
+offset is sqrt(length^2 - along^2) / radius, a one-ulp difference in its
+inputs grows by cancellation; the next step is to dump the swerve's inputs
+in both games at step 2614 (`--raw-bps` on `GetAIObjectPathOffset`
+0x004b7250 and `RotateVectorAboutAxis` 0x004a5d20, `--lazy --frame-lo
+2613 --frame-hi 2614`). Retail cannot be re-recorded to the step (the key
+script is real time), so record a new retail long run with these raw
+breakpoints armed from the start, and inject that run into the rebuild.
+
+Traps seen in this round: `/track 1` on the rebuild's command line changes
+the Sandy Bay race from step 249 (compare `/race 0` alone with the menus'
+race); one rebuild trace of 30 diverged at step 643 for no reason found
+while about 30 other processes loaded the PC (repeat a run before chasing
+a difference that appears only once); object +0x50 (the bounding radius)
+is unset (2^31) at a car's first update in one rebuild run.
+
 ## Patterns (apply them to other drafts)
 
 - **Helpers retail wrote in line.** When a draft calls a named helper that

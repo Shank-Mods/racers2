@@ -112,16 +112,16 @@ void FoyerTemplateInstance::Initialize()
 		FoyerSkeletonRecord* record = m_skeletons + m_attachmentSkeletonIndex;
 		Matrix3 rotation;
 		rotation.FUN_004a4d30(&record->m_worldOrientation.m_x);
-		// Retail takes the three diagonal matrix entries here, not world position.
-		Vector3 diagonal = {rotation.m_values[0][0], rotation.m_values[1][1], rotation.m_values[2][2]};
+		// The attachment bone's first matrix column (its x axis in the world).
+		Vector3 axis = {rotation.m_values[0][0], rotation.m_values[1][0], rotation.m_values[2][0]};
 		Quaternion inverse = record->m_parent->m_worldOrientation;
 		inverse.m_x = -inverse.m_x;
 		inverse.m_y = -inverse.m_y;
 		inverse.m_z = -inverse.m_z;
 		rotation.FUN_004a4d30(&inverse.m_x);
-		diagonal.FUN_004a4e00(&rotation);
+		axis.FUN_004a4e00(&rotation);
 		m_lookBlend = 0.0f;
-		m_lookUp = diagonal;
+		m_lookUp = axis;
 		m_lookThreshold = 0.0f;
 		m_lookEnabled = 0;
 		m_lookFlags = 0;
