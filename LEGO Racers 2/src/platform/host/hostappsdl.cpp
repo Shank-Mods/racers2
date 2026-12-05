@@ -157,6 +157,14 @@ static void HostSdlTranslate(const SDL_Event* p_event)
 //   down <key> | up <key> a key by SDL's scancode name ("Return", "Down")
 //   tap <key>             down, and up 0.1 s later
 //   close | quit          the window's close button / SDL_QUIT
+//   paddown <button> | padup <button> | padtap <button>
+//                         a button ("a", "start", "dpdown": SDL's game
+//                         controller names) of the first of SDL's virtual
+//                         pads (LR2_SDL_VIRTUAL_PADS, hostinputsdl.cpp;
+//                         SDL 2.24 or later); SDL makes the controller
+//                         events from it as from a real pad
+//   padaxis <axis> <value> an axis of that pad ("leftx", "lefty",
+//                         "triggerright"...) to -32768..32767; stays there
 // docs/wip/platform-layer.md, stage 7b.
 enum HostSdlScriptKind {
 	HOST_SDL_SCRIPT_FOCUS,
@@ -164,13 +172,17 @@ enum HostSdlScriptKind {
 	HOST_SDL_SCRIPT_DOWN,
 	HOST_SDL_SCRIPT_UP,
 	HOST_SDL_SCRIPT_CLOSE,
-	HOST_SDL_SCRIPT_QUIT
+	HOST_SDL_SCRIPT_QUIT,
+	HOST_SDL_SCRIPT_PAD_DOWN,
+	HOST_SDL_SCRIPT_PAD_UP,
+	HOST_SDL_SCRIPT_PAD_AXIS
 };
 
 struct HostSdlScriptEvent {
 	Uint32 m_at; // SDL_GetTicks
 	LegoS32 m_kind;
-	SDL_Scancode m_scancode;
+	LegoS32 m_code;  // the key's SDL_Scancode or the pad's SDL_GameControllerButton / Axis
+	LegoS32 m_value; // the axis' value
 };
 
 #define HOST_SDL_SCRIPT_EVENTS 128
@@ -181,7 +193,7 @@ static LegoBool32 s_scriptHoldsFocus = FALSE;
 // Marks the window events the script pushes (in data1).
 #define HOST_SDL_SCRIPT_MARK 0x4c523245
 
-static void HostSdlScriptAdd(Uint32 p_at, LegoS32 p_kind, SDL_Scancode p_scancode)
+static void HostSdlScriptAdd(Uint32 p_at, LegoS32 p_kind, LegoS32 p_code)
 {
 	// Kept in time order (taps add an "up" that may come after later entries).
 	if (s_scriptCount >= HOST_SDL_SCRIPT_EVENTS) {
@@ -194,7 +206,7 @@ static void HostSdlScriptAdd(Uint32 p_at, LegoS32 p_kind, SDL_Scancode p_scancod
 	}
 	s_script[at].m_at = p_at;
 	s_script[at].m_kind = p_kind;
-	s_script[at].m_scancode = p_scancode;
+	s_script[at].m_code = p_code;
 	++s_scriptCount;
 }
 
@@ -256,6 +268,41 @@ static void HostSdlReadScript()
 			HostSdlScriptAdd(at, HOST_SDL_SCRIPT_DOWN, scancode);
 			HostSdlScriptAdd(at + 100, HOST_SDL_SCRIPT_UP, scancode);
 		}
+#if SDL_VERSION_ATLEAST(2, 24, 0)
+		else if (name != NULL && strcmp(what, "padaxis") == 0) {
+			char* value = strchr(name, ' ');
+			if (value == NULL) {
+				continue;
+			}
+			*value++ = '\0';
+			SDL_GameControllerAxis axis = SDL_GameControllerGetAxisFromString(name);
+			if (axis == SDL_CONTROLLER_AXIS_INVALID) {
+				continue;
+			}
+			HostSdlScriptAdd(at, HOST_SDL_SCRIPT_PAD_AXIS, axis);
+			for (LegoS32 i = 0; i < s_scriptCount; ++i) {
+				if (s_script[i].m_at == at && s_script[i].m_kind == HOST_SDL_SCRIPT_PAD_AXIS &&
+					s_script[i].m_code == axis) {
+					s_script[i].m_value = atoi(value);
+				}
+			}
+		}
+		else if (name != NULL && strncmp(what, "pad", 3) == 0) {
+			SDL_GameControllerButton button = SDL_GameControllerGetButtonFromString(name);
+			if (button == SDL_CONTROLLER_BUTTON_INVALID) {
+				continue;
+			}
+			if (strcmp(what, "paddown") == 0 || strcmp(what, "padtap") == 0) {
+				HostSdlScriptAdd(at, HOST_SDL_SCRIPT_PAD_DOWN, button);
+			}
+			if (strcmp(what, "padup") == 0) {
+				HostSdlScriptAdd(at, HOST_SDL_SCRIPT_PAD_UP, button);
+			}
+			if (strcmp(what, "padtap") == 0) {
+				HostSdlScriptAdd(at + 100, HOST_SDL_SCRIPT_PAD_UP, button);
+			}
+		}
+#endif
 	}
 }
 
@@ -267,6 +314,24 @@ static void HostSdlPushScriptEvents()
 	Uint32 now = SDL_GetTicks();
 	while (s_scriptNext < s_scriptCount && s_script[s_scriptNext].m_at <= now) {
 		const HostSdlScriptEvent* entry = &s_script[s_scriptNext++];
+		if (entry->m_kind == HOST_SDL_SCRIPT_PAD_DOWN || entry->m_kind == HOST_SDL_SCRIPT_PAD_UP ||
+			entry->m_kind == HOST_SDL_SCRIPT_PAD_AXIS) {
+#if SDL_VERSION_ATLEAST(2, 24, 0)
+			static SDL_Joystick* s_pad = NULL;
+			for (int i = 0; s_pad == NULL && i < SDL_NumJoysticks(); ++i) {
+				if (SDL_JoystickIsVirtual(i)) {
+					s_pad = SDL_JoystickOpen(i);
+				}
+			}
+			if (s_pad != NULL && entry->m_kind == HOST_SDL_SCRIPT_PAD_AXIS) {
+				SDL_JoystickSetVirtualAxis(s_pad, entry->m_code, (Sint16) entry->m_value);
+			}
+			else if (s_pad != NULL) {
+				SDL_JoystickSetVirtualButton(s_pad, entry->m_code, entry->m_kind == HOST_SDL_SCRIPT_PAD_DOWN ? 1 : 0);
+			}
+#endif
+			continue;
+		}
 		SDL_Event event;
 		memset(&event, 0, sizeof(event));
 		switch (entry->m_kind) {
@@ -290,7 +355,7 @@ static void HostSdlPushScriptEvents()
 			event.type = entry->m_kind == HOST_SDL_SCRIPT_DOWN ? SDL_KEYDOWN : SDL_KEYUP;
 			event.key.windowID = s_window != NULL ? SDL_GetWindowID(s_window) : 0;
 			event.key.state = entry->m_kind == HOST_SDL_SCRIPT_DOWN ? SDL_PRESSED : SDL_RELEASED;
-			event.key.keysym.scancode = entry->m_scancode;
+			event.key.keysym.scancode = (SDL_Scancode) entry->m_code;
 			break;
 		}
 		SDL_PushEvent(&event);
