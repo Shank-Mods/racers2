@@ -497,11 +497,16 @@ typedef enum _D3DCUBEMAP_FACES {
 
 typedef DWORD D3DCOLOR; // 0xAARRGGBB as a number
 
+// <dsound.h> defines the same record under the same guard (Windows builds
+// with the host layer's records and DirectSound's, as the SDK headers do).
+#ifndef D3DVECTOR_DEFINED
 typedef struct _D3DVECTOR {
 	float x;
 	float y;
 	float z;
 } D3DVECTOR;
+#define D3DVECTOR_DEFINED
+#endif
 
 typedef struct _D3DCOLORVALUE {
 	float r;

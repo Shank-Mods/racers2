@@ -554,6 +554,14 @@ The base services (clock, threads, files) do not use SDL: they are the
 host layer's own POSIX backend (and the generic/Wii backends), so tools and
 a future headless test build need no SDL.
 
+First run (stage 7a, 2026-12-05): the whole SDL2 + OpenGL + mixer +
+pl_mpeg + `settings.ini` build is made on Windows with
+`tools/fork/build_modern.py` (Visual Studio 2022, the SDL2 2.32.10 VC
+package) and passes the regression (29 of 29); how to build and run it,
+and what was found, in `docs/wip/platform-layer.md` (stage 7a). Network play
+has no portable backend yet (`platform/host/hostnetworktypes.h`: without
+DirectPlay the game offers no network sessions).
+
 ### Wii notes
 
 - **Render: GX.** GX is fixed-function like Direct3D 8: TEV stages map to

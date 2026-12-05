@@ -114,6 +114,19 @@
 #define LR2_HOST_MOVIE_RAW 0
 #endif
 
+// Network play (platform/host/hostnetworktypes.h):
+//   LR2_HOST_NETWORK_DPLAY = 1  DirectPlay 8 (the DirectX 8 SDK's headers,
+//                               retail's CoCreateInstance): the default on
+//                               Windows without SDL;
+//   otherwise                   none yet (no network sessions).
+#ifndef LR2_HOST_NETWORK_DPLAY
+#if LR2_HOST_WIN32 && !LR2_HOST_SDL
+#define LR2_HOST_NETWORK_DPLAY 1
+#else
+#define LR2_HOST_NETWORK_DPLAY 0
+#endif
+#endif
+
 // 64-bit integers: VC6 has no `long long`.
 #if defined(_MSC_VER)
 typedef unsigned __int64 HostU64;

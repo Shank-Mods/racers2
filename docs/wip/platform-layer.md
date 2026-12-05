@@ -858,10 +858,159 @@ Not done in stage 6:
 - No regression run of the default portable build: its movie path is
   retail's DirectShow code, unchanged (only wrapped in an `#if`).
 
+## Stage 7a: first run of the SDL2 + OpenGL build on Windows (2026-12-05)
+
+The dress rehearsal for Linux: every portable backend at once (SDL2 window,
+events and input, the software mixer through SDL2 audio, the OpenGL
+renderer, pl_mpeg movies, `settings.ini` instead of the registry, no
+network), built with a modern compiler and run in game on Windows.
+Branch `worktree-agent-a46bf1337172c317f`, based on work/thiscall-windows
+cd0c1cea. SDL2 is the official 2.32.10 Visual C++ development package
+(`SDL2-devel-2.32.10-VC.zip`), outside the repository.
+
+### How to build and run
+
+```sh
+python tools/fork/build_modern.py --sdl2 <SDL2-2.32.10 folder> \
+    --build-dir E:/lr2-work/platform7/sdl --jobs 12 [--incremental]
+python tools/fork/quick_test.py --exe "E:/lr2-work/platform7/sdl/LEGO Racers 2.exe" \
+    --race 0 --game-args "/autodrive" --seconds 40
+python tools/fork/parallel_regression.py --exe "<copy of that folder>/LEGO Racers 2.exe"
+```
+
+`build_modern.py` uses Visual Studio 2022 Build Tools' x86 `cl.exe`/`link.exe`
+and the Windows 10 SDK (VC6 cannot read the SDL2 2.x headers or pl_mpeg's
+C99), reads `sources.txt`, writes only into `--build-dir`, and copies
+`SDL2.dll` next to the exe. Defines: `LR2_PORTABLE`, `LR2_HOST_SDL=1`,
+`LR2_HOST_RENDER_D3D8=0` with `LR2_HOST_RENDER_OWN_TYPES=1`,
+`LR2_HOST_AUDIO_DSOUND=0`, `LR2_HOST_MOVIE_DSHOW=0`,
+`LR2_HOST_MOVIE_PLMPEG=1`, `LR2_HOST_SETTINGS_FILE=1`, `SDL_MAIN_HANDLED`
+(WinMain stays). `--variant d3d8` builds the portable Windows-backend game
+with the same compiler (needs `--directx8-config`; not run this stage). The
+exe is linked at 0x00400000 without ASLR: the test hooks recognise game
+objects by vtable addresses in the image range. A full build takes about
+2 minutes with 12 jobs; the exe imports only KERNEL32, USER32, WINMM,
+SHELL32 and SDL2 (GL through `SDL_GL_GetProcAddress`).
+
+The settings file: the test tools now write `settings.ini` into each
+copy's private user folder with the installation's registry values
+(Language, CDpath, moviespath; `testhooks.write_settings_file`). Without
+it the SDL build stops at "Insert LEGO Racers 2 CD" (no CD path).
+
+### Commits
+
+1. `931384de` Test hooks: `CaptureBackBuffer` in `forktesthooks.cpp` takes
+   `RenderDeviceHandle`/`RenderSurfaceHandle` (separate commit, avoid-listed
+   file: 3 lines; the Direct3D 8 interface pointers in the matching build,
+   so its object is unchanged); the D3D-only bridge overload in
+   `rendererhandles.h` removed. The hooks' frame capture now goes through
+   the render interface, so it works with the GL backend.
+2. `357da1ef` `tools/fork/build_modern.py` and the fixes the build exposed:
+   `util/directx8.h` skips `<d3d8.h>` with `LR2_HOST_RENDER_OWN_TYPES`;
+   `hostrendertypes.h` defines `D3DVECTOR` under the SDK's
+   `D3DVECTOR_DEFINED` guard (`<dsound.h>` has it too); new
+   `platform/host/hostnetworktypes.h` (DirectPlay 8 with
+   `LR2_HOST_NETWORK_DPLAY`, the Windows default without SDL; otherwise the
+   records and methods the game uses and a `HostNetworkCreate` that fails,
+   so no network sessions and no DirectPlay SDK); the four
+   `CoCreateInstance` calls of `controllerrecordingservice.cpp` go through
+   it in portable builds.
+3. `77aa3d84` Test tools: `settings.ini` per copy (separate commit,
+   avoid-listed `testhooks.py`).
+4. `476db00c` GL backend: `LR2_GL_DUMP` draw log (below).
+5. `b25124f0` `build_modern.py`: fixed base 0x00400000.
+6. After the tester's merge check: `bc328563` (`SDL_GetTicks` stand-in in
+   `tests/render/glbackend_test.cpp`, needed by the draw log) and
+   `2c085dbd` (new `platform/host/hosttext.h`: `HostAnsiToWide` /
+   `HostWideToAnsi`, Win32's `MultiByteToWideChar` / `WideCharToMultiByte`
+   with `CP_ACP` on Windows, Latin-1 elsewhere; `controllerrecordingservice.cpp`
+   uses them in portable builds, and converts its twelve provider option
+   names through them instead of `wcscpy` of wide literals, which are not
+   UTF-16 where `wchar_t` is 32 bits). Then merged with work/thiscall-windows
+   58c4272a.
+
+### What runs (all in the background, windowed 640 x 480, private `/savedir`)
+
+| Area | Result |
+| --- | --- |
+| Build | 574 of 574 units with MSVC 19.44 at `/W1`; links |
+| Window, GL context, present | yes (desktop GL 2.1 context through SDL2) |
+| Menus | the start screen and main menu render; the `menu-arcade.keys` script walks 1 Player > Arcade > race (menus 1, 2, 27-34, race states 1-2, 20 scripted keys) |
+| Races | all 24 tracks with `/autodrive` and the 5 attract demos: regression 29 of 29 ok |
+| Shaders, textures, render states, depth, fog, alpha test | right in every track and menu looked at (no draw visibly missing) |
+| Sky, cube-map reflections | sky boxes on every world; the player car's reflection program (stage 1 `BLENDCURRENTALPHA` over a cube map with the reflection vector) is drawn each frame |
+| Stencil shadows | detail 10 / quality 10 (the user's settings): 80 volume draws (INCR/DECR) and the darkening quad per frame; the darkening is faint by design (alpha 0x30) |
+| HUD | positions and text as Direct3D's |
+| Frame capture (hooks) | through the backend (`CopyRects` read-back) |
+| Movies (pl_mpeg) | the three splashes play: window grabs match the ffmpeg-decoded pictures (right way up, colours within 1-2 levels, timing within a frame or two); sound through the SDL audio device (SDL's disk driver): LEGO splash envelope r = 0.998 / 0.997, -0.28 dB; LR2 splash r = 0.980 / 0.981, -0.90 dB |
+| Music and effects in a race | heard through the SDL device (disk driver capture: -6..-16 dBFS with the channels apart) |
+| Input | SDL keyboard backend in use; keys came from the `/inputscript` hook (it merges after the backend's read). Real key presses, mouse and pads not tried (no foreground runs) |
+
+### Picture comparison with Direct3D 8 (the VC6 matching exe)
+
+- Same size first: retail's windowed `/width 640 /height 480` is the outer
+  window (client 630 x 447); SDL makes the client 640 x 480. Started with
+  `/width 650 /height 513` the Direct3D client is 640 x 480 too.
+- "Insert CD" screen (static, 2D): 99.97% of pixels identical, the rest in
+  the Enter-key glyph (max 29 levels).
+- Main menu at 8 s (both started through Explorer): the same picture,
+  geometry and text positions identical; 8.5% of pixels identical, 79% within
+  3-8 levels, GL slightly darker in red (mean -3). Cause: the GL backend
+  reports no DXT formats (its `D3DXLoadSurfaceFromSurface` cannot compress),
+  so the game keeps textures uncompressed where Direct3D compresses them at
+  load. Checked: a build that answers DXT from the context gives exactly
+  Direct3D's colour on the background (22, 50, 255 against 16, 49, 255),
+  but then the textures the game compresses through D3DX stay empty (panel,
+  button icons), so that change was not kept. The GL picture is the
+  closer one to the source art.
+- Races and demos (regression shots at 10/30/60 s, both exes): the same
+  scenes, effects (snow, rain, stealth translucency, lens flares, water,
+  sky) and HUD; frames are at different race times (the GL build loads a
+  race about 2-3 s faster), so no pixel comparison.
+
+### Found and not fixed
+
+- **High frame rates**: the GL build runs the menus at about 2400 frames
+  per second (Direct3D 8: about 300; neither waits for vsync windowed). In
+  some runs the highlighted menu item's flash then stayed at its dimmest
+  phase for the whole run (draw log: alpha 0x46 at 6 and 8 s); in another
+  it flashed normally. The flash is `sin(3 pi t)` of the record's animation
+  time; the frame delta at those rates is the suspect. A port wants a frame
+  cap or vsync in windowed mode (not added: the D3D path never waits).
+- DXT: see above (a CPU DXT encoder in `HostRenderLoadSurfaceFromSurface`
+  would let the GL backend offer it).
+- Render to texture not reached in the runs (as with Direct3D's traces).
+- Networking: no backend (`hostnetworktypes.h`).
+- The `/exitafter` hook does not end the game while a movie plays (the
+  movie loop runs no game frames; retail's DirectShow path is the same).
+
+### Regression
+
+`parallel_regression.py --jobs 4` with the GL exe: **29 of 29 ok**
+(24 tracks with `/autodrive`, 5 attract demos, 65 s each, picture changing
+in every case; race states 1-2 reached in every track, the demos 1-3),
+8.8 min, run twice: the first run (exe with the linker's default dynamic
+base) also passed but its test log had no race fields, which led to the
+fixed-base commit; the second run is the one quoted. The matching exe on
+the same day: 29 of 29 ok. The user's saves were unchanged
+(md5 before and after).
+
+### Verification of the matching build
+
+`objcmp.py` 574 objects, 0 with different code or data (after each
+commit, against a build of cd0c1cea; after the merge, against a build of
+58c4272a); `compare.py` exit 0: 2267 exact, 23 near before the merge,
+2276 exact, 23 near, 3085 implemented after it. `portable_check.py`:
+clang-cl 571/574 (the 3 DirectShow units), avr32 GCC 508/574, 0 game-code
+failures; backend variants 29/29; render without the SDK 104/104. Unit
+tests: 130 OK. The GL regression after the two fixes (before the merge):
+29 of 29 ok; after the merge a quick race run ok.
+
 ## Next
 
-Stage 5 part 2 is done without a GL run (above); next a first SDL2 + GL
-build and run (`docs/renderer-port.md` 3.8 and 3.9).
+Stage 7a done (above): the SDL2 + GL build runs on Windows. Next: the
+same build on Linux (POSIX host, GCC, the Linux SDL2), real keyboard and
+pad input, a frame cap, DXT through a CPU encoder or off.
 Also pending: a first real SDL2 build on Linux to check the stage-2, 3 and
 4 SDL2 backends (window, events, keyboard, pads, rumble, and sound through
 the mixer). Stage 6: add pl_mpeg once the user approves the download
