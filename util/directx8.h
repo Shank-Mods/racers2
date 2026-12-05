@@ -41,7 +41,12 @@
 #include <basetsd.h>
 #endif
 
+// A portable Windows build with the host layer's own Direct3D 8 records
+// (LR2_HOST_RENDER_OWN_TYPES, the OpenGL renderer) takes only DirectInput's
+// and DirectSound's records from here, so it needs no DirectX 8 SDK.
+#if !defined(LR2_HOST_RENDER_OWN_TYPES) || !LR2_HOST_RENDER_OWN_TYPES
 #include <d3d8.h>
+#endif
 #include <dinput.h>
 #include <dsound.h>
 

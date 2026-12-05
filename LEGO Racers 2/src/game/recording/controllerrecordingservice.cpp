@@ -1,7 +1,11 @@
 #include "game/recording/controllerrecordingservice.h"
 
 #include "core/debug/diagnostics.h"
+#if LR2_PLATFORM_LAYER
+#include "platform/host/hostnetworktypes.h"
+#else
 #include "directplay8.h"
+#endif
 #include "input/controller/inputcontrollermanager.h"
 #include "memory/memoryblock.h"
 #include "memory/memoryheap.h"
@@ -490,6 +494,18 @@ LegoBool32 ControllerRecordingService::Initialize(
 	((ControllerRecordingMessageQueue*) ((LegoU8*) this + 0x9c))->Initialize(p_settings->m_receiveBufferCapacity);
 	((ControllerRecordingProviderMap*) ((LegoU8*) this + 0xc0))->Initialize(p_settings->m_providerMapCapacity);
 
+#if LR2_PLATFORM_LAYER
+	if (HostNetworkCreate(CLSID_DirectPlay8Peer, IID_IDirectPlay8Peer, (void**) &m_primaryProvider) != 0) {
+		return FALSE;
+	}
+	if (HostNetworkCreate(
+			CLSID_DirectPlay8LobbiedApplication,
+			IID_IDirectPlay8LobbiedApplication,
+			(void**) &m_secondaryProvider
+		) != 0) {
+		return FALSE;
+	}
+#else
 	if (CoCreateInstance(CLSID_DirectPlay8Peer, NULL, 1, IID_IDirectPlay8Peer, (void**) &m_primaryProvider) != 0) {
 		return FALSE;
 	}
@@ -502,6 +518,7 @@ LegoBool32 ControllerRecordingService::Initialize(
 		) != 0) {
 		return FALSE;
 	}
+#endif
 	if (((IDirectPlay8Peer*) m_primaryProvider)->Initialize(NULL, ControllerRecordingPeerMessageHandler, 0) != 0) {
 		return FALSE;
 	}
@@ -837,6 +854,14 @@ LegoBool32 ControllerRecordingService::SelectServiceProvider(
 	m_selectedServiceProvider = p_providerIndex;
 	LegoU8* provider = (LegoU8*) m_serviceProviderRecords + p_providerIndex * 0x9c;
 	IDirectPlay8Address* serviceAddress = NULL;
+#if LR2_PLATFORM_LAYER
+	if (HostNetworkCreate(CLSID_DirectPlay8Address, IID_IDirectPlay8Address, (void**) &m_serviceProviderAddress) != 0) {
+		return FALSE;
+	}
+	if (HostNetworkCreate(CLSID_DirectPlay8Address, IID_IDirectPlay8Address, (void**) &m_deviceAddress) != 0) {
+		return FALSE;
+	}
+#else
 	if (CoCreateInstance(
 			CLSID_DirectPlay8Address,
 			NULL,
@@ -849,6 +874,7 @@ LegoBool32 ControllerRecordingService::SelectServiceProvider(
 	if (CoCreateInstance(CLSID_DirectPlay8Address, NULL, 1, IID_IDirectPlay8Address, (void**) &m_deviceAddress) != 0) {
 		return FALSE;
 	}
+#endif
 	serviceAddress = (IDirectPlay8Address*) m_serviceProviderAddress;
 	if (serviceAddress->SetSP((const GUID*) provider) != 0) {
 		return FALSE;
