@@ -214,7 +214,7 @@ LegoU32 MenuCarPreviewSelector::HandleInput(LegoU32* p_result, const LegoU32* p_
 	return 0;
 }
 
-// STUB: LEGORACERS2 0x0042baa0
+// FUNCTION: LEGORACERS2 0x0042baa0
 void MenuCarPreviewSelector::Reset()
 {
 	if (m_disabled == 0) {
@@ -227,7 +227,7 @@ void MenuCarPreviewSelector::Reset()
 		m_cameraLease = -1;
 	}
 	ReleaseLighting();
-	ResetCarDisplay((CarDisplay*) m_carDisplay);
+	((CarDisplay*) m_carDisplay)->Reset();
 }
 
 // STUB: LEGORACERS2 0x0042bb00

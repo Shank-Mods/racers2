@@ -150,8 +150,7 @@ void NetworkAppLayer::ScheduleNetworkPeerDeparture(LegoU32 p_key, LegoU32 p_dela
 	m_players[index].m_departureFrame = frame;
 	LegoU32 message[3] = {0x19, p_key, g_inputControllerManager->m_unk0x1c + p_delay};
 	LegoU32* payloadKey = m_payloads.AllocateNetworkPayloadKey();
-	g_controllerRecordingService->m_vtable
-		->m_processValue(g_controllerRecordingService, NULL, message, sizeof(message), 0x4b, 0, payloadKey);
+	DecompThiscall(&g_controllerRecordingService->m_vtable->m_processValue, g_controllerRecordingService, message, sizeof(message), 0x4b, 0, payloadKey);
 }
 
 // STUB: LEGORACERS2 0x004937f0

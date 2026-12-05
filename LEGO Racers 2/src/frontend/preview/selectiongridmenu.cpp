@@ -499,7 +499,7 @@ static inline void HideUnusedSelectionGridParts(SelectionGrid* p_grid)
 	}
 	for (index = p_grid->m_displaysUsed; index < 8; ++index) {
 		if (p_grid->m_displays[index] != NULL) {
-			ResetCarDisplay((CarDisplay*) p_grid->m_displays[index]);
+			((CarDisplay*) p_grid->m_displays[index])->Reset();
 		}
 	}
 	for (index = p_grid->m_countRecordsUsed; index < 8; ++index) {

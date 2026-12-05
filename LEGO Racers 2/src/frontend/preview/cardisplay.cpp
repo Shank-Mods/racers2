@@ -1122,22 +1122,22 @@ void CarDisplay::UpdateCarDisplayChoice(
 }
 
 // STUB: LEGORACERS2 0x0046a880
-void ResetCarDisplay(CarDisplay* p_display)
+void CarDisplay::Reset()
 {
 	for (LegoS32 partIndex = 0; partIndex < 36; ++partIndex) {
-		GameObject* part = (GameObject*) p_display->m_parts[partIndex];
+		GameObject* part = (GameObject*) m_parts[partIndex];
 		LegoU32* flags = (LegoU32*) ((LegoU8*) part + 8);
 		*flags |= 8;
 	}
 
-	for (LegoS32 nameIndex = p_display->m_activeCount - 1; nameIndex >= 0; --nameIndex) {
-		MarkCarDisplayObjectForRemoval((GameObject*) p_display->m_nameObjects[nameIndex]);
+	for (LegoS32 nameIndex = m_activeCount - 1; nameIndex >= 0; --nameIndex) {
+		MarkCarDisplayObjectForRemoval((GameObject*) m_nameObjects[nameIndex]);
 	}
-	p_display->m_activeCount = 0;
-	p_display->m_selectedChoice = 0;
+	m_activeCount = 0;
+	m_selectedChoice = 0;
 }
 
-// STUB: LEGORACERS2 0x0046a8e0
+// FUNCTION: LEGORACERS2 0x0046a8e0
 void CarDisplay::ApplyCarDisplayChoice(
 	const LegoU32* p_choiceRecord,
 	const LegoFloat* p_vehicleData,
@@ -1146,7 +1146,7 @@ void CarDisplay::ApplyCarDisplayChoice(
 )
 {
 	if (m_activeCount > 0) {
-		ResetCarDisplay(this);
+		Reset();
 	}
 	UpdateCarDisplayChoice(p_choiceRecord, p_vehicleData, p_rotation, p_mode);
 	m_selectedChoice = (LegoS32) p_choiceRecord;

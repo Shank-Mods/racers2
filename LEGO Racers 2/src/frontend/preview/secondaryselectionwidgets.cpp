@@ -242,7 +242,7 @@ void SelectionGrid::HideSecondarySelectionGrid()
 	}
 	for (LegoS32 display = 0; display < 8; ++display) {
 		if (m_displays[display] != NULL) {
-			ResetCarDisplay((CarDisplay*) m_displays[display]);
+			((CarDisplay*) m_displays[display])->Reset();
 		}
 	}
 	GlobalOverlaySprite** arrows = (GlobalOverlaySprite**) ((LegoU8*) this + 0x1eac);

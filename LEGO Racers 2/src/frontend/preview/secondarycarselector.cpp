@@ -2754,7 +2754,7 @@ void SecondaryCarSelector::FinishSecondaryCarSelection()
 		DecompThiscallFunctionVoid(&ClearSecondaryNpcTextMode, g_gameController.m_npcTextManager, 0);
 	}
 	m_builder->ClearSecondaryBrickBuilder();
-	ResetCarDisplay(m_display);
+	m_display->Reset();
 	((SecondarySpriteSet*) m_spriteSet)->HideSecondarySpriteSet();
 	m_grid.HideSecondarySelectionGrid();
 	if (m_bricksLeftText != NULL) {
