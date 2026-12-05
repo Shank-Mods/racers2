@@ -112,7 +112,21 @@ def from_dict(car):
 
 
 def to_json(data, models=None):
-    return json.dumps(to_dict(data, models), indent=1)
+    """JSON text with one brick per line."""
+    car = to_dict(data, models)
+    lines = ["{"]
+    keys = list(car)
+    for i, key in enumerate(keys):
+        end = "," if i + 1 < len(keys) else ""
+        if key == "bricks":
+            lines.append('  "bricks": [')
+            for k, brick in enumerate(car["bricks"]):
+                lines.append("    " + json.dumps(brick) + ("," if k + 1 < len(car["bricks"]) else ""))
+            lines.append("  ]" + end)
+        else:
+            lines.append("  %s: %s%s" % (json.dumps(key), json.dumps(car[key]), end))
+    lines.append("}")
+    return "\n".join(lines)
 
 
 def from_json(text):

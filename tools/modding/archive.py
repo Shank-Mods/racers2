@@ -220,6 +220,10 @@ def layout(folder, relayout=False, log=print):
     size = -(-max(len(stream), 1) // gtc.BLOCK) * gtc.BLOCK
     stream.extend(bytes(size - len(stream)))
     log("%d files, %d changed, %d moved to the end, %d new" % (len(entries), len(changed), len(appended), len(new_names)))
+    for name in (changed + new_names)[:20]:
+        log("  %s %s" % ("new    " if name in new_names else "changed", name))
+    if len(changed) + len(new_names) > 20:
+        log("  ...")
     return entries, bytes(stream), manifest, changed + new_names
 
 

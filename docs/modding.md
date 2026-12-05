@@ -75,8 +75,10 @@ $box = "E:\mods\game\GAME DATA\FRONTEND\FRONTEND BITS\MENU BOXES\STANDARD\MENU B
 & $py tools\modding\lr2mod.py play E:\mods\play --seconds 12 --shots 11
 ```
 
-`pack` reports `2 changed` and recompresses only the 4 blocks the two
-files touch. The main menu then reads **MODDED MENU** / **1 MODDER** on a
+`pack` reports `2 changed` (and lists them) and recompresses only the 4
+blocks the two files touch. Keep your working files (the `.txt`, the `.png`)
+outside the extracted folder: every file in it that the archive does not
+have is added to the archive as a new file (`pack` lists those as `new`). The main menu then reads **MODDED MENU** / **1 MODDER** on a
 green box, and a race (`play ... --race 0 --game-args "/autodrive"`) runs
 as normal. (In the run here, step 3's "image editor" was a three-line
 script that swapped the green and blue channels.)
