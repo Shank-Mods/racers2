@@ -1367,8 +1367,9 @@ LegoU32 ControllerRecordingService::HandleDirectPlayMessage(void* p_messageRecor
 				newRecord->m_inputValues[index] = 0xffffffff;
 				newRecord->m_frameNumbers[index] = 0xffffffff;
 			}
-			LegoU32 newValue = (LegoU32) m_recordCount;
-			++m_recordCount;
+			// The next player number (+0x18, zeroed at start-up, never reset;
+			// retail 0x004f322a). AllocateRecord already counted the record.
+			LegoU32 newValue = m_unk0x18++;
 			newRecord->m_value = newValue;
 			newRecord->m_occupied = (info->dwPlayerFlags & 4) != 0 ? 1 : 0;
 			if ((info->dwPlayerFlags & 2) != 0) {
