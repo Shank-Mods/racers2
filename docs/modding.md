@@ -38,6 +38,8 @@ default it is taken from `reccmp-user.yml`.
 | `car-to-json IN.ccd OUT.json` / `json-to-car IN.json OUT.ccd` | Ready-built cars (`GAME DATA\CAR BUILDER\<world>\*.CCD`) to JSON and back; bricks are named from `UNIQUEBRICKS.TXT`. |
 | `texture-to-png IN.MIP OUT.png` / `png-to-texture IN.png OUT.MIP` | Textures to PNG and back, in the original's format (bit depth, palette, mip levels). |
 | `world-to-json IN.WRL OUT.json` / `json-to-world IN.json OUT.WRL` | Worlds (`GAME DATA\SAVED WORLDS\*.WRL`: every object of an island and its tracks) to JSON, one object per line, and back. |
+| `sound-to-wav IN.AIF OUT.wav` / `wav-to-sound IN.wav OUT.AIF` | Sound effects (`GAME DATA\SOUNDS\...`, 325 files) to WAV and back (16-bit PCM; any rate, mono or stereo). |
+| `music-to-wav IN OUT.wav` / `wav-to-music IN.wav OUT --like ORIGINAL` | Music (on the CD: `game data\music\<world>.<n>`, MS-ADPCM) to WAV, and a WAV back into the game's ADPCM format. |
 | `model-info IN.MD2` | What a model contains (textures, parts). |
 | `model-to-obj IN.MD2 OUT.obj --textures FOLDER` | Model to Wavefront OBJ + MTL, with its textures as PNG (FOLDER = an extracted archive). |
 | `model-to-gltf IN.MD2 OUT.gltf --textures FOLDER` | Model to glTF 2.0 (Blender, Windows 3D Viewer, web viewers). |
@@ -129,8 +131,8 @@ checkpoints, AI routes, splines, lights, sounds, water. The JSON has one
 object per line:
 
 ```json
-{"class": "cCheckPoint", "flags": "0x00200082", "name": "new checkpiont (10)", "name2": "",
- "position": [179.08255, 91.58659, -5.6847963], "rotation": [0.0, 0.71, 0.0, 0.71],
+{"class": "cCheckPoint", "flags": "0x00200082", "name": "new checkpiont (10)", "name2": "CP Supervisor Track 1",
+ "position": [179.08255, 91.58659, -5.6847963], "rotation": [0.0, -0.79041225, 0.0, 0.6125753],
  "surface": [0.8, 0.8], "property": 2, "model": "game data\\Common\\models\\start lights\\start_lights.MD2",
  "values": [...]}
 ```
@@ -149,6 +151,41 @@ Verified in game: raising the Sandy Bay track 1 start lights (the object
 `position[1]`, packing and playing `--race 0` shows the gantry floating
 above the track, and the race runs; the checkpoint itself (its gate is in
 `values`) is unchanged.
+
+### Sounds and music
+
+`sound-to-wav` / `wav-to-sound`: the game's sound effects are AIFF files;
+every original converts to WAV and back to the same bytes. Your WAV must be
+16-bit PCM; mono or stereo and the sample rate are up to you (the originals
+are mono, 11025, 22050 or 44100 Hz).
+
+Which sound is which: the folder names help (`FRONT END`, `WEAPONS`,
+`IMPACTS` ...). On the main menu, moving the highlight up or down plays
+`FRONT END\HORIZONT.AIF` (not `UPDOWN.AIF`).
+
+Verified in game (portable build with the software mixer, its output
+captured with `LR2_AUDIO_CAPTURE`): with `HORIZONT.AIF` replaced by a 0.5 s
+1 kHz tone through `/moddir`, the three scripted DOWN presses play 0.5 s
+sounds that correlate 0.99 with the tone; without the mod they are 0.114 s
+and correlate 0.94 with the original. The command:
+
+```powershell
+& $py tools\modding\lr2mod.py play --env "LR2_AUDIO_CAPTURE=E:\mods\menu.wav" "C:\Program Files (x86)\LEGO Media\LEGO Racers 2" --exe "build\portable-mixer\LEGO Racers 2.exe" --game-args "/nomusic /moddir E:\mods\loose" --keys "6:tap DOWN; 8:tap DOWN" --seconds 12
+```
+
+(`build\portable-mixer` = `tools/build.py --define LR2_PORTABLE --define
+LR2_HOST_AUDIO_DSOUND=0`; the capture lands in `menu-3.wav`, the third
+device the game opens.)
+
+Music is not in the archive: the game streams it from the CD folder
+(`game data\music` under the registry's `CDpath`). `music-to-wav` decodes a
+track exactly as the game does; `wav-to-music --like ORIGINAL` encodes a WAV
+in the original's format (MS-ADPCM, stereo, 1024-byte blocks; a mono WAV is
+doubled; about 25 dB signal to noise, normal for 4-bit ADPCM), and gives the
+original bytes back when the sound is unchanged. To hear a new track the
+file has to replace the one in that CD folder (a copy of the CD's files and
+`CDpath` pointing at it; the portable SDL build reads `CDpath` from its
+`settings.ini`). Not tried in game yet.
 
 ### Cars (`*.CCD`)
 

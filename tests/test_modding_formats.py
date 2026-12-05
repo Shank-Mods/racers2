@@ -2,6 +2,7 @@
 textures, models. Synthetic cases always run; the retail cases need the
 installed game (reccmp-user.yml) and read files straight from its archive."""
 import json
+import math
 import os
 import struct
 import unittest
@@ -9,6 +10,7 @@ import zlib
 
 from modding_common import game_archive
 
+import audio  # noqa: E402
 import cars  # noqa: E402
 import models  # noqa: E402
 import pngio  # noqa: E402
@@ -236,6 +238,70 @@ class WorldsTest(unittest.TestCase):
             world = json.loads(worlds.to_json(data))
             self.assertFalse([r for r in world["records"] if "body_hex" in r], name)
             self.assertEqual(worlds.build(world), data, name)
+
+
+MUSIC_DIR = r"V:\install\game data\music"
+
+
+def music_template(frames=3000):
+    """A small stereo MS-ADPCM file in the retail layout (built with our
+    own encoder from a silent template whose header mirrors retail's)."""
+    fmt = struct.pack("<HHIIHHHHH", 2, 2, 22050, 22311, 1024, 4, 32, 1012, 7)
+    fmt += struct.pack("<14h", 256, 0, 512, -256, 0, 0, 192, 64, 240, 0, 460, -208, 392, -232)
+    silent = bytes(14) + bytes(1010)
+    body = b"WAVE" + b"fmt " + struct.pack("<I", len(fmt)) + fmt
+    body += b"fact" + struct.pack("<II", 4, 1012) + b"data" + struct.pack("<I", len(silent)) + silent
+    return b"RIFF" + struct.pack("<I", len(body)) + body
+
+
+class AudioTest(unittest.TestCase):
+    def test_aiff_synthetic(self):
+        samples = [int(10000 * math.sin(i / 7.0)) for i in range(1001)]
+        for channels, rate in ((1, 22050), (1, 11025), (2, 44100)):
+            data = audio.build_aiff(channels, rate, samples[:1000])
+            ch, r, back, _ = audio.parse_aiff(data)
+            self.assertEqual((ch, r, back), (channels, rate, samples[:1000]))
+        self.assertEqual(len(audio.build_aiff(1, 22050, samples)) % 2, 0)  # odd SSND padded
+
+    def test_music_encoder(self):
+        import tempfile
+
+        template = music_template()
+        frames = 5000
+        samples = []
+        for i in range(frames):
+            samples += [int(8000 * math.sin(i / 9.0)), int(6000 * math.sin(i / 5.0))]
+        data = audio.encode_music(2, 22050, samples, template)
+        ch, rate, back = audio.decode_music(data)
+        self.assertEqual((ch, rate, len(back)), (2, 22050, len(samples)))
+        err = sum((a - b) ** 2 for a, b in zip(samples, back))
+        signal = sum(a * a for a in samples)
+        self.assertGreater(10 * math.log10(signal / err), 20)  # 4-bit ADPCM: about 25 dB
+        # Decoded music written again unchanged: the same bytes.
+        self.assertEqual(audio.encode_music(ch, rate, back, data), data)
+        with tempfile.TemporaryDirectory() as tmp:
+            path = os.path.join(tmp, "x.wav")
+            audio.write_wav(path, ch, rate, back)
+            self.assertEqual(audio.read_wav(path), (ch, rate, back))
+
+    @unittest.skipUnless(game_archive(), "needs the installed game")
+    def test_retail_sounds(self):
+        names = retail_names(".AIF")
+        self.assertEqual(len(names), 325)
+        for name in names:
+            data = retail(name)
+            ch, rate, samples, _ = audio.parse_aiff(data)
+            self.assertEqual(audio.build_aiff(ch, rate, samples), data, name)
+
+    @unittest.skipUnless(os.path.isdir(MUSIC_DIR), "needs the game CD (music)")
+    def test_retail_music(self):
+        with open(os.path.join(MUSIC_DIR, "xalax.3"), "rb") as f:
+            data = f.read()
+        ch, rate, samples = audio.decode_music(data)
+        self.assertEqual(audio.encode_music(ch, rate, samples, data), data)
+        louder = [max(-32768, min(32767, s * 2)) for s in samples[:20240]]
+        new = audio.encode_music(ch, rate, louder, data)
+        self.assertEqual(audio.decode_music(new)[2].__len__(), len(louder))
 
 
 class ModelsTest(unittest.TestCase):

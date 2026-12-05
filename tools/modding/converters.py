@@ -117,7 +117,63 @@ def json_to_world(a):
         _write(a.output, worlds.from_json(f.read()))
 
 
+def sound_to_wav(a):
+    import audio
+
+    audio.aiff_to_wav(_read(a.input), a.output)
+    print("wrote %s" % a.output)
+
+
+def wav_to_sound(a):
+    import audio
+
+    _write(a.output, audio.wav_to_aiff(a.input))
+
+
+def music_to_wav(a):
+    import audio
+
+    channels, rate, samples = audio.decode_music(_read(a.input))
+    audio.write_wav(a.output, channels, rate, samples)
+    print("wrote %s (%d channels, %d Hz, %.1f s)" % (a.output, channels, rate, len(samples) / channels / rate))
+
+
+def wav_to_music(a):
+    import audio
+
+    like = a.like or a.output
+    if not os.path.exists(like):
+        raise SystemExit("wav-to-music needs an original music file as a template: --like FILE")
+    template = _read(like)
+    channels, rate, samples = audio.read_wav(a.input)
+    data = audio.encode_music(channels, rate, samples, template)
+    _write(a.output, data)
+    if data == template:
+        print("sound unchanged: the file is identical to the template")
+
+
 def add_commands(sub):
+    s = sub.add_parser("sound-to-wav", help="sound effect .AIF -> WAV")
+    s.add_argument("input")
+    s.add_argument("output")
+    s.set_defaults(func=sound_to_wav)
+
+    s = sub.add_parser("wav-to-sound", help="16-bit PCM WAV -> sound effect .AIF")
+    s.add_argument("input")
+    s.add_argument("output")
+    s.set_defaults(func=wav_to_sound)
+
+    s = sub.add_parser("music-to-wav", help="music file (CD: game data\\music\\<world>.<n>) -> WAV")
+    s.add_argument("input")
+    s.add_argument("output")
+    s.set_defaults(func=music_to_wav)
+
+    s = sub.add_parser("wav-to-music", help="16-bit PCM WAV -> music file (MS-ADPCM, as the template)")
+    s.add_argument("input")
+    s.add_argument("output")
+    s.add_argument("--like", help="the original music file (default: OUTPUT, when it exists)")
+    s.set_defaults(func=wav_to_music)
+
     s = sub.add_parser("world-to-json", help="world .wrl -> JSON (one object per line)")
     s.add_argument("input")
     s.add_argument("output")
