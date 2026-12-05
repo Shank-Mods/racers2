@@ -1,3 +1,4 @@
+#include "floatorder.h"
 #include "audio/service/audioservice.h"
 #include "game/character/charactervisualbehavior.h"
 #include "game/objects/gameanimatedobject.h"
@@ -52,10 +53,9 @@ void __fastcall ApplyCharacterBodyMotion(GameObject* p_body, void*, LegoFloat p_
 	if (target.Dot(&target) < 0.001f) {
 		flags |= 8;
 	}
-	LegoFloat speed = BodyField<LegoFloat>(p_body, 0x2f4);
-	target.m_x = target.m_x * p_scale * speed;
-	target.m_y = target.m_y * p_scale * speed;
-	target.m_z = target.m_z * p_scale * speed;
+	// Retail scales by p_scale first, then by the walking speed.
+	target.Scale(p_scale);
+	target.Scale(BodyField<LegoFloat>(p_body, 0x2f4));
 	Vector3 delta = target;
 	delta.Subtract(&BodyField<Vector3>(p_body, 0x118));
 	LegoFloat projected = delta.Dot(&BodyField<Vector3>(p_body, 0x2ac));
@@ -65,12 +65,11 @@ void __fastcall ApplyCharacterBodyMotion(GameObject* p_body, void*, LegoFloat p_
 		correction.Scale(projected);
 		delta.Subtract(&correction);
 	}
-	LegoFloat inverseStep = 1.0f / g_currentSimulationStep;
-	LegoFloat forceScale = BodyField<LegoFloat>(p_body, 0x178) * 0.4f;
-	Vector3 force;
-	force.m_x = forceScale * inverseStep * delta.m_x;
-	force.m_y = delta.m_y * inverseStep * forceScale;
-	force.m_z = inverseStep * delta.m_z * forceScale;
+	// The velocity change per second, then times 0.4 of the mass (+0x178), in
+	// retail's order.
+	Vector3 force = delta;
+	force.Scale(1.0f / g_currentSimulationStep);
+	force.Scale(BodyField<LegoFloat>(p_body, 0x178) * 0.4f);
 	LegoFloat& timer = BodyField<LegoFloat>(p_body, 0x2f8);
 	if (p_preserveTimer == 0) {
 		timer = 0.0f;
@@ -112,22 +111,12 @@ void __fastcall ApplyCharacterBodyMotion(GameObject* p_body, void*, LegoFloat p_
 // STUB: LEGORACERS2 0x00452a80
 void __fastcall TurnCharacterBody(GameObject* p_body, void*, LegoFloat p_degrees)
 {
-	LegoFloat angle = 3.1415927410125732f * 0.0055555556900799274f * p_degrees * g_currentSimulationStep * 0.5f;
-	LegoFloat sine;
-	LegoFloat cosine;
-#if LR2_MSVC_X86_TRICKS
-	__asm {
-		fld angle
-		fcos
-		fstp cosine
-		fld angle
-		fsin
-		fstp sine
-	}
-#else
-	cosine = (LegoFloat) cos(angle);
-	sine = (LegoFloat) sin(angle);
-#endif
+	// Half this step's turn in radians, multiplied in retail's order.
+	LegoFloat radiansPerDegree = KeepFloatOrder(g_pi * 0.0055555556900799274f);
+	LegoFloat radians = KeepFloatOrder(radiansPerDegree * p_degrees);
+	LegoFloat angle = KeepFloatOrder(radians * g_currentSimulationStep) * 0.5f;
+	LegoFloat cosine = (LegoFloat) cos(angle);
+	LegoFloat sine = (LegoFloat) sin(angle);
 	Vector3 axis = BodyField<Vector3>(p_body, 0x2c4);
 	Quaternion orientation;
 	orientation.m_x = axis.m_x * sine;

@@ -1,0 +1,36 @@
+# Boss race handling test (retail and rebuild, docs/wip/matching.md
+# "Handling", "Boss races"): the startup movies (retail), then 1 Player >
+# Arcade > Sandy Bay track 1 with the defaults, as handling-long.keys. Retail
+# has no /race: phystrace's --poke turns the race into world W's boss race at
+# PrepareSecondarySessionPlayers (session mode 6, world W, track 5), the
+# rebuild runs /race W /track 5 with the controls injected. Then about 60 s of
+# driving with this PC's WASD set: throttle with steering both ways, the fire
+# key (SPACE), the brick boost (LSHIFT) and reversing (X).
+125:tap RETURN
+131:tap DOWN
+132:tap RETURN
+138:tap RETURN
+144:tap RETURN
+150:tap RETURN
+156:tap RETURN
+162:tap RETURN
+168:tap RETURN
+174:tap RETURN
+184:hold W 20
+190:hold A 0.8
+194:hold D 1.2
+198:tap SPACE
+200:hold LSHIFT 1
+203:hold A 1.5
+206:hold W 40
+207:hold D 1
+211:hold A 1
+215:tap SPACE
+218:hold LSHIFT 1
+222:hold D 2
+227:hold A 1.5
+231:tap SPACE
+234:hold D 1
+237:hold LSHIFT 1
+240:hold A 1
+244:hold D 1

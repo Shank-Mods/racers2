@@ -1,5 +1,6 @@
 #include "game/ai/bergaiobject.h"
 
+#include "floatorder.h"
 #include "game/controller/gamecontroller.h"
 #include "game/objects/gameeventnames.h"
 #include "game/objects/gameobjectdispatch.h"
@@ -206,7 +207,8 @@ void BergAIObject::Reset()
 	m_busy = 1;
 	m_arrived = 1;
 	m_frame = 1;
-	m_topSpeed = halfSpeed * GetGameControllerSession()->m_unk0x20 + halfSpeed;
+	// Retail's grouping (VC6 would factor it into (difficulty + 1) * half).
+	m_topSpeed = KeepFloatOrder(halfSpeed * GetGameControllerSession()->m_unk0x20) + halfSpeed;
 	m_speed = 0.0f;
 	m_stuckTime = 0.0f;
 	m_unk0x2ac = 0;

@@ -1,6 +1,7 @@
 #include "game/ai/mechaiobject.h"
 
 #include "game/ai/caraiobject.h"
+#include "floatorder.h"
 #include "game/controller/gamecontroller.h"
 #include "game/objects/gameobjectdispatch.h"
 #include "game/objects/gameobjectfactoryregistry.h"
@@ -219,7 +220,8 @@ void MechAIObject::Reset()
 	m_busy = 1;
 	m_arrived = 1;
 	m_frame = 1;
-	m_topSpeed = halfSpeed * GetGameControllerSession()->m_unk0x20 + halfSpeed;
+	// Retail's grouping (VC6 would factor it into (difficulty + 1) * half).
+	m_topSpeed = KeepFloatOrder(halfSpeed * GetGameControllerSession()->m_unk0x20) + halfSpeed;
 	m_speed = 0.0f;
 	m_stuckTime = 0.0f;
 	m_unk0x2ac = 0;
