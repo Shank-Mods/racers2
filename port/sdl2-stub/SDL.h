@@ -34,7 +34,9 @@ typedef enum { SDL_FALSE = 0, SDL_TRUE = 1 } SDL_bool;
 #define SDL_MAJOR_VERSION 2
 #define SDL_MINOR_VERSION 0
 #define SDL_PATCHLEVEL 18
-#define SDL_VERSION_ATLEAST(X, Y, Z)                                                                                   \n	((SDL_MAJOR_VERSION >= X) && (SDL_MAJOR_VERSION > X || SDL_MINOR_VERSION >= Y) &&                                    \n	 (SDL_MAJOR_VERSION > X || SDL_MINOR_VERSION > Y || SDL_PATCHLEVEL >= Z))
+#define SDL_VERSION_ATLEAST(X, Y, Z)                                                                                   \
+	((SDL_MAJOR_VERSION >= X) && (SDL_MAJOR_VERSION > X || SDL_MINOR_VERSION >= Y) &&                                    \
+	 (SDL_MAJOR_VERSION > X || SDL_MINOR_VERSION > Y || SDL_PATCHLEVEL >= Z))
 
 #define SDL_INIT_AUDIO 0x00000010u
 #define SDL_INIT_VIDEO 0x00000020u
