@@ -792,11 +792,78 @@ attract demos, 65 s each, picture changing in every case), 8.8 min. The
 user's `Documents\Games\LEGO Racers 2` saves were unchanged (md5 before and
 after).
 
+## Stage 6: movies (done 2026-12-03, except the pl_mpeg library)
+
+Branch `worktree-agent-a76350e0d6548955c`, based on work/thiscall-windows
+3e24f56e (stage 5 part 1 merged). Findings, design, decoder choice and the
+measurements: `docs/movie-port.md`. Commits:
+
+1. `platform/host/hostmovie.h` (pull decoder: open, info, next picture,
+   sound, close), `hostconfig.h` switches (`LR2_HOST_MOVIE_DSHOW`, default
+   on Windows without SDL; `LR2_HOST_MOVIE_PLMPEG`, `LR2_HOST_MOVIE_RAW`),
+   `hostmovienull.cpp`, the portable player `video/movieportable.cpp`
+   (`PlayMpegMovie` when DirectShow is off); the three DirectShow units
+   wrapped in `#if !LR2_PLATFORM_LAYER || LR2_HOST_MOVIE_DSHOW`.
+2. `hostmovieraw.cpp` (pre-decoded test files) and
+   `tools/fork/movietool.py` (`probe`: the headers, read by itself;
+   `decode`: test files with an installed ffmpeg); the player pumps window
+   messages; SDL2 `HostGetAsyncKeyState(VK_ESCAPE)`; the null audio
+   output's capture writes one file per device (`<name>-n.wav`).
+3. `hostmovieplmpeg.cpp` and `port/plmpeg-stub/pl_mpeg.h`;
+   `portable_check.py` variants.
+4. Documentation.
+
+Found: the movies are MPEG-1 system streams, MPEG-1 video 512x384 25/30
+fps, MPEG-1 Layer II stereo 128 kbit/s 44.1/48 kHz, on the CD
+(`moviespath`), not in GAMEDATA.GTC. Retail's renderer shows each picture
+one picture late (it uploads after presenting); the main thread pumps no
+messages while a movie plays (the window turns "not responding" after 5 s).
+
+Converted call sites: none in retail code (the seam is the whole
+`PlayMpegMovie`); the DirectShow units only gained the `#if`.
+
+Verification:
+
+- VC6 matching build: `objcmp.py` 569 objects, 0 with different code or
+  data after each commit (`.bss` sizes only: `simulationtiming.obj`,
+  `cardisplay.obj`, the known noise); `compare.py` 2267 exact, 23 near, all
+  5428 report entries' scores identical to the baseline (3e24f56e).
+- Portable builds (VC6 `/DLR2_PORTABLE`): the default (DirectShow; movies
+  play as before, checked by window grabs), `/DLR2_HOST_MOVIE_DSHOW=0`
+  (null decoder), `... /DLR2_HOST_MOVIE_RAW=1`, and the same with
+  `/DLR2_HOST_AUDIO_DSOUND=0`.
+- `portable_check.py`: clang-cl 570/573 (the 3 DirectShow SDK-header units
+  as before), avr32 GCC 293/573, 0 game-code failures; backend variants 27
+  of 27 (new: the player with Direct3D 8 and through the GL facade, pl_mpeg
+  as a generic and a POSIX host and with clang-cl, the raw decoder).
+- In game, raw decoder, three splashes (LR2 splash cut to 20 s): pictures
+  right way up, right colours, at the movie's speed (window grabs matched
+  against every decoded picture); sound (mixer capture) equal to the
+  decoded tracks (envelope r 0.98-0.998, 0.00 dB, no lag); menu at 48 s as
+  predicted. Null decoder with movies on: menu at 7 s, as `/nomovies`.
+  Every run used `/savedir` (a private user folder under `E:\lr2-work\u`);
+  the user's saves were not touched.
+
+Not done in stage 6:
+
+- **pl_mpeg is not in the tree**: `pl_mpeg.h` (one file, MIT) has to be
+  downloaded; the user must approve. Then: build with
+  `LR2_HOST_MOVIE_PLMPEG=1`, run the movies in game as above, and add the
+  unit test that compares its pictures and sound with ffmpeg's and with
+  DirectShow's grabs (`docs/movie-port.md` section 5).
+- Escape skipping not tested in game (needs real key presses in the
+  foreground); the world movies not played in a test (same path).
+- Wii: a YCbCr-planes picture call and a GX path for the conversion
+  (`docs/movie-port.md` section 4), speed on real hardware.
+- No regression run of the default portable build: its movie path is
+  retail's DirectShow code, unchanged (only wrapped in an `#if`).
+
 ## Next
 
 Stage 5 part 2 is done without a GL run (above); next a first SDL2 + GL
 build and run (`docs/renderer-port.md` 3.8 and 3.9).
 Also pending: a first real SDL2 build on Linux to check the stage-2, 3 and
 4 SDL2 backends (window, events, keyboard, pads, rumble, and sound through
-the mixer). (The `JoystickAxis::SetRange` fix of stage 3 and the music
+the mixer). Stage 6: add pl_mpeg once the user approves the download
+(`docs/movie-port.md` section 4). (The `JoystickAxis::SetRange` fix of stage 3 and the music
 `m_device` fix of stage 4 are both in the matching build now.)

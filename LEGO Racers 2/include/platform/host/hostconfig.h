@@ -90,6 +90,30 @@
 #define LR2_HOST_RENDER_GLES 0
 #endif
 
+// Movies (platform/host/hostmovie.h, stage 6):
+//   LR2_HOST_MOVIE_DSHOW = 1  retail's DirectShow graph (video/moviedirectshow.cpp,
+//                             video/moviefilter.cpp): the default on Windows
+//                             without SDL; it draws with Direct3D 8, so it
+//                             needs LR2_HOST_RENDER_D3D8;
+//   otherwise                 the portable player (video/movieportable.cpp)
+//                             over a decoder: LR2_HOST_MOVIE_PLMPEG = 1
+//                             (pl_mpeg, hostmovieplmpeg.cpp), LR2_HOST_MOVIE_RAW
+//                             = 1 (pre-decoded test files, hostmovieraw.cpp),
+//                             else none (hostmovienull.cpp: movies skipped).
+#ifndef LR2_HOST_MOVIE_DSHOW
+#if LR2_HOST_WIN32 && !LR2_HOST_SDL && LR2_HOST_RENDER_D3D8
+#define LR2_HOST_MOVIE_DSHOW 1
+#else
+#define LR2_HOST_MOVIE_DSHOW 0
+#endif
+#endif
+#ifndef LR2_HOST_MOVIE_PLMPEG
+#define LR2_HOST_MOVIE_PLMPEG 0
+#endif
+#ifndef LR2_HOST_MOVIE_RAW
+#define LR2_HOST_MOVIE_RAW 0
+#endif
+
 // 64-bit integers: VC6 has no `long long`.
 #if defined(_MSC_VER)
 typedef unsigned __int64 HostU64;

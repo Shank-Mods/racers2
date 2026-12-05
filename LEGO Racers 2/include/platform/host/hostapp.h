@@ -70,7 +70,8 @@ void HostPostQuitMessage(LegoS32 p_exitCode);
 // What a window procedure does with messages it does not handle.
 LRESULT HostDefaultWindowProc(HWND p_window, UINT p_message, WPARAM p_wParam, LPARAM p_lParam);
 // GetAsyncKeyState for a virtual key (bit 15: down now; bit 0: pressed since
-// the last call). Only the main loop's screenshot key (VK_F10) needs it;
+// the last call). Only the main loop's screenshot key (VK_F10) and the
+// movie player's skip key (VK_ESCAPE, video/movieportable.cpp) need it;
 // the game's own keyboard is DirectInput (stage 3).
 LegoS16 HostGetAsyncKeyState(LegoS32 p_virtualKey);
 

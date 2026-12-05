@@ -8,7 +8,8 @@
 //   Wii: AX).
 // - With LR2_AUDIO_CAPTURE naming a file, a thread renders in real time
 //   (1024 frames every 23.2 ms, paced by the host clock) and writes the
-//   mixed sound to that file as a 16-bit stereo WAVE file: the whole
+//   mixed sound to that file as a 16-bit stereo WAVE file (a second device
+//   of the same process to "<name>-2.wav", and so on): the whole
 //   mixer, the music stream's notifications included, runs as with a sound
 //   card, and the result can be listened to or measured.
 // The retail-matching build compiles this file to an empty object.
@@ -24,6 +25,7 @@
 #include "platform/host/hostfile.h"
 #include "platform/host/hostthread.h"
 
+#include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 
@@ -111,6 +113,23 @@ LegoBool32 HostAudioOutputOpen(HostAudio* p_audio, LegoU32* p_rate, void** p_dri
 	}
 	memset(capture, 0, sizeof(HostAudioCapture));
 	capture->m_audio = p_audio;
+	// Each device the process opens gets its own file: the first the name
+	// given, the n-th "<name>-n.wav" (the movie player opens a device of its
+	// own for every movie while the game's is shut down).
+	static LegoU32 s_captureCount = 0;
+	++s_captureCount;
+	char numbered[HOST_MAX_PATH];
+	if (s_captureCount > 1) {
+		size_t length = strlen(path);
+		if (length > 4 && (strcmp(path + length - 4, ".wav") == 0 || strcmp(path + length - 4, ".WAV") == 0)) {
+			length -= 4;
+		}
+		if (length + 16 < sizeof(numbered)) {
+			memcpy(numbered, path, length);
+			sprintf(numbered + length, "-%lu.wav", (unsigned long) s_captureCount);
+			path = numbered;
+		}
+	}
 	capture->m_file = HostOpenFile(path, e_hostFileCreateAlways, NULL);
 	if (capture->m_file == NULL) {
 		free(capture);
