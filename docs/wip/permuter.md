@@ -284,37 +284,142 @@ TestBoxAgainstBoxRecord, IntersectTerrainTriangle, LightningBolt::Render, is the
 same left-to-right association with commuted operands). No behaviour change was
 found, so no source was edited.
 
-## Run 4 (2026-12-05, paused at the user's request)
+## Run 4 (2026-12-05)
 
-Worktree `agent-ac3950658d3819c59` on work/thiscall-windows f787b793 (2276
-exact, 23 near, 3085 implemented; full build + compare.py there gives exactly
-that). `build/msvc` is a junction to `D:\lr2-work\permuter-build\run4\msvc`;
-baseline report copied to `D:\lr2-work\permuter\run4\base.json`. Work folder
+Worktree `agent-ac3950658d3819c59`, searched on work/thiscall-windows f787b793
+and rebased before applying onto 66209051 (same baseline: 2276 exact, 23
+near, 3085 implemented, libraries 294/333). `build/msvc` is a junction to
+`D:\lr2-work\permuter-build\run4\msvc`. Work folder
 `LR2_PERMUTER_WORK=D:\lr2-work\permuter\run4\work` (own STOP file and log),
 results `D:\lr2-work\permuter\results-run4`, state
-`D:\lr2-work\permuter\state-run4.json`.
+`D:\lr2-work\permuter\state-run4.json`; scripts and logs in
+`D:\lr2-work\permuter\run4`.
 
 Queue (`run4\select.py`, `run4\cands.tsv`): STUBs never searched by the
-trial or runs 2-3 (now including those below 50%), plus the run-1..3 results
-that improved but stayed below 100%. Skipped: apply-avoid files, src/video,
-platform, and every physics/collision/car/AI/race file (file names containing
-carwheel, legocar, legobergracer, legomechracer, legonormalracer, legoracer,
-collision, contact, terrain, checkpoints, aisupervisor, aiobject, quaternion,
-and src/game/race/), which are being matched against retail step by step.
-Functions over 600 instructions dropped. Pass A (`run4\passA.txt`, 107: the
-retries and the two new ones at 50%+, 6 min each); pass B (`run4\passB.txt`,
-716 new ones below 50%, best first, 3.5 min each). Runner: `run4\run.sh`
-(28 workers, idle priority).
+trial or runs 2-3 (now including those below 50%), plus the results of runs
+1-3 that improved but stayed below 100%. Skipped: apply-avoid files,
+src/video, platform, and every physics/collision/car/AI/race file (file names
+containing carwheel, legocar, legobergracer, legomechracer, legonormalracer,
+legoracer, collision, contact, terrain, checkpoints, aisupervisor, aiobject,
+quaternion, and src/game/race/), which are being matched against retail step
+by step. UpdateLegoBergRacerWalking / UpdateLegoMechRacerWalking were left
+out (the boss-handling work edits those files). Functions over 600
+instructions dropped. Pass A (`run4\passA.txt`, 107: the retries and the two
+new ones at 50%+, 6 min each), pass B (`run4\passB.txt`, 716 new ones below
+50%, best first, 3.5 min each), 28 workers at idle priority (`run4\run.sh`).
+Paused at the user's request after pass A and 138 of pass B (STOP file, state
+consistent), resumed at 06:30 for the remaining 578.
 
-Status at the pause (04:08): pass A finished (107/107, 24 min, 92,385
-attempts); pass B stopped cleanly with the STOP file after 138 of 716
-(54,379 attempts). 74 functions improved so far, none to 100%. Nothing
-applied yet; the worktree source is unchanged.
+Totals: 823 functions, 408,335 attempts in 92 minutes of search, 266
+improved, none to 100% (4 parse errors: functions cparse cannot read).
 
-To resume: delete `run4\work\STOP` if it is still there and rerun
-`sh D:/lr2-work/permuter/run4/run.sh` (finished functions are skipped; pass
-A is already complete, so it moves straight on to pass B's remaining 578).
-Then apply with `apply.py --results ...\results-run4 --promote`, but first
-drop results in physics files that the filter missed:
-WheelObject::UpdateSpin (0x004cd3e0) and IntegratePhysicalLifecycleMotion
-(0x004a67b0) came in through the run-3 retry list; check their paths.
+Applying (`apply.py --results ...\results-run4 --avoid run4\apply-avoid.txt
+--min-gain 2 --promote`): `run4\apply-avoid.txt` is apply-avoid.txt plus
+`src/physics/` and `src/math/`, so results in wheelobject (TakeWheelContact,
+WheelObject::UpdateSpin), physicallifecycleintegration, constraintendpoint,
+the spatial index, matrix3, vector3 and spline stay as diffs (UpdateSpin and
+IntegratePhysicalLifecycleMotion came in through the run-3 retry list). 133
+tried, 122 kept, 11 "diff no longer applies" (a neighbour in the same file had
+been applied). A 5-minute rerun of those 11 on the new base
+(`results-run4b`, `state-run4b.json`) found 4 more; 3 applied (the fourth,
+TransformViewportPoint, already gained through the inline helper the third
+made inline). The other 7 had no gain left to find because the applied
+neighbours' inline toggles had already lifted them (FindAudioSource 26.19 ->
+95.35 through IsSameSourceName, SelectNextGridEntry 0 -> 45.45 through
+SelectNeighbourGridEntry).
+
+Review (every hunk read; `run4\review.diff` is the applied state before
+tidying):
+
+- No behaviour change found. Every flipped if/else and else-if chain is an
+  exact inversion, NaN cases included (`!(x >= 0)`, `!(t < 0.0f)` and so on
+  where the original tested the other way); ternaries turned into if/else
+  and back keep both arms; every converted loop was checked for `continue`
+  (only the for-loops that keep their step contain one; script
+  `run4\contcheck.py`), and each new do/while is guarded by the same
+  condition. Moved statements are independent field stores, local
+  declarations, pure loads, or counter increments moved past statements that
+  no longer use the counter.
+- Float changes are commutations only (`a * b` -> `b * a`, `(a + b) + c` ->
+  `(b + a) + c` or `c + (a + b)`); every regrouped sum was checked to be the
+  same association: UpdateShockwaveSnowCloud's rotation rows, LightningBolt
+  spread and halfLength, the FoyerTemplate look dot product,
+  TransformStaticWorldViewPoint, RenderInitializedResource's face depths,
+  UpdateCharacterTrailEdge's length. `x = a; x *= b;` splits are the same
+  single product.
+- Tidied where `permuter.py score` kept the score (`run4\tidy.py`, 135 edits;
+  `run4\greedy.sh` re-tested the functions that dropped one edit at a time):
+  constants on the left, `(-1)[point]`, `corner[shard->m_corners]`,
+  `(0x6c / 4)[(LegoU32*) object]`, `*(m_bounds + 0)`, offsets written
+  `0xe8 + (LegoU8*) p`, doubled parentheses, `0` for NULL, comma statements,
+  `if (1) { do { ... } while (1); }` (now `for (;;)`), a call-sized ternary
+  in UpdateGpuTexture (if/else again, verified by the full build because the
+  single-file scorer cannot score a function whose line numbers moved).
+  Bodies re-indented and `else { if` chains flattened with run 3's
+  reindent.py / flatten.py.
+- Load-bearing forms kept (the score drops without them): `0 !=
+  definition->m_unk0xf0` (AddAudioSource), `0 == (*flags & 4)`
+  (MarkCarDisplayObjectForRemoval, 4.76 -> 0), `0 == (0x10 &
+  other->m_state)` (UpdateSecondaryBricksBelow, 62.03 -> 41.08), `0 == (page
+  & 1)`, the inverted legs test in SetUpSecondaryCarFigure, `0 >=
+  m_recordCount` (HasInputFrame, 37.84 -> 18.42), `0 == (p_template->m_flags
+  & 4)` (ConstructRaceStartPosition), `0 != (0x0c & flags)`
+  (CreatePrimaryTexture, 21.11 -> 10.65), `while (1)` rather than `for (;;)`
+  in PauseDetectorUpdate (44.00 -> 30.71), the redundant `(Vector3) step`
+  copy in LightningBolt::Update (commented), the `index++, slot++;` comma
+  statement in ExplosionParticleBurst::Start (two statements move the
+  function far enough that the scorer cannot place it; not pursued).
+
+Audit (`audit_swaps.py a83f521d` and `5502c1ae`): 115 + 3 functions, 123
+reordered pairs. 106 OK. The FLAG lines are artefacts of blocks matched
+across a flipped chain (LayoutMenuOptionWidgets' label/MenuTimeText pairs,
+ReconfigureDisplayMode's ReleaseDeviceResources / InitializeDefaultRenderStates,
+WaterCourse::SampleEdge's EvaluateCurve / goto / direction pairs: each comes
+in both orders, and the statements' order in the file is identical before and
+after) plus one real swap of two declarations without side effects
+(`LegoChar count[3] = {0}` / `LegoS32 stringIndex`). StartCharacterIdleAnimation's
+`track` load moved above a store to `this + 0x138`: OK by the analysis and
+the store is to the character, not the animation player. The three FINDFAILs
+(0x004f06f0, 0x004eec50, 0x004b0290) are unchanged functions cparse cannot
+parse; no hunk touches them.
+
+Full build + compare.py (exit 0): 135 function scores up, none down, exact
+2276 and implemented 3085 unchanged (no result reached 100%, so nothing was
+promoted). The known Berg/Mech PassTarget ICF fold flipped back, so the
+BergAIObject drop of runs 2-3 is gone in this link; libraries 294/333 as at
+the base (after the first batch alone they read 292/332: the empty-function
+fold moved and OnDirectRender showed 95.24% because a constant it stores
+happened to equal a CRT initialiser's address in that layout; both returned
+with the second batch). compare_progress: its 13 DROP lines are all
+collision/quaternion/contact functions in files this run did not touch (the
+handling work already on the branch). Unit tests OK, portable_check clean.
+
+Largest gains (all stay STUB):
+
+| Address | Function | Before | After |
+| --- | --- | --- | --- |
+| 0x004ddc00 | DisplayRenderer::TransformProjectedPoint | 2.82 | 87.10 |
+| 0x004ddce0 | DisplayRenderer::TransformViewportPoint | 2.82 | 87.10 |
+| 0x004b0220 | FindAudioSource | 26.19 | 95.35 |
+| 0x004615a0 | SelectionGrid::SelectNextGridEntry | 0.00 | 45.45 |
+| 0x00461410 | SelectionGrid::SelectPreviousGridEntry | 0.00 | 44.10 |
+| 0x004a9ff0 | GameObjectChildGeometry::SetRotation | 2.93 | 45.00 |
+| 0x004a9d90 | GameObjectChildGeometry::SetPosition | 2.99 | 40.45 |
+| 0x00424d70 | MenuTextEntry::HandleInput | 16.51 | 50.47 |
+| 0x00502f40 | ConvertBigEndianPcm | 31.58 | 63.16 |
+| 0x004efb20 | CreateThreeDimensionalSourceBuffer | 3.23 | 32.87 |
+| 0x004b8460 | InputControllerManager::GetTimingState | 34.85 | 62.12 |
+| 0x00402b70 | SecondaryBrickBuilder::TestSecondaryBrickFit | 20.13 | 46.06 |
+
+FindAudioSource (95.35%) is a candidate for a reviewed near-match promotion;
+that is a separate review, it stays STUB.
+
+Lesson: functions below 50% mostly gain from reccmp's alignment (one flipped
+branch or an inline helper takes a 3% function to 40-87%), not from being
+close to retail; none reached 100%. The single-file scorer locates functions
+by PDB line numbers, so an edit that adds or removes lines makes later
+functions in the same file unscorable until a full build ("no reccmp match");
+verify such tidy edits with the full build.
+
+Left as diffs: the physics/math results above (`results-run4`, for the
+handling work's owners, 14 at 2+ points), and the 119 results under 2 points.
