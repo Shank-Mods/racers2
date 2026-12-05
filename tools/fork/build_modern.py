@@ -184,7 +184,10 @@ def build(args):
     exe = build_dir / "LEGO Racers 2.exe"
     link = [
         "/nologo", "/machine:x86", "/subsystem:windows", "/incremental:no", "/debug", "/opt:ref,icf",
-        "/largeaddressaware", "/out:" + str(exe), "/pdb:" + str(build_dir / "LEGO Racers 2.pdb"),
+        # Fixed at 0x00400000 like retail: the test hooks recognise game objects
+        # by vtable addresses in the image range (forktesthooks.cpp).
+        "/largeaddressaware", "/dynamicbase:no", "/base:0x400000",
+        "/out:" + str(exe), "/pdb:" + str(build_dir / "LEGO Racers 2.pdb"),
         "/map:" + str(build_dir / "legoracers2.map"),
         *[str(o) for _, o in units], *libraries,
     ]
