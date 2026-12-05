@@ -37,6 +37,7 @@ default it is taken from `reccmp-user.yml`.
 | `strings-to-text IN OUT.txt` / `text-to-strings IN.txt OUT` | Language files (`GAME DATA\TEXT\LEGO STRINGS.<lang>`) to UTF-8 text and back. |
 | `car-to-json IN.ccd OUT.json` / `json-to-car IN.json OUT.ccd` | Ready-built cars (`GAME DATA\CAR BUILDER\<world>\*.CCD`) to JSON and back; bricks are named from `UNIQUEBRICKS.TXT`. |
 | `texture-to-png IN.MIP OUT.png` / `png-to-texture IN.png OUT.MIP` | Textures to PNG and back, in the original's format (bit depth, palette, mip levels). |
+| `world-to-json IN.WRL OUT.json` / `json-to-world IN.json OUT.WRL` | Worlds (`GAME DATA\SAVED WORLDS\*.WRL`: every object of an island and its tracks) to JSON, one object per line, and back. |
 | `model-info IN.MD2` | What a model contains (textures, parts). |
 | `model-to-obj IN.MD2 OUT.obj --textures FOLDER` | Model to Wavefront OBJ + MTL, with its textures as PNG (FOLDER = an extracted archive). |
 | `model-to-gltf IN.MD2 OUT.gltf --textures FOLDER` | Model to glTF 2.0 (Blender, Windows 3D Viewer, web viewers). |
@@ -119,6 +120,35 @@ Keep the `[KEY]` lines; change the line under them. `\n` is a line break,
 The `@font` line lists the characters the language's font can draw; a
 character that is not listed is refused (the game has no picture for it;
 `--allow-missing-glyphs` overrides). Menus show text in capitals.
+
+### Worlds (`*.WRL`)
+
+One file per island (`SANDY`, `ARCTIC`, `DINO`, `MARS`, `CARCRAZE`) holds
+every object of the island and all its tracks: buildings and props, the
+checkpoints, AI routes, splines, lights, sounds, water. The JSON has one
+object per line:
+
+```json
+{"class": "cCheckPoint", "flags": "0x00200082", "name": "new checkpiont (10)", "name2": "",
+ "position": [179.08255, 91.58659, -5.6847963], "rotation": [0.0, 0.71, 0.0, 0.71],
+ "surface": [0.8, 0.8], "property": 2, "model": "game data\\Common\\models\\start lights\\start_lights.MD2",
+ "values": [...]}
+```
+
+(shortened here). Common fields have names: `position` (x, y up, z),
+`rotation` (a quaternion x, y, z, w), `model` (the `.MD2` it shows),
+`radius`, `script` ... The rest of a class's fields are listed in order
+under `values` (their meaning: `docs/data-formats.md`, "Worlds"). `flags`
+bits 5 to 12 choose the layers (tracks) an object belongs to. Some texts
+carry `pad`: what the original editor left after the text; it can stay.
+Objects may name a parent in `name2` (spinners and lights attached to a
+checkpoint, for example); their position is then relative to the parent.
+
+Verified in game: raising the Sandy Bay track 1 start lights (the object
+`new checkpiont (10)`, 14 units in front of the starting grid) by 6 in
+`position[1]`, packing and playing `--race 0` shows the gantry floating
+above the track, and the race runs; the checkpoint itself (its gate is in
+`values`) is unchanged.
 
 ### Cars (`*.CCD`)
 

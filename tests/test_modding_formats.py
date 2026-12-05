@@ -14,6 +14,7 @@ import models  # noqa: E402
 import pngio  # noqa: E402
 import strings  # noqa: E402
 import textures  # noqa: E402
+import worlds  # noqa: E402
 
 LANGUAGES = ("AME", "BRI", "DAN", "DUT", "FRE", "GER", "ITA", "SPA", "SWE")
 
@@ -191,6 +192,50 @@ class TexturesTest(unittest.TestCase):
             t = textures.parse(data)
             self.assertEqual(textures.build(t), data, name)
             self.assertEqual(textures.from_png(textures.to_png(t), t), data, name)
+
+
+class WorldsTest(unittest.TestCase):
+    def synthetic(self):
+        rec = struct.pack("<I", 0x22) + b"Gate\0".ljust(0x18, b"\0") + b"\0" * 0x18
+        rec += struct.pack("<3f4f2fI", 1.5, 2.0, -3.25, 0, 0, 0, 1, 0.8, 0.8, 2) + b"a.MD2".ljust(128, b"\0")
+        junk = struct.pack("<I", 0) + b"Odd\0xy".ljust(0x18, b"\0") + b"\0" * 0x18 + struct.pack("<4f", 1, 2, 3,
+                                                                                                    float("nan"))
+        spline = struct.pack("<I", 0) + b"S\0".ljust(0x30, b"\0") + struct.pack("<iiIf", 1, 2, 7, 0.5)
+        spline += struct.pack("<7fI", *range(7), 9) * 2
+        data = b"RC2W" + struct.pack("<I", 11)
+        for cls, body in (("cGeneralStatic", rec), ("cKillSphere", junk), ("cSpline", spline),
+                          ("cUnknownClass", rec[:0x40])):
+            data += b"OBMG" + cls.encode().ljust(0x1c, b"\0") + struct.pack("<I", len(body)) + body
+        return data
+
+    def test_synthetic_round_trip(self):
+        data = self.synthetic()
+        text = worlds.to_json(data)
+        self.assertEqual(worlds.from_json(text), data)
+        world = json.loads(text)
+        self.assertEqual(world["records"][0]["position"], [1.5, 2.0, -3.25])
+        self.assertEqual(world["records"][1]["name"], {"text": "Odd", "pad": "7879" + "00" * 18})
+        self.assertIn("body_hex", world["records"][3])
+        # Move the object: only its position bytes change.
+        world["records"][0]["position"][1] = 8.0
+        moved = worlds.build(world)
+        diff = [i for i in range(len(data)) if data[i] != moved[i]]
+        self.assertEqual(moved[diff[0] - (diff[0] - 0x24 - 8 - 0x34 - 4) % 4:][:4], struct.pack("<f", 8.0))
+        self.assertTrue(all(i < 8 + 0x24 + 0x34 + 8 for i in diff))
+        # A longer spline: the count follows the segments.
+        world["records"][2]["values"] += [0, 0, 0, 0, 0, 0, 0, 0]
+        again = worlds.parse(worlds.build(world))
+        self.assertEqual(again["records"][2]["count"], 3)
+
+    @unittest.skipUnless(game_archive(), "needs the installed game")
+    def test_retail_worlds(self):
+        names = retail_names(".WRL")
+        self.assertEqual(len(names), 5)
+        for name in names:
+            data = retail(name)
+            world = json.loads(worlds.to_json(data))
+            self.assertFalse([r for r in world["records"] if "body_hex" in r], name)
+            self.assertEqual(worlds.build(world), data, name)
 
 
 class ModelsTest(unittest.TestCase):

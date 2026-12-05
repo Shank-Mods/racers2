@@ -104,7 +104,30 @@ def model_preview(a):
     _write(a.output, models.render_preview(m, a.textures, a.size, a.yaw, a.pitch))
 
 
+def world_to_json(a):
+    import worlds
+
+    _write(a.output, worlds.to_json(_read(a.input)))
+
+
+def json_to_world(a):
+    import worlds
+
+    with open(a.input, encoding="utf-8") as f:
+        _write(a.output, worlds.from_json(f.read()))
+
+
 def add_commands(sub):
+    s = sub.add_parser("world-to-json", help="world .wrl -> JSON (one object per line)")
+    s.add_argument("input")
+    s.add_argument("output")
+    s.set_defaults(func=world_to_json)
+
+    s = sub.add_parser("json-to-world", help="JSON -> world .wrl")
+    s.add_argument("input")
+    s.add_argument("output")
+    s.set_defaults(func=json_to_world)
+
     s = sub.add_parser("texture-to-png", help=".MIP/.TGA -> PNG (palette images stay palette PNGs)")
     s.add_argument("input")
     s.add_argument("output")
