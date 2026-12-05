@@ -10,3 +10,4 @@ targets:
       - reccmp/strings.csv
       - reccmp/compiler-globals.csv
       - reccmp/strmbase-data.csv
+      - reccmp/directx-data.csv

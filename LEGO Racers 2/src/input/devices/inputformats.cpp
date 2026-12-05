@@ -17,6 +17,9 @@ static const DIOBJECTDATAFORMAT g_mouseObjectFormats[7] = {
 	{NULL, offsetof(DIMOUSESTATE, rgbButtons) + 3, DIDFT_BUTTON | DIDFT_ANYINSTANCE | DIDFT_OPTIONAL, 0},
 };
 
+// Retail's copy sits beside dinput8.lib's c_dfDIKeyboard and c_dfDIJoystick
+// (it is the SDK's c_dfDIMouse); the header fields are identical.
+// GLOBAL: LEGORACERS2 0x0053a9f4
 const DIDATAFORMAT g_mouseInputDataFormat = {
 	sizeof(DIDATAFORMAT),
 	sizeof(DIOBJECTDATAFORMAT),
