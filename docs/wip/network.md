@@ -4,6 +4,12 @@ Status of the network game (PS2 class `cNetworkControl`, here `NetworkAppLayer`,
 `src/network/`) and the DirectPlay service under it
 (`ControllerRecordingService`, `src/game/recording/controllerrecordingservice.cpp`).
 
+**Status (2026-12-05): a two-player race ran** between two copies of the
+portable build over the UDP stand-in for DirectPlay; four bugs fixed on the
+way (menu 3 never opened, player slots, connect handle, input sender
+lookup). Summary, verdict and transport design: `docs/network-mode.md`.
+The text below is the 2026-12-02 state unless marked.
+
 **Status (2026-12-02): drafted and switched on behind `/network`, never run.**
 The retail guards are drafted and the parts the PC build never had (service
 start-up, the message receiver, the missing host state changes, a test log)
@@ -29,6 +35,9 @@ The PC executable carries most of the network game, but it is dead code:
   plain `GameObject::Initialize` (through the 5-byte jump at `0x0043a3c0`),
   which does not set it, and no instruction in the executable writes 7 to the
   network object's +0x58. The option is therefore never selectable.
+  (2026-12-05: menu 3 itself is never opened either: the main menu's
+  2 PLAYER pushes the split-screen menu 0x13 directly, 0x00420dd6. The
+  fork opens menu 3 instead when `m_state` is 7.)
 - The handler for the game's own messages is not in the executable at all.
   The senders exist (chat, player data, start, race setup, ready, finished,
   quit/next/again), but no function reads them: the PS2 build's receiving

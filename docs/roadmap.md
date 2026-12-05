@@ -41,6 +41,11 @@ deterministic simulation. Details: `docs/wip/network.md`.
 
 Status 2026-12-02: guards drafted, receiver and host states written as fork
 code behind `/network` (plus `/allowmultiple` for one-PC tests); not yet run.
+Status 2026-12-05: a two-player network race runs between two copies of the
+portable build on one PC, over a UDP stand-in for DirectPlay (stage 10
+started early); four draft bugs fixed on the way. DirectPlay itself is not
+installed on the test PC. Write-up, verdict and transport design:
+`docs/network-mode.md`.
 
 ## Alongside: the platform layer (port groundwork)
 
