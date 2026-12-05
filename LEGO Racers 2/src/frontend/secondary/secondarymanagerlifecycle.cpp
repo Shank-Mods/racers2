@@ -1632,17 +1632,20 @@ static void __fastcall UnlockSecondaryBonusProgress(LegoU32* p_progress, void*)
 	}
 }
 
-// STUB: LEGORACERS2 0x00410d40
+// The progress bit numbers below stay under 32 (a few worlds of four tracks,
+// three bonus rewards, five bits per mode), so no shift-count mask is needed;
+// retail has none.
+// FUNCTION: LEGORACERS2 0x00410d40
 void __fastcall SetSecondaryTrackProgress(LegoU32* p_progress, void*, LegoU32 p_world, LegoU32 p_track)
 {
-	p_progress[0] |= 1 << ((p_track + p_world * 4 - 1) & 31);
+	p_progress[0] |= 1 << (p_track + p_world * 4 - 1);
 	g_gameController.m_unk0x8c->RefreshProgressUnlocks();
 }
 
-// STUB: LEGORACERS2 0x00410d90
+// FUNCTION: LEGORACERS2 0x00410d90
 void __fastcall SetSecondaryBonusProgress(LegoU32* p_progress, void*, LegoU32 p_world, LegoU32 p_bonus)
 {
-	p_progress[1] |= 1 << ((p_bonus + p_world * 3) & 31);
+	p_progress[1] |= 1 << (p_bonus + p_world * 3);
 	g_gameController.m_unk0x8c->RefreshProgressUnlocks();
 }
 
@@ -1657,10 +1660,10 @@ static void __fastcall UnlockSecondaryModeProgress(LegoU32* p_progress, void*)
 	}
 }
 
-// STUB: LEGORACERS2 0x00410e40
+// FUNCTION: LEGORACERS2 0x00410e40
 static void __fastcall SetSecondaryModeProgress(LegoU32* p_progress, void*, LegoU32 p_mode)
 {
-	p_progress[0] |= 1 << ((p_mode * 5 + 4) & 31);
+	p_progress[0] |= 1 << (p_mode * 5 + 4);
 	g_gameController.m_unk0x8c->RefreshProgressUnlocks();
 }
 
@@ -2342,14 +2345,16 @@ void __fastcall InitializeSecondaryModeState(void* p_object, void*)
 	}
 	*(LegoU32*) ((LegoU8*) p_object + 0x178) = 0;
 }
-// STUB: LEGORACERS2 0x00417640
+// FUNCTION: LEGORACERS2 0x00417640
 void SecondaryInputSequenceState::MergeSecondaryModeInput(SecondaryManagerMediaState* p_input)
 {
-	SecondaryManagerMediaSlot combined = {0, 0, 0, 0};
+	// One chained assignment: retail clears the four fields last to first.
+	SecondaryManagerMediaSlot combined;
+	combined.m_resourceId = combined.m_resourceChangeMask = combined.m_state = combined.m_stateChangeMask = 0;
 	if (p_input == NULL) {
 		return;
 	}
-	for (LegoS32 slot = 0; slot < 3; ++slot) {
+	for (LegoS32 slot = 0; slot <= 2; ++slot) {
 		if (p_input->IsSlotEnabled(slot)) {
 			combined.MergeSecondaryMediaSlot(p_input->GetSlot(slot));
 		}

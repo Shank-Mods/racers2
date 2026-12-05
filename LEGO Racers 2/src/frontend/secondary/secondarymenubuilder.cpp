@@ -1205,11 +1205,11 @@ void MenuManager::UpdateMenuActionBounds()
 	}
 }
 
-// STUB: LEGORACERS2 0x00423540
+// FUNCTION: LEGORACERS2 0x00423540
 LegoFloat MenuManager::MeasureMenuActionWidth(LegoFloat p_headerScale, LegoFloat p_secondaryScale)
 {
 	LegoFloat width = 0.0f;
-	for (LegoS32 index = 0; index < 8; ++index) {
+	for (LegoS32 index = 0; index <= 7; ++index) {
 		GlobalOverlayRecord* record = MenuActionRecord(this, index);
 		if (record->m_text[0] != 0) {
 			LegoFloat measured = record->m_measuredWidth;
