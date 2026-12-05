@@ -283,3 +283,38 @@ expressions (commutations only; every regrouped sum, e.g. Quaternion::Normalize,
 TestBoxAgainstBoxRecord, IntersectTerrainTriangle, LightningBolt::Render, is the
 same left-to-right association with commuted operands). No behaviour change was
 found, so no source was edited.
+
+## Run 4 (2026-12-05, paused at the user's request)
+
+Worktree `agent-ac3950658d3819c59` on work/thiscall-windows f787b793 (2276
+exact, 23 near, 3085 implemented; full build + compare.py there gives exactly
+that). `build/msvc` is a junction to `D:\lr2-work\permuter-build\run4\msvc`;
+baseline report copied to `D:\lr2-work\permuter\run4\base.json`. Work folder
+`LR2_PERMUTER_WORK=D:\lr2-work\permuter\run4\work` (own STOP file and log),
+results `D:\lr2-work\permuter\results-run4`, state
+`D:\lr2-work\permuter\state-run4.json`.
+
+Queue (`run4\select.py`, `run4\cands.tsv`): STUBs never searched by the
+trial or runs 2-3 (now including those below 50%), plus the run-1..3 results
+that improved but stayed below 100%. Skipped: apply-avoid files, src/video,
+platform, and every physics/collision/car/AI/race file (file names containing
+carwheel, legocar, legobergracer, legomechracer, legonormalracer, legoracer,
+collision, contact, terrain, checkpoints, aisupervisor, aiobject, quaternion,
+and src/game/race/), which are being matched against retail step by step.
+Functions over 600 instructions dropped. Pass A (`run4\passA.txt`, 107: the
+retries and the two new ones at 50%+, 6 min each); pass B (`run4\passB.txt`,
+716 new ones below 50%, best first, 3.5 min each). Runner: `run4\run.sh`
+(28 workers, idle priority).
+
+Status at the pause (04:08): pass A finished (107/107, 24 min, 92,385
+attempts); pass B stopped cleanly with the STOP file after 138 of 716
+(54,379 attempts). 74 functions improved so far, none to 100%. Nothing
+applied yet; the worktree source is unchanged.
+
+To resume: delete `run4\work\STOP` if it is still there and rerun
+`sh D:/lr2-work/permuter/run4/run.sh` (finished functions are skipped; pass
+A is already complete, so it moves straight on to pass B's remaining 578).
+Then apply with `apply.py --results ...\results-run4 --promote`, but first
+drop results in physics files that the filter missed:
+WheelObject::UpdateSpin (0x004cd3e0) and IntegratePhysicalLifecycleMotion
+(0x004a67b0) came in through the run-3 retry list; check their paths.
