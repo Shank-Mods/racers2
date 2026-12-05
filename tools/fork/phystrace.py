@@ -128,6 +128,9 @@ def main():
     ap.add_argument("--car", type=int, default=0, help="with --player-only: the racer (+0x58) to record instead of the player")
     ap.add_argument("--ai-dump", action="store_true")
     ap.add_argument("--inject-control", default=None, help="retail trace: write its player racer+0xb0 control word per frame at bp 0")
+    ap.add_argument("--inject-size", type=lambda x: int(x, 0), default=4, help="bytes of the control block from racer+0xb0 (8 also copies +0xb4)")
+    ap.add_argument("--inject-racer-bps", type=lambda x: [int(i) for i in x.split(",")], default=[],
+                    help="indexes of --bp whose ECX is a racer: inject the player's control there too (before the racer update reads it)")
     ap.add_argument("--ai-base", type=lambda x: int(x, 16), default=0)
     ap.add_argument("--lazy", action="store_true", help="arm raw bps only within the frame range (after race frame 0)")
     ap.add_argument("--lazy-all", action="store_true", help="--lazy for every breakpoint but the first (records only in the frame range)")
@@ -207,7 +210,7 @@ def main():
                 started2 = r["frame"] == 0
                 if not started2:
                     continue
-            control.setdefault(r["frame"], r["racer"][0xb0:0xb4])
+            control.setdefault(r["frame"], r["racer"][0xb0:0xb0 + a.inject_size])
         print("control entries %d" % len(control), flush=True)
     if a.inject_catchup:
         _records = records
@@ -330,6 +333,11 @@ def main():
                             stack = read(h, regs[4], 32) or b"\0" * 32
                             fr = read(h, frame_addr, 4)
                             frame = struct.unpack("<I", fr)[0] if fr else 0
+                            if control is not None and dump_bps.index(addr) in a.inject_racer_bps and race_started[0]:
+                                r58v = read(h, regs[1] + 0x58, 4)
+                                if r58v is not None and struct.unpack("<i", r58v)[0] == 0 and frame in control:
+                                    write(h, regs[1] + 0xb0, control[frame])
+                                    injected[0] += 1
                             if lazy and addr == dump_bps[0]:
                                 want = a.frame_lo - 1 <= frame <= a.frame_hi and seen_zero[0]
                                 if frame == 0:
