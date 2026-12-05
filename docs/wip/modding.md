@@ -15,6 +15,9 @@ f08f92c5).
 | Cars | `tools/modding/cars.py` | all 46 `.CCD`: JSON round trip exact; brick types are lines of `UNIQUEBRICKS.TXT` (every chassis names its car) |
 | Textures | `tools/modding/textures.py`, `pngio.py` | all 3507 `.MIP`/`.TGA`: parse/build exact, PNG round trip exact; regenerated mip chains identical for 3132 of 3467 multi-level files (the rest differ in a few pixels) |
 | Models | `tools/modding/models.py` | all 1021 `.MD2` parse and rebuild byte for byte; OBJ/glTF/preview export (checked by eye on the brown pickup chassis and the Sandy Island fire station) |
+| Worlds | `tools/modding/worlds.py`, `lr2mod.py world-to-json/json-to-world` | all 5 `.WRL` (13016 records, 61 classes): JSON round trip exact, no record left as raw bytes; in game: Sandy Bay start gantry raised 6 units, visible in a `/capture` shot, race runs |
+| Sounds, music | `tools/modding/audio.py` (uses `tools/fork/music_to_wav.py`) | all 325 `.AIF`: AIFF -> samples -> AIFF exact; music: an unchanged decode re-encodes to the original bytes, own MS-ADPCM encoder about 25 dB SNR; in game: `HORIZONT.AIF` replaced by a 1 kHz tone (portable mixer build, `/moddir`, `LR2_AUDIO_CAPTURE`) plays the tone (correlation 0.99) |
+| Model import | `tools/modding/modelimport.py`, `collisioncheck.py`, `lr2mod.py obj-to-model` | exported and re-imported retail models keep their triangles; generated collision trees checked with a port of the game's tree walk (no touching triangle missed); in game: a scaled road-works barrier with box or mesh collision is knocked away by the cars, with none they drive through |
 | `/moddir DIR` | `io/files/forkmodfolder.cpp`, `winfile.cpp`, `filemanager.cpp` (all under `LR2_PLATFORM_LAYER`) | portable VC6 build: menu shows the modded string and texture, Sandy Bay race runs |
 | `lr2mod.py play` | runs `quick_test.py` with a packed folder as working folder | matching build: modded menu (screenshot), Sandy Bay race 40 s |
 | Tests | `tests/test_modding_archive.py`, `tests/test_modding_formats.py` | 21 tests, 10 s; `LR2_MODDING_FULL=1` adds the full byte-identical repack |
@@ -60,14 +63,10 @@ parallel regression 29 of 29 passed (8.8 min); all 152 unit tests pass.
 
 ## Next
 
-- Model import (OBJ/glTF -> `.MD2`): geometry, materials and textures are
-  understood; the `COLD` collision block (needed for solid objects) would
-  have to be generated, and `P2G0` (PS2 packets) can be left out.
-- `.wrl` worlds to JSON and back (the layouts are all in
-  `docs/data-formats.md` and `io/files/assetbyteorder.h`): object placement
-  is the most useful mod after textures.
-- Sounds (`.aif`) and music to WAV and back; `tools/fork/music_to_wav.py`
-  decodes the music already.
+- Model import: glTF input, new materials and textures without a template,
+  skinned models, shadow volumes (`SHA0`), vertex colours from the OBJ.
+- New music in game: needs a copy of the CD's music folder and `CDpath`
+  pointing at it (not tried).
 - `/moddir` for the matching build would need a hook in `WinFile::Open`
   (retail code); left out to keep that build byte-identical.
 - Reproducing the original LZ packer exactly (optional: only to rebuild a

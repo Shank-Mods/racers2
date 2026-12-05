@@ -11,6 +11,11 @@
     lr2mod.py strings-to-text IN OUT.txt   /  text-to-strings IN.txt OUT
     lr2mod.py model-to-obj IN.MD2 OUT.obj [--textures DIR]
     lr2mod.py model-to-gltf IN.MD2 OUT.gltf
+    lr2mod.py obj-to-model IN.obj OUT.MD2 --like ORIGINAL.MD2 [--collision box|mesh|keep|none]
+    lr2mod.py world-to-json IN.WRL OUT.json  /  json-to-world IN.json OUT.WRL
+    lr2mod.py sound-to-wav IN.AIF OUT.wav    /  wav-to-sound IN.wav OUT.AIF
+    lr2mod.py music-to-wav IN OUT.wav        /  wav-to-music IN.wav OUT --like ORIGINAL
+    lr2mod.py play [--env NAME=VALUE] FOLDER [quick_test.py options]
 
 --game defaults to the installation named in reccmp-user.yml. Nothing here
 ever writes into the installation folder.
@@ -122,6 +127,34 @@ def cmd_play(a):
     import quick_test
 
     quick_test.install_folder = lambda: folder
+    if a.env:
+        # The game is started through Explorer (a .cmd wrapper), so extra
+        # environment variables go into that wrapper.
+        original_launch = quick_test.launch
+        extra = []
+        for item in a.env:
+            name, _, value = item.partition("=")
+            extra.append('set "%s=%s"' % (name, value))
+
+        def launch(temp_dir, game_args="", exe=quick_test.REBUILT_EXE):
+            real_popen = quick_test.subprocess.Popen
+
+            def popen(command, *args, **kwargs):
+                wrapper = command[-1]
+                with open(wrapper, encoding="ascii") as f:
+                    lines = f.read().splitlines()
+                lines[1:1] = extra
+                with open(wrapper, "w", encoding="ascii", newline="") as f:
+                    f.write("\r\n".join(lines) + "\r\n")
+                return real_popen(command, *args, **kwargs)
+
+            quick_test.subprocess.Popen = popen
+            try:
+                return original_launch(temp_dir, game_args, exe)
+            finally:
+                quick_test.subprocess.Popen = real_popen
+
+        quick_test.launch = launch
     rest = [x for x in a.rest if x != "--"]
     sys.argv = ["quick_test.py"] + rest
     raise SystemExit(quick_test.main())
@@ -163,7 +196,9 @@ def main(argv=None):
     s.set_defaults(func=cmd_verify)
 
     s = sub.add_parser("play", help="run the game (tools/fork/quick_test.py) on a packed mod folder")
-    s.add_argument("folder", help="the output folder of 'pack'")
+    s.add_argument("folder", help="the output folder of 'pack' (or the installation, e.g. with /moddir)")
+    s.add_argument("--env", action="append", default=[], metavar="NAME=VALUE",
+                   help="an environment variable for the game (e.g. LR2_AUDIO_CAPTURE=E:/x.wav)")
     s.add_argument("rest", nargs=argparse.REMAINDER, help="quick_test.py options, e.g. --race 0 --seconds 30")
     s.set_defaults(func=cmd_play)
 

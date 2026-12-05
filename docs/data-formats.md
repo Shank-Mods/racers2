@@ -283,10 +283,27 @@ After the geometry, chunks `{u32 tag, u32 size}` until the end or a zero tag:
   recursively. Every pointer is a `u32` in the file; convert before the
   relocation, and only on file load (`Relocate` also runs on blocks built in
   memory). Checked: all 1021 files have a `COLD` chunk, 230 of them empty;
-  the other 791 are one compound block each (no simple meshes, spheres,
-  boxes or children in retail), and the walk above ends exactly at the chunk
-  end. The compound record's last 0x24 bytes are exporter memory. No index
-  tree has an odd length, so the triangles stay 4-byte aligned.
+  the other 791 are one resource each without simple meshes or children:
+  204 have a compound triangle block and 587 only spheres and/or boxes
+  (549 a single box; corrected 2026-12-05, the earlier note said "one
+  compound block each"), and the walk above ends exactly at the chunk end.
+  The compound record's last 0x24 bytes are exporter memory. No index tree
+  has an odd length, so the triangles stay 4-byte aligned. Records
+  (2026-12-05, `tools/modding/modelimport.py`): the header's radius is the
+  bounding radius about the origin and its minimum/maximum the model's
+  bounds; a box is `f32[3]` centre, `f32[3][3]` axes (rows), `f32[3]` half
+  sizes; a triangle's last float is normal . first vertex; a vertex is
+  `f32[3]` position and `f32[3]` (averaged) normal; the compound centre and
+  half sizes span the triangles. Index tree (walked by
+  `CollectCompoundVolumeTriangles` / `CollectCompoundAreaTriangles`,
+  shape chosen by `RebuildBounds` from the half sizes): a leaf is `{0,
+  count, triangle...}`, a node `{child mask, word offset of each present
+  child from the node}`, child bit 0 the high side of the first axis; each
+  level halves the box. Retail trees put a triangle in fewer children than
+  it touches (about 1% of touching triangles are not candidates in a
+  random-box test); the generator puts it in every child it touches.
+  Static objects (`cGeneralStatic`) get no collision proxy; mobile ones
+  (`cGeneralMobile`) do (`GameObject::Initialize`).
 
 Converted (2026-12-03): every scalar as it is read, and the records with
 `SwapModelBitmaps`, `SwapModelMaterial` (the MDL2 material's last word, the
