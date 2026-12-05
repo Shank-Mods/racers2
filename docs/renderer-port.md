@@ -646,6 +646,40 @@ lighting against the Direct3D picture (3.8); GLES 2 drivers' behaviour
 (precision, incomplete mip chains); performance (per-draw uniform and state
 traffic, the streaming buffer for 1 million UP draws per run).
 
+### 3.10 First run (stage 7a, 2026-12-05)
+
+Built with `tools/fork/build_modern.py` (VS 2022, SDL2 2.32.10) and run on
+Windows with the test hooks; details in `docs/wip/platform-layer.md`,
+stage 7a. Checked in game: the context and swap, generated programs,
+textures (2D and cube), the render states, depth, fog, alpha test, sky
+boxes, the cube-map car reflection, the stencil shadow volumes and their
+darkening pass, HUD alignment (half-pixel rule), the hooks' capture through
+`CopyRects`; the regression's 24 tracks and 5 demos all ok. Against the
+Direct3D 8 exe at the same size: a static 2D screen 99.97% pixel-identical;
+the main menu the same picture within a few levels.
+
+Issues found:
+
+- **DXT**: `CheckDeviceFormat` answers from the assumed features, so DXT is
+  never offered and the game keeps textures uncompressed where Direct3D
+  compresses them at load (colours differ by 3-8 levels, e.g. 16 against
+  22 in red on the menu background; GL is the closer to the source art).
+  Answering from the context's real features gives Direct3D's colours but
+  breaks the textures the game compresses through
+  `D3DXLoadSurfaceFromSurface` (DXT3 targets: panel and icons drawn empty),
+  because the backend's version converts uncompressed formats only. To
+  offer DXT, add a CPU DXT1/3/5 encoder there first.
+- **Frame rate**: menus run at about 2400 fps windowed (no vsync, as
+  Direct3D 8 windowed); the menu highlight's flash was seen stuck at its
+  dimmest phase in some runs. Needs a frame cap or windowed vsync option.
+- Window size: retail's windowed `/width`/`/height` is the outer window
+  (client 630 x 447 for 640 x 480); SDL's is the client. Compare captures
+  with the Direct3D exe started at `/width 650 /height 513`.
+- Render to texture: still not reached in a run.
+- Diagnostic added: `LR2_GL_DUMP=<file>` (+ `LR2_GL_DUMP_SECONDS`, default
+  10) logs every draw of one frame with its states, stage operations,
+  texture formats, first vertex colour and the programs' source.
+
 ## 4. Wii: GX backend notes
 
 GX is fixed-function like Direct3D 8, so it maps more directly than GL:
@@ -740,9 +774,10 @@ GX is fixed-function like Direct3D 8, so it maps more directly than GL:
    ES 2 subset through `SDL_GL_GetProcAddress`, so no GL header or library
    is needed to build; `portable_check.py` compiles it (and two renderer
    units without the Direct3D 8 backend) against the SDL2 stub with
-   clang-cl. Not built against a real SDL2 or run yet.
+   clang-cl. First built and run in stage 7a (3.10).
 4. SDL2 app backend: `SDL_WINDOW_OPENGL`, context, swap (done in part 1);
    mode switching is in the render backend's `Reset` (part 2).
-5. A Windows SDL2+GL build running the test hooks and the regression; a
-   Linux build (stage 7).
+5. A Windows SDL2+GL build running the test hooks and the regression
+   (done, stage 7a: `tools/fork/build_modern.py`, 3.10); a Linux build
+   (stage 7).
 6. GX backend with the Wii stages.

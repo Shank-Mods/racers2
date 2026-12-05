@@ -24,8 +24,8 @@
 //                display modes and fullscreen through SDL, the back-buffer
 //                read for captures (F10 and the test hooks)
 //
-// Not built against a real SDL2 or run yet (none on the PC this was written
-// on): docs/renderer-port.md lists what the first run has to check.
+// First built and run with SDL2 2.32.10 on Windows in stage 7a
+// (docs/renderer-port.md 3.10: what was checked and the issues found).
 #include "portable.h"
 
 #if LR2_PLATFORM_LAYER
