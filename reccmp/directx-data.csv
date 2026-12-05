@@ -1,0 +1,23 @@
+# Data the game takes from the DirectX 8 SDK libraries (dxguid.lib,
+# dinput8.lib): retail address and the rebuild's symbol. Each GUID's 16 bytes
+# are identical in both executables; the two data formats differ only in their
+# relocated object-table pointer. Found where reccmp showed a raw retail address
+# against a named rebuild symbol (hand-matching round, 2026-12-05).
+address,type,size,symbol
+00538298,global,16,_IID_IDirectPlay8LobbiedApplication
+005382a8,global,16,_CLSID_DirectPlay8LobbiedApplication
+005382e8,global,16,_IID_IDirectSound3DListener
+00538338,global,16,_IID_IDirectPlay8Peer
+00538348,global,16,_CLSID_DirectPlay8Peer
+00538358,global,16,_IID_IDirectPlay8Address
+00538368,global,16,_CLSID_DirectPlay8Address
+00538378,global,16,_GUID_Friction
+00538388,global,16,_GUID_Spring
+00538398,global,16,_GUID_Sine
+005383a8,global,16,_GUID_Square
+005383b8,global,16,_GUID_ConstantForce
+005383c8,global,16,_GUID_SysKeyboard
+005383d8,global,16,_GUID_SysMouse
+00538478,global,16,_IID_IDirectInput8A
+0053abfc,global,24,_c_dfDIKeyboard
+0053ae04,global,24,_c_dfDIJoystick

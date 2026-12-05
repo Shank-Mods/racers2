@@ -33,6 +33,9 @@ GameObject* __fastcall ConstructCarDisplayIndexedRecordOwner(void*, void*, LegoU
 // Observed storage used by the menu preview. The nine groups each hold four
 // renderer objects; the first 0x10 bytes hold the name-array pointer and state.
 struct CarDisplay {
+	void Initialize();
+	void Release();
+	void Reset();
 	void UpdateCarDisplayChoice(const LegoU32* p_choiceRecord, const LegoFloat* p_vehicleData, const LegoFloat* p_rotation, LegoU32 p_mode);
 	void ApplyCarDisplayChoice(const LegoU32* p_choiceRecord, const LegoFloat* p_vehicleData, const LegoFloat* p_rotation, LegoU32 p_mode);
 	void** m_nameObjects;     // +0x00, 36 pointers
@@ -44,10 +47,7 @@ struct CarDisplay {
 DECOMP_SIZE_ASSERT(CarDisplay, 0xa0);
 DECOMP_STATIC_ASSERT(offsetof(CarDisplay, m_parts) == 0x10);
 
-void InitializeCarDisplay(CarDisplay* p_display);
 void InitializeCarDisplayModelPaths();
-void ReleaseCarDisplay(CarDisplay* p_display);
-void ResetCarDisplay(CarDisplay* p_display);
 
 GameObject* CreateCarDisplayNameObject();
 GameObject* CreateCarDisplayPartForModel(const LegoChar*, LegoU32);

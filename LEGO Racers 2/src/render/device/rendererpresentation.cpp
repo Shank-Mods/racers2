@@ -48,7 +48,7 @@ static inline LegoS32 RoundStoredFloatUsingCurrentFpuMode(LegoFloat p_value)
 // GLOBAL: LEGORACERS2 0x0067bd58
 HRESULT g_clearBuffersResult;
 
-// STUB: LEGORACERS2 0x004ad130
+// FUNCTION: LEGORACERS2 0x004ad130
 LegoU32 WINAPI GetChannelMaskBitCount(LegoU32 p_mask)
 {
 	switch (p_mask) {

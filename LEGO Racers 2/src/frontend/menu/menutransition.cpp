@@ -54,7 +54,7 @@ void MenuManager::ResetSecondaryMenuAction(LegoU32 p_action)
 	DecompThiscallFunctionVoid(&BeginMenuManagerMode, this, p_action, 0);
 }
 
-// STUB: LEGORACERS2 0x0041de70
+// FUNCTION: LEGORACERS2 0x0041de70
 void __fastcall BeginMenuTransition(GameObject* p_object, void*, LegoU32 p_pop)
 {
 	MenuManager* menu = (MenuManager*) p_object;
@@ -65,7 +65,7 @@ void __fastcall BeginMenuTransition(GameObject* p_object, void*, LegoU32 p_pop)
 	menu->m_unk0x1a8 = 1;
 	*(LegoU32*) menu->m_unk0x1ac = 0;
 	menu->m_unk0x1a0 = -1;
-	g_globalPauseController.ClearEnterRequest();
+	GetGlobalPauseController().ClearEnterRequest();
 }
 
 // FUNCTION: LEGORACERS2 0x00420be0

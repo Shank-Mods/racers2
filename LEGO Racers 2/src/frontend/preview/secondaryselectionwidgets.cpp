@@ -16,7 +16,7 @@
 
 #include <float.h>
 #include <string.h>
-void __cdecl MeasureSelectionGridModel(ModelResource*, SelectionGridEntry*);
+void __stdcall MeasureSelectionGridModel(ModelResource*, SelectionGridEntry*);
 // GLOBAL: LEGORACERS2 0x005447f8
 static const SecondarySelectionSpriteDefinition g_selectionGridSpriteDefinitions[3] = {
 	{"icon_background",
@@ -252,7 +252,7 @@ void SelectionGrid::HideSecondarySelectionGrid()
 	}
 	for (LegoS32 display = 0; display < 8; ++display) {
 		if (m_displays[display] != NULL) {
-			ResetCarDisplay((CarDisplay*) m_displays[display]);
+			((CarDisplay*) m_displays[display])->Reset();
 		}
 	}
 	GlobalOverlaySprite** arrows = (GlobalOverlaySprite**) ((LegoU8*) this + 0x1eac);
@@ -288,7 +288,7 @@ void SelectionGrid::ReleaseSecondarySelectionGrid()
 	DecompThiscallFunctionVoid(&ReleaseSelectionGridNavigationArrows, this);
 	for (LegoS32 display = 7; display >= 0; --display) {
 		if (m_displays[display] != NULL) {
-			ReleaseCarDisplay((CarDisplay*) m_displays[display]);
+			((CarDisplay*) m_displays[display])->Release();
 			FreeHeapMemory(m_displays[display]);
 			m_displays[display] = NULL;
 		}
@@ -369,7 +369,7 @@ void SelectionGrid::RegisterSelectionGridEntry(LegoU32 p_category, SelectionGrid
 }
 
 // STUB: LEGORACERS2 0x00463390
-void __cdecl MeasureSelectionGridModel(ModelResource* p_model, SelectionGridEntry* p_entry)
+void __stdcall MeasureSelectionGridModel(ModelResource* p_model, SelectionGridEntry* p_entry)
 {
 	LegoS32 vertex;
 	LegoS32 count;

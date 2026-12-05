@@ -85,6 +85,7 @@ address,type,size
 00530380,float,4
 00530384,float,4
 00530388,float,4
+0053038c,float,4
 00530390,float,4
 00530394,float,4
 00530398,float,4
@@ -139,6 +140,7 @@ address,type,size
 005309ec,float,4
 00530a00,float,4
 00530a08,float,4
+00530a64,float,4
 00530b9c,float,4
 00530c58,float,4
 00530c5c,float,4
@@ -309,12 +311,14 @@ address,type,size
 00532f38,float,4
 00532f3c,float,4
 00532f60,float,4
+00533014,float,4
 00533018,float,4
 005330d0,float,4
 005330d4,float,4
 005330d8,float,4
 005330dc,float,4
 005330e0,float,4
+00533180,float,8
 00533194,float,4
 005332d8,float,4
 005332dc,float,4

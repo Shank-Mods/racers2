@@ -142,7 +142,7 @@ static void __fastcall LeaveGamePauseObserver(GamePauseObserver* p_observer, voi
 		p_observer->m_cover->Release();
 		p_observer->m_cover = NULL;
 	}
-	g_globalPauseController.SetDeadline(0.3f);
+	GetGlobalPauseController().SetDeadline(0.3f);
 	SecondaryManager* secondary = (SecondaryManager*) g_gameController.m_secondaryManager;
 	LegoU32 culling = (*(LegoU32*) ((LegoU8*) secondary->m_unk0x17c + 0x178) >> 11) & 1;
 	DisplayRenderer* renderer = g_displayRenderer;

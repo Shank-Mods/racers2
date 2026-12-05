@@ -909,7 +909,7 @@ void MenuManager::BuildMenuManagerAction(LegoU32 p_action, LegoS32 p_selected)
 	}
 	case 0x28: {
 		LegoS32 label = 0x239;
-		if (g_globalPauseController.m_paused == 0) {
+		if (GetGlobalPauseController().m_paused == 0) {
 			if (g_gameControllerSession->m_unk0x04 != 0) {
 				label = 0x23a;
 			}
@@ -1209,11 +1209,11 @@ void MenuManager::UpdateMenuActionBounds()
 	}
 }
 
-// STUB: LEGORACERS2 0x00423540
+// FUNCTION: LEGORACERS2 0x00423540
 LegoFloat MenuManager::MeasureMenuActionWidth(LegoFloat p_headerScale, LegoFloat p_secondaryScale)
 {
 	LegoFloat width = 0.0f;
-	for (LegoS32 index = 0; index < 8; ++index) {
+	for (LegoS32 index = 0; index <= 7; ++index) {
 		GlobalOverlayRecord* record = MenuActionRecord(this, index);
 		if (record->m_text[0] != 0) {
 			LegoFloat measured = record->m_measuredWidth;

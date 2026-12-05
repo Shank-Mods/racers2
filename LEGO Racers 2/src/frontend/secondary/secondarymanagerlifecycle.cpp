@@ -1647,17 +1647,20 @@ static void __fastcall UnlockSecondaryBonusProgress(LegoU32* p_progress, void*)
 	}
 }
 
-// STUB: LEGORACERS2 0x00410d40
+// The progress bit numbers below stay under 32 (a few worlds of four tracks,
+// three bonus rewards, five bits per mode), so no shift-count mask is needed;
+// retail has none.
+// FUNCTION: LEGORACERS2 0x00410d40
 void __fastcall SetSecondaryTrackProgress(LegoU32* p_progress, void*, LegoU32 p_world, LegoU32 p_track)
 {
-	p_progress[0] |= 1 << ((p_track + p_world * 4 - 1) & 31);
+	p_progress[0] |= 1 << (p_track + p_world * 4 - 1);
 	g_gameController.m_unk0x8c->RefreshProgressUnlocks();
 }
 
-// STUB: LEGORACERS2 0x00410d90
+// FUNCTION: LEGORACERS2 0x00410d90
 void __fastcall SetSecondaryBonusProgress(LegoU32* p_progress, void*, LegoU32 p_world, LegoU32 p_bonus)
 {
-	p_progress[1] |= 1 << ((p_bonus + p_world * 3) & 31);
+	p_progress[1] |= 1 << (p_bonus + p_world * 3);
 	g_gameController.m_unk0x8c->RefreshProgressUnlocks();
 }
 
@@ -1672,10 +1675,10 @@ static void __fastcall UnlockSecondaryModeProgress(LegoU32* p_progress, void*)
 	}
 }
 
-// STUB: LEGORACERS2 0x00410e40
+// FUNCTION: LEGORACERS2 0x00410e40
 static void __fastcall SetSecondaryModeProgress(LegoU32* p_progress, void*, LegoU32 p_mode)
 {
-	p_progress[0] |= 1 << ((p_mode * 5 + 4) & 31);
+	p_progress[0] |= 1 << (p_mode * 5 + 4);
 	g_gameController.m_unk0x8c->RefreshProgressUnlocks();
 }
 
@@ -2357,14 +2360,16 @@ void __fastcall InitializeSecondaryModeState(void* p_object, void*)
 	}
 	*(LegoU32*) ((LegoU8*) p_object + 0x178) = 0;
 }
-// STUB: LEGORACERS2 0x00417640
+// FUNCTION: LEGORACERS2 0x00417640
 void SecondaryInputSequenceState::MergeSecondaryModeInput(SecondaryManagerMediaState* p_input)
 {
-	SecondaryManagerMediaSlot combined = {0, 0, 0, 0};
+	// One chained assignment: retail clears the four fields last to first.
+	SecondaryManagerMediaSlot combined;
+	combined.m_resourceId = combined.m_resourceChangeMask = combined.m_state = combined.m_stateChangeMask = 0;
 	if (p_input == NULL) {
 		return;
 	}
-	for (LegoS32 slot = 0; slot < 3; ++slot) {
+	for (LegoS32 slot = 0; slot <= 2; ++slot) {
 		if (p_input->IsSlotEnabled(slot)) {
 			combined.MergeSecondaryMediaSlot(p_input->GetSlot(slot));
 		}
@@ -3165,7 +3170,7 @@ void SecondaryManager::UpdateMenuMode(LegoU32 p_mode, LegoFloat p_elapsed)
 {
 	SecondaryManagerMediaState* input = NULL;
 	if (p_mode == 0) {
-		if (g_globalPauseController.m_paused != 0) {
+		if (GetGlobalPauseController().m_paused != 0) {
 			m_unk0x78->Refresh(0xffffffff);
 		}
 		input = m_unk0x78;
@@ -3200,14 +3205,14 @@ void SecondaryManager::UpdateMenuMode(LegoU32 p_mode, LegoFloat p_elapsed)
 		EnterSpecialMode();
 		break;
 	case 7:
-		if (g_globalPauseController.m_paused != 0) {
-			g_globalPauseController.RequestSecondaryPauseLeave(1);
+		if (GetGlobalPauseController().m_paused != 0) {
+			GetGlobalPauseController().RequestSecondaryPauseLeave(1);
 		}
 		finish = TRUE;
 		break;
 	case 8:
-		if (g_globalPauseController.m_paused != 0) {
-			g_globalPauseController.RequestSecondaryPauseLeave(0);
+		if (GetGlobalPauseController().m_paused != 0) {
+			GetGlobalPauseController().RequestSecondaryPauseLeave(0);
 		}
 		if (*(LegoU32*) ((LegoU8*) g_gameController.m_networkApp + 0x5c) != 3) {
 			((NetworkAppLayer*) g_gameController.m_networkApp)->SendSecondaryNetworkContinue();
@@ -3225,8 +3230,8 @@ void SecondaryManager::UpdateMenuMode(LegoU32 p_mode, LegoFloat p_elapsed)
 		finish = TRUE;
 		break;
 	case 9:
-		if (g_globalPauseController.m_paused != 0) {
-			g_globalPauseController.RequestSecondaryPauseLeave(0);
+		if (GetGlobalPauseController().m_paused != 0) {
+			GetGlobalPauseController().RequestSecondaryPauseLeave(0);
 		}
 		if (g_gameControllerSession->m_unk0x04) {
 			if (g_gameController.m_state == 4) {
@@ -3275,15 +3280,15 @@ void SecondaryManager::UpdateMenuMode(LegoU32 p_mode, LegoFloat p_elapsed)
 		finish = TRUE;
 		break;
 	case 12:
-		if (g_globalPauseController.m_paused != 0) {
-			g_globalPauseController.RequestSecondaryPauseLeave(0);
+		if (GetGlobalPauseController().m_paused != 0) {
+			GetGlobalPauseController().RequestSecondaryPauseLeave(0);
 		}
 		DecompThiscallFunctionVoid(&RestartSecondaryRace, g_gameController.m_raceManager, 1);
 		finish = TRUE;
 		break;
 	case 13:
-		if (g_globalPauseController.m_paused != 0) {
-			g_globalPauseController.RequestSecondaryPauseLeave(0);
+		if (GetGlobalPauseController().m_paused != 0) {
+			GetGlobalPauseController().RequestSecondaryPauseLeave(0);
 		}
 		if (*(LegoU32*) ((LegoU8*) g_gameController.m_networkApp + 0x5c) == 3) {
 			if (g_gameController.m_state == 5) {
@@ -3374,7 +3379,7 @@ void SecondaryManager::UpdateSpecialMode(LegoFloat p_elapsed)
 			DecompThiscallFunctionVoid(&EnterSecondaryManagerMode, this, 1);
 		}
 		else {
-			if (g_globalPauseController.m_paused != 0) {
+			if (GetGlobalPauseController().m_paused != 0) {
 				m_unk0x78->Refresh(0xffffffff);
 			}
 			if (m_unk0x23c == 0 && !m_unk0x78->HasActiveSlot()) {
@@ -3463,11 +3468,11 @@ void SecondaryManager::EnterSpecialMode()
 	m_unk0x250 = 0;
 }
 
-// STUB: LEGORACERS2 0x00429400
+// FUNCTION: LEGORACERS2 0x00429400
 LegoBool32 SecondaryManager::LoadSavedGame()
 {
-	GetFileManager()->SetFlags(1, TRUE);
 	LegoBool32 loaded = FALSE;
+	GetFileManager()->SetFlags(1, TRUE);
 	CharBuffer128 path;
 	g_gameController.BuildUserDataPath(path.m_data, FALSE);
 	strcat(path.m_data, "\\");
@@ -3477,14 +3482,14 @@ LegoBool32 SecondaryManager::LoadSavedGame()
 	if (ManagedPathExists(path.m_data)) {
 		WinFile file(path.m_data, 0, NULL);
 		if (file.GetManagedSize() == sizeof(g_secondarySavedGame)) {
-			LegoBool32 read = file.Read(&g_secondarySavedGame, sizeof(g_secondarySavedGame), 1);
+			loaded = file.Read(&g_secondarySavedGame, sizeof(g_secondarySavedGame), 1);
 			file.CloseManaged();
 #if LR2_SWAP_ON_LOAD
-			if (read) {
-				read = ConvertSavedGameFromFile(&g_secondarySavedGame);
+			if (loaded) {
+				loaded = ConvertSavedGameFromFile(&g_secondarySavedGame);
 			}
 #endif
-			if (read) {
+			if (loaded) {
 				loaded = ValidateSavedGame();
 			}
 		}

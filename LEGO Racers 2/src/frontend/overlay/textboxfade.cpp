@@ -29,7 +29,7 @@ void UpdateTextBoxManagerFadeImpl(TextBoxManager* p_manager, LegoFloat p_fade)
 }
 } // namespace
 
-// STUB: LEGORACERS2 0x00438b50
+// FUNCTION: LEGORACERS2 0x00438b50
 void __fastcall SetNestedTextBoxFade(NestedTextBoxManagerPrefix* p_nested, void*, LegoFloat p_fade)
 {
 	SetNestedTextBoxFadeImpl(p_nested, p_fade);

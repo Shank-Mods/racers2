@@ -163,9 +163,7 @@ SunFlare::SunFlare(SunFlareTemplate* p_template) : GameObject(e_gameObjectClass1
 void __fastcall InitializeSunFlare(GameObject* p_object, void*)
 {
 	SunFlare* flare = (SunFlare*) p_object;
-	// Retail passes this to CountActiveGameCameras in ECX; the recovered
-	// counter reads the registry directly.
-	GetGameManager();
+	GameManager* manager = GetGameManager();
 	flare->Initialize();
 	flare->m_textures[0] = g_displayRenderer->CreateTextureResource(
 		"game data\\common\\effects\\common\\textures\\flares\\big_flare.tga",
@@ -242,7 +240,7 @@ void __fastcall InitializeSunFlare(GameObject* p_object, void*)
 	flare->m_maximumIntensity = 1.0f;
 	flare->m_intensity = 0.0f;
 	flare->m_visible = 0;
-	flare->m_cameraCount = CountActiveGameCameras();
+	flare->m_cameraCount = CountActiveGameCameras(manager);
 }
 
 // Retail 0x0046f0a0 (slot +0x18; inside the inventory entry at 0x0046ebc0).

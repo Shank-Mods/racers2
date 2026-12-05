@@ -10,7 +10,7 @@ DECOMP_STATIC_ASSERT(offsetof(GameCameraRegistryView, m_active) == 0x1cc);
 } // namespace
 
 // STUB: LEGORACERS2 0x004ab1c0
-LegoS32 CountActiveGameCameras()
+LegoS32 GameCameraRegistry::CountActiveGameCameras()
 {
 	LegoS32 count = 0;
 	for (LegoU32 index = 0; index < (LegoU32) g_gameObjectCount; ++index) {

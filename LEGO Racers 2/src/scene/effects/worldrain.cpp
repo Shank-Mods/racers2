@@ -1038,17 +1038,15 @@ WorldRain::WorldRain(WorldRainTemplate* p_template) : GameObject(e_gameObjectCla
 
 // Shares the drops between the active cameras (at most four), scales them
 // with the detail level and creates and sets up one rain system per camera.
-// STUB: LEGORACERS2 0x0046d5d0
+// FUNCTION: LEGORACERS2 0x0046d5d0
 void __fastcall InitializeWorldRain(GameObject* p_object, void*)
 {
 	WorldRain* rain = (WorldRain*) p_object;
 	LegoS32 level = g_displayRenderer->m_unk0x4d0;
 	LegoFloat scale = 1.0f;
-	// Retail passes the manager to CountActiveGameCameras in ECX; the
-	// recovered counter reads the registry directly.
 	GameManager* manager = GetGameManager();
 	rain->Initialize();
-	rain->m_count = CountActiveGameCameras();
+	rain->m_count = CountActiveGameCameras(manager);
 	if (rain->m_count > c_worldRainCameras) {
 		rain->m_count = c_worldRainCameras;
 	}

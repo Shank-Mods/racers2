@@ -114,7 +114,7 @@ void __fastcall InitializeSelectionGridCarDisplays(void* p_object, void*)
 				display->m_selectedChoice = 0;
 			}
 			grid->m_displays[i] = display;
-			InitializeCarDisplay(display);
+			display->Initialize();
 		}
 	}
 }

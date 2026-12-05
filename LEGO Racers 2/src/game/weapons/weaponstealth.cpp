@@ -88,7 +88,7 @@ LegoU32 __fastcall TakeWeaponFromOwner(GameObject* p_weapon, void*)
 		return 0;
 	}
 	WeaponField<LegoU32>(p_weapon, 0x184) = 1;
-	(GetStealthWeaponsManager())->ClearWeaponOwnerEntry(p_weapon);
+	(GetStealthWeaponsManager())->ClearWeaponOwnerEntry(p_weapon, WeaponField<void*>(p_weapon, 0x190));
 	return 1;
 }
 
@@ -306,9 +306,10 @@ GameObject* __fastcall DestroyWeaponStealthLifecycle(PhysicalLifecycleState* p_s
 	return DestroyWeaponStealth((GameObject*) ((LegoU8*) p_state - 0x58), NULL, p_flags);
 }
 
-// Clears the owner of p_weapon's entry in the active list.
-// STUB: LEGORACERS2 0x00490210
-void WeaponsManager::ClearWeaponOwnerEntry(GameObject* p_weapon)
+// Clears the owner of p_weapon's entry in the active list. Retail's caller
+// also passes the weapon's current owner (ret 8), which is not used.
+// FUNCTION: LEGORACERS2 0x00490210
+void WeaponsManager::ClearWeaponOwnerEntry(GameObject* p_weapon, void*)
 {
 	for (LegoS32 index = 0; index < m_activeCount; index++) {
 		if (m_active[index].m_weapon == p_weapon) {

@@ -31,16 +31,19 @@ LegoS32 SecondaryManager::AcquirePreviewCamera(void** p_output)
 	return -1;
 }
 
-// STUB: LEGORACERS2 0x00429130
+// FUNCTION: LEGORACERS2 0x00429130
 void SecondaryManager::ReleasePreviewCamera(void** p_output, LegoS32 p_key)
 {
-	for (LegoS32 index = 0; index < 3; ++index) {
+	LegoS32 index;
+	for (index = 0; index < 3; ++index) {
 		if (m_resourceIds[index] == p_key) {
-			m_resourceIds[index] = -1;
-			*p_output = NULL;
-			((MenuPreviewCameraLeaseView*) m_resourcePointers[index])->m_enabled = 0;
-			return;
+			break;
 		}
+	}
+	if (index < 3) {
+		m_resourceIds[index] = -1;
+		*p_output = NULL;
+		((MenuPreviewCameraLeaseView*) m_resourcePointers[index])->m_enabled = 0;
 	}
 }
 

@@ -730,16 +730,10 @@ static SecondaryCarItemCatalogue g_carSelectorItems = {
 };
 
 extern const LegoS32 g_secondaryWorldCarStarts[5], g_secondaryWorldCarCounts[5];
-static void __cdecl DefineSecondaryGridRowMarker(LegoU32, SecondarySelectionItemDefinition*);
-static void __cdecl DefineSecondaryCarSelectionItem(LegoU32, LegoS32, void*, SecondarySelectionItemDefinition*);
-static void __cdecl DefineSecondarySavedCarSelectionItem(LegoU32, void*, SecondarySelectionItemDefinition*);
-static void __cdecl DefineSecondaryBrickSelectionItem(
-	SecondaryCarResourcePool*,
-	const CharBuffer128*,
-	LegoS32,
-	LegoS32,
-	SecondarySelectionItemDefinition*
-);
+static void __stdcall DefineSecondaryGridRowMarker(LegoU32, SecondarySelectionItemDefinition*);
+static void __stdcall DefineSecondaryCarSelectionItem(LegoU32, LegoS32, void*, SecondarySelectionItemDefinition*);
+static void __stdcall DefineSecondarySavedCarSelectionItem(LegoU32, void*, SecondarySelectionItemDefinition*);
+static void __stdcall DefineSecondaryBrickSelectionItem(SecondaryCarResourcePool*, const CharBuffer128*, LegoS32, LegoS32, SecondarySelectionItemDefinition*);
 static LegoS32 __stdcall FindSecondaryChassisTag(const CharBuffer128*);
 
 // The brick builder's own routines (PS2 BrickManager).
@@ -2148,7 +2142,7 @@ void SecondaryCarSelector::LoadSecondaryCarSelector(BitmapFont* p_font, LegoS32 
 		m_display->m_resourceTable = builder->m_pool;
 		m_display->m_selectedChoice = 0;
 	}
-	InitializeCarDisplay(m_display);
+	m_display->Initialize();
 	((SecondarySpriteSet*) m_spriteSet)->InitializeSecondarySpriteSet(g_carSelectorSpriteDefinitions, 26);
 	BuildSecondaryCarSelectorGrid();
 	m_texture =
@@ -2766,7 +2760,7 @@ void SecondaryCarSelector::FinishSecondaryCarSelection()
 		DecompThiscallFunctionVoid(&ClearSecondaryNpcTextMode, g_gameController.m_npcTextManager, 0);
 	}
 	m_builder->ClearSecondaryBrickBuilder();
-	ResetCarDisplay(m_display);
+	m_display->Reset();
 	((SecondarySpriteSet*) m_spriteSet)->HideSecondarySpriteSet();
 	m_grid.HideSecondarySelectionGrid();
 	if (m_bricksLeftText != NULL) {
@@ -2795,7 +2789,7 @@ void SecondaryCarSelector::ReleaseSecondaryCarSelector()
 	g_displayRenderer->ReleaseTextureResourceReference(m_texture, 1);
 	m_grid.ReleaseSecondarySelectionGrid();
 	((SecondarySpriteSet*) m_spriteSet)->ReleaseSecondarySpriteSet();
-	ReleaseCarDisplay(m_display);
+	m_display->Release();
 	FreeHeapMemory(m_display);
 	m_builder->m_vtable->m_remove(m_builder, NULL);
 	if (m_builder != NULL) {
@@ -2921,7 +2915,7 @@ void SecondaryCarSelector::BuildSecondaryCarSelectorGrid()
 }
 
 // STUB: LEGORACERS2 0x00469450
-static void __cdecl DefineSecondaryGridRowMarker(LegoU32 p_category, SecondarySelectionItemDefinition* p_result)
+static void __stdcall DefineSecondaryGridRowMarker(LegoU32 p_category, SecondarySelectionItemDefinition* p_result)
 {
 	LegoU32* values = p_result->m_values;
 	values[0] = p_category;
@@ -2938,7 +2932,7 @@ static void __cdecl DefineSecondaryGridRowMarker(LegoU32 p_category, SecondarySe
 }
 
 // STUB: LEGORACERS2 0x004694b0
-static void __cdecl DefineSecondaryCarSelectionItem(
+static void __stdcall DefineSecondaryCarSelectionItem(
 	LegoU32 p_index,
 	LegoS32 p_car,
 	void* p_configuration,
@@ -2965,7 +2959,7 @@ static void __cdecl DefineSecondaryCarSelectionItem(
 }
 
 // STUB: LEGORACERS2 0x00469530
-static void __cdecl DefineSecondarySavedCarSelectionItem(
+static void __stdcall DefineSecondarySavedCarSelectionItem(
 	LegoU32 p_index,
 	void* p_configuration,
 	SecondarySelectionItemDefinition* p_result
@@ -2988,7 +2982,7 @@ static void __cdecl DefineSecondarySavedCarSelectionItem(
 }
 
 // STUB: LEGORACERS2 0x00469590
-static void __cdecl DefineSecondaryBrickSelectionItem(
+static void __stdcall DefineSecondaryBrickSelectionItem(
 	SecondaryCarResourcePool* p_pool,
 	const CharBuffer128* p_path,
 	LegoS32 p_category,

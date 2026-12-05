@@ -3159,7 +3159,118 @@ while about 30 other processes loaded the PC (repeat a run before chasing
 a difference that appears only once); object +0x50 (the bounding radius)
 is unset (2^31) at a car's first update in one rebuild run.
 
+## Hand-matching round (2026-12-05)
+
+Branch `worktree-agent-ac8aabc084e354a33`, based on work/thiscall-windows
+97c27c8e (permuter run 4 not yet merged there, so FindAudioSource was left).
+Built per "Building and comparing inside a worktree" with `--jobs 4`, its own
+TMP, output in `E:\lr2-work\handmatch\msvc` (a junction from `build/msvc`).
+Avoid-list as given (physics, collision, contact, terrain, checkpoints,
+quaternion/math, car/wheel/racer/AI/game-race files, frontend/foyer,
+scene/scripts, storysession, dialogue, forktesthooks, video, platform). The
+permuter's run 4 found nothing more in this score band, so every change below
+came from reading retail's code. Scratch scripts in `E:\lr2-work\handmatch\scr`.
+
+**Result: 3072 -> 3092 exact (any kind), 20 functions promoted, no exact
+function lost** (compare.py exit 0 after every commit; compare_progress:
+3016 of 3016 verified-exact rows still 100%).
+
+### Mapping fixes (no source change; whole-report scans)
+
+- **Unmapped retail constants** (`floatscan.py`, `callscan.py`): where the
+  rebuild shows a named float/string/GUID and retail a raw address at the
+  same instruction, and the bytes at that retail address are the same value.
+  4 floats (FLT_MAX at 0x00530a64 sits between two vtables, so reccmp took it
+  for table data), 22 strings, and the dxguid/dinput8 GUIDs and data formats
+  in a new `reccmp/directx-data.csv` (paired by symbol like
+  strmbase-data.csv). SetNestedTextBoxFade exact; JoystickEffect 91 -> 99.4.
+- **Switch tables in retail sizes** (`jtsize.py`, `jtsize2.py`): 53 recorded
+  sizes ended at the last `ret` and left out the jump and byte tables VC6
+  puts right after the code, so reccmp could not compare any table
+  reference. Each extension was checked: table referenced by the function,
+  jump entries inside the function, byte entries below the jump count, next
+  inventory entry after the new end, the word after the table not another
+  entry. Three exact (LoadControllerPauseMenuTextures,
+  GetSecondaryPortraitAtlasMask, GetChannelMaskBitCount), 44 up (e.g.
+  GetChannelMaskLoss 12 -> 90); 11 drafts whose tables really differ from
+  retail's lost up to 4 points, which is now an honest measure. (The older
+  note in work-renderer-quad-packet.md that a table "is not part of the
+  function" predates this; tables are part of the function's COMDAT.)
+- GLOBAL markers for data drafts already define with retail's values (menu
+  input action string ids, network provider label ids, draw packet primitive
+  types, LegoWorld heap label, the mouse data format, the choice selector
+  table that menu-dispatch.csv already lists).
+
+### Source fixes (all behaviour-identical)
+
+- Calling conventions found by scanning `ret N` and call-site cleanups
+  (`retscan.py`, `cleanscan.py`, `thisscan.py`): seven __cdecl helpers are
+  __stdcall in retail (ClipGuiRectangle, MeasureSelectionGridModel,
+  GetSeatPositionVertexCount, the DefineSecondary* item builders);
+  ResetCarDisplay/InitializeCarDisplay/ReleaseCarDisplay are CarDisplay
+  members (ECX); CountActiveGameCameras takes the GameManager in ECX;
+  ClearWeaponOwnerEntry has retail's unused second argument (`ret 8`).
+- GetGlobalPauseController(): the pause controller through its static
+  storage address, as GetStaticDisplayRenderer() (menu, secondary-manager
+  and pause files only).
+- Small shapes: no `& 31` on progress bit numbers (all below 20), `<= 2` /
+  `<= 7` loop bounds, `> 0` on an unsigned count, one variable for read and
+  validation results (LoadSavedGame), a chained clear written last field
+  first, the found-index test after a search loop (ReleasePreviewCamera),
+  the dispatch table set before the array clears (MenuManager), the height's
+  variable reused as the vertical scale (ClipGuiRectangle).
+
+**LoadSecondaryNpcPortraits trap:** any extra member declaration in
+GameManager (gamemanager.h), at any position, moves this exact function to
+98.15 (VC6's constant-register choices; removing another declaration
+restores it). So the camera counter is declared on a `GameCameraRegistry`
+view in gamecameraregistry.h instead.
+
+### Tried and left
+
+- DecompThiscall for the SendSecondaryNetwork* messages: the inline helper
+  reads the slot after the arguments, retail before (97.4 -> 51.4). The same
+  for ConfigureModelShadow's renderer slot (94.9 -> 81.4) and
+  DecompThiscallFunction for ConstructThrusterMobile's base constructor.
+- A GameControllerSelection::IsWorldUnlocked member for UnlockDefaults (PS2
+  TrackLockData::IsWorldUnlocked; retail calls it, folded into 0x0042b200):
+  91 -> 98, but the folded symbol takes over IsSlotEnabled's name in
+  reccmp (100 -> 0) and moves LoadSecondaryNpcPortraits; reverted.
+
+### Near-match candidates (equivalent; reason they are not 100%)
+
+| Address | Function | Score | Reason |
+| --- | --- | --- | --- |
+| 0x00414b00 | Static initializer for g_menuInputTranslations | 98.94 | only difference: retail passes the out-of-line MenuInputCharacter default constructor at 0x004154d0, which has no annotation (needs a new marker) |
+| 0x00413310 | Static initializer for g_menuInputMode1Names | 99.12 | VC6 inline budget: retail calls MenuInputNameEntry's constructor from entry 82 on, the rebuild expands two more |
+| 0x004ec680 | JoystickEffect::JoystickEffect | 99.36 | the square case calls BuildSquareDescription, a `return 0` folded at retail 0x00473140 (unannotated); the rebuild's copy folds with IsApplicationDevelopmentMode |
+| 0x004fb880 | ClipGuiRectangle | 98.53 | retail pops the horizontal scale on each path after the right-edge clip |
+| 0x004c3e30 | BitmapFont::GetTextAdvance | 98.28 | epilogue: retail restores ebx after the result store |
+| 0x0041c310 | MenuManager::MenuManager | 97.96 | where the m_unk0x218 = 3 store is scheduled |
+| 0x004b7a60 | LocalizedStringTable::BuildSortedIndex | 97.65 | inner loop exit layout (jge/jmp); goto, do-while and for(;;) forms tried |
+| 0x004906f0 | WeaponsManager::GetWeaponChances | 97.56 | fadd operand order (commutative, bit-identical); VC6 picks the same order for both spellings |
+| 0x00494de0, 0x00494e20, 0x00494e60 | NetworkAppLayer::SendSecondaryNetwork{Restart,NextRace,Continue} | 97.44 | only the `xor edx, edx` of the NULL EDX (see above) |
+| 0x00418fd0 | MenuPanel::QuerySelection | 95.73 | retail sign-extends the inverted flag byte before `& 1`; five spellings tried |
+| 0x004eca50, 0x004ecbe0 | BuildSpringDescription, BuildFrictionDescription | 94.53 | retail keeps the scaled coefficient in a stack local between the two roundings |
+| 0x0041b080 | MenuChoiceSelector::MenuChoiceSelector | 94.44 | store scheduling of m_selectedOption |
+| 0x0040b2c0 | GameControllerSelection::UnlockDefaults | 91.38 | retail calls the folded IsWorldUnlocked (above) |
+| 0x00463af0 | UpdateSecondarySelectionLabel | 80.00 | fmul operand order (commutative) |
+
+Checks: unit tests 131 OK (6 skipped); portable_check clang-cl 571/574
+(3 DirectShow SDK-header units as before), avr32 509/574 with 0 game-code
+failures, backends 29/29; parallel regression 29 of 29 ok (8.8 min, report
+in `E:\lr2-work\handmatch\regress`).
+
 ## Patterns (apply them to other drafts)
+
+- **Switch tables belong to the function** (hand-matching round): record a
+  retail size through the jump/byte tables after the last `ret`, or every
+  table reference compares as a raw address.
+- **`ret N` and call-site cleanups tell the convention** (hand-matching
+  round): a draft whose `ret` immediate differs from retail's, or whose
+  callers clean the stack where retail's do not, has the wrong calling
+  convention or argument count; `mov reg, ecx` at retail's entry with a
+  stack argument in the draft means a member function.
 
 - **Helpers retail wrote in line.** When a draft calls a named helper that
   retail's code has in place (scratch `extracalls.py`), mark the helper
