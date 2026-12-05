@@ -1,0 +1,36 @@
+# Longer handling test (retail and rebuild, docs/wip/matching.md
+# "Handling"): the startup movies (retail), then 1 Player > Arcade > Sandy
+# Bay track 1 with the defaults, the race starts at about 185 s. Then about
+# 60 s of driving with this PC's WASD set: full throttle with steering both
+# ways, into the hillside and a wall, reversing out, the fire key (SPACE)
+# and the brick boost (LSHIFT) a few times. Record retail with phystrace
+# and inject its per-step controls into the rebuild.
+125:tap RETURN
+131:tap DOWN
+132:tap RETURN
+138:tap RETURN
+144:tap RETURN
+150:tap RETURN
+156:tap RETURN
+162:tap RETURN
+168:tap RETURN
+174:tap RETURN
+186:hold W 18
+189:hold A 1.2
+192:hold D 2.5
+196:tap SPACE
+198:hold LSHIFT 1
+200:hold A 4
+205:hold X 2.5
+208:hold W 30
+210:hold D 1.5
+214:hold A 1
+216:tap SPACE
+219:hold LSHIFT 1
+222:hold D 3
+227:hold A 2
+231:tap SPACE
+233:hold D 1
+236:hold LSHIFT 1
+239:hold S 1
+241:hold A 2
