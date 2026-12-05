@@ -116,7 +116,55 @@ def prepare_user_folder(name, save=None):
             shutil.copyfile(source, os.path.join(saved_games, file_name))
     if save:
         shutil.copyfile(save, os.path.join(saved_games, "GameSave"))
+    write_settings_file(os.path.join(root, "Games", "LEGO Racers 2", "settings.ini"))
     return saved_games
+
+
+# The registry values a portable build with the settings file
+# (LR2_HOST_SETTINGS_FILE, e.g. the SDL2 build of tools/fork/build_modern.py)
+# reads from settings.ini in the user folder instead: (scope, key, value).
+REGISTRY_SETTINGS = (
+    ("HKCU", r"Software\LEGO media\games\LEGO Racers 2", "Language"),
+    ("HKLM", r"SOFTWARE\LEGO media\games\LEGO Racers 2", "CDpath"),
+    ("HKLM", r"SOFTWARE\LEGO media\games\LEGO Racers 2", "moviespath"),
+)
+
+
+def read_registry_settings():
+    """{section: [(name, text)]} of the game's registry values that exist
+    (read only; the 32-bit view, where the installer wrote them). Empty off
+    Windows."""
+    try:
+        import winreg
+    except ImportError:
+        return {}
+    sections = {}
+    for scope, key_path, name in REGISTRY_SETTINGS:
+        root = winreg.HKEY_CURRENT_USER if scope == "HKCU" else winreg.HKEY_LOCAL_MACHINE
+        try:
+            with winreg.OpenKey(root, key_path, 0, winreg.KEY_READ | winreg.KEY_WOW64_32KEY) as key:
+                value, kind = winreg.QueryValueEx(key, name)
+        except OSError:
+            continue
+        text = str(value) if kind in (winreg.REG_DWORD, winreg.REG_SZ, winreg.REG_EXPAND_SZ) else None
+        if text is not None:
+            sections.setdefault(scope + "\\" + key_path, []).append((name, text))
+    return sections
+
+
+def write_settings_file(path):
+    """Writes the copy's settings.ini (hostsettingsfile.cpp's format) with
+    the installation's registry values, so a settings-file build finds the
+    CD, the movies and the language as the registry build does."""
+    sections = read_registry_settings()
+    if not sections:
+        return
+    lines = []
+    for section, values in sections.items():
+        lines.append("[%s]" % section)
+        lines.extend("%s=%s" % (name, text) for name, text in values)
+    with open(path, "w", encoding="ascii", newline="\r\n") as f:
+        f.write("\n".join(lines) + "\n")
 
 
 def remove_user_folder(name):
