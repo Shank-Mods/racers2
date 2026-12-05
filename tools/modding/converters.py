@@ -152,7 +152,26 @@ def wav_to_music(a):
         print("sound unchanged: the file is identical to the template")
 
 
+def obj_to_model(a):
+    import modelimport
+
+    like = a.like or a.output
+    if not os.path.exists(like):
+        raise SystemExit("obj-to-model needs the original model as a template: --like ORIGINAL.MD2")
+    with open(a.input, encoding="utf-8", errors="replace") as f:
+        text = f.read()
+    _write(a.output, modelimport.from_obj(text, _read(like), a.collision))
+
+
 def add_commands(sub):
+    s = sub.add_parser("obj-to-model", help="Wavefront OBJ -> .MD2, in place of an original model (the template)")
+    s.add_argument("input")
+    s.add_argument("output")
+    s.add_argument("--like", help="the original model (default: OUTPUT, when it exists)")
+    s.add_argument("--collision", default="box", choices=("box", "mesh", "keep", "none"),
+                   help="collision block: a box around the model (default), its triangles, the template's, none")
+    s.set_defaults(func=obj_to_model)
+
     s = sub.add_parser("sound-to-wav", help="sound effect .AIF -> WAV")
     s.add_argument("input")
     s.add_argument("output")

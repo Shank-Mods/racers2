@@ -43,6 +43,7 @@ default it is taken from `reccmp-user.yml`.
 | `model-info IN.MD2` | What a model contains (textures, parts). |
 | `model-to-obj IN.MD2 OUT.obj --textures FOLDER` | Model to Wavefront OBJ + MTL, with its textures as PNG (FOLDER = an extracted archive). |
 | `model-to-gltf IN.MD2 OUT.gltf --textures FOLDER` | Model to glTF 2.0 (Blender, Windows 3D Viewer, web viewers). |
+| `obj-to-model IN.obj OUT.MD2 --like ORIGINAL.MD2 [--collision box\|mesh\|keep\|none]` | An OBJ back into the game in place of an original model, with a new collision block. |
 | `model-preview IN.MD2 OUT.png --textures FOLDER` | A picture of the model, without any 3D program (`--yaw`, `--pitch`, `--size`). |
 
 Which language file does the game use? The `Language` registry value
@@ -228,9 +229,37 @@ two; a new size is fine.
 `model-to-obj` and `model-to-gltf` are for viewing and for reference when
 making new art: positions, normals, texture coordinates, vertex colours
 and textures. The Z axis is mirrored (the game is left-handed) so models
-look right in common viewers. Converting a model back into the game is not
-supported yet; `tools/modding/models.py` parses every retail model
-losslessly (`parse`/`build`), which is the base for that.
+look right in common viewers.
+
+`obj-to-model` brings an OBJ back, in place of an original model (the
+template, `--like`; by default the output file itself). From the template
+it keeps the header, textures and materials; from the OBJ it takes the
+geometry: positions, normals (computed when missing), texture coordinates,
+and the texture of each face, chosen by its material name as `model-to-obj`
+writes them (`tex_<texture name>`, e.g. `tex_col_black`; other names are
+refused with the list of allowed ones). New textures: replace one of the
+model's own with `png-to-texture`. The collision block is made new:
+
+| `--collision` | What the game gets | Retail models like this |
+| --- | --- | --- |
+| `box` (default) | one box around the new model | 549 |
+| `mesh` | the triangles, with a search tree | 204 |
+| `keep` | the template's block | |
+| `none` | no collision | 230 |
+
+Collision matters for objects that move (`cGeneralMobile` in the world:
+signs, barrels, banners ...); static scenery (`cGeneralStatic`) has none in
+the game whatever the model holds. Not supported: skinned models (with a
+skeleton) and the shadow volume, which is left out.
+
+Verified in game (Sandy Bay track 1, `/autodrive`): the road-works barrier
+(`SANDY ISLAND\OBJECTS\MODELS\SIGN_RWORKS.MD2`) exported, scaled 3 times in
+the OBJ, imported, and its world object `sign_rworks    2` (a
+`cGeneralMobile`) moved onto the road 16 s into the run
+(`position` [137, 87, -21]): with `--collision box` or `mesh` the cars knock
+the giant barrier into the air; with `--collision none` they drive through
+it. Shots: `E:\lr2-work\modtools\runs\rw{box,mesh,none}-*.png` on the test
+PC.
 
 ## Tests
 

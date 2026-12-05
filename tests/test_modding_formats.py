@@ -12,6 +12,8 @@ from modding_common import game_archive
 
 import audio  # noqa: E402
 import cars  # noqa: E402
+import collisioncheck  # noqa: E402
+import modelimport  # noqa: E402
 import models  # noqa: E402
 import pngio  # noqa: E402
 import strings  # noqa: E402
@@ -335,6 +337,80 @@ class ModelsTest(unittest.TestCase):
                 gltf = json.load(f)
             index_counts = sum(gltf["accessors"][p["indices"]]["count"] for p in gltf["meshes"][0]["primitives"])
             self.assertEqual(index_counts, 3 * triangle_count)
+
+
+def model_triangles(m):
+    out = []
+    for g in m.groups:
+        for p in g["primitives"]:
+            for a, b, c in models.triangles(p):
+                out.append(tuple(models.vertex(p, k)[0] for k in (a, b, c)))
+    return sorted(out)
+
+
+class ModelImportTest(unittest.TestCase):
+    def test_collision_tree_synthetic(self):
+        import random
+
+        rnd = random.Random(3)
+        tris = []
+        for _ in range(400):  # a cloud of small triangles: a deep tree
+            x, y, z = rnd.uniform(-10, 10), rnd.uniform(-3, 3), rnd.uniform(-8, 8)
+            tris.append([(x, y, z), (x + 0.5, y, z), (x, y + 0.5, z + 0.3)])
+        cold = modelimport.collision_mesh(tris)
+        tree = collisioncheck.parse_compound(cold)
+        self.assertEqual(len(tree["tris"]), 400)
+        self.assertNotEqual(tree["words"][0], 0)  # not a single leaf
+        for _ in range(200):
+            p = [rnd.uniform(-10, 10), rnd.uniform(-3, 3), rnd.uniform(-8, 8)]
+            s = [rnd.uniform(0.1, 3) for _ in range(3)]
+            lo = [p[k] - s[k] for k in range(3)]
+            hi = [p[k] + s[k] for k in range(3)]
+            self.assertEqual(collisioncheck.missing(tree, lo, hi), [])
+        # A flat model (one axis much shorter) gets a two-axis tree.
+        flat = [[(x, 0, z), (x + 1, 0, z), (x, 0.01, z + 1)] for x in range(-20, 20, 2) for z in range(-20, 20, 2)]
+        tree = collisioncheck.parse_compound(modelimport.collision_mesh(flat))
+        self.assertEqual(collisioncheck.tree_mask(tree["half"]), 5)
+        self.assertEqual(collisioncheck.missing(tree, [-3, -1, -3], [3, 1, 3]), [])
+
+    def test_collision_box(self):
+        cold = modelimport.collision_box([(-1, 0, -2), (3, 1, 2)])
+        self.assertEqual(struct.unpack_from("<5I2i", cold), (0x82, 0, 0, 0, 0x02000000, 0, 1))
+        self.assertEqual(struct.unpack_from("<15f", cold, 0x50), (1, 0.5, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1, 2, 0.5, 2))
+
+    @unittest.skipUnless(game_archive(), "needs the installed game")
+    def test_reimport_retail(self):
+        import tempfile
+
+        for name in ("GAME DATA\\SANDY ISLAND\\OBJECTS\\MODELS\\SIGN_RWORKS.MD2",
+                     "GAME DATA\\OBJECTS\\BRICKS\\ADVENTURES\\CHASSIS\\CHASSIS JEEP.MD2"):
+            data = retail(name)
+            m = models.parse(data)
+            with tempfile.TemporaryDirectory() as tmp:
+                path = os.path.join(tmp, "x.obj")
+                models.to_obj(m, path)
+                with open(path) as f:
+                    text = f.read()
+            for collision in ("box", "mesh", "keep", "none"):
+                new = modelimport.from_obj(text, data, collision)
+                again = models.parse(new)
+                self.assertEqual(models.build(again), new)
+                self.assertEqual(model_triangles(again), model_triangles(m), name)
+                cold = dict(again.chunks)["COLD"]
+                if collision == "keep":
+                    self.assertEqual(cold, dict(m.chunks)["COLD"])
+                elif collision == "mesh":
+                    tree = collisioncheck.parse_compound(cold)
+                    self.assertEqual(collisioncheck.missing(tree, [-1, -1, -1], [1, 1, 1]), [])
+            # Scaled: the box grows with the model.
+            big = "\n".join(("v " + " ".join("%g" % (float(v) * 3) for v in line.split()[1:4])) if line.startswith("v ")
+                            else line for line in text.splitlines())
+            cold = dict(models.parse(modelimport.from_obj(big, data, "box")).chunks)["COLD"]
+            small = dict(models.parse(modelimport.from_obj(text, data, "box")).chunks)["COLD"]
+            half_big = struct.unpack_from("<3f", cold, 0x50 + 48)
+            half_small = struct.unpack_from("<3f", small, 0x50 + 48)
+            for a, b in zip(half_big, half_small):
+                self.assertAlmostEqual(a, 3 * b, places=3)
 
 
 if __name__ == "__main__":
