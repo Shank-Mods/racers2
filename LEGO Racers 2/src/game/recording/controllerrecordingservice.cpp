@@ -3,6 +3,7 @@
 #include "core/debug/diagnostics.h"
 #if LR2_PLATFORM_LAYER
 #include "platform/host/hostnetworktypes.h"
+#include "platform/host/hosttext.h"
 #else
 #include "directplay8.h"
 #endif
@@ -18,6 +19,15 @@
 #endif
 #include <stdlib.h>
 #include <string.h>
+
+// The service-provider option names (ASCII) into their UTF-16 fields. A
+// wide literal is UTF-16 only with Microsoft compilers (wchar_t is 32 bits
+// on Linux), so portable builds convert through the host layer.
+#if LR2_PLATFORM_LAYER
+#define COPY_OPTION_NAME(p_name, p_text) HostAnsiToWide(p_text, p_name, 0x100)
+#else
+#define COPY_OPTION_NAME(p_name, p_text) wcscpy(p_name, L##p_text)
+#endif
 
 // GLOBAL: LEGORACERS2 0x00654768
 static LegoU32 g_controllerRecordingServiceStorage[(0x230) / sizeof(LegoU32)];
@@ -707,13 +717,17 @@ LegoBool32 ControllerRecordingService::EnumerateServiceProviders()
 		DPN_SERVICE_PROVIDER_INFO* input = &providers[index];
 		LegoU8* record = output + index * 0x9c;
 		memcpy(record, &input->guid, sizeof(GUID));
+#if LR2_PLATFORM_LAYER
+		HostWideToAnsi(input->pwszName, (LegoChar*) (record + 0x10), 0x7f);
+#else
 		WideCharToMultiByte(CP_ACP, 0, input->pwszName, -1, (LPSTR) (record + 0x10), 0x7f, NULL, NULL);
+#endif
 
 		if (memcmp(&input->guid, &tcpProvider, sizeof(GUID)) == 0) {
 			if ((g_providerConfigurationInitialized & 1) == 0) {
 				g_providerConfigurationInitialized |= 1;
 				g_tcpProviderOptions[0].m_type = 2;
-				wcscpy(g_tcpProviderOptions[0].m_name, L"port");
+				COPY_OPTION_NAME(g_tcpProviderOptions[0].m_name, "port");
 			}
 			*(LegoU32*) (record + 0x90) = 0;
 			*(LegoU32**) (record + 0x94) = (LegoU32*) g_tcpProviderOptions;
@@ -727,15 +741,15 @@ LegoBool32 ControllerRecordingService::EnumerateServiceProviders()
 		else if (memcmp(&input->guid, &serialProvider, sizeof(GUID)) == 0) {
 			if ((g_providerConfigurationInitialized & 2) == 0) {
 				g_providerConfigurationInitialized |= 2;
-				wcscpy(g_serialProviderOptions[0].m_name, L"device");
+				COPY_OPTION_NAME(g_serialProviderOptions[0].m_name, "device");
 				g_serialProviderOptions[0].m_type = 3;
-				wcscpy(g_serialProviderOptions[1].m_name, L"baud");
+				COPY_OPTION_NAME(g_serialProviderOptions[1].m_name, "baud");
 				g_serialProviderOptions[1].m_type = 2;
-				wcscpy(g_serialProviderOptions[2].m_name, L"flowcontrol");
+				COPY_OPTION_NAME(g_serialProviderOptions[2].m_name, "flowcontrol");
 				g_serialProviderOptions[2].m_type = 1;
-				wcscpy(g_serialProviderOptions[3].m_name, L"parity");
+				COPY_OPTION_NAME(g_serialProviderOptions[3].m_name, "parity");
 				g_serialProviderOptions[3].m_type = 1;
-				wcscpy(g_serialProviderOptions[4].m_name, L"stopbits");
+				COPY_OPTION_NAME(g_serialProviderOptions[4].m_name, "stopbits");
 				g_serialProviderOptions[4].m_type = 1;
 			}
 			*(LegoU32*) (record + 0x90) = 2;
@@ -745,17 +759,17 @@ LegoBool32 ControllerRecordingService::EnumerateServiceProviders()
 		else if (memcmp(&input->guid, &modemProvider, sizeof(GUID)) == 0) {
 			if ((g_providerConfigurationInitialized & 4) == 0) {
 				g_providerConfigurationInitialized |= 4;
-				wcscpy(g_modemProviderOptions[0].m_name, L"device");
+				COPY_OPTION_NAME(g_modemProviderOptions[0].m_name, "device");
 				g_modemProviderOptions[0].m_type = 3;
-				wcscpy(g_modemProviderOptions[1].m_name, L"baud");
+				COPY_OPTION_NAME(g_modemProviderOptions[1].m_name, "baud");
 				g_modemProviderOptions[1].m_type = 2;
-				wcscpy(g_modemProviderOptions[2].m_name, L"flowcontrol");
+				COPY_OPTION_NAME(g_modemProviderOptions[2].m_name, "flowcontrol");
 				g_modemProviderOptions[2].m_type = 1;
-				wcscpy(g_modemProviderOptions[3].m_name, L"parity");
+				COPY_OPTION_NAME(g_modemProviderOptions[3].m_name, "parity");
 				g_modemProviderOptions[3].m_type = 1;
-				wcscpy(g_modemProviderOptions[4].m_name, L"stopbits");
+				COPY_OPTION_NAME(g_modemProviderOptions[4].m_name, "stopbits");
 				g_modemProviderOptions[4].m_type = 1;
-				wcscpy(g_modemProviderOptions[5].m_name, L"phonenumber");
+				COPY_OPTION_NAME(g_modemProviderOptions[5].m_name, "phonenumber");
 				g_modemProviderOptions[5].m_type = 1;
 			}
 			*(LegoU32*) (record + 0x90) = 3;
@@ -795,7 +809,11 @@ LegoBool32 ControllerRecordingService::EnumerateDevicesForProvider(LegoS32 p_pro
 	for (LegoS32 index = 0; index < deviceCount; ++index) {
 		LegoU8* output = outputRecords + index * 0x90;
 		CopyMemoryBlock(output, &providers[index].guid, sizeof(GUID));
+#if LR2_PLATFORM_LAYER
+		HostWideToAnsi(providers[index].pwszName, (LegoChar*) (output + 0x10), 0x7f);
+#else
 		WideCharToMultiByte(CP_ACP, 0, providers[index].pwszName, -1, (LPSTR) (output + 0x10), 0x7f, NULL, NULL);
+#endif
 	}
 
 	GetMemoryHeap()->Free(providers);
@@ -920,7 +938,11 @@ LegoBool32 ControllerRecordingService::HostSession(const LegoChar* p_sessionName
 	FillMemoryBlock(&playerInfo, 0, sizeof(playerInfo));
 	playerInfo.dwSize = sizeof(playerInfo);
 	playerInfo.dwInfoFlags = DPNINFO_NAME;
+#if LR2_PLATFORM_LAYER
+	HostAnsiToWide("UNINITIALISED", playerName, 0x2f);
+#else
 	MultiByteToWideChar(CP_ACP, 0, "UNINITIALISED", -1, playerName, 0x2f);
+#endif
 	playerInfo.pwszName = playerName;
 	IDirectPlay8Peer* peer = (IDirectPlay8Peer*) m_primaryProvider;
 	if (peer->SetPeerInfo(&playerInfo, NULL, NULL, 0x80000000) != DPN_OK) {
@@ -933,7 +955,11 @@ LegoBool32 ControllerRecordingService::HostSession(const LegoChar* p_sessionName
 	application.guidApplication = g_controllerRecordingApplicationGuid;
 	application.dwMaxPlayers = m_recordCapacity;
 	WCHAR sessionName[256];
+#if LR2_PLATFORM_LAYER
+	HostAnsiToWide(p_sessionName, sessionName, 0x1ff);
+#else
 	MultiByteToWideChar(CP_ACP, 0, p_sessionName, -1, sessionName, 0x1ff);
+#endif
 	application.pwszSessionName = sessionName;
 	if (peer->Host(&application, (IDirectPlay8Address**) &m_deviceAddress, 1, NULL, NULL, NULL, 0) != DPN_OK) {
 		return FALSE;
@@ -1316,7 +1342,11 @@ LegoU32 ControllerRecordingService::HandleDirectPlayMessage(void* p_messageRecor
 			ControllerRecordingRecord* newRecord = AllocateRecord();
 			newRecord->m_key = create->dpnidPlayer;
 			if (info->pwszName != NULL) {
+#if LR2_PLATFORM_LAYER
+				HostWideToAnsi(info->pwszName, newRecord->m_name, 0x1f);
+#else
 				WideCharToMultiByte(CP_ACP, 0, info->pwszName, -1, newRecord->m_name, 0x1f, NULL, NULL);
+#endif
 			}
 			newRecord->m_inputCount = 0;
 			newRecord->m_count = 0;
@@ -1385,6 +1415,9 @@ LegoU32 ControllerRecordingService::HandleDirectPlayMessage(void* p_messageRecor
 				return 0;
 			}
 			if (application->pwszSessionName != NULL) {
+#if LR2_PLATFORM_LAYER
+				HostWideToAnsi(application->pwszSessionName, (LegoChar*) ((LegoU8*) session + 0x50), 0x7f);
+#else
 				WideCharToMultiByte(
 					CP_ACP,
 					0,
@@ -1395,6 +1428,7 @@ LegoU32 ControllerRecordingService::HandleDirectPlayMessage(void* p_messageRecor
 					NULL,
 					NULL
 				);
+#endif
 			}
 			memcpy(session, application, 0x48);
 			*(LegoU32*) ((LegoU8*) session + 0x30) = 0;
