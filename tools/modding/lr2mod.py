@@ -109,6 +109,24 @@ def cmd_verify(a):
     raise SystemExit(0 if same else 1)
 
 
+def cmd_play(a):
+    """Runs tools/fork/quick_test.py with a packed mod folder as the game's
+    working folder instead of the installation (the game finds
+    FILELIST.INF, COMPRESS.INF and GAMEDATA.GTC there; everything else, the
+    CD and the movies, comes from the installation's registry settings)."""
+    folder = os.path.abspath(a.folder)
+    for name in (gtc.FILELIST, gtc.COMPRESS, gtc.GAMEDATA):
+        if not os.path.exists(os.path.join(folder, name)):
+            raise SystemExit("%s has no %s: give the output folder of 'pack'" % (folder, name))
+    sys.path.insert(0, os.path.join(ROOT, "tools", "fork"))
+    import quick_test
+
+    quick_test.install_folder = lambda: folder
+    rest = [x for x in a.rest if x != "--"]
+    sys.argv = ["quick_test.py"] + rest
+    raise SystemExit(quick_test.main())
+
+
 def main(argv=None):
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = p.add_subparsers(dest="command", required=True)
@@ -143,6 +161,11 @@ def main(argv=None):
     s.add_argument("--game")
     s.add_argument("--jobs", type=int)
     s.set_defaults(func=cmd_verify)
+
+    s = sub.add_parser("play", help="run the game (tools/fork/quick_test.py) on a packed mod folder")
+    s.add_argument("folder", help="the output folder of 'pack'")
+    s.add_argument("rest", nargs=argparse.REMAINDER, help="quick_test.py options, e.g. --race 0 --seconds 30")
+    s.set_defaults(func=cmd_play)
 
     import converters
 

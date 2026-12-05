@@ -2,6 +2,7 @@
 
 #include "core/strings/charbuffer128.h"
 #include "io/compression/gtccompression.h"
+#include "io/files/forkmodfolder.h"
 #include "io/files/winfileutil.h"
 #include "memory/memoryblock.h"
 #include "memory/memoryheap.h"
@@ -193,6 +194,13 @@ DWORD FileManager::GetSize(WinFile* p_file)
 // STUB: LEGORACERS2 0x004a2c60
 BOOL FileManager::Exists(LPCSTR p_path)
 {
+#if LR2_PLATFORM_LAYER
+	// Fork feature "/moddir DIR" (not retail): files a mod adds exist too.
+	LegoChar modPath[512];
+	if (ForkModFolderFind(p_path, modPath, sizeof(modPath))) {
+		return TRUE;
+	}
+#endif
 	if (m_mode >= 2 && (m_flags & 1) == 0) {
 		Initialize(FALSE);
 		CharBuffer128 searchName(p_path);
