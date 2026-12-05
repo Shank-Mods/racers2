@@ -24,6 +24,11 @@ would let modders build tracks the way the original team did:
 | Editor models | `AIQuad::MakeModel`, `Spline::MakeModel`, control-point diamonds (`0x004b57e0`-`0x004b5ff0`, `0x004d0b50`-`0x004d2cb0`) | Shows AI routes and splines while editing |
 | Profiler | `0x004e74c0` | Performance tuning on slower targets (e.g. Wii) |
 
+Data side (started 2026-12-05): `tools/modding/` extracts and repacks the
+archive (byte for byte when unchanged) and converts strings, cars, textures
+and models; portable builds read loose override files with `/moddir`. User
+guide `docs/modding.md`, status `docs/wip/modding.md`.
+
 ## 3. Then: the cut network mode (a port feature)
 
 LAN/online play exists in the code (menus text, lobby, chat, DirectPlay 8

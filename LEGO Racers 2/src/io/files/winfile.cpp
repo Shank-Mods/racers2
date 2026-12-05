@@ -2,6 +2,7 @@
 
 #include "core/application/application.h"
 #include "io/files/filemanager.h"
+#include "io/files/forkmodfolder.h"
 
 #include <string.h>
 
@@ -48,6 +49,17 @@ void WinFile::Open(LPCSTR p_path, LegoS32 p_mode, BOOL* p_result)
 
 	switch (p_mode) {
 	case 0:
+#if LR2_PLATFORM_LAYER
+	{
+		// Fork feature "/moddir DIR" (not retail): a loose file in DIR
+		// overrides the archive (io/files/forkmodfolder.h).
+		LegoChar modPath[512];
+		if (ForkModFolderFind(p_path, modPath, sizeof(modPath))) {
+			result = OpenPath(modPath);
+			break;
+		}
+	}
+#endif
 		manager = GetFileManager();
 		if (!manager->FindArchiveEntry(p_path, &found, this)) {
 			result = OpenPath(p_path);
