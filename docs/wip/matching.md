@@ -3110,12 +3110,35 @@ Result: Arctic (RA2), Xalax (RX2) and the new Adventurers run (RD3)
 bit-identical to retail for the whole run (about 195 s after the start:
 every car, racer, walker body and AI block); Sandy Bay's 65 s run (L1)
 still identical for all eight cars. The first Adventurers run (RD2) now
-matches through step 2614, but the boss still differs from step 3539,
+matches through step 2614, but the boss differs from about step 3536,
 where it drives onto the "Rope_Bridge" model (found with the new
-`--raw-deref-arg1 2c` on `HandleLegoCarImpact`, rebuild map address,
-which dumps a contact's second body): a box-against-mesh contact not
-checked yet.
+`--raw-deref-arg1 2c` on `HandleLegoCarImpact`, which dumps a contact's
+second body). Every retail run reaches the bridge at the same steps
+(3534-3538), so it can be re-recorded with breakpoints (RD5-RD8). Findings:
 
+- The car-body contacts with the bridge and the solver's inputs
+  (`SolveContacts`, `SeparateContactFromStaticBody`,
+  `ComputeSingleBodyContactImpulse`, checked equal in the disassembly
+  too) are identical; the difference is in the wheels' sphere contacts
+  with the bridge mesh (`TakeCarWheelContact`, retail 0x0044bf50): in
+  the failing rebuild runs one wheel gets an extra contact (depth 4.6e-5,
+  normal (0.51, 0.86, 0.01)) that retail does not make.
+- `AddTriangleSphereContact`: retail sums the centre's side of an edge as
+  (z + y) + x; VC6 had (x + z) + y. Pinned (no change on this difference by
+  itself).
+- The extra contact depends on the run, not on the inputs: with the same
+  retail run injected, a rebuild trace with a breakpoint on
+  `AddTriangleSphereContact` (RD8/BD21) is bit-identical for the whole
+  run (4189 steps, through the bridge), one without it (RD7/BD19, BD20)
+  differs at 3536. A debugger breakpoint changes only the stack below ESP
+  (the exception frames), so the rebuild very likely reads an
+  uninitialised stack value somewhere in the wheel-sphere-against-mesh path
+  (`CollectCompoundSphereContacts` / `CollectTriangleArraySphereContacts`
+  / `AddTriangleSphereContact` and its edge, face and vertex helpers, or
+  `CopyMeshContacts`), which retail does not. Retail's runs (RD7 with
+  wheel breakpoints, RD8 with the triangle breakpoint) make the same
+  contacts either way. Next: look for such a read (VC6 /W4 C4701, or fill
+  the stack with a pattern before the query), then recheck RD2 and RD7.
 Traps seen in this round: `/track 1` on the rebuild's command line changes
 the Sandy Bay race from step 249 (compare `/race 0` alone with the menus'
 race); one rebuild trace of 30 diverged at step 643 for no reason found

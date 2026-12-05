@@ -907,7 +907,8 @@ LegoBool32 __fastcall AddTriangleSphereContact(
 		crossY = edge.m_z * normal->m_x - normal->m_z * edge.m_x;
 		LegoFloat crossZ = edge.m_x * normal->m_y - edge.m_y * normal->m_x;
 		LegoFloat crossX = edge.m_y * normal->m_z - edge.m_z * normal->m_y;
-		side = crossZ * offset.m_z + crossY * offset.m_y + crossX * offset.m_x;
+		// Retail's grouping: (z + y) + x.
+		side = KeepFloatOrder(crossZ * offset.m_z + crossY * offset.m_y) + crossX * offset.m_x;
 		if (side > 0.0f) {
 			break;
 		}
