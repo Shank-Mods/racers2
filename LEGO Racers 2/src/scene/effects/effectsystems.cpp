@@ -1151,7 +1151,7 @@ static inline LegoU32 RoundEffectLevel(LegoFloat p_value)
 }
 
 // Writes one vertex at the buffer's cursor and moves the cursor on.
-static void WriteFlameTrailVertex(
+static inline void WriteFlameTrailVertex(
 	RendererVertexBuffer* p_vertices,
 	const Vector3* p_position,
 	LegoU32 p_color,
@@ -1176,6 +1176,7 @@ static void WriteFlameTrailVertex(
 // STUB: LEGORACERS2 0x00476220
 void __fastcall EffectFlameTrailsRender(void* p_object, void*, LegoU32)
 {
+	LegoFloat nextLength;
 	EffectFlameTrails* trails = (EffectFlameTrails*) p_object;
 	RendererVertexBuffer* vertices = trails->m_batch->m_vertices;
 	RendererTextureCoordinate groundUv;
@@ -1195,11 +1196,15 @@ void __fastcall EffectFlameTrailsRender(void* p_object, void*, LegoU32)
 				continue;
 			}
 			LegoFloat fade = 0.0f;
-			for (EffectFlameTrails::Trail* trail = newest; trail != NULL; trail = trail->m_links[0]) {
-				for (LegoS32 point = trail->m_pointCount - 1; point > 0; point--) {
-					fade += 0.2f * trail->m_points[point].m_length;
+			EffectFlameTrails::Trail* trail = newest;
+			while (trail != NULL) {
+				LegoS32 point = trail->m_pointCount - 1;
+				while (point > 0) {
+					fade += trail->m_points[point].m_length * 0.2f;
+					point -= 1;
 				}
 				trail->m_headFade = fade;
+				trail = trail->m_links[0];
 			}
 		}
 	}
@@ -1233,13 +1238,14 @@ void __fastcall EffectFlameTrailsRender(void* p_object, void*, LegoU32)
 		}
 		groundUv.m_u = trail->m_textureOffset;
 		edgeUv.m_u = trail->m_textureOffset;
-		LegoFloat startFade = trail->m_startFade;
 		LegoFloat headFade = trail->m_headFade;
+		LegoFloat startFade = trail->m_startFade;
 		LegoFloat height = (LegoFloat) trail->m_style * 0.75f;
 		DecompThiscallVoid(&buffer->m_setCursor, vertices, 0);
 
 		const EffectFlameTrails::Point* point = trail->m_points;
-		for (LegoS32 remaining = count - 1; remaining >= 0; remaining--, point++) {
+		LegoS32 remaining = count - 1;
+		while (remaining >= 0) {
 			LegoFloat brightness = 1.0f;
 			if (point->m_life < g_flameTrailFadeTime) {
 				brightness = 1.0f / g_flameTrailFadeTime * point->m_life;
@@ -1252,7 +1258,7 @@ void __fastcall EffectFlameTrailsRender(void* p_object, void*, LegoU32)
 			WriteFlameTrailVertex(vertices, &point->m_position, color, &groundUv);
 			Vector3 edge;
 			edge.m_x = point->m_edge.m_x + point->m_position.m_x;
-			edge.m_y = lift + point->m_position.m_y;
+			edge.m_y = point->m_position.m_y + lift;
 			edge.m_z = point->m_edge.m_z + point->m_position.m_z;
 			WriteFlameTrailVertex(vertices, &edge, color, &edgeUv);
 			edge.m_x = point->m_position.m_x - point->m_edge.m_x;
@@ -1262,15 +1268,17 @@ void __fastcall EffectFlameTrailsRender(void* p_object, void*, LegoU32)
 			// Step to the next point. Retail also advances the texture u after
 			// the last point, reading one record past it; the value is unused.
 			if (remaining > 0) {
-				LegoFloat nextLength = point[1].m_length;
+				nextLength = point[1].m_length;
 				groundUv.m_u += 0.25f * nextLength;
 				edgeUv.m_u = groundUv.m_u;
 				startFade += 0.05f * nextLength;
 				headFade -= 0.2f * nextLength;
 			}
+			remaining--;
+			point++;
 		}
 		DecompThiscallVoid(&buffer->m_unlock, vertices, (LegoU32) 1);
-		trails->m_batch->m_vertexCount = (LegoU16) (count * 3);
+		trails->m_batch->m_vertexCount = (LegoU16) (3 * count);
 		trails->m_batch->m_primitiveCount = (LegoU16) ((count - 1) * 4);
 		renderer = (const RendererMainDispatch*) g_displayRenderer->m_vtable;
 		DecompThiscallVoid(&renderer->m_drawRendererPacket, g_displayRenderer, trails->m_batch);
@@ -1331,6 +1339,8 @@ LegoU32 __fastcall EffectFlaresUpdate(void* p_object, void*)
 void __fastcall EffectFlaresDraw(void* p_object, void*)
 {
 	EffectFlares* flares = (EffectFlares*) p_object;
+	LegoFloat turn;
+	EffectParticle* record;
 	if (flares->m_count == 0) {
 		return;
 	}
@@ -1338,17 +1348,17 @@ void __fastcall EffectFlaresDraw(void* p_object, void*)
 	const RendererMainDispatch* renderer = (const RendererMainDispatch*) g_displayRenderer->m_vtable;
 	DecompThiscallVoid(&renderer->m_updateTransformCache, g_displayRenderer);
 	for (LegoS32 index = 0; index != flares->m_count; index++, entry++) {
-		EffectParticle* record = (EffectParticle*) entry->m_record;
+		record = (EffectParticle*) entry->m_record;
 		if (record == NULL) {
 			continue;
 		}
-		if (entry->m_object != NULL) {
+		if (entry->m_object) {
 			flares->UpdateEntryPosition(entry);
 		}
 		Vector3 projected;
 		renderer = (const RendererMainDispatch*) g_displayRenderer->m_vtable;
 		DecompThiscall(&renderer->m_transformProjectedPoint, g_displayRenderer, &record->m_position, &projected);
-		LegoFloat turn = (projected.m_y + projected.m_x) * 3.14159274f * 0.5f * (256.0f / (3.14159274f + 3.14159274f));
+		turn = (projected.m_x + projected.m_y) * 3.14159274f * 0.5f * (256.0f / (3.14159274f + 3.14159274f));
 		record->m_rotationStep = RoundFloatToInt(turn) & 0xff;
 		QueueEffectDrawOfKind(2, record, DecompThiscallFunction(&GetModelPointSortKey, g_displayRenderer, &record->m_position));
 	}
@@ -2156,13 +2166,15 @@ EffectRandomVectors::EffectRandomVectors()
 void EffectRandomVectors::Update()
 {
 	m_previous = m_current;
+	LegoFloat second;
 	m_timer -= g_simulationStepSeconds;
 	if (m_timer <= 0.0f) {
 		LegoFloat vertical = m_strength * 0.01f * g_simulationStepSeconds;
-		LegoFloat horizontal = vertical + vertical;
 		LegoFloat first = NextEffectRandom();
-		LegoFloat second = NextEffectRandom();
+		second = NextEffectRandom();
+		LegoFloat horizontal = vertical;
 		LegoFloat third = NextEffectRandom();
+		horizontal += vertical;
 		m_gust.m_x = (first - 1.0f) * horizontal * 2.0f - horizontal;
 		m_gust.m_y = (second - 1.0f) * vertical * 2.0f - vertical;
 		m_gust.m_z = (third - 1.0f) * horizontal * 2.0f - horizontal;

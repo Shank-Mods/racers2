@@ -20,7 +20,7 @@ static LegoBool32 CreateVertexDeviceBuffer(DisplayRenderer* p_renderer, Renderer
 		   ) == D3D_OK;
 }
 
-static void CreateIndexDeviceBuffer(DisplayRenderer* p_renderer, RendererIndexBuffer* p_buffer)
+static inline void CreateIndexDeviceBuffer(DisplayRenderer* p_renderer, RendererIndexBuffer* p_buffer)
 {
 	if (p_buffer->m_deviceBuffer == NULL) {
 		p_renderer->m_device->CreateIndexBuffer(
@@ -113,7 +113,7 @@ RendererIndexBuffer* DisplayRenderer::CreateIndexBuffer(LegoU32 p_kind, LegoS32 
 	LegoS32 i;
 	RendererIndexStorage* storage = NULL;
 	for (i = 0; i < 64; i++) {
-		if (m_indexStorage[i].m_base != NULL && p_count * 2 <= (LegoS32) m_indexStorage[i].m_available) {
+		if (m_indexStorage[i].m_base && p_count * 2 <= (LegoS32) m_indexStorage[i].m_available) {
 			storage = &m_indexStorage[i];
 			break;
 		}
@@ -126,7 +126,7 @@ RendererIndexBuffer* DisplayRenderer::CreateIndexBuffer(LegoU32 p_kind, LegoS32 
 				break;
 			}
 		}
-		if (storage == NULL) {
+		if (!storage) {
 			return NULL;
 		}
 	}

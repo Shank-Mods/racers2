@@ -160,14 +160,16 @@ void __fastcall RenderInitializedResource(void* p_object, void*, void* p_resourc
 	Vector3 lightDirection = *(Vector3*) (resource + 0xd8);
 	lightDirection.FUN_004a4e00(&inverseRotation);
 	Vector3 extrusion = lightDirection;
-	extrusion.m_x *= 50.0f;
 	extrusion.m_y *= 50.0f;
 	extrusion.m_z *= 50.0f;
+	extrusion.m_x *= 50.0f;
 
-	for (LegoS32 faceIndex = 0; faceIndex < (LegoS32) shadow->m_faceRecordCount; ++faceIndex) {
+	LegoS32 faceIndex = 0;
+	while (faceIndex < (LegoS32) shadow->m_faceRecordCount) {
 		const Vector3* normal = &shadow->m_faceRecords[faceIndex];
 		g_rendererPointDepthScratch[faceIndex] =
-			lightDirection.m_x * normal->m_x + lightDirection.m_y * normal->m_y + lightDirection.m_z * normal->m_z;
+			lightDirection.m_z * normal->m_z + (lightDirection.m_x * normal->m_x + lightDirection.m_y * normal->m_y);
+		faceIndex += 1;
 	}
 
 	RendererVertexBuffer* vertexBuffer = rendererDispatch->m_getQuadVertexBuffer(renderer, NULL);
@@ -192,7 +194,7 @@ void __fastcall RenderInitializedResource(void* p_object, void*, void* p_resourc
 	const ModelShadowEdge* edgeEnd = edge + shadow->m_edgeRecordCount;
 	// An edge is a silhouette edge when exactly one of its faces looks away
 	// from the light; the edge is taken in that face's vertex order.
-	for (; edge < edgeEnd; ++edge) {
+	for (; edge < edgeEnd; edge += 1) {
 		LegoBool32 firstAway = IsShadowFaceAwayFromLight(edge->m_faces[0]);
 		LegoBool32 emit = firstAway;
 		if (firstAway) {
@@ -247,7 +249,7 @@ static inline LegoU32 ScaleShadowChannel(LegoU32 p_channel, LegoU32 p_factor)
 	return ((p_channel & 0xff) * p_factor) >> 8;
 }
 
-static inline LegoU32 ScaleShadowColor(LegoU32 p_color, LegoU32 p_factor)
+static LegoU32 ScaleShadowColor(LegoU32 p_color, LegoU32 p_factor)
 {
 	return ScaleShadowChannel(p_color, p_factor) | (ScaleShadowChannel(p_color >> 8, p_factor) << 8) |
 		   (ScaleShadowChannel(p_color >> 16, p_factor) << 16) | (ScaleShadowChannel(p_color >> 24, p_factor) << 24);
@@ -260,7 +262,7 @@ static inline LegoS32 RoundShadowLevel(LegoFloat p_value)
 }
 
 // Retail tests the sign bit, then compares unsigned against 0xff.
-static LegoU32 ClampShadowLevel(LegoS32 p_level)
+static inline LegoU32 ClampShadowLevel(LegoS32 p_level)
 {
 	if (p_level < 0) {
 		return 0;

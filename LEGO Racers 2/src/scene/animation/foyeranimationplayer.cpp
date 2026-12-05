@@ -8,7 +8,7 @@ struct FoyerAnimationFramePrefix {
 };
 DECOMP_SIZE_ASSERT(FoyerAnimationFramePrefix, 0x18);
 
-static const FoyerAnimationFramePrefix* GetPlayerAnimationFrame(
+static inline const FoyerAnimationFramePrefix* GetPlayerAnimationFrame(
 	const FoyerAnimationMasterEntry* p_track,
 	LegoS32 p_frame
 )
@@ -45,7 +45,7 @@ static inline LegoS32 GetPlayerAnimationFrameIndex(LegoFloat p_phase)
 	return frame;
 }
 
-static inline LegoBool32 PlayerAnimationEqualOrUnordered(LegoFloat p_first, LegoFloat p_second)
+static LegoBool32 PlayerAnimationEqualOrUnordered(LegoFloat p_first, LegoFloat p_second)
 {
 	LegoU16 status;
 	// VC6 lowers a C++ less-than branch using C0 alone, accepting unordered
@@ -157,7 +157,7 @@ void FoyerAnimationPlayer::Update(LegoFloat p_step, LegoU32 p_updateQuaternions)
 	}
 	const FoyerAnimationFramePrefix* firstFrame = GetPlayerAnimationFrame(m_track, frameIndex);
 	if (nextFrameIndex == frameIndex) {
-		if ((m_track->m_flags & 1) == 0) {
+		if (!(m_track->m_flags & 1)) {
 			m_pose.m_position = firstFrame->m_position;
 			m_pose.m_velocity.m_x = 0.0f;
 			m_pose.m_velocity.m_y = 0.0f;
@@ -182,18 +182,7 @@ void FoyerAnimationPlayer::Update(LegoFloat p_step, LegoU32 p_updateQuaternions)
 	}
 
 	const FoyerAnimationFramePrefix* nextFrame = GetPlayerAnimationFrame(m_track, nextFrameIndex);
-	if ((m_track->m_flags & 1) == 0) {
-		LegoFloat firstY = firstWeight * firstFrame->m_position.m_y;
-		LegoFloat firstZ = firstWeight * firstFrame->m_position.m_z;
-		LegoFloat nextWeight = 1.0f - firstWeight;
-		m_pose.m_position.m_x = nextWeight * nextFrame->m_position.m_x + firstWeight * firstFrame->m_position.m_x;
-		m_pose.m_position.m_y = nextWeight * nextFrame->m_position.m_y + firstY;
-		m_pose.m_position.m_z = nextWeight * nextFrame->m_position.m_z + firstZ;
-		m_pose.m_velocity.m_x = 0.0f;
-		m_pose.m_velocity.m_y = 0.0f;
-		m_pose.m_velocity.m_z = 0.0f;
-	}
-	else {
+	if ((m_track->m_flags & 1) != 0) {
 		// Integration starts at the phase already advanced above. This second
 		// interval is the retail sequence, including its handling of reverse rates.
 		LegoFloat endPhase = phase + advance;
@@ -226,6 +215,17 @@ void FoyerAnimationPlayer::Update(LegoFloat p_step, LegoU32 p_updateQuaternions)
 		m_pose.m_velocity.m_y = integrated.m_y * velocityScale;
 		m_pose.m_velocity.m_z = integrated.m_z * velocityScale;
 	}
+	else {
+		LegoFloat firstY = firstWeight * firstFrame->m_position.m_y;
+		LegoFloat firstZ = firstWeight * firstFrame->m_position.m_z;
+		LegoFloat nextWeight = 1.0f - firstWeight;
+		m_pose.m_position.m_x = nextWeight * nextFrame->m_position.m_x + firstWeight * firstFrame->m_position.m_x;
+		m_pose.m_position.m_y = nextWeight * nextFrame->m_position.m_y + firstY;
+		m_pose.m_position.m_z = nextWeight * nextFrame->m_position.m_z + firstZ;
+		m_pose.m_velocity.m_x = 0.0f;
+		m_pose.m_velocity.m_y = 0.0f;
+		m_pose.m_velocity.m_z = 0.0f;
+	}
 
 	if (p_updateQuaternions == 0) {
 		return;
@@ -235,13 +235,17 @@ void FoyerAnimationPlayer::Update(LegoFloat p_step, LegoU32 p_updateQuaternions)
 	// These comparisons mirror the x87 equality bit, which is also set for
 	// unordered values in the two direct-copy branches.
 	if (PlayerAnimationEqualOrUnordered(firstWeight, 1.0f)) {
-		for (LegoS32 i = 0; i < (LegoS32) m_skeletonCount; ++i) {
+		LegoS32 i = 0;
+		while (i < (LegoS32) m_skeletonCount) {
 			m_pose.m_quaternions[i] = firstQuaternions[i];
+			++i;
 		}
 	}
 	else if (PlayerAnimationEqualOrUnordered(firstWeight, 0.0f)) {
-		for (LegoS32 j = 0; j < (LegoS32) m_skeletonCount; ++j) {
+		LegoS32 j = 0;
+		while (j < (LegoS32) m_skeletonCount) {
 			m_pose.m_quaternions[j] = nextQuaternions[j];
+			j += 1;
 		}
 	}
 	else {

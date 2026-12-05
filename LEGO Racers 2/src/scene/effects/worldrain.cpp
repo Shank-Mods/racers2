@@ -221,7 +221,7 @@ static inline void RefreshWorldRainOutdoors(WorldRainSystem* p_rain)
 }
 
 // Four equal colour bytes.
-static inline LegoU32 WorldRainGrey(LegoU8 p_value)
+static LegoU32 WorldRainGrey(LegoU8 p_value)
 {
 	LegoU32 color;
 	LegoU8* bytes = (LegoU8*) &color;
@@ -585,7 +585,7 @@ LegoU32 __fastcall UpdateWorldRainSystem(void* p_object, void*)
 	RefreshWorldRainOutdoors(rain);
 	if (rain->m_outdoors == 1) {
 		if (rain->m_intensity < 1.0f) {
-			rain->m_intensity = g_simulationFrameRateScale * (1.0f / 120.0f) + rain->m_intensity;
+			rain->m_intensity = (1.0f / 120.0f) * g_simulationFrameRateScale + rain->m_intensity;
 		}
 		if (rain->m_intensity > 1.0f) {
 			rain->m_intensity = 1.0f;
@@ -600,9 +600,9 @@ LegoU32 __fastcall UpdateWorldRainSystem(void* p_object, void*)
 		}
 	}
 	high.m_x = high.m_x + 10.0f;
+	low.m_x = low.m_x - 10.0f;
 	high.m_y = high.m_y + 10.0f;
 	high.m_z = high.m_z + 10.0f;
-	low.m_x = low.m_x - 10.0f;
 	low.m_y = low.m_y - 10.0f;
 	low.m_z = low.m_z - 10.0f;
 
@@ -625,15 +625,15 @@ LegoU32 __fastcall UpdateWorldRainSystem(void* p_object, void*)
 	else {
 		rain->m_gustTimer--;
 		if (rain->m_gustTimer > 0) {
-			rain->m_fall.m_x = rain->m_fall.m_x + rain->m_fallStep.m_x;
+			rain->m_fall.m_x = rain->m_fallStep.m_x + rain->m_fall.m_x;
 			rain->m_fall.m_y = rain->m_fallStep.m_y + rain->m_fall.m_y;
 			rain->m_fall.m_z = rain->m_fallStep.m_z + rain->m_fall.m_z;
 		}
 	}
 
 	Vector3* drop = rain->m_drops;
-	LegoS32 index;
-	for (index = 0; index < rain->m_dropCount; index++, drop++) {
+	LegoS32 index = 0;
+	while (index < rain->m_dropCount) {
 		if (drop->m_x > high.m_x) {
 			drop->m_x = drop->m_x - 20.0f;
 		}
@@ -655,6 +655,8 @@ LegoU32 __fastcall UpdateWorldRainSystem(void* p_object, void*)
 		drop->m_x = drop->m_x + rain->m_fall.m_x;
 		drop->m_y = drop->m_y + rain->m_fall.m_y;
 		drop->m_z = rain->m_fall.m_z + drop->m_z;
+		++index;
+		drop++;
 	}
 
 	if (rain->m_camera != NULL) {
@@ -687,7 +689,8 @@ LegoU32 __fastcall UpdateWorldRainSystem(void* p_object, void*)
 	}
 
 	WorldRainLensDrop* lens = rain->m_lensDrops;
-	for (index = 0; index < c_worldRainLensDrops; index++, lens++) {
+	index = 0;
+	while (index < c_worldRainLensDrops) {
 		if (lens->m_active == 1) {
 			LegoS32 age = lens->m_age;
 			lens->m_age = age + 1;
@@ -696,7 +699,7 @@ LegoU32 __fastcall UpdateWorldRainSystem(void* p_object, void*)
 				lens->m_age = 0;
 			}
 			if (lens->m_size < lens->m_targetSize) {
-				lens->m_size++;
+				++lens->m_size;
 			}
 			else if (lens->m_size > lens->m_targetSize) {
 				lens->m_size--;
@@ -725,6 +728,8 @@ LegoU32 __fastcall UpdateWorldRainSystem(void* p_object, void*)
 		LegoU32 color = WorldRainGrey((LegoU8) lens->m_life);
 		lens->m_sprites[0]->SetColor(&color);
 		lens->m_sprites[1]->SetColor(&color);
+		index++;
+		lens++;
 	}
 
 	rain->m_thunderTimer--;

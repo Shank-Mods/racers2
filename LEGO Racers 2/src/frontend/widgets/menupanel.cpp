@@ -90,7 +90,12 @@ void MenuPanel::Activate(LegoS32 p_contextType, void* p_context)
 	if (p_contextType == 1 || p_contextType == 2 || p_contextType == 3) {
 		m_targetStyle = 0;
 		m_targetHasSecondary = 0;
-		if (p_contextType == 1) {
+		if (p_contextType != 1) {
+			if (p_contextType == 2) {
+				m_listId = 10;
+			}
+		}
+		else {
 			MenuWidgetBase* widget = (MenuWidgetBase*) p_context;
 			if (widget->m_unk0x24 == 0) {
 				m_targetStyle = 3;
@@ -101,9 +106,6 @@ void MenuPanel::Activate(LegoS32 p_contextType, void* p_context)
 			}
 			m_targetHasSecondary = widget->m_unk0x20;
 			m_listId = widget->m_unk0x24 == 0 ? 7 : 6;
-		}
-		else if (p_contextType == 2) {
-			m_listId = 10;
 		}
 		QueryTargetGeometry(
 			m_targetStyle,
@@ -116,8 +118,8 @@ void MenuPanel::Activate(LegoS32 p_contextType, void* p_context)
 		m_remaining = g_menuPanelOpenStart;
 		m_transition = 3;
 		SetTransitionVelocity(3);
-		primary = 1;
 		secondary = m_targetHasSecondary;
+		primary = 1;
 	}
 	AllocateSprites(primary, secondary);
 	UpdateClipping();

@@ -85,7 +85,7 @@ static RaceStartPositionFactoryRegistration g_raceStartPositionFactoryRegistrati
 // STUB: LEGORACERS2 0x0040ecb0
 GameObject* __fastcall ConstructRaceStartPosition(void*, void*, LegoU32, GameObjectTemplate* p_template)
 {
-	if ((p_template->m_flags & 4) == 0) {
+	if (0 == (p_template->m_flags & 4)) {
 		p_template->m_flags |= 4;
 	}
 
@@ -94,7 +94,8 @@ GameObject* __fastcall ConstructRaceStartPosition(void*, void*, LegoU32, GameObj
 		return NULL;
 	}
 
-	GameObject* object = new (storage) GameObject(e_gameObjectClass9, p_template, NULL);
+	GameObject* object;
+	object = new (storage) GameObject(e_gameObjectClass9, p_template, NULL);
 	object->m_vtable = &g_raceStartPositionBaseObjectDispatch.m_base;
 	memcpy((LegoU8*) object + 0x58, (LegoU8*) p_template + 0x34, 0x0c);
 	object->m_vtable = &g_raceStartPositionObjectDispatch.m_base;

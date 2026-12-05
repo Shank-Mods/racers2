@@ -108,25 +108,27 @@ void CommentaryAudioStream::StartRead()
 	}
 	int headers = 0;
 	do {
-		while (headers < 2) {
-			int pageResult = ogg_sync_pageout(&m_sync, &m_page);
-			if (pageResult == 0) {
-				break;
-			}
-			if (pageResult == 1) {
-				ogg_stream_pagein(&m_oggStream, &m_page);
-				while (headers < 2) {
-					int packetResult = ogg_stream_packetout(&m_oggStream, &m_packet);
-					if (packetResult == 0) {
-						break;
-					}
-					if (packetResult < 0) {
-						exit(1);
-					}
-					vorbis_synthesis_headerin(&m_info, &m_comment, &m_packet);
-					++headers;
+		if (headers < 2) {
+			do {
+				int pageResult = ogg_sync_pageout(&m_sync, &m_page);
+				if (pageResult == 0) {
+					break;
 				}
-			}
+				if (pageResult == 1) {
+					ogg_stream_pagein(&m_oggStream, &m_page);
+					while (headers < 2) {
+						int packetResult = ogg_stream_packetout(&m_oggStream, &m_packet);
+						if (packetResult == 0) {
+							break;
+						}
+						if (packetResult < 0) {
+							exit(1);
+						}
+						vorbis_synthesis_headerin(&m_info, &m_comment, &m_packet);
+						++headers;
+					}
+				}
+			} while (headers < 2);
 		}
 		m_input = ogg_sync_buffer(&m_sync, 0x1000);
 		request = BeginAudioRead(m_file, m_filePosition, m_input, 0x1000);
@@ -172,7 +174,18 @@ LegoS32 CommentaryAudioStream::DecodePcm(void* p_output, LegoS32 p_capacity)
 	}
 	while (!end) {
 		int pageResult = ogg_sync_pageout(&m_sync, &m_page);
-		if (pageResult == 0) {
+		if (pageResult != 0) {
+			if (pageResult > 0) {
+				ogg_stream_pagein(&m_oggStream, &m_page);
+				if (DrainDecodedPackets(this, p_output, p_capacity, total)) {
+					return total;
+				}
+				if (ogg_page_eos(&m_page)) {
+					break;
+				}
+			}
+		}
+		else {
 			if (CountPendingAudioReads() < 1) {
 				BeginAudioRead(m_file, m_filePosition, NULL, 0x1000);
 			}
@@ -188,15 +201,6 @@ LegoS32 CommentaryAudioStream::DecodePcm(void* p_output, LegoS32 p_capacity)
 					CopyAudioBytes(m_input, request->m_buffer, request->m_bytesRead);
 					ogg_sync_wrote(&m_sync, request->m_bytesRead);
 				}
-			}
-		}
-		else if (pageResult > 0) {
-			ogg_stream_pagein(&m_oggStream, &m_page);
-			if (DrainDecodedPackets(this, p_output, p_capacity, total)) {
-				return total;
-			}
-			if (ogg_page_eos(&m_page)) {
-				break;
 			}
 		}
 	}

@@ -509,8 +509,8 @@ void WaterSheet::BuildVertices()
 	do {
 		LegoFloat x = startX;
 		LegoFloat u = 0.0f;
-		LegoFloat height = m_cells[rowStart].m_height;
 		LegoS32 column = step;
+		LegoFloat height = m_cells[rowStart].m_height;
 		do {
 			LegoFloat nextHeight = m_cells[rowStart + column].m_height;
 			LegoFloat slopeX = height - nextHeight;

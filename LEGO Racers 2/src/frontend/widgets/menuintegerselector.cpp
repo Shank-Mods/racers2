@@ -28,8 +28,8 @@ MenuIntegerSelector::MenuIntegerSelector() : MenuWidgetBase(-1), m_label(NULL)
 // STUB: LEGORACERS2 0x0041b840
 LegoS32 MenuIntegerSelector::FormatNumber()
 {
-	LegoS32 quotient = m_value / 10;
 	LegoChar digit = (LegoChar) (m_value % 10);
+	LegoS32 quotient = m_value / 10;
 	if (m_value < 10) {
 		m_number[0] = digit + '0';
 		m_number[1] = 0;

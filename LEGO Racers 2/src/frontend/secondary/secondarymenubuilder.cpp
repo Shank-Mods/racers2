@@ -1180,13 +1180,24 @@ void MenuManager::UpdateMenuActionBounds()
 			IncludeMenuActionRectangle(this, minimum, maximum);
 		}
 	}
-	for (LegoS32 widgetIndex = 0; widgetIndex < 18; ++widgetIndex) {
+	LegoS32 widgetIndex = 0;
+	while (widgetIndex < 18) {
 		MenuWidgetBase* widget = m_widgets[widgetIndex];
 		if (widget != NULL && widget->m_state != 0 && widget->m_unk0x24 == 0) {
 			IncludeMenuActionRectangle(this, widget->m_bounds, widget->m_bounds + 2);
 		}
+		++widgetIndex;
 	}
-	if (m_unk0x19c == 0x16) {
+	if (m_unk0x19c != 0x16) {
+		if (m_unk0x19c == 0x17 && *(LegoU32*) ((LegoU8*) g_gameController.m_networkApp + 0x5c) == 1) {
+			GlobalOverlayRecord* record = MenuActionRecord(this, 1);
+			record->InitializeTextByIndex(0x10b, 1, 0.0f);
+			record->GetRectangle(minimum, maximum);
+			IncludeMenuActionRectangle(this, minimum, maximum);
+			record->InitializeTextByIndex(0xf3, 1, 0.0f);
+		}
+	}
+	else {
 		LegoFloat left = MenuActionField<LegoFloat>(this, 0x1b0) - 0.25f;
 		LegoFloat right = MenuActionField<LegoFloat>(this, 0x1b0) + 0.25f;
 		if (left >= 0.0f) {
@@ -1195,13 +1206,6 @@ void MenuManager::UpdateMenuActionBounds()
 		if (right >= 0.0f) {
 			m_panelBottomRight[0] = right;
 		}
-	}
-	else if (m_unk0x19c == 0x17 && *(LegoU32*) ((LegoU8*) g_gameController.m_networkApp + 0x5c) == 1) {
-		GlobalOverlayRecord* record = MenuActionRecord(this, 1);
-		record->InitializeTextByIndex(0x10b, 1, 0.0f);
-		record->GetRectangle(minimum, maximum);
-		IncludeMenuActionRectangle(this, minimum, maximum);
-		record->InitializeTextByIndex(0xf3, 1, 0.0f);
 	}
 }
 

@@ -765,27 +765,31 @@ void WaterCourse::SampleEdge(LegoFloat p_t, WaterCourseEdge* p_edge)
 	Vector3 direction;
 	LegoFloat width;
 	LegoFloat unusedWidth;
-	if (p_t < 0.0f) {
-		p_t = 0.0f;
-	}
-	else if (p_t > 1.0f) {
-		p_t = 1.0f;
-		goto end;
-	}
-	else if (!(p_t < 0.01f)) {
-		if (p_t > 0.99f) {
+	if (!(p_t < 0.0f)) {
+		if (!(p_t > 1.0f)) {
+			if (!(p_t < 0.01f)) {
+				if (p_t > 0.99f) {
+					goto end;
+				}
+				EvaluateCurve(&m_data, &point, &width, p_t);
+				EvaluateCurve(&m_data, &behind, &unusedWidth, p_t - 0.01f);
+				EvaluateCurve(&m_data, &ahead, &unusedWidth, p_t + 0.01f);
+				direction.m_x = point.m_x - behind.m_x;
+				direction.m_y = point.m_y - behind.m_y;
+				direction.m_z = point.m_z - behind.m_z;
+				direction.m_x = (ahead.m_x - point.m_x) + direction.m_x;
+				direction.m_y = direction.m_y + (ahead.m_y - point.m_y);
+				direction.m_z = (ahead.m_z - point.m_z) + direction.m_z;
+				goto side;
+			}
+		}
+		else {
+			p_t = 1.0f;
 			goto end;
 		}
-		EvaluateCurve(&m_data, &point, &width, p_t);
-		EvaluateCurve(&m_data, &behind, &unusedWidth, p_t - 0.01f);
-		EvaluateCurve(&m_data, &ahead, &unusedWidth, p_t + 0.01f);
-		direction.m_x = point.m_x - behind.m_x;
-		direction.m_y = point.m_y - behind.m_y;
-		direction.m_z = point.m_z - behind.m_z;
-		direction.m_x = (ahead.m_x - point.m_x) + direction.m_x;
-		direction.m_y = direction.m_y + (ahead.m_y - point.m_y);
-		direction.m_z = (ahead.m_z - point.m_z) + direction.m_z;
-		goto side;
+	}
+	else {
+		p_t = 0.0f;
 	}
 	// The start: look ahead.
 	EvaluateCurve(&m_data, &point, &width, p_t);
@@ -795,7 +799,7 @@ void WaterCourse::SampleEdge(LegoFloat p_t, WaterCourseEdge* p_edge)
 	direction.m_z = ahead.m_z - point.m_z;
 	goto side;
 
-end:
+	end:
 	// The end: look behind.
 	EvaluateCurve(&m_data, &point, &width, p_t);
 	EvaluateCurve(&m_data, &behind, &unusedWidth, p_t - 0.01f);
@@ -803,7 +807,7 @@ end:
 	direction.m_y = point.m_y - behind.m_y;
 	direction.m_z = point.m_z - behind.m_z;
 
-side:
+	side:
 	direction.Normalize();
 	LegoFloat half = width * 0.5f;
 	Vector3 side;
@@ -832,9 +836,9 @@ void WaterCourseSegment::ComputeBounds(const Vector3* p_origin)
 {
 	Vector3 maximum;
 	Vector3 minimum;
+	minimum.m_z = 2147483648.0f;
 	minimum.m_x = 2147483648.0f;
 	minimum.m_y = 2147483648.0f;
-	minimum.m_z = 2147483648.0f;
 	maximum.m_x = -2147483648.0f;
 	maximum.m_y = -2147483648.0f;
 	maximum.m_z = -2147483648.0f;
@@ -843,8 +847,9 @@ void WaterCourseSegment::ComputeBounds(const Vector3* p_origin)
 	if (dispatch->m_lock(m_vertices, NULL, 0, 0, 0, 0) != 1) {
 		return;
 	}
+	LegoS32 remaining = count;
 	dispatch->m_setCursor(m_vertices, NULL, 0);
-	for (LegoS32 remaining = count; remaining > 0; remaining--) {
+	while (remaining > 0) {
 		const Vector3* position = dispatch->m_getCurrentPosition(m_vertices, NULL);
 		if (minimum.m_x > position->m_x) {
 			minimum.m_x = position->m_x;
@@ -864,30 +869,35 @@ void WaterCourseSegment::ComputeBounds(const Vector3* p_origin)
 		if (maximum.m_z < position->m_z) {
 			maximum.m_z = position->m_z;
 		}
+		remaining -= 1;
 		dispatch->m_advanceCursor(m_vertices, NULL);
 	}
 	Vector3 half;
+	half.m_z = (maximum.m_z - minimum.m_z) * 0.5f;
 	half.m_x = (maximum.m_x - minimum.m_x) * 0.5f;
 	half.m_y = (maximum.m_y - minimum.m_y) * 0.5f;
-	half.m_z = (maximum.m_z - minimum.m_z) * 0.5f;
 	Vector3 center;
+	center.m_z = minimum.m_z + half.m_z;
 	center.m_x = half.m_x + minimum.m_x;
 	center.m_y = half.m_y + minimum.m_y;
-	center.m_z = half.m_z + minimum.m_z;
+	LegoS32 left = count;
 	dispatch->m_setCursor(m_vertices, NULL, 0);
-	for (LegoS32 left = count; left > 0; left--) {
+	while (left > 0) {
 		Vector3* position = dispatch->m_getCurrentPosition(m_vertices, NULL);
 		position->m_x = position->m_x - center.m_x;
 		position->m_y = position->m_y - center.m_y;
 		position->m_z = position->m_z - center.m_z;
+		left -= 1;
 		dispatch->m_advanceCursor(m_vertices, NULL);
 	}
-	for (LegoS32 row = 0; row < m_gridSize; row++) {
+	LegoS32 row = 0;
+	while (row < m_gridSize) {
 		m_heights[row] = dispatch->m_getPosition(m_vertices, NULL, m_gridSize * row)->m_y;
+		row++;
 	}
 	m_center = center;
-	m_center.m_x = m_center.m_x + p_origin->m_x;
-	m_center.m_y = p_origin->m_y + m_center.m_y;
+	m_center.m_x = p_origin->m_x + m_center.m_x;
+	m_center.m_y = m_center.m_y + p_origin->m_y;
 	m_center.m_z = p_origin->m_z + m_center.m_z;
 	m_radius = (LegoFloat) sqrt(half.m_y * half.m_y + half.m_z * half.m_z + half.m_x * half.m_x) * 1.2f;
 	dispatch->m_unlock(m_vertices, NULL, 1);

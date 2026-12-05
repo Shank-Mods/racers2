@@ -37,7 +37,7 @@ DECOMP_STATIC_ASSERT(offsetof(AudioSourceDefinition, m_gainA) == 0xc8);
 DECOMP_STATIC_ASSERT(offsetof(AudioSourceDefinition, m_disableFalloff) == 0x114);
 
 
-static LegoU32 IsSameSourceName(const LegoChar* p_first, const LegoChar* p_second)
+static inline LegoU32 IsSameSourceName(const LegoChar* p_first, const LegoChar* p_second)
 {
 	for (LegoU32 i = 0; i < 24; ++i) {
 		if (p_first[i] != p_second[i]) {
@@ -57,7 +57,7 @@ void __fastcall AddAudioSource(AudioService* p_service, void*, const LegoU32* p_
 {
 	const AudioSourceDefinition* definition = (const AudioSourceDefinition*) p_parameters;
 	AudioSourceRecord* source = p_service->FindAvailableAudioSourceRecord();
-	if (source == NULL) {
+	if (!source) {
 		return;
 	}
 
@@ -70,11 +70,11 @@ void __fastcall AddAudioSource(AudioService* p_service, void*, const LegoU32* p_
 	if (!(definition->m_gainA >= 0.0f)) {
 		source->m_unk0x80 = 0.0f;
 	}
-	else if (definition->m_gainA <= 1.0f) {
-		source->m_unk0x80 = definition->m_gainA;
+	else if (!(definition->m_gainA <= 1.0f)) {
+		source->m_unk0x80 = 1.0f;
 	}
 	else {
-		source->m_unk0x80 = 1.0f;
+		source->m_unk0x80 = definition->m_gainA;
 	}
 
 	if (!(definition->m_gainB >= 0.0f)) {
@@ -87,20 +87,20 @@ void __fastcall AddAudioSource(AudioService* p_service, void*, const LegoU32* p_
 		source->m_unk0x84 = 1.0f;
 	}
 
-	if (!(definition->m_maximumGain >= 0.0f)) {
-		source->m_unk0x7c = 0.0f;
-	}
-	else if (definition->m_maximumGain <= 4.0f) {
-		source->m_unk0x7c = definition->m_maximumGain;
+	if (definition->m_maximumGain >= 0.0f) {
+		if (definition->m_maximumGain <= 4.0f) {
+			source->m_unk0x7c = definition->m_maximumGain;
+		}
+		else {
+			source->m_unk0x7c = 4.0f;
+		}
 	}
 	else {
-		source->m_unk0x7c = 4.0f;
+		source->m_unk0x7c = 0.0f;
 	}
 
-	source->m_unk0xb8 = (definition->m_disableFalloff != 0 ? 0x4000 : 0) | (definition->m_unk0xf0 != 0 ? 0x400 : 0) |
-						(definition->m_unk0xf4 != 0 ? 0x210 : 0) | (definition->m_distanceFlag != 0 ? 0x100 : 0) |
-						(definition->m_spatialFlag != 0 ? 0x80 : 0) | (definition->m_musicFlag != 0 ? 0x40 : 0) |
-						(definition->m_unk0xec != 0 ? 0x10 : 0) | (definition->m_lowFlags & 0xf);
+	source->m_unk0xb8 = (0xf & definition->m_lowFlags) | (((definition->m_unk0xf4 ? 0x210 : 0) | ((definition->m_disableFalloff ? 0x4000 : 0) | (0 != definition->m_unk0xf0 ? 0x400 : 0)) | (definition->m_distanceFlag != 0 ? 0x100 : 0) |
+						(definition->m_spatialFlag ? 0x80 : 0) | (definition->m_musicFlag != 0 ? 0x40 : 0)) | (definition->m_unk0xec ? 0x10 : 0));
 
 	source->m_unk0x90[0] = definition->m_audioValue0;
 	source->m_unk0x90[1] = definition->m_audioValue1;
@@ -114,14 +114,14 @@ void __fastcall AddAudioSource(AudioService* p_service, void*, const LegoU32* p_
 		source->m_defaultFalloff = definition->m_falloff;
 	}
 
+	source->m_unk0x2c = 1;
 	source->m_unk0x30 = 1;
 	source->m_unk0x40 = 1;
-	source->m_unk0x2c = 1;
 	source->m_unk0x34 = 0;
 	source->m_unk0x3c = 0;
 
 	AudioChannelRecord* channel = p_service->FindOrCreateAudioChannel(definition->m_audioPath);
-	if (channel != NULL) {
+	if (channel) {
 		AudioBufferHandle buffer = DecompThiscall(
 			&g_audioBackend->m_vtable->m_duplicatePlaybackBuffer,
 			g_audioBackend,

@@ -189,8 +189,8 @@ LegoU32 WeaponOilslick::PlaceOilslick()
 	LegoFloat referenceY = 0.0f;
 	LegoFloat referenceZ = 1.0f;
 	if (normal.m_y == 0.0f) {
-		referenceY = 1.0f;
 		referenceZ = 0.0f;
+		referenceY = 1.0f;
 	}
 	Vector3 side;
 	side.m_x = referenceY * normal.m_z - referenceZ * normal.m_y;
@@ -198,14 +198,14 @@ LegoU32 WeaponOilslick::PlaceOilslick()
 	side.m_z = -(normal.m_x * referenceY);
 	Vector3 forward;
 	forward.m_x = side.m_z * normal.m_y - side.m_y * normal.m_z;
-	forward.m_y = normal.m_z * side.m_x - side.m_z * normal.m_x;
+	forward.m_y = side.m_x * normal.m_z - side.m_z * normal.m_x;
 	forward.m_z = side.m_y * normal.m_x - side.m_x * normal.m_y;
 	LegoFloat radius = g_oilslickRadius;
+	forward.m_z = radius * forward.m_z;
 	forward.m_x = forward.m_x * radius;
 	forward.m_y = radius * forward.m_y;
-	forward.m_z = radius * forward.m_z;
-	side.m_x = side.m_x * radius;
 	side.m_y = side.m_y * radius;
+	side.m_x = radius * side.m_x;
 	side.m_z = side.m_z * radius;
 
 	// Corners: -forward, -side, side, forward (retail negates by multiplying
@@ -217,14 +217,18 @@ LegoU32 WeaponOilslick::PlaceOilslick()
 	*WeaponCornerPosition(&m_quad.m_corners[0]) = forward;
 	*WeaponCornerPosition(&m_quad.m_corners[2]) = side;
 	side.m_x = side.m_x * -1.0f;
+	LegoS32 corner = 0;
 	side.m_y = side.m_y * -1.0f;
 	side.m_z = side.m_z * -1.0f;
 	*WeaponCornerPosition(&m_quad.m_corners[1]) = side;
-	for (LegoS32 corner = 0; corner < 4; corner++) {
-		Vector3* position = WeaponCornerPosition(&m_quad.m_corners[corner]);
-		position->m_x = position->m_x + m_center.m_x;
-		position->m_y = m_center.m_y + position->m_y;
-		position->m_z = position->m_z + m_center.m_z;
+	if (corner < 4) {
+		do {
+			Vector3* position = WeaponCornerPosition(&m_quad.m_corners[corner]);
+			position->m_x = position->m_x + m_center.m_x;
+			position->m_y = m_center.m_y + position->m_y;
+			position->m_z = position->m_z + m_center.m_z;
+			corner++;
+		} while (corner < 4);
 	}
 	return 1;
 }

@@ -225,21 +225,23 @@ void AudioService::SetQualityMode(LegoU32 p_mode)
 void AudioService::SetVolumes(LegoFloat p_volumeA, LegoFloat p_volumeB)
 {
 	m_volumeA = 0.0f;
-	if (0.0f <= p_volumeA) {
+	if (p_volumeA >= 0.0f) {
 		m_volumeA = p_volumeA;
-		if (1.0f < p_volumeA) {
+		if (p_volumeA > 1.0f) {
 			m_volumeA = 1.0f;
 		}
 	}
 
-	if (p_volumeB < 0.0f) {
-		m_volumeB = 0.0f;
-	}
-	else if (p_volumeB <= 1.0f) {
-		m_volumeB = p_volumeB;
+	if (!(p_volumeB < 0.0f)) {
+		if (p_volumeB <= 1.0f) {
+			m_volumeB = p_volumeB;
+		}
+		else {
+			m_volumeB = 1.0f;
+		}
 	}
 	else {
-		m_volumeB = 1.0f;
+		m_volumeB = 0.0f;
 	}
 }
 
@@ -425,10 +427,14 @@ AudioDeviceRecord* AudioService::FindAvailableListener()
 // STUB: LEGORACERS2 0x004b0dc0
 AudioDeviceRecord* AudioService::FindListenerById(LegoU32 p_listenerId)
 {
-	for (LegoS32 i = 0; i < 8; ++i) {
-		if (m_devices[i].m_active != 0 && m_devices[i].m_listenerId == p_listenerId) {
-			return &m_devices[i];
-		}
+	LegoS32 i = 0;
+	if (i < 8) {
+		do {
+			if (m_devices[i].m_active != 0 && m_devices[i].m_listenerId == p_listenerId) {
+				return &m_devices[i];
+			}
+			i += 1;
+		} while (i < 8);
 	}
 	return NULL;
 }

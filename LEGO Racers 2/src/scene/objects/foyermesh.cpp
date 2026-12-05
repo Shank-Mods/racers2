@@ -83,7 +83,7 @@ static inline void GetFoyerMeshBoneTransforms(FoyerMeshAttachment* p_mesh, Matri
 	}
 }
 
-static Vector3 TransformFoyerMeshInfluence(
+static inline Vector3 TransformFoyerMeshInfluence(
 	const FoyerMeshInfluence* p_influence,
 	const Matrix3* p_rotations,
 	const Vector3* p_positions,
@@ -107,7 +107,7 @@ static Vector3 TransformFoyerMeshInfluence(
 	return result;
 }
 
-static void UploadFoyerMeshPrimitives(FoyerMeshAttachment* p_mesh, LegoBool32 p_combined)
+static inline void UploadFoyerMeshPrimitives(FoyerMeshAttachment* p_mesh, LegoBool32 p_combined)
 {
 	ModelPrimitiveTextureRecord* records = p_mesh->m_model->m_groups[0].m_primitives;
 	for (LegoS32 i = 0; i < p_mesh->m_primitiveCount; ++i) {
@@ -144,30 +144,36 @@ LegoBool32 TryUpdateFoyerMeshWithRenderer(FoyerMeshAttachment* p_mesh)
 // STUB: LEGORACERS2 0x004e8090
 void __fastcall UpdateFoyerMeshVertices(FoyerMeshAttachment* p_mesh, void*)
 {
+	LegoS32 j;
 	if (p_mesh->m_dirty != 0) {
+		FoyerMeshVertex* vertex;
 		p_mesh->m_dirty = 0;
 		Matrix3 rotations[64];
 		Vector3 positions[64];
+		LegoS32 i = 0;
 		GetFoyerMeshBoneTransforms(p_mesh, rotations, positions);
-		for (LegoS32 i = 0; i < p_mesh->m_vertexCount; ++i) {
-			FoyerMeshVertex* vertex = p_mesh->m_vertices + i;
+		while (i < p_mesh->m_vertexCount) {
+			vertex = p_mesh->m_vertices + i;
 			Vector3 position = TransformFoyerMeshInfluence(vertex->m_influences, rotations, positions, FALSE);
 			if (vertex->m_influenceCount > 1) {
 				LegoFloat scale = (LegoFloat) vertex->m_influences[0].m_weight * 0.00390625f;
-				position.m_x *= scale;
 				position.m_y *= scale;
 				position.m_z *= scale;
-				for (LegoS32 j = 1; j < vertex->m_influenceCount; ++j) {
+				j = 1;
+				position.m_x *= scale;
+				while (j < vertex->m_influenceCount) {
 					const FoyerMeshInfluence* influence =
 						(const FoyerMeshInfluence*) ((const LegoU8*) vertex + j * 0x10);
 					Vector3 next = TransformFoyerMeshInfluence(influence, rotations, positions, FALSE);
 					scale = (LegoFloat) influence->m_weight * 0.00390625f;
-					position.m_x = next.m_x * scale + position.m_x;
 					position.m_y = next.m_y * scale + position.m_y;
+					position.m_x = position.m_x + scale * next.m_x;
 					position.m_z = next.m_z * scale + position.m_z;
+					j++;
 				}
 			}
 			vertex->m_position = position;
+			++i;
 		}
 	}
 }

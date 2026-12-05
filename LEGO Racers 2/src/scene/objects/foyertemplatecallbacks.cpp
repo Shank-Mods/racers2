@@ -151,15 +151,15 @@ void FoyerTemplateInstance::UpdateFoyerTemplateLookOrientation(LegoFloat p_step)
 	target.m_z -= position->m_z;
 	const Quaternion* orientation = DecompThiscall(&m_physical.GetTransformDispatch()->m_orientation, &m_physical);
 	Quaternion inverse = *orientation;
+	inverse.m_z = -inverse.m_z;
 	inverse.m_x = -inverse.m_x;
 	inverse.m_y = -inverse.m_y;
-	inverse.m_z = -inverse.m_z;
 	Matrix3 rotation;
 	rotation.FUN_004a4d30(&inverse.m_x);
 	target.FUN_004a4e00(&rotation);
 	inverse = parent->m_worldOrientation;
-	inverse.m_x = -inverse.m_x;
 	inverse.m_y = -inverse.m_y;
+	inverse.m_x = -inverse.m_x;
 	inverse.m_z = -inverse.m_z;
 	rotation.FUN_004a4d30(&inverse.m_x);
 	target.FUN_004a4e00(&rotation);
@@ -170,13 +170,14 @@ void FoyerTemplateInstance::UpdateFoyerTemplateLookOrientation(LegoFloat p_step)
 	Vector3 forward = {0.0f, 0.0f, 1.0f};
 	rotation.FUN_004a4d30(&inverse.m_x);
 	forward.FUN_004a4e00(&rotation);
-	LegoFloat dot = forward.m_z * target.m_z + target.m_y * forward.m_y + forward.m_x * target.m_x;
+	LegoFloat dot = (forward.m_y * target.m_y + target.m_z * forward.m_z) + target.m_x * forward.m_x;
 	if (!(dot >= m_lookThreshold)) {
+		LegoFloat blend;
 		if ((m_lookFlags & 1) != 0) {
 			m_lookBlend = 0.0f;
 			m_lookFlags &= ~1u;
 		}
-		LegoFloat blend = m_lookBlend;
+		blend = m_lookBlend;
 		if (!(blend >= 1.0f)) {
 			Quaternion local = record->m_localOrientation;
 			Quaternion saved = m_lookOrientation;

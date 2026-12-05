@@ -72,15 +72,19 @@ void LoadDefaultPlayerCar(const CharBuffer128* p_path, GameControllerItemBlock* 
 void InitializeGameControllerPlayers()
 {
 	for (LegoS32 i = 0; i < 8; ++i) {
-		StartupPlayerSettings* settings =
-			(StartupPlayerSettings*) ((LegoU8*) g_gameControllerSession + 0x4c + i * 0x344);
+		StartupPlayerSettings* settings = (StartupPlayerSettings*) ((LegoU8*) g_gameControllerSession + 0x4c + i * 0x344);
 		settings->m_index = i;
 		settings->m_unk0x04 = -1;
 		settings->m_unk0x08 = 1;
 		settings->m_unk0x0c = 2;
 		settings->m_unk0x10 = -1;
 		settings->m_unk0x14 = i + 1;
-		settings->m_unk0x18 = i == 0 ? 9 : 0;
+		if (!i) {
+			settings->m_unk0x18 = 9;
+		}
+		else {
+			settings->m_unk0x18 = 0;
+		}
 		settings->m_unk0x1c = 0;
 		CharBuffer128 path(g_defaultPlayerCarPaths[i]);
 		LoadDefaultPlayerCar(&path, &settings->m_carConfiguration);

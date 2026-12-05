@@ -104,10 +104,10 @@ LegoS32 DisplayRenderer::GetTextureMipLevelCount(LegoS32 p_width, LegoS32 p_heig
 LegoBool32 DisplayRenderer::CreatePrimaryTexture(RendererTextureRecord* p_record, LegoBool32 p_compressed)
 {
 	LegoU32 flags = p_record->m_flags0x9c;
-	if ((flags & 0x0c) != 0) {
+	if (0 != (0x0c & flags)) {
 		p_compressed = FALSE;
 	}
-	if ((flags & 0x04) != 0) {
+	if (flags & 0x04) {
 		p_record->m_flags0x9c = flags & ~0x10;
 		return TRUE;
 	}
@@ -119,9 +119,9 @@ LegoBool32 DisplayRenderer::CreatePrimaryTexture(RendererTextureRecord* p_record
 		selected = m_selectedCompressedTextureFormats[(p_record->m_flags0x9c >> 6) & 0xffff];
 	}
 
-	flags = (flags & ~0x10) | ((selected != format) ? 0x10 : 0);
+	flags = (flags & ~0x10) | (format != selected ? 0x10 : 0);
 	p_record->m_flags0x9c = flags;
-	if ((flags & 0x08) != 0) {
+	if (flags & 0x08) {
 		g_lastDirect3DResult = m_device->CreateCubeTexture(
 			p_record->m_width,
 			p_record->m_flags0x90 >> 9,
@@ -300,14 +300,18 @@ void RendererTextureRecord::UpdateGpuTexture()
 		return;
 	}
 
-	if ((m_flags0x9c & 0x08) != 0) {
-		RenderCubeTextureHandle primary = (RenderCubeTextureHandle) m_primaryTexture;
-		for (LegoS32 face = 0; face < 6; face++) {
-			primary->AddDirtyRect((D3DCUBEMAP_FACES) face, NULL);
-		}
+	if (!(m_flags0x9c & 0x08)) {
+		((RenderTextureHandle) m_primaryTexture)->AddDirtyRect(NULL);
 	}
 	else {
-		((RenderTextureHandle) m_primaryTexture)->AddDirtyRect(NULL);
+		RenderCubeTextureHandle primary = (RenderCubeTextureHandle) m_primaryTexture;
+		LegoS32 face = 0;
+		if (face < 6) {
+			do {
+				primary->AddDirtyRect((D3DCUBEMAP_FACES) face, NULL);
+				face++;
+			} while (face < 6);
+		}
 	}
 
 	DisplayRenderer* renderer = GetStaticDisplayRenderer();
@@ -325,17 +329,7 @@ void RendererTextureRecord::UpdateGpuTexture()
 	const LegoU32 levels = m_flags0x90 >> 9;
 	RenderBaseTextureHandle conversionTexture = NULL;
 	HRESULT result;
-	if ((m_flags0x9c & 0x08) != 0) {
-		result = renderer->m_device->CreateCubeTexture(
-			m_width,
-			levels,
-			0,
-			desc.Format,
-			D3DPOOL_SYSTEMMEM,
-			(RenderCubeTextureHandle*) &conversionTexture
-		);
-	}
-	else {
+	if (!(m_flags0x9c & 0x08)) {
 		result = renderer->m_device->CreateTexture(
 			m_width,
 			m_height,
@@ -346,11 +340,21 @@ void RendererTextureRecord::UpdateGpuTexture()
 			(RenderTextureHandle*) &conversionTexture
 		);
 	}
+	else {
+		result = renderer->m_device->CreateCubeTexture(
+			m_width,
+			levels,
+			0,
+			desc.Format,
+			D3DPOOL_SYSTEMMEM,
+			(RenderCubeTextureHandle*) &conversionTexture
+		);
+	}
 	if (result != D3D_OK) {
 		return;
 	}
 
-	if ((m_flags0x90 & 0xfe00) != 0) {
+	if (m_flags0x90 & 0xfe00) {
 		for (LegoS32 level = 0; level < levels; level++) {
 			RenderSurfaceHandle source = NULL;
 			RenderSurfaceHandle destination = NULL;

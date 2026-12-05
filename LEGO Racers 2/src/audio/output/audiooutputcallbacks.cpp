@@ -4,7 +4,7 @@
 
 #include <string.h>
 
-static AudioBufferHandle CreateOutputBuffer(
+static inline AudioBufferHandle CreateOutputBuffer(
 	AudioBackendStateView* p_provider,
 	const void* p_audioFile,
 	DWORD p_flags,

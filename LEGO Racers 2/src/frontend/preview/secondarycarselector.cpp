@@ -1471,12 +1471,12 @@ void SecondaryBrickBuilder::UpdateSecondaryBricksBelow(
 	GetBrickBox(p_type, p_rotation, p_cell, &box);
 	CarDisplayNameObject** bricks = m_bricks;
 	const SecondaryBuilderCell* cells = m_cells;
-	for (LegoS32 index = 0; index < m_brickCount; ++index, ++bricks, ++cells) {
+	for (LegoS32 index = 0; index < m_brickCount; index += 1, ++bricks, cells++) {
 		if (index == m_heldIndex) {
 			continue;
 		}
 		CarDisplayNameObject* other = *bricks;
-		if ((other->m_state & 0x10) == 0) {
+		if (0 == (0x10 & other->m_state)) {
 			continue;
 		}
 		LegoU32 otherType = other->m_brickType;
@@ -1724,21 +1724,25 @@ LegoS32 SecondaryBrickBuilder::TestSecondaryBrickFit(
 		box.m_maxY = dimensions->m_y - 1;
 		result = 2;
 	}
-	LegoU8 sizeX = (LegoU8) (box.m_maxX - box.m_minX + 1);
+	LegoU8 sizeX = (LegoU8) (1 + (box.m_maxX - box.m_minX));
 	LegoU8 sizeY = (LegoU8) (box.m_maxY - box.m_minY + 1);
-	LegoU8 sizeZ = (LegoU8) (box.m_maxZ - box.m_minZ + 1);
-	LegoU8* grid = m_grid + (dimensions->m_z * box.m_minY + box.m_minZ) * dimensions->m_x + box.m_minX;
 	SecondaryCarCollisionStore* store = m_pool->m_collisionStore;
+	LegoU8* grid = m_grid + (dimensions->m_z * box.m_minY + box.m_minZ) * dimensions->m_x + box.m_minX;
+	LegoU8 sizeZ = (LegoU8) (1 + (box.m_maxZ - box.m_minZ));
 	SecondaryBuilderCell local;
 	for (local.m_y = 0; local.m_y < sizeY; ++local.m_y) {
-		for (local.m_z = 0; local.m_z < sizeZ; ++local.m_z) {
-			for (local.m_x = 0; local.m_x < sizeX; ++local.m_x) {
-				if (*grid != 0 && GetSecondaryBrickVoxelBits(store, NULL, p_type, p_rotation, &local) != 0) {
+		local.m_z = 0;
+		while (local.m_z < sizeZ) {
+			local.m_x = 0;
+			while (local.m_x < sizeX) {
+				if (*grid != 0 && GetSecondaryBrickVoxelBits(store, NULL, p_type, p_rotation, &local)) {
 					return 1;
 				}
 				++grid;
+				++local.m_x;
 			}
 			grid += dimensions->m_x - sizeX;
+			++local.m_z;
 		}
 		grid += (dimensions->m_z - sizeZ) * dimensions->m_x;
 	}
@@ -2232,8 +2236,12 @@ void SecondaryCarSelector::LoadSecondaryPrebuiltCars()
 // STUB: LEGORACERS2 0x00467f50
 void SecondaryCarSelector::ClearPrebuiltCars()
 {
-	for (LegoS32 index = m_prebuiltCount + m_savedCount - 1; index >= 0; --index) {
-		m_cars[index] = NULL;
+	LegoS32 index = m_prebuiltCount + m_savedCount - 1;
+	if (index >= 0) {
+		do {
+			m_cars[index] = NULL;
+			index--;
+		} while (index >= 0);
 	}
 	m_prebuiltCount = 0;
 	m_savedCount = 0;
@@ -2245,10 +2253,14 @@ void SecondaryCarSelector::ClearPrebuiltCars()
 void SecondaryCarSelector::SaveSecondaryBuiltCar(LegoS32 p_slot)
 {
 	if (p_slot == -1) {
-		for (p_slot = 0; p_slot < 8; ++p_slot) {
-			if (*(LegoU32*) GetSavedCar(m_carSet, p_slot) == 0) {
-				break;
-			}
+		p_slot = 0;
+		if (p_slot < 8) {
+			do {
+				if (*(LegoU32*) GetSavedCar(m_carSet, p_slot) == 0) {
+					break;
+				}
+				p_slot += 1;
+			} while (p_slot < 8);
 		}
 		if (p_slot >= 8) {
 			return;
@@ -2896,7 +2908,7 @@ void SecondaryCarSelector::BuildSecondaryCarSelectorGrid()
 					if ((nextRowMask & (1 << world)) != 0) {
 						LegoS32 index = selectedWorld == -1 ? world : selectedWorld;
 						LegoS32 page = ++pages[index];
-						if ((page & 1) == 0 || page == rows[index]) {
+						if (0 == (page & 1) || page == rows[index]) {
 							unusedPageNumbers[world] = page == rows[index] ? 1 : (page >> 1) + 1;
 						}
 					}
@@ -3079,11 +3091,12 @@ void SecondaryCarSelector::SetUpSecondaryCarFigure()
 		m_characterLease = ((SecondaryManager*) g_gameController.m_secondaryManager)->AcquireMenuPreviewCharacter(&m_character);
 	}
 	const LegoS32* parts = (const LegoS32*) (GetSessionPlayerRecord(m_player) + 0x324);
-	BodypartManager* bodyparts = (BodypartManager*) g_gameController.m_bodypartManager;
-	LegoS32 head = parts[0];
+	BodypartManager* bodyparts;
 	LegoS32 face = parts[1];
 	LegoS32 torso = parts[2];
 	LegoS32 legs = parts[3];
+	LegoS32 head = parts[0];
+	bodyparts = (BodypartManager*) g_gameController.m_bodypartManager;
 	if (head < bodyparts->m_headModelCount - 8 || head >= bodyparts->m_headModelCount) {
 		head = bodyparts->m_headModelCount - 8;
 	}
@@ -3093,7 +3106,7 @@ void SecondaryCarSelector::SetUpSecondaryCarFigure()
 	if (torso < bodyparts->m_torsoTextureCount - 8 || torso >= bodyparts->m_torsoTextureCount) {
 		torso = bodyparts->m_torsoTextureCount - 8;
 	}
-	if (legs < bodyparts->m_legTextureCount - 8 || legs >= bodyparts->m_legTextureCount) {
+	if (bodyparts->m_legTextureCount - 8 > legs || bodyparts->m_legTextureCount <= legs) {
 		legs = bodyparts->m_legTextureCount - 8;
 	}
 	CharacterVisual* figure = (CharacterVisual*) m_character;

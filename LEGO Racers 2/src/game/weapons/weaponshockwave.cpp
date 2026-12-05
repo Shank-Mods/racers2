@@ -611,50 +611,49 @@ void __fastcall StartShockwaveSnowCloud(ShockwaveSnowCloud* p_cloud, void*, Lego
 // STUB: LEGORACERS2 0x0048b0d0
 LegoU32 __fastcall UpdateShockwaveSnowCloud(ShockwaveSnowCloud* p_cloud, void*, LegoFloat p_time, LegoFloat p_duration)
 {
+	ShockwaveSnowflake* flake;
 	if (p_cloud->m_count <= 0) {
 		return 1;
 	}
 	LegoU32 colors[4] = {0xffff3000, 0xffff4000, 0xffff5000, 0xffff6000};
-	LegoFloat fadeIn = p_duration * 0.25f;
-	LegoFloat fadeOut = p_duration * 0.9f;
+	LegoFloat fadeIn = p_duration;
+	fadeIn *= 0.25f;
 	LegoFloat fade;
-	if (p_time < fadeIn) {
-		fade = p_time / fadeIn;
-	}
-	else if (p_time < fadeOut) {
-		fade = 1.0f;
-	}
-	else {
-		fade = (p_duration - p_time) / (p_duration - fadeOut);
-	}
-	LegoS32 level = RoundWeaponValue(fade * 255.0f);
+	LegoS32 level;
+	LegoFloat fadeOut = p_duration;
+	fadeOut *= 0.9f;
+	fade = p_time < fadeIn ? p_time / fadeIn : p_time < fadeOut ? 1.0f : (p_duration - p_time) / (p_duration - fadeOut);
+	level = RoundWeaponValue(fade * 255.0f);
 	if (level < 0) {
 		level = 0;
 	}
 	else if (level > 0xff) {
 		level = 0xff;
 	}
-	LegoS32 index;
-	for (index = 0; index < 4; index++) {
-		colors[index] = ScaleEffectColor(colors[index], (LegoU32) level);
+	LegoS32 index = 0;
+	if (index < 4) {
+		do {
+			colors[index] = ScaleEffectColor(colors[index], (LegoU32) level);
+			index += 1;
+		} while (index < 4);
 	}
 
 	p_cloud->m_angles.m_y += p_cloud->m_spin;
 	p_cloud->m_spin += 0.0025f;
 	Matrix3 rotation;
 	rotation.FUN_004a4f60(&p_cloud->m_angles.m_x);
-	for (index = 0; index < p_cloud->m_count; index++) {
-		ShockwaveSnowflake* flake = p_cloud->m_flakes[index];
+	index = 0;
+	while (index < p_cloud->m_count) {
+		flake = p_cloud->m_flakes[index];
 		flake->m_offset.m_x -= flake->m_velocity.m_x;
 		flake->m_offset.m_y -= flake->m_velocity.m_y;
 		flake->m_offset.m_z -= flake->m_velocity.m_z;
 		const Vector3& offset = flake->m_offset;
-		flake->m_position.m_x = offset.m_z * rotation.m_values[2][0] + rotation.m_values[0][0] * offset.m_x +
-								rotation.m_values[1][0] * offset.m_y;
+		flake->m_position.m_x = (offset.m_x * rotation.m_values[0][0] + rotation.m_values[2][0] * offset.m_z) + offset.m_y * rotation.m_values[1][0];
 		flake->m_position.m_y = offset.m_y;
-		flake->m_position.m_z = rotation.m_values[2][2] * offset.m_z + rotation.m_values[0][2] * offset.m_x +
-								rotation.m_values[1][2] * offset.m_y;
+		flake->m_position.m_z = offset.m_y * rotation.m_values[1][2] + (offset.m_x * rotation.m_values[0][2] + offset.m_z * rotation.m_values[2][2]);
 		flake->m_color = colors[index & 3];
+		index += 1;
 	}
 	p_cloud->m_applied.m_x = 0.0f;
 	p_cloud->m_applied.m_y = 0.0f;

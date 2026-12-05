@@ -73,11 +73,11 @@ void __fastcall PrepareGameObjectForRendering(void* p_object, void*)
 	orientation.FUN_004a4d30(object->m_orientation);
 	dispatch->m_setViewMatrix(renderer, NULL, &orientation, &object->m_position);
 
-	if (object->m_projectionMode == 0) {
-		projectionScale = object->m_orthographicScale;
+	if (object->m_projectionMode) {
+		projectionScale = object->m_primaryScale;
 	}
 	else {
-		projectionScale = object->m_primaryScale;
+		projectionScale = object->m_orthographicScale;
 	}
 	dispatch->m_setProjection(
 		renderer,

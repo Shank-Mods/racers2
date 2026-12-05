@@ -72,8 +72,9 @@ GameObject* __fastcall ConstructPauseDetector(void* p_storage, void*, GameObject
 // STUB: LEGORACERS2 0x0040b4e0
 LegoU32 __fastcall PauseDetectorUpdate(GameObject*, void*, LegoU32)
 {
+	void* selectedData;
 	if (g_gameControllerSession->m_unk0x00 == 2 || g_globalPauseController.m_paused != 0 ||
-		g_globalPauseController.IsBeforeDeadline() != FALSE) {
+		g_globalPauseController.IsBeforeDeadline()) {
 		return 0;
 	}
 
@@ -85,11 +86,11 @@ LegoU32 __fastcall PauseDetectorUpdate(GameObject*, void*, LegoU32)
 			 ((PauseManagerStateView*) g_gameController.m_secondaryManager)->m_state != 2);
 		break;
 	case 4: {
-		PauseManagerStateView* manager = (PauseManagerStateView*) g_gameController.m_raceManager;
-		shouldRequestPause = manager->m_secondaryState == 0 && manager->m_state >= 1 && manager->m_state <= 2 &&
-							 g_gameControllerSession->m_mode != 8;
-		break;
-	}
+			PauseManagerStateView* manager = (PauseManagerStateView*) g_gameController.m_raceManager;
+			shouldRequestPause = manager->m_secondaryState == 0 && manager->m_state >= 1 && manager->m_state <= 2 &&
+								 g_gameControllerSession->m_mode != 8;
+			break;
+		}
 	case 5:
 		shouldRequestPause = ((BattleManager*) g_gameController.m_battleManager)->m_state == BattleManager::e_stateFighting;
 		break;
@@ -111,22 +112,23 @@ LegoU32 __fastcall PauseDetectorUpdate(GameObject*, void*, LegoU32)
 		return 0;
 	}
 
+	LegoS32 index;
+	GameControllerSession* session = g_gameControllerSession;
 	GameObject* selectedObject = NULL;
 	LegoBool32 foundInputObject = FALSE;
-	GameControllerSession* session = g_gameControllerSession;
-	LegoS32 index = 0;
+	index = 0;
 	if ((LegoS32) session->m_unk0x18 > 0) {
-		for (;;) {
+		while (1) {
 			session = g_gameControllerSession;
-			if (index >= (LegoS32) session->m_unk0x18) {
+			if ((LegoS32) session->m_unk0x18 <= index) {
 				break;
 			}
 			GameObject* object = (GameObject*) session->m_unk0x28[index];
 			if (object != NULL && ((LegoU32*) object)[0x6c / 4] == 1) {
-				void* selectedData = DecompThiscallFunction(&SelectPauseTargetData, object, 0);
-				if ((((PauseTargetFlagsView*) selectedData)->m_flags & 0x200) != 0) {
-					selectedObject = object;
+				selectedData = DecompThiscallFunction(&SelectPauseTargetData, object, 0);
+				if (((PauseTargetFlagsView*) selectedData)->m_flags & 0x200) {
 					foundInputObject = TRUE;
+					selectedObject = object;
 					break;
 				}
 			}
@@ -137,7 +139,7 @@ LegoU32 __fastcall PauseDetectorUpdate(GameObject*, void*, LegoU32)
 	if (secondary->m_unk0x78->PauseConditionSlotIsSet() != FALSE) {
 		selectedObject = secondary;
 	}
-	else if (foundInputObject == FALSE) {
+	else if (!foundInputObject) {
 		return 0;
 	}
 

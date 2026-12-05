@@ -13,27 +13,30 @@ static LegoU16 g_overlayAppendBuffer[256];
 // STUB: LEGORACERS2 0x004b3bb0
 void GlobalOverlayRecord::AppendText(const LegoU16* p_text, LegoU32 p_addSpace)
 {
-	LegoU32 nextGlyph = m_textLength == 0 ? 0xffffffff : m_characterAnimationIndices[0];
 	const LegoU16* source = m_text;
-	LegoU16* destination = g_overlayAppendBuffer;
-	GlobalOverlayGlyphReplacementManagerView* glyphManager =
-		(GlobalOverlayGlyphReplacementManagerView*) g_globalOverlayManager.m_unk0x2494c;
+	LegoU32 nextGlyph = m_textLength == 0 ? 0xffffffff : m_characterAnimationIndices[0];
 	LegoS32 glyph = 0;
 	LegoU32 offset = 0;
-	while (*source != 0) {
-		if (offset == nextGlyph) {
-			++glyph;
-			nextGlyph = glyph < m_textLength ? m_characterAnimationIndices[glyph] : 0xffffffff;
-			const LegoU16* keyword = glyphManager->GetIconKeyword(*source - 0xd903);
-			while (*keyword != 0) {
-				*destination++ = *keyword++;
+	LegoU16* destination = g_overlayAppendBuffer;
+	GlobalOverlayGlyphReplacementManagerView* glyphManager = (GlobalOverlayGlyphReplacementManagerView*) g_globalOverlayManager.m_unk0x2494c;
+	if (*source != 0) {
+		do {
+			if (nextGlyph == offset) {
+				++glyph;
+				nextGlyph = glyph < m_textLength ? m_characterAnimationIndices[glyph] : 0xffffffff;
+				const LegoU16* keyword = glyphManager->GetIconKeyword(*source - 0xd903);
+				if (*keyword != 0) {
+					do {
+						*destination++ = *keyword++;
+					} while (*keyword != 0);
+				}
 			}
-		}
-		else {
-			*destination++ = *source;
-		}
-		++source;
-		++offset;
+			else {
+				*destination++ = *source;
+			}
+			++source;
+			++offset;
+		} while (*source != 0);
 	}
 	if (p_addSpace != 0) {
 		*destination++ = ' ';

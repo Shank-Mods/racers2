@@ -395,11 +395,11 @@ void ExplosionSprite::Start(const Vector3* p_position, LegoFloat p_frameTime, Le
 	m_age = 0;
 	m_position = *p_position;
 	m_lifetime = RoundExplosionValue(
-		(LegoFloat) p_frameCount * p_frameTime * 0.001f * (LegoFloat) (LegoS32) g_simulationFrameRate
+		(LegoFloat) (LegoS32) g_simulationFrameRate * (((LegoFloat) p_frameCount * p_frameTime) * 0.001f)
 	);
 	m_cursor = 0;
 	if (p_frameTime > 0.0f) {
-		m_cursorStep = RoundExplosionValue(g_simulationStepMilliseconds / p_frameTime * 65536.0f);
+		m_cursorStep = RoundExplosionValue((g_simulationStepMilliseconds / p_frameTime) * 65536.0f);
 	}
 	else {
 		m_cursorStep = 0;
@@ -411,9 +411,9 @@ void ExplosionSprite::Start(const Vector3* p_position, LegoFloat p_frameTime, Le
 	if (record == NULL) {
 		return;
 	}
+	record->m_unk0x34 = 2.0f;
 	record->m_width = 5.0f;
 	record->m_height = 5.0f;
-	record->m_unk0x34 = 2.0f;
 	// Retail rounds 255.0 and stores the result in all four colour bytes.
 	record->m_color = 0xffffffff;
 	record->m_position = m_position;
@@ -452,26 +452,36 @@ void __fastcall ExplosionParticleBurstReset(void* p_object, void*)
 // STUB: LEGORACERS2 0x004714d0
 LegoU32 __fastcall ExplosionParticleBurstUpdate(void* p_object, void*)
 {
-	ExplosionParticleBurst* burst = (ExplosionParticleBurst*) p_object;
-	burst->m_age = burst->m_age + 1.0f;
+	ExplosionParticleBurst* burst;
+	EffectParticle* spark;
+	burst = (ExplosionParticleBurst*) p_object;
 	void** record = burst->m_records;
 	LegoS32 index;
+	burst->m_age = burst->m_age + 1.0f;
 	if (!(burst->m_age < burst->m_lifetime)) {
-		for (index = 0; burst->m_count > index; index++, record++) {
-			g_foyerSceneCirclePool.FreeRecord(*record);
-			*record = NULL;
+		index = 0;
+		if (burst->m_count > index) {
+			do {
+				g_foyerSceneCirclePool.FreeRecord(*record);
+				*record = NULL;
+				++index;
+				record++;
+			} while (index < burst->m_count);
 		}
 		burst->m_count = 0;
 		return 0;
 	}
-	for (index = 0; index < burst->m_count; index++, record++) {
-		EffectParticle* spark = (EffectParticle*) *record;
+	index = 0;
+	while (index < burst->m_count) {
+		spark = (EffectParticle*) *record;
 		spark->m_position.m_x = spark->m_position.m_x + spark->m_velocity.m_x;
 		spark->m_position.m_y = spark->m_velocity.m_y + spark->m_position.m_y;
 		spark->m_position.m_z = spark->m_velocity.m_z + spark->m_position.m_z;
 		spark->m_velocity.m_x *= 0.99f;
 		spark->m_velocity.m_y *= 0.99f;
 		spark->m_velocity.m_z *= 0.99f;
+		index++;
+		record++;
 		spark->m_velocity.m_y -= 0.0005f;
 	}
 	burst->m_phase = burst->m_phaseStep + burst->m_phase;
@@ -590,10 +600,11 @@ void ExplosionParticleBurst::Start(
 	LegoFloat p_size
 )
 {
+	EffectParticle* spark;
 	LegoFloat jitter = p_speed * 0.2f;
 	m_center = *p_position;
-	LegoFloat size = p_size * 0.25f;
 	m_color = p_color;
+	LegoFloat size = p_size * 0.25f;
 	m_lifetime = p_lifetime;
 	((LegoU8*) &m_color)[LR2_WORD_BYTE(3)] = 0xff;
 	m_age = 0.0f;
@@ -609,8 +620,8 @@ void ExplosionParticleBurst::Start(
 
 	LegoS32 index = 0;
 	void** slot = m_records;
-	for (; index < p_count; index++, slot++) {
-		EffectParticle* spark = (EffectParticle*) g_foyerSceneCirclePool.AllocateRecord();
+	while (index < p_count) {
+		spark = (EffectParticle*) g_foyerSceneCirclePool.AllocateRecord();
 		*slot = spark;
 		if (spark == NULL) {
 			break;
@@ -619,9 +630,9 @@ void ExplosionParticleBurst::Start(
 		LegoFloat pushY = DecompThiscallFunction(&GetFoyerSceneRandomUnit, &GetGameRandomState()->m_floatStreams[1]) * jitter;
 		LegoFloat pushX = DecompThiscallFunction(&GetFoyerSceneRandomUnit, &GetGameRandomState()->m_floatStreams[1]) * jitter;
 		LegoFloat pushZ = DecompThiscallFunction(&GetFoyerSceneRandomUnit, &random->m_floatStreams[1]) * jitter;
-		spark->m_width = size;
 		spark->m_height = size;
 		spark->m_unk0x34 = 0.05f;
+		spark->m_width = size;
 		spark->m_position = m_center;
 		spark->m_frame = WholeExplosionFrame(p_texture);
 		spark->m_unk0x48 = 4;
@@ -631,6 +642,8 @@ void ExplosionParticleBurst::Start(
 		spark->m_velocity.m_x = pushX + (LegoFloat) sin(heading) * sinPitch * p_speed;
 		spark->m_velocity.m_y = pushY + -((LegoFloat) cos(pitch) * p_speed);
 		spark->m_velocity.m_z = pushZ + (LegoFloat) cos(heading) * sinPitch * p_speed;
+		index++;
+		slot++;
 	}
 	m_count = index;
 	DecompThiscall(EFFECT_UPDATE_SLOT(&m_vtable->m_update), this);

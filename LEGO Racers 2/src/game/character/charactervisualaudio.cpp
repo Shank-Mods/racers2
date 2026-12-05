@@ -13,7 +13,7 @@ static CharacterFootstepAudioDefinition g_characterSecondFootstepAudio;
 // GLOBAL: LEGORACERS2 0x0056f40c
 static LegoU32 g_characterFootstepAudioInitialized;
 
-static void InitializeCharacterFootstepAudioDefinition(
+static inline void InitializeCharacterFootstepAudioDefinition(
 	CharacterFootstepAudioDefinition* p_definition,
 	GameObject* p_owner,
 	const LegoChar* p_name,
@@ -39,7 +39,7 @@ void CharacterVisual::InitializeCharacterVisualFootstepAudio()
 	LegoU8* body = (LegoU8*) m_body;
 	*(LegoU32*) (body + 0x304) = 1;
 	AudioService* audio = GetAudioService(1);
-	if ((g_characterFootstepAudioInitialized & 1) == 0) {
+	if (!(g_characterFootstepAudioInitialized & 1)) {
 		g_characterFootstepAudioInitialized |= 1;
 		InitializeCharacterFootstepAudioDefinition(
 			&g_characterFirstFootstepAudio,
@@ -48,7 +48,7 @@ void CharacterVisual::InitializeCharacterVisualFootstepAudio()
 			"game data\\sounds\\footstep\\grass04.vag"
 		);
 	}
-	if ((g_characterFootstepAudioInitialized & 2) == 0) {
+	if (!(g_characterFootstepAudioInitialized & 2)) {
 		g_characterFootstepAudioInitialized |= 2;
 		InitializeCharacterFootstepAudioDefinition(
 			&g_characterSecondFootstepAudio,

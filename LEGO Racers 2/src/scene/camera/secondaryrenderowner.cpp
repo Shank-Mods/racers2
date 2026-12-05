@@ -119,7 +119,7 @@ static inline const SecondaryRenderOwnerDispatch* RenderDispatch(SecondaryRender
 {
 	return (const SecondaryRenderOwnerDispatch*) p_owner->m_object.m_vtable;
 }
-static const LifecycleTransformDispatch* TransformDispatch(PhysicalLifecycleState* p_state)
+static inline const LifecycleTransformDispatch* TransformDispatch(PhysicalLifecycleState* p_state)
 {
 	return p_state->GetTransformDispatch();
 }
@@ -228,20 +228,25 @@ GameObject* __fastcall ConstructSecondaryRenderOwner(
 	SecondaryRenderOwner* owner = (SecondaryRenderOwner*) p_object;
 	PhysicalLifecycleState* physical = owner != NULL ? &owner->m_physical : NULL;
 	new (p_object) GameObject(e_gameObjectClass3, (GameObjectTemplate*) &p_template->m_base, physical);
+	LegoU32 i;
 	physical->ConstructPhysicalLifecycleState(p_object, &g_secondaryRenderPhysicalParameters);
 	owner->m_target = NULL;
 	owner->m_position = p_template->m_position;
 	owner->m_orientation = p_template->m_orientation;
-	for (LegoU32 i = 0; i < 4; ++i) {
-		((LegoS32*) &owner->m_viewportLeft)[i] = -1;
+	i = 0;
+	if (i < 4) {
+		do {
+			((LegoS32*) &owner->m_viewportLeft)[i] = -1;
+			i += 1;
+		} while (i < 4);
 	}
 	owner->m_shadowState = 0;
+	owner->m_planeCount = 6;
 	owner->m_updateProjectionRatio = 1;
 	owner->m_planePointPointer = owner->m_planePoints;
-	owner->m_planeCount = 6;
+	owner->m_alternateProjectionScale = 1;
 	owner->m_worldPlanePointPointer = owner->m_worldPlanePoints;
 	owner->m_worldPlaneCount = 6;
-	owner->m_alternateProjectionScale = 1;
 	owner->m_unk0x34c = 0;
 	p_object->m_vtable = &g_secondaryRenderOwnerDispatch.m_object;
 	physical->m_base.m_vtable = (const GameLifecycleDispatchView*) &g_secondaryRenderPhysicalDispatch;
@@ -405,12 +410,12 @@ LegoU32 SecondaryRenderOwner::AttachSecondaryRenderOwner(PhysicalLifecycleState*
 	const SecondaryRenderOwnerDispatch* dispatch = RenderDispatch(this);
 	const Quaternion* fixed = DecompThiscall(&dispatch->m_fixedOrientation, &m_object);
 	Quaternion orientation;
-	if (fixed == NULL) {
-		orientation = *DecompThiscall(&TransformDispatch(p_target)->m_orientation, p_target);
-	}
-	else {
+	if (fixed != NULL) {
 		orientation = *DecompThiscall(&TransformDispatch(&m_physical)->m_orientation, &m_physical);
 		orientation.Interpolate(fixed, &orientation, DecompThiscall(&dispatch->m_fixedOrientationBlend, &m_object));
+	}
+	else {
+		orientation = *DecompThiscall(&TransformDispatch(p_target)->m_orientation, p_target);
 	}
 	SetRenderPhysicalOrientation(this, &orientation);
 	const Vector3* position = DecompThiscall(&TransformDispatch(p_target)->m_position, p_target);
