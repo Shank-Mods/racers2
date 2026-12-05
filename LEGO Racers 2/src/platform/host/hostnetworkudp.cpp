@@ -672,6 +672,21 @@ static void DeliverEvents(HostNetworkPeerState* p_state)
 		if (event == NULL) {
 			return;
 		}
+		if (p_state->m_log != NULL) {
+			DWORD detail = 0;
+			if (event->m_id == DPN_MSGID_RECEIVE && event->m_size >= 12) {
+				memcpy(&detail, event->m_data + 8, 4); // the game's first word, after its packet header
+			}
+			else if (event->m_id == DPN_MSGID_CREATE_PLAYER || event->m_id == DPN_MSGID_DESTROY_PLAYER) {
+				detail = event->m_message.m_create.dpnidPlayer;
+			}
+			else if (event->m_id == DPN_MSGID_CONNECT_COMPLETE) {
+				detail = (DWORD) event->m_message.m_connect.hResultCode;
+			}
+			if (event->m_id != DPN_MSGID_SEND_COMPLETE) {
+				Trace(p_state, "event %04x %08x", (unsigned) (event->m_id & 0xffff), (unsigned) detail);
+			}
+		}
 		if (p_state->m_handler != NULL) {
 			p_state->m_handler(p_state->m_context, event->m_id, &event->m_message);
 		}
@@ -1551,6 +1566,12 @@ HRESULT IDirectPlay8Peer::SendTo(
 	}
 
 	HostLockMutex(state->m_lock);
+	if (state->m_log != NULL && size >= 12) {
+		DWORD first;
+		memcpy(&first, data + 8, 4);
+		Trace(state, "send %08x to %08x flags %x (%u bytes)", (unsigned) first, (unsigned) p_target, (unsigned) p_flags,
+			  (unsigned) size);
+	}
 	if (state->m_role != 1 && state->m_role != 3) {
 		HostUnlockMutex(state->m_lock);
 		return DPNERR_NOCONNECTION;

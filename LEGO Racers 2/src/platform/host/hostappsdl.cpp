@@ -130,6 +130,17 @@ static void HostSdlTranslate(const SDL_Event* p_event)
 		HostSdlPostText(p_event->text.text);
 		break;
 	case SDL_KEYDOWN:
+		// Enter and Backspace as characters too, as Win32's TranslateMessage
+		// makes them (SDL's text input has neither): the network chat
+		// (network/networkapplayer.cpp UpdateNetworkChat) sends its line on
+		// 13 and deletes on 8.
+		if (p_event->key.keysym.scancode == SDL_SCANCODE_RETURN ||
+			p_event->key.keysym.scancode == SDL_SCANCODE_KP_ENTER) {
+			HostSdlPost(WM_CHAR, 13, 1);
+		}
+		else if (p_event->key.keysym.scancode == SDL_SCANCODE_BACKSPACE) {
+			HostSdlPost(WM_CHAR, 8, 1);
+		}
 		// The main loop's screenshot key; the game's keyboard reads the same
 		// events through HostSdlInputEvent.
 		if (p_event->key.keysym.scancode == SDL_SCANCODE_F10) {
@@ -157,6 +168,8 @@ static void HostSdlTranslate(const SDL_Event* p_event)
 //   down <key> | up <key> a key by SDL's scancode name ("Return", "Down")
 //   tap <key>             down, and up 0.1 s later
 //   close | quit          the window's close button / SDL_QUIT
+//   text <characters>     typed text (SDL_TEXTINPUT, one event per
+//                         character, 0.1 s apart; "_" types a space)
 //   paddown <button> | padup <button> | padtap <button>
 //                         a button ("a", "start", "dpdown": SDL's game
 //                         controller names) of the first of SDL's virtual
@@ -175,7 +188,8 @@ enum HostSdlScriptKind {
 	HOST_SDL_SCRIPT_QUIT,
 	HOST_SDL_SCRIPT_PAD_DOWN,
 	HOST_SDL_SCRIPT_PAD_UP,
-	HOST_SDL_SCRIPT_PAD_AXIS
+	HOST_SDL_SCRIPT_PAD_AXIS,
+	HOST_SDL_SCRIPT_TEXT
 };
 
 struct HostSdlScriptEvent {
@@ -268,6 +282,12 @@ static void HostSdlReadScript()
 			HostSdlScriptAdd(at, HOST_SDL_SCRIPT_DOWN, scancode);
 			HostSdlScriptAdd(at + 100, HOST_SDL_SCRIPT_UP, scancode);
 		}
+		else if (name != NULL && strcmp(what, "text") == 0) {
+			for (LegoS32 index = 0; name[index] != '\0'; ++index) {
+				unsigned char character = (unsigned char) name[index];
+				HostSdlScriptAdd(at + index * 100, HOST_SDL_SCRIPT_TEXT, character == '_' ? ' ' : character);
+			}
+		}
 #if SDL_VERSION_ATLEAST(2, 24, 0)
 		else if (name != NULL && strcmp(what, "padaxis") == 0) {
 			char* value = strchr(name, ' ');
@@ -350,6 +370,11 @@ static void HostSdlPushScriptEvents()
 			break;
 		case HOST_SDL_SCRIPT_QUIT:
 			event.type = SDL_QUIT;
+			break;
+		case HOST_SDL_SCRIPT_TEXT:
+			event.type = SDL_TEXTINPUT;
+			event.text.windowID = s_window != NULL ? SDL_GetWindowID(s_window) : 0;
+			event.text.text[0] = (char) entry->m_code;
 			break;
 		default:
 			event.type = entry->m_kind == HOST_SDL_SCRIPT_DOWN ? SDL_KEYDOWN : SDL_KEYUP;
