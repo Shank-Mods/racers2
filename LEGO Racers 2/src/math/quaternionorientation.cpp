@@ -4,6 +4,23 @@
 
 #include <math.h>
 
+// The normalisation retail writes out in LookAt and FromDirection: the
+// length from Dot, (z * z + y * y) + x * x, which rounds differently from
+// Vector3::Normalize's (x * x + y * y) + z * z. Returns the length (0 leaves
+// the vector alone).
+static LegoFloat NormalizeByDot(Vector3* p_vector)
+{
+	LegoFloat length = (LegoFloat) sqrt(p_vector->Dot(p_vector));
+	if (length == 0.0f) {
+		return 0.0f;
+	}
+	LegoFloat inverse = 1.0f / length;
+	p_vector->m_x *= inverse;
+	p_vector->m_y *= inverse;
+	p_vector->m_z *= inverse;
+	return length;
+}
+
 // STUB: LEGORACERS2 0x004a55f0
 Quaternion* Quaternion::FromMatrix(const Matrix3* p_matrix)
 {
@@ -59,7 +76,7 @@ void Quaternion::LookAt(const Vector3* p_target, const Vector3* p_origin, const 
 	direction.m_x = p_target->m_x - p_origin->m_x;
 	direction.m_y = p_target->m_y - p_origin->m_y;
 	direction.m_z = p_target->m_z - p_origin->m_z;
-	if (direction.Normalize() != 0.0f) {
+	if (NormalizeByDot(&direction) != 0.0f) {
 		Vector3 up = *p_up;
 		FromDirection(&direction, &up, p_preserveSide);
 	}
@@ -71,22 +88,22 @@ void Quaternion::FromDirection(const Vector3* p_direction, Vector3* p_up, LegoU3
 	Vector3 side;
 	if (p_preserveSide == 0) {
 		side.Cross(p_up, p_direction);
-		if (side.Normalize() == 0.0f) {
+		if (NormalizeByDot(&side) == 0.0f) {
 			return;
 		}
 		p_up->Cross(p_direction, &side);
-		if (p_up->Normalize() == 0.0f) {
+		if (NormalizeByDot(p_up) == 0.0f) {
 			return;
 		}
 	}
 	else {
 		side = *p_up;
 		p_up->Cross(p_direction, &side);
-		if (p_up->Normalize() == 0.0f) {
+		if (NormalizeByDot(p_up) == 0.0f) {
 			return;
 		}
 		side.Cross(p_up, p_direction);
-		if (side.Normalize() == 0.0f) {
+		if (NormalizeByDot(&side) == 0.0f) {
 			return;
 		}
 	}
