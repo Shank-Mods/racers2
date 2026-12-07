@@ -3,6 +3,7 @@
 #include "audio/service/audioservice.h"
 #include "core/application/application.h"
 #include "core/runtime/startup.h"
+#include "decompthiscalltable.h"
 #include "platform/system/platformservices.h"
 #include "platform/window/nativewindow.h"
 
@@ -24,11 +25,19 @@ LegoU32 StopNativeGame()
 	return 0;
 }
 
-// STUB: LEGORACERS2 0x004c32c0
+// FUNCTION: LEGORACERS2 0x004c32c0
 LRESULT CALLBACK GameWindowProc(HWND p_window, UINT p_message, WPARAM p_wParam, LPARAM p_lParam)
 {
 	Application* application = GetApplication();
-	if (DecompThiscall(&application->m_vtable->m_windowMessage, application, p_window, p_message, p_wParam, p_lParam) == FALSE) {
+	if (DecompThiscallTable(
+			application->m_vtable,
+			&ApplicationDispatch::m_windowMessage,
+			application,
+			p_window,
+			p_message,
+			p_wParam,
+			p_lParam
+		) == FALSE) {
 		return 0;
 	}
 	switch (p_message) {

@@ -161,10 +161,11 @@ struct WeaponRacerDispatch {
 	void(__fastcall* m_fire)(GameObject*, void*);               // 0x5c
 };
 
-// Retail table 0x00534150. It is not labelled as data: the rebuild's slots
-// are fastcall bridges.
+// Retail table 0x00534150. Its slots are the same functions as retail's (fastcall
+// bridges with the thiscall ABI), so the table is labelled.
 LegoU32 __fastcall WeaponsManagerGetObjectSize(GameObject*, void*);
 // Retail's 21 slots, with the object size at +0x50.
+// GLOBAL: LEGORACERS2 0x00534150
 extern const GameObjectSizedDispatchView g_weaponsManagerDispatch = {
 	{&WeaponsManagerDestroy,
 	&GameObjectBaseApplyChildTransform,
@@ -190,8 +191,8 @@ extern const GameObjectSizedDispatchView g_weaponsManagerDispatch = {
 };
 
 // Retail tables 0x005341b8 and 0x005341a4, five slots each (the second ends
-// where the first begins). The rebuild's slots are fastcall bridges, so the
-// tables are not labelled as data.
+// where the first begins), labelled like the main table.
+// GLOBAL: LEGORACERS2 0x005341b8
 static const WeaponsManagerPartSlot g_weaponPickupBandDispatch[5] = {
 	&WeaponPickupBandRendererInitialize,
 	(WeaponsManagerPartSlot) &WeaponPickupBandRendererUpdate,
@@ -199,6 +200,7 @@ static const WeaponsManagerPartSlot g_weaponPickupBandDispatch[5] = {
 	(WeaponsManagerPartSlot) &WeaponPickupBandRendererDraw,
 	&WeaponPickupBandRendererShutdown
 };
+// GLOBAL: LEGORACERS2 0x005341a4
 static const WeaponsManagerPartSlot g_weaponsManagerPartDispatch[5] = {
 	&BonusPickupRendererInitialize,
 	(WeaponsManagerPartSlot) &BonusPickupRendererUpdate,
@@ -247,7 +249,7 @@ GameObject* __fastcall WeaponsManagerDestroy(GameObject* p_object, void*, LegoU3
 	return p_object;
 }
 
-// STUB: LEGORACERS2 0x0048fe90
+// FUNCTION: LEGORACERS2 0x0048fe90
 WeaponsManager::~WeaponsManager()
 {
 	m_vtable = &g_weaponsManagerDispatch.m_base;

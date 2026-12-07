@@ -470,8 +470,10 @@ void RaceHudPositions::GetRaceHudPositionsFileName(LegoChar* p_path)
 	static LegoChar language[16];
 	split[0] = 0;
 	language[0] = 0;
-	if (GetGameControllerSession()->m_unk0x1c == 1) {
+	switch (GetGameControllerSession()->m_unk0x1c) {
+	case 1:
 		strcpy(split, " SplitH");
+		break;
 	}
 	switch (GetGameControllerSettings()->m_language) {
 	case 0:

@@ -613,13 +613,13 @@ void __fastcall InitializeFoyerSceneAction7(void* p_action, void*, const LegoU32
 	memcpy(words + 4, p_words + 2, 5 * sizeof(LegoU32));
 }
 
-// STUB: LEGORACERS2 0x00480bf0
+// FUNCTION: LEGORACERS2 0x00480bf0
 void __fastcall UpdateFoyerSceneTargetOffsetAction(void* p_action, void*)
 {
 	LegoU32* words = (LegoU32*) p_action;
-	AttachFoyerSceneEventTarget(
+	DecompThiscallFunctionVoid(
+		&AttachFoyerSceneEventTarget,
 		(void*) words[4],
-		NULL,
 		(void*) words[5],
 		(const LegoFloat*) ((LegoU8*) p_action + 0x18)
 	);

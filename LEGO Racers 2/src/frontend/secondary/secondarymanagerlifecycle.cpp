@@ -4393,7 +4393,7 @@ SecondaryCharacterSelector* SecondaryCharacterSelector::Construct()
 {
 	LegoU8* object = (LegoU8*) this;
 	*(LegoU32*) object = 0xffffffff;
-	ConstructFoyerSkeletonRecord((FoyerSkeletonRecord*) (object + 0x0c), NULL);
+	DecompThiscallFunction(&ConstructFoyerSkeletonRecord, (FoyerSkeletonRecord*) (object + 0x0c));
 	DecompThiscallFunction(&ConstructSecondarySelectionGrid, object + 0x410, 0x28);
 	*(LegoU32*) (object + 0x2720) = 0xffffffff;
 	*(LegoU32*) (object + 0x2728) = 0xffffffff;

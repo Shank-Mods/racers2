@@ -3,6 +3,7 @@
 #include "network/networkapplayer.h"
 
 #include "core/debug/diagnostics.h"
+#include "decompthiscalltable.h"
 #include "frontend/foyer/foyermanager.h"
 #include "frontend/secondary/secondarydeferred.h"
 #include "frontend/secondary/secondarymanager.h"
@@ -889,13 +890,15 @@ void __fastcall InitializeNetworkLocalPlayer(NetworkAppLayer* p_network, void*)
 // Message 0x1b: leave the game (the menu's quit while not the host). PS2
 // NetworkControl::ThatsItManGameOverManGameOver; the working name predates
 // that reading.
-// STUB: LEGORACERS2 0x00494de0
+// FUNCTION: LEGORACERS2 0x00494de0
 void NetworkAppLayer::SendSecondaryNetworkRestart()
 {
 	LegoU32 message[2] = {0x1b, 0};
-	g_controllerRecordingService->m_vtable->m_processValue(
+	const ControllerRecordingServiceDispatchView* dispatch = g_controllerRecordingService->m_vtable;
+	DecompThiscallTable(
+		dispatch,
+		&ControllerRecordingServiceDispatchView::m_processValue,
 		g_controllerRecordingService,
-		NULL,
 		message,
 		sizeof(message),
 		0xb,
@@ -906,13 +909,15 @@ void NetworkAppLayer::SendSecondaryNetworkRestart()
 
 // Message 0x1c: go on to the next race of the session. PS2
 // NetworkControl::LetsGoNextRaceDriverTypePeople.
-// STUB: LEGORACERS2 0x00494e20
+// FUNCTION: LEGORACERS2 0x00494e20
 void NetworkAppLayer::SendSecondaryNetworkNextRace()
 {
 	LegoU32 message[2] = {0x1c, 1};
-	g_controllerRecordingService->m_vtable->m_processValue(
+	const ControllerRecordingServiceDispatchView* dispatch = g_controllerRecordingService->m_vtable;
+	DecompThiscallTable(
+		dispatch,
+		&ControllerRecordingServiceDispatchView::m_processValue,
 		g_controllerRecordingService,
-		NULL,
 		message,
 		sizeof(message),
 		0xb,
@@ -923,13 +928,15 @@ void NetworkAppLayer::SendSecondaryNetworkNextRace()
 
 // Message 0x1e: play the same race again. PS2
 // NetworkControl::IQuiteEnjoyedThatSoLetsDoItAgain.
-// STUB: LEGORACERS2 0x00494e60
+// FUNCTION: LEGORACERS2 0x00494e60
 void NetworkAppLayer::SendSecondaryNetworkContinue()
 {
 	LegoU32 message[2] = {0x1e, 1};
-	g_controllerRecordingService->m_vtable->m_processValue(
+	const ControllerRecordingServiceDispatchView* dispatch = g_controllerRecordingService->m_vtable;
+	DecompThiscallTable(
+		dispatch,
+		&ControllerRecordingServiceDispatchView::m_processValue,
 		g_controllerRecordingService,
-		NULL,
 		message,
 		sizeof(message),
 		0xb,

@@ -171,19 +171,19 @@ void __fastcall BeginMenuManagerChoice(
 	}
 }
 
-// STUB: LEGORACERS2 0x00427d90
+// FUNCTION: LEGORACERS2 0x00427d90
 void __fastcall EnterSecondaryManagerMode(GameObject* p_object, void*, LegoU32 p_mode)
 {
 	SecondaryManager* manager = (SecondaryManager*) p_object;
 	manager->m_state = 2;
-	BeginMenuManagerMode((MenuManager*) g_gameController.m_menuManager, NULL, p_mode, 0);
+	DecompThiscallFunctionVoid(&BeginMenuManagerMode, (MenuManager*) g_gameController.m_menuManager, p_mode, 0);
 	((MenuBackground*) manager->m_unk0x80)->SetMode(2);
 	((MenuPanelSet*) manager->m_unk0x84)->SetActive(1);
-	SetSecondaryManagerAuxiliaryEnabled(manager->m_unk0x88, NULL, 1);
-	ResetSecondaryManagerModeStateAtEntry(manager->m_unk0x17c, NULL);
+	DecompThiscallFunctionVoid(&SetSecondaryManagerAuxiliaryEnabled, manager->m_unk0x88, 1);
+	DecompThiscallFunctionVoid(&ResetSecondaryManagerModeStateAtEntry, manager->m_unk0x17c);
 }
 
-// STUB: LEGORACERS2 0x00427e40
+// FUNCTION: LEGORACERS2 0x00427e40
 void __fastcall SelectSecondaryManagerChoice(
 	GameObject* p_object,
 	void*,
@@ -197,9 +197,9 @@ void __fastcall SelectSecondaryManagerChoice(
 {
 	SecondaryManager* manager = (SecondaryManager*) p_object;
 	manager->m_state = 2;
-	BeginMenuManagerChoice(
+	DecompThiscallFunctionVoid(
+		&BeginMenuManagerChoice,
 		(MenuManager*) g_gameController.m_menuManager,
-		NULL,
 		p_position,
 		p_selection,
 		p_mode,

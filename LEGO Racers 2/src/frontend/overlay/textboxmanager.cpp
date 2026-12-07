@@ -69,6 +69,7 @@ LegoS32 ConvertTextBoxTimeToInteger(LegoFloat p_time)
 }
 } // namespace
 
+// GLOBAL: LEGORACERS2 0x00530a68
 extern const TextBoxManagerDispatch g_textBoxManagerDispatch = {
 	&TextBoxManagerDestroy,
 	&GameObjectBaseApplyChildTransform,
