@@ -157,6 +157,7 @@ static GameObject* __fastcall CarDisplayModelTargetDestroy(void*, void*, LegoU32
 static GameObject* __fastcall CarDisplayNameTargetDestroy(void*, void*, LegoU32);
 void* __fastcall FindCarDisplayModelResource(const LegoU8*, void*, LegoU32, LegoU32);
 static GameObject* __fastcall CarDisplayNameDestroy(GameObject*, void*, LegoU32);
+static void __fastcall DestructCarDisplayNameObject(GameObject*, void*);
 static void __fastcall CarDisplayNameInitialize(GameObject*, void*);
 static LegoU32 __fastcall CarDisplayNameUpdate(GameObject*, void*, LegoU32);
 static void __fastcall CarDisplayNameRemove(GameObject*, void*);
@@ -446,17 +447,24 @@ const LegoFloat* __fastcall CarDisplayLifecycleGetRotation(void* p_target, void*
 	return (const LegoFloat*) ((LegoU8*) p_target + 0x10);
 }
 
-// STUB: LEGORACERS2 0x00403980
+// FUNCTION: LEGORACERS2 0x00403980
 static GameObject* __fastcall CarDisplayNameDestroy(GameObject* p_object, void*, LegoU32 p_flags)
+{
+	DecompThiscallFunctionVoid(&DestructCarDisplayNameObject, p_object);
+	if ((p_flags & 1) != 0) {
+		FreeHeapMemory(p_object);
+	}
+	return p_object;
+}
+
+// The destructor proper: restores both tables and runs the model object's.
+// FUNCTION: LEGORACERS2 0x004039a0
+static void __fastcall DestructCarDisplayNameObject(GameObject* p_object, void*)
 {
 	p_object->m_vtable = &g_carDisplayNameObjectDispatch.m_base;
 	((CarDisplayNameObject*) p_object)->m_transform.m_dispatch =
 		(const GameTemplateInstanceTargetDispatch*) &g_carDisplayNameTransformDispatch;
 	DecompThiscallFunctionVoid(&DestructCarDisplayModelObject, p_object);
-	if ((p_flags & 1) != 0) {
-		FreeHeapMemory(p_object);
-	}
-	return p_object;
 }
 
 // STUB: LEGORACERS2 0x004039c0

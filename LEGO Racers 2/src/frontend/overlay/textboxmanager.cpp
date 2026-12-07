@@ -173,11 +173,11 @@ void __fastcall NestedTextBoxManagerDestructor(GameObject* p_object, void*)
 	PrepareNestedTextBoxManagerForDestruction(p_object);
 }
 
-// STUB: LEGORACERS2 0x00437a30
+// FUNCTION: LEGORACERS2 0x00437a30
 void __fastcall NestedTextBoxManagerInitialize(GameObject* p_object, void*)
 {
 	p_object->GameObject::Initialize();
-	*(LegoFloat*) ((LegoU8*) p_object + 0x18dc) = 0.1f;
+	*(LegoFloat*) ((LegoU8*) p_object + 0x18dc) = g_npcTextCharacterInterval;
 }
 
 // STUB: LEGORACERS2 0x00437a50

@@ -136,13 +136,12 @@ void __fastcall SetFoyerSceneEventFaceState(void* p_event, void*, LegoU32 p_face
 	((CharacterVisual*) event->m_unk0x08)->SetFaceVariant(0);
 }
 
-// STUB: LEGORACERS2 0x0047c900
+// FUNCTION: LEGORACERS2 0x0047c900
 void __fastcall ClearFoyerSceneEventAttachment(void* p_event, void*, const void* p_attachment)
 {
 	LegoU8* event = (LegoU8*) p_event;
-	void* resetTarget = *(void**) (event + 0x7c);
-	BindFoyerSceneEventResetTarget(resetTarget, NULL, p_attachment, *(void**) event);
-	UpdateFoyerSceneEventResetTarget(resetTarget, NULL);
+	DecompThiscallFunctionVoid(&BindFoyerSceneEventResetTarget, *(void**) (event + 0x7c), p_attachment, *(void**) event);
+	DecompThiscallFunctionVoid(&UpdateFoyerSceneEventResetTarget, *(void**) (event + 0x7c));
 	*(LegoU32*) (event + 0x80) = 0;
 }
 
@@ -187,13 +186,14 @@ void __fastcall AttachFoyerSceneEventTarget(void* p_event, void*, void* p_target
 	ResetFoyerSceneEventResetTarget(p_event, NULL);
 }
 
-// STUB: LEGORACERS2 0x0047fe40
+// FUNCTION: LEGORACERS2 0x0047fe40
 void __fastcall InvokeFoyerSceneInputAction(void* p_resource, void*, LegoU32 p_index)
 {
 	LegoU8* resource = (LegoU8*) p_resource;
+	typedef void(__fastcall * Action)(void*, void*);
 	void* target = *(void**) (resource + 0x118 + p_index * 0xa8);
-	void** dispatch = *(void***) target;
-	((void(__fastcall*)(void*, void*)) dispatch[0x34 / 4])(target, NULL);
+	const Action* dispatch = *(const Action**) target;
+	DecompThiscallVoid(&dispatch[0x34 / 4], target);
 }
 
 static void InitializeFoyerSceneActionHeader(

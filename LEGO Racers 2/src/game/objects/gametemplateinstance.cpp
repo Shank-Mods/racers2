@@ -276,14 +276,14 @@ void GameTemplateInstance::UpdatePath(
 	}
 }
 
-// STUB: LEGORACERS2 0x004d7360
+// FUNCTION: LEGORACERS2 0x004d7360
 GameTemplateInstance* __stdcall CreateGameTemplateInstance(void*, GameObjectTemplate* p_template)
 {
 	void* storage = AllocateHeapMemory(sizeof(GameTemplateInstance));
-	if (storage == NULL) {
-		return NULL;
+	if (storage != NULL) {
+		return new (storage) GameTemplateInstance(p_template);
 	}
-	return new (storage) GameTemplateInstance(p_template);
+	return NULL;
 }
 
 // STUB: LEGORACERS2 0x004d7390

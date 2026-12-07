@@ -102,22 +102,22 @@ static LegoU32 __fastcall GetFoyerStartPositionSize(GameObject*, void*)
 	return sizeof(FoyerStartPosition);
 }
 
-// STUB: LEGORACERS2 0x0043a2b0
+// FUNCTION: LEGORACERS2 0x0043a2b0
 void __fastcall InitializeFoyerStartPosition(GameObject* p_object, void*)
 {
 	FoyerManager* manager = (FoyerManager*) g_gameController.m_foyerManager;
 	if (manager != NULL) {
-		AddFoyerSceneObject(manager, NULL, (FoyerStartPosition*) p_object);
+		DecompThiscallFunctionVoid(&AddFoyerSceneObject, manager, (FoyerStartPosition*) p_object);
 	}
 	p_object->Initialize();
 }
 
-// STUB: LEGORACERS2 0x0043a2d0
+// FUNCTION: LEGORACERS2 0x0043a2d0
 void __fastcall RemoveFoyerStartPosition(GameObject* p_object, void*)
 {
 	FoyerManager* manager = (FoyerManager*) g_gameController.m_foyerManager;
 	if (manager != NULL) {
-		RemoveFoyerSceneObject(manager, NULL, (FoyerStartPosition*) p_object);
+		DecompThiscallFunctionVoid(&RemoveFoyerSceneObject, manager, (FoyerStartPosition*) p_object);
 	}
 	p_object->Remove();
 }

@@ -352,7 +352,7 @@ Vector3* __fastcall UpdateScheduledPathPoint(void* p_context, void*, LegoFloat p
 {
 	ScheduledPathView* p_path = (ScheduledPathView*) p_context;
 	if (p_path->m_hasDynamicControl != 0) {
-		UpdateScheduledPathControl(p_path, NULL);
+		DecompThiscallFunctionVoid(&UpdateScheduledPathControl, p_path);
 	}
 	LegoS32 segmentIndex; // output only
 	p_path->m_path->FUN_004d1d90(&p_path->m_position, p_path->m_path->m_totalLength * p_fraction, &segmentIndex);

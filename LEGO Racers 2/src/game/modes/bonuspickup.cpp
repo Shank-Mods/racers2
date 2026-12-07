@@ -178,13 +178,13 @@ static inline void ShowBonusPickupObject(GameObject* p_object)
 // of the renderer's first sorted list: the renderer's slot +0x0c with the
 // pickup), sorted by the pickup's position. The weapon pickups' version is
 // QueueWeaponPickupDraw (0x004911e0).
-// STUB: LEGORACERS2 0x004917c0
+// FUNCTION: LEGORACERS2 0x004917c0
 void WeaponsManager::QueueBonusPickupDraw(GameObject* p_pickup)
 {
 	LegoS32 sortKey = DecompThiscallFunction(&GetModelPointSortKey, g_displayRenderer, GetObjectPosition(p_pickup));
 	RendererLookupTableState* queue = g_displayRenderer->m_drawLookupTables[0];
 	typedef void(__fastcall * Insert)(RendererLookupTableState*, void*, LegoU32, LegoU32, LegoU32, LegoS32);
-	(*(const Insert*) queue->m_vtable)(queue, NULL, 4, (LegoU32) p_pickup, (LegoU32) &m_bonusPickup, sortKey);
+	DecompThiscallVoid((const Insert*) queue->m_vtable, queue, 4, (LegoU32) p_pickup, (LegoU32) &m_bonusPickup, sortKey);
 }
 
 // Retail builds the type word with GameObjectType's constructor (0x00401410).

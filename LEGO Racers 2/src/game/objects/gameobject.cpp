@@ -365,12 +365,11 @@ void GameObject::Remove()
 	}
 }
 
-// STUB: LEGORACERS2 0x004a3010
+// FUNCTION: LEGORACERS2 0x004a3010
 void GameObject::ApplyChildTransform(const LegoFloat* p_position, const LegoFloat* p_rotation)
 {
-	GameObjectChildGeometry* child = (GameObjectChildGeometry*) m_unk0x48;
-	child->SetPosition(p_position);
-	child->SetRotation(p_rotation);
+	((GameObjectChildGeometry*) m_unk0x48)->SetPosition(p_position);
+	((GameObjectChildGeometry*) m_unk0x48)->SetRotation(p_rotation);
 }
 
 // STUB: LEGORACERS2 0x004a3040
@@ -423,10 +422,11 @@ LegoU32 __fastcall IsGameObjectDevelopmentOnly(const LegoU32* p_flags, void*)
 	return (*p_flags >> 4) & 1;
 }
 
-// STUB: LEGORACERS2 0x004a3150
+// FUNCTION: LEGORACERS2 0x004a3150
 void GameObjectTemplate::NormalizeDevelopmentFlags()
 {
-	if (GetApplication()->IsDevelopmentMode() == FALSE) {
+	Application* application = GetApplication();
+	if (DecompThiscallTable(application->m_vtable, &ApplicationDispatch::m_developmentMode, application) == FALSE) {
 		m_flags &= ~0x10;
 	}
 }

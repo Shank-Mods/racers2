@@ -1033,14 +1033,13 @@ LegoBool32 ControllerRecordingService::RestartPeerSession()
 	return TRUE;
 }
 
-// STUB: LEGORACERS2 0x004b23e0
+// FUNCTION: LEGORACERS2 0x004b23e0
 LegoBool32 ControllerRecordingService::InitializePeer()
 {
-	IDirectPlay8Peer* peer = (IDirectPlay8Peer*) m_primaryProvider;
-	if (peer->Close(0) != 0) {
+	if (((IDirectPlay8Peer*) m_primaryProvider)->Close(0) != 0) {
 		return FALSE;
 	}
-	return peer->Initialize(NULL, ControllerRecordingPeerMessageHandler, 0) == 0;
+	return ((IDirectPlay8Peer*) m_primaryProvider)->Initialize(NULL, ControllerRecordingPeerMessageHandler, 0) == 0;
 }
 
 // FUNCTION: LEGORACERS2 0x004b2410
@@ -1954,26 +1953,27 @@ void ControllerRecordingMessageQueue::Initialize(LegoU32 p_capacity)
 	m_accountedBytes = 0;
 }
 
-// STUB: LEGORACERS2 0x004f3eb0
+// FUNCTION: LEGORACERS2 0x004f3eb0
 void ControllerRecordingMessageQueue::Shutdown()
 {
 	while (m_lock == 1) {
 	}
 	m_lock = 1;
-	FreeHeapMemory(m_buffer);
+	MemoryHeap* heap = GetMemoryHeap();
+	heap->Free(m_buffer);
 	m_buffer = NULL;
 	m_lock = 0;
 }
 
-// STUB: LEGORACERS2 0x004f3ef0
+// FUNCTION: LEGORACERS2 0x004f3ef0
 LegoBool32 ControllerRecordingMessageQueue::EnsureBytes(LegoU32 p_bytes, LegoU32* p_accountedBytes)
 {
 	LegoU32 newAccountedBytes = *p_accountedBytes + p_bytes;
-	if ((LegoS32) newAccountedBytes > (LegoS32) m_capacity) {
-		return FALSE;
+	if ((LegoS32) newAccountedBytes <= (LegoS32) m_capacity) {
+		*p_accountedBytes = newAccountedBytes;
+		return TRUE;
 	}
-	*p_accountedBytes = newAccountedBytes;
-	return TRUE;
+	return FALSE;
 }
 
 // STUB: LEGORACERS2 0x004f3f20

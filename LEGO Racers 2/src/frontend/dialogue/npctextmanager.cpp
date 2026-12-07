@@ -14,7 +14,7 @@
 #include <string.h>
 
 // GLOBAL: LEGORACERS2 0x00530a04
-static LegoFloat g_npcTextCharacterInterval = 0.1f;
+LegoFloat g_npcTextCharacterInterval = 0.1f;
 
 LegoBool32 __fastcall FindNpcTextStringByName(LocalizedStringTable*, void*, const LegoChar*, const LegoU16**);
 const LegoFloat* __fastcall GetSecondaryProgressLayoutPosition(const void* p_array, void*, LegoU32 p_index);
@@ -378,11 +378,11 @@ void __fastcall SetNpcTextManagerText(
 	manager->m_textObject = textObject;
 }
 
-// STUB: LEGORACERS2 0x00460050
+// FUNCTION: LEGORACERS2 0x00460050
 void __fastcall ClearSecondaryNpcTextMode(GameObject* p_object, void*, LegoU32 p_mode)
 {
 	if (((NpcTextManager*) p_object)->m_selectedIndex == (LegoS32) p_mode) {
-		ClearFoyerNpcText(p_object, NULL);
+		DecompThiscallFunctionVoid(&ClearFoyerNpcText, p_object);
 	}
 }
 

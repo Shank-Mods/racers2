@@ -161,16 +161,16 @@ static const ExplosionElementDispatch g_explosionFlashDispatch = {
 // slot +0x34 (0x00403900 where the foyer tables have 0x004047a0); the copies
 // keep the foyer targets there.
 extern const PhysicalLifecycleDispatch g_foyerModelLifecycleDispatch;
+// GLOBAL: LEGORACERS2 0x00532e48
 static FoyerModelRenderDispatch g_explosionBoulderObjectDispatch;
+// GLOBAL: LEGORACERS2 0x00532df8
 static PhysicalLifecycleDispatch g_explosionBoulderLifecycleDispatch;
 struct ExplosionBoulderDispatchStartup {
 	ExplosionBoulderDispatchStartup()
 	{
-// GLOBAL: LEGORACERS2 0x00532e48
 		g_explosionBoulderObjectDispatch = g_foyerModelRenderDispatch;
 		g_explosionBoulderObjectDispatch.m_object.m_action0x30 = &DrawExplosionBoulderObject;
 		g_explosionBoulderObjectDispatch.m_object.m_action0x34 = &RefreshExplosionBoulderObjectModel;
-// GLOBAL: LEGORACERS2 0x00532df8
 		g_explosionBoulderLifecycleDispatch = g_foyerModelLifecycleDispatch;
 		g_explosionBoulderLifecycleDispatch.m_slots[0x3c / 4] = (void(__cdecl*)()) & OnExplosionBoulderContact;
 	}
@@ -1620,7 +1620,7 @@ ExplosionElement::ExplosionElement()
 
 // The boulder's 0x188-byte model object: a foyer model object with its own
 // two tables.
-// STUB: LEGORACERS2 0x00473ab0
+// FUNCTION: LEGORACERS2 0x00473ab0
 GameObject* __fastcall ConstructExplosionBoulderObject(
 	GameObject* p_object,
 	void*,

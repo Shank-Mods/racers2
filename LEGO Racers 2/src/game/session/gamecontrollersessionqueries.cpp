@@ -56,11 +56,17 @@ void StoryManager::StartLoadedAdventure()
 	m_current.m_mode = 0;
 }
 
-// STUB: LEGORACERS2 0x00411760
+// FUNCTION: LEGORACERS2 0x00411760
 LegoBool32 StoryManager::IsControllerBodyInputEnabled()
 {
 	GameControllerSession* session = GetGameControllerSession();
-	if (session->m_unk0x04 == 0 || session->m_selectedMode != 0 || m_current.m_unk0x1e00 == 0) {
+	if (session->m_unk0x04 == 0) {
+		return FALSE;
+	}
+	if (session->m_selectedMode != 0) {
+		return FALSE;
+	}
+	if (m_current.m_unk0x1e00 == 0) {
 		return FALSE;
 	}
 	return (LegoS32) DecompThiscallFunction(&CountFoyerTrackAndBonusProgress, (const LegoU32*) &m_current.m_unk0x1df4) >= 35;

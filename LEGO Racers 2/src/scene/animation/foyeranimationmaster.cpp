@@ -46,10 +46,11 @@ FoyerAnimationMasterCache::FoyerAnimationMasterCache()
 	}
 }
 
-// STUB: LEGORACERS2 0x004f6490
+// FUNCTION: LEGORACERS2 0x004f6490
 FoyerAnimationMasterCache::~FoyerAnimationMasterCache()
 {
-	for (LegoS32 i = 127; i >= 0; --i) {
+	for (LegoS32 count = 128; count > 0; --count) {
+		LegoS32 i = count - 1;
 		if (m_entries[i].m_used != 0 && m_entries[i].m_references != 0) {
 			Release(i);
 		}

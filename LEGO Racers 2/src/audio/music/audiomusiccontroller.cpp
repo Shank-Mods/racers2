@@ -33,13 +33,13 @@ static LegoU32 DigitalMusicThreadProc(void* p_parameter)
 	return RunDigitalMusicWorker((DigitalMusicController*) p_parameter, p_parameter);
 }
 #else
-// STUB: LEGORACERS2 0x004f1320
+// FUNCTION: LEGORACERS2 0x004f1320
 static DWORD WINAPI DigitalMusicThreadProc(LPVOID p_parameter)
 {
-	if (p_parameter == NULL) {
-		return 0;
+	if (p_parameter != NULL) {
+		return RunDigitalMusicWorker((DigitalMusicController*) p_parameter, p_parameter);
 	}
-	return RunDigitalMusicWorker((DigitalMusicController*) p_parameter, p_parameter);
+	return 0;
 }
 #endif
 

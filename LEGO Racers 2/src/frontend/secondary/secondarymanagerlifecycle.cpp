@@ -1688,7 +1688,8 @@ static void __fastcall SetSecondaryModeProgress(LegoU32* p_progress, void*, Lego
 // STUB: LEGORACERS2 0x00410e90
 void __fastcall SetFoyerModeProgressMapped(LegoU32* p_progress, void*, LegoU32 p_mode)
 {
-	DecompThiscallFunctionVoid(&SetSecondaryModeProgress, p_progress, GetFoyerProgressModeIndex(NULL, NULL, p_mode));
+	LegoS32 index = DecompThiscallFunction(&GetFoyerProgressModeIndex, (void*) p_progress, p_mode);
+	DecompThiscallFunctionVoid(&SetSecondaryModeProgress, p_progress, index);
 }
 
 // STUB: LEGORACERS2 0x00411520
@@ -3745,11 +3746,13 @@ GameObject* __fastcall DestroySecondaryDirectionalLight(GameObject* p_object, vo
 	return p_object;
 }
 
-// STUB: LEGORACERS2 0x0042a360
+LegoU32 __fastcall IsGameObjectDevelopmentOnly(const LegoU32* p_flags, void*);
+
+// FUNCTION: LEGORACERS2 0x0042a360
 static void __fastcall InitializeSecondaryAmbientLight(GameObject* p_object, void*)
 {
 	p_object->Initialize();
-	if ((p_object->m_flags & 0x10) == 0) {
+	if (DecompThiscallFunction(&IsGameObjectDevelopmentOnly, &p_object->m_flags) == 0) {
 		((GameAmbientLight*) p_object)->ApplyToRenderer();
 	}
 }
@@ -4383,10 +4386,10 @@ static void* __fastcall ConstructSecondarySelectionGrid(void* p_object, void*, L
 	return p_object;
 }
 
-// STUB: LEGORACERS2 0x00460a50
+// FUNCTION: LEGORACERS2 0x00460a50
 static void __fastcall DestroySecondarySelectionGrid(void* p_object, void*)
 {
-	GameObjectBaseNoOp((GameObject*) ((LegoU8*) p_object + 0x1ef8), NULL);
+	DecompThiscallFunctionVoid(&GameObjectBaseNoOp, (GameObject*) ((LegoU8*) p_object + 0x1ef8));
 }
 
 // STUB: LEGORACERS2 0x00463ec0
@@ -4408,11 +4411,11 @@ SecondaryCharacterSelector* SecondaryCharacterSelector::Construct()
 	return this;
 }
 
-// STUB: LEGORACERS2 0x00463f20
+// FUNCTION: LEGORACERS2 0x00463f20
 void SecondaryCharacterSelector::Destroy()
 {
 	DecompThiscallFunctionVoid(&DestroySecondarySelectionGrid, &m_grid);
-	GameObjectBaseNoOp((GameObject*) m_spriteSet, NULL);
+	DecompThiscallFunctionVoid(&GameObjectBaseNoOp, (GameObject*) m_spriteSet);
 }
 
 // STUB: LEGORACERS2 0x00467af0
@@ -4438,11 +4441,11 @@ SecondaryCarSelector* SecondaryCarSelector::Construct()
 	return this;
 }
 
-// STUB: LEGORACERS2 0x00467b80
+// FUNCTION: LEGORACERS2 0x00467b80
 void SecondaryCarSelector::Destroy()
 {
 	DecompThiscallFunctionVoid(&DestroySecondarySelectionGrid, &m_grid);
-	GameObjectBaseNoOp((GameObject*) m_spriteSet, NULL);
+	DecompThiscallFunctionVoid(&GameObjectBaseNoOp, (GameObject*) m_spriteSet);
 }
 
 // STUB: LEGORACERS2 0x004a9070

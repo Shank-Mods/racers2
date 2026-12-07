@@ -146,10 +146,10 @@ LegoFloat __fastcall ProgressEaseOutIn(FoyerSceneScheduledAction* p_action, void
 	return (20.0f - 14.0f * phase) * atanf(p_action->m_referenceDistance / p_argument) * (180.0f / 3.1415927410125732f);
 }
 
-// STUB: LEGORACERS2 0x0045cd60
+// FUNCTION: LEGORACERS2 0x0045cd60
 LegoFloat __fastcall ProgressAngle(FoyerSceneScheduledAction* p_action, void*, LegoFloat p_argument)
 {
-	return atanf(p_action->m_referenceDistance / p_argument) * (180.0f / 3.1415927410125732f) * 6.0f;
+	return atanf(p_action->m_referenceDistance / p_argument) * (180.0f / g_pi) * 6.0f;
 }
 
 // FUNCTION: LEGORACERS2 0x0045cdb0

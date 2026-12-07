@@ -11,11 +11,12 @@ void ModelResourceReferences::Allocate(LegoS16 p_textureCount, LegoS16 p_materia
 	m_ids = (LegoS16*) GetMemoryHeap()->Allocate((m_textureCount + m_materialCount) * 2, "Model resources");
 }
 
-// STUB: LEGORACERS2 0x004a9750
+// FUNCTION: LEGORACERS2 0x004a9750
 void ModelResourceReferences::FreeStorage()
 {
 	if (m_ids != NULL) {
-		GetMemoryHeap()->Free(m_ids);
+		MemoryHeap* heap = GetMemoryHeap();
+		heap->Free(m_ids);
 	}
 	Reset();
 }

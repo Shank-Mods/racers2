@@ -379,15 +379,24 @@ RaceManager::RaceManager(GameObjectTemplate* p_template) : GameObject(e_gameObje
 	m_vtable = &g_raceManagerDispatch.m_base;
 }
 
-// STUB: LEGORACERS2 0x0040ba10
+static void __fastcall DestructRaceManager(GameObject*, void*);
+
+// FUNCTION: LEGORACERS2 0x0040ba10
 GameObject* __fastcall DestroyRaceManager(GameObject* p_object, void*, LegoU32 p_flags)
 {
-	p_object->m_vtable = &g_raceManagerDispatch.m_base;
-	p_object->GameObject::~GameObject();
+	DecompThiscallFunctionVoid(&DestructRaceManager, p_object);
 	if ((p_flags & 1) != 0) {
 		FreeHeapMemory(p_object);
 	}
 	return p_object;
+}
+
+// The destructor proper: restores the table and runs the base destructor.
+// FUNCTION: LEGORACERS2 0x0040ba30
+static void __fastcall DestructRaceManager(GameObject* p_object, void*)
+{
+	p_object->m_vtable = &g_raceManagerDispatch.m_base;
+	p_object->GameObject::~GameObject();
 }
 
 // Creates and sets up "Start of Race Manager". PS2
@@ -1716,15 +1725,24 @@ StartLightsManager::StartLightsManager(GameObjectTemplate* p_template)
 	m_vtable = &g_startLightsManagerDispatch.m_base;
 }
 
-// STUB: LEGORACERS2 0x0040f3a0
+static void __fastcall DestructStartLightsManager(GameObject*, void*);
+
+// FUNCTION: LEGORACERS2 0x0040f3a0
 GameObject* __fastcall DestroyStartLightsManager(GameObject* p_object, void*, LegoU32 p_flags)
 {
-	p_object->m_vtable = &g_startLightsManagerDispatch.m_base;
-	p_object->GameObject::~GameObject();
+	DecompThiscallFunctionVoid(&DestructStartLightsManager, p_object);
 	if ((p_flags & 1) != 0) {
 		FreeHeapMemory(p_object);
 	}
 	return p_object;
+}
+
+// The destructor proper: restores the table and runs the base destructor.
+// FUNCTION: LEGORACERS2 0x0040f3c0
+static void __fastcall DestructStartLightsManager(GameObject* p_object, void*)
+{
+	p_object->m_vtable = &g_startLightsManagerDispatch.m_base;
+	p_object->GameObject::~GameObject();
 }
 
 // Loads the flare texture and creates the start light, then leaves the light
@@ -2123,15 +2141,24 @@ StartOfRace::StartOfRace(GameObjectTemplate* p_template) : GameObject(e_gameObje
 	m_vtable = &g_startOfRaceDispatch.m_base;
 }
 
-// STUB: LEGORACERS2 0x00410390
+static void __fastcall DestructStartOfRace(GameObject*, void*);
+
+// FUNCTION: LEGORACERS2 0x00410390
 GameObject* __fastcall DestroyStartOfRace(GameObject* p_object, void*, LegoU32 p_flags)
 {
-	p_object->m_vtable = &g_startOfRaceDispatch.m_base;
-	p_object->GameObject::~GameObject();
+	DecompThiscallFunctionVoid(&DestructStartOfRace, p_object);
 	if ((p_flags & 1) != 0) {
 		FreeHeapMemory(p_object);
 	}
 	return p_object;
+}
+
+// The destructor proper: restores the table and runs the base destructor.
+// FUNCTION: LEGORACERS2 0x004103b0
+static void __fastcall DestructStartOfRace(GameObject* p_object, void*)
+{
+	p_object->m_vtable = &g_startOfRaceDispatch.m_base;
+	p_object->GameObject::~GameObject();
 }
 
 // Creates the start lights, then runs their setup. PS2

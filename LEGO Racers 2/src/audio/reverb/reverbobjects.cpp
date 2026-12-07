@@ -100,6 +100,7 @@ const GameObjectDispatchView g_reverbGatewayObjectDispatch = {
 };
 
 extern const GameObjectDispatchView g_reverbInitObjectDispatch;
+// GLOBAL: LEGORACERS2 0x005312a8
 const GameObjectDispatchView g_reverbInitObjectDispatch = {
 	&GameObjectBaseDestroy,
 	&GameObjectBaseApplyChildTransform,
@@ -293,16 +294,17 @@ GameObject* __fastcall DestroyReverbGateway(GameObject* p_object, void*, LegoU32
 	return DecompThiscallFunction(&GameObjectBaseDestroy, p_object, p_freeMemory);
 }
 
-// STUB: LEGORACERS2 0x0043dd20
+// FUNCTION: LEGORACERS2 0x0043dd20
 GameObject* __fastcall ConstructReverbInit(GameObjectFactoryEntry*, void*, LegoU32, GameObjectTemplate* p_template)
 {
 	void* storage = AllocateHeapMemory(0x58);
-	if (storage == NULL) {
-		return NULL;
+	if (storage != NULL) {
+		GameObject* object = (GameObject*) storage;
+		new (object) GameObject(e_gameObjectClass10, p_template, NULL);
+		object->m_vtable = &g_reverbInitObjectDispatch;
+		return object;
 	}
-	GameObject* object = new (storage) GameObject(e_gameObjectClass10, p_template, NULL);
-	object->m_vtable = &g_reverbInitObjectDispatch;
-	return object;
+	return NULL;
 }
 
 // FUNCTION: LEGORACERS2 0x0043dd60

@@ -109,23 +109,22 @@ static GameObject* __fastcall ConstructFoyerHotSpot(GameObjectFactoryEntry*, voi
 // Slot +0x10. Retail does not check that a foyer manager exists here (only
 // the shutdown does); the check keeps a hot spot loaded outside the foyer
 // (Sandy Bay's "Track 5" layer in a race) from writing through NULL.
-// STUB: LEGORACERS2 0x0043c2f0
+// FUNCTION: LEGORACERS2 0x0043c2f0
 void __fastcall InitializeFoyerHotSpot(GameObject* p_object, void*)
 {
 	p_object->Initialize();
+	// Retail does not test the manager here (Remove does).
 	FoyerManager* manager = (FoyerManager*) g_gameController.m_foyerManager;
-	if (manager != NULL) {
-		FUN_0043a410(manager, NULL, p_object);
-	}
+	DecompThiscallFunctionVoid(&FUN_0043a410, manager, p_object);
 }
 
 // Slot +0x1c.
-// STUB: LEGORACERS2 0x0043c310
+// FUNCTION: LEGORACERS2 0x0043c310
 void __fastcall RemoveFoyerHotSpot(GameObject* p_object, void*)
 {
 	FoyerManager* manager = (FoyerManager*) g_gameController.m_foyerManager;
 	if (manager != NULL) {
-		FUN_0043a420(manager, NULL, p_object);
+		DecompThiscallFunctionVoid(&FUN_0043a420, manager, p_object);
 	}
 	p_object->Remove();
 }

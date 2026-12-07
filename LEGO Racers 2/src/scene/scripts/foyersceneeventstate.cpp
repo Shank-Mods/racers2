@@ -234,14 +234,14 @@ LegoU32 __fastcall UpdateFoyerSceneEventStateObject(GameObject* p_object, void*,
 	return 1;
 }
 
-// STUB: LEGORACERS2 0x004d6a00
+// FUNCTION: LEGORACERS2 0x004d6a00
 FoyerSceneEventStateObject* __stdcall CreateFoyerSceneEventStateObject(void*, GameObjectTemplate* p_template)
 {
 	void* storage = AllocateHeapMemory(sizeof(FoyerSceneEventStateObject));
-	if (storage == NULL) {
-		return NULL;
+	if (storage != NULL) {
+		return new (storage) FoyerSceneEventStateObject(p_template);
 	}
-	return new (storage) FoyerSceneEventStateObject(p_template);
+	return NULL;
 }
 
 // STUB: LEGORACERS2 0x004d6a30

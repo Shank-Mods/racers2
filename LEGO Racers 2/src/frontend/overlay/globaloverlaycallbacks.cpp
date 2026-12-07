@@ -46,6 +46,7 @@ LegoU32 __fastcall GetGlobalOverlayManagerSize(GameObject*, void*)
 // GameObject-compatible dispatch is the suffix beginning at byte offset 0x0c.
 // The two adjacent table views explain the otherwise overlapping retail table
 // addresses 0x00535ca0 and 0x00535cac.
+// GLOBAL: LEGORACERS2 0x00535ca0
 const GlobalOverlayRecordDispatch g_globalOverlayRecordDispatch = {
 	&MeasureGlobalOverlayText,
 	&AdvanceGlobalOverlayText,
@@ -65,12 +66,15 @@ const GlobalOverlayRecordDispatch g_globalOverlayRecordDispatch = {
 	&GetGlobalOverlayManagerSize
 };
 
-// STUB: LEGORACERS2 0x004b3330
+// FUNCTION: LEGORACERS2 0x004b3330
 GameObject* __fastcall GlobalOverlayManagerDestroy(GameObject* p_object, void*, LegoU32 p_flags)
 {
 	GlobalOverlayManager* manager = (GlobalOverlayManager*) p_object;
-	for (LegoU32 index = 0; index < 200; ++index) {
-		manager->m_records[index].m_vtable = &g_globalOverlayRecordDispatch;
+	// The record array's destructors, last element first.
+	GlobalOverlayRecord* record = manager->m_records + 200;
+	for (LegoS32 count = 200; count != 0; --count) {
+		--record;
+		record->m_vtable = &g_globalOverlayRecordDispatch;
 	}
 	p_object->~GameObject();
 	if ((p_flags & 1) != 0) {

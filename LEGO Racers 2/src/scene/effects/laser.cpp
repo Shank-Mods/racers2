@@ -399,7 +399,7 @@ void __fastcall DrawLaserSegment(LaserSegment* p_segment, void*)
 	for (LegoS32 remaining = 8; remaining > 0; remaining--) {
 		LegoS32 sortKey = DecompThiscallFunction(&GetModelPointSortKey, g_displayRenderer, &quad->m_corners[0].m_position);
 		RendererLookupTableState* queue = g_displayRenderer->m_drawLookupTables[0];
-		(*(const Insert*) queue->m_vtable)(queue, NULL, 3, 0, (LegoU32) quad, sortKey);
+		DecompThiscallVoid((const Insert*) queue->m_vtable, queue, 3, 0, (LegoU32) quad, sortKey);
 		quad++;
 	}
 }
