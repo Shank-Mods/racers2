@@ -4037,6 +4037,7 @@ address,name,thunk
 004af290,thunk_FUN_004af2a0,true
 004af2a0,FUN_004af2a0,false
 004af2b0,FUN_004af2b0,false
+004af2e0,thunk_FUN_004af360,true
 004af2f0,FUN_004af2f0,false
 004af360,FUN_004af360,false
 004af380,FUN_004af380,false

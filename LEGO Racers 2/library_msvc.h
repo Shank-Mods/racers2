@@ -213,8 +213,10 @@
 // LIBRARY: LEGORACERS2 0x00524e4d
 // _xtoa
 
+// _stricmp and _strcmpi are two labels on the same LIBCMT stricmp.obj body;
+// the PDB names the address __strcmpi, so the annotation uses that alias.
 // LIBRARY: LEGORACERS2 0x00524eb0
-// __stricmp
+// __strcmpi
 
 // LIBRARY: LEGORACERS2 0x00524f80
 // __strnicmp
@@ -224,6 +226,10 @@
 
 // LIBRARY: LEGORACERS2 0x005252f6
 // _D3DXLoadSurfaceFromSurface@32
+
+// Import thunk: retail imports DSOUND.dll by ordinal 11, which is DirectSoundCreate8.
+// LIBRARY: LEGORACERS2 0x0052ded0
+// _DirectSoundCreate8@12
 
 // LIBRARY: LEGORACERS2 0x0052ded6
 // __strupr

@@ -1,9 +1,9 @@
 {
   "format": 1,
   "original_sha256": "6ed248b0ee8e52669ca93f0a2d7eb4c4c2c7ed477550a5f488bfe029270d854d",
-  "inventory_sha256": "676f4a8137fc69dbd62551bd5f989741782b8ee24cd24199bd0d1bafc0a9e85e",
-  "function_count": 6612,
-  "thunk_count": 965,
+  "inventory_sha256": "f8873558933f49674bd9bb04b0ca0f65ccef84f586153f2de88deaf3aba0ffa6",
+  "function_count": 6613,
+  "thunk_count": 966,
   "exhaustive": false,
   "scope": "Unique internal executable function entries, including linked libraries, compiler helpers and thunks; excludes external imports and inlined functions.",
   "source": "Ghidra analysis after SeedFunctionInventory.java, exported by ExportWorkRanges.java",

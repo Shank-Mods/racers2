@@ -22,9 +22,10 @@ static void __fastcall MoviePlayerNoOp(MoviePlayer*, void*);
 static LegoU32 __fastcall MoviePlayerZero(MoviePlayer*, void*);
 static void __cdecl MoviePlayerStaticDestructor();
 
+// GLOBAL: LEGORACERS2 0x0053496c
 const MoviePlayerDispatch g_moviePlayerDispatch = {MoviePlayerPlay, MoviePlayerNoOp, MoviePlayerZero};
 
-// STUB: LEGORACERS2 0x0049a390
+// FUNCTION: LEGORACERS2 0x0049a390
 MoviePlayer* GetMoviePlayer()
 {
 	if ((g_moviePlayerInitialized & 1) == 0) {

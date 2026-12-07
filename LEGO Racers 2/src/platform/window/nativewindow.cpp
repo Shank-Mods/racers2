@@ -241,3 +241,11 @@ BOOL CreateNativeWindowEx(LONG p_unused, LONG p_x, LONG p_y, LONG p_width, LONG 
 	return TRUE;
 #endif
 }
+
+// Retail keeps this accessor in a separate small unit (after the joystick
+// code); the audio service asks it for the DirectSound window.
+// FUNCTION: LEGORACERS2 0x004ee6d0
+HWND GetMainWindow()
+{
+	return g_mainWindow;
+}

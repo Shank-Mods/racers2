@@ -47,7 +47,7 @@ LegoBool32 CollisionProxy::IntersectSegment(
 	return TRUE;
 }
 
-// STUB: LEGORACERS2 0x004f53e0
+// FUNCTION: LEGORACERS2 0x004f53e0
 LegoU32 CollisionSpatialIndex::QuerySegment(
 	const Vector3* p_start,
 	const Vector3* p_end,
@@ -64,7 +64,7 @@ LegoU32 CollisionSpatialIndex::QuerySegment(
 	LegoU32 dynamicHit = m_dynamicIndex->IntersectSegment(&bounds, p_start, &delta, p_result);
 	LegoU32 staticHit = m_staticGrid->IntersectSegment(&bounds, p_start, &delta, p_result);
 	LegoU32 result = staticHit | dynamicHit;
-	((SpatialIndexLink*) &bounds)->Detach();
+	((SpatialIndexLink*) &bounds)->Destroy();
 	return result;
 }
 

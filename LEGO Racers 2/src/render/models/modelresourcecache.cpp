@@ -7,10 +7,11 @@
 // GLOBAL: LEGORACERS2 0x00579168
 ModelResourceCache g_modelResourceCache;
 
-// STUB: LEGORACERS2 0x004a7900
+// FUNCTION: LEGORACERS2 0x004a7900
 LegoBool32 ModelResourceCacheEntry::MatchesPath(const LegoChar* p_path) const
 {
-	if (GetApplication()->IsDevelopmentMode() == FALSE) {
+	Application* application = GetApplication();
+	if (DecompThiscallTable(application->m_vtable, &ApplicationDispatch::m_developmentMode, application) == FALSE) {
 		return _stricmp(p_path, m_path) == 0;
 	}
 	LegoU32 length = strlen(p_path);
