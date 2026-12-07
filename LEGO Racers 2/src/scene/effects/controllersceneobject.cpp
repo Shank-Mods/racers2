@@ -291,7 +291,7 @@ LegoU32 __fastcall UpdateControllerSceneObject(GameObject* p_object, void*, Lego
 	volatile LegoFloat pulse = AdvanceControllerScenePulse(object, p_elapsedSeconds);
 	for (LegoU32 i = 0; i < 3; ++i) {
 		LegoFloat offset[2] = {0.0f, pulse};
-		SetControllerSceneSpriteOffset((GlobalOverlaySprite*) object->m_unk0x6c[i], NULL, offset);
+		DecompThiscallFunctionVoid(&SetControllerSceneSpriteOffset, (GlobalOverlaySprite*) object->m_unk0x6c[i], offset);
 		pulse = pulse + kControllerScenePulseStep;
 		if (pulse > kControllerSceneOne) {
 			pulse -= kControllerSceneOne;

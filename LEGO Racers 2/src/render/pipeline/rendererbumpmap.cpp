@@ -34,7 +34,7 @@ void DisplayRenderer::BuildBumpMapVectors(RendererStagePlanRequest* p_request)
 	RendererVertexBuffer* vertexBuffer = (RendererVertexBuffer*) p_request->m_unk0x0c;
 	RendererIndexBuffer* indexBuffer = (RendererIndexBuffer*) p_request->m_unk0x10;
 	const RendererVertexBufferDispatch* dispatch = (const RendererVertexBufferDispatch*) vertexBuffer->m_vtable;
-	(void) dispatch->m_getStride(vertexBuffer, NULL);
+	(void) DecompThiscall(&dispatch->m_getStride, vertexBuffer);
 
 	LegoU32 textureStage = 0x0f;
 	for (LegoS16 i = 0; i < (LegoS16) p_request->m_defaults.m_unk0x04; i++) {
@@ -57,20 +57,20 @@ void DisplayRenderer::BuildBumpMapVectors(RendererStagePlanRequest* p_request)
 	Vector3* faceBitangents = faceVectors + faceCount;
 
 	const LegoU16* indices = (const LegoU16*) indexBuffer->m_data;
-	if (dispatch->m_lock(vertexBuffer, NULL, 0, vertexCount, 0, 0) == TRUE) {
+	if (DecompThiscall(&dispatch->m_lock, vertexBuffer, 0, vertexCount, 0, 0) == TRUE) {
 		for (LegoU32 face = 0; face < faceCount; face++) {
 			const LegoU16 index0 = indices[face * 3 + 0];
 			const LegoU16 index1 = indices[face * 3 + 1];
 			const LegoU16 index2 = indices[face * 3 + 2];
-			const Vector3* position0 = dispatch->m_getPosition(vertexBuffer, NULL, index0);
+			const Vector3* position0 = DecompThiscall(&dispatch->m_getPosition, vertexBuffer, index0);
 			const RendererTextureCoordinate* uv0 =
-				dispatch->m_getTextureCoordinate(vertexBuffer, NULL, index0, textureStage);
-			const Vector3* position1 = dispatch->m_getPosition(vertexBuffer, NULL, index1);
+				DecompThiscall(&dispatch->m_getTextureCoordinate, vertexBuffer, index0, textureStage);
+			const Vector3* position1 = DecompThiscall(&dispatch->m_getPosition, vertexBuffer, index1);
 			const RendererTextureCoordinate* uv1 =
-				dispatch->m_getTextureCoordinate(vertexBuffer, NULL, index1, textureStage);
-			const Vector3* position2 = dispatch->m_getPosition(vertexBuffer, NULL, index2);
+				DecompThiscall(&dispatch->m_getTextureCoordinate, vertexBuffer, index1, textureStage);
+			const Vector3* position2 = DecompThiscall(&dispatch->m_getPosition, vertexBuffer, index2);
 			const RendererTextureCoordinate* uv2 =
-				dispatch->m_getTextureCoordinate(vertexBuffer, NULL, index2, textureStage);
+				DecompThiscall(&dispatch->m_getTextureCoordinate, vertexBuffer, index2, textureStage);
 
 			const LegoFloat edge01X = position0->m_x - position1->m_x;
 			const LegoFloat edge01Y = position0->m_y - position1->m_y;
@@ -98,7 +98,7 @@ void DisplayRenderer::BuildBumpMapVectors(RendererStagePlanRequest* p_request)
 			faceTangents[face] = tangent;
 			faceBitangents[face] = bitangent;
 		}
-		dispatch->m_unlock(vertexBuffer, NULL, 0);
+		DecompThiscallVoid(&dispatch->m_unlock, vertexBuffer, 0);
 	}
 
 	for (LegoU32 vertex = 0; vertex < vertexCount; vertex++) {

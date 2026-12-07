@@ -123,7 +123,7 @@ void GameManager::RemoveAllObjects()
 		currentCount = observedCount;
 		object = g_gameObjects[index];
 		if ((object->m_flags & 0x00400000) == 0) {
-			object->m_vtable->m_remove(object, NULL);
+			DecompThiscallVoid(&object->m_vtable->m_remove, object);
 			currentCount = (LegoU32) g_gameObjectCount;
 		}
 

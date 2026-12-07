@@ -253,7 +253,7 @@ void MenuManager::BuildMenuManagerAction(LegoU32 p_action, LegoS32 p_selected)
 		g_gameControllerSession->m_unk0x00 = -1;
 		g_gameControllerSession->m_mode = -1;
 		SetMenuActionInputMask(3);
-		EnableSecondaryInactivityTimer(g_gameController.m_unk0xc8, NULL);
+		DecompThiscallFunctionVoid(&EnableSecondaryInactivityTimer, g_gameController.m_unk0xc8);
 		break;
 	}
 	case 2:
@@ -344,9 +344,9 @@ void MenuManager::BuildMenuManagerAction(LegoU32 p_action, LegoS32 p_selected)
 		MenuActionRecord(this, 1)->AppendNarrowText("2", 1);
 		SetMenuActionText(this, 5, 6);
 		if (p_action == 7) {
-			LegoS32 parent = GetMenuParentAction(this, NULL);
+			LegoS32 parent = DecompThiscallFunction(&GetMenuParentAction, this);
 			LegoS32 record = 8;
-			if (parent != 6 && GetMenuParentAction(this, NULL) != 0x19) {
+			if (parent != 6 && DecompThiscallFunction(&GetMenuParentAction, this) != 0x19) {
 				record = 7;
 			}
 			SetMenuActionText(this, record, 0xa8);
@@ -526,7 +526,7 @@ void MenuManager::BuildMenuManagerAction(LegoU32 p_action, LegoS32 p_selected)
 		g_gameControllerSession->m_unk0x00 = 2;
 		g_gameControllerSession->m_mode = -1;
 		SetMenuActionInputMask(1);
-		BeginMenuNetworkHostSetup(g_gameController.m_networkApp, NULL);
+		DecompThiscallFunctionVoid(&BeginMenuNetworkHostSetup, g_gameController.m_networkApp);
 		break;
 	}
 	case 0x16: {
@@ -540,7 +540,7 @@ void MenuManager::BuildMenuManagerAction(LegoU32 p_action, LegoS32 p_selected)
 		SetMenuActionText(this, 5, 6);
 		SetMenuActionText(this, 8, 0xa8);
 		RefreshMenuNetworkList();
-		BeginMenuNetworkDiscovery(g_gameController.m_networkApp, NULL);
+		DecompThiscallFunction(&BeginMenuNetworkDiscovery, g_gameController.m_networkApp);
 		break;
 	}
 	case 0x17: {
@@ -788,11 +788,7 @@ void MenuManager::BuildMenuManagerAction(LegoU32 p_action, LegoS32 p_selected)
 				}
 				for (LegoS32 special = 0; special < g_secondarySessionRaceValues[0]; ++special) {
 					LegoS32 car = g_secondarySpecialCarIndices[special];
-					if (IsSecondaryCarUnlockFlagSet(
-							(const LegoU32*) ((LegoU8*) g_gameControllerSettings + 0x240),
-							NULL,
-							car
-						)) {
+					if (DecompThiscallFunction(&IsSecondaryCarUnlockFlagSet, (const LegoU32*) ((LegoU8*) g_gameControllerSettings + 0x240), car)) {
 						widget->AddChoice((LegoS32) secondary->m_secondaryData[car]);
 						++count;
 					}
@@ -970,7 +966,7 @@ void MenuManager::BuildMenuManagerAction(LegoU32 p_action, LegoS32 p_selected)
 			if (widget != NULL) {
 				ReadMenuActionCenter(this, position);
 				position[1] += rowSpacing * 3.0f + rowOffset + headerOffset + 0.1f;
-				InitializeMenuSessionTrackGroup(widget, NULL, -1, position);
+				DecompThiscallFunctionVoid(&InitializeMenuSessionTrackGroup, widget, -1, position);
 				widget->m_unk0x1c = 1;
 				widget->m_unk0x24 = 1;
 			}
@@ -979,7 +975,7 @@ void MenuManager::BuildMenuManagerAction(LegoU32 p_action, LegoS32 p_selected)
 			SetMenuActionText(this, 1, 0x238);
 		}
 		if (g_gameControllerSession->m_mode != 3 && g_gameControllerSession->m_mode != 4 &&
-			g_gameControllerSession->m_unk0x00 != 2 && AreMenuControllersReady(g_inputControllerManager, NULL)) {
+			g_gameControllerSession->m_unk0x00 != 2 && DecompThiscallFunction(&AreMenuControllersReady, g_inputControllerManager)) {
 			SetMenuActionText(this, 2, 0x62);
 		}
 		LegoS32 exit = 7;

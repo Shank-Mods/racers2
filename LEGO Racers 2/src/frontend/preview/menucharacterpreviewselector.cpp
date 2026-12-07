@@ -323,7 +323,7 @@ void MenuCharacterPreviewSelector::ConfigureViewport(const LegoFloat* p_position
 			target.m_z =
 				g_menuCharacterPreviewTuning.m_cameraPosition.m_z + g_menuCharacterPreviewTuning.m_targetOffset.m_z;
 			Vector3 up = {0, 1, 0};
-			SetGameObjectLookAt(camera, NULL, &g_menuCharacterPreviewTuning.m_cameraPosition, &target, &up);
+			DecompThiscallFunction(&SetGameObjectLookAt, camera, &g_menuCharacterPreviewTuning.m_cameraPosition, &target, &up);
 			return;
 		}
 		camera->m_enabled = 0;

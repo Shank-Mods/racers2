@@ -156,10 +156,10 @@ void CharacterVisual::EnterCharacterDrivingMode()
 	CharacterField<LegoU32>(this, 0x118) = animation->FindFoyerAnimationTrack("RUN_LOOP", 1);
 	CharacterField<LegoU32>(this, 0x110) = animation->FindFoyerAnimationTrack("RUN_LEFTTURN_LOOP", 1);
 	CharacterField<LegoU32>(this, 0x114) = animation->FindFoyerAnimationTrack("RUN_RIGHTTURN_LOOP", 1);
-	StartFoyerAnimation(animation, NULL, "DRIVE_CENTRE", 0);
+	DecompThiscallFunctionVoid(&StartFoyerAnimation, animation, "DRIVE_CENTRE", 0);
 	animation->ApplyFoyerAnimationTrack(CharacterField<LegoU32>(this, 0x104), 1);
 	animation->ApplyFoyerAnimationTrack(CharacterField<LegoU32>(this, 0xf8), 2);
-	SetFoyerAnimationLayerValues(animation, NULL, 0, 0x3f800000, 0x3f800000, 0);
+	DecompThiscallFunctionVoid(&SetFoyerAnimationLayerValues, animation, 0, 0x3f800000, 0x3f800000, 0);
 	for (LegoU32 i = 1; i < 4; ++i) {
 		SetFoyerAnimationLayerValues(animation, NULL, i, 0x3f800000, 0, 0);
 	}
@@ -293,10 +293,10 @@ void CharacterVisual::EnterCharacterIdleMode()
 	m_mode = 3;
 	FoyerAnimationControllerView* animation = CharacterAnimation(this);
 	animation->m_enabled = 1;
-	StartFoyerAnimation(animation, NULL, "IDLE_LOOP", 0);
+	DecompThiscallFunctionVoid(&StartFoyerAnimation, animation, "IDLE_LOOP", 0);
 	SetFoyerAnimationLayerValues(animation, NULL, 0, 0x3f800000, 0, 0);
 	SetFoyerAnimationLayerValues(animation, NULL, 1, 0x3f800000, 0x3f800000, 0);
-	SetFoyerAnimationBlend(animation, NULL, 0.0f);
+	DecompThiscallFunctionVoid(&SetFoyerAnimationBlend, animation, 0.0f);
 	Vector3 zero;
 	zero.m_x = zero.m_y = zero.m_z = 0.0f;
 	SetCharacterPosition(m_body, &zero);
@@ -406,7 +406,7 @@ void CharacterVisual::EnterCharacterSelectionMode()
 	m_mode = 4;
 	FoyerAnimationControllerView* animation = CharacterAnimation(this);
 	animation->m_enabled = 1;
-	StartFoyerAnimation(animation, NULL, "DRIVE_CENTRE", 0);
+	DecompThiscallFunctionVoid(&StartFoyerAnimation, animation, "DRIVE_CENTRE", 0);
 	DecompThiscallFunctionVoid(&SetFoyerAnimationLayerValues, animation, 0, 0x3f800000, 0x3f800000, 0);
 	for (LegoU32 i = 1; i < 4; ++i) {
 		DecompThiscallFunctionVoid(&SetFoyerAnimationLayerValues, animation, i, 0x3f800000, 0, 0);

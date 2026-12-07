@@ -576,8 +576,8 @@ pl_mpeg + `settings.ini` build is made on Windows with
 `tools/fork/build_modern.py` (Visual Studio 2022, the SDL2 2.32.10 VC
 package) and passes the regression (29 of 29); how to build and run it,
 and what was found, in `docs/wip/platform-layer.md` (stage 7a). Network play
-has no portable backend yet (`platform/host/hostnetworktypes.h`: without
-DirectPlay the game offers no network sessions).
+uses a UDP stand-in for the DirectPlay 8 subset the game calls
+(`platform/host/hostnetworkudp.cpp`, stage 10; `docs/network-mode.md`).
 
 ### Wii notes
 
@@ -652,7 +652,7 @@ D3D8's coordinate conventions to keep in mind: left-handed, row vectors
 | 7 | First Linux build (CMake toolchain without the Windows bits); then the Steam Deck (same build) and macOS | 1 week of fixing | 2-5 |
 | 8 (started) | Byte order: swap on load in the data readers; test by running the swapped readers on the PC first. Done: archive index, LR2.cfg, GameSave, `.ccd`, language strings (`docs/data-formats.md`) | 1-2 weeks | - (can run in parallel) |
 | 9 | Wii backends: GX renderer, AX audio, WPAD/PAD, libogc clock/threads, libfat files | 4-8 weeks | 1-8 |
-| 10 | Network transport (UDP) when the cut network mode works (`docs/roadmap.md` step 3) | 1-2 weeks | 1 |
+| 10 (started) | Network transport (UDP): done for Windows and POSIX as a DirectPlay 8 subset behind `hostnetworktypes.h` (`hostnetworkudp.cpp`; a race ran over it, `docs/network-mode.md`); left: LAN test, byte order / 64-bit layout of the service's queue, a Wii socket backend | 1-2 weeks | 1 |
 
 Stage 8 (byte order) is independent and can start any time; it is the
 largest unknown for the Wii.

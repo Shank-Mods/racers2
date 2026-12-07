@@ -71,12 +71,7 @@ void __fastcall ApplyLookupResourceState(void* p_owner, void*, void* p_resource)
 {
 	LegoU8* owner = (LegoU8*) p_owner;
 	LegoU8* resource = (LegoU8*) p_resource;
-	LegoBool32 selectedByPoint = IsLookupPointWithinRadius(
-		(LegoU8*) g_unk0x00679ef0 + 0x270,
-		NULL,
-		(const LegoFloat*) (resource + 0x9c),
-		*(LegoFloat*) (owner + 8)
-	);
+	LegoBool32 selectedByPoint = DecompThiscallFunction(&IsLookupPointWithinRadius, (LegoU8*) g_unk0x00679ef0 + 0x270, (const LegoFloat*) (resource + 0x9c), *(LegoFloat*) (owner + 8));
 	LegoS32 profileIndex = *(LegoFloat*) (resource + 0xbc) < g_modelLodDepthThreshold ? 1 : 0;
 	if (g_unk0x0058a170.m_mode == 1 && *(LegoFloat*) (owner + 8) > 25.0f) {
 		profileIndex = 0;
@@ -96,12 +91,7 @@ void __fastcall ApplyLookupResourceState(void* p_owner, void*, void* p_resource)
 	typedef void(__fastcall * OwnerPartAction)(void*, void*);
 	((OwnerPartAction) (*(void***) ownerPart)[0x2c / 4])(ownerPart, NULL);
 	g_displayRenderer->m_unk0x4cc = p_resource;
-	rendererDispatch->m_setWorldQuaternion(
-		g_displayRenderer,
-		NULL,
-		(const Quaternion*) (resource + 0x8c),
-		(const Vector3*) (resource + 0x9c)
-	);
+	DecompThiscallVoid(&rendererDispatch->m_setWorldQuaternion, g_displayRenderer, (const Quaternion*) (resource + 0x8c), (const Vector3*) (resource + 0x9c));
 	if (*(LegoU32*) (resource + 0xd0) == 0) {
 		LegoU8* target = *(LegoU8**) (resource + 8);
 		rendererDispatch->m_selectLights(
@@ -115,15 +105,8 @@ void __fastcall ApplyLookupResourceState(void* p_owner, void*, void* p_resource)
 	}
 	else {
 		LegoU8* ownerSettings = *(LegoU8**) (owner + 0x14);
-		const LegoFloat* origin = GetLookupResourceOrigin(resource, NULL);
-		rendererDispatch->m_selectLights(
-			g_displayRenderer,
-			NULL,
-			(const Vector3*) origin,
-			*(LegoFloat*) (ownerSettings + 0x70),
-			*(LegoU32*) (owner + 4),
-			(LegoU32*) (resource + 0xd4)
-		);
+		const LegoFloat* origin = DecompThiscallFunction(&GetLookupResourceOrigin, resource);
+		DecompThiscallVoid(&rendererDispatch->m_selectLights, g_displayRenderer, (const Vector3*) origin, *(LegoFloat*) (ownerSettings + 0x70), *(LegoU32*) (owner + 4), (LegoU32*) (resource + 0xd4));
 	}
 
 	if (list != NULL) {
@@ -153,7 +136,7 @@ void __fastcall ApplyLookupResourceState(void* p_owner, void*, void* p_resource)
 			}
 			else {
 				if ((resourceFlags & 0x20) != 0) {
-					rendererDispatch->m_drawRendererPacket(g_displayRenderer, NULL, packet);
+					DecompThiscallVoid(&rendererDispatch->m_drawRendererPacket, g_displayRenderer, packet);
 				}
 				if (*(LegoU32*) (resource + 0xac) != 0xffffffff) {
 					RendererDefaultRecord savedDefaults = packet->m_defaults;
@@ -169,7 +152,7 @@ void __fastcall ApplyLookupResourceState(void* p_owner, void*, void* p_resource)
 						->m_resolveTextureStagePlan(g_displayRenderer, NULL, (RendererStagePlanRequest*) packet);
 					packet->m_defaults = savedDefaults;
 				}
-				rendererDispatch->m_drawRendererPacket(g_displayRenderer, NULL, packet);
+				DecompThiscallVoid(&rendererDispatch->m_drawRendererPacket, g_displayRenderer, packet);
 			}
 			if (auxiliary != NULL) {
 				auxiliary->m_mode = oldMode;

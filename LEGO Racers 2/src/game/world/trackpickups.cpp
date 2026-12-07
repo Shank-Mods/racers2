@@ -209,7 +209,7 @@ LegoBool32 StoryManager::RegisterGoldenBrick(GameObject* p_brick)
 	}
 	LegoS32 index = last - '1';
 	LegoU32 collected =
-		IsFoyerBonusProgressSet((const LegoU32*) &m_current.m_unk0x1df4, NULL, session->m_selectedMode, index);
+		DecompThiscallFunction(&IsFoyerBonusProgressSet, (const LegoU32*) &m_current.m_unk0x1df4, session->m_selectedMode, index);
 	if (collected == 0) {
 		m_goldenBricks[index] = p_brick;
 	}
@@ -523,7 +523,7 @@ void __fastcall InitializeBonusVortex(GameObject* p_object, void*)
 			vortex->m_whispTextures[number - 1] = g_displayRenderer->CreateTextureResource(whispPath, 0, -1, 1, 1);
 		}
 	}
-	CarDisplayModelInitialize(vortex, NULL);
+	DecompThiscallFunctionVoid(&CarDisplayModelInitialize, vortex);
 
 	LegoS32 state = GetStoryManager()->GetBonusVortexState(vortex);
 	vortex->m_storyState = state;
@@ -580,9 +580,9 @@ void __fastcall InitializeBonusVortex(GameObject* p_object, void*)
 	vortex->m_wobble = 0.0f;
 	for (LegoS32 angle = 4; angle >= 0; angle--) {
 		GameFloatRandom* random = &GetGameRandomState()->m_floatStreams[1];
-		vortex->m_whispAngles[angle] = GetFoyerSceneRandomUnit(random, NULL) * (3.1415927f + 3.1415927f);
+		vortex->m_whispAngles[angle] = DecompThiscallFunction(&GetFoyerSceneRandomUnit, random) * (3.1415927f + 3.1415927f);
 	}
-	SetSecondaryObjectEnabled(vortex, NULL, enabled);
+	DecompThiscallFunctionVoid(&SetSecondaryObjectEnabled, vortex, enabled);
 	vortex->m_active = enabled != 0 ? 1 : 0;
 	ForkFoyerDebugNoteBonusVortex(GetPickupPosition(vortex), state); // fork test option "/warp", not retail
 }
@@ -1198,14 +1198,7 @@ void __fastcall RenderGoldenBrickDust(GameObject* p_object, void*, LegoU32)
 		if (*dust != NULL) {
 			GoldenBrickDust* first = *dust;
 			renderer = (const RendererMainDispatch*) g_displayRenderer->m_vtable;
-			renderer->m_beginSpriteBatch(
-				g_displayRenderer,
-				NULL,
-				first->m_sprite.m_textureId,
-				first->m_sprite.m_blendMode,
-				first->m_sprite.m_halfWidth,
-				first->m_sprite.m_maximumWidthFraction
-			);
+			DecompThiscallVoid(&renderer->m_beginSpriteBatch, g_displayRenderer, first->m_sprite.m_textureId, first->m_sprite.m_blendMode, first->m_sprite.m_halfWidth, first->m_sprite.m_maximumWidthFraction);
 			break;
 		}
 	}
@@ -1234,10 +1227,10 @@ void __fastcall RenderGoldenBrickDust(GameObject* p_object, void*, LegoU32)
 		}
 		particle->m_sprite.m_color = dimmed;
 		renderer = (const RendererMainDispatch*) g_displayRenderer->m_vtable;
-		renderer->m_drawSpriteGeometry(g_displayRenderer, NULL, &particle->m_sprite);
+		DecompThiscallVoid(&renderer->m_drawSpriteGeometry, g_displayRenderer, &particle->m_sprite);
 	}
 	renderer = (const RendererMainDispatch*) g_displayRenderer->m_vtable;
-	renderer->m_applyTextureOperation(g_displayRenderer, NULL, 6);
+	DecompThiscallVoid(&renderer->m_applyTextureOperation, g_displayRenderer, 6);
 }
 
 // Draws one shard model through the brick's spare binding, which stands in
@@ -1259,12 +1252,7 @@ void __fastcall DrawGoldenBrickShard(
 	if (p_brick->IsVisible() == 1) {
 		GameObjectModelBinding* binding = (GameObjectModelBinding*) p_brick->m_unk0x48;
 		const RendererMainDispatch* renderer = (const RendererMainDispatch*) g_displayRenderer->m_vtable;
-		binding->m_unk0xBC = renderer->m_scaleProjectionCoordinate(
-			g_displayRenderer,
-			NULL,
-			*(const LegoFloat*) &p_model->m_unk0x08,
-			binding->m_unk0xB8
-		);
+		binding->m_unk0xBC = DecompThiscall(&renderer->m_scaleProjectionCoordinate, g_displayRenderer, *(const LegoFloat*) &p_model->m_unk0x08, binding->m_unk0xB8);
 		((GameObjectModelBinding*) p_brick->m_unk0x48)->m_unk0xD4 = 0xffffffff;
 		DecompThiscallFunctionVoid(&ApplyLookupResourceState, p_model, p_brick->m_unk0x48);
 	}
@@ -1553,7 +1541,7 @@ LegoU32 __fastcall UpdateWeaponPickup(GameObject* p_object, void*, LegoFloat p_e
 		pickup->m_timer = pickup->m_timer - p_elapsed;
 		if (pickup->m_timer < 0.0f) {
 			pickup->m_timer = 0.0f;
-			SetWeaponPickupState(pickup, NULL, 2);
+			DecompThiscallFunctionVoid(&SetWeaponPickupState, pickup, 2);
 		}
 		break;
 	case 2: {
@@ -1568,7 +1556,7 @@ LegoU32 __fastcall UpdateWeaponPickup(GameObject* p_object, void*, LegoFloat p_e
 	case 3:
 		pickup->m_timer = pickup->m_timer - p_elapsed;
 		if (pickup->m_timer < 0.0f) {
-			SetWeaponPickupState(pickup, NULL, 1);
+			DecompThiscallFunctionVoid(&SetWeaponPickupState, pickup, 1);
 		}
 		break;
 	}

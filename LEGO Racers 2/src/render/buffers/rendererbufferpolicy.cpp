@@ -70,17 +70,17 @@ void RendererVertexBuffer::CopyFromVertexData(RendererVertexDataView* p_source, 
 		return;
 	}
 
-	if ((LegoU32) p_source->m_attributes == dispatch->m_getAttributes(this, NULL) &&
-		p_source->m_textureCount == dispatch->m_getTextureCount(this, NULL)) {
+	if ((LegoU32) p_source->m_attributes == DecompThiscall(&dispatch->m_getAttributes, this) &&
+		p_source->m_textureCount == DecompThiscall(&dispatch->m_getTextureCount, this)) {
 		LegoU32 byteCount = p_source->m_stride * p_source->m_vertexCount;
 		CopyMemoryBlock(dispatch->m_getVertex(this, NULL, p_start), p_source->m_data, byteCount);
-		dispatch->m_unlock(this, NULL, 1);
+		DecompThiscallVoid(&dispatch->m_unlock, this, 1);
 		return;
 	}
 
 	LegoU32 attributes = p_source->m_attributes & dispatch->m_getAttributes(this, NULL);
 	LegoS32 textureCount = p_source->m_textureCount;
-	LegoS32 destinationTextureCount = dispatch->m_getTextureCount(this, NULL);
+	LegoS32 destinationTextureCount = DecompThiscall(&dispatch->m_getTextureCount, this);
 	if (destinationTextureCount < textureCount) {
 		textureCount = destinationTextureCount;
 	}
@@ -103,13 +103,13 @@ void RendererVertexBuffer::CopyFromVertexData(RendererVertexDataView* p_source, 
 				const RendererTextureCoordinate* coordinate =
 					(const RendererTextureCoordinate*) (p_source->m_cursor + p_source->m_textureOffset +
 														stage * sizeof(RendererTextureCoordinate));
-				dispatch->m_setCurrentTexture(this, NULL, stage, coordinate);
+				DecompThiscallVoid(&dispatch->m_setCurrentTexture, this, stage, coordinate);
 			}
 		}
-		dispatch->m_advanceCursor(this, NULL);
+		DecompThiscallVoid(&dispatch->m_advanceCursor, this);
 		p_source->m_cursor += p_source->m_stride;
 	}
-	dispatch->m_unlock(this, NULL, 1);
+	DecompThiscallVoid(&dispatch->m_unlock, this, 1);
 }
 
 // STUB: LEGORACERS2 0x004e9b20
@@ -146,7 +146,7 @@ void RendererVertexBuffer::CopyVerticesFrom(RendererVertexBuffer* p_source, Lego
 	LegoS32 vertexCount = (LegoS32) DecompThiscall(&sourceDispatch->m_getCount, p_source);
 	for (LegoS32 vertex = 0; vertex < vertexCount; vertex++) {
 		if ((attributes & 1) != 0) {
-			destinationDispatch->m_setCurrentPosition(this, NULL, DecompThiscall(&sourceDispatch->m_getCurrentPosition, p_source));
+			DecompThiscallVoid(&destinationDispatch->m_setCurrentPosition, this, DecompThiscall(&sourceDispatch->m_getCurrentPosition, p_source));
 		}
 		if ((attributes & 2) != 0) {
 			destinationDispatch->m_setCurrentNormal(this, NULL, DecompThiscall(&sourceDispatch->m_getCurrentNormal, p_source));
@@ -156,12 +156,7 @@ void RendererVertexBuffer::CopyVerticesFrom(RendererVertexBuffer* p_source, Lego
 		}
 		if ((attributes & 8) != 0) {
 			for (LegoS32 stage = 0; stage < textureCount; stage++) {
-				destinationDispatch->m_setCurrentTexture(
-					this,
-					NULL,
-					stage,
-					DecompThiscall(&sourceDispatch->m_getCurrentTexture, p_source, stage)
-				);
+				DecompThiscallVoid(&destinationDispatch->m_setCurrentTexture, this, stage, DecompThiscall(&sourceDispatch->m_getCurrentTexture, p_source, stage));
 			}
 		}
 		DecompThiscallVoid(&destinationDispatch->m_advanceCursor, this);
@@ -174,7 +169,7 @@ void RendererVertexBuffer::CopyVerticesFrom(RendererVertexBuffer* p_source, Lego
 void RendererVertexBuffer::CopyToVertexData(RendererVertexDataView* p_target)
 {
 	const VertexBufferCopyDispatch* dispatch = GetVertexBufferDispatch(this);
-	if (DecompThiscall(&dispatch->m_lock, this, 0, dispatch->m_getCount(this, NULL), 0, 0) == 1) {
+	if (DecompThiscall(&dispatch->m_lock, this, 0, DecompThiscall(&dispatch->m_getCount, this), 0, 0) == 1) {
 		LegoU32 byteCount = DecompThiscall(&dispatch->m_getCount, this) * DecompThiscall(&dispatch->m_getStride, this);
 		CopyMemoryBlock(p_target->m_data, DecompThiscall(&dispatch->m_getVertex, this, 0), byteCount);
 		DecompThiscallVoid(&dispatch->m_unlock, this, 0);

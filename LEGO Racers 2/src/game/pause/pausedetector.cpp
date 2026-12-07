@@ -74,7 +74,7 @@ LegoU32 __fastcall PauseDetectorUpdate(GameObject*, void*, LegoU32)
 {
 	void* selectedData;
 	if (g_gameControllerSession->m_unk0x00 == 2 || GetGlobalPauseController().m_paused != 0 ||
-		GetGlobalPauseController().IsBeforeDeadline() != FALSE) {
+		GetGlobalPauseController().IsBeforeDeadline()) {
 		return 0;
 	}
 

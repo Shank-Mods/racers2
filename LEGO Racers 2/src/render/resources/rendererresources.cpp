@@ -140,7 +140,7 @@ LegoS32 DisplayRenderer::CreateTextureResource(
 			}
 			if (strcmp(suffix, ".AVI") == 0) {
 				RendererTextureFactoryDispatch* dispatch = (RendererTextureFactoryDispatch*) m_vtable;
-				void* resource = dispatch->m_createExternalTexture(this, NULL, path, loadNow, p_referenceType);
+				void* resource = DecompThiscall(&dispatch->m_createExternalTexture, this, path, loadNow, p_referenceType);
 				return AddTextureReference(resource, p_referenceType);
 			}
 			return -1;
@@ -148,17 +148,17 @@ LegoS32 DisplayRenderer::CreateTextureResource(
 	}
 
 	RendererTextureFactoryDispatch* dispatch = (RendererTextureFactoryDispatch*) m_vtable;
-	if (dispatch->m_resourceKindPolicy(this, NULL, p_resourceKind) == 1) {
+	if (DecompThiscall(&dispatch->m_resourceKindPolicy, this, p_resourceKind) == 1) {
 		if (p_resourceIndex == -1) {
 			return -1;
 		}
 		RendererTextureRecord* record =
-			(RendererTextureRecord*) dispatch->m_getTextureRecord(this, NULL, (LegoU32) p_resourceIndex);
+			(RendererTextureRecord*) DecompThiscall(&dispatch->m_getTextureRecord, this, (LegoU32) p_resourceIndex);
 		record->m_resourceIndex = (LegoU16) p_resourceKind;
 		return AddTextureReference(record, p_referenceType);
 	}
 
-	if (dispatch->m_highResolutionPolicy(this, NULL) == 1) {
+	if (DecompThiscall(&dispatch->m_highResolutionPolicy, this) == 1) {
 		char highResolutionPath[0xa4];
 		strcpy(highResolutionPath, path);
 		LegoChar* slash = strrchr(highResolutionPath, '\\');

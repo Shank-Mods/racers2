@@ -549,7 +549,7 @@ void MenuInputBindingWidget::RefreshRows()
 		}
 	}
 	if (m_primarySelector->m_state != 0) {
-		m_primarySelector->m_vtable->m_reset(m_primarySelector, NULL);
+		DecompThiscallVoid(&m_primarySelector->m_vtable->m_reset, m_primarySelector);
 	}
 	m_primarySelector->Initialize(
 		-1,

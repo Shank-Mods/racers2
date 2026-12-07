@@ -165,7 +165,7 @@ RendererResourceCacheEntry* DisplayRenderer::FindOrAllocateTextureResource(const
 		if ((entry->m_flags0x06 & 1) == 0) {
 			entry->m_flags0x06 |= 3;
 			RendererResourceCacheEntryDispatch* dispatch = (RendererResourceCacheEntryDispatch*) entry->m_vtable;
-			dispatch->m_setPath(entry, NULL, p_path);
+			DecompThiscall(&dispatch->m_setPath, entry, p_path);
 			if (p_loadNow != FALSE) {
 				dispatch->m_load(entry, NULL);
 			}

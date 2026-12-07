@@ -357,7 +357,7 @@ void __fastcall UpdateMenuManagerCurrentAction(MenuManager* p_manager, void*)
 		if (mode != settings->m_audioQuality) {
 			settings->m_audioQuality = mode;
 			ApplySavedAudioQuality(NULL, NULL);
-			StartControllerMusic(&g_gameController, NULL, 0, 1);
+			DecompThiscallFunctionVoid(&StartControllerMusic, &g_gameController, 0, 1);
 			return;
 		}
 		break;
@@ -418,43 +418,43 @@ LegoFloat MenuManager::GetMenuManagerFloatValue(LegoU32 p_id)
 // STUB: LEGORACERS2 0x004237a0
 LegoFloat MenuManager::GetMenuManagerFloatOption(LegoU32 p_id)
 {
-	return MenuManagerGetFloatAtThreeToSix(this, NULL, p_id);
+	return DecompThiscallFunction(&MenuManagerGetFloatAtThreeToSix, this, p_id);
 }
 
 // STUB: LEGORACERS2 0x004237e0
 LegoU32 MenuManager::GetWordOption(LegoU32 p_id)
 {
-	return MenuManagerGetWordAtSeven(this, NULL, p_id);
+	return DecompThiscallFunction(&MenuManagerGetWordAtSeven, this, p_id);
 }
 
 // STUB: LEGORACERS2 0x00423810
 LegoU32 MenuManager::GetMenuManagerInitialValue(LegoU32 p_id)
 {
-	return MenuManagerGetWordAtOne(this, NULL, p_id);
+	return DecompThiscallFunction(&MenuManagerGetWordAtOne, this, p_id);
 }
 
 // STUB: LEGORACERS2 0x00423840
 LegoU32 MenuManager::GetMenuManagerWordAtEight(LegoU32 p_id)
 {
-	return MenuManagerGetWordAtEight(this, NULL, p_id);
+	return DecompThiscallFunction(&MenuManagerGetWordAtEight, this, p_id);
 }
 
 // STUB: LEGORACERS2 0x00423870
 LegoU32 MenuManager::GetMenuManagerWordAtNine(LegoU32 p_id)
 {
-	return MenuManagerGetWordAtNine(this, NULL, p_id);
+	return DecompThiscallFunction(&MenuManagerGetWordAtNine, this, p_id);
 }
 
 // STUB: LEGORACERS2 0x004238a0
 LegoS32 MenuManager::GetMenuManagerCharacterChoice(LegoU32 p_id, MenuCharacterPreviewChoice* p_output)
 {
-	return MenuManagerGetCharacterChoice(this, NULL, p_id, p_output);
+	return DecompThiscallFunction(&MenuManagerGetCharacterChoice, this, p_id, p_output);
 }
 
 // STUB: LEGORACERS2 0x004238e0
 LegoS32 MenuManager::GetMenuManagerCarChoice(LegoU32 p_id, LegoU32* p_output)
 {
-	return MenuManagerGetCarChoice(this, NULL, p_id, p_output);
+	return DecompThiscallFunction(&MenuManagerGetCarChoice, this, p_id, p_output);
 }
 
 // STUB: LEGORACERS2 0x00429620

@@ -41,7 +41,7 @@ void GameObjectView::UpdateGameObjectRenderGeometry()
 		m_horizontalFov = (LegoFloat) (atan(horizontalAspect * halfAngle) * 2.0);
 	}
 
-	dispatch->m_selectViewport(renderer, NULL, m_viewportIndex);
+	DecompThiscallVoid(&dispatch->m_selectViewport, renderer, m_viewportIndex);
 	orientation.FUN_004a4d30(m_orientation);
 
 	m_frontPlaneNormal.m_x = 0.0f;

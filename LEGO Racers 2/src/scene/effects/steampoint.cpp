@@ -373,7 +373,7 @@ void SteamPoint::Attach(PhysicalLifecycleState* p_lifecycle, const Vector3* p_of
 void SteamPoint::FollowParent()
 {
 	const LifecycleTransformDispatch* dispatch = m_followed->GetTransformDispatch();
-	const Quaternion* orientation = dispatch->m_orientation(m_followed, NULL);
+	const Quaternion* orientation = DecompThiscall(&dispatch->m_orientation, m_followed);
 	m_data.m_position = m_data.m_offset;
 	Matrix3 matrix;
 	matrix.FUN_004a4d30(&orientation->m_x);

@@ -454,7 +454,7 @@ void __fastcall DrawWeaponBloodhound(GameObject* p_object, void*)
 	if ((LegoS32) weapon->m_state < 4 || weapon->m_phase <= WeaponBloodhound::e_phaseMount) {
 		return;
 	}
-	GameObjectBaseDrawChild(weapon, NULL);
+	DecompThiscallFunctionVoid(&GameObjectBaseDrawChild, weapon);
 	GameObjectModelBinding* binding = (GameObjectModelBinding*) weapon->m_unk0x48;
 	Vector3 origin;
 	origin.m_x = binding->m_position[0];

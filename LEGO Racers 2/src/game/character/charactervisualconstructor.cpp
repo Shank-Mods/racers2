@@ -658,7 +658,7 @@ static LegoU32 __fastcall UpdateCharacterVisual(GameObject* p_object, void*, Leg
 		visual->UpdateCharacterHiddenAnimation(frameTime);
 		break;
 	default:
-		UpdateCharacterPassiveAnimation(visual, NULL, frameTime);
+		DecompThiscallFunctionVoid(&UpdateCharacterPassiveAnimation, visual, frameTime);
 		break;
 	}
 	return 1;

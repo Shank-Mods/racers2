@@ -116,18 +116,13 @@ void __fastcall UpdateGameObjectModelBinding(GameObjectModelBinding* p_binding, 
 	}
 
 	RendererMainDispatch* renderer = (RendererMainDispatch*) g_displayRenderer->m_vtable;
-	p_binding->m_unk0xBC = renderer->m_scaleProjectionCoordinate(
-		g_displayRenderer,
-		NULL,
-		*(LegoFloat*) &model->m_unk0x08,
-		p_binding->m_unk0xB8
-	);
+	p_binding->m_unk0xBC = DecompThiscall(&renderer->m_scaleProjectionCoordinate, g_displayRenderer, *(LegoFloat*) &model->m_unk0x08, p_binding->m_unk0xB8);
 	p_binding->m_unk0xD4 = 0xffffffff;
 
 	LegoFloat radius = *(LegoFloat*) &model->m_unk0x08;
 	const Vector3* center = (const Vector3*) p_binding->m_position;
 	if (p_binding->m_bounds != NULL) {
-		center = (const Vector3*) GetLookupResourceOrigin((LegoU8*) p_binding, NULL);
+		center = (const Vector3*) DecompThiscallFunction(&GetLookupResourceOrigin, (LegoU8*) p_binding);
 		radius = ((ModelBounds*) p_binding->m_bounds)->m_radius;
 	}
 	renderer
@@ -145,12 +140,7 @@ void GameObjectModelBinding::UpdateGameObjectModelBindingVisibility()
 	ModelResource* model = (ModelResource*) m_model;
 	if (model != NULL) {
 		RendererMainDispatch* renderer = (RendererMainDispatch*) g_displayRenderer->m_vtable;
-		LegoFloat depth = renderer->m_scaleProjectionCoordinate(
-			g_displayRenderer,
-			NULL,
-			*(LegoFloat*) &model->m_unk0x08,
-			m_unk0xB8
-		);
+		LegoFloat depth = DecompThiscall(&renderer->m_scaleProjectionCoordinate, g_displayRenderer, *(LegoFloat*) &model->m_unk0x08, m_unk0xB8);
 		m_unk0xBC = depth;
 		if ((m_flags & 2) == 2 && depth > g_modelBindingDepthThreshold) {
 			model->UpdateModelResourceVisibility(this);

@@ -79,7 +79,7 @@ void FoyerTemplateInstance::Initialize()
 		m_skeletons = (FoyerSkeletonRecord*) AllocateHeapMemory(m_skeletonCount * sizeof(FoyerSkeletonRecord));
 		if (m_skeletons != NULL) {
 			for (LegoS32 i = 0; i < m_skeletonCount; ++i) {
-				ConstructFoyerSkeletonRecord(m_skeletons + i, NULL);
+				DecompThiscallFunction(&ConstructFoyerSkeletonRecord, m_skeletons + i);
 			}
 		}
 		for (LegoS32 i = 0; i < m_skeletonCount; ++i) {

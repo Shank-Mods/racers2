@@ -62,7 +62,7 @@ void __fastcall ReadModelShadowChunk(
 
 	DisplayRenderer* renderer = g_displayRenderer;
 	RendererMainDispatch* dispatch = (RendererMainDispatch*) renderer->m_vtable;
-	if (dispatch->m_supportsExtendedTextureStages(renderer, NULL) != TRUE) {
+	if (DecompThiscall(&dispatch->m_supportsExtendedTextureStages, renderer) != TRUE) {
 		p_file->SeekManagedCurrent((LONG) p_bytes);
 		return;
 	}

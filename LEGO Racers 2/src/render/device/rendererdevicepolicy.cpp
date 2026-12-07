@@ -103,13 +103,13 @@ LegoBool32 DisplayRenderer::ReconfigureDisplayMode(
 		}
 		LegoU32 frame = 0;
 		while (frame < 4) {
-			m_vtable->m_clearBuffers(this, NULL, 7);
+			DecompThiscall(&m_vtable->m_clearBuffers, this, 7);
 			if (m_unk0x810 != -1) {
-				m_vtable->m_action0x124(this, NULL, 9);
-				m_vtable->m_drawGuiRectangle(this, NULL, &rectangle, &defaults);
-				m_vtable->m_action0x124(this, NULL, 10);
+				DecompThiscallVoid(&m_vtable->m_action0x124, this, 9);
+				DecompThiscallVoid(&m_vtable->m_drawGuiRectangle, this, &rectangle, &defaults);
+				DecompThiscallVoid(&m_vtable->m_action0x124, this, 10);
 			}
-			m_vtable->m_present(this, NULL);
+			DecompThiscall(&m_vtable->m_present, this);
 			frame++;
 		}
 		if (m_unk0x810 != -1) {
@@ -169,7 +169,7 @@ LegoBool32 DisplayRenderer::SetDeviceResourceMode(LegoU32 p_mode)
 							ReapplyLights();
 							InitializeDefaultRenderStates();
 						}
-						if (m_vtable->m_textureQuality(this, NULL) == 8) {
+						if (DecompThiscall(&m_vtable->m_textureQuality, this) == 8) {
 							return FALSE;
 						}
 						CreateVertexBuffers();

@@ -249,8 +249,8 @@ void GameTemplateInstance::UpdatePath(
 	GameTemplateInstanceTargetView* targetView = (GameTemplateInstanceTargetView*) p_target;
 	const GameTemplateInstanceTargetDispatch* dispatch = targetView->m_dispatch;
 	void* targetInterface = (LegoU8*) p_target + 0x58;
-	if (dispatch->m_isActive(targetInterface, NULL, 0) != 0) {
-		const Vector3* current = dispatch->m_getPosition(targetInterface, NULL);
+	if (DecompThiscall(&dispatch->m_isActive, targetInterface, 0) != 0) {
+		const Vector3* current = DecompThiscall(&dispatch->m_getPosition, targetInterface);
 		LegoFloat inverseElapsed = 1.0f / p_elapsedSeconds;
 		LegoFloat* targetVelocity = (LegoFloat*) ((LegoU8*) p_target + 0x118);
 		targetVelocity[0] = (position.m_x - current->m_x) * inverseElapsed;
@@ -264,13 +264,13 @@ void GameTemplateInstance::UpdatePath(
 		memset((LegoU8*) p_target + 0x100, 0, 0x0c);
 	}
 
-	const Vector3* current = dispatch->m_getPosition(targetInterface, NULL);
+	const Vector3* current = DecompThiscall(&dispatch->m_getPosition, targetInterface);
 	Vector3 velocity;
 	LegoFloat inverseElapsed = 1.0f / p_elapsedSeconds;
 	velocity.m_x = (position.m_x - current->m_x) * inverseElapsed;
 	velocity.m_y = (position.m_y - current->m_y) * inverseElapsed;
 	velocity.m_z = (position.m_z - current->m_z) * inverseElapsed;
-	dispatch->m_setPosition(targetInterface, NULL, &position);
+	DecompThiscallVoid(&dispatch->m_setPosition, targetInterface, &position);
 	if ((m_templateFlags & 4) != 0) {
 		dispatch->m_setOrientation(targetInterface, NULL, &orientation.m_x);
 	}

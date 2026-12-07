@@ -145,7 +145,7 @@ static LegoU32 __stdcall GetSeatPositionVertexCount(void* p_primitive)
 		}
 	}
 	const RendererMainDispatch* renderer = (const RendererMainDispatch*) g_displayRenderer->m_vtable;
-	RendererTextureRecord* record = renderer->m_getTextureRecord(g_displayRenderer, NULL, texture);
+	RendererTextureRecord* record = DecompThiscall(&renderer->m_getTextureRecord, g_displayRenderer, texture);
 	if (ContainsSeatPositionTag("SEAT_POS", record->m_resourcePath)) {
 		RendererVertexBuffer* vertices = SelectionField<RendererVertexBuffer*>(p_primitive, 0x0c);
 		return DecompThiscall(&((const RendererVertexBufferDispatch*) vertices->m_vtable)->m_getCount, vertices);

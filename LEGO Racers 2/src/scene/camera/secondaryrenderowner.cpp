@@ -258,7 +258,7 @@ GameObject* __fastcall ConstructSecondaryRenderOwner(
 	owner->m_viewportWidth = p_template->m_modelIds[2];
 	owner->m_viewportHeight = p_template->m_modelIds[3];
 	DecompThiscallFunctionVoid(&SetLifecyclePosition, physical, &p_template->m_position);
-	SetLifecycleOrientation(physical, NULL, &p_template->m_orientation);
+	DecompThiscallFunctionVoid(&SetLifecycleOrientation, physical, &p_template->m_orientation);
 	physical->m_savedPosition = *DecompThiscall(&physical->GetTransformDispatch()->m_position, physical);
 	physical->m_savedOrientation = *DecompThiscall(&physical->GetTransformDispatch()->m_orientation, physical);
 	owner->m_geometryUsable = 1;
@@ -385,7 +385,7 @@ static LegoU32 __fastcall UpdateSecondaryRenderOwner(GameObject* p_object, void*
 		}
 		PhysicalLifecycleState* target = (PhysicalLifecycleState*) owner->m_target->m_lifecycle0x54;
 		if (target != NULL) {
-			switch (RenderDispatch(owner)->m_followMode(p_object, NULL)) {
+			switch (DecompThiscall(&RenderDispatch(owner)->m_followMode, p_object)) {
 			case 0:
 				return owner->AttachSecondaryRenderOwner(target);
 			case 1:
@@ -431,7 +431,7 @@ static void __stdcall GetSecondaryFollowOffsets(LegoFloat* p_distance, LegoFloat
 // STUB: LEGORACERS2 0x004bab60
 LegoU32 SecondaryRenderOwner::FollowSecondaryRenderOwner(PhysicalLifecycleState* p_target)
 {
-	const Matrix3* rotation = TransformDispatch(p_target)->m_rotation(p_target, NULL);
+	const Matrix3* rotation = DecompThiscall(&TransformDispatch(p_target)->m_rotation, p_target);
 	Vector3 forward = {rotation->m_values[0][2], rotation->m_values[1][2], rotation->m_values[2][2]};
 	Vector3 up = {rotation->m_values[0][1], rotation->m_values[1][1], rotation->m_values[2][1]};
 	LegoFloat distance, height;
@@ -439,9 +439,9 @@ LegoU32 SecondaryRenderOwner::FollowSecondaryRenderOwner(PhysicalLifecycleState*
 	forward.Scale(distance);
 	up.Scale(height);
 	forward.Add(&up);
-	forward.Add(TransformDispatch(p_target)->m_position(p_target, NULL));
+	forward.Add(DecompThiscall(&TransformDispatch(p_target)->m_position, p_target));
 	SetRenderPhysicalPosition(this, &forward);
-	SetRenderPhysicalOrientation(this, TransformDispatch(p_target)->m_orientation(p_target, NULL));
+	SetRenderPhysicalOrientation(this, DecompThiscall(&TransformDispatch(p_target)->m_orientation, p_target));
 	return 1;
 }
 // FUNCTION: LEGORACERS2 0x004bac60
@@ -453,7 +453,7 @@ static void __stdcall GetSecondaryChaseOffsets(LegoFloat* p_distance, LegoFloat*
 // STUB: LEGORACERS2 0x004bac80
 LegoU32 SecondaryRenderOwner::ChaseSecondaryRenderOwner(PhysicalLifecycleState* p_target)
 {
-	const Matrix3* rotation = TransformDispatch(p_target)->m_rotation(p_target, NULL);
+	const Matrix3* rotation = DecompThiscall(&TransformDispatch(p_target)->m_rotation, p_target);
 	Vector3 position = {rotation->m_values[0][2], rotation->m_values[1][2], rotation->m_values[2][2]};
 	LegoFloat distance, height;
 	RenderDispatch(this)->m_chaseOffsets(&distance, &height);
@@ -461,11 +461,11 @@ LegoU32 SecondaryRenderOwner::ChaseSecondaryRenderOwner(PhysicalLifecycleState* 
 	position.m_x += 0.0f;
 	position.m_y += height;
 	position.m_z += 0.0f;
-	position.Add(TransformDispatch(p_target)->m_position(p_target, NULL));
+	position.Add(DecompThiscall(&TransformDispatch(p_target)->m_position, p_target));
 	SetRenderPhysicalPosition(this, &position);
-	Vector3 target = *TransformDispatch(p_target)->m_position(p_target, NULL);
+	Vector3 target = *DecompThiscall(&TransformDispatch(p_target)->m_position, p_target);
 	target.m_y += 0.8f;
-	Quaternion orientation = *TransformDispatch(&m_physical)->m_orientation(&m_physical, NULL);
+	Quaternion orientation = *DecompThiscall(&TransformDispatch(&m_physical)->m_orientation, &m_physical);
 	Vector3 up = {0.0f, 1.0f, 0.0f};
 	orientation
 		.LookAt(&target, TransformDispatch(&m_physical)->m_position(&m_physical, NULL), &up, 0);

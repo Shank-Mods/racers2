@@ -81,7 +81,7 @@ GameController::GameController(GameObjectTemplate* p_template) : GameObject(e_ga
 		m_pairGroups[i].Initialize();
 	}
 	m_selection.Initialize();
-	InitializeGameControllerWord(&m_unk0x370, NULL);
+	DecompThiscallFunctionVoid(&InitializeGameControllerWord, &m_unk0x370);
 	for (i = 0; i < 3; ++i) {
 		for (j = 0; j < 25; ++j) {
 			m_scores[i][j].Initialize();

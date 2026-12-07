@@ -146,7 +146,7 @@ void GameManager::ReinitializeAllObjects()
 {
 	ResizeObjectRegistry(0);
 	SortObjectsByParent();
-	g_collisionProxyService->m_vtable->m_detachAll(g_collisionProxyService, NULL);
+	DecompThiscallVoid(&g_collisionProxyService->m_vtable->m_detachAll, g_collisionProxyService);
 	ResetGameObjectInitializationValue();
 	LegoS32 index;
 	for (index = 0; index < g_gameObjectCount; index++) {
@@ -173,7 +173,7 @@ void GameManager::ReinitializeAllObjects()
 			typedef void(__cdecl * ApplicationInitializeCallback)(Application*, void*);
 			ApplicationInitializeCallback callback = (ApplicationInitializeCallback) application->m_vtable->m_action0x10;
 			callback(application, (LegoU8*) object + 0x10);
-			object->m_vtable->m_initialize(object, NULL);
+			DecompThiscallVoid(&object->m_vtable->m_initialize, object);
 		}
 	}
 }

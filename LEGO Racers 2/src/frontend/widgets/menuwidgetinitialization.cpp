@@ -212,7 +212,7 @@ void MenuIntegerSelector::InitializeMenuIntegerControl(
 	m_label->SetPosition(p_position, 0xffffffff);
 	m_label->InitializeNarrowText(m_number, 1, 0.0f);
 	if (m_minimum < m_maximum) {
-		m_vtable->m_updateBounds(this, NULL);
+		DecompThiscallVoid(&m_vtable->m_updateBounds, this);
 		LegoFloat center[2] = {
 			(m_bounds[0] + m_bounds[2]) * 0.5f,
 			(m_bounds[1] + m_bounds[3]) * 0.5f

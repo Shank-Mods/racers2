@@ -167,7 +167,7 @@ void SecondaryFxManager::Initialize()
 		m_state->m_sprite = NULL;
 		m_state->m_speed = 1.0f;
 	}
-	InitializeGameControllerWord((LegoU32*) m_state, NULL);
+	DecompThiscallFunctionVoid(&InitializeGameControllerWord, (LegoU32*) m_state);
 }
 
 void __fastcall SecondaryFxManagerRemove(GameObject* p_object, void*)

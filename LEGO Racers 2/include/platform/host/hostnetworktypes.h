@@ -2,16 +2,23 @@
 #define LR2_HOSTNETWORKTYPES_H
 
 // Host layer, network play (the game's DirectPlay 8 session code,
-// game/recording/controllerrecordingservice.cpp; docs/platform-layer.md).
+// game/recording/controllerrecordingservice.cpp; docs/platform-layer.md,
+// docs/network-mode.md).
 //
 // With LR2_HOST_NETWORK_DPLAY (hostconfig.h: Windows without SDL) this is
 // the DirectX 8 SDK's <dplay8.h> and <dplobby8.h>, and HostNetworkCreate is
-// retail's CoCreateInstance. Otherwise there is no network backend yet:
-// this header declares the DirectPlay 8 records the game reads (SDK layout)
-// and the interfaces' methods it calls, and HostNetworkCreate fails, so
-// ControllerRecordingService::Initialize returns FALSE before any of those
-// methods could run (the game then offers no network sessions, as retail
-// does when DirectPlay is missing). A real backend (sockets) replaces this.
+// retail's CoCreateInstance. Otherwise this header declares the DirectPlay 8
+// records the game reads (SDK layout) and the interface methods it calls,
+// implemented by src/platform/host/hostnetworkudp.cpp:
+// - LR2_HOST_NETWORK_UDP: the subset of DirectPlay 8 the game uses (host,
+//   find sessions, join, send to one player or everyone, player list,
+//   leave), over one UDP socket per copy, with its own reliable channel;
+// - neither: HostNetworkCreate fails, so ControllerRecordingService::
+//   Initialize returns FALSE before any of those methods could run (the
+//   game then offers no network sessions, as retail does when DirectPlay is
+//   missing).
+// The objects keep COM's first three slots (QueryInterface, AddRef,
+// Release): the game releases addresses through IUnknown*.
 
 #include "platform/host/hostwintypes.h"
 
@@ -34,8 +41,13 @@ typedef WCHAR* PWSTR;
 typedef DWORD* PDWORD;
 typedef GUID CLSID;
 typedef const GUID& REFCLSID;
+#ifndef STDMETHODCALLTYPE
+#define STDMETHODCALLTYPE
+#endif
 struct IUnknown {
-	ULONG Release() { return 0; }
+	virtual HRESULT STDMETHODCALLTYPE QueryInterface(const GUID& p_interface, void** p_object) = 0;
+	virtual ULONG STDMETHODCALLTYPE AddRef() = 0;
+	virtual ULONG STDMETHODCALLTYPE Release() = 0;
 };
 #endif
 
@@ -99,74 +111,105 @@ typedef struct _DPN_SERVICE_PROVIDER_INFO {
 	DWORD dwReserved;
 } DPN_SERVICE_PROVIDER_INFO;
 
-// The interfaces: the methods the game calls, each failing (never reached:
-// HostNetworkCreate gives no objects).
-struct IDirectPlay8Address {
-	ULONG Release() { return 0; }
-	HRESULT SetSP(const GUID*) { return DPNERR_GENERIC; }
-	HRESULT Duplicate(IDirectPlay8Address** p_copy)
-	{
-		*p_copy = NULL;
-		return DPNERR_GENERIC;
-	}
+struct HostNetworkPeerState; // hostnetworkudp.cpp
+
+// An address: a service provider and, for a found session, where it is.
+struct IDirectPlay8Address : IUnknown {
+	IDirectPlay8Address();
+	virtual ~IDirectPlay8Address() {}
+	virtual HRESULT STDMETHODCALLTYPE QueryInterface(const GUID& p_interface, void** p_object);
+	virtual ULONG STDMETHODCALLTYPE AddRef();
+	virtual ULONG STDMETHODCALLTYPE Release();
+	HRESULT SetSP(const GUID* p_provider);
+	HRESULT Duplicate(IDirectPlay8Address** p_copy);
+
+	LONG m_references;
+	GUID m_provider;
+	DWORD m_ipv4; // host byte order; 0 when none
+	DWORD m_port; // 0 when none
 };
 
-struct IDirectPlay8Peer {
-	ULONG Release() { return 0; }
-	HRESULT Initialize(PVOID, PFNDPNMESSAGEHANDLER, DWORD) { return DPNERR_GENERIC; }
-	HRESULT EnumServiceProviders(const GUID*, const GUID*, DPN_SERVICE_PROVIDER_INFO*, DWORD*, DWORD*, DWORD)
-	{
-		return DPNERR_GENERIC;
-	}
+struct IDirectPlay8Peer : IUnknown {
+	IDirectPlay8Peer();
+	virtual ~IDirectPlay8Peer();
+	virtual HRESULT STDMETHODCALLTYPE QueryInterface(const GUID& p_interface, void** p_object);
+	virtual ULONG STDMETHODCALLTYPE AddRef();
+	virtual ULONG STDMETHODCALLTYPE Release();
+	HRESULT Initialize(PVOID p_context, PFNDPNMESSAGEHANDLER p_handler, DWORD p_flags);
+	HRESULT EnumServiceProviders(
+		const GUID* p_provider,
+		const GUID* p_application,
+		DPN_SERVICE_PROVIDER_INFO* p_output,
+		DWORD* p_bytes,
+		DWORD* p_count,
+		DWORD p_flags
+	);
 	HRESULT EnumHosts(
-		DPN_APPLICATION_DESC*,
-		IDirectPlay8Address*,
-		IDirectPlay8Address*,
-		PVOID,
-		DWORD,
-		DWORD,
-		DWORD,
-		DWORD,
-		PVOID,
-		DPNHANDLE*,
-		DWORD
-	)
-	{
-		return DPNERR_GENERIC;
-	}
-	HRESULT CancelAsyncOperation(DPNHANDLE, DWORD) { return DPNERR_GENERIC; }
+		DPN_APPLICATION_DESC* p_application,
+		IDirectPlay8Address* p_host,
+		IDirectPlay8Address* p_device,
+		PVOID p_userData,
+		DWORD p_userDataSize,
+		DWORD p_enumCount,
+		DWORD p_retryInterval,
+		DWORD p_timeOut,
+		PVOID p_context,
+		DPNHANDLE* p_handle,
+		DWORD p_flags
+	);
+	HRESULT CancelAsyncOperation(DPNHANDLE p_handle, DWORD p_flags);
 	HRESULT Connect(
-		const DPN_APPLICATION_DESC*,
-		IDirectPlay8Address*,
-		IDirectPlay8Address*,
-		const void*,
-		const void*,
-		const void*,
-		DWORD,
-		void*,
-		void*,
-		DPNHANDLE*,
-		DWORD
-	)
-	{
-		return DPNERR_GENERIC;
-	}
-	HRESULT SendTo(DPNID, const DPN_BUFFER_DESC*, DWORD, DWORD, void*, DPNHANDLE*, DWORD) { return DPNERR_GENERIC; }
-	HRESULT GetSendQueueInfo(DPNID, DWORD*, DWORD*, DWORD) { return DPNERR_GENERIC; }
-	HRESULT Host(const DPN_APPLICATION_DESC*, IDirectPlay8Address**, DWORD, const void*, const void*, void*, DWORD)
-	{
-		return DPNERR_GENERIC;
-	}
-	HRESULT SetPeerInfo(const DPN_PLAYER_INFO*, PVOID, DPNHANDLE*, DWORD) { return DPNERR_GENERIC; }
-	HRESULT GetPeerInfo(DPNID, DPN_PLAYER_INFO*, DWORD*, DWORD) { return DPNERR_GENERIC; }
-	HRESULT Close(DWORD) { return DPNERR_GENERIC; }
-	HRESULT TerminateSession(void*, DWORD, DWORD) { return DPNERR_GENERIC; }
+		const DPN_APPLICATION_DESC* p_application,
+		IDirectPlay8Address* p_host,
+		IDirectPlay8Address* p_device,
+		const void* p_security,
+		const void* p_credentials,
+		const void* p_connectData,
+		DWORD p_connectDataSize,
+		void* p_playerContext,
+		void* p_asyncContext,
+		DPNHANDLE* p_handle,
+		DWORD p_flags
+	);
+	HRESULT SendTo(
+		DPNID p_target,
+		const DPN_BUFFER_DESC* p_buffers,
+		DWORD p_bufferCount,
+		DWORD p_timeOut,
+		void* p_context,
+		DPNHANDLE* p_handle,
+		DWORD p_flags
+	);
+	HRESULT GetSendQueueInfo(DPNID p_player, DWORD* p_messages, DWORD* p_bytes, DWORD p_flags);
+	HRESULT Host(
+		const DPN_APPLICATION_DESC* p_application,
+		IDirectPlay8Address** p_devices,
+		DWORD p_deviceCount,
+		const void* p_security,
+		const void* p_credentials,
+		void* p_playerContext,
+		DWORD p_flags
+	);
+	HRESULT SetPeerInfo(const DPN_PLAYER_INFO* p_info, PVOID p_context, DPNHANDLE* p_handle, DWORD p_flags);
+	HRESULT GetPeerInfo(DPNID p_player, DPN_PLAYER_INFO* p_info, DWORD* p_bytes, DWORD p_flags);
+	HRESULT Close(DWORD p_flags);
+	HRESULT TerminateSession(void* p_data, DWORD p_bytes, DWORD p_flags);
+
+	LONG m_references;
+	HostNetworkPeerState* m_state;
 };
 
-struct IDirectPlay8LobbiedApplication {
-	ULONG Release() { return 0; }
-	HRESULT Initialize(PVOID, PFNDPNMESSAGEHANDLER, DPNHANDLE*, DWORD) { return DPNERR_GENERIC; }
-	HRESULT Close(DWORD) { return DPNERR_GENERIC; }
+// The lobby connection (a lobby program starting the game): never one here.
+struct IDirectPlay8LobbiedApplication : IUnknown {
+	IDirectPlay8LobbiedApplication();
+	virtual ~IDirectPlay8LobbiedApplication() {}
+	virtual HRESULT STDMETHODCALLTYPE QueryInterface(const GUID& p_interface, void** p_object);
+	virtual ULONG STDMETHODCALLTYPE AddRef();
+	virtual ULONG STDMETHODCALLTYPE Release();
+	HRESULT Initialize(PVOID p_context, PFNDPNMESSAGEHANDLER p_handler, DPNHANDLE* p_handle, DWORD p_flags);
+	HRESULT Close(DWORD p_flags);
+
+	LONG m_references;
 };
 
 // Messages (the SDK's layout).
@@ -239,12 +282,9 @@ static const GUID CLSID_DirectPlay8Address =
 static const GUID IID_IDirectPlay8Address =
 	{0x83783300, 0x4063, 0x4c8a, {0x9d, 0xb3, 0x82, 0x83, 0x0a, 0x7f, 0xeb, 0x31}};
 
-// No network backend: no objects.
-inline HRESULT HostNetworkCreate(const GUID&, const GUID&, void** p_object)
-{
-	*p_object = NULL;
-	return E_NOINTERFACE;
-}
+// Creates a peer, an address or the lobby connection (hostnetworkudp.cpp);
+// fails without LR2_HOST_NETWORK_UDP.
+HRESULT HostNetworkCreate(const GUID& p_class, const GUID& p_interface, void** p_object);
 
 #endif // LR2_HOST_NETWORK_DPLAY
 
