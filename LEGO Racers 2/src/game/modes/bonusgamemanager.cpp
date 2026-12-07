@@ -96,6 +96,18 @@ extern const BonusGameDispatch g_arcticBonusGameDispatch;
 extern const BonusGameDispatch g_marsBonusGameDispatch;
 extern const BonusGameDispatch g_xalaxBonusGameDispatch;
 extern const BonusGameDispatch g_sandyBonusGameDispatch;
+static void __fastcall DestructBonusGameManager(GameObject*, void*);
+static void __fastcall DestructDinoBonusGame(GameObject*, void*);
+static GameObject* __fastcall DestroyDinoBonusGame(GameObject*, void*, LegoU32);
+static void __fastcall DestructArcticBonusGame(GameObject*, void*);
+static GameObject* __fastcall DestroyArcticBonusGame(GameObject*, void*, LegoU32);
+static void __fastcall DestructXalaxBonusGame(GameObject*, void*);
+static GameObject* __fastcall DestroyXalaxBonusGame(GameObject*, void*, LegoU32);
+static void __fastcall DestructMarsBonusGame(GameObject*, void*);
+static GameObject* __fastcall DestroyMarsBonusGame(GameObject*, void*, LegoU32);
+static void __fastcall DestructSandyBonusGame(GameObject*, void*);
+static GameObject* __fastcall DestroySandyBonusGame(GameObject*, void*, LegoU32);
+static GameObject* __fastcall DestroyBonusGameManager(GameObject*, void*, LegoU32);
 
 static void SetBonusTable(GameObject* p_manager, const BonusGameDispatch* p_table)
 {
@@ -240,6 +252,24 @@ void __fastcall BeginDinoBonusGame(BonusGameManager* p_manager, void*, LegoS32 p
 	p_manager->m_showTarget = 1;
 }
 
+// FUNCTION: LEGORACERS2 0x004954c0
+static GameObject* __fastcall DestroyDinoBonusGame(GameObject* p_object, void*, LegoU32 p_flags)
+{
+	DecompThiscallFunctionVoid(&DestructDinoBonusGame, p_object);
+	if ((p_flags & 1) != 0) {
+		FreeHeapMemory(p_object);
+	}
+	return p_object;
+}
+
+// The destructor proper: restores this game's table, then the base's.
+// FUNCTION: LEGORACERS2 0x004954e0
+static void __fastcall DestructDinoBonusGame(GameObject* p_object, void*)
+{
+	p_object->m_vtable = (const GameObjectDispatchView*) &g_dinoBonusGameDispatch;
+	DecompThiscallFunctionVoid(&DestructBonusGameManager, p_object);
+}
+
 // FUNCTION: LEGORACERS2 0x00495540
 void __fastcall RestartDinoBonusGame(BonusGameManager* p_manager, void*)
 {
@@ -292,6 +322,24 @@ void __fastcall BeginArcticBonusGame(BonusGameManager* p_manager, void*, LegoS32
 	p_manager->m_capacity = 5;
 	p_manager->m_showTarget = 1;
 	((ArcticBonusGame*) p_manager)->m_gravity = g_physicalLifecycleGravity;
+}
+
+// FUNCTION: LEGORACERS2 0x004956a0
+static GameObject* __fastcall DestroyArcticBonusGame(GameObject* p_object, void*, LegoU32 p_flags)
+{
+	DecompThiscallFunctionVoid(&DestructArcticBonusGame, p_object);
+	if ((p_flags & 1) != 0) {
+		FreeHeapMemory(p_object);
+	}
+	return p_object;
+}
+
+// The destructor proper: restores this game's table, then the base's.
+// FUNCTION: LEGORACERS2 0x004956c0
+static void __fastcall DestructArcticBonusGame(GameObject* p_object, void*)
+{
+	p_object->m_vtable = (const GameObjectDispatchView*) &g_arcticBonusGameDispatch;
+	DecompThiscallFunctionVoid(&DestructBonusGameManager, p_object);
 }
 
 // FUNCTION: LEGORACERS2 0x00495730
@@ -415,6 +463,24 @@ GameObject* __fastcall ConstructBonusGameManager(void* p_storage, void*)
 GameObject* ConstructSandyBonusGame(void*, void*);
 GameObject* ConstructMarsBonusGame(void*, void*);
 GameObject* ConstructXalaxBonusGame(void*, void*);
+
+// FUNCTION: LEGORACERS2 0x00496730
+static GameObject* __fastcall DestroyBonusGameManager(GameObject* p_object, void*, LegoU32 p_flags)
+{
+	DecompThiscallFunctionVoid(&DestructBonusGameManager, p_object);
+	if ((p_flags & 1) != 0) {
+		FreeHeapMemory(p_object);
+	}
+	return p_object;
+}
+
+// The base destructor: restores the bonus game table and runs ~GameObject.
+// FUNCTION: LEGORACERS2 0x00496750
+static void __fastcall DestructBonusGameManager(GameObject* p_object, void*)
+{
+	p_object->m_vtable = (const GameObjectDispatchView*) &g_bonusGameDispatch;
+	p_object->GameObject::~GameObject();
+}
 
 // Creates the bonus game manager for the world (0 sandy, 1 arctic, 2 dino,
 // 3 mars, anything else xalax) and runs its setup. As in retail, a failed
@@ -1195,6 +1261,24 @@ void __fastcall BeginXalaxBonusGame(BonusGameManager* p_manager, void*, LegoS32 
 	p_manager->m_showTarget = 1;
 }
 
+// FUNCTION: LEGORACERS2 0x004982e0
+static GameObject* __fastcall DestroyXalaxBonusGame(GameObject* p_object, void*, LegoU32 p_flags)
+{
+	DecompThiscallFunctionVoid(&DestructXalaxBonusGame, p_object);
+	if ((p_flags & 1) != 0) {
+		FreeHeapMemory(p_object);
+	}
+	return p_object;
+}
+
+// The destructor proper: restores this game's table, then the base's.
+// FUNCTION: LEGORACERS2 0x00498300
+static void __fastcall DestructXalaxBonusGame(GameObject* p_object, void*)
+{
+	p_object->m_vtable = (const GameObjectDispatchView*) &g_xalaxBonusGameDispatch;
+	DecompThiscallFunctionVoid(&DestructBonusGameManager, p_object);
+}
+
 // FUNCTION: LEGORACERS2 0x00498360
 void __fastcall RestartXalaxBonusGame(BonusGameManager* p_manager, void*)
 {
@@ -1259,6 +1343,24 @@ void __fastcall BeginMarsBonusGame(BonusGameManager* p_manager, void*, LegoS32 p
 	p_manager->m_showTarget = 1;
 }
 
+// FUNCTION: LEGORACERS2 0x00498440
+static GameObject* __fastcall DestroyMarsBonusGame(GameObject* p_object, void*, LegoU32 p_flags)
+{
+	DecompThiscallFunctionVoid(&DestructMarsBonusGame, p_object);
+	if ((p_flags & 1) != 0) {
+		FreeHeapMemory(p_object);
+	}
+	return p_object;
+}
+
+// The destructor proper: restores this game's table, then the base's.
+// FUNCTION: LEGORACERS2 0x00498460
+static void __fastcall DestructMarsBonusGame(GameObject* p_object, void*)
+{
+	p_object->m_vtable = (const GameObjectDispatchView*) &g_marsBonusGameDispatch;
+	DecompThiscallFunctionVoid(&DestructBonusGameManager, p_object);
+}
+
 // As in retail, the Mars restart keeps the time limit set by Begin (it
 // tests the variant but sets no limit).
 // STUB: LEGORACERS2 0x004984c0
@@ -1317,6 +1419,24 @@ void __fastcall BeginSandyBonusGame(BonusGameManager* p_manager, void*, LegoS32 
 	sandy->m_blinkTimer = 0;
 	sandy->m_taxiState = SandyBonusGame::e_taxiEmpty;
 	sandy->m_ejectTimer = 0;
+}
+
+// FUNCTION: LEGORACERS2 0x00498610
+static GameObject* __fastcall DestroySandyBonusGame(GameObject* p_object, void*, LegoU32 p_flags)
+{
+	DecompThiscallFunctionVoid(&DestructSandyBonusGame, p_object);
+	if ((p_flags & 1) != 0) {
+		FreeHeapMemory(p_object);
+	}
+	return p_object;
+}
+
+// The destructor proper: restores this game's table, then the base's.
+// FUNCTION: LEGORACERS2 0x00498630
+static void __fastcall DestructSandyBonusGame(GameObject* p_object, void*)
+{
+	p_object->m_vtable = (const GameObjectDispatchView*) &g_sandyBonusGameDispatch;
+	DecompThiscallFunctionVoid(&DestructBonusGameManager, p_object);
 }
 
 // FUNCTION: LEGORACERS2 0x004986b0
@@ -1776,20 +1896,21 @@ void __fastcall DrawSandyBonusGame(GameObject* p_object, void*)
 }
 
 // The six class tables. Every class shares the GameObject slots except the
-// draw slot of Sandy; retail has one deleting destructor per class, each
-// only restoring its own table before ~GameObject, so all use
-// GameObjectBaseDestroy. The base class leaves slot +0x68 pure.
-#define BONUS_GAME_OBJECT_SLOTS(p_draw)                                                                             \
-	&GameObjectBaseDestroy, &GameObjectBaseApplyChildTransform, &GameObjectBaseNoOp, &GameObjectBaseNoOp,          \
-		&InitializeBonusGameManager, &GameObjectBaseTrue, &UpdateBonusGameManager, &RemoveBonusGameManager,        \
-		&GameObjectBaseZero, &GameObjectBaseZero, &GameObjectBaseNoOp, &GameObjectBaseNoOp, p_draw,                \
-		&GameObjectBaseNoOpOneArgument, &GameObjectBaseZero, &GameObjectBaseNoOpTwoArguments, &GameObjectBaseZero, \
-		&GameObjectBaseZeroTwoArguments, &GameObjectBaseUpdateRegion, &GameObjectBaseNoOpOneArgument,              \
+// draw slot of Sandy and the deleting destructor: retail has one per class,
+// restoring its own table and then the base class's before ~GameObject.
+// The base class leaves slot +0x68 pure.
+#define BONUS_GAME_OBJECT_SLOTS(p_destroy, p_draw)                                                                     \
+	p_destroy, &GameObjectBaseApplyChildTransform, &GameObjectBaseNoOp, &GameObjectBaseNoOp,                           \
+		&InitializeBonusGameManager, &GameObjectBaseTrue, &UpdateBonusGameManager, &RemoveBonusGameManager,            \
+		&GameObjectBaseZero, &GameObjectBaseZero, &GameObjectBaseNoOp, &GameObjectBaseNoOp, p_draw,                    \
+		&GameObjectBaseNoOpOneArgument, &GameObjectBaseZero, &GameObjectBaseNoOpTwoArguments, &GameObjectBaseZero,     \
+		&GameObjectBaseZeroTwoArguments, &GameObjectBaseUpdateRegion, &GameObjectBaseNoOpOneArgument,                  \
 		&FoyerManagerGetObjectSize
 
 // Retail table 0x00534574.
+// GLOBAL: LEGORACERS2 0x00534574
 extern const BonusGameDispatch g_bonusGameDispatch = {
-	BONUS_GAME_OBJECT_SLOTS(&GameObjectBaseNoOp),
+	BONUS_GAME_OBJECT_SLOTS(&DestroyBonusGameManager, &GameObjectBaseNoOp),
 	&BeginBonusGame,
 	&RestartBonusGame,
 	&QuitBonusGame,
@@ -1808,8 +1929,9 @@ extern const BonusGameDispatch g_bonusGameDispatch = {
 };
 
 // Retail table 0x00534780.
+// GLOBAL: LEGORACERS2 0x00534780
 extern const BonusGameDispatch g_sandyBonusGameDispatch = {
-	BONUS_GAME_OBJECT_SLOTS(&DrawSandyBonusGame),
+	BONUS_GAME_OBJECT_SLOTS(&DestroySandyBonusGame, &DrawSandyBonusGame),
 	&BeginSandyBonusGame,
 	&RestartSandyBonusGame,
 	&QuitBonusGame,
@@ -1828,8 +1950,9 @@ extern const BonusGameDispatch g_sandyBonusGameDispatch = {
 };
 
 // Retail table 0x00534334.
+// GLOBAL: LEGORACERS2 0x00534334
 extern const BonusGameDispatch g_dinoBonusGameDispatch = {
-	BONUS_GAME_OBJECT_SLOTS(&GameObjectBaseNoOp),
+	BONUS_GAME_OBJECT_SLOTS(&DestroyDinoBonusGame, &GameObjectBaseNoOp),
 	&BeginDinoBonusGame,
 	&RestartDinoBonusGame,
 	&QuitBonusGame,
@@ -1848,8 +1971,9 @@ extern const BonusGameDispatch g_dinoBonusGameDispatch = {
 };
 
 // Retail table 0x005343dc.
+// GLOBAL: LEGORACERS2 0x005343dc
 extern const BonusGameDispatch g_arcticBonusGameDispatch = {
-	BONUS_GAME_OBJECT_SLOTS(&GameObjectBaseNoOp),
+	BONUS_GAME_OBJECT_SLOTS(&DestroyArcticBonusGame, &GameObjectBaseNoOp),
 	&BeginArcticBonusGame,
 	&RestartArcticBonusGame,
 	&QuitBonusGame,
@@ -1868,8 +1992,9 @@ extern const BonusGameDispatch g_arcticBonusGameDispatch = {
 };
 
 // Retail table 0x005346ac.
+// GLOBAL: LEGORACERS2 0x005346ac
 extern const BonusGameDispatch g_marsBonusGameDispatch = {
-	BONUS_GAME_OBJECT_SLOTS(&GameObjectBaseNoOp),
+	BONUS_GAME_OBJECT_SLOTS(&DestroyMarsBonusGame, &GameObjectBaseNoOp),
 	&BeginMarsBonusGame,
 	&RestartMarsBonusGame,
 	&QuitBonusGame,
@@ -1888,8 +2013,9 @@ extern const BonusGameDispatch g_marsBonusGameDispatch = {
 };
 
 // Retail table 0x00534610.
+// GLOBAL: LEGORACERS2 0x00534610
 extern const BonusGameDispatch g_xalaxBonusGameDispatch = {
-	BONUS_GAME_OBJECT_SLOTS(&GameObjectBaseNoOp),
+	BONUS_GAME_OBJECT_SLOTS(&DestroyXalaxBonusGame, &GameObjectBaseNoOp),
 	&BeginXalaxBonusGame,
 	&RestartXalaxBonusGame,
 	&QuitBonusGame,

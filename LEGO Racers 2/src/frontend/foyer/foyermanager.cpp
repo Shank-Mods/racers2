@@ -39,7 +39,7 @@ LegoU32 __fastcall IsFoyerSceneRunning(FoyerSceneResourceView*, void*);    // 48
 LegoS32 __fastcall GetFoyerSelectedObjectIndex(void*, void*, LegoU32 p_mode);         // 411cb0
 LegoS32 __fastcall CheckFoyerHotSpotActivation(void*, void*, const LegoFloat* p_state); // 43c330
 void __stdcall SetFoyerSceneParameter(LegoU32 p_value);                               // 43b1f0
-void __fastcall StartFoyerSceneSelectionTransition(FoyerManager*, LegoU32 p_state);
+void __fastcall StartFoyerSceneSelectionTransition(FoyerManager*, void*, LegoU32 p_state);
 void __fastcall StartControllerMusic(GameController*, void*, LegoS32, LegoS32); // 40a290
 void __fastcall ClearFoyerNpcText(GameObject*, void*);                          // 460070
 LegoU32 __fastcall GetFoyerInputMask(SecondaryManagerMediaState*, void*);       // 42b330
@@ -56,6 +56,7 @@ struct FoyerSceneManagerDispatchView {
 
 extern LegoU8 g_simulationSchedulerInitialized;
 
+// GLOBAL: LEGORACERS2 0x00530e54
 extern const FoyerManagerDispatch g_foyerManagerDispatch = {
 	&FoyerManagerDestroy,        &GameObjectBaseApplyChildTransform,
 	&GameObjectBaseNoOp,         &GameObjectBaseNoOp,
@@ -113,23 +114,24 @@ FoyerManager::FoyerManager(GameObjectTemplate* p_template) : GameObject(0x900, p
 	m_vtable = (const GameObjectDispatchView*) &g_foyerManagerDispatch;
 }
 
-namespace
-{
-void PrepareFoyerManagerForDestruction(GameObject* p_object)
-{
-	p_object->m_vtable = (const GameObjectDispatchView*) &g_foyerManagerDispatch;
-	p_object->GameObject::~GameObject();
-}
-} // namespace
+static void __fastcall DestructFoyerManager(GameObject* p_object, void*);
 
-// STUB: LEGORACERS2 0x0043a390
+// FUNCTION: LEGORACERS2 0x0043a390
 GameObject* __fastcall FoyerManagerDestroy(GameObject* p_object, void*, LegoU32 p_flags)
 {
-	PrepareFoyerManagerForDestruction(p_object);
+	DecompThiscallFunctionVoid(&DestructFoyerManager, p_object);
 	if ((p_flags & 1) != 0) {
 		FreeHeapMemory(p_object);
 	}
 	return p_object;
+}
+
+// The destructor proper: restores the table and runs the base destructor.
+// FUNCTION: LEGORACERS2 0x0043a3b0
+static void __fastcall DestructFoyerManager(GameObject* p_object, void*)
+{
+	p_object->m_vtable = (const GameObjectDispatchView*) &g_foyerManagerDispatch;
+	p_object->GameObject::~GameObject();
 }
 
 // FUNCTION: LEGORACERS2 0x0043a3c0
@@ -400,10 +402,10 @@ LegoU32 __fastcall FoyerManagerUpdate(GameObject* p_object, void*, LegoFloat p_e
 }
 
 // PS2 FoyerManager::QuitFoyer: fades out, then state 8 leaves the foyer.
-// STUB: LEGORACERS2 0x0043aab0
+// FUNCTION: LEGORACERS2 0x0043aab0
 void __fastcall QuitFoyerManager(GameObject* p_manager, void*)
 {
-	StartFoyerSceneSelectionTransition((FoyerManager*) p_manager, 8);
+	DecompThiscallFunctionVoid(&StartFoyerSceneSelectionTransition, (FoyerManager*) p_manager, 8);
 }
 
 // FUNCTION: LEGORACERS2 0x0043aac0
@@ -424,7 +426,7 @@ void __fastcall ApplyFoyerSceneSelection(GameObject* p_manager, void*, LegoU32 p
 		manager->m_state = 4;
 	}
 	else {
-		StartFoyerSceneSelectionTransition(manager, 4);
+		DecompThiscallFunctionVoid(&StartFoyerSceneSelectionTransition, manager, 4);
 	}
 	*(LegoS32*) ((LegoU8*) g_gameController.m_unk0x8c + 0x1df0) = (LegoS32) p_selection - 1;
 }
@@ -436,12 +438,12 @@ void __fastcall ApplyFoyerSceneSelection(GameObject* p_manager, void*, LegoU32 p
 void __fastcall GoToFoyerBonusGame(GameObject* p_manager, void*, LegoU32 p_bonus, LegoU32 p_vortex)
 {
 	g_gameControllerSession->m_track = p_bonus + 1;
-	StartFoyerSceneSelectionTransition((FoyerManager*) p_manager, 6);
+	DecompThiscallFunctionVoid(&StartFoyerSceneSelectionTransition, (FoyerManager*) p_manager, 6);
 	*(LegoS32*) ((LegoU8*) g_gameController.m_unk0x8c + 0x1df0) = (LegoS32) p_vortex + 5;
 }
 
 // STUB: LEGORACERS2 0x0043ab70
-void __fastcall StartFoyerSceneSelectionTransition(FoyerManager* p_manager, LegoU32 p_state)
+void __fastcall StartFoyerSceneSelectionTransition(FoyerManager* p_manager, void*, LegoU32 p_state)
 {
 	p_manager->m_state = 3;
 	p_manager->m_previousState = p_state;

@@ -152,16 +152,17 @@ void __fastcall RemoveAwardDisplay(GameObject* p_object, void*)
 
 // Switches to the award model as soon as the award is earned; returns 1 on
 // that update only.
-// STUB: LEGORACERS2 0x00439290
+// FUNCTION: LEGORACERS2 0x00439290
 LegoU32 __fastcall UpdateAwardDisplay(GameObject* p_object, void*, LegoU32)
 {
 	AwardDisplay* display = (AwardDisplay*) p_object;
+	LegoU32 shown = 0;
 	if (display->m_showingAward == 0 && display->IsAwardEarned()) {
 		display->m_showingAward = 1;
 		display->GetBinding()->m_model = display->m_awardModel;
-		return 1;
+		shown = 1;
 	}
-	return 0;
+	return shown;
 }
 
 // STUB: LEGORACERS2 0x004392d0

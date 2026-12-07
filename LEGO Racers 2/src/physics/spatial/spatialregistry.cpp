@@ -26,10 +26,10 @@ SpatialLinkRegistry::SpatialLinkRegistry(SpatialSlotAllocator* p_allocator)
 	m_vtable = &g_spatialRegistryDispatch;
 }
 
-// STUB: LEGORACERS2 0x004f5160
+// FUNCTION: LEGORACERS2 0x004f5160
 LegoS32 SpatialLinkRegistry::Insert(SpatialIndexLink* p_link)
 {
-	return m_allocator->GetNodeIndex(InsertValue(p_link));
+	return GetNodeIndex(InsertValue(p_link));
 }
 
 // FUNCTION: LEGORACERS2 0x004f5180

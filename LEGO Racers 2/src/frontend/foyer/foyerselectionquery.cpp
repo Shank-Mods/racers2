@@ -127,11 +127,14 @@ LegoU32 __fastcall IsFoyerModeProgressSet(const LegoU32* p_flags, void*, LegoU32
 	return HasFoyerModeProgress(p_flags, p_mode);
 }
 
-// STUB: LEGORACERS2 0x00410eb0
+// FUNCTION: LEGORACERS2 0x00410eb0
 LegoU32 __fastcall IsFoyerModeProgressMapped(const LegoU32* p_flags, void*, LegoU32 p_mode)
 {
-	LegoS32 index = MapFoyerProgressIndex(p_mode);
-	return index < 0 ? 0 : HasFoyerModeProgress(p_flags, (LegoU32) index);
+	LegoS32 index = DecompThiscallFunction(&GetFoyerProgressModeIndex, (void*) p_flags, p_mode);
+	if (index == -1) {
+		return 0;
+	}
+	return DecompThiscallFunction(&IsFoyerModeProgressSet, p_flags, (LegoU32) index);
 }
 
 // STUB: LEGORACERS2 0x00410ee0

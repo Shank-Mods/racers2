@@ -288,6 +288,14 @@ MenuChoiceSelector::MenuChoiceSelector() : MenuWidgetBase(-1)
 	}
 }
 
+// The destructor body: restores the selector's table, then the base widget's.
+// FUNCTION: LEGORACERS2 0x0041b0c0
+void MenuChoiceSelector::Destruct()
+{
+	m_vtable = &g_menuChoiceSelectorDispatch;
+	RestoreBaseDispatch();
+}
+
 // FUNCTION: LEGORACERS2 0x0041b510
 void MenuChoiceSelector::Destroy()
 {

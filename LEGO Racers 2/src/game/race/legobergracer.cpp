@@ -43,7 +43,7 @@ static void SetLegoBergRacerAction(LegoBergRacer* p_racer, LegoS32 p_action);
 static void UpdateLegoBergRacerStanding(LegoBergRacer* p_racer, LegoFloat p_elapsed);
 static void UpdateLegoBergRacerWalking(LegoBergRacer* p_racer, LegoFloat p_elapsed);
 static void LoadLegoBergRacerSounds(LegoBergRacer* p_racer);
-static void ReleaseLegoBergRacerSounds(LegoBergRacer* p_racer);
+static void __fastcall ReleaseLegoBergRacerSounds(LegoBergRacer* p_racer, void*);
 
 // Retail table 0x005313c4: LegoMechRacer's (0x0053175c) apart from the
 // set-up, update, removal, entry and hit slots.
@@ -230,7 +230,7 @@ static void __fastcall RemoveLegoBergRacer(GameObject* p_object, void*)
 	((GameObjectModelBinding*) racer->m_mobile->m_unk0x48)->ReleaseCharacterVisualModelBinding(0, 0, 1);
 	BossWalkerBody* body = racer->m_body;
 	DecompThiscallVoid(&body->m_vtable->m_remove, (GameObject*) body);
-	ReleaseLegoBergRacerSounds(racer);
+	DecompThiscallFunctionVoid(&ReleaseLegoBergRacerSounds, racer);
 	body = racer->m_body;
 	if (body != NULL) {
 		DecompThiscall(&body->m_vtable->m_destroy, (GameObject*) body, (LegoU32) 1);
@@ -456,8 +456,8 @@ static void LoadLegoBergRacerSounds(LegoBergRacer* p_racer)
 	cues[1].m_source = 0;
 }
 
-// STUB: LEGORACERS2 0x0043e980
-static void ReleaseLegoBergRacerSounds(LegoBergRacer* p_racer)
+// FUNCTION: LEGORACERS2 0x0043e980
+static void __fastcall ReleaseLegoBergRacerSounds(LegoBergRacer* p_racer, void*)
 {
 	AudioService* audio = GetAudioService(1);
 	DecompThiscallVoid(&audio->m_vtable->m_releaseSource, audio, WalkerField<AudioSourceRecord*>(p_racer->m_body, 0x30c));

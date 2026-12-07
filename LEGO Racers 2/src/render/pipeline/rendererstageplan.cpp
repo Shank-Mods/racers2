@@ -18,14 +18,14 @@ LegoU32 RendererTextureStageManager::MaskWithoutHighestPriorityStage(LegoU32 p_s
 	return p_stageMask & ~(1 << selectedStage);
 }
 
-// STUB: LEGORACERS2 0x004e24c0
+// FUNCTION: LEGORACERS2 0x004e24c0
 RendererSubrecordGroup* RendererTextureStageManager::FindSubrecordGroup(LegoU32 p_key)
 {
 	LegoS8 groupIndex = (LegoS8) m_recordIndexCache[p_key];
-	if (groupIndex == -1) {
-		return NULL;
+	if (groupIndex != -1) {
+		return &m_subrecordGroups[groupIndex];
 	}
-	return &m_subrecordGroups[groupIndex];
+	return NULL;
 }
 
 // FUNCTION: LEGORACERS2 0x004e2730

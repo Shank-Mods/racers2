@@ -3,14 +3,14 @@
 #include "frontend/overlay/textboxmanager.h"
 #include "scene/scripts/foyerscene.h"
 
-// STUB: LEGORACERS2 0x00460070
+// FUNCTION: LEGORACERS2 0x00460070
 void __fastcall ClearFoyerNpcText(GameObject* p_textState, void*)
 {
 	LegoU8* state = (LegoU8*) p_textState;
 	if (*(LegoS32*) (state + 0x5c) != -1) {
 		GameObject* textObject = *(GameObject**) (state + 0x60);
 		if (textObject != NULL && *(LegoU32*) ((LegoU8*) textObject + 0x58) != 0) {
-			ClearTextBoxManagerResources(textObject, NULL);
+			DecompThiscallFunctionVoid(&ClearTextBoxManagerResources, textObject);
 			*(GameObject**) (state + 0x60) = NULL;
 		}
 		*(LegoS32*) (state + 0x5c) = -1;

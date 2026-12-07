@@ -189,13 +189,13 @@ LegoU32 __fastcall UpdateScheduledActionState(FoyerSceneScheduledAction* p_actio
 
 // The owning object's size (GameObject +0x50) of a body, or 0 without one;
 // the angle zoom curve frames it.
-// STUB: LEGORACERS2 0x0045d460
+// FUNCTION: LEGORACERS2 0x0045d460
 LegoFloat __fastcall GetScheduledActionContextValue(FoyerSceneScheduledAction*, void*, void* p_context)
 {
-	if (p_context == NULL) {
-		return 0.0f;
+	if (p_context != NULL) {
+		return ((GameLifecycleComponent*) p_context)->m_owner->m_unk0x50;
 	}
-	return ((GameLifecycleComponent*) p_context)->m_owner->m_unk0x50;
+	return 0.0f;
 }
 
 // STUB: LEGORACERS2 0x0045d480
@@ -352,7 +352,7 @@ Vector3* __fastcall UpdateScheduledPathPoint(void* p_context, void*, LegoFloat p
 {
 	ScheduledPathView* p_path = (ScheduledPathView*) p_context;
 	if (p_path->m_hasDynamicControl != 0) {
-		UpdateScheduledPathControl(p_path, NULL);
+		DecompThiscallFunctionVoid(&UpdateScheduledPathControl, p_path);
 	}
 	LegoS32 segmentIndex; // output only
 	p_path->m_path->FUN_004d1d90(&p_path->m_position, p_path->m_path->m_totalLength * p_fraction, &segmentIndex);

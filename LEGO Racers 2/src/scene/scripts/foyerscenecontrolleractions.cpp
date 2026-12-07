@@ -64,17 +64,20 @@ void __fastcall SetFoyerControllerRunMenu(GameObject* p_controller)
 	}
 }
 
-// STUB: LEGORACERS2 0x00447a00
+// FUNCTION: LEGORACERS2 0x00447a00
 void __fastcall SetFoyerControllerMenuLoop(GameObject* p_controller, void*)
 {
-	CharacterVisual* visual = (CharacterVisual*) *(LegoU32*) ((LegoU8*) p_controller + 0x1f4);
-	SetCharacterVisualMode(visual, NULL, 6);
+	DecompThiscallFunctionVoid(
+		&SetCharacterVisualMode,
+		(CharacterVisual*) *(LegoU32*) ((LegoU8*) p_controller + 0x1f4),
+		6
+	);
 	*(LegoU32*) ((LegoU8*) p_controller + 0xdc) = 4;
-	ApplyFoyerControllerSceneAction(
+	DecompThiscallFunctionVoid(
+		&ApplyFoyerControllerSceneAction,
 		p_controller,
-		NULL,
 		*(GameObject**) ((LegoU8*) p_controller + 0x1e8),
-		visual->m_body
+		((CharacterVisual*) *(LegoU32*) ((LegoU8*) p_controller + 0x1f4))->m_body
 	);
 }
 

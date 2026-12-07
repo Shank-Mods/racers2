@@ -13,6 +13,7 @@ struct NpcTextSpeaker {
 struct LocalizedStringTable;
 DECOMP_SIZE_ASSERT(NpcTextSpeaker, 0x14);
 extern const NpcTextSpeaker g_npcTextSpeakers[63];
+extern LegoFloat g_npcTextCharacterInterval; // 0x00530a04, seconds per revealed character
 LegoS32 __stdcall GetNpcTextPlayerPortrait(const LegoU32* p_parts);
 
 struct NpcTextManager : GameObject {

@@ -175,12 +175,12 @@ static void InitializeDefaultSizeFoyerTemplate()
 	);
 }
 
-// STUB: LEGORACERS2 0x0047b590
+// FUNCTION: LEGORACERS2 0x0047b590
 FoyerAssetCache* __cdecl GetFoyerAssetCache()
 {
 	if ((g_foyerAssetCacheInitialized & 1) == 0) {
 		g_foyerAssetCacheInitialized |= 1;
-		ResetFoyerAssetCache(&g_foyerAssetCache, NULL);
+		DecompThiscallFunctionVoid(&ResetFoyerAssetCache, &g_foyerAssetCache);
 		atexit(FoyerAssetCacheExitCallback);
 	}
 	return &g_foyerAssetCache;

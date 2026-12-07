@@ -63,8 +63,9 @@ LegoU32 DisplayRenderer::GetDotProductStageFlag(LegoU32 p_flags)
 // STUB: LEGORACERS2 0x004aeb70
 LegoBool32 DisplayRenderer::SupportsExtendedTextureStages()
 {
-	if (m_vtable->m_usesHardwareVertexProcessing(this, NULL) && m_vtable->m_hasPreferredDepthFormat(this, NULL) == 1 &&
-		m_unk0x4d0 > 9 && m_unk0x4d4 > 8) {
+	if (DecompThiscallTable(m_vtable, &RendererDispatchView::m_usesHardwareVertexProcessing, this) &&
+		DecompThiscallTable(m_vtable, &RendererDispatchView::m_hasPreferredDepthFormat, this) == 1 && m_unk0x4d0 > 9 &&
+		m_unk0x4d4 > 8) {
 		return TRUE;
 	}
 	return FALSE;

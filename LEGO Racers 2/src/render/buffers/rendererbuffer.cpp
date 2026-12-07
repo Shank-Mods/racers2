@@ -32,11 +32,13 @@ void RendererLookupTableState::Initialize(
 	Clear();
 }
 
-// STUB: LEGORACERS2 0x004bd6d0
+// FUNCTION: LEGORACERS2 0x004bd6d0
 void RendererLookupTableState::ReleaseStorage()
 {
-	GetMemoryHeap()->Free(m_bucketHeads);
-	GetMemoryHeap()->Free(m_bucketTails);
+	MemoryHeap* heap = GetMemoryHeap();
+	heap->Free(m_bucketHeads);
+	heap = GetMemoryHeap();
+	heap->Free(m_bucketTails);
 	FreeHeapMemory(m_entryStorage);
 }
 

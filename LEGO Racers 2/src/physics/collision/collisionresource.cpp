@@ -32,11 +32,12 @@ void* CollisionServiceObject::RelocateResourceData(void* p_data)
 	return resource->Relocate(resource) != NULL ? p_data : NULL;
 }
 
-// STUB: LEGORACERS2 0x004f4e10
+// FUNCTION: LEGORACERS2 0x004f4e10
 LegoU32 CollisionServiceObject::FreeResourceData(void** p_data)
 {
 	if (*p_data != NULL) {
-		GetMemoryHeap()->Free(*p_data);
+		MemoryHeap* heap = GetMemoryHeap();
+		heap->Free(*p_data);
 	}
 	*p_data = NULL;
 	return 0;

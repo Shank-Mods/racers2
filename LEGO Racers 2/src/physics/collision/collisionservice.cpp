@@ -247,18 +247,16 @@ void __fastcall CollisionServiceSetTransform(
 	}
 }
 
-// STUB: LEGORACERS2 0x004f4cf0
+// FUNCTION: LEGORACERS2 0x004f4cf0
 CollisionProxy* CollisionServiceObject::CreateProxy(CollisionModelView* p_model, LegoU32 p_tag)
 {
-	if (p_model == NULL) {
-		return NULL;
+	if (p_model != NULL) {
+		void* storage = AllocateHeapMemory(sizeof(CollisionProxy));
+		if (storage != NULL) {
+			return new (storage) CollisionProxy(p_model, p_tag);
+		}
 	}
-
-	void* storage = AllocateHeapMemory(sizeof(CollisionProxy));
-	if (storage == NULL) {
-		return NULL;
-	}
-	return new (storage) CollisionProxy(p_model, p_tag);
+	return NULL;
 }
 
 // Builds the collision resource for a terrain: a terrain model is

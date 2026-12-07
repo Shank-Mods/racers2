@@ -100,6 +100,7 @@ const GameObjectDispatchView g_reverbGatewayObjectDispatch = {
 };
 
 extern const GameObjectDispatchView g_reverbInitObjectDispatch;
+// GLOBAL: LEGORACERS2 0x005312a8
 const GameObjectDispatchView g_reverbInitObjectDispatch = {
 	&GameObjectBaseDestroy,
 	&GameObjectBaseApplyChildTransform,
@@ -198,23 +199,29 @@ ReverbVolumeView* ReverbVolumeView::ConstructReverbAreaObject(GameObjectTemplate
 	return this;
 }
 
-// STUB: LEGORACERS2 0x0043ce60
+// FUNCTION: LEGORACERS2 0x0043ce60
 GameObject* __fastcall DestroyReverbArea(GameObject* p_object, void*, LegoU32 p_freeMemory)
 {
 	p_object->m_vtable = &g_reverbAreaObjectDispatch;
 	((ReverbManager*) g_gameController.m_reverbManager)->Reset();
-	return DecompThiscallFunction(&GameObjectBaseDestroy, p_object, p_freeMemory);
+	p_object->GameObject::~GameObject();
+	if ((p_freeMemory & 1) != 0) {
+		FreeHeapMemory(p_object);
+	}
+	return p_object;
 }
 
-// STUB: LEGORACERS2 0x0043ced0
+// FUNCTION: LEGORACERS2 0x0043ced0
 GameObject* __fastcall ConstructReverbArea(GameObjectFactoryEntry*, void*, LegoU32, GameObjectTemplate* p_template)
 {
-	p_template->m_flags |= 4;
-	void* storage = AllocateHeapMemory(0x8c);
-	if (storage == NULL) {
-		return NULL;
+	if ((p_template->m_flags & 4) != 4) {
+		p_template->m_flags |= 4;
 	}
-	return ((ReverbVolumeView*) storage)->ConstructReverbAreaObject(p_template);
+	void* storage = AllocateHeapMemory(0x8c);
+	if (storage != NULL) {
+		return ((ReverbVolumeView*) storage)->ConstructReverbAreaObject(p_template);
+	}
+	return NULL;
 }
 
 // STUB: LEGORACERS2 0x0043cf40
@@ -285,24 +292,29 @@ GameObject* __fastcall ConstructReverbGateway(
 	return plane;
 }
 
-// STUB: LEGORACERS2 0x0043d290
+// FUNCTION: LEGORACERS2 0x0043d290
 GameObject* __fastcall DestroyReverbGateway(GameObject* p_object, void*, LegoU32 p_freeMemory)
 {
 	p_object->m_vtable = &g_reverbGatewayObjectDispatch;
 	((ReverbManager*) g_gameController.m_reverbManager)->Reset();
-	return DecompThiscallFunction(&GameObjectBaseDestroy, p_object, p_freeMemory);
+	p_object->GameObject::~GameObject();
+	if ((p_freeMemory & 1) != 0) {
+		FreeHeapMemory(p_object);
+	}
+	return p_object;
 }
 
-// STUB: LEGORACERS2 0x0043dd20
+// FUNCTION: LEGORACERS2 0x0043dd20
 GameObject* __fastcall ConstructReverbInit(GameObjectFactoryEntry*, void*, LegoU32, GameObjectTemplate* p_template)
 {
 	void* storage = AllocateHeapMemory(0x58);
-	if (storage == NULL) {
-		return NULL;
+	if (storage != NULL) {
+		GameObject* object = (GameObject*) storage;
+		new (object) GameObject(e_gameObjectClass10, p_template, NULL);
+		object->m_vtable = &g_reverbInitObjectDispatch;
+		return object;
 	}
-	GameObject* object = new (storage) GameObject(e_gameObjectClass10, p_template, NULL);
-	object->m_vtable = &g_reverbInitObjectDispatch;
-	return object;
+	return NULL;
 }
 
 // FUNCTION: LEGORACERS2 0x0043dd60

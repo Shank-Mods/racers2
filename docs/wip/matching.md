@@ -3376,6 +3376,97 @@ Skipped, with reasons:
   files (frontend/foyer, scene/scripts, game/race racehud/racesupport,
   platform gamewindow, network) because the new target list named them.
 
+### Round 3 (low-hanging fruit, 2026-12-07)
+
+Branch from work/thiscall-windows 3f09446f. Targets: the two one-line fixes
+from round 2, comparison-setup fixes, `D:/lr2-work/lowfruit-small-stubs.csv`
+(220 small STUBs at 50-90%) and `D:/lr2-work/lowfruit-unwritten-tiny.csv`
+(110 tiny inventory functions with no report row). Scratch scripts in
+`E:\lr2-work\handmatch3\scr` (`show.py` source + compact diff per address,
+`xref.py` retail callers/pointers, `dtor.py` the out-of-line destructor
+rewrite, `mapchk.py` fold check, `ed.py` spec-file edits).
+**Exact (non-STUB) 3120 -> 3235 (+115); compare.py 3145/6612 -> 3260/6613.**
+compare.py exit 0 and compare_progress 3016/3016 after every batch;
+audit_swaps flags only the two NULL stores reordered in the DirectSound
+provider constructors (independent fields).
+
+Counts: item 1 both (QuerySegment calls `Destroy`, a `jmp Detach`;
+GetMoviePlayer with the table labelled). Item 2: 7 (MatchesPath, the audio
+service atexit wrapper, GetAudioService, DestructAudioService and its three
+record destructor tail calls) plus GetMainWindow. Item 3: 76 of the 220.
+Item 4: 15 of the 110. 15 more came along (callers and sibling helpers).
+
+What worked (in order of yield):
+
+- **NULL-EDX bridges** (`xor edx, edx` in the draft): DecompThiscallFunction /
+  DecompThiscall / DecompThiscallTable for the call. Still the biggest
+  source. `StartFoyerSceneSelectionTransition` really takes its state on the
+  stack (retail `ret 4`); the draft passed it in EDX.
+- **Out-of-line destructor bodies.** Many retail Destroy functions call a
+  helper `mov [ecx], table; jmp base-destructor`; the draft inlined the two
+  statements. Writing the helper (static `__fastcall`, called through
+  DecompThiscallFunctionVoid, placed after its caller) fixes both: race
+  manager, start lights, start of race, text box manager, foyer scene
+  resource, foyer manager, car display name, menu choice selector,
+  character visual (the existing `~CharacterVisual`, now annotated), the six
+  bonus games and their base (slot 0 of each table now its own Destroy).
+  `dtor.py` finds and rewrites the simple shape.
+- **Branch shape**: null/failure checks written as `if (ok) { ...; return x; }
+  return NULL;` where retail falls through to a shared exit, and separate
+  `if`s where retail has one `xor eax, eax; ret` per condition.
+- **Heap pointer first**: `MemoryHeap* heap = GetMemoryHeap(); heap->Free(p);`
+  when retail loads the argument after the call.
+- **GLOBAL labels** for dispatch tables (slots checked against retail):
+  movie player, foyer scene resource, foyer manager, reverb init, overlay
+  records, car display name (object and transform), character visual,
+  six bonus-game tables; the explosion boulder labels moved from inside the
+  startup constructor to the declarations.
+- `inline` on an unnamed-namespace accessor (`CommentaryState`) fixed four
+  commentary functions; `ResetSecondarySavedGameBuffer` is inline in retail.
+- Comparison setup: the stricmp LIBRARY annotation uses the PDB's alias
+  `__strcmpi` (both labels are the same LIBCMT body), the DSOUND ordinal-11
+  thunk is annotated as `_DirectSoundCreate8@12`, 0x004af2e0 (atexit
+  wrapper, a `jmp`) added to the inventory (6612 -> 6613), retail sizes for
+  five 11-byte destructor bodies whose inventory entry runs on, and
+  FUN_0049c460 recorded FOLDED (the linker can merge it with STRMBASE's
+  `CBaseRenderer::SignalTimerFired`; the report lost it after a layout
+  change).
+
+Behaviour changes, all towards retail:
+
+- GetAudioService hands DirectSound the **main** window (retail
+  FUN_004ee6d0 returns g_mainWindow); the draft used the view window.
+- Freed pointers no longer cleared where retail leaves them (shockwave ring
+  packet, animation master body).
+- InitializeFoyerHotSpot no longer tests the foyer manager for NULL.
+- ControllerRecordingMessageQueue::Shutdown frees through the heap, not
+  operator delete.
+
+Skipped, with reasons:
+
+- Array ends (LoadSecondaryWheelModels, LoadLocalizedMenuResources): retail's
+  end address is the start of unrelated data (a registry string, a static
+  wheel template), so no true annotation maps it.
+- JoystickEffect: retail calls its own copy of `xor eax, eax; ret`
+  (0x00473140), our linker folds every such body into one.
+- Unlabelled float constants read from .rdata (FireWeapon's 5.0,
+  SetSecondarySelectionGridFont's 0.4, StartFoyerManager's 0.7 via
+  fld/fstp): would need extern const globals of unknown origin.
+- Placement `new` null tests where retail has none (GetApplication,
+  ConstructControllerHudManager, InitializeFoyerSceneEvent): the retail
+  form looks like function-local statics or direct constructor calls.
+- HandlePrivateAudioMessage: retail is an eight-case switch with seven empty
+  cases; VC6 drops empty cases from our source.
+- Register/scheduling only (InitializeAudioDevices/Sources 92.9, DrawLaserSegment
+  95.5, SupportsExtendedTextureStages 90.5, ...), float operand order, loop
+  shapes in the spatial/collision searches.
+- Tiny list: 52 entries are compiler-generated static initialisers
+  (`g_twoPi`, CharBuffer24 names, `1/x` constants, axis vectors) and their
+  `$CRT_CPP_Initializer` thunks/atexit pairs; one is `__break` (a `ret`).
+  The rest are real helpers whose callers are still far from matching
+  (texture/stage managers, story session, AI constructors); left for those
+  callers' rounds.
+
 ## Patterns (apply them to other drafts)
 
 - **Switch tables belong to the function** (hand-matching round): record a

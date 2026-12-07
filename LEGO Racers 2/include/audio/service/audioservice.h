@@ -104,6 +104,7 @@ struct AudioChannelRecord {
 	AudioChannelRecord* ConstructAudioChannelRecord();
 	void ReleaseAudioChannelRecordBuffer();
 	void DestroyAudioChannelRecordResources();
+	void DestructAudioChannelRecord(); // 0x004b0a80, the member-array destructor
 	LegoU32 m_referenceCount;  // 0x00
 	LegoChar m_fileName[0x80]; // 0x04, canonical lowercase .aif path
 	LegoU32 m_unk0x84;
@@ -116,6 +117,8 @@ struct AudioChannelRecord {
 struct AudioDeviceRecord {
 	AudioDeviceRecord* ConstructAudioDeviceRecord();
 	void InitializeAudioDeviceRecord();
+	void DestructAudioDeviceRecord(); // 0x004b1000, the member-array destructor
+	void ResetAudioDeviceRecord();    // 0x004b1010
 	LegoU32 m_active;     // 0x00
 	LegoU32 m_unk0x04;    // 0x04
 	LegoU32 m_unk0x08;    // 0x08

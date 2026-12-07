@@ -268,6 +268,13 @@ void __fastcall SetAudioSourceEnabled(AudioSourceRecord* p_record, void*, LegoU3
 		p_record->m_unk0xb8 &= ~0x100;
 	}
 }
+// Retail's AudioChannelRecord destructor: a tail call to the resource release.
+// FUNCTION: LEGORACERS2 0x004b0a80
+void AudioChannelRecord::DestructAudioChannelRecord()
+{
+	DestroyAudioChannelRecordResources();
+}
+
 // STUB: LEGORACERS2 0x004b0a90
 void AudioChannelRecord::DestroyAudioChannelRecordResources()
 {

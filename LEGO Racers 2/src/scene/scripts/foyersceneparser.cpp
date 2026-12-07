@@ -377,7 +377,7 @@ void __fastcall ParseFoyerSceneVector3(FoyerSceneResource* p_resource, void*, Le
 // STUB: LEGORACERS2 0x0047d070
 LegoS32 __fastcall FindFoyerSceneEventIndex(FoyerSceneResource* p_resource, void*)
 {
-	LegoU32 eventType = GetFoyerSceneTokenId(p_resource, NULL, 5);
+	LegoU32 eventType = DecompThiscallFunction(&GetFoyerSceneTokenId, p_resource, 5);
 	LegoS32 i;
 	FoyerSceneEventPrefix* events = (FoyerSceneEventPrefix*) p_resource->m_eventStorage;
 

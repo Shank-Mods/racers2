@@ -8,11 +8,12 @@ extern "C" int __cdecl _purecall(void);
 // The original callback at 0x004ab560 conditionally frees the DWORD at +0x10
 // only when the DWORD at +0x08 equals one. Its unusual shared-table role and
 // field meaning are not inferred as an ordinary buffer destructor.
-// STUB: LEGORACERS2 0x004ab560
+// FUNCTION: LEGORACERS2 0x004ab560
 void __fastcall RendererVertexBufferLegacyConditionalFree(RendererVertexBuffer* p_buffer, void*)
 {
 	if (p_buffer->m_positionOffset == 1 && p_buffer->m_colorOffset != 0) {
-		GetMemoryHeap()->Free((void*) p_buffer->m_colorOffset);
+		MemoryHeap* heap = GetMemoryHeap();
+		heap->Free((void*) p_buffer->m_colorOffset);
 		p_buffer->m_colorOffset = 0;
 	}
 }

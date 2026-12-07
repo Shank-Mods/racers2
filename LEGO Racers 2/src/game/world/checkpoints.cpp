@@ -86,7 +86,7 @@ struct TrackModelObject : GameObject {
 
 	void ConstructModel(GameObjectTemplate* p_template)
 	{
-		ConstructCarDisplayModelObject((CarDisplayModelObject*) this, NULL, 0x900, p_template);
+		ConstructCarDisplayModelObject((CarDisplayModelObject*) this, NULL, e_gameObjectClass9, p_template);
 	}
 	GameObjectModelBinding* GetBinding() { return (GameObjectModelBinding*) m_unk0x48; }
 };

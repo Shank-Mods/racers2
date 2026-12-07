@@ -1012,17 +1012,17 @@ static const GameObjectFactoryDispatch g_aiSupervisorFactoryDispatch = {
 };
 
 // The saved record is always kept (flag 4) before the section is built.
-// STUB: LEGORACERS2 0x004b6d20
+// FUNCTION: LEGORACERS2 0x004b6d20
 static GameObject* __fastcall ConstructAISection(GameObjectFactoryEntry*, void*, LegoU32, GameObjectTemplate* p_template)
 {
 	if ((p_template->m_flags & 4) != 4) {
 		p_template->m_flags |= 4;
 	}
 	void* storage = AllocateHeapMemory(sizeof(AISection));
-	if (storage == NULL) {
-		return NULL;
+	if (storage != NULL) {
+		return new (storage) AISection((AISectionTemplate*) p_template);
 	}
-	return new (storage) AISection((AISectionTemplate*) p_template);
+	return NULL;
 }
 
 // GLOBAL: LEGORACERS2 0x00535e78

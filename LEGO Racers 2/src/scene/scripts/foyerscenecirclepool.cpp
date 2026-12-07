@@ -226,7 +226,8 @@ LegoU32 FoyerSceneCirclePool::UpdateRecords(LegoU32)
 {
 	for (LegoS32 i = 0; i < m_objectCount; ++i) {
 		GameObject* object = (GameObject*) m_objects[i];
-		((void(__fastcall*)(GameObject*, void*)) object->m_vtable->m_action0x04)(object, NULL);
+		typedef void(__fastcall * Action)(GameObject*, void*);
+		DecompThiscallVoid((const Action*) &object->m_vtable->m_action0x04, object);
 	}
 	return 1;
 }

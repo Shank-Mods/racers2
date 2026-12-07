@@ -1303,9 +1303,14 @@ address,type,size
 00495360,function,36
 00495390,function,77
 004954a0,function,6
+004954e0,function,11
+004956c0,function,11
 00496120,function,7
 00497280,function,31
 00498270,function,40
+00498300,function,11
+00498460,function,11
+00498630,function,11
 00499500,function,1046
 00499920,function,149
 00499a00,function,106
@@ -1337,6 +1342,7 @@ address,type,size
 0049b5d0,function,425
 0049b780,function,428
 0049b930,function,1
+0049c460,function,8
 004a2130,function,53
 004a2170,function,18
 004a21b0,function,53

@@ -192,15 +192,15 @@ void* __cdecl GetControllerTaskManager()
 	return g_controllerTaskManager;
 }
 
-// STUB: LEGORACERS2 0x0045ba70
+// FUNCTION: LEGORACERS2 0x0045ba70
 void __cdecl ResetControllerTaskOverlayState()
 {
 	if (g_controllerTaskManager != NULL) {
 		GameObject* manager = &g_controllerTaskManager->m_object;
-		manager->m_vtable->m_remove(manager, NULL);
+		DecompThiscallVoid(&manager->m_vtable->m_remove, manager);
 		if (g_controllerTaskManager != NULL) {
 			manager = &g_controllerTaskManager->m_object;
-			manager->m_vtable->m_destroy(manager, NULL, 1);
+			DecompThiscall(&manager->m_vtable->m_destroy, manager, 1);
 		}
 		g_controllerTaskManager = NULL;
 	}

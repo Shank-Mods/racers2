@@ -28,11 +28,13 @@ FoyerAnimationMasterCache* AcquireFoyerAnimationMasterCache()
 // STUB: LEGORACERS2 0x004f6410
 void ReleaseFoyerAnimationMasterCache()
 {
-	FoyerAnimationMasterCache* cache = g_foyerAnimationMasterCache;
 	--g_foyerAnimationMasterCacheReferences;
-	if (g_foyerAnimationMasterCacheReferences == 0 && cache != NULL) {
-		cache->~FoyerAnimationMasterCache();
-		FreeHeapMemory(cache);
+	if (g_foyerAnimationMasterCacheReferences == 0) {
+		FoyerAnimationMasterCache* cache = g_foyerAnimationMasterCache;
+		if (cache != NULL) {
+			cache->~FoyerAnimationMasterCache();
+			FreeHeapMemory(cache);
+		}
 	}
 }
 
@@ -46,10 +48,11 @@ FoyerAnimationMasterCache::FoyerAnimationMasterCache()
 	}
 }
 
-// STUB: LEGORACERS2 0x004f6490
+// FUNCTION: LEGORACERS2 0x004f6490
 FoyerAnimationMasterCache::~FoyerAnimationMasterCache()
 {
-	for (LegoS32 i = 127; i >= 0; --i) {
+	for (LegoS32 count = 128; count > 0; --count) {
+		LegoS32 i = count - 1;
 		if (m_entries[i].m_used != 0 && m_entries[i].m_references != 0) {
 			Release(i);
 		}
@@ -130,13 +133,14 @@ void FoyerAnimationMasterCache::Retain(LegoU32 p_index)
 	GetMemoryHeap()->Free(header);
 }
 
-// STUB: LEGORACERS2 0x004f67e0
+// FUNCTION: LEGORACERS2 0x004f67e0
 void FoyerAnimationMasterCache::Release(LegoU32 p_index)
 {
 	FoyerAnimationMasterEntry* entry = &m_entries[p_index];
 	--entry->m_references;
 	if (entry->m_references == 0) {
-		GetMemoryHeap()->Free(entry->m_body);
-		entry->m_body = NULL;
+		// Retail leaves the freed pointer in place.
+		MemoryHeap* heap = GetMemoryHeap();
+		heap->Free(entry->m_body);
 	}
 }

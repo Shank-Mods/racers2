@@ -74,13 +74,19 @@ void __fastcall ResetFoyerGameControllerState(GameController* p_controller, void
 	PopControllerSceneStack((ControllerSceneStack*) p_controller->m_unk0xdc, NULL, &name);
 }
 
-// STUB: LEGORACERS2 0x0040a250
+// FUNCTION: LEGORACERS2 0x0040a250
 void __fastcall SetControllerFaceTexturesLoaded(GameController* p_controller, void*, LegoU32 p_loaded)
 {
 	LegoS32 group = *(LegoS32*) ((LegoU8*) GetGameControllerSession() + 0x374);
 	if (group >= 0) {
-		for (LegoU32 i = 0; i < 8; ++i) {
-			SetBodypartFaceTextureLoaded((BodypartManager*) p_controller->m_bodypartManager, NULL, group, i, p_loaded);
+		for (LegoS32 i = 0; i < 8; ++i) {
+			DecompThiscallFunctionVoid(
+				&SetBodypartFaceTextureLoaded,
+				(BodypartManager*) p_controller->m_bodypartManager,
+				group,
+				i,
+				p_loaded
+			);
 		}
 	}
 }

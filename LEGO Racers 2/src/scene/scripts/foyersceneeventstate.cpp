@@ -234,14 +234,14 @@ LegoU32 __fastcall UpdateFoyerSceneEventStateObject(GameObject* p_object, void*,
 	return 1;
 }
 
-// STUB: LEGORACERS2 0x004d6a00
+// FUNCTION: LEGORACERS2 0x004d6a00
 FoyerSceneEventStateObject* __stdcall CreateFoyerSceneEventStateObject(void*, GameObjectTemplate* p_template)
 {
 	void* storage = AllocateHeapMemory(sizeof(FoyerSceneEventStateObject));
-	if (storage == NULL) {
-		return NULL;
+	if (storage != NULL) {
+		return new (storage) FoyerSceneEventStateObject(p_template);
 	}
-	return new (storage) FoyerSceneEventStateObject(p_template);
+	return NULL;
 }
 
 // STUB: LEGORACERS2 0x004d6a30
@@ -270,11 +270,12 @@ LegoU32 __stdcall PrepareFoyerSceneEventStateRecord(
 // STUB: LEGORACERS2 0x004d6aa0
 void __fastcall SetFoyerSceneEventStateOffset(FoyerSceneEventStateObject* p_state, void*)
 {
-	GameObject* target = (GameObject*) p_state->m_unk0x8c;
-	FoyerSceneTargetAnimationState* targetState =
-		(FoyerSceneTargetAnimationState*) *(LegoU32*) ((LegoU8*) target + 0x1e4);
-	ClearFoyerSceneTargetTransientBindings(targetState, NULL);
-	targetState->m_unk0x8c = *(LegoFloat*) &p_state->m_templateValues[3];
+	DecompThiscallFunctionVoid(
+		&ClearFoyerSceneTargetTransientBindings,
+		(FoyerSceneTargetAnimationState*) *(LegoU32*) ((LegoU8*) p_state->m_unk0x8c + 0x1e4)
+	);
+	((FoyerSceneTargetAnimationState*) *(LegoU32*) ((LegoU8*) p_state->m_unk0x8c + 0x1e4))->m_unk0x8c =
+		*(LegoFloat*) &p_state->m_templateValues[3];
 	p_state->m_unk0xbc = 0;
 }
 

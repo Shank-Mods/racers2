@@ -23,11 +23,18 @@ extern LegoU32 g_audioServiceExitCallbackRegistered;
 extern void* ConstructStereoAudioProvider(void* p_storage, HWND p_window);
 extern void* ConstructThreeDimensionalAudioProvider(void* p_storage, HWND p_window);
 
-// STUB: LEGORACERS2 0x004af2f0
+// The atexit callback: a separate function that tail-calls DestroyAudioService.
+// FUNCTION: LEGORACERS2 0x004af2e0
+static void __cdecl DestroyAudioServiceAtExit()
+{
+	DestroyAudioService();
+}
+
+// FUNCTION: LEGORACERS2 0x004af2f0
 AudioService* GetAudioService(LegoBool32 p_create)
 {
 	if (g_audioService == NULL && p_create == TRUE) {
-		g_audioWindow = g_viewWindow;
+		g_audioWindow = GetMainWindow();
 		void* storage = AllocateHeapMemory(sizeof(AudioService));
 		if (storage != NULL) {
 			g_audioService = new (storage) AudioService(GetConfiguredAudioServiceMode());
@@ -38,7 +45,7 @@ AudioService* GetAudioService(LegoBool32 p_create)
 
 		if (g_audioServiceExitCallbackRegistered != FALSE) {
 			g_audioServiceExitCallbackRegistered = FALSE;
-			atexit(DestroyAudioService);
+			atexit(DestroyAudioServiceAtExit);
 		}
 	}
 
@@ -86,7 +93,7 @@ AudioService* __fastcall DeleteAudioService(AudioService* p_service, void*, Lego
 	return p_service;
 }
 
-// STUB: LEGORACERS2 0x004af430
+// FUNCTION: LEGORACERS2 0x004af430
 void AudioService::DestructAudioService()
 {
 	m_vtable = &g_audioServiceOperationalDispatch;
@@ -105,12 +112,12 @@ void AudioService::DestructAudioService()
 	LegoS32 count;
 	for (count = 8; count != 0; --count) {
 		--device;
-		device->InitializeAudioDeviceRecord();
+		device->DestructAudioDeviceRecord();
 	}
 	AudioChannelRecord* channel = m_channels + 256;
 	for (count = 256; count != 0; --count) {
 		--channel;
-		channel->DestroyAudioChannelRecordResources();
+		channel->DestructAudioChannelRecord();
 	}
 	AudioSourceRecord* source = m_sources + 512;
 	for (count = 512; count != 0; --count) {
@@ -255,9 +262,10 @@ void AudioService::GetVolumes(LegoFloat* p_volumeA, LegoFloat* p_volumeB)
 // STUB: LEGORACERS2 0x004b02d0
 void AudioService::InitializeAudioSources()
 {
-	for (LegoS32 i = 0; i < 512; ++i) {
-		(&m_sources[i])->InitializeAudioSourceRecordFields();
-		m_sources[i].m_recordIndex = i;
+	AudioSourceRecord* source = m_sources;
+	for (LegoS32 i = 0; i < 512; ++i, ++source) {
+		source->InitializeAudioSourceRecordFields();
+		source->m_recordIndex = i;
 	}
 }
 
@@ -407,9 +415,10 @@ void AudioService::SetListenerGains(LegoU32 p_listenerId, LegoFloat p_gainA, Leg
 // STUB: LEGORACERS2 0x004b0d80
 void AudioService::InitializeAudioDevices()
 {
-	for (LegoS32 i = 0; i < 8; ++i) {
-		(&m_devices[i])->InitializeAudioDeviceRecord();
-		m_devices[i].m_unk0x08 = i;
+	AudioDeviceRecord* device = m_devices;
+	for (LegoS32 i = 0; i < 8; ++i, ++device) {
+		device->InitializeAudioDeviceRecord();
+		device->m_unk0x08 = i;
 	}
 }
 
@@ -456,6 +465,20 @@ AudioDeviceRecord* AudioDeviceRecord::ConstructAudioDeviceRecord()
 void AudioDeviceRecord::InitializeAudioDeviceRecord()
 {
 	ZeroMemory(this, sizeof(*this));
+}
+
+// Retail's AudioDeviceRecord destructor goes through two tail calls to the
+// field reset.
+// FUNCTION: LEGORACERS2 0x004b1000
+void AudioDeviceRecord::DestructAudioDeviceRecord()
+{
+	ResetAudioDeviceRecord();
+}
+
+// FUNCTION: LEGORACERS2 0x004b1010
+void AudioDeviceRecord::ResetAudioDeviceRecord()
+{
+	InitializeAudioDeviceRecord();
 }
 
 // FUNCTION: LEGORACERS2 0x004eec30

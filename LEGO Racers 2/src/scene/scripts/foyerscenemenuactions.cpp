@@ -130,12 +130,12 @@ void __fastcall PushMenuManagerActionState(
 	PushMenuManagerAction(p_manager, NULL, p_action, p_value, p_state);
 }
 
-// STUB: LEGORACERS2 0x0041dd50
+// FUNCTION: LEGORACERS2 0x0041dd50
 void __fastcall BeginMenuManagerMode(MenuManager* p_manager, void*, LegoU32 p_action, LegoU32 p_value)
 {
 	*(LegoS32*) ((LegoU8*) p_manager + 0x19c) = -1;
 	*(LegoU32*) ((LegoU8*) p_manager + 0x1a4) = 0;
-	PushMenuManagerAction(p_manager, NULL, p_action, p_value, 1);
+	DecompThiscallFunctionVoid(&PushMenuManagerActionState, p_manager, p_action, p_value, 1);
 }
 
 // STUB: LEGORACERS2 0x00423640

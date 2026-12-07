@@ -860,14 +860,15 @@ void EffectFireworks::Shutdown()
 
 // Retail splits off the loop at 0x00475afd, which the function inventory
 // lists as its own entry.
-// STUB: LEGORACERS2 0x00475af0
+// FUNCTION: LEGORACERS2 0x00475af0
 LegoU32 EffectFireworks::Update()
 {
-	if (m_enabled != 0) {
-		for (LegoS32 index = 0; index < 4; index++) {
-			EffectSystemObject* firework = m_fireworks[index];
-			DecompThiscall(EFFECT_UPDATE_SLOT(&firework->m_vtable->m_update), firework);
-		}
+	if (m_enabled == 0) {
+		return 1;
+	}
+	for (LegoS32 index = 0; index < 4; index++) {
+		EffectSystemObject* firework = m_fireworks[index];
+		DecompThiscall(EFFECT_UPDATE_SLOT(&firework->m_vtable->m_update), firework);
 	}
 	return 1;
 }

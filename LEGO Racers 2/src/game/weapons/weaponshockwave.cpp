@@ -491,16 +491,15 @@ void __fastcall DrawShockwaveRing(ShockwaveRingPart* p_part, void*, ShockwaveRin
 }
 
 // Ring slot +0x10: releases the draw packet, texture and material.
-// STUB: LEGORACERS2 0x0048ab40
+// FUNCTION: LEGORACERS2 0x0048ab40
 void __fastcall ShutdownShockwaveRing(ShockwaveRingPart* p_part, void*)
 {
 	ShockwaveRing* ring = &p_part->m_ring;
 	RendererDrawPacketView* packet = ring->m_packet;
 	if (packet != NULL) {
 		packet->ReleaseRendererDrawPacket();
-		FreeHeapMemory(packet);
 		// Retail leaves the freed pointer in place.
-		ring->m_packet = NULL;
+		FreeHeapMemory(packet);
 	}
 	g_displayRenderer->ReleaseTextureResourceReference(ring->m_texture, 1);
 	g_displayRenderer->ReleaseAuxiliaryResource(ring->m_material);

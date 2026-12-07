@@ -238,7 +238,7 @@ void __fastcall PrepareFoyerSceneSelection(void* p_selection, void*, GameObject*
 	for (LegoS32 i = 0; i < count; ++i) {
 		GameObject* object = *(GameObject**) (selection + 0x58 + i * 4);
 		if (*(LegoU32*) ((LegoU8*) object + 0x58) == 7) {
-			ConfigureFoyerSceneObjectForController(object, NULL, p_controller);
+			DecompThiscallFunctionVoid(&ConfigureFoyerSceneObjectForController, object, p_controller);
 			return;
 		}
 	}

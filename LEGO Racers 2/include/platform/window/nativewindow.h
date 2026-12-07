@@ -14,6 +14,8 @@ extern HWND g_viewWindow;
 extern char g_windowTitle[64];
 extern HACCEL g_windowAccelerators;
 
+HWND GetMainWindow();
+
 BOOL CreateNativeWindow(WNDPROC p_windowProcedure);
 ATOM RegisterNativeWindowClass(WNDPROC p_windowProcedure, HBRUSH p_backgroundBrush);
 BOOL CreateNativeWindowEx(LONG p_unused, LONG p_x, LONG p_y, LONG p_width, LONG p_height, LONG p_fullscreen);

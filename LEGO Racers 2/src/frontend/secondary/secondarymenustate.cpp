@@ -51,7 +51,7 @@ void StoryManager::SetExitAction(LegoU32 p_action)
 	}
 }
 
-// STUB: LEGORACERS2 0x00429370
+// FUNCTION: LEGORACERS2 0x00429370
 void SecondaryManager::BeginSecondarySave()
 {
 	m_state = 4;
@@ -62,7 +62,7 @@ void SecondaryManager::BeginSecondarySave()
 	ResetSecondarySavedGameBuffer();
 }
 
-// STUB: LEGORACERS2 0x004293b0
+// FUNCTION: LEGORACERS2 0x004293b0
 void SecondaryManager::BeginSecondaryLoad()
 {
 	m_state = 3;

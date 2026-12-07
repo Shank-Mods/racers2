@@ -33,13 +33,13 @@ static LegoU32 DigitalMusicThreadProc(void* p_parameter)
 	return RunDigitalMusicWorker((DigitalMusicController*) p_parameter, p_parameter);
 }
 #else
-// STUB: LEGORACERS2 0x004f1320
+// FUNCTION: LEGORACERS2 0x004f1320
 static DWORD WINAPI DigitalMusicThreadProc(LPVOID p_parameter)
 {
-	if (p_parameter == NULL) {
-		return 0;
+	if (p_parameter != NULL) {
+		return RunDigitalMusicWorker((DigitalMusicController*) p_parameter, p_parameter);
 	}
-	return RunDigitalMusicWorker((DigitalMusicController*) p_parameter, p_parameter);
+	return 0;
 }
 #endif
 
@@ -404,24 +404,23 @@ LegoU32 DigitalMusicController::SetEnabled(LegoU32 p_enabled)
 	return 1;
 }
 
-// STUB: LEGORACERS2 0x004f1970
+// FUNCTION: LEGORACERS2 0x004f1970
 LegoU32 DigitalMusicController::ResetFileAndStreamState()
 {
-	if (m_streamHeader == NULL) {
-		return 0;
-	}
-
-	m_streamHeader->m_blockCount = 0;
-	m_streamHeader->m_pcmReadPosition = 0;
-	m_streamHeader->m_fileSamplePosition = 0;
-	if (m_filePosition != m_fileDataOffset) {
+	if (m_streamHeader != NULL) {
+		m_streamHeader->m_blockCount = 0;
+		m_streamHeader->m_pcmReadPosition = 0;
+		m_streamHeader->m_fileSamplePosition = 0;
+		if (m_filePosition != m_fileDataOffset) {
 #if LR2_PLATFORM_LAYER
-		HostSeekFile(m_file, (LegoS32) m_fileDataOffset, e_hostSeekBegin);
+			HostSeekFile(m_file, (LegoS32) m_fileDataOffset, e_hostSeekBegin);
 #else
-		SetFilePointer(m_file, m_fileDataOffset, NULL, FILE_BEGIN);
+			SetFilePointer(m_file, m_fileDataOffset, NULL, FILE_BEGIN);
 #endif
+		}
+		return 1;
 	}
-	return 1;
+	return 0;
 }
 
 // FUNCTION: LEGORACERS2 0x004f19b0
