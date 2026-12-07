@@ -381,19 +381,28 @@ void CharacterVisual::StartCharacterIdleAnimation(
 	LegoU32 p_enableTransform
 )
 {
-	if (CharacterField<LegoFloat>(this, 0x138) <= 0.25f) {
+	if (CharacterField<LegoFloat>(this, 0x138) <= g_animationShortBlendTime) {
 		CharacterField<const LegoChar*>(this, 0x140) = p_name;
 		return;
 	}
 	FoyerAnimationControllerView* animation = CharacterAnimation(this);
-	LegoU32 layer = CharacterField<LegoU32>(this, 0x144);
-	DecompThiscallFunctionVoid(&StartFoyerAnimation, animation, p_name, layer);
-	DecompThiscallFunctionVoid(&SetFoyerAnimationBlend, animation, layer == 1 ? 1.0f : 0.0f);
-	const void* track = animation->m_layers[layer]->m_track;
+	DecompThiscallFunctionVoid(&StartFoyerAnimation, animation, p_name, CharacterField<LegoU32>(this, 0x144));
+	DecompThiscallFunctionVoid(
+		&SetFoyerAnimationBlend,
+		animation,
+		CharacterField<LegoU32>(this, 0x144) == 1 ? 1.0f : 0.0f
+	);
+	const void* track = animation->m_layers[CharacterField<LegoU32>(this, 0x144)]->m_track;
 	CharacterField<LegoFloat>(this, 0x138) = 0.0f;
-	CharacterField<LegoFloat>(this, 0x13c) = CharacterField<LegoFloat>((void*) track, 0x144) / p_speed - 0.25f;
-	DecompThiscallFunctionVoid(&SetFoyerAnimationLayerValue, animation, layer, CharacterFloatBits(p_speed));
-	CharacterField<LegoU32>(this, 0x144) = layer == 0;
+	CharacterField<LegoFloat>(this, 0x13c) =
+		CharacterField<LegoFloat>((void*) track, 0x144) / p_speed - g_animationShortBlendTime;
+	DecompThiscallFunctionVoid(
+		&SetFoyerAnimationLayerValue,
+		animation,
+		CharacterField<LegoU32>(this, 0x144),
+		CharacterFloatBits(p_speed)
+	);
+	CharacterField<LegoU32>(this, 0x144) = CharacterField<LegoU32>(this, 0x144) == 0;
 	if (p_enableTransform != CharacterField<LegoU32>(this, 0x16c)) {
 		((GameAnimatedObject*) m_body)->SetAnimationTransformEnabled(p_enableTransform);
 		CharacterField<LegoU32>(this, 0x16c) = p_enableTransform;

@@ -213,9 +213,9 @@ static inline void QueueLightningDraw(LegoU32 p_kind, void* p_object, LegoS32 p_
 void LightningBolt::Initialize(const LightningData* p_data, LegoS32 p_material, LegoS32 p_texture)
 {
 	m_data = p_data;
-	m_swirlAngle = NextLightningRandom() * (3.14159274f + 3.14159274f);
-	m_swirlStep = 3.14159274f * 0.0166666675f;
-	m_swirlTwist = (NextLightningRandom() * 2.0f + 1.0f) * 3.14159274f / (LegoFloat) m_data->m_pointCount;
+	m_swirlAngle = NextLightningRandom() * (g_pi + g_pi);
+	m_swirlStep = g_pi * 0.0166666675f;
+	m_swirlTwist = (NextLightningRandom() * 2.0f + 1.0f) * g_pi / (LegoFloat) m_data->m_pointCount;
 
 	RendererDrawPacketView* packet = (RendererDrawPacketView*) AllocateHeapMemory(sizeof(RendererDrawPacketView));
 	if (packet != NULL) {

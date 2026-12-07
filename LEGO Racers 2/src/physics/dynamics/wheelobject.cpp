@@ -486,7 +486,7 @@ void WheelObject::GetWheelSteeringRotation(Quaternion* p_result, LegoBool32 p_lo
 	}
 	if (p_local) {
 		if ((m_axisFlags & 0x50) != 0) {
-			angle += 3.14159265f;
+			angle += g_pi;
 		}
 		LegoFloat half = angle * 0.5f;
 		p_result->m_x = 0.0f;

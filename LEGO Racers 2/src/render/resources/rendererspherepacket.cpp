@@ -66,10 +66,10 @@ void DisplayRenderer::BuildRendererShellPacket(RendererDrawPacketView** p_packet
 	const RendererVertexBufferDispatch* vertexDispatch = (const RendererVertexBufferDispatch*) vertices->m_vtable;
 	if (DecompThiscall(&vertexDispatch->m_lock, vertices, 0, vertexCount, 1, 0) == 1) {
 		LegoFloat sliceCount = (LegoFloat) slices;
-		LegoFloat sliceStep = (3.14159274f + 3.14159274f) / sliceCount;
+		LegoFloat sliceStep = (g_pi + g_pi) / sliceCount;
 		vertexDispatch = (const RendererVertexBufferDispatch*) vertices->m_vtable;
 		LegoFloat stackCount = (LegoFloat) stacks;
-		LegoFloat stackStep = 3.14159274f / stackCount;
+		LegoFloat stackStep = g_pi / stackCount;
 		DecompThiscallVoid(&vertexDispatch->m_setCursor, vertices, 0);
 		for (LegoS32 stack = 0; stack <= stacks; stack++) {
 			LegoFloat stackPosition = (LegoFloat) stack;
