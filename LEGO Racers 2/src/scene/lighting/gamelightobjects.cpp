@@ -106,15 +106,14 @@ static GameObject* __fastcall ConstructDirectionalLight(
 )
 {
 	GameDirectionalLight* light = (GameDirectionalLight*) AllocateHeapMemory(0xa0);
-	if (light == NULL) {
-		return NULL;
+	if (light != NULL) {
+		const DirectionalLightTemplate* source = (const DirectionalLightTemplate*) p_template;
+		new (light) GameObject(e_gameObjectClass9, p_template, NULL);
+		CopyLightColors(&light->m_properties, source);
+		light->m_direction = source->m_direction;
+		light->m_vtable = &g_secondaryDirectionalLightDispatch;
+		light->m_direction.Normalize();
 	}
-	const DirectionalLightTemplate* source = (const DirectionalLightTemplate*) p_template;
-	new (light) GameObject(e_gameObjectClass9, p_template, NULL);
-	CopyLightColors(&light->m_properties, source);
-	light->m_direction = source->m_direction;
-	light->m_vtable = &g_secondaryDirectionalLightDispatch;
-	light->m_direction.Normalize();
 	return light;
 }
 

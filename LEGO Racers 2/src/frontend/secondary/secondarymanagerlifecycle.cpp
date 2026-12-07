@@ -3816,7 +3816,7 @@ void SecondaryManager::LoadLocalizedMenuResources()
 	m_unk0x4d0 = (LegoU32) GetMemoryHeap()->Allocate(0xea600, "Language strings store");
 	LegoS32 languages = 8;
 	Application* application = GetApplication();
-	if (DecompThiscall(&application->m_vtable->m_value0x7c, application) == 0) {
+	if (DecompThiscallTable(application->m_vtable, &ApplicationDispatch::m_value0x7c, application) == 0) {
 		languages = ~8;
 	}
 	LegoU8* cursor = (LegoU8*) m_unk0x4d0;

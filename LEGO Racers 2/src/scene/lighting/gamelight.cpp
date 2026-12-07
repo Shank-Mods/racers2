@@ -44,7 +44,7 @@ void GamePointLight::UpdateRendererLight()
 	DisplayRenderer* renderer = GetStaticDisplayRenderer();
 	D3DLIGHT8* light;
 	renderer->GetLightData(m_properties.m_lightIndex, &light);
-	CopyGameLightProperties(light, this == NULL ? NULL : &m_properties);
+	CopyGameLightProperties(light, this != NULL ? &m_properties : NULL);
 	light->Type = D3DLIGHT_POINT;
 	light->Range = m_range;
 	light->Attenuation0 = 0.0f;
@@ -70,25 +70,25 @@ void __cdecl CopyGameLightProperties(D3DLIGHT8* p_light, const GameLightProperti
 	p_light->Specular.b = p_properties->m_specular.b;
 }
 
-// STUB: LEGORACERS2 0x004bef60
+// FUNCTION: LEGORACERS2 0x004bef60
 void GameDirectionalLight::UpdateRendererLight()
 {
 	DisplayRenderer* renderer = GetStaticDisplayRenderer();
 	D3DLIGHT8* light;
 	renderer->GetLightData(m_properties.m_lightIndex, &light);
-	CopyGameLightProperties(light, this == NULL ? NULL : &m_properties);
+	CopyGameLightProperties(light, this != NULL ? &m_properties : NULL);
 	light->Type = D3DLIGHT_DIRECTIONAL;
 	Vector3 position = {0, 0, 0};
 	renderer->UpdateLightPose(m_properties.m_lightIndex, &position, &m_direction, 2147483648.0f);
 }
 
-// STUB: LEGORACERS2 0x004befe0
+// FUNCTION: LEGORACERS2 0x004befe0
 void GameSpotLight::UpdateRendererLight()
 {
 	DisplayRenderer* renderer = GetStaticDisplayRenderer();
 	D3DLIGHT8* light;
 	renderer->GetLightData(m_properties.m_lightIndex, &light);
-	CopyGameLightProperties(light, this == NULL ? NULL : &m_properties);
+	CopyGameLightProperties(light, this != NULL ? &m_properties : NULL);
 	light->Type = D3DLIGHT_SPOT;
 	light->Range = m_range;
 	light->Attenuation0 = 0.0f;
