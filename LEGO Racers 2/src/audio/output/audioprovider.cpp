@@ -209,8 +209,8 @@ void MonoDirectSoundProvider::ReleaseDeviceInterfaces()
 MonoDirectSoundProvider::MonoDirectSoundProvider(HWND p_window)
 {
 	m_vtable = &g_monoDirectSoundProviderDispatch;
-	m_device = NULL;
 	m_primaryBuffer = NULL;
+	m_device = NULL;
 	m_initializationStatus = 0;
 	Initialize(p_window);
 }

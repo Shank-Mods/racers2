@@ -121,6 +121,7 @@ void SetFoyerSceneControllerState(void* p_controller, LegoU32 p_enabled)
 }
 } // namespace
 
+// GLOBAL: LEGORACERS2 0x005332e8
 extern const FoyerSceneResourceDispatchView g_foyerSceneResourceDispatch = {
 	&FoyerSceneResourceDestroy,    &GameObjectBaseApplyChildTransform,
 	&GameObjectBaseNoOp,           &GameObjectBaseNoOp,
@@ -165,15 +166,24 @@ FoyerSceneResource::FoyerSceneResource(const CharBuffer128* p_resourcePath)
 	m_vtable = (const GameObjectDispatchView*) &g_foyerSceneResourceDispatch;
 }
 
-// STUB: LEGORACERS2 0x0047f080
+static void __fastcall DestructFoyerSceneResource(GameObject* p_object, void*);
+
+// FUNCTION: LEGORACERS2 0x0047f080
 GameObject* __fastcall FoyerSceneResourceDestroy(GameObject* p_object, void*, LegoU32 p_flags)
 {
-	p_object->m_vtable = (const GameObjectDispatchView*) &g_foyerSceneResourceDispatch;
-	p_object->GameObject::~GameObject();
+	DecompThiscallFunctionVoid(&DestructFoyerSceneResource, p_object);
 	if ((p_flags & 1) != 0) {
 		FreeHeapMemory(p_object);
 	}
 	return p_object;
+}
+
+// The destructor proper: restores the table and runs the base destructor.
+// FUNCTION: LEGORACERS2 0x0047f0a0
+static void __fastcall DestructFoyerSceneResource(GameObject* p_object, void*)
+{
+	p_object->m_vtable = (const GameObjectDispatchView*) &g_foyerSceneResourceDispatch;
+	p_object->GameObject::~GameObject();
 }
 
 // STUB: LEGORACERS2 0x0047f0b0

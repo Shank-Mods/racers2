@@ -241,6 +241,7 @@ const CarDisplayIndexedRecordOwnerBaseDispatch g_carDisplayIndexedRecordOwnerBas
 };
 
 // Retail ABI function-pointer table: 0x0052f318 (verified in scene-dispatch.csv).
+// GLOBAL: LEGORACERS2 0x0052f318
 const CarDisplayTransformFunctionTable g_carDisplayNameTransformDispatch = {
 	{CAR_DISPLAY_CALLBACK(&GameObjectBaseZeroOneArgument),
 	 CAR_DISPLAY_CALLBACK(&GameObjectBaseZero),
@@ -321,6 +322,7 @@ static LegoU32 __fastcall GetCarDisplayNameObjectSize(GameObject*, void*)
 
 // Retail ABI function-pointer table: 0x0052f368 (verified in scene-dispatch.csv),
 // 21 slots with the object size at +0x50.
+// GLOBAL: LEGORACERS2 0x0052f368
 const GameObjectSizedDispatchView g_carDisplayNameObjectDispatch = {
 	{&CarDisplayNameDestroy,
 	&GameObjectBaseApplyChildTransform,

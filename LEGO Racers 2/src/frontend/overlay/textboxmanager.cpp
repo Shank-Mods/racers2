@@ -421,14 +421,7 @@ AudioSourceRecord* __fastcall SelectTextBoxVoice(
 	return DecompThiscall(&audio->m_vtable->m_findSource, audio, (LegoU32) g_gameController.m_npcTextManager, resourceName.m_data);
 }
 
-namespace
-{
-inline void PrepareTextBoxManagerForDestruction(GameObject* p_object)
-{
-	p_object->m_vtable = (const GameObjectDispatchView*) &g_textBoxManagerDispatch;
-	p_object->GameObject::~GameObject();
-}
-} // namespace
+static void __fastcall DestructTextBoxManager(GameObject* p_object, void*);
 
 // STUB: LEGORACERS2 0x00438e50
 TextBoxManager::TextBoxManager(GameObjectTemplate* p_template) : GameObject(e_gameObjectClass9, p_template, NULL)
@@ -443,14 +436,22 @@ LegoU32 __fastcall TextBoxManagerGetObjectSize(GameObject*, void*)
 	return 0x5c;
 }
 
-// STUB: LEGORACERS2 0x00438e90
+// FUNCTION: LEGORACERS2 0x00438e90
 GameObject* __fastcall TextBoxManagerDestroy(GameObject* p_object, void*, LegoU32 p_flags)
 {
-	PrepareTextBoxManagerForDestruction(p_object);
+	DecompThiscallFunctionVoid(&DestructTextBoxManager, p_object);
 	if ((p_flags & 1) != 0) {
 		FreeHeapMemory(p_object);
 	}
 	return p_object;
+}
+
+// The destructor proper: restores the table and runs the base destructor.
+// FUNCTION: LEGORACERS2 0x00438eb0
+static void __fastcall DestructTextBoxManager(GameObject* p_object, void*)
+{
+	p_object->m_vtable = (const GameObjectDispatchView*) &g_textBoxManagerDispatch;
+	p_object->GameObject::~GameObject();
 }
 
 // STUB: LEGORACERS2 0x00438ec0

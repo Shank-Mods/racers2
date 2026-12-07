@@ -130,13 +130,14 @@ void FoyerAnimationMasterCache::Retain(LegoU32 p_index)
 	GetMemoryHeap()->Free(header);
 }
 
-// STUB: LEGORACERS2 0x004f67e0
+// FUNCTION: LEGORACERS2 0x004f67e0
 void FoyerAnimationMasterCache::Release(LegoU32 p_index)
 {
 	FoyerAnimationMasterEntry* entry = &m_entries[p_index];
 	--entry->m_references;
 	if (entry->m_references == 0) {
-		GetMemoryHeap()->Free(entry->m_body);
-		entry->m_body = NULL;
+		// Retail leaves the freed pointer in place.
+		MemoryHeap* heap = GetMemoryHeap();
+		heap->Free(entry->m_body);
 	}
 }

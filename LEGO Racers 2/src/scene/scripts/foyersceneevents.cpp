@@ -277,7 +277,7 @@ LegoU32 __fastcall UpdateFoyerSceneHold(FoyerSceneResourceView* p_resourceView, 
 	FoyerEventResourcePrefix* resource = (FoyerEventResourcePrefix*) p_resourceView;
 	LegoU32 state;
 
-	UpdateFoyerSceneEvents(p_resourceView, NULL, p_elapsedSeconds);
+	DecompThiscallFunctionVoid(&UpdateFoyerSceneEvents, p_resourceView, p_elapsedSeconds);
 	state = *(LegoU32*) ((LegoU8*) g_gameController.m_secondaryManager + 0x58);
 	if (state != 2 && state != 3 && state != 4) {
 		resource->m_state = 2;
@@ -285,7 +285,7 @@ LegoU32 __fastcall UpdateFoyerSceneHold(FoyerSceneResourceView* p_resourceView, 
 	return 1;
 }
 
-// STUB: LEGORACERS2 0x0047fe00
+// FUNCTION: LEGORACERS2 0x0047fe00
 void __fastcall UpdateFoyerSceneEvents(FoyerSceneResourceView* p_resourceView, void*, LegoFloat p_elapsedSeconds)
 {
 	FoyerEventResourcePrefix* resource = (FoyerEventResourcePrefix*) p_resourceView;
@@ -293,6 +293,6 @@ void __fastcall UpdateFoyerSceneEvents(FoyerSceneResourceView* p_resourceView, v
 	LegoU8* entry = (LegoU8*) resource->m_events;
 
 	for (i = 0; i < resource->m_count; ++i, entry += 0x94) {
-		UpdateFoyerSceneEntry((FoyerSceneEventPrefix*) entry, NULL, p_elapsedSeconds);
+		DecompThiscallFunctionVoid(&UpdateFoyerSceneEntry, (FoyerSceneEventPrefix*) entry, p_elapsedSeconds);
 	}
 }

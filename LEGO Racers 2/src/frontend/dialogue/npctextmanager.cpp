@@ -100,8 +100,8 @@ extern const NpcTextManagerDispatch g_npcTextManagerDispatch = {
 	 &GameObjectBaseUpdateRegion, &GameObjectBaseNoOpOneArgument},
 	&GetNpcTextManagerSize
 };
-// STUB: LEGORACERS2 0x0045f9e0
-NpcTextManager::NpcTextManager(GameObjectTemplate* p_template) : GameObject(0x900, p_template, NULL)
+// FUNCTION: LEGORACERS2 0x0045f9e0
+NpcTextManager::NpcTextManager(GameObjectTemplate* p_template) : GameObject(e_gameObjectClass9, p_template, NULL)
 {
 	m_nestedTextManager = NULL;
 	m_selectedIndex = -1;

@@ -724,13 +724,14 @@ static LegoU32 __fastcall CharacterVisualApplyAnimation(GameObject* p_object, vo
 	return 1;
 }
 
-// STUB: LEGORACERS2 0x00451210
+// FUNCTION: LEGORACERS2 0x00451210
 void CharacterVisual::ReleaseCharacterVisualAudioSources()
 {
 	AudioService* audio = GetAudioService(1);
-	LegoU8* body = (LegoU8*) m_body;
-	DecompThiscallVoid(&audio->m_vtable->m_releaseSource, audio, (AudioSourceRecord*) *(LegoU32*) (body + 0x310));
-	DecompThiscallVoid(&audio->m_vtable->m_releaseSource, audio, (AudioSourceRecord*) *(LegoU32*) (body + 0x30c));
+	// The body's audio-source block at +0x304; its entries 3 and 2.
+	LegoU32* sources = (LegoU32*) ((LegoU8*) m_body + 0x304);
+	DecompThiscallVoid(&audio->m_vtable->m_releaseSource, audio, (AudioSourceRecord*) sources[3]);
+	DecompThiscallVoid(&audio->m_vtable->m_releaseSource, audio, (AudioSourceRecord*) sources[2]);
 }
 
 // FUNCTION: LEGORACERS2 0x00451250

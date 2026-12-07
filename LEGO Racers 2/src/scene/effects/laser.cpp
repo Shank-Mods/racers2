@@ -301,13 +301,13 @@ static void __fastcall InitializeLaser(GameObject* p_object, void*)
 }
 
 // Slot +0x1c.
-// STUB: LEGORACERS2 0x00478620
+// FUNCTION: LEGORACERS2 0x00478620
 void __fastcall RemoveLaser(GameObject* p_object, void*)
 {
 	Laser* laser = (Laser*) p_object;
 	laser->Remove();
 	if (laser->m_waveform != NULL) {
-		laser->m_waveform->Destroy();
+		DecompThiscall(&laser->m_waveform->m_vtable->m_destroy, laser->m_waveform, 1);
 	}
 	FreeHeapMemory(laser->m_segments);
 }

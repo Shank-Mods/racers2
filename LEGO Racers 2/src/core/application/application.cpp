@@ -129,8 +129,9 @@ static void OnSavedDisplayConfigExit()
 {
 }
 
-// Retail: mov dword ptr [ecx + 0x68], 0 ; ret
-// FUNCTION: LEGORACERS2 0x0049c460
+// Retail: mov dword ptr [ecx + 0x68], 0 ; ret. The linker can fold it with
+// STRMBASE's CBaseRenderer::SignalTimerFired (same bytes).
+// FUNCTION: LEGORACERS2 0x0049c460 FOLDED
 void __fastcall FUN_0049c460(void* p_this, void*)
 {
 	*(LegoU32*) ((LegoU8*) p_this + 0x68) = 0;

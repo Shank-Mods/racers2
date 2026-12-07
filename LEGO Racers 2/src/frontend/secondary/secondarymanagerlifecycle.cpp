@@ -1623,11 +1623,12 @@ static void __fastcall SetSecondarySessionCar(
 	memcpy((LegoU8*) p_object + 0x58 + p_player * 0xec4 + p_carSet * 0x2f4, p_car, 0x2f4);
 }
 
-// STUB: LEGORACERS2 0x00410c40
+// FUNCTION: LEGORACERS2 0x00410c40
 static void __fastcall UnlockSecondaryTrackProgress(LegoU32* p_progress, void*)
 {
 	for (LegoS32 world = 0; world < 5; ++world) {
-		for (LegoS32 track = 1; track <= 4; ++track) {
+		for (LegoS32 index = 0; index < 4; ++index) {
+			LegoS32 track = index + 1;
 			if (!DecompThiscallFunction(&IsFoyerTrackProgressSet, p_progress, world, track)) {
 				DecompThiscallFunctionVoid(&SetSecondaryTrackProgress, p_progress, world, track);
 			}
@@ -3732,11 +3733,11 @@ static void __fastcall InitializeSecondaryDirectionalLight(GameObject* p_object,
 	light->m_properties.SetEnabled((light->m_flags & 0x18) == 0);
 }
 
-// STUB: LEGORACERS2 0x0042a330
+// FUNCTION: LEGORACERS2 0x0042a330
 GameObject* __fastcall DestroySecondaryDirectionalLight(GameObject* p_object, void*, LegoU32 p_flags)
 {
 	GameDirectionalLight* light = (GameDirectionalLight*) p_object;
-	(light == NULL ? NULL : &light->m_properties)->ReleaseSecondaryLightProperties();
+	(light != NULL ? &light->m_properties : NULL)->ReleaseSecondaryLightProperties();
 	light->GameObject::~GameObject();
 	if ((p_flags & 1) != 0) {
 		FreeHeapMemory(light);

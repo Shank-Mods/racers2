@@ -102,17 +102,19 @@ void LegoWeapon::WakeWeaponCollision()
 
 // Base update slot (+0x18): counts an active weapon's time down and marks it
 // expired. Returns 1 only while active.
-// STUB: LEGORACERS2 0x00481470
+// FUNCTION: LEGORACERS2 0x00481470
 LegoU32 __fastcall UpdateWeapon(GameObject* p_weapon, void*, LegoFloat p_elapsed)
 {
-	if (WeaponField<LegoU32>(p_weapon, 0x184) != 2) {
+	switch (WeaponField<LegoU32>(p_weapon, 0x184)) {
+	case 2:
+		WeaponField<LegoFloat>(p_weapon, 0x18c) -= p_elapsed;
+		if (WeaponField<LegoFloat>(p_weapon, 0x18c) <= 0.0f) {
+			WeaponField<LegoU32>(p_weapon, 0x184) = 3;
+		}
+		return 1;
+	default:
 		return 0;
 	}
-	WeaponField<LegoFloat>(p_weapon, 0x18c) -= p_elapsed;
-	if (WeaponField<LegoFloat>(p_weapon, 0x18c) <= 0.0f) {
-		WeaponField<LegoU32>(p_weapon, 0x184) = 3;
-	}
-	return 1;
 }
 
 // Base slot +0x58: activates the weapon for five seconds, records it in the

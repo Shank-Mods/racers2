@@ -20,6 +20,7 @@ address,symbol,bytes,name
 0049a3d0,?MoviePlayerStaticDestructor@@YAXXZ,c3,MoviePlayerStaticDestructor
 0049a640,?AcceptFoyerSceneTargetPosition@@YIIPAUGameObject@@PAXPBVVector3@@@Z,b801000000c20400,AcceptFoyerSceneTargetPosition
 0049b930,?OnSavedDisplayConfigExit@@YAXXZ,c3,OnSavedDisplayConfigExit
+0049c460,?FUN_0049c460@@YIXPAX0@Z,c7416800000000c3,FUN_0049c460
 004a2e10,?GameManagerStaticDestructor@@YAXXZ,c3,GameManagerStaticDestructor
 004a3f20,?DestroyMemoryHeapAtExit@@YAXXZ,c3,DestroyMemoryHeapAtExit
 004a6eb0,?LifecycleWorldPositionExit@@YAXXZ,c3,LifecycleWorldPositionExit

@@ -1,6 +1,7 @@
 #include "scene/objects/foyertemplateinstance.h"
 
 #include "core/strings/charbuffer24.h"
+#include "frontend/preview/cardisplay.h"
 #include "game/character/charactervisual.h"
 #include "game/objects/gameobjectdispatch.h"
 #include "game/objects/gameobjectfactoryregistry.h"
@@ -132,10 +133,10 @@ void FoyerTemplateInstance::Initialize()
 	}
 }
 
-// STUB: LEGORACERS2 0x004c2280
+// FUNCTION: LEGORACERS2 0x004c2280
 void FoyerTemplateInstance::Remove()
 {
-	RemoveFoyerModelRenderObject(this);
+	DecompThiscallFunctionVoid(&CarDisplayModelRemove, (GameObject*) this);
 	GameObject* child = m_animationChild;
 	DecompThiscallVoid(&child->m_vtable->m_remove, child);
 	child = m_animationChild;

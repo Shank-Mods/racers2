@@ -98,17 +98,17 @@ void SplineObject::CopySegments(const SplineTemplate* p_template)
 }
 
 // The record is always kept (flag 4).
-// STUB: LEGORACERS2 0x004d0b90
+// FUNCTION: LEGORACERS2 0x004d0b90
 static GameObject* __fastcall ConstructSpline(GameObjectFactoryEntry*, void*, LegoU32, GameObjectTemplate* p_template)
 {
 	if ((p_template->m_flags & 4) != 4) {
 		p_template->m_flags |= 4;
 	}
 	void* storage = AllocateHeapMemory(sizeof(SplineObject));
-	if (storage == NULL) {
-		return NULL;
+	if (storage != NULL) {
+		return new (storage) SplineObject((SplineTemplate*) p_template);
 	}
-	return new (storage) SplineObject((SplineTemplate*) p_template);
+	return NULL;
 }
 
 // STUB: LEGORACERS2 0x004d0c80
