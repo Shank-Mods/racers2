@@ -28,7 +28,7 @@ char g_windowTitle[64] = {0};
 // GLOBAL: LEGORACERS2 0x0067a4f4
 HACCEL g_windowAccelerators = NULL;
 
-// STUB: LEGORACERS2 0x004b46c0
+// FUNCTION: LEGORACERS2 0x004b46c0
 BOOL CreateNativeWindow(WNDPROC p_windowProcedure)
 {
 #if LR2_PLATFORM_LAYER
