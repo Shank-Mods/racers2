@@ -116,13 +116,13 @@ void __fastcall ResetFoyerSceneState(void* p_settings, void*, LegoU32 p_mode)
 	*(LegoS32*) (settings + 0x1de8) = IsFoyerModeUnlocked(settings + 0x1e04, NULL, p_mode) ? 2 : 1;
 }
 
-// STUB: LEGORACERS2 0x00411e50
+// FUNCTION: LEGORACERS2 0x00411e50
 void __fastcall CompleteFoyerSessionTransition(void* p_settings, void*)
 {
-	SetFoyerSceneTransition(g_gameController.m_foyerManager, NULL, 1);
+	DecompThiscallFunctionVoid(&SetFoyerSceneTransition, g_gameController.m_foyerManager, 1);
 	*(LegoS32*) ((LegoU8*) p_settings + 0x1de8) = 3;
-	EnterSecondaryManagerMode(g_gameController.m_secondaryManager, NULL, 0x2e);
-	SetNpcTextManagerText(g_gameController.m_npcTextManager, NULL, 0, 0x35, -1.0f, 0);
+	DecompThiscallFunctionVoid(&EnterSecondaryManagerMode, g_gameController.m_secondaryManager, 0x2e);
+	DecompThiscallFunctionVoid(&SetNpcTextManagerText, g_gameController.m_npcTextManager, 0, 0x35, -1.0f, 0);
 }
 
 // STUB: LEGORACERS2 0x00429790
@@ -257,15 +257,15 @@ void __fastcall ResetFoyerSceneStateObjects(GameObject* p_state, void*)
 	}
 }
 
-// STUB: LEGORACERS2 0x0043aa60
+// FUNCTION: LEGORACERS2 0x0043aa60
 void __fastcall ExitFoyerScene(GameObject* p_manager, void*)
 {
-	StopControllerCdTrack(&g_gameController, NULL);
+	DecompThiscallFunctionVoid(&StopControllerCdTrack, &g_gameController);
 	DecompThiscall(&g_inputService->m_vtable->poll, g_inputService, 0);
 	FoyerManager* manager = (FoyerManager*) p_manager;
-	ApplyFoyerSceneStateMode(manager->m_sceneState, NULL, 1);
-	ResetFoyerSceneStateObjects((GameObject*) g_gameController.m_unk0x88, NULL);
-	ResetFoyerGameControllerState(&g_gameController, NULL);
+	DecompThiscallFunctionVoid(&ApplyFoyerSceneStateMode, manager->m_sceneState, 1);
+	DecompThiscallFunctionVoid(&ResetFoyerSceneStateObjects, (GameObject*) g_gameController.m_unk0x88);
+	DecompThiscallFunctionVoid(&ResetFoyerGameControllerState, &g_gameController);
 	manager->m_state = 9;
 }
 

@@ -80,7 +80,7 @@ struct ModelResource {
 	LegoU32 m_collisionDataSize;
 	~ModelResource();
 	void SetCollisionData(void* p_data, LegoU32 p_bytes);
-	void RemapTextureIndices(LegoS32 p_oldIndex, LegoS16 p_newIndex);
+	void RemapTextureIndices(LegoS32 p_oldIndex, LegoS32 p_newIndex);
 };
 DECOMP_SIZE_ASSERT(ModelPrimitiveTextureSlot, 8);
 DECOMP_SIZE_ASSERT(ModelPrimitiveTextureRecord, 0x3c);

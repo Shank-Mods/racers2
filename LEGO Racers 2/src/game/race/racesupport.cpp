@@ -182,11 +182,11 @@ void __fastcall SetControllerWorldScore(
 
 // Whether any of the three menu controllers pressed one of p_mask's buttons
 // this frame. PS2 SecondaryManager::GetButtonPressed.
-// STUB: LEGORACERS2 0x00429060
+// FUNCTION: LEGORACERS2 0x00429060
 LegoU32 SecondaryManager::IsSecondaryButtonPressed(LegoU32 p_mask)
 {
 	m_unk0x78->Refresh(0xffffffff);
-	LegoU32 slot;
+	LegoS32 slot;
 	for (slot = 0; slot <= 2; slot++) {
 		if (m_unk0x78->IsSlotEnabled(slot) &&
 			(m_unk0x78->GetSlot(slot)->m_resourceChangeMask & p_mask) != 0) {

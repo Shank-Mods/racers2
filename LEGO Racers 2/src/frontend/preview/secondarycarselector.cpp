@@ -863,7 +863,7 @@ static void __fastcall InitializeSecondaryBrickBuilder(GameObject* p_object, voi
 			object->m_flags |= 0x400000;
 		}
 	}
-	AllocateSecondaryBuilderGrid(builder, NULL);
+	DecompThiscallFunctionVoid(&AllocateSecondaryBuilderGrid, builder);
 	builder->GameObject::Initialize();
 }
 
@@ -1729,7 +1729,8 @@ LegoS32 SecondaryBrickBuilder::TestSecondaryBrickFit(
 		while (local.m_z < sizeZ) {
 			local.m_x = 0;
 			while (local.m_x < sizeX) {
-				if (*grid != 0 && GetSecondaryBrickVoxelBits(store, NULL, p_type, p_rotation, &local)) {
+				if (*grid != 0 &&
+					DecompThiscallFunction(&GetSecondaryBrickVoxelBits, store, p_type, p_rotation, &local)) {
 					return 1;
 				}
 				++grid;
@@ -1740,7 +1741,7 @@ LegoS32 SecondaryBrickBuilder::TestSecondaryBrickFit(
 		}
 		grid += (dimensions->m_z - sizeZ) * dimensions->m_x;
 	}
-	if (result == 4 && !IsSecondaryBrickSupported(this, NULL, p_type, p_rotation, p_cell)) {
+	if (result == 4 && !DecompThiscallFunction(&IsSecondaryBrickSupported, this, p_type, p_rotation, p_cell)) {
 		result = 3;
 	}
 	return result;
@@ -2791,7 +2792,7 @@ void SecondaryCarSelector::ReleaseSecondaryCarSelector()
 	((SecondarySpriteSet*) m_spriteSet)->ReleaseSecondarySpriteSet();
 	m_display->Release();
 	FreeHeapMemory(m_display);
-	m_builder->m_vtable->m_remove(m_builder, NULL);
+	DecompThiscallVoid(&m_builder->m_vtable->m_remove, m_builder);
 	if (m_builder != NULL) {
 		m_builder->m_vtable->m_destroy(m_builder, NULL, 1);
 	}
@@ -3343,7 +3344,7 @@ void SecondaryCarSelector::UpdateSecondaryCarCameras(LegoFloat p_elapsed)
 	target.m_x = position.m_x + look.m_x;
 	target.m_y = position.m_y + look.m_y;
 	target.m_z = position.m_z + look.m_z;
-	SetGameObjectLookAt(m_cameras[0], NULL, &eye, &target, &g_carTopViewUp);
+	DecompThiscallFunction(&SetGameObjectLookAt, m_cameras[0], &eye, &target, &g_carTopViewUp);
 
 	eye.m_x = position.m_x + ((LegoFloat) cos(m_cameraAngle) * 30.0f + g_carTurningOffset.m_x) * turningZoom;
 	eye.m_y = position.m_y + g_carTurningOffset.m_y * turningZoom;
@@ -3351,7 +3352,7 @@ void SecondaryCarSelector::UpdateSecondaryCarCameras(LegoFloat p_elapsed)
 	target.m_x = position.m_x + g_carTurningTarget.m_x;
 	target.m_y = position.m_y + g_carTurningTarget.m_y;
 	target.m_z = position.m_z + g_carTurningTarget.m_z;
-	SetGameObjectLookAt(m_cameras[1], NULL, &eye, &target, &g_carTurningUp);
+	DecompThiscallFunction(&SetGameObjectLookAt, m_cameras[1], &eye, &target, &g_carTurningUp);
 	m_cameraAngle += p_elapsed * m_cameraSpeed;
 }
 

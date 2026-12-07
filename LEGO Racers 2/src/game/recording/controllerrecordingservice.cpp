@@ -1300,7 +1300,7 @@ LegoU32 ControllerRecordingService::DispatchDirectPlayMessage(
 	return HandleDirectPlayMessage(&record);
 }
 
-// STUB: LEGORACERS2 0x004f3080
+// FUNCTION: LEGORACERS2 0x004f3080
 LegoU32 __stdcall GetDirectPlayMessagePayloadSize(LegoU32 p_messageId, LegoU32 p_flags)
 {
 	if (p_flags == 1) {
@@ -1308,15 +1308,15 @@ LegoU32 __stdcall GetDirectPlayMessagePayloadSize(LegoU32 p_messageId, LegoU32 p
 	}
 
 	switch (p_messageId) {
-	case 0xffff0005:
-	case 0xffff0011:
-		return 0x18;
 	case 0xffff0007:
 	case 0xffff000d:
 		return 0x0c;
 	case 0xffff0009:
 	case 0xffff0016:
 		return 0x10;
+	case 0xffff0005:
+	case 0xffff0011:
+		return 0x18;
 	case 0xffff0014:
 		return 0x14;
 	default:

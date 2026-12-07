@@ -36,8 +36,8 @@ void GameController::PlayStartupMovies()
 	CharBuffer128 path;
 	for (LegoS32 i = 0; i < 3 && !ForkSkipStartupMovies(); ++i) { // fork option "/nomovies", see above
 		sprintf(path.m_data, "%s%s", prefix, movies[i]);
-		player->m_vtable->m_play(player, NULL, path.m_data, i != 0);
+		DecompThiscallVoid(&player->m_vtable->m_play, player, path.m_data, i != 0);
 	}
 	GetInitializedSimulationScheduler()->Reset(0);
-	audio->m_vtable->m_restart(audio, NULL);
+	DecompThiscallVoid(&audio->m_vtable->m_restart, audio);
 }

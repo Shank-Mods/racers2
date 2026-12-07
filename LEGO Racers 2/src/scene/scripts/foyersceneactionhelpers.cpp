@@ -79,7 +79,7 @@ LegoFloat __fastcall GetSceneTargetProgress(void* p_sceneTarget, void*, const Ve
 
 // A scheduled action starts with the static default scene target (the
 // audio target built at start-up). Run by the CRT through 0x0045c640.
-// STUB: LEGORACERS2 0x0045c650
+// FUNCTION: LEGORACERS2 0x0045c650
 static void InitializeFoyerSceneDefaultTarget()
 {
 	g_foyerSceneDefaultTarget = g_foyerSceneAudioTarget;
@@ -93,7 +93,7 @@ static FoyerSceneDefaultTargetStartup g_foyerSceneDefaultTargetStartup;
 // Setup for callback 4 (the chase camera): follow the rotation source, and
 // start a shot in state 10 straight in state 8 (the bumper view). State 9
 // starts the camera offset at its target values.
-// STUB: LEGORACERS2 0x0045c920
+// FUNCTION: LEGORACERS2 0x0045c920
 void __fastcall InitializeScheduledActionPosition(FoyerSceneScheduledAction* p_action, void*)
 {
 	p_action->m_sceneTarget = g_foyerSceneDefaultTarget;
@@ -108,7 +108,7 @@ void __fastcall InitializeScheduledActionPosition(FoyerSceneScheduledAction* p_a
 	*(LegoFloat*) ((LegoU8*) p_action + 0xd8) = 0.25f;
 }
 
-// STUB: LEGORACERS2 0x0045c990
+// FUNCTION: LEGORACERS2 0x0045c990
 void __fastcall InitializeScheduledActionRotation(FoyerSceneScheduledAction* p_action, void*)
 {
 	p_action->m_sceneTarget = g_foyerSceneDefaultTarget;
@@ -378,7 +378,7 @@ void __fastcall UpdateScheduledPathControl(ScheduledPathView* p_path, void*)
 
 // The point at a distance (not a fraction) along the path, without moving
 // its dynamic end point.
-// STUB: LEGORACERS2 0x0045dc70
+// FUNCTION: LEGORACERS2 0x0045dc70
 void __fastcall EvaluateScheduledPathAtDistance(
 	void* p_context,
 	void*,

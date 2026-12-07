@@ -123,7 +123,7 @@ static LegoU32 __fastcall GetAwardDisplaySize(GameObject*, void*)
 
 // Loads both models (unless the object came from saved data), sets the
 // model object up and shows the award if it is already earned.
-// STUB: LEGORACERS2 0x004391e0
+// FUNCTION: LEGORACERS2 0x004391e0
 void __fastcall InitializeAwardDisplay(GameObject* p_object, void*)
 {
 	AwardDisplay* display = (AwardDisplay*) p_object;
@@ -131,7 +131,7 @@ void __fastcall InitializeAwardDisplay(GameObject* p_object, void*)
 		display->m_model = LoadModelResource(display->m_modelPath, 1, 0, 0);
 		display->m_awardModel = LoadModelResource(display->m_awardPath, 1, 0, 0);
 	}
-	CarDisplayModelInitialize(display, NULL);
+	DecompThiscallFunctionVoid(&CarDisplayModelInitialize, display);
 	if (display->IsAwardEarned()) {
 		display->m_showingAward = 1;
 		display->GetBinding()->m_model = display->m_awardModel;
@@ -140,12 +140,12 @@ void __fastcall InitializeAwardDisplay(GameObject* p_object, void*)
 
 // Puts the stand's own model back, shuts the model object down and releases
 // both models.
-// STUB: LEGORACERS2 0x00439250
+// FUNCTION: LEGORACERS2 0x00439250
 void __fastcall RemoveAwardDisplay(GameObject* p_object, void*)
 {
 	AwardDisplay* display = (AwardDisplay*) p_object;
 	display->GetBinding()->m_model = display->m_model;
-	CarDisplayModelRemove(display, NULL);
+	DecompThiscallFunctionVoid(&CarDisplayModelRemove, display);
 	g_modelResourceCache.Release(display->m_awardModel);
 	g_modelResourceCache.Release(display->m_model);
 }

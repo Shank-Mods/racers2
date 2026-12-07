@@ -61,18 +61,18 @@ void CharacterVisual::InitializeCharacterVisualFootstepAudio()
 		->m_addSource(audio, NULL, (const LegoU32*) &g_characterFirstFootstepAudio, (LegoU32) m_body, 0);
 	audio->m_vtable
 		->m_addSource(audio, NULL, (const LegoU32*) &g_characterSecondFootstepAudio, (LegoU32) m_body, 0);
-	AudioSourceRecord* first = audio->m_vtable->m_findSource(audio, NULL, (LegoU32) m_body, "MFStep1");
+	AudioSourceRecord* first = DecompThiscall(&audio->m_vtable->m_findSource, audio, (LegoU32) m_body, "MFStep1");
 	*(AudioSourceRecord**) (body + 0x30c) = first;
-	AudioSourceRecord* second = audio->m_vtable->m_findSource(audio, NULL, (LegoU32) m_body, "MFStep2");
+	AudioSourceRecord* second = DecompThiscall(&audio->m_vtable->m_findSource, audio, (LegoU32) m_body, "MFStep2");
 	*(AudioSourceRecord**) (body + 0x310) = second;
-	first->m_vtable->m_setPlaybackGains(first, NULL, 0.5f, 0.5f);
-	first->m_vtable->m_setMaximumGain(first, NULL, 1.0f);
-	first->m_vtable->m_setFlagsHigh(first, NULL, 0x80);
-	first->m_vtable->m_clearSourceFlag(first, NULL);
+	DecompThiscallVoid(&first->m_vtable->m_setPlaybackGains, first, 0.5f, 0.5f);
+	DecompThiscallVoid(&first->m_vtable->m_setMaximumGain, first, 1.0f);
+	DecompThiscallVoid(&first->m_vtable->m_setFlagsHigh, first, 0x80);
+	DecompThiscallVoid(&first->m_vtable->m_clearSourceFlag, first);
 	second->m_vtable->m_setPlaybackGains(second, NULL, 0.5f, 0.5f);
-	second->m_vtable->m_setMaximumGain(second, NULL, 1.0f);
+	DecompThiscallVoid(&second->m_vtable->m_setMaximumGain, second, 1.0f);
 	second->m_vtable->m_setFlagsHigh(second, NULL, 0x80);
-	second->m_vtable->m_clearSourceFlag(second, NULL);
+	DecompThiscallVoid(&second->m_vtable->m_clearSourceFlag, second);
 	*(LegoU32*) (body + 0x308) = 2;
 	*(LegoU32*) (body + 0x338) = 2;
 	*(LegoFloat*) (body + 0x33c) = 6.0f;

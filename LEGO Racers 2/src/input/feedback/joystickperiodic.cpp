@@ -46,11 +46,6 @@ static DIEFFECT* g_envelopedSineEffect = &g_envelopedSineDescription.effect;
 // GLOBAL: LEGORACERS2 0x0054b130
 static LegoU32 g_envelopedSineDescriptionNeedsInitialization = TRUE;
 
-inline LegoFloat ClampSineFrequency(LegoFloat p_frequency)
-{
-	return p_frequency > 300.0f ? 300.0f : (p_frequency < 1.0f ? 1.0f : p_frequency);
-}
-
 inline LegoS32 RoundUsingCurrentFpuMode(LegoFloat p_value)
 {
 	LegoS32 result;
@@ -67,7 +62,7 @@ inline LegoS32 RoundUsingCurrentFpuMode(LegoFloat p_value)
 
 } // namespace
 
-// STUB: LEGORACERS2 0x004ed030
+// FUNCTION: LEGORACERS2 0x004ed030
 DIEFFECT* BuildSineDescription(LegoU32 p_axes, LegoFloat p_frequency, LegoFloat p_magnitude)
 {
 	static DIPERIODIC* periodic = (DIPERIODIC*) (g_sineEffect + 1);
@@ -99,13 +94,18 @@ DIEFFECT* BuildSineDescription(LegoU32 p_axes, LegoFloat p_frequency, LegoFloat 
 		periodic->dwPhase = 0;
 	}
 
-	LegoFloat frequency = ClampSineFrequency(p_frequency);
-	periodic->dwPeriod = RoundUsingCurrentFpuMode(((1.0f / frequency) * 1000.0f) * 10000.0f);
+	if (p_frequency > 300.0f) {
+		p_frequency = 300.0f;
+	}
+	else if (p_frequency < 1.0f) {
+		p_frequency = 1.0f;
+	}
+	periodic->dwPeriod = RoundUsingCurrentFpuMode(((1.0f / p_frequency) * 1000.0f) * 10000.0f);
 	periodic->dwMagnitude = RoundUsingCurrentFpuMode(p_magnitude * 10000.0f);
 	return g_sineEffect;
 }
 
-// STUB: LEGORACERS2 0x004ed250
+// FUNCTION: LEGORACERS2 0x004ed250
 DIEFFECT* BuildEnvelopedSineDescription(
 	LegoU32 p_axes,
 	LegoFloat p_frequency,
@@ -149,12 +149,15 @@ DIEFFECT* BuildEnvelopedSineDescription(
 		envelope->dwFadeLevel = 100;
 	}
 
-	LegoFloat duration = p_duration;
-	LegoFloat frequency;
-	duration *= 1000000.0f;
-	frequency = ClampSineFrequency(p_frequency);
-	periodic->dwPeriod = RoundUsingCurrentFpuMode(((1.0f / frequency) * 1000.0f) * 10000.0f);
+	if (p_frequency > 300.0f) {
+		p_frequency = 300.0f;
+	}
+	else if (p_frequency < 1.0f) {
+		p_frequency = 1.0f;
+	}
+	periodic->dwPeriod = RoundUsingCurrentFpuMode(((1.0f / p_frequency) * 1000.0f) * 10000.0f);
 	periodic->dwMagnitude = RoundUsingCurrentFpuMode(p_magnitude * 10000.0f);
+	LegoFloat duration = p_duration * 1000000.0f;
 	g_envelopedSineEffect->dwDuration = RoundUsingCurrentFpuMode(duration);
 	envelope->dwAttackTime = RoundUsingCurrentFpuMode(duration * 0.2f);
 	envelope->dwFadeTime = RoundUsingCurrentFpuMode(duration * 0.33333334f);

@@ -256,7 +256,7 @@ void __fastcall SetFoyerSceneEventAnimation(
 // PS2 ScriptActor::SetupPodiumActor (name from call-graph voting only): the
 // podium actor types 7 and 8 take the figure of the racer whose finishing
 // record (+0x120, word +0x3c) is 2 or 3, and that racer stands on foot.
-// STUB: LEGORACERS2 0x0047ca00
+// FUNCTION: LEGORACERS2 0x0047ca00
 static void __fastcall BindFoyerScenePodiumActor(FoyerSceneEventPrefix* p_event, void*)
 {
 	GameControllerSession* session = g_gameControllerSession;
@@ -265,7 +265,7 @@ static void __fastcall BindFoyerScenePodiumActor(FoyerSceneEventPrefix* p_event,
 		LegoU8* racer = (LegoU8*) session->m_unk0x28[i];
 		if (*(LegoS32*) (*(LegoU8**) (racer + 0x120) + 0x3c) == place) {
 			p_event->m_unk0x00 = *(LegoU32*) (*(LegoU8**) (racer + 0x1f4) + 0x64);
-			SetFoyerControllerMenuLoop((GameObject*) racer, NULL);
+			DecompThiscallFunctionVoid(&SetFoyerControllerMenuLoop, (GameObject*) racer);
 			return;
 		}
 	}

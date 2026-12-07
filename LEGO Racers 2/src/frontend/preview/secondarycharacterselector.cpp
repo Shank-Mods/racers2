@@ -1274,7 +1274,7 @@ void SecondaryCharacterSelector::SetUpSecondaryCharacterCamera()
 	Vector3 eye = {-0.8f, 1.3f, 2.4f};
 	Vector3 target = {0.0f, 0.5f, 0.0f};
 	Vector3 up = {0.0f, 1.0f, 0.0f};
-	SetGameObjectLookAt(m_previewCamera, NULL, &eye, &target, &up);
+	DecompThiscallFunction(&SetGameObjectLookAt, m_previewCamera, &eye, &target, &up);
 }
 
 // FUNCTION: LEGORACERS2 0x00464d30

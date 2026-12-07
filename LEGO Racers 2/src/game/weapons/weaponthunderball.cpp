@@ -514,7 +514,7 @@ LegoU32 __fastcall UpdateWeaponThunderBall(GameObject* p_weapon, void*, LegoFloa
 			CallWeaponStopSlot(p_weapon);
 		}
 		fade = 1.0f - radius * 0.02f;
-		HitRacersInThunderBall(p_weapon, NULL, mode, RoundWeaponValue(fade * 255.0f));
+		DecompThiscallFunction(&HitRacersInThunderBall, p_weapon, mode, RoundWeaponValue(fade * 255.0f));
 		return result;
 	}
 	}

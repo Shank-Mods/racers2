@@ -226,7 +226,7 @@ void __fastcall DrawFoyerModelRenderObject(GameObject* p_object, void*)
 		if (!(state->m_visibilityOverride >= 1.0f)) {
 			GameObjectModelBinding* binding = (GameObjectModelBinding*) p_object->m_unk0x48;
 			if (visible == 1) {
-				binding->m_vtable->m_update(binding, NULL);
+				DecompThiscallVoid(&binding->m_vtable->m_update, binding);
 			}
 			else {
 				binding->UpdateGameObjectModelBindingVisibility();

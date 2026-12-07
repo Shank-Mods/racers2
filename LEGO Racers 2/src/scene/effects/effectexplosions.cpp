@@ -1868,7 +1868,7 @@ void EffectExplosions::AddRing(
 // texture, speed 20), using p_model or the default rock. The first call after
 // set-up gives the default rock the terrain's rock texture. Nothing happens
 // while the game's random state is off. Retail ignores p_scale.
-// STUB: LEGORACERS2 0x00474070
+// FUNCTION: LEGORACERS2 0x00474070
 void EffectExplosions::AddBoulders(const Vector3* p_position, LegoFloat, LegoS32 p_count, void* p_model)
 {
 	if (p_model == NULL) {
@@ -1881,7 +1881,7 @@ void EffectExplosions::AddBoulders(const Vector3* p_position, LegoFloat, LegoS32
 		Terrain* terrain = (Terrain*) g_gameControllerSession->m_unk0x48;
 		m_rockTextureApplied = 1;
 		if (terrain != NULL && terrain->m_rockTexture != -1) {
-			((ModelResource*) m_rockModel)->RemapTextureIndices(-1, (LegoS16) terrain->m_rockTexture);
+			((ModelResource*) m_rockModel)->RemapTextureIndices(-1, terrain->m_rockTexture);
 		}
 	}
 	for (LegoS32 count = p_count; count > 0; count--) {

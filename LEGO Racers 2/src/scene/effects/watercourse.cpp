@@ -403,7 +403,7 @@ void __fastcall InitializeWaterCourse(GameObject* p_object, void*)
 	RendererIndexBuffer* gridIndices = WaterCourseRenderer()->m_createIndexBuffer(g_displayRenderer, NULL, 1, indexCount);
 	if (WaterCourseIndices(gridIndices)->m_lock(gridIndices, NULL, 0, 0, 1) == 1) {
 		gridIndices->FillGridStripIndices(water->m_gridSize, water->m_gridSize);
-		WaterCourseIndices(gridIndices)->m_unlock(gridIndices, NULL, 1, 1);
+		DecompThiscallVoid(&WaterCourseIndices(gridIndices)->m_unlock, gridIndices, 1, 1);
 	}
 	packet = water->m_waterPacket;
 	packet->m_indexBuffer = gridIndices;
@@ -577,7 +577,7 @@ void WaterCourseSegment::BuildVertices(LegoU32 p_textures, LegoS32 p_index, Lego
 {
 	const RendererVertexBufferDispatch* dispatch = WaterCourseVertices(m_vertices);
 	if (p_textures == 1) {
-		if (dispatch->m_lock(m_vertices, NULL, 0, 0, 0, 0) != 1) {
+		if (DecompThiscall(&dispatch->m_lock, m_vertices, 0, 0, 0, 0) != 1) {
 			return;
 		}
 		LegoFloat v = m_v;

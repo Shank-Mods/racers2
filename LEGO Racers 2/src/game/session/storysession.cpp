@@ -103,7 +103,7 @@ void StorySession::StartNewGame()
 
 // The credits follow a won race on world 4's fifth track in the story. PS2
 // StoryManager::DoINeedToPlayTheCredits.
-// STUB: LEGORACERS2 0x004117a0
+// FUNCTION: LEGORACERS2 0x004117a0
 LegoBool32 StorySession::IsCreditsDue()
 {
 	GameControllerSession* session = g_gameControllerSession;

@@ -74,7 +74,7 @@ void GameManager::RenderFrame(LegoFloat p_frameDelta)
 
 	CharBuffer24 beginRenderingName("Begin Rendering");
 	void* beginRenderingRange = BeginProfileRange(&beginRenderingName);
-	LegoS32 beganScene = dispatch->m_beginScene(renderer, NULL);
+	LegoS32 beganScene = DecompThiscall(&dispatch->m_beginScene, renderer);
 	EndProfileRange(beginRenderingRange);
 
 	CharBuffer24 renderingTimeName("Rendering Time");
@@ -115,7 +115,7 @@ void GameManager::RenderFrame(LegoFloat p_frameDelta)
 				}
 				LegoS32 secondaryPassStart = 0;
 				LegoS32 secondaryObjectCount = g_gameObjectCount;
-				if (dispatch->m_isSolidPassOverrideActive(renderer, NULL) != 0) {
+				if (DecompThiscall(&dispatch->m_isSolidPassOverrideActive, renderer) != 0) {
 					GameObject* selectedSecondary = g_gameObjects[0];
 					if (secondaryObjectCount > 0) {
 						for (secondaryPassStart = 0; secondaryPassStart < secondaryObjectCount; ++secondaryPassStart) {
@@ -127,18 +127,18 @@ void GameManager::RenderFrame(LegoFloat p_frameDelta)
 							}
 						}
 					}
-					dispatch->m_setDepthAlwaysWrite(renderer, NULL);
+					DecompThiscallVoid(&dispatch->m_setDepthAlwaysWrite, renderer);
 					ConfigureObjectStencil(renderer, 7, 1);
 					DrawGameObject(selectedSecondary);
-					dispatch->m_applyTextureOperation(renderer, NULL, 0);
+					DecompThiscallVoid(&dispatch->m_applyTextureOperation, renderer, 0);
 					renderer->m_unk0x4c8 = 0;
 					renderer->m_unk0x4cc = NULL;
 					FlushRendererLookupTable(renderer, 1);
 					if (renderer->m_unk0x4c8 != 0) {
 						dispatch->m_applyTextureOperation(renderer, NULL, 0x0e);
 					}
-					dispatch->m_setStencilBufferEnabled(renderer, NULL, 0);
-					dispatch->m_setDepthState(renderer, NULL, 1);
+					DecompThiscallVoid(&dispatch->m_setStencilBufferEnabled, renderer, 0);
+					DecompThiscallVoid(&dispatch->m_setDepthState, renderer, 1);
 					++secondaryPassStart;
 				}
 				if (GetApplication()->GetUnknownFlag() != 0) {
@@ -153,25 +153,25 @@ void GameManager::RenderFrame(LegoFloat p_frameDelta)
 					}
 					++secondary;
 				} while (secondary != secondaryEnd);
-				dispatch->m_applyTextureOperation(renderer, NULL, 0);
+				DecompThiscallVoid(&dispatch->m_applyTextureOperation, renderer, 0);
 				renderer->m_unk0x4c8 = 0;
 				renderer->m_unk0x4cc = NULL;
 				FlushRendererLookupTable(renderer, 1);
 				if (renderer->m_unk0x4c8 != 0) {
 					dispatch->m_applyTextureOperation(renderer, NULL, 0x0e);
 				}
-				dispatch->m_noOp014(renderer, NULL);
+				DecompThiscallVoid(&dispatch->m_noOp014, renderer);
 
-				dispatch->m_applyTextureOperation(renderer, NULL, 0);
+				DecompThiscallVoid(&dispatch->m_applyTextureOperation, renderer, 0);
 				renderer->m_unk0x4c8 = 0;
 				renderer->m_unk0x4cc = NULL;
 				FlushRendererLookupTable(renderer, 2);
 				if (renderer->m_unk0x4c8 != 0) {
 					dispatch->m_applyTextureOperation(renderer, NULL, 0x0e);
 				}
-				dispatch->m_noOp014(renderer, NULL);
+				DecompThiscallVoid(&dispatch->m_noOp014, renderer);
 
-				dispatch->m_applyTextureOperation(renderer, NULL, 0);
+				DecompThiscallVoid(&dispatch->m_applyTextureOperation, renderer, 0);
 				renderer->m_unk0x4c8 = 0;
 				renderer->m_unk0x4cc = NULL;
 				FlushRendererLookupTable(renderer, 0);
@@ -183,7 +183,7 @@ void GameManager::RenderFrame(LegoFloat p_frameDelta)
 			else if (GetApplication()->GetUnknownFlag() != 0) {
 				ConfigureSecondaryStencil(renderer);
 			}
-			dispatch->m_noOp018(renderer, NULL);
+			DecompThiscallVoid(&dispatch->m_noOp018, renderer);
 			if (*(LegoS32*) ((LegoU8*) object + 0x1c8) != -1) {
 				g_globalOverlayManager.RenderGlobalOverlayPass(0);
 			}
@@ -219,7 +219,7 @@ void GameManager::RenderFrame(LegoFloat p_frameDelta)
 				colorWords[8] = 0x3f800000;
 				colorWords[9] = 0x3f800000;
 
-				dispatch->m_setDepthState(renderer, NULL, 0);
+				DecompThiscallVoid(&dispatch->m_setDepthState, renderer, 0);
 				// One stripe per stencil value, a 32nd of the screen high and
 				// 0.0235 wide; word 9 takes the row number's raw bits (retail).
 				const LegoFloat width = 0.02349624f;
@@ -230,26 +230,36 @@ void GameManager::RenderFrame(LegoFloat p_frameDelta)
 					memcpy(&stripeWords[10], &lower, sizeof(lower));
 					memcpy(&stripeWords[11], &width, sizeof(width));
 					memcpy(&stripeWords[12], &upper, sizeof(upper));
-					dispatch->m_setStencilOperation(renderer, NULL, 2, 2, (LegoU32) row);
-					dispatch->m_setStencilOperation(renderer, NULL, 1, 2, (LegoU32) row);
-					dispatch->m_setStencilOperation(renderer, NULL, 0, 2, (LegoU32) row);
-					dispatch->m_drawGuiRectangle(renderer, NULL, (RendererGuiRectangle*) stripeWords, defaults);
+					DecompThiscallVoid(&dispatch->m_setStencilOperation, renderer, 2, 2, (LegoU32) row);
+					DecompThiscallVoid(&dispatch->m_setStencilOperation, renderer, 1, 2, (LegoU32) row);
+					DecompThiscallVoid(&dispatch->m_setStencilOperation, renderer, 0, 2, (LegoU32) row);
+					DecompThiscallVoid(
+						&dispatch->m_drawGuiRectangle,
+						renderer,
+						(RendererGuiRectangle*) stripeWords,
+						defaults
+					);
 				}
-				dispatch->m_setStencilOperation(renderer, NULL, 2, 0, 32);
-				dispatch->m_setStencilOperation(renderer, NULL, 1, 0, 32);
-				dispatch->m_setStencilOperation(renderer, NULL, 0, 0, 32);
+				DecompThiscallVoid(&dispatch->m_setStencilOperation, renderer, 2, 0, 32);
+				DecompThiscallVoid(&dispatch->m_setStencilOperation, renderer, 1, 0, 32);
+				DecompThiscallVoid(&dispatch->m_setStencilOperation, renderer, 0, 0, 32);
 
 				colorWords[10] = 0xffffffff;
-				dispatch->m_applyTextureOperation(renderer, NULL, 0x0b);
+				DecompThiscallVoid(&dispatch->m_applyTextureOperation, renderer, 0x0b);
 				for (LegoS32 hue = 0x90; hue < 0x190; hue += 8) {
 					LegoU32 color;
 					BuildAnimationHueColor(&color, hue % 0x168, 0x3ff, 0x3ff);
 					colorWords[10] = color;
-					dispatch->m_drawGuiRectangle(renderer, NULL, (RendererGuiRectangle*) colorWords, defaults);
-					dispatch->m_applyTextureOperation(renderer, NULL, 0x0c);
+					DecompThiscallVoid(
+						&dispatch->m_drawGuiRectangle,
+						renderer,
+						(RendererGuiRectangle*) colorWords,
+						defaults
+					);
+					DecompThiscallVoid(&dispatch->m_applyTextureOperation, renderer, 0x0c);
 				}
-				dispatch->m_applyTextureOperation(renderer, NULL, 0x0d);
-				dispatch->m_setDepthState(renderer, NULL, 1);
+				DecompThiscallVoid(&dispatch->m_applyTextureOperation, renderer, 0x0d);
+				DecompThiscallVoid(&dispatch->m_setDepthState, renderer, 1);
 			}
 		}
 
@@ -273,14 +283,14 @@ void GameManager::RenderFrame(LegoFloat p_frameDelta)
 	CharBuffer24 finishRenderingName("Finish Rendering");
 	void* finishRenderingRange = BeginProfileRange(&finishRenderingName);
 	if (beganScene == 1) {
-		dispatch->m_endScene(renderer, NULL);
+		DecompThiscallVoid(&dispatch->m_endScene, renderer);
 	}
-	dispatch->m_present(renderer, NULL);
+	DecompThiscall(&dispatch->m_present, renderer);
 	// Clear colour, depth and stencil (slot 0x20, flags 7) for the next frame
 	// unless a solid pass draws over the whole screen instead. The stencil
 	// clear is what resets the shadow-volume counts between frames.
-	if (dispatch->m_isSolidPassOverrideActive(renderer, NULL) == 0) {
-		dispatch->m_clearBuffers(renderer, NULL, 7);
+	if (DecompThiscall(&dispatch->m_isSolidPassOverrideActive, renderer) == 0) {
+		DecompThiscall(&dispatch->m_clearBuffers, renderer, 7);
 	}
 	EndProfileRange(finishRenderingRange);
 	VizFinishFrame();

@@ -144,7 +144,7 @@ void __fastcall InitializeScriptTrigger(GameObject* p_object, void*)
 	trigger->RefreshFlags();
 }
 
-// STUB: LEGORACERS2 0x0047ea80
+// FUNCTION: LEGORACERS2 0x0047ea80
 void __fastcall RemoveScriptTrigger(GameObject* p_object, void*)
 {
 	ScriptTrigger* trigger = (ScriptTrigger*) p_object;

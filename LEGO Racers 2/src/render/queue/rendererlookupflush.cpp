@@ -139,7 +139,7 @@ void __fastcall RenderInitializedResource(void* p_object, void*, void* p_resourc
 	LegoU8* resource = (LegoU8*) p_resource;
 	ModelShadowData* shadow = *(ModelShadowData**) ((LegoU8*) p_object + 0x28);
 	RendererMainDispatch* rendererDispatch = (RendererMainDispatch*) renderer->m_vtable;
-	if (rendererDispatch->m_supportsExtendedTextureStages(renderer, NULL) == 0 || shadow == NULL ||
+	if (DecompThiscall(&rendererDispatch->m_supportsExtendedTextureStages, renderer) == 0 || shadow == NULL ||
 		shadow->m_faceRecords == NULL || shadow->m_enabled == 0) {
 		return;
 	}
@@ -172,19 +172,19 @@ void __fastcall RenderInitializedResource(void* p_object, void*, void* p_resourc
 		faceIndex += 1;
 	}
 
-	RendererVertexBuffer* vertexBuffer = rendererDispatch->m_getQuadVertexBuffer(renderer, NULL);
+	RendererVertexBuffer* vertexBuffer = DecompThiscall(&rendererDispatch->m_getQuadVertexBuffer, renderer);
 	if (vertexBuffer == NULL) {
 		return;
 	}
 	RendererVertexBufferDispatch* vertexDispatch = (RendererVertexBufferDispatch*) vertexBuffer->m_vtable;
-	if (vertexDispatch->m_lock(vertexBuffer, NULL, 0, 0, 1, 1) != 1) {
+	if (DecompThiscall(&vertexDispatch->m_lock, vertexBuffer, 0, 0, 1, 1) != 1) {
 		return;
 	}
 
 	LegoU8* destination =
 		vertexDispatch->m_getVertex(vertexBuffer, NULL, 0) + vertexDispatch->m_getPositionOffset(vertexBuffer, NULL);
-	LegoU32 stride = vertexDispatch->m_getStride(vertexBuffer, NULL);
-	vertexDispatch->m_setCursor(vertexBuffer, NULL, 0);
+	LegoU32 stride = DecompThiscall(&vertexDispatch->m_getStride, vertexBuffer);
+	DecompThiscallVoid(&vertexDispatch->m_setCursor, vertexBuffer, 0);
 	// Each silhouette edge becomes one quad of the quad index buffer:
 	// start, end, start + extrusion, end + extrusion. Retail keeps the chosen
 	// direction across edges; it is always assigned before an emit.
@@ -467,7 +467,7 @@ void DisplayRenderer::RenderDeferredResource(void* p_resource)
 			RendererMainDispatch* dispatch = (RendererMainDispatch*) m_vtable;
 			Vector3* itemPosition = ((GetItemVector) itemVtable[0x14 / 4])(itemGeometry, NULL);
 			Matrix3* itemRotation = ((GetItemMatrix) itemVtable[0x18 / 4])(itemGeometry, NULL);
-			dispatch->m_setWorldMatrix(this, NULL, itemRotation, itemPosition);
+			DecompThiscallVoid(&dispatch->m_setWorldMatrix, this, itemRotation, itemPosition);
 			dispatch->m_drawRendererPacket(this, NULL, packet);
 		}
 	}

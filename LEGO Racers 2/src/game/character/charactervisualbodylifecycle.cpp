@@ -308,17 +308,17 @@ static void __fastcall UpdateCharacterBodyFeedback(GameObject* p_body, void*, Le
 	if (device == NULL || !device->m_vtable->isActive(device, NULL)) {
 		return;
 	}
-	device->m_vtable->VTable0x2c(device, NULL, 0x3f000000);
+	DecompThiscallVoid(&device->m_vtable->VTable0x2c, device, 0x3f000000);
 	device->m_vtable->VTable0x30(device, NULL, 0);
 	controller = CharacterBodyField<void*>(visual, 0x5c);
 	device = CharacterBodyField<InputDeviceRecord*>(controller, 0x1f0);
 	if (device != NULL) {
 		if (CharacterBodyField<LegoFloat>(controller, 0x194) <= 0.0f) {
-			device->m_vtable->VTable0x54(device, NULL);
+			DecompThiscallVoid(&device->m_vtable->VTable0x54, device);
 			CharacterBodyField<LegoU32>(controller, 0x1ec) = 0;
 		}
 		else if (CharacterBodyField<LegoU32>(controller, 0x1ec) == 0) {
-			device->m_vtable->VTable0x38(device, NULL, 0x42c80000, 0x3f000000);
+			DecompThiscallVoid(&device->m_vtable->VTable0x38, device, 0x42c80000, 0x3f000000);
 			CharacterBodyField<LegoU32>(controller, 0x1ec) = 1;
 		}
 	}

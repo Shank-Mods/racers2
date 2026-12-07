@@ -398,7 +398,7 @@ LegoS32 ControllerStartupScene::AdvanceControllerAttractMode()
 	session->m_mode = 8;
 	session->m_unk0x00 = 0;
 	((SecondaryManager*) g_gameController.m_secondaryManager)->ReturnToController(1);
-	BeginMenuTransition(g_gameController.m_menuManager, NULL, 1);
+	DecompThiscallFunctionVoid(&BeginMenuTransition, g_gameController.m_menuManager, 1);
 	LegoS32 next = m_demoIndex + 1;
 	m_state = 2;
 	m_countdown = 0.0f;

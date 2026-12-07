@@ -148,14 +148,14 @@ static inline const Vector3* GetRacerPosition(LegoNormalRacer* p_racer)
 // +0x74: the racer stops reacting to the player.
 static inline void StopRacerControl(LegoNormalRacer* p_racer)
 {
-	SetFoyerControllerActive(p_racer, NULL, 1);
+	DecompThiscallFunctionVoid(&SetFoyerControllerActive, p_racer, 1);
 	DecompThiscallVoid(&GetRacerDispatch(p_racer)->m_setCarControlFlags, p_racer, 1);
 }
 
 // LegoRacer::FreezePlayer (0x004496a0).
 static inline void FreezeRacer(LegoNormalRacer* p_racer, LegoU32 p_frozen)
 {
-	ApplyFoyerSceneStateMode(p_racer, NULL, p_frozen);
+	DecompThiscallFunctionVoid(&ApplyFoyerSceneStateMode, p_racer, p_frozen);
 }
 
 static inline void PlayBonusSound(AudioSourceRecord* p_sound)
@@ -670,7 +670,7 @@ void BonusGameManager::NotifyBonusGameAwarded()
 
 // State 0: waits for the intro event list, then asks for a button press.
 // PS2 BonusGameManager::StateIntro.
-// STUB: LEGORACERS2 0x004972a0
+// FUNCTION: LEGORACERS2 0x004972a0
 LegoU32 __fastcall UpdateBonusIntro(BonusGameManager* p_manager, void*, LegoFloat)
 {
 	LegoU32 running = DecompThiscallFunction(&IsFoyerSceneRunning, p_manager->m_eventList);

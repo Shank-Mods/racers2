@@ -146,7 +146,7 @@ static void __fastcall LeaveGamePauseObserver(GamePauseObserver* p_observer, voi
 	SecondaryManager* secondary = (SecondaryManager*) g_gameController.m_secondaryManager;
 	LegoU32 culling = (*(LegoU32*) ((LegoU8*) secondary->m_unk0x17c + 0x178) >> 11) & 1;
 	DisplayRenderer* renderer = g_displayRenderer;
-	((const RendererMainDispatch*) renderer->m_vtable)->m_setClockwiseCulling(renderer, NULL, culling);
+	DecompThiscallVoid(&((const RendererMainDispatch*) renderer->m_vtable)->m_setClockwiseCulling, renderer, culling);
 	g_inputControllerManager->m_unk0x68 = culling;
 	p_observer->m_mode = 0;
 }

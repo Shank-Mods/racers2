@@ -26,7 +26,7 @@ LegoU32 __fastcall IsFoyerSceneRunning(FoyerSceneResourceView* p_resource, void*
 
 // The object a scene's "$trigger" names: an actor index (0-12) gives that
 // actor's object, anything larger is already the object.
-// STUB: LEGORACERS2 0x004801e0
+// FUNCTION: LEGORACERS2 0x004801e0
 GameObject* __fastcall GetFoyerSceneTriggerObject(FoyerSceneResource* p_resource, void*)
 {
 	LegoU32 trigger = p_resource->m_unk0x68;

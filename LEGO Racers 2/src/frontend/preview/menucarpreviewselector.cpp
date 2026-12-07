@@ -365,7 +365,13 @@ void MenuCarPreviewSelector::ConfigureViewport(const LegoFloat* p_position, cons
 				g_menuCarPreviewTuning.m_cameraPosition.m_z + g_menuCarPreviewTuning.m_targetOffset.m_z
 			};
 			Vector3 up = {0.0f, 1.0f, 0.0f};
-			SetGameObjectLookAt(camera, NULL, &g_menuCarPreviewTuning.m_cameraPosition, &target, &up);
+			DecompThiscallFunction(
+				&SetGameObjectLookAt,
+				camera,
+				&g_menuCarPreviewTuning.m_cameraPosition,
+				&target,
+				&up
+			);
 		}
 		else {
 			camera->m_enabled = 0;

@@ -59,11 +59,12 @@ void SecondaryFxState::ReleaseSprite()
 	}
 }
 
-// STUB: LEGORACERS2 0x00478d20
+// FUNCTION: LEGORACERS2 0x00478d20
 void SecondaryFxState::Update(LegoFloat p_delta)
 {
 	LegoFloat step = p_delta * m_speed;
-	if (m_mode == 3) {
+	switch (m_mode) {
+	case 3: {
 		LegoFloat elapsed = step + m_elapsed;
 		m_elapsed = elapsed;
 		if (elapsed > m_duration) {
@@ -73,8 +74,9 @@ void SecondaryFxState::Update(LegoFloat p_delta)
 		else {
 			m_sprite->SetAlpha((LegoU8) (LegoS32) (elapsed * m_inverseDuration * 255.0f));
 		}
+		break;
 	}
-	else if (m_mode == 2) {
+	case 2: {
 		LegoFloat elapsed = step + m_elapsed;
 		m_elapsed = elapsed;
 		if (elapsed > m_duration) {
@@ -84,6 +86,8 @@ void SecondaryFxState::Update(LegoFloat p_delta)
 		else {
 			m_sprite->SetAlpha((LegoU8) (255 - (LegoU8) (LegoS32) (elapsed * m_inverseDuration * 255.0f)));
 		}
+		break;
+	}
 	}
 }
 
@@ -167,7 +171,7 @@ void SecondaryFxManager::Initialize()
 		m_state->m_sprite = NULL;
 		m_state->m_speed = 1.0f;
 	}
-	InitializeGameControllerWord((LegoU32*) m_state, NULL);
+	DecompThiscallFunctionVoid(&InitializeGameControllerWord, (LegoU32*) m_state);
 }
 
 void __fastcall SecondaryFxManagerRemove(GameObject* p_object, void*)

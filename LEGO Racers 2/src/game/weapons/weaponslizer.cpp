@@ -395,7 +395,13 @@ void __fastcall LaunchWeaponSlizer(GameObject* p_weapon, void*)
 	ahead.m_x = slizer->m_body.m_position.m_x + step * slizer->m_body.m_linearVelocity.m_x;
 	ahead.m_y = slizer->m_body.m_linearVelocity.m_y * step + slizer->m_body.m_position.m_y;
 	ahead.m_z = slizer->m_body.m_position.m_z + step * slizer->m_body.m_linearVelocity.m_z;
-	PlaceDiskSensor(slizer->m_sensor, NULL, &ahead, &slizer->m_up, &slizer->m_body.m_linearVelocity);
+	DecompThiscallFunctionVoid(
+		&PlaceDiskSensor,
+		slizer->m_sensor,
+		&ahead,
+		&slizer->m_up,
+		&slizer->m_body.m_linearVelocity
+	);
 	slizer->m_bounces = 0;
 	slizer->m_flightTime = 0.0f;
 	slizer->m_speed = g_slizerTopSpeed;
@@ -598,7 +604,7 @@ LegoU32 __fastcall ApplyWeaponSlizerForces(GameObject* p_weapon, void*)
 	slizer->m_body.m_angularMomentum = zero;
 	slizer->m_body.m_force = zero;
 	CollisionContact hit;
-	if (GetDiskSensorHit(slizer->m_sensor, NULL, &hit) == 0) {
+	if (DecompThiscallFunction(&GetDiskSensorHit, slizer->m_sensor, &hit) == 0) {
 		slizer->m_targetVelocity = slizer->m_body.m_linearVelocity;
 		return 1;
 	}

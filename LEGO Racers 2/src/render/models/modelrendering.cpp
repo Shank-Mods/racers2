@@ -41,7 +41,7 @@ void ModelResource::DrawModelResource(GameObjectModelBinding* p_binding)
 		sortKey = GetModelPointSortKey(
 			g_displayRenderer,
 			NULL,
-			(const Vector3*) GetLookupResourceOrigin((LegoU8*) p_binding, NULL)
+			(const Vector3*) DecompThiscallFunction(&GetLookupResourceOrigin, (LegoU8*) p_binding)
 		);
 	}
 	else {

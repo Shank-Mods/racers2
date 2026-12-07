@@ -88,12 +88,12 @@ void __fastcall FUN_00447c50(void* p_this, void*, LegoU32 p_value)
 // Switches the racer to another mobile (car or on foot): outside the foyer
 // the AI supervisor's object and, in a race, the checkpoint record follow it.
 // PS2 LegoRacer::ChangeCurrentMobile.
-// STUB: LEGORACERS2 0x004496d0
+// FUNCTION: LEGORACERS2 0x004496d0
 void __fastcall ApplyFoyerControllerSceneAction(GameObject* p_controller, void*, GameObject* p_old, GameObject* p_new)
 {
 	RaceRacer* racer = (RaceRacer*) p_controller;
 	if (g_gameController.m_state != 3) {
-		ChangeAISupervisorObject(racer->m_aiSupervisor, NULL, p_old, p_new);
+		DecompThiscallFunctionVoid(&ChangeAISupervisorObject, racer->m_aiSupervisor, p_old, p_new);
 		if (g_gameController.m_state == 4) {
 			((RaceManager*) g_gameController.m_raceManager)->m_checkPoints->ChangeRacer(p_old, p_new);
 		}

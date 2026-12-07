@@ -226,7 +226,7 @@ void DisplayRenderer::DrawRendererPacket(RendererDrawPacketView* p_packet)
 							  ((LegoU32) ScaleMaterialChannel(resource->m_scaledColor1[1]) << 8) |
 							  ((LegoU32) ScaleMaterialChannel(resource->m_scaledColor1[2]) << 16) |
 							  ((LegoU32) ScaleMaterialChannel(1.0f - resource->m_modeFactor) << 24);
-		dispatch->m_setColorOverride(this, NULL, color);
+		DecompThiscallVoid(&dispatch->m_setColorOverride, this, color);
 		SetCachedRenderState((D3DRENDERSTATETYPE) 8, 2);
 		PrepareDrawPacketState(p_packet);
 		BindMappedTexture(-1);
@@ -237,8 +237,8 @@ void DisplayRenderer::DrawRendererPacket(RendererDrawPacketView* p_packet)
 			0,
 			p_packet->m_primitiveCount
 		);
-		dispatch->m_disableColorOverride(this, NULL);
-		dispatch->m_clearBlendModeOverride(this, NULL);
+		DecompThiscallVoid(&dispatch->m_disableColorOverride, this);
+		DecompThiscallVoid(&dispatch->m_clearBlendModeOverride, this);
 		SetCachedRenderState((D3DRENDERSTATETYPE) 8, m_fillMode);
 	}
 

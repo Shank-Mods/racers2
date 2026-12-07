@@ -71,7 +71,7 @@ void __fastcall PrepareGameObjectForRendering(void* p_object, void*)
 	g_unk0x00679ef0 = p_object;
 	((GameObjectView*) p_object)->UpdateGameObjectRenderGeometry();
 	orientation.FUN_004a4d30(object->m_orientation);
-	dispatch->m_setViewMatrix(renderer, NULL, &orientation, &object->m_position);
+	DecompThiscallVoid(&dispatch->m_setViewMatrix, renderer, &orientation, &object->m_position);
 
 	if (object->m_projectionMode) {
 		projectionScale = object->m_primaryScale;
