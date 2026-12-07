@@ -132,7 +132,7 @@ GameObject* __fastcall FoyerManagerDestroy(GameObject* p_object, void*, LegoU32 
 	return p_object;
 }
 
-// STUB: LEGORACERS2 0x0043a3c0
+// FUNCTION: LEGORACERS2 0x0043a3c0
 void __fastcall FoyerManagerInitialize(GameObject* p_object, void*)
 {
 	p_object->GameObject::Initialize();

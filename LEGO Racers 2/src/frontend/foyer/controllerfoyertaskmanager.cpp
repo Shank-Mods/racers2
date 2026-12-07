@@ -341,7 +341,7 @@ static LegoU32 __fastcall UpdateControllerTaskManager(GameObject* p_object, void
 
 // A shot may replace the viewport's running shot unless it uses the same
 // cinematic camera.
-// STUB: LEGORACERS2 0x0045bda0
+// FUNCTION: LEGORACERS2 0x0045bda0
 static LegoBool32 __fastcall IsControllerTaskSourceCompatible(
 	ControllerTaskState* p_state,
 	void*,
@@ -494,7 +494,7 @@ static void __fastcall DestroyControllerTaskSource(void* p_source, void*, LegoU3
 }
 
 // Two viewports when the session's mode word is 1 (split screen), else one.
-// STUB: LEGORACERS2 0x0045c360
+// FUNCTION: LEGORACERS2 0x0045c360
 static LegoU32 __fastcall GetControllerTaskSourceCount(GameObject*, void*)
 {
 	return GetGameControllerSession()->m_unk0x00 == 1 ? 2 : 1;

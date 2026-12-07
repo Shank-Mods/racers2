@@ -122,7 +122,7 @@ void __fastcall RemoveFoyerStartPosition(GameObject* p_object, void*)
 	p_object->Remove();
 }
 
-// STUB: LEGORACERS2 0x0043a440
+// FUNCTION: LEGORACERS2 0x0043a440
 void __fastcall AddFoyerSceneObject(FoyerManager* p_manager, void*, FoyerStartPosition* p_position)
 {
 	LegoS32 slot = p_position->m_slot;
@@ -131,7 +131,7 @@ void __fastcall AddFoyerSceneObject(FoyerManager* p_manager, void*, FoyerStartPo
 	}
 }
 
-// STUB: LEGORACERS2 0x0043a460
+// FUNCTION: LEGORACERS2 0x0043a460
 void __fastcall RemoveFoyerSceneObject(FoyerManager* p_manager, void*, FoyerStartPosition* p_position)
 {
 	LegoS32 slot = p_position->m_slot;
