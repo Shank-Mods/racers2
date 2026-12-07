@@ -198,7 +198,10 @@ void __fastcall FoyerSceneResourceInitialize(GameObject* p_object, void*)
 			*(LegoU32*) allocation = 12;
 			resource->m_eventStorage = allocation + 4;
 			for (i = 0; i < 12; ++i) {
-				DecompThiscallFunction(&InitializeFoyerSceneEvent, (FoyerSceneEventPrefix*) (allocation + 4 + i * 0x94));
+				DecompThiscallFunction(
+					&InitializeFoyerSceneEvent,
+					(FoyerSceneEventPrefix*) (allocation + 4 + i * 0x94)
+				);
 			}
 		}
 		else {
@@ -272,7 +275,10 @@ void __fastcall FoyerSceneResourceRemove(GameObject* p_object, void*)
 	LegoS32 i;
 	resource->GameObject::Remove();
 	for (i = 11; i >= 0; --i) {
-		DecompThiscallFunctionVoid(&ReleaseFoyerSceneEventState, (LegoU8*) resource->m_eventStorage + 0x65c - (11 - i) * 0x94);
+		DecompThiscallFunctionVoid(
+			&ReleaseFoyerSceneEventState,
+			(LegoU8*) resource->m_eventStorage + 0x65c - (11 - i) * 0x94
+		);
 	}
 
 	for (i = resource->m_unk0x9b8 - 1; i >= 0; --i) {
@@ -377,7 +383,12 @@ LegoU32 __fastcall UpdateFoyerSceneTransition(FoyerSceneResourceView* p_view, vo
 		 (LegoU32*) (vtable + 0x24))(transform, NULL, (const LegoFloat*) (target + 0x64));
 		*(LegoU32*) (nested + 8) |= 2;
 	}
-	DecompThiscallFunctionVoid(&ResetSecondaryFxController, (GameObject*) *(void**) ((LegoU8*) g_gameController.m_secondaryFxManager + 0x58), 1, 0);
+	DecompThiscallFunctionVoid(
+		&ResetSecondaryFxController,
+		(GameObject*) *(void**) ((LegoU8*) g_gameController.m_secondaryFxManager + 0x58),
+		1,
+		0
+	);
 	resource->m_unk0x58 = 1;
 	return 1;
 }
@@ -491,7 +502,12 @@ void __fastcall CompleteFoyerSceneTransition(FoyerSceneResource* p_resource, voi
 		DecompThiscallFunctionVoid(&RestoreFoyerControllerActionState, (GameObject*) controller);
 		if (*(LegoU32*) ((LegoU8*) p_resource + 0xa3c) == 1 || *(LegoU32*) ((LegoU8*) p_resource + 0xa3c) == 3 ||
 			p_resource->m_unk0x9cc != 0) {
-			DecompThiscallFunctionVoid(&ResetSecondaryFxController, (GameObject*) *(void**) ((LegoU8*) g_gameController.m_secondaryFxManager + 0x58), 2, 0);
+			DecompThiscallFunctionVoid(
+				&ResetSecondaryFxController,
+				(GameObject*) *(void**) ((LegoU8*) g_gameController.m_secondaryFxManager + 0x58),
+				2,
+				0
+			);
 		}
 		if (p_resource->m_unk0x9ec != 0) {
 			LegoU8* nested = (LegoU8*) *(LegoU32*) (controller + 0x1e8);
@@ -511,7 +527,12 @@ void __fastcall CompleteFoyerSceneTransition(FoyerSceneResource* p_resource, voi
 			}
 		}
 	}
-	DecompThiscallFunctionVoid(&SetFoyerMenuSceneActive, (GameObject*) g_gameController.m_unk0x88, (GameObject*) controller, 1);
+	DecompThiscallFunctionVoid(
+		&SetFoyerMenuSceneActive,
+		(GameObject*) g_gameController.m_unk0x88,
+		(GameObject*) controller,
+		1
+	);
 	DecompThiscallFunctionVoid(&SetFoyerSceneInputAnimationState, GetControllerSceneObject(), 0);
 	p_resource->m_unk0x58 = 0;
 	{

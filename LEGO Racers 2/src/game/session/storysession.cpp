@@ -180,7 +180,11 @@ void StorySession::RecordRaceResult(GameObject* p_winner)
 		}
 		else {
 			if (!DecompThiscallFunction(&IsFoyerModeProgressMapped, &m_unk0x1dfc, session->m_selectedMode)) {
-				DecompThiscallFunctionVoid(&SetFoyerModeProgressMapped, &m_unk0x1dfc, g_gameControllerSession->m_selectedMode);
+				DecompThiscallFunctionVoid(
+					&SetFoyerModeProgressMapped,
+					&m_unk0x1dfc,
+					g_gameControllerSession->m_selectedMode
+				);
 
 				LegoU32 cheapest = 999999;
 				LegoS32 next = -1;
@@ -209,8 +213,18 @@ void StorySession::RecordRaceResult(GameObject* p_winner)
 			}
 		}
 	}
-	else if (!DecompThiscallFunction(&IsFoyerTrackProgressSet, &m_unk0x1df4.m_first, session->m_selectedMode, session->m_track)) {
-		DecompThiscallFunctionVoid(&SetSecondaryTrackProgress, &m_unk0x1df4.m_first, g_gameControllerSession->m_selectedMode, g_gameControllerSession->m_track);
+	else if (!DecompThiscallFunction(
+				 &IsFoyerTrackProgressSet,
+				 &m_unk0x1df4.m_first,
+				 session->m_selectedMode,
+				 session->m_track
+			 )) {
+		DecompThiscallFunctionVoid(
+			&SetSecondaryTrackProgress,
+			&m_unk0x1df4.m_first,
+			g_gameControllerSession->m_selectedMode,
+			g_gameControllerSession->m_track
+		);
 	}
 
 	session = g_gameControllerSession;

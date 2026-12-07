@@ -670,7 +670,15 @@ void NetworkAppLayer::BroadcastNetworkRaceSetup()
 		memcpy(message.m_playerIds, ids, count * sizeof(LegoU32));
 	}
 	message.m_seed = seed;
-	DecompThiscall(&service->m_vtable->m_processValue, service, (const LegoU32*) &message, sizeof(message), 0x0b, ids[0], m_payloads.AllocateNetworkPayloadKey());
+	DecompThiscall(
+		&service->m_vtable->m_processValue,
+		service,
+		(const LegoU32*) &message,
+		sizeof(message),
+		0x0b,
+		ids[0],
+		m_payloads.AllocateNetworkPayloadKey()
+	);
 }
 
 static inline void ShowNetworkMessage(LegoU32 p_text)

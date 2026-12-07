@@ -3467,6 +3467,83 @@ Skipped, with reasons:
   (texture/stage managers, story session, AI constructors); left for those
   callers' rounds.
 
+### Round 4 (2026-12-07)
+
+Branch from work/thiscall-windows 3ca6a585. Targets: `D:/lr2-work/round4-medium-stubs.csv`
+(331 STUBs of 65-128 bytes at 50-99%), a thiscall/destructor sweep over all
+STUBs, the unwritten static initialisers in `D:/lr2-work/round4-unwritten-game.csv`
+and unlabelled .rdata constants. Scratch scripts in `E:\lr2-work\handmatch4\scr`
+(`sites_sw.py` runs round 2's per-site sweep on a copy of the tree in 8 lanes,
+`dtscan.py` lists retail's out-of-line destructor helpers, `rdscan.py` lists
+diff lines that read an unlabelled .rdata address, `sd.py` single-file score
+with the remaining diff, `tbl.py` dumps a retail table with names,
+`rep.py` applies replacement specs, `fmtfix.py` formats only changed lines).
+**Exact (non-STUB) 3235 -> 3260 (+25); compare.py 3260/6613 -> 3284/6613;
+168 report rows up, none down.**
+compare.py exit 0, compare_progress 3016/3016 and no report drops after each
+batch; audit_swaps flags only `case` labels in the sweep commit (it rewrote
+call expressions only, no statement moved).
+
+Counts: item 1 (medium list) 10 exact (InitializePlatformServices,
+RecordPeerState, StartMenuNetworkGame, EnqueueAudioCommentary, ConstructThePits,
+GetDiskSensorHit, AIQuad::AIQuad, ApplyFoyerSceneSelection, FindAudioSource,
+DequeueNetworkTextCharacter), plus ConstructGeneralStatic/Mobile 83 -> 92 and
+three more of the list through item 4.
+Item 2: the site sweep tried 819 call sites in 505 functions, kept 332;
+146 functions rose, 5 to 100% (StopControllerCdTrack, PopControllerSceneStack,
+NotifyFoyerStorySceneStarted, ReleaseSecondaryCarSelector, IsFoyerModeSelected).
+dtor.py found nothing left; the only non-exact helper of that shape,
+~ControllerStartupScene, matched with its table labelled. Item 3: 3
+initialisers and their 3 thunks: the foyer scene actions file's unit axis
+vectors. Item 4: 3 exact (FireWeapon, StartPitHum,
+SetSecondarySelectionGridFont), UpdateValueLabel 77 -> 84, and two floats.csv
+rows (GetModelDepthSortKey 88 -> 92, BergAIObject::PassTarget).
+
+What worked:
+
+- **File-scope float constants.** `mov reg, [.rdata]` where the draft has an
+  immediate means retail read a `const float` variable (VC6 does not fold
+  them). A `static const LegoFloat c_x = v;` with a GLOBAL marker at the
+  retail address reproduces it; check with xref.py that only that file's
+  functions read the address (many values have one copy per file).
+- **Do not trust sweep_constants.py's float hits blindly**: four of its six
+  were per-file `g_pi`/blend-time copies already paired through
+  shared-constants.csv; labelling them as floats dropped eight initialisers
+  to 0%. The drafts that read them (BuildRendererShellPacket,
+  GetWheelSteeringRotation, LightningBolt::Initialize,
+  StartCharacterIdleAnimation) should read `g_pi`/the header constants.
+- Table-before-arguments (`DecompThiscallTable`, with a local for the table
+  where retail loads it before an argument call) again fixed slot calls
+  that a plain `DecompThiscall` made worse (RecordPeerState, the 5-argument
+  m_processValue calls).
+- Branch shapes as in round 3; `p_second[i] != p_first[i]` and a signed
+  index for the inline name compare (FindAudioSource).
+
+Skipped, with reasons:
+
+- Sandy's 7.5/4.0 speech times: the constants go through the
+  DecompThiscallFunctionVoid template, which loads them with fld/fstp
+  instead of a dword copy (90 -> 88); left as literals.
+- ConfigureModelShadow, GetControllerInputDevice: table form fixes the slot
+  call but moves registers elsewhere (lower overall); reverted.
+- ConstructThrusterMobile, ConstructWeapon, ConstructGeneral*: the bridge
+  copies GameObjectType (round 2's reason); BeginMenuManagerChoice has 11
+  arguments (the helpers stop at 6).
+- RemoveAIQuad, ~SplineObject: retail calls the application slot where the
+  fork deliberately calls ShouldBuildEditorModels.
+- LeaveGamePauseObserver: retail calls a separate `mov [ecx+4], 0` body (it
+  folds with SpatialLinkRegistry::ClearHead) for the mode reset.
+- Initialisers: the rest of the list are shared header copies of files
+  whose code is not recovered or went into an object already paired with
+  another retail file (no true pairing exists), the npc text start-up pairs
+  (behind accessor functions in other drafts), the 0x00570d00 object
+  constructed with 0x0044e420 and the 0x00570b18 array loop.
+- Register/scheduling-only diffs in the medium list (one store moved).
+
+Behaviour changes: none. Every change is an equivalent rewrite (branch
+order, comparison form, named constants with the same values, thiscall
+bridges for the same calls).
+
 ## Patterns (apply them to other drafts)
 
 - **Switch tables belong to the function** (hand-matching round): record a

@@ -191,7 +191,8 @@ void __fastcall LoadFoyerScene(FoyerSceneResourceView* p_view, void*, GameObject
 	DecompThiscallFunctionVoid(&SetFoyerSceneEventTarget, (FoyerSceneEventPrefix*) scene->m_eventStorage, body);
 	body->m_flags |= 2;
 	LegoU32 task = *(LegoU32*) ((LegoU8*) GetGameControllerSession() + *(LegoU32*) (controller + 0x58) * 0x344 + 0x5c);
-	*(LegoU32*) ((LegoU8*) scene + 0x5c) = DecompThiscallFunction(&GetControllerTaskActionStatus, GetControllerTaskManager(), task);
+	*(LegoU32*) ((LegoU8*) scene + 0x5c) =
+		DecompThiscallFunction(&GetControllerTaskActionStatus, GetControllerTaskManager(), task);
 	if (scene->m_unk0x9e8 == 0) {
 		scene->m_unk0x9c4 = 0;
 		DecompThiscallFunctionVoid(&ActivateFoyerSceneEvents, scene);

@@ -157,7 +157,8 @@ LegoU32 __fastcall AddFoyerSceneSecondaryFxCircle(
 		LegoFloat halfFade = p_fade * 0.5f;
 		record->m_unk0x50 = *(LegoU32*) &p_fade;
 		record->m_unk0x54 = 2;
-		record->m_randomOffset = DecompThiscallFunction(&GetFoyerSceneRandomUnit, secondaryRandom) * halfFade + halfFade;
+		record->m_randomOffset =
+			DecompThiscallFunction(&GetFoyerSceneRandomUnit, secondaryRandom) * halfFade + halfFade;
 	}
 	return 1;
 }

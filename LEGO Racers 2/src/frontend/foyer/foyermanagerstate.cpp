@@ -112,7 +112,11 @@ void __fastcall ResetFoyerSceneState(void* p_settings, void*, LegoU32 p_mode)
 
 	g_gameController.m_state = 2;
 	g_gameController.m_stateStarted = 0;
-	DecompThiscallFunctionVoid(&SetSecondaryManagerMoviePath, (SecondaryManager*) g_gameController.m_secondaryManager, movies[p_mode]);
+	DecompThiscallFunctionVoid(
+		&SetSecondaryManagerMoviePath,
+		(SecondaryManager*) g_gameController.m_secondaryManager,
+		movies[p_mode]
+	);
 	*(LegoS32*) (settings + 0x1de8) = DecompThiscallFunction(&IsFoyerModeUnlocked, settings + 0x1e04, p_mode) ? 2 : 1;
 }
 
@@ -323,7 +327,8 @@ void __stdcall SetFoyerSceneParameter(LegoU32 p_value)
 			challenge->m_flags = (challenge->m_flags & ~4u) | hidden;
 		}
 	}
-	if (p_value == 1 && DecompThiscallFunction(&IsFoyerModeUnlocked, (LegoU8*) g_gameController.m_unk0x8c + 0x1e04, 0)) {
+	if (p_value == 1 &&
+		DecompThiscallFunction(&IsFoyerModeUnlocked, (LegoU8*) g_gameController.m_unk0x8c + 0x1e04, 0)) {
 		FoyerSceneResource* intro = (FoyerSceneResource*) FindFoyerSceneResource("intro");
 		GameObject* sparky = DecompThiscallFunction(&GetFoyerSceneEventObject, intro, 1);
 		CharBuffer24 positionName("intro2_sparkypos");

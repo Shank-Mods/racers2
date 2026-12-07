@@ -103,7 +103,13 @@ void __fastcall ClearSecondaryManagerAuxiliaryResources(
 	LegoU32 p_releaseInner
 )
 {
-	DecompThiscallFunctionVoid(&ClearMenuActionWidgetResources, p_auxiliary, p_releaseHeader, p_releaseOuter, p_releaseInner);
+	DecompThiscallFunctionVoid(
+		&ClearMenuActionWidgetResources,
+		p_auxiliary,
+		p_releaseHeader,
+		p_releaseOuter,
+		p_releaseInner
+	);
 }
 
 // STUB: LEGORACERS2 0x00412f20

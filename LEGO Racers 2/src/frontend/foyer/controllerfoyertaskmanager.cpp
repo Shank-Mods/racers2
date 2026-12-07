@@ -137,7 +137,10 @@ static ControllerTaskManagerView* ConstructControllerTaskManager(ControllerTaskM
 	state = (LegoU8*) AllocateHeapMemory(0xc20);
 	if (state != NULL) {
 		for (i = 0; i < 4; ++i) {
-			DecompThiscallFunction(&InitializeControllerTaskInputRecord, (FoyerSceneScheduledAction*) (state + 4 + i * 0x100));
+			DecompThiscallFunction(
+				&InitializeControllerTaskInputRecord,
+				(FoyerSceneScheduledAction*) (state + 4 + i * 0x100)
+			);
 		}
 		for (i = 0; i < 16; ++i) {
 			InitializeControllerTaskRecord((LegoU32*) (state + 0x610 + i * 0x5c));
@@ -303,7 +306,10 @@ void __fastcall SetControllerTaskActionRecord(void* p_manager, void*, LegoU32 p_
 	}
 	LegoU8* inputRecord = taskState + p_index * 0x100;
 	memcpy(inputRecord + 0x20, p_words, 23 * sizeof(LegoU32));
-	DecompThiscallFunctionVoid(&InitializeFoyerSceneScheduledActionRecord, (FoyerSceneScheduledAction*) (inputRecord + 4));
+	DecompThiscallFunctionVoid(
+		&InitializeFoyerSceneScheduledActionRecord,
+		(FoyerSceneScheduledAction*) (inputRecord + 4)
+	);
 }
 
 // Runs each viewport's shot. Status 1 is the automatic director: when the

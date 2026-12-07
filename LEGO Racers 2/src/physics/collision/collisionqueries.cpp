@@ -391,7 +391,13 @@ LegoBool32 CollisionGeometryView::TestGeometryBoxContact(const CollisionBoxRecor
 		bounds.m_radius = half;
 		bounds.m_radiusSquared = values[12] * values[12];
 		if (ground->FillTerrainSphereTriangles(&bounds) != FALSE &&
-			DecompThiscallFunction(&TestCollisionTriangleArray, (const CollisionTriangleArrayView*) &ground->m_mesh, origin, &sweepDirection, p_contact) != FALSE) {
+			DecompThiscallFunction(
+				&TestCollisionTriangleArray,
+				(const CollisionTriangleArrayView*) &ground->m_mesh,
+				origin,
+				&sweepDirection,
+				p_contact
+			) != FALSE) {
 			return TRUE;
 		}
 	}

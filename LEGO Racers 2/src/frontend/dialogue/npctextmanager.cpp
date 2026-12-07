@@ -339,7 +339,11 @@ void __fastcall SetNpcTextManagerTextByName(
 	LegoFloat interval = DecompThiscallFunction(&GetNpcTextCharacterInterval, manager->m_nestedTextManager);
 	LegoS32 count = (LegoS32) CountNpcTextDisplayCharacters(text);
 	if (p_duration - 0.5f < (LegoFloat) count * interval) {
-		DecompThiscallFunctionVoid(&SetNpcTextCharacterInterval, manager->m_nestedTextManager, (p_duration - 0.5f) / (LegoFloat) count);
+		DecompThiscallFunctionVoid(
+			&SetNpcTextCharacterInterval,
+			manager->m_nestedTextManager,
+			(p_duration - 0.5f) / (LegoFloat) count
+		);
 	}
 }
 

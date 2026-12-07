@@ -267,8 +267,8 @@ void __fastcall InitializeNestedNpcTextBox(
 			p_nested->m_records0xac[j] = g_globalOverlayManager.AllocateRecord(textParameters, -1);
 		}
 	}
-	LegoFloat height =
-		g_npcTextContinueOffset[1] + g_npcTextContinueSize[1] + DecompThiscallFunction(&WrapNpcTextLines, p_nested, p_text, size);
+	LegoFloat height = g_npcTextContinueOffset[1] + g_npcTextContinueSize[1] +
+					   DecompThiscallFunction(&WrapNpcTextLines, p_nested, p_text, size);
 	LegoFloat minimumHeight = TextBoxFormattingFloats()[1] + TextBoxFormattingFloats()[1] + GetNpcTextPortraitSize()[1];
 	if (height < minimumHeight) {
 		height = minimumHeight;

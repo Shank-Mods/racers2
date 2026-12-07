@@ -3915,7 +3915,8 @@ void __fastcall RefreshSecondaryProgressWidget(void* p_object, void*)
 	for (LegoS32 positionIndex = 0; positionIndex < 3; ++positionIndex) {
 		const LegoFloat* first = DecompThiscallFunction(&GetSecondaryProgressLayoutPosition, layout, positionIndex * 2);
 		LegoFloat position[2] = {first[0], first[1]};
-		const LegoFloat* second = DecompThiscallFunction(&GetSecondaryProgressLayoutPosition, layout, 0x29 + positionIndex);
+		const LegoFloat* second =
+			DecompThiscallFunction(&GetSecondaryProgressLayoutPosition, layout, 0x29 + positionIndex);
 		position[0] += second[0];
 		position[1] += second[1];
 		records[positionIndex]->SetPosition(position, 0xffffffff);

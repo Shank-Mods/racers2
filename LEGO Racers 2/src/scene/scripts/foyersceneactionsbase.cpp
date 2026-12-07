@@ -395,7 +395,8 @@ void __fastcall PrepareFoyerSceneTaskSourceAction(void* p_action, void*)
 	case 1:
 	case 7:
 		*(LegoU32*) (bytes + 0x10) = type == 1 ? 2 : 8;
-		*(void**) (bytes + 0x44) = DecompThiscallFunction(&CreateFoyerActionFixedTarget, p_action, (GameObject*) second);
+		*(void**) (bytes + 0x44) =
+			DecompThiscallFunction(&CreateFoyerActionFixedTarget, p_action, (GameObject*) second);
 		*(LegoU32*) (bytes + 0x78) = 1;
 		break;
 	case 2:
@@ -497,7 +498,12 @@ void __fastcall PrepareFoyerSceneSubtitleAction(void* p_action, void*)
 	}
 	LegoFloat interval = DecompThiscallFunction(&GetNpcTextCharacterInterval, g_gameController.m_textBoxManager);
 	const LegoU16* text;
-	DecompThiscallFunction(&FindNpcTextStringByName, GetLocalizedStringTable(), (const LegoChar*) (bytes + 0x14), &text);
+	DecompThiscallFunction(
+		&FindNpcTextStringByName,
+		GetLocalizedStringTable(),
+		(const LegoChar*) (bytes + 0x14),
+		&text
+	);
 	LegoFloat characters = (LegoFloat) (LegoS32) CountNpcTextDisplayCharacters(text);
 	if (!(*duration - 0.5f >= characters * interval)) {
 		LegoFloat requiredDuration = characters * interval + 0.5f;

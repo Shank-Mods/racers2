@@ -186,7 +186,16 @@ ACTION_DISPATCH(g_foyerSceneActionDispatch19, UpdateAction19);
 void __fastcall StartFoyerSceneQuestion(FoyerSceneResource* p_resource, void*)
 {
 	const LegoFloat position[2] = {0.5f, 0.65f};
-	DecompThiscallFunctionVoid(&SelectSecondaryManagerChoice, g_gameController.m_secondaryManager, position, 0, -1, -1, -1, -1);
+	DecompThiscallFunctionVoid(
+		&SelectSecondaryManagerChoice,
+		g_gameController.m_secondaryManager,
+		position,
+		0,
+		-1,
+		-1,
+		-1,
+		-1
+	);
 	p_resource->m_unk0x58 = 3;
 	LegoU32* answers = (LegoU32*) ((LegoU8*) p_resource + 0xa2c);
 	answers[3] = 0;

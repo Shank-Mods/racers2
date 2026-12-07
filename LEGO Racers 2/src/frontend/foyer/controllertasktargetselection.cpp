@@ -71,8 +71,10 @@ GameObject* __fastcall FindControllerTaskCandidateTarget(ControllerTaskState* p_
 			bestCamera = camera;
 		}
 	}
-	p_state->m_cameraDistanceClass = DecompThiscallFunction(&ClassifyControllerTaskTargetDistance, p_state, bestDistance);
-	p_state->m_predictedDistanceClass = DecompThiscallFunction(&ClassifyControllerTaskTargetDistance, p_state, bestPredictedDistance);
+	p_state->m_cameraDistanceClass =
+		DecompThiscallFunction(&ClassifyControllerTaskTargetDistance, p_state, bestDistance);
+	p_state->m_predictedDistanceClass =
+		DecompThiscallFunction(&ClassifyControllerTaskTargetDistance, p_state, bestPredictedDistance);
 	return bestCamera;
 }
 

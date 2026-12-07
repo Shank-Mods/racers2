@@ -377,7 +377,10 @@ LegoU32 __fastcall FoyerManagerUpdate(GameObject* p_object, void*, LegoFloat p_e
 		g_gameController.m_stateStarted = 0;
 		return 1;
 	case 7:
-		inputMask = DecompThiscallFunction(&GetFoyerInputMask, ((SecondaryManager*) g_gameController.m_secondaryManager)->m_unk0x78);
+		inputMask = DecompThiscallFunction(
+			&GetFoyerInputMask,
+			((SecondaryManager*) g_gameController.m_secondaryManager)->m_unk0x78
+		);
 		manager->m_menuTimeout -= p_elapsedSeconds;
 		if (!(manager->m_menuTimeout >= 0.0f) || (inputMask & 0x202) != 0) {
 			ClearFoyerNpcText(g_gameController.m_npcTextManager, NULL);

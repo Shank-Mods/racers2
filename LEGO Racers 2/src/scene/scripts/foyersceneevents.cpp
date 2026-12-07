@@ -98,7 +98,14 @@ void __fastcall StartFoyerSceneActor(FoyerSceneEventPrefix* p_event, void*)
 
 	const LegoFloat one = 1.0f;
 	DecompThiscallFunctionVoid(&SetFoyerAnimationLayerValues, controller, 0, *(const LegoU32*) &one, 0, 0);
-	DecompThiscallFunctionVoid(&SetFoyerAnimationLayerValues, controller, 1, *(const LegoU32*) &one, *(const LegoU32*) &one, 0);
+	DecompThiscallFunctionVoid(
+		&SetFoyerAnimationLayerValues,
+		controller,
+		1,
+		*(const LegoU32*) &one,
+		*(const LegoU32*) &one,
+		0
+	);
 	DecompThiscallFunctionVoid(&SetFoyerAnimationBlend, controller, 0.0f);
 	DecompThiscallFunctionVoid(&SetFoyerAnimationLayerValueReordered, controller, 0, 2);
 	DecompThiscallFunctionVoid(&SetFoyerAnimationLayerValueReordered, controller, 0, 3);
@@ -124,11 +131,23 @@ void __fastcall UpdateFoyerSceneEntry(FoyerSceneEventPrefix* p_event, void*, Leg
 			DecompThiscallFunctionVoid(&ResetFoyerAnimationLayer, controller, p_event->m_animationLayer);
 			if (p_event->m_hasPendingAnimation != 0) {
 				p_event->m_hasPendingAnimation = 0;
-				DecompThiscallFunctionVoid(&SetFoyerSceneEventAnimation, p_event, (const LegoChar*) &p_event->m_secondBuffer, *(LegoFloat*) &p_event->m_unk0x40, *(LegoFloat*) &p_event->m_unk0x44);
+				DecompThiscallFunctionVoid(
+					&SetFoyerSceneEventAnimation,
+					p_event,
+					(const LegoChar*) &p_event->m_secondBuffer,
+					*(LegoFloat*) &p_event->m_unk0x40,
+					*(LegoFloat*) &p_event->m_unk0x44
+				);
 			}
 		}
 		else {
-			DecompThiscallFunctionVoid(&SetFoyerSceneEventAnimation, p_event, p_event->m_firstBuffer.m_data, 1.0f, 3.402823466e+38f);
+			DecompThiscallFunctionVoid(
+				&SetFoyerSceneEventAnimation,
+				p_event,
+				p_event->m_firstBuffer.m_data,
+				1.0f,
+				3.402823466e+38f
+			);
 		}
 	}
 	else if (p_event->m_animationLayer == 1) {
@@ -242,7 +261,12 @@ void __fastcall SetFoyerSceneEventAnimation(
 	}
 	p_event->m_animationDuration = duration;
 	p_event->m_animationElapsed = 0.0f;
-	DecompThiscallFunctionVoid(&SetFoyerAnimationLayerValue, controller, p_event->m_animationLayer, *(LegoU32*) &p_weight);
+	DecompThiscallFunctionVoid(
+		&SetFoyerAnimationLayerValue,
+		controller,
+		p_event->m_animationLayer,
+		*(LegoU32*) &p_weight
+	);
 	*(LegoFloat*) ((LegoU8*) p_event + 0x58 + p_event->m_animationLayer * sizeof(LegoFloat)) = p_weight;
 	p_event->m_animationLayer = (p_event->m_animationLayer == 0) ? 1 : 0;
 }

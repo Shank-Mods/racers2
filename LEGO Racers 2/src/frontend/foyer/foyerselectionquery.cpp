@@ -213,7 +213,8 @@ LegoS32 __fastcall GetFoyerSelectedObjectIndex(void* p_settings, void*, LegoU32 
 	if (progress < thresholds->m_tracks) {
 		return 9;
 	}
-	if (DecompThiscallFunction(&CountFoyerTrackAndBonusProgress, (const LegoU32*) (settings + 0x1df4)) < thresholds->m_tracksAndBonuses) {
+	if (DecompThiscallFunction(&CountFoyerTrackAndBonusProgress, (const LegoU32*) (settings + 0x1df4)) <
+		thresholds->m_tracksAndBonuses) {
 		return 10;
 	}
 	if (DecompThiscallFunction(&CountFoyerModeProgress, (const LegoU32*) (settings + 0x1dfc)) < thresholds->m_modes) {

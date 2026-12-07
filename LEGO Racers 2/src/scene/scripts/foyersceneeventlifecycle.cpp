@@ -92,7 +92,13 @@ void __fastcall ReleaseFoyerSceneEventState(void* p_eventStorage, void*)
 		LegoU32 faceTextureGroup = *(LegoU32*) ((LegoU8*) event->m_runtimeAsset + 0x84);
 		LegoS32 i;
 		for (i = 7; i >= 0; --i) {
-			DecompThiscallFunctionVoid(&SetBodypartFaceTextureLoaded, (BodypartManager*) g_gameController.m_bodypartManager, faceTextureGroup, i, 0);
+			DecompThiscallFunctionVoid(
+				&SetBodypartFaceTextureLoaded,
+				(BodypartManager*) g_gameController.m_bodypartManager,
+				faceTextureGroup,
+				i,
+				0
+			);
 		}
 	}
 	if (event->m_assetType != 0) {
