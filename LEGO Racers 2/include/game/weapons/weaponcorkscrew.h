@@ -2,6 +2,7 @@
 #define LR2_WEAPONCORKSCREW_H
 
 #include "game/weapons/weapondrafthelpers.h"
+#include "scene/objects/foyermodelrender.h"
 
 struct AudioSourceRecord;
 
@@ -10,11 +11,11 @@ struct AudioSourceRecord;
 // along its local -y axis. Each step the corkscrew places it ahead of itself
 // (PlaceDiskSensor) and its contact callback keeps the nearest static
 // surface the beam touches.
-struct DiskSensor : GameObject {
+struct DiskSensor : FoyerModelRenderObject {
+	DiskSensor();
 	void ResetDiskSensorHit();
 	void Destruct();
 
-	PhysicalLifecycleState m_physical; // 0x58
 	LegoS32 m_hitCount;                // 0x180, contacts since the last placement
 	Vector3 m_hitNormal;               // 0x184, the nearest surface's normal, facing along m_direction
 	LegoFloat m_hitDistance;           // 0x190, FLT_MAX when nothing was hit

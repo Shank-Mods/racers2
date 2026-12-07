@@ -664,7 +664,18 @@ void RaceHud::Destruct()
 	GameObject::~GameObject();
 }
 
-GameObject* __fastcall ConstructRaceHudArrow(void*, void*, GameObjectType, GameObjectTemplate*);
+// The 3D checkpoint arrow (0x194 bytes): a foyer model object plus the fields
+// set up below (see its constructor).
+struct RaceHudArrow : FoyerModelRenderObject {
+	RaceHudArrow(GameObjectType p_type, GameObjectTemplate* p_template);
+
+	LegoU32 m_unk0x180;
+	LegoU32 m_unk0x184;
+	LegoU32 m_unk0x188;
+	LegoS32 m_material; // 0x18c, -1 until set up
+	LegoU32 m_atCamera; // 0x190
+};
+DECOMP_SIZE_ASSERT(RaceHudArrow, 0x194);
 
 // Creates the checkpoint arrow (race and foyer HUDs), the 17 text records,
 // the HUD sprites and the "Power spin" sound. PS2 HUD::InitialiseObject.
@@ -700,9 +711,7 @@ void __fastcall InitializeRaceHud(GameObject* p_object, void*)
 		arrowTemplate.m_physical.m_inertia.m_z = 1.0f;
 		memcpy(arrowTemplate.m_path, arrowPath.m_data, sizeof(arrowTemplate.m_path));
 		arrowTemplate.m_childFlags = 0;
-		void* storage = AllocateHeapMemory(0x194);
-		hud->m_arrow =
-			storage != NULL ? ConstructRaceHudArrow(storage, NULL, e_gameObjectClass9, &arrowTemplate.m_base) : NULL;
+		hud->m_arrow = new RaceHudArrow(e_gameObjectClass9, &arrowTemplate.m_base);
 		hud->m_arrow->m_vtable->m_initialize(hud->m_arrow, NULL);
 		hud->m_arrow->m_flags |= 0x400000;
 	}
@@ -941,7 +950,7 @@ void __fastcall DrawRaceHudArrow(GameObject*, void*);
 
 // Retail table 0x00530830 (20 slots). Its destroy slot is the character head's,
 // whose destructor puts the head tables back before the shared clean-up.
-// Retail table 0x00530830
+// GLOBAL: LEGORACERS2 0x00530830
 static const GameObjectDispatchView g_raceHudArrowDispatch = {
 	&DestroyCharacterVisualHead,
 	&GameObjectBaseApplyChildTransform,
@@ -967,7 +976,7 @@ static const GameObjectDispatchView g_raceHudArrowDispatch = {
 
 // Retail table 0x005307e0: the same slots as the character head's.
 #define RACE_HUD_ARROW_CALLBACK(p_function) ((void(__cdecl*)())(p_function))
-// Retail table 0x005307e0
+// GLOBAL: LEGORACERS2 0x005307e0
 static const PhysicalLifecycleDispatch g_raceHudArrowLifecycleDispatch = {
 	{RACE_HUD_ARROW_CALLBACK(&IsLifecycleActive),
 	 RACE_HUD_ARROW_CALLBACK(&GetLifecycleParentValue),
@@ -995,24 +1004,17 @@ static const PhysicalLifecycleDispatch g_raceHudArrowLifecycleDispatch = {
 // The 3D checkpoint arrow: the character head's model object (0x18c bytes)
 // plus its overlay material (+0x18c, -1 until set up) and a flag (+0x190) that
 // draws it at the camera.
-// STUB: LEGORACERS2 0x0042f140
-GameObject* __fastcall ConstructRaceHudArrow(
-	void* p_storage,
-	void*,
-	GameObjectType p_type,
-	GameObjectTemplate* p_template
-)
+// FUNCTION: LEGORACERS2 0x0042f140
+RaceHudArrow::RaceHudArrow(GameObjectType p_type, GameObjectTemplate* p_template)
+	: FoyerModelRenderObject(p_type, p_template)
 {
-	GameObject* arrow = DecompThiscallFunction(&ConstructFoyerModelRenderObject, (GameObject*) p_storage, p_type, p_template);
-	LegoU8* bytes = (LegoU8*) arrow;
-	*(LegoU32*) (bytes + 0x184) = 1;
-	*(LegoU32*) (bytes + 0x180) = 0;
-	*(LegoU32*) (bytes + 0x188) = 0;
-	*(LegoU32*) (bytes + 0x190) = 0;
-	*(LegoS32*) (bytes + 0x18c) = -1;
-	arrow->m_vtable = &g_raceHudArrowDispatch;
-	*(const PhysicalLifecycleDispatch**) (bytes + 0x58) = &g_raceHudArrowLifecycleDispatch;
-	return arrow;
+	m_unk0x184 = 1;
+	m_unk0x180 = 0;
+	m_unk0x188 = 0;
+	m_atCamera = 0;
+	m_material = -1;
+	m_vtable = &g_raceHudArrowDispatch;
+	*(const PhysicalLifecycleDispatch**) ((LegoU8*) this + 0x58) = &g_raceHudArrowLifecycleDispatch;
 }
 
 // PS2 HUD::ShutDownObject.

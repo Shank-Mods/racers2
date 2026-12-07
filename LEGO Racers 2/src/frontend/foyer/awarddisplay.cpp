@@ -1,3 +1,4 @@
+#include "decompconstruct.h"
 #include "frontend/foyer/foyerselectionquery.h"
 #include "frontend/preview/cardisplay.h"
 #include "game/controller/gamecontroller.h"
@@ -105,7 +106,7 @@ static GameObject* __fastcall ConstructAwardDisplay(GameObjectFactoryEntry*, voi
 	if (display == NULL) {
 		return NULL;
 	}
-	ConstructCarDisplayModelObject((CarDisplayModelObject*) display, NULL, 0x900, p_template);
+	DECOMP_CONSTRUCT(display, CarDisplayModelObject, ((LegoU32) 0x900, p_template));
 	const AwardDisplayTemplate* source = (const AwardDisplayTemplate*) p_template;
 	memcpy(display->m_modelPath, source->m_modelPath, sizeof(display->m_modelPath));
 	memcpy(display->m_awardPath, source->m_awardPath, sizeof(display->m_awardPath));

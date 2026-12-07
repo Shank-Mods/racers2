@@ -278,7 +278,7 @@ void __fastcall RemoveWeaponCorkscrew(GameObject* p_object, void*)
 {
 	WeaponCorkscrew* weapon = (WeaponCorkscrew*) p_object;
 	DetachCollisionProxy(weapon->m_physical.m_base.m_collisionProxy);
-	DetachCollisionProxy(weapon->m_sensor->m_physical.m_base.m_collisionProxy);
+	DetachCollisionProxy(weapon->m_sensor->m_base.m_collisionProxy);
 	DecompThiscallVoid(&weapon->m_spinner->m_vtable->m_remove, weapon->m_spinner);
 	DecompThiscallVoid(&weapon->m_drill->m_vtable->m_remove, weapon->m_drill);
 	DecompThiscallVoid(&weapon->m_sensor->m_vtable->m_remove, weapon->m_sensor);
@@ -312,7 +312,7 @@ void __fastcall GiveWeaponCorkscrew(GameObject* p_object, void*, void* p_racer)
 	weapon->m_physical.m_parentValue = weapon->m_owner->m_unk0x60;
 	DetachCollisionProxy(weapon->m_physical.m_base.m_collisionProxy);
 	DetachCollisionProxy(GetObjectState(weapon->m_drill)->m_base.m_collisionProxy);
-	DetachCollisionProxy(weapon->m_sensor->m_physical.m_base.m_collisionProxy);
+	DetachCollisionProxy(weapon->m_sensor->m_base.m_collisionProxy);
 	weapon->m_trailColor = 0x8080ffff;
 	weapon->m_flashColor = 0x8010ffff;
 	weapon->m_phase = WeaponCorkscrew::e_phaseIdle;
@@ -362,7 +362,7 @@ void __fastcall FireWeaponCorkscrew(GameObject* p_object, void*)
 	weapon->m_physical.m_linearMomentum = *carVelocity;
 
 	AttachCollisionProxy(weapon->m_physical.m_base.m_collisionProxy);
-	AttachCollisionProxy(weapon->m_sensor->m_physical.m_base.m_collisionProxy);
+	AttachCollisionProxy(weapon->m_sensor->m_base.m_collisionProxy);
 	weapon->m_unk0x1f0 = 0;
 	weapon->m_surfaceUp = weapon->m_up;
 	PlayCorkscrewSound(weapon->m_sounds[0]);
@@ -380,7 +380,7 @@ void __fastcall StopWeaponCorkscrew(GameObject* p_object, void*)
 {
 	WeaponCorkscrew* weapon = (WeaponCorkscrew*) p_object;
 	DetachCollisionProxy(weapon->m_physical.m_base.m_collisionProxy);
-	DetachCollisionProxy(weapon->m_sensor->m_physical.m_base.m_collisionProxy);
+	DetachCollisionProxy(weapon->m_sensor->m_base.m_collisionProxy);
 	HideWeaponObject(weapon);
 	SetWeaponObjectFlag(weapon, 2);
 	HideWeaponObject(weapon->m_drill);
@@ -453,7 +453,7 @@ LegoU32 __fastcall UpdateWeaponCorkscrew(GameObject* p_object, void*, LegoFloat 
 		if (rumble != NULL) {
 			SetCorkscrewRumble(rumble, 1.0f);
 		}
-		weapon->m_sensor->m_physical.m_parentValue = weapon->m_owner->m_unk0x60;
+		weapon->m_sensor->m_parentValue = weapon->m_owner->m_unk0x60;
 		// Fall through.
 	case WeaponCorkscrew::e_phaseRiseUp: {
 		// Retail writes the position field directly, not through the slot.
@@ -727,7 +727,7 @@ LegoU32 __fastcall ApplyWeaponCorkscrewForces(GameObject* p_object, void*)
 	}
 	weapon->m_surfaceUp = hit.m_normal;
 	LegoFloat clearance = hit.m_penetration - 1.2f;
-	Vector3 target = *GetStatePosition(&sensor->m_physical);
+	Vector3 target = *GetStatePosition((PhysicalLifecycleState*) sensor);
 	target.m_x += -clearance * sensor->m_direction.m_x;
 	target.m_y += -clearance * sensor->m_direction.m_y;
 	target.m_z += -clearance * sensor->m_direction.m_z;
@@ -739,7 +739,7 @@ LegoU32 __fastcall ApplyWeaponCorkscrewForces(GameObject* p_object, void*)
 	weapon->m_targetVelocity.m_y = target.m_y * weapon->m_speed;
 	weapon->m_targetVelocity.m_z = target.m_z * weapon->m_speed;
 
-	Vector3 contact = *GetStatePosition(&sensor->m_physical);
+	Vector3 contact = *GetStatePosition((PhysicalLifecycleState*) sensor);
 	contact.m_x += -hit.m_penetration * sensor->m_direction.m_x;
 	contact.m_y += -hit.m_penetration * sensor->m_direction.m_y;
 	contact.m_z += -hit.m_penetration * sensor->m_direction.m_z;
@@ -878,7 +878,6 @@ static FoyerModelRenderTemplate g_diskSensorTemplate = FoyerModelRenderTemplate(
 
 // ---------------------------------------------------------------------------
 GameObject* __fastcall ConstructSceneSpinner(void*, void*, SceneSpinnerTemplate*);
-GameObject* __fastcall ConstructDiskSensor(void*, void*);
 
 // The corkscrew (kind 4): a rocket with a spinning drill, a sensor object and
 // a trail of eight quads.
@@ -938,11 +937,7 @@ void __fastcall InitializeWeaponCorkscrew(GameObject* p_weapon, void*)
 			DecompThiscallVoid(&sound->m_vtable->m_clearSourceFlag, sound);
 		}
 
-		GameObject* object = (GameObject*) AllocateHeapMemory(0x180);
-		if (object != NULL) {
-			object =
-				ConstructFoyerModelRenderObject(object, NULL, e_gameObjectClass12, &g_corkscrewDrillTemplate.m_base);
-		}
+		GameObject* object = new FoyerModelRenderObject(e_gameObjectClass12, &g_corkscrewDrillTemplate.m_base);
 		*drill = object;
 		object->m_flags |= 0x400000;
 
@@ -963,8 +958,7 @@ void __fastcall InitializeWeaponCorkscrew(GameObject* p_weapon, void*)
 								   ->CreateTextureResource("Game data\\common\\textures\\corkscrew_trail_04.tga", 0, -1, 1, 1);
 		}
 
-		storage = AllocateHeapMemory(0x1a0);
-		object = (storage != NULL) ? ConstructDiskSensor(storage, NULL) : NULL;
+		object = new DiskSensor();
 		*sensor = object;
 		object->m_flags |= 0x400000;
 	}
@@ -1014,13 +1008,10 @@ void __fastcall InitializeWeaponCorkscrew(GameObject* p_weapon, void*)
 // The sensor object: a 0x1a0-byte foyer model object of type 0xb00 built from
 // the disk sensor template (tables 0x00533cf4 and 0x00533ca4). Retail builds
 // the type word with GameObjectType's constructor (0x00401410).
-// STUB: LEGORACERS2 0x0048d590
-GameObject* __fastcall ConstructDiskSensor(void* p_storage, void*)
+// FUNCTION: LEGORACERS2 0x0048d590
+DiskSensor::DiskSensor() : FoyerModelRenderObject(e_gameObjectClass11, &g_diskSensorTemplate.m_base)
 {
-	GameObject* sensor = (GameObject*) p_storage;
-	ConstructFoyerModelRenderObject(sensor, NULL, e_gameObjectClass11, &g_diskSensorTemplate.m_base);
-	SetWeaponTables(sensor, &g_weaponDiskSensorObjectDispatch, &g_weaponDiskSensorLifecycleDispatch);
-	return sensor;
+	SetWeaponTables(this, &g_weaponDiskSensorObjectDispatch, &g_weaponDiskSensorLifecycleDispatch);
 }
 
 
@@ -1102,7 +1093,7 @@ LegoU32 __fastcall DiskSensorLifecycleCollide(PhysicalLifecycleState* p_state, v
 	}
 	sensor->m_hitCount++;
 	Vector3 point = p_contact->m_point;
-	Quaternion inverse = sensor->m_physical.m_orientation;
+	Quaternion inverse = sensor->m_orientation;
 	inverse.m_x = -inverse.m_x;
 	inverse.m_y = -inverse.m_y;
 	inverse.m_z = -inverse.m_z;

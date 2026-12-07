@@ -3,6 +3,7 @@
 
 #include "game/objects/gamemanager.h"
 #include "math/vector3.h"
+#include "scene/objects/foyermodelrender.h"
 
 #include <stddef.h>
 
@@ -13,7 +14,8 @@
 // it. A racer touching it gets the "HIT A BONUS PICKUP" event, which the racer
 // passes on to the bonus game manager. The manager moves it through its
 // states with SetBonusPickupState.
-struct BonusPickup : GameObject {
+struct BonusPickup : FoyerModelRenderObject {
+	BonusPickup(GameObjectTemplate* p_template);
 	void SetState(LegoS32 p_state, const Vector3* p_flightStart, const Vector3* p_flightEnd);
 	void Destruct();
 	LegoBool32 IsReturning(); // 0x00496430
@@ -26,7 +28,6 @@ struct BonusPickup : GameObject {
 		e_stateReturning = 4  // the model bobs, touchable but the sphere is hidden; shown after 2 s
 	};
 
-	undefined m_model[0x180 - 0x58]; // 0x058, the physical model object's state (lifecycle at 0x58)
 	LegoS32 m_state;                 // 0x180
 	GameObject* m_bonusModel;        // 0x184, the bobbing model, a "NoName" physical model object
 	LegoFloat m_timer;               // 0x188, wraps at 0.05 s while shown; the flight time when collected

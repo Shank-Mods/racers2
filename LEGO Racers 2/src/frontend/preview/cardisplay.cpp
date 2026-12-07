@@ -1,5 +1,6 @@
 #include "frontend/preview/cardisplay.h"
 
+#include "decompconstruct.h"
 #include "frontend/preview/cardisplaybrick.h"
 
 #include "core/strings/charbuffer128.h"
@@ -119,11 +120,6 @@ struct CarDisplayTransformFunctionTable {
 };
 DECOMP_SIZE_ASSERT(CarDisplayTransformFunctionTable, 0x50);
 
-struct CarDisplayModelObject : GameObject {
-	CarDisplayTransformTarget m_transform;
-};
-DECOMP_SIZE_ASSERT(CarDisplayModelObject, 0xb4);
-
 struct CarDisplayIndexedRecordOwner : GameObject {
 	LegoU32 m_records[0x2c0];
 };
@@ -165,12 +161,6 @@ static void __fastcall CarDisplayNameDraw(GameObject*, void*);
 GameObject* __fastcall CarDisplayModelDestroy(GameObject*, void*, LegoU32);
 void __fastcall CarDisplayModelInitialize(GameObject*, void*);
 void __fastcall CarDisplayModelRemove(GameObject*, void*);
-CarDisplayModelObject* __fastcall ConstructCarDisplayModelObject(
-	CarDisplayModelObject*,
-	void*,
-	GameObjectType,
-	GameObjectTemplate*
-);
 void __fastcall DestructCarDisplayModelObject(GameObject*, void*);
 void* __fastcall DestroyCarDisplayBaseTransform(void*, void*, LegoU32);
 
@@ -419,13 +409,13 @@ void CarDisplayNameObject::SetCarDisplayBrickPosition(const Vector3* p_position)
 	DecompThiscallVoid(&target->m_dispatch->m_setPosition, target, p_position);
 }
 
-// STUB: LEGORACERS2 0x00403890
+// FUNCTION: LEGORACERS2 0x00403890
 CarDisplayNameObject* CarDisplayNameObject::ConstructCarDisplayNameObject(GameObjectTemplate* p_template)
 {
-	ConstructCarDisplayModelObject((CarDisplayModelObject*) this, NULL, e_gameObjectClass9, p_template);
+	DECOMP_CONSTRUCT(this, CarDisplayModelObject, (e_gameObjectClass9, p_template));
+	m_originalModel = NULL;
 	m_vtable = &g_carDisplayNameObjectDispatch.m_base;
 	m_transform.m_dispatch = (const GameTemplateInstanceTargetDispatch*) &g_carDisplayNameTransformDispatch;
-	m_originalModel = NULL;
 	return this;
 }
 
@@ -735,8 +725,8 @@ static inline GameObject* CreateCarDisplayPartObject(GameObjectTemplate* p_templ
 	if (storage == NULL) {
 		return NULL;
 	}
-	CarDisplayModelObject* object =
-		ConstructCarDisplayModelObject((CarDisplayModelObject*) storage, NULL, e_gameObjectClass9, p_template);
+	DECOMP_CONSTRUCT(storage, CarDisplayModelObject, (e_gameObjectClass9, p_template));
+	CarDisplayModelObject* object = (CarDisplayModelObject*) storage;
 	DecompThiscallVoid(&object->m_vtable->m_initialize, object);
 	return object;
 }
@@ -1169,28 +1159,29 @@ void CarDisplay::ApplyCarDisplayChoice(
 }
 
 // STUB: LEGORACERS2 0x004a3cd0
-CarDisplayModelObject* __fastcall ConstructCarDisplayModelObject(
-	CarDisplayModelObject* p_object,
-	void*,
-	GameObjectType p_type,
-	GameObjectTemplate* p_template
-)
+CarDisplayModelObject::CarDisplayModelObject(GameObjectType p_type, GameObjectTemplate* p_template)
+	: GameObject(p_type, p_template, &m_transform)
 {
-	new (p_object) GameObject(p_type, p_template, &p_object->m_transform);
-	p_object->m_transform.m_owner = p_object;
-	p_object->m_transform.m_collisionProxy = NULL;
-	p_object->m_transform.m_stateFlags &= ~3u;
-	memcpy(p_object->m_transform.m_rotation, (LegoU8*) p_template + 0x40, 0x10);
-	((Quaternion*) p_object->m_transform.m_rotation)->Normalize();
+	m_transform.m_owner = this;
+	m_transform.m_collisionProxy = NULL;
+	m_transform.m_stateFlags &= ~3u;
+	memcpy(m_transform.m_rotation, (LegoU8*) p_template + 0x40, 0x10);
+	((Quaternion*) m_transform.m_rotation)->Normalize();
 	Matrix3 rotation;
-	rotation.FUN_004a4d30(p_object->m_transform.m_rotation);
-	memcpy(p_object->m_transform.m_rotationMatrix, rotation.m_values, sizeof(p_object->m_transform.m_rotationMatrix));
-	memcpy(p_object->m_transform.m_position, (LegoU8*) p_template + 0x34, 0x0c);
-	memcpy(p_object->m_transform.m_scale, (LegoU8*) p_template + 0x50, 0x0c);
-	p_object->m_vtable = &g_carDisplayModelObjectDispatch;
-	p_object->m_transform.m_dispatch = (const GameTemplateInstanceTargetDispatch*) &g_carDisplayTransformDispatch;
-	DecompThiscallFunctionVoid(&ConstructGameObjectModelBinding, p_object, (LegoU8*) p_template + 0x5c, p_object->m_transform.m_position, p_object->m_transform.m_rotation, 0);
-	return p_object;
+	rotation.FUN_004a4d30(m_transform.m_rotation);
+	memcpy(m_transform.m_rotationMatrix, rotation.m_values, sizeof(m_transform.m_rotationMatrix));
+	memcpy(m_transform.m_position, (LegoU8*) p_template + 0x34, 0x0c);
+	memcpy(m_transform.m_scale, (LegoU8*) p_template + 0x50, 0x0c);
+	m_vtable = &g_carDisplayModelObjectDispatch;
+	m_transform.m_dispatch = (const GameTemplateInstanceTargetDispatch*) &g_carDisplayTransformDispatch;
+	DecompThiscallFunctionVoid(
+		&ConstructGameObjectModelBinding,
+		this,
+		(LegoU8*) p_template + 0x5c,
+		m_transform.m_position,
+		m_transform.m_rotation,
+		0
+	);
 }
 
 // STUB: LEGORACERS2 0x004a3db0
@@ -1214,7 +1205,7 @@ void __fastcall CarDisplayModelInitialize(GameObject* p_object, void* p_edx)
 // The track's plain scenery ("cGeneralStatic", and "cMergedGeneralStatic" for
 // scenery merged into one model) is this model object with type 9. The saved
 // record is always kept (flag 4) first.
-// STUB: LEGORACERS2 0x004a3e60
+// FUNCTION: LEGORACERS2 0x004a3e60
 static GameObject* __fastcall ConstructGeneralStatic(
 	GameObjectFactoryEntry*,
 	void*,
@@ -1225,11 +1216,7 @@ static GameObject* __fastcall ConstructGeneralStatic(
 	if ((p_template->m_flags & 4) != 4) {
 		p_template->m_flags |= 4;
 	}
-	void* storage = AllocateHeapMemory(sizeof(CarDisplayModelObject));
-	if (storage != NULL) {
-		return ConstructCarDisplayModelObject((CarDisplayModelObject*) storage, NULL, e_gameObjectClass9, p_template);
-	}
-	return NULL;
+	return new CarDisplayModelObject(e_gameObjectClass9, p_template);
 }
 
 static const LegoChar* __fastcall GetGeneralStaticFactoryClassName(GameObjectFactoryEntry* p_factory, void*)
@@ -1277,11 +1264,7 @@ static GeneralStaticFactoryRegistration g_mergedGeneralStaticFactoryRegistration
 // 0x004c2f60), table 0x005365c0.
 static GameObject* __fastcall ConstructPatch(GameObjectFactoryEntry*, void*, LegoU32, GameObjectTemplate* p_template)
 {
-	void* storage = AllocateHeapMemory(sizeof(CarDisplayModelObject));
-	if (storage != NULL) {
-		return ConstructCarDisplayModelObject((CarDisplayModelObject*) storage, NULL, e_gameObjectClass9, p_template);
-	}
-	return NULL;
+	return new CarDisplayModelObject(e_gameObjectClass9, p_template);
 }
 
 static const GameObjectFactoryDispatch g_patchFactoryDispatch = {

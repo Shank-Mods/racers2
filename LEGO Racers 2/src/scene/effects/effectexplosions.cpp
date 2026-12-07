@@ -1422,7 +1422,15 @@ static inline void InitializeExplosionPool(ExplosionPool* p_pool, void* p_elemen
 	}
 }
 
-GameObject* __fastcall ConstructExplosionBoulderObject(GameObject*, void*, GameObjectType, GameObjectTemplate*);
+// The boulder's 0x188-byte model object: a foyer model object with its own
+// two tables, the landed flag (+0x180) and the fade (+0x184).
+struct ExplosionBoulderObject : FoyerModelRenderObject {
+	ExplosionBoulderObject(GameObjectType p_type, GameObjectTemplate* p_template);
+
+	LegoU32 m_landed; // 0x180
+	LegoFloat m_fade; // 0x184
+};
+DECOMP_SIZE_ASSERT(ExplosionBoulderObject, 0x188);
 
 // First call: allocates the seven pools and sets every element up, loads the
 // explosion textures, and creates the 32 boulder model objects with their
@@ -1566,10 +1574,7 @@ void EffectExplosions::Initialize()
 	for (index = 0; index < 0x20; index++) {
 		ExplosionBoulder* boulder = (ExplosionBoulder*) m_pools[4].Get(index);
 		sprintf(boulderTemplate.m_base.m_first.m_data, "Explosion Boulder %d", index);
-		GameObject* object = (GameObject*) AllocateHeapMemory(0x188);
-		if (object != NULL) {
-			object = ConstructExplosionBoulderObject(object, NULL, e_gameObjectClass8, &boulderTemplate.m_base);
-		}
+		GameObject* object = new ExplosionBoulderObject(e_gameObjectClass8, &boulderTemplate.m_base);
 		boulder->m_object = object;
 		DecompThiscallVoid(&object->m_vtable->m_initialize, object);
 		boulder->m_object->m_flags |= 0x400000;
@@ -1618,20 +1623,12 @@ ExplosionElement::ExplosionElement()
 	m_vtable = &g_explosionElementBaseDispatch;
 }
 
-// The boulder's 0x188-byte model object: a foyer model object with its own
-// two tables.
 // FUNCTION: LEGORACERS2 0x00473ab0
-GameObject* __fastcall ConstructExplosionBoulderObject(
-	GameObject* p_object,
-	void*,
-	GameObjectType p_type,
-	GameObjectTemplate* p_template
-)
+ExplosionBoulderObject::ExplosionBoulderObject(GameObjectType p_type, GameObjectTemplate* p_template)
+	: FoyerModelRenderObject(p_type, p_template)
 {
-	DecompThiscallFunction(&ConstructFoyerModelRenderObject, p_object, p_type, p_template);
-	p_object->m_vtable = &g_explosionBoulderObjectDispatch.m_object;
-	*(const void**) ((LegoU8*) p_object + 0x58) = &g_explosionBoulderLifecycleDispatch;
-	return p_object;
+	m_vtable = &g_explosionBoulderObjectDispatch.m_object;
+	*(const void**) ((LegoU8*) this + 0x58) = &g_explosionBoulderLifecycleDispatch;
 }
 
 // Physical-state slot +0x3c, called for each contact: when the other body is

@@ -20,6 +20,8 @@
 #include "game/objects/gameobjectmodelbinding.h"
 #include "render/models/modelresource.h"
 
+#include "decompconstruct.h"
+
 #include <math.h>
 #include <new.h>
 
@@ -41,10 +43,10 @@ extern LegoU32 g_spriteSineTableInitialized;
 
 // The base weapon constructor. Retail builds the type word with the
 // constructor (0x00401410).
-// STUB: LEGORACERS2 0x004813c0
+// FUNCTION: LEGORACERS2 0x004813c0
 LegoWeapon* LegoWeapon::ConstructWeapon(GameObjectTemplate* p_template)
 {
-	ConstructFoyerModelRenderObject(this, NULL, e_gameObjectClass11, p_template);
+	DECOMP_CONSTRUCT(this, FoyerModelRenderObject, (e_gameObjectClass11, p_template));
 	m_state = 0;
 	SetWeaponTables(this, &g_weaponBaseObjectDispatch, &g_weaponBaseLifecycleDispatch);
 	return this;

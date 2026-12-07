@@ -2,6 +2,7 @@
 #define LR2_CAR_DISPLAY_H
 
 #include "decomp.h"
+#include "frontend/preview/cardisplaybrick.h"
 #include "game/objects/gamemanager.h"
 #include "types.h"
 
@@ -17,13 +18,17 @@ void __fastcall CarDisplayModelRemove(GameObject*, void*);
 
 // The placed model object (0xb4 bytes: GameObject plus its transform target at
 // 0x58) that track objects such as checkpoints and the pits derive from.
-struct CarDisplayModelObject;
-CarDisplayModelObject* __fastcall ConstructCarDisplayModelObject(
-	CarDisplayModelObject*,
-	void*,
-	GameObjectType,
-	GameObjectTemplate*
-);
+// A model object with its transform target at +0x58 (0xb4 bytes): the menu
+// preview's parts, the track's plain scenery and the base of the pickups.
+// The constructor is a real one so that callers build the GameObjectType
+// argument in place, as retail does.
+struct CarDisplayModelObject : GameObject {
+	CarDisplayModelObject(GameObjectType p_type, GameObjectTemplate* p_template);
+
+	CarDisplayTransformTarget m_transform;
+};
+DECOMP_SIZE_ASSERT(CarDisplayModelObject, 0xb4);
+
 void __fastcall DestructCarDisplayModelObject(GameObject*, void*);
 GameObject* __fastcall CarDisplayModelDestroy(GameObject*, void*, LegoU32);
 void __fastcall CarDisplayModelInitialize(GameObject*, void*);
