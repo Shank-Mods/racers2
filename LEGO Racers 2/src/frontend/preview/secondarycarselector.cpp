@@ -2784,7 +2784,7 @@ void SecondaryCarSelector::FinishSecondaryCarSelection()
 	ClearPrebuiltCars();
 }
 
-// STUB: LEGORACERS2 0x00468ee0
+// FUNCTION: LEGORACERS2 0x00468ee0
 void SecondaryCarSelector::ReleaseSecondaryCarSelector()
 {
 	g_displayRenderer->ReleaseTextureResourceReference(m_texture, 1);
@@ -2794,7 +2794,7 @@ void SecondaryCarSelector::ReleaseSecondaryCarSelector()
 	FreeHeapMemory(m_display);
 	DecompThiscallVoid(&m_builder->m_vtable->m_remove, m_builder);
 	if (m_builder != NULL) {
-		m_builder->m_vtable->m_destroy(m_builder, NULL, 1);
+		DecompThiscall(&m_builder->m_vtable->m_destroy, m_builder, 1);
 	}
 	ReleaseWheelModels();
 }

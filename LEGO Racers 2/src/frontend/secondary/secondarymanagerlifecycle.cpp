@@ -1442,7 +1442,7 @@ static LegoU32 __stdcall GetSecondaryPinVertexCount(ModelPrimitiveTextureRecord*
 		}
 	}
 	const RendererMainDispatch* renderer = (const RendererMainDispatch*) g_displayRenderer->m_vtable;
-	const LegoChar* path = renderer->m_getTextureRecord(g_displayRenderer, NULL, texture)->m_resourcePath;
+	const LegoChar* path = DecompThiscall(&renderer->m_getTextureRecord, g_displayRenderer, texture)->m_resourcePath;
 	if ((ContainsSeatPositionTag("PIN", path) && !ContainsSeatPositionTag("PINK", path)) ||
 		ContainsSeatPositionTag("HOLE", path) || ContainsSeatPositionTag("UND", path)) {
 		RendererVertexBuffer* vertices = p_primitive->m_vertexBuffer;
@@ -2855,7 +2855,7 @@ void SecondaryManager::Initialize()
 	if (m_unk0x7c != NULL) {
 		memset(m_unk0x7c, 0, sizeof(MenuNavigationState));
 	}
-	GameObjectBaseNoOp((GameObject*) m_unk0x7c, NULL);
+	DecompThiscallFunctionVoid(&GameObjectBaseNoOp, (GameObject*) m_unk0x7c);
 
 	SecondaryRenderOwnerTemplate ownerTemplate;
 	ownerTemplate.m_base.m_flags = 0;
@@ -2914,10 +2914,10 @@ void SecondaryManager::Initialize()
 	if (m_unk0x8c != NULL) {
 		m_unk0x8c = m_unk0x8c->Construct();
 	}
-	GameObjectBaseNoOp((GameObject*) m_unk0x8c, NULL);
+	DecompThiscallFunctionVoid(&GameObjectBaseNoOp, (GameObject*) m_unk0x8c);
 	m_unk0x17c = AllocateHeapMemory(0x17c);
 	if (m_unk0x17c != NULL) {
-		ResetSecondaryManagerModeStateAtEntry(m_unk0x17c, NULL);
+		DecompThiscallFunctionVoid(&ResetSecondaryManagerModeStateAtEntry, m_unk0x17c);
 	}
 	DecompThiscallFunctionVoid(&InitializeSecondaryModeState, m_unk0x17c);
 	LoadSavedGame();
@@ -2949,7 +2949,7 @@ void SecondaryManager::Remove()
 
 	m_unk0x8c->Close();
 	if (m_unk0x8c != NULL) {
-		GameObjectBaseNoOp((GameObject*) m_unk0x8c, NULL);
+		DecompThiscallFunctionVoid(&GameObjectBaseNoOp, (GameObject*) m_unk0x8c);
 		FreeHeapMemory(m_unk0x8c);
 		m_unk0x8c = NULL;
 	}
@@ -2960,7 +2960,7 @@ void SecondaryManager::Remove()
 	}
 	((MenuPanelSet*) m_unk0x84)->Release();
 	if (m_unk0x84 != NULL) {
-		GameObjectBaseNoOp((GameObject*) m_unk0x84, NULL);
+		DecompThiscallFunctionVoid(&GameObjectBaseNoOp, (GameObject*) m_unk0x84);
 		FreeHeapMemory(m_unk0x84);
 		m_unk0x84 = NULL;
 	}
@@ -2991,12 +2991,12 @@ void SecondaryManager::Remove()
 	}
 
 	if (m_unk0x7c != NULL) {
-		GameObjectBaseNoOp((GameObject*) m_unk0x7c, NULL);
+		DecompThiscallFunctionVoid(&GameObjectBaseNoOp, (GameObject*) m_unk0x7c);
 		FreeHeapMemory(m_unk0x7c);
 		m_unk0x7c = NULL;
 	}
 	if (m_unk0x78 != NULL) {
-		GameObjectBaseNoOp((GameObject*) m_unk0x78, NULL);
+		DecompThiscallFunctionVoid(&GameObjectBaseNoOp, (GameObject*) m_unk0x78);
 		FreeHeapMemory(m_unk0x78);
 		m_unk0x78 = NULL;
 	}
@@ -3913,9 +3913,9 @@ void __fastcall RefreshSecondaryProgressWidget(void* p_object, void*)
 	}
 	const LegoU8* layout = *(const LegoU8**) (widget + 0x60) + 0x64;
 	for (LegoS32 positionIndex = 0; positionIndex < 3; ++positionIndex) {
-		const LegoFloat* first = GetSecondaryProgressLayoutPosition(layout, NULL, positionIndex * 2);
+		const LegoFloat* first = DecompThiscallFunction(&GetSecondaryProgressLayoutPosition, layout, positionIndex * 2);
 		LegoFloat position[2] = {first[0], first[1]};
-		const LegoFloat* second = GetSecondaryProgressLayoutPosition(layout, NULL, 0x29 + positionIndex);
+		const LegoFloat* second = DecompThiscallFunction(&GetSecondaryProgressLayoutPosition, layout, 0x29 + positionIndex);
 		position[0] += second[0];
 		position[1] += second[1];
 		records[positionIndex]->SetPosition(position, 0xffffffff);
@@ -4379,7 +4379,7 @@ static void* __fastcall ConstructSecondarySelectionGrid(void* p_object, void*, L
 	*(LegoU32*) (object + 0x1ebc) = 0;
 	*(LegoU32*) (object + 0x1ec4) = 0xffffffff;
 	*(LegoU32*) (object + 0x1ec8) = 0;
-	ConstructFoyerSkeletonRecord((FoyerSkeletonRecord*) (object + 0x1ef8), NULL);
+	DecompThiscallFunction(&ConstructFoyerSkeletonRecord, (FoyerSkeletonRecord*) (object + 0x1ef8));
 	memset(object + 0x1d90, 0, 0x32 * 4);
 	memset(object + 0x1e60, 0, 8 * 4);
 	memset(object + 0x1e88, 0, 8 * 4);
@@ -4534,24 +4534,24 @@ ModelPrimitiveTextureRecord* ModelPrimitiveTextureRecord::CopySecondaryTranslate
 		LegoBool32 translated = AbsoluteFloat(-p_translation->m_x) > 0.0001f || AbsoluteFloat(-p_translation->m_y) > 0.0001f ||
 								AbsoluteFloat(-p_translation->m_z) > 0.0001f;
 		LegoU32 mode = translated ? 1 : source->m_unk0x04;
-		LegoS32 textureCount = dispatch->m_getTextureCount(source, NULL);
+		LegoS32 textureCount = DecompThiscall(&dispatch->m_getTextureCount, source);
 		dispatch = (const RendererVertexBufferDispatch*) source->m_vtable;
-		LegoS32 count = dispatch->m_getCount(source, NULL);
+		LegoS32 count = DecompThiscall(&dispatch->m_getCount, source);
 		dispatch = (const RendererVertexBufferDispatch*) source->m_vtable;
 		LegoU32 attributes = dispatch->m_getAttributes(source, NULL);
 		const RendererMainDispatch* renderer = (const RendererMainDispatch*) g_displayRenderer->m_vtable;
 		RendererVertexBuffer* vertices =
-			renderer->m_createVertexBuffer(g_displayRenderer, NULL, attributes, count, textureCount, mode);
+			DecompThiscall(&renderer->m_createVertexBuffer, g_displayRenderer, attributes, count, textureCount, mode);
 		m_vertexBuffer = vertices;
 		dispatch = (const RendererVertexBufferDispatch*) vertices->m_vtable;
 		dispatch->m_copyVerticesFrom(vertices, NULL, p_source->m_vertexBuffer, 0);
 		if (translated) {
 			dispatch = (const RendererVertexBufferDispatch*) vertices->m_vtable;
-			count = dispatch->m_getCount(vertices, NULL);
-			if (dispatch->m_lock(vertices, NULL, 0, count, 0, 0) == TRUE) {
+			count = DecompThiscall(&dispatch->m_getCount, vertices);
+			if (DecompThiscall(&dispatch->m_lock, vertices, 0, count, 0, 0) == TRUE) {
 				dispatch = (const RendererVertexBufferDispatch*) vertices->m_vtable;
 				LegoS32 vertex = 0;
-				dispatch->m_setCursor(vertices, NULL, 0);
+				DecompThiscallVoid(&dispatch->m_setCursor, vertices, 0);
 				dispatch = (const RendererVertexBufferDispatch*) vertices->m_vtable;
 				count = dispatch->m_getCount(vertices, NULL);
 				while (vertex < count) {
@@ -4561,13 +4561,13 @@ ModelPrimitiveTextureRecord* ModelPrimitiveTextureRecord::CopySecondaryTranslate
 					position->m_y += p_translation->m_y;
 					position->m_z += p_translation->m_z;
 					dispatch = (const RendererVertexBufferDispatch*) vertices->m_vtable;
-					dispatch->m_advanceCursor(vertices, NULL);
+					DecompThiscallVoid(&dispatch->m_advanceCursor, vertices);
 					++vertex;
 					dispatch = (const RendererVertexBufferDispatch*) vertices->m_vtable;
 					count = dispatch->m_getCount(vertices, NULL);
 				}
 				dispatch = (const RendererVertexBufferDispatch*) vertices->m_vtable;
-				dispatch->m_unlock(vertices, NULL, 1);
+				DecompThiscallVoid(&dispatch->m_unlock, vertices, 1);
 			}
 			dispatch = (const RendererVertexBufferDispatch*) vertices->m_vtable;
 			dispatch->m_setMode(vertices, NULL, vertices->m_unk0x04);
@@ -4577,11 +4577,11 @@ ModelPrimitiveTextureRecord* ModelPrimitiveTextureRecord::CopySecondaryTranslate
 		const RendererMainDispatch* renderer = (const RendererMainDispatch*) g_displayRenderer->m_vtable;
 		RendererIndexBuffer* source = p_source->m_indexBuffer;
 		RendererIndexBuffer* indices =
-			renderer->m_createIndexBuffer(g_displayRenderer, NULL, source->m_unk0x0c, source->m_count);
+			DecompThiscall(&renderer->m_createIndexBuffer, g_displayRenderer, source->m_unk0x0c, source->m_count);
 		m_indexBuffer = indices;
 		const RendererIndexBufferDispatch* dispatch = (const RendererIndexBufferDispatch*) indices->m_vtable;
 		LegoS32 count = (source->m_writtenEnd - source->m_data) >> 1;
-		if (dispatch->m_lock(indices, NULL, 0, count, 1) == TRUE) {
+		if (DecompThiscall(&dispatch->m_lock, indices, 0, count, 1) == TRUE) {
 			LegoU32 bytes = ((source->m_writtenEnd - source->m_data) >> 1) * 2;
 			memcpy(indices->m_writtenEnd, source->m_data, bytes);
 			indices->m_writtenEnd += bytes;
@@ -4593,7 +4593,7 @@ ModelPrimitiveTextureRecord* ModelPrimitiveTextureRecord::CopySecondaryTranslate
 		m_heapData = NULL;
 	}
 	const RendererMainDispatch* renderer = (const RendererMainDispatch*) g_displayRenderer->m_vtable;
-	renderer->m_prepareDrawPlan(g_displayRenderer, NULL, (RendererStagePlanRequest*) this);
+	DecompThiscallVoid(&renderer->m_prepareDrawPlan, g_displayRenderer, (RendererStagePlanRequest*) this);
 	return this;
 }
 

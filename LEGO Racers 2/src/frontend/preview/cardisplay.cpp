@@ -1071,8 +1071,8 @@ void CarDisplay::UpdateCarDisplayChoice(
 		position.m_z += offset[2];
 		CarDisplayTransformTarget* target = &((CarDisplayNameObject*) name)->m_transform;
 		const GameTemplateInstanceTargetDispatch* dispatch = target->m_dispatch;
-		dispatch->m_setPosition(target, NULL, &position);
-		dispatch->m_setOrientation(target, NULL, p_rotation);
+		DecompThiscallVoid(&dispatch->m_setPosition, target, &position);
+		DecompThiscallVoid(&dispatch->m_setOrientation, target, p_rotation);
 		PrepareCarDisplayObject(name);
 	}
 
@@ -1126,7 +1126,7 @@ void CarDisplay::UpdateCarDisplayChoice(
 			GameObject* part = (GameObject*) m_parts[groupCount * 4 + corner];
 			CarDisplayTransformTarget* target = &((CarDisplayModelObject*) part)->m_transform;
 			const GameTemplateInstanceTargetDispatch* dispatch = target->m_dispatch;
-			dispatch->m_setPosition(target, NULL, &position);
+			DecompThiscallVoid(&dispatch->m_setPosition, target, &position);
 			dispatch->m_setOrientation(target, NULL, (corner & 1) ? p_rotation : wheelRotation);
 			part->m_flags = (part->m_flags & ~8) | 0x02000000;
 		}

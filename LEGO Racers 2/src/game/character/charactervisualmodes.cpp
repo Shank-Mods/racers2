@@ -294,7 +294,7 @@ void CharacterVisual::EnterCharacterIdleMode()
 	FoyerAnimationControllerView* animation = CharacterAnimation(this);
 	animation->m_enabled = 1;
 	DecompThiscallFunctionVoid(&StartFoyerAnimation, animation, "IDLE_LOOP", 0);
-	SetFoyerAnimationLayerValues(animation, NULL, 0, 0x3f800000, 0, 0);
+	DecompThiscallFunctionVoid(&SetFoyerAnimationLayerValues, animation, 0, 0x3f800000, 0, 0);
 	SetFoyerAnimationLayerValues(animation, NULL, 1, 0x3f800000, 0x3f800000, 0);
 	DecompThiscallFunctionVoid(&SetFoyerAnimationBlend, animation, 0.0f);
 	Vector3 zero;

@@ -117,13 +117,18 @@ LegoU32 __fastcall UpdateWeapon(GameObject* p_weapon, void*, LegoFloat p_elapsed
 	}
 }
 
+// How long a fired weapon stays active, in seconds. Retail keeps it as a
+// file-scope constant and copies it from .rdata.
+// GLOBAL: LEGORACERS2 0x00533498
+static const LegoFloat c_weaponActiveTime = 5.0f;
+
 // Base slot +0x58: activates the weapon for five seconds, records it in the
 // manager's active list and clears flag 4.
-// STUB: LEGORACERS2 0x004814b0
+// FUNCTION: LEGORACERS2 0x004814b0
 void __fastcall FireWeapon(GameObject* p_weapon, void*, void* p_owner)
 {
 	WeaponField<LegoU32>(p_weapon, 0x184) = 2;
-	WeaponField<LegoFloat>(p_weapon, 0x18c) = 5.0f;
+	WeaponField<LegoFloat>(p_weapon, 0x18c) = c_weaponActiveTime;
 	WeaponField<void*>(p_weapon, 0x190) = p_owner;
 	((WeaponsManager*) g_gameController.m_weaponsManager)->AddActiveWeapon(p_weapon, p_owner);
 	if (p_weapon->m_flags & 4) {

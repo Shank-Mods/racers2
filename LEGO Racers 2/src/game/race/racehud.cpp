@@ -1830,7 +1830,7 @@ void RaceHud::UpdateRaceHudArrow(LegoFloat p_elapsed)
 		break;
 	}
 	case 7: {
-		if (!GetCharacterRaceLookTarget(g_gameController.m_foyerManager, NULL, &targetPosition)) {
+		if (!DecompThiscallFunction(&GetCharacterRaceLookTarget, g_gameController.m_foyerManager, &targetPosition)) {
 			HideRaceHudObject(arrow);
 			return;
 		}

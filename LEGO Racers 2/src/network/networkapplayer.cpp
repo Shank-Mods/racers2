@@ -188,7 +188,7 @@ LegoBool32 NetworkAppLayer::HostMenuNetworkSession()
 void NetworkAppLayer::LeaveMenuNetworkHost()
 {
 	ControllerRecordingService* service = g_controllerRecordingService;
-	service->m_vtable->m_restartPeerSession(service, NULL);
+	DecompThiscall(&service->m_vtable->m_restartPeerSession, service);
 	service->m_vtable->m_setUnknownWord0x2c(service, NULL, 0);
 	ResetNetworkPlayers();
 	m_sessionState = 0;
@@ -296,7 +296,7 @@ void NetworkAppLayer::UpdateNetworkHost(LegoFloat p_elapsed)
 			return;
 		}
 		DecompThiscallFunctionVoid(&InitializeNetworkLocalPlayer, this);
-		service->m_vtable->m_setUnknownWord0xd8(service, NULL, 1);
+		DecompThiscallVoid(&service->m_vtable->m_setUnknownWord0xd8, service, 1);
 		m_sessionState = 2;
 		m_chat.m_sender = service->m_vtable->m_getCurrentRecordValue(service, NULL);
 		return;
@@ -350,7 +350,7 @@ void NetworkAppLayer::UpdateNetworkClient(LegoFloat p_elapsed)
 	case 1:
 		m_discoveryTime -= p_elapsed;
 		if (m_discoveryTime < 0.0f) {
-			service->m_vtable->m_enumerateHosts(service, NULL);
+			DecompThiscallVoid(&service->m_vtable->m_enumerateHosts, service);
 			m_discoveryTime = 5.0f;
 		}
 		DecompThiscallFunctionVoid(&RefreshMenuDiscoveredNetworkSessions, this);
@@ -668,15 +668,7 @@ void NetworkAppLayer::BroadcastNetworkRaceSetup()
 		memcpy(message.m_playerIds, ids, count * sizeof(LegoU32));
 	}
 	message.m_seed = seed;
-	service->m_vtable->m_processValue(
-		service,
-		NULL,
-		(const LegoU32*) &message,
-		sizeof(message),
-		0x0b,
-		ids[0],
-		m_payloads.AllocateNetworkPayloadKey()
-	);
+	DecompThiscall(&service->m_vtable->m_processValue, service, (const LegoU32*) &message, sizeof(message), 0x0b, ids[0], m_payloads.AllocateNetworkPayloadKey());
 }
 
 static inline void ShowNetworkMessage(LegoU32 p_text)

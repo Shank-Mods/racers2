@@ -268,7 +268,7 @@ void __fastcall InitializeNestedNpcTextBox(
 		}
 	}
 	LegoFloat height =
-		g_npcTextContinueOffset[1] + g_npcTextContinueSize[1] + WrapNpcTextLines(p_nested, NULL, p_text, size);
+		g_npcTextContinueOffset[1] + g_npcTextContinueSize[1] + DecompThiscallFunction(&WrapNpcTextLines, p_nested, p_text, size);
 	LegoFloat minimumHeight = TextBoxFormattingFloats()[1] + TextBoxFormattingFloats()[1] + GetNpcTextPortraitSize()[1];
 	if (height < minimumHeight) {
 		height = minimumHeight;
@@ -356,7 +356,7 @@ void __fastcall InitializeNestedNpcTextBox(
 	};
 	p_nested->m_sprites0x7c[10]->SetPosition(continuePosition);
 	p_nested->m_sprites0x7c[10]->SetSize(g_npcTextContinueSize);
-	StartNpcTextVoice(p_nested, NULL);
+	DecompThiscallFunctionVoid(&StartNpcTextVoice, p_nested);
 }
 
 // STUB: LEGORACERS2 0x004385c0
@@ -401,7 +401,7 @@ static LegoFloat __fastcall WrapNpcTextLines(
 		else {
 			if (*cursor == '~' && !replacement) {
 				const LegoU16* expanded = NULL;
-				LegoS32 matched = ExpandNpcTextInputBinding(p_nested, NULL, cursor, &expanded);
+				LegoS32 matched = DecompThiscallFunction(&ExpandNpcTextInputBinding, p_nested, cursor, &expanded);
 				if (matched != 0) {
 					resume = cursor + matched;
 					replacement = TRUE;
@@ -544,12 +544,12 @@ static void __stdcall NormalizeNpcTextChunk(
 		if (glyphs != NULL) {
 			LegoU32 matched;
 			LegoU32 count;
-			if (HasGlobalOverlayGlyphReplacement(glyphs, NULL, cursor, &matched)) {
+			if (DecompThiscallFunction(&HasGlobalOverlayGlyphReplacement, glyphs, cursor, &matched)) {
 				count = matched;
 			}
 			else {
 				LegoU16* expansionEnd = g_textBoxFormattingState.m_expandedSequence;
-				if (!ExpandOverlayGlyphSequence(glyphs, NULL, cursor, &matched, &expansionEnd)) {
+				if (!DecompThiscallFunction(&ExpandOverlayGlyphSequence, glyphs, cursor, &matched, &expansionEnd)) {
 					goto copy_character;
 				}
 				*expansionEnd = 0;
@@ -613,13 +613,13 @@ static LegoS32 __fastcall ExpandNpcTextInputBinding(
 // STUB: LEGORACERS2 0x00438c40
 static void __fastcall StartNpcTextVoice(NestedTextBoxManagerPrefix* p_nested, void*)
 {
-	ReleaseTextBoxManagerResource((GameObject*) p_nested, NULL);
+	DecompThiscallFunctionVoid(&ReleaseTextBoxManagerResource, (GameObject*) p_nested);
 	if (p_nested->m_unk0x64 != 1 && p_nested->m_selected > -1 &&
 		g_npcTextSpeakers[p_nested->m_selected].m_voiceCategory != -1) {
 		AudioSourceRecord* voice =
-			SelectTextBoxVoice(p_nested, NULL, p_nested->m_selected, &p_nested->m_selectedResource);
+			DecompThiscallFunction(&SelectTextBoxVoice, p_nested, p_nested->m_selected, &p_nested->m_selectedResource);
 		p_nested->m_unk0x70 = (LegoU32) voice;
 		voice->m_vtable->m_setMaximumGain(voice, NULL, p_nested->m_scale);
-		voice->m_vtable->m_resetPlaybackState(voice, NULL);
+		DecompThiscallVoid(&voice->m_vtable->m_resetPlaybackState, voice);
 	}
 }

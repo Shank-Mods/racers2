@@ -37,7 +37,7 @@ void __fastcall SetFoyerSceneInputAnimationState(GameObject* p_object, void*, Le
 void __fastcall UpdateFoyerSceneInputMode(FoyerSceneResource* p_resource, void*, LegoFloat* p_elapsedSeconds)
 {
 	SecondaryManager* secondary = (SecondaryManager*) g_gameController.m_secondaryManager;
-	LegoU32 pressed = GetFoyerInputMask(secondary->m_unk0x78, NULL) & 1;
+	LegoU32 pressed = DecompThiscallFunction(&GetFoyerInputMask, secondary->m_unk0x78) & 1;
 	LegoU32* state = (LegoU32*) ((LegoU8*) p_resource + 0xa10);
 	LegoFloat* elapsed = (LegoFloat*) ((LegoU8*) p_resource + 0xa18);
 
@@ -58,7 +58,7 @@ void __fastcall UpdateFoyerSceneInputMode(FoyerSceneResource* p_resource, void*,
 		if (*elapsed > 0.25f) {
 			*state = 2;
 			*elapsed = 0.0f;
-			SetFoyerSceneInputAnimationState((GameObject*) GetControllerSceneObject(), NULL, 1);
+			DecompThiscallFunctionVoid(&SetFoyerSceneInputAnimationState, (GameObject*) GetControllerSceneObject(), 1);
 		}
 		return;
 	}
@@ -67,7 +67,7 @@ void __fastcall UpdateFoyerSceneInputMode(FoyerSceneResource* p_resource, void*,
 		if (pressed == 0) {
 			*state = 0;
 			SetFoyerSceneInputAnimationState((GameObject*) GetControllerSceneObject(), NULL, 0);
-			SetFoyerSceneAnimationMode(p_resource, NULL, 0x3f800000);
+			DecompThiscallFunctionVoid(&SetFoyerSceneAnimationMode, p_resource, 0x3f800000);
 			return;
 		}
 
@@ -80,7 +80,7 @@ void __fastcall UpdateFoyerSceneInputMode(FoyerSceneResource* p_resource, void*,
 			fade = (3.0f - 1.0f) * (*elapsed / 1.25f) + 1.0f;
 		}
 		*p_elapsedSeconds *= fade;
-		SetFoyerSceneAnimationMode(p_resource, NULL, *(LegoU32*) &fade);
+		DecompThiscallFunctionVoid(&SetFoyerSceneAnimationMode, p_resource, *(LegoU32*) &fade);
 	}
 }
 
@@ -96,7 +96,7 @@ void __fastcall SetFoyerSceneAnimationMode(FoyerSceneResource* p_resource, void*
 	GameObject* sceneObject;
 
 	p_resource->m_animationMode = p_modeBits;
-	SetControllerTaskManagerModeValue(taskManager, NULL, recordIndex, p_modeBits);
+	DecompThiscallFunctionVoid(&SetControllerTaskManagerModeValue, taskManager, recordIndex, p_modeBits);
 	g_foyerAnimationBlend = *(LegoFloat*) &p_modeBits;
 	for (i = 0; (LegoS32) i < (LegoS32) p_resource->m_unk0x5b4; ++i) {
 		void* target = *(void**) (inputState + i * 0xa8 + 0xa4);
@@ -108,7 +108,7 @@ void __fastcall SetFoyerSceneAnimationMode(FoyerSceneResource* p_resource, void*
 	void* nested = *(void**) ((LegoU8*) sceneObject + 0x78);
 	void** nestedVtable = *(void***) nested;
 	((void(__fastcall*)(void*, void*, LegoU32)) nestedVtable[0x1c / 4])(nested, NULL, p_modeBits);
-	SetNpcTextManagerFade(g_gameController.m_npcTextManager, NULL, *(LegoFloat*) &p_modeBits);
+	DecompThiscallFunctionVoid(&SetNpcTextManagerFade, g_gameController.m_npcTextManager, *(LegoFloat*) &p_modeBits);
 
 	for (i = 0; i < 2; ++i) {
 		GameTemplateInstance* child = (GameTemplateInstance*) p_resource->m_children[i];

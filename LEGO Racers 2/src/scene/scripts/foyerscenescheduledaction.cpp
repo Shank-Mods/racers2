@@ -164,28 +164,24 @@ LegoU32 __fastcall ApplySceneTargetOffset(FoyerSceneScheduledAction* p_action, v
 	Vector3 up = {0.0f, 1.0f, 0.0f};
 	Vector3* targetPosition = (Vector3*) ((LegoU8*) p_action->m_sceneTarget + 0x58);
 	Vector3* lookAtPosition = (Vector3*) ((LegoU8*) p_action->m_sceneTarget + 0x70);
-	SetGameObjectLookAt(p_action->m_owner, NULL, targetPosition, lookAtPosition, &up);
+	DecompThiscallFunction(&SetGameObjectLookAt, p_action->m_owner, targetPosition, lookAtPosition, &up);
 	*(LegoFloat*) ((LegoU8*) p_action->m_owner + 0x1a4) = p_action->m_output;
-	return UpdateScheduledActionState(p_action, NULL, p_elapsed);
+	return DecompThiscallFunction(&UpdateScheduledActionState, p_action, p_elapsed);
 }
 
 // STUB: LEGORACERS2 0x0045ce20
 LegoU32 __fastcall InterpolateSceneTargetOffset(FoyerSceneScheduledAction* p_action, void*, LegoFloat p_elapsed)
 {
-	UpdateScheduledActionTarget(p_action, NULL, p_elapsed);
+	DecompThiscallFunctionVoid(&UpdateScheduledActionTarget, p_action, p_elapsed);
 	Vector3 up = {0.0f, 1.0f, 0.0f};
 	Vector3* targetPosition = (Vector3*) ((LegoU8*) p_action->m_sceneTarget + 0x58);
-	SetGameObjectLookAt(p_action->m_owner, NULL, targetPosition, (Vector3*) ((LegoU8*) p_action + 0xac), &up);
+	DecompThiscallFunction(&SetGameObjectLookAt, p_action->m_owner, targetPosition, (Vector3*) ((LegoU8*) p_action + 0xac), &up);
 	Vector3 delta = *(Vector3*) ((LegoU8*) p_action + 0xac);
 	delta.m_x -= targetPosition->m_x;
 	delta.m_y -= targetPosition->m_y;
 	delta.m_z -= targetPosition->m_z;
-	UpdateFoyerSceneScheduledActionProgress(
-		p_action,
-		NULL,
-		sqrtf(delta.m_x * delta.m_x + delta.m_y * delta.m_y + delta.m_z * delta.m_z)
-	);
-	return UpdateScheduledActionState(p_action, NULL, p_elapsed);
+	DecompThiscallFunctionVoid(&UpdateFoyerSceneScheduledActionProgress, p_action, sqrtf(delta.m_x * delta.m_x + delta.m_y * delta.m_y + delta.m_z * delta.m_z));
+	return DecompThiscallFunction(&UpdateScheduledActionState, p_action, p_elapsed);
 }
 
 // STUB: LEGORACERS2 0x0045ced0
@@ -195,9 +191,9 @@ LegoU32 __fastcall ApplyTimedSceneTargetOffset(FoyerSceneScheduledAction* p_acti
 	Vector3* direction =
 		UpdateScheduledPathPoint(p_action->m_source, NULL, p_action->m_phaseScale * p_action->m_elapsed);
 	Vector3 up = {0.0f, 1.0f, 0.0f};
-	SetGameObjectLookAt(p_action->m_owner, NULL, &target, direction, &up);
+	DecompThiscallFunction(&SetGameObjectLookAt, p_action->m_owner, &target, direction, &up);
 	*(LegoFloat*) ((LegoU8*) p_action->m_owner + 0x1a4) = p_action->m_output;
-	return UpdateScheduledActionState(p_action, NULL, p_elapsed);
+	return DecompThiscallFunction(&UpdateScheduledActionState, p_action, p_elapsed);
 }
 
 // STUB: LEGORACERS2 0x0045cf70
@@ -206,35 +202,31 @@ LegoU32 __fastcall UpdateSceneTargetDistance(FoyerSceneScheduledAction* p_action
 	Vector3 targetPosition;
 	Vector3 up = {0.0f, 1.0f, 0.0f};
 	if (p_action->m_state == 8) {
-		UpdateScheduledActionFinalCamera(p_action, NULL);
-		return UpdateScheduledActionState(p_action, NULL, p_elapsed);
+		DecompThiscallFunctionVoid(&UpdateScheduledActionFinalCamera, p_action);
+		return DecompThiscallFunction(&UpdateScheduledActionState, p_action, p_elapsed);
 	}
 	UpdateScheduledActionTarget(p_action, NULL, p_elapsed);
-	UpdateScheduledActionRotation(p_action, NULL, &targetPosition, p_elapsed);
+	DecompThiscallFunctionVoid(&UpdateScheduledActionRotation, p_action, &targetPosition, p_elapsed);
 	void* taskManager = GetControllerTaskManager();
 	LegoU8* taskState = *(LegoU8**) ((LegoU8*) taskManager + 0x58);
 	LegoU32 taskStateId = *(LegoU32*) (taskState + 4);
 	if (taskStateId == 1) {
-		if (IsScheduledActionOccluded(p_action, NULL, &targetPosition) != 0) {
+		if (DecompThiscallFunction(&IsScheduledActionOccluded, p_action, &targetPosition) != 0) {
 			p_action->m_state = 8;
 			p_action->m_firstUpdate = 1;
 			p_action->m_endTime += 2.0f;
-			UpdateScheduledActionFinalCamera(p_action, NULL);
-			return UpdateScheduledActionState(p_action, NULL, p_elapsed);
+			DecompThiscallFunctionVoid(&UpdateScheduledActionFinalCamera, p_action);
+			return DecompThiscallFunction(&UpdateScheduledActionState, p_action, p_elapsed);
 		}
 	}
-	SetGameObjectLookAt(p_action->m_owner, NULL, &targetPosition, (Vector3*) ((LegoU8*) p_action + 0xac), &up);
+	DecompThiscallFunction(&SetGameObjectLookAt, p_action->m_owner, &targetPosition, (Vector3*) ((LegoU8*) p_action + 0xac), &up);
 	Vector3 delta = targetPosition;
 	Vector3* offset = (Vector3*) ((LegoU8*) p_action + 0xac);
 	delta.m_x -= offset->m_x;
 	delta.m_y -= offset->m_y;
 	delta.m_z -= offset->m_z;
-	UpdateFoyerSceneScheduledActionProgress(
-		p_action,
-		NULL,
-		sqrtf(delta.m_x * delta.m_x + delta.m_y * delta.m_y + delta.m_z * delta.m_z)
-	);
-	return UpdateScheduledActionState(p_action, NULL, p_elapsed);
+	DecompThiscallFunctionVoid(&UpdateFoyerSceneScheduledActionProgress, p_action, sqrtf(delta.m_x * delta.m_x + delta.m_y * delta.m_y + delta.m_z * delta.m_z));
+	return DecompThiscallFunction(&UpdateScheduledActionState, p_action, p_elapsed);
 }
 
 // STUB: LEGORACERS2 0x0045d0a0
@@ -243,22 +235,18 @@ LegoU32 __fastcall UpdateSceneTargetDistanceFromSource(FoyerSceneScheduledAction
 	Vector3 sourcePosition;
 	Vector3 targetPosition;
 	Vector3 up = {0.0f, 1.0f, 0.0f};
-	UpdateScheduledActionTarget(p_action, NULL, p_elapsed);
+	DecompThiscallFunctionVoid(&UpdateScheduledActionTarget, p_action, p_elapsed);
 	UpdateScheduledActionRotation(p_action, NULL, &sourcePosition, p_elapsed);
-	SetGameObjectLookAt(p_action->m_owner, NULL, &sourcePosition, (Vector3*) ((LegoU8*) p_action + 0xac), &up);
+	DecompThiscallFunction(&SetGameObjectLookAt, p_action->m_owner, &sourcePosition, (Vector3*) ((LegoU8*) p_action + 0xac), &up);
 	targetPosition = *(Vector3*) ((LegoU8*) p_action + 0xac);
 	targetPosition.m_x -= sourcePosition.m_x;
 	targetPosition.m_y -= sourcePosition.m_y;
 	targetPosition.m_z -= sourcePosition.m_z;
-	UpdateFoyerSceneScheduledActionProgress(
-		p_action,
-		NULL,
-		sqrtf(
+	DecompThiscallFunctionVoid(&UpdateFoyerSceneScheduledActionProgress, p_action, sqrtf(
 			targetPosition.m_x * targetPosition.m_x + targetPosition.m_y * targetPosition.m_y +
 			targetPosition.m_z * targetPosition.m_z
-		)
-	);
-	return UpdateScheduledActionState(p_action, NULL, p_elapsed);
+		));
+	return DecompThiscallFunction(&UpdateScheduledActionState, p_action, p_elapsed);
 }
 
 // STUB: LEGORACERS2 0x0045d160
@@ -281,9 +269,9 @@ LegoU32 __fastcall InterpolateSceneTargetPosition(FoyerSceneScheduledAction* p_a
 	origin.m_y += direction.m_y * p_action->m_progress;
 	origin.m_z += direction.m_z * p_action->m_progress;
 	Vector3 up = {0.0f, 1.0f, 0.0f};
-	SetGameObjectLookAt(p_action->m_owner, NULL, &origin, &pointOnPath, &up);
+	DecompThiscallFunction(&SetGameObjectLookAt, p_action->m_owner, &origin, &pointOnPath, &up);
 	*(LegoFloat*) ((LegoU8*) p_action->m_owner + 0x1a4) = p_action->m_output;
-	return UpdateScheduledActionState(p_action, NULL, p_elapsed);
+	return DecompThiscallFunction(&UpdateScheduledActionState, p_action, p_elapsed);
 }
 
 // FUNCTION: LEGORACERS2 0x0045d270
@@ -295,7 +283,7 @@ LegoU32 __fastcall GetFinalSceneActionState(FoyerSceneScheduledAction*, void*, L
 // STUB: LEGORACERS2 0x0045d280
 LegoU32 __fastcall ApplyTimedSceneTargetPosition(FoyerSceneScheduledAction* p_action, void*, LegoFloat p_elapsed)
 {
-	UpdateScheduledActionTarget(p_action, NULL, p_elapsed);
+	DecompThiscallFunctionVoid(&UpdateScheduledActionTarget, p_action, p_elapsed);
 	void* target = p_action->m_sceneTarget;
 	void** vtable = *(void***) target;
 	Vector3 targetPosition;
@@ -303,30 +291,26 @@ LegoU32 __fastcall ApplyTimedSceneTargetPosition(FoyerSceneScheduledAction* p_ac
 		// With a "cine_track" the camera keeps level with the car: the wanted
 		// distance along the spline is the car's progress along the track
 		// times the spline length, and the camera eases towards it.
-		LegoFloat trackProgress = GetSceneTargetProgress(target, NULL, (const Vector3*) ((LegoU8*) p_action + 0x94));
+		LegoFloat trackProgress = DecompThiscallFunction(&GetSceneTargetProgress, target, (const Vector3*) ((LegoU8*) p_action + 0x94));
 		LegoFloat wanted = trackProgress * *(LegoFloat*) ((LegoU8*) p_action + 0xfc);
 		*(LegoFloat*) ((LegoU8*) p_action + 0xf4) = wanted;
 		LegoFloat* current = (LegoFloat*) ((LegoU8*) p_action + 0xf8);
 		*current = (wanted - *current) * p_elapsed * 2.0f + *current;
 		LegoS32 segmentIndex; // output only
-		EvaluateScheduledPathAtDistance(p_action->m_target, NULL, &targetPosition, *current, &segmentIndex);
+		DecompThiscallFunctionVoid(&EvaluateScheduledPathAtDistance, p_action->m_target, &targetPosition, *current, &segmentIndex);
 	}
 	else {
 		targetPosition =
 			*UpdateScheduledPathPoint(p_action->m_target, NULL, p_action->m_phaseScale * p_action->m_elapsed);
 	}
 	Vector3 up = {0.0f, 1.0f, 0.0f};
-	SetGameObjectLookAt(p_action->m_owner, NULL, &targetPosition, (Vector3*) ((LegoU8*) p_action + 0xac), &up);
+	DecompThiscallFunction(&SetGameObjectLookAt, p_action->m_owner, &targetPosition, (Vector3*) ((LegoU8*) p_action + 0xac), &up);
 	Vector3 delta = *(Vector3*) ((LegoU8*) p_action + 0xac);
 	delta.m_x -= targetPosition.m_x;
 	delta.m_y -= targetPosition.m_y;
 	delta.m_z -= targetPosition.m_z;
-	UpdateFoyerSceneScheduledActionProgress(
-		p_action,
-		NULL,
-		sqrtf(delta.m_x * delta.m_x + delta.m_y * delta.m_y + delta.m_z * delta.m_z)
-	);
-	return UpdateScheduledActionState(p_action, NULL, p_elapsed);
+	DecompThiscallFunctionVoid(&UpdateFoyerSceneScheduledActionProgress, p_action, sqrtf(delta.m_x * delta.m_x + delta.m_y * delta.m_y + delta.m_z * delta.m_z));
+	return DecompThiscallFunction(&UpdateScheduledActionState, p_action, p_elapsed);
 }
 
 // STUB: LEGORACERS2 0x0045d3b0
@@ -335,7 +319,7 @@ LegoU32 __fastcall ComposeSceneTargetRotation(FoyerSceneScheduledAction* p_actio
 	Vector3 first = *UpdateScheduledPathPoint(p_action->m_target, NULL, p_action->m_elapsed * p_action->m_phaseScale);
 	Vector3 second = *UpdateScheduledPathPoint(p_action->m_source, NULL, p_action->m_elapsed * p_action->m_phaseScale);
 	Vector3 up = {0.0f, 1.0f, 0.0f};
-	SetGameObjectLookAt(p_action->m_owner, NULL, &first, &second, &up);
+	DecompThiscallFunction(&SetGameObjectLookAt, p_action->m_owner, &first, &second, &up);
 	*(LegoFloat*) ((LegoU8*) p_action->m_owner + 0x1a4) = p_action->m_output;
-	return UpdateScheduledActionState(p_action, NULL, p_elapsed);
+	return DecompThiscallFunction(&UpdateScheduledActionState, p_action, p_elapsed);
 }

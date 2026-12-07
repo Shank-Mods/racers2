@@ -18,17 +18,10 @@ void __fastcall ApplyFoyerSceneActionParameters(
 		p_resource->m_animationValues[p_index] = p_scale;
 		// Retail passes the spline (p_target) first and the mobile (p_source)
 		// second; the linker binds the second one's transform to the first.
-		SetFoyerSceneActionParameters(
-			p_resource->m_children[p_index],
-			NULL,
-			p_target,
-			p_source,
-			p_active,
-			*(LegoU32*) &(p_scale *= p_resource->m_animationMode)
-		);
+		DecompThiscallFunctionVoid(&SetFoyerSceneActionParameters, p_resource->m_children[p_index], p_target, p_source, p_active, *(LegoU32*) &(p_scale *= p_resource->m_animationMode));
 	}
 	else {
-		ClearFoyerSceneActionParameters(p_resource->m_children[p_index], NULL);
+		DecompThiscallFunctionVoid(&ClearFoyerSceneActionParameters, p_resource->m_children[p_index]);
 	}
 }
 

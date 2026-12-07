@@ -152,8 +152,8 @@ LegoU32 __fastcall GetFoyerModeProgressValue(const LegoU32* p_values, void*, Leg
 // STUB: LEGORACERS2 0x00410f70
 LegoFloat __fastcall GetFoyerModeProgressFraction(const LegoU32* p_values, void*, LegoU32 p_mode)
 {
-	LegoFloat completed = IsFoyerModeProgressSet(p_values, NULL, p_mode) != 0 ? 0.2f : 0.0f;
-	return GetFoyerModeProgressValue(p_values, NULL, p_mode) * 0.08f + completed;
+	LegoFloat completed = DecompThiscallFunction(&IsFoyerModeProgressSet, p_values, p_mode) != 0 ? 0.2f : 0.0f;
+	return DecompThiscallFunction(&GetFoyerModeProgressValue, p_values, p_mode) * 0.08f + completed;
 }
 
 // STUB: LEGORACERS2 0x00411a30
@@ -168,17 +168,17 @@ LegoS32 __fastcall GetFoyerSceneIndex(void* p_settings, void*, LegoU32 p_mode)
 	LegoS32 result = -1;
 	LegoU32 progress = IsFoyerModeSelected(p_settings, NULL, p_mode);
 	if (progress == 0) {
-		if (IsFoyerModeUnlocked(settings + 0x1e04, NULL, p_mode) == 0) {
+		if (DecompThiscallFunction(&IsFoyerModeUnlocked, settings + 0x1e04, p_mode) == 0) {
 			if (p_mode == 0) {
 				*(LegoU32*) (settings + 0x1de4) = 1;
-				SetFoyerModeUnlocked(settings + 0x1e04, NULL, 0);
+				DecompThiscallFunctionVoid(&SetFoyerModeUnlocked, settings + 0x1e04, 0);
 				return 0;
 			}
 			result = 12;
 		}
 	}
 	else if (p_mode == 4) {
-		if (CountFoyerTrackAndBonusProgress((const LegoU32*) (settings + 0x1df4), NULL) < 0x23) {
+		if (DecompThiscallFunction(&CountFoyerTrackAndBonusProgress, (const LegoU32*) (settings + 0x1df4)) < 0x23) {
 			SetFoyerModeUnlocked(settings + 0x1e04, NULL, p_mode);
 			return 13;
 		}
@@ -187,7 +187,7 @@ LegoS32 __fastcall GetFoyerSceneIndex(void* p_settings, void*, LegoU32 p_mode)
 		SetFoyerModeUnlocked(settings + 0x1e04, NULL, p_mode);
 		return 13;
 	}
-	SetFoyerModeUnlocked(settings + 0x1e04, NULL, p_mode);
+	DecompThiscallFunctionVoid(&SetFoyerModeUnlocked, settings + 0x1e04, p_mode);
 	return result;
 }
 
@@ -201,23 +201,23 @@ LegoU32 __fastcall IsFoyerModeSelected(void* p_settings, void*, LegoU32 p_mode)
 	if (p_mode == 4) {
 		return *(LegoU32*) (settings + 0x1e00);
 	}
-	return IsFoyerModeProgressMapped((const LegoU32*) (settings + 0x1dfc), NULL, p_mode);
+	return DecompThiscallFunction(&IsFoyerModeProgressMapped, (const LegoU32*) (settings + 0x1dfc), p_mode);
 }
 
 // STUB: LEGORACERS2 0x00411cb0
 LegoS32 __fastcall GetFoyerSelectedObjectIndex(void* p_settings, void*, LegoU32 p_mode)
 {
 	LegoU8* settings = (LegoU8*) p_settings;
-	LegoU32 progress = CountFoyerTrackProgress((const LegoU32*) (settings + 0x1df4), NULL);
+	LegoU32 progress = DecompThiscallFunction(&CountFoyerTrackProgress, (const LegoU32*) (settings + 0x1df4));
 	const FoyerProgressThreshold* thresholds = &g_foyerProgressThresholds[p_mode];
 	if (progress < thresholds->m_tracks) {
 		return 9;
 	}
-	if (CountFoyerTrackAndBonusProgress((const LegoU32*) (settings + 0x1df4), NULL) < thresholds->m_tracksAndBonuses) {
+	if (DecompThiscallFunction(&CountFoyerTrackAndBonusProgress, (const LegoU32*) (settings + 0x1df4)) < thresholds->m_tracksAndBonuses) {
 		return 10;
 	}
-	if (CountFoyerModeProgress((const LegoU32*) (settings + 0x1dfc), NULL) < thresholds->m_modes) {
+	if (DecompThiscallFunction(&CountFoyerModeProgress, (const LegoU32*) (settings + 0x1dfc)) < thresholds->m_modes) {
 		return 11;
 	}
-	return IsFoyerModeUnlocked(settings + 0x1e04, NULL, p_mode) != 0 ? 7 : 8;
+	return DecompThiscallFunction(&IsFoyerModeUnlocked, settings + 0x1e04, p_mode) != 0 ? 7 : 8;
 }

@@ -243,7 +243,7 @@ void ScriptTrigger::Activate()
 			return;
 		}
 	}
-	LoadFoyerScene(script, NULL, player, 1);
+	DecompThiscallFunctionVoid(&LoadFoyerScene, script, player, 1);
 	m_state = 1;
 	m_running = script;
 }

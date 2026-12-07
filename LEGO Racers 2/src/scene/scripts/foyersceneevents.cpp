@@ -79,7 +79,7 @@ static void __fastcall BindFoyerScenePodiumActor(FoyerSceneEventPrefix*, void*);
 void __fastcall StartFoyerSceneActor(FoyerSceneEventPrefix* p_event, void*)
 {
 	if (p_event->m_unk0x04 == 7 || p_event->m_unk0x04 == 8) {
-		BindFoyerScenePodiumActor(p_event, NULL);
+		DecompThiscallFunctionVoid(&BindFoyerScenePodiumActor, p_event);
 	}
 	p_event->m_hasPendingAnimation = 0;
 	p_event->m_animationLayer = 0;
@@ -88,20 +88,20 @@ void __fastcall StartFoyerSceneActor(FoyerSceneEventPrefix* p_event, void*)
 
 	FoyerAnimationControllerView* controller = *(FoyerAnimationControllerView**) ((LegoU8*) p_event->m_unk0x00 + 0x1e4);
 	controller->m_enabled = 1;
-	StartFoyerAnimation(controller, NULL, p_event->m_firstBuffer.m_data, 0);
+	DecompThiscallFunctionVoid(&StartFoyerAnimation, controller, p_event->m_firstBuffer.m_data, 0);
 	p_event->m_layerDefault0 = controller->m_layers[0]->m_unk0x0c;
 	p_event->m_layerWeight0 = 1.0f;
-	StartFoyerAnimation(controller, NULL, p_event->m_firstBuffer.m_data, 1);
+	DecompThiscallFunctionVoid(&StartFoyerAnimation, controller, p_event->m_firstBuffer.m_data, 1);
 	p_event->m_layerDefault1 = controller->m_layers[1]->m_unk0x0c;
 	p_event->m_layerWeight1 = 1.0f;
 	p_event->m_animationDuration = *(const LegoFloat*) ((const LegoU8*) controller->m_layers[0]->m_track + 0x144);
 
 	const LegoFloat one = 1.0f;
-	SetFoyerAnimationLayerValues(controller, NULL, 0, *(const LegoU32*) &one, 0, 0);
-	SetFoyerAnimationLayerValues(controller, NULL, 1, *(const LegoU32*) &one, *(const LegoU32*) &one, 0);
-	SetFoyerAnimationBlend(controller, NULL, 0.0f);
-	SetFoyerAnimationLayerValueReordered(controller, NULL, 0, 2);
-	SetFoyerAnimationLayerValueReordered(controller, NULL, 0, 3);
+	DecompThiscallFunctionVoid(&SetFoyerAnimationLayerValues, controller, 0, *(const LegoU32*) &one, 0, 0);
+	DecompThiscallFunctionVoid(&SetFoyerAnimationLayerValues, controller, 1, *(const LegoU32*) &one, *(const LegoU32*) &one, 0);
+	DecompThiscallFunctionVoid(&SetFoyerAnimationBlend, controller, 0.0f);
+	DecompThiscallFunctionVoid(&SetFoyerAnimationLayerValueReordered, controller, 0, 2);
+	DecompThiscallFunctionVoid(&SetFoyerAnimationLayerValueReordered, controller, 0, 3);
 	((GameAnimatedObject*) p_event->m_unk0x00)->SetAnimationTransformEnabled(0);
 	p_event->m_hasAttachedTarget = 0;
 
@@ -121,20 +121,14 @@ void __fastcall UpdateFoyerSceneEntry(FoyerSceneEventPrefix* p_event, void*, Leg
 
 	if (p_event->m_animationElapsed >= 0.4f) {
 		if (p_event->m_animationElapsed < p_event->m_animationDuration) {
-			ResetFoyerAnimationLayer(controller, NULL, p_event->m_animationLayer);
+			DecompThiscallFunctionVoid(&ResetFoyerAnimationLayer, controller, p_event->m_animationLayer);
 			if (p_event->m_hasPendingAnimation != 0) {
 				p_event->m_hasPendingAnimation = 0;
-				SetFoyerSceneEventAnimation(
-					p_event,
-					NULL,
-					(const LegoChar*) &p_event->m_secondBuffer,
-					*(LegoFloat*) &p_event->m_unk0x40,
-					*(LegoFloat*) &p_event->m_unk0x44
-				);
+				DecompThiscallFunctionVoid(&SetFoyerSceneEventAnimation, p_event, (const LegoChar*) &p_event->m_secondBuffer, *(LegoFloat*) &p_event->m_unk0x40, *(LegoFloat*) &p_event->m_unk0x44);
 			}
 		}
 		else {
-			SetFoyerSceneEventAnimation(p_event, NULL, p_event->m_firstBuffer.m_data, 1.0f, 3.402823466e+38f);
+			DecompThiscallFunctionVoid(&SetFoyerSceneEventAnimation, p_event, p_event->m_firstBuffer.m_data, 1.0f, 3.402823466e+38f);
 		}
 	}
 	else if (p_event->m_animationLayer == 1) {
@@ -146,9 +140,9 @@ void __fastcall UpdateFoyerSceneEntry(FoyerSceneEventPrefix* p_event, void*, Leg
 
 	{
 		LegoFloat value = g_foyerAnimationBlend * p_event->m_layerWeight0;
-		SetFoyerAnimationLayerValue(controller, NULL, 0, *(LegoU32*) &value);
+		DecompThiscallFunctionVoid(&SetFoyerAnimationLayerValue, controller, 0, *(LegoU32*) &value);
 		value = g_foyerAnimationBlend * p_event->m_layerWeight1;
-		SetFoyerAnimationLayerValue(controller, NULL, 1, *(LegoU32*) &value);
+		DecompThiscallFunctionVoid(&SetFoyerAnimationLayerValue, controller, 1, *(LegoU32*) &value);
 	}
 
 	LegoU32 faceState = p_event->m_faceState;
@@ -235,8 +229,8 @@ void __fastcall SetFoyerSceneEventAnimation(
 	}
 
 	controller = *(FoyerAnimationControllerView**) ((LegoU8*) p_event->m_unk0x00 + 0x1e4);
-	StartFoyerAnimation(controller, NULL, p_animationName, p_event->m_animationLayer);
-	SetFoyerAnimationBlend(controller, NULL, (p_event->m_animationLayer == 1) ? 1.0f : 0.0f);
+	DecompThiscallFunctionVoid(&StartFoyerAnimation, controller, p_animationName, p_event->m_animationLayer);
+	DecompThiscallFunctionVoid(&SetFoyerAnimationBlend, controller, (p_event->m_animationLayer == 1) ? 1.0f : 0.0f);
 	layer = controller->m_layers[p_event->m_animationLayer];
 	// The retail x87 equality test also takes this branch for unordered values.
 	if (p_duration == 0.0f || p_duration != p_duration) {
@@ -248,7 +242,7 @@ void __fastcall SetFoyerSceneEventAnimation(
 	}
 	p_event->m_animationDuration = duration;
 	p_event->m_animationElapsed = 0.0f;
-	SetFoyerAnimationLayerValue(controller, NULL, p_event->m_animationLayer, *(LegoU32*) &p_weight);
+	DecompThiscallFunctionVoid(&SetFoyerAnimationLayerValue, controller, p_event->m_animationLayer, *(LegoU32*) &p_weight);
 	*(LegoFloat*) ((LegoU8*) p_event + 0x58 + p_event->m_animationLayer * sizeof(LegoFloat)) = p_weight;
 	p_event->m_animationLayer = (p_event->m_animationLayer == 0) ? 1 : 0;
 }

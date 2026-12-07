@@ -52,26 +52,26 @@ void __fastcall ResetFoyerGameControllerState(GameController* p_controller, void
 {
 	FoyerManager* foyer = (FoyerManager*) p_controller->m_foyerManager;
 	if (foyer->m_unk0xe4[0] == 0) {
-		ReleaseOtherFoyerSceneResources(foyer, NULL, p_controller->m_unk0xe0);
+		DecompThiscallFunctionVoid(&ReleaseOtherFoyerSceneResources, foyer, p_controller->m_unk0xe0);
 	}
-	SetControllerFaceTexturesLoaded(p_controller, NULL, 0);
+	DecompThiscallFunctionVoid(&SetControllerFaceTexturesLoaded, p_controller, 0);
 
 	GameObject** sessionObject = (GameObject**) ((LegoU8*) GetGameControllerSession() + 0x28);
-	(*sessionObject)->m_vtable->m_remove(*sessionObject, NULL);
+	DecompThiscallVoid(&(*sessionObject)->m_vtable->m_remove, *sessionObject);
 	if (*sessionObject != NULL) {
 		(*sessionObject)->m_vtable->m_destroy(*sessionObject, NULL, 1);
 	}
 	*sessionObject = NULL;
 	GameObject* selection = (GameObject*) p_controller->m_unk0x88;
-	selection->m_vtable->m_remove(selection, NULL);
+	DecompThiscallVoid(&selection->m_vtable->m_remove, selection);
 	selection = (GameObject*) p_controller->m_unk0x88;
 	if (selection != NULL) {
 		selection->m_vtable->m_destroy(selection, NULL, 1);
 	}
 	p_controller->m_unk0x88 = NULL;
-	RemoveControllerSceneStackObjects((ControllerSceneStack*) p_controller->m_unk0xdc, NULL);
+	DecompThiscallFunctionVoid(&RemoveControllerSceneStackObjects, (ControllerSceneStack*) p_controller->m_unk0xdc);
 	CharBuffer24 name(foyer->m_unk0xe4[0] == 0 ? "Foyer" : "Explore");
-	PopControllerSceneStack((ControllerSceneStack*) p_controller->m_unk0xdc, NULL, &name);
+	DecompThiscallFunctionVoid(&PopControllerSceneStack, (ControllerSceneStack*) p_controller->m_unk0xdc, &name);
 }
 
 // FUNCTION: LEGORACERS2 0x0040a250
@@ -91,11 +91,11 @@ void __fastcall SetControllerFaceTexturesLoaded(GameController* p_controller, vo
 	}
 }
 
-// STUB: LEGORACERS2 0x0040a3b0
+// FUNCTION: LEGORACERS2 0x0040a3b0
 void __fastcall StopControllerCdTrack(GameController*, void*)
 {
 	AudioService* audio = GetAudioService(TRUE);
-	audio->m_vtable->m_stopCdTrack(audio, NULL);
+	DecompThiscallVoid(&audio->m_vtable->m_stopCdTrack, audio);
 }
 
 // STUB: LEGORACERS2 0x0043ad60
@@ -107,7 +107,7 @@ void __fastcall PreloadOtherFoyerSceneResources(FoyerManager* p_manager, void*, 
 		if (world != p_mode) {
 			LegoS32 scenes = p_mode != 0 ? 1 : (world == 4 ? 5 : 4);
 			for (LegoS32 scene = 0; scene < scenes; ++scene) {
-				ComposeFoyerSceneResourcePath(p_manager, NULL, &path, p_mode, world, scene);
+				DecompThiscallFunctionVoid(&ComposeFoyerSceneResourcePath, p_manager, &path, p_mode, world, scene);
 				*(FoyerSceneResourceView**) ((LegoU8*) p_manager + 0xec + world * 0x14 + scene * 4) =
 					FindOrCreateFoyerSceneResource(&path);
 			}
@@ -124,7 +124,7 @@ void __fastcall ReleaseOtherFoyerSceneResources(FoyerManager* p_manager, void*, 
 			for (LegoS32 scene = 4; scene >= 0; --scene) {
 				LegoU32* loaded = (LegoU32*) ((LegoU8*) p_manager + 0xec + world * 0x14 + scene * 4);
 				if (*loaded != 0) {
-					ComposeFoyerSceneResourcePath(p_manager, NULL, &path, p_mode, world, scene);
+					DecompThiscallFunctionVoid(&ComposeFoyerSceneResourcePath, p_manager, &path, p_mode, world, scene);
 					ReleaseFoyerSceneResource(&path);
 					*loaded = 0;
 				}
@@ -165,7 +165,7 @@ void __fastcall ComposeFoyerSceneResourcePath(
 	);
 }
 
-// STUB: LEGORACERS2 0x0049b2e0
+// FUNCTION: LEGORACERS2 0x0049b2e0
 void __fastcall PopControllerSceneStack(ControllerSceneStack* p_stack, void*, const CharBuffer24*)
 {
 	--p_stack->m_frameCount;
@@ -174,7 +174,7 @@ void __fastcall PopControllerSceneStack(ControllerSceneStack* p_stack, void*, co
 		--p_stack->m_objectCount;
 		GameObject* object = p_stack->m_objects[p_stack->m_objectCount];
 		if (object != NULL) {
-			object->m_vtable->m_destroy(object, NULL, 1);
+			DecompThiscall(&object->m_vtable->m_destroy, object, 1);
 		}
 		p_stack->m_objects[p_stack->m_objectCount] = NULL;
 		--count;
@@ -187,7 +187,7 @@ void __fastcall RemoveControllerSceneStackObjects(ControllerSceneStack* p_stack,
 	for (LegoS32 frameIndex = p_stack->m_frameCount - 1; frameIndex >= 0; --frameIndex) {
 		ControllerSceneStackFrame* frame = &p_stack->m_frames[frameIndex];
 		LegoU32 mask[8] = {0};
-		CopyControllerSceneTypeMask(p_stack->m_maskService, NULL, &frame->m_name, mask);
+		DecompThiscallFunction(&CopyControllerSceneTypeMask, p_stack->m_maskService, &frame->m_name, mask);
 		LegoU32 bit = 1u << (253 & 31);
 		if (((mask[253 >> 5] & bit) != 0) != frame->m_flag253) {
 			mask[253 >> 5] ^= bit;
@@ -196,7 +196,7 @@ void __fastcall RemoveControllerSceneStackObjects(ControllerSceneStack* p_stack,
 			GameObject* object = p_stack->m_sortedObjects[i];
 			LegoU32 type = (object->m_flags >> 5) & 255;
 			if ((mask[type >> 5] & (1u << (type & 31))) != 0) {
-				object->m_vtable->m_remove(object, NULL);
+				DecompThiscallVoid(&object->m_vtable->m_remove, object);
 			}
 		}
 	}

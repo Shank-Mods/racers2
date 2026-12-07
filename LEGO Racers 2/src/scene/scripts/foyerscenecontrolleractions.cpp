@@ -50,7 +50,7 @@ void __fastcall SetFoyerControllerRunMenu(GameObject* p_controller)
 	CharacterVisual* visual = (CharacterVisual*) *(LegoU32*) ((LegoU8*) p_controller + 0x1f4);
 	((LegoCar*) previewObject)->AddHealth(1.0f);    // 0x00444580
 	((LegoCar*) previewObject)->EnableCollisions(); // 0x00444440
-	SetCharacterVisualMode(visual, NULL, 1);
+	DecompThiscallFunctionVoid(&SetCharacterVisualMode, visual, 1);
 	ApplyFoyerControllerSceneAction(
 		p_controller,
 		NULL,
@@ -138,5 +138,5 @@ void __fastcall StartFoyerControllerRunLoop(GameObject* p_target)
 	LegoU8* controller = (LegoU8*) *(LegoU32*) ((LegoU8*) p_target + 0x1f4);
 	LegoU8* nested = (LegoU8*) *(LegoU32*) (controller + 0x64);
 	FoyerAnimationControllerView* animation = (FoyerAnimationControllerView*) *(LegoU32*) (nested + 0x1e4);
-	StartFoyerAnimation(animation, NULL, "RUN_LOOP", 1);
+	DecompThiscallFunctionVoid(&StartFoyerAnimation, animation, "RUN_LOOP", 1);
 }

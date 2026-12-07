@@ -468,7 +468,7 @@ void DisplayRenderer::RenderDeferredResource(void* p_resource)
 			Vector3* itemPosition = ((GetItemVector) itemVtable[0x14 / 4])(itemGeometry, NULL);
 			Matrix3* itemRotation = ((GetItemMatrix) itemVtable[0x18 / 4])(itemGeometry, NULL);
 			DecompThiscallVoid(&dispatch->m_setWorldMatrix, this, itemRotation, itemPosition);
-			dispatch->m_drawRendererPacket(this, NULL, packet);
+			DecompThiscallVoid(&dispatch->m_drawRendererPacket, this, packet);
 		}
 	}
 	DecompThiscallVoid(&((RendererIndexBufferDispatch*) indexBuffer->m_vtable)->m_setBufferPolicy, indexBuffer, 0);

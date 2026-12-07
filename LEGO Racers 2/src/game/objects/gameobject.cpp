@@ -399,7 +399,7 @@ void GameObject::ClearParent(LegoU32 p_flag)
 	}
 	m_parent = NULL;
 	if (p_flag == 0) {
-		m_vtable->m_action0x0c(this, NULL);
+		DecompThiscallVoid(&m_vtable->m_action0x0c, this);
 	}
 }
 

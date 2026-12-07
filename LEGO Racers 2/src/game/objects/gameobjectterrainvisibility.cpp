@@ -199,11 +199,11 @@ LegoBool32 __fastcall UpdateTerrainRegionVisibility(void* p_owner, void*, void* 
 		LegoU8* gridMap = owner->m_levelEntries;
 		owner->m_currentMap = gridMap + (owner->m_gridWidth * row + column) * owner->m_levelCount * 8;
 	}
-	RebuildTerrainRegionVisibility(p_owner, NULL, p_view);
+	DecompThiscallFunction(&RebuildTerrainRegionVisibility, p_owner, p_view);
 	if (owner->m_shadowHit != 1) {
 		return TRUE;
 	}
-	CollectTerrainRegionCandidates(p_owner, NULL, &localPosition.m_x);
+	DecompThiscallFunctionVoid(&CollectTerrainRegionCandidates, p_owner, &localPosition.m_x);
 	return FALSE;
 }
 

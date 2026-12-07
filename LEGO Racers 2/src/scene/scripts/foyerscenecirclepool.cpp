@@ -132,7 +132,7 @@ LegoU32 __fastcall AddFoyerSceneSecondaryFxCircle(
 	record->m_state = 2;
 	record->m_position = *p_position;
 	record->m_unk0x34 = 0.3333333432674408f;
-	LegoFloat randomBase = GetFoyerSceneRandomUnit(random, NULL) * 0.5f + 0.5f;
+	LegoFloat randomBase = DecompThiscallFunction(&GetFoyerSceneRandomUnit, random) * 0.5f + 0.5f;
 	record->m_random0 = randomBase;
 	record->m_random1 = randomBase;
 	record->m_unk0x20[0] = *(LegoU32*) ((LegoU8*) p_manager + 0x408);
@@ -141,14 +141,14 @@ LegoU32 __fastcall AddFoyerSceneSecondaryFxCircle(
 	record->m_unk0x20[3] = 0x3f800000;
 	record->m_unk0x20[4] = 0;
 	void* randomVectorObject = *(void**) ((LegoU8*) (size_t) g_gameController.m_effectsManager + 0x5c);
-	GenerateFoyerSceneRandomVector(randomVectorObject, NULL, 3.0f);
+	DecompThiscallFunction(&GenerateFoyerSceneRandomVector, randomVectorObject, 3.0f);
 	Vector3* randomOffset = (Vector3*) ((LegoU8*) randomVectorObject + 0x24);
 	record->m_randomVectorX = randomOffset->m_x;
 	record->m_randomVectorY = randomOffset->m_y + 0.01f;
 	record->m_randomVectorZ = randomOffset->m_z;
 
 	if (p_fade == 0.0f) {
-		LegoFloat integerRandom = GetFoyerSceneRandomUnit(secondaryRandom, NULL);
+		LegoFloat integerRandom = DecompThiscallFunction(&GetFoyerSceneRandomUnit, secondaryRandom);
 		record->m_unk0x50 = 0x40400000;
 		record->m_unk0x54 = 2;
 		record->m_randomOffset = integerRandom * 4.0f + 2.0f;
@@ -157,7 +157,7 @@ LegoU32 __fastcall AddFoyerSceneSecondaryFxCircle(
 		LegoFloat halfFade = p_fade * 0.5f;
 		record->m_unk0x50 = *(LegoU32*) &p_fade;
 		record->m_unk0x54 = 2;
-		record->m_randomOffset = GetFoyerSceneRandomUnit(secondaryRandom, NULL) * halfFade + halfFade;
+		record->m_randomOffset = DecompThiscallFunction(&GetFoyerSceneRandomUnit, secondaryRandom) * halfFade + halfFade;
 	}
 	return 1;
 }
@@ -168,9 +168,9 @@ Vector3* __fastcall GenerateFoyerSceneRandomVector(void* p_randomVector, void*, 
 	FoyerSceneRandomVectorView* randomVector = (FoyerSceneRandomVectorView*) p_randomVector;
 	GameFloatRandom* random = &GetGameRandomState()->m_floatStreams[1];
 	LegoFloat radius = p_range * 0.003f;
-	LegoFloat x = GetFoyerSceneRandomUnit(random, NULL) * radius;
-	LegoFloat y = GetFoyerSceneRandomUnit(random, NULL) * radius;
-	LegoFloat z = GetFoyerSceneRandomUnit(random, NULL) * radius;
+	LegoFloat x = DecompThiscallFunction(&GetFoyerSceneRandomUnit, random) * radius;
+	LegoFloat y = DecompThiscallFunction(&GetFoyerSceneRandomUnit, random) * radius;
+	LegoFloat z = DecompThiscallFunction(&GetFoyerSceneRandomUnit, random) * radius;
 	randomVector->m_value.m_x = x + x - radius;
 	randomVector->m_value.m_y = y + y - radius;
 	randomVector->m_value.m_z = z + z - radius;
@@ -237,7 +237,7 @@ void FoyerSceneCirclePool::DrawRecords()
 {
 	DisplayRenderer* renderer = g_displayRenderer;
 	RendererDispatchView* dispatch = (RendererDispatchView*) renderer->m_vtable;
-	dispatch->m_action0x124(renderer, NULL, 0);
+	DecompThiscallVoid(&dispatch->m_action0x124, renderer, 0);
 	*(LegoU32*) ((LegoU8*) renderer + 0x4c8) = 0;
 	*(LegoU32*) ((LegoU8*) renderer + 0x4cc) = 0;
 	void* rendererState = *(void**) ((LegoU8*) renderer + 0x80);
@@ -246,12 +246,12 @@ void FoyerSceneCirclePool::DrawRecords()
 	if (*(LegoU32*) ((LegoU8*) renderer + 0x4c8) != 0) {
 		dispatch->m_action0x124(renderer, NULL, 0xe);
 	}
-	dispatch->m_action0x124(renderer, NULL, 5);
+	DecompThiscallVoid(&dispatch->m_action0x124, renderer, 5);
 	for (LegoS32 i = 0; i < m_objectCount; ++i) {
 		GameObject* object = (GameObject*) m_objects[i];
 		((void(__fastcall*)(GameObject*, void*)) object->m_vtable->m_action0x08)(object, NULL);
 	}
-	dispatch->m_action0x124(renderer, NULL, 6);
+	DecompThiscallVoid(&dispatch->m_action0x124, renderer, 6);
 }
 
 // FUNCTION: LEGORACERS2 0x004bd480

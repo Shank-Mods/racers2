@@ -391,13 +391,7 @@ LegoBool32 CollisionGeometryView::TestGeometryBoxContact(const CollisionBoxRecor
 		bounds.m_radius = half;
 		bounds.m_radiusSquared = values[12] * values[12];
 		if (ground->FillTerrainSphereTriangles(&bounds) != FALSE &&
-			TestCollisionTriangleArray(
-				(const CollisionTriangleArrayView*) &ground->m_mesh,
-				NULL,
-				origin,
-				&sweepDirection,
-				p_contact
-			) != FALSE) {
+			DecompThiscallFunction(&TestCollisionTriangleArray, (const CollisionTriangleArrayView*) &ground->m_mesh, origin, &sweepDirection, p_contact) != FALSE) {
 			return TRUE;
 		}
 	}
@@ -505,7 +499,7 @@ LegoBool32 CollisionTriangleArrayView::CollectTriangleArraySphereContacts(
 		LegoFloat distance = normal->m_z * p_sphere->m_center.m_z + normal->m_x * p_sphere->m_center.m_x +
 							 normal->m_y * p_sphere->m_center.m_y - triangle->m_planeDistance;
 		if (AbsoluteFloat(distance) < p_sphere->m_radius &&
-			AddTriangleSphereContact(triangle, NULL, p_sphere, distance, p_contacts) != FALSE) {
+			DecompThiscallFunction(&AddTriangleSphereContact, triangle, p_sphere, distance, p_contacts) != FALSE) {
 			touched = TRUE;
 		}
 	}

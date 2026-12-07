@@ -121,13 +121,13 @@ void __fastcall InitializeFoyerSceneEventStateObject(GameObject* p_object, void*
 	state->m_unk0x88 = (LegoU32) path;
 	state->m_unk0x8c = (LegoU32) target;
 	GameLifecycleComponent* lifecycle = target->m_lifecycle0x54;
-	LegoU32 active = lifecycle->m_vtable->m_isActive(lifecycle, NULL, 0);
+	LegoU32 active = DecompThiscall(&lifecycle->m_vtable->m_isActive, lifecycle, 0);
 	lifecycle->m_stateFlags = (lifecycle->m_stateFlags ^ (active != 0)) & 1 ^ lifecycle->m_stateFlags;
 	state->m_unk0x90 = *(LegoU32*) &path->m_totalLength;
 	state->m_unk0xbc = 1;
 	*(LegoFloat*) &state->m_unk0x98 = path->m_totalLength * *(LegoFloat*) &state->m_templateValues[2] * 0.01f;
 	if (*(LegoU32*) ((LegoU8*) target + 0x1e4) != 0) {
-		SetFoyerSceneEventStateOffset(state, NULL);
+		DecompThiscallFunctionVoid(&SetFoyerSceneEventStateOffset, state);
 	}
 	state->m_unk0xa0 = 0;
 	state->m_unk0xa4 = 0;
@@ -144,7 +144,7 @@ LegoU32 __fastcall UpdateFoyerSceneEventStateObject(GameObject* p_object, void*,
 		return 0;
 	}
 	if (state->m_unk0xbc != 0 && *(LegoU32*) ((LegoU8*) target + 0x1e4) != 0) {
-		SetFoyerSceneEventStateOffset(state, NULL);
+		DecompThiscallFunctionVoid(&SetFoyerSceneEventStateOffset, state);
 	}
 
 	Vector3 position;
@@ -212,8 +212,8 @@ LegoU32 __fastcall UpdateFoyerSceneEventStateObject(GameObject* p_object, void*,
 	GameTemplateInstanceTargetView* targetView = (GameTemplateInstanceTargetView*) target;
 	const GameTemplateInstanceTargetDispatch* dispatch = targetView->m_dispatch;
 	void* targetInterface = (LegoU8*) target + 0x58;
-	if (dispatch->m_isActive(targetInterface, NULL, 0) != 0) {
-		const Vector3* current = dispatch->m_getPosition(targetInterface, NULL);
+	if (DecompThiscall(&dispatch->m_isActive, targetInterface, 0) != 0) {
+		const Vector3* current = DecompThiscall(&dispatch->m_getPosition, targetInterface);
 		LegoFloat inverseElapsed = 1.0f / p_elapsedSeconds;
 		targetVelocity.m_x = (position.m_x - current->m_x) * inverseElapsed;
 		targetVelocity.m_y = (position.m_y - current->m_y) * inverseElapsed;
@@ -229,8 +229,8 @@ LegoU32 __fastcall UpdateFoyerSceneEventStateObject(GameObject* p_object, void*,
 		*(LegoFloat*) ((LegoU8*) target + 0x114) = velocities[2] * scale;
 		memset((LegoU8*) target + 0x100, 0, 0x0c);
 	}
-	dispatch->m_setPosition(targetInterface, NULL, &position);
-	dispatch->m_setOrientation(targetInterface, NULL, &orientation.m_x);
+	DecompThiscallVoid(&dispatch->m_setPosition, targetInterface, &position);
+	DecompThiscallVoid(&dispatch->m_setOrientation, targetInterface, &orientation.m_x);
 	return 1;
 }
 

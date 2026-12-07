@@ -433,16 +433,16 @@ static void LoadLegoBergRacerSounds(LegoBergRacer* p_racer)
 		definition->m_range = 150.0f;
 		memset(definition->m_values, 0, sizeof(definition->m_values));
 	}
-	audio->m_vtable->m_addSource(audio, NULL, (const LegoU32*) &g_bergFootstepAudio, (LegoU32) p_racer->m_body, 0);
+	DecompThiscallVoid(&audio->m_vtable->m_addSource, audio, (const LegoU32*) &g_bergFootstepAudio, (LegoU32) p_racer->m_body, 0);
 	AudioSourceRecord* thud =
 		audio->m_vtable->m_findSource(audio, NULL, (LegoU32) p_racer->m_body, CharBuffer24("Thud").m_data);
 	WalkerField<AudioSourceRecord*>(body, 0x30c) = thud;
 	WalkerField<LegoU32>(body, 0x308) = 1;
-	thud->m_vtable->m_setPlaybackGains(thud, NULL, 0.5f, 0.5f);
+	DecompThiscallVoid(&thud->m_vtable->m_setPlaybackGains, thud, 0.5f, 0.5f);
 	thud = WalkerField<AudioSourceRecord*>(body, 0x30c);
-	thud->m_vtable->m_setMaximumGain(thud, NULL, 1.0f);
+	DecompThiscallVoid(&thud->m_vtable->m_setMaximumGain, thud, 1.0f);
 	thud = WalkerField<AudioSourceRecord*>(body, 0x30c);
-	thud->m_vtable->m_setFlagsHigh(thud, NULL, 0x80);
+	DecompThiscallVoid(&thud->m_vtable->m_setFlagsHigh, thud, 0x80);
 	thud = WalkerField<AudioSourceRecord*>(body, 0x30c);
 	thud->m_vtable->m_clearSourceFlag(thud, NULL);
 

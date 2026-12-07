@@ -49,7 +49,7 @@ void __fastcall DrawFoyerSceneCircles(void* p_manager, void*, const Vector3* p_c
 		position.m_x = sinf(angle) * 3.0f + p_center->m_x;
 		position.m_y = p_center->m_y;
 		position.m_z = cosf(angle) * 3.0f + p_center->m_z;
-		AddFoyerSceneSecondaryFxCircle(p_manager, NULL, &position, 0.0f, 0x7f7f7f7f);
+		DecompThiscallFunction(&AddFoyerSceneSecondaryFxCircle, p_manager, &position, 0.0f, 0x7f7f7f7f);
 		angle += step;
 	}
 }

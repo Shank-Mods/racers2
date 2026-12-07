@@ -2271,7 +2271,7 @@ void ControllerRecordingService::SendRequestedInput(const LegoU32* p_command, Le
 	packet[2] = input[0];
 	packet[3] = requestedFrame;
 	LegoU32 output = 0;
-	m_vtable->m_processValue(this, NULL, packet, 0x10, 2, p_recordValue, &output);
+	DecompThiscall(&m_vtable->m_processValue, this, packet, 0x10, 2, p_recordValue, &output);
 }
 
 // STUB: LEGORACERS2 0x004f46a0
