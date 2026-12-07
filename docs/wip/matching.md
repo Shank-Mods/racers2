@@ -3315,6 +3315,67 @@ Where to resume:
   PauseConditionSlotIsSet (sign-extended flag byte & 0x40),
   ReleaseGamePauseObserver (retail calls then returns, no tail jump).
 
+### Round 2 resumed (2026-12-07): the 90-99.99% list
+
+Merged work/thiscall-windows f1415b7b (pausedetector conflict: its form).
+Targets: `D:/lr2-work/near90-targets.csv` (172 STUBs at 90-99.99% in the
+f1415b7b report) and `D:/lr2-work/stub-at-100.txt` (13 STUBs at 100%).
+**Exact (any kind) 3098 -> 3120; 23 of the 172 now at 100%, all 13 of the
+100% list promoted** (each checked against the map: one symbol at its
+rebuilt address, no fold). compare.py exit 0 and compare_progress 3016/3016
+after each batch; audit_swaps flags only the reordered switch cases of
+GetDirectPlayMessagePayloadSize (independent returns).
+
+What worked:
+
+- `scr/sites.py` per call site (NULL EDX -> DecompThiscall/Function),
+  greedy combination with a drop check: 9 foyer/award/scene functions exact.
+  Its per-file drop check is pessimistic: when an edit changes a function's
+  size, single-file scoring of *other* functions in the same object shifts
+  their call targets (same-object calls are resolved by offset), so a full
+  build is the real check.
+- **Read the table before the arguments** where retail does
+  (`DecompThiscallTable`, scan `scr/addcall.py`: rebuild `add reg, N; call
+  [reg]` vs retail `call [reg + N]`): GameWindowProc, TranslateBrick, the
+  three SendSecondaryNetwork* (with the table in a local before the message,
+  as retail loads it first). The 4/5-argument overloads are in
+  `util/decompthiscalltable.h`: in decomp.h they moved
+  LoadSecondaryNpcPortraits to 97.67 (new trap: decomp.h is as sensitive as
+  gamemanager.h).
+- Parameter width from the call sites: RemapTextureIndices' new index is
+  pushed as a full word by all four retail callers (now LegoS32, truncated
+  on the store): SetHeadModel, AddBoulders exact.
+- Switch shapes: case blocks in retail's code order
+  (GetDirectPlayMessagePayloadSize), two-case `switch` instead of if/else
+  (SecondaryFxState::Update), one-case switch (HUD split suffix, +1.4).
+- `this != NULL ? &m_properties : NULL` (retail's upcast form) for the light
+  updates; signed loop counter (IsSecondaryButtonPressed).
+- GLOBAL labels for tables whose slots are the retail functions: text box
+  manager 0x00530a68, weapons manager 0x00534150/0x005341a4/0x005341b8
+  (WeaponsManager destructor exact).
+
+Skipped, with reasons:
+
+- Array-end addresses reccmp cannot map: LoadSecondaryWheelModels,
+  LoadLocalizedMenuResources (98.65, compares against `g_pi`'s address).
+- Unannotated retail callees/aliases: MatchesPath (`_strcmpi` vs
+  `_stricmp` alias, plus IsDevelopmentMode's EDX in application.h, a
+  widely included header), DestructAudioService, GetAudioService,
+  ThreeDimensionalDirectSoundProvider::Initialize (DirectSoundCreate8
+  thunk), JoystickEffect, the static initializers (round 1).
+- Untyped index buffer table (RemoveWaterSheet: retail calls slot 0, the
+  rebuild has no emitted table to call through).
+- Bridges taking GameObjectType by value (Construct* weapons/pickups):
+  DecompThiscallFunction copies the type; would need real constructors.
+- Store/load scheduling or register choice only (FireIceSpikes, Reserve,
+  ReverbVolumeView, InputController ctor, ...): several spellings tried.
+- Avoid-listed files (physics, video, ...) were not edited; e.g.
+  QuerySegment would match with `Destroy()` for `Detach()` (same body) and
+  GetMoviePlayer with a GLOBAL on g_moviePlayerDispatch (0x0053496c, slots
+  checked). Note: the earlier per-site sweep did edit some avoid-listed
+  files (frontend/foyer, scene/scripts, game/race racehud/racesupport,
+  platform gamewindow, network) because the new target list named them.
+
 ## Patterns (apply them to other drafts)
 
 - **Switch tables belong to the function** (hand-matching round): record a
