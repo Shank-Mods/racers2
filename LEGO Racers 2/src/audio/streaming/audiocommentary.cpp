@@ -93,11 +93,11 @@ void __fastcall StopAudioCommentary(AudioService* p_service, void*, LegoU32 p_cl
 	}
 }
 
-// STUB: LEGORACERS2 0x004ee880
+// FUNCTION: LEGORACERS2 0x004ee880
 LegoBool32 AudioService::EnqueueAudioCommentary(LONG p_offset, DWORD p_bytes)
 {
 	AudioCommentaryState& state = CommentaryState(this);
-	if (state.m_count > 7) {
+	if (state.m_count >= 8) {
 		return FALSE;
 	}
 	LegoS32 index = state.m_head + state.m_count;

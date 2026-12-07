@@ -62,6 +62,15 @@ static LegoS32 __fastcall FindFoyerActionAtOrAfter(FoyerSceneResource*, void*, L
 static void __fastcall ShiftFoyerActionTimes(FoyerSceneResource*, void*, LegoFloat, LegoFloat);
 static void __fastcall ScaleFoyerActionTimes(FoyerSceneResource*, void*, LegoFloat, LegoFloat, LegoFloat);
 
+// Unit axis vectors. Retail sets them at start-up (initialisers 0x0045c5a0,
+// 0x0045c5d0 and 0x0045c600) and nothing reads them.
+// GLOBAL: LEGORACERS2 0x0056fb18
+static Vector3Value g_foyerActionAxisZ(0.0f, 0.0f, 1.0f);
+// GLOBAL: LEGORACERS2 0x0056fa90
+static Vector3Value g_foyerActionAxisX(1.0f, 0.0f, 0.0f);
+// GLOBAL: LEGORACERS2 0x0056fb28
+static Vector3Value g_foyerActionAxisY(0.0f, 1.0f, 0.0f);
+
 // GLOBAL: LEGORACERS2 0x0056fa28
 LegoU32 g_foyerSceneActionDefaults[23];
 
@@ -158,7 +167,7 @@ void __fastcall SetFoyerSceneEventPosition(void* p_event, void*, const LegoFloat
 	void* transform = (LegoU8*) owner + 0x58;
 	void** dispatch = *(void***) transform;
 	*(LegoU32*) (event + 0x80) = 0;
-	ResetFoyerSceneEventResetTarget(p_event, NULL);
+	DecompThiscallFunctionVoid(&ResetFoyerSceneEventResetTarget, p_event);
 	((void(__fastcall*)(void*, void*, const LegoFloat*)) dispatch[0x20 / 4])(transform, NULL, p_position);
 }
 
@@ -188,7 +197,7 @@ void __fastcall AttachFoyerSceneEventTarget(void* p_event, void*, void* p_target
 	event->m_attachedOffset[1] = p_offset[1];
 	event->m_hasAttachedTarget = 1;
 	event->m_attachedOffset[2] = p_offset[2];
-	ResetFoyerSceneEventResetTarget(p_event, NULL);
+	DecompThiscallFunctionVoid(&ResetFoyerSceneEventResetTarget, p_event);
 }
 
 // FUNCTION: LEGORACERS2 0x0047fe40
@@ -223,7 +232,7 @@ static FoyerSceneActionDefaultsStartup g_foyerSceneActionDefaultsStartup;
 // STUB: LEGORACERS2 0x00480210
 static void __fastcall ShiftFoyerActionTimes(FoyerSceneResource* p_scene, void*, LegoFloat p_start, LegoFloat p_delta)
 {
-	LegoS32 index = FindFoyerActionAtOrAfter(p_scene, NULL, p_start);
+	LegoS32 index = DecompThiscallFunction(&FindFoyerActionAtOrAfter, p_scene, p_start);
 	if (index != -1) {
 		for (; index < (LegoS32) p_scene->m_unk0x9b8; ++index) {
 			LegoFloat* time = (LegoFloat*) ((LegoU8*) p_scene->m_objects[index] + 8);
@@ -242,7 +251,7 @@ static void __fastcall ScaleFoyerActionTimes(
 	LegoFloat p_newEnd
 )
 {
-	LegoS32 index = FindFoyerActionAtOrAfter(p_scene, NULL, p_start);
+	LegoS32 index = DecompThiscallFunction(&FindFoyerActionAtOrAfter, p_scene, p_start);
 	if (index == -1) {
 		return;
 	}
@@ -254,7 +263,7 @@ static void __fastcall ScaleFoyerActionTimes(
 			return;
 		}
 		*time = (*time - p_start) * scale + p_start;
-		(*(const FoyerSceneActionDispatch**) action)->m_scale(action, NULL, scale);
+		DecompThiscallVoid(&(*(const FoyerSceneActionDispatch**) action)->m_scale, action, scale);
 		++index;
 	} while (index < (LegoS32) p_scene->m_unk0x9b8);
 }
@@ -345,7 +354,7 @@ void __fastcall UpdateFoyerSceneTaskSourceAction(void* p_action, void*)
 			*(void**) (bytes + 0x24 + source * 0x20) = object == NULL ? NULL : (LegoU8*) object + 0x58;
 		}
 	}
-	SetControllerTaskActionRecord(manager, NULL, task, (const LegoU32*) (bytes + 0x10));
+	DecompThiscallFunctionVoid(&SetControllerTaskActionRecord, manager, task, (const LegoU32*) (bytes + 0x10));
 }
 
 // STUB: LEGORACERS2 0x004805d0
@@ -377,7 +386,7 @@ void __fastcall PrepareFoyerSceneTaskSourceAction(void* p_action, void*)
 	case 7:
 	case 8:
 	case 9:
-		*(void**) (bytes + 0x58) = CreateFoyerActionPath(p_action, NULL, (SplinePath*) first);
+		*(void**) (bytes + 0x58) = DecompThiscallFunction(&CreateFoyerActionPath, p_action, (SplinePath*) first);
 		*(LegoU32*) (bytes + 0x74) = 1;
 		*(GameObject**) (bytes + 0x60) = g_foyerSceneAudioTarget;
 		break;
@@ -386,7 +395,8 @@ void __fastcall PrepareFoyerSceneTaskSourceAction(void* p_action, void*)
 	case 1:
 	case 7:
 		*(LegoU32*) (bytes + 0x10) = type == 1 ? 2 : 8;
-		*(void**) (bytes + 0x44) = CreateFoyerActionFixedTarget(p_action, NULL, (GameObject*) second);
+		*(void**) (bytes + 0x44) =
+			DecompThiscallFunction(&CreateFoyerActionFixedTarget, p_action, (GameObject*) second);
 		*(LegoU32*) (bytes + 0x78) = 1;
 		break;
 	case 2:
@@ -399,7 +409,7 @@ void __fastcall PrepareFoyerSceneTaskSourceAction(void* p_action, void*)
 	case 3:
 	case 6:
 	case 9:
-		*(void**) (bytes + 0x5c) = CreateFoyerActionPath(p_action, NULL, (SplinePath*) second);
+		*(void**) (bytes + 0x5c) = DecompThiscallFunction(&CreateFoyerActionPath, p_action, (SplinePath*) second);
 		*(LegoU32*) (bytes + 0x78) = 1;
 		break;
 	}
@@ -486,9 +496,14 @@ void __fastcall PrepareFoyerSceneSubtitleAction(void* p_action, void*)
 	if (!(*duration >= 0.0f)) {
 		*duration = FindNextFoyerActionTime(scene, NULL, *(LegoFloat*) (bytes + 8), 2) - *duration;
 	}
-	LegoFloat interval = GetNpcTextCharacterInterval(g_gameController.m_textBoxManager, NULL);
+	LegoFloat interval = DecompThiscallFunction(&GetNpcTextCharacterInterval, g_gameController.m_textBoxManager);
 	const LegoU16* text;
-	FindNpcTextStringByName(GetLocalizedStringTable(), NULL, (const LegoChar*) (bytes + 0x14), &text);
+	DecompThiscallFunction(
+		&FindNpcTextStringByName,
+		GetLocalizedStringTable(),
+		(const LegoChar*) (bytes + 0x14),
+		&text
+	);
 	LegoFloat characters = (LegoFloat) (LegoS32) CountNpcTextDisplayCharacters(text);
 	if (!(*duration - 0.5f >= characters * interval)) {
 		LegoFloat requiredDuration = characters * interval + 0.5f;

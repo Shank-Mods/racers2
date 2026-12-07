@@ -42,7 +42,8 @@ void __fastcall NoScheduledActionSetup(FoyerSceneScheduledAction*, void*)
 {
 }
 
-// Retail table 0x005324e0, indexed by the callback index.
+// Retail table 0x005324e0, indexed by the callback index (slots checked).
+// GLOBAL: LEGORACERS2 0x005324e0
 extern const ScheduledActionSetup g_scheduledActionSetupCallbacks[10] = {
 	&NoScheduledActionSetup,
 	&NoScheduledActionSetup,
@@ -127,11 +128,11 @@ void __fastcall InitializeScheduledActionPathProgress(FoyerSceneScheduledAction*
 	void** targetVtable = *(void***) target;
 	if (((LegoBool32(__fastcall*)(void*, void*)) targetVtable[0x54 / 4])(target, NULL) != 0) {
 		PhysicalLifecycleState* subject = (PhysicalLifecycleState*) p_action->m_origin;
-		const Vector3* position = subject->GetTransformDispatch()->m_position(subject, NULL);
+		const Vector3* position = DecompThiscall(&subject->GetTransformDispatch()->m_position, subject);
 		LegoFloat* trackProgress = (LegoFloat*) ((LegoU8*) p_action + 0xf8);
 		LegoFloat* splineLength = (LegoFloat*) ((LegoU8*) p_action + 0xfc);
 		LegoFloat* wantedDistance = (LegoFloat*) ((LegoU8*) p_action + 0xf4);
-		*trackProgress = GetSceneTargetProgress(target, NULL, position);
+		*trackProgress = DecompThiscallFunction(&GetSceneTargetProgress, target, position);
 		// Retail reads the length through a getter (0x0045dc60).
 		*splineLength = ((ScheduledPathView*) p_action->m_target)->m_path->m_totalLength;
 		*trackProgress = *splineLength * *trackProgress;
@@ -151,7 +152,7 @@ void __fastcall InitializeFoyerSceneScheduledActionRecord(FoyerSceneScheduledAct
 	p_action->m_inverseEndDuration = 1.0f / p_action->m_endThreshold;
 	p_action->m_inverseStartDuration = 1.0f / p_action->m_startTime;
 	p_action->m_phaseScale = 1.0f / p_action->m_endTime;
-	InitializeScheduledActionPathControl(p_action, NULL);
+	DecompThiscallFunctionVoid(&InitializeScheduledActionPathControl, p_action);
 }
 
 // STUB: LEGORACERS2 0x0045cad0
@@ -164,9 +165,9 @@ LegoU32 __fastcall UpdateScheduledActionState(FoyerSceneScheduledAction* p_actio
 		void** ownerVtable = *(void***) ownerTransform;
 		((void(__fastcall*)(void*, void*)) ownerVtable[0x40 / 4])(ownerTransform, NULL);
 		*(LegoU32*) (owner + 0x348) = 2;
-		MarkReverbStateDirty(g_gameController.m_reverbManager, NULL);
+		DecompThiscallFunctionVoid(&MarkReverbStateDirty, g_gameController.m_reverbManager);
 	}
-	UpdateScheduledOwnerVelocity((GameObject*) p_action->m_owner, NULL);
+	DecompThiscallFunctionVoid(&UpdateScheduledOwnerVelocity, (GameObject*) p_action->m_owner);
 
 	LegoU32 active = p_action->m_callbackIndex == 3;
 	if (active == 0) {
@@ -324,7 +325,7 @@ void __fastcall UpdateScheduledActionFinalCamera(FoyerSceneScheduledAction* p_ac
 	target.m_x = position.m_x + matrix->m_values[0][2] * 10.0f;
 	target.m_y = position.m_y + matrix->m_values[1][2] * 10.0f;
 	target.m_z = position.m_z + matrix->m_values[2][2] * 10.0f;
-	SetGameObjectLookAt(p_action->m_owner, NULL, &position, &target, &up);
+	DecompThiscallFunction(&SetGameObjectLookAt, p_action->m_owner, &position, &target, &up);
 	*(LegoFloat*) ((LegoU8*) p_action->m_owner + 0x1a4) = p_action->m_output;
 }
 

@@ -801,6 +801,13 @@ static void __fastcall InitializeLegoCar(GameObject* p_object, void*)
 	}
 }
 
+// Pit hum: how long it keeps playing after the last repair contact, and its
+// gain at that point. Retail reads both from .rdata (file-scope constants).
+// GLOBAL: LEGORACERS2 0x00531598
+static const LegoFloat c_pitHumDuration = 0.3f;
+// GLOBAL: LEGORACERS2 0x0053159c
+static const LegoFloat c_pitHumGain = 0.7f;
+
 // Slot +0x1c. Removes the wheels, the bricks and the sounds; frees the
 // brick manager, the wheel shadows and the wheels.
 // STUB: LEGORACERS2 0x004425a0
@@ -1022,7 +1029,7 @@ static LegoU32 __fastcall UpdateLegoCar(GameObject* p_object, void*, LegoU32 p_d
 			car->m_pitHumTime = 0.0f;
 			StopSound(car->m_pitHumSound);
 		}
-		SetSoundGains(car->m_pitHumSound, 0.7f / 0.3f * car->m_pitHumTime);
+		SetSoundGains(car->m_pitHumSound, c_pitHumGain / c_pitHumDuration * car->m_pitHumTime);
 	}
 	if (car->m_bumpTime > 0.0f) {
 		car->m_bumpTime -= delta;
@@ -1653,13 +1660,13 @@ void LegoCar::RestoreAllBricks()
 
 // "PIT SURFACE CONTACT": the pit hum plays while the car stays in the pits
 // and the car repairs by p_amount every 0.1 s.
-// STUB: LEGORACERS2 0x004445e0
+// FUNCTION: LEGORACERS2 0x004445e0
 void LegoCar::StartPitHum(LegoFloat p_amount)
 {
 	if (m_pitHumTime == 0.0f) {
 		PlaySound(m_pitHumSound);
 	}
-	m_pitHumTime = 0.3f;
+	m_pitHumTime = c_pitHumDuration;
 	if (m_pitContactTime == 0.0f) {
 		m_pitContactTime = 0.1f;
 		m_pitRepairRate = p_amount;

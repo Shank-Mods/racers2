@@ -112,8 +112,12 @@ void __fastcall ResetFoyerSceneState(void* p_settings, void*, LegoU32 p_mode)
 
 	g_gameController.m_state = 2;
 	g_gameController.m_stateStarted = 0;
-	SetSecondaryManagerMoviePath((SecondaryManager*) g_gameController.m_secondaryManager, NULL, movies[p_mode]);
-	*(LegoS32*) (settings + 0x1de8) = IsFoyerModeUnlocked(settings + 0x1e04, NULL, p_mode) ? 2 : 1;
+	DecompThiscallFunctionVoid(
+		&SetSecondaryManagerMoviePath,
+		(SecondaryManager*) g_gameController.m_secondaryManager,
+		movies[p_mode]
+	);
+	*(LegoS32*) (settings + 0x1de8) = DecompThiscallFunction(&IsFoyerModeUnlocked, settings + 0x1e04, p_mode) ? 2 : 1;
 }
 
 // FUNCTION: LEGORACERS2 0x00411e50
@@ -158,7 +162,7 @@ void __fastcall ConfigureFoyerSceneObjectForController(GameObject* p_object, voi
 	*(GameObject**) (object + 0x64) = p_controller;
 	LegoU8* camera = *(LegoU8**) (controller + 0xa8);
 	*(void**) (object + 0x6c) = camera;
-	SetFoyerSceneObjectLayer(p_object, NULL, *(LegoU32*) (camera + 0x1c8));
+	DecompThiscallFunctionVoid(&SetFoyerSceneObjectLayer, p_object, *(LegoU32*) (camera + 0x1c8));
 	LegoU8* attachment = *(LegoU8**) (object + 0x1a0);
 	if (attachment != NULL) {
 		*(LegoU32*) (attachment + 0x184) = 0;
@@ -310,12 +314,12 @@ void __stdcall SetFoyerSceneParameter(LegoU32 p_value)
 		void* target = (LegoU8*) npc + 0x58;
 		const GameTemplateInstanceTargetDispatch* dispatch = *(const GameTemplateInstanceTargetDispatch**) target;
 		if (placement->m_position == 0) {
-			dispatch->m_setPosition(target, NULL, &g_foyerUnplacedPosition);
+			DecompThiscallVoid(&dispatch->m_setPosition, target, &g_foyerUnplacedPosition);
 		}
 		else {
 			CharBuffer24 positionName(positions[i * 2 + placement->m_position - 1]);
 			GameObject* position = FindGameObjectByName(positionName.m_data, 1, NULL);
-			dispatch->m_setPosition(target, NULL, (const Vector3*) ((LegoU8*) position + 0x58));
+			DecompThiscallVoid(&dispatch->m_setPosition, target, (const Vector3*) ((LegoU8*) position + 0x58));
 			dispatch->m_setOrientation(target, NULL, (const LegoFloat*) ((LegoU8*) position + 0x64));
 		}
 		LegoU32 hidden = placement->m_visible == 0 ? 4 : 0;
@@ -323,9 +327,10 @@ void __stdcall SetFoyerSceneParameter(LegoU32 p_value)
 			challenge->m_flags = (challenge->m_flags & ~4u) | hidden;
 		}
 	}
-	if (p_value == 1 && IsFoyerModeUnlocked((LegoU8*) g_gameController.m_unk0x8c + 0x1e04, NULL, 0)) {
+	if (p_value == 1 &&
+		DecompThiscallFunction(&IsFoyerModeUnlocked, (LegoU8*) g_gameController.m_unk0x8c + 0x1e04, 0)) {
 		FoyerSceneResource* intro = (FoyerSceneResource*) FindFoyerSceneResource("intro");
-		GameObject* sparky = GetFoyerSceneEventObject(intro, NULL, 1);
+		GameObject* sparky = DecompThiscallFunction(&GetFoyerSceneEventObject, intro, 1);
 		CharBuffer24 positionName("intro2_sparkypos");
 		GameObject* position = FindGameObjectByName(positionName.m_data, 1, NULL);
 		void* target = (LegoU8*) sparky + 0x58;

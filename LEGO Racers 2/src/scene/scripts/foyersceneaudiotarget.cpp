@@ -132,7 +132,7 @@ static void __fastcall InitializeFoyerSceneAudioTarget(GameObject* p_object, voi
 	FoyerSceneAudioTarget* target = (FoyerSceneAudioTarget*) p_object;
 	if ((target->m_flags & 0x800000) == 0) {
 		if (target->m_registrationMode == 0) {
-			RegisterControllerFoyerSceneTarget(GetControllerTaskManager(), NULL, target);
+			DecompThiscallFunctionVoid(&RegisterControllerFoyerSceneTarget, GetControllerTaskManager(), target);
 		}
 		const LegoChar* numberText = strrchr(target->m_first.m_data, ' ');
 		LegoS32 number = numberText == NULL ? 0 : atoi(numberText + 1);
@@ -141,13 +141,13 @@ static void __fastcall InitializeFoyerSceneAudioTarget(GameObject* p_object, voi
 		CharBuffer24 splineName(name);
 		SplinePath* spline = (SplinePath*) FindGameObjectByName(splineName.m_data, 0, NULL);
 		if (spline != NULL) {
-			BindFoyerSceneTargetSpline(target, NULL, spline);
+			DecompThiscallFunctionVoid(&BindFoyerSceneTargetSpline, target, spline);
 		}
 		sprintf(name, "cine_track%i", number);
 		CharBuffer24 trackName(name);
 		SplinePath* track = (SplinePath*) FindGameObjectByName(trackName.m_data, 0, NULL);
 		if (track != NULL) {
-			BindFoyerSceneTargetTrack(target, NULL, track);
+			DecompThiscallFunctionVoid(&BindFoyerSceneTargetTrack, target, track);
 		}
 	}
 	target->GameObject::Initialize();
@@ -185,7 +185,7 @@ static void __fastcall BindFoyerSceneTargetSpline(FoyerSceneAudioTarget* p_targe
 	if (p_target->m_splineContext != NULL) {
 		*(LegoU32*) ((LegoU8*) p_target->m_splineContext + 0x10) = 0;
 	}
-	BindFoyerActionPath(p_target->m_splineContext, NULL, p_path);
+	DecompThiscallFunctionVoid(&BindFoyerActionPath, p_target->m_splineContext, p_path);
 }
 
 // FUNCTION: LEGORACERS2 0x0045b5c0

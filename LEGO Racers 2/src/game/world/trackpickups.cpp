@@ -1596,6 +1596,11 @@ static inline void ShowWeaponPickupObject(GameObject* p_object)
 	}
 }
 
+// How long a collected weapon pickup stays hidden before it respawns, in
+// seconds (a file-scope constant in retail).
+// GLOBAL: LEGORACERS2 0x005339e4
+static const LegoFloat c_weaponPickupRespawnTime = 10.0f;
+
 // 0 off and 3 taken (ten seconds) hide the pickup and its brick and take
 // them out of collisions, 1 waits two seconds more, 2 shows them again.
 // STUB: LEGORACERS2 0x004896e0
@@ -1618,7 +1623,7 @@ void __fastcall SetWeaponPickupState(WeaponPickup* p_pickup, void*, LegoU32 p_st
 	case 3:
 		HideWeaponPickupObject(p_pickup);
 		HideWeaponPickupObject(p_pickup->m_brick);
-		p_pickup->m_timer = 10.0f;
+		p_pickup->m_timer = c_weaponPickupRespawnTime;
 		p_pickup->m_state = 3;
 		DetachCollisionProxy(proxy);
 		break;

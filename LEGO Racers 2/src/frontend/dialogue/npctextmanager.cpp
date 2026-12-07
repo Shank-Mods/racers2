@@ -147,7 +147,7 @@ static LegoU32 __fastcall UpdateNpcTextManager(GameObject* p_object, void*, Lego
 	elapsed.m_word = p_frame;
 	manager->m_value = manager->m_value - elapsed.m_float * *(const LegoFloat*) &manager->m_unk0x68;
 	if (!(manager->m_value > 0.0f)) {
-		ClearSecondaryNpcTextMode(p_object, NULL, manager->m_selectedIndex);
+		DecompThiscallFunctionVoid(&ClearSecondaryNpcTextMode, p_object, manager->m_selectedIndex);
 	}
 	return 1;
 }
@@ -186,10 +186,10 @@ void __fastcall ShowNpcHelpText(
 	case 4: {
 		stringIndex = p_screen == 1 ? 0x34 : 0x8a;
 		const void* layout = (LegoU8*) g_gameController.m_unk0x88 + 0x64;
-		const LegoFloat* first = GetSecondaryProgressLayoutPosition(layout, NULL, 10);
+		const LegoFloat* first = DecompThiscallFunction(&GetSecondaryProgressLayoutPosition, layout, 10);
 		position[0] = first[0];
 		position[1] = first[1];
-		const LegoFloat* second = GetSecondaryProgressLayoutPosition(layout, NULL, 11);
+		const LegoFloat* second = DecompThiscallFunction(&GetSecondaryProgressLayoutPosition, layout, 11);
 		size[0] = second[0];
 		size[1] = second[1];
 		break;
@@ -276,7 +276,7 @@ void __fastcall ShowNpcHelpText(
 	default:
 		return;
 	}
-	ClearFoyerNpcText(p_object, NULL);
+	DecompThiscallFunctionVoid(&ClearFoyerNpcText, p_object);
 	const LegoU16* text = NULL;
 	g_gameController.m_localizedStrings->GetString(stringIndex, &text);
 	manager->m_value = p_duration;
@@ -320,9 +320,9 @@ void __fastcall SetNpcTextManagerTextByName(
 	LegoU32 secondMetrics[2];
 	memcpy(firstMetrics, controllerTextData + 10 * 8, sizeof(firstMetrics));
 	memcpy(secondMetrics, controllerTextData + 11 * 8, sizeof(secondMetrics));
-	ClearFoyerNpcText(p_object, NULL);
+	DecompThiscallFunctionVoid(&ClearFoyerNpcText, p_object);
 	const LegoU16* text = NULL;
-	FindNpcTextStringByName(g_gameController.m_localizedStrings, NULL, p_name, &text);
+	DecompThiscallFunction(&FindNpcTextStringByName, g_gameController.m_localizedStrings, p_name, &text);
 	manager->m_value = p_duration;
 	manager->m_selectedIndex = p_mode;
 	manager->m_textObject = ConfigureNpcTextBox(
@@ -336,10 +336,14 @@ void __fastcall SetNpcTextManagerTextByName(
 		2,
 		p_style
 	);
-	LegoFloat interval = GetNpcTextCharacterInterval(manager->m_nestedTextManager, NULL);
+	LegoFloat interval = DecompThiscallFunction(&GetNpcTextCharacterInterval, manager->m_nestedTextManager);
 	LegoS32 count = (LegoS32) CountNpcTextDisplayCharacters(text);
 	if (p_duration - 0.5f < (LegoFloat) count * interval) {
-		SetNpcTextCharacterInterval(manager->m_nestedTextManager, NULL, (p_duration - 0.5f) / (LegoFloat) count);
+		DecompThiscallFunctionVoid(
+			&SetNpcTextCharacterInterval,
+			manager->m_nestedTextManager,
+			(p_duration - 0.5f) / (LegoFloat) count
+		);
 	}
 }
 
@@ -360,7 +364,7 @@ void __fastcall SetNpcTextManagerText(
 	const LegoU16* text = NULL;
 	GameObject* textObject;
 
-	ClearFoyerNpcText(p_object, NULL);
+	DecompThiscallFunctionVoid(&ClearFoyerNpcText, p_object);
 	GetLocalizedStringTable()->GetString(p_stringIndex, &text);
 	manager->m_value = p_value;
 	manager->m_selectedIndex = p_mode;

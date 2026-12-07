@@ -1071,8 +1071,8 @@ void CarDisplay::UpdateCarDisplayChoice(
 		position.m_z += offset[2];
 		CarDisplayTransformTarget* target = &((CarDisplayNameObject*) name)->m_transform;
 		const GameTemplateInstanceTargetDispatch* dispatch = target->m_dispatch;
-		dispatch->m_setPosition(target, NULL, &position);
-		dispatch->m_setOrientation(target, NULL, p_rotation);
+		DecompThiscallVoid(&dispatch->m_setPosition, target, &position);
+		DecompThiscallVoid(&dispatch->m_setOrientation, target, p_rotation);
 		PrepareCarDisplayObject(name);
 	}
 
@@ -1126,7 +1126,7 @@ void CarDisplay::UpdateCarDisplayChoice(
 			GameObject* part = (GameObject*) m_parts[groupCount * 4 + corner];
 			CarDisplayTransformTarget* target = &((CarDisplayModelObject*) part)->m_transform;
 			const GameTemplateInstanceTargetDispatch* dispatch = target->m_dispatch;
-			dispatch->m_setPosition(target, NULL, &position);
+			DecompThiscallVoid(&dispatch->m_setPosition, target, &position);
 			dispatch->m_setOrientation(target, NULL, (corner & 1) ? p_rotation : wheelRotation);
 			part->m_flags = (part->m_flags & ~8) | 0x02000000;
 		}
@@ -1226,10 +1226,10 @@ static GameObject* __fastcall ConstructGeneralStatic(
 		p_template->m_flags |= 4;
 	}
 	void* storage = AllocateHeapMemory(sizeof(CarDisplayModelObject));
-	if (storage == NULL) {
-		return NULL;
+	if (storage != NULL) {
+		return ConstructCarDisplayModelObject((CarDisplayModelObject*) storage, NULL, e_gameObjectClass9, p_template);
 	}
-	return ConstructCarDisplayModelObject((CarDisplayModelObject*) storage, NULL, e_gameObjectClass9, p_template);
+	return NULL;
 }
 
 static const LegoChar* __fastcall GetGeneralStaticFactoryClassName(GameObjectFactoryEntry* p_factory, void*)
@@ -1278,10 +1278,10 @@ static GeneralStaticFactoryRegistration g_mergedGeneralStaticFactoryRegistration
 static GameObject* __fastcall ConstructPatch(GameObjectFactoryEntry*, void*, LegoU32, GameObjectTemplate* p_template)
 {
 	void* storage = AllocateHeapMemory(sizeof(CarDisplayModelObject));
-	if (storage == NULL) {
-		return NULL;
+	if (storage != NULL) {
+		return ConstructCarDisplayModelObject((CarDisplayModelObject*) storage, NULL, e_gameObjectClass9, p_template);
 	}
-	return ConstructCarDisplayModelObject((CarDisplayModelObject*) storage, NULL, e_gameObjectClass9, p_template);
+	return NULL;
 }
 
 static const GameObjectFactoryDispatch g_patchFactoryDispatch = {

@@ -66,6 +66,8 @@ static void __fastcall MenuTrackSelectorClipBridge(
 	((MenuTrackSelector*) p_widget)->SetClipRectangle(p_topLeft, p_bottomRight);
 }
 
+// Retail 0x0052fb44 (slots checked: bounds, font, no-op, reset, input, clip).
+// GLOBAL: LEGORACERS2 0x0052fb44
 const MenuWidgetDispatch g_menuTrackSelectorDispatch = {
 	&MenuTrackSelectorUpdateBoundsBridge,
 	&SetMenuWidgetFont,

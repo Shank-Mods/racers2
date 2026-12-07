@@ -47,7 +47,7 @@ GameObject* __fastcall FindControllerTaskCandidateTarget(ControllerTaskState* p_
 	GameObject* bestCamera = NULL;
 	LegoS32 i;
 	for (i = 0; i < p_state->m_cameraCount; ++i) {
-		Vector3 position = *subject->GetTransformDispatch()->m_position(subject, NULL);
+		Vector3 position = *DecompThiscall(&subject->GetTransformDispatch()->m_position, subject);
 		GameObject* camera = p_state->m_cameras[i];
 		Vector3 predicted;
 		LegoFloat distance;
@@ -55,7 +55,7 @@ GameObject* __fastcall FindControllerTaskCandidateTarget(ControllerTaskState* p_
 			continue;
 		}
 		predicted = position;
-		if (subject->GetTransformDispatch()->m_isActive(subject, NULL, 0)) {
+		if (DecompThiscall(&subject->GetTransformDispatch()->m_isActive, subject, 0)) {
 			predicted.m_x += subject->m_linearVelocity.m_x * 1.5f;
 			predicted.m_y += subject->m_linearVelocity.m_y * 1.5f;
 			predicted.m_z += subject->m_linearVelocity.m_z * 1.5f;
@@ -71,8 +71,10 @@ GameObject* __fastcall FindControllerTaskCandidateTarget(ControllerTaskState* p_
 			bestCamera = camera;
 		}
 	}
-	p_state->m_cameraDistanceClass = ClassifyControllerTaskTargetDistance(p_state, NULL, bestDistance);
-	p_state->m_predictedDistanceClass = ClassifyControllerTaskTargetDistance(p_state, NULL, bestPredictedDistance);
+	p_state->m_cameraDistanceClass =
+		DecompThiscallFunction(&ClassifyControllerTaskTargetDistance, p_state, bestDistance);
+	p_state->m_predictedDistanceClass =
+		DecompThiscallFunction(&ClassifyControllerTaskTargetDistance, p_state, bestPredictedDistance);
 	return bestCamera;
 }
 

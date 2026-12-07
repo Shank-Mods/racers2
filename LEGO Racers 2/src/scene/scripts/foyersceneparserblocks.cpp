@@ -60,8 +60,8 @@ void __fastcall ParseFoyerSceneSetSoundBlock(FoyerSceneResource* p_resource, voi
 // STUB: LEGORACERS2 0x0047d100
 void __fastcall ParseFoyerSceneActorBlock(FoyerSceneResource* p_resource, void*)
 {
-	LegoS32 eventIndex = ParseFoyerSceneInteger(p_resource, NULL);
-	while (IsFoyerSceneParserAtEnd(p_resource, NULL)) {
+	LegoS32 eventIndex = DecompThiscallFunction(&ParseFoyerSceneInteger, p_resource);
+	while (DecompThiscallFunction(&IsFoyerSceneParserAtEnd, p_resource)) {
 		LegoU32 directive = GetFoyerSceneTokenId(p_resource, NULL, 1);
 		LegoU32 words[11];
 		switch (directive) {
@@ -117,7 +117,7 @@ void __fastcall ParseFoyerSceneActorBlock(FoyerSceneResource* p_resource, void*)
 			break;
 		}
 		default:
-			SkipFoyerSceneDirective(p_resource, NULL);
+			DecompThiscallFunctionVoid(&SkipFoyerSceneDirective, p_resource);
 			break;
 		}
 	}
@@ -135,7 +135,7 @@ void __fastcall ParseFoyerSceneCinematicBlock(FoyerSceneResource* p_resource, vo
 	InitializeFoyerCinematicRecord(words, NULL);
 	words[0] = (LegoU32) p_resource;
 	words[1] = *(LegoU32*) &g_foyerSceneParserTime;
-	while (IsFoyerSceneParserAtEnd(p_resource, NULL)) {
+	while (DecompThiscallFunction(&IsFoyerSceneParserAtEnd, p_resource)) {
 		LegoU32 directive = GetFoyerSceneTokenId(p_resource, NULL, 1);
 		switch (directive) {
 		case 6: // $shot <type> <target> [<second target>]
@@ -145,7 +145,7 @@ void __fastcall ParseFoyerSceneCinematicBlock(FoyerSceneResource* p_resource, vo
 				words[5] = FindFoyerSceneEventIndex(p_resource, NULL);
 			}
 			if (words[2] != 4) {
-				words[6] = (LegoU32) ParseFoyerSceneObjectReference(p_resource, NULL, 0);
+				words[6] = (LegoU32) DecompThiscallFunction(&ParseFoyerSceneObjectReference, p_resource, 0);
 				if (words[6] == 0) {
 					words[6] = FindFoyerSceneEventIndex(p_resource, NULL);
 				}
@@ -162,7 +162,7 @@ void __fastcall ParseFoyerSceneCinematicBlock(FoyerSceneResource* p_resource, vo
 			break;
 		case 11: // $startrelative
 			words[8] = 9;
-			ParseFoyerSceneVector3(p_resource, NULL, (LegoFloat*) (words + 9));
+			DecompThiscallFunctionVoid(&ParseFoyerSceneVector3, p_resource, (LegoFloat*) (words + 9));
 			break;
 		case 12: // $endrelative
 			ParseFoyerSceneVector3(p_resource, NULL, (LegoFloat*) (words + 12));
@@ -174,7 +174,7 @@ void __fastcall ParseFoyerSceneCinematicBlock(FoyerSceneResource* p_resource, vo
 			words[18] = FloatBits(ParseFoyerSceneNumber(p_resource));
 			break;
 		default:
-			SkipFoyerSceneDirective(p_resource, NULL);
+			DecompThiscallFunctionVoid(&SkipFoyerSceneDirective, p_resource);
 			break;
 		}
 	}
@@ -194,7 +194,7 @@ void __fastcall ParseFoyerSceneCinematicBlock(FoyerSceneResource* p_resource, vo
 void __fastcall ParseFoyerSceneGlobalBlock(FoyerSceneResource* p_resource, void*)
 {
 	LegoU8* bytes = (LegoU8*) p_resource;
-	while (IsFoyerSceneParserAtEnd(p_resource, NULL)) {
+	while (DecompThiscallFunction(&IsFoyerSceneParserAtEnd, p_resource)) {
 		LegoU32 directive = GetFoyerSceneTokenId(p_resource, NULL, 1);
 		switch (directive) {
 		case 8:
@@ -260,7 +260,7 @@ void __fastcall ParseFoyerSceneGlobalBlock(FoyerSceneResource* p_resource, void*
 			*(LegoU32*) (bytes + 0x9cc) = 0;
 			break;
 		default:
-			SkipFoyerSceneDirective(p_resource, NULL);
+			DecompThiscallFunctionVoid(&SkipFoyerSceneDirective, p_resource);
 			break;
 		}
 	}
@@ -279,8 +279,8 @@ void __fastcall ParseFoyerSceneSetSoundBlock(FoyerSceneResource* p_resource, voi
 	FUN_0045de20(&g_foyerSceneParserCursor, g_foyerSceneParserEnd, g_foyerSceneParserToken, FALSE, TRUE, TRUE);
 	state->m_text = CharBuffer24(g_foyerSceneParserToken);
 
-	while (IsFoyerSceneParserAtEnd(p_resource, NULL)) {
-		switch (GetFoyerSceneTokenId(p_resource, NULL, 1)) {
+	while (DecompThiscallFunction(&IsFoyerSceneParserAtEnd, p_resource)) {
+		switch (DecompThiscallFunction(&GetFoyerSceneTokenId, p_resource, 1)) {
 		case 20: // $sample: the rest of the line, spaces included
 			FUN_0045de20(&g_foyerSceneParserCursor, g_foyerSceneParserEnd, g_foyerSceneParserToken, TRUE, TRUE, TRUE);
 			state->m_path = CharBuffer128(g_foyerSceneParserToken);
@@ -289,13 +289,13 @@ void __fastcall ParseFoyerSceneSetSoundBlock(FoyerSceneResource* p_resource, voi
 			state->m_looped = 1;
 			break;
 		case 22: { // $bindto
-			GameObject* object = ParseFoyerSceneObjectReference(p_resource, NULL, 0);
+			GameObject* object = DecompThiscallFunction(&ParseFoyerSceneObjectReference, p_resource, 0);
 			state->m_boundObject = object != NULL ? (void*) object : (void*) p_resource;
 			state->m_isBound = object != NULL;
 			break;
 		}
 		default:
-			SkipFoyerSceneDirective(p_resource, NULL);
+			DecompThiscallFunctionVoid(&SkipFoyerSceneDirective, p_resource);
 			break;
 		}
 	}
@@ -344,7 +344,7 @@ void __fastcall ParseFoyerSceneSubtitleBlock(FoyerSceneResource* p_resource, voi
 	ActionWords(words, 10);
 	words[0] = (LegoU32) p_resource;
 	words[1] = *(LegoU32*) &g_foyerSceneParserTime;
-	words[2] = ParseFoyerSceneAssetType(p_resource, NULL, 0);
+	words[2] = DecompThiscallFunction(&ParseFoyerSceneAssetType, p_resource, 0);
 	FUN_0045de20(&g_foyerSceneParserCursor, g_foyerSceneParserEnd, g_foyerSceneParserToken, FALSE, TRUE, TRUE);
 	new ((CharBuffer24*) (words + 3)) CharBuffer24(g_foyerSceneParserToken);
 	words[9] = FloatBits(ParseFoyerSceneNumber(p_resource));
@@ -363,17 +363,17 @@ void __fastcall ParseFoyerSceneYesNoBlock(FoyerSceneResource* p_resource, void*)
 // STUB: LEGORACERS2 0x0047dd40
 void __fastcall ParseFoyerSceneSavePositionsBlock(FoyerSceneResource* p_resource, void*)
 {
-	LegoU32 type = ParseFoyerSceneAssetType(p_resource, NULL, 1);
+	LegoU32 type = DecompThiscallFunction(&ParseFoyerSceneAssetType, p_resource, 1);
 	LegoU32 words[4] = {(LegoU32) p_resource, *(LegoU32*) &g_foyerSceneParserTime, 0, 0};
 	if (type == 30) {
-		words[2] = ParseFoyerSceneAssetType(p_resource, NULL, 7);
+		words[2] = DecompThiscallFunction(&ParseFoyerSceneAssetType, p_resource, 7);
 		AppendAllocatedAction(p_resource, 0x14, words, InitializeFoyerSceneAction9);
 	}
 	else if (type == 31) {
 		AppendAllocatedAction(p_resource, 0x10, words, InitializeFoyerSceneAction10);
 	}
 	else if (type == 32) {
-		words[2] = (LegoU32) ParseFoyerSceneObjectReference(p_resource, NULL, 1);
+		words[2] = (LegoU32) DecompThiscallFunction(&ParseFoyerSceneObjectReference, p_resource, 1);
 		AppendAllocatedAction(p_resource, 0x14, words, InitializeFoyerSceneAction11);
 	}
 }
@@ -382,7 +382,7 @@ void __fastcall ParseFoyerSceneSavePositionsBlock(FoyerSceneResource* p_resource
 void __fastcall ParseFoyerSceneEffectBlock(FoyerSceneResource* p_resource, void*)
 {
 	LegoU32 words[6] = {(LegoU32) p_resource, *(LegoU32*) &g_foyerSceneParserTime, 0, 0, 0, 0};
-	words[2] = (LegoU32) ParseFoyerSceneObjectReference(p_resource, NULL, 1);
+	words[2] = (LegoU32) DecompThiscallFunction(&ParseFoyerSceneObjectReference, p_resource, 1);
 	words[3] = FloatBits(ParseFoyerSceneNumber(p_resource));
 	AppendAllocatedAction(p_resource, 0x18, words, InitializeFoyerSceneAction12);
 }
@@ -390,22 +390,22 @@ void __fastcall ParseFoyerSceneEffectBlock(FoyerSceneResource* p_resource, void*
 // STUB: LEGORACERS2 0x0047dee0
 void __fastcall ParseFoyerSceneMobileBlock(FoyerSceneResource* p_resource, void*)
 {
-	LegoU32 firstValue = (LegoU32) ParseFoyerSceneObjectReference(p_resource, NULL, 1);
-	while (IsFoyerSceneParserAtEnd(p_resource, NULL)) {
-		LegoU32 directive = GetFoyerSceneTokenId(p_resource, NULL, 1);
+	LegoU32 firstValue = (LegoU32) DecompThiscallFunction(&ParseFoyerSceneObjectReference, p_resource, 1);
+	while (DecompThiscallFunction(&IsFoyerSceneParserAtEnd, p_resource)) {
+		LegoU32 directive = DecompThiscallFunction(&GetFoyerSceneTokenId, p_resource, 1);
 		LegoU32 words[10];
 		ActionWords(words, 10);
 		if (directive == 0x19) {
 			words[0] = (LegoU32) p_resource;
 			words[1] = *(LegoU32*) &g_foyerSceneParserTime;
 			words[2] = firstValue;
-			words[3] = (LegoU32) ParseFoyerSceneObjectReference(p_resource, NULL, 1);
+			words[3] = (LegoU32) DecompThiscallFunction(&ParseFoyerSceneObjectReference, p_resource, 1);
 			AppendAllocatedAction(p_resource, 0x18, words, InitializeFoyerSceneAction13);
 		}
 		else if (directive == 0x1a) {
 			words[0] = (LegoU32) p_resource;
 			words[1] = *(LegoU32*) &g_foyerSceneParserTime;
-			words[2] = ParseFoyerSceneInteger(p_resource, NULL);
+			words[2] = DecompThiscallFunction(&ParseFoyerSceneInteger, p_resource);
 			words[3] = firstValue;
 			words[4] = (LegoU32) ParseFoyerSceneObjectReference(p_resource, NULL, 1);
 			words[5] = ParseFoyerSceneInteger(p_resource, NULL);
@@ -429,7 +429,7 @@ void __fastcall ParseFoyerSceneMobileBlock(FoyerSceneResource* p_resource, void*
 void __fastcall ParseFoyerSceneJibberBlock(FoyerSceneResource* p_resource, void*)
 {
 	LegoU32 words[3] = {(LegoU32) p_resource, *(LegoU32*) &g_foyerSceneParserTime, 0};
-	words[2] = ParseFoyerSceneAssetType(p_resource, NULL, 8);
+	words[2] = DecompThiscallFunction(&ParseFoyerSceneAssetType, p_resource, 8);
 	AppendAllocatedAction(p_resource, 0x14, words, InitializeFoyerSceneAction17);
 }
 
@@ -437,8 +437,8 @@ void __fastcall ParseFoyerSceneJibberBlock(FoyerSceneResource* p_resource, void*
 void __fastcall ParseFoyerSceneRenderSleepBlock(FoyerSceneResource* p_resource, void*)
 {
 	LegoU32 words[4] = {(LegoU32) p_resource, *(LegoU32*) &g_foyerSceneParserTime, 0, 0};
-	words[2] = (LegoU32) ParseFoyerSceneObjectReference(p_resource, NULL, 1);
-	words[3] = ParseFoyerSceneInteger(p_resource, NULL);
+	words[2] = (LegoU32) DecompThiscallFunction(&ParseFoyerSceneObjectReference, p_resource, 1);
+	words[3] = DecompThiscallFunction(&ParseFoyerSceneInteger, p_resource);
 	AppendAllocatedAction(p_resource, 0x18, words, InitializeFoyerSceneAction18);
 }
 

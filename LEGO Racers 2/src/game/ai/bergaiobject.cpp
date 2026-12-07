@@ -705,7 +705,7 @@ LegoBool32 BergAIObject::PassTarget()
 	toTarget.m_z -= position->m_z;
 	Vector3 up;
 	SetVector(&up, 0.0f, 1.0f, 0.0f);
-	if (ClassifyAIObjectDirection(this, NULL, &forward, &toTarget, &up) != 0) {
+	if (DecompThiscallFunction(&ClassifyAIObjectDirection, this, &forward, &toTarget, &up) != 0) {
 		return FALSE;
 	}
 
@@ -721,7 +721,7 @@ LegoBool32 BergAIObject::PassTarget()
 	fromTarget.m_y = -toTarget.m_y;
 	fromTarget.m_z = -toTarget.m_z;
 	SetVector(&up, 0.0f, 1.0f, 0.0f);
-	if (ClassifyAIObjectDirection(this, NULL, &targetForward, &fromTarget, &up) != 0) {
+	if (DecompThiscallFunction(&ClassifyAIObjectDirection, this, &targetForward, &fromTarget, &up) != 0) {
 		return FALSE;
 	}
 

@@ -137,7 +137,10 @@ static ControllerTaskManagerView* ConstructControllerTaskManager(ControllerTaskM
 	state = (LegoU8*) AllocateHeapMemory(0xc20);
 	if (state != NULL) {
 		for (i = 0; i < 4; ++i) {
-			InitializeControllerTaskInputRecord((FoyerSceneScheduledAction*) (state + 4 + i * 0x100), NULL);
+			DecompThiscallFunction(
+				&InitializeControllerTaskInputRecord,
+				(FoyerSceneScheduledAction*) (state + 4 + i * 0x100)
+			);
 		}
 		for (i = 0; i < 16; ++i) {
 			InitializeControllerTaskRecord((LegoU32*) (state + 0x610 + i * 0x5c));
@@ -186,7 +189,7 @@ void* __cdecl GetControllerTaskManager()
 			return NULL;
 		}
 		ConstructControllerTaskManager(g_controllerTaskManager);
-		InitializeControllerTaskManager((GameObject*) g_controllerTaskManager, NULL);
+		DecompThiscallFunctionVoid(&InitializeControllerTaskManager, (GameObject*) g_controllerTaskManager);
 		g_controllerTaskManager->m_object.m_flags |= 0x400000;
 	}
 	return g_controllerTaskManager;
@@ -217,7 +220,7 @@ static void __fastcall InitializeControllerTaskManager(GameObject* p_object, voi
 	if ((p_object->m_flags & 0x800000) == 0 && state != NULL) {
 		interfaceObject = (LegoU32*) AllocateHeapMemory(8);
 		if (interfaceObject != NULL) {
-			InitializeControllerTaskSource(interfaceObject, NULL);
+			DecompThiscallFunction(&InitializeControllerTaskSource, interfaceObject);
 			interfaceObject[1] = 0;
 		}
 		*(LegoU32*) state = (LegoU32) interfaceObject;
@@ -245,7 +248,7 @@ static void __fastcall RemoveControllerTaskManager(GameObject* p_object, void*)
 	if (state == NULL || *(LegoU32*) state == 0) {
 		return;
 	}
-	DestroyControllerTaskSource((void*) *(LegoU32*) state, NULL, 1);
+	DecompThiscallFunctionVoid(&DestroyControllerTaskSource, (void*) *(LegoU32*) state, 1);
 	*(LegoU32*) state = 0;
 }
 
@@ -303,7 +306,10 @@ void __fastcall SetControllerTaskActionRecord(void* p_manager, void*, LegoU32 p_
 	}
 	LegoU8* inputRecord = taskState + p_index * 0x100;
 	memcpy(inputRecord + 0x20, p_words, 23 * sizeof(LegoU32));
-	InitializeFoyerSceneScheduledActionRecord((FoyerSceneScheduledAction*) (inputRecord + 4), NULL);
+	DecompThiscallFunctionVoid(
+		&InitializeFoyerSceneScheduledActionRecord,
+		(FoyerSceneScheduledAction*) (inputRecord + 4)
+	);
 }
 
 // Runs each viewport's shot. Status 1 is the automatic director: when the
@@ -329,7 +335,7 @@ static LegoU32 __fastcall UpdateControllerTaskManager(GameObject* p_object, void
 			else if (result != 2) {
 				continue;
 			}
-			SelectControllerTaskAction(state, NULL, index);
+			DecompThiscallFunctionVoid(&SelectControllerTaskAction, state, index);
 		}
 		else if (status == 2) {
 			changed = 1;
@@ -384,8 +390,8 @@ static void __fastcall SelectControllerTaskAction(ControllerTaskState* p_state, 
 		return; // not in retail; the source only goes away in RemoveControllerTaskManager
 	}
 	const ControllerTaskSourceDispatch* dispatch = *(const ControllerTaskSourceDispatch**) source;
-	p_state->m_shotCount = dispatch->m_prepare((GameObject*) source, NULL, p_index, 16, p_state->m_shots);
-	SortControllerTaskSources(p_state, NULL);
+	p_state->m_shotCount = DecompThiscall(&dispatch->m_prepare, (GameObject*) source, p_index, 16, p_state->m_shots);
+	DecompThiscallFunctionVoid(&SortControllerTaskSources, p_state);
 	for (i = 0; i < p_state->m_shotCount; ++i) {
 		ControllerTaskShot* shot = p_state->m_sortedShots[i];
 		if (p_state->m_shotRunning == 1 && shot->m_priority <= GetViewportShot(viewport)->m_priority) {
@@ -400,7 +406,7 @@ static void __fastcall SelectControllerTaskAction(ControllerTaskState* p_state, 
 			RefreshControllerTaskRecord(p_state, NULL, shot);
 			if (IsControllerTaskSourceCompatible(p_state, NULL, p_index, shot)) {
 				*GetViewportShot(viewport) = *shot;
-				InitializeFoyerSceneScheduledActionRecord(viewport, NULL);
+				DecompThiscallFunctionVoid(&InitializeFoyerSceneScheduledActionRecord, viewport);
 				return;
 			}
 		}
@@ -409,7 +415,7 @@ static void __fastcall SelectControllerTaskAction(ControllerTaskState* p_state, 
 		}
 	}
 	if (p_state->m_shotRunning == 0 || p_state->m_sortedShots[0]->m_priority == 10) {
-		InitializeIdleControllerTaskAction(p_state, NULL, p_index);
+		DecompThiscallFunctionVoid(&InitializeIdleControllerTaskAction, p_state, p_index);
 	}
 }
 
@@ -427,7 +433,7 @@ static void __fastcall InitializeIdleControllerTaskAction(ControllerTaskState* p
 		shot->m_zoomCurve = 1;
 		shot->m_startTime = 1.5f;
 		shot->m_endTime = FLT_MAX;
-		InitializeFoyerSceneScheduledActionRecord(viewport, NULL);
+		DecompThiscallFunctionVoid(&InitializeFoyerSceneScheduledActionRecord, viewport);
 	}
 }
 
@@ -444,7 +450,7 @@ static const LegoU32 g_controllerTaskZoomCurves[9] = {7, 7, 7, 7, 7, 7, 7, 7, 7}
 static void __fastcall RefreshControllerTaskRecord(ControllerTaskState* p_state, void*, ControllerTaskShot* p_shot)
 {
 	if (p_shot->m_kind == c_shotUndecided) {
-		void* spline = GetFoyerSceneTargetSpline(p_shot->m_camera, NULL);
+		void* spline = DecompThiscallFunction(&GetFoyerSceneTargetSpline, p_shot->m_camera);
 		if (spline != NULL) {
 			p_shot->m_cameraPath = spline;
 			p_shot->m_kind = c_shotSplineCamera;
@@ -534,7 +540,7 @@ static LegoU32 __fastcall PrepareControllerTaskSource(
 		ControllerTaskShot* shot = &p_shots[i];
 		LegoS32 priority;
 		memcpy(shot, g_foyerSceneActionDefaults, sizeof(ControllerTaskShot));
-		priority = (LegoS32) GetControllerTaskTypeForTarget((GameObject*) racer, NULL);
+		priority = (LegoS32) DecompThiscallFunction(&GetControllerTaskTypeForTarget, (GameObject*) racer);
 		if ((LegoU32) racer->m_controllerIndex == p_viewport && priority < 8) {
 			priority = 8;
 		}

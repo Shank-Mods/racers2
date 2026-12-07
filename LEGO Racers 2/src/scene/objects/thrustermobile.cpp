@@ -303,7 +303,7 @@ LegoU32 ThrusterMobile::FindMarkerPosition(Vector3* p_position, const LegoChar* 
 			}
 		}
 		const RendererMainDispatch* renderer = (const RendererMainDispatch*) g_displayRenderer->m_vtable;
-		RendererTextureRecord* record = renderer->m_getTextureRecord(g_displayRenderer, NULL, texture);
+		RendererTextureRecord* record = DecompThiscall(&renderer->m_getTextureRecord, g_displayRenderer, texture);
 		CharBuffer128 path(record->m_resourcePath);
 		CharBuffer24 name;
 		path.CopyBasenameTo(&name);
@@ -312,7 +312,7 @@ LegoU32 ThrusterMobile::FindMarkerPosition(Vector3* p_position, const LegoChar* 
 		}
 		RendererVertexBuffer* vertices = *(RendererVertexBuffer**) (primitive + 0x0c);
 		const RendererVertexBufferDispatch* dispatch = (const RendererVertexBufferDispatch*) vertices->m_vtable;
-		LegoS32 vertexCount = dispatch->m_getCount(vertices, NULL);
+		LegoS32 vertexCount = DecompThiscall(&dispatch->m_getCount, vertices);
 		dispatch->m_lock(vertices, NULL, 0, vertexCount, 0, 0);
 		dispatch->m_setCursor(vertices, NULL, 0);
 		for (LegoS32 remaining = vertexCount; remaining > 0; remaining--) {

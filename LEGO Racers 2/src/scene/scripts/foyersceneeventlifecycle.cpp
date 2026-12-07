@@ -55,7 +55,7 @@ void __fastcall InitializeFoyerSceneEventState(void* p_eventStorage, void*)
 	allocation = AllocateHeapMemory(sizeof(FoyerSceneEventStateObject));
 	state = allocation != NULL ? new (allocation) FoyerSceneEventStateObject(&stateTemplate) : NULL;
 	event->m_stateObject = state;
-	state->m_vtable->m_initialize(state, NULL);
+	DecompThiscallVoid(&state->m_vtable->m_initialize, state);
 	state->m_flags |= 0x00400000;
 	state->m_stateFlags &= ~2;
 	if ((state->m_flags & 4) == 0) {
@@ -92,9 +92,9 @@ void __fastcall ReleaseFoyerSceneEventState(void* p_eventStorage, void*)
 		LegoU32 faceTextureGroup = *(LegoU32*) ((LegoU8*) event->m_runtimeAsset + 0x84);
 		LegoS32 i;
 		for (i = 7; i >= 0; --i) {
-			SetBodypartFaceTextureLoaded(
+			DecompThiscallFunctionVoid(
+				&SetBodypartFaceTextureLoaded,
 				(BodypartManager*) g_gameController.m_bodypartManager,
-				NULL,
 				faceTextureGroup,
 				i,
 				0
@@ -103,9 +103,9 @@ void __fastcall ReleaseFoyerSceneEventState(void* p_eventStorage, void*)
 	}
 	if (event->m_assetType != 0) {
 		FoyerAssetCache* cache = GetFoyerAssetCache();
-		ReleaseFoyerAsset(cache, NULL, event->m_assetType);
+		DecompThiscallFunctionVoid(&ReleaseFoyerAsset, cache, event->m_assetType);
 	}
-	state->m_vtable->m_remove(state, NULL);
+	DecompThiscallVoid(&state->m_vtable->m_remove, state);
 	if (state != NULL) {
 		state->m_vtable->m_destroy(state, NULL, 1);
 	}

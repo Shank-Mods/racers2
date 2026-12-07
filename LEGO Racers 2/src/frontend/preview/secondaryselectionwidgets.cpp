@@ -273,11 +273,15 @@ void SelectionGrid::ReleaseCamera()
 	}
 }
 
-// STUB: LEGORACERS2 0x00461260
+// The selection grid labels' text scale (a file-scope constant in retail).
+// GLOBAL: LEGORACERS2 0x005326d0
+static const LegoFloat c_selectionGridTextScale = 0.4f;
+
+// FUNCTION: LEGORACERS2 0x00461260
 void SelectionGrid::SetSecondarySelectionGridFont(BitmapFont* p_font)
 {
-	((SecondarySelectionLabel*) m_labels[0])->SetSecondarySelectionLabelFont(p_font, 0.4f);
-	((SecondarySelectionLabel*) m_labels[1])->SetSecondarySelectionLabelFont(p_font, 0.4f);
+	((SecondarySelectionLabel*) m_labels[0])->SetSecondarySelectionLabelFont(p_font, c_selectionGridTextScale);
+	((SecondarySelectionLabel*) m_labels[1])->SetSecondarySelectionLabelFont(p_font, c_selectionGridTextScale);
 }
 
 // STUB: LEGORACERS2 0x004612a0

@@ -297,17 +297,17 @@ static LegoU32 __fastcall TouchThePits(void* p_target, void*, CollisionContact* 
 	return 1;
 }
 
-// STUB: LEGORACERS2 0x00451c60
+// FUNCTION: LEGORACERS2 0x00451c60
 GameObject* __fastcall ConstructThePits(GameObjectFactoryEntry*, void*, LegoU32, GameObjectTemplate* p_template)
 {
 	if ((p_template->m_flags & 4) != 4) {
 		p_template->m_flags |= 4;
 	}
 	void* storage = AllocateHeapMemory(sizeof(ThePits));
-	if (storage == NULL) {
-		return NULL;
+	if (storage != NULL) {
+		return ((ThePits*) storage)->Construct(p_template);
 	}
-	return ((ThePits*) storage)->Construct(p_template);
+	return NULL;
 }
 
 // Retail 0x00451ca0 (target slot +0x48; inside the inventory entry at 0x00451c60).

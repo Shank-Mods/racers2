@@ -336,8 +336,8 @@ LegoU32 __fastcall MoveWheel(GameObject* p_object, void*)
 	// Suspension length: the anchor's distance from the contact point along
 	// the axis, at most twice the rest length.
 	Vector3 delta = wheel->m_attachedOffset;
-	delta.FUN_004a4e00(body->GetTransformDispatch()->m_rotation(body, NULL));
-	const Vector3* origin = body->GetTransformDispatch()->m_position(body, NULL);
+	delta.FUN_004a4e00(DecompThiscall(&body->GetTransformDispatch()->m_rotation, body));
+	const Vector3* origin = DecompThiscall(&body->GetTransformDispatch()->m_position, body);
 	delta.m_x += origin->m_x;
 	delta.m_y += origin->m_y;
 	delta.m_z += origin->m_z;

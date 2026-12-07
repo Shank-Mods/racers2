@@ -343,10 +343,16 @@ void __fastcall InitializeWaterCourse(GameObject* p_object, void*)
 	void* storage = AllocateHeapMemory(sizeof(ModelPrimitiveTextureRecord));
 	water->m_linePacket = storage != NULL ? new (storage) ModelPrimitiveTextureRecord() : NULL;
 	LegoS32 lineCount = water->m_data.m_pointCount - 1;
-	RendererVertexBuffer* lineVertices =
-		WaterCourseRenderer()->m_createVertexBuffer(g_displayRenderer, NULL, 0xb, water->m_data.m_pointCount, 1, 1);
+	RendererVertexBuffer* lineVertices = DecompThiscall(
+		&WaterCourseRenderer()->m_createVertexBuffer,
+		g_displayRenderer,
+		0xb,
+		water->m_data.m_pointCount,
+		1,
+		1
+	);
 	RendererIndexBuffer* lineIndices =
-		WaterCourseRenderer()->m_createIndexBuffer(g_displayRenderer, NULL, 0, lineCount * 3);
+		DecompThiscall(&WaterCourseRenderer()->m_createIndexBuffer, g_displayRenderer, 0, lineCount * 3);
 	ModelPrimitiveTextureRecord* packet = water->m_linePacket;
 	packet->m_vertexBuffer = lineVertices;
 	packet->m_indexBuffer = lineIndices;
@@ -374,7 +380,7 @@ void __fastcall InitializeWaterCourse(GameObject* p_object, void*)
 		}
 		DecompThiscallVoid(&vertexDispatch->m_unlock, lineVertices, 1);
 	}
-	if (WaterCourseIndices(lineIndices)->m_lock(lineIndices, NULL, 0, 0, 1) == 1) {
+	if (DecompThiscall(&WaterCourseIndices(lineIndices)->m_lock, lineIndices, 0, 0, 1) == 1) {
 		LegoU32 bytes = lineCount * 3 * sizeof(LegoU16);
 		LegoU16* indices = (LegoU16*) GetMemoryHeap()->AllocateFromEnd(bytes, "Temp indices");
 		LegoU16* write = indices;
@@ -400,7 +406,8 @@ void __fastcall InitializeWaterCourse(GameObject* p_object, void*)
 	LegoS32 gridSize = water->m_gridSize;
 	LegoS32 indexCount = (gridSize + gridSize + 1) * (gridSize - 1);
 	LegoS32 vertexCount = gridSize * gridSize;
-	RendererIndexBuffer* gridIndices = WaterCourseRenderer()->m_createIndexBuffer(g_displayRenderer, NULL, 1, indexCount);
+	RendererIndexBuffer* gridIndices =
+		DecompThiscall(&WaterCourseRenderer()->m_createIndexBuffer, g_displayRenderer, 1, indexCount);
 	if (WaterCourseIndices(gridIndices)->m_lock(gridIndices, NULL, 0, 0, 1) == 1) {
 		gridIndices->FillGridStripIndices(water->m_gridSize, water->m_gridSize);
 		DecompThiscallVoid(&WaterCourseIndices(gridIndices)->m_unlock, gridIndices, 1, 1);

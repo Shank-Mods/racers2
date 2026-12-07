@@ -241,6 +241,11 @@ LegoS32 MenuRangeSlider::SnapValue(LegoFloat p_value, LegoFloat* p_result) const
 	return closest;
 }
 
+// The value label's text scale. Retail keeps it as a file-scope constant that
+// InitializeMenuRangeControl (menuwidgetinitialization.cpp) reads as well.
+// GLOBAL: LEGORACERS2 0x005301f4
+static const LegoFloat c_rangeValueTextScale = 0.35f;
+
 // STUB: LEGORACERS2 0x0041ac50
 void MenuRangeSlider::UpdateValueLabel()
 {
@@ -248,7 +253,7 @@ void MenuRangeSlider::UpdateValueLabel()
 		LegoFloat snapped;
 		LegoS32 index = SnapValue(m_value, &snapped);
 		m_labels[2]->InitializeNarrowText(m_valueNames[index].m_data, 1, 0);
-		m_labels[2]->SetScale(0.35f);
+		m_labels[2]->SetScale(c_rangeValueTextScale);
 		LegoFloat position[2] = {m_centerX, g_menuRangeMarkerSize[1] * 0.5f + 0.0f + m_centerY};
 		m_labels[2]->SetPosition(position, 0xffffffff);
 	}

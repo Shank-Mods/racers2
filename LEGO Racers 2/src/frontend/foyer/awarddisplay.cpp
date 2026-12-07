@@ -178,7 +178,7 @@ LegoU32 AwardDisplay::IsAwardEarned()
 	case 1:
 	case 2:
 	case 3:
-		return IsFoyerTrackProgressSet(progress, NULL, world, m_kind + 1);
+		return DecompThiscallFunction(&IsFoyerTrackProgressSet, progress, world, m_kind + 1);
 	case 4:
 	case 5:
 	case 6:

@@ -131,6 +131,7 @@ extern const EffectSystemDispatch g_effectSparklesDispatch = {
 	EFFECT_SLOT(&EffectSparklesRender),
 	&EffectSparklesShutdown
 };
+// GLOBAL: LEGORACERS2 0x00533100
 extern const EffectSystemDispatch g_effectSkidmarksDispatch = {
 	&EffectSkidmarksInitialize,
 	EFFECT_SLOT(&EffectSkidmarksUpdate),

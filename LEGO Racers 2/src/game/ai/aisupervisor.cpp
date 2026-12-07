@@ -172,8 +172,8 @@ static CharBuffer128 g_aiQuadControlPointModelPath(EDITOR_CONTROL_POINT_MODEL_PA
 // The corners start at the spline default point (math/spline.h); setup
 // copies the template's corners over them.
 
-// STUB: LEGORACERS2 0x004b57f0
-AIQuad::AIQuad(AIQuadTemplate* p_template) : GameObject(0x900, &p_template->m_base, NULL)
+// FUNCTION: LEGORACERS2 0x004b57f0
+AIQuad::AIQuad(AIQuadTemplate* p_template) : GameObject(e_gameObjectClass9, &p_template->m_base, NULL)
 {
 	m_model = NULL;
 	for (LegoS32 corner = 0; corner < 4; corner++) {

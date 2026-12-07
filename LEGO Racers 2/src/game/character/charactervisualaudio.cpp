@@ -71,7 +71,7 @@ void CharacterVisual::InitializeCharacterVisualFootstepAudio()
 	DecompThiscallVoid(&first->m_vtable->m_clearSourceFlag, first);
 	second->m_vtable->m_setPlaybackGains(second, NULL, 0.5f, 0.5f);
 	DecompThiscallVoid(&second->m_vtable->m_setMaximumGain, second, 1.0f);
-	second->m_vtable->m_setFlagsHigh(second, NULL, 0x80);
+	DecompThiscallVoid(&second->m_vtable->m_setFlagsHigh, second, 0x80);
 	DecompThiscallVoid(&second->m_vtable->m_clearSourceFlag, second);
 	*(LegoU32*) (body + 0x308) = 2;
 	*(LegoU32*) (body + 0x338) = 2;

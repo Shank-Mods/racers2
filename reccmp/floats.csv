@@ -193,6 +193,7 @@ address,type,size
 00531c38,float,4
 00531c8c,float,4
 00531f0c,float,4
+00531f10,float,4
 00531f14,float,4
 00531fa0,float,4
 00531fa4,float,4
@@ -377,6 +378,7 @@ address,type,size
 00535f70,float,4
 00535f7c,float,4
 005360bc,float,4
+0053638c,float,4
 00536390,float,4
 005363cc,float,4
 005363d0,float,4

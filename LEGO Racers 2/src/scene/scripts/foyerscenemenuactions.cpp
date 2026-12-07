@@ -103,13 +103,19 @@ void __fastcall ClearSecondaryManagerAuxiliaryResources(
 	LegoU32 p_releaseInner
 )
 {
-	ClearMenuActionWidgetResources(p_auxiliary, NULL, p_releaseHeader, p_releaseOuter, p_releaseInner);
+	DecompThiscallFunctionVoid(
+		&ClearMenuActionWidgetResources,
+		p_auxiliary,
+		p_releaseHeader,
+		p_releaseOuter,
+		p_releaseInner
+	);
 }
 
 // STUB: LEGORACERS2 0x00412f20
 void __fastcall SetSecondaryManagerAuxiliaryEnabled(void* p_auxiliary, void*, LegoU32 p_enabled)
 {
-	SetSecondaryManagerAuxiliaryMode(p_auxiliary, NULL, p_enabled);
+	DecompThiscallFunctionVoid(&SetSecondaryManagerAuxiliaryMode, p_auxiliary, p_enabled);
 }
 
 // STUB: LEGORACERS2 0x00417630
@@ -127,7 +133,7 @@ void __fastcall PushMenuManagerActionState(
 	LegoU32 p_state
 )
 {
-	PushMenuManagerAction(p_manager, NULL, p_action, p_value, p_state);
+	DecompThiscallFunctionVoid(&PushMenuManagerAction, p_manager, p_action, p_value, p_state);
 }
 
 // FUNCTION: LEGORACERS2 0x0041dd50

@@ -149,7 +149,7 @@ void __fastcall ApplyLookupResourceState(void* p_owner, void*, void* p_resource)
 			}
 			LegoU32 resourceFlags = *(LegoU32*) (resource + 0xb4);
 			if ((resourceFlags & 0x10) == 0) {
-				rendererDispatch->m_drawRendererPacket(g_displayRenderer, NULL, packet);
+				DecompThiscallVoid(&rendererDispatch->m_drawRendererPacket, g_displayRenderer, packet);
 			}
 			else {
 				if ((resourceFlags & 0x20) != 0) {

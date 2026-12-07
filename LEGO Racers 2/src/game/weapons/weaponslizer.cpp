@@ -924,16 +924,16 @@ void DiskSensor::ResetDiskSensorHit()
 
 // When the sensor hit something since it was last placed, copies the hit's
 // normal and distance into p_hit (m_normal, m_penetration) and returns 1.
-// STUB: LEGORACERS2 0x0048d880
+// FUNCTION: LEGORACERS2 0x0048d880
 LegoU32 __fastcall GetDiskSensorHit(GameObject* p_sensor, void*, CollisionContact* p_hit)
 {
 	DiskSensor* sensor = (DiskSensor*) p_sensor;
-	if (sensor->m_hitCount == 0) {
-		return 0;
+	if (sensor->m_hitCount != 0) {
+		p_hit->m_normal = sensor->m_hitNormal;
+		p_hit->m_penetration = sensor->m_hitDistance;
+		return 1;
 	}
-	p_hit->m_normal = sensor->m_hitNormal;
-	p_hit->m_penetration = sensor->m_hitDistance;
-	return 1;
+	return 0;
 }
 
 // Places the sensor beam: its direction is p_up with the part along the

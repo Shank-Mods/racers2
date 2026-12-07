@@ -249,10 +249,10 @@ static GameObject* __fastcall ConstructGeneralMobile(
 		p_template->m_flags |= 4;
 	}
 	void* storage = AllocateHeapMemory(0x180);
-	if (storage == NULL) {
-		return NULL;
+	if (storage != NULL) {
+		return ConstructFoyerModelRenderObject((GameObject*) storage, NULL, e_gameObjectClass9, p_template);
 	}
-	return ConstructFoyerModelRenderObject((GameObject*) storage, NULL, e_gameObjectClass9, p_template);
+	return NULL;
 }
 
 static const LegoChar* __fastcall GetGeneralMobileFactoryClassName(GameObjectFactoryEntry* p_factory, void*)

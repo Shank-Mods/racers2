@@ -23,7 +23,7 @@ void StorySession::Reset()
 
 	LegoS32 i;
 	for (i = 0; i < m_playerCount; ++i) {
-		SetSecondarySessionName(this, NULL, &g_gameControllerSettings->m_names[i], i);
+		DecompThiscallFunctionVoid(&SetSecondarySessionName, this, &g_gameControllerSettings->m_names[i], i);
 	}
 	for (i = 0; i < m_playerCount; ++i) {
 		m_characters[i][0] = 0;
@@ -44,10 +44,10 @@ void StorySession::Reset()
 	m_unk0x1dec = 10;
 	m_unk0x1df0 = 8;
 	m_unk0x1df4.Clear();
-	InitializeGameControllerWord(&m_unk0x1dfc, NULL);
+	DecompThiscallFunctionVoid(&InitializeGameControllerWord, &m_unk0x1dfc);
 	m_unk0x1e00 = 0;
 	m_trackLocks.Initialize();
-	InitializeGameControllerWord(&m_unk0x1e24, NULL);
+	DecompThiscallFunctionVoid(&InitializeGameControllerWord, &m_unk0x1e24);
 	m_unk0x1e28 = 0.0f;
 }
 
@@ -179,13 +179,17 @@ void StorySession::RecordRaceResult(GameObject* p_winner)
 			m_unk0x1e00 = 1;
 		}
 		else {
-			if (!IsFoyerModeProgressMapped(&m_unk0x1dfc, NULL, session->m_selectedMode)) {
-				SetFoyerModeProgressMapped(&m_unk0x1dfc, NULL, g_gameControllerSession->m_selectedMode);
+			if (!DecompThiscallFunction(&IsFoyerModeProgressMapped, &m_unk0x1dfc, session->m_selectedMode)) {
+				DecompThiscallFunctionVoid(
+					&SetFoyerModeProgressMapped,
+					&m_unk0x1dfc,
+					g_gameControllerSession->m_selectedMode
+				);
 
 				LegoU32 cheapest = 999999;
 				LegoS32 next = -1;
 				for (LegoS32 mode = 1; mode < 5; ++mode) {
-					if (!IsFoyerModeSelected(this, NULL, mode) &&
+					if (!DecompThiscallFunction(&IsFoyerModeSelected, this, mode) &&
 						g_foyerProgressThresholds[mode].m_tracksAndBonuses < cheapest) {
 						cheapest = g_foyerProgressThresholds[mode].m_tracksAndBonuses;
 						next = mode;
@@ -209,10 +213,15 @@ void StorySession::RecordRaceResult(GameObject* p_winner)
 			}
 		}
 	}
-	else if (!IsFoyerTrackProgressSet(&m_unk0x1df4.m_first, NULL, session->m_selectedMode, session->m_track)) {
-		SetSecondaryTrackProgress(
+	else if (!DecompThiscallFunction(
+				 &IsFoyerTrackProgressSet,
+				 &m_unk0x1df4.m_first,
+				 session->m_selectedMode,
+				 session->m_track
+			 )) {
+		DecompThiscallFunctionVoid(
+			&SetSecondaryTrackProgress,
 			&m_unk0x1df4.m_first,
-			NULL,
 			g_gameControllerSession->m_selectedMode,
 			g_gameControllerSession->m_track
 		);

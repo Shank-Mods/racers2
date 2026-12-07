@@ -38,8 +38,8 @@ DECOMP_STATIC_ASSERT(offsetof(AudioSourceDefinition, m_disableFalloff) == 0x114)
 
 inline static LegoU32 IsSameSourceName(const LegoChar* p_first, const LegoChar* p_second)
 {
-	for (LegoU32 i = 0; i < 24; ++i) {
-		if (p_first[i] != p_second[i]) {
+	for (LegoS32 i = 0; i < 24; ++i) {
+		if (p_second[i] != p_first[i]) {
 			return FALSE;
 		}
 		if (p_first[i] == '\0') {
@@ -159,7 +159,7 @@ void __fastcall RemoveAudioSource(AudioService* p_service, void*, LegoU32 p_sour
 	}
 }
 
-// STUB: LEGORACERS2 0x004b0220
+// FUNCTION: LEGORACERS2 0x004b0220
 AudioSourceRecord* __fastcall FindAudioSource(AudioService* p_service, void*, LegoU32 p_sourceId, LPCSTR p_name)
 {
 	if (p_sourceId != 0) {

@@ -221,7 +221,7 @@ void __fastcall GetBonusMapPosition(BonusGameManager*, void*, LegoFloat*, const 
 // STUB: LEGORACERS2 0x00495480
 GameObject* ConstructDinoBonusGame(void* p_storage, void*)
 {
-	BonusGameManager* manager = (BonusGameManager*) ConstructBonusGameManager(p_storage, NULL);
+	BonusGameManager* manager = (BonusGameManager*) DecompThiscallFunction(&ConstructBonusGameManager, p_storage);
 	SetBonusTable(manager, &g_dinoBonusGameDispatch);
 	manager->m_modelPath = "game data\\common\\models\\pickups\\bonus_dino.md2";
 	return manager;
@@ -300,7 +300,7 @@ void __fastcall LoadDinoBonusTextures(BonusGameManager* p_manager, void*)
 // STUB: LEGORACERS2 0x00495680
 GameObject* ConstructArcticBonusGame(void* p_storage, void*)
 {
-	BonusGameManager* manager = (BonusGameManager*) ConstructBonusGameManager(p_storage, NULL);
+	BonusGameManager* manager = (BonusGameManager*) DecompThiscallFunction(&ConstructBonusGameManager, p_storage);
 	SetBonusTable(manager, &g_arcticBonusGameDispatch);
 	manager->m_modelPath = "game data\\common\\models\\pickups\\bonus_arctic.md2";
 	return manager;
@@ -1237,7 +1237,7 @@ void __fastcall GetBonusMapPosition(BonusGameManager* p_manager, void*, LegoFloa
 // STUB: LEGORACERS2 0x004982c0
 GameObject* ConstructXalaxBonusGame(void* p_storage, void*)
 {
-	BonusGameManager* manager = (BonusGameManager*) ConstructBonusGameManager(p_storage, NULL);
+	BonusGameManager* manager = (BonusGameManager*) DecompThiscallFunction(&ConstructBonusGameManager, p_storage);
 	SetBonusTable(manager, &g_xalaxBonusGameDispatch);
 	manager->m_modelPath = "game data\\common\\models\\pickups\\bonus_xalax.md2";
 	return manager;
@@ -1320,7 +1320,7 @@ void __fastcall LoadCrystalBonusTextures(BonusGameManager* p_manager, void*)
 // STUB: LEGORACERS2 0x00498420
 GameObject* ConstructMarsBonusGame(void* p_storage, void*)
 {
-	BonusGameManager* manager = (BonusGameManager*) ConstructBonusGameManager(p_storage, NULL);
+	BonusGameManager* manager = (BonusGameManager*) DecompThiscallFunction(&ConstructBonusGameManager, p_storage);
 	SetBonusTable(manager, &g_marsBonusGameDispatch);
 	manager->m_modelPath = "game data\\common\\models\\pickups\\bonus_mars.md2";
 	return manager;
@@ -1390,7 +1390,7 @@ void __fastcall CollectBonusPickup(BonusGameManager* p_manager, void*, GameObjec
 // STUB: LEGORACERS2 0x004985e0
 GameObject* ConstructSandyBonusGame(void* p_storage, void*)
 {
-	SandyBonusGame* manager = (SandyBonusGame*) ConstructBonusGameManager(p_storage, NULL);
+	SandyBonusGame* manager = (SandyBonusGame*) DecompThiscallFunction(&ConstructBonusGameManager, p_storage);
 	SetBonusTable(manager, &g_sandyBonusGameDispatch);
 	manager->m_modelPath = NULL;
 	manager->m_markedPassenger = -1;

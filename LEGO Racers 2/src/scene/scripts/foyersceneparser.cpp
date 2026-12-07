@@ -277,7 +277,7 @@ void __fastcall ParseFoyerSceneResourceEvents(GameObject* p_object, void*)
 	ReadFoyerSceneParserToken();
 
 	while (g_foyerSceneParserToken[0] != '\0') {
-		LegoU32 directive = GetFoyerSceneTokenId(resource, NULL, 1);
+		LegoU32 directive = DecompThiscallFunction(&GetFoyerSceneTokenId, resource, 1);
 		switch (directive) {
 		case 0:
 			ParseFoyerSceneGlobalBlock(resource, NULL);

@@ -434,7 +434,7 @@ void LegoRacer::Initialize()
 	if (m_aiSupervisor != NULL) {
 		DecompThiscallVoid(&m_aiObject->m_vtable->m_initialize, m_aiObject);
 		m_aiObject->m_flags |= 0x400000;
-		IgnoreAIObjectSleeping(m_aiSupervisor, NULL, (LegoU32) m_mobile, 1);
+		DecompThiscallFunctionVoid(&IgnoreAIObjectSleeping, m_aiSupervisor, (LegoU32) m_mobile, 1);
 	}
 	if (m_camera != NULL) {
 		*(GameObject**) ((LegoU8*) m_camera + 0x180) = m_mobile;

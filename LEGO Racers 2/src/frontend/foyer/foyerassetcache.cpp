@@ -203,17 +203,17 @@ void* __stdcall AcquireFoyerAsset(LegoU32 p_type)
 	FoyerAssetCache* cache = GetFoyerAssetCache();
 	switch (p_type) {
 	case 1:
-		return LoadSparkyFoyerAsset(cache, NULL);
+		return DecompThiscallFunction(&LoadSparkyFoyerAsset, cache);
 	case 2:
-		return LoadDefaultSizeFoyerAsset(cache, NULL);
+		return DecompThiscallFunction(&LoadDefaultSizeFoyerAsset, cache);
 	case 3:
-		return LoadRigelFoyerAsset(cache, NULL);
+		return DecompThiscallFunction(&LoadRigelFoyerAsset, cache);
 	case 4:
-		return LoadRocketRacerFoyerAsset(cache, NULL);
+		return DecompThiscallFunction(&LoadRocketRacerFoyerAsset, cache);
 	case 5:
-		return LoadPlayerFoyerAsset(cache, NULL);
+		return DecompThiscallFunction(&LoadPlayerFoyerAsset, cache);
 	case 6:
-		return LoadIntroFoyerAsset(cache, NULL);
+		return DecompThiscallFunction(&LoadIntroFoyerAsset, cache);
 	default:
 		return NULL;
 	}
@@ -256,7 +256,7 @@ void __fastcall ReleaseFoyerAsset(FoyerAssetCache* p_cache, void*, LegoU32 p_typ
 	--*references;
 	if (*references == 0) {
 		GameObject* resource = *object;
-		resource->m_vtable->m_remove(resource, NULL);
+		DecompThiscallVoid(&resource->m_vtable->m_remove, resource);
 		resource->m_vtable->m_destroy(resource, NULL, 1);
 		*object = NULL;
 	}
