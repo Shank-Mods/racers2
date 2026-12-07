@@ -218,7 +218,8 @@ static LegoBool32 StartTestBattleOption(ControllerStartupScene* p_scene)
 	BeginMenuTransition(g_gameController.m_menuManager, NULL, 1);
 	return TRUE;
 }
-// Retail52f4c0, all20objectslots; thereisnoallocation-sizecallback.
+// Retail 0x0052f4c0, all 20 object slots; there is no allocation-size callback.
+// GLOBAL: LEGORACERS2 0x0052f4c0
 extern const GameObjectDispatchView g_controllerStartupSceneDispatch = {
 	&DestroyControllerStartupScene,
 	&GameObjectBaseApplyChildTransform,
@@ -312,7 +313,7 @@ static GameObject* __fastcall DestroyControllerStartupScene(GameObject* p_object
 	}
 	return p_object;
 }
-// STUB: LEGORACERS2 0x00406b20
+// FUNCTION: LEGORACERS2 0x00406b20
 ControllerStartupScene::~ControllerStartupScene()
 {
 	m_vtable = &g_controllerStartupSceneDispatch;

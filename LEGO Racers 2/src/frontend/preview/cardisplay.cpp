@@ -1226,10 +1226,10 @@ static GameObject* __fastcall ConstructGeneralStatic(
 		p_template->m_flags |= 4;
 	}
 	void* storage = AllocateHeapMemory(sizeof(CarDisplayModelObject));
-	if (storage == NULL) {
-		return NULL;
+	if (storage != NULL) {
+		return ConstructCarDisplayModelObject((CarDisplayModelObject*) storage, NULL, e_gameObjectClass9, p_template);
 	}
-	return ConstructCarDisplayModelObject((CarDisplayModelObject*) storage, NULL, e_gameObjectClass9, p_template);
+	return NULL;
 }
 
 static const LegoChar* __fastcall GetGeneralStaticFactoryClassName(GameObjectFactoryEntry* p_factory, void*)
@@ -1278,10 +1278,10 @@ static GeneralStaticFactoryRegistration g_mergedGeneralStaticFactoryRegistration
 static GameObject* __fastcall ConstructPatch(GameObjectFactoryEntry*, void*, LegoU32, GameObjectTemplate* p_template)
 {
 	void* storage = AllocateHeapMemory(sizeof(CarDisplayModelObject));
-	if (storage == NULL) {
-		return NULL;
+	if (storage != NULL) {
+		return ConstructCarDisplayModelObject((CarDisplayModelObject*) storage, NULL, e_gameObjectClass9, p_template);
 	}
-	return ConstructCarDisplayModelObject((CarDisplayModelObject*) storage, NULL, e_gameObjectClass9, p_template);
+	return NULL;
 }
 
 static const GameObjectFactoryDispatch g_patchFactoryDispatch = {

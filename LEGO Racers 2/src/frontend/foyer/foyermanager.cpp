@@ -417,16 +417,16 @@ void __fastcall ApplyFoyerSceneOverlay(GameObject* p_manager, void*, LegoS32 p_o
 	*(LegoS32*) ((LegoU8*) g_gameController.m_unk0x8c + 0x1df0) = g_gameControllerSession->m_selectedMode + 8;
 }
 
-// STUB: LEGORACERS2 0x0043aaf0
+// FUNCTION: LEGORACERS2 0x0043aaf0
 void __fastcall ApplyFoyerSceneSelection(GameObject* p_manager, void*, LegoU32 p_selection)
 {
 	FoyerManager* manager = (FoyerManager*) p_manager;
 	g_gameControllerSession->m_track = p_selection;
-	if (g_gameControllerSession->m_selectedMode == 0) {
-		manager->m_state = 4;
+	if (g_gameControllerSession->m_selectedMode != 0) {
+		DecompThiscallFunctionVoid(&StartFoyerSceneSelectionTransition, manager, 4);
 	}
 	else {
-		DecompThiscallFunctionVoid(&StartFoyerSceneSelectionTransition, manager, 4);
+		manager->m_state = 4;
 	}
 	*(LegoS32*) ((LegoU8*) g_gameController.m_unk0x8c + 0x1df0) = (LegoS32) p_selection - 1;
 }

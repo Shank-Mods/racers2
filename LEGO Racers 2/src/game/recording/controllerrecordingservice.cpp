@@ -1,5 +1,7 @@
 #include "game/recording/controllerrecordingservice.h"
 
+#include "decompthiscalltable.h"
+
 #include "core/debug/diagnostics.h"
 #if LR2_PLATFORM_LAYER
 #include "platform/host/hostnetworktypes.h"
@@ -1520,15 +1522,24 @@ void ControllerRecordingService::ProcessSpecialInputCommand(const LegoU32* p_com
 	}
 }
 
-// STUB: LEGORACERS2 0x004f3620
+// FUNCTION: LEGORACERS2 0x004f3620
 void ControllerRecordingService::RecordPeerState(LegoU32 p_playerId, LegoU32 p_recordIndex)
 {
 	LegoU32 request[3];
 	request[0] = 0xffffffff;
 	request[1] = p_playerId;
 	request[2] = p_recordIndex;
-	LegoU32* providerKey = m_providerAssociations.AllocateAssociation();
-	m_vtable->m_processValue(this, NULL, request, 0x0c, 0x0b, p_recordIndex, providerKey);
+	const ControllerRecordingServiceDispatchView* dispatch = m_vtable;
+	DecompThiscallTable(
+		dispatch,
+		&ControllerRecordingServiceDispatchView::m_processValue,
+		this,
+		request,
+		0x0c,
+		0x0b,
+		p_recordIndex,
+		m_providerAssociations.AllocateAssociation()
+	);
 }
 
 // STUB: LEGORACERS2 0x004f3670

@@ -62,6 +62,15 @@ static LegoS32 __fastcall FindFoyerActionAtOrAfter(FoyerSceneResource*, void*, L
 static void __fastcall ShiftFoyerActionTimes(FoyerSceneResource*, void*, LegoFloat, LegoFloat);
 static void __fastcall ScaleFoyerActionTimes(FoyerSceneResource*, void*, LegoFloat, LegoFloat, LegoFloat);
 
+// Unit axis vectors. Retail sets them at start-up (initialisers 0x0045c5a0,
+// 0x0045c5d0 and 0x0045c600) and nothing reads them.
+// GLOBAL: LEGORACERS2 0x0056fb18
+static Vector3Value g_foyerActionAxisZ(0.0f, 0.0f, 1.0f);
+// GLOBAL: LEGORACERS2 0x0056fa90
+static Vector3Value g_foyerActionAxisX(1.0f, 0.0f, 0.0f);
+// GLOBAL: LEGORACERS2 0x0056fb28
+static Vector3Value g_foyerActionAxisY(0.0f, 1.0f, 0.0f);
+
 // GLOBAL: LEGORACERS2 0x0056fa28
 LegoU32 g_foyerSceneActionDefaults[23];
 

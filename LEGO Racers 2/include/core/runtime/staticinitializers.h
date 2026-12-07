@@ -791,6 +791,16 @@
 // Static initializer for g_raceStartLightBestTime
 // FUNCTION: LEGORACERS2 0x0045c570
 // Static initializer for g_raceStartPowerScale
+
+// scene/scripts/foyersceneactionsbase.cpp
+// FUNCTION: LEGORACERS2 0x0045c5a0
+// Static initializer for g_foyerActionAxisZ
+// FUNCTION: LEGORACERS2 0x0045c5d0
+// Static initializer for g_foyerActionAxisX
+// FUNCTION: LEGORACERS2 0x0045c600
+// Static initializer for g_foyerActionAxisY
+
+// scene/scripts/foyersceneactionhelpers.cpp
 // FUNCTION: LEGORACERS2 0x0045db00
 // Static initializer for g_twoPi
 

@@ -42,7 +42,8 @@ void __fastcall NoScheduledActionSetup(FoyerSceneScheduledAction*, void*)
 {
 }
 
-// Retail table 0x005324e0, indexed by the callback index.
+// Retail table 0x005324e0, indexed by the callback index (slots checked).
+// GLOBAL: LEGORACERS2 0x005324e0
 extern const ScheduledActionSetup g_scheduledActionSetupCallbacks[10] = {
 	&NoScheduledActionSetup,
 	&NoScheduledActionSetup,

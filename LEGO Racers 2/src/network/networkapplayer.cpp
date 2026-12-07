@@ -568,14 +568,16 @@ void NetworkAppLayer::RequestNetworkPlayerCharacter(LegoU32 p_key)
 	DecompThiscall(&g_controllerRecordingService->m_vtable->m_processValue, g_controllerRecordingService, message, sizeof(message), 2, p_key, &p_key);
 }
 
-// STUB: LEGORACERS2 0x004943b0
+// FUNCTION: LEGORACERS2 0x004943b0
 void NetworkAppLayer::StartMenuNetworkGame()
 {
 	if (m_sessionState == 2) {
 		LegoU32 message[2] = {0x15, 0};
-		g_controllerRecordingService->m_vtable->m_processValue(
+		const ControllerRecordingServiceDispatchView* dispatch = g_controllerRecordingService->m_vtable;
+		DecompThiscallTable(
+			dispatch,
+			&ControllerRecordingServiceDispatchView::m_processValue,
 			g_controllerRecordingService,
-			NULL,
 			message,
 			sizeof(message),
 			0xb,
@@ -944,10 +946,13 @@ static NetworkTextInputQueue* __fastcall InitializeNetworkTextQueue(NetworkTextI
 	return p_queue;
 }
 
-// STUB: LEGORACERS2 0x00494fb0
+// FUNCTION: LEGORACERS2 0x00494fb0
 static LegoU16 __fastcall DequeueNetworkTextCharacter(NetworkTextInputQueue* p_queue, void*)
 {
-	if (p_queue->m_writeIndex == p_queue->m_readIndex || p_queue->m_busy != 0) {
+	if (p_queue->m_writeIndex == p_queue->m_readIndex) {
+		return 0;
+	}
+	if (p_queue->m_busy != 0) {
 		return 0;
 	}
 	p_queue->m_busy = 1;
