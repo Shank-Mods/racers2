@@ -15,6 +15,7 @@ struct MenuChoiceSelector : MenuWidgetBase {
 	MenuChoiceSelector();
 	void UpdateBounds();
 	void Destroy();
+	void Destruct(); // 0x0041b0c0, the destructor body
 	LegoU32 HandleInput(LegoU32* p_result, const LegoU32* p_input);
 	void SetClipRectangle(const LegoFloat* p_topLeft, const LegoFloat* p_bottomRight);
 };

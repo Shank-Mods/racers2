@@ -178,10 +178,11 @@ void GameManager::ReinitializeAllObjects()
 	}
 }
 
-// STUB: LEGORACERS2 0x004a6190
+// FUNCTION: LEGORACERS2 0x004a6190
 void ResetGameObjectInitializationValue()
 {
-	if (!GetApplication()->IsDevelopmentMode()) {
+	Application* application = GetApplication();
+	if (!DecompThiscallTable(application->m_vtable, &ApplicationDispatch::m_developmentMode, application)) {
 		g_gameObjectInitializationValue = 100;
 	}
 }

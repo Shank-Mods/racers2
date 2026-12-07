@@ -49,10 +49,13 @@ LegoBool32 RendererAuxiliaryResourceRecord::Matches(const RendererAuxiliaryResou
 	return memcmp(this, p_other, 0x4c) == 0 && strcmp(m_path, p_other->m_path) == 0;
 }
 
-// STUB: LEGORACERS2 0x004c0670
+// FUNCTION: LEGORACERS2 0x004c0670
 LegoBool32 RendererAuxiliaryResourceRecord::SetCallback(RendererAuxiliaryResourceCallback p_callback)
 {
-	if (m_path[0] == '\0' || m_callback != NULL) {
+	if (m_path[0] == '\0') {
+		return FALSE;
+	}
+	if (m_callback != NULL) {
 		return FALSE;
 	}
 	m_callback = p_callback;

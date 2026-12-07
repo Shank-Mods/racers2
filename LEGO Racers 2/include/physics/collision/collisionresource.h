@@ -119,6 +119,7 @@ struct CollisionGeometryStorage {
 	LegoU8* Relocate(LegoU8* p_cursor);
 	LegoU8* Serialize(LegoU8* p_cursor, LegoU32* p_size, LegoU32 p_limit);
 	CollisionGeometryStorage* InitializeTerrain(Terrain* p_terrain);
+	CollisionGeometryStorage* Construct(); // 0x004f9100, the constructor: Clear()
 	void Clear();
 	void Allocate(LegoS32 p_sphereCount, LegoS32 p_boxCount, LegoBool32 p_compound, LegoBool32 p_simple);
 	void Release();

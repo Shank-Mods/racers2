@@ -11,7 +11,7 @@ LegoU8 g_audioPcmInitialFill;
 
 namespace
 {
-AudioCommentaryState& CommentaryState(AudioService* p_service)
+inline AudioCommentaryState& CommentaryState(AudioService* p_service)
 {
 	return *(AudioCommentaryState*) ((LegoU8*) p_service + 0x24ba0);
 }
@@ -61,7 +61,7 @@ void __fastcall ShutdownAudioCommentary(AudioService* p_service, void*)
 	state.m_stream = NULL;
 }
 
-// STUB: LEGORACERS2 0x004ee7e0
+// FUNCTION: LEGORACERS2 0x004ee7e0
 void __fastcall SetAudioCommentaryGain(AudioService* p_service, void*, LegoFloat p_gain)
 {
 	AudioCommentaryState& state = CommentaryState(p_service);
@@ -70,7 +70,7 @@ void __fastcall SetAudioCommentaryGain(AudioService* p_service, void*, LegoFloat
 	}
 }
 
-// STUB: LEGORACERS2 0x004ee800
+// FUNCTION: LEGORACERS2 0x004ee800
 void __fastcall QueueAudioCommentary(AudioService* p_service, void*, LONG p_offset, DWORD p_bytes)
 {
 	if (CommentaryState(p_service).m_active != 0) {
@@ -177,7 +177,7 @@ void __fastcall InitializeAudioPcmBuffer(AudioService* p_service, void*, WAVEFOR
 	}
 }
 
-// STUB: LEGORACERS2 0x004eeaa0
+// FUNCTION: LEGORACERS2 0x004eeaa0
 void __fastcall ShutdownAudioPcmBuffer(AudioService* p_service, void*)
 {
 	AudioCommentaryState& state = CommentaryState(p_service);

@@ -30,7 +30,7 @@ void MenuManager::CreateCommonMenuWidgets()
 	DecompThiscallVoid(&extra->m_vtable->m_setFont, extra, font);
 }
 
-// STUB: LEGORACERS2 0x0041c810
+// FUNCTION: LEGORACERS2 0x0041c810
 void MenuManager::DestroyCommonMenuWidgets()
 {
 	MenuChoiceSelector* extra = m_extraChoiceSelector;
@@ -38,9 +38,7 @@ void MenuManager::DestroyCommonMenuWidgets()
 		DecompThiscallVoid(&extra->m_vtable->m_unk0x08, extra);
 		extra = m_extraChoiceSelector;
 		if (extra != NULL) {
-			// Retail41b0c0 installs the derived table, then calls419730.
-			extra->m_vtable = &g_menuChoiceSelectorDispatch;
-			extra->RestoreBaseDispatch();
+			extra->Destruct();
 			FreeHeapMemory(extra);
 		}
 		m_extraChoiceSelector = NULL;

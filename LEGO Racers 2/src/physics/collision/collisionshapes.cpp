@@ -82,11 +82,11 @@ void Quaternion::SetQuaternionFromTwoVectors(const Vector3* p_from, const Vector
 }
 
 // A collision model holding one box, p_box, with bounds from it.
-// STUB: LEGORACERS2 0x004d78b0
+// FUNCTION: LEGORACERS2 0x004d78b0
 CollisionResource::CollisionResource(const CollisionBox* p_box)
 {
 	m_signature = 0x82;
-	m_geometry.Clear();
+	m_geometry.Construct();
 	m_geometry.m_radius = 0.0f;
 	m_geometry.m_maximum.m_z = 0.0f;
 	m_geometry.m_minimum.m_z = 0.0f;
@@ -344,6 +344,13 @@ void __fastcall SetCollisionProxyBeam(
 		p_proxy->AttachToIndex();
 	}
 	p_proxy->m_transformIndex |= 0x80000000;
+}
+
+// FUNCTION: LEGORACERS2 0x004f9100
+CollisionGeometryStorage* CollisionGeometryStorage::Construct()
+{
+	Clear();
+	return this;
 }
 
 // Holds only the terrain shape for p_terrain.

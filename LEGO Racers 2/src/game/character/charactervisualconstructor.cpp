@@ -383,6 +383,7 @@ static void __fastcall RemoveCharacterVisual(GameObject*, void*);
 static LegoU32 __fastcall CharacterVisualApplyAnimation(GameObject*, void*, LegoU32, LegoU32);
 
 // Retail table at 0x00531be4.
+// GLOBAL: LEGORACERS2 0x00531be4
 extern const CharacterVisualDispatch g_characterVisualDispatch = {
 	{&DestroyCharacterVisual,     &GameObjectBaseApplyChildTransform,
 	 &GameObjectBaseNoOp,         &GameObjectBaseNoOp,
@@ -695,18 +696,13 @@ CharacterVisual::CharacterVisual(GameObjectTemplate* p_template) : m_object(0xa0
 	m_object.m_vtable = &g_characterVisualDispatch.m_base;
 }
 
-CharacterVisual::~CharacterVisual()
-{
-	m_object.m_vtable = &g_characterVisualDispatch.m_base;
-}
-
 // FUNCTION: LEGORACERS2 0x0044f530
 LegoU32 __fastcall GetCharacterVisualObjectSize(GameObject*, void*)
 {
 	return 0x198;
 }
 
-// STUB: LEGORACERS2 0x0044f540
+// FUNCTION: LEGORACERS2 0x0044f540
 static GameObject* __fastcall DestroyCharacterVisual(GameObject* p_object, void*, LegoU32 p_flags)
 {
 	CharacterVisual* visual = (CharacterVisual*) p_object;
@@ -715,6 +711,12 @@ static GameObject* __fastcall DestroyCharacterVisual(GameObject* p_object, void*
 		FreeHeapMemory(p_object);
 	}
 	return p_object;
+}
+
+// FUNCTION: LEGORACERS2 0x0044f560
+CharacterVisual::~CharacterVisual()
+{
+	m_object.m_vtable = &g_characterVisualDispatch.m_base;
 }
 
 // FUNCTION: LEGORACERS2 0x00450e40

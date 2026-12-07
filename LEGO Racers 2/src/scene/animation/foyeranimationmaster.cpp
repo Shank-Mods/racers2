@@ -28,11 +28,13 @@ FoyerAnimationMasterCache* AcquireFoyerAnimationMasterCache()
 // STUB: LEGORACERS2 0x004f6410
 void ReleaseFoyerAnimationMasterCache()
 {
-	FoyerAnimationMasterCache* cache = g_foyerAnimationMasterCache;
 	--g_foyerAnimationMasterCacheReferences;
-	if (g_foyerAnimationMasterCacheReferences == 0 && cache != NULL) {
-		cache->~FoyerAnimationMasterCache();
-		FreeHeapMemory(cache);
+	if (g_foyerAnimationMasterCacheReferences == 0) {
+		FoyerAnimationMasterCache* cache = g_foyerAnimationMasterCache;
+		if (cache != NULL) {
+			cache->~FoyerAnimationMasterCache();
+			FreeHeapMemory(cache);
+		}
 	}
 }
 

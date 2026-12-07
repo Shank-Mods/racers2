@@ -95,7 +95,8 @@ LegoBool32 KillBox::Contains(const Vector3* p_position) const
 }
 
 // FUNCTION: LEGORACERS2 0x004b5460
-KillSphereSupervisor::KillSphereSupervisor(GameObjectTemplate* p_template) : GameObject(e_gameObjectClass8, p_template, NULL)
+KillSphereSupervisor::KillSphereSupervisor(GameObjectTemplate* p_template)
+	: GameObject(e_gameObjectClass8, p_template, NULL)
 {
 	m_vtable = &g_killSphereSupervisorDispatch.m_base;
 }
