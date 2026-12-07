@@ -3544,7 +3544,107 @@ Behaviour changes: none. Every change is an equivalent rewrite (branch
 order, comparison form, named constants with the same values, thiscall
 bridges for the same calls).
 
+### Round 5 (2026-12-07)
+
+Branch from work/thiscall-windows b0e8163d. Targets: `D:/lr2-work/round5-targets.csv`
+(508 STUBs at 75-99.99%), the GameObjectType-by-value constructors, thiscall
+helpers above six arguments, and the four per-file `g_pi` readers. Scratch
+scripts in `E:\lr2-work\handmatch5\scr` (`trysub.py` applies old/new text
+blocks and scores the listed addresses, `conv.py` turns a NULL-EDX call into
+a DecompThiscallFunction call, `bigargs.py` lists NULL-EDX calls with more
+than six arguments, `fmt.sh` formats changed lines and fails on any
+non-whitespace change, `incsort.py` puts a new include where clang-format
+wants it, `genwide.py` generates util/decompthiscallwide.h).
+**Exact (non-STUB) 3260 -> 3272 (+12 promoted, plus BeginMenuManagerChoice);
+compare.py 3284/6613 -> 3296/6613.** compare.py exit 0 and compare_progress
+3016/3016 after every batch.
+
+**GameObjectType by value: real constructors (item B).** Retail's callers
+build the type in the argument slot (`push ecx; mov ecx, esp; push 9; call
+GameObjectType::GameObjectType`); a helper template cannot, it builds a
+temporary and copies it (measured again: ConstructGeneralStatic 92 -> 83).
+So the bases became real classes with real constructors:
+
+- `FoyerModelRenderObject : GameObject, PhysicalLifecycleState`
+  (foyermodelrender.h, 0x180 bytes; the lifecycle is a second base, which is
+  why retail converts `this` with a null test before passing it to
+  GameObject's constructor) and `CarDisplayModelObject` (moved to
+  cardisplay.h).
+- Allocation sites are `new T(type, template)`: VC6 emits retail's
+  `operator new; test; call constructor` (the global operator new is the
+  game's). ConstructGeneralStatic/Mobile exact.
+- Derived classes whose layout was already known became real derived
+  classes with constructors: BonusPickup, ThrusterMobile, DiskSensor (its
+  `m_physical` member is now the inherited base, uses rewritten),
+  RaceHudArrow, ExplosionBoulderObject (still exact). The `m_model[...]`
+  placeholder arrays went away.
+- Functions that still construct an untyped object in place (the weapon
+  base `LegoWeapon::ConstructWeapon`, whose nine callers are weapon
+  constructors written as functions; the pickups, award display, checkpoint
+  and name object) use `DECOMP_CONSTRUCT(object, Class, (arguments))` from
+  `util/decompconstruct.h`: an explicit constructor call with VC6 (retail's
+  direct call, no null test), placement new everywhere else (clang-cl
+  included). Placement new with VC6 adds a null test (ConstructWeapon 91 ->
+  79), which is why the macro exists. Turn such callers into real
+  constructors when their classes are recovered.
+
+Exact: ConstructGeneralStatic, ConstructGeneralMobile, ThrusterMobile,
+DiskSensor, BonusPickup, RaceHudArrow (with its two tables labelled),
+ThePits::Construct, LegoWeapon::ConstructWeapon, ConstructWeaponPickupObject,
+CarDisplayNameObject::ConstructCarDisplayNameObject (name field stored
+first). The base constructors themselves are still far (FoyerModelRenderObject
+31%, CarDisplayModelObject 24%): retail inlines the lifecycle and binding
+set-up differently. ConstructGoldenBrickObject 83.3 -> 82.6 (its own store
+order; the base call now matches).
+
+**More than six arguments (item C).** `util/decompthiscallwide.h` (generated,
+same forms as decomp.h for 7-10 arguments; its own header because decomp.h
+moves LoadSecondaryNpcPortraits). BeginMenuManagerChoice (10 arguments to
+InitializeMenuChoiceSelectorFromMode) exact; SetNpcTextManagerTextByName
+55 -> 68 and ConfigureNpcTextBox +0.7 (InitializeNestedNpcTextBox); the
+renderer's texture initialise slot +0.02. Not kept: ShowNpcHelpText and
+SetNpcTextManagerText (both lower: the float argument goes through fld/fstp),
+the secondary menu builder's choice helper and the font page upload (no
+change).
+
+**Per-file `g_pi` copies (item D).** BuildRendererShellPacket (`g_pi + g_pi`,
+`g_pi / stacks`), GetWheelSteeringRotation, LightningBolt::Initialize and
+StartCharacterIdleAnimation (`g_animationShortBlendTime`) read the header
+constants; 3.14159274f and 3.14159265f are the same float, so no value
+changed. StartCharacterIdleAnimation also re-reads the layer field after
+each call as retail does: 53 -> 82.
+
+**Item A (90%+ list).** Mostly register choice and store scheduling
+(RestartBonusGame/BeginBonusGame: one state store; BobBonusPickupModel,
+the three CheckDirection: `lea` from another register; InitializeAudioPcmBuffer,
+GetTriangleLowestVertex, GetRearWheelsLocalCentre, StaticSpatialGrid::Insert,
+RemoveGoldenBrick, RemoveWeaponPickup: one load moved). Model locals and
+inline-helper spellings did not move them; they are permuter material
+(not run this round: it cannot share the build directory with the edit loop).
+CreateNativeWindow had two size rows (131 and 132; the second counted the
+padding nop): exact. UpdateFoyerSceneSubtitleAction (only the NULL EDX)
+drops to 59 with the helper: its float argument is pushed as a raw dword in
+retail.
+
+Behaviour changes: none. `new T(...)` allocates and tests exactly as the
+drafts did; the constructors run the same statements (the name object's
+NULL store and the arrow's stores in retail's order, independent fields);
+the constants have the same values.
+
+Unrelated movements in the report: `RendererZeroPair::RendererZeroPair`
+(0x004239f0, 40 -> 0) is the identical-code fold of
+SecondaryMessageBox::Construct and the zero-pair constructor; which copy the
+linker keeps moved with the layout, so reccmp no longer finds the annotated
+line. SecondaryManager::Initialize 40.56 -> 40.16 (unchanged source).
+
 ## Patterns (apply them to other drafts)
+
+- **Constructors are constructors** (round 5): a construct function whose
+  retail callers build an argument object in the stack slot (`push ecx;
+  mov ecx, esp; call T::T`), or call a base without a null test, wants a
+  real C++ constructor: `new T(...)` at allocation sites, a member
+  initialiser in derived constructors, `DECOMP_CONSTRUCT` (util/decompconstruct.h)
+  where the caller is still a plain function.
 
 - **Switch tables belong to the function** (hand-matching round): record a
   retail size through the jump/byte tables after the last `ret`, or every
