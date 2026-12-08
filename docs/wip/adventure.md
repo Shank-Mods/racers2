@@ -165,6 +165,16 @@ Status file for the Adventure-mode effort; update with every commit.
   the same archive match: the player's helmet spans about 17-45 % of the
   width, Sanister's 56-66 %, in both. The over-the-shoulder close-up is the
   original's; nothing to fix.
+- **Character builder part picture slid the wrong way** (2026-12-08,
+  playtester): picking a part with RETURN slid the part pictures down;
+  retail slides them up (the next row's part comes in from below; going
+  back with ESC slides down). `UpdateSecondaryCharacterPartSlide`
+  (`0x00464d70`) had slide directions 3 and 4 swapped: retail's jump table
+  sends 3 to "incoming y -= rise * t" and 4 to "incoming y += rise * t".
+  Checked in game both ways (retail and the rebuild, frames of the face to
+  hat slide). The builders' row-change animations (`ScrollingMenu`
+  `AnimateSelectionGridParent`/`Child`, `DrawRow`'s y offset) match retail's
+  signs; the car builder has no part-picture slide.
 - Back to Sandy Bay: Dino hot spot 8, YES: Sandy Bay loads in about 2 s, the
   player at Sparky's jetty with the Sandy car, arrow to the jetty (story 7).
 - **The jump to Mars** (2026-12-03, driven live with `/inputlive`): on
