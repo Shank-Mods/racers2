@@ -257,7 +257,7 @@ static inline LegoFloat NextExplosionGatedRandom()
 	if (random->m_unk0x48 == 0) {
 		return 0.0f;
 	}
-	return GetFoyerSceneRandomUnit(&random->m_floatStreams[0], NULL);
+	return random->m_floatStreams[0].NextUnit();
 }
 
 static inline void QueueExplosionDraw(LegoU32 p_kind, void* p_object, LegoS32 p_sortKey)
@@ -627,9 +627,9 @@ void ExplosionParticleBurst::Start(
 			break;
 		}
 		GameRandomState* random = GetGameRandomState();
-		LegoFloat pushY = DecompThiscallFunction(&GetFoyerSceneRandomUnit, &GetGameRandomState()->m_floatStreams[1]) * jitter;
-		LegoFloat pushX = DecompThiscallFunction(&GetFoyerSceneRandomUnit, &GetGameRandomState()->m_floatStreams[1]) * jitter;
-		LegoFloat pushZ = DecompThiscallFunction(&GetFoyerSceneRandomUnit, &random->m_floatStreams[1]) * jitter;
+		LegoFloat pushY = GetGameRandomState()->m_floatStreams[1].NextUnit() * jitter;
+		LegoFloat pushX = GetGameRandomState()->m_floatStreams[1].NextUnit() * jitter;
+		LegoFloat pushZ = random->m_floatStreams[1].NextUnit() * jitter;
 		spark->m_height = size;
 		spark->m_unk0x34 = 0.05f;
 		spark->m_width = size;
@@ -1120,18 +1120,18 @@ void* ExplosionBoulder::EmitParticle()
 	LegoFloat size;
 	if (m_frameStep != 0) {
 		GameRandomState* random = GetGameRandomState();
-		LegoFloat first = DecompThiscallFunction(&GetFoyerSceneRandomUnit, &GetGameRandomState()->m_floatStreams[1]) * 0.8f - 0.4f;
-		LegoFloat second = DecompThiscallFunction(&GetFoyerSceneRandomUnit, &GetGameRandomState()->m_floatStreams[1]) * 0.8f - 0.4f;
-		offset.m_z = DecompThiscallFunction(&GetFoyerSceneRandomUnit, &random->m_floatStreams[1]) * 0.8f - 0.4f;
+		LegoFloat first = GetGameRandomState()->m_floatStreams[1].NextUnit() * 0.8f - 0.4f;
+		LegoFloat second = GetGameRandomState()->m_floatStreams[1].NextUnit() * 0.8f - 0.4f;
+		offset.m_z = random->m_floatStreams[1].NextUnit() * 0.8f - 0.4f;
 		offset.m_x = second;
 		offset.m_y = first;
 		size = 1.0f;
 	}
 	else {
 		GameRandomState* random = GetGameRandomState();
-		LegoFloat first = DecompThiscallFunction(&GetFoyerSceneRandomUnit, &GetGameRandomState()->m_floatStreams[1]) * 0.6f - 0.3f;
-		LegoFloat second = DecompThiscallFunction(&GetFoyerSceneRandomUnit, &GetGameRandomState()->m_floatStreams[1]) * 0.6f - 0.3f;
-		offset.m_z = DecompThiscallFunction(&GetFoyerSceneRandomUnit, &random->m_floatStreams[1]) * 0.6f - 0.3f;
+		LegoFloat first = GetGameRandomState()->m_floatStreams[1].NextUnit() * 0.6f - 0.3f;
+		LegoFloat second = GetGameRandomState()->m_floatStreams[1].NextUnit() * 0.6f - 0.3f;
+		offset.m_z = random->m_floatStreams[1].NextUnit() * 0.6f - 0.3f;
 		offset.m_x = second;
 		offset.m_y = first;
 		size = 0.25f;

@@ -327,7 +327,8 @@ TerrainOcclusion::TerrainOcclusion(const LegoChar* p_path, Terrain* p_terrain, L
 		m_levelCount * m_mapCount * sizeof(TerrainOcclusionMap),
 		"Occlusion quad trees"
 	);
-	m_visibilityData = (LegoU8*) GetMemoryHeap()->Allocate(m_visibilityBytes, "Occlusion quad tree visibility data");
+	MemoryHeap* heap = GetMemoryHeap();
+	m_visibilityData = (LegoU8*) heap->Allocate(m_visibilityBytes, "Occlusion quad tree visibility data");
 	FillMemoryBlock(m_visibilityData, 0, m_visibilityBytes);
 	TerrainOcclusionMap* map = m_maps;
 	LegoU8* bits = m_visibilityData;
@@ -392,15 +393,18 @@ TerrainOcclusion::~TerrainOcclusion()
 		m_packet = NULL;
 	}
 	for (LegoS32 level = m_levelCount - 1; level >= 0; level--) {
-		GetMemoryHeap()->Free(m_levelNodes[level]);
+		MemoryHeap* heap = GetMemoryHeap();
+		heap->Free(m_levelNodes[level]);
 	}
-	GetMemoryHeap()->Free(m_visibilityData);
+	MemoryHeap* heap = GetMemoryHeap();
+	heap->Free(m_visibilityData);
 	GetMemoryHeap()->Free(m_maps);
 	if (m_hiddenTileMaps != NULL) {
 		GetMemoryHeap()->Free(m_hiddenTileMaps);
 	}
 	if (m_hiddenTiles != NULL) {
-		GetMemoryHeap()->Free(m_hiddenTiles);
+		MemoryHeap* heap = GetMemoryHeap();
+		heap->Free(m_hiddenTiles);
 	}
 	g_unk0x0067bafc = NULL;
 }

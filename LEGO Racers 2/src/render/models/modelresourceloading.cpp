@@ -172,7 +172,8 @@ LegoU8 ModelResource::ReadModelCollisionChunk(WinFile* p_file, LegoU32 p_tag, Le
 		m_collisionData = NULL;
 		return 2;
 	}
-	m_collisionData = GetMemoryHeap()->Allocate(m_collisionDataSize, "New Collision Data");
+	MemoryHeap* heap = GetMemoryHeap();
+	m_collisionData = heap->Allocate(m_collisionDataSize, "New Collision Data");
 	p_file->Read(m_collisionData, m_collisionDataSize, 1);
 #if LR2_SWAP_ON_LOAD
 	// Before Relocate turns the stored offsets into pointers. (Relocate also

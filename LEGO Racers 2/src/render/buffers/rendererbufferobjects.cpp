@@ -312,7 +312,8 @@ LegoBool32 RendererVertexStorage::Initialize(
 	m_nextVertex = 0;
 	Application* application = GetApplication();
 	DecompThiscallVoid(&application->m_vtable->m_action0x58, application);
-	m_base = (LegoU8*) GetMemoryHeap()->Allocate(m_capacity, "Local copy of vertex buffer");
+	MemoryHeap* heap = GetMemoryHeap();
+	m_base = (LegoU8*) heap->Allocate(m_capacity, "Local copy of vertex buffer");
 	return TRUE;
 }
 

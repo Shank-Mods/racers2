@@ -199,7 +199,7 @@ static inline const Vector3* GetWorldSnowCameraPosition(GameObject* p_camera)
 static inline const Matrix3* GetWorldSnowCameraRotation(GameObject* p_camera)
 {
 	PhysicalLifecycleState* state = WorldSnowCameraState(p_camera);
-	return state->GetTransformDispatch()->m_rotation(state, NULL);
+	return DecompThiscall(&WorldSnowCameraState(p_camera)->GetTransformDispatch()->m_rotation, state);
 }
 
 // Snow falls only while the camera is outdoors: not in a covered terrain
@@ -442,10 +442,10 @@ LegoU32 __fastcall UpdateWorldSnowSystem(void* p_object, void*)
 	low.m_z = low.m_z - 25.0f;
 
 	if (snow->m_gustTimer == -300) {
-		if (GetFoyerSceneRandomUnit(WorldSnowRandomStream(), NULL) > 0.995f) {
+		if (WorldSnowRandomStream()->NextUnit() > 0.995f) {
 			LegoFloat fall = snow->m_straightFall == 1 ? -0.15f : -0.1f;
-			LegoFloat first = (GetFoyerSceneRandomUnit(WorldSnowRandomStream(), NULL) - 0.5f) * 0.2f;
-			LegoFloat second = (GetFoyerSceneRandomUnit(WorldSnowRandomStream(), NULL) - 0.5f) * 0.2f;
+			LegoFloat first = (WorldSnowRandomStream()->NextUnit() - 0.5f) * 0.2f;
+			LegoFloat second = (WorldSnowRandomStream()->NextUnit() - 0.5f) * 0.2f;
 			snow->m_windStep.m_x = first;
 			snow->m_windStep.m_y = fall;
 			snow->m_windStep.m_z = second;
@@ -667,7 +667,7 @@ void __fastcall RenderWorldSnowSystem(void* p_object, void*, LegoU32)
 
 // Releases the lens flake sprites, returns the flakes to the particle pool
 // and frees their list, and releases the two textures.
-// STUB: LEGORACERS2 0x0046e5c0
+// FUNCTION: LEGORACERS2 0x0046e5c0
 void __fastcall ShutdownWorldSnowSystem(void* p_object, void*)
 {
 	WorldSnowSystem* snow = (WorldSnowSystem*) p_object;
@@ -682,7 +682,8 @@ void __fastcall ShutdownWorldSnowSystem(void* p_object, void*)
 	}
 	snow->m_count = 0;
 	if (snow->m_flakes != NULL) {
-		GetMemoryHeap()->Free(snow->m_flakes);
+		MemoryHeap* heap = GetMemoryHeap();
+		heap->Free(snow->m_flakes);
 	}
 	snow->m_flakes = NULL;
 	g_displayRenderer->ReleaseTextureResourceReference(snow->m_textures[1], 1);

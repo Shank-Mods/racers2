@@ -98,9 +98,17 @@ static inline const Vector3* StatePosition(PhysicalLifecycleState* p_state)
 	return p_state->GetTransformDispatch()->m_position(p_state, NULL);
 }
 
+// A child object's position, in retail's in-line shape (state as `this`,
+// table read through the object again).
+inline static const Vector3* ObjectPosition(GameObject* p_object)
+{
+	PhysicalLifecycleState* state = ObjectState(p_object);
+	return DecompThiscall(&ObjectState(p_object)->GetTransformDispatch()->m_position, state);
+}
+
 static inline const Matrix3* StateRotation(PhysicalLifecycleState* p_state)
 {
-	return p_state->GetTransformDispatch()->m_rotation(p_state, NULL);
+	return DecompThiscall(&p_state->GetTransformDispatch()->m_rotation, p_state);
 }
 
 static inline const Quaternion* StateOrientation(PhysicalLifecycleState* p_state)
@@ -1264,8 +1272,8 @@ void LegoCar::ApplyForwardImpulse(LegoFloat p_strength)
 // STUB: LEGORACERS2 0x00443830
 void LegoCar::GetRearWheelsCentre(Vector3* p_result)
 {
-	*p_result = *StatePosition(ObjectState(m_wheels[2]));
-	const Vector3* other = StatePosition(ObjectState(m_wheels[3]));
+	*p_result = *ObjectPosition(m_wheels[2]);
+	const Vector3* other = ObjectPosition(m_wheels[3]);
 	p_result->m_x = (other->m_x + p_result->m_x) * 0.5f;
 	p_result->m_y = (other->m_y + p_result->m_y) * 0.5f;
 	p_result->m_z = (other->m_z + p_result->m_z) * 0.5f;

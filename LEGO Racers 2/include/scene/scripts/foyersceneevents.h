@@ -33,6 +33,9 @@ struct FoyerSceneEventPrefix {
 	LegoU32 m_hasAttachedTarget;
 	void* m_attachedTarget;
 	LegoFloat m_attachedOffset[3]; // 0x88, copied in by AttachFoyerSceneEventTarget
+
+	void SetAnimation(const LegoChar* p_animationName, LegoFloat p_weight, LegoFloat p_duration);
+	void SetFaceState(LegoU32 p_faceState, LegoFloat p_duration);
 };
 
 // One scene actor ("$setactor"): scenes keep 12 of them 0x94 bytes apart. A
@@ -55,7 +58,6 @@ FoyerSceneEventPrefix* __fastcall InitializeFoyerSceneEvent(FoyerSceneEventPrefi
 void __fastcall SetFoyerSceneEventTarget(FoyerSceneEventPrefix*, void*, void* p_target);
 void __fastcall SetFoyerSceneEventReady(FoyerSceneEventPrefix*, void*);
 void __fastcall StartFoyerSceneActor(FoyerSceneEventPrefix*, void*);
-void __fastcall SetFoyerSceneEventAnimation(FoyerSceneEventPrefix*, void*, const LegoChar*, LegoFloat, LegoFloat);
 void __fastcall UpdateFoyerSceneEntry(FoyerSceneEventPrefix*, void*, LegoFloat p_elapsedSeconds);
 void __fastcall UpdateFoyerSceneEvents(FoyerSceneResourceView*, void*, LegoFloat p_elapsedSeconds);
 

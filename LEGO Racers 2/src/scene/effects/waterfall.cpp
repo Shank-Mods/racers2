@@ -145,7 +145,7 @@ inline LegoS32 RoundWaterFallValue(LegoFloat p_value)
 
 inline LegoFloat NextWaterFallRandomUnit()
 {
-	return GetFoyerSceneRandomUnit(&GetGameRandomState()->m_floatStreams[1], NULL);
+	return GetGameRandomState()->m_floatStreams[1].NextUnit();
 }
 
 // The same stream stepped in line, as retail does in some places.

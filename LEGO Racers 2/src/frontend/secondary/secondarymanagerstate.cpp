@@ -30,12 +30,11 @@ SecondaryManagerMediaSlot* SecondaryManagerMediaState::GetSlot(LegoU32 p_index)
 	return (SecondaryManagerMediaSlot*) ((LegoU8*) this + 4 + p_index * sizeof(SecondaryManagerMediaSlot));
 }
 
-// STUB: LEGORACERS2 0x0042b2c0
+// FUNCTION: LEGORACERS2 0x0042b2c0
 LegoBool32 SecondaryManagerMediaState::HasActiveSlot()
 {
-	LegoU32 index;
-	for (index = 0; index < 4; ++index) {
-		SecondaryManagerMediaSlot* slot = GetSlot(index);
+	for (LegoS32 index = 0; index < 4; ++index) {
+		SecondaryManagerMediaSlot* slot = &m_slots[index];
 		// Newly pressed input only (the change masks): a button still held
 		// from the previous menu choice must not dismiss a message box.
 		if (IsSlotEnabled(index) && (slot->m_stateChangeMask != 0 || slot->m_resourceChangeMask != 0)) {

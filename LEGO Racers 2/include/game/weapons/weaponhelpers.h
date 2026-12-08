@@ -36,11 +36,10 @@ inline void StopWeaponThroughTable(GameObject* p_weapon)
 }
 
 // The base weapon routines (weaponclasses.cpp).
-LegoU32 __fastcall UpdateWeapon(GameObject*, void*, LegoFloat);   // 481470
-void __fastcall FireWeapon(GameObject*, void*, void*);            // 4814b0
-void __fastcall StopWeapon(GameObject*, void*);                   // 481500
-void __fastcall CarDisplayModelRemove(GameObject*, void*);        // 4bcef0
-LegoFloat __fastcall GetFoyerSceneRandomUnit(GameFloatRandom*, void*); // 43bcb0
+LegoU32 __fastcall UpdateWeapon(GameObject*, void*, LegoFloat); // 481470
+void __fastcall FireWeapon(GameObject*, void*, void*);          // 4814b0
+void __fastcall StopWeapon(GameObject*, void*);                 // 481500
+void __fastcall CarDisplayModelRemove(GameObject*, void*);      // 4bcef0
 
 // The renderer's first sorted draw list (DisplayRenderer +0x7c). Kind 3
 // draws a quad record; kind 2 a particle record.
@@ -59,7 +58,7 @@ inline LegoFloat NextWeaponRandomUnit()
 	if (random->m_unk0x48 == 0) {
 		return 0.0f;
 	}
-	return GetFoyerSceneRandomUnit(&random->m_floatStreams[0], NULL);
+	return random->m_floatStreams[0].NextUnit();
 }
 
 // A value in [-p_range, p_range), or 0 while the generator is off.
@@ -69,7 +68,7 @@ inline LegoFloat NextWeaponRandomSpread(LegoFloat p_range)
 	if (random->m_unk0x48 == 0) {
 		return 0.0f;
 	}
-	return GetFoyerSceneRandomUnit(&random->m_floatStreams[0], NULL) * p_range * 2.0f - p_range;
+	return random->m_floatStreams[0].NextUnit() * p_range * 2.0f - p_range;
 }
 
 // Retail converts with fistp (round to nearest); the colour byte is the low

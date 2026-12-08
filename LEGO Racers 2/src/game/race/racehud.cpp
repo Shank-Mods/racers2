@@ -10,7 +10,7 @@
 // (0x004302c0), ClearFoyerSceneObjectOverlays (0x00432d90),
 // PrepareFoyerSceneSelection (0x00433050), ResetFoyerSceneStateObjects
 // (0x00433090) in frontend/foyer/foyermanagerstate.cpp, and
-// GetSecondaryProgressLayoutPosition (0x0042dd40, a position of the table),
+// RaceHudPositions::GetPosition (0x0042dd40, a position of the table),
 // RefreshSecondaryProgressWidget (0x00430090) and RefreshSecondaryModeWidgets
 // (0x00433130) in frontend/secondary/secondarymanagerlifecycle.cpp.
 
@@ -61,7 +61,6 @@
 #include "game/modes/bonusgamemanager.h"
 
 // Defined with the older names listed above.
-const LegoFloat* __fastcall GetSecondaryProgressLayoutPosition(const void*, void*, LegoU32); // 42dd40
 void __fastcall RefreshSecondaryProgressWidget(void*, void*);                                // 430090
 void ClearFoyerSceneObjectOverlays(GameObject*);                                             // 432d90
 GameObject* __cdecl FindGameObjectByName(const LegoChar*, LegoU32, const LegoU32*);          // 4a37f0
@@ -144,7 +143,7 @@ static inline BitmapFont* GetRaceHudFont()
 
 static inline const LegoFloat* GetRaceHudPosition(const RaceHudManager* p_manager, LegoU32 p_index)
 {
-	return GetSecondaryProgressLayoutPosition(&p_manager->m_positions, NULL, p_index);
+	return p_manager->m_positions.GetPosition(p_index);
 }
 
 static inline const LegoFloat* GetRaceHudPosition(const RaceHud* p_hud, LegoU32 p_index)
@@ -1149,7 +1148,7 @@ void RaceHud::ShowRaceHudDisplay()
 	m_texts[1]->SetScale(scale);
 	m_texts[2]->SetScale(scale);
 	m_texts[3]->SetScale(scale);
-	RefreshSecondaryProgressWidget(this, NULL);
+	DecompThiscallFunctionVoid(&RefreshSecondaryProgressWidget, this);
 	if (manager->m_mode != 1 && session->m_mode != 5) {
 		for (LegoS32 cell = 0; cell < 5; ++cell) {
 			m_sprites[3 + cell]->SetVisible(1);
@@ -1605,7 +1604,7 @@ void RaceHud::UpdateRaceHudBonusTime()
 extern const LegoFloat g_raceHudBestLapMessageSeconds;
 
 // Mode 5: "best lap" for 3.83 seconds after a lap faster than the last best.
-// STUB: LEGORACERS2 0x00430bf0
+// FUNCTION: LEGORACERS2 0x00430bf0
 void RaceHud::UpdateRaceHudBestLapMessage(LegoFloat p_elapsed)
 {
 	if (GetGameControllerSession()->m_mode != 5) {

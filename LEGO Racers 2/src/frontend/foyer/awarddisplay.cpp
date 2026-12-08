@@ -229,12 +229,12 @@ LegoU32 AwardDisplay::IsAwardEarned()
 	case 4:
 	case 5:
 	case 6:
-		return IsFoyerBonusProgressSet(progress, NULL, world, m_kind - 4);
+		return DecompThiscallFunction(&IsFoyerBonusProgressSet, progress, world, m_kind - 4);
 	case 7:
 		if (world == 4) {
 			return *(const LegoU32*) (playerData + 0x1e00);
 		}
-		return IsFoyerModeProgressMapped((const LegoU32*) (playerData + 0x1dfc), NULL, world);
+		return DecompThiscallFunction(&IsFoyerModeProgressMapped, (const LegoU32*) (playerData + 0x1dfc), world);
 	default:
 		return 0;
 	}

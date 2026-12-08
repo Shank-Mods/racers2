@@ -7,9 +7,10 @@
 #include "frontend/secondary/secondarymenuinteraction.h"
 #include "frontend/secondary/secondarymessagebox.h"
 #include "frontend/secondary/secondarysavedgame.h"
-#include "game/modes/bonusgamemanager.h"
 #include "game/modes/battlemanager.h"
+#include "game/modes/bonusgamemanager.h"
 #include "game/objects/gameobjectdispatch.h"
+#include "game/race/racehud.h"
 #include "game/session/storymanager.h"
 #include "math/floatabs.h"
 #include "math/floatround.h"
@@ -689,10 +690,11 @@ static SecondaryCarCollisionStore* __fastcall ConstructSecondaryCarCollisionStor
 	return p_store;
 }
 
-// STUB: LEGORACERS2 0x00403510
+// FUNCTION: LEGORACERS2 0x00403510
 void SecondaryCarCollisionStore::Release()
 {
-	GetMemoryHeap()->Free(m_collisionData);
+	MemoryHeap* heap = GetMemoryHeap();
+	heap->Free(m_collisionData);
 }
 
 // STUB: LEGORACERS2 0x004035d0
@@ -2980,7 +2982,8 @@ void SecondaryManager::Remove()
 
 	for (LegoS32 dataIndex = 0x2d; dataIndex >= 0; --dataIndex) {
 		if (m_secondaryData[dataIndex] != NULL) {
-			GetMemoryHeap()->Free(m_secondaryData[dataIndex]);
+			MemoryHeap* heap = GetMemoryHeap();
+			heap->Free(m_secondaryData[dataIndex]);
 			m_secondaryData[dataIndex] = NULL;
 		}
 	}
@@ -3840,7 +3843,7 @@ void SecondaryManager::LoadLocalizedMenuResources()
 	}
 }
 
-// STUB: LEGORACERS2 0x0042a660
+// FUNCTION: LEGORACERS2 0x0042a660
 void SecondaryManager::ReleaseLocalizedMenuResources()
 {
 	if (m_unk0x4d0 != 0) {
@@ -3848,7 +3851,8 @@ void SecondaryManager::ReleaseLocalizedMenuResources()
 			m_unk0x4d4[index] = 0;
 		}
 		if (m_unk0x4d0 != 0) {
-			GetMemoryHeap()->Free((void*) m_unk0x4d0);
+			MemoryHeap* heap = GetMemoryHeap();
+			heap->Free((void*) m_unk0x4d0);
 			m_unk0x4d0 = 0;
 		}
 	}
@@ -3885,9 +3889,9 @@ void SecondaryManager::RefreshSecondaryResolution()
 }
 
 // FUNCTION: LEGORACERS2 0x0042dd40
-const LegoFloat* __fastcall GetSecondaryProgressLayoutPosition(const void* p_array, void*, LegoU32 p_index)
+const LegoFloat* RaceHudPositions::GetPosition(LegoU32 p_index) const
 {
-	return (const LegoFloat*) ((const LegoU8*) p_array + p_index * 8);
+	return m_values[p_index];
 }
 
 // STUB: LEGORACERS2 0x00430090
@@ -3911,12 +3915,11 @@ void __fastcall RefreshSecondaryProgressWidget(void* p_object, void*)
 		sprintf(text, "%d", DecompThiscallFunction(&GetFoyerModeProgressValue, &progress, mode));
 		records[mode]->InitializeNarrowText(text, 4, 0.0f);
 	}
-	const LegoU8* layout = *(const LegoU8**) (widget + 0x60) + 0x64;
+	const RaceHudPositions* layout = &(*(RaceHudManager**) (widget + 0x60))->m_positions;
 	for (LegoS32 positionIndex = 0; positionIndex < 3; ++positionIndex) {
-		const LegoFloat* first = DecompThiscallFunction(&GetSecondaryProgressLayoutPosition, layout, positionIndex * 2);
+		const LegoFloat* first = layout->GetPosition(positionIndex * 2);
 		LegoFloat position[2] = {first[0], first[1]};
-		const LegoFloat* second =
-			DecompThiscallFunction(&GetSecondaryProgressLayoutPosition, layout, 0x29 + positionIndex);
+		const LegoFloat* second = layout->GetPosition(0x29 + positionIndex);
 		position[0] += second[0];
 		position[1] += second[1];
 		records[positionIndex]->SetPosition(position, 0xffffffff);
@@ -4427,7 +4430,7 @@ SecondaryCarSelector* SecondaryCarSelector::Construct()
 	*(LegoU32*) (object + 4) = 0xffffffff;
 	*(LegoU32*) (object + 8) = 0xffffffff;
 	*(LegoU32*) (object + 0x14) = 0;
-	ConstructFoyerSkeletonRecord((FoyerSkeletonRecord*) (object + 0x8c), NULL);
+	DecompThiscallFunction(&ConstructFoyerSkeletonRecord, (FoyerSkeletonRecord*) (object + 0x8c));
 	DecompThiscallFunction(&ConstructSecondarySelectionGrid, object + 0x490, 800);
 	*(LegoU32*) (object + 0x27bc) = 0xffffffff;
 	*(LegoU32*) (object + 0x27dc) = 0xffffffff;

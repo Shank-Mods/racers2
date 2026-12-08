@@ -84,7 +84,7 @@ inline void EnterQuadVertexMode(DisplayRenderer* p_renderer, LegoU32 p_mode, Leg
 
 inline void InitializeDrawDefaults(DisplayRenderer* p_renderer, const BYTE* p_packet)
 {
-	p_renderer->m_vtable->m_action0xc8(p_renderer, NULL, ReadPacketWord(p_packet, 4));
+	DecompThiscallVoid(&p_renderer->m_vtable->m_action0xc8, p_renderer, ReadPacketWord(p_packet, 4));
 	p_renderer->m_drawDefaults.m_slots[0].m_mask = ReadPacketSignedWord(p_packet, 0x0c);
 	p_renderer->m_drawDefaults.m_slots[1].m_value = ReadPacketWord(p_packet, 0x10);
 	p_renderer->m_drawDefaults.m_slots[1].m_mask = ReadPacketSignedWord(p_packet, 0x0e);

@@ -280,7 +280,8 @@ GtcBlockCache::GtcBlockCache()
 		WinFile compressionInfo(g_compressionInfoPath, 0, NULL);
 		DWORD infoSize = compressionInfo.GetManagedSize();
 		m_recordCount = infoSize / sizeof(GtcChunkRecord);
-		m_records = (GtcChunkRecord*) GetMemoryHeap()->Allocate(infoSize, "sCompressedChunkInfo array");
+		MemoryHeap* heap = GetMemoryHeap();
+		m_records = (GtcChunkRecord*) heap->Allocate(infoSize, "sCompressedChunkInfo array");
 		compressionInfo.Read(m_records, infoSize, 1);
 #if LR2_SWAP_ON_LOAD
 		SwapGtcChunkRecords(m_records, m_recordCount);
@@ -289,15 +290,17 @@ GtcBlockCache::GtcBlockCache()
 	}
 }
 
-// STUB: LEGORACERS2 0x004a48e0
+// FUNCTION: LEGORACERS2 0x004a48e0
 GtcBlockCache::~GtcBlockCache()
 {
 	if (m_buffer != NULL) {
-		GetMemoryHeap()->Free(m_buffer);
+		MemoryHeap* heap = GetMemoryHeap();
+		heap->Free(m_buffer);
 		m_buffer = NULL;
 	}
 	if (m_records != NULL) {
-		GetMemoryHeap()->Free(m_records);
+		MemoryHeap* heap = GetMemoryHeap();
+		heap->Free(m_records);
 		m_records = NULL;
 	}
 }

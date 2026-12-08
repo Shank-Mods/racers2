@@ -99,9 +99,9 @@ LegoFloat NextCirclePoolRandom(GameFloatRandom* p_random)
 }
 
 // STUB: LEGORACERS2 0x0043bcb0
-LegoFloat __fastcall GetFoyerSceneRandomUnit(GameFloatRandom* p_random, void*)
+LegoFloat GameFloatRandom::NextUnit()
 {
-	return NextCirclePoolRandom(p_random) - 1.0f;
+	return NextCirclePoolRandom(this) - 1.0f;
 }
 
 // STUB: LEGORACERS2 0x00470430
@@ -132,7 +132,7 @@ LegoU32 __fastcall AddFoyerSceneSecondaryFxCircle(
 	record->m_state = 2;
 	record->m_position = *p_position;
 	record->m_unk0x34 = 0.3333333432674408f;
-	LegoFloat randomBase = DecompThiscallFunction(&GetFoyerSceneRandomUnit, random) * 0.5f + 0.5f;
+	LegoFloat randomBase = random->NextUnit() * 0.5f + 0.5f;
 	record->m_random0 = randomBase;
 	record->m_random1 = randomBase;
 	record->m_unk0x20[0] = *(LegoU32*) ((LegoU8*) p_manager + 0x408);
@@ -148,7 +148,7 @@ LegoU32 __fastcall AddFoyerSceneSecondaryFxCircle(
 	record->m_randomVectorZ = randomOffset->m_z;
 
 	if (p_fade == 0.0f) {
-		LegoFloat integerRandom = DecompThiscallFunction(&GetFoyerSceneRandomUnit, secondaryRandom);
+		LegoFloat integerRandom = secondaryRandom->NextUnit();
 		record->m_unk0x50 = 0x40400000;
 		record->m_unk0x54 = 2;
 		record->m_randomOffset = integerRandom * 4.0f + 2.0f;
@@ -157,8 +157,7 @@ LegoU32 __fastcall AddFoyerSceneSecondaryFxCircle(
 		LegoFloat halfFade = p_fade * 0.5f;
 		record->m_unk0x50 = *(LegoU32*) &p_fade;
 		record->m_unk0x54 = 2;
-		record->m_randomOffset =
-			DecompThiscallFunction(&GetFoyerSceneRandomUnit, secondaryRandom) * halfFade + halfFade;
+		record->m_randomOffset = secondaryRandom->NextUnit() * halfFade + halfFade;
 	}
 	return 1;
 }
@@ -169,9 +168,9 @@ Vector3* __fastcall GenerateFoyerSceneRandomVector(void* p_randomVector, void*, 
 	FoyerSceneRandomVectorView* randomVector = (FoyerSceneRandomVectorView*) p_randomVector;
 	GameFloatRandom* random = &GetGameRandomState()->m_floatStreams[1];
 	LegoFloat radius = p_range * 0.003f;
-	LegoFloat x = DecompThiscallFunction(&GetFoyerSceneRandomUnit, random) * radius;
-	LegoFloat y = DecompThiscallFunction(&GetFoyerSceneRandomUnit, random) * radius;
-	LegoFloat z = DecompThiscallFunction(&GetFoyerSceneRandomUnit, random) * radius;
+	LegoFloat x = random->NextUnit() * radius;
+	LegoFloat y = random->NextUnit() * radius;
+	LegoFloat z = random->NextUnit() * radius;
 	randomVector->m_value.m_x = x + x - radius;
 	randomVector->m_value.m_y = y + y - radius;
 	randomVector->m_value.m_z = z + z - radius;

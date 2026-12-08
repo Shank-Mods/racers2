@@ -579,11 +579,9 @@ void __fastcall StartShockwaveSnowCloud(ShockwaveSnowCloud* p_cloud, void*, Lego
 		if (flake == NULL) {
 			break;
 		}
-		LegoFloat around = DecompThiscallFunction(&GetFoyerSceneRandomUnit, &GetGameRandomState()->m_floatStreams[1]) *
-						   (3.14159274f + 3.14159274f);
-		LegoFloat down = DecompThiscallFunction(&GetFoyerSceneRandomUnit, &GetGameRandomState()->m_floatStreams[1]) *
-						 (3.14159274f + 3.14159274f);
-		LegoFloat distance = DecompThiscallFunction(&GetFoyerSceneRandomUnit, &GetGameRandomState()->m_floatStreams[1]) * 5.0f + 10.0f;
+		LegoFloat around = GetGameRandomState()->m_floatStreams[1].NextUnit() * (3.14159274f + 3.14159274f);
+		LegoFloat down = GetGameRandomState()->m_floatStreams[1].NextUnit() * (3.14159274f + 3.14159274f);
+		LegoFloat distance = GetGameRandomState()->m_floatStreams[1].NextUnit() * 5.0f + 10.0f;
 		Vector3 offset;
 		offset.m_x = (LegoFloat) sin(around) * (LegoFloat) sin(down) * distance;
 		offset.m_y = -((LegoFloat) cos(down) * distance);

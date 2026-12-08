@@ -19,7 +19,8 @@ ModelSkin::ModelSkin(ModelResource* p_model, WinFile* p_file)
 	SwapInPlace32(&m_unk0x0c); // the blend vertex count
 	SwapInPlace32(&bytes);
 #endif
-	m_blendVertices = GetMemoryHeap()->Allocate(bytes, "blend vertices");
+	MemoryHeap* heap = GetMemoryHeap();
+	m_blendVertices = heap->Allocate(bytes, "blend vertices");
 	p_file->Read(m_blendVertices, bytes, 1);
 	p_file->Read(&m_groupCount, 4, 1);
 #if LR2_SWAP_ON_LOAD
@@ -35,7 +36,8 @@ ModelSkin::ModelSkin(ModelResource* p_model, WinFile* p_file)
 		SwapInPlace32(&group->m_vertexCount);
 		SwapInPlace32(&bytes);
 #endif
-		group->m_lookupData = GetMemoryHeap()->Allocate(bytes, "BlendVertex lookup array");
+		MemoryHeap* heap = GetMemoryHeap();
+		group->m_lookupData = heap->Allocate(bytes, "BlendVertex lookup array");
 		p_file->Read(group->m_lookupData, bytes, 1);
 #if LR2_SWAP_ON_LOAD
 		SwapArray16(group->m_lookupData, bytes / 2); // u16 blend vertex index per vertex

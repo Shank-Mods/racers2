@@ -22,7 +22,7 @@ DECOMP_STATIC_ASSERT(offsetof(CharacterCollisionParticleManager, m_texture) == 0
 static inline LegoFloat NextCharacterImpactRandom()
 {
 	GameFloatRandom* stream = &GetGameRandomState()->m_floatStreams[1];
-	return GetFoyerSceneRandomUnit(stream, NULL);
+	return stream->NextUnit();
 }
 
 void __fastcall AddCharacterCollisionParticle(

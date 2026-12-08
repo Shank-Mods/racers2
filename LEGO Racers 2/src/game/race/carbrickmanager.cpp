@@ -97,7 +97,7 @@ static inline LegoFloat NextBrickRandom()
 	if (random->m_unk0x48 == 0) {
 		return 0.0f;
 	}
-	return GetFoyerSceneRandomUnit(&random->m_floatStreams[0], NULL);
+	return random->m_floatStreams[0].NextUnit();
 }
 
 static inline LegoBool32 SupportsExtendedTextureStages()

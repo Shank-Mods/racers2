@@ -3,12 +3,13 @@
 #include "memory/memoryheap.h"
 #include "render/core/renderer.h"
 
-// STUB: LEGORACERS2 0x004a9710
+// FUNCTION: LEGORACERS2 0x004a9710
 void ModelResourceReferences::Allocate(LegoS16 p_textureCount, LegoS16 p_materialCount)
 {
 	m_textureCount = p_textureCount;
 	m_materialCount = p_materialCount;
-	m_ids = (LegoS16*) GetMemoryHeap()->Allocate((m_textureCount + m_materialCount) * 2, "Model resources");
+	MemoryHeap* heap = GetMemoryHeap();
+	m_ids = (LegoS16*) heap->Allocate((m_textureCount + m_materialCount) * 2, "Model resources");
 }
 
 // FUNCTION: LEGORACERS2 0x004a9750

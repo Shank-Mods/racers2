@@ -27,7 +27,8 @@ void ModelResource::ReleaseShadowData()
 				shadow->m_geometryReferenceMask &= ~mask;
 				if (shadow->m_geometryReferenceMask == 0) {
 					if (shadow->m_edgeRecords != NULL) {
-						GetMemoryHeap()->Free(shadow->m_edgeRecords);
+						MemoryHeap* heap = GetMemoryHeap();
+						heap->Free(shadow->m_edgeRecords);
 					}
 					if (shadow->m_faceRecords != NULL) {
 						GetMemoryHeap()->Free(shadow->m_faceRecords);
@@ -80,7 +81,8 @@ void __fastcall ReadModelShadowChunk(
 #if LR2_SWAP_ON_LOAD
 	SwapInPlace32(&shadow->m_faceRecordCount);
 #endif
-	shadow->m_faceRecords = (Vector3*) GetMemoryHeap()->Allocate(shadow->m_faceRecordCount * 0x0c, "Shadow face info");
+	MemoryHeap* heap = GetMemoryHeap();
+	shadow->m_faceRecords = (Vector3*) heap->Allocate(shadow->m_faceRecordCount * 0x0c, "Shadow face info");
 	p_file->Read(shadow->m_faceRecords, shadow->m_faceRecordCount * 0x0c, 1);
 #if LR2_SWAP_ON_LOAD
 	SwapArray32(shadow->m_faceRecords, shadow->m_faceRecordCount * 3);

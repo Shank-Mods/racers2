@@ -494,7 +494,8 @@ LegoBool32 ControllerRecordingService::Initialize(
 	m_sessionRecords =
 		GetMemoryHeap()->Allocate(m_sessionCapacity * sizeof(ControllerRecordingSessionRecord), "Network sessions");
 	m_deviceRecords = GetMemoryHeap()->Allocate(m_deviceCapacity * 0x90, "Network devices");
-	m_serviceProviderRecords = GetMemoryHeap()->Allocate(m_serviceProviderCapacity * 0x9c, "Network service providers");
+	MemoryHeap* heap = GetMemoryHeap();
+	m_serviceProviderRecords = heap->Allocate(m_serviceProviderCapacity * 0x9c, "Network service providers");
 
 	((ControllerRecordingObjectMap*) ((LegoU8*) this + 0x70))
 		->Initialize(
@@ -571,19 +572,23 @@ void ControllerRecordingService::Shutdown()
 		m_primaryProvider = NULL;
 	}
 	if (m_serviceProviderRecords != NULL) {
-		GetMemoryHeap()->Free(m_serviceProviderRecords);
+		MemoryHeap* heap = GetMemoryHeap();
+		heap->Free(m_serviceProviderRecords);
 		m_serviceProviderRecords = NULL;
 	}
 	if (m_records != NULL) {
-		GetMemoryHeap()->Free(m_records);
+		MemoryHeap* heap = GetMemoryHeap();
+		heap->Free(m_records);
 		m_records = NULL;
 	}
 	if (m_sessionRecords != NULL) {
-		GetMemoryHeap()->Free(m_sessionRecords);
+		MemoryHeap* heap = GetMemoryHeap();
+		heap->Free(m_sessionRecords);
 		m_sessionRecords = NULL;
 	}
 	if (m_deviceRecords != NULL) {
-		GetMemoryHeap()->Free(m_deviceRecords);
+		MemoryHeap* heap = GetMemoryHeap();
+		heap->Free(m_deviceRecords);
 		m_deviceRecords = NULL;
 	}
 }
@@ -1350,7 +1355,8 @@ LegoU32 ControllerRecordingService::HandleDirectPlayMessage(void* p_messageRecor
 		}
 
 		const LegoChar allocationTag[] = "DirectPlay peer info";
-		DPN_PLAYER_INFO* info = (DPN_PLAYER_INFO*) GetMemoryHeap()->AllocateFromEnd(infoSize, allocationTag);
+		MemoryHeap* heap = GetMemoryHeap();
+		DPN_PLAYER_INFO* info = (DPN_PLAYER_INFO*) heap->AllocateFromEnd(infoSize, allocationTag);
 		FillMemoryBlock(info, 0, infoSize);
 		info->dwSize = 0x18;
 		result = peer->GetPeerInfo(create->dpnidPlayer, info, &infoSize, 0);

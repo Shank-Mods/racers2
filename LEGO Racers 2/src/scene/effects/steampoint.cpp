@@ -62,7 +62,7 @@ static inline LegoS32 RoundSteamPointValue(LegoFloat p_value)
 
 static inline LegoFloat NextSteamPointRandomUnit()
 {
-	return GetFoyerSceneRandomUnit(&GetGameRandomState()->m_floatStreams[1], NULL);
+	return GetGameRandomState()->m_floatStreams[1].NextUnit();
 }
 
 void __fastcall InitializeSteamPoint(GameObject* p_object, void*);
@@ -198,7 +198,7 @@ void __fastcall InitializeSteamPoint(GameObject* p_object, void*)
 }
 
 // PS2 SteamPoint::ShutDownObject.
-// STUB: LEGORACERS2 0x004d0400
+// FUNCTION: LEGORACERS2 0x004d0400
 void __fastcall RemoveSteamPoint(GameObject* p_object, void*)
 {
 	SteamPoint* steam = (SteamPoint*) p_object;
@@ -213,7 +213,8 @@ void __fastcall RemoveSteamPoint(GameObject* p_object, void*)
 		} while (index < steam->m_particleCount);
 	}
 	steam->m_particleCount = 0;
-	GetMemoryHeap()->Free(steam->m_particles);
+	MemoryHeap* heap = GetMemoryHeap();
+	heap->Free(steam->m_particles);
 	steam->m_particles = NULL;
 	g_displayRenderer->ReleaseTextureResourceReference(steam->m_texture, 1);
 	steam->Remove();

@@ -251,7 +251,7 @@ void __fastcall FoyerSceneResourceInitialize(GameObject* p_object, void*)
 		for (i = 0; i < resource->m_unk0x9b8; ++i) {
 			FoyerSceneObjectView* child = (FoyerSceneObjectView*) resource->m_objects[i];
 			if (child->m_type == 2) {
-				child->m_vtable->m_update(child, NULL);
+				DecompThiscallVoid(&child->m_vtable->m_update, child);
 			}
 		}
 
@@ -304,7 +304,7 @@ void __fastcall FoyerSceneResourceRemove(GameObject* p_object, void*)
 
 void __fastcall ActivateFoyerSceneEvents(FoyerSceneResource*, void*); // 47fd10
 
-// STUB: LEGORACERS2 0x0047f420
+// FUNCTION: LEGORACERS2 0x0047f420
 LegoU32 __fastcall FoyerSceneResourceUpdate(GameObject* p_object, void*, LegoFloat p_elapsedSeconds)
 {
 	// States (PS2 EventList): 1 start, 2 play the script, 3 yes/no question,
@@ -317,9 +317,13 @@ LegoU32 __fastcall FoyerSceneResourceUpdate(GameObject* p_object, void*, LegoFlo
 		((SecondaryFxManager*) g_gameController.m_secondaryFxManager)->m_state->SetMode(2, 0.0f);
 		return 1;
 	case 2:
-		return UpdateFoyerSceneTransition((FoyerSceneResourceView*) resource, NULL, p_elapsedSeconds);
+		return DecompThiscallFunction(
+			&UpdateFoyerSceneTransition,
+			(FoyerSceneResourceView*) resource,
+			p_elapsedSeconds
+		);
 	case 3:
-		return UpdateFoyerSceneFade((FoyerSceneResourceView*) resource, NULL, p_elapsedSeconds);
+		return DecompThiscallFunction(&UpdateFoyerSceneFade, (FoyerSceneResourceView*) resource, p_elapsedSeconds);
 	case 4:
 		return DecompThiscallFunction(&UpdateFoyerSceneHold, (FoyerSceneResourceView*) resource, p_elapsedSeconds);
 	default:

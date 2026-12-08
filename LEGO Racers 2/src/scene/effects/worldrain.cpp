@@ -197,13 +197,13 @@ static inline PhysicalLifecycleState* WorldRainCameraState(GameObject* p_camera)
 static inline const Vector3* GetWorldRainCameraPosition(GameObject* p_camera)
 {
 	PhysicalLifecycleState* state = WorldRainCameraState(p_camera);
-	return state->GetTransformDispatch()->m_position(state, NULL);
+	return DecompThiscall(&WorldRainCameraState(p_camera)->GetTransformDispatch()->m_position, state);
 }
 
 static inline const Matrix3* GetWorldRainCameraRotation(GameObject* p_camera)
 {
 	PhysicalLifecycleState* state = WorldRainCameraState(p_camera);
-	return state->GetTransformDispatch()->m_rotation(state, NULL);
+	return DecompThiscall(&WorldRainCameraState(p_camera)->GetTransformDispatch()->m_rotation, state);
 }
 
 // Rain falls only while the camera is outdoors: not in a covered terrain
@@ -996,7 +996,8 @@ void __fastcall ShutdownWorldRainSystem(void* p_object, void*)
 	g_displayRenderer->ReleaseTextureResourceReference(rain->m_streakTexture, 1);
 	g_displayRenderer->ReleaseAuxiliaryResource(rain->m_material);
 	if (rain->m_drops != NULL) {
-		GetMemoryHeap()->Free(rain->m_drops);
+		MemoryHeap* heap = GetMemoryHeap();
+		heap->Free(rain->m_drops);
 	}
 }
 

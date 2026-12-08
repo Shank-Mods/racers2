@@ -107,7 +107,7 @@ void __fastcall ReleaseFoyerSceneEventState(void* p_eventStorage, void*)
 	}
 	DecompThiscallVoid(&state->m_vtable->m_remove, state);
 	if (state != NULL) {
-		state->m_vtable->m_destroy(state, NULL, 1);
+		DecompThiscall(&state->m_vtable->m_destroy, state, 1);
 	}
 	event->m_stateObject = NULL;
 }

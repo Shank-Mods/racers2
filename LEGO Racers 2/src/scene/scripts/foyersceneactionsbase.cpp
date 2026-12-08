@@ -118,9 +118,9 @@ void __fastcall BindFoyerActionPath(void* p_context, void*, SplinePath* p_path)
 }
 
 // FUNCTION: LEGORACERS2 0x0047c870
-void __fastcall SetFoyerSceneEventFaceState(void* p_event, void*, LegoU32 p_faceState, LegoFloat p_duration)
+void FoyerSceneEventPrefix::SetFaceState(LegoU32 p_faceState, LegoFloat p_duration)
 {
-	FoyerSceneEventPrefix* event = (FoyerSceneEventPrefix*) p_event;
+	FoyerSceneEventPrefix* event = this;
 	GameFloatRandom* random;
 	LegoU32 frame;
 	LegoU32 randomBits;
@@ -507,7 +507,12 @@ void __fastcall PrepareFoyerSceneSubtitleAction(void* p_action, void*)
 	LegoFloat characters = (LegoFloat) (LegoS32) CountNpcTextDisplayCharacters(text);
 	if (!(*duration - 0.5f >= characters * interval)) {
 		LegoFloat requiredDuration = characters * interval + 0.5f;
-		ShiftFoyerActionTimes(scene, NULL, *duration + *(LegoFloat*) (bytes + 8), requiredDuration - *duration);
+		DecompThiscallFunctionVoid(
+			&ShiftFoyerActionTimes,
+			scene,
+			*duration + *(LegoFloat*) (bytes + 8),
+			requiredDuration - *duration
+		);
 		ScaleFoyerActionTimes(
 			scene,
 			NULL,
@@ -519,21 +524,15 @@ void __fastcall PrepareFoyerSceneSubtitleAction(void* p_action, void*)
 	}
 }
 
-// STUB: LEGORACERS2 0x004809b0
+// FUNCTION: LEGORACERS2 0x004809b0
 void __fastcall UpdateFoyerSceneSubtitleAction(void* p_action, void*)
 {
 	LegoU8* bytes = (LegoU8*) p_action;
 	if (*(LegoS32*) (bytes + 0x10) == -1) {
 		*(LegoU32*) (bytes + 0x10) = 0x3d;
 	}
-	SetNpcTextManagerTextByName(
-		g_gameController.m_npcTextManager,
-		NULL,
-		*(LegoU32*) (bytes + 0x10),
-		(const LegoChar*) (bytes + 0x14),
-		*(LegoFloat*) (bytes + 0x2c),
-		0
-	);
+	((NpcTextManager*) g_gameController.m_npcTextManager)
+		->SetTextByName(*(LegoU32*) (bytes + 0x10), (const LegoChar*) (bytes + 0x14), *(LegoFloat*) (bytes + 0x2c), 0);
 }
 
 // STUB: LEGORACERS2 0x004809e0
@@ -547,18 +546,13 @@ void __fastcall InitializeFoyerSceneAction3(void* p_action, void*, const LegoU32
 	words[12] = p_words[10];
 }
 
-// STUB: LEGORACERS2 0x00480a30
+// FUNCTION: LEGORACERS2 0x00480a30
 void __fastcall UpdateFoyerSceneAnimationAction(void* p_action, void*)
 {
 	LegoU8* bytes = (LegoU8*) p_action;
 	LegoU32* words = (LegoU32*) p_action;
-	SetFoyerSceneEventAnimation(
-		(FoyerSceneEventPrefix*) words[4],
-		NULL,
-		(const LegoChar*) (bytes + 0x14),
-		*(LegoFloat*) (bytes + 0x30),
-		*(LegoFloat*) (bytes + 0x2c)
-	);
+	((FoyerSceneEventPrefix*) words[4])
+		->SetAnimation((const LegoChar*) (bytes + 0x14), *(LegoFloat*) (bytes + 0x30), *(LegoFloat*) (bytes + 0x2c));
 }
 
 // FUNCTION: LEGORACERS2 0x00480a50
@@ -577,11 +571,11 @@ void __fastcall InitializeFoyerSceneAction4(void* p_action, void*, const LegoU32
 	memcpy(words + 4, p_words + 2, 3 * sizeof(LegoU32));
 }
 
-// STUB: LEGORACERS2 0x00480ab0
+// FUNCTION: LEGORACERS2 0x00480ab0
 void __fastcall UpdateFoyerSceneFaceAction(void* p_action, void*)
 {
 	LegoU32* words = (LegoU32*) p_action;
-	SetFoyerSceneEventFaceState((void*) words[4], NULL, words[5], *(LegoFloat*) &words[6]);
+	((FoyerSceneEventPrefix*) words[4])->SetFaceState(words[5], *(LegoFloat*) &words[6]);
 }
 
 // FUNCTION: LEGORACERS2 0x00480ad0

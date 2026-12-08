@@ -450,7 +450,7 @@ static void LoadLegoBergRacerSounds(LegoBergRacer* p_racer)
 	thud = WalkerField<AudioSourceRecord*>(body, 0x30c);
 	DecompThiscallVoid(&thud->m_vtable->m_setFlagsHigh, thud, 0x80);
 	thud = WalkerField<AudioSourceRecord*>(body, 0x30c);
-	thud->m_vtable->m_clearSourceFlag(thud, NULL);
+	DecompThiscallVoid(&thud->m_vtable->m_clearSourceFlag, thud);
 
 	WalkerField<LegoU32>(body, 0x338) = 2;
 	CharacterFootstepCue* cues = &WalkerField<CharacterFootstepCue>(body, 0x33c);

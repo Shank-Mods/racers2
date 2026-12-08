@@ -13,10 +13,10 @@ static inline void ReleaseControllerChild(GameObject** p_child)
 		return;
 	}
 
-	child->m_vtable->m_remove(child, NULL);
+	DecompThiscallVoid(&child->m_vtable->m_remove, child);
 	child = *p_child;
 	if (child != NULL) {
-		child->m_vtable->m_destroy(child, NULL, 1);
+		DecompThiscall(&child->m_vtable->m_destroy, child, 1);
 	}
 	*p_child = NULL;
 }

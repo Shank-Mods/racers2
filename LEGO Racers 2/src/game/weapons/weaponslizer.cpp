@@ -92,7 +92,7 @@ static inline PhysicalLifecycleState* ObjectBody(GameObject* p_object)
 
 static inline const Vector3* BodyPosition(PhysicalLifecycleState* p_body)
 {
-	return p_body->GetTransformDispatch()->m_position(p_body, NULL);
+	return DecompThiscall(&p_body->GetTransformDispatch()->m_position, p_body);
 }
 
 // Physical-state slot +0x24.
@@ -281,7 +281,8 @@ void __fastcall LaunchWeaponSlizer(GameObject* p_weapon, void*)
 {
 	WeaponSlizer* slizer = AsSlizer(p_weapon);
 	PhysicalLifecycleState* carBody = ObjectBody(slizer->m_owner->m_mobile);
-	const Matrix3* carRotation = DecompThiscall(&carBody->GetTransformDispatch()->m_rotation, carBody);
+	const Matrix3* carRotation =
+		DecompThiscall(&ObjectBody(slizer->m_owner->m_mobile)->GetTransformDispatch()->m_rotation, carBody);
 	slizer->m_launchDirection.m_x = carRotation->m_values[0][2];
 	slizer->m_launchDirection.m_y = carRotation->m_values[1][2];
 	slizer->m_launchDirection.m_z = carRotation->m_values[2][2];

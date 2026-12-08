@@ -44,7 +44,8 @@ void DisplayRenderer::ShutdownResources()
 	workList = m_resourceWorkList;
 	if (workList != NULL) {
 		if (workList->m_elements) {
-			GetMemoryHeap()->Free(workList->m_elements);
+			MemoryHeap* heap = GetMemoryHeap();
+			heap->Free(workList->m_elements);
 			workList->m_elements = NULL;
 		}
 		FreeHeapMemory(workList);
@@ -52,7 +53,8 @@ void DisplayRenderer::ShutdownResources()
 	m_deferredDraws.ReleaseStorage();
 	m_orderedDraws.ReleaseStorage();
 	m_bucketedDraws.ReleaseStorage();
-	GetMemoryHeap()->Free(m_resourceLookup);
+	MemoryHeap* heap = GetMemoryHeap();
+	heap->Free(m_resourceLookup);
 	GetMemoryHeap()->Free(m_resources0xa0);
 	GetMemoryHeap()->Free(m_resources0x98);
 	FreeHeapMemory(m_resourceCache);

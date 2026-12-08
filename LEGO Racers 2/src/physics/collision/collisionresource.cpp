@@ -356,11 +356,12 @@ void CollisionTriangleMesh::Allocate(LegoS32 p_vertexCount, LegoS32 p_triangleCo
 }
 
 // Frees the index list and the mesh and clears the bounds.
-// STUB: LEGORACERS2 0x00508e50
+// FUNCTION: LEGORACERS2 0x00508e50
 void CollisionCompoundTriangles::Clear()
 {
 	if (m_indices != NULL) {
-		GetMemoryHeap()->Free(m_indices);
+		MemoryHeap* heap = GetMemoryHeap();
+		heap->Free(m_indices);
 	}
 	m_mesh.Free();
 	m_indices = NULL;

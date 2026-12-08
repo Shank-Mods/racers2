@@ -45,7 +45,8 @@ void LocalizedStringTable::Load(const CharBuffer128* p_path, const LegoChar* p_s
 			m_bufferSize = size;
 		}
 	}
-	m_buffer = (LegoU8*) GetMemoryHeap()->Allocate(m_bufferSize, "Localisation strings buffer");
+	MemoryHeap* heap = GetMemoryHeap();
+	m_buffer = (LegoU8*) heap->Allocate(m_bufferSize, "Localisation strings buffer");
 	BuildLanguagePath(0);
 	WinFile file(m_path.m_data, 0, NULL);
 	LegoU32 headerCount;
@@ -65,19 +66,22 @@ void LocalizedStringTable::Load(const CharBuffer128* p_path, const LegoChar* p_s
 		(LocalizedStringOrderEntry*) GetMemoryHeap()->Allocate(stringCount * 8, "Localisation strings order lookup");
 }
 
-// STUB: LEGORACERS2 0x004b7740
+// FUNCTION: LEGORACERS2 0x004b7740
 void LocalizedStringTable::Release()
 {
 	if (m_order != NULL) {
-		GetMemoryHeap()->Free(m_order);
+		MemoryHeap* heap = GetMemoryHeap();
+		heap->Free(m_order);
 		m_order = NULL;
 	}
 	if (m_buffer != NULL) {
-		GetMemoryHeap()->Free(m_buffer);
+		MemoryHeap* heap = GetMemoryHeap();
+		heap->Free(m_buffer);
 		m_buffer = NULL;
 	}
 	if (m_suffixes != NULL) {
-		GetMemoryHeap()->Free(m_suffixes);
+		MemoryHeap* heap = GetMemoryHeap();
+		heap->Free(m_suffixes);
 		m_suffixes = NULL;
 	}
 	m_languageCount = 0;

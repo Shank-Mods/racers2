@@ -280,13 +280,13 @@ void __fastcall ParseFoyerSceneResourceEvents(GameObject* p_object, void*)
 		LegoU32 directive = DecompThiscallFunction(&GetFoyerSceneTokenId, resource, 1);
 		switch (directive) {
 		case 0:
-			ParseFoyerSceneGlobalBlock(resource, NULL);
+			DecompThiscallFunctionVoid(&ParseFoyerSceneGlobalBlock, resource);
 			break;
 		case 1:
 			ParseFoyerSceneTimeBlock(resource, NULL);
 			break;
 		case 2:
-			ParseFoyerSceneSoundBlock(resource, NULL);
+			DecompThiscallFunctionVoid(&ParseFoyerSceneSoundBlock, resource);
 			break;
 		case 3:
 			ParseFoyerSceneSubtitleBlock(resource, NULL);

@@ -686,7 +686,7 @@ void CarWheelSkid::UpdateIceCrack(const Vector3* p_position, const Vector3* p_no
 	color[LR2_WORD_BYTE(1)] = 0x14;
 	color[LR2_WORD_BYTE(2)] = 0x32;
 	color[LR2_WORD_BYTE(3)] = 0xff;
-	LegoFloat level = DecompThiscallFunction(&GetFoyerSceneRandomUnit, &GetGameRandomState()->m_floatStreams[1]) * 255.0f;
+	LegoFloat level = GetGameRandomState()->m_floatStreams[1].NextUnit() * 255.0f;
 	LegoS32 brightness;
 #if LR2_MSVC_X86_TRICKS
 	__asm {
@@ -706,7 +706,7 @@ void CarWheelSkid::UpdateIceCrack(const Vector3* p_position, const Vector3* p_no
 	color[LR2_WORD_BYTE(1)] = (LegoU8) (color[LR2_WORD_BYTE(1)] + ((LegoU32) (brightness * 100) >> 8));
 	color[LR2_WORD_BYTE(0)] = (LegoU8) (color[LR2_WORD_BYTE(0)] + ((LegoU32) (brightness * 100) >> 8));
 	color[LR2_WORD_BYTE(3)] = (LegoU8) (color[LR2_WORD_BYTE(3)] + ((LegoU32) (brightness * 255) >> 8));
-	LegoFloat random = DecompThiscallFunction(&GetFoyerSceneRandomUnit, &GetGameRandomState()->m_floatStreams[1]);
+	LegoFloat random = GetGameRandomState()->m_floatStreams[1].NextUnit();
 	LegoFloat width = m_crackWidth - (random - 0.5f) * m_crackWidth * 0.4f;
 	EffectSkidmarks* cracks = ((EffectsManager*) g_gameController.m_effectsManager)->m_iceCracks;
 	if (m_iceCrack == -1) {

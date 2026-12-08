@@ -422,9 +422,9 @@ void NetworkAppLayer::UpdateNetworkClient(LegoFloat p_elapsed)
 		LegoS32 expected = m_playerCount;
 		if ((g_gameControllerSession->m_mode == 3 && count == expected - 1) || count == expected) {
 			LegoU32 message[2] = {0xe, 0};
-			service->m_vtable->m_processValue(
+			DecompThiscall(
+				&service->m_vtable->m_processValue,
 				service,
-				NULL,
 				message,
 				sizeof(message),
 				0x13,

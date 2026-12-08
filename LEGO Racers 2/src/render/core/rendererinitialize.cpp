@@ -66,7 +66,8 @@ DECOMP_STATIC_ASSERT(offsetof(RendererDrawPacket, m_defaults) == 0x14);
 void RendererDrawPacketView::ReleaseRendererDrawPacket()
 {
 	if (m_payload != NULL) {
-		GetMemoryHeap()->Free(m_payload);
+		MemoryHeap* heap = GetMemoryHeap();
+		heap->Free(m_payload);
 	}
 	if (m_indices != NULL) {
 		void** table = *(void***) m_indices;

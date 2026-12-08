@@ -42,7 +42,6 @@ void __stdcall SetFoyerSceneParameter(LegoU32 p_value);                         
 void __fastcall StartFoyerSceneSelectionTransition(FoyerManager*, void*, LegoU32 p_state);
 void __fastcall StartControllerMusic(GameController*, void*, LegoS32, LegoS32); // 40a290
 void __fastcall ClearFoyerNpcText(GameObject*, void*);                          // 460070
-LegoU32 __fastcall GetFoyerInputMask(SecondaryManagerMediaState*, void*);       // 42b330
 void ApplicationNoOp();
 GameObject* __cdecl FindGameObjectByName(const LegoChar*, LegoU32, const LegoU32*);
 
@@ -198,7 +197,7 @@ LegoU32 __fastcall FoyerManagerUpdate(GameObject* p_object, void*, LegoFloat p_e
 			->m_setSceneObjectState(manager->m_sceneState, NULL, (LegoU32) ((LegoU8*) activeSceneObject + 0x58), 1);
 		stateDispatch
 			->m_setSceneInputState(manager->m_sceneState, NULL, (LegoU32) ((LegoU8*) activeSceneObject + 0x64), 1);
-		PrepareFoyerSceneSelection(g_gameController.m_unk0x88, NULL, manager->m_sceneState);
+		DecompThiscallFunctionVoid(&PrepareFoyerSceneSelection, g_gameController.m_unk0x88, manager->m_sceneState);
 		ResetFoyerInputMode(p_object, NULL, 1);
 		manager->m_menuResource = NULL;
 		sceneIndex = DecompThiscallFunction(&GetFoyerSceneIndex, g_gameController.m_unk0x8c, session->m_selectedMode);
@@ -377,10 +376,7 @@ LegoU32 __fastcall FoyerManagerUpdate(GameObject* p_object, void*, LegoFloat p_e
 		g_gameController.m_stateStarted = 0;
 		return 1;
 	case 7:
-		inputMask = DecompThiscallFunction(
-			&GetFoyerInputMask,
-			((SecondaryManager*) g_gameController.m_secondaryManager)->m_unk0x78
-		);
+		inputMask = ((SecondaryManager*) g_gameController.m_secondaryManager)->m_unk0x78->GetFoyerInputMask();
 		manager->m_menuTimeout -= p_elapsedSeconds;
 		if (!(manager->m_menuTimeout >= 0.0f) || (inputMask & 0x202) != 0) {
 			ClearFoyerNpcText(g_gameController.m_npcTextManager, NULL);

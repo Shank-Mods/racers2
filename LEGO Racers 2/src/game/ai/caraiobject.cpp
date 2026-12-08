@@ -994,7 +994,8 @@ void CarAIObject::UpdateLane()
 					toNeighbour.m_x -= own->m_x;
 					toNeighbour.m_y -= own->m_y;
 					toNeighbour.m_z -= own->m_z;
-					LegoS32 direction = ClassifyAIObjectDirection(this, NULL, &forward, &toNeighbour, &up);
+					LegoS32 direction =
+						DecompThiscallFunction(&ClassifyAIObjectDirection, this, &forward, &toNeighbour, &up);
 					if (towardsRight) {
 						if (direction == 3) {
 							blocked = TRUE;

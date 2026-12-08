@@ -17,14 +17,21 @@ struct AudioSourceTemplate {
 	// "Empty". Retail builds the record in place (the names and path copied,
 	// each value stored separately). The owner comes last: retail callers
 	// build a temporary owner name before the path and the sound name.
-	AudioSourceTemplate(const CharBuffer24& p_sourceName, const CharBuffer128& p_path, const CharBuffer24& p_ownerName)
+	// p_positional (+0xd8) is 0 for sounds heard at full volume wherever the
+	// listener is (the start-light countdown).
+	AudioSourceTemplate(
+		const CharBuffer24& p_sourceName,
+		const CharBuffer128& p_path,
+		const CharBuffer24& p_ownerName,
+		LegoU32 p_positional = 1
+	)
 		: m_ownerName(p_ownerName), m_sourceName(p_sourceName), m_path(p_path)
 	{
 		m_gain[0] = 1.0f;
 		m_gain[1] = 1.0f;
 		m_gain[2] = 1.0f;
 		m_flags[0] = 0;
-		m_flags[1] = 1;
+		m_flags[1] = p_positional;
 		m_flags[2] = 1;
 		m_flags[3] = 5;
 		m_falloff = 30.0f;

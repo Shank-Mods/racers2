@@ -8,6 +8,7 @@
 #include "frontend/secondary/secondarymanager.h"
 #include "game/controller/gamecontroller.h"
 #include "game/objects/gameobjectdispatch.h"
+#include "game/race/racehud.h"
 #include "game/session/gamecontrollersession.h"
 #include "io/localization/localizedstringtable.h"
 #include "memory/memoryheap.h"
@@ -18,7 +19,6 @@
 LegoFloat g_npcTextCharacterInterval = 0.1f;
 
 LegoBool32 __fastcall FindNpcTextStringByName(LocalizedStringTable*, void*, const LegoChar*, const LegoU16**);
-const LegoFloat* __fastcall GetSecondaryProgressLayoutPosition(const void* p_array, void*, LegoU32 p_index);
 
 void __fastcall InitializeNestedNpcTextBox(
 	NestedTextBoxManagerPrefix*,
@@ -186,11 +186,11 @@ void __fastcall ShowNpcHelpText(
 	case 1:
 	case 4: {
 		stringIndex = p_screen == 1 ? 0x34 : 0x8a;
-		const void* layout = (LegoU8*) g_gameController.m_unk0x88 + 0x64;
-		const LegoFloat* first = DecompThiscallFunction(&GetSecondaryProgressLayoutPosition, layout, 10);
+		const RaceHudPositions* layout = &((RaceHudManager*) g_gameController.m_unk0x88)->m_positions;
+		const LegoFloat* first = layout->GetPosition(10);
 		position[0] = first[0];
 		position[1] = first[1];
-		const LegoFloat* second = DecompThiscallFunction(&GetSecondaryProgressLayoutPosition, layout, 11);
+		const LegoFloat* second = layout->GetPosition(11);
 		size[0] = second[0];
 		size[1] = second[1];
 		break;
@@ -306,22 +306,15 @@ LegoU32 __cdecl CountNpcTextDisplayCharacters(const LegoU16* p_text)
 }
 
 // STUB: LEGORACERS2 0x0045feb0
-void __fastcall SetNpcTextManagerTextByName(
-	GameObject* p_object,
-	void*,
-	LegoU32 p_mode,
-	const LegoChar* p_name,
-	LegoFloat p_duration,
-	LegoU32 p_style
-)
+void NpcTextManager::SetTextByName(LegoU32 p_mode, const LegoChar* p_name, LegoFloat p_duration, LegoU32 p_style)
 {
-	NpcTextManager* manager = (NpcTextManager*) p_object;
+	NpcTextManager* manager = this;
 	LegoU8* controllerTextData = (LegoU8*) g_gameController.m_unk0x88 + 0x64;
 	LegoU32 firstMetrics[2];
 	LegoU32 secondMetrics[2];
 	memcpy(firstMetrics, controllerTextData + 10 * 8, sizeof(firstMetrics));
 	memcpy(secondMetrics, controllerTextData + 11 * 8, sizeof(secondMetrics));
-	DecompThiscallFunctionVoid(&ClearFoyerNpcText, p_object);
+	DecompThiscallFunctionVoid(&ClearFoyerNpcText, this);
 	const LegoU16* text = NULL;
 	DecompThiscallFunction(&FindNpcTextStringByName, g_gameController.m_localizedStrings, p_name, &text);
 	manager->m_value = p_duration;
