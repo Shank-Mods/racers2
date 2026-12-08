@@ -2140,25 +2140,25 @@ measure runtime completeness.
 | `0x00463c10` | `Static initializer for g_secondaryCharacterLabelLimit` | 100.00% | Verified exact |
 | `0x00463c60` | `$CRT_CPP_Initializer(900)` | 100.00% | Verified exact |
 | `0x00463c70` | `Static initializer for g_secondaryCharacterAmbient` | 100.00% | Verified exact |
-| `0x00463ec0` | `SecondaryCharacterSelector::Construct` | 93.88% | Work in progress |
-| `0x00463f20` | `SecondaryCharacterSelector::Destroy` | 75.00% | Work in progress |
-| `0x00463f40` | `SecondaryCharacterSelector::Initialise` | 55.56% | Work in progress |
-| `0x00464240` | `SecondaryCharacterSelector::UpdateSecondaryCharacterSelection` | 26.34% | Work in progress |
-| `0x004644d0` | `SecondaryCharacterSelector::BeginSecondaryCharacterSelection` | 72.60% | Work in progress |
-| `0x00464700` | `SecondaryCharacterSelector::FinishSecondaryCharacterSelection` | 67.37% | Work in progress |
-| `0x004647c0` | `SecondaryCharacterSelector::ReleaseSecondaryCharacterSelector` | 43.64% | Work in progress |
-| `0x00464840` | `SecondaryCharacterSelector::InitializeSecondaryCharacterSelectorGrid` | 100.00% | Verified exact |
-| `0x004648c0` | `SecondaryCharacterSelector::SetUpSecondaryCharacterFigure` | 42.92% | Work in progress |
-| `0x00464a60` | `SecondaryCharacterSelector::ReleaseSecondaryCharacterPreview` | 100.00% | Verified exact |
-| `0x00464aa0` | `SecondaryCharacterSelector::SetUpSecondaryCharacterLighting` | 47.25% | Work in progress |
-| `0x00464bb0` | `SecondaryCharacterSelector::ReleaseSecondaryCharacterLighting` | 100.00% | Verified exact |
-| `0x00464c20` | `SecondaryCharacterSelector::SetUpCamera` | 61.43% | Work in progress |
-| `0x00464d30` | `SecondaryCharacterSelector::ReleaseSecondaryCharacterCamera` | 100.00% | Verified exact |
-| `0x00464d70` | `SecondaryCharacterSelector::UpdateSecondaryCharacterPartSlide` | 36.30% | Work in progress |
-| `0x00464ff0` | `SecondaryCharacterSelector::ClipOverlayToViewport` | 65.00% | Work in progress |
-| `0x00465210` | `SecondaryCharacterSelector::StartSecondaryCharacterPartSlide` | 14.29% | Work in progress |
-| `0x00465240` | `SecondaryCharacterSelector::SelectBodyPart` | 37.27% | Work in progress |
-| `0x004653b0` | `SecondaryCharacterSelector::ApplySecondaryCharacterPart` | 43.97% | Work in progress |
+| `0x00463ec0` | `CharacterBuilderManager::Construct` | 93.88% | Work in progress |
+| `0x00463f20` | `CharacterBuilderManager::Destroy` | 75.00% | Work in progress |
+| `0x00463f40` | `CharacterBuilderManager::Initialise` | 55.56% | Work in progress |
+| `0x00464240` | `CharacterBuilderManager::UpdateSecondaryCharacterSelection` | 26.34% | Work in progress |
+| `0x004644d0` | `CharacterBuilderManager::BeginSecondaryCharacterSelection` | 72.60% | Work in progress |
+| `0x00464700` | `CharacterBuilderManager::FinishSecondaryCharacterSelection` | 67.37% | Work in progress |
+| `0x004647c0` | `CharacterBuilderManager::ReleaseSecondaryCharacterSelector` | 43.64% | Work in progress |
+| `0x00464840` | `CharacterBuilderManager::InitializeSecondaryCharacterSelectorGrid` | 100.00% | Verified exact |
+| `0x004648c0` | `CharacterBuilderManager::SetUpSecondaryCharacterFigure` | 42.92% | Work in progress |
+| `0x00464a60` | `CharacterBuilderManager::ReleaseSecondaryCharacterPreview` | 100.00% | Verified exact |
+| `0x00464aa0` | `CharacterBuilderManager::SetUpSecondaryCharacterLighting` | 47.25% | Work in progress |
+| `0x00464bb0` | `CharacterBuilderManager::ReleaseSecondaryCharacterLighting` | 100.00% | Verified exact |
+| `0x00464c20` | `CharacterBuilderManager::SetUpCamera` | 61.43% | Work in progress |
+| `0x00464d30` | `CharacterBuilderManager::ReleaseSecondaryCharacterCamera` | 100.00% | Verified exact |
+| `0x00464d70` | `CharacterBuilderManager::UpdateSecondaryCharacterPartSlide` | 36.30% | Work in progress |
+| `0x00464ff0` | `CharacterBuilderManager::ClipOverlayToViewport` | 65.00% | Work in progress |
+| `0x00465210` | `CharacterBuilderManager::StartSecondaryCharacterPartSlide` | 14.29% | Work in progress |
+| `0x00465240` | `CharacterBuilderManager::SelectBodyPart` | 37.27% | Work in progress |
+| `0x004653b0` | `CharacterBuilderManager::ApplySecondaryCharacterPart` | 43.97% | Work in progress |
 | `0x004654b0` | `$CRT_CPP_Initializer(904)` | 100.00% | Verified exact |
 | `0x004654c0` | `Static initializer for g_twoPi` | 100.00% | Verified exact |
 | `0x004654e0` | `InitializeSecondaryCarMenuItems` | 5.90% | Work in progress |

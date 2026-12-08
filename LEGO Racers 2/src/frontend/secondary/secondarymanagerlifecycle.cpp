@@ -2893,7 +2893,7 @@ void SecondaryManager::Initialize()
 		CharBuffer128 path(g_defaultPlayerCarPaths[car]);
 		LoadDefaultPlayerCar(&path, configuration);
 	}
-	m_characterSelection = (SecondaryCharacterSelector*) AllocateHeapMemory(sizeof(SecondaryCharacterSelector));
+	m_characterSelection = (CharacterBuilderManager*) AllocateHeapMemory(sizeof(CharacterBuilderManager));
 	if (m_characterSelection != NULL) {
 		m_characterSelection = m_characterSelection->Construct();
 	}
@@ -4402,7 +4402,7 @@ static void __fastcall DestroySecondarySelectionGrid(void* p_object, void*)
 }
 
 // STUB: LEGORACERS2 0x00463ec0
-SecondaryCharacterSelector* SecondaryCharacterSelector::Construct()
+CharacterBuilderManager* CharacterBuilderManager::Construct()
 {
 	LegoU8* object = (LegoU8*) this;
 	*(LegoU32*) object = 0xffffffff;
@@ -4421,7 +4421,7 @@ SecondaryCharacterSelector* SecondaryCharacterSelector::Construct()
 }
 
 // FUNCTION: LEGORACERS2 0x00463f20
-void SecondaryCharacterSelector::Destroy()
+void CharacterBuilderManager::Destroy()
 {
 	DecompThiscallFunctionVoid(&DestroySecondarySelectionGrid, &m_grid);
 	DecompThiscallFunctionVoid(&GameObjectBaseNoOp, (GameObject*) m_spriteSet);
