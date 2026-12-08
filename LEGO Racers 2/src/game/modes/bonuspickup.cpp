@@ -181,7 +181,7 @@ static inline void ShowBonusPickupObject(GameObject* p_object)
 // FUNCTION: LEGORACERS2 0x004917c0
 void WeaponsManager::QueueBonusPickupDraw(GameObject* p_pickup)
 {
-	LegoS32 sortKey = DecompThiscallFunction(&GetModelPointSortKey, g_displayRenderer, GetObjectPosition(p_pickup));
+	LegoS32 sortKey = g_displayRenderer->GetZOrder(GetObjectPosition(p_pickup));
 	RendererLookupTableState* queue = g_displayRenderer->m_drawLookupTables[0];
 	typedef void(__fastcall * Insert)(RendererLookupTableState*, void*, LegoU32, LegoU32, LegoU32, LegoS32);
 	DecompThiscallVoid(

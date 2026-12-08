@@ -209,8 +209,8 @@ void __fastcall InitializeLegoNormalRacer(GameObject* p_object, void*)
 	if ((racer->m_flags & 0x800000) == 0) {
 		CharacterVisualTemplate miniFigTemplate;
 		miniFigTemplate.Initialize((LegoU32) racer, 1, 0, 0, 0, &g_normalRacerBodypartName);
-		void* storage = AllocateHeapMemory(sizeof(CharacterVisual));
-		racer->m_miniFig = storage != NULL ? new (storage) CharacterVisual(&miniFigTemplate) : NULL;
+		void* storage = AllocateHeapMemory(sizeof(LegoMiniFig));
+		racer->m_miniFig = storage != NULL ? new (storage) LegoMiniFig(&miniFigTemplate) : NULL;
 
 		LegoChar carName[24];
 		strcpy(carName, racer->m_first.m_data);
@@ -417,7 +417,7 @@ void __fastcall EjectNormalRacerFromCar(LegoNormalRacer* p_racer, void*)
 	p_racer->m_action = 2;
 	DecompThiscallFunctionVoid(&ApplyFoyerControllerSceneAction, p_racer, p_racer->m_mobile, p_racer->m_miniFig->m_body);
 	if (p_racer->m_camera != NULL) {
-		*(CharacterVisual**) ((LegoU8*) p_racer->m_camera + 0x180) = p_racer->m_miniFig;
+		*(LegoMiniFig**) ((LegoU8*) p_racer->m_camera + 0x180) = p_racer->m_miniFig;
 	}
 }
 

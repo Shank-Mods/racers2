@@ -892,7 +892,7 @@ static void __fastcall DrawWaterFall(GameObject* p_object, void*)
 	GameObject* sheet = water->m_sheet;
 	LegoS32 sortKey = 1;
 	if (binding != NULL) {
-		sortKey = GetModelPointSortKey(g_displayRenderer, NULL, (const Vector3*) binding->m_position) - 2;
+		sortKey = g_displayRenderer->GetZOrder((const Vector3*) binding->m_position) - 2;
 	}
 	if (sheet != NULL) {
 		LegoS32 sheetKey = GetWaterSheetBackSortKey(sheet, NULL) - 1;

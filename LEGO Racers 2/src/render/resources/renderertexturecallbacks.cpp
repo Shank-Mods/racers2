@@ -2,7 +2,7 @@
 #include "memory/memoryblock.h"
 #include "render/bitmap/bitmapimage.h"
 #include "render/core/renderer.h"
-#include "render/resources/rendererrecords.h"
+#include "render/resources/renderertexturerelease.h"
 
 #include <string.h>
 
@@ -260,27 +260,15 @@ void __fastcall ReleaseRendererTextureResource(RendererTextureRecord* p_record, 
 	DecompThiscallVoid(&dispatch->m_releaseTextureRecord, renderer, p_record->m_resourceId);
 }
 
-// STUB: LEGORACERS2 0x004da1e0
+// FUNCTION: LEGORACERS2 0x004da1e0
 void DisplayRenderer::ReleaseTextureRecord(LegoS32 p_recordIndex)
 {
 	if (p_recordIndex == -1) {
 		return;
 	}
 
-	RenderBaseTextureHandle* texture;
 	RendererTextureRecord* record = &m_textureRecords[p_recordIndex];
-	LegoU32 i = 0;
-	texture = &record->m_primaryTexture;
-	while (i < 2) {
-		if (texture[i]) {
-			if (0 == (8 & record->m_flags0x9c)) {
-				texture[i]->Release();
-			}
-			else {
-				texture[i]->Release();
-			}
-			texture[i] = NULL;
-		}
-		i += 1;
+	for (LegoU32 i = 0; i < 2; i++) {
+		record->ReleaseTexture(i);
 	}
 }

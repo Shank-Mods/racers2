@@ -4,15 +4,16 @@
 
 #include <string.h>
 
-// STUB: LEGORACERS2 0x004bdf00
-LegoS32 __fastcall GetModelPointSortKey(DisplayRenderer* p_renderer, void*, const Vector3* p_point)
+// PS2 cRenderer::GetZOrder(const Vector*).
+// FUNCTION: LEGORACERS2 0x004bdf00
+LegoS32 DisplayRenderer::GetZOrder(const Vector3* p_point)
 {
-	LegoFloat depth = DecompThiscallFunction(&GetGameObjectViewDepth, g_unk0x00679ef0, p_point);
-	return DecompThiscallFunction(&GetModelDepthSortKey, p_renderer, depth);
+	return GetZOrder(DecompThiscallFunction(&GetGameObjectViewDepth, g_unk0x00679ef0, p_point));
 }
 
+// PS2 cRenderer::GetZOrder(float).
 // STUB: LEGORACERS2 0x004bdf30
-LegoS32 __fastcall GetModelDepthSortKey(DisplayRenderer*, void*, LegoFloat p_depth)
+LegoS32 DisplayRenderer::GetZOrder(LegoFloat p_depth)
 {
 	LegoU32 bits;
 	memcpy(&bits, &p_depth, sizeof(bits));

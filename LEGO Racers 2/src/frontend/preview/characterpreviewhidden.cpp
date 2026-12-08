@@ -5,7 +5,7 @@
 // This is the complete effect of the fixed frontend call 44f6e0(5), inlined
 // here until the generic character-mode dispatcher and its racing modes are
 // reconstructed. It has no separate retail-address or matching claim.
-void CharacterVisual::PrepareForHiddenPreview()
+void LegoMiniFig::PrepareForHiddenPreview()
 {
 	GameAnimatedObject* body = (GameAnimatedObject*) m_body;
 	body->SetFrozen(TRUE);
@@ -17,7 +17,7 @@ void CharacterVisual::PrepareForHiddenPreview()
 }
 
 // FUNCTION: LEGORACERS2 0x00450c10
-void CharacterVisual::EnterHiddenMode()
+void LegoMiniFig::EnterHiddenMode()
 {
 	m_mode = 5;
 	DetachCollisionProxy(((GameAnimatedObject*) m_body)->m_transform.m_collisionProxy);

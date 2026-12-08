@@ -69,7 +69,7 @@ void MenuManager::LayoutMenuOptionWidgets(
 	if (m_unk0x1dc == 0) {
 		return;
 	}
-	ControllerEventRecordTable* resources = g_gameController.m_unk0x90;
+	OverlayTextureManager* resources = g_gameController.m_unk0x90;
 	if (p_apply == 0) {
 		p_size[0] = p_size[1] = 0.0f;
 	}

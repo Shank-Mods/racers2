@@ -28,7 +28,7 @@ never swapped.
 
 | Format | Files | Loader | How it is read | Big-endian |
 | --- | --- | --- | --- | --- |
-| Archive index | `FILELIST.INF`, `COMPRESS.INF` | `io/files/filemanager.cpp`: `FileManager::Initialize`, `GtcBlockCache::GtcBlockCache` | whole file into an array of records | **converted** |
+| Archive index | `FILELIST.INF`, `COMPRESS.INF` | `io/files/filemanager.cpp`: `FileCat::Initialize`, `GtcBlockCache::GtcBlockCache` | whole file into an array of records | **converted** |
 | Archive data | `GAMEDATA.GTC` | `GtcBlockCache::LoadBlock`, `ReadCompressedData`, `io/compression/gtccompression.cpp` `DecompressGtcBlock` | bytes; the decompressor reads its words byte by byte | nothing to do |
 | Display config | `<user>\Saved Games\LR2.cfg` | `core/application/application.cpp`: `Application::LoadDisplayConfig` / `SaveDisplayConfig` | one 0x10 record, read and written | **converted** |
 | Saved game | `<user>\Saved Games\GameSave` | `frontend/secondary/secondarymanagerlifecycle.cpp`: `SecondaryManager::LoadSavedGame`, `ValidateSavedGame`, `PrepareSavedGame`, `UpdateSpecialMode` (write) | one 0x9df0 record, read and written; byte checksums | **converted** |
@@ -59,7 +59,7 @@ should be disabled on the console (the archive ships the `.MIP` files).
 
 ## Archive: GAMEDATA.GTC, FILELIST.INF, COMPRESS.INF
 
-`FileManager` (storage mode 3) serves every game file from the archive.
+`FileCat` (storage mode 3) serves every game file from the archive.
 
 **FILELIST.INF**: an array of 0x88-byte entries, no header (5767 entries in
 retail, checked):
@@ -341,7 +341,7 @@ Bones start at 0x30 in every retail file, tracks after them. A bone is 0x20 byte
 `.bsa` file name without extension) padded with exporter garbage; the
 last 8 bytes are not read. Converted: the seven header words and the bones
 (`SwapSkeletonFile`, in `FoyerTemplateInstance::Initialize` and, when it
-reads the file itself, `FoyerAnimationController::SetupAllAnimsInSkeleton`).
+reads the file itself, `AnimMaster::SetupAllAnimsInSkeleton`).
 
 BSA (150 files): a 0x20 header then frames.
 

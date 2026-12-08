@@ -36,7 +36,7 @@ address,symbol,bytes,name
 004c8150,?GetFoyerTemplateObjectCategory@@YIIPAUGameObject@@PAX@Z,b802000000c3,GetFoyerTemplateObjectCategory
 004d60d0,?FUN_004d60d0@@YAXXZ,c3,FUN_004d60d0
 004e1950,?PassThroughStageValidationResult@@YAJJ@Z,8b442404c3,PassThroughStageValidationResult
-004ef550,?UpdateCharacterPassiveAnimation@@YIXPAUCharacterVisual@@PAXM@Z,c20400,UpdateCharacterPassiveAnimation
+004ef550,?UpdateCharacterPassiveAnimation@@YIXPAULegoMiniFig@@PAXM@Z,c20400,UpdateCharacterPassiveAnimation
 004f2590,?IsReading@CommentaryAudioStream@@QAEIXZ,8b4114c3,CommentaryAudioStream::IsReading
 004f8e30,?FUN_004f8e30@@YAXXZ,c3,FUN_004f8e30
 004f8e50,?FUN_004f8e50@@YAXXZ,c3,FUN_004f8e50

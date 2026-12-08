@@ -38,14 +38,12 @@ void ModelResource::DrawModelResource(GameObjectModelBinding* p_binding)
 	p_binding->m_flags = (p_binding->m_flags & ~8u) | ((selected & 1) << 3);
 	LegoS32 sortKey;
 	if (p_binding->m_bounds != NULL) {
-		sortKey = GetModelPointSortKey(
-			g_displayRenderer,
-			NULL,
+		sortKey = g_displayRenderer->GetZOrder(
 			(const Vector3*) DecompThiscallFunction(&GetLookupResourceOrigin, (LegoU8*) p_binding)
 		);
 	}
 	else {
-		sortKey = GetModelDepthSortKey(g_displayRenderer, NULL, p_binding->m_unk0xB8);
+		sortKey = g_displayRenderer->GetZOrder(p_binding->m_unk0xB8);
 	}
 	DecompThiscallVoid(&p_binding->m_owner->m_vtable->m_action0x2c, p_binding->m_owner);
 	LegoS32 groupIndex = p_binding->m_unk0xBC < g_modelLodDepthThreshold ? 1 : 0;
@@ -71,7 +69,7 @@ void ModelResource::DrawModelResource(GameObjectModelBinding* p_binding)
 				position.m_y = vectors->m_y + p_binding->m_position[1];
 				position.m_z = vectors->m_z + p_binding->m_position[2];
 				LegoFloat depth = GetGameObjectViewDepth(g_unk0x00679ef0, NULL, &position);
-				key = GetModelDepthSortKey(g_displayRenderer, NULL, depth);
+				key = g_displayRenderer->GetZOrder(depth);
 				++vectors;
 			}
 			InsertModelDraw(0, 0, p_binding, primitive, key);

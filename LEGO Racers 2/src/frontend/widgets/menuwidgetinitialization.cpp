@@ -73,7 +73,7 @@ void MenuVolumeSlider::InitializeMenuVolumeControl(
 	m_valueLabel->SetPosition(labelPosition, 0xffffffff);
 	LegoU32 parameters[21];
 	MakeMenuWidgetSpriteParameters(parameters, 9);
-	const ControllerEventRecordTable* resources = (const ControllerEventRecordTable*) g_gameController.m_unk0x90;
+	const OverlayTextureManager* resources = (const OverlayTextureManager*) g_gameController.m_unk0x90;
 	const LegoFloat* offsets = (const LegoFloat*) &g_menuWidgetAnimationTuning;
 	const LegoFloat* sizes = (const LegoFloat*) &g_menuWidgetChoiceTuning;
 	for (LegoS32 index = 0; index < 4; ++index) {
@@ -122,7 +122,7 @@ void MenuRangeSlider::InitializeMenuRangeControl(
 	m_displayStep = (1.0f / 2.0f) * p_step;
 	LegoU32 parameters[21];
 	MakeMenuWidgetSpriteParameters(parameters, 0);
-	const ControllerEventRecordTable* resources = (const ControllerEventRecordTable*) g_gameController.m_unk0x90;
+	const OverlayTextureManager* resources = (const OverlayTextureManager*) g_gameController.m_unk0x90;
 	for (LegoS32 index = 0; index < 4; ++index) {
 		GlobalOverlaySprite* sprite = g_globalOverlayManager.AllocateSprite(parameters);
 		m_sprites[index] = sprite;

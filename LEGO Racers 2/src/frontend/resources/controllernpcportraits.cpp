@@ -1,11 +1,11 @@
 #include "frontend/resources/controllereventrecords.h"
 #include "render/core/renderer.h"
 
-// Not used here: with gamecontroller.h's declarations seen first, VC6 breaks
-// a tie in its register choice the way retail's build did (ECX/EDX for the
-// region constants below). Without it the function is the same code with the
-// two registers swapped.
-#include "game/controller/gamecontroller.h"
+// Not used here: with this header's declarations seen first, VC6 breaks a
+// tie in its register choice (ECX/EDX for the region constants below) the
+// way retail's build did. The header that does this moves with unrelated
+// header edits (gamecontroller.h until round 10 added GetZOrder to renderer.h).
+#include "game/session/gamecontrollersession.h"
 
 // The NPC face portraits of the text boxes. In a file of their own: VC6's
 // register choice in LoadCharacterFaceTextures changed with unrelated edits
@@ -35,7 +35,7 @@ LegoU32 __stdcall GetSecondaryPortraitAtlasMask(LegoS32 p_world)
 // Frame 12's second face replaces record 81 (frame 8's second face).
 // PS2 cOverlayTextureManager::LoadCharacterFaceTextures.
 // FUNCTION: LEGORACERS2 0x00434ed0
-void ControllerEventRecordTable::LoadCharacterFaceTextures(LegoS32 p_world)
+void OverlayTextureManager::LoadCharacterFaceTextures(LegoS32 p_world)
 {
 	if ((m_flags & 4) != 0) {
 		return;

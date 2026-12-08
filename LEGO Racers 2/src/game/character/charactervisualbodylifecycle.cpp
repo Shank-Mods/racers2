@@ -275,7 +275,7 @@ static void __fastcall HandleCharacterBodyImpact(PhysicalLifecycleState* p_state
 		color,
 		material.m_values.m_z
 	);
-	CharacterVisual* visual = CharacterBodyField<CharacterVisual*>(p_state, 0x344);
+	LegoMiniFig* visual = CharacterBodyField<LegoMiniFig*>(p_state, 0x344);
 	if (visual != NULL) {
 		if (DecompThiscall(&second->GetTransformDispatch()->m_isActive, second, 0) &&
 			p_contact->m_normal.Dot(&p_contact->m_relativeVelocity) < -10.0f) {
@@ -293,7 +293,7 @@ static void __fastcall HandleCharacterBodyImpact(PhysicalLifecycleState* p_state
 // STUB: LEGORACERS2 0x00451800
 static void __fastcall UpdateCharacterBodyFeedback(GameObject* p_body, void*, LegoFloat)
 {
-	CharacterVisual* visual = CharacterBodyField<CharacterVisual*>(p_body, 0x39c);
+	LegoMiniFig* visual = CharacterBodyField<LegoMiniFig*>(p_body, 0x39c);
 	if (visual == NULL) {
 		return;
 	}
@@ -331,7 +331,7 @@ static void __fastcall FinishCharacterBodyMotion(GameObject*, void*);
 static void __fastcall UpdateCharacterBodyMotion(GameObject* p_body, void*)
 {
 	if (CharacterBodyField<LegoU32>(p_body, 0x300) == 0) {
-		CharacterVisual* visual = CharacterBodyField<CharacterVisual*>(p_body, 0x39c);
+		LegoMiniFig* visual = CharacterBodyField<LegoMiniFig*>(p_body, 0x39c);
 		void* controller = CharacterBodyField<void*>(visual, 0x5c);
 		if (controller != NULL && visual->m_mode == 2) {
 			CharacterBodyField<LegoU16>(controller, 0xf4) = 0;
@@ -363,8 +363,7 @@ static void __fastcall ForwardCharacterBodyEvent(
 )
 {
 	if (strncmp(p_name->m_data, GetCharacterBodyEventName(0)->m_data, 24) == 0) {
-		GameObject* controller =
-			CharacterBodyField<GameObject*>(CharacterBodyField<CharacterVisual*>(p_body, 0x39c), 0x5c);
+		GameObject* controller = CharacterBodyField<GameObject*>(CharacterBodyField<LegoMiniFig*>(p_body, 0x39c), 0x5c);
 		typedef void(__fastcall * SetSurface)(GameObject*, void*, LegoU32);
 		(*(SetSurface*) ((const LegoU8*) controller->m_vtable + 0x68))(controller, NULL, *p_value);
 		return;
@@ -376,7 +375,7 @@ static void __fastcall ForwardCharacterBodyEvent(
 		const CharBuffer24* name = GetCharacterBodyEventName(i);
 		if (strncmp(p_name->m_data, name->m_data, 24) == 0) {
 			GameObject* controller =
-				CharacterBodyField<GameObject*>(CharacterBodyField<CharacterVisual*>(p_body, 0x39c), 0x5c);
+				CharacterBodyField<GameObject*>(CharacterBodyField<LegoMiniFig*>(p_body, 0x39c), 0x5c);
 			if (i == 2 && controller == NULL) {
 				return;
 			}

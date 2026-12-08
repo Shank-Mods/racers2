@@ -1,3 +1,4 @@
+#include "frontend/dialogue/npctextmanager.h"
 #include "frontend/foyer/controllerfoyertaskmanager.h"
 #include "frontend/foyer/foyerselectionhelpers.h"
 #include "frontend/menu/menumanager.h"
@@ -22,7 +23,6 @@ void __fastcall ResetFoyerSceneEventResetTarget(void*, void*);
 extern LegoU32 g_unk0x00572f94;
 void __fastcall RedirectFoyerSceneMode(GameObject*, void*, LegoU32);
 void __fastcall SetFoyerSceneAnimationMode(FoyerSceneResource*, void*, LegoU32);
-void __fastcall BeginMenuTransition(GameObject*, void*, LegoU32);
 void __fastcall SuspendFoyerControllerAction(GameObject*, void*);
 void __fastcall ActivateFoyerSceneEvents(FoyerSceneResource*, void*);
 LegoU32 __fastcall GetControllerTaskActionStatus(void*, void*, LegoU32);
@@ -95,7 +95,7 @@ void __fastcall ResetFoyerSceneEvent(FoyerSceneEventResetView* p_event, void*)
 	SetFoyerAnimationLayerValue(animation, NULL, 0, *(LegoU32*) &p_event->m_layerValue0);
 	SetFoyerAnimationLayerValue(animation, NULL, 1, *(LegoU32*) &p_event->m_layerValue1);
 	if (p_event->m_resetObject != NULL) {
-		p_event->m_resetObject->m_flags |= 4;
+		SetGameObjectFlag(p_event->m_resetObject, 4);
 	}
 }
 
@@ -121,7 +121,7 @@ LegoU32 __fastcall UpdateFoyerSceneFade(FoyerSceneResourceView* p_view, void*, L
 			resource->m_unk0x58 = 2;
 			*(LegoU32*) ((LegoU8*) resource + 0xa3c) = 2;
 		}
-		DecompThiscallFunctionVoid(&SetNpcTextManagerFade, g_gameController.m_npcTextManager, 1.0f);
+		((NpcTextManager*) g_gameController.m_npcTextManager)->SetFade(1.0f);
 	}
 	return 1;
 }
@@ -207,8 +207,8 @@ void __fastcall LoadFoyerScene(FoyerSceneResourceView* p_view, void*, GameObject
 		DecompThiscallFunctionVoid(&SuspendFoyerControllerAction, p_controller);
 	}
 	GetControllerSceneObject()->m_flags |= 8;
-	DecompThiscallFunctionVoid(&BeginMenuTransition, g_gameController.m_menuManager, 1);
-	DecompThiscallFunctionVoid(&ClearFoyerNpcText, g_gameController.m_npcTextManager);
+	((MenuManager*) g_gameController.m_menuManager)->BeginTransition(1);
+	((NpcTextManager*) g_gameController.m_npcTextManager)->ClearText();
 	g_unk0x00572f94 = 1;
 	ClearGameObjectFlag(scene, 4);
 }

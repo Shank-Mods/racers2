@@ -39,7 +39,7 @@ static const LegoU32 g_savedGameScoreCount = 75;
 static const LegoU32 g_savedGameScoreSize = 0x18;          // name (0x14) + float
 static const LegoU32 g_savedGameSessionNamesOffset = 0x08; // StorySession::m_names[2]
 
-// FILELIST.INF entries (FileManager::Initialize): only the two u32 after the
+// FILELIST.INF entries (FileCat::Initialize): only the two u32 after the
 // name.
 inline void SwapArchiveFileEntries(void* p_entries, LegoU32 p_count)
 {

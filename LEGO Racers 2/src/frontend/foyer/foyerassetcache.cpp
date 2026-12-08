@@ -71,7 +71,7 @@ static GameObject* CreateCharacterVisual(CharacterVisualTemplate* p_template)
 	if (storage == NULL) {
 		return NULL;
 	}
-	CharacterVisual* visual = new (storage) CharacterVisual((GameObjectTemplate*) p_template);
+	LegoMiniFig* visual = new (storage) LegoMiniFig((GameObjectTemplate*) p_template);
 	visual->m_object.m_flags |= 0x400000;
 	LegoU32* words = (LegoU32*) ((LegoU8*) &visual->m_object + 0xbc);
 	words[0] = words[1] = words[2] = 0;
@@ -110,7 +110,7 @@ static void* LoadCharacterVisual(
 		*object = CreateCharacterVisual(p_template);
 	}
 	++*p_references;
-	return *object != NULL ? (void*) ((CharacterVisual*) *object)->m_body : NULL;
+	return *object != NULL ? (void*) ((LegoMiniFig*) *object)->m_body : NULL;
 }
 
 static void* LoadTemplateInstance(

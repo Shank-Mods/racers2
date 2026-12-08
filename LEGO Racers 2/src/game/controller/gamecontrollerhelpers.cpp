@@ -413,7 +413,7 @@ void GameController::LoadTrack()
 	void* inputOwner = ((EffectsManager*) m_effectsManager)->m_fireworks;
 	DecompThiscallFunctionVoid(&SetControllerBodyInputEnabled, inputOwner, sceneInput);
 	if (((ControllerNetworkStateView*) m_networkApp)->m_state != 3) {
-		DecompThiscallFunctionVoid(&CompleteNetworkLoading, (NetworkAppLayer*) m_networkApp);
+		DecompThiscallFunctionVoid(&CompleteNetworkLoading, (NetworkControl*) m_networkApp);
 	}
 
 	selectionProgress->SetControllerSelectionProgressValue(1.0f);

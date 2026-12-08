@@ -1,6 +1,7 @@
 #include "frontend/secondary/secondarymenuactions.h"
 
 #include "frontend/input/menuinputbindings.h"
+#include "frontend/menu/menumanager.h"
 #include "frontend/overlay/globaloverlaymanager.h"
 #include "frontend/secondary/secondarymanager.h"
 #include "frontend/widgets/menutextentry.h"
@@ -15,19 +16,6 @@
 
 #include <string.h>
 
-void __fastcall PushMenuManagerActionState(MenuManager*, void*, LegoU32, LegoU32, LegoU32);
-void __fastcall BeginMenuManagerChoice(
-	MenuManager*,
-	void*,
-	const LegoFloat*,
-	LegoU32,
-	LegoU32,
-	LegoU32,
-	LegoU32,
-	LegoU32
-);
-void __fastcall BeginMenuTransition(GameObject*, void*, LegoU32);
-void __fastcall UpdateMenuManagerCurrentAction(MenuManager*, void*);
 void __stdcall PlayMenuInteractionSound(LegoS32);
 LegoBool32 __stdcall IsMenuPlayerAvailable(LegoU32);
 #include "game/race/legoracer.h"
@@ -108,7 +96,7 @@ LegoBool32 __fastcall ApplyMenuConfirmAction(MenuManager* p_menu, void*)
 		case 0:
 			value = IsMenuPlayerAvailable(1);
 			if (value != 0) {
-				DecompThiscallFunctionVoid(&PushMenuManagerActionState, p_menu, 2, 0xffffffff, 0);
+				p_menu->PushActionState(2, 0xffffffff, 0);
 				DecompThiscallFunctionVoid(&DisableSecondaryInactivityTimer, g_gameController.m_unk0xc8);
 				return 1;
 			}
@@ -118,30 +106,30 @@ LegoBool32 __fastcall ApplyMenuConfirmAction(MenuManager* p_menu, void*)
 			if (value != 0) {
 				// Fork: retail opens the split-screen menu (0x13) at once; nothing
 				// opens the "Splitscreen / Network" menu 3. With network play on
-				// ("/network": NetworkAppLayer m_state 7) open menu 3 instead.
+				// ("/network": NetworkControl m_state 7) open menu 3 instead.
 				LegoU32 next = *(LegoU32*) (networkAddress + 0x58) == 7 ? 3 : 0x13;
-				DecompThiscallFunctionVoid(&PushMenuManagerActionState, p_menu, next, 0xffffffff, 0);
+				p_menu->PushActionState(next, 0xffffffff, 0);
 				DecompThiscallFunctionVoid(&DisableSecondaryInactivityTimer, g_gameController.m_unk0xc8);
 				return 1;
 			}
 			break;
 		case 2:
-			DecompThiscallFunctionVoid(&PushMenuManagerActionState, p_menu, 0x18, 0xffffffff, 0);
+			p_menu->PushActionState(0x18, 0xffffffff, 0);
 			DecompThiscallFunctionVoid(&DisableSecondaryInactivityTimer, g_gameController.m_unk0xc8);
 			return 1;
 		case 3:
-			DecompThiscallFunctionVoid(&PushMenuManagerActionState, p_menu, 5, 0xffffffff, 0);
+			p_menu->PushActionState(5, 0xffffffff, 0);
 			DecompThiscallFunctionVoid(&DisableSecondaryInactivityTimer, g_gameController.m_unk0xc8);
 			return 1;
 		case 4:
-			DecompThiscallFunctionVoid(&PushMenuManagerActionState, p_menu, 6, 0xffffffff, 0);
+			p_menu->PushActionState(6, 0xffffffff, 0);
 			DecompThiscallFunctionVoid(&DisableSecondaryInactivityTimer, g_gameController.m_unk0xc8);
 			return 1;
 		case 5:
 			*(LegoU32*) (menuAddress + 0x214) = 0;
 			scratch[7] = 0x3f000000;
 			scratch[8] = 0x3f000000;
-			DecompThiscallFunctionVoid(&BeginMenuManagerChoice, p_menu, (const LegoFloat*) scratch + 7, 0, 0xffffffff, 0xffffffff, 0x348, 0x1b);
+			p_menu->BeginChoice((const LegoFloat*) scratch + 7, 0, 0xffffffff, 0xffffffff, 0x348, 0x1b);
 			DecompThiscallFunctionVoid(&DisableSecondaryInactivityTimer, g_gameController.m_unk0xc8);
 			return 1;
 		default:
@@ -156,26 +144,26 @@ LegoBool32 __fastcall ApplyMenuConfirmAction(MenuManager* p_menu, void*)
 		case 0:
 		switchD_004212cc_caseD_3:
 			*(LegoU32*) (sessionAddress + 4) = 1;
-			DecompThiscallFunctionVoid(&PushMenuManagerActionState, p_menu, 0x19, 0xffffffff, 0);
+			p_menu->PushActionState(0x19, 0xffffffff, 0);
 			return 1;
 		case 1:
 		switchD_004212cc_caseD_0:
 			*(LegoU32*) (sessionAddress + 8) = 0;
 		LAB_00420f40:
-			DecompThiscallFunctionVoid(&PushMenuManagerActionState, p_menu, 0x1b, 0xffffffff, 0);
+			p_menu->PushActionState(0x1b, 0xffffffff, 0);
 			return 1;
 		case 2:
 			*(LegoU32*) (sessionAddress + 8) = 0xffffffff;
-			DecompThiscallFunctionVoid(&PushMenuManagerActionState, p_menu, 0x1b, 0xffffffff, 0);
+			p_menu->PushActionState(0x1b, 0xffffffff, 0);
 			return 1;
 		case 3:
 			*(LegoU32*) (sessionAddress + 8) = 5;
-			DecompThiscallFunctionVoid(&PushMenuManagerActionState, p_menu, 0x1b, 0xffffffff, 0);
+			p_menu->PushActionState(0x1b, 0xffffffff, 0);
 			return 1;
 		case 4:
 			*(LegoU32*) (sessionAddress + 8) = 4;
 		LAB_00420fb7:
-			DecompThiscallFunctionVoid(&PushMenuManagerActionState, p_menu, 0x1b, 0xffffffff, 0);
+			p_menu->PushActionState(0x1b, 0xffffffff, 0);
 			return 1;
 		case 5:
 			goto switchD_004213b8_caseD_5;
@@ -184,11 +172,11 @@ LegoBool32 __fastcall ApplyMenuConfirmAction(MenuManager* p_menu, void*)
 		}
 	case 3:
 		if (selected == 0) {
-			DecompThiscallFunctionVoid(&PushMenuManagerActionState, p_menu, 0x13, 0xffffffff, 0);
+			p_menu->PushActionState(0x13, 0xffffffff, 0);
 			return 1;
 		}
 		if (selected == 1) {
-			DecompThiscallFunctionVoid(&PushMenuManagerActionState, p_menu, 0x14, 0xffffffff, 0);
+			p_menu->PushActionState(0x14, 0xffffffff, 0);
 			return 1;
 		}
 		accept = selected == 5;
@@ -205,19 +193,19 @@ LegoBool32 __fastcall ApplyMenuConfirmAction(MenuManager* p_menu, void*)
 	case 5:
 		switch (selected) {
 		case 0:
-			DecompThiscallFunctionVoid(&PushMenuManagerActionState, p_menu, 8, 0xffffffff, 0);
+			p_menu->PushActionState(8, 0xffffffff, 0);
 			return 1;
 		case 1:
-			DecompThiscallFunctionVoid(&PushMenuManagerActionState, p_menu, 9, 0xffffffff, 0);
+			p_menu->PushActionState(9, 0xffffffff, 0);
 			return 1;
 		case 2:
-			DecompThiscallFunctionVoid(&PushMenuManagerActionState, p_menu, 10, 0xffffffff, 0);
+			p_menu->PushActionState(10, 0xffffffff, 0);
 			return 1;
 		case 3:
-			DecompThiscallFunctionVoid(&PushMenuManagerActionState, p_menu, 0xb, 0xffffffff, 0);
+			p_menu->PushActionState(0xb, 0xffffffff, 0);
 			return 1;
 		case 4:
-			DecompThiscallFunctionVoid(&PushMenuManagerActionState, p_menu, 0xc, 0xffffffff, 0);
+			p_menu->PushActionState(0xc, 0xffffffff, 0);
 			return 1;
 		case 5:
 			goto switchD_004213b8_caseD_5;
@@ -226,7 +214,7 @@ LegoBool32 __fastcall ApplyMenuConfirmAction(MenuManager* p_menu, void*)
 	case 6:
 		if (selected == 0) {
 			*(LegoU32*) (menuAddress + 0x204) = 1;
-			DecompThiscallFunctionVoid(&PushMenuManagerActionState, p_menu, 0x2a, 0xffffffff, 0);
+			p_menu->PushActionState(0x2a, 0xffffffff, 0);
 			return 1;
 		}
 		if (selected == 1) {
@@ -238,7 +226,7 @@ LegoBool32 __fastcall ApplyMenuConfirmAction(MenuManager* p_menu, void*)
 		if (-1 < selected) {
 			if (selected < 2) {
 				((SecondaryManager*) g_gameController.m_secondaryManager)->SetSecondarySaveSlot(selected + 1);
-				DecompThiscallFunctionVoid(&PushMenuManagerActionState, p_menu, 0x2a, 0xffffffff, 0);
+				p_menu->PushActionState(0x2a, 0xffffffff, 0);
 				return 1;
 			}
 		LAB_004211f5:
@@ -249,13 +237,13 @@ LegoBool32 __fastcall ApplyMenuConfirmAction(MenuManager* p_menu, void*)
 	case 8:
 		switch (selected) {
 		case 0:
-			DecompThiscallFunctionVoid(&PushMenuManagerActionState, p_menu, 0xd, 0xffffffff, 0);
+			p_menu->PushActionState(0xd, 0xffffffff, 0);
 			return 1;
 		case 1:
-			DecompThiscallFunctionVoid(&PushMenuManagerActionState, p_menu, 0xe, 0xffffffff, 0);
+			p_menu->PushActionState(0xe, 0xffffffff, 0);
 			return 1;
 		case 2:
-			DecompThiscallFunctionVoid(&PushMenuManagerActionState, p_menu, 0xf, 0xffffffff, 0);
+			p_menu->PushActionState(0xf, 0xffffffff, 0);
 			return 1;
 		case 5:
 			goto switchD_004213b8_caseD_5;
@@ -301,11 +289,11 @@ LegoBool32 __fastcall ApplyMenuConfirmAction(MenuManager* p_menu, void*)
 	case 0x10:
 		if (selected == 0) {
 		LAB_004211ad:
-			DecompThiscallFunctionVoid(&PushMenuManagerActionState, p_menu, 0x11, 0xffffffff, 0);
+			p_menu->PushActionState(0x11, 0xffffffff, 0);
 			return 1;
 		}
 		if (selected == 1) {
-			DecompThiscallFunctionVoid(&PushMenuManagerActionState, p_menu, 0x12, 0xffffffff, 0);
+			p_menu->PushActionState(0x12, 0xffffffff, 0);
 			return 1;
 		}
 		accept = selected == 5;
@@ -327,7 +315,7 @@ LegoBool32 __fastcall ApplyMenuConfirmAction(MenuManager* p_menu, void*)
 			if (value != 0) {
 				*(LegoU32*) (sessionAddress + 8) = 2;
 				*(LegoU32*) (menuAddress + 0x21c) = 1;
-				DecompThiscallFunctionVoid(&PushMenuManagerActionState, p_menu, 0x1f, 0xffffffff, 0);
+				p_menu->PushActionState(0x1f, 0xffffffff, 0);
 				*(LegoU32*) (sessionAddress + 0x1a6c) = 0;
 				*(LegoU32*) (sessionAddress + 0x1a70) = 0;
 				return 1;
@@ -341,7 +329,7 @@ LegoBool32 __fastcall ApplyMenuConfirmAction(MenuManager* p_menu, void*)
 			goto switchD_004212cc_caseD_3;
 		case 4:
 			*(LegoU32*) (sessionAddress + 8) = 4;
-			DecompThiscallFunctionVoid(&PushMenuManagerActionState, p_menu, 0x1b, 0xffffffff, 0);
+			p_menu->PushActionState(0x1b, 0xffffffff, 0);
 			return 1;
 		case 5:
 			goto switchD_004213b8_caseD_5;
@@ -349,14 +337,14 @@ LegoBool32 __fastcall ApplyMenuConfirmAction(MenuManager* p_menu, void*)
 		break;
 	case 0x14:
 		if (selected == 0) {
-			DecompThiscallFunctionVoid(&PushMenuManagerActionState, p_menu, 0x15, 0xffffffff, 0);
+			p_menu->PushActionState(0x15, 0xffffffff, 0);
 			value = networkAddress;
 			*(LegoU32*) (networkAddress + 0x5c) = 1;
 			*(LegoU32*) (value + 0x60) = 0;
 			return 1;
 		}
 		if (selected == 1) {
-			DecompThiscallFunctionVoid(&PushMenuManagerActionState, p_menu, 0x1f, 0xffffffff, 0);
+			p_menu->PushActionState(0x1f, 0xffffffff, 0);
 			value = networkAddress;
 			*(LegoU32*) (networkAddress + 0x5c) = 2;
 			*(LegoU32*) (value + 100) = 0;
@@ -368,7 +356,7 @@ LegoBool32 __fastcall ApplyMenuConfirmAction(MenuManager* p_menu, void*)
 		switch (selected) {
 		case 0:
 			*(LegoU32*) (sessionAddress + 8) = 0;
-			DecompThiscallFunctionVoid(&PushMenuManagerActionState, p_menu, 0x1b, 0xffffffff, 0);
+			p_menu->PushActionState(0x1b, 0xffffffff, 0);
 			return 1;
 		case 1:
 			*(LegoU32*) (sessionAddress + 8) = 2;
@@ -382,15 +370,15 @@ LegoBool32 __fastcall ApplyMenuConfirmAction(MenuManager* p_menu, void*)
 	case 0x16:
 		if (-1 < selected) {
 			if (selected < 5) {
-				value = ((NetworkAppLayer*) g_gameController.m_networkApp)->JoinMenuNetworkSession(selected);
+				value = ((NetworkControl*) g_gameController.m_networkApp)->JoinMenuNetworkSession(selected);
 				if (value == 0) {
 					return 1;
 				}
-				DecompThiscallFunctionVoid(&PushMenuManagerActionState, p_menu, 0x17, 0xffffffff, 0);
+				p_menu->PushActionState(0x17, 0xffffffff, 0);
 				return 1;
 			}
 			if (selected == 5) {
-				((NetworkAppLayer*) g_gameController.m_networkApp)->LeaveMenuNetworkBrowser();
+				((NetworkControl*) g_gameController.m_networkApp)->LeaveMenuNetworkBrowser();
 				goto switchD_004213b8_caseD_5;
 			}
 		}
@@ -402,7 +390,7 @@ LegoBool32 __fastcall ApplyMenuConfirmAction(MenuManager* p_menu, void*)
 		}
 		switch (selected) {
 		case 0:
-			((NetworkAppLayer*) g_gameController.m_networkApp)->StartMenuNetworkGame();
+			((NetworkControl*) g_gameController.m_networkApp)->StartMenuNetworkGame();
 			return 1;
 		case 1:
 			value = DecompThiscall(&g_controllerRecordingService->m_vtable->m_getUnknownWord0xd8, g_controllerRecordingService);
@@ -420,11 +408,11 @@ LegoBool32 __fastcall ApplyMenuConfirmAction(MenuManager* p_menu, void*)
 			return 1;
 		case 5:
 			if (*(LegoS32*) (networkAddress + 0x5c) != 1) {
-				((NetworkAppLayer*) g_gameController.m_networkApp)->LeaveMenuNetworkBrowser();
+				((NetworkControl*) g_gameController.m_networkApp)->LeaveMenuNetworkBrowser();
 				p_menu->PopSecondaryMenuActions(1, 1);
 				return 1;
 			}
-			((NetworkAppLayer*) g_gameController.m_networkApp)->LeaveMenuNetworkHost();
+			((NetworkControl*) g_gameController.m_networkApp)->LeaveMenuNetworkHost();
 			p_menu->PopSecondaryMenuActions(1, 1);
 			return 1;
 		}
@@ -435,7 +423,7 @@ LegoBool32 __fastcall ApplyMenuConfirmAction(MenuManager* p_menu, void*)
 				value = IsMenuPlayerAvailable(selected + 1);
 				if (value != 0) {
 					*(LegoS32*) (menuAddress + 0x21c) = selected + 1;
-					DecompThiscallFunctionVoid(&PushMenuManagerActionState, p_menu, 4, 0xffffffff, 0);
+					p_menu->PushActionState(4, 0xffffffff, 0);
 					return 1;
 				}
 				goto LAB_004211ce;
@@ -446,14 +434,14 @@ LegoBool32 __fastcall ApplyMenuConfirmAction(MenuManager* p_menu, void*)
 	case 0x19:
 		if (selected == 0) {
 			g_gameController.m_unk0x8c->m_current.StartNewGame();
-			DecompThiscallFunctionVoid(&PushMenuManagerActionState, p_menu, 0x1f, 0xffffffff, 0);
+			p_menu->PushActionState(0x1f, 0xffffffff, 0);
 			return 1;
 		}
 		if (selected == 1) {
 			*(LegoU32*) (menuAddress + 0x214) = 1;
 			scratch[0xb] = 0x3f000000;
 			scratch[0xc] = 0x3f0ccccd;
-			DecompThiscallFunctionVoid(&BeginMenuManagerChoice, p_menu, (const LegoFloat*) scratch + 0xb, 0, 0xffffffff, 0xffffffff, 0x1b, 0xffffffff);
+			p_menu->BeginChoice((const LegoFloat*) scratch + 0xb, 0, 0xffffffff, 0xffffffff, 0x1b, 0xffffffff);
 			return 1;
 		}
 		accept = selected == 5;
@@ -473,7 +461,7 @@ LegoBool32 __fastcall ApplyMenuConfirmAction(MenuManager* p_menu, void*)
 				*(LegoU32*) (menuAddress + 0x214) = 2;
 				scratch[9] = 0x3f000000;
 				scratch[10] = 0x3f000000;
-				DecompThiscallFunctionVoid(&BeginMenuManagerChoice, p_menu, (const LegoFloat*) scratch + 9, 1, 0xffffffff, 0xffffffff, 0x1b, 0xffffffff);
+				p_menu->BeginChoice((const LegoFloat*) scratch + 9, 1, 0xffffffff, 0xffffffff, 0x1b, 0xffffffff);
 				return 1;
 			}
 			goto LAB_004211ce;
@@ -482,7 +470,7 @@ LegoBool32 __fastcall ApplyMenuConfirmAction(MenuManager* p_menu, void*)
 				return 1;
 			}
 			*(LegoS32*) (sessionAddress + 0x1a70) = *(LegoS32*) (sessionAddress + 0x1a6c);
-			DecompThiscallFunctionVoid(&PushMenuManagerActionState, p_menu, 0x1b, 0, 0);
+			p_menu->PushActionState(0x1b, 0, 0);
 			return 1;
 		case 2:
 			value = *(LegoS32*) (sessionAddress + 0x1a6c);
@@ -539,7 +527,7 @@ LegoBool32 __fastcall ApplyMenuConfirmAction(MenuManager* p_menu, void*)
 					return 1;
 				}
 				*(LegoU32*) (sessionAddress + 0x1a70) = *(LegoU32*) (*(LegoS32*) (menuAddress + 0x2b0) + 0x4c);
-				DecompThiscallFunctionVoid(&PushMenuManagerActionState, p_menu, 0x1b, 0, 0);
+				p_menu->PushActionState(0x1b, 0, 0);
 				return 1;
 			}
 		case 4:
@@ -647,15 +635,15 @@ LegoBool32 __fastcall ApplyMenuConfirmAction(MenuManager* p_menu, void*)
 				*(LegoU32*) (settingsAddress + 0x7f9c) = world;
 				if (*(LegoS32*) (sessionAddress + 8) != 3) {
 					if (*(LegoS32*) (sessionAddress + 8) == 4) {
-						DecompThiscallFunctionVoid(&PushMenuManagerActionState, p_menu, 0x1e, 0xffffffff, 0);
+						p_menu->PushActionState(0x1e, 0xffffffff, 0);
 						return 1;
 					}
 					value = DecompThiscallFunction(&GetMenuParentAction, p_menu);
 					if (value != 4) {
-						DecompThiscallFunctionVoid(&PushMenuManagerActionState, p_menu, 0x1c, 0xffffffff, 0);
+						p_menu->PushActionState(0x1c, 0xffffffff, 0);
 						return 1;
 					}
-					DecompThiscallFunctionVoid(&BeginMenuTransition, p_menu, 0);
+					((MenuManager*) p_menu)->BeginTransition(0);
 					*(LegoU32*) (menuAddress + 0x1d8) = 3;
 					return 1;
 				}
@@ -681,10 +669,10 @@ LegoBool32 __fastcall ApplyMenuConfirmAction(MenuManager* p_menu, void*)
 				}
 				*(LegoS32*) (settingsAddress + value * 4 + 0x7fa0) = selected;
 				if (*(LegoS32*) (sessionAddress + 8) != 5) {
-					DecompThiscallFunctionVoid(&PushMenuManagerActionState, p_menu, 0x1d, 0xffffffff, 0);
+					p_menu->PushActionState(0x1d, 0xffffffff, 0);
 					return 1;
 				}
-				DecompThiscallFunctionVoid(&PushMenuManagerActionState, p_menu, 0x1f, 0xffffffff, 0);
+				p_menu->PushActionState(0x1f, 0xffffffff, 0);
 				return 1;
 			}
 			goto LAB_004211f5;
@@ -693,7 +681,7 @@ LegoBool32 __fastcall ApplyMenuConfirmAction(MenuManager* p_menu, void*)
 	case 0x1d:
 		if (selected == 0) {
 			if (*(LegoS32*) (sessionAddress + 8) == 2) {
-				DecompThiscallFunctionVoid(&UpdateMenuManagerCurrentAction, p_menu);
+				p_menu->UpdateCurrentAction();
 				*(LegoS32*) (sessionAddress + 0x1a70) = *(LegoS32*) (sessionAddress + 0x1a70) + 1;
 				if (*(LegoS32*) (sessionAddress + 0x1a6c) < *(LegoS32*) (sessionAddress + 0x1a70)) {
 					*(LegoS32*) (sessionAddress + 0x1a6c) = *(LegoS32*) (sessionAddress + 0x1a70);
@@ -707,7 +695,7 @@ LegoBool32 __fastcall ApplyMenuConfirmAction(MenuManager* p_menu, void*)
 			if (value != 0) {
 			LAB_00421e08:
 				*(LegoU32*) (menuAddress + 0x21c) = argument;
-				DecompThiscallFunctionVoid(&PushMenuManagerActionState, p_menu, 0x1f, 0xffffffff, 0);
+				p_menu->PushActionState(0x1f, 0xffffffff, 0);
 				return 1;
 			}
 			goto LAB_004211ce;
@@ -735,11 +723,11 @@ LegoBool32 __fastcall ApplyMenuConfirmAction(MenuManager* p_menu, void*)
 		argument = (LegoU32) temporaryName.SetWideText((const LegoU16*) widgetResult);
 		GetGameControllerSettings()->SetPlayerName((const GameControllerName*) argument, player);
 		if (*(LegoS32*) (sessionAddress + 4) == 0) {
-			DecompThiscallFunctionVoid(&PushMenuManagerActionState, p_menu, 0x20, 0xffffffff, 0);
+			p_menu->PushActionState(0x20, 0xffffffff, 0);
 			return 0;
 		}
 	LAB_00421d26:
-		DecompThiscallFunctionVoid(&BeginMenuTransition, p_menu, 0);
+		((MenuManager*) p_menu)->BeginTransition(0);
 		*(LegoU32*) (menuAddress + 0x1d8) = 2;
 		return result;
 	case 0x20:
@@ -752,10 +740,10 @@ LegoBool32 __fastcall ApplyMenuConfirmAction(MenuManager* p_menu, void*)
 					source = source + 1;
 					destination = destination + 1;
 				}
-				DecompThiscallFunctionVoid(&PushMenuManagerActionState, p_menu, 0x22, 0xffffffff, 0);
+				p_menu->PushActionState(0x22, 0xffffffff, 0);
 				return 1;
 			}
-			DecompThiscallFunctionVoid(&PushMenuManagerActionState, p_menu, 0x21, 0xffffffff, 0);
+			p_menu->PushActionState(0x21, 0xffffffff, 0);
 			return 1;
 		}
 		break;
@@ -763,12 +751,12 @@ LegoBool32 __fastcall ApplyMenuConfirmAction(MenuManager* p_menu, void*)
 		if (selected == 0) {
 			argument = 2;
 			if (*(LegoS32*) (sessionAddress + 8) != 2) {
-				DecompThiscallFunctionVoid(&PushMenuManagerActionState, p_menu, 0x22, 0xffffffff, 0);
+				p_menu->PushActionState(0x22, 0xffffffff, 0);
 				return 1;
 			}
 			if ((*(LegoS32*) sessionAddress != 1) || (*(LegoS32*) (menuAddress + 0x218) != 1)) {
 				*(LegoU32*) (menuAddress + 0x21c) = *(LegoU32*) (menuAddress + 0x218) | 1;
-				DecompThiscallFunctionVoid(&PushMenuManagerActionState, p_menu, 0x1a, 0xffffffff, 0);
+				p_menu->PushActionState(0x1a, 0xffffffff, 0);
 				return 1;
 			}
 			value = IsMenuPlayerAvailable(2);
@@ -797,19 +785,19 @@ LegoBool32 __fastcall ApplyMenuConfirmAction(MenuManager* p_menu, void*)
 				}
 				else {
 					*(LegoU32*) (menuAddress + 0x21c) = 2;
-					DecompThiscallFunctionVoid(&PushMenuManagerActionState, p_menu, 0x1f, 0xffffffff, 0);
+					p_menu->PushActionState(0x1f, 0xffffffff, 0);
 				}
 			}
 			if (*(LegoS32*) sessionAddress == 2) {
 				if (*(LegoS32*) (networkAddress + 0x5c) != 1) {
-					DecompThiscallFunctionVoid(&PushMenuManagerActionState, p_menu, 0x16, 0xffffffff, 0);
+					p_menu->PushActionState(0x16, 0xffffffff, 0);
 					return result;
 				}
-				value = ((NetworkAppLayer*) g_gameController.m_networkApp)->StartServer();
+				value = ((NetworkControl*) g_gameController.m_networkApp)->StartServer();
 				if (value == 0) {
 					return result;
 				}
-				DecompThiscallFunctionVoid(&PushMenuManagerActionState, p_menu, 0x17, 0xffffffff, 0);
+				p_menu->PushActionState(0x17, 0xffffffff, 0);
 				return result;
 			}
 			if (!accept) {
@@ -818,7 +806,7 @@ LegoBool32 __fastcall ApplyMenuConfirmAction(MenuManager* p_menu, void*)
 			value = IsMenuPlayerAvailable(*(LegoU32*) (menuAddress + 0x218) | 1);
 			if (value != 0) {
 				*(LegoU32*) (menuAddress + 0x218) = *(LegoU32*) (menuAddress + 0x218) | 1;
-				DecompThiscallFunctionVoid(&BeginMenuTransition, p_menu, 1);
+				((MenuManager*) p_menu)->BeginTransition(1);
 				*(LegoU32*) (menuAddress + 0x1d8) = 1;
 				return result;
 			}
@@ -839,31 +827,31 @@ LegoBool32 __fastcall ApplyMenuConfirmAction(MenuManager* p_menu, void*)
 			}
 			goto LAB_004211ce;
 		case 1:
-			DecompThiscallFunctionVoid(&PushMenuManagerActionState, p_menu, 0x25, 0xffffffff, 0);
+			p_menu->PushActionState(0x25, 0xffffffff, 0);
 			return 1;
 		case 2:
 		switchD_00422069_caseD_1:
-			DecompThiscallFunctionVoid(&PushMenuManagerActionState, p_menu, 0x26, 0xffffffff, 0);
+			p_menu->PushActionState(0x26, 0xffffffff, 0);
 			return 1;
 		case 3:
 		switchD_00422069_caseD_2:
-			DecompThiscallFunctionVoid(&PushMenuManagerActionState, p_menu, 0x27, 0xffffffff, 0);
+			p_menu->PushActionState(0x27, 0xffffffff, 0);
 			return 1;
 		case 4:
 			value = *(LegoS32*) (sessionAddress + 4);
 		LAB_00422014:
 			if (value != 0) {
 				*(LegoU32*) (menuAddress + 0x204) = 4;
-				DecompThiscallFunctionVoid(&PushMenuManagerActionState, p_menu, 0x2a, 0xffffffff, 0);
+				p_menu->PushActionState(0x2a, 0xffffffff, 0);
 				return 1;
 			}
 		LAB_0042203b:
 			*(LegoU32*) (menuAddress + 0x204) = 3;
-			DecompThiscallFunctionVoid(&PushMenuManagerActionState, p_menu, 0x2a, 0xffffffff, 0);
+			p_menu->PushActionState(0x2a, 0xffffffff, 0);
 			return 1;
 		case 5:
 		switchD_00422069_caseD_5:
-			DecompThiscallFunctionVoid(&PushMenuManagerActionState, p_menu, 0x28, 0xffffffff, 0);
+			p_menu->PushActionState(0x28, 0xffffffff, 0);
 			return 1;
 		}
 		break;
@@ -889,7 +877,7 @@ LegoBool32 __fastcall ApplyMenuConfirmAction(MenuManager* p_menu, void*)
 			if (value != 0) {
 				value = IsMenuPlayerAvailable(*(LegoU32*) (menuAddress + 0x218));
 				if (value != 0) {
-					DecompThiscallFunctionVoid(&BeginMenuTransition, p_menu, 1);
+					((MenuManager*) p_menu)->BeginTransition(1);
 					*(LegoU32*) (menuAddress + 0x1d8) = 8;
 					return 1;
 				}
@@ -903,7 +891,7 @@ LegoBool32 __fastcall ApplyMenuConfirmAction(MenuManager* p_menu, void*)
 			value = p_menu->GetMenuManagerInitialValue(0);
 			if (value != 0) {
 			LAB_004222b4:
-				DecompThiscallFunctionVoid(&BeginMenuTransition, p_menu, 1);
+				((MenuManager*) p_menu)->BeginTransition(1);
 				*(LegoU32*) (menuAddress + 0x1d8) = 0xd;
 				return 1;
 			}
@@ -982,7 +970,7 @@ LegoBool32 __fastcall ApplyMenuConfirmAction(MenuManager* p_menu, void*)
 		}
 		if (selected == 1) {
 			*(LegoU32*) (menuAddress + 0x204) = 4;
-			DecompThiscallFunctionVoid(&PushMenuManagerActionState, p_menu, 0x2a, 0xffffffff, 0);
+			p_menu->PushActionState(0x2a, 0xffffffff, 0);
 			return 1;
 		}
 		if (selected == 2) {
@@ -998,7 +986,7 @@ LegoBool32 __fastcall ApplyMenuConfirmAction(MenuManager* p_menu, void*)
 				return 1;
 			}
 		LAB_004223a5:
-			DecompThiscallFunctionVoid(&BeginMenuTransition, p_menu, 1);
+			((MenuManager*) p_menu)->BeginTransition(1);
 			*(LegoU32*) (menuAddress + 0x1d8) = 4;
 			return 1;
 		}
@@ -1027,7 +1015,7 @@ LegoBool32 __fastcall ApplyMenuConfirmAction(MenuManager* p_menu, void*)
 			if (*(LegoS32*) (sessionAddress + 0x28) != 0) {
 				PlayRacerSound((void*) *(LegoU32*) (sessionAddress + 0x28), 5);
 			}
-			DecompThiscallFunctionVoid(&BeginMenuTransition, p_menu, 1);
+			((MenuManager*) p_menu)->BeginTransition(1);
 			*(LegoU32*) (menuAddress + 0x1d8) = 0xb;
 			return 0;
 		}

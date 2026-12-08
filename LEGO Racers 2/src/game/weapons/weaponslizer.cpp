@@ -497,7 +497,7 @@ void __fastcall DrawWeaponSlizer(GameObject* p_weapon, void*)
 	for (LegoS32 index = 0; index < 0x30; index++) {
 		EffectParticle* particle = slizer->m_particles[index];
 		if (particle != NULL && ParticleVisible(particle) != 0) {
-			LegoS32 sortKey = GetModelPointSortKey(g_displayRenderer, NULL, &particle->m_position);
+			LegoS32 sortKey = g_displayRenderer->GetZOrder(&particle->m_position);
 			QueueSlizerDraw(2, particle, sortKey);
 		}
 	}
@@ -525,7 +525,7 @@ void __fastcall DrawWeaponSlizer(GameObject* p_weapon, void*)
 		}
 		quad->m_corners[2].m_color = color;
 		quad->m_corners[3].m_color = color;
-		LegoS32 sortKey = GetModelPointSortKey(g_displayRenderer, NULL, QuadCornerPosition(&quad->m_corners[0]));
+		LegoS32 sortKey = g_displayRenderer->GetZOrder(QuadCornerPosition(&quad->m_corners[0]));
 		QueueSlizerDraw(3, quad, sortKey);
 	}
 }

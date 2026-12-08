@@ -178,7 +178,7 @@ void MenuTextEntry::Initialize(
 		digitX += g_menuTextEntryTuning[2];
 	}
 
-	ControllerEventRecordTable* spriteTable = g_gameController.m_unk0x90;
+	OverlayTextureManager* spriteTable = g_gameController.m_unk0x90;
 	LegoU32 spriteParameters[21];
 	spriteParameters[0] = 0;
 	spriteParameters[1] = 0;

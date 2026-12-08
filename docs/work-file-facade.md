@@ -14,11 +14,11 @@ singleton (`0x004a2500`), existence/open helpers (`0x004a2a30`, `0x004a4570`),
 and transfer helper `0x004a2810`. The forwarding routines `0x004a22b0` and
 `0x004a22c0` obtain that singleton and call its `Close` and `GetSize` methods;
 `0x004a22d0` is a tail thunk to `0x004a22b0`, and `0x004a22e0` forwards to
-`FileManager::SeekCurrent`. The singleton accessor lazily initializes global
+`FileCat::SeekCurrent`. The singleton accessor lazily initializes global
 storage through `0x004a2560` and registers its cleanup thunk `0x004a2550` with
 `atexit`.
 
-These routines belong to the partial WinFile/FileManager model below. The
+These routines belong to the partial WinFile/FileCat model below. The
 constructor/open dispatch still needs its remaining callees; neither class
 has a proven complete layout.
 
@@ -26,7 +26,7 @@ has a proven complete layout.
 
 The partial WinFile model now includes six 32-bit fields: handle at 0, cached
 size at 4, archive offset at 8, logical position at 0xc, an unknown word at
-0x10, and compressed-read state at 0x14. FileManager embeds this file at
+0x10, and compressed-read state at 0x14. FileCat embeds this file at
 +0x2c, followed by its archive position at +0x44 and flags at +0x48. The
 constructor at 0x004a2560 (83 bytes) matches 100% with that member model; it
 initializes fields through +0x48, leaves +0x10 untouched, calls the current
@@ -43,7 +43,7 @@ The 94-byte archive-aware relative seek at 0x004a2d20 remains STUB at 79.49%.
 Retail returns the updated logical position in EAX. The caller at 0x004a29bb
 stores the result of the forwarding wrapper at 0x004a22e0 and passes it to
 SeekBounded at 0x004a29da, establishing that the result is consumed. Both
-FileManager::SeekCurrent and WinFile::SeekManagedCurrent therefore return
+FileCat::SeekCurrent and WinFile::SeekManagedCurrent therefore return
 DWORD; the latter directly forwards the value. The best natural source form
 uses a scoped archive-position local for the pre-seek comparison and updates
 the file position before returning it. Its remaining mismatch is compiler
@@ -81,7 +81,7 @@ cached index, and returns “handled” separately from its `p_found` output. A
 miss in archive mode therefore does not fall through to the physical file
 system.
 
-`FileManager::Read` routes native files to `WinFile::ReadAt`; archive-backed
+`FileCat::Read` routes native files to `WinFile::ReadAt`; archive-backed
 files use `archiveOffset + logicalPosition`, seek the shared GTC handle when
 needed, read through the compressed reader, and advance the logical position
 by the requested byte count. The standalone GTC block cache reads the 20-byte
@@ -135,10 +135,10 @@ its read method; the remaining raw difference is compiler call setup.
 | `0x004a21b0` | `WinFile::WinFile` | 53 | 100.00% | `FUNCTION` |
 | `0x004a21f0` | `WinFile::Open` | 138 | 26.79% | `STUB` |
 | `0x004a2290` | `WinFile::Read` | 29 | 95.24% | `FUNCTION` |
-| `0x004a25c0` | `FileManager::Initialize` | 576 | 8.12% | `STUB` |
-| `0x004a2810` | `FileManager::RegisterFileForReading` | 544 | 3.45% | `STUB` |
-| `0x004a2a30` | `FileManager::FindArchiveEntry` | 365 | 24.80% | `STUB` |
-| `0x004a2ba0` | `FileManager::Read` | 121 | 87.38% | `STUB` |
+| `0x004a25c0` | `FileCat::Initialize` | 576 | 8.12% | `STUB` |
+| `0x004a2810` | `FileCat::RegisterFileForReading` | 544 | 3.45% | `STUB` |
+| `0x004a2a30` | `FileCat::FindArchiveEntry` | 365 | 24.80% | `STUB` |
+| `0x004a2ba0` | `FileCat::Read` | 121 | 87.38% | `STUB` |
 | `0x004a4570` | `WinFile::OpenPath` | 175 | 89.43% | `STUB` |
 | `0x004a4820` | GTC cache constructor | 180 | 63.79% | `STUB` |
 | `0x004a48e0` | GTC cache destructor | 65 | 76.19% | `STUB` |
@@ -151,7 +151,7 @@ The compressed-reader signature is a four-argument `__stdcall` helper
 (`buffer, bytes, archive offset, flags`); the fourth argument is ignored by
 retail. `ReadAt` is a four-argument `thiscall` WinFile method. `LoadBlock`
 uses the cache object at `0x00578ca8`, the 20-byte compression records and the
-embedded archive file in FileManager. The remaining assembly differences are
+embedded archive file in FileCat. The remaining assembly differences are
 large enough that no raw-score claim is used as evidence of equivalence.
 
 The literal strings used by this path are `GameData.Dat` at `0x00549914`,

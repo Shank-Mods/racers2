@@ -529,7 +529,7 @@ void __fastcall QueueShockwaveRingDraw(
 	draw->m_phase = p_phase;
 	draw->m_position = *p_position;
 	draw->m_height = p_height;
-	LegoS32 sortKey = DecompThiscallFunction(&GetModelPointSortKey, g_displayRenderer, p_position);
+	LegoS32 sortKey = g_displayRenderer->GetZOrder(p_position);
 	QueueSortedDraw(4, draw, p_part, sortKey);
 	p_part->m_ring.m_unk0x10++;
 }
@@ -666,7 +666,7 @@ LegoU32 __fastcall UpdateShockwaveSnowCloud(ShockwaveSnowCloud* p_cloud, void*, 
 void __fastcall QueueShockwaveSnowCloudDraw(ShockwaveSnowCloud* p_cloud, void*, const Vector3* p_position)
 {
 	p_cloud->m_position = *p_position;
-	LegoS32 sortKey = DecompThiscallFunction(&GetModelPointSortKey, g_displayRenderer, &p_cloud->m_position);
+	LegoS32 sortKey = g_displayRenderer->GetZOrder(&p_cloud->m_position);
 	QueueSortedDraw(4, NULL, p_cloud, sortKey);
 }
 

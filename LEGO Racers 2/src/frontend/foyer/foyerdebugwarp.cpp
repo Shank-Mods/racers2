@@ -96,7 +96,6 @@ void ForkFoyerDebugNoteBonusVortex(const Vector3* p_position, LegoS32 p_state)
 	}
 }
 
-void __fastcall ResetFoyerInputMode(GameObject* p_object, void*, LegoU32 p_mode);
 void __fastcall SetSecondaryTrackProgress(LegoU32* p_progress, void*, LegoU32 p_world, LegoU32 p_track);
 
 static void AppendFoyerWarpLog(const LegoChar* p_line)
@@ -168,7 +167,7 @@ static void ForkFoyerDebugUpdateBody(FoyerManager* p_manager)
 	LegoS32 story = *(LegoS32*) ((LegoU8*) g_gameController.m_unk0x8c + 0x1de4);
 	// The story session's selection mode (+0x1de8) is -1 while the island is
 	// driven freely; otherwise a jump point's question or the save menu is up
-	// and the players are frozen (CompleteFoyerSessionTransition 0x00411e50).
+	// and the players are frozen (StoryManager::CompleteFoyerSessionTransition, 0x00411e50).
 	// A warp then would drive a frozen car into a hot spot: a race started
 	// under the open menu, and its RETURN crashed in FinishSecondarySelection.
 	LegoBool32 menuOpen = *(LegoS32*) ((LegoU8*) g_gameController.m_unk0x8c + 0x1de8) != -1;
@@ -192,7 +191,7 @@ static void ForkFoyerDebugUpdateBody(FoyerManager* p_manager)
 			AppendFoyerWarpLog(line);
 			story = story + 1;
 		}
-		ResetFoyerInputMode((GameObject*) p_manager, NULL, 1); // point the arrow at the next goal
+		((FoyerManager*) p_manager)->ResetInputMode(1); // point the arrow at the next goal
 	}
 
 	LegoBool32 spotDown = IsWarpKeyDown(VK_F6) || ForkTestHooksScriptKeyDown(0x40);

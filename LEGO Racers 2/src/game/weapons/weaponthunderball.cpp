@@ -680,7 +680,7 @@ void __fastcall QueueWeaponThunderBallDraw(GameObject* p_weapon, void*)
 			return;
 		}
 	}
-	LegoS32 sortKey = GetModelPointSortKey(g_displayRenderer, NULL, position) - 10;
+	LegoS32 sortKey = g_displayRenderer->GetZOrder(position) - 10;
 	if (sortKey < 0) {
 		sortKey = 0;
 	}

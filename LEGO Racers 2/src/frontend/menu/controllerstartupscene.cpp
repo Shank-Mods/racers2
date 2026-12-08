@@ -2,6 +2,7 @@
 #include "core/application/commandline.h"
 #include "core/runtime/startup.h"
 #include "frontend/foyer/foyermanager.h"
+#include "frontend/menu/menumanager.h"
 #include "frontend/overlay/globaloverlaymanager.h"
 #include "frontend/secondary/secondarymanager.h"
 #include "frontend/secondary/secondarymenuactions.h"
@@ -15,8 +16,6 @@
 #include "scene/camera/secondaryrenderowner.h"
 
 #include <new>
-
-void __fastcall BeginMenuTransition(GameObject*, void*, LegoU32);
 
 struct ControllerStartupScene : GameObject {
 	LegoU32 UpdateControllerAttractNotice(LegoFloat);
@@ -136,7 +135,7 @@ static LegoBool32 StartTestRaceOption(ControllerStartupScene* p_scene)
 	session->m_track = 1;                      // first track (menu action 0x1c stores choice + 1)
 	ApplyTestBossRaceOption(session);
 	((SecondaryManager*) g_gameController.m_secondaryManager)->ReturnToController(1);
-	BeginMenuTransition(g_gameController.m_menuManager, NULL, 1);
+	((MenuManager*) g_gameController.m_menuManager)->BeginTransition(1);
 	return TRUE;
 }
 // Fork test option, not in retail: "/bonus W N" starts bonus game N (1 or
@@ -177,7 +176,7 @@ static LegoBool32 StartTestBonusOption(ControllerStartupScene* p_scene)
 	session->m_selectedMode = g_testBonusWorld; // world
 	session->m_track = g_testBonusGame;         // bonus game 1 or 2
 	((SecondaryManager*) g_gameController.m_secondaryManager)->ReturnToController(1);
-	BeginMenuTransition(g_gameController.m_menuManager, NULL, 1);
+	((MenuManager*) g_gameController.m_menuManager)->BeginTransition(1);
 	return TRUE;
 }
 // Fork test option, not in retail: "/battle W" starts a two-player battle in
@@ -215,7 +214,7 @@ static LegoBool32 StartTestBattleOption(ControllerStartupScene* p_scene)
 	session->m_selectedMode = g_testBattleWorld; // world
 	session->m_track = 1;
 	((SecondaryManager*) g_gameController.m_secondaryManager)->ReturnToController(1);
-	BeginMenuTransition(g_gameController.m_menuManager, NULL, 1);
+	((MenuManager*) g_gameController.m_menuManager)->BeginTransition(1);
 	return TRUE;
 }
 // Retail 0x0052f4c0, all 20 object slots; there is no allocation-size callback.
@@ -399,7 +398,7 @@ LegoS32 ControllerStartupScene::AdvanceControllerAttractMode()
 	session->m_mode = 8;
 	session->m_unk0x00 = 0;
 	((SecondaryManager*) g_gameController.m_secondaryManager)->ReturnToController(1);
-	DecompThiscallFunctionVoid(&BeginMenuTransition, g_gameController.m_menuManager, 1);
+	((MenuManager*) g_gameController.m_menuManager)->BeginTransition(1);
 	LegoS32 next = m_demoIndex + 1;
 	m_state = 2;
 	m_countdown = 0.0f;

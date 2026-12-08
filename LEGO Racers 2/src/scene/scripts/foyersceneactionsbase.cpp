@@ -131,7 +131,7 @@ void FoyerSceneEventPrefix::SetFaceState(LegoU32 p_faceState, LegoFloat p_durati
 	event->m_faceElapsed = 0.0f;
 	event->m_unk0x08 = *(LegoU32*) ((LegoU8*) event->m_unk0x00 + 0x39c);
 	if (p_faceState != 8 && p_faceState != 9) {
-		((CharacterVisual*) event->m_unk0x08)->SetFaceVariant((LegoS32) p_faceState);
+		((LegoMiniFig*) event->m_unk0x08)->SetFaceVariant((LegoS32) p_faceState);
 		return;
 	}
 
@@ -142,7 +142,7 @@ void FoyerSceneEventPrefix::SetFaceState(LegoU32 p_faceState, LegoFloat p_durati
 	randomBits = (random->m_mantissaMask & frame) | random->m_state;
 	randomValue = *(LegoFloat*) &randomBits;
 	event->m_nextFaceTime = (randomValue - 1.0f) * 0.2f + 0.1f;
-	((CharacterVisual*) event->m_unk0x08)->SetFaceVariant(0);
+	((LegoMiniFig*) event->m_unk0x08)->SetFaceVariant(0);
 }
 
 // FUNCTION: LEGORACERS2 0x0047c900

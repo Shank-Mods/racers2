@@ -16,7 +16,7 @@ Menu rendering has not yet been verified at this checkpoint.
 - Both selectors' initial loads and cleanup, shared grids, sprites, preview
   models, eight CarDisplay objects, lighting, brick catalogues and model caches.
 - GameController construction, initialization, update/removal and resource hooks;
-  actual idle NetworkAppLayer and Battle startup behavior.
+  actual idle NetworkControl and Battle startup behavior.
 
 Renderer storage previously lacked its actual CRT constructor. Recording-service
 storage similarly lacked its CRT caller and wrote a field at the wrong offset.

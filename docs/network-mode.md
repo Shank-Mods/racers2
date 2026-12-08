@@ -23,12 +23,12 @@ it was wired up, and the receiving half was never linked:
 | Part | In the retail PC exe? |
 | --- | --- |
 | Menus: 2 PLAYER > SPLITSCREEN / NETWORK (menu 3), HOST / JOIN (0x14), mode menu with a HOST header (0x15), CHOOSE SESSION (0x16, five sessions), LOBBY (0x17: START GAME, LOCK GAME / UNLOCK GAME, CHAT, player list of 8, chat history, chat input), the shared name / racer / car menus | yes, complete (builders `frontend/secondary/secondarymenubuilder.cpp`, confirm handler `secondarymenuactions.cpp` 0x00420d30, list refresh `secondarymenunetwork.cpp` `RefreshMenuNetworkList` 0x00422d60, status widgets `frontend/menu/menunetworkstatus.cpp`); strings NETWORK, HOST, JOIN, CHOOSE_SESH, LOBBY, START_GAME, LOCK_GAME, UNLOCK_GAME, CHAT, CONNECTING, CONNECTFAIL, CONNECTLOST, INTERNET (unused) |
-| Session layer (PS2 `cNetworkControl`, here `NetworkAppLayer`, `network/networkapplayer.cpp`, 0x004935b0-0x004953e0): host / client state machines, player records (name, car, character), chat, every *sender* | yes |
+| Session layer (PS2 `cNetworkControl`, here `NetworkControl`, `network/networkapplayer.cpp`, 0x004935b0-0x004953e0): host / client state machines, player records (name, car, character), chat, every *sender* | yes |
 | DirectPlay 8 service (`ControllerRecordingService`, `game/recording/controllerrecordingservice.cpp`, 0x004b1400-0x004b28e0 and 0x004f2fd0-0x004f48c0, behind a 34-slot dispatch table): peer, enumeration, host, connect, send, player ids, receive queue | yes |
 | Lock-step input (`InputControllerManager::GetControllerInputForOwner` 0x004b8250 in `controllerrecordingquery.cpp`, and the service's `RecordInput` / `ReceiveRemoteInput` / `RequestInputFrame` / `SendRequestedInput`) | yes |
 | Race side: network racers (`LegoRacer` control 3, `SetNetworkRacerState` 0x00449640), "racer finished" / "can end race" (`racesupport.cpp` 0x00494d10 / 0x00494d80), results-menu senders for quit / next race / again (`secondarymanagerlifecycle.cpp`) | yes |
 | Anything that **opens** menu 3 | **no**: 2 PLAYER pushes the split-screen menu 0x13 directly (0x00420dd6) |
-| Anything that **initialises** DirectPlay (service slot +0x00, 0x004b1550) or sets `NetworkAppLayer::m_state` to 7 (needed for the NETWORK entry) | **no** |
+| Anything that **initialises** DirectPlay (service slot +0x00, 0x004b1550) or sets `NetworkControl::m_state` to 7 (needed for the NETWORK entry) | **no** |
 | The receiver of the game's own messages (chat, player data, start, race setup, go, ready, quit / next / again) | **no**: not linked into the PC exe |
 | The host's state changes after "race setup sent" and "go sent" | **no** (only read, never written) |
 

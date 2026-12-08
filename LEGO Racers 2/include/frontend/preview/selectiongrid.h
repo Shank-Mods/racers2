@@ -85,7 +85,8 @@ enum SelectionGridScroll {
 
 class Quaternion;
 struct SecondarySelectionItemDefinition;
-struct SelectionGrid {
+// PS2 ScrollingMenu; called SelectionGrid before round 10.
+struct ScrollingMenu {
 	void AnimateLabelFade();
 	void ReleaseCamera();
 	SelectionGridEntry* AllocateEntry();
@@ -155,15 +156,15 @@ struct SelectionGrid {
 	LegoS32 m_texture, m_oldTexture;
 	LegoU32 m_rowHidden; // 0x2308
 };
-DECOMP_SIZE_ASSERT(SelectionGrid, 0x230c);
-DECOMP_STATIC_ASSERT(offsetof(SelectionGrid, m_sprites) == 0x1d0c);
-DECOMP_STATIC_ASSERT(offsetof(SelectionGrid, m_countRecords) == 0x1e88);
-DECOMP_STATIC_ASSERT(offsetof(SelectionGrid, m_arrows) == 0x1eac);
-DECOMP_STATIC_ASSERT(offsetof(SelectionGrid, m_camera) == 0x1ec0);
-DECOMP_STATIC_ASSERT(offsetof(SelectionGrid, m_scrollState) == 0x1ed0);
-DECOMP_STATIC_ASSERT(offsetof(SelectionGrid, m_labels) == 0x1eec);
-DECOMP_STATIC_ASSERT(offsetof(SelectionGrid, m_spriteSet) == 0x1ef8);
-DECOMP_STATIC_ASSERT(offsetof(SelectionGrid, m_rowHidden) == 0x2308);
+DECOMP_SIZE_ASSERT(ScrollingMenu, 0x230c);
+DECOMP_STATIC_ASSERT(offsetof(ScrollingMenu, m_sprites) == 0x1d0c);
+DECOMP_STATIC_ASSERT(offsetof(ScrollingMenu, m_countRecords) == 0x1e88);
+DECOMP_STATIC_ASSERT(offsetof(ScrollingMenu, m_arrows) == 0x1eac);
+DECOMP_STATIC_ASSERT(offsetof(ScrollingMenu, m_camera) == 0x1ec0);
+DECOMP_STATIC_ASSERT(offsetof(ScrollingMenu, m_scrollState) == 0x1ed0);
+DECOMP_STATIC_ASSERT(offsetof(ScrollingMenu, m_labels) == 0x1eec);
+DECOMP_STATIC_ASSERT(offsetof(ScrollingMenu, m_spriteSet) == 0x1ef8);
+DECOMP_STATIC_ASSERT(offsetof(ScrollingMenu, m_rowHidden) == 0x2308);
 
 // What GetSelectionGridChoice reports about the current entry.
 struct SelectionGridChoice {

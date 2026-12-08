@@ -132,7 +132,7 @@ Checks:
 - **Name agreement.** Where the repository already has a descriptive name, the
   PS2 name shares a word with it in 86% of high, 79% of medium and 77% of low
   pairs. Disagreement mostly reflects differing names (`cFileCat` vs
-  `FileManager`) rather than wrong pairs, but it also exposed real errors: of
+  `FileCat`) rather than wrong pairs, but it also exposed real errors: of
   the 174 earlier high pairs, 43 named the constructor, destructor or other
   function in front of the true one (see *Function boundaries*), and four earlier pairs
   contradicted a vtable slot and were dropped (e.g. `cBonusGameManager::

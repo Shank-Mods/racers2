@@ -140,7 +140,7 @@ void GameController::CreateInGameManagers(LegoFloat p_progressStart, LegoFloat p
 	for (player = 0; player < (LegoS32) g_gameControllerSession->m_unk0x18; player++) {
 		players = (StartupPlayerSettings*) ((LegoU8*) g_gameControllerSession + 0x4c);
 		if (players[player].m_unk0x0c == 1) {
-			((ControllerEventRecordTable*) portraits)->LoadSecondaryControllerPreview((LegoU32) players[player].m_unk0x324);
+			((OverlayTextureManager*) portraits)->LoadSecondaryControllerPreview((LegoU32) players[player].m_unk0x324);
 		}
 	}
 	((ControllerLoadingProgress*) m_unk0xd4)->SetControllerSelectionProgressValue(range * 0.8f + p_progressStart);

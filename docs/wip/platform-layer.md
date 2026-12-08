@@ -110,7 +110,7 @@ Format inventory and layouts: `docs/data-formats.md`.
 
 | Format | Where |
 | --- | --- |
-| FILELIST.INF, COMPRESS.INF | `io/files/filemanager.cpp` (`FileManager::Initialize`, `GtcBlockCache`) |
+| FILELIST.INF, COMPRESS.INF | `io/files/filemanager.cpp` (`FileCat::Initialize`, `GtcBlockCache`) |
 | LR2.cfg (load, save from a converted copy) | `core/application/application.cpp` |
 | default cars `.ccd` (load), `saved.ccd` (save from a copy) | `game/session/gamecontrollerplayers.cpp`, `frontend/preview/secondarycarselector.cpp` |
 | GameSave (load: checksums checked on the file bytes, converted, re-summed for `ValidateSavedGame`; save: converted image with little-endian checksums) | `frontend/secondary/secondarymanagerlifecycle.cpp` |

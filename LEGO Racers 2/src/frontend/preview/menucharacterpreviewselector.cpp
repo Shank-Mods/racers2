@@ -184,7 +184,7 @@ void MenuCharacterPreviewSelector::Reset()
 // STUB: LEGORACERS2 0x0042c810
 void MenuCharacterPreviewSelector::ApplyChoice(LegoS32 p_index)
 {
-	CharacterVisual* character = (CharacterVisual*) m_previewObject;
+	LegoMiniFig* character = (LegoMiniFig*) m_previewObject;
 	const MenuCharacterPreviewChoice& choice = m_choices[p_index];
 	character->SetHeadModel(choice.m_parts[0]);
 	character->SetFaceGroup(choice.m_parts[1]);

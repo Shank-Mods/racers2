@@ -1,3 +1,4 @@
+#include "frontend/dialogue/npctextmanager.h"
 #include "frontend/overlay/globaloverlaymanager.h"
 #include "frontend/overlay/textboxfade.h"
 #include "frontend/secondary/secondarymanager.h"
@@ -107,7 +108,7 @@ void __fastcall SetFoyerSceneAnimationMode(FoyerSceneResource* p_resource, void*
 	void* nested = *(void**) ((LegoU8*) sceneObject + 0x78);
 	void** nestedVtable = *(void***) nested;
 	((void(__fastcall*)(void*, void*, LegoU32)) nestedVtable[0x1c / 4])(nested, NULL, p_modeBits);
-	DecompThiscallFunctionVoid(&SetNpcTextManagerFade, g_gameController.m_npcTextManager, *(LegoFloat*) &p_modeBits);
+	((NpcTextManager*) g_gameController.m_npcTextManager)->SetFade(*(LegoFloat*) &p_modeBits);
 
 	for (i = 0; i < 2; ++i) {
 		GameTemplateInstance* child = (GameTemplateInstance*) p_resource->m_children[i];

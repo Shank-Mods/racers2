@@ -2,6 +2,7 @@
 
 #include "audio/service/audioservice.h"
 #include "core/application/application.h"
+#include "frontend/dialogue/npctextmanager.h"
 #include "frontend/overlay/screenprinter.h"
 #include "frontend/secondary/secondarymanager.h"
 #include "game/controller/gamecontroller.h"
@@ -24,25 +25,18 @@
 // These are separate retail helpers used by the foyer state machine. Their
 // declarations preserve the observed receiver and stack-argument contracts;
 // implementations are recovered in their owning source units.
-void __fastcall ResetFoyerInputMode(GameObject*, void*, LegoU32 p_mode);              // 43ac30
-LegoS32 __fastcall GetFoyerSceneIndex(void*, void*, LegoU32 p_sessionValue);          // 411a30
-void __fastcall LoadFoyerScene(FoyerSceneResourceView*, void*, GameObject*, LegoU32); // 47fa00
-void __fastcall PrepareFoyerSceneSelection(void*, void*, GameObject*);                // 433050
-void __fastcall FoyerManagerSetBossGate(GameObject*, void*);                          // 43b070
-void __fastcall ApplyFoyerSceneSelection(GameObject*, void*, LegoU32 p_selection);    // 43aaf0
-void __fastcall ApplyFoyerSceneOverlay(GameObject*, void*, LegoS32 p_overlay);        // 43aac0
-void __fastcall ExitFoyerScene(GameObject*, void*);                                   // 43aa60
-void __fastcall SetFoyerSceneTransition(GameObject*, void*, LegoU32 p_mode);          // 43aba0
-void __fastcall CompleteFoyerSessionTransition(void*, void*);                         // 411e50
-void __fastcall ResetFoyerSceneState(void*, void*, LegoU32 p_mode);                   // 411db0
-void __fastcall PrepareSecondarySessionPlayers(GameObject*, void*);                   // 428650
-LegoU32 __fastcall IsFoyerSceneRunning(FoyerSceneResourceView*, void*);    // 4801c0
-LegoS32 __fastcall GetFoyerSelectedObjectIndex(void*, void*, LegoU32 p_mode);         // 411cb0
+LegoS32 __fastcall GetFoyerSceneIndex(void*, void*, LegoU32 p_sessionValue);            // 411a30
+void __fastcall LoadFoyerScene(FoyerSceneResourceView*, void*, GameObject*, LegoU32);   // 47fa00
+void __fastcall PrepareFoyerSceneSelection(void*, void*, GameObject*);                  // 433050
+void __fastcall FoyerManagerSetBossGate(GameObject*, void*);                            // 43b070
+void __fastcall ApplyFoyerSceneSelection(GameObject*, void*, LegoU32 p_selection);      // 43aaf0
+void __fastcall PrepareSecondarySessionPlayers(GameObject*, void*);                     // 428650
+LegoU32 __fastcall IsFoyerSceneRunning(FoyerSceneResourceView*, void*);                 // 4801c0
+LegoS32 __fastcall GetFoyerSelectedObjectIndex(void*, void*, LegoU32 p_mode);           // 411cb0
 LegoS32 __fastcall CheckFoyerHotSpotActivation(void*, void*, const LegoFloat* p_state); // 43c330
 void __stdcall FoyerManagerSetChallengePositions(LegoU32 p_value);                      // 43b1f0
 void __fastcall StartFoyerSceneSelectionTransition(FoyerManager*, void*, LegoU32 p_state);
 void __fastcall StartControllerMusic(GameController*, void*, LegoS32, LegoS32); // 40a290
-void __fastcall ClearFoyerNpcText(GameObject*, void*);                          // 460070
 void ApplicationNoOp();
 GameObject* __cdecl FindGameObjectByName(const LegoChar*, LegoU32, const LegoU32*);
 
@@ -201,7 +195,7 @@ LegoU32 __fastcall FoyerManagerUpdateObject(GameObject* p_object, void*, LegoFlo
 		stateDispatch
 			->m_setSceneInputState(manager->m_sceneState, NULL, (LegoU32) ((LegoU8*) activeSceneObject + 0x64), 1);
 		DecompThiscallFunctionVoid(&PrepareFoyerSceneSelection, g_gameController.m_unk0x88, manager->m_sceneState);
-		ResetFoyerInputMode(p_object, NULL, 1);
+		((FoyerManager*) p_object)->ResetInputMode(1);
 		manager->m_menuResource = NULL;
 		sceneIndex = DecompThiscallFunction(&GetFoyerSceneIndex, g_gameController.m_unk0x8c, session->m_selectedMode);
 		manager->m_menuResourceType = sceneIndex;
@@ -224,7 +218,7 @@ LegoU32 __fastcall FoyerManagerUpdateObject(GameObject* p_object, void*, LegoFlo
 			else {
 				LoadFoyerScene(resource, NULL, manager->m_sceneState, 1);
 				manager->m_state = 2;
-				ResetFoyerInputMode(p_object, NULL, 0);
+				((FoyerManager*) p_object)->ResetInputMode(0);
 			}
 		}
 		if (manager->m_menuResource == NULL) {
@@ -291,7 +285,7 @@ LegoU32 __fastcall FoyerManagerUpdateObject(GameObject* p_object, void*, LegoFlo
 					manager->m_menuResourceType = sceneIndex;
 					manager->m_menuResource = resource;
 					manager->m_state = 2;
-					ResetFoyerInputMode(p_object, NULL, 0);
+					((FoyerManager*) p_object)->ResetInputMode(0);
 					manager->m_previousSelection = selectedObject;
 					return 1;
 				}
@@ -321,26 +315,26 @@ LegoU32 __fastcall FoyerManagerUpdateObject(GameObject* p_object, void*, LegoFlo
 		case 8:
 			sceneIndex = *(LegoS32*) ((LegoU8*) resource + 0xa3c);
 			if (sceneIndex == 2) {
-				ApplyFoyerSceneOverlay(p_object, NULL, manager->m_previousSelection - 8);
+				((FoyerManager*) p_object)->ApplySceneOverlay(manager->m_previousSelection - 8);
 			}
 			else if (sceneIndex == 3) {
-				CompleteFoyerSessionTransition(g_gameController.m_unk0x8c, NULL);
+				((StoryManager*) g_gameController.m_unk0x8c)->CompleteFoyerSessionTransition();
 				manager->m_state = 1;
 			}
 			else {
-				ResetFoyerInputMode(p_object, NULL, 1);
+				((FoyerManager*) p_object)->ResetInputMode(1);
 				manager->m_state = 1;
 			}
 			break;
 		case 9:
 		case 10:
 		case 11:
-			CompleteFoyerSessionTransition(g_gameController.m_unk0x8c, NULL);
+			((StoryManager*) g_gameController.m_unk0x8c)->CompleteFoyerSessionTransition();
 			manager->m_state = 1;
 			break;
 		default:
 			manager->m_state = 1;
-			ResetFoyerInputMode(p_object, NULL, 1);
+			((FoyerManager*) p_object)->ResetInputMode(1);
 			if (session->m_selectedMode == 0) {
 				FoyerManagerSetChallengePositions(manager->m_menuResourceType + 1);
 			}
@@ -358,7 +352,7 @@ LegoU32 __fastcall FoyerManagerUpdateObject(GameObject* p_object, void*, LegoFlo
 		}
 		break;
 	case 4:
-		ExitFoyerScene(p_object, NULL);
+		((FoyerManager*) p_object)->ExitScene();
 		session->m_mode = 6;
 		PrepareSecondarySessionPlayers(g_gameController.m_secondaryManager, NULL);
 		g_gameController.m_state = 2;
@@ -366,12 +360,12 @@ LegoU32 __fastcall FoyerManagerUpdateObject(GameObject* p_object, void*, LegoFlo
 		g_gameController.m_stateStarted = 0;
 		return 1;
 	case 5:
-		ExitFoyerScene(p_object, NULL);
-		ResetFoyerSceneState(g_gameController.m_unk0x8c, NULL, (LegoU32) manager->m_previousSessionState);
+		((FoyerManager*) p_object)->ExitScene();
+		((StoryManager*) g_gameController.m_unk0x8c)->ResetFoyerSceneState((LegoU32) manager->m_previousSessionState);
 		manager->m_previousSessionState = -1;
 		return 1;
 	case 6:
-		ExitFoyerScene(p_object, NULL);
+		((FoyerManager*) p_object)->ExitScene();
 		session->m_mode = 4;
 		PrepareSecondarySessionPlayers(g_gameController.m_secondaryManager, NULL);
 		g_gameController.m_state = 2;
@@ -382,14 +376,14 @@ LegoU32 __fastcall FoyerManagerUpdateObject(GameObject* p_object, void*, LegoFlo
 		inputMask = ((SecondaryManager*) g_gameController.m_secondaryManager)->m_unk0x78->GetFoyerInputMask();
 		manager->m_menuTimeout -= p_elapsedSeconds;
 		if (!(manager->m_menuTimeout >= 0.0f) || (inputMask & 0x202) != 0) {
-			ClearFoyerNpcText(g_gameController.m_npcTextManager, NULL);
-			SetFoyerSceneTransition(p_object, NULL, 0);
+			((NpcTextManager*) g_gameController.m_npcTextManager)->ClearText();
+			((FoyerManager*) p_object)->SetSceneTransition(0);
 			manager->m_state = 1;
 			return 1;
 		}
 		break;
 	case 8:
-		ExitFoyerScene(p_object, NULL);
+		((FoyerManager*) p_object)->ExitScene();
 		if (manager->m_unk0xe4[0] == 0 && manager->m_unk0xe4[1] == 0) {
 			g_gameController.m_state = 2;
 			g_gameController.m_stateStarted = 0;
@@ -410,10 +404,11 @@ void __fastcall QuitFoyerManager(GameObject* p_manager, void*)
 	DecompThiscallFunctionVoid(&StartFoyerSceneSelectionTransition, (FoyerManager*) p_manager, 8);
 }
 
+// PS2 cFoyerManager::GoToWorld.
 // FUNCTION: LEGORACERS2 0x0043aac0
-void __fastcall ApplyFoyerSceneOverlay(GameObject* p_manager, void*, LegoS32 p_overlay)
+void FoyerManager::ApplySceneOverlay(LegoS32 p_overlay)
 {
-	FoyerManager* manager = (FoyerManager*) p_manager;
+	FoyerManager* manager = this;
 	manager->m_state = 5;
 	manager->m_previousSessionState = p_overlay;
 	*(LegoS32*) ((LegoU8*) g_gameController.m_unk0x8c + 0x1df0) = g_gameControllerSession->m_selectedMode + 8;
@@ -453,10 +448,11 @@ void __fastcall StartFoyerSceneSelectionTransition(FoyerManager* p_manager, void
 	manager->m_state->SetMode(3, 0.7f);
 }
 
+// PS2 cFoyerManager::FreezePlayers.
 // STUB: LEGORACERS2 0x0043aba0
-void __fastcall SetFoyerSceneTransition(GameObject* p_object, void*, LegoU32 p_mode)
+void FoyerManager::SetSceneTransition(LegoU32 p_mode)
 {
-	FoyerManager* manager = (FoyerManager*) p_object;
+	FoyerManager* manager = this;
 	GameObject* sceneState = manager->m_sceneState;
 	GameObjectDispatchView* dispatch = (GameObjectDispatchView*) sceneState->m_vtable;
 	LegoS32 count = g_gameControllerSession->m_unk0x18;
@@ -469,13 +465,14 @@ void __fastcall SetFoyerSceneTransition(GameObject* p_object, void*, LegoU32 p_m
 		((void(__fastcall*)(GameObject*, void*, LegoU32)) *
 		 (void**) ((LegoU8*) dispatch + 0x74))(sceneState, NULL, p_mode);
 	}
-	DecompThiscallFunctionVoid(&ResetFoyerInputMode, p_object, p_mode == 0);
+	ResetInputMode(p_mode == 0);
 }
 
+// PS2 cFoyerManager::SetTargetPos.
 // STUB: LEGORACERS2 0x0043ac30
-void __fastcall ResetFoyerInputMode(GameObject* p_object, void*, LegoU32 p_mode)
+void FoyerManager::ResetInputMode(LegoU32 p_mode)
 {
-	FoyerManager* manager = (FoyerManager*) p_object;
+	FoyerManager* manager = this;
 	if (g_gameControllerSession->m_unk0x04 == 0 || manager->m_unk0xe4[0] != 0) {
 		return;
 	}
@@ -516,9 +513,9 @@ void __fastcall ResetFoyerInputMode(GameObject* p_object, void*, LegoU32 p_mode)
 // scene names): the manager follows that scene like one it started itself.
 // PS2 FoyerManager::NotifyScriptHasStarted.
 // FUNCTION: LEGORACERS2 0x0043afb0
-void __fastcall NotifyFoyerStorySceneStarted(GameObject* p_object, void*, LegoS32 p_scene)
+void FoyerManager::NotifyStorySceneStarted(LegoS32 p_scene)
 {
-	FoyerManager* manager = (FoyerManager*) p_object;
+	FoyerManager* manager = this;
 	if (p_scene == -1) {
 		return;
 	}
@@ -526,7 +523,7 @@ void __fastcall NotifyFoyerStorySceneStarted(GameObject* p_object, void*, LegoS3
 	if (manager->m_menuResource != NULL) {
 		manager->m_menuResourceType = p_scene;
 		manager->m_state = 2;
-		DecompThiscallFunctionVoid(&ResetFoyerInputMode, p_object, 0);
+		ResetInputMode(0);
 	}
 }
 
@@ -544,7 +541,7 @@ void __fastcall RedirectFoyerSceneMode(GameObject* p_object, void*, LegoU32 p_mo
 			manager->m_menuResourceType = selected;
 			manager->m_menuResource = scene;
 			manager->m_state = 2;
-			DecompThiscallFunctionVoid(&ResetFoyerInputMode, p_object, 0);
+			((FoyerManager*) p_object)->ResetInputMode(0);
 			manager->m_previousSelection = p_mode + 8;
 		}
 	}

@@ -136,7 +136,10 @@ void GameController::Initialize()
 		m_bodypartManager = storage == NULL ? NULL : DecompThiscallFunction(&ConstructBodypartManager, storage, &bodyparts);
 		ActivateStartupObject(m_bodypartManager);
 		storage = AllocateHeapMemory(0x15ec);
-		m_unk0x90 = storage == NULL ? NULL : (ControllerEventRecordTable*) ((ControllerEventRecordTable*) storage)->ConstructControllerEventRecords();
+		m_unk0x90 =
+			storage == NULL
+				? NULL
+				: (OverlayTextureManager*) ((OverlayTextureManager*) storage)->ConstructControllerEventRecords();
 		storage = AllocateHeapMemory(0x3c74);
 		m_unk0x8c = storage == NULL ? NULL : (StoryManager*) DecompThiscallFunction(&ConstructControllerSaveRecords, storage);
 

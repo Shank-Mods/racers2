@@ -830,7 +830,7 @@ static const LegoFloat g_characterPartWindowBottom = 0.762f; // 0x53274c
 
 // PS2 cCharacterBuilderManager::Initialise.
 // STUB: LEGORACERS2 0x00463f40
-void SecondaryCharacterSelector::Initialise(BitmapFont* p_font)
+void CharacterBuilderManager::Initialise(BitmapFont* p_font)
 {
 	m_font = p_font;
 	((SecondarySpriteSet*) m_spriteSet)->InitializeSecondarySpriteSet(g_characterSelectorSpriteDefinitions, g_characterSelectorSpriteCount);
@@ -900,7 +900,10 @@ void SecondaryCharacterSelector::Initialise(BitmapFont* p_font)
 // Returns 1 when the figure is finished (after the finishing pose, 5 s or a
 // press), -1 when the player backs out of the first row, else 0.
 // STUB: LEGORACERS2 0x00464240
-LegoS32 SecondaryCharacterSelector::UpdateSecondaryCharacterSelection(LegoFloat p_elapsed, SecondaryManagerMediaState* p_input)
+LegoS32 CharacterBuilderManager::UpdateSecondaryCharacterSelection(
+	LegoFloat p_elapsed,
+	SecondaryManagerMediaState* p_input
+)
 {
 	SecondaryManager* secondary = (SecondaryManager*) g_gameController.m_secondaryManager;
 	SecondaryManagerMediaSlot input = {0, 0, 0, 0};
@@ -934,7 +937,7 @@ LegoS32 SecondaryCharacterSelector::UpdateSecondaryCharacterSelection(LegoFloat 
 		return 1;
 	}
 
-	SelectionGrid* grid = &m_grid;
+	ScrollingMenu* grid = &m_grid;
 	if (!grid->UpdateSelectionGrid(p_elapsed)) {
 		return 0;
 	}
@@ -1023,7 +1026,7 @@ extern const LegoFloat g_secondaryCharacterLabelMargin;
 // Opens the builder for p_player on the face row, with the player's saved
 // custom figure preselected.
 // STUB: LEGORACERS2 0x004644d0
-void SecondaryCharacterSelector::BeginSecondaryCharacterSelection(LegoU32 p_player)
+void CharacterBuilderManager::BeginSecondaryCharacterSelection(LegoU32 p_player)
 {
 	m_state = 0;
 	m_player = p_player;
@@ -1075,11 +1078,11 @@ void SecondaryCharacterSelector::BeginSecondaryCharacterSelection(LegoU32 p_play
 }
 
 // STUB: LEGORACERS2 0x00464700
-void SecondaryCharacterSelector::FinishSecondaryCharacterSelection()
+void CharacterBuilderManager::FinishSecondaryCharacterSelection()
 {
 	m_state = -1;
 	if (((NpcTextManager*) g_gameController.m_npcTextManager)->m_selectedIndex == 0) {
-		DecompThiscallFunctionVoid(&ClearSecondaryNpcTextMode, g_gameController.m_npcTextManager, 0);
+		((NpcTextManager*) g_gameController.m_npcTextManager)->ClearTextOfType(0);
 	}
 	((SecondarySpriteSet*) m_spriteSet)->HideSecondarySpriteSet();
 	m_grid.HideSecondarySelectionGrid();
@@ -1095,7 +1098,7 @@ void SecondaryCharacterSelector::FinishSecondaryCharacterSelection()
 }
 
 // STUB: LEGORACERS2 0x004647c0
-void SecondaryCharacterSelector::ReleaseSecondaryCharacterSelector()
+void CharacterBuilderManager::ReleaseSecondaryCharacterSelector()
 {
 	for (LegoS32 i = 4; i >= 0; --i) {
 		m_textRecords[i]->Release();
@@ -1108,17 +1111,18 @@ void SecondaryCharacterSelector::ReleaseSecondaryCharacterSelector()
 }
 
 // FUNCTION: LEGORACERS2 0x00464840
-void SecondaryCharacterSelector::InitializeSecondaryCharacterSelectorGrid()
+void CharacterBuilderManager::InitializeSecondaryCharacterSelectorGrid()
 {
-	((SelectionGrid*) &m_grid)->BeginBuild();
+	((ScrollingMenu*) &m_grid)->BeginBuild();
 	for (LegoS32 i = 0; i < g_characterSelectorCategoryCount; ++i) {
 		DecompThiscallFunctionVoid(&DefineSecondarySelectionCategory, &m_grid, &g_characterSelectorCategories[i]);
 	}
 	for (LegoS32 j = 0; j < g_characterSelectorItemCount; ++j) {
-		((SelectionGrid*) &m_grid)->AddSecondarySelectionItem((const SecondarySelectionItemDefinition*) &g_characterSelectorItems[j], 1);
+		((ScrollingMenu*) &m_grid)
+			->AddSecondarySelectionItem((const SecondarySelectionItemDefinition*) &g_characterSelectorItems[j], 1);
 	}
-	((SelectionGrid*) &m_grid)->SetSecondarySelectionGridFont(m_font);
-	((SelectionGrid*) &m_grid)->EndBuild();
+	((ScrollingMenu*) &m_grid)->SetSecondarySelectionGridFont(m_font);
+	((ScrollingMenu*) &m_grid)->EndBuild();
 }
 
 // Takes a preview figure and dresses it: the builder offers the last eight
@@ -1126,7 +1130,7 @@ void SecondaryCharacterSelector::InitializeSecondaryCharacterSelectorGrid()
 // where the saved one is not among them). The figure itself starts on the
 // part just before each list until a part is applied.
 // STUB: LEGORACERS2 0x004648c0
-void SecondaryCharacterSelector::SetUpSecondaryCharacterFigure()
+void CharacterBuilderManager::SetUpSecondaryCharacterFigure()
 {
 	if (m_characterLease == -1) {
 		m_characterLease = ((SecondaryManager*) g_gameController.m_secondaryManager)->AcquireMenuPreviewCharacter(&m_previewCharacter);
@@ -1154,7 +1158,7 @@ void SecondaryCharacterSelector::SetUpSecondaryCharacterFigure()
 	if (legs < 0 || legs >= 8) {
 		legs = 0;
 	}
-	CharacterVisual* figure = (CharacterVisual*) m_previewCharacter;
+	LegoMiniFig* figure = (LegoMiniFig*) m_previewCharacter;
 	figure->SetHeadModel(m_partBases[2] - 1);
 	figure->SetFaceGroup(m_partBases[3] + face);
 	figure->SetFaceVariant(0);
@@ -1168,7 +1172,7 @@ void SecondaryCharacterSelector::SetUpSecondaryCharacterFigure()
 }
 
 // FUNCTION: LEGORACERS2 0x00464a60
-void SecondaryCharacterSelector::ReleaseSecondaryCharacterPreview()
+void CharacterBuilderManager::ReleaseSecondaryCharacterPreview()
 {
 	if (m_characterLease != -1) {
 		((SecondaryManager*) g_gameController.m_secondaryManager)->ReleasePreviewCharacter(&m_previewCharacter, m_characterLease);
@@ -1196,7 +1200,7 @@ static ColorBytes g_secondaryCharacterAmbient(0x96, 0x96, 0x96, 0xff);
 
 // The ambient colour is set every time; the two lights only when first taken.
 // STUB: LEGORACERS2 0x00464aa0
-void SecondaryCharacterSelector::SetUpSecondaryCharacterLighting()
+void CharacterBuilderManager::SetUpSecondaryCharacterLighting()
 {
 	SecondaryManager* secondary = (SecondaryManager*) g_gameController.m_secondaryManager;
 	if (m_ambientLease == -1) {
@@ -1225,7 +1229,7 @@ void SecondaryCharacterSelector::SetUpSecondaryCharacterLighting()
 }
 
 // FUNCTION: LEGORACERS2 0x00464bb0
-void SecondaryCharacterSelector::ReleaseSecondaryCharacterLighting()
+void CharacterBuilderManager::ReleaseSecondaryCharacterLighting()
 {
 	for (LegoS32 i = 1; i >= 0; --i) {
 		if (m_lightLeases[i] != -1) {
@@ -1256,7 +1260,7 @@ struct SecondaryCharacterCameraView {
 // without checking for one already held.
 // PS2 cCharacterBuilderManager::SetUpCamera.
 // STUB: LEGORACERS2 0x00464c20
-void SecondaryCharacterSelector::SetUpCamera()
+void CharacterBuilderManager::SetUpCamera()
 {
 	m_cameraLease = ((SecondaryManager*) g_gameController.m_secondaryManager)->AcquirePreviewCamera(&m_previewCamera);
 	LegoFloat width = (LegoFloat) (LegoS32) g_displayConfiguration->m_width;
@@ -1280,7 +1284,7 @@ void SecondaryCharacterSelector::SetUpCamera()
 }
 
 // FUNCTION: LEGORACERS2 0x00464d30
-void SecondaryCharacterSelector::ReleaseSecondaryCharacterCamera()
+void CharacterBuilderManager::ReleaseSecondaryCharacterCamera()
 {
 	if (m_cameraLease != -1) {
 		((SecondaryManager*) g_gameController.m_secondaryManager)->ReleasePreviewCamera(&m_previewCamera, m_cameraLease);
@@ -1293,7 +1297,7 @@ void SecondaryCharacterSelector::ReleaseSecondaryCharacterCamera()
 // right, 2 left, 3 up, 4 down), then starts the next slide once its delay
 // has passed.
 // STUB: LEGORACERS2 0x00464d70
-void SecondaryCharacterSelector::UpdateSecondaryCharacterPartSlide(LegoFloat p_elapsed)
+void CharacterBuilderManager::UpdateSecondaryCharacterPartSlide(LegoFloat p_elapsed)
 {
 	LegoFloat height = (4.0f / 3.0f) * 0.25f;
 	LegoFloat incoming[2];
@@ -1350,7 +1354,7 @@ void SecondaryCharacterSelector::UpdateSecondaryCharacterPartSlide(LegoFloat p_e
 // coordinates; hides it once it is wholly outside.
 // PS2 cCharacterBuilderManager::ClipOverlayToViewport.
 // STUB: LEGORACERS2 0x00464ff0
-void SecondaryCharacterSelector::ClipOverlayToViewport(GlobalOverlaySprite* p_sprite)
+void CharacterBuilderManager::ClipOverlayToViewport(GlobalOverlaySprite* p_sprite)
 {
 	LegoFloat height = (4.0f / 3.0f) * 0.25f;
 	LegoFloat position[2];
@@ -1411,7 +1415,7 @@ void SecondaryCharacterSelector::ClipOverlayToViewport(GlobalOverlaySprite* p_sp
 
 // The slide starts 0.1 s later; the new part is applied on the next update.
 // STUB: LEGORACERS2 0x00465210
-void SecondaryCharacterSelector::StartSecondaryCharacterPartSlide(LegoU32 p_direction, LegoFloat p_duration)
+void CharacterBuilderManager::StartSecondaryCharacterPartSlide(LegoU32 p_direction, LegoFloat p_duration)
 {
 	m_slideDelay = 0.1f;
 	m_pendingSlideDirection = p_direction;
@@ -1424,10 +1428,10 @@ void SecondaryCharacterSelector::StartSecondaryCharacterPartSlide(LegoU32 p_dire
 // again from the face row. Returns the menu sound to play.
 // PS2 cCharacterBuilderManager::SelectBodyPart.
 // STUB: LEGORACERS2 0x00465240
-LegoS32 SecondaryCharacterSelector::SelectBodyPart(const SelectionGridChoice* p_choice)
+LegoS32 CharacterBuilderManager::SelectBodyPart(const SelectionGridChoice* p_choice)
 {
 	LegoS32 sound = 5;
-	CharacterVisual* figure = (CharacterVisual*) m_previewCharacter;
+	LegoMiniFig* figure = (LegoMiniFig*) m_previewCharacter;
 	const LegoChar* pose = NULL;
 	LegoFloat speed = 1.0f;
 	switch (p_choice->m_category) {
@@ -1472,9 +1476,9 @@ LegoS32 SecondaryCharacterSelector::SelectBodyPart(const SelectionGridChoice* p_
 
 // Puts the selected part on the figure and remembers it.
 // STUB: LEGORACERS2 0x004653b0
-void SecondaryCharacterSelector::ApplySecondaryCharacterPart(const SelectionGridChoice* p_choice)
+void CharacterBuilderManager::ApplySecondaryCharacterPart(const SelectionGridChoice* p_choice)
 {
-	CharacterVisual* figure = (CharacterVisual*) m_previewCharacter;
+	LegoMiniFig* figure = (LegoMiniFig*) m_previewCharacter;
 	LegoS32 index = (LegoS32) p_choice->m_type;
 	switch (p_choice->m_category) {
 	case 0: {

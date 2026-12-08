@@ -331,7 +331,7 @@ void GameObjectModelBinding::RefreshCharacterVisualModelFlags()
 	}
 }
 
-// The minifigure's body: the walker plus its CharacterVisual's link at +0x39c.
+// The minifigure's body: the walker plus its LegoMiniFig's link at +0x39c.
 struct CharacterVisualBodyInstance : CharacterWalker {
 	GameObject* m_unk0x39c; // 0x39c
 
@@ -403,7 +403,7 @@ extern const CharacterVisualDispatch g_characterVisualDispatch = {
 static void __fastcall LegoMiniFigInitialiseObject(GameObject* p_object, void*)
 {
 	LegoS32* textures;
-	CharacterVisual* visual = (CharacterVisual*) p_object;
+	LegoMiniFig* visual = (LegoMiniFig*) p_object;
 	LegoU8* bytes = (LegoU8*) visual;
 	LegoBool32 created = FALSE;
 	if ((p_object->m_flags & 0x800000) == 0) {
@@ -506,7 +506,7 @@ static void __fastcall LegoMiniFigInitialiseObject(GameObject* p_object, void*)
 	visual->ResetPreviewFrame();
 	visual->ResetAnimationState();
 	visual->m_body->m_flags = (visual->m_body->m_flags & 0xffe0dfff) | 0xc000;
-	*(CharacterVisual**) ((LegoU8*) visual->m_body + 0x39c) = visual;
+	*(LegoMiniFig**) ((LegoU8*) visual->m_body + 0x39c) = visual;
 	ApplyFoyerModelRenderTransform(visual->m_body, (LegoFloat*) (bytes + 0xbc), (LegoFloat*) (bytes + 0xc8));
 	DecompThiscallFunctionVoid(&BindCharacterVisualBodyTemplate, visual->m_body, *(LegoRacer**) (bytes + 0x5c), 0);
 	DecompThiscallVoid(&visual->m_head->m_vtable->m_initialize, visual->m_head);
@@ -539,7 +539,7 @@ static void __fastcall LegoMiniFigInitialiseObject(GameObject* p_object, void*)
 // STUB: LEGORACERS2 0x0044f0d0
 static void __fastcall LegoMiniFigShutDownObject(GameObject* p_object, void*)
 {
-	CharacterVisual* visual = (CharacterVisual*) p_object;
+	LegoMiniFig* visual = (LegoMiniFig*) p_object;
 	if (visual->m_savedHeadModel != NULL) {
 		*(ModelResource**) ((LegoU8*) visual->m_head->m_unk0x48 + 8) = visual->m_savedHeadModel;
 	}
@@ -593,7 +593,7 @@ static void __fastcall LegoMiniFigShutDownObject(GameObject* p_object, void*)
 // STUB: LEGORACERS2 0x0044f250
 static LegoU32 __fastcall UpdateCharacterVisual(GameObject* p_object, void*, LegoU32 p_elapsed)
 {
-	CharacterVisual* visual = (CharacterVisual*) p_object;
+	LegoMiniFig* visual = (LegoMiniFig*) p_object;
 	LegoU32 updateFlags = 1;
 	LegoU32 animationState = 0;
 	LegoU32 displayMode = 1;
@@ -668,7 +668,7 @@ static LegoU32 __fastcall UpdateCharacterVisual(GameObject* p_object, void*, Leg
 }
 
 // STUB: LEGORACERS2 0x0044f450
-CharacterVisual::CharacterVisual(GameObjectTemplate* p_template) : m_object(0xa00, p_template, NULL)
+LegoMiniFig::LegoMiniFig(GameObjectTemplate* p_template) : m_object(0xa00, p_template, NULL)
 {
 	const CharacterVisualTemplate* source = (const CharacterVisualTemplate*) p_template;
 	LegoU32* bodyparts = (LegoU32*) ((LegoU8*) this + 0xa4);
@@ -708,8 +708,8 @@ LegoU32 __fastcall LegoMiniFigGetObjectSize(GameObject*, void*)
 // FUNCTION: LEGORACERS2 0x0044f540
 static GameObject* __fastcall DestroyCharacterVisual(GameObject* p_object, void*, LegoU32 p_flags)
 {
-	CharacterVisual* visual = (CharacterVisual*) p_object;
-	visual->~CharacterVisual();
+	LegoMiniFig* visual = (LegoMiniFig*) p_object;
+	visual->~LegoMiniFig();
 	if ((p_flags & 1) != 0) {
 		FreeHeapMemory(p_object);
 	}
@@ -717,7 +717,7 @@ static GameObject* __fastcall DestroyCharacterVisual(GameObject* p_object, void*
 }
 
 // FUNCTION: LEGORACERS2 0x0044f560
-CharacterVisual::~CharacterVisual()
+LegoMiniFig::~LegoMiniFig()
 {
 	m_object.m_vtable = &g_characterVisualDispatch.m_base;
 }
@@ -743,7 +743,7 @@ static LegoU32 __fastcall LegoMiniFigSpecialCameraControl(
 }
 
 // FUNCTION: LEGORACERS2 0x00451210
-void CharacterVisual::ReleaseCharacterVisualAudioSources()
+void LegoMiniFig::ReleaseCharacterVisualAudioSources()
 {
 	AudioService* audio = GetAudioService(1);
 	// The body's audio-source block at +0x304; its entries 3 and 2.
@@ -753,32 +753,32 @@ void CharacterVisual::ReleaseCharacterVisualAudioSources()
 }
 
 // FUNCTION: LEGORACERS2 0x00451250
-void CharacterVisual::SetPreviewFrame(const LegoU32* p_words)
+void LegoMiniFig::SetPreviewFrame(const LegoU32* p_words)
 {
 	*(LegoU32*) ((LegoU8*) this + 0x180) = p_words[0];
 	*(LegoU32*) ((LegoU8*) this + 0x184) = p_words[1];
 }
 
 // FUNCTION: LEGORACERS2 0x00451270
-void CharacterVisual::SetAnimationState(LegoU32 p_value)
+void LegoMiniFig::SetAnimationState(LegoU32 p_value)
 {
 	*(LegoU32*) ((LegoU8*) this + 0x188) = p_value;
 }
 
 // FUNCTION: LEGORACERS2 0x00451280
-void CharacterVisual::ResetPreviewFrame()
+void LegoMiniFig::ResetPreviewFrame()
 {
 	*(LegoU32*) ((LegoU8*) this + 0x180) = 0xffffffff;
 }
 
 // FUNCTION: LEGORACERS2 0x00451290
-void CharacterVisual::ResetAnimationState()
+void LegoMiniFig::ResetAnimationState()
 {
 	*(LegoU32*) ((LegoU8*) this + 0x188) = 0xffffffff;
 }
 
 // STUB: LEGORACERS2 0x004512a0
-void CharacterVisual::InitializeCharacterVisualResources()
+void LegoMiniFig::InitializeCharacterVisualResources()
 {
 	RendererAuxiliaryResourceRecord material;
 	memset(&material, 0, sizeof(material));
@@ -798,7 +798,7 @@ void CharacterVisual::InitializeCharacterVisualResources()
 }
 
 // FUNCTION: LEGORACERS2 0x004513f0
-void CharacterVisual::ReleaseCharacterVisualResources()
+void LegoMiniFig::ReleaseCharacterVisualResources()
 {
 	g_gameController.UnregisterCharacterVisualBindingAssociation(m_body->m_unk0x48);
 	g_gameController.UnregisterCharacterVisualBindingAssociation(m_head->m_unk0x48);
@@ -807,7 +807,7 @@ void CharacterVisual::ReleaseCharacterVisualResources()
 }
 
 // STUB: LEGORACERS2 0x00451440
-void CharacterVisual::UpdateCharacterVisualPreviewAnimation()
+void LegoMiniFig::UpdateCharacterVisualPreviewAnimation()
 {
 	LegoU8* bytes = (LegoU8*) this;
 	LegoFloat timeLeft = *(LegoFloat*) (bytes + 0x170);
@@ -840,7 +840,7 @@ void CharacterVisual::UpdateCharacterVisualPreviewAnimation()
 }
 
 // STUB: LEGORACERS2 0x00451540
-void CharacterVisual::BeginCharacterShieldEffect(LegoFloat p_duration)
+void LegoMiniFig::BeginCharacterShieldEffect(LegoFloat p_duration)
 {
 	LegoU8* bytes = (LegoU8*) this;
 	if (g_unk0x00572f94 != 1 && *(LegoFloat*) (bytes + 0x170) <= 0.0f) {

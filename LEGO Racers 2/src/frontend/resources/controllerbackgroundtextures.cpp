@@ -8,7 +8,7 @@
 
 // PS2 cOverlayTextureManager::LoadSecondaryBackGroundTextures.
 // STUB: LEGORACERS2 0x00436e10
-void ControllerEventRecordTable::LoadSecondaryBackGroundTextures()
+void OverlayTextureManager::LoadSecondaryBackGroundTextures()
 {
 	if ((m_flags & 0x40) == 0) {
 		m_flags |= 0x40;
@@ -29,7 +29,7 @@ void ControllerEventRecordTable::LoadSecondaryBackGroundTextures()
 }
 
 // FUNCTION: LEGORACERS2 0x00436f20
-void ControllerEventRecordTable::ReleaseBackgroundTextures()
+void OverlayTextureManager::ReleaseBackgroundTextures()
 {
 	if ((m_flags & 0x40) != 0) {
 		m_flags &= ~0x40u;

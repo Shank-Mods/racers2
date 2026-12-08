@@ -435,7 +435,7 @@ static LegoU32 __fastcall UpdateLegoStomperMech(GameObject* p_object, void*, Leg
 	if (mech->m_kind == 0) {
 		return result;
 	}
-	FoyerAnimationPlayer* player = ((FoyerAnimationController*) mech->m_animationChild)->m_players[0];
+	FoyerAnimationPlayer* player = ((AnimMaster*) mech->m_animationChild)->m_players[0];
 	LegoFloat phase = player->m_pose.m_phase;
 	LegoFloat rate = player->m_track != NULL ? player->m_track->m_frameRate : 30.0f;
 	LegoFloat frame = 30.0f / rate * phase;

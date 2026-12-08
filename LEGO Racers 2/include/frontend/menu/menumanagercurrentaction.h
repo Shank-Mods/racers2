@@ -8,7 +8,6 @@
 struct SecondaryManager;
 class DisplayRenderer;
 
-void __fastcall UpdateMenuManagerCurrentAction(MenuManager* p_manager, void* p_unusedEdx);
 void __fastcall InitializeMenuChoiceSelectorFromMode(
 	MenuChoiceSelector* p_selector,
 	void* p_unusedEdx,

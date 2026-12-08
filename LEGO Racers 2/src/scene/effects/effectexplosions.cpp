@@ -378,7 +378,7 @@ void __fastcall ExplosionSpriteDraw(void* p_object, void*)
 {
 	ExplosionSprite* element = (ExplosionSprite*) p_object;
 	if (element->m_record != NULL) {
-		LegoS32 sortKey = DecompThiscallFunction(&GetModelPointSortKey, g_displayRenderer, &element->m_position);
+		LegoS32 sortKey = g_displayRenderer->GetZOrder(&element->m_position);
 		RendererLookupTableState* queue = g_displayRenderer->m_drawLookupTables[0];
 		typedef void(__fastcall* Insert)(RendererLookupTableState*, void*, LegoU32, LegoU32, LegoU32, LegoS32);
 		DecompThiscallVoid((const Insert*) queue->m_vtable, queue, 2, 0, (LegoU32) element->m_record, sortKey);
@@ -509,7 +509,7 @@ void __fastcall ExplosionParticleBurstDraw(void* p_object, void*)
 	if (!IsExplosionSphereInView(center, limit)) {
 		return;
 	}
-	LegoS32 sortKey = GetModelPointSortKey(g_displayRenderer, NULL, center);
+	LegoS32 sortKey = g_displayRenderer->GetZOrder(center);
 	QueueExplosionDraw(4, burst, sortKey);
 }
 
@@ -745,8 +745,7 @@ void __fastcall ExplosionRingDraw(void* p_object, void*)
 		for (LegoS32 index = 0; index < 4; index++, corner++) {
 			corner->m_color = (index & 2) != 0 ? innerColor : outerColor;
 		}
-		LegoS32 sortKey =
-			DecompThiscallFunction(&GetModelPointSortKey, g_displayRenderer, ExplosionCornerPosition(&quad->m_corners[0]));
+		LegoS32 sortKey = g_displayRenderer->GetZOrder(ExplosionCornerPosition(&quad->m_corners[0]));
 		QueueExplosionDraw(3, quad, sortKey);
 	}
 }
@@ -945,8 +944,7 @@ LegoU32 __fastcall ExplosionBoulderUpdate(void* p_object, void*)
 void __fastcall ExplosionBoulderDraw(void* p_object, void*)
 {
 	ExplosionBoulder* boulder = (ExplosionBoulder*) p_object;
-	LegoS32 sortKey =
-		DecompThiscallFunction(&GetModelPointSortKey, g_displayRenderer, GetExplosionBoulderPosition(boulder->m_object));
+	LegoS32 sortKey = g_displayRenderer->GetZOrder(GetExplosionBoulderPosition(boulder->m_object));
 	QueueExplosionDraw(4, boulder, sortKey);
 }
 
@@ -1244,7 +1242,7 @@ void __fastcall DrawExplosionBoulderObject(GameObject* p_object, void*)
 		DecompThiscallVoid(&p_object->m_vtable->m_action0x34, p_object, 0);
 		return;
 	}
-	LegoS32 sortKey = GetModelPointSortKey(g_displayRenderer, NULL, GetExplosionBoulderPosition(p_object));
+	LegoS32 sortKey = g_displayRenderer->GetZOrder(GetExplosionBoulderPosition(p_object));
 	QueueExplosionDraw(5, p_object, sortKey);
 }
 

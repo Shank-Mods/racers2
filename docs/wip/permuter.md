@@ -36,8 +36,8 @@ were already FUNCTION). Implemented 3047 -> 3058, exact 3016 -> 3029.
 | Address | Function | Before | After |
 | --- | --- | --- | --- |
 | 0x0040abc0 | GameController::ResetGameControllerSession | 95.83 | 100 |
-| 0x00463060 | SelectionGrid::AnimateSelectionGridPrevious | 92.59 | 100 |
-| 0x004630c0 | SelectionGrid::AnimateSelectionGridNext | 92.31 | 100 |
+| 0x00463060 | ScrollingMenu::AnimateSelectionGridPrevious | 92.59 | 100 |
+| 0x004630c0 | ScrollingMenu::AnimateSelectionGridNext | 92.31 | 100 |
 | 0x00478890 | SetLaserSegmentQuads | 97.73 | 100 |
 | 0x004c06f0 | DisplayRenderer::FindAuxiliaryResource | 98.25 | 100 |
 | 0x004c5030 | GlobalOverlayGlyphReplacementManagerView::MeasureGlobalOverlayGlyphReplacement | 90.24 | 100 |
@@ -134,7 +134,7 @@ New exact matches (all promoted from STUB):
 | 0x004ce6c0 | UpdateWaterFall | 80.99 |
 | 0x004fd580 | LightningBolt::Render | 85.37 |
 
-Largest partial gains: SecondaryCarSelector::LoadWheelModels 76.92 ->
+Largest partial gains: CarBuilderManager::LoadWheelModels 76.92 ->
 96.97, StaticSpatialGrid::Insert 82.47 -> 96.91, CarAIObject::UseWeaponInTraffic
 86.17 -> 96.22, Quaternion::Decode 83.87 -> 95.93, ModelResource::ConfigureModelShadow
 79.31 -> 94.92, MenuManager::MeasureMenuActionWidth 76.36 -> 92.59,
@@ -248,7 +248,7 @@ New exact matches (promoted from STUB):
 | 0x0040a540 | GameController::AccessGameLanguagePreference | 53.12 |
 | 0x0041ba30 | MenuIntegerSelector::HandleInput | 73.47 |
 | 0x0042c6d0 | MenuCharacterPreviewSelector::HandleInput | 54.41 |
-| 0x00435bc0 | ControllerEventRecordTable::ReleaseSecondaryControllerPreview | 50.00 |
+| 0x00435bc0 | OverlayTextureManager::ReleaseSecondaryControllerPreview | 50.00 |
 | 0x004b0870 | AudioService::FindAvailableAudioChannel | 54.55 |
 | 0x004b27d0 | ControllerRecordingService::GetCurrentRecordValue | 61.54 |
 | 0x004c5090 | GetGlobalOverlayGlyphReplacementAdvance | 50.00 |
@@ -401,8 +401,8 @@ Largest gains (all stay STUB):
 | 0x004ddc00 | DisplayRenderer::TransformProjectedPoint | 2.82 | 87.10 |
 | 0x004ddce0 | DisplayRenderer::TransformViewportPoint | 2.82 | 87.10 |
 | 0x004b0220 | FindAudioSource | 26.19 | 95.35 |
-| 0x004615a0 | SelectionGrid::SelectNextGridEntry | 0.00 | 45.45 |
-| 0x00461410 | SelectionGrid::SelectPreviousGridEntry | 0.00 | 44.10 |
+| 0x004615a0 | ScrollingMenu::SelectNextGridEntry | 0.00 | 45.45 |
+| 0x00461410 | ScrollingMenu::SelectPreviousGridEntry | 0.00 | 44.10 |
 | 0x004a9ff0 | GameObjectChildGeometry::SetRotation | 2.93 | 45.00 |
 | 0x004a9d90 | GameObjectChildGeometry::SetPosition | 2.99 | 40.45 |
 | 0x00424d70 | MenuTextEntry::HandleInput | 16.51 | 50.47 |

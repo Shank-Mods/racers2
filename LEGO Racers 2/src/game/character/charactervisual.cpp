@@ -15,7 +15,7 @@ static inline ModelResource* GetCharacterObjectModel(GameObject* p_object)
 }
 
 // FUNCTION: LEGORACERS2 0x0044f570
-void CharacterVisual::SetHeadModel(LegoS32 p_index)
+void LegoMiniFig::SetHeadModel(LegoS32 p_index)
 {
 	BodypartManager* manager = (BodypartManager*) g_gameController.m_bodypartManager;
 	if (m_savedHeadModel == NULL) {
@@ -27,7 +27,7 @@ void CharacterVisual::SetHeadModel(LegoS32 p_index)
 }
 
 // STUB: LEGORACERS2 0x0044f5d0
-void CharacterVisual::SetTorsoTexture(LegoS32 p_index, LegoU32 p_species)
+void LegoMiniFig::SetTorsoTexture(LegoS32 p_index, LegoU32 p_species)
 {
 	LegoS32 texture = ((BodypartManager*) g_gameController.m_bodypartManager)->GetTorsoTexture(p_index, p_species);
 	GetCharacterObjectModel(m_body)->RemapTextureIndices(m_torsoTexture, texture);
@@ -35,7 +35,7 @@ void CharacterVisual::SetTorsoTexture(LegoS32 p_index, LegoU32 p_species)
 }
 
 // FUNCTION: LEGORACERS2 0x0044f610
-void CharacterVisual::SetLegTexture(LegoS32 p_index)
+void LegoMiniFig::SetLegTexture(LegoS32 p_index)
 {
 	LegoS32 texture = ((BodypartManager*) g_gameController.m_bodypartManager)->GetLegTexture(p_index);
 	GetCharacterObjectModel(m_body)->RemapTextureIndices(m_legTexture, texture);
@@ -43,7 +43,7 @@ void CharacterVisual::SetLegTexture(LegoS32 p_index)
 }
 
 // STUB: LEGORACERS2 0x0044f650
-void CharacterVisual::SetFaceVariant(LegoS32 p_variant)
+void LegoMiniFig::SetFaceVariant(LegoS32 p_variant)
 {
 	LegoS32 texture = ((BodypartManager*) g_gameController.m_bodypartManager)->GetFaceTexture(m_faceGroup, p_variant);
 	GetCharacterObjectModel(m_head)->RemapTextureIndices(m_faceTexture, texture);
@@ -51,7 +51,7 @@ void CharacterVisual::SetFaceVariant(LegoS32 p_variant)
 }
 
 // FUNCTION: LEGORACERS2 0x0044f690
-void CharacterVisual::SetFaceGroup(LegoS32 p_group)
+void LegoMiniFig::SetFaceGroup(LegoS32 p_group)
 {
 	LegoS32 texture = ((BodypartManager*) g_gameController.m_bodypartManager)->GetFaceTexture(p_group, 0);
 	((CharacterModelBinding*) m_head->m_unk0x48)->m_model->RemapTextureIndices(m_faceTexture, texture);

@@ -70,9 +70,9 @@ static inline void ShowBattleMessage(LegoU32 p_message, LegoFloat p_y)
 	GetBattleMessageBox()->Show(p_message, position, 0.8f);
 }
 
-static inline NetworkAppLayer* GetBattleNetwork()
+inline static NetworkControl* GetBattleNetwork()
 {
-	return (NetworkAppLayer*) g_gameController.m_networkApp;
+	return (NetworkControl*) g_gameController.m_networkApp;
 }
 
 // FUNCTION: LEGORACERS2 0x00406040
@@ -192,7 +192,7 @@ static LegoU32 __fastcall UpdateBattleManager(GameObject* p_object, void*, LegoU
 				manager->m_nextKnockoutScore += 100.0f;
 				DecompThiscallFunctionVoid(&SetNetworkRacerState, GetBattleRacer(index), 2);
 				g_gameController.SetRacerInputRecorded(GetBattleRacer(index), 0);
-				NetworkAppLayer* network = GetBattleNetwork();
+				NetworkControl* network = GetBattleNetwork();
 				if ((network->m_sessionState >= 7 && network->m_sessionState < 10) ||
 					(network->m_discoveryState >= 9 && network->m_discoveryState < 12)) {
 					network->MarkNetworkRacerFinished(GetBattleRacer(index)->m_networkId);

@@ -192,7 +192,7 @@ void MenuNavigationState::GetPointerPosition(LegoFloat* p_position) const
 void MenuNavigationState::ReadDirectionInput(LegoU32 p_direction)
 {
 	if (m_active != 0) {
-		const ControllerEventRecordTable* table = (const ControllerEventRecordTable*) g_gameController.m_unk0x90;
+		const OverlayTextureManager* table = (const OverlayTextureManager*) g_gameController.m_unk0x90;
 		const LegoU32* source = (const LegoU32*) table + 1 + (0x10d - (p_direction != 0)) * 5;
 		for (LegoU32 index = 0; index < 5; ++index) {
 			m_pointer->m_directionInput[index] = source[index];

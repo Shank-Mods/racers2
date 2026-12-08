@@ -152,11 +152,19 @@ static LegoU32 __fastcall UpdateNpcTextManager(GameObject* p_object, void*, Lego
 	if (manager->m_selectedIndex == -1 || !(manager->m_value >= 0.0f)) {
 		return 0;
 	}
-	manager->m_value = manager->m_value - p_elapsed * *(const LegoFloat*) &manager->m_unk0x68;
+	manager->m_value = manager->m_value - p_elapsed * manager->m_timerSpeed;
 	if (!(manager->m_value > 0.0f)) {
-		DecompThiscallFunctionVoid(&ClearSecondaryNpcTextMode, p_object, manager->m_selectedIndex);
+		((NpcTextManager*) p_object)->ClearTextOfType(manager->m_selectedIndex);
 	}
 	return 1;
+}
+
+// PS2 cNPCTextManager::SetTimerSpeed.
+// FUNCTION: LEGORACERS2 0x0045fad0
+void NpcTextManager::SetFade(LegoFloat p_fade)
+{
+	m_timerSpeed = p_fade;
+	((TextBoxManager*) m_nestedTextManager)->UpdateFade(p_fade);
 }
 
 // Shows the help line of a front-end screen in the NPC text box, positioned
@@ -283,7 +291,7 @@ void __fastcall ShowNpcHelpText(
 	default:
 		return;
 	}
-	DecompThiscallFunctionVoid(&ClearFoyerNpcText, p_object);
+	((NpcTextManager*) p_object)->ClearText();
 	const LegoU16* text = NULL;
 	g_gameController.m_localizedStrings->GetString(stringIndex, &text);
 	manager->m_value = p_duration;
@@ -320,7 +328,7 @@ void NpcTextManager::SetTextByName(LegoU32 p_mode, const LegoChar* p_name, LegoF
 	LegoU32 secondMetrics[2];
 	memcpy(firstMetrics, controllerTextData + 10 * 8, sizeof(firstMetrics));
 	memcpy(secondMetrics, controllerTextData + 11 * 8, sizeof(secondMetrics));
-	DecompThiscallFunctionVoid(&ClearFoyerNpcText, this);
+	ClearText();
 	const LegoU16* text = NULL;
 	DecompThiscallFunction(&FindNpcTextStringByName, g_gameController.m_localizedStrings, p_name, &text);
 	manager->m_value = p_duration;
@@ -347,24 +355,18 @@ void NpcTextManager::SetTextByName(LegoU32 p_mode, const LegoChar* p_name, LegoF
 	}
 }
 
+// PS2 cNPCTextManager::StartNPCText.
 // STUB: LEGORACERS2 0x0045ffb0
-void __fastcall SetNpcTextManagerText(
-	GameObject* p_object,
-	void*,
-	LegoU32 p_mode,
-	LegoS32 p_stringIndex,
-	LegoFloat p_value,
-	LegoU32 p_style
-)
+void NpcTextManager::SetText(LegoU32 p_mode, LegoS32 p_stringIndex, LegoFloat p_value, LegoU32 p_style)
 {
-	NpcTextManager* manager = (NpcTextManager*) p_object;
+	NpcTextManager* manager = this;
 	LegoU8* controllerTextData = (LegoU8*) g_gameController.m_unk0x88 + 0x64;
 	const LegoU32* firstMetrics = (const LegoU32*) (controllerTextData + 10 * 8);
 	const LegoU32* secondMetrics = (const LegoU32*) (controllerTextData + 11 * 8);
 	const LegoU16* text = NULL;
 	GameObject* textObject;
 
-	DecompThiscallFunctionVoid(&ClearFoyerNpcText, p_object);
+	ClearText();
 	GetLocalizedStringTable()->GetString(p_stringIndex, &text);
 	manager->m_value = p_value;
 	manager->m_selectedIndex = p_mode;
@@ -382,11 +384,25 @@ void __fastcall SetNpcTextManagerText(
 	manager->m_textObject = textObject;
 }
 
+// PS2 cNPCTextManager::RemoveNPCText.
 // FUNCTION: LEGORACERS2 0x00460050
-void __fastcall ClearSecondaryNpcTextMode(GameObject* p_object, void*, LegoU32 p_mode)
+void NpcTextManager::ClearTextOfType(LegoU32 p_mode)
 {
-	if (((NpcTextManager*) p_object)->m_selectedIndex == (LegoS32) p_mode) {
-		DecompThiscallFunctionVoid(&ClearFoyerNpcText, p_object);
+	if (m_selectedIndex == (LegoS32) p_mode) {
+		ClearText();
+	}
+}
+
+// PS2 cNPCTextManager::RemoveNPCText.
+// FUNCTION: LEGORACERS2 0x00460070
+void NpcTextManager::ClearText()
+{
+	if (m_selectedIndex != -1) {
+		if (m_textObject != NULL && *(LegoU32*) ((LegoU8*) m_textObject + 0x58) != 0) {
+			DecompThiscallFunctionVoid(&ClearTextBoxManagerResources, m_textObject);
+			m_textObject = NULL;
+		}
+		m_selectedIndex = -1;
 	}
 }
 

@@ -41,9 +41,8 @@ void __fastcall AddCharacterCollisionParticle(
 	const LegoU32*,
 	LegoFloat,
 	LegoU32
-);                                                                                                 // 470ad0
-LegoS32 __fastcall GetModelPointSortKey(DisplayRenderer*, void*, const Vector3*);                  // 4bdf00
- // 4a5b90
+); // 470ad0
+   // 4a5b90
 
 void __fastcall UpdateFoyerSceneTargetOscillation(void*, void*); // 4d7460
 
@@ -577,13 +576,13 @@ LegoU32 __fastcall UpdateWeaponCorkscrew(GameObject* p_object, void*, LegoFloat 
 void __fastcall DrawWeaponCorkscrew(GameObject* p_object, void*)
 {
 	WeaponCorkscrew* weapon = (WeaponCorkscrew*) p_object;
-	GameObjectBaseDrawChild(weapon, NULL);
+	ExplosionQuad* quad = weapon->m_trail;
+	weapon->DrawChild();
 	if (weapon->m_drillPhase != WeaponCorkscrew::e_phaseDrilling) {
 		return;
 	}
-	for (LegoS32 index = 0; index < 8; index++) {
-		ExplosionQuad* quad = &weapon->m_trail[index];
-		LegoS32 key = GetModelPointSortKey(g_displayRenderer, NULL, (const Vector3*) &quad->m_corners[0]);
+	for (LegoS32 index = 0; index < 8; index++, quad++) {
+		LegoS32 key = g_displayRenderer->GetZOrder((const Vector3*) &quad->m_corners[0]);
 		QueueWeaponDraw(3, quad, key);
 	}
 }

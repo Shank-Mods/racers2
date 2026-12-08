@@ -26,6 +26,9 @@ class Vector3;
 struct WeaponBloodhound : LegoWeapon {
 	WeaponBloodhound(GameObjectTemplate* p_template); // 481910
 	void SteerBloodhound(const Vector3* p_aim, LegoU32 p_homing);
+	LegoU32 HomeBloodhound();                     // 0x00483030, PS2 AttackTarget
+	LegoU32 FollowBloodhoundRoute();              // 0x00482de0, PS2 TrackTarget
+	void SelectBloodhoundTarget(LegoU32 p_force); // 0x004827c0, PS2 CheckForTargettingChange
 	enum {
 		e_phaseMount = 1,
 		e_phaseLift = 2,

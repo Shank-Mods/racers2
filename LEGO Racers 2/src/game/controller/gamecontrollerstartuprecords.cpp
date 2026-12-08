@@ -16,7 +16,7 @@ void* ControllerLoadingProgress::ConstructControllerSelectionState()
 }
 
 // STUB: LEGORACERS2 0x00434240
-void* ControllerEventRecordTable::ConstructControllerEventRecords()
+void* OverlayTextureManager::ConstructControllerEventRecords()
 {
 	m_flags = 0;
 	LegoU32 i;

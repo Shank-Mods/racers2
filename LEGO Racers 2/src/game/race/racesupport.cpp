@@ -262,7 +262,7 @@ void WeaponsManager::DeactivateAllWeapons()
 // Marks a network racer finished (as host); when it is the local player the
 // session moves on. PS2 NetworkControl::NetworkRacerFinished.
 // STUB: LEGORACERS2 0x00494d10
-void NetworkAppLayer::MarkNetworkRacerFinished(LegoU32 p_networkId)
+void NetworkControl::MarkNetworkRacerFinished(LegoU32 p_networkId)
 {
 	LegoS32 index;
 	for (index = 0; index < 8; index++) {
@@ -289,7 +289,7 @@ void NetworkAppLayer::MarkNetworkRacerFinished(LegoU32 p_networkId)
 // Whether every other network racer has finished (or the session ended);
 // clears the finished marks when it returns 1. PS2 NetworkControl::CanEndRace.
 // FUNCTION: LEGORACERS2 0x00494d80
-LegoU32 NetworkAppLayer::CanEndNetworkRace()
+LegoU32 NetworkControl::CanEndNetworkRace()
 {
 	LegoS32 finished = 0;
 	LegoS32 index;

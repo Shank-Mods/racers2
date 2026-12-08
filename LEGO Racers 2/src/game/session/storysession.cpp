@@ -130,33 +130,33 @@ LegoBool32 StorySession::IsCreditsDue()
 // story scene may play now: values 1 and 2 only as the next step of the
 // story (which they then advance), 3 to 6 once the story has reached them.
 // Playing it tells the foyer manager. PS2 StoryManager::PlayStoryContinuationScript.
-// STUB: LEGORACERS2 0x004119b0
+// FUNCTION: LEGORACERS2 0x004119b0
 LegoBool32 StorySession::PlayStoryContinuationScript(LegoS32 p_story)
 {
 	if (g_gameControllerSession->m_unk0x04 == 0) {
 		return FALSE;
 	}
+	LegoBool32 played = FALSE;
 	switch (p_story) {
 	case 1:
 	case 2:
-		if (p_story != m_unk0x1de4) {
-			return FALSE;
+		if (p_story == m_unk0x1de4) {
+			m_unk0x1de4 = p_story + 1;
+			played = TRUE;
+			((FoyerManager*) g_gameController.m_foyerManager)->NotifyStorySceneStarted(p_story);
 		}
-		m_unk0x1de4 = p_story + 1;
 		break;
 	case 3:
 	case 4:
 	case 5:
 	case 6:
-		if (p_story > m_unk0x1de4) {
-			return FALSE;
+		if (p_story <= m_unk0x1de4) {
+			played = TRUE;
+			((FoyerManager*) g_gameController.m_foyerManager)->NotifyStorySceneStarted(p_story);
 		}
 		break;
-	default:
-		return FALSE;
 	}
-	NotifyFoyerStorySceneStarted(g_gameController.m_foyerManager, NULL, p_story);
-	return TRUE;
+	return played;
 }
 
 // Story mode: records a player's win. A win on a world's fifth track (its

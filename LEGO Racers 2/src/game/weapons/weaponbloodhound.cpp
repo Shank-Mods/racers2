@@ -69,10 +69,6 @@ LegoS32 __fastcall AddEffectFlare(EffectFlares* p_flares, void*, const EffectFla
                     // 477350
 void* __fastcall SelectPauseTargetData(GameObject*, void*, LegoU32 p_mode); // 44a520, the racer's control edges
 
-void __fastcall SelectBloodhoundTarget(WeaponBloodhound*, void*, LegoU32);
-LegoU32 __fastcall FollowBloodhoundRoute(WeaponBloodhound*, void*);
-LegoU32 __fastcall HomeBloodhound(WeaponBloodhound*, void*);
-
 static inline EffectFlares* GetBloodhoundFlares()
 {
 	return ((EffectsManager*) g_gameController.m_effectsManager)->m_flares;
@@ -141,7 +137,7 @@ void __fastcall GiveWeaponBloodhound(GameObject* p_object, void*, void* p_racer)
 	weapon->m_parentValue = weapon->m_owner->m_unk0x60;
 	weapon->m_target = NULL;
 	weapon->m_phase = WeaponBloodhound::e_phaseMount;
-	SelectBloodhoundTarget(weapon, NULL, 1);
+	weapon->SelectBloodhoundTarget(1);
 	weapon->m_flare = -1;
 }
 
@@ -226,7 +222,7 @@ LegoU32 __fastcall UpdateWeaponBloodhound(GameObject* p_object, void*, LegoFloat
 	LegoU32 running = UpdateWeapon(weapon, NULL, p_elapsed);
 	if (weapon->m_state < 4) {
 		LegoRacer* previous = weapon->m_target;
-		SelectBloodhoundTarget(weapon, NULL, 0);
+		weapon->SelectBloodhoundTarget(0);
 		if (running == 0 && weapon->m_target == previous) {
 			return 0;
 		}
@@ -288,7 +284,7 @@ LegoU32 __fastcall UpdateWeaponBloodhound(GameObject* p_object, void*, LegoFloat
 		break;
 	}
 	case WeaponBloodhound::e_phaseFollowRoute: {
-		LegoU32 nearTarget = FollowBloodhoundRoute(weapon, NULL);
+		LegoU32 nearTarget = weapon->FollowBloodhoundRoute();
 		if (weapon->m_phaseTime > 2.0f && nearTarget != 0) {
 			weapon->m_phase = WeaponBloodhound::e_phaseHome;
 		}
@@ -299,7 +295,7 @@ LegoU32 __fastcall UpdateWeaponBloodhound(GameObject* p_object, void*, LegoFloat
 		break;
 	}
 	case WeaponBloodhound::e_phaseHome:
-		if (HomeBloodhound(weapon, NULL) != 0) {
+		if (weapon->HomeBloodhound() != 0) {
 			weapon->m_phase = WeaponBloodhound::e_phaseExplode;
 		}
 		weapon->m_phaseTime += p_elapsed;
@@ -325,11 +321,11 @@ LegoU32 __fastcall UpdateWeaponBloodhound(GameObject* p_object, void*, LegoFloat
 // and not shielded (LegoRacer::IsWeapon7Active). With two racers or fewer an
 // existing target only changes when forced.
 // STUB: LEGORACERS2 0x004827c0
-void __fastcall SelectBloodhoundTarget(WeaponBloodhound* p_weapon, void*, LegoU32 p_force)
+void WeaponBloodhound::SelectBloodhoundTarget(LegoU32 p_force)
 {
 	GameControllerSession* session = g_gameControllerSession;
 	LegoU32 force;
-	if (p_weapon->m_target == NULL) {
+	if (m_target == NULL) {
 		force = 1;
 	}
 	else {
@@ -338,7 +334,7 @@ void __fastcall SelectBloodhoundTarget(WeaponBloodhound* p_weapon, void*, LegoU3
 			return;
 		}
 	}
-	const RacerControlEdges* edges = (const RacerControlEdges*) SelectPauseTargetData(p_weapon->m_owner, NULL, 0);
+	const RacerControlEdges* edges = (const RacerControlEdges*) SelectPauseTargetData(m_owner, NULL, 0);
 	LegoU32 pressed = edges->m_pressedButtons;
 	LegoS32 step;
 	if (force != 0 || (pressed & 0x80) != 0) {
@@ -351,7 +347,7 @@ void __fastcall SelectBloodhoundTarget(WeaponBloodhound* p_weapon, void*, LegoU3
 		return;
 	}
 
-	LegoRacer* from = p_weapon->m_target != NULL ? p_weapon->m_target : p_weapon->m_owner;
+	LegoRacer* from = m_target != NULL ? m_target : m_owner;
 	LegoS32 place = from->m_progress->m_place;
 	session = g_gameControllerSession;
 	LegoS32 candidates = (LegoS32) session->m_unk0x18;
@@ -375,8 +371,8 @@ void __fastcall SelectBloodhoundTarget(WeaponBloodhound* p_weapon, void*, LegoU3
 			}
 		}
 		if (index < count) {
-			if (racer != p_weapon->m_owner && racer->m_action == 1 && racer->IsWeapon7Active() == 0) {
-				p_weapon->m_target = racer;
+			if (racer != m_owner && racer->m_action == 1 && racer->IsWeapon7Active() == 0) {
+				m_target = racer;
 				return;
 			}
 			session = g_gameControllerSession;
@@ -524,38 +520,30 @@ void __fastcall DrawWeaponBloodhound(GameObject* p_object, void*)
 // Returns 1 when the target's car is within 50 units. A target that has
 // flag 0x80 set is dropped.
 // STUB: LEGORACERS2 0x00482de0
-LegoU32 __fastcall FollowBloodhoundRoute(WeaponBloodhound* p_weapon, void*)
+LegoU32 WeaponBloodhound::FollowBloodhoundRoute()
 {
 	AISupervisor* supervisor = (AISupervisor*) ((RaceManager*) g_gameController.m_raceManager)->m_aiSupervisor;
 	GameObject* targetCar = NULL;
-	if (p_weapon->m_target != NULL) {
-		if (p_weapon->m_target->m_racerFlags & 0x80) {
-			p_weapon->m_target = NULL;
+	if (m_target != NULL) {
+		if (m_target->m_racerFlags & 0x80) {
+			m_target = NULL;
 		}
 		else {
-			targetCar = p_weapon->m_target->m_mobile;
+			targetCar = m_target->m_mobile;
 		}
 	}
-	PhysicalLifecycleState* state = p_weapon->GetBody();
+	PhysicalLifecycleState* state = GetBody();
 	Vector3 position = *GetStatePosition(state);
 	Vector3 heading;
 	heading.m_x = state->m_rotation.m_values[0][2];
 	heading.m_y = state->m_rotation.m_values[1][2];
 	heading.m_z = state->m_rotation.m_values[2][2];
-	supervisor->AdvanceAIRoutePosition(
-		&p_weapon->m_section,
-		&p_weapon->m_record,
-		&position,
-		&heading,
-		TRUE,
-		FALSE,
-		targetCar
-	);
-	const AIRouteRecord* record = &p_weapon->m_section->m_records[p_weapon->m_record];
+	supervisor->AdvanceAIRoutePosition(&m_section, &m_record, &position, &heading, TRUE, FALSE, targetCar);
+	const AIRouteRecord* record = &m_section->m_records[m_record];
 	Vector3 point = record->m_position;
 	Vector3 direction = record->m_direction;
 
-	Vector3* up = &p_weapon->m_up;
+	Vector3* up = &m_up;
 	Vector3 side;
 	side.m_x = direction.m_z * up->m_y - direction.m_y * up->m_z;
 	side.m_y = direction.m_x * up->m_z - direction.m_z * up->m_x;
@@ -570,7 +558,7 @@ LegoU32 __fastcall FollowBloodhoundRoute(WeaponBloodhound* p_weapon, void*)
 	aim.m_x = direction.m_x * 2.0f + (up->m_x * 2.0f + point.m_x);
 	aim.m_y = direction.m_y * 2.0f + (up->m_y * 2.0f + point.m_y);
 	aim.m_z = direction.m_z * 2.0f + (up->m_z * 2.0f + point.m_z);
-	p_weapon->SteerBloodhound(&aim, 0);
+	SteerBloodhound(&aim, 0);
 
 	if (targetCar != NULL) {
 		Vector3 offset = *GetStatePosition(GetObjectState(targetCar));
@@ -590,22 +578,22 @@ LegoU32 __fastcall FollowBloodhoundRoute(WeaponBloodhound* p_weapon, void*)
 // target "HIT BY BLOODHOUND". Returns 1 (explode) only when the target is
 // gone.
 // STUB: LEGORACERS2 0x00483030
-LegoU32 __fastcall HomeBloodhound(WeaponBloodhound* p_weapon, void*)
+LegoU32 WeaponBloodhound::HomeBloodhound()
 {
-	if (p_weapon->m_target == NULL) {
+	if (m_target == NULL) {
 		return 1;
 	}
-	Vector3 aim = *GetStatePosition(GetObjectState(p_weapon->m_target->m_mobile));
+	Vector3 aim = *GetStatePosition(GetObjectState(m_target->m_mobile));
 	aim.m_y += 1.5f;
-	p_weapon->SteerBloodhound(&aim, 1);
+	SteerBloodhound(&aim, 1);
 	Vector3 offset;
-	offset.m_x = aim.m_x - p_weapon->m_position.m_x;
-	offset.m_y = aim.m_y - p_weapon->m_position.m_y;
-	offset.m_z = aim.m_z - p_weapon->m_position.m_z;
+	offset.m_x = aim.m_x - m_position.m_x;
+	offset.m_y = aim.m_y - m_position.m_y;
+	offset.m_z = aim.m_z - m_position.m_z;
 	if (offset.m_x * offset.m_x + offset.m_y * offset.m_y + offset.m_z * offset.m_z < 3.0f) {
 		// Retail passes its global 0x00576fe0; receivers compare the text.
-		p_weapon->m_phase = WeaponBloodhound::e_phaseExplode;
-		SendWeaponMessage(p_weapon->m_target, &g_hitByBloodhoundEventName, p_weapon);
+		m_phase = WeaponBloodhound::e_phaseExplode;
+		SendWeaponMessage(m_target, &g_hitByBloodhoundEventName, this);
 	}
 	return 0;
 }

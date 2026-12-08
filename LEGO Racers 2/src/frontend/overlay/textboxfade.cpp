@@ -40,10 +40,3 @@ void TextBoxManager::UpdateFade(LegoFloat p_fade)
 {
 	UpdateTextBoxManagerFadeImpl(this, p_fade);
 }
-
-// FUNCTION: LEGORACERS2 0x0045fad0
-void __fastcall SetNpcTextManagerFade(GameObject* p_manager, void*, LegoFloat p_fade)
-{
-	*(LegoFloat*) ((LegoU8*) p_manager + 0x68) = p_fade;
-	((TextBoxManager*) *(void**) ((LegoU8*) p_manager + 0x58))->UpdateFade(p_fade);
-}

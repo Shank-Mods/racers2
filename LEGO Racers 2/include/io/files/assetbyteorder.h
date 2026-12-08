@@ -21,7 +21,7 @@
 
 // ---------------------------------------------------------------------------
 // Skeletons (.BSB). FoyerTemplateInstance::Initialize and
-// FoyerAnimationController::SetupAllAnimsInSkeleton read the whole file:
+// AnimMaster::SetupAllAnimsInSkeleton read the whole file:
 //   00 char[8] "SKELBIN", 08 u32 version, 0c u32 file size, 10 s32 bone
 //   count, 14 u32 bone offset, 18 s32 track count, 1c u32 track offset,
 //   20 s32 attachment bone; then (from 0x30 in retail, 0x24..0x2f are

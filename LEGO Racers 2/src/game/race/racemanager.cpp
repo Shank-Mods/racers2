@@ -615,7 +615,7 @@ static LegoU32 __fastcall UpdateRaceManager(GameObject* p_object, void*, LegoU32
 				}
 				else {
 					// Finished: hand the racer to the computer.
-					NetworkAppLayer* network = (NetworkAppLayer*) g_gameController.m_networkApp;
+					NetworkControl* network = (NetworkControl*) g_gameController.m_networkApp;
 					if ((network->m_sessionState >= 7 && network->m_sessionState < 10) ||
 						(network->m_discoveryState >= 9 && network->m_discoveryState < 12)) {
 						network->MarkNetworkRacerFinished(racer->m_networkId);
@@ -668,7 +668,7 @@ static LegoU32 __fastcall UpdateRaceManager(GameObject* p_object, void*, LegoU32
 			LegoS32 network;
 			for (network = 0; network < GetRaceRacerCount(); network++) {
 				SetNetworkRacerState(GetRaceRacer(network), NULL, 2);
-				if (((NetworkAppLayer*) g_gameController.m_networkApp)->m_menuState == 1) {
+				if (((NetworkControl*) g_gameController.m_networkApp)->m_menuState == 1) {
 					race->m_state = 5;
 				}
 			}
@@ -699,7 +699,7 @@ static LegoU32 __fastcall UpdateRaceManager(GameObject* p_object, void*, LegoU32
 			break;
 		}
 		if (g_gameControllerSession->m_unk0x00 == 2 &&
-			((NetworkAppLayer*) g_gameController.m_networkApp)->m_menuState == 2) {
+			((NetworkControl*) g_gameController.m_networkApp)->m_menuState == 2) {
 			race->m_state = 8;
 			race->m_replay = 0;
 			race->m_time = 0.0f;
@@ -711,7 +711,7 @@ static LegoU32 __fastcall UpdateRaceManager(GameObject* p_object, void*, LegoU32
 		return 1;
 	case 5:
 		race->UpdateCatchUp();
-		if (((NetworkAppLayer*) g_gameController.m_networkApp)->CanEndNetworkRace() != 0) {
+		if (((NetworkControl*) g_gameController.m_networkApp)->CanEndNetworkRace() != 0) {
 			race->m_time = 0.0f;
 			race->m_state = 4;
 			return 1;
@@ -1554,7 +1554,7 @@ void __fastcall QueueStartLightParticles(void* p_listener, void*)
 		return;
 	}
 	const Vector3* position = &lights->m_particles[0]->m_position;
-	LegoS32 sortKey = GetModelPointSortKey(g_displayRenderer, NULL, position);
+	LegoS32 sortKey = g_displayRenderer->GetZOrder(position);
 	if (lights->m_particleCount != 6) {
 		return;
 	}

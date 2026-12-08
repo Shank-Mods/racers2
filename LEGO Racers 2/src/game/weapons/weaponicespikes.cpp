@@ -230,7 +230,7 @@ void __fastcall DrawIceSpikes(GameObject* p_weapon, void*)
 		return;
 	}
 	if (spikes->m_phase < e_icespikesShattered) {
-		GameObjectBaseDrawChild(p_weapon, NULL);
+		p_weapon->DrawChild();
 		return;
 	}
 	for (LegoS32 index = 0; index < 16; index++) {

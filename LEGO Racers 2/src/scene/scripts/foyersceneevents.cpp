@@ -162,13 +162,13 @@ void __fastcall UpdateFoyerSceneEntry(FoyerSceneEventPrefix* p_event, void*, Leg
 		p_event->m_faceElapsed = faceElapsed;
 		if (faceElapsed >= p_event->m_faceDuration) {
 			p_event->m_faceState = 10;
-			((CharacterVisual*) p_event->m_unk0x08)->SetFaceVariant(0);
+			((LegoMiniFig*) p_event->m_unk0x08)->SetFaceVariant(0);
 		}
 		else if (faceState == 8 && faceElapsed > p_event->m_nextFaceTime) {
 			LegoFloat random = NextFoyerFaceRandom();
 			LegoU32 face = (!(random - 1.0f >= 0.65f)) ? 1 : 6;
 			p_event->m_faceToggle = p_event->m_faceToggle == 0;
-			((CharacterVisual*) p_event->m_unk0x08)->SetFaceVariant((LegoS32) (p_event->m_faceToggle * face));
+			((LegoMiniFig*) p_event->m_unk0x08)->SetFaceVariant((LegoS32) (p_event->m_faceToggle * face));
 			if (p_event->m_faceToggle == 0) {
 				random = NextFoyerFaceRandom();
 				p_event->m_nextFaceTime = (random - 1.0f) * 0.2f + p_event->m_nextFaceTime + 0.05f;
@@ -183,7 +183,7 @@ void __fastcall UpdateFoyerSceneEntry(FoyerSceneEventPrefix* p_event, void*, Leg
 			LegoU32 face = (!(random - 1.0f >= 0.65f)) ? 1 : 4;
 			p_event->m_faceToggle = p_event->m_faceToggle == 0;
 			face = p_event->m_faceToggle ? 2 : face + 2;
-			((CharacterVisual*) p_event->m_unk0x08)->SetFaceVariant((LegoS32) face);
+			((LegoMiniFig*) p_event->m_unk0x08)->SetFaceVariant((LegoS32) face);
 			random = NextFoyerFaceRandom();
 			p_event->m_nextFaceTime =
 				(random - 1.0f) * 0.2f + p_event->m_nextFaceTime + ((p_event->m_faceToggle == 0) ? 0.05f : 0.1f);

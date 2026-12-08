@@ -820,7 +820,7 @@ void __fastcall FireWorkDraw(void* p_object, void*)
 {
 	FireWork* firework = (FireWork*) p_object;
 	if (firework->m_records[0] != NULL) {
-		QueueEffectDraw(firework, DecompThiscallFunction(&GetModelPointSortKey, g_displayRenderer, &firework->m_unk0x04));
+		QueueEffectDraw(firework, g_displayRenderer->GetZOrder(&firework->m_unk0x04));
 	}
 }
 
@@ -1362,7 +1362,7 @@ void __fastcall EffectFlaresDraw(void* p_object, void*)
 		DecompThiscall(&renderer->m_transformProjectedPoint, g_displayRenderer, &record->m_position, &projected);
 		turn = (projected.m_x + projected.m_y) * 3.14159274f * 0.5f * (256.0f / (3.14159274f + 3.14159274f));
 		record->m_rotationStep = RoundFloatToInt(turn) & 0xff;
-		QueueEffectDrawOfKind(2, record, DecompThiscallFunction(&GetModelPointSortKey, g_displayRenderer, &record->m_position));
+		QueueEffectDrawOfKind(2, record, g_displayRenderer->GetZOrder(&record->m_position));
 	}
 }
 
@@ -1673,7 +1673,7 @@ void __fastcall GeyserObjectDraw(void* p_object, void*)
 {
 	GeyserObject* geyser = (GeyserObject*) p_object;
 	if (geyser->m_unk0x38[0] != 0) {
-		QueueEffectDraw(geyser, DecompThiscallFunction(&GetModelPointSortKey, g_displayRenderer, &geyser->m_position));
+		QueueEffectDraw(geyser, g_displayRenderer->GetZOrder(&geyser->m_position));
 	}
 }
 

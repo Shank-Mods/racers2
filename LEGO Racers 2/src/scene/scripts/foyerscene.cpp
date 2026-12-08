@@ -1,6 +1,7 @@
 #include "scene/scripts/foyerscene.h"
 
 #include "audio/service/audioservice.h"
+#include "frontend/dialogue/npctextmanager.h"
 #include "frontend/foyer/controllerfoyertaskmanager.h"
 #include "frontend/foyer/foyerselectionhelpers.h"
 #include "game/controller/gamecontroller.h"
@@ -490,7 +491,7 @@ void __fastcall CompleteFoyerSceneTransition(FoyerSceneResource* p_resource, voi
 	LegoU32 taskStatus = *(LegoU32*) ((LegoU8*) GetGameControllerSession() + mode * 0x344 + 0x5c);
 	void* taskManager = GetControllerTaskManager();
 	DecompThiscallFunctionVoid(&SetControllerTaskActionStatus, taskManager, taskStatus, taskIndex);
-	DecompThiscallFunctionVoid(&ClearFoyerNpcText, g_gameController.m_npcTextManager);
+	((NpcTextManager*) g_gameController.m_npcTextManager)->ClearText();
 	DecompThiscallFunctionVoid(&ResetFoyerSceneSelection, (GameObject*) p_resource);
 	for (LegoU32 i = 0; i < 2; ++i) {
 		DecompThiscallFunctionVoid(&ClearFoyerSceneActionParameters, p_resource->m_children[i]);

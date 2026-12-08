@@ -2,6 +2,7 @@
 
 #include "audio/service/audioservice.h"
 #include "frontend/menu/menulayouttuning.h"
+#include "frontend/menu/menumanager.h"
 #include "frontend/overlay/globaloverlaymanager.h"
 #include "frontend/secondary/secondarymessagebox.h"
 #include "frontend/widgets/menuchoiceselector.h"
@@ -14,7 +15,6 @@
 
 #include <math.h>
 
-void __fastcall BeginMenuTransition(GameObject*, void*, LegoU32);
 extern LegoU32 g_menuChoiceColorA;
 extern LegoU32 g_menuChoiceColorB;
 void __stdcall PlayMenuInteractionSound(LegoS32);
@@ -118,7 +118,7 @@ LegoU32 MenuManager::UpdateSecondaryMenuManager(
 		else if (action == 1) {
 			if (m_unk0x210 != 0) {
 				g_gameController.m_unk0x8c->StartLoadedAdventure();
-				DecompThiscallFunctionVoid(&BeginMenuTransition, this, 1);
+				BeginTransition(1);
 				m_unk0x1d8 = 4;
 			}
 		}
@@ -130,7 +130,7 @@ LegoU32 MenuManager::UpdateSecondaryMenuManager(
 				*(LegoU32*) (session + 0x0c) = *(LegoU32*) (session + 0x1a78);
 				*(LegoU32*) (session + 0x10) = *(LegoU32*) (session + 0x1aa0);
 				*(LegoU32*) (session + 0x14) = *(LegoU32*) (session + 0x1ac8);
-				DecompThiscallFunctionVoid(&BeginMenuTransition, this, 1);
+				BeginTransition(1);
 				m_unk0x1d8 = 1;
 			}
 		}

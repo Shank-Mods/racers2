@@ -32,7 +32,7 @@ inline LegoU8 GetBackgroundAlpha(LegoFloat p_value)
 
 void ApplyBackgroundQuadrants(
 	GlobalOverlaySprite** p_sprites,
-	ControllerEventRecordTable* p_records,
+	OverlayTextureManager* p_records,
 	LegoS32 p_category,
 	LegoFloat p_alpha
 )
@@ -101,7 +101,7 @@ void MenuBackground::Update(LegoFloat p_elapsed)
 		m_remaining = 0.0f;
 		m_transition = 0;
 	}
-	ControllerEventRecordTable* records = g_gameController.m_unk0x90;
+	OverlayTextureManager* records = g_gameController.m_unk0x90;
 	LegoFloat previousAlpha = 1.0f;
 	if (m_previous != -1 && g_menuBackgroundFadeDuration >= m_remaining) {
 		previousAlpha = (1.0f / g_menuBackgroundFadeDuration) * m_remaining;

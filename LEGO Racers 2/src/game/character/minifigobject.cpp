@@ -10,7 +10,7 @@
 // A standing minifigure placed on a track ("cMiniFig"; PS2
 // RegisterMiniFig::MakeGameObj). The record names one of 55 characters by
 // index; the factory fills a shared character template with that
-// character's head, torso and legs and builds a CharacterVisual at the
+// character's head, torso and legs and builds a LegoMiniFig at the
 // record's position and orientation.
 
 // GLOBAL: LEGORACERS2 0x00541f10
@@ -71,8 +71,8 @@ static GameObject* __fastcall ConstructMiniFig(GameObjectFactoryEntry*, void*, L
 		g_miniFigTemplate.m_unk0x40 = species == 1 ? (LegoU32) -1 : (LegoU32) -2;
 	}
 
-	void* storage = AllocateHeapMemory(sizeof(CharacterVisual));
-	CharacterVisual* visual = storage != NULL ? new (storage) CharacterVisual(&g_miniFigTemplate) : NULL;
+	void* storage = AllocateHeapMemory(sizeof(LegoMiniFig));
+	LegoMiniFig* visual = storage != NULL ? new (storage) LegoMiniFig(&g_miniFigTemplate) : NULL;
 	*(Vector3*) ((LegoU8*) visual + 0xbc) = source->m_position;
 	visual->m_previewOrientation = source->m_orientation;
 	return &visual->m_object;

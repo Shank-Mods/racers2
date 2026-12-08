@@ -1,3 +1,4 @@
+#include "frontend/foyer/foyermanager.h"
 #include "frontend/preview/secondarycarselector.h"
 #include "frontend/preview/secondarycharacterselector.h"
 #include "frontend/secondary/secondarybrickresources.h"
@@ -401,8 +402,6 @@ static LegoU32 __stdcall GetSecondaryVoiceMask(LegoS32);
 void __fastcall SetSecondarySessionName(void*, void*, const GameControllerName*, LegoS32);
 static void __fastcall SetSecondarySessionCharacter(void*, void*, const LegoU32*, LegoU32, LegoS32);
 static void __fastcall SetSecondarySessionCar(void*, void*, const GameControllerItemBlock*, LegoS32, LegoS32);
-void __fastcall SetFoyerSceneTransition(GameObject*, void*, LegoU32);
-void __fastcall BeginMenuTransition(GameObject*, void*, LegoU32);
 
 static void __fastcall UnlockSecondaryTrackProgress(LegoU32*, void*);
 static void __fastcall UnlockSecondaryBonusProgress(LegoU32*, void*);
@@ -1786,18 +1785,18 @@ void StoryManager::FinishSecondarySelection()
 		if (m_current.m_unk0x1de4 > 6 && g_gameControllerSession->m_selectedMode == 0) {
 			mode = 4;
 			DecompThiscallFunctionVoid(&EnterSecondaryManagerMode, g_gameController.m_secondaryManager, 0x2f);
-			DecompThiscallFunctionVoid(&SetNpcTextManagerText, g_gameController.m_npcTextManager, 0, 0x14f, -1.0f, 0);
+			((NpcTextManager*) g_gameController.m_npcTextManager)->SetText(0, 0x14f, -1.0f, 0);
 			return;
 		}
-		DecompThiscallFunctionVoid(&ClearSecondaryNpcTextMode, g_gameController.m_npcTextManager, 0);
+		((NpcTextManager*) g_gameController.m_npcTextManager)->ClearTextOfType(0);
 		break;
 	case 4:
-		DecompThiscallFunctionVoid(&SetNpcTextManagerText, g_gameController.m_npcTextManager, 0, 0x150, 8.0f, 0);
+		((NpcTextManager*) g_gameController.m_npcTextManager)->SetText(0, 0x150, 8.0f, 0);
 		break;
 	default:
 		return;
 	}
-	DecompThiscallFunctionVoid(&SetFoyerSceneTransition, g_gameController.m_foyerManager, 0);
+	((FoyerManager*) g_gameController.m_foyerManager)->SetSceneTransition(0);
 	mode = -1;
 }
 
@@ -2061,7 +2060,7 @@ void SecondaryCategoryWheel::CreateSecondaryWheelSprites(LegoU32 p_previous)
 		return;
 	}
 	parameters[17] = 1;
-	ControllerEventRecordTable* resources = g_gameController.m_unk0x90;
+	OverlayTextureManager* resources = g_gameController.m_unk0x90;
 	if (m_icons[6] == NULL) {
 		GlobalOverlaySprite* header = g_globalOverlayManager.AllocateSprite(parameters);
 		m_icons[6] = header;
@@ -2334,7 +2333,7 @@ LegoS32 SecondaryCategoryWheel::CreateSecondaryWheelIcons(LegoS32 p_mode)
 	}
 	DecompThiscallFunctionVoid(&ClearSecondaryManagerAuxiliaryResources, this, 0, 1, 0);
 	this->CreateSecondaryWheelSprites(0);
-	ControllerEventRecordTable* resources = g_gameController.m_unk0x90;
+	OverlayTextureManager* resources = g_gameController.m_unk0x90;
 	for (icon = 0; icon < 6; icon += 1) {
 		if (m_angles[icon] != -1.0f) {
 			if (m_icons[icon] != NULL) {
@@ -2624,7 +2623,7 @@ void MenuManager::CompleteSecondaryMenuAction(LegoU32 p_success)
 		advance = TRUE;
 	}
 	if (advance) {
-		DecompThiscallFunctionVoid(&BeginMenuTransition, this, 1);
+		BeginTransition(1);
 		m_unk0x1d8 = 4;
 	}
 	else if (reset) {
@@ -2894,11 +2893,11 @@ void SecondaryManager::Initialize()
 		CharBuffer128 path(g_defaultPlayerCarPaths[car]);
 		LoadDefaultPlayerCar(&path, configuration);
 	}
-	m_characterSelection = (SecondaryCharacterSelector*) AllocateHeapMemory(sizeof(SecondaryCharacterSelector));
+	m_characterSelection = (CharacterBuilderManager*) AllocateHeapMemory(sizeof(CharacterBuilderManager));
 	if (m_characterSelection != NULL) {
 		m_characterSelection = m_characterSelection->Construct();
 	}
-	m_carSelection = (SecondaryCarSelector*) AllocateHeapMemory(sizeof(SecondaryCarSelector));
+	m_carSelection = (CarBuilderManager*) AllocateHeapMemory(sizeof(CarBuilderManager));
 	if (m_carSelection != NULL) {
 		m_carSelection = m_carSelection->Construct();
 	}
@@ -3223,7 +3222,7 @@ void SecondaryManager::UpdateMenuMode(LegoU32 p_mode, LegoFloat p_elapsed)
 			GetGlobalPauseController().RequestSecondaryPauseLeave(0);
 		}
 		if (*(LegoU32*) ((LegoU8*) g_gameController.m_networkApp + 0x5c) != 3) {
-			((NetworkAppLayer*) g_gameController.m_networkApp)->SendSecondaryNetworkContinue();
+			((NetworkControl*) g_gameController.m_networkApp)->SendSecondaryNetworkContinue();
 		}
 		else if (g_gameControllerSession->m_mode == 3) {
 			((BattleManager*) g_gameController.m_battleManager)->RestartBattle();
@@ -3252,7 +3251,7 @@ void SecondaryManager::UpdateMenuMode(LegoU32 p_mode, LegoFloat p_elapsed)
 		}
 		else if (g_gameControllerSession->m_mode == 2) {
 			if (*(LegoU32*) ((LegoU8*) g_gameController.m_networkApp + 0x5c) != 3) {
-				((NetworkAppLayer*) g_gameController.m_networkApp)->SendSecondaryNetworkNextRace();
+				((NetworkControl*) g_gameController.m_networkApp)->SendSecondaryNetworkNextRace();
 			}
 			else {
 				LegoS32 entry;
@@ -3314,7 +3313,7 @@ void SecondaryManager::UpdateMenuMode(LegoU32 p_mode, LegoFloat p_elapsed)
 			}
 		}
 		else {
-			((NetworkAppLayer*) g_gameController.m_networkApp)->SendSecondaryNetworkRestart();
+			((NetworkControl*) g_gameController.m_networkApp)->SendSecondaryNetworkRestart();
 		}
 		finish = TRUE;
 		break;
@@ -3620,8 +3619,8 @@ void SecondaryManager::LoadMenuResources(LegoS32 p_carSet)
 	progress->UpdateControllerSelectionProgress(0);
 	CharacterVisualTemplate visualTemplate;
 	visualTemplate.Initialize(0, 5, 0, 0, 0, &g_secondaryDefaultBodypartName);
-	void* visualStorage = AllocateHeapMemory(sizeof(CharacterVisual));
-	CharacterVisual* visual = visualStorage == NULL ? NULL : new (visualStorage) CharacterVisual(&visualTemplate);
+	void* visualStorage = AllocateHeapMemory(sizeof(LegoMiniFig));
+	LegoMiniFig* visual = visualStorage == NULL ? NULL : new (visualStorage) LegoMiniFig(&visualTemplate);
 	m_unk0x12c = (LegoU32) visual;
 	DecompThiscallVoid(&visual->m_object.m_vtable->m_initialize, &visual->m_object);
 	progress->SetControllerSelectionProgressValue(0.33f);
@@ -3927,7 +3926,7 @@ void __fastcall RefreshSecondaryProgressWidget(void* p_object, void*)
 		records[positionIndex]->SetPosition(position, 0xffffffff);
 	}
 	GlobalOverlaySprite** sprites = (GlobalOverlaySprite**) (widget + 0xb4);
-	ControllerEventRecordTable* resources = g_gameController.m_unk0x90;
+	OverlayTextureManager* resources = g_gameController.m_unk0x90;
 	for (LegoS32 sprite = 0; sprite < 3; ++sprite) {
 		LegoU32 textureIndex = sprite * 2;
 		if (!DecompThiscallFunction(&IsFoyerModeProgressSet, &progress, sprite)) {
@@ -3951,7 +3950,7 @@ void __fastcall RefreshSecondaryModeWidgets(void* p_object, void*)
 }
 
 // STUB: LEGORACERS2 0x00435870
-void ControllerEventRecordTable::ReleaseSecondaryNpcPortraits(LegoS32 p_world)
+void OverlayTextureManager::ReleaseSecondaryNpcPortraits(LegoS32 p_world)
 {
 	if ((m_flags & 4) != 0) {
 		m_flags &= ~4u;
@@ -3967,13 +3966,13 @@ void ControllerEventRecordTable::ReleaseSecondaryNpcPortraits(LegoS32 p_world)
 
 // PS2 cOverlayTextureManager::LoadPlayerFaceTextures.
 // FUNCTION: LEGORACERS2 0x00435970
-void ControllerEventRecordTable::LoadPlayerFaceTextures(LegoChar* p_destination, LegoS32 p_index)
+void OverlayTextureManager::LoadPlayerFaceTextures(LegoChar* p_destination, LegoS32 p_index)
 {
 	sprintf(p_destination, "Game Data\\HUD\\Text box faces\\Player faces %d.tga", (p_index - 100) / 4 + 1);
 }
 
 // STUB: LEGORACERS2 0x00435a30
-void ControllerEventRecordTable::LoadSecondaryPortraitTexture(LegoS32 p_index)
+void OverlayTextureManager::LoadSecondaryPortraitTexture(LegoS32 p_index)
 {
 	CharBuffer128 path;
 	LoadPlayerFaceTextures(path.m_data, p_index);
@@ -3986,7 +3985,7 @@ void ControllerEventRecordTable::LoadSecondaryPortraitTexture(LegoS32 p_index)
 }
 
 // STUB: LEGORACERS2 0x00435b40
-void ControllerEventRecordTable::LoadSecondaryControllerPreview(LegoU32 p_player)
+void OverlayTextureManager::LoadSecondaryControllerPreview(LegoU32 p_player)
 {
 	if (p_player != 0) {
 		// One player's face, in the first free of the two slots.
@@ -4012,7 +4011,7 @@ void ControllerEventRecordTable::LoadSecondaryControllerPreview(LegoU32 p_player
 }
 
 // FUNCTION: LEGORACERS2 0x00435bc0
-void ControllerEventRecordTable::ReleaseSecondaryControllerPreview(LegoU32 p_mode)
+void OverlayTextureManager::ReleaseSecondaryControllerPreview(LegoU32 p_mode)
 {
 	if (p_mode != 0) {
 		if (m_firstIndex != -1) {
@@ -4039,7 +4038,7 @@ void ControllerEventRecordTable::ReleaseSecondaryControllerPreview(LegoU32 p_mod
 // flag 0x80.
 // PS2 cOverlayTextureManager::LoadSecondaryCircularThingTextures.
 // STUB: LEGORACERS2 0x00436f50
-void ControllerEventRecordTable::LoadSecondaryCircularThingTextures()
+void OverlayTextureManager::LoadSecondaryCircularThingTextures()
 {
 	if ((m_flags & 0x80) != 0) {
 		return;
@@ -4196,7 +4195,7 @@ void ControllerEventRecordTable::LoadSecondaryCircularThingTextures()
 }
 
 // FUNCTION: LEGORACERS2 0x00437350
-void ControllerEventRecordTable::ReleaseMenuWheelTextures()
+void OverlayTextureManager::ReleaseMenuWheelTextures()
 {
 	if ((m_flags & 0x80) != 0) {
 		m_flags &= ~0x80;
@@ -4212,7 +4211,7 @@ void ControllerEventRecordTable::ReleaseMenuWheelTextures()
 // 0x100.
 // PS2 cOverlayTextureManager::LoadMouseCursorTextures.
 // FUNCTION: LEGORACERS2 0x00437380
-void ControllerEventRecordTable::LoadMouseCursorTextures()
+void OverlayTextureManager::LoadMouseCursorTextures()
 {
 	if ((m_flags & 0x100) == 0) {
 		m_flags |= 0x100;
@@ -4228,7 +4227,7 @@ void ControllerEventRecordTable::LoadMouseCursorTextures()
 }
 
 // FUNCTION: LEGORACERS2 0x00437400
-void ControllerEventRecordTable::ReleaseCursorTextures()
+void OverlayTextureManager::ReleaseCursorTextures()
 {
 	if ((m_flags & 0x100) != 0) {
 		m_flags &= ~0x100;
@@ -4403,7 +4402,7 @@ static void __fastcall DestroySecondarySelectionGrid(void* p_object, void*)
 }
 
 // STUB: LEGORACERS2 0x00463ec0
-SecondaryCharacterSelector* SecondaryCharacterSelector::Construct()
+CharacterBuilderManager* CharacterBuilderManager::Construct()
 {
 	LegoU8* object = (LegoU8*) this;
 	*(LegoU32*) object = 0xffffffff;
@@ -4422,14 +4421,14 @@ SecondaryCharacterSelector* SecondaryCharacterSelector::Construct()
 }
 
 // FUNCTION: LEGORACERS2 0x00463f20
-void SecondaryCharacterSelector::Destroy()
+void CharacterBuilderManager::Destroy()
 {
 	DecompThiscallFunctionVoid(&DestroySecondarySelectionGrid, &m_grid);
 	DecompThiscallFunctionVoid(&GameObjectBaseNoOp, (GameObject*) m_spriteSet);
 }
 
 // STUB: LEGORACERS2 0x00467af0
-SecondaryCarSelector* SecondaryCarSelector::Construct()
+CarBuilderManager* CarBuilderManager::Construct()
 {
 	LegoU8* object = (LegoU8*) this;
 	*(LegoU32*) object = 0;
@@ -4452,7 +4451,7 @@ SecondaryCarSelector* SecondaryCarSelector::Construct()
 }
 
 // FUNCTION: LEGORACERS2 0x00467b80
-void SecondaryCarSelector::Destroy()
+void CarBuilderManager::Destroy()
 {
 	DecompThiscallFunctionVoid(&DestroySecondarySelectionGrid, &m_grid);
 	DecompThiscallFunctionVoid(&GameObjectBaseNoOp, (GameObject*) m_spriteSet);

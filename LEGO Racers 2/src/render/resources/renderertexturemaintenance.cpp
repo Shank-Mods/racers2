@@ -1,6 +1,6 @@
-#include "render/core/renderer.h"
 #include "memory/memoryblock.h"
-#include "render/resources/rendererrecords.h"
+#include "render/core/renderer.h"
+#include "render/resources/renderertexturerelease.h"
 
 #include <string.h>
 
@@ -200,15 +200,5 @@ void DisplayRenderer::RefreshTextureFormats()
 		if (record->m_texture != NULL) {
 			record->UpdateGpuTexture();
 		}
-	}
-}
-
-// STUB: LEGORACERS2 0x004dbfb0
-void RendererTextureRecord::ReleaseTexture(LegoU32 p_slot)
-{
-	RenderBaseTextureHandle* textureSlot = (RenderBaseTextureHandle*) (&m_primaryTexture + p_slot);
-	if (*textureSlot != NULL) {
-		(*textureSlot)->Release();
-		*textureSlot = NULL;
 	}
 }

@@ -20,7 +20,7 @@ settings, opens with create-always mode, writes 16 bytes, explicitly closes,
 clears flag 1, then lets the local WinFile destruct. Errors are not converted
 to success or given new fallback behavior.
 
-`FileManager::Exists` at `0x004a2c60` uses the archive list for mode >=2
+`FileCat::Exists` at `0x004a2c60` uses the archive list for mode >=2
 when flag 1 is clear. It uppercases a zero-padded 128-byte path and compares
 all 128 bytes, including bytes after the first NUL, against each 0x88-byte
 entry. Other cases use the native PathExists helper. `ManagedPathExists`

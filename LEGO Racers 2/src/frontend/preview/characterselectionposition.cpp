@@ -209,7 +209,7 @@ struct CharacterSelectionPositionStartup {
 static CharacterSelectionPositionStartup g_characterSelectionPositionStartup;
 
 // STUB: LEGORACERS2 0x0046a100
-void SecondaryCarSelector::GetCharacterSelectionPosition(Vector3* p_position)
+void CarBuilderManager::GetCharacterSelectionPosition(Vector3* p_position)
 {
 	void* builder = m_builder;
 	LegoBool32 found;

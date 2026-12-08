@@ -16,8 +16,9 @@ struct SecondaryManagerMediaState;
 // secondary manager (+0x70). Stages 0-3 pick the face, hat, torso and legs,
 // stage 4 asks for confirmation, stage 5 is the finished pose.
 struct SelectionGridChoice;
-struct SecondaryCharacterSelector {
-	SecondaryCharacterSelector* Construct(); // 0x00463ec0
+// PS2 CharacterBuilderManager; called SecondaryCharacterSelector before round 10.
+struct CharacterBuilderManager {
+	CharacterBuilderManager* Construct();    // 0x00463ec0
 	void Destroy();                          // 0x00463f20
 	void BeginSecondaryCharacterSelection(LegoU32 p_player);
 	void Initialise(BitmapFont* p_font);
@@ -40,8 +41,8 @@ struct SecondaryCharacterSelector {
 	LegoS32 m_player;
 	BitmapFont* m_font;
 	LegoU8 m_spriteSet[0x404]; // 0x0c, SecondarySpriteSet
-	SelectionGrid m_grid;      // 0x410
-	void* m_previewCharacter;  // 0x271c, CharacterVisual
+	ScrollingMenu m_grid;      // 0x410
+	void* m_previewCharacter;  // 0x271c, LegoMiniFig
 	LegoS32 m_characterLease;
 	void* m_previewCamera;
 	LegoS32 m_cameraLease;
@@ -69,14 +70,13 @@ struct SecondaryCharacterSelector {
 	LegoU32 m_partPending;  // 0x27ac, apply the selected part on the next update
 	LegoFloat m_finishTime; // 0x27b0
 };
-DECOMP_SIZE_ASSERT(SecondaryCharacterSelector, 0x27b4);
-DECOMP_STATIC_ASSERT(offsetof(SecondaryCharacterSelector, m_grid) == 0x410);
-DECOMP_STATIC_ASSERT(offsetof(SecondaryCharacterSelector, m_previewCharacter) == 0x271c);
-DECOMP_STATIC_ASSERT(offsetof(SecondaryCharacterSelector, m_slideDirection) == 0x2744);
-DECOMP_STATIC_ASSERT(offsetof(SecondaryCharacterSelector, m_sprites) == 0x275c);
-DECOMP_STATIC_ASSERT(offsetof(SecondaryCharacterSelector, m_textRecords) == 0x2774);
-DECOMP_STATIC_ASSERT(offsetof(SecondaryCharacterSelector, m_parts) == 0x2798);
-DECOMP_STATIC_ASSERT(offsetof(SecondaryCharacterSelector, m_finishTime) == 0x27b0);
-
+DECOMP_SIZE_ASSERT(CharacterBuilderManager, 0x27b4);
+DECOMP_STATIC_ASSERT(offsetof(CharacterBuilderManager, m_grid) == 0x410);
+DECOMP_STATIC_ASSERT(offsetof(CharacterBuilderManager, m_previewCharacter) == 0x271c);
+DECOMP_STATIC_ASSERT(offsetof(CharacterBuilderManager, m_slideDirection) == 0x2744);
+DECOMP_STATIC_ASSERT(offsetof(CharacterBuilderManager, m_sprites) == 0x275c);
+DECOMP_STATIC_ASSERT(offsetof(CharacterBuilderManager, m_textRecords) == 0x2774);
+DECOMP_STATIC_ASSERT(offsetof(CharacterBuilderManager, m_parts) == 0x2798);
+DECOMP_STATIC_ASSERT(offsetof(CharacterBuilderManager, m_finishTime) == 0x27b0);
 
 #endif

@@ -37,8 +37,8 @@ void MenuCharacterPreviewSelector::Initialize(
 		InitializeLighting();
 	}
 	ConfigureViewport(m_position, m_size);
-	((CharacterVisual*) m_previewObject)->PrepareForIdlePreview();
-	GameAnimatedObject* body = (GameAnimatedObject*) ((CharacterVisual*) m_previewObject)->m_body;
+	((LegoMiniFig*) m_previewObject)->PrepareForIdlePreview();
+	GameAnimatedObject* body = (GameAnimatedObject*) ((LegoMiniFig*) m_previewObject)->m_body;
 	const PreviewPositionDispatch* transformDispatch = (const PreviewPositionDispatch*) body->m_transform.m_vtable;
 	DecompThiscallVoid(&transformDispatch->m_setPosition, &body->m_transform, &g_menuCharacterPreviewTuning.m_characterPosition);
 	if (m_disabled == 0) {
