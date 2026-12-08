@@ -2207,39 +2207,39 @@ measure runtime completeness.
 | `0x00467760` | `InitializeCharacterSelectionPositionOffset` | 100.00% | Verified exact |
 | `0x00467780` | `$CRT_CPP_Initializer(958)` | 100.00% | Verified exact |
 | `0x00467790` | `Static initializer for g_secondaryCarAmbient` | 100.00% | Verified exact |
-| `0x00467af0` | `SecondaryCarSelector::Construct` | 70.97% | Work in progress |
-| `0x00467b80` | `SecondaryCarSelector::Destroy` | 75.00% | Work in progress |
-| `0x00467ba0` | `SecondaryCarSelector::Initialise` | 40.00% | Work in progress |
+| `0x00467af0` | `CarBuilderManager::Construct` | 70.97% | Work in progress |
+| `0x00467b80` | `CarBuilderManager::Destroy` | 75.00% | Work in progress |
+| `0x00467ba0` | `CarBuilderManager::Initialise` | 40.00% | Work in progress |
 | `0x00467da0` | `GetSecondaryBrickBuilderSize` | 100.00% | Verified exact |
 | `0x00467db0` | `DestroySecondaryBrickBuilder` | 100.00% | Verified exact |
-| `0x00467de0` | `SecondaryCarSelector::LoadWheelModels` | 76.92% | Work in progress |
-| `0x00467e50` | `SecondaryCarSelector::ReleaseWheelModels` | 50.00% | Work in progress |
+| `0x00467de0` | `CarBuilderManager::LoadWheelModels` | 76.92% | Work in progress |
+| `0x00467e50` | `CarBuilderManager::ReleaseWheelModels` | 50.00% | Work in progress |
 | `0x00467ea0` | `FUN_00467ea0` | 100.00% | Verified exact |
-| `0x00467eb0` | `SecondaryCarSelector::LoadSecondaryPrebuiltCars` | 56.57% | Work in progress |
-| `0x00467f50` | `SecondaryCarSelector::ClearPrebuiltCars` | 44.44% | Work in progress |
-| `0x00467f80` | `SecondaryCarSelector::SaveSecondaryBuiltCar` | 21.18% | Work in progress |
-| `0x00467ff0` | `SecondaryCarSelector::BeginSecondaryCarSelection` | 50.89% | Work in progress |
-| `0x00468350` | `SecondaryCarSelector::UpdateSecondaryCarSelection` | 24.51% | Work in progress |
-| `0x00468e30` | `SecondaryCarSelector::FinishSecondaryCarSelection` | 50.00% | Work in progress |
-| `0x00468ee0` | `SecondaryCarSelector::ReleaseSecondaryCarSelector` | 76.19% | Work in progress |
-| `0x00468f40` | `SecondaryCarSelector::BuildSecondaryCarSelectorGrid` | 34.07% | Work in progress |
+| `0x00467eb0` | `CarBuilderManager::LoadSecondaryPrebuiltCars` | 56.57% | Work in progress |
+| `0x00467f50` | `CarBuilderManager::ClearPrebuiltCars` | 44.44% | Work in progress |
+| `0x00467f80` | `CarBuilderManager::SaveSecondaryBuiltCar` | 21.18% | Work in progress |
+| `0x00467ff0` | `CarBuilderManager::BeginSecondaryCarSelection` | 50.89% | Work in progress |
+| `0x00468350` | `CarBuilderManager::UpdateSecondaryCarSelection` | 24.51% | Work in progress |
+| `0x00468e30` | `CarBuilderManager::FinishSecondaryCarSelection` | 50.00% | Work in progress |
+| `0x00468ee0` | `CarBuilderManager::ReleaseSecondaryCarSelector` | 76.19% | Work in progress |
+| `0x00468f40` | `CarBuilderManager::BuildSecondaryCarSelectorGrid` | 34.07% | Work in progress |
 | `0x00469450` | `DefineSecondaryGridRowMarker` | 78.26% | Work in progress |
 | `0x004694b0` | `DefineSecondaryCarSelectionItem` | 34.38% | Work in progress |
 | `0x00469530` | `DefineSecondarySavedCarSelectionItem` | 80.77% | Work in progress |
 | `0x00469590` | `DefineSecondaryBrickSelectionItem` | 54.55% | Work in progress |
-| `0x00469630` | `SecondaryCarSelector::ReturnToSecondaryCarPicker` | 63.93% | Work in progress |
-| `0x004696e0` | `SecondaryCarSelector::UpdateBrickItems` | 76.92% | Work in progress |
-| `0x004697a0` | `SecondaryCarSelector::SetUpSecondaryCarFigure` | 31.06% | Work in progress |
-| `0x004698e0` | `SecondaryCarSelector::ReleaseSecondaryCarFigure` | 100.00% | Verified exact |
-| `0x00469920` | `SecondaryCarSelector::SetUpSecondaryCarLighting` | 47.25% | Work in progress |
-| `0x00469a30` | `SecondaryCarSelector::ReleaseSecondaryCarLighting` | 58.97% | Work in progress |
-| `0x00469aa0` | `SecondaryCarSelector::SetUpSecondaryCarCameras` | 42.21% | Work in progress |
-| `0x00469c10` | `SecondaryCarSelector::ReleaseSecondaryCarCameras` | 100.00% | Verified exact |
-| `0x00469c50` | `SecondaryCarSelector::UpdateSecondaryCarCameras` | 29.59% | Work in progress |
-| `0x00469fc0` | `SecondaryCarSelector::SetSecondaryBricksLeftText` | 100.00% | Verified exact |
+| `0x00469630` | `CarBuilderManager::ReturnToSecondaryCarPicker` | 63.93% | Work in progress |
+| `0x004696e0` | `CarBuilderManager::UpdateBrickItems` | 76.92% | Work in progress |
+| `0x004697a0` | `CarBuilderManager::SetUpSecondaryCarFigure` | 31.06% | Work in progress |
+| `0x004698e0` | `CarBuilderManager::ReleaseSecondaryCarFigure` | 100.00% | Verified exact |
+| `0x00469920` | `CarBuilderManager::SetUpSecondaryCarLighting` | 47.25% | Work in progress |
+| `0x00469a30` | `CarBuilderManager::ReleaseSecondaryCarLighting` | 58.97% | Work in progress |
+| `0x00469aa0` | `CarBuilderManager::SetUpSecondaryCarCameras` | 42.21% | Work in progress |
+| `0x00469c10` | `CarBuilderManager::ReleaseSecondaryCarCameras` | 100.00% | Verified exact |
+| `0x00469c50` | `CarBuilderManager::UpdateSecondaryCarCameras` | 29.59% | Work in progress |
+| `0x00469fc0` | `CarBuilderManager::SetSecondaryBricksLeftText` | 100.00% | Verified exact |
 | `0x0046a000` | `GetSecondaryCarBuilderHelpStep` | 40.00% | Work in progress |
-| `0x0046a040` | `SecondaryCarSelector::GetSecondaryCarPickerHelpStep` | 43.64% | Work in progress |
-| `0x0046a100` | `SecondaryCarSelector::GetCharacterSelectionPosition` | 34.29% | Work in progress |
+| `0x0046a040` | `CarBuilderManager::GetSecondaryCarPickerHelpStep` | 43.64% | Work in progress |
+| `0x0046a100` | `CarBuilderManager::GetCharacterSelectionPosition` | 34.29% | Work in progress |
 | `0x0046a200` | `FindSecondaryChassisTag` | 100.00% | Verified exact |
 | `0x0046a260` | `$CRT_CPP_Initializer(964)` | 100.00% | Verified exact |
 | `0x0046a270` | `Static initializer for g_defaultBodypartName` | 100.00% | Verified exact |

@@ -2100,7 +2100,7 @@ static void InitializeSecondaryBuilderCellDimensions()
 
 // PS2 cCarBuilderManager::Initialise.
 // STUB: LEGORACERS2 0x00467ba0
-void SecondaryCarSelector::Initialise(BitmapFont* p_font, LegoS32 p_carSet)
+void CarBuilderManager::Initialise(BitmapFont* p_font, LegoS32 p_carSet)
 {
 	m_worldMask = p_carSet == -1 ? (LegoU32) -1 : 1 << (p_carSet & 31);
 	m_font = p_font;
@@ -2173,7 +2173,7 @@ static GameObject* __fastcall DestroySecondaryBrickBuilder(GameObject* p_object,
 
 // PS2 cCarBuilderManager::LoadWheelModels.
 // STUB: LEGORACERS2 0x00467de0
-void SecondaryCarSelector::LoadWheelModels()
+void CarBuilderManager::LoadWheelModels()
 {
 	m_wheelModels =
 		(ModelResource**) GetMemoryHeap()->Allocate(14 * 4, "Stored wheel models for car builder");
@@ -2190,7 +2190,7 @@ void SecondaryCarSelector::LoadWheelModels()
 }
 
 // STUB: LEGORACERS2 0x00467e50
-void SecondaryCarSelector::ReleaseWheelModels()
+void CarBuilderManager::ReleaseWheelModels()
 {
 	for (LegoS32 index = 13; index >= 0; --index) {
 		ModelResource*& model = m_wheelModels[index];
@@ -2211,7 +2211,7 @@ LegoU32 __fastcall FUN_00467ea0(void* p_this, void*, LegoS32 p_index)
 // The cars the picker offers: the world's ready-made cars, then the player's
 // non-empty garage slots for that world.
 // STUB: LEGORACERS2 0x00467eb0
-void SecondaryCarSelector::LoadSecondaryPrebuiltCars()
+void CarBuilderManager::LoadSecondaryPrebuiltCars()
 {
 	m_prebuiltCount = 0;
 	m_savedCount = 0;
@@ -2233,7 +2233,7 @@ void SecondaryCarSelector::LoadSecondaryPrebuiltCars()
 }
 
 // STUB: LEGORACERS2 0x00467f50
-void SecondaryCarSelector::ClearPrebuiltCars()
+void CarBuilderManager::ClearPrebuiltCars()
 {
 	LegoS32 index = m_prebuiltCount + m_savedCount - 1;
 	if (index >= 0) {
@@ -2249,7 +2249,7 @@ void SecondaryCarSelector::ClearPrebuiltCars()
 // Copies the built car into garage slot p_slot of the world, or with -1 into
 // the first empty slot (none: nothing is saved).
 // STUB: LEGORACERS2 0x00467f80
-void SecondaryCarSelector::SaveSecondaryBuiltCar(LegoS32 p_slot)
+void CarBuilderManager::SaveSecondaryBuiltCar(LegoS32 p_slot)
 {
 	if (p_slot == -1) {
 		p_slot = 0;
@@ -2289,7 +2289,7 @@ static FloatPair g_secondaryCarBricksLeftPosition(0.08f, 0.845f);
 // Opens the car builder for p_player and world p_carSet. p_canGoBack lets the
 // player back out to the character builder.
 // STUB: LEGORACERS2 0x00467ff0
-void SecondaryCarSelector::BeginSecondaryCarSelection(LegoU32 p_player, LegoS32 p_carSet, LegoU32 p_canGoBack)
+void CarBuilderManager::BeginSecondaryCarSelection(LegoU32 p_player, LegoS32 p_carSet, LegoU32 p_canGoBack)
 {
 	// With one world loaded its entries are all in list 0.
 	LegoU32 list = m_worldMask == (LegoU32) -1 ? p_carSet : 0;
@@ -2385,12 +2385,16 @@ void SecondaryCarSelector::BeginSecondaryCarSelection(LegoU32 p_player, LegoS32 
 	SetSecondaryBricksLeftText();
 }
 
-static void ShowSecondaryCarHelp(SecondaryCarSelector* p_selector)
+static void ShowSecondaryCarHelp(CarBuilderManager* p_selector)
 {
 	ShowNpcHelpText(g_gameController.m_npcTextManager, NULL, 0, 3, -1.0f, p_selector->m_player);
 }
 
-static inline void ShowSecondaryCarOnDisplay(SecondaryCarSelector* p_selector, const void* p_car, const Vector3* p_position)
+inline static void ShowSecondaryCarOnDisplay(
+	CarBuilderManager* p_selector,
+	const void* p_car,
+	const Vector3* p_position
+)
 {
 	LegoFloat identity[4] = {0.0f, 0.0f, 0.0f, 1.0f};
 	p_selector->m_display->ApplyCarDisplayChoice((const LegoU32*) p_car, &p_position->m_x, identity, 0);
@@ -2405,7 +2409,7 @@ static inline void ShowSecondaryCarOnDisplay(SecondaryCarSelector* p_selector, c
 // started on an empty/non-empty car, 0x100 chassis row, 0x200 a brick row,
 // 0x400/0x800/0x1000 one, two, more bricks placed.
 // STUB: LEGORACERS2 0x00468350
-LegoS32 SecondaryCarSelector::UpdateSecondaryCarSelection(LegoFloat p_elapsed, SecondaryManagerMediaState* p_input)
+LegoS32 CarBuilderManager::UpdateSecondaryCarSelection(LegoFloat p_elapsed, SecondaryManagerMediaState* p_input)
 {
 	SecondaryManager* secondary = (SecondaryManager*) g_gameController.m_secondaryManager;
 	SecondaryBrickBuilder* builder = m_builder;
@@ -2758,7 +2762,7 @@ LegoS32 SecondaryCarSelector::UpdateSecondaryCarSelection(LegoFloat p_elapsed, S
 }
 
 // STUB: LEGORACERS2 0x00468e30
-void SecondaryCarSelector::FinishSecondaryCarSelection()
+void CarBuilderManager::FinishSecondaryCarSelection()
 {
 	m_unk0x08 = -1;
 	if (((NpcTextManager*) g_gameController.m_npcTextManager)->m_selectedIndex == 0) {
@@ -2789,7 +2793,7 @@ void SecondaryCarSelector::FinishSecondaryCarSelection()
 }
 
 // FUNCTION: LEGORACERS2 0x00468ee0
-void SecondaryCarSelector::ReleaseSecondaryCarSelector()
+void CarBuilderManager::ReleaseSecondaryCarSelector()
 {
 	g_displayRenderer->ReleaseTextureResourceReference(m_texture, 1);
 	m_grid.ReleaseSecondarySelectionGrid();
@@ -2804,7 +2808,7 @@ void SecondaryCarSelector::ReleaseSecondaryCarSelector()
 }
 
 // STUB: LEGORACERS2 0x00468f40
-void SecondaryCarSelector::BuildSecondaryCarSelectorGrid()
+void CarBuilderManager::BuildSecondaryCarSelectorGrid()
 {
 	void* grid = &m_grid;
 	((SelectionGrid*) grid)->BeginBuild();
@@ -3024,7 +3028,7 @@ static void __stdcall DefineSecondaryBrickSelectionItem(
 // (or its row is now empty), into the next row when the car is full, else
 // the label fades back.
 // STUB: LEGORACERS2 0x00469630
-void SecondaryCarSelector::ReturnToSecondaryCarPicker()
+void CarBuilderManager::ReturnToSecondaryCarPicker()
 {
 	SelectionGrid* grid = &m_grid;
 	SelectionGridChoice choice;
@@ -3052,7 +3056,7 @@ void SecondaryCarSelector::ReturnToSecondaryCarPicker()
 // row 2) only when the car is empty, the other brick rows once it has a
 // chassis and fewer than 20 bricks. The rows' ticks need two bricks.
 // STUB: LEGORACERS2 0x004696e0
-void SecondaryCarSelector::UpdateBrickItems()
+void CarBuilderManager::UpdateBrickItems()
 {
 	SelectionGrid* grid = &m_grid;
 	LegoS32 placed = m_builder->m_placedCount;
@@ -3084,7 +3088,7 @@ void SecondaryCarSelector::UpdateBrickItems()
 // Dresses the preview figure as the player's figure for the session, falling
 // back to the first builder part where a part is outside the builder's range.
 // STUB: LEGORACERS2 0x004697a0
-void SecondaryCarSelector::SetUpSecondaryCarFigure()
+void CarBuilderManager::SetUpSecondaryCarFigure()
 {
 	if (m_characterLease == -1) {
 		m_characterLease = ((SecondaryManager*) g_gameController.m_secondaryManager)->AcquireMenuPreviewCharacter(&m_character);
@@ -3118,7 +3122,7 @@ void SecondaryCarSelector::SetUpSecondaryCarFigure()
 }
 
 // FUNCTION: LEGORACERS2 0x004698e0
-void SecondaryCarSelector::ReleaseSecondaryCarFigure()
+void CarBuilderManager::ReleaseSecondaryCarFigure()
 {
 	if (m_characterLease != -1) {
 		((SecondaryManager*) g_gameController.m_secondaryManager)->ReleasePreviewCharacter(
@@ -3177,7 +3181,7 @@ static ColorBytes g_secondaryCarAmbient(0x64, 0x64, 0x64, 0xff);
 
 // The ambient colour is set every time; the lights only when first taken.
 // STUB: LEGORACERS2 0x00469920
-void SecondaryCarSelector::SetUpSecondaryCarLighting()
+void CarBuilderManager::SetUpSecondaryCarLighting()
 {
 	SecondaryManager* secondary = (SecondaryManager*) g_gameController.m_secondaryManager;
 	if (m_ambientLease == -1) {
@@ -3205,7 +3209,7 @@ void SecondaryCarSelector::SetUpSecondaryCarLighting()
 }
 
 // STUB: LEGORACERS2 0x00469a30
-void SecondaryCarSelector::ReleaseSecondaryCarLighting()
+void CarBuilderManager::ReleaseSecondaryCarLighting()
 {
 	SecondaryManager* secondary = (SecondaryManager*) g_gameController.m_secondaryManager;
 	for (LegoS32 index = 2; index >= 0; --index) {
@@ -3236,7 +3240,7 @@ struct SecondaryCarCameraView {
 // Two views of the car: from above on the left, turning on the right.
 // Retail takes new camera leases here without checking for held ones.
 // STUB: LEGORACERS2 0x00469aa0
-void SecondaryCarSelector::SetUpSecondaryCarCameras()
+void CarBuilderManager::SetUpSecondaryCarCameras()
 {
 	for (LegoS32 index = 0; index < 2; ++index) {
 		m_cameraLeases[index] = ((SecondaryManager*) g_gameController.m_secondaryManager)->AcquirePreviewCamera((void**) &m_cameras[index]);
@@ -3265,7 +3269,7 @@ void SecondaryCarSelector::SetUpSecondaryCarCameras()
 }
 
 // FUNCTION: LEGORACERS2 0x00469c10
-void SecondaryCarSelector::ReleaseSecondaryCarCameras()
+void CarBuilderManager::ReleaseSecondaryCarCameras()
 {
 	for (LegoS32 index = 1; index >= 0; --index) {
 		if (m_cameraLeases[index] != -1) {
@@ -3283,7 +3287,7 @@ void SecondaryCarSelector::ReleaseSecondaryCarCameras()
 // the display car, zoomed out for wide or long cars and for ready-made cars
 // with a small display scale. The right-hand view circles the car.
 // STUB: LEGORACERS2 0x00469c50
-void SecondaryCarSelector::UpdateSecondaryCarCameras(LegoFloat p_elapsed)
+void CarBuilderManager::UpdateSecondaryCarCameras(LegoFloat p_elapsed)
 {
 	LegoFloat topZoom = 1.0f;
 	LegoFloat turningZoom = 1.0f;
@@ -3361,7 +3365,7 @@ void SecondaryCarSelector::UpdateSecondaryCarCameras(LegoFloat p_elapsed)
 }
 
 // FUNCTION: LEGORACERS2 0x00469fc0
-void SecondaryCarSelector::SetSecondaryBricksLeftText()
+void CarBuilderManager::SetSecondaryBricksLeftText()
 {
 	LegoChar text[12];
 	sprintf(text, "x%d", 20 - (LegoS32) m_builder->m_placedCount);
@@ -3374,7 +3378,7 @@ void SecondaryCarSelector::SetSecondaryBricksLeftText()
 // STUB: LEGORACERS2 0x0046a000
 LegoS32 __fastcall GetSecondaryCarBuilderHelpStep(void* p_object, void*, LegoU32* p_flags)
 {
-	SecondaryCarSelector* selector = (SecondaryCarSelector*) p_object;
+	CarBuilderManager* selector = (CarBuilderManager*) p_object;
 	*p_flags = selector->m_flags;
 	switch (selector->m_unk0x08) {
 	case 1:
@@ -3390,7 +3394,7 @@ LegoS32 __fastcall GetSecondaryCarBuilderHelpStep(void* p_object, void*, LegoU32
 }
 
 // STUB: LEGORACERS2 0x0046a040
-LegoS32 SecondaryCarSelector::GetSecondaryCarPickerHelpStep()
+LegoS32 CarBuilderManager::GetSecondaryCarPickerHelpStep()
 {
 	SelectionGridChoice choice;
 	DecompThiscallFunction(&GetSelectionGridChoice, &m_grid, (LegoU32*) &choice);

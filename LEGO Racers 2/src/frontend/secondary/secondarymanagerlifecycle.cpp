@@ -2897,7 +2897,7 @@ void SecondaryManager::Initialize()
 	if (m_characterSelection != NULL) {
 		m_characterSelection = m_characterSelection->Construct();
 	}
-	m_carSelection = (SecondaryCarSelector*) AllocateHeapMemory(sizeof(SecondaryCarSelector));
+	m_carSelection = (CarBuilderManager*) AllocateHeapMemory(sizeof(CarBuilderManager));
 	if (m_carSelection != NULL) {
 		m_carSelection = m_carSelection->Construct();
 	}
@@ -4428,7 +4428,7 @@ void CharacterBuilderManager::Destroy()
 }
 
 // STUB: LEGORACERS2 0x00467af0
-SecondaryCarSelector* SecondaryCarSelector::Construct()
+CarBuilderManager* CarBuilderManager::Construct()
 {
 	LegoU8* object = (LegoU8*) this;
 	*(LegoU32*) object = 0;
@@ -4451,7 +4451,7 @@ SecondaryCarSelector* SecondaryCarSelector::Construct()
 }
 
 // FUNCTION: LEGORACERS2 0x00467b80
-void SecondaryCarSelector::Destroy()
+void CarBuilderManager::Destroy()
 {
 	DecompThiscallFunctionVoid(&DestroySecondarySelectionGrid, &m_grid);
 	DecompThiscallFunctionVoid(&GameObjectBaseNoOp, (GameObject*) m_spriteSet);

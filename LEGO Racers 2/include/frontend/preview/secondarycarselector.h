@@ -19,9 +19,10 @@ class Vector3;
 // The car builder (PS2 cCarBuilderManager), owned by the secondary manager
 // (+0x6c). Stages: 0 the opening help text, 1 the picker, 2 placing a brick,
 // 3 the finished car on show; -1 when closed.
-struct SecondaryCarSelector {
+// PS2 CarBuilderManager; called SecondaryCarSelector before round 10.
+struct CarBuilderManager {
 	void GetCharacterSelectionPosition(Vector3* p_position);
-	SecondaryCarSelector* Construct(); // 0x00467af0
+	CarBuilderManager* Construct(); // 0x00467af0
 	void Destroy();                    // 0x00467b80
 	void Initialise(BitmapFont* p_font, LegoS32 p_carSet);
 	void BeginSecondaryCarSelection(LegoU32 p_player, LegoS32 p_carSet, LegoU32 p_canGoBack);
@@ -77,12 +78,12 @@ struct SecondaryCarSelector {
 	LegoS32 m_characterLease;
 	ModelResource** m_wheelModels; // 0x27e0
 };
-DECOMP_SIZE_ASSERT(SecondaryCarSelector, 0x27e4);
-DECOMP_STATIC_ASSERT(offsetof(SecondaryCarSelector, m_cars) == 0x34);
-DECOMP_STATIC_ASSERT(offsetof(SecondaryCarSelector, m_spriteSet) == 0x8c);
-DECOMP_STATIC_ASSERT(offsetof(SecondaryCarSelector, m_grid) == 0x490);
-DECOMP_STATIC_ASSERT(offsetof(SecondaryCarSelector, m_texture) == 0x279c);
-DECOMP_STATIC_ASSERT(offsetof(SecondaryCarSelector, m_ambient) == 0x27b8);
-DECOMP_STATIC_ASSERT(offsetof(SecondaryCarSelector, m_character) == 0x27d8);
+DECOMP_SIZE_ASSERT(CarBuilderManager, 0x27e4);
+DECOMP_STATIC_ASSERT(offsetof(CarBuilderManager, m_cars) == 0x34);
+DECOMP_STATIC_ASSERT(offsetof(CarBuilderManager, m_spriteSet) == 0x8c);
+DECOMP_STATIC_ASSERT(offsetof(CarBuilderManager, m_grid) == 0x490);
+DECOMP_STATIC_ASSERT(offsetof(CarBuilderManager, m_texture) == 0x279c);
+DECOMP_STATIC_ASSERT(offsetof(CarBuilderManager, m_ambient) == 0x27b8);
+DECOMP_STATIC_ASSERT(offsetof(CarBuilderManager, m_character) == 0x27d8);
 LegoS32 __fastcall GetSecondaryCarBuilderHelpStep(void*, void*, LegoU32* p_flags);
 #endif
