@@ -1,3 +1,13 @@
+# Main menu > 2 PLAYER > BATTLE > world, then both players' name, racer and
+# car screens (1UP first, then 2UP, all with RETURN), into a two-player
+# battle on Sandy Bay (gc 5, session mode 3) at about 65 s. The 2UP screens
+# need the RETURNs from 48 s on: the old copy stopped at 39 s, on the 2UP
+# name screen. From 64 s both players drive for about 2 minutes, 12 s
+# blocks: player 1 with this PC's WASD set and SPACE to fire, player 2 with
+# the numpad (NUMPAD8 throttle, NUMPAD4/6 steer) and INSERT to fire. Run
+# with no game args, e.g. quick_test.py --keys-file
+# tools/fork/keys/battle-start.keys --seconds 190 (/autodrive does not drive
+# in a battle). tools/fork/keys/battle-menu.keys is the shorter original.
 12:tap DOWN
 14:tap RETURN
 17:tap DOWN
@@ -8,3 +18,89 @@
 31:tap RETURN
 35:tap RETURN
 39:tap RETURN
+48:tap RETURN
+53:tap RETURN
+58:tap RETURN
+63:tap RETURN
+68:tap RETURN
+73:tap RETURN
+64:hold 0x11 11
+64:hold 0x48 11
+67:hold 0x20 1
+68:hold 0x4d 1
+70:tap SPACE
+70:tap 0xd2
+72:hold 0x1e 1
+73:hold 0x4b 1
+76:hold 0x11 11
+76:hold 0x48 11
+79:hold 0x20 1
+80:hold 0x4d 1
+82:tap SPACE
+82:tap 0xd2
+84:hold 0x1e 1
+85:hold 0x4b 1
+88:hold 0x11 11
+88:hold 0x48 11
+91:hold 0x20 1
+92:hold 0x4d 1
+94:tap SPACE
+94:tap 0xd2
+96:hold 0x1e 1
+97:hold 0x4b 1
+100:hold 0x11 11
+100:hold 0x48 11
+103:hold 0x20 1
+104:hold 0x4d 1
+106:tap SPACE
+106:tap 0xd2
+108:hold 0x1e 1
+109:hold 0x4b 1
+112:hold 0x11 11
+112:hold 0x48 11
+115:hold 0x20 1
+116:hold 0x4d 1
+118:tap SPACE
+118:tap 0xd2
+120:hold 0x1e 1
+121:hold 0x4b 1
+124:hold 0x11 11
+124:hold 0x48 11
+127:hold 0x20 1
+128:hold 0x4d 1
+130:tap SPACE
+130:tap 0xd2
+132:hold 0x1e 1
+133:hold 0x4b 1
+136:hold 0x11 11
+136:hold 0x48 11
+139:hold 0x20 1
+140:hold 0x4d 1
+142:tap SPACE
+142:tap 0xd2
+144:hold 0x1e 1
+145:hold 0x4b 1
+148:hold 0x11 11
+148:hold 0x48 11
+151:hold 0x20 1
+152:hold 0x4d 1
+154:tap SPACE
+154:tap 0xd2
+156:hold 0x1e 1
+157:hold 0x4b 1
+160:hold 0x11 11
+160:hold 0x48 11
+163:hold 0x20 1
+164:hold 0x4d 1
+166:tap SPACE
+166:tap 0xd2
+168:hold 0x1e 1
+169:hold 0x4b 1
+172:hold 0x11 11
+172:hold 0x48 11
+175:hold 0x20 1
+176:hold 0x4d 1
+178:tap SPACE
+178:tap 0xd2
+180:hold 0x1e 1
+181:hold 0x4b 1
