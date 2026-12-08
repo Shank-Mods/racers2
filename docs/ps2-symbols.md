@@ -30,7 +30,7 @@ evidence.
 
 Coverage worth noting:
 
-- 233 of the PC functions have no descriptive name yet (91 of them graded high).
+- 230 of the PC functions have no descriptive name yet (91 of them graded high).
 - 198 of the PC functions are not in `reccmp/function-inventory.csv`: they are
   reached only through a vtable slot, a direct call or after the final return
   of the preceding entry, and the inventory folds them into that entry. About
@@ -38,9 +38,26 @@ Coverage worth noting:
   constructor or destructor (for example
   `cLapTimerManager::InitialiseObject` at `0x004c1a60`, inside the entry at
   `0x004c1a10`).
-- Several current guesses differ from the originals, e.g.
-  `SetControllerMenuMode` = `cLegoRacer::PlaySound` (four rare float constants)
-  and `SelectControllerSceneRecord` = `cLegoRacer::CreateARacer` ("Player %d").
+
+### Applied names
+
+122 functions in the source were renamed to their PS2 names (119 high pairs
+and 3 medium pairs checked by reading the code), in separate commits for
+`frontend`, `game` and the remaining areas. Rules:
+
+- The PS2 `cClass::Method` becomes `Class::Method` (no `c` prefix) when the PC
+  class is the same; otherwise the method name is kept as a free function or
+  member of the existing PC class, and a `// PS2 cClass::Method.` comment
+  above the annotation records the original.
+- Skipped: constructors and destructors, bodies the PC linker folded, slots
+  shared by several tables, names that would collide, and anything not graded
+  high unless the code was read. One medium pair was found wrong this way (a
+  command-line parser paired with `cCheckPointSupervisor::RegisterObject`).
+- Class names were not changed.
+
+Every batch rebuilt to the same exact-match count (2,505) and passed the
+portable checks; renames change no code. The `pc_current_name` column above
+reflects the renamed source.
 
 ## Method
 
