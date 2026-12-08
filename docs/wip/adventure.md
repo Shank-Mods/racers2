@@ -175,6 +175,20 @@ Status file for the Adventure-mode effort; update with every commit.
   hat slide). The builders' row-change animations (`ScrollingMenu`
   `AnimateSelectionGridParent`/`Child`, `DrawRow`'s y offset) match retail's
   signs; the car builder has no part-picture slide.
+- **Workman Fred win cutscene framed Fred off the right edge** (2026-12-08,
+  playtester screenshot from the rebuild): the first shot of
+  `WORKMAN2WIN.TXT` showed sky with Fred cut off; retail frames Fred fully,
+  over the player's shoulder. Cause: `$zoom CUSTOM_SIZE` (zoom mode 8) had no
+  curve. Retail's action callback table at `0x00532508` has 19 slots, the
+  last being `0x0045cd90` (atan of reference distance over the argument, in
+  degrees, times the script value); the rebuild's table stopped at 18 and
+  `UpdateFoyerSceneScheduledActionProgress` checked `index < 8`, which retail
+  does not. Now `ProgressScaledAngle` (exact). Also used by `SANDY
+  INTRO3.TXT`, `ARCTIC JUMP FULL.TXT`, `POSTMANLOSE.TXT` and
+  `WORKMAN2LOSE.TXT`. Captured in both games from a modded archive copy: a
+  SANDY.WRL with the workman challenge triggers moved next to the start,
+  `/script boss_win` to win the race at once, then a burst of frames through
+  the win cutscene.
 - Back to Sandy Bay: Dino hot spot 8, YES: Sandy Bay loads in about 2 s, the
   player at Sparky's jetty with the Sandy car, arrow to the jetty (story 7).
 - **The jump to Mars** (2026-12-03, driven live with `/inputlive`): on

@@ -27,11 +27,13 @@ LegoFloat __fastcall ProgressEaseInOut(FoyerSceneScheduledAction*, void*, LegoFl
 LegoFloat __fastcall ProgressEaseOutIn(FoyerSceneScheduledAction*, void*, LegoFloat);
 LegoFloat __fastcall ProgressElapsed(FoyerSceneScheduledAction*, void*, LegoFloat);
 LegoFloat __fastcall ProgressAngle(FoyerSceneScheduledAction*, void*, LegoFloat);
+LegoFloat __fastcall ProgressScaledAngle(FoyerSceneScheduledAction*, void*, LegoFloat);
 
-// The main 16-entry dispatch view overlaps the eight-entry progress view at
-// 0x532530. One backing array preserves the shared pointer storage.
-// Retail callback pointer table: 0x00532508; all 18 slots are verified.
-extern const FoyerSceneActionCallback g_foyerSceneActionCallbacks[18] = {
+// The main 16-entry dispatch view overlaps the nine-entry progress view at
+// 0x532530 (indexed by the "$zoom" mode, DEFAULT_SIZE 7 and CUSTOM_SIZE 8).
+// One backing array preserves the shared pointer storage.
+// Retail callback pointer table: 0x00532508; all 19 slots are verified.
+extern const FoyerSceneActionCallback g_foyerSceneActionCallbacks[19] = {
 	(FoyerSceneActionCallback) &GetFinalSceneActionState,
 	&ApplySceneTargetOffset,
 	&InterpolateSceneTargetOffset,
@@ -50,6 +52,7 @@ extern const FoyerSceneActionCallback g_foyerSceneActionCallbacks[18] = {
 	(FoyerSceneActionCallback) &ProgressEaseOutIn,
 	(FoyerSceneActionCallback) &ProgressElapsed,
 	(FoyerSceneActionCallback) &ProgressAngle,
+	(FoyerSceneActionCallback) &ProgressScaledAngle,
 };
 
 // STUB: LEGORACERS2 0x0045cab0
@@ -61,12 +64,9 @@ LegoU32 FoyerSceneScheduledAction::Dispatch(LegoFloat p_elapsed)
 // STUB: LEGORACERS2 0x0045cb70
 void __fastcall UpdateFoyerSceneScheduledActionProgress(FoyerSceneScheduledAction* p_action, void*, LegoFloat p_value)
 {
-	LegoFloat output = 0.0f;
-	if (p_action->m_interpolationIndex < 8) {
-		output = ((
-			FoyerSceneProgressCallback*
-		) &g_foyerSceneActionCallbacks[10])[p_action->m_interpolationIndex](p_action, NULL, p_value);
-	}
+	// Every zoom mode (0-8) has a curve; retail does not check the index.
+	LegoFloat output = ((FoyerSceneProgressCallback*) &g_foyerSceneActionCallbacks[10]
+	)[p_action->m_interpolationIndex](p_action, NULL, p_value);
 	if (output < 20.0f) {
 		output = 20.0f;
 	}
@@ -150,6 +150,14 @@ LegoFloat __fastcall ProgressEaseOutIn(FoyerSceneScheduledAction* p_action, void
 LegoFloat __fastcall ProgressAngle(FoyerSceneScheduledAction* p_action, void*, LegoFloat p_argument)
 {
 	return atanf(p_action->m_referenceDistance / p_argument) * (180.0f / g_pi) * 6.0f;
+}
+
+// "$zoom CUSTOM_SIZE <value>": the angle the followed body fills, times the
+// script's value (DEFAULT_SIZE uses 6).
+// FUNCTION: LEGORACERS2 0x0045cd90
+LegoFloat __fastcall ProgressScaledAngle(FoyerSceneScheduledAction* p_action, void*, LegoFloat p_argument)
+{
+	return atanf(p_action->m_referenceDistance / p_argument) * (180.0f / g_pi) * p_action->m_valueAt0x28;
 }
 
 // FUNCTION: LEGORACERS2 0x0045cdb0
