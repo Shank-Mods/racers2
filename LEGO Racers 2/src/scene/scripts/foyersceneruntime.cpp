@@ -76,8 +76,10 @@ LegoU32 __fastcall GetFoyerInputMask(SecondaryManagerMediaState* p_state, void*)
 	LegoU32 i;
 	p_state->Refresh(0xffffffff);
 	for (i = 0; i < 4; ++i) {
-		if (i != 3 && p_state->IsSlotEnabled(i)) {
-			mask |= p_state->GetSlot(i)->m_state;
+		// The held button bits (slot +0x0), not the stick directions (+0x8):
+		// bit 0 (Enter) fast-forwards a scene, 0x202 skips it.
+		if (p_state->IsSlotEnabled(i) && i != 3) {
+			mask |= p_state->GetSlot(i)->m_resourceId;
 		}
 	}
 	return mask;
