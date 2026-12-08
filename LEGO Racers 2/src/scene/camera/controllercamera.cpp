@@ -32,13 +32,13 @@ static inline PhysicalLifecycleState* CameraTransform(GameObject* p_object)
 static inline const Vector3* CameraObjectPosition(GameObject* p_object)
 {
 	PhysicalLifecycleState* transform = CameraTransform(p_object);
-	return DecompThiscall(&transform->GetTransformDispatch()->m_position, transform);
+	return DecompThiscall(&CameraTransform(p_object)->GetTransformDispatch()->m_position, transform);
 }
 
 static inline const Matrix3* CameraObjectRotation(GameObject* p_object)
 {
 	PhysicalLifecycleState* transform = CameraTransform(p_object);
-	return DecompThiscall(&transform->GetTransformDispatch()->m_rotation, transform);
+	return DecompThiscall(&CameraTransform(p_object)->GetTransformDispatch()->m_rotation, transform);
 }
 
 // The object the camera follows (+0x1e8); retail reads it again at each use.
@@ -146,7 +146,7 @@ LegoU32 __fastcall UpdateControllerFollowCamera(
 				CameraField<LegoU32>(p_controller, 0xac) = 0;
 			}
 			PhysicalLifecycleState* transform = CameraTransform(p_camera);
-			DecompThiscallVoid(&transform->GetTransformDispatch()->m_setPosition, transform, &position);
+			DecompThiscallVoid(&CameraTransform(p_camera)->GetTransformDispatch()->m_setPosition, transform, &position);
 			CameraField<Vector3>(p_controller, 0x180) = position;
 			CameraField<Vector3>(p_controller, 0x180) = *CameraObjectPosition(p_camera);
 			SetCameraOffset(p_controller, &position, &target);
