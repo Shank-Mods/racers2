@@ -29,6 +29,9 @@ inline void HideWeaponObject(GameObject* p_object)
 {
 	if ((p_object->m_flags & 8) != 8) {
 		p_object->m_flags |= 8;
+		if ((p_object->m_flags & 8) == 0) {
+			p_object->m_flags |= 0x2000000;
+		}
 	}
 }
 

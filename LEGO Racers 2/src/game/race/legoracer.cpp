@@ -1114,7 +1114,7 @@ void LegoRacer::ReleaseSounds()
 // Plays one of the racer's sounds. The fanfares (final lap, win, lose,
 // golden brick, car bonus) turn the music down to 0.11 for their length; a
 // longer fanfare during another extends it. PS2 LegoRacer::PlaySound.
-// STUB: LEGORACERS2 0x0044abd0
+// FUNCTION: LEGORACERS2 0x0044abd0
 void LegoRacer::PlaySoundEffect(LegoS32 p_sound)
 {
 	AudioSourceRecord* record = m_sounds[p_sound];
@@ -1123,14 +1123,14 @@ void LegoRacer::PlaySoundEffect(LegoS32 p_sound)
 	}
 	LegoFloat length;
 	switch (p_sound) {
-	case e_soundFinalLap:
-		length = 1.4f;
-		break;
 	case e_soundWin:
 		length = 3.9f;
 		break;
 	case e_soundLose:
 		length = 3.6f;
+		break;
+	case e_soundFinalLap:
+		length = 1.4f;
 		break;
 	case e_soundGoldenBrick:
 		length = 5.0f;
