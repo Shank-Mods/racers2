@@ -63,7 +63,7 @@ void GameObjectModelBinding::InitializeGameObjectModelBinding()
 	if (m_model != NULL || m_path[0] == '\0') {
 		return;
 	}
-	ModelResource* model = LoadModelResource(m_path, 1, m_flags & 1, 0);
+	ModelResource* model = ModelRead(m_path, 1, m_flags & 1, 0);
 	m_model = model;
 	if (model->m_unk0x28 != NULL) {
 		m_flags |= 6;

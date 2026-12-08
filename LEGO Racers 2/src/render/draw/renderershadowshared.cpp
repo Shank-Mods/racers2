@@ -30,8 +30,9 @@ inline RendererShadowSharedState* GetShadowState(DisplayRenderer* p_renderer)
 }
 } // namespace
 
+// PS2 cRenderer::InitialiseProjectedShadows.
 // STUB: LEGORACERS2 0x004be650
-void __fastcall EnsureSharedShadowGeometry(DisplayRenderer* p_renderer, void* p_unusedEdx)
+void __fastcall RendererInitialiseProjectedShadows(DisplayRenderer* p_renderer, void* p_unusedEdx)
 {
 	(void) p_unusedEdx;
 	RendererShadowSharedState* state = GetShadowState(p_renderer);

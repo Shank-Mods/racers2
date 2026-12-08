@@ -13,7 +13,7 @@
 #endif
 
 static GameObject* __fastcall DestroyFoyerAnimationController(GameObject*, void*, LegoU32);
-static LegoU32 __fastcall GetFoyerAnimationControllerSize(GameObject*, void*);
+static LegoU32 __fastcall AnimMasterGetObjectSize(GameObject*, void*);
 static void __fastcall InitializeFoyerAnimationController(GameObject* p_object, void*)
 {
 	((FoyerAnimationController*) p_object)->Initialize();
@@ -50,7 +50,7 @@ const FoyerAnimationControllerDispatch g_foyerAnimationControllerDispatch = {
 	 &GameObjectBaseZeroTwoArguments,
 	 &GameObjectBaseUpdateRegion,
 	 &GameObjectBaseNoOpOneArgument},
-	&GetFoyerAnimationControllerSize
+	&AnimMasterGetObjectSize
 };
 
 // FUNCTION: LEGORACERS2 0x004c51b0
@@ -63,8 +63,9 @@ FoyerAnimationController::FoyerAnimationController(FoyerTemplateInstance* p_pare
 	m_parsedTemplate = p_parsed;
 }
 
+// PS2 cAnimMaster::GetObjectSize.
 // FUNCTION: LEGORACERS2 0x004c51f0
-static LegoU32 __fastcall GetFoyerAnimationControllerSize(GameObject*, void*)
+static LegoU32 __fastcall AnimMasterGetObjectSize(GameObject*, void*)
 {
 	return 0x1ac;
 }
@@ -97,7 +98,7 @@ void FoyerAnimationController::Initialize()
 		m_players[i] = storage == NULL ? NULL : new (storage) FoyerAnimationPlayer(m_skeletonCount);
 	}
 	m_cache = AcquireFoyerAnimationMasterCache();
-	LoadTracks();
+	SetupAllAnimsInSkeleton();
 	RetainBindings();
 	m_mode = 2;
 	m_defaultAnimationBound = 0;
@@ -137,8 +138,9 @@ LegoU32 FoyerAnimationController::Update(LegoFloat p_step)
 	return 1;
 }
 
+// PS2 cAnimMaster::SetupAllAnimsInSkeleton.
 // STUB: LEGORACERS2 0x004c53a0
-void FoyerAnimationController::LoadTracks()
+void FoyerAnimationController::SetupAllAnimsInSkeleton()
 {
 	void* parsed = m_parsedTemplate;
 	const LegoChar* path = (const LegoChar*) m_parent->m_templatePayload;
@@ -178,7 +180,7 @@ void FoyerAnimationController::LoadTracks()
 void FoyerAnimationController::RetainBindings()
 {
 	for (LegoS32 i = 0; i < m_trackCount; ++i) {
-		m_cache->Retain(m_tracks[i]);
+		m_cache->ActivateAnim(m_tracks[i]);
 	}
 }
 

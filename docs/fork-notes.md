@@ -310,7 +310,7 @@ adds them once per frame from the object list.
 - `/generateocclusion` (`terrainocclusion.cpp`): every terrain that loads
   regenerates and overwrites its "Occlusion Data".
 - `/profiler` (`profiler.cpp`): the on-screen time bars, read once on the
-  first `GetProfilerConfiguration` call so a range is never ended after
+  first `TimeBar_UserFunc_SetParams` call so a range is never ended after
   the bars were switched on half-way through it.
 
 The terrain builder also runs without any option when a terrain directory
@@ -1638,7 +1638,7 @@ Roughly from smallest to largest:
   the firework update (`0x004750eb`) is the one `AddSparks` caller not yet
   recovered (the bonus pickup's, `0x00496062`, is in `bonuspickup.cpp`).
 - Original vs rebuild (2026-11-29, `quick_test.py --exe retail`). Fixed:
-  - The start camera: `UpdateControllerFollowCamera` fell back to looking along world -z unless the
+  - The start camera: `LegoRacerProcessNormalRacerCamera` fell back to looking along world -z unless the
     car's forward axis equalled the up vector. Retail uses that fallback only when they are equal.
     The player's car itself was always placed correctly on "Track N Pos 1".
   - Choose Car (`MenuCarPreviewSelector::ConfigureViewport`) and EnableCollisions came from review branches.

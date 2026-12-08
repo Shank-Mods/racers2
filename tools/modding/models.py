@@ -1,6 +1,6 @@
 """Models (.MD2, the game's own chunked format; not Quake's) to OBJ / glTF.
 
-Parsed as ReadModelResourceGeometry (0x004a8140) reads them; see
+Parsed as ModelReadModel (0x004a8140) reads them; see
 docs/data-formats.md "Models". parse() keeps every byte (build() gives the
 file back), so the structure can be inspected and edited in code; the
 converters write viewable copies:

@@ -2182,7 +2182,7 @@ void SecondaryCarSelector::LoadWheelModels()
 	LegoS32 index = 0;
 	while (index < 14) {
 		if (g_carDisplayModelPathStorage[index][0]) {
-			m_wheelModels[index] = LoadModelResource(g_carDisplayModelPathStorage[index], 0, 0, 0);
+			m_wheelModels[index] = ModelRead(g_carDisplayModelPathStorage[index], 0, 0, 0);
 		}
 		else {
 			m_wheelModels[index] = NULL;

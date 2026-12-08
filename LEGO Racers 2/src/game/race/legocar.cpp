@@ -41,7 +41,7 @@
 // Other packages.
 
 // Race camera (scene/camera/controllercamera.cpp).
-LegoU32 __fastcall UpdateControllerFollowCamera(
+LegoU32 __fastcall LegoRacerProcessNormalRacerCamera(
 	void* p_controller,
 	void*,
 	GameObject* p_camera,
@@ -1370,7 +1370,7 @@ static LegoU32 __fastcall UpdateLegoCarCamera(GameObject* p_object, void*, LegoU
 			car->m_cameraDistance = target;
 		}
 	}
-	UpdateControllerFollowCamera(
+	LegoRacerProcessNormalRacerCamera(
 		car->m_racer,
 		NULL,
 		(GameObject*) p_camera,

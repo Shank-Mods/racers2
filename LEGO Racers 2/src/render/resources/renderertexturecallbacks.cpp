@@ -145,8 +145,8 @@ LegoBool32 RendererTextureRecord::LoadMipSidecar(const LegoChar* p_path, BitmapI
 	strcpy(originalSuffix, "_NM");
 	strcat(mipPath, ".MIP");
 
-	if (p_image->LoadTga(mipPath, 0) == FALSE) {
-		if (p_image->LoadTga(p_path, 0) == FALSE) {
+	if (p_image->LoadFile(mipPath, 0) == FALSE) {
+		if (p_image->LoadFile(p_path, 0) == FALSE) {
 			return FALSE;
 		}
 		strcpy(originalSuffix, "_NM.TGA");
@@ -171,8 +171,8 @@ LegoBool32 RendererTextureRecord::EnsureMipSidecar(const LegoChar* p_path, Bitma
 	CopyMemoryBlock(mipPath, p_path, length + 1);
 	strcpy(mipPath + length - 4, ".MIP");
 
-	if (p_image->LoadTga(mipPath, 0) == FALSE) {
-		if (p_image->LoadTga(p_path, 0) == FALSE) {
+	if (p_image->LoadFile(mipPath, 0) == FALSE) {
+		if (p_image->LoadFile(p_path, 0) == FALSE) {
 			return FALSE;
 		}
 		DisplayRenderer* renderer = g_displayRenderer;
@@ -184,7 +184,7 @@ LegoBool32 RendererTextureRecord::EnsureMipSidecar(const LegoChar* p_path, Bitma
 			p_image
 		);
 		p_image->ReleaseStorage();
-		if (p_image->LoadTga(mipPath, 0) == FALSE) {
+		if (p_image->LoadFile(mipPath, 0) == FALSE) {
 			return FALSE;
 		}
 	}

@@ -669,7 +669,7 @@ foyer_animation,40,00403910,GameObjectBaseZero
 foyer_animation,44,004038f0,GameObjectBaseZeroTwoArguments
 foyer_animation,48,004a30e0,GameObjectBaseUpdateRegion
 foyer_animation,4c,00403930,GameObjectBaseNoOpOneArgument
-foyer_animation,50,004c51f0,GetFoyerAnimationControllerSize
+foyer_animation,50,004c51f0,AnimMasterGetObjectSize
 foyer_mesh,00,004f5da0,DestroyFoyerMeshUpdateService
 foyer_mesh,04,004f5dd0,UpdateFoyerMeshAndUpload
 foyer_mesh_base,00,004f5da0,DestroyFoyerMeshUpdateService
@@ -804,7 +804,7 @@ foyer_scene,0c,004038d0,GameObjectBaseNoOp
 foyer_scene,10,0047f0b0,FoyerSceneResourceInitialize
 foyer_scene,14,00403920,GameObjectBaseTrue
 foyer_scene,18,0047f420,FoyerSceneResourceUpdate
-foyer_scene,1c,0047f330,FoyerSceneResourceRemove
+foyer_scene,1c,0047f330,EventListShutDownObject
 foyer_scene,20,00403910,GameObjectBaseZero
 foyer_scene,24,00403910,GameObjectBaseZero
 foyer_scene,28,004038d0,GameObjectBaseNoOp
@@ -995,7 +995,7 @@ network,40,00403910,GameObjectBaseZero
 network,44,004038f0,GameObjectBaseZeroTwoArguments
 network,48,004a30e0,GameObjectBaseUpdateRegion
 network,4c,00403930,GameObjectBaseNoOpOneArgument
-network,50,00493680,GetNetworkAppLayerAllocationSize
+network,50,00493680,NetworkControlGetObjectSize
 battle,00,00406080,DestroyBattleManager
 battle,04,004a3010,GameObjectBaseApplyChildTransform
 battle,08,004038d0,GameObjectBaseNoOp
@@ -1253,8 +1253,8 @@ foyer_action_0,08,004038d0,GameObjectBaseNoOp
 foyer_action_0,0c,00403930,GameObjectBaseNoOpOneArgument
 foyer_action_1,00,00480540,UpdateFoyerSceneTaskSourceAction
 foyer_action_1,04,004805d0,PrepareFoyerSceneTaskSourceAction
-foyer_action_1,08,00480800,ReleaseFoyerSceneAction1Resources
-foyer_action_1,0c,00480860,ScaleFoyerSceneAction1
+foyer_action_1,08,00480800,CinematicEventShutdown
+foyer_action_1,0c,00480860,CinematicEventStretch
 foyer_action_2,00,004809b0,UpdateFoyerSceneSubtitleAction
 foyer_action_2,04,004808d0,PrepareFoyerSceneSubtitleAction
 foyer_action_2,08,004038d0,GameObjectBaseNoOp

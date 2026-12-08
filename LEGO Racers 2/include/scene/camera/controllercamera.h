@@ -3,6 +3,6 @@
 
 #include "game/objects/gamemanager.h"
 
-LegoU32 __fastcall UpdateControllerFollowCamera(void*, void*, GameObject*, LegoU32*, LegoFloat, LegoFloat);
+LegoU32 __fastcall LegoRacerProcessNormalRacerCamera(void*, void*, GameObject*, LegoU32*, LegoFloat, LegoFloat);
 
 #endif

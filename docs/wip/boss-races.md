@@ -169,7 +169,7 @@ the route direction by (d - w) / 3w; accelerator on.
   0x0044ec20 inlines it). The body tables equal the walker's
   (`0x00531e78`/`0x00531e28`) except object slots +0x3c
   (IgnoreAIObjectSleeping for Berg, `0x004466c0` for Mech), +0x44 (camera:
-  UpdateControllerFollowCamera with 8 / 20) and +0x50 (0x3a0 size).
+  LegoRacerProcessNormalRacerCamera with 8 / 20) and +0x50 (0x3a0 size).
 - Racer code: init `0x0043e100` / `0x00445f40` (AI class name to racer
   +0x90, IDLE_LOOP and RUN_LOOP / SUPERRUN_LOOP animations, then
   LegoRacer::Initialize), remove `0x0043e330` / `0x00446180`, update

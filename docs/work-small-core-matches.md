@@ -74,7 +74,7 @@ For the view-depth helper, the floating-point operation order also matches.
 | `0x0046a200` | `FindSecondaryChassisTag` | 100.00% |
 | `0x00470bb0` | `RemoveCharacterCollisionParticle` | 97.96% |
 | `0x0047b5d0` | `FoyerAssetCacheExitCallback` | 100.00% |
-| `0x00493680` | `GetNetworkAppLayerAllocationSize` | 100.00% |
+| `0x00493680` | `NetworkControlGetObjectSize` | 100.00% |
 | `0x00493990` | `RefreshMenuDiscoveredNetworkSessions` | 96.00% |
 | `0x00495010` | `ClearNetworkTextQueue` | 100.00% |
 | `0x00495060` | `ClearNetworkChatInput` | 100.00% |

@@ -67,7 +67,7 @@ void __fastcall ReadModelShadowChunk(
 		return;
 	}
 
-	DecompThiscallFunctionVoid(&EnsureSharedShadowGeometry, renderer);
+	DecompThiscallFunctionVoid(&RendererInitialiseProjectedShadows, renderer);
 	ModelShadowData* shadow = (ModelShadowData*) AllocateHeapMemory(sizeof(ModelShadowData));
 	memset(shadow, 0, sizeof(*shadow));
 	shadow->m_enabled = 1;

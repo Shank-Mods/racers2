@@ -24,14 +24,14 @@ markers added) and every development-only guard is gone: 0x004c84c0,
 | Occlusion | 0x004ca880, 0x004d4a50-0x004d5720 | 24-100%; fork option `/generateocclusion` in terrainocclusion.cpp |
 | Viz | 0x004e86b0-0x004e8d60, 0x00501e70-0x00502cc0, DrawDebug 0x004bc860, kill-zone slots | many at 100%; new `src/render/debug/visualisation*.cpp`; 0x004e8830 renamed `VizFinishFrame` |
 | Editor models | 0x004b57f0-0x004b5fd0, 0x004d18c0-0x004d2670, SplineObject ctor/dtor | 33-100% |
-| Profiler | 0x004e74c0 `TimeBarProfiler::TimeBarProfiler` (32%), Begin/EndProfileRange (30%/32%) | fork option `/profiler` read in GetProfilerConfiguration (94% -> 70%) |
+| Profiler | 0x004e74c0 `TimeBarProfiler::TimeBarProfiler` (32%), Begin/EndProfileRange (30%/32%) | fork option `/profiler` read in TimeBar_UserFunc_SetParams (94% -> 70%) |
 | `/devmode` | controllerstartupscene.cpp | swaps the application's dispatch table for a copy whose slot +0x14 is `ApplicationTruePolicy` |
 | Viz model, `/editorview`, `/showkillzones`, `/showcheckpoints` | new fork unit `src/render/debug/editorview.cpp` (branch `worktree-agent-a0a3c91427490b311`) | creates and draws `g_vizModel`; editor models and debug shapes on retail tracks without development mode; untextured editor models when AI.tga/Arrow.tga are missing. Details in dev-tools-viz.md |
 
 Full build + compare.py exit 0. Exact matches 1138 -> 1161 before merging
 work/thiscall-windows again; 1218 after it (no previously exact function
 dropped). The viz/editor-view work kept 1218 functions at 100% (1150 exact
-FUNCTION claims); hooked drafts: LoadSplineArrowMaterial 92 -> 78,
+FUNCTION claims); hooked drafts: SplineMakeModel 92 -> 78,
 AIQuad::MakeModel 55 -> 53, RemoveAIQuad 69 -> 72, DrawDebug 49 -> 51.
 
 ## Left

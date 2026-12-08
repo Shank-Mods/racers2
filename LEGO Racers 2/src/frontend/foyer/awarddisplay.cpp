@@ -175,8 +175,8 @@ void __fastcall InitializeAwardDisplay(GameObject* p_object, void*)
 {
 	AwardDisplay* display = (AwardDisplay*) p_object;
 	if ((display->m_flags & 0x800000) == 0) {
-		display->m_model = LoadModelResource(display->m_modelPath, 1, 0, 0);
-		display->m_awardModel = LoadModelResource(display->m_awardPath, 1, 0, 0);
+		display->m_model = ModelRead(display->m_modelPath, 1, 0, 0);
+		display->m_awardModel = ModelRead(display->m_awardPath, 1, 0, 0);
 	}
 	DecompThiscallFunctionVoid(&CarDisplayModelInitialize, display);
 	if (display->IsAwardEarned()) {

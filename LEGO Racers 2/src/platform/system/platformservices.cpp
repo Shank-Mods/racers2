@@ -9,7 +9,7 @@
 // FUNCTION: LEGORACERS2 0x004f6310
 LegoBool32 InitializePlatformServices()
 {
-	if (g_displayRenderer->InitializeResources() == FALSE) {
+	if (g_displayRenderer->InitialiseGeneric() == FALSE) {
 		return FALSE;
 	}
 	if (DecompThiscallTable(g_inputService->m_vtable, &InputServiceDispatch::initialize, g_inputService) == FALSE) {

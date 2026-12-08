@@ -108,7 +108,7 @@ static inline LegoU32 GetMyPlayerId()
 	return service->m_vtable->m_getCurrentRecordValue(service, NULL);
 }
 
-// Whether my own record holds name, car and character (InitializeNetworkLocalPlayer).
+// Whether my own record holds name, car and character (NetworkControlGetMyDataFromGameManager).
 static LegoBool32 IsMyDataReady(NetworkAppLayer* p_network)
 {
 	LegoS32 index = FindPlayerRecord(p_network, (LegoS32) GetMyPlayerId());

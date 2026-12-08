@@ -172,7 +172,7 @@ void SelectionGrid::AddSecondarySelectionItem(const SecondarySelectionItemDefini
 	const LegoFloat* floats = (const LegoFloat*) values;
 	if (values[4] != 0) {
 		LegoFloat multiplier;
-		entry->m_model = LoadModelResource((const LegoChar*) values[4], 0, 0, 1);
+		entry->m_model = ModelRead((const LegoChar*) values[4], 0, 0, 1);
 		MeasureSelectionGridModel(entry->m_model, entry);
 		multiplier = 0.0f != floats[9] ? 1.0f / floats[9] : 1.0f;
 		entry->m_scale *= multiplier;

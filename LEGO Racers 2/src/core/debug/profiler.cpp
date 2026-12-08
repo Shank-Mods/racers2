@@ -13,7 +13,7 @@
 // of the bar area (x 0.05 to 0.95 of the screen) is the configured scale in
 // milliseconds (66.67 ms, four frames at 60 Hz); the 16 tick marks along the
 // top (y 0.25) mark every frame (16.67 ms), half frame and quarter frame.
-// Retail's GetProfilerConfiguration always answers "disabled", so none of it
+// Retail's TimeBar_UserFunc_SetParams always answers "disabled", so none of it
 // runs; the fork's "/profiler" option turns it on (see below).
 
 // Fork option, not in retail: "/profiler" on the command line turns the time
@@ -30,7 +30,7 @@ static LegoU32 IsTestProfilerEnabled()
 }
 
 // STUB: LEGORACERS2 0x0049adc0
-void GetProfilerConfiguration(LegoFloat* p_scale, LegoU32* p_enabled, CharBuffer128* p_font)
+void TimeBar_UserFunc_SetParams(LegoFloat* p_scale, LegoU32* p_enabled, CharBuffer128* p_font)
 {
 	*p_enabled = IsTestProfilerEnabled(); // retail: 0
 	*p_scale = 66.66666412353515625f;   // Original immediate: 0x42855555.
@@ -120,7 +120,7 @@ void* BeginProfileRange(const CharBuffer24* p_name)
 	CharBuffer128 font;
 	LegoFloat scale;
 	LegoU32 enabled;
-	GetProfilerConfiguration(&scale, &enabled, &font);
+	TimeBar_UserFunc_SetParams(&scale, &enabled, &font);
 	if (enabled == 0) {
 		return NULL;
 	}
@@ -175,7 +175,7 @@ TimeBarProfiler::TimeBarProfiler()
 	CharBuffer128 fontName;
 	LegoFloat scale;
 	LegoU32 enabled;
-	GetProfilerConfiguration(&scale, &enabled, &fontName);
+	TimeBar_UserFunc_SetParams(&scale, &enabled, &fontName);
 	BitmapFont* font = (BitmapFont*) AllocateHeapMemory(sizeof(BitmapFont));
 	if (font != NULL) {
 		font->Load(0x62, fontName.m_data, NULL, 0x2e, 0);
@@ -259,7 +259,7 @@ void EndProfileRange(void* p_range)
 	CharBuffer128 font;
 	LegoFloat scale;
 	LegoU32 enabled;
-	GetProfilerConfiguration(&scale, &enabled, &font);
+	TimeBar_UserFunc_SetParams(&scale, &enabled, &font);
 	if (enabled == 0) {
 		return;
 	}

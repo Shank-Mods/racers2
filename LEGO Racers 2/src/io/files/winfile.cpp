@@ -64,7 +64,7 @@ void WinFile::Open(LPCSTR p_path, LegoS32 p_mode, BOOL* p_result)
 		if (!manager->FindArchiveEntry(p_path, &found, this)) {
 			result = OpenPath(p_path);
 			if (result) {
-				GetFileManager()->TrackOpen(p_path, this);
+				GetFileManager()->RegisterFileForReading(p_path, this);
 			}
 		}
 		else {

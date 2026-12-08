@@ -1027,7 +1027,7 @@ void SecondaryCarResourcePool::LoadSecondaryBrickModels(LegoU32 p_loadVariants)
 		if (mask != 0) {
 			entry.m_loaded = 1;
 			const LegoChar* path = this->GetSecondaryBrickPath(brick, &category);
-			entry.m_models[0].m_resource = LoadModelResource(path, 1, 0, 1);
+			entry.m_models[0].m_resource = ModelRead(path, 1, 0, 1);
 			entry.m_nameId = brick;
 			ModelResource* base;
 			CalculateSecondaryBrickBounds(&entry);

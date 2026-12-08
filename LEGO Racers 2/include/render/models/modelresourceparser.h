@@ -6,7 +6,7 @@
 class WinFile;
 struct ModelResource;
 
-void __fastcall ReadModelResourceGeometry(
+void __fastcall ModelReadModel(
 	ModelResource* p_model,
 	void* p_unusedEdx,
 	const LegoChar* p_path,

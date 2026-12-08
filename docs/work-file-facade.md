@@ -114,7 +114,7 @@ behavior and `.Dat` redirect are present, and retail calls the constructed
 application accessor and its slot `+0x14`. The complete dispatch table now
 provides that call path; the method remains unfinished at 80.31% raw similarity,
 below the near-match threshold. Its body has not been independently validated. The
-unique-file transfer logic in `TrackOpen` for storage mode 1 and the separate
+unique-file transfer logic in `RegisterFileForReading` for storage mode 1 and the separate
 mode-1/mode-2 initialization branches are also unfinished. The shipped
 storage-mode helper returns 3, so those branches are not used by this build's
 live asset path. The block decoder is separately implemented and reviewed by
@@ -136,7 +136,7 @@ its read method; the remaining raw difference is compiler call setup.
 | `0x004a21f0` | `WinFile::Open` | 138 | 26.79% | `STUB` |
 | `0x004a2290` | `WinFile::Read` | 29 | 95.24% | `FUNCTION` |
 | `0x004a25c0` | `FileManager::Initialize` | 576 | 8.12% | `STUB` |
-| `0x004a2810` | `FileManager::TrackOpen` | 544 | 3.45% | `STUB` |
+| `0x004a2810` | `FileManager::RegisterFileForReading` | 544 | 3.45% | `STUB` |
 | `0x004a2a30` | `FileManager::FindArchiveEntry` | 365 | 24.80% | `STUB` |
 | `0x004a2ba0` | `FileManager::Read` | 121 | 87.38% | `STUB` |
 | `0x004a4570` | `WinFile::OpenPath` | 175 | 89.43% | `STUB` |

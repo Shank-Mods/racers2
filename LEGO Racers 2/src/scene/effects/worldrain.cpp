@@ -119,18 +119,18 @@ DECOMP_STATIC_ASSERT(offsetof(WorldRain, m_count) == 0x68);
 DECOMP_STATIC_ASSERT(offsetof(WorldRain, m_data) == 0x6c);
 
 void __fastcall InitializeWorldRainSystem(void* p_object, void*);
-LegoU32 __fastcall UpdateWorldRainSystem(void* p_object, void*);
-void __fastcall DrawWorldRainSystem(void* p_object, void*);
+LegoU32 __fastcall WorldRainUpdate(void* p_object, void*);
+void __fastcall WorldRainRender(void* p_object, void*);
 void __fastcall RenderWorldRainSystem(void* p_object, void*, LegoU32);
-void __fastcall ShutdownWorldRainSystem(void* p_object, void*);
+void __fastcall WorldRainShutdown(void* p_object, void*);
 
 // GLOBAL: LEGORACERS2 0x00532a28
 static const EffectSystemDispatch g_worldRainSystemDispatch = {
 	&InitializeWorldRainSystem,
-	EFFECT_SLOT(&UpdateWorldRainSystem),
-	&DrawWorldRainSystem,
+	EFFECT_SLOT(&WorldRainUpdate),
+	&WorldRainRender,
 	EFFECT_SLOT(&RenderWorldRainSystem),
-	&ShutdownWorldRainSystem
+	&WorldRainShutdown
 };
 
 void __fastcall InitializeWorldRain(GameObject* p_object, void*);
@@ -575,8 +575,9 @@ void __fastcall InitializeWorldRainSystem(void* p_object, void*)
 // faces up into it, ages the lens drops, and runs the thunder: a random wait
 // of up to 30 seconds, a near (with a flash) or far roll, and a third roll
 // 120 updates after either.
+// PS2 cWorldRain::Update.
 // STUB: LEGORACERS2 0x0046c360
-LegoU32 __fastcall UpdateWorldRainSystem(void* p_object, void*)
+LegoU32 __fastcall WorldRainUpdate(void* p_object, void*)
 {
 	WorldRainSystem* rain = (WorldRainSystem*) p_object;
 	LegoU32 startLensDrop = 0;
@@ -756,8 +757,9 @@ LegoU32 __fastcall UpdateWorldRainSystem(void* p_object, void*)
 // later calls slot +0x0c. Other cameras hide the lens drops. Then shows the
 // lightning flash for the 50 updates after a near thunder, fading from alpha
 // 200.
+// PS2 cWorldRain::Render.
 // STUB: LEGORACERS2 0x0046cad0
-void __fastcall DrawWorldRainSystem(void* p_object, void*)
+void __fastcall WorldRainRender(void* p_object, void*)
 {
 	WorldRainSystem* rain = (WorldRainSystem*) p_object;
 	WorldRainLensDrop* lens;
@@ -963,8 +965,9 @@ void __fastcall RenderWorldRainSystem(void* p_object, void*, LegoU32)
 // Unregisters the thunder sounds and releases the sprites, the textures, the
 // two packets (the triangle packet shares the line packet's vertex buffer,
 // so it lets go of it first), the material and the drops.
+// PS2 cWorldRain::Shutdown.
 // STUB: LEGORACERS2 0x0046d2d0
-void __fastcall ShutdownWorldRainSystem(void* p_object, void*)
+void __fastcall WorldRainShutdown(void* p_object, void*)
 {
 	WorldRainSystem* rain = (WorldRainSystem*) p_object;
 	AudioService* audio = GetAudioService(1);

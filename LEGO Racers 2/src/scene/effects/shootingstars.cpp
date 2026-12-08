@@ -81,33 +81,23 @@ DECOMP_STATIC_ASSERT(offsetof(ShootingStars, m_drift) == 0x9c);
 DECOMP_STATIC_ASSERT(offsetof(ShootingStars, m_startThreshold) == 0xb0);
 
 void __fastcall InitializeShootingStars(GameObject* p_object, void*);
-LegoU32 __fastcall UpdateShootingStars(GameObject* p_object, void*, LegoU32);
+LegoU32 __fastcall ShootingStarsUpdateObject(GameObject* p_object, void*, LegoU32);
 void __fastcall RemoveShootingStars(GameObject* p_object, void*);
 void __fastcall DrawShootingStars(GameObject* p_object, void*);
 void __fastcall RenderShootingStars(GameObject* p_object, void*, LegoU32);
 
 // Retail table 0x00533080.
 static const GameObjectDispatchView g_shootingStarsDispatch = {
-	&GameObjectBaseDestroy,
-	&GameObjectBaseApplyChildTransform,
-	&GameObjectBaseNoOp,
-	&GameObjectBaseNoOp,
-	&InitializeShootingStars,
-	&GameObjectBaseZero,
-	&UpdateShootingStars,
-	&RemoveShootingStars,
-	&GameObjectBaseZero,
-	&GameObjectBaseZero,
-	&GameObjectBaseNoOp,
-	&GameObjectBaseNoOp,
-	&DrawShootingStars,
-	&RenderShootingStars,
-	&GameObjectBaseZero,
-	&GameObjectBaseNoOpTwoArguments,
-	&GameObjectBaseZero,
-	&GameObjectBaseZeroTwoArguments,
-	&GameObjectBaseUpdateRegion,
-	&GameObjectBaseNoOpOneArgument
+	&GameObjectBaseDestroy,      &GameObjectBaseApplyChildTransform,
+	&GameObjectBaseNoOp,         &GameObjectBaseNoOp,
+	&InitializeShootingStars,    &GameObjectBaseZero,
+	&ShootingStarsUpdateObject,  &RemoveShootingStars,
+	&GameObjectBaseZero,         &GameObjectBaseZero,
+	&GameObjectBaseNoOp,         &GameObjectBaseNoOp,
+	&DrawShootingStars,          &RenderShootingStars,
+	&GameObjectBaseZero,         &GameObjectBaseNoOpTwoArguments,
+	&GameObjectBaseZero,         &GameObjectBaseZeroTwoArguments,
+	&GameObjectBaseUpdateRegion, &GameObjectBaseNoOpOneArgument
 };
 
 // Retail converts with fistp in the FPU's default rounding mode: to nearest,
@@ -318,8 +308,9 @@ static LR2_FORCEINLINE void WriteShootingStarsVertex(
 // and fading them afterwards, half alpha until then), writes one quad per
 // streak across its tail-to-head line, then perhaps starts the last free
 // streak seen at a random point of the sky ring.
+// PS2 cShootingStars::UpdateObject.
 // STUB: LEGORACERS2 0x00479540
-LegoU32 __fastcall UpdateShootingStars(GameObject* p_object, void*, LegoU32)
+LegoU32 __fastcall ShootingStarsUpdateObject(GameObject* p_object, void*, LegoU32)
 {
 	ShootingStars* stars = (ShootingStars*) p_object;
 	RendererVertexBuffer* vertices = stars->m_packet->m_vertices;

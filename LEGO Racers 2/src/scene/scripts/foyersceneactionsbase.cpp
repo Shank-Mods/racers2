@@ -450,8 +450,9 @@ static FoyerActionPath* __fastcall CreateFoyerActionPath(void*, void*, SplinePat
 	return context;
 }
 
+// PS2 cCinematicEvent::Shutdown.
 // STUB: LEGORACERS2 0x00480800
-void __fastcall ReleaseFoyerSceneAction1Resources(void* p_action, void*)
+void __fastcall CinematicEventShutdown(void* p_action, void*)
 {
 	LegoU8* bytes = (LegoU8*) p_action;
 	void* secondaryResource = *(void**) (bytes + 0x5c);
@@ -469,8 +470,9 @@ void __fastcall ReleaseFoyerSceneAction1Resources(void* p_action, void*)
 	}
 }
 
+// PS2 cCinematicEvent::Stretch.
 // FUNCTION: LEGORACERS2 0x00480860
-void __fastcall ScaleFoyerSceneAction1(void* p_action, void*, LegoFloat p_scale)
+void __fastcall CinematicEventStretch(void* p_action, void*, LegoFloat p_scale)
 {
 	LegoU8* bytes = (LegoU8*) p_action;
 	*(LegoFloat*) (bytes + 0x64) *= p_scale;
@@ -666,8 +668,8 @@ extern const FoyerSceneActionDispatch g_foyerSceneActionDispatch0 =
 extern const FoyerSceneActionDispatch g_foyerSceneActionDispatch1 = {
 	&UpdateFoyerSceneTaskSourceAction,
 	&PrepareFoyerSceneTaskSourceAction,
-	&ReleaseFoyerSceneAction1Resources,
-	&ScaleFoyerSceneAction1
+	&CinematicEventShutdown,
+	&CinematicEventStretch
 };
 extern const FoyerSceneActionDispatch g_foyerSceneActionDispatch2 = {
 	&UpdateFoyerSceneSubtitleAction,

@@ -382,8 +382,9 @@ void __fastcall AssignCarDisplayModelResource(
 }
 
 // Retail: mov eax, dword ptr [ecx + 0x48] ; mov eax, dword ptr [eax + 8] ; ret
+// PS2 cLegoBrickObject::GetModelPointer.
 // FUNCTION: LEGORACERS2 0x004037e0
-LegoU32 __fastcall FUN_004037e0(void* p_this, void*)
+LegoU32 __fastcall LegoBrickObjectGetModelPointer(void* p_this, void*)
 {
 	return *(LegoU32*) (*(LegoU8**) ((LegoU8*) p_this + 0x48) + 8);
 }

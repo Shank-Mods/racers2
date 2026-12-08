@@ -126,7 +126,7 @@ void __fastcall InitializeBoulderSpitter(GameObject* p_object, void*)
 {
 	BoulderSpitter* spitter = (BoulderSpitter*) p_object;
 	if (!(spitter->m_flags & 0x800000)) {
-		spitter->m_model = LoadModelResource("game data\\common\\effects\\explosions\\models\\rock2.md2", 1, 0, 0);
+		spitter->m_model = ModelRead("game data\\common\\effects\\explosions\\models\\rock2.md2", 1, 0, 0);
 		LegoS32 level = g_displayRenderer->m_unk0x4d0;
 		if (level < 5) {
 			spitter->m_data.m_interval = 5.0f / level * spitter->m_data.m_interval;

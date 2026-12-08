@@ -34,10 +34,10 @@ never swapped.
 | Saved game | `<user>\Saved Games\GameSave` | `frontend/secondary/secondarymanagerlifecycle.cpp`: `SecondaryManager::LoadSavedGame`, `ValidateSavedGame`, `PrepareSavedGame`, `UpdateSpecialMode` (write) | one 0x9df0 record, read and written; byte checksums | **converted** |
 | Built cars | `Game Data\Car Builder\...\*.ccd`, `saved.ccd` | `game/session/gamecontrollerplayers.cpp` `LoadDefaultPlayerCar`; `frontend/preview/secondarycarselector.cpp` `StoreOutCarCreationData` (write) | one 0x2f4 record | **converted** |
 | Language strings | `Game Data\Text\Lego Strings.<dan,dut,bri,ame,fre,ger,ita,spa,swe>` | `io/localization/localizedstringloading.cpp`: `LocalizedStringTable::Load`, `SelectLanguage`; raw copies held by `SecondaryManager::LoadLanguageStrings` | whole file, cast, offsets relocated in place | **converted** |
-| Models | `*.MD2` (the game's own chunked format, not Quake's) | `render/models/modelresourceloading.cpp` `LoadModelResource`, `render/models/modelresourceparser.cpp` `ReadModelResourceGeometry`, `modelshadow.cpp`, `modelskin.cpp`, `physics/collision/collisionresource.cpp` | fields, raw structures, raw vertex/index blobs, an in-place relocated collision blob | **converted** |
-| Skeletons | `*.BSB` | `scene/objects/foyertemplateinstance.cpp` `FoyerTemplateInstance::Initialize`, `scene/animation/foyeranimationcontroller.cpp` `LoadTracks`, `scene/animation/foyerskeleton.cpp` | whole file, read at offsets | **converted** |
-| Animations | `*.BSA` | `scene/animation/foyeranimationmaster.cpp` `FoyerAnimationMasterCache::Retain`, `foyeranimationplayer.cpp` `FoyerAnimationPlayer::Update` | header + raw body read every frame | **converted** |
-| Textures | `*.MIP`, `*.tga` (and `.BIF`/`.IFL` text lists) | `render/bitmap/bitmapimage.cpp` `BitmapImage::LoadTga`; `render/resources/renderertexturecallbacks.cpp`, `renderertextureloading.cpp` | header bytes, then raw pixels | **converted** (and the little-endian-only pixel code, the TGA writer) |
+| Models | `*.MD2` (the game's own chunked format, not Quake's) | `render/models/modelresourceloading.cpp` `ModelRead`, `render/models/modelresourceparser.cpp` `ModelReadModel`, `modelshadow.cpp`, `modelskin.cpp`, `physics/collision/collisionresource.cpp` | fields, raw structures, raw vertex/index blobs, an in-place relocated collision blob | **converted** |
+| Skeletons | `*.BSB` | `scene/objects/foyertemplateinstance.cpp` `FoyerTemplateInstance::Initialize`, `scene/animation/foyeranimationcontroller.cpp` `SetupAllAnimsInSkeleton`, `scene/animation/foyerskeleton.cpp` | whole file, read at offsets | **converted** |
+| Animations | `*.BSA` | `scene/animation/foyeranimationmaster.cpp` `FoyerAnimationMasterCache::ActivateAnim`, `foyeranimationplayer.cpp` `FoyerAnimationPlayer::Update` | header + raw body read every frame | **converted** |
+| Textures | `*.MIP`, `*.tga` (and `.BIF`/`.IFL` text lists) | `render/bitmap/bitmapimage.cpp` `BitmapImage::LoadFile`; `render/resources/renderertexturecallbacks.cpp`, `renderertextureloading.cpp` | header bytes, then raw pixels | **converted** (and the little-endian-only pixel code, the TGA writer) |
 | Worlds | `Game Data\Saved Worlds\<sandy,arctic,dino,mars,carcraze>.wrl` | `game/world/legoworld.cpp` `LegoWorldInitialiseObject`; per class `GameObjectFactoryRegistry::ObjectFactory` | whole file; each record body is a class's template structure, kept and re-read by the objects | **converted** (all 61 classes) |
 | Terrain | `<terrain dir>\TerrData.tdf` | `scene/terrain/terrainobject.cpp` `TerrainObject::ReadTerrainData`, `CreateMip4Accels` | header field by field, then raw blocks with pointer fix-ups | **converted** (load and save) |
 | Terrain heights | `<terrain dir>\ModData.hmd` | `TerrainObject::ApplyOffsetHeights` (editor: `terraineditor.cpp` writes) | raw `s16` array | **converted** (load and the editor's save) |
@@ -208,7 +208,7 @@ big-endian build converts the file before that.
 ## Models (.MD2)
 
 The game's own format; 1021 files in retail (checked: 1003 `MDL2`, 14 `MDL0`,
-4 `MDL1`). Parsed by `ReadModelResourceGeometry` then `LoadModelResource`.
+4 `MDL1`). Parsed by `ModelReadModel` then `ModelRead`.
 The version is the first `u32`, compared **numerically** as a little-endian
 four-character code (`MDL0` 0x304c444d < `LDL1` 0x314c444c < `MDL1`
 0x314c444d < `MDL2` 0x324c444d), so it must be converted before comparing.
@@ -273,7 +273,7 @@ After the geometry, chunks `{u32 tag, u32 size}` until the end or a zero tag:
   weight sum and lookup range as described); the recovered code does not
   read inside the blobs yet (the skinning functions are not recovered).
 - `COLD` (collision, all files): read only when the caller asks for collision
-  (`LoadModelResource(..., 1, ...)`), as one blob relocated in place by
+  (`ModelRead(..., 1, ...)`), as one blob relocated in place by
   `CollisionResource::Relocate`: a 0x50 header (`u32` 0x82, geometry with
   pointers used as flags, counts, `f32` radius, bounds; children), compound
   triangles (0x100: pointers, counts, `f32` boxes and corners), simple
@@ -310,7 +310,7 @@ Converted (2026-12-03): every scalar as it is read, and the records with
 writer's callback pointer, is 0 in all 1543 materials), `SwapModelGroup`,
 `SwapModelPrimitive`, `SwapModelVertexDescription`, `SwapModelVertices`,
 indices in `RendererIndexBuffer::ReadIndices`, chunk tags and sizes in
-`LoadModelResource`, `SwapModelShadowEdges`, `SwapModelBlendVertices`,
+`ModelRead`, `SwapModelShadowEdges`, `SwapModelBlendVertices`,
 `SwapCollisionResource` (all in `io/files/assetbyteorder.h`). The `P2G0`
 packets stay skipped, as on the PC. After the swap the vertex colour is a
 host-order `u32` 0xAARRGGBB, as D3D expects; a GX backend reads it as a
@@ -341,7 +341,7 @@ Bones start at 0x30 in every retail file, tracks after them. A bone is 0x20 byte
 `.bsa` file name without extension) padded with exporter garbage; the
 last 8 bytes are not read. Converted: the seven header words and the bones
 (`SwapSkeletonFile`, in `FoyerTemplateInstance::Initialize` and, when it
-reads the file itself, `FoyerAnimationController::LoadTracks`).
+reads the file itself, `FoyerAnimationController::SetupAllAnimsInSkeleton`).
 
 BSA (150 files): a 0x20 header then frames.
 
@@ -360,7 +360,7 @@ Each frame: `f32[3]` position, `f32[3]` velocity, then a `f32[4]` quaternion
 per bone. The body is all floats, read in place every frame by
 `FoyerAnimationPlayer::Update`, so a big-endian build converts it once as an
 array of 4-byte words (`SwapAnimationHeader`, `SwapAnimationBody` in
-`FoyerAnimationMasterCache::Retain`). Checked: every file is exactly
+`FoyerAnimationMasterCache::ActivateAnim`). Checked: every file is exactly
 0x20 + frames x (0x18 + 16 x quaternions) bytes.
 
 ## Textures (.MIP, .tga)
@@ -368,7 +368,7 @@ array of 4-byte words (`SwapAnimationHeader`, `SwapAnimationBody` in
 A `.MIP` is a TGA whose 20-byte image ID holds `AIF1` metadata, followed by
 the whole mip chain (checked: 3504 files: 3022 8-bit with a palette, 123
 24-bit, 359 32-bit; all with the `AIF1` block).
-`BitmapImage::LoadTga` is the only parser. Rows are stored bottom first; each
+`BitmapImage::LoadFile` is the only parser. Rows are stored bottom first; each
 mip level is the previous one shrunk 2 x 2 with the channels averaged and
 rounded down (8-bit: the four palette colours averaged, then the nearest
 palette entry), down to a side of 1 (checked 2026-12-05 with

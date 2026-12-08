@@ -288,7 +288,7 @@ static LegoU32 __fastcall UpdateLegoBergRacer(GameObject* p_object, void*, LegoF
 // Retail 0x0043e450 (inside the inventory entry at 0x0043e370).
 LegoU32 __fastcall UpdateBergWalkerBodyCamera(GameObject* p_body, void*, LegoU32 p_camera, LegoU32 p_input)
 {
-	UpdateControllerFollowCamera(
+	LegoRacerProcessNormalRacerCamera(
 		((BossWalkerBody*) p_body)->m_racer,
 		NULL,
 		(GameObject*) p_camera,

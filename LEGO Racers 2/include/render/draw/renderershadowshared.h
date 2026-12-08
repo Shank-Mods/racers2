@@ -5,6 +5,6 @@
 
 class DisplayRenderer;
 
-void __fastcall EnsureSharedShadowGeometry(DisplayRenderer* p_renderer, void* p_unusedEdx);
+void __fastcall RendererInitialiseProjectedShadows(DisplayRenderer* p_renderer, void* p_unusedEdx);
 
 #endif // LR2_RENDERERSHADOWSHARED_H

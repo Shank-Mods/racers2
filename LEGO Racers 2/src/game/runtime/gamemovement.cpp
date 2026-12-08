@@ -36,7 +36,7 @@ void GameManager::MoveObjects(LegoFloat p_stepSeconds)
 	RefreshCollisionStates();
 
 	// Retail reuses its stack parameter as the contact-array output slot.
-	// Retain the original bits if the no-manager branch leaves it untouched.
+	// ActivateAnim the original bits if the no-manager branch leaves it untouched.
 	union {
 		LegoFloat m_step;
 		CollisionContact* m_contacts;

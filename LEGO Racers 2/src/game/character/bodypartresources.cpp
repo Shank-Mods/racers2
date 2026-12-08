@@ -38,7 +38,7 @@ void BodypartManager::LoadCharacterVisualHeadModels()
 	for (LegoS32 i = 0; i < m_headModelCount; ++i) {
 		CharacterHeadResourceEntry* entry = (CharacterHeadResourceEntry*) m_headModels + i;
 		if ((entry->m_flags & 1) != 0) {
-			ModelResource* model = LoadModelResource(entry->m_path.m_data, 0, 1, 0);
+			ModelResource* model = ModelRead(entry->m_path.m_data, 0, 1, 0);
 			entry = (CharacterHeadResourceEntry*) m_headModels + i;
 			entry->m_model = model;
 			entry->m_flags |= 2;

@@ -255,7 +255,7 @@ a reconstructed class has a destructor. Experiment (build.py without `/GX`,
 everything else unchanged): 202 functions up, 34 down, 9 new exact
 (BattleManager, CollisionSfxManager, EffectsManager, SecondaryFxManager,
 ControllerSceneObject constructors, LoadDefaultPlayerCar, TerrainOcclusion
-Save/Load, CollisionServiceObject::AddTerrain). The downs are mostly identical
+Save/Load, CollisionServiceObject::AddTerrainInternal). The downs are mostly identical
 code folding (ICF) differences: without exception code more small functions
 become byte-identical and fold, so reccmp resolves call targets to other names
 (one exact loss: DestroyFoyerModelRenderObject, whose callee
@@ -1265,7 +1265,7 @@ Reset, MechAIObject::ChooseTarget, GetMemoryHeap, UpdateWeaponThunderBall
 RaceHud::UpdateRaceHudArrow (whole function: modes, flags, bob, split
 offsets; retail leaves the split offset unset for split modes other than
 0..2, the draft uses zero), CollisionTriangleRecord::
-IntersectRayWithCollisionTriangle, UpdateControllerFollowCamera,
+IntersectRayWithCollisionTriangle, LegoRacerProcessNormalRacerCamera,
 CarAIObject::Steer's speed band and button handling,
 WeaponOilslick::PlaceOilslick, RemoveLegoCar, BattleManager::
 UpdateBattleInfo. The stealth stop clears the owner's flag outside the
@@ -1455,7 +1455,7 @@ static LegoWeaponTemplate g_weaponTemplate = FoyerModelRenderTemplate(
   from a derived temporary (corkscrew, slizer).
 - The template's last word is a union with bit fields: bit 0 = the object
   loads its own (uncached) copy of the model (ConstructGameObjectModelBinding
-  / LoadModelResource); retail sets it from a negated argument
+  / ModelRead); retail sets it from a negated argument
   (`and al, 0xfe; xor eax, 1`), so the constructor takes `p_sharedModel`.
 - The old lazy set-ups (character model templates on first
   LegoMiniFigInitialiseObject, the Berg's body on first use) are start-up
@@ -1613,10 +1613,10 @@ functions once the caller is large. `LR2_FORCEINLINE` (util/portable.h) is
   helpers; new in-line `ApplyCachedTextureStageState` in renderer.h; the
   streaming index buffer is locked, unlocked and read through its table).
 - Sea::CreateGrids 25.7 -> 27.2 (patch helpers).
-- UpdateShootingStars 23.4 -> 34.7 (vertex writer). Not kept: DisplayRenderer::
+- ShootingStarsUpdateObject 23.4 -> 34.7 (vertex writer). Not kept: DisplayRenderer::
   SelectLights and IntersectTerrainTriangle got worse with their helpers in
   line (29.1 -> 23.3, 19.4 -> 10.2).
-- ReadModelResourceGeometry: the saved box is a ModelFileBox and the eight
+- ModelReadModel: the saved box is a ModelFileBox and the eight
   corners come from Vector3 temporaries in retail's order (21.1 -> 21.2;
   VC6 expands all eight constructors here, retail only the first).
 
@@ -1669,9 +1669,9 @@ capture path of tools/fork/parallel_regression.py, not touched here).
 ### What is left after round 16
 
 - The large low drafts with retail-in-line helpers still listed by
-  extracalls.py: ReadModelResourceGeometry (index/vertex buffer calls),
+  extracalls.py: ModelReadModel (index/vertex buffer calls),
   BuildTerrainGeometry, RaceHud::UpdateRaceHudArrow, CollisionTriangleRecord
-  ::TestBoxTriangleAxes, UpdateShootingStars, DisplayRenderer::SelectLights,
+  ::TestBoxTriangleAxes, ShootingStarsUpdateObject, DisplayRenderer::SelectLights,
   IntersectTerrainTriangle (DotZyx).
 - DoRenderSample: retail's two pixel-copy loops are `__asm` blocks (would
   need the asm with a portable `#else`).
@@ -1703,7 +1703,7 @@ Retail's texture loaders expand an inline helper for the first N calls and
 call its out-of-line copy for the rest: LoadCharacterFaceTextures inlines
 38 SetPixelTextureRegion calls and calls it 13 times, LoadSecondaryCircularThingTextures
 inlines 17 SetFullTextureRegion calls and calls it twice. This is VC6's
-inline budget (the same reason ReadModelResourceGeometry builds its first
+inline budget (the same reason ModelReadModel builds its first
 box corner in place and calls Vector3::SetValues for the other seven). The
 source just calls the inline member every time; VC6 decides. So
 SetPixelTextureRegion (0x00434d90) and SetFullTextureRegion (0x00434e00)
@@ -1753,7 +1753,7 @@ record in retail's order instead of from tables:
   (the rest is x87 scheduling).
 - DestroyGameObjectModelBindingForOwner (0x004aa530) is now
   GameObject::DestroyModelBinding; its seven callers make a plain member
-  call (ShutDownTerrain moves 82.1 -> 81.7 by alignment only).
+  call (Terrain2ShutDownObject moves 82.1 -> 81.7 by alignment only).
 - GlobalOverlaySpriteSettings (globaloverlaymanager.h) names the 21 words
   AllocateSprite copies; InitializeControllerSceneObject fills one
   (25.4 -> 23.3). Retail builds it with constructors: the clip corners
@@ -1761,7 +1761,7 @@ record in retail's order instead of from tables:
   through 0x0040b840. Matching that needs new byte-identical trivial
   bodies, which the rules forbid, so it stays here. RaceHud's own
   RaceHudSpriteParameters could become this type.
-- ReadModelResourceGeometry 21.2 -> 23.0: the renderer's table is read
+- ModelReadModel 21.2 -> 23.0: the renderer's table is read
   again at every call, the vertex/index buffers are used through their
   tables, the index read is RendererIndexBuffer::ReadIndices (0x004be020,
   new, exact) and the material record is made fresh per material (the
@@ -1769,7 +1769,7 @@ record in retail's order instead of from tables:
 
 ### Behaviour differences found in round 17 (need an in-game check)
 
-- **Model materials in older files** (ReadModelResourceGeometry,
+- **Model materials in older files** (ModelReadModel,
   0x004a8140): retail starts every material record with no mode, name or
   callback (the stores of the record's constructor) before filling it.
   The draft used one record for all materials and never set its name or
@@ -1805,7 +1805,7 @@ exact function lost; 3 promoted: LoadCharacterFaceTextures,
 LoadMouseCursorTextures, RendererIndexBuffer::ReadIndices). Byte-identical
 176.1 KB (16.7%) -> **178.7 KB (17.0%)**. 12 drafts up, 3 down
 (LoadTextBoxTextures, inline budget; InitializeControllerSceneObject and
-ShutDownTerrain, above; the Berg/Mech ChooseTarget pair swaps as before).
+Terrain2ShutDownObject, above; the Berg/Mech ChooseTarget pair swaps as before).
 portable_check: clang-cl 548/551, avr32 176/551, 0 game-code failures.
 
 ### What is left after round 17
@@ -1820,7 +1820,7 @@ portable_check: clang-cl 548/551, avr32 176/551, 0 game-code failures.
   87), RaceHud::ShowRaceHudDisplay, BodypartManagerInitialiseObject.
 - BuildTerrainGeometry (11.4): retail is a different shape (points
   transformed and bounded in one loop, offsets subtracted once); behaviour
-  matches except the edge cases above. ReadModelResourceGeometry: retail's
+  matches except the edge cases above. ModelReadModel: retail's
   RendererVertexDataView has a constructor and a destructor (frees its data
   when a word at +0x1c is set); the corners need the budget.
 - From round 16: UpdateRaceHudArrow, DisplayRenderer::SelectLights,
@@ -1915,7 +1915,7 @@ needs renderer.h).
   (0x54) and m_followsFrame (0x174) are named in terrain.h, the rest of
   0x178..0x1bb is TerrainPlacement in rendererterrain.cpp (see above).
   The raw-offset helpers it used are gone.
-- **ReadModelResourceGeometry** 23.0 -> 31.6: the primitive's vertex data
+- **ModelReadModel** 23.0 -> 31.6: the primitive's vertex data
   is a local type with retail's constructor (count and data cleared) and
   destructor (frees the data while it owns it, retail's check at the end
   of the primitive loop); the renderer-table accessor and the two
@@ -1998,7 +1998,7 @@ EnterPause and LeavePause; EffectsManager::Remove was a reviewed near
 match). Byte-identical 178.7 KB (17.0%) -> **180.0 KB (17.1%)**
 (measured against a build of be074647). 17 drafts up, 3 down
 (SplinePath::MakeModel 50.3 -> 49.4 after the vector3.h addition,
-BitmapImage::LoadTga 17.5 -> 16.9 after its strings were mapped, and the
+BitmapImage::LoadFile 17.5 -> 16.9 after its strings were mapped, and the
 Berg/Mech ChooseTarget pair swapping as before). Datacmp unchanged (216 issues on this base). portable_check:
 clang-cl 548/551, avr32 176/551, 0 game-code failures. Unit tests: 72 of
 73; the failure is test_parallel_regression's desktop-dependent
@@ -2015,7 +2015,7 @@ test_stuck_frozen_crashing_and_normal_copies (as in round 17).
 - SelectLights (light record member, blocked by renderer.h),
   UpdateRaceHudArrow (stack layout), BuildTerrainGeometry (x87
   scheduling, the height read as a signed word: retail `fild word`),
-  ReadModelResourceGeometry (retail's Vector3::SetValues is an inline
+  ModelReadModel (retail's Vector3::SetValues is an inline
   member: the first corner in place, seven calls).
 - From round 17: tables retail writes out (CreditsInitText,
   BuildMenuManagerAction, ShowRaceHudDisplay, BodypartManagerInitialiseObject:
@@ -2085,7 +2085,7 @@ longer move it (checked with both). This unblocked:
 ### Vector3::Set and SetValues
 
 Retail's SetValues (0x00404100) is an inline member: retail calls the copy
-only from LegoBrickUtilsCreateALegoBrick (2), ReadModelResourceGeometry (7, the
+only from LegoBrickUtilsCreateALegoBrick (2), ModelReadModel (7, the
 first corner in place), SetCollisionProxyBeam (8) and the
 g_characterPartPresets initializer (57); every other caller expands it.
 Making it inline in our build expanded it everywhere (no symbol left for
@@ -2094,7 +2094,7 @@ vector3.h now has `Vector3::Set` (the same body, in line) for the callers
 where retail expands it, and SetValues stays out of line for the callers
 where retail calls it: CollisionResource::SetBox 8.3 -> 22.0, the terrain
 CollisionResource constructor 6.1 -> 24.4, ConstructSecondaryRenderOwner
-38.1 -> 47.6, the three material callbacks +5..+9, ReadModelResourceGeometry
+38.1 -> 47.6, the three material callbacks +5..+9, ModelReadModel
 31.6 -> 33.9. (Callers in avoid-listed foyer/script files not changed.)
 
 ### Behaviour differences found in round 19 (need an in-game check)
@@ -3929,7 +3929,7 @@ start-up.
   draft calls (VC6 emits it after the first caller left with a call).
 - **Helpers in an unnamed namespace need `inline`.** /Ob1 only expands
   functions marked inline (or defined in a class); a plain `static` or
-  unnamed-namespace helper is always called (ReadModelResourceGeometry's
+  unnamed-namespace helper is always called (ModelReadModel's
   renderer-table accessor, round 18).
 - **Strings that differ from retail's** (scratch `strdiff.py`,
   `underscore.py`, `nearstr.py`): command-line switches without their
@@ -4004,7 +4004,7 @@ start-up.
 | 0x004d9cb0 | DisplayRenderer::LoadTextureImage | 77.1 | 91.0 | table dispatch (+0x11c, record +0x0c) |
 | 0x004d9dc0 | DisplayRenderer::LoadCubeTextureFace | 61.3 | 85.4 | same |
 
-Checked and found equivalent (no change needed): ReadModelResourceGeometry's
+Checked and found equivalent (no change needed): ModelReadModel's
 version test (`> 'LDL1'` vs `>= 'MDL1'`), ContactCacheController's
 `> 127` vs `>= 128`, CollisionBox::GetMinimum/GetMaximum axis order.
 

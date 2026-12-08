@@ -33,7 +33,7 @@ void __fastcall ConfigureCharacterShadowBounds(ModelShadowData*, void*, ModelBou
 void __fastcall ResetModelShadowCenter(ModelShadowData* p_shadow, void*);
 void __fastcall ApplyFoyerControllerSceneAction(GameObject*, void*, GameObject* p_old, GameObject* p_new); // 4496d0
 void __fastcall FUN_00446410(void* p_this, void*); // m_action = 6
-void __fastcall FUN_004464c0(void* p_this, void*); // m_action = 7
+void __fastcall LegoMechRacerInitModeRunning(void* p_this, void*); // m_action = 7
 
 static void __fastcall InitializeLegoMechRacer(GameObject*, void*);
 static LegoU32 __fastcall UpdateLegoMechRacer(GameObject*, void*, LegoFloat);
@@ -286,7 +286,7 @@ static LegoU32 __fastcall UpdateLegoMechRacer(GameObject* p_object, void*, LegoF
 // Retail 0x00446350 (inside the inventory entry at 0x004461e0).
 LegoU32 __fastcall UpdateMechWalkerBodyCamera(GameObject* p_body, void*, LegoU32 p_camera, LegoU32 p_input)
 {
-	UpdateControllerFollowCamera(
+	LegoRacerProcessNormalRacerCamera(
 		((BossWalkerBody*) p_body)->m_racer,
 		NULL,
 		(GameObject*) p_camera,
@@ -306,7 +306,7 @@ static void SetLegoMechRacerAction(LegoMechRacer* p_racer, LegoS32 p_action)
 		DecompThiscallFunctionVoid(&FUN_00446410, p_racer);
 		break;
 	case 7:
-		DecompThiscallFunctionVoid(&FUN_004464c0, p_racer);
+		DecompThiscallFunctionVoid(&LegoMechRacerInitModeRunning, p_racer);
 		break;
 	case 8:
 		p_racer->SetAction8();

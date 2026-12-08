@@ -175,7 +175,7 @@ DECOMP_STATIC_ASSERT(offsetof(WaterCourse, m_data) == 0x58);
 DECOMP_STATIC_ASSERT(offsetof(WaterCourse, m_linePacket) == 0x490);
 DECOMP_STATIC_ASSERT(offsetof(WaterCourse, m_overlayTexture) == 0x4ac);
 
-void __fastcall InitializeWaterCourse(GameObject* p_object, void*);
+void __fastcall WaterCourseInitialiseObject(GameObject* p_object, void*);
 LegoU32 __fastcall UpdateWaterCourse(GameObject* p_object, void*, LegoU32);
 void __fastcall RemoveWaterCourse(GameObject* p_object, void*);
 void __fastcall DrawWaterCourse(GameObject* p_object, void*);
@@ -187,7 +187,7 @@ static const GameObjectDispatchView g_waterCourseDispatch = {
 	&GameObjectBaseApplyChildTransform,
 	&GameObjectBaseNoOp,
 	&GameObjectBaseNoOp,
-	&InitializeWaterCourse,
+	&WaterCourseInitialiseObject,
 	&GameObjectBaseZero,
 	&UpdateWaterCourse,
 	&RemoveWaterCourse,
@@ -313,8 +313,9 @@ WaterCourse::WaterCourse(WaterCourseTemplate* p_template) : GameObject(e_gameObj
 // PS2 WaterCourse::InitialiseObject. Loads the material and textures, builds
 // the curve's line packet and the shared water packet with its strip
 // indices, then lays out each segment's grid along the curve.
+// PS2 cWaterCourse::InitialiseObject.
 // STUB: LEGORACERS2 0x00500580
-void __fastcall InitializeWaterCourse(GameObject* p_object, void*)
+void __fastcall WaterCourseInitialiseObject(GameObject* p_object, void*)
 {
 	WaterCourse* water = (WaterCourse*) p_object;
 	water->Initialize();

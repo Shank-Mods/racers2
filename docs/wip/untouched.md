@@ -473,7 +473,7 @@ of them (452 functions, 10,672 bytes) are left out.
 
 ## 0x004f6de0-0x004f71f0  400 bytes in 5 functions
   004f6df0    192  PS2 Terrain2::eInitEditorData (l); strings "Pre Offset Terrain Height Data"; called by 004c84c0 InitializeTerrain
-  004f6eb0    160  strings "ModData.hmd"; called by 004c8fe0 ShutDownTerrain
+  004f6eb0    160  strings "ModData.hmd"; called by 004c8fe0 Terrain2ShutDownObject
   004f71e0     16  called by 004f71c0 DestroyWaterSheet
   (+2 static initialisers of 32 bytes or less)
 
@@ -780,7 +780,7 @@ of them (452 functions, 10,672 bytes) are left out.
   00491950     16  strings "HIT BY BLOODHOUND"
 
 ## 0x004be020-0x004be050  48 bytes in 1 functions
-  004be020     48  called by 004a8140 ReadModelResourceGeometry
+  004be020     48  called by 004a8140 ModelReadModel
 
 ## 0x004c04e0-0x004c0510  48 bytes in 1 functions
   004c04e0     48  called by 0044ad40 LegoRacer::LoadShield, 004512a0 InitializeCharacterVisualResources

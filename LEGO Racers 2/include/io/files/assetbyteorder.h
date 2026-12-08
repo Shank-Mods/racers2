@@ -21,7 +21,7 @@
 
 // ---------------------------------------------------------------------------
 // Skeletons (.BSB). FoyerTemplateInstance::Initialize and
-// FoyerAnimationController::LoadTracks read the whole file:
+// FoyerAnimationController::SetupAllAnimsInSkeleton read the whole file:
 //   00 char[8] "SKELBIN", 08 u32 version, 0c u32 file size, 10 s32 bone
 //   count, 14 u32 bone offset, 18 s32 track count, 1c u32 track offset,
 //   20 s32 attachment bone; then (from 0x30 in retail, 0x24..0x2f are
@@ -48,7 +48,7 @@ inline void SwapSkeletonFile(void* p_data, LegoU32 p_size)
 }
 
 // ---------------------------------------------------------------------------
-// Animations (.BSA). FoyerAnimationMasterCache::Retain reads a 0x20 header
+// Animations (.BSA). FoyerAnimationMasterCache::ActivateAnim reads a 0x20 header
 // and the body separately:
 //   00 char[8] "ANIMBIN", 08 u32 version, 0c u32 file size, 10 s16 frame
 //   count, 12 s16 flags, 14 f32 frames per second, 18 u32 quaternions per
@@ -86,7 +86,7 @@ inline void SwapOcclusionNodes(void* p_nodes, LegoU32 p_count)
 }
 
 // ---------------------------------------------------------------------------
-// Textures (.MIP, .tga; BitmapImage::LoadTga, WriteBitmapTgaFile). The 18-byte
+// Textures (.MIP, .tga; BitmapImage::LoadFile, WriteBitmapTgaFile). The 18-byte
 // TGA header is assembled from bytes by the loader (already portable). A .MIP
 // has a 20-byte image ID of five u32: "AIF1" (0x31464941), mip levels,
 // recommend compression, allow compression, alpha channel. Then the palette
@@ -112,7 +112,7 @@ inline void SwapTgaPixels(void* p_pixels, LegoU32 p_bytes, LegoU32 p_bitsPerPixe
 	}
 }
 
-// A whole file, the way LoadTga walks it (for tests and tools).
+// A whole file, the way LoadFile walks it (for tests and tools).
 inline void SwapTgaFile(void* p_data, LegoU32 p_size)
 {
 	LegoU8* data = (LegoU8*) p_data;
@@ -263,7 +263,7 @@ inline LegoBool32 SwapTerrainFile(void* p_data, LegoU32 p_size, LegoS32 p_tileCo
 }
 
 // ---------------------------------------------------------------------------
-// Models (.MD2; ReadModelResourceGeometry, LoadModelResource,
+// Models (.MD2; ModelReadModel, ModelRead,
 // ReadModelShadowChunk, ModelSkin, ReadModelCollisionChunk). The loader reads
 // field by field and record by record; it swaps each scalar as it reads it
 // and calls these for the records. Layouts in docs/data-formats.md.
@@ -359,7 +359,7 @@ inline void SwapModelVertices(void* p_vertices, LegoU32 p_bytes)
 }
 
 // The index count of an MDL0 primitive (no stored count): from the index
-// type and the primitive count, as ReadModelResourceGeometry computes it.
+// type and the primitive count, as ModelReadModel computes it.
 inline LegoS32 GetModelLegacyIndexCount(LegoS32 p_type, LegoS32 p_primitiveCount)
 {
 	switch (p_type) {
@@ -503,7 +503,7 @@ inline LegoU8* SwapCollisionResource(LegoU8* p_block, const LegoU8* p_end)
 // A whole .MD2 file, walked the way the loaders read it, with the same
 // conversions (for tests and tools). The PS2 packet chunk is left as it is
 // (the PC and console builds skip it). FALSE when the walk does not end at
-// p_size (a zero tag ends the chunks, as in LoadModelResource).
+// p_size (a zero tag ends the chunks, as in ModelRead).
 inline LegoBool32 SwapModelFile(void* p_data, LegoU32 p_size)
 {
 	LegoU8* data = (LegoU8*) p_data;

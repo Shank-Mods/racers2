@@ -3,7 +3,7 @@
 
 #include "core/strings/charbuffer128.h"
 
-void GetProfilerConfiguration(LegoFloat* p_scale, LegoU32* p_enabled, CharBuffer128* p_font);
+void TimeBar_UserFunc_SetParams(LegoFloat* p_scale, LegoU32* p_enabled, CharBuffer128* p_font);
 void* BeginProfileRange(const CharBuffer24* p_name);
 void EndProfileRange(void* p_range);
 

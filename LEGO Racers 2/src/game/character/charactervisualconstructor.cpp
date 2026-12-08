@@ -731,7 +731,14 @@ static LegoU32 __fastcall LegoMiniFigSpecialCameraControl(
 	LegoU32 p_second
 )
 {
-	DecompThiscallFunction(&UpdateControllerFollowCamera, *(void**) ((LegoU8*) p_object + 0x5c), (GameObject*) p_first, (LegoU32*) p_second, 6.0f, 1.0f);
+	DecompThiscallFunction(
+		&LegoRacerProcessNormalRacerCamera,
+		*(void**) ((LegoU8*) p_object + 0x5c),
+		(GameObject*) p_first,
+		(LegoU32*) p_second,
+		6.0f,
+		1.0f
+	);
 	return 1;
 }
 

@@ -11,7 +11,7 @@ struct FoyerAnimationController : GameObject {
 	void Initialize();
 	void Remove();
 	LegoU32 Update(LegoFloat);
-	void LoadTracks();
+	void SetupAllAnimsInSkeleton();
 	void RetainBindings();
 	void ReleaseBindings();
 	void AdvancePlayers(LegoFloat, LegoU32);
