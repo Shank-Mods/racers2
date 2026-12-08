@@ -487,7 +487,7 @@ LegoBool32 CollisionTriangleRecordBase::CollectIndexedTriangleBoxContacts(
 }
 
 // The same for every triangle of a mesh.
-// STUB: LEGORACERS2 0x004fb2c0
+// FUNCTION: LEGORACERS2 0x004fb2c0
 LegoBool32 CollisionTriangleArrayView::CollectTriangleArraySphereContacts(
 	const CollisionSphereRecord* p_sphere,
 	CollisionSphereContactSet* p_contacts
@@ -502,8 +502,10 @@ LegoBool32 CollisionTriangleArrayView::CollectTriangleArraySphereContacts(
 	const CollisionTriangleRecord* end = triangle + m_count;
 	for (; triangle != end; ++triangle) {
 		const Vector3* normal = &triangle->m_normal;
-		LegoFloat distance = normal->m_z * p_sphere->m_center.m_z + normal->m_x * p_sphere->m_center.m_x +
-							 normal->m_y * p_sphere->m_center.m_y - triangle->m_planeDistance;
+		// The plane distance of the centre; retail sums the z and x terms first.
+		LegoFloat distance = p_sphere->m_center.m_y * normal->m_y +
+							 (normal->m_z * p_sphere->m_center.m_z + normal->m_x * p_sphere->m_center.m_x) -
+							 triangle->m_planeDistance;
 		if (AbsoluteFloat(distance) < p_sphere->m_radius &&
 			DecompThiscallFunction(&AddTriangleSphereContact, triangle, p_sphere, distance, p_contacts) != FALSE) {
 			touched = TRUE;
