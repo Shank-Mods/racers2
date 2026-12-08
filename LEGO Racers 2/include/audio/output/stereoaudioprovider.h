@@ -21,6 +21,4 @@ DECOMP_SIZE_ASSERT(StereoDirectSoundProvider, 0x10);
 
 extern const AudioBackendStateDispatch g_stereoDirectSoundProviderDispatch;
 
-void* ConstructStereoAudioProvider(void* p_storage, HWND p_window);
-
 #endif // LR2_STEREOAUDIOPROVIDER_H

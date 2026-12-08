@@ -236,7 +236,7 @@ void __fastcall WeaponBloodhoundInitialiseObject(GameObject* p_weapon, void*)
 
 	LegoFloat* first = &WeaponField<LegoFloat>(p_weapon, 0x194);
 	LegoFloat* second = &WeaponField<LegoFloat>(p_weapon, 0x1b4);
-	LegoFloat step = (3.14159274f + 3.14159274f) * 0.125f;
+	LegoFloat step = (g_pi + g_pi) * 0.125f;
 	LegoFloat angle = 0.0f;
 	for (LegoS32 index = 0; index < 8; index++) {
 		LegoFloat value = (LegoFloat) cos(angle) * 0.28f;

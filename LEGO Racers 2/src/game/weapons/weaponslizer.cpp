@@ -776,8 +776,7 @@ void __fastcall UpdateWeaponSlizerTrail(GameObject* p_weapon, void*, LegoFloat p
 		particle->m_position.m_x += particle->m_velocity.m_x * move;
 		particle->m_position.m_y += particle->m_velocity.m_y * move;
 		particle->m_position.m_z += particle->m_velocity.m_z * move;
-		particle->m_rotationStep =
-			RoundSlizerFloat((256.0f / (3.14159274f + 3.14159274f)) * (slizer->m_spinAngle * 0.2f)) & 0xff;
+		particle->m_rotationStep = RoundSlizerFloat((256.0f / (g_pi + g_pi)) * (slizer->m_spinAngle * 0.2f)) & 0xff;
 	}
 
 	for (LegoS32 trail = 0; trail < 0x40; trail++) {

@@ -283,7 +283,7 @@ public:
 	void ReleaseDigitalMusic();
 	LegoBool32 CheckMediaResult(HRESULT p_result);
 	void BuildAudioChannelFileName(CharBuffer128* p_output, const LegoChar* p_path);
-	LegoFloat GetAudioFrameDuration();
+	static LegoFloat GetAudioFrameDuration();
 	AudioChannelRecord* FindAvailableAudioChannel();
 	AudioChannelRecord* FindAudioChannelByName(const LegoChar* p_name);
 	LegoBool32 HasAudioListeners();

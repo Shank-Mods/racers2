@@ -207,14 +207,3 @@ void StereoDirectSoundProvider::ReleaseDeviceInterfaces()
 {
 	ReleaseDirectSoundOutputInterfaces((DirectSoundOutputProviderPrefix*) this, NULL);
 }
-
-// Source-level placement adapters used by AudioService::Initialize.
-void* ConstructStereoAudioProvider(void* p_storage, HWND p_window)
-{
-	return new (p_storage) StereoDirectSoundProvider(p_window);
-}
-
-void* ConstructThreeDimensionalAudioProvider(void* p_storage, HWND p_window)
-{
-	return new (p_storage) ThreeDimensionalDirectSoundProvider(p_window);
-}

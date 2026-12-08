@@ -1,6 +1,8 @@
 #include "audio/service/audioservice.h"
 
 #include "audio/output/audioprovider.h"
+#include "audio/output/stereoaudioprovider.h"
+#include "audio/output/threedimensionalaudioprovider.h"
 #include "audio/service/audiosettings.h"
 #include "core/application/application.h"
 #include "core/debug/diagnostics.h"
@@ -20,8 +22,6 @@ extern LegoU32 g_audioServiceExitCallbackRegistered;
 
 // This accessor is recovered in the application/configuration slice. The
 // AudioService constructor currently consumes but does not read its argument.
-extern void* ConstructStereoAudioProvider(void* p_storage, HWND p_window);
-extern void* ConstructThreeDimensionalAudioProvider(void* p_storage, HWND p_window);
 
 // The atexit callback: a separate function that tail-calls DestroyAudioService.
 // FUNCTION: LEGORACERS2 0x004af2e0
@@ -127,23 +127,23 @@ void AudioService::DestructAudioService()
 	m_vtable = &g_audioServiceBaseDispatch;
 }
 
-// STUB: LEGORACERS2 0x004af4e0
+// FUNCTION: LEGORACERS2 0x004af4e0
 void AudioService::Initialize()
 {
+	// Retail leaves m_unk0x24ba4 as it is.
 	m_unk0x1c = 12;
 	m_unk0x24ba0 = 0;
-	m_unk0x24ba4 = 0;
-	m_unk0x249f4 = NULL;
-	m_unk0x249f8 = 0;
 	m_usesDigitalAudio = 0;
 	m_digitalPlaybackStarted = 0;
 	m_currentCdTrack = 0;
-	m_listenerCount = 0;
+	m_unk0x249f8 = 0;
+	m_unk0x249f4 = NULL;
 	m_unk0x24870 = 0;
 	m_shutdown = 0;
 	m_initializationFailed = 0;
+	m_listenerCount = 0;
 	DecompThiscallVoid(&m_vtable->m_setParameters, this, 0.0f, 0.0f);
-	m_elapsedTime = this->GetAudioFrameDuration();
+	m_elapsedTime = GetAudioFrameDuration();
 	GetMemoryHeap()->m_useCRT = TRUE;
 
 	void* providerStorage;
@@ -163,19 +163,18 @@ void AudioService::Initialize()
 		break;
 	case 1:
 		providerStorage = AllocateHeapMemory(0x10);
-		g_audioBackend = providerStorage != NULL
-							 ? (AudioBackendStateView*) ConstructStereoAudioProvider(providerStorage, g_audioWindow)
-							 : NULL;
+		g_audioBackend = providerStorage != NULL ? (AudioBackendStateView*) new (providerStorage)
+													   StereoDirectSoundProvider(g_audioWindow)
+												 : NULL;
 		if (g_audioBackend->m_initializationStatus == 0) {
 			DecompThiscallVoid(&m_vtable->m_setQuality, this, 0);
 		}
 		break;
 	case 2:
 		providerStorage = AllocateHeapMemory(0x24);
-		g_audioBackend =
-			providerStorage != NULL
-				? (AudioBackendStateView*) ConstructThreeDimensionalAudioProvider(providerStorage, g_audioWindow)
-				: NULL;
+		g_audioBackend = providerStorage != NULL ? (AudioBackendStateView*) new (providerStorage)
+													   ThreeDimensionalDirectSoundProvider(g_audioWindow)
+												 : NULL;
 		if (g_audioBackend->m_initializationStatus == 0) {
 			DecompThiscallVoid(&m_vtable->m_setQuality, this, 1);
 		}
@@ -189,9 +188,9 @@ void AudioService::Initialize()
 		break;
 	default:
 		providerStorage = AllocateHeapMemory(0x10);
-		g_audioBackend = providerStorage != NULL
-							 ? (AudioBackendStateView*) ConstructStereoAudioProvider(providerStorage, g_audioWindow)
-							 : NULL;
+		g_audioBackend = providerStorage != NULL ? (AudioBackendStateView*) new (providerStorage)
+													   StereoDirectSoundProvider(g_audioWindow)
+												 : NULL;
 		if (g_audioBackend->m_initializationStatus == 0) {
 			DecompThiscallVoid(&m_vtable->m_setQuality, this, 0);
 		}

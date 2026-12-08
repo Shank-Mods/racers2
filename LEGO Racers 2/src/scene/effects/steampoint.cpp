@@ -295,8 +295,7 @@ LegoU32 __fastcall UpdateSteamPoint(GameObject* p_object, void*, LegoU32)
 			particle->m_width = size;
 			particle->m_height = size;
 			particle->m_rotationStep =
-				RoundSteamPointValue(steam->m_data.m_spin * particle->m_age * (256.0f / (3.14159274f + 3.14159274f))) &
-				0xff;
+				RoundSteamPointValue(steam->m_data.m_spin * particle->m_age * (256.0f / (g_pi + g_pi))) & 0xff;
 			particle->m_position.m_y += particle->m_rise;
 		}
 		else {

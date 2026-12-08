@@ -122,7 +122,7 @@ static inline void SetMenuActionTextList(MenuManager* p_menu, const LegoS32* p_p
 		SetMenuActionText(p_menu, p_pairs[index * 2], p_pairs[index * 2 + 1]);
 	}
 }
-static void InitializeMenuActionChoice(
+inline static void InitializeMenuActionChoice(
 	MenuManager* p_menu,
 	MenuWidgetBase* p_widget,
 	const LegoFloat* p_position,

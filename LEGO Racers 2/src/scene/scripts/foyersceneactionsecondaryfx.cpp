@@ -42,7 +42,7 @@ extern LegoU32 __fastcall AddFoyerSceneSecondaryFxCircle(
 // STUB: LEGORACERS2 0x00470630
 void __fastcall DrawFoyerSceneCircles(void* p_manager, void*, const Vector3* p_center)
 {
-	const LegoFloat step = (3.1415927410125732f + 3.1415927410125732f) * 0.015625f;
+	const LegoFloat step = (g_pi + g_pi) * 0.015625f;
 	LegoFloat angle = 0.0f;
 	for (LegoU32 i = 0; i < 0x40; ++i) {
 		Vector3 position;

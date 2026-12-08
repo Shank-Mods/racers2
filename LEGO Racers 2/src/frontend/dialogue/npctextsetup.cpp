@@ -91,11 +91,11 @@ static LegoFloat g_npcTextContinueOffset[2];
 static LegoFloat g_npcTextContinueSize[2];
 // GLOBAL: LEGORACERS2 0x0056bfd8
 static LegoU16 g_npcTextWord[36];
-static LegoFloat* GetNpcTextLineOffset()
+inline static LegoFloat* GetNpcTextLineOffset()
 {
 	return &g_textBoxFormattingState.m_rightOffset;
 }
-static LegoFloat* GetNpcTextPortraitSize()
+inline static LegoFloat* GetNpcTextPortraitSize()
 {
 	return &g_textBoxFormattingState.m_leftOffset;
 }
@@ -116,12 +116,12 @@ static LegoS32 __fastcall ExpandNpcTextInputBinding(
 );
 static void __fastcall StartNpcTextVoice(NestedTextBoxManagerPrefix*, void*);
 
-static LegoFloat* TextBoxFormattingFloats()
+inline static LegoFloat* TextBoxFormattingFloats()
 {
 	return (LegoFloat*) &g_textBoxFormattingState;
 }
 
-static void InitializeNpcTextTuning()
+inline static void InitializeNpcTextTuning()
 {
 	static LegoBool32 initialized;
 	if (!initialized) {
@@ -160,26 +160,26 @@ LegoS32 __stdcall GetNpcTextPlayerPortrait(const LegoU32* p_parts)
 	return second + rowOffsets[first] * 8 + 0x5c;
 }
 
-// STUB: LEGORACERS2 0x00437860
+// FUNCTION: LEGORACERS2 0x00437860
 static void InitializeNpcTextBorderSize()
 {
 	TextBoxFormattingFloats()[2] = 0.0225000009f;
 	TextBoxFormattingFloats()[3] = 0.0298999995f;
 }
 
-// STUB: LEGORACERS2 0x00437890
+// FUNCTION: LEGORACERS2 0x00437890
 static void InitializeNpcTextPortraitSize()
 {
 	GetNpcTextPortraitSize()[0] = 0.110399999f;
 	GetNpcTextPortraitSize()[1] = 0.122400001f;
 }
-// STUB: LEGORACERS2 0x004378c0
+// FUNCTION: LEGORACERS2 0x004378c0
 static void InitializeNpcTextPosition()
 {
 	TextBoxFormattingFloats()[0] = 0.0146000003f;
 	TextBoxFormattingFloats()[1] = 0.0182000007f;
 }
-// STUB: LEGORACERS2 0x004378f0
+// FUNCTION: LEGORACERS2 0x004378f0
 static void InitializeNpcTextLineOffset()
 {
 	GetNpcTextLineOffset()[0] = 0.01f;

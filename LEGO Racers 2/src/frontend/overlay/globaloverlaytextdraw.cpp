@@ -124,7 +124,7 @@ void __fastcall DrawGlobalOverlayText(GlobalOverlayRecord* p_record, void*, Rend
 	LegoFloat clipBottom = p_record->m_clipBottom;
 	LegoU32 color = p_record->m_color;
 	if ((flags & 0x40) != 0) {
-		LegoFloat alpha = EvaluateFpuSine(3.0f * 3.14159265358979323846f * p_record->m_animationTime) * 95.0f + 160.0f;
+		LegoFloat alpha = EvaluateFpuSine(3.0f * g_pi * p_record->m_animationTime) * 95.0f + 160.0f;
 		LegoS32 roundedAlpha = ConvertFpuRounded(alpha);
 		color = (color & 0x00ffffff) | (((LegoU32) roundedAlpha & 0xff) << 24);
 	}

@@ -580,7 +580,7 @@ static void __cdecl ScreenPrintPrintSpec(ScreenPrinter* p_printer, LegoU32 p_ind
 	p_printer->SetText(buffer, p_index);
 }
 
-static const CharBuffer24* GetCharacterBodyEventName(LegoU32 p_index)
+inline static const CharBuffer24* GetCharacterBodyEventName(LegoU32 p_index)
 {
 	const CharBuffer24* names[] = {
 		&g_pitSurfaceContactEventName,

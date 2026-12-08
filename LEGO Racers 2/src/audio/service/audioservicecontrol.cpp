@@ -81,16 +81,16 @@ void AudioService::Restart()
 	case 1:
 		storage = AllocateHeapMemory(0x10);
 		g_audioBackend =
-			storage != NULL ? (AudioBackendStateView*) ConstructStereoAudioProvider(storage, g_audioWindow) : NULL;
+			storage != NULL ? (AudioBackendStateView*) new (storage) StereoDirectSoundProvider(g_audioWindow) : NULL;
 		if (g_audioBackend->m_initializationStatus == 0) {
 			DecompThiscallVoid(&m_vtable->m_setQuality, this, 0);
 		}
 		break;
 	case 2:
 		storage = AllocateHeapMemory(0x24);
-		g_audioBackend = storage != NULL
-							 ? (AudioBackendStateView*) ConstructThreeDimensionalAudioProvider(storage, g_audioWindow)
-							 : NULL;
+		g_audioBackend = storage != NULL ? (AudioBackendStateView*) new (storage)
+											   ThreeDimensionalDirectSoundProvider(g_audioWindow)
+										 : NULL;
 		if (g_audioBackend->m_initializationStatus == 0) {
 			DecompThiscallVoid(&m_vtable->m_setQuality, this, 1);
 		}
@@ -105,7 +105,7 @@ void AudioService::Restart()
 	default:
 		storage = AllocateHeapMemory(0x10);
 		g_audioBackend =
-			storage != NULL ? (AudioBackendStateView*) ConstructStereoAudioProvider(storage, g_audioWindow) : NULL;
+			storage != NULL ? (AudioBackendStateView*) new (storage) StereoDirectSoundProvider(g_audioWindow) : NULL;
 		if (g_audioBackend->m_initializationStatus == 0) {
 			DecompThiscallVoid(&m_vtable->m_setQuality, this, 0);
 		}

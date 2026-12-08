@@ -278,7 +278,7 @@ extern const GameObjectSizedDispatchView g_secondaryCarResourceDispatch = {
 	&GetSecondaryCarResourceSize
 };
 
-static GameObject* ConstructSecondaryAmbientLight(SecondaryAmbientLightTemplate* p_template)
+inline static GameObject* ConstructSecondaryAmbientLight(SecondaryAmbientLightTemplate* p_template)
 {
 	void* storage = AllocateHeapMemory(0x90);
 	if (storage == NULL) {

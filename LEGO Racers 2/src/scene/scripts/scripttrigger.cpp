@@ -83,7 +83,7 @@ static const GameObjectDispatchView g_scriptTriggerDispatch = {
 
 // The trigger is drawn (flag 2), loses flag 8 for flag 0x2000000, and flag 4
 // says it is switched off.
-void ScriptTrigger::RefreshFlags()
+inline void ScriptTrigger::RefreshFlags()
 {
 	if ((m_flags & 2) != 2) {
 		m_flags |= 2;

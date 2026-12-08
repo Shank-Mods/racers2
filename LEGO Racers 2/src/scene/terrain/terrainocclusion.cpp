@@ -120,7 +120,7 @@ void Terrain::AddTileVertexPositions(
 		position.m_x = (LegoFloat) (*p_columns + originColumn - 1) * m_scale.m_x;
 		position.m_y = (LegoFloat) grid->m_vertices[*p_rows * *p_columns - 1].m_height * m_scale.m_y;
 		position.m_z = (LegoFloat) (*p_rows + originRow - 1) * m_scale.m_z;
-		p_buffer->AddPosition(&position);
+		p_buffer->WritePosition(&position);
 		return;
 	}
 

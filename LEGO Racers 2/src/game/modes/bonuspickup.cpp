@@ -174,6 +174,28 @@ static inline void ShowBonusPickupObject(GameObject* p_object)
 	}
 }
 
+// The same tests on a flags word passed by reference (the bonus model's in
+// BonusPickup::SetState).
+inline void HideBonusPickupFlags(LegoU32& p_flags)
+{
+	if ((p_flags & 8) != 8) {
+		p_flags |= 8;
+		if ((p_flags & 8) == 0) {
+			p_flags |= 0x2000000;
+		}
+	}
+}
+
+inline void ShowBonusPickupFlags(LegoU32& p_flags)
+{
+	if ((p_flags & 8) != 0) {
+		p_flags &= ~8u;
+		if ((p_flags & 8) == 0) {
+			p_flags |= 0x2000000;
+		}
+	}
+}
+
 // Queues the pickup for the weapons manager's bonus pickup renderer (kind 4
 // of the renderer's first sorted list: the renderer's slot +0x0c with the
 // pickup), sorted by the pickup's position. The weapon pickups' version is
@@ -417,7 +439,7 @@ void BonusPickup::SetState(
 			m_flags |= 2;
 		}
 		DetachCollisionProxy(GetObjectCollisionProxy(this));
-		HideBonusPickupObject(m_bonusModel);
+		HideBonusPickupFlags(m_bonusModel->m_flags);
 		break;
 	case BonusPickup::e_stateShown:
 		ShowBonusPickupObject(this);
@@ -425,7 +447,7 @@ void BonusPickup::SetState(
 			m_flags &= ~2u;
 		}
 		AttachCollisionProxy(GetObjectCollisionProxy(this));
-		ShowBonusPickupObject(m_bonusModel);
+		ShowBonusPickupFlags(m_bonusModel->m_flags);
 		break;
 	case BonusPickup::e_stateCollected:
 		m_flightStart = *p_flightStart;
@@ -438,7 +460,7 @@ void BonusPickup::SetState(
 			m_flags |= 2;
 		}
 		DetachCollisionProxy(GetObjectCollisionProxy(this));
-		ShowBonusPickupObject(m_bonusModel);
+		ShowBonusPickupFlags(m_bonusModel->m_flags);
 		break;
 	case BonusPickup::e_stateReturning:
 		HideBonusPickupObject(this);
@@ -446,7 +468,7 @@ void BonusPickup::SetState(
 			m_flags &= ~2u;
 		}
 		AttachCollisionProxy(GetObjectCollisionProxy(this));
-		ShowBonusPickupObject(m_bonusModel);
+		ShowBonusPickupFlags(m_bonusModel->m_flags);
 		m_returnTime = 2.0f;
 		break;
 	}

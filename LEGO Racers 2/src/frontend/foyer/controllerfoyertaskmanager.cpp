@@ -553,7 +553,7 @@ static LegoU32 __fastcall PrepareControllerTaskSource(
 	return (LegoU32) count;
 }
 
-static void InitializeControllerTaskRecord(LegoU32* p_record)
+inline static void InitializeControllerTaskRecord(LegoU32* p_record)
 {
 	InitializeFoyerSceneActionDefaultRecord(p_record);
 }

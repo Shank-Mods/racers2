@@ -225,7 +225,7 @@ WaterFall::WaterFall(WaterFallTemplate* p_template) : GameObject(e_gameObjectCla
 	m_center.m_z = 0.0f;
 }
 
-void WaterFall::FindNamedObjects()
+inline void WaterFall::FindNamedObjects()
 {
 	m_model = m_data.m_modelName.m_data[0] != '\0' ? FindGameObjectByName(m_data.m_modelName.m_data, 1, NULL) : NULL;
 	m_sheet = m_data.m_sheetName.m_data[0] != '\0' ? FindGameObjectByName(m_data.m_sheetName.m_data, 1, NULL) : NULL;
@@ -718,9 +718,8 @@ void WaterFall::CreateWaterSplashes()
 				particle->m_color = LR2_LE_WORD(*(LegoU32*) m_color);
 				particle->m_age = RoundWaterFallValue(StepWaterFallRandom() * 65536.0f);
 				LegoFloat step = 1000.0f / g_simulationStepMilliseconds * 0.0025f;
-				particle->m_ageStep = RoundWaterFallValue(
-					(StepWaterFallRandom() * step + step) * 65536.0f * (256.0f / (3.14159274f + 3.14159274f))
-				);
+				particle->m_ageStep =
+					RoundWaterFallValue((StepWaterFallRandom() * step + step) * 65536.0f * (256.0f / (g_pi + g_pi)));
 				particle->m_rise = StepWaterFallRandom() * 2.0f + 3.5f;
 			}
 		}

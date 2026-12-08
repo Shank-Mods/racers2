@@ -35,7 +35,7 @@ static FoyerCacheModelTemplate g_playerFoyerTemplate;
 static void InitializeDefaultSizeFoyerTemplate();
 static void InitializePlayerFoyerTemplate();
 
-static GameObjectTemplate* GetDefaultSizeFoyerTemplate()
+inline static GameObjectTemplate* GetDefaultSizeFoyerTemplate()
 {
 	static LegoBool32 initialized;
 	if (!initialized) {
@@ -52,7 +52,7 @@ GameObjectTemplate* GetMechRacerBodyTemplate()
 	return GetDefaultSizeFoyerTemplate();
 }
 
-static GameObjectTemplate* GetPlayerFoyerTemplate()
+inline static GameObjectTemplate* GetPlayerFoyerTemplate()
 {
 	static LegoBool32 initialized;
 	if (!initialized) {
@@ -81,7 +81,7 @@ static GameObject* CreateCharacterVisual(CharacterVisualTemplate* p_template)
 	return (GameObject*) visual;
 }
 
-static void PrepareCharacterParts(
+inline static void PrepareCharacterParts(
 	const LegoChar* p_name,
 	CharacterVisualTemplate* p_template,
 	LegoBool32 p_duplicateHead,
@@ -113,7 +113,7 @@ static void* LoadCharacterVisual(
 	return *object != NULL ? (void*) ((LegoMiniFig*) *object)->m_body : NULL;
 }
 
-static void* LoadTemplateInstance(
+inline static void* LoadTemplateInstance(
 	FoyerAssetCache* p_cache,
 	LegoU32 p_slot,
 	GameObjectTemplate* p_template,

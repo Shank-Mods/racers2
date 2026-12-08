@@ -21,7 +21,7 @@ void AudioService::Update(LegoU32)
 		return;
 	}
 
-	m_elapsedTime = this->GetAudioFrameDuration();
+	m_elapsedTime = GetAudioFrameDuration();
 	this->ProcessAudioSourceFrames();
 	this->UpdateAudioDeviceBuffers();
 	this->UpdateAudioSourceOutputs();

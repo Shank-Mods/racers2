@@ -4159,6 +4159,135 @@ freezing at race start, end and in battle and bonus games, and the free
 paths (world, renderer buffers, terrain, shadows, animation players, model
 skin, file open).
 
+### Round 12 (2026-12-08): retail sizes, g_pi, file-local inlines
+
+Built on 8d6788a6. Scratch in `E:\lr2-work\handmatch12`. `scr` holds round
+11's helpers and these new ones:
+- `sizescan.py` / `addsizes.py`: retail function ends found by scanning for
+  `ret`.
+- `splitchk.py`
+- `pispecs.py`: pi literal -> `g_pi` greedy specs.
+- `inlspecs.py` / `inlmem.py`: `inline` greedy specs for file-local helpers
+  and single-file members.
+- `bmark.py`: systemic markers per diff.
+- `xrefs.py`
+- `variants.py`
+
+**Exact (non-STUB) 3351 -> 3363 (+12 exact; 12 promoted). compare.py
+3375/6613 -> 3387/6613 ("Verified 2586 implemented FUNCTION claims: 2565
+exact, 21 reviewed near matches" -> "2598 ...: 2577 exact, 21"). Exact
+code bytes 137,680 -> 141,175 (16.4% -> 16.8%).** compare.py exited 0 and
+compare_progress stayed at 3016/3016 after every batch; portable_check was
+clean.
+
+Exact:
+- DisplayRenderer::InitializeDefaultRenderStates (62.4, 1084 bytes)
+- AudioService::Initialize (80.3)
+- CharacterVisual::UpdateCharacterDrivingAnimation (92.0)
+- CollisionBox::GetMinimum and CollisionBox::GetMaximum (82.7)
+- BitmapFontSet::~BitmapFontSet (0)
+- InitializeNpcTextLineOffset, InitializeNpcTextPortraitSize,
+  InitializeNpcTextPosition and InitializeNpcTextBorderSize (25)
+- IsFoyerSceneParserAtEnd
+- ParseFoyerSceneNumber
+
+Rises:
+- TakeWheelContact 26.5 -> 78.0
+- SpatialAxisIndex::UpdateFirst/Second 10.4 -> 68.0
+- SpatialPairList::CanPair 36.1 -> 81.5
+- InitializeFoyerSceneAction2/3 about 28 -> 93
+- EventListBuild 61.6 -> 95.6
+- LoadDefaultSizeFoyerAsset 16 -> 74.7
+- SplineObject::SplineObject 35.5 -> 77.0
+- BonusPickup::SetState 80.6 -> 92.8
+- CarWheel::UpdateSpin 82.9 -> 90.3
+- AudioService::Restart 70.7 -> 80.3
+- InputDeviceService::Initialize 89.4 -> 97.1
+- Terrain::AddTileVertexPositions 88.8 -> 94.1
+- Terrain2ShutDownObject 89.3 -> 93.3
+- DrawFoyerSceneCircles +16.6
+- EffectFlaresDraw +8.3
+
+Systemic causes found:
+- **File-local helpers without `inline`.** A static or unnamed-namespace
+  helper without `inline` is never expanded by /Ob1, so retail's inlined
+  copies show up as calls in ours. A greedy pass over 352 such helpers kept
+  26. A second pass over 9 members used in only one .cpp kept 5.
+- **pi literals.** Retail loads the header const `g_pi` (`fld g_pi; fadd
+  st,st` for 2 pi). A greedy pass changed 20 sites in 14 files.
+- **Retail sizes.** 84 sizes were added to `reccmp/function-sizes.csv`.
+  Each one is a retail body that ends in `ret` and is at most max(16, 8%)
+  longer than ours. Before this, the compare cut the retail body short and
+  over-scored it. 11 STUBs dropped honestly: MechAIObject::ReturnToRoute
+  46 -> 33, SecondaryBrickBuilder::SettleBuiltCar 86 -> 81, the
+  StartLightsManager constructor 97 -> 94 and 8 smaller ones.
+
+Changes worth knowing:
+- The render-state calls in InitializeDefaultRenderStates are mixed.
+  FILLMODE..FOGEND use ApplyCachedRenderState (inline) and the rest use
+  SetCachedRenderState (call), which is where retail's inline budget ran
+  out.
+- `WheelObject::GetWheelParent` is a member (0x004cca50). Its callers were
+  updated.
+- `AudioService::GetAudioFrameDuration` is static.
+- The Construct*AudioProvider adapters are gone. Placement `new` is used
+  directly instead.
+- The Keyboard and Mouse constructors are inline in inputservice.cpp.
+- `SourceVertexBuffer::WritePosition` writes without advancing the cursor.
+- `HideBonusPickupFlags` / `ShowBonusPickupFlags` (bonuspickup.cpp).
+- In EventListBuild, the block parsers are called through
+  DecompThiscallFunctionVoid. The case order follows retail's jump table;
+  the mapping was checked and is unchanged.
+
+Tried and left:
+- DecompThiscall on InputDeviceService::Initialize's findDevice and on
+  EnterCharacterIdleMode's SetFoyerAnimationLayerValues. Both made the
+  match worse.
+- Inline constructors for RendererDefaultRecord / RendererDefaultSlot in
+  rendererrecords.h. LoadCharacterFaceTextures dropped from 100 to 98.
+- AddArrow, WaterCourseTemplate and SetAlphaBlendMode. These are scheduling
+  or structural differences.
+- The permuter on AddTileVertexPositions (5 minutes, no gain).
+
+Behaviour changes:
+- AudioService::Initialize no longer clears `m_unk0x24ba4` (retail leaves
+  it).
+- In AddTileVertexPositions, the last corner of the level -1 case no longer
+  advances the vertex cursor (retail). This only affects occlusion vertex
+  generation.
+- CollisionBox::GetMinimum/GetMaximum sum the axes in order 0, 1, 2. Float
+  rounding can differ in the last bit. Round 9 recorded this as equivalent.
+- The driving animation's collision scale is rounded to float, as in
+  retail.
+- EventListBuild's temp-buffer label is now retail's
+  "cEventList::Build - temp mem buffer". It was "cEventList: Build". This is
+  a debug label only.
+- `g_pi` holds the same value as the literals it replaces.
+- Adding `inline` does not change behaviour.
+
+The playtest fixes were left alone: HasActiveSlot, GetFoyerInputMask,
+StartLightsManager::LoadSounds, MapPosition, HandleKeyboardInput and
+EnsureSprite. MoveCarWheel changed only in that it now calls the
+GetWheelParent member.
+
+Worth a look in game:
+- collisions between cars and objects
+- terrain occlusion and level unload
+- keyboard and mouse start-up
+- the minifig's driving and idle animation
+- audio start-up and changing the sound quality
+- car wheel spin
+- bonus pickups appearing and disappearing
+- render states on the first frame
+- foyer cutscene scripts
+- weapons, explosions, flares, waterfalls and steam
+- NPC text boxes
+- foyer actor loading
+- controller tasks in the foyer
+- wheel contact and collision pairing (the spatial index)
+- spline objects
+- the font set release
+
 ### Round 11 (2026-12-08): large near-matches, by bytes to gain
 
 Built on 41ccafd6. Scratch in `E:\lr2-work\handmatch11` (`scr` holds round
@@ -4491,6 +4620,23 @@ and the foyer reset events.
 - **Sizes through jump tables** (round 11): a function whose jump tables
   follow it needs its size in `reccmp/function-sizes.csv`, or the compare
   cuts it short.
+- **Float sums in retail's order** (round 12): `a*x + b*y + c*z` must keep
+  retail's operand order (CollisionBox::GetMinimum sums axes 0, 1, 2).
+- **pi is `g_pi`** (round 12): retail loads the header const from
+  util/types.h, `g_pi + g_pi` for two pi, not literals.
+- **File-local helpers need `inline`** (round 12): VC6 /Ob1 never expands a
+  `static` or unnamed-namespace function without `inline`; a call to it
+  where retail has the body inline is the sign. The same holds for members
+  defined out of class in the .cpp.
+- **Render-state cache by budget** (round 12): long state lists switch from
+  ApplyCachedRenderState (inline) to SetCachedRenderState (call) where the
+  inline budget ran out; find the switch point in the retail listing.
+- **Static when `this` is unused** (round 12): a member that never touches
+  `this` and is called with no ecx set up in retail is `static`
+  (AudioService::GetAudioFrameDuration).
+- **Retail sizes by `ret` scan** (round 12): `scr/sizescan.py` finds retail
+  bodies longer than ours that end in `ret`; adding their sizes stops the
+  compare over-scoring a short draft.
 
 ## Functions improved
 

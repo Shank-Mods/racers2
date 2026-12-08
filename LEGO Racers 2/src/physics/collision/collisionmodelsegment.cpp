@@ -244,7 +244,7 @@ LegoBool32 CollisionCompoundTriangles::CollectCompoundSphereContacts(
 // Walks a tree split on one axis: p_start is the first split position,
 // p_minimum..p_maximum the box along that axis. p_leafRange chooses how the
 // leaves are added (the two retail cases differ).
-static void QueryCompoundLine(
+inline static void QueryCompoundLine(
 	CollisionCompoundTriangles* p_tree,
 	LegoFloat p_start,
 	LegoFloat p_minimum,

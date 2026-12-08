@@ -19,12 +19,12 @@ struct CinematicCameraView : GameObject {
 };
 DECOMP_STATIC_ASSERT(offsetof(CinematicCameraView, m_position) == 0x58);
 
-static LegoBool32 CinematicCameraCanSee(GameObject* p_camera, const Vector3* p_point)
+inline static LegoBool32 CinematicCameraCanSee(GameObject* p_camera, const Vector3* p_point)
 {
 	return ((const CinematicCameraDispatch*) p_camera->m_vtable)->m_canSee(p_camera, NULL, p_point);
 }
 
-static LegoFloat DistanceSquared(const Vector3& p_first, const Vector3& p_second)
+inline static LegoFloat DistanceSquared(const Vector3& p_first, const Vector3& p_second)
 {
 	LegoFloat x = p_first.m_x - p_second.m_x;
 	LegoFloat y = p_first.m_y - p_second.m_y;
