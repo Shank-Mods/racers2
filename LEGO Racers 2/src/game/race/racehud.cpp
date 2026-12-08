@@ -374,13 +374,14 @@ void __fastcall CalculateRaceHudMapParameters(RaceHudManager* p_manager, void*)
 }
 
 // World position to an offset from the map sprite's centre, clamped to it.
+// The second coordinate is x * axis1 - z * axis0, as retail computes it.
 // STUB: LEGORACERS2 0x0042d5f0
 void RaceHudManager::MapPosition(const Vector3* p_position, LegoFloat* p_result)
 {
 	LegoFloat x = p_position->m_x - m_mapOrigin[0];
 	LegoFloat z = p_position->m_z - m_mapOrigin[1];
 	p_result[0] = x * m_mapAxis[0] + z * m_mapAxis[1];
-	p_result[1] = z * m_mapAxis[0] - x * m_mapAxis[1];
+	p_result[1] = x * m_mapAxis[1] - z * m_mapAxis[0];
 	p_result[0] = m_mapScale[0] * p_result[0];
 	p_result[1] = m_mapScale[1] * p_result[1];
 	if (p_result[0] < 0.0f) {
