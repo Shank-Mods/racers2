@@ -5,6 +5,11 @@
 
 class FoyerManager : public GameObject {
 public:
+	void NotifyStorySceneStarted(LegoS32 p_scene);
+	void SetSceneTransition(LegoU32 p_mode);
+	void ApplySceneOverlay(LegoS32 p_overlay);
+	void ExitScene();
+	void ResetInputMode(LegoU32 p_mode);
 	FoyerManager(GameObjectTemplate* p_template);
 
 	LegoU32 m_state;                // 0x58
@@ -63,6 +68,5 @@ LegoU32 __fastcall FoyerManagerUpdateObject(GameObject*, void*, LegoFloat p_elap
 void __fastcall FoyerManagerInitialize(GameObject*, void*);
 void __fastcall StartFoyerManager(GameObject*, void*);
 void __fastcall QuitFoyerManager(GameObject*, void*);
-void __fastcall NotifyFoyerStorySceneStarted(GameObject*, void*, LegoS32 p_scene);
 
 #endif // LR2_FOYERMANAGER_H

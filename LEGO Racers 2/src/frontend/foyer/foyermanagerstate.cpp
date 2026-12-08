@@ -21,13 +21,11 @@
 #include <math.h>
 #include <stdio.h>
 
-void __fastcall SetFoyerSceneTransition(GameObject*, void*, LegoU32);
 void __fastcall EnterSecondaryManagerMode(GameObject*, void*, LegoU32);
 void __fastcall ResetFoyerSceneStateObjects(GameObject*, void*); // 00433090
 
 GameObject* __cdecl FindGameObjectByName(const LegoChar*, LegoU32, const LegoU32*);
 LegoU32 __fastcall IsFoyerModeUnlocked(void*, void*, LegoU32);
-void __fastcall SetFoyerSceneTransition(GameObject*, void*, LegoU32);
 static GameObject* __fastcall GetFoyerSceneEventObject(FoyerSceneResource*, void*, LegoU32);
 
 // GLOBAL: LEGORACERS2 0x0056cb80
@@ -125,7 +123,7 @@ void __fastcall ResetFoyerSceneState(void* p_settings, void*, LegoU32 p_mode)
 // FUNCTION: LEGORACERS2 0x00411e50
 void __fastcall CompleteFoyerSessionTransition(void* p_settings, void*)
 {
-	DecompThiscallFunctionVoid(&SetFoyerSceneTransition, g_gameController.m_foyerManager, 1);
+	((FoyerManager*) g_gameController.m_foyerManager)->SetSceneTransition(1);
 	*(LegoS32*) ((LegoU8*) p_settings + 0x1de8) = 3;
 	DecompThiscallFunctionVoid(&EnterSecondaryManagerMode, g_gameController.m_secondaryManager, 0x2e);
 	DecompThiscallFunctionVoid(&SetNpcTextManagerText, g_gameController.m_npcTextManager, 0, 0x35, -1.0f, 0);
@@ -265,11 +263,11 @@ void __fastcall ResetFoyerSceneStateObjects(GameObject* p_state, void*)
 }
 
 // FUNCTION: LEGORACERS2 0x0043aa60
-void __fastcall ExitFoyerScene(GameObject* p_manager, void*)
+void FoyerManager::ExitScene()
 {
 	DecompThiscallFunctionVoid(&StopControllerCdTrack, &g_gameController);
 	DecompThiscall(&g_inputService->m_vtable->poll, g_inputService, 0);
-	FoyerManager* manager = (FoyerManager*) p_manager;
+	FoyerManager* manager = this;
 	((LegoRacer*) manager->m_sceneState)->FreezePlayer(1);
 	DecompThiscallFunctionVoid(&ResetFoyerSceneStateObjects, (GameObject*) g_gameController.m_unk0x88);
 	DecompThiscallFunctionVoid(&ResetFoyerGameControllerState, &g_gameController);

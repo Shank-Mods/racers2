@@ -96,7 +96,6 @@ void ForkFoyerDebugNoteBonusVortex(const Vector3* p_position, LegoS32 p_state)
 	}
 }
 
-void __fastcall ResetFoyerInputMode(GameObject* p_object, void*, LegoU32 p_mode);
 void __fastcall SetSecondaryTrackProgress(LegoU32* p_progress, void*, LegoU32 p_world, LegoU32 p_track);
 
 static void AppendFoyerWarpLog(const LegoChar* p_line)
@@ -192,7 +191,7 @@ static void ForkFoyerDebugUpdateBody(FoyerManager* p_manager)
 			AppendFoyerWarpLog(line);
 			story = story + 1;
 		}
-		ResetFoyerInputMode((GameObject*) p_manager, NULL, 1); // point the arrow at the next goal
+		((FoyerManager*) p_manager)->ResetInputMode(1); // point the arrow at the next goal
 	}
 
 	LegoBool32 spotDown = IsWarpKeyDown(VK_F6) || ForkTestHooksScriptKeyDown(0x40);

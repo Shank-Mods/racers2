@@ -1,3 +1,4 @@
+#include "frontend/foyer/foyermanager.h"
 #include "frontend/preview/secondarycarselector.h"
 #include "frontend/preview/secondarycharacterselector.h"
 #include "frontend/secondary/secondarybrickresources.h"
@@ -401,7 +402,6 @@ static LegoU32 __stdcall GetSecondaryVoiceMask(LegoS32);
 void __fastcall SetSecondarySessionName(void*, void*, const GameControllerName*, LegoS32);
 static void __fastcall SetSecondarySessionCharacter(void*, void*, const LegoU32*, LegoU32, LegoS32);
 static void __fastcall SetSecondarySessionCar(void*, void*, const GameControllerItemBlock*, LegoS32, LegoS32);
-void __fastcall SetFoyerSceneTransition(GameObject*, void*, LegoU32);
 
 static void __fastcall UnlockSecondaryTrackProgress(LegoU32*, void*);
 static void __fastcall UnlockSecondaryBonusProgress(LegoU32*, void*);
@@ -1796,7 +1796,7 @@ void StoryManager::FinishSecondarySelection()
 	default:
 		return;
 	}
-	DecompThiscallFunctionVoid(&SetFoyerSceneTransition, g_gameController.m_foyerManager, 0);
+	((FoyerManager*) g_gameController.m_foyerManager)->SetSceneTransition(0);
 	mode = -1;
 }
 
