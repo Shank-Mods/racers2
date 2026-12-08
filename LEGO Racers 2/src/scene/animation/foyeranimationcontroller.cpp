@@ -16,15 +16,15 @@ static GameObject* __fastcall DestroyFoyerAnimationController(GameObject*, void*
 static LegoU32 __fastcall AnimMasterGetObjectSize(GameObject*, void*);
 static void __fastcall InitializeFoyerAnimationController(GameObject* p_object, void*)
 {
-	((FoyerAnimationController*) p_object)->Initialize();
+	((AnimMaster*) p_object)->Initialize();
 }
 static void __fastcall RemoveFoyerAnimationController(GameObject* p_object, void*)
 {
-	((FoyerAnimationController*) p_object)->Remove();
+	((AnimMaster*) p_object)->Remove();
 }
 static LegoU32 __fastcall UpdateFoyerAnimationController(GameObject* p_object, void*, LegoFloat p_step)
 {
-	return ((FoyerAnimationController*) p_object)->Update(p_step);
+	return ((AnimMaster*) p_object)->Update(p_step);
 }
 
 // Retail object dispatch: 0x00536604, all 21 slots.
@@ -54,8 +54,7 @@ const FoyerAnimationControllerDispatch g_foyerAnimationControllerDispatch = {
 };
 
 // FUNCTION: LEGORACERS2 0x004c51b0
-FoyerAnimationController::FoyerAnimationController(FoyerTemplateInstance* p_parent, void* p_parsed)
-	: GameObject(e_gameObjectClass7, NULL, NULL)
+AnimMaster::AnimMaster(FoyerTemplateInstance* p_parent, void* p_parsed) : GameObject(e_gameObjectClass7, NULL, NULL)
 {
 	m_vtable = &g_foyerAnimationControllerDispatch.m_object;
 	m_parent = p_parent;
@@ -73,7 +72,7 @@ static LegoU32 __fastcall AnimMasterGetObjectSize(GameObject*, void*)
 // FUNCTION: LEGORACERS2 0x004c5200
 static GameObject* __fastcall DestroyFoyerAnimationController(GameObject* p_object, void*, LegoU32 p_flags)
 {
-	((FoyerAnimationController*) p_object)->~FoyerAnimationController();
+	((AnimMaster*) p_object)->~AnimMaster();
 	if (p_flags & 1) {
 		FreeHeapMemory(p_object);
 	}
@@ -81,13 +80,13 @@ static GameObject* __fastcall DestroyFoyerAnimationController(GameObject* p_obje
 }
 
 // FUNCTION: LEGORACERS2 0x004c5220
-FoyerAnimationController::~FoyerAnimationController()
+AnimMaster::~AnimMaster()
 {
 	m_vtable = &g_foyerAnimationControllerDispatch.m_object;
 }
 
 // STUB: LEGORACERS2 0x004c5230
-void FoyerAnimationController::Initialize()
+void AnimMaster::Initialize()
 {
 	GameObject::Initialize();
 	m_skeletonCount = m_parent->m_skeletonCount;
@@ -106,7 +105,7 @@ void FoyerAnimationController::Initialize()
 }
 
 // STUB: LEGORACERS2 0x004c52e0
-void FoyerAnimationController::Remove()
+void AnimMaster::Remove()
 {
 	ReleaseBindings();
 	ReleaseFoyerAnimationMasterCache();
@@ -122,7 +121,7 @@ void FoyerAnimationController::Remove()
 }
 
 // STUB: LEGORACERS2 0x004c5340
-LegoU32 FoyerAnimationController::Update(LegoFloat p_step)
+LegoU32 AnimMaster::Update(LegoFloat p_step)
 {
 	if (m_mode != 1) {
 		if (m_mode != 2) {
@@ -141,7 +140,7 @@ LegoU32 FoyerAnimationController::Update(LegoFloat p_step)
 
 // PS2 cAnimMaster::SetupAllAnimsInSkeleton.
 // STUB: LEGORACERS2 0x004c53a0
-void FoyerAnimationController::SetupAllAnimsInSkeleton()
+void AnimMaster::SetupAllAnimsInSkeleton()
 {
 	void* parsed = m_parsedTemplate;
 	const LegoChar* path = (const LegoChar*) m_parent->m_templatePayload;
@@ -178,7 +177,7 @@ void FoyerAnimationController::SetupAllAnimsInSkeleton()
 }
 
 // FUNCTION: LEGORACERS2 0x004c54f0
-void FoyerAnimationController::RetainBindings()
+void AnimMaster::RetainBindings()
 {
 	for (LegoS32 i = 0; i < m_trackCount; ++i) {
 		m_cache->ActivateAnim(m_tracks[i]);
@@ -186,7 +185,7 @@ void FoyerAnimationController::RetainBindings()
 }
 
 // FUNCTION: LEGORACERS2 0x004c5530
-void FoyerAnimationController::ReleaseBindings()
+void AnimMaster::ReleaseBindings()
 {
 	for (LegoS32 i = m_trackCount - 1; i >= 0; --i) {
 		m_cache->Release(m_tracks[i]);
@@ -194,7 +193,7 @@ void FoyerAnimationController::ReleaseBindings()
 }
 
 // FUNCTION: LEGORACERS2 0x004c5750
-void FoyerAnimationController::AdvancePlayers(LegoFloat p_step, LegoU32 p_quaternions)
+void AnimMaster::AdvancePlayers(LegoFloat p_step, LegoU32 p_quaternions)
 {
 	for (LegoS32 i = 0; i < 4; ++i) {
 		if (m_players[i]->m_state != 0) {
@@ -204,7 +203,7 @@ void FoyerAnimationController::AdvancePlayers(LegoFloat p_step, LegoU32 p_quater
 }
 
 // STUB: LEGORACERS2 0x004c57d0
-void FoyerAnimationController::ApplyBlendedPose(LegoU32 p_quaternions)
+void AnimMaster::ApplyBlendedPose(LegoU32 p_quaternions)
 {
 	FoyerAnimationPlayer* players[4];
 	LegoFloat weights[4];
@@ -232,7 +231,7 @@ void FoyerAnimationController::ApplyBlendedPose(LegoU32 p_quaternions)
 }
 
 // STUB: LEGORACERS2 0x004c58c0
-void FoyerAnimationController::ApplyPose(LegoU32 p_quaternions, const FoyerAnimationPlayer* p_player)
+void AnimMaster::ApplyPose(LegoU32 p_quaternions, const FoyerAnimationPlayer* p_player)
 {
 	m_parent->m_state |= 1;
 	const FoyerAnimationPose* pose = p_player == NULL ? &m_pose : &p_player->m_pose;
@@ -266,7 +265,7 @@ static LegoU32 EqualOrUnordered(LegoFloat p_first, LegoFloat p_second)
 }
 
 // STUB: LEGORACERS2 0x004c59b0
-void FoyerAnimationController::BlendPoses(
+void AnimMaster::BlendPoses(
 	const FoyerAnimationPose* p_first,
 	const FoyerAnimationPose* p_second,
 	LegoFloat p_alpha,
@@ -305,7 +304,7 @@ void FoyerAnimationController::BlendPoses(
 }
 
 // STUB: LEGORACERS2 0x004c5b50
-void FoyerAnimationController::EnsureRunLoop()
+void AnimMaster::EnsureRunLoop()
 {
 	if (m_defaultAnimationBound != 1) {
 		FoyerAnimationControllerView* view = (FoyerAnimationControllerView*) this;

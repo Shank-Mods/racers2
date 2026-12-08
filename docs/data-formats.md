@@ -341,7 +341,7 @@ Bones start at 0x30 in every retail file, tracks after them. A bone is 0x20 byte
 `.bsa` file name without extension) padded with exporter garbage; the
 last 8 bytes are not read. Converted: the seven header words and the bones
 (`SwapSkeletonFile`, in `FoyerTemplateInstance::Initialize` and, when it
-reads the file itself, `FoyerAnimationController::SetupAllAnimsInSkeleton`).
+reads the file itself, `AnimMaster::SetupAllAnimsInSkeleton`).
 
 BSA (150 files): a 0x20 header then frames.
 

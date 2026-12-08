@@ -4256,16 +4256,16 @@ measure runtime completeness.
 | `0x004c5110` | `ExpandOverlayGlyphSequence` | 44.86% | Work in progress |
 | `0x004c5190` | `$CRT_CPP_Initializer(1606)` | 100.00% | Verified exact |
 | `0x004c51a0` | `Static initializer for g_twoPi` | 100.00% | Verified exact |
-| `0x004c51b0` | `FoyerAnimationController::FoyerAnimationController` | 100.00% | Verified exact |
+| `0x004c51b0` | `AnimMaster::AnimMaster` | 100.00% | Verified exact |
 | `0x004c51f0` | `AnimMasterGetObjectSize` | 100.00% | Verified exact |
 | `0x004c5200` | `DestroyFoyerAnimationController` | 100.00% | Verified exact |
-| `0x004c5220` | `FoyerAnimationController::~FoyerAnimationController` | 100.00% | Verified exact |
-| `0x004c5230` | `FoyerAnimationController::Initialize` | 80.90% | Work in progress |
-| `0x004c52e0` | `FoyerAnimationController::Remove` | 58.06% | Work in progress |
-| `0x004c5340` | `FoyerAnimationController::Update` | 17.14% | Work in progress |
-| `0x004c53a0` | `FoyerAnimationController::SetupAllAnimsInSkeleton` | 72.80% | Work in progress |
-| `0x004c54f0` | `FoyerAnimationController::RetainBindings` | 100.00% | Verified exact |
-| `0x004c5530` | `FoyerAnimationController::ReleaseBindings` | 100.00% | Verified exact |
+| `0x004c5220` | `AnimMaster::~AnimMaster` | 100.00% | Verified exact |
+| `0x004c5230` | `AnimMaster::Initialize` | 80.90% | Work in progress |
+| `0x004c52e0` | `AnimMaster::Remove` | 58.06% | Work in progress |
+| `0x004c5340` | `AnimMaster::Update` | 17.14% | Work in progress |
+| `0x004c53a0` | `AnimMaster::SetupAllAnimsInSkeleton` | 72.80% | Work in progress |
+| `0x004c54f0` | `AnimMaster::RetainBindings` | 100.00% | Verified exact |
+| `0x004c5530` | `AnimMaster::ReleaseBindings` | 100.00% | Verified exact |
 | `0x004c5560` | `FoyerAnimationControllerView::FindFoyerAnimationTrack` | 37.25% | Work in progress |
 | `0x004c55f0` | `StartFoyerAnimation` | 25.00% | Work in progress |
 | `0x004c5640` | `FoyerAnimationControllerView::ApplyFoyerAnimationTrack` | 58.33% | Work in progress |
@@ -4275,12 +4275,12 @@ measure runtime completeness.
 | `0x004c56e0` | `SetFoyerAnimationLayerValueReordered` | 100.00% | Verified exact |
 | `0x004c5700` | `FoyerAnimationControllerView::GetFoyerAnimationLayerValue` | 100.00% | Verified exact |
 | `0x004c5720` | `SetFoyerAnimationBlend` | 100.00% | Verified exact |
-| `0x004c5750` | `FoyerAnimationController::AdvancePlayers` | 100.00% | Verified exact |
+| `0x004c5750` | `AnimMaster::AdvancePlayers` | 100.00% | Verified exact |
 | `0x004c5790` | `ClearFoyerSceneTargetTransientBindings` | 15.79% | Work in progress |
-| `0x004c57d0` | `FoyerAnimationController::ApplyBlendedPose` | 38.79% | Work in progress |
-| `0x004c58c0` | `FoyerAnimationController::ApplyPose` | 14.86% | Work in progress |
-| `0x004c59b0` | `FoyerAnimationController::BlendPoses` | 14.95% | Work in progress |
-| `0x004c5b50` | `FoyerAnimationController::EnsureRunLoop` | 83.87% | Work in progress |
+| `0x004c57d0` | `AnimMaster::ApplyBlendedPose` | 38.79% | Work in progress |
+| `0x004c58c0` | `AnimMaster::ApplyPose` | 14.86% | Work in progress |
+| `0x004c59b0` | `AnimMaster::BlendPoses` | 14.95% | Work in progress |
+| `0x004c5b50` | `AnimMaster::EnsureRunLoop` | 83.87% | Work in progress |
 | `0x004c5b90` | `$CRT_CPP_Initializer(1608)` | 100.00% | Verified exact |
 | `0x004c5ba0` | `Static initializer for g_twoPi` | 100.00% | Verified exact |
 | `0x004c5bb0` | `ModelResource::GenerateModelShadowData` | 36.86% | Work in progress |

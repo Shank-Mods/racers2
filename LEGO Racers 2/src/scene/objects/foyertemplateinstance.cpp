@@ -73,7 +73,7 @@ void FoyerTemplateInstance::Initialize()
 		void* parsed = heap->AllocateFromEnd(length, "skeleton buffer space");
 		file.Read(parsed, length, 1);
 #if LR2_SWAP_ON_LOAD
-		SwapSkeletonFile(parsed, length); // also read by FoyerAnimationController::SetupAllAnimsInSkeleton
+		SwapSkeletonFile(parsed, length); // also read by AnimMaster::SetupAllAnimsInSkeleton
 #endif
 		m_skeletonCount = *(LegoS32*) ((LegoU8*) parsed + 0x10);
 		m_attachmentSkeletonIndex = *(LegoS32*) ((LegoU8*) parsed + 0x20);
@@ -90,8 +90,7 @@ void FoyerTemplateInstance::Initialize()
 			(m_skeletons + i)->BindFoyerSkeletonRecord(definition, this);
 		}
 		void* childStorage = AllocateHeapMemory(0x1ac);
-		m_animationChild =
-			childStorage == NULL ? NULL : (GameObject*) new (childStorage) FoyerAnimationController(this, parsed);
+		m_animationChild = childStorage == NULL ? NULL : (GameObject*) new (childStorage) AnimMaster(this, parsed);
 		DecompThiscallVoid(&m_animationChild->m_vtable->m_initialize, m_animationChild);
 		m_animationChild->m_flags |= 0x400000;
 		heap->Free(parsed);

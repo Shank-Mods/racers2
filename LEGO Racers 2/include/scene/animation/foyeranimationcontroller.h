@@ -5,9 +5,10 @@
 #include "scene/animation/foyeranimationmaster.h"
 
 struct FoyerTemplateInstance;
-struct FoyerAnimationController : GameObject {
-	FoyerAnimationController(FoyerTemplateInstance*, void*);
-	~FoyerAnimationController();
+// PS2 AnimMaster; called FoyerAnimationController before round 10.
+struct AnimMaster : GameObject {
+	AnimMaster(FoyerTemplateInstance*, void*);
+	~AnimMaster();
 	void Initialize();
 	void Remove();
 	LegoU32 Update(LegoFloat);
@@ -33,10 +34,10 @@ struct FoyerAnimationController : GameObject {
 	LegoS32 m_tracks[64];   // 0xa8
 	void* m_parsedTemplate; // 0x1a8
 };
-DECOMP_SIZE_ASSERT(FoyerAnimationController, 0x1ac);
-DECOMP_STATIC_ASSERT(offsetof(FoyerAnimationController, m_pose) == 0x60);
-DECOMP_STATIC_ASSERT(offsetof(FoyerAnimationController, m_players) == 0x90);
-DECOMP_STATIC_ASSERT(offsetof(FoyerAnimationController, m_parsedTemplate) == 0x1a8);
+DECOMP_SIZE_ASSERT(AnimMaster, 0x1ac);
+DECOMP_STATIC_ASSERT(offsetof(AnimMaster, m_pose) == 0x60);
+DECOMP_STATIC_ASSERT(offsetof(AnimMaster, m_players) == 0x90);
+DECOMP_STATIC_ASSERT(offsetof(AnimMaster, m_parsedTemplate) == 0x1a8);
 struct FoyerAnimationControllerDispatch {
 	GameObjectDispatchView m_object;
 	GameObjectDispatchView::Value m_getObjectSize;
