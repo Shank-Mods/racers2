@@ -88,13 +88,9 @@ void ModelResource::SetCollisionData(void* p_data, LegoU32 p_bytes)
 	m_collisionData = p_data;
 }
 
+// PS2 cModel::Read.
 // STUB: LEGORACERS2 0x004a7d40
-ModelResource* __cdecl LoadModelResource(
-	const LegoChar* p_path,
-	LegoS32 p_loadCollision,
-	LegoS32 p_uncached,
-	LegoU32 p_flags
-)
+ModelResource* __cdecl ModelRead(const LegoChar* p_path, LegoS32 p_loadCollision, LegoS32 p_uncached, LegoU32 p_flags)
 {
 	if (p_uncached == 0) {
 		ModelResource* cached = g_modelResourceCache.Find(p_path);
@@ -116,7 +112,7 @@ ModelResource* __cdecl LoadModelResource(
 	LegoU32 tag;
 	g_displayRenderer->SetResourceLoadMode(1);
 	LegoU32 bytes;
-	DecompThiscallFunctionVoid(&ReadModelResourceGeometry, model, p_path, &file, p_uncached, p_flags);
+	DecompThiscallFunctionVoid(&ModelReadModel, model, p_path, &file, p_uncached, p_flags);
 	LegoBool32 regenerateCollision = FALSE;
 	while (file.Read(&tag, 4, 1) != 0 && tag != 0 && file.Read(&bytes, 4, 1)) {
 #if LR2_SWAP_ON_LOAD

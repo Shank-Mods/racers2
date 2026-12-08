@@ -229,7 +229,7 @@ static const StartLightsListenerDispatch g_startLightsListenerDispatch = {
 GameObject* __fastcall DestroyStartLightsManager(GameObject*, void*, LegoU32);
 void __fastcall InitializeStartLightsManager(GameObject*, void*);
 LegoU32 __fastcall UpdateStartLightsManager(GameObject*, void*, LegoU32);
-void __fastcall RemoveStartLightsManager(GameObject*, void*);
+void __fastcall StartLightsManagerShutDownObject(GameObject*, void*);
 void __fastcall DrawStartLightsManager(GameObject*, void*);
 static LegoU32 __fastcall GetStartLightsManagerSize(GameObject*, void*)
 {
@@ -247,26 +247,16 @@ struct StartLightsManagerDispatch {
 
 // GLOBAL: LEGORACERS2 0x0052f8ac
 static const StartLightsManagerDispatch g_startLightsManagerDispatch = {
-	{&DestroyStartLightsManager,
-	 &GameObjectBaseApplyChildTransform,
-	 &GameObjectBaseNoOp,
-	 &GameObjectBaseNoOp,
-	 &InitializeStartLightsManager,
-	 &GameObjectBaseTrue,
-	 &UpdateStartLightsManager,
-	 &RemoveStartLightsManager,
-	 &GameObjectBaseZero,
-	 &GameObjectBaseZero,
-	 &GameObjectBaseNoOp,
-	 &GameObjectBaseNoOp,
-	 &DrawStartLightsManager,
-	 &GameObjectBaseNoOpOneArgument,
-	 &GameObjectBaseZero,
-	 &GameObjectBaseNoOpTwoArguments,
-	 &GameObjectBaseZero,
-	 &GameObjectBaseZeroTwoArguments,
-	 &GameObjectBaseUpdateRegion,
-	 &GameObjectBaseNoOpOneArgument},
+	{&DestroyStartLightsManager,    &GameObjectBaseApplyChildTransform,
+	 &GameObjectBaseNoOp,           &GameObjectBaseNoOp,
+	 &InitializeStartLightsManager, &GameObjectBaseTrue,
+	 &UpdateStartLightsManager,     &StartLightsManagerShutDownObject,
+	 &GameObjectBaseZero,           &GameObjectBaseZero,
+	 &GameObjectBaseNoOp,           &GameObjectBaseNoOp,
+	 &DrawStartLightsManager,       &GameObjectBaseNoOpOneArgument,
+	 &GameObjectBaseZero,           &GameObjectBaseNoOpTwoArguments,
+	 &GameObjectBaseZero,           &GameObjectBaseZeroTwoArguments,
+	 &GameObjectBaseUpdateRegion,   &GameObjectBaseNoOpOneArgument},
 	&GetStartLightsManagerSize,
 	&AllocateStartLightParticles,
 	&UpdateStartLightParticles,
@@ -299,7 +289,7 @@ DECOMP_SIZE_ASSERT(StartOfRace, 0x68);
 
 GameObject* __fastcall DestroyStartOfRace(GameObject*, void*, LegoU32);
 void __fastcall InitializeStartOfRace(GameObject*, void*);
-void __fastcall RemoveStartOfRace(GameObject*, void*);
+void __fastcall StartOfRaceShutDownObject(GameObject*, void*);
 LegoU32 __fastcall UpdateStartOfRace(GameObject*, void*, LegoU32);
 static LegoU32 __fastcall GetStartOfRaceSize(GameObject*, void*)
 {
@@ -308,26 +298,16 @@ static LegoU32 __fastcall GetStartOfRaceSize(GameObject*, void*)
 
 // GLOBAL: LEGORACERS2 0x0052f964
 static const SizedGameObjectDispatch g_startOfRaceDispatch = {
-	{&DestroyStartOfRace,
-	 &GameObjectBaseApplyChildTransform,
-	 &GameObjectBaseNoOp,
-	 &GameObjectBaseNoOp,
-	 &InitializeStartOfRace,
-	 &GameObjectBaseTrue,
-	 &UpdateStartOfRace,
-	 &RemoveStartOfRace,
-	 &GameObjectBaseZero,
-	 &GameObjectBaseZero,
-	 &GameObjectBaseNoOp,
-	 &GameObjectBaseNoOp,
-	 &GameObjectBaseDrawChild,
-	 &GameObjectBaseNoOpOneArgument,
-	 &GameObjectBaseZero,
-	 &GameObjectBaseNoOpTwoArguments,
-	 &GameObjectBaseZero,
-	 &GameObjectBaseZeroTwoArguments,
-	 &GameObjectBaseUpdateRegion,
-	 &GameObjectBaseNoOpOneArgument},
+	{&DestroyStartOfRace,         &GameObjectBaseApplyChildTransform,
+	 &GameObjectBaseNoOp,         &GameObjectBaseNoOp,
+	 &InitializeStartOfRace,      &GameObjectBaseTrue,
+	 &UpdateStartOfRace,          &StartOfRaceShutDownObject,
+	 &GameObjectBaseZero,         &GameObjectBaseZero,
+	 &GameObjectBaseNoOp,         &GameObjectBaseNoOp,
+	 &GameObjectBaseDrawChild,    &GameObjectBaseNoOpOneArgument,
+	 &GameObjectBaseZero,         &GameObjectBaseNoOpTwoArguments,
+	 &GameObjectBaseZero,         &GameObjectBaseZeroTwoArguments,
+	 &GameObjectBaseUpdateRegion, &GameObjectBaseNoOpOneArgument},
 	&GetStartOfRaceSize
 };
 
@@ -791,7 +771,7 @@ static LegoU32 __fastcall UpdateRaceManager(GameObject* p_object, void*, LegoU32
 		// Builds the credits roll below the screen, hidden, then sets up.
 		RaceCreditsRoll* credits = (RaceCreditsRoll*) g_gameController.m_unk0xd8;
 		if (credits != NULL && credits->m_active == 0) {
-			BuildCreditsRoll(credits, NULL);
+			CreditsInitText(credits, NULL);
 			LegoFloat start = credits->m_start + 1.0f - credits->m_lines[0].m_record->m_positionY;
 			credits->m_active = 1;
 			LegoS32 line;
@@ -1088,8 +1068,9 @@ static inline CreditsLine* AddDisclaimerCredits(CreditsLine* p_line, const Credi
 // race manager's state 12 then moves the whole roll one screen down, and the
 // game controller scrolls it up while the race is replayed. Called with the
 // roll in ECX.
+// PS2 cCredits::InitText.
 // STUB: LEGORACERS2 0x0040c460
-void __fastcall BuildCreditsRoll(void* p_credits, void*)
+void __fastcall CreditsInitText(void* p_credits, void*)
 {
 	RaceCreditsRoll* credits = (RaceCreditsRoll*) p_credits;
 	credits->m_visibleTop[0] = 0.0f;
@@ -1790,8 +1771,9 @@ void __fastcall InitializeStartLightsManager(GameObject* p_object, void*)
 
 // Destroys the start light and releases the flare texture. PS2
 // StartLightsManager::ShutDownObject.
+// PS2 cStartLightsManager::ShutDownObject.
 // FUNCTION: LEGORACERS2 0x0040f790
-void __fastcall RemoveStartLightsManager(GameObject* p_object, void*)
+void __fastcall StartLightsManagerShutDownObject(GameObject* p_object, void*)
 {
 	StartLightsManager* lights = (StartLightsManager*) p_object;
 	lights->GameObject::Remove();
@@ -2181,8 +2163,9 @@ void __fastcall InitializeStartOfRace(GameObject* p_object, void*)
 	start->m_startLights->m_flags |= 0x400000;
 }
 
+// PS2 cStartOfRace::ShutDownObject.
 // FUNCTION: LEGORACERS2 0x00410470
-void __fastcall RemoveStartOfRace(GameObject* p_object, void*)
+void __fastcall StartOfRaceShutDownObject(GameObject* p_object, void*)
 {
 	StartOfRace* start = (StartOfRace*) p_object;
 	GameObject* lights = start->m_startLights;

@@ -32,7 +32,7 @@ struct FoyerAnimationMasterCache {
 	FoyerAnimationMasterCache();
 	~FoyerAnimationMasterCache();
 	LegoS32 FindOrAdd(const LegoChar*, const CharBuffer24*, LegoU32 p_retain);
-	void Retain(LegoU32);
+	void ActivateAnim(LegoU32);
 	void Release(LegoU32);
 	LegoU32 m_usedCount;
 	FoyerAnimationMasterEntry m_entries[128];

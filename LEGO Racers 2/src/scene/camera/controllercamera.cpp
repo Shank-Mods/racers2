@@ -63,8 +63,9 @@ static inline void SetCameraOffset(void* p_controller, const Vector3* p_position
 	offset->m_z = offset->m_z - p_target->m_z;
 }
 
+// PS2 cLegoRacer::ProcessNormalRacerCamera.
 // STUB: LEGORACERS2 0x00449750
-LegoU32 __fastcall UpdateControllerFollowCamera(
+LegoU32 __fastcall LegoRacerProcessNormalRacerCamera(
 	void* p_controller,
 	void*,
 	GameObject* p_camera,

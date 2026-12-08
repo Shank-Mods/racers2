@@ -29,7 +29,7 @@ branch at 035813c). Fork-only unit `src/render/debug/editorview.cpp`
   checkpoint links), `/showkillzones`, `/showcheckpoints`. `/devmode` also
   creates the model, so development mode's own kill-zone drawing shows.
 - `PrepareDebugVisualisationFrame`, called once per frame by
-  `GameManager::RenderFrame` right after `UpdateComponents`: creates
+  `GameManager::RenderAllObjects` right after `UpdateComponents`: creates
   `g_vizModel` on first use (heap `ModelResource` "MDL1" with one
   `ModelTextureGroup` and one `ModelPrimitiveTextureRecord`, set up as the
   shooting stars' packet: vertex buffer format 0xd, 16384 vertices, dynamic
@@ -44,7 +44,7 @@ branch at 035813c). Fork-only unit `src/render/debug/editorview.cpp`
   drawing) never runs; the fork walks `g_gameObjects`, finds kill
   spheres/boxes by dispatch table and adds them with retail's style
   (boxes: corners computed on the fly, as development mode's setup does).
-- `DrawDebugVisualisation`, called by `RenderFrame` for every camera that
+- `DrawDebugVisualisation`, called by `RenderAllObjects` for every camera that
   draws the world, after the last lookup-table flush (table 0) and its
   texture-operation reset: identity `m_setWorldQuaternion`, then
   `m_drawRendererPacket` on the mesh when it has triangles.
@@ -70,7 +70,7 @@ no AI quads, kill zones or checkpoint links. Causes found statically
   `EnsureDebugVisualisationDeviceBuffers` (editorview.cpp) now creates them
   as the restore does (and uploads a shared storage's earlier contents);
   `ReleaseDeviceResources`/`RestoreDeviceResources` handle them after that.
-- **No AI quads at all.** Retail's `InitializeLegoWorld` (0x0049ae80,
+- **No AI quads at all.** Retail's `LegoWorldInitialiseObject` (0x0049ae80,
   verified in the disassembly: `strcmp` with "cAIQuad" at 0x0049af60) marks
   every cAIQuad record dropped, in development mode too, so `InitializeAIQuad`
   never ran. `KeepEditorAIQuadRecords` (legoworld.cpp) keeps them when
@@ -88,7 +88,7 @@ no AI quads, kill zones or checkpoint links. Causes found statically
   without a simulation step. The fork no longer sets `g_checkPointDebugDraw`.
 - Diagnostic log `%TEMP%\lr2-editorview.log` (fields in modding-tools.md).
 
-Match cost (all STUB): InitializeLegoWorld 30.6 -> 30.0; exact matches
+Match cost (all STUB): LegoWorldInitialiseObject 30.6 -> 30.0; exact matches
 unchanged (1247 functions at 100%).
 
 Mode 1 blending makes the kill zones (alpha 0x80) half see-through and the
@@ -97,7 +97,7 @@ would draw a white wireframe instead (packet flag 2 draws with fill mode
 wireframe in the material colour, flag 4 skips the solid draw); no caller
 uses it.
 
-Match cost of the hooks (all STUB): RenderFrame 20.9 -> 21.6 (alignment),
+Match cost of the hooks (all STUB): RenderAllObjects 20.9 -> 21.6 (alignment),
 DrawDebug 48.8 -> 51.0. Exact matches unchanged.
 
 ## Done

@@ -3,7 +3,7 @@
 #include "memory/memoryheap.h"
 
 static GameObject* __fastcall DeleteGameController(GameObject*, void*, LegoU32);
-static LegoU32 __fastcall GameControllerAllocationSize(GameObject*, void*);
+static LegoU32 __fastcall GameManagerGetObjectSize(GameObject*, void*);
 static void __fastcall InitializeGameController(GameObject* p_object, void*)
 {
 	((GameController*) p_object)->Initialize();
@@ -31,11 +31,12 @@ extern const GameControllerDispatch g_gameControllerDispatch = {
 	 GameObjectBaseZero,         GameObjectBaseNoOpTwoArguments,
 	 GameObjectBaseZero,         GameObjectBaseZeroTwoArguments,
 	 GameObjectBaseUpdateRegion, GameObjectBaseNoOpOneArgument},
-	GameControllerAllocationSize
+	GameManagerGetObjectSize
 };
 
+// PS2 cGameManager::GetObjectSize.
 // FUNCTION: LEGORACERS2 0x004071c0
-static LegoU32 __fastcall GameControllerAllocationSize(GameObject*, void*)
+static LegoU32 __fastcall GameManagerGetObjectSize(GameObject*, void*)
 {
 	return 0x9be0;
 }

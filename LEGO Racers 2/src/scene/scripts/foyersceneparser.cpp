@@ -261,8 +261,9 @@ void __fastcall AppendFoyerSceneAction(FoyerSceneResource* p_resource, void*, vo
 	++p_resource->m_unk0x9b8;
 }
 
+// PS2 cEventList::Build.
 // STUB: LEGORACERS2 0x0047cd00
-void __fastcall ParseFoyerSceneResourceEvents(GameObject* p_object, void*)
+void __fastcall EventListBuild(GameObject* p_object, void*)
 {
 	FoyerSceneResource* resource = (FoyerSceneResource*) p_object;
 	WinFile file(resource->m_resourcePath, 0, NULL);

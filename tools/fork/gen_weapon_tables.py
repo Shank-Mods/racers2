@@ -99,10 +99,10 @@ RECOVERED = {
     0x00481470: ("LegoU32 __fastcall UpdateWeapon(GameObject*, void*, LegoFloat);", "(void*) &UpdateWeapon"),
     0x004814b0: ("void __fastcall FireWeapon(GameObject*, void*, void*);", "(void*) &FireWeapon"),
     0x00481500: ("void __fastcall StopWeapon(GameObject*, void*);", "(void*) &StopWeapon"),
-    0x00486c60: ("void __fastcall InitializeWeaponNemesis(GameObject*, void*);", "(void*) &InitializeWeaponNemesis"),
+    0x00486c60: ("void __fastcall WeaponNemesisInitialiseObject(GameObject*, void*);", "(void*) &WeaponNemesisInitialiseObject"),
     0x0048e570: (
-        "void __fastcall InitializeWeaponThunderBall(GameObject*, void*);",
-        "(void*) &InitializeWeaponThunderBall",
+        "void __fastcall WeaponThunderBallInitialiseObject(GameObject*, void*);",
+        "(void*) &WeaponThunderBallInitialiseObject",
     ),
     0x00483b20: (
         "void __fastcall InitializeWeaponCorkscrew(GameObject*, void*);",
@@ -111,14 +111,14 @@ RECOVERED = {
     0x0048d600: ("void __fastcall InitializeDiskSensor(GameObject*, void*);", "(void*) &InitializeDiskSensor"),
     0x0048b8d0: ("void __fastcall InitializeWeaponSlizer(GameObject*, void*);", "(void*) &InitializeWeaponSlizer"),
     0x004819f0: (
-        "void __fastcall InitializeWeaponBloodhound(GameObject*, void*);",
-        "(void*) &InitializeWeaponBloodhound",
+        "void __fastcall WeaponBloodhoundInitialiseObject(GameObject*, void*);",
+        "(void*) &WeaponBloodhoundInitialiseObject",
     ),
     0x0048dbf0: ("void __fastcall InitializeWeaponStealth(GameObject*, void*);", "(void*) &InitializeWeaponStealth"),
-    0x004889f0: ("void __fastcall InitializeWeaponOilslick(GameObject*, void*);", "(void*) &InitializeWeaponOilslick"),
+    0x004889f0: ("void __fastcall WeaponOilslickInitialiseObject(GameObject*, void*);", "(void*) &WeaponOilslickInitialiseObject"),
     0x00485d40: (
-        "void __fastcall InitializeWeaponIcespikes(GameObject*, void*);",
-        "(void*) &InitializeWeaponIcespikes",
+        "void __fastcall WeaponIcespikesInitialiseObject(GameObject*, void*);",
+        "(void*) &WeaponIcespikesInitialiseObject",
     ),
     0x00489b60: ("void __fastcall InitializeWeaponShockwave(GameObject*, void*);", "(void*) &InitializeWeaponShockwave"),
     # Weapon drafts, 2026-11-29: base, slizer, oilslick, icespikes.

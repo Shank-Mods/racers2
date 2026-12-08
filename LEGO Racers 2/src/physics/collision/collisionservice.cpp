@@ -262,8 +262,9 @@ CollisionProxy* CollisionServiceObject::CreateProxy(CollisionModelView* p_model,
 // Builds the collision resource for a terrain: a terrain model is
 // assembled, written into one 0x1894-byte block (header, terrain shape and
 // its scratch mesh) and relocated there, and the model is freed again.
+// PS2 ciCollisionSystem::AddTerrainInternal.
 // FUNCTION: LEGORACERS2 0x004f4d30
-CollisionResource* CollisionServiceObject::AddTerrain(Terrain* p_terrain)
+CollisionResource* CollisionServiceObject::AddTerrainInternal(Terrain* p_terrain)
 {
 	if (p_terrain == NULL) {
 		return NULL;

@@ -41,7 +41,7 @@ readable reconstructions from the disassembly, not instruction-matched).
     SecondaryBuilderCellToWorld, 0x004028b0 MarkSecondaryBrickInGrid, 0x00402a10
     ClearSecondaryBrickFromGrid, 0x00402b70 TestSecondaryBrickFit, 0x00402d70
     FindSecondaryBrickLanding, 0x00402eb0 IsSecondaryBrickSupported, 0x00403060
-    StoreSecondaryBuiltCar (+ saved.ccd), 0x004031e0 CalculateSecondaryBuiltCarBounds,
+    StoreOutCarCreationData (+ saved.ccd), 0x004031e0 CalculateSecondaryBuiltCarBounds,
     0x004033c0 SettleSecondaryBuiltCar, 0x00403530 TurnSecondaryBrickVoxelCell (cdecl),
     0x004036d0 GetSecondaryBrickVoxel, 0x00403770 GetSecondaryBrickVoxelBits.
   - All loops walk pointers like retail; ReportUnfinishedFunction is no longer used here.
@@ -58,14 +58,14 @@ returns to the main menu. Nothing was missing to draft on that path.
 
 ## Uncertainties
 - Not run. Behaviour is drafted from the disassembly; no instruction-match scores yet.
-- InitializeSecondaryBrickBuilder (0x004011b0) builds the wheel objects differently from
+- BrickManagerInitialiseObject (0x004011b0) builds the wheel objects differently from
   retail, but only in form.
 - FindSecondaryChassisTag can return -1; retail then reads preset[-1]. Kept as retail.
 - SelectSecondaryPlacedBrick loops forever if no placed brick is free on top (retail too).
-- StoreSecondaryBuiltCar with no settled bricks reads m_settledBricks[-1] (retail too).
+- StoreOutCarCreationData with no settled bricks reads m_settledBricks[-1] (retail too).
 - The sound in UpdateSecondaryBrickPlacement goes through PlayMenuInteractionSound like
   the rest of the file (retail calls slot 0x34 of m_unk0x154[sound] directly).
-- LoadSecondaryCarSelector still runs GameControllerItem::Initialize (empty) over the
+- Initialise still runs GameControllerItem::Initialize (empty) over the
   car's bricks through a cast, as retail does over +0x1cc.
 
 ## How to test

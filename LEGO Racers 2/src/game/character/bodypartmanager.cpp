@@ -79,7 +79,7 @@ extern const BodypartManagerDispatch g_bodypartManagerDispatch = {
 	&GameObjectBaseApplyChildTransform,
 	&GameObjectBaseNoOp,
 	&GameObjectBaseNoOp,
-	&BodypartManagerInitialize,
+	&BodypartManagerInitialiseObject,
 	&GameObjectBaseZero,
 	&GameObjectBaseZeroOneArgument,
 	&GameObjectBaseRemove,
@@ -120,8 +120,9 @@ LegoU32 __fastcall BodypartManagerGetObjectSize(GameObject*, void*)
 	return 0x49c;
 }
 
+// PS2 cBodypartManager::InitialiseObject.
 // STUB: LEGORACERS2 0x0044cd00
-void __fastcall BodypartManagerInitialize(GameObject* p_object, void*)
+void __fastcall BodypartManagerInitialiseObject(GameObject* p_object, void*)
 {
 	BodypartManager* p_manager = (BodypartManager*) p_object;
 	LegoS32 categoryIndex;

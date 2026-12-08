@@ -17,7 +17,7 @@
 #include "io/files/assetbyteorder.h"
 #endif
 
-void __fastcall InitializeLegoWorld(GameObject*, void*);
+void __fastcall LegoWorldInitialiseObject(GameObject*, void*);
 void __fastcall RemoveLegoWorld(GameObject*, void*);
 
 // The world's object table; only setup and removal differ from a plain
@@ -29,7 +29,7 @@ extern const GameObjectDispatchView g_legoWorldDispatch = {
 	&GameObjectBaseApplyChildTransform,
 	&GameObjectBaseNoOp,
 	&GameObjectBaseNoOp,
-	&InitializeLegoWorld,
+	&LegoWorldInitialiseObject,
 	&GameObjectBaseZero,
 	&GameObjectBaseZeroOneArgument,
 	&RemoveLegoWorld,
@@ -107,8 +107,9 @@ static LR2_FORCEINLINE void KeepEditorAIQuadRecords(LegoU8* p_first, LegoU8* p_e
 // flagged 0x0c000000 are kept only when the renderer's +0x4d0 value is above
 // one. Kept records lose flag 0x01000000; dropped ones gain it.
 // PS2 LegoWorld::InitialiseObject.
+// PS2 cLegoWorld::InitialiseObject.
 // STUB: LEGORACERS2 0x0049ae80
-void __fastcall InitializeLegoWorld(GameObject* p_object, void*)
+void __fastcall LegoWorldInitialiseObject(GameObject* p_object, void*)
 {
 	LegoWorld* world = (LegoWorld*) p_object;
 	if ((world->m_flags & 0x800000) == 0) {
@@ -182,12 +183,9 @@ void __fastcall InitializeLegoWorld(GameObject* p_object, void*)
 	GetMemoryHeap()->Free(contents);
 
 	// As in retail, a world without a layer manager is not handled.
-	world->m_layerManager = g_gameObjectFactoryRegistry.ConstructByClassName(
-		(const LegoChar*) layerRecord + 4,
-		layerSize,
-		(GameObjectTemplate*) layerData,
-		TRUE
-	);
+	world->m_layerManager =
+		g_gameObjectFactoryRegistry
+			.ObjectFactory((const LegoChar*) layerRecord + 4, layerSize, (GameObjectTemplate*) layerData, TRUE);
 	DecompThiscallVoid(&world->m_layerManager->m_vtable->m_initialize, world->m_layerManager);
 }
 
@@ -249,12 +247,9 @@ void __fastcall LoadWorldLayer(LegoWorld* p_world, void*, const CharBuffer24* p_
 		LegoU8* record = p_world->m_recordTable[index];
 		GameObjectTemplate* data = (GameObjectTemplate*) (record + 0x24);
 		if (DecompThiscallFunction(&IsGameObjectFlagSelected, mask, (LegoU8) (data->m_flags >> 5))) {
-			GameObject* object = g_gameObjectFactoryRegistry.ConstructByClassName(
-				(const LegoChar*) record + 4,
-				*(LegoU32*) (record + 0x20),
-				data,
-				TRUE
-			);
+			GameObject* object =
+				g_gameObjectFactoryRegistry
+					.ObjectFactory((const LegoChar*) record + 4, *(LegoU32*) (record + 0x20), data, TRUE);
 			p_world->m_objectList[p_world->m_objectCount] = object;
 			if (object != (GameObject*) 1) {
 				p_world->m_objectCount++;
@@ -326,7 +321,7 @@ void LegoWorld::InitializeWorldObjects(LegoFloat p_progressStart, LegoFloat p_pr
 // The plain "World" base class's setup (PS2 World::InitialiseObject): reads
 // the world file record by record into a scratch buffer and creates each
 // record's object at once, skipping records whose layer byte is 0xff.
-// LegoWorld replaces this slot (InitializeLegoWorld), and the base table
+// LegoWorld replaces this slot (LegoWorldInitialiseObject), and the base table
 // 0x00534b18 is only installed during LegoWorld's construction, so retail
 // never runs it. Retail also reads each 0x20-byte record header into a
 // 0x18-byte local and so overwrites its own return address; the draft uses
@@ -356,7 +351,7 @@ void __fastcall InitializeWorldBase(GameObject* p_object, void*)
 		file.Read(s_scratch, size, 1);
 		GameObjectTemplate* data = (GameObjectTemplate*) s_scratch;
 		if ((LegoU8) (*(LegoU32*) data >> 5) != 0xff) {
-			g_gameObjectFactoryRegistry.ConstructByClassName(header + 4, size, data, TRUE);
+			g_gameObjectFactoryRegistry.ObjectFactory(header + 4, size, data, TRUE);
 		}
 	}
 }

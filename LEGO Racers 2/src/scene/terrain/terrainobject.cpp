@@ -77,7 +77,7 @@ static const LegoU32 g_terrainFlagsOffset = 0x120;
 static const LegoU32 g_terrainSurfaceTypesOffset = 0x124;
 
 void __fastcall InitializeTerrain(GameObject* p_object, void*);
-void __fastcall ShutDownTerrain(GameObject* p_object, void*);
+void __fastcall Terrain2ShutDownObject(GameObject* p_object, void*);
 CollisionResource* AddTerrainToCollision(TerrainObject* p_terrain);
 void ComputeTerrainTileBounds(TerrainObject* p_terrain);
 static void AddTerrainTextureSlot(ModelPrimitiveTextureRecord* p_packet, LegoS32 p_texture);
@@ -150,7 +150,7 @@ static const TerrainObjectDispatch g_terrainDispatch = {
 	 &InitializeTerrain,
 	 &GameObjectBaseTrue,
 	 &GameObjectBaseZeroOneArgument,
-	 &ShutDownTerrain,
+	 &Terrain2ShutDownObject,
 	 &GameObjectBaseZero,
 	 &GameObjectBaseZero,
 	 &GameObjectBaseNoOp,
@@ -283,7 +283,7 @@ void __fastcall InitializeLegoTerrain(GameObject* p_object, void*)
 // Retail 0x0044b1d0 (slot +0x1c; inside the inventory entry at 0x0044b1b0).
 void __fastcall RemoveLegoTerrain(GameObject* p_object, void*)
 {
-	ShutDownTerrain(p_object, NULL);
+	Terrain2ShutDownObject(p_object, NULL);
 	*(GameObject**) ((LegoU8*) g_gameControllerSession + 0x48) = NULL;
 }
 
@@ -292,7 +292,7 @@ void __fastcall RemoveLegoTerrain(GameObject* p_object, void*)
 CollisionResource* AddTerrainToCollision(TerrainObject* p_terrain)
 {
 	InitializeCollisionServices();
-	return g_collisionProxyService->AddTerrain(p_terrain->AsTerrain());
+	return g_collisionProxyService->AddTerrainInternal(p_terrain->AsTerrain());
 }
 
 // Adds a terrain to the renderer's terrain list.
@@ -498,7 +498,7 @@ void __fastcall InitializeTerrain(GameObject* p_object, void*)
 			BitmapImage heightMap;
 			CharBuffer128 heightMapPath;
 			p_terrain->m_directory.CopyPathWithSeparatorTo(heightMapPath.m_data, "HeightMap.tga");
-			heightMap.LoadTga(heightMapPath.m_data, 1);
+			heightMap.LoadFile(heightMapPath.m_data, 1);
 			p_terrain->m_columns = heightMap.m_width;
 			p_terrain->m_rows = heightMap.m_height;
 			p_terrain->m_columnOrigin = (LegoFloat) (p_terrain->m_columns >> 1);
@@ -673,8 +673,9 @@ void GameObjectModelBinding::ConstructTerrainModelBinding(
 // cTerrain2's shutdown (PS2 Terrain2::ShutDownObject): leaves the renderer
 // list, frees the occlusion data, the collision shell, the distant-view
 // buffers, the height data, the textures and the material.
+// PS2 cTerrain2::ShutDownObject.
 // STUB: LEGORACERS2 0x004c8fe0
-void __fastcall ShutDownTerrain(GameObject* p_object, void*)
+void __fastcall Terrain2ShutDownObject(GameObject* p_object, void*)
 {
 	LegoS32 shared;
 	TerrainObject* terrain = (TerrainObject*) p_object;
@@ -802,7 +803,7 @@ void TerrainObject::LoadAlphaLevels(LegoU8** p_alphaLevels)
 		sprintf(name, "Alpha%i.tga", layer + 1);
 		CharBuffer128 path;
 		m_directory.CopyPathWithSeparatorTo(path.m_data, name);
-		images[layer].LoadTga(path.m_data, 1);
+		images[layer].LoadFile(path.m_data, 1);
 	}
 
 	for (LegoS32 column = 0; column < m_columns; column++) {
@@ -856,7 +857,7 @@ void TerrainObject::CreateGridInfo(LegoU8** p_alphaLevels)
 	LegoChar layerImagePath[0x80];
 	strcpy(layerImagePath, m_directory.m_data);
 	strcat(layerImagePath, "\\alpha1.tga");
-	layerImage.LoadTga(layerImagePath, 1);
+	layerImage.LoadFile(layerImagePath, 1);
 	LegoU8 entry[4];
 	entry[3] = 0xff;
 	LegoU32 shade;
@@ -1837,7 +1838,7 @@ void TerrainObject::GetTerrainHoles()
 	BitmapImage holes;
 	LegoS32 column;
 	LegoS32 row;
-	if (holes.LoadTga(path.m_data, 0) == FALSE) {
+	if (holes.LoadFile(path.m_data, 0) == FALSE) {
 		for (column = 0; column < m_columns; column++) {
 			for (row = 0; row < m_rows; row++) {
 				m_heightData[m_columns * row + column].m_flags &= 0x7e;

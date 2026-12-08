@@ -7,8 +7,9 @@
 // the builder and tab pieces as whole textures (206..232), mode 2 (pause)
 // the pause box pieces (197..205). Retail writes the regions in line until
 // VC6's inline budget runs out, then calls SetFullTextureRegion.
+// PS2 cOverlayTextureManager::LoadMenuBoxTextures.
 // STUB: LEGORACERS2 0x004360d0
-void ControllerEventRecordTable::LoadControllerBuilderTextures(LegoU32 p_mode)
+void ControllerEventRecordTable::LoadMenuBoxTextures(LegoU32 p_mode)
 {
 	if ((m_flags & 0x20) != 0) {
 		return;

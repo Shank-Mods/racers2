@@ -269,8 +269,9 @@ void FUN_004d1800(const Vector3* p_reference, Vector3* p_adjustable)
 // The spline editor model's material (grey ambient, white diffuse and
 // specular) and texture "Arrow.tga". The PS2 symbols name this address
 // Spline::MakeModel; the model itself is built by SplinePath::MakeModel.
+// PS2 cSpline::MakeModel.
 // STUB: LEGORACERS2 0x004d18c0
-void LoadSplineArrowMaterial(LegoS16* p_material, LegoS16* p_texture)
+void SplineMakeModel(LegoS16* p_material, LegoS16* p_texture)
 {
 	RendererMaterialProperties material;
 	material.m_color0 = MakeEditorModelColor(0x2e, 0x2e, 0x2e, 0x2e);
@@ -674,7 +675,7 @@ inline void AppendSplineModelIndices(RendererIndexBuffer* p_indices, const LegoU
 //   segment), joined by a ribbon of four triangles from each arrow to the
 //   next (back to the first on a closed spline).
 // - Packet 1: a line list, from each control point along its tangent.
-// Both use LoadSplineArrowMaterial's material; only packet 0 is textured.
+// Both use SplineMakeModel's material; only packet 0 is textured.
 // Called by the SplineObject constructor in development mode.
 // STUB: LEGORACERS2 0x004d2670
 void SplinePath::MakeModel(ModelResource* p_model)
@@ -682,7 +683,7 @@ void SplinePath::MakeModel(ModelResource* p_model)
 	if (m_segmentCount < 2) {
 		return;
 	}
-	LoadSplineArrowMaterial(&g_splineArrowMaterial, &g_splineArrowTexture);
+	SplineMakeModel(&g_splineArrowMaterial, &g_splineArrowTexture);
 	p_model->m_signature = 0x314c444d;
 	p_model->m_groupCount = 1;
 	p_model->m_groups =

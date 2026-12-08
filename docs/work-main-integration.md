@@ -2,7 +2,7 @@
 
 The Python and CMake builds now link the real message-loop implementation,
 frame orchestration, GameObject lifecycle/render preparation, global pause,
-contact-cache ownership, collision queries, RenderFrame, global overlay and
+contact-cache ownership, collision queries, RenderAllObjects, global overlay and
 Menu Manager, audio service/providers/music support, and bitmap font loading.
 The temporary entry point remains active. This is a static integration
 checkpoint; the game has not opened a window or rendered its menu.

@@ -18,7 +18,7 @@ class BitmapImage {
 public:
 	LegoBool32 WriteBitmapTgaFile(const LegoChar* p_path);
 	BitmapImage();
-	LegoBool32 LoadTga(const LegoChar* p_path, LegoU32 p_ignored);
+	LegoBool32 LoadFile(const LegoChar* p_path, LegoU32 p_ignored);
 	void ReleaseStorage();
 	void Destroy(); // 0x004f5a00: a jump to ReleaseStorage, probably the destructor
 	LegoU32 GetPixel(LegoS32 p_x, LegoS32 p_y);

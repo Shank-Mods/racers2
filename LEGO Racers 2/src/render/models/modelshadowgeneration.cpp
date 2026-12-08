@@ -320,7 +320,7 @@ void ModelResource::GenerateModelShadowData(LegoU32 p_generate, const LegoChar* 
 {
 	LegoU32 type = 2;
 	LegoBool32 retried = FALSE;
-	DecompThiscallFunctionVoid(&EnsureSharedShadowGeometry, g_displayRenderer);
+	DecompThiscallFunctionVoid(&RendererInitialiseProjectedShadows, g_displayRenderer);
 	if (m_unk0x28 == NULL) {
 		void* storage = AllocateHeapMemory(sizeof(ModelShadowData));
 		m_unk0x28 = storage != NULL ? new (storage) ModelShadowData() : NULL;

@@ -155,8 +155,7 @@ void GameController::PrepareControllerSelection()
 	void* storage = AllocateHeapMemory(0x345c);
 	void* modeMenu = NULL;
 	if (storage != NULL) {
-		void* modeTemplate =
-			BuildControllerModeTemplate(GetGameControllerSession()->m_selectedMode);
+		void* modeTemplate = GetWorldName(GetGameControllerSession()->m_selectedMode);
 		modeMenu = new (storage) LegoWorld((const CharBuffer128*) modeTemplate);
 	}
 	m_unk0xdc = (LegoU32) modeMenu;
@@ -248,7 +247,7 @@ void GameController::PrepareFoyerControllerScene()
 	GameControllerSession* session = GetGameControllerSession();
 	StartupPlayerSettings* playerSettings = (StartupPlayerSettings*) ((LegoU8*) session + 0x4c);
 	playerSettings[0].m_unk0x10 = 0;
-	session->m_unk0x28[0] = (LegoU32) CreateARacer(0);
+	session->m_unk0x28[0] = (LegoU32) LegoRacerCreateARacer(0);
 	((ControllerManagerSceneStateView*) m_foyerManager)->m_currentOverlay = session->m_unk0x28[0];
 
 	selectionProgress->SetControllerSelectionProgressValue(0.95f);
@@ -286,8 +285,9 @@ void GameController::PrepareFoyerControllerScene()
 	heap->WalkAddressRange();
 }
 
+// PS2 cGameManager::LoadTrack.
 // STUB: LEGORACERS2 0x00409950
-void GameController::PrepareSelectedGameModeScene()
+void GameController::LoadTrack()
 {
 	GameRandomState* randomState = GetGameRandomState();
 	randomState->m_checkpoint0 = randomState->m_floatStreams[0].m_frame;
@@ -391,7 +391,7 @@ void GameController::PrepareSelectedGameModeScene()
 			else {
 				playerSettings[player].m_unk0x10 = -1;
 			}
-			session->m_unk0x28[player] = (LegoU32) CreateARacer(player);
+			session->m_unk0x28[player] = (LegoU32) LegoRacerCreateARacer(player);
 		}
 	}
 

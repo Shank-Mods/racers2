@@ -87,8 +87,9 @@ void __fastcall InitializeSelectionGridSprites(void* p_object, void*)
 	}
 }
 
+// PS2 cScrollingMenu::InitIconObjects.
 // STUB: LEGORACERS2 0x004624c0
-void __fastcall InitializeSelectionGridModels(void* p_object, void*)
+void __fastcall ScrollingMenuInitIconObjects(void* p_object, void*)
 {
 	SelectionGridVisualStorage* grid = (SelectionGridVisualStorage*) p_object;
 	if (grid->m_hasModels != 0) {

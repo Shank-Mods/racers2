@@ -8,7 +8,7 @@ unchanged; running the logic itself faster is high effort and high risk.
   (applicationruntime.cpp:105; the engine base class returns 60). Derived
   globals in simulationtiming.cpp (g_simulationFrameRate 0x00579140, step
   1/30 at 0x005790d0, ms 0x00579114, 30/rate scale 0x00579128).
-- RunGameInstance (0x004c3040) -> AdvanceGameFrame (0x004a3aa0): steps while
+- RunGameInstance (0x004c3040) -> AppMainLoop (0x004a3aa0): steps while
   NeedsSimulationStep (0x004a3840) says the logic is behind (no max; stops
   catching up after 1 s without drawing), then draws ONCE per loop with an
   interpolation factor 0..1.

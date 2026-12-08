@@ -93,7 +93,7 @@ LegoU32 __fastcall UpdateFoyerSceneFade(FoyerSceneResourceView*, void*, LegoFloa
 LegoU32 __fastcall UpdateFoyerSceneHold(FoyerSceneResourceView*, void*, LegoFloat);       // 47f6a0
 void __fastcall UpdateFoyerSceneEntry(void*, void*, LegoFloat);                           // 47c3d0
 void __fastcall ResetFoyerSceneEntry(GameObject*, void*);                                 // 47c280
-void __fastcall ParseFoyerSceneResourceEvents(GameObject*, void*);                        // 47cd00
+void __fastcall EventListBuild(GameObject*, void*);                                       // 47cd00
 void __fastcall ResetFoyerSceneAnimationState(LegoU32);                                   // 47e770
 void __fastcall SetFoyerSceneAnimationMode(FoyerSceneResource*, void*, LegoU32);          // 47ff90
 void __fastcall ResetFoyerSceneSelection(GameObject*, void*);                             // 47fda0
@@ -126,7 +126,7 @@ extern const FoyerSceneResourceDispatchView g_foyerSceneResourceDispatch = {
 	&FoyerSceneResourceDestroy,    &GameObjectBaseApplyChildTransform,
 	&GameObjectBaseNoOp,           &GameObjectBaseNoOp,
 	&FoyerSceneResourceInitialize, &GameObjectBaseTrue,
-	&FoyerSceneResourceUpdate,     &FoyerSceneResourceRemove,
+	&FoyerSceneResourceUpdate,     &EventListShutDownObject,
 	&GameObjectBaseZero,           &GameObjectBaseZero,
 	&GameObjectBaseNoOp,           &GameObjectBaseNoOp,
 	&GameObjectBaseDrawChild,      &GameObjectBaseNoOpOneArgument,
@@ -239,7 +239,7 @@ void __fastcall FoyerSceneResourceInitialize(GameObject* p_object, void*)
 
 		GameControllerSession* session = GetGameControllerSession();
 		if (session->m_unk0x04 != 0 || g_gameController.m_state == 6) {
-			DecompThiscallFunctionVoid(&ParseFoyerSceneResourceEvents, p_object);
+			DecompThiscallFunctionVoid(&EventListBuild, p_object);
 		}
 
 		for (i = 0; i < resource->m_unk0x9b8; ++i) {
@@ -268,8 +268,9 @@ void __cdecl FoyerSceneResourceExitCallback()
 {
 }
 
+// PS2 cEventList::ShutDownObject.
 // STUB: LEGORACERS2 0x0047f330
-void __fastcall FoyerSceneResourceRemove(GameObject* p_object, void*)
+void __fastcall EventListShutDownObject(GameObject* p_object, void*)
 {
 	FoyerSceneResource* resource = (FoyerSceneResource*) p_object;
 	LegoS32 i;

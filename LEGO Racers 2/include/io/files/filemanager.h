@@ -13,7 +13,7 @@ public:
 	~FileManager() {}
 	void Initialize(BOOL p_force);
 	BOOL FindArchiveEntry(LPCSTR p_path, BOOL* p_found, WinFile* p_file);
-	void TrackOpen(LPCSTR p_path, WinFile* p_file);
+	void RegisterFileForReading(LPCSTR p_path, WinFile* p_file);
 	BOOL Read(WinFile* p_file, LPVOID p_buffer, DWORD p_bytes, DWORD p_flags);
 	void Close(WinFile* p_file);
 	DWORD GetSize(WinFile* p_file);

@@ -195,7 +195,7 @@ public:
 	void ReleaseTextureResourceReference(LegoS32 p_id, LegoU32 p_type);
 	void SetResourceLoadMode(LegoU32 p_mode);
 	void SetSkyBoxTextures(const ModelResourceReferences* p_resources, LegoS32 p_cubeTexture);
-	LegoBool32 InitializeResources();
+	LegoBool32 InitialiseGeneric();
 	void ShutdownResources();
 	void ReleaseAuxiliaryResource(LegoS32 p_index);
 	void UpdateAnimatedResources();

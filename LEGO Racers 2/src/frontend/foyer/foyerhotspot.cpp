@@ -32,7 +32,7 @@ DECOMP_SIZE_ASSERT(FoyerHotSpotTemplate, 0x48);
 struct FoyerHotSpot : GameObject {
 	Vector3 m_position;          // 0x58
 	LegoFloat m_radiusSquared;   // 0x64
-	LegoS32 m_slot;              // 0x68, read by FoyerManagerUpdate as the selection
+	LegoS32 m_slot;              // 0x68, read by FoyerManagerUpdateObject as the selection
 };
 DECOMP_SIZE_ASSERT(FoyerHotSpot, 0x6c);
 DECOMP_STATIC_ASSERT(offsetof(FoyerHotSpot, m_radiusSquared) == 0x64);

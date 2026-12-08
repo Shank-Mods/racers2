@@ -144,7 +144,7 @@ LegoBool32 BitmapFont::Load(
 	LegoS32 temporaryTextureId = g_displayRenderer->CreateTextureResource("", 0, 0, 0, 1);
 	m_textureCount = 0;
 	m_textureIds[m_textureCount++] = temporaryTextureId;
-	image.LoadTga(p_path, 1);
+	image.LoadFile(p_path, 1);
 
 	LegoS32 width = image.m_width;
 	LegoS32 height = image.m_height;

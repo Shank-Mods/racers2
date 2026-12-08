@@ -7,8 +7,9 @@
 #include <stdio.h>
 #include <string.h>
 
+// PS2 cOverlayTextureManager::LoadLoadingScreenTextures.
 // STUB: LEGORACERS2 0x00437430
-void ControllerEventRecordTable::LoadLoadingTextures(LegoS32 p_mode)
+void ControllerEventRecordTable::LoadLoadingScreenTextures(LegoS32 p_mode)
 {
 	ControllerEventRecordTable* records = this;
 	if ((records->m_flags & 0x200) == 0) {

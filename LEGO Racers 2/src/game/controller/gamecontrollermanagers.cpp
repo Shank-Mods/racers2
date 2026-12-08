@@ -17,7 +17,7 @@
 #include "frontend/resources/controllereventrecords.h"
 #include "frontend/resources/controllerloadingprogress.h"
 
-void __fastcall InitializeSecondaryVoiceResources(void*, void*, LegoS32);     // 460190
+void __fastcall NPCTextManagerLoadNPCs(void*, void*, LegoS32);                // 460190
 GameObject* __cdecl CreateBonusGameManager(LegoS32);                          // 496760
 
 // Retail passes the writable empty string at 0x00553888; its extent is unknown.
@@ -27,8 +27,9 @@ static LegoChar g_controllerManagerEmptyName[8] = "";
 // otherwise 1 arctic, 2 dino, 3 mars, 4 carcraze and anything else sandy.
 // The result is a function-local static (retail 0x0055e060, guard byte
 // 0x0055e108). PS2 GameManager::GetWorldName.
+// PS2 cGameManager::GetWorldName.
 // STUB: LEGORACERS2 0x00408910
-void* GameController::BuildControllerModeTemplate(LegoS32 p_world)
+void* GameController::GetWorldName(LegoS32 p_world)
 {
 	LegoChar name[64];
 	if (FUN_004b4a60((LegoChar*) "/levelname")) {
@@ -131,7 +132,7 @@ void GameController::CreateInGameManagers(LegoFloat p_progressStart, LegoFloat p
 	m_brickPool = pool;
 	DecompThiscallVoid(&pool->m_vtable->m_initialize, pool);
 
-	DecompThiscallFunctionVoid(&InitializeSecondaryVoiceResources, m_npcTextManager, g_gameControllerSession->m_selectedMode);
+	DecompThiscallFunctionVoid(&NPCTextManagerLoadNPCs, m_npcTextManager, g_gameControllerSession->m_selectedMode);
 	((ControllerLoadingProgress*) m_unk0xd4)->SetControllerSelectionProgressValue(range * 0.75f + p_progressStart);
 	((ControllerLoadingProgress*) m_unk0xd4)->UpdateControllerSelectionProgress(0);
 

@@ -295,8 +295,9 @@ LegoU32 __fastcall GetLegoRacerSize(GameObject*, void*)
 // builds the racer for its type: the normal racer for types 1, 3, 5 and 6.
 // Mech (2) and Berg (4) racers are story-only and still guards. A ghost
 // recorder or player is attached when the record asks for one.
+// PS2 cLegoRacer::CreateARacer.
 // STUB: LEGORACERS2 0x004487b0
-LegoRacer* __cdecl CreateARacer(LegoS32 p_player)
+LegoRacer* __cdecl LegoRacerCreateARacer(LegoS32 p_player)
 {
 	StartupPlayerSettings* record = GetPlayerRecord(p_player);
 	LegoChar name[24];

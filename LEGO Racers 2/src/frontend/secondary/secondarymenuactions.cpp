@@ -805,7 +805,7 @@ LegoBool32 __fastcall ApplyMenuConfirmAction(MenuManager* p_menu, void*)
 					DecompThiscallFunctionVoid(&PushMenuManagerActionState, p_menu, 0x16, 0xffffffff, 0);
 					return result;
 				}
-				value = ((NetworkAppLayer*) g_gameController.m_networkApp)->HostMenuNetworkSession();
+				value = ((NetworkAppLayer*) g_gameController.m_networkApp)->StartServer();
 				if (value == 0) {
 					return result;
 				}

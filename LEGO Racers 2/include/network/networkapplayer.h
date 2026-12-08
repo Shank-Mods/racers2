@@ -125,7 +125,7 @@ DECOMP_SIZE_ASSERT(NetworkPayloadTracker, 0x280);
 // 3 local game. m_sessionState is the host's state, m_discoveryState the
 // client's (numbers in docs/wip/network.md).
 struct NetworkAppLayer : GameObject {
-	LegoBool32 HostMenuNetworkSession();
+	LegoBool32 StartServer();
 	LegoBool32 JoinMenuNetworkSession(LegoS32 p_selected);
 	void LeaveMenuNetworkHost();
 	void SendSecondaryNetworkContinue();

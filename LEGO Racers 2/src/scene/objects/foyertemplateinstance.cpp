@@ -73,7 +73,7 @@ void FoyerTemplateInstance::Initialize()
 		void* parsed = heap->AllocateFromEnd(length, "skeleton buffer space");
 		file.Read(parsed, length, 1);
 #if LR2_SWAP_ON_LOAD
-		SwapSkeletonFile(parsed, length); // also read by FoyerAnimationController::LoadTracks
+		SwapSkeletonFile(parsed, length); // also read by FoyerAnimationController::SetupAllAnimsInSkeleton
 #endif
 		m_skeletonCount = *(LegoS32*) ((LegoU8*) parsed + 0x10);
 		m_attachmentSkeletonIndex = *(LegoS32*) ((LegoU8*) parsed + 0x20);

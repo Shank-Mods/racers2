@@ -96,27 +96,17 @@ extern const TextBoxManagerDispatch g_textBoxManagerDispatch = {
 
 // GLOBAL: LEGORACERS2 0x00530a10
 extern const NestedTextBoxManagerDispatch g_nestedTextBoxManagerDispatch = {
-	&NestedTextBoxManagerDestroy,
-	&GameObjectBaseApplyChildTransform,
-	&GameObjectBaseNoOp,
-	&GameObjectBaseNoOp,
-	&NestedTextBoxManagerInitialize,
-	&GameObjectBaseZero,
-	&NestedTextBoxManagerUpdate,
-	&NestedTextBoxManagerRemove,
-	&GameObjectBaseZero,
-	&GameObjectBaseZero,
-	&GameObjectBaseNoOp,
-	&GameObjectBaseNoOp,
-	&GameObjectBaseDrawChild,
-	&GameObjectBaseNoOpOneArgument,
-	&GameObjectBaseZero,
-	&GameObjectBaseNoOpTwoArguments,
-	&GameObjectBaseZero,
-	&GameObjectBaseZeroTwoArguments,
-	&GameObjectBaseUpdateRegion,
-	&GameObjectBaseNoOpOneArgument,
-	&NestedTextBoxManagerGetObjectSize,
+	&NestedTextBoxManagerDestroy, &GameObjectBaseApplyChildTransform,
+	&GameObjectBaseNoOp,          &GameObjectBaseNoOp,
+	&TextBoxInitialiseObject,     &GameObjectBaseZero,
+	&NestedTextBoxManagerUpdate,  &TextBoxShutDownObject,
+	&GameObjectBaseZero,          &GameObjectBaseZero,
+	&GameObjectBaseNoOp,          &GameObjectBaseNoOp,
+	&GameObjectBaseDrawChild,     &GameObjectBaseNoOpOneArgument,
+	&GameObjectBaseZero,          &GameObjectBaseNoOpTwoArguments,
+	&GameObjectBaseZero,          &GameObjectBaseZeroTwoArguments,
+	&GameObjectBaseUpdateRegion,  &GameObjectBaseNoOpOneArgument,
+	&TextBoxGetObjectSize,
 };
 
 // STUB: LEGORACERS2 0x00437970
@@ -151,8 +141,9 @@ inline void PrepareNestedTextBoxManagerForDestruction(GameObject* p_object)
 }
 } // namespace
 
+// PS2 cTextBox::GetObjectSize.
 // FUNCTION: LEGORACERS2 0x004379f0
-LegoU32 __fastcall NestedTextBoxManagerGetObjectSize(GameObject*, void*)
+LegoU32 __fastcall TextBoxGetObjectSize(GameObject*, void*)
 {
 	return 0x18e0;
 }
@@ -173,15 +164,17 @@ void __fastcall NestedTextBoxManagerDestructor(GameObject* p_object, void*)
 	PrepareNestedTextBoxManagerForDestruction(p_object);
 }
 
+// PS2 cTextBox::InitialiseObject.
 // FUNCTION: LEGORACERS2 0x00437a30
-void __fastcall NestedTextBoxManagerInitialize(GameObject* p_object, void*)
+void __fastcall TextBoxInitialiseObject(GameObject* p_object, void*)
 {
 	p_object->GameObject::Initialize();
 	*(LegoFloat*) ((LegoU8*) p_object + 0x18dc) = g_npcTextCharacterInterval;
 }
 
+// PS2 cTextBox::ShutDownObject.
 // STUB: LEGORACERS2 0x00437a50
-void __fastcall NestedTextBoxManagerRemove(GameObject* p_object, void*)
+void __fastcall TextBoxShutDownObject(GameObject* p_object, void*)
 {
 	// Only the overlays: retail leaves the speaker's voice resource and the
 	// active speaker (+0x58) alone here, unlike ClearTextBoxManagerResources.

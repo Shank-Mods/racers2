@@ -828,8 +828,9 @@ static const LegoFloat g_characterPartPictureY = 0.55f;      // 0x532758, centre
 static const LegoFloat g_characterPartSlideX = 0.245f;       // 0x532754
 static const LegoFloat g_characterPartWindowBottom = 0.762f; // 0x53274c
 
+// PS2 cCharacterBuilderManager::Initialise.
 // STUB: LEGORACERS2 0x00463f40
-void SecondaryCharacterSelector::LoadSecondaryCharacterSelector(BitmapFont* p_font)
+void SecondaryCharacterSelector::Initialise(BitmapFont* p_font)
 {
 	m_font = p_font;
 	((SecondarySpriteSet*) m_spriteSet)->InitializeSecondarySpriteSet(g_characterSelectorSpriteDefinitions, g_characterSelectorSpriteCount);
@@ -992,7 +993,7 @@ LegoS32 SecondaryCharacterSelector::UpdateSecondaryCharacterSelection(LegoFloat 
 		sound = 3;
 		break;
 	case e_accept:
-		sound = AcceptSecondaryCharacterChoice(&choice);
+		sound = SelectBodyPart(&choice);
 		if (sound == -1) {
 			return 0;
 		}
@@ -1028,7 +1029,7 @@ void SecondaryCharacterSelector::BeginSecondaryCharacterSelection(LegoU32 p_play
 	m_player = p_player;
 	DecompThiscallFunctionVoid(&ShowNpcHelpText, g_gameController.m_npcTextManager, 0, 2, -1.0f, p_player);
 	((SecondarySpriteSet*) m_spriteSet)->ShowSecondarySpriteSet();
-	SetUpSecondaryCharacterCamera();
+	SetUpCamera();
 	SetUpSecondaryCharacterLighting();
 	SetUpSecondaryCharacterFigure();
 	m_grid.ShowSelectionGrid(m_backgroundTexture, 0);
@@ -1109,7 +1110,7 @@ void SecondaryCharacterSelector::ReleaseSecondaryCharacterSelector()
 // FUNCTION: LEGORACERS2 0x00464840
 void SecondaryCharacterSelector::InitializeSecondaryCharacterSelectorGrid()
 {
-	((SelectionGrid*) &m_grid)->InitializeSecondarySelectionGrid();
+	((SelectionGrid*) &m_grid)->BeginBuild();
 	for (LegoS32 i = 0; i < g_characterSelectorCategoryCount; ++i) {
 		DecompThiscallFunctionVoid(&DefineSecondarySelectionCategory, &m_grid, &g_characterSelectorCategories[i]);
 	}
@@ -1117,7 +1118,7 @@ void SecondaryCharacterSelector::InitializeSecondaryCharacterSelectorGrid()
 		((SelectionGrid*) &m_grid)->AddSecondarySelectionItem((const SecondarySelectionItemDefinition*) &g_characterSelectorItems[j], 1);
 	}
 	((SelectionGrid*) &m_grid)->SetSecondarySelectionGridFont(m_font);
-	((SelectionGrid*) &m_grid)->FinalizeSecondarySelectionGrid();
+	((SelectionGrid*) &m_grid)->EndBuild();
 }
 
 // Takes a preview figure and dresses it: the builder offers the last eight
@@ -1253,8 +1254,9 @@ struct SecondaryCharacterCameraView {
 
 // The figure is drawn in the left panel. Retail takes a new camera lease here
 // without checking for one already held.
+// PS2 cCharacterBuilderManager::SetUpCamera.
 // STUB: LEGORACERS2 0x00464c20
-void SecondaryCharacterSelector::SetUpSecondaryCharacterCamera()
+void SecondaryCharacterSelector::SetUpCamera()
 {
 	m_cameraLease = ((SecondaryManager*) g_gameController.m_secondaryManager)->AcquirePreviewCamera(&m_previewCamera);
 	LegoFloat width = (LegoFloat) (LegoS32) g_displayConfiguration->m_width;
@@ -1328,8 +1330,8 @@ void SecondaryCharacterSelector::UpdateSecondaryCharacterPartSlide(LegoFloat p_e
 	m_sprites[1]->SetPosition(outgoing);
 	m_sprites[0]->SetTexture(m_partTextures[0]);
 	m_sprites[1]->SetTexture(m_partTextures[1]);
-	this->ClipSecondaryCharacterPartPicture(m_sprites[0]);
-	this->ClipSecondaryCharacterPartPicture(m_sprites[1]);
+	this->ClipOverlayToViewport(m_sprites[0]);
+	this->ClipOverlayToViewport(m_sprites[1]);
 	if (m_slideDelay > p_elapsed) {
 		m_slideDelay -= p_elapsed;
 		if (m_slideDelay < p_elapsed) {
@@ -1346,8 +1348,9 @@ void SecondaryCharacterSelector::UpdateSecondaryCharacterPartSlide(LegoFloat p_e
 
 // Crops a part picture to its window by moving its edge and its texture
 // coordinates; hides it once it is wholly outside.
+// PS2 cCharacterBuilderManager::ClipOverlayToViewport.
 // STUB: LEGORACERS2 0x00464ff0
-void SecondaryCharacterSelector::ClipSecondaryCharacterPartPicture(GlobalOverlaySprite* p_sprite)
+void SecondaryCharacterSelector::ClipOverlayToViewport(GlobalOverlaySprite* p_sprite)
 {
 	LegoFloat height = (4.0f / 3.0f) * 0.25f;
 	LegoFloat position[2];
@@ -1419,8 +1422,9 @@ void SecondaryCharacterSelector::StartSecondaryCharacterPartSlide(LegoU32 p_dire
 // Accept on the current row: on a part row the figure poses and the next row
 // opens; on the last row the tick finishes (stage 5) and the cross starts
 // again from the face row. Returns the menu sound to play.
+// PS2 cCharacterBuilderManager::SelectBodyPart.
 // STUB: LEGORACERS2 0x00465240
-LegoS32 SecondaryCharacterSelector::AcceptSecondaryCharacterChoice(const SelectionGridChoice* p_choice)
+LegoS32 SecondaryCharacterSelector::SelectBodyPart(const SelectionGridChoice* p_choice)
 {
 	LegoS32 sound = 5;
 	CharacterVisual* figure = (CharacterVisual*) m_previewCharacter;

@@ -4,8 +4,9 @@
 
 #include <string.h>
 
+// PS2 cRenderer::InitialiseGeneric.
 // STUB: LEGORACERS2 0x004be0a0
-LegoBool32 DisplayRenderer::InitializeResources()
+LegoBool32 DisplayRenderer::InitialiseGeneric()
 {
 	m_unk0x4d0 = 8;
 	m_unk0x4d4 = 8;

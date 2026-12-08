@@ -1,6 +1,6 @@
 """Textures: .MIP (a TGA with an AIF1 block and its whole mip chain) and .TGA.
 
-Layout (BitmapImage::LoadTga, docs/data-formats.md):
+Layout (BitmapImage::LoadFile, docs/data-formats.md):
     18-byte TGA header (no RLE: image type 1 palette, 2 true colour)
     ID: 20 bytes in a .MIP: "AIF1", u32 mip levels, u32 recommend
         compression, u32 allow compression, u32 alpha channel

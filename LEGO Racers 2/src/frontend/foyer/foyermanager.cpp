@@ -27,7 +27,7 @@ void __fastcall ResetFoyerInputMode(GameObject*, void*, LegoU32 p_mode);        
 LegoS32 __fastcall GetFoyerSceneIndex(void*, void*, LegoU32 p_sessionValue);          // 411a30
 void __fastcall LoadFoyerScene(FoyerSceneResourceView*, void*, GameObject*, LegoU32); // 47fa00
 void __fastcall PrepareFoyerSceneSelection(void*, void*, GameObject*);                // 433050
-void __fastcall UpdateFoyerSceneSelection(GameObject*, void*);                        // 43b070
+void __fastcall FoyerManagerSetBossGate(GameObject*, void*);                          // 43b070
 void __fastcall ApplyFoyerSceneSelection(GameObject*, void*, LegoU32 p_selection);    // 43aaf0
 void __fastcall ApplyFoyerSceneOverlay(GameObject*, void*, LegoS32 p_overlay);        // 43aac0
 void __fastcall ExitFoyerScene(GameObject*, void*);                                   // 43aa60
@@ -38,7 +38,7 @@ void __fastcall PrepareSecondarySessionPlayers(GameObject*, void*);             
 LegoU32 __fastcall IsFoyerSceneRunning(FoyerSceneResourceView*, void*);    // 4801c0
 LegoS32 __fastcall GetFoyerSelectedObjectIndex(void*, void*, LegoU32 p_mode);         // 411cb0
 LegoS32 __fastcall CheckFoyerHotSpotActivation(void*, void*, const LegoFloat* p_state); // 43c330
-void __stdcall SetFoyerSceneParameter(LegoU32 p_value);                               // 43b1f0
+void __stdcall FoyerManagerSetChallengePositions(LegoU32 p_value);                      // 43b1f0
 void __fastcall StartFoyerSceneSelectionTransition(FoyerManager*, void*, LegoU32 p_state);
 void __fastcall StartControllerMusic(GameController*, void*, LegoS32, LegoS32); // 40a290
 void __fastcall ClearFoyerNpcText(GameObject*, void*);                          // 460070
@@ -60,7 +60,7 @@ extern const FoyerManagerDispatch g_foyerManagerDispatch = {
 	&FoyerManagerDestroy,        &GameObjectBaseApplyChildTransform,
 	&GameObjectBaseNoOp,         &GameObjectBaseNoOp,
 	&FoyerManagerInitialize,     &GameObjectBaseTrue,
-	&FoyerManagerUpdate,         &GameObjectBaseRemove,
+	&FoyerManagerUpdateObject,   &GameObjectBaseRemove,
 	&GameObjectBaseZero,         &GameObjectBaseZero,
 	&GameObjectBaseNoOp,         &GameObjectBaseNoOp,
 	&GameObjectBaseDrawChild,    &GameObjectBaseNoOpOneArgument,
@@ -169,8 +169,9 @@ void __fastcall FUN_0043a420(void* p_this, void*, void* p_entry)
 
 void ForkFoyerDebugUpdate(FoyerManager* p_manager); // fork test option "/warp", foyerdebugwarp.cpp
 
+// PS2 cFoyerManager::UpdateObject.
 // STUB: LEGORACERS2 0x0043a480
-LegoU32 __fastcall FoyerManagerUpdate(GameObject* p_object, void*, LegoFloat p_elapsedSeconds)
+LegoU32 __fastcall FoyerManagerUpdateObject(GameObject* p_object, void*, LegoFloat p_elapsedSeconds)
 {
 	FoyerManager* manager = (FoyerManager*) p_object;
 	GameControllerSession* session = GetGameControllerSession();
@@ -231,9 +232,9 @@ LegoU32 __fastcall FoyerManagerUpdate(GameObject* p_object, void*, LegoFloat p_e
 		DecompThiscallVoid(&audio->m_vtable->m_setMusicEnabled, audio, 0);
 		StartControllerMusic(&g_gameController, NULL, 2, 1);
 		g_inputService->m_vtable->poll(g_inputService, NULL, 1);
-		UpdateFoyerSceneSelection(p_object, NULL);
+		FoyerManagerSetBossGate(p_object, NULL);
 		if (session->m_selectedMode == 0) {
-			SetFoyerSceneParameter(*(LegoU32*) ((LegoU8*) g_gameController.m_unk0x8c + 0x1de4));
+			FoyerManagerSetChallengePositions(*(LegoU32*) ((LegoU8*) g_gameController.m_unk0x8c + 0x1de4));
 		}
 		if ((g_simulationSchedulerInitialized & 1) == 0) {
 			g_simulationSchedulerInitialized |= 1;
@@ -339,7 +340,7 @@ LegoU32 __fastcall FoyerManagerUpdate(GameObject* p_object, void*, LegoFloat p_e
 			manager->m_state = 1;
 			ResetFoyerInputMode(p_object, NULL, 1);
 			if (session->m_selectedMode == 0) {
-				SetFoyerSceneParameter(manager->m_menuResourceType + 1);
+				FoyerManagerSetChallengePositions(manager->m_menuResourceType + 1);
 			}
 			break;
 		}
@@ -547,8 +548,9 @@ void __fastcall RedirectFoyerSceneMode(GameObject* p_object, void*, LegoU32 p_mo
 	}
 }
 
+// PS2 cFoyerManager::SetBossGate.
 // STUB: LEGORACERS2 0x0043b070
-void __fastcall UpdateFoyerSceneSelection(GameObject* p_object, void*)
+void __fastcall FoyerManagerSetBossGate(GameObject* p_object, void*)
 {
 	FoyerManager* manager = (FoyerManager*) p_object;
 	GameControllerSession* session = GetGameControllerSession();

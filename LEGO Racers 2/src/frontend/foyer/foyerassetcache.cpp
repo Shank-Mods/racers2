@@ -20,9 +20,9 @@ LegoU8 g_foyerAssetCacheInitialized;
 void* __fastcall LoadSparkyFoyerAsset(FoyerAssetCache*, void*);
 void* __fastcall LoadDefaultSizeFoyerAsset(FoyerAssetCache*, void*);
 void* __fastcall LoadRigelFoyerAsset(FoyerAssetCache*, void*);
-void* __fastcall LoadRocketRacerFoyerAsset(FoyerAssetCache*, void*);
+void* __fastcall ActorFactoryNewRocketRacer(FoyerAssetCache*, void*);
 void* __fastcall LoadPlayerFoyerAsset(FoyerAssetCache*, void*);
-void* __fastcall LoadIntroFoyerAsset(FoyerAssetCache*, void*);
+void* __fastcall ActorFactoryNewSanister(FoyerAssetCache*, void*);
 
 void __cdecl FoyerAssetCacheExitCallback();
 void __fastcall ResetFoyerAssetCache(FoyerAssetCache*, void*);
@@ -94,7 +94,7 @@ static void PrepareCharacterParts(
 	if (p_duplicateHead) {
 		p_template->m_unk0x40 = p_template->m_unk0x3c;
 	}
-	p_template->m_unk0x44 = manager->FindTorsoTexture(p_name, &species);
+	p_template->m_unk0x44 = manager->GetTorsoID(p_name, &species);
 	p_template->m_unk0x48 = p_hasLegs ? manager->FindLegTexture(p_name) : -1;
 }
 
@@ -209,11 +209,11 @@ void* __stdcall AcquireFoyerAsset(LegoU32 p_type)
 	case 3:
 		return DecompThiscallFunction(&LoadRigelFoyerAsset, cache);
 	case 4:
-		return DecompThiscallFunction(&LoadRocketRacerFoyerAsset, cache);
+		return DecompThiscallFunction(&ActorFactoryNewRocketRacer, cache);
 	case 5:
 		return DecompThiscallFunction(&LoadPlayerFoyerAsset, cache);
 	case 6:
-		return DecompThiscallFunction(&LoadIntroFoyerAsset, cache);
+		return DecompThiscallFunction(&ActorFactoryNewSanister, cache);
 	default:
 		return NULL;
 	}
@@ -285,14 +285,15 @@ void* __fastcall LoadRigelFoyerAsset(FoyerAssetCache* p_cache, void*)
 		BodypartManager* manager = (BodypartManager*) g_gameController.m_bodypartManager;
 		LegoU32 species = 0;
 		model->m_unk0x3c = manager->FindHeadModel("rigel", &species);
-		model->m_unk0x44 = manager->FindTorsoTexture("rigel", &species);
+		model->m_unk0x44 = manager->GetTorsoID("rigel", &species);
 		model->m_unk0x40 = -1;
 	}
 	return LoadCharacterVisual(p_cache, 0x10, GetRigelCharacterVisualTemplate(), &p_cache->m_rigelReferences);
 }
 
+// PS2 cActorFactory::NewRocketRacer.
 // STUB: LEGORACERS2 0x0047bae0
-void* __fastcall LoadRocketRacerFoyerAsset(FoyerAssetCache* p_cache, void*)
+void* __fastcall ActorFactoryNewRocketRacer(FoyerAssetCache* p_cache, void*)
 {
 	if (p_cache->m_rocketRacer == NULL) {
 		PrepareCharacterParts("rocket racer", GetRocketRacerCharacterVisualTemplate(), TRUE, TRUE);
@@ -328,8 +329,9 @@ void* __fastcall LoadPlayerFoyerAsset(FoyerAssetCache* p_cache, void*)
 	return LoadTemplateInstance(p_cache, 0x20, GetPlayerFoyerTemplate(), &p_cache->m_playerReferences, 0);
 }
 
+// PS2 cActorFactory::NewSanister.
 // STUB: LEGORACERS2 0x0047be70
-void* __fastcall LoadIntroFoyerAsset(FoyerAssetCache* p_cache, void*)
+void* __fastcall ActorFactoryNewSanister(FoyerAssetCache* p_cache, void*)
 {
 	if (p_cache->m_intro == NULL) {
 		PrepareCharacterParts("sam sanister", GetIntroCharacterVisualTemplate(), TRUE, TRUE);

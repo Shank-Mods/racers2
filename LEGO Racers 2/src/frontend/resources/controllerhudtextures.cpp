@@ -11,8 +11,9 @@
 // its font texture again) 30..39; the gold brick 6, the weapon icons 7..14,
 // the weapon timers 15..20 and the map 28 are whole textures. Retail uses
 // the record's own SetFullRegion for the last four timers and the map.
+// PS2 cOverlayTextureManager::LoadHUDTextures.
 // STUB: LEGORACERS2 0x004342a0
-void __fastcall LoadRaceHudTextures(ControllerEventRecordTable* p_records, void*, LegoU32)
+void __fastcall OverlayTextureManagerLoadHUDTextures(ControllerEventRecordTable* p_records, void*, LegoU32)
 {
 	if (p_records->m_flags & 1) {
 		return;
@@ -184,8 +185,9 @@ void __fastcall ReleaseRaceHudTextures(ControllerEventRecordTable* p_records, vo
 	g_displayRenderer->ReleaseTextureResourceReference(p_records->m_records[28].m_index, 1);
 }
 
+// PS2 cOverlayTextureManager::LoadTextBoxTextures.
 // STUB: LEGORACERS2 0x00434bc0
-void ControllerEventRecordTable::LoadHudTextures()
+void ControllerEventRecordTable::LoadTextBoxTextures()
 {
 	if ((m_flags & 2) != 0) {
 		return;

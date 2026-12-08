@@ -26,7 +26,7 @@
 #include <string.h>
 
 static GameObject* __fastcall DestroyNetworkAppLayer(GameObject*, void*, LegoU32);
-static LegoU32 __fastcall GetNetworkAppLayerAllocationSize(GameObject*, void*);
+static LegoU32 __fastcall NetworkControlGetObjectSize(GameObject*, void*);
 static LegoU32 __fastcall UpdateNetworkAppLayer(GameObject*, void*, LegoFloat);
 static void __fastcall RemoveNetworkAppLayer(GameObject* p_object, void*)
 {
@@ -63,7 +63,7 @@ const NetworkAppLayerDispatch g_networkAppLayerDispatch = {
 	&GameObjectBaseZeroTwoArguments,
 	&GameObjectBaseUpdateRegion,
 	&GameObjectBaseNoOpOneArgument,
-	&GetNetworkAppLayerAllocationSize
+	&NetworkControlGetObjectSize
 };
 
 // GLOBAL: LEGORACERS2 0x00578070
@@ -100,8 +100,9 @@ NetworkAppLayer::NetworkAppLayer(GameObjectTemplate* p_template)
 	m_state = 1;
 }
 
+// PS2 cNetworkControl::GetObjectSize.
 // FUNCTION: LEGORACERS2 0x00493680
-static LegoU32 __fastcall GetNetworkAppLayerAllocationSize(GameObject*, void*)
+static LegoU32 __fastcall NetworkControlGetObjectSize(GameObject*, void*)
 {
 	return 0x2b0c;
 }
@@ -164,8 +165,9 @@ void NetworkAppLayer::ScheduleNetworkPeerDeparture(LegoU32 p_key, LegoU32 p_dela
 	);
 }
 
+// PS2 cNetworkControl::StartServer.
 // STUB: LEGORACERS2 0x004937f0
-LegoBool32 NetworkAppLayer::HostMenuNetworkSession()
+LegoBool32 NetworkAppLayer::StartServer()
 {
 	ControllerRecordingService* service = g_controllerRecordingService;
 	DecompThiscallVoid(&service->m_vtable->m_setUnknownWord0xd8, service, 0);
@@ -295,7 +297,7 @@ void NetworkAppLayer::UpdateNetworkHost(LegoFloat p_elapsed)
 		if (index == 8) {
 			return;
 		}
-		DecompThiscallFunctionVoid(&InitializeNetworkLocalPlayer, this);
+		DecompThiscallFunctionVoid(&NetworkControlGetMyDataFromGameManager, this);
 		DecompThiscallVoid(&service->m_vtable->m_setUnknownWord0xd8, service, 1);
 		m_sessionState = 2;
 		m_chat.m_sender = service->m_vtable->m_getCurrentRecordValue(service, NULL);
@@ -383,7 +385,7 @@ void NetworkAppLayer::UpdateNetworkClient(LegoFloat p_elapsed)
 				return;
 			}
 			m_discoveryTime = 0.0f;
-			DecompThiscallFunctionVoid(&InitializeNetworkLocalPlayer, this);
+			DecompThiscallFunctionVoid(&NetworkControlGetMyDataFromGameManager, this);
 			this->SendNetworkPlayerName(-1);
 			this->SendNetworkPlayerCar(-1);
 			this->SendNetworkPlayerCharacter(-1);
@@ -852,8 +854,9 @@ void NetworkAppLayer::BroadcastNetworkGo()
 // settings name 0) into my record; the host also keeps the race choice
 // (mode, world, track, laps, and the circuit for mode 2). PS2
 // NetworkControl::GetMyDataFromGameManager.
+// PS2 cNetworkControl::GetMyDataFromGameManager.
 // STUB: LEGORACERS2 0x00494b20
-void __fastcall InitializeNetworkLocalPlayer(NetworkAppLayer* p_network, void*)
+void __fastcall NetworkControlGetMyDataFromGameManager(NetworkAppLayer* p_network, void*)
 {
 	NetworkPlayerRecord* record = GetLocalNetworkPlayer(p_network);
 	StartupPlayerSettings* player = GetNetworkSessionPlayer(0);

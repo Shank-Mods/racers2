@@ -35,7 +35,7 @@ GameObject* __fastcall GetAISupervisorObject(void* p_supervisor, void*, GameObje
 void __fastcall ChangeAISupervisorObject(void* p_supervisor, void*, GameObject* p_old, GameObject* p_new); // 4b61b0
 
 // In racemanager.cpp.
-void __fastcall BuildCreditsRoll(void*, void*);           // 40c460
+void __fastcall CreditsInitText(void*, void*);            // 40c460
 void __fastcall ResetStartOfRace(GameObject*, void*);     // 4107b0
 
 #endif

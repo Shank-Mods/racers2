@@ -134,7 +134,7 @@ New exact matches (all promoted from STUB):
 | 0x004ce6c0 | UpdateWaterFall | 80.99 |
 | 0x004fd580 | LightningBolt::Render | 85.37 |
 
-Largest partial gains: SecondaryCarSelector::LoadSecondaryWheelModels 76.92 ->
+Largest partial gains: SecondaryCarSelector::LoadWheelModels 76.92 ->
 96.97, StaticSpatialGrid::Insert 82.47 -> 96.91, CarAIObject::UseWeaponInTraffic
 86.17 -> 96.22, Quaternion::Decode 83.87 -> 95.93, ModelResource::ConfigureModelShadow
 79.31 -> 94.92, MenuManager::MeasureMenuActionWidth 76.36 -> 92.59,

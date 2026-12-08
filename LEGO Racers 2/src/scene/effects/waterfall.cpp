@@ -171,11 +171,11 @@ inline ModelResource* GetWaterFallModel(GameObject* p_object)
 	return (ModelResource*) ((GameObjectModelBinding*) p_object->m_unk0x48)->m_model;
 }
 
-void __fastcall InitializeWaterFall(GameObject* p_object, void*);
+void __fastcall WaterFallInitialiseObject(GameObject* p_object, void*);
 LegoU32 __fastcall UpdateWaterFall(GameObject* p_object, void*, LegoU32);
-void __fastcall RemoveWaterFall(GameObject* p_object, void*);
+void __fastcall WaterFallShutDownObject(GameObject* p_object, void*);
 static void __fastcall DrawWaterFall(GameObject* p_object, void*);
-void __fastcall RenderWaterFall(GameObject* p_object, void*, LegoU32);
+void __fastcall WaterFallRenderDirectly(GameObject* p_object, void*, LegoU32);
 
 // Retail table 0x005368fc.
 static const GameObjectDispatchView g_waterFallDispatch = {
@@ -183,16 +183,16 @@ static const GameObjectDispatchView g_waterFallDispatch = {
 	&GameObjectBaseApplyChildTransform,
 	&GameObjectBaseNoOp,
 	&GameObjectBaseNoOp,
-	&InitializeWaterFall,
+	&WaterFallInitialiseObject,
 	&GameObjectBaseZero,
 	&UpdateWaterFall,
-	&RemoveWaterFall,
+	&WaterFallShutDownObject,
 	&GameObjectBaseZero,
 	&GameObjectBaseZero,
 	&GameObjectBaseNoOp,
 	&GameObjectBaseNoOp,
 	&DrawWaterFall,
-	&RenderWaterFall,
+	&WaterFallRenderDirectly,
 	&GameObjectBaseZero,
 	&GameObjectBaseNoOpTwoArguments,
 	&GameObjectBaseZero,
@@ -232,8 +232,9 @@ void WaterFall::FindNamedObjects()
 }
 
 // PS2 WaterFall::InitialiseObject.
+// PS2 cWaterFall::InitialiseObject.
 // STUB: LEGORACERS2 0x004ce500
-void __fastcall InitializeWaterFall(GameObject* p_object, void*)
+void __fastcall WaterFallInitialiseObject(GameObject* p_object, void*)
 {
 	WaterFall* water = (WaterFall*) p_object;
 	water->Initialize();
@@ -260,8 +261,9 @@ void __fastcall InitializeWaterFall(GameObject* p_object, void*)
 }
 
 // PS2 WaterFall::ShutDownObject.
+// PS2 cWaterFall::ShutDownObject.
 // STUB: LEGORACERS2 0x004ce5f0
-void __fastcall RemoveWaterFall(GameObject* p_object, void*)
+void __fastcall WaterFallShutDownObject(GameObject* p_object, void*)
 {
 	WaterFall* water = (WaterFall*) p_object;
 	water->FreeParticles();
@@ -908,8 +910,9 @@ static void __fastcall DrawWaterFall(GameObject* p_object, void*)
 
 // Draws the mist and splashes as one smoke sprite batch and the drops as a
 // droplet batch, between texture operations 5 and 6.
+// PS2 cWaterFall::RenderDirectly.
 // FUNCTION: LEGORACERS2 0x004cfcf0
-void __fastcall RenderWaterFall(GameObject* p_object, void*, LegoU32)
+void __fastcall WaterFallRenderDirectly(GameObject* p_object, void*, LegoU32)
 {
 	WaterFall* water = (WaterFall*) p_object;
 	const RendererMainDispatch* renderer = (const RendererMainDispatch*) g_displayRenderer->m_vtable;

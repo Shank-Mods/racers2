@@ -5,12 +5,12 @@ address,type,size,name
 0056e290,global,1,?$S24@?1??CreateALegoCar@LegoCar@@SAPAUGameObject@@PAU3@PBDPBVVector3@@@Z@4EA
 00571cac,global,1,?$S22@?9??Initialize@EffectExplosions@@QAEXXZ@4EA
 0055e400,global,1,?$S19@?4??LoadSounds@StartLightsManager@@QAEXXZ@4EA
-005737b0,global,1,?$S19@?6??InitializeWeaponBloodhound@@YIXPAUGameObject@@PAX@Z@4EA
-0055e108,global,1,?$S19@?8??BuildControllerModeTemplate@GameController@@QAEPAXH@Z@4EA
+005737b0,global,1,?$S19@?6??WeaponBloodhoundInitialiseObject@@YIXPAUGameObject@@PAX@Z@4EA
+0055e108,global,1,?$S19@?8??GetWorldName@GameController@@QAEPAXH@Z@4EA
 0056ec40,global,1,?$S22@?1??LoadSounds@LegoRacer@@QAEXXZ@4EA
-00576d80,global,1,?$S25@?BH@??InitializeWeaponThunderBall@@YIXPAUGameObject@@PAX@Z@4EA
-00575028,global,1,?$S26@?8??InitializeWeaponNemesis@@YIXPAUGameObject@@PAX@Z@4EA
-00575898,global,1,?$S35@?8??InitializeWeaponNemesis@@YIXPAUGameObject@@PAX@Z@4EA
+00576d80,global,1,?$S25@?BH@??WeaponThunderBallInitialiseObject@@YIXPAUGameObject@@PAX@Z@4EA
+00575028,global,1,?$S26@?8??WeaponNemesisInitialiseObject@@YIXPAUGameObject@@PAX@Z@4EA
+00575898,global,1,?$S35@?8??WeaponNemesisInitialiseObject@@YIXPAUGameObject@@PAX@Z@4EA
 006e4568,global,1,?$S4@?1??BuildConstantForceDescription@@YAPAUDIEFFECT@@IMM@Z@4EA
 006e4569,global,1,?$S4@?1??BuildSineDescription@@YAPAUDIEFFECT@@IMM@Z@4EA
 006f9d9c,global,1,?$S4@?1??VizCubeGeneric@@YAHPAVVector3@@PAHPAG1@Z@4EA

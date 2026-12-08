@@ -28,8 +28,9 @@ BitmapImage::BitmapImage()
 {
 }
 
+// PS2 cTGABitmap::LoadFile.
 // STUB: LEGORACERS2 0x004f54a0
-LegoBool32 BitmapImage::LoadTga(const LegoChar* p_path, LegoU32 p_ignored)
+LegoBool32 BitmapImage::LoadFile(const LegoChar* p_path, LegoU32 p_ignored)
 {
 	(void) p_ignored;
 	LegoU8 header[18];

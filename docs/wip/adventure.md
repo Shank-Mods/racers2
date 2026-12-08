@@ -230,7 +230,7 @@ Status file for the Adventure-mode effort; update with every commit.
 ## Fork test option `/warp` (not retail)
 
 `src/frontend/foyer/foyerdebugwarp.cpp`, called at the top of
-`FoyerManagerUpdate` (costs that STUB 24.83% -> 24.74%). With `/warp`:
+`FoyerManagerUpdateObject` (costs that STUB 24.83% -> 24.74%). With `/warp`:
 F8 puts the car 10 units short of the arrow's goal (FoyerManager +0xd0,
 valid flag +0xdc), facing it, while the foyer manager is in state 1; every
 2 s a line (manager state, story step = StorySession +0x1de4, car and goal

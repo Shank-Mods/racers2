@@ -129,8 +129,9 @@ void __fastcall DestructWeaponThunderBall(GameObject* p_weapon, void*)
 // Retail keeps the three sound paths and templates as function-local statics
 // (0x00576a50..0x00576f1f, guard byte 0x00576d80). The material record's mode
 // factor (+0x44) is left unset in retail; this draft clears it.
+// PS2 cWeaponThunderBall::InitialiseObject.
 // STUB: LEGORACERS2 0x0048e570
-void __fastcall InitializeWeaponThunderBall(GameObject* p_weapon, void*)
+void __fastcall WeaponThunderBallInitialiseObject(GameObject* p_weapon, void*)
 {
 	if ((p_weapon->m_flags & 0x800000) == 0) {
 		WeaponField<LegoU32>(p_weapon, 0x180) = 6;

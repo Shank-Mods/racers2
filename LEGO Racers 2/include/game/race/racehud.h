@@ -10,7 +10,7 @@ struct GlobalOverlaySprite;
 struct AudioSourceRecord;
 struct LegoRacer;
 
-// The race HUD (PS2 HUDManager / HUD). PrepareSelectedGameModeScene and
+// The race HUD (PS2 HUDManager / HUD). LoadTrack and
 // PrepareFoyerControllerScene allocate the manager (0x3f4 bytes) and keep it at
 // GameController +0x88. The manager reads "HUD Positions*.txt", loads the HUD
 // textures into the controller's record table and creates one RaceHud per
@@ -22,8 +22,8 @@ struct LegoRacer;
 // are sizes.
 struct RaceHudPositions {
 	LegoFloat ParseRaceHudPositionNumber(const LegoChar* p_text);
-	void GetRaceHudPositionsFileName(LegoChar* p_path);
-	void ReadRaceHudPositions(const LegoChar*);
+	void GetHUDPosFileName(LegoChar* p_path);
+	void ReadHUDPositionsFromFile(const LegoChar*);
 	const LegoFloat* GetPosition(LegoU32 p_index) const;
 	LegoFloat m_values[73][2]; // 0x000
 	LegoU32 m_isPosition[73];  // 0x248

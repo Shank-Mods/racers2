@@ -32,7 +32,7 @@ neither the `.tga` nor the `.MIP` exists.
 | 0x004b6d90 | `ConstructAIQuad` | inside 0x004b6d70 | factory slot +0x04; "cAIQuad" registration at 0x00679ba8 |
 | 0x004d0c80 | `SplineObject::SplineObject` | 33% | guard `ReportUnfinishedFunction(0x004d0c80)` replaced; control points now start at retail's defaults instead of zeros |
 | 0x004d0ee0 | `SplineObject::~SplineObject` | 61% | guard `ReportUnfinishedFunction(0x004d0ee0)` replaced |
-| 0x004d18c0 | `LoadSplineArrowMaterial` | 92% | the PS2 map calls this address Spline::MakeModel; it only loads the material and Arrow.tga |
+| 0x004d18c0 | `SplineMakeModel` | 92% | the PS2 map calls this address Spline::MakeModel; it only loads the material and Arrow.tga |
 | 0x004d1980 | `SplinePath::AddSegmentArrows` | 100% | |
 | 0x004d1f70 | `SplinePath::AddStartArrow` | 100% | |
 | 0x004d1fc0 | `SplinePath::AddArrow` | 79% | |

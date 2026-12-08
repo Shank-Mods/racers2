@@ -49,14 +49,14 @@ struct CharacterVisual {
 	void InitializeCharacterVisualResources();
 	void ResetPreviewFrame();     // 0x00451280
 	void ResetAnimationState();   // 0x00451290
-	void EnterCharacterDrivingMode();
+	void ModeInitDriving();
 	void BeginCharacterShieldEffect(LegoFloat p_duration);
 	void UpdateCharacterHiddenAnimation(LegoFloat);
 	void UpdateCharacterSelectionAnimation(LegoFloat);
 	void UpdateCharacterIdleAnimation(LegoFloat p_elapsed);
 	void UpdateCharacterRunningAnimation(LegoFloat p_elapsed);
 	void UpdateCharacterDrivingAnimation(LegoFloat p_elapsed);
-	void InitializeCharacterVisualFootstepAudio();
+	void SetupLegodudeFootsteps();
 	void SynchronizeCharacterBody(const Vector3*);
 	void StartCharacterIdleAnimation(const LegoChar* p_name, LegoFloat p_speed, LegoU32 p_enableTransform);
 	void EnterCharacterSelectionMode();
@@ -95,7 +95,7 @@ struct CharacterVisual {
 	void PrepareForIdlePreview();
 	void EnterIdlePreviewMode();
 };
-LegoU32 __fastcall GetCharacterVisualObjectSize(GameObject*, void*);
+LegoU32 __fastcall LegoMiniFigGetObjectSize(GameObject*, void*);
 DECOMP_STATIC_ASSERT(offsetof(CharacterVisual, m_body) == 0x64);
 DECOMP_STATIC_ASSERT(offsetof(CharacterVisual, m_savedHeadModel) == 0x6c);
 DECOMP_STATIC_ASSERT(offsetof(CharacterVisual, m_faceGroup) == 0x90);

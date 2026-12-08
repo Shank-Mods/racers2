@@ -85,8 +85,9 @@ void FileManager::Initialize(BOOL p_force)
 	m_archive.Open(m_archivePath, 0, NULL);
 }
 
+// PS2 cFileCat::RegisterFileForReading.
 // STUB: LEGORACERS2 0x004a2810
-void FileManager::TrackOpen(LPCSTR p_path, WinFile* p_file)
+void FileManager::RegisterFileForReading(LPCSTR p_path, WinFile* p_file)
 {
 	Initialize(FALSE);
 	if (m_mode != 1 || p_path == m_archivePath || p_path == m_fileListPath) {

@@ -62,7 +62,7 @@ Drafted and compile-checked (nothing linked or run yet):
   Fixed BindCharacterVisualBodyTemplate (0x004524c0), which stored its two
   arguments the wrong way round: retail keeps the racer at body +0x2a4.
 - [x] LegoMechRacer (`game/race/legomechracer.{h,cpp}`) and LegoBergRacer
-  (`game/race/legobergracer.{h,cpp}`, derives from it); CreateARacer builds
+  (`game/race/legobergracer.{h,cpp}`, derives from it); LegoRacerCreateARacer builds
   them for racer types 2 and 4. The mech's body template is the foyer asset
   cache's 0x0056e2a0 ("BIG STOMPY MECH RACER", new accessor
   GetMechRacerBodyTemplate); the Berg's is 0x0056cdb8 ("BIG BERG RACER",
@@ -81,7 +81,7 @@ Drafted and compile-checked (nothing linked or run yet):
   RaceManager state 6 asks GetEndOfRaceScript for "boss_win" / "boss_lose"
   (played only if the world has that scene and IsBossSceneAllowed, which is
   always 1 outside Adventure), then the results; IsCreditsDue is 0 outside
-  Adventure, so BuildCreditsRoll (0x0040c460, a guard) is only reached after
+  Adventure, so CreditsInitText (0x0040c460, a guard) is only reached after
   the Xalax boss in Adventure. FinishSecondaryRace then switches the session
   to mode 7 and requests game state = the world, as after a story race: with
   `/race` (not Adventure) what follows the results is untested.
@@ -169,7 +169,7 @@ the route direction by (d - w) / 3w; accelerator on.
   0x0044ec20 inlines it). The body tables equal the walker's
   (`0x00531e78`/`0x00531e28`) except object slots +0x3c
   (IgnoreAIObjectSleeping for Berg, `0x004466c0` for Mech), +0x44 (camera:
-  UpdateControllerFollowCamera with 8 / 20) and +0x50 (0x3a0 size).
+  LegoRacerProcessNormalRacerCamera with 8 / 20) and +0x50 (0x3a0 size).
 - Racer code: init `0x0043e100` / `0x00445f40` (AI class name to racer
   +0x90, IDLE_LOOP and RUN_LOOP / SUPERRUN_LOOP animations, then
   LegoRacer::Initialize), remove `0x0043e330` / `0x00446180`, update
@@ -178,7 +178,7 @@ the route direction by (d - w) / 3w; accelerator on.
   charactervisualaudio.cpp), sound removal `0x0043e980` / `0x00447120`,
   slot +0x60 `0x0043e710`, +0x5c `0x00446640`, +0x80 `0x004466b0`.
 - All other callees exist in the rebuild (checked with a call-target scan).
-- Then replace the two ReportUnfinishedFunction calls in CreateARacer
+- Then replace the two ReportUnfinishedFunction calls in LegoRacerCreateARacer
   (legoracer.cpp) with the constructors.
 
 ### Still to check

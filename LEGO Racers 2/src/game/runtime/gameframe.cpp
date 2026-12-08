@@ -17,7 +17,7 @@ LegoU32 g_initializeGameObjects = 1;
 LegoU8 g_simulationSchedulerInitialized;
 
 // STUB: LEGORACERS2 0x004a3aa0
-void AdvanceGameFrame()
+void AppMainLoop()
 {
 	CharBuffer24 totalName("Total Time");
 	void* totalRange = BeginProfileRange(&totalName);
@@ -71,7 +71,7 @@ void AdvanceGameFrame()
 	if (g_gameObjectWorkListsValid != 1) {
 		manager->RebuildObjectWorkLists();
 	}
-	manager->RenderFrame(interpolation);
+	manager->RenderAllObjects(interpolation);
 	application = GetApplication();
 	DecompThiscallVoid(&application->m_vtable->m_action0x28, application);
 	g_initializeGameObjects = 0;

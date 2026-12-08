@@ -200,8 +200,8 @@ public:
 	LegoU32 m_unk0x04;
 
 	void RebuildObjectWorkLists();
-	void ResizeObjectRegistry(LegoS32 p_capacity);
-	void SortObjectsByParent();
+	void ReallocList(LegoS32 p_capacity);
+	void EnsureHeirarchyOrder();
 	void RegisterObject(GameObject* p_object);
 	void UnregisterObject(GameObject* p_object);
 	void InitializeRegisteredObjects();
@@ -213,7 +213,7 @@ public:
 	void RefreshCollisionStates();
 	LegoS32 SolveContacts(CollisionContact** p_contacts);
 	void UpdateComponents(LegoFloat p_frameDelta);
-	void RenderFrame(LegoFloat p_frameDelta);
+	void RenderAllObjects(LegoFloat p_frameDelta);
 	void RemoveAllObjects();
 };
 

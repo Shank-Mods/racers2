@@ -361,7 +361,7 @@ extern const LegoFloat g_iceSpikesStandTime = 5.0f;
 extern const LegoFloat g_iceSpikesSinkTime = 2.0f;
 // GLOBAL: LEGORACERS2 0x00533748
 extern const LegoFloat g_iceSpikesShatterTime = 1.4f;
-// The spike height, also read by InitializeWeaponIcespikes (weaponclasses.cpp)
+// The spike height, also read by WeaponIcespikesInitialiseObject (weaponclasses.cpp)
 // for the shared spike shape.
 // GLOBAL: LEGORACERS2 0x0053374c
 extern const LegoFloat g_iceSpikesHeight = 5.0f;

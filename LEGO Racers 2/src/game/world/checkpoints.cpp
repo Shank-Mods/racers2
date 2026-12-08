@@ -571,7 +571,7 @@ LegoU32 CheckPoint::TestCrossing(CheckPointRacer* p_racer, LegoU32, LegoFloat* p
 GameObject* __fastcall DestroyCheckPointSupervisor(GameObject* p_object, void*, LegoU32 p_flags);
 static void __fastcall InitializeCheckPointSupervisor(GameObject* p_object, void*);
 static LegoU32 __fastcall UpdateCheckPointSupervisor(GameObject* p_object, void*, LegoU32 p_frame);
-void __fastcall RemoveCheckPointSupervisor(GameObject* p_object, void*);
+void __fastcall CheckPointSupervisorShutDownObject(GameObject* p_object, void*);
 static LegoU32 __fastcall GetCheckPointSupervisorSize(GameObject*, void*);
 
 // Retail table 0x005361d0. Unlike most tables, slot +0x14 returns 0.
@@ -583,7 +583,7 @@ static const SizedObjectDispatch g_checkPointSupervisorDispatch = {
 	 &InitializeCheckPointSupervisor,
 	 &GameObjectBaseZero,
 	 &UpdateCheckPointSupervisor,
-	 &RemoveCheckPointSupervisor,
+	 &CheckPointSupervisorShutDownObject,
 	 &GameObjectBaseZero,
 	 &GameObjectBaseZero,
 	 &GameObjectBaseNoOp,
@@ -666,8 +666,9 @@ static void __fastcall InitializeCheckPointSupervisor(GameObject* p_object, void
 	}
 }
 
+// PS2 cCheckPointSupervisor::ShutDownObject.
 // STUB: LEGORACERS2 0x004bc110
-void __fastcall RemoveCheckPointSupervisor(GameObject* p_object, void*)
+void __fastcall CheckPointSupervisorShutDownObject(GameObject* p_object, void*)
 {
 	CheckPointSupervisor* supervisor = (CheckPointSupervisor*) p_object;
 	if (GetApplication()->IsDevelopmentMode() == FALSE) {

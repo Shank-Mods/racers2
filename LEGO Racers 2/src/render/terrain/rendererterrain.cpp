@@ -100,7 +100,7 @@ DECOMP_SIZE_ASSERT(TerrainStreamVertex, 0x24);
 
 // Terrain 0x178..0x1bb (Terrain::m_placement). Named here rather than in
 // terrain.h: declaring these members there changes VC6's register choice in
-// LoadSecondaryNpcPortraits, an unrelated function in a file that includes
+// LoadCharacterFaceTextures, an unrelated function in a file that includes
 // terrain.h (round 18 in docs/wip/matching.md).
 struct TerrainPlacement {
 	Vector3 m_origin;           // 0x00 (0x178), subtracted from every world point

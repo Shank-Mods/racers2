@@ -35,7 +35,7 @@ struct GeyserParticle {
 };
 DECOMP_STATIC_ASSERT(offsetof(GeyserParticle, m_spreadX) == 0x58);
 
-void __fastcall AddEffectGeyser(
+void __fastcall RegisterGeyserMakeGameObj(
 	EffectGeysers* p_geysers,
 	void*,
 	const Vector3* p_position,
@@ -54,7 +54,7 @@ static GameObject* __fastcall ConstructGeyser(GameObjectFactoryEntry*, void*, Le
 {
 	GeyserTemplate* data = (GeyserTemplate*) p_template;
 	EffectsManager* effects = (EffectsManager*) g_gameController.m_effectsManager;
-	AddEffectGeyser(effects->m_geysers, NULL, &data->m_position, &data->m_color, data->m_launchSpeed);
+	RegisterGeyserMakeGameObj(effects->m_geysers, NULL, &data->m_position, &data->m_color, data->m_launchSpeed);
 	return (GameObject*) 1;
 }
 
@@ -122,8 +122,9 @@ void __fastcall RenderGeyserObject(void* p_object, void*, LegoU32)
 // Starts the next geyser system. Retail counts first and reports the eighth
 // request as one too many (so only seven of the eight are ever used), then
 // carries on with it anyway.
+// PS2 cRegisterGeyser::MakeGameObj.
 // FUNCTION: LEGORACERS2 0x004780b0
-void __fastcall AddEffectGeyser(
+void __fastcall RegisterGeyserMakeGameObj(
 	EffectGeysers* p_geysers,
 	void*,
 	const Vector3* p_position,

@@ -89,9 +89,9 @@ struct SelectionGrid {
 	void AnimateLabelFade();
 	void ReleaseCamera();
 	SelectionGridEntry* AllocateEntry();
-	void FinalizeSecondarySelectionGrid();
+	void EndBuild();
 	void HideSecondarySelectionGrid();
-	void InitializeSecondarySelectionGrid();
+	void BeginBuild();
 	void ReleaseSecondarySelectionGrid();
 	void SetSecondarySelectionGridFont(BitmapFont* p_font);
 	void AddSecondarySelectionItem(const SecondarySelectionItemDefinition* p_definition, LegoU32 p_worldMask);

@@ -18,7 +18,7 @@
 #include <new>
 #include "game/weapons/weaponsmanager.h"
 
-static LegoU32 __fastcall GetBattleManagerSize(GameObject*, void*);
+static LegoU32 __fastcall BattleManagerGetObjectSize(GameObject*, void*);
 static GameObject* __fastcall DestroyBattleManager(GameObject*, void*, LegoU32);
 static LegoU32 __fastcall UpdateBattleManager(GameObject*, void*, LegoU32);
                        // 4095b0
@@ -44,7 +44,7 @@ extern const BattleManagerDispatch g_battleManagerDispatch = {
 	 &GameObjectBaseZero,         &GameObjectBaseNoOpTwoArguments,
 	 &GameObjectBaseZero,         &GameObjectBaseZeroTwoArguments,
 	 &GameObjectBaseUpdateRegion, &GameObjectBaseNoOpOneArgument},
-	&GetBattleManagerSize
+	&BattleManagerGetObjectSize
 };
 
 static inline RaceRacer* GetBattleRacer(LegoS32 p_index)
@@ -86,8 +86,9 @@ GameObject* __fastcall ConstructBattleManager(void* p_storage, void*, GameObject
 {
 	return new (p_storage) BattleManager(p_template);
 }
+// PS2 cBattleManager::GetObjectSize.
 // FUNCTION: LEGORACERS2 0x00406070
-static LegoU32 __fastcall GetBattleManagerSize(GameObject*, void*)
+static LegoU32 __fastcall BattleManagerGetObjectSize(GameObject*, void*)
 {
 	return 0xc4;
 }

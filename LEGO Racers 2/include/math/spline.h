@@ -56,7 +56,7 @@ public:
 };
 
 void FUN_004d1800(const Vector3* p_reference, Vector3* p_adjustable);
-void LoadSplineArrowMaterial(LegoS16* p_material, LegoS16* p_texture);
+void SplineMakeModel(LegoS16* p_material, LegoS16* p_texture);
 
 // The spline editor model's material and texture (shared by every spline).
 extern LegoS16 g_splineArrowMaterial;

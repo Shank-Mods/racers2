@@ -41,7 +41,7 @@
 // Other packages.
 
 // Race camera (scene/camera/controllercamera.cpp).
-LegoU32 __fastcall UpdateControllerFollowCamera(
+LegoU32 __fastcall LegoRacerProcessNormalRacerCamera(
 	void* p_controller,
 	void*,
 	GameObject* p_camera,
@@ -1236,12 +1236,8 @@ GameObject* LegoCar::CreateALegoCar(GameObject* p_racer, const LegoChar* p_name,
 	model.m_maxDrive = 10000.0f;
 	car.m_configuration = configuration;
 	car.m_racer = p_racer;
-	return g_gameObjectFactoryRegistry.ConstructByClassName(
-		CharBuffer24("cLegoCar").m_data,
-		sizeof(LegoCarTemplate),
-		(GameObjectTemplate*) &car,
-		TRUE
-	);
+	return g_gameObjectFactoryRegistry
+		.ObjectFactory(CharBuffer24("cLegoCar").m_data, sizeof(LegoCarTemplate), (GameObjectTemplate*) &car, TRUE);
 }
 
 // Slot +0x04: the car sits at the racer's offset (+0x130) and turn (+0x13c)
@@ -1382,7 +1378,7 @@ static LegoU32 __fastcall UpdateLegoCarCamera(GameObject* p_object, void*, LegoU
 			car->m_cameraDistance = target;
 		}
 	}
-	UpdateControllerFollowCamera(
+	LegoRacerProcessNormalRacerCamera(
 		car->m_racer,
 		NULL,
 		(GameObject*) p_camera,

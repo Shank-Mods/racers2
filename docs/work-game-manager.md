@@ -42,7 +42,7 @@ make an empty rebuilt application reach the menu.
 
 ## Registry initialization pass
 
-`GameManager::ResizeObjectRegistry` (`0x4a3170`, 274 bytes) preserves the
+`GameManager::ReallocList` (`0x4a3170`, 274 bytes) preserves the
 retail distinction between an initial mutation and later growth. With a
 nonzero mutation-depth global and requested capacity zero, it obtains capacity
 through application dispatch slot `+0x64`; otherwise a zero request returns
@@ -52,7 +52,7 @@ mutation depth, replaces both derived work arrays, and clears the rebuild
 flag. The three allocator tags are the retail strings `Main Object List`,
 `Main physical List`, and `Main collidable List`.
 
-`GameManager::SortObjectsByParent` (`0x4a33d0`, 198 bytes) compares each
+`GameManager::EnsureHeirarchyOrder` (`0x4a33d0`, 198 bytes) compares each
 object's parent at `+0x40` with the parent's and child's type words. If the
 parent is eligible but appears later in the list, it moves that parent ahead
 of the child and revisits the shifted position. The missing-parent path reports

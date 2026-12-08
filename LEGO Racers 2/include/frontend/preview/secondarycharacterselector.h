@@ -20,18 +20,18 @@ struct SecondaryCharacterSelector {
 	SecondaryCharacterSelector* Construct(); // 0x00463ec0
 	void Destroy();                          // 0x00463f20
 	void BeginSecondaryCharacterSelection(LegoU32 p_player);
-	void LoadSecondaryCharacterSelector(BitmapFont* p_font);
+	void Initialise(BitmapFont* p_font);
 	void ReleaseSecondaryCharacterSelector();
 	LegoS32 UpdateSecondaryCharacterSelection(LegoFloat p_elapsed, SecondaryManagerMediaState* p_input);
 	void FinishSecondaryCharacterSelection();
-	void ClipSecondaryCharacterPartPicture(GlobalOverlaySprite* p_sprite);
+	void ClipOverlayToViewport(GlobalOverlaySprite* p_sprite);
 	void UpdateSecondaryCharacterPartSlide(LegoFloat p_elapsed);
 	void StartSecondaryCharacterPartSlide(LegoU32 p_direction, LegoFloat p_duration);
 	void ApplySecondaryCharacterPart(const SelectionGridChoice* p_choice);
-	LegoS32 AcceptSecondaryCharacterChoice(const SelectionGridChoice* p_choice);
+	LegoS32 SelectBodyPart(const SelectionGridChoice* p_choice);
 	void SetUpSecondaryCharacterLighting();
 	void SetUpSecondaryCharacterFigure();
-	void SetUpSecondaryCharacterCamera();
+	void SetUpCamera();
 	void ReleaseSecondaryCharacterPreview();
 	void ReleaseSecondaryCharacterLighting();
 	void ReleaseSecondaryCharacterCamera();

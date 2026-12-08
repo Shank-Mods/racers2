@@ -239,7 +239,7 @@ declarations used elsewhere).
 | `0x00494670` | `ProcessNetworkMessages` guard | `MaintainNetworkPlayers` | `MaintainPlayerData` | 30% |
 | `0x00494a50` | `ConfigureNetworkGame` guard | `CompleteNetworkLoading` (message 0x0c) | `LoadingComplete` | 67% |
 | `0x00494ae0` | `FinishNetworkGame` guard | `BroadcastNetworkGo` (message 0x17) | `BroadcastSyncPulse` | 52% |
-| `0x00494b20` | `InitializeNetworkLocalPlayer` guard | same name | `GetMyDataFromGameManager` | 42% |
+| `0x00494b20` | `NetworkControlGetMyDataFromGameManager` guard | same name | `GetMyDataFromGameManager` | 42% |
 
 The three `secondarydeferred.cpp` guards listed earlier (`0x00494de0`,
 `0x00494e20`, `0x00494e60`) were already drafted on this base (in

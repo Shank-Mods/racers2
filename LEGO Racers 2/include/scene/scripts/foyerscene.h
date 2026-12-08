@@ -132,7 +132,7 @@ extern const FoyerSceneResourceDispatchView g_foyerSceneResourceDispatch;
 GameObject* __fastcall FoyerSceneResourceDestroy(GameObject*, void*, LegoU32 p_flags);
 void __fastcall FoyerSceneResourceInitialize(GameObject*, void*);
 LegoU32 __fastcall FoyerSceneResourceUpdate(GameObject*, void*, LegoFloat p_elapsedSeconds);
-void __fastcall FoyerSceneResourceRemove(GameObject*, void*);
+void __fastcall EventListShutDownObject(GameObject*, void*);
 
 extern FoyerSceneResourceRegistry g_foyerSceneResourceRegistry;
 extern LegoU8 g_foyerSceneResourceInitFlags;

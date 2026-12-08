@@ -118,7 +118,7 @@ struct SecondaryManager : GameObject {
 	void UpdateSpecialMode(LegoFloat p_elapsed);
 	void ReleaseMenuResources(LegoU32 p_mode);
 	void ReturnToController(LegoU32 p_hideMenu);
-	void LoadLocalizedMenuResources();
+	void LoadLanguageStrings();
 	void ReleaseLocalizedMenuResources();
 };
 

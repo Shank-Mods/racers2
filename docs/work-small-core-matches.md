@@ -29,14 +29,14 @@ For the view-depth helper, the floating-point operation order also matches.
 
 | Original VA | Function | Final raw accuracy |
 | --- | --- | ---: |
-| `0x00406070` | `GetBattleManagerSize` | 100.00% |
+| `0x00406070` | `BattleManagerGetObjectSize` | 100.00% |
 | `0x00406080` | `DestroyBattleManager` | 100.00% |
 | `0x004060a0` | `BattleManager::~BattleManager` | 100.00% |
 | `0x00406b00` | `DestroyControllerStartupScene` | 100.00% |
 | `0x00406cd0` | `FUN_004c32b0(unsigned int)` | 100.00% |
 | `0x00406f60` | `RegisterGameControllerExit` | 100.00% |
 | `0x00406f70` | `DestroyGameControllerAtExit` | 100.00% |
-| `0x004071c0` | `GameControllerAllocationSize` | 100.00% |
+| `0x004071c0` | `GameManagerGetObjectSize` | 100.00% |
 | `0x004071d0` | `DeleteGameController` | 100.00% |
 | `0x0040b670` | `InitializeGamePauseObserver` | 100.00% |
 | `0x004196f0` | `MenuWidgetBase::MenuWidgetBase` | 100.00% |
@@ -52,12 +52,12 @@ For the view-depth helper, the floating-point operation order also matches.
 | `0x00422fd0` | `SetMenuActionInputMask` | 100.00% |
 | `0x00423230` | `GetSecondaryPendingMenuAction` | 100.00% |
 | `0x00423a00` | `ReleaseSecondaryObject8c` | 100.00% |
-| `0x00427060` | `SecondaryManagerAllocationSizeBridge` | 100.00% |
+| `0x00427060` | `SecondaryManagerGetObjectSize` | 100.00% |
 | `0x00427070` | `SecondaryManagerDestroyBridge` | 100.00% |
 | `0x0042af30` | `IsRunningFromOpticalMedia` | 100.00% |
 | `0x00439050` | `SetNpcTextCharacterInterval` | 100.00% |
 | `0x00439060` | `GetNpcTextCharacterInterval` | 100.00% |
-| `0x00450e40` | `CharacterVisualApplyAnimation` | 95.24% |
+| `0x00450e40` | `LegoMiniFigSpecialCameraControl` | 95.24% |
 | `0x004534e0` | `GameObjectBaseDestroy` | 100.00% |
 | `0x004608a0` | `ShowSecondarySpriteSet` | 100.00% |
 | `0x004608d0` | `HideSecondarySpriteSet` | 100.00% |
@@ -74,7 +74,7 @@ For the view-depth helper, the floating-point operation order also matches.
 | `0x0046a200` | `FindSecondaryChassisTag` | 100.00% |
 | `0x00470bb0` | `RemoveCharacterCollisionParticle` | 97.96% |
 | `0x0047b5d0` | `FoyerAssetCacheExitCallback` | 100.00% |
-| `0x00493680` | `GetNetworkAppLayerAllocationSize` | 100.00% |
+| `0x00493680` | `NetworkControlGetObjectSize` | 100.00% |
 | `0x00493990` | `RefreshMenuDiscoveredNetworkSessions` | 96.00% |
 | `0x00495010` | `ClearNetworkTextQueue` | 100.00% |
 | `0x00495060` | `ClearNetworkChatInput` | 100.00% |

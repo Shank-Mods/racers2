@@ -73,7 +73,7 @@ LegoS32 FoyerAnimationMasterCache::FindOrAdd(
 			if (entry->m_used != 0 && strcmp(p_directory, entry->m_directory) == 0 &&
 				strncmp(entry->m_descriptor.m_data, p_descriptor->m_data, sizeof(entry->m_descriptor.m_data)) == 0) {
 				if (p_retain != 0) {
-					Retain(i);
+					ActivateAnim(i);
 				}
 				return i;
 			}
@@ -88,7 +88,7 @@ LegoS32 FoyerAnimationMasterCache::FindOrAdd(
 			entry->m_used = 1;
 			entry->m_references = 0;
 			if (p_retain != 0) {
-				Retain(i);
+				ActivateAnim(i);
 			}
 			++m_usedCount;
 			return i;
@@ -97,8 +97,9 @@ LegoS32 FoyerAnimationMasterCache::FindOrAdd(
 	return -1;
 }
 
+// PS2 cAnimHandler::ActivateAnim.
 // STUB: LEGORACERS2 0x004f6610
-void FoyerAnimationMasterCache::Retain(LegoU32 p_index)
+void FoyerAnimationMasterCache::ActivateAnim(LegoU32 p_index)
 {
 	FoyerAnimationMasterEntry* entry = &m_entries[p_index];
 	if (entry->m_references != 0) {

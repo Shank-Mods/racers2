@@ -278,7 +278,7 @@ of them (452 functions, 10,672 bytes) are left out.
 
 ## 0x00445be0-0x00447290  4704 bytes in 20 functions
   00445ec0     32  called by 00445ef0
-  00445ef0    656  PS2 LegoMechRacer::InitialiseObject (h); strings "game data\common\effects\shadow\mini_shadow.tga", "cMechAIObject", "IDLE_LOOP"; called by 004487b0 CreateARacer
+  00445ef0    656  PS2 LegoMechRacer::InitialiseObject (h); strings "game data\common\effects\shadow\mini_shadow.tga", "cMechAIObject", "IDLE_LOOP"; called by 004487b0 LegoRacerCreateARacer
   00446180     96  table 00531778
   004461e0    416  table 00531774
   00446380    144  called by 00446420, 004464d0
@@ -312,7 +312,7 @@ of them (452 functions, 10,672 bytes) are left out.
   00497be0    320  called by 00497090, 00497a90
   00497ee0    112  table 005343bc, 00534464, 005345fc
   00497f50    288  PS2 BonusGameManager::LoadTextures (h); strings "Game Data\HUD\Bonus Games\arrow.tga", "Game Data\HUD\Bonus Games\pickup.tga", "Game Data\HUD\Bonus Games\target.tga"; table 005345d4; called by 00495590, 00495780, 004983b0, 00498720
-  00498100    208  strings "pickup%i", "target"; called by 00430300 UpdateRaceHud
+  00498100    208  strings "pickup%i", "target"; called by 00430300 HUDUpdateObject
   004981d0    160  called by 00497d20 FUN_00497d20, 00498c80
   (+1 static initialisers of 32 bytes or less)
 
@@ -370,7 +370,7 @@ of them (452 functions, 10,672 bytes) are left out.
 ## 0x0043dde0-0x0043e9b0  2896 bytes in 17 functions
   0043dee0    480  strings "game data\animation\theberg\theberg.skn", "game data\animation\theberg\theberg.bsb", "game data\animation\theberg\theberg.md2"
   0043e0c0     32  called by 0043e0e0
-  0043e0e0    592  PS2 LegoBergRacer::InitialiseObject (h); strings "game data\common\effects\shadow\mini_shadow.tga", "cBergAIObject", "IDLE_LOOP"; called by 004487b0 CreateARacer
+  0043e0e0    592  PS2 LegoBergRacer::InitialiseObject (h); strings "game data\common\effects\shadow\mini_shadow.tga", "cBergAIObject", "IDLE_LOOP"; called by 004487b0 LegoRacerCreateARacer
   0043e330     64  table 005313e0
   0043e370    272  table 005313dc
   0043e480    128  called by 0043e510, 0043e5c0
@@ -473,7 +473,7 @@ of them (452 functions, 10,672 bytes) are left out.
 
 ## 0x004f6de0-0x004f71f0  400 bytes in 5 functions
   004f6df0    192  PS2 Terrain2::eInitEditorData (l); strings "Pre Offset Terrain Height Data"; called by 004c84c0 InitializeTerrain
-  004f6eb0    160  strings "ModData.hmd"; called by 004c8fe0 ShutDownTerrain
+  004f6eb0    160  strings "ModData.hmd"; called by 004c8fe0 Terrain2ShutDownObject
   004f71e0     16  called by 004f71c0 DestroyWaterSheet
   (+2 static initialisers of 32 bytes or less)
 
@@ -722,7 +722,7 @@ of them (452 functions, 10,672 bytes) are left out.
   (+1 static initialisers of 32 bytes or less)
 
 ## 0x004042a0-0x00404300  64 bytes in 3 functions
-  004042a0     32  called by 00401420 ReleaseSecondaryBrickBuilder, 0046a4a0 ReleaseCarDisplay
+  004042a0     32  called by 00401420 BrickManagerShutDownObject, 0046a4a0 ReleaseCarDisplay
   004042f0     16  strings "game data\objects\bricks\UniqueBricks.txt"
   (+1 static initialisers of 32 bytes or less)
 
@@ -780,7 +780,7 @@ of them (452 functions, 10,672 bytes) are left out.
   00491950     16  strings "HIT BY BLOODHOUND"
 
 ## 0x004be020-0x004be050  48 bytes in 1 functions
-  004be020     48  called by 004a8140 ReadModelResourceGeometry
+  004be020     48  called by 004a8140 ModelReadModel
 
 ## 0x004c04e0-0x004c0510  48 bytes in 1 functions
   004c04e0     48  called by 0044ad40 LegoRacer::LoadShield, 004512a0 InitializeCharacterVisualResources

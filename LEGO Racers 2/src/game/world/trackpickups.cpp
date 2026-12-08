@@ -960,7 +960,7 @@ static void __fastcall InitializeGoldenBrick(GameObject* p_object, void*)
 			for (LegoS32 number = 1; number <= 2; number++) {
 				shardPath[40] = (LegoChar) ('0' + number / 10);
 				shardPath[41] = (LegoChar) ('0' + number % 10);
-				brick->m_shardModels[number - 1] = LoadModelResource(shardPath, 0, 0, 0);
+				brick->m_shardModels[number - 1] = ModelRead(shardPath, 0, 0, 0);
 			}
 			brick->m_spin.m_x = 0.0f;
 			brick->m_spin.m_y = 0.0f;

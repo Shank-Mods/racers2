@@ -8,7 +8,7 @@ which are immediately replaced by the pointer test, so they do not change
 behavior. It is retained as a near-exact `FUNCTION` under the project's
 reviewed-equivalence threshold.
 
-`BitmapImage::LoadTga` at `0x004f54a0` remains `STUB`. The current source
+`BitmapImage::LoadFile` at `0x004f54a0` remains `STUB`. The current source
 recovers its file/header path, dimensions, metadata, palette and pixel
 allocation, and short-read clamping, but raw matching is still low. Known
 retail details preserved in the source include the 20-byte `AIF1` image-ID

@@ -514,7 +514,7 @@ GameObject* __fastcall AddAISupervisorObject(
 	objectTemplate.m_second = secondName;
 	objectTemplate.m_first = p_className;
 	p_supervisor->m_objects[p_supervisor->m_objectCount] =
-		g_gameObjectFactoryRegistry.ConstructByClassName(p_className.m_data, 0x34, &objectTemplate, TRUE);
+		g_gameObjectFactoryRegistry.ObjectFactory(p_className.m_data, 0x34, &objectTemplate, TRUE);
 	((AIObject*) p_supervisor->m_objects[p_supervisor->m_objectCount])->m_supervisor = p_supervisor;
 	((AIObject*) p_supervisor->m_objects[p_supervisor->m_objectCount])->m_mobile = p_mobile;
 	((AIObject*) p_supervisor->m_objects[p_supervisor->m_objectCount])->m_unk0x64 = p_flag;

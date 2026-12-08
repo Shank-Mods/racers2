@@ -29,7 +29,7 @@ the inputs below.
 All names are relative to the terrain directory named by the terrain's
 template (the folder that would hold `TerrData.tdf`, e.g.
 `Game Data\Editor Gen\Terrain\Adventurers`). The files go through the
-game's normal file layer (`WinFile`, `BitmapImage::LoadTga`).
+game's normal file layer (`WinFile`, `BitmapImage::LoadFile`).
 
 | File | Direction | Required | What it is |
 | --- | --- | --- | --- |
@@ -119,7 +119,7 @@ bottom row of the picture. Grid point (column, row) is pixel (column, row).
 | Address | Function | Match |
 | --- | --- | --- |
 | 0x004c84c0 | InitializeTerrain (height-map branch, guard removed) | 45% (was 22%) |
-| 0x004c8fe0 | ShutDownTerrain (calls SaveOffsetHeights, guard removed) | 82% (was 78%) |
+| 0x004c8fe0 | Terrain2ShutDownObject (calls SaveOffsetHeights, guard removed) | 82% (was 78%) |
 | 0x004c9260 | TerrainObject::CalcSurfaceNormal | 76% |
 | 0x004c9370 | TerrainObject::LoadAlphaLevels | 30% |
 | 0x004c95b0 | TerrainObject::CreateGridInfo | 62% |

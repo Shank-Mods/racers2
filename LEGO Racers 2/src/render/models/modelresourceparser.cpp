@@ -140,8 +140,9 @@ LR2_FORCEINLINE RendererMainDispatch* RendererSlots()
 
 } // namespace
 
+// PS2 cModel::ReadModel.
 // STUB: LEGORACERS2 0x004a8140
-void __fastcall ReadModelResourceGeometry(
+void __fastcall ModelReadModel(
 	ModelResource* p_model,
 	void* p_unusedEdx,
 	const LegoChar* p_path,

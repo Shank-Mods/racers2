@@ -6,7 +6,7 @@
 struct CheckPointSupervisor;
 struct FoyerSceneResourceView;
 
-// Runs a race (PS2 RaceManager). PrepareSelectedGameModeScene creates it as
+// Runs a race (PS2 RaceManager). LoadTrack creates it as
 // "Race Manager" when a race is selected and stores it in GameController
 // +0x7c. Its update (retail 0x0040bb20) is a thirteen-state machine:
 //    0 set the race up             1 wait for the start countdown

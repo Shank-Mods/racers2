@@ -56,8 +56,9 @@ inline void DrawGameObject(GameObject* p_object)
 
 } // namespace
 
+// PS2 cObjectList::RenderAllObjects.
 // STUB: LEGORACERS2 0x004aa8e0
-void GameManager::RenderFrame(LegoFloat p_frameDelta)
+void GameManager::RenderAllObjects(LegoFloat p_frameDelta)
 {
 	DisplayRenderer* renderer = g_displayRenderer;
 	RendererMainDispatch* dispatch = (RendererMainDispatch*) renderer->m_vtable;

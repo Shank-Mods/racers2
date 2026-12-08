@@ -5,7 +5,7 @@
 #include <stddef.h>
 
 // Retail's SDK mouse format uses NULL GUID filters for buttons. Wine's current
-// c_dfDIMouse uses GUID_Button instead. Retain the observed less restrictive
+// c_dfDIMouse uses GUID_Button instead. ActivateAnim the observed less restrictive
 // filters, while keeping the real SDK structures, constants and axis GUIDs.
 static const DIOBJECTDATAFORMAT g_mouseObjectFormats[7] = {
 	{&GUID_XAxis, offsetof(DIMOUSESTATE, lX), DIDFT_AXIS | DIDFT_ANYINSTANCE, 0},

@@ -118,8 +118,9 @@ GlobalOverlaySprite* SecondarySpriteSet::FindSecondarySprite(const LegoChar* p_n
 	return NULL;
 }
 
+// PS2 cScrollingMenu::BeginBuild.
 // STUB: LEGORACERS2 0x00460a60
-void SelectionGrid::InitializeSecondarySelectionGrid()
+void SelectionGrid::BeginBuild()
 {
 	m_entries = (SelectionGridEntry*) GetMemoryHeap()->Allocate(
 		m_capacity * sizeof(SelectionGridEntry),
@@ -171,7 +172,7 @@ void SelectionGrid::AddSecondarySelectionItem(const SecondarySelectionItemDefini
 	const LegoFloat* floats = (const LegoFloat*) values;
 	if (values[4] != 0) {
 		LegoFloat multiplier;
-		entry->m_model = LoadModelResource((const LegoChar*) values[4], 0, 0, 1);
+		entry->m_model = ModelRead((const LegoChar*) values[4], 0, 0, 1);
 		MeasureSelectionGridModel(entry->m_model, entry);
 		multiplier = 0.0f != floats[9] ? 1.0f / floats[9] : 1.0f;
 		entry->m_scale *= multiplier;
@@ -206,8 +207,9 @@ void SelectionGrid::AddSecondarySelectionItem(const SecondarySelectionItemDefini
 	memcpy(entry->m_lockValues, values + 12, 5 * 4);
 }
 
+// PS2 cScrollingMenu::EndBuild.
 // STUB: LEGORACERS2 0x00460cd0
-void SelectionGrid::FinalizeSecondarySelectionGrid()
+void SelectionGrid::EndBuild()
 {
 	for (LegoS32 category = 0; category < 64; ++category) {
 		for (LegoS32 world = 0; world < 5; ++world) {
@@ -217,7 +219,7 @@ void SelectionGrid::FinalizeSecondarySelectionGrid()
 	m_texture =
 		g_displayRenderer->CreateTextureResource("Game Data\\Frontend\\Ch Builder Bits\\cross2.tga", 0, -1, 1, 1);
 	DecompThiscallFunctionVoid(&InitializeSelectionGridSprites, this);
-	DecompThiscallFunctionVoid(&InitializeSelectionGridModels, this);
+	DecompThiscallFunctionVoid(&ScrollingMenuInitIconObjects, this);
 	DecompThiscallFunctionVoid(&InitializeSelectionGridCarDisplays, this);
 	DecompThiscallFunctionVoid(&InitializeSelectionGridNavigationArrows, this);
 	m_spriteSet.InitializeSecondarySpriteSet(g_selectionGridSpriteDefinitions, 3);

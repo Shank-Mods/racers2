@@ -175,8 +175,9 @@ WeaponBloodhound::WeaponBloodhound(GameObjectTemplate* p_template) : LegoWeapon(
 // On the first setup the model's shadow is replaced (the same call the
 // character code makes) and sized 1.3 x 1.3. Retail keeps the sound paths and
 // templates as function-local statics (0x005731a8..0x00573787).
+// PS2 cWeaponBloodhound::InitialiseObject.
 // STUB: LEGORACERS2 0x004819f0
-void __fastcall InitializeWeaponBloodhound(GameObject* p_weapon, void*)
+void __fastcall WeaponBloodhoundInitialiseObject(GameObject* p_weapon, void*)
 {
 	LegoU32 created = 0;
 	if ((p_weapon->m_flags & 0x800000) == 0) {
@@ -303,8 +304,9 @@ extern const LegoFloat g_iceSpikesHeight; // weaponicespikes.cpp
 // The ice spikes (kind 9, PS2 WeaponIcespikes): sixteen white quads with the
 // ice crystal texture, and the shared spike shape built on first use.
 //   +0x194  texture    +0x198  sixteen records (three corners each)
+// PS2 cWeaponIcespikes::InitialiseObject.
 // STUB: LEGORACERS2 0x00485d40
-void __fastcall InitializeWeaponIcespikes(GameObject* p_weapon, void*)
+void __fastcall WeaponIcespikesInitialiseObject(GameObject* p_weapon, void*)
 {
 	if ((p_weapon->m_flags & 0x800000) == 0) {
 		LegoS32 texture =
@@ -382,8 +384,9 @@ WeaponNemesis::WeaponNemesis(GameObjectTemplate* p_template) : LegoWeapon(p_temp
 // Retail keeps the sound names, paths and templates as function-local statics
 // (0x00574978..0x005758d7, guard bytes 0x00575028 and 0x00575898) and fills
 // them in line.
+// PS2 cWeaponNemesis::InitialiseObject.
 // STUB: LEGORACERS2 0x00486c60
-void __fastcall InitializeWeaponNemesis(GameObject* p_weapon, void*)
+void __fastcall WeaponNemesisInitialiseObject(GameObject* p_weapon, void*)
 {
 	LegoS32 index;
 	LegoS32* textures = &WeaponField<LegoS32>(p_weapon, 0x32dc);
@@ -572,8 +575,9 @@ extern const ShockwaveRingDispatch g_shockwaveRingDispatch;
 // The oil slick (kind 8, PS2 WeaponOilslick): one white quad with the oil
 // slick texture.
 //   +0x194  texture    +0x198  the quad (its +0x04 word is 5 here)
+// PS2 cWeaponOilslick::InitialiseObject.
 // STUB: LEGORACERS2 0x004889f0
-void __fastcall InitializeWeaponOilslick(GameObject* p_weapon, void*)
+void __fastcall WeaponOilslickInitialiseObject(GameObject* p_weapon, void*)
 {
 	if ((p_weapon->m_flags & 0x800000) == 0) {
 		WeaponField<LegoS32>(p_weapon, 0x194) = g_displayRenderer->CreateTextureResource(

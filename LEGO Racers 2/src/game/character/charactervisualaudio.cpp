@@ -33,8 +33,9 @@ inline static void InitializeCharacterFootstepAudioDefinition(
 	memset(p_definition->m_values, 0, sizeof(p_definition->m_values));
 }
 
+// PS2 cLegoMiniFig::SetupLegodudeFootsteps.
 // STUB: LEGORACERS2 0x00450e70
-void CharacterVisual::InitializeCharacterVisualFootstepAudio()
+void CharacterVisual::SetupLegodudeFootsteps()
 {
 	LegoU8* body = (LegoU8*) m_body;
 	*(LegoU32*) (body + 0x304) = 1;

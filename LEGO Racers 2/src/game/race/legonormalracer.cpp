@@ -57,7 +57,7 @@ struct NormalRacerAIDispatch {
 // LegoRacer::ChangeCurrentMobile), in scene/scripts/foyerscenecontrolleractions.cpp.
 void __fastcall SetFoyerControllerRunMenu(GameObject*);
 void __fastcall ApplyFoyerControllerSceneAction(GameObject*, void*, GameObject* p_old, GameObject* p_new);
-void __fastcall FUN_00447c50(void* p_this, void*, LegoU32 p_value); // stores the lean time
+void __fastcall LegoNormalRacerStartWheelie(void* p_this, void*, LegoU32 p_value); // stores the lean time
 void __fastcall SetFoyerControllerActive(GameObject*, void*, LegoU32 p_active);
 void* __fastcall SelectPauseTargetData(GameObject* p_object, void*, LegoU32 p_mode);
 
@@ -513,7 +513,7 @@ void __fastcall AddLegoNormalRacerBoost(GameObject* p_object, void*, LegoFloat p
 	}
 	((LegoCar*) racer->m_car)->ApplyForwardImpulse(p_amount);
 	// 0x00447c50 stores its argument at +0x1fc; it is typed by its bits there.
-	((SetLeanTime) &FUN_00447c50)(racer, NULL, p_amount * 5.0f);
+	((SetLeanTime) &LegoNormalRacerStartWheelie)(racer, NULL, p_amount * 5.0f);
 }
 
 // Retail 0x00447c10 (slot +0x68; inside the inventory entry at 0x00447b90).

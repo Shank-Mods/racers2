@@ -45,7 +45,7 @@ void MenuPanelSet::Begin(LegoU32 p_mode)
 {
 	if (m_resourceMode == 0 && p_mode != 0) {
 		m_resourceMode = p_mode;
-		(g_gameController.m_unk0x90)->LoadControllerBuilderTextures(p_mode);
+		(g_gameController.m_unk0x90)->LoadMenuBoxTextures(p_mode);
 		SetActive(1);
 	}
 }

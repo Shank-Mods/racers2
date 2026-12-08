@@ -1037,7 +1037,7 @@ No change to `forktesthooks.cpp` or the test tools was needed.
 `160 + 95 sin(3 pi t)` (`DrawGlobalOverlayText`), `t` the record's
 animation time, which `AdvanceGlobalOverlayText` adds up from the overlay
 manager's update slot. That slot runs once per 30 Hz logic step with the
-fixed step (`AdvanceGameFrame` -> `UpdateObjects(1/30)`), so the frame rate
+fixed step (`AppMainLoop` -> `UpdateObjects(1/30)`), so the frame rate
 cannot change it; a log of every advance (a local build, not committed)
 showed `t` growing by exactly 1/30 per step, 30 steps a second, at 2400 fps.
 The period of the flash is 2/3 s, so pictures taken 2 s apart (the 7a draw
