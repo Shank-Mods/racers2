@@ -17,7 +17,7 @@
 #include "frontend/resources/controllereventrecords.h"
 #include "frontend/resources/controllerloadingprogress.h"
 
-void __fastcall InitializeSecondaryVoiceResources(void*, void*, LegoS32);     // 460190
+void __fastcall NPCTextManagerLoadNPCs(void*, void*, LegoS32);                // 460190
 GameObject* __cdecl CreateBonusGameManager(LegoS32);                          // 496760
 
 // Retail passes the writable empty string at 0x00553888; its extent is unknown.
@@ -131,7 +131,7 @@ void GameController::CreateInGameManagers(LegoFloat p_progressStart, LegoFloat p
 	m_brickPool = pool;
 	DecompThiscallVoid(&pool->m_vtable->m_initialize, pool);
 
-	DecompThiscallFunctionVoid(&InitializeSecondaryVoiceResources, m_npcTextManager, g_gameControllerSession->m_selectedMode);
+	DecompThiscallFunctionVoid(&NPCTextManagerLoadNPCs, m_npcTextManager, g_gameControllerSession->m_selectedMode);
 	((ControllerLoadingProgress*) m_unk0xd4)->SetControllerSelectionProgressValue(range * 0.75f + p_progressStart);
 	((ControllerLoadingProgress*) m_unk0xd4)->UpdateControllerSelectionProgress(0);
 

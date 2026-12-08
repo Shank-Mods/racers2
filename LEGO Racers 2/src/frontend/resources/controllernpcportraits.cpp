@@ -8,7 +8,7 @@
 #include "game/controller/gamecontroller.h"
 
 // The NPC face portraits of the text boxes. In a file of their own: VC6's
-// register choice in LoadSecondaryNpcPortraits changed with unrelated edits
+// register choice in LoadCharacterFaceTextures changed with unrelated edits
 // to the large secondarymanagerlifecycle.cpp and the headers it includes.
 
 // Which of the thirteen face atlases a world's characters use.
@@ -33,8 +33,9 @@ LegoU32 __stdcall GetSecondaryPortraitAtlasMask(LegoS32 p_world)
 
 // Each atlas holds up to four 128-pixel faces (left/right, top/bottom).
 // Frame 12's second face replaces record 81 (frame 8's second face).
+// PS2 cOverlayTextureManager::LoadCharacterFaceTextures.
 // FUNCTION: LEGORACERS2 0x00434ed0
-void ControllerEventRecordTable::LoadSecondaryNpcPortraits(LegoS32 p_world)
+void ControllerEventRecordTable::LoadCharacterFaceTextures(LegoS32 p_world)
 {
 	if ((m_flags & 4) != 0) {
 		return;

@@ -58,7 +58,7 @@ void ControllerLoadingProgress::InitializeControllerSelectionProgress(LegoU32 p_
 		m_velocities[index] = 0.0f;
 		index += 1;
 	}
-	(g_gameController.m_unk0x90)->LoadLoadingTextures(m_mode);
+	(g_gameController.m_unk0x90)->LoadLoadingScreenTextures(m_mode);
 	CreateControllerLoadingSprites();
 }
 

@@ -71,7 +71,7 @@ void* __fastcall FUN_0040b840(void*, void*);                                    
 // In game/modes/bonusgamemanager.cpp.
 void __fastcall SetBonusGameHudObjects(GameObject*, void*, const void*); // 497a90
 // In frontend/resources/controllerhudtextures.cpp.
-void __fastcall LoadRaceHudTextures(ControllerEventRecordTable*, void*, LegoU32);    // 4342a0
+void __fastcall OverlayTextureManagerLoadHUDTextures(ControllerEventRecordTable*, void*, LegoU32); // 4342a0
 void __fastcall ReleaseRaceHudTextures(ControllerEventRecordTable*, void*, LegoU32); // 434b20
 
 extern LegoFloat g_currentSimulationStep;
@@ -2657,7 +2657,7 @@ void __fastcall InitializeRaceHudManager(GameObject* p_object, void*)
 	RaceHudManager* manager = (RaceHudManager*) p_object;
 	manager->GameObject::Initialize();
 	InitializeRaceHudPositions(&manager->m_positions, NULL);
-	LoadRaceHudTextures(GetRaceHudRecords(), NULL, manager->m_mode);
+	OverlayTextureManagerLoadHUDTextures(GetRaceHudRecords(), NULL, manager->m_mode);
 	if (manager->m_mode == 0) {
 		CalculateRaceHudMapParameters(manager, NULL);
 	}

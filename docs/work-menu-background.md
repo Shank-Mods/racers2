@@ -9,7 +9,7 @@ milestone.
 ## Backdrop resources and transitions
 
 The 0x3c-byte MenuBackground owns eight sprites: four current-color quadrants
-and four previous-color quadrants. LoadControllerBackgroundTextures uses flag
+and four previous-color quadrants. LoadSecondaryBackGroundTextures uses flag
 0x40 and fills event records 233 through 248 with the Blue, Red, Yellow and
 Orange `Game Data\Frontend\Background\PC\Back<Color>1..4.tga` textures. Release
 clears the flag and releases all sixteen texture references.

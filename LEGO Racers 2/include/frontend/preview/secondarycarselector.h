@@ -23,7 +23,7 @@ struct SecondaryCarSelector {
 	void GetCharacterSelectionPosition(Vector3* p_position);
 	SecondaryCarSelector* Construct(); // 0x00467af0
 	void Destroy();                    // 0x00467b80
-	void LoadSecondaryCarSelector(BitmapFont* p_font, LegoS32 p_carSet);
+	void Initialise(BitmapFont* p_font, LegoS32 p_carSet);
 	void BeginSecondaryCarSelection(LegoU32 p_player, LegoS32 p_carSet, LegoU32 p_canGoBack);
 	LegoS32 UpdateSecondaryCarSelection(LegoFloat p_elapsed, SecondaryManagerMediaState* p_input);
 	void FinishSecondaryCarSelection();
@@ -36,7 +36,7 @@ struct SecondaryCarSelector {
 	void ReleaseSecondaryCarLighting();
 	void ReleaseSecondaryCarFigure();
 	void ReleaseSecondaryCarCameras();
-	void LoadSecondaryWheelModels();
+	void LoadWheelModels();
 	void LoadSecondaryPrebuiltCars();
 	LegoS32 GetSecondaryCarPickerHelpStep();
 	void SetUpSecondaryCarLighting();

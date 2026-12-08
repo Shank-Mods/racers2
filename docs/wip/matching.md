@@ -1700,8 +1700,8 @@ the given functions).
 ### VC6 stops inlining after a budget
 
 Retail's texture loaders expand an inline helper for the first N calls and
-call its out-of-line copy for the rest: LoadSecondaryNpcPortraits inlines
-38 SetPixelTextureRegion calls and calls it 13 times, LoadMenuWheelTextures
+call its out-of-line copy for the rest: LoadCharacterFaceTextures inlines
+38 SetPixelTextureRegion calls and calls it 13 times, LoadSecondaryCircularThingTextures
 inlines 17 SetFullTextureRegion calls and calls it twice. This is VC6's
 inline budget (the same reason ReadModelResourceGeometry builds its first
 box corner in place and calls Vector3::SetValues for the other seven). The
@@ -1715,8 +1715,8 @@ calls out.
 
 The budget is not the same as retail's in every function: our build
 inlined exactly retail's count in the portrait loader but one more in
-LoadHudTextures (82.0 -> 56.5, the only real loss this round), two more in
-the menu wheel, seven more in the builder and all of LoadRaceHudTextures'
+LoadTextBoxTextures (82.0 -> 56.5, the only real loss this round), two more in
+the menu wheel, seven more in the builder and all of OverlayTextureManagerLoadHUDTextures'
 record helpers (so the record's own SetFullRegion, 0x00434b00, stays an
 ordinary function and the race HUD uses the table's inline helper for the
 records retail expands). Varying the helper's body, an inline wrapper
@@ -1732,12 +1732,12 @@ constants (scratch `rhtdecode.py` for the race HUD) and every value checked
 against retail by the compare. The loaders are now written record by
 record in retail's order instead of from tables:
 
-- LoadSecondaryNpcPortraits 4.9 -> 100 (promoted), LoadMenuWheelTextures
-  8.4 -> 95.5, LoadControllerBuilderTextures 14.5 -> 84.6 (128-pixel
-  menu box atlases), LoadControllerPauseMenuTextures 17.4 -> 97.3,
-  LoadRaceHudTextures 8.1 -> 85.6 (256-pixel HUD sheet, 256x64 and
+- LoadCharacterFaceTextures 4.9 -> 100 (promoted), LoadSecondaryCircularThingTextures
+  8.4 -> 95.5, LoadMenuBoxTextures 14.5 -> 84.6 (128-pixel
+  menu box atlases), LoadMenuTextures 17.4 -> 97.3,
+  OverlayTextureManagerLoadHUDTextures 8.1 -> 85.6 (256-pixel HUD sheet, 256x64 and
   128x64 digit fonts, each digit loading its font again as retail does),
-  LoadLoadingTextures 53.5 -> 93.4, LoadCursorTextures 92.9 -> 100
+  LoadLoadingScreenTextures 53.5 -> 93.4, LoadMouseCursorTextures 92.9 -> 100
   (promoted), LoadSecondaryPortraitTexture 44.6 -> 93.8 (its path
   formatter, 0x00435970, is a member: retail passes the table in ECX),
   LoadSecondaryControllerPreview 52.7 -> 76.9 (retail's branch order; the
@@ -1801,17 +1801,17 @@ desktop. Not touched.
 ### Results
 
 2222 -> **2225 exact** (2251 implemented, 26 near; compare.py exit 0, no
-exact function lost; 3 promoted: LoadSecondaryNpcPortraits,
-LoadCursorTextures, RendererIndexBuffer::ReadIndices). Byte-identical
+exact function lost; 3 promoted: LoadCharacterFaceTextures,
+LoadMouseCursorTextures, RendererIndexBuffer::ReadIndices). Byte-identical
 176.1 KB (16.7%) -> **178.7 KB (17.0%)**. 12 drafts up, 3 down
-(LoadHudTextures, inline budget; InitializeControllerSceneObject and
+(LoadTextBoxTextures, inline budget; InitializeControllerSceneObject and
 ShutDownTerrain, above; the Berg/Mech ChooseTarget pair swaps as before).
 portable_check: clang-cl 548/551, avr32 176/551, 0 game-code failures.
 
 ### What is left after round 17
 
 - The inline budget: find what makes retail stop earlier in
-  LoadHudTextures, the menu wheel, the builder and the race HUD (then
+  LoadTextBoxTextures, the menu wheel, the builder and the race HUD (then
   SetFullRegion can be inline as well).
 - Drafts that loop over tables where retail writes the calls out
   (callscan2.py lists helpers retail calls more often than the draft):
@@ -1867,8 +1867,8 @@ compiled by the project's VC6 with /O2 /Ob1:
 - VC6 emits the out-of-line copy of an inline member right after the first
   function that calls it out of line. That is why retail's copies sit where
   they do: SetPixelTextureRegion (0x00434d90) and SetFullTextureRegion
-  (0x00434e00) after LoadHudTextures, ControllerEventRecord::SetFullRegion
-  (0x00434b00) after LoadRaceHudTextures, FUN_004f88c0 (Vector3::AddScaled)
+  (0x00434e00) after LoadTextBoxTextures, ControllerEventRecord::SetFullRegion
+  (0x00434b00) after OverlayTextureManagerLoadHUDTextures, FUN_004f88c0 (Vector3::AddScaled)
   after IntersectTerrainTriangle, FUN_004bf680 (a light record's
   SetEnabled) after SelectLights. An address right after a large draft is
   a hint that the draft calls an inline helper there.
@@ -1889,9 +1889,9 @@ The helper with the values computed into locals first gives the HUD
 loader 100% and the builder +5, but the NPC loader drops from exact to 71
 (not kept).
 
-### Header changes move LoadSecondaryNpcPortraits
+### Header changes move LoadCharacterFaceTextures
 
-LoadSecondaryNpcPortraits (0x00434ed0, in the very large
+LoadCharacterFaceTextures (0x00434ed0, in the very large
 secondarymanagerlifecycle.cpp) is exact only for the current contents of
 its translation unit: naming fields in terrain.h, renaming one member of
 RendererVertexDataView, or adding one member declaration to
@@ -2070,7 +2070,7 @@ heap label is passed directly.
 - Rule of thumb: slot calls through a dispatch table usually gain, direct
   calls to `__fastcall` constructors and helpers usually lose.
 
-### LoadSecondaryNpcPortraits in its own file
+### LoadCharacterFaceTextures in its own file
 
 The loader (and its atlas-mask helper, 0x00434e70) moved from
 secondarymanagerlifecycle.cpp to frontend/resources/controllernpcportraits.cpp.
@@ -2085,7 +2085,7 @@ longer move it (checked with both). This unblocked:
 ### Vector3::Set and SetValues
 
 Retail's SetValues (0x00404100) is an inline member: retail calls the copy
-only from CreateCarDisplayNameObject (2), ReadModelResourceGeometry (7, the
+only from LegoBrickUtilsCreateALegoBrick (2), ReadModelResourceGeometry (7, the
 first corner in place), SetCollisionProxyBeam (8) and the
 g_characterPartPresets initializer (57); every other caller expands it.
 Making it inline in our build expanded it everywhere (no symbol left for
@@ -2128,7 +2128,7 @@ read-only review of 44 such drafts against retail; 39 were equivalent
 - **Terrain stream heights** (BuildTerrainGridStream, 0x004eb530): heights
   are read as signed 16-bit as retail (the draft read them unsigned, so a
   height below 0 became about 65000). Check: terrain below height 0, if any.
-- Not changed: NestedTextBoxManagerRemove also releases the speaker's
+- Not changed: TextBoxShutDownObject also releases the speaker's
   voice resource and clears the active flag (through
   ClearTextBoxManagerResources); retail's Remove does neither.
   DisplayRenderer::Initialize's adapter-index test is unsigned (retail
@@ -2225,7 +2225,7 @@ useful kinds were D3D constants (args/imm), wrong array fields (imm on
   **BuildMipSidecar** (0x004da5e0) its `.NOMIP` dot scan at the end and
   stops at index 0 (the draft could write one byte before the buffer for
   a name without a dot).
-- **NestedTextBoxManagerRemove** (0x00437a50), round 19's "seen": retail
+- **TextBoxShutDownObject** (0x00437a50), round 19's "seen": retail
   releases only the overlay records and sprites and calls
   GameObject::Remove; the draft also released the speaker's voice and
   cleared the active speaker (+0x58). Now a shared inline
@@ -2850,7 +2850,7 @@ Found and fixed, in the order of the first differing step:
    and `ComputeTwoBodyContactImpulse` ((second + mass) + (first + mass)).
    `#pragma optimize("p", on)` did not stop the regrouping; defining the
    helper in util/portable.h flipped a register in the exact
-   LoadSecondaryNpcPortraits, hence the separate header. Check a fix by
+   LoadCharacterFaceTextures, hence the separate header. Check a fix by
    disassembling the rebuild (the compare.py listing, or capstone on the
    exe): VC6 keeps a two-term sum and a local's statement order, but merged
    three `+=` on one struct field into one regrouped expression.
@@ -3190,7 +3190,7 @@ function lost** (compare.py exit 0 after every commit; compare_progress:
   reference. Each extension was checked: table referenced by the function,
   jump entries inside the function, byte entries below the jump count, next
   inventory entry after the new end, the word after the table not another
-  entry. Three exact (LoadControllerPauseMenuTextures,
+  entry. Three exact (LoadMenuTextures,
   GetSecondaryPortraitAtlasMask, GetChannelMaskBitCount), 44 up (e.g.
   GetChannelMaskLoss 12 -> 90); 11 drafts whose tables really differ from
   retail's lost up to 4 points, which is now an honest measure. (The older
@@ -3206,7 +3206,7 @@ function lost** (compare.py exit 0 after every commit; compare_progress:
 - Calling conventions found by scanning `ret N` and call-site cleanups
   (`retscan.py`, `cleanscan.py`, `thisscan.py`): seven __cdecl helpers are
   __stdcall in retail (ClipGuiRectangle, MeasureSelectionGridModel,
-  GetSeatPositionVertexCount, the DefineSecondary* item builders);
+  LegoUniqueBlocksUniqueSeatPosTextureExists, the DefineSecondary* item builders);
   ResetCarDisplay/InitializeCarDisplay/ReleaseCarDisplay are CarDisplay
   members (ECX); CountActiveGameCameras takes the GameManager in ECX;
   ClearWeaponOwnerEntry has retail's unused second argument (`ret 8`).
@@ -3220,7 +3220,7 @@ function lost** (compare.py exit 0 after every commit; compare_progress:
   the dispatch table set before the array clears (MenuManager), the height's
   variable reused as the vertical scale (ClipGuiRectangle).
 
-**LoadSecondaryNpcPortraits trap:** any extra member declaration in
+**LoadCharacterFaceTextures trap:** any extra member declaration in
 GameManager (gamemanager.h), at any position, moves this exact function to
 98.15 (VC6's constant-register choices; removing another declaration
 restores it). So the camera counter is declared on a `GameCameraRegistry`
@@ -3235,7 +3235,7 @@ view in gamecameraregistry.h instead.
 - A GameControllerSelection::IsWorldUnlocked member for UnlockDefaults (PS2
   TrackLockData::IsWorldUnlocked; retail calls it, folded into 0x0042b200):
   91 -> 98, but the folded symbol takes over IsSlotEnabled's name in
-  reccmp (100 -> 0) and moves LoadSecondaryNpcPortraits; reverted.
+  reccmp (100 -> 0) and moves LoadCharacterFaceTextures; reverted.
 
 ### Near-match candidates (equivalent; reason they are not 100%)
 
@@ -3306,7 +3306,7 @@ Where to resume:
   retail (`mov ecx, esi` before it in GlobalPauseController::Update 97.14,
   IsBeforeDeadline, AddSecondaryModeInput): probably identical members of
   several classes folded together; not changed.
-- Near-match candidates: SecondaryCarSelector::LoadSecondaryWheelModels
+- Near-match candidates: SecondaryCarSelector::LoadWheelModels
   96.97 (only the array-end address of g_carDisplayModelPathStorage, which
   reccmp cannot map); FireIceSpikes 97.37 (store/load order of m_phase and
   the flags; six spellings tried).
@@ -3340,7 +3340,7 @@ What worked:
   three SendSecondaryNetwork* (with the table in a local before the message,
   as retail loads it first). The 4/5-argument overloads are in
   `util/decompthiscalltable.h`: in decomp.h they moved
-  LoadSecondaryNpcPortraits to 97.67 (new trap: decomp.h is as sensitive as
+  LoadCharacterFaceTextures to 97.67 (new trap: decomp.h is as sensitive as
   gamemanager.h).
 - Parameter width from the call sites: RemapTextureIndices' new index is
   pushed as a full word by all four retail callers (now LegoS32, truncated
@@ -3356,8 +3356,8 @@ What worked:
 
 Skipped, with reasons:
 
-- Array-end addresses reccmp cannot map: LoadSecondaryWheelModels,
-  LoadLocalizedMenuResources (98.65, compares against `g_pi`'s address).
+- Array-end addresses reccmp cannot map: LoadWheelModels,
+  LoadLanguageStrings (98.65, compares against `g_pi`'s address).
 - Unannotated retail callees/aliases: MatchesPath (`_strcmpi` vs
   `_stricmp` alias, plus IsDevelopmentMode's EDX in application.h, a
   widely included header), DestructAudioService, GetAudioService,
@@ -3444,7 +3444,7 @@ Behaviour changes, all towards retail:
 
 Skipped, with reasons:
 
-- Array ends (LoadSecondaryWheelModels, LoadLocalizedMenuResources): retail's
+- Array ends (LoadWheelModels, LoadLanguageStrings): retail's
   end address is the start of unrelated data (a registry string, a static
   wheel template), so no true annotation maps it.
 - JoystickEffect: retail calls its own copy of `xor eax, eax; ret`
@@ -3599,7 +3599,7 @@ order; the base call now matches).
 
 **More than six arguments (item C).** `util/decompthiscallwide.h` (generated,
 same forms as decomp.h for 7-10 arguments; its own header because decomp.h
-moves LoadSecondaryNpcPortraits). BeginMenuManagerChoice (10 arguments to
+moves LoadCharacterFaceTextures). BeginMenuManagerChoice (10 arguments to
 InitializeMenuChoiceSelectorFromMode) exact; SetNpcTextManagerTextByName
 55 -> 68 and ConfigureNpcTextBox +0.7 (InitializeNestedNpcTextBox); the
 renderer's texture initialise slot +0.02. Not kept: ShowNpcHelpText and
@@ -3936,7 +3936,7 @@ start-up.
   `/`, underscores for spaces in file and object names. They are
   behaviour bugs and cheap to fix; map the corrected string in
   reccmp/strings.csv when it occurs once in retail.
-- **Header edits and LoadSecondaryNpcPortraits.** Since round 19 the
+- **Header edits and LoadCharacterFaceTextures.** Since round 19 the
   loader has its own file (controllernpcportraits.cpp) and no longer moves
   with secondarymanagerlifecycle.cpp or renderer.h edits.
 - **EDX: slot calls gain, direct calls lose** (round 19): convert dispatch

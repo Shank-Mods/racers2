@@ -19,7 +19,7 @@ always off: code behind it cannot run in the shipped game.
 Calling them from `ActivateStoryBonusVortex` (0x004113e0) also raised that
 function from 73% to 90%.
 
-### Bug fixed on the way (foyermanager.cpp, FoyerManagerUpdate 0x0043a480)
+### Bug fixed on the way (foyermanager.cpp, FoyerManagerUpdateObject 0x0043a480)
 
 States 4 (start a story race), 6 (start a bonus game) and 8 (leave the foyer)
 had the game controller's +0x5c and +0x60 swapped. Retail (0x0043a889,

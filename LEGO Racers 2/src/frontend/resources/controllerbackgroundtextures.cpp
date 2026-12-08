@@ -6,8 +6,9 @@
 #include <stdio.h>
 #include <string.h>
 
+// PS2 cOverlayTextureManager::LoadSecondaryBackGroundTextures.
 // STUB: LEGORACERS2 0x00436e10
-void ControllerEventRecordTable::LoadControllerBackgroundTextures()
+void ControllerEventRecordTable::LoadSecondaryBackGroundTextures()
 {
 	if ((m_flags & 0x40) == 0) {
 		m_flags |= 0x40;

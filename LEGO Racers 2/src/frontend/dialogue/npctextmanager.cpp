@@ -84,21 +84,31 @@ struct NpcTextManagerDispatch {
 };
 static GameObject* __fastcall DestroyNpcTextManager(GameObject*, void*, LegoU32);
 LegoU32 __fastcall GetNpcTextManagerSize(GameObject*, void*);
-static void __fastcall InitializeNpcTextManager(GameObject*, void*);
+static void __fastcall NPCTextManagerInitialiseObject(GameObject*, void*);
 static LegoU32 __fastcall UpdateNpcTextManager(GameObject*, void*, LegoU32);
 // Retail object table0x00532628, complete21slotinventory.
 // GLOBAL: LEGORACERS2 0x00532628
 extern const NpcTextManagerDispatch g_npcTextManagerDispatch = {
-	{&DestroyNpcTextManager,      &GameObjectBaseApplyChildTransform,
-	 &GameObjectBaseNoOp,         &GameObjectBaseNoOp,
-	 &InitializeNpcTextManager,   &GameObjectBaseTrue,
-	 &UpdateNpcTextManager,       &GameObjectBaseRemove,
-	 &GameObjectBaseZero,         &GameObjectBaseZero,
-	 &GameObjectBaseNoOp,         &GameObjectBaseNoOp,
-	 &GameObjectBaseDrawChild,    &GameObjectBaseNoOpOneArgument,
-	 &GameObjectBaseZero,         &GameObjectBaseNoOpTwoArguments,
-	 &GameObjectBaseZero,         &GameObjectBaseZeroTwoArguments,
-	 &GameObjectBaseUpdateRegion, &GameObjectBaseNoOpOneArgument},
+	{&DestroyNpcTextManager,
+	 &GameObjectBaseApplyChildTransform,
+	 &GameObjectBaseNoOp,
+	 &GameObjectBaseNoOp,
+	 &NPCTextManagerInitialiseObject,
+	 &GameObjectBaseTrue,
+	 &UpdateNpcTextManager,
+	 &GameObjectBaseRemove,
+	 &GameObjectBaseZero,
+	 &GameObjectBaseZero,
+	 &GameObjectBaseNoOp,
+	 &GameObjectBaseNoOp,
+	 &GameObjectBaseDrawChild,
+	 &GameObjectBaseNoOpOneArgument,
+	 &GameObjectBaseZero,
+	 &GameObjectBaseNoOpTwoArguments,
+	 &GameObjectBaseZero,
+	 &GameObjectBaseZeroTwoArguments,
+	 &GameObjectBaseUpdateRegion,
+	 &GameObjectBaseNoOpOneArgument},
 	&GetNpcTextManagerSize
 };
 // FUNCTION: LEGORACERS2 0x0045f9e0
@@ -128,8 +138,9 @@ NpcTextManager::~NpcTextManager()
 {
 	m_vtable = &g_npcTextManagerDispatch.m_object;
 }
+// PS2 cNPCTextManager::InitialiseObject.
 // FUNCTION: LEGORACERS2 0x0045fa60
-static void __fastcall InitializeNpcTextManager(GameObject* p_object, void*)
+static void __fastcall NPCTextManagerInitialiseObject(GameObject* p_object, void*)
 {
 	p_object->Initialize();
 	((NpcTextManager*) p_object)->m_nestedTextManager = g_gameController.m_textBoxManager;

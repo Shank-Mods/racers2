@@ -52,7 +52,7 @@ For the view-depth helper, the floating-point operation order also matches.
 | `0x00422fd0` | `SetMenuActionInputMask` | 100.00% |
 | `0x00423230` | `GetSecondaryPendingMenuAction` | 100.00% |
 | `0x00423a00` | `ReleaseSecondaryObject8c` | 100.00% |
-| `0x00427060` | `SecondaryManagerAllocationSizeBridge` | 100.00% |
+| `0x00427060` | `SecondaryManagerGetObjectSize` | 100.00% |
 | `0x00427070` | `SecondaryManagerDestroyBridge` | 100.00% |
 | `0x0042af30` | `IsRunningFromOpticalMedia` | 100.00% |
 | `0x00439050` | `SetNpcTextCharacterInterval` | 100.00% |

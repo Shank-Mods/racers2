@@ -20,25 +20,25 @@ DECOMP_SIZE_ASSERT(ControllerEventRecord, 0x14);
 // Other consumers of this large record collection remain under investigation.
 struct ControllerEventRecordTable {
 	void* ConstructControllerEventRecords();
-	void LoadControllerBuilderTextures(LegoU32 p_mode);
-	void LoadControllerPauseMenuTextures(LegoU32 p_mode);
-	void LoadSecondaryNpcPortraits(LegoS32 p_world);
+	void LoadMenuBoxTextures(LegoU32 p_mode);
+	void LoadMenuTextures(LegoU32 p_mode);
+	void LoadCharacterFaceTextures(LegoS32 p_world);
 	void ReleaseControllerPauseMenuTextures(LegoU32 p_mode);
 	void ReleaseSecondaryNpcPortraits(LegoS32 p_world);
 	void LoadSecondaryControllerPreview(LegoU32 p_player);
 	void ReleaseControllerBuilderTextures(LegoU32 p_mode);
 	void ReleaseSecondaryControllerPreview(LegoU32 p_mode);
 	void LoadSecondaryPortraitTexture(LegoS32 p_index);
-	void FormatSecondaryPortraitTexturePath(LegoChar* p_destination, LegoS32 p_index);
-	void LoadControllerBackgroundTextures();
+	void LoadPlayerFaceTextures(LegoChar* p_destination, LegoS32 p_index);
+	void LoadSecondaryBackGroundTextures();
 	void ReleaseBackgroundTextures();
-	void LoadLoadingTextures(LegoS32);
+	void LoadLoadingScreenTextures(LegoS32);
 	void ReleaseLoadingTextures(LegoS32);
 	void ReleaseHudTextures();
-	void LoadHudTextures();
-	void LoadMenuWheelTextures();    // 0x00436f50
+	void LoadTextBoxTextures();
+	void LoadSecondaryCircularThingTextures(); // 0x00436f50
 	void ReleaseMenuWheelTextures(); // 0x00437350
-	void LoadCursorTextures();       // 0x00437380
+	void LoadMouseCursorTextures();  // 0x00437380
 	void ReleaseCursorTextures();    // 0x00437400
 	LegoU32 m_flags;
 	ControllerEventRecord m_records[280];
@@ -77,7 +77,7 @@ struct ControllerEventRecordTable {
 DECOMP_STATIC_ASSERT(offsetof(ControllerEventRecordTable, m_firstIndex) == 0x15e4);
 DECOMP_SIZE_ASSERT(ControllerEventRecordTable, 0x15ec);
 
-void __fastcall LoadRaceHudTextures(ControllerEventRecordTable*, void*, LegoU32);
+void __fastcall OverlayTextureManagerLoadHUDTextures(ControllerEventRecordTable*, void*, LegoU32);
 void __fastcall ReleaseRaceHudTextures(ControllerEventRecordTable*, void*, LegoU32);
 
 #endif

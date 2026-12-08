@@ -75,7 +75,7 @@ LegoBool32 __cdecl ContainsSeatPositionTag(const LegoChar* p_tag, const LegoChar
 	return FALSE;
 }
 
-static LegoU32 __stdcall GetSeatPositionVertexCount(void*);
+static LegoU32 __stdcall LegoUniqueBlocksUniqueSeatPosTextureExists(void*);
 
 // STUB: LEGORACERS2 0x00405cf0
 LegoBool32 __fastcall FindBuilderSeatPosition(
@@ -100,7 +100,7 @@ LegoBool32 __fastcall FindBuilderSeatPosition(
 	if (i < SelectionField<LegoS32>(geometry, 8)) {
 		do {
 			void* primitive = (LegoU8*) SelectionField<void*>(geometry, 0x10) + i * 0x3c;
-			LegoS32 count = GetSeatPositionVertexCount(primitive);
+			LegoS32 count = LegoUniqueBlocksUniqueSeatPosTextureExists(primitive);
 			if (count != 0) {
 				RendererVertexBuffer* vertices = SelectionField<RendererVertexBuffer*>(primitive, 0x0c);
 				const RendererVertexBufferDispatch* dispatch = (const RendererVertexBufferDispatch*) vertices->m_vtable;
@@ -134,8 +134,9 @@ LegoBool32 __fastcall FindBuilderSeatPosition(
 	return found;
 }
 
+// PS2 cLegoUniqueBlocks::UniqueSeatPosTextureExists.
 // STUB: LEGORACERS2 0x00405ed0
-static LegoU32 __stdcall GetSeatPositionVertexCount(void* p_primitive)
+static LegoU32 __stdcall LegoUniqueBlocksUniqueSeatPosTextureExists(void* p_primitive)
 {
 	LegoS32 texture = -1;
 	for (LegoS16 i = 0; i < SelectionField<LegoS16>(p_primitive, 0x18); ++i) {

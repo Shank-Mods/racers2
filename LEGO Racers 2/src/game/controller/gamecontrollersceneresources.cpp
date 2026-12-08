@@ -12,7 +12,7 @@ void GameController::LoadControllerSceneResources(LegoU32 p_mode)
 	ApplyFonts();
 	((GlobalOverlayGlyphReplacementManagerView*) m_unk0xb4)->LoadIconTextures();
 	((SecondaryManager*) m_secondaryManager)->LoadAudioResources(p_mode);
-	(g_gameController.m_unk0x90)->LoadHudTextures();
+	(g_gameController.m_unk0x90)->LoadTextBoxTextures();
 	((MenuManager*) m_menuManager)->LoadResources(p_mode == 0);
 }
 

@@ -9,8 +9,9 @@
 // in the pause menu (mode 0) also the slider pieces, keys and the
 // "Loading" word in the game's language (171..178). The partial regions are
 // pixels of 64-pixel textures.
+// PS2 cOverlayTextureManager::LoadMenuTextures.
 // FUNCTION: LEGORACERS2 0x00435c40
-void ControllerEventRecordTable::LoadControllerPauseMenuTextures(LegoU32 p_mode)
+void ControllerEventRecordTable::LoadMenuTextures(LegoU32 p_mode)
 {
 	if ((m_flags & 0x10) != 0) {
 		return;

@@ -56,7 +56,7 @@ DECOMP_STATIC_ASSERT(offsetof(CarDisplay, m_parts) == 0x10);
 
 void InitializeCarDisplayModelPaths();
 
-GameObject* CreateCarDisplayNameObject();
+GameObject* LegoBrickUtilsCreateALegoBrick();
 GameObject* CreateCarDisplayPartForModel(const LegoChar*, LegoU32);
 void DestroyCarDisplayModelObject(GameObject*);
 #endif

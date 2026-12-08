@@ -692,8 +692,9 @@ static GameObject* __fastcall CarDisplayNameTargetDestroy(void* p_target, void*,
 	return DecompThiscallFunction(&CarDisplayNameDestroy, owner, p_flags);
 }
 
+// PS2 cLegoBrickUtils::CreateALegoBrick.
 // STUB: LEGORACERS2 0x00403fd0
-GameObject* CreateCarDisplayNameObject()
+GameObject* LegoBrickUtilsCreateALegoBrick()
 {
 	CarDisplayPartTemplate templateData;
 	memset(&templateData, 0, sizeof(templateData));
@@ -954,7 +955,7 @@ void CarDisplay::Initialize()
 		// 0x403fd0 builds and initializes one menu name object from the retail
 		// name template. Its allocator and object constructor are kept in the
 		// adjacent helper source so this loop preserves the retail 36-entry walk.
-		m_nameObjects[i] = CreateCarDisplayNameObject();
+		m_nameObjects[i] = LegoBrickUtilsCreateALegoBrick();
 	}
 
 	CarDisplayTemplateTransform transform;

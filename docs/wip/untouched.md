@@ -722,7 +722,7 @@ of them (452 functions, 10,672 bytes) are left out.
   (+1 static initialisers of 32 bytes or less)
 
 ## 0x004042a0-0x00404300  64 bytes in 3 functions
-  004042a0     32  called by 00401420 ReleaseSecondaryBrickBuilder, 0046a4a0 ReleaseCarDisplay
+  004042a0     32  called by 00401420 BrickManagerShutDownObject, 0046a4a0 ReleaseCarDisplay
   004042f0     16  strings "game data\objects\bricks\UniqueBricks.txt"
   (+1 static initialisers of 32 bytes or less)
 

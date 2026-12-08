@@ -281,8 +281,9 @@ static void InitializeFoyerUnplacedPosition()
 	g_foyerUnplacedPosition.m_z = 0.0f;
 }
 
+// PS2 cFoyerManager::SetChallengePositions.
 // STUB: LEGORACERS2 0x0043b1f0
-void __stdcall SetFoyerSceneParameter(LegoU32 p_value)
+void __stdcall FoyerManagerSetChallengePositions(LegoU32 p_value)
 {
 	// GLOBAL: LEGORACERS2 0x00541c58
 	static const LegoChar* npcNames[4] = {"workman2", "postman", "fireman", "policeman"};

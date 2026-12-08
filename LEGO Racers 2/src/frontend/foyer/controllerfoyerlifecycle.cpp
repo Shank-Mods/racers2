@@ -107,7 +107,14 @@ void __fastcall PreloadOtherFoyerSceneResources(FoyerManager* p_manager, void*, 
 		if (world != p_mode) {
 			LegoS32 scenes = p_mode != 0 ? 1 : (world == 4 ? 5 : 4);
 			for (LegoS32 scene = 0; scene < scenes; ++scene) {
-				DecompThiscallFunctionVoid(&ComposeFoyerSceneResourcePath, p_manager, &path, p_mode, world, scene);
+				DecompThiscallFunctionVoid(
+					&FoyerManagerGetJumpPointScriptFileName,
+					p_manager,
+					&path,
+					p_mode,
+					world,
+					scene
+				);
 				*(FoyerSceneResourceView**) ((LegoU8*) p_manager + 0xec + world * 0x14 + scene * 4) =
 					FindOrCreateFoyerSceneResource(&path);
 			}
@@ -124,7 +131,14 @@ void __fastcall ReleaseOtherFoyerSceneResources(FoyerManager* p_manager, void*, 
 			for (LegoS32 scene = 4; scene >= 0; --scene) {
 				LegoU32* loaded = (LegoU32*) ((LegoU8*) p_manager + 0xec + world * 0x14 + scene * 4);
 				if (*loaded != 0) {
-					DecompThiscallFunctionVoid(&ComposeFoyerSceneResourcePath, p_manager, &path, p_mode, world, scene);
+					DecompThiscallFunctionVoid(
+						&FoyerManagerGetJumpPointScriptFileName,
+						p_manager,
+						&path,
+						p_mode,
+						world,
+						scene
+					);
 					ReleaseFoyerSceneResource(&path);
 					*loaded = 0;
 				}
@@ -133,8 +147,9 @@ void __fastcall ReleaseOtherFoyerSceneResources(FoyerManager* p_manager, void*, 
 	}
 }
 
+// PS2 cFoyerManager::GetJumpPointScriptFileName.
 // STUB: LEGORACERS2 0x0043aec0
-void __fastcall ComposeFoyerSceneResourcePath(
+void __fastcall FoyerManagerGetJumpPointScriptFileName(
 	FoyerManager*,
 	void*,
 	CharBuffer128* p_path,

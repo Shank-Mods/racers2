@@ -7,7 +7,7 @@ static GameObject* __fastcall SecondaryManagerDestroyBridge(GameObject* p_object
 static void __fastcall SecondaryManagerInitializeBridge(GameObject* p_object, void*);
 static LegoU32 __fastcall SecondaryManagerUpdateBridge(GameObject* p_object, void*, LegoFloat p_elapsed);
 static void __fastcall SecondaryManagerRemoveBridge(GameObject* p_object, void*);
-static LegoU32 __fastcall SecondaryManagerAllocationSizeBridge(GameObject*, void*);
+static LegoU32 __fastcall SecondaryManagerGetObjectSize(GameObject*, void*);
 
 // GLOBAL: LEGORACERS2 0x005304e0
 const SecondaryManagerDispatchView g_secondaryManagerDispatch = {
@@ -33,7 +33,7 @@ const SecondaryManagerDispatchView g_secondaryManagerDispatch = {
 		&GameObjectBaseUpdateRegion,
 		&GameObjectBaseNoOpOneArgument,
 	},
-	&SecondaryManagerAllocationSizeBridge,
+	&SecondaryManagerGetObjectSize,
 };
 
 // STUB: LEGORACERS2 0x00426f20
@@ -63,8 +63,9 @@ SecondaryManager::SecondaryManager(GameObjectTemplate* p_template)
 	m_vtable = (const GameObjectDispatchView*) &g_secondaryManagerDispatch;
 }
 
+// PS2 cSecondaryManager::GetObjectSize.
 // FUNCTION: LEGORACERS2 0x00427060
-static LegoU32 __fastcall SecondaryManagerAllocationSizeBridge(GameObject*, void*)
+static LegoU32 __fastcall SecondaryManagerGetObjectSize(GameObject*, void*)
 {
 	return 0x4f8;
 }
