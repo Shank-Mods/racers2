@@ -71,15 +71,15 @@ inline InputDeviceService::InputDeviceService()
 // corresponding DirectInput setup/read, as in the original allocation path.
 inline MouseInputDevice::MouseInputDevice()
 {
-	m_vtable = &g_mouseInputDispatch;
 	m_isAvailable = FALSE;
+	m_vtable = &g_mouseInputDispatch;
 	m_deviceType = 2;
 }
 
 inline KeyboardInputDevice::KeyboardInputDevice()
 {
-	m_vtable = &g_keyboardInputDispatch;
 	m_isAvailable = FALSE;
+	m_vtable = &g_keyboardInputDispatch;
 	m_deviceType = 1;
 }
 

@@ -1360,7 +1360,7 @@ void __fastcall EffectFlaresDraw(void* p_object, void*)
 		Vector3 projected;
 		renderer = (const RendererMainDispatch*) g_displayRenderer->m_vtable;
 		DecompThiscall(&renderer->m_transformProjectedPoint, g_displayRenderer, &record->m_position, &projected);
-		turn = (projected.m_x + projected.m_y) * 3.14159274f * 0.5f * (256.0f / (3.14159274f + 3.14159274f));
+		turn = (projected.m_x + projected.m_y) * g_pi * 0.5f * (256.0f / (g_pi + g_pi));
 		record->m_rotationStep = RoundFloatToInt(turn) & 0xff;
 		QueueEffectDrawOfKind(2, record, g_displayRenderer->GetZOrder(&record->m_position));
 	}

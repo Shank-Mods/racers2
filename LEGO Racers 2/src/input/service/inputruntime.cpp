@@ -57,6 +57,7 @@ LegoFloat __fastcall InvokeInputButtonValue(InputDeviceRecord* p_device, void*, 
 // Retail 0x00535928 and 0x0053598c: all 25 entries, with explicit ECX/stack
 // bridges for recovered member bodies. The wiring checker validates every
 // original target and rebuilt pointer independently of function matching.
+// GLOBAL: LEGORACERS2 0x00535928
 const InputDeviceDispatch g_mouseInputDispatch = {
 	InvokeMouseReadState,                                                            // 0x00
 	InvokeMouseButton,                                                               // 0x04
@@ -85,6 +86,7 @@ const InputDeviceDispatch g_mouseInputDispatch = {
 	reinterpret_cast<InputDeviceDispatch::Action>(ApplicationNoOp),                  // 0x60
 };
 
+// GLOBAL: LEGORACERS2 0x0053598c
 const InputDeviceDispatch g_keyboardInputDispatch = {
 	InvokeKeyboardReadState,                                                         // 0x00
 	InvokeKeyboardKey,                                                               // 0x04

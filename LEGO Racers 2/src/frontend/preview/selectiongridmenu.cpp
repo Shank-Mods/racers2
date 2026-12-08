@@ -846,7 +846,7 @@ void ScrollingMenu::AnimateSelectionGridParent()
 		currentY = -(rowHeight * fade);
 	}
 	else {
-		fade = (LegoFloat) sin((1.0f / 0.65f) * (t * 3.14159274f)) * 0.03f;
+		fade = (LegoFloat) sin((1.0f / 0.65f) * (t * g_pi)) * 0.03f;
 		previousY = fade + rowHeight;
 		currentY = fade;
 	}
@@ -871,7 +871,7 @@ void ScrollingMenu::AnimateSelectionGridChild()
 		previousY = -((1.0f - fade) * rowHeight);
 	}
 	else {
-		fade = (LegoFloat) sin(t * 3.14159274f * (1.0f / 0.65f)) * 0.03f;
+		fade = (LegoFloat) sin(t * g_pi * (1.0f / 0.65f)) * 0.03f;
 		previousY = -(rowHeight + fade);
 		currentY = -fade;
 	}
@@ -915,7 +915,7 @@ void ScrollingMenu::GetSelectionGridCarCentre(const void* p_visualData, Vector3*
 // STUB: LEGORACERS2 0x004637f0
 void ScrollingMenu::MakeSelectionGridYaw(Quaternion* p_result, LegoS32 p_degrees)
 {
-	LegoFloat half = ((1.0f / 360.0f) * (LegoFloat) (p_degrees % 360) * (3.14159274f + 3.14159274f)) * 0.5f;
+	LegoFloat half = ((1.0f / 360.0f) * (LegoFloat) (p_degrees % 360) * (g_pi + g_pi)) * 0.5f;
 	p_result->m_x = 0.0f;
 	p_result->m_y = (LegoFloat) sin(half);
 	p_result->m_z = 0.0f;

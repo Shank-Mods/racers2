@@ -87,7 +87,7 @@ void GlobalOverlayRecord::InitializeText(const LegoU16* p_text, LegoU32 p_flags,
 	}
 
 	if ((p_flags & 0x20) != 0 && p_time != 0.0f) {
-		const LegoFloat pi = 3.14159265358979323846f;
+		const LegoFloat pi = g_pi;
 		m_elapsed = (pi + pi) / p_time;
 	}
 

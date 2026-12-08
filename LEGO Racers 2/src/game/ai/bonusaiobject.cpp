@@ -371,7 +371,7 @@ void BonusAIObject::Steer(LegoFloat p_elapsed)
 	else if (cosine < -1.0f) {
 		cosine = -1.0f;
 	}
-	LegoFloat steering = (LegoFloat) acos(cosine) / (3.1415927f * (1.0f / 180.0f) * 90.0f);
+	LegoFloat steering = (LegoFloat) acos(cosine) / (g_pi * (1.0f / 180.0f) * 90.0f);
 
 	Vector3 right;
 	GetRotationColumn(GetObjectRotation(m_mobile), 0, &right);

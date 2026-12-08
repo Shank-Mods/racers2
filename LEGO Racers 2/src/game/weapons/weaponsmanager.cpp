@@ -655,7 +655,7 @@ void WeaponPickupBandRenderer::Initialize()
 	m_bandHueStep = 0x1680000 / (LegoS32) (g_simulationFrameRate * 5);
 	LegoFloat perUpdate = 1.0f / (LegoFloat) (LegoS32) (g_simulationFrameRate + g_simulationFrameRate);
 	m_bandRotationStep.m_x = 3.14159274f * perUpdate;
-	m_bandRotationStep.m_y = 3.14159274f * -2.0f * perUpdate;
+	m_bandRotationStep.m_y = g_pi * -2.0f * perUpdate;
 	m_bandRotationStep.m_z = 0.0f * perUpdate;
 	m_segments = 0x20;
 	m_shellRotation.m_x = 0.0f;
@@ -664,8 +664,8 @@ void WeaponPickupBandRenderer::Initialize()
 	m_shellRotation.m_y = 0.0f;
 	m_shellRotation.m_z = 0.0f;
 	m_shellHueStep = 0x1680000 / (LegoS32) (g_simulationFrameRate * 5);
-	m_shellRotationStep.m_x = -3.14159274f * perUpdate;
-	m_shellRotationStep.m_y = (3.14159274f + 3.14159274f) * perUpdate;
+	m_shellRotationStep.m_x = -g_pi * perUpdate;
+	m_shellRotationStep.m_y = (g_pi + g_pi) * perUpdate;
 	m_shellRotationStep.m_z = 0.0f * perUpdate;
 
 	RendererAuxiliaryResourceRecord record;
@@ -730,7 +730,7 @@ void WeaponPickupBandRenderer::Initialize()
 	if (DecompThiscall(&vertexDispatch->m_lock, vertices, 0, 0, 1, 0) == 1) {
 		LegoFloat angle = 0.0f;
 		LegoFloat along = 1.0f;
-		LegoFloat angleStep = (3.14159274f + 3.14159274f) / (LegoFloat) m_segments;
+		LegoFloat angleStep = (g_pi + g_pi) / (LegoFloat) m_segments;
 		LegoFloat alongStep = -2.0f / (LegoFloat) m_segments;
 		vertexDispatch = (const RendererVertexBufferDispatch*) vertices->m_vtable;
 		DecompThiscallVoid(&vertexDispatch->m_setCursor, vertices, 0);

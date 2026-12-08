@@ -182,15 +182,15 @@ void LegoMiniFig::ModeInitDriving()
 	DetachCollisionProxy(((GameAnimatedObject*) m_body)->m_transform.m_collisionProxy);
 }
 
-// STUB: LEGORACERS2 0x0044fac0
+// FUNCTION: LEGORACERS2 0x0044fac0
 void LegoMiniFig::UpdateCharacterDrivingAnimation(LegoFloat p_elapsed)
 {
 	SynchronizeCharacterBody(NULL);
 	SynchronizeHead();
 	UpdateLookTarget();
-	FoyerAnimationControllerView* animation = CharacterAnimation(this);
-	const LegoU32* input = ((LegoRacer*) (CharacterField<void*>(this, 0x5c)))->GetCharacterControllerInput(0);
-	LegoFloat steer = (LegoS8) (LR2_LE_WORD(*input) >> 16) * 0.007874015718698502f;
+	// The input word is copied and its third byte (steering) read in place.
+	LegoU32 input = *((LegoRacer*) (CharacterField<void*>(this, 0x5c)))->GetCharacterControllerInput(0);
+	LegoFloat steer = ((const LegoS8*) &input)[2] * 0.007874015718698502f;
 	LegoFloat& turn = CharacterField<LegoFloat>(this, 0xe4);
 	if (steer < 0.0f) {
 		turn -= p_elapsed * 4.0f;
@@ -204,6 +204,7 @@ void LegoMiniFig::UpdateCharacterDrivingAnimation(LegoFloat p_elapsed)
 			turn = 1.0f;
 		}
 	}
+	FoyerAnimationControllerView* animation = CharacterAnimation(this);
 	LegoS32& turnLayer = CharacterField<LegoS32>(this, 0xf4);
 	if (turn < 0.0f) {
 		if (turnLayer != 0) {
@@ -281,9 +282,10 @@ void LegoMiniFig::UpdateCharacterDrivingAnimation(LegoFloat p_elapsed)
 	}
 	if (amount > 0.0f) {
 		LegoFloat first = animation->GetFoyerAnimationLayerValue(0);
-		LegoFloat second = animation->GetFoyerAnimationLayerValue(1);
-		animation->SetFoyerAnimationLayerValueReordered((1.0f - amount) * first, 0);
-		animation->SetFoyerAnimationLayerValueReordered(second * (1.0f - amount), 1);
+		LegoFloat scale = 1.0f - amount;
+		LegoFloat second = animation->GetFoyerAnimationLayerValue(1) * scale;
+		animation->SetFoyerAnimationLayerValueReordered(scale * first, 0);
+		animation->SetFoyerAnimationLayerValueReordered(second, 1);
 	}
 	animation->SetFoyerAnimationLayerValueReordered(amount, 2);
 }
@@ -316,7 +318,7 @@ void LegoMiniFig::EnterCharacterIdleMode()
 	SetFoyerAnimationLayerValues(animation, NULL, 1, 0x3f800000, 0x3f800000, 0);
 	DecompThiscallFunctionVoid(&SetFoyerAnimationBlend, animation, 0.0f);
 	Vector3 zero;
-	zero.m_x = zero.m_y = zero.m_z = 0.0f;
+	zero.m_x = 0.0f, zero.m_y = 0.0f, zero.m_z = 0.0f;
 	SetCharacterPosition(m_body, &zero);
 	SynchronizeHead();
 	CharacterField<LegoU32>(this, 0x148) = 0;
@@ -332,10 +334,10 @@ void LegoMiniFig::EnterCharacterIdleMode()
 	CharacterField<LegoFloat>(this, 0x168) = 1.3f;
 	LegoFloat y = CharacterRandom();
 	LegoFloat x = CharacterRandom();
-	CharacterField<LegoFloat>(m_body, 0x1cc) = 1.0f;
-	CharacterField<LegoFloat>(m_body, 0x19c) = x * 0.5f - 0.25f;
-	CharacterField<LegoFloat>(m_body, 0x1a0) = y * 0.3f - 0.25f;
-	CharacterField<LegoFloat>(m_body, 0x1a4) = 1.0f;
+	GameObject* body = m_body;
+	zero.m_z = 1.0f, CharacterField<LegoFloat>(body, 0x1cc) = 1.0f;
+	zero.m_x = x * 0.5f - 0.25f, zero.m_y = y * 0.3f - 0.25f;
+	CharacterField<Vector3>(body, 0x19c) = zero;
 	DetachCollisionProxy(((GameAnimatedObject*) m_body)->m_transform.m_collisionProxy);
 }
 
@@ -435,7 +437,7 @@ void LegoMiniFig::EnterCharacterSelectionMode()
 		DecompThiscallFunctionVoid(&SetFoyerAnimationLayerValues, animation, i, 0x3f800000, 0, 0);
 	}
 	Vector3 zero;
-	zero.m_x = zero.m_y = zero.m_z = 0.0f;
+	zero.m_x = 0.0f, zero.m_y = 0.0f, zero.m_z = 0.0f;
 	SetCharacterPosition(m_body, &zero);
 	SynchronizeHead();
 	DetachCollisionProxy(((GameAnimatedObject*) m_body)->m_transform.m_collisionProxy);
@@ -492,7 +494,7 @@ void LegoMiniFig::EnterCharacterRunningMode()
 	CharacterField<Vector3>(m_body, 0x288) = force;
 	CharacterField<LegoU32>(m_body, 0x18c) |= 0x20000;
 	Vector3 zero;
-	zero.m_x = zero.m_y = zero.m_z = 0.0f;
+	zero.m_x = 0.0f, zero.m_y = 0.0f, zero.m_z = 0.0f;
 	CharacterField<Vector3>(m_body, 0x118) = zero;
 	CharacterField<Vector3>(m_body, 0x100) = zero;
 	AttachCollisionProxy(((GameAnimatedObject*) m_body)->m_transform.m_collisionProxy);

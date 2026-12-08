@@ -548,7 +548,7 @@ void __fastcall ExplosionParticleBurstRender(void* p_object, void*, LegoU32)
 	for (LegoS32 count = 16; count != 0; count--, color++) {
 		LegoFloat level = (((LegoFloat) sin(phase) * 0.5f + 0.5f) * twinkle + steady) * 255.0f;
 		*color = ScaleEffectColor(burst->m_color, ClampExplosionLevel(RoundExplosionValue(level)));
-		phase += (3.14159274f + 3.14159274f) * 0.0625f;
+		phase += (g_pi + g_pi) * 0.0625f;
 	}
 
 	const RendererMainDispatch* renderer = (const RendererMainDispatch*) g_displayRenderer->m_vtable;
@@ -609,7 +609,7 @@ void ExplosionParticleBurst::Start(
 	((LegoU8*) &m_color)[LR2_WORD_BYTE(3)] = 0xff;
 	m_age = 0.0f;
 	m_phase = 0.0f;
-	m_phaseStep = 3.14159274f * 4.0f * g_simulationStepSeconds;
+	m_phaseStep = g_pi * 4.0f * g_simulationStepSeconds;
 	LegoS32 detail = g_displayRenderer->m_unk0x4d0;
 	if (detail < 8) {
 		p_count = RoundExplosionValue((1.0f - (LegoFloat) (8 - detail) * 0.09f) * (LegoFloat) p_count);
@@ -698,7 +698,7 @@ LegoU32 __fastcall ExplosionRingUpdate(void* p_object, void*)
 void __fastcall ExplosionRingDraw(void* p_object, void*)
 {
 	ExplosionRing* ring = (ExplosionRing*) p_object;
-	LegoFloat angleStep = (3.14159274f + 3.14159274f) * (1.0f / 24.0f);
+	LegoFloat angleStep = (g_pi + g_pi) * (1.0f / 24.0f);
 	LegoS32 texture = ring->m_textures[ring->m_cursor >> 16];
 	LegoFloat outerRadius = ring->m_width + ring->m_radius;
 	LegoFloat fadeStart = ring->m_maxRadius * 0.5f;
@@ -1052,7 +1052,7 @@ void ExplosionBoulder::Launch(
 		m_lifetime = (LegoS32) g_simulationFrameRate * 10.0f;
 	}
 
-	LegoFloat heading = NextExplosionGatedRandom() * (3.14159274f + 3.14159274f);
+	LegoFloat heading = NextExplosionGatedRandom() * (g_pi + g_pi);
 	LegoFloat pitch = NextExplosionGatedRandom() * p_pitchSpread + 3.14159274f;
 	LegoFloat jitterZ = NextExplosionGatedRandom() * jitter;
 	LegoFloat jitterY = NextExplosionGatedRandom() * jitter;

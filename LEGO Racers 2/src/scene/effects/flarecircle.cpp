@@ -241,7 +241,7 @@ void __fastcall InitializeFlareCircle(GameObject* p_object, void*)
 			circle->m_count = RoundFlareCount((LegoFloat) ((level + 3) * data->m_count) * 0.1f);
 		}
 		LegoFloat angle;
-		LegoFloat step = (3.14159274f + 3.14159274f) / (LegoFloat) circle->m_count;
+		LegoFloat step = (g_pi + g_pi) / (LegoFloat) circle->m_count;
 		angle = 0.0f;
 		LegoS32 index = 0;
 		if (index < circle->m_count) {

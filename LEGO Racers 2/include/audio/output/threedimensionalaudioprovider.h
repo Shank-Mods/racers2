@@ -27,6 +27,4 @@ DECOMP_SIZE_ASSERT(ThreeDimensionalDirectSoundProvider, 0x24);
 
 extern const AudioBackendStateDispatch g_threeDimensionalDirectSoundProviderDispatch;
 
-void* ConstructThreeDimensionalAudioProvider(void* p_storage, HWND p_window);
-
 #endif // LR2_THREEDIMENSIONALAUDIOPROVIDER_H

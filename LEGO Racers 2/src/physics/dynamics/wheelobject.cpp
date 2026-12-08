@@ -204,9 +204,9 @@ void __fastcall DetachWheel(GameObject* p_object, void*)
 
 // The car the wheel is fitted to.
 // FUNCTION: LEGORACERS2 0x004cca50
-GameObject* __fastcall GetWheelParent(GameObject* p_object, void*)
+GameObject* WheelObject::GetWheelParent()
 {
-	return p_object->m_parent;
+	return m_parent;
 }
 
 // Retail 0x004cca60 (lifecycle slot +0x34; inside the inventory entry at
@@ -266,7 +266,7 @@ LegoU32 __fastcall ApplyWheelForces(GameObject* p_object, void*)
 		wheel->SetParent(wheel->m_attachedParent, 1);
 		wheel->m_attachedOffset = offset;
 	}
-	DecompThiscallFunction(&GetWheelParent, wheel);
+	wheel->GetWheelParent();
 	CarBase* car = (CarBase*) wheel->m_parent;
 	if (car == NULL) {
 		return DecompThiscallFunction(&ApplyPhysicalLifecycleDampingAndGravity, &wheel->m_physical);
@@ -306,7 +306,7 @@ LegoU32 __fastcall MoveWheel(GameObject* p_object, void*)
 	if (wheel->m_parent == NULL) {
 		return DecompThiscallFunction(&IntegratePhysicalLifecycleMotion, &wheel->m_physical);
 	}
-	CarBase* car = (CarBase*) DecompThiscallFunction(&GetWheelParent, wheel);
+	CarBase* car = (CarBase*) wheel->GetWheelParent();
 	if (car->m_stallTime > 0.0f) {
 		typedef void(__fastcall * ClearMotion)(PhysicalLifecycleState*, void*);
 		((ClearMotion) ((const PhysicalLifecycleDispatch*) wheel->m_physical.m_base.m_vtable)->m_slots[19])(
@@ -476,7 +476,7 @@ LegoU32 __fastcall MoveWheel(GameObject* p_object, void*)
 // STUB: LEGORACERS2 0x004cd2d0
 void WheelObject::GetWheelSteeringRotation(Quaternion* p_result, LegoBool32 p_local)
 {
-	CarBase* car = (CarBase*) DecompThiscallFunction(&GetWheelParent, this);
+	CarBase* car = (CarBase*) GetWheelParent();
 	LegoFloat angle;
 	if (car != NULL) {
 		angle = car->GetCarSteering(m_steeringScale);
@@ -514,7 +514,7 @@ void WheelObject::UpdateSpin(LegoFloat p_length, LegoFloat p_torque)
 {
 	const LegoFloat pi = 3.14159265f;
 	LegoFloat drive = 0.0f;
-	CarBase* car = (CarBase*) DecompThiscallFunction(&GetWheelParent, this);
+	CarBase* car = (CarBase*) GetWheelParent();
 	LegoFloat friction;
 	if (car != NULL) {
 		friction = car->GetCarBrake(m_brakeScale);

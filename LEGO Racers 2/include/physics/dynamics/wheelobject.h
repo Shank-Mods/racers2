@@ -39,6 +39,7 @@ class Quaternion;
 struct WheelObject : GameObject {
 	void GetWheelSteeringRotation(Quaternion* p_result, LegoBool32 p_local);
 	void UpdateSpin(LegoFloat p_length, LegoFloat p_torque);
+	GameObject* GetWheelParent();
 	PhysicalLifecycleState m_physical;   // 0x058
 	undefined m_unk0x180[0x18c - 0x180]; // 0x180, the model base
 	LegoU8 m_constraint[0x68];           // 0x18c, CachedConstraint base part
@@ -102,7 +103,6 @@ GameObject* __fastcall DestroyWheel(GameObject* p_object, void*, LegoU32 p_flags
 void __fastcall InitializeWheel(GameObject* p_object, void*);
 void __fastcall AttachWheel(GameObject* p_object, void*);
 void __fastcall DetachWheel(GameObject* p_object, void*);
-GameObject* __fastcall GetWheelParent(GameObject* p_object, void*);
 LegoU32 __fastcall TakeWheelContact(PhysicalLifecycleState* p_state, void*, CollisionContact* p_contact);
 LegoU32 __fastcall ApplyWheelForces(GameObject* p_object, void*);
 LegoU32 __fastcall MoveWheel(GameObject* p_object, void*);

@@ -454,7 +454,7 @@ static void __fastcall ApplyCarWheelChildTransform(
 	}
 	Quaternion orientation = *(const Quaternion*) p_orientation;
 	LegoU8* node = (LegoU8*) wheel->m_parent->m_unk0x48;
-	GameObject* racer = GetCarWheelRacer(GetWheelParent(wheel, NULL));
+	GameObject* racer = GetCarWheelRacer(wheel->GetWheelParent());
 	Quaternion tilt = *(const Quaternion*) ((LegoU8*) racer + 0x13c);
 	orientation.MultiplyRight(&tilt);
 	Vector3 position = wheel->m_physical.m_parentOffset;
@@ -766,10 +766,9 @@ static void __fastcall EmitCarWheelContactDust(PhysicalLifecycleState* p_state, 
 // STUB: LEGORACERS2 0x0044c750
 void CarWheel::UpdateSpin(LegoFloat p_length, LegoFloat p_torque)
 {
-	const LegoFloat pi = 3.14159265f;
 	LegoFloat friction = 0.0f;
 	LegoFloat drive = 0.0f;
-	CarBase* car = (CarBase*) GetWheelParent(this, NULL);
+	CarBase* car = (CarBase*) GetWheelParent();
 	if (car != NULL) {
 		friction = car->GetCarBrake(m_brakeScale);
 	}
@@ -797,15 +796,15 @@ void CarWheel::UpdateSpin(LegoFloat p_length, LegoFloat p_torque)
 	m_spinSpeed = next;
 	LegoFloat turn = next * g_currentSimulationStep + m_spinAngle;
 	m_spinAngle = turn;
-	if (turn > pi + pi) {
-		m_spinAngle = turn - (pi + pi);
+	if (turn > g_pi + g_pi) {
+		m_spinAngle = turn - (g_pi + g_pi);
 	}
 	if (m_spinAngle < 0.0f) {
-		m_spinAngle = pi + pi + m_spinAngle;
+		m_spinAngle = g_pi + g_pi + m_spinAngle;
 	}
 	LegoFloat drawnAngle = m_spinAngle;
 	if (m_axisFlags & 0x50) {
-		drawnAngle = pi + pi - m_spinAngle;
+		drawnAngle = g_pi + g_pi - m_spinAngle;
 	}
 
 	LegoFloat length = (p_length - m_suspensionLength) * 0.125f + m_suspensionLength;
