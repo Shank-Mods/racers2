@@ -5,7 +5,7 @@
 
 // Complete fixed-call effects of44f6e0(6), without a claim for the generic
 // dispatcher or its unneeded racing-mode branches.
-void CharacterVisual::PrepareForIdlePreview()
+void LegoMiniFig::PrepareForIdlePreview()
 {
 	GameAnimatedObject* body = (GameAnimatedObject*) m_body;
 	body->SetFrozen(FALSE);
@@ -18,7 +18,7 @@ void CharacterVisual::PrepareForIdlePreview()
 }
 
 // STUB: LEGORACERS2 0x00450c30
-void CharacterVisual::EnterIdlePreviewMode()
+void LegoMiniFig::EnterIdlePreviewMode()
 {
 	m_mode = 6;
 	FoyerAnimationControllerView* animation = ((GameAnimatedObject*) m_body)->m_animation;

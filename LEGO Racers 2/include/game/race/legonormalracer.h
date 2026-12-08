@@ -7,7 +7,7 @@
 #include "math/quaternion.h"
 #include "math/vector3.h"
 
-struct CharacterVisual;
+struct LegoMiniFig;
 struct GameSpotLight;
 
 // The racer that drives a LEGO car with its minifigure in the seat (PS2
@@ -21,7 +21,7 @@ struct GameSpotLight;
 struct GameObjectTemplate;
 struct LegoNormalRacer : LegoRacer {
 	LegoNormalRacer* ConstructLegoNormalRacer(GameObjectTemplate* p_template);
-	CharacterVisual* m_miniFig; // 0x1f4
+	LegoMiniFig* m_miniFig; // 0x1f4
 	GameObject* m_car;          // 0x1f8, the LegoCar
 	LegoFloat m_leanTime;       // 0x1fc, seconds of lean left
 	LegoFloat m_lean;           // 0x200, 0..1

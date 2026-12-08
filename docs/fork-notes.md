@@ -1134,7 +1134,7 @@ Roughly from smallest to largest:
 - "cMiniFig" (`src/game/character/minifigobject.cpp`, `0x0043c470`): fills a
   shared CharacterVisualTemplate (retail `0x0056cc30`, mode 6) with the head,
   torso and legs of one of 55 named characters (table `0x00541f10`) and
-  builds a CharacterVisual at the record's position and orientation. The
+  builds a LegoMiniFig at the record's position and orientation. The
   table first had only 23 names; a Mars minifigure past the end crashed in
   `FindHeadModel` (the 56th word is the next global). Mars now loads past it.
 - "cSpline" (`src/game/world/splineobject.cpp`, type 7, 0x17c bytes, table

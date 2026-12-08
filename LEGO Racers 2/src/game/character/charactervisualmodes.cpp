@@ -24,7 +24,7 @@ static LegoU32 CharacterFloatBits(LegoFloat p_value)
 	return *(LegoU32*) &p_value;
 }
 
-static inline FoyerAnimationControllerView* CharacterAnimation(CharacterVisual* p_visual)
+inline static FoyerAnimationControllerView* CharacterAnimation(LegoMiniFig* p_visual)
 {
 	return ((GameAnimatedObject*) p_visual->m_body)->m_animation;
 }
@@ -67,7 +67,7 @@ static inline LegoFloat CharacterRandom()
 
 
 // STUB: LEGORACERS2 0x0044f6e0
-void __fastcall SetCharacterVisualMode(CharacterVisual* p_visual, void*, LegoU32 p_mode)
+void __fastcall SetCharacterVisualMode(LegoMiniFig* p_visual, void*, LegoU32 p_mode)
 {
 	GameAnimatedObject* body = (GameAnimatedObject*) p_visual->m_body;
 	body->SetFrozen(p_mode == 5);
@@ -104,7 +104,7 @@ void __fastcall SetCharacterVisualMode(CharacterVisual* p_visual, void*, LegoU32
 // seat at the new place, otherwise the body is put there directly; the head
 // follows the body either way. PS2 LegoMiniFig::SetPosition.
 // FUNCTION: LEGORACERS2 0x0044f7c0
-void CharacterVisual::SetCharacterVisualPosition(const Vector3* p_position)
+void LegoMiniFig::SetCharacterVisualPosition(const Vector3* p_position)
 {
 	Vector3 position = *p_position;
 	if (m_mode == 1) {
@@ -117,7 +117,7 @@ void CharacterVisual::SetCharacterVisualPosition(const Vector3* p_position)
 }
 
 // STUB: LEGORACERS2 0x0044f820
-void CharacterVisual::SynchronizeCharacterBody(const Vector3* p_position)
+void LegoMiniFig::SynchronizeCharacterBody(const Vector3* p_position)
 {
 	void* controller = CharacterField<void*>(this, 0x5c);
 	typedef const Quaternion*(__fastcall * GetOrientation)(void*, void*);
@@ -140,7 +140,7 @@ void CharacterVisual::SynchronizeCharacterBody(const Vector3* p_position)
 }
 
 // FUNCTION: LEGORACERS2 0x0044f920
-void CharacterVisual::SynchronizeHead()
+void LegoMiniFig::SynchronizeHead()
 {
 	Vector3 position;
 	Quaternion orientation;
@@ -151,7 +151,7 @@ void CharacterVisual::SynchronizeHead()
 
 // PS2 cLegoMiniFig::ModeInitDriving.
 // STUB: LEGORACERS2 0x0044f960
-void CharacterVisual::ModeInitDriving()
+void LegoMiniFig::ModeInitDriving()
 {
 	m_mode = 1;
 	CharacterField<LegoU32>(this, 0xec) = 0;
@@ -183,7 +183,7 @@ void CharacterVisual::ModeInitDriving()
 }
 
 // STUB: LEGORACERS2 0x0044fac0
-void CharacterVisual::UpdateCharacterDrivingAnimation(LegoFloat p_elapsed)
+void LegoMiniFig::UpdateCharacterDrivingAnimation(LegoFloat p_elapsed)
 {
 	SynchronizeCharacterBody(NULL);
 	SynchronizeHead();
@@ -286,7 +286,7 @@ void CharacterVisual::UpdateCharacterDrivingAnimation(LegoFloat p_elapsed)
 // animation above): it leans one way for a hit with a positive z and the
 // other way otherwise, for 0.2 seconds.
 // FUNCTION: LEGORACERS2 0x0044fe60
-void __fastcall StartCharacterCollisionLean(CharacterVisual* p_visual, void*, const Vector3* p_direction)
+void __fastcall StartCharacterCollisionLean(LegoMiniFig* p_visual, void*, const Vector3* p_direction)
 {
 	Vector3 direction = *p_direction;
 	if (direction.m_z > 0.0f) {
@@ -300,7 +300,7 @@ void __fastcall StartCharacterCollisionLean(CharacterVisual* p_visual, void*, co
 }
 
 // STUB: LEGORACERS2 0x0044fec0
-void CharacterVisual::EnterCharacterIdleMode()
+void LegoMiniFig::EnterCharacterIdleMode()
 {
 	m_mode = 3;
 	FoyerAnimationControllerView* animation = CharacterAnimation(this);
@@ -334,7 +334,7 @@ void CharacterVisual::EnterCharacterIdleMode()
 }
 
 // STUB: LEGORACERS2 0x00450070
-void CharacterVisual::UpdateCharacterIdleAnimation(LegoFloat p_elapsed)
+void LegoMiniFig::UpdateCharacterIdleAnimation(LegoFloat p_elapsed)
 {
 	FoyerAnimationControllerView* animation = CharacterAnimation(this);
 	LegoFloat& elapsed = CharacterField<LegoFloat>(this, 0x138);
@@ -387,11 +387,7 @@ void CharacterVisual::UpdateCharacterIdleAnimation(LegoFloat p_elapsed)
 }
 
 // STUB: LEGORACERS2 0x00450300
-void CharacterVisual::StartCharacterIdleAnimation(
-	const LegoChar* p_name,
-	LegoFloat p_speed,
-	LegoU32 p_enableTransform
-)
+void LegoMiniFig::StartCharacterIdleAnimation(const LegoChar* p_name, LegoFloat p_speed, LegoU32 p_enableTransform)
 {
 	if (CharacterField<LegoFloat>(this, 0x138) <= g_animationShortBlendTime) {
 		CharacterField<const LegoChar*>(this, 0x140) = p_name;
@@ -422,7 +418,7 @@ void CharacterVisual::StartCharacterIdleAnimation(
 }
 
 // STUB: LEGORACERS2 0x004503e0
-void CharacterVisual::EnterCharacterSelectionMode()
+void LegoMiniFig::EnterCharacterSelectionMode()
 {
 	m_mode = 4;
 	FoyerAnimationControllerView* animation = CharacterAnimation(this);
@@ -440,7 +436,7 @@ void CharacterVisual::EnterCharacterSelectionMode()
 }
 
 // STUB: LEGORACERS2 0x004504a0
-void CharacterVisual::UpdateCharacterSelectionAnimation(LegoFloat)
+void LegoMiniFig::UpdateCharacterSelectionAnimation(LegoFloat)
 {
 	Vector3 position;
 	((SecondaryManager*) g_gameController.m_secondaryManager)->m_carSelection->GetCharacterSelectionPosition(&position);
@@ -451,7 +447,7 @@ void CharacterVisual::UpdateCharacterSelectionAnimation(LegoFloat)
 }
 
 // STUB: LEGORACERS2 0x00450500
-void CharacterVisual::EnterCharacterRunningMode()
+void LegoMiniFig::EnterCharacterRunningMode()
 {
 	m_mode = 2;
 	FoyerAnimationControllerView* animation = CharacterAnimation(this);
@@ -497,7 +493,7 @@ void CharacterVisual::EnterCharacterRunningMode()
 }
 
 // STUB: LEGORACERS2 0x00450720
-void CharacterVisual::UpdateCharacterRunningAnimation(LegoFloat p_elapsed)
+void LegoMiniFig::UpdateCharacterRunningAnimation(LegoFloat p_elapsed)
 {
 	LegoFloat angle;
 	FoyerAnimationControllerView* animation = CharacterAnimation(this);
@@ -629,7 +625,7 @@ void CharacterVisual::UpdateCharacterRunningAnimation(LegoFloat p_elapsed)
 }
 
 // STUB: LEGORACERS2 0x00450d10
-void CharacterVisual::UpdateCharacterHiddenAnimation(LegoFloat)
+void LegoMiniFig::UpdateCharacterHiddenAnimation(LegoFloat)
 {
 	SynchronizeHead();
 	if (g_gameController.m_state == 6 && g_gameControllerSession->m_selectedMode == 0 &&
@@ -642,7 +638,7 @@ void CharacterVisual::UpdateCharacterHiddenAnimation(LegoFloat)
 }
 
 // STUB: LEGORACERS2 0x00450d60
-void CharacterVisual::UpdateLookTarget()
+void LegoMiniFig::UpdateLookTarget()
 {
 	GameAnimatedObject* body = (GameAnimatedObject*) m_body;
 	body->SetAnimationTransformEnabled(0);
@@ -674,6 +670,6 @@ void CharacterVisual::UpdateLookTarget()
 }
 
 // FUNCTION: LEGORACERS2 0x004ef550 FOLDED
-void __fastcall UpdateCharacterPassiveAnimation(CharacterVisual*, void*, LegoFloat)
+void __fastcall UpdateCharacterPassiveAnimation(LegoMiniFig*, void*, LegoFloat)
 {
 }

@@ -1680,43 +1680,43 @@ measure runtime completeness.
 | `0x0044ec50` | `LegoMiniFigInitialiseObject` | 51.51% | Work in progress |
 | `0x0044f0d0` | `LegoMiniFigShutDownObject` | 54.55% | Work in progress |
 | `0x0044f250` | `UpdateCharacterVisual` | 40.27% | Work in progress |
-| `0x0044f450` | `CharacterVisual::CharacterVisual` | 18.35% | Work in progress |
+| `0x0044f450` | `LegoMiniFig::LegoMiniFig` | 18.35% | Work in progress |
 | `0x0044f530` | `LegoMiniFigGetObjectSize` | 100.00% | Verified exact |
 | `0x0044f540` | `DestroyCharacterVisual` | 90.91% | Work in progress |
-| `0x0044f570` | `CharacterVisual::SetHeadModel` | 96.77% | Work in progress |
-| `0x0044f5d0` | `CharacterVisual::SetTorsoTexture` | 52.38% | Work in progress |
-| `0x0044f610` | `CharacterVisual::SetLegTexture` | 100.00% | Verified exact |
-| `0x0044f650` | `CharacterVisual::SetFaceVariant` | 52.38% | Work in progress |
-| `0x0044f690` | `CharacterVisual::SetFaceGroup` | 100.00% | Verified exact |
+| `0x0044f570` | `LegoMiniFig::SetHeadModel` | 96.77% | Work in progress |
+| `0x0044f5d0` | `LegoMiniFig::SetTorsoTexture` | 52.38% | Work in progress |
+| `0x0044f610` | `LegoMiniFig::SetLegTexture` | 100.00% | Verified exact |
+| `0x0044f650` | `LegoMiniFig::SetFaceVariant` | 52.38% | Work in progress |
+| `0x0044f690` | `LegoMiniFig::SetFaceGroup` | 100.00% | Verified exact |
 | `0x0044f6e0` | `SetCharacterVisualMode` | 48.68% | Work in progress |
-| `0x0044f7c0` | `CharacterVisual::SetCharacterVisualPosition` | 44.44% | Work in progress |
-| `0x0044f820` | `CharacterVisual::SynchronizeCharacterBody` | 36.99% | Work in progress |
-| `0x0044f920` | `CharacterVisual::SynchronizeHead` | 48.00% | Work in progress |
-| `0x0044f960` | `CharacterVisual::ModeInitDriving` | 65.37% | Work in progress |
-| `0x0044fac0` | `CharacterVisual::UpdateCharacterDrivingAnimation` | 76.80% | Work in progress |
+| `0x0044f7c0` | `LegoMiniFig::SetCharacterVisualPosition` | 44.44% | Work in progress |
+| `0x0044f820` | `LegoMiniFig::SynchronizeCharacterBody` | 36.99% | Work in progress |
+| `0x0044f920` | `LegoMiniFig::SynchronizeHead` | 48.00% | Work in progress |
+| `0x0044f960` | `LegoMiniFig::ModeInitDriving` | 65.37% | Work in progress |
+| `0x0044fac0` | `LegoMiniFig::UpdateCharacterDrivingAnimation` | 76.80% | Work in progress |
 | `0x0044fe60` | `StartCharacterCollisionLean` | 100.00% | Verified exact |
-| `0x0044fec0` | `CharacterVisual::EnterCharacterIdleMode` | 74.89% | Work in progress |
-| `0x00450070` | `CharacterVisual::UpdateCharacterIdleAnimation` | 67.68% | Work in progress |
-| `0x00450300` | `CharacterVisual::StartCharacterIdleAnimation` | 48.74% | Work in progress |
-| `0x004503e0` | `CharacterVisual::EnterCharacterSelectionMode` | 48.15% | Work in progress |
-| `0x004504a0` | `CharacterVisual::UpdateCharacterSelectionAnimation` | 86.79% | Work in progress |
-| `0x00450500` | `CharacterVisual::EnterCharacterRunningMode` | 35.71% | Work in progress |
-| `0x00450720` | `CharacterVisual::UpdateCharacterRunningAnimation` | 55.47% | Work in progress |
-| `0x00450c10` | `CharacterVisual::EnterHiddenMode` | 100.00% | Verified exact |
-| `0x00450c30` | `CharacterVisual::EnterIdlePreviewMode` | 80.00% | Work in progress |
-| `0x00450d10` | `CharacterVisual::UpdateCharacterHiddenAnimation` | 66.67% | Work in progress |
-| `0x00450d60` | `CharacterVisual::UpdateLookTarget` | 45.11% | Work in progress |
+| `0x0044fec0` | `LegoMiniFig::EnterCharacterIdleMode` | 74.89% | Work in progress |
+| `0x00450070` | `LegoMiniFig::UpdateCharacterIdleAnimation` | 67.68% | Work in progress |
+| `0x00450300` | `LegoMiniFig::StartCharacterIdleAnimation` | 48.74% | Work in progress |
+| `0x004503e0` | `LegoMiniFig::EnterCharacterSelectionMode` | 48.15% | Work in progress |
+| `0x004504a0` | `LegoMiniFig::UpdateCharacterSelectionAnimation` | 86.79% | Work in progress |
+| `0x00450500` | `LegoMiniFig::EnterCharacterRunningMode` | 35.71% | Work in progress |
+| `0x00450720` | `LegoMiniFig::UpdateCharacterRunningAnimation` | 55.47% | Work in progress |
+| `0x00450c10` | `LegoMiniFig::EnterHiddenMode` | 100.00% | Verified exact |
+| `0x00450c30` | `LegoMiniFig::EnterIdlePreviewMode` | 80.00% | Work in progress |
+| `0x00450d10` | `LegoMiniFig::UpdateCharacterHiddenAnimation` | 66.67% | Work in progress |
+| `0x00450d60` | `LegoMiniFig::UpdateLookTarget` | 45.11% | Work in progress |
 | `0x00450e40` | `LegoMiniFigSpecialCameraControl` | 100.00% | Verified exact |
-| `0x00450e70` | `CharacterVisual::SetupLegodudeFootsteps` | 19.30% | Work in progress |
-| `0x00451210` | `CharacterVisual::ReleaseCharacterVisualAudioSources` | 88.37% | Work in progress |
-| `0x00451250` | `CharacterVisual::SetPreviewFrame` | 100.00% | Verified exact |
-| `0x00451270` | `CharacterVisual::SetAnimationState` | 100.00% | Verified exact |
-| `0x00451280` | `CharacterVisual::ResetPreviewFrame` | 100.00% | Verified exact |
-| `0x00451290` | `CharacterVisual::ResetAnimationState` | 100.00% | Verified exact |
-| `0x004512a0` | `CharacterVisual::InitializeCharacterVisualResources` | 34.21% | Work in progress |
-| `0x004513f0` | `CharacterVisual::ReleaseCharacterVisualResources` | 100.00% | Verified exact |
-| `0x00451440` | `CharacterVisual::UpdateCharacterVisualPreviewAnimation` | 70.15% | Work in progress |
-| `0x00451540` | `CharacterVisual::BeginCharacterShieldEffect` | 82.35% | Work in progress |
+| `0x00450e70` | `LegoMiniFig::SetupLegodudeFootsteps` | 19.30% | Work in progress |
+| `0x00451210` | `LegoMiniFig::ReleaseCharacterVisualAudioSources` | 88.37% | Work in progress |
+| `0x00451250` | `LegoMiniFig::SetPreviewFrame` | 100.00% | Verified exact |
+| `0x00451270` | `LegoMiniFig::SetAnimationState` | 100.00% | Verified exact |
+| `0x00451280` | `LegoMiniFig::ResetPreviewFrame` | 100.00% | Verified exact |
+| `0x00451290` | `LegoMiniFig::ResetAnimationState` | 100.00% | Verified exact |
+| `0x004512a0` | `LegoMiniFig::InitializeCharacterVisualResources` | 34.21% | Work in progress |
+| `0x004513f0` | `LegoMiniFig::ReleaseCharacterVisualResources` | 100.00% | Verified exact |
+| `0x00451440` | `LegoMiniFig::UpdateCharacterVisualPreviewAnimation` | 70.15% | Work in progress |
+| `0x00451540` | `LegoMiniFig::BeginCharacterShieldEffect` | 82.35% | Work in progress |
 | `0x00451600` | `DestroyCarDisplayBaseTransform` | 100.00% | Verified exact |
 | `0x00451640` | `HandleCharacterBodyImpact` | 31.45% | Work in progress |
 | `0x00451800` | `UpdateCharacterBodyFeedback` | 68.70% | Work in progress |

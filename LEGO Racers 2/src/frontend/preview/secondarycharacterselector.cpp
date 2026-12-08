@@ -1154,7 +1154,7 @@ void SecondaryCharacterSelector::SetUpSecondaryCharacterFigure()
 	if (legs < 0 || legs >= 8) {
 		legs = 0;
 	}
-	CharacterVisual* figure = (CharacterVisual*) m_previewCharacter;
+	LegoMiniFig* figure = (LegoMiniFig*) m_previewCharacter;
 	figure->SetHeadModel(m_partBases[2] - 1);
 	figure->SetFaceGroup(m_partBases[3] + face);
 	figure->SetFaceVariant(0);
@@ -1427,7 +1427,7 @@ void SecondaryCharacterSelector::StartSecondaryCharacterPartSlide(LegoU32 p_dire
 LegoS32 SecondaryCharacterSelector::SelectBodyPart(const SelectionGridChoice* p_choice)
 {
 	LegoS32 sound = 5;
-	CharacterVisual* figure = (CharacterVisual*) m_previewCharacter;
+	LegoMiniFig* figure = (LegoMiniFig*) m_previewCharacter;
 	const LegoChar* pose = NULL;
 	LegoFloat speed = 1.0f;
 	switch (p_choice->m_category) {
@@ -1474,7 +1474,7 @@ LegoS32 SecondaryCharacterSelector::SelectBodyPart(const SelectionGridChoice* p_
 // STUB: LEGORACERS2 0x004653b0
 void SecondaryCharacterSelector::ApplySecondaryCharacterPart(const SelectionGridChoice* p_choice)
 {
-	CharacterVisual* figure = (CharacterVisual*) m_previewCharacter;
+	LegoMiniFig* figure = (LegoMiniFig*) m_previewCharacter;
 	LegoS32 index = (LegoS32) p_choice->m_type;
 	switch (p_choice->m_category) {
 	case 0: {

@@ -4,11 +4,11 @@
 #include "game/character/charactervisual.h"
 #include "math/vector3.h"
 
-void __fastcall SetCharacterVisualMode(CharacterVisual*, void*, LegoU32);
+void __fastcall SetCharacterVisualMode(LegoMiniFig*, void*, LegoU32);
 // Plays a named one-shot pose (for example "CB_HEAD") at p_speed.
   // 44f7c0
-void __fastcall StartCharacterCollisionLean(CharacterVisual*, void*, const Vector3*); // 44fe60
-void __fastcall UpdateCharacterPassiveAnimation(CharacterVisual*, void*, LegoFloat);
+void __fastcall StartCharacterCollisionLean(LegoMiniFig*, void*, const Vector3*); // 44fe60
+void __fastcall UpdateCharacterPassiveAnimation(LegoMiniFig*, void*, LegoFloat);
 void __fastcall ApplyCharacterBodyMotion(GameObject*, void*, LegoFloat, LegoU32);
 void __fastcall TurnCharacterBody(GameObject*, void*, LegoFloat);
 void __fastcall UpdateCharacterFootstepAudio(GameObject*, void*, LegoU32);

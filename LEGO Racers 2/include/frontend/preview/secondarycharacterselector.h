@@ -41,7 +41,7 @@ struct SecondaryCharacterSelector {
 	BitmapFont* m_font;
 	LegoU8 m_spriteSet[0x404]; // 0x0c, SecondarySpriteSet
 	SelectionGrid m_grid;      // 0x410
-	void* m_previewCharacter;  // 0x271c, CharacterVisual
+	void* m_previewCharacter;  // 0x271c, LegoMiniFig
 	LegoS32 m_characterLease;
 	void* m_previewCamera;
 	LegoS32 m_cameraLease;

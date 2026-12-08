@@ -39,7 +39,8 @@ GameObject* __fastcall DestroyCharacterVisualHead(GameObject*, void*, LegoU32);
 GameObject* __fastcall DestroyCharacterVisualHeadLifecycle(PhysicalLifecycleState*, void*, LegoU32);
 
 class Vector3;
-struct CharacterVisual {
+// PS2 LegoMiniFig; called CharacterVisual before round 10.
+struct LegoMiniFig {
 	void SetPreviewFrame(const LegoU32* p_words);
 	void SetAnimationState(LegoU32 p_value);
 	void UpdateCharacterVisualPreviewAnimation();
@@ -64,8 +65,8 @@ struct CharacterVisual {
 	void EnterCharacterIdleMode();
 	void UpdateLookTarget();
 	void SynchronizeHead();
-	CharacterVisual(GameObjectTemplate* p_template);
-	~CharacterVisual();
+	LegoMiniFig(GameObjectTemplate* p_template);
+	~LegoMiniFig();
 
 	GameObject m_object; // 0x00
 	LegoS32 m_mode;
@@ -96,12 +97,12 @@ struct CharacterVisual {
 	void EnterIdlePreviewMode();
 };
 LegoU32 __fastcall LegoMiniFigGetObjectSize(GameObject*, void*);
-DECOMP_STATIC_ASSERT(offsetof(CharacterVisual, m_body) == 0x64);
-DECOMP_STATIC_ASSERT(offsetof(CharacterVisual, m_savedHeadModel) == 0x6c);
-DECOMP_STATIC_ASSERT(offsetof(CharacterVisual, m_faceGroup) == 0x90);
-DECOMP_STATIC_ASSERT(offsetof(CharacterVisual, m_torsoTexture) == 0x98);
-DECOMP_STATIC_ASSERT(offsetof(CharacterVisual, m_defaultFaceTexture) == 0xdc);
-DECOMP_STATIC_ASSERT(offsetof(CharacterVisual, m_previewOrientation) == 0xc8);
-DECOMP_SIZE_ASSERT(CharacterVisual, 0x198);
+DECOMP_STATIC_ASSERT(offsetof(LegoMiniFig, m_body) == 0x64);
+DECOMP_STATIC_ASSERT(offsetof(LegoMiniFig, m_savedHeadModel) == 0x6c);
+DECOMP_STATIC_ASSERT(offsetof(LegoMiniFig, m_faceGroup) == 0x90);
+DECOMP_STATIC_ASSERT(offsetof(LegoMiniFig, m_torsoTexture) == 0x98);
+DECOMP_STATIC_ASSERT(offsetof(LegoMiniFig, m_defaultFaceTexture) == 0xdc);
+DECOMP_STATIC_ASSERT(offsetof(LegoMiniFig, m_previewOrientation) == 0xc8);
+DECOMP_SIZE_ASSERT(LegoMiniFig, 0x198);
 
 #endif

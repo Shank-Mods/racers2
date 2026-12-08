@@ -47,7 +47,7 @@ void __fastcall SetFoyerMenuSceneActive(GameObject* p_menu, void*, GameObject* p
 void __fastcall SetFoyerControllerRunMenu(GameObject* p_controller)
 {
 	GameObject* previewObject = *(GameObject**) ((LegoU8*) p_controller + 0x1f8);
-	CharacterVisual* visual = (CharacterVisual*) *(LegoU32*) ((LegoU8*) p_controller + 0x1f4);
+	LegoMiniFig* visual = (LegoMiniFig*) *(LegoU32*) ((LegoU8*) p_controller + 0x1f4);
 	((LegoCar*) previewObject)->AddHealth(1.0f);    // 0x00444580
 	((LegoCar*) previewObject)->EnableCollisions(); // 0x00444440
 	DecompThiscallFunctionVoid(&SetCharacterVisualMode, visual, 1);
@@ -67,17 +67,13 @@ void __fastcall SetFoyerControllerRunMenu(GameObject* p_controller)
 // FUNCTION: LEGORACERS2 0x00447a00
 void __fastcall SetFoyerControllerMenuLoop(GameObject* p_controller, void*)
 {
-	DecompThiscallFunctionVoid(
-		&SetCharacterVisualMode,
-		(CharacterVisual*) *(LegoU32*) ((LegoU8*) p_controller + 0x1f4),
-		6
-	);
+	DecompThiscallFunctionVoid(&SetCharacterVisualMode, (LegoMiniFig*) *(LegoU32*) ((LegoU8*) p_controller + 0x1f4), 6);
 	*(LegoU32*) ((LegoU8*) p_controller + 0xdc) = 4;
 	DecompThiscallFunctionVoid(
 		&ApplyFoyerControllerSceneAction,
 		p_controller,
 		*(GameObject**) ((LegoU8*) p_controller + 0x1e8),
-		((CharacterVisual*) *(LegoU32*) ((LegoU8*) p_controller + 0x1f4))->m_body
+		((LegoMiniFig*) *(LegoU32*) ((LegoU8*) p_controller + 0x1f4))->m_body
 	);
 }
 

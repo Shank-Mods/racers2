@@ -8,7 +8,7 @@ void SecondaryManager::ReleasePreviewCharacter(void** p_output, LegoS32)
 {
 	m_unk0x130 = -1;
 	*p_output = NULL;
-	CharacterVisual* character = (CharacterVisual*) m_unk0x12c;
+	LegoMiniFig* character = (LegoMiniFig*) m_unk0x12c;
 	character->PrepareForHiddenPreview();
 	((GameAnimatedObject*) character->m_body)->SetAnimationTransformEnabled(0);
 }

@@ -3619,8 +3619,8 @@ void SecondaryManager::LoadMenuResources(LegoS32 p_carSet)
 	progress->UpdateControllerSelectionProgress(0);
 	CharacterVisualTemplate visualTemplate;
 	visualTemplate.Initialize(0, 5, 0, 0, 0, &g_secondaryDefaultBodypartName);
-	void* visualStorage = AllocateHeapMemory(sizeof(CharacterVisual));
-	CharacterVisual* visual = visualStorage == NULL ? NULL : new (visualStorage) CharacterVisual(&visualTemplate);
+	void* visualStorage = AllocateHeapMemory(sizeof(LegoMiniFig));
+	LegoMiniFig* visual = visualStorage == NULL ? NULL : new (visualStorage) LegoMiniFig(&visualTemplate);
 	m_unk0x12c = (LegoU32) visual;
 	DecompThiscallVoid(&visual->m_object.m_vtable->m_initialize, &visual->m_object);
 	progress->SetControllerSelectionProgressValue(0.33f);

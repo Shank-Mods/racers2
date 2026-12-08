@@ -3108,7 +3108,7 @@ void SecondaryCarSelector::SetUpSecondaryCarFigure()
 	if (bodyparts->m_legTextureCount - 8 > legs || bodyparts->m_legTextureCount <= legs) {
 		legs = bodyparts->m_legTextureCount - 8;
 	}
-	CharacterVisual* figure = (CharacterVisual*) m_character;
+	LegoMiniFig* figure = (LegoMiniFig*) m_character;
 	figure->SetHeadModel(head);
 	figure->SetFaceGroup(face);
 	figure->SetFaceVariant(0);
