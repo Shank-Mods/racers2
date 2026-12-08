@@ -124,7 +124,7 @@ The five-field scheduler at `0x006ff520` now has compiled reset and update-decis
 
 The current combined build links the real message-loop implementation, frame
 orchestration, GameObject lifecycle and rendering, global pause, contact-cache
-ownership, collision queries, RenderFrame, global overlay/Menu Manager, audio
+ownership, collision queries, RenderAllObjects, global overlay/Menu Manager, audio
 service/providers/music support and the font atlas loader. Both SP5 builders
 pass; 201 annotated globals have zero data-comparison issues, and all 144 audio
 table pointers pass the independent wiring check. Large recovered routines

@@ -38,7 +38,7 @@ never swapped.
 | Skeletons | `*.BSB` | `scene/objects/foyertemplateinstance.cpp` `FoyerTemplateInstance::Initialize`, `scene/animation/foyeranimationcontroller.cpp` `LoadTracks`, `scene/animation/foyerskeleton.cpp` | whole file, read at offsets | **converted** |
 | Animations | `*.BSA` | `scene/animation/foyeranimationmaster.cpp` `FoyerAnimationMasterCache::Retain`, `foyeranimationplayer.cpp` `FoyerAnimationPlayer::Update` | header + raw body read every frame | **converted** |
 | Textures | `*.MIP`, `*.tga` (and `.BIF`/`.IFL` text lists) | `render/bitmap/bitmapimage.cpp` `BitmapImage::LoadTga`; `render/resources/renderertexturecallbacks.cpp`, `renderertextureloading.cpp` | header bytes, then raw pixels | **converted** (and the little-endian-only pixel code, the TGA writer) |
-| Worlds | `Game Data\Saved Worlds\<sandy,arctic,dino,mars,carcraze>.wrl` | `game/world/legoworld.cpp` `InitializeLegoWorld`; per class `GameObjectFactoryRegistry::ConstructByClassName` | whole file; each record body is a class's template structure, kept and re-read by the objects | **converted** (all 61 classes) |
+| Worlds | `Game Data\Saved Worlds\<sandy,arctic,dino,mars,carcraze>.wrl` | `game/world/legoworld.cpp` `LegoWorldInitialiseObject`; per class `GameObjectFactoryRegistry::ObjectFactory` | whole file; each record body is a class's template structure, kept and re-read by the objects | **converted** (all 61 classes) |
 | Terrain | `<terrain dir>\TerrData.tdf` | `scene/terrain/terrainobject.cpp` `TerrainObject::ReadTerrainData`, `CreateMip4Accels` | header field by field, then raw blocks with pointer fix-ups | **converted** (load and save) |
 | Terrain heights | `<terrain dir>\ModData.hmd` | `TerrainObject::ApplyOffsetHeights` (editor: `terraineditor.cpp` writes) | raw `s16` array | **converted** (load and the editor's save) |
 | Occlusion | `<terrain dir>\Occlusion Data` | `scene/terrain/terrainocclusion.cpp` `TerrainOcclusion::Load` | 3 fields, then raw blocks | **converted** (load and save) |
@@ -429,7 +429,7 @@ the flags of the loaded records, and objects keep pointers into the loaded
 records, so a big-endian build converts each record once, in place, by class.
 Checked on the five retail worlds: 13016 records of 61 classes; every
 record's size is the same for its class except `cSpline` (0x44 + 0x20 per
-segment). Converted (2026-12-03, `SwapWorldFile` in `InitializeLegoWorld`,
+segment). Converted (2026-12-03, `SwapWorldFile` in `LegoWorldInitialiseObject`,
 right after the read): the version, every record's size and template flags,
 and the whole body of **every** class (`g_worldClassLayouts` in
 `io/files/assetbyteorder.h`; no retail record is left unconverted). A class

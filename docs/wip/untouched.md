@@ -278,7 +278,7 @@ of them (452 functions, 10,672 bytes) are left out.
 
 ## 0x00445be0-0x00447290  4704 bytes in 20 functions
   00445ec0     32  called by 00445ef0
-  00445ef0    656  PS2 LegoMechRacer::InitialiseObject (h); strings "game data\common\effects\shadow\mini_shadow.tga", "cMechAIObject", "IDLE_LOOP"; called by 004487b0 CreateARacer
+  00445ef0    656  PS2 LegoMechRacer::InitialiseObject (h); strings "game data\common\effects\shadow\mini_shadow.tga", "cMechAIObject", "IDLE_LOOP"; called by 004487b0 LegoRacerCreateARacer
   00446180     96  table 00531778
   004461e0    416  table 00531774
   00446380    144  called by 00446420, 004464d0
@@ -312,7 +312,7 @@ of them (452 functions, 10,672 bytes) are left out.
   00497be0    320  called by 00497090, 00497a90
   00497ee0    112  table 005343bc, 00534464, 005345fc
   00497f50    288  PS2 BonusGameManager::LoadTextures (h); strings "Game Data\HUD\Bonus Games\arrow.tga", "Game Data\HUD\Bonus Games\pickup.tga", "Game Data\HUD\Bonus Games\target.tga"; table 005345d4; called by 00495590, 00495780, 004983b0, 00498720
-  00498100    208  strings "pickup%i", "target"; called by 00430300 UpdateRaceHud
+  00498100    208  strings "pickup%i", "target"; called by 00430300 HUDUpdateObject
   004981d0    160  called by 00497d20 FUN_00497d20, 00498c80
   (+1 static initialisers of 32 bytes or less)
 
@@ -370,7 +370,7 @@ of them (452 functions, 10,672 bytes) are left out.
 ## 0x0043dde0-0x0043e9b0  2896 bytes in 17 functions
   0043dee0    480  strings "game data\animation\theberg\theberg.skn", "game data\animation\theberg\theberg.bsb", "game data\animation\theberg\theberg.md2"
   0043e0c0     32  called by 0043e0e0
-  0043e0e0    592  PS2 LegoBergRacer::InitialiseObject (h); strings "game data\common\effects\shadow\mini_shadow.tga", "cBergAIObject", "IDLE_LOOP"; called by 004487b0 CreateARacer
+  0043e0e0    592  PS2 LegoBergRacer::InitialiseObject (h); strings "game data\common\effects\shadow\mini_shadow.tga", "cBergAIObject", "IDLE_LOOP"; called by 004487b0 LegoRacerCreateARacer
   0043e330     64  table 005313e0
   0043e370    272  table 005313dc
   0043e480    128  called by 0043e510, 0043e5c0

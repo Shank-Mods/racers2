@@ -233,8 +233,8 @@ slot 0x94 answers "not minimised" (copied from whatever table it has, so
 `/devmode`'s copy keeps its slot 0x14 and the other way round); BeginScene
 itself is unchanged (70.37%, as before). A minimised window still draws
 nothing. Everything else already runs while inactive in retail: the message
-loop polls (`PeekMessage`, slot 0x24 TRUE), `AdvanceGameFrame` moves and
-updates every object and only `GameManager::RenderFrame`'s drawing depends
+loop polls (`PeekMessage`, slot 0x24 TRUE), `AppMainLoop` moves and
+updates every object and only `GameManager::RenderAllObjects`'s drawing depends
 on BeginScene (its `UpdateComponents` runs either way), so menu timers, the
 attract countdown, loading and races go on. The loading screen and movie
 frames use the same dispatch slot. Nothing handles `WM_ACTIVATE`/
@@ -298,7 +298,7 @@ options switch them on; without them nothing differs from retail:
 The visualisation model (`g_vizModel` 0x006844d4) is never created by
 retail. With `/devmode` or any of the three options above, the fork creates
 it on the first rendered frame (`PrepareDebugVisualisationFrame`, called
-from `GameManager::RenderFrame` after `UpdateComponents`): one draw packet
+from `GameManager::RenderAllObjects` after `UpdateComponents`): one draw packet
 with a 16384-vertex buffer (format 0xd) and a 16384-triangle index buffer,
 untextured, unlit and not culled (packet flags 0x20 and 0x40, as the
 shooting stars), alpha-blended material (mode 1). `DrawDebugVisualisation`
@@ -645,7 +645,7 @@ Where the hooks sit (no retail function changes shape; `compare.py` exit 0,
   header. Startup from `bootstrap.cpp` (the WinMain adapter, which has no
   retail address).
 - Frame tick in `RendererDispatchPresent` (the Present dispatch bridge,
-  `rendererconstructiondispatch.cpp`): `GameManager::RenderFrame` calls it
+  `rendererconstructiondispatch.cpp`): `GameManager::RenderAllObjects` calls it
   once per main-loop frame whether or not a scene was drawn, after EndScene,
   so the back buffer holds the finished frame. The capture copies it with
   `GetBackBuffer` + `CreateImageSurface` (same format) + `CopyRects` +
@@ -745,7 +745,7 @@ measured separately).
   opens) and exclusively (music silent). The runners still add `/nomusic`
   (their file; harmless now).
 - **`/timescale` (a faster game clock) was tried and dropped.** The game is
-  fixed-step: `AdvanceGameFrame` runs `NeedsSimulationStep` until the step
+  fixed-step: `AppMainLoop` runs `NeedsSimulationStep` until the step
   counter (`m_frame`, 30 steps per second) catches up with
   `InputControllerManager::GetElapsedTime`, which reads `SystemClock`'s query
   slot; rendering then interpolates. A copy of the clock's table answering N
@@ -953,7 +953,7 @@ Roughly from smallest to largest:
   becomes 8). Their tables come from the same generator, which now also
   handles plain GameObject classes (`gen_weapon_tables.py`, entries with no
   physical-state table). With this, `CreateInGameManagers` runs to the end.
-  `BuildControllerModeTemplate` (`0x00408910`, PS2 `GameManager::GetWorldName`)
+  `GetWorldName` (`0x00408910`, PS2 `GameManager::GetWorldName`)
   then builds the saved world path (`Game Data\Saved Worlds\<world>.wrl`).
 - The world object is recovered: `LegoWorld` (`src/game/world/legoworld.cpp`,
   constructor `0x0049ae10`, setup `0x0049ae80`, removal `0x0049b120`). Its
@@ -972,7 +972,7 @@ Roughly from smallest to largest:
   unsigned bound, so with a short list a name sorting before every entry reads
   past the array and crashes instead of reporting an unknown class; the
   rebuild keeps that.
-- Bug fixed: `BuildControllerModeTemplate` had single backslashes in its
+- Bug fixed: `GetWorldName` had single backslashes in its
   format string, so the path lost them and the world file never opened.
 - With the world loaded, the idle demo finishes loading and runs the
   per-frame update for the first time.
@@ -1243,7 +1243,7 @@ Roughly from smallest to largest:
 - Race code (2026-11-29), drafted in parallel and integrated:
   start lights and countdown (`racemanager.cpp`), the race HUD
   (`src/game/race/racehud.cpp`, manager `0x00432e40` and per-screen HUD
-  `0x0042dfa0`), LegoRacer (`legoracer.cpp`, CreateARacer `0x004487b0`,
+  `0x0042dfa0`), LegoRacer (`legoracer.cpp`, LegoRacerCreateARacer `0x004487b0`,
   0x1f4 bytes), LegoNormalRacer (`legonormalracer.cpp`, 0x208), LegoCar and
   the car brick and shell managers (`legocar.cpp`, `carbrickmanager.cpp`),
   the cCar base and car wheels with suspension (`carbase.cpp`,
@@ -1254,7 +1254,7 @@ Roughly from smallest to largest:
   race camera itself comes from CreateControllerCamera.
 - Fixes found at runtime: BodypartManager::FindHeadModel compares human
   heads with the bare name ("%s head" is only for aliens and ramas);
-  SortObjectsByParent's forward search was miscompiled (now a pointer walk);
+  EnsureHeirarchyOrder's forward search was miscompiled (now a pointer walk);
   UpdateGameTemplateInstancePath must pass the target's m_isActive argument
   (`ret 4`). GameObjectBaseInitialize was byte-identical to
   FoyerManagerInitialize (`0x0043a3c0`), which the base tables now use.

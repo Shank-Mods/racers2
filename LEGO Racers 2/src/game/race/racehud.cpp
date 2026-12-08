@@ -277,8 +277,9 @@ static inline void SetRaceHudSpriteTexture(GlobalOverlaySprite* p_sprite, const 
 // first three for this track give the origin and the two axis ends; without
 // them the terrain bounds are used) and sizes the map sprite to the track's
 // aspect. PS2 HUDManager::CalcMapParameters.
+// PS2 cHUDManager::CalcMapParameters.
 // STUB: LEGORACERS2 0x0042d270
-void __fastcall CalculateRaceHudMapParameters(RaceHudManager* p_manager, void*)
+void __fastcall HUDManagerCalcMapParameters(RaceHudManager* p_manager, void*)
 {
 	GameObject* markers[4];
 	markers[0] = NULL;
@@ -456,14 +457,15 @@ void RaceHud::UpdateMapDots()
 void __fastcall InitializeRaceHudPositions(RaceHudPositions* p_positions, void*)
 {
 	CharBuffer128 path;
-	p_positions->GetRaceHudPositionsFileName(path.m_data);
-	p_positions->ReadRaceHudPositions(path.m_data);
+	p_positions->GetHUDPosFileName(path.m_data);
+	p_positions->ReadHUDPositionsFromFile(path.m_data);
 }
 
 // "game data\HUD\Positions\HUD Positions[ SplitH][ <language>].txt".
 // PS2 HUDPositions::GetHUDPosFileName.
+// PS2 cHUDPositions::GetHUDPosFileName.
 // STUB: LEGORACERS2 0x0042da00
-void RaceHudPositions::GetRaceHudPositionsFileName(LegoChar* p_path)
+void RaceHudPositions::GetHUDPosFileName(LegoChar* p_path)
 {
 	// Retail 0x0056bb58.
 	static LegoChar split[16];
@@ -502,14 +504,14 @@ void RaceHudPositions::GetRaceHudPositionsFileName(LegoChar* p_path)
 	sprintf(p_path, "game data\\HUD\\Positions\\HUD Positions%s%s.txt", split, language);
 }
 
-
 // One entry per line with at least one number: up to two numbers, then an
 // optional "POS" word. "//" ends a line. FUN_0045dcb0 moves the file cursor
 // past a line and says whether it holds tokens; the tokens are then read
 // with a second cursor from the line's start (retail keeps the copy at
 // [esp+0x20], 0x0042dbbb). PS2 HUDPositions::ReadHUDPositionsFromFile.
+// PS2 cHUDPositions::ReadHUDPositionsFromFile.
 // STUB: LEGORACERS2 0x0042db40
-void RaceHudPositions::ReadRaceHudPositions(const LegoChar* p_path)
+void RaceHudPositions::ReadHUDPositionsFromFile(const LegoChar* p_path)
 {
 	WinFile file(p_path, 0, NULL);
 	DWORD size = file.GetManagedSize();
@@ -594,23 +596,33 @@ struct RaceHudDispatch {
 };
 GameObject* __fastcall DestroyRaceHud(GameObject*, void*, LegoU32);
 void __fastcall InitializeRaceHud(GameObject*, void*);
-LegoU32 __fastcall UpdateRaceHud(GameObject*, void*, LegoFloat);
-void __fastcall RemoveRaceHud(GameObject*, void*);
+LegoU32 __fastcall HUDUpdateObject(GameObject*, void*, LegoFloat);
+void __fastcall HUDShutDownObject(GameObject*, void*);
 // Retail slot +0x50 is 0x004472f0, shared with LegoNormalRacer (both are 0x208
 // bytes); defined in game/race/legonormalracer.cpp.
 LegoU32 __fastcall GetLegoNormalRacerSize(GameObject*, void*);
 // GLOBAL: LEGORACERS2 0x00530788
 static const RaceHudDispatch g_raceHudDispatch = {
-	{&DestroyRaceHud,             &GameObjectBaseApplyChildTransform,
-	 &GameObjectBaseNoOp,         &GameObjectBaseNoOp,
-	 &InitializeRaceHud,          &GameObjectBaseTrue,
-	 (LegoU32(__fastcall*)(GameObject*, void*, LegoU32)) &UpdateRaceHud, &RemoveRaceHud,
-	 &GameObjectBaseZero,         &GameObjectBaseZero,
-	 &GameObjectBaseNoOp,         &GameObjectBaseNoOp,
-	 &GameObjectBaseDrawChild,    &GameObjectBaseNoOpOneArgument,
-	 &GameObjectBaseZero,         &GameObjectBaseNoOpTwoArguments,
-	 &GameObjectBaseZero,         &GameObjectBaseZeroTwoArguments,
-	 &GameObjectBaseUpdateRegion, &GameObjectBaseNoOpOneArgument},
+	{&DestroyRaceHud,
+	 &GameObjectBaseApplyChildTransform,
+	 &GameObjectBaseNoOp,
+	 &GameObjectBaseNoOp,
+	 &InitializeRaceHud,
+	 &GameObjectBaseTrue,
+	 (LegoU32(__fastcall*)(GameObject*, void*, LegoU32)) &HUDUpdateObject,
+	 &HUDShutDownObject,
+	 &GameObjectBaseZero,
+	 &GameObjectBaseZero,
+	 &GameObjectBaseNoOp,
+	 &GameObjectBaseNoOp,
+	 &GameObjectBaseDrawChild,
+	 &GameObjectBaseNoOpOneArgument,
+	 &GameObjectBaseZero,
+	 &GameObjectBaseNoOpTwoArguments,
+	 &GameObjectBaseZero,
+	 &GameObjectBaseZeroTwoArguments,
+	 &GameObjectBaseUpdateRegion,
+	 &GameObjectBaseNoOpOneArgument},
 	&GetLegoNormalRacerSize
 };
 
@@ -1019,8 +1031,9 @@ RaceHudArrow::RaceHudArrow(GameObjectType p_type, GameObjectTemplate* p_template
 }
 
 // PS2 HUD::ShutDownObject.
+// PS2 cHUD::ShutDownObject.
 // FUNCTION: LEGORACERS2 0x0042f3f0
-void __fastcall RemoveRaceHud(GameObject* p_object, void*)
+void __fastcall HUDShutDownObject(GameObject* p_object, void*)
 {
 	RaceHud* hud = (RaceHud*) p_object;
 	AudioService* audio = GetAudioService(1);
@@ -1268,8 +1281,9 @@ void RaceHud::ShowRaceHudDisplay()
 }
 
 // The HUD's frame update; returns 1 when it did any work. PS2 HUD::Update.
+// PS2 cHUD::UpdateObject.
 // STUB: LEGORACERS2 0x00430300
-LegoU32 __fastcall UpdateRaceHud(GameObject* p_object, void*, LegoFloat p_elapsed)
+LegoU32 __fastcall HUDUpdateObject(GameObject* p_object, void*, LegoFloat p_elapsed)
 {
 	RaceHud* hud = (RaceHud*) p_object;
 	LegoU32 result = 0;
@@ -2659,7 +2673,7 @@ void __fastcall InitializeRaceHudManager(GameObject* p_object, void*)
 	InitializeRaceHudPositions(&manager->m_positions, NULL);
 	OverlayTextureManagerLoadHUDTextures(GetRaceHudRecords(), NULL, manager->m_mode);
 	if (manager->m_mode == 0) {
-		CalculateRaceHudMapParameters(manager, NULL);
+		HUDManagerCalcMapParameters(manager, NULL);
 	}
 	RaceHudTemplate hudTemplate;
 	hudTemplate.m_base.m_flags = 6;

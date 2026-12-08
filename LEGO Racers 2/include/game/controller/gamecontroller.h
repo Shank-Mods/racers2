@@ -112,13 +112,13 @@ struct GameController : GameObject {
 	void ReleaseControllerSceneResources(LegoU32 p_mode);
 	void LoadControllerSceneResources(LegoU32 p_mode);
 	void PrepareControllerSceneChildren();
-	void PrepareSelectedGameModeScene();
+	void LoadTrack();
 	void DestroyTrack();
 	void ReinitializeRaceObjects();
 	void ResetGameControllerSession();
 	void InitializeControllerBindingProfile(GameControllerPairGroups*, LegoU32 p_enabled, LegoU32 p_index);
 	void CreateControllerCameras();
-	void* BuildControllerModeTemplate(LegoS32);
+	void* GetWorldName(LegoS32);
 	void CreateCamera(
 		LegoU32 p_index,
 		const ControllerViewport* p_viewport,

@@ -25,7 +25,7 @@
 #endif
 
 // The actual frame path must link before replacing the temporary entry point.
-void AdvanceGameFrame(); // retail 0x004a3aa0
+void AppMainLoop(); // retail 0x004a3aa0
 extern LegoBool32 g_heapInitializationSucceeded;
 
 // Fork test option, not in retail: "/allowmultiple" lets a second copy of
@@ -166,7 +166,7 @@ int WINAPI RunGameInstance(HINSTANCE p_instance, HINSTANCE p_previous, LPSTR p_c
 #endif
 				CaptureScreenshot();
 			}
-			AdvanceGameFrame();
+			AppMainLoop();
 		}
 		if (g_deferredWindowDestruction == 1) {
 			StopNativeGame();

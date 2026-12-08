@@ -62,7 +62,7 @@ static GameObject* __fastcall ConstructMiniFig(GameObjectFactoryEntry*, void*, L
 
 	LegoU32 species;
 	g_miniFigTemplate.m_unk0x3c = manager->FindHeadModel(name, &species);
-	g_miniFigTemplate.m_unk0x44 = manager->FindTorsoTexture(name, &species);
+	g_miniFigTemplate.m_unk0x44 = manager->GetTorsoID(name, &species);
 	if (species == 0) {
 		g_miniFigTemplate.m_unk0x40 = g_miniFigTemplate.m_unk0x3c;
 		g_miniFigTemplate.m_unk0x48 = manager->FindLegTexture(name);

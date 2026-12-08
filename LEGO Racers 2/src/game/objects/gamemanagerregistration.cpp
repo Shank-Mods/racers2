@@ -10,7 +10,7 @@ void GameManager::RegisterObject(GameObject* p_object)
 	if (g_gameObjectRegistryUsesStaticStorage != 0) {
 		(void) GetMemoryHeap();
 		if (g_heapInitializationSucceeded == TRUE) {
-			ResizeObjectRegistry(0);
+			ReallocList(0);
 		}
 	}
 
@@ -18,7 +18,7 @@ void GameManager::RegisterObject(GameObject* p_object)
 	if ((LegoU32) count >= (LegoU32) g_gameObjectCapacity) {
 		Application* application = GetApplication();
 		if (DecompThiscall(&application->m_vtable->m_value0x68, application) != 0) {
-			ResizeObjectRegistry(g_gameObjectCapacity + 0x100);
+			ReallocList(g_gameObjectCapacity + 0x100);
 		}
 		count = g_gameObjectCount;
 	}

@@ -26,7 +26,7 @@ class GameObjectFactoryRegistry {
 public:
 	void Register(GameObjectFactoryEntry* p_factory);
 	const GameObjectFactoryEntry* Find(const LegoChar* p_className) const;
-	GameObject* ConstructByClassName(
+	GameObject* ObjectFactory(
 		const LegoChar* p_className,
 		LegoU32 p_argument,
 		GameObjectTemplate* p_template,

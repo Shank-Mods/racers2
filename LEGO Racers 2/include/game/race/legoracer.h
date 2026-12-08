@@ -11,7 +11,7 @@ struct CheckPointRacer;
 struct InputDeviceRecord;
 struct LegoRacer;
 
-// The racer description CreateARacer (0x004487b0) fills in from the session's
+// The racer description LegoRacerCreateARacer (0x004487b0) fills in from the session's
 // player record and hands to the racer constructor. Retail keeps one per
 // player in GameController::m_playerProfiles (+0x110).
 struct LegoRacerTemplate {
@@ -93,7 +93,7 @@ struct RacerGhostFrame {
 DECOMP_SIZE_ASSERT(RacerGhostFrame, 0x10);
 
 // A racer's ghost: records every third frame of a lap and replays the best
-// one (PS2 RacerGhostCar). Created by CreateARacer when the player record asks
+// one (PS2 RacerGhostCar). Created by LegoRacerCreateARacer when the player record asks
 // for one; mode 1 records, mode 2 replays the recording of the racer in
 // m_player.
 struct RacerGhost {
@@ -302,7 +302,7 @@ const Quaternion* __fastcall GetLegoRacerOrientation(GameObject* p_object, void*
 
 // Builds player p_player's racer from its session record and sets it up.
 // PS2 LegoRacer::CreateARacer.
-LegoRacer* __cdecl CreateARacer(LegoS32 p_player); // 4487b0
+LegoRacer* __cdecl LegoRacerCreateARacer(LegoS32 p_player); // 4487b0
 
 // LegoRacer::PlaySoundEffect (0x0044abd0) for callers that hold the racer as a
 // plain pointer.

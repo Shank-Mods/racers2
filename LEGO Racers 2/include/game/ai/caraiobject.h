@@ -65,7 +65,7 @@ struct CarAIObject : AIObject {
 	void Restart();
 	void CheckDirection(LegoFloat p_elapsed);
 	void UpdatePower();
-	void FindRoutePosition();
+	void SwitchingToAIControl();
 	void CheckTarget();
 	void UseWeapon(GameObject* p_weapon);
 	void UseWeaponKind5(LegoBool32 p_skilled);

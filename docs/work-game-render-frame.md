@@ -1,6 +1,6 @@
 # Game frame rendering
 
-`GameManager::RenderFrame` is the renderer-facing half of the frame loop at
+`GameManager::RenderAllObjects` is the renderer-facing half of the frame loop at
 `0x004aa8e0` (2,264 bytes through `ret 4`). The body is in
 `src/game/runtime/gamerenderorchestration.cpp` and remains `STUB` while its context-owned
 shadow state and broader frame dependencies are unresolved.
@@ -14,7 +14,7 @@ under depth-write/stencil state. That path then draws the remaining secondary
 objects and flushes lookup lists 1, 2, and 0. The zero-`+0x1cc` branch skips
 that list pass. Both branches meet at the renderer callback at dispatch offset
 `+0x18`, then conditionally submit a overlay pass and the inline diagnostic
-overlay. The overlay block is now written inline in `RenderFrame`; it reuses
+overlay. The overlay block is now written inline in `RenderAllObjects`; it reuses
 the retail stack arrangement for two 0x54-byte rectangles and a 0x28-byte
 defaults record. The rectangle/default storage overlaps at one DWORD, matching
 the observed stack addresses. Unwritten stack words are zeroed in the source,

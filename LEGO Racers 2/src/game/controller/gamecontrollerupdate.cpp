@@ -168,7 +168,7 @@ LegoU32 GameController::Update(LegoU32 p_elapsed)
 		if (m_stateStarted != 0) {
 			return 1;
 		}
-		this->PrepareSelectedGameModeScene();
+		this->LoadTrack();
 		if (*(LegoU32*) ((LegoU8*) m_networkApp + 0x5c) == 3) {
 			((ControllerStateObject*) m_raceManager)->m_state = 0;
 		}
@@ -179,7 +179,7 @@ LegoU32 GameController::Update(LegoU32 p_elapsed)
 		if (m_stateStarted != 0) {
 			return 1;
 		}
-		this->PrepareSelectedGameModeScene();
+		this->LoadTrack();
 		GetInitializedSimulationScheduler()->Reset(0);
 		if (*(LegoU32*) ((LegoU8*) m_networkApp + 0x5c) == 3) {
 			((BattleManager*) m_battleManager)->m_state = BattleManager::e_stateSetUp;
@@ -190,7 +190,7 @@ LegoU32 GameController::Update(LegoU32 p_elapsed)
 		if (m_stateStarted != 0) {
 			return 1;
 		}
-		this->PrepareSelectedGameModeScene();
+		this->LoadTrack();
 		GetInitializedSimulationScheduler()->Reset(0);
 		((ControllerTrackDispatch*) ((GameObject*) m_bonusGameManager)->m_vtable)
 			->m_selectTrack((GameObject*) m_bonusGameManager, NULL, GetGameControllerSession()->m_track - 1);

@@ -164,7 +164,7 @@ collision service, spatial index, menu manager, selection grid, previews,
 bonus manager, HUD, wheels, ...): 1093 -> 1140 exact, 37 wrappers promoted.
 Not done where a caller lives in an avoid-list file (the old symbol would
 disappear) or where the function is also stored in a dispatch table
-(`&Function` in a fastcall table: RestartBonusGame, LoadBonusGameTextures,
+(`&Function` in a fastcall table: RestartBonusGame, BonusGameManagerLoadTextures,
 InitializeWheel, InitializeTerrain). `DecompThiscall` on a slot sometimes
 compiles to `add eax, N; call [eax]` instead of `call [eax + N]`
 (GetGameObjectViewDepth, ShouldUseHighResolutionTextures,
@@ -463,7 +463,7 @@ all non-exact drafts:
   (inlined random). Most remaining hits are `2*pi`, `pi/180` and similar
   products that VC6 folds in ours. **No behaviour bug found this pass.**
 
-**Race HUD drafts worked up (goal 4).** UpdateRaceHud 24->43: retail's update
+**Race HUD drafts worked up (goal 4).** HUDUpdateObject 24->43: retail's update
 slot takes the elapsed time as a float (the dispatch entry is cast to the
 slot type; the old union reinterpretation of a word cost a spill), reads the
 session/race manager globals where used, and leaves every "handled" path
@@ -481,7 +481,7 @@ alignment around the inlined random; its constant operand now matches).
 (UpdateControllerStartupScene, the secondary car/character selection updates,
 three in secondarymanagerlifecycle.cpp) take a `LegoU32` and reinterpret it
 as a float through a union; giving them a `LegoFloat` parameter (casting the
-table entry) is likely to help as it did for UpdateRaceHud.
+table entry) is likely to help as it did for HUDUpdateObject.
 
 Not done this pass: the Weapon base helpers (StopWeapon, InitializeWeapon,
 UpdateWeapon: their address is in dispatch tables; Wake/SleepWeaponCollision,
@@ -490,7 +490,7 @@ inlines, so it cannot include the header that declares LegoWeapon).
 
 Results: 1814 implemented, **1777 exact** (base 1691), 37 near; about 145
 drafts up, ten down by 1-5 points (register allocation after callee
-conversion or diff alignment, e.g. ReadRaceHudPositions 59->54), no exact
+conversion or diff alignment, e.g. ReadHUDPositionsFromFile 59->54), no exact
 lost. Datacmp 35 issues, as on the base.
 
 ## Seventh pass (float frame time, named constants, start-up variables)
@@ -507,7 +507,7 @@ floats.csv rows, `addinc.py` insert a project include).
 
 **Float frame time (round 6 lead) done.** The startup scene, pause observer
 and secondary manager update slots now take `LegoFloat` and the dispatch
-tables cast the entry, as UpdateRaceHud. The change runs down the whole
+tables cast the entry, as HUDUpdateObject. The change runs down the whole
 chain that forwarded the word: SecondaryManager::Update, UpdateMenuMode,
 UpdateSpecialMode, MenuPanelSet::UpdateSecondaryPanels,
 SecondaryCategoryWheel::UpdateSecondaryAuxiliary, the car and character
@@ -520,7 +520,7 @@ UpdateGamePauseObserver 67->73; the long drafts moved 0.5-2 points.
 
 **Named constants.** Ice spikes (0x0053373c..0x0053375c: rise/stand/sink/
 shatter times, height, bury depth, shatter spreads; the height is read by
-InitializeWeaponIcespikes too), car AI fire delay 0.1 (0x005320b4, nine
+WeaponIcespikesInitialiseObject too), car AI fire delay 0.1 (0x005320b4, nine
 readers; FireWeapon 60->100), car builder headings (0x00532900..0x00532918),
 bloodhound lift (0x0053356c/70), rage duration, foyer blend time, input row
 text scale (0x0052fa80), the category wheel's pi/0.5/1/0 and the car AI lane
@@ -797,7 +797,7 @@ selection grid viewports, selection label repeat count, world snow, shooting
 stars, shadow level, audio wait intervals, PackedQuaternion::Pack (now a
 bit-field record: 34 -> 100, promoted). Constant conversions too (retail
 rounds `255.0f` through the helper for white, `0.0f` for the racer's shade):
-LegoRacer::Initialize 30 -> 62, InitializeWeaponBloodhound/Icespikes. Results
+LegoRacer::Initialize 30 -> 62, WeaponBloodhoundInitialiseObject/Icespikes. Results
 e.g. ExplosionFlashUpdate 68 -> 100 (promoted), InitializeWorldSnow 57 -> 96,
 StaticSpatialGrid::Insert 28 -> 83, EffectFlameTrails::Reset 13 -> 81,
 EffectSmokeUpdate 29 -> 82, UpdateWeaponSlizerTrail 21 -> 45. The reverse
@@ -890,7 +890,7 @@ plain function pointers, so these cannot simply become members.
   CarBrick::GetOrientation) and the out-of-line control word constructor
   0x00427470 used by the AI object constructors.
 - Large drafts still low: TestOrientedBoxAxes, the box/triangle tests,
-  BuildCreditsRoll, the weapon nemesis/corkscrew/thunder ball routines,
+  CreditsInitText, the weapon nemesis/corkscrew/thunder ball routines,
   RaceHud arrow/weapon updates. Their reviewed logic matched; the gap is
   code shape.
 - Round 8's list otherwise stands (double arithmetic in frontend drafts,
@@ -1252,7 +1252,7 @@ Reset, MechAIObject::ChooseTarget, GetMemoryHeap, UpdateWeaponThunderBall
 ### What is left after round 13
 
 - RaceHud::UpdateRaceHudArrow (logic reviewed, shape only), the weapon
-  set-up routines (InitializeWeaponNemesis/ThunderBall: the function-local
+  set-up routines (WeaponNemesisInitialiseObject/ThunderBall: the function-local
   static templates need the AudioSourceTemplate constructor, above).
 - LegoCar::~LegoCar (round 10's note stands).
 - Bridges: about 120 remain (round 11's method); BattleManager's are done.
@@ -1331,7 +1331,7 @@ from this clang-format, so format only the lines you touch).
   (`T g_x = T(...)` so reccmp reads the GLOBAL name); their initialisers
   moved to staticinitializers.h: 28 -> 74-76. Function-local statics in
   the weapon set-ups use the constructor (bloodhound +4, thunder ball +4,
-  LoadSlizerSounds +5). LegoRacer::LoadSounds keeps
+  WeaponSlizerLoadSounds +5). LegoRacer::LoadSounds keeps
   MakeAudioSourceTemplate (46 with the constructor, 62 without: register
   choice). Remaining difference in the initialisers: retail re-takes the
   temporaries' addresses (`lea esi, [esp + x]`) where VC6 here keeps the
@@ -1373,7 +1373,7 @@ from this clang-format, so format only the lines you touch).
 2183 -> **2192 exact** (2218 implemented, 26 near; compare.py exit 0, no
 exact function lost; 47 drafts up, 2 down by alignment noise:
 ParseFoyerSceneMobileBlock 25.5 -> 17.6, an avoid-list draft whose
-call to an empty function is now named, and InitializeWeaponNemesis 39.2
+call to an empty function is now named, and WeaponNemesisInitialiseObject 39.2
 -> 39.1). Byte-identical 161.0 KB (15.3%) -> **162.8 KB (15.4%)**.
 portable_check: clang-cl 548/551, avr32 176/551, 0 game-code failures.
 Rebased onto work/thiscall-windows e288f9d3 (round 13 merged).
@@ -1458,7 +1458,7 @@ static LegoWeaponTemplate g_weaponTemplate = FoyerModelRenderTemplate(
   / LoadModelResource); retail sets it from a negated argument
   (`and al, 0xfe; xor eax, 1`), so the constructor takes `p_sharedModel`.
 - The old lazy set-ups (character model templates on first
-  InitializeCharacterVisual, the Berg's body on first use) are start-up
+  LegoMiniFigInitialiseObject, the Berg's body on first use) are start-up
   objects again, as retail.
 
 Exact (21): the five weapon templates, drill, disk sensor, spinner, power-up
@@ -1504,7 +1504,7 @@ character part presets, NormalizeCarDisplayIndexedRecords.
 
 ### Behaviour difference found in round 15 (needs an in-game check)
 
-- **Stencil debug stripes** (GameManager::RenderFrame, application flag
+- **Stencil debug stripes** (GameManager::RenderAllObjects, application flag
   set): 32 stripes, each a 32nd of the screen high and 0.0235 wide; the
   draft used 0.0235 for the heights too, so the stripes covered only the
   top three quarters of the screen. Debug display only.
@@ -1518,7 +1518,7 @@ other behaviour difference found that way.
 
 2192 -> **2213 exact** (2239 implemented, 26 near; compare.py exit 0, no
 exact function lost). 154 drafts up, 5 down by alignment noise (the
-largest InitializeCharacterVisual 54.4 -> 51.5, code unchanged apart from
+largest LegoMiniFigInitialiseObject 54.4 -> 51.5, code unchanged apart from
 the removed lazy template set-up that retail does not have; StartOfRace::
 GetStartScript 63.6 -> 61.7 from a newly named string). Byte-identical
 162.8 KB (15.4%) -> **173.6 KB (16.5%)** (tools/fork/scope.py).
@@ -1658,7 +1658,7 @@ InitializeTerrain's Texture/Alpha order; SetTextureRecordDimensions.
 
 2213 -> **2222 exact** (2248 implemented, 26 near; compare.py exit 0, no
 exact function lost; 39 drafts up, 3 down by alignment noise:
-InitializeControllerSceneObject 26.3 -> 25.4, InitializeWeaponNemesis 39.6
+InitializeControllerSceneObject 26.3 -> 25.4, WeaponNemesisInitialiseObject 39.6
 -> 38.6, whose guard bytes are now named, and MechAIObject::ChooseTarget
 44.9 -> 44.1, which swaps with its Berg twin from build to build). Byte-identical 173.6 KB (16.5%)
 -> **176.1 KB (16.7%)**. portable_check: clang-cl 548/551, avr32 176/551,
@@ -1815,9 +1815,9 @@ portable_check: clang-cl 548/551, avr32 176/551, 0 game-code failures.
   SetFullRegion can be inline as well).
 - Drafts that loop over tables where retail writes the calls out
   (callscan2.py lists helpers retail calls more often than the draft):
-  BuildCreditsRoll (CreditsLine::Create 116 calls in retail, 20 in the
+  CreditsInitText (CreditsLine::Create 116 calls in retail, 20 in the
   draft), MenuManager::BuildMenuManagerAction (InitializeTextByIndex 181 /
-  87), RaceHud::ShowRaceHudDisplay, BodypartManagerInitialize.
+  87), RaceHud::ShowRaceHudDisplay, BodypartManagerInitialiseObject.
 - BuildTerrainGeometry (11.4): retail is a different shape (points
   transformed and bounded in one loop, offsets subtracted once); behaviour
   matches except the edge cases above. ReadModelResourceGeometry: retail's
@@ -2017,8 +2017,8 @@ test_stuck_frozen_crashing_and_normal_copies (as in round 17).
   scheduling, the height read as a signed word: retail `fild word`),
   ReadModelResourceGeometry (retail's Vector3::SetValues is an inline
   member: the first corner in place, seven calls).
-- From round 17: tables retail writes out (BuildCreditsRoll,
-  BuildMenuManagerAction, ShowRaceHudDisplay, BodypartManagerInitialize:
+- From round 17: tables retail writes out (CreditsInitText,
+  BuildMenuManagerAction, ShowRaceHudDisplay, BodypartManagerInitialiseObject:
   keep readable), DoRenderSample's asm copies, the wheel templates.
 
 ## Round 19: string scans everywhere, EDX conversions, call-scan behaviour fixes
@@ -3615,7 +3615,7 @@ changed. StartCharacterIdleAnimation also re-reads the layer field after
 each call as retail does: 53 -> 82.
 
 **Item A (90%+ list).** Mostly register choice and store scheduling
-(RestartBonusGame/BeginBonusGame: one state store; BobBonusPickupModel,
+(RestartBonusGame/BonusGameManagerBegin: one state store; BobBonusPickupModel,
 the three CheckDirection: `lea` from another register; InitializeAudioPcmBuffer,
 GetTriangleLowestVertex, GetRearWheelsLocalCentre, StaticSpatialGrid::Insert,
 RemoveGoldenBrick, RemoveWeaponPickup: one load moved). Model locals and
@@ -3824,7 +3824,7 @@ and CharacterVisual::SynchronizeHead. Retail does not use the shape
 everywhere: SynchronizeCharacterBody and the selection animation read the
 position slot through the transform (SetTransformPosition keeps that form),
 so measure each call site. Rises: ExplosionBoulderDraw
-75 -> 94.7, CarAIObject::FindRoutePosition 62 -> 75, about twenty AI/taxi
+75 -> 94.7, CarAIObject::SwitchingToAIControl 62 -> 75, about twenty AI/taxi
 drafts by 1-5 points; two AI ReturnToRoute drafts fall by 0.13. Files where
 it changed nothing were left alone (charactervisualbody, selectiongridmenu,
 terrainocclusion). `addscan.py` lists about forty more drafts with the

@@ -49,7 +49,7 @@ linked into a full build or run yet.
   1 or 2. Adventure (`m_unk0x04` != 0) comes from foyer state 6; the
   1 Player menu's option 4 also sets mode 4 (non-Adventure).
 - `GameController::Update` state 1 maps mode 4 to state 6.
-  `PrepareSelectedGameModeScene` loads the world's "Static" and "Bonus"
+  `LoadTrack` loads the world's "Static" and "Bonus"
   layers and builds the race HUD with the bonus parts (racehud.cpp calls
   `SetBonusGameHudObjects`). Then state 6 calls slot +0x54 (Begin) with
   `m_track - 1`.
@@ -117,7 +117,7 @@ Driven by the fork option `/autobonus` (`docs/fork-notes.md`, in-game test
 hooks: a key-pressing driver with the real physics), started with `/bonus W
 N` (not Adventure) or from an Adventure story race through a bonus vortex.
 
-- **HUD positions reader fixed** (`ReadRaceHudPositions`, `0x0042db40`):
+- **HUD positions reader fixed** (`ReadHUDPositionsFromFile`, `0x0042db40`):
   `FUN_0045dcb0` moves the file cursor past a line; retail then reads the
   line's tokens with a second cursor from the line's start (the copy at
   [esp+0x20], `0x0042dbbb`). The rebuild read them with the file cursor, so

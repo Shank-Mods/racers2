@@ -377,29 +377,30 @@ CharacterVisualBodyInstance::CharacterVisualBodyInstance(GameObjectTemplate* p_t
 }
 
 static GameObject* __fastcall DestroyCharacterVisual(GameObject*, void*, LegoU32);
-static void __fastcall InitializeCharacterVisual(GameObject*, void*);
+static void __fastcall LegoMiniFigInitialiseObject(GameObject*, void*);
 static LegoU32 __fastcall UpdateCharacterVisual(GameObject*, void*, LegoU32);
-static void __fastcall RemoveCharacterVisual(GameObject*, void*);
-static LegoU32 __fastcall CharacterVisualApplyAnimation(GameObject*, void*, LegoU32, LegoU32);
+static void __fastcall LegoMiniFigShutDownObject(GameObject*, void*);
+static LegoU32 __fastcall LegoMiniFigSpecialCameraControl(GameObject*, void*, LegoU32, LegoU32);
 
 // Retail table at 0x00531be4.
 // GLOBAL: LEGORACERS2 0x00531be4
 extern const CharacterVisualDispatch g_characterVisualDispatch = {
-	{&DestroyCharacterVisual,     &GameObjectBaseApplyChildTransform,
-	 &GameObjectBaseNoOp,         &GameObjectBaseNoOp,
-	 &InitializeCharacterVisual,  &GameObjectBaseTrue,
-	 &UpdateCharacterVisual,      &RemoveCharacterVisual,
-	 &GameObjectBaseZero,         &GameObjectBaseZero,
-	 &GameObjectBaseNoOp,         &GameObjectBaseNoOp,
-	 &GameObjectBaseDrawChild,    &GameObjectBaseNoOpOneArgument,
-	 &GameObjectBaseZero,         &GameObjectBaseNoOpTwoArguments,
-	 &GameObjectBaseZero,         &CharacterVisualApplyAnimation,
-	 &GameObjectBaseUpdateRegion, &GameObjectBaseNoOpOneArgument},
-	&GetCharacterVisualObjectSize
+	{&DestroyCharacterVisual,      &GameObjectBaseApplyChildTransform,
+	 &GameObjectBaseNoOp,          &GameObjectBaseNoOp,
+	 &LegoMiniFigInitialiseObject, &GameObjectBaseTrue,
+	 &UpdateCharacterVisual,       &LegoMiniFigShutDownObject,
+	 &GameObjectBaseZero,          &GameObjectBaseZero,
+	 &GameObjectBaseNoOp,          &GameObjectBaseNoOp,
+	 &GameObjectBaseDrawChild,     &GameObjectBaseNoOpOneArgument,
+	 &GameObjectBaseZero,          &GameObjectBaseNoOpTwoArguments,
+	 &GameObjectBaseZero,          &LegoMiniFigSpecialCameraControl,
+	 &GameObjectBaseUpdateRegion,  &GameObjectBaseNoOpOneArgument},
+	&LegoMiniFigGetObjectSize
 };
 
+// PS2 cLegoMiniFig::InitialiseObject.
 // STUB: LEGORACERS2 0x0044ec50
-static void __fastcall InitializeCharacterVisual(GameObject* p_object, void*)
+static void __fastcall LegoMiniFigInitialiseObject(GameObject* p_object, void*)
 {
 	LegoS32* textures;
 	CharacterVisual* visual = (CharacterVisual*) p_object;
@@ -486,7 +487,7 @@ static void __fastcall InitializeCharacterVisual(GameObject* p_object, void*)
 			manager->SetBodypartLegTextureLoaded(*(LegoS32*) (bytes + 0x8c), 1);
 			DecompThiscallFunctionVoid(&SetBodypartFaceTextureLoaded, manager, *(LegoU32*) (bytes + 0x90), 0, 1);
 		}
-		visual->InitializeCharacterVisualFootstepAudio();
+		visual->SetupLegodudeFootsteps();
 		created = TRUE;
 	}
 	p_object->GameObject::Initialize();
@@ -534,8 +535,9 @@ static void __fastcall InitializeCharacterVisual(GameObject* p_object, void*)
 	*(LegoU32*) (bytes + 0x194) = 0;
 }
 
+// PS2 cLegoMiniFig::ShutDownObject.
 // STUB: LEGORACERS2 0x0044f0d0
-static void __fastcall RemoveCharacterVisual(GameObject* p_object, void*)
+static void __fastcall LegoMiniFigShutDownObject(GameObject* p_object, void*)
 {
 	CharacterVisual* visual = (CharacterVisual*) p_object;
 	if (visual->m_savedHeadModel != NULL) {
@@ -696,8 +698,9 @@ CharacterVisual::CharacterVisual(GameObjectTemplate* p_template) : m_object(0xa0
 	m_object.m_vtable = &g_characterVisualDispatch.m_base;
 }
 
+// PS2 cLegoMiniFig::GetObjectSize.
 // FUNCTION: LEGORACERS2 0x0044f530
-LegoU32 __fastcall GetCharacterVisualObjectSize(GameObject*, void*)
+LegoU32 __fastcall LegoMiniFigGetObjectSize(GameObject*, void*)
 {
 	return 0x198;
 }
@@ -719,8 +722,14 @@ CharacterVisual::~CharacterVisual()
 	m_object.m_vtable = &g_characterVisualDispatch.m_base;
 }
 
+// PS2 cLegoMiniFig::SpecialCameraControl.
 // FUNCTION: LEGORACERS2 0x00450e40
-static LegoU32 __fastcall CharacterVisualApplyAnimation(GameObject* p_object, void*, LegoU32 p_first, LegoU32 p_second)
+static LegoU32 __fastcall LegoMiniFigSpecialCameraControl(
+	GameObject* p_object,
+	void*,
+	LegoU32 p_first,
+	LegoU32 p_second
+)
 {
 	DecompThiscallFunction(&UpdateControllerFollowCamera, *(void**) ((LegoU8*) p_object + 0x5c), (GameObject*) p_first, (LegoU32*) p_second, 6.0f, 1.0f);
 	return 1;

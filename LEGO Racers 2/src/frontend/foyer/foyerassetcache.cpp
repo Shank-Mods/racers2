@@ -94,7 +94,7 @@ static void PrepareCharacterParts(
 	if (p_duplicateHead) {
 		p_template->m_unk0x40 = p_template->m_unk0x3c;
 	}
-	p_template->m_unk0x44 = manager->FindTorsoTexture(p_name, &species);
+	p_template->m_unk0x44 = manager->GetTorsoID(p_name, &species);
 	p_template->m_unk0x48 = p_hasLegs ? manager->FindLegTexture(p_name) : -1;
 }
 
@@ -285,7 +285,7 @@ void* __fastcall LoadRigelFoyerAsset(FoyerAssetCache* p_cache, void*)
 		BodypartManager* manager = (BodypartManager*) g_gameController.m_bodypartManager;
 		LegoU32 species = 0;
 		model->m_unk0x3c = manager->FindHeadModel("rigel", &species);
-		model->m_unk0x44 = manager->FindTorsoTexture("rigel", &species);
+		model->m_unk0x44 = manager->GetTorsoID("rigel", &species);
 		model->m_unk0x40 = -1;
 	}
 	return LoadCharacterVisual(p_cache, 0x10, GetRigelCharacterVisualTemplate(), &p_cache->m_rigelReferences);

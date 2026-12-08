@@ -11,7 +11,7 @@ Branch: drafted in a worktree branched from `work/thiscall-windows`.
   `RestartSecondaryRace(race, 1)` (`0x0040e830`): the race is replayed, and
   because the credits are due the race manager goes to state 12 instead of 0.
 - State 12 (in `UpdateRaceManager`, `racemanager.cpp`) calls
-  `BuildCreditsRoll` (`0x0040c460`) on the roll at GameController +0xd8
+  `CreditsInitText` (`0x0040c460`) on the roll at GameController +0xd8
   (allocated by the game controller's setup, 0x2f0 bytes), moves every line
   one screen down, hides them, and goes to state 0 (set up the replay).
 - The game controller's update, state 4 (`gamecontrollerupdate.cpp`, there
@@ -47,7 +47,7 @@ English text.
 
 ## Done
 
-- `BuildCreditsRoll` `0x0040c460`: drafted (STUB with body). Split into
+- `CreditsInitText` `0x0040c460`: drafted (STUB with body). Split into
   static helpers, one per section (`AddAttentionToDetailCredits` ...
   `AddDisclaimerCredits`) plus the style setup. Retail has one 7.9 KB
   function: the first 43 lines expanded in place, the other 116 as calls to

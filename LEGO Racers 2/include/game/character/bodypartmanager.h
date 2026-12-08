@@ -22,7 +22,7 @@ public:
 	LegoS32 GetFaceTexture(LegoS32 p_group, LegoS32 p_variant);
 	ModelResource* GetLoadedHeadModel(LegoS32 p_index);
 	LegoS32 FindHeadModel(const LegoChar* p_name, LegoU32* p_species);
-	LegoS32 FindTorsoTexture(const LegoChar* p_name, LegoU32* p_species);
+	LegoS32 GetTorsoID(const LegoChar* p_name, LegoU32* p_species);
 	LegoS32 FindLegTexture(const LegoChar* p_name);
 
 	CharBuffer128 m_paths[8];         // 0x58
@@ -85,7 +85,7 @@ GameObject* __fastcall ConstructBodypartManager(
 	BodypartManagerTemplate* p_template
 );
 LegoU32 __fastcall BodypartManagerGetObjectSize(GameObject* p_object, void* p_unusedEdx);
-void __fastcall BodypartManagerInitialize(GameObject* p_object, void* p_unusedEdx);
+void __fastcall BodypartManagerInitialiseObject(GameObject* p_object, void* p_unusedEdx);
 void __fastcall SetBodypartFaceTextureLoaded(
 	BodypartManager* p_manager,
 	void* p_unusedEdx,

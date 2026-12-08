@@ -6,7 +6,7 @@ limited to two players; the 2-player limit lives in a thin game layer.
 | System | Size | Notes |
 | --- | --- | --- |
 | Session / racers | Small | 8 racer slots, kind 1 = human checked in loops; PrepareSecondarySessionPlayers (0x00428650) forces 2 racers / 2 humans in 2-player mode (no AI in retail 2P) |
-| Cameras / rendering | Small | RenderFrame (0x004aa8e0) loops over every camera; renderer has 16 viewports; layouts only in two split-mode switches (CreateControllerCameras 0x004092d0, UpdateControllerScene 0x00409440); GameController::m_cameras has 3 slots (slot 2 = full screen) |
+| Cameras / rendering | Small | RenderAllObjects (0x004aa8e0) loops over every camera; renderer has 16 viewports; layouts only in two split-mode switches (CreateControllerCameras 0x004092d0, UpdateControllerScene 0x00409440); GameController::m_cameras has 3 slots (slot 2 = full screen) |
 | Audio | Small | up to 8 listeners; each split camera already registers one |
 | Weather / cinematics | Small | rain/snow and the cinematic director already hold 4 views; only the count function (0x0045c360) returns 1-2 |
 | HUD | Medium | layout files are fractions of the viewport (a 2x2 quadrant can reuse the 1-player layout); RaceHudManager::m_huds[2]; layer tag 3 already means "any camera"; overlay pool 300 sprites / 200 texts is tight for 4 HUDs |

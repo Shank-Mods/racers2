@@ -42,7 +42,7 @@ static void __fastcall IgnoreLegoBergRacerHit(GameObject*, void*, LegoS32, LegoF
 static void SetLegoBergRacerAction(LegoBergRacer* p_racer, LegoS32 p_action);
 static void UpdateLegoBergRacerStanding(LegoBergRacer* p_racer, LegoFloat p_elapsed);
 static void UpdateLegoBergRacerWalking(LegoBergRacer* p_racer, LegoFloat p_elapsed);
-static void LoadLegoBergRacerSounds(LegoBergRacer* p_racer);
+static void LegoBergRacerSetupFootsteps(LegoBergRacer* p_racer);
 static void __fastcall ReleaseLegoBergRacerSounds(LegoBergRacer* p_racer, void*);
 
 // Retail table 0x005313c4: LegoMechRacer's (0x0053175c) apart from the
@@ -180,7 +180,7 @@ static void __fastcall InitializeLegoBergRacer(GameObject* p_object, void*)
 		racer->m_body = storage != NULL ? ConstructBergWalkerBody(storage, GetBergRacerBodyTemplate()) : NULL;
 		racer->m_body->m_flags |= 0x400000;
 		racer->m_body->m_racer = racer;
-		LoadLegoBergRacerSounds(racer);
+		LegoBergRacerSetupFootsteps(racer);
 	}
 
 	BossWalkerBody* body = racer->m_body;
@@ -412,8 +412,9 @@ static LegoU32 g_bergFootstepAudioInitialized;
 
 // Registers the Berg's "Thud" with the audio service for the body; it plays at
 // frames 0 and 15 of the walk.
+// PS2 cLegoBergRacer::SetupFootsteps.
 // STUB: LEGORACERS2 0x0043e770
-static void LoadLegoBergRacerSounds(LegoBergRacer* p_racer)
+static void LegoBergRacerSetupFootsteps(LegoBergRacer* p_racer)
 {
 	BossWalkerBody* body = p_racer->m_body;
 	WalkerField<LegoU32>(body, 0x304) = 1;

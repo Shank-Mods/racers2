@@ -24,7 +24,7 @@ The following units have passed VC6 object compilation but are deliberately abse
 - `gamemovement.cpp`: physical object prepasses, contact service calls and four repeated category-1 update sweeps. The movement sequence starts at the PE's 0x40000000, not zero. The original tracing target 0x00489970 is a bare RET 8 with no effects.
 - `collisionproxy.cpp`: lifecycle filter selection and root/child proxy transforms. Spatial-index registration/update methods remain genuine unresolved dependencies.
 
-The frame routine still needs complete contact solving/cache ownership, the real RenderFrame body and audio service. Screenshot capture now links; its surface cleanup remains under review. GameObject base initialization, full emitted base dispatch and concrete scene/menu objects remain in recovery. The temporary entrypoint is unchanged.
+The frame routine still needs complete contact solving/cache ownership, the real RenderAllObjects body and audio service. Screenshot capture now links; its surface cleanup remains under review. GameObject base initialization, full emitted base dispatch and concrete scene/menu objects remain in recovery. The temporary entrypoint is unchanged.
 
 ## Callback evidence corrections
 

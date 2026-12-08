@@ -68,7 +68,7 @@ LegoS32 BodypartManager::FindHeadModel(const LegoChar* p_name, LegoU32* p_specie
 }
 
 // FUNCTION: LEGORACERS2 0x0044dcf0
-LegoS32 BodypartManager::FindTorsoTexture(const LegoChar* p_name, LegoU32* p_species)
+LegoS32 BodypartManager::GetTorsoID(const LegoChar* p_name, LegoU32* p_species)
 {
 	LegoChar wanted[64];
 	LegoChar found[64];
@@ -120,7 +120,7 @@ void BodypartManager::FindNamedCharacterBodyparts(const LegoChar* p_name, LegoU3
 	LegoU32 headSpecies;
 	LegoU32 torsoSpecies;
 	p_parts[0] = FindHeadModel(p_name, &headSpecies);
-	p_parts[2] = FindTorsoTexture(p_name, &torsoSpecies);
+	p_parts[2] = GetTorsoID(p_name, &torsoSpecies);
 	if (torsoSpecies == 0) {
 		p_parts[3] = FindLegTexture(p_name);
 		p_parts[1] = p_parts[0];

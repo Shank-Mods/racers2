@@ -20,6 +20,6 @@ inline SimulationScheduler* GetInitializedSimulationScheduler()
 	}
 	return &g_simulationScheduler;
 }
-void AdvanceGameFrame();
+void AppMainLoop();
 
 #endif // LR2_GAMEFRAME_H

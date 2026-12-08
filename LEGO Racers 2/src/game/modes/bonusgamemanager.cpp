@@ -218,9 +218,9 @@ static inline void PointBonusArrow(GlobalOverlaySprite* p_arrow, LegoNormalRacer
 }
 
 GameObject* __fastcall ConstructBonusGameManager(void*, void*);
-void __fastcall BeginBonusGame(BonusGameManager*, void*, LegoS32);
+void __fastcall BonusGameManagerBegin(BonusGameManager*, void*, LegoS32);
 void __fastcall RestartBonusGame(BonusGameManager*, void*);
-void __fastcall LoadBonusGameTextures(BonusGameManager*, void*);
+void __fastcall BonusGameManagerLoadTextures(BonusGameManager*, void*);
 void __fastcall EndBonusGame(BonusGameManager*, void*, LegoS32);
 void __fastcall GetBonusMapPosition(BonusGameManager*, void*, LegoFloat*, const Vector3*);
 
@@ -244,7 +244,7 @@ LegoFloat __fastcall GetBonusGameGravity(BonusGameManager*, void*)
 // Retail 0x004954f0 (inside the inventory entry at 0x004954e0).
 void __fastcall BeginDinoBonusGame(BonusGameManager* p_manager, void*, LegoS32 p_variant)
 {
-	BeginBonusGame(p_manager, NULL, p_variant);
+	BonusGameManagerBegin(p_manager, NULL, p_variant);
 	if (p_variant != 0) {
 		p_manager->m_timeLimit = 270.0f;
 		p_manager->m_needed = 8;
@@ -296,7 +296,7 @@ void __fastcall RestartDinoBonusGame(BonusGameManager* p_manager, void*)
 // STUB: LEGORACERS2 0x00495590
 void __fastcall LoadDinoBonusTextures(BonusGameManager* p_manager, void*)
 {
-	DecompThiscallFunctionVoid(&LoadBonusGameTextures, p_manager);
+	DecompThiscallFunctionVoid(&BonusGameManagerLoadTextures, p_manager);
 	p_manager->m_fullIconTexture =
 		g_displayRenderer->CreateTextureResource("Game Data\\HUD\\Bonus Games\\PC\\barrel.tga", 0, -1, 1, 1);
 	p_manager->m_emptyIconTexture =
@@ -316,7 +316,7 @@ GameObject* ConstructArcticBonusGame(void* p_storage, void*)
 // Retail 0x004956d0 (inside the inventory entry at 0x004956c0).
 void __fastcall BeginArcticBonusGame(BonusGameManager* p_manager, void*, LegoS32 p_variant)
 {
-	BeginBonusGame(p_manager, NULL, p_variant);
+	BonusGameManagerBegin(p_manager, NULL, p_variant);
 	if (p_variant != 0) {
 		p_manager->m_timeLimit = 300.0f;
 	}
@@ -348,8 +348,9 @@ static void __fastcall DestructArcticBonusGame(GameObject* p_object, void*)
 	DecompThiscallFunctionVoid(&DestructBonusGameManager, p_object);
 }
 
+// PS2 cArcticBonusGame::Restart.
 // FUNCTION: LEGORACERS2 0x00495730
-void __fastcall RestartArcticBonusGame(BonusGameManager* p_manager, void*)
+void __fastcall ArcticBonusGameRestart(BonusGameManager* p_manager, void*)
 {
 	DecompThiscallFunctionVoid(&RestartBonusGame, p_manager);
 	if (p_manager->m_variant != 0) {
@@ -365,10 +366,11 @@ void __fastcall RestartArcticBonusGame(BonusGameManager* p_manager, void*)
 	((ArcticBonusGame*) p_manager)->m_gravity = g_physicalLifecycleGravity;
 }
 
+// PS2 cArcticBonusGame::LoadTextures.
 // STUB: LEGORACERS2 0x00495780
-void __fastcall LoadArcticBonusTextures(BonusGameManager* p_manager, void*)
+void __fastcall ArcticBonusGameLoadTextures(BonusGameManager* p_manager, void*)
 {
-	DecompThiscallFunctionVoid(&LoadBonusGameTextures, p_manager);
+	DecompThiscallFunctionVoid(&BonusGameManagerLoadTextures, p_manager);
 	p_manager->m_fullIconTexture =
 		g_displayRenderer->CreateTextureResource("Game Data\\HUD\\Bonus Games\\PC\\balloon.tga", 0, -1, 1, 1);
 	p_manager->m_emptyIconTexture =
@@ -377,8 +379,9 @@ void __fastcall LoadArcticBonusTextures(BonusGameManager* p_manager, void*)
 
 // Slot +0x68 (Arctic): takes a shown pickup while there is room; the last
 // balloon starts the float timer.
+// PS2 cArcticBonusGame::ProcessPickup.
 // FUNCTION: LEGORACERS2 0x004957d0
-void __fastcall CollectArcticBalloon(BonusGameManager* p_manager, void*, GameObject* p_pickup)
+void __fastcall ArcticBonusGameProcessPickup(BonusGameManager* p_manager, void*, GameObject* p_pickup)
 {
 	ArcticBonusGame* arctic = (ArcticBonusGame*) p_manager;
 	BonusPickup* pickup = (BonusPickup*) p_pickup;
@@ -599,7 +602,7 @@ void __fastcall RemoveBonusGameManager(GameObject* p_object, void*)
 
 LegoU32 __fastcall UpdateBonusIntro(BonusGameManager*, void*, LegoFloat);
 LegoU32 __fastcall WaitForBonusStart(BonusGameManager*, void*, LegoFloat);
-LegoU32 __fastcall UpdateBonusEndPause(BonusGameManager*, void*, LegoFloat);
+LegoU32 __fastcall BonusGameManagerStateEndPause(BonusGameManager*, void*, LegoFloat);
 LegoU32 __fastcall UpdateBonusOutro(BonusGameManager*, void*, LegoFloat);
 LegoU32 __fastcall UpdateBonusAfterAward(BonusGameManager*, void*, LegoFloat);
 
@@ -617,7 +620,7 @@ LegoU32 __fastcall UpdateBonusGameManager(GameObject* p_object, void*, LegoFloat
 	case BonusGameManager::e_statePlaying:
 		return DecompThiscall(&GetBonusGameDispatch(manager)->m_updatePlaying, manager, p_elapsed);
 	case BonusGameManager::e_stateEndPause:
-		return UpdateBonusEndPause(manager, NULL, p_elapsed);
+		return BonusGameManagerStateEndPause(manager, NULL, p_elapsed);
 	case BonusGameManager::e_stateOutro:
 		return UpdateBonusOutro(manager, NULL, p_elapsed);
 	case BonusGameManager::e_stateAfterAward:
@@ -630,8 +633,9 @@ LegoU32 __fastcall UpdateBonusGameManager(GameObject* p_object, void*, LegoFloat
 // loaded: resets the counts, freezes the player's racer and runs the intro
 // event list (Adventure only, or the one named by "/script"), else asks for
 // a button press. PS2 BonusGameManager::Begin.
+// PS2 cBonusGameManager::Begin.
 // STUB: LEGORACERS2 0x00496f00
-void __fastcall BeginBonusGame(BonusGameManager* p_manager, void*, LegoS32 p_variant)
+void __fastcall BonusGameManagerBegin(BonusGameManager* p_manager, void*, LegoS32 p_variant)
 {
 	FadeBonusScreen(2, g_bonusFadeInTime);
 	AudioService* audio = GetAudioService(1);
@@ -931,8 +935,9 @@ void __fastcall EndBonusGame(BonusGameManager* p_manager, void*, LegoS32 p_messa
 // State 3: the message blinks for 5 s. Then the outro event list runs
 // (Adventure: "bonus_win" for a first win, "bonus_lose"), or the award menu
 // opens for a first win, or the results menu. PS2 BonusGameManager::StateEndPause.
+// PS2 cBonusGameManager::StateEndPause.
 // STUB: LEGORACERS2 0x004978b0
-LegoU32 __fastcall UpdateBonusEndPause(BonusGameManager* p_manager, void*, LegoFloat p_elapsed)
+LegoU32 __fastcall BonusGameManagerStateEndPause(BonusGameManager* p_manager, void*, LegoFloat p_elapsed)
 {
 	p_manager->m_timer = p_elapsed + p_manager->m_timer;
 	if (p_manager->m_timer < g_bonusEndPauseTime) {
@@ -1153,8 +1158,9 @@ void __fastcall UpdateBonusCarriedIcons(BonusGameManager* p_manager, void*)
 
 // Slot +0x60 (shared part): the map marker textures and their sprites.
 // PS2 BonusGameManager::LoadTextures.
+// PS2 cBonusGameManager::LoadTextures.
 // STUB: LEGORACERS2 0x00497f50
-void __fastcall LoadBonusGameTextures(BonusGameManager* p_manager, void*)
+void __fastcall BonusGameManagerLoadTextures(BonusGameManager* p_manager, void*)
 {
 	p_manager->m_arrowTexture =
 		g_displayRenderer->CreateTextureResource("Game Data\\HUD\\Bonus Games\\arrow.tga", 0, -1, 1, 1);
@@ -1253,7 +1259,7 @@ GameObject* ConstructXalaxBonusGame(void* p_storage, void*)
 // Retail 0x00498310 (inside the inventory entry at 0x00498300).
 void __fastcall BeginXalaxBonusGame(BonusGameManager* p_manager, void*, LegoS32 p_variant)
 {
-	BeginBonusGame(p_manager, NULL, p_variant);
+	BonusGameManagerBegin(p_manager, NULL, p_variant);
 	if (p_variant != 0) {
 		p_manager->m_timeLimit = 180.0f;
 		p_manager->m_needed = 10;
@@ -1306,7 +1312,7 @@ void __fastcall RestartXalaxBonusGame(BonusGameManager* p_manager, void*)
 // STUB: LEGORACERS2 0x004983b0
 void __fastcall LoadCrystalBonusTextures(BonusGameManager* p_manager, void*)
 {
-	DecompThiscallFunctionVoid(&LoadBonusGameTextures, p_manager);
+	DecompThiscallFunctionVoid(&BonusGameManagerLoadTextures, p_manager);
 	p_manager->m_fullIconTexture = g_displayRenderer->CreateTextureResource(
 		"Game Data\\HUD\\Bonus Games\\PC\\power crystals full.tga",
 		0,
@@ -1336,7 +1342,7 @@ GameObject* ConstructMarsBonusGame(void* p_storage, void*)
 // Retail 0x00498470 (inside the inventory entry at 0x00498460).
 void __fastcall BeginMarsBonusGame(BonusGameManager* p_manager, void*, LegoS32 p_variant)
 {
-	BeginBonusGame(p_manager, NULL, p_variant);
+	BonusGameManagerBegin(p_manager, NULL, p_variant);
 	if (p_variant != 0) {
 		p_manager->m_timeLimit = 240.0f;
 	}
@@ -1408,7 +1414,7 @@ GameObject* ConstructSandyBonusGame(void* p_storage, void*)
 void __fastcall BeginSandyBonusGame(BonusGameManager* p_manager, void*, LegoS32 p_variant)
 {
 	SandyBonusGame* sandy = (SandyBonusGame*) p_manager;
-	BeginBonusGame(sandy, NULL, p_variant);
+	BonusGameManagerBegin(sandy, NULL, p_variant);
 	if (p_variant != 0) {
 		sandy->m_timeLimit = 240.0f;
 		sandy->m_needed = 5;
@@ -1445,8 +1451,9 @@ static void __fastcall DestructSandyBonusGame(GameObject* p_object, void*)
 	DecompThiscallFunctionVoid(&DestructBonusGameManager, p_object);
 }
 
+// PS2 cSandyBonusGame::Restart.
 // FUNCTION: LEGORACERS2 0x004986b0
-void __fastcall RestartSandyBonusGame(BonusGameManager* p_manager, void*)
+void __fastcall SandyBonusGameRestart(BonusGameManager* p_manager, void*)
 {
 	SandyBonusGame* sandy = (SandyBonusGame*) p_manager;
 	DecompThiscallFunctionVoid(&RestartBonusGame, sandy);
@@ -1468,10 +1475,11 @@ void __fastcall RestartSandyBonusGame(BonusGameManager* p_manager, void*)
 	sandy->m_ejectTimer = 0;
 }
 
+// PS2 cSandyBonusGame::LoadTextures.
 // STUB: LEGORACERS2 0x00498720
-void __fastcall LoadSandyBonusTextures(BonusGameManager* p_manager, void*)
+void __fastcall SandyBonusGameLoadTextures(BonusGameManager* p_manager, void*)
 {
-	DecompThiscallFunctionVoid(&LoadBonusGameTextures, p_manager);
+	DecompThiscallFunctionVoid(&BonusGameManagerLoadTextures, p_manager);
 	p_manager->m_fullIconTexture =
 		g_displayRenderer->CreateTextureResource("Game Data\\HUD\\Bonus Games\\PC\\people full.tga", 0, -1, 1, 1);
 	p_manager->m_emptyIconTexture =
@@ -1479,7 +1487,7 @@ void __fastcall LoadSandyBonusTextures(BonusGameManager* p_manager, void*)
 }
 
 void __fastcall UpdateSandyTaxiEmpty(SandyBonusGame*, void*, LegoFloat);
-void __fastcall UpdateSandyTaxiCarrying(SandyBonusGame*, void*, LegoFloat);
+void __fastcall SandyBonusGameStateDrivingWithPassenger(SandyBonusGame*, void*, LegoFloat);
 void __fastcall UpdateSandyPickupScene(SandyBonusGame*, void*, LegoFloat);
 void __fastcall UpdateSandyDropOffScene(SandyBonusGame*, void*, LegoFloat);
 
@@ -1517,7 +1525,7 @@ LegoU32 __fastcall UpdateSandyBonusGame(BonusGameManager* p_manager, void*, Lego
 		UpdateSandyTaxiEmpty(sandy, NULL, p_elapsed);
 		return 1;
 	case SandyBonusGame::e_taxiCarrying:
-		UpdateSandyTaxiCarrying(sandy, NULL, p_elapsed);
+		SandyBonusGameStateDrivingWithPassenger(sandy, NULL, p_elapsed);
 		return 1;
 	case SandyBonusGame::e_taxiPickupScene:
 		UpdateSandyPickupScene(sandy, NULL, p_elapsed);
@@ -1578,8 +1586,9 @@ void __fastcall UpdateSandyTaxiEmpty(SandyBonusGame* p_sandy, void*, LegoFloat p
 
 // The taxi with a passenger: reaching the passenger's target starts the
 // drop-off scene. PS2 SandyBonusGame::StateDrivingWithPassenger.
+// PS2 cSandyBonusGame::StateDrivingWithPassenger.
 // STUB: LEGORACERS2 0x00498a70
-void __fastcall UpdateSandyTaxiCarrying(SandyBonusGame* p_sandy, void*, LegoFloat)
+void __fastcall SandyBonusGameStateDrivingWithPassenger(SandyBonusGame* p_sandy, void*, LegoFloat)
 {
 	p_sandy->SeatPassenger();
 	Vector3 target = *GetObjectPosition(p_sandy->m_targets[p_sandy->m_passenger]);
@@ -1865,8 +1874,9 @@ void SandyBonusGame::EjectSandyPassenger()
 
 // Slot +0x6c (Sandy): a racer hit the taxi; a riding passenger is thrown
 // out and stands up again 3 s later.
+// PS2 cSandyBonusGame::DropAllPickups.
 // FUNCTION: LEGORACERS2 0x00499410
-void __fastcall HitSandyTaxi(BonusGameManager* p_manager, void*)
+void __fastcall SandyBonusGameDropAllPickups(BonusGameManager* p_manager, void*)
 {
 	SandyBonusGame* sandy = (SandyBonusGame*) p_manager;
 	if (sandy->m_taxiState == SandyBonusGame::e_taxiCarrying) {
@@ -1917,10 +1927,10 @@ void __fastcall DrawSandyBonusGame(GameObject* p_object, void*)
 // GLOBAL: LEGORACERS2 0x00534574
 extern const BonusGameDispatch g_bonusGameDispatch = {
 	BONUS_GAME_OBJECT_SLOTS(&DestroyBonusGameManager, &GameObjectBaseNoOp),
-	&BeginBonusGame,
+	&BonusGameManagerBegin,
 	&RestartBonusGame,
 	&QuitBonusGame,
-	&LoadBonusGameTextures,
+	&BonusGameManagerLoadTextures,
 	&ReleaseBonusGameTextures,
 	(BonusGameDispatch::Collect) _purecall,
 	&DropCarriedBonusPickups,
@@ -1939,12 +1949,12 @@ extern const BonusGameDispatch g_bonusGameDispatch = {
 extern const BonusGameDispatch g_sandyBonusGameDispatch = {
 	BONUS_GAME_OBJECT_SLOTS(&DestroySandyBonusGame, &DrawSandyBonusGame),
 	&BeginSandyBonusGame,
-	&RestartSandyBonusGame,
+	&SandyBonusGameRestart,
 	&QuitBonusGame,
-	&LoadSandyBonusTextures,
+	&SandyBonusGameLoadTextures,
 	&ReleaseBonusGameTextures,
 	(BonusGameDispatch::Collect) &GameObjectBaseNoOpOneArgument,
-	&HitSandyTaxi,
+	&SandyBonusGameDropAllPickups,
 	&GameObjectBaseNoOpOneArgument,
 	&GetBonusGameGravity,
 	&DeliverBonusPickup,
@@ -1981,11 +1991,11 @@ extern const BonusGameDispatch g_dinoBonusGameDispatch = {
 extern const BonusGameDispatch g_arcticBonusGameDispatch = {
 	BONUS_GAME_OBJECT_SLOTS(&DestroyArcticBonusGame, &GameObjectBaseNoOp),
 	&BeginArcticBonusGame,
-	&RestartArcticBonusGame,
+	&ArcticBonusGameRestart,
 	&QuitBonusGame,
-	&LoadArcticBonusTextures,
+	&ArcticBonusGameLoadTextures,
 	&ReleaseBonusGameTextures,
-	&CollectArcticBalloon,
+	&ArcticBonusGameProcessPickup,
 	&DropCarriedBonusPickups,
 	&GameObjectBaseNoOpOneArgument,
 	&GetArcticBonusGravity,

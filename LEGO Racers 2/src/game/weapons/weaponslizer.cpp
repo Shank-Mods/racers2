@@ -156,7 +156,7 @@ static struct {
 	{-1, -1}
 };
 
-void __fastcall LoadSlizerSounds(GameObject*, void*);
+void __fastcall WeaponSlizerLoadSounds(GameObject*, void*);
 
 // Retail 0x0048b8d0. Not annotated: the address is missing from the tracked function
 // inventory (see docs/fork-notes.md).
@@ -172,7 +172,7 @@ void __fastcall InitializeWeaponSlizer(GameObject* p_weapon, void*)
 			g_slizerTextures.m_textures[1] =
 				g_displayRenderer->CreateTextureResource(g_slizerTextures.m_paths[1], 0, -1, 1, 1);
 		}
-		LoadSlizerSounds(p_weapon, NULL);
+		WeaponSlizerLoadSounds(p_weapon, NULL);
 		GameObject* object = new DiskSensor();
 		*sensor = object;
 		object->m_flags |= 0x400000;
@@ -824,8 +824,9 @@ static AudioSourceTemplate g_slizerExplodeSound =
 
 // Registers the four sounds and keeps their records. PS2
 // WeaponSlizer::LoadSounds.
+// PS2 cWeaponSlizer::LoadSounds.
 // STUB: LEGORACERS2 0x0048d310
-void __fastcall LoadSlizerSounds(GameObject* p_weapon, void*)
+void __fastcall WeaponSlizerLoadSounds(GameObject* p_weapon, void*)
 {
 	AudioService* audio = GetAudioService(1);
 	DecompThiscallVoid(&audio->m_vtable->m_addSource, audio, (const LegoU32*) &g_slizerFlySound, (LegoU32) p_weapon, 0);

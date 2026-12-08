@@ -693,7 +693,7 @@ inline LegoBool32 SwapModelFile(void* p_data, LegoU32 p_size)
 }
 
 // ---------------------------------------------------------------------------
-// Worlds (.wrl; InitializeLegoWorld). "RC2W", u32 version (11), then records
+// Worlds (.wrl; LegoWorldInitialiseObject). "RC2W", u32 version (11), then records
 // to the end: "OBMG", char[0x1c] class name, u32 body size, the body. Every
 // body starts with the 0x34-byte GameObjectTemplate (u32 flags, two
 // char[0x18] names); the rest is the class's template. The objects keep

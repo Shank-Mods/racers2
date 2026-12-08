@@ -19,8 +19,9 @@ inline static void InitializeRegisteredStaticSubsystems()
 	// Their results are discarded, so this pass has no observable effects.
 }
 
+// PS2 cObjectList::ReallocList.
 // STUB: LEGORACERS2 0x004a3170
-void GameManager::ResizeObjectRegistry(LegoS32 p_capacity)
+void GameManager::ReallocList(LegoS32 p_capacity)
 {
 	if (g_gameObjectRegistryUsesStaticStorage == 0) {
 		if (p_capacity == 0) {
@@ -60,8 +61,9 @@ void GameManager::ResizeObjectRegistry(LegoS32 p_capacity)
 	g_gameObjectWorkListsValid = 0;
 }
 
+// PS2 cObjectList::EnsureHeirarchyOrder.
 // STUB: LEGORACERS2 0x004a33d0
-void GameManager::SortObjectsByParent()
+void GameManager::EnsureHeirarchyOrder()
 {
 	if (g_gameObjectCount <= 0) {
 		g_gameObjectWorkListsValid = 0;
@@ -111,8 +113,8 @@ void GameManager::SortObjectsByParent()
 // STUB: LEGORACERS2 0x004a3580
 void GameManager::InitializeRegisteredObjects()
 {
-	ResizeObjectRegistry(0);
-	SortObjectsByParent();
+	ReallocList(0);
+	EnsureHeirarchyOrder();
 	ResetGameObjectInitializationValue();
 
 	for (LegoS32 i = 0; i < g_gameObjectCount; i++) {
@@ -144,8 +146,8 @@ void GameManager::InitializeRegisteredObjects()
 // STUB: LEGORACERS2 0x004a35f0
 void GameManager::ReinitializeAllObjects()
 {
-	ResizeObjectRegistry(0);
-	SortObjectsByParent();
+	ReallocList(0);
+	EnsureHeirarchyOrder();
 	DecompThiscallVoid(&g_collisionProxyService->m_vtable->m_detachAll, g_collisionProxyService);
 	ResetGameObjectInitializationValue();
 	LegoS32 index;

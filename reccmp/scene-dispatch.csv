@@ -3,7 +3,7 @@ bodypart,00,004534e0,GameObjectBaseDestroy
 bodypart,04,004a3010,GameObjectBaseApplyChildTransform
 bodypart,08,004038d0,GameObjectBaseNoOp
 bodypart,0c,004038d0,GameObjectBaseNoOp
-bodypart,10,0044cd00,BodypartManagerInitialize
+bodypart,10,0044cd00,BodypartManagerInitialiseObject
 bodypart,14,00403910,GameObjectBaseZero
 bodypart,18,004047a0,GameObjectBaseZeroOneArgument
 bodypart,1c,004ba270,GameObjectBaseRemove
@@ -759,10 +759,10 @@ character_visual,00,0044f540,DestroyCharacterVisual
 character_visual,04,004a3010,GameObjectBaseApplyChildTransform
 character_visual,08,004038d0,GameObjectBaseNoOp
 character_visual,0c,004038d0,GameObjectBaseNoOp
-character_visual,10,0044ec50,InitializeCharacterVisual
+character_visual,10,0044ec50,LegoMiniFigInitialiseObject
 character_visual,14,00403920,GameObjectBaseTrue
 character_visual,18,0044f250,UpdateCharacterVisual
-character_visual,1c,0044f0d0,RemoveCharacterVisual
+character_visual,1c,0044f0d0,LegoMiniFigShutDownObject
 character_visual,20,00403910,GameObjectBaseZero
 character_visual,24,00403910,GameObjectBaseZero
 character_visual,28,004038d0,GameObjectBaseNoOp
@@ -772,10 +772,10 @@ character_visual,34,00403930,GameObjectBaseNoOpOneArgument
 character_visual,38,00403910,GameObjectBaseZero
 character_visual,3c,004038e0,GameObjectBaseNoOpTwoArguments
 character_visual,40,00403910,GameObjectBaseZero
-character_visual,44,00450e40,CharacterVisualApplyAnimation
+character_visual,44,00450e40,LegoMiniFigSpecialCameraControl
 character_visual,48,004a30e0,GameObjectBaseUpdateRegion
 character_visual,4c,00403930,GameObjectBaseNoOpOneArgument
-character_visual,50,0044f530,GetCharacterVisualObjectSize
+character_visual,50,0044f530,LegoMiniFigGetObjectSize
 foyer_manager,00,0043a390,FoyerManagerDestroy
 foyer_manager,04,004a3010,GameObjectBaseApplyChildTransform
 foyer_manager,08,004038d0,GameObjectBaseNoOp
@@ -1016,7 +1016,7 @@ battle,40,00403910,GameObjectBaseZero
 battle,44,004038f0,GameObjectBaseZeroTwoArguments
 battle,48,004a30e0,GameObjectBaseUpdateRegion
 battle,4c,00403930,GameObjectBaseNoOpOneArgument
-battle,50,00406070,GetBattleManagerSize
+battle,50,00406070,BattleManagerGetObjectSize
 attract_timer,00,00406b00,DestroyControllerStartupScene
 attract_timer,04,004a3010,GameObjectBaseApplyChildTransform
 attract_timer,08,004038d0,GameObjectBaseNoOp
@@ -1299,7 +1299,7 @@ game_controller,40,00403910,GameObjectBaseZero
 game_controller,44,004038f0,GameObjectBaseZeroTwoArguments
 game_controller,48,004a30e0,GameObjectBaseUpdateRegion
 game_controller,4c,00403930,GameObjectBaseNoOpOneArgument
-game_controller,50,004071c0,GameControllerAllocationSize
+game_controller,50,004071c0,GameManagerGetObjectSize
 menu_manager,00,0041c400,MenuManagerDestroyBridge
 menu_manager,04,004a3010,GameObjectBaseApplyChildTransform
 menu_manager,08,004038d0,GameObjectBaseNoOp

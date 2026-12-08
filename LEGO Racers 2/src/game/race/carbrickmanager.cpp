@@ -192,7 +192,7 @@ void LooseBrickRing::Remove(CarBrick* p_brick)
 // CarBrickManager
 
 void __fastcall InitializeCarBrickManager(GameObject* p_object, void*);
-LegoU32 __fastcall UpdateCarBrickManager(GameObject* p_object, void*, LegoU32 p_delta);
+LegoU32 __fastcall CarBrickManagerUpdateObject(GameObject* p_object, void*, LegoU32 p_delta);
 void __fastcall RemoveCarBrickManager(GameObject* p_object, void*);
 
 // Retail 0x0043a2a0: "return 0x78", shared with the other 0x78-byte classes.
@@ -214,7 +214,7 @@ static const CarBrickManagerDispatch g_carBrickManagerDispatch = {
 	 &GameObjectBaseNoOp,
 	 &InitializeCarBrickManager,
 	 &GameObjectBaseTrue,
-	 (GameObjectDispatchView::ValueArgument) &UpdateCarBrickManager,
+	 (GameObjectDispatchView::ValueArgument) &CarBrickManagerUpdateObject,
 	 &RemoveCarBrickManager,
 	 &GameObjectBaseZero,
 	 &GameObjectBaseZero,
@@ -546,8 +546,9 @@ void __fastcall RemoveCarBrickManager(GameObject* p_object, void*)
 
 // Slot +0x18. Bricks flying in from the pits attach when their time runs
 // out, with the "PitAddBrick" sound.
+// PS2 cCarBrickManager::UpdateObject.
 // STUB: LEGORACERS2 0x0043f430
-LegoU32 __fastcall UpdateCarBrickManager(GameObject* p_object, void*, LegoU32 p_delta)
+LegoU32 __fastcall CarBrickManagerUpdateObject(GameObject* p_object, void*, LegoU32 p_delta)
 {
 	CarBrickManager* manager = (CarBrickManager*) p_object;
 	LegoFloat delta = *(LegoFloat*) &p_delta;

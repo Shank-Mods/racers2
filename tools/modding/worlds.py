@@ -1,6 +1,6 @@
 """Worlds (Game Data\\Saved Worlds\\*.wrl) to JSON and back.
 
-Layout (InitializeLegoWorld, docs/data-formats.md "Worlds"): "RC2W", u32
+Layout (LegoWorldInitialiseObject, docs/data-formats.md "Worlds"): "RC2W", u32
 version (11), then records back to back:
 
     char[4] "OBMG", char[0x1c] class name, u32 body size, body

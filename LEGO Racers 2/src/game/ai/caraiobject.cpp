@@ -1677,7 +1677,7 @@ void CarAIObject::UpdatePower()
 // forwards with no neighbours (the racer calls it when the computer takes
 // over the car).
 // STUB: LEGORACERS2 0x00458cf0
-void CarAIObject::FindRoutePosition()
+void CarAIObject::SwitchingToAIControl()
 {
 	if (m_supervisor->m_sectionCount > 0 && m_section != NULL) {
 		m_previousSection = m_section;
@@ -1697,7 +1697,7 @@ void CarAIObject::FindRoutePosition()
 
 static void __fastcall FindCarAIObjectRoutePosition(GameObject* p_object, void*)
 {
-	((CarAIObject*) p_object)->FindRoutePosition();
+	((CarAIObject*) p_object)->SwitchingToAIControl();
 }
 
 // Drops the target (back to driving) once it is no longer among the

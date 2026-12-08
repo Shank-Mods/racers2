@@ -80,7 +80,7 @@ void __fastcall SetCharacterVisualMode(CharacterVisual* p_visual, void*, LegoU32
 	body->m_transform.m_stateFlags &= ~1;
 	switch (p_mode) {
 	case 1:
-		p_visual->EnterCharacterDrivingMode();
+		p_visual->ModeInitDriving();
 		break;
 	case 2:
 		p_visual->EnterCharacterRunningMode();
@@ -149,9 +149,9 @@ void CharacterVisual::SynchronizeHead()
 	SetCharacterOrientation(m_head, &orientation);
 }
 
-
+// PS2 cLegoMiniFig::ModeInitDriving.
 // STUB: LEGORACERS2 0x0044f960
-void CharacterVisual::EnterCharacterDrivingMode()
+void CharacterVisual::ModeInitDriving()
 {
 	m_mode = 1;
 	CharacterField<LegoU32>(this, 0xec) = 0;

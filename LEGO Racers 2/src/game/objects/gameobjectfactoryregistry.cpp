@@ -130,8 +130,9 @@ const GameObjectFactoryEntry* GameObjectFactoryRegistry::Find(const LegoChar* p_
 	return NULL;
 }
 
+// PS2 cClassRegister::ObjectFactory.
 // STUB: LEGORACERS2 0x004bd1b0
-GameObject* GameObjectFactoryRegistry::ConstructByClassName(
+GameObject* GameObjectFactoryRegistry::ObjectFactory(
 	const LegoChar* p_className,
 	LegoU32 p_argument,
 	GameObjectTemplate* p_template,

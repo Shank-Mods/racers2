@@ -391,7 +391,7 @@ static void __fastcall UpdateCharacterBodyLifecycleMotion(PhysicalLifecycleState
 	DecompThiscallFunctionVoid(&UpdateCharacterBodyMotion, (GameObject*) ((LegoU8*) p_state - 0x58));
 }
 
-static void __cdecl PrintCharacterContactStatus(ScreenPrinter*, LegoU32, const LegoChar*, ...);
+static void __cdecl ScreenPrintPrintSpec(ScreenPrinter*, LegoU32, const LegoChar*, ...);
 
 // STUB: LEGORACERS2 0x00452b30
 static LegoU32 __fastcall RegisterCharacterBodyContact(
@@ -414,7 +414,7 @@ static LegoU32 __fastcall RegisterCharacterBodyContact(
 	void* controller = CharacterBodyField<void*>(p_state, 0x24c);
 	if (controller != NULL) {
 		CharacterContactMaterial* material = &CharacterBodyField<CharacterContactMaterial>(controller, 0xe4);
-		PrintCharacterContactStatus((ScreenPrinter*) g_gameController.m_screenPrinter, 0, "");
+		ScreenPrintPrintSpec((ScreenPrinter*) g_gameController.m_screenPrinter, 0, "");
 		GameObject* terrain = *(GameObject**) ((LegoU8*) g_gameControllerSession + 0x48);
 		if (object == terrain) {
 			Vector3 position = *DecompThiscall(&p_state->GetTransformDispatch()->m_position, p_state);
@@ -565,13 +565,9 @@ static void __fastcall FinishCharacterBodyMotion(GameObject* p_body, void*)
 	DecompThiscallFunction(&IntegratePhysicalLifecycleMotion, (PhysicalLifecycleState*) ((LegoU8*) p_body + 0x58));
 }
 
+// PS2 cScreenPrint::PrintSpec.
 // FUNCTION: LEGORACERS2 0x0045f950
-static void __cdecl PrintCharacterContactStatus(
-	ScreenPrinter* p_printer,
-	LegoU32 p_index,
-	const LegoChar* p_format,
-	...
-)
+static void __cdecl ScreenPrintPrintSpec(ScreenPrinter* p_printer, LegoU32 p_index, const LegoChar* p_format, ...)
 {
 	LegoChar buffer[512];
 	va_list arguments;
