@@ -1044,7 +1044,7 @@ Roughly from smallest to largest:
   `GetFileStorageMode` (`0x0049ada0`) fold into one body, and the report keeps
   only one of the two names. Any change in who references them flips which
   name survives; marking `GetFileStorageMode` as `FOLDED` cost
-  `FileManager::FileManager` its exact match (its call target lost the name).
+  `FileCat::FileCat` its exact match (its call target lost the name).
   The table therefore points at `GetFileStorageMode`, with the
   secondary-render-owner routine left static, as before.
 - Track scenery: "cGeneralStatic" and "cMergedGeneralStatic" share one

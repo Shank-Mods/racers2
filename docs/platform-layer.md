@@ -27,7 +27,7 @@ approximate where a method name is shared, e.g. `Release`, `Lock`).
 | DirectShow | ~34 + `STRMBASE.LIB` | 3 in `video/` | intro movies (MPEG-1) drawn into a texture | `PlayMpegMovie`, `MovieTextureRenderer` |
 | DirectPlay 8 | ~25 | 2 | the cut network mode | `ControllerRecordingService` behind a 34-slot service table |
 | Win32 window, messages, dialogs | ~68 | 17 | window class and creation, message loop, focus, cursor, the settings dialog, display-mode changes | `RunGameInstance` (`core/runtime/gameentry.cpp`), `GameWindow` / `NativeWindow` (`platform/window/`), `ApplicationSettingsDialogProc` |
-| Win32 files | ~75 (46 in game code; the rest in fork test/debug logging) | 17 | game data, saves, config, music/commentary streams, screenshots, debug logs | `WinFile` / `FileManager` (`io/files/`), `PathExists`, `GetPathDriveKind` |
+| Win32 files | ~75 (46 in game code; the rest in fork test/debug logging) | 17 | game data, saves, config, music/commentary streams, screenshots, debug logs | `WinFile` / `FileCat` (`io/files/`), `PathExists`, `GetPathDriveKind` |
 | User folder | 2 | 1 | `SHGetFolderPath(CSIDL_PERSONAL)` + `Games\LEGO Racers 2` | `GameController::BuildUserDataPath` |
 | Registry | 12 | 3 | language, media path, hidden rendering options | `GameController::AccessGameLanguagePreference`, `GetRegistryMediaPath`, the settings dialog |
 | Clock and timers | ~36 | 9 | `timeGetTime`, `QueryPerformanceCounter`, `rdtsc`, `Sleep`, multimedia timer (input polling), timer resolution | `SystemClock` (`platform/timing/systemclock.cpp`), `MultimediaTimerService` |

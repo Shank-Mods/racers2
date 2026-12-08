@@ -3310,16 +3310,16 @@ measure runtime completeness.
 | `0x004a2460` | `CharBuffer128::Uppercase` | 100.00% | Verified exact |
 | `0x004a2480` | `CharBuffer128::CopyPathWithSeparatorTo` | 100.00% | Verified exact |
 | `0x004a2500` | `GetFileManager` | 83.33% | Work in progress |
-| `0x004a2560` | `FileManager::FileManager` | 100.00% | Verified exact |
-| `0x004a25c0` | `FileManager::Initialize` | 9.09% | Work in progress |
-| `0x004a2810` | `FileManager::RegisterFileForReading` | 3.45% | Work in progress |
-| `0x004a2a30` | `FileManager::FindArchiveEntry` | 100.00% | Verified exact |
-| `0x004a2ba0` | `FileManager::Read` | 100.00% | Verified exact |
-| `0x004a2c20` | `FileManager::Close` | 100.00% | Verified exact |
-| `0x004a2c40` | `FileManager::GetSize` | 100.00% | Verified exact |
-| `0x004a2c60` | `FileManager::Exists` | 62.30% | Work in progress |
-| `0x004a2d20` | `FileManager::SeekCurrent` | 79.49% | Work in progress |
-| `0x004a2d80` | `FileManager::SetFlags` | 100.00% | Verified exact |
+| `0x004a2560` | `FileCat::FileCat` | 100.00% | Verified exact |
+| `0x004a25c0` | `FileCat::Initialize` | 9.09% | Work in progress |
+| `0x004a2810` | `FileCat::RegisterFileForReading` | 3.45% | Work in progress |
+| `0x004a2a30` | `FileCat::FindArchiveEntry` | 100.00% | Verified exact |
+| `0x004a2ba0` | `FileCat::Read` | 100.00% | Verified exact |
+| `0x004a2c20` | `FileCat::Close` | 100.00% | Verified exact |
+| `0x004a2c40` | `FileCat::GetSize` | 100.00% | Verified exact |
+| `0x004a2c60` | `FileCat::Exists` | 62.30% | Work in progress |
+| `0x004a2d20` | `FileCat::SeekCurrent` | 79.49% | Work in progress |
+| `0x004a2d80` | `FileCat::SetFlags` | 100.00% | Verified exact |
 | `0x004a2db0` | `$CRT_CPP_Initializer(1434)` | 100.00% | Verified exact |
 | `0x004a2dc0` | `Static initializer for g_twoPi` | 100.00% | Verified exact |
 | `0x004a2dd0` | `GetGameManager` | 100.00% | Verified exact |

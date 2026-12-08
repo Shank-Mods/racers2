@@ -8,7 +8,7 @@ The temporary entry point remains active. This is a static integration
 checkpoint; the game has not opened a window or rendered its menu.
 
 Two runtime contracts were corrected during integration. WinFile and
-FileManager reads return the original success value, needed by audio channel
+FileCat reads return the original success value, needed by audio channel
 loading. The localization pointer at 0x679b70 is GlobalOverlayManager+0x24948,
 not independent BSS storage. Its setter at 0x4b3880 and text lookup accessor now
 share the manager field. Defining a separate pointer would leave indexed

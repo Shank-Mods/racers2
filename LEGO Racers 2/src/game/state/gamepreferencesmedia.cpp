@@ -82,7 +82,7 @@ LegoBool32 GameController::HasCdLanguageExport()
 		CharBuffer128 path;
 		sprintf(path.m_data, "%slanguage\\export.Swe", mediaPath);
 
-		FileManager* fileManager = GetFileManager();
+		FileCat* fileManager = GetFileManager();
 		fileManager->SetFlags(1, TRUE);
 		if (ManagedPathExists(path.m_data)) {
 			result = GetPathDriveKind(path.m_data) == 4;

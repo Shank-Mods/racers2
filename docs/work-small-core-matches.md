@@ -80,7 +80,7 @@ For the view-depth helper, the floating-point operation order also matches.
 | `0x00495060` | `ClearNetworkChatInput` | 100.00% |
 | `0x00495080` | `ClearNetworkChatHistory` | 100.00% |
 | `0x00495360` | `AllocateNetworkPayloadKey` | 100.00% |
-| `0x004a2ba0` | `FileManager::Read` | 100.00% |
+| `0x004a2ba0` | `FileCat::Read` | 100.00% |
 | `0x004a37f0` | `FindGameObjectByName` | 95.24% |
 | `0x004a9870` | `ResetGameObjectModelBindingDispatch` | 100.00% |
 | `0x004aa3c0` | `SetRenderProjectionRatio` | 100.00% |

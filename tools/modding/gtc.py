@@ -11,7 +11,7 @@ GAMEDATA.GTC   the blocks back to back. A compressed block is stored as
                (stored - length) padding bytes, then the LZ data, so that the
                data ends at the end of the game's 0x20040-byte work buffer.
 
-Readers: FileManager::Initialize, GtcBlockCache::LoadBlock and
+Readers: FileCat::Initialize, GtcBlockCache::LoadBlock and
 DecompressGtcBlock (0x004e7bb0) in the game; see docs/data-formats.md.
 """
 import struct

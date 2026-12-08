@@ -7,10 +7,11 @@
 
 LegoS32 GetFileStorageMode();
 
-class FileManager {
+// PS2 FileCat; called FileManager before round 10.
+class FileCat {
 public:
-	FileManager();
-	~FileManager() {}
+	FileCat();
+	~FileCat() {}
 	void Initialize(BOOL p_force);
 	BOOL FindArchiveEntry(LPCSTR p_path, BOOL* p_found, WinFile* p_file);
 	void RegisterFileForReading(LPCSTR p_path, WinFile* p_file);
@@ -37,7 +38,7 @@ public:
 	LegoU32 m_flags;                   // 0x48
 };
 
-DECOMP_SIZE_ASSERT(FileManager, 0x4c);
+DECOMP_SIZE_ASSERT(FileCat, 0x4c);
 
 struct ArchiveFileEntry {
 	LegoChar m_name[128];
@@ -47,6 +48,6 @@ struct ArchiveFileEntry {
 
 DECOMP_SIZE_ASSERT(ArchiveFileEntry, 0x88);
 
-FileManager* GetFileManager();
+FileCat* GetFileManager();
 
 #endif // LR2_FILEMANAGER_H
