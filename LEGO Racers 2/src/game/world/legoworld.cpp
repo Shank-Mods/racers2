@@ -189,7 +189,7 @@ void __fastcall LegoWorldInitialiseObject(GameObject* p_object, void*)
 	DecompThiscallVoid(&world->m_layerManager->m_vtable->m_initialize, world->m_layerManager);
 }
 
-// STUB: LEGORACERS2 0x0049b120
+// FUNCTION: LEGORACERS2 0x0049b120
 void __fastcall RemoveLegoWorld(GameObject* p_object, void*)
 {
 	LegoWorld* world = (LegoWorld*) p_object;
@@ -203,8 +203,10 @@ void __fastcall RemoveLegoWorld(GameObject* p_object, void*)
 	MemoryHeap* heap = GetMemoryHeap();
 	heap->Free(world->m_records);
 	world->GameObject::Remove();
-	GetMemoryHeap()->Free(world->m_sortedList);
-	GetMemoryHeap()->Free(world->m_objectList);
+	heap = GetMemoryHeap();
+	heap->Free(world->m_sortedList);
+	heap = GetMemoryHeap();
+	heap->Free(world->m_objectList);
 }
 
 struct ControllerSceneMaskService;

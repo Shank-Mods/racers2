@@ -435,8 +435,9 @@ void __fastcall WaterCourseInitialiseObject(GameObject* p_object, void*)
 	LegoFloat t = 0.0f;
 	for (LegoS32 index = 0; index < water->m_data.m_pointCount; index++) {
 		WaterCourseSegment* segment = &water->m_segments[index];
+		MemoryHeap* heap = GetMemoryHeap();
 		segment->m_heights =
-			(LegoFloat*) GetMemoryHeap()->Allocate(water->m_gridSize * sizeof(LegoFloat), "Water course grid heights");
+			(LegoFloat*) heap->Allocate(water->m_gridSize * sizeof(LegoFloat), "Water course grid heights");
 		RendererVertexBuffer* vertices =
 			WaterCourseRenderer()->m_createVertexBuffer(g_displayRenderer, NULL, 0xb, vertexCount, 2, 1);
 		segment->m_vertices = vertices;

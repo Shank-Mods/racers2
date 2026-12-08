@@ -400,7 +400,8 @@ TerrainOcclusion::~TerrainOcclusion()
 	heap->Free(m_visibilityData);
 	GetMemoryHeap()->Free(m_maps);
 	if (m_hiddenTileMaps != NULL) {
-		GetMemoryHeap()->Free(m_hiddenTileMaps);
+		MemoryHeap* heap = GetMemoryHeap();
+		heap->Free(m_hiddenTileMaps);
 	}
 	if (m_hiddenTiles != NULL) {
 		MemoryHeap* heap = GetMemoryHeap();

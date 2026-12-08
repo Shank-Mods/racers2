@@ -1345,13 +1345,13 @@ LegoS32 SecondaryBrickBuilder::GetSecondaryHeldBrickType()
 }
 
 // PS2 cBrickManager::InitialiseGrid.
-// STUB: LEGORACERS2 0x00402070
+// FUNCTION: LEGORACERS2 0x00402070
 static void __fastcall BrickManagerInitialiseGrid(SecondaryBrickBuilder* p_builder, void*)
 {
 	p_builder->m_gridSize =
 		p_builder->m_gridDimensions.m_z * p_builder->m_gridDimensions.m_y * p_builder->m_gridDimensions.m_x;
-	p_builder->m_grid =
-		(LegoU8*) GetMemoryHeap()->Allocate(p_builder->m_gridSize, "Voxel array for brick builder collision");
+	MemoryHeap* heap = GetMemoryHeap();
+	p_builder->m_grid = (LegoU8*) heap->Allocate(p_builder->m_gridSize, "Voxel array for brick builder collision");
 	p_builder->ClearGrid();
 }
 

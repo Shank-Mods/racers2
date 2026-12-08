@@ -85,7 +85,7 @@ struct NpcTextManagerDispatch {
 static GameObject* __fastcall DestroyNpcTextManager(GameObject*, void*, LegoU32);
 LegoU32 __fastcall GetNpcTextManagerSize(GameObject*, void*);
 static void __fastcall NPCTextManagerInitialiseObject(GameObject*, void*);
-static LegoU32 __fastcall UpdateNpcTextManager(GameObject*, void*, LegoU32);
+static LegoU32 __fastcall UpdateNpcTextManager(GameObject*, void*, LegoFloat);
 // Retail object table0x00532628, complete21slotinventory.
 // GLOBAL: LEGORACERS2 0x00532628
 extern const NpcTextManagerDispatch g_npcTextManagerDispatch = {
@@ -95,7 +95,7 @@ extern const NpcTextManagerDispatch g_npcTextManagerDispatch = {
 	 &GameObjectBaseNoOp,
 	 &NPCTextManagerInitialiseObject,
 	 &GameObjectBaseTrue,
-	 &UpdateNpcTextManager,
+	 (GameObjectDispatchView::ValueArgument) &UpdateNpcTextManager,
 	 &GameObjectBaseRemove,
 	 &GameObjectBaseZero,
 	 &GameObjectBaseZero,
@@ -145,19 +145,14 @@ static void __fastcall NPCTextManagerInitialiseObject(GameObject* p_object, void
 	p_object->Initialize();
 	((NpcTextManager*) p_object)->m_nestedTextManager = g_gameController.m_textBoxManager;
 }
-// STUB: LEGORACERS2 0x0045fa80
-static LegoU32 __fastcall UpdateNpcTextManager(GameObject* p_object, void*, LegoU32 p_frame)
+// FUNCTION: LEGORACERS2 0x0045fa80
+static LegoU32 __fastcall UpdateNpcTextManager(GameObject* p_object, void*, LegoFloat p_elapsed)
 {
 	NpcTextManager* manager = (NpcTextManager*) p_object;
 	if (manager->m_selectedIndex == -1 || !(manager->m_value >= 0.0f)) {
 		return 0;
 	}
-	union {
-		LegoU32 m_word;
-		LegoFloat m_float;
-	} elapsed;
-	elapsed.m_word = p_frame;
-	manager->m_value = manager->m_value - elapsed.m_float * *(const LegoFloat*) &manager->m_unk0x68;
+	manager->m_value = manager->m_value - p_elapsed * *(const LegoFloat*) &manager->m_unk0x68;
 	if (!(manager->m_value > 0.0f)) {
 		DecompThiscallFunctionVoid(&ClearSecondaryNpcTextMode, p_object, manager->m_selectedIndex);
 	}

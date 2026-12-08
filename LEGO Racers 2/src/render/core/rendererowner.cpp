@@ -54,7 +54,8 @@ static void DestroyStaticDisplayRenderer()
 		// the complete vertex table, beginning at its conditional-free slot.
 		buffer->m_vtable = &g_rendererVertexBufferDispatch.m_legacyConditionalFree;
 		if (buffer->m_unk0x08 == 1 && buffer->m_data != NULL) {
-			GetMemoryHeap()->Free(buffer->m_data);
+			MemoryHeap* heap = GetMemoryHeap();
+			heap->Free(buffer->m_data);
 			buffer->m_data = NULL;
 		}
 	}
@@ -66,7 +67,8 @@ static void DestroyStaticDisplayRenderer()
 		buffer->m_vtable = &g_rendererVertexBufferDispatch;
 		buffer->Release();
 		if (buffer->m_unk0x24 != 0 && buffer->m_data != NULL) {
-			GetMemoryHeap()->Free(buffer->m_data);
+			MemoryHeap* heap = GetMemoryHeap();
+			heap->Free(buffer->m_data);
 		}
 	}
 	// The final embedded-member destructor at retail 479030 is a bare RET.

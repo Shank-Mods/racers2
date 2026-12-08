@@ -357,14 +357,15 @@ void RendererVertexStorage::Unlock()
 	}
 }
 
-// STUB: LEGORACERS2 0x004ea2f0
+// FUNCTION: LEGORACERS2 0x004ea2f0
 void RendererVertexStorage::ReleaseReference()
 {
 	if (m_deviceBuffer != NULL && --m_references < 1) {
 		ReleaseDeviceBuffer();
 		Application* application = GetApplication();
 		DecompThiscallVoid(&application->m_vtable->m_action0x58, application);
-		GetMemoryHeap()->Free(m_base);
+		MemoryHeap* heap = GetMemoryHeap();
+		heap->Free(m_base);
 		m_base = NULL;
 		m_flags &= ~1;
 	}
@@ -401,13 +402,14 @@ void RendererIndexStorage::Reserve(LegoU32 p_bytes, LegoU8** p_result)
 	m_references++;
 }
 
-// STUB: LEGORACERS2 0x004ea3e0
+// FUNCTION: LEGORACERS2 0x004ea3e0
 void RendererIndexStorage::ReleaseReference()
 {
 	if (m_base != NULL && --m_references < 1) {
 		Application* application = GetApplication();
 		DecompThiscallVoid(&application->m_vtable->m_action0x58, application);
-		GetMemoryHeap()->Free(m_base);
+		MemoryHeap* heap = GetMemoryHeap();
+		heap->Free(m_base);
 		m_base = NULL;
 	}
 }

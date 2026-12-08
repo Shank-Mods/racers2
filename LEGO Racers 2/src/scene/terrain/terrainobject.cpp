@@ -719,7 +719,8 @@ void __fastcall Terrain2ShutDownObject(GameObject* p_object, void*)
 		}
 		MemoryHeap* heap = GetMemoryHeap();
 		heap->Free(terrain->m_tileOrder);
-		GetMemoryHeap()->Free(terrain->m_mip0Data);
+		heap = GetMemoryHeap();
+		heap->Free(terrain->m_mip0Data);
 		FreeHeapMemory(terrain->m_tiles);
 		LegoS32 layer = terrain->m_textureLayerCount - 1;
 		while (layer >= 0) {

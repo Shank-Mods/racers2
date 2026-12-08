@@ -155,7 +155,7 @@ void* __fastcall FindCarDisplayModelResource(const LegoU8*, void*, LegoU32, Lego
 static GameObject* __fastcall CarDisplayNameDestroy(GameObject*, void*, LegoU32);
 static void __fastcall DestructCarDisplayNameObject(GameObject*, void*);
 static void __fastcall CarDisplayNameInitialize(GameObject*, void*);
-static LegoU32 __fastcall CarDisplayNameUpdate(GameObject*, void*, LegoU32);
+static LegoU32 __fastcall CarDisplayNameUpdate(GameObject*, void*, LegoFloat);
 static void __fastcall CarDisplayNameRemove(GameObject*, void*);
 static void __fastcall CarDisplayNameDraw(GameObject*, void*);
 GameObject* __fastcall CarDisplayModelDestroy(GameObject*, void*, LegoU32);
@@ -487,7 +487,7 @@ static void __fastcall CarDisplayNameRemove(GameObject* p_object, void*)
 extern const LegoFloat g_carDisplayBrickPhaseTime;
 
 // STUB: LEGORACERS2 0x00403a50
-static LegoU32 __fastcall CarDisplayNameUpdate(GameObject* p_object, void*, LegoU32 p_delta)
+static LegoU32 __fastcall CarDisplayNameUpdate(GameObject* p_object, void*, LegoFloat p_delta)
 {
 	CarDisplayNameObject* name = (CarDisplayNameObject*) p_object;
 	if ((name->m_state & 0x80) != 0) {
@@ -500,8 +500,7 @@ static LegoU32 __fastcall CarDisplayNameUpdate(GameObject* p_object, void*, Lego
 	}
 	if (name->m_state & 0x100) {
 		if ((!name->m_landingFits || fabs(name->m_height - name->m_targetLow) >= 0.01f)) {
-			LegoFloat step;
-			memcpy(&step, &p_delta, sizeof(step));
+			LegoFloat step = p_delta;
 			if (step > name->m_phaseRemaining) {
 				step = name->m_phaseRemaining;
 			}
