@@ -3874,7 +3874,179 @@ delivery), the follow camera, boulder trails, the minifigure following its
 car and in the character selection screen (position, head), and audio
 start-up.
 
+### Round 8 (2026-12-08)
+
+Built on de268ae2 (round 7's tip). Scratch in `E:\lr2-work\handmatch8`
+(`scr` holds round 7's helpers plus the new ones below; `spec\*` the
+generated rewrites and their `greedy.log`). Builds with `--jobs 2`; the
+greedy runs compile one unit at a time.
+**Exact (non-STUB) 3291 -> 3311 (20 promoted); compare.py 3315/6613 -> 3335/6613.**
+compare.py exit 0 and compare_progress 3016/3016 after every batch;
+portable_check clean (clang-cl 573/576 with the three DirectShow header
+failures, avr32-g++ 511/576, backends 31/31, no game-code failure).
+
+New helpers (scr):
+- `tryfile.py SPEC [--keep] [--files a,b]`: scores every function of the
+  files a spec touches (or the extra files) before and after, prints the
+  changes and their sum.
+- `greedy.py SPECDIR`: applies each `NNN.spec` (falling back to `NNNb.spec`
+  when it does not compile), keeps it when the file's scores rise in sum and
+  no function falls by more than 0.3 points; kept specs build on each other.
+- Generators for greedy: `autoshape.py` (round 7's body-as-this shape),
+  `nullslot.py` (slot calls with NULL EDX), `nullbridge.py` (bridge calls
+  with NULL EDX), `heapfirst.py` (the heap-first shape below).
+- `diffclass.py REPORT [--lo --hi] [--list CLASS]`: the classifier.
+- `nulledx.py REPORT`: for the nulledx class, which call follows our extra
+  `xor edx, edx` (a slot, or which bridge) and how often.
+
+**Task 1, round 7's object shape on the addscan list.** addscan.py now
+lists 25 drafts (most at 50-70%, where it is one difference of many);
+autoshape.py found 16 more sites of the `X = Getter(obj);
+DecompThiscall(&X->...)` form. Measured per site and kept where better:
+LegoCar::GetRearWheelsCentre 62.0 -> 78.3 (new ObjectPosition helper),
+UpdateWorldRainSystem 67.9 -> 68.7 and UpdateWorldSnowSystem 48.5 -> 49.2
+(rotation only; the position form lost), LaunchWeaponSlizer 58.5 -> 59.4,
+LegoRacer::Update 64.6 -> 65.2 (the rotation site; the position site lost),
+EjectSandyPassenger +0.2 (new GetObjectRotation helper). ExplosionBoulder
+::Launch lost with either form and the legocar helpers as thiscalls were
+mixed (-1.3 in sum): left. The rest changed nothing.
+
+**Task 2, the classifier.** diffclass.py reads the report's changed blocks
+(retail rows vs ours) for each STUB at 75-99.99% and gives it one class:
+`order` (same instructions, other order), `reg` (same after renaming
+registers), `offset` (same after also normalising numbers: frame layout,
+displacements, raw static addresses), else the first tag that applies to
+the residual (the instructions only one side has): `nulledx` (our extra
+`xor edx, edx`), `leaadd`, `ret`, `calltarget`, `fconst`, `stackadj`,
+`load`, `store`, `branch`, `fpu`, `other`. On round 7's report:
+
+| Class | Functions | Mean score | Residual <= 4 | Any-tag count |
+| --- | --- | --- | --- | --- |
+| order | 67 | 91.9 | 67 | |
+| reg | 33 | 87.3 | 33 | |
+| offset | 34 | 88.0 | 34 | |
+| nulledx | 56 | 84.8 | 11 | 56 |
+| leaadd | 26 | 83.0 | 1 | 35 |
+| ret | 73 | 83.0 | 10 | 90 |
+| calltarget | 33 | 83.2 | 8 | 77 |
+| fconst | 11 | 83.8 | 2 | 21 |
+| stackadj | 56 | 83.4 | 9 | 176 |
+| load | 25 | 84.2 | 5 | 121 |
+| store | 8 | 87.7 | 2 | 79 |
+| branch | 44 | 86.3 | 12 | 236 |
+| fpu | 11 | 85.9 | 2 | 87 |
+| other | 14 | 87.0 | 9 | 24 |
+
+(491 functions. `ret` is mostly a duplicated vs shared epilogue, a branch
+shape, not the calling convention.) After the round: nulledx 50, the rest
+within one or two.
+
+`nulledx` was picked as the class with a clear source cause: our call
+passes NULL for EDX where retail's is a plain thiscall. nulledx.py splits
+it: 166 calls are dispatch slots, the rest direct calls of `__fastcall`
+bridges (GetSecondaryProgressLayoutPosition 39 times, GetFoyerSceneRandomUnit
+16, UpdateScheduledPathPoint 5, ...). Small test files (`mini\n1.cpp`,
+`n2.cpp`) settled the source forms:
+- A **real member function** call gives retail's code exactly (no EDX, the
+  float argument moved as bits with `mov`).
+- `DecompThiscallFunction(&Bridge, obj, x)` drops the `xor edx, edx` too, but
+  a float argument goes through the template parameter by value and comes
+  out as `fld`/`fstp`; and the template is an in-line expansion, so in a
+  large caller it uses up VC6's inline budget (round 17/18) and the
+  caller's other in-line helpers start being called. That is why round 19
+  saw direct calls get worse with it, and why the greedy pass over all 461
+  bridge sites kept only 19.
+So bridges called often were made members, with every caller changed:
+NpcTextManager::SetTextByName, FoyerSceneEventPrefix::SetAnimation and
+SetFaceState, RaceHudPositions::GetPosition (0x0042dd40, still exact; the
+39 race HUD calls), GameFloatRandom::NextUnit (0x0043bcb0, 40 calls) and
+SecondaryManagerMediaState::GetFoyerInputMask. Exact: the three foyer
+scene action updates, RaceHud::UpdateRaceHudBestLapMessage. The race HUD
+drafts rise by up to 3.6, the random-number callers move by +-2 (one
+draft, UpdateFoyerSceneEntry, falls 33 -> 25 by alignment: its calls are
+the same, retail's code order differs). Then the generated passes:
+nullslot.py over the 156 slot sites (17 kept: GameController::Remove
+35 -> 54, CreateFrontendMenuWidgets 37 -> 50, Initialize 40 -> 45, ...) and
+nullbridge.py over the 461 bridge sites (19 kept, FoyerSceneResourceUpdate
+91 -> **100**, AwardDisplay::IsAwardEarned 42 -> 52, CarAIObject::UpdateLane
+57 -> 60).
+
+**The pattern the class sample turned up: fetch the heap first.** In the
+`order` class, RemoveGoldenBrick differed only in `GetMemoryHeap()` being
+called before the argument load. VC6 compiles `GetMemoryHeap()->Free(x)`
+argument first; with the heap in a local (`MemoryHeap* heap =
+GetMemoryHeap(); heap->Free(x);`) or behind an in-line accessor it calls
+GetMemoryHeap first, as retail does at most sites (`mini\o1.cpp`; an
+in-line `FreeMem(p)` wrapper does not, the argument is already
+evaluated). heapfirst.py + greedy over 157 sites: **55 kept, 13 exact**
+(SecondaryBrickBuilder::FreeGrid, SecondaryCarCollisionStore::Release,
+SecondaryManager::ReleaseLocalizedMenuResources, RemoveGoldenBrick,
+ShutdownWorldSnowSystem, GtcBlockCache::~GtcBlockCache,
+ModelResourceReferences::Allocate, LocalizedStringTable::Release,
+RemoveSteamPoint, FoyerAnimationPlayer::~FoyerAnimationPlayer,
+SpatialPairList::Initialize, ReleaseTriangleCandidates,
+CollisionCompoundTriangles::Clear) and big rises (ReadModelCollisionChunk
+73 -> 93, RemoveWaterCourse 70 -> 87, ShutdownWorldRainSystem 88 -> 96,
+TerrainOcclusion::~TerrainOcclusion 73 -> 89). Sites in the same scope
+after the first one failed to compile (the local is redeclared) and were
+left; a second pass that reuses the local, and the same shape for other
+getters (`GetAudioService(1)->...`), are the obvious next steps.
+
+**Task 3, the playtest fixes, behaviour unchanged.**
+- SecondaryManagerMediaState::HasActiveSlot (0x0042b2c0) 66.7 -> **100**:
+  retail indexes `m_slots[index]` in place with a signed counter (the
+  pointer steps by 0x10) instead of calling GetSlot; still tests the change
+  masks (+0xc, then +0x4).
+- GetFoyerInputMask (0x0042b330) 58.2 -> **100**, same change; still ORs
+  the held button bits (+0x0) of slots 0-2. Now a member of
+  SecondaryManagerMediaState (its three callers changed).
+- StartLightsManager::LoadSounds (0x0040f7e0) 36.5 -> 59.8: retail builds
+  each static template with the template constructor in place; the
+  constructor now takes `p_positional` (default 1) and the countdown passes
+  0, so +0xd8 stays 0. The rest is raw addresses of the unlabelled statics
+  and four of the eleven zero words stored from a register (making the
+  other seven floats was tried: worse everywhere).
+- MoveCarWheel (47%): the slot pass found nothing (its NULL-EDX slot call
+  as a thiscall: -0.1). It reads the up axis as before; not changed.
+
+Noise to know about: the library count reads 293 instead of 294 in some
+builds and the two DirectShow vftables move by 2 points. Both come from the
+harness's /OPT:ICF: CBaseVideoRenderer::OnDirectRender stores a function
+pointer whose folded copy in our build is sometimes named InitializeWeapon.
+Nothing in the library changed.
+
+Behaviour changes: none intended. Member functions replace bridges with
+the same body and callers; slot and bridge calls pass the same `this` and
+arguments; the heap-first rewrite only moves the GetMemoryHeap call before
+plain field reads (no kept site has a call in its arguments). Worth a look
+in game: the start-line countdown sounds ("3 2 1 Go", still at full
+volume), the GAME SAVED box and other message boxes closing on a fresh
+press only, cutscene fast-forward (Enter) and skip (Esc), scene subtitles,
+actor animations and faces in foyer cutscenes, race HUD layout (best lap
+message, map, power bar, target, weapons), random effects (explosions,
+shockwave, clouds, snow, shooting stars, steam, waterfall, track pickups,
+wheel ice, character dust), the bonus games (arctic float text, sandy
+passenger ejection), menus and the car builder (front-end widgets,
+selection grid, collision store), shutdown/free paths (world, terrain,
+occlusion, rain and snow, steam point, water course, models, strings,
+GTC cache, animation player, recording service, renderer resources), AI
+lane changes and the bonus AI looking for the player, and world loading.
+
 ## Patterns (apply them to other drafts)
+
+- **Fetch the heap first** (round 8): `GetMemoryHeap()->Free(x)` loads x
+  before calling GetMemoryHeap; retail mostly calls it first, which VC6
+  does when the heap is in a local (`MemoryHeap* heap = GetMemoryHeap();`).
+  Measure each site (scratch `heapfirst.py` + `greedy.py`).
+- **Bridges called with NULL EDX become members** (round 8): a draft's
+  extra `xor edx, edx` before a direct call means retail called a member
+  function. Make the bridge a real member (exact code, no inline budget);
+  `DecompThiscallFunction` costs budget and copies float arguments through
+  the FPU. Slot calls: DecompThiscall, measured per site.
+- **Index arrays in place** (round 8): retail's `m_slots[i]` with a signed
+  counter where the draft called an accessor (GetSlot) per iteration.
+- **Classify before hunting** (round 8): scratch `diffclass.py` ranks the
+  75-99.99% STUBs by the kind of their difference (table in round 8).
 
 - **Body as `this`, table through the object** (round 7): when retail has
   `lea ecx, [eax + 0x58]; mov eax, [eax + 0x58]; call [eax + N]` and the
