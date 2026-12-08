@@ -92,7 +92,7 @@ static inline PhysicalLifecycleState* ObjectBody(GameObject* p_object)
 
 static inline const Vector3* BodyPosition(PhysicalLifecycleState* p_body)
 {
-	return p_body->GetTransformDispatch()->m_position(p_body, NULL);
+	return DecompThiscall(&p_body->GetTransformDispatch()->m_position, p_body);
 }
 
 // Physical-state slot +0x24.

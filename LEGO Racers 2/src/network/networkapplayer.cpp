@@ -422,15 +422,7 @@ void NetworkAppLayer::UpdateNetworkClient(LegoFloat p_elapsed)
 		LegoS32 expected = m_playerCount;
 		if ((g_gameControllerSession->m_mode == 3 && count == expected - 1) || count == expected) {
 			LegoU32 message[2] = {0xe, 0};
-			service->m_vtable->m_processValue(
-				service,
-				NULL,
-				message,
-				sizeof(message),
-				0x13,
-				0,
-				m_payloads.AllocateNetworkPayloadKey()
-			);
+			DecompThiscall(&service->m_vtable->m_processValue, service, message, sizeof(message), 0x13, 0, m_payloads.AllocateNetworkPayloadKey());
 			m_discoveryState = 11;
 			for (LegoS32 index = 0; index < 8; ++index) {
 				m_players[index].m_ready = 0;

@@ -66,7 +66,7 @@ inline void UpdateSourceFade(AudioSourceRecord* p_source, LegoFloat p_elapsed)
 			}
 			else if (fade.m_fadeOutTime == 0.0f) {
 				SetAudioWait(fade, fade.m_activeWaitMin, fade.m_activeWaitMax);
-				p_source->m_vtable->m_clearSourceFlag(p_source, NULL);
+				DecompThiscallVoid(&p_source->m_vtable->m_clearSourceFlag, p_source);
 			}
 			else {
 				fade.m_phase = 1;

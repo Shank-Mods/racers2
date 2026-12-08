@@ -251,7 +251,7 @@ void __fastcall FoyerSceneResourceInitialize(GameObject* p_object, void*)
 		for (i = 0; i < resource->m_unk0x9b8; ++i) {
 			FoyerSceneObjectView* child = (FoyerSceneObjectView*) resource->m_objects[i];
 			if (child->m_type == 2) {
-				child->m_vtable->m_update(child, NULL);
+				DecompThiscallVoid(&child->m_vtable->m_update, child);
 			}
 		}
 

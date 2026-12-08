@@ -75,7 +75,7 @@ static inline void DestroyControllerObject(GameObject** p_slot)
 	if (*p_slot == NULL) {
 		return;
 	}
-	(*p_slot)->m_vtable->m_remove(*p_slot, NULL);
+	DecompThiscallVoid(&(*p_slot)->m_vtable->m_remove, *p_slot);
 	if (*p_slot != NULL) {
 		(*p_slot)->m_vtable->m_destroy(*p_slot, NULL, 1);
 	}

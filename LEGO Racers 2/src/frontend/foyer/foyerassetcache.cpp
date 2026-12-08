@@ -257,7 +257,7 @@ void __fastcall ReleaseFoyerAsset(FoyerAssetCache* p_cache, void*, LegoU32 p_typ
 	if (*references == 0) {
 		GameObject* resource = *object;
 		DecompThiscallVoid(&resource->m_vtable->m_remove, resource);
-		resource->m_vtable->m_destroy(resource, NULL, 1);
+		DecompThiscall(&resource->m_vtable->m_destroy, resource, 1);
 		*object = NULL;
 	}
 }

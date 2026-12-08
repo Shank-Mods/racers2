@@ -108,7 +108,7 @@ inline static const Vector3* ObjectPosition(GameObject* p_object)
 
 static inline const Matrix3* StateRotation(PhysicalLifecycleState* p_state)
 {
-	return p_state->GetTransformDispatch()->m_rotation(p_state, NULL);
+	return DecompThiscall(&p_state->GetTransformDispatch()->m_rotation, p_state);
 }
 
 static inline const Quaternion* StateOrientation(PhysicalLifecycleState* p_state)

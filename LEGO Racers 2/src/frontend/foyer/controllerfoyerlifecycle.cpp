@@ -59,14 +59,14 @@ void __fastcall ResetFoyerGameControllerState(GameController* p_controller, void
 	GameObject** sessionObject = (GameObject**) ((LegoU8*) GetGameControllerSession() + 0x28);
 	DecompThiscallVoid(&(*sessionObject)->m_vtable->m_remove, *sessionObject);
 	if (*sessionObject != NULL) {
-		(*sessionObject)->m_vtable->m_destroy(*sessionObject, NULL, 1);
+		DecompThiscall(&(*sessionObject)->m_vtable->m_destroy, *sessionObject, 1);
 	}
 	*sessionObject = NULL;
 	GameObject* selection = (GameObject*) p_controller->m_unk0x88;
 	DecompThiscallVoid(&selection->m_vtable->m_remove, selection);
 	selection = (GameObject*) p_controller->m_unk0x88;
 	if (selection != NULL) {
-		selection->m_vtable->m_destroy(selection, NULL, 1);
+		DecompThiscall(&selection->m_vtable->m_destroy, selection, 1);
 	}
 	p_controller->m_unk0x88 = NULL;
 	DecompThiscallFunctionVoid(&RemoveControllerSceneStackObjects, (ControllerSceneStack*) p_controller->m_unk0xdc);

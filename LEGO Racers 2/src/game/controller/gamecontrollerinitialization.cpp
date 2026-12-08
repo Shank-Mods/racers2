@@ -63,7 +63,7 @@ struct StartupAuxiliaryDispatch {
 
 static inline void InitializeAuxiliaryObject(void* p_object)
 {
-	(*(const StartupAuxiliaryDispatch**) p_object)->m_initialize(p_object, NULL);
+	DecompThiscallVoid(&(*(const StartupAuxiliaryDispatch**) p_object)->m_initialize, p_object);
 }
 
 static inline void SetTemplate(GameObjectTemplate* p_template, const LegoChar* p_name, LegoU32 p_flags)
@@ -76,7 +76,7 @@ static inline void SetTemplate(GameObjectTemplate* p_template, const LegoChar* p
 static inline void ActivateStartupObject(GameObject* p_object)
 {
 	p_object->m_flags |= 0x400000;
-	p_object->m_vtable->m_initialize(p_object, NULL);
+	DecompThiscallVoid(&p_object->m_vtable->m_initialize, p_object);
 }
 } // namespace
 
