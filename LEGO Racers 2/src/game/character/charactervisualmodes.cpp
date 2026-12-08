@@ -28,18 +28,31 @@ static inline FoyerAnimationControllerView* CharacterAnimation(CharacterVisual* 
 	return ((GameAnimatedObject*) p_visual->m_body)->m_animation;
 }
 
+inline static PhysicalLifecycleState* CharacterTransform(GameObject* p_object)
+{
+	return (PhysicalLifecycleState*) ((LegoU8*) p_object + 0x58);
+}
+
+// Retail's other in-line form: the table read through the transform.
+inline static void SetTransformPosition(PhysicalLifecycleState* p_transform, const Vector3* p_position)
+{
+	p_transform->GetTransformDispatch()->m_setPosition(p_transform, NULL, p_position);
+}
+
+// These take the transform as `this` first and read its table through the
+// object again (the same pointer), as retail's in-line copies do.
 static inline void SetCharacterPosition(GameObject* p_object, const Vector3* p_position)
 {
-	PhysicalLifecycleState* transform = (PhysicalLifecycleState*) ((LegoU8*) p_object + 0x58);
-	transform->GetTransformDispatch()->m_setPosition(transform, NULL, p_position);
+	PhysicalLifecycleState* transform = CharacterTransform(p_object);
+	DecompThiscallVoid(&CharacterTransform(p_object)->GetTransformDispatch()->m_setPosition, transform, p_position);
 }
 
 static inline void SetCharacterOrientation(GameObject* p_object, const Quaternion* p_orientation)
 {
-	PhysicalLifecycleState* transform = (PhysicalLifecycleState*) ((LegoU8*) p_object + 0x58);
+	PhysicalLifecycleState* transform = CharacterTransform(p_object);
 	typedef void(__fastcall * SetOrientation)(PhysicalLifecycleState*, void*, const Quaternion*);
-	const SetOrientation* dispatch = (const SetOrientation*) transform->m_base.m_vtable;
-	dispatch[9](transform, NULL, p_orientation);
+	const SetOrientation* dispatch = (const SetOrientation*) CharacterTransform(p_object)->m_base.m_vtable;
+	DecompThiscallVoid(&dispatch[9], transform, p_orientation);
 }
 
 static inline LegoFloat CharacterRandom()
@@ -91,7 +104,7 @@ void __fastcall SetCharacterVisualMode(CharacterVisual* p_visual, void*, LegoU32
 // Moves the minifigure: while driving (mode 1) the body follows its racer's
 // seat at the new place, otherwise the body is put there directly; the head
 // follows the body either way. PS2 LegoMiniFig::SetPosition.
-// STUB: LEGORACERS2 0x0044f7c0
+// FUNCTION: LEGORACERS2 0x0044f7c0
 void CharacterVisual::SetCharacterVisualPosition(const Vector3* p_position)
 {
 	Vector3 position = *p_position;
@@ -123,11 +136,11 @@ void CharacterVisual::SynchronizeCharacterBody(const Vector3* p_position)
 		p_position = ((GetPosition) dispatch[0x54 / 4])(controller, NULL);
 	}
 	position.Add(p_position);
-	SetCharacterPosition(m_body, &position);
+	SetTransformPosition(CharacterTransform(m_body), &position);
 	SetCharacterOrientation(m_body, &orientation);
 }
 
-// STUB: LEGORACERS2 0x0044f920
+// FUNCTION: LEGORACERS2 0x0044f920
 void CharacterVisual::SynchronizeHead()
 {
 	Vector3 position;
@@ -434,7 +447,7 @@ void CharacterVisual::UpdateCharacterSelectionAnimation(LegoFloat)
 	((SecondaryManager*) g_gameController.m_secondaryManager)->m_carSelection->GetCharacterSelectionPosition(&position);
 	position.m_y += 0.16f;
 	position.m_z -= 0.1f;
-	SetCharacterPosition(m_body, &position);
+	SetTransformPosition(CharacterTransform(m_body), &position);
 	SynchronizeHead();
 }
 
