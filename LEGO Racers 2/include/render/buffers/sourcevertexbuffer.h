@@ -42,6 +42,10 @@ struct SourceVertexBuffer : public SourceVertexLayout {
 		m_cursor += m_stride;
 	}
 
+	// Writes a position at the cursor without moving it (retail's last
+	// corner in Terrain::AddTileVertexPositions).
+	void WritePosition(const Vector3* p_position) { *(Vector3*) (m_cursor + m_positionOffset) = *p_position; }
+
 	const Vector3* GetPosition(LegoS32 p_index) const
 	{
 		return (const Vector3*) (p_index * m_stride + m_data + m_positionOffset);

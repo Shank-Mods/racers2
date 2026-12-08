@@ -113,22 +113,7 @@ const InputDeviceDispatch g_keyboardInputDispatch = {
 	reinterpret_cast<InputDeviceDispatch::Action>(ApplicationNoOp),                  // 0x60
 };
 
-// These constructors are inlined in retail 0x004aed30. Device pointers,
-// capability blocks, names and input state remain uninitialized until the
-// corresponding DirectInput setup/read, as in the original allocation path.
-MouseInputDevice::MouseInputDevice()
-{
-	m_vtable = &g_mouseInputDispatch;
-	m_isAvailable = FALSE;
-	m_deviceType = 2;
-}
-
-KeyboardInputDevice::KeyboardInputDevice()
-{
-	m_vtable = &g_keyboardInputDispatch;
-	m_isAvailable = FALSE;
-	m_deviceType = 1;
-}
+// The mouse and keyboard constructors are inline in inputservice.cpp.
 
 DECOMP_SIZE_ASSERT(MouseInputDevice, 0xcc);
 DECOMP_SIZE_ASSERT(KeyboardInputDevice, 0x1bc);

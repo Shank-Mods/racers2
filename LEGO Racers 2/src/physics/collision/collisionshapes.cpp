@@ -590,16 +590,19 @@ inline LegoFloat AbsoluteBoxValue(LegoFloat p_value)
 	return *(LegoFloat*) &bits;
 }
 
-// STUB: LEGORACERS2 0x00506a30
+// FUNCTION: LEGORACERS2 0x00506a30
 Vector3* CollisionBox::GetMinimum(Vector3* p_result) const
 {
 	Vector3 extent;
-	extent.m_x = AbsoluteBoxValue(m_axes[0].m_x) * m_halfExtents.m_x + AbsoluteBoxValue(m_axes[2].m_x) * m_halfExtents.m_z +
-				 AbsoluteBoxValue(m_axes[1].m_x) * m_halfExtents.m_y;
-	extent.m_y = AbsoluteBoxValue(m_axes[0].m_y) * m_halfExtents.m_x + AbsoluteBoxValue(m_axes[2].m_y) * m_halfExtents.m_z +
-				 AbsoluteBoxValue(m_axes[1].m_y) * m_halfExtents.m_y;
-	extent.m_z = AbsoluteBoxValue(m_axes[0].m_z) * m_halfExtents.m_x + AbsoluteBoxValue(m_axes[2].m_z) * m_halfExtents.m_z +
-				 AbsoluteBoxValue(m_axes[1].m_z) * m_halfExtents.m_y;
+	extent.m_x = AbsoluteBoxValue(m_axes[0].m_x) * m_halfExtents.m_x +
+				 AbsoluteBoxValue(m_axes[1].m_x) * m_halfExtents.m_y +
+				 AbsoluteBoxValue(m_axes[2].m_x) * m_halfExtents.m_z;
+	extent.m_y = AbsoluteBoxValue(m_axes[0].m_y) * m_halfExtents.m_x +
+				 AbsoluteBoxValue(m_axes[1].m_y) * m_halfExtents.m_y +
+				 AbsoluteBoxValue(m_axes[2].m_y) * m_halfExtents.m_z;
+	extent.m_z = AbsoluteBoxValue(m_axes[0].m_z) * m_halfExtents.m_x +
+				 AbsoluteBoxValue(m_axes[1].m_z) * m_halfExtents.m_y +
+				 AbsoluteBoxValue(m_axes[2].m_z) * m_halfExtents.m_z;
 	Vector3 result = m_center;
 	result.m_x -= extent.m_x;
 	result.m_y -= extent.m_y;
@@ -608,16 +611,19 @@ Vector3* CollisionBox::GetMinimum(Vector3* p_result) const
 	return p_result;
 }
 
-// STUB: LEGORACERS2 0x00506b90
+// FUNCTION: LEGORACERS2 0x00506b90
 Vector3* CollisionBox::GetMaximum(Vector3* p_result) const
 {
 	Vector3 extent;
-	extent.m_x = AbsoluteBoxValue(m_axes[0].m_x) * m_halfExtents.m_x + AbsoluteBoxValue(m_axes[2].m_x) * m_halfExtents.m_z +
-				 AbsoluteBoxValue(m_axes[1].m_x) * m_halfExtents.m_y;
-	extent.m_y = AbsoluteBoxValue(m_axes[0].m_y) * m_halfExtents.m_x + AbsoluteBoxValue(m_axes[2].m_y) * m_halfExtents.m_z +
-				 AbsoluteBoxValue(m_axes[1].m_y) * m_halfExtents.m_y;
-	extent.m_z = AbsoluteBoxValue(m_axes[0].m_z) * m_halfExtents.m_x + AbsoluteBoxValue(m_axes[2].m_z) * m_halfExtents.m_z +
-				 AbsoluteBoxValue(m_axes[1].m_z) * m_halfExtents.m_y;
+	extent.m_x = AbsoluteBoxValue(m_axes[0].m_x) * m_halfExtents.m_x +
+				 AbsoluteBoxValue(m_axes[1].m_x) * m_halfExtents.m_y +
+				 AbsoluteBoxValue(m_axes[2].m_x) * m_halfExtents.m_z;
+	extent.m_y = AbsoluteBoxValue(m_axes[0].m_y) * m_halfExtents.m_x +
+				 AbsoluteBoxValue(m_axes[1].m_y) * m_halfExtents.m_y +
+				 AbsoluteBoxValue(m_axes[2].m_y) * m_halfExtents.m_z;
+	extent.m_z = AbsoluteBoxValue(m_axes[0].m_z) * m_halfExtents.m_x +
+				 AbsoluteBoxValue(m_axes[1].m_z) * m_halfExtents.m_y +
+				 AbsoluteBoxValue(m_axes[2].m_z) * m_halfExtents.m_z;
 	Vector3 result = m_center;
 	result.m_x += extent.m_x;
 	result.m_y += extent.m_y;

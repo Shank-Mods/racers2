@@ -4,6 +4,7 @@
 #include "input/devices/inputkeyboard.h"
 #include "input/devices/inputmouse.h"
 #include "input/service/inputdeviceservice.h"
+#include "input/service/inputdispatch.h"
 #include "input/service/inputsetup.h"
 #include "memory/memoryheap.h"
 #include "platform/window/nativewindow.h"
@@ -63,6 +64,23 @@ inline InputDeviceService::InputDeviceService()
 	m_vtable = &g_inputServiceDispatch;
 	m_directInput = NULL;
 	m_deviceCount = 0;
+}
+
+// These constructors are inlined in retail 0x004aed30. Device pointers,
+// capability blocks, names and input state remain uninitialized until the
+// corresponding DirectInput setup/read, as in the original allocation path.
+inline MouseInputDevice::MouseInputDevice()
+{
+	m_vtable = &g_mouseInputDispatch;
+	m_isAvailable = FALSE;
+	m_deviceType = 2;
+}
+
+inline KeyboardInputDevice::KeyboardInputDevice()
+{
+	m_vtable = &g_keyboardInputDispatch;
+	m_isAvailable = FALSE;
+	m_deviceType = 1;
 }
 
 // STUB: LEGORACERS2 0x004aed30
