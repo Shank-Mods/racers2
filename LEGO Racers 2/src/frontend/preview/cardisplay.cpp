@@ -149,7 +149,6 @@ GameObject* __fastcall ConstructCarDisplayIndexedRecordOwner(void*, void*, LegoU
 static GameObject* __fastcall CarDisplayIndexedRecordOwnerDestroy(GameObject*, void*, LegoU32);
 static void __fastcall NormalizeCarDisplayIndexedRecords(GameObject*, void*);
 static LegoU32 __fastcall GetCarDisplayIndexedRecordOwnerSize(GameObject*, void*);
-static GameObject* __fastcall CarDisplayModelTargetDestroy(void*, void*, LegoU32);
 static GameObject* __fastcall CarDisplayNameTargetDestroy(void*, void*, LegoU32);
 void* __fastcall FindCarDisplayModelResource(const LegoU8*, void*, LegoU32, LegoU32);
 static GameObject* __fastcall CarDisplayNameDestroy(GameObject*, void*, LegoU32);
@@ -1326,7 +1325,7 @@ void __fastcall FUN_004bc580(void* p_this, void*, void* p_entry)
 }
 
 // STUB: LEGORACERS2 0x004bcd80
-static GameObject* __fastcall CarDisplayModelTargetDestroy(void* p_target, void*, LegoU32 p_flags)
+GameObject* __fastcall CarDisplayModelTargetDestroy(void* p_target, void*, LegoU32 p_flags)
 {
 	GameObject* owner = (GameObject*) ((LegoU8*) p_target - 0x58);
 	return DecompThiscallFunction(&CarDisplayModelDestroy, owner, p_flags);

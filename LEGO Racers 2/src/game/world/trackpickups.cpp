@@ -2,7 +2,6 @@
 #include "audio/sources/audiosourcetemplate.h"
 #include "core/strings/charbuffer128.h"
 #include "core/strings/charbuffer24.h"
-#include "decompconstruct.h"
 #include "frontend/preview/cardisplay.h"
 #include "game/controller/gamecontroller.h"
 #include "game/controller/gamecontrollerconfig.h"
@@ -338,7 +337,12 @@ void StoryManager::ActivateBonusVortex(GameObject* p_vortex)
 // ---------------------------------------------------------------------------
 // cBonusVortex
 
+// The vertices have an empty constructor that is not expanded in line
+// (retail 0x00409190, folded), so retail builds them through the array
+// constructor helper.
 struct BonusVortexVertex {
+	BonusVortexVertex();
+
 	Vector3 m_position; // 0x00
 	LegoU32 m_color;    // 0x0c
 	LegoFloat m_u;      // 0x10
@@ -348,6 +352,8 @@ DECOMP_SIZE_ASSERT(BonusVortexVertex, 0x18);
 
 // A renderer quad packet (kind 2: four vertices as a strip).
 struct BonusVortexQuad {
+	BonusVortexQuad() : m_packetKind(2), m_packetFlags(0) {}
+
 	LegoU32 m_packetKind;              // 0x00, 2
 	LegoU32 m_blendMode;               // 0x04, 1 funnel, 2 wisp
 	LegoU16 m_packetFlags;             // 0x08
@@ -357,8 +363,9 @@ struct BonusVortexQuad {
 };
 DECOMP_SIZE_ASSERT(BonusVortexQuad, 0x70);
 
-struct BonusVortex : GameObject {
-	undefined m_transform[0xb4 - 0x58]; // 0x058, the model object's transform target
+struct BonusVortex : CarDisplayModelObject {
+	BonusVortex(GameObjectTemplate* p_template);
+
 	LegoU32 m_bonusIndex;               // 0x0b4, record +0xdc
 	LegoS32 m_storyState;               // 0x0b8, GetStoryBonusVortexState
 	LegoU32 m_active;                   // 0x0bc
@@ -405,7 +412,6 @@ static Vector3 g_bonusVortexCentres[6];
 static Vector3 g_bonusVortexRings[6][16];
 static Vector3 g_bonusVortexWhisps[5][14];
 
-GameObject* __fastcall ConstructBonusVortexObject(BonusVortex* p_object, void*, GameObjectTemplate* p_template);
 void __fastcall InitializeBonusVortex(GameObject* p_object, void*);
 void ForkFoyerDebugNoteBonusVortex(const Vector3* p_position, LegoS32 p_state); // foyerdebugwarp.cpp
 void __fastcall RemoveBonusVortex(GameObject* p_object, void*);
@@ -480,25 +486,19 @@ static void InitializeBonusVortexQuad(BonusVortexQuad* p_quad, LegoU32 p_blendMo
 	p_quad->m_vertices[3].m_v = 1.0f;
 }
 
-// STUB: LEGORACERS2 0x004395b0
-GameObject* __fastcall ConstructBonusVortexObject(BonusVortex* p_object, void*, GameObjectTemplate* p_template)
+// Retail's copy is the folded empty constructor at 0x00409190.
+BonusVortexVertex::BonusVortexVertex()
 {
-	DECOMP_CONSTRUCT(p_object, CarDisplayModelObject, (e_gameObjectClass9, p_template));
-	p_object->m_bonusIndex = *(const LegoU32*) ((const LegoU8*) p_template + 0xdc);
-	p_object->m_storyState = -2;
-	p_object->m_active = 0;
-	LegoS32 quad;
-	for (quad = 0; quad < 80; quad++) {
-		p_object->m_funnel[quad].m_packetKind = 2;
-		p_object->m_funnel[quad].m_packetFlags = 0;
-	}
-	for (quad = 0; quad < 30; quad++) {
-		p_object->m_whisps[quad].m_packetKind = 2;
-		p_object->m_whisps[quad].m_packetFlags = 0;
-	}
-	p_object->m_vtable = &g_bonusVortexDispatch.m_base;
-	SetTransformDispatch(p_object, &g_bonusVortexTransformDispatch);
-	return p_object;
+}
+
+// The quads are built by their own constructor (BonusVortexQuad).
+// STUB: LEGORACERS2 0x004395b0
+BonusVortex::BonusVortex(GameObjectTemplate* p_template)
+	: CarDisplayModelObject(e_gameObjectClass9, p_template),
+	  m_bonusIndex(*(const LegoU32*) ((const LegoU8*) p_template + 0xdc)), m_storyState(-2), m_active(0)
+{
+	m_vtable = &g_bonusVortexDispatch.m_base;
+	SetTransformDispatch(this, &g_bonusVortexTransformDispatch);
 }
 
 // Retail 0x00439670 (slot +0x50; inside the inventory entry at 0x004395b0).
@@ -744,11 +744,7 @@ static GameObject* __fastcall ConstructBonusVortex(
 	GameObjectTemplate* p_template
 )
 {
-	void* storage = AllocateHeapMemory(sizeof(BonusVortex));
-	if (storage == NULL) {
-		return NULL;
-	}
-	return ConstructBonusVortexObject((BonusVortex*) storage, NULL, p_template);
+	return new BonusVortex(p_template);
 }
 
 // Retail table 0x00530ba0.
@@ -786,8 +782,9 @@ static inline LegoU32* GetDustBaseColor(GoldenBrickDust* p_dust)
 	return (LegoU32*) ((LegoU8*) p_dust + 0x0c);
 }
 
-struct GoldenBrick : GameObject {
-	undefined m_transform[0xb4 - 0x58];   // 0x058, the model object's transform target
+struct GoldenBrick : CarDisplayModelObject {
+	GoldenBrick(GameObjectTemplate* p_template);
+
 	LegoU32 m_state;                      // 0x0b4, 0 hidden, 1 shown, 2 fading in, 3 fading out
 	LegoFloat m_fade;                     // 0x0b8, 1 invisible
 	ModelResource* m_shardModels[2];      // 0x0bc
@@ -824,7 +821,6 @@ static LegoFloat g_goldenBrickShardTilt = (g_pi + g_pi) * g_goldenBrickShardTilt
 // GLOBAL: LEGORACERS2 0x0056cbf0
 static LegoFloat g_goldenBrickBobRate = (g_pi + g_pi) + (g_pi + g_pi);
 
-GameObject* __fastcall ConstructGoldenBrickObject(GoldenBrick* p_object, void*, GameObjectTemplate* p_template);
 static void __fastcall InitializeGoldenBrick(GameObject* p_object, void*);
 void __fastcall RemoveGoldenBrick(GameObject* p_object, void*);
 LegoU32 __fastcall UpdateGoldenBrick(GameObject* p_object, void*, LegoFloat p_elapsed);
@@ -898,19 +894,14 @@ static const TrackPickupTransformDispatch g_goldenBrickTransformDispatch = {
 
 // PS2 GoldenBrick::GoldenBrick.
 // STUB: LEGORACERS2 0x0043b4e0
-GameObject* __fastcall ConstructGoldenBrickObject(GoldenBrick* p_object, void*, GameObjectTemplate* p_template)
+GoldenBrick::GoldenBrick(GameObjectTemplate* p_template)
+	: CarDisplayModelObject(e_gameObjectClass9, p_template), m_state(0), m_fade(0.0f), m_shardBinding(NULL),
+	  m_bobPhase(0.0f), m_spinSteps(0)
 {
-	DECOMP_CONSTRUCT(p_object, CarDisplayModelObject, (e_gameObjectClass9, p_template));
-	p_object->m_state = 0;
-	p_object->m_fade = 0.0f;
-	p_object->m_shardBinding = NULL;
-	p_object->m_bobPhase = 0.0f;
-	p_object->m_spinSteps = 0;
-	p_object->m_vtable = &g_goldenBrickDispatch.m_base;
-	SetTransformDispatch(p_object, &g_goldenBrickTransformDispatch);
-	p_object->m_shardModels[0] = NULL;
-	p_object->m_shardModels[1] = NULL;
-	return p_object;
+	m_vtable = &g_goldenBrickDispatch.m_base;
+	SetTransformDispatch(this, &g_goldenBrickTransformDispatch);
+	m_shardModels[0] = NULL;
+	m_shardModels[1] = NULL;
 }
 
 // Retail 0x0043b540 (slot +0x50; inside the inventory entry at 0x0043b4e0).
@@ -1324,11 +1315,7 @@ static GameObject* __fastcall ConstructGoldenBrick(
 	GameObjectTemplate* p_template
 )
 {
-	void* storage = AllocateHeapMemory(sizeof(GoldenBrick));
-	if (storage == NULL) {
-		return NULL;
-	}
-	return ConstructGoldenBrickObject((GoldenBrick*) storage, NULL, p_template);
+	return new GoldenBrick(p_template);
 }
 
 // Retail table 0x00530edc.
@@ -1351,9 +1338,10 @@ static GoldenBrickFactoryRegistration g_goldenBrickFactoryRegistration;
 // ---------------------------------------------------------------------------
 // cWeaponPickup
 
-struct WeaponPickup : GameObject {
+struct WeaponPickup : CarDisplayModelObject {
+	WeaponPickup(GameObjectTemplate* p_template);
 	void MoveWeaponPickupBrick(LegoFloat p_elapsed);
-	undefined m_transform[0xb4 - 0x58]; // 0x58, the model object's transform target
+
 	LegoU32 m_state;                    // 0xb4, 0 off, 1 about to return, 2 shown, 3 taken
 	LegoFloat m_timer;                  // 0xb8
 	LegoU32 m_unk0xbc;                  // 0xbc
@@ -1385,7 +1373,6 @@ static FoyerModelRenderTemplate g_powerupBrickTemplate = FoyerModelRenderTemplat
 	"game data\\common\\models\\pickups\\yellow_brick.md2"
 );
 
-GameObject* __fastcall ConstructWeaponPickupObject(WeaponPickup* p_object, void*, GameObjectTemplate* p_template);
 GameObject* __fastcall DestroyWeaponPickup(GameObject* p_object, void*, LegoU32 p_flags);
 void __fastcall DestructWeaponPickup(GameObject* p_object, void*);
 static void __fastcall InitializeWeaponPickup(GameObject* p_object, void*);
@@ -1450,12 +1437,10 @@ static const TrackPickupTransformDispatch g_weaponPickupTransformDispatch = {
 #undef PICKUP_CALLBACK
 
 // FUNCTION: LEGORACERS2 0x00489220
-GameObject* __fastcall ConstructWeaponPickupObject(WeaponPickup* p_object, void*, GameObjectTemplate* p_template)
+WeaponPickup::WeaponPickup(GameObjectTemplate* p_template) : CarDisplayModelObject(e_gameObjectClass9, p_template)
 {
-	DECOMP_CONSTRUCT(p_object, CarDisplayModelObject, (e_gameObjectClass9, p_template));
-	p_object->m_vtable = &g_weaponPickupDispatch.m_base;
-	SetTransformDispatch(p_object, &g_weaponPickupTransformDispatch);
-	return p_object;
+	m_vtable = &g_weaponPickupDispatch.m_base;
+	SetTransformDispatch(this, &g_weaponPickupTransformDispatch);
 }
 
 // Retail 0x00489250 (slot +0x50; inside the inventory entry at 0x00489220).
@@ -1698,11 +1683,7 @@ static GameObject* __fastcall ConstructWeaponPickup(
 	GameObjectTemplate* p_template
 )
 {
-	void* storage = AllocateHeapMemory(sizeof(WeaponPickup));
-	if (storage == NULL) {
-		return NULL;
-	}
-	return ConstructWeaponPickupObject((WeaponPickup*) storage, NULL, p_template);
+	return new WeaponPickup(p_template);
 }
 
 // Retail 0x00489a00 (transform slot +0x48; inside the inventory entry at

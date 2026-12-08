@@ -1,4 +1,3 @@
-#include "decompconstruct.h"
 #include "frontend/foyer/foyerselectionquery.h"
 #include "frontend/preview/cardisplay.h"
 #include "game/controller/gamecontroller.h"
@@ -34,8 +33,9 @@ struct AwardDisplayTemplate {
 DECOMP_SIZE_ASSERT(AwardDisplayTemplate, 0x160);
 
 // Mirrors CarDisplayModelObject (frontend/preview/cardisplay.cpp).
-struct AwardDisplay : GameObject {
-	undefined m_transform[0x5c];       // 0x58, CarDisplayTransformTarget
+struct AwardDisplay : CarDisplayModelObject {
+	AwardDisplay(GameObjectTemplate* p_template);
+
 	LegoChar m_modelPath[0x80];        // 0xb4
 	LegoChar m_awardPath[0x80];        // 0x134
 	ModelResource* m_model;            // 0x1b4
@@ -66,7 +66,7 @@ void __fastcall InitializeAwardDisplay(GameObject* p_object, void*);
 void __fastcall RemoveAwardDisplay(GameObject* p_object, void*);
 LegoU32 __fastcall UpdateAwardDisplay(GameObject* p_object, void*, LegoU32);
 
-// Retail table 0x00530b30.
+// GLOBAL: LEGORACERS2 0x00530b30
 static const AwardDisplayDispatch g_awardDisplayDispatch = {
 	{&CarDisplayModelDestroy, // 0x004391c0, shared with the static model object
 	 &GameObjectBaseApplyChildTransform,
@@ -91,29 +91,75 @@ static const AwardDisplayDispatch g_awardDisplayDispatch = {
 	&GetAwardDisplaySize
 };
 
+const Vector3* __fastcall CarDisplayLifecycleGetPosition(void*, void*);
+const LegoFloat* __fastcall CarDisplayLifecycleGetAuxiliaryVector(void*, void*);
+const LegoFloat* __fastcall CarDisplayLifecycleGetRotation(void*, void*);
+void __fastcall CarDisplayLifecycleSetPosition(void*, void*, const Vector3*);
+void __fastcall CarDisplayLifecycleSetRotation(void*, void*, const LegoFloat*);
+
+// The transform target's dispatch (20 slots). Retail gives the award display
+// its own copy of the placed model's table (0x0053529c, the same slots).
+struct AwardDisplayTransformDispatch {
+	void(__cdecl* m_slots[20])();
+};
+DECOMP_SIZE_ASSERT(AwardDisplayTransformDispatch, 0x50);
+
+#define AWARD_CALLBACK(p_function) ((void(__cdecl*)())(p_function))
+// GLOBAL: LEGORACERS2 0x00530ae0
+static const AwardDisplayTransformDispatch g_awardDisplayTransformDispatch = {
+	{AWARD_CALLBACK(&GameObjectBaseZeroOneArgument),
+	 AWARD_CALLBACK(&GameObjectBaseZero),
+	 AWARD_CALLBACK(&GameObjectBaseTrue),
+	 AWARD_CALLBACK(&CarDisplayLifecycleCopyTargetData),
+	 AWARD_CALLBACK(&GameObjectBaseNoOpOneArgument),
+	 AWARD_CALLBACK(&CarDisplayLifecycleGetPosition),
+	 AWARD_CALLBACK(&CarDisplayLifecycleGetAuxiliaryVector),
+	 AWARD_CALLBACK(&CarDisplayLifecycleGetRotation),
+	 AWARD_CALLBACK(&CarDisplayLifecycleSetPosition),
+	 AWARD_CALLBACK(&CarDisplayLifecycleSetRotation),
+	 AWARD_CALLBACK(&GameObjectBaseZero),
+	 AWARD_CALLBACK(&GameObjectBaseZero),
+	 AWARD_CALLBACK(&GameObjectBaseZero),
+	 AWARD_CALLBACK(&GameObjectBaseZeroOneArgument),
+	 AWARD_CALLBACK(&GameObjectBaseNoOpOneArgument),
+	 AWARD_CALLBACK(&GameObjectBaseNoOpTwoArguments),
+	 AWARD_CALLBACK(&GameObjectBaseNoOp),
+	 AWARD_CALLBACK(&GameObjectBaseZeroTwoArguments),
+	 AWARD_CALLBACK(&CarDisplayModelTargetDestroy),
+	 AWARD_CALLBACK(&GameObjectBaseNoOp)}
+};
+#undef AWARD_CALLBACK
+
 static const LegoChar* __fastcall GetAwardDisplayFactoryClassName(GameObjectFactoryEntry* p_factory, void*)
 {
 	return p_factory->m_className.m_data;
 }
 
-// Retail 0x00439120 (factory slot +0x04). The base constructor leaves the
-// model object's transform table (0x0053529c) in place; retail then stores
-// its own copy of that table (0x00530ae0, the same slots).
-// STUB: LEGORACERS2 0x00439120
-static GameObject* __fastcall ConstructAwardDisplay(GameObjectFactoryEntry*, void*, LegoU32, GameObjectTemplate* p_template)
+// Expanded in the factory below. The base constructor sets the placed
+// model's transform table (0x0053529c); the award display then stores its own
+// copy of it.
+inline AwardDisplay::AwardDisplay(GameObjectTemplate* p_template)
+	: CarDisplayModelObject(e_gameObjectClass9, p_template)
 {
-	AwardDisplay* display = (AwardDisplay*) AllocateHeapMemory(sizeof(AwardDisplay));
-	if (display == NULL) {
-		return NULL;
-	}
-	DECOMP_CONSTRUCT(display, CarDisplayModelObject, ((LegoU32) 0x900, p_template));
 	const AwardDisplayTemplate* source = (const AwardDisplayTemplate*) p_template;
-	memcpy(display->m_modelPath, source->m_modelPath, sizeof(display->m_modelPath));
-	memcpy(display->m_awardPath, source->m_awardPath, sizeof(display->m_awardPath));
-	display->m_showingAward = 0;
-	display->m_kind = source->m_kind;
-	display->m_vtable = &g_awardDisplayDispatch.m_base;
-	return display;
+	memcpy(m_modelPath, source->m_modelPath, sizeof(m_modelPath));
+	memcpy(m_awardPath, source->m_awardPath, sizeof(m_awardPath));
+	m_kind = source->m_kind;
+	m_showingAward = 0;
+	m_vtable = &g_awardDisplayDispatch.m_base;
+	m_transform.m_dispatch = (const GameTemplateInstanceTargetDispatch*) &g_awardDisplayTransformDispatch;
+}
+
+// Retail 0x00439120 (factory slot +0x04).
+// FUNCTION: LEGORACERS2 0x00439120
+static GameObject* __fastcall ConstructAwardDisplay(
+	GameObjectFactoryEntry*,
+	void*,
+	LegoU32,
+	GameObjectTemplate* p_template
+)
+{
+	return new AwardDisplay(p_template);
 }
 
 // Retail 0x004391b0 (slot +0x50; inside the inventory entry at 0x00439120).
