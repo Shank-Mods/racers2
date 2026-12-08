@@ -7,7 +7,7 @@
 
 struct CheckPointRacer;
 struct GameControllerSession;
-struct NetworkAppLayer;
+struct NetworkControl;
 
 // The racers the session lists at +0x28 are LegoRacers (game/race/legoracer.h).
 typedef LegoRacer RaceRacer;

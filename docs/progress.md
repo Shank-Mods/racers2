@@ -3075,41 +3075,41 @@ measure runtime completeness.
 | `0x00493520` | `$CRT_CPP_Initializer(1348)` | 100.00% | Verified exact |
 | `0x00493530` | `Static initializer for g_animationShortBlendRate` | 100.00% | Verified exact |
 | `0x00493550` | `FilterApplicationWindowMessage` | 100.00% | Verified exact |
-| `0x004935b0` | `NetworkAppLayer::NetworkAppLayer` | 38.26% | Work in progress |
+| `0x004935b0` | `NetworkControl::NetworkControl` | 38.26% | Work in progress |
 | `0x00493680` | `NetworkControlGetObjectSize` | 100.00% | Verified exact |
 | `0x00493690` | `DestroyNetworkAppLayer` | 88.89% | Work in progress |
-| `0x004936d0` | `NetworkAppLayer::ResetNetworkPlayers` | 21.05% | Work in progress |
+| `0x004936d0` | `NetworkControl::ResetNetworkPlayers` | 21.05% | Work in progress |
 | `0x00493740` | `OnNetworkPeerDeparture` | 100.00% | Verified exact |
-| `0x00493760` | `NetworkAppLayer::ScheduleNetworkPeerDeparture` | 84.78% | Work in progress |
-| `0x004937f0` | `NetworkAppLayer::StartServer` | 49.12% | Work in progress |
-| `0x004938b0` | `NetworkAppLayer::LeaveMenuNetworkHost` | 42.86% | Work in progress |
+| `0x00493760` | `NetworkControl::ScheduleNetworkPeerDeparture` | 84.78% | Work in progress |
+| `0x004937f0` | `NetworkControl::StartServer` | 49.12% | Work in progress |
+| `0x004938b0` | `NetworkControl::LeaveMenuNetworkHost` | 42.86% | Work in progress |
 | `0x004938f0` | `BeginMenuNetworkDiscovery` | 100.00% | Verified exact |
-| `0x00493930` | `NetworkAppLayer::LeaveMenuNetworkBrowser` | 39.02% | Work in progress |
+| `0x00493930` | `NetworkControl::LeaveMenuNetworkBrowser` | 39.02% | Work in progress |
 | `0x00493970` | `BeginMenuNetworkHostSetup` | 100.00% | Verified exact |
 | `0x00493990` | `RefreshMenuDiscoveredNetworkSessions` | 100.00% | Verified exact |
-| `0x004939c0` | `NetworkAppLayer::JoinMenuNetworkSession` | 54.79% | Work in progress |
+| `0x004939c0` | `NetworkControl::JoinMenuNetworkSession` | 54.79% | Work in progress |
 | `0x00493a40` | `UpdateNetworkAppLayer` | 36.76% | Work in progress |
-| `0x00493c40` | `NetworkAppLayer::UpdateNetworkHost` | 73.25% | Work in progress |
-| `0x00493dd0` | `NetworkAppLayer::UpdateNetworkClient` | 63.96% | Work in progress |
-| `0x004940c0` | `NetworkAppLayer::SendNetworkPlayerName` | 75.68% | Work in progress |
-| `0x00494170` | `NetworkAppLayer::SendNetworkPlayerCar` | 51.79% | Work in progress |
-| `0x00494220` | `NetworkAppLayer::SendNetworkPlayerCharacter` | 32.31% | Work in progress |
-| `0x004942f0` | `NetworkAppLayer::RequestNetworkPlayerName` | 100.00% | Verified exact |
-| `0x00494330` | `NetworkAppLayer::RequestNetworkPlayerCar` | 100.00% | Verified exact |
-| `0x00494370` | `NetworkAppLayer::RequestNetworkPlayerCharacter` | 100.00% | Verified exact |
-| `0x004943b0` | `NetworkAppLayer::StartMenuNetworkGame` | 95.38% | Work in progress |
-| `0x00494420` | `NetworkAppLayer::BroadcastNetworkRaceSetup` | 56.91% | Work in progress |
-| `0x00494670` | `NetworkAppLayer::MaintainNetworkPlayers` | 32.27% | Work in progress |
-| `0x004949a0` | `NetworkAppLayer::PrepareNetworkGame` | 54.55% | Work in progress |
+| `0x00493c40` | `NetworkControl::UpdateNetworkHost` | 73.25% | Work in progress |
+| `0x00493dd0` | `NetworkControl::UpdateNetworkClient` | 63.96% | Work in progress |
+| `0x004940c0` | `NetworkControl::SendNetworkPlayerName` | 75.68% | Work in progress |
+| `0x00494170` | `NetworkControl::SendNetworkPlayerCar` | 51.79% | Work in progress |
+| `0x00494220` | `NetworkControl::SendNetworkPlayerCharacter` | 32.31% | Work in progress |
+| `0x004942f0` | `NetworkControl::RequestNetworkPlayerName` | 100.00% | Verified exact |
+| `0x00494330` | `NetworkControl::RequestNetworkPlayerCar` | 100.00% | Verified exact |
+| `0x00494370` | `NetworkControl::RequestNetworkPlayerCharacter` | 100.00% | Verified exact |
+| `0x004943b0` | `NetworkControl::StartMenuNetworkGame` | 95.38% | Work in progress |
+| `0x00494420` | `NetworkControl::BroadcastNetworkRaceSetup` | 56.91% | Work in progress |
+| `0x00494670` | `NetworkControl::MaintainNetworkPlayers` | 32.27% | Work in progress |
+| `0x004949a0` | `NetworkControl::PrepareNetworkGame` | 54.55% | Work in progress |
 | `0x00494a50` | `CompleteNetworkLoading` | 79.45% | Work in progress |
-| `0x00494ae0` | `NetworkAppLayer::BroadcastNetworkGo` | 63.16% | Work in progress |
+| `0x00494ae0` | `NetworkControl::BroadcastNetworkGo` | 63.16% | Work in progress |
 | `0x00494b20` | `NetworkControlGetMyDataFromGameManager` | 42.65% | Work in progress |
 | `0x00494cd0` | `NetworkApplicationMenuView::GetProviderLabel` | 32.26% | Work in progress |
-| `0x00494d10` | `NetworkAppLayer::MarkNetworkRacerFinished` | 85.71% | Work in progress |
-| `0x00494d80` | `NetworkAppLayer::CanEndNetworkRace` | 100.00% | Verified exact |
-| `0x00494de0` | `NetworkAppLayer::SendSecondaryNetworkRestart` | 97.44% | Work in progress |
-| `0x00494e20` | `NetworkAppLayer::SendSecondaryNetworkNextRace` | 97.44% | Work in progress |
-| `0x00494e60` | `NetworkAppLayer::SendSecondaryNetworkContinue` | 97.44% | Work in progress |
+| `0x00494d10` | `NetworkControl::MarkNetworkRacerFinished` | 85.71% | Work in progress |
+| `0x00494d80` | `NetworkControl::CanEndNetworkRace` | 100.00% | Verified exact |
+| `0x00494de0` | `NetworkControl::SendSecondaryNetworkRestart` | 97.44% | Work in progress |
+| `0x00494e20` | `NetworkControl::SendSecondaryNetworkNextRace` | 97.44% | Work in progress |
+| `0x00494e60` | `NetworkControl::SendSecondaryNetworkContinue` | 97.44% | Work in progress |
 | `0x00494ea0` | `$CRT_CPP_Initializer(1350)` | 100.00% | Verified exact |
 | `0x00494eb0` | `Static initializer for g_twoPi` | 100.00% | Verified exact |
 | `0x00494ec0` | `$CRT_CPP_Initializer(1352)` | 100.00% | Verified exact |

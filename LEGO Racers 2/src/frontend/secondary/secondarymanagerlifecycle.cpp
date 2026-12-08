@@ -3222,7 +3222,7 @@ void SecondaryManager::UpdateMenuMode(LegoU32 p_mode, LegoFloat p_elapsed)
 			GetGlobalPauseController().RequestSecondaryPauseLeave(0);
 		}
 		if (*(LegoU32*) ((LegoU8*) g_gameController.m_networkApp + 0x5c) != 3) {
-			((NetworkAppLayer*) g_gameController.m_networkApp)->SendSecondaryNetworkContinue();
+			((NetworkControl*) g_gameController.m_networkApp)->SendSecondaryNetworkContinue();
 		}
 		else if (g_gameControllerSession->m_mode == 3) {
 			((BattleManager*) g_gameController.m_battleManager)->RestartBattle();
@@ -3251,7 +3251,7 @@ void SecondaryManager::UpdateMenuMode(LegoU32 p_mode, LegoFloat p_elapsed)
 		}
 		else if (g_gameControllerSession->m_mode == 2) {
 			if (*(LegoU32*) ((LegoU8*) g_gameController.m_networkApp + 0x5c) != 3) {
-				((NetworkAppLayer*) g_gameController.m_networkApp)->SendSecondaryNetworkNextRace();
+				((NetworkControl*) g_gameController.m_networkApp)->SendSecondaryNetworkNextRace();
 			}
 			else {
 				LegoS32 entry;
@@ -3313,7 +3313,7 @@ void SecondaryManager::UpdateMenuMode(LegoU32 p_mode, LegoFloat p_elapsed)
 			}
 		}
 		else {
-			((NetworkAppLayer*) g_gameController.m_networkApp)->SendSecondaryNetworkRestart();
+			((NetworkControl*) g_gameController.m_networkApp)->SendSecondaryNetworkRestart();
 		}
 		finish = TRUE;
 		break;

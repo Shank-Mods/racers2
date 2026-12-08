@@ -1,6 +1,6 @@
 # LAN network play
 
-Status of the network game (PS2 class `cNetworkControl`, here `NetworkAppLayer`,
+Status of the network game (PS2 class `cNetworkControl`, here `NetworkControl`,
 `src/network/`) and the DirectPlay service under it
 (`ControllerRecordingService`, `src/game/recording/controllerrecordingservice.cpp`).
 
@@ -30,7 +30,7 @@ The PC executable carries most of the network game, but it is dead code:
   registered (the callback pointer at service +0x28 is set only by
   `Initialize`).
 - The network option of the multiplayer menu (menu 3, option 1 "network",
-  text 0x77) is greyed unless `NetworkAppLayer::m_state` (+0x58) is 7
+  text 0x77) is greyed unless `NetworkControl::m_state` (+0x58) is 7
   (`BuildMenuManagerAction`, menu 3). The network object's setup slot is the
   plain `GameObject::Initialize` (through the 5-byte jump at `0x0043a3c0`),
   which does not set it, and no instruction in the executable writes 7 to the
@@ -212,7 +212,7 @@ declarations used elsewhere).
 
 | Address | Name | File |
 | --- | --- | --- |
-| `0x004935b0` | `NetworkAppLayer::NetworkAppLayer` | `network/networkapplayer.cpp` |
+| `0x004935b0` | `NetworkControl::NetworkControl` | `network/networkapplayer.cpp` |
 | `0x00493680`-`0x004939c0` | allocation size, destructor, reset players, peer departure, host / leave / join from the menus | same |
 | `0x004938f0`, `0x00493970`, `0x00493990` | discovery start, host setup, session list | `frontend/secondary/secondarymenubuilder.cpp` |
 | `0x00493a40` | `UpdateNetworkAppLayer` (PS2 `UpdateObject`) | `network/networkapplayer.cpp` |

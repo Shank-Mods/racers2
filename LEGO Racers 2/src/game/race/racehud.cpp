@@ -1485,7 +1485,7 @@ void RaceHud::ShowRaceHudNetworkResults()
 	times[1] = timePosition[1];
 	CheckPointSupervisor* supervisor = GetRaceHudRaceManager()->m_checkPoints;
 	BitmapFont* font = GetRaceHudFont();
-	NetworkAppLayer* network = (NetworkAppLayer*) g_gameController.m_networkApp;
+	NetworkControl* network = (NetworkControl*) g_gameController.m_networkApp;
 	const LegoU16* name = NULL;
 	CheckPointRacer* placed = NULL;
 	for (LegoS32 place = 0; place < count; ++place) {

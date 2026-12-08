@@ -106,7 +106,7 @@ LegoBool32 __fastcall ApplyMenuConfirmAction(MenuManager* p_menu, void*)
 			if (value != 0) {
 				// Fork: retail opens the split-screen menu (0x13) at once; nothing
 				// opens the "Splitscreen / Network" menu 3. With network play on
-				// ("/network": NetworkAppLayer m_state 7) open menu 3 instead.
+				// ("/network": NetworkControl m_state 7) open menu 3 instead.
 				LegoU32 next = *(LegoU32*) (networkAddress + 0x58) == 7 ? 3 : 0x13;
 				p_menu->PushActionState(next, 0xffffffff, 0);
 				DecompThiscallFunctionVoid(&DisableSecondaryInactivityTimer, g_gameController.m_unk0xc8);
@@ -370,7 +370,7 @@ LegoBool32 __fastcall ApplyMenuConfirmAction(MenuManager* p_menu, void*)
 	case 0x16:
 		if (-1 < selected) {
 			if (selected < 5) {
-				value = ((NetworkAppLayer*) g_gameController.m_networkApp)->JoinMenuNetworkSession(selected);
+				value = ((NetworkControl*) g_gameController.m_networkApp)->JoinMenuNetworkSession(selected);
 				if (value == 0) {
 					return 1;
 				}
@@ -378,7 +378,7 @@ LegoBool32 __fastcall ApplyMenuConfirmAction(MenuManager* p_menu, void*)
 				return 1;
 			}
 			if (selected == 5) {
-				((NetworkAppLayer*) g_gameController.m_networkApp)->LeaveMenuNetworkBrowser();
+				((NetworkControl*) g_gameController.m_networkApp)->LeaveMenuNetworkBrowser();
 				goto switchD_004213b8_caseD_5;
 			}
 		}
@@ -390,7 +390,7 @@ LegoBool32 __fastcall ApplyMenuConfirmAction(MenuManager* p_menu, void*)
 		}
 		switch (selected) {
 		case 0:
-			((NetworkAppLayer*) g_gameController.m_networkApp)->StartMenuNetworkGame();
+			((NetworkControl*) g_gameController.m_networkApp)->StartMenuNetworkGame();
 			return 1;
 		case 1:
 			value = DecompThiscall(&g_controllerRecordingService->m_vtable->m_getUnknownWord0xd8, g_controllerRecordingService);
@@ -408,11 +408,11 @@ LegoBool32 __fastcall ApplyMenuConfirmAction(MenuManager* p_menu, void*)
 			return 1;
 		case 5:
 			if (*(LegoS32*) (networkAddress + 0x5c) != 1) {
-				((NetworkAppLayer*) g_gameController.m_networkApp)->LeaveMenuNetworkBrowser();
+				((NetworkControl*) g_gameController.m_networkApp)->LeaveMenuNetworkBrowser();
 				p_menu->PopSecondaryMenuActions(1, 1);
 				return 1;
 			}
-			((NetworkAppLayer*) g_gameController.m_networkApp)->LeaveMenuNetworkHost();
+			((NetworkControl*) g_gameController.m_networkApp)->LeaveMenuNetworkHost();
 			p_menu->PopSecondaryMenuActions(1, 1);
 			return 1;
 		}
@@ -793,7 +793,7 @@ LegoBool32 __fastcall ApplyMenuConfirmAction(MenuManager* p_menu, void*)
 					p_menu->PushActionState(0x16, 0xffffffff, 0);
 					return result;
 				}
-				value = ((NetworkAppLayer*) g_gameController.m_networkApp)->StartServer();
+				value = ((NetworkControl*) g_gameController.m_networkApp)->StartServer();
 				if (value == 0) {
 					return result;
 				}

@@ -4,7 +4,7 @@
 // The PC release carries most of the network game (PS2 cNetworkControl,
 // network/networkapplayer.cpp, and the DirectPlay 8 service in
 // game/recording/controllerrecordingservice.cpp) but never switches it on:
-// nothing initialises the service, nothing sets NetworkAppLayer::m_state to
+// nothing initialises the service, nothing sets NetworkControl::m_state to
 // 7 (which the 2 PLAYER menu needs before it offers "network"), the receiver
 // for the game's own messages was not linked into the PC executable, and the
 // host's state stops after sending the race setup and "go". This file adds
@@ -86,12 +86,12 @@ struct NetworkStateObject : GameObject {
 	LegoU32 m_state;
 };
 
-static inline NetworkAppLayer* GetNetwork()
+inline static NetworkControl* GetNetwork()
 {
-	return (NetworkAppLayer*) g_gameController.m_networkApp;
+	return (NetworkControl*) g_gameController.m_networkApp;
 }
 
-static inline LegoS32 FindPlayerRecord(NetworkAppLayer* p_network, LegoS32 p_key)
+inline static LegoS32 FindPlayerRecord(NetworkControl* p_network, LegoS32 p_key)
 {
 	for (LegoS32 index = 0; index < 8; ++index) {
 		if (p_network->m_players[index].m_key == p_key) {
@@ -108,13 +108,13 @@ static inline LegoU32 GetMyPlayerId()
 }
 
 // Whether my own record holds name, car and character (NetworkControlGetMyDataFromGameManager).
-static LegoBool32 IsMyDataReady(NetworkAppLayer* p_network)
+static LegoBool32 IsMyDataReady(NetworkControl* p_network)
 {
 	LegoS32 index = FindPlayerRecord(p_network, (LegoS32) GetMyPlayerId());
 	return index >= 0 && p_network->m_players[index].m_received == 7;
 }
 
-static inline void ClearPlayerReadyFlags(NetworkAppLayer* p_network)
+inline static void ClearPlayerReadyFlags(NetworkControl* p_network)
 {
 	for (LegoS32 index = 0; index < 8; ++index) {
 		p_network->m_players[index].m_ready = 0;
@@ -132,7 +132,7 @@ static inline void StartNetworkRace()
 }
 
 // Back to the race on every machine after "again" / "next race".
-static inline void ResumeNetworkRacing(NetworkAppLayer* p_network)
+inline static void ResumeNetworkRacing(NetworkControl* p_network)
 {
 	ClearPlayerReadyFlags(p_network);
 	if (p_network->m_menuState == 1) {
@@ -143,7 +143,7 @@ static inline void ResumeNetworkRacing(NetworkAppLayer* p_network)
 	}
 }
 
-static inline void ReceiveChat(NetworkAppLayer* p_network, const LegoU32* p_message)
+inline static void ReceiveChat(NetworkControl* p_network, const LegoU32* p_message)
 {
 	// {1, WCHAR text[24]}: "ABC: text", already formatted by the sender.
 	NetworkChatState* chat = &p_network->m_chat;
@@ -158,7 +158,7 @@ static inline void ReceiveChat(NetworkAppLayer* p_network, const LegoU32* p_mess
 // (sent when a client joins) is answered with my own part, sent to that
 // player alone, so that the lobby shows everybody without waiting for the
 // requests of PrepareNetworkGame.
-static void ReceivePlayerPart(NetworkAppLayer* p_network, const LegoU32* p_message, LegoU32 p_sender)
+static void ReceivePlayerPart(NetworkControl* p_network, const LegoU32* p_message, LegoU32 p_sender)
 {
 	LegoS32 index = FindPlayerRecord(p_network, (LegoS32) p_sender);
 	if (index < 0) {
@@ -197,7 +197,7 @@ static void ReceivePlayerPart(NetworkAppLayer* p_network, const LegoU32* p_messa
 }
 
 // {0x29, part}: part 1 name, 2 car, 4 character (RequestNetworkPlayer*).
-static inline void AnswerPartRequest(NetworkAppLayer* p_network, LegoU32 p_part, LegoU32 p_sender)
+inline static void AnswerPartRequest(NetworkControl* p_network, LegoU32 p_part, LegoU32 p_sender)
 {
 	if (!IsMyDataReady(p_network)) {
 		return;
@@ -222,7 +222,7 @@ static inline void AnswerPartRequest(NetworkAppLayer* p_network, LegoU32 p_part,
 // and the random seed, and starts loading the track as the "/race" option
 // does. PrepareSecondarySessionPlayers (0x00428650) leaves the racer count,
 // laps and player kinds of a network session alone.
-static void ReceiveRaceSetup(NetworkAppLayer* p_network, const NetworkRaceSetupMessage* p_setup)
+static void ReceiveRaceSetup(NetworkControl* p_network, const NetworkRaceSetupMessage* p_setup)
 {
 	if (p_setup->m_playerCount == 0 || p_setup->m_playerCount > 8) {
 		return;
@@ -293,7 +293,7 @@ static void ReceiveRaceSetup(NetworkAppLayer* p_network, const NetworkRaceSetupM
 
 // Quit (0x1b): what SecondaryManager's results menu does locally for
 // "quit" (result 13), then everyone is back in the lobby.
-static inline void ReceiveQuit(NetworkAppLayer* p_network)
+inline static void ReceiveQuit(NetworkControl* p_network)
 {
 	if (g_gameController.m_state == 5) {
 		((BattleManager*) g_gameController.m_battleManager)->QuitBattle();
@@ -313,7 +313,7 @@ static inline void ReceiveQuit(NetworkAppLayer* p_network)
 // Next race of a circuit (0x1c): SecondaryManager's local branch for
 // result 9. The same track restarts at once; another track is loaded and
 // goes through "track loaded" / "go" again (CompleteNetworkLoading).
-static inline void ReceiveNextRace(NetworkAppLayer* p_network)
+inline static void ReceiveNextRace(NetworkControl* p_network)
 {
 	if (g_gameControllerSession->m_unk0x04 != 0 || g_gameControllerSession->m_mode != 2) {
 		return;
@@ -331,7 +331,7 @@ static inline void ReceiveNextRace(NetworkAppLayer* p_network)
 }
 
 // Race again (0x1e): SecondaryManager's local branch for result 8.
-static inline void ReceiveRaceAgain(NetworkAppLayer* p_network)
+inline static void ReceiveRaceAgain(NetworkControl* p_network)
 {
 	ResumeNetworkRacing(p_network);
 	if (g_gameControllerSession->m_mode == 3) {
@@ -348,7 +348,7 @@ static inline void ReceiveRaceAgain(NetworkAppLayer* p_network)
 // and the sender's player id.
 static void __cdecl ReceiveNetworkMessage(const LegoU32* p_message, LegoU32 p_bytes, LegoU32 p_sender)
 {
-	NetworkAppLayer* network = GetNetwork();
+	NetworkControl* network = GetNetwork();
 	if (network == NULL || p_bytes < 2 * sizeof(LegoU32)) {
 		return;
 	}
@@ -482,12 +482,12 @@ void __fastcall InitializeNetworkAppLayer(GameObject* p_object, void*)
 	// those). Retail clears them only when leaving a session; the
 	// constructor leaves key 0, so the first session's joiners never got a
 	// slot (only the host, whose player number is 0, appeared).
-	((NetworkAppLayer*) p_object)->ResetNetworkPlayers();
-	((NetworkAppLayer*) p_object)->m_state = 7;
+	((NetworkControl*) p_object)->ResetNetworkPlayers();
+	((NetworkControl*) p_object)->m_state = 7;
 	LogNetwork("Network: DirectPlay TCP/IP ready, 2 PLAYER > NETWORK enabled");
 }
 
-void AdvanceNetworkHostAfterBroadcast(NetworkAppLayer* p_network)
+void AdvanceNetworkHostAfterBroadcast(NetworkControl* p_network)
 {
 	if (p_network->m_sessionState == 4) {
 		// Race setup sent: loading (CompleteNetworkLoading moves on to 6).

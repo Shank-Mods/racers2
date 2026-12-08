@@ -124,7 +124,8 @@ DECOMP_SIZE_ASSERT(NetworkPayloadTracker, 0x280);
 // never sets it; see docs/wip/network.md). m_menuState: 1 host, 2 client,
 // 3 local game. m_sessionState is the host's state, m_discoveryState the
 // client's (numbers in docs/wip/network.md).
-struct NetworkAppLayer : GameObject {
+// PS2 NetworkControl; called NetworkAppLayer before round 10.
+struct NetworkControl : GameObject {
 	LegoBool32 StartServer();
 	LegoBool32 JoinMenuNetworkSession(LegoS32 p_selected);
 	void LeaveMenuNetworkHost();
@@ -149,7 +150,7 @@ struct NetworkAppLayer : GameObject {
 	void UpdateNetworkHost(LegoFloat p_elapsed);
 	LegoU32 CanEndNetworkRace();
 	void MarkNetworkRacerFinished(LegoU32 p_networkId);
-	NetworkAppLayer(GameObjectTemplate* p_template);
+	NetworkControl(GameObjectTemplate* p_template);
 	LegoU32 m_state; // 0x58
 	LegoU32 m_menuState;
 	LegoU32 m_sessionState;
@@ -175,16 +176,16 @@ struct NetworkAppLayer : GameObject {
 	LegoS32 m_circuitLaps[10];        // 0x2ae0
 	LegoU32 m_seed;                   // 0x2b08, the race's random seed
 };
-DECOMP_SIZE_ASSERT(NetworkAppLayer, 0x2b0c);
-DECOMP_STATIC_ASSERT(offsetof(NetworkAppLayer, m_raceMode) == 0x27f0);
-DECOMP_STATIC_ASSERT(offsetof(NetworkAppLayer, m_playerCount) == 0x2800);
-DECOMP_STATIC_ASSERT(offsetof(NetworkAppLayer, m_chatActive) == 0x2a84);
-DECOMP_STATIC_ASSERT(offsetof(NetworkAppLayer, m_circuitLaps) == 0x2ae0);
-DECOMP_STATIC_ASSERT(offsetof(NetworkAppLayer, m_seed) == 0x2b08);
-DECOMP_STATIC_ASSERT(offsetof(NetworkAppLayer, m_serverName) == 0xb5c);
-DECOMP_STATIC_ASSERT(offsetof(NetworkAppLayer, m_chat) == 0xb74);
-DECOMP_STATIC_ASSERT(offsetof(NetworkAppLayer, m_discoveryTime) == 0xe4c);
-DECOMP_STATIC_ASSERT(offsetof(NetworkAppLayer, m_players) == 0xe50);
+DECOMP_SIZE_ASSERT(NetworkControl, 0x2b0c);
+DECOMP_STATIC_ASSERT(offsetof(NetworkControl, m_raceMode) == 0x27f0);
+DECOMP_STATIC_ASSERT(offsetof(NetworkControl, m_playerCount) == 0x2800);
+DECOMP_STATIC_ASSERT(offsetof(NetworkControl, m_chatActive) == 0x2a84);
+DECOMP_STATIC_ASSERT(offsetof(NetworkControl, m_circuitLaps) == 0x2ae0);
+DECOMP_STATIC_ASSERT(offsetof(NetworkControl, m_seed) == 0x2b08);
+DECOMP_STATIC_ASSERT(offsetof(NetworkControl, m_serverName) == 0xb5c);
+DECOMP_STATIC_ASSERT(offsetof(NetworkControl, m_chat) == 0xb74);
+DECOMP_STATIC_ASSERT(offsetof(NetworkControl, m_discoveryTime) == 0xe4c);
+DECOMP_STATIC_ASSERT(offsetof(NetworkControl, m_players) == 0xe50);
 
 struct NetworkAppLayerDispatch {
 	GameObjectDispatchView::Destroy m_destroy;
