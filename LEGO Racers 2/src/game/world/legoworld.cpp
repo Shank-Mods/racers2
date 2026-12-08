@@ -220,9 +220,9 @@ static inline void GetWorldLayerMask(LegoWorld* p_world, const LegoWorldLabel* p
 	for (LegoS32 word = 0; word < 8; word++) {
 		p_mask[word] = 0;
 	}
-	CopyControllerSceneTypeMask((ControllerSceneMaskService*) p_world->m_layerManager, NULL, &p_layer->m_name, p_mask);
-	if (IsGameObjectFlagSelected(p_mask, NULL, 0xfd) != p_layer->m_selected) {
-		ToggleGameObjectFlag(p_mask, NULL, 0xfd);
+	DecompThiscallFunction(&CopyControllerSceneTypeMask, (ControllerSceneMaskService*) p_world->m_layerManager, &p_layer->m_name, p_mask);
+	if (DecompThiscallFunction(&IsGameObjectFlagSelected, p_mask, 0xfd) != p_layer->m_selected) {
+		DecompThiscallFunctionVoid(&ToggleGameObjectFlag, p_mask, 0xfd);
 	}
 }
 

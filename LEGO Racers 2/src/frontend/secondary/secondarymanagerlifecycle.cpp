@@ -4427,7 +4427,7 @@ SecondaryCarSelector* SecondaryCarSelector::Construct()
 	*(LegoU32*) (object + 4) = 0xffffffff;
 	*(LegoU32*) (object + 8) = 0xffffffff;
 	*(LegoU32*) (object + 0x14) = 0;
-	ConstructFoyerSkeletonRecord((FoyerSkeletonRecord*) (object + 0x8c), NULL);
+	DecompThiscallFunction(&ConstructFoyerSkeletonRecord, (FoyerSkeletonRecord*) (object + 0x8c));
 	DecompThiscallFunction(&ConstructSecondarySelectionGrid, object + 0x490, 800);
 	*(LegoU32*) (object + 0x27bc) = 0xffffffff;
 	*(LegoU32*) (object + 0x27dc) = 0xffffffff;

@@ -197,7 +197,7 @@ LegoU32 __fastcall FoyerManagerUpdate(GameObject* p_object, void*, LegoFloat p_e
 			->m_setSceneObjectState(manager->m_sceneState, NULL, (LegoU32) ((LegoU8*) activeSceneObject + 0x58), 1);
 		stateDispatch
 			->m_setSceneInputState(manager->m_sceneState, NULL, (LegoU32) ((LegoU8*) activeSceneObject + 0x64), 1);
-		PrepareFoyerSceneSelection(g_gameController.m_unk0x88, NULL, manager->m_sceneState);
+		DecompThiscallFunctionVoid(&PrepareFoyerSceneSelection, g_gameController.m_unk0x88, manager->m_sceneState);
 		ResetFoyerInputMode(p_object, NULL, 1);
 		manager->m_menuResource = NULL;
 		sceneIndex = DecompThiscallFunction(&GetFoyerSceneIndex, g_gameController.m_unk0x8c, session->m_selectedMode);

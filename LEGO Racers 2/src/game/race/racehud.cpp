@@ -1148,7 +1148,7 @@ void RaceHud::ShowRaceHudDisplay()
 	m_texts[1]->SetScale(scale);
 	m_texts[2]->SetScale(scale);
 	m_texts[3]->SetScale(scale);
-	RefreshSecondaryProgressWidget(this, NULL);
+	DecompThiscallFunctionVoid(&RefreshSecondaryProgressWidget, this);
 	if (manager->m_mode != 1 && session->m_mode != 5) {
 		for (LegoS32 cell = 0; cell < 5; ++cell) {
 			m_sprites[3 + cell]->SetVisible(1);

@@ -82,7 +82,7 @@ void __fastcall ParseFoyerSceneActorBlock(FoyerSceneResource* p_resource, void*)
 			words[0] = (LegoU32) p_resource;
 			words[1] = *(LegoU32*) &g_foyerSceneParserTime;
 			words[2] = (LegoU32) ((LegoU8*) p_resource->m_eventStorage + eventIndex * 0x94);
-			words[3] = ParseFoyerSceneAssetType(p_resource, NULL, 4);
+			words[3] = DecompThiscallFunction(&ParseFoyerSceneAssetType, p_resource, 4);
 			words[4] = FloatBits(ParseFoyerSceneNumber(p_resource));
 			// An expression on any actor but the player marks that actor ready.
 			if (eventIndex != 0) {
@@ -132,7 +132,7 @@ void __fastcall ParseFoyerSceneCinematicBlock(FoyerSceneResource* p_resource, vo
 	// [18] tracking.
 	LegoU32 words[19];
 	ActionWords(words, 19);
-	InitializeFoyerCinematicRecord(words, NULL);
+	DecompThiscallFunction(&InitializeFoyerCinematicRecord, words);
 	words[0] = (LegoU32) p_resource;
 	words[1] = *(LegoU32*) &g_foyerSceneParserTime;
 	while (DecompThiscallFunction(&IsFoyerSceneParserAtEnd, p_resource)) {
@@ -201,7 +201,7 @@ void __fastcall ParseFoyerSceneGlobalBlock(FoyerSceneResource* p_resource, void*
 			*(LegoFloat*) (bytes + 0x9c0) = ParseFoyerSceneNumber(p_resource);
 			break;
 		case 9: {
-			GameObject* car = ParseFoyerSceneObjectReference(p_resource, NULL, 1);
+			GameObject* car = DecompThiscallFunction(&ParseFoyerSceneObjectReference, p_resource, 1);
 			*(LegoU32*) (bytes + 0x9e8) = 1;
 			*(LegoU32*) (bytes + 0x9d4) = (LegoU32) car;
 			Matrix3 rotation;

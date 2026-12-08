@@ -538,7 +538,7 @@ void BonusAIObject::LookForPlayer()
 	toTarget.m_z -= position->m_z;
 	Vector3 up;
 	SetVector(&up, 0.0f, 1.0f, 0.0f);
-	if (ClassifyAIObjectDirection(this, NULL, &forward, &toTarget, &up) == 0) {
+	if (DecompThiscallFunction(&ClassifyAIObjectDirection, this, &forward, &toTarget, &up) == 0) {
 		m_timer = 20.0f;
 		m_state = e_stateChasing;
 	}
