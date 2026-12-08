@@ -79,7 +79,6 @@ static const LegoU32 g_terrainSurfaceTypesOffset = 0x124;
 void __fastcall InitializeTerrain(GameObject* p_object, void*);
 void __fastcall Terrain2ShutDownObject(GameObject* p_object, void*);
 CollisionResource* AddTerrainToCollision(TerrainObject* p_terrain);
-void ComputeTerrainTileBounds(TerrainObject* p_terrain);
 static void AddTerrainTextureSlot(ModelPrimitiveTextureRecord* p_packet, LegoS32 p_texture);
 static void CreateMipVertex(TerrainVertexGrid* p_grid, TerrainVertexGrid* p_finer, LegoS32 p_column, LegoS32 p_row);
 static void InterpolateHMapPoints(
@@ -488,7 +487,7 @@ void __fastcall InitializeTerrain(GameObject* p_object, void*)
 				occlusionStorage != NULL
 					? new (occlusionStorage) TerrainOcclusion(occlusionPath.m_data, p_terrain->AsTerrain(), 0x20, 0)
 					: NULL;
-			ComputeTerrainTileBounds(p_terrain);
+			p_terrain->ComputeTileBounds();
 		}
 		else {
 			// The heights are the 3 x 3 sum of the 8-bit height map's grey
@@ -574,7 +573,7 @@ void __fastcall InitializeTerrain(GameObject* p_object, void*)
 			GetMemoryHeap()->Free(p_terrain->m_heightData);
 			p_terrain->m_heightData = NULL;
 
-			ComputeTerrainTileBounds(p_terrain);
+			p_terrain->ComputeTileBounds();
 			p_terrain->CreateMipLevels();
 			p_terrain->CreateMipEdges();
 			p_terrain->CreateMip4Accels(NULL);
@@ -1567,12 +1566,12 @@ void TerrainVertexGrid::CreateMipEdgeData(const TerrainVertexGrid* p_coarser)
 
 // Finds the largest tile radius and the widest tile, then the detail metrics.
 // STUB: LEGORACERS2 0x004cb470
-void ComputeTerrainTileBounds(TerrainObject* p_terrain)
+void TerrainObject::ComputeTileBounds()
 {
 	LegoFloat largest = 0.0f;
-	LegoU8* tile = (LegoU8*) p_terrain->m_tiles + 0x10;
+	LegoU8* tile = (LegoU8*) m_tiles + 0x10;
 	LegoFloat widest = 0.0f;
-	for (LegoS32 count = p_terrain->m_tileCount; count > 0; count--, tile += 0x120) {
+	for (LegoS32 count = m_tileCount; count > 0; count--, tile += 0x120) {
 		const Vector3* minimum = (const Vector3*) tile;
 		const Vector3* maximum = (const Vector3*) (tile + 0x70);
 		LegoFloat dx = maximum->m_x - minimum->m_x;
@@ -1587,10 +1586,10 @@ void ComputeTerrainTileBounds(TerrainObject* p_terrain)
 			largest = footprint;
 		}
 	}
-	p_terrain->m_largestTileRadius = largest;
-	p_terrain->m_widestTile = widest;
-	p_terrain->m_boundsBottom = -(widest * 0.5f);
-	UpdateTerrainLodMetrics(p_terrain->AsTerrain());
+	m_largestTileRadius = largest;
+	m_widestTile = widest;
+	m_boundsBottom = -(widest * 0.5f);
+	AsTerrain()->UpdateLodMetrics();
 }
 
 // Retail 0x004cb6d0 (slot +0x0c of the terrain's transform): the ground

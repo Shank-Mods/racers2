@@ -3,6 +3,7 @@
 #include "game/character/charactervisualbehavior.h"
 #include "game/controller/gamecontroller.h"
 #include "game/objects/gameanimatedobject.h"
+#include "game/objects/gameobjectflags.h"
 #include "game/race/legoracer.h"
 #include "game/session/gamecontrollersession.h"
 #include "game/state/gamerandom.h"
@@ -71,11 +72,10 @@ void __fastcall SetCharacterVisualMode(CharacterVisual* p_visual, void*, LegoU32
 	GameAnimatedObject* body = (GameAnimatedObject*) p_visual->m_body;
 	body->SetFrozen(p_mode == 5);
 	if (p_mode == 5) {
-		p_visual->m_head->m_flags |= 8;
+		HideGameObject(p_visual->m_head);
 	}
-	else if ((p_visual->m_head->m_flags & 8) != 0) {
-		p_visual->m_head->m_flags &= ~8;
-		p_visual->m_head->m_flags |= 0x02000000;
+	else {
+		ShowGameObject(p_visual->m_head);
 	}
 	body->m_transform.m_stateFlags &= ~1;
 	switch (p_mode) {

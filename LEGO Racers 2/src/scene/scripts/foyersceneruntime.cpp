@@ -4,6 +4,7 @@
 #include "frontend/overlay/textboxfade.h"
 #include "frontend/secondary/secondarymanager.h"
 #include "game/controller/gamecontroller.h"
+#include "game/objects/gameobjectflags.h"
 #include "game/session/gamecontrollersession.h"
 #include "scene/animation/foyeranimation.h"
 #include "scene/effects/controllersceneobject.h"
@@ -209,7 +210,7 @@ void __fastcall LoadFoyerScene(FoyerSceneResourceView* p_view, void*, GameObject
 	DecompThiscallFunctionVoid(&BeginMenuTransition, g_gameController.m_menuManager, 1);
 	DecompThiscallFunctionVoid(&ClearFoyerNpcText, g_gameController.m_npcTextManager);
 	g_unk0x00572f94 = 1;
-	scene->m_flags &= ~4u;
+	ClearGameObjectFlag(scene, 4);
 }
 
 // STUB: LEGORACERS2 0x0047fd10
@@ -224,7 +225,7 @@ void __fastcall ActivateFoyerSceneEvents(FoyerSceneResource* p_scene, void*)
 	SetControllerTaskActionStatus(GetControllerTaskManager(), NULL, task, 2);
 	p_scene->m_animationValues[0] = p_scene->m_animationValues[1] = 0.0f;
 	for (LegoS32 j = 0; j < 2; ++j) {
-		p_scene->m_children[j]->m_flags &= ~4u;
+		ClearGameObjectFlag(p_scene->m_children[j], 4);
 	}
 }
 
@@ -238,7 +239,7 @@ void __fastcall ResetFoyerSceneSelection(GameObject* p_object, void*)
 		DecompThiscallFunctionVoid(&ResetFoyerSceneEvent, &events[i]);
 	}
 	for (i = 0; i < 2; ++i) {
-		resource->m_children[i]->m_flags |= 4;
+		SetGameObjectFlag(resource->m_children[i], 4);
 	}
 }
 

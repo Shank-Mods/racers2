@@ -286,8 +286,6 @@ static const LegoChar* const g_flyingChassisNames[4] = {
 	"arctic surfer.md2"
 };
 
-void KeepVector3Minimum(Vector3* p_value, const Vector3* p_other);
-void KeepVector3Maximum(Vector3* p_value, const Vector3* p_other);
 void __fastcall RegisterCarBrickTextures(CarBrick* p_brick, void*, LegoU32 p_register, LegoCar* p_car);
 
 // Puts the chassis model on the car and gives it a shadow sized from the
@@ -328,8 +326,8 @@ static void SetUpCarChassis(CarBrickManager* p_manager, const CarBrickRecord* p_
 	maximum.m_x = maximum.m_y = maximum.m_z = -2147483648.0f;
 	const Vector3* corner = model->m_bounds->m_corners;
 	for (LegoS32 cornerIndex = 0; cornerIndex < 8; cornerIndex++) {
-		KeepVector3Minimum(&minimum, corner);
-		KeepVector3Maximum(&maximum, corner);
+		minimum.KeepMinimum(corner);
+		maximum.KeepMaximum(corner);
 		corner++;
 	}
 	LegoFloat width = maximum.m_x - minimum.m_x;
@@ -457,31 +455,31 @@ void __fastcall InitializeCarBrickManager(GameObject* p_object, void*)
 	manager->m_unk0x74 = 0;
 }
 
-// STUB: LEGORACERS2 0x0043f1c0
-void KeepVector3Minimum(Vector3* p_value, const Vector3* p_other)
+// FUNCTION: LEGORACERS2 0x0043f1c0
+void Vector3::KeepMinimum(const Vector3* p_other)
 {
-	if (p_value->m_x > p_other->m_x) {
-		p_value->m_x = p_other->m_x;
+	if (m_x > p_other->m_x) {
+		m_x = p_other->m_x;
 	}
-	if (p_value->m_y > p_other->m_y) {
-		p_value->m_y = p_other->m_y;
+	if (m_y > p_other->m_y) {
+		m_y = p_other->m_y;
 	}
-	if (p_value->m_z > p_other->m_z) {
-		p_value->m_z = p_other->m_z;
+	if (m_z > p_other->m_z) {
+		m_z = p_other->m_z;
 	}
 }
 
-// STUB: LEGORACERS2 0x0043f200
-void KeepVector3Maximum(Vector3* p_value, const Vector3* p_other)
+// FUNCTION: LEGORACERS2 0x0043f200
+void Vector3::KeepMaximum(const Vector3* p_other)
 {
-	if (p_value->m_x < p_other->m_x) {
-		p_value->m_x = p_other->m_x;
+	if (m_x < p_other->m_x) {
+		m_x = p_other->m_x;
 	}
-	if (p_value->m_y < p_other->m_y) {
-		p_value->m_y = p_other->m_y;
+	if (m_y < p_other->m_y) {
+		m_y = p_other->m_y;
 	}
-	if (p_value->m_z < p_other->m_z) {
-		p_value->m_z = p_other->m_z;
+	if (m_z < p_other->m_z) {
+		m_z = p_other->m_z;
 	}
 }
 

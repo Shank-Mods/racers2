@@ -8,6 +8,7 @@
 #include "game/objects/gameeventnames.h"
 #include "game/objects/gameobjectdispatch.h"
 #include "game/objects/gameobjectfactoryregistry.h"
+#include "game/objects/gameobjectflags.h"
 #include "game/objects/gameobjectgeometry.h"
 #include "game/objects/gameobjectmodelbinding.h"
 #include "game/race/racemanager.h"
@@ -1562,17 +1563,12 @@ LegoU32 __fastcall UpdateWeaponPickup(GameObject* p_object, void*, LegoFloat p_e
 // Flag 8 hides an object; clearing it also raises flag 0x2000000.
 static inline void HideWeaponPickupObject(GameObject* p_object)
 {
-	if ((p_object->m_flags & 8) != 8) {
-		p_object->m_flags |= 8;
-	}
+	HideGameObject(p_object);
 }
 
 static inline void ShowWeaponPickupObject(GameObject* p_object)
 {
-	if ((p_object->m_flags & 8) != 0) {
-		p_object->m_flags &= ~8u;
-		p_object->m_flags |= 0x2000000;
-	}
+	ShowGameObject(p_object);
 }
 
 // How long a collected weapon pickup stays hidden before it respawns, in

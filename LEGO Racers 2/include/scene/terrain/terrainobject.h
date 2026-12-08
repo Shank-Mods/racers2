@@ -140,6 +140,7 @@ struct TerrainObject : GameObject {
 	void GetVertexPosition(LegoS32 p_column, LegoS32 p_row, LegoU16 p_height, Vector3* p_result);
 	void CreateMipLevels();
 	void CreateMipEdges();
+	void ComputeTileBounds();
 	void BlendSurfaceMaterials(
 		LegoS32 p_minColumn,
 		LegoS32 p_minRow,

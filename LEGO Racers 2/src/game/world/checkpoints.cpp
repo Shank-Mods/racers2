@@ -6,6 +6,7 @@
 #include "game/objects/gameeventnames.h"
 #include "game/objects/gameobjectdispatch.h"
 #include "game/objects/gameobjectfactoryregistry.h"
+#include "game/objects/gameobjectflags.h"
 #include "game/objects/gameobjectmodelbinding.h"
 #include "game/objects/gametemplateinstance.h"
 #include "game/world/checkpoints.h"
@@ -265,13 +266,11 @@ void ThePits::Destruct()
 
 // The pits always collide with racers (flag 8). Retail's inlined flag setter
 // also tests for 0x2000000, which cannot apply once 8 is set.
-// STUB: LEGORACERS2 0x00451bb0
+// FUNCTION: LEGORACERS2 0x00451bb0
 void __fastcall InitializeThePits(GameObject* p_object, void*)
 {
 	DecompThiscallFunctionVoid(&CarDisplayModelInitialize, p_object);
-	if ((p_object->m_flags & 8) != 8) {
-		p_object->m_flags |= 8;
-	}
+	HideGameObject(p_object);
 }
 
 // The pits' remove slot: the model object's removal (a jump to 0x004bcef0).

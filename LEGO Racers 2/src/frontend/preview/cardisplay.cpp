@@ -492,11 +492,11 @@ static LegoU32 __fastcall CarDisplayNameUpdate(GameObject* p_object, void*, Lego
 	CarDisplayNameObject* name = (CarDisplayNameObject*) p_object;
 	if ((name->m_state & 0x80) != 0) {
 		if ((8 & name->m_flags) == 0) {
-			name->m_flags |= 8;
+			HideGameObject(name);
 		}
 	}
-	else if ((name->m_flags & 8) != 0) {
-		name->m_flags = (name->m_flags & ~8u) | 0x02000000;
+	else {
+		ShowGameObject(name);
 	}
 	if (name->m_state & 0x100) {
 		if ((!name->m_landingFits || fabs(name->m_height - name->m_targetLow) >= 0.01f)) {
@@ -1060,7 +1060,7 @@ void CarDisplay::UpdateCarDisplayChoice(
 		tuningIndex = 0;
 	}
 	for (LegoS32 partIndex = 0; partIndex < 36; ++partIndex) {
-		((GameObject*) m_parts[partIndex])->m_flags |= 8;
+		HideGameObject((GameObject*) m_parts[partIndex]);
 	}
 	const LegoS32 groupCount = (LegoS32) g_characterPartPresets[tuningIndex].m_kind;
 	if (groupCount < 9) {

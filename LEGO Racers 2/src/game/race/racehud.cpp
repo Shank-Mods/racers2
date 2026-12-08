@@ -7,7 +7,7 @@
 // HUD routines that predate this file live elsewhere under older names:
 // ConfigureFoyerSceneObjectForController (0x0042f490, attaches a racer),
 // ResetFoyerSceneObjectForExit (0x0042f600), SetFoyerSceneObjectLayer
-// (0x004302c0), ClearFoyerSceneObjectOverlays (0x00432d90),
+// (0x004302c0), RaceHud::ClearRaceHud (0x00432d90),
 // PrepareFoyerSceneSelection (0x00433050), ResetFoyerSceneStateObjects
 // (0x00433090) in frontend/foyer/foyermanagerstate.cpp, and
 // RaceHudPositions::GetPosition (0x0042dd40, a position of the table),
@@ -61,11 +61,10 @@
 #include "game/modes/bonusgamemanager.h"
 
 // Defined with the older names listed above.
-void __fastcall RefreshSecondaryProgressWidget(void*, void*);                                // 430090
-void ClearFoyerSceneObjectOverlays(GameObject*);                                             // 432d90
-GameObject* __cdecl FindGameObjectByName(const LegoChar*, LegoU32, const LegoU32*);          // 4a37f0
-LegoU32 __fastcall CountFoyerTrackAndBonusProgress(const LegoU32*, void*);                   // 410cb0
-void* __fastcall FUN_0040b840(void*, void*);                                                 // 40b840
+void __fastcall RefreshSecondaryProgressWidget(void*, void*);                       // 430090
+GameObject* __cdecl FindGameObjectByName(const LegoChar*, LegoU32, const LegoU32*); // 4a37f0
+LegoU32 __fastcall CountFoyerTrackAndBonusProgress(const LegoU32*, void*);          // 410cb0
+void* __fastcall FUN_0040b840(void*, void*);                                        // 40b840
 
 // In game/modes/bonusgamemanager.cpp.
 void __fastcall SetBonusGameHudObjects(GameObject*, void*, const void*); // 497a90
@@ -1361,7 +1360,7 @@ LegoU32 __fastcall HUDUpdateObject(GameObject* p_object, void*, LegoFloat p_elap
 		if (hud->m_manager->m_mode == 0 && g_gameController.m_state == 4) {
 			LegoS32 lap = hud->UpdateRaceHudLapText();
 			if (lap > GetGameControllerSession()->m_unk0x14) {
-				ClearFoyerSceneObjectOverlays(hud);
+				hud->ClearRaceHud();
 				hud->m_state = 4;
 				*(LegoU32*) &hud->m_time = 0;
 				hud->ShowRaceHudDisplay();
@@ -1392,7 +1391,7 @@ LegoU32 __fastcall HUDUpdateObject(GameObject* p_object, void*, LegoFloat p_elap
 				hud->UpdateRaceHudPlace();
 			}
 			else {
-				ClearFoyerSceneObjectOverlays(hud);
+				hud->ClearRaceHud();
 				hud->m_state = 4;
 			}
 			break;
@@ -1451,7 +1450,7 @@ LegoU32 __fastcall HUDUpdateObject(GameObject* p_object, void*, LegoFloat p_elap
 		if (hud->m_progress->m_lap <= GetGameControllerSession()->m_unk0x14) {
 			return result;
 		}
-		ClearFoyerSceneObjectOverlays(hud);
+		hud->ClearRaceHud();
 		hud->m_state = 4;
 		*(LegoU32*) &hud->m_time = 0;
 		hud->ShowRaceHudDisplay();

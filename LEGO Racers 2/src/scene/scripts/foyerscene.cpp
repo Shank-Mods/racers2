@@ -4,6 +4,7 @@
 #include "frontend/foyer/controllerfoyertaskmanager.h"
 #include "frontend/foyer/foyerselectionhelpers.h"
 #include "game/controller/gamecontroller.h"
+#include "game/objects/gameobjectflags.h"
 #include "game/objects/gametemplateinstance.h"
 #include "game/session/gamecontrollersession.h"
 #include "memory/memoryheap.h"
@@ -428,9 +429,7 @@ FoyerSceneResourceView* __cdecl FindOrCreateFoyerSceneResource(const CharBuffer1
 	FoyerSceneResource* resource = new (storage) FoyerSceneResource(p_path);
 	resource->m_flags |= 0x00400000;
 	DecompThiscallVoid(&resource->m_vtable->m_initialize, resource);
-	if ((resource->m_flags & 4) == 0) {
-		resource->m_flags |= 4;
-	}
+	SetGameObjectFlag(resource, 4);
 	g_foyerSceneResourceRegistry.m_entries[g_foyerSceneResourceRegistry.m_count] = (FoyerSceneResourceView*) resource;
 	g_foyerSceneResourceRegistry.m_count++;
 	return (FoyerSceneResourceView*) resource;
@@ -542,11 +541,8 @@ void __fastcall CompleteFoyerSceneTransition(FoyerSceneResource* p_resource, voi
 	p_resource->m_unk0x58 = 0;
 	{
 		GameObject* sceneObject = GetControllerSceneObject();
-		if ((sceneObject->m_flags & 8) != 0) {
-			sceneObject->m_flags &= ~8u;
-			sceneObject->m_flags |= 0x02000000;
-		}
+		ShowGameObject(sceneObject);
 	}
 	g_unk0x00572f94 = 0;
-	p_resource->m_flags |= 4;
+	SetGameObjectFlag(p_resource, 4);
 }

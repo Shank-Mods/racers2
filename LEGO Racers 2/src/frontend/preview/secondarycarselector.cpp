@@ -19,6 +19,7 @@
 #include "game/controller/gamecontroller.h"
 #include "game/controller/gamecontrollerconfig.h"
 #include "game/objects/gameobjectdispatch.h"
+#include "game/objects/gameobjectflags.h"
 #include "game/objects/gameobjectrenderprep.h"
 #include "game/session/gamecontrollersession.h"
 #include "io/files/winfile.h"
@@ -888,9 +889,7 @@ static void __fastcall BrickManagerShutDownObject(GameObject* p_object, void*)
 // also tests for 0x2000000 after setting flag 8, which cannot apply.
 inline void HideSecondaryBuilderObject(GameObject* p_object)
 {
-	if ((p_object->m_flags & 8) != 8) {
-		p_object->m_flags |= 8;
-	}
+	HideGameObject(p_object);
 }
 
 inline void ShowSecondaryBuilderObject(GameObject* p_object)
@@ -1325,9 +1324,7 @@ void SecondaryBrickBuilder::ClearSecondaryBrickBuilder()
 	}
 	for (LegoS32 part = 0; part < 36; ++part) {
 		GameObject* object = m_wheels[part];
-		if ((object->m_flags & 8) != 8) {
-			object->m_flags |= 8;
-		}
+		HideGameObject(object);
 	}
 	ClearGrid();
 	m_heldIndex = -1;

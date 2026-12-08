@@ -176,10 +176,10 @@ LegoFloat DisplayRenderer::GetMaximumDirectionalLightIntensity()
 }
 
 // STUB: LEGORACERS2 0x004cb530
-void UpdateTerrainLodMetrics(Terrain* p_terrain)
+void Terrain::UpdateLodMetrics()
 {
 	LegoFloat zScale;
-	LegoU8* terrainBytes = (LegoU8*) p_terrain;
+	LegoU8* terrainBytes = (LegoU8*) this;
 	zScale = *(LegoFloat*) (terrainBytes + 0x140);
 	LegoFloat maximumScale = *(LegoFloat*) (terrainBytes + 0x138);
 	if (maximumScale < zScale) {
@@ -683,7 +683,7 @@ void DisplayRenderer::DrawTerrain(Terrain* p_terrain)
 	TerrainVisibilityContext* visibility = p_terrain->m_occlusion;
 	LegoS32 levelBias = 0;
 	LegoS32 visibleTiles = 0;
-	UpdateTerrainLodMetrics(p_terrain);
+	p_terrain->UpdateLodMetrics();
 	if (m_unk0x4d0 <= 3) {
 		// Low detail: one level coarser, and smaller index batches.
 		topLevel--;

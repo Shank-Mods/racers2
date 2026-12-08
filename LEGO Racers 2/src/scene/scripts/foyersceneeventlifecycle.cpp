@@ -1,6 +1,7 @@
 #include "frontend/foyer/foyerassetcache.h"
 #include "game/character/bodypartmanager.h"
 #include "game/controller/gamecontroller.h"
+#include "game/objects/gameobjectflags.h"
 #include "memory/memoryheap.h"
 #include "scene/scripts/foyersceneevents.h"
 #include "scene/scripts/foyersceneeventstate.h"
@@ -58,9 +59,7 @@ void __fastcall InitializeFoyerSceneEventState(void* p_eventStorage, void*)
 	DecompThiscallVoid(&state->m_vtable->m_initialize, state);
 	state->m_flags |= 0x00400000;
 	state->m_stateFlags &= ~2;
-	if ((state->m_flags & 4) == 0) {
-		state->m_flags |= 4;
-	}
+	SetGameObjectFlag(state, 4);
 
 	if (event->m_assetType != 0) {
 		GetFoyerAssetCache();

@@ -53,6 +53,7 @@ public:
 		LegoFloat p_bottom
 	); // 0x004c46e0
 	void FillCollisionTriangles(CollisionSimpleTriangles* p_shape, LegoS32 p_columns, LegoS32 p_rows, LegoFloat p_bottom);
+	void UpdateLodMetrics();
 	void FillCollisionCells(
 		CollisionSimpleTriangles* p_shape,
 		LegoS32 p_minColumn,
