@@ -798,7 +798,7 @@ struct CreditsStyles {
 
 // A centred style at the top of the screen (x 0.5, y 0), unclipped, with the
 // text flags 9. Retail inline code (inside the inventory entry at 0x0040c460).
-static void InitializeCreditsStyle(
+inline static void InitializeCreditsStyle(
 	CreditsTextStyle* p_style,
 	BitmapFont* p_font,
 	LegoU32 p_color,

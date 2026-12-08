@@ -38,7 +38,7 @@ static inline void SwapSpatialAxisValues(SpatialSlotNode* p_first, SpatialSlotNo
 	*first ^= *second;
 }
 
-static LegoFloat GetSpatialAxisMinimum(SpatialSlotNode* p_node, LegoBool32 p_zAxis)
+inline static LegoFloat GetSpatialAxisMinimum(SpatialSlotNode* p_node, LegoBool32 p_zAxis)
 {
 	SpatialIndexLink* link = (SpatialIndexLink*) p_node->m_value;
 	return p_zAxis ? link->m_minZ : link->m_minX;
@@ -67,7 +67,7 @@ static inline void UpdateSpatialAxisNode(SpatialSlotNode* p_node, LegoBool32 p_z
 	}
 }
 
-static void InsertSpatialAxisLink(SpatialAxisIndex* p_this, SpatialIndexLink* p_link, LegoBool32 p_zAxis)
+inline static void InsertSpatialAxisLink(SpatialAxisIndex* p_this, SpatialIndexLink* p_link, LegoBool32 p_zAxis)
 {
 	if (p_this->m_head == NULL) {
 		p_this->m_head = p_this->m_allocator->AllocateBefore(p_link, NULL);

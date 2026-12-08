@@ -62,7 +62,7 @@ static inline Vector3 MakeTerrainVertex(const Terrain* p_terrain, LegoS32 p_colu
 	return result;
 }
 
-static void CopyTerrainFallback(
+inline static void CopyTerrainFallback(
 	const Terrain* p_terrain,
 	const Vector3& p_localPosition,
 	Vector3* p_worldPosition,

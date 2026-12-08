@@ -219,7 +219,7 @@ static LegoU32 __fastcall MarkWheelContact(PhysicalLifecycleState* p_state, void
 	return 0;
 }
 
-static LegoBool32 IsContactBodyActive(GameLifecycleComponent* p_body)
+inline static LegoBool32 IsContactBodyActive(GameLifecycleComponent* p_body)
 {
 	PhysicalLifecycleState* body = (PhysicalLifecycleState*) p_body;
 	return body->GetTransformDispatch()->m_isActive(body, NULL, 0);

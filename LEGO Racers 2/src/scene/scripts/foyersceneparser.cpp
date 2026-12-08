@@ -232,7 +232,7 @@ const FoyerSceneTokenEntry* GetTokenTable(LegoU32 p_table)
 	}
 }
 
-void ReadFoyerSceneParserToken()
+inline void ReadFoyerSceneParserToken()
 {
 	FUN_0045de20(&g_foyerSceneParserCursor, g_foyerSceneParserEnd, g_foyerSceneParserToken, FALSE, TRUE, TRUE);
 }
@@ -268,12 +268,12 @@ void __fastcall EventListBuild(GameObject* p_object, void*)
 	FoyerSceneResource* resource = (FoyerSceneResource*) p_object;
 	WinFile file(resource->m_resourcePath, 0, NULL);
 	LegoU32 length = file.GetManagedSize();
-	MemoryHeap* heap = GetMemoryHeap();
+	g_foyerSceneParserBuffer =
+		(LegoChar*) GetMemoryHeap()->AllocateFromEnd(length, "cEventList::Build - temp mem buffer");
 
-	g_foyerSceneParserBuffer = (LegoChar*) heap->AllocateFromEnd(length, "cEventList: Build - temp mem buffer");
 	file.Read(g_foyerSceneParserBuffer, length, 1);
-	g_foyerSceneParserCursor = g_foyerSceneParserBuffer;
 	g_foyerSceneParserEnd = g_foyerSceneParserBuffer + length - 1;
+	g_foyerSceneParserCursor = g_foyerSceneParserBuffer;
 	g_foyerSceneParserTime = 0.0f;
 	ReadFoyerSceneParserToken();
 
@@ -284,52 +284,52 @@ void __fastcall EventListBuild(GameObject* p_object, void*)
 			DecompThiscallFunctionVoid(&ParseFoyerSceneGlobalBlock, resource);
 			break;
 		case 1:
-			ParseFoyerSceneTimeBlock(resource, NULL);
+			DecompThiscallFunctionVoid(&ParseFoyerSceneTimeBlock, resource);
 			break;
 		case 2:
 			DecompThiscallFunctionVoid(&ParseFoyerSceneSoundBlock, resource);
 			break;
-		case 3:
-			ParseFoyerSceneSubtitleBlock(resource, NULL);
+		case 5:
+			DecompThiscallFunctionVoid(&ParseFoyerSceneCinematicBlock, resource);
 			break;
 		case 4:
-			ParseFoyerSceneActorBlock(resource, NULL);
+			DecompThiscallFunctionVoid(&ParseFoyerSceneActorBlock, resource);
 			break;
-		case 5:
-			ParseFoyerSceneCinematicBlock(resource, NULL);
+		case 3:
+			DecompThiscallFunctionVoid(&ParseFoyerSceneSubtitleBlock, resource);
 			break;
 		case 27:
-			ParseFoyerSceneYesNoBlock(resource, NULL);
+			DecompThiscallFunctionVoid(&ParseFoyerSceneYesNoBlock, resource);
 			break;
 		case 29:
-			ParseFoyerSceneSavePositionsBlock(resource, NULL);
+			DecompThiscallFunctionVoid(&ParseFoyerSceneSavePositionsBlock, resource);
 			break;
 		case 34:
-			ParseFoyerSceneEffectBlock(resource, NULL);
+			DecompThiscallFunctionVoid(&ParseFoyerSceneEffectBlock, resource);
 			break;
 		case 37:
-			ParseFoyerSceneMobileBlock(resource, NULL);
+			DecompThiscallFunctionVoid(&ParseFoyerSceneMobileBlock, resource);
 			break;
 		case 38:
-			ParseFoyerSceneJibberBlock(resource, NULL);
+			DecompThiscallFunctionVoid(&ParseFoyerSceneJibberBlock, resource);
 			break;
 		case 40:
-			ParseFoyerSceneRenderSleepBlock(resource, NULL);
+			DecompThiscallFunctionVoid(&ParseFoyerSceneRenderSleepBlock, resource);
 			break;
 		case 41:
-			ParseFoyerSceneSparkyMenuBlock(resource, NULL);
+			DecompThiscallFunctionVoid(&ParseFoyerSceneSparkyMenuBlock, resource);
 			break;
 		default:
-			SkipFoyerSceneDirective(resource, NULL);
+			DecompThiscallFunctionVoid(&SkipFoyerSceneDirective, resource);
 			break;
 		}
 		ReadFoyerSceneParserToken();
 	}
 
-	heap->Free(g_foyerSceneParserBuffer);
+	GetMemoryHeap()->Free(g_foyerSceneParserBuffer);
 }
 
-// STUB: LEGORACERS2 0x0047cee0
+// FUNCTION: LEGORACERS2 0x0047cee0
 LegoBool32 __fastcall IsFoyerSceneParserAtEnd(FoyerSceneResource*, void*)
 {
 	ReadFoyerSceneParserToken();
@@ -346,7 +346,7 @@ GameObject* __fastcall ParseFoyerSceneObjectReference(FoyerSceneResource*, void*
 	return FindGameObjectByName(name.m_data, p_mode, NULL);
 }
 
-// STUB: LEGORACERS2 0x0047cfa0
+// FUNCTION: LEGORACERS2 0x0047cfa0
 LegoFloat __fastcall ParseFoyerSceneNumber(FoyerSceneResource*)
 {
 	ReadFoyerSceneParserToken();

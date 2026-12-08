@@ -8,8 +8,7 @@ LegoFloat g_spriteSineTable[256];
 // GLOBAL: LEGORACERS2 0x005790c0
 LegoU32 g_spriteSineTableInitialized;
 
-
-static LegoS32 SignedFloatBits(LegoFloat p_value)
+inline static LegoS32 SignedFloatBits(LegoFloat p_value)
 {
 	union FloatBits {
 		LegoFloat m_float;

@@ -1,7 +1,7 @@
 #include "render/core/renderer.h"
 #include "render/device/displayconfig.h"
 
-// STUB: LEGORACERS2 0x004adba0
+// FUNCTION: LEGORACERS2 0x004adba0
 void DisplayRenderer::InitializeDefaultRenderStates()
 {
 	for (LegoU32 stateIndex = 0; stateIndex < sizeOfArray(m_cachedRenderStates); ++stateIndex) {
@@ -14,35 +14,35 @@ void DisplayRenderer::InitializeDefaultRenderStates()
 		 ++textureHandleIndex) {
 		m_cachedTextureHandles[textureHandleIndex] = 0x12345678;
 	}
-	m_cachedStreamBuffer = NULL;
 	m_cachedVertexShader = 0;
+	m_cachedStreamBuffer = NULL;
 
 	if (m_device != NULL) {
-		SetCachedRenderState(D3DRS_FILLMODE, m_fillMode);
-		SetCachedRenderState(D3DRS_SHADEMODE, 2);
-		SetCachedRenderState(D3DRS_ZBIAS, 0);
-		SetCachedRenderState(D3DRS_COLORVERTEX, 0);
-		SetCachedRenderState(D3DRS_AMBIENTMATERIALSOURCE, 0);
-		SetCachedRenderState(D3DRS_DIFFUSEMATERIALSOURCE, 0);
-		SetCachedRenderState(D3DRS_SPECULARMATERIALSOURCE, 0);
-		SetCachedRenderState(D3DRS_EMISSIVEMATERIALSOURCE, 0);
+		ApplyCachedRenderState(D3DRS_FILLMODE, m_fillMode);
+		ApplyCachedRenderState(D3DRS_SHADEMODE, 2);
+		ApplyCachedRenderState(D3DRS_ZBIAS, 0);
+		ApplyCachedRenderState(D3DRS_COLORVERTEX, 0);
+		ApplyCachedRenderState(D3DRS_AMBIENTMATERIALSOURCE, 0);
+		ApplyCachedRenderState(D3DRS_DIFFUSEMATERIALSOURCE, 0);
+		ApplyCachedRenderState(D3DRS_SPECULARMATERIALSOURCE, 0);
+		ApplyCachedRenderState(D3DRS_EMISSIVEMATERIALSOURCE, 0);
 
 		if ((LegoS32) m_requestedBitDepth > 16) {
-			SetCachedRenderState(D3DRS_DITHERENABLE, 0);
+			ApplyCachedRenderState(D3DRS_DITHERENABLE, 0);
 		}
 		else {
-			SetCachedRenderState(D3DRS_DITHERENABLE, g_displayConfiguration->m_dithering);
+			ApplyCachedRenderState(D3DRS_DITHERENABLE, g_displayConfiguration->m_dithering);
 		}
 
-		SetCachedRenderState(D3DRS_CULLMODE, m_clockwiseCulling ? D3DCULL_CW : D3DCULL_CCW);
-		SetCachedRenderState(D3DRS_EDGEANTIALIAS, 0);
-		SetCachedRenderState(D3DRS_SPECULARENABLE, 0);
-		SetCachedRenderState(D3DRS_LASTPIXEL, 0);
-		SetCachedRenderState(D3DRS_FOGENABLE, 0);
-		SetCachedRenderState(D3DRS_FOGCOLOR, 0);
-		SetCachedRenderState(D3DRS_FOGTABLEMODE, 3);
-		SetCachedRenderState(D3DRS_FOGSTART, 0);
-		SetCachedRenderState(D3DRS_FOGEND, 0);
+		ApplyCachedRenderState(D3DRS_CULLMODE, m_clockwiseCulling ? D3DCULL_CW : D3DCULL_CCW);
+		ApplyCachedRenderState(D3DRS_EDGEANTIALIAS, 0);
+		ApplyCachedRenderState(D3DRS_SPECULARENABLE, 0);
+		ApplyCachedRenderState(D3DRS_LASTPIXEL, 0);
+		ApplyCachedRenderState(D3DRS_FOGENABLE, 0);
+		ApplyCachedRenderState(D3DRS_FOGCOLOR, 0);
+		ApplyCachedRenderState(D3DRS_FOGTABLEMODE, 3);
+		ApplyCachedRenderState(D3DRS_FOGSTART, 0);
+		ApplyCachedRenderState(D3DRS_FOGEND, 0);
 
 		SetCachedRenderState(D3DRS_RANGEFOGENABLE, 0);
 		SetCachedRenderState(D3DRS_FOGVERTEXMODE, 0);

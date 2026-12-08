@@ -8,7 +8,7 @@
 // length from Dot, (z * z + y * y) + x * x, which rounds differently from
 // Vector3::Normalize's (x * x + y * y) + z * z. Returns the length (0 leaves
 // the vector alone).
-static LegoFloat NormalizeByDot(Vector3* p_vector)
+inline static LegoFloat NormalizeByDot(Vector3* p_vector)
 {
 	LegoFloat length = (LegoFloat) sqrt(p_vector->Dot(p_vector));
 	if (length == 0.0f) {

@@ -210,7 +210,7 @@ void __fastcall InvokeFoyerSceneInputAction(void* p_resource, void*, LegoU32 p_i
 	DecompThiscallVoid(&dispatch[0x34 / 4], target);
 }
 
-static void InitializeFoyerSceneActionHeader(
+inline static void InitializeFoyerSceneActionHeader(
 	void* p_action,
 	const LegoU32* p_words,
 	LegoU32 p_type,

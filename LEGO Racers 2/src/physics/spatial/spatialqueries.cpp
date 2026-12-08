@@ -2,7 +2,7 @@
 
 // The retail filter matrix spans [-4, 1] on both axes. Equal original
 // filters are rejected before clamping, even when their clamped values match.
-static LegoBool32 CanPairFilters(LegoS32 p_first, LegoS32 p_second)
+inline static LegoBool32 CanPairFilters(LegoS32 p_first, LegoS32 p_second)
 {
 	static const LegoU32 filters[6][6] = {
 		{0, 0, 1, 0, 1, 0},
@@ -168,7 +168,7 @@ static inline void BuildAxisPairs(SpatialAxisIndex* p_axis, SpatialPairList* p_p
 	}
 }
 
-static LegoU32 CollectAxisCandidates(
+inline static LegoU32 CollectAxisCandidates(
 	SpatialAxisIndex* p_axis,
 	const CollisionQueryBounds* p_bounds,
 	LegoU32* p_tags,

@@ -244,7 +244,14 @@ WaterSheet::~WaterSheet()
 	m_vtable = &g_waterSheetDispatch;
 }
 
-static void AddWaterTextureSlot(ModelPrimitiveTextureRecord* p_packet, LegoU32 p_kind, LegoS32 p_texture, LegoU8 p_kindByte, LegoU8 p_flags, LegoU32 p_stageFlag)
+inline static void AddWaterTextureSlot(
+	ModelPrimitiveTextureRecord* p_packet,
+	LegoU32 p_kind,
+	LegoS32 p_texture,
+	LegoU8 p_kindByte,
+	LegoU8 p_flags,
+	LegoU32 p_stageFlag
+)
 {
 	RendererDefaultRecord* defaults = &((RendererDrawPacketView*) p_packet)->m_defaults;
 	LegoS16 count = (LegoS16) defaults->m_unk0x04;
