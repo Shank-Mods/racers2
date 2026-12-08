@@ -13,7 +13,6 @@
 
 #include <stddef.h>
 
-LegoU32 __fastcall GetFoyerInputMask(SecondaryManagerMediaState* p_mediaState, void* p_unusedEdx);
 void __fastcall ResetFoyerSceneSelection(GameObject*, void*);
 void __fastcall CompleteFoyerSceneTransition(FoyerSceneResource*, void*); // 47fb70
 void __fastcall ResetFoyerSceneEventResetObject(GameObject*);
@@ -69,17 +68,16 @@ void __fastcall UpdateFoyerSceneAction(FoyerSceneActionView* p_action, void*)
 
 } // namespace
 
-// STUB: LEGORACERS2 0x0042b330
-LegoU32 __fastcall GetFoyerInputMask(SecondaryManagerMediaState* p_state, void*)
+// FUNCTION: LEGORACERS2 0x0042b330
+LegoU32 SecondaryManagerMediaState::GetFoyerInputMask()
 {
 	LegoU32 mask = 0;
-	LegoU32 i;
-	p_state->Refresh(0xffffffff);
-	for (i = 0; i < 4; ++i) {
+	Refresh(0xffffffff);
+	for (LegoS32 i = 0; i < 4; ++i) {
 		// The held button bits (slot +0x0), not the stick directions (+0x8):
 		// bit 0 (Enter) fast-forwards a scene, 0x202 skips it.
-		if (p_state->IsSlotEnabled(i) && i != 3) {
-			mask |= p_state->GetSlot(i)->m_resourceId;
+		if (IsSlotEnabled(i) && i != 3) {
+			mask |= m_slots[i].m_resourceId;
 		}
 	}
 	return mask;
@@ -151,7 +149,7 @@ void __fastcall DispatchDueFoyerSceneActions(FoyerSceneResource* p_resource, voi
 
 	if (p_resource->m_unk0x9c8 != 0) {
 		LegoU32 mask =
-			GetFoyerInputMask(((SecondaryManager*) g_gameController.m_secondaryManager)->m_unk0x78, NULL) & 0x202;
+			((SecondaryManager*) g_gameController.m_secondaryManager)->m_unk0x78->GetFoyerInputMask() & 0x202;
 		LegoU32* inputLatch = (LegoU32*) ((LegoU8*) p_resource + 0x9d0);
 		LegoU32 mode = *(LegoU32*) ((LegoU8*) p_resource + 0xa3c);
 		if (mask == 0) {

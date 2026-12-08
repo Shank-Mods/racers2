@@ -146,6 +146,7 @@ struct SecondaryManagerMediaState {
 	LegoBool32 HasActiveSlot();
 	SecondaryManagerMediaSlot* GetSlot(LegoU32 p_index);
 	void Refresh(LegoU32 p_mask);
+	LegoU32 GetFoyerInputMask();
 };
 
 DECOMP_SIZE_ASSERT(SecondaryManagerMediaSlot, 0x10);

@@ -9,7 +9,6 @@
 #include "scene/effects/secondaryfxmanager.h"
 #include "scene/scripts/foyerscene.h"
 
-LegoU32 __fastcall GetFoyerInputMask(SecondaryManagerMediaState*, void*);
 void* __cdecl GetControllerTaskManager();
 void __fastcall SetFoyerSceneAnimationMode(FoyerSceneResource*, void*, LegoU32 p_modeBits);
 
@@ -37,7 +36,7 @@ void __fastcall SetFoyerSceneInputAnimationState(GameObject* p_object, void*, Le
 void __fastcall UpdateFoyerSceneInputMode(FoyerSceneResource* p_resource, void*, LegoFloat* p_elapsedSeconds)
 {
 	SecondaryManager* secondary = (SecondaryManager*) g_gameController.m_secondaryManager;
-	LegoU32 pressed = DecompThiscallFunction(&GetFoyerInputMask, secondary->m_unk0x78) & 1;
+	LegoU32 pressed = secondary->m_unk0x78->GetFoyerInputMask() & 1;
 	LegoU32* state = (LegoU32*) ((LegoU8*) p_resource + 0xa10);
 	LegoFloat* elapsed = (LegoFloat*) ((LegoU8*) p_resource + 0xa18);
 
