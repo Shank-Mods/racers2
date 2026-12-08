@@ -15,7 +15,6 @@
 #include <string.h>
 
 void __fastcall LoadFoyerScene(FoyerSceneResourceView*, void*, GameObject*, LegoU32); // 47fa00
-LegoS32 __fastcall GetModelPointSortKey(DisplayRenderer*, void*, const Vector3*);    // 4bdf00
 
 // A script trigger ("cScriptTrigger", type 0xb; PS2 ScriptTrigger): a sphere
 // in the foyer. While the player stands inside it a button prompt shows, and
@@ -270,7 +269,7 @@ static void __fastcall DrawScriptTrigger(GameObject* p_object, void*)
 
 	LegoU8* prompt = *(LegoU8**) ((LegoU8*) GetControllerSceneObject() + 0x7c);
 	*(Vector3*) (prompt + 0x10) = position;
-	LegoS32 sortKey = GetModelPointSortKey(g_displayRenderer, NULL, &position);
+	LegoS32 sortKey = g_displayRenderer->GetZOrder(&position);
 	RendererLookupTableState* queue = g_displayRenderer->m_drawLookupTables[1];
 	typedef void(__fastcall * Insert)(RendererLookupTableState*, void*, LegoU32, LegoU32, LegoU32, LegoS32);
 	(*(const Insert*) queue->m_vtable)(queue, NULL, 2, 0, (LegoU32) prompt, sortKey);

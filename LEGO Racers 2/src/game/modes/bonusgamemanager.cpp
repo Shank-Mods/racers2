@@ -46,7 +46,6 @@
 
 extern "C" int __cdecl _purecall(void);
 
-LegoS32 __fastcall GetModelPointSortKey(DisplayRenderer*, void*, const Vector3*);                    // 4bdf00
 void __fastcall PrepareFoyerSceneSelection(void*, void*, GameObject*);                               // 433050
 void __fastcall ResetFoyerSceneStateObjects(GameObject*, void*);                                     // 433090
 void __fastcall RefreshSecondaryModeWidgets(void*, void*);                                           // 433130
@@ -1909,7 +1908,7 @@ void __fastcall DrawSandyBonusGame(GameObject* p_object, void*)
 	position.m_y = 3.0f + position.m_y;
 	LegoU8* marker = (LegoU8*) ((ControllerSceneObject*) GetControllerSceneObject())->m_secondaryObject;
 	*(Vector3*) (marker + 0x10) = position;
-	LegoS32 sortKey = GetModelPointSortKey(g_displayRenderer, NULL, &position);
+	LegoS32 sortKey = g_displayRenderer->GetZOrder(&position);
 	typedef void(__fastcall * Insert)(RendererLookupTableState*, void*, LegoU32, LegoU32, void*, LegoS32);
 	RendererLookupTableState* queue = g_displayRenderer->m_drawLookupTables[1];
 	DecompThiscallVoid((const Insert*) queue->m_vtable, queue, 2, 0, (void*) marker, sortKey);

@@ -707,12 +707,12 @@ void __fastcall DrawLightning(GameObject* p_object, void*)
 		return;
 	}
 	if (lightning->m_flares[0] != NULL) {
-		QueueLightningDraw(5, lightning, DecompThiscallFunction(&GetModelPointSortKey, g_displayRenderer, &lightning->m_data.m_start));
+		QueueLightningDraw(5, lightning, g_displayRenderer->GetZOrder(&lightning->m_data.m_start));
 		if (lightning->m_flares[0] != NULL) {
 			QueueLightningDraw(
 				2,
 				lightning->m_flares[0],
-				DecompThiscallFunction(&GetModelPointSortKey, g_displayRenderer, &lightning->m_data.m_start)
+				g_displayRenderer->GetZOrder(&lightning->m_data.m_start)
 			);
 		}
 	}
@@ -720,7 +720,7 @@ void __fastcall DrawLightning(GameObject* p_object, void*)
 		QueueLightningDraw(
 			2,
 			lightning->m_flares[1],
-			DecompThiscallFunction(&GetModelPointSortKey, g_displayRenderer, &lightning->m_data.m_end)
+			g_displayRenderer->GetZOrder(&lightning->m_data.m_end)
 		);
 	}
 }

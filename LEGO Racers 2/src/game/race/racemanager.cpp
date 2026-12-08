@@ -1554,7 +1554,7 @@ void __fastcall QueueStartLightParticles(void* p_listener, void*)
 		return;
 	}
 	const Vector3* position = &lights->m_particles[0]->m_position;
-	LegoS32 sortKey = GetModelPointSortKey(g_displayRenderer, NULL, position);
+	LegoS32 sortKey = g_displayRenderer->GetZOrder(position);
 	if (lights->m_particleCount != 6) {
 		return;
 	}

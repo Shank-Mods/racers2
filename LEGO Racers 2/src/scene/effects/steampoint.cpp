@@ -330,7 +330,7 @@ static void __fastcall DrawSteamPoint(GameObject* p_object, void*)
 			return;
 		}
 	}
-	LegoS32 sortKey = GetModelPointSortKey(g_displayRenderer, NULL, &steam->m_data.m_position);
+	LegoS32 sortKey = g_displayRenderer->GetZOrder(&steam->m_data.m_position);
 	RendererLookupTableState* queue = g_displayRenderer->m_drawLookupTables[0];
 	typedef void(__fastcall * Insert)(RendererLookupTableState*, void*, LegoU32, LegoU32, LegoU32, LegoS32);
 	DecompThiscallVoid((const Insert*) queue->m_vtable, queue, 5, 0, (LegoU32) steam, sortKey);

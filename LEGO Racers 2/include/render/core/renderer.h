@@ -83,6 +83,8 @@ struct RendererAuxiliaryResourceRecord;
 struct RendererMaterialProperties;
 class DisplayRenderer {
 public:
+	LegoS32 GetZOrder(const Vector3* p_point);
+	LegoS32 GetZOrder(LegoFloat p_depth);
 	void RegisterResourceCallback(const LegoChar* p_path, RendererAuxiliaryResourceCallback p_callback);
 	void ReleaseSharedShadowGeometry();
 	void ResampleBitmapImage(const BitmapImage* p_source, BitmapImage* p_destination);

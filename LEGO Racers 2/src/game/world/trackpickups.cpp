@@ -1178,7 +1178,7 @@ static void __fastcall DrawGoldenBrick(GameObject* p_object, void*)
 		phase += 4.0f;
 	}
 
-	LegoS32 sortKey = GetModelPointSortKey(g_displayRenderer, NULL, GetPickupPosition(brick));
+	LegoS32 sortKey = g_displayRenderer->GetZOrder(GetPickupPosition(brick));
 	QueuePickupDraw(5, NULL, brick, sortKey);
 }
 
@@ -1725,7 +1725,7 @@ void __fastcall RegisterWeaponPickup(WeaponsManager* p_manager, void*, GameObjec
 // STUB: LEGORACERS2 0x004911e0
 void WeaponsManager::QueueWeaponPickupDraw(GameObject* p_pickup)
 {
-	LegoS32 sortKey = DecompThiscallFunction(&GetModelPointSortKey, g_displayRenderer, GetPickupPosition(p_pickup));
+	LegoS32 sortKey = g_displayRenderer->GetZOrder(GetPickupPosition(p_pickup));
 	QueuePickupDraw(4, p_pickup, &m_pickupBands, sortKey);
 }
 
