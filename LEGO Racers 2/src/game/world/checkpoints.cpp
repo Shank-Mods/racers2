@@ -841,7 +841,7 @@ static LegoU32 __fastcall UpdateCheckPointSupervisor(GameObject* p_object, void*
 // Retail 0x004bc580 is the already matched FUN_004bc580 (cardisplay.cpp),
 // which stores the gate at +0x68 + index * 4, the same slot as below.
 void __fastcall FUN_004bc580(void* p_this, void*, void* p_entry);
-void CheckPointSupervisor::RegisterCheckPoint(CheckPoint* p_checkPoint)
+inline void CheckPointSupervisor::RegisterCheckPoint(CheckPoint* p_checkPoint)
 {
 	FUN_004bc580(this, NULL, p_checkPoint);
 }

@@ -71,7 +71,7 @@ BitmapFontSet::BitmapFontSet()
 	}
 }
 
-// STUB: LEGORACERS2 0x0042ce80
+// FUNCTION: LEGORACERS2 0x0042ce80
 BitmapFontSet::~BitmapFontSet()
 {
 	ReleaseAll();
@@ -131,7 +131,7 @@ void BitmapFontSet::Release(LegoU32 p_mode)
 	}
 }
 
-void BitmapFontSet::ReleaseAll()
+inline void BitmapFontSet::ReleaseAll()
 {
 	for (LegoS32 index = 3; index >= 0; index--) {
 		BitmapFont* font = m_fonts[index];

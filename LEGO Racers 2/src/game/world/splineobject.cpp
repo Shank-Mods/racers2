@@ -90,7 +90,7 @@ static const GameObjectDispatchView g_splineObjectDispatch = {
 	&GameObjectBaseNoOpOneArgument
 };
 
-void SplineObject::CopySegments(const SplineTemplate* p_template)
+inline void SplineObject::CopySegments(const SplineTemplate* p_template)
 {
 	for (LegoS32 segment = 0; segment < m_segmentCount; segment++) {
 		m_segments[segment] = p_template->m_segments[segment];

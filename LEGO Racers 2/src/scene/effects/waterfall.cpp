@@ -225,7 +225,7 @@ WaterFall::WaterFall(WaterFallTemplate* p_template) : GameObject(e_gameObjectCla
 	m_center.m_z = 0.0f;
 }
 
-void WaterFall::FindNamedObjects()
+inline void WaterFall::FindNamedObjects()
 {
 	m_model = m_data.m_modelName.m_data[0] != '\0' ? FindGameObjectByName(m_data.m_modelName.m_data, 1, NULL) : NULL;
 	m_sheet = m_data.m_sheetName.m_data[0] != '\0' ? FindGameObjectByName(m_data.m_sheetName.m_data, 1, NULL) : NULL;
