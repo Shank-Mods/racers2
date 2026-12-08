@@ -206,11 +206,12 @@ void __fastcall ParseFoyerSceneGlobalBlock(FoyerSceneResource* p_resource, void*
 			*(LegoU32*) (bytes + 0x9d4) = (LegoU32) car;
 			Matrix3 rotation;
 			rotation.FUN_004a4d30((LegoFloat*) ((LegoU8*) car + 0x64));
-			// Retail keeps the first column.
+			// Retail keeps the third column (the car's forward axis, matrix
+			// +0x8/+0x14/+0x20). Nothing reads it back.
 			LegoFloat* column = (LegoFloat*) (bytes + 0x9d8);
-			column[0] = rotation.m_values[0][0];
-			column[1] = rotation.m_values[1][0];
-			column[2] = rotation.m_values[2][0];
+			column[0] = rotation.m_values[0][2];
+			column[1] = rotation.m_values[1][2];
+			column[2] = rotation.m_values[2][2];
 			break;
 		}
 		case 10:
