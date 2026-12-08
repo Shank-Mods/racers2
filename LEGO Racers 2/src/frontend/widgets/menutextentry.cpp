@@ -592,7 +592,11 @@ void MenuTextEntry::HandleKeyboardInput(LegoU32* p_result, LegoS32* p_row, LegoS
 		targetColumn = 0;
 	}
 	else if (targetColumn == -1) {
-		const LegoU16* keyName = GetMenuInputName(1, &scanCode);
+		// A {fallback, code} binding: no fallback direction, the key's scan code.
+		LegoS32 binding[2];
+		binding[0] = 0;
+		binding[1] = scanCode;
+		const LegoU16* keyName = GetMenuInputName(1, binding);
 		if (keyName == NULL || keyName[0] == 0 || keyName[1] != 0) {
 			return;
 		}

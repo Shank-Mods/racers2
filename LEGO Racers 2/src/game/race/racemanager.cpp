@@ -1807,6 +1807,20 @@ void __fastcall RemoveStartLightsManager(GameObject* p_object, void*)
 	g_displayRenderer->ReleaseTextureResourceReference(lights->m_flareTexture, 1);
 }
 
+// The countdown sounds take the usual in-game template, but are not
+// positional (+0xd8 is 0 in retail's two templates): they are heard at full
+// volume wherever the racer is, not from the start gate's position.
+inline static AudioSourceTemplate MakeStartLightSoundTemplate(
+	const CharBuffer24& p_ownerName,
+	const CharBuffer24& p_sourceName,
+	const CharBuffer128& p_path
+)
+{
+	AudioSourceTemplate source = MakeAudioSourceTemplate(p_ownerName, p_sourceName, p_path);
+	source.m_flags[1] = 0;
+	return source;
+}
+
 // Registers the countdown sounds ("321" and "Go") once and keeps their
 // source records. PS2 StartLightsManager::LoadStartSounds. Retail keeps the
 // paths and templates as function-local statics (guard byte 0x0055e400).
@@ -1821,8 +1835,8 @@ void StartLightsManager::LoadSounds()
 	CharBuffer24 goName("Go");
 	static CharBuffer128 countPath("Game Data\\sounds\\common\\321.vag");
 	static CharBuffer128 goPath("Game Data\\sounds\\common\\Go.vag");
-	static AudioSourceTemplate count = MakeAudioSourceTemplate(m_first, countName, countPath);
-	static AudioSourceTemplate go = MakeAudioSourceTemplate(m_first, goName, goPath);
+	static AudioSourceTemplate count = MakeStartLightSoundTemplate(m_first, countName, countPath);
+	static AudioSourceTemplate go = MakeStartLightSoundTemplate(m_first, goName, goPath);
 	DecompThiscallVoid(&audio->m_vtable->m_addSource, audio, (const LegoU32*) &count, (LegoU32) this, 0);
 	DecompThiscallVoid(&audio->m_vtable->m_addSource, audio, (const LegoU32*) &go, (LegoU32) this, 0);
 	m_countSound = DecompThiscall(&audio->m_vtable->m_findSource, audio, (LegoU32) this, (LPCSTR) countName.m_data);
