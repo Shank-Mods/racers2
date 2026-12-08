@@ -1,5 +1,6 @@
 #include "frontend/dialogue/npctextmanager.h"
 
+#include "decompthiscallwide.h"
 #include "frontend/foyer/foyerselectionhelpers.h"
 #include "frontend/overlay/globaloverlaymanager.h"
 #include "frontend/overlay/textboxmanager.h"
@@ -50,9 +51,9 @@ GameObject* __fastcall ConfigureNpcTextBox(
 		return NULL;
 	}
 
-	InitializeNestedNpcTextBox(
+	DecompThiscallFunctionVoid(
+		&InitializeNestedNpcTextBox,
 		nested,
-		NULL,
 		p_text,
 		p_firstMetrics,
 		p_secondMetrics,
@@ -325,9 +326,9 @@ void __fastcall SetNpcTextManagerTextByName(
 	DecompThiscallFunction(&FindNpcTextStringByName, g_gameController.m_localizedStrings, p_name, &text);
 	manager->m_value = p_duration;
 	manager->m_selectedIndex = p_mode;
-	manager->m_textObject = ConfigureNpcTextBox(
+	manager->m_textObject = DecompThiscallFunction(
+		&ConfigureNpcTextBox,
 		manager->m_nestedTextManager,
-		NULL,
 		text,
 		firstMetrics,
 		secondMetrics,

@@ -35,7 +35,6 @@ void __fastcall RemoveThePits(GameObject*, void*);
 // under its disk sensor, bounces off what it hits and explodes after five
 // seconds, fifty bounces or 1000 units from its owner.
 
-GameObject* __fastcall ConstructDiskSensor(void*, void*); // 48d590
 
 // One point of the trail, written every update at the disk's position.
 struct SlizerTrailPoint {
@@ -221,8 +220,7 @@ void __fastcall InitializeWeaponSlizer(GameObject* p_weapon, void*)
 				g_displayRenderer->CreateTextureResource(g_slizerTextures.m_paths[1], 0, -1, 1, 1);
 		}
 		LoadSlizerSounds(p_weapon, NULL);
-		void* storage = AllocateHeapMemory(0x1a0);
-		GameObject* object = (storage != NULL) ? ConstructDiskSensor(storage, NULL) : NULL;
+		GameObject* object = new DiskSensor();
 		*sensor = object;
 		object->m_flags |= 0x400000;
 	}
@@ -611,7 +609,7 @@ LegoU32 __fastcall ApplyWeaponSlizerForces(GameObject* p_weapon, void*)
 	slizer->m_targetUp = hit.m_normal;
 	LegoFloat depth = hit.m_penetration - 1.2f;
 	DiskSensor* sensor = (DiskSensor*) slizer->m_sensor;
-	Vector3 target = *BodyPosition(&sensor->m_physical);
+	Vector3 target = *BodyPosition((PhysicalLifecycleState*) sensor);
 	target.m_x += -depth * sensor->m_direction.m_x;
 	target.m_y += -depth * sensor->m_direction.m_y;
 	target.m_z += -depth * sensor->m_direction.m_z;
@@ -966,12 +964,12 @@ void __fastcall PlaceDiskSensor(
 	direction->m_y -= side.m_y * along;
 	direction->m_z -= along * side.m_z;
 	direction->Normalize();
-	Vector3* position = &sensor->m_physical.m_position;
+	Vector3* position = &sensor->m_position;
 	*position = *p_position;
 	position->m_x += direction->m_x + direction->m_x;
 	position->m_y += direction->m_y + direction->m_y;
 	position->m_z += direction->m_z + direction->m_z;
-	sensor->m_physical.m_orientation.SetQuaternionFromTwoVectors(&yAxis, direction);
+	sensor->m_orientation.SetQuaternionFromTwoVectors(&yAxis, direction);
 	((DiskSensor*) p_sensor)->ResetDiskSensorHit();
 }
 

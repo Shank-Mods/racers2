@@ -1,3 +1,4 @@
+#include "decompthiscallwide.h"
 #include "frontend/menu/menubackground.h"
 #include "frontend/menu/menumanager.h"
 #include "frontend/menu/menumanagercurrentaction.h"
@@ -144,7 +145,7 @@ void __fastcall BeginMenuManagerMode(MenuManager* p_manager, void*, LegoU32 p_ac
 	DecompThiscallFunctionVoid(&PushMenuManagerActionState, p_manager, p_action, p_value, 1);
 }
 
-// STUB: LEGORACERS2 0x00423640
+// FUNCTION: LEGORACERS2 0x00423640
 void __fastcall BeginMenuManagerChoice(
 	MenuManager* p_manager,
 	void*,
@@ -158,9 +159,9 @@ void __fastcall BeginMenuManagerChoice(
 {
 	LegoU8* manager = (LegoU8*) p_manager;
 	if (*(LegoU32*) (manager + 0x208) == 0) {
-		InitializeMenuChoiceSelectorFromMode(
+		DecompThiscallFunctionVoid(
+			&InitializeMenuChoiceSelectorFromMode,
 			p_manager->m_extraChoiceSelector,
-			NULL,
 			0xffffffff,
 			p_position,
 			p_selection,

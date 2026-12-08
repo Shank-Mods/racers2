@@ -36,13 +36,13 @@ struct ThrusterMobileTemplate {
 };
 DECOMP_SIZE_ASSERT(ThrusterMobileTemplate, 0x100);
 
-struct ThrusterMobile : GameObject {
+struct ThrusterMobile : FoyerModelRenderObject {
+	ThrusterMobile(ThrusterMobileTemplate* p_template);
 	void Destruct();
 
 	PhysicalLifecycleState* GetLifecycle() { return (PhysicalLifecycleState*) ((LegoU8*) this + 0x58); }
 	LegoU32 FindMarkerPosition(Vector3* p_position, const LegoChar* p_textureName);
 
-	undefined m_model[0x180 - 0x58]; // 0x058, the physical model object's state
 	LegoU32 m_markersPlaced;         // 0x180
 	SteamPoint* m_firstSteam;        // 0x184
 	SteamPoint* m_secondSteam;       // 0x188
@@ -131,18 +131,17 @@ static const FoyerModelRenderDispatch g_thrusterMobileDispatch = {
 	&GetThrusterMobileTypeAddress
 };
 
-// STUB: LEGORACERS2 0x00451cd0
-ThrusterMobile* __fastcall ConstructThrusterMobile(ThrusterMobile* p_object, void*, ThrusterMobileTemplate* p_template)
+// FUNCTION: LEGORACERS2 0x00451cd0
+ThrusterMobile::ThrusterMobile(ThrusterMobileTemplate* p_template)
+	: FoyerModelRenderObject(e_gameObjectClass9, &p_template->m_base.m_base)
 {
-	ConstructFoyerModelRenderObject(p_object, NULL, e_gameObjectClass9, &p_template->m_base.m_base);
-	p_object->m_markersPlaced = 0;
-	memcpy(p_object->m_thrusterFlareColor, p_template->m_thrusterFlareColor, 4);
-	memcpy(p_object->m_steamColor, p_template->m_steamColor, 4);
-	memcpy(p_object->m_flareColor, p_template->m_flareColor, 4);
-	p_object->m_flareKind = p_template->m_flareKind;
-	p_object->m_vtable = &g_thrusterMobileDispatch.m_object;
-	p_object->GetLifecycle()->m_base.m_vtable = (const GameLifecycleDispatchView*) &g_thrusterMobileLifecycleDispatch;
-	return p_object;
+	m_markersPlaced = 0;
+	memcpy(m_thrusterFlareColor, p_template->m_thrusterFlareColor, 4);
+	memcpy(m_steamColor, p_template->m_steamColor, 4);
+	memcpy(m_flareColor, p_template->m_flareColor, 4);
+	m_flareKind = p_template->m_flareKind;
+	m_vtable = &g_thrusterMobileDispatch.m_object;
+	GetLifecycle()->m_base.m_vtable = (const GameLifecycleDispatchView*) &g_thrusterMobileLifecycleDispatch;
 }
 
 
@@ -346,11 +345,7 @@ static GameObject* __fastcall ConstructThrusterMobileFromFactory(
 	GameObjectTemplate* p_template
 )
 {
-	void* storage = AllocateHeapMemory(sizeof(ThrusterMobile));
-	if (storage == NULL) {
-		return NULL;
-	}
-	return ConstructThrusterMobile((ThrusterMobile*) storage, NULL, (ThrusterMobileTemplate*) p_template);
+	return new ThrusterMobile((ThrusterMobileTemplate*) p_template);
 }
 
 // Retail 0x00452350 (lifecycle slot +0x48; inside the inventory entry at 0x00452330).

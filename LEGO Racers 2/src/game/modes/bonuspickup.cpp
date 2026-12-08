@@ -195,15 +195,13 @@ void WeaponsManager::QueueBonusPickupDraw(GameObject* p_pickup)
 }
 
 // Retail builds the type word with GameObjectType's constructor (0x00401410).
-// STUB: LEGORACERS2 0x00495b10
-BonusPickup* __fastcall ConstructBonusPickup(BonusPickup* p_object, void*, GameObjectTemplate* p_template)
+// FUNCTION: LEGORACERS2 0x00495b10
+BonusPickup::BonusPickup(GameObjectTemplate* p_template) : FoyerModelRenderObject(e_gameObjectClass10, p_template)
 {
-	ConstructFoyerModelRenderObject(p_object, NULL, e_gameObjectClass10, p_template);
-	p_object->m_vtable = &g_bonusPickupDispatch.m_object;
-	p_object->m_state = BonusPickup::e_stateOff;
-	p_object->m_bonusModel = NULL;
-	GetObjectLifecycle(p_object)->m_base.m_vtable = (const GameLifecycleDispatchView*) &g_bonusPickupLifecycleDispatch;
-	return p_object;
+	m_vtable = &g_bonusPickupDispatch.m_object;
+	m_state = e_stateOff;
+	m_bonusModel = NULL;
+	GetObjectLifecycle(this)->m_base.m_vtable = (const GameLifecycleDispatchView*) &g_bonusPickupLifecycleDispatch;
 }
 
 // FUNCTION: LEGORACERS2 0x00495b50
@@ -236,14 +234,7 @@ static void __fastcall InitializeBonusPickup(GameObject* p_object, void*)
 		const LegoChar* modelPath = *(const LegoChar**) ((LegoU8*) g_gameController.m_bonusGameManager + 0xdc);
 		CharBuffer128 path(modelPath);
 		memcpy(g_bonusPickupModelTemplate.m_path, path.m_data, sizeof(g_bonusPickupModelTemplate.m_path));
-		void* storage = AllocateHeapMemory(0x180);
-		pickup->m_bonusModel = storage != NULL ? ConstructFoyerModelRenderObject(
-													 (GameObject*) storage,
-													 NULL,
-													 e_gameObjectClass8,
-													 &g_bonusPickupModelTemplate.m_base
-												 )
-											   : NULL;
+		pickup->m_bonusModel = new FoyerModelRenderObject(e_gameObjectClass8, &g_bonusPickupModelTemplate.m_base);
 		pickup->m_bonusModel->m_flags |= 0x400000;
 
 		Vector3 position = *GetObjectPosition(pickup);
@@ -477,11 +468,7 @@ static GameObject* __fastcall ConstructBonusPickupFromFactory(
 	GameObjectTemplate* p_template
 )
 {
-	void* storage = AllocateHeapMemory(sizeof(BonusPickup));
-	if (storage == NULL) {
-		return NULL;
-	}
-	return ConstructBonusPickup((BonusPickup*) storage, NULL, p_template);
+	return new BonusPickup(p_template);
 }
 
 // Retail 0x004964b0 (lifecycle slot +0x2c; inside the inventory entry at 0x00496490).

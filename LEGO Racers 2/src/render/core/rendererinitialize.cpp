@@ -1,6 +1,7 @@
 #include "core/application/application.h"
 #include "core/application/commandline.h"
 #include "core/runtime/startup.h"
+#include "decompthiscallwide.h"
 #include "memory/memoryblock.h"
 #include "memory/memoryheap.h"
 #include "platform/system/platformfpu.h"
@@ -39,9 +40,9 @@ typedef void(__fastcall* InitializeTexture)(
 inline void InitializeRendererTexture(DisplayRenderer* p_renderer, LegoU32 p_record)
 {
 	void** table = (void**) p_renderer->m_vtable;
-	InitializeTexture initialize = (InitializeTexture) table[0xd4 / sizeof(void*)];
+	const InitializeTexture* initialize = (const InitializeTexture*) &table[0xd4 / sizeof(void*)];
 	LegoBool32 initialized;
-	initialize(p_renderer, NULL, 1, p_record, 4, 4, 1, &initialized, 0);
+	DecompThiscallVoid(initialize, p_renderer, 1, p_record, 4, 4, 1, &initialized, 0);
 }
 
 typedef void(__fastcall* ReleaseObject)(void* p_object, void* p_edx);

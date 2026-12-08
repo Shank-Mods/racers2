@@ -1,3 +1,4 @@
+#include "decompconstruct.h"
 #include "floatorder.h"
 #include "core/application/application.h"
 #include "core/strings/charbuffer24.h"
@@ -86,7 +87,7 @@ struct TrackModelObject : GameObject {
 
 	void ConstructModel(GameObjectTemplate* p_template)
 	{
-		ConstructCarDisplayModelObject((CarDisplayModelObject*) this, NULL, e_gameObjectClass9, p_template);
+		DECOMP_CONSTRUCT(this, CarDisplayModelObject, (e_gameObjectClass9, p_template));
 	}
 	GameObjectModelBinding* GetBinding() { return (GameObjectModelBinding*) m_unk0x48; }
 };
@@ -229,7 +230,7 @@ static const TrackModelTargetDispatch g_thePitsTargetDispatch = {
 	 CHECKPOINT_CALLBACK(&GameObjectBaseNoOp)}
 };
 
-// STUB: LEGORACERS2 0x00451b30
+// FUNCTION: LEGORACERS2 0x00451b30
 ThePits* ThePits::Construct(GameObjectTemplate* p_template)
 {
 	ConstructModel(p_template);
