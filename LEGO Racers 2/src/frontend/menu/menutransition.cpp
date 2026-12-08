@@ -54,6 +54,7 @@ void MenuManager::ResetSecondaryMenuAction(LegoU32 p_action)
 	DecompThiscallFunctionVoid(&BeginMenuManagerMode, this, p_action, 0);
 }
 
+// PS2 cMenuManager::FinishMenu.
 // FUNCTION: LEGORACERS2 0x0041de70
 void MenuManager::BeginTransition(LegoU32 p_pop)
 {

@@ -292,6 +292,7 @@ void MenuChoiceSelector::UpdateMenuChoiceSelectorHover(LegoS32* p_output, MenuNa
 	}
 }
 
+// PS2 cMenuManager::SaveMenuData.
 // STUB: LEGORACERS2 0x00422710
 void MenuManager::UpdateCurrentAction()
 {

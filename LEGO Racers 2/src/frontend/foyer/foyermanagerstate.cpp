@@ -126,7 +126,7 @@ void __fastcall CompleteFoyerSessionTransition(void* p_settings, void*)
 	((FoyerManager*) g_gameController.m_foyerManager)->SetSceneTransition(1);
 	*(LegoS32*) ((LegoU8*) p_settings + 0x1de8) = 3;
 	DecompThiscallFunctionVoid(&EnterSecondaryManagerMode, g_gameController.m_secondaryManager, 0x2e);
-	DecompThiscallFunctionVoid(&SetNpcTextManagerText, g_gameController.m_npcTextManager, 0, 0x35, -1.0f, 0);
+	((NpcTextManager*) g_gameController.m_npcTextManager)->SetText(0, 0x35, -1.0f, 0);
 }
 
 // STUB: LEGORACERS2 0x00429790
@@ -262,6 +262,7 @@ void __fastcall ResetFoyerSceneStateObjects(GameObject* p_state, void*)
 	}
 }
 
+// PS2 cFoyerManager::EndFoyer.
 // FUNCTION: LEGORACERS2 0x0043aa60
 void FoyerManager::ExitScene()
 {

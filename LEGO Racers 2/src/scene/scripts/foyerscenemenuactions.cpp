@@ -125,6 +125,7 @@ void __fastcall ResetSecondaryManagerModeStateAtEntry(void* p_state, void*)
 	ResetSecondaryManagerModeState(p_state, NULL);
 }
 
+// PS2 cMenuManager::PushMenu.
 // STUB: LEGORACERS2 0x0041dbf0
 void MenuManager::PushActionState(LegoU32 p_action, LegoU32 p_value, LegoU32 p_state)
 {
@@ -139,6 +140,7 @@ void __fastcall BeginMenuManagerMode(MenuManager* p_manager, void*, LegoU32 p_ac
 	p_manager->PushActionState(p_action, p_value, 1);
 }
 
+// PS2 cMenuManager::StartYesNoSubMenu.
 // FUNCTION: LEGORACERS2 0x00423640
 void MenuManager::BeginChoice(const LegoFloat* p_position, LegoU32 p_selection, LegoU32 p_mode, LegoU32 p_left, LegoU32 p_right, LegoU32 p_widget)
 {

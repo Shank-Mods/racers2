@@ -1,4 +1,5 @@
 #include "frontend/foyer/foyermanager.h"
+#include "frontend/dialogue/npctextmanager.h"
 
 #include "audio/service/audioservice.h"
 #include "core/application/application.h"
@@ -38,7 +39,6 @@ LegoS32 __fastcall CheckFoyerHotSpotActivation(void*, void*, const LegoFloat* p_
 void __stdcall FoyerManagerSetChallengePositions(LegoU32 p_value);                      // 43b1f0
 void __fastcall StartFoyerSceneSelectionTransition(FoyerManager*, void*, LegoU32 p_state);
 void __fastcall StartControllerMusic(GameController*, void*, LegoS32, LegoS32); // 40a290
-void __fastcall ClearFoyerNpcText(GameObject*, void*);                          // 460070
 void ApplicationNoOp();
 GameObject* __cdecl FindGameObjectByName(const LegoChar*, LegoU32, const LegoU32*);
 
@@ -378,7 +378,7 @@ LegoU32 __fastcall FoyerManagerUpdateObject(GameObject* p_object, void*, LegoFlo
 		inputMask = ((SecondaryManager*) g_gameController.m_secondaryManager)->m_unk0x78->GetFoyerInputMask();
 		manager->m_menuTimeout -= p_elapsedSeconds;
 		if (!(manager->m_menuTimeout >= 0.0f) || (inputMask & 0x202) != 0) {
-			ClearFoyerNpcText(g_gameController.m_npcTextManager, NULL);
+			((NpcTextManager*) g_gameController.m_npcTextManager)->ClearText();
 			((FoyerManager*) p_object)->SetSceneTransition(0);
 			manager->m_state = 1;
 			return 1;
@@ -406,6 +406,7 @@ void __fastcall QuitFoyerManager(GameObject* p_manager, void*)
 	DecompThiscallFunctionVoid(&StartFoyerSceneSelectionTransition, (FoyerManager*) p_manager, 8);
 }
 
+// PS2 cFoyerManager::GoToWorld.
 // FUNCTION: LEGORACERS2 0x0043aac0
 void FoyerManager::ApplySceneOverlay(LegoS32 p_overlay)
 {
@@ -449,6 +450,7 @@ void __fastcall StartFoyerSceneSelectionTransition(FoyerManager* p_manager, void
 	manager->m_state->SetMode(3, 0.7f);
 }
 
+// PS2 cFoyerManager::FreezePlayers.
 // STUB: LEGORACERS2 0x0043aba0
 void FoyerManager::SetSceneTransition(LegoU32 p_mode)
 {
@@ -468,6 +470,7 @@ void FoyerManager::SetSceneTransition(LegoU32 p_mode)
 	ResetInputMode(p_mode == 0);
 }
 
+// PS2 cFoyerManager::SetTargetPos.
 // STUB: LEGORACERS2 0x0043ac30
 void FoyerManager::ResetInputMode(LegoU32 p_mode)
 {

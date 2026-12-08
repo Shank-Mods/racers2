@@ -2,11 +2,11 @@
 #define LR2_FOYER_SELECTION_HELPERS_H
 
 #include "types.h"
+#include "frontend/dialogue/npctextmanager.h"
 
 struct FoyerSceneResourceView;
 struct GameObject;
 
-void __fastcall ClearFoyerNpcText(GameObject*, void*);
 // Defined in foyerhotspot.cpp.
 LegoS32 __fastcall CheckFoyerHotSpotActivation(void* p_hotSpot, void*, const LegoFloat* p_position);
 LegoU32 __fastcall IsFoyerSceneRunning(FoyerSceneResourceView* p_resource, void*);

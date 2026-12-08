@@ -449,7 +449,7 @@ LegoU32 __fastcall UpdateArcticBonusGame(BonusGameManager* p_manager, void*, Leg
 			if (arctic->m_floatTimer > 8.5f) {
 				DecompThiscallVoid(&GetBonusGameDispatch(arctic)->m_hitByRacer, arctic);
 				SetPhysicalLifecycleGravity(arctic->m_gravity);
-				ClearSecondaryNpcTextMode(g_gameController.m_npcTextManager, NULL, 0);
+				((NpcTextManager*) g_gameController.m_npcTextManager)->ClearTextOfType(0);
 				arctic->m_floatStep = 2;
 				return 1;
 			}
@@ -787,7 +787,7 @@ LegoU32 __fastcall WaitForBonusStart(BonusGameManager* p_manager, void*, LegoFlo
 		DecompThiscall(&g_inputService->m_vtable->poll, g_inputService, 1);
 		p_manager->m_state = BonusGameManager::e_statePlaying;
 		FreezeRacer(p_manager->m_racer, 0);
-		DecompThiscallFunctionVoid(&ClearFoyerNpcText, g_gameController.m_npcTextManager);
+		((NpcTextManager*) g_gameController.m_npcTextManager)->ClearText();
 		return 1;
 	}
 	return 0;
@@ -1620,7 +1620,7 @@ void __fastcall UpdateSandyPickupScene(SandyBonusGame* p_sandy, void*, LegoFloat
 			if (p_sandy->m_pickupScene != NULL) {
 				DecompThiscallFunctionVoid(&LoadFoyerScene, p_sandy->m_pickupScene, p_sandy->m_racer, 1);
 				FadeBonusScreen(1, 0.0f);
-				DecompThiscallFunctionVoid(&SetNpcTextManagerText, g_gameController.m_npcTextManager, g_sandyPassengerSpeakers[p_sandy->m_passenger], p_sandy->m_passenger + 0x121, 7.5f, 0);
+				((NpcTextManager*) g_gameController.m_npcTextManager)->SetText(g_sandyPassengerSpeakers[p_sandy->m_passenger], p_sandy->m_passenger + 0x121, 7.5f, 0);
 				p_sandy->PlayPassengerRide();
 				FreezeRacer(p_sandy->m_racer, 1);
 				p_sandy->m_sceneStep = 1;
@@ -1657,7 +1657,7 @@ void __fastcall UpdateSandyDropOffScene(SandyBonusGame* p_sandy, void*, LegoFloa
 			if (p_sandy->m_dropOffScene != NULL) {
 				DecompThiscallFunctionVoid(&LoadFoyerScene, p_sandy->m_dropOffScene, p_sandy->m_racer, 1);
 				FadeBonusScreen(1, 0.0f);
-				DecompThiscallFunctionVoid(&SetNpcTextManagerText, g_gameController.m_npcTextManager, g_sandyPassengerSpeakers[p_sandy->m_passenger], 0x128, 4.0f, 0);
+				((NpcTextManager*) g_gameController.m_npcTextManager)->SetText(g_sandyPassengerSpeakers[p_sandy->m_passenger], 0x128, 4.0f, 0);
 				p_sandy->StandSandyPassengerUp();
 				p_sandy->PlacePassengerAtTarget();
 				FreezeRacer(p_sandy->m_racer, 1);

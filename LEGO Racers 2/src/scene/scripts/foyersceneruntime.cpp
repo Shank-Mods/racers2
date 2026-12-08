@@ -11,6 +11,7 @@
 #include "scene/scripts/foyerscene.h"
 #include "scene/scripts/foyerscenecontrolleractions.h"
 #include "scene/scripts/foyersceneevents.h"
+#include "frontend/dialogue/npctextmanager.h"
 
 #include <stddef.h>
 
@@ -120,7 +121,7 @@ LegoU32 __fastcall UpdateFoyerSceneFade(FoyerSceneResourceView* p_view, void*, L
 			resource->m_unk0x58 = 2;
 			*(LegoU32*) ((LegoU8*) resource + 0xa3c) = 2;
 		}
-		DecompThiscallFunctionVoid(&SetNpcTextManagerFade, g_gameController.m_npcTextManager, 1.0f);
+		((NpcTextManager*) g_gameController.m_npcTextManager)->SetFade(1.0f);
 	}
 	return 1;
 }
@@ -207,7 +208,7 @@ void __fastcall LoadFoyerScene(FoyerSceneResourceView* p_view, void*, GameObject
 	}
 	GetControllerSceneObject()->m_flags |= 8;
 	((MenuManager*) g_gameController.m_menuManager)->BeginTransition(1);
-	DecompThiscallFunctionVoid(&ClearFoyerNpcText, g_gameController.m_npcTextManager);
+	((NpcTextManager*) g_gameController.m_npcTextManager)->ClearText();
 	g_unk0x00572f94 = 1;
 	ClearGameObjectFlag(scene, 4);
 }

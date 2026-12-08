@@ -1785,13 +1785,13 @@ void StoryManager::FinishSecondarySelection()
 		if (m_current.m_unk0x1de4 > 6 && g_gameControllerSession->m_selectedMode == 0) {
 			mode = 4;
 			DecompThiscallFunctionVoid(&EnterSecondaryManagerMode, g_gameController.m_secondaryManager, 0x2f);
-			DecompThiscallFunctionVoid(&SetNpcTextManagerText, g_gameController.m_npcTextManager, 0, 0x14f, -1.0f, 0);
+			((NpcTextManager*) g_gameController.m_npcTextManager)->SetText(0, 0x14f, -1.0f, 0);
 			return;
 		}
-		DecompThiscallFunctionVoid(&ClearSecondaryNpcTextMode, g_gameController.m_npcTextManager, 0);
+		((NpcTextManager*) g_gameController.m_npcTextManager)->ClearTextOfType(0);
 		break;
 	case 4:
-		DecompThiscallFunctionVoid(&SetNpcTextManagerText, g_gameController.m_npcTextManager, 0, 0x150, 8.0f, 0);
+		((NpcTextManager*) g_gameController.m_npcTextManager)->SetText(0, 0x150, 8.0f, 0);
 		break;
 	default:
 		return;

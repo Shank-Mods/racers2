@@ -1079,7 +1079,7 @@ void SecondaryCharacterSelector::FinishSecondaryCharacterSelection()
 {
 	m_state = -1;
 	if (((NpcTextManager*) g_gameController.m_npcTextManager)->m_selectedIndex == 0) {
-		DecompThiscallFunctionVoid(&ClearSecondaryNpcTextMode, g_gameController.m_npcTextManager, 0);
+		((NpcTextManager*) g_gameController.m_npcTextManager)->ClearTextOfType(0);
 	}
 	((SecondarySpriteSet*) m_spriteSet)->HideSecondarySpriteSet();
 	m_grid.HideSecondarySelectionGrid();

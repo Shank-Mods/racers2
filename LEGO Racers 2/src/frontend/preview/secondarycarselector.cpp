@@ -2762,7 +2762,7 @@ void SecondaryCarSelector::FinishSecondaryCarSelection()
 {
 	m_unk0x08 = -1;
 	if (((NpcTextManager*) g_gameController.m_npcTextManager)->m_selectedIndex == 0) {
-		DecompThiscallFunctionVoid(&ClearSecondaryNpcTextMode, g_gameController.m_npcTextManager, 0);
+		((NpcTextManager*) g_gameController.m_npcTextManager)->ClearTextOfType(0);
 	}
 	m_builder->ClearSecondaryBrickBuilder();
 	m_display->Reset();

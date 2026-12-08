@@ -1,4 +1,5 @@
 #include "scene/scripts/foyersceneactions.h"
+#include "frontend/dialogue/npctextmanager.h"
 
 #include "game/controller/gamecontroller.h"
 #include "math/clipplanes.h"
@@ -29,7 +30,6 @@ extern void __fastcall ApplyFoyerSceneActionParameters(
 extern GameObject* __cdecl GetControllerSceneObject();
 extern void __fastcall SetFoyerSceneInputAnimationState(GameObject*, void*, LegoU32);
 extern void __fastcall SetFoyerSceneAnimationMode(FoyerSceneResource*, void*, LegoU32);
-extern void __fastcall SetNpcTextManagerFade(GameObject*, void*, LegoFloat);
 extern void __fastcall EnterSecondaryManagerMode(GameObject*, void*, LegoU32);
 void __fastcall SetSparkyMenuMode(FoyerSceneResource*, void*);
 void __fastcall StartFoyerSceneQuestion(FoyerSceneResource*, void*);
@@ -205,7 +205,7 @@ void __fastcall StartFoyerSceneQuestion(FoyerSceneResource* p_resource, void*)
 	DecompThiscallFunctionVoid(&SetFoyerSceneInputAnimationState, GetControllerSceneObject(), 0);
 	*(LegoU32*) ((LegoU8*) p_resource + 0xa10) = 0;
 	DecompThiscallFunctionVoid(&SetFoyerSceneAnimationMode, p_resource, 0x3f800000);
-	DecompThiscallFunctionVoid(&SetNpcTextManagerFade, g_gameController.m_npcTextManager, 0.0f);
+	((NpcTextManager*) g_gameController.m_npcTextManager)->SetFade(0.0f);
 }
 
 // STUB: LEGORACERS2 0x004800f0
@@ -216,7 +216,7 @@ void __fastcall SetSparkyMenuMode(FoyerSceneResource* p_resource, void*)
 	DecompThiscallFunctionVoid(&SetFoyerSceneInputAnimationState, GetControllerSceneObject(), 0);
 	*(LegoU32*) ((LegoU8*) p_resource + 0xa10) = 0;
 	DecompThiscallFunctionVoid(&SetFoyerSceneAnimationMode, p_resource, 0x3f800000);
-	DecompThiscallFunctionVoid(&SetNpcTextManagerFade, g_gameController.m_npcTextManager, 0.0f);
+	((NpcTextManager*) g_gameController.m_npcTextManager)->SetFade(0.0f);
 }
 
 // STUB: LEGORACERS2 0x00480c10
