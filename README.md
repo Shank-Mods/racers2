@@ -10,8 +10,9 @@
 >
 > This fork adds, on top of upstream `b06809c`:
 >
-> - **3087 implemented functions (3034 exact, 53 reviewed near matches)**, up
->   from 833 (784 exact). Every one passes the same reccmp guard as upstream.
+> - **3335 implemented functions; of the 2546 verified FUNCTION claims, 2525
+>   are exact and 21 reviewed near matches** (figures from `tools/compare.py`),
+>   up from 833 (784 exact). Every one passes the same reccmp guard as upstream.
 > - Fixes for several draft functions that behaved differently from the
 >   original (wrong texture-stage setting, saved-game copy length, brick entry
 >   field order and others).
