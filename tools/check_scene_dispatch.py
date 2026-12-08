@@ -50,7 +50,7 @@ TABLES = {
     'foyer_action_19': (0x0053346c, 4, 'g_foyerSceneActionDispatch19'),
     "foyer_audio_target_base": (0x00532310, 22, "g_foyerSceneTargetBaseDispatch"),
     "foyer_audio_target": (0x005323b8, 22, "g_foyerSceneAudioTargetDispatch"),
-    "foyer_action_callbacks": (0x00532508, 18, "g_foyerSceneActionCallbacks"),
+    "foyer_action_callbacks": (0x00532508, 19, "g_foyerSceneActionCallbacks"),
     'foyer_template_lifecycle': (0x00536500, 20, 'g_foyerTemplateLifecycleDispatch'),
     'foyer_template': (0x00536550, 21, 'g_foyerTemplateInstanceDispatch'),
     'foyer_animation': (0x00536604, 21, 'g_foyerAnimationControllerDispatch'),

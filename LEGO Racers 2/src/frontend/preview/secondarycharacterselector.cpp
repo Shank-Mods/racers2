@@ -1294,8 +1294,8 @@ void CharacterBuilderManager::ReleaseSecondaryCharacterCamera()
 }
 
 // Slides the picture of the new part in and the old one out (direction 1
-// right, 2 left, 3 up, 4 down), then starts the next slide once its delay
-// has passed.
+// right, 2 left, 3 down, 4 up; screen y grows downward), then starts the
+// next slide once its delay has passed.
 // STUB: LEGORACERS2 0x00464d70
 void CharacterBuilderManager::UpdateSecondaryCharacterPartSlide(LegoFloat p_elapsed)
 {
@@ -1317,13 +1317,13 @@ void CharacterBuilderManager::UpdateSecondaryCharacterPartSlide(LegoFloat p_elap
 			incoming[0] = t * g_characterPartSlideX + g_characterPartPictureX;
 			outgoing[0] -= (1.0f - t) * g_characterPartSlideX;
 			break;
-		case 3:
-			incoming[1] += rise * t;
-			outgoing[1] -= (1.0f - t) * rise;
-			break;
-		case 4:
+		case 3: // back a row: the new part comes in from above
 			incoming[1] -= rise * t;
 			outgoing[1] += (1.0f - t) * rise;
+			break;
+		case 4: // a part picked: the next row's part comes in from below
+			incoming[1] += rise * t;
+			outgoing[1] -= (1.0f - t) * rise;
 			break;
 		}
 	}
