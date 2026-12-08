@@ -83,8 +83,6 @@ struct RendererAuxiliaryResourceRecord;
 struct RendererMaterialProperties;
 class DisplayRenderer {
 public:
-	LegoS32 GetZOrder(const Vector3* p_point);
-	LegoS32 GetZOrder(LegoFloat p_depth);
 	void RegisterResourceCallback(const LegoChar* p_path, RendererAuxiliaryResourceCallback p_callback);
 	void ReleaseSharedShadowGeometry();
 	void ResampleBitmapImage(const BitmapImage* p_source, BitmapImage* p_destination);
@@ -372,8 +370,11 @@ public:
 		LegoU32* p_bitDepth,
 		LegoU32* p_refreshRate
 	);
+	// PS2 cRenderer::GetZOrder.
+	LegoS32 GetZOrder(const Vector3* p_point);
+	LegoS32 GetZOrder(LegoFloat p_depth);
 
-	const RendererDispatchView* m_vtable;                  // 0x000
+	const RendererDispatchView* m_vtable;                 // 0x000
 	RendererLookupTableState m_bucketedDraws;              // 0x04
 	RendererLookupTableState m_orderedDraws;               // 0x2c
 	RendererLookupTableState m_deferredDraws;              // 0x54
