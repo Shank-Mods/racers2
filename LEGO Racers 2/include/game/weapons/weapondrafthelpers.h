@@ -29,6 +29,9 @@ inline void HideWeaponObject(GameObject* p_object)
 {
 	if ((p_object->m_flags & 8) != 8) {
 		p_object->m_flags |= 8;
+		if ((p_object->m_flags & 8) == 0) {
+			p_object->m_flags |= 0x2000000;
+		}
 	}
 }
 
@@ -46,6 +49,40 @@ inline void SetWeaponObjectFlag(GameObject* p_object, LegoU32 p_flag)
 {
 	if ((p_object->m_flags & p_flag) != p_flag) {
 		p_object->m_flags |= p_flag;
+	}
+}
+
+inline void HideWeaponFlags(LegoU32& p_flags)
+{
+	if ((p_flags & 8) != 8) {
+		p_flags |= 8;
+		if ((p_flags & 8) == 0) {
+			p_flags |= 0x2000000;
+		}
+	}
+}
+
+inline void SetWeaponFlags(LegoU32& p_flags, LegoU32 p_flag)
+{
+	if ((p_flags & p_flag) != p_flag) {
+		p_flags |= p_flag;
+	}
+}
+
+inline void ShowWeaponFlags(LegoU32& p_flags)
+{
+	if ((p_flags & 8) != 0) {
+		p_flags &= ~8;
+		if ((p_flags & 8) == 0) {
+			p_flags |= 0x2000000;
+		}
+	}
+}
+
+inline void ClearWeaponFlags(LegoU32& p_flags, LegoU32 p_flag)
+{
+	if ((p_flags & p_flag) != 0) {
+		p_flags &= ~p_flag;
 	}
 }
 

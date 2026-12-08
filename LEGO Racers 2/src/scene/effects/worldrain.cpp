@@ -966,17 +966,16 @@ void __fastcall RenderWorldRainSystem(void* p_object, void*, LegoU32)
 // two packets (the triangle packet shares the line packet's vertex buffer,
 // so it lets go of it first), the material and the drops.
 // PS2 cWorldRain::Shutdown.
-// STUB: LEGORACERS2 0x0046d2d0
+// FUNCTION: LEGORACERS2 0x0046d2d0
 void __fastcall WorldRainShutdown(void* p_object, void*)
 {
 	WorldRainSystem* rain = (WorldRainSystem*) p_object;
 	AudioService* audio = GetAudioService(1);
 	DecompThiscallVoid(&audio->m_vtable->m_removeSource, audio, (LegoU32) rain);
 	rain->m_flash->Release();
-	WorldRainLensDrop* lens = rain->m_lensDrops;
-	for (LegoS32 index = 0; index < c_worldRainLensDrops; index++, lens++) {
-		lens->m_sprites[0]->Release();
-		lens->m_sprites[1]->Release();
+	for (LegoS32 index = 0; index < c_worldRainLensDrops; index++) {
+		rain->m_lensDrops[index].m_sprites[0]->Release();
+		rain->m_lensDrops[index].m_sprites[1]->Release();
 	}
 	g_displayRenderer->ReleaseTextureResourceReference(rain->m_dropTextures[1], 1);
 	g_displayRenderer->ReleaseTextureResourceReference(rain->m_dropTextures[0], 1);

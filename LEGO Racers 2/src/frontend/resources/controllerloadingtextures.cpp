@@ -8,7 +8,7 @@
 #include <string.h>
 
 // PS2 cOverlayTextureManager::LoadLoadingScreenTextures.
-// STUB: LEGORACERS2 0x00437430
+// FUNCTION: LEGORACERS2 0x00437430
 void ControllerEventRecordTable::LoadLoadingScreenTextures(LegoS32 p_mode)
 {
 	ControllerEventRecordTable* records = this;
@@ -42,10 +42,10 @@ void ControllerEventRecordTable::LoadLoadingScreenTextures(LegoS32 p_mode)
 			"PC",
 			world
 		);
-		LegoS32 digit = strlen(path.m_data) - 5;
+		LegoS32 length = strlen(path.m_data);
 		LegoS32 index;
 		for (index = 0; index < 4; ++index) {
-			path.m_data[digit] = (LegoChar) ('1' + index);
+			path.m_data[length - 5] = (LegoChar) ('1' + index);
 			records->m_records[270 + index].m_index =
 				g_displayRenderer->CreateTextureResource(path.m_data, 0, -1, 1, 1);
 			records->SetFullTextureRegion(270 + index);

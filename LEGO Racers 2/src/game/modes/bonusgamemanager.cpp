@@ -168,8 +168,9 @@ static inline const Vector3* GetRacerPosition(LegoNormalRacer* p_racer)
 }
 
 // LegoRacer::SetIgnoreControllerInputs (0x0044a550) and the racer's slot
-// +0x74: the racer stops reacting to the player.
-static inline void StopRacerControl(LegoNormalRacer* p_racer)
+// +0x74: the racer stops reacting to the player. The field is passed by
+// reference: retail reads it again for the second call.
+inline static void StopRacerControl(LegoNormalRacer*& p_racer)
 {
 	DecompThiscallFunctionVoid(&SetFoyerControllerActive, p_racer, 1);
 	DecompThiscallVoid(&GetRacerDispatch(p_racer)->m_setCarControlFlags, p_racer, 1);
@@ -941,7 +942,7 @@ void __fastcall EndBonusGame(BonusGameManager* p_manager, void*, LegoS32 p_messa
 // (Adventure: "bonus_win" for a first win, "bonus_lose"), or the award menu
 // opens for a first win, or the results menu. PS2 BonusGameManager::StateEndPause.
 // PS2 cBonusGameManager::StateEndPause.
-// STUB: LEGORACERS2 0x004978b0
+// FUNCTION: LEGORACERS2 0x004978b0
 LegoU32 __fastcall BonusGameManagerStateEndPause(BonusGameManager* p_manager, void*, LegoFloat p_elapsed)
 {
 	p_manager->m_timer = p_elapsed + p_manager->m_timer;

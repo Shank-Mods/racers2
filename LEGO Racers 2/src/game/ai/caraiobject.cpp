@@ -1786,7 +1786,9 @@ void CarAIObject::UseWeaponInTraffic(LegoBool32 p_skilled)
 		++index;
 	}
 	LegoFloat crowd = (farCars * 5.0f + nearCars * 10.0f) * (1.0f / 70.0f);
-	if (crowd > m_traitPatience * 0.25f + m_traitAggression * 0.25f) {
+	LegoFloat patience = m_traitPatience * 0.25f;
+	LegoFloat aggression = m_traitAggression * 0.25f;
+	if (crowd > patience + aggression) {
 		Buttons() |= e_buttonFire;
 		if (p_skilled && CarAIRandom() >= 0.3f) {
 			m_fireTime = CarAIRandom() + 1.0f;

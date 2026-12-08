@@ -293,7 +293,7 @@ static LegoU32 __fastcall UpdateSpotLightLinker(GameObject* p_object, void*, Leg
 // Moves along the spline (wrapping once in either direction), then points
 // the light at the new point unless the point is at the light. Retail is
 // passed the light but reads it from m_light.
-// STUB: LEGORACERS2 0x00501c70
+// FUNCTION: LEGORACERS2 0x00501c70
 void SpotLightLinker::FollowSpline(SplinePath* p_spline, GameSpotLight*, LegoFloat p_elapsed)
 {
 	LegoFloat distance = p_elapsed * m_speed + m_distance;
@@ -308,9 +308,10 @@ void SpotLightLinker::FollowSpline(SplinePath* p_spline, GameSpotLight*, LegoFlo
 	p_spline->FUN_004d1d90(&direction, distance, &segmentIndex);
 	m_distance = distance;
 	GameSpotLight* light = m_light;
-	direction.m_x -= light->m_position.m_x;
-	direction.m_y -= light->m_position.m_y;
-	direction.m_z -= light->m_position.m_z;
+	const Vector3* position = &light->m_position;
+	direction.m_x -= position->m_x;
+	direction.m_y -= position->m_y;
+	direction.m_z -= position->m_z;
 	if (direction.m_z * direction.m_z + direction.m_y * direction.m_y + direction.m_x * direction.m_x > 0.0f) {
 		direction.Normalize();
 		light = m_light;

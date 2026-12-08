@@ -107,8 +107,8 @@ void __fastcall StartFoyerSceneActor(FoyerSceneEventPrefix* p_event, void*)
 		0
 	);
 	DecompThiscallFunctionVoid(&SetFoyerAnimationBlend, controller, 0.0f);
-	DecompThiscallFunctionVoid(&SetFoyerAnimationLayerValueReordered, controller, 0, 2);
-	DecompThiscallFunctionVoid(&SetFoyerAnimationLayerValueReordered, controller, 0, 3);
+	controller->SetFoyerAnimationLayerValueReordered(0.0f, 2);
+	controller->SetFoyerAnimationLayerValueReordered(0.0f, 3);
 	((GameAnimatedObject*) p_event->m_unk0x00)->SetAnimationTransformEnabled(0);
 	p_event->m_hasAttachedTarget = 0;
 

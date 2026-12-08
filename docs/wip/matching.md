@@ -4159,6 +4159,77 @@ freezing at race start, end and in battle and bonus games, and the free
 paths (world, renderer buffers, terrain, shadows, animation players, model
 skin, file open).
 
+### Round 11 (2026-12-08): large near-matches, by bytes to gain
+
+Built on 41ccafd6. Scratch in `E:\lr2-work\handmatch11` (`scr` holds round
+9's helpers plus `bytes11.py`, which sums the code bytes of exact game
+functions and ranks the STUBs by bytes to gain = size x (1 - match), size
+taken from our linker map with the padding stripped and from
+`reccmp/function-sizes.csv`). **Exact (non-STUB) 3330 -> 3348 (18
+promoted); compare.py 3354/6613 -> 3372/6613 ("Verified 2565 implemented
+FUNCTION claims: 2544 exact" -> "2583 ...: 2562 exact"). Exact code bytes
+130,492 -> 137,442 of 837,404 (15.6% -> 16.4%).** compare.py exit 0 and
+compare_progress 3016/3016 after every batch; portable_check clean.
+
+Target list (STUBs of at least 200 bytes at 80% or better): 130 functions,
+5,852 bytes to gain at the start; 115 and 5,227 at the end. The top was
+ControllerEventRecordTable::LoadMenuBoxTextures (398), OverlayTextureManager
+LoadHUDTextures (248), SplinePath::AddArrow (165), CharacterVisual
+::UpdateCharacterDrivingAnimation (156), CarWheel::UpdateSpin (115),
+BuildEnvelopedConstantDescription (114) and RunGameInstance (114).
+
+Exact: BuildConstantForceDescription (68.0), BuildEnvelopedConstantDescription
+(83.8), BuildSpringDescription, BuildFrictionDescription, StopWeaponBloodhound
+(84.4), StopWeaponCorkscrew (70.8), LegoRacer::PlaySoundEffect,
+BonusGameManagerStateEndPause, WorldRainShutdown, StaticSpatialGrid::Insert,
+ThreeDimensionalDirectSoundProvider::Initialize, LoadLoadingScreenTextures,
+LegoCar::Repair, LegoRacerCreateARacer, SelectionGrid::UpdateSelectionGrid,
+GetHUDPosFileName, ReleaseDeviceResources, FollowSpline.
+
+Rises: UpdateCharacterDrivingAnimation 82.9 -> 92.0, EndBonusGame 82.9 ->
+94.3, UpdateBonusOutro 77.3 -> 88.9, SandyBonusGameStateDrivingWithPassenger
+83.2 -> 94.0, DoSecondaryBricksOverlap -> 99.4, ConfigureCharacterShadowBounds
+-> 98.8, UseWeaponInTraffic -> 97.9, RendererTextureStageManager::Initialize
+-> 93.1, OverlayTextureManagerLoadHUDTextures 88.4 -> 89.5,
+UpdateRaceHudLapText 74.3 -> 76.6, ConstructMiniFig 77.2 -> 78.5.
+
+Changes worth knowing:
+- `SetFoyerAnimationLayerValueReordered` was a free `__fastcall` bridge
+  taking the float's bits as LegoU32; it is now a FoyerAnimationControllerView
+  member taking LegoFloat (PS2 `AnimMaster::SetAnimBlend(float, int)`), and
+  the callers pass floats (CharacterFloatBits dropped there).
+- Function-scope `static` buffers in .bss (`GetHUDPosFileName`'s two names,
+  the lap text, the HUD map path and world) cannot take a `// GLOBAL:` inside
+  the function; moved to file scope with `// GLOBAL:` they match.
+- `HideWeaponFlags` / `SetWeaponFlags` / `ShowWeaponFlags` /
+  `ClearWeaponFlags` (weapondrafthelpers.h) take the flags word by reference.
+
+Tried and left: the static initialisers and LoadMenuBoxTextures /
+LoadSecondaryCircularThingTextures (VC6 inline budget); JoystickEffect (a
+folded `return 0`); the unlabelled .rdata floats in the Sandy scenes;
+register-only diffs (RemoveLegoCar, PickRandomWeapon,
+FindOrCreateAudioChannel, where DecompThiscall made it worse); scheduling
+diffs (texture stage pushes, EndBonusGame, SwapParticipants).
+
+Behaviour changes: none intended. ReleaseDeviceResources tests the cube flag
+and calls the same Release on both sides; RendererTextureStageManager
+::Initialize takes the renderer from GetStaticDisplayRenderer() instead of
+deriving it from `this` (the same object); the force-feedback builders store
+cAxes in each branch and cast the sqrt to float before the multiply (same
+value to the rounding of RoundEffectFloat); the dead `0x2000000` flag tests
+are back in HideWeaponObject and HideGridObject (retail has them; the test
+comes right after setting flag 8, so it never fires). The playtest fixes
+(HasActiveSlot, GetFoyerInputMask, StartLightsManager::LoadSounds,
+MoveCarWheel, MapPosition, HandleKeyboardInput, EnsureSprite) were not
+touched. Worth a look in game: force feedback, the bloodhound and corkscrew
+weapons, the end of the bonus games, their outro and Sandy's taxi game,
+the race HUD layout for split screen and languages, lap text, the HUD map,
+car repair, racer creation and ghosts, the selection grid, loading
+screens, the renderer's device reset, spotlights following a spline, rain
+stopping, 3D sound start-up, brick overlap in the car builder, character
+shadows, AI weapon use in traffic, and the minifig's driving animation
+(turn and collision blending) and the foyer scene actors.
+
 ## Patterns (apply them to other drafts)
 
 - **PS2 class method + ECX at entry = member** (round 9): when the PS2 name
@@ -4297,6 +4368,29 @@ skin, file open).
   made 13 functions exact. Findings: VC6 compiles `((a * b) * c) * d` and
   `a * b * c * d` differently for floats; `8 > i` and `i < 8` can differ; a
   `do`/`while` without an entry test often matches retail's rotated loops.
+- **Repeat the expression, not a const local** (round 11): where retail
+  spills a common subexpression to the stack, writing the expression twice
+  (`RoundEffectFloat(p_coefficient * 10000.0f)` in Spring and Friction)
+  matches; a named local folds it into a register.
+- **Stores sunk into each branch** (round 11): retail's `if (x == 1)` first,
+  with the shared store written in both arms (force-feedback cAxes).
+- **Flag helpers by reference** (round 11): a helper taking `LegoU32&`
+  gives retail's `add ecx, 8; or [ecx], ...` shape for a flags field.
+- **Field passed by reference to an inline helper** (round 11): `T*&`
+  makes VC6 load the field again at each use (BonusGameManager
+  StopRacerControl).
+- **Function-scope bss statics** (round 11): move them to file scope with a
+  `// GLOBAL:` line; reccmp does not match an annotation inside a function.
+- **Abs as an `if`, not a ternary** (round 11): `a = x; if (a < 0) a = -a;`
+  reproduces retail's branch shape where the ternary does not.
+- **Same call on both arms** (round 11): retail sometimes keeps a test whose
+  two branches call the same slot (ReleaseDeviceResources' cube flag).
+- **Base value read once** (round 11): `start = m_health` before both uses
+  (LegoCar::Repair); `length = strlen(...)` before indexing
+  (LoadLoadingScreenTextures).
+- **Sizes through jump tables** (round 11): a function whose jump tables
+  follow it needs its size in `reccmp/function-sizes.csv`, or the compare
+  cuts it short.
 
 ## Functions improved
 

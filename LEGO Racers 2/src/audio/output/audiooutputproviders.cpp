@@ -48,7 +48,7 @@ void AudioBackendStateView::DestroyThreeDimensionalDirectSoundProvider()
 	provider->m_vtable = &g_audioBackendBaseDispatch;
 }
 
-// STUB: LEGORACERS2 0x004ef9d0
+// FUNCTION: LEGORACERS2 0x004ef9d0
 void ThreeDimensionalDirectSoundProvider::Initialize(HWND p_window)
 {
 #if LR2_PLATFORM_LAYER
@@ -86,6 +86,8 @@ void ThreeDimensionalDirectSoundProvider::Initialize(HWND p_window)
 	ZeroMemory(&description, sizeof(description));
 	description.dwSize = 0x24;
 	description.dwFlags = DSBCAPS_PRIMARYBUFFER | DSBCAPS_CTRL3D;
+	description.dwBufferBytes = 0;
+	description.lpwfxFormat = NULL;
 #if LR2_PLATFORM_LAYER
 	result = HostAudioCreateBuffer(m_device, &description, &m_primaryBuffer);
 #else

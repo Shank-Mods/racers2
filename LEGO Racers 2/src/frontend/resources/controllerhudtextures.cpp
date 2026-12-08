@@ -5,6 +5,12 @@
 #include <stdio.h>
 #include <string.h>
 
+// GLOBAL: LEGORACERS2 0x0056be90
+static LegoChar g_hudMapPath[128];
+
+// GLOBAL: LEGORACERS2 0x0056bfb0
+static LegoChar g_hudMapWorld[16];
+
 // PS2 OverlayTextureManager::LoadHUDTextures. The argument (the HUD
 // manager's mode) is not read. The panels of "HUD Graphics 1" (a 256-pixel
 // texture) are records 0..5, 21..27 and 29; the digits 0..9 (each loading
@@ -126,35 +132,31 @@ void __fastcall OverlayTextureManagerLoadHUDTextures(ControllerEventRecordTable*
 		g_displayRenderer->CreateTextureResource("Game Data\\HUD\\Weapon icon targas\\timer 06.tga", 0, -1, 1, 1);
 	p_records->m_records[20].SetFullRegion();
 
-	// Retail 0x0056be90.
-	static LegoChar mapPath[128];
 	GameControllerSession* session = GetGameControllerSession();
 	if (session->m_mode != 3) {
-		// Retail 0x0056bfb0.
-		static LegoChar world[16];
 		switch (session->m_selectedMode) {
 		case 1:
-			strcpy(world, "arctic");
+			strcpy(g_hudMapWorld, "arctic");
 			break;
 		case 2:
-			strcpy(world, "adventure");
+			strcpy(g_hudMapWorld, "adventure");
 			break;
 		case 3:
-			strcpy(world, "mars");
+			strcpy(g_hudMapWorld, "mars");
 			break;
 		case 4:
-			strcpy(world, "carcraze");
+			strcpy(g_hudMapWorld, "carcraze");
 			break;
 		default:
-			strcpy(world, "sandy");
+			strcpy(g_hudMapWorld, "sandy");
 			break;
 		}
-		sprintf(mapPath, "Game Data\\HUD\\Maps\\%s%d.tga", world, session->m_track);
+		sprintf(g_hudMapPath, "Game Data\\HUD\\Maps\\%s%d.tga", g_hudMapWorld, session->m_track);
 	}
 	else {
-		sprintf(mapPath, "Game Data\\HUD\\Bonus Games\\Map.tga");
+		sprintf(g_hudMapPath, "Game Data\\HUD\\Bonus Games\\Map.tga");
 	}
-	p_records->m_records[28].m_index = g_displayRenderer->CreateTextureResource(mapPath, 0, -1, 1, 1);
+	p_records->m_records[28].m_index = g_displayRenderer->CreateTextureResource(g_hudMapPath, 0, -1, 1, 1);
 	p_records->m_records[28].SetFullRegion();
 }
 

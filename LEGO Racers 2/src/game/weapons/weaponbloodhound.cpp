@@ -198,7 +198,7 @@ void __fastcall FireWeaponBloodhound(GameObject* p_object, void*)
 
 // Weapon slot +0x60: hides the missile, stops the flight sound, removes the
 // flare, forgets the target and returns to the base state.
-// STUB: LEGORACERS2 0x00482380
+// FUNCTION: LEGORACERS2 0x00482380
 void __fastcall StopWeaponBloodhound(GameObject* p_object, void*)
 {
 	WeaponBloodhound* weapon = (WeaponBloodhound*) p_object;

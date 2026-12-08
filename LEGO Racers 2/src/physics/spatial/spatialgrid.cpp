@@ -72,7 +72,7 @@ StaticSpatialGrid::StaticSpatialGrid(
 	}
 }
 
-// STUB: LEGORACERS2 0x00508740
+// FUNCTION: LEGORACERS2 0x00508740
 void StaticSpatialGrid::Insert(SpatialIndexLink* p_link)
 {
 	LegoS32 size = m_size;
@@ -96,7 +96,8 @@ void StaticSpatialGrid::Insert(SpatialIndexLink* p_link)
 	for (LegoS32 x = p_link->m_gridMinX; x < p_link->m_gridMaxX; ++x) {
 		LegoS32 z = p_link->m_gridMinZ;
 		while (z < p_link->m_gridMaxZ) {
-			GetCell(x, z)->Insert(p_link, m_allocator);
+			SpatialGridCell* cell = GetCell(x, z);
+			cell->Insert(p_link, m_allocator);
 			++z;
 		}
 	}

@@ -49,13 +49,20 @@ static LegoBool32 EnsureIndexDeviceBuffer(DisplayRenderer* p_renderer, RendererI
 	return TRUE;
 }
 
-// STUB: LEGORACERS2 0x004db9c0
+// FUNCTION: LEGORACERS2 0x004db9c0
 void DisplayRenderer::ReleaseDeviceResources()
 {
 	for (LegoS32 releaseTextureIndex = 0; releaseTextureIndex < sizeOfArray(m_textureRecords); releaseTextureIndex++) {
 		RendererTextureRecord& record = m_textureRecords[releaseTextureIndex];
 		if ((record.m_flags0x06 & 1) != 0 && record.m_texture != NULL) {
-			record.m_texture->Release();
+			// Retail tests the cube flag (8) and releases through the same
+			// slot either way.
+			if ((record.m_flags0x9c & 8) == 8) {
+				record.m_texture->Release();
+			}
+			else {
+				record.m_texture->Release();
+			}
 			record.m_texture = NULL;
 		}
 	}

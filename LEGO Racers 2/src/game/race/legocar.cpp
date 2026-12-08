@@ -1689,7 +1689,7 @@ void LegoCar::StartPitHum(LegoFloat p_amount)
 
 // Adds health; the chassis is repaired first, then bricks fly back in, one
 // per m_healthPerBrick, 0.1 s apart.
-// STUB: LEGORACERS2 0x00444650
+// FUNCTION: LEGORACERS2 0x00444650
 void LegoCar::Repair(LegoFloat p_amount)
 {
 	if (m_health == m_maxHealth) {
@@ -1706,11 +1706,12 @@ void LegoCar::Repair(LegoFloat p_amount)
 	if (p_amount == 0.0f) {
 		return;
 	}
-	LegoFloat health = m_health + p_amount;
+	LegoFloat start = m_health;
+	LegoFloat health = start + p_amount;
 	if (health > m_maxHealth) {
 		health = m_maxHealth;
 	}
-	LegoFloat current = m_health - m_chassisHealth;
+	LegoFloat current = start - m_chassisHealth;
 	LegoFloat goal = health - m_chassisHealth;
 	LegoFloat threshold = (LegoFloat) m_brickManager->m_attachedCount * m_healthPerBrick;
 	LegoFloat delay = 3.0f;

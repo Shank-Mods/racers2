@@ -459,47 +459,49 @@ void __fastcall InitializeRaceHudPositions(RaceHudPositions* p_positions, void*)
 	p_positions->ReadHUDPositionsFromFile(path.m_data);
 }
 
+// GLOBAL: LEGORACERS2 0x0056bb58
+static LegoChar g_hudPositionsSplit[16];
+
+// GLOBAL: LEGORACERS2 0x0056bb68
+static LegoChar g_hudPositionsLanguage[16];
+
 // "game data\HUD\Positions\HUD Positions[ SplitH][ <language>].txt".
 // PS2 HUDPositions::GetHUDPosFileName.
 // PS2 cHUDPositions::GetHUDPosFileName.
-// STUB: LEGORACERS2 0x0042da00
+// FUNCTION: LEGORACERS2 0x0042da00
 void RaceHudPositions::GetHUDPosFileName(LegoChar* p_path)
 {
-	// Retail 0x0056bb58.
-	static LegoChar split[16];
-	// Retail 0x0056bb68.
-	static LegoChar language[16];
-	split[0] = 0;
-	language[0] = 0;
+	g_hudPositionsSplit[0] = 0;
+	g_hudPositionsLanguage[0] = 0;
 	switch (GetGameControllerSession()->m_unk0x1c) {
 	case 1:
-		strcpy(split, " SplitH");
+		strcpy(g_hudPositionsSplit, " SplitH");
 		break;
 	}
 	switch (GetGameControllerSettings()->m_language) {
 	case 0:
-		strcpy(language, " Danish");
+		strcpy(g_hudPositionsLanguage, " Danish");
 		break;
 	case 1:
-		strcpy(language, " Dutch");
+		strcpy(g_hudPositionsLanguage, " Dutch");
 		break;
 	case 4:
-		strcpy(language, " French");
+		strcpy(g_hudPositionsLanguage, " French");
 		break;
 	case 5:
-		strcpy(language, " German");
+		strcpy(g_hudPositionsLanguage, " German");
 		break;
 	case 6:
-		strcpy(language, " Italian");
+		strcpy(g_hudPositionsLanguage, " Italian");
 		break;
 	case 7:
-		strcpy(language, " Spanish");
+		strcpy(g_hudPositionsLanguage, " Spanish");
 		break;
 	case 8:
-		strcpy(language, " Swedish");
+		strcpy(g_hudPositionsLanguage, " Swedish");
 		break;
 	}
-	sprintf(p_path, "game data\\HUD\\Positions\\HUD Positions%s%s.txt", split, language);
+	sprintf(p_path, "game data\\HUD\\Positions\\HUD Positions%s%s.txt", g_hudPositionsSplit, g_hudPositionsLanguage);
 }
 
 // One entry per line with at least one number: up to two numbers, then an
@@ -1528,16 +1530,17 @@ void RaceHud::ShowRaceHudNetworkResults()
 	}
 }
 
+// GLOBAL: LEGORACERS2 0x0056bd24
+static LegoChar g_raceHudLapText[12];
+
 // "lap/laps" (the lap alone in mode 5); returns the lap.
 // STUB: LEGORACERS2 0x004309c0
 LegoS32 RaceHud::UpdateRaceHudLapText()
 {
-	// Retail 0x0056bd24.
-	static LegoChar lapText[12];
 	LegoS32 lap = m_progress->m_lap;
 	GameControllerSession* session = GetGameControllerSession();
 	LegoS32 numbers = session->m_mode == 5 ? 1 : 2;
-	LegoChar* out = lapText;
+	LegoChar* out = g_raceHudLapText;
 	for (LegoS32 number = 0; number < numbers; ++number) {
 		LegoS32 value;
 		if (number == 0) {
@@ -1567,7 +1570,7 @@ LegoS32 RaceHud::UpdateRaceHudLapText()
 		}
 	}
 	*out = 0;
-	m_texts[10]->InitializeNarrowText(lapText, 0xc, 0.0f);
+	m_texts[10]->InitializeNarrowText(g_raceHudLapText, 0xc, 0.0f);
 	return lap;
 }
 

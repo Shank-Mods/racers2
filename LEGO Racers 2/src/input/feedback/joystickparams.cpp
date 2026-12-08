@@ -110,7 +110,7 @@ DIEFFECT* BuildSquareDescription(LegoU32, LegoFloat, LegoFloat, LegoFloat)
 	return NULL;
 }
 
-// STUB: LEGORACERS2 0x004ec820
+// FUNCTION: LEGORACERS2 0x004ec820
 DIEFFECT* BuildConstantForceDescription(LegoU32 p_axes, LegoFloat p_x, LegoFloat p_y)
 {
 	static DICONSTANTFORCE* force = (DICONSTANTFORCE*) (g_constantEffect + 1);
@@ -134,20 +134,22 @@ DIEFFECT* BuildConstantForceDescription(LegoU32 p_axes, LegoFloat p_x, LegoFloat
 		g_constantEffect->cAxes = 0;
 		g_constantEffect->rglDirection = direction;
 	}
-	g_constantEffect->cAxes = p_axes;
-	if (p_axes != 1) {
-		force->lMagnitude = RoundEffectFloat((LegoFloat) (sqrt(p_y * p_y + p_x * p_x) * 10000.0f));
-		g_constantEffect->rglDirection[0] = RoundEffectFloat(p_x * 10000.0f);
-		g_constantEffect->rglDirection[1] = RoundEffectFloat(p_y * 10000.0f);
-	}
-	else {
+	// Retail stores cAxes in each branch.
+	if (p_axes == 1) {
+		g_constantEffect->cAxes = p_axes;
 		g_constantEffect->rglDirection[0] = 0;
 		force->lMagnitude = RoundEffectFloat(p_x * 10000.0f);
+	}
+	else {
+		g_constantEffect->cAxes = p_axes;
+		force->lMagnitude = RoundEffectFloat((LegoFloat) sqrt(p_y * p_y + p_x * p_x) * 10000.0f);
+		g_constantEffect->rglDirection[0] = RoundEffectFloat(p_x * 10000.0f);
+		g_constantEffect->rglDirection[1] = RoundEffectFloat(p_y * 10000.0f);
 	}
 	return g_constantEffect;
 }
 
-// STUB: LEGORACERS2 0x004eca50
+// FUNCTION: LEGORACERS2 0x004eca50
 DIEFFECT* BuildSpringDescription(LegoU32 p_axes, LegoFloat p_coefficient)
 {
 	static DICONDITION* condition = (DICONDITION*) (g_springEffect + 1);
@@ -176,13 +178,12 @@ DIEFFECT* BuildSpringDescription(LegoU32 p_axes, LegoFloat p_coefficient)
 		condition->dwPositiveSaturation = DI_FFNOMINALMAX;
 		condition->dwNegativeSaturation = DI_FFNOMINALMAX;
 	}
-	const LegoFloat coefficient = p_coefficient * 10000.0f;
-	condition->lPositiveCoefficient = RoundEffectFloat(coefficient);
-	condition->lNegativeCoefficient = RoundEffectFloat(coefficient);
+	condition->lPositiveCoefficient = RoundEffectFloat(p_coefficient * 10000.0f);
+	condition->lNegativeCoefficient = RoundEffectFloat(p_coefficient * 10000.0f);
 	return g_springEffect;
 }
 
-// STUB: LEGORACERS2 0x004ecbe0
+// FUNCTION: LEGORACERS2 0x004ecbe0
 DIEFFECT* BuildFrictionDescription(LegoU32 p_axes, LegoFloat p_coefficient)
 {
 	static DICONDITION* condition = (DICONDITION*) (g_frictionEffect + 1);
@@ -211,13 +212,12 @@ DIEFFECT* BuildFrictionDescription(LegoU32 p_axes, LegoFloat p_coefficient)
 		condition->dwPositiveSaturation = DI_FFNOMINALMAX;
 		condition->dwNegativeSaturation = DI_FFNOMINALMAX;
 	}
-	const LegoFloat coefficient = p_coefficient * 10000.0f;
-	condition->lPositiveCoefficient = RoundEffectFloat(coefficient);
-	condition->lNegativeCoefficient = RoundEffectFloat(coefficient);
+	condition->lPositiveCoefficient = RoundEffectFloat(p_coefficient * 10000.0f);
+	condition->lNegativeCoefficient = RoundEffectFloat(p_coefficient * 10000.0f);
 	return g_frictionEffect;
 }
 
-// STUB: LEGORACERS2 0x004ecd70
+// FUNCTION: LEGORACERS2 0x004ecd70
 DIEFFECT* BuildEnvelopedConstantDescription(LegoU32 p_axes, LegoFloat p_x, LegoFloat p_y)
 {
 	static DICONSTANTFORCE* force = (DICONSTANTFORCE*) (g_envelopedConstantEffect + 1);
@@ -242,22 +242,24 @@ DIEFFECT* BuildEnvelopedConstantDescription(LegoU32 p_axes, LegoFloat p_x, LegoF
 		g_envelopedConstantEffect->rgdwAxes = g_forceFeedbackAxisOffsets;
 		g_envelopedConstantEffect->cAxes = 0;
 		g_envelopedConstantEffect->rglDirection = direction;
-		ZeroMemoryBlock(envelope, sizeof(DIENVELOPE));
+		FillMemoryBlock(envelope, 0, sizeof(DIENVELOPE));
 		envelope->dwSize = sizeof(DIENVELOPE);
 		envelope->dwAttackLevel = 10000;
 		envelope->dwAttackTime = 100000;
 		envelope->dwFadeTime = 300000;
 		envelope->dwFadeLevel = 100;
 	}
-	g_envelopedConstantEffect->cAxes = p_axes;
-	if (p_axes != 1) {
-		force->lMagnitude = RoundEffectFloat((LegoFloat) (sqrt(p_x * p_x + p_y * p_y) * 10000.0f));
-		g_envelopedConstantEffect->rglDirection[0] = RoundEffectFloat(p_x * 10000.0f);
-		g_envelopedConstantEffect->rglDirection[1] = RoundEffectFloat(p_y * 10000.0f);
-	}
-	else {
+	// Retail stores cAxes in each branch.
+	if (p_axes == 1) {
+		g_envelopedConstantEffect->cAxes = p_axes;
 		g_envelopedConstantEffect->rglDirection[0] = 0;
 		force->lMagnitude = RoundEffectFloat(p_x * 10000.0f);
+	}
+	else {
+		g_envelopedConstantEffect->cAxes = p_axes;
+		force->lMagnitude = RoundEffectFloat((LegoFloat) sqrt(p_x * p_x + p_y * p_y) * 10000.0f);
+		g_envelopedConstantEffect->rglDirection[0] = RoundEffectFloat(p_x * 10000.0f);
+		g_envelopedConstantEffect->rglDirection[1] = RoundEffectFloat(p_y * 10000.0f);
 	}
 	return g_envelopedConstantEffect;
 }
