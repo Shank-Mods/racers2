@@ -121,7 +121,7 @@ GlobalOverlaySprite* SecondarySpriteSet::FindSecondarySprite(const LegoChar* p_n
 
 // PS2 cScrollingMenu::BeginBuild.
 // STUB: LEGORACERS2 0x00460a60
-void SelectionGrid::BeginBuild()
+void ScrollingMenu::BeginBuild()
 {
 	m_entries = (SelectionGridEntry*) GetMemoryHeap()->Allocate(
 		m_capacity * sizeof(SelectionGridEntry),
@@ -159,7 +159,7 @@ void __fastcall DefineSecondarySelectionCategory(
 	words[28] = p_definition->m_values[3];
 }
 // STUB: LEGORACERS2 0x00460b60
-void SelectionGrid::AddSecondarySelectionItem(const SecondarySelectionItemDefinition* p_definition, LegoU32 p_worldMask)
+void ScrollingMenu::AddSecondarySelectionItem(const SecondarySelectionItemDefinition* p_definition, LegoU32 p_worldMask)
 {
 	const LegoU32* values = p_definition->m_values;
 	SelectionGridEntry* entry = AllocateEntry();
@@ -210,7 +210,7 @@ void SelectionGrid::AddSecondarySelectionItem(const SecondarySelectionItemDefini
 
 // PS2 cScrollingMenu::EndBuild.
 // STUB: LEGORACERS2 0x00460cd0
-void SelectionGrid::EndBuild()
+void ScrollingMenu::EndBuild()
 {
 	for (LegoS32 category = 0; category < 64; ++category) {
 		for (LegoS32 world = 0; world < 5; ++world) {
@@ -238,7 +238,7 @@ void SelectionGrid::EndBuild()
 }
 
 // STUB: LEGORACERS2 0x00460f10
-void SelectionGrid::HideSecondarySelectionGrid()
+void ScrollingMenu::HideSecondarySelectionGrid()
 {
 	m_spriteSet.HideSecondarySpriteSet();
 	for (LegoS32 label = 0; label < 2; ++label) {
@@ -265,7 +265,7 @@ void SelectionGrid::HideSecondarySelectionGrid()
 }
 
 // FUNCTION: LEGORACERS2 0x00461110
-void SelectionGrid::ReleaseCamera()
+void ScrollingMenu::ReleaseCamera()
 {
 	LegoS32& key = *(LegoS32*) ((LegoU8*) this + 0x1ec4);
 	if (key != -1) {
@@ -281,14 +281,14 @@ void SelectionGrid::ReleaseCamera()
 static const LegoFloat c_selectionGridTextScale = 0.4f;
 
 // FUNCTION: LEGORACERS2 0x00461260
-void SelectionGrid::SetSecondarySelectionGridFont(BitmapFont* p_font)
+void ScrollingMenu::SetSecondarySelectionGridFont(BitmapFont* p_font)
 {
 	((SecondarySelectionLabel*) m_labels[0])->SetSecondarySelectionLabelFont(p_font, c_selectionGridTextScale);
 	((SecondarySelectionLabel*) m_labels[1])->SetSecondarySelectionLabelFont(p_font, c_selectionGridTextScale);
 }
 
 // STUB: LEGORACERS2 0x004612a0
-void SelectionGrid::ReleaseSecondarySelectionGrid()
+void ScrollingMenu::ReleaseSecondarySelectionGrid()
 {
 	m_spriteSet.FindSecondarySprite("icon_background")->SetTexture(m_oldTexture);
 	m_spriteSet.ReleaseSecondarySpriteSet();
@@ -335,13 +335,13 @@ void SelectionGrid::ReleaseSecondarySelectionGrid()
 }
 
 // FUNCTION: LEGORACERS2 0x004621b0
-SelectionGridEntry* SelectionGrid::AllocateEntry()
+SelectionGridEntry* ScrollingMenu::AllocateEntry()
 {
 	return &m_entries[m_entryCount++];
 }
 
 // STUB: LEGORACERS2 0x004621e0
-void SelectionGrid::RegisterSelectionGridEntry(LegoU32 p_category, SelectionGridEntry* p_entry, LegoU32 p_worldMask)
+void ScrollingMenu::RegisterSelectionGridEntry(LegoU32 p_category, SelectionGridEntry* p_entry, LegoU32 p_worldMask)
 {
 	SelectionGridCategory& category = m_categories[p_category];
 	for (LegoS32 world = 0; world < 5; ++world) {

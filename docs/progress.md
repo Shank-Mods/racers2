@@ -2075,53 +2075,53 @@ measure runtime completeness.
 | `0x00460970` | `SecondarySpriteSet::FindSecondarySprite` | 100.00% | Verified exact |
 | `0x004609e0` | `ConstructSecondarySelectionGrid` | 87.27% | Work in progress |
 | `0x00460a50` | `DestroySecondarySelectionGrid` | 80.00% | Work in progress |
-| `0x00460a60` | `SelectionGrid::BeginBuild` | 79.21% | Work in progress |
+| `0x00460a60` | `ScrollingMenu::BeginBuild` | 79.21% | Work in progress |
 | `0x00460b10` | `DefineSecondarySelectionCategory` | 86.21% | Work in progress |
-| `0x00460b60` | `SelectionGrid::AddSecondarySelectionItem` | 38.36% | Work in progress |
-| `0x00460cd0` | `SelectionGrid::EndBuild` | 65.95% | Work in progress |
-| `0x00460e20` | `SelectionGrid::ShowSelectionGrid` | 72.44% | Work in progress |
-| `0x00460f10` | `SelectionGrid::HideSecondarySelectionGrid` | 67.20% | Work in progress |
-| `0x00460fd0` | `SelectionGrid::SetUpSelectionGridCamera` | 62.89% | Work in progress |
-| `0x00461110` | `SelectionGrid::ReleaseCamera` | 100.00% | Verified exact |
-| `0x00461150` | `SelectionGrid::StartSelectionGridLabelFade` | 54.55% | Work in progress |
-| `0x004611c0` | `SelectionGrid::ClearSelectionGridLabel` | 51.16% | Work in progress |
-| `0x00461230` | `SelectionGrid::HideSelectionGridArrows` | 100.00% | Verified exact |
-| `0x00461260` | `SelectionGrid::SetSecondarySelectionGridFont` | 81.25% | Work in progress |
-| `0x004612a0` | `SelectionGrid::ReleaseSecondarySelectionGrid` | 53.62% | Work in progress |
-| `0x00461410` | `SelectionGrid::SelectPreviousGridEntry` | 0.00% | Work in progress |
-| `0x004615a0` | `SelectionGrid::SelectNextGridEntry` | 0.00% | Work in progress |
-| `0x00461740` | `SelectionGrid::SelectParentGridCategory` | 51.69% | Work in progress |
-| `0x004618d0` | `SelectionGrid::SelectChildCategory` | 48.34% | Work in progress |
-| `0x00461aa0` | `SelectionGrid::EnsureEntryEnabled` | 50.00% | Work in progress |
+| `0x00460b60` | `ScrollingMenu::AddSecondarySelectionItem` | 38.36% | Work in progress |
+| `0x00460cd0` | `ScrollingMenu::EndBuild` | 65.95% | Work in progress |
+| `0x00460e20` | `ScrollingMenu::ShowSelectionGrid` | 72.44% | Work in progress |
+| `0x00460f10` | `ScrollingMenu::HideSecondarySelectionGrid` | 67.20% | Work in progress |
+| `0x00460fd0` | `ScrollingMenu::SetUpSelectionGridCamera` | 62.89% | Work in progress |
+| `0x00461110` | `ScrollingMenu::ReleaseCamera` | 100.00% | Verified exact |
+| `0x00461150` | `ScrollingMenu::StartSelectionGridLabelFade` | 54.55% | Work in progress |
+| `0x004611c0` | `ScrollingMenu::ClearSelectionGridLabel` | 51.16% | Work in progress |
+| `0x00461230` | `ScrollingMenu::HideSelectionGridArrows` | 100.00% | Verified exact |
+| `0x00461260` | `ScrollingMenu::SetSecondarySelectionGridFont` | 81.25% | Work in progress |
+| `0x004612a0` | `ScrollingMenu::ReleaseSecondarySelectionGrid` | 53.62% | Work in progress |
+| `0x00461410` | `ScrollingMenu::SelectPreviousGridEntry` | 0.00% | Work in progress |
+| `0x004615a0` | `ScrollingMenu::SelectNextGridEntry` | 0.00% | Work in progress |
+| `0x00461740` | `ScrollingMenu::SelectParentGridCategory` | 51.69% | Work in progress |
+| `0x004618d0` | `ScrollingMenu::SelectChildCategory` | 48.34% | Work in progress |
+| `0x00461aa0` | `ScrollingMenu::EnsureEntryEnabled` | 50.00% | Work in progress |
 | `0x00461b10` | `GetSelectionGridChoice` | 24.49% | Work in progress |
-| `0x00461b80` | `SelectionGrid::SetSelectionGridDefault` | 37.14% | Work in progress |
-| `0x00461be0` | `SelectionGrid::SetSelectionGridList` | 9.09% | Work in progress |
-| `0x00461c20` | `SelectionGrid::SetItemEnabled` | 13.59% | Work in progress |
-| `0x00461cc0` | `SelectionGrid::CheckSelectionGridPointer` | 86.27% | Work in progress |
-| `0x00461de0` | `SelectionGrid::UpdateSelectionGrid` | 88.54% | Work in progress |
+| `0x00461b80` | `ScrollingMenu::SetSelectionGridDefault` | 37.14% | Work in progress |
+| `0x00461be0` | `ScrollingMenu::SetSelectionGridList` | 9.09% | Work in progress |
+| `0x00461c20` | `ScrollingMenu::SetItemEnabled` | 13.59% | Work in progress |
+| `0x00461cc0` | `ScrollingMenu::CheckSelectionGridPointer` | 86.27% | Work in progress |
+| `0x00461de0` | `ScrollingMenu::UpdateSelectionGrid` | 88.54% | Work in progress |
 | `0x00462120` | `$CRT_CPP_Initializer(878)` | 100.00% | Verified exact |
 | `0x00462130` | `Static initializer for g_gridGrowthScale` | 100.00% | Verified exact |
 | `0x00462150` | `$CRT_CPP_Initializer(880)` | 100.00% | Verified exact |
 | `0x00462160` | `Static initializer for g_gridInverseCentreZone` | 100.00% | Verified exact |
 | `0x00462190` | `InitializeSelectionGridArrowSize` | 100.00% | Verified exact |
-| `0x004621b0` | `SelectionGrid::AllocateEntry` | 100.00% | Verified exact |
-| `0x004621e0` | `SelectionGrid::RegisterSelectionGridEntry` | 12.20% | Work in progress |
-| `0x00462310` | `SelectionGrid::FindSelectionGridEntry` | 48.98% | Work in progress |
+| `0x004621b0` | `ScrollingMenu::AllocateEntry` | 100.00% | Verified exact |
+| `0x004621e0` | `ScrollingMenu::RegisterSelectionGridEntry` | 12.20% | Work in progress |
+| `0x00462310` | `ScrollingMenu::FindSelectionGridEntry` | 48.98% | Work in progress |
 | `0x00462350` | `InitializeSelectionGridSprites` | 30.22% | Work in progress |
 | `0x004624c0` | `ScrollingMenuInitIconObjects` | 19.05% | Work in progress |
 | `0x00462680` | `InitializeSelectionGridCarDisplays` | 75.41% | Work in progress |
-| `0x004626e0` | `SelectionGrid::DrawRow` | 20.86% | Work in progress |
-| `0x00463060` | `SelectionGrid::AnimateSelectionGridPrevious` | 100.00% | Verified exact |
-| `0x004630c0` | `SelectionGrid::AnimateSelectionGridNext` | 100.00% | Verified exact |
-| `0x00463120` | `SelectionGrid::AnimateSelectionGridParent` | 29.36% | Work in progress |
-| `0x00463200` | `SelectionGrid::AnimateSelectionGridChild` | 40.74% | Work in progress |
-| `0x004632f0` | `SelectionGrid::AnimateLabelFade` | 100.00% | Verified exact |
-| `0x00463310` | `SelectionGrid::FadeLabels` | 47.06% | Work in progress |
+| `0x004626e0` | `ScrollingMenu::DrawRow` | 20.86% | Work in progress |
+| `0x00463060` | `ScrollingMenu::AnimateSelectionGridPrevious` | 100.00% | Verified exact |
+| `0x004630c0` | `ScrollingMenu::AnimateSelectionGridNext` | 100.00% | Verified exact |
+| `0x00463120` | `ScrollingMenu::AnimateSelectionGridParent` | 29.36% | Work in progress |
+| `0x00463200` | `ScrollingMenu::AnimateSelectionGridChild` | 40.74% | Work in progress |
+| `0x004632f0` | `ScrollingMenu::AnimateLabelFade` | 100.00% | Verified exact |
+| `0x00463310` | `ScrollingMenu::FadeLabels` | 47.06% | Work in progress |
 | `0x00463390` | `MeasureSelectionGridModel` | 27.01% | Work in progress |
-| `0x00463550` | `SelectionGrid::GetSelectionGridCarCentre` | 0.00% | Work in progress |
+| `0x00463550` | `ScrollingMenu::GetSelectionGridCarCentre` | 0.00% | Work in progress |
 | `0x004635c0` | `InitializeSelectionGridNavigationArrows` | 40.78% | Work in progress |
 | `0x004637a0` | `ReleaseSelectionGridNavigationArrows` | 100.00% | Verified exact |
-| `0x004637f0` | `SelectionGrid::MakeSelectionGridYaw` | 31.25% | Work in progress |
+| `0x004637f0` | `ScrollingMenu::MakeSelectionGridYaw` | 31.25% | Work in progress |
 | `0x00463870` | `ConstructSecondarySelectionLabel` | 100.00% | Verified exact |
 | `0x00463880` | `SecondarySelectionLabel::LoadSecondarySelectionLabel` | 28.57% | Work in progress |
 | `0x00463900` | `SecondarySelectionLabel::ReleaseSecondarySelectionLabel` | 100.00% | Verified exact |

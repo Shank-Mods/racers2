@@ -937,7 +937,7 @@ LegoS32 CharacterBuilderManager::UpdateSecondaryCharacterSelection(
 		return 1;
 	}
 
-	SelectionGrid* grid = &m_grid;
+	ScrollingMenu* grid = &m_grid;
 	if (!grid->UpdateSelectionGrid(p_elapsed)) {
 		return 0;
 	}
@@ -1113,15 +1113,16 @@ void CharacterBuilderManager::ReleaseSecondaryCharacterSelector()
 // FUNCTION: LEGORACERS2 0x00464840
 void CharacterBuilderManager::InitializeSecondaryCharacterSelectorGrid()
 {
-	((SelectionGrid*) &m_grid)->BeginBuild();
+	((ScrollingMenu*) &m_grid)->BeginBuild();
 	for (LegoS32 i = 0; i < g_characterSelectorCategoryCount; ++i) {
 		DecompThiscallFunctionVoid(&DefineSecondarySelectionCategory, &m_grid, &g_characterSelectorCategories[i]);
 	}
 	for (LegoS32 j = 0; j < g_characterSelectorItemCount; ++j) {
-		((SelectionGrid*) &m_grid)->AddSecondarySelectionItem((const SecondarySelectionItemDefinition*) &g_characterSelectorItems[j], 1);
+		((ScrollingMenu*) &m_grid)
+			->AddSecondarySelectionItem((const SecondarySelectionItemDefinition*) &g_characterSelectorItems[j], 1);
 	}
-	((SelectionGrid*) &m_grid)->SetSecondarySelectionGridFont(m_font);
-	((SelectionGrid*) &m_grid)->EndBuild();
+	((ScrollingMenu*) &m_grid)->SetSecondarySelectionGridFont(m_font);
+	((ScrollingMenu*) &m_grid)->EndBuild();
 }
 
 // Takes a preview figure and dresses it: the builder offers the last eight

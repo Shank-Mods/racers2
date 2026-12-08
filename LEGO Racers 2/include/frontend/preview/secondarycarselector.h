@@ -64,7 +64,7 @@ struct CarBuilderManager {
 	GlobalOverlayRecord* m_brickLabel;     // 0x84
 	GlobalOverlayRecord* m_bricksLeftText; // 0x88
 	undefined m_spriteSet[0x404];          // 0x8c
-	SelectionGrid m_grid;                  // 0x490
+	ScrollingMenu m_grid;                  // 0x490
 	LegoS32 m_texture;                     // 0x279c
 	LegoS32 m_cameraLeases[2];             // 0x27a0: top view, turning view
 	GameObject* m_cameras[2];              // 0x27a8

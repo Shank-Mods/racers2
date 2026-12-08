@@ -2301,7 +2301,7 @@ void CarBuilderManager::BeginSecondaryCarSelection(LegoU32 p_player, LegoS32 p_c
 	m_selectedCar = -1;
 	m_timer = 0.0f;
 	LoadSecondaryPrebuiltCars();
-	SelectionGrid* grid = &m_grid;
+	ScrollingMenu* grid = &m_grid;
 	LegoS32 available = m_prebuiltCount + m_savedCount;
 	LegoS32 entries = m_prebuiltCount + 8;
 	for (LegoS32 car = 0; car < entries; ++car) {
@@ -2427,7 +2427,7 @@ LegoS32 CarBuilderManager::UpdateSecondaryCarSelection(LegoFloat p_elapsed, Seco
 	}
 	LegoS32 result = 0;
 	LegoS32 sound = -1;
-	SelectionGrid* grid = &m_grid;
+	ScrollingMenu* grid = &m_grid;
 	LegoBool32 gridReady = grid->UpdateSelectionGrid(p_elapsed);
 
 	switch (m_unk0x08) {
@@ -2811,14 +2811,14 @@ void CarBuilderManager::ReleaseSecondaryCarSelector()
 void CarBuilderManager::BuildSecondaryCarSelectorGrid()
 {
 	void* grid = &m_grid;
-	((SelectionGrid*) grid)->BeginBuild();
+	((ScrollingMenu*) grid)->BeginBuild();
 	for (LegoS32 categoryIndex = 0; categoryIndex < 12; ++categoryIndex) {
 		DecompThiscallFunctionVoid(&DefineSecondarySelectionCategory, grid, &g_carSelectorCategories[categoryIndex]);
 	}
 	const SecondarySelectionItemDefinition* initialItems =
 		(const SecondarySelectionItemDefinition*) &g_carSelectorItems;
 	for (LegoS32 initial = 0; initial < 13; ++initial) {
-		((SelectionGrid*) grid)->AddSecondarySelectionItem(&initialItems[initial], 1);
+		((ScrollingMenu*) grid)->AddSecondarySelectionItem(&initialItems[initial], 1);
 	}
 	LegoS32 selectedWorld = -1;
 	SecondarySelectionItemDefinition definition;
@@ -2835,15 +2835,15 @@ void CarBuilderManager::BuildSecondaryCarSelectorGrid()
 		SecondaryManager* manager = (SecondaryManager*) g_gameController.m_secondaryManager;
 		for (LegoS32 car = start; car <= end; ++car) {
 			DefineSecondaryCarSelectionItem(car - start, car, manager->m_secondaryData[car], &definition);
-			((SelectionGrid*) grid)->AddSecondarySelectionItem(&definition, mask);
+			((ScrollingMenu*) grid)->AddSecondarySelectionItem(&definition, mask);
 		}
 		LegoS32 index = end - start;
 		for (LegoS32 custom = 0; custom < 8; ++custom) {
 			void* config = (LegoU8*) g_gameControllerSettings + world * 0x17a0 + custom * 0x2f4 + 0x94c;
 			DefineSecondaryCarSelectionItem(++index, custom + 0x25, config, &definition);
-			((SelectionGrid*) grid)->AddSecondarySelectionItem(&definition, mask);
+			((ScrollingMenu*) grid)->AddSecondarySelectionItem(&definition, mask);
 			DefineSecondarySavedCarSelectionItem(custom, config, &definition);
-			((SelectionGrid*) grid)->AddSecondarySelectionItem(&definition, mask);
+			((ScrollingMenu*) grid)->AddSecondarySelectionItem(&definition, mask);
 		}
 	}
 	SecondaryCarResourcePool* pool = m_builder->m_pool;
@@ -2891,7 +2891,7 @@ void CarBuilderManager::BuildSecondaryCarSelectorGrid()
 				continue;
 			}
 			DefineSecondaryBrickSelectionItem(pool, &path, brickCategory, brick, &definition);
-			((SelectionGrid*) grid)->AddSecondarySelectionItem(&definition, m_worldMask == (LegoU32) -1 ? mask : 1);
+			((ScrollingMenu*) grid)->AddSecondarySelectionItem(&definition, m_worldMask == (LegoU32) -1 ? mask : 1);
 			LegoU32 nextRowMask = 0;
 			for (LegoS32 world = 0; world < 5; ++world) {
 				if ((mask & (1 << world)) != 0 && --remaining[world] == 0) {
@@ -2906,7 +2906,7 @@ void CarBuilderManager::BuildSecondaryCarSelectorGrid()
 			}
 			if (nextRowMask != 0 && category != 0) {
 				DefineSecondaryGridRowMarker(brickCategory + 3, &definition);
-				((SelectionGrid*) grid)->AddSecondarySelectionItem(&definition, nextRowMask);
+				((ScrollingMenu*) grid)->AddSecondarySelectionItem(&definition, nextRowMask);
 				for (LegoS32 world = 0; world < 5; ++world) {
 					if ((nextRowMask & (1 << world)) != 0) {
 						LegoS32 index = selectedWorld == -1 ? world : selectedWorld;
@@ -2919,8 +2919,8 @@ void CarBuilderManager::BuildSecondaryCarSelectorGrid()
 			}
 		}
 	}
-	((SelectionGrid*) grid)->SetSecondarySelectionGridFont(m_font);
-	((SelectionGrid*) grid)->EndBuild();
+	((ScrollingMenu*) grid)->SetSecondarySelectionGridFont(m_font);
+	((ScrollingMenu*) grid)->EndBuild();
 }
 
 // STUB: LEGORACERS2 0x00469450
@@ -3030,7 +3030,7 @@ static void __stdcall DefineSecondaryBrickSelectionItem(
 // STUB: LEGORACERS2 0x00469630
 void CarBuilderManager::ReturnToSecondaryCarPicker()
 {
-	SelectionGrid* grid = &m_grid;
+	ScrollingMenu* grid = &m_grid;
 	SelectionGridChoice choice;
 	DecompThiscallFunction(&GetSelectionGridChoice, grid, (LegoU32*) &choice);
 	LegoBool32 toParent;
@@ -3058,7 +3058,7 @@ void CarBuilderManager::ReturnToSecondaryCarPicker()
 // STUB: LEGORACERS2 0x004696e0
 void CarBuilderManager::UpdateBrickItems()
 {
-	SelectionGrid* grid = &m_grid;
+	ScrollingMenu* grid = &m_grid;
 	LegoS32 placed = m_builder->m_placedCount;
 	LegoU32 empty = 0;
 	LegoU32 hasRoom = 0;
