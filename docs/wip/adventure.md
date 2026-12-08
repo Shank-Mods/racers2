@@ -150,6 +150,21 @@ Status file for the Adventure-mode effort; update with every commit.
   `GetFoyerSceneIndex` (`0x00411a30`, checked against retail) returns 13 for
   a world whose boss is beaten. 8/35 bricks. Saved there:
   `adventure-dino-done.GameSave` (loading it plays `world_completed` again).
+- **Boss scenes' first shot checked against retail** (2026-12-08): a
+  playtester found the first shot of `BOSS CHALLENGE.TXT` and
+  `BOSSYOUWIN.TXT` (`OBJECT_OBJECT PLAYER SANISTER`, the player's head
+  filling the left of the frame) "way zoomed in". Retail frames it the
+  same: a copy of the original (with a stand-in `SHFOLDER.dll` beside it
+  for a private save folder) ran on a modded archive (`lr2mod.py`: Dino's
+  hot spot 4 moved onto the car's load position of a "boss not yet beaten"
+  save, so the boss race and its challenge scene start right after
+  CONTINUE GAME; in a second archive the challenge's first shot took the
+  win scene's `$startrelative 1.7 1.2 -0.7` / `$endrelative 1.5 1.2 -0.5`).
+  Keys went in with `SendInput` (the window in front; `fol` on the command
+  line lets Escape skip the movies). Retail's frames and the rebuild's on
+  the same archive match: the player's helmet spans about 17-45 % of the
+  width, Sanister's 56-66 %, in both. The over-the-shoulder close-up is the
+  original's; nothing to fix.
 - Back to Sandy Bay: Dino hot spot 8, YES: Sandy Bay loads in about 2 s, the
   player at Sparky's jetty with the Sandy car, arrow to the jetty (story 7).
 - **The jump to Mars** (2026-12-03, driven live with `/inputlive`): on
