@@ -109,6 +109,26 @@ static inline const Quaternion* GetBodyOrientation(PhysicalLifecycleState* p_bod
 	return DecompThiscall(&p_body->GetTransformDispatch()->m_orientation, p_body);
 }
 
+// Retail's in-line form of these reads: the body as `this` first, its
+// table read through the object again (the same pointer).
+inline static const Vector3* GetObjectPosition(GameObject* p_object)
+{
+	PhysicalLifecycleState* body = GetObjectBody(p_object);
+	return DecompThiscall(&GetObjectBody(p_object)->GetTransformDispatch()->m_position, body);
+}
+
+inline static const Matrix3* GetObjectRotation(GameObject* p_object)
+{
+	PhysicalLifecycleState* body = GetObjectBody(p_object);
+	return DecompThiscall(&GetObjectBody(p_object)->GetTransformDispatch()->m_rotation, body);
+}
+
+inline static const Quaternion* GetObjectOrientation(GameObject* p_object)
+{
+	PhysicalLifecycleState* body = GetObjectBody(p_object);
+	return DecompThiscall(&GetObjectBody(p_object)->GetTransformDispatch()->m_orientation, body);
+}
+
 static inline void GetRotationColumn(const Matrix3* p_rotation, LegoS32 p_column, Vector3* p_result)
 {
 	p_result->m_x = p_rotation->m_values[0][p_column];
@@ -279,15 +299,15 @@ LegoU32 MechAIObject::Update(LegoFloat p_elapsed)
 	m_directionCheckTime += p_elapsed;
 	m_restartSaveTime -= p_elapsed;
 	if (m_restartSaveTime < 0.0f) {
-		m_restartPosition = *GetBodyPosition(GetObjectBody(m_mobile));
-		m_restartOrientation = *GetBodyOrientation(GetObjectBody(m_mobile));
+		m_restartPosition = *GetObjectPosition(m_mobile);
+		m_restartOrientation = *GetObjectOrientation(m_mobile);
 		m_restartSaveTime = 2.0f;
 	}
 
 	m_frame++;
 	if ((m_frame & 1) != 0) {
 		Vector3 heading;
-		GetRotationColumn(GetBodyRotation(GetObjectBody(m_mobile)), 2, &heading);
+		GetRotationColumn(GetObjectRotation(m_mobile), 2, &heading);
 		m_velocity = GetObjectBody(m_mobile)->m_linearVelocity;
 		if (m_supervisor->m_sectionCount > 0 && m_section != NULL) {
 			m_previousSection = m_section;
@@ -295,7 +315,7 @@ LegoU32 MechAIObject::Update(LegoFloat p_elapsed)
 			m_supervisor->AdvanceAIRoutePosition(
 				&m_section,
 				(LegoS32*) &m_unk0x6c,
-				GetBodyPosition(GetObjectBody(m_mobile)),
+				GetObjectPosition(m_mobile),
 				&heading,
 				m_forward,
 				FALSE,
@@ -315,16 +335,12 @@ LegoU32 MechAIObject::Update(LegoFloat p_elapsed)
 
 	if (m_supervisor->m_sectionCount > 0 && m_section != NULL) {
 		LegoFloat floor = GetSectionFloor(m_section);
-		if (GetBodyPosition(GetObjectBody(m_mobile))->m_y < floor) {
+		if (GetObjectPosition(m_mobile)->m_y < floor) {
 			m_previousSection = m_section;
 			m_previousRecord = m_unk0x6c;
-			m_supervisor->FindAIRoutePosition(
-				&m_section,
-				(LegoS32*) &m_unk0x6c,
-				GetBodyPosition(GetObjectBody(m_mobile))
-			);
+			m_supervisor->FindAIRoutePosition(&m_section, (LegoS32*) &m_unk0x6c, GetObjectPosition(m_mobile));
 			floor = GetSectionFloor(m_section);
-			if (floor - 100.0f > GetBodyPosition(GetObjectBody(m_mobile))->m_y) {
+			if (floor - 100.0f > GetObjectPosition(m_mobile)->m_y) {
 				DecompThiscallVoid(&GetMechAIDispatch(this)->m_restart, this);
 			}
 		}
@@ -433,12 +449,12 @@ void MechAIObject::Steer(LegoFloat p_elapsed)
 	Vector3 target;
 	if (m_state == e_stateDriving) {
 		Vector3 heading;
-		GetRotationColumn(GetBodyRotation(GetObjectBody(m_mobile)), 2, &heading);
+		GetRotationColumn(GetObjectRotation(m_mobile), 2, &heading);
 		if (m_supervisor->m_sectionCount > 0 && m_section) {
 			m_supervisor->GetAIRouteDirection(
 				&m_section,
 				(const LegoS32*) &m_unk0x6c,
-				GetBodyPosition(GetObjectBody(m_mobile)),
+				GetObjectPosition(m_mobile),
 				m_forward,
 				&target,
 				FALSE,
@@ -454,7 +470,7 @@ void MechAIObject::Steer(LegoFloat p_elapsed)
 	}
 
 	Vector3 axis;
-	GetRotationColumn(GetBodyRotation(GetObjectBody(m_mobile)), 2, &axis);
+	GetRotationColumn(GetObjectRotation(m_mobile), 2, &axis);
 	axis.m_y = 0.0f;
 	target.m_y = 0.0f;
 	if (FlatLengthSquared(&target) < 0.001f) {
@@ -474,7 +490,7 @@ void MechAIObject::Steer(LegoFloat p_elapsed)
 	}
 	LegoFloat steer = (LegoFloat) sqrt(1.0f - cosine);
 
-	GetRotationColumn(GetBodyRotation(GetObjectBody(m_mobile)), 0, &axis);
+	GetRotationColumn(GetObjectRotation(m_mobile), 0, &axis);
 	axis.m_y = 0.0f;
 	if (FlatLengthSquared(&axis) < 0.001f) {
 		SetVector(&axis, 1.0f, 0.0f, 0.0f);
@@ -487,7 +503,7 @@ void MechAIObject::Steer(LegoFloat p_elapsed)
 	if (m_state == e_stateDriving && record) {
 		LegoFloat share;
 		Vector3 toPoint = record->m_position;
-		const Vector3* position = GetBodyPosition(GetObjectBody(m_mobile));
+		const Vector3* position = GetObjectPosition(m_mobile);
 		toPoint.m_x -= position->m_x;
 		toPoint.m_y -= position->m_y;
 		toPoint.m_z -= position->m_z;
@@ -556,11 +572,7 @@ void MechAIObject::Steer(LegoFloat p_elapsed)
 		if (m_timer > g_mechAITurnDelay) {
 			m_previousSection = m_section;
 			m_previousRecord = m_unk0x6c;
-			m_supervisor->FindAIRoutePosition(
-				&m_section,
-				(LegoS32*) &m_unk0x6c,
-				GetBodyPosition(GetObjectBody(m_mobile))
-			);
+			m_supervisor->FindAIRoutePosition(&m_section, (LegoS32*) &m_unk0x6c, GetObjectPosition(m_mobile));
 			m_state = e_stateRecovering;
 		}
 	}
@@ -578,7 +590,7 @@ void MechAIObject::ReturnToRoute()
 		m_stuckTime += g_currentSimulationStep * 0.2f;
 		const AIRouteRecord* record = &m_section->m_records[m_unk0x6c];
 		m_steerDirection = record->m_position;
-		Vector3 position = *GetBodyPosition(GetObjectBody(m_mobile));
+		Vector3 position = *GetObjectPosition(m_mobile);
 		position.m_y -= 4.0f;
 		m_steerDirection.m_x -= position.m_x;
 		m_steerDirection.m_y -= position.m_y;
@@ -595,12 +607,12 @@ void MechAIObject::ReturnToRoute()
 		else if (width * 4.0f > distance) {
 			LegoFloat blend = (distance - width) / (width * 3.0f);
 			Vector3 forward;
-			GetRotationColumn(GetBodyRotation(GetObjectBody(m_mobile)), 2, &forward);
+			GetRotationColumn(GetObjectRotation(m_mobile), 2, &forward);
 			Vector3 direction;
 			m_supervisor->GetAIRouteDirection(
 				&m_section,
 				(const LegoS32*) &m_unk0x6c,
-				GetBodyPosition(GetObjectBody(m_mobile)),
+				GetObjectPosition(m_mobile),
 				m_forward,
 				&direction,
 				FALSE,
@@ -696,18 +708,18 @@ LegoBool32 MechAIObject::SwerveAroundTarget()
 	LegoFloat closeness = 1.0f - offset;
 
 	Vector3 toTarget = *GetBodyPosition(m_target);
-	const Vector3* position = GetBodyPosition(GetObjectBody(m_mobile));
+	const Vector3* position = GetObjectPosition(m_mobile);
 	toTarget.m_x -= position->m_x;
 	toTarget.m_y -= position->m_y;
 	toTarget.m_z -= position->m_z;
 	Vector3 forward;
-	GetRotationColumn(GetBodyRotation(GetObjectBody(m_mobile)), 2, &forward);
+	GetRotationColumn(GetObjectRotation(m_mobile), 2, &forward);
 	Vector3 direction;
 	if (m_state == e_stateDriving && m_supervisor->m_sectionCount > 0 && m_section != NULL) {
 		m_supervisor->GetAIRouteDirection(
 			&m_section,
 			(const LegoS32*) &m_unk0x6c,
-			GetBodyPosition(GetObjectBody(m_mobile)),
+			GetObjectPosition(m_mobile),
 			m_forward,
 			&direction,
 			FALSE,
@@ -756,9 +768,9 @@ LegoBool32 MechAIObject::SwerveAroundTarget()
 LegoBool32 MechAIObject::PassTarget()
 {
 	Vector3 forward;
-	GetRotationColumn(GetBodyRotation(GetObjectBody(m_mobile)), 2, &forward);
+	GetRotationColumn(GetObjectRotation(m_mobile), 2, &forward);
 	Vector3 toTarget = *GetBodyPosition(m_target);
-	const Vector3* position = GetBodyPosition(GetObjectBody(m_mobile));
+	const Vector3* position = GetObjectPosition(m_mobile);
 	toTarget.m_x -= position->m_x;
 	toTarget.m_y -= position->m_y;
 	toTarget.m_z -= position->m_z;
@@ -923,10 +935,7 @@ void MechAIObject::CheckDirection(LegoFloat p_elapsed)
 	AISection* section = m_section;
 	LegoS32 record = m_unk0x6c;
 	GameObject* gate = (GameObject*) checkPoints->GetCheckPoint(nextCheckPoint);
-	// Retail takes the body as `this` first and reads its table through the
-	// gate again (the same pointer).
-	PhysicalLifecycleState* gateBody = GetObjectBody(gate);
-	Vector3 gatePosition = *DecompThiscall(&GetObjectBody(gate)->GetTransformDispatch()->m_position, gateBody);
+	Vector3 gatePosition = *GetObjectPosition(gate);
 	m_supervisor->FindAIRoutePosition(&section, &record, &gatePosition);
 	LegoBool32 ahead =
 		m_supervisor->IsRoutePositionAhead(m_section, m_unk0x6c, section, record, m_forward, FALSE);

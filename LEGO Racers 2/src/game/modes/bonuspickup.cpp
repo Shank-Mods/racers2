@@ -143,7 +143,7 @@ static inline const Vector3* GetObjectPosition(GameObject* p_object)
 static inline void SetObjectPosition(GameObject* p_object, const Vector3* p_position)
 {
 	PhysicalLifecycleState* state = GetObjectLifecycle(p_object);
-	DecompThiscallVoid(&state->GetTransformDispatch()->m_setPosition, state, p_position);
+	DecompThiscallVoid(&GetObjectLifecycle(p_object)->GetTransformDispatch()->m_setPosition, state, p_position);
 }
 
 // The collision proxy of the part at 0x58.
@@ -289,7 +289,7 @@ static LegoU32 __fastcall UpdateBonusPickup(GameObject* p_object, void*, LegoFlo
 
 // States 1 and 4: counts down the return time (then shows the pickup) and
 // bobs the model 0.2 above and below the pickup.
-// STUB: LEGORACERS2 0x00495ef0
+// FUNCTION: LEGORACERS2 0x00495ef0
 void __fastcall BobBonusPickupModel(BonusPickup* p_pickup, void*, LegoFloat p_elapsed)
 {
 	if (p_pickup->m_returnTime > 0.0f) {
