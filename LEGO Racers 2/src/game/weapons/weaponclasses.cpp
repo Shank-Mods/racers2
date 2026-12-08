@@ -1,26 +1,30 @@
 #include "audio/service/audioservice.h"
 #include "audio/sources/audiosourcetemplate.h"
+#include "decompconstruct.h"
 #include "game/controller/gamecontroller.h"
 #include "game/objects/gamemanager.h"
+#include "game/objects/gameobjectmodelbinding.h"
+#include "game/weapons/weaponbloodhound.h"
+#include "game/weapons/weaponcommon.h"
+#include "game/weapons/weaponcorkscrew.h"
+#include "game/weapons/weaponicespikes.h"
+#include "game/weapons/weaponnemesis.h"
+#include "game/weapons/weaponoilslick.h"
+#include "game/weapons/weaponslizer.h"
 #include "game/weapons/weaponsmanager.h"
-#include "physics/collision/collisionservice.h"
+#include "game/weapons/weapontables.h"
 #include "math/floatround.h"
 #include "math/scalarutil.h"
-#include "render/core/colorbytes.h"
 #include "memory/memoryheap.h"
+#include "physics/collision/collisionservice.h"
 #include "render/buffers/rendererbufferdispatch.h"
+#include "render/core/colorbytes.h"
 #include "render/core/renderer.h"
 #include "render/core/rendererconstructiondispatch.h"
 #include "render/draw/rendererdrawpacketview.h"
-#include "scene/effects/effectexplosions.h"
-#include "game/weapons/weaponcommon.h"
-#include "game/weapons/weapontables.h"
-#include "scene/objects/foyermodelrender.h"
-
-#include "game/objects/gameobjectmodelbinding.h"
 #include "render/models/modelresource.h"
-
-#include "decompconstruct.h"
+#include "scene/effects/effectexplosions.h"
+#include "scene/objects/foyermodelrender.h"
 
 #include <math.h>
 #include <new.h>
@@ -44,12 +48,10 @@ extern LegoU32 g_spriteSineTableInitialized;
 // The base weapon constructor. Retail builds the type word with the
 // constructor (0x00401410).
 // FUNCTION: LEGORACERS2 0x004813c0
-LegoWeapon* LegoWeapon::ConstructWeapon(GameObjectTemplate* p_template)
+LegoWeapon::LegoWeapon(GameObjectTemplate* p_template) : FoyerModelRenderObject(e_gameObjectClass11, p_template)
 {
-	DECOMP_CONSTRUCT(this, FoyerModelRenderObject, (e_gameObjectClass11, p_template));
 	m_state = 0;
 	SetWeaponTables(this, &g_weaponBaseObjectDispatch, &g_weaponBaseLifecycleDispatch);
-	return this;
 }
 
 struct ModelShadowData;
@@ -153,22 +155,15 @@ void __fastcall StopWeapon(GameObject* p_weapon, void*)
 }
 
 // STUB: LEGORACERS2 0x00481910
-GameObject* __fastcall ConstructWeapon0x4f0(void* p_storage, void*, GameObjectTemplate* p_template)
+WeaponBloodhound::WeaponBloodhound(GameObjectTemplate* p_template) : LegoWeapon(p_template)
 {
-	GameObject* weapon = (GameObject*) p_storage;
-	((LegoWeapon*) weapon)->ConstructWeapon(p_template);
-	for (LegoS32 index = 0; index < 8; index++) {
-		WeaponField<LegoU32>(weapon, 0x1f8 + index * 0x58) = 0;
-		WeaponField<LegoU16>(weapon, 0x1f8 + index * 0x58 + 8) = 0;
-	}
-	SetWeaponTables(weapon, &g_weaponBloodhoundObjectDispatch, &g_weaponBloodhoundLifecycleDispatch);
-	WeaponField<LegoU32>(weapon, 0x180) = 3;
-	LegoFloat degree = 3.14159274f * (1.0f / 180.0f);
+	SetWeaponTables(this, &g_weaponBloodhoundObjectDispatch, &g_weaponBloodhoundLifecycleDispatch);
+	m_kind = 3;
+	LegoFloat degree = g_pi * (1.0f / 180.0f);
 	g_weapon0x4f0Cosine4 = (LegoFloat) cos(degree * 4.0f);
 	g_weapon0x4f0Sine4 = (LegoFloat) sqrt(1.0f - g_weapon0x4f0Cosine4 * g_weapon0x4f0Cosine4);
 	g_weapon0x4f0Cosine8 = (LegoFloat) cos(degree * 8.0f);
 	g_weapon0x4f0Sine8 = (LegoFloat) sqrt(1.0f - g_weapon0x4f0Cosine8 * g_weapon0x4f0Cosine8);
-	return weapon;
 }
 
 // The bloodhound (kind 3, PS2 WeaponBloodhound): a homing missile with an
@@ -271,15 +266,11 @@ void __fastcall InitializeWeaponBloodhound(GameObject* p_weapon, void*)
 
 // Kind 4: the corkscrew. Eight quads at +0x22c.
 // STUB: LEGORACERS2 0x00483a50
-GameObject* __fastcall ConstructWeaponCorkscrew(void* p_storage, void*, GameObjectTemplate* p_template)
+WeaponCorkscrew::WeaponCorkscrew(GameObjectTemplate* p_template) : LegoWeapon(p_template)
 {
-	GameObject* weapon = (GameObject*) p_storage;
-	((LegoWeapon*) weapon)->ConstructWeapon(p_template);
-	ConstructWeaponQuads(weapon, 0x22c, 8);
-	SetWeaponTables(weapon, &g_weaponCorkscrewObjectDispatch, &g_weaponCorkscrewLifecycleDispatch);
-	WeaponField<LegoU32>(weapon, 0x180) = 4;
-	WeaponField<LegoS32>(weapon, 0x218) = -1;
-	return weapon;
+	SetWeaponTables(this, &g_weaponCorkscrewObjectDispatch, &g_weaponCorkscrewLifecycleDispatch);
+	m_kind = 4;
+	m_trailTextures[0] = -1;
 }
 
 // Kind 9: the ice spikes. Sixteen 0x84-byte records at +0x198, each built by the small
@@ -295,18 +286,16 @@ LegoU32 g_icespikeShapeReady;
 Vector3 g_icespikeShape[16][4];
 
 // STUB: LEGORACERS2 0x00485c90
-GameObject* __fastcall ConstructWeapon0x9f8(void* p_storage, void*, GameObjectTemplate* p_template)
+WeaponIcespikes::WeaponIcespikes(GameObjectTemplate* p_template) : LegoWeapon(p_template)
 {
-	GameObject* weapon = (GameObject*) p_storage;
-	((LegoWeapon*) weapon)->ConstructWeapon(p_template);
-	for (LegoS32 index = 0; index < 0x10; index++) {
-		WeaponField<LegoU32>(weapon, 0x198 + index * 0x84) = 0;
-		WeaponField<LegoU16>(weapon, 0x198 + index * 0x84 + 8) = 0;
-	}
-	SetWeaponTables(weapon, &g_weaponIcespikesObjectDispatch, &g_weaponIcespikesLifecycleDispatch);
-	WeaponField<LegoU32>(weapon, 0x180) = 9;
+	SetWeaponTables(this, &g_weaponIcespikesObjectDispatch, &g_weaponIcespikesLifecycleDispatch);
+	m_kind = 9;
 	g_icespikeShapeReady = 0;
-	return weapon;
+}
+
+// FUNCTION: LEGORACERS2 0x00485d00
+IceSpikeShardHeader::IceSpikeShardHeader(LegoU32 p_kind) : ExplosionPacketHeader(p_kind)
+{
 }
 
 extern const LegoFloat g_iceSpikesHeight; // weaponicespikes.cpp
@@ -376,17 +365,12 @@ void __fastcall InitializeWeaponIcespikes(GameObject* p_weapon, void*)
 	}
 }
 
-// Kind 1: the Nemesis weapon. 0x70 quads at +0x1dc and 0x2a quads at +0x331c.
+// Kind 1: the Nemesis weapon. The quads are built by their own constructor.
 // STUB: LEGORACERS2 0x00486b90
-GameObject* __fastcall ConstructWeapon0x45a8(void* p_storage, void*, GameObjectTemplate* p_template)
+WeaponNemesis::WeaponNemesis(GameObjectTemplate* p_template) : LegoWeapon(p_template)
 {
-	GameObject* weapon = (GameObject*) p_storage;
-	((LegoWeapon*) weapon)->ConstructWeapon(p_template);
-	ConstructWeaponQuads(weapon, 0x1dc, 0x70);
-	ConstructWeaponQuads(weapon, 0x331c, 0x2a);
-	SetWeaponTables(weapon, &g_weaponNemesisObjectDispatch, &g_weaponNemesisLifecycleDispatch);
-	WeaponField<LegoU32>(weapon, 0x180) = 1;
-	return weapon;
+	SetWeaponTables(this, &g_weaponNemesisObjectDispatch, &g_weaponNemesisLifecycleDispatch);
+	m_kind = 1;
 }
 
 // The Nemesis weapon (kind 1, PS2 WeaponNemesis): a tornado drawn as a grid
@@ -550,16 +534,11 @@ void __fastcall InitializeWeaponNemesis(GameObject* p_weapon, void*)
 }
 
 // Kind 8: the oil slick. One quad at +0x198.
-// STUB: LEGORACERS2 0x00488970
-GameObject* __fastcall ConstructWeapon0x220(void* p_storage, void*, GameObjectTemplate* p_template)
+// FUNCTION: LEGORACERS2 0x00488970
+WeaponOilslick::WeaponOilslick(GameObjectTemplate* p_template) : LegoWeapon(p_template)
 {
-	GameObject* weapon = (GameObject*) p_storage;
-	((LegoWeapon*) weapon)->ConstructWeapon(p_template);
-	WeaponField<LegoU32>(weapon, 0x198) = 2;
-	WeaponField<LegoU16>(weapon, 0x1a0) = 0;
-	SetWeaponTables(weapon, &g_weaponOilslickObjectDispatch, &g_weaponOilslickLifecycleDispatch);
-	WeaponField<LegoU32>(weapon, 0x180) = 8;
-	return weapon;
+	SetWeaponTables(this, &g_weaponOilslickObjectDispatch, &g_weaponOilslickLifecycleDispatch);
+	m_kind = 8;
 }
 
 // The shockwave has two embedded parts with their own tables (retail
@@ -606,16 +585,16 @@ void __fastcall InitializeWeaponOilslick(GameObject* p_weapon, void*)
 		);
 	}
 	DecompThiscallFunctionVoid(&InitializeWeapon, p_weapon);
-	ExplosionQuad* quad = &WeaponField<ExplosionQuad>(p_weapon, 0x198);
-	quad->m_corners[0].m_u = 0.0f;
+	TexturedQuad* quad = &WeaponField<TexturedQuad>(p_weapon, 0x198);
+	quad->m_corners[0].m_texCoords[0].m_u = 0.0f;
 	quad->m_texture = WeaponField<LegoS32>(p_weapon, 0x194);
-	quad->m_corners[1].m_u = 1.0f;
-	quad->m_corners[3].m_u = 1.0f;
-	quad->m_corners[2].m_v = 1.0f;
-	quad->m_corners[3].m_v = 1.0f;
-	quad->m_corners[2].m_u = 0.0f;
-	quad->m_corners[0].m_v = 0.0f;
-	quad->m_corners[1].m_v = 0.0f;
+	quad->m_corners[1].m_texCoords[0].m_u = 1.0f;
+	quad->m_corners[3].m_texCoords[0].m_u = 1.0f;
+	quad->m_corners[2].m_texCoords[0].m_v = 1.0f;
+	quad->m_corners[3].m_texCoords[0].m_v = 1.0f;
+	quad->m_corners[2].m_texCoords[0].m_u = 0.0f;
+	quad->m_corners[0].m_texCoords[0].m_v = 0.0f;
+	quad->m_corners[1].m_texCoords[0].m_v = 0.0f;
 	quad->m_unk0x04 = 5;
 	quad->m_corners[0].m_color = 0xffffffff;
 	quad->m_corners[1].m_color = 0xffffffff;
@@ -637,7 +616,7 @@ void __fastcall InitializeWeaponOilslick(GameObject* p_weapon, void*)
 GameObject* __fastcall ConstructWeaponShockwave(void* p_storage, void*, GameObjectTemplate* p_template)
 {
 	GameObject* weapon = (GameObject*) p_storage;
-	((LegoWeapon*) weapon)->ConstructWeapon(p_template);
+	DECOMP_CONSTRUCT(weapon, LegoWeapon, (p_template));
 	WeaponField<LegoS32>(weapon, 0x584) = -1;
 	WeaponField<LegoU32>(weapon, 0x580) = 0;
 	WeaponField<const void*>(weapon, 0x194) = &g_shockwaveSnowCloudDispatch;
@@ -862,14 +841,10 @@ void ShockwaveRing::FillVertices(
 
 // Kind 5. PS2 WeaponSlizer. 0x40 quads at +0x10a4.
 // STUB: LEGORACERS2 0x0048b850
-GameObject* __fastcall ConstructWeaponSlizer(void* p_storage, void*, GameObjectTemplate* p_template)
+WeaponSlizer::WeaponSlizer(GameObjectTemplate* p_template) : LegoWeapon(p_template)
 {
-	GameObject* weapon = (GameObject*) p_storage;
-	((LegoWeapon*) weapon)->ConstructWeapon(p_template);
-	ConstructWeaponQuads(weapon, 0x10a4, 0x40);
-	SetWeaponTables(weapon, &g_weaponSlizerObjectDispatch, &g_weaponSlizerLifecycleDispatch);
-	WeaponField<LegoU32>(weapon, 0x180) = 5;
-	return weapon;
+	SetWeaponTables(this, &g_weaponSlizerObjectDispatch, &g_weaponSlizerLifecycleDispatch);
+	m_kind = 5;
 }
 
 // Kind 7: the stealth weapon.
@@ -877,7 +852,7 @@ GameObject* __fastcall ConstructWeaponSlizer(void* p_storage, void*, GameObjectT
 GameObject* __fastcall ConstructWeapon0x1b0(void* p_storage, void*, GameObjectTemplate* p_template)
 {
 	GameObject* weapon = (GameObject*) p_storage;
-	((LegoWeapon*) weapon)->ConstructWeapon(p_template);
+	DECOMP_CONSTRUCT(weapon, LegoWeapon, (p_template));
 	SetWeaponTables(weapon, &g_weaponStealthObjectDispatch, &g_weaponStealthLifecycleDispatch);
 	WeaponField<LegoU32>(weapon, 0x180) = 7;
 	return weapon;
@@ -945,7 +920,7 @@ void __fastcall InitializeWeaponStealth(GameObject* p_weapon, void*)
 GameObject* __fastcall ConstructWeapon0x258(void* p_storage, void*, GameObjectTemplate* p_template)
 {
 	GameObject* weapon = (GameObject*) p_storage;
-	((LegoWeapon*) weapon)->ConstructWeapon(p_template);
+	DECOMP_CONSTRUCT(weapon, LegoWeapon, (p_template));
 	SetWeaponTables(weapon, &g_weaponThunderBallObjectDispatch, &g_weaponThunderBallLifecycleDispatch);
 	return weapon;
 }

@@ -1,3 +1,5 @@
+#include "game/weapons/weaponicespikes.h"
+
 #include "core/strings/charbuffer24.h"
 #include "game/objects/gameeventnames.h"
 #include "game/objects/gameobjectdispatch.h"
@@ -16,35 +18,7 @@ void __fastcall RemoveThePits(GameObject*, void*);
 // triangles built from the shared spike shape (weaponclasses.cpp).
 // The constructor and setup are in weaponclasses.cpp.
 
-// One shard: a three-corner quad record (drawn as sorted kind 3), its pivot,
-// velocity and spin about the x axis.
-struct IceSpikeShard {
-	LegoU32 m_unk0x00;                // 0x00, 2 from the constructor
-	LegoU32 m_drawMode;               // 0x04, 2 from the setup
-	LegoU16 m_unk0x08;                // 0x08
-	undefined m_unk0x0a[2];           // 0x0a
-	LegoS32 m_texture;                // 0x0c
-	ExplosionQuadCorner m_corners[3]; // 0x10
-	Vector3 m_position;               // 0x58
-	Vector3 m_unk0x64;                // 0x64
-	Vector3 m_velocity;               // 0x70
-	LegoFloat m_spinSine;             // 0x7c
-	LegoFloat m_spinCosine;           // 0x80
-};
-DECOMP_SIZE_ASSERT(IceSpikeShard, 0x84);
-
-struct WeaponIcespikes : LegoWeapon {
-	LegoU32 PlaceIceSpikes();
-	LegoS32 m_texture;            // 0x194
-	IceSpikeShard m_shards[16];   // 0x198
-	LegoFloat m_height;           // 0x9d8, how far the spike stands out of the ground
-	Vector3 m_base;               // 0x9dc, the spike's ground point
-	Vector3 m_top;                // 0x9e8, the base raised by m_height: the model's position
-	LegoU32 m_shardColor;         // 0x9f4
-};
-DECOMP_SIZE_ASSERT(WeaponIcespikes, 0x9f8);
-DECOMP_STATIC_ASSERT(offsetof(WeaponIcespikes, m_height) == 0x9d8);
-DECOMP_STATIC_ASSERT(offsetof(WeaponIcespikes, m_shardColor) == 0x9f4);
+// IceSpikeShard and WeaponIcespikes are declared in game/weapons/weaponicespikes.h.
 
 // Phases once fired (m_phase).
 enum {
@@ -113,7 +87,7 @@ void __fastcall FireIceSpikes(GameObject* p_weapon, void*)
 	if (p_weapon->m_flags & 2) {
 		p_weapon->m_flags &= ~2;
 	}
-	spikes->m_body.m_parentValue = spikes->m_owner->m_unk0x60;
+	spikes->m_parentValue = spikes->m_owner->m_unk0x60;
 	spikes->WakeWeaponCollision();
 }
 
@@ -204,7 +178,7 @@ LegoU32 __fastcall UpdateIceSpikes(GameObject* p_weapon, void*, LegoFloat p_elap
 
 		// Retail keeps each shard's step in the body's linear velocity
 		// (+0x118) while it works; the last shard's step is left there.
-		Vector3* step = &spikes->m_body.m_linearVelocity;
+		Vector3* step = &spikes->m_linearVelocity;
 		for (LegoS32 index = 0; index < 16; index++) {
 			IceSpikeShard* shard = &spikes->m_shards[index];
 			step->m_x = shard->m_velocity.m_x * p_elapsed;
@@ -240,7 +214,7 @@ LegoU32 __fastcall UpdateIceSpikes(GameObject* p_weapon, void*, LegoFloat p_elap
 		break;
 	}
 
-	PhysicalLifecycleState* body = &spikes->m_body;
+	PhysicalLifecycleState* body = spikes->GetBody();
 	DecompThiscallVoid(&body->GetTransformDispatch()->m_setPosition, body, &spikes->m_top);
 	return 1;
 }
@@ -285,7 +259,7 @@ LegoU32 WeaponIcespikes::PlaceIceSpikes()
 		return 0;
 	}
 
-	PhysicalLifecycleState* body = &m_body;
+	PhysicalLifecycleState* body = GetBody();
 	m_base = ground;
 	m_height = 0.0f;
 	m_base.m_y = m_base.m_y - (g_iceSpikesHeight + g_iceSpikesBuryDepth);

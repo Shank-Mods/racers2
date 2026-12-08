@@ -82,7 +82,12 @@ DECOMP_SIZE_ASSERT(ExplosionParticleBurst, 0xfcc);
 
 // Pool 2: 8 elements, table 0x00532e98. A flat ring of twenty-four textured
 // quads that grows from its centre and fades out over the second half.
+// The corners have an empty constructor that is not expanded in line (retail
+// 0x00409190, folded with other empty constructors), so arrays of them are
+// built through the compiler's array constructor helper (0x00401020).
 struct ExplosionQuadCorner {
+	ExplosionQuadCorner();
+
 	undefined m_unk0x00[0x0c]; // 0x00
 	LegoU32 m_color;           // 0x0c, four colour bytes
 	LegoFloat m_u;             // 0x10
@@ -91,15 +96,56 @@ struct ExplosionQuadCorner {
 DECOMP_SIZE_ASSERT(ExplosionQuadCorner, 0x18);
 
 // A quad packet as DisplayRenderer::DrawQuadPacket reads it (draw-list kind 3).
-struct ExplosionQuad {
-	LegoU32 m_unk0x00;                // 0x00, 2 from the constructor (packet kind: a textured strip of two triangles)
-	LegoU32 m_unk0x04;                // 0x04, 4 from the setup routine
-	LegoU16 m_unk0x08;                // 0x08
-	undefined m_unk0x0a[2];           // 0x0a
-	LegoS32 m_texture;                // 0x0c, -1 from the explosion setup; weapons store a texture
+// The head of a sorted polygon packet (the quads, the bloodhound's burst
+// triangles and the ice spike shards). Its constructor takes the first word;
+// retail's out-of-line copy is 0x00485d00.
+struct ExplosionPacketHeader {
+	ExplosionPacketHeader(LegoU32 p_kind)
+	{
+		m_unk0x00 = p_kind;
+		m_unk0x08 = 0;
+	}
+
+	LegoU32 m_unk0x00;      // 0x00, 2 for quads (packet kind: a textured strip of two triangles)
+	LegoU32 m_unk0x04;      // 0x04, 4 from the setup routine
+	LegoU16 m_unk0x08;      // 0x08
+	undefined m_unk0x0a[2]; // 0x0a
+	LegoS32 m_texture;      // 0x0c, -1 from the explosion setup; weapons store a texture
+};
+DECOMP_SIZE_ASSERT(ExplosionPacketHeader, 0x10);
+
+struct ExplosionQuad : ExplosionPacketHeader {
+	ExplosionQuad() : ExplosionPacketHeader(2) {}
+
 	ExplosionQuadCorner m_corners[4]; // 0x10
 };
 DECOMP_SIZE_ASSERT(ExplosionQuad, 0x70);
+
+// A texture coordinate pair whose empty constructor is not expanded in line
+// (retail 0x00409190, folded).
+struct ExplosionTexCoord {
+	ExplosionTexCoord();
+
+	LegoFloat m_u; // 0x00
+	LegoFloat m_v; // 0x04
+};
+
+// A quad corner with one texture coordinate set (the oil slick's quad): the
+// set is an array of one, which retail builds through the array constructor
+// helper, once per corner.
+struct TexturedQuadCorner {
+	undefined m_unk0x00[0x0c];        // 0x00, the position
+	LegoU32 m_color;                  // 0x0c, four colour bytes
+	ExplosionTexCoord m_texCoords[1]; // 0x10
+};
+DECOMP_SIZE_ASSERT(TexturedQuadCorner, 0x18);
+
+struct TexturedQuad : ExplosionPacketHeader {
+	TexturedQuad() : ExplosionPacketHeader(2) {}
+
+	TexturedQuadCorner m_corners[4]; // 0x10
+};
+DECOMP_SIZE_ASSERT(TexturedQuad, 0x70);
 
 struct ExplosionRing : ExplosionElement {
 	ExplosionRing();

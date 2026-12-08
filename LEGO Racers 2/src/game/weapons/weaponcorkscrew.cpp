@@ -257,7 +257,7 @@ inline void StopCorkscrewSound(AudioSourceRecord* p_sound)
 // renderer of detail 4 or more, boulders thrown from one unit higher.
 static inline void SpawnCorkscrewExplosion(WeaponCorkscrew* p_weapon)
 {
-	const Vector3* position = &p_weapon->m_physical.m_position;
+	const Vector3* position = &p_weapon->m_position;
 	EffectExplosions* explosions = ((EffectsManager*) g_gameController.m_effectsManager)->m_explosions;
 	explosions->AddRing(position, 1.0f, 15.0f, 2.65f, 0.0f, p_weapon->m_trailColor, p_weapon->m_flashColor, NULL);
 	explosions->AddFireball(position, 1.0f);
@@ -277,7 +277,7 @@ static inline void SpawnCorkscrewExplosion(WeaponCorkscrew* p_weapon)
 void __fastcall RemoveWeaponCorkscrew(GameObject* p_object, void*)
 {
 	WeaponCorkscrew* weapon = (WeaponCorkscrew*) p_object;
-	DetachCollisionProxy(weapon->m_physical.m_base.m_collisionProxy);
+	DetachCollisionProxy(weapon->m_base.m_collisionProxy);
 	DetachCollisionProxy(weapon->m_sensor->m_base.m_collisionProxy);
 	DecompThiscallVoid(&weapon->m_spinner->m_vtable->m_remove, weapon->m_spinner);
 	DecompThiscallVoid(&weapon->m_drill->m_vtable->m_remove, weapon->m_drill);
@@ -309,13 +309,13 @@ void __fastcall GiveWeaponCorkscrew(GameObject* p_object, void*, void* p_racer)
 {
 	WeaponCorkscrew* weapon = (WeaponCorkscrew*) p_object;
 	FireWeapon(weapon, NULL, p_racer);
-	weapon->m_physical.m_parentValue = weapon->m_owner->m_unk0x60;
-	DetachCollisionProxy(weapon->m_physical.m_base.m_collisionProxy);
+	weapon->m_parentValue = weapon->m_owner->m_unk0x60;
+	DetachCollisionProxy(weapon->m_base.m_collisionProxy);
 	DetachCollisionProxy(GetObjectState(weapon->m_drill)->m_base.m_collisionProxy);
 	DetachCollisionProxy(weapon->m_sensor->m_base.m_collisionProxy);
 	weapon->m_trailColor = 0x8080ffff;
 	weapon->m_flashColor = 0x8010ffff;
-	weapon->m_phase = WeaponCorkscrew::e_phaseIdle;
+	weapon->m_drillPhase = WeaponCorkscrew::e_phaseIdle;
 }
 
 // Weapon slot +0x5c: launches the corkscrew. It shows itself and the drill,
@@ -331,7 +331,7 @@ void __fastcall FireWeaponCorkscrew(GameObject* p_object, void*)
 	weapon->m_state = 4;
 	weapon->m_flightTime = 0.0f;
 	weapon->m_speed = 50.0f;
-	weapon->m_phase = WeaponCorkscrew::e_phaseLaunch;
+	weapon->m_drillPhase = WeaponCorkscrew::e_phaseLaunch;
 	ShowWeaponObject(weapon);
 	ClearWeaponObjectFlag(weapon, 2);
 	ShowWeaponObject(weapon->m_drill);
@@ -354,14 +354,14 @@ void __fastcall FireWeaponCorkscrew(GameObject* p_object, void*)
 	weapon->m_thrust.m_y *= 1500.0f;
 	weapon->m_thrust.m_z *= 1500.0f;
 
-	LegoFloat mass = weapon->m_physical.m_mass;
+	LegoFloat mass = weapon->m_mass;
 	Vector3* carVelocity = &GetObjectState(weapon->m_owner->m_mobile)->m_linearVelocity;
 	carVelocity->m_x *= mass;
 	carVelocity->m_y *= mass;
 	carVelocity->m_z *= mass;
-	weapon->m_physical.m_linearMomentum = *carVelocity;
+	weapon->m_linearMomentum = *carVelocity;
 
-	AttachCollisionProxy(weapon->m_physical.m_base.m_collisionProxy);
+	AttachCollisionProxy(weapon->m_base.m_collisionProxy);
 	AttachCollisionProxy(weapon->m_sensor->m_base.m_collisionProxy);
 	weapon->m_unk0x1f0 = 0;
 	weapon->m_surfaceUp = weapon->m_up;
@@ -379,7 +379,7 @@ void __fastcall FireWeaponCorkscrew(GameObject* p_object, void*)
 void __fastcall StopWeaponCorkscrew(GameObject* p_object, void*)
 {
 	WeaponCorkscrew* weapon = (WeaponCorkscrew*) p_object;
-	DetachCollisionProxy(weapon->m_physical.m_base.m_collisionProxy);
+	DetachCollisionProxy(weapon->m_base.m_collisionProxy);
 	DetachCollisionProxy(weapon->m_sensor->m_base.m_collisionProxy);
 	HideWeaponObject(weapon);
 	SetWeaponObjectFlag(weapon, 2);
@@ -390,7 +390,7 @@ void __fastcall StopWeaponCorkscrew(GameObject* p_object, void*)
 	StopWeapon(weapon, NULL);
 	StopCorkscrewSound(weapon->m_sounds[1]);
 	StopCorkscrewSound(weapon->m_sounds[3]);
-	weapon->m_phase = WeaponCorkscrew::e_phaseIdle;
+	weapon->m_drillPhase = WeaponCorkscrew::e_phaseIdle;
 }
 
 // The racer's force-feedback device, as LegoRacer::Initialize finds it.
@@ -445,11 +445,11 @@ LegoU32 __fastcall UpdateWeaponCorkscrew(GameObject* p_object, void*, LegoFloat 
 		DecompThiscallVoid(&fly->m_vtable->m_setMaximumGain, fly, 1.0f);
 	}
 
-	PhysicalLifecycleState* state = &weapon->m_physical;
-	switch (weapon->m_phase) {
+	PhysicalLifecycleState* state = weapon->GetBody();
+	switch (weapon->m_drillPhase) {
 	case WeaponCorkscrew::e_phaseLaunch:
 		SetStateOrientation(state, GetRacerOrientation(weapon->m_owner));
-		weapon->m_phase = WeaponCorkscrew::e_phaseRiseUp;
+		weapon->m_drillPhase = WeaponCorkscrew::e_phaseRiseUp;
 		if (rumble != NULL) {
 			SetCorkscrewRumble(rumble, 1.0f);
 		}
@@ -480,7 +480,7 @@ LegoU32 __fastcall UpdateWeaponCorkscrew(GameObject* p_object, void*, LegoFloat 
 		state->m_linearVelocity.m_x = inverseMass * state->m_linearMomentum.m_x;
 		state->m_linearVelocity.m_y = inverseMass * state->m_linearMomentum.m_y;
 		state->m_linearVelocity.m_z = inverseMass * state->m_linearMomentum.m_z;
-		weapon->m_phase = WeaponCorkscrew::e_phaseDrilling;
+		weapon->m_drillPhase = WeaponCorkscrew::e_phaseDrilling;
 		weapon->m_targetVelocity = state->m_linearVelocity;
 		weapon->m_exploded = 0;
 		Vector3 ahead;
@@ -578,7 +578,7 @@ void __fastcall DrawWeaponCorkscrew(GameObject* p_object, void*)
 {
 	WeaponCorkscrew* weapon = (WeaponCorkscrew*) p_object;
 	GameObjectBaseDrawChild(weapon, NULL);
-	if (weapon->m_phase != WeaponCorkscrew::e_phaseDrilling) {
+	if (weapon->m_drillPhase != WeaponCorkscrew::e_phaseDrilling) {
 		return;
 	}
 	for (LegoS32 index = 0; index < 8; index++) {
@@ -663,16 +663,16 @@ static inline void SetCorkscrewTrailCorner(
 	point.m_y = p_y;
 	point.m_z = p_depth;
 	point.FUN_004a4e00(p_axes);
-	point.m_x = point.m_x + p_weapon->m_physical.m_position.m_x;
-	point.m_y = point.m_y + p_weapon->m_physical.m_position.m_y;
-	point.m_z = point.m_z + p_weapon->m_physical.m_position.m_z;
+	point.m_x = point.m_x + p_weapon->m_position.m_x;
+	point.m_y = point.m_y + p_weapon->m_position.m_y;
+	point.m_z = point.m_z + p_weapon->m_position.m_z;
 	*(Vector3*) p_corner = point;
 }
 
 // STUB: LEGORACERS2 0x004852e0
 void __fastcall UpdateCorkscrewTrail(WeaponCorkscrew* p_weapon, void*)
 {
-	Matrix3 axes = *GetStateRotation(&p_weapon->m_physical);
+	Matrix3 axes = *GetStateRotation(p_weapon->GetBody());
 	LegoS32 random = rand();
 	LegoFloat depth = -2.0f;
 	LegoFloat half = 0.75f;
@@ -704,10 +704,10 @@ void __fastcall UpdateCorkscrewTrail(WeaponCorkscrew* p_weapon, void*)
 LegoU32 __fastcall ApplyWeaponCorkscrewForces(GameObject* p_object, void*)
 {
 	WeaponCorkscrew* weapon = (WeaponCorkscrew*) p_object;
-	if (weapon->m_phase != WeaponCorkscrew::e_phaseDrilling) {
+	if (weapon->m_drillPhase != WeaponCorkscrew::e_phaseDrilling) {
 		return 0;
 	}
-	PhysicalLifecycleState* state = &weapon->m_physical;
+	PhysicalLifecycleState* state = weapon->GetBody();
 	Vector3 zero;
 	zero.m_x = 0.0f;
 	zero.m_y = 0.0f;
@@ -757,7 +757,7 @@ LegoU32 __fastcall ApplyWeaponCorkscrewForces(GameObject* p_object, void*)
 LegoU32 __fastcall IntegrateWeaponCorkscrewMotion(GameObject* p_object, void*)
 {
 	WeaponCorkscrew* weapon = (WeaponCorkscrew*) p_object;
-	if (weapon->m_phase != WeaponCorkscrew::e_phaseDrilling) {
+	if (weapon->m_drillPhase != WeaponCorkscrew::e_phaseDrilling) {
 		return 0;
 	}
 	// Retail draws this from the first float stream (0 while the random state
@@ -765,7 +765,7 @@ LegoU32 __fastcall IntegrateWeaponCorkscrewMotion(GameObject* p_object, void*)
 	GameRandomState* random = GetGameRandomState();
 	LegoFloat jitter = random->m_unk0x48 == 0 ? 0.0f : NextWeaponRandom(&random->m_floatStreams[0]) * 0.5f;
 
-	PhysicalLifecycleState* state = &weapon->m_physical;
+	PhysicalLifecycleState* state = weapon->GetBody();
 	Vector3* velocity = &state->m_linearVelocity;
 	Vector3 change;
 	change.m_x = weapon->m_targetVelocity.m_x - velocity->m_x;

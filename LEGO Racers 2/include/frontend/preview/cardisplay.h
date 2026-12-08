@@ -31,6 +31,8 @@ DECOMP_SIZE_ASSERT(CarDisplayModelObject, 0xb4);
 
 void __fastcall DestructCarDisplayModelObject(GameObject*, void*);
 GameObject* __fastcall CarDisplayModelDestroy(GameObject*, void*, LegoU32);
+// Transform slot +0x48: destroys the owning model object.
+GameObject* __fastcall CarDisplayModelTargetDestroy(void*, void*, LegoU32);
 void __fastcall CarDisplayModelInitialize(GameObject*, void*);
 
 GameObject* __fastcall ConstructCarDisplayIndexedRecordOwner(void*, void*, LegoU32, GameObjectTemplate*);

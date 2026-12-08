@@ -1,28 +1,29 @@
+#include "game/weapons/weaponslizer.h"
+
 #include "audio/service/audioservice.h"
 #include "audio/sources/audiosourcetemplate.h"
+#include "frontend/preview/cardisplay.h"
 #include "game/controller/gamecontroller.h"
 #include "game/objects/gameeventnames.h"
+#include "game/race/legonormalracer.h"
 #include "game/race/legoracer.h"
 #include "game/weapons/weaponcommon.h"
 #include "game/weapons/weaponcorkscrew.h"
-#include "memory/memoryheap.h"
-#include "render/core/colorbytes.h"
-#include "render/core/renderer.h"
-#include "scene/effects/effectexplosions.h"
-#include "scene/effects/effectsmanager.h"
-
-#include "frontend/preview/cardisplay.h"
-#include "game/race/legonormalracer.h"
+#include "math/floatround.h"
 #include "math/matrix3.h"
 #include "math/quaternion.h"
 #include "math/vector3.h"
+#include "memory/memoryheap.h"
 #include "physics/collision/collisioncontacts.h"
 #include "physics/collision/collisionservice.h"
+#include "render/core/colorbytes.h"
+#include "render/core/renderer.h"
 #include "render/models/modelrendering.h"
 #include "scene/camera/controllercamera.h"
+#include "scene/effects/effectexplosions.h"
+#include "scene/effects/effectsmanager.h"
 #include "scene/effects/effectsystems.h"
 #include "scene/scripts/foyerscenecirclepool.h"
-#include "math/floatround.h"
 
 #include <math.h>
 #include <stddef.h>
@@ -35,55 +36,7 @@ void __fastcall RemoveThePits(GameObject*, void*);
 // under its disk sensor, bounces off what it hits and explodes after five
 // seconds, fifty bounces or 1000 units from its owner.
 
-
-// One point of the trail, written every update at the disk's position.
-struct SlizerTrailPoint {
-	Vector3 m_center; // 0x00
-	Vector3 m_left;   // 0x0c, centre - side * width
-	Vector3 m_right;  // 0x18, centre + side * width
-	Vector3 m_side;   // 0x24, 1.8 across the direction of travel
-	LegoFloat m_width; // 0x30, grows by 0.35 per second
-	LegoFloat m_alpha; // 0x34, fades by 1 per second
-};
-DECOMP_SIZE_ASSERT(SlizerTrailPoint, 0x38);
-
-// The slizer weapon's layout (0x2cb8 bytes). The base weapon fields come
-// from weaponclasses.cpp; the body is the foyer model's physical state.
-struct WeaponSlizer : GameObject {
-	PhysicalLifecycleState m_body;           // 0x58
-	LegoU32 m_kind;                          // 0x180, 5
-	LegoU32 m_state;                         // 0x184, 5 charging, 4 flying
-	LegoU32 m_unk0x188;                      // 0x188
-	LegoFloat m_activeTime;                  // 0x18c, base weapon timer
-	LegoRacer* m_owner;                      // 0x190
-	LegoFloat m_flightTime;                  // 0x194, also the charge time
-	LegoFloat m_spinAngle;                   // 0x198
-	LegoFloat m_spinPhase;                   // 0x19c, 0..0.6 seconds
-	LegoU32 m_launched;                      // 0x1a0
-	Vector3 m_launchDirection;               // 0x1a4
-	Vector3 m_up;                            // 0x1b0, eased towards m_targetUp
-	LegoFloat m_speed;                       // 0x1bc, 80 falling to 70
-	Vector3 m_targetVelocity;                // 0x1c0
-	Vector3 m_targetUp;                      // 0x1cc, the ground normal under the sensor
-	LegoS32 m_bounces;                       // 0x1d8
-	GameObject* m_sensor;                    // 0x1dc
-	EffectParticle* m_particles[0x30];       // 0x1e0, sparks from the particle pool
-	LegoS32 m_particleCounter;               // 0x2a0
-	SlizerTrailPoint m_trail[0x40];          // 0x2a4
-	ExplosionQuad m_trailQuads[0x40];        // 0x10a4
-	LegoS32 m_trailHead;                     // 0x2ca4
-	AudioSourceRecord* m_fireSound;          // 0x2ca8, SL_FIRE
-	AudioSourceRecord* m_flySound;           // 0x2cac, SL_FLY
-	AudioSourceRecord* m_bounceSound;        // 0x2cb0, SL_BOUNCE
-	AudioSourceRecord* m_explodeSound;       // 0x2cb4, SL_EXPLODE
-};
-DECOMP_STATIC_ASSERT(offsetof(WeaponSlizer, m_body) == 0x58);
-DECOMP_STATIC_ASSERT(offsetof(WeaponSlizer, m_state) == 0x184);
-DECOMP_STATIC_ASSERT(offsetof(WeaponSlizer, m_launchDirection) == 0x1a4);
-DECOMP_STATIC_ASSERT(offsetof(WeaponSlizer, m_sensor) == 0x1dc);
-DECOMP_STATIC_ASSERT(offsetof(WeaponSlizer, m_trail) == 0x2a4);
-DECOMP_STATIC_ASSERT(offsetof(WeaponSlizer, m_trailQuads) == 0x10a4);
-DECOMP_STATIC_ASSERT(offsetof(WeaponSlizer, m_explodeSound) == 0x2cb4);
+// SlizerTrailPoint and WeaponSlizer are declared in game/weapons/weaponslizer.h.
 
 // DiskSensor is declared in game/weapons/weaponcorkscrew.h.
 
@@ -124,7 +77,7 @@ static inline WeaponSlizer* AsSlizer(GameObject* p_weapon)
 
 static inline GameObject* SlizerFromBody(PhysicalLifecycleState* p_body)
 {
-	return (GameObject*) ((LegoU8*) p_body - offsetof(WeaponSlizer, m_body));
+	return (GameObject*) ((LegoU8*) p_body - 0x58);
 }
 
 static const LegoNormalRacerDispatch* RacerSlots(LegoRacer* p_racer)
@@ -335,7 +288,7 @@ void __fastcall LaunchWeaponSlizer(GameObject* p_weapon, void*)
 	slizer->m_up.m_x = carRotation->m_values[0][1];
 	slizer->m_up.m_y = carRotation->m_values[1][1];
 	slizer->m_up.m_z = carRotation->m_values[2][1];
-	slizer->m_body.m_linearVelocity = slizer->m_launchDirection;
+	slizer->m_linearVelocity = slizer->m_launchDirection;
 	LegoFloat angle = DecompThiscallFunction(&GetWeaponSlizerLaunchAngle, p_weapon);
 	if (angle != 0) {
 		RotateVectorAboutAxis(&slizer->m_launchDirection, &slizer->m_up, angle, 0);
@@ -347,26 +300,26 @@ void __fastcall LaunchWeaponSlizer(GameObject* p_weapon, void*)
 
 	// Retail scales the car's own velocity by the disk's mass in place.
 	Vector3* carVelocity = &ObjectBody(slizer->m_owner->m_mobile)->m_linearVelocity;
-	LegoFloat mass = slizer->m_body.m_mass;
+	LegoFloat mass = slizer->m_mass;
 	carVelocity->m_x *= mass;
 	carVelocity->m_y *= mass;
 	carVelocity->m_z *= mass;
-	slizer->m_body.m_linearMomentum = *carVelocity;
-	slizer->m_body.m_linearMomentum.m_x += slizer->m_launchDirection.m_x;
-	slizer->m_body.m_linearMomentum.m_y += slizer->m_launchDirection.m_y;
-	slizer->m_body.m_linearMomentum.m_z += slizer->m_launchDirection.m_z;
-	slizer->m_body.m_linearVelocity = slizer->m_body.m_linearMomentum;
-	slizer->m_targetVelocity = slizer->m_body.m_linearMomentum;
+	slizer->m_linearMomentum = *carVelocity;
+	slizer->m_linearMomentum.m_x += slizer->m_launchDirection.m_x;
+	slizer->m_linearMomentum.m_y += slizer->m_launchDirection.m_y;
+	slizer->m_linearMomentum.m_z += slizer->m_launchDirection.m_z;
+	slizer->m_linearVelocity = slizer->m_linearMomentum;
+	slizer->m_targetVelocity = slizer->m_linearMomentum;
 
-	slizer->m_body.m_position = *RacerSlots(slizer->m_owner)->m_getPosition(slizer->m_owner, NULL);
+	slizer->m_position = *RacerSlots(slizer->m_owner)->m_getPosition(slizer->m_owner, NULL);
 	Vector3 offset = g_slizerLaunchOffset;
 	Matrix3 ownerRotation;
 	ownerRotation.FUN_004a4d30(&RacerSlots(slizer->m_owner)->m_getOrientation(slizer->m_owner, NULL)->m_x);
 	offset.FUN_004a4e00(&ownerRotation);
-	slizer->m_body.m_position.m_x += offset.m_x;
-	slizer->m_body.m_position.m_y += offset.m_y;
-	slizer->m_body.m_position.m_z += offset.m_z;
-	SetBodyOrientation(&slizer->m_body, RacerSlots(slizer->m_owner)->m_getOrientation(slizer->m_owner, NULL));
+	slizer->m_position.m_x += offset.m_x;
+	slizer->m_position.m_y += offset.m_y;
+	slizer->m_position.m_z += offset.m_z;
+	SetBodyOrientation(slizer->GetBody(), RacerSlots(slizer->m_owner)->m_getOrientation(slizer->m_owner, NULL));
 	slizer->m_targetUp = slizer->m_up;
 
 	if (p_weapon->m_flags & 8) {
@@ -385,21 +338,15 @@ void __fastcall LaunchWeaponSlizer(GameObject* p_weapon, void*)
 	slizer->m_state = 4;
 	AttachCollisionProxy(WeaponField<CollisionProxy*>(p_weapon, 0x60));
 	AttachCollisionProxy(WeaponField<CollisionProxy*>(slizer->m_sensor, 0x60));
-	slizer->m_body.m_parentValue = slizer->m_owner->m_unk0x60;
+	slizer->m_parentValue = slizer->m_owner->m_unk0x60;
 	ObjectBody(slizer->m_sensor)->m_parentValue = slizer->m_owner->m_unk0x60;
 
 	Vector3 ahead;
 	LegoFloat step = g_currentSimulationStep;
-	ahead.m_x = slizer->m_body.m_position.m_x + step * slizer->m_body.m_linearVelocity.m_x;
-	ahead.m_y = slizer->m_body.m_linearVelocity.m_y * step + slizer->m_body.m_position.m_y;
-	ahead.m_z = slizer->m_body.m_position.m_z + step * slizer->m_body.m_linearVelocity.m_z;
-	DecompThiscallFunctionVoid(
-		&PlaceDiskSensor,
-		slizer->m_sensor,
-		&ahead,
-		&slizer->m_up,
-		&slizer->m_body.m_linearVelocity
-	);
+	ahead.m_x = slizer->m_position.m_x + step * slizer->m_linearVelocity.m_x;
+	ahead.m_y = slizer->m_linearVelocity.m_y * step + slizer->m_position.m_y;
+	ahead.m_z = slizer->m_position.m_z + step * slizer->m_linearVelocity.m_z;
+	DecompThiscallFunctionVoid(&PlaceDiskSensor, slizer->m_sensor, &ahead, &slizer->m_up, &slizer->m_linearVelocity);
 	slizer->m_bounces = 0;
 	slizer->m_flightTime = 0.0f;
 	slizer->m_speed = g_slizerTopSpeed;
@@ -427,13 +374,13 @@ void __fastcall StopWeaponSlizer(GameObject* p_weapon, void*)
 {
 	WeaponSlizer* slizer = AsSlizer(p_weapon);
 	const Vector3* ownerPosition = RacerSlots(slizer->m_owner)->m_getPosition(slizer->m_owner, NULL);
-	Vector3 offset = *BodyPosition(&slizer->m_body);
+	Vector3 offset = *BodyPosition(slizer->GetBody());
 	offset.m_x -= ownerPosition->m_x;
 	offset.m_y -= ownerPosition->m_y;
 	offset.m_z -= ownerPosition->m_z;
 	if (offset.Dot(&offset) < 1000000.0f) {
 		// A fireball and 256 red sparks at the disk.
-		const Vector3* position = &slizer->m_body.m_position;
+		const Vector3* position = &slizer->m_position;
 		EffectExplosions* explosions = ((EffectsManager*) g_gameController.m_effectsManager)->m_explosions;
 		explosions->AddFireball(position, 1.0f);
 		explosions->AddSparks(position, 1.5f, 3.0f, 0x100, 0x00ff4040, 1.0f);
@@ -517,7 +464,7 @@ LegoU32 __fastcall UpdateWeaponSlizer(GameObject* p_weapon, void*, LegoFloat p_e
 	rotation.m_values[2][2] = third.m_z;
 	Quaternion orientation;
 	orientation.FromMatrix(&rotation);
-	SetBodyOrientation(&slizer->m_body, &orientation);
+	SetBodyOrientation(slizer->GetBody(), &orientation);
 	UpdateWeaponSlizerTrail(p_weapon, NULL, p_elapsed);
 
 	slizer->m_flightTime += p_elapsed;
@@ -526,7 +473,7 @@ LegoU32 __fastcall UpdateWeaponSlizer(GameObject* p_weapon, void*, LegoFloat p_e
 	}
 	PhysicalLifecycleState* carBody = ObjectBody(slizer->m_owner->m_mobile);
 	const Vector3* carPosition = BodyPosition(carBody);
-	Vector3 offset = *BodyPosition(&slizer->m_body);
+	Vector3 offset = *BodyPosition(slizer->GetBody());
 	offset.m_x -= carPosition->m_x;
 	offset.m_y -= carPosition->m_y;
 	offset.m_z -= carPosition->m_z;
@@ -597,13 +544,13 @@ LegoU32 __fastcall ApplyWeaponSlizerForces(GameObject* p_weapon, void*)
 	zero.m_x = 0.0f;
 	zero.m_y = 0.0f;
 	zero.m_z = 0.0f;
-	slizer->m_body.m_torque = zero;
-	slizer->m_body.m_worldAngularVelocity = zero;
-	slizer->m_body.m_angularMomentum = zero;
-	slizer->m_body.m_force = zero;
+	slizer->m_torque = zero;
+	slizer->m_worldAngularVelocity = zero;
+	slizer->m_angularMomentum = zero;
+	slizer->m_force = zero;
 	CollisionContact hit;
 	if (DecompThiscallFunction(&GetDiskSensorHit, slizer->m_sensor, &hit) == 0) {
-		slizer->m_targetVelocity = slizer->m_body.m_linearVelocity;
+		slizer->m_targetVelocity = slizer->m_linearVelocity;
 		return 1;
 	}
 	slizer->m_targetUp = hit.m_normal;
@@ -613,9 +560,9 @@ LegoU32 __fastcall ApplyWeaponSlizerForces(GameObject* p_weapon, void*)
 	target.m_x += -depth * sensor->m_direction.m_x;
 	target.m_y += -depth * sensor->m_direction.m_y;
 	target.m_z += -depth * sensor->m_direction.m_z;
-	target.m_x -= slizer->m_body.m_position.m_x;
-	target.m_y -= slizer->m_body.m_position.m_y;
-	target.m_z -= slizer->m_body.m_position.m_z;
+	target.m_x -= slizer->m_position.m_x;
+	target.m_y -= slizer->m_position.m_y;
+	target.m_z -= slizer->m_position.m_z;
 	target.Normalize();
 	LegoFloat speed = slizer->m_speed;
 	slizer->m_targetVelocity.m_x = speed * target.m_x;
@@ -634,7 +581,7 @@ LegoU32 __fastcall IntegrateWeaponSlizerMotion(GameObject* p_weapon, void*)
 	if (slizer->m_state != 4) {
 		return 0;
 	}
-	Vector3* velocity = &slizer->m_body.m_linearVelocity;
+	Vector3* velocity = &slizer->m_linearVelocity;
 	Vector3 change;
 	change.m_x = slizer->m_targetVelocity.m_x - velocity->m_x;
 	change.m_y = slizer->m_targetVelocity.m_y - velocity->m_y;
@@ -644,15 +591,15 @@ LegoU32 __fastcall IntegrateWeaponSlizerMotion(GameObject* p_weapon, void*)
 	velocity->m_y += change.m_y * rate;
 	velocity->m_z += change.m_z * rate;
 	LegoFloat step = g_currentSimulationStep;
-	slizer->m_body.m_position.m_x += step * velocity->m_x;
-	slizer->m_body.m_position.m_y += step * velocity->m_y;
-	slizer->m_body.m_position.m_z += step * velocity->m_z;
-	slizer->m_body.m_linearMomentum = *velocity;
+	slizer->m_position.m_x += step * velocity->m_x;
+	slizer->m_position.m_y += step * velocity->m_y;
+	slizer->m_position.m_z += step * velocity->m_z;
+	slizer->m_linearMomentum = *velocity;
 	Vector3 ahead;
 	step = g_currentSimulationStep;
-	ahead.m_x = step * velocity->m_x + slizer->m_body.m_position.m_x;
-	ahead.m_y = step * velocity->m_y + slizer->m_body.m_position.m_y;
-	ahead.m_z = step * velocity->m_z + slizer->m_body.m_position.m_z;
+	ahead.m_x = step * velocity->m_x + slizer->m_position.m_x;
+	ahead.m_y = step * velocity->m_y + slizer->m_position.m_y;
+	ahead.m_z = step * velocity->m_z + slizer->m_position.m_z;
 	PlaceDiskSensor(slizer->m_sensor, NULL, &ahead, &slizer->m_up, velocity);
 	return 1;
 }
@@ -767,7 +714,7 @@ void __fastcall UpdateWeaponSlizerTrail(GameObject* p_weapon, void*, LegoFloat p
 	EffectParticle* spark = slizer->m_particles[slizer->m_particleCounter % 0x30];
 
 	Matrix3 rotation;
-	rotation.FUN_004a4d30(&slizer->m_body.m_orientation.m_x);
+	rotation.FUN_004a4d30(&slizer->m_orientation.m_x);
 	Vector3 up;
 	up.m_x = rotation.m_values[0][1];
 	up.m_y = rotation.m_values[1][1];
@@ -777,7 +724,7 @@ void __fastcall UpdateWeaponSlizerTrail(GameObject* p_weapon, void*, LegoFloat p
 		forward.m_x = rotation.m_values[0][2];
 		forward.m_y = rotation.m_values[1][2];
 		forward.m_z = rotation.m_values[2][2];
-		const Vector3* position = &slizer->m_body.m_position;
+		const Vector3* position = &slizer->m_position;
 		ParticleVisible(spark) = 1;
 		spark->m_position.m_x = position->m_x + forward.m_x;
 		spark->m_position.m_y = forward.m_y + (position->m_y - 0.5f);
@@ -788,7 +735,7 @@ void __fastcall UpdateWeaponSlizerTrail(GameObject* p_weapon, void*, LegoFloat p
 		spark->m_time = 0.0125f;
 		spark->m_duration = 1.0f;
 	}
-	const Vector3* velocity = &slizer->m_body.m_linearVelocity;
+	const Vector3* velocity = &slizer->m_linearVelocity;
 	Vector3 side;
 	side.m_x = up.m_y * velocity->m_z - up.m_z * velocity->m_y;
 	side.m_y = up.m_z * velocity->m_x - velocity->m_z * up.m_x;
@@ -797,7 +744,7 @@ void __fastcall UpdateWeaponSlizerTrail(GameObject* p_weapon, void*, LegoFloat p
 	side.m_x *= 1.8f;
 	side.m_y *= 1.8f;
 	side.m_z *= 1.8f;
-	point->m_center = slizer->m_body.m_position;
+	point->m_center = slizer->m_position;
 	point->m_side = side;
 	point->m_width = 1.0f;
 	point->m_alpha = 1.0f;

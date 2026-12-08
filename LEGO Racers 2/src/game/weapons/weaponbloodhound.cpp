@@ -88,7 +88,7 @@ static inline void PlayBloodhoundSound(AudioSourceRecord* p_sound)
 static inline void SpawnBloodhoundExplosion(WeaponBloodhound* p_weapon)
 {
 	EffectExplosions* explosions = ((EffectsManager*) g_gameController.m_effectsManager)->m_explosions;
-	explosions->Spawn(&p_weapon->m_physical.m_position, 1.5f, e_explosionFireball | e_explosionSparks);
+	explosions->Spawn(&p_weapon->m_position, 1.5f, e_explosionFireball | e_explosionSparks);
 }
 
 // Sets a flare's colour to its original colour scaled by p_brightness
@@ -138,7 +138,7 @@ void __fastcall GiveWeaponBloodhound(GameObject* p_object, void*, void* p_racer)
 {
 	WeaponBloodhound* weapon = (WeaponBloodhound*) p_object;
 	FireWeapon(weapon, NULL, p_racer);
-	weapon->m_physical.m_parentValue = weapon->m_owner->m_unk0x60;
+	weapon->m_parentValue = weapon->m_owner->m_unk0x60;
 	weapon->m_target = NULL;
 	weapon->m_phase = WeaponBloodhound::e_phaseMount;
 	SelectBloodhoundTarget(weapon, NULL, 1);
@@ -165,7 +165,7 @@ void __fastcall FireWeaponBloodhound(GameObject* p_object, void*)
 	weapon->m_flicker = 0;
 
 	PhysicalLifecycleState* car = GetObjectState(weapon->m_owner->m_mobile);
-	PhysicalLifecycleState* state = &weapon->m_physical;
+	PhysicalLifecycleState* state = weapon->GetBody();
 	state->m_linearVelocity = car->m_linearVelocity;
 	const Matrix3* axes = GetStateRotation(car);
 	weapon->m_up.m_x = axes->m_values[0][1];
@@ -224,7 +224,7 @@ LegoU32 __fastcall UpdateWeaponBloodhound(GameObject* p_object, void*, LegoFloat
 {
 	WeaponBloodhound* weapon = (WeaponBloodhound*) p_object;
 	LegoU32 running = UpdateWeapon(weapon, NULL, p_elapsed);
-	if ((LegoS32) weapon->m_state < 4) {
+	if (weapon->m_state < 4) {
 		LegoRacer* previous = weapon->m_target;
 		SelectBloodhoundTarget(weapon, NULL, 0);
 		if (running == 0 && weapon->m_target == previous) {
@@ -233,7 +233,7 @@ LegoU32 __fastcall UpdateWeaponBloodhound(GameObject* p_object, void*, LegoFloat
 		return 1;
 	}
 
-	PhysicalLifecycleState* state = &weapon->m_physical;
+	PhysicalLifecycleState* state = weapon->GetBody();
 	switch (weapon->m_phase) {
 	case WeaponBloodhound::e_phaseMount: {
 		PhysicalLifecycleState* car = GetObjectState(weapon->m_owner->m_mobile);
@@ -395,7 +395,7 @@ void __fastcall SelectBloodhoundTarget(WeaponBloodhound* p_weapon, void*, LegoU3
 LegoU32 __fastcall ApplyWeaponBloodhoundForces(GameObject* p_object, void*)
 {
 	WeaponBloodhound* weapon = (WeaponBloodhound*) p_object;
-	PhysicalLifecycleState* state = &weapon->m_physical;
+	PhysicalLifecycleState* state = weapon->GetBody();
 	if (weapon->m_phase < WeaponBloodhound::e_phaseFollowRoute) {
 		Vector3 zero;
 		zero.m_x = 0.0f;
@@ -422,8 +422,8 @@ LegoU32 __fastcall ApplyWeaponBloodhoundForces(GameObject* p_object, void*)
 LegoU32 __fastcall IntegrateWeaponBloodhoundMotion(GameObject* p_object, void*)
 {
 	WeaponBloodhound* weapon = (WeaponBloodhound*) p_object;
-	if ((LegoS32) weapon->m_state >= 4 && weapon->m_phase == WeaponBloodhound::e_phaseLift) {
-		PhysicalLifecycleState* state = &weapon->m_physical;
+	if (weapon->m_state >= 4 && weapon->m_phase == WeaponBloodhound::e_phaseLift) {
+		PhysicalLifecycleState* state = weapon->GetBody();
 		LegoFloat lift = weapon->m_liftSpeed;
 		state->m_linearVelocity = GetObjectState(weapon->m_owner->m_mobile)->m_linearVelocity;
 		state->m_linearVelocity.m_x += lift * weapon->m_up.m_x;
@@ -451,7 +451,7 @@ LegoU32 __fastcall IntegrateWeaponBloodhoundMotion(GameObject* p_object, void*)
 void __fastcall DrawWeaponBloodhound(GameObject* p_object, void*)
 {
 	WeaponBloodhound* weapon = (WeaponBloodhound*) p_object;
-	if ((LegoS32) weapon->m_state < 4 || weapon->m_phase <= WeaponBloodhound::e_phaseMount) {
+	if (weapon->m_state < 4 || weapon->m_phase <= WeaponBloodhound::e_phaseMount) {
 		return;
 	}
 	DecompThiscallFunctionVoid(&GameObjectBaseDrawChild, weapon);
@@ -536,7 +536,7 @@ LegoU32 __fastcall FollowBloodhoundRoute(WeaponBloodhound* p_weapon, void*)
 			targetCar = p_weapon->m_target->m_mobile;
 		}
 	}
-	PhysicalLifecycleState* state = &p_weapon->m_physical;
+	PhysicalLifecycleState* state = p_weapon->GetBody();
 	Vector3 position = *GetStatePosition(state);
 	Vector3 heading;
 	heading.m_x = state->m_rotation.m_values[0][2];
@@ -599,9 +599,9 @@ LegoU32 __fastcall HomeBloodhound(WeaponBloodhound* p_weapon, void*)
 	aim.m_y += 1.5f;
 	p_weapon->SteerBloodhound(&aim, 1);
 	Vector3 offset;
-	offset.m_x = aim.m_x - p_weapon->m_physical.m_position.m_x;
-	offset.m_y = aim.m_y - p_weapon->m_physical.m_position.m_y;
-	offset.m_z = aim.m_z - p_weapon->m_physical.m_position.m_z;
+	offset.m_x = aim.m_x - p_weapon->m_position.m_x;
+	offset.m_y = aim.m_y - p_weapon->m_position.m_y;
+	offset.m_z = aim.m_z - p_weapon->m_position.m_z;
 	if (offset.m_x * offset.m_x + offset.m_y * offset.m_y + offset.m_z * offset.m_z < 3.0f) {
 		// Retail passes its global 0x00576fe0; receivers compare the text.
 		p_weapon->m_phase = WeaponBloodhound::e_phaseExplode;
@@ -618,7 +618,7 @@ LegoU32 __fastcall HomeBloodhound(WeaponBloodhound* p_weapon, void*)
 // STUB: LEGORACERS2 0x00483110
 void WeaponBloodhound::SteerBloodhound(const Vector3* p_aim, LegoU32 p_homing)
 {
-	PhysicalLifecycleState* state = &m_physical;
+	PhysicalLifecycleState* state = GetBody();
 	const Matrix3* axes = GetStateRotation(state);
 	Vector3 forward;
 	forward.m_x = axes->m_values[0][2];
@@ -739,7 +739,7 @@ LegoU32 __fastcall GetWeaponBloodhoundTarget(GameObject* p_object, void*, LegoRa
 	if (weapon->m_owner->m_action != 1) {
 		return 0;
 	}
-	if ((LegoS32) weapon->m_state <= 2) {
+	if (weapon->m_state <= 2) {
 		return 0;
 	}
 	if (weapon->m_target == NULL) {

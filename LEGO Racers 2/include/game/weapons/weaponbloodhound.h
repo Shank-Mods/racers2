@@ -1,6 +1,7 @@
 #ifndef LR2_WEAPONBLOODHOUND_H
 #define LR2_WEAPONBLOODHOUND_H
 
+#include "game/weapons/weaponcommon.h"
 #include "game/weapons/weapondrafthelpers.h"
 
 struct AISection;
@@ -8,12 +9,10 @@ struct AudioSourceRecord;
 
 // One flame of the engine burst: a triangle (three ExplosionQuad corners)
 // queued as a sorted draw of kind 3.
-struct WeaponBurstTriangle {
-	LegoU32 m_unk0x00;                // 0x00
-	LegoU32 m_unk0x04;                // 0x04, 2
-	LegoU16 m_unk0x08;                // 0x08
-	undefined m_unk0x0a[2];           // 0x0a
-	LegoS32 m_texture;                // 0x0c
+// The header's +0x04 is 2.
+struct WeaponBurstTriangle : ExplosionPacketHeader {
+	WeaponBurstTriangle() : ExplosionPacketHeader(0) {}
+
 	ExplosionQuadCorner m_corners[3]; // 0x10
 };
 DECOMP_SIZE_ASSERT(WeaponBurstTriangle, 0x58);
@@ -24,7 +23,8 @@ DECOMP_SIZE_ASSERT(WeaponBurstTriangle, 0x58);
 // phase 5 explodes. Before it is fired the owner can step the target through
 // the race places with the buttons 0x80 and 0x100.
 class Vector3;
-struct WeaponBloodhound : GameObject {
+struct WeaponBloodhound : LegoWeapon {
+	WeaponBloodhound(GameObjectTemplate* p_template); // 481910
 	void SteerBloodhound(const Vector3* p_aim, LegoU32 p_homing);
 	enum {
 		e_phaseMount = 1,
@@ -34,12 +34,7 @@ struct WeaponBloodhound : GameObject {
 		e_phaseExplode = 5
 	};
 
-	PhysicalLifecycleState m_physical;     // 0x58
-	LegoS32 m_kind;                        // 0x180, 3
-	LegoU32 m_state;                       // 0x184, base weapon state (4 once fired)
-	LegoS32 m_phase;                       // 0x188
-	LegoFloat m_timeLeft;                  // 0x18c, base weapon timer
-	LegoRacer* m_owner;                    // 0x190
+	// LegoWeapon: m_kind 3, m_state 4 once fired, m_phase as above.
 	LegoFloat m_burstRing[16];             // 0x194, 0.28 cos(k / 8 turn), twice; [k + 2] is the sine
 	LegoFloat m_phaseTime;                 // 0x1d4
 	LegoFloat m_liftSpeed;                 // 0x1d8, 4.5 slowing by 3.75 per second
