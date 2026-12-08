@@ -405,10 +405,12 @@ LegoU32 __fastcall MoveCarWheel(GameObject* p_object, void*)
 			GameObject* mobile = *(GameObject**) ((LegoU8*) racer + 0x1e8);
 			Matrix3 mobileRotation;
 			mobileRotation.FUN_004a4d30((const LegoFloat*) ((LegoU8*) mobile->m_unk0x48 + 0x8c));
+			// The mobile's up axis (the matrix's second column, retail reads
+			// +0x4, +0x10, +0x1c): no trail once the car leans past ~75 degrees.
 			Vector3 direction;
-			direction.m_x = mobileRotation.m_values[0][0];
-			direction.m_y = mobileRotation.m_values[1][0];
-			direction.m_z = mobileRotation.m_values[2][0];
+			direction.m_x = mobileRotation.m_values[0][1];
+			direction.m_y = mobileRotation.m_values[1][1];
+			direction.m_z = mobileRotation.m_values[2][1];
 			if (direction.m_y > 0.25f) {
 				DecompThiscallFunctionVoid(&AddCharacterFootstepTrail, ((EffectsManager*) g_gameController.m_effectsManager)->m_flameTrails, &groundPosition, &direction, wheel != NULL ? (GameLifecycleComponent*) &wheel->m_physical : NULL, style);
 			}
