@@ -30,8 +30,6 @@ void __fastcall LoadFoyerScene(FoyerSceneResourceView*, void*, GameObject*, Lego
 void __fastcall PrepareFoyerSceneSelection(void*, void*, GameObject*);                  // 433050
 void __fastcall FoyerManagerSetBossGate(GameObject*, void*);                            // 43b070
 void __fastcall ApplyFoyerSceneSelection(GameObject*, void*, LegoU32 p_selection);      // 43aaf0
-void __fastcall CompleteFoyerSessionTransition(void*, void*);                           // 411e50
-void __fastcall ResetFoyerSceneState(void*, void*, LegoU32 p_mode);                     // 411db0
 void __fastcall PrepareSecondarySessionPlayers(GameObject*, void*);                     // 428650
 LegoU32 __fastcall IsFoyerSceneRunning(FoyerSceneResourceView*, void*);                 // 4801c0
 LegoS32 __fastcall GetFoyerSelectedObjectIndex(void*, void*, LegoU32 p_mode);           // 411cb0
@@ -320,7 +318,7 @@ LegoU32 __fastcall FoyerManagerUpdateObject(GameObject* p_object, void*, LegoFlo
 				((FoyerManager*) p_object)->ApplySceneOverlay(manager->m_previousSelection - 8);
 			}
 			else if (sceneIndex == 3) {
-				CompleteFoyerSessionTransition(g_gameController.m_unk0x8c, NULL);
+				((StoryManager*) g_gameController.m_unk0x8c)->CompleteFoyerSessionTransition();
 				manager->m_state = 1;
 			}
 			else {
@@ -331,7 +329,7 @@ LegoU32 __fastcall FoyerManagerUpdateObject(GameObject* p_object, void*, LegoFlo
 		case 9:
 		case 10:
 		case 11:
-			CompleteFoyerSessionTransition(g_gameController.m_unk0x8c, NULL);
+			((StoryManager*) g_gameController.m_unk0x8c)->CompleteFoyerSessionTransition();
 			manager->m_state = 1;
 			break;
 		default:
@@ -363,7 +361,7 @@ LegoU32 __fastcall FoyerManagerUpdateObject(GameObject* p_object, void*, LegoFlo
 		return 1;
 	case 5:
 		((FoyerManager*) p_object)->ExitScene();
-		ResetFoyerSceneState(g_gameController.m_unk0x8c, NULL, (LegoU32) manager->m_previousSessionState);
+		((StoryManager*) g_gameController.m_unk0x8c)->ResetFoyerSceneState((LegoU32) manager->m_previousSessionState);
 		manager->m_previousSessionState = -1;
 		return 1;
 	case 6:

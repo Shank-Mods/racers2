@@ -12,6 +12,7 @@
 #include "game/race/legoracer.h"
 #include "game/race/racehud.h"
 #include "game/session/gamecontrollersession.h"
+#include "game/session/storymanager.h"
 #include "game/state/gamepreferences.h"
 #include "input/service/inputdeviceservice.h"
 #include "math/vector3.h"
@@ -85,9 +86,9 @@ void ResetFoyerSceneObject(GameObject* p_object)
 } // namespace
 
 // STUB: LEGORACERS2 0x00411db0
-void __fastcall ResetFoyerSceneState(void* p_settings, void*, LegoU32 p_mode)
+void StoryManager::ResetFoyerSceneState(LegoU32 p_mode)
 {
-	LegoU8* settings = (LegoU8*) p_settings;
+	LegoU8* settings = (LegoU8*) this;
 	GameControllerSession* session = GetGameControllerSession();
 	// GLOBAL: LEGORACERS2 0x0053eb08
 	static const LegoChar* const movies[5] = {
@@ -121,10 +122,10 @@ void __fastcall ResetFoyerSceneState(void* p_settings, void*, LegoU32 p_mode)
 }
 
 // FUNCTION: LEGORACERS2 0x00411e50
-void __fastcall CompleteFoyerSessionTransition(void* p_settings, void*)
+void StoryManager::CompleteFoyerSessionTransition()
 {
 	((FoyerManager*) g_gameController.m_foyerManager)->SetSceneTransition(1);
-	*(LegoS32*) ((LegoU8*) p_settings + 0x1de8) = 3;
+	*(LegoS32*) ((LegoU8*) this + 0x1de8) = 3;
 	DecompThiscallFunctionVoid(&EnterSecondaryManagerMode, g_gameController.m_secondaryManager, 0x2e);
 	((NpcTextManager*) g_gameController.m_npcTextManager)->SetText(0, 0x35, -1.0f, 0);
 }
