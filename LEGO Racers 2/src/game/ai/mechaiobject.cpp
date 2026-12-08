@@ -891,7 +891,7 @@ LegoU32 __fastcall HasBossAIObjectArrived(GameObject* p_object, void*)
 // In a race, every 25 frames: compares the direction of travel along the
 // route with the direction to the racer's next checkpoint, and turns round
 // after 1.5 s of walking the wrong way. After the last lap it walks forwards.
-// STUB: LEGORACERS2 0x0045b060
+// FUNCTION: LEGORACERS2 0x0045b060
 void MechAIObject::CheckDirection(LegoFloat p_elapsed)
 {
 	if (m_supervisor->m_sectionCount <= 0 || m_section == NULL) {
@@ -923,7 +923,10 @@ void MechAIObject::CheckDirection(LegoFloat p_elapsed)
 	AISection* section = m_section;
 	LegoS32 record = m_unk0x6c;
 	GameObject* gate = (GameObject*) checkPoints->GetCheckPoint(nextCheckPoint);
-	Vector3 gatePosition = *GetBodyPosition(GetObjectBody(gate));
+	// Retail takes the body as `this` first and reads its table through the
+	// gate again (the same pointer).
+	PhysicalLifecycleState* gateBody = GetObjectBody(gate);
+	Vector3 gatePosition = *DecompThiscall(&GetObjectBody(gate)->GetTransformDispatch()->m_position, gateBody);
 	m_supervisor->FindAIRoutePosition(&section, &record, &gatePosition);
 	LegoBool32 ahead =
 		m_supervisor->IsRoutePositionAhead(m_section, m_unk0x6c, section, record, m_forward, FALSE);

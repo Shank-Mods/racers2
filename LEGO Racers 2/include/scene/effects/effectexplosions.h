@@ -4,6 +4,7 @@
 #include "decomp.h"
 #include "game/objects/gamemanager.h"
 #include "math/vector3.h"
+#include "render/draw/quadpacketflags.h"
 #include "types.h"
 
 #include <stddef.h>
@@ -97,20 +98,17 @@ DECOMP_SIZE_ASSERT(ExplosionQuadCorner, 0x18);
 
 // A quad packet as DisplayRenderer::DrawQuadPacket reads it (draw-list kind 3).
 // The head of a sorted polygon packet (the quads, the bloodhound's burst
-// triangles and the ice spike shards). Its constructor takes the first word;
-// retail's out-of-line copy is 0x00485d00.
+// triangles and the ice spike shards). Its constructor takes the first word
+// and the flags word clears itself (a member constructor: retail stores the
+// kind, pushes the corner array and only then clears the flags, which only
+// that shape gives); retail's out-of-line copy is 0x00485d00.
 struct ExplosionPacketHeader {
-	ExplosionPacketHeader(LegoU32 p_kind)
-	{
-		m_unk0x00 = p_kind;
-		m_unk0x08 = 0;
-	}
+	ExplosionPacketHeader(LegoU32 p_kind) : m_unk0x00(p_kind) {}
 
-	LegoU32 m_unk0x00;      // 0x00, 2 for quads (packet kind: a textured strip of two triangles)
-	LegoU32 m_unk0x04;      // 0x04, 4 from the setup routine
-	LegoU16 m_unk0x08;      // 0x08
-	undefined m_unk0x0a[2]; // 0x0a
-	LegoS32 m_texture;      // 0x0c, -1 from the explosion setup; weapons store a texture
+	LegoU32 m_unk0x00;       // 0x00, 2 for quads (packet kind: a textured strip of two triangles)
+	LegoU32 m_unk0x04;       // 0x04, 4 from the setup routine
+	QuadPacketFlags m_flags; // 0x08, cleared by its constructor
+	LegoS32 m_texture;       // 0x0c, -1 from the explosion setup; weapons store a texture
 };
 DECOMP_SIZE_ASSERT(ExplosionPacketHeader, 0x10);
 

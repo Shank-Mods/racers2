@@ -26,6 +26,25 @@ _ID = re.compile(r"[A-Za-z_]\w*")
 _NUM = re.compile(r"(?:0[xX][0-9a-fA-F]+|(?:\d+\.?\d*|\.\d+)(?:[eE][+-]?\d+)?)[uUlLfF]*")
 _STR = re.compile(r'L?"(?:\\.|[^"\\\n])*"')
 _CHR = re.compile(r"L?'(?:\\.|[^'\\\n])*'")
+# Conditions that are false in the VC6 build (the port's host layer).
+_INACTIVE_IF = re.compile(r"#\s*if\s+LR2_PLATFORM_LAYER\s*$")
+_PP_LINE = re.compile(r"^[ \t]*#[ \t]*(\w+)", re.M)
+
+
+def _skip_inactive_branch(text, pos, end):
+    """End of the line before the #else/#elif/#endif closing the branch that starts at pos."""
+    depth = 0
+    for m in _PP_LINE.finditer(text, pos, end):
+        word = m.group(1)
+        if word in ("if", "ifdef", "ifndef"):
+            depth += 1
+        elif word == "endif":
+            if depth == 0:
+                return m.start() - 1
+            depth -= 1
+        elif word in ("else", "elif") and depth == 0:
+            return m.start() - 1
+    raise ParseError("unterminated #if")
 
 
 class ParseError(Exception):
@@ -78,6 +97,11 @@ def tokenize(text, start=0, end=None):
                     j = k + 1
                     continue
                 break
+            if _INACTIVE_IF.match(text[i:k]):
+                # The branch VC6 never compiles (the port's host layer):
+                # one opaque token up to its #else/#endif, so brackets that
+                # are only balanced across both branches still parse.
+                k = _skip_inactive_branch(text, k, end)
             toks.append(Tok("pp", text[i:k], i, k))
             i = k
             continue

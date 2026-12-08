@@ -154,7 +154,7 @@ void __fastcall StopWeapon(GameObject* p_weapon, void*)
 	((LegoWeapon*) p_weapon)->SleepWeaponCollision();
 }
 
-// STUB: LEGORACERS2 0x00481910
+// FUNCTION: LEGORACERS2 0x00481910
 WeaponBloodhound::WeaponBloodhound(GameObjectTemplate* p_template) : LegoWeapon(p_template)
 {
 	SetWeaponTables(this, &g_weaponBloodhoundObjectDispatch, &g_weaponBloodhoundLifecycleDispatch);
@@ -366,7 +366,7 @@ void __fastcall InitializeWeaponIcespikes(GameObject* p_weapon, void*)
 }
 
 // Kind 1: the Nemesis weapon. The quads are built by their own constructor.
-// STUB: LEGORACERS2 0x00486b90
+// FUNCTION: LEGORACERS2 0x00486b90
 WeaponNemesis::WeaponNemesis(GameObjectTemplate* p_template) : LegoWeapon(p_template)
 {
 	SetWeaponTables(this, &g_weaponNemesisObjectDispatch, &g_weaponNemesisLifecycleDispatch);
@@ -840,7 +840,7 @@ void ShockwaveRing::FillVertices(
 }
 
 // Kind 5. PS2 WeaponSlizer. 0x40 quads at +0x10a4.
-// STUB: LEGORACERS2 0x0048b850
+// FUNCTION: LEGORACERS2 0x0048b850
 WeaponSlizer::WeaponSlizer(GameObjectTemplate* p_template) : LegoWeapon(p_template)
 {
 	SetWeaponTables(this, &g_weaponSlizerObjectDispatch, &g_weaponSlizerLifecycleDispatch);

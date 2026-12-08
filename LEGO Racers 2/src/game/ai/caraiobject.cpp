@@ -1584,7 +1584,7 @@ static void __fastcall RestartCarAIObject(GameObject* p_object, void*)
 // route; when it has been on the wrong side of the driving direction for
 // more than 1.5 s of checks the route direction flips. After the last lap
 // the car always drives forwards.
-// STUB: LEGORACERS2 0x00458a70
+// FUNCTION: LEGORACERS2 0x00458a70
 void CarAIObject::CheckDirection(LegoFloat p_elapsed)
 {
 	if (m_supervisor->m_sectionCount <= 0 || m_section == NULL) {
@@ -1610,7 +1610,10 @@ void CarAIObject::CheckDirection(LegoFloat p_elapsed)
 	AISection* section = m_section;
 	LegoS32 record = m_unk0x6c;
 	GameObject* gate = (GameObject*) checkPoints->GetCheckPoint(nextCheckPoint);
-	Vector3 gatePosition = *GetBodyPosition(GetObjectBody(gate));
+	// Retail takes the body as `this` first and reads its table through the
+	// gate again (the same pointer).
+	PhysicalLifecycleState* gateBody = GetObjectBody(gate);
+	Vector3 gatePosition = *DecompThiscall(&GetObjectBody(gate)->GetTransformDispatch()->m_position, gateBody);
 	m_supervisor->FindAIRoutePosition(&section, &record, &gatePosition);
 	LegoBool32 ahead =
 		m_supervisor->IsRoutePositionAhead(m_section, m_unk0x6c, section, record, m_forward, FALSE);
