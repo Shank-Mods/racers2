@@ -23,6 +23,7 @@
 #include "render/device/displayconfig.h"
 #include "render/models/modelrendering.h"
 #include "render/queue/rendererlookupstate.h"
+#include "frontend/menu/menumanager.h"
 
 #include <math.h>
 
@@ -292,16 +293,16 @@ void MenuChoiceSelector::UpdateMenuChoiceSelectorHover(LegoS32* p_output, MenuNa
 }
 
 // STUB: LEGORACERS2 0x00422710
-void __fastcall UpdateMenuManagerCurrentAction(MenuManager* p_manager, void*)
+void MenuManager::UpdateCurrentAction()
 {
 	GameControllerSettings* settings = g_gameControllerSettings;
 	GameControllerSession* session = g_gameControllerSession;
-	LegoU32 action = *(LegoU32*) ((LegoU8*) p_manager + 0x44 + p_manager->m_unk0x198 * 0x14);
+	LegoU32 action = *(LegoU32*) ((LegoU8*) this + 0x44 + m_unk0x198 * 0x14);
 	switch (action) {
 	case 10: {
-		LegoS32 width = RoundMenuFloatToInt(p_manager->GetMenuManagerFloatOption(0) * 9.0f) + 1;
-		LegoS32 height = RoundMenuFloatToInt(p_manager->GetMenuManagerFloatOption(1) * 9.0f) + 1;
-		LegoS32 depth = RoundMenuFloatToInt(p_manager->GetMenuManagerFloatOption(2) * 4.0f) + 1;
+		LegoS32 width = RoundMenuFloatToInt(GetMenuManagerFloatOption(0) * 9.0f) + 1;
+		LegoS32 height = RoundMenuFloatToInt(GetMenuManagerFloatOption(1) * 9.0f) + 1;
+		LegoS32 depth = RoundMenuFloatToInt(GetMenuManagerFloatOption(2) * 4.0f) + 1;
 		LegoBool32 changed = FALSE;
 		if (width != (LegoS32) g_gameController.m_graphicsQuality || height != (LegoS32) g_gameController.m_unk0x340 ||
 			depth != (LegoS32) g_gameController.m_unk0x344) {
@@ -314,7 +315,7 @@ void __fastcall UpdateMenuManagerCurrentAction(MenuManager* p_manager, void*)
 		LegoS32 refreshCount = *(LegoS32*) ((LegoU8*) g_gameController.m_secondaryManager + 0x4bc);
 		if (refreshCount > 1) {
 			LegoS32 refreshIndex =
-				RoundMenuFloatToInt(p_manager->GetMenuManagerFloatOption(3) * (refreshCount - 1)) * 3 + 0x99;
+				RoundMenuFloatToInt(GetMenuManagerFloatOption(3) * (refreshCount - 1)) * 3 + 0x99;
 			LegoU32* refresh = (LegoU32*) ((LegoU8*) g_gameController.m_secondaryManager + refreshIndex * 4);
 			if ((refresh[0] != g_displayConfiguration->m_width || refresh[1] != g_displayConfiguration->m_height ||
 				 refresh[2] != g_displayConfiguration->m_bitDepth) &&
@@ -334,7 +335,7 @@ void __fastcall UpdateMenuManagerCurrentAction(MenuManager* p_manager, void*)
 		Application* app = GetApplication();
 		LegoU32 development = DecompThiscall(&app->m_vtable->m_value0x7c, app);
 		const MenuLanguageChoice* modeList = development != 0 ? g_menuDevelopmentLanguages : g_menuStandardLanguages;
-		LegoU32 mode = modeList[p_manager->GetMenuManagerWordAtNine(0)].m_language;
+		LegoU32 mode = modeList[GetMenuManagerWordAtNine(0)].m_language;
 		if ((LegoS32) mode != settings->m_language) {
 			settings->m_language = mode;
 			((SecondaryManager*) g_gameController.m_secondaryManager)->ApplyMenuLanguage(mode);
@@ -343,17 +344,17 @@ void __fastcall UpdateMenuManagerCurrentAction(MenuManager* p_manager, void*)
 		break;
 	}
 	case 0x0c:
-		settings->m_unk0xa4 = p_manager->GetWordOption(0);
+		settings->m_unk0xa4 = GetWordOption(0);
 		return;
 	case 0x0d:
 	case 0x27:
-		settings->m_effectGain = p_manager->GetMenuManagerFloatValue(0);
+		settings->m_effectGain = GetMenuManagerFloatValue(0);
 		break;
 	case 0x0e:
-		settings->m_musicGain = p_manager->GetMenuManagerFloatValue(0);
+		settings->m_musicGain = GetMenuManagerFloatValue(0);
 		return;
 	case 0x0f: {
-		LegoU32 mode = p_manager->GetMenuManagerWordAtNine(0);
+		LegoU32 mode = GetMenuManagerWordAtNine(0);
 		if (mode != settings->m_audioQuality) {
 			settings->m_audioQuality = mode;
 			ApplySavedAudioQuality(NULL, NULL);
@@ -363,13 +364,13 @@ void __fastcall UpdateMenuManagerCurrentAction(MenuManager* p_manager, void*)
 		break;
 	}
 	case 0x12: {
-		LegoU32 side = ~p_manager->m_unk0x218 & 1;
-		LegoU32 value = p_manager->GetWordOption(0);
+		LegoU32 side = ~m_unk0x218 & 1;
+		LegoU32 value = GetWordOption(0);
 		*(LegoU32*) ((LegoU8*) settings + 0xa8 + side * 4) = value;
 		return;
 	}
 	case 0x1d: {
-		LegoU32 value = p_manager->GetMenuManagerWordAtEight(0);
+		LegoU32 value = GetMenuManagerWordAtEight(0);
 		LegoS32 gameMode = *(LegoS32*) ((LegoU8*) g_gameControllerSession + 8);
 		if (gameMode == 2) {
 			*(LegoU32*) ((LegoU8*) g_gameControllerSession +
@@ -382,9 +383,9 @@ void __fastcall UpdateMenuManagerCurrentAction(MenuManager* p_manager, void*)
 		return;
 	}
 	case 0x20: {
-		LegoU32 side = ~p_manager->m_unk0x218 & 1;
+		LegoU32 side = ~m_unk0x218 & 1;
 		LegoU8* selection = (LegoU8*) g_gameControllerSession + side * 0x344 + 0x370;
-		LegoU32 value = p_manager->GetMenuManagerCharacterChoice(0, (MenuCharacterPreviewChoice*) selection);
+		LegoU32 value = GetMenuManagerCharacterChoice(0, (MenuCharacterPreviewChoice*) selection);
 		*(LegoU32*) ((LegoU8*) settings + 0x7f8c + side * 4) = value;
 		if (*(LegoU32*) (selection + 4) < 5) {
 			*(LegoU32*) (selection + 0x10) = 1;
@@ -395,8 +396,8 @@ void __fastcall UpdateMenuManagerCurrentAction(MenuManager* p_manager, void*)
 		return;
 	}
 	case 0x21: {
-		LegoU32 side = ~p_manager->m_unk0x218 & 1;
-		LegoU32 value = p_manager->GetMenuManagerCarChoice(0, (LegoU32*) ((LegoU8*) g_gameControllerSession + side * 0x344 + 0x6c));
+		LegoU32 side = ~m_unk0x218 & 1;
+		LegoU32 value = GetMenuManagerCarChoice(0, (LegoU32*) ((LegoU8*) g_gameControllerSession + side * 0x344 + 0x6c));
 		if (session->m_mode != 4 || session->m_selectedMode != 0) {
 			*(LegoU32*) ((LegoU8*) settings + 0x7f94 + side * 4) = value;
 			return;
@@ -404,7 +405,7 @@ void __fastcall UpdateMenuManagerCurrentAction(MenuManager* p_manager, void*)
 		break;
 	}
 	case 0x26:
-		settings->m_musicGain = p_manager->GetMenuManagerFloatValue(0);
+		settings->m_musicGain = GetMenuManagerFloatValue(0);
 		return;
 	}
 }

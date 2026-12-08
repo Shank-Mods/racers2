@@ -18,7 +18,7 @@ void MenuManager::PopSecondaryMenuActions(LegoU32 p_update, LegoS32 p_count)
 		return;
 	}
 	if (p_update != 0) {
-		DecompThiscallFunctionVoid(&UpdateMenuManagerCurrentAction, this);
+		UpdateCurrentAction();
 	}
 	m_unk0x1a8 = 1;
 	*(LegoU32*) m_unk0x1ac = 0;
@@ -55,9 +55,9 @@ void MenuManager::ResetSecondaryMenuAction(LegoU32 p_action)
 }
 
 // FUNCTION: LEGORACERS2 0x0041de70
-void __fastcall BeginMenuTransition(GameObject* p_object, void*, LegoU32 p_pop)
+void MenuManager::BeginTransition(LegoU32 p_pop)
 {
-	MenuManager* menu = (MenuManager*) p_object;
+	MenuManager* menu = (MenuManager*) this;
 	menu->ClearDisplay(1);
 	if (p_pop != 0) {
 		menu->PopMenuManagerAction();
@@ -72,7 +72,7 @@ void __fastcall BeginMenuTransition(GameObject* p_object, void*, LegoU32 p_pop)
 void MenuManager::ClearDisplay(LegoU32 p_update)
 {
 	if (p_update != 0) {
-		DecompThiscallFunctionVoid(&UpdateMenuManagerCurrentAction, this);
+		UpdateCurrentAction();
 	}
 	else if (
 		m_unk0x19c == 13 || m_unk0x19c == 14 || m_unk0x19c == 39 || m_unk0x19c == 38

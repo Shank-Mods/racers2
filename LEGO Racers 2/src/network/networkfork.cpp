@@ -35,8 +35,8 @@
 #include <string.h>
 #include <windows.h>
 #include "game/race/racemanager.h"
+#include "frontend/menu/menumanager.h"
 
-void __fastcall BeginMenuTransition(GameObject*, void*, LegoU32);
 
 // A line for the tester in %TEMP%\lr2-network.log, prefixed with the process
 // id (two copies on one PC share the file). The game's own diagnostics
@@ -289,7 +289,7 @@ static void ReceiveRaceSetup(NetworkAppLayer* p_network, const NetworkRaceSetupM
 		p_setup->m_seed
 	);
 	((SecondaryManager*) g_gameController.m_secondaryManager)->ReturnToController(1);
-	BeginMenuTransition(g_gameController.m_menuManager, NULL, 1);
+	((MenuManager*) g_gameController.m_menuManager)->BeginTransition(1);
 }
 
 // Quit (0x1b): what SecondaryManager's results menu does locally for

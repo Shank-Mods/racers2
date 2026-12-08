@@ -70,7 +70,7 @@ void __fastcall PushMenuManagerAction(MenuManager* p_manager, void*, LegoU32 p_a
 	LegoU8* manager = (LegoU8*) p_manager;
 	LegoS32 depth = *(LegoS32*) (manager + 0x198);
 	if (depth > 0) {
-		UpdateMenuManagerCurrentAction(p_manager, NULL);
+		p_manager->UpdateCurrentAction();
 		depth = *(LegoS32*) (manager + 0x198);
 	}
 	if ((LegoS32) p_value == -1 && depth > 0) {
@@ -126,15 +126,9 @@ void __fastcall ResetSecondaryManagerModeStateAtEntry(void* p_state, void*)
 }
 
 // STUB: LEGORACERS2 0x0041dbf0
-void __fastcall PushMenuManagerActionState(
-	MenuManager* p_manager,
-	void*,
-	LegoU32 p_action,
-	LegoU32 p_value,
-	LegoU32 p_state
-)
+void MenuManager::PushActionState(LegoU32 p_action, LegoU32 p_value, LegoU32 p_state)
 {
-	DecompThiscallFunctionVoid(&PushMenuManagerAction, p_manager, p_action, p_value, p_state);
+	DecompThiscallFunctionVoid(&PushMenuManagerAction, this, p_action, p_value, p_state);
 }
 
 // FUNCTION: LEGORACERS2 0x0041dd50
@@ -142,26 +136,17 @@ void __fastcall BeginMenuManagerMode(MenuManager* p_manager, void*, LegoU32 p_ac
 {
 	*(LegoS32*) ((LegoU8*) p_manager + 0x19c) = -1;
 	*(LegoU32*) ((LegoU8*) p_manager + 0x1a4) = 0;
-	DecompThiscallFunctionVoid(&PushMenuManagerActionState, p_manager, p_action, p_value, 1);
+	p_manager->PushActionState(p_action, p_value, 1);
 }
 
 // FUNCTION: LEGORACERS2 0x00423640
-void __fastcall BeginMenuManagerChoice(
-	MenuManager* p_manager,
-	void*,
-	const LegoFloat* p_position,
-	LegoU32 p_selection,
-	LegoU32 p_mode,
-	LegoU32 p_left,
-	LegoU32 p_right,
-	LegoU32 p_widget
-)
+void MenuManager::BeginChoice(const LegoFloat* p_position, LegoU32 p_selection, LegoU32 p_mode, LegoU32 p_left, LegoU32 p_right, LegoU32 p_widget)
 {
-	LegoU8* manager = (LegoU8*) p_manager;
+	LegoU8* manager = (LegoU8*) this;
 	if (*(LegoU32*) (manager + 0x208) == 0) {
 		DecompThiscallFunctionVoid(
 			&InitializeMenuChoiceSelectorFromMode,
-			p_manager->m_extraChoiceSelector,
+			m_extraChoiceSelector,
 			0xffffffff,
 			p_position,
 			p_selection,
@@ -204,15 +189,6 @@ void __fastcall SelectSecondaryManagerChoice(
 {
 	SecondaryManager* manager = (SecondaryManager*) p_object;
 	manager->m_state = 2;
-	DecompThiscallFunctionVoid(
-		&BeginMenuManagerChoice,
-		(MenuManager*) g_gameController.m_menuManager,
-		p_position,
-		p_selection,
-		p_mode,
-		p_left,
-		p_right,
-		p_widget
-	);
+	((MenuManager*) g_gameController.m_menuManager)->BeginChoice(p_position, p_selection, p_mode, p_left, p_right, p_widget);
 	((MenuPanelSet*) manager->m_unk0x84)->SetActive(1);
 }

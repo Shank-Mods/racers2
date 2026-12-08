@@ -402,7 +402,6 @@ void __fastcall SetSecondarySessionName(void*, void*, const GameControllerName*,
 static void __fastcall SetSecondarySessionCharacter(void*, void*, const LegoU32*, LegoU32, LegoS32);
 static void __fastcall SetSecondarySessionCar(void*, void*, const GameControllerItemBlock*, LegoS32, LegoS32);
 void __fastcall SetFoyerSceneTransition(GameObject*, void*, LegoU32);
-void __fastcall BeginMenuTransition(GameObject*, void*, LegoU32);
 
 static void __fastcall UnlockSecondaryTrackProgress(LegoU32*, void*);
 static void __fastcall UnlockSecondaryBonusProgress(LegoU32*, void*);
@@ -2624,7 +2623,7 @@ void MenuManager::CompleteSecondaryMenuAction(LegoU32 p_success)
 		advance = TRUE;
 	}
 	if (advance) {
-		DecompThiscallFunctionVoid(&BeginMenuTransition, this, 1);
+		BeginTransition(1);
 		m_unk0x1d8 = 4;
 	}
 	else if (reset) {

@@ -22,7 +22,6 @@ void __fastcall ResetFoyerSceneEventResetTarget(void*, void*);
 extern LegoU32 g_unk0x00572f94;
 void __fastcall RedirectFoyerSceneMode(GameObject*, void*, LegoU32);
 void __fastcall SetFoyerSceneAnimationMode(FoyerSceneResource*, void*, LegoU32);
-void __fastcall BeginMenuTransition(GameObject*, void*, LegoU32);
 void __fastcall SuspendFoyerControllerAction(GameObject*, void*);
 void __fastcall ActivateFoyerSceneEvents(FoyerSceneResource*, void*);
 LegoU32 __fastcall GetControllerTaskActionStatus(void*, void*, LegoU32);
@@ -207,7 +206,7 @@ void __fastcall LoadFoyerScene(FoyerSceneResourceView* p_view, void*, GameObject
 		DecompThiscallFunctionVoid(&SuspendFoyerControllerAction, p_controller);
 	}
 	GetControllerSceneObject()->m_flags |= 8;
-	DecompThiscallFunctionVoid(&BeginMenuTransition, g_gameController.m_menuManager, 1);
+	((MenuManager*) g_gameController.m_menuManager)->BeginTransition(1);
 	DecompThiscallFunctionVoid(&ClearFoyerNpcText, g_gameController.m_npcTextManager);
 	g_unk0x00572f94 = 1;
 	ClearGameObjectFlag(scene, 4);
