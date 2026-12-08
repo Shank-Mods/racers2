@@ -13,7 +13,7 @@
 // the record's own SetFullRegion for the last four timers and the map.
 // PS2 cOverlayTextureManager::LoadHUDTextures.
 // STUB: LEGORACERS2 0x004342a0
-void __fastcall OverlayTextureManagerLoadHUDTextures(ControllerEventRecordTable* p_records, void*, LegoU32)
+void __fastcall OverlayTextureManagerLoadHUDTextures(OverlayTextureManager* p_records, void*, LegoU32)
 {
 	if (p_records->m_flags & 1) {
 		return;
@@ -168,7 +168,7 @@ void ControllerEventRecord::SetFullRegion()
 }
 
 // FUNCTION: LEGORACERS2 0x00434b20
-void __fastcall ReleaseRaceHudTextures(ControllerEventRecordTable* p_records, void*, LegoU32)
+void __fastcall ReleaseRaceHudTextures(OverlayTextureManager* p_records, void*, LegoU32)
 {
 	if ((p_records->m_flags & 1) == 0) {
 		return;
@@ -187,7 +187,7 @@ void __fastcall ReleaseRaceHudTextures(ControllerEventRecordTable* p_records, vo
 
 // PS2 cOverlayTextureManager::LoadTextBoxTextures.
 // STUB: LEGORACERS2 0x00434bc0
-void ControllerEventRecordTable::LoadTextBoxTextures()
+void OverlayTextureManager::LoadTextBoxTextures()
 {
 	if ((m_flags & 2) != 0) {
 		return;
@@ -218,9 +218,9 @@ void ControllerEventRecordTable::LoadTextBoxTextures()
 }
 
 // FUNCTION: LEGORACERS2 0x00434e30
-void ControllerEventRecordTable::ReleaseHudTextures()
+void OverlayTextureManager::ReleaseHudTextures()
 {
-	ControllerEventRecordTable* resources = this;
+	OverlayTextureManager* resources = this;
 	if ((resources->m_flags & 2) != 0) {
 		resources->m_flags &= ~2u;
 		g_displayRenderer->ReleaseTextureResourceReference(resources->m_records[40].m_index, 1);

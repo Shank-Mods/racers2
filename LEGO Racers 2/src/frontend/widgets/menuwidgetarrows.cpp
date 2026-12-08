@@ -12,7 +12,7 @@ void MenuWidgetBase::CreateChildSprites(
 	LegoFloat p_scale
 )
 {
-	ControllerEventRecordTable* resources = g_gameController.m_unk0x90;
+	OverlayTextureManager* resources = g_gameController.m_unk0x90;
 	if (p_listId == -1) {
 		p_listId = 9;
 	}

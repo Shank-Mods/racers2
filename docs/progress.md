@@ -1110,34 +1110,34 @@ measure runtime completeness.
 | `0x004341f0` | `Static initializer for g_animationBlendRate` | 100.00% | Verified exact |
 | `0x00434210` | `$CRT_CPP_Initializer(436)` | 100.00% | Verified exact |
 | `0x00434220` | `Static initializer for g_animationShortBlendRate` | 100.00% | Verified exact |
-| `0x00434240` | `ControllerEventRecordTable::ConstructControllerEventRecords` | 18.18% | Work in progress |
+| `0x00434240` | `OverlayTextureManager::ConstructControllerEventRecords` | 18.18% | Work in progress |
 | `0x004342a0` | `OverlayTextureManagerLoadHUDTextures` | 85.56% | Work in progress |
 | `0x00434b00` | `ControllerEventRecord::SetFullRegion` | 100.00% | Verified exact |
 | `0x00434b20` | `ReleaseRaceHudTextures` | 100.00% | Verified exact |
-| `0x00434bc0` | `ControllerEventRecordTable::LoadTextBoxTextures` | 56.50% | Work in progress |
-| `0x00434d90` | `ControllerEventRecordTable::SetPixelTextureRegion` | 100.00% | Verified exact |
-| `0x00434e00` | `ControllerEventRecordTable::SetFullTextureRegion` | 100.00% | Verified exact |
-| `0x00434e30` | `ControllerEventRecordTable::ReleaseHudTextures` | 100.00% | Verified exact |
+| `0x00434bc0` | `OverlayTextureManager::LoadTextBoxTextures` | 56.50% | Work in progress |
+| `0x00434d90` | `OverlayTextureManager::SetPixelTextureRegion` | 100.00% | Verified exact |
+| `0x00434e00` | `OverlayTextureManager::SetFullTextureRegion` | 100.00% | Verified exact |
+| `0x00434e30` | `OverlayTextureManager::ReleaseHudTextures` | 100.00% | Verified exact |
 | `0x00434e70` | `GetSecondaryPortraitAtlasMask` | 78.95% | Work in progress |
-| `0x00434ed0` | `ControllerEventRecordTable::LoadCharacterFaceTextures` | 100.00% | Verified exact |
-| `0x00435870` | `ControllerEventRecordTable::ReleaseSecondaryNpcPortraits` | 26.26% | Work in progress |
-| `0x00435970` | `ControllerEventRecordTable::LoadPlayerFaceTextures` | 100.00% | Verified exact |
+| `0x00434ed0` | `OverlayTextureManager::LoadCharacterFaceTextures` | 100.00% | Verified exact |
+| `0x00435870` | `OverlayTextureManager::ReleaseSecondaryNpcPortraits` | 26.26% | Work in progress |
+| `0x00435970` | `OverlayTextureManager::LoadPlayerFaceTextures` | 100.00% | Verified exact |
 | `0x004359a0` | `GetNpcTextPlayerPortrait` | 73.33% | Work in progress |
-| `0x00435a30` | `ControllerEventRecordTable::LoadSecondaryPortraitTexture` | 93.79% | Work in progress |
-| `0x00435b40` | `ControllerEventRecordTable::LoadSecondaryControllerPreview` | 76.92% | Work in progress |
-| `0x00435bc0` | `ControllerEventRecordTable::ReleaseSecondaryControllerPreview` | 50.00% | Work in progress |
-| `0x00435c40` | `ControllerEventRecordTable::LoadMenuTextures` | 97.27% | Work in progress |
-| `0x00436070` | `ControllerEventRecordTable::ReleaseControllerPauseMenuTextures` | 100.00% | Verified exact |
-| `0x004360d0` | `ControllerEventRecordTable::LoadMenuBoxTextures` | 84.62% | Work in progress |
-| `0x00436af0` | `ControllerEventRecordTable::ReleaseControllerBuilderTextures` | 15.14% | Work in progress |
-| `0x00436e10` | `ControllerEventRecordTable::LoadSecondaryBackGroundTextures` | 61.74% | Work in progress |
-| `0x00436f20` | `ControllerEventRecordTable::ReleaseBackgroundTextures` | 100.00% | Verified exact |
-| `0x00436f50` | `ControllerEventRecordTable::LoadSecondaryCircularThingTextures` | 95.45% | Work in progress |
-| `0x00437350` | `ControllerEventRecordTable::ReleaseMenuWheelTextures` | 100.00% | Verified exact |
-| `0x00437380` | `ControllerEventRecordTable::LoadMouseCursorTextures` | 100.00% | Verified exact |
-| `0x00437400` | `ControllerEventRecordTable::ReleaseCursorTextures` | 100.00% | Verified exact |
-| `0x00437430` | `ControllerEventRecordTable::LoadLoadingScreenTextures` | 93.37% | Work in progress |
-| `0x00437770` | `ControllerEventRecordTable::ReleaseLoadingTextures` | 100.00% | Verified exact |
+| `0x00435a30` | `OverlayTextureManager::LoadSecondaryPortraitTexture` | 93.79% | Work in progress |
+| `0x00435b40` | `OverlayTextureManager::LoadSecondaryControllerPreview` | 76.92% | Work in progress |
+| `0x00435bc0` | `OverlayTextureManager::ReleaseSecondaryControllerPreview` | 50.00% | Work in progress |
+| `0x00435c40` | `OverlayTextureManager::LoadMenuTextures` | 97.27% | Work in progress |
+| `0x00436070` | `OverlayTextureManager::ReleaseControllerPauseMenuTextures` | 100.00% | Verified exact |
+| `0x004360d0` | `OverlayTextureManager::LoadMenuBoxTextures` | 84.62% | Work in progress |
+| `0x00436af0` | `OverlayTextureManager::ReleaseControllerBuilderTextures` | 15.14% | Work in progress |
+| `0x00436e10` | `OverlayTextureManager::LoadSecondaryBackGroundTextures` | 61.74% | Work in progress |
+| `0x00436f20` | `OverlayTextureManager::ReleaseBackgroundTextures` | 100.00% | Verified exact |
+| `0x00436f50` | `OverlayTextureManager::LoadSecondaryCircularThingTextures` | 95.45% | Work in progress |
+| `0x00437350` | `OverlayTextureManager::ReleaseMenuWheelTextures` | 100.00% | Verified exact |
+| `0x00437380` | `OverlayTextureManager::LoadMouseCursorTextures` | 100.00% | Verified exact |
+| `0x00437400` | `OverlayTextureManager::ReleaseCursorTextures` | 100.00% | Verified exact |
+| `0x00437430` | `OverlayTextureManager::LoadLoadingScreenTextures` | 93.37% | Work in progress |
+| `0x00437770` | `OverlayTextureManager::ReleaseLoadingTextures` | 100.00% | Verified exact |
 | `0x00437860` | `InitializeNpcTextBorderSize` | 25.00% | Work in progress |
 | `0x00437890` | `InitializeNpcTextPortraitSize` | 25.00% | Work in progress |
 | `0x004378c0` | `InitializeNpcTextPosition` | 25.00% | Work in progress |

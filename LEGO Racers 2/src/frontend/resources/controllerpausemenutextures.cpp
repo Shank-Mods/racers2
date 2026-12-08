@@ -11,7 +11,7 @@
 // pixels of 64-pixel textures.
 // PS2 cOverlayTextureManager::LoadMenuTextures.
 // FUNCTION: LEGORACERS2 0x00435c40
-void ControllerEventRecordTable::LoadMenuTextures(LegoU32 p_mode)
+void OverlayTextureManager::LoadMenuTextures(LegoU32 p_mode)
 {
 	if ((m_flags & 0x10) != 0) {
 		return;
@@ -108,7 +108,7 @@ void ControllerEventRecordTable::LoadMenuTextures(LegoU32 p_mode)
 }
 
 // FUNCTION: LEGORACERS2 0x00436070
-void ControllerEventRecordTable::ReleaseControllerPauseMenuTextures(LegoU32 p_mode)
+void OverlayTextureManager::ReleaseControllerPauseMenuTextures(LegoU32 p_mode)
 {
 	if ((m_flags & 0x10) != 0) {
 		m_flags &= ~0x10u;

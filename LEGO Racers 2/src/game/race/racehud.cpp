@@ -69,8 +69,8 @@ void* __fastcall FUN_0040b840(void*, void*);                                    
 // In game/modes/bonusgamemanager.cpp.
 void __fastcall SetBonusGameHudObjects(GameObject*, void*, const void*); // 497a90
 // In frontend/resources/controllerhudtextures.cpp.
-void __fastcall OverlayTextureManagerLoadHUDTextures(ControllerEventRecordTable*, void*, LegoU32); // 4342a0
-void __fastcall ReleaseRaceHudTextures(ControllerEventRecordTable*, void*, LegoU32); // 434b20
+void __fastcall OverlayTextureManagerLoadHUDTextures(OverlayTextureManager*, void*, LegoU32); // 4342a0
+void __fastcall ReleaseRaceHudTextures(OverlayTextureManager*, void*, LegoU32);               // 434b20
 
 extern LegoFloat g_currentSimulationStep;
 
@@ -130,7 +130,7 @@ static inline LegoS32 RoundRaceHudValue(LegoFloat p_value)
 	return result;
 }
 
-static inline ControllerEventRecordTable* GetRaceHudRecords()
+inline static OverlayTextureManager* GetRaceHudRecords()
 {
 	return g_gameController.m_unk0x90;
 }
@@ -745,7 +745,7 @@ void __fastcall InitializeRaceHud(GameObject* p_object, void*)
 		hud->m_texts[textIndex] = g_globalOverlayManager.AllocateRecord((const LegoU32*) &text, -1);
 	}
 
-	ControllerEventRecordTable* records = GetRaceHudRecords();
+	OverlayTextureManager* records = GetRaceHudRecords();
 	RaceHudSpriteParameters sprite;
 	sprite.m_tileWidth = 0.0f; // retail leaves the tile size uninitialised
 	sprite.m_tileHeight = 0.0f;
@@ -1183,7 +1183,7 @@ void RaceHud::ShowRaceHudDisplay()
 		UpdateRaceHudBrickCount();
 	}
 
-	ControllerEventRecordTable* records = GetRaceHudRecords();
+	OverlayTextureManager* records = GetRaceHudRecords();
 	if (manager->m_mode == 0 && g_gameController.m_state == 4) {
 		LegoS32 index;
 		for (index = 4; index < 10; ++index) {
@@ -1744,7 +1744,7 @@ void RaceHud::UpdateRaceHudSpeed()
 		value = 0;
 	}
 	LegoS32 digit = 2;
-	ControllerEventRecordTable* records = GetRaceHudRecords();
+	OverlayTextureManager* records = GetRaceHudRecords();
 	while (digit >= 0) {
 		sprite = m_sprites[10 + digit];
 		digit -= 1;
@@ -2140,7 +2140,7 @@ void RaceHud::UpdateRaceHudPowerBar(LegoFloat p_elapsed)
 	size[1] = cell[1];
 	GlobalOverlaySprite* rest = m_sprites[8];
 	rest->SetVisible(0);
-	ControllerEventRecordTable* records = GetRaceHudRecords();
+	OverlayTextureManager* records = GetRaceHudRecords();
 	for (LegoS32 index = 0; index < 5; ++index) {
 		GlobalOverlaySprite* sprite = m_sprites[3 + index];
 		if (!(remaining < 0.2f)) {
@@ -2421,7 +2421,7 @@ void RaceHud::UpdateRaceHudWeapon(LegoFloat p_elapsed)
 		break;
 	}
 
-	ControllerEventRecordTable* records = GetRaceHudRecords();
+	OverlayTextureManager* records = GetRaceHudRecords();
 	if (setTextures) {
 		if (icon != -1) {
 			SetRaceHudSpriteTexture(m_sprites[14], &records->m_records[icon]);
@@ -2470,7 +2470,7 @@ void RaceHud::UpdateRaceHudOpponentWeapons()
 		hide = TRUE;
 	}
 	GameControllerSession* session = GetGameControllerSession();
-	ControllerEventRecordTable* records = GetRaceHudRecords();
+	OverlayTextureManager* records = GetRaceHudRecords();
 	for (LegoS32 index = 0; session->m_unk0x18 > index; index++) {
 		RaceRacer* racer = GetRaceHudSessionRacer(session, index);
 		if (racer == m_racer) {

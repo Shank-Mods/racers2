@@ -18,7 +18,8 @@ DECOMP_SIZE_ASSERT(ControllerEventRecord, 0x14);
 
 // The first word is also tested as resource flags by the HUD texture loader.
 // Other consumers of this large record collection remain under investigation.
-struct ControllerEventRecordTable {
+// PS2 OverlayTextureManager; called ControllerEventRecordTable before round 10.
+struct OverlayTextureManager {
 	void* ConstructControllerEventRecords();
 	void LoadMenuBoxTextures(LegoU32 p_mode);
 	void LoadMenuTextures(LegoU32 p_mode);
@@ -48,7 +49,7 @@ struct ControllerEventRecordTable {
 	// expands it in place until VC6's inline budget runs out (the portrait
 	// and text box loaders), then calls this copy.
 	// FUNCTION: LEGORACERS2 0x00434d90
-	// ControllerEventRecordTable::SetPixelTextureRegion
+	// OverlayTextureManager::SetPixelTextureRegion
 	void SetPixelTextureRegion(
 		LegoS32 p_left,
 		LegoS32 p_top,
@@ -65,7 +66,7 @@ struct ControllerEventRecordTable {
 		m_records[p_index].m_vEnd = 1.0f - (p_bottom - 0.49f) * p_scaleV;
 	}
 	// FUNCTION: LEGORACERS2 0x00434e00
-	// ControllerEventRecordTable::SetFullTextureRegion
+	// OverlayTextureManager::SetFullTextureRegion
 	void SetFullTextureRegion(LegoU32 p_index)
 	{
 		m_records[p_index].m_u = 0.0f;
@@ -74,10 +75,10 @@ struct ControllerEventRecordTable {
 		m_records[p_index].m_vEnd = 0.0f;
 	}
 };
-DECOMP_STATIC_ASSERT(offsetof(ControllerEventRecordTable, m_firstIndex) == 0x15e4);
-DECOMP_SIZE_ASSERT(ControllerEventRecordTable, 0x15ec);
+DECOMP_STATIC_ASSERT(offsetof(OverlayTextureManager, m_firstIndex) == 0x15e4);
+DECOMP_SIZE_ASSERT(OverlayTextureManager, 0x15ec);
 
-void __fastcall OverlayTextureManagerLoadHUDTextures(ControllerEventRecordTable*, void*, LegoU32);
-void __fastcall ReleaseRaceHudTextures(ControllerEventRecordTable*, void*, LegoU32);
+void __fastcall OverlayTextureManagerLoadHUDTextures(OverlayTextureManager*, void*, LegoU32);
+void __fastcall ReleaseRaceHudTextures(OverlayTextureManager*, void*, LegoU32);
 
 #endif

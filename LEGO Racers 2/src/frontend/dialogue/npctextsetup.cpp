@@ -236,7 +236,7 @@ void __fastcall InitializeNestedNpcTextBox(
 	spriteFloats[6] = spriteFloats[7] = 1.0f;
 	spriteParameters[10] = -1;
 	spriteParameters[17] = 7; // sprite +0x48; +0x4c (alignment) stays 0, top-left based
-	ControllerEventRecordTable* resources = (ControllerEventRecordTable*) g_gameController.m_unk0x90;
+	OverlayTextureManager* resources = (OverlayTextureManager*) g_gameController.m_unk0x90;
 	for (LegoS32 i = 0; i < 9; ++i) {
 		memcpy(spriteParameters + 11, &resources->m_records[40 + i], sizeof(ControllerEventRecord));
 		if (p_nested->m_sprites0x7c[i] == NULL) {

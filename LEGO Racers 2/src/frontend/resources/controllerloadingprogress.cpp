@@ -160,7 +160,7 @@ void ControllerLoadingProgress::AdvanceControllerLoadingEqualizer(LegoFloat p_de
 // STUB: LEGORACERS2 0x00433c50
 void ControllerLoadingProgress::CreateControllerLoadingSprites()
 {
-	ControllerEventRecordTable* records = g_gameController.m_unk0x90;
+	OverlayTextureManager* records = g_gameController.m_unk0x90;
 	LegoU32 parameters[21];
 	parameters[0] = parameters[1] = parameters[2] = parameters[3] = 0;
 	parameters[4] = parameters[5] = 0;

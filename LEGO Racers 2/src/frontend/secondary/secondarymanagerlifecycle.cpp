@@ -2060,7 +2060,7 @@ void SecondaryCategoryWheel::CreateSecondaryWheelSprites(LegoU32 p_previous)
 		return;
 	}
 	parameters[17] = 1;
-	ControllerEventRecordTable* resources = g_gameController.m_unk0x90;
+	OverlayTextureManager* resources = g_gameController.m_unk0x90;
 	if (m_icons[6] == NULL) {
 		GlobalOverlaySprite* header = g_globalOverlayManager.AllocateSprite(parameters);
 		m_icons[6] = header;
@@ -2333,7 +2333,7 @@ LegoS32 SecondaryCategoryWheel::CreateSecondaryWheelIcons(LegoS32 p_mode)
 	}
 	DecompThiscallFunctionVoid(&ClearSecondaryManagerAuxiliaryResources, this, 0, 1, 0);
 	this->CreateSecondaryWheelSprites(0);
-	ControllerEventRecordTable* resources = g_gameController.m_unk0x90;
+	OverlayTextureManager* resources = g_gameController.m_unk0x90;
 	for (icon = 0; icon < 6; icon += 1) {
 		if (m_angles[icon] != -1.0f) {
 			if (m_icons[icon] != NULL) {
@@ -3926,7 +3926,7 @@ void __fastcall RefreshSecondaryProgressWidget(void* p_object, void*)
 		records[positionIndex]->SetPosition(position, 0xffffffff);
 	}
 	GlobalOverlaySprite** sprites = (GlobalOverlaySprite**) (widget + 0xb4);
-	ControllerEventRecordTable* resources = g_gameController.m_unk0x90;
+	OverlayTextureManager* resources = g_gameController.m_unk0x90;
 	for (LegoS32 sprite = 0; sprite < 3; ++sprite) {
 		LegoU32 textureIndex = sprite * 2;
 		if (!DecompThiscallFunction(&IsFoyerModeProgressSet, &progress, sprite)) {
@@ -3950,7 +3950,7 @@ void __fastcall RefreshSecondaryModeWidgets(void* p_object, void*)
 }
 
 // STUB: LEGORACERS2 0x00435870
-void ControllerEventRecordTable::ReleaseSecondaryNpcPortraits(LegoS32 p_world)
+void OverlayTextureManager::ReleaseSecondaryNpcPortraits(LegoS32 p_world)
 {
 	if ((m_flags & 4) != 0) {
 		m_flags &= ~4u;
@@ -3966,13 +3966,13 @@ void ControllerEventRecordTable::ReleaseSecondaryNpcPortraits(LegoS32 p_world)
 
 // PS2 cOverlayTextureManager::LoadPlayerFaceTextures.
 // FUNCTION: LEGORACERS2 0x00435970
-void ControllerEventRecordTable::LoadPlayerFaceTextures(LegoChar* p_destination, LegoS32 p_index)
+void OverlayTextureManager::LoadPlayerFaceTextures(LegoChar* p_destination, LegoS32 p_index)
 {
 	sprintf(p_destination, "Game Data\\HUD\\Text box faces\\Player faces %d.tga", (p_index - 100) / 4 + 1);
 }
 
 // STUB: LEGORACERS2 0x00435a30
-void ControllerEventRecordTable::LoadSecondaryPortraitTexture(LegoS32 p_index)
+void OverlayTextureManager::LoadSecondaryPortraitTexture(LegoS32 p_index)
 {
 	CharBuffer128 path;
 	LoadPlayerFaceTextures(path.m_data, p_index);
@@ -3985,7 +3985,7 @@ void ControllerEventRecordTable::LoadSecondaryPortraitTexture(LegoS32 p_index)
 }
 
 // STUB: LEGORACERS2 0x00435b40
-void ControllerEventRecordTable::LoadSecondaryControllerPreview(LegoU32 p_player)
+void OverlayTextureManager::LoadSecondaryControllerPreview(LegoU32 p_player)
 {
 	if (p_player != 0) {
 		// One player's face, in the first free of the two slots.
@@ -4011,7 +4011,7 @@ void ControllerEventRecordTable::LoadSecondaryControllerPreview(LegoU32 p_player
 }
 
 // FUNCTION: LEGORACERS2 0x00435bc0
-void ControllerEventRecordTable::ReleaseSecondaryControllerPreview(LegoU32 p_mode)
+void OverlayTextureManager::ReleaseSecondaryControllerPreview(LegoU32 p_mode)
 {
 	if (p_mode != 0) {
 		if (m_firstIndex != -1) {
@@ -4038,7 +4038,7 @@ void ControllerEventRecordTable::ReleaseSecondaryControllerPreview(LegoU32 p_mod
 // flag 0x80.
 // PS2 cOverlayTextureManager::LoadSecondaryCircularThingTextures.
 // STUB: LEGORACERS2 0x00436f50
-void ControllerEventRecordTable::LoadSecondaryCircularThingTextures()
+void OverlayTextureManager::LoadSecondaryCircularThingTextures()
 {
 	if ((m_flags & 0x80) != 0) {
 		return;
@@ -4195,7 +4195,7 @@ void ControllerEventRecordTable::LoadSecondaryCircularThingTextures()
 }
 
 // FUNCTION: LEGORACERS2 0x00437350
-void ControllerEventRecordTable::ReleaseMenuWheelTextures()
+void OverlayTextureManager::ReleaseMenuWheelTextures()
 {
 	if ((m_flags & 0x80) != 0) {
 		m_flags &= ~0x80;
@@ -4211,7 +4211,7 @@ void ControllerEventRecordTable::ReleaseMenuWheelTextures()
 // 0x100.
 // PS2 cOverlayTextureManager::LoadMouseCursorTextures.
 // FUNCTION: LEGORACERS2 0x00437380
-void ControllerEventRecordTable::LoadMouseCursorTextures()
+void OverlayTextureManager::LoadMouseCursorTextures()
 {
 	if ((m_flags & 0x100) == 0) {
 		m_flags |= 0x100;
@@ -4227,7 +4227,7 @@ void ControllerEventRecordTable::LoadMouseCursorTextures()
 }
 
 // FUNCTION: LEGORACERS2 0x00437400
-void ControllerEventRecordTable::ReleaseCursorTextures()
+void OverlayTextureManager::ReleaseCursorTextures()
 {
 	if ((m_flags & 0x100) != 0) {
 		m_flags &= ~0x100;

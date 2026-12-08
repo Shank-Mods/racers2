@@ -35,7 +35,7 @@ LegoU32 __stdcall GetSecondaryPortraitAtlasMask(LegoS32 p_world)
 // Frame 12's second face replaces record 81 (frame 8's second face).
 // PS2 cOverlayTextureManager::LoadCharacterFaceTextures.
 // FUNCTION: LEGORACERS2 0x00434ed0
-void ControllerEventRecordTable::LoadCharacterFaceTextures(LegoS32 p_world)
+void OverlayTextureManager::LoadCharacterFaceTextures(LegoS32 p_world)
 {
 	if ((m_flags & 4) != 0) {
 		return;

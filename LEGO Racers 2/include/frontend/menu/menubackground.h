@@ -7,7 +7,7 @@
 #include <stddef.h>
 
 struct GlobalOverlaySprite;
-struct ControllerEventRecordTable;
+struct OverlayTextureManager;
 
 struct MenuBackground {
 	GlobalOverlaySprite* m_sprites[8]; // 0x00, current then previous quadrants

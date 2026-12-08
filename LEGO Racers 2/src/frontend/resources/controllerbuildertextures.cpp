@@ -9,7 +9,7 @@
 // VC6's inline budget runs out, then calls SetFullTextureRegion.
 // PS2 cOverlayTextureManager::LoadMenuBoxTextures.
 // STUB: LEGORACERS2 0x004360d0
-void ControllerEventRecordTable::LoadMenuBoxTextures(LegoU32 p_mode)
+void OverlayTextureManager::LoadMenuBoxTextures(LegoU32 p_mode)
 {
 	if ((m_flags & 0x20) != 0) {
 		return;
@@ -314,7 +314,7 @@ void ControllerEventRecordTable::LoadMenuBoxTextures(LegoU32 p_mode)
 }
 
 // STUB: LEGORACERS2 0x00436af0
-void ControllerEventRecordTable::ReleaseControllerBuilderTextures(LegoU32 p_mode)
+void OverlayTextureManager::ReleaseControllerBuilderTextures(LegoU32 p_mode)
 {
 	if ((m_flags & 0x20) == 0) {
 		return;

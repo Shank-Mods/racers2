@@ -248,7 +248,7 @@ New exact matches (promoted from STUB):
 | 0x0040a540 | GameController::AccessGameLanguagePreference | 53.12 |
 | 0x0041ba30 | MenuIntegerSelector::HandleInput | 73.47 |
 | 0x0042c6d0 | MenuCharacterPreviewSelector::HandleInput | 54.41 |
-| 0x00435bc0 | ControllerEventRecordTable::ReleaseSecondaryControllerPreview | 50.00 |
+| 0x00435bc0 | OverlayTextureManager::ReleaseSecondaryControllerPreview | 50.00 |
 | 0x004b0870 | AudioService::FindAvailableAudioChannel | 54.55 |
 | 0x004b27d0 | ControllerRecordingService::GetCurrentRecordValue | 61.54 |
 | 0x004c5090 | GetGlobalOverlayGlyphReplacementAdvance | 50.00 |

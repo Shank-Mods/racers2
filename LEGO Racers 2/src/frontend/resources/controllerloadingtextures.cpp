@@ -9,9 +9,9 @@
 
 // PS2 cOverlayTextureManager::LoadLoadingScreenTextures.
 // STUB: LEGORACERS2 0x00437430
-void ControllerEventRecordTable::LoadLoadingScreenTextures(LegoS32 p_mode)
+void OverlayTextureManager::LoadLoadingScreenTextures(LegoS32 p_mode)
 {
-	ControllerEventRecordTable* records = this;
+	OverlayTextureManager* records = this;
 	if ((records->m_flags & 0x200) == 0) {
 		records->m_flags |= 0x200;
 		CharBuffer128 path;
@@ -102,9 +102,9 @@ void ControllerEventRecordTable::LoadLoadingScreenTextures(LegoS32 p_mode)
 }
 
 // FUNCTION: LEGORACERS2 0x00437770
-void ControllerEventRecordTable::ReleaseLoadingTextures(LegoS32)
+void OverlayTextureManager::ReleaseLoadingTextures(LegoS32)
 {
-	ControllerEventRecordTable* records = this;
+	OverlayTextureManager* records = this;
 	if ((records->m_flags & 0x200) != 0) {
 		records->m_flags &= ~0x200u;
 		for (LegoS32 index = 279; index >= 270; --index) {
