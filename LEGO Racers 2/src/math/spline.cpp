@@ -657,7 +657,8 @@ void SplinePath::AddArrow(LegoS32* p_vertex, const Vector3* p_position, const Ve
 	);
 	*p_vertex += 8;
 	if (vertices.m_ownsData != 0 && vertices.m_data != NULL) {
-		GetMemoryHeap()->Free(vertices.m_data);
+		MemoryHeap* heap = GetMemoryHeap();
+		heap->Free(vertices.m_data);
 	}
 }
 

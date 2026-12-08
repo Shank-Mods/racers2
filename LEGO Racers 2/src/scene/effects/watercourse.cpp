@@ -382,7 +382,8 @@ void __fastcall InitializeWaterCourse(GameObject* p_object, void*)
 	}
 	if (DecompThiscall(&WaterCourseIndices(lineIndices)->m_lock, lineIndices, 0, 0, 1) == 1) {
 		LegoU32 bytes = lineCount * 3 * sizeof(LegoU16);
-		LegoU16* indices = (LegoU16*) GetMemoryHeap()->AllocateFromEnd(bytes, "Temp indices");
+		MemoryHeap* heap = GetMemoryHeap();
+		LegoU16* indices = (LegoU16*) heap->AllocateFromEnd(bytes, "Temp indices");
 		LegoU16* write = indices;
 		for (LegoS32 line = 0; line < lineCount; line++) {
 			*write++ = (LegoU16) line;
@@ -514,7 +515,8 @@ void __fastcall RemoveWaterCourse(GameObject* p_object, void*)
 				DecompThiscallVoid(&WaterCourseVertices(segment->m_vertices)->m_release, segment->m_vertices);
 			}
 			if (water->m_segments[index].m_heights != NULL) {
-				GetMemoryHeap()->Free(water->m_segments[index].m_heights);
+				MemoryHeap* heap = GetMemoryHeap();
+				heap->Free(water->m_segments[index].m_heights);
 				water->m_segments[index].m_heights = NULL;
 			}
 		}

@@ -115,7 +115,8 @@ void FoyerAnimationController::Remove()
 			FreeHeapMemory(m_players[i]);
 		}
 	}
-	GetMemoryHeap()->Free(m_pose.m_quaternions);
+	MemoryHeap* heap = GetMemoryHeap();
+	heap->Free(m_pose.m_quaternions);
 	GameObject::Remove();
 }
 

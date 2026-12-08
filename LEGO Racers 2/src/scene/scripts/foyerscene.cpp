@@ -317,7 +317,11 @@ LegoU32 __fastcall FoyerSceneResourceUpdate(GameObject* p_object, void*, LegoFlo
 		((SecondaryFxManager*) g_gameController.m_secondaryFxManager)->m_state->SetMode(2, 0.0f);
 		return 1;
 	case 2:
-		return DecompThiscallFunction(&UpdateFoyerSceneTransition, (FoyerSceneResourceView*) resource, p_elapsedSeconds);
+		return DecompThiscallFunction(
+			&UpdateFoyerSceneTransition,
+			(FoyerSceneResourceView*) resource,
+			p_elapsedSeconds
+		);
 	case 3:
 		return DecompThiscallFunction(&UpdateFoyerSceneFade, (FoyerSceneResourceView*) resource, p_elapsedSeconds);
 	case 4:

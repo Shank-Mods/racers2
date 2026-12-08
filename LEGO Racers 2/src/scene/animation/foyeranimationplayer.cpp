@@ -112,10 +112,11 @@ FoyerAnimationPlayer::FoyerAnimationPlayer(LegoU32 p_skeletonCount)
 		(Quaternion*) GetMemoryHeap()->Allocate(p_skeletonCount << 4, "Frame Quat space for animplayer");
 }
 
-// STUB: LEGORACERS2 0x004f68a0
+// FUNCTION: LEGORACERS2 0x004f68a0
 FoyerAnimationPlayer::~FoyerAnimationPlayer()
 {
-	GetMemoryHeap()->Free(m_pose.m_quaternions);
+	MemoryHeap* heap = GetMemoryHeap();
+	heap->Free(m_pose.m_quaternions);
 }
 
 // FUNCTION: LEGORACERS2 0x004f68c0

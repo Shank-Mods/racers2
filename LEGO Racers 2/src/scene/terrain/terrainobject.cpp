@@ -717,7 +717,8 @@ void __fastcall ShutDownTerrain(GameObject* p_object, void*)
 		for (LegoS32 mipLevel = terrain->m_mipLevels - 1; mipLevel >= 1; mipLevel--) {
 			GetMemoryHeap()->Free(grids[mipLevel].m_vertices);
 		}
-		GetMemoryHeap()->Free(terrain->m_tileOrder);
+		MemoryHeap* heap = GetMemoryHeap();
+		heap->Free(terrain->m_tileOrder);
 		GetMemoryHeap()->Free(terrain->m_mip0Data);
 		FreeHeapMemory(terrain->m_tiles);
 		LegoS32 layer = terrain->m_textureLayerCount - 1;
@@ -731,11 +732,13 @@ void __fastcall ShutDownTerrain(GameObject* p_object, void*)
 			if (terrain->m_offsetHeightsChanged != 0) {
 				terrain->SaveOffsetHeights(FALSE);
 			}
-			GetMemoryHeap()->Free(terrain->m_preOffsetHeights);
+			MemoryHeap* heap = GetMemoryHeap();
+			heap->Free(terrain->m_preOffsetHeights);
 			terrain->m_preOffsetHeights = NULL;
 		}
 		if (terrain->m_offsetHeights != NULL) {
-			GetMemoryHeap()->Free(terrain->m_offsetHeights);
+			MemoryHeap* heap = GetMemoryHeap();
+			heap->Free(terrain->m_offsetHeights);
 			terrain->m_offsetHeights = NULL;
 		}
 		ModelPrimitiveTextureRecord* packet = terrain->m_packet;
@@ -1015,7 +1018,8 @@ void TerrainObject::CreateGridInfo(LegoU8** p_alphaLevels)
 
 	// Draw order: each tile is followed by the next one with the same
 	// textures, if any.
-	m_tileOrder = (TerrainTile**) GetMemoryHeap()->Allocate(m_tileCount * sizeof(TerrainTile*), "Texture ordering for terrain");
+	MemoryHeap* heap = GetMemoryHeap();
+	m_tileOrder = (TerrainTile**) heap->Allocate(m_tileCount * sizeof(TerrainTile*), "Texture ordering for terrain");
 	m_tileOrder[0] = m_tiles;
 	LegoU32 order;
 	for (order = 0; order < (LegoU32) m_tileCount; order++) {
@@ -1811,7 +1815,8 @@ void TerrainObject::ApplyOffsetHeights()
 		}
 	}
 	if (GetApplication()->IsDevelopmentMode() == FALSE) {
-		GetMemoryHeap()->Free(m_offsetHeights);
+		MemoryHeap* heap = GetMemoryHeap();
+		heap->Free(m_offsetHeights);
 		m_offsetHeights = NULL;
 	}
 }
@@ -2071,7 +2076,8 @@ void TerrainObject::ReadTerrainData()
 	LegoS32 tileHeight = m_rows / m_tileRows + 1;
 	LegoU32 mip0Bytes = tileHeight * tileWidth * m_tileCount * 8;
 	m_mip0Data = GetMemoryHeap()->Allocate(mip0Bytes, "Mip0 sHMapPoint Data - loaded");
-	m_tileOrder = (TerrainTile**) GetMemoryHeap()->Allocate(m_tileCount * 4, "Texture ordering for terrain - loaded");
+	MemoryHeap* heap = GetMemoryHeap();
+	m_tileOrder = (TerrainTile**) heap->Allocate(m_tileCount * 4, "Texture ordering for terrain - loaded");
 
 	void* levels[4] = {m_mip0Data, NULL, NULL, NULL};
 	LegoS32 width = tileWidth;

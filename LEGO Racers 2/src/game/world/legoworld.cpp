@@ -202,7 +202,8 @@ void __fastcall RemoveLegoWorld(GameObject* p_object, void*)
 			DecompThiscall(&world->m_layerManager->m_vtable->m_destroy, world->m_layerManager, (LegoU32) 1);
 		}
 	}
-	GetMemoryHeap()->Free(world->m_records);
+	MemoryHeap* heap = GetMemoryHeap();
+	heap->Free(world->m_records);
 	world->GameObject::Remove();
 	GetMemoryHeap()->Free(world->m_sortedList);
 	GetMemoryHeap()->Free(world->m_objectList);
@@ -220,7 +221,12 @@ static inline void GetWorldLayerMask(LegoWorld* p_world, const LegoWorldLabel* p
 	for (LegoS32 word = 0; word < 8; word++) {
 		p_mask[word] = 0;
 	}
-	DecompThiscallFunction(&CopyControllerSceneTypeMask, (ControllerSceneMaskService*) p_world->m_layerManager, &p_layer->m_name, p_mask);
+	DecompThiscallFunction(
+		&CopyControllerSceneTypeMask,
+		(ControllerSceneMaskService*) p_world->m_layerManager,
+		&p_layer->m_name,
+		p_mask
+	);
 	if (DecompThiscallFunction(&IsGameObjectFlagSelected, p_mask, 0xfd) != p_layer->m_selected) {
 		DecompThiscallFunctionVoid(&ToggleGameObjectFlag, p_mask, 0xfd);
 	}

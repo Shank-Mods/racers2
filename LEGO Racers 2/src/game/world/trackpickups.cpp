@@ -1019,7 +1019,7 @@ static void __fastcall InitializeGoldenBrick(GameObject* p_object, void*)
 }
 
 // PS2 GoldenBrick::Shutdown (inferred).
-// STUB: LEGORACERS2 0x0043b8c0
+// FUNCTION: LEGORACERS2 0x0043b8c0
 void __fastcall RemoveGoldenBrick(GameObject* p_object, void*)
 {
 	GoldenBrick* brick = (GoldenBrick*) p_object;
@@ -1029,7 +1029,8 @@ void __fastcall RemoveGoldenBrick(GameObject* p_object, void*)
 		g_foyerSceneCirclePool.FreeRecord(brick->m_dust[dust]);
 		brick->m_dust[dust] = NULL;
 	}
-	GetMemoryHeap()->Free(brick->m_dust);
+	MemoryHeap* heap = GetMemoryHeap();
+	heap->Free(brick->m_dust);
 	for (LegoS32 shard = 1; shard >= 0; shard--) {
 		if (brick->m_shardModels[shard] != NULL) {
 			g_modelResourceCache.Release(brick->m_shardModels[shard]);

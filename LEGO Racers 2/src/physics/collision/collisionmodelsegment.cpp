@@ -151,20 +151,22 @@ static void ReleaseTriangleCandidates();
 CollisionTriangleCandidates::CollisionTriangleCandidates()
 {
 	m_capacity = 500;
-	m_nodes = (CollisionTriangleIndexNode*) GetMemoryHeap()->Allocate(m_capacity * 4, "New list of UINT16s.");
+	MemoryHeap* heap = GetMemoryHeap();
+	m_nodes = (CollisionTriangleIndexNode*) heap->Allocate(m_capacity * 4, "New list of UINT16s.");
 	m_end = m_nodes + 0xffff;
 	m_rejectDuplicates = TRUE;
 	m_count = 0;
 	m_firstNodeIndex = 0xffff;
 }
 
-// STUB: LEGORACERS2 0x00508e10
+// FUNCTION: LEGORACERS2 0x00508e10
 static void ReleaseTriangleCandidates()
 {
 	if (!(g_collisionTriangleCandidatesReleased & 1)) {
 		g_collisionTriangleCandidatesReleased |= 1;
 		if (g_collisionTriangleCandidates.m_nodes != NULL) {
-			GetMemoryHeap()->Free((void*) g_collisionTriangleCandidates.m_nodes);
+			MemoryHeap* heap = GetMemoryHeap();
+			heap->Free((void*) g_collisionTriangleCandidates.m_nodes);
 		}
 	}
 }

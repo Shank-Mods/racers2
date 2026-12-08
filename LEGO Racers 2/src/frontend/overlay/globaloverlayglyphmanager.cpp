@@ -124,7 +124,8 @@ void GlobalOverlayGlyphReplacementManagerView::Release()
 {
 	m_stringCount = 0;
 	m_entryCount = 0;
-	GetMemoryHeap()->Free(m_stringAllocation);
+	MemoryHeap* heap = GetMemoryHeap();
+	heap->Free(m_stringAllocation);
 	GetMemoryHeap()->Free(m_iconAllocation);
 }
 

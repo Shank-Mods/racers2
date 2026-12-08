@@ -1363,10 +1363,11 @@ void SecondaryBrickBuilder::ClearGrid()
 	}
 }
 
-// STUB: LEGORACERS2 0x004020f0
+// FUNCTION: LEGORACERS2 0x004020f0
 void SecondaryBrickBuilder::FreeGrid()
 {
-	GetMemoryHeap()->Free(m_grid);
+	MemoryHeap* heap = GetMemoryHeap();
+	heap->Free(m_grid);
 }
 
 // Puts the held brick down where it would land (PS2 BrickManager::PlaceBrick):

@@ -690,10 +690,11 @@ static SecondaryCarCollisionStore* __fastcall ConstructSecondaryCarCollisionStor
 	return p_store;
 }
 
-// STUB: LEGORACERS2 0x00403510
+// FUNCTION: LEGORACERS2 0x00403510
 void SecondaryCarCollisionStore::Release()
 {
-	GetMemoryHeap()->Free(m_collisionData);
+	MemoryHeap* heap = GetMemoryHeap();
+	heap->Free(m_collisionData);
 }
 
 // STUB: LEGORACERS2 0x004035d0
@@ -2981,7 +2982,8 @@ void SecondaryManager::Remove()
 
 	for (LegoS32 dataIndex = 0x2d; dataIndex >= 0; --dataIndex) {
 		if (m_secondaryData[dataIndex] != NULL) {
-			GetMemoryHeap()->Free(m_secondaryData[dataIndex]);
+			MemoryHeap* heap = GetMemoryHeap();
+			heap->Free(m_secondaryData[dataIndex]);
 			m_secondaryData[dataIndex] = NULL;
 		}
 	}
@@ -3841,7 +3843,7 @@ void SecondaryManager::LoadLocalizedMenuResources()
 	}
 }
 
-// STUB: LEGORACERS2 0x0042a660
+// FUNCTION: LEGORACERS2 0x0042a660
 void SecondaryManager::ReleaseLocalizedMenuResources()
 {
 	if (m_unk0x4d0 != 0) {
@@ -3849,7 +3851,8 @@ void SecondaryManager::ReleaseLocalizedMenuResources()
 			m_unk0x4d4[index] = 0;
 		}
 		if (m_unk0x4d0 != 0) {
-			GetMemoryHeap()->Free((void*) m_unk0x4d0);
+			MemoryHeap* heap = GetMemoryHeap();
+			heap->Free((void*) m_unk0x4d0);
 			m_unk0x4d0 = 0;
 		}
 	}

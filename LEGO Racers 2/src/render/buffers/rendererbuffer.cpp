@@ -22,7 +22,8 @@ void RendererLookupTableState::Initialize(
 	m_unk0x10 = p_unk0x10;
 	entryStorageBytes <<= 4;
 	m_entryStorage = (Entry*) AllocateHeapMemory(entryStorageBytes);
-	m_bucketTails = (Entry**) GetMemoryHeap()->Allocate(bucketArrayBytes, "Render group cache order table");
+	MemoryHeap* heap = GetMemoryHeap();
+	m_bucketTails = (Entry**) heap->Allocate(bucketArrayBytes, "Render group cache order table");
 	m_bucketHeads = (Entry**) GetMemoryHeap()->Allocate(bucketArrayBytes, "Render group cache lookup table");
 
 	FillMemoryBlock(m_bucketTails, 0, bucketArrayBytes);

@@ -996,7 +996,8 @@ void __fastcall ShutdownWorldRainSystem(void* p_object, void*)
 	g_displayRenderer->ReleaseTextureResourceReference(rain->m_streakTexture, 1);
 	g_displayRenderer->ReleaseAuxiliaryResource(rain->m_material);
 	if (rain->m_drops != NULL) {
-		GetMemoryHeap()->Free(rain->m_drops);
+		MemoryHeap* heap = GetMemoryHeap();
+		heap->Free(rain->m_drops);
 	}
 }
 

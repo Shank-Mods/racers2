@@ -507,7 +507,12 @@ void __fastcall PrepareFoyerSceneSubtitleAction(void* p_action, void*)
 	LegoFloat characters = (LegoFloat) (LegoS32) CountNpcTextDisplayCharacters(text);
 	if (!(*duration - 0.5f >= characters * interval)) {
 		LegoFloat requiredDuration = characters * interval + 0.5f;
-		DecompThiscallFunctionVoid(&ShiftFoyerActionTimes, scene, *duration + *(LegoFloat*) (bytes + 8), requiredDuration - *duration);
+		DecompThiscallFunctionVoid(
+			&ShiftFoyerActionTimes,
+			scene,
+			*duration + *(LegoFloat*) (bytes + 8),
+			requiredDuration - *duration
+		);
 		ScaleFoyerActionTimes(
 			scene,
 			NULL,

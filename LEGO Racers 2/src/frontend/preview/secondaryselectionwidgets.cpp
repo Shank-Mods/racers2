@@ -327,7 +327,8 @@ void SelectionGrid::ReleaseSecondarySelectionGrid()
 			FreeHeapMemory(m_labels[label]);
 		}
 	}
-	GetMemoryHeap()->Free(m_entries);
+	MemoryHeap* heap = GetMemoryHeap();
+	heap->Free(m_entries);
 }
 
 // FUNCTION: LEGORACERS2 0x004621b0

@@ -667,7 +667,7 @@ void __fastcall RenderWorldSnowSystem(void* p_object, void*, LegoU32)
 
 // Releases the lens flake sprites, returns the flakes to the particle pool
 // and frees their list, and releases the two textures.
-// STUB: LEGORACERS2 0x0046e5c0
+// FUNCTION: LEGORACERS2 0x0046e5c0
 void __fastcall ShutdownWorldSnowSystem(void* p_object, void*)
 {
 	WorldSnowSystem* snow = (WorldSnowSystem*) p_object;
@@ -682,7 +682,8 @@ void __fastcall ShutdownWorldSnowSystem(void* p_object, void*)
 	}
 	snow->m_count = 0;
 	if (snow->m_flakes != NULL) {
-		GetMemoryHeap()->Free(snow->m_flakes);
+		MemoryHeap* heap = GetMemoryHeap();
+		heap->Free(snow->m_flakes);
 	}
 	snow->m_flakes = NULL;
 	g_displayRenderer->ReleaseTextureResourceReference(snow->m_textures[1], 1);

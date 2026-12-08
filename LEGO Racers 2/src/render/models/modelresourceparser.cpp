@@ -126,7 +126,8 @@ struct ModelVertexData : RendererVertexDataView {
 	~ModelVertexData()
 	{
 		if (OwnsData() != 0 && m_data != NULL) {
-			GetMemoryHeap()->Free(m_data);
+			MemoryHeap* heap = GetMemoryHeap();
+			heap->Free(m_data);
 		}
 	}
 };
