@@ -38,7 +38,9 @@ void ModelResource::DrawModelResource(GameObjectModelBinding* p_binding)
 	p_binding->m_flags = (p_binding->m_flags & ~8u) | ((selected & 1) << 3);
 	LegoS32 sortKey;
 	if (p_binding->m_bounds != NULL) {
-		sortKey = g_displayRenderer->GetZOrder((const Vector3*) DecompThiscallFunction(&GetLookupResourceOrigin, (LegoU8*) p_binding));
+		sortKey = g_displayRenderer->GetZOrder(
+			(const Vector3*) DecompThiscallFunction(&GetLookupResourceOrigin, (LegoU8*) p_binding)
+		);
 	}
 	else {
 		sortKey = g_displayRenderer->GetZOrder(p_binding->m_unk0xB8);

@@ -709,19 +709,11 @@ void __fastcall DrawLightning(GameObject* p_object, void*)
 	if (lightning->m_flares[0] != NULL) {
 		QueueLightningDraw(5, lightning, g_displayRenderer->GetZOrder(&lightning->m_data.m_start));
 		if (lightning->m_flares[0] != NULL) {
-			QueueLightningDraw(
-				2,
-				lightning->m_flares[0],
-				g_displayRenderer->GetZOrder(&lightning->m_data.m_start)
-			);
+			QueueLightningDraw(2, lightning->m_flares[0], g_displayRenderer->GetZOrder(&lightning->m_data.m_start));
 		}
 	}
 	if (lightning->m_flares[1] != NULL) {
-		QueueLightningDraw(
-			2,
-			lightning->m_flares[1],
-			g_displayRenderer->GetZOrder(&lightning->m_data.m_end)
-		);
+		QueueLightningDraw(2, lightning->m_flares[1], g_displayRenderer->GetZOrder(&lightning->m_data.m_end));
 	}
 }
 

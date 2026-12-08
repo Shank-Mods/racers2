@@ -1620,7 +1620,8 @@ void __fastcall UpdateSandyPickupScene(SandyBonusGame* p_sandy, void*, LegoFloat
 			if (p_sandy->m_pickupScene != NULL) {
 				DecompThiscallFunctionVoid(&LoadFoyerScene, p_sandy->m_pickupScene, p_sandy->m_racer, 1);
 				FadeBonusScreen(1, 0.0f);
-				((NpcTextManager*) g_gameController.m_npcTextManager)->SetText(g_sandyPassengerSpeakers[p_sandy->m_passenger], p_sandy->m_passenger + 0x121, 7.5f, 0);
+				((NpcTextManager*) g_gameController.m_npcTextManager)
+					->SetText(g_sandyPassengerSpeakers[p_sandy->m_passenger], p_sandy->m_passenger + 0x121, 7.5f, 0);
 				p_sandy->PlayPassengerRide();
 				FreezeRacer(p_sandy->m_racer, 1);
 				p_sandy->m_sceneStep = 1;
@@ -1657,7 +1658,8 @@ void __fastcall UpdateSandyDropOffScene(SandyBonusGame* p_sandy, void*, LegoFloa
 			if (p_sandy->m_dropOffScene != NULL) {
 				DecompThiscallFunctionVoid(&LoadFoyerScene, p_sandy->m_dropOffScene, p_sandy->m_racer, 1);
 				FadeBonusScreen(1, 0.0f);
-				((NpcTextManager*) g_gameController.m_npcTextManager)->SetText(g_sandyPassengerSpeakers[p_sandy->m_passenger], 0x128, 4.0f, 0);
+				((NpcTextManager*) g_gameController.m_npcTextManager)
+					->SetText(g_sandyPassengerSpeakers[p_sandy->m_passenger], 0x128, 4.0f, 0);
 				p_sandy->StandSandyPassengerUp();
 				p_sandy->PlacePassengerAtTarget();
 				FreezeRacer(p_sandy->m_racer, 1);

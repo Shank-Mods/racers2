@@ -2,6 +2,7 @@
 #include "core/application/commandline.h"
 #include "core/runtime/startup.h"
 #include "frontend/foyer/foyermanager.h"
+#include "frontend/menu/menumanager.h"
 #include "frontend/overlay/globaloverlaymanager.h"
 #include "frontend/secondary/secondarymanager.h"
 #include "frontend/secondary/secondarymenuactions.h"
@@ -13,10 +14,8 @@
 #include "platform/timing/systemclock.h"
 #include "render/fonts/bitmapfontset.h"
 #include "scene/camera/secondaryrenderowner.h"
-#include "frontend/menu/menumanager.h"
 
 #include <new>
-
 
 struct ControllerStartupScene : GameObject {
 	LegoU32 UpdateControllerAttractNotice(LegoFloat);

@@ -41,8 +41,8 @@ void __fastcall AddCharacterCollisionParticle(
 	const LegoU32*,
 	LegoFloat,
 	LegoU32
-);                                                                                                 // 470ad0
- // 4a5b90
+); // 470ad0
+   // 4a5b90
 
 void __fastcall UpdateFoyerSceneTargetOscillation(void*, void*); // 4d7460
 

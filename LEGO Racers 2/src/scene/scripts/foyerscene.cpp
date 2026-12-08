@@ -1,7 +1,7 @@
 #include "scene/scripts/foyerscene.h"
-#include "frontend/dialogue/npctextmanager.h"
 
 #include "audio/service/audioservice.h"
+#include "frontend/dialogue/npctextmanager.h"
 #include "frontend/foyer/controllerfoyertaskmanager.h"
 #include "frontend/foyer/foyerselectionhelpers.h"
 #include "game/controller/gamecontroller.h"

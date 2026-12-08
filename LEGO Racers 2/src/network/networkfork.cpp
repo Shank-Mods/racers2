@@ -21,10 +21,12 @@
 //   quit / next / again (0x1b / 0x1c / 0x1e) from the results menu
 
 #include "core/application/commandline.h"
+#include "frontend/menu/menumanager.h"
 #include "frontend/secondary/secondarydeferred.h"
 #include "frontend/secondary/secondarymanager.h"
 #include "game/modes/battlemanager.h"
 #include "game/objects/gameobjectdispatch.h"
+#include "game/race/racemanager.h"
 #include "game/recording/controllerrecordingservice.h"
 #include "input/controller/inputcontrollermanager.h"
 #include "network/networkdeferred.h"
@@ -34,9 +36,6 @@
 #include <stdio.h>
 #include <string.h>
 #include <windows.h>
-#include "game/race/racemanager.h"
-#include "frontend/menu/menumanager.h"
-
 
 // A line for the tester in %TEMP%\lr2-network.log, prefixed with the process
 // id (two copies on one PC share the file). The game's own diagnostics

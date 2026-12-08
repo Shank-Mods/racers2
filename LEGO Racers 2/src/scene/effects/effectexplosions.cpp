@@ -745,8 +745,7 @@ void __fastcall ExplosionRingDraw(void* p_object, void*)
 		for (LegoS32 index = 0; index < 4; index++, corner++) {
 			corner->m_color = (index & 2) != 0 ? innerColor : outerColor;
 		}
-		LegoS32 sortKey =
-			g_displayRenderer->GetZOrder(ExplosionCornerPosition(&quad->m_corners[0]));
+		LegoS32 sortKey = g_displayRenderer->GetZOrder(ExplosionCornerPosition(&quad->m_corners[0]));
 		QueueExplosionDraw(3, quad, sortKey);
 	}
 }
@@ -945,8 +944,7 @@ LegoU32 __fastcall ExplosionBoulderUpdate(void* p_object, void*)
 void __fastcall ExplosionBoulderDraw(void* p_object, void*)
 {
 	ExplosionBoulder* boulder = (ExplosionBoulder*) p_object;
-	LegoS32 sortKey =
-		g_displayRenderer->GetZOrder(GetExplosionBoulderPosition(boulder->m_object));
+	LegoS32 sortKey = g_displayRenderer->GetZOrder(GetExplosionBoulderPosition(boulder->m_object));
 	QueueExplosionDraw(4, boulder, sortKey);
 }
 

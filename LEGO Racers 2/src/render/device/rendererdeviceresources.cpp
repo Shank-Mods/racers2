@@ -1,4 +1,5 @@
 #include "render/core/renderer.h"
+#include "render/resources/renderertexturerelease.h"
 
 #include <string.h>
 
@@ -49,14 +50,13 @@ static LegoBool32 EnsureIndexDeviceBuffer(DisplayRenderer* p_renderer, RendererI
 	return TRUE;
 }
 
-// STUB: LEGORACERS2 0x004db9c0
+// FUNCTION: LEGORACERS2 0x004db9c0
 void DisplayRenderer::ReleaseDeviceResources()
 {
 	for (LegoS32 releaseTextureIndex = 0; releaseTextureIndex < sizeOfArray(m_textureRecords); releaseTextureIndex++) {
 		RendererTextureRecord& record = m_textureRecords[releaseTextureIndex];
-		if ((record.m_flags0x06 & 1) != 0 && record.m_texture != NULL) {
-			record.m_texture->Release();
-			record.m_texture = NULL;
+		if ((record.m_flags0x06 & 1) != 0) {
+			record.ReleaseTexture(1);
 		}
 	}
 

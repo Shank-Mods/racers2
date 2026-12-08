@@ -1,3 +1,4 @@
+#include "frontend/dialogue/npctextmanager.h"
 #include "frontend/overlay/globaloverlaymanager.h"
 #include "frontend/overlay/textboxfade.h"
 #include "frontend/secondary/secondarymanager.h"
@@ -8,7 +9,6 @@
 #include "scene/effects/controllersceneobject.h"
 #include "scene/effects/secondaryfxmanager.h"
 #include "scene/scripts/foyerscene.h"
-#include "frontend/dialogue/npctextmanager.h"
 
 void* __cdecl GetControllerTaskManager();
 void __fastcall SetFoyerSceneAnimationMode(FoyerSceneResource*, void*, LegoU32 p_modeBits);

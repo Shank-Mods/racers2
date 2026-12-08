@@ -1,3 +1,4 @@
+#include "frontend/dialogue/npctextmanager.h"
 #include "frontend/foyer/controllerfoyertaskmanager.h"
 #include "frontend/foyer/foyerselectionhelpers.h"
 #include "frontend/menu/menumanager.h"
@@ -11,7 +12,6 @@
 #include "scene/scripts/foyerscene.h"
 #include "scene/scripts/foyerscenecontrolleractions.h"
 #include "scene/scripts/foyersceneevents.h"
-#include "frontend/dialogue/npctextmanager.h"
 
 #include <stddef.h>
 
@@ -95,7 +95,7 @@ void __fastcall ResetFoyerSceneEvent(FoyerSceneEventResetView* p_event, void*)
 	SetFoyerAnimationLayerValue(animation, NULL, 0, *(LegoU32*) &p_event->m_layerValue0);
 	SetFoyerAnimationLayerValue(animation, NULL, 1, *(LegoU32*) &p_event->m_layerValue1);
 	if (p_event->m_resetObject != NULL) {
-		p_event->m_resetObject->m_flags |= 4;
+		SetGameObjectFlag(p_event->m_resetObject, 4);
 	}
 }
 

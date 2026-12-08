@@ -23,7 +23,14 @@ struct SecondaryManagerMediaState;
 struct MenuManager : GameObject {
 	void BeginTransition(LegoU32 p_pop);
 	void UpdateCurrentAction();
-	void BeginChoice(const LegoFloat* p_position, LegoU32 p_selection, LegoU32 p_mode, LegoU32 p_left, LegoU32 p_right, LegoU32 p_widget);
+	void BeginChoice(
+		const LegoFloat* p_position,
+		LegoU32 p_selection,
+		LegoU32 p_mode,
+		LegoU32 p_left,
+		LegoU32 p_right,
+		LegoU32 p_widget
+	);
 	void PushActionState(LegoU32 p_action, LegoU32 p_value, LegoU32 p_state);
 	LegoFloat MeasureLocalizedTrackLabelWidth(LegoS32 p_mode, GlobalOverlayRecord* p_record);
 	LegoBool32 CanCancel();

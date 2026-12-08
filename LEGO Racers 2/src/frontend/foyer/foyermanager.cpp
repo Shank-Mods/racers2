@@ -1,8 +1,8 @@
 #include "frontend/foyer/foyermanager.h"
-#include "frontend/dialogue/npctextmanager.h"
 
 #include "audio/service/audioservice.h"
 #include "core/application/application.h"
+#include "frontend/dialogue/npctextmanager.h"
 #include "frontend/overlay/screenprinter.h"
 #include "frontend/secondary/secondarymanager.h"
 #include "game/controller/gamecontroller.h"
@@ -25,16 +25,16 @@
 // These are separate retail helpers used by the foyer state machine. Their
 // declarations preserve the observed receiver and stack-argument contracts;
 // implementations are recovered in their owning source units.
-LegoS32 __fastcall GetFoyerSceneIndex(void*, void*, LegoU32 p_sessionValue);          // 411a30
-void __fastcall LoadFoyerScene(FoyerSceneResourceView*, void*, GameObject*, LegoU32); // 47fa00
-void __fastcall PrepareFoyerSceneSelection(void*, void*, GameObject*);                // 433050
-void __fastcall FoyerManagerSetBossGate(GameObject*, void*);                          // 43b070
-void __fastcall ApplyFoyerSceneSelection(GameObject*, void*, LegoU32 p_selection);    // 43aaf0
-void __fastcall CompleteFoyerSessionTransition(void*, void*);                         // 411e50
-void __fastcall ResetFoyerSceneState(void*, void*, LegoU32 p_mode);                   // 411db0
-void __fastcall PrepareSecondarySessionPlayers(GameObject*, void*);                   // 428650
-LegoU32 __fastcall IsFoyerSceneRunning(FoyerSceneResourceView*, void*);    // 4801c0
-LegoS32 __fastcall GetFoyerSelectedObjectIndex(void*, void*, LegoU32 p_mode);         // 411cb0
+LegoS32 __fastcall GetFoyerSceneIndex(void*, void*, LegoU32 p_sessionValue);            // 411a30
+void __fastcall LoadFoyerScene(FoyerSceneResourceView*, void*, GameObject*, LegoU32);   // 47fa00
+void __fastcall PrepareFoyerSceneSelection(void*, void*, GameObject*);                  // 433050
+void __fastcall FoyerManagerSetBossGate(GameObject*, void*);                            // 43b070
+void __fastcall ApplyFoyerSceneSelection(GameObject*, void*, LegoU32 p_selection);      // 43aaf0
+void __fastcall CompleteFoyerSessionTransition(void*, void*);                           // 411e50
+void __fastcall ResetFoyerSceneState(void*, void*, LegoU32 p_mode);                     // 411db0
+void __fastcall PrepareSecondarySessionPlayers(GameObject*, void*);                     // 428650
+LegoU32 __fastcall IsFoyerSceneRunning(FoyerSceneResourceView*, void*);                 // 4801c0
+LegoS32 __fastcall GetFoyerSelectedObjectIndex(void*, void*, LegoU32 p_mode);           // 411cb0
 LegoS32 __fastcall CheckFoyerHotSpotActivation(void*, void*, const LegoFloat* p_state); // 43c330
 void __stdcall FoyerManagerSetChallengePositions(LegoU32 p_value);                      // 43b1f0
 void __fastcall StartFoyerSceneSelectionTransition(FoyerManager*, void*, LegoU32 p_state);

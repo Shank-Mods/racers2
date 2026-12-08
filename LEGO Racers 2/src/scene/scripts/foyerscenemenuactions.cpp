@@ -142,7 +142,14 @@ void __fastcall BeginMenuManagerMode(MenuManager* p_manager, void*, LegoU32 p_ac
 
 // PS2 cMenuManager::StartYesNoSubMenu.
 // FUNCTION: LEGORACERS2 0x00423640
-void MenuManager::BeginChoice(const LegoFloat* p_position, LegoU32 p_selection, LegoU32 p_mode, LegoU32 p_left, LegoU32 p_right, LegoU32 p_widget)
+void MenuManager::BeginChoice(
+	const LegoFloat* p_position,
+	LegoU32 p_selection,
+	LegoU32 p_mode,
+	LegoU32 p_left,
+	LegoU32 p_right,
+	LegoU32 p_widget
+)
 {
 	LegoU8* manager = (LegoU8*) this;
 	if (*(LegoU32*) (manager + 0x208) == 0) {
@@ -191,6 +198,7 @@ void __fastcall SelectSecondaryManagerChoice(
 {
 	SecondaryManager* manager = (SecondaryManager*) p_object;
 	manager->m_state = 2;
-	((MenuManager*) g_gameController.m_menuManager)->BeginChoice(p_position, p_selection, p_mode, p_left, p_right, p_widget);
+	((MenuManager*) g_gameController.m_menuManager)
+		->BeginChoice(p_position, p_selection, p_mode, p_left, p_right, p_widget);
 	((MenuPanelSet*) manager->m_unk0x84)->SetActive(1);
 }

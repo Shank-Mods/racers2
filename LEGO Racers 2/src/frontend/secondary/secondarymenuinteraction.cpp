@@ -2,6 +2,7 @@
 
 #include "audio/service/audioservice.h"
 #include "frontend/menu/menulayouttuning.h"
+#include "frontend/menu/menumanager.h"
 #include "frontend/overlay/globaloverlaymanager.h"
 #include "frontend/secondary/secondarymessagebox.h"
 #include "frontend/widgets/menuchoiceselector.h"
@@ -11,7 +12,6 @@
 #include "game/session/gamecontrollersessionqueries.h"
 #include "game/session/storymanager.h"
 #include "math/floatabs.h"
-#include "frontend/menu/menumanager.h"
 
 #include <math.h>
 

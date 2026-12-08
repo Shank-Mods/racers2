@@ -1,6 +1,7 @@
 #include "frontend/secondary/secondarymenuactions.h"
 
 #include "frontend/input/menuinputbindings.h"
+#include "frontend/menu/menumanager.h"
 #include "frontend/overlay/globaloverlaymanager.h"
 #include "frontend/secondary/secondarymanager.h"
 #include "frontend/widgets/menutextentry.h"
@@ -20,7 +21,6 @@ LegoBool32 __stdcall IsMenuPlayerAvailable(LegoU32);
 #include "game/race/legoracer.h"
 #include "network/networkapplayer.h"
 #include "render/core/colorbytes.h"
-#include "frontend/menu/menumanager.h"
 LegoBool32 __fastcall IsFoyerModeUnlocked(void*, void*, LegoU32);
 extern ColorBytes g_menuDisabledColor;
 extern const LegoU32 g_secondarySessionRaceValues[26];

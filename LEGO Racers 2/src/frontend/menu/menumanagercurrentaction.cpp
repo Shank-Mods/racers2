@@ -4,6 +4,7 @@
 #include "core/application/application.h"
 #include "core/application/applicationdispatch.h"
 #include "core/application/commandline.h"
+#include "frontend/menu/menumanager.h"
 #include "frontend/preview/menucarpreviewselector.h"
 #include "frontend/preview/menucharacterpreviewselector.h"
 #include "frontend/secondary/secondarymanager.h"
@@ -23,7 +24,6 @@
 #include "render/device/displayconfig.h"
 #include "render/models/modelrendering.h"
 #include "render/queue/rendererlookupstate.h"
-#include "frontend/menu/menumanager.h"
 
 #include <math.h>
 
@@ -315,8 +315,7 @@ void MenuManager::UpdateCurrentAction()
 		}
 		LegoS32 refreshCount = *(LegoS32*) ((LegoU8*) g_gameController.m_secondaryManager + 0x4bc);
 		if (refreshCount > 1) {
-			LegoS32 refreshIndex =
-				RoundMenuFloatToInt(GetMenuManagerFloatOption(3) * (refreshCount - 1)) * 3 + 0x99;
+			LegoS32 refreshIndex = RoundMenuFloatToInt(GetMenuManagerFloatOption(3) * (refreshCount - 1)) * 3 + 0x99;
 			LegoU32* refresh = (LegoU32*) ((LegoU8*) g_gameController.m_secondaryManager + refreshIndex * 4);
 			if ((refresh[0] != g_displayConfiguration->m_width || refresh[1] != g_displayConfiguration->m_height ||
 				 refresh[2] != g_displayConfiguration->m_bitDepth) &&
@@ -398,7 +397,8 @@ void MenuManager::UpdateCurrentAction()
 	}
 	case 0x21: {
 		LegoU32 side = ~m_unk0x218 & 1;
-		LegoU32 value = GetMenuManagerCarChoice(0, (LegoU32*) ((LegoU8*) g_gameControllerSession + side * 0x344 + 0x6c));
+		LegoU32 value =
+			GetMenuManagerCarChoice(0, (LegoU32*) ((LegoU8*) g_gameControllerSession + side * 0x344 + 0x6c));
 		if (session->m_mode != 4 || session->m_selectedMode != 0) {
 			*(LegoU32*) ((LegoU8*) settings + 0x7f94 + side * 4) = value;
 			return;
