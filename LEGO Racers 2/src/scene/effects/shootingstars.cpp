@@ -416,9 +416,9 @@ LegoU32 __fastcall UpdateShootingStars(GameObject* p_object, void*, LegoU32)
 		freeStar->m_age = 0.0f;
 		LegoFloat fastest = 1.0f / (LegoFloat) (LegoS32) g_simulationFrameRate * 1536.0f * 4.0f;
 		LegoFloat slowest = fastest * 0.75f;
-		freeStar->m_speed = GetFoyerSceneRandomUnit(ShootingStarsRandomStream(), NULL) * (fastest - slowest) + slowest;
+		freeStar->m_speed = ShootingStarsRandomStream()->NextUnit() * (fastest - slowest) + slowest;
 		LegoFloat twoPi = g_pi + g_pi;
-		LegoFloat angle = GetFoyerSceneRandomUnit(ShootingStarsRandomStream(), NULL) * twoPi;
+		LegoFloat angle = ShootingStarsRandomStream()->NextUnit() * twoPi;
 		LegoFloat radius = NextShootingStarsRandom() * 1536.0f + 3072.0f;
 		freeStar->m_tail.m_y = 1536.0f;
 		freeStar->m_tail.m_x = (LegoFloat) sin(angle) * radius;

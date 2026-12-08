@@ -19,6 +19,7 @@ LegoS32 __stdcall GetNpcTextPlayerPortrait(const LegoU32* p_parts);
 struct NpcTextManager : GameObject {
 	NpcTextManager(GameObjectTemplate*);
 	~NpcTextManager();
+	void SetTextByName(LegoU32 p_mode, const LegoChar* p_name, LegoFloat p_duration, LegoU32 p_style);
 	GameObject* m_nestedTextManager; // +0x58
 	LegoS32 m_selectedIndex;         // +0x5c
 	GameObject* m_textObject;        // +0x60
@@ -41,8 +42,14 @@ void __fastcall SetNpcTextManagerText(
 	LegoFloat p_value,
 	LegoU32 p_style
 );
-void __fastcall ShowNpcHelpText(GameObject*, void*, LegoU32 p_mode, LegoU32 p_screen, LegoFloat p_duration, LegoU32 p_player);
-void __fastcall SetNpcTextManagerTextByName(GameObject*, void*, LegoU32, const LegoChar*, LegoFloat, LegoU32);
+void __fastcall ShowNpcHelpText(
+	GameObject*,
+	void*,
+	LegoU32 p_mode,
+	LegoU32 p_screen,
+	LegoFloat p_duration,
+	LegoU32 p_player
+);
 LegoU32 __cdecl CountNpcTextDisplayCharacters(const LegoU16*);
 LegoFloat __fastcall GetNpcTextCharacterInterval(GameObject*, void*);
 LegoBool32 __fastcall FindNpcTextStringByName(LocalizedStringTable*, void*, const LegoChar*, const LegoU16**);

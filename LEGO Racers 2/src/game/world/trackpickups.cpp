@@ -585,8 +585,7 @@ void __fastcall InitializeBonusVortex(GameObject* p_object, void*)
 	vortex->m_wobble = 0.0f;
 	for (LegoS32 angle = 4; angle >= 0; angle--) {
 		GameFloatRandom* random = &GetGameRandomState()->m_floatStreams[1];
-		vortex->m_whispAngles[angle] =
-			DecompThiscallFunction(&GetFoyerSceneRandomUnit, random) * (3.1415927f + 3.1415927f);
+		vortex->m_whispAngles[angle] = random->NextUnit() * (3.1415927f + 3.1415927f);
 	}
 	DecompThiscallFunctionVoid(&SetSecondaryObjectEnabled, vortex, enabled);
 	vortex->m_active = enabled != 0 ? 1 : 0;
@@ -1081,8 +1080,8 @@ LegoU32 __fastcall UpdateGoldenBrick(GameObject* p_object, void*, LegoFloat p_el
 		if (dust == NULL) {
 			continue;
 		}
-		LegoFloat around = DecompThiscallFunction(&GetFoyerSceneRandomUnit, &GetGameRandomState()->m_floatStreams[1]) * fullTurn;
-		LegoFloat tilt = DecompThiscallFunction(&GetFoyerSceneRandomUnit, &GetGameRandomState()->m_floatStreams[1]) * fullTurn;
+		LegoFloat around = GetGameRandomState()->m_floatStreams[1].NextUnit() * fullTurn;
+		LegoFloat tilt = GetGameRandomState()->m_floatStreams[1].NextUnit() * fullTurn;
 		LegoFloat sinTilt = (LegoFloat) sin(tilt);
 		Vector3 offset;
 		offset.m_x = (LegoFloat) sin(around) * sinTilt * 1.5f;

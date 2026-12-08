@@ -208,7 +208,7 @@ void __fastcall InitializeClouds(GameObject* p_object, void*)
 {
 	Clouds* clouds = (Clouds*) p_object;
 	GameRandomState* random = GetGameRandomState();
-	LegoFloat direction = GetFoyerSceneRandomUnit(&random->m_floatStreams[1], NULL) * (g_pi * 2.0f);
+	LegoFloat direction = random->m_floatStreams[1].NextUnit() * (g_pi * 2.0f);
 	LegoFloat maximumWidth = clouds->m_data.m_maximumWidth;
 	LegoFloat maximumDepth = clouds->m_data.m_maximumDepth;
 	LegoFloat minimumWidth = clouds->m_data.m_maximumWidth - clouds->m_data.m_maximumWidth * 0.125f;
@@ -235,8 +235,7 @@ void __fastcall InitializeClouds(GameObject* p_object, void*)
 	CloudsCloud* cloud = storage;
 	for (LegoS32 layer = 0; layer < c_cloudLayers; layer++) {
 		random = GetGameRandomState();
-		LegoFloat angle =
-			GetFoyerSceneRandomUnit(&random->m_floatStreams[1], NULL) * (g_pi * 0.35f) + direction;
+		LegoFloat angle = random->m_floatStreams[1].NextUnit() * (g_pi * 0.35f) + direction;
 		LegoFloat sine = (LegoFloat) sin(angle);
 		LegoFloat cosine = (LegoFloat) cos(angle);
 		for (LegoS32 index = 0; index < clouds->m_data.m_counts[layer]; index++) {

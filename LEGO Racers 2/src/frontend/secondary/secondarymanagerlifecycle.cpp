@@ -9,6 +9,7 @@
 #include "frontend/secondary/secondarysavedgame.h"
 #include "game/modes/bonusgamemanager.h"
 #include "game/modes/battlemanager.h"
+#include "game/race/racehud.h"
 #include "game/objects/gameobjectdispatch.h"
 #include "game/session/storymanager.h"
 #include "math/floatabs.h"
@@ -3885,9 +3886,9 @@ void SecondaryManager::RefreshSecondaryResolution()
 }
 
 // FUNCTION: LEGORACERS2 0x0042dd40
-const LegoFloat* __fastcall GetSecondaryProgressLayoutPosition(const void* p_array, void*, LegoU32 p_index)
+const LegoFloat* RaceHudPositions::GetPosition(LegoU32 p_index) const
 {
-	return (const LegoFloat*) ((const LegoU8*) p_array + p_index * 8);
+	return m_values[p_index];
 }
 
 // STUB: LEGORACERS2 0x00430090
@@ -3911,12 +3912,11 @@ void __fastcall RefreshSecondaryProgressWidget(void* p_object, void*)
 		sprintf(text, "%d", DecompThiscallFunction(&GetFoyerModeProgressValue, &progress, mode));
 		records[mode]->InitializeNarrowText(text, 4, 0.0f);
 	}
-	const LegoU8* layout = *(const LegoU8**) (widget + 0x60) + 0x64;
+	const RaceHudPositions* layout = &(*(RaceHudManager**) (widget + 0x60))->m_positions;
 	for (LegoS32 positionIndex = 0; positionIndex < 3; ++positionIndex) {
-		const LegoFloat* first = DecompThiscallFunction(&GetSecondaryProgressLayoutPosition, layout, positionIndex * 2);
+		const LegoFloat* first = layout->GetPosition(positionIndex * 2);
 		LegoFloat position[2] = {first[0], first[1]};
-		const LegoFloat* second =
-			DecompThiscallFunction(&GetSecondaryProgressLayoutPosition, layout, 0x29 + positionIndex);
+		const LegoFloat* second = layout->GetPosition(0x29 + positionIndex);
 		position[0] += second[0];
 		position[1] += second[1];
 		records[positionIndex]->SetPosition(position, 0xffffffff);

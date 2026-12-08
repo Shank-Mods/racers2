@@ -15,6 +15,7 @@
 #include "game/objects/gameobjectrenderprep.h"
 #include "game/race/legonormalracer.h"
 #include "game/race/legoracer.h"
+#include "game/race/racehud.h"
 #include "game/race/racesupport.h"
 #include "game/runtime/gameframe.h"
 #include "game/session/gamecontrollersession.h"
@@ -45,20 +46,19 @@
 
 extern "C" int __cdecl _purecall(void);
 
-LegoS32 __fastcall GetModelPointSortKey(DisplayRenderer*, void*, const Vector3*);                   // 4bdf00
-void __fastcall PrepareFoyerSceneSelection(void*, void*, GameObject*);                              // 433050
-void __fastcall ResetFoyerSceneStateObjects(GameObject*, void*);                                    // 433090
-void __fastcall RefreshSecondaryModeWidgets(void*, void*);                                          // 433130
-void __fastcall ApplyFoyerSceneStateMode(GameObject*, void*, LegoU32);                              // 4496a0
-void __fastcall StartControllerMusic(GameController*, void*, LegoS32, LegoS32);                     // 40a290
-void __fastcall StopControllerCdTrack(GameController*, void*);                                      // 40a3b0
-void __fastcall PrepareSecondarySessionPlayers(GameObject*, void*);                                 // 428650
-void __fastcall EnterSecondaryManagerMode(GameObject*, void*, LegoU32);                             // 427d90
-const LegoFloat* __fastcall GetSecondaryProgressLayoutPosition(const void*, void*, LegoU32);         // 42dd40
-                  // 4b3950
-GameObject* __cdecl FindGameObjectByName(const LegoChar*, LegoU32, const LegoU32*);                // 4a37f0
-LegoU32 __fastcall FoyerManagerGetObjectSize(GameObject*, void*);                                   // 4954a0
-GameControllerScore* __fastcall GetControllerWorldScore(void*, void*, LegoU32, LegoU32);            // 40afe0
+LegoS32 __fastcall GetModelPointSortKey(DisplayRenderer*, void*, const Vector3*);                    // 4bdf00
+void __fastcall PrepareFoyerSceneSelection(void*, void*, GameObject*);                               // 433050
+void __fastcall ResetFoyerSceneStateObjects(GameObject*, void*);                                     // 433090
+void __fastcall RefreshSecondaryModeWidgets(void*, void*);                                           // 433130
+void __fastcall ApplyFoyerSceneStateMode(GameObject*, void*, LegoU32);                               // 4496a0
+void __fastcall StartControllerMusic(GameController*, void*, LegoS32, LegoS32);                      // 40a290
+void __fastcall StopControllerCdTrack(GameController*, void*);                                       // 40a3b0
+void __fastcall PrepareSecondarySessionPlayers(GameObject*, void*);                                  // 428650
+void __fastcall EnterSecondaryManagerMode(GameObject*, void*, LegoU32);                              // 427d90
+																									 // 4b3950
+GameObject* __cdecl FindGameObjectByName(const LegoChar*, LegoU32, const LegoU32*);                  // 4a37f0
+LegoU32 __fastcall FoyerManagerGetObjectSize(GameObject*, void*);                                    // 4954a0
+GameControllerScore* __fastcall GetControllerWorldScore(void*, void*, LegoU32, LegoU32);             // 40afe0
 void __fastcall SetControllerWorldScore(void*, void*, LegoU32, LegoU32, const GameControllerScore*); // 40af90
 void __fastcall LoadFoyerScene(FoyerSceneResourceView*, void*, GameObject*, LegoU32);              // 47fa00
 
@@ -128,6 +128,12 @@ static inline const Vector3* GetObjectPosition(GameObject* p_object)
 	return DecompThiscall(&GetObjectLifecycle(p_object)->GetTransformDispatch()->m_position, state);
 }
 
+inline static const Matrix3* GetObjectRotation(GameObject* p_object)
+{
+	PhysicalLifecycleState* state = GetObjectLifecycle(p_object);
+	return DecompThiscall(&GetObjectLifecycle(p_object)->GetTransformDispatch()->m_rotation, state);
+}
+
 static inline const Quaternion* GetObjectOrientation(GameObject* p_object)
 {
 	PhysicalLifecycleState* state = GetObjectLifecycle(p_object);
@@ -192,7 +198,7 @@ static inline void FadeBonusScreen(LegoU32 p_mode, LegoFloat p_duration)
 
 static const LegoFloat* GetBonusLayoutPosition(LegoU32 p_index)
 {
-	return GetSecondaryProgressLayoutPosition((LegoU8*) g_gameController.m_unk0x88 + 0x64, NULL, p_index);
+	return ((RaceHudManager*) g_gameController.m_unk0x88)->m_positions.GetPosition(p_index);
 }
 
 // The squared distance between two points, summed as in retail.
@@ -434,7 +440,7 @@ LegoU32 __fastcall UpdateArcticBonusGame(BonusGameManager* p_manager, void*, Leg
 			if (arctic->m_floatTimer > 1.0f) {
 				arctic->m_floatStep = 1;
 				CharBuffer24 name("BONUS_ARC1");
-				SetNpcTextManagerTextByName(g_gameController.m_npcTextManager, NULL, 0, name.m_data, 7.5f, 0);
+				((NpcTextManager*) g_gameController.m_npcTextManager)->SetTextByName(0, name.m_data, 7.5f, 0);
 				return 1;
 			}
 			break;
@@ -1839,8 +1845,7 @@ void SandyBonusGame::EjectSandyPassenger()
 	PhysicalLifecycleState* state = GetObjectLifecycle(passenger);
 	*(LegoU32*) ((LegoU8*) passenger + 0x2e8) = 1;
 	state->m_base.m_stateFlags &= ~1;
-	PhysicalLifecycleState* carState = GetObjectLifecycle(m_racer->m_car);
-	const Matrix3* rotation = DecompThiscall(&carState->GetTransformDispatch()->m_rotation, carState);
+	const Matrix3* rotation = GetObjectRotation(m_racer->m_car);
 	Vector3 up;
 	up.m_x = rotation->m_values[0][1];
 	up.m_y = rotation->m_values[1][1];

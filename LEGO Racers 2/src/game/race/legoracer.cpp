@@ -777,7 +777,8 @@ LegoU32 LegoRacer::Update(LegoFloat p_elapsed)
 		const Vector3* aiPosition = DecompThiscall(&aiBody->GetTransformDispatch()->m_position, aiBody);
 		ai->m_supervisor->FindAIRoutePosition(&ai->m_section, &ai->m_record, aiPosition);
 		aiBody = GetMobileBody(ai->m_mobile);
-		const Matrix3* rotation = DecompThiscall(&aiBody->GetTransformDispatch()->m_rotation, aiBody);
+		const Matrix3* rotation =
+			DecompThiscall(&GetMobileBody(ai->m_mobile)->GetTransformDispatch()->m_rotation, aiBody);
 		const AIRouteRecord* route = &ai->m_section->m_records[ai->m_record];
 		const Vector3* direction = &route->m_direction;
 		LegoFloat facing = rotation->m_values[2][2] * direction->m_z + rotation->m_values[1][2] * direction->m_y +

@@ -197,13 +197,13 @@ static inline PhysicalLifecycleState* WorldRainCameraState(GameObject* p_camera)
 static inline const Vector3* GetWorldRainCameraPosition(GameObject* p_camera)
 {
 	PhysicalLifecycleState* state = WorldRainCameraState(p_camera);
-	return state->GetTransformDispatch()->m_position(state, NULL);
+	return DecompThiscall(&WorldRainCameraState(p_camera)->GetTransformDispatch()->m_position, state);
 }
 
 static inline const Matrix3* GetWorldRainCameraRotation(GameObject* p_camera)
 {
 	PhysicalLifecycleState* state = WorldRainCameraState(p_camera);
-	return state->GetTransformDispatch()->m_rotation(state, NULL);
+	return DecompThiscall(&WorldRainCameraState(p_camera)->GetTransformDispatch()->m_rotation, state);
 }
 
 // Rain falls only while the camera is outdoors: not in a covered terrain

@@ -62,7 +62,7 @@ static inline LegoS32 RoundSteamPointValue(LegoFloat p_value)
 
 static inline LegoFloat NextSteamPointRandomUnit()
 {
-	return GetFoyerSceneRandomUnit(&GetGameRandomState()->m_floatStreams[1], NULL);
+	return GetGameRandomState()->m_floatStreams[1].NextUnit();
 }
 
 void __fastcall InitializeSteamPoint(GameObject* p_object, void*);

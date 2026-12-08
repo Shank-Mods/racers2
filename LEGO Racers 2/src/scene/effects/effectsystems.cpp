@@ -233,7 +233,7 @@ inline void BeginEffectSpriteBatch(const RendererMainDispatch* p_renderer, void*
 // Random offset in -p_range..p_range from the game's second float stream.
 static inline LegoFloat EffectCameraShakeJitter(LegoFloat p_range)
 {
-	return GetFoyerSceneRandomUnit(&GetGameRandomState()->m_floatStreams[1], NULL) * p_range * 2.0f - p_range;
+	return GetGameRandomState()->m_floatStreams[1].NextUnit() * p_range * 2.0f - p_range;
 }
 
 // Ages the shakes (dropping finished ones), moves each shake's random offset,
@@ -1537,7 +1537,7 @@ LegoU32 __fastcall GeyserObjectUpdate(void* p_object, void*)
 LegoU32 GeyserObject::Update()
 {
 	GameRandomState* random = GetGameRandomState();
-	LegoFloat target = GetFoyerSceneRandomUnit(&random->m_floatStreams[1], NULL) * 0.3f + 0.7f;
+	LegoFloat target = random->m_floatStreams[1].NextUnit() * 0.3f + 0.7f;
 	GameIntegerRandom* integers = &GetGameRandomState()->m_integerStreams[1];
 	integers->m_state = integers->m_state * integers->m_multiplier + integers->m_increment;
 	LegoU32 roll = integers->m_state & 0x7f;

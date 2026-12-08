@@ -131,9 +131,7 @@ void __fastcall UpdateFoyerSceneEntry(FoyerSceneEventPrefix* p_event, void*, Leg
 			DecompThiscallFunctionVoid(&ResetFoyerAnimationLayer, controller, p_event->m_animationLayer);
 			if (p_event->m_hasPendingAnimation != 0) {
 				p_event->m_hasPendingAnimation = 0;
-				DecompThiscallFunctionVoid(
-					&SetFoyerSceneEventAnimation,
-					p_event,
+				p_event->SetAnimation(
 					(const LegoChar*) &p_event->m_secondBuffer,
 					*(LegoFloat*) &p_event->m_unk0x40,
 					*(LegoFloat*) &p_event->m_unk0x44
@@ -141,13 +139,7 @@ void __fastcall UpdateFoyerSceneEntry(FoyerSceneEventPrefix* p_event, void*, Leg
 			}
 		}
 		else {
-			DecompThiscallFunctionVoid(
-				&SetFoyerSceneEventAnimation,
-				p_event,
-				p_event->m_firstBuffer.m_data,
-				1.0f,
-				3.402823466e+38f
-			);
+			p_event->SetAnimation(p_event->m_firstBuffer.m_data, 1.0f, 3.402823466e+38f);
 		}
 	}
 	else if (p_event->m_animationLayer == 1) {
@@ -221,14 +213,9 @@ void __fastcall UpdateFoyerSceneEntry(FoyerSceneEventPrefix* p_event, void*, Leg
 	}
 }
 // STUB: LEGORACERS2 0x0047c780
-void __fastcall SetFoyerSceneEventAnimation(
-	FoyerSceneEventPrefix* p_event,
-	void*,
-	const LegoChar* p_animationName,
-	LegoFloat p_weight,
-	LegoFloat p_duration
-)
+void FoyerSceneEventPrefix::SetAnimation(const LegoChar* p_animationName, LegoFloat p_weight, LegoFloat p_duration)
 {
+	FoyerSceneEventPrefix* p_event = this;
 	LegoU32* copiedWords;
 	FoyerAnimationControllerView* controller;
 	FoyerAnimationLayerView* layer;

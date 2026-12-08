@@ -13,6 +13,7 @@ struct GameFloatRandom {
 	LegoU32 m_mantissaMask;
 	LegoU32 m_frame;
 	GameFloatRandom* Initialize();
+	LegoFloat NextUnit(); // the next value in [0, 1)
 };
 struct GameIntegerRandom {
 	LegoU32 m_multiplier;

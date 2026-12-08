@@ -405,7 +405,7 @@ LegoS32 __fastcall AddEffectFlare(EffectFlares* p_flares, void*, const EffectFla
 	else {
 		record->m_position = p_request->m_position;
 	}
-	LegoFloat random = GetFoyerSceneRandomUnit(&GetGameRandomState()->m_floatStreams[1], NULL);
+	LegoFloat random = GetGameRandomState()->m_floatStreams[1].NextUnit();
 	record->m_duration = 0.5f;
 	record->m_state = index;
 	record->m_time = random * 0.5f;

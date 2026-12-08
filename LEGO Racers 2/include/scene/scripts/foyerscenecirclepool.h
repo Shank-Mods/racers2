@@ -32,7 +32,6 @@ DECOMP_STATIC_ASSERT(offsetof(FoyerSceneCirclePool, m_freeRecords) == 0xa4);
 
 extern FoyerSceneCirclePool g_foyerSceneCirclePool;
 
-LegoFloat __fastcall GetFoyerSceneRandomUnit(struct GameFloatRandom* p_random, void* p_unusedEdx);
 class Vector3* __fastcall GenerateFoyerSceneRandomVector(void* p_randomVector, void* p_unusedEdx, LegoFloat p_range);
 LegoU32 __fastcall AddFoyerSceneSecondaryFxCircle(
 	void* p_manager,

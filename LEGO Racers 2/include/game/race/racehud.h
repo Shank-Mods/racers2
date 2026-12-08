@@ -24,6 +24,7 @@ struct RaceHudPositions {
 	LegoFloat ParseRaceHudPositionNumber(const LegoChar* p_text);
 	void GetRaceHudPositionsFileName(LegoChar* p_path);
 	void ReadRaceHudPositions(const LegoChar*);
+	const LegoFloat* GetPosition(LegoU32 p_index) const;
 	LegoFloat m_values[73][2]; // 0x000
 	LegoU32 m_isPosition[73];  // 0x248
 };
