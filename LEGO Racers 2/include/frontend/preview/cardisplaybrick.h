@@ -34,6 +34,9 @@ struct CarDisplayNameObject : GameObject {
 	void SetCarDisplayBrickPosition(const Vector3*);
 	void TranslateBrick(const Vector3*);
 	void StopBrickDrop();
+	void PrepareCarDisplayObject();
+	void MarkCarDisplayObjectForRemoval();
+	void UpdateCarDisplayRemovalState();
 	CarDisplayTransformTarget m_transform;
 	LegoU32 m_state;       // 0xb4
 	Vector3 m_modelOrigin; // 0xb8, the model's origin offset for its rotation
@@ -59,9 +62,6 @@ DECOMP_STATIC_ASSERT(offsetof(CarDisplayNameObject, m_bricksAbove) == 0xdc);
 DECOMP_STATIC_ASSERT(offsetof(CarDisplayNameObject, m_basePosition) == 0xe0);
 DECOMP_STATIC_ASSERT(offsetof(CarDisplayNameObject, m_phaseRemaining) == 0x100);
 
-void PrepareCarDisplayObject(GameObject* p_object);
-void MarkCarDisplayObjectForRemoval(GameObject* p_object);
-void UpdateCarDisplayRemovalState(GameObject* p_object);
 void __fastcall AssignCarDisplayModelResource(GameObject*, void*, LegoU32, LegoU32, void*);
 void* __fastcall FindCarDisplayModelResource(const LegoU8*, void*, LegoU32, LegoU32);
 

@@ -39,7 +39,7 @@
 
 __declspec(noreturn) void ReportUnfinishedFunction(LegoU32 p_address);
 GameObject* __cdecl FindGameObjectByName(const LegoChar* p_name, LegoU32 p_unused, const LegoU32* p_typeMask);
-void __fastcall ToggleGameObjectFlag(LegoU32* p_mask, void*, LegoU32 p_bitIndex);
+void __fastcall ToggleGameObjectFlag(LegoU32* p_mask, void*, LegoU8 p_bitIndex);
 // Factory slot +0x08 is retail 0x004ba110 (returns 3). It has the same bytes as
 // GetFileStorageMode, which the linker folds it into, so that is used here.
 LegoS32 GetFileStorageMode();

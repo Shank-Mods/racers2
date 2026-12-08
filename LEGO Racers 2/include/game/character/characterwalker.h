@@ -5,6 +5,7 @@
 #include "core/strings/charbuffer24.h"
 #include "scene/objects/foyertemplateinstance.h"
 
+struct AudioSourceRecord;
 struct LegoRacer;
 
 // The walking body shared by the minifigure's body (CharacterVisualBodyInstance)
@@ -59,6 +60,13 @@ struct CharacterFootstepAudioDefinition {
 	LegoU32 m_values[11];
 };
 DECOMP_SIZE_ASSERT(CharacterFootstepAudioDefinition, 0x118);
+
+// The walker's footstep sounds (+0x304).
+struct CharacterFootstepAudioState {
+	LegoU32 m_enabled;                // 0x304
+	LegoU32 m_sourceCount;            // 0x308
+	AudioSourceRecord* m_sources[11]; // 0x30c
+};
 
 // A footstep cue of the walker (+0x33c, +0x338 of them): at the animation
 // frame m_frame the source m_source plays.

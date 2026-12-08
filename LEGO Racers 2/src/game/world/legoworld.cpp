@@ -209,8 +209,8 @@ void __fastcall RemoveLegoWorld(GameObject* p_object, void*)
 
 struct ControllerSceneMaskService;
 LegoBool32 __fastcall CopyControllerSceneTypeMask(ControllerSceneMaskService*, void*, const CharBuffer24*, LegoU32*); // 4e6610
-LegoBool32 __fastcall IsGameObjectFlagSelected(const LegoU32*, void*, LegoU32);                                       // 4a3a20
-void __fastcall ToggleGameObjectFlag(LegoU32*, void*, LegoU32);                                                       // 4a3a60
+LegoBool32 __fastcall IsGameObjectFlagSelected(const LegoU32*, void*, LegoU32); // 4a3a20
+void __fastcall ToggleGameObjectFlag(LegoU32*, void*, LegoU8);                  // 4a3a60
 
 // The 256-bit layer mask of a loaded layer, from the layer manager. Bit 0xfd
 // is then set or cleared to match the layer's selected flag.

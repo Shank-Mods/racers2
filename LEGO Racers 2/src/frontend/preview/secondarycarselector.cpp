@@ -1057,11 +1057,11 @@ LegoBool32 SecondaryBrickBuilder::TakeSecondaryBrick(LegoS32 p_type, LegoU32 p_r
 	}
 
 	if (m_heldIndex > -1) {
-		UpdateCarDisplayRemovalState(m_heldBrick);
+		m_heldBrick->UpdateCarDisplayRemovalState();
 	}
 	m_heldIndex = index;
 	m_heldBrick = m_bricks[index];
-	PrepareCarDisplayObject(m_heldBrick);
+	m_heldBrick->PrepareCarDisplayObject();
 
 	if (m_pool->m_entries[p_type].m_category == 0) {
 		// A chassis: it carries the wheels.
@@ -1161,7 +1161,7 @@ LegoBool32 SecondaryBrickBuilder::TakeSecondaryBrick(LegoS32 p_type, LegoU32 p_r
 
 // Lets go of the held brick, leaving it where it is (PS2
 // BrickManager::DeselectBrick).
-// STUB: LEGORACERS2 0x00401b80
+// FUNCTION: LEGORACERS2 0x00401b80
 void SecondaryBrickBuilder::DropSecondaryHeldBrick()
 {
 	LegoS32 held = m_heldIndex;
@@ -1171,7 +1171,7 @@ void SecondaryBrickBuilder::DropSecondaryHeldBrick()
 	if (held != m_chassisIndex) {
 		m_heldBrick->StopBrickDrop();
 	}
-	UpdateCarDisplayRemovalState(m_heldBrick);
+	m_heldBrick->UpdateCarDisplayRemovalState();
 	m_heldIndex = -1;
 	m_heldBrick = NULL;
 }
@@ -1202,7 +1202,7 @@ LegoBool32 SecondaryBrickBuilder::RemoveSecondaryHeldBrick()
 			}
 		}
 	}
-	MarkCarDisplayObjectForRemoval(m_bricks[held]);
+	m_bricks[held]->MarkCarDisplayObjectForRemoval();
 	if (--m_placedCount == 0) {
 		m_heldIndex = -1;
 		m_heldBrick = NULL;
@@ -1225,7 +1225,7 @@ void SecondaryBrickBuilder::SelectSecondaryPlacedBrick(LegoS32 p_step)
 	}
 	LegoS32 index = m_heldIndex;
 	if (index > -1) {
-		UpdateCarDisplayRemovalState(m_heldBrick);
+		m_heldBrick->UpdateCarDisplayRemovalState();
 		if (index != m_chassisIndex) {
 			m_heldBrick->StopBrickDrop();
 		}
@@ -1319,7 +1319,7 @@ void SecondaryBrickBuilder::ClearSecondaryBrickBuilder()
 	for (LegoS32 index = 0; index < 36; ++index) {
 		CarDisplayNameObject* brick = m_bricks[index];
 		if ((brick->m_state & 0x10) != 0) {
-			MarkCarDisplayObjectForRemoval(brick);
+			brick->MarkCarDisplayObjectForRemoval();
 			--m_placedCount;
 		}
 	}
