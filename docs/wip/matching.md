@@ -4032,8 +4032,151 @@ occlusion, rain and snow, steam point, water course, models, strings,
 GTC cache, animation player, recording service, renderer resources), AI
 lane changes and the bonus AI looking for the player, and world loading.
 
+### Round 9 (2026-12-08)
+
+Built on 5946cb12. Scratch in `E:\lr2-work\handmatch9` (`scr` holds round
+8's helpers plus the new ones below; `spec\*` the generated rewrites).
+**Exact (non-STUB) 3311 -> 3330 (19 promoted); compare.py 3335/6613 ->
+3354/6613 ("Verified 2546 implemented FUNCTION claims: 2525 exact" ->
+"2565 ...: 2544 exact").** compare.py exit 0 and compare_progress 3016/3016
+after every batch; portable_check clean (clang-cl 573/576 with the three
+DirectShow header failures, avr32-g++ 511/576, render without the SDK
+104/104).
+
+New helpers (scr):
+- `ps2types.py` (+ `ps2types_lib.py`): demangles the CodeWarrior names in
+  research/ps2-symbols/ps2-name-map.csv (`Name__<n>ClassF<args>`, `C` before
+  `F` for a const member; no return types) and compares the parameter list
+  with each paired STUB's declaration. Output `ps2types.txt`.
+- `gensign.py`: greedy specs for the sign/width mismatches.
+- `greedy2.py`: greedy over several blocks per spec; when a symbol's
+  signature changes it finds the function again by its mangled-name prefix
+  (single-file scoring otherwise loses it and reads 0).
+- `ecxscan.py REPORT`: STUBs that are free functions in our source but whose
+  retail body reads ECX at entry (and is a class method on PS2).
+- `memberize.py` / `mz.sh`: turns a free `__fastcall (T*, void*)` bridge
+  into a member and rewrites its callers.
+- `genflags.py`: specs for the in-line GameObject flag helpers.
+- `getterfirst.py OUTDIR [--multi]`: round 8's heap-first shape for
+  GetMemoryHeap / GetFileManager / GetGameManager / GetSystemClock, also for
+  statements that wrap over two lines and reusing an existing local (`NNNb`).
+- `tailscan.py REPORT`: functions where retail calls X and returns but ours
+  tail-jumps to X (X should be a member), and the reverse.
+- `mini\cl.py`: compiles a small file with VC6 /O2 /Ob1 and prints the code.
+
+**Task 1, PS2 parameter types.** ps2types.py on the STUBs that have a PS2
+pair:
+
+| Mismatch | STUBs | Outcome |
+| --- | --- | --- |
+| ptr-vs-ref | 206 | code-neutral in VC6; not changed |
+| sign | 181 | greedy over 173 specs: 1 kept (CreateTextureResource, +0.35) |
+| class-vs-scalar | 102 | mostly our `GameObject*` for a PS2 class; see free-vs-member |
+| const | 79 | neutral; not changed |
+| void-vs-type | 28 | our `void*` for a PS2 class pointer; neutral |
+| argcount | 26 | almost all mispairs or PS2-only arguments |
+| ptr-sign | 23 | neutral |
+| const-member | 22 | neutral |
+| int-vs-float | 20 | the elapsed-time arguments: LegoFloat kept where it removed a reinterpretation (UpdateNpcTextManager exact, CarDisplayNameUpdate 79.8 -> 93.5) |
+| free-vs-member | 16 | the real wins: see below |
+| int-vs-ptr | 13 | address-as-integer arguments; left |
+| ptrdepth | 8 | mispairs |
+| width | 2 | ToggleGameObjectFlag takes a LegoU8 bit (CheckPoint::Construct +2.7) |
+| member-vs-free | 2 | left |
+
+Free-vs-member (with ecxscan.py): where PS2 has a class method and retail
+reads ECX at entry, our free `__fastcall` bridge became a member, callers
+changed. LegoMechRacer::SetAction and LegoBergRacer::SetAction (exact; Berg
+as a switch with case 10 and a default), LegoMechRacer::ReleaseSounds (exact,
+the six releases unrolled through `CharacterFootstepAudioState` at +0x304),
+the walking bosses' UpdateStanding / UpdateWalking / SetupFootsteps (+5 to
++9 each), CarDisplayNameObject's three state functions (all exact),
+RaceHud::ClearRaceHud (exact, PS2 cHUD::ClearHUD), StoryManager
+::GetFoyerTarget (12.5 -> 29.8), Vector3::KeepMinimum / KeepMaximum (exact),
+Terrain::UpdateLodMetrics (65.3 -> 75.5), GamePauseObserver::Unregister
+(ReleaseGamePauseObserver exact) and LegoRacer::FreezePlayer (exact).
+TerrainObject::ComputeTileBounds fell 55.1 -> 50.0 as a member; kept, as
+retail's convention is the member one.
+
+**Task 2, getter first, pass 2.** getterfirst.py found the single-line sites
+round 8 missed, the two-line ones and those where a `heap` local already
+exists. Exact: GlobalOverlayGlyphReplacementManagerView::Release,
+RemoveLegoWorld, RendererVertexStorage::ReleaseReference,
+RendererIndexStorage::ReleaseReference, BrickManagerInitialiseGrid. Rises:
+FoyerAnimationController::Initialize 80.9 -> 93.3, the FoyerAnimationPlayer
+constructor 34.6 -> 55.6, ModelSkin 75.7 -> 82.6, DisplayRenderer
+::ShutdownResources 80.8 -> 89.7, DestroyStaticDisplayRenderer 40.4 -> 52.3,
+WinFile::Open 27.1 -> 32.2 (GetFileManager). GetGameManager and
+GetSystemClock sites changed nothing.
+
+**Task 3, classes.** diffclass.py on the batch-2 report: order 68, reg 32,
+offset 35, nulledx 52, leaadd 27, ret 71, calltarget 36, fconst 11, stackadj
+53, load 25, store 8, branch 45, fpu 11, other 15 (489 functions).
+- `ret`: a test file (`mini\t1.cpp`) shows VC6 tail-jumps (`jmp X`) only
+  to non-member callees (`__fastcall`, `__cdecl`, `__stdcall`); a call of a
+  thiscall member is always `call X` + epilogue. So retail's `call X; pop;
+  ret` where ours is `jmp X` means X is a member (tailscan.py). This is
+  how ClearRaceHud, Unregister and the CarDisplayNameObject functions were
+  found.
+- Flag tests (`mini\f1.cpp`): VC6 compiles an in-line `(m_flags & f) != f`
+  with a constant `f` as `and edx, f; cmp dl, f`, a byte compare. Retail has
+  it for flag 8 (hide/show) and flag 4 (set/clear): those are in-line
+  helpers, now `game/objects/gameobjectflags.h` (HideGameObject,
+  ShowGameObject, SetGameObjectFlag, ClearGameObjectFlag), used at 26 sites
+  (InitializeThePits exact, SetWeaponPickupState 59.8 -> 81.5,
+  ActivateFoyerSceneEvents 70.2 -> 80.0, FoyerManagerSetBossGate 34.3 ->
+  56.6, SelectionGrid::HideSecondarySelectionGrid 74.8 -> 83.5).
+- `stackadj`: BrickManagerInitialiseGrid was the heap-first shape.
+- `order`: RestartBonusGame (98.8) and BonusGameManagerBegin (98.1) differ
+  in the store order around FreezeRacer. ApplyFoyerSceneStateMode was
+  LegoRacer::FreezePlayer: as a member that reads the table for each call
+  it is exact, but the callers' order did not move (FreezeRacer was already
+  an in-line expansion of the same call), and swapping the statements loses
+  1.2. Left.
+
+Tried and left: removing CarDisplayNameUpdate's repeated flag test (-3.8);
+LegoBergRacer::ReleaseSounds as a member (no change); the sign changes of
+the other 172 specs (neutral or worse). RunGameInstance moved 82.1 -> 81.6
+(alignment of the callers).
+
+Behaviour changes: none intended. The flag helpers leave the same flag
+state; getter-first only moves a GetMemoryHeap / GetFileManager call before
+plain field reads; members replace bridges with the same body and `this`.
+Type changes: UpdateNpcTextManager and CarDisplayNameUpdate take LegoFloat
+where the body already read the argument's bits as a float;
+CreateTextureResource's create mode and reference type are LegoS32 (all
+callers pass small constants, and the reference type is still truncated to
+LegoU16 when stored); ToggleGameObjectFlag's bit index is LegoU8 (it was
+already masked with 0xff). The playtest fixes (HasActiveSlot,
+GetFoyerInputMask, StartLightsManager::LoadSounds, MoveCarWheel,
+MapPosition, HandleKeyboardInput, EnsureSprite) were not touched. Worth a
+look in game: the Mech and Berg boss races (walking, footstep sounds,
+actions), the car builder's held bricks, the race HUD clearing at the end
+of a race and on leaving to the foyer, the foyer story target and scenes,
+terrain detail switching, pausing, NPC text boxes timing out, the car name
+labels in the builder, weapon pickups and weapon initialisation, the racers
+freezing at race start, end and in battle and bonus games, and the free
+paths (world, renderer buffers, terrain, shadows, animation players, model
+skin, file open).
+
 ## Patterns (apply them to other drafts)
 
+- **PS2 class method + ECX at entry = member** (round 9): when the PS2 name
+  is `Name__<n>Class...` and retail reads ECX first, write the function as
+  a real member of that class (scratch `ecxscan.py`, `ps2types.py`).
+- **VC6 never tail-jumps to a thiscall member** (round 9): retail's
+  `call X; ...; ret` where the draft has `jmp X` means X is a member
+  (scratch `tailscan.py`).
+- **`and reg, f; cmp low-byte, f` is an in-line flag helper** (round 9):
+  `(m_flags & f) != f` with a constant f; use `gameobjectflags.h`.
+- **Elapsed time is a float** (round 9): update functions take LegoFloat
+  (PS2 `UpdateObject(float)`); a LegoU32 argument read as float through a
+  union or memcpy costs code, `*(LegoFloat*) &p` does not.
+- **Getter first, also for wrapped statements and existing locals** (round
+  9): reuse a `heap` local (`heap = GetMemoryHeap();`); GetFileManager
+  behaves the same way.
+- **PS2 parameter signs and constness are code-neutral** (round 9): don't
+  change them for the score; only free-vs-member and float-vs-int matter.
 - **Fetch the heap first** (round 8): `GetMemoryHeap()->Free(x)` loads x
   before calling GetMemoryHeap; retail mostly calls it first, which VC6
   does when the heap is in a local (`MemoryHeap* heap = GetMemoryHeap();`).

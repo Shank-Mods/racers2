@@ -21,12 +21,11 @@
 static LegoU32 __fastcall BattleManagerGetObjectSize(GameObject*, void*);
 static GameObject* __fastcall DestroyBattleManager(GameObject*, void*, LegoU32);
 static LegoU32 __fastcall UpdateBattleManager(GameObject*, void*, LegoU32);
-                       // 4095b0
-void __fastcall StopControllerCdTrack(GameController*, void*);                                // 40a3b0
-void __fastcall EnterSecondaryManagerMode(GameObject*, void*, LegoU32);                       // 427d90
-void __fastcall PrepareFoyerSceneSelection(void*, void*, GameObject*);                        // 433050
-void __fastcall ResetFoyerSceneStateObjects(GameObject*, void*);                              // 433090
-void __fastcall ApplyFoyerSceneStateMode(GameObject*, void*, LegoU32);                        // 4496a0
+// 4095b0
+void __fastcall StopControllerCdTrack(GameController*, void*);          // 40a3b0
+void __fastcall EnterSecondaryManagerMode(GameObject*, void*, LegoU32); // 427d90
+void __fastcall PrepareFoyerSceneSelection(void*, void*, GameObject*);  // 433050
+void __fastcall ResetFoyerSceneStateObjects(GameObject*, void*);        // 433090
 struct BattleManagerDispatch {
 	GameObjectDispatchView m_object;
 	GameObjectDispatchView::Value m_size;
@@ -129,7 +128,7 @@ static LegoU32 __fastcall UpdateBattleManager(GameObject* p_object, void*, LegoU
 		LegoS32 index;
 		for (index = 0; index < GetBattleRacerCount(); index++, record++) {
 			g_gameController.SetRacerInputRecorded(GetBattleRacer(index), 1);
-			DecompThiscallFunctionVoid(&ApplyFoyerSceneStateMode, GetBattleRacer(index), 1);
+			((LegoRacer*) GetBattleRacer(index))->FreezePlayer(1);
 			record->m_score = 100.0f;
 			record->m_knockedOut = 0;
 			record->m_place = 1;
@@ -162,7 +161,7 @@ static LegoU32 __fastcall UpdateBattleManager(GameObject* p_object, void*, LegoU
 		manager->m_state = 2;
 		LegoS32 index;
 		for (index = 0; index < GetBattleRacerCount(); index++) {
-			DecompThiscallFunctionVoid(&ApplyFoyerSceneStateMode, GetBattleRacer(index), 0);
+			((LegoRacer*) GetBattleRacer(index))->FreezePlayer(0);
 			ShowBattleMessage(0x154, 0.5f);
 		}
 		DecompThiscallFunctionVoid(&StartControllerMusic, &g_gameController, 1, 2);
@@ -275,7 +274,7 @@ static LegoU32 __fastcall UpdateBattleManager(GameObject* p_object, void*, LegoU
 		manager->m_state = 7;
 		LegoS32 index;
 		for (index = 0; index < GetBattleRacerCount(); index++) {
-			DecompThiscallFunctionVoid(&ApplyFoyerSceneStateMode, GetBattleRacer(index), 1);
+			((LegoRacer*) GetBattleRacer(index))->FreezePlayer(1);
 		}
 		break;
 	}
@@ -348,7 +347,7 @@ void BattleManager::EndBattle(LegoU32 p_destroyTrack)
 	for (index = 0; index < GetBattleRacerCount(); index++) {
 		RaceRacer* racer = GetBattleRacer(index);
 		DecompThiscallVoid(&((const RaceRacerDispatch*) racer->m_vtable)->m_enterCar, racer);
-		DecompThiscallFunctionVoid(&ApplyFoyerSceneStateMode, GetBattleRacer(index), 1);
+		((LegoRacer*) GetBattleRacer(index))->FreezePlayer(1);
 	}
 	m_state = 8;
 	((WeaponsManager*) g_gameController.m_weaponsManager)->DeactivateAllWeapons();

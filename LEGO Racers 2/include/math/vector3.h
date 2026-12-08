@@ -32,6 +32,8 @@ public:
 	Vector3* Subtract(const Vector3* p_other);
 	LegoFloat Normalize();
 	void Cross(const Vector3* p_first, const Vector3* p_second);
+	void KeepMinimum(const Vector3* p_other);
+	void KeepMaximum(const Vector3* p_other);
 	void FUN_004a4ce0(const Vector3* p_first, const Vector3* p_second, LegoFloat p_factor);
 	// Retail leaves this in EAX; callers discard the return value.
 	Vector3* FUN_004a4e00(const Matrix3* p_matrix);

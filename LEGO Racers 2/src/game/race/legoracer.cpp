@@ -41,7 +41,6 @@ extern "C" int __cdecl _purecall(void);
 __declspec(noreturn) void ReportUnfinishedFunction(LegoU32 p_originalAddress);
 
 GameObject* __cdecl FindGameObjectByName(const LegoChar* p_name, LegoU32 p_unused, const LegoU32* p_typeMask); // 4a37f0
-void __fastcall ApplyFoyerSceneStateMode(GameObject* p_state, void*, LegoU32 p_mode); // 4496a0, LegoRacer::FreezePlayer
 void __fastcall IgnoreAIObjectSleeping(void*, void*, LegoU32, LegoU32);               // 489970
 LegoU32 __fastcall IsFoyerModeProgressSet(const LegoU32* p_flags, void*, LegoU32 p_mode); // 410e70
 
@@ -492,7 +491,7 @@ void LegoRacer::Initialize()
 
 	LegoU32 mode = g_gameController.m_state;
 	if (mode == 4) {
-		DecompThiscallFunctionVoid(&ApplyFoyerSceneStateMode, this, 1);
+		FreezePlayer(1);
 		mode = g_gameController.m_state;
 	}
 	if (mode != 3) {
@@ -535,7 +534,7 @@ void LegoRacer::Initialize()
 		if (m_camera != NULL) {
 			m_unk0xac = 1;
 		}
-		DecompThiscallFunctionVoid(&ApplyFoyerSceneStateMode, this, 0);
+		FreezePlayer(0);
 	}
 
 	// The seat position of the selected minifigure in the car.

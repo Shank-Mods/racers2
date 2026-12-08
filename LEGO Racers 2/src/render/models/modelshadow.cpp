@@ -92,7 +92,8 @@ void __fastcall ReadModelShadowChunk(
 #if LR2_SWAP_ON_LOAD
 	SwapInPlace32(&shadow->m_edgeRecordCount);
 #endif
-	shadow->m_edgeRecords = (ModelShadowEdge*) GetMemoryHeap()->Allocate(shadow->m_edgeRecordCount * 0x24, "Shadow edge info");
+	heap = GetMemoryHeap();
+	shadow->m_edgeRecords = (ModelShadowEdge*) heap->Allocate(shadow->m_edgeRecordCount * 0x24, "Shadow edge info");
 	p_file->Read(shadow->m_edgeRecords, shadow->m_edgeRecordCount * 0x24, 1);
 #if LR2_SWAP_ON_LOAD
 	SwapModelShadowEdges(shadow->m_edgeRecords, shadow->m_edgeRecordCount);

@@ -124,8 +124,8 @@ LegoS32 DisplayRenderer::CreateTextureResource(
 	const LegoChar* p_path,
 	LegoU32 p_resourceKind,
 	LegoS32 p_resourceIndex,
-	LegoU32 p_createMode,
-	LegoU16 p_referenceType
+	LegoS32 p_createMode,
+	LegoS32 p_referenceType
 )
 {
 	LegoChar path[0xa4];

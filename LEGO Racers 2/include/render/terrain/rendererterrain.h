@@ -47,6 +47,5 @@ void UpdateTerrainGridEdgeSelections(Terrain* p_terrain);
 
 // Recomputes the four squared terrain LOD thresholds from renderer projection
 // scale and the renderer's current detail level. This is 0x004cb530.
-void UpdateTerrainLodMetrics(Terrain* p_terrain);
 
 #endif // LR2_RENDERERTERRAIN_H

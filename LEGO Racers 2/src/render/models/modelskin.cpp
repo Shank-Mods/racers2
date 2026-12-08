@@ -42,8 +42,8 @@ ModelSkin::ModelSkin(ModelResource* p_model, WinFile* p_file)
 #if LR2_SWAP_ON_LOAD
 		SwapArray16(group->m_lookupData, bytes / 2); // u16 blend vertex index per vertex
 #endif
-		group->m_positions =
-			(Vector3*) GetMemoryHeap()->Allocate(group->m_vertexCount * sizeof(Vector3), "Vector positions");
+		heap = GetMemoryHeap();
+		group->m_positions = (Vector3*) heap->Allocate(group->m_vertexCount * sizeof(Vector3), "Vector positions");
 	}
 }
 

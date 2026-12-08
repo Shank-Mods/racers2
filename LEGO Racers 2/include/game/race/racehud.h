@@ -74,6 +74,7 @@ struct RaceHud : GameObject {
 	LegoS32 GetRaceHudPlaceStringIndex(LegoS32);
 	void UpdateMapDots();
 	void UpdateRecordText();
+	void ClearRaceHud();
 	void Destruct();
 
 	LegoU32 m_state;                    // 0x058

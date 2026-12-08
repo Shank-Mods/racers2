@@ -4520,8 +4520,8 @@ ModelResource* ModelResource::CopySecondaryModelResource(const ModelResource* p_
 		shadow->CopySecondaryModelShadow((const ModelShadowData*) p_source->m_unk0x28);
 	}
 	if (m_collisionData != NULL && m_collisionDataSize != 0) {
-		m_collisionData =
-			GetMemoryHeap()->Allocate(m_collisionDataSize, "New Collision Data");
+		MemoryHeap* heap = GetMemoryHeap();
+		m_collisionData = heap->Allocate(m_collisionDataSize, "New Collision Data");
 		memcpy(m_collisionData, p_source->m_collisionData, m_collisionDataSize);
 		LoadCollisionResource(m_collisionData);
 		return this;
@@ -4787,10 +4787,10 @@ ModelShadowData* ModelShadowData::CopySecondaryModelShadow(const ModelShadowData
 		m_textureReferenceMask |= 1 << (m_referenceCount & 31);
 	}
 	if (p_source->m_faceRecords != NULL) {
-		m_faceRecords =
-			(Vector3*) GetMemoryHeap()->Allocate(m_faceRecordCount * 12, "Shadow face info");
-		m_edgeRecords =
-			(ModelShadowEdge*) GetMemoryHeap()->Allocate(m_edgeRecordCount * 36, "Shadow edge info");
+		MemoryHeap* heap = GetMemoryHeap();
+		m_faceRecords = (Vector3*) heap->Allocate(m_faceRecordCount * 12, "Shadow face info");
+		heap = GetMemoryHeap();
+		m_edgeRecords = (ModelShadowEdge*) heap->Allocate(m_edgeRecordCount * 36, "Shadow edge info");
 		memcpy(m_edgeRecords, p_source->m_edgeRecords, m_edgeRecordCount * 36);
 		memcpy(m_faceRecords, p_source->m_faceRecords, m_faceRecordCount * 12);
 		m_geometryReferenceMask |= 1 << (m_referenceCount & 31);

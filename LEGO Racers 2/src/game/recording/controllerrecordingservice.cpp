@@ -700,8 +700,9 @@ LegoBool32 ControllerRecordingService::EnumerateServiceProviders()
 	}
 
 	const LegoChar allocationTag[] = "DirectPlay service providers";
+	MemoryHeap* heap = GetMemoryHeap();
 	DPN_SERVICE_PROVIDER_INFO* providers =
-		(DPN_SERVICE_PROVIDER_INFO*) GetMemoryHeap()->AllocateFromEnd(bufferBytes, allocationTag);
+		(DPN_SERVICE_PROVIDER_INFO*) heap->AllocateFromEnd(bufferBytes, allocationTag);
 	result = peer->EnumServiceProviders(NULL, NULL, providers, &bufferBytes, &providerCount, 0);
 	if (result != DPN_OK) {
 		GetMemoryHeap()->Free(providers);
@@ -799,8 +800,9 @@ LegoBool32 ControllerRecordingService::EnumerateDevicesForProvider(LegoS32 p_pro
 	DWORD bufferSize = *(LegoU32*) ((LegoU8*) this + 0x64) * sizeof(DPN_SERVICE_PROVIDER_INFO);
 	DWORD deviceCount = 0;
 	const LegoChar allocationTag[] = "Temporary network devices";
+	MemoryHeap* heap = GetMemoryHeap();
 	DPN_SERVICE_PROVIDER_INFO* providers =
-		(DPN_SERVICE_PROVIDER_INFO*) GetMemoryHeap()->AllocateFromEnd(bufferSize, allocationTag);
+		(DPN_SERVICE_PROVIDER_INFO*) heap->AllocateFromEnd(bufferSize, allocationTag);
 
 	const GUID* providerGuid = (const GUID*) ((LegoU8*) *(void**) ((LegoU8*) this + 0x30) + p_providerIndex * 0x9c);
 	HRESULT result = ((IDirectPlay8Peer*) m_primaryProvider)

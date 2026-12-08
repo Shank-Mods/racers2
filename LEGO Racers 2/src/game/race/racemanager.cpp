@@ -64,7 +64,6 @@ GameObject* __fastcall DestroySecondaryDirectionalLight(GameObject*, void*, Lego
 void __fastcall PrepareFoyerSceneSelection(void*, void*, GameObject*);                // 433050
 void __fastcall ResetFoyerSceneStateObjects(GameObject*, void*);                      // 433090
 void __fastcall EnterSecondaryManagerMode(GameObject*, void*, LegoU32);               // 427d90
-void __fastcall ApplyFoyerSceneStateMode(GameObject*, void*, LegoU32);                // 4496a0
 void __fastcall LoadFoyerScene(FoyerSceneResourceView*, void*, GameObject*, LegoU32); // 47fa00
 LegoU32 __fastcall IsFoyerTrackProgressSet(const LegoU32*, void*, LegoU32, LegoU32);  // 410d70
     // 4b3950
@@ -749,7 +748,7 @@ static LegoU32 __fastcall UpdateRaceManager(GameObject* p_object, void*, LegoU32
 		LegoS32 index;
 		for (index = 0; index < GetRaceRacerCount(); index++) {
 			RaceRacer* racer = GetRaceRacer(index);
-			ApplyFoyerSceneStateMode(racer, NULL, 1);
+			((LegoRacer*) racer)->FreezePlayer(1);
 			SetFoyerControllerActive(racer, NULL, 1);
 		}
 		if (g_gameController.m_unk0x8c->m_current.IsCreditsDue() == 0) {
@@ -1284,7 +1283,7 @@ void RaceManager::EndRace(LegoU32 p_destroyTrack)
 	for (index = 0; index < GetRaceRacerCount(); index++) {
 		RaceRacer* racer = GetRaceRacer(index);
 		DecompThiscallVoid(&((const RaceRacerDispatch*) racer->m_vtable)->m_enterCar, racer);
-		DecompThiscallFunctionVoid(&ApplyFoyerSceneStateMode, GetRaceRacer(index), 1);
+		((LegoRacer*) GetRaceRacer(index))->FreezePlayer(1);
 	}
 	m_state = 10;
 	((WeaponsManager*) g_gameController.m_weaponsManager)->DeactivateAllWeapons();
@@ -1423,7 +1422,7 @@ void RaceManager::StopRacersAndWeapons()
 	for (index = 0; index < GetRaceRacerCount(); index++) {
 		RaceRacer* racer = GetRaceRacer(index);
 		DecompThiscallVoid(&((const RaceRacerDispatch*) racer->m_vtable)->m_repair, racer);
-		DecompThiscallFunctionVoid(&ApplyFoyerSceneStateMode, racer, 1);
+		((LegoRacer*) racer)->FreezePlayer(1);
 		Vector3 zero;
 		zero.m_x = 0.0f;
 		zero.m_y = 0.0f;
@@ -2291,7 +2290,7 @@ LegoU32 __fastcall UpdateStartOfRace(GameObject* p_object, void*, LegoU32 p_fram
 		}
 		LegoS32 racer;
 		for (racer = 0; racer < GetRaceRacerCount(); racer++) {
-			ApplyFoyerSceneStateMode(GetRaceRacer(racer), NULL, 0);
+			((LegoRacer*) GetRaceRacer(racer))->FreezePlayer(0);
 			RaceRacer* object = GetRaceRacer(racer);
 			LegoFloat power = *GetRacerStartPower(object);
 			if (power > 0.0f) {

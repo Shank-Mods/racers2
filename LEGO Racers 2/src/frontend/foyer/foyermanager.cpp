@@ -6,8 +6,10 @@
 #include "frontend/secondary/secondarymanager.h"
 #include "game/controller/gamecontroller.h"
 #include "game/objects/gameobjectdispatch.h"
+#include "game/objects/gameobjectflags.h"
 #include "game/session/gamecontrollerplayers.h"
 #include "game/session/gamecontrollersession.h"
+#include "game/session/storymanager.h"
 #include "input/service/inputdeviceservice.h"
 #include "memory/memoryheap.h"
 #include "physics/collision/collisionservice.h"
@@ -22,7 +24,6 @@
 // These are separate retail helpers used by the foyer state machine. Their
 // declarations preserve the observed receiver and stack-argument contracts;
 // implementations are recovered in their owning source units.
-void SelectFoyerInputTarget(GameController*, LegoS32*, LegoS32*);
 void __fastcall ResetFoyerInputMode(GameObject*, void*, LegoU32 p_mode);              // 43ac30
 LegoS32 __fastcall GetFoyerSceneIndex(void*, void*, LegoU32 p_sessionValue);          // 411a30
 void __fastcall LoadFoyerScene(FoyerSceneResourceView*, void*, GameObject*, LegoU32); // 47fa00
@@ -70,8 +71,9 @@ extern const FoyerManagerDispatch g_foyerManagerDispatch = {
 	&FoyerManagerGetObjectSize,
 };
 
+// PS2 cStoryManager::GetFoyerTarget.
 // STUB: LEGORACERS2 0x00411d40
-void SelectFoyerInputTarget(GameController* p_settings, LegoS32* p_sceneNameIndex, LegoS32* p_objectStateIndex)
+void StoryManager::GetFoyerTarget(LegoS32* p_sceneNameIndex, LegoS32* p_objectStateIndex)
 {
 	GameControllerSession* session = GetGameControllerSession();
 	if (session->m_selectedMode != 0) {
@@ -80,9 +82,9 @@ void SelectFoyerInputTarget(GameController* p_settings, LegoS32* p_sceneNameInde
 		return;
 	}
 
-	LegoS32 configuredIndex = *(LegoS32*) ((LegoU8*) p_settings + 0x1de4);
+	LegoS32 configuredIndex = m_current.m_unk0x1de4;
 	*p_sceneNameIndex = (configuredIndex > 0 && configuredIndex < 7) ? configuredIndex : -1;
-	*p_objectStateIndex = *(LegoS32*) ((LegoU8*) p_settings + 0x1dec);
+	*p_objectStateIndex = m_current.m_unk0x1dec;
 }
 
 // STUB: LEGORACERS2 0x0043a2f0
@@ -484,7 +486,7 @@ void __fastcall ResetFoyerInputMode(GameObject* p_object, void*, LegoU32 p_mode)
 	LegoS32 sceneNameIndex = -1;
 	LegoS32 objectStateIndex = -1;
 	manager->m_unk0xd0[3] = 1;
-	SelectFoyerInputTarget((GameController*) g_gameController.m_unk0x8c, &sceneNameIndex, &objectStateIndex);
+	g_gameController.m_unk0x8c->GetFoyerTarget(&sceneNameIndex, &objectStateIndex);
 	if (sceneNameIndex != -1) {
 		GameObject* namedObject = FindGameObjectByName(g_foyerSceneNames[sceneNameIndex].m_data, 1, NULL);
 		if (namedObject == NULL) {
@@ -564,13 +566,11 @@ void __fastcall FoyerManagerSetBossGate(GameObject* p_object, void*)
 						   ->IsTrackUnlocked(session->m_selectedMode, 5);
 	if (unlocked == 0) {
 		if (bossBarrier2 != NULL) {
-			bossBarrier2->m_flags |= 8;
+			HideGameObject(bossBarrier2);
 			DetachCollisionProxy(bossBarrier2->m_lifecycle0x54->m_collisionProxy);
 		}
 		if (bossBarrier != NULL) {
-			if ((bossBarrier->m_flags & 8) != 0) {
-				bossBarrier->m_flags = (bossBarrier->m_flags & ~8u) | 0x02000000;
-			}
+			ShowGameObject(bossBarrier);
 			AttachCollisionProxy(bossBarrier->m_lifecycle0x54->m_collisionProxy);
 		}
 	}
@@ -580,9 +580,7 @@ void __fastcall FoyerManagerSetBossGate(GameObject* p_object, void*)
 			DetachCollisionProxy(bossBarrier->m_lifecycle0x54->m_collisionProxy);
 		}
 		if (bossBarrier2 != NULL) {
-			if ((bossBarrier2->m_flags & 8) != 0) {
-				bossBarrier2->m_flags = (bossBarrier2->m_flags & ~8u) | 0x02000000;
-			}
+			ShowGameObject(bossBarrier2);
 			AttachCollisionProxy(bossBarrier2->m_lifecycle0x54->m_collisionProxy);
 		}
 	}

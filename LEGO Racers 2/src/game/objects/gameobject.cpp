@@ -482,7 +482,7 @@ LegoBool32 __fastcall IsGameObjectFlagSelected(const LegoU32* p_mask, void*, Leg
 
 // Flips one bit of a 256-bit mask.
 // STUB: LEGORACERS2 0x004a3a60
-void __fastcall ToggleGameObjectFlag(LegoU32* p_mask, void*, LegoU32 p_bitIndex)
+void __fastcall ToggleGameObjectFlag(LegoU32* p_mask, void*, LegoU8 p_bitIndex)
 {
 	LegoS32 normalizedIndex = p_bitIndex & 0xff;
 	p_mask[(LegoU32) normalizedIndex >> 5] ^= (LegoU32) 1 << (normalizedIndex % 32);

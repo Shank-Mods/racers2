@@ -20,6 +20,11 @@ struct FoyerAnimationControllerView;
 struct GameObjectTemplate;
 struct LegoMechRacer : LegoRacer {
 	void SetAction8();
+	void SetAction(LegoS32 p_action);
+	void UpdateStanding(LegoFloat p_elapsed);
+	void UpdateWalking(LegoFloat p_elapsed);
+	void LoadSounds();
+	void ReleaseSounds();
 	LegoMechRacer* ConstructLegoMechRacer(GameObjectTemplate* p_template);
 	BossWalkerBody* m_body;                     // 0x1f4
 	FoyerAnimationControllerView* m_animation;  // 0x1f8, the body's animation (+0x1e4)

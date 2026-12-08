@@ -108,8 +108,8 @@ FoyerAnimationPlayer::FoyerAnimationPlayer(LegoU32 p_skeletonCount)
 	m_pose.m_velocity.m_x = 0.0f;
 	m_pose.m_velocity.m_y = 0.0f;
 	m_pose.m_velocity.m_z = 0.0f;
-	m_pose.m_quaternions =
-		(Quaternion*) GetMemoryHeap()->Allocate(p_skeletonCount << 4, "Frame Quat space for animplayer");
+	MemoryHeap* heap = GetMemoryHeap();
+	m_pose.m_quaternions = (Quaternion*) heap->Allocate(p_skeletonCount << 4, "Frame Quat space for animplayer");
 }
 
 // FUNCTION: LEGORACERS2 0x004f68a0

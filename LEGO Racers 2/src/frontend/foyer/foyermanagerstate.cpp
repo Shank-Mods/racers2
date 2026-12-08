@@ -7,7 +7,10 @@
 #include "game/controller/gamecontroller.h"
 #include "game/controller/gamecontrollerconfig.h"
 #include "game/objects/gameobjectdispatch.h"
+#include "game/objects/gameobjectflags.h"
 #include "game/objects/gametemplateinstance.h"
+#include "game/race/legoracer.h"
+#include "game/race/racehud.h"
 #include "game/session/gamecontrollersession.h"
 #include "game/state/gamepreferences.h"
 #include "input/service/inputdeviceservice.h"
@@ -68,8 +71,6 @@ static LegoFloat FoyerProjectionScale(LegoFloat p_angle)
 	return result;
 }
 
-void ClearFoyerSceneObjectOverlays(GameObject*);
-void __fastcall ApplyFoyerSceneStateMode(GameObject*, void*, LegoU32);
 void __fastcall SetSecondaryManagerMoviePath(SecondaryManager*, void*, const LegoChar*);
 void __fastcall StopControllerCdTrack(GameController*, void*);
 
@@ -78,8 +79,9 @@ namespace
 
 void ResetFoyerSceneObject(GameObject* p_object)
 {
-	ClearFoyerSceneObjectOverlays(p_object);
-	*(LegoU32*) ((LegoU8*) p_object + 0x58) = 7;
+	RaceHud* hud = (RaceHud*) p_object;
+	hud->ClearRaceHud();
+	hud->m_state = 7;
 }
 
 } // namespace
@@ -185,7 +187,7 @@ void __fastcall ConfigureFoyerSceneObjectForController(GameObject* p_object, voi
 		*(LegoFloat*) (object + 0x1c4) = -1.0f;
 	}
 	*(LegoS32*) (object + 0x1d0) = -1;
-	p_object->m_flags &= ~4u;
+	ClearGameObjectFlag(p_object, 4);
 }
 
 // STUB: LEGORACERS2 0x0042f600
@@ -212,25 +214,26 @@ static void __fastcall SetFoyerSceneObjectLayer(GameObject* p_object, void*, Leg
 	}
 }
 
-// STUB: LEGORACERS2 0x00432d90
-void ClearFoyerSceneObjectOverlays(GameObject* p_object)
+// Clears the race HUD: empties its texts, hides its sprites and the
+// checkpoint arrow.
+// PS2 cHUD::ClearHUD.
+// FUNCTION: LEGORACERS2 0x00432d90
+void RaceHud::ClearRaceHud()
 {
-	LegoU8* bytes = (LegoU8*) p_object;
 	for (LegoU32 i = 0; i < 17; ++i) {
-		GlobalOverlayRecord* record = *(GlobalOverlayRecord**) (bytes + 0x70 + i * 4);
+		GlobalOverlayRecord* record = m_texts[i];
 		if (record != NULL) {
 			record->InitializeTextByIndex(-1, 0, 0.0f);
 		}
 	}
 	for (LegoU32 j = 0; j < 59; ++j) {
-		GlobalOverlaySprite* sprite = *(GlobalOverlaySprite**) (bytes + 0xb4 + j * 4);
+		GlobalOverlaySprite* sprite = m_sprites[j];
 		if (sprite != NULL) {
 			sprite->SetVisible(0);
 		}
 	}
-	GameObject* attachment = *(GameObject**) (bytes + 0x1a0);
-	if (attachment != NULL) {
-		attachment->m_flags |= 8;
+	if (m_arrow != NULL) {
+		HideGameObject(m_arrow);
 	}
 }
 
@@ -267,7 +270,7 @@ void __fastcall ExitFoyerScene(GameObject* p_manager, void*)
 	DecompThiscallFunctionVoid(&StopControllerCdTrack, &g_gameController);
 	DecompThiscall(&g_inputService->m_vtable->poll, g_inputService, 0);
 	FoyerManager* manager = (FoyerManager*) p_manager;
-	DecompThiscallFunctionVoid(&ApplyFoyerSceneStateMode, manager->m_sceneState, 1);
+	((LegoRacer*) manager->m_sceneState)->FreezePlayer(1);
 	DecompThiscallFunctionVoid(&ResetFoyerSceneStateObjects, (GameObject*) g_gameController.m_unk0x88);
 	DecompThiscallFunctionVoid(&ResetFoyerGameControllerState, &g_gameController);
 	manager->m_state = 9;
@@ -341,16 +344,19 @@ void __stdcall FoyerManagerSetChallengePositions(LegoU32 p_value)
 	}
 }
 
-// STUB: LEGORACERS2 0x004496a0
-void __fastcall ApplyFoyerSceneStateMode(GameObject* p_state, void*, LegoU32 p_mode)
+// Freezes (1) or releases (0) the racer: freezing first runs slot +0x78, then
+// both ways set the ignore-input (+0x7c) and car control (+0x74) flags.
+// PS2 cLegoRacer::FreezePlayer.
+// FUNCTION: LEGORACERS2 0x004496a0
+void LegoRacer::FreezePlayer(LegoU32 p_frozen)
 {
-	LegoU8* table = (LegoU8*) *(void**) p_state;
-	if (p_mode != 0) {
-		((void(__fastcall*)(GameObject*, void*)) * (void**) (table + 0x78))(p_state, NULL);
+	if (p_frozen != 0) {
+		DecompThiscallVoid(&((const LegoRacerDispatch*) m_vtable)->m_unk0x78, this);
 	}
-	((void(__fastcall*)(GameObject*, void*, LegoU32)) * (void**) (table + 0x7c))(p_state, NULL, p_mode);
-	((void(__fastcall*)(GameObject*, void*, LegoU32)) * (void**) (table + 0x74))(p_state, NULL, p_mode);
+	DecompThiscallVoid(&((const LegoRacerDispatch*) m_vtable)->m_setIgnoreControllerInputs, this, p_frozen);
+	DecompThiscallVoid(&((const LegoRacerDispatch*) m_vtable)->m_setCarControlFlags, this, p_frozen);
 }
+
 // FUNCTION: LEGORACERS2 0x004801a0
 static GameObject* __fastcall GetFoyerSceneEventObject(FoyerSceneResource* p_scene, void*, LegoU32 p_index)
 {

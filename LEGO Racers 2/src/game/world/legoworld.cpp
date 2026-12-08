@@ -189,7 +189,7 @@ void __fastcall LegoWorldInitialiseObject(GameObject* p_object, void*)
 	DecompThiscallVoid(&world->m_layerManager->m_vtable->m_initialize, world->m_layerManager);
 }
 
-// STUB: LEGORACERS2 0x0049b120
+// FUNCTION: LEGORACERS2 0x0049b120
 void __fastcall RemoveLegoWorld(GameObject* p_object, void*)
 {
 	LegoWorld* world = (LegoWorld*) p_object;
@@ -203,14 +203,16 @@ void __fastcall RemoveLegoWorld(GameObject* p_object, void*)
 	MemoryHeap* heap = GetMemoryHeap();
 	heap->Free(world->m_records);
 	world->GameObject::Remove();
-	GetMemoryHeap()->Free(world->m_sortedList);
-	GetMemoryHeap()->Free(world->m_objectList);
+	heap = GetMemoryHeap();
+	heap->Free(world->m_sortedList);
+	heap = GetMemoryHeap();
+	heap->Free(world->m_objectList);
 }
 
 struct ControllerSceneMaskService;
 LegoBool32 __fastcall CopyControllerSceneTypeMask(ControllerSceneMaskService*, void*, const CharBuffer24*, LegoU32*); // 4e6610
-LegoBool32 __fastcall IsGameObjectFlagSelected(const LegoU32*, void*, LegoU32);                                       // 4a3a20
-void __fastcall ToggleGameObjectFlag(LegoU32*, void*, LegoU32);                                                       // 4a3a60
+LegoBool32 __fastcall IsGameObjectFlagSelected(const LegoU32*, void*, LegoU32); // 4a3a20
+void __fastcall ToggleGameObjectFlag(LegoU32*, void*, LegoU8);                  // 4a3a60
 
 // The 256-bit layer mask of a loaded layer, from the layer manager. Bit 0xfd
 // is then set or cleared to match the layer's selected flag.

@@ -119,14 +119,15 @@ void GlobalOverlayGlyphReplacementManagerView::Initialize()
 	g_globalOverlayManager.SetGlyphReplacementManager(this);
 }
 
-// STUB: LEGORACERS2 0x00433640
+// FUNCTION: LEGORACERS2 0x00433640
 void GlobalOverlayGlyphReplacementManagerView::Release()
 {
 	m_stringCount = 0;
 	m_entryCount = 0;
 	MemoryHeap* heap = GetMemoryHeap();
 	heap->Free(m_stringAllocation);
-	GetMemoryHeap()->Free(m_iconAllocation);
+	heap = GetMemoryHeap();
+	heap->Free(m_iconAllocation);
 }
 
 // FUNCTION: LEGORACERS2 0x00433680

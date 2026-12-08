@@ -1,14 +1,16 @@
-#include "decompconstruct.h"
-#include "floatorder.h"
+#include "game/world/checkpoints.h"
+
 #include "core/application/application.h"
 #include "core/strings/charbuffer24.h"
+#include "decompconstruct.h"
+#include "floatorder.h"
 #include "frontend/preview/cardisplay.h"
 #include "game/objects/gameeventnames.h"
 #include "game/objects/gameobjectdispatch.h"
 #include "game/objects/gameobjectfactoryregistry.h"
+#include "game/objects/gameobjectflags.h"
 #include "game/objects/gameobjectmodelbinding.h"
 #include "game/objects/gametemplateinstance.h"
-#include "game/world/checkpoints.h"
 #include "math/vector3.h"
 #include "memory/memoryheap.h"
 #include "physics/collision/collisioncontacts.h"
@@ -39,7 +41,7 @@
 
 __declspec(noreturn) void ReportUnfinishedFunction(LegoU32 p_address);
 GameObject* __cdecl FindGameObjectByName(const LegoChar* p_name, LegoU32 p_unused, const LegoU32* p_typeMask);
-void __fastcall ToggleGameObjectFlag(LegoU32* p_mask, void*, LegoU32 p_bitIndex);
+void __fastcall ToggleGameObjectFlag(LegoU32* p_mask, void*, LegoU8 p_bitIndex);
 // Factory slot +0x08 is retail 0x004ba110 (returns 3). It has the same bytes as
 // GetFileStorageMode, which the linker folds it into, so that is used here.
 LegoS32 GetFileStorageMode();
@@ -265,13 +267,11 @@ void ThePits::Destruct()
 
 // The pits always collide with racers (flag 8). Retail's inlined flag setter
 // also tests for 0x2000000, which cannot apply once 8 is set.
-// STUB: LEGORACERS2 0x00451bb0
+// FUNCTION: LEGORACERS2 0x00451bb0
 void __fastcall InitializeThePits(GameObject* p_object, void*)
 {
 	DecompThiscallFunctionVoid(&CarDisplayModelInitialize, p_object);
-	if ((p_object->m_flags & 8) != 8) {
-		p_object->m_flags |= 8;
-	}
+	HideGameObject(p_object);
 }
 
 // The pits' remove slot: the model object's removal (a jump to 0x004bcef0).

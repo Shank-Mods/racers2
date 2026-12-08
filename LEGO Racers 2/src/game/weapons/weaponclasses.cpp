@@ -3,6 +3,7 @@
 #include "decompconstruct.h"
 #include "game/controller/gamecontroller.h"
 #include "game/objects/gamemanager.h"
+#include "game/objects/gameobjectflags.h"
 #include "game/objects/gameobjectmodelbinding.h"
 #include "game/weapons/weaponbloodhound.h"
 #include "game/weapons/weaponcommon.h"
@@ -225,9 +226,7 @@ void __fastcall WeaponBloodhoundInitialiseObject(GameObject* p_weapon, void*)
 		ModelResource* model = (ModelResource*) ((GameObjectModelBinding*) p_weapon->m_unk0x48)->m_model;
 		DecompThiscallFunctionVoid(&ConfigureCharacterShadowBounds, (ModelShadowData*) model->m_unk0x28, model->m_bounds, 1.3f, 1.3f);
 	}
-	if ((p_weapon->m_flags & 8) != 8) {
-		p_weapon->m_flags |= 8;
-	}
+	HideGameObject(p_weapon);
 	if ((p_weapon->m_flags & 4) != 4) {
 		p_weapon->m_flags |= 4;
 	}
@@ -356,9 +355,7 @@ void __fastcall WeaponIcespikesInitialiseObject(GameObject* p_weapon, void*)
 		}
 	}
 	DecompThiscallFunctionVoid(&InitializeWeapon, p_weapon);
-	if ((p_weapon->m_flags & 8) != 8) {
-		p_weapon->m_flags |= 8;
-	}
+	HideGameObject(p_weapon);
 	if ((p_weapon->m_flags & 4) != 4) {
 		p_weapon->m_flags |= 4;
 	}
@@ -465,9 +462,7 @@ void __fastcall WeaponNemesisInitialiseObject(GameObject* p_weapon, void*)
 	}
 
 	DecompThiscallFunctionVoid(&InitializeWeapon, p_weapon);
-	if ((p_weapon->m_flags & 8) != 8) {
-		p_weapon->m_flags |= 8;
-	}
+	HideGameObject(p_weapon);
 	if ((p_weapon->m_flags & 4) != 4) {
 		p_weapon->m_flags |= 4;
 	}
@@ -604,9 +599,7 @@ void __fastcall WeaponOilslickInitialiseObject(GameObject* p_weapon, void*)
 	quad->m_corners[1].m_color = 0xffffffff;
 	quad->m_corners[2].m_color = 0xffffffff;
 	quad->m_corners[3].m_color = 0xffffffff;
-	if ((p_weapon->m_flags & 8) != 8) {
-		p_weapon->m_flags |= 8;
-	}
+	HideGameObject(p_weapon);
 	if ((p_weapon->m_flags & 4) != 4) {
 		p_weapon->m_flags |= 4;
 	}

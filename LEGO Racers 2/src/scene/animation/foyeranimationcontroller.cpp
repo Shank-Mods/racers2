@@ -91,8 +91,8 @@ void FoyerAnimationController::Initialize()
 {
 	GameObject::Initialize();
 	m_skeletonCount = m_parent->m_skeletonCount;
-	m_pose.m_quaternions =
-		(Quaternion*) GetMemoryHeap()->Allocate(m_skeletonCount * sizeof(Quaternion), "QSpace for anim master");
+	MemoryHeap* heap = GetMemoryHeap();
+	m_pose.m_quaternions = (Quaternion*) heap->Allocate(m_skeletonCount * sizeof(Quaternion), "QSpace for anim master");
 	for (LegoS32 i = 0; i < 4; ++i) {
 		void* storage = AllocateHeapMemory(sizeof(FoyerAnimationPlayer));
 		m_players[i] = storage == NULL ? NULL : new (storage) FoyerAnimationPlayer(m_skeletonCount);

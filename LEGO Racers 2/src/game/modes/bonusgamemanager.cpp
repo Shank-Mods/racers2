@@ -50,7 +50,6 @@ LegoS32 __fastcall GetModelPointSortKey(DisplayRenderer*, void*, const Vector3*)
 void __fastcall PrepareFoyerSceneSelection(void*, void*, GameObject*);                               // 433050
 void __fastcall ResetFoyerSceneStateObjects(GameObject*, void*);                                     // 433090
 void __fastcall RefreshSecondaryModeWidgets(void*, void*);                                           // 433130
-void __fastcall ApplyFoyerSceneStateMode(GameObject*, void*, LegoU32);                               // 4496a0
 void __fastcall StartControllerMusic(GameController*, void*, LegoS32, LegoS32);                      // 40a290
 void __fastcall StopControllerCdTrack(GameController*, void*);                                       // 40a3b0
 void __fastcall PrepareSecondarySessionPlayers(GameObject*, void*);                                  // 428650
@@ -179,7 +178,7 @@ static inline void StopRacerControl(LegoNormalRacer* p_racer)
 // LegoRacer::FreezePlayer (0x004496a0).
 static inline void FreezeRacer(LegoNormalRacer* p_racer, LegoU32 p_frozen)
 {
-	DecompThiscallFunctionVoid(&ApplyFoyerSceneStateMode, p_racer, p_frozen);
+	((LegoRacer*) p_racer)->FreezePlayer(p_frozen);
 }
 
 static inline void PlayBonusSound(AudioSourceRecord* p_sound)

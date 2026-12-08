@@ -39,10 +39,6 @@ static LegoU32 __fastcall UpdateLegoBergRacer(GameObject*, void*, LegoFloat);
 static void __fastcall RemoveLegoBergRacer(GameObject*, void*);
 static void __fastcall EnterLegoBergRacerBody(GameObject*, void*);
 static void __fastcall IgnoreLegoBergRacerHit(GameObject*, void*, LegoS32, LegoFloat, const void*);
-static void SetLegoBergRacerAction(LegoBergRacer* p_racer, LegoS32 p_action);
-static void UpdateLegoBergRacerStanding(LegoBergRacer* p_racer, LegoFloat p_elapsed);
-static void UpdateLegoBergRacerWalking(LegoBergRacer* p_racer, LegoFloat p_elapsed);
-static void LegoBergRacerSetupFootsteps(LegoBergRacer* p_racer);
 static void __fastcall ReleaseLegoBergRacerSounds(LegoBergRacer* p_racer, void*);
 
 // Retail table 0x005313c4: LegoMechRacer's (0x0053175c) apart from the
@@ -180,7 +176,7 @@ static void __fastcall InitializeLegoBergRacer(GameObject* p_object, void*)
 		racer->m_body = storage != NULL ? ConstructBergWalkerBody(storage, GetBergRacerBodyTemplate()) : NULL;
 		racer->m_body->m_flags |= 0x400000;
 		racer->m_body->m_racer = racer;
-		LegoBergRacerSetupFootsteps(racer);
+		racer->SetupFootsteps();
 	}
 
 	BossWalkerBody* body = racer->m_body;
@@ -247,10 +243,10 @@ static LegoU32 __fastcall UpdateLegoBergRacer(GameObject* p_object, void*, LegoF
 	LegoU32 result = ((LegoRacer*) racer)->Update(p_elapsed);
 	switch (racer->m_action) {
 	case 9:
-		UpdateLegoBergRacerStanding(racer, p_elapsed);
+		racer->UpdateStanding(p_elapsed);
 		break;
 	case 10:
-		UpdateLegoBergRacerWalking(racer, p_elapsed);
+		racer->UpdateWalking(p_elapsed);
 		break;
 	}
 
@@ -300,14 +296,16 @@ LegoU32 __fastcall UpdateBergWalkerBodyCamera(GameObject* p_body, void*, LegoU32
 }
 
 // Switches m_action to 10 (walking) or else 9 (standing).
-// STUB: LEGORACERS2 0x0043e480
-static void SetLegoBergRacerAction(LegoBergRacer* p_racer, LegoS32 p_action)
+// FUNCTION: LEGORACERS2 0x0043e480
+void LegoBergRacer::SetAction(LegoS32 p_action)
 {
-	if (p_action == 10) {
-		DecompThiscallFunctionVoid(&FUN_0043e5b0, p_racer);
-	}
-	else {
-		DecompThiscallFunctionVoid(&FUN_0043e500, p_racer);
+	switch (p_action) {
+	case 10:
+		DecompThiscallFunctionVoid(&FUN_0043e5b0, this);
+		break;
+	default:
+		DecompThiscallFunctionVoid(&FUN_0043e500, this);
+		break;
 	}
 }
 
@@ -328,19 +326,33 @@ extern const LegoFloat g_bergRacerRunBlendRate;
 
 // Standing (action 9): as the mech's; the accelerator starts the walk.
 // STUB: LEGORACERS2 0x0043e510
-static void UpdateLegoBergRacerStanding(LegoBergRacer* p_racer, LegoFloat p_elapsed)
+void LegoBergRacer::UpdateStanding(LegoFloat p_elapsed)
 {
-	if (LR2_LE_WORD(*((LegoRacer*) p_racer)->GetCharacterControllerInput(0)) & 0x100) {
-		SetLegoBergRacerAction(p_racer, 10);
+	if (LR2_LE_WORD(*GetCharacterControllerInput(0)) & 0x100) {
+		SetAction(10);
 	}
-	if (p_racer->m_runBlend > 0.0f) {
-		p_racer->m_runBlend -= g_bergRacerRunBlendRate * p_elapsed;
-		if (p_racer->m_runBlend < 0.0f) {
-			p_racer->m_runBlend = 0.0f;
+	if (m_runBlend > 0.0f) {
+		m_runBlend -= g_bergRacerRunBlendRate * p_elapsed;
+		if (m_runBlend < 0.0f) {
+			m_runBlend = 0.0f;
 		}
 	}
-	DecompThiscallFunctionVoid(&SetFoyerAnimationLayerValues, p_racer->m_animation, 0, FloatWord(1.0f), FloatWord(1.0f - p_racer->m_runBlend), 0);
-	DecompThiscallFunctionVoid(&SetFoyerAnimationLayerValues, p_racer->m_animation, 1, FloatWord(p_racer->m_runSpeed), FloatWord(p_racer->m_runBlend), 0);
+	DecompThiscallFunctionVoid(
+		&SetFoyerAnimationLayerValues,
+		m_animation,
+		0,
+		FloatWord(1.0f),
+		FloatWord(1.0f - m_runBlend),
+		0
+	);
+	DecompThiscallFunctionVoid(
+		&SetFoyerAnimationLayerValues,
+		m_animation,
+		1,
+		FloatWord(m_runSpeed),
+		FloatWord(m_runBlend),
+		0
+	);
 }
 
 extern const LegoFloat g_bergRacerMaximumRunSpeed;
@@ -350,38 +362,52 @@ extern const LegoFloat g_bergRacerRunAcceleration;
 // Walking (action 10): as the mech's, with the run loop's rate between 0.3
 // and 1.1 and footsteps above 0.1.
 // STUB: LEGORACERS2 0x0043e5c0
-static void UpdateLegoBergRacerWalking(LegoBergRacer* p_racer, LegoFloat p_elapsed)
+void LegoBergRacer::UpdateWalking(LegoFloat p_elapsed)
 {
-	if (p_racer->m_runBlend < 1.0f) {
-		p_racer->m_runBlend += g_bergRacerRunBlendRate * p_elapsed;
-		if (p_racer->m_runBlend > 1.0f) {
-			p_racer->m_runBlend = 1.0f;
+	if (m_runBlend < 1.0f) {
+		m_runBlend += g_bergRacerRunBlendRate * p_elapsed;
+		if (m_runBlend > 1.0f) {
+			m_runBlend = 1.0f;
 		}
-		DecompThiscallFunctionVoid(&SetFoyerAnimationLayerValues, p_racer->m_animation, 0, FloatWord(1.0f), FloatWord(1.0f - p_racer->m_runBlend), 0);
+		DecompThiscallFunctionVoid(
+			&SetFoyerAnimationLayerValues,
+			m_animation,
+			0,
+			FloatWord(1.0f),
+			FloatWord(1.0f - m_runBlend),
+			0
+		);
 	}
 
-	LegoU32 input = LR2_LE_WORD(*((LegoRacer*) p_racer)->GetCharacterControllerInput(0));
+	LegoU32 input = LR2_LE_WORD(*GetCharacterControllerInput(0));
 	if ((input & 0x200) != 0) {
-		p_racer->m_runSpeed -= g_bergRacerRunAcceleration * 3.0f;
+		m_runSpeed -= g_bergRacerRunAcceleration * 3.0f;
 	}
 	else if ((input & 0x100) != 0) {
-		if (p_racer->m_runSpeed < g_bergRacerMaximumRunSpeed) {
-			p_racer->m_runSpeed += g_bergRacerRunAcceleration;
-			if (p_racer->m_runSpeed > g_bergRacerMaximumRunSpeed) {
-				p_racer->m_runSpeed = g_bergRacerMaximumRunSpeed;
+		if (m_runSpeed < g_bergRacerMaximumRunSpeed) {
+			m_runSpeed += g_bergRacerRunAcceleration;
+			if (m_runSpeed > g_bergRacerMaximumRunSpeed) {
+				m_runSpeed = g_bergRacerMaximumRunSpeed;
 			}
 		}
 	}
 	else {
-		p_racer->m_runSpeed -= g_bergRacerRunAcceleration * 0.2f;
+		m_runSpeed -= g_bergRacerRunAcceleration * 0.2f;
 	}
-	if (p_racer->m_runSpeed < g_bergRacerMinimumRunSpeed) {
-		p_racer->m_runSpeed = g_bergRacerMinimumRunSpeed;
-		SetLegoBergRacerAction(p_racer, 9);
+	if (m_runSpeed < g_bergRacerMinimumRunSpeed) {
+		m_runSpeed = g_bergRacerMinimumRunSpeed;
+		SetAction(9);
 	}
-	DecompThiscallFunctionVoid(&SetFoyerAnimationLayerValues, p_racer->m_animation, 1, FloatWord(p_racer->m_runSpeed), FloatWord(p_racer->m_runBlend), 0);
-	if (p_racer->m_runSpeed > 0.1f) {
-		DecompThiscallFunctionVoid(&UpdateCharacterFootstepAudio, p_racer->m_body, 1);
+	DecompThiscallFunctionVoid(
+		&SetFoyerAnimationLayerValues,
+		m_animation,
+		1,
+		FloatWord(m_runSpeed),
+		FloatWord(m_runBlend),
+		0
+	);
+	if (m_runSpeed > 0.1f) {
+		DecompThiscallFunctionVoid(&UpdateCharacterFootstepAudio, m_body, 1);
 	}
 }
 
@@ -414,15 +440,15 @@ static LegoU32 g_bergFootstepAudioInitialized;
 // frames 0 and 15 of the walk.
 // PS2 cLegoBergRacer::SetupFootsteps.
 // STUB: LEGORACERS2 0x0043e770
-static void LegoBergRacerSetupFootsteps(LegoBergRacer* p_racer)
+void LegoBergRacer::SetupFootsteps()
 {
-	BossWalkerBody* body = p_racer->m_body;
+	BossWalkerBody* body = m_body;
 	WalkerField<LegoU32>(body, 0x304) = 1;
 	AudioService* audio = GetAudioService(1);
 	if ((g_bergFootstepAudioInitialized & 1) == 0) {
 		g_bergFootstepAudioInitialized |= 1;
 		CharacterFootstepAudioDefinition* definition = &g_bergFootstepAudio;
-		definition->m_ownerName = p_racer->m_body->m_first;
+		definition->m_ownerName = m_body->m_first;
 		definition->m_name = CharBuffer24("Thud");
 		definition->m_path = CharBuffer128("game data\\sounds\\footstep\\grass07.vag");
 		definition->m_secondaryName = CharBuffer24("Empty");
@@ -438,11 +464,10 @@ static void LegoBergRacerSetupFootsteps(LegoBergRacer* p_racer)
 		&audio->m_vtable->m_addSource,
 		audio,
 		(const LegoU32*) &g_bergFootstepAudio,
-		(LegoU32) p_racer->m_body,
+		(LegoU32) m_body,
 		0
 	);
-	AudioSourceRecord* thud =
-		audio->m_vtable->m_findSource(audio, NULL, (LegoU32) p_racer->m_body, CharBuffer24("Thud").m_data);
+	AudioSourceRecord* thud = audio->m_vtable->m_findSource(audio, NULL, (LegoU32) m_body, CharBuffer24("Thud").m_data);
 	WalkerField<AudioSourceRecord*>(body, 0x30c) = thud;
 	WalkerField<LegoU32>(body, 0x308) = 1;
 	DecompThiscallVoid(&thud->m_vtable->m_setPlaybackGains, thud, 0.5f, 0.5f);

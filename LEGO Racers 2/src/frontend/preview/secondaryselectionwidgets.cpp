@@ -7,6 +7,7 @@
 #include "frontend/preview/selectiongrid.h"
 #include "frontend/secondary/secondarymanagerleases.h"
 #include "game/controller/gamecontroller.h"
+#include "game/objects/gameobjectflags.h"
 #include "math/vector3.h"
 #include "memory/memoryheap.h"
 #include "render/buffers/rendererbufferdispatch.h"
@@ -249,7 +250,7 @@ void SelectionGrid::HideSecondarySelectionGrid()
 	for (LegoS32 model = 0; model < 50; ++model) {
 		GameObject* object = m_models[model];
 		if (object != NULL && (object->m_flags & 8) != 8) {
-			object->m_flags |= 8;
+			HideGameObject(object);
 		}
 	}
 	for (LegoS32 display = 0; display < 8; ++display) {

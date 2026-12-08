@@ -117,12 +117,6 @@ static inline LegoBool32 IsWalkerMessage(LegoU32 p_name, const CharBuffer24* p_m
 	return strncmp((const LegoChar*) p_name, p_message->m_data, sizeof(CharBuffer24)) == 0;
 }
 
-static void SetLegoMechRacerAction(LegoMechRacer* p_racer, LegoS32 p_action);
-static void UpdateLegoMechRacerStanding(LegoMechRacer* p_racer, LegoFloat p_elapsed);
-static void UpdateLegoMechRacerWalking(LegoMechRacer* p_racer, LegoFloat p_elapsed);
-static void LoadLegoMechRacerSounds(LegoMechRacer* p_racer);
-static void ReleaseLegoMechRacerSounds(LegoMechRacer* p_racer);
-
 // The mech's walking body: the walker with the boss body tables.
 // STUB: LEGORACERS2 0x00445ec0
 static BossWalkerBody* ConstructMechWalkerBody(void* p_storage, GameObjectTemplate* p_template)
@@ -170,7 +164,7 @@ static void __fastcall InitializeLegoMechRacer(GameObject* p_object, void*)
 		racer->m_body = storage != NULL ? ConstructMechWalkerBody(storage, GetMechRacerBodyTemplate()) : NULL;
 		racer->m_body->m_flags |= 0x400000;
 		racer->m_body->m_racer = racer;
-		LoadLegoMechRacerSounds(racer);
+		racer->LoadSounds();
 	}
 
 	BossWalkerBody* body = racer->m_body;
@@ -225,7 +219,7 @@ static void __fastcall RemoveLegoMechRacer(GameObject* p_object, void*)
 	((GameObjectModelBinding*) racer->m_mobile->m_unk0x48)->ReleaseCharacterVisualModelBinding(0, 0, 1);
 	BossWalkerBody* body = racer->m_body;
 	DecompThiscallVoid(&body->m_vtable->m_remove, (GameObject*) body);
-	ReleaseLegoMechRacerSounds(racer);
+	racer->ReleaseSounds();
 	body = racer->m_body;
 	if (body != NULL) {
 		DecompThiscall(&body->m_vtable->m_destroy, (GameObject*) body, (LegoU32) 1);
@@ -258,10 +252,10 @@ static LegoU32 __fastcall UpdateLegoMechRacer(GameObject* p_object, void*, LegoF
 
 	switch (racer->m_action) {
 	case 6:
-		UpdateLegoMechRacerStanding(racer, p_elapsed);
+		racer->UpdateStanding(p_elapsed);
 		break;
 	case 7:
-		UpdateLegoMechRacerWalking(racer, p_elapsed);
+		racer->UpdateWalking(p_elapsed);
 		break;
 	case 8:
 		// Retail calls the empty one-argument leaf 0x004ef550 here.
@@ -298,18 +292,18 @@ LegoU32 __fastcall UpdateMechWalkerBodyCamera(GameObject* p_body, void*, LegoU32
 }
 
 // Switches m_action to 6 (standing), 7 (walking) or 8.
-// STUB: LEGORACERS2 0x00446380
-static void SetLegoMechRacerAction(LegoMechRacer* p_racer, LegoS32 p_action)
+// FUNCTION: LEGORACERS2 0x00446380
+void LegoMechRacer::SetAction(LegoS32 p_action)
 {
 	switch (p_action) {
 	case 6:
-		DecompThiscallFunctionVoid(&FUN_00446410, p_racer);
+		DecompThiscallFunctionVoid(&FUN_00446410, this);
 		break;
 	case 7:
-		DecompThiscallFunctionVoid(&LegoMechRacerInitModeRunning, p_racer);
+		DecompThiscallFunctionVoid(&LegoMechRacerInitModeRunning, this);
 		break;
 	case 8:
-		p_racer->SetAction8();
+		SetAction8();
 		break;
 	}
 }
@@ -333,19 +327,33 @@ extern const LegoFloat g_mechRacerRunBlendRate;
 // Standing (action 6): the accelerator starts the walk; the run loop fades
 // out at 1.2 a second.
 // STUB: LEGORACERS2 0x00446420
-static void UpdateLegoMechRacerStanding(LegoMechRacer* p_racer, LegoFloat p_elapsed)
+void LegoMechRacer::UpdateStanding(LegoFloat p_elapsed)
 {
-	if (LR2_LE_WORD(*((LegoRacer*) p_racer)->GetCharacterControllerInput(0)) & 0x100) {
-		SetLegoMechRacerAction(p_racer, 7);
+	if (LR2_LE_WORD(*GetCharacterControllerInput(0)) & 0x100) {
+		SetAction(7);
 	}
-	if (p_racer->m_runBlend > 0.0f) {
-		p_racer->m_runBlend -= g_mechRacerRunBlendRate * p_elapsed;
-		if (p_racer->m_runBlend < 0.0f) {
-			p_racer->m_runBlend = 0.0f;
+	if (m_runBlend > 0.0f) {
+		m_runBlend -= g_mechRacerRunBlendRate * p_elapsed;
+		if (m_runBlend < 0.0f) {
+			m_runBlend = 0.0f;
 		}
 	}
-	DecompThiscallFunctionVoid(&SetFoyerAnimationLayerValues, p_racer->m_animation, 0, FloatWord(1.0f), FloatWord(1.0f - p_racer->m_runBlend), 0);
-	DecompThiscallFunctionVoid(&SetFoyerAnimationLayerValues, p_racer->m_animation, 1, FloatWord(p_racer->m_runSpeed), FloatWord(p_racer->m_runBlend), 0);
+	DecompThiscallFunctionVoid(
+		&SetFoyerAnimationLayerValues,
+		m_animation,
+		0,
+		FloatWord(1.0f),
+		FloatWord(1.0f - m_runBlend),
+		0
+	);
+	DecompThiscallFunctionVoid(
+		&SetFoyerAnimationLayerValues,
+		m_animation,
+		1,
+		FloatWord(m_runSpeed),
+		FloatWord(m_runBlend),
+		0
+	);
 }
 
 extern const LegoFloat g_mechRacerMaximumRunSpeed;
@@ -356,38 +364,52 @@ extern const LegoFloat g_mechRacerRunAcceleration;
 // raises its rate by 0.05 a frame up to 1.3, the brake lowers it by 0.15 and
 // coasting by 0.01. Below 0.6 the mech stands again. Footsteps while moving.
 // STUB: LEGORACERS2 0x004464d0
-static void UpdateLegoMechRacerWalking(LegoMechRacer* p_racer, LegoFloat p_elapsed)
+void LegoMechRacer::UpdateWalking(LegoFloat p_elapsed)
 {
-	if (p_racer->m_runBlend < 1.0f) {
-		p_racer->m_runBlend += g_mechRacerRunBlendRate * p_elapsed;
-		if (p_racer->m_runBlend > 1.0f) {
-			p_racer->m_runBlend = 1.0f;
+	if (m_runBlend < 1.0f) {
+		m_runBlend += g_mechRacerRunBlendRate * p_elapsed;
+		if (m_runBlend > 1.0f) {
+			m_runBlend = 1.0f;
 		}
-		DecompThiscallFunctionVoid(&SetFoyerAnimationLayerValues, p_racer->m_animation, 0, FloatWord(1.0f), FloatWord(1.0f - p_racer->m_runBlend), 0);
+		DecompThiscallFunctionVoid(
+			&SetFoyerAnimationLayerValues,
+			m_animation,
+			0,
+			FloatWord(1.0f),
+			FloatWord(1.0f - m_runBlend),
+			0
+		);
 	}
 
-	LegoU32 input = LR2_LE_WORD(*((LegoRacer*) p_racer)->GetCharacterControllerInput(0));
+	LegoU32 input = LR2_LE_WORD(*GetCharacterControllerInput(0));
 	if ((input & 0x200) != 0) {
-		p_racer->m_runSpeed -= g_mechRacerRunAcceleration * 3.0f;
+		m_runSpeed -= g_mechRacerRunAcceleration * 3.0f;
 	}
 	else if ((input & 0x100) != 0) {
-		if (p_racer->m_runSpeed < g_mechRacerMaximumRunSpeed) {
-			p_racer->m_runSpeed += g_mechRacerRunAcceleration;
-			if (p_racer->m_runSpeed > g_mechRacerMaximumRunSpeed) {
-				p_racer->m_runSpeed = g_mechRacerMaximumRunSpeed;
+		if (m_runSpeed < g_mechRacerMaximumRunSpeed) {
+			m_runSpeed += g_mechRacerRunAcceleration;
+			if (m_runSpeed > g_mechRacerMaximumRunSpeed) {
+				m_runSpeed = g_mechRacerMaximumRunSpeed;
 			}
 		}
 	}
 	else {
-		p_racer->m_runSpeed -= g_mechRacerRunAcceleration * 0.2f;
+		m_runSpeed -= g_mechRacerRunAcceleration * 0.2f;
 	}
-	if (p_racer->m_runSpeed < g_mechRacerMinimumRunSpeed) {
-		p_racer->m_runSpeed = g_mechRacerMinimumRunSpeed;
-		SetLegoMechRacerAction(p_racer, 6);
+	if (m_runSpeed < g_mechRacerMinimumRunSpeed) {
+		m_runSpeed = g_mechRacerMinimumRunSpeed;
+		SetAction(6);
 	}
-	DecompThiscallFunctionVoid(&SetFoyerAnimationLayerValues, p_racer->m_animation, 1, FloatWord(p_racer->m_runSpeed), FloatWord(p_racer->m_runBlend), 0);
-	if (p_racer->m_runSpeed > 0.0f) {
-		DecompThiscallFunctionVoid(&UpdateCharacterFootstepAudio, p_racer->m_body, 1);
+	DecompThiscallFunctionVoid(
+		&SetFoyerAnimationLayerValues,
+		m_animation,
+		1,
+		FloatWord(m_runSpeed),
+		FloatWord(m_runBlend),
+		0
+	);
+	if (m_runSpeed > 0.0f) {
+		DecompThiscallFunctionVoid(&UpdateCharacterFootstepAudio, m_body, 1);
 	}
 }
 
@@ -489,9 +511,9 @@ static const CharacterFootstepCue g_mechFootstepCues[6] = {
 // Registers the six walk sounds with the audio service for the body and sets
 // up the body's footstep cues.
 // STUB: LEGORACERS2 0x00446790
-static void LoadLegoMechRacerSounds(LegoMechRacer* p_racer)
+void LegoMechRacer::LoadSounds()
 {
-	BossWalkerBody* body = p_racer->m_body;
+	BossWalkerBody* body = m_body;
 	WalkerField<LegoU32>(body, 0x304) = 1;
 	AudioService* audio = GetAudioService(1);
 	LegoS32 index;
@@ -499,7 +521,7 @@ static void LoadLegoMechRacerSounds(LegoMechRacer* p_racer)
 		if ((g_mechFootstepAudioInitialized & (1 << index)) == 0) {
 			g_mechFootstepAudioInitialized |= 1 << index;
 			CharacterFootstepAudioDefinition* definition = &g_mechFootstepAudio[index];
-			definition->m_ownerName = p_racer->m_body->m_first;
+			definition->m_ownerName = m_body->m_first;
 			definition->m_name = CharBuffer24(g_mechFootstepNames[index]);
 			definition->m_path = CharBuffer128(g_mechFootstepPaths[index]);
 			definition->m_secondaryName = CharBuffer24("Empty");
@@ -513,12 +535,22 @@ static void LoadLegoMechRacerSounds(LegoMechRacer* p_racer)
 		}
 	}
 	for (index = 0; index < 6; index++) {
-		DecompThiscallVoid(&audio->m_vtable->m_addSource, audio, (const LegoU32*) &g_mechFootstepAudio[index], (LegoU32) p_racer->m_body, 0);
+		DecompThiscallVoid(
+			&audio->m_vtable->m_addSource,
+			audio,
+			(const LegoU32*) &g_mechFootstepAudio[index],
+			(LegoU32) m_body,
+			0
+		);
 	}
 	AudioSourceRecord** sources = &WalkerField<AudioSourceRecord*>(body, 0x30c);
 	for (index = 0; index < 6; index++) {
-		sources[index] =
-			DecompThiscall(&audio->m_vtable->m_findSource, audio, (LegoU32) p_racer->m_body, CharBuffer24(g_mechFootstepNames[index]).m_data);
+		sources[index] = DecompThiscall(
+			&audio->m_vtable->m_findSource,
+			audio,
+			(LegoU32) m_body,
+			CharBuffer24(g_mechFootstepNames[index]).m_data
+		);
 	}
 	WalkerField<LegoU32>(body, 0x308) = 6;
 	AudioSourceRecord** source = sources;
@@ -537,14 +569,17 @@ static void LoadLegoMechRacerSounds(LegoMechRacer* p_racer)
 }
 
 // Releases the six walk sounds, last first.
-// STUB: LEGORACERS2 0x00447120
-static void ReleaseLegoMechRacerSounds(LegoMechRacer* p_racer)
+// FUNCTION: LEGORACERS2 0x00447120
+void LegoMechRacer::ReleaseSounds()
 {
 	AudioService* audio = GetAudioService(1);
-	AudioSourceRecord** sources = &WalkerField<AudioSourceRecord*>(p_racer->m_body, 0x30c);
-	for (LegoS32 index = 5; index >= 0; index--) {
-		DecompThiscallVoid(&audio->m_vtable->m_releaseSource, audio, sources[index]);
-	}
+	CharacterFootstepAudioState* footsteps = &WalkerField<CharacterFootstepAudioState>(m_body, 0x304);
+	DecompThiscallVoid(&audio->m_vtable->m_releaseSource, audio, footsteps->m_sources[5]);
+	DecompThiscallVoid(&audio->m_vtable->m_releaseSource, audio, footsteps->m_sources[4]);
+	DecompThiscallVoid(&audio->m_vtable->m_releaseSource, audio, footsteps->m_sources[3]);
+	DecompThiscallVoid(&audio->m_vtable->m_releaseSource, audio, footsteps->m_sources[2]);
+	DecompThiscallVoid(&audio->m_vtable->m_releaseSource, audio, footsteps->m_sources[1]);
+	DecompThiscallVoid(&audio->m_vtable->m_releaseSource, audio, footsteps->m_sources[0]);
 }
 
 // Slowest walking pace of the Mech boss.

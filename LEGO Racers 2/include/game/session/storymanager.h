@@ -31,6 +31,7 @@ struct StoryManager {
 	void FinishSecondarySelection();                                           // 0x004117f0
 	void SetExitAction(LegoU32 p_action);                                      // 0x00411e90
 	LegoBool32 ActivateCheat(LegoU32 p_cheat);                                 // 0x00411eb0
+	void GetFoyerTarget(LegoS32* p_sceneNameIndex, LegoS32* p_objectStateIndex); // 0x00411d40
 
 	StorySession m_current;        // +0x0000, the running adventure
 	StorySession m_saved;          // +0x1e34, the copy exchanged with the saved game

@@ -27,7 +27,7 @@
 #include <string.h>
 
 GameObject* __cdecl FindGameObjectByName(const LegoChar* p_name, LegoU32 p_unused, const LegoU32* p_typeMask); // 4a37f0
-void __fastcall ToggleGameObjectFlag(LegoU32* p_mask, void*, LegoU32 p_bitIndex);                              // 4a3a60
+void __fastcall ToggleGameObjectFlag(LegoU32* p_mask, void*, LegoU8 p_bitIndex);                               // 4a3a60
 void __fastcall FUN_004b60c0(void* p_this, void*, void* p_entry); // registers an AI section with its supervisor
 
 struct AIObjectDispatch {

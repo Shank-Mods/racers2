@@ -301,8 +301,8 @@ public:
 		const LegoChar* p_path,
 		LegoU32 p_resourceKind,
 		LegoS32 p_resourceIndex,
-		LegoU32 p_createMode,
-		LegoU16 p_referenceType
+		LegoS32 p_createMode,
+		LegoS32 p_referenceType
 	);
 	RendererResourceCacheEntry* FindOrAllocateTextureResource(const LegoChar* p_path, LegoBool32 p_loadNow);
 	LegoS32 AddTextureReference(void* p_resource, LegoU16 p_resourceType);

@@ -1,14 +1,14 @@
 #include "frontend/preview/cardisplay.h"
 
+#include "core/strings/charbuffer128.h"
 #include "decompconstruct.h"
 #include "frontend/preview/cardisplaybrick.h"
-
-#include "core/strings/charbuffer128.h"
 #include "frontend/preview/menucarpreviewtuning.h"
 #include "game/character/characterpartpreset.h"
 #include "game/objects/gamemanager.h"
 #include "game/objects/gameobjectdispatch.h"
 #include "game/objects/gameobjectfactoryregistry.h"
+#include "game/objects/gameobjectflags.h"
 #include "game/objects/gameobjectgeometry.h"
 #include "game/objects/gameobjectmodelbinding.h"
 #include "game/objects/gametemplateinstance.h"
@@ -154,7 +154,7 @@ void* __fastcall FindCarDisplayModelResource(const LegoU8*, void*, LegoU32, Lego
 static GameObject* __fastcall CarDisplayNameDestroy(GameObject*, void*, LegoU32);
 static void __fastcall DestructCarDisplayNameObject(GameObject*, void*);
 static void __fastcall CarDisplayNameInitialize(GameObject*, void*);
-static LegoU32 __fastcall CarDisplayNameUpdate(GameObject*, void*, LegoU32);
+static LegoU32 __fastcall CarDisplayNameUpdate(GameObject*, void*, LegoFloat);
 static void __fastcall CarDisplayNameRemove(GameObject*, void*);
 static void __fastcall CarDisplayNameDraw(GameObject*, void*);
 GameObject* __fastcall CarDisplayModelDestroy(GameObject*, void*, LegoU32);
@@ -470,7 +470,7 @@ static void __fastcall CarDisplayNameInitialize(GameObject* p_object, void*)
 	*(void**) ((LegoU8*) p_object + 0xd8) = resource;
 	// Retail 0x4039c0 obtains the initial resource through 0x4037e0, stores it
 	// at +0xd4/+0xd8 and then enters the ordinary removal-state transition.
-	MarkCarDisplayObjectForRemoval(p_object);
+	((CarDisplayNameObject*) p_object)->MarkCarDisplayObjectForRemoval();
 }
 
 // FUNCTION: LEGORACERS2 0x00403a30
@@ -486,21 +486,20 @@ static void __fastcall CarDisplayNameRemove(GameObject* p_object, void*)
 extern const LegoFloat g_carDisplayBrickPhaseTime;
 
 // STUB: LEGORACERS2 0x00403a50
-static LegoU32 __fastcall CarDisplayNameUpdate(GameObject* p_object, void*, LegoU32 p_delta)
+static LegoU32 __fastcall CarDisplayNameUpdate(GameObject* p_object, void*, LegoFloat p_delta)
 {
 	CarDisplayNameObject* name = (CarDisplayNameObject*) p_object;
 	if ((name->m_state & 0x80) != 0) {
 		if ((8 & name->m_flags) == 0) {
-			name->m_flags |= 8;
+			HideGameObject(name);
 		}
 	}
-	else if ((name->m_flags & 8) != 0) {
-		name->m_flags = (name->m_flags & ~8u) | 0x02000000;
+	else {
+		ShowGameObject(name);
 	}
 	if (name->m_state & 0x100) {
 		if ((!name->m_landingFits || fabs(name->m_height - name->m_targetLow) >= 0.01f)) {
-			LegoFloat step;
-			memcpy(&step, &p_delta, sizeof(step));
+			LegoFloat step = p_delta;
 			if (step > name->m_phaseRemaining) {
 				step = name->m_phaseRemaining;
 			}
@@ -575,31 +574,22 @@ static void __fastcall CarDisplayNameDraw(GameObject* p_object, void*)
 
 // Puts the brick back on show (PS2 cLegoBrickObject::Activate): marks it in
 // use and picked out (state 0x30), with no bricks on top of it.
-// STUB: LEGORACERS2 0x00403d10
-void PrepareCarDisplayObject(GameObject* p_object)
+// FUNCTION: LEGORACERS2 0x00403d10
+void CarDisplayNameObject::PrepareCarDisplayObject()
 {
-	CarDisplayNameObject* brick = (CarDisplayNameObject*) p_object;
-	brick->m_state |= 0x30;
-	brick->m_bricksAbove = 0;
-	if ((p_object->m_flags & 8) != 0) {
-		p_object->m_flags = (p_object->m_flags & ~8) | 0x02000000;
-	}
-	p_object->m_flags &= ~4;
+	m_state |= 0x30;
+	m_bricksAbove = 0;
+	ShowGameObject(this);
+	ClearGameObjectFlag(this, 4);
 }
 
-// STUB: LEGORACERS2 0x00403d50
-void MarkCarDisplayObjectForRemoval(GameObject* p_object)
+// FUNCTION: LEGORACERS2 0x00403d50
+void CarDisplayNameObject::MarkCarDisplayObjectForRemoval()
 {
-	LegoU32* state = (LegoU32*) ((LegoU8*) p_object + 0xb4);
-	*state &= ~0x10;
-	LegoU32* flags = &p_object->m_flags;
-	if (!(*flags & 8)) {
-		*flags |= 8;
-	}
-	if (0 == (*flags & 4)) {
-		*flags |= 4;
-	}
-	UpdateCarDisplayRemovalState(p_object);
+	m_state &= ~0x10;
+	HideGameObject(this);
+	SetGameObjectFlag(this, 4);
+	UpdateCarDisplayRemovalState();
 }
 
 // Picks the brick out in the builder (state 0x20).
@@ -610,19 +600,15 @@ void CarDisplayNameObject::HighlightCarDisplayBrick()
 }
 
 // Clears the builder's pick-out and shows the brick only while in use.
-// STUB: LEGORACERS2 0x00403db0
-void UpdateCarDisplayRemovalState(GameObject* p_object)
+// FUNCTION: LEGORACERS2 0x00403db0
+void CarDisplayNameObject::UpdateCarDisplayRemovalState()
 {
-	LegoU32* modelFlags = (LegoU32*) ((LegoU8*) p_object + 0xb4);
-	LegoU32 previous = *modelFlags;
-	*modelFlags &= ~0x20;
-	if (previous & 0x10) {
-		if (p_object->m_flags & 8) {
-			p_object->m_flags = 0x02000000 | (p_object->m_flags & ~8u);
-		}
+	m_state &= ~0x20;
+	if (m_state & 0x10) {
+		ShowGameObject(this);
 	}
 	else {
-		p_object->m_flags |= 8;
+		HideGameObject(this);
 	}
 }
 
@@ -1064,7 +1050,7 @@ void CarDisplay::UpdateCarDisplayChoice(
 		const GameTemplateInstanceTargetDispatch* dispatch = target->m_dispatch;
 		DecompThiscallVoid(&dispatch->m_setPosition, target, &position);
 		DecompThiscallVoid(&dispatch->m_setOrientation, target, p_rotation);
-		PrepareCarDisplayObject(name);
+		((CarDisplayNameObject*) name)->PrepareCarDisplayObject();
 	}
 
 	LegoS32 tuningIndex = (LegoS32) p_choiceRecord[2];
@@ -1072,7 +1058,7 @@ void CarDisplay::UpdateCarDisplayChoice(
 		tuningIndex = 0;
 	}
 	for (LegoS32 partIndex = 0; partIndex < 36; ++partIndex) {
-		((GameObject*) m_parts[partIndex])->m_flags |= 8;
+		HideGameObject((GameObject*) m_parts[partIndex]);
 	}
 	const LegoS32 groupCount = (LegoS32) g_characterPartPresets[tuningIndex].m_kind;
 	if (groupCount < 9) {
@@ -1138,7 +1124,7 @@ void CarDisplay::Reset()
 	}
 
 	for (LegoS32 nameIndex = m_activeCount - 1; nameIndex >= 0; --nameIndex) {
-		MarkCarDisplayObjectForRemoval((GameObject*) m_nameObjects[nameIndex]);
+		((CarDisplayNameObject*) m_nameObjects[nameIndex])->MarkCarDisplayObjectForRemoval();
 	}
 	m_activeCount = 0;
 	m_selectedChoice = 0;

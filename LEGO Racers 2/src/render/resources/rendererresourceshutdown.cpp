@@ -55,8 +55,10 @@ void DisplayRenderer::ShutdownResources()
 	m_bucketedDraws.ReleaseStorage();
 	MemoryHeap* heap = GetMemoryHeap();
 	heap->Free(m_resourceLookup);
-	GetMemoryHeap()->Free(m_resources0xa0);
-	GetMemoryHeap()->Free(m_resources0x98);
+	heap = GetMemoryHeap();
+	heap->Free(m_resources0xa0);
+	heap = GetMemoryHeap();
+	heap->Free(m_resources0x98);
 	FreeHeapMemory(m_resourceCache);
 	FreeHeapMemory(m_resourceReferences);
 	FreeHeapMemory(m_auxiliaryResources);
