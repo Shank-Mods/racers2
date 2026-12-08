@@ -4159,7 +4159,106 @@ freezing at race start, end and in battle and bonus games, and the free
 paths (world, renderer buffers, terrain, shadows, animation players, model
 skin, file open).
 
+### Round 10 (2026-12-08)
+
+Built on 41ccafd6. Scratch in `E:\lr2-work\handmatch10` (`scr` holds round
+9's helpers plus the new ones below). **Exact (non-STUB) 3330 -> 3334;
+compare.py 3354/6613 -> 3358/6613 ("Verified 2565 implemented FUNCTION
+claims: 2544 exact" -> "2569 ...: 2548 exact", 21 reviewed near matches
+both times).** compare.py exit 0 and compare_progress 3016/3016 after every
+batch; portable_check clean (clang-cl 573/576, avr32-g++ 511/576, render
+without the SDK 104/104).
+
+New helpers (scr):
+- `memscan.py`: the membership sweep. Each STUB/FUNCTION with a PS2 pair is
+  classified by PS2 kind (method or free), our kind (member, bridge, free)
+  and whether retail reads ECX at entry; output `memscan.txt`.
+- `bridgecalls.py`: direct NULL-EDX call sites per bridge.
+- `mem2.py OLD CLASS NEW HEADER [--inc] [--cast] [--anchor]`: bridge to
+  member, callers rewritten, forward declarations dropped; aborts when the
+  bridge's address is taken (dispatch tables) or its name appears elsewhere.
+- `trywt.py`: scores the changed units at HEAD and in the working tree, with
+  aliases for renamed symbols (`aliases.txt`, mangled-name prefixes).
+- `incvar.py` / `hdrpos2.py`: score a function for a list of include
+  variants / declaration positions.
+- `flagdiff.py`: retail vs draft byte-compare counts per function.
+- `ren.py` / `ren1.sh`: class rename + commit; `objcmpren.py`: objcmp with
+  the renamed classes mapped back in symbol names.
+
+**Task 1, membership sweep.** memscan.py over the paired functions:
+
+| Class | high | medium | low |
+| --- | --- | --- | --- |
+| make-member (our bridge/free, PS2 method, ECX read) | 82 | 262 | 143 |
+| member-other-class (our member of a different class) | 66 | 371 | 347 |
+| member-no-ecx (PS2 method, retail ignores ECX) | 8 | 14 | 22 |
+| member-but-free (our member, PS2 free) | 1 | | |
+
+Most make-member call sites already use DecompThiscallFunction, so the
+conversion is often worth only +0.3; the gains come where callers passed
+NULL EDX directly. Converted (all measured, file-level no drops):
+DisplayRenderer::GetZOrder (two overloads, PS2 cRenderer::GetZOrder; the
+point overload exact), MenuManager PushActionState / BeginChoice /
+UpdateCurrentAction / BeginTransition, FoyerManager ResetInputMode /
+ExitScene / ApplySceneOverlay / SetSceneTransition / NotifyStorySceneStarted
+(StorySession::PlayStoryContinuationScript exact once written with a
+`played` flag), NpcTextManager ClearText / ClearTextOfType / SetText /
+SetFade, StoryManager ResetFoyerSceneState (PS2 TeleportToWorld, 35.1 ->
+37.8) / CompleteFoyerSessionTransition (AtJumpPointNotTeleporting),
+WeaponBloodhound SelectBloodhoundTarget / FollowBloodhoundRoute /
+HomeBloodhound (65.5 -> 74.1). DrawWeaponCorkscrew 50.0 -> 96.6 (trail
+pointer read before DrawChild). Tried and left: NpcTextManager
+ShowNpcHelpText (SelectBodyPart -0.6), SecondaryManager::SetRaceData
+(PrepareSecondarySessionPlayers itself 13.1 -> 10.7). Not tried: the
+AnimMaster bridges (float arguments passed as words), CinematicSpline
+::GetPoint, the bonus-game constructors (need real constructors).
+
+**Task 2, flags.** Retail's byte compare (`and reg, f; cmp reg8, f`) comes
+from `(x & f) == f` / `!= f` written directly, for any object, so no new
+helper header was needed. RendererTextureRecord::ReleaseTexture (flag 8 of
++0x9c) is in line in the texture-record loops: an inline member in
+`render/resources/renderertexturerelease.h` (in rendererrecords.h the extra
+body flipped a register tie in LoadMenuBoxTextures). ReleaseTextureRecord
+and ReleaseDeviceResources exact; RefreshTextureFormats 13.4 -> 17.2; the
+retail out-of-line copy 0x004dbfb0 (called once by RefreshTextureFormats)
+is no longer emitted, so its STUB reads 0. ResetFoyerSceneEvent uses
+SetGameObjectFlag (62.5 -> 66.7).
+
+**Task 3, class renames** (PS2 names, one mechanical commit each; the
+definition carries a `// PS2 X; called Y before round 10.` line; objcmp
+with the names mapped back: 0 of 576 objects differ; compare.py counts
+unchanged): ControllerEventRecordTable -> OverlayTextureManager,
+FoyerAnimationController -> AnimMaster, CharacterVisual -> LegoMiniFig,
+SecondaryCharacterSelector -> CharacterBuilderManager, SecondaryCarSelector
+-> CarBuilderManager, SelectionGrid -> ScrollingMenu, NetworkAppLayer ->
+NetworkControl, FileManager -> FileCat. File names are unchanged. Left:
+GameController / GameManager (name clash, gamemanager.h), TerrainObject
+(two PS2 candidates), ScreenPrinter (no high-confidence method).
+
+Behaviour changes: none intended. Members replace bridges with the same
+body; ReleaseTexture releases the handle in both flag branches as before;
+PlayStoryContinuationScript returns the same values. The playtest fixes
+were not touched. Worth a look in game: the menus (push/choice/transition),
+the foyer (scene exit, overlays, story scenes, jump-point questions and
+teleport movies), NPC text boxes, the bloodhound weapon's targeting and
+homing, the corkscrew trail, texture release on device reset / mode change,
+and the foyer reset events.
+
 ## Patterns (apply them to other drafts)
+
+- **Class renames touch reccmp's csv files** (round 10): mangled names in
+  reccmp/folded-functions.csv and reccmp/compiler-globals.csv (static
+  guards) carry the class name; compare.py fails (KeyError) or scores the
+  function lower until they are updated.
+- **An inline body in a common header can move register ties** (round 10):
+  give a new inline helper its own header, included only where it is used.
+  renderer.h edits still flip LoadCharacterFaceTextures; the include choice
+  in controllernpcportraits.cpp is its tie-break (scratch `incvar.py`).
+- **The single-unit scorer finds functions by line** (round 10): after
+  deleting or moving lines in a file, other functions in it read 0 until a
+  full build; keep line counts or rebuild before judging.
+- **Bridges whose address is taken stay bridges** (round 10): dispatch
+  tables (`&Name`) need the free `__fastcall` form.
 
 - **PS2 class method + ECX at entry = member** (round 9): when the PS2 name
   is `Name__<n>Class...` and retail reads ECX first, write the function as
@@ -4253,7 +4352,8 @@ skin, file open).
   reccmp/strings.csv when it occurs once in retail.
 - **Header edits and LoadCharacterFaceTextures.** Since round 19 the
   loader has its own file (controllernpcportraits.cpp) and no longer moves
-  with secondarymanagerlifecycle.cpp or renderer.h edits.
+  with secondarymanagerlifecycle.cpp edits; new DisplayRenderer members in
+  renderer.h can still flip it (round 10, see above).
 - **EDX: slot calls gain, direct calls lose** (round 19): convert dispatch
   slot calls with DecompThiscall; direct __fastcall helper calls mostly get
   worse with DecompThiscallFunction. Measure each.
