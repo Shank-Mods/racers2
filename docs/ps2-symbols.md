@@ -23,18 +23,19 @@ The executable itself is not part of this repository.
 ## Name map
 
 [`research/ps2-symbols/ps2-name-map.csv`](../research/ps2-symbols/ps2-name-map.csv)
-pairs **1,991 PC functions** with PS2 symbols (methods of 296 classes). Each
+pairs **1,989 PC functions** with PS2 symbols (methods of 298 classes). Each
 row gives the PC address, the name currently used in this repository, the PS2
 address and symbol, a readable `Class::Method`, a confidence grade and the
 evidence.
 
 Coverage worth noting:
 
-- 228 of the PC functions have no descriptive name yet (88 of them graded high).
-- 191 of the PC functions are not in `reccmp/function-inventory.csv`: they are
-  reached only through a vtable slot or a direct call and the inventory folds
-  them into the preceding entry. About 40 are `InitialiseObject` methods that
-  sit directly behind the class constructor or destructor (for example
+- 233 of the PC functions have no descriptive name yet (91 of them graded high).
+- 198 of the PC functions are not in `reccmp/function-inventory.csv`: they are
+  reached only through a vtable slot, a direct call or after the final return
+  of the preceding entry, and the inventory folds them into that entry. About
+  40 are `InitialiseObject` methods that sit directly behind the class
+  constructor or destructor (for example
   `cLapTimerManager::InitialiseObject` at `0x004c1a60`, inside the entry at
   `0x004c1a10`).
 - Several current guesses differ from the originals, e.g.
@@ -61,12 +62,14 @@ Coverage worth noting:
    Iterated to convergence. (`namematch.py`)
 4. **Structure** (`structmatch.py`), iterated with call-graph propagation until
    nothing changes:
-   - *Function boundaries.* Direct call targets and vtable slots that the
-     inventory lacks are added as PC function starts. An anchor whose strings
-     turn out to live in such a split-off piece moves to it (40 anchors moved;
+   - *Function boundaries.* Direct call targets, vtable slots and code that
+     follows a final `ret`/`jmp` plus alignment padding (and is not reached by
+     an earlier branch) are added as PC function starts when the inventory
+     lacks them. An anchor whose strings
+     turn out to live in such a split-off piece moves to it (43 anchors moved;
      before, these named the constructor or destructor in front).
    - *Vtables.* The 345 PS2 `__vt__` tables (two header words, then slots in
-     declaration order; a zero slot is a pure virtual) are paired with the 394
+     declaration order; a zero slot is a pure virtual) are paired with the 399
      PC tables (`.rdata` runs of code pointers that some function stores into
      an object; zero slots are `_purecall`). A table pair is anchored by agreeing
      slots weighted by how few tables share the slot function, by a matching
@@ -74,7 +77,7 @@ Coverage worth noting:
      it, or by its override pattern: exactly one same-length PC table agrees
      with every known slot, or (tolerating up to two platform differences) the
      table's own functions sit within 4 KB of the class's other paired methods
-     and no other candidate comes close. 125 PS2 tables are anchored. Every
+     and no other candidate comes close. 129 PS2 tables are anchored. Every
      slot of every anchored table then votes; a slot pair is kept only if all
      votes agree in both directions, so bodies the PC linker folded (e.g. one
      `return 0` shared by many classes) are never named. A slot of a table
@@ -93,28 +96,28 @@ Coverage worth noting:
 
 | Grade | Pairs | Before | Rule |
 | --- | ---: | ---: | --- |
-| high | 321 | 174 | a shared string or three rare constants; a vtable slot of a table with two or more independent confirmations (or confirmed by two tables); a constructor/destructor of such a table |
-| medium | 947 | 301 | other anchors and vtable slots; same-class source-order gaps; call-graph pairs with two or more votes or found in the first three rounds |
-| low | 723 | 260 | later single-vote call-graph pairs, and any pair far from the rest of its class |
+| high | 322 | 174 | a shared string or three rare constants; a vtable slot of a table with two or more independent confirmations (or confirmed by two tables); a constructor/destructor of such a table |
+| medium | 954 | 301 | other anchors and vtable slots; same-class source-order gaps; call-graph pairs with two or more votes or found in the first three rounds |
+| low | 713 | 260 | later single-vote call-graph pairs, and any pair far from the rest of its class |
 
-By evidence: 182 string/constant anchors, 314 vtable slots, 82
-constructors/destructors, 298 source-order gaps, 1,112 call-graph pairs, 1 global.
+By evidence: 184 string/constant anchors, 326 vtable slots, 83
+constructors/destructors, 288 source-order gaps, 1,107 call-graph pairs, 1 global.
 
 Checks:
 
 - **Hold-out.** Hiding 30% of the string anchors (three random draws, 52 each)
-  and re-deriving them: vtable slots re-paired 23 of 23 correctly, source-order
-  gaps 15 of 15, call-graph propagation 61 of 65 (the four misses are
+  and re-deriving them: vtable slots re-paired 24 of 24 correctly, source-order
+  gaps 14 of 14, call-graph propagation 63 of 67 (the four misses are
   single-vote pairs, graded low). Run with `structmatch.py ... --holdout 0.3`.
 - **Class locality.** Methods of one PS2 class should land close together on
-  PC. 3.0% of matched methods fall more than 32 KB from their class median;
+  PC. 2.9% of matched methods fall more than 32 KB from their class median;
   those are graded low.
 - **Name agreement.** Where the repository already has a descriptive name, the
   PS2 name shares a word with it in 86% of high, 79% of medium and 77% of low
   pairs. Disagreement mostly reflects differing names (`cFileCat` vs
   `FileManager`) rather than wrong pairs, but it also exposed real errors: of
-  the 174 earlier high pairs, 40 named the constructor or destructor in front
-  of the true function (see *Function boundaries*), and four earlier pairs
+  the 174 earlier high pairs, 43 named the constructor, destructor or other
+  function in front of the true one (see *Function boundaries*), and four earlier pairs
   contradicted a vtable slot and were dropped (e.g. `cBonusGameManager::
   UpdateObject` had been given the `ShutDownObject` slot).
 

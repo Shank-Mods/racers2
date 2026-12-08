@@ -184,10 +184,42 @@ class Pc:
         found = set(self.extra)
         for b, cs in self.calls.items():
             found.update(c for c in cs if 0x401000 <= c < self.GAME_END and c not in self.size)
+        found |= self._tails()
         self.added_starts = found
         self._layout(sorted(set(self.inventory) | found))
         self._decode()
         self._vtables()
+
+    def _tails(self):
+        """Code after a final ret/jmp and alignment padding, never reached by a
+        branch from before it: the start of a function the inventory lacks."""
+        xd = capstone.Cs(capstone.CS_ARCH_X86, capstone.CS_MODE_32)
+        xd.detail = True
+        out = set()
+        for a in self.game:
+            code = self.read(a, self.size[a])
+            if not code:
+                continue
+            targets = set()
+            end = a + len(code)
+            switch = False
+            for ins in xd.disasm(code, a):
+                m = ins.mnemonic
+                if m.startswith('j') and ins.operands and ins.operands[0].type == cx.X86_OP_IMM:
+                    targets.add(ins.operands[0].imm & 0xffffffff)
+                elif m == 'jmp' and ins.operands and ins.operands[0].type == cx.X86_OP_MEM:
+                    switch = True
+                if switch:
+                    break
+                nxt = ins.address + ins.size
+                if (m.startswith('ret') or m == 'jmp') and nxt < end:
+                    p = nxt
+                    while p < end and code[p - a] in (0xcc, 0x90):
+                        p += 1
+                    if p < end and p % 16 == 0 and p > nxt and not any(t >= p for t in targets):
+                        out.add(p)
+                        break
+        return out
 
     def _layout(self, starts):
         self.starts = starts

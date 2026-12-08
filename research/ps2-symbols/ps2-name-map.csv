@@ -170,11 +170,8 @@ pc_address,pc_current_name,ps2_address,ps2_symbol,ps2_name,confidence,evidence
 0x0040f390,,0x002b5ad0,GetObjectSize__19cStartLightsManagerFv,StartLightsManager::GetObjectSize,high,"vtable slot of 19cStartLightsManager (1 table, support 2); PC function not in the inventory"
 0x0040f3c0,DestructStartLightsManager,0x002b3ef0,__dt__19cStartLightsManagerFv,StartLightsManager::__dt,high,destructor storing vtable 0x0052f8ac (table support 2)
 0x0040f3d0,,0x002b3f50,InitialiseObject__19cStartLightsManagerFv,StartLightsManager::InitialiseObject,high,shared-constants: Game Data\Common\Effects\Common\Textures\flare01.tga; Start Light Source (moved from merged entry 0x0040f3c0); PC function not in the inventory
-0x0040f740,FUN_0040f740,0x002b4350,InitialiseObject__11cPointLightFv,PointLight::InitialiseObject,low,"call-graph (structural round 2, 1 vote)"
 0x0040f790,RemoveStartLightsManager,0x002b43c0,ShutDownObject__19cStartLightsManagerFv,StartLightsManager::ShutDownObject,high,"vtable slot of 19cStartLightsManager (1 table, support 2)"
 0x0040f7e0,StartLightsManager::LoadSounds,0x002b44b0,LoadStartSounds__19cStartLightsManagerFv,StartLightsManager::LoadStartSounds,high,shared-constants: Game Data\sounds\common\321.vag; Game Data\sounds\common\Go.vag
-0x0040fb70,StartLightsManager::FreeSounds,0x002b4930,RemoveStartSounds__19cStartLightsManagerFv,StartLightsManager::RemoveStartSounds,medium,source order: only unpaired functions between LoadStartSounds__19cStartLightsManagerFv and UpdateObject__19cStartLightsManagerFf
-0x0040fbc0,StartLightsManager::Begin,0x002b49a0,Begin__19cStartLightsManagerFi,StartLightsManager::Begin,medium,source order: only unpaired functions between LoadStartSounds__19cStartLightsManagerFv and UpdateObject__19cStartLightsManagerFf
 0x0040fdd0,,0x002b4ba0,UpdateObject__19cStartLightsManagerFf,StartLightsManager::UpdateObject,high,"vtable slot of 19cStartLightsManager (1 table, support 2); PC function not in the inventory"
 0x00410040,StartLightsManager::Reset,0x002b5900,End__12cStartOfRaceFv,StartOfRace::End,low,"call-graph (structural round 2, 1 vote)"
 0x00410090,StartLightsManager::SetLight,0x002b4e70,SetLightColour__19cStartLightsManagerFi18eStartLightsColour,StartLightsManager::SetLightColour,low,"call-graph (structural round 1, 1 vote)"
@@ -578,11 +575,8 @@ pc_address,pc_current_name,ps2_address,ps2_symbol,ps2_name,confidence,evidence
 0x0043b070,UpdateFoyerSceneSelection,0x00295c00,SetBossGate__13cFoyerManagerFv,FoyerManager::SetBossGate,high,shared-constants: boss_barrier; boss_barrier2
 0x0043b1f0,SetFoyerSceneParameter,0x00295e80,SetChallengePositions__13cFoyerManagerFi,FoyerManager::SetChallengePositions,high,shared-constants: intro2_sparkypos
 0x0043b550,,0x00351610,InitialiseObject__12cGoldenBrickFv,GoldenBrick::InitialiseObject,high,shared-constants: Golden brick dust particles; game data\arctic\textures\snowflakes\snowflake2.tga; game data\common\models\Pickups\gbshard_01.MD2 (moved from merged entry 0x0043b4e0); PC function not in the inventory
-0x0043b8a0,DestroyGameObjectModelBinding,0x0030c560,__dt__14cRenderTerrainFv,RenderTerrain::__dt,low,"call-graph (structural round 4, 1 vote)"
+0x0043b8a0,DestroyGameObjectModelBinding,0x0030c560,__dt__14cRenderTerrainFv,RenderTerrain::__dt,low,"call-graph (structural round 5, 1 vote)"
 0x0043bcb0,GetFoyerSceneRandomUnit,0x0026b370,rand__11cRandqfloatFv,Randqfloat::rand,low,"call-graph (structural round 1, 1 vote)"
-0x0043bce0,,0x00352000,Render__12cGoldenBrickFv,GoldenBrick::Render,low,"call-graph (structural round 5, 1 vote); PC function not in the inventory"
-0x0043bee0,RenderGoldenBrickDust,0x003522b0,RenderDirectly__12cGoldenBrickFPv,GoldenBrick::RenderDirectly,medium,source order: only unpaired function between Render__12cGoldenBrickFv and RenderShard__12cGoldenBrickFRC6VectorRC10QuaternionP6cModel
-0x0043c060,DrawGoldenBrickShard,0x00352540,RenderShard__12cGoldenBrickFRC6VectorRC10QuaternionP6cModel,GoldenBrick::RenderShard,low,"call-graph (structural round 4, 1 vote)"
 0x0043c190,RestoreSecondaryBonusObject,0x00352830,GoldenBrickCollected__12cGoldenBrickFv,GoldenBrick::GoldenBrickCollected,low,"call-graph (round 10, 1 vote)"
 0x0043c2f0,InitializeFoyerHotSpot,0x00296340,InitialiseObject__13cFoyerHotSpotFv,FoyerHotSpot::InitialiseObject,medium,"vtable slot of 13cFoyerHotSpot (1 table, support 1)"
 0x0043c310,RemoveFoyerHotSpot,0x00296380,ShutDownObject__13cFoyerHotSpotFv,FoyerHotSpot::ShutDownObject,medium,"vtable slot of 13cFoyerHotSpot (1 table, support 1)"
@@ -594,11 +588,14 @@ pc_address,pc_current_name,ps2_address,ps2_symbol,ps2_name,confidence,evidence
 0x0043cc80,CollisionSfxManager::Remove,0x00369c70,ShutDownObject__20cCollisionSFXManagerFv,CollisionSFXManager::ShutDownObject,high,"vtable slot of 20cCollisionSFXManager (1 table, support 2)"
 0x0043d720,ConstructReverbManager,0x00356770,__ct__18cReverbAreaManagerFP12sInitCObject,ReverbAreaManager::__ct,medium,constructor storing vtable 0x00531248 (table support 0)
 0x0043d750,ReverbManager::Reset,0x00356820,Reset__18cReverbAreaManagerFv,ReverbAreaManager::Reset,low,"call-graph (structural round 3, 1 vote)"
+0x0043d7b0,ReverbManager::Configure,0x00356880,SetDefaultsAndInitialise__18cReverbAreaManagerFiff,ReverbAreaManager::SetDefaultsAndInitialise,medium,"call-graph (structural round 3, 2 votes)"
 0x0043d8d0,ReverbManager::Update,0x00356980,UpdateObject__18cReverbAreaManagerFf,ReverbAreaManager::UpdateObject,medium,"vtable slot of 18cReverbAreaManager (1 table, support 0)"
 0x0043dad0,ReverbManager::SelectCameraVolume,0x00356d60,EnterArea__18cReverbAreaManagerFiP11cReverbArea,ReverbAreaManager::EnterArea,medium,source order: only unpaired functions between UpdateObject__18cReverbAreaManagerFf and ExitPauseMode__18cReverbAreaManagerFv
 0x0043db30,ReverbManager::ResetCameraVolume,0x00356df0,LeaveArea__18cReverbAreaManagerFii,ReverbAreaManager::LeaveArea,medium,source order: only unpaired functions between UpdateObject__18cReverbAreaManagerFf and ExitPauseMode__18cReverbAreaManagerFv
 0x0043dba0,ReverbManager::DisableOutput,0x00356e80,EnterPauseMode__18cReverbAreaManagerFv,ReverbAreaManager::EnterPauseMode,medium,source order: only unpaired functions between UpdateObject__18cReverbAreaManagerFf and ExitPauseMode__18cReverbAreaManagerFv
 0x0043dbc0,ReverbManager::RestoreOutput,0x00356ec0,ExitPauseMode__18cReverbAreaManagerFv,ReverbAreaManager::ExitPauseMode,low,"call-graph (structural round 1, 1 vote)"
+0x0043dd60,InitializeReverbSettingsObject,0x00357410,InitialiseObject__11cReverbInitFv,ReverbInit::InitialiseObject,low,"call-graph (structural round 4, 1 vote)"
+0x0043dda0,RemoveReverbSettingsObject,0x00357490,ShutDownObject__11cReverbInitFv,ReverbInit::ShutDownObject,medium,"vtable slot of 11cReverbInit (1 table, support 1)"
 0x0043e0e0,ConstructLegoBergRacer,0x00360470,__ct__14cLegoBergRacerFP14sInitLegoRacer,LegoBergRacer::__ct,medium,constructor storing vtable 0x005313c4 (table support 1)
 0x0043e100,,0x003604b0,InitialiseObject__14cLegoBergRacerFv,LegoBergRacer::InitialiseObject,high,shared-constants: RUN_LOOP; cBergAIObject; game data\common\effects\shadow\mini_shadow.tga (moved from merged entry 0x0043e0e0); PC function not in the inventory
 0x0043e330,RemoveLegoBergRacer,0x00360730,ShutDownObject__14cLegoBergRacerFv,LegoBergRacer::ShutDownObject,medium,"vtable slot of 14cLegoBergRacer (1 table, support 1)"
@@ -620,7 +617,6 @@ pc_address,pc_current_name,ps2_address,ps2_symbol,ps2_name,confidence,evidence
 0x0043f520,CarBrickManager::ReattachLastBrick,0x00293220,AttatchNextBrick__16cCarBrickManagerFf,CarBrickManager::AttatchNextBrick,medium,"call-graph (structural round 2, 2 votes)"
 0x0043f560,CarBrickManager::DetachBrick,0x00293280,DetatchBrickFromCar__16cCarBrickManagerFif,CarBrickManager::DetatchBrickFromCar,medium,"call-graph (structural round 3, 2 votes)"
 0x0043f710,CarBrickManager::AttachBrick,0x00293540,AttatchBrickToCar__16cCarBrickManagerFif,CarBrickManager::AttatchBrickToCar,low,"call-graph (structural round 3, 1 vote)"
-0x0043ff70,GameObjectModelBinding::RefreshCharacterVisualModelFlags,0x00291720,UpdateShield__12cLegoMiniFigFv,LegoMiniFig::UpdateShield,low,"call-graph (structural round 3, 1 vote)"
 0x004409a0,,0x00281750,InitialiseObject__8cLegoCarFv,LegoCar::InitialiseObject,high,shared-constants: 0000c0bf; BrickLost; Car x Wheel x; ChassisBroken (moved from merged entry 0x00440980); PC function not in the inventory
 0x004425a0,RemoveLegoCar,0x00284040,UpdateObject__8cLegoCarFf,LegoCar::UpdateObject,medium,"call-graph (round 2, 1 vote)"
 0x00443360,LegoCar::CreateALegoCar,0x00284e40,CreateALegoCar__8cLegoCarFP10cLegoRacerPcRC6Vector,LegoCar::CreateALegoCar,high,shared-constants: cLegoCar; game data\objects\bricks\arctic\Chassis\arctic buggy chassis.MD2
@@ -978,10 +974,24 @@ pc_address,pc_current_name,ps2_address,ps2_symbol,ps2_name,confidence,evidence
 0x0046a500,CarDisplay::UpdateCarDisplayChoice,0x00321aa0,BuildCar__11cCarDisplayFP21sBrickCreationWrapperRC6VectorRC10Quaternioni,CarDisplay::BuildCar,medium,source order: only unpaired functions between Initialise__11cCarDisplayFv and DestroyCar__11cCarDisplayFv
 0x0046a880,CarDisplay::Reset,0x00322060,DestroyCar__11cCarDisplayFv,CarDisplay::DestroyCar,medium,"call-graph (round 3, 1 vote)"
 0x0046a8e0,CarDisplay::ApplyCarDisplayChoice,0x00322160,SetNewCar__11cCarDisplayFP21sBrickCreationWrapperRC6VectorRC10Quaternioni,CarDisplay::SetNewCar,medium,"call-graph (structural round 1, 4 votes)"
-0x0046b470,WorldRainSystem::WorldRainSystem,0x002f1180,Initialise__10cWorldRainFv,WorldRain::Initialise,high,shared-constants: Game Data\sounds\common\weather\thund_02.vag; Game Data\sounds\common\weather\thund_03.vag; Game Data\sounds\common\weather\thund_04.vag; NON C OBJECT
+0x0046b2c0,,0x002f4290,MakeGameObj__18cRegisterWorldRainFiPv,RegisterWorldRain::MakeGameObj,medium,"vtable slot of 18cRegisterWorldRain (1 table, support 0); PC function not in the inventory"
+0x0046b470,WorldRainSystem::WorldRainSystem,0x002f10f0,__ct__10cWorldRainFP9sInitRainP7cCamera,WorldRain::__ct,high,constructor storing vtable 0x00532a28 (table support 2)
+0x0046b4d0,,0x002f1180,Initialise__10cWorldRainFv,WorldRain::Initialise,high,shared-constants: Game Data\sounds\common\weather\thund_02.vag; Game Data\sounds\common\weather\thund_03.vag; Game Data\sounds\common\weather\thund_04.vag; NON C OBJECT (moved from merged entry 0x0046b470); PC function not in the inventory
 0x0046c360,UpdateWorldRainSystem,0x002f2680,Update__10cWorldRainFv,WorldRain::Update,high,shared-constants: 52b87e3f; 8988083c; 8988883d; a69b443c
-0x0046d9e0,WorldSnowSystem::RandomOffset,0x0026b3c0,Initialise__10cWorldSnowFv,WorldSnow::Initialise,high,shared-constants: Snow particles; game data\arctic\textures\snowflakes\snowflake1.tga; game data\arctic\textures\snowflakes\snowflake2.tga
-0x0046dcd0,UpdateWorldSnowSystem,0x0026b780,Update__10cWorldSnowFv,WorldSnow::Update,low,"call-graph (structural round 1, 1 vote)"
+0x0046cad0,DrawWorldRainSystem,0x002f3410,Render__10cWorldRainFv,WorldRain::Render,high,"vtable slot of 10cWorldRain (1 table, support 2)"
+0x0046cba0,,0x002f3540,RenderDirectly__10cWorldRainFPv,WorldRain::RenderDirectly,high,"vtable slot of 10cWorldRain (1 table, support 2); PC function not in the inventory"
+0x0046d2d0,ShutdownWorldRainSystem,0x002f3c10,Shutdown__10cWorldRainFv,WorldRain::Shutdown,high,"vtable slot of 10cWorldRain (1 table, support 2)"
+0x0046d5d0,InitializeWorldRain,0x002f3e90,InitialiseObject__17cWorldRainManagerFv,WorldRainManager::InitialiseObject,low,"call-graph (structural round 1, 1 vote)"
+0x0046d730,,0x002f4190,ShutDownObject__17cWorldRainManagerFv,WorldRainManager::ShutDownObject,medium,"vtable slot of 17cWorldRainManager (1 table, support 1); PC function not in the inventory"
+0x0046d7a0,,0x0026d030,MakeGameObj__18cRegisterWorldSnowFiPv,RegisterWorldSnow::MakeGameObj,medium,"vtable slot of 18cRegisterWorldSnow (1 table, support 0); PC function not in the inventory"
+0x0046d830,WorldSnowSystem::WorldSnowSystem,0x0026b300,__ct__10cWorldSnowFP9sInitSnowP7cCamera,WorldSnow::__ct,medium,constructor storing vtable 0x00532ad8 (table support 1)
+0x0046da20,,0x0026b3c0,Initialise__10cWorldSnowFv,WorldSnow::Initialise,high,shared-constants: Snow particles; game data\arctic\textures\snowflakes\snowflake1.tga; game data\arctic\textures\snowflakes\snowflake2.tga (moved from merged entry 0x0046d9e0); PC function not in the inventory
+0x0046dcd0,UpdateWorldSnowSystem,0x0026b780,Update__10cWorldSnowFv,WorldSnow::Update,medium,"vtable slot of 10cWorldSnow (1 table, support 1)"
+0x0046e340,,0x0026c400,Render__10cWorldSnowFv,WorldSnow::Render,medium,"vtable slot of 10cWorldSnow (1 table, support 1); PC function not in the inventory"
+0x0046e3a0,,0x0026c4b0,RenderDirectly__10cWorldSnowFPv,WorldSnow::RenderDirectly,medium,"vtable slot of 10cWorldSnow (1 table, support 1); PC function not in the inventory"
+0x0046e5c0,ShutdownWorldSnowSystem,0x0026c6e0,Shutdown__10cWorldSnowFv,WorldSnow::Shutdown,medium,"vtable slot of 10cWorldSnow (1 table, support 1)"
+0x0046e9b0,InitializeWorldSnow,0x0026cc20,InitialiseObject__17cWorldSnowManagerFv,WorldSnowManager::InitialiseObject,low,"call-graph (structural round 1, 1 vote)"
+0x0046eb00,,0x0026cf20,ShutDownObject__17cWorldSnowManagerFv,WorldSnowManager::ShutDownObject,medium,"vtable slot of 17cWorldSnowManager (1 table, support 1); PC function not in the inventory"
 0x0046ec10,,0x002f4470,InitialiseObject__9cSunFlareFv,SunFlare::InitialiseObject,high,shared-constants: game data\common\effects\common\textures\flares\big_flare.tga; game data\common\effects\common\textures\flares\sml_flare.tga; game data\common\effects\common\textures\flares\sml_flare2.tga; game data\common\effects\common\textures\flares\sml_flare3.tga (moved from merged entry 0x0046ebc0); PC function not in the inventory
 0x0046f0a0,,0x002f49c0,UpdateObject__9cSunFlareFf,SunFlare::UpdateObject,medium,"vtable slot of 9cSunFlare (1 table, support 1); PC function not in the inventory"
 0x0046f130,DrawSunFlare,0x002f4a90,Render__9cSunFlareFv,SunFlare::Render,medium,"vtable slot of 9cSunFlare (1 table, support 1)"
@@ -1035,7 +1045,12 @@ pc_address,pc_current_name,ps2_address,ps2_symbol,ps2_name,confidence,evidence
 0x00475ab0,EffectFireworks::Initialize,0x00349cd0,Initialise__16cFireWorkManagerFv,FireWorkManager::Initialise,medium,source order: only unpaired function between __dt__16cFireWorkManagerFv and Shutdown__16cFireWorkManagerFv
 0x00475ad0,EffectFireworks::Shutdown,0x00349d30,Shutdown__16cFireWorkManagerFv,FireWorkManager::Shutdown,low,"call-graph (structural round 4, 1 vote)"
 0x00475b20,EffectFireworks::Draw,0x00349df0,Render__16cFireWorkManagerFv,FireWorkManager::Render,low,"call-graph (structural round 1, 1 vote)"
-0x00475c90,EffectFlameTrails::EffectFlameTrails,0x0035a230,Initialise__18cEffectFlameTrailsFv,EffectFlameTrails::Initialise,high,shared-constants: game data\common\textures\rageflame_01.tga
+0x00475c90,EffectFlameTrails::EffectFlameTrails,0x0035a1c0,__ct__18cEffectFlameTrailsFv,EffectFlameTrails::__ct,medium,constructor storing vtable 0x00532f40 (table support 1)
+0x00475ce0,,0x0035a230,Initialise__18cEffectFlameTrailsFv,EffectFlameTrails::Initialise,high,shared-constants: game data\common\textures\rageflame_01.tga (moved from merged entry 0x00475c90); PC function not in the inventory
+0x00475fe0,,0x0035a560,Shutdown__18cEffectFlameTrailsFv,EffectFlameTrails::Shutdown,medium,"vtable slot of 18cEffectFlameTrails (1 table, support 1); PC function not in the inventory"
+0x00476090,,0x0035a670,Update__18cEffectFlameTrailsFv,EffectFlameTrails::Update,medium,"vtable slot of 18cEffectFlameTrails (1 table, support 1); PC function not in the inventory"
+0x004761e0,EffectFlameTrailsDraw,0x0035a8a0,Render__18cEffectFlameTrailsFv,EffectFlameTrails::Render,medium,"vtable slot of 18cEffectFlameTrails (1 table, support 1)"
+0x00476220,EffectFlameTrailsRender,0x0035a8f0,RenderDirectly__18cEffectFlameTrailsFPv,EffectFlameTrails::RenderDirectly,medium,"vtable slot of 18cEffectFlameTrails (1 table, support 1)"
 0x00477350,EffectFlares::RemoveEffectFlare,0x0032fc10,StopFlare__13cEffectFlaresFi,EffectFlares::StopFlare,low,"call-graph (structural round 5, 1 vote)"
 0x004775a0,,0x0032dfe0,Initialise__13cGeyserObjectFv,GeyserObject::Initialise,high,shared-constants: game data\common\textures\geyser01.tga; game data\common\textures\geyser02.tga; game data\common\textures\geyser03.tga; game data\common\textures\geyser04.tga (moved from merged entry 0x00477550); PC function not in the inventory
 0x004777a0,GeyserObjectShutdown,0x0032e2c0,Shutdown__13cGeyserObjectFv,GeyserObject::Shutdown,medium,"vtable slot of 13cGeyserObject (1 table, support 1)"
@@ -1173,7 +1188,6 @@ pc_address,pc_current_name,ps2_address,ps2_symbol,ps2_name,confidence,evidence
 0x00481540,TakeWeaponFromOwner,0x002e7ea0,StealWeapon__11cLegoWeaponFv,LegoWeapon::StealWeapon,low,"call-graph (structural round 3, 1 vote)"
 0x00481570,GiveWeaponToOwner,0x002e7ef0,StealWeaponFinish__11cLegoWeaponFP10cLegoRacer,LegoWeapon::StealWeaponFinish,low,"call-graph (structural round 3, 1 vote)"
 0x004819f0,InitializeWeaponBloodhound,0x00322510,InitialiseObject__17cWeaponBloodhoundFv,WeaponBloodhound::InitialiseObject,high,shared-constants: 295c8f3e; Game Data\sounds\weapons\bhhit.vag; Game Data\sounds\weapons\csfire.vag; Game Data\sounds\weapons\loops\bhfirelp.vag
-0x00482100,RemoveWeaponBloodhound,0x00322f30,ShutDownObject__17cWeaponBloodhoundFv,WeaponBloodhound::ShutDownObject,medium,source order: only unpaired function between InitialiseObject__17cWeaponBloodhoundFv and ActivateWeapon__17cWeaponBloodhoundFP10cLegoRacer
 0x00482180,,0x00322fe0,ActivateWeapon__17cWeaponBloodhoundFP10cLegoRacer,WeaponBloodhound::ActivateWeapon,low,"call-graph (structural round 4, 1 vote); PC function not in the inventory"
 0x004821d0,,0x00323030,UseWeapon__17cWeaponBloodhoundFv,WeaponBloodhound::UseWeapon,medium,source order: only unpaired functions between ActivateWeapon__17cWeaponBloodhoundFP10cLegoRacer and UpdateObject__17cWeaponBloodhoundFf; PC function not in the inventory
 0x00482380,StopWeaponBloodhound,0x00323290,DeactivateWeapon__17cWeaponBloodhoundFv,WeaponBloodhound::DeactivateWeapon,medium,source order: only unpaired functions between ActivateWeapon__17cWeaponBloodhoundFP10cLegoRacer and UpdateObject__17cWeaponBloodhoundFf
@@ -1371,7 +1385,7 @@ pc_address,pc_current_name,ps2_address,ps2_symbol,ps2_name,confidence,evidence
 0x0049b190,LoadWorldLayer,0x0026a9f0,LoadLayerMask__10cLegoWorldFRC8String24i,LegoWorld::LoadLayerMask,medium,"call-graph (round 2, 1 vote)"
 0x0049b2e0,PopControllerSceneStack,0x0026abd0,RemoveLayerMask__10cLegoWorldFRC8String24,LegoWorld::RemoveLayerMask,low,"call-graph (structural round 1, 1 vote)"
 0x0049b340,LegoWorld::InitializeWorldObjects,0x0026ac90,InitialiseGameObjects__10cLegoWorldFff,LegoWorld::InitialiseGameObjects,low,"call-graph (structural round 3, 1 vote)"
-0x0049b4d0,RemoveControllerSceneStackObjects,0x0026aeb0,ShutdownGameObjects__10cLegoWorldFv,LegoWorld::ShutdownGameObjects,low,"call-graph (structural round 4, 1 vote)"
+0x0049b4d0,RemoveControllerSceneStackObjects,0x0026aeb0,ShutdownGameObjects__10cLegoWorldFv,LegoWorld::ShutdownGameObjects,medium,"call-graph (structural round 4, 2 votes)"
 0x0049b5d0,Application::LoadDisplayConfig,0x0026aff0,LoadConfigFile__22cLegoRacer2ApplicationFv,LegoRacer2Application::LoadConfigFile,medium,"vtable slot of 22cLegoRacer2Application (1 table, support 1)"
 0x0049b780,Application::SaveDisplayConfig,0x0026b000,SaveConfigFile__22cLegoRacer2ApplicationFv,LegoRacer2Application::SaveConfigFile,medium,"vtable slot of 22cLegoRacer2Application (1 table, support 1)"
 0x004a2130,CharBuffer24::CharBuffer24,0x00216dc0,GetcObject__7cObjectFRC8String24iP10cLayerMask,Object::GetcObject,medium,"call-graph (round 2, 4 votes)"
@@ -1395,9 +1409,9 @@ pc_address,pc_current_name,ps2_address,ps2_symbol,ps2_name,confidence,evidence
 0x004a2c40,FileManager::GetSize,0x00201fe0,GetFileSize__8cFileCatFP5cFile,FileCat::GetFileSize,medium,source order: only unpaired functions between ReadData__8cFileCatFP5cFilePvii and FileExists__8cFileCatFPCc
 0x004a2c60,FileManager::Exists,0x00202020,FileExists__8cFileCatFPCc,FileCat::FileExists,medium,"call-graph (round 3, 1 vote)"
 0x004a2d20,FileManager::SeekCurrent,0x00202170,SeekCurrent__8cFileCatFP5cFilei,FileCat::SeekCurrent,low,"call-graph (round 4, 1 vote)"
-0x004a2dd0,GetGameManager,0x00215d20,GetpObjList__11cObjectListFv,ObjectList::GetpObjList,low,"call-graph (structural round 3, 1 vote)"
+0x004a2dd0,GetGameManager,0x00215d20,GetpObjList__11cObjectListFv,ObjectList::GetpObjList,medium,"call-graph (structural round 2, 2 votes)"
 0x004a2e20,GameObject::GameObject,0x00219d10,__ct__8String24FPCc,String24::__ct,medium,"call-graph (structural round 2, 2 votes)"
-0x004a2ed0,GameObject::~GameObject,0x00216170,__dt__7cObjectFv,Object::__dt,medium,"call-graph (structural round 4, 7 votes)"
+0x004a2ed0,GameObject::~GameObject,0x00216170,__dt__7cObjectFv,Object::__dt,medium,"call-graph (structural round 4, 6 votes)"
 0x004a2f10,GameObject::Initialize,0x00216220,InitialiseObject__7cObjectFv,Object::InitialiseObject,medium,"call-graph (structural round 1, 12 votes)"
 0x004a2fe0,GameObject::Remove,0x00216380,ShutDownObject__7cObjectFv,Object::ShutDownObject,medium,"call-graph (structural round 1, 21 votes)"
 0x004a3010,GameObject::ApplyChildTransform,0x002163e0,StoreSubFrameState__7cObjectFRC6VectorRC10Quaternion,Object::StoreSubFrameState,high,"vtable slot of 10cEventList, 10cLegoRacer, 10cLegoWorld (52 tables, support 4)"
@@ -1406,7 +1420,7 @@ pc_address,pc_current_name,ps2_address,ps2_symbol,ps2_name,confidence,evidence
 0x004a3170,GameManager::ResizeObjectRegistry,0x00216630,ReallocList__11cObjectListFi,ObjectList::ReallocList,high,shared-constants: Main Object List; Main collidable List; Main physical List
 0x004a3350,GameManager::UnregisterObject,0x002168f0,RemoveObjectFromList__11cObjectListFPC7cObject,ObjectList::RemoveObjectFromList,low,"call-graph (structural round 5, 1 vote)"
 0x004a33d0,GameManager::SortObjectsByParent,0x00216970,EnsureHeirarchyOrder__11cObjectListFv,ObjectList::EnsureHeirarchyOrder,high,shared-constants: failed to find the parent object in the list!
-0x004a3780,GameManager::FindRegisteredGameObjectByName,0x0021ce00,ReassignController__17cControlInterfaceFP7cObjectP7cObjectii,ControlInterface::ReassignController,low,"call-graph (structural round 4, 1 vote)"
+0x004a3780,GameManager::FindRegisteredGameObjectByName,0x0021ce00,ReassignController__17cControlInterfaceFP7cObjectP7cObjectii,ControlInterface::ReassignController,low,"call-graph (structural round 3, 1 vote)"
 0x004a37f0,FindGameObjectByName,0x002bb4c0,AssignController__12cGameManagerFP10cLegoRacer,GameManager::AssignController,low,"call-graph (round 1, 1 vote)"
 0x004a3810,SimulationScheduler::Reset,0x00216f00,ResetTimer__23cGameLoopTimeControllerFi,GameLoopTimeController::ResetTimer,medium,"call-graph (round 1, 1 vote)"
 0x004a3840,SimulationScheduler::NeedsSimulationStep,0x0021d940,PollInputDevices__17cControlInterfaceFi,ControlInterface::PollInputDevices,low,"call-graph (round 9, 1 vote)"
@@ -1448,9 +1462,9 @@ pc_address,pc_current_name,ps2_address,ps2_symbol,ps2_name,confidence,evidence
 0x004a61d0,PhysicalLifecycleState::ResetPhysicalLifecycleState,0x00214590,InitMobilePhysics__14cMobilePhysicsFP7cObject,MobilePhysics::InitMobilePhysics,medium,"call-graph (round 3, 1 vote)"
 0x004a6440,PhysicalLifecycleState::GetCharacterContactMaterial,0x00214810,GetSurfaceProps__12cAtomPhysicsFv,AtomPhysics::GetSurfaceProps,medium,"call-graph (round 2, 1 vote)"
 0x004a64c0,PhysicalLifecycleState::UpdateAndClampVelocities,0x00286ce0,DamageCar__8cLegoCarFf,LegoCar::DamageCar,low,"call-graph (structural round 1, 1 vote)"
-0x004a7250,ModelResource::DrawModelResource,0x00209a90,Render__6cModelFR13cRenderObject,Model::Render,medium,"call-graph (structural round 3, 3 votes)"
+0x004a7250,ModelResource::DrawModelResource,0x00209a90,Render__6cModelFR13cRenderObject,Model::Render,medium,"call-graph (structural round 3, 2 votes)"
 0x004a74b0,IsLookupPointWithinRadius,0x00209df0,IsSphereClipped__14cCullingPlanesFPC6Vectorf,CullingPlanes::IsSphereClipped,low,"call-graph (structural round 4, 1 vote)"
-0x004a7510,ApplyLookupResourceState,0x00209e80,RenderDirectly__6cModelCFR13cRenderObject,Model::RenderDirectly,low,"call-graph (structural round 4, 1 vote)"
+0x004a7510,ApplyLookupResourceState,0x00209e80,RenderDirectly__6cModelCFR13cRenderObject,Model::RenderDirectly,medium,"call-graph (structural round 5, 3 votes)"
 0x004a7a70,ModelResourceCache::Release,0x0020a4b0,DeleteModel__13cModelTrackerFP6cModel,ModelTracker::DeleteModel,low,"call-graph (structural round 1, 1 vote)"
 0x004a7ba0,ModelResource::~ModelResource,0x0020a5c0,__dt__6cModelFv,Model::__dt,low,"call-graph (structural round 3, 1 vote)"
 0x004a7c60,ModelTextureGroup::ReleaseStorage,0x0020a6f0,Delete__12cDetailLevelFv,DetailLevel::Delete,low,"call-graph (structural round 4, 1 vote)"
@@ -1458,19 +1472,19 @@ pc_address,pc_current_name,ps2_address,ps2_symbol,ps2_name,confidence,evidence
 0x004a8140,ReadModelResourceGeometry,0x0020ae70,ReadModel__6cModelFPCcR5cFileii,Model::ReadModel,high,shared-constants: Temporary model bitmap indices; Temporary model bitmaps; Temporary vertex buffer
 0x004a95b0,ModelResource::RemapTextureIndices,0x0020cb40,ReplaceTexture__6cModelFii,Model::ReplaceTexture,medium,"call-graph (round 4, 5 votes)"
 0x004a9630,ModelResource::ConfigureModelShadow,0x0020cbf0,SetShadowable__6cModelFiPCci,Model::SetShadowable,medium,"call-graph (round 1, 1 vote)"
-0x004a9680,ModelResource::UpdateModelResourceVisibility,0x0020cc80,RenderShadowVolume__6cModelCFR13cRenderObject,Model::RenderShadowVolume,medium,"call-graph (structural round 3, 2 votes)"
+0x004a9680,ModelResource::UpdateModelResourceVisibility,0x0020cc80,RenderShadowVolume__6cModelCFR13cRenderObject,Model::RenderShadowVolume,medium,"call-graph (structural round 5, 2 votes)"
 0x004a9710,ModelResourceReferences::Allocate,0x0020cd90,Initialise__15cModelResourcesFii,ModelResources::Initialise,high,shared-constants: Model resources
 0x004a9750,ModelResourceReferences::FreeStorage,0x0020cde0,Shutdown__15cModelResourcesFv,ModelResources::Shutdown,low,"call-graph (structural round 4, 1 vote)"
 0x004a9770,ModelResourceReferences::ReleaseRendererReferences,0x0020ce30,UnloadResources__15cModelResourcesFv,ModelResources::UnloadResources,low,"call-graph (structural round 4, 1 vote)"
 0x004a97d0,ModelResourceReferences::Reset,0x0020cee0,Reset__15cModelResourcesFv,ModelResources::Reset,low,"call-graph (structural round 5, 1 vote)"
-0x004a97e0,ModelResourceReferences::GetTexture,0x0020cef0,GetTexture__15cModelResourcesCFi,ModelResources::GetTexture,medium,"call-graph (structural round 5, 2 votes)"
+0x004a97e0,ModelResourceReferences::GetTexture,0x0020cef0,GetTexture__15cModelResourcesCFi,ModelResources::GetTexture,low,"call-graph (structural round 5, 1 vote)"
 0x004a97f0,ModelResourceReferences::GetMaterial,0x0020cf10,GetMaterial__15cModelResourcesCFi,ModelResources::GetMaterial,low,"call-graph (structural round 5, 1 vote)"
 0x004a9870,GameObjectModelBinding::ResetDispatch,0x0020cf70,__dt__13cRenderObjectFv,RenderObject::__dt,medium,destructor storing vtable 0x00530f98 (table support 1)
 0x004a9880,GameObjectModelBinding::InitializeGameObjectModelBinding,0x0020cfc0,Initialise__13cRenderObjectFv,RenderObject::Initialise,medium,"call-graph (round 3, 1 vote)"
 0x004a9b40,GameObjectModelBinding::ReleaseGameObjectModelBindingResources,0x0020d260,ShutDown__13cRenderObjectFv,RenderObject::ShutDown,low,"call-graph (structural round 2, 1 vote)"
-0x004a9bd0,UpdateGameObjectModelBinding,0x0020d340,Render__13cRenderObjectFv,RenderObject::Render,medium,source order: only unpaired functions between ShutDown__13cRenderObjectFv and SetPosition__13cRenderObjectFRC6Vector
-0x004a9cb0,GameObjectModelBinding::UpdateGameObjectModelBindingVisibility,0x0020d450,RenderShadow__13cRenderObjectFv,RenderObject::RenderShadow,medium,source order: only unpaired functions between ShutDown__13cRenderObjectFv and SetPosition__13cRenderObjectFRC6Vector
-0x004a9d20,GetLookupResourceOrigin,0x0020d4e0,GetCentreOffset__13cRenderObjectCFv,RenderObject::GetCentreOffset,medium,source order: only unpaired functions between ShutDown__13cRenderObjectFv and SetPosition__13cRenderObjectFRC6Vector
+0x004a9bd0,UpdateGameObjectModelBinding,0x0020d340,Render__13cRenderObjectFv,RenderObject::Render,low,"call-graph (structural round 4, 1 vote)"
+0x004a9cb0,GameObjectModelBinding::UpdateGameObjectModelBindingVisibility,0x0020d450,RenderShadow__13cRenderObjectFv,RenderObject::RenderShadow,medium,source order: only unpaired function between Render__13cRenderObjectFv and GetCentreOffset__13cRenderObjectCFv
+0x004a9d20,GetLookupResourceOrigin,0x0020d4e0,GetCentreOffset__13cRenderObjectCFv,RenderObject::GetCentreOffset,low,"call-graph (structural round 4, 1 vote)"
 0x004a9d90,GameObjectChildGeometry::SetPosition,0x0020d530,SetPosition__13cRenderObjectFRC6Vector,RenderObject::SetPosition,low,"call-graph (structural round 1, 1 vote)"
 0x004a9ff0,GameObjectChildGeometry::SetRotation,0x0020d6e0,SetOrientation__13cRenderObjectFRC10Quaternion,RenderObject::SetOrientation,low,"call-graph (structural round 1, 1 vote)"
 0x004aa260,GameObjectModelBinding::ReleaseCharacterVisualModelBinding,0x0020d890,SetShadowable__13cRenderObjectFiPci,RenderObject::SetShadowable,medium,"call-graph (structural round 1, 3 votes)"
@@ -1481,6 +1495,8 @@ pc_address,pc_current_name,ps2_address,ps2_symbol,ps2_name,confidence,evidence
 0x004aa790,GameObject::DrawChild,0x00218be0,Render__7cObjectFv,Object::Render,high,"vtable slot of 10cEventList, 10cLegoRacer, 10cLegoWorld (38 tables, support 3)"
 0x004aa7b0,GameManager::UpdateComponents,0x002fe6e0,TimeBar_Stop__FP14sTimeBarHandle,TimeBar_Stop,low,"call-graph (structural round 1, 1 vote)"
 0x004aa8e0,GameManager::RenderFrame,0x00218e40,RenderAllObjects__11cObjectListFf,ObjectList::RenderAllObjects,high,shared-constants: Begin Rendering; Finish Rendering; Rendering Time
+0x004ab1c0,GameCameraRegistry::CountActiveGameCameras,0x00219a50,GetNumWorldCameras__11cObjectListFv,ObjectList::GetNumWorldCameras,medium,"call-graph (structural round 2, 2 votes)"
+0x004ab220,GameManager::FindActiveGameCamera,0x00219ad0,GetWorldCamera__11cObjectListFi,ObjectList::GetWorldCamera,medium,"call-graph (structural round 2, 2 votes)"
 0x004ab2a0,ReportFatalError,0x00202390,Fatal__FPCce,Fatal,high,shared-constants: TempString too small in Fatal()
 0x004ab310,FUN_004ab310,0x002022c0,WriteErrorMessage__FPCci,WriteErrorMessage,medium,"call-graph (round 1, 1 vote)"
 0x004ab3b0,PrintDiagnostic,0x00202430,MyPrintf__FPCce,MyPrintf,high,shared-constants: TempString too small in MyPrintf()
@@ -1622,7 +1638,7 @@ pc_address,pc_current_name,ps2_address,ps2_symbol,ps2_name,confidence,evidence
 0x004bce10,FoyerModelRenderObject::FoyerModelRenderObject,0x00303b60,MakeGameObj__18cRegisterGenMobileFiPv,RegisterGenMobile::MakeGameObj,low,"call-graph (structural round 4, 1 vote)"
 0x004bced0,InitializeFoyerModelRenderObject,0x003039a0,InitialiseObject__14cGeneralMobileFv,GeneralMobile::InitialiseObject,low,"call-graph (round 2, 1 vote)"
 0x004bcef0,CarDisplayModelRemove,0x003033f0,ShutDownObject__14cGeneralStaticFv,GeneralStatic::ShutDownObject,low,"call-graph (structural round 2, 1 vote)"
-0x004bcf60,DrawFoyerModelRenderObject,0x00303a50,Render__21cGeneralMobileFadableFv,GeneralMobileFadable::Render,low,"call-graph (structural round 3, 1 vote)"
+0x004bcf60,DrawFoyerModelRenderObject,0x00303a50,Render__21cGeneralMobileFadableFv,GeneralMobileFadable::Render,low,"call-graph (structural round 5, 1 vote)"
 0x004bd1b0,GameObjectFactoryRegistry::ConstructByClassName,0x00230ec0,ObjectFactory__14cClassRegisterFRC8String24iPvi,ClassRegister::ObjectFactory,high,shared-constants: Unknown object class name '%s'
 0x004bd200,GameObjectFactoryEntry::GameObjectFactoryEntry,0x00230ff0,__ct__18cClassRegistrationFPc,ClassRegistration::__ct,medium,constructor storing vtable 0x00536318 (table support 0)
 0x004bd2e0,FoyerSceneCirclePool::Initialize,0x002c5de0,InitialiseObject__16cParticleManagerFv,ParticleManager::InitialiseObject,medium,"vtable slot of 16cParticleManager (1 table, support 1)"
@@ -1633,7 +1649,7 @@ pc_address,pc_current_name,ps2_address,ps2_symbol,ps2_name,confidence,evidence
 0x004bd480,FoyerSceneCirclePool::AddObject,0x002c6080,RegisterRenderer__16cParticleManagerFP15cEffectRenderer,ParticleManager::RegisterRenderer,medium,"call-graph (round 1, 1 vote)"
 0x004bd4a0,FoyerSceneCirclePool::RemoveObject,0x002c60a0,UnregisterRenderer__16cParticleManagerFP15cEffectRenderer,ParticleManager::UnregisterRenderer,medium,source order: only unpaired function between RegisterRenderer__16cParticleManagerFP15cEffectRenderer and GetParticle__16cParticleManagerFv
 0x004bd4f0,FoyerSceneCirclePool::AllocateRecord,0x002c6120,GetParticle__16cParticleManagerFv,ParticleManager::GetParticle,medium,"call-graph (round 1, 1 vote)"
-0x004bd590,FoyerSceneCirclePool::FreeRecord,0x002c6200,FreeParticle__16cParticleManagerFP9cParticle,ParticleManager::FreeParticle,medium,"call-graph (structural round 1, 7 votes)"
+0x004bd590,FoyerSceneCirclePool::FreeRecord,0x002c6200,FreeParticle__16cParticleManagerFP9cParticle,ParticleManager::FreeParticle,medium,"call-graph (structural round 1, 8 votes)"
 0x004bd710,RendererLookupTableState::Clear,0x00208140,Use__7cCameraFv,Camera::Use,low,"call-graph (structural round 1, 1 vote)"
 0x004bd830,RendererLookupTableState::InsertLinear,0x002f6560,Add__18cShadowRenderCacheF11eRenderTypePvPvi,ShadowRenderCache::Add,medium,"vtable slot of 18cShadowRenderCache (1 table, support 1)"
 0x004bd900,RendererLookupTableState::FlushDeferredDrawResources,0x002f6740,Render__18cShadowRenderCacheFv,ShadowRenderCache::Render,low,"call-graph (structural round 1, 1 vote)"
@@ -1669,7 +1685,6 @@ pc_address,pc_current_name,ps2_address,ps2_symbol,ps2_name,confidence,evidence
 0x004c0ec0,DisplayRenderer::AddSecondaryRendererTextureReference,0x0020faf0,LoadTexture__9cRendererFi,Renderer::LoadTexture,low,"call-graph (round 4, 1 vote)"
 0x004c0ee0,DisplayRenderer::ReleaseTextureResourceReference,0x0020fb80,UnloadTexture__9cRendererFii,Renderer::UnloadTexture,medium,"call-graph (round 5, 4 votes)"
 0x004c1050,DisplayRenderer::ReleaseAuxiliaryResource,0x0020fe70,UnloadMaterial__9cRendererFi,Renderer::UnloadMaterial,low,"call-graph (structural round 1, 1 vote)"
-0x004c1540,DisplayRenderer::SetSkyBoxTextures,0x002109b0,SetDefaultEnvironmentMap__9cRendererFRC15cModelResourcesi,Renderer::SetDefaultEnvironmentMap,low,"call-graph (structural round 5, 1 vote)"
 0x004c1820,,0x002641c0,GetObjectSize__9cLapTimerFv,LapTimer::GetObjectSize,medium,"vtable slot of 9cLapTimer (1 table, support 1); PC function not in the inventory"
 0x004c1830,,0x002641d0,UpdateObject__9cLapTimerFf,LapTimer::UpdateObject,medium,"vtable slot of 9cLapTimer (1 table, support 1); PC function not in the inventory"
 0x004c18e0,InitializeLapTimer,0x002639e0,InitialiseObject__9cLapTimerFv,LapTimer::InitialiseObject,medium,"vtable slot of 9cLapTimer (1 table, support 1)"
@@ -1796,19 +1811,14 @@ pc_address,pc_current_name,ps2_address,ps2_symbol,ps2_name,confidence,evidence
 0x004d1aa0,SplinePath::FUN_004d1aa0,0x0021b1d0,CalculateCurveLength__7cSplineFiffi,Spline::CalculateCurveLength,low,"call-graph (structural round 2, 1 vote)"
 0x004d1d90,SplinePath::FUN_004d1d90,0x0021b4c0,GetPointAtDistance__7cSplineFR6VectorfRi,Spline::GetPointAtDistance,low,"call-graph (structural round 4, 1 vote)"
 0x004d2cb0,TerrainOcclusion::TerrainOcclusion,0x0030c670,__ct__20cOcclusionDeterminerFPcR9cTerrain2ii,OcclusionDeterminer::__ct,low,"call-graph (structural round 1, 1 vote)"
-0x004d3a60,UpdateTerrainRegionVisibility,0x0030d610,SetViewpoint__20cOcclusionDeterminerFR7cCamera,OcclusionDeterminer::SetViewpoint,low,"call-graph (structural round 2, 1 vote)"
 0x004d40a0,TestGameObjectRegion,0x0030dee0,GetOcclusionLink__20cOcclusionDeterminerFRC6VectorfR14cOcclusionLink,OcclusionDeterminer::GetOcclusionLink,medium,"call-graph (structural round 1, 2 votes)"
 0x004d42e0,TerrainVisibilityContext::GetCellState,0x0030e250,GetTerrainGridVisibility__20cOcclusionDeterminerFii,OcclusionDeterminer::GetTerrainGridVisibility,low,"call-graph (structural round 1, 1 vote)"
-0x004d4520,ClassifyTerrainRegionCell,0x0030e410,CompareGridToFrustum__20cOcclusionDeterminerFP18cOcclusionGridInfo,OcclusionDeterminer::CompareGridToFrustum,medium,source order: only unpaired functions between GetTerrainGridVisibility__20cOcclusionDeterminerFii and CreateStaticInformation__20cOcclusionDeterminerFR9cTerrain2
-0x004d46a0,RebuildTerrainRegionVisibility,0x0030e670,CreateViewingFrustumInformation__20cOcclusionDeterminerFR7cCamera,OcclusionDeterminer::CreateViewingFrustumInformation,medium,source order: only unpaired functions between GetTerrainGridVisibility__20cOcclusionDeterminerFii and CreateStaticInformation__20cOcclusionDeterminerFR9cTerrain2
-0x004d48e0,UpdateTerrainRegionCellNeighbors,0x0030e930,CreateViewingFrustumInformation__20cOcclusionDeterminerFiii,OcclusionDeterminer::CreateViewingFrustumInformation,medium,source order: only unpaired functions between GetTerrainGridVisibility__20cOcclusionDeterminerFii and CreateStaticInformation__20cOcclusionDeterminerFR9cTerrain2
 0x004d4a50,TerrainOcclusion::CreateStaticInformation,0x0030eaf0,CreateStaticInformation__20cOcclusionDeterminerFR9cTerrain2,OcclusionDeterminer::CreateStaticInformation,high,"shared-constants: Generating occlusion information, %0.1f%% complete; Generating occlusion information, %0.1f%% complete, %0.0f minutes left; Generating occlusion information, please wait ...; cSourceVertexBuffer"
 0x004d4f40,TerrainOcclusion::DetermineCellVisibility,0x0030f140,CreateStaticInformation__20cOcclusionDeterminerFR9cTerrain2iiii,OcclusionDeterminer::CreateStaticInformation,low,"call-graph (structural round 4, 1 vote)"
 0x004d5310,TerrainOcclusion::TestCellVisibility,0x0030f580,CreateStaticInformation2__20cOcclusionDeterminerFR9cTerrain2iiii,OcclusionDeterminer::CreateStaticInformation2,low,"call-graph (structural round 5, 1 vote)"
 0x004d54f0,TerrainOcclusion::BuildCellQuads,0x0030f7a0,GetPolygons__20cOcclusionDeterminerFR9cTerrain2iiRi,OcclusionDeterminer::GetPolygons,low,"call-graph (structural round 6, 1 vote)"
 0x004d5720,TerrainOcclusion::IsPointBehindQuad,0x0030fa70,IsPolygonBackFacing__20cOcclusionDeterminerFiR6Vector,OcclusionDeterminer::IsPolygonBackFacing,low,"call-graph (structural round 6, 1 vote)"
 0x004d5c30,TerrainOcclusion::GetCellCorners,0x0030fcd0,GetWorldGridCoordinates__20cOcclusionDeterminerFiiP6Vector,OcclusionDeterminer::GetWorldGridCoordinates,medium,"call-graph (round 2, 1 vote)"
-0x004d5cd0,BuildTerrainCellCorners,0x0030fda0,SetupCorners__18cOcclusionGridInfoFP6Vector,OcclusionGridInfo::SetupCorners,low,"call-graph (structural round 2, 1 vote)"
 0x004d5da0,TerrainOcclusionNode::GetCorners,0x0030fe40,SetupCornersWithIncrement__18cOcclusionGridInfoFP6Vectorf,OcclusionGridInfo::SetupCornersWithIncrement,low,"call-graph (structural round 5, 1 vote)"
 0x004d6160,Terrain::IntersectSurfaceSegment,0x00310250,RayOccluded__9cTerrain2FRC6VectorRC6VectorRfR6VectorR6Vector,Terrain2::RayOccluded,low,"call-graph (structural round 5, 1 vote)"
 0x004d64d0,BindFoyerSceneEventResetTarget,0x002c6610,SetSplineAndSkeleton__15cSplineSkeletonFP7cSplineP9cSkeleton,SplineSkeleton::SetSplineAndSkeleton,low,"call-graph (structural round 2, 1 vote)"
@@ -1850,9 +1860,6 @@ pc_address,pc_current_name,ps2_address,ps2_symbol,ps2_name,confidence,evidence
 0x004e8b60,VizSetTransparent,0x00211f40,vizSetOutline__Fi,vizSetOutline,low,"call-graph (structural round 1, 1 vote)"
 0x004e8b80,VizResetState,0x00211f60,vizSetToDefault__Fi,vizSetToDefault,low,shared mapped globals (2)
 0x004e8d60,VizIsViewerInsideSphere,0x00212230,vizCameraInSphere__FRC6Vectorf,vizCameraInSphere,low,"call-graph (structural round 3, 1 vote)"
-0x004e8f80,SkyBox::~SkyBox,0x00302a70,__dt__7cSkyBoxFv,SkyBox::__dt,high,destructor storing vtable 0x00536dd8 (table support 2)
-0x004e8fc0,,0x00302b10,InitialiseObject__7cSkyBoxFv,SkyBox::InitialiseObject,low,"call-graph (structural round 4, 1 vote); PC function not in the inventory"
-0x004e9360,RemoveSkyBox,0x00303020,ShutDownObject__7cSkyBoxFv,SkyBox::ShutDownObject,low,"call-graph (structural round 4, 1 vote)"
 0x004ef550,UpdateCharacterPassiveAnimation,0x00330840,ModeJumping__14cLegoMechRacerFf,LegoMechRacer::ModeJumping,low,"call-graph (structural round 2, 1 vote)"
 0x004f4cc0,CollisionServiceObject::RelocateResourceData,0x002282b0,FixUpPointersInternal__17ciCollisionSystemFP15cCollisionShell,ciCollisionSystem::FixUpPointersInternal,low,"call-graph (structural round 6, 1 vote)"
 0x004f4cf0,CollisionServiceObject::CreateProxy,0x00228300,AddInternal__17ciCollisionSystemFP15cCollisionShellP12cAtomPhysics,ciCollisionSystem::AddInternal,medium,source order: only unpaired function between FixUpPointersInternal__17ciCollisionSystemFP15cCollisionShell and AddTerrainInternal__17ciCollisionSystemFP9cTerrain2
@@ -1928,7 +1935,6 @@ pc_address,pc_current_name,ps2_address,ps2_symbol,ps2_name,confidence,evidence
 0x004fbf50,ContactCacheController::PrepareContacts,0x002139e0,PreparePhysics__23cContactForceControllerFv,ContactForceController::PreparePhysics,medium,"vtable slot of 23cContactForceController (1 table, support 1)"
 0x004fbf90,ContactCacheController::UpdateContacts,0x00213a50,UpdatePhysics__23cContactForceControllerFv,ContactForceController::UpdatePhysics,medium,"vtable slot of 23cContactForceController (1 table, support 1)"
 0x004fc770,LightningBolt::Initialize,0x003708e0,Initialise__16cLightningThreadFR14sInitLightningii,LightningThread::Initialise,low,"call-graph (structural round 1, 1 vote)"
-0x004fcba0,LightningBolt::UpdateWander,0x00370e80,UpdateBezier__16cLightningThreadFi,LightningThread::UpdateBezier,medium,source order: only unpaired function between Initialise__16cLightningThreadFR14sInitLightningii and Update__16cLightningThreadFv
 0x004fce60,LightningBolt::Update,0x003711e0,Update__16cLightningThreadFv,LightningThread::Update,low,"call-graph (structural round 1, 1 vote)"
 0x004fd600,LightningBolt::Release,0x0020a750,__dt__12cRenderGroupFv,RenderGroup::__dt,low,"call-graph (structural round 1, 1 vote)"
 0x004fd730,,0x00371a20,InitialiseObject__10cLightningFv,Lightning::InitialiseObject,high,shared-constants: game data\common\effects\common\textures\flares\big_flare.tga; game data\common\textures\lightning.tga (moved from merged entry 0x004fd630); PC function not in the inventory
@@ -1946,10 +1952,6 @@ pc_address,pc_current_name,ps2_address,ps2_symbol,ps2_name,confidence,evidence
 0x004fed90,Sea::CreateGrids,0x0036b910,CreateRequiredGrids__4cSeaFv,Sea::CreateRequiredGrids,high,shared-constants: 00008037; Sea level testing
 0x004ffd40,,0x0032c400,SetDirection__10cSpotLightFR6Vector,SpotLight::SetDirection,medium,"vtable slot of 10cSpotLight (1 table, support 0); PC function not in the inventory"
 0x004ffd60,InitializeSpotLight,0x0032cf60,InitialiseObject__10cSpotLightFv,SpotLight::InitialiseObject,medium,"vtable slot of 10cSpotLight (1 table, support 0)"
-0x004fff70,SetModelAndSpotLightDirection,0x00334ac0,SetDirection__18cModelAndSpotLightFR6Vector,ModelAndSpotLight::SetDirection,high,"vtable slot of 18cModelAndSpotLight (1 table, support 2)"
-0x004fffc0,,0x00334b20,InitialiseObject__18cModelAndSpotLightFv,ModelAndSpotLight::InitialiseObject,low,"call-graph (structural round 3, 1 vote); PC function not in the inventory"
-0x005000c0,FUN_005000c0,0x00334c10,ShutDownObject__18cModelAndSpotLightFv,ModelAndSpotLight::ShutDownObject,high,"vtable slot of 18cModelAndSpotLight (1 table, support 2)"
-0x005000e0,DestroyModelAndSpotLight,0x00334a30,__dt__18cModelAndSpotLightFv,ModelAndSpotLight::__dt,medium,destructor storing vtable 0x005373c8 (table support 1); inlined in the deleting destructor
 0x00500150,ConstructAmbientLight,0x003344a0,MakeGameObj__21cRegisterAmbientLightFiPv,RegisterAmbientLight::MakeGameObj,medium,"vtable slot of 21cRegisterAmbientLight (1 table, support 1)"
 0x005001a0,,0x003345c0,ConvertInitDataToNewFormat__21cRegisterAmbientLightFPvRUiiUi,RegisterAmbientLight::ConvertInitDataToNewFormat,high,shared-constants: Ambient Light (moved from merged entry 0x00500150); PC function not in the inventory
 0x00500580,InitializeWaterCourse,0x00345c60,InitialiseObject__12cWaterCourseFv,WaterCourse::InitialiseObject,high,shared-constants: Water course grid heights
@@ -1958,9 +1960,6 @@ pc_address,pc_current_name,ps2_address,ps2_symbol,ps2_name,confidence,evidence
 0x00500f30,WaterCourseSegment::BuildVertices,0x00346840,UpdateUVCoords__16cWaterCourseGridFiiif,WaterCourseGrid::UpdateUVCoords,low,"call-graph (structural round 1, 1 vote)"
 0x00501230,DrawWaterCourse,0x00346d50,Render__12cWaterCourseFv,WaterCourse::Render,medium,"vtable slot of 12cWaterCourse (1 table, support 1)"
 0x00501270,,0x00346dc0,RenderDirectly__12cWaterCourseFPv,WaterCourse::RenderDirectly,medium,"vtable slot of 12cWaterCourse (1 table, support 1); PC function not in the inventory"
-0x00501ba0,,0x00334110,InitialiseObject__16cSpotLightLinkerFv,SpotLightLinker::InitialiseObject,medium,"vtable slot of 16cSpotLightLinker (1 table, support 0); PC function not in the inventory"
-0x00501c40,,0x00334210,UpdateObject__16cSpotLightLinkerFf,SpotLightLinker::UpdateObject,medium,"vtable slot of 16cSpotLightLinker (1 table, support 0); PC function not in the inventory"
-0x00501c70,SpotLightLinker::FollowSpline,0x00334250,FollowSpline__16cSpotLightLinkerFP7cSplineP10cSpotLightf,SpotLightLinker::FollowSpline,low,"call-graph (structural round 4, 1 vote)"
 0x00501e70,VizCubeGeneric,0x002d3c40,VizCubeGeneric__FP6VectorRiPUsRi,VizCubeGeneric,medium,"call-graph (round 1, 1 vote)"
 0x00502000,VizConeGeneric,0x002d3e10,VizConeGeneric__FP6VectorRiPUsRi,VizConeGeneric,high,shared-constants: Wrong Number Of Indices.; Wrong Number Of Vertices.
 0x00502180,VizSphereGeneric,0x002d4050,VizSphereGeneric__FP6VectorRiPUsRi,VizSphereGeneric,high,shared-constants: Too Many Indices in VizSphere.; Wrong Number Of Vertices.
@@ -1989,4 +1988,3 @@ pc_address,pc_current_name,ps2_address,ps2_symbol,ps2_name,confidence,evidence
 0x0050ad20,CollisionTriangleTree::IntersectCollisionTreeSegment,0x0036fe60,RayIntersect__10scAABBtreeFRC6VectorRC6VectorR14cCollisionInfo,scAABBtree::RayIntersect,low,"call-graph (structural round 8, 1 vote)"
 0x0050b090,CollisionTriangleTree::CollectCollisionSegmentTriangles,0x003702d0,Intersect__10scAABBtreeFRC6VectorRC6VectorR14cCollisionInfo,scAABBtree::Intersect,low,"call-graph (structural round 9, 1 vote)"
 0x0050bfd0,CollisionTriangleRecord::IntersectRayWithCollisionTriangle,0x0022b810,RayIntersect__10scTriangleCFRC6VectorRC6VectorR14cCollisionInfo,scTriangle::RayIntersect,medium,"call-graph (structural round 9, 2 votes)"
-0x0050d890,EvaluateBezierCurve,0x00370720,GetBezierPoint__FPC6VectorifR6Vector,GetBezierPoint,low,"call-graph (structural round 2, 1 vote)"
