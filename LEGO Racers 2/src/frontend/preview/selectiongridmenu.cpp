@@ -110,6 +110,9 @@ static inline void HideGridObject(GameObject* p_object)
 {
 	if ((p_object->m_flags & 8) != 8) {
 		p_object->m_flags |= 8;
+		if ((p_object->m_flags & 8) == 0) {
+			p_object->m_flags |= 0x2000000;
+		}
 	}
 }
 
@@ -514,7 +517,7 @@ static inline void HideUnusedSelectionGridParts(SelectionGrid* p_grid)
 
 // Runs the scroll animation; once it has finished, draws the row at rest and
 // starts a queued move. Returns TRUE when the grid is at rest (ready for input).
-// STUB: LEGORACERS2 0x00461de0
+// FUNCTION: LEGORACERS2 0x00461de0
 LegoBool32 SelectionGrid::UpdateSelectionGrid(LegoFloat p_elapsed)
 {
 	for (LegoS32 label = 0; label < 2; ++label) {

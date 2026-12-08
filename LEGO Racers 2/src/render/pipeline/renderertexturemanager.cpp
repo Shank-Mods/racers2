@@ -42,7 +42,7 @@ void RendererTextureStageManager::Initialize()
 	m_operationProfiles[0].m_alphaArgument2 = 0;
 	m_operationProfiles[0].m_unk0x18 = 0;
 
-	DisplayRenderer* renderer = (DisplayRenderer*) ((BYTE*) this - offsetof(DisplayRenderer, m_textureStageManager));
+	DisplayRenderer* renderer = GetStaticDisplayRenderer();
 	if ((renderer->m_selectedAdapter->m_caps.DevCaps & D3DDEVCAPS_SEPARATETEXTUREMEMORIES) == 0) {
 		m_operationProfiles[4].m_alphaOperation = 3;
 		m_operationProfiles[4].m_colorOperation = 7;

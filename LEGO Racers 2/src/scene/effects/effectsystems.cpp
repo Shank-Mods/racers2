@@ -1507,7 +1507,7 @@ struct GeyserDroplet {
 DECOMP_STATIC_ASSERT(offsetof(GeyserDroplet, m_age) == 0x4c);
 
 // The geyser's animation step, counted on every update of any geyser.
-// Retail 0x005726c4.
+// GLOBAL: LEGORACERS2 0x005726c4
 static LegoU32 g_geyserUpdateCount;
 
 void __fastcall AddCharacterCollisionParticle(CharacterCollisionParticleManager*, void*, const Vector3*, const LegoU32*, LegoFloat, LegoU32); // 470ad0

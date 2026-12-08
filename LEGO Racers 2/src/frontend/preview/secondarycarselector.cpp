@@ -1508,13 +1508,16 @@ LegoBool32 SecondaryBrickBuilder::DoSecondaryBricksOverlap(
 
 	SecondaryBuilderBox box;
 	GetBrickBox(p_type, p_rotation, p_cell, &box);
-	LegoU8 sizeX = (LegoU8) (box.m_maxX - box.m_minX + 1);
-	LegoU8 sizeY = (LegoU8) (box.m_maxY - box.m_minY + 1);
-	LegoU8 sizeZ = (LegoU8) (box.m_maxZ - box.m_minZ + 1);
+	SecondaryBuilderCell size;
+	size.m_x = (LegoU8) (box.m_maxX - box.m_minX + 1);
+	size.m_y = (LegoU8) (box.m_maxY - box.m_minY + 1);
+	size.m_z = (LegoU8) (box.m_maxZ - box.m_minZ + 1);
 	SecondaryBuilderCell local;
-	for (local.m_y = 0; local.m_y < sizeY; ++local.m_y) {
-		for (local.m_z = 0; local.m_z < sizeZ; ++local.m_z) {
-			for (local.m_x = 0; local.m_x < sizeX; ++local.m_x) {
+	local.m_x = 0;
+	local.m_z = 0;
+	for (local.m_y = 0; local.m_y < size.m_y; ++local.m_y) {
+		for (local.m_z = 0; local.m_z < size.m_z; ++local.m_z) {
+			for (local.m_x = 0; local.m_x < size.m_x; ++local.m_x) {
 				if (DecompThiscallFunction(&GetSecondaryBrickVoxelBits, store, p_type, p_rotation, &local) != 0) {
 					g_secondaryBrickFootprint[box.m_minZ + local.m_z][box.m_minX + local.m_x] = 1;
 				}
@@ -1523,12 +1526,12 @@ LegoBool32 SecondaryBrickBuilder::DoSecondaryBricksOverlap(
 	}
 
 	GetBrickBox(p_otherType, p_otherRotation, p_otherCell, &box);
-	sizeX = (LegoU8) (box.m_maxX - box.m_minX + 1);
-	sizeY = (LegoU8) (box.m_maxY - box.m_minY + 1);
-	sizeZ = (LegoU8) (box.m_maxZ - box.m_minZ + 1);
-	for (local.m_y = 0; local.m_y < sizeY; ++local.m_y) {
-		for (local.m_z = 0; local.m_z < sizeZ; ++local.m_z) {
-			for (local.m_x = 0; local.m_x < sizeX; ++local.m_x) {
+	size.m_x = (LegoU8) (box.m_maxX - box.m_minX + 1);
+	size.m_y = (LegoU8) (box.m_maxY - box.m_minY + 1);
+	size.m_z = (LegoU8) (box.m_maxZ - box.m_minZ + 1);
+	for (local.m_y = 0; local.m_y < size.m_y; ++local.m_y) {
+		for (local.m_z = 0; local.m_z < size.m_z; ++local.m_z) {
+			for (local.m_x = 0; local.m_x < size.m_x; ++local.m_x) {
 				if (DecompThiscallFunction(&GetSecondaryBrickVoxelBits, store, p_otherType, p_otherRotation, &local) != 0 &&
 					g_secondaryBrickFootprint[box.m_minZ + local.m_z][box.m_minX + local.m_x] != 0) {
 					return TRUE;

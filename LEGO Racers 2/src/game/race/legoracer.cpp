@@ -295,7 +295,7 @@ LegoU32 __fastcall GetLegoRacerSize(GameObject*, void*)
 // Mech (2) and Berg (4) racers are story-only and still guards. A ghost
 // recorder or player is attached when the record asks for one.
 // PS2 cLegoRacer::CreateARacer.
-// STUB: LEGORACERS2 0x004487b0
+// FUNCTION: LEGORACERS2 0x004487b0
 LegoRacer* __cdecl LegoRacerCreateARacer(LegoS32 p_player)
 {
 	StartupPlayerSettings* record = GetPlayerRecord(p_player);
@@ -306,7 +306,8 @@ LegoRacer* __cdecl LegoRacerCreateARacer(LegoS32 p_player)
 		camera = g_gameController.m_cameras[record->m_unk0x10];
 	}
 	LegoRacerTemplate* description = (LegoRacerTemplate*) g_gameController.m_playerProfiles[record->m_index];
-	description->m_base.m_first = CharBuffer24(name);
+	CharBuffer24 buffer(name);
+	description->m_base.m_first = buffer;
 	description->m_camera = camera;
 	description->m_control = record->m_unk0x0c;
 	description->m_type = record->m_unk0x08;
@@ -359,8 +360,8 @@ LegoRacer* __cdecl LegoRacerCreateARacer(LegoS32 p_player)
 			racer->m_ghostMode = ghost->m_mode;
 			LegoU32 flags = description->m_ghostFlags;
 			if ((flags & 0x18) == 0x10) {
-				racer->m_ghostAlpha = 1.0f;
 				racer->m_unk0x60 = GetSessionRacer(flags & 3)->m_unk0x60;
+				racer->m_ghostAlpha = 1.0f;
 			}
 		}
 	}

@@ -334,10 +334,10 @@ void __fastcall FireWeaponCorkscrew(GameObject* p_object, void*)
 	weapon->m_drillPhase = WeaponCorkscrew::e_phaseLaunch;
 	ShowWeaponObject(weapon);
 	ClearWeaponObjectFlag(weapon, 2);
-	ShowWeaponObject(weapon->m_drill);
-	ClearWeaponObjectFlag(weapon->m_drill, 2);
-	ClearWeaponObjectFlag(weapon->m_sensor, 2);
-	ClearWeaponObjectFlag(weapon->m_sensor, 4);
+	ShowWeaponFlags(weapon->m_drill->m_flags);
+	ClearWeaponFlags(weapon->m_drill->m_flags, 2);
+	ClearWeaponFlags(weapon->m_sensor->m_flags, 2);
+	ClearWeaponFlags(weapon->m_sensor->m_flags, 4);
 	weapon->m_launchOffset.m_z = 0.0f;
 	weapon->m_launchOffset.m_x = 0.0f;
 	weapon->m_launchOffset.m_y = 2.0f;
@@ -375,7 +375,7 @@ void __fastcall FireWeaponCorkscrew(GameObject* p_object, void*)
 
 // Weapon slot +0x60: hides the corkscrew, drill and sensor, removes their
 // collision, returns to the base state and stops the flight and drill sounds.
-// STUB: LEGORACERS2 0x00484960
+// FUNCTION: LEGORACERS2 0x00484960
 void __fastcall StopWeaponCorkscrew(GameObject* p_object, void*)
 {
 	WeaponCorkscrew* weapon = (WeaponCorkscrew*) p_object;
@@ -383,11 +383,11 @@ void __fastcall StopWeaponCorkscrew(GameObject* p_object, void*)
 	DetachCollisionProxy(weapon->m_sensor->m_base.m_collisionProxy);
 	HideWeaponObject(weapon);
 	SetWeaponObjectFlag(weapon, 2);
-	HideWeaponObject(weapon->m_drill);
-	SetWeaponObjectFlag(weapon->m_drill, 2);
-	HideWeaponObject(weapon->m_sensor);
-	SetWeaponObjectFlag(weapon->m_sensor, 2);
-	StopWeapon(weapon, NULL);
+	HideWeaponFlags(weapon->m_drill->m_flags);
+	SetWeaponFlags(weapon->m_drill->m_flags, 2);
+	HideWeaponFlags(weapon->m_sensor->m_flags);
+	SetWeaponFlags(weapon->m_sensor->m_flags, 2);
+	DecompThiscallFunctionVoid(&StopWeapon, weapon);
 	StopCorkscrewSound(weapon->m_sounds[1]);
 	StopCorkscrewSound(weapon->m_sounds[3]);
 	weapon->m_drillPhase = WeaponCorkscrew::e_phaseIdle;

@@ -13,7 +13,7 @@
 // character's head, torso and legs and builds a CharacterVisual at the
 // record's position and orientation.
 
-// Retail 0x00541f10.
+// GLOBAL: LEGORACERS2 0x00541f10
 static const LegoChar* const g_miniFigCharacterNames[] = {
 	"alexis sanister", "rocket racer",    "postman",       "fireman",       "policeman",       "doctor",
 	"nurse",           "fisherman",       "workman1",      "workman2",      "workman3",        "lighthouse keeper",
