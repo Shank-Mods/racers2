@@ -10,7 +10,7 @@
 >
 > This fork adds, on top of upstream `b06809c`:
 >
-> - **3372 implemented functions; of the 2583 verified FUNCTION claims, 2562
+> - **3375 implemented functions; of the 2586 verified FUNCTION claims, 2565
 >   are exact and 21 reviewed near matches** (figures from `tools/compare.py`),
 >   up from 833 (784 exact). Every one passes the same reccmp guard as upstream.
 > - Fixes for several draft functions that behaved differently from the
@@ -154,7 +154,7 @@ check requires 100% raw matches.
 The console, JSON, HTML and SVG use the tracked
 [`reccmp/function-inventory.csv`](reccmp/function-inventory.csv) for their total,
 including original functions with no source annotation. The current summary is
-**3372 / 6,613 implemented (50.99%)**, **99.76% accuracy**, **50.87% progress**.
+**3375 / 6,613 implemented (51.04%)**, **99.76% accuracy**, **50.91% progress**.
 Verified folded bodies contribute before the summary is printed. Known libraries
 are excluded from implemented comparisons with `--nolib`; they remain in the
 whole-binary denominator and can be compared explicitly. This inventory includes
