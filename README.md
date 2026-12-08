@@ -46,7 +46,7 @@ these batches. See [matching validation and pause notes](docs/work-small-core-ma
 The compiler is **Visual C++ 6.0 SP5**: CL **12.00.8804**, with the
 **12.00.8966 code generator**. See [compiler evidence](docs/compiler.md).
 Matching remains secondary to getting the game running. Reports use an original
-binary inventory of **6,612 function entries**, including libraries and thunks;
+binary inventory of **6,613 function entries**, including libraries and thunks;
 discovery is not proven exhaustive. The measured subset and library identification
 are tracked in the progress and [library notes](docs/library-identification.md).
 
@@ -153,7 +153,7 @@ check requires 100% raw matches.
 The console, JSON, HTML and SVG use the tracked
 [`reccmp/function-inventory.csv`](reccmp/function-inventory.csv) for their total,
 including original functions with no source annotation. The current summary is
-**3087 / 6,612 implemented (46.69%)**, **99.84% accuracy**, **15.13% progress**.
+**3335 / 6,613 implemented (50.43%)**, **99.76% accuracy**, **50.31% progress**.
 Verified folded bodies contribute before the summary is printed. Known libraries
 are excluded from implemented comparisons with `--nolib`; they remain in the
 whole-binary denominator and can be compared explicitly. This inventory includes
