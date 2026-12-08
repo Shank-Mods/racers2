@@ -29,6 +29,7 @@
 #include "render/core/colorbytes.h"
 #include "render/core/renderer.h"
 #include "render/core/rendererconstructiondispatch.h"
+#include "render/draw/quadpacketflags.h"
 #include "render/draw/renderersprite.h"
 #include "render/models/modelrendering.h"
 #include "render/models/modelresource.h"
@@ -352,14 +353,13 @@ DECOMP_SIZE_ASSERT(BonusVortexVertex, 0x18);
 
 // A renderer quad packet (kind 2: four vertices as a strip).
 struct BonusVortexQuad {
-	BonusVortexQuad() : m_packetKind(2), m_packetFlags(0) {}
+	BonusVortexQuad() : m_packetKind(2) {}
 
-	LegoU32 m_packetKind;              // 0x00, 2
-	LegoU32 m_blendMode;               // 0x04, 1 funnel, 2 wisp
-	LegoU16 m_packetFlags;             // 0x08
-	LegoU16 m_unk0x0a;                 // 0x0a
-	LegoS32 m_texture;                 // 0x0c
-	BonusVortexVertex m_vertices[4];   // 0x10
+	LegoU32 m_packetKind;            // 0x00, 2
+	LegoU32 m_blendMode;             // 0x04, 1 funnel, 2 wisp
+	QuadPacketFlags m_packetFlags;   // 0x08, cleared by its constructor
+	LegoS32 m_texture;               // 0x0c
+	BonusVortexVertex m_vertices[4]; // 0x10
 };
 DECOMP_SIZE_ASSERT(BonusVortexQuad, 0x70);
 
@@ -420,7 +420,7 @@ static void __fastcall DrawBonusVortex(GameObject* p_object, void*);
 static LegoU32 __fastcall GetBonusVortexSize(GameObject*, void*);
 static LegoU32 __fastcall TouchBonusVortex(void* p_target, void*, CollisionContact* p_contact);
 
-// Retail table 0x00530c00.
+// GLOBAL: LEGORACERS2 0x00530c00
 static const TrackPickupDispatch g_bonusVortexDispatch = {
 	{&CarDisplayModelDestroy,
 	 &GameObjectBaseApplyChildTransform,
@@ -445,7 +445,7 @@ static const TrackPickupDispatch g_bonusVortexDispatch = {
 	&GetBonusVortexSize
 };
 
-// Retail table 0x00530bb0.
+// GLOBAL: LEGORACERS2 0x00530bb0
 static const TrackPickupTransformDispatch g_bonusVortexTransformDispatch = {
 	{PICKUP_CALLBACK(&GameObjectBaseZeroOneArgument),
 	 PICKUP_CALLBACK(&GameObjectBaseZero),
@@ -492,7 +492,7 @@ BonusVortexVertex::BonusVortexVertex()
 }
 
 // The quads are built by their own constructor (BonusVortexQuad).
-// STUB: LEGORACERS2 0x004395b0
+// FUNCTION: LEGORACERS2 0x004395b0
 BonusVortex::BonusVortex(GameObjectTemplate* p_template)
 	: CarDisplayModelObject(e_gameObjectClass9, p_template),
 	  m_bonusIndex(*(const LegoU32*) ((const LegoU8*) p_template + 0xdc)), m_storyState(-2), m_active(0)

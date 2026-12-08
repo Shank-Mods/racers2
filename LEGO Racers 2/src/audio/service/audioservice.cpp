@@ -259,11 +259,12 @@ void AudioService::GetVolumes(LegoFloat* p_volumeA, LegoFloat* p_volumeB)
 	*p_volumeB = m_volumeB;
 }
 
-// STUB: LEGORACERS2 0x004b02d0
+// FUNCTION: LEGORACERS2 0x004b02d0
 void AudioService::InitializeAudioSources()
 {
+	LegoS32 i = 0;
 	AudioSourceRecord* source = m_sources;
-	for (LegoS32 i = 0; i < 512; ++i, ++source) {
+	for (; i < 512; ++i, ++source) {
 		source->InitializeAudioSourceRecordFields();
 		source->m_recordIndex = i;
 	}
@@ -412,11 +413,11 @@ void AudioService::SetListenerGains(LegoU32 p_listenerId, LegoFloat p_gainA, Leg
 	}
 }
 
-// STUB: LEGORACERS2 0x004b0d80
+// FUNCTION: LEGORACERS2 0x004b0d80
 void AudioService::InitializeAudioDevices()
 {
-	AudioDeviceRecord* device = m_devices;
-	for (LegoS32 i = 0; i < 8; ++i, ++device) {
+	LegoS32 i = 0;
+	for (AudioDeviceRecord* device = m_devices; i < 8; ++i, ++device) {
 		device->InitializeAudioDeviceRecord();
 		device->m_unk0x08 = i;
 	}

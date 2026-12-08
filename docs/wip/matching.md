@@ -3753,7 +3753,141 @@ between 293 and 295 exact); RunGameInstance
 `(unsigned int)`), not a code change; the CBaseRenderer/CBaseVideoRenderer
 vtable rows move with the same folding.
 
+### Round 7 (2026-12-08)
+
+Built on 07b3c0f1. Scratch in `E:\lr2-work\handmatch7` (`scr` holds round
+6's helpers plus `leascan.py`/`addscan.py`, which list changed blocks where
+retail has `lea reg, [x + off]` and ours `add reg, off`; `objshape.py` and
+`objhelpers.py`, which rewrite a file's transform helpers to the shape below
+and print every function's single-file score change; `mini\cl.py`, which
+compiles a small test file with the VC6 flags and writes a listing).
+Builds with `--jobs 2`, permuter with two workers at idle priority.
+**Exact (non-STUB) 3276 -> 3291 (15 promoted); compare.py 3300/6613 -> 3315/6613.**
+compare.py exit 0 and compare_progress 3016/3016 after every batch;
+portable_check clean (clang-cl 573/576 with the three DirectShow header
+failures, avr32-g++ 511/576, no game-code failure).
+
+**Cluster A, the quad packets: solved.** Retail stores the packet kind,
+pushes the corner array and only then clears the word at +0x08. A small
+test file (`mini\a.cpp`..`d.cpp`, the quad shape in isolation) reproduced
+our order for every form round 6 tried and for member order, a header
+member instead of a base, an `inline` constructor defined outside the
+class, a wrapper struct around the array and signed types. The one change
+that gives retail's order: the +0x08 word is a member object with its own
+constructor. VC6 builds the base's members (the kind by member
+initialiser, then the flags object's constructor) and schedules the push
+between the two stores. So the header is now
+`ExplosionPacketHeader(kind) : m_unk0x00(kind) {}` with a
+`QuadPacketFlags m_flags` member (render/draw/quadpacketflags.h: the
+flags word DrawQuadPacket tests for 0x80, cleared by its constructor), and
+the bonus vortex quad uses the same type. A trivial vs non-trivial
+destructor and `eh vector constructor iterator` do not come into it:
+retail's helper takes four arguments, the plain iterator.
+
+| Function | Before | After |
+| --- | --- | --- |
+| WeaponBloodhound::WeaponBloodhound (0x00481910) | 97.9 | 100, promoted |
+| WeaponNemesis::WeaponNemesis (0x00486b90) | 96.0 | 100, promoted |
+| WeaponSlizer::WeaponSlizer (0x0048b850) | 96.9 | 100, promoted |
+| BonusVortex::BonusVortex (0x004395b0) | 92.5 | 100, promoted (its two tables 0x00530c00 / 0x00530bb0 labelled; their datacmp lines only name retail functions that have no annotation) |
+| WeaponCorkscrew::WeaponCorkscrew (0x00483a50) | 93.8 | 96.9 |
+| WeaponIcespikes::WeaponIcespikes (0x00485c90) | 97.0 | 97.0 |
+| ExplosionRing::ExplosionRing (0x00473b80) | 61.5 | 65.4 |
+
+Corkscrew and ice spikes now differ only in where `pop edi` goes (retail
+right after the loop, ours after the two table stores); both have one more
+store after the kind (the trail texture, the shape-ready global) than the
+exact ones. Store order and declaration changes did not move it.
+
+**Cluster B, and the same shape elsewhere: "body as `this`, table through
+the object".** Retail's in-line slot calls on an object's physical part
+(+0x58) compute the part as `this` first (`lea ecx, [eax + 0x58]`) and read
+the table from the object again (`mov eax, [eax + 0x58]`); our helpers read
+the table through the part (`add ecx, 0x58; mov eax, [ecx]`). The source
+form that gives retail's code:
+
+```cpp
+PhysicalLifecycleState* body = GetObjectBody(p_object);
+return DecompThiscall(&GetObjectBody(p_object)->GetTransformDispatch()->m_position, body);
+```
+
+(the same pointer twice; VC6 does not merge them). Applied as
+GetObjectPosition/Rotation/Orientation in the four AI files, MobileDispatch
+in legonormalracer.cpp, ClearObjectMotion in legocar.cpp, and inside the
+existing helpers of bonuspickup.cpp, bonusgamemanager.cpp,
+controllercamera.cpp, effectexplosions.cpp (boulder position),
+charactervisualmodes.cpp and GatherAIObjectNeighbours. Exact: the three
+CheckDirection copies, ClearLegoCarMotion (also its NULL-EDX slot call
+converted), SetLegoNormalRacerOrientation, BobBonusPickupModel,
+SandyBonusGame::FinishDelivery, CharacterVisual::SetCharacterVisualPosition
+and CharacterVisual::SynchronizeHead. Retail does not use the shape
+everywhere: SynchronizeCharacterBody and the selection animation read the
+position slot through the transform (SetTransformPosition keeps that form),
+so measure each call site. Rises: ExplosionBoulderDraw
+75 -> 94.7, CarAIObject::FindRoutePosition 62 -> 75, about twenty AI/taxi
+drafts by 1-5 points; two AI ReturnToRoute drafts fall by 0.13. Files where
+it changed nothing were left alone (charactervisualbody, selectiongridmenu,
+terrainocclusion). `addscan.py` lists about forty more drafts with the
+pattern, mostly at 50-70% where it is one difference among many.
+
+**Cluster C: left.** The two static initialisers and the joystick effect
+are not source-shape problems:
+- g_menuInputTranslations (0x00414b00): retail passes 0x004154d0 as the
+  element constructor of the language array. That function is
+  `mov word [ecx], 0; mov word [ecx + 2], 0; ret`, with no `mov eax, ecx`,
+  so it is not a VC6 constructor (every constructor form tried, implicit
+  ones included, returns `this`), and it is not in the function inventory.
+  Annotating our copy would not make the bytes agree.
+- g_menuInputMode1Names (0x00413310): retail's in-line budget runs out at
+  entry 82, ours two entries later; not reached by source changes here.
+- JoystickEffect::JoystickEffect (0x004ec680): the only difference is the
+  call to BuildSquareDescription, a NULL-returning body that our linker
+  folds into IsApplicationDevelopmentMode and retail keeps separate.
+
+**Permuter (item D).** Remaining 90-99.99% band on a fresh copy of the tree
+(`E:\lr2-work\handmatch7\permtree`, state seeded with round 6's finished
+functions), three minutes per function. The parser now treats the branch of
+`#if LR2_PLATFORM_LAYER` that VC6 never compiles as one opaque token
+(tools/fork/permuter/cparse.py), so the three functions that failed with
+`unclosed bracket` in round 6 (FindCompletedAudioRead,
+CanStopStereoAudioBuffer, InitializeAudioPcmBuffer) were searched (no gain).
+77 functions (the 66 round 6 did not reach plus the three), 36,639 attempts
+in 57 minutes with two workers. Gains: AudioService::InitializeAudioSources
+and InitializeAudioDevices 92.9 -> **100** (reduced by hand to the needed
+part: the counter declared before the record pointer; for the devices the
+pointer in the `for` initialiser), and InterpolateHMapPoints 91.6 -> 92.4
+(a declaration shuffle; not kept). Everything else: no gain, register
+choice again. `permuter one` on the corkscrew and ice spike constructors
+finds nothing to mutate (their bodies are three stores).
+
+Behaviour changes: none. The packet header and vortex quad store the same
+values in the same places (the flags word's upper half stays unwritten, as
+before); every changed slot call passes the same `this` and reads the same
+table (object + 0x58 both times); the audio loops run the same iterations.
+Worth a look in game: weapons (bloodhound, nemesis, slizer, corkscrew, ice
+spikes are built at race start and draw these quads when fired), the bonus
+vortex, the computer drivers' wrong-way check (car, berg and mech AI turn
+round after 1.5 s going the wrong way), AI steering in general, the car
+reset that stops all four wheels, racer orientation snaps (restarts,
+teleports), bonus pickups bobbing, the sandy taxi bonus game (passenger
+delivery), the follow camera, boulder trails, the minifigure following its
+car and in the character selection screen (position, head), and audio
+start-up.
+
 ## Patterns (apply them to other drafts)
+
+- **Body as `this`, table through the object** (round 7): when retail has
+  `lea ecx, [eax + 0x58]; mov eax, [eax + 0x58]; call [eax + N]` and the
+  draft `add ecx, 0x58; mov eax, [ecx]`, compute the part once as `this`
+  and read the table through `GetObjectBody(object)` again
+  (scratch `addscan.py` lists candidates).
+- **Member objects schedule differently from field stores** (round 7): a
+  store that retail places after an argument push of a later call is often
+  a member object's constructor (QuadPacketFlags), not a plain assignment.
+- **Declaration order steers register choice in loops** (round 7, from the
+  permuter): `LegoS32 i = 0;` before the record pointer, or the pointer in
+  the `for` initialiser with the counter outside, gave retail's registers
+  in the audio initialisers.
 
 - **Arrays of objects with out-of-line constructors** (round 6): a loop that
   calls `vector constructor iterator` (0x00401020) with 0x00409190 means the

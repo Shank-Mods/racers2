@@ -120,22 +120,24 @@ static inline PhysicalLifecycleState* GetObjectLifecycle(GameObject* p_object)
 	return (PhysicalLifecycleState*) ((LegoU8*) p_object + 0x58);
 }
 
+// These take the state as `this` first and read its table through the
+// object again (the same pointer), as retail's in-line copies do.
 static inline const Vector3* GetObjectPosition(GameObject* p_object)
 {
 	PhysicalLifecycleState* state = GetObjectLifecycle(p_object);
-	return DecompThiscall(&state->GetTransformDispatch()->m_position, state);
+	return DecompThiscall(&GetObjectLifecycle(p_object)->GetTransformDispatch()->m_position, state);
 }
 
 static inline const Quaternion* GetObjectOrientation(GameObject* p_object)
 {
 	PhysicalLifecycleState* state = GetObjectLifecycle(p_object);
-	return DecompThiscall(&state->GetTransformDispatch()->m_orientation, state);
+	return DecompThiscall(&GetObjectLifecycle(p_object)->GetTransformDispatch()->m_orientation, state);
 }
 
 static inline void SetObjectPosition(GameObject* p_object, const Vector3* p_position)
 {
 	PhysicalLifecycleState* state = GetObjectLifecycle(p_object);
-	DecompThiscallVoid(&state->GetTransformDispatch()->m_setPosition, state, p_position);
+	DecompThiscallVoid(&GetObjectLifecycle(p_object)->GetTransformDispatch()->m_setPosition, state, p_position);
 }
 
 // Lifecycle slot +0x24 (untyped in LifecycleTransformDispatch).
@@ -143,7 +145,11 @@ static inline void SetObjectOrientation(GameObject* p_object, const Quaternion* 
 {
 	typedef void(__fastcall * SetOrientation)(PhysicalLifecycleState*, void*, const Quaternion*);
 	PhysicalLifecycleState* state = GetObjectLifecycle(p_object);
-	DecompThiscallVoid((const SetOrientation*) &state->GetTransformDispatch()->m_unk0x24, state, p_orientation);
+	DecompThiscallVoid(
+		(const SetOrientation*) &GetObjectLifecycle(p_object)->GetTransformDispatch()->m_unk0x24,
+		state,
+		p_orientation
+	);
 }
 
 static inline const LegoRacerDispatch* GetRacerDispatch(LegoNormalRacer* p_racer)
@@ -1806,7 +1812,7 @@ void SandyBonusGame::PlacePassengerAtTarget()
 
 // The delivered passenger is moved to the origin (out of the way); the
 // delivery counts.
-// STUB: LEGORACERS2 0x00499280
+// FUNCTION: LEGORACERS2 0x00499280
 void SandyBonusGame::FinishDelivery()
 {
 	Vector3 origin;

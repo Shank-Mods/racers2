@@ -115,6 +115,26 @@ static inline const Quaternion* GetBodyOrientation(PhysicalLifecycleState* p_bod
 	return DecompThiscall(&p_body->GetTransformDispatch()->m_orientation, p_body);
 }
 
+// Retail's in-line form of these reads: the body as `this` first, its
+// table read through the object again (the same pointer).
+inline static const Vector3* GetObjectPosition(GameObject* p_object)
+{
+	PhysicalLifecycleState* body = GetObjectBody(p_object);
+	return DecompThiscall(&GetObjectBody(p_object)->GetTransformDispatch()->m_position, body);
+}
+
+inline static const Matrix3* GetObjectRotation(GameObject* p_object)
+{
+	PhysicalLifecycleState* body = GetObjectBody(p_object);
+	return DecompThiscall(&GetObjectBody(p_object)->GetTransformDispatch()->m_rotation, body);
+}
+
+inline static const Quaternion* GetObjectOrientation(GameObject* p_object)
+{
+	PhysicalLifecycleState* body = GetObjectBody(p_object);
+	return DecompThiscall(&GetObjectBody(p_object)->GetTransformDispatch()->m_orientation, body);
+}
+
 static inline void GetRotationColumn(const Matrix3* p_rotation, LegoS32 p_column, Vector3* p_result)
 {
 	p_result->m_x = p_rotation->m_values[0][p_column];
@@ -215,8 +235,8 @@ void BonusAIObject::Reset()
 	m_chaseCooldown = 0.0f;
 	m_previousDistance = 0.0f;
 
-	m_restartPosition = *GetBodyPosition(GetObjectBody(m_mobile));
-	m_restartOrientation = *GetBodyOrientation(GetObjectBody(m_mobile));
+	m_restartPosition = *GetObjectPosition(m_mobile);
+	m_restartOrientation = *GetObjectOrientation(m_mobile);
 
 	Buttons() &= ~e_buttonAccelerate;
 	Buttons() &= ~e_buttonBrake;
@@ -244,11 +264,11 @@ LegoU32 BonusAIObject::Update(LegoFloat p_elapsed)
 		}
 		if ((m_frame & 1) != 0) {
 			Vector3 heading;
-			GetRotationColumn(GetBodyRotation(GetObjectBody(m_mobile)), 2, &heading);
+			GetRotationColumn(GetObjectRotation(m_mobile), 2, &heading);
 			m_supervisor->AdvanceAIRoutePosition(
 				&m_section,
 				(LegoS32*) &m_unk0x6c,
-				GetBodyPosition(GetObjectBody(m_mobile)),
+				GetObjectPosition(m_mobile),
 				&heading,
 				TRUE,
 				FALSE,
@@ -281,11 +301,7 @@ LegoU32 BonusAIObject::Update(LegoFloat p_elapsed)
 		if (m_state == e_stateStarting) {
 			m_timer -= p_elapsed;
 			if (m_timer < 0.0f) {
-				m_supervisor->FindAIRoutePosition(
-					&m_section,
-					(LegoS32*) &m_unk0x6c,
-					GetBodyPosition(GetObjectBody(m_mobile))
-				);
+				m_supervisor->FindAIRoutePosition(&m_section, (LegoS32*) &m_unk0x6c, GetObjectPosition(m_mobile));
 				m_state = e_stateDriving;
 			}
 		}
@@ -320,11 +336,11 @@ void BonusAIObject::Steer(LegoFloat p_elapsed)
 	Vector3 direction;
 	if (m_state == e_stateDriving) {
 		Vector3 heading;
-		GetRotationColumn(GetBodyRotation(GetObjectBody(m_mobile)), 2, &heading);
+		GetRotationColumn(GetObjectRotation(m_mobile), 2, &heading);
 		m_supervisor->GetAIRouteDirection(
 			&m_section,
 			(const LegoS32*) &m_unk0x6c,
-			GetBodyPosition(GetObjectBody(m_mobile)),
+			GetObjectPosition(m_mobile),
 			TRUE,
 			&direction,
 			FALSE,
@@ -336,7 +352,7 @@ void BonusAIObject::Steer(LegoFloat p_elapsed)
 	}
 
 	Vector3 forward;
-	GetRotationColumn(GetBodyRotation(GetObjectBody(m_mobile)), 2, &forward);
+	GetRotationColumn(GetObjectRotation(m_mobile), 2, &forward);
 	forward.m_y = 0.0f;
 	direction.m_y = 0.0f;
 	if (FlatLengthSquared(&direction) < 0.001f) {
@@ -358,7 +374,7 @@ void BonusAIObject::Steer(LegoFloat p_elapsed)
 	LegoFloat steering = (LegoFloat) acos(cosine) / (3.1415927f * (1.0f / 180.0f) * 90.0f);
 
 	Vector3 right;
-	GetRotationColumn(GetBodyRotation(GetObjectBody(m_mobile)), 0, &right);
+	GetRotationColumn(GetObjectRotation(m_mobile), 0, &right);
 	right.m_y = 0.0f;
 	if (FlatLengthSquared(&right) < 0.001f) {
 		SetVector(&right, 1.0f, 0.0f, 0.0f);
@@ -369,7 +385,7 @@ void BonusAIObject::Steer(LegoFloat p_elapsed)
 	}
 
 	if (m_state == e_stateDriving) {
-		const Vector3* position = GetBodyPosition(GetObjectBody(m_mobile));
+		const Vector3* position = GetObjectPosition(m_mobile);
 		Vector3 offset;
 		offset.m_x = record->m_position.m_x - position->m_x;
 		offset.m_y = 0.0f;
@@ -429,7 +445,7 @@ void BonusAIObject::ReturnToRoute()
 {
 	const AIRouteRecord* record = &m_section->m_records[m_unk0x6c];
 	m_steerDirection = record->m_position;
-	const Vector3* position = GetBodyPosition(GetObjectBody(m_mobile));
+	const Vector3* position = GetObjectPosition(m_mobile);
 	m_steerDirection.m_x -= position->m_x;
 	m_steerDirection.m_y -= position->m_y;
 	m_steerDirection.m_z -= position->m_z;
@@ -459,9 +475,9 @@ void BonusAIObject::ReturnToRoute()
 void BonusAIObject::ChasePlayer(LegoFloat p_elapsed)
 {
 	Vector3 forward;
-	GetRotationColumn(GetBodyRotation(GetObjectBody(m_mobile)), 2, &forward);
+	GetRotationColumn(GetObjectRotation(m_mobile), 2, &forward);
 	m_steerDirection = *GetBodyPosition(m_target);
-	const Vector3* position = GetBodyPosition(GetObjectBody(m_mobile));
+	const Vector3* position = GetObjectPosition(m_mobile);
 	m_steerDirection.m_x -= position->m_x;
 	m_steerDirection.m_y -= position->m_y;
 	m_steerDirection.m_z -= position->m_z;
@@ -504,7 +520,7 @@ void BonusAIObject::LookForPlayer()
 	LegoRacer* player = (LegoRacer*) GetGameControllerSession()->m_unk0x28[0];
 	m_target = (PhysicalLifecycleState*) player->m_mobile->m_lifecycle0x54;
 	const Vector3* target = GetBodyPosition(m_target);
-	const Vector3* position = GetBodyPosition(GetObjectBody(m_mobile));
+	const Vector3* position = GetObjectPosition(m_mobile);
 	Vector3 offset;
 	offset.m_x = position->m_x - target->m_x;
 	offset.m_y = position->m_y - target->m_y;
@@ -514,9 +530,9 @@ void BonusAIObject::LookForPlayer()
 	}
 
 	Vector3 forward;
-	GetRotationColumn(GetBodyRotation(GetObjectBody(m_mobile)), 2, &forward);
+	GetRotationColumn(GetObjectRotation(m_mobile), 2, &forward);
 	Vector3 toTarget = *GetBodyPosition(m_target);
-	position = GetBodyPosition(GetObjectBody(m_mobile));
+	position = GetObjectPosition(m_mobile);
 	toTarget.m_x -= position->m_x;
 	toTarget.m_y -= position->m_y;
 	toTarget.m_z -= position->m_z;

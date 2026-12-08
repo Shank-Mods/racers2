@@ -1047,7 +1047,7 @@ static inline PhysicalLifecycleState* GetAIObjectMobileBody(const AIObject* p_ob
 void __fastcall GatherAIObjectNeighbours(AIObject* p_object, void*)
 {
 	PhysicalLifecycleState* own = GetAIObjectMobileBody(p_object);
-	Vector3 position = *DecompThiscall(&own->GetTransformDispatch()->m_position, own);
+	Vector3 position = *DecompThiscall(&GetAIObjectMobileBody(p_object)->GetTransformDispatch()->m_position, own);
 	PhysicalLifecycleState* ownBody = (PhysicalLifecycleState*) p_object->m_mobile->m_lifecycle0x54;
 	AIObjectNeighbour* neighbour = p_object->m_neighbours;
 	AIObjectNeighbour* entry;

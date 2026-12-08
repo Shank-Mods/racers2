@@ -69,6 +69,15 @@ static inline PhysicalLifecycleState* ObjectState(GameObject* p_object)
 	return (PhysicalLifecycleState*) ((LegoU8*) p_object + 0x58);
 }
 
+// The same slot for a child object: retail takes the state as `this`
+// first and reads its table through the object again.
+inline static void ClearObjectMotion(GameObject* p_object)
+{
+	typedef void(__fastcall * Clear)(PhysicalLifecycleState*, void*);
+	PhysicalLifecycleState* state = ObjectState(p_object);
+	DecompThiscallVoid((const Clear*) ((const LegoU8*) ObjectState(p_object)->m_base.m_vtable + 0x4c), state);
+}
+
 static inline LegoCar* CarFromState(PhysicalLifecycleState* p_state)
 {
 	return (LegoCar*) ((LegoU8*) p_state - offsetof(LegoCar, m_physical));
@@ -113,7 +122,7 @@ static inline void SetStateOrientation(PhysicalLifecycleState* p_state, const Qu
 static inline void ClearStateMotion(PhysicalLifecycleState* p_state)
 {
 	typedef void(__fastcall * Clear)(PhysicalLifecycleState*, void*);
-	(*(Clear*) ((const LegoU8*) p_state->m_base.m_vtable + 0x4c))(p_state, NULL);
+	DecompThiscallVoid((const Clear*) ((const LegoU8*) p_state->m_base.m_vtable + 0x4c), p_state);
 }
 
 static LegoBool32 IsStateActive(PhysicalLifecycleState* p_state)
@@ -1774,13 +1783,13 @@ void LegoCar::RepairChassisDamage()
 }
 
 // Physical-state slot +0x4c: stops the car, its wheels and the boost.
-// STUB: LEGORACERS2 0x004449a0
+// FUNCTION: LEGORACERS2 0x004449a0
 void __fastcall ClearLegoCarMotion(PhysicalLifecycleState* p_state, void*)
 {
 	DecompThiscallFunctionVoid(&ClearCarMotion, p_state);
 	LegoCar* car = CarFromState(p_state);
 	for (LegoS32 index = 0; index < 4; index++) {
-		ClearStateMotion(ObjectState(car->m_wheels[index]));
+		ClearObjectMotion(car->m_wheels[index]);
 	}
 	car->m_boost = 0.0f;
 }
