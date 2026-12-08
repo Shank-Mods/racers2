@@ -91,6 +91,11 @@ inline Vector3* WeaponCornerPosition(ExplosionQuadCorner* p_corner)
 	return (Vector3*) p_corner->m_unk0x00;
 }
 
+inline Vector3* WeaponCornerPosition(TexturedQuadCorner* p_corner)
+{
+	return (Vector3*) p_corner->m_unk0x00;
+}
+
 // Hides the object (flag 8). Retail's second test can never pass; it is kept
 // because the original sets 0x2000000 in that case.
 inline void HideWeaponObject(GameObject* p_object)

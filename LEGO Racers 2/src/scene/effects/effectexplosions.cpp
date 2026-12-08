@@ -1616,6 +1616,16 @@ void EffectExplosions::Initialize()
 	m_rockModel = *(void**) ((LegoU8*) first->m_unk0x48 + 8);
 }
 
+// Retail's copy is the folded empty constructor at 0x00409190.
+ExplosionQuadCorner::ExplosionQuadCorner()
+{
+}
+
+// The same folded empty constructor.
+ExplosionTexCoord::ExplosionTexCoord()
+{
+}
+
 // FUNCTION: LEGORACERS2 0x00473aa0
 ExplosionElement::ExplosionElement()
 {
@@ -1655,15 +1665,11 @@ ExplosionElement* ExplosionPool::Get(LegoS32 p_index)
 	return (ExplosionElement*) ((LegoU8*) m_elements + m_stride * p_index);
 }
 
-// Retail also runs the corners' empty constructor through the compiler's array
-// constructor helper (0x00401020).
+// The quads are built by their own constructor (ExplosionQuad). Retail
+// expands the base constructor here.
 // STUB: LEGORACERS2 0x00473b80
 ExplosionRing::ExplosionRing()
 {
-	for (LegoS32 index = 0; index < 0x18; index++) {
-		m_quads[index].m_unk0x00 = 2;
-		m_quads[index].m_unk0x08 = 0;
-	}
 	m_vtable = &g_explosionRingDispatch;
 }
 

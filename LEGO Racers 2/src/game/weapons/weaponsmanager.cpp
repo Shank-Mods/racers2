@@ -6,7 +6,13 @@
 #include "game/runtime/gamerender.h"
 #include "game/session/gamecontrollersession.h"
 #include "game/state/gamerandom.h"
+#include "game/weapons/weaponbloodhound.h"
 #include "game/weapons/weaponcommon.h"
+#include "game/weapons/weaponcorkscrew.h"
+#include "game/weapons/weaponicespikes.h"
+#include "game/weapons/weaponnemesis.h"
+#include "game/weapons/weaponoilslick.h"
+#include "game/weapons/weaponslizer.h"
 #include "core/strings/charbuffer128.h"
 #include "memory/memoryblock.h"
 #include "memory/memoryheap.h"
@@ -133,13 +139,7 @@ void __fastcall BonusPickupRendererShutdown(void*, void*);
 // Unfinished boundaries; see controllerdeferred.cpp.
 // Constructors of the nine weapon classes. Each takes the object's storage
 // and its template and returns the object.
-GameObject* __fastcall ConstructWeapon0x4f0(void*, void*, GameObjectTemplate*);   // 481910
-GameObject* __fastcall ConstructWeaponCorkscrew(void*, void*, GameObjectTemplate*); // 483a50
-GameObject* __fastcall ConstructWeapon0x9f8(void*, void*, GameObjectTemplate*);   // 485c90
-GameObject* __fastcall ConstructWeapon0x45a8(void*, void*, GameObjectTemplate*);  // 486b90
-GameObject* __fastcall ConstructWeapon0x220(void*, void*, GameObjectTemplate*);   // 488970
 GameObject* __fastcall ConstructWeaponShockwave(void*, void*, GameObjectTemplate*); // 489ae0
-GameObject* __fastcall ConstructWeaponSlizer(void*, void*, GameObjectTemplate*);  // 48b850
 GameObject* __fastcall ConstructWeapon0x1b0(void*, void*, GameObjectTemplate*);   // 48db50
 GameObject* __fastcall ConstructWeapon0x258(void*, void*, GameObjectTemplate*);   // 48e4f0
 LegoU32 __fastcall WeaponsManagerUpdate(GameObject*, void*, LegoU32);         // 48ff80
@@ -422,6 +422,15 @@ GameObject* WeaponsManager::FindRacerWeapon(void* p_racer)
 		m_weaponCount++;                                                                                               \
 	}
 
+// The same for the classes that have real constructors.
+#define NEW_WEAPONS(p_count, p_class, p_template)                                                                      \
+	for (index = p_count; index != 0; index--) {                                                                       \
+		GameObject* weapon = new p_class(&(p_template).m_base);                                                        \
+		weapon->m_flags |= 0x400000;                                                                                   \
+		m_weapons[m_weaponCount] = weapon;                                                                             \
+		m_weaponCount++;                                                                                               \
+	}
+
 // FUNCTION: LEGORACERS2 0x00490170
 void WeaponsManager::AddActiveWeapon(GameObject* p_weapon, void* p_owner)
 {
@@ -454,7 +463,7 @@ void WeaponsManager::RemoveActiveWeapon(GameObject* p_weapon, void*)
 void WeaponsManager::CreateAllWeapons()
 {
 	LegoS32 index;
-	CREATE_WEAPONS(2, 0x45a8, ConstructWeapon0x45a8, g_weaponTemplate)
+	NEW_WEAPONS(2, WeaponNemesis, g_weaponTemplate)
 	CREATE_WEAPONS(2, 0x6bc, ConstructWeaponShockwave, g_weaponTemplate)
 	CREATE_WEAPONS(4, 0x258, ConstructWeapon0x258, g_weaponTemplate)
 
@@ -465,16 +474,17 @@ void WeaponsManager::CreateAllWeapons()
 		LegoChar* name = g_weaponCorkscrewTemplate.m_base.m_first.m_data;
 		strcpy(name, "CorkScrew");
 		strcat(name, suffixes[corkscrew]);
-		CREATE_WEAPONS(1, 0x5bc, ConstructWeaponCorkscrew, g_weaponCorkscrewTemplate)
+		NEW_WEAPONS(1, WeaponCorkscrew, g_weaponCorkscrewTemplate)
 	}
 
-	CREATE_WEAPONS(8, 0x2cb8, ConstructWeaponSlizer, g_weaponSlizerTemplate)
-	CREATE_WEAPONS(4, 0x4f0, ConstructWeapon0x4f0, g_weaponTemplate0x4f0)
+	NEW_WEAPONS(8, WeaponSlizer, g_weaponSlizerTemplate)
+	NEW_WEAPONS(4, WeaponBloodhound, g_weaponTemplate0x4f0)
 	CREATE_WEAPONS(4, 0x1b0, ConstructWeapon0x1b0, g_weaponTemplate)
-	CREATE_WEAPONS(8, 0x220, ConstructWeapon0x220, g_weaponTemplate)
-	CREATE_WEAPONS(8, 0x9f8, ConstructWeapon0x9f8, g_weaponTemplate0x9f8)
+	NEW_WEAPONS(8, WeaponOilslick, g_weaponTemplate)
+	NEW_WEAPONS(8, WeaponIcespikes, g_weaponTemplate0x9f8)
 }
 #undef CREATE_WEAPONS
+#undef NEW_WEAPONS
 
 // Destroys every weapon object, last first.
 // FUNCTION: LEGORACERS2 0x00490570
