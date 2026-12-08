@@ -222,7 +222,7 @@ static inline LegoFloat& ExplosionBoulderFade(GameObject* p_object)
 static inline const Vector3* GetExplosionBoulderPosition(GameObject* p_object)
 {
 	PhysicalLifecycleState* state = ExplosionBoulderState(p_object);
-	return state->GetTransformDispatch()->m_position(state, NULL);
+	return DecompThiscall(&ExplosionBoulderState(p_object)->GetTransformDispatch()->m_position, state);
 }
 
 // Retail converts through the x87 FPU in its current rounding mode.

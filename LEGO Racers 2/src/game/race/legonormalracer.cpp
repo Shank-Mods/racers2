@@ -145,6 +145,13 @@ static inline const Vector3* GetMobilePosition(GameObject* p_mobile)
 	return DecompThiscall(&MobileTransformDispatch(transform)->m_position, transform);
 }
 
+// Retail's in-line form of the dispatch reads: the transform part as
+// `this` first, its table read through the object again.
+inline static const NormalRacerTransformDispatch* MobileDispatch(GameObject* p_mobile)
+{
+	return MobileTransformDispatch(MobileTransform(p_mobile));
+}
+
 static const Quaternion* GetMobileOrientation(GameObject* p_mobile)
 {
 	PhysicalLifecycleState* transform = MobileTransform(p_mobile);
@@ -421,7 +428,7 @@ void __fastcall SetLegoNormalRacerPosition(GameObject* p_object, void*, const Ve
 {
 	LegoNormalRacer* racer = (LegoNormalRacer*) p_object;
 	PhysicalLifecycleState* transform = MobileTransform(racer->m_car);
-	DecompThiscallVoid(&MobileTransformDispatch(transform)->m_setPosition, transform, p_position);
+	DecompThiscallVoid(&MobileDispatch(racer->m_car)->m_setPosition, transform, p_position);
 	racer->m_miniFig->SetCharacterVisualPosition(p_position);
 	if (p_snap != 0) {
 		racer->m_position = *GetMobilePosition(racer->m_car);
@@ -431,7 +438,7 @@ void __fastcall SetLegoNormalRacerPosition(GameObject* p_object, void*, const Ve
 	}
 }
 
-// STUB: LEGORACERS2 0x00447ac0
+// FUNCTION: LEGORACERS2 0x00447ac0
 void __fastcall SetLegoNormalRacerOrientation(
 	GameObject* p_object,
 	void*,
@@ -441,9 +448,10 @@ void __fastcall SetLegoNormalRacerOrientation(
 {
 	LegoNormalRacer* racer = (LegoNormalRacer*) p_object;
 	PhysicalLifecycleState* transform = MobileTransform(racer->m_car);
-	DecompThiscallVoid(&MobileTransformDispatch(transform)->m_setOrientation, transform, p_orientation);
+	DecompThiscallVoid(&MobileDispatch(racer->m_car)->m_setOrientation, transform, p_orientation);
 	if (p_snap != 0) {
-		racer->m_orientation = *GetMobileOrientation(racer->m_car);
+		transform = MobileTransform(racer->m_car);
+		racer->m_orientation = *DecompThiscall(&MobileDispatch(racer->m_car)->m_orientation, transform);
 		racer->m_orientation.MultiplyRight(&racer->m_mobileTilt);
 	}
 }
