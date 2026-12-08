@@ -132,6 +132,7 @@ struct LegoRacer : GameObject {
 	void Initialize();
 	void Remove();
 	LegoU32 Update(LegoFloat p_elapsed);
+	void FreezePlayer(LegoU32 p_frozen);
 	void AddPower(LegoFloat p_amount);
 	void UpdatePower(LegoFloat p_elapsed);
 	void ProcessMessage(const CharBuffer24* p_name, void* p_value);
