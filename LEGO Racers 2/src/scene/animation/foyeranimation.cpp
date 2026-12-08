@@ -108,15 +108,11 @@ void __fastcall SetFoyerAnimationLayerValue(
 	p_controller->m_layers[p_layerIndex]->m_unk0x0c = *(LegoFloat*) &p_value;
 }
 
+// PS2 AnimMaster::SetAnimBlend.
 // FUNCTION: LEGORACERS2 0x004c56e0
-void __fastcall SetFoyerAnimationLayerValueReordered(
-	FoyerAnimationControllerView* p_controller,
-	void*,
-	LegoU32 p_value,
-	LegoU32 p_layerIndex
-)
+void FoyerAnimationControllerView::SetFoyerAnimationLayerValueReordered(LegoFloat p_value, LegoU32 p_layerIndex)
 {
-	p_controller->m_layers[p_layerIndex]->m_unk0x10 = *(LegoFloat*) &p_value;
+	m_layers[p_layerIndex]->m_unk0x10 = p_value;
 }
 
 // FUNCTION: LEGORACERS2 0x004c5700

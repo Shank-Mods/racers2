@@ -269,17 +269,23 @@ void CharacterVisual::UpdateCharacterDrivingAnimation(LegoFloat p_elapsed)
 			collisionLayer = -1;
 		}
 	}
-	LegoFloat amount = turn < 0.0f ? -turn : turn;
-	DecompThiscallFunctionVoid(&SetFoyerAnimationLayerValueReordered, animation, CharacterFloatBits(1.0f - amount), 0);
-	DecompThiscallFunctionVoid(&SetFoyerAnimationLayerValueReordered, animation, CharacterFloatBits(amount), 1);
-	amount = collision < 0.0f ? -collision : collision;
+	LegoFloat amount = turn;
+	if (amount < 0.0f) {
+		amount = -amount;
+	}
+	animation->SetFoyerAnimationLayerValueReordered(1.0f - amount, 0);
+	animation->SetFoyerAnimationLayerValueReordered(amount, 1);
+	amount = collision;
+	if (amount < 0.0f) {
+		amount = -amount;
+	}
 	if (amount > 0.0f) {
 		LegoFloat first = animation->GetFoyerAnimationLayerValue(0);
 		LegoFloat second = animation->GetFoyerAnimationLayerValue(1);
-		DecompThiscallFunctionVoid(&SetFoyerAnimationLayerValueReordered, animation, CharacterFloatBits((1.0f - amount) * first), 0);
-		DecompThiscallFunctionVoid(&SetFoyerAnimationLayerValueReordered, animation, CharacterFloatBits(second * (1.0f - amount)), 1);
+		animation->SetFoyerAnimationLayerValueReordered((1.0f - amount) * first, 0);
+		animation->SetFoyerAnimationLayerValueReordered(second * (1.0f - amount), 1);
 	}
-	DecompThiscallFunctionVoid(&SetFoyerAnimationLayerValueReordered, animation, CharacterFloatBits(amount), 2);
+	animation->SetFoyerAnimationLayerValueReordered(amount, 2);
 }
 
 // Starts the driving minifigure's collision lean (consumed by the driving
@@ -559,8 +565,8 @@ void CharacterVisual::UpdateCharacterRunningAnimation(LegoFloat p_elapsed)
 			if (right < 0.0f) {
 				right = 0.0f;
 			}
-			DecompThiscallFunctionVoid(&SetFoyerAnimationLayerValueReordered, animation, CharacterFloatBits(left), 2);
-			DecompThiscallFunctionVoid(&SetFoyerAnimationLayerValueReordered, animation, CharacterFloatBits(right), 3);
+			animation->SetFoyerAnimationLayerValueReordered(left, 2);
+			animation->SetFoyerAnimationLayerValueReordered(right, 3);
 			DecompThiscallFunctionVoid(&SetFoyerAnimationBlend, animation, 1.0f - run);
 			if (angle) {
 				DecompThiscallFunctionVoid(&TurnCharacterBody, m_body, angle);

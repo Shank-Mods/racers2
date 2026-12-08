@@ -618,10 +618,8 @@ void SplinePath::AddArrow(LegoS32* p_vertex, const Vector3* p_position, const Ve
 	// Position, normal and two sets of texture coordinates (the second unused).
 	SourceVertexBuffer vertices;
 	vertices.Initialize(0xb, 8, 2, 4);
-	vertices.m_data = (LegoU8*) GetMemoryHeap()->Allocate(
-		vertices.m_unk0x1a * vertices.m_stride,
-		"cSourceVertexBuffer"
-	);
+	MemoryHeap* vertexHeap = GetMemoryHeap();
+	vertices.m_data = (LegoU8*) vertexHeap->Allocate(vertices.m_unk0x1a * vertices.m_stride, "cSourceVertexBuffer");
 	vertices.m_ownsData = 1;
 
 	*vertices.Position(0) = AddArrowVectors(&side, p_position);
