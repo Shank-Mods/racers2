@@ -3637,7 +3637,130 @@ SecondaryMessageBox::Construct and the zero-pair constructor; which copy the
 linker keeps moved with the layout, so reccmp no longer finds the annotated
 line. SecondaryManager::Initialize 40.56 -> 40.16 (unchanged source).
 
+### Round 6 (2026-12-07)
+
+Built on round 5's tip 94cc6078. Scratch in `E:\lr2-work\handmatch6\scr`
+(round 5's helpers plus `ed_*.py`, the edit scripts of this round, and
+`tblcheck.py`, which finds the table a function stores and compares its
+slots with retail's by name). Builds with `--jobs 2`.
+**Exact (non-STUB) 3272 -> 3276 (four new exact functions); compare.py 3296/6613 -> 3300/6613.**
+compare.py exit 0 and compare_progress 3016/3016 after every batch;
+portable_check clean (clang-cl 573/576 with the usual three DirectShow
+header failures, avr32-g++ 511/576, no game-code failure).
+
+**Permuter (item A).** Run on a copy of the tree with its own build
+(`E:\lr2-work\handmatch6\permtree`, work folder `...\perm`), four workers
+at idle priority, three minutes per function, over the 169 functions at
+90-99.99%. Stopped after 100 of them (97 searched, three skipped by a
+parse error: `unclosed bracket` in 0x004f26b0, 0x004f06f0 and
+InitializeAudioPcmBuffer), 60,821 attempts in 48 minutes: one gain.
+CollisionTriangleArrayView::CollectTriangleArraySphereContacts (0x004fb2c0)
+93.7 -> **100**: retail sums the z and x terms of the plane distance first
+and adds the y term last (`y + (z + x) - d`; float addition is
+commutative, so the value is the same). Of the permuter's diff only that
+expression was needed (its loop and condition rewrites were dropped). The
+other functions of the band gave nothing, as in round 4's run: they differ
+in register choice that statement-level rewrites do not reach.
+
+**Weapon constructors (item B).** `LegoWeapon::ConstructWeapon` is now
+LegoWeapon's constructor: LegoWeapon derives from FoyerModelRenderObject
+(the physical state is the second base). The weapon classes with array
+members became real classes with real constructors, built with `new` in
+CreateAllWeapons (`NEW_WEAPONS`, still exact): WeaponNemesis (new
+weaponnemesis.h), WeaponBloodhound, WeaponCorkscrew, WeaponIcespikes,
+WeaponOilslick and WeaponSlizer (moved to headers). Their `m_physical` /
+`m_body` members are the inherited base now: field reads go straight
+through the derived pointer (`slizer->m_linearVelocity`), the pointer
+through `LegoWeapon::GetBody()` (`this + 0x58`; a base-class conversion adds
+a null test, and so does `&static_cast<Base&>(*this)` in VC6).
+
+What made them match is the arrays. Retail builds each quad corner with an
+empty constructor that is not expanded in line (0x00409190, the folded
+`return this`), so every array of corners goes through the compiler's
+array constructor helper (0x00401020), once per quad, after the quad's
+packet header stores. In source: `ExplosionQuadCorner()` declared in the
+class and defined (empty) in effectexplosions.cpp, `ExplosionQuad() :
+ExplosionPacketHeader(2)` (the header's constructor stores the kind and
+the zero word at +0x08). The burst triangles use kind 0; the ice spike
+shards call an out-of-line header constructor (0x00485d00, now
+`IceSpikeShardHeader`, exact); the oil slick's quad has corners whose
+texture coordinate pair is the object with the empty constructor (an array
+of one, so one helper call per corner; `TexturedQuad`). Clouds use the same
+oil-slick shape (CloudsQuad, not changed).
+
+| Function | Before | After |
+| --- | --- | --- |
+| WeaponOilslick::WeaponOilslick (0x00488970) | 27.6 | 100, promoted |
+| IceSpikeShardHeader::IceSpikeShardHeader (0x00485d00) | - | 100 (new annotation) |
+| WeaponBloodhound::WeaponBloodhound (0x00481910) | 20.0 | 97.9 (also `g_pi * (1 / 180)` read from memory) |
+| WeaponIcespikes::WeaponIcespikes (0x00485c90) | 18.2 | 97.0 |
+| WeaponSlizer::WeaponSlizer (0x0048b850) | 14.3 | 96.9 |
+| WeaponNemesis::WeaponNemesis (0x00486b90) | 10.5 | 96.0 |
+| WeaponCorkscrew::WeaponCorkscrew (0x00483a50) | 17.8 | 93.8 |
+| ExplosionRing::ExplosionRing (0x00473b80) | 7.1 | 61.5 (retail expands the element base constructor) |
+
+The remaining difference in all of them is one instruction: retail pushes
+the corner array's address after the quad's first store (`push fn; push 4;
+push 0x18; mov [edi], 2; push esi; mov word [esi - 8], 0; call`), VC6 here
+pushes it before both stores. Member initialisers, a header base class,
+body stores in either order: no change. Not resolved.
+ExplosionRing/ExplosionBoulder would gain from an inline ExplosionElement
+constructor (Ring 92.9, Boulder 75; Boulder 100 with its table labelled),
+but EffectExplosions::Initialize (draft, 50%) then expands it as well and
+the exact out-of-line copy (0x00473aa0) disappears: not kept.
+
+**Pickups and award display (item B).** BonusVortex, GoldenBrick and
+WeaponPickup derive from CarDisplayModelObject (their `m_transform`
+placeholders went away) with real constructors; the factories `return new
+T(p_template)`. The vortex quads and vertices got constructors like the
+weapon quads, and the vortex's first three fields are member initialisers
+(retail stores them before the quads are built): 19 -> 92 (push order, and
+its two tables are not labelled). GoldenBrick unchanged at 82.6 (retail
+uses a second zero register for the shard models; member initialisers for
+the first five fields did not change it). The award display
+(ConstructAwardDisplay, 0x00439120) is a real class whose inline
+constructor is expanded in its factory: **exact**. It needed its own
+transform table (0x00530ae0, slot for slot the placed model's
+0x0053529c, now labelled, with CarDisplayModelTargetDestroy made extern),
+its dispatch table labelled (0x00530b30), the kind read before the flag
+store, and the type built from class 9 instead of the constant 0x900 (the
+same value). Not converted: CarDisplayNameObject (cardisplaybrick.h is
+included by cardisplay.h, so it cannot derive from CarDisplayModelObject
+without moving the class), the checkpoint and pits model (TrackModelObject
+names the transform fields itself), and the three weapon constructors
+that are already exact as functions (shockwave, stealth, thunderball; they
+call the LegoWeapon constructor through `DECOMP_CONSTRUCT`).
+
+Behaviour changes: none intended. Every constructor runs the same stores
+as the draft (the quad packet words now from their constructors; the
+vortex fields before the quads, which do not overlap them). Two differences
+from the draft, both matching retail: the award display now points its
+transform target at its own table, whose 20 slots are the same functions as
+the table the base constructor installs (checked against the PE), and the
+weapons are allocated with `new` (the game's operator new, same size and
+null test). Worth a look in game: weapons (all nine kinds are created at
+race start; firing the nemesis, bloodhound, corkscrew, ice spikes, oil
+slick and slizer draws the quads and triangles built here), the bonus
+vortex, golden bricks, weapon pickups and the foyer award stands.
+
+Report noise: the library line reads 294/334 after the full build (294/335
+before): CMemAllocator::Free (0x0049f290) shares the empty `ret` body with
+ApplicationNoOp and the other no-ops, and the identical-code fold's
+representative moved from renbase.obj to applicationruntime.obj, so reccmp
+no longer pairs that library row (incremental builds also flipped it
+between 293 and 295 exact); RunGameInstance
+82.08 -> 81.56 is a function-pointer name (`FUN_004c32b0(2)` vs
+`(unsigned int)`), not a code change; the CBaseRenderer/CBaseVideoRenderer
+vtable rows move with the same folding.
+
 ## Patterns (apply them to other drafts)
+
+- **Arrays of objects with out-of-line constructors** (round 6): a loop that
+  calls `vector constructor iterator` (0x00401020) with 0x00409190 means the
+  element type has an empty constructor that is declared but defined in
+  another place (not in line). Give the element that constructor and let a
+  real constructor of the owner build the array; stores before the call per
+  element are the element's (or its base's) member initialisers.
 
 - **Constructors are constructors** (round 5): a construct function whose
   retail callers build an argument object in the stack slot (`push ecx;
