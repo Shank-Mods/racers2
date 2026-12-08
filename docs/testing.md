@@ -126,7 +126,9 @@ on), then append steps to `<out>\<name>-temp\live.txt` while it runs, e.g.
 `printf '0:tap DOWN\n1:tap RETURN\n' >> live.txt`; their times count from
 when the game reads them (every quarter second). A line `shot` saves the next
 frame as `shots\shot-live-<seconds>.bmp` (convert it with
-`testhooks.bmp_to_png`). Together with the test log's state lines this
+`testhooks.bmp_to_png`); `burst N` saves the next N drawn frames and
+`burst N S` one frame every S seconds, N times
+(`shots\shot-burst-<seconds>.bmp`), e.g. to follow a fade. Together with the test log's state lines this
 answers whatever menu or question the game shows, at its own pace.
 
 The SDL2 build (`tools/fork/build_modern.py`) also takes real SDL

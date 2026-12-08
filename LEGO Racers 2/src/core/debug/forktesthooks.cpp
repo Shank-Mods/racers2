@@ -75,8 +75,13 @@ long s_liveOffset = 0;
 double s_liveNextPoll = 0.0;
 double s_liveBase = 0.0;
 // A line "shot" in the live file captures the next drawn frame (with
-// "/capture") as shot-live-<seconds>.
+// "/capture") as shot-live-<seconds>; "burst N [S]" captures the next N
+// drawn frames, or one frame every S seconds N times (shot-burst-<seconds>),
+// e.g. to follow a fade frame by frame.
 LegoBool32 s_liveShot = FALSE;
+long s_liveBurst = 0;
+double s_liveBurstInterval = 0.0;
+double s_liveBurstNext = 0.0;
 
 double ReadRealSeconds()
 {
@@ -391,7 +396,13 @@ void PollLiveInput(double p_now)
 		LegoChar copy[256];
 		strncpy(copy, step, sizeof(copy) - 1);
 		copy[sizeof(copy) - 1] = '\0';
-		if (strncmp(copy, "shot", 4) == 0) {
+		if (strncmp(copy, "burst", 5) == 0) {
+			LegoChar* rest = copy + 5;
+			s_liveBurst = strtol(rest, &rest, 10);
+			s_liveBurstInterval = atof(rest);
+			s_liveBurstNext = 0.0;
+		}
+		else if (strncmp(copy, "shot", 4) == 0) {
 			s_liveShot = TRUE;
 		}
 		else if (ParseScriptStep(step) == FALSE) {
@@ -1553,6 +1564,12 @@ void ForkTestHooksBeforePresent(DisplayRenderer* p_renderer)
 		if (s_liveShot) {
 			s_liveShot = FALSE;
 			sprintf(name, "shot-live-%07.2fs", now);
+			CaptureFrame(p_renderer, now, name);
+		}
+		if (s_liveBurst > 0 && now >= s_liveBurstNext) {
+			--s_liveBurst;
+			s_liveBurstNext = now + s_liveBurstInterval;
+			sprintf(name, "shot-burst-%07.3fs", now);
 			CaptureFrame(p_renderer, now, name);
 		}
 		if (s_captureEvery > 0.0 && now >= s_captureEveryNext) {

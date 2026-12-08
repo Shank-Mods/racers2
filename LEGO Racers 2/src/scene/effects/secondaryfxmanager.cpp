@@ -41,8 +41,11 @@ void SecondaryFxState::EnsureSprite()
 		parameters[11] = 0xffffffff;
 		parameters[12] = parameters[15] = 0;
 		parameters[13] = parameters[14] = 0x3f800000;
-		parameters[16] = parameters[17] = 0;
-		parameters[18] = 7;
+		parameters[16] = 0;
+		// Blend mode 7 (alpha blended; DrawGuiRectangle draws it opaque while
+		// the alpha is 0xff), so the black cover can fade. Alignment 0.
+		parameters[17] = 7;
+		parameters[18] = 0;
 		parameters[19] = 0;
 		parameters[20] = 10;
 		m_sprite = g_globalOverlayManager.AllocateSprite(parameters);
