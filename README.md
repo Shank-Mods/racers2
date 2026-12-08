@@ -19,7 +19,7 @@
 >   functions recorded as verified data.
 > - Support for the **North American** executable alongside the European one
 >   ([details](docs/compiler.md#supported-executables)).
-> - A name map from the PS2 release's symbol table to 735 PC functions
+> - A name map from the PS2 release's symbol table to 1,991 PC functions
 >   ([details](docs/ps2-symbols.md)).
 >
 > The status paragraphs below are upstream's text from the time of the fork.

@@ -23,19 +23,20 @@ The executable itself is not part of this repository.
 ## Name map
 
 [`research/ps2-symbols/ps2-name-map.csv`](../research/ps2-symbols/ps2-name-map.csv)
-pairs **735 PC functions** with PS2 symbols. Each row gives the PC address,
-the name currently used in this repository, the PS2 address and symbol, a
-readable `Class::Method`, a confidence grade and the evidence.
-
-These are **name suggestions, not applied renames**. No source is changed.
+pairs **1,991 PC functions** with PS2 symbols (methods of 296 classes). Each
+row gives the PC address, the name currently used in this repository, the PS2
+address and symbol, a readable `Class::Method`, a confidence grade and the
+evidence.
 
 Coverage worth noting:
 
-- 230 of the PC functions have no descriptive name yet.
-- 28 of the 41 unfinished post-menu placeholders are identified, for example
-  `RestartSecondaryRace` / `StartSecondarySessionRace` / `FinishSecondaryRace`
-  = `cRaceManager::RestartRace` / `NextRace` / `QuitRace`, and
-  `ConfigureControllerSelectionLayout` = `cGameManager::CreateInGameManagers`.
+- 228 of the PC functions have no descriptive name yet (88 of them graded high).
+- 191 of the PC functions are not in `reccmp/function-inventory.csv`: they are
+  reached only through a vtable slot or a direct call and the inventory folds
+  them into the preceding entry. About 40 are `InitialiseObject` methods that
+  sit directly behind the class constructor or destructor (for example
+  `cLapTimerManager::InitialiseObject` at `0x004c1a60`, inside the entry at
+  `0x004c1a10`).
 - Several current guesses differ from the originals, e.g.
   `SetControllerMenuMode` = `cLegoRacer::PlaySound` (four rare float constants)
   and `SelectControllerSceneRecord` = `cLegoRacer::CreateARacer` ("Player %d").
@@ -47,37 +48,75 @@ Coverage worth noting:
    Capstone stops at EE-specific opcodes) and every PC function is
    disassembled. Each function's referenced strings and float constants are
    recorded. SDK/C-library names (`sce*`, `_*`, all-lowercase) are excluded.
+   (`tools/ps2/xref_extract.py`; the ELF is read by `elfsyms.py`, no binutils.)
 2. **Anchors.** Pairs are scored by shared strings and constants weighted by
    rarity (anything used by more than four functions on either side is
    ignored). A pair is kept only if it is each side's best candidate, at least
    1.5x the runner-up, and shares a string or at least three rare constants.
-   This gives 176 anchors.
+   This gives 184 anchors. (`namematch.py`)
 3. **Call graph.** From matched pairs, unmatched callees are aligned when both
    sides have the same number of unmatched callees and every already-matched
    callee agrees; single unmatched callers are paired the same way. A pair needs
    an unambiguous vote, a free target and a loose size ratio (0.2–3.0).
-   Iterated to convergence.
+   Iterated to convergence. (`namematch.py`)
+4. **Structure** (`structmatch.py`), iterated with call-graph propagation until
+   nothing changes:
+   - *Function boundaries.* Direct call targets and vtable slots that the
+     inventory lacks are added as PC function starts. An anchor whose strings
+     turn out to live in such a split-off piece moves to it (40 anchors moved;
+     before, these named the constructor or destructor in front).
+   - *Vtables.* The 345 PS2 `__vt__` tables (two header words, then slots in
+     declaration order; a zero slot is a pure virtual) are paired with the 394
+     PC tables (`.rdata` runs of code pointers that some function stores into
+     an object; zero slots are `_purecall`). A table pair is anchored by agreeing
+     slots weighted by how few tables share the slot function, by a matching
+     `GetObjectSize` constant, by a paired constructor or destructor that stores
+     it, or by its override pattern: exactly one same-length PC table agrees
+     with every known slot, or (tolerating up to two platform differences) the
+     table's own functions sit within 4 KB of the class's other paired methods
+     and no other candidate comes close. 125 PS2 tables are anchored. Every
+     slot of every anchored table then votes; a slot pair is kept only if all
+     votes agree in both directions, so bodies the PC linker folded (e.g. one
+     `return 0` shared by many classes) are never named. A slot of a table
+     with two or more independent confirmations overrides any other evidence.
+   - *Constructors and destructors.* Both store their class's vtable. On PC the
+     constructor stores it last; the destructor is either slot 0 itself (inlined
+     into the deleting destructor) or the only storer that slot 0 calls.
+   - *Source order.* 86% of consecutive pairs from the earlier stages keep
+     their order on both platforms, so a run of one to three unpaired functions between two pairs
+     that are adjacent on both sides is paired in order, when all of them are
+     methods of the same class and sizes are plausible.
+   - *Globals.* Rare global objects referenced by paired functions are mapped
+     (PS2 symbol to PC address) and reused like strings; this adds little.
 
 ## Confidence and validation
 
-| Grade | Pairs | Rule |
-| --- | ---: | --- |
-| high | 174 | anchored on a shared string or at least three rare constants |
-| medium | 301 | other anchors; call-graph pairs with two or more votes or found in the first three rounds |
-| low | 260 | later single-vote call-graph pairs, and any pair far from the rest of its class |
+| Grade | Pairs | Before | Rule |
+| --- | ---: | ---: | --- |
+| high | 321 | 174 | a shared string or three rare constants; a vtable slot of a table with two or more independent confirmations (or confirmed by two tables); a constructor/destructor of such a table |
+| medium | 947 | 301 | other anchors and vtable slots; same-class source-order gaps; call-graph pairs with two or more votes or found in the first three rounds |
+| low | 723 | 260 | later single-vote call-graph pairs, and any pair far from the rest of its class |
 
-Two independent checks:
+By evidence: 182 string/constant anchors, 314 vtable slots, 82
+constructors/destructors, 298 source-order gaps, 1,112 call-graph pairs, 1 global.
 
+Checks:
+
+- **Hold-out.** Hiding 30% of the string anchors (three random draws, 52 each)
+  and re-deriving them: vtable slots re-paired 23 of 23 correctly, source-order
+  gaps 15 of 15, call-graph propagation 61 of 65 (the four misses are
+  single-vote pairs, graded low). Run with `structmatch.py ... --holdout 0.3`.
 - **Class locality.** Methods of one PS2 class should land close together on
-  PC. 3.3% of matched methods fall more than 32 KB from their class median;
+  PC. 3.0% of matched methods fall more than 32 KB from their class median;
   those are graded low.
 - **Name agreement.** Where the repository already has a descriptive name, the
-  PS2 name shares a word with it in 74% of high, 74% of medium and 74% of low
-  pairs. Because near-certain string-anchored pairs agree at the same rate,
-  most disagreement reflects differing names (`cFileCat` vs `FileManager`,
-  `cLocalisationStringsManager` vs `LocalizedStringTable`) rather than wrong
-  pairs. A manual spot check of low-grade pairs found most coherent and a few
-  doubtful; treat the low grade as roughly 80–85% reliable.
+  PS2 name shares a word with it in 86% of high, 79% of medium and 77% of low
+  pairs. Disagreement mostly reflects differing names (`cFileCat` vs
+  `FileManager`) rather than wrong pairs, but it also exposed real errors: of
+  the 174 earlier high pairs, 40 named the constructor or destructor in front
+  of the true function (see *Function boundaries*), and four earlier pairs
+  contradicted a vtable slot and were dropped (e.g. `cBonusGameManager::
+  UpdateObject` had been given the `ShutDownObject` slot).
 
 The PS2 build is a different ISA, compiler and platform layer (`cPS2Renderer`,
 `cPS2SoundInterface`), so the map helps naming and structure, not instruction

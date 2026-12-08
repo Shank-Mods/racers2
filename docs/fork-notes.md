@@ -798,9 +798,9 @@ duplicates before adding.
 the function, and functions in a file must be in ascending address order.
 
 **PS2 names are hints.** The map is graded high/medium/low. High means a
-shared constant or string ties the two functions together; low is call-graph
-voting only. Use the names to understand code, and check behaviour against the
-PC binary before renaming anything.
+shared constant or string, or a well-confirmed vtable slot, ties the two
+functions together; low is call-graph voting only. Use the names to understand
+code, and check behaviour against the PC binary before renaming anything.
 
 ## Open directions
 

@@ -1,7 +1,7 @@
 # Part of the PS2 symbol name-map pipeline; see docs/ps2-symbols.md.
 """Extract string/float references per function from the PS2 ELF and the PC exe.
 Usage: xref_extract.py <ps2_elf> <pc_exe> <function-inventory.csv> <out.json>"""
-import sys,struct,csv,json,subprocess,re
+import sys,struct,csv,json,re
 import capstone
 from capstone import mips as cm, x86 as cx
 elf,pcexe,invcsv,out=sys.argv[1:5]
@@ -25,13 +25,9 @@ BASE,OFF,SIZE=0x200000,0x100,0x1a2a80
 def pget(a,n):
     o=a-BASE
     return E[OFF+o:OFF+o+n] if 0<=o and o+n<=SIZE else None
-syms=subprocess.run(['readelf','-s','-W',elf],capture_output=True,text=True).stdout.split('\n')
-pfuncs=[]
-for l in syms:
-    p=l.split()
-    if len(p)>=8 and p[3]=='FUNC' and p[7]!='DEFAULT':
-        a=int(p[1],16); n=int(p[2]) if not p[2].startswith('0x') else int(p[2],16)
-        if n>0: pfuncs.append((a,n,p[7]))
+import os; sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)))
+from elfsyms import Elf
+pfuncs=[(a,n,name) for a,n,t,b,sh,name in Elf(elf).symbols() if t=='FUNC' and name and n>0]
 ps2={}
 LOADSTORE={0x20,0x21,0x23,0x24,0x25,0x27,0x37,0x1e,0x28,0x29,0x2b,0x3f,0x1f,0x31,0x39}  # lb lh lw lbu lhu lwu ld lq sb sh sw sd sq lwc1 swc1
 for a,n,name in pfuncs:
