@@ -910,6 +910,7 @@ foyer_action_callbacks,38,0045cca0,ProgressEaseInOut
 foyer_action_callbacks,3c,0045cd10,ProgressEaseOutIn
 foyer_action_callbacks,40,0045cdb0,ProgressElapsed
 foyer_action_callbacks,44,0045cd60,ProgressAngle
+foyer_action_callbacks,48,0045cd90,ProgressScaledAngle
 foyer_audio_target_base,00,004534e0,GameObjectBaseDestroy
 foyer_audio_target_base,04,004a3010,GameObjectBaseApplyChildTransform
 foyer_audio_target_base,08,004038d0,GameObjectBaseNoOp
