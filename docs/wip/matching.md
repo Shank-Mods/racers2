@@ -4159,6 +4159,75 @@ freezing at race start, end and in battle and bonus games, and the free
 paths (world, renderer buffers, terrain, shadows, animation players, model
 skin, file open).
 
+### Round 13 (2026-12-08): foyer action constructors, texture-stage cache, IsVisible
+
+Built on d86a45df merged with the playtest fixes f41c9082 (78e09b82).
+Scratch in `E:\lr2-work\handmatch13`. `scr` holds round 12's helpers and
+these new ones:
+- `rp.py FILE SPEC`: replace blocks (`OLD\n====\nNEW`, separated by
+  `\n%%%%\n`); each OLD must occur once.
+- `callerdiff.py ADDR`: per caller, how often retail and ours call ADDR.
+- `inlcand.py`: functions ours calls more often than retail (candidates
+  for a missing inline), written to `inlcand.txt`.
+- `rsseq.py ADDR [SIZE]`: retail's render-state / texture-stage sets in a
+  function, inline (`I`) or called (`C`), with the pushed values.
+- `thunks.py`: import thunks (`jmp [__imp_...]`) with no annotation.
+
+**Exact (non-STUB) 3364 -> 3388 (+24; 24 promoted). compare.py
+3388/6614 -> 3412/6614 ("Verified 2599 implemented FUNCTION claims: 2578
+exact, 21 reviewed near matches" -> "2623 ...: 2602 exact, 21"). Exact
+code bytes 141,206 -> 144,109 (16.8% -> 17.2%). Libraries 298 -> 299 of
+339.** compare.py exited 0, compare_progress stayed 3016/3016, and
+portable_check and check_scene_dispatch were clean after every batch.
+
+Exact:
+- InitializeFoyerSceneAction0-15 and 17-19 (19 constructors, about 28-93):
+  the base table (`_purecall`, NoOp, NoOp, ScaleNoOp, now GLOBAL
+  0x0053335c) is stored first by a shared inline header helper
+  (`foyersceneactionheader.h`), the action's own table last, and each
+  returns `this`. Every dispatch table got its GLOBAL.
+- DisplayRenderer::ResetTextureStages (31.0),
+  SetCachedTextureStageState (43.5), SetTextureFiltering (46.0),
+  BindMappedTexture (46.8), RestoreTextureStageDefaults (34.0).
+
+Rises:
+- IsVisible 48.8 -> 86.3 (still STUB: stack slot sharing and plane base)
+- InputDeviceService::Initialize 97.1 -> 99.0 (findDevice through the
+  service table)
+- Terrain2ShutDownObject 93.3 -> 99.4
+- EventListBuild 95.6 -> 97.7 (heap pointer local; string row added)
+- ApplyTextureOperation 34.1 -> 68.1 (state cache and vertex stream in
+  place)
+- DrawTerrain 29.9 -> 30.3
+
+Not done: AddTileVertexPositions (scheduling only), BonusPickup::SetState
+and CarWheel::UpdateSpin (retail writes Vector3 maths in place; ours calls
+Vector3::Subtract/Add/Scale, the largest missing-inline group in
+`inlcand.txt`), and the round 12 next tier (TakeWheelContact,
+SpatialAxisIndex, CanPair, SplineObject ctor, LoadDefaultSizeFoyerAsset,
+AudioService::Restart).
+
+IsVisible (0x004aa540) and the Sandy Bay intro trigger: the old draft
+already did what retail does (near/far test against `ratio * radius`,
+frustum sphere test, terrain occlusion when the state is 2, eight-corner
+box test, fade). The only difference was the box-plane dot product summed
+z, y, x where retail sums x, y, z, which changes the last bit at most. So
+IsVisible did not cause Workman Fred's far trigger; UpdateScriptTrigger
+(0x0047eab0) and GetFoyerSceneTriggerObject also agree with retail. Leads
+left: the terrain occlusion data (g_unk0x0067bafc, set in the
+TerrainOcclusion constructor only outside development mode), the child
+visibility fields (0xc8/0xcc) from the loaders, and
+g_renderProjectionRatio.
+
+Behaviour: none changed. The constructors' return value is not used and
+the base table store is overwritten at once; BindMappedTexture(-1) reads
+the word before the map, which is m_defaultTextureIndex as before.
+
+Features touched (for the tester): foyer cutscene scripts and actions,
+object visibility culling, DirectInput start-up, scene script loading,
+terrain unload, texture filtering and stage defaults, shadow/stencil and
+specular render passes.
+
 ### Round 12 (2026-12-08): retail sizes, g_pi, file-local inlines
 
 Built on 8d6788a6. Scratch in `E:\lr2-work\handmatch12`. `scr` holds round
@@ -4637,6 +4706,23 @@ and the foyer reset events.
 - **Retail sizes by `ret` scan** (round 12): `scr/sizescan.py` finds retail
   bodies longer than ours that end in `ret`; adding their sizes stops the
   compare over-scoring a short draft.
+- **Constructors store the base table first** (round 13): VC6 writes the
+  base vtable, then members, then the derived vtable last, and returns
+  `this` (`mov eax, ecx`); a base store with nothing between it and the
+  derived one is dropped.
+- **No GLOBAL on a macro line** (round 13): a GLOBAL comment above a macro
+  invocation takes the macro name ("ACTION_DISPATCH"); write the tables
+  out.
+- **Import thunks are LIBRARY** (round 13): `jmp [__imp_X]` stubs get a
+  LIBRARY entry in library_msvc.h (`_timeGetTime@0`, `_Direct3DCreate8@4`
+  and so on); `scr/thunks.py` lists the rest.
+- **Cache inlines by reference** (round 13): `LegoU32& cached = ...; if
+  (cached != v) { cached = v; device->Set...; }` gives retail's single
+  `lea`; the indexed form loads twice.
+- **Find missing inlines by call count** (round 13): `scr/inlcand.py` and
+  `scr/callerdiff.py` compare how often each callee is called in retail and
+  ours; `scr/rsseq.py` shows where a state list switches from inline to
+  call.
 
 ## Functions improved
 
