@@ -194,7 +194,7 @@ void* __fastcall GetFoyerSceneTargetSpline(GameObject* p_object, void*)
 	return ((FoyerSceneAudioTarget*) p_object)->m_splineContext;
 }
 
-// STUB: LEGORACERS2 0x0045b5d0
+// FUNCTION: LEGORACERS2 0x0045b5d0
 static void __fastcall BindFoyerSceneTargetTrack(FoyerSceneAudioTarget* p_target, void*, SplinePath* p_track)
 {
 	p_target->m_track = p_track;
