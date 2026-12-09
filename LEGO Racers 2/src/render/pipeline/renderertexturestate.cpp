@@ -1,3 +1,4 @@
+#include "render/buffers/rendererbufferdispatch.h"
 #include "render/core/renderer.h"
 
 // GLOBAL: LEGORACERS2 0x0067bd70
@@ -53,6 +54,38 @@ void DisplayRenderer::FlushSpecularVertexStream()
 	}
 }
 
+// SetVertexStream (0x004e0d40) written in place, as ApplyTextureOperation's
+// stencil setup has it.
+inline void ApplyVertexStream(
+	DisplayRenderer* p_renderer,
+	RenderVertexBufferHandle p_buffer,
+	LegoU32 p_stride,
+	LegoU32 p_shader
+)
+{
+	if (p_buffer == NULL) {
+		p_renderer->m_cachedStreamBuffer = NULL;
+	}
+	else {
+		if (p_renderer->m_cachedStreamBuffer == p_buffer) {
+			return;
+		}
+		p_renderer->m_cachedStreamBuffer = p_buffer;
+		p_renderer->m_device->SetStreamSource(0, p_buffer, p_stride);
+	}
+
+	if (p_renderer->m_cachedVertexShader != p_shader) {
+		p_renderer->m_cachedVertexShader = p_shader;
+		p_renderer->m_device->SetVertexShader(p_shader);
+	}
+}
+
+// The index buffer's device buffer through its table (slot 0x18).
+inline RenderIndexBufferHandle GetIndexDeviceBuffer(RendererIndexBuffer* p_buffer)
+{
+	return DecompThiscall(&((const RendererIndexBufferDispatch*) p_buffer->m_vtable)->m_getDeviceBuffer, p_buffer);
+}
+
 // STUB: LEGORACERS2 0x004e0560
 void DisplayRenderer::ApplyTextureOperation(LegoU32 p_operation)
 {
@@ -87,55 +120,62 @@ void DisplayRenderer::ApplyTextureOperation(LegoU32 p_operation)
 		if (m_unk0xc7ec8 == 0) {
 			DecompThiscallVoid(&m_vtable->m_action0x8c, this, 0);
 		}
-		SetCachedRenderState((D3DRENDERSTATETYPE) 0x1b, 0);
-		SetCachedRenderState((D3DRENDERSTATETYPE) 0x1d, 0);
-		SetCachedRenderState((D3DRENDERSTATETYPE) 0x89, 0);
+		ApplyCachedRenderState((D3DRENDERSTATETYPE) 0x1b, 0);
+		ApplyCachedRenderState((D3DRENDERSTATETYPE) 0x1d, 0);
+		ApplyCachedRenderState((D3DRENDERSTATETYPE) 0x89, 0);
 		BindMappedTexture(-1);
 		break;
 	case 2:
-		SetCachedRenderState((D3DRENDERSTATETYPE) 0x89, 1);
+		ApplyCachedRenderState((D3DRENDERSTATETYPE) 0x89, 1);
 		DecompThiscallVoid(&m_vtable->m_setDepthState, this, 1);
 		break;
 	case 3: {
 		// Begin stencil shadow volumes: quad buffers bound, no colour or
 		// depth writes (blend ZERO/ONE), z-pass counting (INCR on pass;
 		// DrawStencilVolumes switches to DECR for back faces).
-		LegoU32 vertexFormat = m_quadVertexBuffer->m_storage->m_format;
-		SetVertexStream(m_quadVertexBuffer->GetDeviceBuffer(), m_quadVertexBuffer->GetStride(), vertexFormat);
-		m_device->SetIndices(m_quadIndexBuffer->GetDeviceBuffer(), 0);
+		RendererVertexBuffer* quads = m_quadVertexBuffer;
+		LegoU32 vertexFormat = quads->m_storage->m_format;
+		LegoU32 stride = DecompThiscall(&((const RendererVertexBufferDispatch*) quads->m_vtable)->m_getStride, quads);
+		ApplyVertexStream(
+			this,
+			DecompThiscall(&((const RendererVertexBufferDispatch*) quads->m_vtable)->m_getDeviceBuffer, quads),
+			stride,
+			vertexFormat
+		);
+		m_device->SetIndices(GetIndexDeviceBuffer(m_quadIndexBuffer), 0);
 		BindMappedTexture(-1);
-		SetCachedRenderState(D3DRS_SPECULARENABLE, FALSE);
-		SetCachedRenderState(D3DRS_LIGHTING, FALSE);
-		SetCachedRenderState(D3DRS_ZWRITEENABLE, FALSE);
+		ApplyCachedRenderState(D3DRS_SPECULARENABLE, FALSE);
+		ApplyCachedRenderState(D3DRS_LIGHTING, FALSE);
+		ApplyCachedRenderState(D3DRS_ZWRITEENABLE, FALSE);
 		if (m_unk0xc7ec8 == 0) {
-			SetCachedRenderState(D3DRS_STENCILENABLE, TRUE);
-			SetCachedRenderState(D3DRS_STENCILFUNC, D3DCMP_ALWAYS);
-			SetCachedRenderState(D3DRS_STENCILZFAIL, D3DSTENCILOP_KEEP);
-			SetCachedRenderState(D3DRS_STENCILFAIL, D3DSTENCILOP_KEEP);
-			SetCachedRenderState(D3DRS_STENCILPASS, D3DSTENCILOP_INCR);
+			ApplyCachedRenderState(D3DRS_STENCILENABLE, TRUE);
+			ApplyCachedRenderState(D3DRS_STENCILFUNC, D3DCMP_ALWAYS);
+			ApplyCachedRenderState(D3DRS_STENCILZFAIL, D3DSTENCILOP_KEEP);
+			ApplyCachedRenderState(D3DRS_STENCILFAIL, D3DSTENCILOP_KEEP);
+			ApplyCachedRenderState(D3DRS_STENCILPASS, D3DSTENCILOP_INCR);
 		}
-		SetCachedRenderState(D3DRS_ALPHABLENDENABLE, TRUE);
-		SetCachedRenderState(D3DRS_ALPHATESTENABLE, FALSE);
-		SetCachedRenderState(D3DRS_SRCBLEND, D3DBLEND_ZERO);
-		SetCachedRenderState(D3DRS_DESTBLEND, D3DBLEND_ONE);
+		ApplyCachedRenderState(D3DRS_ALPHABLENDENABLE, TRUE);
+		ApplyCachedRenderState(D3DRS_ALPHATESTENABLE, FALSE);
+		ApplyCachedRenderState(D3DRS_SRCBLEND, D3DBLEND_ZERO);
+		ApplyCachedRenderState(D3DRS_DESTBLEND, D3DBLEND_ONE);
 		break;
 	}
 	case 4:
 		// End stencil shadows (after DrawStencilOverlay).
 		if (m_unk0xc7ec8 == 0) {
-			SetCachedRenderState(D3DRS_STENCILENABLE, FALSE);
-			SetCachedRenderState(D3DRS_STENCILFUNC, D3DCMP_ALWAYS);
-			SetCachedRenderState(D3DRS_STENCILZFAIL, D3DSTENCILOP_KEEP);
-			SetCachedRenderState(D3DRS_STENCILFAIL, D3DSTENCILOP_KEEP);
-			SetCachedRenderState(D3DRS_STENCILPASS, D3DSTENCILOP_KEEP);
+			ApplyCachedRenderState(D3DRS_STENCILENABLE, FALSE);
+			ApplyCachedRenderState(D3DRS_STENCILFUNC, D3DCMP_ALWAYS);
+			ApplyCachedRenderState(D3DRS_STENCILZFAIL, D3DSTENCILOP_KEEP);
+			ApplyCachedRenderState(D3DRS_STENCILFAIL, D3DSTENCILOP_KEEP);
+			ApplyCachedRenderState(D3DRS_STENCILPASS, D3DSTENCILOP_KEEP);
 		}
-		SetCachedRenderState(D3DRS_LIGHTING, TRUE);
+		ApplyCachedRenderState(D3DRS_LIGHTING, TRUE);
 		break;
 	case 5: {
 		DecompThiscallVoid(&m_vtable->m_uploadDefaultVertexConstants, this);
-		SetCachedRenderState((D3DRENDERSTATETYPE) 0x16, 1);
-		SetCachedRenderState((D3DRENDERSTATETYPE) 0x1d, 0);
-		SetCachedRenderState((D3DRENDERSTATETYPE) 0x89, 0);
+		ApplyCachedRenderState((D3DRENDERSTATETYPE) 0x16, 1);
+		ApplyCachedRenderState((D3DRENDERSTATETYPE) 0x1d, 0);
+		ApplyCachedRenderState((D3DRENDERSTATETYPE) 0x89, 0);
 		SetVertexStream(m_specularVertexBuffer, 0x20, 0x1c4);
 		if (m_unk0x788 == 0) {
 			MultiplyMatrix4(&m_transform0x67c, &m_worldTransform, &m_viewTransform);
@@ -143,7 +183,7 @@ void DisplayRenderer::ApplyTextureOperation(LegoU32 p_operation)
 			MultiplyMatrix4(&m_transform0x6fc, &m_transform0x6bc, &m_viewportTransform);
 			m_unk0x788 = 1;
 		}
-		m_device->SetIndices(m_streamIndexBuffer->GetDeviceBuffer(), 0);
+		m_device->SetIndices(GetIndexDeviceBuffer(m_streamIndexBuffer), 0);
 		m_specularVertexBuffer->Lock(0, 0x10000, &m_mappedStreamVertices, 0x2800);
 		break;
 	}
@@ -219,45 +259,42 @@ void DisplayRenderer::SetVertexStream(RenderVertexBufferHandle p_buffer, LegoU32
 	}
 }
 
-// STUB: LEGORACERS2 0x004e1e60
+// FUNCTION: LEGORACERS2 0x004e1e60
 void DisplayRenderer::BindMappedTexture(LegoS32 p_slot)
 {
 	RestoreTextureStageDefaults();
 
-	LegoU32 textureIndex;
-	if (p_slot == -1) {
-		textureIndex = m_defaultTextureIndex;
-	}
-	else {
-		textureIndex = m_textureIndexMap[p_slot];
-	}
-
-	if (m_cachedTextureHandles[0] != textureIndex) {
-		m_cachedTextureHandles[0] = textureIndex;
+	// Slot -1 reads the word before the map, m_defaultTextureIndex.
+	LegoU32 textureIndex = m_textureIndexMap[p_slot];
+	LegoU32& handle = m_cachedTextureHandles[0];
+	if (handle != textureIndex) {
+		handle = textureIndex;
 		m_device->SetTexture(0, m_textureRecords[textureIndex].m_texture);
 	}
 
-	SetCachedTextureStageState(0, (D3DTEXTURESTAGESTATETYPE) 18, 2);
-	SetCachedTextureStageState(0, (D3DTEXTURESTAGESTATETYPE) 13, 3);
-	SetCachedTextureStageState(0, (D3DTEXTURESTAGESTATETYPE) 14, 3);
+	ApplyCachedTextureStageState(0, (D3DTEXTURESTAGESTATETYPE) 18, 2);
+	ApplyCachedTextureStageState(0, (D3DTEXTURESTAGESTATETYPE) 13, 3);
+	ApplyCachedTextureStageState(0, (D3DTEXTURESTAGESTATETYPE) 14, 3);
 }
 
-// STUB: LEGORACERS2 0x004e1fa0
+// FUNCTION: LEGORACERS2 0x004e1fa0
 void DisplayRenderer::RestoreTextureStageDefaults()
 {
-	if (m_cachedTextureHandles[0] != m_defaultTextureIndex) {
-		m_cachedTextureHandles[0] = m_defaultTextureIndex;
-		m_device->SetTexture(0, m_textureRecords[m_defaultTextureIndex].m_texture);
+	LegoU32 textureIndex = m_defaultTextureIndex;
+	LegoU32& handle = m_cachedTextureHandles[0];
+	if (handle != textureIndex) {
+		handle = textureIndex;
+		m_device->SetTexture(0, m_textureRecords[textureIndex].m_texture);
 	}
 
-	SetCachedTextureStageState(0, (D3DTEXTURESTAGESTATETYPE) 11, 0);
-	SetCachedTextureStageState(0, (D3DTEXTURESTAGESTATETYPE) 1, 4);
-	SetCachedTextureStageState(0, (D3DTEXTURESTAGESTATETYPE) 2, 2);
-	SetCachedTextureStageState(0, (D3DTEXTURESTAGESTATETYPE) 3, 0);
-	SetCachedTextureStageState(0, (D3DTEXTURESTAGESTATETYPE) 4, 4);
-	SetCachedTextureStageState(0, (D3DTEXTURESTAGESTATETYPE) 5, 2);
-	SetCachedTextureStageState(0, (D3DTEXTURESTAGESTATETYPE) 6, 0);
-	SetCachedTextureStageState(0, (D3DTEXTURESTAGESTATETYPE) 18, 1);
-	SetCachedTextureStageState(1, (D3DTEXTURESTAGESTATETYPE) 1, 1);
-	SetCachedTextureStageState(1, (D3DTEXTURESTAGESTATETYPE) 4, 1);
+	ApplyCachedTextureStageState(0, (D3DTEXTURESTAGESTATETYPE) 11, 0);
+	ApplyCachedTextureStageState(0, (D3DTEXTURESTAGESTATETYPE) 1, 4);
+	ApplyCachedTextureStageState(0, (D3DTEXTURESTAGESTATETYPE) 2, 2);
+	ApplyCachedTextureStageState(0, (D3DTEXTURESTAGESTATETYPE) 3, 0);
+	ApplyCachedTextureStageState(0, (D3DTEXTURESTAGESTATETYPE) 4, 4);
+	ApplyCachedTextureStageState(0, (D3DTEXTURESTAGESTATETYPE) 5, 2);
+	ApplyCachedTextureStageState(0, (D3DTEXTURESTAGESTATETYPE) 6, 0);
+	ApplyCachedTextureStageState(0, (D3DTEXTURESTAGESTATETYPE) 18, 1);
+	ApplyCachedTextureStageState(1, (D3DTEXTURESTAGESTATETYPE) 1, 1);
+	ApplyCachedTextureStageState(1, (D3DTEXTURESTAGESTATETYPE) 4, 1);
 }

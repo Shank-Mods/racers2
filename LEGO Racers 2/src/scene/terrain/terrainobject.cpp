@@ -708,11 +708,12 @@ void __fastcall Terrain2ShutDownObject(GameObject* p_object, void*)
 		terrain->DrawRecord(0)->m_indexBuffer = NULL;
 
 		// The first tile's pointers are the starts of the shared blocks.
-		TerrainVertexGrid* grids = terrain->m_tiles->m_vertexGrids;
 		for (LegoS32 edgeLevel = terrain->m_edgeLevels - 1; edgeLevel >= 0; edgeLevel--) {
+			TerrainVertexGrid* grid = &terrain->m_tiles->m_vertexGrids[edgeLevel];
 			MemoryHeap* edgeHeap = GetMemoryHeap();
-			edgeHeap->Free((void*) grids[edgeLevel].m_edgeHeights);
+			edgeHeap->Free((void*) grid->m_edgeHeights);
 		}
+
 		for (LegoS32 mipLevel = terrain->m_mipLevels - 1; mipLevel >= 1; mipLevel--) {
 			GetMemoryHeap()->Free(terrain->m_tiles->m_vertexGrids[mipLevel].m_vertices);
 		}
