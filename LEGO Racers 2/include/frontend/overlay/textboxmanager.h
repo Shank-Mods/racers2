@@ -25,6 +25,12 @@ DECOMP_STATIC_ASSERT(offsetof(TextBoxFormattingState, m_rightOffset) == 0x2b0);
 DECOMP_STATIC_ASSERT(sizeof(TextBoxFormattingState) == 0x2c0);
 extern TextBoxFormattingState g_textBoxFormattingState;
 
+// Construction parameters of the text box managers (PS2
+// sInitTextBoxManager): an object template copied from the base one.
+struct TextBoxManagerTemplate : GameObjectTemplate {
+	TextBoxManagerTemplate(const GameObjectTemplate& p_base) : GameObjectTemplate(p_base) {}
+};
+
 struct TextBoxManager : GameObject {
 	void ResetActive();
 	void UpdateFade(LegoFloat p_fade);

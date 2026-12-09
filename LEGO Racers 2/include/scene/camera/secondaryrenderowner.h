@@ -3,6 +3,8 @@
 #include "physics/dynamics/physicallifecycle.h"
 
 struct SecondaryRenderOwnerTemplate {
+	SecondaryRenderOwnerTemplate() {}
+	SecondaryRenderOwnerTemplate(const GameObjectTemplate& p_base) : m_base(p_base) {}
 	GameObjectTemplate m_base;
 	LegoS32 m_modelIds[4];
 	Quaternion m_orientation;

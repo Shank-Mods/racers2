@@ -1,6 +1,7 @@
 #include "game/objects/gameobjectdispatch.h"
 #include "game/pause/globalpause.h"
 
+#include "decompconstruct.h"
 #include <new.h>
 #include <stdlib.h>
 
@@ -16,16 +17,11 @@ GlobalPauseController& g_globalPauseController = *(GlobalPauseController*) g_glo
 
 static void DestroyGlobalPauseController();
 
-// STUB: LEGORACERS2 0x004bb670
+// FUNCTION: LEGORACERS2 0x004bb670
 void InitializeGlobalPauseController()
 {
-	CharBuffer24 second("");
-	CharBuffer24 first("Global Pause Mode");
-	GameObjectTemplate parameters;
-	parameters.m_flags = 0x0a;
-	parameters.m_first = first;
-	parameters.m_second = second;
-	new (g_globalPauseStorage) GlobalPauseController(&parameters);
+	GameObjectTemplate parameters(0x0a, CharBuffer24("Global Pause Mode"));
+	DECOMP_CONSTRUCT(g_globalPauseStorage, GlobalPauseController, (&parameters));
 }
 
 // FUNCTION: LEGORACERS2 0x004bb6d0
