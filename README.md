@@ -10,7 +10,7 @@
 >
 > This fork adds, on top of upstream `b06809c`:
 >
-> - **3387 implemented functions; of the 2598 verified FUNCTION claims, 2577
+> - **3388 implemented functions; of the 2599 verified FUNCTION claims, 2578
 >   are exact and 21 reviewed near matches** (figures from `tools/compare.py`),
 >   up from 833 (784 exact). Every one passes the same reccmp guard as upstream.
 > - Fixes for several draft functions that behaved differently from the
@@ -47,7 +47,7 @@ these batches. See [matching validation and pause notes](docs/work-small-core-ma
 The compiler is **Visual C++ 6.0 SP5**: CL **12.00.8804**, with the
 **12.00.8966 code generator**. See [compiler evidence](docs/compiler.md).
 Matching remains secondary to getting the game running. Reports use an original
-binary inventory of **6,613 function entries**, including libraries and thunks;
+binary inventory of **6,614 function entries**, including libraries and thunks;
 discovery is not proven exhaustive. The measured subset and library identification
 are tracked in the progress and [library notes](docs/library-identification.md).
 
@@ -154,7 +154,7 @@ check requires 100% raw matches.
 The console, JSON, HTML and SVG use the tracked
 [`reccmp/function-inventory.csv`](reccmp/function-inventory.csv) for their total,
 including original functions with no source annotation. The current summary is
-**3387 / 6,613 implemented (51.22%)**, **99.76% accuracy**, **51.10% progress**.
+**3388 / 6,614 implemented (51.22%)**, **99.76% accuracy**, **51.10% progress**.
 Verified folded bodies contribute before the summary is printed. Known libraries
 are excluded from implemented comparisons with `--nolib`; they remain in the
 whole-binary denominator and can be compared explicitly. This inventory includes

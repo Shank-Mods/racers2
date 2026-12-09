@@ -11,12 +11,12 @@ Forty-nine complete folded aliases, twelve dispatch inventories per build
 (including 1,321 scene pointers), 307 input-format records and 29 tooling/library
 tests pass. Source STUBs without a separate matched report row remain unimplemented.
 
-`tools/compare.py` uses **6,613 original binary entries**, including **966 thunks**
+`tools/compare.py` uses **6,614 original binary entries**, including **966 thunks**
 and **5,647 bodies**, for console, JSON, HTML and SVG coverage:
 
 <!-- The three lines below are pasted unchanged from tools/compare.py output. Never edit them by hand: rerun compare.py and paste all three together. -->
 ```text
-Implemented:  51.22%  (3387 / 6613)
+Implemented:  51.22%  (3388 / 6614)
 Accuracy:     99.76%
 Progress:     51.10%
 ```
