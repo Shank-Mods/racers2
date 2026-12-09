@@ -2,6 +2,7 @@
 #define LR2_STEAMPOINT_H
 
 #include "game/objects/gamemanager.h"
+#include "game/objects/gameobjectcontrol.h"
 #include "math/quaternion.h"
 #include "math/vector3.h"
 
@@ -12,6 +13,7 @@ struct PhysicalLifecycleState;
 // The record of a steam point ("cSteamPoint"; PS2 SteamPoint). Track records
 // use it directly; the thruster mobile builds one for each of its jets.
 struct SteamPointTemplate {
+	SteamPointTemplate() : m_base(GameObjectControl().m_value) {}
 	GameObjectTemplate m_base; // 0x00
 	Vector3 m_position;        // 0x34
 	Quaternion m_orientation;  // 0x40, gives the direction of m_speed

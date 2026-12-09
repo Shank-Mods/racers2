@@ -1,4 +1,5 @@
 #include "core/debug/diagnostics.h"
+#include "game/objects/gameobjectcontrol.h"
 #include "game/objects/gameobjectdispatch.h"
 #include "game/objects/gameobjectfactoryregistry.h"
 #include "game/objects/gameobjectrenderprep.h"
@@ -39,6 +40,7 @@ struct WaterCell {
 
 // The saved record, kept whole at +0xd4 of the object.
 struct WaterSheetTemplate {
+	WaterSheetTemplate() : m_base(GameObjectControl().m_value) {}
 	GameObjectTemplate m_base;         // 0x000
 	LegoChar m_texturePath[0x80];      // 0x034
 	LegoChar m_environmentPath[0x80];  // 0x0b4, empty or a cube texture

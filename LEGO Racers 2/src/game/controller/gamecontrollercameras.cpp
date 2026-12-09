@@ -8,9 +8,6 @@
 
 extern DisplayConfiguration* g_displayConfiguration;
 
-// Retail passes the writable empty string at 0x00553888; its extent is unknown.
-static LegoChar g_controllerCameraEmptyName[8] = "";
-
 struct ControllerViewport {
 	LegoS32 m_left;
 	LegoS32 m_top;

@@ -72,6 +72,7 @@ static void __fastcall DrawSteamPoint(GameObject* p_object, void*);
 void __fastcall RenderSteamPoint(GameObject* p_object, void*, LegoU32);
 
 // Retail table 0x0053696c (21 slots; the last is the shared type-address getter).
+// GLOBAL: LEGORACERS2 0x0053696c
 static const GameObjectDispatchView g_steamPointDispatch = {
 	&GameObjectBaseDestroy,
 	&GameObjectBaseApplyChildTransform,

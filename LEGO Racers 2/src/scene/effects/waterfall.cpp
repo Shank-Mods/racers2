@@ -1,4 +1,5 @@
 #include "core/application/application.h"
+#include "game/objects/gameobjectcontrol.h"
 #include "game/objects/gameobjectdispatch.h"
 #include "game/objects/gameobjectfactoryregistry.h"
 #include "game/objects/gameobjectmodelbinding.h"
@@ -68,6 +69,7 @@ DECOMP_STATIC_ASSERT(offsetof(WaterFallParticle, m_age) == 0x4c);
 DECOMP_STATIC_ASSERT(offsetof(WaterFallParticle, m_floorHeight) == 0x58);
 
 struct WaterFallTemplate {
+	WaterFallTemplate() : m_base(GameObjectControl().m_value) {}
 	GameObjectTemplate m_base;   // 0x00
 	CharBuffer24 m_modelName;    // 0x34, the water model object
 	LegoS32 m_scrollDirection;   // 0x4c, 0/1 scroll U/V, 2/3 the same reversed
@@ -178,6 +180,7 @@ static void __fastcall DrawWaterFall(GameObject* p_object, void*);
 void __fastcall WaterFallRenderDirectly(GameObject* p_object, void*, LegoU32);
 
 // Retail table 0x005368fc.
+// GLOBAL: LEGORACERS2 0x005368fc
 static const GameObjectDispatchView g_waterFallDispatch = {
 	&GameObjectBaseDestroy,
 	&GameObjectBaseApplyChildTransform,

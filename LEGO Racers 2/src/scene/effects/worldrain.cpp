@@ -48,6 +48,7 @@ static const LegoS32 c_worldRainLensDrops = 32;
 
 // The record of a rain object.
 struct WorldRainTemplate {
+	WorldRainTemplate() : m_base(0) {}
 	GameObjectTemplate m_base; // 0x00
 	LegoS32 m_dropCount;       // 0x34, drops in all; each camera gets a share
 };
@@ -141,6 +142,7 @@ void __fastcall DrawWorldRain(GameObject* p_object, void*);
 // Retail table 0x00532a6c. cWorldSnow (worldsnow.cpp) reuses this object's
 // update (0x0046d6f0) and draw (0x0046ead0) bodies in its own table, so both
 // stay non-static.
+// GLOBAL: LEGORACERS2 0x00532a6c
 static const GameObjectDispatchView g_worldRainDispatch = {
 	&GameObjectBaseDestroy,
 	&GameObjectBaseApplyChildTransform,
@@ -1031,10 +1033,10 @@ void WorldRainSystem::ScatterDrops()
 // Retail first default-constructs the record copy (flags 0, the empty name
 // and "NoName"), then overwrites all of it. It builds the type word with
 // GameObjectType's constructor (0x00401410).
-// STUB: LEGORACERS2 0x0046d540
-WorldRain::WorldRain(WorldRainTemplate* p_template) : GameObject(e_gameObjectClass9, &p_template->m_base, NULL)
+// FUNCTION: LEGORACERS2 0x0046d540
+WorldRain::WorldRain(WorldRainTemplate* p_template)
+	: GameObject(e_gameObjectClass9, &p_template->m_base, NULL), m_count(0)
 {
-	m_count = 0;
 	m_vtable = &g_worldRainDispatch;
 	memcpy(&m_data, p_template, sizeof(m_data));
 }

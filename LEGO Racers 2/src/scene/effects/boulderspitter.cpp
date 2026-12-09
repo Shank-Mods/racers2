@@ -27,6 +27,7 @@
 
 // The record of a boulder spitter.
 struct BoulderSpitterTemplate {
+	BoulderSpitterTemplate() : m_base(0) {}
 	GameObjectTemplate m_base;        // 0x00
 	undefined m_unk0x34[0x44 - 0x34]; // 0x34, not read by the spitter code
 	Vector3 m_position;               // 0x44, centre of the area the boulders start in
@@ -58,6 +59,7 @@ void __fastcall RemoveBoulderSpitter(GameObject* p_object, void*);
 
 // Retail table 0x00532bcc. Slot +0x30 (draw) is the empty function: the
 // spitter itself is invisible.
+// GLOBAL: LEGORACERS2 0x00532bcc
 static const GameObjectDispatchView g_boulderSpitterDispatch = {
 	&GameObjectBaseDestroy,
 	&GameObjectBaseApplyChildTransform,
@@ -111,7 +113,7 @@ static inline LegoU32 NextBoulderSpitterInteger()
 // Retail first default-constructs the record copy (flags 0, the empty name
 // and "NoName"), then overwrites all of it. It builds the type word with
 // GameObjectType's constructor (0x00401410).
-// STUB: LEGORACERS2 0x0046f740
+// FUNCTION: LEGORACERS2 0x0046f740
 BoulderSpitter::BoulderSpitter(BoulderSpitterTemplate* p_template)
 	: GameObject(e_gameObjectClass9, &p_template->m_base, NULL)
 {

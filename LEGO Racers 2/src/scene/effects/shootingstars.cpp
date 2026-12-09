@@ -44,6 +44,7 @@ static const LegoFloat c_shootingStarsCurve = -8.13802e-06f;
 
 // The record of a shooting-stars object.
 struct ShootingStarsTemplate {
+	ShootingStarsTemplate() : m_base(0) {}
 	GameObjectTemplate m_base; // 0x00
 	LegoS32 m_starCount;       // 0x34, streaks in the pool
 	LegoFloat m_frequency;     // 0x38, a quarter of the streaks started per second
@@ -87,6 +88,7 @@ void __fastcall DrawShootingStars(GameObject* p_object, void*);
 void __fastcall RenderShootingStars(GameObject* p_object, void*, LegoU32);
 
 // Retail table 0x00533080.
+// GLOBAL: LEGORACERS2 0x00533080
 static const GameObjectDispatchView g_shootingStarsDispatch = {
 	&GameObjectBaseDestroy,      &GameObjectBaseApplyChildTransform,
 	&GameObjectBaseNoOp,         &GameObjectBaseNoOp,
@@ -134,7 +136,7 @@ static inline const Vector3* GetShootingStarsCameraPosition()
 // Retail first default-constructs the record copy (flags 0, the empty name
 // and "NoName"), then overwrites all of it. It builds the type word with
 // GameObjectType's constructor (0x00401410).
-// STUB: LEGORACERS2 0x00479060
+// FUNCTION: LEGORACERS2 0x00479060
 ShootingStars::ShootingStars(ShootingStarsTemplate* p_template)
 	: GameObject(e_gameObjectClass9, &p_template->m_base, NULL)
 {
