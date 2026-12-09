@@ -38,7 +38,7 @@ void AppendAllocatedAction(
 	FoyerSceneResource* p_resource,
 	LegoU32 p_bytes,
 	const LegoU32* p_words,
-	void(__fastcall* p_initialize)(void*, void*, const LegoU32*)
+	void*(__fastcall* p_initialize)(void*, void*, const LegoU32*)
 )
 {
 	void* action = AllocateHeapMemory(p_bytes);

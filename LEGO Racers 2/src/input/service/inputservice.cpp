@@ -170,11 +170,19 @@ LegoBool32 InputDeviceService::Initialize()
 	m_firstDevice->m_isAvailable = TRUE;
 	m_secondDevice->m_isAvailable = TRUE;
 	LegoU32 index = 0;
-	InputDeviceRecord* record = g_inputService->m_vtable->findDevice(g_inputService, NULL, index, 3);
+	InputDeviceRecord* record =
+		DecompThiscallTable(g_inputService->m_vtable, &InputServiceDispatch::findDevice, g_inputService, index, 3);
 	while (record != NULL) {
 		record->m_isAvailable = TRUE;
-		record = g_inputService->m_vtable->findDevice(g_inputService, NULL, ++index, 3);
+		record = DecompThiscallTable(
+			g_inputService->m_vtable,
+			&InputServiceDispatch::findDevice,
+			g_inputService,
+			++index,
+			3
+		);
 	}
+
 	AcquireAvailableDevices();
 	return TRUE;
 }

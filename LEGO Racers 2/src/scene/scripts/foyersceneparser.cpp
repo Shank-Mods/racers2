@@ -326,7 +326,8 @@ void __fastcall EventListBuild(GameObject* p_object, void*)
 		ReadFoyerSceneParserToken();
 	}
 
-	GetMemoryHeap()->Free(g_foyerSceneParserBuffer);
+	MemoryHeap* heap = GetMemoryHeap();
+	heap->Free(g_foyerSceneParserBuffer);
 }
 
 // FUNCTION: LEGORACERS2 0x0047cee0

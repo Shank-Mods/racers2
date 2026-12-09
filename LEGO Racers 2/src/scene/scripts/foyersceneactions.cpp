@@ -9,6 +9,7 @@
 #include "physics/timing/simulationtiming.h"
 #include "scene/effects/secondaryfxmanager.h"
 #include "scene/scripts/foyerscene.h"
+#include "scene/scripts/foyersceneactionheader.h"
 #include "scene/scripts/foyersceneactionsbase.h"
 
 #include <math.h>
@@ -136,48 +137,85 @@ void __fastcall UpdateAction19(void* p_action, void*)
 	SetSparkyMenuMode((FoyerSceneResource*) words[3], NULL);
 }
 
-void InitializeActionHeader(
-	void* p_action,
-	const LegoU32* p_words,
-	LegoU32 p_type,
-	const FoyerSceneActionDispatch* p_dispatch
-)
-{
-	LegoU32* words = (LegoU32*) p_action;
-	words[0] = (LegoU32) p_dispatch;
-	words[1] = p_type;
-	words[2] = p_words[1];
-	words[3] = p_words[0];
-}
-
 void __fastcall ScaleFoyerSceneAction14(void*, void*, LegoFloat);
 
-#define ACTION_DISPATCH(name, update)                                                                                  \
-	extern const FoyerSceneActionDispatch name = {                                                                     \
-		update,                                                                                                        \
-		(void(__fastcall*)(void*, void*)) GameObjectBaseNoOp,                                                          \
-		(void(__fastcall*)(void*, void*)) GameObjectBaseNoOp,                                                          \
-		FoyerSceneActionScaleNoOp                                                                                      \
-	}
-
-ACTION_DISPATCH(g_foyerSceneActionDispatch8, UpdateAction8);
-ACTION_DISPATCH(g_foyerSceneActionDispatch9, UpdateAction9);
-ACTION_DISPATCH(g_foyerSceneActionDispatch10, UpdateAction10);
-ACTION_DISPATCH(g_foyerSceneActionDispatch11, UpdateAction11);
-ACTION_DISPATCH(g_foyerSceneActionDispatch12, UpdateAction12);
-ACTION_DISPATCH(g_foyerSceneActionDispatch13, UpdateAction13);
+// GLOBAL: LEGORACERS2 0x005333dc
+extern const FoyerSceneActionDispatch g_foyerSceneActionDispatch8 = {
+	&UpdateAction8,
+	(void(__fastcall*)(void*, void*)) GameObjectBaseNoOp,
+	(void(__fastcall*)(void*, void*)) GameObjectBaseNoOp,
+	&FoyerSceneActionScaleNoOp
+};
+// GLOBAL: LEGORACERS2 0x005333ec
+extern const FoyerSceneActionDispatch g_foyerSceneActionDispatch9 = {
+	&UpdateAction9,
+	(void(__fastcall*)(void*, void*)) GameObjectBaseNoOp,
+	(void(__fastcall*)(void*, void*)) GameObjectBaseNoOp,
+	&FoyerSceneActionScaleNoOp
+};
+// GLOBAL: LEGORACERS2 0x005333fc
+extern const FoyerSceneActionDispatch g_foyerSceneActionDispatch10 = {
+	&UpdateAction10,
+	(void(__fastcall*)(void*, void*)) GameObjectBaseNoOp,
+	(void(__fastcall*)(void*, void*)) GameObjectBaseNoOp,
+	&FoyerSceneActionScaleNoOp
+};
+// GLOBAL: LEGORACERS2 0x0053345c
+extern const FoyerSceneActionDispatch g_foyerSceneActionDispatch11 = {
+	&UpdateAction11,
+	(void(__fastcall*)(void*, void*)) GameObjectBaseNoOp,
+	(void(__fastcall*)(void*, void*)) GameObjectBaseNoOp,
+	&FoyerSceneActionScaleNoOp
+};
+// GLOBAL: LEGORACERS2 0x0053340c
+extern const FoyerSceneActionDispatch g_foyerSceneActionDispatch12 = {
+	&UpdateAction12,
+	(void(__fastcall*)(void*, void*)) GameObjectBaseNoOp,
+	(void(__fastcall*)(void*, void*)) GameObjectBaseNoOp,
+	&FoyerSceneActionScaleNoOp
+};
+// GLOBAL: LEGORACERS2 0x0053342c
+extern const FoyerSceneActionDispatch g_foyerSceneActionDispatch13 = {
+	&UpdateAction13,
+	(void(__fastcall*)(void*, void*)) GameObjectBaseNoOp,
+	(void(__fastcall*)(void*, void*)) GameObjectBaseNoOp,
+	&FoyerSceneActionScaleNoOp
+};
+// GLOBAL: LEGORACERS2 0x0053341c
 extern const FoyerSceneActionDispatch g_foyerSceneActionDispatch14 = {
 	&UpdateAction14,
 	(void(__fastcall*)(void*, void*)) GameObjectBaseNoOp,
 	(void(__fastcall*)(void*, void*)) GameObjectBaseNoOp,
 	&ScaleFoyerSceneAction14
 };
-ACTION_DISPATCH(g_foyerSceneActionDispatch15, UpdateAction15);
-ACTION_DISPATCH(g_foyerSceneActionDispatch17, UpdateAction17);
-ACTION_DISPATCH(g_foyerSceneActionDispatch18, UpdateAction18);
-ACTION_DISPATCH(g_foyerSceneActionDispatch19, UpdateAction19);
-
-#undef ACTION_DISPATCH
+// GLOBAL: LEGORACERS2 0x0053347c
+extern const FoyerSceneActionDispatch g_foyerSceneActionDispatch15 = {
+	&UpdateAction15,
+	(void(__fastcall*)(void*, void*)) GameObjectBaseNoOp,
+	(void(__fastcall*)(void*, void*)) GameObjectBaseNoOp,
+	&FoyerSceneActionScaleNoOp
+};
+// GLOBAL: LEGORACERS2 0x0053343c
+extern const FoyerSceneActionDispatch g_foyerSceneActionDispatch17 = {
+	&UpdateAction17,
+	(void(__fastcall*)(void*, void*)) GameObjectBaseNoOp,
+	(void(__fastcall*)(void*, void*)) GameObjectBaseNoOp,
+	&FoyerSceneActionScaleNoOp
+};
+// GLOBAL: LEGORACERS2 0x0053344c
+extern const FoyerSceneActionDispatch g_foyerSceneActionDispatch18 = {
+	&UpdateAction18,
+	(void(__fastcall*)(void*, void*)) GameObjectBaseNoOp,
+	(void(__fastcall*)(void*, void*)) GameObjectBaseNoOp,
+	&FoyerSceneActionScaleNoOp
+};
+// GLOBAL: LEGORACERS2 0x0053346c
+extern const FoyerSceneActionDispatch g_foyerSceneActionDispatch19 = {
+	&UpdateAction19,
+	(void(__fastcall*)(void*, void*)) GameObjectBaseNoOp,
+	(void(__fastcall*)(void*, void*)) GameObjectBaseNoOp,
+	&FoyerSceneActionScaleNoOp
+};
 
 // PS2 EventList: a script's yes/no question ("$question"-style action 8). It
 // opens the secondary manager's yes/no choice and holds the scene in state 3
@@ -219,41 +257,57 @@ void __fastcall SetSparkyMenuMode(FoyerSceneResource* p_resource, void*)
 	((NpcTextManager*) g_gameController.m_npcTextManager)->SetFade(0.0f);
 }
 
-// STUB: LEGORACERS2 0x00480c10
-void __fastcall InitializeFoyerSceneAction8(void* p_action, void*, const LegoU32* p_words)
-{
-	InitializeActionHeader(p_action, p_words, 8, &g_foyerSceneActionDispatch8);
-}
-
-// STUB: LEGORACERS2 0x00480c50
-void __fastcall InitializeFoyerSceneAction9(void* p_action, void*, const LegoU32* p_words)
+// FUNCTION: LEGORACERS2 0x00480c10
+void* __fastcall InitializeFoyerSceneAction8(void* p_action, void*, const LegoU32* p_words)
 {
 	LegoU32* words = (LegoU32*) p_action;
-	InitializeActionHeader(p_action, p_words, 9, &g_foyerSceneActionDispatch9);
+	InitializeFoyerSceneActionHeader(p_action, p_words, 8);
+	words[0] = (LegoU32) &g_foyerSceneActionDispatch8;
+	return p_action;
+}
+
+// FUNCTION: LEGORACERS2 0x00480c50
+void* __fastcall InitializeFoyerSceneAction9(void* p_action, void*, const LegoU32* p_words)
+{
+	LegoU32* words = (LegoU32*) p_action;
+	InitializeFoyerSceneActionHeader(p_action, p_words, 9);
 	words[4] = p_words[2];
+	words[0] = (LegoU32) &g_foyerSceneActionDispatch9;
+	return p_action;
 }
 
-// STUB: LEGORACERS2 0x00480ca0
-void __fastcall InitializeFoyerSceneAction10(void* p_action, void*, const LegoU32* p_words)
-{
-	InitializeActionHeader(p_action, p_words, 10, &g_foyerSceneActionDispatch10);
-}
-
-// STUB: LEGORACERS2 0x00480cf0
-void __fastcall InitializeFoyerSceneAction12(void* p_action, void*, const LegoU32* p_words)
+// FUNCTION: LEGORACERS2 0x00480ca0
+void* __fastcall InitializeFoyerSceneAction10(void* p_action, void*, const LegoU32* p_words)
 {
 	LegoU32* words = (LegoU32*) p_action;
-	InitializeActionHeader(p_action, p_words, 12, &g_foyerSceneActionDispatch12);
+	InitializeFoyerSceneActionHeader(p_action, p_words, 10);
+	words[0] = (LegoU32) &g_foyerSceneActionDispatch10;
+	return p_action;
+}
+
+// FUNCTION: LEGORACERS2 0x00480cf0
+void* __fastcall InitializeFoyerSceneAction12(void* p_action, void*, const LegoU32* p_words)
+{
+	LegoU32* words = (LegoU32*) p_action;
+	InitializeFoyerSceneActionHeader(p_action, p_words, 12);
 	words[4] = p_words[2];
 	words[5] = p_words[3];
+	words[0] = (LegoU32) &g_foyerSceneActionDispatch12;
+	return p_action;
 }
 
-// STUB: LEGORACERS2 0x00480d40
-void __fastcall InitializeFoyerSceneAction14(void* p_action, void*, const LegoU32* p_words)
+// FUNCTION: LEGORACERS2 0x00480d40
+void* __fastcall InitializeFoyerSceneAction14(void* p_action, void*, const LegoU32* p_words)
 {
 	LegoU32* words = (LegoU32*) p_action;
-	InitializeActionHeader(p_action, p_words, 14, &g_foyerSceneActionDispatch14);
-	memcpy(words + 4, p_words + 2, 5 * sizeof(LegoU32));
+	InitializeFoyerSceneActionHeader(p_action, p_words, 14);
+	words[4] = p_words[2];
+	words[5] = p_words[3];
+	words[6] = p_words[4];
+	words[7] = p_words[5];
+	words[8] = p_words[6];
+	words[0] = (LegoU32) &g_foyerSceneActionDispatch14;
+	return p_action;
 }
 
 // FUNCTION: LEGORACERS2 0x00480db0
@@ -262,53 +316,66 @@ void __fastcall ScaleFoyerSceneAction14(void* p_action, void*, LegoFloat p_scale
 	*(LegoFloat*) ((LegoU8*) p_action + 0x20) /= p_scale;
 }
 
-// STUB: LEGORACERS2 0x00480dc0
-void __fastcall InitializeFoyerSceneAction13(void* p_action, void*, const LegoU32* p_words)
+// FUNCTION: LEGORACERS2 0x00480dc0
+void* __fastcall InitializeFoyerSceneAction13(void* p_action, void*, const LegoU32* p_words)
 {
 	LegoU32* words = (LegoU32*) p_action;
-	InitializeActionHeader(p_action, p_words, 13, &g_foyerSceneActionDispatch13);
+	InitializeFoyerSceneActionHeader(p_action, p_words, 13);
 	words[4] = p_words[2];
 	words[5] = p_words[3];
+	words[0] = (LegoU32) &g_foyerSceneActionDispatch13;
+	return p_action;
 }
 
-// STUB: LEGORACERS2 0x00480e50
-void __fastcall InitializeFoyerSceneAction17(void* p_action, void*, const LegoU32* p_words)
+// FUNCTION: LEGORACERS2 0x00480e50
+void* __fastcall InitializeFoyerSceneAction17(void* p_action, void*, const LegoU32* p_words)
 {
 	LegoU32* words = (LegoU32*) p_action;
-	InitializeActionHeader(p_action, p_words, 17, &g_foyerSceneActionDispatch17);
+	InitializeFoyerSceneActionHeader(p_action, p_words, 17);
 	words[4] = p_words[2];
+	words[0] = (LegoU32) &g_foyerSceneActionDispatch17;
+	return p_action;
 }
 
-// STUB: LEGORACERS2 0x00480e90
-void __fastcall InitializeFoyerSceneAction18(void* p_action, void*, const LegoU32* p_words)
+// FUNCTION: LEGORACERS2 0x00480e90
+void* __fastcall InitializeFoyerSceneAction18(void* p_action, void*, const LegoU32* p_words)
 {
 	LegoU32* words = (LegoU32*) p_action;
-	InitializeActionHeader(p_action, p_words, 18, &g_foyerSceneActionDispatch18);
-	words[4] = p_words[2];
-	words[5] = p_words[3];
-}
-
-// STUB: LEGORACERS2 0x00480f40
-void __fastcall InitializeFoyerSceneAction11(void* p_action, void*, const LegoU32* p_words)
-{
-	LegoU32* words = (LegoU32*) p_action;
-	InitializeActionHeader(p_action, p_words, 11, &g_foyerSceneActionDispatch11);
-	words[4] = p_words[2];
-}
-
-// STUB: LEGORACERS2 0x00480f90
-void __fastcall InitializeFoyerSceneAction19(void* p_action, void*, const LegoU32* p_words)
-{
-	InitializeActionHeader(p_action, p_words, 19, &g_foyerSceneActionDispatch19);
-}
-
-// STUB: LEGORACERS2 0x00480fd0
-void __fastcall InitializeFoyerSceneAction15(void* p_action, void*, const LegoU32* p_words)
-{
-	LegoU32* words = (LegoU32*) p_action;
-	InitializeActionHeader(p_action, p_words, 15, &g_foyerSceneActionDispatch15);
+	InitializeFoyerSceneActionHeader(p_action, p_words, 18);
 	words[4] = p_words[2];
 	words[5] = p_words[3];
+	words[0] = (LegoU32) &g_foyerSceneActionDispatch18;
+	return p_action;
+}
+
+// FUNCTION: LEGORACERS2 0x00480f40
+void* __fastcall InitializeFoyerSceneAction11(void* p_action, void*, const LegoU32* p_words)
+{
+	LegoU32* words = (LegoU32*) p_action;
+	InitializeFoyerSceneActionHeader(p_action, p_words, 11);
+	words[4] = p_words[2];
+	words[0] = (LegoU32) &g_foyerSceneActionDispatch11;
+	return p_action;
+}
+
+// FUNCTION: LEGORACERS2 0x00480f90
+void* __fastcall InitializeFoyerSceneAction19(void* p_action, void*, const LegoU32* p_words)
+{
+	LegoU32* words = (LegoU32*) p_action;
+	InitializeFoyerSceneActionHeader(p_action, p_words, 19);
+	words[0] = (LegoU32) &g_foyerSceneActionDispatch19;
+	return p_action;
+}
+
+// FUNCTION: LEGORACERS2 0x00480fd0
+void* __fastcall InitializeFoyerSceneAction15(void* p_action, void*, const LegoU32* p_words)
+{
+	LegoU32* words = (LegoU32*) p_action;
+	InitializeFoyerSceneActionHeader(p_action, p_words, 15);
+	words[4] = p_words[2];
+	words[5] = p_words[3];
+	words[0] = (LegoU32) &g_foyerSceneActionDispatch15;
+	return p_action;
 }
 
 // Retail: mov dword ptr [ecx + 0x184], 3 ; ret

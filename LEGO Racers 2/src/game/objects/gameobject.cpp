@@ -532,34 +532,71 @@ void GameObjectChildGeometry::SetRotation(const LegoFloat* p_rotation)
 	RefreshChildGeometry(child);
 }
 
+/// The current view's world culling planes (the camera at g_unk0x00679ef0):
+// normals at +0x270, a point on each plane at +0x2b8, the count at +0x304.
+struct GameObjectViewPlanes {
+	undefined m_unk0x00[0x270];
+	Vector3 m_normals[6]; // 0x270
+	Vector3 m_points[6];  // 0x2b8
+	undefined m_unk0x300[0x04];
+	LegoS32 m_count; // 0x304
+
+	LegoU32 FindPlaneBehind(const LegoFloat* p_point) const;
+};
+DECOMP_STATIC_ASSERT(offsetof(GameObjectViewPlanes, m_points) == 0x2b8);
+DECOMP_STATIC_ASSERT(offsetof(GameObjectViewPlanes, m_count) == 0x304);
+
+// The bit of the first plane the point is behind, or 0 when it is in front
+// of all of them.
+inline LegoU32 GameObjectViewPlanes::FindPlaneBehind(const LegoFloat* p_point) const
+{
+	for (LegoS32 planeIndex = 0; planeIndex < m_count; planeIndex++) {
+		LegoFloat side = (p_point[0] - m_points[planeIndex].m_x) * m_normals[planeIndex].m_x;
+		side += (p_point[1] - m_points[planeIndex].m_y) * m_normals[planeIndex].m_y;
+		side += (p_point[2] - m_points[planeIndex].m_z) * m_normals[planeIndex].m_z;
+		if ((*(LegoU32*) &side & 0x80000000) != 0) {
+			return (LegoU32) 1 << planeIndex;
+		}
+	}
+	return 0;
+}
+
 // STUB: LEGORACERS2 0x004aa540
 LegoBool32 GameObject::IsVisible()
 {
-	GameObjectChildBuffer* child = (GameObjectChildBuffer*) m_unk0x48;
-	void* camera = g_unk0x00679ef0;
-	LegoFloat depth = DecompThiscallFunction(&GetGameObjectViewDepth, camera, &child->m_position);
-	child->m_projectedDepth = depth;
-	if (!(m_unk0x50 + depth > 0.1f)) {
+	LegoFloat depth = DecompThiscallFunction(
+		&GetGameObjectViewDepth,
+		g_unk0x00679ef0,
+		&((GameObjectChildBuffer*) m_unk0x48)->m_position
+	);
+	((GameObjectChildBuffer*) m_unk0x48)->m_projectedDepth = depth;
+	if (!(depth + m_unk0x50 > 0.1f)) {
 		return FALSE;
 	}
 
 	// Beyond the object's far distance (scaled by the projection ratio) it
 	// is not drawn.
 	LegoFloat depthFromCamera = depth - m_unk0x50;
-	if (depthFromCamera >= g_renderProjectionRatio * child->m_visibilityRadius) {
+	if (depthFromCamera >= g_renderProjectionRatio * ((GameObjectChildBuffer*) m_unk0x48)->m_visibilityRadius) {
 		return FALSE;
 	}
 
-	if (DecompThiscallFunction(&IsPointWithinGameObjectView, (LegoU8*) camera + 0x270, &child->m_position, m_unk0x50) == FALSE) {
+	LegoFloat radius = m_unk0x50;
+	if (DecompThiscallFunction(
+			&IsPointWithinGameObjectView,
+			(LegoU8*) g_unk0x00679ef0 + 0x270,
+			&((GameObjectChildBuffer*) m_unk0x48)->m_position,
+			radius
+		) == FALSE) {
 		return FALSE;
 	}
 
 	GameObjectShadowState* shadowState = (GameObjectShadowState*) g_unk0x0067bafc;
 	if (shadowState != NULL) {
 		DecompThiscallVoid(&m_vtable->m_action0x4c, this, (LegoU32) shadowState);
-		if ((LegoS8) m_unk0x4c >= 0) {
-			LegoU8* map = shadowState->m_objectMaps[(LegoS8) m_unk0x4c].m_bytes;
-			LegoU8 state = map[(LegoS16) m_unk0x4e];
+		LegoS32 mapIndex = (LegoS8) m_unk0x4c;
+		if (mapIndex >= 0) {
+			LegoU8 state = shadowState->m_objectMaps[mapIndex].m_bytes[(LegoS16) m_unk0x4e];
 			state >>= m_unk0x4d;
 			if ((state & 3) == 2) {
 				return FALSE;
@@ -567,34 +604,28 @@ LegoBool32 GameObject::IsVisible()
 		}
 	}
 
-	GameObjectTransformedBuffer* transformed = (GameObjectTransformedBuffer*) child->m_transformedVertices;
-	if (transformed != NULL) {
-		if (DecompThiscallFunction(&IsPointWithinGameObjectView, (LegoU8*) camera + 0x270, &transformed->m_center, transformed->m_unk0x70) == FALSE) {
+	GameObjectCullingVolume* volume =
+		(GameObjectCullingVolume*) ((GameObjectChildBuffer*) m_unk0x48)->m_transformedVertices;
+	if (volume != NULL) {
+		radius = volume->m_radius;
+		if (DecompThiscallFunction(
+				&IsPointWithinGameObjectView,
+				(LegoU8*) g_unk0x00679ef0 + 0x270,
+				&volume->m_center,
+				radius
+			) == FALSE) {
 			return FALSE;
 		}
 
-		if (transformed->m_usable == 0) {
+		if (volume->m_skipPointTest == 0) {
 			// Each of the eight box corners names the first view plane it is
 			// behind (0 when inside all of them); the box is hidden when every
 			// corner names the same plane.
 			LegoU32 commonPlanes = 0xffffffff;
-			const LegoFloat* point = (const LegoFloat*) transformed;
-			for (LegoU32 vertexIndex = 0; vertexIndex < 8; vertexIndex++) {
-				LegoU32 behindPlane = 0;
-				LegoS32 planeCount = *(LegoS32*) ((LegoU8*) camera + 0x304);
-				for (LegoS32 planeIndex = 0; planeIndex < planeCount; planeIndex++) {
-					const LegoFloat* normal = (const LegoFloat*) ((LegoU8*) camera + 0x270 + planeIndex * 0x0c);
-					const LegoFloat* planePoint = (const LegoFloat*) ((LegoU8*) camera + 0x2b8 + planeIndex * 0x0c);
-					LegoFloat side = (point[2] - planePoint[2]) * normal[2];
-					side += (point[1] - planePoint[1]) * normal[1];
-					side += (point[0] - planePoint[0]) * normal[0];
-					if ((*(LegoU32*) &side & 0x80000000) != 0) {
-						behindPlane = (LegoU32) 1 << (planeIndex & 0x1f);
-						break;
-					}
-				}
+			const LegoFloat* end = volume->m_points[8];
+			for (const LegoFloat* point = volume->m_points[0]; point != end; point += 3) {
+				LegoU32 behindPlane = ((GameObjectViewPlanes*) g_unk0x00679ef0)->FindPlaneBehind(point);
 				commonPlanes &= behindPlane;
-				point += 3;
 			}
 			if (commonPlanes != 0) {
 				return FALSE;
@@ -602,12 +633,13 @@ LegoBool32 GameObject::IsVisible()
 		}
 	}
 
-	LegoFloat distanceThreshold = g_renderProjectionRatio * child->m_visibilityDistance;
-	if (!(distanceThreshold >= depthFromCamera)) {
-		child->m_visibility = (depthFromCamera - child->m_visibilityDistance) * child->m_visibilityScale;
+	if (g_renderProjectionRatio * ((GameObjectChildBuffer*) m_unk0x48)->m_visibilityDistance >= depthFromCamera) {
+		((GameObjectChildBuffer*) m_unk0x48)->m_visibility = 0.0f;
 	}
 	else {
-		child->m_visibility = 0.0f;
+		((GameObjectChildBuffer*) m_unk0x48)->m_visibility =
+			(depthFromCamera - ((GameObjectChildBuffer*) m_unk0x48)->m_visibilityDistance) *
+			((GameObjectChildBuffer*) m_unk0x48)->m_visibilityScale;
 	}
 	return TRUE;
 }

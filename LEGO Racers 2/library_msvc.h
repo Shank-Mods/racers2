@@ -227,6 +227,20 @@
 // LIBRARY: LEGORACERS2 0x005252f6
 // _D3DXLoadSurfaceFromSurface@32
 
+// Import thunks (`jmp [__imp_...]`) linked from the import libraries.
+// LIBRARY: LEGORACERS2 0x004b2c30
+// _timeGetTime@0
+
+// LIBRARY: LEGORACERS2 0x00525090
+// _RtlUnwind@16
+
+// LIBRARY: LEGORACERS2 0x00525096
+// _Direct3DCreate8@4
+
+// Import thunk: `jmp [__imp__DirectInput8Create@20]` (DINPUT8.dll).
+// LIBRARY: LEGORACERS2 0x0052dc00
+// _DirectInput8Create@20
+
 // Import thunk: retail imports DSOUND.dll by ordinal 11, which is DirectSoundCreate8.
 // LIBRARY: LEGORACERS2 0x0052ded0
 // _DirectSoundCreate8@12
