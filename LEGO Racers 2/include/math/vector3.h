@@ -27,9 +27,30 @@ public:
 		return this;
 	}
 	LegoFloat Dot(const Vector3* p_other) const;
-	Vector3* Scale(LegoFloat p_scale);
-	Vector3* Add(const Vector3* p_other);
-	Vector3* Subtract(const Vector3* p_other);
+	// FUNCTION: LEGORACERS2 0x0043d1d0
+	Vector3* Scale(LegoFloat p_scale)
+	{
+		m_x = p_scale * m_x;
+		m_y = p_scale * m_y;
+		m_z = p_scale * m_z;
+		return this;
+	}
+	// FUNCTION: LEGORACERS2 0x0043d200
+	Vector3* Add(const Vector3* p_other)
+	{
+		m_x = p_other->m_x + m_x;
+		m_y = p_other->m_y + m_y;
+		m_z = p_other->m_z + m_z;
+		return this;
+	}
+	// FUNCTION: LEGORACERS2 0x0043d230
+	Vector3* Subtract(const Vector3* p_other)
+	{
+		m_x = m_x - p_other->m_x;
+		m_y = m_y - p_other->m_y;
+		m_z = m_z - p_other->m_z;
+		return this;
+	}
 	LegoFloat Normalize();
 	void Cross(const Vector3* p_first, const Vector3* p_second);
 	void KeepMinimum(const Vector3* p_other);
