@@ -216,3 +216,18 @@ overlayrecords.cpp (registers), foyerselectionquery.cpp (call set).
    in five functions; logic work, few exact functions.
 Keep the >= 90% band for an idle permuter night and hand edits of the
 remaining constant / NULL-EDX cases.
+
+### Round 14 yield (recommendations 1 and 2)
+
+Measured with `net.py` over the whole compare: +9 exact, +3.2 KB exact
+bytes, +3.2 KB matched bytes, nothing lost (below the 5-10 KB forecast).
+
+| Cause | Yield | Notes |
+| --- | --- | --- |
+| CharBuffer24 extra calls | +9 exact, about +3.1 KB | templates through GameObjectTemplate's constructor, derived templates copied from a base temporary, default effect templates via GameObjectControl. Many remaining callerdiff entries are calls in unannotated code (static initialisers, factories) attributed to the preceding function: noise. |
+| struct temporaries | included above | the 13-dword template copies were the shared part; the rest is per-function. |
+| `vector constructor iterator` | 0 | VC6 expands the iterator in line except when nested in another array's element constructor; the sprite-settings sites (18) could not be reproduced. |
+| `operator new` | 0 | the gap is almost all misattribution (factories and static initialisers missing from the inventory). |
+| overlay record helpers | 0 | concentrated in two unfinished drafts (BuildMenuManagerAction, CreditsInitText); inlining CreditsLine::Create alone lowers CreditsInitText. Logic work (recommendation 3). |
+| NextUnit, InitializeHeader, ShowSecondaryCarHelp inline | 0 (all net negative) | retail keeps the out-of-line copies for some callers; inlining loses the exact copy or lowers the callers. |
+| record constructors | +9 matched bytes | WaterSheet's template paths as CharBuffer128. |

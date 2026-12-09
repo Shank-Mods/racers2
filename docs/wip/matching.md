@@ -4159,6 +4159,82 @@ freezing at race start, end and in battle and bonus games, and the free
 paths (world, renderer buffers, terrain, shadows, animation players, model
 skin, file open).
 
+### Round 14 (2026-12-09): templates from constructors, GameObjectControl
+
+Built on the census branch 6afb207b (2603 exact). Scratch in
+`E:\lr2-work\handmatch14`. `scr` holds round 13's helpers, the census
+`net.py`, and:
+- `newexact.py`: functions that changed against `base.json`, and STUBs now
+  at 100%.
+- `vci.py [ours]`: `vector constructor iterator` call sites with the
+  element constructor, size and count.
+- `vt\cc.ps1 FILE.cpp`: compile a test TU with VC6 to a listing.
+
+Every change was measured over the whole compare with `net.py` and kept
+only with net exact >= 0, net matched bytes > 0 and no exact function lost.
+
+**Exact (non-STUB) 3413 -> 3422 (+9; 9 promoted). compare.py "2603 exact"
+-> "2612 exact". Exact bytes +3,205 (about 144.3 KB -> 147.5 KB), matched
+bytes +3,152.** compare.py exited 0, compare_progress stayed 3016/3016, and
+portable_check and check_scene_dispatch were clean after every batch.
+
+Exact: InitializeGameControllerTemplate, TextBoxManager::Initialize,
+the global overlay and global pause constructors, BoulderSpitter,
+ShootingStars, Sea, WorldRain and WorldSnow constructors.
+
+Rises: Clouds ctor 42 -> 95 (float local slot order left), WaterFall ctor
+21 -> 79, AISupervisor AddAISupervisorObject 72 -> 95, SteamPoint ctor
+53 -> 67, CreateCamera 44 -> 64, WaterSheet ctor 32 -> 57.
+
+Patterns:
+- **Templates come from GameObjectTemplate's constructor.** Retail writes
+  `GameObjectTemplate t(flags, CharBuffer24("Name"))`; the default names
+  ("NoName", "") are built right to left. Default-constructing and then
+  assigning adds CharBuffer24() calls and copies.
+- **A 13-dword copy from a stack temporary** is a derived template type
+  (PS2 sInitXxx) initialised from a base temporary:
+  `EffectsManagerTemplate t(GameObjectTemplate(2, CharBuffer24("...")))`
+  with `X(const GameObjectTemplate& p) : GameObjectTemplate(p) {}`.
+  Managers taking a plain sInitCObject* build it in place.
+- **Default-constructed effect templates** (the copy in each effect object)
+  are either `m_base(0)` or `m_base(GameObjectControl().m_value)`.
+  GameObjectControl (PS2 cObjectControl, `gameobjectcontrol.h`) is the
+  out-of-line ten-argument constructor at 0x00404150 that packs the
+  object flags (bit 3 hidden, 0x400000 owned, 0x800000). Members that are
+  CharBuffer24/CharBuffer128 in the template must be declared so, or the
+  default constructor misses their calls (WaterSheet's two paths).
+- `DECOMP_CONSTRUCT` replaces placement new where retail has no null test.
+
+Tried and not kept:
+- **vector constructor iterator** (the 8-byte x2 pairs at sprite settings
+  +0x30, 18 sites): VC6 expands the iterator in line at top level, even
+  inside an inline constructor, and calls it only for an array nested in
+  another array's element constructor (`struct R { P pos[2]; }; R r[1];`).
+  No declaration of the settings struct reproduced retail's calls; the
+  AllocateSprites trial went 47.0 -> 47.9 at best, and was reverted.
+- CreditsInitText: making CreditsLine::Create inline (retail expands it
+  for the first 43 lines) got 43 extra calls but the function fell
+  5.8 -> 2.2; the draft's style set-up differs first (retail builds three
+  styles with iterators and spilled float temporaries).
+- NextUnit in line (net -536), InitializeHeader in line or as a
+  constructor (InitialiseGeneric 61.8 -> 58.8; the out-of-line copy is
+  used by retail's pool loop and the exact copy is lost),
+  ShowSecondaryCarHelp in line (UpdateSecondaryCarSelection 29.4 -> 24.7).
+- The pool template in CreateInGameManagers through a full constructor
+  (65 -> 56).
+
+Behaviour: none intended. Placement new became DECOMP_CONSTRUCT for the
+global overlay and pause managers (static storage, never NULL); the text
+box name is built with sprintf "Text Box %d" (still "Text Box 0"); effect
+objects default-build their template copy before the memcpy;
+GameObjectControl's constructor no longer returns `this` (unused).
+
+Features touched (for the tester): NPC dialogue text boxes, global overlay
+and pause, effects / weapons / collision-sound managers, in-game cameras,
+character and car builder menus, AI supervisor objects, and the clouds,
+rain, snow, boulder spitter, shooting stars, waterfall, steam, water
+sheet, sea and lightning effects.
+
 ### Round 13 (2026-12-08): foyer action constructors, texture-stage cache, IsVisible
 
 Built on d86a45df merged with the playtest fixes f41c9082 (78e09b82).
