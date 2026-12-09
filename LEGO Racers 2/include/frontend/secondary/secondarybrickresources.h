@@ -78,6 +78,27 @@ struct SecondaryCarResourcePool : GameObject {
 // and the in-game manager setup at 0x00408bf0 both fill one on the stack.
 struct GameControllerItemBlock;
 struct SecondaryCarResourceTemplate {
+	SecondaryCarResourceTemplate() {}
+	SecondaryCarResourceTemplate(
+		const GameObjectTemplate& p_base,
+		const CharBuffer128& p_allBricksPath,
+		const CharBuffer128& p_genericBricksPath,
+		const CharBuffer128& p_worldBricksPath,
+		void** p_defaultCars,
+		LegoS32 p_defaultCarCount,
+		GameControllerItemBlock** p_savedCars,
+		LegoS32 p_savedCarCount,
+		LegoU32 p_loadMode,
+		LegoU32 p_createDisplay,
+		LegoFloat p_progressStart,
+		LegoFloat p_progressEnd
+	)
+		: m_base(p_base), m_allBricksPath(p_allBricksPath), m_genericBricksPath(p_genericBricksPath),
+		  m_worldBricksPath(p_worldBricksPath), m_defaultCars(p_defaultCars), m_defaultCarCount(p_defaultCarCount),
+		  m_savedCars(p_savedCars), m_savedCarCount(p_savedCarCount), m_loadMode(p_loadMode),
+		  m_createDisplay(p_createDisplay), m_progressStart(p_progressStart), m_progressEnd(p_progressEnd)
+	{
+	}
 	GameObjectTemplate m_base;
 	CharBuffer128 m_allBricksPath;
 	CharBuffer128 m_genericBricksPath;

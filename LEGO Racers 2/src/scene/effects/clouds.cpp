@@ -1,4 +1,5 @@
 #include "core/strings/charbuffer128.h"
+#include "game/objects/gameobjectcontrol.h"
 #include "game/objects/gameobjectdispatch.h"
 #include "game/objects/gameobjectfactoryregistry.h"
 #include "game/objects/gameobjectrenderprep.h"
@@ -30,6 +31,7 @@ static const LegoS32 c_cloudLayers = 3;
 
 // The record of a cloud layer object.
 struct CloudsTemplate {
+	CloudsTemplate() : m_base(GameObjectControl().m_value) {}
 	GameObjectTemplate m_base;           // 0x000
 	LegoS32 m_counts[c_cloudLayers];     // 0x034, quads in each layer (thinned by the detail level)
 	LegoFloat m_speeds[c_cloudLayers];   // 0x040, drift per update

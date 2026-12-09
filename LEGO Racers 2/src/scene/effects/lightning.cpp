@@ -42,6 +42,7 @@ extern LegoU32 g_spriteSineTableInitialized;
 // the whole effect switches on and off at random.
 
 struct LightningData {
+	LightningData() : m_base(0) {}
 	GameObjectTemplate m_base;  // 0x00
 	Vector3 m_start;            // 0x34
 	Vector3 m_end;              // 0x40
@@ -128,6 +129,7 @@ static const void* __fastcall GetLightningTypeAddress(GameObject* p_object, void
 }
 
 // Retail table 0x00537244.
+// GLOBAL: LEGORACERS2 0x00537244
 static const LightningDispatch g_lightningDispatch = {
 	{&GameObjectBaseDestroy,
 	 &GameObjectBaseApplyChildTransform,

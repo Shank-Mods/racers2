@@ -1,3 +1,4 @@
+#include "decompconstruct.h"
 #include "frontend/overlay/globaloverlaymanager.h"
 
 #include <new.h>
@@ -17,16 +18,11 @@ void InitializeGlobalOverlayManagerAndRegisterExit()
 	RegisterGlobalOverlayManagerExit();
 }
 
-// STUB: LEGORACERS2 0x004b2d40
+// FUNCTION: LEGORACERS2 0x004b2d40
 void InitializeGlobalOverlayManager()
 {
-	CharBuffer24 first("Global Overlay Manager");
-	CharBuffer24 second("");
-	GameObjectTemplate parameters;
-	parameters.m_flags = 0x0b;
-	parameters.m_first = first;
-	parameters.m_second = second;
-	new (g_globalOverlayManagerStorage) GlobalOverlayManager(&parameters);
+	GameObjectTemplate parameters(0x0b, CharBuffer24("Global Overlay Manager"));
+	DECOMP_CONSTRUCT(g_globalOverlayManagerStorage, GlobalOverlayManager, (&parameters));
 }
 
 // FUNCTION: LEGORACERS2 0x004b2da0

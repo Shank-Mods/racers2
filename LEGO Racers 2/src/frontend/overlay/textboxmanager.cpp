@@ -447,21 +447,22 @@ static void __fastcall DestructTextBoxManager(GameObject* p_object, void*)
 	p_object->GameObject::~GameObject();
 }
 
-// STUB: LEGORACERS2 0x00438ec0
+// FUNCTION: LEGORACERS2 0x00438ec0
 void TextBoxManager::Initialize()
 {
 	if ((m_flags & 0x800000) == 0) {
-		GameObjectTemplate nestedTemplate;
-		nestedTemplate.m_flags = 2;
-		nestedTemplate.m_first = CharBuffer24("Text Box 0");
-		nestedTemplate.m_second = CharBuffer24("");
+		TextBoxManagerTemplate nestedTemplate(GameObjectTemplate(2));
+		{
+			LegoChar name[16];
+			sprintf(name, "Text Box %d", 0);
+			nestedTemplate.m_first = CharBuffer24(name);
+		}
 
 		void* storage = AllocateHeapMemory(0x18e0);
-		NestedTextBoxManagerPrefix* nested =
-			storage == NULL ? NULL : new (storage) NestedTextBoxManagerPrefix(&nestedTemplate);
-		m_nestedManager = nested;
-		DecompThiscallVoid(&nested->m_vtable->m_initialize, nested);
-		nested->m_flags |= 0x400000;
+		m_nestedManager = storage != NULL ? new (storage) NestedTextBoxManagerPrefix(&nestedTemplate) : NULL;
+		DecompThiscallVoid(&m_nestedManager->m_vtable->m_initialize, m_nestedManager);
+		LegoU32& flags = m_nestedManager->m_flags;
+		flags |= 0x400000;
 	}
 	GameObject::Initialize();
 }

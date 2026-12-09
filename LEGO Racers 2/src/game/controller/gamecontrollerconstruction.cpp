@@ -8,16 +8,10 @@ static void DestroyGameControllerAtExit();
 
 extern LegoU32 g_gameControllerStorage[sizeof(GameController) / sizeof(LegoU32)];
 
-// STUB: LEGORACERS2 0x00406ee0
+// FUNCTION: LEGORACERS2 0x00406ee0
 void InitializeGameControllerTemplate()
 {
-	CharBuffer24 second("");
-	CharBuffer24 first("Game Manager");
-	GameObjectTemplate parameters;
-	parameters.m_flags = 2;
-	parameters.m_first = first;
-	parameters.m_second = second;
-	g_gameControllerTemplate = parameters;
+	g_gameControllerTemplate = GameObjectTemplate(2, CharBuffer24("Game Manager"));
 }
 
 // STUB: LEGORACERS2 0x00406f50

@@ -42,6 +42,7 @@ static const LegoS32 c_worldSnowLensFlakes = 15;
 
 // The record of a snow object.
 struct WorldSnowTemplate {
+	WorldSnowTemplate() : m_base(0) {}
 	GameObjectTemplate m_base; // 0x00
 	LegoS32 m_flakeCount;      // 0x34, flakes in all; each camera gets a share
 	LegoU32 m_straightFall;    // 0x38, see WorldSnowSystem::m_straightFall
@@ -138,6 +139,7 @@ void __fastcall DrawWorldRain(GameObject* p_object, void*);
 
 // Retail table 0x00532af4. The update slot (0x0046d6f0) and the draw slot
 // (0x0046ead0) are the rain object's.
+// GLOBAL: LEGORACERS2 0x00532af4
 static const GameObjectDispatchView g_worldSnowDispatch = {
 	&GameObjectBaseDestroy,
 	&GameObjectBaseApplyChildTransform,
@@ -749,10 +751,10 @@ void WorldSnowSystem::ScatterFlakes()
 // Retail first default-constructs the record copy (flags 0, the empty name
 // and "NoName"), then overwrites all of it. It builds the type word with
 // GameObjectType's constructor (0x00401410).
-// STUB: LEGORACERS2 0x0046e920
-WorldSnow::WorldSnow(WorldSnowTemplate* p_template) : GameObject(e_gameObjectClass9, &p_template->m_base, NULL)
+// FUNCTION: LEGORACERS2 0x0046e920
+WorldSnow::WorldSnow(WorldSnowTemplate* p_template)
+	: GameObject(e_gameObjectClass9, &p_template->m_base, NULL), m_count(0)
 {
-	m_count = 0;
 	m_vtable = &g_worldSnowDispatch;
 	memcpy(&m_data, p_template, sizeof(m_data));
 }

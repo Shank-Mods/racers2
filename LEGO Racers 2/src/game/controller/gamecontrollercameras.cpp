@@ -8,9 +8,6 @@
 
 extern DisplayConfiguration* g_displayConfiguration;
 
-// Retail passes the writable empty string at 0x00553888; its extent is unknown.
-static LegoChar g_controllerCameraEmptyName[8] = "";
-
 struct ControllerViewport {
 	LegoS32 m_left;
 	LegoS32 m_top;
@@ -51,10 +48,7 @@ void GameController::CreateCamera(
 	LegoU32 p_addListener
 )
 {
-	SecondaryRenderOwnerTemplate ownerTemplate;
-	ownerTemplate.m_base.m_flags = 0;
-	ownerTemplate.m_base.m_first = CharBuffer24("NoName");
-	ownerTemplate.m_base.m_second = CharBuffer24(g_controllerCameraEmptyName);
+	SecondaryRenderOwnerTemplate ownerTemplate(GameObjectTemplate(0));
 	ownerTemplate.m_modelIds[0] = p_viewport->m_left;
 	ownerTemplate.m_modelIds[1] = p_viewport->m_top;
 	ownerTemplate.m_modelIds[2] = p_viewport->m_width;

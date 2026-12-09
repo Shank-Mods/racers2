@@ -6,6 +6,7 @@
 #include "frontend/preview/menucarpreviewtuning.h"
 #include "game/character/characterpartpreset.h"
 #include "game/objects/gamemanager.h"
+#include "game/objects/gameobjectcontrol.h"
 #include "game/objects/gameobjectdispatch.h"
 #include "game/objects/gameobjectfactoryregistry.h"
 #include "game/objects/gameobjectflags.h"
@@ -53,23 +54,6 @@ struct PreviewVectorAndWord {
 	PreviewVectorAndWord* Copy(const LegoU32* p_vector, LegoU32 p_word);
 };
 DECOMP_SIZE_ASSERT(PreviewVectorAndWord, 0x10);
-
-struct PreviewTemplateFlags {
-	LegoU32 m_value;
-	PreviewTemplateFlags* Pack(
-		LegoU32 p_arg2,
-		LegoU32 p_arg3,
-		LegoU32 p_arg4,
-		LegoU32 p_arg5,
-		LegoU32 p_arg6,
-		LegoU32 p_arg7,
-		LegoU32 p_arg8,
-		LegoU32 p_arg9,
-		LegoU32 p_arg10,
-		LegoU32 p_arg11
-	);
-};
-DECOMP_SIZE_ASSERT(PreviewTemplateFlags, 4);
 
 struct CarDisplayPartTemplate : GameObjectTemplate {
 	CarDisplayTemplateTransform m_transform;
@@ -729,7 +713,7 @@ PreviewVectorAndWord* PreviewVectorAndWord::Copy(const LegoU32* p_vector, LegoU3
 }
 
 // STUB: LEGORACERS2 0x00404150
-PreviewTemplateFlags* PreviewTemplateFlags::Pack(
+GameObjectControl::GameObjectControl(
 	LegoU32 p_arg2,
 	LegoU32 p_arg3,
 	LegoU32 p_arg4,
@@ -752,7 +736,6 @@ PreviewTemplateFlags* PreviewTemplateFlags::Pack(
 	m_value = (m_value << 1) | (p_arg4 & 1);
 	m_value = (m_value << 1) | (p_arg2 & 1);
 	m_value = (m_value << 1) | (p_arg5 & 1);
-	return this;
 }
 
 // STUB: LEGORACERS2 0x004041e0

@@ -88,6 +88,12 @@ DECOMP_SIZE_ASSERT(BonusPickupRenderer, 0x9c);
 // also times its fire from it.
 extern const LegoFloat g_nemesisHoldTime;
 
+// Construction parameters of the weapons manager (PS2 sInitWeaponsManager):
+// an object template copied from the base one.
+struct WeaponsManagerTemplate : GameObjectTemplate {
+	WeaponsManagerTemplate(const GameObjectTemplate& p_base) : GameObjectTemplate(p_base) {}
+};
+
 struct WeaponsManager : GameObject {
 	void DeactivateAllWeapons();
 	void QueueWeaponPickupDraw(GameObject* p_pickup);

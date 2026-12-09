@@ -184,6 +184,7 @@ static LegoU32 __fastcall ComputeSecondarySaveChecksum(void*, void*, const LegoU
 static LegoFloat g_secondarySaveMessagePosition[2];
 
 struct SecondaryAmbientLightTemplate {
+	SecondaryAmbientLightTemplate(const GameObjectTemplate& p_base) : m_base(p_base) {}
 	GameObjectTemplate m_base;
 	LegoU32 m_color;
 };
@@ -2861,10 +2862,7 @@ void SecondaryManager::Initialize()
 	}
 	DecompThiscallFunctionVoid(&GameObjectBaseNoOp, (GameObject*) m_unk0x7c);
 
-	SecondaryRenderOwnerTemplate ownerTemplate;
-	ownerTemplate.m_base.m_flags = 0;
-	ownerTemplate.m_base.m_first = CharBuffer24("NoName");
-	ownerTemplate.m_base.m_second = CharBuffer24("");
+	SecondaryRenderOwnerTemplate ownerTemplate(GameObjectTemplate(0));
 	for (LegoS32 model = 0; model < 4; ++model) {
 		ownerTemplate.m_modelIds[model] = 0;
 	}
@@ -3585,10 +3583,7 @@ void SecondaryManager::LoadMenuResources(LegoS32 p_carSet)
 	progress->SetControllerSelectionProgressValue(0.3f);
 	progress->UpdateControllerSelectionProgress(0);
 
-	SecondaryRenderOwnerTemplate ownerTemplate;
-	ownerTemplate.m_base.m_flags = 0;
-	ownerTemplate.m_base.m_first = CharBuffer24("NoName");
-	ownerTemplate.m_base.m_second = CharBuffer24("");
+	SecondaryRenderOwnerTemplate ownerTemplate(GameObjectTemplate(0));
 	LegoU32 index;
 	for (index = 0; index < 4; ++index) {
 		ownerTemplate.m_modelIds[index] = 0;
@@ -3626,10 +3621,7 @@ void SecondaryManager::LoadMenuResources(LegoS32 p_carSet)
 	progress->SetControllerSelectionProgressValue(0.33f);
 	progress->UpdateControllerSelectionProgress(0);
 
-	SecondaryAmbientLightTemplate ambientTemplate;
-	ambientTemplate.m_base.m_flags = 0;
-	ambientTemplate.m_base.m_first = CharBuffer24("NoName");
-	ambientTemplate.m_base.m_second = CharBuffer24("");
+	SecondaryAmbientLightTemplate ambientTemplate(GameObjectTemplate(0));
 	// m_color is read as bytes (GameAmbientLight::m_color[4]): 96 96 96 ff.
 	ambientTemplate.m_color = LR2_LE_WORD(0xff969696);
 	GameObject* ambient = ConstructSecondaryAmbientLight(&ambientTemplate);
@@ -3676,21 +3668,20 @@ void SecondaryManager::LoadMenuResources(LegoS32 p_carSet)
 			}
 		}
 	}
-	SecondaryCarResourceTemplate carTemplate;
-	carTemplate.m_base.m_flags = 2;
-	carTemplate.m_base.m_first = CharBuffer24("NoName");
-	carTemplate.m_base.m_second = CharBuffer24("");
-	carTemplate.m_allBricksPath = g_secondaryAllBrickPath;
-	carTemplate.m_genericBricksPath = *genericPath;
-	carTemplate.m_worldBricksPath = *worldPath;
-	carTemplate.m_defaultCars = m_secondaryData;
-	carTemplate.m_defaultCarCount = 0x2e;
-	carTemplate.m_savedCars = savedCars;
-	carTemplate.m_savedCarCount = savedCarCount;
-	carTemplate.m_loadMode = 1;
-	carTemplate.m_createDisplay = 1;
-	carTemplate.m_progressStart = 0.34f;
-	carTemplate.m_progressEnd = 0.7f;
+	SecondaryCarResourceTemplate carTemplate(
+		GameObjectTemplate(2),
+		g_secondaryAllBrickPath,
+		*genericPath,
+		*worldPath,
+		m_secondaryData,
+		0x2e,
+		savedCars,
+		savedCarCount,
+		1,
+		1,
+		0.34f,
+		0.7f
+	);
 	GameObject* carResources = ConstructSecondaryCarResources(&carTemplate);
 	m_unk0x74 = carResources;
 	DecompThiscallVoid(&carResources->m_vtable->m_initialize, carResources);

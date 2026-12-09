@@ -506,12 +506,7 @@ GameObject* __fastcall AddAISupervisorObject(
 	LegoU32 p_flag
 )
 {
-	// Retail's second name is the writable empty string at 0x00553888.
-	CharBuffer24 secondName("");
-	GameObjectTemplate objectTemplate;
-	objectTemplate.m_flags = 0;
-	objectTemplate.m_first = CharBuffer24("NoName");
-	objectTemplate.m_second = secondName;
+	GameObjectTemplate objectTemplate(0);
 	objectTemplate.m_first = p_className;
 	p_supervisor->m_objects[p_supervisor->m_objectCount] =
 		g_gameObjectFactoryRegistry.ObjectFactory(p_className.m_data, 0x34, &objectTemplate, TRUE);

@@ -1,4 +1,5 @@
 #include "core/strings/charbuffer128.h"
+#include "game/objects/gameobjectcontrol.h"
 #include "game/objects/gameobjectdispatch.h"
 #include "game/objects/gameobjectfactoryregistry.h"
 #include "math/floatround.h"
@@ -42,6 +43,7 @@ GameObject* __cdecl FindGameObjectByName(const LegoChar* p_name, LegoU32 p_unuse
 // with a sine of a phase that the update advances, and its texture drifts.
 
 struct SeaTemplate {
+	SeaTemplate() : m_base(GameObjectControl().m_value) {}
 	GameObjectTemplate m_base;      // 0x000
 	CharBuffer24 m_terrainName;     // 0x034
 	CharBuffer128 m_texturePath;    // 0x04c
@@ -160,6 +162,7 @@ void __fastcall DrawSea(GameObject* p_object, void*);
 void __fastcall RenderSea(GameObject* p_object, void*, LegoU32);
 
 // Retail table 0x005372b0.
+// GLOBAL: LEGORACERS2 0x005372b0
 static const GameObjectDispatchView g_seaDispatch = {
 	&GameObjectBaseDestroy,
 	&GameObjectBaseApplyChildTransform,
@@ -290,7 +293,7 @@ static LR2_FORCEINLINE SeaPatch* AddSeaHorizonPatch(
 
 // Retail first default-constructs the copy of the record (flags 0, "NoName",
 // empty paths), then overwrites all of it.
-// STUB: LEGORACERS2 0x004fdd30
+// FUNCTION: LEGORACERS2 0x004fdd30
 Sea::Sea(SeaTemplate* p_template) : GameObject(e_gameObjectClass9, &p_template->m_base, NULL)
 {
 	m_vtable = &g_seaDispatch;

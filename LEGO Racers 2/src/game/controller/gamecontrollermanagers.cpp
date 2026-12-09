@@ -74,10 +74,7 @@ void GameController::CreateInGameManagers(LegoFloat p_progressStart, LegoFloat p
 {
 	LegoFloat range = p_progressEnd - p_progressStart;
 
-	GameObjectTemplate effectsTemplate;
-	effectsTemplate.m_flags = 2;
-	effectsTemplate.m_first = CharBuffer24("Effects Manager");
-	effectsTemplate.m_second = CharBuffer24(g_controllerManagerEmptyName);
+	EffectsManagerTemplate effectsTemplate(GameObjectTemplate(2, CharBuffer24("Effects Manager")));
 	EffectsManager* effects = (EffectsManager*) AllocateHeapMemory(sizeof(EffectsManager));
 	if (effects != NULL) {
 		effects = new (effects) EffectsManager(&effectsTemplate);
@@ -89,10 +86,7 @@ void GameController::CreateInGameManagers(LegoFloat p_progressStart, LegoFloat p
 	((ControllerLoadingProgress*) m_unk0xd4)->SetControllerSelectionProgressValue(range * 0.1f + p_progressStart);
 	((ControllerLoadingProgress*) m_unk0xd4)->UpdateControllerSelectionProgress(0);
 
-	GameObjectTemplate weaponsTemplate;
-	weaponsTemplate.m_flags = 2;
-	weaponsTemplate.m_first = CharBuffer24("Weapons Manager");
-	weaponsTemplate.m_second = CharBuffer24(g_controllerManagerEmptyName);
+	WeaponsManagerTemplate weaponsTemplate(GameObjectTemplate(2, CharBuffer24("Weapons Manager")));
 	WeaponsManager* weapons = (WeaponsManager*) AllocateHeapMemory(sizeof(WeaponsManager));
 	if (weapons != NULL) {
 		weapons = new (weapons) WeaponsManager(&weaponsTemplate);
@@ -150,10 +144,7 @@ void GameController::CreateInGameManagers(LegoFloat p_progressStart, LegoFloat p
 	((ControllerLoadingProgress*) m_unk0xd4)->SetControllerSelectionProgressValue(range * 0.9f + p_progressStart);
 	((ControllerLoadingProgress*) m_unk0xd4)->UpdateControllerSelectionProgress(0);
 
-	GameObjectTemplate collisionTemplate;
-	collisionTemplate.m_flags = 2;
-	collisionTemplate.m_first = CharBuffer24("CollSFX Manager");
-	collisionTemplate.m_second = CharBuffer24(g_controllerManagerEmptyName);
+	GameObjectTemplate collisionTemplate(2, CharBuffer24("CollSFX Manager"));
 	CollisionSfxManager* collisionSounds = (CollisionSfxManager*) AllocateHeapMemory(sizeof(CollisionSfxManager));
 	if (collisionSounds != NULL) {
 		collisionSounds = new (collisionSounds) CollisionSfxManager(&collisionTemplate);

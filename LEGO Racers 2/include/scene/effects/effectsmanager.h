@@ -8,6 +8,12 @@
 // stored in GameController +0xa4. Its setup routine at 0x00470ce0 (PS2
 // EffectsManager::InitialiseObject) allocates the thirteen systems below; see
 // effectsystems.h for what is known about each.
+// Construction parameters of the effects manager (PS2 sInitEffectsManager):
+// an object template copied from the base one.
+struct EffectsManagerTemplate : GameObjectTemplate {
+	EffectsManagerTemplate(const GameObjectTemplate& p_base) : GameObjectTemplate(p_base) {}
+};
+
 struct EffectsManager : GameObject {
 	EffectsManager(GameObjectTemplate* p_template);
 	~EffectsManager();
