@@ -1,4 +1,5 @@
 #include "core/debug/diagnostics.h"
+#include "core/strings/charbuffer128.h"
 #include "game/objects/gameobjectcontrol.h"
 #include "game/objects/gameobjectdispatch.h"
 #include "game/objects/gameobjectfactoryregistry.h"
@@ -41,23 +42,23 @@ struct WaterCell {
 // The saved record, kept whole at +0xd4 of the object.
 struct WaterSheetTemplate {
 	WaterSheetTemplate() : m_base(GameObjectControl().m_value) {}
-	GameObjectTemplate m_base;         // 0x000
-	LegoChar m_texturePath[0x80];      // 0x034
-	LegoChar m_environmentPath[0x80];  // 0x0b4, empty or a cube texture
-	Vector3 m_position;                // 0x134
-	LegoFloat m_rotation[4];           // 0x140, quaternion
-	LegoS32 m_columns;                 // 0x150, saved as an exponent; the constructor stores the count
-	LegoS32 m_rows;                    // 0x154, saved as an exponent; the constructor stores the count
-	LegoFloat m_sizeX;                 // 0x158
-	LegoFloat m_sizeZ;                 // 0x15c
-	LegoFloat m_textureSizeX;          // 0x160
-	LegoFloat m_textureSizeZ;          // 0x164
-	LegoFloat m_rippleStrength;        // 0x168
-	LegoS32 m_rippleInterval;          // 0x16c, frames between ripples; 0 for none
-	LegoFloat m_damping;               // 0x170
-	LegoU8 m_material[0x58];           // 0x174, a RendererAuxiliaryResourceRecord prefix
-	LegoFloat m_reflectivity;          // 0x1cc
-	LegoFloat m_stiffness;             // 0x1d0
+	GameObjectTemplate m_base;       // 0x000
+	CharBuffer128 m_texturePath;     // 0x034
+	CharBuffer128 m_environmentPath; // 0x0b4, empty or a cube texture
+	Vector3 m_position;              // 0x134
+	LegoFloat m_rotation[4];         // 0x140, quaternion
+	LegoS32 m_columns;               // 0x150, saved as an exponent; the constructor stores the count
+	LegoS32 m_rows;                  // 0x154, saved as an exponent; the constructor stores the count
+	LegoFloat m_sizeX;               // 0x158
+	LegoFloat m_sizeZ;               // 0x15c
+	LegoFloat m_textureSizeX;        // 0x160
+	LegoFloat m_textureSizeZ;        // 0x164
+	LegoFloat m_rippleStrength;      // 0x168
+	LegoS32 m_rippleInterval;        // 0x16c, frames between ripples; 0 for none
+	LegoFloat m_damping;             // 0x170
+	LegoU8 m_material[0x58];         // 0x174, a RendererAuxiliaryResourceRecord prefix
+	LegoFloat m_reflectivity;        // 0x1cc
+	LegoFloat m_stiffness;           // 0x1d0
 };
 DECOMP_SIZE_ASSERT(WaterSheetTemplate, 0x1d4);
 
@@ -309,7 +310,7 @@ void __fastcall InitializeWaterSheet(GameObject* p_object, void*)
 	packet->m_indexBuffer = water->m_indexBuffers[0];
 	packet->m_primitiveCount = (LegoU16) (water->m_indexCounts[0] - 2);
 	packet->m_vertexCount = (LegoU16) water->m_vertexCounts[0];
-	water->m_texture = g_displayRenderer->CreateTextureResource(water->m_data.m_texturePath, 0, -1, 1, 1);
+	water->m_texture = g_displayRenderer->CreateTextureResource(water->m_data.m_texturePath.m_data, 0, -1, 1, 1);
 	packet->m_material = (LegoS16) water->m_material;
 
 	RendererDefaultRecord* defaults = &((RendererDrawPacketView*) packet)->m_defaults;
@@ -319,11 +320,11 @@ void __fastcall InitializeWaterSheet(GameObject* p_object, void*)
 	AddWaterTextureSlot(packet, 0, water->m_texture, 0, 3, 1);
 
 	if (water->m_data.m_reflectivity < 0.05f) {
-		water->m_data.m_environmentPath[0] = '\0';
+		water->m_data.m_environmentPath.m_data[0] = '\0';
 	}
-	if (water->m_data.m_environmentPath[0] != '\0') {
+	if (water->m_data.m_environmentPath.m_data[0] != '\0') {
 		water->m_environmentTexture =
-			g_displayRenderer->CreateTextureResource(water->m_data.m_environmentPath, 9, water->m_texture, 1, 1);
+			g_displayRenderer->CreateTextureResource(water->m_data.m_environmentPath.m_data, 9, water->m_texture, 1, 1);
 		AddWaterTextureSlot(packet, 9, water->m_environmentTexture, 1, 0, 0x200);
 		AddWaterTextureSlot(packet, 6, -1, 0, 0, 0x40);
 	}
