@@ -16,9 +16,9 @@ and **5,647 bodies**, for console, JSON, HTML and SVG coverage:
 
 <!-- The three lines below are pasted unchanged from tools/compare.py output. Never edit them by hand: rerun compare.py and paste all three together. -->
 ```text
-Implemented:  51.60%  (3413 / 6614)
+Implemented:  51.74%  (3422 / 6614)
 Accuracy:     99.77%
-Progress:     51.48%
+Progress:     51.62%
 ```
 
 The inventory includes linked libraries and compiler helpers; external imports
