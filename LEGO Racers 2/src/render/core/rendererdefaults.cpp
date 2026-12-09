@@ -78,26 +78,26 @@ void DisplayRenderer::InitializeDefaultRenderStates()
 	DecompThiscallVoid(&m_vtable->m_action0x124, this, 0);
 }
 
-// STUB: LEGORACERS2 0x004dc590
+// FUNCTION: LEGORACERS2 0x004dc590
 void DisplayRenderer::SetTextureFiltering(LegoU32 p_linear)
 {
 	if (p_linear == 1) {
 		for (LegoU32 stage = 0; stage < 8; ++stage) {
 			if ((m_selectedAdapter->m_caps.TextureFilterCaps & D3DPTFILTERCAPS_MAGFLINEAR) != 0) {
-				SetCachedTextureStageState(stage, D3DTSS_MAGFILTER, D3DTEXF_LINEAR);
+				ApplyCachedTextureStageState(stage, D3DTSS_MAGFILTER, D3DTEXF_LINEAR);
 			}
 			if ((m_selectedAdapter->m_caps.TextureFilterCaps & D3DPTFILTERCAPS_MINFLINEAR) != 0) {
-				SetCachedTextureStageState(stage, D3DTSS_MINFILTER, D3DTEXF_LINEAR);
+				ApplyCachedTextureStageState(stage, D3DTSS_MINFILTER, D3DTEXF_LINEAR);
 			}
 		}
 	}
 	else {
 		for (LegoU32 stage = 0; stage < 8; ++stage) {
 			if ((m_selectedAdapter->m_caps.TextureFilterCaps & D3DPTFILTERCAPS_MAGFPOINT) != 0) {
-				SetCachedTextureStageState(stage, D3DTSS_MAGFILTER, D3DTEXF_POINT);
+				ApplyCachedTextureStageState(stage, D3DTSS_MAGFILTER, D3DTEXF_POINT);
 			}
 			if ((m_selectedAdapter->m_caps.TextureFilterCaps & D3DPTFILTERCAPS_MINFPOINT) != 0) {
-				SetCachedTextureStageState(stage, D3DTSS_MINFILTER, D3DTEXF_POINT);
+				ApplyCachedTextureStageState(stage, D3DTSS_MINFILTER, D3DTEXF_POINT);
 			}
 		}
 	}
